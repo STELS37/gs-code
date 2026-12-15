@@ -3951,6 +3951,60 @@ duplicate blocks, moves, insertion/deletion, partial predicates,
 small-budget fallback and resource eviction. Retention is estimated
 logical accounting, not process RSS.
 
+#### Keyed observation repair across outer consumers
+
+An admitted total scalar projection or additive outer fold can observe
+an inner equality reduction through its existing shared key directory.
+The observed coordinate is the canonical typed key, together with the
+specific observation law (first ordinal, multiplicity or Boolean
+quantification). Eager arguments and lazy control flow retain their
+ordinary semantics. The equality index does not depend on the query
+expression or initial accumulator, but each application still evaluates
+its own query and seed.
+
+The same sealed observation and row-incidence algebra supports keyed
+coordinates alongside physical ordinal reads. Exact leaf evidence
+retains values and their dependent row masks; parents retain exact
+bounded key sets or a bounded union of conservative membership bits.
+A missing bit proves that a changed key cannot affect the block.
+Collisions only require further exact checks. Unchanged output roots
+survive the same projection repair and ownership mechanism as ordinary
+observed reads. Additive sinks use the existing observed affine transfer
+kernel; no duplicate materialized intermediate collection is needed.
+
+An index revision records exact changed multiplicities and changed
+first observations for touched keys. A shift of retained block origins
+can affect additional first ordinals; length changes can affect
+complement counts and universal observations. Those cases retain exact
+value revalidation. A short, resource-accounted history of sparse
+impacts permits a dormant consumer to validate across skipped revisions.
+An unavailable history is never interpreted as proof of unchanged
+values. Index admission preserves ordinary short-circuit behavior:
+a batch of first-match or absorbing queries uses a small trial through
+the existing work-based probation before index promotion. Counts can
+admit the shared directory directly. The new outer repair currently
+covers admitted integer driver projections and additive folds with
+captured integer sequences. Other shapes retain exact ordinary
+execution, including the previously implemented typed equality index.
+
+On DE3, node scripts/benchmark-native-collection-opt.mjs 2048 5 8 --keyed-outer
+compared 2,048 outer queries over 2,048 source cells with position,
+multiplicity and presence observations. Both variants used the same
+8 MiB retention budget, inner key index and other optimizations.
+Five-trial median update times were 147.764 and 8.071 ms; cold times
+were 197.172 and 123.675 ms. Logical retained bytes after eight edits
+were 3,207,389 and 1,234,692. Each revision loaded 128 indexed source
+cells; the new path performed 4--5 actual outer key observations
+rather than 6,144, and 5--6 exact key-fact validation checks.
+Block span counters are not counts of executed row predicates.
+An earlier run before the impact history gave 13.91x update speedup
+but needed more validation checks for dormant blocks. Measurements
+are local timings and logical retention estimates, not process RSS
+or physical memory traffic. Independent oracles and regressions
+cover repeated keys, unchanged observations, multiple distinct
+queries sharing an index, branches, missing keys, very large integer
+keys, shifts, dormant consumers, changed drivers and zero retention.
+
 ### Behavioral deltas and semantic projection
 
 A conditional postcondition constrains only the inputs where its condition holds. It does not establish preservation on the complement. The existing exact-result goal can express both parts with one relation, for example `fee=x>=100?x+5:before.result`. In the regression in `test/native-task-goals.test.mjs`, a candidate that reduces the fee for every input satisfies the conditional goal but fails the exact-result goal; the verifier produces an input outside the change region. With three dependent observations, fee, invoice and screen, a goal on fee alone cannot establish a single-site repair preserving the other two. Exact-result goals on all three permit one shared edit to fee, with all three goals and program contracts proven. This is a small pure-function experiment, not evidence for automatic intent inference across arbitrary state, effects or interfaces.

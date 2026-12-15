@@ -2495,6 +2495,111 @@ test("nested equality searches and counts share one exact incremental key index"
   }
 });
 
+test("keyed outer observations repair only changed results across point edits, shifts and dormant consumers",()=>{
+  const source=[
+    "fn locate(xs:ints,k:int)->int=find_index(xs,fn(v)=>v==k);",
+    "fn hits(xs:ints,k:int)->int=count(xs,fn(v)=>v==k);",
+    "fn exists(xs:ints,k:int)->bool=any(xs,fn(v)=>v==k);",
+    "fn matched(keys:ints,xs:ints)=record(pos:map(keys,fn(k)=>locate(xs,k)),counts:map(keys,fn(k)=>hits(xs,k)),present:count(keys,fn(k)=>exists(xs,k)));",
+    "fn absent(keys:ints,xs:ints)->ints=filter(keys,fn(k)=>all(xs,fn(v)=>v!=k));",
+    "fn complement(keys:ints,xs:ints)->int=sum(keys,fn(k)=>count(xs,fn(v)=>v!=k));",
+    "fn branch(keys:ints,xs:ints)->ints=map(keys,fn(k)=>exists(xs,k)?locate(xs,k+1):-99);",
+    "fn multiple(keys:ints,xs:ints)->ints=map(keys,fn(k)=>locate(xs,k)+find_index(xs,fn(v)=>v==k+1));"
+  ].join("\n");
+  for(const schema of ["gs-code/native-v0",nativeGraphSchema]){
+    const p=compileNative(source,{schema}),n=2048,
+      state={keys:Array.from({length:n},(_,i)=>String(i-50)),
+        xs:Array.from({length:n},(_,i)=>String((i*17)%503))},
+      requests=[namedRequest("matched",{keys:"keys",xs:"xs"})],
+      other=["absent","complement","branch","multiple"].map(fn=>namedRequest(fn,{keys:"keys",xs:"xs"})),
+      d=createNativeRevisionDemand({resources:false,maxMemoBytes:8*1024*1024});
+    function expected(){
+      const t=state.xs.map(BigInt),keys=state.keys.map(BigInt),first=new Map(),counts=new Map();
+      for(const [i,v] of t.entries()){if(!first.has(v))first.set(v,BigInt(i));counts.set(v,(counts.get(v)??0n)+1n);}
+      const pos=keys.map(k=>first.get(k)??-1n),c=keys.map(k=>counts.get(k)??0n);
+      return [[{pos,counts:c,present:BigInt(c.filter(v=>v>0n).length)}],
+        [keys.filter(k=>!counts.has(k)),c.reduce((sum,v)=>sum+BigInt(t.length)-v,0n),
+          keys.map(k=>counts.has(k)?first.get(k+1n)??-1n:-99n),
+          keys.map(k=>(first.get(k)??-1n)+(first.get(k+1n)??-1n))]];
+    }
+    const check=(r,which=0)=>assert.deepEqual(r.epochs[0].values.map(encodeNativeValue),expected()[which].map(encodeNativeValue));
+    try{
+      let r=d.run(p,requests,{initial:state});check(r);
+      assert.equal(r.execution.keyedOuterDemands,3);
+      assert.equal(r.execution.keyedOuterLookups,n*3);
+      let revision=r.sequenceRevision;
+      const update=(name,edits,req=requests,which=0)=>{
+        const patch={length:state[name].length,edits};
+        state[name]=applyNativeSequenceDelta(state[name],patch);
+        r=d.run(p,req,{baseSequenceRevision:revision,deltas:[{[name]:patch}]});revision=r.sequenceRevision;check(r,which);
+        return r.execution;
+      };
+      const point=update("xs",[[77,1,["-11"]]]);
+      assert.equal(point.keyedFoldLoadedCells,128);
+      assert.ok(point.keyedOuterLookups<=6,JSON.stringify(point));
+      assert.equal(point.keyedOuterLookups,point.observedPatchedRows);
+      assert.ok(point.keyedOuterReusedRows>n*2);
+      const a=d.run(p,other,{baseSequenceRevision:revision});check(a,1);
+      assert.ok(a.execution.keyedOuterDemands>=3);
+      update("xs",[[78,1,["-12"]]]);
+      update("xs",[[79,1,["-13"]]]);
+      // A dormant consumer cannot use an incomplete impact history.
+      // Exact leaf values must still revalidate against the latest index.
+      const dormant=d.run(p,other,{baseSequenceRevision:revision});check(dormant,1);
+      update("xs",[[0,0,["17","17","-11"]]]);
+      check(d.run(p,other,{baseSequenceRevision:revision}),1);
+      update("xs",[[0,3,[]]]);
+      const changeDriver=update("keys",[[0,1,["9007199254740993123456789"]]]);
+      assert.equal(changeDriver.keyedFoldLoadedCells,0);
+      assert.ok(changeDriver.keyedOuterLookups<=384);
+      // Same key projection but a different query expression is a
+      // different lookup application, not a new index.
+      check(d.run(p,other,{baseSequenceRevision:revision}),1);
+      const same=d.run(p,requests,{baseSequenceRevision:revision});check(same);
+      assert.equal(same.execution.keyedOuterLookups,0);
+      d.resize(0);
+      const small={keys:state.keys.slice(0,13),xs:state.xs.slice(0,31)};
+      parity(runNativeSequenceDemand(p,[...requests,...other],{initial:small},{resources:false,maxMemoBytes:8*1024*1024}),
+        runNativeSequenceDemand(p,[...requests,...other],{initial:small},{resources:false,maxMemoBytes:0}).epochs.map(e=>e.values));
+    }finally{d.close();}
+  }
+});
+
+test("keyed outer observations distinguish unchanged multiplicity, first position and membership",()=>{
+  const p=graph("fn warm(keys:ints,xs:ints)->int=sum(keys,fn(k)=>count(xs,fn(v)=>v==k)); "+
+    "fn stats(keys:ints,xs:ints)=record(pos:map(keys,fn(k)=>find_index(xs,fn(v)=>v==k)),counts:map(keys,fn(k)=>count(xs,fn(v)=>v==k)),present:count(keys,fn(k)=>any(xs,fn(v)=>v==k)));"),
+    n=2048,keys=Array.from({length:n},(_,i)=>String(i%97)),xs=Array.from({length:n},(_,i)=>String(i%97)),
+    req=[namedRequest("stats",{keys:"keys",xs:"xs"})],
+    d=createNativeRevisionDemand({resources:false,maxMemoBytes:8*1024*1024});
+  const oracle=()=>{
+    const values=xs.map(BigInt),k=keys.map(BigInt),counts=k.map(v=>BigInt(values.filter(x=>x===v).length));
+    return [{pos:k.map(v=>BigInt(values.indexOf(v))),counts,present:BigInt(counts.filter(v=>v>0n).length)}];
+  };
+  try{
+    // Counting admits the common directory before the cheap early
+    // searches. Establish every retained observation before its edit.
+    const warm=d.run(p,[namedRequest("warm",{keys:"keys",xs:"xs"})],{initial:{keys,xs}});
+    let r=d.run(p,req,{baseSequenceRevision:warm.sequenceRevision});
+    assert.deepEqual(r.epochs[0].values.map(encodeNativeValue),oracle().map(encodeNativeValue));
+    assert.equal(r.execution.keyedOuterDemands,3);
+    // Swap two later occurrences. Both first positions and counts
+    // survive the physical edit, so no outer query should execute.
+    const a=xs[200],b=xs[201];xs[200]=b;xs[201]=a;
+    r=d.run(p,req,{baseSequenceRevision:r.sequenceRevision,deltas:[{xs:{length:n,edits:[[200,2,[b,a]]]}}]});
+    assert.deepEqual(r.epochs[0].values.map(encodeNativeValue),oracle().map(encodeNativeValue));
+    assert.equal(r.execution.keyedOuterDemands,3);
+    assert.equal(r.execution.keyedOuterLookups,0);
+    assert.equal(r.execution.keyedOuterChecks,0);
+    const key=xs[1];xs[1]="0";
+    r=d.run(p,req,{baseSequenceRevision:r.sequenceRevision,deltas:[{xs:{length:n,edits:[[1,1,["0"]]]}}]});
+    assert.deepEqual(r.epochs[0].values.map(encodeNativeValue),oracle().map(encodeNativeValue));
+    // Presence remains true; only the changed first/count observations
+    // can be repaired. Repeated equal keys must all retain incidence.
+    const copies=keys.filter(v=>v===key).length,zeros=keys.filter(v=>v==="0").length;
+    assert.equal(r.execution.keyedOuterLookups,copies*2+zeros);
+  }finally{d.close();}
+});
+
 test("equality index admission preserves cheap early probes and bounded fallback",()=>{
   const p=graph("fn locate(xs:ints,k:int)->int=find_index(xs,fn(v)=>v==k); "+
     "fn matched(keys:ints,xs:ints)->ints=map(keys,fn(k)=>locate(xs,k));"),

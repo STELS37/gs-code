@@ -10,7 +10,7 @@ export function createNativeChunkMembership({raw=false,keyValid=validNativeKey}=
   let chunks=[],ends=[],rawEnds=[],ranks=new Map(),size=0,nextId=0n,bytes=0;
   const entries=new Map();
   const stats={revisions:0,loadedBlocks:0,loadedCells:0,affectedKeys:0,rebuiltChunks:0,retainedChunks:0};
-  function replace(refs,read,{maxBytes=Infinity}={}){
+  function replace(refs,read,{maxBytes=Infinity,trackChanges=false}={}){
     // Plan and authenticate all new block bodies before altering any
     // existing membership. An unsuccessful read leaves the old index intact.
     const queues=new Map(),bodies=new Map(),cursors=new Map();
@@ -90,6 +90,21 @@ export function createNativeChunkMembership({raw=false,keyValid=validNativeKey}=
         entry.at=undefined;
       }
     }
+    // Capture only the coordinates that may change. A shifted retained
+    // block can alter the absolute first ordinal of additional keys,
+    // without changing their multiplicities.
+    let previous,shifted=false;
+    if(raw&&trackChanges){
+      previous=new Map();
+      for(const c of [...removed,...added])for(const k of c.items)
+        if(!previous.has(k))previous.set(k,observe(k));
+      let start=0;
+      for(const c of next){
+        const rank=ranks.get(c);
+        if(rank!==undefined&&start!==(rank?rawEnds[rank-1]:0))shifted=true;
+        start+=c.length;
+      }
+    }
     for(const chunk of removed)for(const key of chunk.items)remove(chunk,key);
     for(const chunk of added)for(const key of chunk.items)add(chunk,key);
     // Retained chunks preserve relative order. Only keys in inserted,
@@ -127,7 +142,14 @@ export function createNativeChunkMembership({raw=false,keyValid=validNativeKey}=
     }
     stats.revisions++;stats.loadedBlocks+=loadedBlocks;stats.loadedCells+=loadedCells;
     stats.affectedKeys+=affected.size;stats.rebuiltChunks+=dirty.size;stats.retainedChunks+=chunks.length-added.length;
-    return {loadedBlocks,loadedCells,affectedKeys:affected.size,rebuiltChunks:dirty.size,retainedChunks:chunks.length-added.length};
+    const changes=previous?{first:[],count:[],shifted}:undefined;
+    if(previous)for(const [key,before] of previous){
+      const after=observe(key);
+      if(before.first!==after.first)changes.first.push(key);
+      if(before.count!==after.count)changes.count.push(key);
+    }
+    return {loadedBlocks,loadedCells,affectedKeys:affected.size,rebuiltChunks:dirty.size,retainedChunks:chunks.length-added.length,
+      ...(changes?{changes}:{})};
   }
   function select(rank){
     let lo=0,hi=ends.length;

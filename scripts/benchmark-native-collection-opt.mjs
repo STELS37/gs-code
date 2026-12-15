@@ -8,14 +8,15 @@ const count=Number(process.argv[2]??100000),rounds=Number(process.argv[3]??7),re
   modules=process.argv.includes("--modules"),products=modules||process.argv.includes("--products");
 if(!Number.isSafeInteger(count)||count<2||!Number.isSafeInteger(rounds)||rounds<1||!Number.isSafeInteger(repeats)||repeats<1)
   throw new Error("Expected count >= 2, positive rounds and repeats");
-if(process.argv.includes("--keyed-folds")){
+if(process.argv.includes("--keyed-folds")||process.argv.includes("--keyed-outer")){
+  const outer=process.argv.includes("--keyed-outer");
   const program=compileNative(
     "fn locate(xs:ints,k:int)->int=find_index(xs,fn(v)=>v==k); "+
     "fn hits(xs:ints,k:int)->int=count(xs,fn(v)=>v==k); "+
     "fn matched(keys:ints,xs:ints)=record(pos:map(keys,fn(k)=>locate(xs,k)),counts:map(keys,fn(k)=>hits(xs,k)),present:count(keys,fn(k)=>any(xs,fn(v)=>v==k)));",
     {schema:"gs-code/native-v1"});
-  const queries=Math.max(1,Math.floor(count/2)),keys=Array.from({length:queries},(_,i)=>String(i-50)),
-    xs=Array.from({length:count},(_,i)=>String((i*17)%Math.max(1,queries-9))),
+  const queries=outer?count:Math.max(1,Math.floor(count/2)),keys=Array.from({length:queries},(_,i)=>String(i-50)),
+    xs=Array.from({length:count},(_,i)=>String((i*17)%Math.max(1,Math.floor(queries/(outer?4:1))-9))),
     initial={keys,xs},state=xs.map(BigInt),
     requests=[{function:"matched",sequenceBindings:{keys:"keys",xs:"xs"},arguments:{}}],
     oracle=()=>{
@@ -27,14 +28,14 @@ if(process.argv.includes("--keyed-folds")){
       return [{pos,counts,present}];
     },expected=[oracle()],patches=[];
   for(let i=0;i<repeats;i++){
-    const at=(77+i*131)%state.length,insert=[String(-11-i)],length=state.length,remove=i%3===2?0:1;
+    const at=(77+i*131)%state.length,insert=[String(-11-i)],length=state.length,remove=outer&&!process.argv.includes("--keyed-shifts")?1:i%3===2?0:1;
     state.splice(at,remove,...insert.map(BigInt));
     patches.push({xs:{length,edits:[[at,remove,insert]]}});expected.push(oracle());
   }
   const budget=Math.min(64*1024*1024,Math.max(8*1024*1024,count*1024)),
     trials=[[],[]],median=xs=>xs.slice().sort((a,b)=>a-b)[Math.floor(xs.length/2)];
   for(let round=0;round<rounds;round++)for(const i of round%2?[1,0]:[0,1]){
-    const d=createNativeRevisionDemand({resources:false,maxMemoBytes:budget,keyedFolds:Boolean(i)});
+    const d=createNativeRevisionDemand({resources:false,maxMemoBytes:budget,keyedFolds:outer||Boolean(i),keyedOuter:outer&&Boolean(i)});
     try{
       let t=performance.now(),r=d.run(program,requests,{initial});
       const coldMs=performance.now()-t,coldWork=r.execution,updates=[],work=[];
@@ -46,7 +47,8 @@ if(process.argv.includes("--keyed-folds")){
         const e=r.execution;
         work.push({indexed:e.keyedFoldDemands,indexBuilds:e.keyedFoldIndexBuilds,indexUpdates:e.keyedFoldIndexUpdates,
           loadedCells:e.keyedFoldLoadedCells,firstSteps:e.firstMatchStepEvaluations,ordinarySteps:e.orderedStepEvaluations,
-          transitionRows:e.transitionEvaluatedElements,retainedBytes:e.retainedBytes});
+          transitionRows:e.transitionEvaluatedElements,retainedBytes:e.retainedBytes,
+          ...(outer?{outerLookups:e.keyedOuterLookups,outerChecked:e.keyedOuterChecks,outerReusedRows:e.keyedOuterReusedRows}: {})});
       }
       trials[i].push({coldMs,updateMs:median(updates),coldWork:{indexed:coldWork.keyedFoldDemands,
         loadedCells:coldWork.keyedFoldLoadedCells,firstSteps:coldWork.firstMatchStepEvaluations,
@@ -57,7 +59,7 @@ if(process.argv.includes("--keyed-folds")){
     baseline=summary(trials[0]),optimized=summary(trials[1]);
   console.log(JSON.stringify({elements:count,queries,rounds,edits:repeats,budget,baseline,optimized,
     updateSpeedup:baseline.updateMs/optimized.updateMs,
-    scope:"Same GS source, revision scope, retention budget and optimizations except equality key index. All outputs independently checked. Loaded cells are index input reads, not total interpreter operations. Retention is logical accounting, not RSS."},null,2));
+    scope:"Same GS source, revision scope, retention budget and optimizations except "+(outer?"keyed outer observation repair":"equality key index")+". All outputs independently checked. Loaded cells are index input reads, not total interpreter operations. Retention is logical accounting, not RSS."},null,2));
 }else if(process.argv.includes("--observed-filters")){
   const program=compileNative(
     "fn selected(keys:ints,table:ints)->ints=filter(keys,fn(v)=>ints_get(table,v,0)>0); "+

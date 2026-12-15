@@ -41,7 +41,7 @@ export function createNativeSequenceObservations({maxBytes=64*1024,valueBytes,on
   }
   function point(trace,index,value){
     if(trace.whole||trace.points.has(index))return;
-    const size=48+bytes(value,typeof maxBytes==="function"?maxBytes():maxBytes);
+    const size=48+(typeof index==="string"?2*index.length:0)+bytes(value,typeof maxBytes==="function"?maxBytes():maxBytes);
     if(trace.bytes+size>(typeof maxBytes==="function"?maxBytes():maxBytes)){whole(trace,true);return;}
     trace.points.set(index,value);trace.bytes+=size;
   }
@@ -74,6 +74,9 @@ export function createNativeSequenceObservations({maxBytes=64*1024,valueBytes,on
       point(trace,index,value);return trace.whole?"whole":index;
     }
   }
+  function observeKey(trace,key,value){
+    trace.keyed=true;point(trace,key,value);return trace.whole?"whole":key;
+  }
   function observeLength(trace,length){
     if(trace.whole)return "whole";
     trace.length=length;return "length";
@@ -93,7 +96,7 @@ export function createNativeSequenceObservations({maxBytes=64*1024,valueBytes,on
     }
     if(values.includes(sequence)){whole(trace);return "whole";}
   }
-  return Object.freeze({create,whole,merge,valid,observe,observePoint,observeLength});
+  return Object.freeze({create,whole,merge,valid,observe,observePoint,observeKey,observeLength});
 }
 
 // Lower the already expanded, total typed scalar graph once to
@@ -438,7 +441,40 @@ function incidenceAt(column,i){
   }
   return result;
 }
+function packKeys(reads,uses,rows){
+  if(reads.whole)return sealPayload("key-coverage",{whole:true,keys:[]});
+  const keys=[...reads.points.keys()].sort(),data={whole:false,keys,
+    values:integerColumn(keys.map(k=>reads.points.get(k)))};
+  if(uses)data.incidence=incidenceColumn(keys.map(k=>uses.get(k)??0n),rows);
+  return sealPayload("key-points",data);
+}
+const keyedPayload=p=>p?.kind==="key-points"||p?.kind==="key-coverage";
+// A bounded conservative key coverage has no false negatives: each
+// exact string sets two deterministic coordinates, and parent union
+// is bitwise OR. Collisions only request ordinary exact leaf checks.
+const KEY_WORDS=128,KEY_BITS=KEY_WORDS*32;
+function keyCoordinates(key){
+  let a=2166136261,b=0x9e3779b9;
+  for(let i=0;i<key.length;i++){
+    const c=key.charCodeAt(i);
+    a=Math.imul(a^c,16777619);
+    b=Math.imul(b+c,0x85ebca6b);b^=b>>>13;
+  }
+  return [(a>>>0)%KEY_BITS,(b>>>0)%KEY_BITS];
+}
+function keyCoverageAdd(mask,key){
+  for(const bit of keyCoordinates(key))mask[bit>>>5]|=1<<(bit&31);
+}
+function keyCoverageMayContain(mask,key){
+  return keyCoordinates(key).every(bit=>!!(mask[bit>>>5]&(1<<(bit&31))));
+}
+function keyLowerBound(keys,value){
+  let lo=0,hi=keys.length;
+  while(lo<hi){const mid=lo+Math.floor((hi-lo)/2);if(keys[mid]<value)lo=mid+1;else hi=mid;}
+  return lo;
+}
 export function packNativeObservation(reads,uses,lengthUses,rows){
+  if(reads.keyed)return packKeys(reads,uses,rows);
   if(reads.whole)return sealPayload("coverage",{whole:true,length:undefined,ranges:ordinalColumn([])});
   const points=[...reads.points.keys()].sort((a,b)=>a-b),
     data={whole:false,length:reads.length,coordinates:ordinalColumn(points),
@@ -448,8 +484,8 @@ export function packNativeObservation(reads,uses,lengthUses,rows){
 }
 export function nativePackedObservationInfo(payload){
   const d=packedPayloads.get(payload);
-  return {whole:d.whole,length:d.length,exact:payload.kind==="points",incidence:!!d.incidence,
-    lengthUses:d.lengthUses??0n,hasPoints:!!(d.coordinates?.n||d.ranges?.n)};
+  return {whole:d.whole,length:d.length,exact:payload.kind==="points"||payload.kind==="key-points",incidence:!!d.incidence,
+    lengthUses:d.lengthUses??0n,hasPoints:!!(d.coordinates?.n||d.ranges?.n||d.keys?.length||d.mask)};
 }
 function packedRanges(payload){
   const d=packedPayloads.get(payload);
@@ -469,6 +505,25 @@ function packedRanges(payload){
 }
 export function mergeNativePackedObservation(a,b,limit=128){
   if(!a&&!b)throw new Error("Expected observation evidence");
+  if(keyedPayload(a)||keyedPayload(b)){
+    const x=a&&packedPayloads.get(a),y=b&&packedPayloads.get(b);
+    const whole=!!(x?.whole||y?.whole);let keys=[],mask;
+    if(!whole){
+      keys=[...new Set([...(x?.keys??[]),...(y?.keys??[])])].sort();
+      if(x?.mask||y?.mask||keys.length>limit||keys.reduce((n,k)=>n+2*k.length+32,0)>8192){
+        mask=new Uint32Array(KEY_WORDS);
+        for(const d of [x,y])if(d?.mask)for(let i=0;i<KEY_WORDS;i++)mask[i]|=d.mask[i];
+        for(const key of keys)keyCoverageAdd(mask,key);
+        keys=[];
+      }
+    }
+    for(const p of [a,b])if(p?.kind==="key-coverage"){
+      const d=packedPayloads.get(p);
+      if(d.whole===whole&&d.keys.length===keys.length&&keys.every((k,i)=>k===d.keys[i])&&
+        (mask?d.mask&&mask.every((word,i)=>word===d.mask[i]):!d.mask))return p;
+    }
+    return sealPayload("key-coverage",{whole,keys,...(mask?{mask}:{})});
+  }
   if(a===b&&a.kind==="coverage")return a;
   const x=a&&packedPayloads.get(a),y=b&&packedPayloads.get(b),
     whole=!!(x?.whole||y?.whole),length=whole?undefined:x?.length??y?.length,
@@ -490,6 +545,16 @@ export function repairNativePackedObservation(prior,mask,reads,uses,lengthUses,r
   const d=prior&&packedPayloads.get(prior);
   if(!d)return reads?packNativeObservation(reads,uses,lengthUses,rows):undefined;
   if(reads?.whole)return packNativeObservation(reads);
+  if(keyedPayload(prior)){
+    if(!d.incidence)throw new Error("Expected exact key incidence");
+    const points=new Map(),masks=new Map();
+    for(let i=0;i<d.keys.length;i++){
+      const k=d.keys[i],bits=(incidenceAt(d.incidence,i)&~mask)|(uses?.get(k)??0n);
+      if(bits){points.set(k,reads?.points.has(k)?reads.points.get(k):integerAt(d.values,i));masks.set(k,bits);}
+    }
+    for(const [k,value] of reads?.points??[]){points.set(k,value);masks.set(k,(masks.get(k)??0n)|uses.get(k));}
+    return points.size?packKeys({keyed:true,points,whole:false},masks,rows):undefined;
+  }
   if(!d.incidence)throw new Error("Expected exact row incidence");
   const nextLengthUses=(d.lengthUses&~mask)|lengthUses,
     length=nextLengthUses?(lengthUses?reads.length:d.length):undefined,
@@ -526,11 +591,16 @@ export function stripNativeObservationIncidence(payload){
   const d=packedPayloads.get(payload);
   if(!d.incidence)return payload;
   const {incidence,lengthUses,...base}=d;
-  return sealPayload("points",base);
+  return sealPayload(payload.kind,base);
 }
 export function nativePackedObservationIntersects(payload,impact){
   const d=packedPayloads.get(payload);
   if(d.whole)return true;
+  if(keyedPayload(payload)){
+    if(d.mask){for(const key of impact)if(keyCoverageMayContain(d.mask,key))return true;return false;}
+    for(const key of impact){const i=keyLowerBound(d.keys,key);if(d.keys[i]===key)return true;}
+    return false;
+  }
   if(d.coordinates){
     for(const [start,end] of impact){
       const i=ordinalLowerBound(d.coordinates,start);
@@ -548,6 +618,15 @@ export function nativePackedObservationIntersects(payload,impact){
 }
 export function* nativePackedObservationEntries(payload,impact=null){
   const d=packedPayloads.get(payload),c=d.coordinates;
+  if(payload.kind==="key-points"){
+    if(impact===null){
+      for(let i=0;i<d.keys.length;i++)yield [d.keys[i],integerAt(d.values,i),incidenceAt(d.incidence,i)];
+    }else for(const key of impact){
+      const i=keyLowerBound(d.keys,key);
+      if(d.keys[i]===key)yield [key,integerAt(d.values,i),incidenceAt(d.incidence,i)];
+    }
+    return;
+  }
   if(!c)return;
   function* interval(start,end){
     for(let i=start;i<end;i++)yield [ordinalAt(c,i),integerAt(d.values,i),incidenceAt(d.incidence,i)];
@@ -555,14 +634,14 @@ export function* nativePackedObservationEntries(payload,impact=null){
   if(impact===null){yield* interval(0,c.n);return;}
   for(const [start,end] of impact)yield* interval(ordinalLowerBound(c,start),ordinalLowerBound(c,end));
 }
-export function validNativePackedObservation(payload,sequence,onCheck,impact=null){
+export function validNativePackedObservation(payload,sequence,onCheck,impact=null,readPoint=nativeSequenceAt){
   const d=packedPayloads.get(payload);
-  if(d.whole||!d.coordinates)return false;
+  if(d.whole||!d.coordinates&&payload.kind!=="key-points")return false;
   if(d.length!==undefined){
     onCheck?.();if(sequence.length!==d.length)return false;
   }
   for(const [point,value] of nativePackedObservationEntries(payload,impact)){
-    onCheck?.();if(nativeSequenceAt(sequence,point)!==value)return false;
+    onCheck?.();if(readPoint(sequence,point)!==value)return false;
   }
   return true;
 }
