@@ -19,7 +19,9 @@ function workspace(t){
 const source=["privateAlpha","privateBeta","privateGamma"].map(name=>
   "fn "+name+"(x:int) -> int ensures result >= x = x+0;").join("\n");
 const goals=["privateAlpha = before.result+3","privateBeta = before.result+5","privateGamma = before.result+7"];
-const unknownSource='fn confidentialName(s:text) -> bool ensures result = s == "private-text-value";';
+// Categorical text equality is now decided. Exercise a noncategorical
+// text obligation that the native verifier still reports as unknown.
+const unknownSource='fn confidentialName(s:text) -> bool ensures result = text_len(s)>0 && s == "private-text-value";';
 const limited={maxSites:3,maxTopologySteps:1};
 const find=(report,code)=>report.items.find(r=>r.code===code);
 const request=(s,opts={})=>s.repair({expectedRevision:0,goals,limit:0,...opts});
@@ -78,7 +80,7 @@ test("real native repair produces durable canonical hypotheses independent of pa
 
 test("unknown mathematical obligations are captured, ordinary errors and unreachable task domains are not research defects",async t=>{
   const store=openEvolutionStore(workspace(t));
-  const initial=await createNativeEditSession({source:unknownSource,research:store});
+  const initial=await createNativeEditSession({source:unknownSource,research:store,solver:"native"});
   try{
     assert.equal((await initial.status({limit:1})).functions[0].status,"unknown");
     const lead=find(await initial.research(),"contract-undecided");
@@ -86,13 +88,10 @@ test("unknown mathematical obligations are captured, ordinary errors and unreach
     assert.deepEqual(store.get(lead.example).body.facts,{unknown:1,obligations:1});
     assert.equal(JSON.stringify(store.get(lead.example)).includes("private-text-value"),false);
   }finally{await initial.close();}
-  const preview=await createNativeEditSession({source:'fn confidentialName(s:text) -> bool ensures result = true;',research:store});
+  const preview=await createNativeEditSession({source:'fn confidentialName(s:text) -> bool ensures result = true;',research:store,solver:"native"});
   try{
-    const target={function:"confidentialName",section:"body",path:[]};
-    const node=await preview.inspect({expectedRevision:0,target});
-    const checked=await preview.preview({expectedRevision:0,limit:0,operations:[
-      {kind:"replace-expression",target,expectedNode:node.nodeHash,expression:{op:"eq",args:[
-        {op:"var",name:"s"},{op:"literal",type:"text",value:"private-text-value"}]}}]});
+    const checked=await preview.preview({expectedRevision:0,limit:0,
+      source:'confidentialName = text_len(s)>0 && s == "private-text-value";'});
     assert.equal(checked.status,"unknown");
     assert.equal(checked.affected.length,0);
     assert.equal(checked.affectedTotal,1);
@@ -151,7 +150,7 @@ test("signal coalescing preserves first observed facts and ranks distinct curren
 
 test("observer write failure is advisory and visible; native proof and accepted revision are unchanged",async()=>{
   const sink={recordFriction(){throw new Error("simulated research storage error");},research(){return {items:[]};}};
-  const session=await createNativeEditSession({source:unknownSource,research:sink});
+  const session=await createNativeEditSession({source:unknownSource,research:sink,solver:"native"});
   try{
     const status=await session.status({limit:1});
     assert.equal(status.functions[0].status,"unknown");

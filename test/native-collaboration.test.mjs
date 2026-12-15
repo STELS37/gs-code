@@ -9,6 +9,7 @@ import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
 import {compileNative} from "../src/native-language.mjs";
 import {openNativeStore,migrateNativeStore} from "../src/native-store.mjs";
 import {createNativeEditSession,nativeEditDelta} from "../src/native-edit-session.mjs";
+import {createNativeResourcePool} from "../src/native-resources.mjs";
 
 const entry=fileURLToPath(new URL("../src/mcp-stdio.mjs",import.meta.url));
 function fixture(t,source){
@@ -350,5 +351,160 @@ test("shared repair verifies pending proposals instead of trusting an identical 
     const other=await a.repair({expectedRevision:0,taskId:task.taskId,reuseResearch:false});
     assert.equal(other.pendingReuse.selected,result.preview.handoffId);
     assert.equal(other.preview.handoffId,result.preview.handoffId);
+  }finally{await a.close();await b.close();}
+});
+
+test("historical task identity survives independent edits and repair reuses its pending delta",async t=>{
+  const f=fixture(t,"fn f(x:int) -> int ensures result >= x = x+1;\nfn g(x:int) -> int ensures result >= x = x+2;");
+  const a=await f.open(),b=await f.open();
+  try{
+    const task=await a.defineTask({expectedRevision:0,goals:["f=before.result+3"]});
+    const original=await proposal(a,"f",[1],4,{taskId:task.taskId,intendedChanges:["f"]});
+    assert.equal(original.taskGoals.status,"proven");
+    const independent=await proposal(b,"g",[1],8);
+    await b.accept({expectedRevision:0,id:independent.id});
+    const restored=await b.defineTask({expectedRevision:1,taskId:task.taskId});
+    assert.equal(restored.baselineRevision,0);assert.equal(restored.baseline,task.baseline);
+    assert.equal(restored.revision,1);assert.equal(restored.taskId,task.taskId);
+    assert.deepEqual(restored.definition,task.definition);
+    const repaired=await b.repair({expectedRevision:1,taskId:task.taskId,reuseResearch:false});
+    assert.equal(repaired.status,"solution",JSON.stringify(repaired));
+    assert.equal(repaired.taskBaselineRevision,0);assert.equal(repaired.taskBaseline,task.baseline);
+    assert.equal(repaired.pendingReuse.selected,original.handoffId);
+    assert.equal(repaired.preview.taskId,task.taskId);
+    assert.equal(repaired.preview.taskGoals.baseline,task.baseline);
+    assert.equal(repaired.preview.taskGoals.status,"proven");
+    const candidate=await b.export({expectedRevision:1,id:repaired.preview.id,format:"source"});
+    assert.ok(candidate.source.includes("8"),JSON.stringify(candidate));
+    const durable=await b.memory({id:repaired.preview.handoffId});
+    assert.equal(durable.revision,1);assert.equal(durable.taskId,task.taskId);
+    assert.equal((await b.memory({kind:"task",limit:0})).total,1);
+    const accepted=await b.accept({expectedRevision:1,id:repaired.preview.id,
+      handoffChanges:{retire:[original.handoffId]}});
+    assert.equal(accepted.revision,2);
+    assert.equal((await b.run({expectedRevision:2,function:"f",arguments:{x:10}})).value,"14");
+    assert.equal((await b.run({expectedRevision:2,function:"g",arguments:{x:10}})).value,"18");
+    const already=await b.repair({expectedRevision:2,taskId:task.taskId,brief:true});
+    assert.equal(already.status,"already-achieved");assert.equal(already.taskBaselineRevision,0);
+    assert.equal(already.taskGoals.status,"proven");
+    assert.equal((await b.memory({kind:"task",limit:0})).total,1);
+    const s=openNativeStore(f.storePath);
+    try{
+      const receipt=s.taskReceipts(task.taskId).items[0];
+      assert.equal(receipt.baselineRevision,0);assert.equal(receipt.baseline,task.baseline);
+      assert.equal(receipt.taskStatus,"proven");assert.equal(receipt.revision,2);
+    }finally{s.close();}
+  }finally{await a.close();await b.close();}
+});
+
+test("a historical relative goal is not silently rebased after the same function changes",async t=>{
+  const f=fixture(t,"fn f(x:int) -> int ensures result >= x = x+1;"),a=await f.open(),b=await f.open();
+  try{
+    const task=await a.defineTask({expectedRevision:0,goals:["f=before.result+5"]});
+    const old=await proposal(a,"f",[1],6,{taskId:task.taskId});
+    await b.accept({expectedRevision:0,id:(await proposal(b,"f",[1],2)).id});
+    const incorrect=await b.preview({expectedRevision:1,taskId:task.taskId,source:"f = x+7;"});
+    assert.equal(incorrect.taskGoals.status,"failed");assert.equal(incorrect.taskGoals.baseline,task.baseline);
+    const target={function:"f",section:"body",path:[1]},node=await b.inspect({expectedRevision:1,target});
+    const synthesized=await b.synthesize({expectedRevision:1,taskId:task.taskId,target,expectedNode:node.nodeHash});
+    assert.equal(synthesized.status,"solution",JSON.stringify(synthesized));
+    assert.equal(synthesized.preview.taskGoals.status,"proven");
+    assert.equal(synthesized.preview.taskBaselineRevision,0);
+    const repaired=await b.repair({expectedRevision:1,taskId:task.taskId,reusePending:false,reuseResearch:false});
+    assert.equal(repaired.status,"solution",JSON.stringify(repaired));
+    assert.equal(repaired.preview.taskGoals.status,"proven");
+    assert.equal(repaired.preview.taskGoals.baseline,task.baseline);
+    const accepted=await b.accept({expectedRevision:1,id:repaired.preview.id,
+      handoffChanges:{retire:[old.handoffId,incorrect.handoffId]}});
+    assert.equal(accepted.revision,2);
+    assert.equal((await b.run({expectedRevision:2,function:"f",arguments:{x:10}})).value,"16");
+    assert.equal((await b.repair({expectedRevision:2,taskId:task.taskId})).status,"already-achieved");
+  }finally{await a.close();await b.close();}
+});
+
+test("metadata-only publication does not duplicate the original task or its semantics",async t=>{
+  const f=fixture(t,pair),a=await connect(f);
+  try{
+    const task=await a.call("gs_native_task",{expectedRevision:0,goals:["f=before.result+4"]});
+    const original=await proposal(a,"f",[0],5,{taskId:task.taskId,intendedChanges:["f"]});
+    const irrelevant=await proposal(a,"f",[1],10);
+    assert.equal((await a.call("gs_native_handoff_update",{expectedRevision:0,
+      handoffChanges:{retire:[irrelevant.handoffId]}})).revision,1);
+    const read=await a.call("gs_native_task",{expectedRevision:1,taskId:task.taskId});
+    assert.equal(read.baselineRevision,0);assert.equal(read.baseline,task.baseline);
+    const result=await a.call("gs_native_repair",{expectedRevision:1,taskId:task.taskId,brief:true});
+    assert.equal(result.status,"solution",JSON.stringify(result));
+    assert.equal(result.taskBaselineRevision,0);assert.equal(result.pendingReuse.selected,original.handoffId);
+    const accepted=await a.call("gs_native_accept",{expectedRevision:1,id:result.preview.id,
+      handoffChanges:{retire:[original.handoffId]}});
+    assert.equal(accepted.revision,2);
+    assert.equal((await a.call("gs_native_run",{expectedRevision:2,function:"f",arguments:{x:0}})).value,"7");
+    assert.equal((await a.call("gs_native_memory",{kind:"task",limit:0})).total,1);
+    assert.equal((await a.call("gs_native_memory",{id:task.taskId})).receipts.items[0].baselineRevision,0);
+  }finally{await a.close();}
+});
+
+test("durable previews release their materialized graphs under shared pressure without losing handles",async t=>{
+  const f=fixture(t,pair),pool=createNativeResourcePool({maxBytes:16*1024*1024});
+  const a=await createNativeEditSession({store:openNativeStore(f.storePath),proofCacheDir:f.proofCacheDir,resources:pool});
+  try{
+    const task=await a.defineTask({expectedRevision:0,goals:["f=before.result+4"]});
+    const p=await proposal(a,"f",[0],5,{taskId:task.taskId,intendedChanges:["f"]});
+    const q=await proposal(a,"f",[1],9);
+    const warm=await a.status({includeResources:true,limit:0});
+    assert.equal(warm.previewResidency.handles,2);assert.equal(warm.previewResidency.resident,2);
+    assert.ok(warm.previewResidency.estimatedBytes>0);
+    assert.equal(pool.stats().kinds["edit-previews"].estimatedBytes,warm.previewResidency.estimatedBytes);
+    pool.setBudget(0);
+    const cold=await a.status({includeResources:true,limit:0});
+    assert.equal(cold.previewResidency.handles,2);assert.equal(cold.previewResidency.resident,0);
+    assert.equal(cold.previewResidency.estimatedBytes,0);assert.equal(cold.previewResidency.evictions,2);
+    assert.deepEqual(cold.pending,warm.pending);
+    const checkpoint=await a.checkpoint({expectedRevision:0,id:p.id});
+    assert.equal(checkpoint.handoffId,p.handoffId);
+    assert.equal((await a.status({includeResources:true,limit:0})).previewResidency.bodyReads,0);
+    const exported=await a.export({expectedRevision:0,id:p.id,format:"source"});
+    assert.equal(exported.semanticHash,p.semanticHash);
+    const afterExport=(await a.status({includeResources:true,limit:0})).previewResidency;
+    assert.equal(afterExport.bodyReads,1);assert.equal(afterExport.reloads,0);
+    const detail=await a.status({expectedRevision:0,id:p.id,includeResources:true});
+    assert.equal(detail.semanticHash,p.semanticHash);assert.equal(detail.taskGoals.status,"proven");
+    assert.equal(detail.previewResidency.reloads,1);assert.equal(detail.previewResidency.resident,0);
+    await a.discard({expectedRevision:0,id:q.id});
+    const afterDiscard=(await a.status({includeResources:true,limit:0})).previewResidency;
+    assert.equal(afterDiscard.handles,1);assert.equal(afterDiscard.reloads,1);
+    assert.equal((await a.memory({id:q.handoffId})).state,"pending");
+    const accepted=await a.accept({expectedRevision:0,id:p.id});
+    assert.equal(accepted.revision,1);assert.equal(accepted.taskGoals.status,"proven");
+    assert.equal((await a.run({expectedRevision:1,function:"f",arguments:{x:0}})).value,"7");
+    const final=await a.status({includeResources:true,limit:0});
+    assert.equal(final.previewResidency.handles,0);assert.equal(final.previewResidency.estimatedBytes,0);
+    assert.equal(final.previewResidency.reloads,2);
+    assert.equal(pool.stats().estimatedBytes,0);
+  }finally{await a.close();}
+  assert.equal(pool.stats().kinds["edit-previews"],undefined);
+});
+
+test("an evicted resumed preview reconstructs its historical goal and current merged candidate",async t=>{
+  const f=fixture(t,"fn f(x:int) -> int ensures result >= x = x+1;\nfn g(x:int) -> int ensures result >= x = x+2;");
+  const pool=createNativeResourcePool({maxBytes:0});
+  const a=await f.open(),b=await createNativeEditSession({store:openNativeStore(f.storePath),proofCacheDir:f.proofCacheDir,resources:pool});
+  try{
+    const task=await a.defineTask({expectedRevision:0,goals:["f=before.result+3"]});
+    const original=await proposal(a,"f",[1],4,{taskId:task.taskId,intendedChanges:["f"]});
+    await b.accept({expectedRevision:0,id:(await proposal(b,"g",[1],8)).id});
+    const resumed=await b.resume({expectedRevision:1,handoffId:original.handoffId});
+    assert.equal(resumed.taskGoals.status,"proven");assert.equal(resumed.taskBaselineRevision,0);
+    assert.equal((await b.status({includeResources:true,limit:0})).previewResidency.resident,0);
+    const detail=await b.status({expectedRevision:1,id:resumed.id,includeResources:true});
+    assert.equal(detail.semanticHash,resumed.semanticHash);assert.equal(detail.taskGoals.baseline,task.baseline);
+    assert.equal(detail.taskGoals.status,"proven");
+    const merged=await b.merge({expectedRevision:1,id:resumed.id});
+    assert.equal(merged.status,"merged");assert.equal(merged.revision,2);
+    assert.equal(merged.taskGoals.status,"proven");
+    assert.equal((await b.run({expectedRevision:2,function:"f",arguments:{x:10}})).value,"14");
+    assert.equal((await b.run({expectedRevision:2,function:"g",arguments:{x:10}})).value,"18");
+    assert.equal((await b.memory({id:task.taskId})).receipts.items[0].baselineRevision,0);
+    assert.equal((await b.status({includeResources:true,limit:0})).previewResidency.handles,0);
   }finally{await a.close();await b.close();}
 });

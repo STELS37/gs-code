@@ -66,7 +66,7 @@ test("concurrent workers advance different cases, and inconclusive results becom
   assert.deepEqual(results.map(r=>r.experiment).sort(),[first,second].sort());
   assert.ok(results.every(r=>r.verdict==="positive"));
   const unknown=a.propose(hypothesis("Unresolved text theorem","proof")).record.id;
-  const program='fn unresolved(s:text)->bool ensures result = s == "abc";';
+  const program='fn unresolved(s:text)->bool ensures result = text_len(s)>0;';
   a.experiment({proposal:unknown,baseline:program,candidate:program});
   const work=a.agenda({areas:["proof"]}).items[0];
   const checked=await b.advance({work:work.id});

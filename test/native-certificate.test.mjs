@@ -41,7 +41,11 @@ test("integer divisibility, Boolean alternatives and callee safety have explicit
   assert.equal(verifyNativeCertificate(calls.replace("requires x >= 0 ensures","requires x > 0 ensures"),"f",safety.certificate).status,"rejected");
   const broken=createNativeCertificate(calls.replace("requires x >= 0 = callee","requires x >= -1 = callee"),"f");
   assert.equal(broken.status,"failed");assert.equal(broken.counterexample.failure,"call-precondition");
-  assert.equal(createNativeCertificate("fn f(x:int,y:int) -> int requires x >= 0 && y >= 0 ensures result >= 0 = x*y;","f").status,"unknown");
+  const product="fn f(x:int,y:int) -> int requires x >= 0 && y >= 0 ensures result >= 0 = x*y;";
+  const productProof=createNativeCertificate(product,"f");
+  assert.equal(productProof.status,"proven");
+  assert.equal(verifyNativeCertificate(product,"f",productProof.certificate).status,"verified");
+  assert.equal(verifyNativeCertificate(product.replace("y >= 0","y >= -1"),"f",productProof.certificate).status,"rejected");
 });
 test("ordinary verification produces evidence once and can retrieve it from a new verifier",async t=>{
   const directory=mkdtempSync(path.join(tmpdir(),"gs-certificate-"));
