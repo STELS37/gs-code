@@ -108,7 +108,7 @@ function equalProjection(a,b){
 function compareProjection(a,b){
   if(a===b)return bool(true);
   if(scalar(a.type))return term("eq","bool",expression(a),expression(b));
-  if(a.sequence||b.sequence)fail("finite sequence equality needs element demand");
+  if(a.sequence||b.sequence)return equalFiniteSequences(a,b);
   const fields=nativeRecordFields(a.type),and=xs=>xs.reduce((x,y)=>term("and","bool",x,y),bool(true));
   if(fields)return and(fields.map(f=>equalProjection(part(a,[f.name],f.type),part(b,[f.name],f.type))));
   const cases=nativeChoiceCases(a.type);
@@ -151,12 +151,19 @@ function integerBinary(op,a,b){
   return intern(term(op,op==="add"||op==="sub"?"int":"bool",a,b));
 }
 function both(a,b){
+  if(a===b)return a;
   if(a.op==="literal")return a.value?b:a;
   if(b.op==="literal")return b.value?a:b;
   return intern(term("and","bool",a,b));
 }
 function sequenceView(type,kind,data,length,uniform){
-  return {type,sequence:{kind,...data},length:intern(length),uniform};
+  // Bounds describe the logical extent, not allocated cells. Keep them
+  // exact even for exponentially shared concatenations.
+  const bound=kind==="literal"?BigInt(data.items.length):
+    kind==="concat"?data.a.bound+data.b.bound:
+    kind==="choice"?(data.a.bound>data.b.bound?data.a.bound:data.b.bound):data.base.bound;
+  const sample=kind==="literal"?data.items[0]:kind==="set"?data.item:data.a.sample??data.b.sample;
+  return {type,sequence:{kind,...data},length:intern(length),uniform,bound,sample};
 }
 function finiteRead(view,index,fallback,budget={remaining:20000}){
   if(!view.sequence||nativeSequenceElementType(view.type)!==fallback.type)fail("invalid finite sequence demand");
@@ -205,6 +212,56 @@ function readFinite(view,index,fallback,budget){
     return select(changed,v.item,finiteRead(v.base,index,fallback,budget));
   }
   fail("unknown finite sequence view");
+}
+
+// Independent projection of equality. The length equation and the
+// positional observations are sufficient; the shared pair memo can
+// discharge aligned subgraphs without asking for all their positions.
+function equalFiniteSequences(a,b){
+  if(!a.sequence||!b.sequence||a.type!==b.type)fail("inconsistent finite sequence equality");
+  const x=a.sequence,y=b.sequence;
+  if(x.kind==="set"||y.kind==="set"){
+    // Find the common immutable base and compare only the union of
+    // the updated indices. Equal reads outside its extent use a common
+    // fallback and therefore do not manufacture a difference.
+    const indices=new Set(),origin=view=>{
+      while(view.sequence.kind==="set"){
+        indices.add(intern(view.sequence.index));view=view.sequence.base;
+      }
+      return view;
+    };
+    if(origin(a)===origin(b)){
+      const fallback=a.sample??b.sample,budget={remaining:20000};
+      let result=bool(true);
+      for(const index of indices){
+        if(result.op==="literal"&&!result.value)break;
+        result=both(result,equalProjection(finiteRead(a,index,fallback,budget),finiteRead(b,index,fallback,budget)));
+      }
+      return result;
+    }
+  }
+  if(x.kind==="choice")return scalarSelect(x.condition,equalProjection(x.a,b),equalProjection(x.b,b));
+  if(y.kind==="choice")return scalarSelect(y.condition,equalProjection(a,y.a),equalProjection(a,y.b));
+  const length=a.length===b.length?bool(true):integerBinary("eq",a.length,b.length);
+  if(length.op==="literal"&&!length.value)return length;
+  if(a.bound===0n||b.bound===0n)return length;
+  if(a.uniform&&b.uniform)return both(length,equalProjection(a.uniform,b.uniform));
+  if(x.kind==="literal"&&y.kind==="literal"){
+    if(x.items.length!==y.items.length)return bool(false);
+    return x.items.reduce((prior,item,i)=>both(prior,equalProjection(item,y.items[i])),length);
+  }
+  if(x.kind==="concat"&&y.kind==="concat"&&x.a.length===y.a.length)
+    return both(equalProjection(x.a,y.a),equalProjection(x.b,y.b));
+  const count=a.bound<b.bound?a.bound:b.bound,defaultValue=a.sample??b.sample;
+  if(count>20000n||!defaultValue)fail("unaligned finite sequence equality exceeds composition work budget");
+  const budget={remaining:20000};
+  let result=length;
+  for(let i=0n;i<count;i++){
+    if(result.op==="literal"&&!result.value)break;
+    const index=int(i);
+    result=both(result,equalProjection(finiteRead(a,index,defaultValue,budget),finiteRead(b,index,defaultValue,budget)));
+  }
+  return result;
 }
 
 export function projectFixedNativeNode(e,children){

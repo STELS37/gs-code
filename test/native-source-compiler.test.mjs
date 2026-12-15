@@ -262,6 +262,11 @@ test("native source linker rejects unresolved calls, active cycles, arity and ty
     "fn f(x:int)->int=g(x); fn g(v:int)->ints=ints(v);",
     "fn f(x:int)->int=ints_get(ints(x),false,0);",
     "fn f(x:int)->int=ints_len(ints(true));",
+    "fn f(x:int)->int=seq_len(seq(int,true));",
+    "fn f(x:int)->int=seq_len(seq(bool,true,x));",
+    "fn f(x:int)->int=ints_len(ints_set(ints(x),0,true));",
+    "fn f(x:int)->int=ints_get(ints(x),0,false)?1:0;",
+    "fn f(x:int)->int=ints_len(seq(bool,true));",
     "fn f(x:int)->int=ints_len(ints_concat(ints(x),x));",
     "fn f(x:int)->int=ints_get(ints(x),0);",
     "fn f(x:int)->int=ints_len(x);"
@@ -546,5 +551,105 @@ test("GS match binds exact payloads, skips statically absent arms and shares str
   ];
   for(const source of malformed){
     const r=c.run(input(source));assert.equal(r.status,3,source);assert.equal(r.stdout.length,0);
+  }
+}));
+
+test("generic native sequence views share the existing typed observation and update machinery",{skip:!linux},()=>temp(dir=>{
+  const c=compiler(dir),R="record(a:int,b:bool)",C="choice(a:int,b:record(v:int))",
+    edges=[-(1n<<63n),-1n,0n,1n,2n,3n,(1n<<63n)-1n],
+    rows=edges.flatMap(i=>[-3n,0n,7n].map(x=>({x,i}))),
+    cases=[
+      "fn f(x:int,i:int)->int=let r=seq("+R+",record(a:x,b:true),record(a:2,b:false)),v=seq_get(r,i,record(a:0,b:false)) in v.a;",
+      "fn f(x:int,i:int)->int=seq_get(seq(bool,x<0,true),i,false)?1:0;",
+      "fn f(x:int,i:int)->int=let r=seq_set(seq("+R+",record(a:x,b:true),record(a:2,b:false)),i,record(a:7,b:false)),v=seq_get(r,i,record(a:99,b:false)) in v.a;",
+      "fn f(x:int,i:int)->int=let r=seq_concat(seq("+R+",record(a:x,b:true)),seq("+R+",record(a:2,b:false))),v=seq_get(r,i,record(a:99,b:false)) in v.a;",
+      "fn f(x:int,i:int)->int=let r=seq(seq(bool),seq(bool,x<0,true),seq(bool,false)),v=seq_get(r,i,seq(bool)) in seq_len(v);",
+      "fn f(x:int,i:int)->int=let r=seq(seq("+R+"),seq("+R+",record(a:x,b:true)),seq("+R+")),v=seq_get(r,i,seq("+R+")),a=seq_get(v,0,record(a:99,b:false)) in a.a;",
+      'fn f(x:int,i:int)->int=let r=seq('+C+',variant('+C+',"a",x),variant('+C+',"b",record(v:2))),v=seq_get(r,i,variant('+C+',"a",99)) in match(v,a(a):a,b(b):b.v);',
+      "fn f(x:int,i:int)->int=pick(make(x),i);fn make(x:int)->seq("+R+")=x<0?seq("+R+",record(a:x,b:true)):seq("+R+",record(a:2,b:false),record(a:3,b:true));fn pick(r:seq("+R+"),i:int)->int=let a=seq_get(r,i,record(a:99,b:false)) in a.a;",
+      "fn f(x:int,i:int)->int=let r=seq_set(seq(seq(bool),seq(bool,true),seq(bool,false,true)),i,seq(bool,x<0)),v=seq_get(r,i,seq(bool)) in seq_get(v,0,false)?1:0;",
+      "fn f(x:int,i:int)->int=seq_get(seq(int,x,2),i,99);",
+      "fn f(x:int,i:int)->int=seq_len(seq("+R+"));",
+      "fn f(x:int,i:int)->int=let r=seq(record(a:ints),record(a:ints(x,2)),record(a:ints(7))),v=seq_get(r,i,record(a:ints())) in ints_get(v.a,0,99);"
+    ];
+  for(const source of cases){
+    const p=compileNative(source),candidate=c.run(input(source));
+    assert.equal(candidate.status,0,source);
+    let run;
+    try{({run}=verifyCoordinateKernel(dir,p,candidate.stdout));}
+    catch(e){throw Error(source+": "+e.message,{cause:e});}
+    for(const args of rows){
+      const r=run(packNativeMachineArguments(p,"f",args).lanes);
+      assert.equal(r.status,0,source);
+      assert.equal(r.stdout.readBigInt64LE(),runNativeProgram(p,"f",args),source+" "+String(args.x)+","+String(args.i));
+    }
+  }
+  const ints=c.run(input("fn f(x:int,i:int)->int=ints_get(ints(x,2),i,99);")),
+    seq=c.run(input("fn f(x:int,i:int)->int=seq_get(seq(int,x,2),i,99);"));
+  assert.equal(ints.status,0);assert.equal(seq.status,0);assert.deepEqual(seq.stdout,ints.stdout);
+}));
+
+test("finite structural sequence equality observes exact positions, lengths and repeated shared subgraphs",{skip:!linux},()=>temp(dir=>{
+  const c=compiler(dir),R="record(a:int,b:bool)",C="choice(a:int,b:bool)",
+    edges=[-(1n<<63n),-1n,0n,1n,2n,(1n<<63n)-1n],
+    cases=[
+      "fn f(x:int,y:int)->int=ints(x,2)==ints(y,2)?1:0;",
+      "fn f(x:int,y:int)->int=ints(x,2)!=ints(y,2)?1:0;",
+      "fn f(x:int,y:int)->int=ints_concat(ints(x),ints(2,y))==ints(x,2,y)?1:0;",
+      "fn f(x:int,y:int)->int=ints_concat(ints(x),ints(2,y))==ints_concat(ints(x,2),ints(y))?1:0;",
+      "fn f(x:int,y:int)->int=ints_set(ints(x,2),y,7)==ints(x,2)?1:0;",
+      "fn f(x:int,y:int)->int=(x<0?ints():ints(y,2))==ints()?1:0;",
+      "fn f(x:int,y:int)->int=(x<0?ints(x):ints(y,y))==(y<0?ints(y):ints(x,x))?1:0;",
+      "fn f(x:int,y:int)->int=seq("+R+",record(a:x,b:true),record(a:y,b:false))==seq("+R+",record(a:y,b:true),record(a:y,b:false))?1:0;",
+      "fn f(x:int,y:int)->int=record(a:ints(x,2))==record(a:ints(y,2))?1:0;",
+      'fn f(x:int,y:int)->int=seq('+C+',variant('+C+',"a",x),variant('+C+',"b",true))==seq('+C+',variant('+C+',"a",y),variant('+C+',"b",true))?1:0;',
+      "fn f(x:int,y:int)->int=seq(seq(bool),seq(bool,x<0),seq(bool,true))==seq(seq(bool),seq(bool,y<0),seq(bool,true))?1:0;",
+      "fn f(x:int,y:int)->int=seq_set(seq("+R+",record(a:x,b:true),record(a:y,b:false)),0,record(a:y,b:true))==seq("+R+",record(a:y,b:true),record(a:y,b:false))?1:0;"
+    ];
+  for(const source of cases){
+    const p=compileNative(source),candidate=c.run(input(source));assert.equal(candidate.status,0,source);
+    let run;
+    try{({run}=verifyCoordinateKernel(dir,p,candidate.stdout));}
+    catch(e){throw Error(source+": "+e.message,{cause:e});}
+    for(const x of edges)for(const y of edges){
+      const args={x,y},r=run(packNativeMachineArguments(p,"f",args).lanes);
+      assert.equal(r.status,0,source);assert.equal(r.stdout.readBigInt64LE(),runNativeProgram(p,"f",args),source);
+    }
+  }
+  // Two nonuniform repeated structural blocks. The 2^41 logical cells
+  // are never materialized, not even by the reference machine checker.
+  const count=40,bindings=["a0=seq(record(v:int),record(v:x),record(v:2))","b0=seq(record(v:int),record(v:y),record(v:2))"];
+  for(let i=1;i<=count;i++)bindings.push("a"+i+"=seq_concat(a"+(i-1)+",a"+(i-1)+")","b"+i+"=seq_concat(b"+(i-1)+",b"+(i-1)+")");
+  const source="fn f(x:int,y:int)->int=let "+bindings.join(",")+" in a"+count+"==b"+count+"?1:0;",
+    p=compileNative(source,{schema:nativeGraphSchema}),candidate=c.run(input(source));
+  assert.equal(candidate.status,0);assert.ok(candidate.stdout.length<100,"repeated pair comparison must remain scalar");
+  const {run}=verifyCoordinateKernel(dir,p,candidate.stdout);
+  for(const x of edges)for(const y of edges){
+    const r=run([x,y]);assert.equal(r.status,0);assert.equal(r.stdout.readBigInt64LE(),x===y?1n:0n);
+  }
+}));
+
+test("point-update equality over enormous shared typed sequences demands only changed indices",{skip:!linux},()=>temp(dir=>{
+  const c=compiler(dir),count=40,limit=1n<<BigInt(count),type="record(v:int)",
+    bindings=["a0=seq("+type+",record(v:x))"];
+  for(let k=1;k<=count;k++)bindings.push("a"+k+"=seq_concat(a"+(k-1)+",a"+(k-1)+")");
+  const root="a"+count,
+    sources=[
+      "fn f(x:int,y:int,i:int)->int=let "+bindings.join(",")+
+        ",b=seq_set("+root+",i,record(v:y)) in b=="+root+"?1:0;",
+      "fn f(x:int,y:int,z:int,i:int,j:int)->int=let "+bindings.join(",")+
+        ",b=seq_set(seq_set("+root+",i,record(v:y)),j,record(v:z)),"+
+        "d=seq_set(seq_set("+root+",j,record(v:z)),i,record(v:y)) in b==d?1:0;"
+    ],
+    edges=[-(1n<<63n),-1n,0n,1n,limit-1n,limit,(1n<<63n)-1n],valid=i=>i>=0n&&i<limit;
+  for(const [which,source] of sources.entries()){
+    const p=compileNative(source,{schema:nativeGraphSchema}),candidate=c.run(input(source));
+    assert.equal(candidate.status,0,source);assert.ok(candidate.stdout.length<4096);
+    const {run}=verifyCoordinateKernel(dir,p,candidate.stdout);
+    for(const i of edges)for(const j of edges)for(const y of [0n,7n]){
+      const x=7n,z=11n,args=which===0?[x,y,i]:[x,y,z,i,j],
+        expected=which===0?!valid(i)||x===y:i!==j||!valid(i)||y===z;
+      const r=run(args);assert.equal(r.status,0);assert.equal(r.stdout.readBigInt64LE(),expected?1n:0n);
+    }
   }
 }));

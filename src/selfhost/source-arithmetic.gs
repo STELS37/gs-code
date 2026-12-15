@@ -11,7 +11,10 @@ fn sa_int_type(t:ints,u:ints,a:int,b:int) -> bool
 
 fn sa_scalar_type(t:ints,u:ints,a:int,b:int) -> int
   ensures result==(let at=ints_get(t,8+7*a+5,-1),end=ints_get(t,8+7*a+6,-1) in
-    b!=a+1 ? (end==at+6 && pg_fact(t,a+1,0)==2 && pg_fact(t,b-1,0)==3 ?
+    b!=a+1 ? (end==at+3 && ints_get(u,at,-1)==115 &&
+      ints_get(u,at+1,-1)==101 && ints_get(u,at+2,-1)==113 &&
+      pg_fact(t,a+1,0)==2 && pg_fact(t,b-1,0)==3 ? 4 :
+      end==at+6 && pg_fact(t,a+1,0)==2 && pg_fact(t,b-1,0)==3 ?
       ints_get(u,at,-1)==114 && ints_get(u,at+1,-1)==101 && ints_get(u,at+2,-1)==99 &&
       ints_get(u,at+3,-1)==111 && ints_get(u,at+4,-1)==114 && ints_get(u,at+5,-1)==100 ? 5 :
       ints_get(u,at,-1)==99 && ints_get(u,at+1,-1)==104 && ints_get(u,at+2,-1)==111 &&
@@ -358,20 +361,36 @@ fn sa_sequence_op(t:ints,u:ints,token:int) -> int
     len==11 && a==99 && b==111 && c==110 &&
       ints_get(u,start+8,-1)==99 && ints_get(u,start+9,-1)==97 && ints_get(u,start+10,-1)==116 ? 22 : 0);
 
-fn sa_sequence_link(s:ints,id:int,p:ints,at:int) -> ints
+fn sa_sequence_link(s:ints,id:int,p:ints,at:int,integerOnly:bool) -> ints
   ensures ints_len(result)==ints_len(s)
   = let value=ints_get(p,at+2,0),previous=ints_get(p,at+3,-1),
-      item=sa_node_id(s,value),prefix=previous==0 ? 0 : sa_node_id(s,previous) in
+      item=sa_node_id(s,value),prefix=previous==0 ? 0 : sa_node_id(s,previous),
+      type=integerOnly ? 1 : prefix<0 ? -prefix : ints_get(s,sa_row(s,prefix)+4,0),
+      row=sa_row(s,ints_get(s,2,0)+1) in
     value<1 || value>=id || item<1 || previous<0 || previous>=id ||
-    previous>0 && prefix<1 || ints_get(p,at+4,0)!=0 ? sa_fail(s,id) :
-    sa_new(s,id,21,prefix,item);
+    previous>0 && prefix==0 || integerOnly && prefix<0 || type<1 ||
+    ints_get(p,at+4,0)!=0 ? sa_fail(s,id) :
+    ints_set(sa_new(s,id,21,prefix<0 ? 0 : prefix,item),row+4,type);
+
+// The explicit element type is a compile-time operand, not the first
+// element. The checked declaration owns the complete structural type.
+// Both ints(...) and seq(int,...) then produce the same value spine.
+fn sa_generic_sequence_link(s:ints,id:int,p:ints,at:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let previous=ints_get(p,at+3,-1),child=ints_get(p,at+2,0),
+      row=sa_node_id(s,child),op=ints_get(s,sa_row(s,row),0),
+      type=op==33 ? ints_get(s,sa_row(s,row)+1,0) :
+        op==27 || op==28 ? 5 : op==34 ? 6 : op==20 ? 4 : 0 in
+    previous!=0 ? sa_sequence_link(s,id,p,at,false) :
+    child<1 || child>=id || row<1 || ints_get(p,at+4,0)!=0 || type<1 ?
+      sa_fail(s,id) : sa_bind(s,id,-type);
 
 fn sa_sequence_arg(p:ints,n:int,head:int,index:int) -> int
   ensures result==(index==0 ? ints_get(p,pg_address(n,head)+2,0) :
     index==1 ? ints_get(p,pg_address(n,ints_get(p,pg_address(n,head)+3,0))+2,0) :
     ints_get(p,pg_address(n,ints_get(p,pg_address(n,ints_get(p,pg_address(n,head)+3,0))+3,0))+2,0));
 
-fn sa_sequence_call(s:ints,p:ints,n:int,id:int,op:int,head:int,count:int) -> ints
+fn sa_sequence_call(s:ints,p:ints,n:int,id:int,op:int,head:int,count:int,integerOnly:bool) -> ints
   ensures ints_len(result)==ints_len(s)
   = let arity=op==25 ? 1 : op==22 ? 2 : 3,
       a=sa_sequence_arg(p,n,head,arity-1),
@@ -379,17 +398,26 @@ fn sa_sequence_call(s:ints,p:ints,n:int,id:int,op:int,head:int,count:int) -> int
       c=arity==3 ? sa_sequence_arg(p,n,head,0) : 0,
       x=sa_node_id(s,a),y=sa_node_id(s,b),z=sa_node_id(s,c),
       at=sa_row(s,ints_get(s,2,0)+1) in
-    op==20 ? (count==0 ? sa_new(s,id,20,0,0) :
+    op==20 || op==42 ? (count==0 ? (op==20 ? sa_new(s,id,20,0,0) : sa_fail(s,id)) :
+      op==42 && count==1 && sa_node_id(s,head)<0 ? sa_new(s,id,20,0,0) :
       sa_node_id(s,head)>0 ? sa_bind(s,id,sa_node_id(s,head)) : sa_fail(s,id)) :
     count!=arity || a<1 || a>=id || x<1 ||
     arity>=2 && (b<1 || b>=id || y<1) ||
     arity==3 && (c<1 || c>=id || z<1) ? sa_fail(s,id) :
-    ints_set(sa_new(s,id,op,x,arity>=2 ? y : 0),at+3,arity==3 ? z : 0);
+    ints_set(ints_set(sa_new(s,id,op,x,arity>=2 ? y : 0),at+3,arity==3 ? z : 0),at+4,integerOnly ? 1 : 0);
 
 fn sa_primitive_op(t:ints,u:ints,token:int) -> int
   ensures result==(let start=pg_fact(t,token,5),len=pg_fact(t,token,6)-start,
     a=ints_get(u,start,-1),b=ints_get(u,start+1,-1),c=ints_get(u,start+2,-1),
     d=ints_get(u,start+3,-1),e=ints_get(u,start+4,-1),f=ints_get(u,start+5,-1) in
+    a==115 && b==101 && c==113 ?
+      (len==3 ? 42 : d!=95 ? 0 :
+        len==7 && e==108 && f==101 && ints_get(u,start+6,-1)==110 ? 25 :
+        len==7 && e==103 && f==101 && ints_get(u,start+6,-1)==116 ? 26 :
+        len==7 && e==115 && f==101 && ints_get(u,start+6,-1)==116 ? 23 :
+        len==10 && e==99 && f==111 && ints_get(u,start+6,-1)==110 &&
+          ints_get(u,start+7,-1)==99 && ints_get(u,start+8,-1)==97 &&
+          ints_get(u,start+9,-1)==116 ? 22 : 0) :
     len==6 && a==114 && b==101 && c==99 && d==111 && e==114 && f==100 ? 27 :
     len==5 && a==102 && b==105 && c==101 && d==108 && e==100 ? 29 :
     len==6 && a==99 && b==104 && c==111 && d==105 && e==99 && f==101 ? 34 :
@@ -514,14 +542,15 @@ fn sa_lower_step(s:ints,i:int,p:ints,t:ints,u:ints,symbols:ints,selection:ints,n
     ints_get(s,8,0)==1 && kind==10 ? sa_match_bind(s,p,symbols,id,at,n,start) :
     ints_get(s,8,0)==1 && kind==11 ? sa_match_arm(s,p,symbols,id,at,n,start) :
     ints_get(s,8,0)==1 && kind==12 ? sa_match_result(s,p,id,at) :
-    ints_get(s,8,0)==1 && kind==6 ? (primitive==20 ? sa_sequence_link(s,id,p,at) :
+    ints_get(s,8,0)==1 && kind==6 ? (primitive==42 ? sa_generic_sequence_link(s,id,p,at) :
+      primitive==20 ? sa_sequence_link(s,id,p,at,true) :
       (primitive==27 || primitive==34) ? sa_record_link(s,id,p,symbols,at,start) :
       primitive!=0 && ints_get(p,at+4,0)!=0 ? sa_fail(s,id) : s) :
     ints_get(s,8,0)==1 && kind==5 ? (primitive==34 || primitive==35 || primitive==37 || primitive==38 ?
       sa_choice_call(s,p,n,id,primitive,ints_get(p,at+2,0),ints_get(p,at+3,0)) :
       primitive==27 || primitive==29 ?
       sa_record_call(s,p,n,id,primitive,ints_get(p,at+2,0),ints_get(p,at+3,0)) :
-      primitive!=0 ? sa_sequence_call(s,p,n,id,primitive,ints_get(p,at+2,0),ints_get(p,at+3,0)) :
+      primitive!=0 ? sa_sequence_call(s,p,n,id,primitive,ints_get(p,at+2,0),ints_get(p,at+3,0),sa_sequence_op(t,u,token)!=0) :
       sa_call(s,p,symbols,selection,id,token,ints_get(p,at+2,0),ints_get(p,at+3,0),n)) : sa_fail(s,id);
 
 fn sa_lower_done(s:ints,root:int) -> ints

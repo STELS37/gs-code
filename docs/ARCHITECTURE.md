@@ -1678,7 +1678,7 @@ use a direct constructive result equation instead of an explicit
 scalar body. Direct source emission accepts helper bodies with
 requirements as candidates; their execution domain is established by
 the independent verifier. Local named products, tagged alternatives
-and integer sequences participate in source specialization. Fixed
+and finite typed sequences participate in source specialization. Fixed
 structured register arguments and selected fixed result coordinates use
 the direct source ABI below. Variable-shaped region ABI emission and
 full contract-driven synthesis still use the canonical reference frontend.
@@ -1719,9 +1719,13 @@ uniform view as a scalar machine kernel using the native-v1 DAG.
 These are coordinate substitutions over already admitted pure values;
 the ordinary independent machine decoder checks their physical output.
 
-The source-owned specialization graph also retains finite local integer
+The source-owned specialization graph retains finite local typed
 sequences as immutable rows in its existing exact interner. Literal
 argument links form a sequence spine with no fixed literal arity.
+An explicit generic element type is a compile-time operand, not a
+runtime cell. The type link is erased; integers and seq(int,...) lower
+to the same value spine. Booleans, records, choices and nested sequences
+use the same element selection and update continuations.
 Concatenation, replacement and conditional views preserve their input
 identities. Length is a scalar graph reference; uniformity is established
 by exact element identities. Extent addition uses checked signed literal
@@ -1731,10 +1735,32 @@ continuations. Its view, index and fallback identities share the same
 application memo table as named functions. Repeated views transform the
 index once; uniform views require only an interval observation. Structural
 rows never become executable rows unless a scalar coordinate is demanded.
-The freestanding compiler can specialize integer sequence arguments and
+The freestanding compiler can specialize typed sequence arguments and
 results of internal helpers, while its public raw scalar kernel ABI stays
 unchanged. For large repeated sequences, the independent source
 verification path consumes the canonical native-v1 DAG.
+
+Sequence equality is another memoized pair observation. A common
+identity discharges the comparison immediately. Aligned concatenations
+compare their corresponding children, uniform views compare length
+and element identity, and conditional views reuse the existing branch
+continuation. A sequence carries a sample element identity and a
+saturated finite upper extent for unaligned positional comparisons.
+The independently projected source uses exact integer extents and
+the same mathematical equality criterion. For unaligned views not
+handled by these reductions, work depends on the finite extent and
+the available compilation workspace.
+
+Point replacements retain their immutable origins. Two update chains
+with the same origin have equal length and cannot differ outside
+their union of changed indices. The equality continuation walks only
+those chains and uses the common indexed demand memo for both values.
+The independent projection uses a deduplicated set of update-index
+expressions. Out-of-bounds indices return the same fallback on both
+sides, so they cannot manufacture a difference. The tests compare
+two repeated nonuniform record blocks containing 2^41 logical cells
+each, and sparse updates over 2^40 cells, without materializing the
+sequences. Machine refinement checks every admitted candidate.
 
 Named argument labels remain exact source-token coordinates in the
 parser graph. Qualified local field paths resolve against the existing

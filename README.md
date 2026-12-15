@@ -367,12 +367,16 @@ The selected scalar entry is lowered through twelve native entries in one
 arena; source text and intermediate graphs never cross the process
 boundary. Integer parameters, arithmetic, typed boolean comparisons,
 conditional values, lexical let and match bindings, direct constructive
-result equations and calls to helpers over scalar values, local integer
+result equations and calls to helpers over scalar values, finite typed
 sequences, named products and tagged alternatives share the same source
 projection. The GS-owned linker represents local sequence construction,
 replacement and concatenation, nested record fields, conditional
 structures and active variant payloads as immutable graph coordinates.
-Field, element and active-case observations share one exact demand memo.
+Field, element, equality and active-case observations share one exact
+demand memo. Generic sequences of integers, booleans, records, choices
+and nested sequences use the same local views as integer sequences.
+Aligned repeated collections compare distinct pairs of subgraphs;
+point updates with a shared origin compare only their changed indices.
 Match arms with a known absent tag do not specialize their bodies; the
 payload is demanded only when the selected arm uses its binding. Intermediate
 arrays and structured objects do not need runtime storage when the

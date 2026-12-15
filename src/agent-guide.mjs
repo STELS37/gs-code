@@ -119,7 +119,7 @@ const portability={
           compile:["node","src/cli.mjs","native-linux-frontend","gs-compiler","--compiler"],
           verify:["node","src/cli.mjs","native-linux-frontend-check","gs-compiler","--compiler"],
           input:"u64-le UTF-16 unit count and declaration ordinal, then s32-le units",
-          output:"raw candidate x86-64 scalar kernel with typed conditions, lexical let and match bindings, call specialization, local structural observations and canonical fixed input coordinates; independently verify call admission, source domain and bytes",
+          output:"raw candidate x86-64 scalar kernel with typed conditions, lexical let and match bindings, call specialization, local typed sequence and structural observations, shared sequence equality and canonical fixed input coordinates; independently verify call admission, source domain and bytes",
           observation:{mode:"compiler-observe",compile:["node","src/cli.mjs","native-linux-frontend","gs-observe","--observe"],
             verify:["node","src/cli.mjs","native-linux-frontend-check","gs-observe","--observe"],
             input:"u64-le unit count, declaration ordinal, result coordinate ordinal, then s32-le units",

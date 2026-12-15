@@ -616,7 +616,7 @@
               "--compiler"
             ],
             "input": "u64-le UTF-16 unit count and declaration ordinal, then s32-le units",
-            "output": "raw candidate x86-64 scalar kernel with typed conditions, lexical let and match bindings, call specialization, local structural observations and canonical fixed input coordinates; independently verify call admission, source domain and bytes",
+            "output": "raw candidate x86-64 scalar kernel with typed conditions, lexical let and match bindings, call specialization, local typed sequence and structural observations, shared sequence equality and canonical fixed input coordinates; independently verify call admission, source domain and bytes",
             "observation": {
               "mode": "compiler-observe",
               "compile": [
@@ -1246,5 +1246,5 @@
       ]
     ]
   },
-  "identity": "86c75529a982c65e7f197d291c7fc3d961286bbbe9a876e2472aab90b1b334e4"
+  "identity": "d2b650be53e6d7edd22de7498220ae9fbc455ebaea8f79c96f7a6b0ea086908b"
 }
