@@ -1077,11 +1077,12 @@
         },
         "durableTree": {
           "source": "src/native-state-tree.mjs",
-          "identity": "gs-code/native-state-tree-v1",
+          "identity": "gs-code/native-state-tree-v2",
+          "legacyIdentity": "gs-code/native-state-tree-v1",
           "backend": "tree",
           "applicationOption": "stateBackend",
           "cliOption": "--state-backend tree",
-          "values": "Canonical typed recursive roots, shared immutable collection blocks, lazy bounded ranges and compatible historical integer/inline root encodings.",
+          "values": "Canonical content-anchored typed collection blocks, lazy bounded ranges and historical ordinal roots; new trees use v2, existing journals retain their identity.",
           "test": [
             "node",
             "--test",
@@ -1168,5 +1169,5 @@
       ]
     ]
   },
-  "identity": "8084fe76ca3d3fbf3b5fc6fa5c5ec4364c40834230b544e4be6118b5386f0bf0"
+  "identity": "a8b53afef236c267d15cb089834e3a717e1249dadb320a4724cc756b9d5163ec"
 }

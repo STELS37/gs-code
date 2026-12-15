@@ -17,7 +17,7 @@ const model=[
 ].join("\n");
 const initial={keys:Array.from({length:100000},(_,i)=>String(i)),total:"0"};
 function fixture(t){const dir=mkdtempSync(path.join(tmpdir(),"gs-tree-state-"));t.after(()=>rmSync(dir,{recursive:true,force:true}));return dir;}
-const open=dir=>openNativeStateStore(dir,model,{backend:"tree"});
+const open=dir=>openNativeStateStore(dir,model,{backend:"tree",treeLayout:"ordinal"});
 const request=(head,operation,args)=>({expectedRevision:head.revision,expectedStateHash:head.stateHash,operation,arguments:args});
 test("exact interval comparison avoids decoding identical lazy leaves and agrees with different shapes",()=>{
   let decoded=0;
@@ -139,7 +139,7 @@ test("tree-backed HTTP application performs cold ordered demand, sparse mutation
   const {createNativeHttpServer}=await import("../src/native-http.mjs");
   const ui=model.replace("op edit(i:int,v:int)","view entities:ints = state.keys; view count:int = ints_len(state.keys); op edit(i:int,v:int)")+
     '\nscreen "Tree"; value count "Count" view.count; value total "Total" state.total; repeat entities "Items" view.entities viewport 480; value key "Key" item.key; end; end;';
-  const dir=fixture(t),keys=initial.keys.map(k=>String(BigInt(k)*2n)),opts={model:ui,storePath:dir,stateBackend:"tree",solver:"native"};
+  const dir=fixture(t),keys=initial.keys.map(k=>String(BigInt(k)*2n)),opts={model:ui,storePath:dir,stateBackend:"tree",treeLayout:"ordinal",solver:"native"};
   const created=await createNativeApplication({...opts,initialState:{keys,total:"0"}});created.close();
   const server=await createNativeHttpServer(opts);
   try{
@@ -212,7 +212,7 @@ test("recursive typed state blocks restore only demanded paths and publish only 
   ].join("\n"),dir=fixture(t),n=4096,
     rows=Array.from({length:n},(_,i)=>({id:String(i),values:i===n-1?Array.from({length:n},(_,j)=>String(j)):["1","2"]})),
     initial={account:{rows,tags:Array.from({length:2048},(_,i)=>"tag"+i)},selection:{tag:"ready",value:{flags:[true,false,true]}},total:"0"};
-  const open=()=>openNativeStateStore(dir,source,{backend:"tree"}),a=open();
+  const open=()=>openNativeStateStore(dir,source,{backend:"tree",treeLayout:"ordinal"}),a=open();
   const genesis=a.initialize(initial);a.close();
   const b=open();
   try{
@@ -240,7 +240,7 @@ test("recursive typed state blocks restore only demanded paths and publish only 
     assert.equal(rejected.status,"rejected");assert.equal(b.typedSnapshot().stateHash,applied.stateHash);
     assert.equal(b.storageMetrics().writtenNodes,after.writtenNodes);
     const expected=structuredClone(initial);expected.account.rows[n-1].values[n-2]="-7";
-    const independent=openNativeStateStore(path.join(dir,"independent"),source,{backend:"tree"});
+    const independent=openNativeStateStore(path.join(dir,"independent"),source,{backend:"tree",treeLayout:"ordinal"});
     try{assert.equal(independent.initialize(expected).stateHash,applied.stateHash);}
     finally{independent.close();}
     const cleared=b.apply(request(applied,"clear",{}),{typed:true});
@@ -304,4 +304,98 @@ test("typed tree application supports cold bounded ranges for nested sequence el
     assert.deepEqual(value.ranges[1].values,value.ranges[0].values.slice(1));
     assert.ok(app.storageMetrics().decodedCells<n*2);
   }finally{app.close();}
+});
+
+test("content-anchored durable roots reuse shifted cells and converge to independent canonical identity",async t=>{
+  const {openNativeStateBlocks}=await import("../src/native-state-blocks.mjs");
+  const {nativeSequenceSplices}=await import("../src/native-persistent-sequence.mjs");
+  const dir=fixture(t),n=131072,values=Array.from({length:n},(_,i)=>BigInt(i*17+3)),
+    root=persistentNativeSequence(values),a=openNativeStateBlocks(path.join(dir,"blocks"));
+  const base=a.persist(root,undefined,undefined,"anchored");a.close();
+  const b=openNativeStateBlocks(path.join(dir,"blocks"));
+  try{
+    const cold=b.open(base);
+    assert.equal(b.metrics().readNodes,0);
+    const changed=nativeSequenceSplices(cold,[{at:37,remove:0,insert:[616n]}]);
+    const before=b.metrics(),next=b.persist(changed,cold,base,"anchored"),after=b.metrics();
+    assert.ok(next.chunks>1);
+    assert.ok(after.hashedCells-before.hashedCells<8192,JSON.stringify(after));
+    assert.ok(after.writtenBytes-before.writtenBytes<100000,JSON.stringify(after));
+    const wire=values.slice();wire.splice(37,0,616n);
+    const independent=openNativeStateBlocks(path.join(dir,"independent"));
+    try{assert.deepEqual(independent.persist(persistentNativeSequence(wire),undefined,undefined,"anchored"),next);}
+    finally{independent.close();}
+    const restored=b.open(next);
+    assert.deepEqual(b.range(next,n-3,4),wire.slice(n-3,n+1));
+    assert.equal(nativeSequenceAt(cold,37),values[37]);
+    assert.equal(nativeSequenceAt(restored,37),616n);
+    assert.equal(b.keyLocator(restored)?.(String(wire.at(-1))),n);
+    const deleted=nativeSequenceSplices(restored,[{at:37,remove:1,insert:[]}]);
+    const back=b.persist(deleted,restored,next,"anchored");
+    assert.deepEqual(back,base);
+    b.traceValue("ints",{sequence:next},new Map(),"anchored");
+    t.diagnostic(JSON.stringify({elements:n,hashedCells:after.hashedCells-before.hashedCells,writtenNodes:after.writtenNodes-before.writtenNodes,
+      writtenBytes:after.writtenBytes-before.writtenBytes,readNodes:after.readNodes-before.readNodes,chunks:next.chunks}));
+  }finally{b.close();}
+});
+
+test("anchored partitions remain canonical across arbitrary edits and repeated typed values",async t=>{
+  const {openNativeStateBlocks}=await import("../src/native-state-blocks.mjs");
+  const {nativeTypedStorageSplices}=await import("../src/native-persistent-sequence.mjs");
+  const {persistentNativeSequenceValue,nativeCollectionStorage}=await import("../src/native-values.mjs");
+  const dir=fixture(t),type="seq(record(id:int,tag:text))",
+    item=i=>Object.freeze({id:BigInt(i),tag:i%3===0?"00":"same"});
+  let flat=Array.from({length:4096},(_,i)=>item(i%31)),seed=391;
+  const a=openNativeStateBlocks(path.join(dir,"a")),b=openNativeStateBlocks(path.join(dir,"b"));
+  const rand=n=>(seed=(Math.imul(seed,1664525)+1013904223)>>>0)%n;
+  try{
+    let value=persistentNativeSequenceValue(type,flat),ref=a.persist(value,undefined,undefined,"anchored");
+    for(let i=0;i<30;i++){
+      const at=rand(flat.length+1),remove=rand(Math.min(flat.length-at,17)+1),
+        insert=Array.from({length:rand(12)+1},()=>item(rand(91)-45));
+      const storage=nativeTypedStorageSplices(nativeCollectionStorage(value),[{at,remove,insert}]),
+        next=persistentNativeSequenceValue(type,storage);
+      flat=flat.slice();flat.splice(at,remove,...insert);
+      const current=a.persist(next,value,ref,"anchored"),
+        independent=b.persist(persistentNativeSequenceValue(type,flat.slice()),undefined,undefined,"anchored");
+      assert.deepEqual(current,independent,"edit "+i);
+      assert.deepEqual(encodeNativeValue(a.open(current)),flat.map(encodeNativeValue));
+      a.traceValue(type,{sequence:current},new Map(),"anchored");
+      value=next;ref=current;
+    }
+  }finally{a.close();b.close();}
+});
+
+test("new tree journals use anchored identity by default; v1 and v2 survive cold publication and maintenance",t=>{
+  const dir=fixture(t),source="state keys:ints; op prepend(v:int) set keys=ints_concat(ints(arg.v),before.keys); op replace(xs:ints) set keys=arg.xs;",
+    values=Array.from({length:32768},(_,i)=>String(i)),a=openNativeStateStore(dir,source,{backend:"tree"});
+  const initial=a.initialize({keys:values});assert.equal(initial.stateIdentity,"gs-code/native-state-tree-v2");a.close();
+  const b=openNativeStateStore(dir,source,{backend:"tree",treeLayout:"ordinal"});
+  try{
+    assert.equal(b.stateIdentity(),initial.stateIdentity);
+    const old=b.typedSnapshot();
+    assert.equal(b.storageMetrics().readNodes,0);
+    const applied=b.apply(request(old,"prepend",{v:-1}),{typed:true});
+    assert.equal(applied.stateIdentity,initial.stateIdentity);
+    assert.ok(b.storageMetrics().hashedCells<8192);
+    assert.equal(nativeSequenceAt(applied.state.keys,32768),32767n);
+    const checkpoint=b.checkpoint();
+    assert.equal(checkpoint.maintenance.status,"maintained");
+    assert.equal(nativeSequenceAt(old.state.keys,32767),32767n);
+    assert.equal(b.audit().status,"verified");
+    const restored=b.apply(request(applied,"replace",{xs:values}),{typed:true});
+    assert.equal(restored.stateHash,initial.stateHash);
+  }finally{b.close();}
+  const c=openNativeStateStore(dir,source,{backend:"tree"});
+  try{assert.equal(c.typedSnapshot().stateHash,initial.stateHash);assert.equal(c.stateIdentity(),initial.stateIdentity);}
+  finally{c.close();}
+  const legacyDir=path.join(dir,"legacy"),legacy=openNativeStateStore(legacyDir,source,{backend:"tree",treeLayout:"ordinal"});
+  const first=legacy.initialize({keys:values});legacy.close();
+  const reopened=openNativeStateStore(legacyDir,source,{backend:"tree"});
+  try{
+    assert.equal(reopened.stateIdentity(),"gs-code/native-state-tree-v1");
+    assert.equal(reopened.typedSnapshot().stateHash,first.stateHash);
+    assert.equal(reopened.apply(request(first,"prepend",{v:-1}),{typed:true}).stateIdentity,first.stateIdentity);
+    assert.equal(reopened.audit().status,"verified");
+  }finally{reopened.close();}
 });

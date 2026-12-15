@@ -8,11 +8,11 @@ import {encodeNativeValue} from "./native-values.mjs";
 import {nativeArguments} from "./native-language.mjs";
 import {hashObject} from "./snapshot.mjs";
 import {openNativeJournal,NativeJournalConflict} from "./native-journal.mjs";
-import {openNativeStateBlocks,nativeStateTreeIdentity,validNativeStateValueRef,nativeStateContainsCollection} from "./native-state-blocks.mjs";
+import {openNativeStateBlocks,nativeStateTreeIdentity,nativeStateAnchoredIdentity,validNativeStateValueRef,nativeStateContainsCollection} from "./native-state-blocks.mjs";
 import {acquireNativeStateIntent} from "./native-state-intent.mjs";
 import {maintainNativeStateBlockFiles,nativeStateBlockStorage} from "./native-state-block-pack.mjs";
 
-const kind="runtime-state-tree",schema=nativeStateTreeIdentity;
+const kind="runtime-state-tree";
 const valid=n=>Number.isSafeInteger(n)&&n>=0;
 const object=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
 const hash=/^[a-f0-9]{64}$/;
@@ -30,6 +30,9 @@ export function encodeNativeTreeReceipt(result){
 }
 export function openNativeStateTree(directory,input,options={}){
   if(directory===":memory:")fail("persistent storage directory required");
+  if(options.layout!==undefined&&!["ordinal","anchored"].includes(options.layout))fail("unknown initial tree layout");
+  let schema=options.layout==="ordinal"?nativeStateTreeIdentity:nativeStateAnchoredIdentity;
+  const layout=()=>schema===nativeStateTreeIdentity?"ordinal":"anchored";
   const root=path.resolve(directory),model=compileNativeState(input),execution=nativeStateExecutionInfo(input)?input:model;
   const blocks=openNativeStateBlocks(path.join(root,"state-blocks"),options),fields=new Map(model.fields.map(f=>[f.name,f]));
   const blockDirectory=path.join(root,"state-blocks"),intents=path.join(root,"state-intents");
@@ -51,7 +54,7 @@ export function openNativeStateTree(directory,input,options={}){
       !hash.test(payload.stateHash)||!object(payload.fields)||Object.keys(payload.fields).length!==fields.size||
       digest(payload.fields)!==payload.stateHash)fail("invalid committed state root");
     for(const [name,field] of fields){
-      if(!validNativeStateValueRef(field.type,payload.fields[name],{legacyInline:true}))
+      if(!validNativeStateValueRef(field.type,payload.fields[name],{legacyInline:layout()==="ordinal",layout:layout()}))
         fail("invalid typed field reference "+name);
     }
     return payload;
@@ -74,7 +77,10 @@ export function openNativeStateTree(directory,input,options={}){
   }
   function attach(opened){
     journal=opened;
-    const initial=checked(journal.takeGenesisPayload());origin=initial.revision;head=journal.genesis;
+    const genesis=journal.takeGenesisPayload();
+    if(![nativeStateTreeIdentity,nativeStateAnchoredIdentity].includes(genesis.schema))fail("unknown durable tree identity");
+    schema=genesis.schema;
+    const initial=checked(genesis);origin=initial.revision;head=journal.genesis;
     let payload=initial;
     const checkpoint=journal.latestCheckpoint();
     if(checkpoint){
@@ -118,7 +124,7 @@ export function openNativeStateTree(directory,input,options={}){
       // the recursive directory. Representation never changes just
       // because an old journal is reopened or a value is restored.
       return [f.name,old&&Object.hasOwn(old,"value")&&nativeStateContainsCollection(f.type)?
-        {value:encodeNativeValue(value)}:blocks.persistValue(f.type,value,state?.[f.name],old)];
+        {value:encodeNativeValue(value)}:blocks.persistValue(f.type,value,state?.[f.name],old,layout())];
     }));
     return {schema,modelHash:model.modelHash,revision:rev,stateHash:digest(directory),fields:directory};
   }
@@ -184,7 +190,7 @@ export function openNativeStateTree(directory,input,options={}){
         const payload=checked(n===0?entry.payload:entry.payload?.snapshot);
         if(payload.revision!==origin+n||n>0&&(!exact(entry.payload,["beforeHash","snapshot"])||
           entry.payload.beforeHash!==prior))fail("maintenance history revision mismatch");
-        for(const [name,field] of fields)fresh.traceValue(field.type,payload.fields[name],reachable);
+        for(const [name,field] of fields)fresh.traceValue(field.type,payload.fields[name],reachable,layout());
         prior=payload.stateHash;previous=entry.recordHash;records++;
       }
       if(previous!==head.recordHash||prior!==stateHash)fail("maintenance head mismatch");
@@ -209,6 +215,7 @@ export function openNativeStateTree(directory,input,options={}){
       if(checked.stateHash!==snapshot.stateHash)fail("noncanonical legacy source snapshot");
       return initialize(checked.state,snapshot.revision);
     },
+    stateIdentity(){refresh();return schema;},
     typedSnapshot(){requireHead();return typedSnapshot();},
     residentSnapshot(){requireHead();return {...metadata(),state:wire(state)};},
     snapshot(){requireHead();return structuredClone({...metadata(),state:wire(state)});},
@@ -237,7 +244,7 @@ export function openNativeStateTree(directory,input,options={}){
       const fresh=openNativeStateBlocks(path.join(root,"state-blocks"),options);
       try{
         const reachable=new Map(),shared=new Map();
-        for(const [name,field] of fields)fresh.traceValue(field.type,refs[name],reachable);
+        for(const [name,field] of fields)fresh.traceValue(field.type,refs[name],reachable,layout());
         establishNativeTypedState(execution,refs,{readValue:(field,ref)=>
           Object.hasOwn(ref,"value")&&nativeStateContainsCollection(field.type)?
             nativeArguments({parameters:[field]},{[field.name]:ref.value},{persistentSequences:true}).get(field.name):

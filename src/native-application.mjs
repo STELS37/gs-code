@@ -11,7 +11,6 @@ import {knownNativeSequence} from "./native-persistent-sequence.mjs";
 import {createNativeApplicationDemand} from "./native-application-demand.mjs";
 import {openNativeCheckpointQuery} from "./native-checkpoint-query.mjs";
 import {createNativeTreeApplicationState} from "./native-tree-application.mjs";
-import {nativeStateTreeIdentity} from "./native-state-blocks.mjs";
 import {nativeSequenceElementType} from "./native-values.mjs";
 import {compileNativeApplicationModel,createNativeProjection} from "./native-projection.mjs";
 
@@ -34,13 +33,17 @@ function exact(value,required,optional=[]){
     Object.keys(value).some(k=>!required.includes(k)&&!optional.includes(k)))
     invalid("Invalid application request envelope");
 }
-export async function createNativeApplication({model,storePath,initialState,solver,proofCacheDir,proofSpace=proofCacheDir===undefined,resources,maxObservationBytes,startupCheckpoint,stateBackend}){
+export async function createNativeApplication({model,storePath,initialState,solver,proofCacheDir,proofSpace=proofCacheDir===undefined,resources,maxObservationBytes,startupCheckpoint,stateBackend,treeLayout}){
   const compiled=compileNativeApplicationModel(model);
   const execution=await compileVerifiedNativeState(compiled.state,{solver,proofCacheDir,proofSpace});
   const descriptor=describeNativeState(execution);
   const hasSequences=[...descriptor.fields,...compiled.graph.views].some(p=>nativeSequenceElementType(p.type));
   const hasSequenceRanges=[...descriptor.fields,...compiled.graph.views].some(p=>nativeSequenceElementType(p.type));
   const hasWindows=nativePresentationDemandPlan({presentation:compiled.presentation,fields:descriptor.fields,views:compiled.graph.views}).remote.size>0;
+  const store=openNativeStateStore(storePath,execution,{backend:stateBackend,treeLayout});
+  let stateIdentity;
+  try{if(stateBackend==="tree")stateIdentity=store.stateIdentity();}
+  catch(error){store.close();throw error;}
   const semanticContract={
     schema:"gs-code/native-application-v1",modelHash:descriptor.modelHash,
     fields:descriptor.fields,views:compiled.graph.views,operations:descriptor.operations,invariantCount:descriptor.invariantCount,
@@ -48,12 +51,11 @@ export async function createNativeApplication({model,storePath,initialState,solv
     encoding:{int:"decimal-string",bool:"boolean",
       ...([...descriptor.fields,...compiled.graph.views,...descriptor.operations.flatMap(o=>o.parameters)].some(p=>p.type==="ints")?{ints:"decimal-string-array"}:{}),
       ...([...descriptor.fields,...compiled.graph.views,...descriptor.operations.flatMap(o=>o.parameters)].some(p=>p.type==="text")?{text:"string"}:{})},
-    transaction:{ordered:true,atomic:true,revision:"optimistic",preview:true,delta:true,...(hasSequences?{sequenceDelta:true}:{}),...(hasSequenceRanges?{sequenceRanges:true}:{}),...(hasWindows?{presentationDemand:true}:{}),...(stateBackend==="tree"?{stateIdentity:nativeStateTreeIdentity}:{})}
+    transaction:{ordered:true,atomic:true,revision:"optimistic",preview:true,delta:true,...(hasSequences?{sequenceDelta:true}:{}),...(hasSequenceRanges?{sequenceRanges:true}:{}),...(hasWindows?{presentationDemand:true}:{}),...(stateIdentity?{stateIdentity}:{})}
   };
   const contract=immutable({...semanticContract,contractHash:hashObject(semanticContract),
     optimization:descriptor.optimization});
   const operations=new Set(contract.operations.map(o=>o.name));
-  const store=openNativeStateStore(storePath,execution,{backend:stateBackend});
   let head,projection,cold,tree;
   function remember(snapshot){
     head={modelHash:contract.modelHash,revision:snapshot.revision,stateHash:snapshot.stateHash,state:immutable(snapshot.state)};

@@ -10,8 +10,8 @@ import {compileNativeState,establishNativeState,prepareNativeStateRequest,native
 import {hashObject} from "./snapshot.mjs";
 
 const require=createRequire(import.meta.url);
-export function openNativeStateStore(path,input,{backend}={}){
-  if(backend==="tree")return openNativeStateTree(path,input);
+export function openNativeStateStore(path,input,{backend,treeLayout}={}){
+  if(backend==="tree")return openNativeStateTree(path,input,{layout:treeLayout});
   if(selectNativeStorageBackend(path,backend)==="native")return openNativeStateJournal(path,input);
   const {DatabaseSync}=require("node:sqlite");
   const model=compileNativeState(input),db=new DatabaseSync(path);
