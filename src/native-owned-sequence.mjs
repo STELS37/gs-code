@@ -2,7 +2,7 @@
 // This is an execution alternative, not a new source type or a separate
 // language. The mathematical array stays immutable; failed physical
 // projections are discarded in their entirety before reference execution.
-import {nativeFunctionTotal,nativeDependencies,nativeArguments,NativeArgumentError} from "./native-language.mjs";
+import {nativeFunctionTotal,nativeDependencies,nativeArguments,NativeArgumentError,evaluateNativeEntry,evaluateNativeEntries} from "./native-language.mjs";
 import {compileNativeRecordBuffer,nativeOwnedScalarCut} from "./native-record-buffer.mjs";
 import {nativeSequenceBuilderPlan} from "./native-append.mjs";
 import {nativeResources,nativeResourceClient,reserveNativeWorkspace} from "./native-resources.mjs";
@@ -132,40 +132,83 @@ function getVariant(program,cache,kind,projection,resources){
   cache.client.update(cache.bytes);
   return {...variant,cached:false};
 }
-// Every projection owns exactly one temporary, admitted region. Failed
-// narrow or wide projections publish neither a collection nor a scalar.
-function withPhysicalRegion(program,plan,input,work,projection,resources,execute){
+function sequenceFormat(input){
   let lo=0n,hi=0n;
   for(const v of input){
     if(typeof v!=="bigint"||v< -SAFE||v>SAFE)return;
     if(v<lo)lo=v;if(v>hi)hi=v;
   }
-  const narrow=lo>=S32_MIN&&hi<=S32_MAX?"s32":lo>=0n&&hi<=U32?"u32":"safe64";
-  for(const kind of narrow==="safe64"?[narrow]:[narrow,"safe64"]){
-    const format=formats[kind],bytes=input.length*format.bytes,pages=Math.ceil(bytes/65536);
-    if(!Number.isSafeInteger(bytes)||bytes>4294967296)continue;
-    const reservation=reserveNativeWorkspace(resources,"native-owned-sequence-workspace",pages*65536);
-    if(reservation.status!=="reserved")continue;
-    try{
-      const variant=getVariant(program,cacheFor(plan,resources),kind,projection,resources);
-      if(variant.unsupported)continue;
-      const memory=new WebAssembly.Memory({initial:pages,maximum:pages}),view=new format.Array(memory.buffer,0,input.length);
-      if(kind==="safe64")for(let i=0;i<input.length;i++)view[i]=input[i];
-      else for(let i=0;i<input.length;i++)view[i]=Number(input[i]);
-      const exports=new WebAssembly.Instance(variant.module,{env:{memory}}).exports;
-      const result=execute(exports,variant.signatures,view);
-      return {value:result.value,execution:{
-        schema:"gs-code/native-owned-region-v1",backend:"wasm",format:kind,
-        records:input.length,bytes,materializedElements:result.materializedElements,
-        iterations:work.iterations.toString(),estimatedCopiedElements:work.copies.toString(),
-        hostCalls:result.hostCalls,compiledBytes:variant.bytes,
-        cached:variant.cached,compileNs:variant.cached?0:variant.compileNs,
-        ...(result.consumers===undefined?{}:{producerExecutions:1,consumers:result.consumers})
-      }};
-    }catch(error){
-      if(!(error instanceof RangeError)&&!(error instanceof WebAssembly.RuntimeError))throw error;
-    }finally{reservation.release();}
-  }
+  return lo>=S32_MIN&&hi<=S32_MAX?"s32":lo>=0n&&hi<=U32?"u32":"safe64";
+}
+
+// One scoped physical workspace serves successive exclusive regions.
+// Its high-water mark is reserved in page increments. The logical
+// extent of each entry remains its exact record count, never the size
+// of a previously executed region.
+function regionWorkspace(resources,stats){
+  let memory,pages=0,instances=new WeakMap();
+  const reservations=[];
+  return {
+    acquire(required){
+      if(memory&&required<=pages){stats.reuses++;return memory;}
+      const reservation=reserveNativeWorkspace(resources,"native-owned-sequence-workspace",(required-pages)*65536);
+      if(reservation.status!=="reserved")return;
+      try{
+        if(memory){memory.grow(required-pages);stats.growths++;}
+        else{memory=new WebAssembly.Memory({initial:required});stats.allocations++;}
+        pages=required;reservations.push(reservation);
+        stats.peakBytes=Math.max(stats.peakBytes,pages*65536);
+        return memory;
+      }catch(error){reservation.release();throw error;}
+    },
+    exports(module){
+      let value=instances.get(module);
+      if(!value){value=new WebAssembly.Instance(module,{env:{memory}}).exports;instances.set(module,value);stats.instances++;}
+      return value;
+    },
+    close(){
+      memory=undefined;instances=new WeakMap();pages=0;
+      for(const r of reservations)r.release();
+      reservations.length=0;
+    }
+  };
+}
+const workspaceStats=()=>({allocations:0,growths:0,reuses:0,instances:0,peakBytes:0});
+
+// Every projection owns an admitted logical region. A failed attempt
+// publishes neither a collection nor a scalar, and the next attempt
+// initializes every record before entering the compiled module.
+function withPhysicalRegion(program,plan,input,work,projection,resources,execute,sharedWorkspace,knownFormat){
+  const narrow=knownFormat??sequenceFormat(input);
+  if(!narrow)return;
+  const workspace=sharedWorkspace??regionWorkspace(resources,workspaceStats());
+  try{
+    for(const kind of narrow==="safe64"?[narrow]:[narrow,"safe64"]){
+      const format=formats[kind],bytes=input.length*format.bytes,pages=Math.ceil(bytes/65536);
+      if(!Number.isSafeInteger(bytes)||bytes>4294967296)continue;
+      try{
+        const memory=workspace.acquire(pages);
+        if(!memory)continue;
+        const variant=getVariant(program,cacheFor(plan,resources),kind,projection,resources);
+        if(variant.unsupported)continue;
+        const view=new format.Array(memory.buffer,0,input.length);
+        if(kind==="safe64")for(let i=0;i<input.length;i++)view[i]=input[i];
+        else for(let i=0;i<input.length;i++)view[i]=Number(input[i]);
+        const exports=workspace.exports(variant.module);
+        const result=execute(exports,variant.signatures,view);
+        return {value:result.value,execution:{
+          schema:"gs-code/native-owned-region-v1",backend:"wasm",format:kind,
+          records:input.length,bytes,materializedElements:result.materializedElements,
+          iterations:work.iterations.toString(),estimatedCopiedElements:work.copies.toString(),
+          hostCalls:result.hostCalls,compiledBytes:variant.bytes,
+          cached:variant.cached,compileNs:variant.cached?0:variant.compileNs,
+          ...(result.consumers===undefined?{}:{producerExecutions:1,consumers:result.consumers})
+        }};
+      }catch(error){
+        if(!(error instanceof RangeError)&&!(error instanceof WebAssembly.RuntimeError))throw error;
+      }
+    }
+  }finally{if(!sharedWorkspace)workspace.close();}
 }
 function argumentsFor(fn,env){
   const domains=Object.create(null),args=[];
@@ -208,46 +251,28 @@ export function tryNativeOwnedRegion(program,fn,env,functions,{resources=nativeR
   });
 }
 
-// Independent scalar requests can share the same physical producer.
-// Compare exact alpha-normalized producer DAGs and every producer binding,
-// not a digest, sample, or the names of the surrounding declarations.
-function sameBinding(a,b){
-  return a===b||Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((v,i)=>v===b[i]);
+// A cheap sequence projection selects a candidate bucket, never an
+// equality proof. All admitted cells are compared before two snapshots
+// acquire the same identity. Scalar bindings use exact typed map keys.
+function sameSequence(a,b){
+  return a===b||a.length===b.length&&a.every((v,i)=>v===b[i]);
 }
-export function tryNativeOwnedBatch(program,requests,{resources=nativeResources,force=false}={}){
-  if(!Array.isArray(requests)||requests.length<2)return;
-  const functions=new Map(program.functions.map(f=>[f.name,f])),rows=[];
-  let shape;
-  // Discover the entire common region before admitting any arguments.
-  // Mixed or partial batches keep their original ordered evaluator.
-  for(const request of requests){
-    const fn=functions.get(request?.function);
-    if(!fn||!["int","bool"].includes(fn.resultType))return;
-    const plan=regionPlan(program,fn,functions);
-    if(!plan?.cut||shape&&shape!==plan.cut.shape)return;
-    shape=plan.cut.shape;rows.push({fn,plan,request});
-  }
-  const entryDomains=Object.create(null),ranges=new Map();
-  let bindings,input,work;
+function inputBucket(a){
+  return a.length+":"+a[0]+":"+a[Math.floor(a.length/2)]+":"+a[a.length-1];
+}
+function producerKey(row,env){
+  return row.plan.cut.bindings.filter(name=>name!==row.plan.array).map(name=>{
+    const v=env.get(name);return typeof v==="boolean"?(v?"t":"f"):"i"+v;
+  }).join(";");
+}
+function executeGroup(program,group,resources,workspace){
+  const {rows,snapshot,work}=group,input=snapshot.input,
+    entryDomains=Object.create(null),ranges=new Map();
   for(const row of rows){
-    let env;
-    try{env=nativeArguments(row.fn,row.request.arguments,{sequenceWitness:input});}
-    catch(error){if(error instanceof NativeArgumentError)return;throw error;}
-    const admitted=argumentsFor(row.fn,env);
-    if(!admitted)return;
-    row.args=admitted.args;
-    const current=row.plan.cut.bindings.map(name=>env.get(name)),array=env.get(row.plan.array);
-    if(!Array.isArray(array)||!array.length)return;
-    if(!bindings){
-      bindings=current;input=array;work=workFor(row.plan,env,array.length);
-      if(!force&&!work.worthwhile)return;
-    }else if(!sameBinding(input,array)||!current.every((v,i)=>sameBinding(v,bindings[i])))return;
-    // Each distinct function gets one admitted box covering every
-    // consumer invocation, including scalar parameters not in the producer.
     let r=ranges.get(row.fn.name);
     if(!r){r=new Map();ranges.set(row.fn.name,r);}
     for(const p of row.fn.parameters)if(p.type==="int"){
-      const v=env.get(p.name),prior=r.get(p.name);
+      const v=row.env.get(p.name),prior=r.get(p.name);
       r.set(p.name,prior?[v<prior[0]?v:prior[0],v>prior[1]?v:prior[1]]:[v,v]);
     }
   }
@@ -270,5 +295,141 @@ export function tryNativeOwnedBatch(program,requests,{resources=nativeResources,
       return scalarValue(result,fn.resultType,signatures[name]);
     });
     return {value:values,hostCalls:rows.length+1,materializedElements:0,consumers:rows.length};
-  });
+  },workspace,snapshot.format);
+}
+function recordRegion(stats,execution){
+  stats.groups++;stats.first??=execution;
+  stats.consumers+=execution.consumers;stats.hostCalls+=execution.hostCalls;
+  stats.iterations+=BigInt(execution.iterations);
+  stats.copies+=BigInt(execution.estimatedCopiedElements);
+  stats.cached&&=execution.cached;
+  stats.compileNs+=execution.compileNs;
+  stats.formats[execution.format]=(stats.formats[execution.format]??0)+1;
+}
+
+// A run contains only total scalar entries with a proved demand cut.
+// Independent versions may execute in first-use order; ordinary or
+// partial requests separate runs. No physical result escapes the batch
+// before its ordered mathematical evaluation has succeeded.
+function executeOwnedRun(program,rows,functions,memo,resources,force,stats){
+  const reference=()=>evaluateNativeEntries(program,rows.map(row=>row.request),memo);
+  const seen=new Set();
+  if(rows.length<2||!rows.some(row=>{
+    const shape=row.plan.cut.shape,known=seen.has(shape);seen.add(shape);return known;
+  }))return reference();
+  const buckets=new Map(),identities=new WeakMap(),groups=new Map(),snapshots=[],
+    workspace=regionWorkspace(resources,stats.workspace);
+  let admittedBytes=0,witness,remainingGroups=0,rawWitnesses=new WeakMap();
+  function close(){
+    workspace.close();buckets.clear();groups.clear();witness=undefined;rawWitnesses=undefined;
+    for(const snapshot of snapshots){snapshot.input=undefined;snapshot.reservation.release();}
+    for(const row of rows){row.env=undefined;row.args=undefined;row.snapshot=undefined;row.group=undefined;}
+  }
+  function abandon(){close();return reference();}
+  function retire(row){
+    const snapshot=row.snapshot;
+    if(!snapshot)return;
+    row.snapshot=undefined;row.env=undefined;row.args=undefined;
+    if(--snapshot.remaining===0){
+      admittedBytes-=snapshot.bytes;snapshot.input=undefined;snapshot.reservation.release();
+    }
+  }
+  try{
+    for(const row of rows){
+      let env,rawInput;
+      try{env=nativeArguments(row.fn,row.request.arguments,{sequenceWitness:raw=>{
+        rawInput=raw;return rawWitnesses.get(raw)?.input??witness;
+      }});}
+      catch(error){if(error instanceof NativeArgumentError)return abandon();throw error;}
+      const array=env.get(row.plan.array),admitted=argumentsFor(row.fn,env);
+      if(!Array.isArray(array)||!array.length||!admitted)continue;
+      const work=workFor(row.plan,env,array.length);
+      if(!force&&!work.worthwhile)continue;
+      let snapshot=identities.get(array);
+      if(!snapshot){
+        const key=inputBucket(array),bucket=buckets.get(key)??[];
+        snapshot=bucket.find(s=>sameSequence(array,s.input));
+        if(!snapshot){
+          const format=sequenceFormat(array);
+          if(!format)continue;
+          // Account for retained references and exact safe-integer
+          // payloads as an estimate, not a claim about V8 object RSS.
+          const bytes=32+16*array.length,
+            reservation=reserveNativeWorkspace(resources,"native-owned-input-snapshots",bytes);
+          if(reservation.status!=="reserved")return abandon();
+          snapshot={input:array,format,bytes,reservation,remaining:0};
+          bucket.push(snapshot);buckets.set(key,bucket);snapshots.push(snapshot);
+          admittedBytes+=bytes;stats.snapshots++;
+          stats.peakSnapshotBytes=Math.max(stats.peakSnapshotBytes,admittedBytes);
+        }
+        identities.set(array,snapshot);
+      }
+      if(rawInput)rawWitnesses.set(rawInput,snapshot);
+      witness=snapshot.input;env.set(row.plan.array,witness);
+      row.env=env;row.args=admitted.args;row.snapshot=snapshot;snapshot.remaining++;
+      const shape=row.plan.cut.shape,key=producerKey(row,env);
+      let inputs=groups.get(shape);
+      if(!inputs){inputs=new Map();groups.set(shape,inputs);}
+      let bindings=inputs.get(snapshot);
+      if(!bindings){bindings=new Map();inputs.set(snapshot,bindings);}
+      let group=bindings.get(key);
+      if(!group){group={rows:[],snapshot,work};bindings.set(key,group);}
+      group.rows.push(row);row.group=group;
+      if(group.rows.length===2)remainingGroups++;
+    }
+    // Release the planning indexes before running any producer. Only
+    // a group's remaining uses own its admitted input from this point.
+    buckets.clear();groups.clear();witness=undefined;rawWitnesses=undefined;
+    for(const row of rows){
+      if(row.done)continue;
+      const group=row.group;
+      if(group&&group.rows.length>=2&&!group.failed){
+        const result=executeGroup(program,group,resources,workspace);
+        if(--remainingGroups===0)workspace.close();
+        if(result){
+          recordRegion(stats,result.execution);
+          group.rows.forEach((member,i)=>{
+            member.value=result.value[i];member.done=true;retire(member);
+          });
+          group.rows.length=0;continue;
+        }
+        group.failed=true;
+      }
+      row.value=row.env?evaluateNativeEntry(row.fn,row.env,functions,memo):
+        evaluateNativeEntries(program,[row.request],memo)[0];
+      row.done=true;retire(row);
+    }
+    return rows.map(row=>row.value);
+  }finally{close();}
+}
+export function evaluateNativeOwnedBatch(program,requests,memo,{resources=nativeResources,force=false}={}){
+  const functions=new Map(program.functions.map(f=>[f.name,f])),values=[],
+    stats={groups:0,consumers:0,hostCalls:0,iterations:0n,copies:0n,cached:true,compileNs:0,
+      snapshots:0,peakSnapshotBytes:0,formats:Object.create(null),workspace:workspaceStats()};
+  let rows=[],ordinary=[];
+  function flushOwned(){
+    if(!rows.length)return;
+    for(const value of executeOwnedRun(program,rows,functions,memo,resources,force,stats))values.push(value);
+    rows=[];
+  }
+  function flushOrdinary(){
+    if(!ordinary.length)return;
+    for(const value of evaluateNativeEntries(program,ordinary,memo))values.push(value);
+    ordinary=[];
+  }
+  for(const request of requests){
+    const fn=functions.get(request?.function),
+      plan=fn&&["int","bool"].includes(fn.resultType)?regionPlan(program,fn,functions):undefined;
+    if(plan?.cut){flushOrdinary();rows.push({fn,plan,request});}
+    else{flushOwned();ordinary.push(request);}
+  }
+  flushOwned();flushOrdinary();
+  if(!stats.groups)return {value:values};
+  const common={groups:stats.groups,producerExecutions:stats.groups,consumers:stats.consumers,
+    fallbackRequests:requests.length-stats.consumers,hostCalls:stats.hostCalls,materializedElements:0,
+    iterations:stats.iterations.toString(),estimatedCopiedElements:stats.copies.toString(),
+    cached:stats.cached,compileNs:stats.compileNs,formats:stats.formats,
+    snapshots:stats.snapshots,peakSnapshotBytes:stats.peakSnapshotBytes,workspace:stats.workspace};
+  return {value:values,execution:stats.groups===1?{...stats.first,...common}:
+    {schema:"gs-code/native-owned-schedule-v1",backend:"wasm",...common}};
 }

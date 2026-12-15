@@ -200,5 +200,102 @@ test("sequence admission reuses only exact owned immutable witnesses",()=>{
   assert.throws(()=>admit([1,2,3.5]),/invalid ints element/);
   const fake=Object.freeze([1n,2n,3n]);
   assert.notEqual(nativeArguments(fn,{s:raw},{sequenceWitness:fake}).get("s"),fake);
+  let witnessed;
+  const selected=nativeArguments(fn,{s:raw},{sequenceWitness:value=>{
+    witnessed=value;return first;
+  }}).get("s");
+  assert.equal(witnessed,raw);assert.deepEqual(selected,[1n,2n,4n]);
+  assert.notEqual(selected,first);
   assert.deepEqual(first,[1n,2n,3n]);
+});
+
+test("interleaved GS versions share producers and retire one physical workspace",()=>{
+  const p=compileNative(demandSource+"\nfn plain(x:int)->int=x+1;"),
+    small=Array.from({length:513},(_,i)=>BigInt(i%17-8)),
+    changed=small.map((v,i)=>i===7?v+1n:v),
+    large=Array.from({length:17000},(_,i)=>BigInt(i%19-9)),
+    resources=createNativeResourcePool({maxBytes:2*1024*1024});
+  // The second snapshot has the same sampled cells and length as the
+  // first. The exact comparison must distinguish their internal cells.
+  const read=(s,n,k,j)=>({function:"read",arguments:{a:s,n,k,j}});
+  const positive=(s,n,k,j)=>({function:"positive",arguments:{a:s,count:n,delta:k,j}});
+  const requests=[
+    read(small,512,3,7),read(large,128,-2,16999),read(changed,512,3,7),
+    positive(small,512,3,512),read(small,512,4,512),
+    positive(large,128,-2,128),read(changed,512,3,512),
+    read(small,512,4,16999),
+    {function:"plain",arguments:{x:19}},
+    read(small,512,-3,0),positive(small,512,-3,512)
+  ];
+  const expected=requests.map(r=>{
+    if(r.function==="plain")return 20n;
+    const a=r.arguments.a.slice(),n=r.arguments.n??r.arguments.count,k=BigInt(r.arguments.k??r.arguments.delta);
+    for(let i=0;i<n;i++){const old=a[i];a[i]=old+k;if(i+1<a.length)a[i+1]=old-k;}
+    const j=r.arguments.j;
+    return r.function==="positive"?(a[j]??0n)>0n:a[j]??-77n;
+  });
+  const result=runNativeBatch(p,requests,{resources});
+  assert.deepEqual(result.values,expected);
+  const e=result.execution.ownedRegion;
+  assert.equal(e.schema,"gs-code/native-owned-schedule-v1");
+  assert.equal(e.producerExecutions,5);
+  assert.equal(e.consumers,10);
+  assert.equal(e.fallbackRequests,1);
+  assert.equal(e.hostCalls,15);
+  assert.equal(e.materializedElements,0);
+  assert.equal(e.snapshots,4);
+  assert.equal(e.workspace.allocations,2);
+  assert.equal(e.workspace.growths,1);
+  assert.equal(e.workspace.reuses,2);
+  assert.equal(e.workspace.peakBytes,2*65536);
+  assert.equal(resources.stats().pinnedBytes,0);
+  assert.equal(small[7],-1n);assert.equal(changed[7],0n);
+  assert.deepEqual(runNativeBatch(p,requests.slice(0,1).concat(requests[3]),{physicalRegions:false}).values,
+    [expected[0],expected[3]]);
+});
+
+test("failed physical versions fall back independently and preserve subsequent regions",()=>{
+  const p=compileNative([
+    "fn edit(s:ints,i:int,k:int)->ints=ints_set(s,0,ints_get(s,0,0)+k);",
+    "fn stage(s:ints,n:int,k:int)->ints=iterate(edit,n,s,k);",
+    "fn read(s:ints,n:int,k:int)->int=ints_get(stage(s,n,k),0,0);",
+    "fn flag(s:ints,n:int,k:int)->bool=ints_get(stage(s,n,k),0,0)>0;",
+    "fn partial(x:int)->int requires x>0=x;"
+  ].join("\n")),max=9007199254740991n,n=2048,
+    resources=createNativeResourcePool({maxBytes:1024*1024});
+  const request=(name,s,k)=>({function:name,arguments:{s,n,k}});
+  const small=[-20n],overflow=[max-3n],wide=[2147483647n];
+  const requests=[
+    request("read",small,1),request("read",overflow,1),request("read",wide,1),
+    request("flag",small,1),request("flag",overflow,1),request("flag",wide,1),
+    request("read",small,-1),request("flag",small,-1)
+  ];
+  const result=runNativeBatch(p,requests,{resources});
+  assert.deepEqual(result.values,[2028n,max+2045n,2147485695n,true,true,true,-2068n,false]);
+  assert.deepEqual(result.values,runNativeBatch(p,requests,{physicalRegions:false}).values);
+  const e=result.execution.ownedRegion;
+  assert.equal(e.groups,3);assert.equal(e.consumers,6);assert.equal(e.fallbackRequests,2);
+  assert.equal(e.workspace.allocations,1);assert.equal(e.workspace.growths,0);
+  assert.equal(e.workspace.peakBytes,65536);
+  assert.equal(resources.stats().pinnedBytes,0);
+  let readLater=false;
+  const late={function:"read",get arguments(){readLater=true;return {s:small,n,k:1};}};
+  assert.throws(()=>runNativeBatch(p,[requests[0],requests[3],{function:"partial",arguments:{x:0}},late],{resources}),
+    /precondition failed for partial/);
+  assert.equal(readLater,false);
+  assert.equal(resources.stats().pinnedBytes,0);
+  const limited=createNativeResourcePool({maxBytes:64});
+  assert.deepEqual(runNativeBatch(p,requests,{resources:limited}).values,result.values);
+  assert.equal(limited.stats().pinnedBytes,0);
+});
+
+test("abandoned multi-version admission releases snapshots before reference execution",()=>{
+  const p=compileNative(demandSource),s=Array.from({length:513},(_,i)=>i%17-8),
+    resources=createNativeResourcePool({maxBytes:1024*1024}),
+    requests=[{function:"read",arguments:{a:s,n:512,k:1,j:0}},
+      {function:"read",arguments:{a:s,n:512,k:1,j:512}},
+      {function:"read",arguments:{a:[1,2.5],n:512,k:1,j:0}}];
+  assert.throws(()=>runNativeBatch(p,requests,{resources}),/invalid ints element/);
+  assert.equal(resources.stats().pinnedBytes,0);
+  resources.setBudget(0);assert.equal(resources.stats().estimatedBytes,0);
 });

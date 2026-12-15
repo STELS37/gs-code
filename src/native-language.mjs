@@ -1084,7 +1084,11 @@ export function nativeArguments(fn,args,{persistentSequences=false,sequenceWitne
       if(persistentSequences){
         const retained=knownNativeSequence(v);if(retained)return [name,retained];
       }
-      const values=admitNativeSequence(v,name,persistentSequences?undefined:sequenceWitness);
+      // Select a candidate witness without trusting the identity of
+      // caller-owned mutable arrays. Admission still compares each cell.
+      const witness=persistentSequences?undefined:
+        typeof sequenceWitness==="function"?sequenceWitness(v):sequenceWitness;
+      const values=admitNativeSequence(v,name,witness);
       return [name,persistentSequences?persistentNativeSequence(values):values];
     }
     argumentError("invalid "+type+" argument "+name);

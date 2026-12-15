@@ -17,7 +17,7 @@ function time(fn){
   const start=performance.now(),value=fn();
   return {ms:performance.now()-start,value};
 }
-if(!process.argv.includes("--demand"))for(const [name,source,n,length,base] of [
+if(!process.argv.includes("--demand")&&!process.argv.includes("--versions"))for(const [name,source,n,length,base] of [
   ["dependent",pair,512,513,0n],["dependent",pair,2048,2049,0n],
   ["wide-dependent",pair,2048,2049,2n**45n],
   ["single",single,2048,4,0n],["single",single,20000,4,0n]
@@ -89,5 +89,48 @@ if(process.argv.includes("--demand")){
       regionBytes:prepared.execution.ownedRegion.bytes,compiledBytes:prepared.execution.ownedRegion.compiledBytes,
       materializedElements:prepared.execution.ownedRegion.materializedElements,producerExecutions:prepared.execution.ownedRegion.producerExecutions,
       hostCalls:prepared.execution.ownedRegion.hostCalls,checked:true}));
+  }
+}
+
+// Mixed versions previously lost the whole physical route. Also compare
+// with an explicit partition into compatible groups using the same compiler.
+if(process.argv.includes("--versions")){
+  const source=pair+"\n"+[
+    "fn read(s:ints,n:int,k:int,j:int)->int=ints_get(run(s,n,k),j,-77);",
+    "fn flag(a:ints,count:int,delta:int,j:int)->bool=ints_get(run(a,count,delta),j,0)>0;"
+  ].join("\n");
+  for(const [length,n,versionCount] of [[513,512,6],[17000,128,12]]){
+    const p=compileNative(source),
+      inputs=[Array.from({length},(_,i)=>BigInt(i%17-8)),Array.from({length},(_,i)=>BigInt(i%19-9))];
+    const groups=Array.from({length:versionCount},(_,v)=>{
+      const s=inputs[v%2],k=v-5;
+      return [{function:"read",arguments:{s,n,k,j:0}},
+        {function:"flag",arguments:{a:s,count:n,delta:k,j:n}},
+        {function:"read",arguments:{s,n,k,j:n}}];
+    });
+    const requests=[0,1,2].flatMap(j=>groups.map(g=>g[j]));
+    const expected=[0,1,2].flatMap(j=>groups.map(g=>{
+      const {s,k}=g[0].arguments,a=s.slice(),delta=BigInt(k);
+      for(let i=0;i<n;i++){const old=a[i];a[i]=old+delta;a[i+1]=old-delta;}
+      return j===0?a[0]:j===1?a[n]>0n:a[n];
+    }));
+    const scheduled=()=>runNativeBatch(p,requests),
+      separate=()=>{
+        const results=groups.map(g=>runNativeBatch(p,g).values);
+        return [0,1,2].flatMap(j=>results.map(r=>r[j]));
+      };
+    const first=scheduled();assert.deepEqual(first.values,expected);
+    const e=first.execution.ownedRegion;assert.equal(e.producerExecutions,versionCount);
+    const routes=[["separate",separate],["schedule",()=>scheduled().values]];
+    if(length===513)routes.unshift(["reference",()=>runNativeBatch(p,requests,{physicalRegions:false}).values]);
+    const times=Object.fromEntries(routes.map(([name])=>[name,[]]));
+    for(let i=-1;i<5;i++)for(const [name,fn] of i%2?routes.slice().reverse():routes){
+      const r=time(fn);assert.deepEqual(r.value,expected);
+      if(i>=0)times[name].push(r.ms);
+    }
+    console.log(JSON.stringify({workload:"interleaved-versions",length,iterations:n,versions:versionCount,requests:requests.length,
+      ...Object.fromEntries(Object.entries(times).map(([k,v])=>[k+"Ms",median(v)])),
+      snapshots:e.snapshots,producerExecutions:e.producerExecutions,workspace:e.workspace,peakSnapshotBytes:e.peakSnapshotBytes,
+      separateWorkspaceAllocations:versionCount,materializedElements:e.materializedElements,checked:true}));
   }
 }
