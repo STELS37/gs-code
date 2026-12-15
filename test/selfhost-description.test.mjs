@@ -80,3 +80,20 @@ test("independent CLI and MCP sessions discover the same source-owned context",a
     assert.equal(invalid.isError,true);
   }finally{await client.close();}
 });
+
+test("linked frontend describes each source-owned function once and verifies the closure",async()=>{
+  const {selfhostModules,selfhostSourcePaths}=await import("../src/selfhost/modules.mjs");
+  const module=selfhostModules.find(m=>m.source==="selfhost/frontend.gs");
+  assert.deepEqual(selfhostSourcePaths(module),["selfhost/lexical.gs","selfhost/parser-graph.gs","selfhost/frontend.gs"]);
+  const result=await describeSelfhost({module:"frontend",verify:true,limit:100});
+  const row=result.modules[0];
+  assert.equal(row.verification.status,"proven");
+  assert.ok(row.targets.every(t=>t.status==="matches-compiler-output"));
+  assert.ok(row.closureFunctionCount>row.functionCount);
+  assert.equal(row.functions.length,row.functionCount);
+  assert.ok(row.functions.every(f=>f.name.startsWith("frontend_")));
+  const owner=await describeSelfhost({functionName:"pg_parse"});
+  assert.deepEqual(owner.modules.map(m=>m.id),["parser-graph"]);
+  const a={source:"a",dependencies:["b"]},b={source:"b",dependencies:["a"]};
+  assert.throws(()=>selfhostSourcePaths(a,[a,b]),/Cyclic self-host source dependency/);
+});

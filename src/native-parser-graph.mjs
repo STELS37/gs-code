@@ -14,12 +14,12 @@ const punctuationFacts=s=>{
   return [delimiters[s]??(follow?.kind==="conditional"?7:prefix||follow?6:8),
     prefix?.right??0,follow?.left??-1,follow?.right??0,follow?.chain?1:0];
 };
-export function nativeExpressionGrammarTable(){
-  const table=Array.from({length:3200},(_,i)=>[8,0,-1,0,0][i%5]);
+export function nativeExpressionGrammarTable(punctuation=gs.pg_punctuation){
+  const table=Array.from({length:3200},(_,i)=>[8,0,-1,0,0][i%5]),occupied=new Set();
   for(const s of new Set([...Object.keys(delimiters),...Object.keys(nativePrefix),...Object.keys(nativeFollowing)])){
-    const slot=Number(gs.pg_punctuation(BigInt(s.charCodeAt(0)),s.length===1?-1n:BigInt(s.charCodeAt(1))));
-    if(slot<0||slot>=640)fail("operator cannot be encoded "+s);
-    table.splice(5*slot,5,...punctuationFacts(s));
+    const slot=Number(punctuation(BigInt(s.charCodeAt(0)),s.length===1?-1n:BigInt(s.charCodeAt(1))));
+    if(!Number.isInteger(slot)||slot<0||slot>=640||occupied.has(slot))fail("operator cannot be encoded uniquely "+s);
+    occupied.add(slot);table.splice(5*slot,5,...punctuationFacts(s));
   }
   return table;
 }
@@ -70,7 +70,7 @@ function rawCall(name,args){
   if(Object.hasOwn(nativePrimitives,name))return {op:name,args};
   return {op:"call",callee:name,args};
 }
-export function decodeNativeExpressionGraph(source,tokenBuffer,workspace){
+export function decodeNativeExpressionGraph(source,tokenBuffer,workspace,{compact=false}={}){
   const n=Number(tokenBuffer[1]),status=Number(workspace[0]);
   if(Number(tokenBuffer[0])!==1)fail("lexical projection failed at offset "+tokenBuffer[4]);
   if(status!==1)fail((status===2?"syntax error":status===3?"workspace error":"incomplete parse")+
@@ -79,7 +79,7 @@ export function decodeNativeExpressionGraph(source,tokenBuffer,workspace){
   if(!Number.isSafeInteger(n)||n<0||!Number.isSafeInteger(count)||count<1||count>2*n||
     !Number.isSafeInteger(root)||root<1||root>count||Number(workspace[1])!==n||
     !Number.isSafeInteger(depth)||depth<0||depth>n||Number(workspace[2])!==0||
-    workspace.length<Number(gs.pg_workspace(BigInt(n))))fail("invalid result geometry");
+    (compact?workspace.length!==8+5*count:workspace.length<Number(gs.pg_workspace(BigInt(n)))))fail("invalid result geometry");
   const nodes=[null],expressions=[null],links=[null];
   function child(id,before){
     if(!Number.isInteger(id)||id<1||id>=before||!expressions[id])fail("invalid expression reference");
@@ -93,7 +93,7 @@ export function decodeNativeExpressionGraph(source,tokenBuffer,workspace){
     return {start,end,s:source.slice(start,end)};
   }
   for(let id=1;id<=count;id++){
-    const at=Number(gs.pg_address(BigInt(n),BigInt(id)));
+    const at=compact?8+5*(id-1):Number(gs.pg_address(BigInt(n),BigInt(id)));
     const [kind,token,a,b,c]=Array.from(workspace.slice(at,at+5),Number);
     const {s,start,end}=span(token);
     let value=null,link=null;
@@ -132,4 +132,35 @@ export function parseNativeExpressionGraph(source){
   const tokens=nativeExpressionTokenBuffer(source),work=nativeExpressionWorkspace(tokens);
   const result=gs.pg_parse(work.map(BigInt),tokens.map(BigInt));
   return decodeNativeExpressionGraph(source,tokens,result);
+}
+
+
+// Decode the compact wire form without reconstructing parser frames or
+// reserved node slots. All lengths are checked against the actual image
+// output and original UTF-16 extent before reading any node.
+export function readNativeFrontendOutput(source,bytes){
+  if(typeof source!=="string"||!(bytes instanceof Uint8Array))fail("invalid frontend output");
+  const b=Buffer.from(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+  if(b.length<32||b.length%4)fail("truncated frontend output");
+  function words(start,count){
+    if(!Number.isSafeInteger(start)||!Number.isSafeInteger(count)||start<0||count<0||start+4*count>b.length)
+      fail("invalid frontend output extent");
+    return Array.from({length:count},(_,i)=>b.readInt32LE(start+4*i));
+  }
+  const header=words(0,8),[status,n]=header;
+  if(status!==1){
+    if(b.length!==32||![2,3].includes(status))fail("invalid lexical diagnostic");
+    return {tokenBuffer:header,workspace:[]};
+  }
+  if(!Number.isInteger(n)||n<0||n>source.length)fail("invalid token count");
+  const tokenLength=8+7*(n+1),graphStart=4*tokenLength;
+  const tokenBuffer=words(0,tokenLength),graph=words(graphStart,8),[graphStatus,,,count]=graph;
+  if(![0,1,2,3].includes(graphStatus)||count<0||count>2*n)fail("invalid graph header");
+  const graphLength=graphStatus===1?8+5*count:8;
+  if(graphStart+4*graphLength!==b.length)fail("invalid compact graph extent");
+  return {tokenBuffer,workspace:words(graphStart,graphLength)};
+}
+export function decodeNativeFrontendOutput(source,bytes){
+  const {tokenBuffer,workspace}=readNativeFrontendOutput(source,bytes);
+  return decodeNativeExpressionGraph(source,tokenBuffer,workspace,{compact:true});
 }

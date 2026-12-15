@@ -4,6 +4,7 @@ import {readFileSync} from "node:fs";
 import {basename} from "node:path";
 import * as z from "zod/v4";
 import {digest,hashObject} from "../snapshot.mjs";
+import {readSelfhostSource,selfhostSourcePaths} from "./modules.mjs";
 
 const src=new URL("../",import.meta.url);
 const read=(root,file)=>readFileSync(new URL(file,root),"utf8");
@@ -41,13 +42,17 @@ export async function describeSelfhost(input={}, {root=src,targets,intentContext
       verifier=await createNativeVerifier({solver:"native"});
     }
     for(const [id,group] of selected){
-      const source=read(root,group.source),program=compileNative(source);
-      const matching=program.functions.filter(fn=>functionName===undefined||fn.name===functionName);
+      const sources=selfhostSourcePaths(group.targets[0],targets),source=readSelfhostSource(group.targets[0],root,targets),program=compileNative(source);
+      // A linked target verifies its complete closure, but discovery owns
+      // each declaration only in its original source module.
+      const inherited=sources.length>1?new Set(compileNative(sources.slice(0,-1).map(path=>read(root,path)).join("\n")).functions.map(f=>f.name)):null;
+      const owned=inherited?program.functions.filter(f=>!inherited.has(f.name)):program.functions;
+      const matching=owned.filter(fn=>functionName===undefined||fn.name===functionName);
       if(functionName!==undefined&&!matching.length)continue;
       const proof=verifier?await verifier.checkProgram(program):undefined;
       if(proof&&proof.semanticHash!==program.semanticHash)throw new Error("Proof does not match the selected program "+id);
       const evidence=new Map(proof?.functions.map(f=>[f.name,f]));
-      const targets=group.targets.map(target=>{
+      const targetReports=group.targets.map(target=>{
         const fact={file:"src/"+target.output,target:target.target};
         if(!checkTargets)return {...fact,status:"not-checked"};
         let output;
@@ -55,13 +60,13 @@ export async function describeSelfhost(input={}, {root=src,targets,intentContext
         catch(error){if(error.code==="ENOENT")return {...fact,status:"missing"};throw error;}
         return {...fact,hash:digest(output),status:output===emitBootstrapTarget(program,target)?"matches-compiler-output":"stale"};
       });
-      const row={id,source:"src/"+group.source,sourceHash:digest(source),semanticHash:program.semanticHash,
-        schema:program.schema,functionCount:program.functions.length,
+      const row={id,source:"src/"+group.source,...(sources.length>1?{sources:sources.map(s=>"src/"+s)}:{}),sourceHash:digest(source),semanticHash:program.semanticHash,
+        schema:program.schema,functionCount:owned.length,...(inherited?{closureFunctionCount:program.functions.length}:{}),
         ...(functionName===undefined?{}:{matchingFunctions:matching.length}),
-        preconditions:program.functions.reduce((sum,fn)=>sum+fn.requires.length,0),
-        postconditions:program.functions.reduce((sum,fn)=>sum+fn.ensures.length,0),
-        dependencyEdges:program.functions.reduce((sum,fn)=>sum+nativeDependencies(fn).length,0),
-        targets,verification:proof?{status:proof.status,semanticHash:proof.semanticHash,solver:proof.solver,scope:proof.scope,
+        preconditions:owned.reduce((sum,fn)=>sum+fn.requires.length,0),
+        postconditions:owned.reduce((sum,fn)=>sum+fn.ensures.length,0),
+        dependencyEdges:owned.reduce((sum,fn)=>sum+nativeDependencies(fn).length,0),
+        targets:targetReports,verification:proof?{status:proof.status,semanticHash:proof.semanticHash,solver:proof.solver,scope:proof.scope,
           nativeChecked:proof.nativeChecked,externalChecked:proof.externalChecked}: {status:"not-requested"}};
       if(includeIntent){
         const component=selfhostComponent(id);

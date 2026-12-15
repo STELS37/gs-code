@@ -1,4 +1,5 @@
 // Bootstrap modules are source-owned. Generated targets are checked-in seeds.
+import {readFileSync} from "node:fs";
 export const selfhostModules=Object.freeze([
   Object.freeze({source:"selfhost/types.gs",output:"generated/native-types.mjs"}),
   Object.freeze({source:"selfhost/linear.gs",output:"generated/native-linear.mjs"}),
@@ -12,5 +13,28 @@ export const selfhostModules=Object.freeze([
   Object.freeze({source:"selfhost/optimization.gs",output:"generated/native-optimization.mjs"}),
   Object.freeze({source:"selfhost/elf.gs",output:"generated/native-elf.mjs"}),
   Object.freeze({source:"selfhost/elf-record.gs",output:"generated/native-elf-record.mjs"}),
-  Object.freeze({source:"selfhost/parser-graph.gs",output:"generated/native-parser-graph.mjs"})
+  Object.freeze({source:"selfhost/parser-graph.gs",output:"generated/native-parser-graph.mjs"}),
+  Object.freeze({source:"selfhost/frontend.gs",output:"generated/native-frontend.mjs",
+    dependencies:Object.freeze(["selfhost/lexical.gs","selfhost/parser-graph.gs"])})
 ]);
+
+// Dependency closure is source identity, not a generated copy of GS code.
+// Resolve each registered module exactly once in dependency order.
+export function selfhostSourcePaths(target,registry=selfhostModules){
+  const bySource=new Map(registry.map(m=>[m.source,m])),seen=new Set(),active=new Set(),paths=[];
+  function visit(module){
+    if(seen.has(module.source))return;
+    if(active.has(module.source))throw new Error("Cyclic self-host source dependency "+module.source);
+    active.add(module.source);
+    for(const source of module.dependencies??[]){
+      const dep=bySource.get(source);
+      if(!dep)throw new Error("Unknown self-host dependency "+source);
+      visit(dep);
+    }
+    active.delete(module.source);seen.add(module.source);paths.push(module.source);
+  }
+  visit(target);return paths;
+}
+export function readSelfhostSource(target,root=new URL("../",import.meta.url),registry=selfhostModules){
+  return selfhostSourcePaths(target,registry).map(path=>readFileSync(new URL(path,root),"utf8")).join("\n");
+}

@@ -307,7 +307,21 @@ grammar (groups, prefix/infix/conditional operators and named calls);
 declaration processing, lexical binding scopes, inline iteration-step
 inference and full typed validation still use the reference frontend.
 The test replays every registered self-host module's canonical function
-body through the native pipeline.
+body through the native pipeline. The integrated frontend links the same
+lexical and parser declarations from the source-owned module registry:
+
+```sh
+node src/cli.mjs native-linux-frontend /tmp/gs-frontend
+node src/cli.mjs native-linux-frontend-check /tmp/gs-frontend
+```
+
+This single ELF accepts an unsigned little-endian 64-bit UTF-16 unit
+count followed by the code units in signed 32-bit little-endian words.
+It embeds the canonical punctuation table, allocates its own arena,
+fuses lexical marks into token production, and runs the parser over the
+same memory. Output contains the live token records and graph nodes,
+without continuation frames or unused capacity. The separate entries
+remain available for focused verification and execution.
 
 ### Cortex-M3 firmware
 

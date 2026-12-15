@@ -30,3 +30,26 @@ fn record_admit() -> ints ensures result==ints(72,133,192,15,132,-2);
 fn record_result() -> ints ensures result==ints(72,137,4,36);
 // Frame/read, region and scalar arguments, mapping/read, kernel, write, exit.
 fn record_plan() -> ints ensures result==ints(0,1,2,3,4,5,6,7,8,9);
+
+
+// Shared affine region orchestration fragments. All stack coordinates and
+// immediates come from the checked image layout. The entry keeps the arena
+// base in r13 and its byte extent in r12, matching the region-call ABI.
+fn record_affine() -> ints ensures result==ints(
+  72,139,132,36,-1,72,105,192,-1,72,5,-1);
+fn record_immediate() -> ints ensures result==ints(72,199,192,-1);
+fn record_limit() -> ints ensures result==ints(72,61,-1,15,135,-2);
+fn record_slot_limit() -> ints ensures result==ints(72,59,132,36,-1,15,135,-2);
+fn record_total() -> ints ensures result==ints(73,137,196);
+fn record_add_slot() -> ints ensures result==ints(72,3,132,36,-1);
+fn record_view() -> ints ensures result==ints(
+  76,137,238,72,3,180,36,-1,72,139,148,36,-1);
+fn record_view_fixed() -> ints ensures result==ints(
+  76,137,238,72,3,180,36,-1,186,-1);
+fn record_embed() -> ints ensures result==ints(
+  72,141,53,-2,76,137,239,72,3,188,36,-1,185,-1,252,243,165);
+fn record_word() -> ints ensures result==ints(72,139,132,36,-1,73,99,132,5,-1);
+fn record_not_one() -> ints ensures result==ints(72,131,248,1,15,133,-2);
+fn record_positive() -> ints ensures result==ints(72,133,192,15,142,-2);
+fn record_jump() -> ints ensures result==ints(233,-2);
+fn record_frontend_plan() -> ints ensures result==ints(0,1,2,3,4,5,6,7,8,9,10);

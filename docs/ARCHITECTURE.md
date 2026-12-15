@@ -1489,10 +1489,27 @@ linear-space physical projection rather than a new source-language limit.
 ordinary structured expressions; the existing validator remains the
 authority for types, signatures, contracts and canonical identities.
 Lexical definitions, inline steps and declaration inference remain in the
-reference parser. The three native binaries are currently composed by
-passing packed regions between them; the punctuation table is provided
-as a derived input. This is a functional native expression frontend,
-not a standalone compiler for complete GS declarations.
+reference parser. The linked self-host module `frontend.gs` combines
+the existing lexical and parser declarations through the canonical
+bootstrap registry. Its token recurrence retains just the preceding
+lexical mark in the token header and invokes the shared token
+transition directly. It does not allocate a trace array.
+
+The integrated Linux ELF embeds the canonical punctuation table and
+calls the two record-machine entries in a single anonymous arena.
+The exact integer algebra derives affine region coordinates from the
+source capacity functions. For a source with n UTF-16 units the
+reserved byte extent is 112n+12952, subject to the existing unsigned
+record address domain. The parser receives the actual token count;
+anonymous mapping does not initialize unused pages in userspace.
+The output emits the live token prefix, graph header and live node
+records, or a compact diagnostic. It never copies parser frames to
+the output stream. No intermediate processes, files or transfers
+are necessary. Independent entry decoding checks the actual machine
+instructions, bounds, calls and embedded grammar; the canonical
+record lowering is replayed for kernel correspondence. This is a
+functional native expression frontend, not yet a standalone compiler
+for complete GS declarations.
 
 Length construction proofs now compose through nested total calls,
 fixed-size iteration/fold and equal-length conditional branches, without

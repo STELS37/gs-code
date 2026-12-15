@@ -1,0 +1,140 @@
+// Independent decoder of the native frontend's entry protocol. This
+// module deliberately does not import the GS instruction templates or
+// the ELF emitter. The two record bodies are replayed canonically.
+import {createHash} from "node:crypto";
+import {checkNativeLinuxElfHeader} from "./native-machine-linux-header-verify.mjs";
+import {frontendFrame as f,linuxFrontendPlan,nativeFrontendProgram} from "./native-machine-linux-frontend-plan.mjs";
+
+const invalid=m=>{throw new Error("GS Linux frontend image: "+m);};
+const digest=b=>createHash("sha256").update(b).digest("hex");
+
+export function checkLinuxFrontendImage(plan,image){
+  if(!(image instanceof Uint8Array))invalid("expected executable bytes");
+  const b=Buffer.from(image),entry=176;
+  checkNativeLinuxElfHeader(b);
+  const {program,kernel,table,grammarWords,geometry:g,maximum}=plan;
+  let p=entry;
+  const errors=[],rejections=[],allocations=[],calls=[];
+  function take(...words){
+    const bytes=Buffer.from(words);
+    if(p+bytes.length>b.length||!b.subarray(p,p+bytes.length).equals(bytes))invalid("entry instruction at "+p);
+    p+=bytes.length;
+  }
+  function imm(n){
+    if(p+4>b.length||b.readUInt32LE(p)!==n)invalid("entry immediate at "+p);
+    p+=4;
+  }
+  function relative(...op){
+    take(...op);
+    if(p+4>b.length)invalid("truncated relative transfer");
+    const d=b.readInt32LE(p);p+=4;
+    const target=p+d;
+    if(target<entry||target>=b.length)invalid("relative transfer outside image");
+    return target;
+  }
+  function transfer(fd,dynamic){
+    let empty;
+    if(dynamic){take(0x48,0x85,0xd2);empty=relative(0x0f,0x84);}
+    take(0xbf);imm(fd);
+    const loop=p;take(0xb8);imm(fd);take(0x0f,0x05,0x48,0x83,0xf8,0xfc);
+    if(relative(0x0f,0x84)!==loop)invalid("EINTR target");
+    take(0x48,0x85,0xc0);errors.push(relative(0x0f,0x8e));
+    take(0x48,0x01,0xc6,0x48,0x29,0xc2);
+    if(relative(0x0f,0x85)!==loop)invalid("partial transfer target");
+    if(dynamic&&empty!==p)invalid("empty transfer target");
+  }
+  function load(at){take(0x48,0x8b,0x84,0x24);imm(at);}
+  function save(at){take(0x48,0x89,0x84,0x24);imm(at);}
+  function copy(from,to){load(from);save(to);}
+  function constant(value,to){take(0x48,0xc7,0xc0);imm(value);save(to);}
+  function affine(from,[a,c],to){
+    load(from);take(0x48,0x69,0xc0);imm(a);take(0x48,0x05);imm(c);
+    if(to!==undefined)save(to);
+  }
+  function view(base){take(0x4c,0x89,0xee,0x48,0x03,0xb4,0x24);imm(base);}
+  function regionTransfer(base,length,fd){
+    view(base);take(0x48,0x8b,0x94,0x24);imm(length);transfer(fd,true);
+  }
+  function writeHeader(base){view(base);take(0xba);imm(32);transfer(1,false);}
+  function word(base,offset){
+    load(base);take(0x49,0x63,0x84,0x05);imm(offset);
+  }
+  function notOne(){take(0x48,0x83,0xf8,1);return relative(0x0f,0x85);}
+  function slotLimit(at){take(0x48,0x3b,0x84,0x24);imm(at);rejections.push(relative(0x0f,0x87));}
+  function call(vector,name){
+    take(0x4c,0x89,0xef,0x4c,0x89,0xe6,0x48,0x8d,0x94,0x24);imm(vector);
+    calls.push({name,target:relative(0xe8)});
+    take(0x48,0x85,0xd2);rejections.push(relative(0x0f,0x85));
+  }
+  function exit(status){take(0xbf);imm(status);take(0xb8);imm(60);take(0x0f,0x05,0x0f,0x0b);}
+
+  take(0x48,0x81,0xec);imm(f.bytes);
+  take(0x48,0x89,0xe6,0xba);imm(8);transfer(0,false);
+  load(f.n);take(0x48,0x3d);imm(maximum);rejections.push(relative(0x0f,0x87));
+  affine(f.n,g.sourceBytes,f.sourceBytes);copy(f.sourceBytes,f.grammarBase);
+  affine(f.n,g.tokenBase,f.tokenBase);affine(f.n,g.graphBase,f.graphBase);
+  affine(f.n,g.totalBytes);take(0x49,0x89,0xc4);
+  const t=f.tokenVector,v=f.graphVector;
+  affine(f.n,g.tokenWords,t);copy(f.tokenBase,t+8);copy(f.n,t+16);
+  constant(0,t+24);constant(grammarWords,t+32);copy(f.grammarBase,t+40);
+
+  // One anonymous RW arena. The admitted affine extent fits the
+  // unsigned coordinates of the record ABI.
+  take(0x31,0xff,0x4c,0x89,0xe6,0x48,0x85,0xf6,0x75,5,0xbe);imm(1);
+  take(0xba);imm(3);take(0x41,0xba);imm(34);
+  take(0x49,0xc7,0xc0);imm(0xffffffff);
+  take(0x45,0x31,0xc9,0xb8);imm(9);take(0x0f,0x05,0x48,0x85,0xc0);
+  allocations.push(relative(0x0f,0x88));take(0x49,0x89,0xc5);
+  regionTransfer(t+24,f.sourceBytes,0);
+  const grammarAddress=relative(0x48,0x8d,0x35);
+  take(0x4c,0x89,0xef,0x48,0x03,0xbc,0x24);imm(f.grammarBase);
+  take(0xb9);imm(grammarWords);take(0xfc,0xf3,0xa5);
+  call(t,"frontend_tokens");
+
+  word(f.tokenBase,0);const lexical=notOne();
+  word(f.tokenBase,4);slotLimit(f.n);save(f.tokenCount);
+  affine(f.tokenCount,g.graphWords,v);copy(f.graphBase,v+8);
+  affine(f.tokenCount,g.tokenWords,v+16);copy(f.tokenBase,v+24);
+  affine(f.tokenCount,g.tokenBytes,f.tokenBytes);call(v,"pg_parse");
+
+  word(f.graphBase,0);const noNodes=notOne();
+  affine(f.tokenCount,[2,0],f.nodeCount);
+  word(f.graphBase,12);take(0x48,0x85,0xc0);rejections.push(relative(0x0f,0x8e));
+  slotLimit(f.nodeCount);save(f.nodeCount);
+  affine(f.tokenCount,g.nodeStart);take(0x48,0x03,0x84,0x24);imm(f.graphBase);save(f.grammarBase);
+  affine(f.nodeCount,g.nodeBytes,f.sourceBytes);const output=relative(0xe9);
+  if(noNodes!==p)invalid("failed parse output target");
+  copy(f.graphBase,f.grammarBase);constant(0,f.sourceBytes);
+  if(output!==p)invalid("compact graph output target");
+
+  regionTransfer(f.tokenBase,f.tokenBytes,1);writeHeader(f.graphBase);
+  regionTransfer(f.grammarBase,f.sourceBytes,1);
+  const success=relative(0xe9);
+  if(lexical!==p)invalid("lexical error output target");
+  writeHeader(f.tokenBase);
+  if(success!==p)invalid("success exit target");
+  exit(0);const io=p;exit(2);const reject=p;exit(3);const allocation=p;exit(4);
+  if(errors.some(x=>x!==io)||rejections.some(x=>x!==reject)||allocations.some(x=>x!==allocation))
+    invalid("error branch target");
+  const kernelOffset=p,tableOffset=p+kernel.bytes.length;
+  if(calls.some(c=>c.target!==kernelOffset+kernel.entrypoints[c.name]))invalid("kernel entry relocation");
+  if(grammarAddress!==tableOffset||!b.subarray(p,tableOffset).equals(Buffer.from(kernel.bytes))||
+    !b.subarray(tableOffset).equals(table))invalid("record bodies or embedded grammar differ from canonical lowering");
+
+  return {schema:"gs-code/native-linux-frontend-v1",status:"reproduced",target:"linux-x86_64-elf",
+    semanticHash:program.semanticHash,imageHash:digest(b),bytes:b.length,
+    entry:{offset:entry,bytes:kernelOffset-entry,verification:"independent-protocol-decoder"},
+    input:{header:"u64-le source-unit count",units:"UTF-16 code units in s32-le words",maximumUnits:maximum},
+    output:{encoding:"s32-le",layout:"token header and live rows; graph header and live nodes; on lexical error only token header; on syntax error no graph nodes"},
+    geometry:{arenaBytes:g.totalBytes,tokenWords:g.tokenWords,graphWords:g.graphWords,grammarWords},
+    kernel:{offset:kernelOffset,bytes:kernel.bytes.length,hash:digest(kernel.bytes),entrypoints:kernel.entrypoints,
+      verification:"canonical-record-lowering-replay",addressEvidence:kernel.addressEvidence,machine:kernel.machine},
+    grammar:{offset:tableOffset,bytes:table.length,hash:digest(table)},
+    options:{registerAllocation:plan.registerAllocation},
+    runtime:{interpreter:false,dynamicLinker:false,libc:false,systemCalls:["read","mmap","write","exit"],
+      processes:1,arenaMappings:1,recordEntries:2,lexicalTraceBuffer:false,intermediateTransfers:0},
+    exitCodes:{successOrDiagnostic:0,io:2,representation:3,allocation:4}};
+}
+export function verifyNativeLinuxFrontend(input,image,options={}){
+  return checkLinuxFrontendImage(linuxFrontendPlan(input??nativeFrontendProgram(),options),image);
+}

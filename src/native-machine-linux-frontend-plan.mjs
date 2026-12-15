@@ -1,0 +1,86 @@
+// Source-owned bootstrap frontend. The exact integer algebra derives
+// affine byte coordinates from the linked GS declarations, not samples.
+import {compileNative,validateNativeProgram,runNativeProgram} from "./native-language.mjs";
+import {createLinearAlgebra} from "./native-linear.mjs";
+import {compileNativeRecordBuffer} from "./native-record-buffer.mjs";
+import {nativeExpressionGrammarTable} from "./native-parser-graph.mjs";
+import {selfhostModules,readSelfhostSource} from "./selfhost/modules.mjs";
+
+const fail=m=>{throw new Error("GS Linux frontend: "+m);};
+const target=selfhostModules.find(m=>m.source==="selfhost/frontend.gs");
+export function nativeFrontendProgram(){return compileNative(readSelfhostSource(target));}
+export const frontendFrame=Object.freeze({bytes:144,n:0,sourceBytes:8,grammarBase:16,tokenBase:24,
+  graphBase:32,tokenBytes:40,tokenCount:48,nodeCount:56,tokenVector:64,graphVector:112});
+const equal=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
+const add=(a,b)=>a.map((x,i)=>x+b[i]),scale=(a,n)=>a.map(x=>x*n);
+
+export function linuxFrontendPlan(input,{registerAllocation=true}={}){
+  if(typeof registerAllocation!=="boolean")fail("invalid register allocation");
+  const program=validateNativeProgram(input),byName=new Map(program.functions.map(f=>[f.name,f]));
+  const algebra=createLinearAlgebra([{name:"n",type:"int"}]),n=algebra.variable("int","n");
+  const memo=new Map();
+  function invoke(name,args){
+    const fn=byName.get(name);
+    if(!fn||fn.resultType!=="int"||fn.requires.length||fn.parameters.length!==args.length||
+      fn.parameters.some(p=>p.type!=="int"))fail("invalid geometry declaration "+name);
+    const key=name+":"+args.map(algebra.identity).join(",");
+    if(memo.has(key))return memo.get(key);
+    const env=new Map(fn.parameters.map((p,i)=>[p.name,args[i]]));
+    const lowered=new Map();
+    function term(e){
+      if(lowered.has(e))return lowered.get(e);
+      let v;
+      if(e.type!=="int")fail("geometry is not an exact integer");
+      if(e.op==="literal")v=algebra.constant("int",BigInt(e.value));
+      else if(e.op==="var")v=env.get(e.name);
+      else if(e.op==="call")v=invoke(e.callee,e.args.map(term));
+      else if(e.op==="neg")v=algebra.unary("neg",term(e.args[0]));
+      else if(["add","sub","mul"].includes(e.op))v=algebra.binary(e.op,...e.args.map(term));
+      else fail("unsupported geometry operation "+e.op);
+      if(!v)fail("unbound geometry input");
+      lowered.set(e,v);return v;
+    }
+    const value=term(fn.body);memo.set(key,value);return value;
+  }
+  function affine(name,args=[n]){
+    const a=invoke(name,args);
+    if(a.kind!=="affine"||a.coeff.length!==1)fail("non-affine geometry "+name);
+    return [a.coeff[0],a.constant];
+  }
+  const sourceWords=[1n,0n],grammar=affine("frontend_grammar_words",[]),
+    tokenBase=affine("frontend_token_base"),graphBase=affine("frontend_graph_base"),
+    tokenWords=affine("frontend_token_words"),graphWords=affine("pg_workspace"),
+    total=affine("frontend_total"),nodeStart=affine("frontend_node_start"),nodeWords=affine("frontend_node_words");
+  const grammarTable=nativeExpressionGrammarTable((a,b)=>runNativeProgram(program,"pg_punctuation",{a,b}));
+  // The parser/transport ABI fixes record widths and header positions.
+  // All affine equalities are exact over the complete integer domain.
+  if(!equal(grammar,[0n,BigInt(grammarTable.length)])||
+    !equal(tokenBase,add(sourceWords,grammar))||
+    !equal(tokenWords,affine("pg_token_capacity"))||!equal(tokenWords,[7n,15n])||
+    !equal(graphBase,add(tokenBase,tokenWords))||!equal(total,add(graphBase,graphWords))||
+    !equal(nodeWords,[5n,0n])||!equal(nodeStart,[10n,23n])||
+    !equal(graphWords,add(nodeStart,scale(nodeWords,2n))))fail("inconsistent region geometry");
+  const toBytes=a=>scale(a,4n),totalBytes=toBytes(total),limit=0xffffffffn;
+  if(totalBytes[0]<=0n||totalBytes[1]>limit)fail("invalid arena extent");
+  const maximum=(limit-totalBytes[1])/totalBytes[0];
+  if(maximum<0n||maximum>0x7fffffffn)fail("unsupported source count");
+  const pairs={sourceBytes:toBytes(sourceWords),grammarBase:toBytes(sourceWords),tokenBase:toBytes(tokenBase),
+    graphBase:toBytes(graphBase),tokenWords,graphWords,totalBytes,tokenBytes:toBytes(tokenWords),
+    nodeStart:toBytes(nodeStart),nodeBytes:toBytes(nodeWords)};
+  const geometry=Object.fromEntries(Object.entries(pairs).map(([key,v])=>{
+    if(v.some(x=>x<0n||x>0x7fffffffn)||v[0]*maximum+v[1]>limit)fail("invalid affine coordinate "+key);
+    return [key,v.map(Number)];
+  }));
+  if(2n*maximum>0x7fffffffn)fail("node count exceeds signed representation");
+  const entries=["frontend_tokens","pg_parse"],expected=[["work","units","grammar"],["work","tokens"]];
+  entries.forEach((name,i)=>{
+    const f=byName.get(name);
+    if(!f||f.resultType!=="ints"||f.requires.length||f.parameters.length!==expected[i].length||
+      f.parameters.some((p,j)=>p.type!=="ints"||p.name!==expected[i][j]))fail("incompatible frontend entry "+name);
+  });
+  const kernel=compileNativeRecordBuffer(program,{fields:[{base:0,stride:4,offset:0,kind:"s32"}],
+    entries,relocatable:true,multiRegion:true,target:"x86_64-sysv",registerAllocation});
+  const table=Buffer.alloc(grammarTable.length*4);
+  grammarTable.forEach((v,i)=>table.writeInt32LE(v,4*i));
+  return {program,kernel,table,grammarWords:grammarTable.length,geometry,maximum:Number(maximum),registerAllocation};
+}

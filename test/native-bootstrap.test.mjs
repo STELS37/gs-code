@@ -4,14 +4,14 @@ import {readFileSync} from "node:fs";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
 import {emitNativeModule} from "../src/native-codegen.mjs";
 import {renderNativeSource} from "../src/native-source.mjs";
-import {selfhostModules} from "../src/selfhost/modules.mjs";
+import {selfhostModules,readSelfhostSource} from "../src/selfhost/modules.mjs";
 import {createNativeEditSession} from "../src/native-edit-session.mjs";
 import {nativeFunctions as typeKernel} from "../src/generated/native-types.mjs";
 import {nativeFunctions as linearKernel} from "../src/generated/native-linear.mjs";
 
 test("compiler and solver bootstrap sources regenerate the exact live modules",()=>{
-  for(const {source,output} of selfhostModules){
-    const program=compileNative(readFileSync(new URL("../src/"+source,import.meta.url),"utf8"));
+  for(const module of selfhostModules){
+    const {output}=module,program=compileNative(readSelfhostSource(module));
     assert.equal(emitNativeModule(program),readFileSync(new URL("../src/"+output,import.meta.url),"utf8"));
     assert.deepEqual(compileNative(renderNativeSource(program)),program);
   }

@@ -224,9 +224,11 @@ fn pg_token_eof(s:ints,at:int) -> ints
     count<0 || 8+7*count+6>=ints_len(s) ? pg_token_error(s,3,at) :
     ints_set(ints_set(pg_token_row(pg_token_finish(s,at),0,0,-1,0,0,at),1,count),0,1);
 
-fn pg_token_step(s:ints,i:int,marks:ints,u:ints,g:ints) -> ints
+// Shared token transition. The mark may come from a trace region or
+// directly from the current lexer state without allocating that region.
+fn pg_token_apply(s:ints,i:int,m:int,u:ints,g:ints) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let m=ints_get(marks,i,-1), active=ints_get(s,2,0),
+  = let active=ints_get(s,2,0),
       mode=ints_get(s,3,0), c=ints_get(u,i,-1) in
     ints_get(s,0,3)!=0 ? s :
     m==200 ? pg_token_error(s,2,i) :
@@ -237,6 +239,10 @@ fn pg_token_step(s:ints,i:int,marks:ints,u:ints,g:ints) -> ints
     m>=0 && m<=5 || m>=10 && m<=15 ?
       (active>0 && mode==2 && c==46 ? ints_set(s,8+7*(active-1),1) : s) :
     pg_token_error(s,3,i);
+
+fn pg_token_step(s:ints,i:int,marks:ints,u:ints,g:ints) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = pg_token_apply(s,i,ints_get(marks,i,-1),u,g);
 
 fn pg_tokens(work:ints,marks:ints,units:ints,grammar:ints) -> ints
   ensures ints_len(result)==ints_len(work)

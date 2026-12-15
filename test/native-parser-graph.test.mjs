@@ -11,8 +11,11 @@ import {createNativeVerifier} from "../src/native-proof.mjs";
 import {renderNativeDeclaration} from "../src/native-source.mjs";
 import {nativeFunctions as gs} from "../src/generated/native-parser-graph.mjs";
 import {nativeExpressionGrammarTable,nativeExpressionTokenBuffer,nativeExpressionWorkspace,
-  decodeNativeExpressionGraph,parseNativeExpressionGraph} from "../src/native-parser-graph.mjs";
-import {selfhostModules} from "../src/selfhost/modules.mjs";
+  decodeNativeExpressionGraph,parseNativeExpressionGraph,decodeNativeFrontendOutput,readNativeFrontendOutput} from "../src/native-parser-graph.mjs";
+import {compileNativeLinuxFrontend} from "../src/native-machine-linux-frontend.mjs";
+import {verifyNativeLinuxFrontend} from "../src/native-machine-linux-frontend-verify.mjs";
+import {nativeFrontendProgram} from "../src/native-machine-linux-frontend-plan.mjs";
+import {selfhostModules,readSelfhostSource} from "../src/selfhost/modules.mjs";
 
 const linux=process.platform==="linux"&&process.arch==="x64";
 const sourceRoot=new URL("../src/",import.meta.url);
@@ -100,8 +103,8 @@ test("native parser continuation graph has the exact canonical typed expression 
 test("all canonical bootstrap module bodies round-trip through GS syntax graph",()=>temporary(dir=>{
   const native=linux?pipeline(dir):null;
   let functions=0;
-  for(const {source} of selfhostModules){
-    const p=compileNative(readFileSync(new URL(source,sourceRoot),"utf8"));
+  for(const module of selfhostModules){
+    const {source}=module,p=compileNative(readSelfhostSource(module,sourceRoot));
     for(const f of p.functions){
       const body=declarationBody(f);
       const decoded=native?native.expression(body).decoded:parseNativeExpressionGraph(body);
@@ -168,3 +171,80 @@ test("length proof composes total nested mutations and rejects growth or partial
     assert.notEqual(partial.functions.find(x=>x.name==="f").status,"proven");
   }finally{await v.close();}
 });
+
+function unifiedFrontend(dir){
+  const program=nativeFrontendProgram(),artifact=compileNativeLinuxFrontend(program),file=join(dir,"frontend");
+  assert.deepEqual(verifyNativeLinuxFrontend(program,artifact.image),artifact.manifest);
+  writeFileSync(file,artifact.image,{mode:0o700});
+  function run(input){
+    return spawnSync(file,[],{input,env:{PATH:""},timeout:10000,maxBuffer:64*1024*1024});
+  }
+  function source(s){
+    const r=run(packed([units(s)]));
+    assert.equal(r.status,0,String(r.error??r.signal));
+    return {bytes:r.stdout,...readNativeFrontendOutput(s,r.stdout)};
+  }
+  return {program,artifact,file,run,source};
+}
+test("one native image compacts all canonical self-host expressions without intermediate transfers",{skip:!linux},()=>temporary(dir=>{
+  const {artifact,source}=unifiedFrontend(dir);
+  assert.equal(artifact.manifest.runtime.processes,1);
+  assert.equal(artifact.manifest.runtime.arenaMappings,1);
+  assert.equal(artifact.manifest.runtime.intermediateTransfers,0);
+  assert.equal(artifact.manifest.runtime.lexicalTraceBuffer,false);
+  const seen=new Set();
+  for(const module of selfhostModules){
+    const p=compileNative(readSelfhostSource(module,sourceRoot));
+    for(const f of p.functions){
+      if(seen.has(f.semanticHash))continue;seen.add(f.semanticHash);
+      const body=declarationBody(f),r=source(body);
+      const expected=nativeExpressionTokenBuffer(body),n=expected[1];
+      assert.deepEqual(r.tokenBuffer.slice(8),expected.slice(8),module.source+" "+f.name);
+      assert.equal(r.workspace.length,8+5*r.workspace[3]);
+      assert.equal(r.bytes.length,4*(15+7*n+8+5*r.workspace[3]));
+      assert.deepEqual(canonicalBody(p,f,decodeNativeFrontendOutput(body,r.bytes).expression),f.body,module.source+" "+f.name);
+    }
+  }
+  assert.ok(seen.size>200,seen.size);
+  const deep="(".repeat(300)+"x"+")".repeat(300),d=decodeNativeFrontendOutput(deep,source(deep).bytes);
+  assert.equal(d.nodes.length,1);assert.equal(d.maxDepth,300);
+  const chain="a < b+1 <= c",c=decodeNativeFrontendOutput(chain,source(chain).bytes).expression;
+  assert.strictEqual(c.args[0].args[1],c.args[1].args[0]);
+}));
+test("unified frontend returns compact diagnostics, rejects invalid geometry and truncated input",{skip:!linux},()=>temporary(dir=>{
+  const {program,artifact,run,source}=unifiedFrontend(dir);
+  for(const s of ["a.","&",'"unterminated','"escape'+String.fromCharCode(92)]){
+    const r=source(s);
+    assert.equal(r.tokenBuffer[0],2,s);assert.equal(r.bytes.length,32);
+    assert.throws(()=>decodeNativeFrontendOutput(s,r.bytes),/lexical projection failed/);
+  }
+  for(const s of ["","x+","(x","x)","x y","f(,x)","f(x,)","f(x,,y)","a?b","a?b:","a:b","a==","*x","()"]){
+    const r=source(s);
+    assert.equal(r.workspace[0],2,s);assert.equal(r.workspace.length,8);
+    assert.throws(()=>decodeNativeFrontendOutput(s,r.bytes),/syntax error/);
+  }
+  const good=source('f(1,2)');
+  assert.throws(()=>readNativeFrontendOutput('f(1,2)',good.bytes.subarray(0,-4)),/extent/);
+  assert.throws(()=>readNativeFrontendOutput('f(1,2)',Buffer.concat([good.bytes,Buffer.alloc(4)])),/extent/);
+  assert.equal(run(Buffer.alloc(7)).status,2);
+  const huge=Buffer.alloc(8);huge.writeBigUInt64LE(BigInt(artifact.manifest.input.maximumUnits)+1n);
+  assert.equal(run(huge).status,3);
+  assert.equal(run(packed([[120,43,49]]).subarray(0,-4)).status,2);
+  for(const offset of [176,artifact.manifest.kernel.offset,artifact.manifest.grammar.offset,artifact.image.length-1]){
+    const changed=Buffer.from(artifact.image);changed[offset]^=1;
+    assert.throws(()=>verifyNativeLinuxFrontend(program,changed),/GS Linux/);
+  }
+  assert.deepEqual(compileNativeLinuxFrontend(program).image,artifact.image);
+  const module=selfhostModules.find(x=>x.source==="selfhost/frontend.gs");
+  const bad=compileNative(readSelfhostSource(module).replace("= frontend_graph_base(n)+pg_workspace(n);","= n*n+frontend_graph_base(n)+pg_workspace(n);"));
+  assert.throws(()=>compileNativeLinuxFrontend(bad),/non-affine geometry/);
+}));
+test("frontend CLI builds and independently replays the canonical executable",{skip:!linux},()=>temporary(dir=>{
+  const cli=new URL("../src/cli.mjs",import.meta.url).pathname,file=join(dir,"frontend");
+  const call=command=>spawnSync(process.execPath,[cli,command,file],{timeout:30000,env:{PATH:""}});
+  const built=call("native-linux-frontend");assert.equal(built.status,0,built.stderr.toString());
+  const checked=call("native-linux-frontend-check");assert.equal(checked.status,0,checked.stderr.toString());
+  assert.deepEqual(JSON.parse(checked.stdout),JSON.parse(built.stdout));
+  const run=spawnSync(file,[],{input:packed([units("x+1")]),env:{PATH:""},timeout:10000});
+  assert.equal(run.status,0);assert.equal(decodeNativeFrontendOutput("x+1",run.stdout).expression.op,"add");
+}));
