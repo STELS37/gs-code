@@ -121,6 +121,19 @@ function lazyStorage(size,load,typed){
 export const isNativePersistentStorage=v=>v!==null&&typeof v==="object"&&roots.has(v);
 export const isNativePersistentSequence=v=>isNativePersistentStorage(v)&&!typedStorage.has(v);
 export const isNativeSequence=v=>Array.isArray(v)||isNativePersistentSequence(v);
+// A weak witness names the immutable physical root, not a transient
+// language-value wrapper. Rebuilding the wrapper cannot change its value.
+export function nativeSequenceWeakWitness(value){
+  if(!isNativePersistentSequence(value))fail("expected persistent integer sequence");
+  const root=roots.get(value);return root?new WeakRef(root):null;
+}
+export function restoreNativeSequenceWeakWitness(witness){
+  if(witness===null)return wrap(null);
+  const root=witness?.deref();return root?wrap(root):undefined;
+}
+export function nativeSequenceSameRoot(a,b){
+  return isNativePersistentSequence(a)&&isNativePersistentSequence(b)&&roots.get(a)===roots.get(b);
+}
 const isStorage=v=>Array.isArray(v)||isNativePersistentStorage(v);
 export function persistentNativeTypedStorage(values){
   if(typedStorage.has(values))return values;
@@ -250,21 +263,21 @@ export function nativeProjectionNodeOwnership(node,measure){
 // its existing resource table. Branches join output roots, never flatten
 // their elements; an unchanged admitted input block can therefore retain
 // its output identity through arbitrarily many downstream demands.
-export function projectNativeSequenceBlocks(values,{typed=false,project,measure,read,write},metrics){
+export function projectNativeSequenceBlocks(values,{typed=false,project,measure,read,write,projectRecord,combineRecord},metrics){
   const empty=()=>({root:null,bytes:64});
   const result=reduceNativeSequenceBlocks(values,{
     empty,
-    block(items,index){
-      const output=project(items,index);
-      if(!output.length)return empty();
-      return {root:build(output,undefined,typed),bytes:96+measure(output)};
+    block(items,index,_state,node){
+      const {items:output,reuseRoot,...evidence}=projectRecord?projectRecord(items,index,node):{items:project(items,index)};
+      const geometry=output.length?{root:reuseRoot??build(output,undefined,typed),bytes:96+measure(output)}:empty();
+      return {...geometry,...evidence};
     },
     combine(left,right){
-      if(!left.root)return right;
-      if(!right.root)return left;
       // Conservative inclusive ownership: a retained parent owns its
       // descendants even when their independent cache entries are gone.
-      return {root:join(left.root,right.root),bytes:96+left.bytes+right.bytes};
+      const geometry=!left.root?right:!right.root?left:
+        {root:join(left.root,right.root),bytes:96+left.bytes+right.bytes};
+      return combineRecord?{root:geometry.root,bytes:geometry.bytes,...combineRecord(left,right)}:geometry;
     },
     read,write
   },metrics);
@@ -352,9 +365,10 @@ export function reduceNativeAlignedSequenceBlocks(sources,start,end,demands,alge
 // transitions. The right child's input is the actual result of the
 // left child. A read hit certifies an exact (block, incoming state)
 // transition, not an associative law or a prediction of convergence.
-export function scanNativeSequenceBlocks(values,seed,{block,read,write},metrics){
+export function scanNativeSequenceBlocks(values,seed,{block,read,write,
+  rightInput=(_state,left)=>left,combine=(_left,right)=>right},metrics){
   return traverseNativeSequenceBlocks(values,seed,{empty:state=>state,block,read,write,
-    rightInput:(_state,left)=>left,combine:(_left,right)=>right},metrics);
+    rightInput,combine},metrics);
 }
 function traverseNativeSequenceBlocks(values,seed,{empty,block,combine,read,write,rightInput,shortCircuit},metrics){
   if(!isStorage(values)||!Object.isFrozen(values))fail("expected immutable sequence reduction");
@@ -368,7 +382,7 @@ function traverseNativeSequenceBlocks(values,seed,{empty,block,combine,read,writ
     let result;
     if(flat||node.height===1){
       if(metrics){metrics.evaluatedBlocks=(metrics.evaluatedBlocks??0)+1;metrics.evaluatedElements=(metrics.evaluatedElements??0)+node.length;}
-      result=block(flat?node:node.values,index,state);
+      result=block(flat?node:node.values,index,state,node);
     }else{
       const left=visit(node.left,index,state),done=shortCircuit?.(left,node.length);
       if(done!==undefined){

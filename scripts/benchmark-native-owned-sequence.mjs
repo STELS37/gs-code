@@ -18,7 +18,7 @@ function time(fn){
   const start=performance.now(),value=fn();
   return {ms:performance.now()-start,value};
 }
-if(!process.argv.includes("--demand")&&!process.argv.includes("--versions")&&!process.argv.includes("--graph")&&!process.argv.includes("--dag")&&!process.argv.includes("--pointwise")&&!process.argv.includes("--dense")&&!process.argv.includes("--fanout")&&!process.argv.includes("--mixed-stream")&&!process.argv.includes("--algebraic")&&!process.argv.includes("--joint-moments")&&!process.argv.includes("--resident-joint")&&!process.argv.includes("--affine-windows"))for(const [name,source,n,length,base] of [
+if(!process.argv.includes("--demand")&&!process.argv.includes("--versions")&&!process.argv.includes("--graph")&&!process.argv.includes("--dag")&&!process.argv.includes("--pointwise")&&!process.argv.includes("--dense")&&!process.argv.includes("--fanout")&&!process.argv.includes("--mixed-stream")&&!process.argv.includes("--algebraic")&&!process.argv.includes("--joint-moments")&&!process.argv.includes("--resident-joint")&&!process.argv.includes("--affine-windows")&&!process.argv.includes("--observed-graph"))for(const [name,source,n,length,base] of [
   ["dependent",pair,512,513,0n],["dependent",pair,2048,2049,0n],
   ["wide-dependent",pair,2048,2049,2n**45n],
   ["single",single,2048,4,0n],["single",single,20000,4,0n]
@@ -573,5 +573,62 @@ if(process.argv.includes("--affine-windows")){
     console.log(JSON.stringify({workload:"affine-windows",length:n,requests:4,previous,affine,
       pointEditSpeedup:previous.pointEditMs/affine.pointEditMs,fixedEditSpeedup:previous.fixedEditMs/affine.fixedEditMs,
       coefficientSpeedup:previous.coefficientMs/affine.coefficientMs,checked:true}));
+  }
+}
+
+// Complete revision sessions for data-dependent reads. The prior route
+// has the same algebraic planner and retention budget; only observed
+// block/row refinement is disabled. Every result is checked independently.
+if(process.argv.includes("--observed-graph")){
+  const p=compileNative([
+    "fn gather(x:int,i:int,t:ints)->int=ints_get(t,x,-1);",
+    "fn lookup(s:ints,t:ints)->ints=map_ints(gather,s,t);",
+    "fn step(a:int,v:int,i:int,t:ints)->int=a+ints_get(t,v,0)*i;",
+    "fn direct(s:ints,t:ints)->int=fold(step,s,7,t);",
+    "fn chain(s:ints,t:ints,u:ints)->int=fold(step,s,11,lookup(t,u));"
+  ].join("\n"));
+  for(const n of [8192,65536])for(const workload of ["direct","chain"]){
+    const s=Array.from({length:n},(_,i)=>String(i%1024)),
+      initial=Array.from({length:n},(_,i)=>String(i%2048)),
+      data=Array.from({length:n},(_,i)=>String(i%19-9)),
+      requests=[workload==="direct"?{function:"direct",sequenceBindings:{s:"s",t:"u"},arguments:{}}:
+        {function:"chain",sequenceBindings:{s:"s",t:"t",u:"u"},arguments:{}}];
+    function trial(observedBlocks){
+      const resources=createNativeResourcePool({maxBytes:64*1024*1024}),
+        demand=createNativeRevisionDemand({resources,maxMemoBytes:48*1024*1024,observedBlocks}),
+        state={s:s.slice(),t:initial.slice(),u:data.slice()},unused=[],used=[];
+      const expected=()=>state.s.reduce((a,x,i)=>{
+        const j=Number(x),v=workload==="direct"?state.u[j]:state.u[Number(state.t[j])];
+        return a+BigInt(v??0)*BigInt(i);
+      },workload==="direct"?7n:11n);
+      const validate=r=>assert.equal(r.epochs[0].values[0],expected());
+      function measure(r){
+        const e=r.value.epochs[0].execution;
+        return {ms:r.ms,steps:e.observedStepEvaluations,points:e.observedPointChecks,
+          repaired:e.observedPatchedRows,reused:e.observedReusedRows+e.observedProjectionReusedRows};
+      }
+      try{
+        let measured=time(()=>demand.run(p,requests,{initial:state})),r=measured.value;
+        validate(r);const cold=measure(measured);
+        for(const [i,value,affected] of [[n-1,"97",false],[17,"99",true],[n-2,"-83",false],[17,"-71",true],[33,"57",true]]){
+          state.u[i]=value;
+          measured=time(()=>demand.run(p,requests,{baseSequenceRevision:r.sequenceRevision,
+            deltas:[{u:{length:n,edits:[[i,1,[value]]]}}]}));
+          r=measured.value;validate(r);(affected?used:unused).push(measure(measured));
+        }
+        return {cold,used,unused,bytes:r.execution.retainedBytes};
+      }finally{demand.close();}
+    }
+    const samples={previous:[],observed:[]};
+    for(let round=0;round<3;round++)for(const enabled of round%2?[true,false]:[false,true])
+      samples[enabled?"observed":"previous"].push(trial(enabled));
+    const summarize=xs=>({coldMs:median(xs.map(x=>x.cold.ms)),coldSteps:xs[0].cold.steps,
+      unusedMs:median(xs.flatMap(x=>x.unused.map(e=>e.ms))),unusedSteps:xs[0].unused.map(e=>e.steps),
+      usedMs:median(xs.flatMap(x=>x.used.map(e=>e.ms))),usedSteps:xs[0].used.map(e=>e.steps),
+      usedPointChecks:xs[0].used.map(e=>e.points),usedRepairs:xs[0].used.map(e=>e.repaired),
+      retainedBytes:median(xs.map(x=>x.bytes))});
+    const previous=summarize(samples.previous),observed=summarize(samples.observed);
+    console.log(JSON.stringify({workload:"observed-"+workload,length:n,requests:1,previous,observed,
+      unusedSpeedup:previous.unusedMs/observed.unusedMs,usedSpeedup:previous.usedMs/observed.usedMs,checked:true}));
   }
 }

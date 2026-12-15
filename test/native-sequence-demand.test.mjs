@@ -1874,3 +1874,176 @@ test("changing only a fixed resident coordinate updates a scalar factor without 
     assert.equal(r.epochs[0].execution.residentMomentSourceReads,1);
   }finally{demand.close();}
 });
+
+test("observed gathers repair exactly the dependent rows and remove obsolete index dependencies",()=>{
+  const p=graph("fn step(a:int,v:int,i:int,t:ints)->int=a+ints_get(t,v,0)*i; "+
+    "fn sum(s:ints,t:ints)->int=fold(step,s,7,t);"),n=8192,
+    s=Array.from({length:n},(_,i)=>String(i%1024)),t=Array.from({length:n},(_,i)=>String(i%19-9)),
+    state={s,t},req=[namedRequest("sum",{s:"s",t:"t"})],
+    resources=createNativeResourcePool({maxBytes:16*1024*1024}),
+    demand=createNativeRevisionDemand({resources,maxMemoBytes:12*1024*1024});
+  const reference=()=>s.reduce((a,v,i)=>a+BigInt(t[Number(v)]??0)*BigInt(i),7n);
+  function check(r,steps){
+    const e=r.epochs.at(-1);
+    assert.equal(e.values[0],reference());assert.equal(e.execution.observedStepEvaluations,steps);
+    assert.ok(r.execution.retainedBytes<=12*1024*1024);return e.execution;
+  }
+  function edit(r,name,i,value){
+    state[name][i]=value;
+    return demand.run(p,req,{baseSequenceRevision:r.sequenceRevision,deltas:[{[name]:{length:n,edits:[[i,1,[value]]]}}]});
+  }
+  try{
+    let r=demand.run(p,req,{initial:state});check(r,n);
+    r=edit(r,"t",4097,"99");let e=check(r,0);
+    assert.equal(e.observedImpactChecks,1);assert.equal(e.observedPointChecks,0);
+    r=edit(r,"t",17,"99");e=check(r,8);
+    assert.equal(e.observedPatchedRows,8);assert.equal(e.observedPointChecks,8);
+    assert.equal(e.observedReusedWithinBlock,8*127);
+    r=edit(r,"s",17,"4097");check(r,128);
+    r=edit(r,"t",17,"-17");check(r,7);
+    r=edit(r,"t",4097,"71");check(r,1);
+    r=demand.run(p,req,{baseSequenceRevision:r.sequenceRevision});check(r,0);
+    // A failed multi-epoch transaction must not publish inputs or
+    // validate a cached numerical result against a recycled token.
+    assert.throws(()=>demand.run(p,req,{baseSequenceRevision:r.sequenceRevision,deltas:[
+      {t:{length:n,edits:[[4097,1,["500"]]]}},{missing:{length:1,edits:[[0,1,["0"]]]}}]}),/unknown sequence source/);
+    r=demand.run(p,req,{baseSequenceRevision:r.sequenceRevision});
+    assert.equal(r.epochs[0].values[0],reference());
+    demand.resize(0);
+    r=demand.run(p,req,{baseSequenceRevision:r.sequenceRevision});
+    assert.equal(r.epochs[0].values[0],reference());assert.equal(r.execution.retainedBytes,0);
+    demand.resize(12*1024*1024);
+    check(demand.run(p,req,{baseSequenceRevision:r.sequenceRevision}),n);
+  }finally{demand.close();}
+  assert.equal(resources.stats().estimatedBytes,0);
+});
+
+test("observed row incidence follows actual lazy branches and nested computed coordinates",()=>{
+  const p=graph([
+    "fn step(a:int,v:int,i:int,f:ints,j:ints,t:ints)->int=a+(ints_get(f,v,0)>0?ints_get(t,ints_get(j,v,-1),3):ints_get(t,v,7));",
+    "fn total(s:ints,f:ints,j:ints,t:ints)->int=fold(step,s,11,f,j,t);"
+  ].join("\n")),n=4096,s=Array.from({length:n},(_,i)=>String(i%512)),
+    f=Array(512).fill("0"),j=Array.from({length:512},(_,i)=>String(1024+i)),
+    t=Array.from({length:2048},(_,i)=>String(i%19-9)),state={s,f,j,t},
+    req=[namedRequest("total",{s:"s",f:"f",j:"j",t:"t"})],
+    demand=createNativeRevisionDemand({resources:false,maxMemoBytes:12*1024*1024});
+  const reference=()=>s.reduce((a,v)=>{
+    const i=Number(v);return a+(BigInt(f[i])>0n?BigInt(t[Number(j[i])]??3):BigInt(t[i]??7));
+  },11n);
+  function check(r,steps){
+    const e=r.epochs[0];assert.equal(e.values[0],reference());
+    assert.equal(e.execution.observedStepEvaluations,steps);return e.execution;
+  }
+  function edit(r,name,i,value){
+    state[name][i]=value;return demand.run(p,req,{baseSequenceRevision:r.sequenceRevision,
+      deltas:[{[name]:{length:state[name].length,edits:[[i,1,[value]]]}}]});
+  }
+  try{
+    let r=demand.run(p,req,{initial:state});check(r,n);
+    r=edit(r,"j",17,"1537");check(r,0);
+    r=edit(r,"f",17,"1");check(r,8);
+    r=edit(r,"t",17,"99");check(r,0);
+    r=edit(r,"t",1537,"83");check(r,8);
+    r=edit(r,"j",17,"1701");check(r,8);
+    r=edit(r,"t",1537,"-99");check(r,0);
+    r=edit(r,"t",1701,"-87");check(r,8);
+    r=edit(r,"f",17,"0");check(r,8);
+    r=edit(r,"t",1701,"12");check(r,0);
+  }finally{demand.close();}
+});
+
+test("observed dependencies preserve absent points and lengths through splices without retained lineage",()=>{
+  const p=graph("fn step(a:int,v:int,i:int,t:ints)->int=a+(v<0?ints_len(t):ints_get(t,v,7)); "+
+    "fn total(s:ints,t:ints)->int=fold(step,s,13,t);"),
+    s=Array.from({length:1024},(_,i)=>String(i%8===0?-1:i%160)),
+    t=Array.from({length:128},(_,i)=>String(i%13-6)),initial={s,t},
+    deltas=[
+      {t:{length:128,edits:[[3,1,["17"]]]}},
+      {t:{length:128,edits:[[128,0,Array(32).fill("11")]]}},
+      {t:{length:160,edits:[[14,3,["-7","-9"]]]}},
+      {t:{length:159,edits:[[0,0,["31"]],[121,2,[]]]}},
+      {t:{length:158,edits:[[158,0,["5","6","7"]]]}}
+    ],req=[namedRequest("total",{s:"s",t:"t"})],
+    r=runNativeSequenceDemand(p,req,{initial,deltas},{resources:false,maxMemoBytes:8*1024*1024,retainHistory:false});
+  let current=t;
+  for(let epoch=0;epoch<r.epochs.length;epoch++){
+    if(epoch)current=applyNativeSequenceDelta(current,deltas[epoch-1].t);
+    const expected=s.reduce((a,v)=>a+(BigInt(v)<0n?BigInt(current.length):BigInt(current[Number(v)]??7)),13n);
+    assert.equal(r.epochs[epoch].values[0],expected);
+    assert.equal(r.epochs[epoch].execution.observedFoldDemands,1);
+  }
+  assert.ok(r.epochs.slice(1).some(e=>e.execution.observedPatchedRows>0));
+});
+
+test("observed ordered transitions reuse only exact incoming states and retain convergence",()=>{
+  const p=graph("fn step(a:int,v:int,i:int,t:ints)->int=v<0?ints_get(t,-v,0):a+ints_get(t,v,0); "+
+    "fn total(s:ints,t:ints,z:int)->int=fold(step,s,z,t);"),n=4096,
+    s=Array.from({length:n},(_,i)=>String(i%128===0?-1:2+Math.floor(i/128))),
+    t=Array.from({length:128},(_,i)=>String(i%11-5)),state={s,t},
+    req=z=>[namedRequest("total",{s:"s",t:"t"},{z})],
+    demand=createNativeRevisionDemand({resources:false,maxMemoBytes:8*1024*1024});
+  const ref=z=>s.reduce((a,v)=>BigInt(v)<0n?BigInt(t[-Number(v)]??0):a+BigInt(t[Number(v)]??0),BigInt(z));
+  try{
+    let r=demand.run(p,req(17),{initial:state});assert.equal(r.epochs[0].values[0],ref(17));
+    assert.equal(r.epochs[0].execution.observedTransitionDemands,1);
+    t[9]="99";
+    r=demand.run(p,req(17),{baseSequenceRevision:r.sequenceRevision,deltas:[{t:{length:t.length,edits:[[9,1,["99"]]]}}]});
+    assert.equal(r.epochs[0].values[0],ref(17));
+    const e=r.epochs[0].execution;assert.ok(e.observedStateMisses>0);assert.ok(e.observedStepEvaluations<n/2);
+    r=demand.run(p,req(-7),{baseSequenceRevision:r.sequenceRevision});
+    assert.equal(r.epochs[0].values[0],ref(-7));assert.ok(r.epochs[0].execution.observedStepEvaluations<n/2);
+  }finally{demand.close();}
+});
+
+test("observed projections carry data-defined dependencies through derived captures and driver roots",()=>{
+  const p=graph([
+    "fn gather(x:int,i:int,t:ints)->int=ints_get(t,x,-1);",
+    "fn lookup(s:ints,t:ints)->ints=map_ints(gather,s,t);",
+    "fn step(a:int,v:int,i:int,t:ints)->int=a+ints_get(t,v,0)*i;",
+    "fn f(s:ints,t:ints,u:ints)->int=fold(step,lookup(s,t),7,u);",
+    "fn g(s:ints,t:ints,u:ints)->int=fold(step,s,11,lookup(t,u));"
+  ].join("\n")),n=8192,s=Array.from({length:n},(_,i)=>String(i%1024)),
+    t=Array.from({length:n},(_,i)=>String(i%2048)),u=Array.from({length:n},(_,i)=>String(i%19-9)),
+    state={s,t,u},req=["f","g"].map(fn=>namedRequest(fn,{s:"s",t:"t",u:"u"})),
+    resources=createNativeResourcePool({maxBytes:24*1024*1024}),
+    demand=createNativeRevisionDemand({resources,maxMemoBytes:20*1024*1024});
+  const get=(a,x,f)=>BigInt(a[Number(x)]??f);
+  function check(r){
+    const derived=t.map(v=>get(u,v,-1n)),expected=[
+      s.reduce((a,v,i)=>a+get(u,get(t,v,-1n),0n)*BigInt(i),7n),
+      s.reduce((a,v,i)=>a+get(derived,v,0n)*BigInt(i),11n)];
+    assert.deepEqual(r.epochs[0].values,expected);
+    assert.ok(r.execution.retainedBytes<=20*1024*1024);return r.epochs[0].execution;
+  }
+  function edit(r,name,i,value){
+    state[name][i]=value;return demand.run(p,req,{baseSequenceRevision:r.sequenceRevision,
+      deltas:[{[name]:{length:n,edits:[[i,1,[value]]]}}]});
+  }
+  try{
+    let r=demand.run(p,req,{initial:state}),e=check(r);
+    assert.equal(e.observedProjectionDemands,2);assert.equal(e.observedFoldDemands,2);
+    r=edit(r,"u",5000,"99");assert.equal(check(r).observedStepEvaluations,0);
+    r=edit(r,"u",17,"99");e=check(r);
+    assert.equal(e.observedStepEvaluations,20);assert.equal(e.observedPatchedRows,20);
+    // An input-only revision with identical projected storage must not
+    // introduce a new derived token or force every observed point to be
+    // checked when the next revision actually changes a projection.
+    assert.equal(e.observedPointChecks,20);
+    r=edit(r,"t",17,"77");assert.ok(check(r).observedStepEvaluations<n);
+    r=edit(r,"s",7,"21");check(r);
+    r=edit(r,"u",77,"19");check(r);
+    const changed=graph([
+      "fn gather(x:int,i:int,t:ints)->int=ints_get(t,x,-1)+1;",
+      "fn lookup(s:ints,t:ints)->ints=map_ints(gather,s,t);",
+      "fn step(a:int,v:int,i:int,t:ints)->int=a+ints_get(t,v,0)*i;",
+      "fn f(s:ints,t:ints,u:ints)->int=fold(step,lookup(s,t),7,u);",
+      "fn g(s:ints,t:ints,u:ints)->int=fold(step,s,11,lookup(t,u));"
+    ].join("\n"));
+    r=demand.run(changed,req,{baseSequenceRevision:r.sequenceRevision});
+    const derived=t.map(v=>get(u,v,-1n)+1n);
+    assert.deepEqual(r.epochs[0].values,[
+      s.reduce((a,v,i)=>a+get(u,get(t,v,-1n)+1n,0n)*BigInt(i),7n),
+      s.reduce((a,v,i)=>a+get(derived,v,0n)*BigInt(i),11n)]);
+  }finally{demand.close();}
+  assert.equal(resources.stats().estimatedBytes,0);
+});

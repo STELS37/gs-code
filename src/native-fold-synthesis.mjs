@@ -3,7 +3,7 @@
 // The composition is associative, but in general NOT commutative.
 import {createNativeIntegerBasis,isNativeArithmeticRegion} from "./native-polynomial.mjs";
 import {sameTerms,termExpression,additivePolynomialRecurrence} from "./native-recurrence.mjs";
-import {shareNativeExpressionRoots,nativeExpressionObjectHash} from "./native-expression-graph.mjs";
+import {shareNativeExpressionRoots,nativeExpressionObjectHash,mapNativeExpressionGraph} from "./native-expression-graph.mjs";
 import {hashObject} from "./snapshot.mjs";
 import {synthesizeVectorFold} from "./native-vector-fold.mjs";
 
@@ -69,6 +69,49 @@ export function synthesizeAffineFold(fn){
   }catch(error){if(!(error instanceof FoldBudget))throw error;}
   if(Object.isFrozen(fn))cache.set(fn,result);
   return result;
+}
+
+// Establish an affine accumulator law for total scalar expressions
+// with arbitrary immutable reads. Every accumulator-independent
+// integer subtree is an uninterpreted integer atom in the SAME ring
+// proof; a lazy conditional is one atom, never evaluated eagerly by
+// traversing its alternatives. The verified coefficients are then
+// substituted back into the original typed expression graph.
+export function synthesizeObservedAffineFold(fn){
+  if(!fn||fn.requires.length||fn.resultType!=="int"||
+    fn.parameters.slice(0,3).some(p=>p.type!=="int")||fn.parameters.length<3)return;
+  const accumulator=fn.parameters[0].name,depends=new Map(),atoms=new Map(),terms=new Map(),
+    names=new Set(fn.parameters.map(p=>p.name)),parameters=fn.parameters.slice(0,3),
+    ring=new Set(["add","sub","mul","neg"]);
+  let work=0,serial=0;
+  try{
+    mapNativeExpressionGraph([fn.body],(e,args)=>{
+      if(++work>8192)throw new FoldBudget();
+      const value=e.op==="var"&&e.name===accumulator||!!args?.some(Boolean);
+      depends.set(e,value);return value;
+    });
+    function abstract(e,depth=0){
+      if(terms.has(e))return terms.get(e);
+      if(depth>192||++work>16384||e.type!=="int")throw new FoldBudget();
+      let term;
+      if(!depends.get(e)){
+        if(e.op==="literal"||e.op==="var"&&parameters.some(p=>p.name===e.name))term=e;
+        else{
+          let name;
+          do{name="$observed_"+serial++;}while(names.has(name));
+          names.add(name);parameters.push({name,type:"int"});atoms.set(name,e);term=variable(name);
+        }
+      }else if(e.op==="var"&&e.name===accumulator)term=e;
+      else if(ring.has(e.op))term={...e,args:e.args.map(a=>abstract(a,depth+1))};
+      else throw new FoldBudget();
+      terms.set(e,term);return term;
+    }
+    const body=abstract(fn.body),plan=synthesizeAffineFold({parameters,resultType:"int",requires:[],body});
+    if(!plan)return;
+    const [multiplier,offset]=mapNativeExpressionGraph([plan.multiplier,plan.offset],(e,args)=>
+      e.op==="var"&&atoms.has(e.name)?atoms.get(e.name):args?{...e,args}:e);
+    return Object.freeze({multiplier,offset,unitMultiplier:plan.unitMultiplier,evidence:plan.evidence});
+  }catch(error){if(!(error instanceof FoldBudget))throw error;}
 }
 
 // Refine the same verified affine coefficients into index-independent

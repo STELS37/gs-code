@@ -7,7 +7,7 @@ import {createNativeDemandScope} from "./native-computation.mjs";
 import {countedFoldRecurrence} from "./native-recurrence-state.mjs";
 import {specializeNativeMoments,addNativeMomentPoint as addMomentPoint} from "./native-polynomial-demand.mjs";
 import {tryNativeResidentAlgebraicGraph,nativeJointMomentCandidate} from "./native-dense-fusion.mjs";
-import {synthesizeAffineFold,synthesizeAffineIndexPlan,translateNativeMoments,translateAffinePolynomial,affineFoldFactor,summarizeAffineFold,composeAffineTransfers,applyAffineTransfer} from "./native-fold-synthesis.mjs";
+import {synthesizeAffineFold,synthesizeObservedAffineFold,synthesizeAffineIndexPlan,translateNativeMoments,translateAffinePolynomial,affineFoldFactor,summarizeAffineFold,composeAffineTransfers,applyAffineTransfer} from "./native-fold-synthesis.mjs";
 import {synthesizeVectorFold,summarizeVectorFold,applyVectorFold} from "./native-vector-fold.mjs";
 import {evaluateExactMatrixRows,identityExactMatrix,multiplyExactMatrices} from "./native-exact-matrix.mjs";
 import {mapNativeExpressionGraph} from "./native-expression-graph.mjs";
@@ -15,7 +15,11 @@ import {validateNativeSequenceDelta,validateNativeEditCoordinates,applyNativeVal
 import {encodeNativeValue,nativeRecordFields,nativeFieldName,nativeSequenceElementType,nativeGenericSequenceType,persistentNativeSequenceValue,nativeCollectionStorage,nativeCollectionLength,nativeCollectionAt} from "./native-values.mjs";
 import {nativeEqual} from "./native-value-equality.mjs";
 import {nativeFoldAbsorption} from "./native-semantics.mjs";
-import {nativeSequenceAt,nativeSequenceValues,nativeSequenceSplices,reduceNativeSequenceBlocks,projectNativeSequenceBlocks,scanNativeSequenceBlocks,isNativePersistentSequence,aliasNativeSequence,aliasNativeStorage,isNativePersistentStorage,nativeTypedStorageSplices} from "./native-persistent-sequence.mjs";
+import {nativeScalarRegionTerm} from "./native-pointwise-graph.mjs";
+import {nativeRegionScalarExpression} from "./native-owned-graph.mjs";
+import {createNativeSequenceObservations,nativeObservationCoverage,mergeNativeObservationCoverage,
+  nativeObservationImpact,nativeObservationIntersects,nativeObservationPointAffected,nativeObservationDifferences} from "./native-read-observation.mjs";
+import {nativeSequenceAt,nativeSequenceValues,nativeSequenceSplices,reduceNativeSequenceBlocks,projectNativeSequenceBlocks,scanNativeSequenceBlocks,isNativePersistentSequence,aliasNativeSequence,aliasNativeStorage,isNativePersistentStorage,nativeTypedStorageSplices,nativeSequenceWeakWitness,restoreNativeSequenceWeakWitness,nativeSequenceSameRoot} from "./native-persistent-sequence.mjs";
 
 const fail=message=>{throw new Error("GS sequence demand: "+message);};
 const has=(o,k)=>Object.hasOwn(o,k);
@@ -284,9 +288,18 @@ const counters=()=>({foldDemands:0,summaryHits:0,summaryBuilds:0,updatedSummarie
   residentJointDemands:0,residentMomentSourceReads:0,residentMomentBlockHits:0,
   residentMomentBlockBuilds:0,residentMomentReusedElements:0,residentMomentEvaluatedRows:0,
   residentMomentCompositions:0,residentMomentRetentionMisses:0,residentMomentPlanHits:0,
-  residentMomentPlanBuilds:0});
+  residentMomentPlanBuilds:0,
+  observedFoldDemands:0,observedAffineDemands:0,observedTransitionDemands:0,
+  observedStepEvaluations:0,observedReads:0,observedImpactChecks:0,observedPointChecks:0,
+  observedInvalidatedBlocks:0,observedStateMisses:0,observedEvaluatedBlocks:0,
+  observedReusedBlocks:0,observedEvaluatedRows:0,observedReusedRows:0,
+  observedCompositions:0,observedRetentionMisses:0,
+  observedRepairBlocks:0,observedPatchedRows:0,observedReusedWithinBlock:0,
+  observedIncidenceRetentionMisses:0,observedProjectionDemands:0,
+  observedProjectionEvaluatedRows:0,observedProjectionReusedRows:0,observedProjectionUnchangedBlocks:0,
+  observedDerivedSources:0,observedDerivedDiffs:0});
 
-export function createNativeSequenceExecution(scope,{incremental=true,initialRevision=0,retainHistory=false,jointMoments=true}={}){
+export function createNativeSequenceExecution(scope,{incremental=true,initialRevision=0,retainHistory=false,jointMoments=true,observedBlocks=true}={}){
   let committed,serial=0,nextSource=0,nextNode=0,closed=false,lineageBytes=0;
   const nodeIds=new WeakMap(),lineage=[];
   // Store only sparse changed values, never old input roots or programs.
@@ -380,7 +393,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
       return prepareSequenceBindings(fn,args,bindings,sources);
     });
     const initialLengths=lengthsOf(sources),totals=counters(),epochs=[],previous=new Map();
-    let metrics=counters(),sourceByValue=new Map();
+    let metrics=counters(),sourceByValue=new Map(),observedImpacts=new Map(),observedDerived=new Map(),derivedStates=new Map();
     function changesSince(source,from){
       const {id,token}=source,prior=previous.get(id);
       if(from===token)return [];
@@ -456,6 +469,324 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
         metrics.relativeCompositions+=work.compositions??0;
       }
       return plan.result(transfer,seed);
+    }
+    // The ordinary scalar read algebra is also a dependency certificate
+    // for each successful block transfer. Internal summaries retain
+    // compact coverage, leaves retain exact values. No previous source
+    // roots, reverse-index side database or speculative results survive.
+    const observedPlans=new Map();
+    function observedPlan(fn){
+      if(observedPlans.has(fn))return observedPlans.get(fn);
+      let plan;
+      if(fn.resultType==="int"&&fn.parameters.slice(0,3).every(p=>p.type==="int")&&
+        fn.parameters.slice(3).some(p=>p.type==="ints")&&
+        fn.parameters.slice(3).every(p=>["int","bool","ints"].includes(p.type))&&
+        nativeFunctionTotal(program,fn.name)&&nativeScalarRegionTerm(program,fn)){
+        const body=nativeRegionScalarExpression(fn.body,program,functions,true);
+        if(body){
+          const affine=synthesizeObservedAffineFold({...fn,body});
+          // A non-unit, unbounded multiplier can build enormous
+          // hypothetical products even when the actual state is zero.
+          // Keep such transitions exact and dependent on incoming state.
+          const bounded=affine&&(affine.unitMultiplier||
+            affine.multiplier.op==="literal"&&["0","1","-1"].includes(String(affine.multiplier.value)));
+          plan={body,affine:bounded?affine:undefined,indexed:transitionUsesIndex(fn)};
+        }
+      }
+      observedPlans.set(fn,plan??null);return plan;
+    }
+    function observedSource(value){
+      const known=sourceByValue.get(value)??observedDerived.get(value);
+      if(known)return known.type==="ints"?known:undefined;
+      if(!Object.isFrozen(value)||!Array.isArray(value)&&!isNativePersistentSequence(value))return;
+      let id=nodeIds.get(value);
+      if(id===undefined){id=++nextNode;nodeIds.set(value,id);}
+      // An opaque immutable value may be reused only by exact identity.
+      return {id:"value:"+id,token:0,type:"ints",value,fixed:true};
+    }
+    // Keep the previous physical root alive only while computing its
+    // replacement. A compact impact lineage then serves dormant
+    // consumers without retaining either historical value or wrapper.
+    function projectedIdentity(op,fn,input,captures){
+      if(!observedBlocks||!scope.budget)return;
+      const source=observedSource(input);if(!source)return;
+      const binding=captures.map((v,i)=>{
+        const type=fn.parameters[i+2].type;
+        if(type==="ints"){const c=observedSource(v);return c?["source",c.id]:null;}
+        return ["int","bool","text"].includes(type)?[type,encodeNativeValue(v)]:null;
+      });
+      if(binding.some(v=>v===null))return;
+      const key="observed-derived:"+JSON.stringify([op,scope.implementation(fn.name),source.id,binding]);
+      if(2*key.length+256>Math.min(64*1024,scope.budget/8))return;
+      const prior=scope.summary.get(key),id=prior?.id??"derived:"+ ++nextSource,
+        current=derivedStates.get(id),before=current?.value??restoreNativeSequenceWeakWitness(prior?.witness);
+      return {key,id,prior,current,before};
+    }
+    const derivedImpactKey=(id,token)=>"observed-derived-impact:"+id+":"+token;
+    function projectedValue(value,identity){
+      if(!identity||!isNativePersistentSequence(value))return value;
+      const {key,id,prior,current,before}=identity;
+      let token=current?.token??epochToken;
+      if(!current&&prior&&before&&nativeSequenceSameRoot(before,value))token=prior.token;
+      else if(!current&&prior&&before&&prior.token<token){
+        const ranges=nativeObservationDifferences(before,value);metrics.observedDerivedDiffs++;
+        if(ranges){
+          // If two independently constructed roots denote the same
+          // sequence, there is no new observable value revision.
+          if(!ranges.length)token=prior.token;
+          else{
+            const coverage=mergeNativeObservationCoverage({whole:false,ranges:[]},{whole:false,ranges},128);
+            scope.summary.put(derivedImpactKey(id,token),{from:prior.token,ranges:coverage.ranges},64+32*coverage.ranges.length);
+          }
+        }
+      }
+      const state={id,token,type:"ints",value,derived:true};
+      observedDerived.set(value,state);derivedStates.set(id,state);metrics.observedDerivedSources++;
+      scope.summary.put(key,{id,token,witness:nativeSequenceWeakWitness(value)},128);
+      return value;
+    }
+    function derivedImpactsSince(source,token){
+      let cursor=source.token,coverage={whole:false,ranges:[]};
+      for(let n=0;cursor!==token&&n<128;n++){
+        const link=scope.summary.get(derivedImpactKey(source.id,cursor));
+        if(!link||link.from>=cursor||link.from<token)return null;
+        coverage=mergeNativeObservationCoverage(coverage,{whole:false,ranges:link.ranges},128);
+        cursor=link.from;
+      }
+      return cursor===token?coverage.ranges:null;
+    }
+    function observedBlockContext(fn,captures,first,mode,indexed){
+      const captured=new Map(),byId=new Map(),binding=captures.map((v,i)=>{
+        if(fn.parameters[i+first].type!=="ints")return [fn.parameters[i+first].type,encodeNativeValue(v)];
+        const source=observedSource(v);
+        if(!source)return null;
+        captured.set(v,source);byId.set(source.id,source);
+        return ["source",source.id];
+      });
+      if(!captured.size||binding.some(v=>v===null))return;
+      const limit=Math.min(64*1024,Math.floor(scope.budget/8));
+      if(limit<512)return;
+      const prefix="observed-block:"+JSON.stringify([scope.implementation(fn.name),binding,mode])+":",work={};
+      if(2*prefix.length+256>limit)return;
+      const observations=createNativeSequenceObservations({
+        maxBytes:Math.max(128,Math.min(32*1024,Math.floor(limit/(2*byId.size)))),
+        valueBytes:scope.valueBytes,onCheck:()=>metrics.observedPointChecks++
+      });
+      let observed,rowBit=0n,incidence=false;
+      const repairs=new Map();
+      function factFor(id){
+        let fact=observed.get(id);
+        if(!fact){fact={reads:observations.create(),uses:new Map(),lengthUses:0n};observed.set(id,fact);}
+        return fact;
+      }
+      // Scalar-only calls cannot transport a collection reference. Avoid
+      // global invocation retention inside the already memoized block.
+      const memo={invoke:(_name,_values,evaluate)=>evaluate(),
+        observe(op,values){
+          const source=captured.get(values[0]);
+          if(!source)return;
+          const fact=factFor(source.id),coordinate=observations.observe(fact.reads,source.value,op,values);
+          metrics.observedReads++;
+          if(incidence){
+            if(typeof coordinate==="number")fact.uses.set(coordinate,(fact.uses.get(coordinate)??0n)|rowBit);
+            else if(coordinate==="length")fact.lengthUses|=rowBit;
+          }
+        }};
+      function begin(node,trackRows){
+        observed=new Map();incidence=trackRows;
+        const repair=repairs.get(node);repairs.delete(node);
+        if(repair){
+          // Retain exactly the observations still used by unchanged
+          // rows. Changed rows will record their actual new branch and
+          // index dependencies while evaluating their new contribution.
+          for(const [id,old] of repair.prior.facts){
+            const points=new Map(),uses=new Map(),lengthUses=old.lengthUses&~repair.mask;
+            for(const [point,mask] of old.uses){
+              const kept=mask&~repair.mask;
+              if(kept){points.set(point,old.reads.points.get(point));uses.set(point,kept);}
+            }
+            if(points.size||lengthUses){
+              const fact=factFor(id);
+              observations.merge(fact.reads,{whole:false,points,length:lengthUses?old.reads.length:undefined});
+              fact.uses=uses;fact.lengthUses=lengthUses;
+            }
+          }
+          metrics.observedRepairBlocks++;
+        }
+        return repair;
+      }
+      function row(j,repair){
+        rowBit=incidence?1n<<BigInt(j):0n;
+        if(repair&&!(repair.mask&rowBit)){metrics.observedReusedWithinBlock++;return false;}
+        metrics.observedStepEvaluations++;
+        if(repair)metrics.observedPatchedRows++;
+        return true;
+      }
+      function finish(rows){
+        incidence=incidence&&![...observed.values()].some(f=>f.reads.whole);
+        const facts=new Map([...observed].map(([id,{reads,uses,lengthUses}])=>
+          [id,{token:byId.get(id).token,coverage:nativeObservationCoverage(reads),reads,
+            ...(incidence?{uses,lengthUses}:{})}]));
+        observed=undefined;
+        return {facts,...(incidence?{rows:Object.freeze(rows)}:{})};
+      }
+      function combineFacts(left,right){
+        const facts=new Map();
+        for(const record of [left,right])for(const [id,fact] of record.facts){
+          const old=facts.get(id);
+          facts.set(id,{token:byId.get(id).token,coverage:mergeNativeObservationCoverage(old?.coverage,fact.coverage)});
+        }
+        return facts;
+      }
+      function impact(source,token){
+        const key=source.id+":"+token+":"+source.token;
+        if(!observedImpacts.has(key)){
+          let changed=null;
+          if(source.derived)changed=derivedImpactsSince(source,token);
+          else if(!source.fixed){
+            const path=changesSince(source,token);
+            if(path)changed=nativeObservationImpact(path);
+          }
+          observedImpacts.set(key,changed);
+        }
+        return observedImpacts.get(key);
+      }
+      function key(node,index,create=false){
+        let id=nodeIds.get(node);
+        if(id===undefined&&create){id=++nextNode;nodeIds.set(node,id);}
+        return id===undefined?undefined:prefix+id+(indexed?":"+index:"");
+      }
+      function read(node,index,incoming){
+        const k=key(node,index),prior=k===undefined?undefined:scope.summary.get(k);
+        if(!prior)return;
+        if(mode==="transition"&&prior.input!==incoming){metrics.observedStateMisses++;return;}
+        let mask=0n;
+        for(const [id,fact] of prior.facts){
+          const source=byId.get(id);
+          if(!source){metrics.observedInvalidatedBlocks++;return;}
+          if(fact.token===source.token)continue;
+          const c=fact.coverage,lengthChanged=c.length!==undefined&&c.length!==source.value.length;
+          let valid=false;
+          if(!c.whole){
+            const changed=c.ranges.length?impact(source,fact.token):[];
+            if(c.ranges.length)metrics.observedImpactChecks++;
+            const affected=changed===null||nativeObservationIntersects(c,changed);
+            if(prior.rows&&fact.uses){
+              if(lengthChanged)mask|=fact.lengthUses;
+              if(affected)for(const [point,rows] of fact.uses){
+                if(changed!==null&&!nativeObservationPointAffected(point,changed))continue;
+                metrics.observedPointChecks++;
+                if(nativeSequenceAt(source.value,point)!==fact.reads.points.get(point))mask|=rows;
+              }
+              continue;
+            }
+            if(!lengthChanged&&!affected)valid=true;
+            else if(fact.reads)valid=observations.valid(fact.reads,source.value);
+          }
+          if(!valid){metrics.observedInvalidatedBlocks++;return;}
+        }
+        if(mask){
+          metrics.observedInvalidatedBlocks++;
+          repairs.set(node,{prior,mask});return;
+        }
+        // Advance the witness only after every dependency was checked.
+        // The token is never recycled, even on a failed transaction.
+        for(const [id,fact] of prior.facts)fact.token=byId.get(id).token;
+        return prior;
+      }
+      function write(node,index,result,incoming){
+        let bytes=96+scope.valueBytes(result.output,limit)+(mode==="transition"?scope.valueBytes(incoming,limit):0);
+        for(const {coverage,reads} of result.facts.values())
+          bytes+=96+32*coverage.ranges.length+(reads?.bytes??0);
+        const overhead=2*prefix.length+192;
+        if(bytes+overhead>limit){metrics.observedRetentionMisses++;return;}
+        let stored=result;
+        if(result.rows){
+          const detail=scope.valueBytes(result.rows,limit)+[...result.facts.values()].reduce((n,f)=>n+64+64*f.uses.size,0);
+          if(bytes+detail+overhead>limit){
+            metrics.observedIncidenceRetentionMisses++;
+            const {rows,...base}=result;
+            stored={...base,facts:new Map([...result.facts].map(([id,{token,coverage,reads}])=>
+              [id,{token,coverage,reads}]))};
+          }else bytes+=detail;
+        }
+        const ownership=mode==="projection"?{root:stored.root,upperBytes:stored.bytes}:undefined;
+        if(!scope.summary.put(key(node,index,true),{...stored,...(mode==="transition"?{input:incoming}:{})},bytes,ownership))
+          metrics.observedRetentionMisses++;
+      }
+      return {memo,begin,row,finish,combineFacts,read,write,work};
+    }
+    function observedFold(input,fn,seed,captures){
+      if(!incremental||!observedBlocks||!scope.budget||!isNativePersistentSequence(input)||!input.length||typeof seed!=="bigint")return;
+      const plan=observedPlan(fn);if(!plan)return;
+      const context=observedBlockContext(fn,captures,3,plan.affine?"affine":"transition",plan.indexed);
+      if(!context)return;
+      const {memo,begin,row,finish,combineFacts,read,write,work}=context,
+        env=new Map(fn.parameters.slice(3).map((p,i)=>[p.name,captures[i]])),
+        a=fn.parameters[0].name,v=fn.parameters[1].name,i=fn.parameters[2].name,
+        term=e=>evaluateNative(e,env,functions,memo);
+      function block(values,index,incoming,node){
+        const detailed=!!plan.affine?.unitMultiplier&&values.length<=256,repair=begin(node,detailed),
+          rows=detailed?(repair?repair.prior.rows.slice():[]):undefined;
+        let transfer=repair?{...repair.prior.output}:{multiplier:1n,offset:0n},state=incoming;
+        for(let j=0;j<values.length;j++){
+          if(!row(j,repair))continue;
+          env.set(v,values[j]);env.set(i,BigInt(index+j));
+          if(plan.affine){
+            const A=plan.affine.unitMultiplier?1n:term(plan.affine.multiplier),B=term(plan.affine.offset);
+            if(repair){transfer.offset+=B-rows[j];rows[j]=B;}
+            else{transfer={multiplier:A*transfer.multiplier,offset:A*transfer.offset+B};if(rows)rows.push(B);}
+          }else{
+            env.set(a,state);state=term(plan.body);
+          }
+        }
+        return {output:plan.affine?transfer:state,...finish(rows)};
+      }
+      function combine(left,right){
+        return {output:plan.affine?composeAffineTransfers(left.output,right.output):right.output,facts:combineFacts(left,right)};
+      }
+      metrics.observedFoldDemands++;
+      metrics[plan.affine?"observedAffineDemands":"observedTransitionDemands"]++;
+      const result=plan.affine?reduceNativeSequenceBlocks(input,{empty:()=>({output:{multiplier:1n,offset:0n},facts:new Map()}),
+        block,combine,read,write},work):
+        scanNativeSequenceBlocks(input,seed,{block,read,write,combine,rightInput:(_state,left)=>left.output},work);
+      for(const [from,to] of [["evaluatedBlocks","observedEvaluatedBlocks"],["reusedBlocks","observedReusedBlocks"],
+        ["evaluatedElements","observedEvaluatedRows"],["reusedElements","observedReusedRows"],
+        ["compositions","observedCompositions"]])metrics[to]+=work[from]??0;
+      return plan.affine?applyAffineTransfer(result.output,seed):result.output;
+    }
+    function observedProjection(input,fn,captures){
+      if(fn.resultType!=="int"||fn.parameters[0]?.type!=="int"||fn.parameters[1]?.type!=="int"||
+        !fn.parameters.slice(2).some(p=>p.type==="ints")||
+        fn.parameters.slice(2).some(p=>!["int","bool","ints"].includes(p.type))||
+        !nativeScalarRegionTerm(program,fn))return;
+      const body=nativeRegionScalarExpression(fn.body,program,functions,true);if(!body)return;
+      const context=observedBlockContext(fn,captures,2,"projection",transitionUsesIndex(fn,1));if(!context)return;
+      const {memo,begin,row,finish,combineFacts,read,write,work}=context,
+        env=new Map(fn.parameters.slice(2).map((p,i)=>[p.name,captures[i]])),
+        v=fn.parameters[0].name,i=fn.parameters[1].name;
+      metrics.observedProjectionDemands++;
+      const identity=projectedIdentity("map_ints",fn,input,captures);
+      const result=projectNativeSequenceBlocks(input,{
+        projectRecord(items,index,node){
+          const repair=begin(node,items.length<=256),output=repair?repair.prior.rows.slice():[];
+          let unchanged=!!repair;
+          for(let j=0;j<items.length;j++){
+            if(!row(j,repair))continue;
+            env.set(v,items[j]);env.set(i,BigInt(index+j));
+            const value=evaluateNative(body,env,functions,memo);
+            if(repair){unchanged&&=output[j]===value;output[j]=value;}
+            else output.push(value);
+          }
+          if(unchanged)metrics.observedProjectionUnchangedBlocks++;
+          return {items:output,...finish(output),...(unchanged?{reuseRoot:repair.prior.root}:{})};
+        },
+        combineRecord(left,right){return {facts:combineFacts(left,right)};},
+        measure:items=>scope.valueBytes(items,scope.budget),read,write
+      },work);
+      metrics.observedProjectionEvaluatedRows+=work.evaluatedElements??0;
+      metrics.observedProjectionReusedRows+=work.reusedElements??0;
+      return projectedValue(result,identity);
     }
     function exactTransition(source,fn,seed,captures,invoke){
       const sequence=nativeCollectionStorage(source.value);
@@ -637,6 +968,9 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
       if(!incremental||!scope.budget||!nativeFunctionTotal(program,fn.name))return;
       const [input,...captures]=values,storage=nativeCollectionStorage(input);
       if(!isNativePersistentStorage(storage)||!storage.length)return;
+      if(observedBlocks&&op==="map_ints"&&type==="ints"&&isNativePersistentSequence(input)){
+        const result=observedProjection(input,fn,captures);if(result!==undefined)return result;
+      }
       // Small exact scalar specializations are independent of source
       // capabilities. Structured captures retain their ordinary semantics;
       // their future observational summaries belong to the same scope.
@@ -647,6 +981,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
         prefix="projection:"+identity+":",indexed=transitionUsesIndex(fn,1),work={};
       if(2*prefix.length+256>limit)return;
       metrics.projectedSequenceDemands++;
+      const projection=op==="map_ints"&&type==="ints"?projectedIdentity(op,fn,input,captures):undefined;
       const key=(node,index,create=false)=>{
         let id=nodeIds.get(node);
         if(id===undefined&&create){id=++nextNode;nodeIds.set(node,id);}
@@ -676,7 +1011,8 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
       for(const [from,to] of [["evaluatedBlocks","projectionEvaluatedBlocks"],["reusedBlocks","projectionReusedBlocks"],
         ["evaluatedElements","projectionEvaluatedElements"],["reusedElements","projectionReusedElements"],
         ["compositions","projectionCompositions"]])metrics[to]+=work[from]??0;
-      return persistentNativeSequenceValue(type,result);
+      const value=persistentNativeSequenceValue(type,result);
+      return projectedValue(value,projection);
     };
     function firstMatch(fn,input,seed,captures,invoke){
       if(!incremental||!scope.budget||typeof seed!=="bigint"||
@@ -730,6 +1066,8 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
       const [input,seed,...captures]=values,source=sourceByValue.get(input),
         match=firstMatch(fn,input,seed,captures,invoke);
       if(match!==undefined){if(source)metrics.foldDemands++;else metrics.derivedFoldDemands++;return match;}
+      const observed=observedFold(input,fn,seed,captures);
+      if(observed!==undefined){if(source)metrics.foldDemands++;else metrics.derivedFoldDemands++;return observed;}
       // Noninteger elements have no implicit numerical laws. The same
       // exact block transitions apply to arbitrary admitted GS values.
       if(nativeGenericSequenceType(input)){
@@ -863,7 +1201,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
       // not a redundant calculation of the previous input under new code.
       const firstEpoch=initialize||!deltas.length?0:1;
       for(let epoch=firstEpoch;epoch<=deltas.length;epoch++){
-        metrics=counters();
+        metrics=counters();observedImpacts=new Map();observedDerived=new Map();derivedStates=new Map();
         const start=process.hrtime.bigint(),prior=scope.work();
         if(epoch)advance(deltas[epoch-1]);
         sourceByValue=new Map([...sources.values()].map(state=>[state.value,state]));
@@ -932,7 +1270,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
     }finally{
       if(!succeeded)discardHistory(entry=>entry.to>startingSerial);
       for(const {items,env} of prepared)for(const {name} of items)env.delete(name);
-      sourceByValue.clear();previous.clear();
+      sourceByValue.clear();observedDerived.clear();derivedStates.clear();observedImpacts.clear();previous.clear();
       delete scope.memo.fold;delete scope.memo.moment;delete scope.memo.project;scope.endSequence();
     }
   }
