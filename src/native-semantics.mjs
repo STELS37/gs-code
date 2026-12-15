@@ -93,13 +93,14 @@ export function nativeReductionSeed(form){
     form.seedType===2?{op:"literal",type:"bool",value:!!form.seedValue}:
     {op:"ints",type:"ints",args:[]};
 }
-export function nativeReductionBody(form,a,element,value,node){
+export function nativeReductionBody(form,a,element,value,node,index){
   switch(form.combine){
     case 1:return node("add",a,value);
     case 2:return node("add",a,node("if",value,reductionInteger(1),reductionInteger(0)));
     case 3:return node("and",a,value);
     case 4:return node("or",a,value);
     case 5:return node("if",value,node("ints_concat",a,node("ints",element)),a);
+    case 6:return node("if",node("and",node("lt",a,reductionInteger(0)),value),index,a);
     default:throw Error("Unknown GS reduction plan");
   }
 }

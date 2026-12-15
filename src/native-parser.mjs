@@ -147,7 +147,7 @@ export function createNativeExpressionParser({peek,take,match,need,ident,type,pe
       fail("projection type differs from "+f.op+" result contract",pos);
     const a={op:"var",name:"$inline_"+parameterSerial++,type:seed.type};
     const node=(op,...args)=>checked(op,args,pos);
-    const body=nativeReductionBody(form,a,locals[0],value,node);
+    const body=nativeReductionBody(form,a,locals[0],value,node,locals[1]);
     return inlineStep("fold",[a,...locals],body,reductionArgs(form,args),pos);
   }
   return function expr(env,min=0,depth=0,allowCalls=false,paused){

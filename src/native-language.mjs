@@ -9,7 +9,7 @@ import {nativeTypes,isNativeType,isNativeRecordType,nativeRecordFields,nativeRec
 import {countedRecurrence,countedFoldRecurrence,executeStateRecurrence} from "./native-recurrence-state.mjs";
 import {nativePolynomialDemandPlan,createNativePolynomialAdmission,admitNativePolynomialOperand,executeNativePolynomialDemand} from "./native-polynomial-demand.mjs";
 import {recurrencePolynomialTerms,termExpression} from "./native-recurrence.mjs";
-import {nativeConstructiveResults,nativeDefaultExpression} from "./native-constructive.mjs";
+import {nativeConstructiveResults,nativeDefaultExpression,nativePointwiseEquation} from "./native-constructive.mjs";
 
 import {nativeSequenceBuilderPlan,executeNativeAppend} from "./native-append.mjs";
 
@@ -362,10 +362,28 @@ function exactResultExpressions(e,resultName){
 }
 // Deterministically select a constructively specified result. The
 // ordinary verifier must still establish all other contract clauses.
-export function nativeConstructiveBody(ensures,resultType){
+export function nativeConstructiveBody(ensures,resultType,iteration){
   for(const predicate of ensures){
     const value=exactResultExpressions(predicate,"result")[0];
     if(value)return value;
+  }
+  if(iteration&&nativeSequenceElementType(resultType)){
+    const result=e=>e.op==="var"&&e.name==="result";
+    const pending=ensures.slice().reverse(),seen=new Set();
+    while(pending.length){
+      const e=pending.pop();
+      if(seen.has(e))continue;
+      seen.add(e);
+      if(e.op==="and"){pending.push(e.args[1],e.args[0]);continue;}
+      const equation=nativePointwiseEquation(e,iteration.resolve,result);
+      if(!equation||equation.target.type!==resultType||
+        equation.projection.type!==nativeSequenceElementType(resultType)||
+        !nativeSequenceElementType(equation.source.type))continue;
+      let dependent=false;
+      mapNativeExpressionGraph([equation.source,...equation.captures],n=>{if(result(n))dependent=true;});
+      if(dependent)continue;
+      return iteration.declare("map",equation.parameters,equation.projection,[equation.source,...equation.captures]);
+    }
   }
   // A missing implementation is a deterministic witness request.
   // Exact equations retain their historical canonical identities.
@@ -443,7 +461,7 @@ function compileNativeDeclarations(source,version,baseline){
       const cursor=fork(stepType,true);cursor.restore(d.bodyStart);
       function readClause(c,scope){
         const kind=c.take();
-        if(c.expr(scope).type!=="bool")fail(kind.s+" must be bool",kind.pos);
+        if(c.expr(scope,0,0,kind.s==="ensures").type!=="bool")fail(kind.s+" must be bool",kind.pos);
       }
       while(cursor.peek()==="requires")readClause(cursor,d.env);
       let types,bodyStart=cursor.mark();
@@ -592,7 +610,7 @@ function compileNativeDeclarations(source,version,baseline){
     const postEnv=new Map(env);postEnv.set("result",resultType);
     const requires=[],ensures=[];
     function clause(){
-      const kind=take(),x=expr(kind.s==="requires"?env:postEnv);
+      const kind=take(),x=expr(kind.s==="requires"?env:postEnv,0,0,kind.s==="ensures");
       if(x.type!=="bool")fail(kind.s+" must be bool",kind.pos);
       (kind.s==="requires"?requires:ensures).push(x);
     }
@@ -600,7 +618,7 @@ function compileNativeDeclarations(source,version,baseline){
     let body;
     if(match("="))body=expr(env,0,0,true);
     else if(peek()===";"){
-      body=nativeConstructiveBody(ensures,resultType);
+      body=nativeConstructiveBody(ensures,resultType,{resolve:callee=>generated.get(callee)??functions.find(f=>f.name===callee)??(!changed.has(callee)?existing.get(callee):undefined),declare:declareInlineStep});
       if(!body)fail("expected a body or a constructive result of "+name);
     }else need("=");
     while(peek()==="ensures")clause();
@@ -1060,6 +1078,13 @@ function finalizeNative(functions,stats={mode:"source",functionsValidated:functi
     return yes;
   }
   for(const f of functions)visit(f.name);
+  // Postconditions may observe the same total operations as an
+  // implementation. Their calls must have a defined result on every
+  // typed argument; no proof path may erase a partial observation.
+  for(const f of functions)
+    for(const e of f.ensures)
+      for(const name of registerExpression(e).calls.keys())
+        if(!total.get(name))fail("postcondition invokes a partial function "+name+" in "+f.name);
   let semanticHash,index;
   if(version===nativeGraphSchema){
     const refs=functions.map(f=>f.semanticHash);
@@ -1193,7 +1218,7 @@ export function validateNativeProgram(input,{prior}={}){
     const env=new Map(parameters.map(({name,type})=>[name,type]));
     const postEnv=new Map(env);postEnv.set("result",f.resultType);
     const requires=f.requires.map(e=>checkExpression(e,env,signatures,false,stats,0,validated));
-    const ensures=f.ensures.map(e=>checkExpression(e,postEnv,signatures,false,stats,0,validated));
+    const ensures=f.ensures.map(e=>checkExpression(e,postEnv,signatures,true,stats,0,validated));
     if([...requires,...ensures].some(e=>e.type!=="bool"))fail("native contract must be bool");
     const body=checkExpression(f.body,env,signatures,true,stats,0,validated);
     if(body.type!==f.resultType)fail("body type differs from result type of "+f.name);

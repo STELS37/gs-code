@@ -271,6 +271,66 @@ test("collection length proof consumes shared shape rather than expanded values"
   }
 });
 
+test("total collection specifications construct reductions and universally indexed maps with replayable proof",async()=>{
+  const declarations=[
+    'fn aggregate(xs:ints)->record(total:int,n:int,valid:bool) ensures result.total==sum(xs,fn(v)=>v) ensures result.n==count(xs,fn(v)=>v>0) ensures result.valid==all(xs,fn(v)=>v>=0);',
+    'fn first(xs:ints,k:int)->int ensures result==find_index(xs,fn(v)=>v==k);',
+    'fn first_row(xs:seq(record(n:int)),k:int)->int ensures result==find_index(xs,fn(v)=>v.n==k);',
+    'fn present(xs:ints,k:int)->bool ensures result==any(xs,fn(v)=>v==k);',
+    'fn selected(xs:seq(record(n:int)),k:int)->ints ensures result==map(filter(xs,fn(v)=>v.n>=k),fn(v)=>v.n);',
+    'fn transform(xs:ints,k:int)->ints ensures ints_len(result)==ints_len(xs) ensures all(xs,fn(v,i)=>ints_get(result,i,0)==v*k+i);',
+    'fn rows(xs:seq(record(n:int)),k:int)->seq(record(n:int)) ensures seq_len(result)==seq_len(xs) ensures all(xs,fn(v,i)=>seq_get(result,i,record(n:0))==record(n:v.n+k+i));'
+  ];
+  for(const schema of schemas){
+    const p=compileNative(declarations.join("\n"),{schema});
+    assert.equal(p.functions.find(f=>f.name==="transform").body.op,"map_ints");
+    assert.equal(p.functions.find(f=>f.name==="rows").body.op,"map");
+    assert.equal(compileNative(renderNativeSource(p),{schema}).semanticHash,p.semanticHash);
+    assert.equal(validateNativeProgram(JSON.parse(JSON.stringify(p))).semanticHash,p.semanticHash);
+    assert.equal(importNativeProgramGraph(exportNativeProgramGraph(p)).semanticHash,p.semanticHash);
+    const v=await createNativeVerifier({solver:"native"});
+    try{
+      const report=await v.checkProgram(p);
+      assert.equal(report.status,"proven",JSON.stringify(report.functions));
+      for(const {name} of p.functions.slice(0,declarations.length)){
+        const c=createNativeCertificate(p,name);
+        assert.equal(c.status,"proven",name);
+        assert.equal(c.certificate.method,"total-observation-equation");
+        assert.equal(verifyNativeCertificate(p,name,c.certificate).status,"verified");
+        assert.equal(verifyNativeCertificate(p,name,{...c.certificate,refutation:{}}).status,"rejected");
+      }
+    }finally{await v.close();}
+    const js=await load(p),plain=await load(p,{optimize:false});
+    for(const xs of [[],[1n,-2n,5n,5n],[10n**70n,5n,-9n]])for(const k of [-2n,5n,99n]){
+      const rows=xs.map(n=>({n})),cases=[
+        ["aggregate",{xs},{total:String(xs.reduce((a,b)=>a+b,0n)),n:String(xs.filter(x=>x>0n).length),valid:xs.every(x=>x>=0n)}],
+        ["first",{xs,k},String(xs.findIndex(x=>x===k))],
+        ["first_row",{xs:rows,k},String(xs.findIndex(x=>x===k))],
+        ["present",{xs,k},xs.includes(k)],
+        ["selected",{xs:rows,k},xs.filter(x=>x>=k).map(String)],
+        ["transform",{xs,k},xs.map((x,i)=>String(x*k+BigInt(i)))],
+        ["rows",{xs:rows,k},xs.map((n,i)=>({n:String(n+k+BigInt(i))}))]
+      ];
+      for(const [name,args,expected] of cases){
+        assert.deepEqual(run(p,name,args),expected,name);
+        assert.deepEqual(encodeNativeValue(js[name](...Object.values(args))),expected,name);
+        assert.deepEqual(encodeNativeValue(plain[name](...Object.values(args))),expected,name);
+      }
+    }
+    const good=compileNative(declarations[5],{schema});
+    const wrong=compileNative(declarations[5].replace(/;$/,"=map(xs,fn(v,i)=>v*k+i+1);"),{schema});
+    const c=createNativeCertificate(good,"transform");
+    assert.equal(verifyNativeCertificate(wrong,"transform",c.certificate).status,"rejected");
+    assert.notEqual(createNativeCertificate(wrong,"transform").status,"proven");
+    const partial='fn checked(x:int)->int requires x>0=x; fn f(xs:ints)->int ensures result==sum(xs,fn(v)=>checked(v));';
+    assert.throws(()=>compileNative(partial,{schema}),/postcondition invokes a partial function/);
+    const explicit='fn f(xs:ints,k:int)->int ensures result==find_index(xs,fn(v)=>v==k);';
+    const q=compileNative(explicit,{schema});
+    const delta=compileNativeDelta(q,'fn next(xs:ints,k:int)->int ensures result==f(xs,k);');
+    assert.equal(createNativeCertificate(delta,"next").status,"proven");
+  }
+});
+
 test("typed map/filter/fold pipelines and independent reductions share demand without materialization",async()=>{
   const p=compileNative([
     "fn total(xs:ints)=sum(filter(map(xs,fn(v,i)=>record(n:v+i)),fn(r,i)=>r.n>i),fn(r,i)=>r.n+i);",

@@ -8,6 +8,7 @@ import {createNativeIntegerBasis} from "./native-polynomial.mjs";
 
 import {nativeSequenceBuilderPlan,nativeFixedSequenceLength} from "./native-append.mjs";
 import {nativeSequenceObservation,nativeSequenceObservationMatches} from "./native-semantics.mjs";
+import {nativePointwiseEquation} from "./native-constructive.mjs";
 import {checkLinearRefutation} from "./native-linear-certificate.mjs";
 import {nativeResourceClient,nativeResources} from "./native-resources.mjs";
 import {createNativeWorkCoordinator} from "./native-work.mjs";
@@ -72,7 +73,7 @@ function contractInterface(p){
   return p.contractInterface={...contract,hash};
 }
 function compositionPlan(fn,p,established,prepared,memo){
-  if(!p.hasCalls||!p.ensures.length||containsIteration(fn.body))return;
+  if(!p.hasCalls||!p.ensures.length||containsIteration(fn.body)||p.ensures.some(e=>anyExpression(e,isNativeInvocation)))return;
   const contracts=new Map(),dependencies=new Map();
   let usesExternal=false;
   for(const name of nativeDependencies(fn)){
@@ -80,6 +81,7 @@ function compositionPlan(fn,p,established,prepared,memo){
     if(!proof)return;
     usesExternal||=proof.proofBackend==="z3";
     const contract=contractInterface(prepared.byName.get(name));
+    if(contract.ensures.some(e=>anyExpression(e,isNativeInvocation)))return;
     dependencies.set(name,contract.hash);contracts.set(contract.hash,contract);
   }
   const key=[...dependencies.values()].join(":");
@@ -693,6 +695,73 @@ function constructPureProof(p){
   return {postconditions:p.ensures.length,status:"proven",proofMethod:"structural-construction",
     obligationHash:p.proofHash,proofBackend:"native"};
 }
+// Total observation equations use the same canonical execution graph
+// for the implementation and specification. Check every reachable
+// computation before projecting a record field or applying an equation.
+// Proof replay does not depend on a previous synthesis decision.
+const totalObservationMethod="total-observation-equation";
+// Induction over the source index: map produces exactly one element per
+// iteration and both step expressions have the same typed value binding.
+function establishPointwiseMap(e,functions){
+  const equation=nativePointwiseEquation(e,name=>functions.get(name),target=>["map","map_ints"].includes(target.op));
+  if(!equation||!sameExpression(equation.source,equation.target.args[0]))return false;
+  const step=functions.get(equation.target.callee);
+  if(!step||step.requires.length||step.parameters.length!==equation.target.args.length+1)return false;
+  const element={op:"var",type:equation.parameters[0].type,name:"$pointwiseElement"},
+    index={op:"var",type:"int",name:"$pointwiseIndex"};
+  const project=(body,parameters,captures)=>{
+    const values=new Map(parameters.map((p,i)=>[p.name,[element,index,...captures][i]]));
+    return mapNativeExpressionGraph([body],(node,args)=>node.op==="var"&&values.has(node.name)?values.get(node.name):
+      args===undefined?node:{...node,args})[0];
+  };
+  return sameExpression(project(equation.projection,equation.parameters,equation.captures),
+    project(step.body,step.parameters,equation.target.args.slice(1)));
+}
+function totalObservationProof(p,functions,maxWork=100000){
+  if(!p.ensures.some(e=>anyExpression(e,isNativeInvocation)))return;
+  const seen=new Set(),callees=new Set(),pending=[p.execution.body,...p.ensures];
+  let work=0;
+  while(pending.length){
+    const e=pending.pop();
+    if(seen.has(e))continue;
+    seen.add(e);
+    if((work+=1+(e.args?.length??0))>maxWork)return;
+    if(isNativeInvocation(e)&&!callees.has(e.callee)){
+      const fn=functions.get(e.callee);
+      if(!fn||fn.requires.length)return;
+      callees.add(e.callee);pending.push(fn.body);
+    }
+    pending.push(...(e.args??[]));
+  }
+  const predicates=mapNativeExpressionGraph(
+    p.ensures.map(e=>substituteResult(e,p.execution.body)),(e,args)=>{
+      const node=args===undefined?e:{...e,args};
+      if(establishPointwiseMap(node,functions))return {op:"literal",type:"bool",value:true};
+      if(e.op==="field"&&args[0].op==="record"){
+        const i=args[0].args.findIndex((label,i)=>i%2===0&&label.value===args[1].value);
+        if(i>=0)return args[0].args[i+1];
+      }
+      return args===undefined?e:{...e,args};
+    });
+  if(!predicates.every(e=>establishTypedTotal(e)))return;
+  return {work};
+}
+function totalObservationEvidence(p,functions,maxWork){
+  const proof=totalObservationProof(p,functions,maxWork);
+  if(!proof)return;
+  const domainWitness=Object.fromEntries(p.execution.parameters.map(x=>[x.name,encodeNativeValue(defaultProofValue(x.type))]));
+  const values=nativeArguments(p.execution,domainWitness);
+  if(!everyNativeGraph(p.execution.requires,values,functions))return;
+  return {proof,certificate:{schema:contractCertificateSchema,obligationHash:p.proofHash,
+    claim:"proven",method:totalObservationMethod,domainWitness}};
+}
+function constructTotalObservationProof(p,functions){
+  const evidence=totalObservationEvidence(p,functions);
+  if(!evidence)return;
+  return {postconditions:p.ensures.length,status:"proven",callSafety:"proven",
+    proofMethod:totalObservationMethod,proofBackend:"native",obligationHash:p.proofHash,
+    certificate:evidence.certificate};
+}
 function constructCollectionProof(p,fn,prepared,established){
   const generic=anyExpression(p.execution.body,e=>["map","filter","seq_fold"].includes(e.op));
   if(!usesCollection(p.execution.body)||!p.hasCalls||!p.ensures.length&&!generic||
@@ -1241,6 +1310,8 @@ export function createNativeCertificate(input,name,{timeoutMs=2000,maxWork=10000
   try{
     const plan=certificatePlan(input,name),finite=finiteMembershipEvidence(plan.p,maxWork);
     if(finite)return {status:"proven",certificate:finite.certificate};
+    const observation=totalObservationEvidence(plan.p,plan.prepared.byExecution,maxWork);
+    if(observation)return {status:"proven",certificate:observation.certificate};
     const {prepared,p,algebra,fn,pre,violation}=certificateInput(plan,{timeoutMs,maxWork,certificates:true});
     let domainWitness;
     if(fn.requires.length){
@@ -1277,6 +1348,17 @@ export function verifyNativeCertificate(input,name,certificate,{timeoutMs=2000,m
         throw new Error("Certificate domain witness is not admissible");
       return {status:"verified",claim:"proven",method:finiteMembershipMethod,obligationHash:p.proofHash,
         branches:proof.branches,steps:proof.work,work:proof.work};
+    }
+    if(certificate.method===totalObservationMethod){
+      if(certificate.claim!=="proven"||certificate.refutation!==undefined)
+        throw new Error("Invalid total observation evidence");
+      const proof=totalObservationProof(p,prepared.byExecution,maxWork);
+      if(!proof)throw new Error("Total observation equation not established");
+      const values=nativeArguments(p.execution,certificate.domainWitness);
+      if(!everyNativeGraph(p.execution.requires,values,prepared.byExecution))
+        throw new Error("Certificate domain witness is not admissible");
+      return {status:"verified",claim:"proven",method:totalObservationMethod,
+        obligationHash:p.proofHash,work:proof.work};
     }
     if(certificate.method!==undefined)throw new Error("Unknown contract certificate method");
     const {fn,pre,violation,algebra}=certificateInput(plan,{timeoutMs,maxWork});
@@ -3002,7 +3084,7 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
         if(!p.ensures.length&&!p.hasCalls)result={postconditions:0,status:"unchecked",reason:"No declared postcondition"};
         else{
           if(solver!=="z3"){
-            result=constructFiniteMembershipProof(p)??constructPureProof(p)??constructCollectionProof(p,fn,prepared,established)??constructClosedValueProof(p,prepared.byExecution);
+            result=constructFiniteMembershipProof(p)??constructPureProof(p)??constructTotalObservationProof(p,prepared.byExecution)??constructCollectionProof(p,fn,prepared,established)??constructClosedValueProof(p,prepared.byExecution);
             if(result)constructionChecked++;
             else{
               nativeChecked++;

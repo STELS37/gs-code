@@ -2807,6 +2807,49 @@ General iteration relations in contracts are still a separate extension;
 these laws establish exact immutable sequence updates and concatenation,
 not arbitrary quantified map, filter, search or reduction synthesis.
 
+#### Total collection observations and constructive indexed maps
+
+Function postconditions may now use the ordinary typed collection
+operations and total function calls. The compiler checks the referenced
+execution graph for definedness, including transitive calls, using the
+existing declaration dependencies. An exact result equation can supply
+the implementation directly, including filter/map pipelines, reductions
+and multiple aggregates in a named record.
+
+For an indexed universal relation, the constructor extracts the
+pointwise expression from the existing Boolean fold. For example:
+
+```gs
+fn transform(xs:ints,k:int)->ints
+  ensures ints_len(result)==ints_len(xs)
+  ensures all(xs,fn(v,i)=>ints_get(result,i,0)==v*k+i);
+```
+
+The implementation is the ordinary canonical map. The same relation
+works for recursively typed sequences. Independent verification checks
+the source sequence, the fold identity and step, and the actual map
+step after substitution of typed element, index and capture bindings.
+The total-observation-equation certificate binds the complete obligation
+identity and rechecks the execution graph, equations and admissible
+domain witness. Record fields can be projected only after totality of
+the original computation is established. Invocation-bearing contracts
+use concrete semantics when the existing abstract composition plan
+cannot represent their observations.
+
+The selfhost semantic reduction table includes `find_index`, which
+lowers to an ordered fold with initial value -1. The first matching
+index is retained; an absent match returns -1. This is not another
+runtime operator. Source reconstruction also recognizes the same
+reduction over generic sequences.
+
+Tests cover both schemas, generated and unoptimized JavaScript,
+canonical source and graph round trips, first and absent matches,
+empty sequences, nested records, large exact integers, portable
+certificate replay, and incorrect implementations. These constructions
+do not constitute a complete solver for arbitrary quantified sequence
+relations. Partial postcondition calls and domains without an established
+witness remain outside the new proof path.
+
 ### Behavioral deltas and semantic projection
 
 A conditional postcondition constrains only the inputs where its condition holds. It does not establish preservation on the complement. The existing exact-result goal can express both parts with one relation, for example `fee=x>=100?x+5:before.result`. In the regression in `test/native-task-goals.test.mjs`, a candidate that reduces the fee for every input satisfies the conditional goal but fails the exact-result goal; the verifier produces an input outside the change region. With three dependent observations, fee, invoice and screen, a goal on fee alone cannot establish a single-site repair preserving the other two. Exact-result goals on all three permit one shared edit to fee, with all three goals and program contracts proven. This is a small pure-function experiment, not evidence for automatic intent inference across arbitrary state, effects or interfaces.

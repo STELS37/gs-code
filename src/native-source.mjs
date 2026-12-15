@@ -115,7 +115,7 @@ export function renderNativeDeclaration(f,{mode="implementation",compact=false,m
 // Recognize the exact lowered reduction template, not merely an
 // algebraically similar step. Only a literal identity seed can disappear.
 function reductionProjection(e,f,declared){
-  if(e.op!=="fold")return;
+  if(e.op!=="fold"&&e.op!=="seq_fold")return;
   const variable=p=>({op:"var",type:p.type,name:p.name});
   const a=variable(f.parameters[0]),v=variable(f.parameters[1]),wildcard={};
   const seedHash=nativeExpressionObjectHash(e.args[1]);
@@ -132,7 +132,7 @@ function reductionProjection(e,f,declared){
         (pattern.op==="var"?pattern.name===node.name:pattern.value===node.value);
       return pattern.args.length===node.args?.length&&pattern.args.every((p,i)=>match(p,node.args[i]));
     }
-    const pattern=nativeReductionBody(form,a,v,wildcard,(op,...args)=>({op,args}));
+    const pattern=nativeReductionBody(form,a,v,wildcard,(op,...args)=>({op,args}),variable(f.parameters[2]));
     if(!match(pattern,f.body))continue;
     let usesAccumulator=false;
     mapNativeExpressionGraph([projected],n=>{if(n.op==="var"&&n.name===a.name)usesAccumulator=true;});

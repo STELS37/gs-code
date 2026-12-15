@@ -932,6 +932,34 @@ function observedSequenceResult({baseline,rows,resultName}){
   }
   if(changed)return body;
 }
+// A universal indexed equality over a source sequence specifies a map.
+// The fold has its ordinary typed ABI: accumulator, element, index,
+// followed by immutable captures. Expose the pointwise projection to
+// both construction and independent proof, without enumerating values.
+export function nativePointwiseEquation(fold,resolve,acceptTarget){
+  if(!["fold","seq_fold"].includes(fold.op)||fold.type!=="bool"||!isTrue(fold.args[1]))return;
+  const step=resolve(fold.callee);
+  if(!step||step.requires.length||step.body.op!=="and"||step.parameters.length!==fold.args.length+1)return;
+  const variable=p=>({op:"var",type:p.type,name:p.name}),
+    [acc,element,index,...captures]=step.parameters.map(variable);
+  const [a,b]=step.body.args,eq=sameExpression(a,acc)?b:sameExpression(b,acc)?a:undefined;
+  if(eq?.op!=="eq")return;
+  const bindings=new Map(captures.map((v,i)=>[v.name,fold.args[i+2]]));
+  function read(e){
+    if(!["ints_get","seq_get"].includes(e.op)||!sameExpression(e.args[1],index))return;
+    const target=e.args[0].op==="var"&&bindings.get(e.args[0].name);
+    if(target&&acceptTarget(target))return target;
+  }
+  const [left,right]=eq.args,target=read(left)??read(right);
+  if(!target)return;
+  const projection=read(left)?right:left,used=new Set();
+  mapNativeExpressionGraph([projection],n=>{if(n.op==="var")used.add(n.name);});
+  if(used.has(acc.name))return;
+  const inputs=captures.filter(v=>used.has(v.name));
+  if(inputs.some(v=>acceptTarget(bindings.get(v.name))))return;
+  return {target,source:fold.args[0],projection,parameters:[element,index,...inputs],
+    captures:inputs.map(v=>bindings.get(v.name))};
+}
 function exactStructuralResult({baseline,rows,resultName,isolate}){
   if(!isNativeGenericSequenceType(baseline.type)&&!isNativeChoiceType(baseline.type))return;
   let value=baseline,changed=false;

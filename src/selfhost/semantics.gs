@@ -49,6 +49,7 @@ fn reduction_count() -> ints ensures result==ints(1,0,2,2);
 fn reduction_all() -> ints ensures result==ints(2,1,2,3);
 fn reduction_any() -> ints ensures result==ints(2,0,2,4);
 fn reduction_filter_ints() -> ints ensures result==ints(4,0,2,5);
+fn reduction_find_index() -> ints ensures result==ints(1,-1,2,6);
 
 fn select_if(guard:bool) -> int
   ensures result == (guard ? 1 : 2)
