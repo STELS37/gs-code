@@ -1467,7 +1467,18 @@ test("compact exact directories admit ragged rows, relocate their payloads and b
   assert.deepEqual(unpackNativeIntegerArena(huge,region),runNativeProgram(p,"pipeline",tiny));
   assert.equal(huge.arena.fusedProducers,2);
   assert.equal(huge.arena.result.maxCount,huge.arena.parameters[0].aggregateCount+1);
-  assert.throws(()=>compileNativeIntegerArena(p,"pipeline",{...hugeOptions,fuseCollections:false}),/address domain/);
+  // Owned compact directories also make the unfused materialized
+  // route viable. Neither route allocates a rectangular intermediate.
+  const staged=compileNativeIntegerArena(p,"pipeline",{...hugeOptions,fuseCollections:false}),
+    stagedMemory=new WebAssembly.Memory({initial:Math.ceil(staged.arena.bytes/65536)}),
+    stagedRegion=new Uint8Array(stagedMemory.buffer,0,staged.arena.bytes);
+  stagedRegion.set(packNativeIntegerArena(staged,tiny));
+  const executeStaged=new WebAssembly.Instance(new WebAssembly.Module(staged.bytes),{env:{memory:stagedMemory}}).exports[staged.entry];
+  assert.equal(executeStaged(staged.arena.words),1);
+  assert.deepEqual(unpackNativeIntegerArena(staged,stagedRegion),runNativeProgram(p,"pipeline",tiny));
+  assert.equal(staged.arena.fusedProducers,0);
+  assert.ok(staged.arena.stages.filter(v=>["filter","map"].includes(v.kind)).every(v=>v.compact));
+  assert.ok(staged.arena.bytes<8*1024*1024);
   const hint=compileNativeIntegerArena(p,"total",{target:"wasm",argumentBits:144,collectionLengths:{xs:lengthSpec},compactInputs:{xs:16}});
   assert.throws(()=>packNativeIntegerArena(hint,args),ExactArenaCapacityError);
   const resident=createNativeIntegerExecutor(p,"total");
@@ -1476,6 +1487,149 @@ test("compact exact directories admit ragged rows, relocate their payloads and b
     assert.equal(resident.run({xs}),runNativeProgram(p,"total",{xs}));
   assert.equal(resident.stats.compilations,2);
   assert.ok(resident.stats.capacityMisses>0);
+});
+
+test("recursive compact GS directories preserve nested extents and owned transformations",{skip:!canRun},async t=>{
+  const {runNativeProgram}=await import("../src/native-language.mjs");
+  const {nativeEqual}=await import("../src/native-values.mjs");
+  const {compileNativeIntegerArena,prepareNativeIntegerArena,packNativeIntegerArena,unpackNativeIntegerArena}=await import("../src/native-integer-arena.mjs");
+  const dir=mkdtempSync(join(tmpdir(),"gs-deep-compact-"));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  writeFileSync(join(dir,"check.c"),harness);execFileSync("gcc",["-O2",join(dir,"check.c"),"-o",join(dir,"check")]);
+  const T="seq(seq(ints))",R="record(rows:"+T+",n:int)",C="choice(error:text,ok:"+R+")";
+  const p=compileNative([
+    "fn total(xs:"+T+")=sum(xs,fn(r,i)=>sum(r,fn(v,j)=>sum(v,fn(n,k)=>n+i+j+k)));",
+    "fn identity(xs:"+T+")=xs;",
+    "fn equal(xs:"+T+",ys:"+T+")=xs==ys;",
+    "fn filter_rows(xs:"+T+")=filter(xs,fn(r,i)=>seq_len(r)>0&&i>=1);",
+    "fn wrapped(xs:"+T+")=record(rows:xs,n:total(xs));",
+    "fn relocated(xs:"+T+")=let r=record(rows:xs,n:0) in r.rows;",
+    "fn alternative(xs:"+T+")=variant("+C+",\"ok\",wrapped(xs));",
+    "fn observe(x:"+C+")=match(x,error(t):text_len(t),ok(r):total(r.rows)+r.n);",
+    "fn selected(xs:seq(ints))=filter(xs,fn(r,i)=>ints_len(r)>0&&i>=1);",
+    "fn changed(xs:seq(ints))=map(xs,fn(r,i)=>map_ints(r,fn(v,j)=>v+i+j));",
+    "fn combined(xs:seq(ints))=map(filter(xs,fn(r)=>ints_len(r)>0),fn(r,i)=>map_ints(r,fn(v,j)=>v+i+j));",
+    "fn joined(xs:seq(ints),ys:seq(ints))=seq_concat(xs,ys);",
+    "fn replaced(xs:seq(ints),i:int)=seq_set(xs,i,ints(7,8));",
+    "fn chosen(xs:seq(ints),ys:seq(ints),b:bool)=b?xs:ys;"
+  ].join("\n"));
+  const B=1n<<120n,flat=Array.from({length:32},(_,j)=>B+BigInt(j)),
+    rows=Array.from({length:24},(_,i)=>i===13?flat:i%4===0?[-B]:[]),
+    deep=Array.from({length:20},(_,i)=>i===13?rows:i%4===0?[[B]]:[]),
+    altered=deep.map((r,i)=>i===13?[...r.slice(0,-1),[B]]:r),
+    short=deep.slice(0,4),shortRows=rows.slice(0,4);
+  const cases=[
+    ["total",[{xs:deep},{xs:short},{xs:[]},{xs:[[]]}]],
+    ["identity",[{xs:deep},{xs:short},{xs:[]}]],
+    ["equal",[{xs:deep,ys:deep},{xs:deep,ys:altered},{xs:[],ys:deep},{xs:short,ys:short}]],
+    ["filter_rows",[{xs:deep},{xs:short},{xs:[]}]],
+    ["wrapped",[{xs:deep},{xs:short},{xs:[]}]],
+    ["relocated",[{xs:deep},{xs:short},{xs:[]}]],
+    ["alternative",[{xs:deep},{xs:short},{xs:[]}]],
+    ["observe",[{x:{tag:"ok",value:{rows:deep,n:B}}},{x:{tag:"ok",value:{rows:short,n:-B}}},{x:{tag:"error",value:"\u0000中文"}}]],
+    ["selected",[{xs:rows},{xs:shortRows},{xs:[]}]],
+    ["changed",[{xs:rows},{xs:shortRows},{xs:[]}]],
+    ["combined",[{xs:rows},{xs:shortRows},{xs:[]}]],
+    ["joined",[{xs:rows,ys:rows},{xs:[],ys:rows},{xs:rows,ys:[]}]],
+    ["replaced",[-1n,0n,13n,23n,24n,1n<<130n].map(i=>({xs:rows,i}))],
+    ["chosen",[{xs:rows,ys:rows,b:true},{xs:shortRows,ys:rows,b:false},{xs:[],ys:rows,b:true}]]
+  ];
+  const deepLengths={"":20,"$item":24,"$item.$item":32},
+    deepBudget={"":4096,"$item":1024},rowLengths={"":24,"$item":32};
+  for(const [name,inputs] of cases){
+    const deepCase=["total","identity","equal","filter_rows","wrapped","relocated","alternative","observe"].includes(name);
+    const options=name==="observe"?{
+      argumentBits:144,collectionLengths:{x:{"$case.error":32,"$case.ok.rows":20,"$case.ok.rows.$item":24,"$case.ok.rows.$item.$item":32}},
+      compactInputs:{x:{"$case.ok.rows":4096,"$case.ok.rows.$item":1024}}
+    }:{argumentBits:144,
+      collectionLengths:name==="equal"?{xs:deepLengths,ys:deepLengths}:["joined","chosen"].includes(name)?{xs:rowLengths,ys:rowLengths}:{xs:deepCase?deepLengths:rowLengths},
+      compactInputs:{xs:deepCase?deepBudget:1024,...(name==="equal"?{ys:deepBudget}:["joined","chosen"].includes(name)?{ys:1024}:{})}};
+    const wasm=compileNativeIntegerArena(p,name,{...options,target:"wasm"}),machine=compileNativeIntegerArena(p,name,options),
+      size=wasm.arena.bytes,memory=new WebAssembly.Memory({initial:Math.ceil(size/65536)}),buf=new Uint8Array(memory.buffer,0,size),
+      run=new WebAssembly.Instance(new WebAssembly.Module(wasm.bytes),{env:{memory}}).exports[wasm.entry],c={machine,records:[]};
+    assert.deepEqual(machine.arena,wasm.arena);
+    if(deepCase)assert.equal(wasm.arena.collectionLayout,"gs-code/packed-exact-sequences-v4");
+    if(["filter_rows","selected","changed","combined","joined","replaced","chosen"].includes(name))assert.ok(wasm.arena.result.compact,name);
+    function record(before,after,value){
+      const data=Buffer.concat([u32(size),u32(1),u64(size),u64(value),u64(0),u64(wasm.arena.words),before,after]);
+      c.records.push(Buffer.concat([u32(machine.entrypoints[machine.entry]),data]));
+    }
+    for(const args of inputs){
+      buf.set(packNativeIntegerArena(wasm,args));const before=Buffer.from(buf);
+      assert.equal(run(wasm.arena.words),1,name);
+      assert.ok(nativeEqual(unpackNativeIntegerArena(wasm,buf),runNativeProgram(p,name,args)),name);
+      record(before,Buffer.from(buf),1);
+    }
+    if(name==="identity"){
+      const arg=wasm.arena.parameters[0],valid=packNativeIntegerArena(wasm,{xs:deep}),
+        v=new DataView(valid.buffer),base=arg.offset,
+        outerHeader=4+2*deep.length,offset=i=>v.getUint32(2*(base+2+2*i),true),
+        child=base+outerHeader+offset(13),childSpan=offset(14)-offset(13),
+        innerHeader=4+2*rows.length,
+        firstRow=child+innerHeader+v.getUint32(2*(child+2),true);
+      const mutations=[
+        x=>x.setUint32(2*(base+2+2*deep.length),arg.compact.payloadWords+1,true),
+        x=>x.setUint32(2*child,arg.shape.maxCount+1,true),
+        x=>x.setUint32(2*(child+2),1,true),
+        x=>x.setUint32(2*(child+2+2*rows.length),childSpan,true),
+        x=>x.setUint32(2*(child+4),childSpan,true),
+        x=>x.setUint32(2*firstRow,33,true)
+      ];
+      for(const mutate of mutations){
+        const bad=valid.slice();mutate(new DataView(bad.buffer));
+        buf.set(bad);assert.equal(run(wasm.arena.words),0);
+        assert.deepEqual(buf,bad);record(Buffer.from(bad),Buffer.from(bad),0);
+        // A fabricated publication cannot make the host follow an
+        // offset outside its parent row either.
+        new DataView(buf.buffer).setUint16(0,1,true);
+        assert.throws(()=>unpackNativeIntegerArena(wasm,buf),/invalid compact|invalid packed/);
+      }
+    }
+    execute(dir,name+"-recursive",c);
+  }
+  const args={xs:deep},compact=prepareNativeIntegerArena(p,"total",args,{target:"wasm"}),
+    padded=prepareNativeIntegerArena(p,"total",args,{target:"wasm",compactInputs:{}});
+  assert.equal(compact.artifact.arena.collectionLayout,"gs-code/packed-exact-sequences-v4");
+  assert.ok(compact.artifact.arena.bytes<padded.artifact.arena.bytes/5);
+  assert.equal(compact.artifact.arena.parameters[0].shape.compact.variableHeader,true);
+});
+
+test("owned compact GS terminal payloads grow inside the machine and remain unpublished on failure",async()=>{
+  const {runNativeProgram}=await import("../src/native-language.mjs");
+  const {nativeEqual}=await import("../src/native-values.mjs");
+  const {compileNativeIntegerArena,packNativeIntegerArena,unpackNativeIntegerArena,createNativeIntegerExecutor}=await import("../src/native-integer-arena.mjs");
+  const p=compileNative("fn selected(xs:seq(ints))=filter(xs,fn(r)=>ints_len(r)>0&&ints_get(r,0,0)>0);");
+  const B=1n<<120n,N=2048,L=8,dense=Array.from({length:N},(_,i)=>Array.from({length:L},(_,j)=>B+BigInt(i+j))),
+    sparse=dense.map((r,i)=>i===513?r:r.map(n=>-n)),
+    options={target:"wasm",growMemory:true,argumentBits:128,collectionLengths:{xs:{"":N,"$item":128}},compactInputs:{xs:N*(2+L*9)}};
+  const a=compileNativeIntegerArena(p,"selected",options);
+  assert.equal(a.memoryGrowth.mode,"owned-lazy-tail");assert.ok(a.arena.result.compact);
+  const memory=new WebAssembly.Memory({initial:Math.ceil(a.arena.inputBytes/65536)}),
+    run=new WebAssembly.Instance(new WebAssembly.Module(a.bytes),{env:{memory}}).exports[a.entry];
+  let smallPages;
+  for(const [i,xs] of [[],sparse,dense,sparse].entries()){
+    new Uint8Array(memory.buffer).set(packNativeIntegerArena(a,{xs},{inputOnly:true}));
+    assert.equal(run(a.arena.words),1);
+    const actual=unpackNativeIntegerArena(a,new Uint8Array(memory.buffer,0,Math.min(a.arena.bytes,memory.buffer.byteLength)));
+    assert.ok(nativeEqual(actual,runNativeProgram(p,"selected",{xs})));
+    if(i===0)smallPages=memory.buffer.byteLength;
+    if(i===1)assert.equal(memory.buffer.byteLength,smallPages);
+    if(i===2)assert.ok(memory.buffer.byteLength>smallPages);
+  }
+  const limited=new WebAssembly.Memory({initial:smallPages/65536,maximum:smallPages/65536}),
+    f=new WebAssembly.Instance(new WebAssembly.Module(a.bytes),{env:{memory:limited}}).exports[a.entry];
+  new Uint8Array(limited.buffer).set(packNativeIntegerArena(a,{xs:dense},{inputOnly:true}));
+  assert.throws(()=>f(a.arena.words),WebAssembly.RuntimeError);
+  assert.equal(new DataView(limited.buffer).getUint16(0,true),0);
+  new Uint8Array(limited.buffer).set(packNativeIntegerArena(a,{xs:sparse},{inputOnly:true}));
+  assert.equal(f(a.arena.words),1);
+  assert.ok(nativeEqual(unpackNativeIntegerArena(a,new Uint8Array(limited.buffer)),runNativeProgram(p,"selected",{xs:sparse})));
+  const resident=createNativeIntegerExecutor(p,"selected",options);
+  assert.ok(nativeEqual(resident.run({xs:sparse}),runNativeProgram(p,"selected",{xs:sparse})));
+  const low=resident.stats;
+  assert.ok(nativeEqual(resident.run({xs:dense}),runNativeProgram(p,"selected",{xs:dense})));
+  assert.equal(resident.stats.compilations,low.compilations);assert.ok(resident.stats.machineGrowths>low.machineGrowths);
+  assert.ok(resident.stats.arenaBytes>low.arenaBytes);
 });
 
 test("resident exact GS execution grows, reclaims and regrows one region without recompilation",async()=>{

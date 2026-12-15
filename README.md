@@ -1031,6 +1031,14 @@ describe the admitted row types. `compactInputs:{}` selects the
 ordinary rectangular comparison route. Relative directories can be
 copied into records or captured machine regions without rebasing
 their offsets, and flattening can use the aggregate item bound.
+Nested directories can also be selected recursively: a path map
+such as `compactInputs:{rows:{"":payloadWords,"$item":innerWords}}`
+specifies the aggregate budget at each sequence level. The deeper
+directory stores only its actual offset table and child payloads.
+Supported map/filter, concatenation, selection and replacement
+stages can construct owned compact results without materializing
+a rectangular intermediate. Large terminal compact results use
+the existing growing WASM workspace.
 
 ### Typed alternatives and exhaustive matching
 

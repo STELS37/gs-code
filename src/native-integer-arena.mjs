@@ -8,7 +8,7 @@ import {typedRecordCoordinate} from "./native-value-coordinates.mjs";
 import {hasFixedCoordinates as fixedCoordinates,coordinates,projection,pathKey,projectFixedNativeNode,NativeFixedProjectionUnsupported} from "./native-fixed-projection.mjs";
 import {nativeRecordFields,nativeChoiceCases,nativeRecordType} from "./native-values.mjs";
 import {nativeSequenceBuilderPlan,nativeConcatBuilderPlan} from "./native-append.mjs";
-import {exactValueType as collectionValue,exactSequenceElement as sequenceElement,fixedExactShape,magnitudeBits as bitLength,exactLimbCount as limbCount,exactArgumentShape,exactSequenceShape,exactRecordShape,exactChoiceShape,emptyExactShape,mergeExactShapes,exactValueCapacities,exactCompactPayload,compactAggregateCount,packExactValue,unpackExactValue,physicalExtent,own,ExactArenaCapacityError} from "./native-exact-layout.mjs";
+import {exactValueType as collectionValue,exactSequenceElement as sequenceElement,fixedExactShape,magnitudeBits as bitLength,exactLimbCount as limbCount,exactArgumentShape,exactSequenceShape,exactRecordShape,exactChoiceShape,emptyExactShape,mergeExactShapes,exactValueCapacities,exactCompactPlan,compactExactInputType,compactAggregateCount,packExactValue,unpackExactValue,physicalExtent,own,ExactArenaCapacityError} from "./native-exact-layout.mjs";
 import {machineValueArena} from "./native-machine-storage.mjs";
 import {machineDemandSchedule} from "./native-machine-schedule.mjs";
 import {readSelfhostSource,integerArenaModule} from "./selfhost/modules.mjs";
@@ -272,7 +272,7 @@ function shapeFromSpec(type,spec){
 }
 const mergeShapes=mergeExactShapes;
 function fullShape(v){
-  return v.maxCount===undefined?v.shape:exactSequenceShape(v.type,v.shape,v.maxCount,v.compact?.payloadWords);
+  return v.maxCount===undefined?v.shape:exactSequenceShape(v.type,v.shape,v.maxCount,v.compact?.payloadWords,v.compact?.variableHeader);
 }
 function shapedNode(type,shape,fields){
   return shape.kind==="sequence"?{type,shape:shape.element,maxCount:shape.maxCount,
@@ -369,7 +369,35 @@ function planIntegerCollections(program,fn,options,parameterShapes){
   function fresh(){
     let name;do{name="gs_collection_expr_"+serial++;}while(names.has(name));names.add(name);return name;
   }
+  // A directory output is an owned append-only construction during
+  // evaluation. Its immutable published value never aliases a source.
+  function rowPayloadBound(v,shape){
+    if(hashObject(v.shape)===hashObject(shape)&&v.compact)return BigInt(v.compact.payloadWords);
+    if(v.aggregateCount!==undefined&&shape.kind==="sequence"&&shape.element.coordinates)
+      return 2n*BigInt(v.maxCount)+BigInt(v.aggregateCount)*BigInt(shape.element.words);
+    return BigInt(v.maxCount)*BigInt(shape.words);
+  }
+  function ownedDirectory(node){
+    if(node.initial||node.compact||node.maxCount===undefined||!compactExactInputType(node.type))return node;
+    let budget;
+    const src=nodes[node.source];
+    if(node.kind==="filter")budget=rowPayloadBound(src,node.shape);
+    else if(node.kind==="map"&&node.aggregateCount!==undefined&&node.shape.kind==="sequence"&&node.shape.element.coordinates)
+      budget=2n*BigInt(node.maxCount)+BigInt(node.aggregateCount)*BigInt(node.shape.element.words);
+    else if(node.kind==="concat"||node.kind==="select"){
+      const operands=(node.kind==="select"?node.inputs.slice(1):node.inputs).map(i=>rowPayloadBound(nodes[i],node.shape));
+      budget=node.kind==="concat"?operands.reduce((a,b)=>a+b,0n):operands.reduce((a,b)=>a>b?a:b,0n);
+    }else if(node.kind==="set"&&src.compact)budget=rowPayloadBound(src,node.shape)+BigInt(node.shape.words);
+    if(budget===undefined)return node;
+    const directory=4n+2n*BigInt(node.maxCount),padded=2n+BigInt(node.maxCount)*BigInt(node.shape.words);
+    if(directory+budget>2147483648n||padded<=2147483648n&&4n*(directory+budget)>3n*padded)return node;
+    const shape=exactSequenceShape(node.type,node.shape,node.maxCount,Number(budget)),
+      aggregate=compactAggregateCount(shape);
+    return {...node,compact:shape.compact,...(aggregate===undefined?{}:{
+      aggregateCount:Math.min(node.aggregateCount??aggregate,aggregate)})};
+  }
   function add(node){
+    node=ownedDirectory(node);
     if(node.type==="text"&&node.maxCount!==undefined)node={...node,shape:exactSequenceShape("text",node.shape,node.maxCount).element};
     const id=nodes.length,extent=node.compact?BigInt(node.compact.directoryWords+node.compact.payloadWords):
       node.maxCount===undefined?BigInt(node.shape.words):2n+BigInt(node.maxCount)*BigInt(node.shape.words);
@@ -651,7 +679,7 @@ function planIntegerCollections(program,fn,options,parameterShapes){
   // Only a terminal owned collection can be moved to a lazy tail:
   // no earlier stage or nested kernel has a live reference to it.
   const tail=!!options.growMemory&&!parameterShapes&&!nodes[result].initial&&
-      !nodes[result].compact&&nodes[result].maxCount!==undefined&&nodes[result].words>32768,
+      nodes[result].maxCount!==undefined&&nodes[result].words>32768,
     storage=machineValueArena(tail?nodes.map((v,i)=>i===result?{...v,words:1}:v):nodes,result,{prefix:1,reuse}),
     scratchWords=Math.max(0,...kernels.map(k=>k.plan.words)),workspaceWords=physicalExtent(storage.words+scratchWords),
     words=physicalExtent(workspaceWords+(tail?nodes[result].words:0)),
@@ -686,8 +714,10 @@ function emitIntegerCollections(plan,{base:region=0,prefix="",entry="bi_execute"
   const call=(name,s,...args)=>name+"("+[s,...args].join(",")+")",
     at=(base,offset)=>offset?"("+base+"+"+offset+")":String(base),
     rowAt=(a,i,shape)=>"("+a+"+2+("+i+")*"+shape.words+")",
-    sourceRow=(a,i,shape)=>shape.compact?call("bi_directory_row","s",a,i,shape.compact.directoryWords):rowAt(a,i,shape.element),
-    row=(v,i)=>v.compact?call("bi_directory_row","s",v.offset,i,v.compact.directoryWords):rowAt(v.offset,v.virtual?"0":i,v.shape),
+    directory=(shape,a)=>shape.compact.variableHeader?"(4+2*"+size(a)+")":String(shape.compact.directoryWords),
+    directoryOffset=(a,i)=>call("bi_directory_offset","s",a,i),
+    sourceRow=(a,i,shape)=>shape.compact?call("bi_directory_row","s",a,i,directory(shape,a)):rowAt(a,i,shape.element),
+    row=(v,i)=>v.compact&&!v.virtual?sourceRow(v.offset,i,fullShape(v)):rowAt(v.offset,v.virtual?"0":i,v.shape),
     size=a=>"bi_size(s,"+a+")",length=v=>size(v.offset),
     tagAt=(s,a,shape)=>call("bi_index",s,a,shape.tag.limbs);
   function fn(name,params,type,body){decls.push("fn "+name+"("+params+")->"+type+"="+body+";");return name;}
@@ -710,6 +740,12 @@ function emitIntegerCollections(plan,{base:region=0,prefix="",entry="bi_execute"
   function writeLiteral(s,d,limbs,n){
     return encodeWords(n,limbs).reduce((state,w,i)=>call("ints_set",state,at(d,i),w),s);
   }
+  // Physical extent is a demand on a value, not its maximum shape.
+  function extent(shape,a){
+    if(shape.kind!=="sequence")return String(shape.words);
+    return shape.compact?"("+directory(shape,a)+"+"+directoryOffset(a,size(a))+")":
+      "(2+"+size(a)+"*"+shape.element.words+")";
+  }
   function copy(s,d,ds,a,as){
     if(ds.type!==as.type)fail("inconsistent collection coordinates");
     if(ds.coordinates){
@@ -722,8 +758,13 @@ function emitIntegerCollections(plan,{base:region=0,prefix="",entry="bi_execute"
       // different region address. Copy only its active table and
       // actual payload; inactive reserved words have no meaning.
       if(!as.compact||hashObject(ds)!==hashObject(as))fail("incompatible compact value copy");
-      const table=call("bi_move",s,d,a,"4+2*"+size(a)),
-        used=call("bi_directory_offset","s",a,size(a));
+      if(ds.compact.variableHeader)return call("bi_move",s,d,a,extent(as,a));
+      // Commit the fixed directory even for an empty terminal result.
+      // Copying its last word is safe whether that offset is active
+      // or dormant, including a full directory.
+      const last=ds.compact.directoryWords-1,
+        table=call("bi_move",call("bi_move",s,at(d,last),at(a,last),1),d,a,"4+2*"+size(a)),
+        used=directoryOffset(a,size(a));
       return call("bi_move",table,at(d,ds.compact.directoryWords),at(a,as.compact.directoryWords),used);
     }
     const key=hashObject([ds,as]);
@@ -754,10 +795,24 @@ function emitIntegerCollections(plan,{base:region=0,prefix="",entry="bi_execute"
     }
     return call(name,s,d,a);
   }
+  const ownsDirectory=v=>!!v.compact&&!v.virtual;
+  function initDirectory(s,v){
+    return ownsDirectory(v)?call("bi_store_size",call("ints_set",s,v.offset+v.compact.directoryWords-1,0),v.offset+2,0):s;
+  }
+  function appendExtent(name,v){
+    if(!ownsDirectory(v))return undefined;
+    const d=String(v.offset),address=row(v,"j");
+    return mutable(name,"j:int",call("bi_store_size","s",d+"+4+2*j",
+      directoryOffset(d,"j")+"+"+extent(v.shape,address)));
+  }
+  function writeRow(name,v,s,j,a,shape){
+    const append=appendExtent(name,v),copied=copy(s,row(v,j),v.shape,a,shape);
+    return append?call(append,copied,j):copied;
+  }
   function copySequence(name,d,a){
-    if(sameFixed(d.shape,a.shape))
+    if(!ownsDirectory(d)&&!a.compact&&sameFixed(d.shape,a.shape))
       return mutable(name,"start:int",call("bi_move","s",row(d,"start"),row(a,"0"),length(a)+"*"+a.shape.words));
-    const step=mutable(name+"_row","i:int,start:int",copy("s",row(d,"start+i"),d.shape,row(a,"i"),a.shape));
+    const step=mutable(name+"_row","i:int,start:int",writeRow(name+"_advance",d,"s","start+i",row(a,"i"),a.shape));
     return mutable(name,"start:int","iterate("+step+","+length(a)+",s,start)");
   }
   function fixedEqual(as,bs,a,b){
@@ -800,36 +855,43 @@ function emitIntegerCollections(plan,{base:region=0,prefix="",entry="bi_execute"
     }
     return call(name,"s",a,b);
   }
-  function admit(shape,a){
-    if(shape.coordinates)return shape.coordinates.map(c=>slotAdmission(c,at(a,c.offset))).join("&&")||"true";
+  function admit(shape,a,available=String(shape.words)){
+    if(shape.coordinates){
+      const checks=shape.coordinates.map(c=>slotAdmission(c,at(a,c.offset))).filter(c=>c!=="true");
+      if(available!==String(shape.words))checks.unshift("("+available+")>="+shape.words);
+      return checks.join("&&")||"true";
+    }
     const key=hashObject(shape);let name=admissions.get(key);
     if(!name){
       name=prefix+"bi_value_admit_"+admissions.size;admissions.set(key,name);
       let body;
       if(shape.kind==="sequence"){
-        const check=admit(shape.element,sourceRow("a","i",shape));
-        body=size("a")+"<="+shape.maxCount;
+        body="z>=2&&"+size("a")+"<="+shape.maxCount;
         if(shape.compact){
-          const {directoryWords,payloadWords}=shape.compact,
-            off=i=>call("bi_directory_offset","s","a",i),
-            start=off("i"),end=off("i+1"),address="a+"+directoryWords+"+p",
-            span="let p="+start+",q="+end+" in p+2<=q&&q<="+payloadWords+
-              "&&q-p==2+"+size(address)+"*"+shape.element.element.words+"&&("+check+")",
+          const header=directory(shape,"a"),off=i=>directoryOffset("a",i),
+            start=off("i"),end=off("i+1"),final=off(size("a")),address="(a+"+header+"+p)",
+            check=admit(shape.element,address,"(q-p)"),
+            span="let p="+start+",q="+end+" in p<=q&&q<="+final+
+              "&&("+check+")&&"+extent(shape.element,address)+"==q-p",
             step=fn(name+"_row","ok:bool,i:int,s:ints,a:int","bool","ok&&("+span+")");
-          body+="&&"+off("0")+"==0&&"+off(size("a"))+"<="+payloadWords+
-            "&&iterate("+step+","+size("a")+",true,s,a)";
-        }else if(check!=="true"){
-          const step=fn(name+"_row","ok:bool,i:int,s:ints,a:int","bool","ok&&("+check+")");
-          body+="&&iterate("+step+","+size("a")+",true,s,a)";
+          body+="&&"+header+"<=z&&"+off("0")+"==0&&"+final+"<="+shape.compact.payloadWords+
+            "&&"+header+"+"+final+"<=z&&iterate("+step+","+size("a")+",true,s,a)";
+        }else{
+          const check=admit(shape.element,sourceRow("a","i",shape));
+          body+="&&"+extent(shape,"a")+"<=z";
+          if(check!=="true"){
+            const step=fn(name+"_row","ok:bool,i:int,s:ints,a:int","bool","ok&&("+check+")");
+            body+="&&iterate("+step+","+size("a")+",true,s,a)";
+          }
         }
-      }else if(shape.kind==="record")body=shape.fields.map(f=>"("+admit(f.shape,at("a",f.offset))+")").join("&&")||"true";
+      }else if(shape.kind==="record")body=["z>="+shape.words,...shape.fields.map(f=>"("+admit(f.shape,at("a",f.offset))+")")].join("&&");
       else{
         const tag=tagAt("s","a",shape);
-        body=[slotAdmission(shape.tag,"a"),...shape.cases.map((c,i)=>"("+tag+"!="+i+"||("+admit(c.shape,at("a",c.offset))+"))")].join("&&");
+        body=["z>="+shape.words,slotAdmission(shape.tag,"a"),...shape.cases.map((c,i)=>"("+tag+"!="+i+"||("+admit(c.shape,at("a",c.offset))+"))")].join("&&");
       }
-      fn(name,"s:ints,a:int","bool",body);
+      fn(name,"s:ints,a:int,z:int","bool",body);
     }
-    return call(name,"s",a);
+    return call(name,"s",a,available);
   }
   function kernelName(k){return prefix+"bi_collection_kernel_"+k.id;}
   for(const k of kernels){
@@ -887,11 +949,11 @@ function emitIntegerCollections(plan,{base:region=0,prefix="",entry="bi_execute"
       body=call("bi_store_size",contents,d,v.items.length);
     }else if(v.kind==="concat"){
       const a=values[v.inputs[0]],b=values[v.inputs[1]],left=copySequence(name+"_left",v,a),right=copySequence(name+"_right",v,b);
-      body=call("bi_store_size",call(right,call(left,"s",0),length(a)),d,length(a)+"+"+length(b));
+      body=call("bi_store_size",call(right,call(left,initDirectory("s",v),0),length(a)),d,length(a)+"+"+length(b));
     }else if(v.kind==="select"){
       const [c,a,b]=v.inputs.map(i=>values[i]),left=copySequence(name+"_left",v,a),right=copySequence(name+"_right",v,b);
-      body="bi_truth(s,"+c.offset+")?"+call("bi_store_size",call(left,"s",0),d,length(a))+":"+
-        call("bi_store_size",call(right,"s",0),d,length(b));
+      body="bi_truth(s,"+c.offset+")?"+call("bi_store_size",call(left,initDirectory("s",v),0),d,length(a))+":"+
+        call("bi_store_size",call(right,initDirectory("s",v),0),d,length(b));
     }else if(v.kind==="text-literal"){
       body="s";
       for(let i=0;i<v.text.length;i+=24){
@@ -934,10 +996,20 @@ function emitIntegerCollections(plan,{base:region=0,prefix="",entry="bi_execute"
           copy("s",d,fullShape(v),row(src,"i"),src.shape)+":"+copy("s",d,fullShape(v),String(fallback.offset),fullShape(fallback)));
         body=call(get,"s",read);
       }else{
-        const item=values[v.item],all=copySequence(name+"_copy",v,src),
-          update=mutable(name+"_update","i:int","0<=i&&i<"+length(v)+"?"+
-            copy("s",row(v,"i"),v.shape,String(item.offset),fullShape(item))+":s");
-        body=call(update,call("bi_store_size",call(all,"s",0),d,length(src)),read);
+        const item=values[v.item];
+        if(ownsDirectory(v)){
+          const old=writeRow(name+"_old_advance",v,"s","j",row(src,"j"),src.shape),
+            changed=writeRow(name+"_new_advance",v,"s","j",String(item.offset),fullShape(item)),
+            update=mutable(name+"_update","j:int,i:int","j==i?"+changed+":"+old),
+            build=mutable(name+"_build","i:int",call("bi_store_size",
+              "iterate("+update+","+length(src)+","+initDirectory("s",v)+",i)",d,length(src)));
+          body=call(build,"s",read);
+        }else{
+          const all=copySequence(name+"_copy",v,src),
+            update=mutable(name+"_update","i:int","0<=i&&i<"+length(v)+"?"+
+              copy("s",row(v,"i"),v.shape,String(item.offset),fullShape(item))+":s");
+          body=call(update,call("bi_store_size",call(all,"s",0),d,length(src)),read);
+        }
       }
     }else{
       function logicalLength(v){
@@ -956,15 +1028,17 @@ function emitIntegerCollections(plan,{base:region=0,prefix="",entry="bi_execute"
           initial=s=>copy(s,d,fullShape(v),String(seed.offset),fullShape(seed));
         }else if(v.kind==="map"){
           const address=row(v,"i"),stored=storeKernel(k,"s",address,v.shape),
-            write=mutable(name+"_store","i:int",next?call(next,stored,"i",address):stored);
+            append=appendExtent(name+"_advance",v),
+            write=mutable(name+"_store","i:int",next?call(next,stored,"i",address):append?call(append,stored,"i"):stored);
           step=mutable(name+"_step","i:int,a:int",call(write,invokeKernel(k,"s",operands),"i"));
+          initial=s=>initDirectory(s,v);
         }else if(v.kind==="filter"){
           const slot=outputSlots(k)[0],
-            selected=next?"s":copy("s",row(v,"j"),v.shape,"a",src.shape),
+            selected=next?"s":writeRow(name+"_advance",v,"s","j","a",src.shape),
             append=mutable(name+"_append","a:int,j:int",forward(selected,"j","a")),
             take=mutable(name+"_take","a:int","bi_truth(s,"+slot.offset+")?"+call(append,"s","a",length(v))+":s");
           step=mutable(name+"_step","i:int,a:int",call(take,invokeKernel(k,"s",operands),"a"));
-          initial=s=>call("bi_store_size",s,d,0);
+          initial=s=>call("bi_store_size",initDirectory(s,v),d,0);
         }else if(v.kind==="concat-fold"){
           const seed=values[v.seed],suffix=kernelResult(k),all=copySequence(name+"_seed",v,seed),
             append=copySequence(name+"_suffix",v,suffix),
@@ -1038,13 +1112,21 @@ function compileIntegerCollections(program,fn,options){
     machine=compileNativeRecordBuffer(projected,{target,registerAllocation,preciseDomains:true,entries:["bi_execute"],
       fields:[{kind:"u16",base:0,stride:2,offset:0}],minimumRecords:plan.words,maximumRecords:plan.words,
       growMemory:growingWorkspace(plan,growMemory)});
+  function recursiveDirectory(shape){
+    if(shape.compact?.variableHeader)return true;
+    if(shape.kind==="sequence")return recursiveDirectory(shape.element);
+    if(shape.kind==="record")return shape.fields.some(f=>recursiveDirectory(f.shape));
+    if(shape.kind==="choice")return shape.cases.some(c=>recursiveDirectory(c.shape));
+    return false;
+  }
   const descriptor=v=>Object.freeze({type:v.type,offset:v.offset,shape:v.shape,...(v.compact?{compact:v.compact}:{}),
       ...(v.aggregateCount===undefined?{}:{aggregateCount:v.aggregateCount}),
       ...(v.maxCount===undefined?{}:{maxCount:v.maxCount})}),
     arena=Object.freeze({words:plan.words,bytes:plan.words*2,
       ...(growMemory?{inputBytes:inputExtent(plan)*2}:{}),
       ...(plan.workspaceWords===undefined?{}:{workspaceBytes:plan.workspaceWords*2}),
-      collectionLayout:plan.values.some(v=>v.compact)?"gs-code/packed-exact-sequences-v3":
+      collectionLayout:plan.values.some(v=>v.compact?.variableHeader||recursiveDirectory(v.shape))?"gs-code/packed-exact-sequences-v4":
+        plan.values.some(v=>v.compact)?"gs-code/packed-exact-sequences-v3":
         plan.values.some(v=>v.shape.kind||v.type==="text")?"gs-code/packed-exact-sequences-v2":"gs-code/packed-exact-sequences-v1",
       fusedProducers:plan.values.filter(v=>v.virtual).length,
       arguments:Object.freeze(fn.parameters.map(p=>Object.freeze({name:p.name,type:p.type}))),
@@ -1165,7 +1247,11 @@ function unpackAdmittedArena(arena,bytes){
     return r.type==="bool"?n===1n:sign?-n:n;
   }
   const result=arena.result;
-  if(arena.collectionLayout)return unpackExactValue(fullShape(result),result.offset,read,offset=>view.getUint32(2*offset,true));
+  if(arena.collectionLayout){
+    const shape=fullShape(result);
+    return unpackExactValue(shape,result.offset,read,offset=>view.getUint32(2*offset,true),
+      Math.min(shape.words,bytes.byteLength/2-result.offset));
+  }
   if(scalar(result.type))return read(result);
   return unpackExactValue({type:result.type,coordinates:result.coordinates.map(c=>({...c.slot,path:c.path}))},0,read);
 }
@@ -1174,20 +1260,16 @@ function unpackAdmittedArena(arena,bytes){
 function compactCapacities(fn,values,capacity,previous){
   const result=Object.create(null);
   for(const p of fn.parameters){
-    const observed=exactCompactPayload(p.type,capacity.argumentBits[p.name],capacity.collectionLengths[p.name],values.get(p.name));
-    if(!observed)continue;
-    let words=observed.words;
-    const old=own(previous,p.name);
-    if(old!==undefined&&words>old){
-      const slack=Math.max(words,Math.ceil(old*1.5));
-      if(slack<=2147483648-observed.directoryWords&&
-        4n*BigInt(observed.directoryWords+slack)<=3n*observed.paddedWords)words=slack;
-    }
-    // The directory costs additional reads. Prefer it for a
-    // substantial saving, or when the rectangle is not addressable.
-    const extent=observed.directoryWords+words;
-    if(extent<=2147483648&&(observed.paddedWords>2147483648n||
-      4n*BigInt(extent)<=3n*observed.paddedWords))result[p.name]=words;
+    if(fixedCoordinates(p.type))continue;
+    const {capacity:observed,shape}=exactCompactPlan(p.type,capacity.argumentBits[p.name],capacity.collectionLengths[p.name],values.get(p.name));
+    if(observed===undefined)continue;
+    const prior=own(previous,p.name),slack=growCapacity(observed,prior);
+    // Cap speculative growth by the complete recursive extent, rather
+    // than allowing independent directory maxima to multiply.
+    try{
+      const expanded=exactArgumentShape(p.type,capacity.argumentBits[p.name],capacity.collectionLengths[p.name],slack);
+      result[p.name]=expanded.words<=2*shape.words?slack:observed;
+    }catch{result[p.name]=observed;}
   }
   return result;
 }
@@ -1286,8 +1368,14 @@ export function createNativeIntegerExecutor(input,name,{argumentBits,collectionL
     if(status!==1)fail("resident machine rejected admitted arguments");
     const bytes=new Uint8Array(memory.buffer,0,Math.min(memory.buffer.byteLength,arena.bytes)),
       result=unpackAdmittedArena(arena,bytes);
-    activeBytes=arena.workspaceBytes===undefined?arena.bytes:Math.min(bytes.byteLength,
-      arena.workspaceBytes+4+new DataView(bytes.buffer).getUint32(2*arena.result.offset,true)*arena.result.shape.words*2);
+    activeBytes=arena.bytes;
+    if(arena.workspaceBytes!==undefined){
+      const resultShape=fullShape(arena.result),view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),
+        count=view.getUint32(2*arena.result.offset,true),
+        words=resultShape.compact?(resultShape.compact.variableHeader?4+2*count:resultShape.compact.directoryWords)+
+          view.getUint32(2*(arena.result.offset+2+2*count),true):2+count*resultShape.element.words;
+      activeBytes=arena.workspaceBytes+2*words;
+    }
     counters.executions++;
     cache=[candidate,...cache.filter(c=>c!==candidate)].slice(0,cacheEntries);
     lastCapacity=candidate.capacity;

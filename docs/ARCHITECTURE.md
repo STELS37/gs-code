@@ -3172,10 +3172,73 @@ or when the rectangle is not addressable but the compact extent is.
 This is a physical optimization heuristic; it does not change GS
 values. Explicit capacity hints can supply an aggregate compact
 payload budget, and a resident payload miss triggers ordinary
-physical respecialization. A one-layer compact directory can be
-embedded in a copied record or captured region. Independently
-growing owned ragged payloads and deeper compact input directories
-are further physical lowering work.
+physical respecialization. A compact directory can be embedded
+in a copied record or captured region.
+
+#### Recursive and owned compact directories
+
+The v4 exact-sequence descriptor composes relative directories
+recursively, including paths inside records and active alternatives.
+The existing v3 fixed-capacity directory remains compatible. A
+recursive input directory uses an actual header of 4+2*n words
+for n elements and a payload bounded independently at each path.
+Shape inference observes actual extents bottom-up and chooses
+compact layouts when the physical extent warrants them. The
+parent charges the actual child header and payload, not the
+child's maximum physical size.
+
+Machine admission propagates the available span to every child.
+It establishes the count and header extent before reading directory
+offsets, checks the final payload boundary and each monotone span,
+then admits the child and checks its exact occupied extent.
+Host reconstruction uses the same recursive span conditions.
+Relative offsets therefore remain local to their own immutable
+region when copied or relocated. Record and choice field offsets
+still use their reserved field extents.
+
+Owned compact filter, bounded row map, concatenation, selection
+and index replacement construct new directories using the existing
+typed copy and stage machinery. Each output row is written at the
+current payload end, then its actual extent advances the next
+relative offset. The aggregate bound for fixed-coordinate inner
+rows is used when a row map cannot increase length. Otherwise
+the planner retains a conservative bound or the ordinary layout.
+Replacement reconstructs the directory in one traversal rather
+than shifting the immutable input. Fused producers continue to
+use one virtual row; materialized compact producers need not
+allocate a rectangle either.
+
+For a terminal owned directory, the existing lazy WASM tail can
+reserve its directory and grow payload pages only as they are
+written. Empty results admit the directory without fabricating
+payload. Result decoding and resident reclamation use the actual
+final offset rather than count times maximum stride. Allocation
+failure does not publish a partial result; the next admitted
+invocation can reuse the private workspace.
+
+On DE3, 128 outer rows of maximum length 128, with innermost
+maximum length 128 and 162 actual large integers, were processed
+using the rectangular and recursive compact routes. The nested
+sum arenas were 38112760 and 11876 bytes; the filter arenas were
+75925030 and 14922 bytes. A two-level row map over 152 actual
+integers used 628576 and 13352 bytes. Nine alternating machine-only
+WASM samples after three warmups gave middle recorded timings
+of 0.392/0.368 ms, 0.068/0.061 ms and 0.100/0.107 ms respectively.
+These workload-specific figures exclude packing and reconstruction;
+they show a memory benefit, not a universal speed advantage.
+Both routes produced identical exact results. In a separate
+terminal filter experiment over 2048 rows of eight large integers,
+the same growing artifact committed 327680 bytes for empty or
+sparse output and 655360 bytes for dense output. The resident
+executor reused the compiled specialization.
+
+The direct x86-64 and WASM harness verifies 14 additional
+declarations, nested directory corruption, relocated record and
+choice values, and compact owned transformations. The former
+65536-by-65536 impossible rectangle also works through an
+unfused compact route. Arbitrarily growing live mutable objects,
+native x86-64 page growth and variable-length record field
+placement remain separate physical lowering work.
 
 On DE3, 1024 outer rows with maximum length 1024 contained 1092
 actual integers (up to 127 magnitude bits). With the same input
