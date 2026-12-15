@@ -520,7 +520,8 @@ export function openNativeJournal(directory,{kind,identity,initial,autoCompact=f
       const cached=openingRetention;openingRetention=undefined;
       return cached?.head.revision===checkpointRevision()?cached:latestRetention();
     }}:{}),
-    openedRevision:expected-1,prefixDigest:(revision,options)=>nativeJournalPrefixDigest(commits,revision,options),
+    openedRevision:expected-1,prefixDigest:(revision,{reuseCommitted=false,...options}={})=>
+      nativeJournalPrefixDigest(commits,revision,{...options,committedSource:reuseCommitted?sourceReader:undefined}),
     installSourceProof(proof,expected){
       if(!["program-objects","agent-memory","evolution"].includes(kind))throw new Error("Unsupported journal source proof");
       const key=hashObject([proof,expected]),previous=sourceReader,previousIdentity=sourceProofIdentity;

@@ -306,3 +306,40 @@ test("published journal source proof authenticates packed frame headers and requ
   t.diagnostic(JSON.stringify({sourceBytes:captured.bytes,proofBytes:Buffer.byteLength(JSON.stringify(captured.proof)),
     firstDemandBytes:sparse.readBytes,verifiedBlocks:sparse.verifiedBlocks}));
 });
+
+test("extending a published source proof never authenticates unread corruption or seeds the physical hash cache",t=>{
+  const dir=fixture(t),config={kind:"program-objects",identity:"d".repeat(64),autoCompact:true,objectPages:true},
+    make=n=>({objects:Array.from({length:256},(_,i)=>{
+      const h=j=>createHash("sha256").update([n,i,j].join(":")).digest("hex");
+      return [h(0),{kind:"constant",data:h(1)+h(2)+h(3)+h(4)}];
+    })});
+  const writer=openNativeJournal(dir,{...config,initial:make(0)});
+  let head=writer.genesis;
+  for(let n=1;n<=size;n++)head=writer.append(head,make(n));
+  const first=writer.prefixDigest(size,{captureProof:true});
+  for(let n=size+1;n<=size*2;n++)head=writer.append(head,make(n));
+  const reader=openNativeJournal(dir,config),fingerprints=createNativeJournalFingerprintCache();
+  reader.installSourceProof(first.proof,{from:0,through:size,digest:first.digest});
+  const full=reader.prefixDigest(size*2),extended=reader.prefixDigest(size*2,
+    {captureProof:true,reuseCommitted:true,fingerprints});
+  assert.equal(extended.digest,full.digest);
+  assert.deepEqual(extended.proof,reader.prefixDigest(size*2,{captureProof:true}).proof);
+  assert.equal(extended.committedBytes,first.bytes);
+  assert.equal(extended.hashedBytes,full.bytes-first.bytes);
+  assert.equal(extended.committedFiles,first.physicalFiles);
+  assert.equal(fingerprints.size,full.physicalFiles-first.physicalFiles);
+  const packed=anchor(dir,1),original=readFileSync(packed),corrupt=Buffer.from(original);
+  corrupt[corrupt.length-1]^=1;writeFileSync(packed,corrupt);
+  const carried=reader.prefixDigest(size*2,{captureProof:true,reuseCommitted:true,fingerprints});
+  assert.deepEqual(carried.proof,extended.proof);
+  assert.equal(carried.digest,extended.digest);
+  assert.notEqual(reader.prefixDigest(size*2,{fingerprints}).digest,carried.digest);
+  reader.installSourceProof(carried.proof,{from:0,through:size*2,digest:carried.digest});
+  assert.throws(()=>reader.readObjectPage(size,255,256),/source block fingerprint mismatch/);
+  assert.deepEqual(reader.readObjectPage(size*2,255,256).objects,make(size*2).objects.slice(192));
+  writeFileSync(packed,Buffer.concat([original,Buffer.from([0])]));
+  assert.throws(()=>reader.prefixDigest(size*2,{reuseCommitted:true}),/committed slot representation/);
+  writeFileSync(packed,original);
+  assert.deepEqual(reader.readObjectPage(size,255,256).objects,make(size).objects.slice(192));
+  t.diagnostic(JSON.stringify({sourceBytes:full.bytes,oldBytes:extended.committedBytes,newBytes:extended.hashedBytes}));
+});

@@ -766,3 +766,39 @@ test("large-source checkpoint recovery authenticates only actual journal demand 
     assert.ok(store.storage().programIndex.recovery.verification.demand.verifiedBlocks>0);
   }finally{store.close();}
 });
+
+test("a new program checkpoint extends the previous source commitment without rehashing its prefix",t=>{
+  const dir=fixture(t),config={indexCheckpointMinRecords:32,sharedIndexMinObjects:1,
+    indexCheckpointMaxRatio:8,authenticatedSourceMinBytes:1};
+  const initial=build(dir,64);
+  let store=openNativeProgramJournal(dir,config);
+  try{
+    const old=store.storage().programIndex.recovery;
+    assert.equal(old.sourceMode,"committed");
+    for(let n=65;n<=96;n++){
+      const p=program(n%4+1);store.commit(n-1,p,receipt(n,p));
+    }
+  }finally{store.close();}
+  store=openNativeProgramJournal(dir,config);
+  try{
+    const recovery=store.storage().programIndex.recovery;
+    assert.equal(recovery.status,"created",JSON.stringify(recovery));
+    assert.equal(recovery.revision,96);
+    assert.ok(recovery.extension.committedBytes>0);
+    assert.ok(recovery.extension.hashedBytes>0);
+    assert.equal(recovery.extension.committedBytes+recovery.extension.hashedBytes,recovery.sourceBytes);
+    assert.equal(recovery.verification.hashedBytes,recovery.extension.hashedBytes);
+    assert.deepEqual(store.checkout(32).program,initial.history[32]);
+    assert.deepEqual(store.checkout(96).program,program(1));
+    t.diagnostic(JSON.stringify({extension:recovery.extension,verification:recovery.verification}));
+  }finally{store.close();}
+  store=openNativeProgramJournal(dir,config);
+  try{
+    const recovery=store.storage().programIndex.recovery;
+    assert.equal(recovery.status,"reused");
+    assert.equal(recovery.sourceMode,"demand");
+    assert.equal(recovery.verification.hashedBytes,0);
+    assert.deepEqual(store.checkout(64).program,initial.history[64]);
+    assert.deepEqual(store.checkout(96).program,program(1));
+  }finally{store.close();}
+});

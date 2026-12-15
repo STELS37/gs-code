@@ -193,43 +193,67 @@ const sourceProofSchema="gs-code/native-journal-source-pages-v1",sourceBlockByte
 const sourceHash=value=>typeof value==="string"&&/^[a-f0-9]{64}$/.test(value);
 const sourceNatural=n=>Number.isSafeInteger(n)&&n>=0;
 const sourceFail=message=>{throw new Error("Native journal source "+message);};
-export function nativeJournalPrefixDigest(directory,revision,{from=0,fingerprints,captureProof=false}={}){
+export function nativeJournalPrefixDigest(directory,revision,{from=0,fingerprints,captureProof=false,committedSource}={}){
   if(!sourceNatural(revision)||!sourceNatural(from)||from>revision)
     throw new Error("Invalid native journal digest revision");
-  const digest=createHash("sha256"),seen=new Map(),buffer=Buffer.allocUnsafe(sourceBlockBytes),
+  const digest=createHash("sha256"),seen=new Map(),scanned=new Map(),buffer=Buffer.allocUnsafe(sourceBlockBytes),
+    prior=committedSource?.from===from?committedSource:undefined,
     physicalIdentity=s=>inode(s)+":"+s.size+":"+s.mtimeNs+":"+s.ctimeNs+":"+s.birthtimeNs,
     proofFiles=captureProof?[]:undefined,proofRuns=captureProof?[]:undefined,proofIds=captureProof?new Map():undefined;
-  let bytes=0,hashedBytes=0,reusedFiles=0;
+  let bytes=0,hashedBytes=0,reusedFiles=0,committedFiles=0,committedBytes=0;
+  function addProof(file){
+    if(!proofFiles)return;
+    const id=proofIds.get(file.digest);
+    if(id!==undefined){
+      const other=proofFiles[id];
+      if(other.bytes!==file.bytes||other.blocks!==file.blocks)sourceFail("conflicting committed file proofs");
+      return;
+    }
+    proofIds.set(file.digest,proofFiles.length);proofFiles.push(file);
+  }
   for(let n=from;n<=revision;n++){
     const fd=openSync(path.join(directory,fileName(n)),"r");
     try{
       const s=fstatSync(fd,{bigint:true}),key=physicalIdentity(s),size=Number(s.size);
       if(!s.isFile()||!sourceNatural(size))sourceFail("invalid digest slot");
-      let value=seen.get(key);
-      if(value===undefined){
-        value=captureProof?undefined:fingerprints?.get(key);
-        if(value!==undefined)reusedFiles++;
-        else{
-          const h=createHash("sha256"),blocks=captureProof?Buffer.allocUnsafe(Math.ceil(size/sourceBlockBytes)*32):undefined;
-          for(let offset=0;offset<size;offset+=sourceBlockBytes){
-            const length=Math.min(sourceBlockBytes,size-offset);
-            for(let at=0;at<length;){
-              const count=readSync(fd,buffer,at,length-at,offset+at);
-              if(!count)sourceFail("representation changed during digest");at+=count;
+      const expected=prior?.descriptorAt(n);
+      let value;
+      if(expected){
+        // Carry forward the *expected* bytes of the earlier generation.
+        // This is not a statement that the current unread bytes are
+        // intact. In particular, never seed the physical fingerprint
+        // cache with this commitment. A changed old block must still
+        // fail its original proof when a consumer demands it.
+        if(size!==expected.bytes)sourceFail("digest mismatch: committed slot representation");
+        value=expected.digest;addProof(expected);
+        if(!seen.has(key)){committedFiles++;committedBytes+=size;}
+      }else{
+        value=scanned.get(key);
+        if(value===undefined){
+          value=captureProof?undefined:fingerprints?.get(key);
+          if(value!==undefined)reusedFiles++;
+          else{
+            const h=createHash("sha256"),blocks=captureProof?Buffer.allocUnsafe(Math.ceil(size/sourceBlockBytes)*32):undefined;
+            for(let offset=0;offset<size;offset+=sourceBlockBytes){
+              const length=Math.min(sourceBlockBytes,size-offset);
+              for(let at=0;at<length;){
+                const count=readSync(fd,buffer,at,length-at,offset+at);
+                if(!count)sourceFail("representation changed during digest");at+=count;
+              }
+              const chunk=buffer.subarray(0,length);h.update(chunk);
+              if(blocks)createHash("sha256").update(chunk).digest().copy(blocks,offset/sourceBlockBytes*32);
             }
-            const chunk=buffer.subarray(0,length);h.update(chunk);
-            if(blocks)createHash("sha256").update(chunk).digest().copy(blocks,offset/sourceBlockBytes*32);
+            value=h.digest("hex");hashedBytes+=size;
+            if(blocks)addProof({bytes:size,digest:value,blocks:blocks.toString("base64")});
           }
-          value=h.digest("hex");hashedBytes+=size;
-          if(blocks&&!proofIds.has(value)){
-            proofIds.set(value,proofFiles.length);
-            proofFiles.push({bytes:size,digest:value,blocks:blocks.toString("base64")});
-          }
+          fingerprints?.set(key,value);scanned.set(key,value);
         }
-        if(physicalIdentity(fstatSync(fd,{bigint:true}))!==key)
-          sourceFail("representation changed during digest");
-        fingerprints?.set(key,value);seen.set(key,value);bytes+=size;
       }
+      if(physicalIdentity(fstatSync(fd,{bigint:true}))!==key)
+        sourceFail("representation changed during digest");
+      const previous=seen.get(key);
+      if(previous!==undefined&&previous!==value)sourceFail("digest mismatch: conflicting shared inode");
+      if(previous===undefined){seen.set(key,value);bytes+=size;}
       digest.update(String(n)+":"+value+"\n");
       if(proofRuns){
         const id=proofIds.get(value),last=proofRuns.at(-1);
@@ -238,7 +262,7 @@ export function nativeJournalPrefixDigest(directory,revision,{from=0,fingerprint
     }finally{closeSync(fd);}
   }
   return {digest:digest.digest("hex"),physicalFiles:seen.size,bytes,
-    ...(fingerprints?{hashedBytes,reusedFiles}:{}),
+    ...(fingerprints||captureProof||prior?{hashedBytes,reusedFiles,committedFiles,committedBytes}:{}),
     ...(proofFiles?{proof:{schema:sourceProofSchema,from,through:revision,blockBytes:sourceBlockBytes,
       files:proofFiles,runs:proofRuns}}:{})};
 }
@@ -260,7 +284,8 @@ export function createNativeJournalSourceReader(directory,proof,{from,through,di
       sourceFail("invalid proof block directory");
     identities.add(file.digest);bytes+=file.bytes;
     if(!sourceNatural(bytes))sourceFail("proof byte overflow");
-    return {bytes:file.bytes,digest:file.digest,blocks};
+    return {bytes:file.bytes,digest:file.digest,blocks,
+      descriptor:Object.freeze({bytes:file.bytes,digest:file.digest,blocks:file.blocks})};
   });
   const ranges=[],hash=createHash("sha256");
   let at=from,nextFile=0,previous=-1;
@@ -325,6 +350,7 @@ export function createNativeJournalSourceReader(directory,proof,{from,through,di
     }};
   }
   return Object.freeze({from,through,digest,bytes,physicalFiles:files.length,open,
+    descriptorAt:revision=>fileFor(revision)?.descriptor,
     stats:()=>({from,through,files:files.length,ranges:ranges.length,sourceBytes:bytes,
       directoryBytes:files.reduce((n,file)=>n+file.blocks.length,0),
       cacheBytes:Array.from(cache.values()).reduce((n,block)=>n+block.length,0),readBytes,verifiedBlocks,reads,hits})});

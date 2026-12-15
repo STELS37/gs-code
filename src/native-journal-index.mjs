@@ -17,10 +17,12 @@ export function createNativeJournalIndexRecovery(journal,{schema,enabled=true,au
     !natural(throughRevision)||throughRevision<baseHead.revision||!natural(sourceProofMinBytes))
     fail("invalid checkpoint configuration");
   const base=baseHead.revision?{revision:baseHead.revision,recordHash:baseHead.recordHash}:undefined,
-    fingerprints=createNativeJournalFingerprintCache(),checks={passes:0,hashedBytes:0,reusedFiles:0},
-    physicalDigest=(revision,captureProof=false)=>{
-      const result=journal.prefixDigest(revision,{from:base?.revision??0,fingerprints,captureProof});
+    fingerprints=createNativeJournalFingerprintCache(),checks={passes:0,hashedBytes:0,reusedFiles:0,
+      committedFiles:0,committedBytes:0},
+    physicalDigest=(revision,captureProof=false,reuseCommitted=false)=>{
+      const result=journal.prefixDigest(revision,{from:base?.revision??0,fingerprints,captureProof,reuseCommitted});
       checks.passes++;checks.hashedBytes+=result.hashedBytes;checks.reusedFiles+=result.reusedFiles;
+      checks.committedFiles+=result.committedFiles??0;checks.committedBytes+=result.committedBytes??0;
       return result;
     },
     inGeneration=checkpoint=>checkpoint&&checkpoint.head.revision>=baseHead.revision&&
@@ -73,7 +75,7 @@ export function createNativeJournalIndexRecovery(journal,{schema,enabled=true,au
       if(inGeneration(checkpoint)){
         checkpointRevision=checkpoint.head.revision;
         const physical=restoreCheckpoint(checkpoint,restore);
-        head=checkpoint.head;restored={revision:checkpointRevision,digest:physical.digest};
+        head=checkpoint.head;restored={revision:checkpointRevision,digest:physical.digest,sourceMode:physical.sourceMode};
         status={status:"reused",revision:checkpointRevision,sourceBytes:physical.bytes,sourceFiles:physical.physicalFiles,
           sourceMode:physical.sourceMode};
       }
@@ -84,7 +86,7 @@ export function createNativeJournalIndexRecovery(journal,{schema,enabled=true,au
     const minimum=Math.max(minRecords,Math.ceil((baseRecords+head.revision-baseHead.revision)/2)),
       initialRetained=base&&!restored&&baseRecords+target-baseHead.revision>=minRecords;
     if((initialRetained||target>=head.revision+minimum)&&target>=head.revision&&target>(checkpointRevision??-1)){
-      try{source=physicalDigest(target,authenticateSource);}
+      try{source=physicalDigest(target,authenticateSource,restored?.sourceMode==="demand");}
       catch(error){status={...status,status:status?.status??"unavailable",maintenanceError:String(error.message??error)};}
     }
     return head;
@@ -98,11 +100,11 @@ export function createNativeJournalIndexRecovery(journal,{schema,enabled=true,au
       // Recheck its exact identity before certifying the replayed prefix.
       if(journal.read(0)?.recordHash!==journal.genesis.recordHash||
         base&&journal.read(base.revision)?.recordHash!==base.recordHash||
-        physicalDigest(target).digest!==captured.digest||
-        restored&&physicalDigest(restored.revision).digest!==restored.digest)
+        physicalDigest(target,false,!!captured.committedFiles).digest!==captured.digest||
+        restored&&physicalDigest(restored.revision,false,!!captured.committedFiles).digest!==restored.digest)
         fail("checkpoint source changed during replay");
       journal.sync();
-      const sourceProof=captured.bytes>=sourceProofMinBytes?captured.proof:undefined,
+      const sourceProof=captured.bytes>=sourceProofMinBytes||captured.committedFiles?captured.proof:undefined,
         envelope=rawBytes=>({schema,sourceDigest:captured.digest,rawBytes,...(base?{base}:{}),
           ...(sourceProof?{sourceProof}:{})});
       let raw,staged,payload,estimate;
@@ -133,7 +135,10 @@ export function createNativeJournalIndexRecovery(journal,{schema,enabled=true,au
         status={status:"created",revision:target,sourceBytes:captured.bytes,
           sourceFiles:captured.physicalFiles,checkpointBytes:journal.checkpointStorage().storedBytes,
           sourceMode:sourceProof?"committed":"full",
+          ...(captured.committedFiles?{extension:{committedFiles:captured.committedFiles,
+            committedBytes:captured.committedBytes,hashedBytes:captured.hashedBytes}}:{}),
           ...(staged?.metrics?{construction:staged.metrics}:{})};
+        if(sourceProof)journal.installSourceProof(sourceProof,{from:base?.revision??0,through:target,digest:captured.digest});
         if(staged&&adopt){
           const opened=published??shared.open(staged.descriptor,target);
           published=undefined;
