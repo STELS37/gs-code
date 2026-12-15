@@ -114,6 +114,98 @@ export function synthesizeObservedAffineFold(fn){
   }catch(error){if(!(error instanceof FoldBudget))throw error;}
 }
 
+// Specialize a verified, total additive offset in the existing integer
+// ring. Non-ring expressions (including lazy reads) are opaque atoms:
+// their alternatives are never pulled out or speculatively evaluated.
+// The result is a sparse linear combination of canonical row monomials.
+// Each monomial has a compact positional ABI and only its live captures.
+// Neither the requesting function nor its numerical coefficient belongs
+// to the moment's identity.
+const observedBasisPlans=new WeakMap();
+export function synthesizeObservedAdditiveBasis(fn,offset,captures){
+  if(!fn||fn.requires.length||fn.resultType!=="int"||!offset||offset.type!=="int"||
+    fn.parameters.length!==captures.length+3)return;
+  // Like the ordinary verified moment plan, a static proof may live
+  // with its immutable declaration. A canonical expanded expression
+  // must also agree, since callees can change independently. The plan
+  // contains only capture positions, never actual source objects.
+  const reusable=Object.isFrozen(fn)&&fn.parameters.slice(3).every(p=>p.type==="ints"),
+    canonical=shareNativeExpressionRoots([offset])[0],prior=reusable?observedBasisPlans.get(fn):undefined;
+  if(prior?.offset===canonical)return prior.plan;
+  const parameters=fn.parameters.map((p,i)=>({name:"$basis_"+i,type:p.type})),
+    slots=new Map(fn.parameters.map((p,i)=>[p.name,i])),
+    ring=new Set(["add","sub","mul","neg"]);
+  try{
+    const normalized=shareNativeExpressionRoots(mapNativeExpressionGraph([canonical],(e,args)=>{
+      if(e.op==="var"){
+        const at=slots.get(e.name);
+        if(at===undefined||at===0)throw new FoldBudget();
+        if(at>=3){
+          const v=captures[at-3];
+          if(e.type==="int"&&typeof v==="bigint")return literal(v);
+          if(e.type==="bool"&&typeof v==="boolean")return {op:"literal",type:"bool",value:v};
+        }
+        return {op:"var",type:e.type,name:parameters[at].name};
+      }
+      return args?{...e,args}:e;
+    }))[0];
+    const atoms=new Map(),visited=new Set(),pending=[normalized];
+    while(pending.length){
+      const e=pending.pop();if(visited.has(e))continue;visited.add(e);
+      if(visited.size>2048||e.type!=="int")throw new FoldBudget();
+      if(e.op==="literal")continue;
+      if(ring.has(e.op))pending.push(...e.args);
+      else atoms.set(e,nativeExpressionObjectHash(e));
+    }
+    if(atoms.size>64)return;
+    // Structural canonicalization precedes the ring proof, so atom
+    // ordering is independent of the consumer's source spelling.
+    const ordered=[...atoms].sort((a,b)=>a[1]<b[1]?-1:a[1]>b[1]?1:0).map(([e])=>e),
+      names=ordered.map((_,i)=>"$moment_"+i),
+      abstracted=new Map(ordered.map((e,i)=>[e,variable(names[i])]));
+    function abstract(e,depth=0){
+      if(abstracted.has(e))return abstracted.get(e);
+      if(depth>128)throw new FoldBudget();
+      const r=e.op==="literal"?e:{...e,args:e.args.map(a=>abstract(a,depth+1))};
+      abstracted.set(e,r);return r;
+    }
+    const terms=basisFor(names),source=terms(abstract(normalized));
+    if(source.length>32||source.some(t=>t.powers.some((p,i)=>i%2===1&&p>16)))return;
+    const rebuilt=termExpression(source,names);
+    if(!sameTerms(source,terms(rebuilt)))throw new Error("Invalid observed moment partition");
+    const byName=new Map(names.map((name,i)=>[name,ordered[i]])),components=[];
+    let constant=0n;
+    for(const term of source){
+      if(!term.powers.length){constant+=term.coefficient;continue;}
+      const unit=termExpression([{powers:term.powers,coefficient:1n}],names),
+        body=mapNativeExpressionGraph([unit],(e,args)=>
+          e.op==="var"?byName.get(e.name):args?{...e,args}:e)[0],
+        used=new Set();
+      mapNativeExpressionGraph([body],(e)=>{
+        if(e.op==="var")used.add(e.name);
+        return null;
+      });
+      const indices=parameters.slice(3).flatMap((p,i)=>used.has(p.name)?[i]:[]),
+        selected=parameters.slice(0,3).concat(indices.map(i=>parameters[i+3])),
+        compact=selected.map((p,i)=>({name:"$basis_"+i,type:p.type})),
+        renames=new Map(selected.map((p,i)=>[p.name,compact[i].name])),
+        expression=shareNativeExpressionRoots(mapNativeExpressionGraph([body],(e,args)=>
+          e.op==="var"?{...e,name:renames.get(e.name)}:args?{...e,args}:e))[0];
+      const identity="observed-moment-v1:"+nativeExpressionObjectHash(expression),
+        driverDependent=used.has(parameters[1].name),
+        indexed=used.has(parameters[2].name);
+      const prefix=!driverDependent&&!indices.length&&isNativeArithmeticRegion(expression)?
+        additivePolynomialRecurrence({parameters:compact,requires:[],resultType:"int",
+          body:op("add",variable(compact[0].name),expression)},{index:2,ignored:[1]}):undefined;
+      components.push(Object.freeze({identity,parameters:Object.freeze(compact.map(Object.freeze)),
+        captureIndices:Object.freeze(indices),coefficient:term.coefficient,offset:expression,indexed,driverDependent,prefix}));
+    }
+    const plan=Object.freeze({constant,components:Object.freeze(components)});
+    if(reusable)observedBasisPlans.set(fn,{offset:canonical,plan});
+    return plan;
+  }catch(error){if(!(error instanceof FoldBudget))throw error;}
+}
+
 // Refine the same verified affine coefficients into index-independent
 // and index-dependent pieces. The existing discrete-antiderivative
 // checker proves the prefix of the latter; no sampled identities.

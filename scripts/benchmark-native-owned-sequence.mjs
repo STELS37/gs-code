@@ -683,10 +683,22 @@ if(process.argv.includes("--observed-graph")&&!process.argv.includes("--observed
 if(process.argv.includes("--observed-graph")&&process.argv.includes("--observed-pull-multi-compare")){
   const option=name=>process.argv.find(a=>a.startsWith(name+"="))?.slice(name.length+1),
     n=Number(option("--observed-length")??65536),budgetMiB=Number(option("--observed-budget-mib")??48),
-    lawCompare=process.argv.includes("--observed-pull-law-compare"),rounds=Number(option("--observed-rounds")??3);
+    lawCompare=process.argv.includes("--observed-pull-law-compare"),
+    basisCompare=process.argv.includes("--observed-pull-basis-compare"),rounds=Number(option("--observed-rounds")??3);
+  if(lawCompare&&basisCompare)throw new Error("Choose one observed multi-root comparison");
   if(!Number.isSafeInteger(n)||n<4096||!Number.isFinite(budgetMiB)||budgetMiB<=0||!Number.isSafeInteger(rounds)||rounds<1)
     throw new Error("Invalid observed multi-root benchmark options");
-  const p=compileNative([
+  const weights=[[2,3,1,5],[-2,7,2,-7],[1,1,-1,9],[7,-4,3,11],[-5,11,4,-3],[13,-9,-2,1]],
+    changedWeights=weights.map(([a,b,c,d],i)=>[a+19+i,b-13-i,c+7,d-5]),
+    basisProgram=coefficients=>compileNative([
+      "fn gather(x:int,i:int,t:ints)->int=ints_get(t,x,-1);",
+      "fn lookup(s:ints,t:ints)->ints=map_ints(gather,s,t);",
+      ...coefficients.flatMap(([a,b,c,d],i)=>[
+        "fn basis_step_"+i+"(acc:int,v:int,j:int,t:ints)->int=acc+("+a+")*ints_get(t,v,0)*j+("+b+")*ints_get(t,v,0)+("+c+")*j*j+("+d+");",
+        "fn basis_root_"+i+"(s:ints,t:ints,u:ints)->int=fold(basis_step_"+i+",s,"+(i+7)+",lookup(t,u));"
+      ])
+    ].join("\n")),
+    p=basisCompare?basisProgram(weights):compileNative([
     "fn gather(x:int,i:int,t:ints)->int=ints_get(t,x,-1);",
     "fn lookup(s:ints,t:ints)->ints=map_ints(gather,s,t);",
     "fn step(a:int,v:int,i:int,t:ints)->int=a+ints_get(t,v,0)*i;",
@@ -696,7 +708,8 @@ if(process.argv.includes("--observed-graph")&&process.argv.includes("--observed-
     "fn peek(t:ints,u:ints,j:int)->int=ints_get(lookup(t,u),j,-7);",
     "fn compound(s:ints,t:ints,u:ints)->int=first(s,t,u)+ints_len(lookup(t,u));"
   ].join("\n")),opts={resources:false,maxMemoBytes:Math.floor(budgetMiB*1024*1024)};
-  for(const workload of lawCompare?["sparse-multi","dense-multi"]:["sparse-multi","dense-multi","dense-single"]){
+  const revised=basisCompare?basisProgram(changedWeights):undefined;
+  for(const workload of lawCompare||basisCompare?["sparse-multi","dense-multi"]:["sparse-multi","dense-multi","dense-single"]){
     const dense=workload!=="sparse-multi",multi=workload!=="dense-single",
       s=Array.from({length:n},(_,i)=>String(dense?i:i%512)),
       q=Array.from({length:n},(_,i)=>String(dense?i:i%512+256)),
@@ -704,16 +717,21 @@ if(process.argv.includes("--observed-graph")&&process.argv.includes("--observed-
       u=Array.from({length:n},(_,i)=>String(i%19-9)),
       req=(name,bindings,args={})=>({function:name,sequenceBindings:bindings,arguments:args}),
       first=req("first",{s:"s",t:"t",u:"u"}),
-      requests=multi?[req("peek",{t:"t",u:"u"},{j:17}),first,
+      requests=basisCompare?weights.map((_,i)=>req("basis_root_"+i,{s:"s",t:"t",u:"u"})):
+        multi?[req("peek",{t:"t",u:"u"},{j:17}),first,
         req("second",{s:"q",t:"t",u:"u"}),req("compound",{s:"s",t:"t",u:"u"})]:[first],
-      routes=multi?(lawCompare?
+      routes=basisCompare?[["read-law",{observedPullMoments:false}],["basis",{}]]:multi?(lawCompare?
         [["aligned",{observedPullReadLaws:false}],["read-law",{}]]:
         [["eager",{observedPull:false}],["shared",{observedPullAligned:false}],["aligned",{}]]):
         [["first-hit",{observedPullAdaptive:false}],["adaptive",{}]],
       samples=Object.fromEntries(routes.map(([name])=>[name,[]]));
-    function expected(state){
-      const get=i=>BigInt(state.u[Number(state.t[i])]??-1),
-        a=state.s.reduce((a,v,i)=>a+get(Number(v))*BigInt(i),7n);
+    function expected(state,coefficients=weights){
+      const get=i=>BigInt(state.u[Number(state.t[i])]??-1);
+      if(basisCompare)return coefficients.map(([a,b,c,d],i)=>state.s.reduce((sum,x,j)=>{
+        const v=get(Number(x)),at=BigInt(j);
+        return sum+BigInt(a)*v*at+BigInt(b)*v+BigInt(c)*at*at+BigInt(d);
+      },BigInt(i+7)));
+      const a=state.s.reduce((a,v,i)=>a+get(Number(v))*BigInt(i),7n);
       if(!multi)return [a];
       const b=state.q.reduce((a,v,i)=>a+get(Number(v))*BigInt(i+1),11n);
       return [get(17),a,b,a+BigInt(state.t.length)];
@@ -721,8 +739,8 @@ if(process.argv.includes("--observed-graph")&&process.argv.includes("--observed-
     function trial(config){
       const state={s:s.slice(),q:q.slice(),t:t.slice(),u:u.slice()},
         d=createNativeRevisionDemand({...opts,...config});
-      const stats=r=>{
-        assert.deepEqual(r.value.epochs[0].values,expected(state));
+      const stats=(r,coefficients)=>{
+        assert.deepEqual(r.value.epochs[0].values,expected(state,coefficients));
         const e=r.value.epochs[0].execution;
         return {ms:r.ms,rows:e.observedPullProjectedRows,folds:e.observedPullFolds,foldHits:e.observedPullFoldHits,
           sourceReads:e.observedPhysicalReads,sharedHits:e.observedPullSharedHits,steps:e.observedStepEvaluations,
@@ -733,6 +751,9 @@ if(process.argv.includes("--observed-graph")&&process.argv.includes("--observed-
           lawLeaves:e.observedPullLawSharedLeaves,lawRows:e.observedPullLawSharedRows,
           lawComparedRows:e.observedPullLawComparedRows,validationHits:e.observedPullEvidenceValidationHits,
           observedReads:e.observedReads,evidenceReplays:e.observedPullEvidenceReplays,
+          directRows:e.observedDirectRows,basisRows:e.observedPullBasisRows,basisTerms:e.observedPullBasisTerms,
+          basisConsumers:e.observedPullBasisConsumers,basisPrefixes:e.observedPullBasisPrefixes,
+          basisCombinations:e.observedPullBasisCombinations,
           memoBytes:e.observedPullMemoBytes,probationBytes:e.observedPullProbationBytes,
           workspaceBytes:e.observedPullWorkspaceBytes,skippedAdmissions:e.observedPullMemoSkips,
           retainedBytes:r.value.execution.retainedBytes};
@@ -745,14 +766,17 @@ if(process.argv.includes("--observed-graph")&&process.argv.includes("--observed-
         const unused=stats(r),next=r.value.sequenceRevision;
         state.u[17]="99";
         r=time(()=>d.run(p,requests,{baseSequenceRevision:next,deltas:[{u:{length:n,edits:[[17,1,["99"]]]}}]}));
-        const used=stats(r),once=stats(time(()=>runNativeSequenceDemand(p,requests,{initial:state},{...opts,...config})));
-        return {cold,unused,used,once};
+        const used=stats(r);
+        const coefficients=basisCompare?stats(time(()=>d.run(revised,requests,{baseSequenceRevision:r.value.sequenceRevision})),changedWeights):undefined;
+        const once=stats(time(()=>runNativeSequenceDemand(p,requests,{initial:state},{...opts,...config})));
+        return {cold,unused,used,once,...(coefficients?{coefficients}:{})};
       }finally{d.close();}
     }
     for(let round=0;round<rounds;round++)
       for(const [name,config] of round%2?routes.slice().reverse():routes)samples[name].push(trial(config));
     const results=Object.fromEntries(Object.entries(samples).map(([name,rows])=>[name,
-      Object.fromEntries(["cold","unused","used","once"].map(k=>[k,{...rows[0][k],ms:median(rows.map(r=>r[k].ms))}]))]));
-    console.log(JSON.stringify({workload:"observed-"+workload,length:n,requests:requests.length,budgetMiB,rounds,results,checked:true}));
+      Object.fromEntries((basisCompare?["cold","unused","used","coefficients","once"]:["cold","unused","used","once"])
+        .map(k=>[k,{...rows[0][k],ms:median(rows.map(r=>r[k].ms))}]))]));
+    console.log(JSON.stringify({workload:"observed-"+(basisCompare?"basis-":"")+workload,length:n,requests:requests.length,budgetMiB,rounds,results,checked:true}));
   }
 }

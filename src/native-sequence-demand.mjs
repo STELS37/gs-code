@@ -8,7 +8,7 @@ import {countedFoldRecurrence} from "./native-recurrence-state.mjs";
 import {recurrencePolynomialTerms} from "./native-recurrence.mjs";
 import {specializeNativeMoments,specializeNativeOrdinalStream,addNativeMomentPoint as addMomentPoint} from "./native-polynomial-demand.mjs";
 import {tryNativeResidentAlgebraicGraph,nativeJointMomentCandidate} from "./native-dense-fusion.mjs";
-import {synthesizeAffineFold,synthesizeObservedAffineFold,synthesizeAffineIndexPlan,translateNativeMoments,translateAffinePolynomial,affineFoldFactor,summarizeAffineFold,composeAffineTransfers,applyAffineTransfer} from "./native-fold-synthesis.mjs";
+import {synthesizeAffineFold,synthesizeObservedAffineFold,synthesizeObservedAdditiveBasis,synthesizeAffineIndexPlan,translateNativeMoments,translateAffinePolynomial,affineFoldFactor,summarizeAffineFold,composeAffineTransfers,applyAffineTransfer} from "./native-fold-synthesis.mjs";
 import {synthesizeVectorFold,summarizeVectorFold,applyVectorFold} from "./native-vector-fold.mjs";
 import {evaluateExactMatrixRows,identityExactMatrix,multiplyExactMatrices} from "./native-exact-matrix.mjs";
 import {mapNativeExpressionGraph} from "./native-expression-graph.mjs";
@@ -316,6 +316,8 @@ const counters=()=>({foldDemands:0,summaryHits:0,summaryBuilds:0,updatedSummarie
   observedPullRowWorkspaceBytes:0,observedPullEvidenceShares:0,observedPullTransferShares:0,
   observedPullLawSharedLeaves:0,observedPullLawSharedRows:0,observedPullLawComparedRows:0,
   observedPullEvidenceValidationHits:0,
+  observedPullBasisConsumers:0,observedPullBasisTerms:0,observedPullBasisCombinations:0,
+  observedPullBasisRows:0,observedPullBasisGroups:0,observedPullBasisPrefixes:0,
   residentStreamDemands:0,residentStreamGroups:0,residentStreamProducerStages:0,
   residentStreamInputReads:0,residentStreamStageEvaluations:0,residentStreamSinkEvaluations:0,
   residentStreamEvaluatedBlocks:0,residentStreamEvaluatedRows:0,residentStreamReusedBlocks:0,
@@ -330,7 +332,7 @@ const counters=()=>({foldDemands:0,summaryHits:0,summaryBuilds:0,updatedSummarie
   keyedFoldIndexHits:0,keyedFoldLoadedCells:0,keyedFoldLoadedBlocks:0,keyedFoldAffectedKeys:0,
   keyedFoldRetentionMisses:0});
 
-export function createNativeSequenceExecution(scope,{incremental=true,initialRevision=0,retainHistory=false,jointMoments=true,observedBlocks=true,residentStreams=true,observedScalarPlans=true,observedPull=true,observedPullAdaptive=true,observedPullAligned=true,observedPullReadLaws=true,positionalGuards=true,alignedStreams=true,observedFilters=true,keyedFolds=true}={}){
+export function createNativeSequenceExecution(scope,{incremental=true,initialRevision=0,retainHistory=false,jointMoments=true,observedBlocks=true,residentStreams=true,observedScalarPlans=true,observedPull=true,observedPullAdaptive=true,observedPullAligned=true,observedPullReadLaws=true,observedPullMoments=true,positionalGuards=true,alignedStreams=true,observedFilters=true,keyedFolds=true}={}){
   let committed,serial=0,nextSource=0,nextNode=0,nextNamespace=0,closed=false,lineageBytes=0;
   const nodeIds=new WeakMap(),lineage=[],sharedReadRelations=new WeakSet();
   // Store only sparse changed values, never old input roots or programs.
@@ -505,7 +507,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
     // for each successful block transfer. Internal summaries retain
     // compact coverage, leaves retain exact values. No previous source
     // roots, reverse-index side database or speculative results survive.
-    const observedPlans=new Map(),scalarPlans=new Map();
+    const observedPlans=new Map(),scalarPlans=new Map(),observedMomentIdentity=Symbol("observed-moment");
     const singleSnapshot=observedScalarPlans&&!retainHistory&&deltas.length===0&&requests.length===1;
     function scalarPlan(fn,term){
       if(!observedScalarPlans)return;
@@ -974,7 +976,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
       return cursor===token?coverage.ranges:null;
     }
     function observedBlockContext(fn,captures,first,mode,indexed,pull){
-      const captured=new Map(),byId=new Map(),graph=[],views=new Map();
+      const implementation=fn[observedMomentIdentity],captured=new Map(),byId=new Map(),graph=[],views=new Map();
       function bind(v,type){
         if(type!=="ints")return [type,encodeNativeValue(v)];
         const projection=pull?.nodes.get(v);
@@ -992,13 +994,13 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
         return ["source",source.id];
       }
       const binding=captures.map((v,i)=>bind(v,fn.parameters[i+first].type));
-      if(!captured.size||binding.some(v=>v===null))return;
+      if((!captured.size&&!implementation)||binding.some(v=>v===null))return;
       const limit=Math.min(64*1024,Math.floor(scope.budget/8));
       if(limit<512)return;
       // A complete semantic namespace is retained once in the existing
       // bounded summary table, rather than embedded in every block key.
       // An evicted namespace is assigned a fresh never-recycled ID.
-      const namespace="observed-namespace:"+JSON.stringify([scope.implementation(fn.name),binding,mode,
+      const namespace="observed-namespace:"+JSON.stringify([implementation??scope.implementation(fn.name),binding,mode,
         ...(graph.length?[graph]:[])]),work={};
       if(2*namespace.length+256>limit)return;
       let namespaceId=scope.summary.get(namespace);
@@ -1295,11 +1297,16 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
               const A=plan.affine.unitMultiplier?1n:compiled?multiplier(slots,observer):term(plan.affine.multiplier),
                 B=compiled?offset(slots,observer):term(plan.affine.offset);
               if(repair){transfer.offset+=B-rows[j];rows[j]=B;}
-              else{transfer={multiplier:A*transfer.multiplier,offset:A*transfer.offset+B};if(rows)rows.push(B);}
+              else{
+                if(plan.affine.unitMultiplier)transfer.offset+=B;
+                else transfer={multiplier:A*transfer.multiplier,offset:A*transfer.offset+B};
+                if(rows)rows.push(B);
+              }
             }else{
               if(compiled){slots[0]=state;state=transition(slots,observer);}
               else{env.set(a,state);state=term(plan.body);}
             }
+            return true;
           },
           finish(shared){
             try{return {output:plan.affine?transfer:state,...(context?context.finish(rows,shared):{facts})};}
@@ -1354,23 +1361,100 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
     // are shared. Partial spans retain an exact local coordinate key.
     function executeAlignedPull(group,pull){
       group.started=true;
-      const columns=[],columnIds=new Map(),work={},transfers=new Map(),
+      const columns=[],columnIds=new Map(),work={},originals=new Map(),
         readLaw=observedPullReadLaws?createNativeObservedReadLaws():undefined;
       for(const sink of group.sinks){
-        const {input,step,seed,captures,plan}=sink,
+        const {input,step,captures}=sink,
           identity=JSON.stringify([scope.implementation(step.name),[input,...captures].map(pull.identity)]);
-        const known=transfers.get(identity);
+        const known=originals.get(identity);
         if(known){known.sinks.push(sink);metrics.observedPullTransferShares++;continue;}
+        originals.set(identity,{...sink,sinks:[sink]});
+      }
+      const selected=new Set(),basis=[],recipes=[];
+      if(observedPullMoments){
+        const moments=new Map(),candidates=[],parents=new Map(),owners=new Map();
+        function find(d){
+          let root=d;
+          while(parents.get(root)!==root)root=parents.get(root);
+          while(d!==root){const next=parents.get(d);parents.set(d,root);d=next;}
+          return root;
+        }
+        // A coefficient-free moment is identified by its exact value
+        // expression and admitted sources. Driver-independent moments
+        // have only the shared ordinal domain; one existing immutable
+        // driver supplies its block geometry, never another array.
+        for(const d of originals.values()){
+          if(!d.plan.affine.unitMultiplier)continue;
+          const partition=synthesizeObservedAdditiveBasis(d.step,d.plan.affine.offset,d.captures);
+          if(!partition)continue;
+          const terms=[];
+          let prefix=partition.constant*BigInt(d.input.length),prefixes=0,valid=true;
+          for(const term of partition.components){
+            const step={name:term.identity,[observedMomentIdentity]:term.identity,
+              parameters:term.parameters,resultType:"int",requires:[],body:term.offset};
+            if(term.prefix){
+              const run=scalarPlan(step,term.prefix.numerator);
+              if(run){
+                prefix+=term.coefficient*(run([0n,0n,BigInt(d.input.length)])/term.prefix.denominator);
+                prefixes++;continue;
+              }
+            }
+            const captures=term.captureIndices.map(i=>d.captures[i]),
+              driver=term.driverDependent?pull.identity(d.input):["ordinal-domain",d.input.length],
+              key=JSON.stringify([term.identity,driver,captures.map(pull.identity)]);
+            let moment=moments.get(key);
+            if(!moment){
+              const plan={body:term.offset,indexed:term.indexed,affine:{unitMultiplier:true,offset:term.offset}};
+              if(!scalarPlan(step,term.offset)){valid=false;break;}
+              moment={input:d.input,step,plan,seed:0n,captures,sinks:[],basis:true};
+              moments.set(key,moment);
+            }
+            terms.push({moment,coefficient:term.coefficient});
+          }
+          if(!valid)continue;
+          const recipe={d,prefix,prefixes,terms};
+          candidates.push(recipe);parents.set(recipe,recipe);
+          for(const {moment} of terms){
+            const owner=owners.get(moment);
+            if(owner){
+              const a=find(recipe),b=find(owner);
+              if(a!==b)parents.set(a,b);
+            }else owners.set(moment,recipe);
+          }
+        }
+        const families=new Map();
+        for(const recipe of candidates){
+          const root=find(recipe);
+          let family=families.get(root);
+          if(!family){family={recipes:[],moments:new Set()};families.set(root,family);}
+          family.recipes.push(recipe);
+          for(const {moment} of recipe.terms)family.moments.add(moment);
+        }
+        for(const family of families.values()){
+          // The partition is chosen before observing any cells. A
+          // connected family must reduce the number of row laws, or
+          // the original aligned route remains the cheaper default.
+          if(family.moments.size>=family.recipes.length)continue;
+          for(const recipe of family.recipes){
+            selected.add(recipe.d);metrics.observedPullBasisPrefixes+=recipe.prefixes;
+          }
+          basis.push(...family.moments);recipes.push(...family.recipes);
+          metrics.observedPullBasisGroups++;
+          metrics.observedPullBasisConsumers+=family.recipes.length;
+          metrics.observedPullBasisTerms+=family.moments.size;
+        }
+      }
+      const transfers=new Map();
+      for(const d of [...originals.values()].filter(d=>!selected.has(d)).concat(basis)){
+        const {input,step,seed,captures,plan}=d;
         let column=columnIds.get(input);
         if(column===undefined){column=columns.length;columnIds.set(input,column);columns.push(input);}
         const kernel=observedFoldKernel(step,seed,captures,plan,observedFoldContext(step,captures,plan,pull),pull);
         const law=kernel.context&&readLaw?.(plan.affine.unitMultiplier?[plan.affine.offset]:
           [plan.affine.multiplier,plan.affine.offset],step.parameters,
           [["seed",pull.identity(seed)],["driver"],["ordinal"],...captures.map(pull.identity)]);
-        // Identical admitted captures also imply the same source
-        // namespace and observation budget in both recorders.
         const relation=law===undefined||!kernel.context?undefined:JSON.stringify([law.key,captures.map(pull.identity)]);
-        transfers.set(identity,{sinks:[sink],kernel,columns:[column],relation,readVaries:law?.varies});
+        transfers.set(d,{sinks:d.sinks,kernel,columns:[column],relation,readVaries:law?.varies,basis:d.basis});
       }
       const demands=[...transfers.values()],lawCounts=new Map();
       for(const d of demands)if(d.relation!==undefined)lawCounts.set(d.relation,(lawCounts.get(d.relation)??0)+1);
@@ -1425,7 +1509,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
         }
       }
       try{
-        const results=reduceNativeAlignedSequenceBlocks(columns,0,group.length,demands,{
+        const results=demands.length?reduceNativeAlignedSequenceBlocks(columns,0,group.length,demands,{
           empty:d=>d.kernel.empty(),
           read(d,[view],count,index){
             // The aligned storage traversal delivers this exact view
@@ -1449,7 +1533,10 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
               for(let j=0;j<count;j++){
                 if(shared){shared.cells.clear();shared.bytes=0;shared.serial=++pull.rowSerial;}
                 const at=BigInt(index+j);
-                for(const {column,block} of live)block.step(column.values[column.offset+j*column.stride],j,at);
+                for(const {d,column,block} of live){
+                  const ran=block.step(column.values[column.offset+j*column.stride],j,at);
+                  if(d.basis&&ran)metrics.observedPullBasisRows++;
+                }
               }
               const results=new Map();
               for(const {d,block,leader} of live)results.set(d,block.finish(leader?results.get(leader.d):undefined));
@@ -1460,7 +1547,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
               sharedEvidence.leaf.clear();pull.row=undefined;
             }
           }
-        },work);
+        },work):new Map();
         metrics.observedPullAlignedGroups++;metrics.observedPullAlignedSinks+=group.sinks.length;
         metrics.observedPullAlignedRows+=work.evaluatedElements??0;
         metrics.observedPullAlignedDriverReads+=work.sourceReads??0;
@@ -1469,6 +1556,16 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
           const transfer=results.get(d).output;
           for(const sink of d.sinks)sink.pending=applyAffineTransfer(transfer,sink.seed);
           metrics.observedPullFolds++;
+        }
+        // The linear combination belongs to the requesting scalar,
+        // not to a separate retained result or a per-row evaluation.
+        for(const {d,prefix,terms} of recipes){
+          let total=prefix;
+          for(const {moment,coefficient} of terms){
+            total+=coefficient*results.get(transfers.get(moment)).output.offset;
+            metrics.observedPullBasisCombinations++;
+          }
+          for(const sink of d.sinks)sink.pending=sink.seed+total;
         }
       }finally{pull.alignedEvidence=undefined;closeRow?.();}
     }
