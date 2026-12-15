@@ -5218,6 +5218,31 @@ positions, including repeated blocks, moves, duplicates and failed
 body admission. These are membership-work counts, not measurements
 of total runtime or total I/O.
 
+### Physical frame reclamation and composed historical audit
+
+Physical packing now distinguishes frames present in an inode from the
+logical block names actually pointing to it. After unlinking unreachable
+names, compaction groups the surviving ownership of each affected inode,
+reuses its compressed frames, independently verifies the reconstructed
+pack and atomically replaces the live names. An interrupted repacking can
+leave overlapping physical frames; the next pass converges by actual
+name ownership rather than copying all frames again. The economic guard
+compares unique physical allocated bytes and stored bytes. A 24-frame
+experiment retained three exact blocks and reduced allocation from
+110,592 to 16,384 bytes. Reclamation-disabled mode preserves every
+extant logical name. See test/native-state-pack-reclamation.test.mjs.
+
+Content-anchor verification now composes a certificate for each
+immutable directory from its children's terminal-boundary evidence.
+Only the final child may end without an anchor. A cold history traversal
+checks each distinct block once, including recursive typed values;
+a memoized short terminal cannot be reused as an internal boundary.
+On 21 roots of a 65,536-integer sequence, cold reads fell from 388 to
+164 blocks, requested bytes from 1,724,974 to 765,017 and decoded
+cells from 145,232 to 72,616. These are deterministic work counts,
+not a claim of the same wall-clock speedup. See
+test/native-state-audit.test.mjs.
+
 Explicit flat reads, whole-value invariants, arbitrary edits and
 initial unordered membership construction can still require full
 materialization. Maintenance currently traces all retained history;
