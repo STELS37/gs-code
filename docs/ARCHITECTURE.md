@@ -4707,6 +4707,67 @@ as the optional fifth argument for a paired comparison. These
 measurements exclude surface setup, readback, comparisons and display,
 except that the hidden-edit measurement includes the set operation.
 
+Visible composition identity extends shared raster facts beyond
+structural equivalence. After a structural frame miss with a partial
+opaque candidate, the renderer constructs a tile-local program of
+surviving material contributions. Each sample observes an ordered
+stack of materials from the top layer down to the first opaque
+contribution, or to the background if the stack is not sealed.
+Exact sample spans, not geometric bounds, determine the stack.
+Its canonical representation is a DAG of parent/material transitions
+numbered by the first row-major observation of each stack, followed
+by runs of stack identities and bands of identical rows. Material
+identity includes effective opacity and the exact tile-local gradient
+phase. Disjoint source order and different geometric subdivisions
+disappear from the identity, whereas overlapping translucent order,
+multiplicity, uncovered background and fractional gaps remain
+observable. A rectangular support needs analysis only between row
+boundaries at its edges; arbitrary contours retain exact scanlines.
+No color evaluation or rasterization is needed to adopt an existing
+visible frame. The adopted immutable fact does not transfer the
+source scene's ranks or invalidation witnesses.
+
+Structural frame lookup remains the first and cheaper route. A new
+visible identity is optional and its temporary construction and key
+admission are bounded by the shared fact budget and tile size.
+Exceeding that budget defers the additional identity rather than
+changing the rendering semantics. The existing shared resource
+coordinator accounts for both keys and deduplicates their frame
+payload. Canonical hits do not create additional structural aliases
+for hidden scene variations. The canonical program is sufficient
+to prove equal samples, not a complete decision procedure for all
+different material programs that happen to produce the same RGBA8
+values after rounding.
+
+The DE3 visible-effect experiment used 20 independent 192-by-128
+surfaces and seven paired trials against ff0e335. Six translucent
+gradient layers, changing hidden objects and different subdivisions
+of partially opaque covers produced the same visible composition.
+After a single seed scene, all 480 tiles were reused; previous
+rasterization processed 491,520 pixels and 4,270,080 sample
+contributions, whereas the new renderer processed none. Median
+aggregate flush time was 272.37 versus 13.38 ms (20.36 times).
+Scene setup plus flush was 375.88 versus 96.42 ms (3.90 times).
+Estimated shared fact residency was 1,582,258 versus 1,296,046
+bytes. The structural-identical control retained 480 fast frame
+hits; flush time was 3.23 versus 1.97 ms. The control with changing
+visible gradients retained zero frame hits in both implementations,
+with flush times 278.04 versus 276.90 ms and estimated shared fact
+residency 3,741,438 versus 4,027,818 bytes. These results measure
+the specified workload, not a universal acceleration, and expose
+the memory cost of additional identities when visible results vary.
+
+Reproduce with:
+
+~~~sh
+node scripts/benchmark-native-raster.mjs --visible-effects 20 7
+~~~
+
+Pass a temporary module from ff0e335 with imports relative to src
+as the optional fifth argument for a paired comparison. Setup and
+flush are separately timed; reference generation, readback,
+comparisons, display and encoding are excluded.
+
 ### Semantic materials
 
 A primitive declares either an RGB color or a linear gradient with

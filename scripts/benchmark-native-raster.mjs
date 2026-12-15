@@ -165,7 +165,66 @@ async function partialEffects(){
     baseline:baselinePath??null,results,parity:"byte-identical RGBA",
     scope:"Cold independent surfaces without shared facts; scene setup, readback and comparisons excluded. Hidden edits include set and flush. Nominal samples count the visible primitive coverage before partial liveness, after any complete overwrite. Constant tile shortcuts do not write scratch samples."},null,2));
 }
-if(process.argv[2]==="--partial-effects")await partialEffects();
+async function visibleEffects(){
+  const count=Number(process.argv[3]??20),trials=Number(process.argv[4]??7),baselinePath=process.argv[5];
+  if(!Number.isSafeInteger(count)||count<1||!Number.isSafeInteger(trials)||trials<1)
+    throw new Error("Expected positive scene and paired trial counts");
+  const baseline=baselinePath?await import(pathToFileURL(resolve(baselinePath)).href):current;
+  const w=192,h=128,rect=(coords,color,extra={})=>({kind:"rect",coords,color,visible:true,...extra});
+  const rgb=n=>"#"+(n%0x1000000).toString(16).padStart(6,"0");
+  function make(module,pool,mode,index){
+    const i=mode==="identical"?0:index,
+      s=module.createNativeRasterSurface({width:w,height:h,sharedFacts:pool});
+    for(let j=0;j<6;j++)s.set("layer"+j,{kind:"rect",coords:[0,0,w,h],visible:true,opacity:135+j*16,
+      gradient:{coords:j%2?[w,0,0,h]:[0,0,w,h],from:"#165899",
+        to:mode==="changed"&&j===5?rgb(0x813700+i*619):"#f1a04b"}});
+    for(let y=0;y<h;y+=32)for(let x=0;x<w;x+=32){
+      const id=x+":"+y;
+      s.set("hidden"+id,rect([x+5+i%3,y+5,x+23,y+25],rgb(0x13579b+i*1231+x*7+y),{opacity:130+i%100}));
+      if(i%2){
+        s.set("left"+id,rect([x+2,y+2,x+16,y+30],"#396a86"));
+        s.set("right"+id,rect([x+16,y+2,x+30,y+30],"#396a86"));
+      }else s.set("cover"+id,rect([x+2,y+2,x+30,y+30],"#396a86"));
+    }
+    return s;
+  }
+  function measure(module,mode,expected){
+    const pool=module.createNativeRasterFactPool({resources:false});
+    let setupMs=0,flushMs=0,pixels=0,samples=0,visits=0,hits=0,visibleHits=0,visibleRows=0;
+    try{
+      const seed=make(module,pool,mode,0);seed.flush();assert.deepEqual(seed.pixels(),expected[0]);
+      for(let i=1;i<=count;i++){
+        const start=performance.now(),s=make(module,pool,mode,i),ready=performance.now(),r=s.flush();
+        setupMs+=ready-start;flushMs+=performance.now()-ready;
+        pixels+=r.pixels;samples+=r.sampleWrites??0;visits+=r.shapeVisits;hits+=r.sharedFrameHits;
+        visibleHits+=r.sharedVisibleFrameHits??0;visibleRows+=r.visibleRowsAnalysed??0;
+        assert.deepEqual(s.pixels(),expected[i]);
+      }
+      return {setupMs,flushMs,totalMs:setupMs+flushMs,pixels,samples,visits,hits,visibleHits,visibleRows,
+        sharedEstimatedBytes:pool.stats().estimatedBytes};
+    }finally{pool.close();}
+  }
+  const results=[];
+  for(const mode of ["equivalent","identical","changed"]){
+    const expected=Array.from({length:count+1},(_,i)=>{
+      const s=make(baseline,false,mode,mode==="changed"?i:0);s.flush();return s.pixels();
+    }),a=[],b=[];
+    for(let i=0;i<trials;i++){
+      if(!baselinePath)b.push(measure(current,mode,expected));
+      else if(i%2){b.push(measure(current,mode,expected));a.push(measure(baseline,mode,expected));}
+      else{a.push(measure(baseline,mode,expected));b.push(measure(current,mode,expected));}
+    }
+    const report=rows=>rows.length?{...rows[0],setupMs:median(rows.map(r=>r.setupMs)),flushMs:median(rows.map(r=>r.flushMs)),
+      totalMs:median(rows.map(r=>r.totalMs))}:null;
+    const before=report(a),after=report(b);
+    results.push({mode,before,after,flushRatio:before?before.flushMs/after.flushMs:null,totalRatio:before?before.totalMs/after.totalMs:null});
+  }
+  console.log(JSON.stringify({width:w,height:h,independentScenes:count,pairedTrials:trials,baseline:baselinePath??null,results,
+    parity:"byte-identical RGBA against independently rendered reference scenes",
+    scope:"Shared fact pool seeded once; separately timed surface setup and flush. Reference generation, readback, comparisons, display and encoding excluded."},null,2));
+}
+if(process.argv[2]==="--visible-effects")await visibleEffects();
+else if(process.argv[2]==="--partial-effects")await partialEffects();
 else if(["--shared-effects","--collective-effects"].includes(process.argv[2]))await sharedEffects();
 else{
 const rounds=Number(process.argv[2]??100);

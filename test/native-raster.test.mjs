@@ -832,3 +832,108 @@ test("edits wholly inside a partial opaque rectangle need no raster work; exposu
   del("hidden");assert.equal(check().pixels,0);
   del("cover");assert.ok(check().pixels>0);
 });
+
+test("visible composition identifies different hidden programs, subdivisions and disjoint order",async()=>{
+  const {createNativeRasterFactPool}=await import("../src/native-raster.mjs");
+  const pool=createNativeRasterFactPool({resources:false}),w=32,h=32,
+    make=()=>createNativeRasterSurface({width:w,height:h,sharedFacts:pool});
+  const gradient={kind:"rect",coords:[0,0,w,h],visible:true,opacity:190,
+    gradient:{coords:[0,0,w,h],from:"#173a91",to:"#d3a142"}},
+    base=rect([0,0,w,h],"#15283b"),
+    cover=rect([4,3,28,29],"#437a91"),
+    top1=rect([0,0,16,7],"#db7351a0"),top2=rect([16,0,32,7],"#2975bb90"),
+    hidden=rect([6,5,26,25],"#d22988");
+  function populate(surface,commands){
+    for(const [i,c] of commands.entries())surface.set("shape"+i,c);
+    const r=surface.flush();
+    assert.deepEqual(surface.pixels(),reference(w,h,commands));
+    return r;
+  }
+  try{
+    const a=make(),first=[base,gradient,hidden,cover,top1,top2];
+    assert.equal(populate(a,first).visibleIdentityBuilds,1);
+    const b=make(),parts=[base,gradient,
+      {kind:"ellipse",coords:[8,6,25,26],visible:true,color:"#11223380"},
+      rect([6,7,20,27],"#ffc0019a"),
+      rect([4,3,16,29],"#437a91"),rect([16,3,28,29],"#437a91"),top2,top1];
+    const hit=populate(b,parts);
+    assert.equal(hit.sharedVisibleFrameHits,1);assert.equal(hit.pixels,0);
+    assert.equal(hit.sampleWrites,0);assert.deepEqual(b.pixels(),a.pixels());
+    // A different geometric description of the same exact support.
+    const c=make(),polygonParts=[base,gradient,
+      rect([7,8,23,24],"#fe8133"),{kind:"polygon",coords:[4,3,28,3,28,29,4,29],
+        visible:true,color:"#437a91"},top1,top2];
+    assert.equal(populate(c,polygonParts).sharedVisibleFrameHits,1);
+    assert.deepEqual(c.pixels(),a.pixels());
+    // Canonical adoption must not create a fictitious opaque barrier.
+    const changed={...parts[4],coords:[4,3,12.5,29]};
+    b.set("shape4",changed);parts[4]=changed;
+    assert.ok(b.flush().pixels>0);assert.deepEqual(b.pixels(),reference(w,h,parts));
+    assert.notDeepEqual(b.pixels(),a.pixels());
+    pool.clear();b.invalidateAll();b.flush();
+    assert.deepEqual(b.pixels(),reference(w,h,parts));
+    pool.setBudget(0);b.delete("shape5");parts.splice(5,1);b.flush();
+    assert.deepEqual(b.pixels(),reference(w,h,parts));
+    assert.equal(pool.stats().estimatedBytes,0);
+  }finally{pool.close();}
+});
+
+test("visible programs distinguish translucent order, multiplicity, background and exact gradient phase",async()=>{
+  const {createNativeRasterFactPool}=await import("../src/native-raster.mjs");
+  const pool=createNativeRasterFactPool({resources:false}),w=32,h=32;
+  const opaque=rect([5,5,27,27],"#427a93"),lower=rect([0,0,w,h],"#dd442280"),
+    upper=rect([2,0,w,15],"#145ad180"),
+    gradient={kind:"rect",coords:[0,0,w,h],visible:true,opacity:150,
+      gradient:{coords:[0,0,w,h],from:"#121929",to:"#d7a362"}};
+  function render(commands,background){
+    const s=createNativeRasterSurface({width:w,height:h,sharedFacts:pool,...(background?{background}:{})}),
+      bare=createNativeRasterSurface({width:w,height:h,...(background?{background}:{})});
+    for(const [i,c] of commands.entries()){s.set("s"+i,c);bare.set("s"+i,c);}
+    const r=s.flush();bare.flush();
+    assert.deepEqual(s.pixels(),bare.pixels());
+    if(!background)assert.deepEqual(s.pixels(),reference(w,h,commands));
+    return {s,r};
+  }
+  try{
+    const seed=render([gradient,lower,upper,opaque]);
+    const variants=[
+      [gradient,upper,lower,opaque],
+      [gradient,lower,lower,upper,opaque],
+      [{...gradient,gradient:{...gradient.gradient,coords:[1,0,w+1,h]}},lower,upper,opaque],
+      [gradient,lower,upper,{...opaque,opacity:220}],
+      [gradient,lower,upper,rect([5.5,5,27,27],"#427a93")]
+    ];
+    for(const commands of variants){
+      const {s,r}=render(commands);
+      assert.equal(r.sharedVisibleFrameHits,0);
+      assert.notDeepEqual(s.pixels(),seed.s.pixels());
+    }
+    // A one-unit opacity change may round to identical RGBA8 pixels.
+    // Require exact rendering, not an artificial output difference.
+    const nearlyOpaque=render([gradient,lower,upper,{...opaque,opacity:254}]);
+    assert.equal(nearlyOpaque.r.sharedVisibleFrameHits,0);
+    const colored=render([gradient,lower,upper,opaque],"#21335570");
+    assert.equal(colored.r.sharedVisibleFrameHits,0);
+    assert.notDeepEqual(colored.s.pixels(),seed.s.pixels());
+    const repeat=render([gradient,lower,upper,rect([5,5,16,27],"#427a93"),
+      rect([16,5,27,27],"#427a93")]);
+    assert.equal(repeat.r.sharedVisibleFrameHits,1);
+    assert.deepEqual(repeat.s.pixels(),seed.s.pixels());
+  }finally{pool.close();}
+});
+
+test("visible composition admission remains optional under budget pressure",async()=>{
+  const {createNativeRasterFactPool}=await import("../src/native-raster.mjs");
+  const pool=createNativeRasterFactPool({resources:false,maxBytes:800});
+  const commands=[rect([0,0,32,32],"#ddaa9960"),rect([3,4,25,26],"#ab1234")],
+    s=createNativeRasterSurface({width:32,height:32,sharedFacts:pool});
+  try{
+    for(const [i,c] of commands.entries())s.set("s"+i,c);
+    const r=s.flush();assert.equal(r.visibleIdentityDeferrals,1);
+    assert.deepEqual(s.pixels(),reference(32,32,commands));
+    assert.ok(pool.stats().estimatedBytes<=800);
+    pool.setBudget(0);s.invalidateAll();s.flush();
+    assert.deepEqual(s.pixels(),reference(32,32,commands));
+    assert.equal(pool.stats().estimatedBytes,0);
+  }finally{pool.close();}
+});

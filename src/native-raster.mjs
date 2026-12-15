@@ -262,7 +262,9 @@ export function createNativeRasterFactPool({maxBytes=8*1024*1024,resources=nativ
     entries.set(key,{value,bytes:size,payload});bytes+=size;account();
     return value;
   }
-  const internal={get,put,intern(key){
+  const internal={get,put,capacity(){
+    return closed?0:resources===false?maxBytes:Math.min(maxBytes,resources.budget());
+  },intern(key){
     key="identity:"+key;
     return get(key)??put(key,(++serial).toString(),32);
   },objectIdentity(value){
@@ -760,6 +762,113 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
     const paint=m.solid??m.identity+":"+(qx*m.dx+qy*m.dy+m.phase);
     return (m.solid?"s":"g")+paint;
   }
+  // Canonical row-major program of surviving source-over contributions.
+  // Local construction ordinals are never part of its identity. Only
+  // stacks reachable from actual sample runs are serialized, in first
+  // observation order, with exact material and parent identities.
+  function visibleIdentity(items,first,x,y,sw,sh,qx,qy,rowCache,stats){
+    const limit=Math.min(shared.capacity(),Math.max(4096,sw*sh*8));
+    if(limit<1024)return;
+    const materials=[],materialIds=new Map(),nodes=[{parent:0,sealed:false,canonical:0}],
+      transitions=new Map(),canonical=[],bands=[],row=new Uint32Array(sw),
+      layers=[];
+    let cost=256,needsBackground=false;
+    const top=y*2,bottom=top+sh;
+    // A rectangular support has constant row intervals until an edge.
+    // A gradient changes its values but not its material program;
+    // the exact tile-local phase remains part of that program.
+    const boundaries=new Uint8Array(sh+1);
+    boundaries[0]=boundaries[sh]=1;
+    for(let i=first;i<items.length;i++){
+      const item=items[i],g=item.geometry,p=item.paint.paint,b=sampleSupport(g);
+      const minY=Math.max(top,b[1]),maxY=Math.min(bottom,b[3]);
+      if(minY>=maxY||b[2]<=x*2||b[0]>=x*2+sw)continue;
+      layers.push({item,g,p,minY,maxY,
+        span:g.sampleRect?[[b[0],b[2]]]:undefined,material:undefined});
+      boundaries[minY-top]=boundaries[maxY-top]=1;
+      if(!g.sampleRect)boundaries.fill(1,minY-top,maxY-top+1);
+      cost+=64;
+      if(cost>limit)return;
+    }
+    function material(layer){
+      if(layer.material!==undefined)return layer.material;
+      const key=tileMaterialKey(layer.item.materialBasis,qx,qy);
+      let id=materialIds.get(key);
+      if(id===undefined){
+        id=materials.length;materials.push(key);materialIds.set(key,id);cost+=64+key.length*2;
+      }
+      return layer.material=id;
+    }
+    function extend(parent,layer){
+      const m=material(layer),key=parent+":"+m;
+      let id=transitions.get(key);
+      if(id===undefined){
+        id=nodes.length;nodes.push({parent,material:m,sealed:layer.p.a===255});
+        transitions.set(key,id);cost+=80;
+      }
+      return id;
+    }
+    function canonicalId(id){
+      const original=id;
+      if(nodes[id].canonical!==undefined)return nodes[id].canonical;
+      const chain=[];
+      while(nodes[id].canonical===undefined){chain.push(id);id=nodes[id].parent;}
+      while(chain.length){
+        const n=nodes[chain.pop()];
+        n.canonical=canonical.length+1;
+        canonical.push([nodes[n.parent].canonical,materials[n.material]]);
+        cost+=24+materials[n.material].length*2;
+      }
+      return nodes[original].canonical;
+    }
+    for(let sy=top;sy<bottom;){
+      let next=sy+1;
+      while(next<bottom&&!boundaries[next-top])next++;
+      row.fill(0);
+      let remaining=sw;
+      for(let j=layers.length-1;j>=0&&remaining;j--){
+        const layer=layers[j];
+        if(sy<layer.minY||sy>=layer.maxY)continue;
+        const spans=layer.span??spanAt(layer.g,sy,rowCache,stats);
+        if(!spans)continue;
+        for(const [lo,hi] of spans){
+          const l=Math.max(0,lo-x*2),r=Math.min(sw,hi-x*2);
+          for(let a=l;a<r;){
+            const parent=row[a];let b=a+1;
+            while(b<r&&row[b]===parent)b++;
+            if(!nodes[parent].sealed){
+              const id=extend(parent,layer);
+              if(cost>limit)return;
+              row.fill(id,a,b);
+              if(nodes[id].sealed)remaining-=b-a;
+            }
+            a=b;
+          }
+        }
+      }
+      if(remaining)needsBackground=true;
+      const runs=[];
+      for(let a=0;a<sw;){
+        const id=row[a];let b=a+1;
+        while(b<sw&&row[b]===id)b++;
+        runs.push(b,canonicalId(id));
+        if(cost>limit)return;
+        a=b;
+      }
+      const encoded=runs.join(","),last=bands.at(-1);
+      if(last?.[1]===encoded)last[0]=next-top;
+      else{bands.push([next-top,encoded]);cost+=32+encoded.length*2;}
+      stats.visibleRowsAnalysed++;
+      if(cost>limit)return;
+      sy=next;
+    }
+    const key="visible:"+JSON.stringify([sw,sh,needsBackground?bgWord:null,canonical,bands]);
+    if(key.length*2+160>limit)return;
+    stats.visibleIdentityBuilds++;
+    stats.visibleStackNodes+=canonical.length;
+    stats.visibleIdentityBytes+=key.length*2;
+    return key;
+  }
   function drawTile(index,rowCache,stats){
     const tile=region(index),{x,y,width:w,height:h}=tile,sw=w*2,sh=h*2;
     const samples=sw*sh,bucket=buckets.get(index),items=[...(bucket??[])].sort((a,b)=>a.rank-b.rank),
@@ -865,6 +974,18 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
     const {keys,head:keyHead,collapsed=0,frameKey}=identity??{},
       known=frameKey===undefined||checked?undefined:shared.get(frameKey);
     if(known!==undefined)return reuseFrame(effect,known);
+    // Structural equality remains the cheap first route. A partial
+    // opaque candidate permits a stronger exact observation identity
+    // on a miss; no identity is retained for discarded hidden sources.
+    let visibleKey;
+    if(keyBase!==undefined&&candidates?.length){
+      stats.visibleIdentityAttempts++;
+      visibleKey=visibleIdentity(items,start,x,y,sw,sh,qx,qy,rowCache,stats);
+      if(visibleKey!==undefined){
+        const visible=shared.get(visibleKey);
+        if(visible!==undefined){stats.sharedVisibleFrameHits++;return reuseFrame(effect,visible);}
+      }else stats.visibleIdentityDeferrals++;
+    }
     setBarrier(barrier);
     if(shared&&effect)stats.keyElidedLayers+=effect.start;
     const cut=dirtyRanks.get(index)??items.at(-1)?.rank,cutIndex=cut===undefined?0:rankIndex(cut),
@@ -885,6 +1006,7 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
       if(frameKey!==undefined){
         const frame=frames[index]??zeroFrame;
         shared.put(frameKey,frame,32,frame,frame.bytes);
+        if(visibleKey!==undefined)shared.put(visibleKey,frame,32,frame,frame.bytes);
         stats.sharedFrameStores++;
       }
       return {tile,changed};
@@ -1065,7 +1187,9 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
         sharedFrameStores:0,sharedPixels:0,sharedPrefixHits:0,sharedCoverHits:0,sharedOpaqueFrameHits:0,keyElidedLayers:0,jointCoverageAttempts:0,sharedJointCoverageHits:0,
         jointOpaqueTiles:0,jointOccludedShapes:0,collapsedOpaqueLayers:0,jointProofElisions:0,
         sampleWrites:0,partialRanges:0,partialClippedSpans:0,partialSkippedLayerRows:0,
-        partialElidedLayers:0,partialPrefixDeferrals:0},cache=new Map(),tiles=[];
+        partialElidedLayers:0,partialPrefixDeferrals:0,visibleIdentityAttempts:0,
+        visibleIdentityBuilds:0,visibleIdentityDeferrals:0,visibleStackNodes:0,visibleIdentityBytes:0,visibleRowsAnalysed:0,
+        sharedVisibleFrameHits:0},cache=new Map(),tiles=[];
       let row=-1;
       for(const i of [...dirty].sort((a,b)=>a-b)){
         const nextRow=Math.floor(i/columns);
