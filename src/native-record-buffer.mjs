@@ -208,7 +208,7 @@ function recordAddressEvidence(layout,maxRecords){
       return {end:Number(end),slack:Number(slack)};
     })});
 }
-export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0,maximumRecords,collectionDomains={},entryDomains={},materialize=false,fuseStreams=true,specialize=true,wordABI=false,target="wasm",registerAllocation=true,ownedScalarEntries=false,relocatable=false,multiRegion=false}={}){
+export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0,maximumRecords,collectionDomains={},entryDomains={},materialize=false,fuseStreams=true,specialize=true,preciseDomains=false,wordABI=false,target="wasm",registerAllocation=true,ownedScalarEntries=false,relocatable=false,multiRegion=false}={}){
   if(!["wasm","x86_64-sysv"].includes(target))fail("unknown physical record target");
   if(![false,true,"parts","consume"].includes(ownedScalarEntries))fail("invalid owned scalar projection");
   if(multiRegion&&(!relocatable||ownedScalarEntries))fail("multi-region projection requires explicit independent region bindings");
@@ -331,7 +331,7 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
   // Keep those bounds for captured operands instead of widening a small
   // parameter to a machine bucket that may make a valid product overflow.
   // The legacy packed integer recurrence specialization retains its buckets.
-  const argumentDomain=v=>v.type==="bool"?null:typedLayout?[v.lo,v.hi]:domain(v.lo,v.hi);
+  const argumentDomain=v=>v.type==="bool"?null:typedLayout||preciseDomains?[v.lo,v.hi]:domain(v.lo,v.hi);
   const defaultDomain=p=>p.type==="int"?[-SAFE,SAFE]:null;
   function validateFunction(fn){
     if(!fn||fn.requires.length||!["int","bool","ints"].includes(fn.resultType)&&!(materialize&&collectionType(fn.resultType))||
@@ -371,21 +371,27 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
     const verified=validateNativeProgram({schema:program.schema,functions:[...program.functions,declaration]});
     byName.set(name,verified.functions.at(-1));
     const result={name,operands:sourceOperands};typedSteps.set(key,result);
-    if(step.resultType==="int"){
-      const accumulator=n=>n.op==="var"&&n.name===acc.name;
-      let delta;
-      if(body.op==="add"){
-        if(accumulator(body.args[0]))delta=body.args[1];
-        else if(accumulator(body.args[1]))delta=body.args[0];
-      }else if(body.op==="sub"&&accumulator(body.args[0]))delta={op:"neg",type:"int",args:[body.args[1]]};
-      if(delta&&!dependsOn(delta,acc.name)){
-        let deltaName=name+"_increment";while(byName.has(deltaName))deltaName+="_";
-        const increment=validateNativeProgram({schema:program.schema,functions:[...program.functions,
-          {...declaration,name:deltaName,body:delta}]});
-        byName.set(deltaName,increment.functions.at(-1));boundedSteps.set(name,deltaName);
-      }
-    }
+    boundedIncrement(name,byName.get(name));
     return result;
+  }
+  // Counted loops and collection folds share the same finite-horizon
+  // additive range proof, including deltas that read captured regions.
+  function boundedIncrement(name,step){
+    if(boundedSteps.has(name))return boundedSteps.get(name);
+    boundedSteps.set(name,undefined);
+    if(step.resultType!=="int"||step.parameters[0]?.type!=="int")return;
+    const acc=step.parameters[0],body=step.body,accumulator=n=>n.op==="var"&&n.name===acc.name;
+    let delta;
+    if(body.op==="add"){
+      if(accumulator(body.args[0]))delta=body.args[1];
+      else if(accumulator(body.args[1]))delta=body.args[0];
+    }else if(body.op==="sub"&&accumulator(body.args[0]))delta={op:"neg",type:"int",args:[body.args[1]]};
+    if(!delta||dependsOn(delta,acc.name))return;
+    let deltaName=name+"_increment";while(byName.has(deltaName))deltaName+="_";
+    const declaration={name:deltaName,parameters:step.parameters,resultType:"int",body:delta,requires:[],ensures:[]},
+      increment=validateNativeProgram({schema:program.schema,functions:[...program.functions,declaration]});
+    byName.set(deltaName,increment.functions.at(-1));boundedSteps.set(name,deltaName);
+    return deltaName;
   }
   function compile(name,domains,ownedScalar=false){
     const key=name+":"+domains.map(r=>r?r.join("/"):"-").join(",")+(ownedScalar?":owned-scalar:"+ownedScalar:"");
@@ -552,7 +558,8 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
       }
       const indexDomain=argumentDomain(clock);
       let stateDomain=mutating||booleanState?null:argumentDomain(seedValue),step,preState;
-      const increment=boundedSteps.get(e.callee);
+      const increment=mutating||booleanState?undefined:preciseDomains?
+        boundedIncrement(e.callee,spec):boundedSteps.get(e.callee);
       if(increment){
         const delta=compile(increment,[[0n,0n],indexDomain,...captureDomains]).range,
           count=max([0n,n.hi]),beforeCount=max([0n,count-1n]);

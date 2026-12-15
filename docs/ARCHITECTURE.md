@@ -2525,7 +2525,39 @@ use nonzero sentinel bytes to establish omitted branch writes, and
 80 generated shared Boolean DAGs over all 16 input assignments check
 that every actually read dependency was initialized.
 
-The arena uses schoolbook multiplication and static last-use lifetimes.
+The arena uses static last-use lifetimes. Multiplication selects a
+source-owned hybrid of schoolbook rows and subtractive Karatsuba.
+The compile-time split family is keyed by operand limb capacities;
+halves are read-only magnitude views and differences have the same
+width as their halves. The exact split identity and three-lane merge
+carry law are declared and proved in GS. The local scratch schedule
+uses the same variable-size lifetime allocator, and all recursive
+children and sequential multiplication nodes share their maximum
+required scratch extent. This produces a finite native call graph.
+
+The default first split is considered at 32 u16 limbs and recursive
+splits at 16 limbs. Actual significant lengths and nonzero-limb counts
+select the dense route; sparse or markedly unequal operands use
+schoolbook rows with zero-row elimination and density-aware orientation.
+`multiplication:"schoolbook"` retains the small-workspace route.
+The precise-domain specialization of the existing packed compiler
+preserves internal argument ranges. Its finite-horizon additive range
+analysis is reused for counted loops as well as projected collection
+folds, so a bounded count does not widen indefinitely.
+
+A DE3 direct x86-64 experiment used identical dense operands per
+variant, three warm-ups, nine alternating measurements and checked
+every result. Median dense multiplication times (schoolbook / hybrid)
+were 81.053 / 61.663 us at 512 bits, 1434.558 / 611.925 us at 2048
+bits, 23644.743 / 5341.731 us at 8192 bits, and 103087.199 /
+14835.841 us at 16384 bits. The latter needed 28618 arena bytes
+instead of 8200 and 58425 code bytes instead of 9871. Sparse 16384-bit
+operands took 106.321 / 119.490 us; the split scratch was not written.
+This is a workload-specific time/space tradeoff, not an unconditional
+performance claim. The test suite compares the direct machine,
+WASM, schoolbook and exact interpreter for signed, sparse, dense,
+unbalanced and odd-width inputs through 16384 bits.
+
 General heap allocation for arbitrary-precision values inside recursive
 typed collections, and branch-specific physical capacity reduction,
 remain separate physical lowering work.

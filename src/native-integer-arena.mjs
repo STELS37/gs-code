@@ -55,7 +55,70 @@ function inlineGraph(program,fn,parameters){
   }
   return expand(fn,parameters);
 }
-function planIntegerArena(program,fn,capacities,reuse,lazy){
+// Plan a finite, source-owned Karatsuba family. Splits are keyed by
+// physical capacities rather than source occurrences. Operand halves
+// are views into the same arena, and each child reuses one workspace.
+function multiplicationPlans(values,threshold,enabled){
+  const plans=new Map();
+  function plan(na,nb){
+    const key=na+":"+nb;
+    if(plans.has(key))return plans.get(key);
+    const k=Math.ceil(Math.max(na,nb)/2);
+    if(!enabled||Math.min(na,nb)<threshold||Math.min(na,nb)<=k)return;
+    const ha=na-k,hb=nb-k,
+      low=plan(k,k),high=plan(ha,hb),difference=plan(k,k);
+    // z0, z2, x, y, signed difference product, z0+z2, middle.
+    const widths=[2*k,ha+hb,k,k,2*k,2*k+1,2*k+1],
+      operands=[[],[],[],[],[2,3],[0,1],[5,4],[0,1,6]],
+      layout=machineValueArena([...widths,0].map((n,i)=>({words:n+1,inputs:operands[i]})),7),
+      localWords=layout.words,childWords=Math.max(low?.words??0,high?.words??0,difference?.words??0),
+      name="bk_"+na+"_"+nb;
+    const result={name,na,nb,k,ha,hb,low,high,difference,widths,offsets:layout.offsets,
+      localWords,words:localWords+childWords};
+    plans.set(key,result);
+    return result;
+  }
+  const selected=new Map();let scratchWords=0;
+  for(const [i,v] of values.entries())if(v.op==="mul"){
+    const a=values[v.inputs[0]].limbs,b=values[v.inputs[1]].limbs,
+      candidate=Math.min(a,b)>=2*threshold?plan(a,b):undefined;
+    if(candidate){selected.set(i,candidate);scratchWords=Math.max(scratchWords,candidate.words);}
+  }
+  return {plans,selected,scratchWords,threshold};
+}
+function emitMultiplicationPlans(multiplication){
+  const out=[],threshold=multiplication.threshold;
+  for(const p of multiplication.plans.values()){
+    const {name,na,nb,k,ha,hb,low,high,difference,widths,offsets,localWords}=p,
+      ref=i=>"w+"+offsets[i],child="w+"+localWords,
+      sub=(s,chosen,d,nd,a,ca,b,cb)=>chosen?
+        chosen.name+"("+[s,d,nd,a,b,child].join(",")+")":
+        "bi_mul_magnitude("+[s,d,nd,a,ca,b,cb].join(",")+")",
+      slot=i=>ref(i)+","+widths[i],steps=[
+        sub("s",low,ref(0),widths[0],"a",k,"b",k),
+        sub("s0",high,ref(1),widths[1],"a+"+k,ha,"b+"+k,hb),
+        "bi_difference(s1,"+slot(2)+",a+"+k+","+ha+",a,"+k+")",
+        "bi_difference(s2,"+slot(3)+",b,"+k+",b+"+k+","+hb+")",
+        sub("s3",difference,ref(4),widths[4],ref(2),k,ref(3),k),
+        "bi_product_sign(s4,"+slot(4)+","+slot(2)+","+slot(3)+")",
+        "bi_add(s5,"+slot(5)+","+slot(0)+","+slot(1)+",false)",
+        "bi_add(s6,"+slot(6)+","+slot(5)+","+slot(4)+",false)"
+      ];
+    const merge="bi_merge(s7,d,nd,"+slot(0)+","+slot(6)+","+slot(1)+","+k+")";
+    out.push("fn "+name+"_split(s:ints,d:int,nd:int,a:int,b:int,w:int)->ints=let "+
+      steps.map((expr,i)=>"s"+i+"="+expr).join(",")+" in "+merge+";");
+    out.push("fn "+name+"(s:ints,d:int,nd:int,a:int,b:int,w:int)->ints=let ua=bi_used(s,a,"+na+
+      "),ub=bi_used(s,b,"+nb+") in bi_split_worth(s,a,ua,b,ub,"+threshold+","+na+","+nb+")?"+
+      name+"_split(s,d,nd,a,b,w):bi_school(s,d,nd,a,ua,b,ub);");
+    out.push("fn "+name+"_root(s:ints,d:int,nd:int,a:int,b:int,w:int)->ints=let ua=bi_used(s,a,"+na+
+      "),ub=bi_used(s,b,"+nb+") in bi_split_worth(s,a,ua,b,ub,"+(2*threshold)+","+na+","+nb+")?"+
+      name+"_split(s,d,nd,a,b,w):bi_school(s,d,nd,a,ua,b,ub);");
+    out.push("fn "+name+"_signed(s:ints,d:int,nd:int,a:int,b:int,w:int)->ints=bi_finish("+
+      name+"_root(s,d,nd,a,b,w),d,nd,bi_negative(s,a,"+na+")!=bi_negative(s,b,"+nb+"));");
+  }
+  return out;
+}
+function planIntegerArena(program,fn,capacities,reuse,lazy,threshold,karatsuba){
   const parameters=shareNativeExpressionRoots(capacities.map(p=>({op:"var",type:p.type,name:p.name}))),
     root=inlineGraph(program,fn,parameters),nodes=[],ids=new Map();
   for(const [i,p] of parameters.entries()){
@@ -84,10 +147,12 @@ function planIntegerArena(program,fn,capacities,reuse,lazy){
       guard:nodes[i].initial?1:schedule.demand[i]})),
     lifetimes=ordered.map((n,i)=>({...n,inputs:[...new Set([...n.inputs,...schedule.extra[schedule.order[i]].map(j=>remap.get(j))])]})),
     output=remap.get(result),storage=machineValueArena(lifetimes,output,{prefix:1,reuse});
-  if(storage.words>2147483648)fail("integer arena exceeds the 32-bit byte address domain");
   const values=ordered.map((n,i)=>Object.freeze({...n,offset:storage.offsets[i]})),
-    guards=schedule.guards.map(g=>g.kind==="ref"?{...g,a:remap.get(g.a)}:g);
-  return {values,result:output,storage,guards,promoted:schedule.promoted};
+    guards=schedule.guards.map(g=>g.kind==="ref"?{...g,a:remap.get(g.a)}:g),
+    multiplication=multiplicationPlans(values,threshold,karatsuba),
+    words=storage.words+multiplication.scratchWords;
+  if(!Number.isSafeInteger(words)||words>2147483648)fail("integer arena exceeds the 32-bit byte address domain");
+  return {values,result:output,storage,guards,promoted:schedule.promoted,multiplication,words};
 }
 function encodeWords(n,limbs){
   n=BigInt(n);const words=[n<0n?1:0];if(n<0n)n=-n;
@@ -96,7 +161,7 @@ function encodeWords(n,limbs){
   return words;
 }
 function emitArenaSource(plan){
-  const {values,guards}=plan,steps=[],declarations=[];
+  const {values,guards,multiplication}=plan,steps=[],declarations=emitMultiplicationPlans(multiplication);
   function guardSource(root){
     if(root<2)return root===1?"true":"false";
     const seen=new Set(),pending=[root];
@@ -114,7 +179,7 @@ function emitArenaSource(plan){
   }
   // A bounded declaration chain prevents a large source DAG from
   // becoming a single deeply nested mutable call expression.
-  for(const v of values){
+  for(const [id,v] of values.entries()){
     if(v.initial)continue;
     const d=v.offset,n=v.limbs,args=v.inputs.map(i=>values[i]),
       [a,b,c]=args,slot=x=>x.offset+","+x.limbs,local=[];
@@ -122,7 +187,11 @@ function emitArenaSource(plan){
       const words=encodeWords(v.type==="bool"?BigInt(v.value):v.value,n);
       for(const [i,w] of words.entries())local.push(s=>"ints_set("+s+","+(d+i)+","+w+")");
     }else if(v.op==="add"||v.op==="sub")local.push(s=>"bi_add("+s+","+d+","+n+","+slot(a)+","+slot(b)+","+(v.op==="sub")+")");
-    else if(v.op==="mul")local.push(s=>"bi_mul("+s+","+d+","+n+","+slot(a)+","+slot(b)+")");
+    else if(v.op==="mul"){
+      const candidate=multiplication.selected.get(id);
+      local.push(s=>candidate?candidate.name+"_signed("+[s,d,n,a.offset,b.offset,plan.storage.words].join(",")+")":
+        "bi_mul("+s+","+d+","+n+","+slot(a)+","+slot(b)+")");
+    }
     else if(v.op==="neg")local.push(s=>"bi_neg("+s+","+d+","+n+","+slot(a)+")");
     else if(v.op==="if")local.push(s=>"bi_choose("+s+","+d+","+n+","+a.offset+","+slot(b)+","+slot(c)+")");
     else if(Object.hasOwn(comparison,v.op))local.push(s=>"bi_compare("+s+","+d+","+slot(a)+","+slot(b)+","+comparison[v.op]+")");
@@ -147,13 +216,18 @@ function emitArenaSource(plan){
   declarations.push("fn bi_execute(s:ints)->ints="+valid+"?ints_set("+body+",0,1):s;");
   return declarations.join("\n");
 }
-export function compileNativeIntegerArena(input,name,{argumentBits,reuse=true,lazy=true,target="x86_64-sysv",registerAllocation=true}={}){
+export function compileNativeIntegerArena(input,name,{argumentBits,reuse=true,lazy=true,multiplication="auto",karatsubaThreshold=16,target="x86_64-sysv",registerAllocation=true}={}){
+  if(!["auto","schoolbook"].includes(multiplication)||!Number.isSafeInteger(karatsubaThreshold)||karatsubaThreshold<4)
+    fail("invalid multiplication plan");
   const {program,fn}=sourceFunction(input,name),capacities=argumentCapacity(fn,argumentBits),
-    plan=planIntegerArena(program,fn,capacities,reuse,lazy),source=emitArenaSource(plan),
+    plan=planIntegerArena(program,fn,capacities,reuse,lazy,karatsubaThreshold,multiplication==="auto"),source=emitArenaSource(plan),
     projected=compileNative(kernelSource()+"\n"+source,{schema:program.schema}),
-    machine=compileNativeRecordBuffer(projected,{target,registerAllocation,entries:["bi_execute"],
-      fields:[{kind:"u16",base:0,stride:2,offset:0}],minimumRecords:plan.storage.words,maximumRecords:plan.storage.words});
-  const arena=Object.freeze({words:plan.storage.words,bytes:plan.storage.words*2,
+    machine=compileNativeRecordBuffer(projected,{target,registerAllocation,preciseDomains:true,entries:["bi_execute"],
+      fields:[{kind:"u16",base:0,stride:2,offset:0}],minimumRecords:plan.words,maximumRecords:plan.words});
+  const arena=Object.freeze({words:plan.words,bytes:plan.words*2,
+    multiplication:Object.freeze({mode:multiplication,threshold:karatsubaThreshold,entryThreshold:2*karatsubaThreshold,
+      specializedProducts:plan.multiplication.selected.size,splitKernels:plan.multiplication.plans.size,
+      scratchWords:plan.multiplication.scratchWords}),
     parameters:Object.freeze(plan.values.filter(v=>v.initial)),result:plan.values[plan.result],
     values:Object.freeze(plan.values),guards:Object.freeze(plan.guards),promotedDemands:plan.promoted,
     guardedOperations:plan.values.filter(v=>!v.initial&&v.guard!==1).length,

@@ -925,6 +925,64 @@ test("wide integer machine demands omit unselected branch writes and preserve sh
   }
 });
 
+test("adaptive wide multiplication shares recursive scratch and chooses dense or sparse execution",{skip:!canRun},async t=>{
+  const {compileNativeIntegerArena,packNativeIntegerArena,unpackNativeIntegerArena}=await import("../src/native-integer-arena.mjs");
+  const {runNativeProgram}=await import("../src/native-language.mjs");
+  const dir=mkdtempSync(join(tmpdir(),"gs-wide-adaptive-"));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  writeFileSync(join(dir,"check.c"),harness);execFileSync("gcc",["-O2",join(dir,"check.c"),"-o",join(dir,"check")]);
+  const p=compileNative([
+    "fn product(x:int,y:int)=x*y;",
+    "fn square(x:int)=x*x;",
+    "fn combination(x:int,y:int)=let z=x*y in (z+x)*(z-y);"
+  ].join("\n"));
+  let seed=0x634793cd;
+  function dense(bits){
+    let n=0n;
+    for(let i=0;i<bits;i+=32){seed=(Math.imul(seed,1664525)+1013904223)>>>0;n=(n<<32n)|BigInt(seed);}
+    return (n&((1n<<BigInt(bits))-1n))|(1n<<BigInt(bits-1));
+  }
+  for(const [name,xBits,yBits] of [
+    ["product",128,128],["product",256,256],["product",513,514],["product",1024,769],
+    ["product",2048,2048],["product",4096,129],["product",8192,8192],
+    ["product",16384,16384],["square",1024,0],["combination",513,514]
+  ]){
+    const argumentBits=name==="square"?{x:xBits}:{x:xBits,y:yBits},options={argumentBits},
+      wasm=compileNativeIntegerArena(p,name,{...options,target:"wasm"}),
+      machine=compileNativeIntegerArena(p,name,options),
+      school=compileNativeIntegerArena(p,name,{...options,multiplication:"schoolbook",target:"wasm"}),
+      memory=new WebAssembly.Memory({initial:Math.max(1,Math.ceil(wasm.arena.bytes/65536))}),
+      sm=new WebAssembly.Memory({initial:Math.max(1,Math.ceil(school.arena.bytes/65536))}),
+      bytes=new Uint8Array(memory.buffer,0,wasm.arena.bytes),sb=new Uint8Array(sm.buffer,0,school.arena.bytes),
+      f=new WebAssembly.Instance(new WebAssembly.Module(wasm.bytes),{env:{memory}}).exports[wasm.entry],
+      g=new WebAssembly.Instance(new WebAssembly.Module(school.bytes),{env:{memory:sm}}).exports[school.entry],
+      c={machine,records:[]},size=wasm.arena.bytes;
+    assert.deepEqual(machine.arena,wasm.arena);
+    const x=(1n<<BigInt(xBits))-1n,y=yBits?(1n<<BigInt(yBits))-1n:0n,
+      argsFor=(x,y)=>name==="square"?{x}:{x,y};
+    const rows=[argsFor(0n,y),argsFor(x,0n),argsFor(-x,-y),argsFor(x,-y),
+      argsFor(1n<<BigInt(xBits-1),yBits?1n<<BigInt(yBits-1):0n),argsFor(1n,1n)];
+    for(let i=0;i<5;i++)rows.push(argsFor(i%2?-dense(xBits):dense(xBits),yBits?i%3?dense(yBits):-dense(yBits):0n));
+    const scratch=wasm.arena.multiplication.scratchWords*2,base=size-scratch;
+    if(name==="product"&&Math.min(xBits,yBits)>=512&&Math.max(xBits,yBits)<=1.5*Math.min(xBits,yBits))
+      assert.ok(wasm.arena.multiplication.splitKernels>0);
+    if(name==="product"&&Math.min(xBits,yBits)<512)assert.equal(scratch,0);
+    for(const [i,args] of rows.entries()){
+      bytes.set(packNativeIntegerArena(wasm,args));sb.set(packNativeIntegerArena(school,args));
+      if(scratch)bytes.fill(0x6b,base);
+      const before=Buffer.from(bytes),expected=runNativeProgram(p,name,args);
+      assert.equal(f(wasm.arena.words),1);assert.equal(g(school.arena.words),1);
+      assert.equal(unpackNativeIntegerArena(wasm,bytes),expected,name+":"+xBits+":"+i);
+      assert.equal(unpackNativeIntegerArena(school,sb),expected);
+      if(scratch&&name==="product"&&[0,1,4,5].includes(i))
+        assert.deepEqual(Buffer.from(bytes.slice(base)),before.subarray(base),"sparse product must leave split scratch unused");
+      const record=Buffer.concat([u32(size),u32(1),u64(size),u64(1),u64(0),u64(wasm.arena.words),before,Buffer.from(bytes)]);
+      c.records.push(Buffer.concat([u32(machine.entrypoints[machine.entry]),record]));
+    }
+    execute(dir,name+"-"+xBits+"-"+yBits,c);
+  }
+});
+
 test("guarded demand schedules evaluate only initialized dependencies across shared Boolean DAGs",async()=>{
   const {machineDemandSchedule}=await import("../src/native-machine-schedule.mjs");
   let seed=17;const random=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed%n;};

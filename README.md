@@ -842,8 +842,11 @@ node src/cli.mjs native-machine example.gs product --integer-arena '{"x":1024,"y
 The physical projection derives a limb extent for every intermediate
 from the input bit capacities, shares identical computations and reuses
 storage after last use. Shared conditional demand skips unselected
-arithmetic transitions. The source-owned integer kernel is compiled
-directly to x86-64 or WASM. The programmatic
+arithmetic transitions. The source-owned integer kernel selects
+schoolbook multiplication or subtractive Karatsuba based on capacity,
+significant lengths and occupied limbs. Recursive products share one
+scratch extent. The kernel is compiled directly to x86-64 or WASM.
+The programmatic
 `prepareNativeIntegerArena` selects capacities from actual arguments;
 `packNativeIntegerArena` and `unpackNativeIntegerArena` marshal the
 same signed exact values. The ordinary scalar machine ABI is unchanged.

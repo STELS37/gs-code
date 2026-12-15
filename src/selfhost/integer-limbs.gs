@@ -8,7 +8,7 @@ fn bi_limb(s:ints,a:int,n:int,i:int)->int
 fn bi_nonzero_step(v:bool,i:int,s:ints,a:int)->bool
   = v || ints_get(s,a+1+i,0)!=0;
 fn bi_nonzero(s:ints,a:int,n:int)->bool
-  = iterate(bi_nonzero_step,n,false,s,a);
+  = n>0 && (ints_get(s,a+n,0)!=0 || iterate(bi_nonzero_step,n-1,false,s,a));
 fn bi_negative(s:ints,a:int,n:int)->bool
   = ints_get(s,a,0)==1 && bi_nonzero(s,a,n);
 fn bi_sign(s:ints,a:int,n:int)->int
@@ -77,10 +77,69 @@ fn bi_mul_row(s:ints,i:int,d:int,nd:int,a:int,b:int,nb:int)->ints
   ensures ints_len(result)==ints_len(s)
   = i>=nd ? s : let n=nb<nd-i ? nb : nd-i in
     bi_mul_carry(iterate(bi_mul_cell,n,ints_set(s,d,0),d,a,b,i),d,d+1+i+n,d+nd);
+// Significant extent is independent of the allocated limb capacity.
+// Empty magnitudes need no product rows; zero rows need no writes.
+fn bi_used_cell(n:int,i:int,s:ints,a:int,capacity:int)->int
+  = n!=0 ? n : ints_get(s,a+capacity-i,0)!=0 ? capacity-i : 0;
+fn bi_used(s:ints,a:int,n:int)->int
+  = n<=0 ? 0 : ints_get(s,a+n,0)!=0 ? n : iterate(bi_used_cell,n-1,0,s,a,n-1);
+fn bi_count_cell(count:int,i:int,s:ints,a:int)->int
+  = count+(ints_get(s,a+1+i,0)!=0 ? 1 : 0);
+fn bi_count(s:ints,a:int,n:int)->int
+  = iterate(bi_count_cell,n,0,s,a);
+fn bi_outer_first(s:ints,a:int,na:int,b:int,nb:int)->bool
+  = na<16 || nb<16 ? na<=nb :
+    bi_count(s,a,na)*nb<=bi_count(s,b,nb)*na;
+fn bi_mul_nonzero_row(s:ints,i:int,d:int,nd:int,a:int,b:int,nb:int)->ints
+  ensures ints_len(result)==ints_len(s)
+  = ints_get(s,a+1+i,0)==0 ? s : bi_mul_row(s,i,d,nd,a,b,nb);
+fn bi_school(s:ints,d:int,nd:int,a:int,na:int,b:int,nb:int)->ints
+  ensures ints_len(result)==ints_len(s)
+  = let cleared=iterate(bi_clear,nd,s,d) in
+    na==0 || nb==0 ? ints_set(cleared,d,0) :
+    bi_outer_first(s,a,na,b,nb) ? ints_set(iterate(bi_mul_nonzero_row,na,cleared,d,nd,a,b,nb),d,0) :
+    ints_set(iterate(bi_mul_nonzero_row,nb,cleared,d,nd,b,a,na),d,0);
+fn bi_mul_magnitude(s:ints,d:int,nd:int,a:int,na:int,b:int,nb:int)->ints
+  ensures ints_len(result)==ints_len(s)
+  = bi_school(s,d,nd,a,bi_used(s,a,na),b,bi_used(s,b,nb));
 fn bi_mul(s:ints,d:int,nd:int,a:int,na:int,b:int,nb:int)->ints
   ensures ints_len(result)==ints_len(s)
-  = bi_finish(iterate(bi_mul_row,na,iterate(bi_clear,nd,s,d),d,nd,a,b,nb),d,nd,
+  = bi_finish(bi_mul_magnitude(s,d,nd,a,na,b,nb),d,nd,
       bi_negative(s,a,na)!=bi_negative(s,b,nb));
+fn bi_product_sign(s:ints,d:int,nd:int,a:int,na:int,b:int,nb:int)->ints
+  ensures ints_len(result)==ints_len(s)
+  = bi_finish(s,d,nd,bi_negative(s,a,na)!=bi_negative(s,b,nb));
+
+// Differences of magnitude views may start at a limb, not a sign lane.
+// Read only their magnitude coordinates. This is the subtractive
+// Karatsuba identity; unlike additive splitting, differences never
+// acquire an extra limb.
+fn bi_difference(s:ints,d:int,nd:int,a:int,na:int,b:int,nb:int)->ints
+  ensures ints_len(result)==ints_len(s)
+  = bi_magnitude_order(s,a,na,b,nb)>=0 ?
+      bi_sub_magnitude(s,d,nd,a,na,b,nb,false) :
+      bi_sub_magnitude(s,d,nd,b,nb,a,na,true);
+fn bi_merge_carry(t:int)->int
+  ensures 0<=t && t<=196607 ? 0<=result && result<=2 && 65536*result<=t && t<65536*(result+1) : true
+  = t>=131072 ? 2 : t>=65536 ? 1 : 0;
+fn bi_merge_cell(s:ints,i:int,d:int,z0:int,n0:int,mid:int,nm:int,z2:int,n2:int,k:int)->ints
+  ensures ints_len(result)==ints_len(s)
+  = let t=bi_limb(s,z0,n0,i)+bi_limb(s,mid,nm,i-k)+bi_limb(s,z2,n2,i-2*k)+ints_get(s,d,0),
+      c=bi_merge_carry(t) in
+    ints_set(ints_set(s,d+1+i,t-65536*c),d,c);
+fn bi_merge(s:ints,d:int,nd:int,z0:int,n0:int,mid:int,nm:int,z2:int,n2:int,k:int)->ints
+  ensures ints_len(result)==ints_len(s)
+  = ints_set(iterate(bi_merge_cell,nd,ints_set(s,d,0),d,z0,n0,mid,nm,z2,n2,k),d,0);
+fn bi_balanced(na:int,nb:int,threshold:int,ca:int,cb:int)->bool
+  = na>=threshold && nb>=threshold && 2*na>=ca && 2*nb>=cb && na<=2*nb && nb<=2*na;
+fn bi_split_worth(s:ints,a:int,na:int,b:int,nb:int,threshold:int,ca:int,cb:int)->bool
+  = bi_balanced(na,nb,threshold,ca,cb) && 2*bi_count(s,a,na)>=na && 2*bi_count(s,b,nb)>=nb;
+// Exact subtractive split identity over mathematical integers. Base
+// denotes the place value of the split, not a machine-size number.
+fn bi_split_law(a0:int,a1:int,b0:int,b1:int,base:int)->bool
+  ensures result
+  = (a0+base*a1)*(b0+base*b1)==
+    a0*b0+base*(a0*b0+a1*b1+(a1-a0)*(b0-b1))+base*base*a1*b1;
 fn bi_truth(s:ints,a:int)->bool
   = ints_get(s,a+1,0)!=0;
 fn bi_bool(s:ints,d:int,v:bool)->ints
