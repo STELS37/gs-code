@@ -321,6 +321,9 @@ test("content-anchored durable roots reuse shifted cells and converge to indepen
     assert.ok(next.chunks>1);
     assert.ok(after.hashedCells-before.hashedCells<8192,JSON.stringify(after));
     assert.ok(after.writtenBytes-before.writtenBytes<100000,JSON.stringify(after));
+    assert.ok(after.reusedDirectories-before.reusedDirectories>0,JSON.stringify(after));
+    assert.ok(after.reusedChunks-before.reusedChunks>=next.chunks-2,JSON.stringify(after));
+    assert.ok(after.readNodes-before.readNodes<=3,JSON.stringify(after));
     const wire=values.slice();wire.splice(37,0,616n);
     const independent=openNativeStateBlocks(path.join(dir,"independent"));
     try{assert.deepEqual(independent.persist(persistentNativeSequence(wire),undefined,undefined,"anchored"),next);}
@@ -335,7 +338,9 @@ test("content-anchored durable roots reuse shifted cells and converge to indepen
     assert.deepEqual(back,base);
     b.traceValue("ints",{sequence:next},new Map(),"anchored");
     t.diagnostic(JSON.stringify({elements:n,hashedCells:after.hashedCells-before.hashedCells,writtenNodes:after.writtenNodes-before.writtenNodes,
-      writtenBytes:after.writtenBytes-before.writtenBytes,readNodes:after.readNodes-before.readNodes,chunks:next.chunks}));
+      writtenBytes:after.writtenBytes-before.writtenBytes,readNodes:after.readNodes-before.readNodes,chunks:next.chunks,
+      reusedChunks:after.reusedChunks-before.reusedChunks,reusedDirectories:after.reusedDirectories-before.reusedDirectories,
+      builtDirectories:after.builtDirectories-before.builtDirectories}));
   }finally{b.close();}
 });
 
@@ -398,4 +403,31 @@ test("new tree journals use anchored identity by default; v1 and v2 survive cold
     assert.equal(reopened.apply(request(first,"prepend",{v:-1}),{typed:true}).stateIdentity,first.stateIdentity);
     assert.equal(reopened.audit().status,"verified");
   }finally{reopened.close();}
+});
+
+test("anchored directory reuses canonical spans across changed chunk counts and an extended short terminal leaf",async t=>{
+  const {openNativeStateBlocks}=await import("../src/native-state-blocks.mjs");
+  const {nativeSequenceSplices}=await import("../src/native-persistent-sequence.mjs");
+  const dir=fixture(t),a=openNativeStateBlocks(path.join(dir,"a")),b=openNativeStateBlocks(path.join(dir,"b"));
+  let flat=Array.from({length:65537},(_,i)=>BigInt(i*31+5)),value=persistentNativeSequence(flat);
+  let ref=a.persist(value,undefined,undefined,"anchored");
+  try{
+    assert.ok(ref.chunks>32);
+    const edits=[
+      [{at:flat.length,remove:0,insert:Array.from({length:1701},(_,i)=>-BigInt(i+1))}],
+      [{at:31,remove:1600,insert:[-900n,-901n]},{at:20001,remove:2,insert:[77n,88n,99n]}],
+      [{at:0,remove:0,insert:Array.from({length:1400},()=>19n)}],
+      [{at:7000,remove:2048,insert:[]},{at:45000,remove:1,insert:[-9n]}]
+    ];
+    for(const patch of edits){
+      const next=nativeSequenceSplices(value,patch),expected=flat.slice();
+      for(const {at,remove,insert} of patch.slice().reverse())expected.splice(at,remove,...insert);
+      const current=a.persist(next,value,ref,"anchored");
+      const independent=b.persist(persistentNativeSequence(expected),undefined,undefined,"anchored");
+      assert.deepEqual(current,independent);
+      assert.deepEqual(a.range(current,0,current.length),expected);
+      a.traceValue("ints",{sequence:current},new Map(),"anchored");
+      value=next;flat=expected;ref=current;
+    }
+  }finally{a.close();b.close();}
 });

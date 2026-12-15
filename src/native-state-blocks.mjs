@@ -4,7 +4,7 @@
 // All records use the existing native immutable publication primitive.
 import {statSync} from "node:fs";
 import path from "node:path";
-import {hashObject} from "./snapshot.mjs";
+import {hashObject,digest} from "./snapshot.mjs";
 import {readNativeStateBlockFile} from "./native-state-block-pack.mjs";
 import {ensureDirectory,publishFile,syncDirectory} from "./native-journal.mjs";
 import {lazyNativeSequence,lazyNativeTypedStorage,nativeSequenceCommonEdge,nativeSequenceEqualRange,nativeSequenceValues,isNativeSequence} from "./native-persistent-sequence.mjs";
@@ -16,7 +16,11 @@ const leafSize=1024,fanout=32,leafSchema="gs-code/native-state-leaf-v1",branchSc
 const typedLeafSchema="gs-code/native-state-typed-leaf-v1",typedBranchSchema="gs-code/native-state-typed-branch-v1";
 const anchorBranchSchema="gs-code/native-state-anchor-branch-v1",anchorMinimum=256;
 const chunkCount=ref=>ref.chunks??1;
-const anchor=(value,count)=>count>=leafSize||count>=anchorMinimum&&parseInt(hashObject(value).slice(0,4),16)%512===0;
+// A scalar string's canonical JSON is exactly JSON.stringify(string).
+// Preserve every v2 boundary while avoiding the generic streamed-object
+// serializer for the common integer-cell path.
+const anchor=(value,count)=>count>=leafSize||count>=anchorMinimum&&
+  parseInt((typeof value==="string"?digest(JSON.stringify(value)):hashObject(value)).slice(0,4),16)%512===0;
 const hash=/^[a-f0-9]{64}$/,decimal=/^(0|-?[1-9][0-9]*)$/;
 const natural=n=>Number.isSafeInteger(n)&&n>=0;
 const fail=m=>{throw new Error("GS state tree: "+m);};
@@ -120,7 +124,7 @@ export function openNativeStateBlocks(directory,{cacheNodes=128,cacheBytes=2*102
   if(!natural(cacheNodes)||!natural(cacheBytes))fail("invalid cache geometry");
   const root=path.resolve(directory),cache=new Map(),roots=new WeakMap(),restored=new WeakMap(),distinct=new WeakMap(),anchorAudits=new WeakMap();
   let bytes=0,closed=false;
-  const counters={readNodes:0,readBytes:0,decodedCells:0,cacheHits:0,writtenNodes:0,writtenBytes:0,reusedNodes:0,hashedCells:0,packedReads:0,distinctProofs:0,distinctProofFallbacks:0,distinctProofCells:0};
+  const counters={readNodes:0,readBytes:0,decodedCells:0,cacheHits:0,writtenNodes:0,writtenBytes:0,reusedNodes:0,hashedCells:0,reusedChunks:0,reusedDirectories:0,builtDirectories:0,packedReads:0,distinctProofs:0,distinctProofFallbacks:0,distinctProofCells:0};
   function assertOpen(){if(closed)fail("store closed");}
   function file(ref){if(!refValid(ref))fail("invalid node reference");return path.join(root,ref.hash+".json");}
   function cacheNode(ref,node,weight){
@@ -341,40 +345,67 @@ export function openNativeStateBlocks(directory,{cacheNodes=128,cacheBytes=2*102
   }
   function persistAnchored(type,storage,old,priorRef,prefix,suffix){
     const typed=type!=="ints",element=nativeSequenceElementType(type),equal=typed?nativeEqual:undefined,
-      priorLeaves=anchoredLeaves(priorRef),byStart=new Map(priorLeaves.map(item=>[item.start,item])),
-      leaves=[],shift=storage.length-(old?.length??0),tail=storage.length-suffix;
-    let position=0;
+      spans=[],shift=storage.length-(old?.length??0),tail=storage.length-suffix;
+    let position=0,totalChunks=0,lastDescriptorLeaf,terminalBoundary;
     function oldAt(at){
       if(!old)return undefined;
       if(at<prefix)return at;
       if(at>=tail)return at-shift;
       return shift===0?at:undefined;
     }
+    // Navigate by exact element lengths, without enumerating unrelated
+    // leaves. A reusable directory is a whole canonical run of chunks.
+    function childAt(ref,base,at){
+      if(!anchored(ref))return;
+      for(const child of read(ref).children){
+        if(at<base+child.length)return {ref:child,start:base};
+        base+=child.length;
+      }
+    }
+    function finalBoundary(){
+      if(terminalBoundary!==undefined)return terminalBoundary;
+      let ref=priorRef;
+      while(anchored(ref))ref=read(ref).children.at(-1);
+      terminalBoundary=ref.length===leafSize||
+        anchor(read(ref).values.at(-1),ref.length);
+      return terminalBoundary;
+    }
+    function reusableAt(at){
+      if(!priorRef||at===undefined||at<0||at>=priorRef.length)return;
+      let entry={ref:priorRef,start:0};
+      while(entry){
+        const {ref,start}=entry,end=position+ref.length;
+        if(at===start&&end<=storage.length){
+          const unchanged=end<=prefix||position>=tail||
+            shift===0&&nativeSequenceEqualRange(old,storage,at,at+ref.length,equal,position);
+          const terminal=start+ref.length===priorRef.length;
+          if(unchanged&&(!terminal||end===storage.length||finalBoundary()))return ref;
+        }
+        entry=childAt(ref,start,at);
+      }
+    }
     function descriptor(at){
       const priorAt=oldAt(at);
       if(priorAt===undefined||priorAt<0||priorAt>=old.length||!typed)return;
-      let lo=0,hi=priorLeaves.length;
-      while(lo<hi){const mid=(lo+hi)>>1;if(priorLeaves[mid].end<=priorAt)lo=mid+1;else hi=mid;}
-      const leaf=priorLeaves[lo];if(!leaf||leaf.start>priorAt)return;
-      return read(leaf.ref).values[priorAt-leaf.start];
+      if(!lastDescriptorLeaf||priorAt<lastDescriptorLeaf.start||priorAt>=lastDescriptorLeaf.start+lastDescriptorLeaf.ref.length){
+        let entry={ref:priorRef,start:0};
+        while(anchored(entry.ref))entry=childAt(entry.ref,entry.start,priorAt);
+        lastDescriptorLeaf=entry;
+      }
+      return read(lastDescriptorLeaf.ref).values[priorAt-lastDescriptorLeaf.start];
+    }
+    function append(ref,reused=false){
+      const count=chunkCount(ref);
+      spans.push({ref,start:totalChunks,end:totalChunks+count});totalChunks+=count;
+      if(reused){counters.reusedNodes++;counters.reusedChunks+=count;}
     }
     function putLeaf(values){
       counters.hashedCells+=values.length;
       return put(values.length,typed?{schema:typedLeafSchema,type,values}:{schema:leafSchema,values});
     }
     while(position<storage.length){
-      const oldStart=oldAt(position),candidate=byStart.get(oldStart);
-      if(candidate&&candidate.ref.length&&position+candidate.ref.length<=storage.length){
-        const end=position+candidate.ref.length,
-          unchanged=end<=prefix||position>=tail||shift===0&&nativeSequenceEqualRange(old,storage,oldStart,oldStart+candidate.ref.length,equal,position);
-        // A former last short chunk may not have ended at an anchor.
-        // It cannot become an interior chunk without rechecking its end.
-        const terminal=candidate.end===old.length;
-        if(unchanged&&(!terminal||end===storage.length||candidate.ref.length===leafSize||
-          anchor(read(candidate.ref).values.at(-1),candidate.ref.length))){
-          leaves.push(candidate.ref);counters.reusedNodes++;position=end;continue;
-        }
-      }
+      const retained=reusableAt(oldAt(position));
+      if(retained){append(retained,true);position+=retained.length;continue;}
       const values=[];
       for(const value of nativeSequenceValues(storage,position,Math.min(storage.length,position+leafSize))){
         const previous=descriptor(position+values.length);
@@ -382,17 +413,38 @@ export function openNativeStateBlocks(directory,{cacheNodes=128,cacheBytes=2*102
         values.push(cell);
         if(anchor(cell,values.length))break;
       }
-      leaves.push(putLeaf(values));position+=values.length;
+      append(putLeaf(values));position+=values.length;
     }
-    if(!leaves.length)return putLeaf([]);
+    if(!spans.length)return putLeaf([]);
+    // Group by chunk ordinals exactly as the v2 format specifies. An
+    // unchanged subtree can be adopted directly if its canonical chunk
+    // interval aligns; only crossed or regrouped directories are rebuilt.
+    function chunkSubtree(ref,offset,count){
+      while(ref){
+        if(offset===0&&count===chunkCount(ref))return ref;
+        if(!anchored(ref))return;
+        const stride=chunkStride(ref.chunks),i=Math.floor(offset/stride);
+        const child=read(ref).children[i],local=offset-i*stride;
+        if(!child||local+count>chunkCount(child))return;
+        ref=child;offset=local;
+      }
+    }
+    let spanIndex=0;
     function directory(start,count){
-      if(count===1)return leaves[start];
+      while(start>=spans[spanIndex].end)spanIndex++;
+      const span=spans[spanIndex];
+      if(start+count<=span.end){
+        const existing=chunkSubtree(span.ref,start-span.start,count);
+        if(existing){if(anchored(existing))counters.reusedDirectories++;return existing;}
+      }
+      if(count===1)fail("invalid anchored chunk interval");
       const size=chunkStride(count),children=[];
       for(let at=0;at<count;at+=size)children.push(directory(start+at,Math.min(size,count-at)));
       const length=children.reduce((n,r)=>n+r.length,0);
+      counters.builtDirectories++;
       return put(length,typed?{schema:anchorBranchSchema,type,children}:{schema:anchorBranchSchema,children});
     }
-    return directory(0,leaves.length);
+    return directory(0,totalChunks);
   }
   function persist(value,prior,priorRef,layout="ordinal"){
     assertOpen();
