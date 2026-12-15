@@ -1,13 +1,17 @@
-# GS Code Contributor License Agreement (CLA), version 1.0
+# GS Code Contributor License Agreement (CLA), version 1.1
 
 This agreement concerns voluntary contributions intended for inclusion in the
 canonical GS Code project at https://github.com/STELS37/gs-code. It does not
 change the public software license, require a license to write programs in GS
 Code, or apply to independent software merely because it uses GS Code.
 
+Version 1.1 corrects the founder’s legal name in the project identification.
+It supersedes version 1.0 for new acceptances; it does not presume or
+retroactively change any earlier agreement.
+
 ## 1. Parties and contribution
 
-"Project Steward" means Иван Кропотких (Ivan Kropotkikh), the identified
+"Project Steward" means Иван Владимирович Крутских (STELS37), the identified
 founder of GS Code, and any lawful successor to whom the rights under this
 agreement are transferred. This designation does not determine who owns
 any rights that existed before the agreement.
@@ -77,7 +81,7 @@ acceptance from the authorized rights holders or their representatives.
 
 Suggested statement:
 
-> I accept GS Code CLA 1.0 for the Contribution identified by [PR URL and
+> I accept GS Code CLA 1.1 for the Contribution identified by [PR URL and
 > full head commit SHA, or other immutable contribution reference], to the
 > extent of the rights I own or am authorized to grant.
 
@@ -87,7 +91,7 @@ retained privately by the project; they need not be posted publicly.
 
 A later version of this agreement does not retrospectively expand an earlier
 grant. Any new grant requires its own acceptance. Contributions accepted
-before version 1.0 are not deemed accepted under it. Mandatory applicable
+before version 1.1 are not deemed accepted under it. Mandatory applicable
 law remains unaffected.
 
 The project may also accept a separately negotiated rights agreement or
