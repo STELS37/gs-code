@@ -34,6 +34,7 @@ export function nativeExpressionTokenBuffer(source,tokens=lexNative(source)){
     else if(/^[A-Za-z_][A-Za-z_0-9]*(?:\.[A-Za-z_][A-Za-z_0-9]*)+$/.test(s)||/^\d+$/.test(s)||s.startsWith('"'))
       facts=[1,0,-1,0,0];
     else facts=punctuationFacts(s);
+    if(s==="let"||s==="in"||s==="=")facts[1]=s==="let"?-10:s==="in"?-11:-12;
     words.push(...facts,pos,pos+s.length);
   }
   return words;
@@ -76,6 +77,49 @@ function rawCall(name,args){
   if(Object.hasOwn(nativePrimitives,name))return {op:name,args};
   return {op:"call",callee:name,args};
 }
+// Resolve the explicit lexical binding links using an iterative
+// continuation stack. A bound value is reused as the same expression
+// object; nested scopes restore the previous identity on exit.
+function resolveExpressionBindings(root){
+  const env=new Map(),memo=new WeakMap(),values=[],pending=[{node:root}];
+  let epoch=0;
+  while(pending.length){
+    const f=pending.pop();
+    if(f.finish){
+      const args=values.splice(values.length-f.count,f.count),value={...f.node,args};
+      memo.set(f.node,{epoch:f.epoch,value});values.push(value);continue;
+    }
+    if(f.scope){
+      if(f.body){
+        for(let i=f.saved.length-1;i>=0;i--){
+          const [name,had,value]=f.saved[i];if(had)env.set(name,value);else env.delete(name);
+        }
+        epoch++;continue;
+      }
+      if(f.index>0){
+        const name=f.node.bindings[f.index-1].name;
+        f.saved.push([name,env.has(name),env.get(name)]);env.set(name,values.pop());epoch++;
+      }
+      if(f.index<f.node.bindings.length){
+        pending.push({...f,index:f.index+1},{node:f.node.bindings[f.index].value});
+      }else pending.push({...f,body:true},{node:f.node.body});
+      continue;
+    }
+    const node=f.node;
+    if(node.op==="let"){
+      pending.push({scope:true,node,index:0,saved:[]});continue;
+    }
+    if(node.op==="var"&&env.has(node.name)){values.push(env.get(node.name));continue;}
+    const prior=memo.get(node);
+    if(prior?.epoch===epoch){values.push(prior.value);continue;}
+    if(!node.args?.length){values.push(node);continue;}
+    pending.push({finish:true,node,count:node.args.length,epoch});
+    for(let i=node.args.length-1;i>=0;i--)pending.push({node:node.args[i]});
+  }
+  if(values.length!==1)fail("invalid lexical binding result");
+  return values[0];
+}
+
 export function decodeNativeExpressionGraph(source,tokenBuffer,workspace,{compact=false,start=0,end=Number(tokenBuffer[1])}={}){
   if(Number(tokenBuffer[0])!==1)fail("lexical projection failed at offset "+tokenBuffer[4]);
   const n=tokenWindow(tokenBuffer,start,end),status=Number(workspace[0]);
@@ -86,7 +130,8 @@ export function decodeNativeExpressionGraph(source,tokenBuffer,workspace,{compac
     !Number.isSafeInteger(root)||root<1||root>count||Number(workspace[1])!==n||
     !Number.isSafeInteger(depth)||depth<0||depth>n||Number(workspace[2])!==0||
     (compact?workspace.length!==8+5*count:workspace.length<Number(gs.pg_workspace(BigInt(n)))))fail("invalid result geometry");
-  const origin=start,nodes=[null],expressions=[null],links=[null];
+  const origin=start,nodes=[null],expressions=[null],links=[null],bindings=[null];
+  let lexical=false;
   function child(id,before){
     if(!Number.isInteger(id)||id<1||id>=before||!expressions[id])fail("invalid expression reference");
     return expressions[id];
@@ -102,7 +147,7 @@ export function decodeNativeExpressionGraph(source,tokenBuffer,workspace,{compac
     const at=compact?8+5*(id-1):Number(gs.pg_address(BigInt(n),BigInt(id)));
     const [kind,token,a,b,c]=Array.from(workspace.slice(at,at+5),Number);
     const {s,start,end}=span(token);
-    let value=null,link=null;
+    let value=null,link=null,binding=null;
     if(kind===1)value=rawAtom(s);
     else if(kind===2){
       const op=nativePrefix[s]?.op;if(!op)fail("invalid prefix token");
@@ -128,11 +173,25 @@ export function decodeNativeExpressionGraph(source,tokenBuffer,workspace,{compac
     }else if(kind===7){
       if(!nativeFollowing[s]?.chain)fail("invalid relation chain token");
       value={op:"and",args:[child(a,id),child(b,id)]};
+    }else if(kind===8){
+      if(!identifier.test(s)||!Number.isInteger(b)||b<0||b>=id||b&&!bindings[b]||c!==0||
+        span(token+1).s!=="=")fail("invalid lexical binding link");
+      binding={name:s,value:child(a,id),previous:b};
+    }else if(kind===9){
+      if(s!=="let"||!Number.isInteger(c)||c<1||c>=id)fail("invalid lexical scope");
+      const list=[];let next=a;
+      for(let j=0;j<c;j++){
+        if(!Number.isInteger(next)||next<1||next>=id||!bindings[next])fail("invalid lexical scope binding");
+        const {name,value,previous}=bindings[next];list.push({name,value});next=previous;
+      }
+      if(next!==0)fail("invalid lexical scope count");
+      value={op:"let",bindings:list.reverse(),body:child(b,id)};lexical=true;
     }else fail("unknown node kind "+kind);
     nodes.push(Object.freeze({id,kind,token:token+origin,start,end,a,b,c}));
-    expressions.push(value);links.push(link);
+    expressions.push(value);links.push(link);bindings.push(binding);
   }
-  return {expression:child(root,count+1),root,nodes:nodes.slice(1),tokens:n,maxDepth:depth};
+  const expression=child(root,count+1);
+  return {expression:lexical?resolveExpressionBindings(expression):expression,root,nodes:nodes.slice(1),tokens:n,maxDepth:depth};
 }
 export function parseNativeExpressionWindow(source,tokens,start=0,end=Number(tokens[1])){
   const work=nativeExpressionWorkspace(tokens,start,end);

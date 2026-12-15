@@ -92,7 +92,8 @@ export function checkLinuxFrontendImage(plan,image){
     word(f.arithmeticBase,8);positive();limit(65536);save(f.nodeCount);
     affine(f.n,g.codeWords,c);copy(f.codeBase,c+8);copy(l,c+16);copy(f.arithmeticBase,c+24);
     copy(f.nodeCount,c+32);affine(f.nodeCount,[3,32],c+40);
-    word(f.arithmeticBase,12);save(c+48);call(c,"xc_build_window");
+    word(f.arithmeticBase,12);save(c+48);
+    word(f.arithmeticBase,16);save(c+56);call(c,"xc_build_scalar_window");
     word(f.codeBase,36);positive();limit(65536);
     affine(f.n,g.codeBytes,f.codeBytes);
     take(0x4c,0x03,0xac,0x24);imm(f.codeBase);
@@ -197,7 +198,7 @@ export function checkLinuxFrontendImage(plan,image){
     semanticHash:program.semanticHash,imageHash:digest(b),bytes:b.length,
     entry:{offset:entry,bytes:kernelOffset-entry,verification:"independent-protocol-decoder"},
     input:{header:compilerMode?"u64-le source-unit count and zero-based declaration ordinal":"u64-le source-unit count",units:"UTF-16 code units in s32-le words",maximumUnits:maximum},
-    output:compilerMode?{encoding:"u8",mode,layout:"candidate signed x86-64 arithmetic kernel",
+    output:compilerMode?{encoding:"u8",mode,layout:"candidate signed x86-64 scalar kernel",
       admission:"source-level proof and executable admission are checked separately"}:
       {encoding:"s32-le",mode,layout:"token header and live rows; graph header and live nodes"+(mode==="module"?"; on module success symbol header and token-symbol IDs, declaration lookup diagnostic header":"")+"; on lexical error only token header; on syntax error no graph nodes"},
     geometry:{arenaBytes:g.totalBytes,tokenWords:g.tokenWords,graphWords:g.graphWords,grammarWords},

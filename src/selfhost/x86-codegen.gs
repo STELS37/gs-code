@@ -2,7 +2,10 @@
 // topologically ordered arithmetic DAG. An input row has 11 words:
 // operation, operand A, operand B, eight little-endian literal bytes.
 // 1 argument (A is its SysV register), 2 literal, 3 add, 4 sub, 5 mul,
-// 6 neg. The final row is the result. No execution semantics are added.
+// 6 neg, 7..12 ordered/equality comparisons, 13 and, 14 or, 15 not,
+// 16 select (false operand in slot 3), 17 false, 18 true.
+// Comparison results are normalized to 0/1. Arithmetic remains modulo
+// the word; independent verification establishes exact signed comparisons.
 //
 // State header: status, byte cursor (absolute word index), stack high
 // water, aligned frame bytes, free stack slot, instruction count,
@@ -15,6 +18,7 @@
 // registers are the existing caller-saved integer ABI registers.
 fn xc_capacity(n:int) -> int ensures result==35*n+64;
 fn xc_base(n:int) -> int ensures result==32+3*n;
+fn xc_scalar_capacity(n:int) -> int ensures result==51*n+64;
 fn xc_row(id:int) -> int ensures result==32+2*(id-1);
 fn xc_fact(s:ints,g:ints,id:int,slot:int) -> int
   ensures result==ints_get(g,ints_get(s,12,0)+11*(id-1)+slot,-1);
@@ -33,12 +37,13 @@ fn xc_argument(r:int) -> bool
   ensures result==(r==7 || r==6 || r==2 || r==1 || r==8 || r==9);
 
 fn xc_arity(op:int) -> int
-  ensures result==(op==1 || op==2 ? 0 : op==6 ? 1 :
-    op>=3 && op<=5 ? 2 : -1);
+  ensures result==(op==1 || op==2 || op==17 || op==18 ? 0 :
+    op==6 || op==15 ? 1 : op==16 ? 3 :
+    op>=3 && op<=14 ? 2 : -1);
 
 fn xc_mark(s:ints,id:int,consumer:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = ints_set(s,xc_row(id),consumer);
+  = ints_set(s,xc_row(id),xc_last(s,id)>consumer ? xc_last(s,id) : consumer);
 
 fn xc_assign(s:ints,id:int,location:int) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -52,13 +57,18 @@ fn xc_arg(s:ints,id:int,r:int) -> ints
 fn xc_scan(s:ints,index:int,g:ints) -> ints
   ensures ints_len(result)==ints_len(s)
   = let id=index+1,op=xc_fact(s,g,id,0),a=xc_fact(s,g,id,1),
-      b=xc_fact(s,g,id,2),arity=xc_arity(op) in
+      b=xc_fact(s,g,id,2),c=xc_fact(s,g,id,3),arity=xc_arity(op) in
     ints_get(s,0,2)!=0 ? s :
     op==1 ? xc_arg(s,id,a) :
     arity<0 || arity>0 && (a<1 || a>=id) ||
-      arity==2 && (b<1 || b>=id) ? xc_error(s,id) :
+      arity>=2 && (b<1 || b>=id) || arity==3 && (c<1 || c>=id) ? xc_error(s,id) :
+    arity==3 ? xc_mark(xc_mark(xc_mark(s,a,id),b,id),c,id) :
     arity==2 ? xc_mark(xc_mark(s,a,id),b,id) :
     arity==1 ? xc_mark(s,a,id) : s;
+
+fn xc_scan_live(s:ints,i:int,g:ints,n:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = xc_last(s,n-i)==0 ? s : xc_scan(s,n-i-1,g);
 
 fn xc_rex(r:int,b:int) -> int
   ensures result==72+(r>=8 ? 4 : 0)+(b>=8 ? 1 : 0);
@@ -129,6 +139,32 @@ fn xc_arithmetic(s:ints,op:int,dst:int,src:int) -> ints
     op==5 ? xc_put4(s,xc_rex(dst,src),15,175,xc_modrm(dst,src)) :
     xc_put3(s,xc_rex(src,dst),op==3 ? 1 : 41,xc_modrm(src,dst)),5);
 
+// Exact flag consumers. REX is explicit even for low byte registers
+// so SIL/DIL never alias the legacy high-byte registers.
+fn xc_cc(op:int) -> int
+  ensures result==(op==7 ? 156 : op==8 ? 158 : op==9 ? 159 :
+    op==10 ? 157 : op==11 || op==15 ? 148 : 149);
+
+fn xc_setcc(s:ints,r:int,cond:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = xc_inc(xc_inc(xc_put4(xc_put4(s,r>=8 ? 65 : 64,15,cond,192+xc_low(r)),
+    xc_rex(r,r),15,182,xc_modrm(r,r)),5),5);
+
+fn xc_test(s:ints,r:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = xc_inc(xc_put3(s,xc_rex(r,r),133,xc_modrm(r,r)),5);
+
+fn xc_scalar_op(s:ints,op:int,dst:int,src:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = op<=6 ? xc_arithmetic(s,op,dst,src) :
+    op<=12 ? xc_setcc(xc_inc(xc_put3(s,xc_rex(src,dst),57,xc_modrm(src,dst)),5),dst,xc_cc(op)) :
+    op<=14 ? xc_inc(xc_put3(s,xc_rex(src,dst),op==13 ? 33 : 9,xc_modrm(src,dst)),5) :
+    xc_setcc(xc_test(s,dst),dst,148);
+
+fn xc_bool_literal(s:ints,dst:int,value:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = xc_inc(xc_u32(xc_u32(xc_put2(s,xc_rex(0,dst),184+xc_low(dst)),value),0),5);
+
 fn xc_literal_byte(s:ints,i:int,g:ints,id:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = xc_put(s,xc_fact(s,g,id,3+i));
@@ -168,17 +204,18 @@ fn xc_spill(s:ints,n:int,id:int,r:int) -> ints
 
 fn xc_save(s:ints,n:int,id:int,r:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = id==n ? s : r>0 ? xc_assign(ints_set(s,16+r,id),id,r+1) :
+  = xc_last(s,id)==n+1 ? s : r>0 ? xc_assign(ints_set(s,16+r,id),id,r+1) :
     xc_spill(s,n,id,r);
 
 // Scalar snapshots cross a mutation boundary explicitly; no old owned
 // collection is captured or re-read by a later state transition.
 fn xc_after_release(s:ints,g:ints,n:int,id:int,op:int,a:int,b:int,arity:int,x:int,y:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let dst=id==n ? 0 : xc_choose(s,x-1,arity==2 && a!=b && y>0 ? y-1 : -1),
+  = let dst=xc_last(s,id)==n+1 ? 0 : xc_choose(s,x-1,arity==2 && a!=b && y>0 ? y-1 : -1),
       src=arity==2 && a==b ? dst : y>0 ? y-1 : 10 in
     xc_save(op==2 ? xc_literal(s,g,id,dst) :
-      xc_arithmetic(arity==2 && a!=b && y<0 ?
+      op>=17 ? xc_bool_literal(s,dst,op-17) :
+      xc_scalar_op(arity==2 && a!=b && y<0 ?
         xc_load(xc_load(s,dst,x),10,y) :
         xc_load(s,dst,x),op,dst,src),n,id,dst);
 
@@ -189,6 +226,31 @@ fn xc_compute_bound(s:ints,g:ints,n:int,id:int,op:int,a:int,b:int,arity:int) -> 
       g,n,id,op,a,b,arity,arity>0 ? xc_location(s,a) : 0,
       arity==2 ? xc_location(s,b) : 0);
 
+fn xc_cmov(s:ints,dst:int,src:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = dst==src ? s : xc_inc(xc_put4(s,xc_rex(dst,src),15,69,xc_modrm(dst,src)),5);
+
+fn xc_select_emit(s:ints,n:int,id:int,x:int,y:int,z:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let cond=x>0 ? x-1 : 10, dst=xc_last(s,id)==n+1 ? 0 :
+      xc_choose(s,z-1,y!=z && y>0 ? y-1 : -1),
+      src=y==z ? dst : y>0 ? y-1 : 10 in
+    xc_save(xc_cmov(y!=z && y<0 ?
+      xc_load(xc_load(xc_test(xc_load(s,cond,x),cond),dst,z),10,y) :
+      xc_load(xc_test(xc_load(s,cond,x),cond),dst,z),dst,src),n,id,dst);
+
+fn xc_select_bound(s:ints,n:int,id:int,a:int,b:int,c:int,x:int,y:int,z:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = xc_select_emit(a==b && b==c ? xc_release(s,n,a,id) :
+      a==b ? xc_release(xc_release(s,n,a,id),n,c,id) :
+      a==c || b==c ? xc_release(xc_release(s,n,a,id),n,b,id) :
+      xc_release(xc_release(xc_release(s,n,a,id),n,b,id),n,c,id),n,id,x,y,z);
+
+fn xc_select(s:ints,g:ints,n:int,id:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let a=xc_fact(s,g,id,1),b=xc_fact(s,g,id,2),c=xc_fact(s,g,id,3) in
+    xc_select_bound(s,n,id,a,b,c,xc_location(s,a),xc_location(s,b),xc_location(s,c));
+
 fn xc_compute(s:ints,g:ints,n:int,id:int,op:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = xc_compute_bound(s,g,n,id,op,xc_fact(s,g,id,1),xc_fact(s,g,id,2),xc_arity(op));
@@ -196,9 +258,9 @@ fn xc_compute(s:ints,g:ints,n:int,id:int,op:int) -> ints
 fn xc_emit_node(s:ints,index:int,g:ints,n:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let id=index+1,op=xc_fact(s,g,id,0) in
-    ints_get(s,0,2)!=0 ? s : xc_last(s,id)==0 ? xc_error(s,id) :
-    op==1 ? (id==n ? xc_load(s,0,xc_location(s,id)) : s) :
-    xc_compute(s,g,n,id,op);
+    ints_get(s,0,2)!=0 ? s : xc_last(s,id)==0 ? (ints_get(s,14,0)==1 ? s : xc_error(s,id)) :
+    op==1 ? (xc_last(s,id)==n+1 ? xc_load(s,0,xc_location(s,id)) : s) :
+    op==16 ? xc_select(s,g,n,id) : xc_compute(s,g,n,id,op);
 
 fn xc_frame_op(s:ints,frame:int,release:bool) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -231,6 +293,20 @@ fn xc_build_window(work:ints,graph:ints,n:int,origin:int,offset:int) -> ints
       iterate(xc_scan,n,ints_set(ints_set(ints_set(iterate(xc_zero,xc_base(n),work),
         1,origin+7),11,origin),12,offset),graph),
       n,n+1),graph,n),n);
+
+// Reachability and lifetime are one reverse pass for source graphs.
+// Unused pure bindings and earlier aliases need no executable rows.
+fn xc_scalar_init(work:ints,n:int,origin:int,offset:int,root:int) -> ints
+  ensures ints_len(result)==ints_len(work)
+  = xc_mark(ints_set(ints_set(ints_set(ints_set(iterate(xc_zero,xc_base(n),work),
+      1,origin+7),11,origin),12,offset),14,1),root,n+1);
+
+fn xc_build_scalar_window(work:ints,graph:ints,n:int,origin:int,offset:int,root:int) -> ints
+  ensures ints_len(result)==ints_len(work)
+  = n<1 || root<1 || root>n || offset<0 || offset+11*n>ints_len(graph) ||
+    origin<xc_base(n) || ints_len(work)<origin+48*n+32 ? xc_error(work,0) :
+    xc_finish(iterate(xc_emit_node,n,iterate(xc_scan_live,n,
+      xc_scalar_init(work,n,origin,offset,root),graph,n),graph,n),n);
 
 fn xc_build_at(work:ints,graph:ints,n:int,origin:int) -> ints
   ensures ints_len(result)==ints_len(work)

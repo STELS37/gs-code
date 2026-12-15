@@ -14,6 +14,10 @@
 // unused, chain flag. Five words per node: kind, token, a, b, c.
 // Node kinds: 1 atom, 2 prefix, 3 binary, 4 conditional, 5 call,
 // 6 reversed argument link, 7 conjunction of adjacent ordered relations.
+// 8 binding link: name token, value node, previous binding, 0.
+// 9 lexical scope: let token, newest binding, body node, binding count.
+// Exact let/in/= token markers occupy the otherwise unused negative
+// prefix binding values -10/-11/-12. Identifiers retain their token kind.
 // Node ids are one-based; zero is absent. All references point backward.
 
 fn pg_workspace(n:int) -> int
@@ -80,9 +84,15 @@ fn pg_start(s:ints,phase:int,token:int,a:int,b:int,prefix:int,chain:int,advance:
     ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s,
       f,phase),f+3,token),f+6,a),f+7,b),f+5,prefix),f+9,chain),1,advance);
 
+fn pg_let_begin(s:ints,n:int,token:int,head:int,count:int,name:int,advance:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = pg_push(pg_start(s,10,token,head,count,name,0,advance),n,0);
+
 fn pg_atom(s:ints,t:ints,n:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let i=ints_get(s,1,0), k=pg_peek(s,t,n,i,0), binding=pg_peek(s,t,n,i,1) in
+    k==9 && binding==-10 && pg_peek(s,t,n,i+1,0)==9 && pg_peek(s,t,n,i+2,1)==-12 ?
+      pg_let_begin(s,n,i,0,0,i+1,i+3) :
     k==2 ? pg_push(pg_start(s,2,i,0,0,0,0,i+1),n,0) :
     binding>0 ? pg_push(pg_start(s,3,i,0,0,0,0,i+1),n,binding) :
     k==9 && pg_peek(s,t,n,i+1,0)==2 ?
@@ -151,6 +161,24 @@ fn pg_call_child(s:ints,t:ints,n:int) -> ints
         8,token,id,count,0,0,i+1),n,0) :
     pg_fail(s,2);
 
+fn pg_let_value(s:ints,t:ints,n:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let i=ints_get(s,1,0),id=ints_get(s,3,0)+1,
+      token=pg_field(s,3),name=pg_field(s,5),head=pg_field(s,6),
+      count=pg_field(s,7)+1,rhs=ints_get(s,5,0) in
+    pg_peek(s,t,n,i,0)==4 ?
+      (pg_peek(s,t,n,i+1,0)==9 && pg_peek(s,t,n,i+2,1)==-12 ?
+        pg_let_begin(pg_node(s,n,8,name,rhs,head,0),n,token,id,count,i+1,i+3) :
+        pg_fail(s,2)) :
+    pg_peek(s,t,n,i,1)==-11 ?
+      pg_push(pg_start(pg_node(s,n,8,name,rhs,head,0),11,token,id,count,0,0,i+1),n,0) :
+    pg_fail(s,2);
+
+fn pg_let_body(s:ints,n:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = pg_value(pg_node(s,n,9,pg_field(s,3),pg_field(s,6),ints_get(s,5,0),
+      pg_field(s,7)),ints_get(s,3,0)+1,0,9);
+
 fn pg_step(s:ints,index:int,t:ints,n:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let status=ints_get(s,0,3), phase=pg_field(s,0),
@@ -162,7 +190,9 @@ fn pg_step(s:ints,index:int,t:ints,n:int) -> ints
     phase>=2 && phase<=6 ? pg_child(s,t,n,phase) :
     phase==7 ? pg_call_next(s,t,n) :
     phase==8 ? pg_call_child(s,t,n) :
-    phase==9 ? pg_return(s,n) : pg_fail(s,3);
+    phase==9 ? pg_return(s,n) :
+    phase==10 ? pg_let_value(s,t,n) :
+    phase==11 ? pg_let_body(s,n) : pg_fail(s,3);
 
 fn pg_init(s:ints) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -205,10 +235,18 @@ fn pg_token_error(s:ints,status:int,at:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = ints_set(ints_set(s,0,status),4,at);
 
-fn pg_token_finish(s:ints,at:int) -> ints
+fn pg_token_marker(u:ints,kind:int,start:int,end:int,prefix:int) -> int
+  ensures result==(kind==9 && end==start+3 && ints_get(u,start,-1)==108 &&
+    ints_get(u,start+1,-1)==101 && ints_get(u,start+2,-1)==116 ? -10 :
+    kind==9 && end==start+2 && ints_get(u,start,-1)==105 &&
+    ints_get(u,start+1,-1)==110 ? -11 :
+    kind==8 && end==start+1 && ints_get(u,start,-1)==61 ? -12 : prefix);
+
+fn pg_token_finish(s:ints,u:ints,at:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let active=ints_get(s,2,0) in
-    active>0 ? ints_set(s,8+7*(active-1)+6,at) : s;
+  = let active=ints_get(s,2,0),row=8+7*(active-1) in
+    active>0 ? ints_set(ints_set(s,row+6,at),row+1,
+      pg_token_marker(u,ints_get(s,row,0),ints_get(s,row+5,at),at,ints_get(s,row+1,0))) : s;
 
 fn pg_token_row(s:ints,kind:int,prefix:int,binding:int,right:int,chain:int,at:int) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -223,19 +261,19 @@ fn pg_token_begin(s:ints,u:ints,g:ints,mode:int,at:int) -> ints
   = let a=ints_get(u,at,-1),
       b=mode==7 ? ints_get(u,at+1,-1) : -1,
       slot=5*pg_punctuation(a,b) in
-    mode==1 || mode==4 ? ints_set(ints_set(pg_token_finish(s,at),2,0),3,mode) :
+    mode==1 || mode==4 ? ints_set(ints_set(pg_token_finish(s,u,at),2,0),3,mode) :
     ints_set(
       mode==2 || mode==3 || mode==5 ?
-        pg_token_row(pg_token_finish(s,at),mode==2 ? 9 : 1,0,-1,0,0,at) :
-        pg_token_row(pg_token_finish(s,at),ints_get(g,slot,8),ints_get(g,slot+1,0),
+        pg_token_row(pg_token_finish(s,u,at),mode==2 ? 9 : 1,0,-1,0,0,at) :
+        pg_token_row(pg_token_finish(s,u,at),ints_get(g,slot,8),ints_get(g,slot+1,0),
           ints_get(g,slot+2,-1),ints_get(g,slot+3,0),ints_get(g,slot+4,0),at),
       3,mode);
 
-fn pg_token_eof(s:ints,at:int) -> ints
+fn pg_token_eof(s:ints,u:ints,at:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let count=ints_get(s,1,0) in
     count<0 || 8+7*count+6>=ints_len(s) ? pg_token_error(s,3,at) :
-    ints_set(ints_set(pg_token_row(pg_token_finish(s,at),0,0,-1,0,0,at),1,count),0,1);
+    ints_set(ints_set(pg_token_row(pg_token_finish(s,u,at),0,0,-1,0,0,at),1,count),0,1);
 
 // Shared token transition. The mark may come from a trace region or
 // directly from the current lexer state without allocating that region.
@@ -246,7 +284,7 @@ fn pg_token_apply(s:ints,i:int,m:int,u:ints,g:ints) -> ints
     ints_get(s,0,3)!=0 ? s :
     m==200 ? pg_token_error(s,2,i) :
     m==201 ? pg_token_error(s,2,ints_get(s,8+7*(active-1)+5,i)) :
-    i==ints_len(u) ? (m==0 ? pg_token_eof(s,i) : pg_token_error(s,3,i)) :
+    i==ints_len(u) ? (m==0 ? pg_token_eof(s,u,i) : pg_token_error(s,3,i)) :
     c<0 || c>65535 ? pg_token_error(s,3,i) :
     m>=101 && m<=107 ? pg_token_begin(s,u,g,m-100,i) :
     m>=0 && m<=5 || m>=10 && m<=15 ?

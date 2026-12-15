@@ -76,17 +76,30 @@ fn sa_select(work:ints,module:ints,tokens:ints,units:ints,symbols:ints,n:int,ord
     sa_selection_done(iterate(sa_select_step,count,iterate(xc_zero,24,work),
       module,tokens,units,symbols,n,ordinal),n);
 
-// Arithmetic projection: status, syntax-node count, live machine rows,
-// row origin, reserved, reserved, decimal carry, diagnostic.
+// Scalar projection: status, syntax-node count, machine rows, row
+// origin, result row, reserved, decimal carry, diagnostic. Node type
+// is intrinsic to the row operation; select stores its result type.
 // Parameter identities have at most one live machine row; syntax-node
 // identities map directly to machine rows. Literal words are accumulated
 // in base 256, so arbitrary decimal magnitudes never overflow a word.
 fn sa_row_base(n:int) -> int ensures result==33+2*n;
-fn sa_graph_words(n:int) -> int ensures result==24*n+44;
+fn sa_scope_base(n:int) -> int ensures result==24*n+44;
+fn sa_symbol_base(n:int) -> int ensures result==26*n+45;
+fn sa_graph_words(n:int) -> int ensures result==27*n+47;
 fn sa_row(s:ints,id:int) -> int
   ensures result==ints_get(s,3,0)+11*(id-1);
 fn sa_node_id(s:ints,id:int) -> int
   ensures result==ints_get(s,32+id,0);
+
+fn sa_row_type(s:ints,row:int) -> int
+  ensures result==(let at=ints_get(s,3,0)+11*(row-1),op=ints_get(s,at,0) in
+    row<1 || op<1 || op>18 ? 0 : op==16 ? ints_get(s,at+4,0) :
+    op>=7 ? 2 : 1);
+
+fn sa_node_type(s:ints,id:int) -> int
+  ensures result==(let row=ints_get(s,32+id,0),at=ints_get(s,3,0)+11*(row-1),op=ints_get(s,at,0) in
+    id<1 || row<1 || op<1 || op>18 ? 0 : op==16 ? ints_get(s,at+4,0) :
+    op>=7 ? 2 : 1);
 
 fn sa_bind(s:ints,id:int,row:int) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -133,23 +146,84 @@ fn sa_decimal(s:ints,u:ints,id:int,start:int,end:int) -> ints
     iterate(sa_decimal_digit,end-start,sa_new(s,id,2,0,0),u,start,
       sa_row(s,ints_get(s,2,0)+1)+3,id);
 
-fn sa_atom(s:ints,t:ints,u:ints,symbols:ints,selection:ints,id:int,token:int) -> ints
+fn sa_boolean(u:ints,start:int,end:int) -> int
+  ensures result==(end==start+4 && ints_get(u,start,-1)==116 &&
+    ints_get(u,start+1,-1)==114 && ints_get(u,start+2,-1)==117 && ints_get(u,start+3,-1)==101 ? 18 :
+    end==start+5 && ints_get(u,start,-1)==102 && ints_get(u,start+1,-1)==97 &&
+    ints_get(u,start+2,-1)==108 && ints_get(u,start+3,-1)==115 && ints_get(u,start+4,-1)==101 ? 17 : 0);
+
+fn sa_atom(s:ints,t:ints,u:ints,symbols:ints,selection:ints,id:int,token:int,n:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let symbol=ints_get(symbols,8+token,0) in
-    symbol>1 ? sa_variable(s,id,sa_parameter(selection,symbol)) :
-    sa_decimal(s,u,id,pg_fact(t,token,5),pg_fact(t,token,6));
+  = let symbol=ints_get(symbols,8+token,0),start=pg_fact(t,token,5),end=pg_fact(t,token,6),
+      boolean=sa_boolean(u,start,end),bound=ints_get(s,sa_symbol_base(n)+symbol,0) in
+    boolean!=0 ? sa_new(s,id,boolean,0,0) :
+    symbol>1 ? (bound>0 ? sa_bind(s,id,bound) : sa_variable(s,id,sa_parameter(selection,symbol))) :
+    sa_decimal(s,u,id,start,end);
 
 fn sa_operator(t:ints,u:ints,token:int,kind:int) -> int
   ensures result==(let at=ints_get(t,8+7*token+5,-1),end=ints_get(t,8+7*token+6,-1),
-      c=ints_get(u,at,-1) in
-    end!=at+1 ? 0 : kind==2 ? (c==45 ? 6 : 0) :
-    kind!=3 ? 0 : c==43 ? 3 : c==45 ? 4 : c==42 ? 5 : 0);
+      c=ints_get(u,at,-1),d=ints_get(u,at+1,-1) in
+    kind==7 ? 13 :
+    kind==2 ? (end!=at+1 ? 0 : c==45 ? 6 : c==33 ? 15 : 0) :
+    kind!=3 ? 0 :
+    end==at+1 ? (c==43 ? 3 : c==45 ? 4 : c==42 ? 5 : c==60 ? 7 : c==62 ? 9 : 0) :
+    end!=at+2 ? 0 : d==61 ? (c==60 ? 8 : c==62 ? 10 : c==61 ? 11 : c==33 ? 12 : 0) :
+    c==38 && d==38 ? 13 : c==124 && d==124 ? 14 : 0);
+
+fn sa_types_ok(op:int,a:int,b:int) -> bool
+  ensures result==(op==6 ? a==1 : op==15 ? a==2 :
+    op>=3 && op<=10 ? a==1 && b==1 :
+    op==11 || op==12 ? a!=0 && a==b :
+    op==13 || op==14 ? a==2 && b==2 : false);
 
 fn sa_operation(s:ints,id:int,op:int,a:int,b:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = op<3 || op>6 || a<1 || a>=id || sa_node_id(s,a)<1 ||
-    op!=6 && (b<1 || b>=id || sa_node_id(s,b)<1) ? sa_fail(s,id) :
-    sa_new(s,id,op,sa_node_id(s,a),op==6 ? 0 : sa_node_id(s,b));
+  = let unary=op==6 || op==15 in
+    op<3 || op>15 || a<1 || a>=id || sa_node_id(s,a)<1 ||
+    !unary && (b<1 || b>=id || sa_node_id(s,b)<1) ||
+    !sa_types_ok(op,sa_node_type(s,a),unary ? 0 : sa_node_type(s,b)) ? sa_fail(s,id) :
+    sa_new(s,id,op,sa_node_id(s,a),unary ? 0 : sa_node_id(s,b));
+
+fn sa_conditional(s:ints,id:int,a:int,b:int,c:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let t=sa_node_type(s,b),at=sa_row(s,ints_get(s,2,0)+1),z=sa_node_id(s,c) in
+    a<1 || a>=id || b<1 || b>=id || c<1 || c>=id ||
+    sa_node_type(s,a)!=2 || t==0 || t!=sa_node_type(s,c) ? sa_fail(s,id) :
+    ints_set(ints_set(sa_new(s,id,16,sa_node_id(s,a),sa_node_id(s,b)),at+3,z),at+4,t);
+
+// The active binding table is indexed by the existing exact symbol ID.
+// A binding link saves the previous row for that symbol. Closing a let
+// restores its links in reverse order; the body is just a DAG alias.
+fn sa_scope_bind(s:ints,symbols:ints,id:int,token:int,value:int,n:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let symbol=ints_get(symbols,8+token,0),row=sa_node_id(s,value),
+      slot=sa_symbol_base(n)+symbol in
+    value<1 || value>=id || row<1 || symbol<=1 || symbol>ints_get(symbols,2,0) ?
+      sa_fail(s,id) :
+    sa_bind(ints_set(ints_set(s,sa_scope_base(n)+id,ints_get(s,slot,0)),slot,row),id,row);
+
+fn sa_scope_pop(s:ints,i:int,p:ints,symbols:ints,n:int,start:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let head=ints_get(s,5,0),at=pg_address(n,head),
+      token=ints_get(p,at+1,-1)+start,previous=ints_get(p,at+3,-1),
+      symbol=ints_get(symbols,8+token,0) in
+    ints_get(s,0,2)!=0 ? s :
+    head<1 || head>ints_get(s,1,0) || ints_get(p,at,0)!=8 ||
+    previous<0 || previous>=head || token<start || token>=start+n ||
+    symbol<=1 || symbol>ints_get(symbols,2,0) ? sa_fail(s,head) :
+    ints_set(ints_set(s,sa_symbol_base(n)+symbol,ints_get(s,sa_scope_base(n)+head,0)),5,previous);
+
+fn sa_scope_finish(s:ints,id:int,row:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = ints_get(s,0,2)!=0 ? s :
+    ints_get(s,5,0)!=0 || row<1 ? sa_fail(s,id) : sa_bind(s,id,row);
+
+fn sa_scope(s:ints,p:ints,symbols:ints,id:int,head:int,body:int,count:int,n:int,start:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = head<1 || head>=id || body<1 || body>=id || count<1 || count>=id ||
+      sa_node_id(s,body)<1 ? sa_fail(s,id) :
+    sa_scope_finish(iterate(sa_scope_pop,count,ints_set(s,5,head),p,symbols,n,start),
+      id,sa_node_id(s,body));
 
 fn sa_lower_step(s:ints,i:int,p:ints,t:ints,u:ints,symbols:ints,selection:ints,n:int,start:int) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -157,28 +231,34 @@ fn sa_lower_step(s:ints,i:int,p:ints,t:ints,u:ints,symbols:ints,selection:ints,n
       token=ints_get(p,at+1,-1)+start in
     ints_get(s,0,2)!=0 ? s :
     token<start || token>=start+n ? sa_fail(s,id) :
-    kind==1 ? sa_atom(s,t,u,symbols,selection,id,token) :
-    kind==2 || kind==3 ? sa_operation(s,id,sa_operator(t,u,token,kind),
-      ints_get(p,at+2,0),ints_get(p,at+3,0)) : sa_fail(s,id);
+    kind==1 ? sa_atom(s,t,u,symbols,selection,id,token,n) :
+    kind==2 || kind==3 || kind==7 ? sa_operation(s,id,sa_operator(t,u,token,kind),
+      ints_get(p,at+2,0),ints_get(p,at+3,0)) :
+    kind==4 ? sa_conditional(s,id,ints_get(p,at+2,0),ints_get(p,at+3,0),ints_get(p,at+4,0)) :
+    kind==8 ? sa_scope_bind(s,symbols,id,token,ints_get(p,at+2,0),n) :
+    kind==9 ? sa_scope(s,p,symbols,id,ints_get(p,at+2,0),ints_get(p,at+3,0),
+      ints_get(p,at+4,0),n,start) : sa_fail(s,id);
 
 fn sa_lower_done(s:ints,root:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = ints_get(s,0,2)!=0 ? s :
-    root<1 || sa_node_id(s,root)!=ints_get(s,2,0) ? sa_fail(s,root) :
-    ints_set(s,0,1);
+    root<1 || sa_node_type(s,root)!=1 ? sa_fail(s,root) :
+    ints_set(ints_set(s,0,1),4,sa_node_id(s,root));
 
 fn sa_lower(work:ints,parsed:ints,tokens:ints,units:ints,symbols:ints,selection:ints) -> ints
   ensures ints_len(result)==ints_len(work)
   = let start=ints_get(selection,4,0),n=ints_get(selection,5,0)-start,
-      count=ints_get(parsed,3,0),root=ints_get(parsed,4,0) in
+      count=ints_get(parsed,3,0),root=ints_get(parsed,4,0),symbolCount=ints_get(symbols,2,0) in
     ints_get(selection,0,0)!=1 || ints_get(parsed,0,0)!=1 ||
     n<1 || count<1 || count>2*n || root<1 || root>count ||
-    ints_len(work)<sa_graph_words(n) ? sa_fail(work,0) :
+    symbolCount<1 || symbolCount>ints_len(units)+1 ||
+    ints_len(work)<sa_symbol_base(n)+symbolCount+1 ? sa_fail(work,0) :
     sa_lower_done(iterate(sa_lower_step,count,
-      ints_set(ints_set(iterate(xc_zero,sa_row_base(n),work),1,count),3,sa_row_base(n)),
+      ints_set(ints_set(iterate(sa_clear,symbolCount+1,iterate(xc_zero,sa_row_base(n),work),
+        sa_symbol_base(n)),1,count),3,sa_row_base(n)),
       parsed,tokens,units,symbols,selection,n,start),root);
 
 fn frontend_selection_base(n:int) -> int ensures result==33*n+3260 = frontend_module_total(n);
 fn frontend_arithmetic_base(n:int) -> int ensures result==33*n+3284 = frontend_selection_base(n)+24;
-fn frontend_code_base(n:int) -> int ensures result==57*n+3328 = frontend_arithmetic_base(n)+sa_graph_words(n);
-fn frontend_compiler_total(n:int) -> int ensures result==127*n+3392 = frontend_code_base(n)+xc_capacity(2*n);
+fn frontend_code_base(n:int) -> int ensures result==60*n+3331 = frontend_arithmetic_base(n)+sa_graph_words(n);
+fn frontend_compiler_total(n:int) -> int ensures result==162*n+3395 = frontend_code_base(n)+xc_scalar_capacity(2*n);

@@ -54,7 +54,8 @@ export function compileNativeLinuxFrontend(input,options={}){
     emit(gs.record_limit(),65536,reject);save(f.nodeCount);
     affine(f.n,g.codeWords,c);copy(f.codeBase,c+8);copy(l,c+16);copy(f.arithmeticBase,c+24);
     copy(f.nodeCount,c+32);affine(f.nodeCount,[3,32],c+40);
-    emit(gs.record_word(),f.arithmeticBase,12);save(c+48);call(c,"xc_build_window");
+    emit(gs.record_word(),f.arithmeticBase,12);save(c+48);
+    emit(gs.record_word(),f.arithmeticBase,16);save(c+56);call(c,"xc_build_scalar_window");
     emit(gs.record_word(),f.codeBase,36);emit(gs.record_positive(),reject);emit(gs.record_limit(),65536,reject);
     affine(f.n,g.codeBytes,f.codeBytes);
     emit(gs.record_select_region(),f.codeBase,f.codeBytes);

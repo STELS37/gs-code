@@ -1605,7 +1605,7 @@ admission kernels use the same native emission route. The reference
 compiler still derives and proves source-level decision and recurrence
 relations, and collection lowering remains a separate physical path.
 
-### Direct native source-to-arithmetic compilation
+### Direct native source-to-scalar compilation
 
 The compiler mode of the existing native frontend links eight entries:
 token production, module inventory, symbol interning, declaration
@@ -1625,9 +1625,30 @@ regions. No intermediate serialization or host parser occurs during
 native compilation. The final code view is compacted in place through
 the existing checked record protocol. The selected declaration may
 use a direct constructive result equation instead of an explicit
-arithmetic body; full contract-driven synthesis, general lexical
-binding, calls, structural types and decision extraction still use
-the canonical reference frontend.
+scalar body; full contract-driven synthesis, general calls, structural
+types and mathematical decision extraction still use the canonical
+reference frontend.
+
+The scalar projection now accepts pure boolean comparisons, logical
+operations and conditional values inside arithmetic and lexical let
+bindings. Binding links refer to the same interned identifier and
+previous value row; closing a scope restores only its changed entries.
+The selected root need not be the final row. A single backwards pass
+marks reachable operands and their last consumers, so an unused binding
+has no machine instructions or private stack traffic.
+
+The existing native x86 allocator emits normalized boolean values and
+conditional moves for this straight-line pure scalar graph. This is a
+second physical layout of the same semantic operations, not a second
+language or runtime. The independent decoder reconstructs flags,
+zero-extension, boolean operations and conditional moves from bytes.
+It establishes signed operand fit before interpreting comparisons, then
+uses the shared exact decision/polynomial algebra to prove that source
+minus machine result is zero modulo the word on every admitted leaf.
+The original exact output range completes the refinement proof.
+Comparisons whose exact operand range cannot be established are not
+certified by this physical path; the canonical decision backend remains
+available for alternative lowering.
 
 ### Freestanding ARM and physical effects
 

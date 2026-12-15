@@ -8,6 +8,9 @@ import {compileNativeLinuxFrontend} from "../src/native-machine-linux-frontend.m
 import {verifyNativeLinuxFrontend} from "../src/native-machine-linux-frontend-verify.mjs";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
 import {verifyNativeMachine} from "../src/native-machine-verify.mjs";
+import {compileNativeMachine} from "../src/native-machine.mjs";
+import {linuxExecutableDomain} from "../src/native-machine-linux-domain.mjs";
+import {parseNativeExpressionGraph} from "../src/native-parser-graph.mjs";
 import {linkNativeLinuxScalar} from "../src/native-machine-linux-container.mjs";
 import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";
 import {selfhostModules,readSelfhostSource} from "../src/selfhost/modules.mjs";
@@ -75,7 +78,9 @@ test("source compiler handles invalid geometry, names and unsupported semantic p
     ["fn f(x:int)->int=x;",1],["fn f(x:int)->int=y;",0],
     ["fn f(x:bool)->int=1;",0],["fn f(x:int)->bool=x;",0],
     ["fn f(x:int,x:int)->int=x;",0],["fn f()->int=1; fn f()->int=2;",0],
-    ["fn f(x:int)->int=x<0?1:2;",0],["fn f(x:int)->int=x",0],
+    ["fn f(x:int)->int=x?1:2;",0],["fn f(x:int)->int=x<0?1:false;",0],
+    ["fn f(x:int)->int=let y=x in y+y",0],["fn f(x:int)->int=let y=z in x;",0],
+    ["fn f(x:int)->int=let y=x in (let y=1 in y)+z;",0],["fn f(x:int)->int=x",0],
     ["fn f()->int ensures result>0;",0]
   ]){
     const r=c.run(input(source,ordinal));
@@ -109,4 +114,77 @@ test("existing CLI builds and verifies the standalone native source compiler",{s
   const proof=call("native-machine-check",source,"f",kernel,"64","signed");
   assert.equal(proof.status,0,proof.stderr.toString());
   assert.equal(JSON.parse(proof.stdout).status,"verified");
+}));
+
+function executeVerifiedCandidate(dir,p,bytes,samples){
+  const {fn,guard,guardName}=linuxExecutableDomain(p,"f"),
+    admission=guard?Buffer.from(compileNativeMachine(guard,guardName,{target:"x86_64-sysv"}).hex,"hex"):null,
+    image=linkNativeLinuxScalar(fn.parameters.length,bytes,admission);
+  assert.equal(verifyNativeLinuxExecutable(p,"f",image).status,"verified");
+  const file=join(dir,"candidate");writeFileSync(file,image,{mode:0o700});
+  for(const values of samples){
+    const input=Buffer.alloc(8*values.length);values.forEach((v,i)=>input.writeBigInt64LE(BigInt(v),8*i));
+    const r=spawnSync(file,[],{input,env:{PATH:""},timeout:5000});
+    assert.equal(r.status,0,String(r.signal??r.error));
+    assert.equal(r.stdout.readBigInt64LE(),runNativeProgram(p,"f",Object.fromEntries(fn.parameters.map((q,i)=>[q.name,values[i]]))));
+  }
+}
+test("native source compiler verifies and executes typed scalar control on signed boundaries",{skip:!linux},()=>temp(dir=>{
+  const c=compiler(dir),edges=[-(1n<<63n),-1n,0n,1n,(1n<<63n)-1n];
+  for(const body of [
+    "x<y?x:y","x<=y?1:2","x>y?1:2","x>=y?1:2","x==y?1:2","x!=y?1:2",
+    "x<0 || y>=1 ? 1 : 2","x<0 && y>=1 ? 1 : 2","!(x==y)?3:4",
+    "(x<y?true:false)?1:2","(x<y)==(y<x)?1:2","(x<0?1:2)+(y>0?3:4)",
+    "x<0?1:x==0?2:3","-1<x<y?1:2"
+  ]){
+    const source="fn f(x:int,y:int)->int="+body+";",p=compileNative(source),r=c.run(input(source));
+    assert.equal(r.status,0,source);
+    const proof=checked(p,"f",r.stdout);assert.equal(proof.status,"verified");
+    assert.ok(proof.scalarControl,source);
+    executeVerifiedCandidate(dir,p,r.stdout,edges.flatMap(x=>edges.map(y=>[x,y])));
+  }
+}));
+test("source lexical bindings share values, restore nested scopes and remove dead machine rows",{skip:!linux},()=>temp(dir=>{
+  const c=compiler(dir),identity=c.run(input("fn f(x:int)->int=x;")).stdout;
+  for(const body of ["let a=x in a","let a=x*x in x","let a=x,b=a in b","let c=x+1<0 in x"]){
+    const source="fn f(x:int)->int="+body+";",r=c.run(input(source));
+    assert.equal(r.status,0,source);assert.deepEqual(r.stdout,identity,source);
+    assert.equal(checked(compileNative(source),"f",r.stdout).status,"verified");
+  }
+  const graph=parseNativeExpressionGraph("let a=x*x in a+a");
+  assert.equal(graph.expression.args[0],graph.expression.args[1]);
+  assert.deepEqual(parseNativeExpressionGraph("let a=x in (let a=1 in a)+a").expression,
+    {op:"add",args:[{op:"literal",value:"1"},{op:"var",name:"x"}]});
+  for(const body of ["let x=1 in x","let a=x, a=1 in a","let a=x in (let a=1 in a)+a-a",
+    "let a=x in (let a=a+1 in a)-a","let c=x<0 in c?1:2"]){
+    const source="fn f(x:int)->int requires -10<=x<=10 = "+body+";",p=compileNative(source),r=c.run(input(source));
+    assert.equal(r.status,0,source);assert.equal(checked(p,"f",r.stdout).status,"verified");
+    executeVerifiedCandidate(dir,p,r.stdout,[[-10],[-1],[0],[10]]);
+  }
+}));
+test("shared typed source DAG survives spilled values and repeated conditional consumers",{skip:!linux},()=>temp(dir=>{
+  const c=compiler(dir),names=Array.from({length:24},(_,i)=>"v"+i),
+    source="fn f(x:int,y:int)->int requires -10<=x<=10 && -10<=y<=10 = let c=x<y,"+
+      names.map((v,i)=>v+"=x*"+(i+1)+"+y").join(",")+" in "+
+      names.map((v,i)=>"(c?"+v+":"+names[(i+1)%names.length]+")").join("+")+";";
+  const p=compileNative(source),r=c.run(input(source));assert.equal(r.status,0);
+  const proof=checked(p,"f",r.stdout);
+  assert.ok(proof.stackBytes>0);assert.ok(proof.stackReads>0);assert.ok(proof.scalarControl);
+  executeVerifiedCandidate(dir,p,r.stdout,[[-10,10],[10,-10],[0,0],[-7,3],[9,10]]);
+}));
+test("scalar control proof rejects wrapped comparisons, changed conditions and nonzero high-byte encodings",{skip:!linux},()=>temp(dir=>{
+  const c=compiler(dir),source="fn f(x:int)->int=x<0?1:2;",p=compileNative(source),r=c.run(input(source));
+  assert.equal(r.status,0);
+  const cc=r.stdout.indexOf(Buffer.from([0x0f,0x9c])),zx=r.stdout.indexOf(Buffer.from([0x0f,0xb6]));
+  assert.ok(cc>=0&&zx>=0);
+  for(const [offset,value] of [[cc+1,0x9d],[zx+1,0xb7]]){
+    const bad=Buffer.from(r.stdout);bad[offset]=value;assert.throws(()=>checked(p,"f",bad));
+  }
+  const testAt=r.stdout.findIndex((v,i)=>v===0x85&&i>0&&r.stdout[i-1]>=0x48&&r.stdout[i-1]<=0x4f);
+  assert.ok(testAt>0);
+  const clobber=Buffer.concat([r.stdout.subarray(0,testAt+2),Buffer.from([0x48,0x83,0xc0,0]),r.stdout.subarray(testAt+2)]);
+  assert.throws(()=>checked(p,"f",clobber));
+  const overflow="fn f(x:int)->int=x+1<0?1:2;",raw=c.run(input(overflow));
+  assert.equal(raw.status,0);
+  assert.throws(()=>checked(compileNative(overflow),"f",raw.stdout),/comparison operand is not proved exact/);
 }));

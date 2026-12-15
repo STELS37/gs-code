@@ -85,11 +85,11 @@ export function linuxFrontendPlan(input,{registerAllocation=true,mode="expressio
   if(compilerMode){
     const selectionBase=affine("frontend_selection_base"),arithmeticBase=affine("frontend_arithmetic_base"),
       codeBase=affine("frontend_code_base"),arithmeticWords=affine("sa_graph_words"),
-      codeWords=affine("xc_capacity",[algebra.binary("mul",n,algebra.constant("int",2n))]),
+      codeWords=affine("xc_scalar_capacity",[algebra.binary("mul",n,algebra.constant("int",2n))]),
       totalCompiler=affine("frontend_compiler_total");
     if(!equal(selectionBase,arena)||!equal(arithmeticBase,add(selectionBase,[0n,24n]))||
       !equal(codeBase,add(arithmeticBase,arithmeticWords))||!equal(totalCompiler,add(codeBase,codeWords))||
-      !equal(arithmeticWords,[24n,44n])||!equal(codeWords,[70n,64n]))fail("inconsistent compiler arena geometry");
+      !equal(arithmeticWords,[27n,47n])||!equal(codeWords,[102n,64n]))fail("inconsistent compiler arena geometry");
     arena=totalCompiler;
     Object.assign(extra,{selectionBase:scale(selectionBase,4n),arithmeticBase:scale(arithmeticBase,4n),
       codeBase:scale(codeBase,4n),arithmeticWords,codeWords,codeBytes:scale(codeWords,4n)});
@@ -108,12 +108,12 @@ export function linuxFrontendPlan(input,{registerAllocation=true,mode="expressio
   if(2n*maximum>0x7fffffffn)fail("node count exceeds signed representation");
   const entry=moduleMode?"dm_index":"pg_parse",
     entries=["frontend_tokens",entry,...(moduleMode?["si_index","si_declarations"]:[]),
-      ...(compilerMode?["sa_select","pg_parse_window","sa_lower","xc_build_window"]:[])],
+      ...(compilerMode?["sa_select","pg_parse_window","sa_lower","xc_build_scalar_window"]:[])],
     expected=[["work","units","grammar"],moduleMode?["work","tokens","units"]:["work","tokens"],
       ["work","tokens","units"],["work","module","symbols","n"],
       ["work","module","tokens","units","symbols","n","ordinal"],["work","tokens","start","end"],
-      ["work","parsed","tokens","units","symbols","selection"],["work","graph","n","origin","offset"]];
-  const scalarNames=new Set(["n","ordinal","start","end","origin","offset"]);
+      ["work","parsed","tokens","units","symbols","selection"],["work","graph","n","origin","offset","root"]];
+  const scalarNames=new Set(["n","ordinal","start","end","origin","offset","root"]);
   entries.forEach((name,i)=>{
     const f=byName.get(name);
     if(!f||f.resultType!=="ints"||f.requires.length||f.parameters.length!==expected[i].length||
@@ -124,7 +124,7 @@ export function linuxFrontendPlan(input,{registerAllocation=true,mode="expressio
     ...(moduleMode?{entryDomains:{si_declarations:{n:[0,Number(maximum)]},
       ...(compilerMode?{sa_select:{n:[0,Number(maximum)],ordinal:[0,Number(maximum)]},
         pg_parse_window:{start:[0,Number(maximum)],end:[0,Number(maximum)]},
-        xc_build_window:{n:[1,65536],origin:[35,196640],offset:[0,2*Number(maximum)+33]}}:{})}}:{})});
+        xc_build_scalar_window:{n:[1,65536],origin:[35,196640],offset:[0,2*Number(maximum)+33],root:[1,65536]}}:{})}}:{})});
   const table=Buffer.alloc(grammarTable.length*4);
   grammarTable.forEach((v,i)=>table.writeInt32LE(v,4*i));
   return {program,kernel,table,grammarWords:grammarTable.length,geometry,maximum:Number(maximum),registerAllocation,mode,entry,frame:compilerMode?compilerFrame:frontendFrame};

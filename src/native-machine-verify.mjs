@@ -19,11 +19,12 @@ const lit=value=>({op:"literal",value}),variable=name=>({op:"var",name});
 const op=(name,...args)=>({op:name,args});
 const invalid=reason=>{throw new Error("Invalid GS machine code: "+reason);};
 
-export function decodeNativeMachine(bytes,fn,width,interpretation,{physical,guardPrefix=false,observationRegister,reservedRegisters=[],uninitializedRegisters=[]}={}){
+export function decodeNativeMachine(bytes,fn,width,interpretation,{physical,guardPrefix=false,observationRegister,reservedRegisters=[],uninitializedRegisters=[],scalarControl}={}){
+  if(scalarControl&&(width!==64||physical||guardPrefix||observationRegister!==undefined||reservedRegisters.length||uninitializedRegisters.length))invalid("scalar control representation");
   if(physical&&(width!==32||interpretation!=="unsigned"))invalid("physical word representation");
   if(![32,64].includes(width)||!["signed","unsigned"].includes(interpretation)||width===64&&interpretation!=="signed")invalid("representation");
   if(!(bytes instanceof Uint8Array)||!bytes.length||bytes.length>65536)invalid("byte stream");
-  let i=0,instructions=0,extended=false,addressBase;
+  let i=0,instructions=0,extended=false,addressBase,flags,controlInstructions=0;
   const abi=machineTarget("x86_64-sysv"),stack=createMachineStackState({wordBytes:width/8,
     alignment:abi.stackAlignment,maxBytes:abi.maxStackBytes,reject:invalid});
   const regs=new Map(fn.parameters.map((p,index)=>[machineArguments[index],variable(p.name)]));
@@ -74,11 +75,23 @@ export function decodeNativeMachine(bytes,fn,width,interpretation,{physical,guar
       if(guardPrefix||observationRegister!==undefined||rex||i!==bytes.length||extended!==(width===32&&interpretation==="signed"))invalid("return or result extension");
       // All 32-bit destination writes zero the high half. RAX is not an
       // incoming argument register, so a decoded write is mandatory.
-      return {root:get(0),instructions,...stack.finish()};
+      return {root:get(0),instructions,...stack.finish(),...(scalarControl?{controlInstructions}:{})};
+    }
+    // SETcc writes only a byte. Accept the exact following zero-extension
+    // into the same full register, never assume the old high bits are zero.
+    if(scalarControl&&opcode===0x0f&&(rex===0x40||rex===0x41)&&bytes[i]>=0x90&&bytes[i]<=0x9f){
+      stack.beginBody();
+      const cc=take(),m=take(),r=(m&7)+(rex&1?8:0);
+      if(!flags||m>>>3!==24)invalid("scalar condition flags or byte destination");
+      const rx=0x48|(r>=8?5:0),rm=0xc0|((r&7)<<3)|(r&7);
+      if(take()!==rx||take()!==0x0f||take()!==0xb6||take()!==rm)invalid("scalar boolean zero extension");
+      const predicate=scalarControl.flagPredicate(flags,cc);
+      set(r,scalarControl.word(predicate));instructions++;controlInstructions++;flags=undefined;continue;
     }
     // SP adjustments have 64-bit operand size even for 32-bit values.
     // Only the exact ADD/SUB RSP immediate encodings are accepted here.
     if(rex===0x48&&(opcode===0x81||opcode===0x83)&&(bytes[i]===0xec||bytes[i]===0xc4)){
+      flags=undefined;
       const group=take(),amount=Number(immediate(opcode===0x83?1:4,true));
       if(group===0xec){if(extended)invalid("allocation after result extension");stack.allocate(amount);}
       else stack.release(amount);
@@ -139,22 +152,42 @@ export function decodeNativeMachine(bytes,fn,width,interpretation,{physical,guar
       }
       continue;
     }
+    if(scalarControl&&(opcode===0x39||opcode===0x85)){
+      const {r,b}=modrm(),a=get(b),v=get(r);
+      if(opcode===0x85&&r!==b)invalid("scalar boolean test encoding");
+      flags=opcode===0x39?{left:a,right:v}:{predicate:scalarControl.predicate(a)};
+      controlInstructions++;continue;
+    }
+    if(scalarControl&&(opcode===0x21||opcode===0x09)){
+      const {r,b}=modrm();
+      set(b,scalarControl.word({op:opcode===0x21?"and":"or",type:"bool",args:[scalarControl.predicate(get(b)),scalarControl.predicate(get(r))]}));
+      flags=undefined;controlInstructions++;continue;
+    }
     if(opcode===0x89||opcode===0x01||opcode===0x29){
       const {r,b}=modrm(),source=get(r);
-      set(b,opcode===0x89?source:op(opcode===0x01?"add":"sub",get(b),source));continue;
+      set(b,opcode===0x89?source:op(opcode===0x01?"add":"sub",get(b),source));
+      if(opcode!==0x89)flags=undefined;continue;
     }
     if(opcode===0x0f){
-      if(take()!==0xaf)invalid("unsupported two-byte opcode");
-      const {r,b}=modrm();set(r,op("mul",get(r),get(b)));continue;
+      const second=take();
+      if(scalarControl&&second===0x45){
+        if(!flags?.predicate)invalid("scalar conditional move without boolean test");
+        const {r,b}=modrm();
+        set(r,{op:"if",type:"int",args:[flags.predicate,scalarControl.integer(get(b)),scalarControl.integer(get(r))]});
+        controlInstructions++;flags=undefined;continue;
+      }
+      if(second!==0xaf)invalid("unsupported two-byte opcode");
+      const {r,b}=modrm();set(r,op("mul",get(r),get(b)));flags=undefined;continue;
     }
     if(opcode===0x69||opcode===0x6b){
-      const {r,b}=modrm();set(r,op("mul",get(b),lit(immediate(opcode===0x6b?1:4,true))));continue;
+      const {r,b}=modrm();set(r,op("mul",get(b),lit(immediate(opcode===0x6b?1:4,true))));flags=undefined;continue;
     }
     if(opcode===0x81||opcode===0x83){
       const {b,group}=modrm();if(rex&4||group!==0)invalid("unsupported immediate arithmetic group");
-      set(b,op("add",get(b),lit(immediate(opcode===0x83?1:4,true))));continue;
+      set(b,op("add",get(b),lit(immediate(opcode===0x83?1:4,true))));flags=undefined;continue;
     }
     if(opcode===0xf7||opcode===0xc1){
+      flags=undefined;
       const {b,group}=modrm();if(rex&4)invalid("unexpected group REX.R");
       if(opcode===0xf7&&group===3){set(b,op("neg",get(b)));continue;}
       if(opcode===0xc1&&group===4){
@@ -256,6 +289,65 @@ export function verifyMachineLeaf(fn,bytes,{width,interpretation,target,domain,t
   return {...decoded,instructions:decoded.instructions+tail.instructions,range,observationUses:expanded.uses.size,observationNames:[...expanded.uses]};
 }
 
+// The decoded register graph is still modular. Interpret its comparisons
+// over exact integers only after proving each signed operand fits. Shared
+// predicates then enter the existing decision/polynomial normal form.
+// The difference of the source and machine result must vanish modulo 2^64
+// on every reachable decision leaf, not just on sampled inputs.
+function verifyStraightLineControl(fn,bytes,domain,target,sourcePlan){
+  const typed=new WeakMap(),predicates=new WeakMap(),ranges=new WeakMap();
+  const operation=(name,args,type="int")=>({op:name,type,args});
+  const number=value=>({op:"literal",type:"int",value:String(value)});
+  function integer(v){
+    if(v.type==="int")return v;
+    if(typed.has(v))return typed.get(v);
+    const out=v.op==="literal"?number(BigInt.asIntN(64,BigInt(v.value))):
+      v.op==="var"?{op:"var",type:"int",name:v.name}:operation(v.op,v.args.map(integer));
+    typed.set(v,out);return out;
+  }
+  function predicate(v){
+    if(predicates.has(v))return predicates.get(v);
+    const x=integer(v);
+    let out;
+    if(x.op==="literal"&&["0","1"].includes(String(x.value)))out={op:"literal",type:"bool",value:String(x.value)==="1"};
+    else if(x.op==="if"){
+      const [c,a,b]=x.args;
+      if(a.op==="literal"&&String(a.value)==="1"&&b.op==="literal"&&String(b.value)==="0")out=c;
+      else out=operation("if",[c,predicate(a),predicate(b)],"bool");
+    }else invalid("conditional consumer requires a normalized boolean");
+    predicates.set(v,out);return out;
+  }
+  function exact(v){
+    const x=integer(v);
+    if(!ranges.has(x)){
+      const range=isNativeArithmeticRegion(x)?machineResultRange(fn,domain,machinePolynomial(fn,[x])[0]):
+        machineControlPlan({...fn,body:x},target).range;
+      if(!machineResultFits(range,64,"signed"))invalid("comparison operand is not proved exact in signed 64 bits");
+      ranges.set(x,range);
+    }
+    return x;
+  }
+  function flagPredicate(flags,cc){
+    if(flags.predicate){
+      if(cc===0x94)return operation("not",[flags.predicate],"bool");
+      if(cc===0x95)return flags.predicate;
+      invalid("unsupported boolean test condition");
+    }
+    const name=({148:"eq",149:"ne",156:"lt",157:"gte",158:"lte",159:"gt"})[cc];
+    if(!name)invalid("unsupported scalar comparison condition");
+    return operation(name,[exact(flags.left),exact(flags.right)],"bool");
+  }
+  const scalarControl={integer,predicate,flagPredicate,word:c=>operation("if",[c,number(1),number(0)])};
+  const decoded=decodeNativeMachine(bytes,fn,64,"signed",{scalarControl});
+  if(!decoded.controlInstructions)invalid("not a scalar control kernel");
+  const root=integer(decoded.root),difference=operation("sub",[fn.body,root]),
+    comparison=machineControlPlan({...fn,body:difference},target);
+  if(comparison.leaves.some(n=>polynomialIdentity(n.terms,64)!=="[]"))invalid("scalar control result differs from source");
+  const plan=sourcePlan??machineControlPlan(fn,target);
+  return {...decoded,straightLineControl:true,range:plan.range,decisions:plan.decisions.length,
+    leaves:plan.leaves.length,maxPathInstructions:decoded.instructions,comparisonLeaves:comparison.leaves.length};
+}
+
 function verifyMachineFresh(program,fn,bytes,{width,interpretation,codeHash,functionHash,target,abi,scale=1n}){
   const control=!isNativeArithmeticRegion(fn.body),domain=machineDomain(fn,target);
   const plan=control?machineControlPlan(fn,target):undefined;
@@ -280,12 +372,25 @@ function verifyMachineFresh(program,fn,bytes,{width,interpretation,codeHash,func
         break;
       }catch(error){firstError??=error;}
     }
+    if(!decoded&&target==="x86_64-sysv"&&width===64&&scale===1n){
+      try{decoded=verifyStraightLineControl(fn,bytes,domain,target,plan);}catch(error){
+        throw new Error(firstError.message+"; scalar control: "+error.message,{cause:error});
+      }
+    }
     if(!decoded)throw firstError;
-  }else decoded=verifyMachineLeaf(fn,bytes,{width,interpretation,target,domain,scale});
+  }else{
+    try{decoded=verifyMachineLeaf(fn,bytes,{width,interpretation,target,domain,scale});}
+    catch(error){
+      if(target!=="x86_64-sysv"||width!==64||scale!==1n)throw error;
+      try{decoded=verifyStraightLineControl(fn,bytes,domain,target);}catch{throw error;}
+    }
+  }
   const range=control?machineQuotientRange(plan.range,scale):decoded.range;
   if(!machineResultFits(range,machineScale(scale,width).bits,interpretation))invalid("exact result does not fit selected representation");
   return {status:"verified",semanticHash:program.semanticHash,function:fn.name,functionHash,target,width,interpretation,
-    proof:control?"conditional-dag-and-integer-polynomial-refinement-v1":"integer-polynomial-congruence-and-conservative-exact-range-v1",
+    proof:decoded.straightLineControl?"scalar-control-and-integer-polynomial-refinement-v1":
+      control?"conditional-dag-and-integer-polynomial-refinement-v1":"integer-polynomial-congruence-and-conservative-exact-range-v1",
+    ...(decoded.straightLineControl?{scalarControl:{instructions:decoded.controlInstructions,comparisonLeaves:decoded.comparisonLeaves}}:{}),
     abi:abi.abi,instructions:decoded.instructions,
     stackBytes:decoded.stackBytes??0,stackReads:decoded.stackReads??0,stackWrites:decoded.stackWrites??0,
     ...(decoded.stackBytes?{stackContract:"exclusive aligned writable frame below entry SP; restored on return"}:{}),
