@@ -1,25 +1,36 @@
-// Minimal standard PNG adapter over the portable RGBA framebuffer.
-import {deflateSync} from "node:zlib";
-const signature=Buffer.from([137,80,78,71,13,10,26,10]);
-const table=Uint32Array.from({length:256},(_,n)=>{
-  for(let i=0;i<8;i++)n=(n&1)?0xedb88320^(n>>>1):n>>>1;
-  return n>>>0;
-});
-function chunk(name,data){
-  const kind=Buffer.from(name,"ascii"),result=Buffer.alloc(data.length+12);
-  result.writeUInt32BE(data.length,0);kind.copy(result,4);data.copy(result,8);
-  let crc=0xffffffff;
-  for(const v of result.subarray(4,result.length-4))crc=table[(crc^v)&255]^(crc>>>8);
-  result.writeUInt32BE((crc^0xffffffff)>>>0,result.length-4);
-  return result;
+// Transport adapter only. GS owns PNG chunks, scanlines, DEFLATE, CRC-32
+// and Adler-32. The identical source also produces the standalone ELF.
+import {kernelHex,semanticHash} from "./generated/native-png.mjs";
+export const rasterPNGKernelHash=semanticHash;
+export const rasterPNGWorkspaceBytes=8192;
+let module,workspace;
+function acquire(bytes){
+  const pages=Math.max(1,Math.ceil(bytes/65536));
+  if(pages>65536)throw new RangeError("PNG packed regions exceed the WebAssembly address space");
+  // Reuse normal tile storage, but release an exceptional large frame when
+  // the workload returns to small tiles instead of retaining its peak size.
+  if(!workspace||workspace.memory.buffer.byteLength<bytes||
+    workspace.memory.buffer.byteLength>Math.max(65536,bytes*4)){
+    module??=new WebAssembly.Module(Buffer.from(kernelHex,"hex"));
+    const memory=new WebAssembly.Memory({initial:pages,maximum:pages});
+    const encode=new WebAssembly.Instance(module,{env:{memory}}).exports["png_encode$word"];
+    workspace={memory,encode};
+  }
+  return workspace;
 }
 export function encodeNativeRasterPNG(width,height,rgba){
   if(!Number.isSafeInteger(width)||width<=0||width>0x7fffffff||!Number.isSafeInteger(height)||height<=0||
     height>0x7fffffff||!Number.isSafeInteger(width*height*4)||!(rgba instanceof Uint8Array)||rgba.length!==width*height*4)
     throw new Error("Invalid PNG framebuffer");
-  const header=Buffer.alloc(13);
-  header.writeUInt32BE(width,0);header.writeUInt32BE(height,4);header[8]=8;header[9]=6;
-  const stride=width*4,raw=Buffer.alloc((stride+1)*height);
-  for(let y=0;y<height;y++)raw.set(rgba.subarray(y*stride,(y+1)*stride),y*(stride+1)+1);
-  return Buffer.concat([signature,chunk("IHDR",header),chunk("IDAT",deflateSync(raw)),chunk("IEND",Buffer.alloc(0))]);
+  // GS packs the filtered image into a disjoint arena tail. The shared
+  // LZ77 engine then sees one complete stream, preserving cross-row matches.
+  const filteredBytes=rgba.length+height,capacity=67+filteredBytes+Math.floor(filteredBytes/8),
+    outputWords=Math.ceil(capacity/4),arenaWords=2048+outputWords+Math.ceil(filteredBytes/4),inputOffset=arenaWords*4,
+    total=inputOffset+rgba.length,{memory,encode}=acquire(total),bytes=new Uint8Array(memory.buffer);
+  bytes.set(rgba,inputOffset);
+  const accepted=encode(arenaWords,0,rgba.length/4,inputOffset,width,height),header=new DataView(memory.buffer),
+    status=header.getUint32(0,true),start=header.getUint32(4,true),count=header.getUint32(8,true);
+  if(accepted!==1||status!==1||start!==rasterPNGWorkspaceBytes||count>outputWords*4)
+    throw new Error("GS PNG encoder rejected the framebuffer: "+status);
+  return Buffer.from(bytes.subarray(start,start+count));
 }

@@ -1,6 +1,7 @@
 // The compiler and self-description consume the same source/target registry.
 // Presentation targets remain separate from the proof toolchain's source list.
 import {selfhostModules} from "./modules.mjs";
+import {compressionBootstrapTargets} from "../stdlib/compression-targets.mjs";
 import {emitNativeModule} from "../native-codegen.mjs";
 import {emitNativePythonScalarModule} from "../native-python-codegen.mjs";
 
@@ -11,6 +12,7 @@ import {runNativeProgram} from "../native-language.mjs";
 import {nativeFunctions as storageLayout} from "../generated/native-storage.mjs";
 
 export const bootstrapTargets=Object.freeze([
+  ...compressionBootstrapTargets,
   ...selfhostModules.map(m=>({...m,target:"javascript"})),
   {source:"selfhost/storage-tree.gs",output:"generated/native-storage-tree.mjs",target:"record-buffer"},
   {source:"selfhost/index-search.gs",output:"generated/native-index-search.mjs",target:"record-buffer",

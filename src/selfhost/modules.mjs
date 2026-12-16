@@ -1,5 +1,6 @@
 // Bootstrap modules are source-owned. Generated targets are checked-in seeds.
 import {readFileSync} from "node:fs";
+import {compressionSourceModules} from "../stdlib/compression-targets.mjs";
 import {resolve} from "node:path";
 import {fileURLToPath} from "node:url";
 export const selfhostModules=Object.freeze([
@@ -38,7 +39,7 @@ export const selfhostModules=Object.freeze([
 // Their physical layout and compiled bytes depend on the selected entry.
 export const integerArenaModule=Object.freeze({source:"selfhost/integer-limbs.gs",
   dependencies:Object.freeze(["selfhost/x86-codegen.gs"])});
-const sourceModules=Object.freeze([...selfhostModules,integerArenaModule]);
+const sourceModules=Object.freeze([...compressionSourceModules,...selfhostModules,integerArenaModule]);
 
 // Dependency closure is source identity, not a generated copy of GS code.
 // Resolve each registered module exactly once in dependency order.
