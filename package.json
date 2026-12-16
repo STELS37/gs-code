@@ -5,7 +5,7 @@
   "type": "module",
   "description": "GS Code: AI-native programming language and semantic engineering platform",
   "scripts": {
-    "test": "node --test",
+    "test": "node --test \"test/**/*.{cjs,mjs,js,cts,mts,ts}\"",
     "docs": "node scripts/generate-docs.mjs",
     "analyze": "node src/cli.mjs analyze",
     "impact": "node src/cli.mjs impact",

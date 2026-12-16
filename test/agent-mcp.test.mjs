@@ -46,7 +46,12 @@ test("standard MCP client completes a cross-language edit/review/verify cycle ag
     const initial=await call("gs_status");
     const before=initial.current.snapshot;
     const migration=await call("gs_migration_plan",{snapshot:before,limit:10});
-    assert.ok(migration.counts.unavailableFiles>0);
+    assert.equal(migration.counts.files,4);
+    assert.equal(migration.counts.unavailableFiles,0);
+    assert.equal(migration.unavailable.total,0);
+    assert.equal(typeof migration.pythonTranslator,"string");
+    assert.ok(migration.items.some(x=>x.nodeId&&x.file==="backend/ledger.py"));
+    assert.ok(migration.items.some(x=>x.nodeId&&x.file==="frontend/api.ts"));
     const retained=migration.items.find(x=>x.nodeId&&x.status==="retained-host");
     assert.ok(retained);
     const preview=await call("gs_migration_preview",{snapshot:before,id:retained.nodeId});
