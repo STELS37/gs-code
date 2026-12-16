@@ -1445,6 +1445,7 @@ available. See [compact sequence transitions](docs/ARCHITECTURE.md#compact-seque
 ## Design and development
 
 - [Architecture and evidence model](docs/ARCHITECTURE.md)
+- [GS-owned PNG, image operations, and native avatar application](docs/NATIVE_IMAGE_RUNTIME.md)
 - [Roadmap and acceptance criteria](docs/ROADMAP.md)
 - [Generated technical reference](docs/generated/index.md)
 - [Product and ecosystem architecture](docs/PRODUCT.md)

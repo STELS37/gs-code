@@ -2,16 +2,20 @@
 // Presentation targets remain separate from the proof toolchain's source list.
 import {selfhostModules} from "./modules.mjs";
 import {compressionBootstrapTargets} from "../stdlib/compression-targets.mjs";
+import {pngDecodeBootstrapTargets} from "../stdlib/png-decode-targets.mjs";
+import {rasterImageBootstrapTargets} from "../stdlib/raster-image-targets.mjs";
 import {emitNativeModule} from "../native-codegen.mjs";
 import {emitNativePythonScalarModule} from "../native-python-codegen.mjs";
 
 import {emitNativePhysicalBufferModule} from "../native-physical-buffer.mjs";
 
 import {compileNativeRecordBuffer} from "../native-record-buffer.mjs";
+import {compileNativeLinuxExecutable} from "../native-machine-linux.mjs";
 import {runNativeProgram} from "../native-language.mjs";
 import {nativeFunctions as storageLayout} from "../generated/native-storage.mjs";
 
 export const bootstrapTargets=Object.freeze([
+  ...rasterImageBootstrapTargets,...pngDecodeBootstrapTargets,
   ...compressionBootstrapTargets,
   ...selfhostModules.map(m=>({...m,target:"javascript"})),
   {source:"selfhost/storage-tree.gs",output:"generated/native-storage-tree.mjs",target:"record-buffer"},
@@ -112,6 +116,13 @@ export function emitBootstrapTarget(program,target){
 
   if(target.target==="physical-buffer")return emitNativePhysicalBufferModule(program);
 
+  if(target.target==="linux-image"||target.target==="linux-receipt"){
+    const {image,manifest}=compileNativeLinuxExecutable(program,target.linuxEntry,{isolate:true,regionOptions:target.linuxOptions});
+    if(target.target==="linux-image")return image;
+    return "// Generated and independently decoded GS Linux executable receipt.\n"+
+      "export const manifest="+JSON.stringify(manifest)+";\n";
+  }
+
   if(target.target==="record-buffer"){
     if(target.recordEntries){
       const entries=target.recordEntries,kind=target.recordKind,width={u8:1,u16:2,s32:4,u32:4,safe64:8}[kind];
@@ -120,7 +131,7 @@ export function emitBootstrapTarget(program,target){
       const entryDomains=Object.fromEntries(program.functions.filter(f=>entries.includes(f.name)).map(f=>[f.name,
         Object.fromEntries(f.parameters.filter(p=>Object.hasOwn(domains,p.name)).map(p=>[p.name,domains[p.name]]))]));
       const code=compileNativeRecordBuffer(program,{fields:[{base:0,stride:width,offset:0,kind}],entries,
-        relocatable:true,multiRegion:true,entryDomains,minimumRecords:target.recordMinimumRecords??0,wordABI:target.recordWordABI??false});
+        relocatable:true,multiRegion:true,entryDomains,minimumRecords:target.recordMinimumRecords??0,wordABI:target.recordWordABI??false,preciseDomains:target.recordPreciseDomains??false});
       const initial=target.recordInitial===undefined?undefined:Array.from(runNativeProgram(program,target.recordInitial,{}),Number);
       if(initial&&(!initial.every(n=>Number.isSafeInteger(n)&&n>=0&&n<=2**(8*width)-1)||
         initial.length!==(target.recordMinimumRecords??0)))throw Error("Invalid bootstrap initial region");
