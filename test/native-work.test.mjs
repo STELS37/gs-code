@@ -37,6 +37,22 @@ async function together(workers){
   for(const w of workers)w.go();
   return Promise.all(workers.map(w=>w.done));
 }
+function assertStoredContracts(disk,reports,expected){
+  // The memo also stores property families and formula evidence. Count
+  // authenticated contract identities, not unrelated physical cache rows.
+  const hashes=new Set(reports.flatMap(r=>r.functions.map(f=>f.proofHash)));
+  assert.equal(hashes.size,expected);
+  for(const hash of hashes){const stored=disk.read(hash);
+    assert.equal(stored.status,"hit",hash);assert.equal(stored.result.status,"proven",hash);
+  }
+}
+function assertSharedFormulaSearches(reports,count){
+  assert.equal(reports.reduce((n,r)=>n+r.knowledge.searches,0),2);
+  assert.equal(reports.reduce((n,r)=>n+r.knowledge.formulaPublications,0),2);
+  // Whole semantic evidence can now avoid both formula lookups. Every
+  // follower must reuse the proof either there or at the formula layer.
+  assert.equal(reports.reduce((n,r)=>n+r.knowledge.hits+2*(r.semanticReused??0),0),2*(count-1));
+}
 const verifierWorker="import {createNativeVerifier} from "+JSON.stringify(proofURL)+";"+
   'const [dir,mode,source,groups]=process.argv.slice(1);const v=await createNativeVerifier({solver:mode,proofCacheDir:dir,coordination:groups==="group"?{nativeGroups:true}:undefined});'+
   'try{const start=new Promise(resolve=>process.once("message",resolve));process.send({ready:true});await start;'+
@@ -93,7 +109,7 @@ test("competing native publications merge disjoint batches instead of losing a s
   const reports=await together(sources.map(source=>worker(t,verifierWorker,[dir,"native",source])));
   assert.ok(reports.every(r=>r.status==="proven"&&r.checked===count));
   const disk=openNativeProofCache(dir);
-  try{assert.equal(disk.stats().entries,count*4);}finally{disk.close();}
+  try{assertStoredContracts(disk,reports,count*4);}finally{disk.close();}
 });
 
 test("kernel releases an abandoned claim on owner death; waiting never becomes proof evidence",{skip:!kernel,timeout:15000},async t=>{
@@ -214,7 +230,7 @@ test("partially overlapping native batches share each semantic contract once",{s
   assert.equal(reports.reduce((n,r)=>n+r.persistent.hits,0),common*(count-1));
   assert.ok(reports.every(r=>r.coordination.nativeGroupClaims>0&&r.coordination.bypasses===0));
   const disk=openNativeProofCache(dir);
-  try{assert.equal(disk.stats().entries,common+unique*count);}finally{disk.close();}
+  try{assertStoredContracts(disk,reports,common+unique*count);}finally{disk.close();}
 });
 
 test("native goal and behavior groups coalesce across distinct program pairs and preserve report order",{skip:!kernel,timeout:20000},async t=>{
@@ -336,9 +352,7 @@ test("distinct source obligations share one definitive search per formula across
   const reports=results.map(r=>r.report);
   assert.ok(results.every(r=>r.report.status==="proven"&&r.verified==="verified"));
   assert.equal(new Set(reports.map(r=>r.functions[0].proofHash)).size,count);
-  assert.equal(reports.reduce((n,r)=>n+r.knowledge.searches,0),2);
-  assert.equal(reports.reduce((n,r)=>n+r.knowledge.formulaPublications,0),2);
-  assert.equal(reports.reduce((n,r)=>n+r.knowledge.hits,0),2*(count-1));
+  assertSharedFormulaSearches(reports,count);
   assert.equal(reports.reduce((n,r)=>n+r.persistent.hits,0),0);
   assert.ok(reports.every(r=>r.coordination.bypasses===0));
   assert.ok(readdirSync(dir).every(n=>n==="key"||/^memo-[0-9a-f]{2}\.pack$/.test(n)));
@@ -350,9 +364,7 @@ test("independent relational goals coalesce by formula, not source or task ident
   const reports=results.map(r=>r.report);
   assert.ok(results.every(r=>r.report.status==="proven"&&r.verified==="verified"));
   assert.equal(new Set(reports.map(r=>r.goals[0].obligationHash)).size,count);
-  assert.equal(reports.reduce((n,r)=>n+r.knowledge.searches,0),2);
-  assert.equal(reports.reduce((n,r)=>n+r.knowledge.formulaPublications,0),2);
-  assert.equal(reports.reduce((n,r)=>n+r.knowledge.hits,0),2*(count-1));
+  assertSharedFormulaSearches(reports,count);
 });
 
 test("canonical formula claims share proofs and witnesses across dimensions and permutations",{skip:!kernel,timeout:30000},async t=>{

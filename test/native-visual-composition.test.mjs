@@ -140,9 +140,14 @@ test("weighted spatial synthesis derives applicability intervals without authore
     assert.equal(r.placements[0].width,w);assert.equal(r.placements[0].x,0);
     for(const p of r.placements)assert.ok(p.x>=0&&p.x+p.width<=w);
   }
-  const a=compileNativeApplicationModel(classic),b=compileNativeApplicationModel(synthesisSource);
+  // Compare presentations on the same domain. The synthesis example now
+  // includes initial state and constructive guarantees absent from classic.
+  const domain=parseNativeStateSource(synthesisSource,{withViews:true}),
+    classicPresentation=parseNativeStateSource(classic,{withViews:true}).presentation,
+    a=compileNativeApplicationModel({...domain,presentation:classicPresentation}),b=compileNativeApplicationModel(synthesisSource);
   assert.equal(a.state.modelHash,b.state.modelHash);assert.deepEqual(a.graph,b.graph);
-  assert.deepEqual(b.presentation,compileNativeApplicationModel(parseNativeStateSource(synthesisSource,{withViews:true})).presentation);
+  assert.notEqual(a.presentation.presentationHash,b.presentation.presentationHash);
+  assert.deepEqual(b.presentation,compileNativeApplicationModel(domain).presentation);
 });
 test("preference search agrees with exhaustive independent subset enumeration and reuses axis plans",()=>{
   const weights=[9,2,13,2,7],children=weights.map((_,i)=>'value extra_'+i+' "Extra" state.a;').join("\n");
