@@ -1,17 +1,19 @@
 #!/usr/bin/env node
 // Build/verification transport only. Authentication algorithms live in GS.
-import {readFileSync,writeFileSync,mkdirSync,mkdtempSync,rmSync} from "node:fs";
+import {writeFileSync,mkdirSync,mkdtempSync,rmSync} from "node:fs";
 import {resolve,join} from "node:path";
 import {pathToFileURL} from "node:url";
 import {tmpdir} from "node:os";
 import {createHash} from "node:crypto";
 import {compileNativeRecordBuffer} from "../src/native-record-buffer.mjs";
 import {compileNative} from "../src/native-language.mjs";
+import {selfhostSourcePaths,readSelfhostSource} from "../src/selfhost/modules.mjs";
+import {scramModule,postgresScramModule,nativeScramExampleModule} from "../src/stdlib/authentication-modules.mjs";
 import {compileNativeLinuxExecutable} from "../src/native-machine-linux.mjs";
 import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";
 
-export const scramSources=Object.freeze(["src/selfhost/sha256.gs","src/stdlib/pbkdf2.gs","src/stdlib/wire.gs","src/stdlib/scram.gs"]);
-export const postgresScramSources=Object.freeze([...scramSources,"src/stdlib/postgres.gs","src/stdlib/postgres-scram.gs"]);
+export const scramSources=Object.freeze(selfhostSourcePaths(scramModule).map(path=>"src/"+path));
+export const postgresScramSources=Object.freeze(selfhostSourcePaths(postgresScramModule).map(path=>"src/"+path));
 const word=[0,4294967295];
 export const scramDomains=Object.freeze({
   pbkdf2_sha256:{passwordBytes:word,saltBytes:[0,4294967227],iterations:[1,4294967295],length:[1,4294967295]},
@@ -27,13 +29,10 @@ export const scramDomains=Object.freeze({
   native_scram_login:{base:word,n:[0,2147483647],userBytes:word,passwordBytes:word,nonceBytes:word,bindingBytes:word,
     maxIterations:[1,4294967295],bindingMode:[0,2]}
 });
-function readProgram(paths){
-  const root=new URL("../",import.meta.url);
-  return compileNative(paths.map(path=>readFileSync(new URL(path,root),"utf8")).join("\n"));
-}
-export function readScramProgram(){return readProgram(scramSources);}
-export function readPostgresScramProgram(){return readProgram(postgresScramSources);}
-export function readScramExampleProgram(){return readProgram([...postgresScramSources,"examples/native-scram.gs"]);}
+function readProgram(module){return compileNative(readSelfhostSource(module));}
+export function readScramProgram(){return readProgram(scramModule);}
+export function readPostgresScramProgram(){return readProgram(postgresScramModule);}
+export function readScramExampleProgram(){return readProgram(nativeScramExampleModule);}
 export function compileScramEntry(program,name,{cryptoAcceleration="auto"}={}){
   if(!Object.hasOwn(scramDomains,name))throw new Error("Unknown native authentication entry: "+name);
   const pbkdf=name==="pbkdf2_sha256",options={isolate:true,regionOptions:{kind:"u32",preciseDomains:true,

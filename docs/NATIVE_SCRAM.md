@@ -13,6 +13,7 @@ node scripts/build-native-scram.mjs build/native-scram
 node scripts/build-native-scram.mjs --check
 node scripts/build-native-scram.mjs --check --scalar
 node --test --test-concurrency=2 \
+  test/native-authentication-modules.test.mjs \
   test/native-pbkdf2.test.mjs \
   test/native-scram.test.mjs \
   test/native-postgres-scram.test.mjs \
@@ -33,6 +34,12 @@ The builder produces nine Linux executable entries, `native-authentication.wasm`
 | `pg_scram_step` | Process one complete PostgreSQL authentication frame. |
 | `pg_scram_step_range` | Process a PostgreSQL frame inside a borrowed buffer. |
 | `native_scram_login` | Build the example GS application entry. |
+
+## Canonical module loading
+
+`src/stdlib/authentication-modules.mjs` declares the source dependency graph in the existing module registry. `selfhostSourcePaths`, `readSelfhostSource` and `readRegisteredNativeSource` resolve every dependency once, in source order. The build adapter uses that same graph instead of maintaining its own concatenation routine. The ordinary `native-linux` and `native-linux-check` CLI commands therefore accept the SCRAM module, PostgreSQL authentication module or example source directly, together with their usual region-options file. Their images and verification receipts match the dedicated builder byte for byte.
+
+The registration adds no parallel compiler, generated JavaScript implementation or extra runtime requirement. Plain unregistered GS source retains the existing standalone-file behavior. `test/native-authentication-modules.test.mjs` covers graph identity, duplicate-free closure, the ordinary CLI, the example, missing dependencies and cycle diagnostics.
 
 ## Packed regions and executable transport
 

@@ -1,5 +1,6 @@
 // Bootstrap modules are source-owned. Generated targets are checked-in seeds.
 import {readFileSync} from "node:fs";
+import {authenticationSourceModules} from "../stdlib/authentication-modules.mjs";
 import {compressionSourceModules} from "../stdlib/compression-targets.mjs";
 import {pngDecodeSourceModules} from "../stdlib/png-decode-targets.mjs";
 import {rasterImageSourceModules} from "../stdlib/raster-image-targets.mjs";
@@ -41,7 +42,7 @@ export const selfhostModules=Object.freeze([
 // Their physical layout and compiled bytes depend on the selected entry.
 export const integerArenaModule=Object.freeze({source:"selfhost/integer-limbs.gs",
   dependencies:Object.freeze(["selfhost/x86-codegen.gs"])});
-const sourceModules=Object.freeze([...rasterImageSourceModules,...pngDecodeSourceModules,...compressionSourceModules,...selfhostModules,integerArenaModule]);
+const sourceModules=Object.freeze([...authenticationSourceModules,...rasterImageSourceModules,...pngDecodeSourceModules,...compressionSourceModules,...selfhostModules,integerArenaModule]);
 
 // Dependency closure is source identity, not a generated copy of GS code.
 // Resolve each registered module exactly once in dependency order.
