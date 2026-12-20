@@ -13,6 +13,19 @@ The generated [gs-agent.json](gs-agent.json) is the portable machine-readable en
 - [docs/generated/index.md](docs/generated/index.md): implementation-derived reference.
 
 Quick verification: `npm ci && npm test && npm run bootstrap:check`.
+For development of the registered compiler kernels themselves, the
+canonical import is `node src/cli.mjs native-store-init <compiler-store> --selfhost`.
+This creates one native graph for the registered self-host modules with their
+module ownership. An existing deployment can advertise its shared store via
+the local repository setting `git config --get gs-code.compilerStore`, visible
+from linked worktrees as well. Connect the existing native MCP entry point
+`node src/mcp-stdio.mjs --native-store <compiler-store>` to that store and
+read the current revision through `gs_native_context`. The accepted graph
+can supply existing bootstrap targets directly:
+`node scripts/bootstrap-native.mjs --check --store <compiler-store> --revision <n> --target <generated-output>`.
+The setting is transitional discovery metadata, not a second source of
+program revisions.
+
 Native examples live in `examples/*.gs`; reproducible experiments in `scripts/benchmark-*.mjs`.
 
 ## Research and improvement invitation
