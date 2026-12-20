@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {execFileSync} from "node:child_process";
-import {mkdtempSync,rmSync,writeFileSync} from "node:fs";
+import {mkdtempSync,rmSync,writeFileSync,readFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
@@ -781,6 +781,14 @@ test("two independent agents publish real multi-module compiler rewrites in one 
       assert.equal(executable.semanticHash,accepted.semanticHash);
       for(const a of [0n,1n,2n])for(const b of [0n,1n,2n])
         assert.equal(executable.nativeFunctions.type_arithmetic(a,b),runNativeProgram(accepted,"type_arithmetic",{a,b}));
+      const bootstrap=fileURLToPath(new URL("../scripts/bootstrap-native.mjs",import.meta.url));
+      const outputDir=path.join(dir,"bootstrap-output"),output="generated/native-type-graph.mjs";
+      const selectors=["--store",storePath,"--revision","1","--target",output,"--output-dir",outputDir];
+      const log=execFileSync(process.execPath,[bootstrap,"--build",...selectors],{encoding:"utf8"});
+      assert.match(log,/pinned native revision 1/);
+      assert.equal(readFileSync(path.join(outputDir,output),"utf8"),generated);
+      assert.match(execFileSync(process.execPath,[bootstrap,"--check",...selectors],{encoding:"utf8"}),/unchanged/);
+
 
     }finally{await client.close();}
 
