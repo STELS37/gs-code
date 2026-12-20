@@ -67,9 +67,10 @@ function readSelfhostModules(target,root,registry){
 export function readSelfhostSource(target,root=new URL("../",import.meta.url),registry=sourceModules){
   return readSelfhostModules(target,root,registry).map(module=>module.source).join("\n");
 }
-export function readRegisteredNativeModules(file){
+export function readRegisteredNativeModules(file,{registeredOnly=false}={}){
   const root=new URL("../",import.meta.url),path=resolve(file);
-  const target=sourceModules.find(m=>fileURLToPath(new URL(m.source,root))===path);
+  const target=sourceModules.find(m=>registeredOnly?m.source===file:fileURLToPath(new URL(m.source,root))===path);
+  if(registeredOnly&&!target)throw new Error("Unknown registered native module "+file);
   return target?readSelfhostModules(target,root,sourceModules):[{path,source:readFileSync(path,"utf8")}];
 }
 export function readRegisteredNativeSource(file){

@@ -743,6 +743,21 @@ test("two independent agents publish real multi-module compiler rewrites in one 
     const historical=command("native-store-export",storePath,"--modules",module,"0");
     assert.equal(historical.semanticHash,baseline.semanticHash);
     assert.deepEqual(historical.modules.map(m=>m.source),original.map(m=>m.source));
+    const direct=await integrator.export({expectedRevision:1,format:"modules",registeredModule:"selfhost/type-graph.gs"});
+    assert.deepEqual(direct.modules,view.modules);
+    assert.equal(direct.semanticHash,view.semanticHash);
+    const explicit=await integrator.export({expectedRevision:1,format:"modules",moduleSources:original,moduleBaseRevision:0});
+    assert.deepEqual(explicit.modules,view.modules);
+    const client=new Client({name:"module-projection-test",version:"1"});
+    await client.connect(new StdioClientTransport({command:process.execPath,args:[
+      fileURLToPath(new URL("../src/mcp-stdio.mjs",import.meta.url)),"--native-store",storePath]}));
+    try{
+      const exported=await client.callTool({name:"gs_native_export",arguments:{expectedRevision:1,format:"modules",registeredModule:"selfhost/type-graph.gs"}});
+      assert.notEqual(exported.isError,true,JSON.stringify(exported));
+      assert.deepEqual(exported.structuredContent.modules,view.modules);
+      assert.equal(exported.structuredContent.semanticHash,result.semanticHash);
+    }finally{await client.close();}
+
 
   }finally{await integrator.close();}
   const reopened=await open();

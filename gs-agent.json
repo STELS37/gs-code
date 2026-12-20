@@ -70,7 +70,7 @@
         },
         {
           "tool": "gs_native_export",
-          "purpose": "Reuse canonical IR, proof evidence or executable code, including format linux-executable for standalone Linux x86-64 ELF bytes (scalar proof or dynamic-region replay); optionally use a calibrated arithmeticProfile and tune:true to measure exact arithmetic plans, forecast payback with expectedCalls, or allocate timingBudgetMs across timingWorkload"
+          "purpose": "Reuse canonical IR, proof evidence or executable code; format modules projects a revision into its original module layout using registeredModule or moduleSources and moduleBaseRevision; use format linux-executable for standalone Linux x86-64 ELF bytes (scalar proof or dynamic-region replay); optionally use a calibrated arithmeticProfile and tune:true to measure exact arithmetic plans, forecast payback with expectedCalls, or allocate timingBudgetMs across timingWorkload"
         },
         {
           "tool": "gs_native_run",

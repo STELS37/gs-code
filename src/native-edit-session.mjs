@@ -1888,7 +1888,7 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
       return status();
     }),
     export:request=>{
-      const {expectedRevision,id,format="ir",function:functionName,relation,goalIndex,offset=0,limit=defaultPage,reuseResearch=true,arithmeticProfile,tune=false,freshTiming=false,timingSamples,timingRepeats,expectedCalls,timingPlanOnly=false,timingWorkload,timingBudgetMs,regionOptions,selfhost}=copy(request);
+      const {expectedRevision,id,format="ir",function:functionName,relation,goalIndex,offset=0,limit=defaultPage,reuseResearch=true,arithmeticProfile,tune=false,freshTiming=false,timingSamples,timingRepeats,expectedCalls,timingPlanOnly=false,timingWorkload,timingBudgetMs,regionOptions,selfhost,registeredModule,moduleSources,moduleBaseRevision}=copy(request);
       return serialize(async()=>{
         ensure(expectedRevision);
         const selected=id===undefined?undefined:previewBody(id),program=selected?.program??head;
@@ -1898,6 +1898,18 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
           program:format==="graph"||program.schema===nativeGraphSchema?exportNativeProgramGraph(program):copy(program),
           ...(id!==undefined?{id}:{})};
         const base={revision,semanticHash:program.semanticHash,format,...(id!==undefined?{id}:{})};
+        if(format==="modules"){
+          if((registeredModule===undefined)===(moduleSources===undefined))
+            throw new Error("Select a registered module or supply source modules");
+          const baseRevision=moduleBaseRevision??(store?0:revision);
+          if(!Number.isSafeInteger(baseRevision)||baseRevision<0||baseRevision>revision)
+            throw new Error("Invalid module base revision");
+          const baseline=baseRevision===revision?head:store?.checkout(baseRevision)?.program;
+          if(!baseline)throw new Error("Module base revision is unavailable");
+          const {projectNativeSourceModules}=await import("./native-source.mjs");
+          const modules=moduleSources??(await import("./selfhost/modules.mjs")).readRegisteredNativeModules(registeredModule,{registeredOnly:true});
+          return {...base,baseRevision,...projectNativeSourceModules(modules,baseline,program)};
+        }
         if(format==="linux-executable"){
           if(typeof functionName!=="string")throw new Error("Linux executable export requires a function name");
           const {compileNativeLinuxExecutable}=await import("./native-machine-linux.mjs");
