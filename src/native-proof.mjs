@@ -1768,10 +1768,10 @@ async function checkGoalWith(algebra,old,current,functions,goal,key){
 }
 // Equality here is constructive. Both transitive computations have a
 // defined result for every typed input. This rule never proves task intent.
-function sharedComputation(before,after,name){
-  const left=nativeComputationIndex(before),bucket=left.bucket(name);
+function sharedComputation(before,after,name,legacyDecisionIdentity=false){
+  const left=nativeComputationIndex(before,{legacyDecisionIdentity}),bucket=left.bucket(name);
   if(bucket===undefined)return;
-  const right=nativeComputationIndex(after);
+  const right=nativeComputationIndex(after,{legacyDecisionIdentity});
   if(bucket!==right.bucket(name))return;
   const key=left.get(name)?.key;
   if(key&&right.get(name)?.key===key)return key;
@@ -1812,11 +1812,15 @@ export function verifyNativeRelationCertificate(before,after,selector,certificat
     if(!certificate||certificate.schema!==relationCertificateSchema||certificate.kind!==kind||
       certificate.obligationHash!==key)throw new Error("Relation certificate obligation identity mismatch");
     if(certificate.method==="computation-identity"){
-      if(!spec.computationHash||certificate.computationHash!==spec.computationHash||
-        certificate.claim!=="preserved"||certificate.refutation!==undefined||certificate.domainWitness!==undefined)
+      // Old identity certificates are replayed using the old exact
+      // quotient, not trusted simply because a newer quotient exists.
+      const accepted=kind==="behavior"&&typeof certificate.computationHash==="string"&&
+        (certificate.computationHash===spec.computationHash||
+          certificate.computationHash===sharedComputation(before,after,selector.function,true));
+      if(!accepted||certificate.claim!=="preserved"||certificate.refutation!==undefined||certificate.domainWitness!==undefined)
         throw new Error("Invalid computation identity evidence");
       return {status:"verified",claim:"preserved",obligationHash:key,method:"computation-identity",
-        computationHash:spec.computationHash,branches:0,steps:0,work:0};
+        computationHash:certificate.computationHash,branches:0,steps:0,work:0};
     }
     if(certificate.method==="execution-identity"){
       if(!spec.identical||certificate.claim!=="preserved"||certificate.refutation!==undefined||

@@ -618,3 +618,116 @@ test("independent sessions share accepted revisions through refresh but retain o
     }finally{await reopened.close();}
   }finally{await b?.close();await a.close();}
 });
+
+test("exact scalar decision identities compose across real compiler module calls",async()=>{
+  const {readRegisteredNativeSource}=await import("../src/selfhost/modules.mjs");
+  const file=fileURLToPath(new URL("../src/selfhost/type-graph.gs",import.meta.url));
+  const source=readRegisteredNativeSource(file);
+  const rewrite=source.replace("= a == 1 && b == 1 ? 1 : 0;","= a == 1 ? (b == 1 ? 1 : 0) : 0;");
+  assert.notEqual(rewrite,source);
+  const a=compileNative(source),b=compileNative(rewrite),v=await createNativeVerifier({solver:"native"});
+  try{
+    const index=nativeComputationIndex(a),next=nativeComputationIndex(b);
+    for(const name of ["type_arithmetic","tg_numeric"]){
+      assert.ok(index.get(name)?.key);
+      assert.equal(index.bucket(name),next.bucket(name));
+      assert.equal(index.get(name).key,next.get(name).key);
+    }
+    const report=await v.compareBehavior(a,b);
+    assert.equal(report.status,"preserved",JSON.stringify(report.functions));
+    assert.equal(report.checked,0);
+    assert.ok(report.computationEquivalent>=2);
+    const selector={kind:"behavior",function:"tg_numeric"};
+    const {certificate}=await v.relationCertificate(a,b,selector);
+    assert.equal(certificate.method,"computation-identity");
+    assert.equal(verifyNativeRelationCertificate(a,b,selector,certificate).status,"verified");
+    const changed=compileNative(rewrite.replace("= a == 1 ? (b == 1 ? 1 : 0) : 0;","= a == 1 ? (b == 1 ? 1 : 2) : 0;"));
+    assert.equal(verifyNativeRelationCertificate(a,changed,selector,certificate).status,"rejected");
+    assert.notEqual(key(b,"tg_numeric"),key(changed,"tg_numeric"));
+  }finally{await v.close();}
+});
+
+test("decision quotient handles reordered guards, complements and exact terminals without hiding partiality",async()=>{
+  const original="fn leaf(a:int,b:int)->int=(a==1 && b<2)?a*a+b:0; fn caller(x:int,y:int)->int=leaf(x,y)+3;";
+  const equivalent="fn leaf(a:int,b:int)->int=b>=2?0:(a!=1?0:b+a*a); fn caller(x:int,y:int)->int=leaf(x,y)+3;";
+  const a=compileNative(original),b=compileNative(equivalent),v=await createNativeVerifier({solver:"native"});
+  try{
+    assert.equal(key(a,"leaf"),key(b,"leaf"));
+    assert.equal(key(a,"caller"),key(b,"caller"));
+    assert.equal((await v.compareBehavior(a,b)).status,"preserved");
+    for(const x of [-2n,0n,1n,2n])for(const y of [-1n,1n,2n,3n])
+      assert.equal(runNativeProgram(a,"caller",{x,y}),runNativeProgram(b,"caller",{x,y}));
+    const partial=compileNative(equivalent.replace("int=b>=2","int requires a>=0 =b>=2"));
+    assert.equal(key(partial,"caller"),undefined);
+    assert.notEqual((await v.compareBehavior(a,partial)).status,"preserved");
+    assert.equal(runNativeProgram(a,"caller",{x:-1n,y:0n}),3n);
+    assert.throws(()=>runNativeProgram(partial,"caller",{x:-1n,y:0n}),/precondition/i);
+    const terminal=compileNative("fn f(x:int,p:bool)->int=p?x+1:1+x; fn g(x:int,p:bool)->int=x+1;");
+    assert.equal(key(terminal,"f"),key(terminal,"g"));
+    assert.equal(nativeComputationIndex(terminal).bucket("f"),nativeComputationIndex(terminal).bucket("g"));
+    const calls=compileNative("fn f(x:int)->int=x+1; fn g(x:int,p:bool)->int=p?f(x):f(x); fn h(x:int,p:bool)->int=f(x);");
+    assert.notEqual(key(calls,"g"),key(calls,"h"));
+  }finally{await v.close();}
+});
+
+test("two independent agents publish real multi-module compiler rewrites in one semantic revision",async t=>{
+  const {readRegisteredNativeSource}=await import("../src/selfhost/modules.mjs");
+  const {nativeGraphSchema}=await import("../src/native-program-codec.mjs");
+  const {nativeNode}=await import("../src/native-edit-session.mjs");
+  const baseline=compileNative(readRegisteredNativeSource(fileURLToPath(new URL("../src/selfhost/type-graph.gs",import.meta.url))),{schema:nativeGraphSchema});
+  const dir=mkdtempSync(path.join(tmpdir(),"gs-compiler-decision-compose-"));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const storePath=path.join(dir,"store"),proofCacheDir=path.join(dir,"proof"),store=openNativeStore(storePath);
+  try{store.initialize(baseline);}finally{store.close();}
+  const open=()=>createNativeEditSession({store:openNativeStore(storePath),proofCacheDir,solver:"native"});
+  const authors=await Promise.all([open(),open()]);
+  let ids;
+  try{
+    const candidates=[
+      ["type_arithmetic","fn type_arithmetic(a:int,b:int)->int=a==1?(b==1?1:0):0;"],
+      ["tg_address","fn tg_address(id:int)->int=6+2*id;"]
+    ];
+    const proposals=await Promise.all(candidates.map(([name,source],i)=>{
+      const target={function:name,section:"body",path:[]},
+        next=compileNative(source,{schema:nativeGraphSchema});
+      const operation={kind:"replace-expression",target,expectedNode:nativeNode(baseline,target).nodeHash,expression:nativeNode(next,target).node};
+      return authors[i].preview({expectedRevision:0,operations:[operation],goals:[name+" = before.result"],intendedChanges:[],limit:0});
+    }));
+    for(const proposal of proposals){
+      assert.equal(proposal.taskGoals.status,"proven");
+      assert.equal(proposal.behaviorImpact.status,"preserved");
+    }
+    ids=proposals.map(p=>p.handoffId);
+    assert.equal(new Set(ids).size,2);
+  }finally{await Promise.all(authors.map(a=>a.close()));}
+  const integrator=await open();
+  try{
+    const result=await integrator.compose({handoffIds:ids,limit:0});
+    assert.equal(result.status,"composed");
+    assert.equal(result.revision,1);
+    assert.equal(result.proofStatus,"proven");
+    assert.equal(result.behaviorImpact.status,"preserved");
+    assert.equal((await integrator.memory({state:"integrated",limit:0})).total,2);
+    const projected=await integrator.export({expectedRevision:1,format:"source"});
+    assert.equal(compileNative(projected.source,{schema:nativeGraphSchema}).semanticHash,result.semanticHash);
+  }finally{await integrator.close();}
+  const reopened=await open();
+  try{
+    assert.equal((await reopened.status({limit:0})).revision,1);
+    for(const handoffId of ids)assert.equal((await reopened.integrate({handoffId})).status,"already-integrated");
+  }finally{await reopened.close();}
+});
+
+test("historical computation certificates are replayed under their original exact quotient",async()=>{
+  const a=compileNative("fn f(x:int)->int=x==1?(x+1)*(x+1):0; fn g(x:int)->int=f(x)+3;");
+  const b=compileNative("fn f(x:int)->int=x==1?x*x+2*x+1:0; fn g(x:int)->int=f(x)+3;");
+  const selector={kind:"behavior",function:"g"},v=await createNativeVerifier({solver:"native"});
+  try{
+    const {certificate}=await v.relationCertificate(a,b,selector);
+    const old=nativeComputationIndex(a,{legacyDecisionIdentity:true}).get("g").key;
+    assert.equal(old,nativeComputationIndex(b,{legacyDecisionIdentity:true}).get("g").key);
+    assert.notEqual(certificate.computationHash,old);
+    assert.equal(verifyNativeRelationCertificate(a,b,selector,{...certificate,computationHash:old}).status,"verified");
+    assert.equal(verifyNativeRelationCertificate(a,b,selector,{...certificate,computationHash:"0".repeat(64)}).status,"rejected");
+  }finally{await v.close();}
+});

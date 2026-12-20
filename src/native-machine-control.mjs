@@ -3,6 +3,7 @@
 // Decisions compare original signed ABI inputs, never truncated intermediates.
 import {machineTarget,machinePolynomial,polynomialIdentity,machineResultRange,machineResultFits,machineDomain,MachineLoweringUnsupported} from "./native-machine-domain.mjs";
 import {isNativeArithmeticRegion} from "./native-polynomial.mjs";
+import {createNativeDecisionGraph,nativeDecisionSide as withSide} from "./native-decision.mjs";
 import {mapNativeExpressionGraph,shareNativeExpressionRoots} from "./native-expression-graph.mjs";
 import {termExpression} from "./native-recurrence.mjs";
 import {machineResidueImage} from "./native-machine-quotient.mjs";
@@ -13,7 +14,6 @@ const min=(a,b)=>a<b?a:b,max=(a,b)=>a>b?a:b;
 const floor=(n,d)=>{const q=n/d;return n<0n&&n%d!==0n?q-1n:q;};
 const ceil=(n,d)=>-floor(-n,d);
 const compareKey=g=>[g.op,g.left,g.right.kind==="parameter"?"p"+g.right.index:g.op==="residue"?"m"+g.right.modulus+"r"+g.right.value:"c"+g.right.value].join(":");
-const withSide=(n,g,yes)=>n.kind==="branch"&&n.guard.key===g.key?(yes?n.yes:n.no):n;
 function copyDomain(domain){return {box:new Map(domain.box),extracted:domain.extracted};}
 function hull(a,b){
   if(!a)return b;if(!b)return a;
@@ -58,7 +58,7 @@ function topological(root){
   visit(root);return out.reverse();
 }
 export function machineControlPlan(fn,target,{thresholdEquality=false}={}){
-  const domain=machineDomain(fn,target),leaves=new Map(),branches=new Map(),memo=new WeakMap(),combinations=new Map();
+  const domain=machineDomain(fn,target),leaves=new Map(),memo=new WeakMap(),combinations=new Map();
   let serial=0,work=0;
   const guards=new Map(),discovered=new WeakMap(),priority=new Map();
   const earlier=(a,b)=>{
@@ -66,7 +66,6 @@ export function machineControlPlan(fn,target,{thresholdEquality=false}={}){
     if(i!==undefined||j!==undefined)return (i??Infinity)<(j??Infinity);
     return a.key<b.key;
   };
-  const ordered=nodes=>nodes.reduce((g,n)=>n.kind==="branch"&&(!g||earlier(n.guard,g))?n.guard:g,undefined);
   const tick=()=>{if(++work>100000)fail("decision graph work exhausted");};
   const yes={kind:"boolean",value:true,id:++serial},no={kind:"boolean",value:false,id:++serial};
   function leaf(root){
@@ -74,26 +73,7 @@ export function machineControlPlan(fn,target,{thresholdEquality=false}={}){
     if(!leaves.has(key))leaves.set(key,{kind:"leaf",root,terms,id:++serial});
     return leaves.get(key);
   }
-  function branch(guard,a,b){
-    if(a===b)return a;
-    const key=guard.key+"|"+a.id+"|"+b.id;
-    if(!branches.has(key))branches.set(key,{kind:"branch",guard,yes:a,no:b,id:++serial});
-    return branches.get(key);
-  }
-  // A reduced ordered decision graph. Restrict repeated guards before
-  // combining paths; identical leaves and identical decisions are shared.
-  function ite(c,a,b){
-    if(c.kind==="boolean")return c.value?a:b;
-    if(a===b)return a;
-    if(a===yes&&b===no)return c;
-    const key="if:"+c.id+":"+a.id+":"+b.id;
-    if(combinations.has(key))return combinations.get(key);
-    tick();
-    const g=ordered([c,a,b]);
-    const out=branch(g,ite(withSide(c,g,true),withSide(a,g,true),withSide(b,g,true)),
-      ite(withSide(c,g,false),withSide(a,g,false),withSide(b,g,false)));
-    combinations.set(key,out);return out;
-  }
+  const {branch,ite,ordered}=createNativeDecisionGraph({yes,no,tick,earlier,allocate:n=>({...n,id:++serial})});
   function atom(op,left,right){
     if(right.kind==="parameter"&&left===right.index)return op==="eq"?yes:no;
     if(op==="eq"&&right.kind==="parameter"&&left>right.index)[left,right]=[right.index,{kind:"parameter",index:left}];

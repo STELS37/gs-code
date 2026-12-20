@@ -9,6 +9,7 @@ import {countedFoldRecurrence} from "./native-recurrence-state.mjs";
 import {evaluateNativeOwnedBatch} from "./native-owned-sequence.mjs";
 import {nativeResources,nativeResourceClient,reserveNativeWorkspace,quoteNativeWorkspace} from "./native-resources.mjs";
 import {isNativeArithmeticRegion,createNativeIntegerBasis} from "./native-polynomial.mjs";
+import {createNativeDecisionGraph} from "./native-decision.mjs";
 import {nativeFunctions as costModel} from "./generated/native-optimization.mjs";
 import {digest} from "./snapshot.mjs";
 import {nativeComponentIndex} from "./native-components.mjs";
@@ -16,6 +17,7 @@ import {createNativeSequenceExecution} from "./native-sequence-demand.mjs";
 
 const schema="gs-code/native-computation-v1";
 const indexes=new WeakMap(),summaries=new WeakMap(),plans=new WeakMap();
+const legacyIndexes=new WeakMap(),legacySummaries=new WeakMap();
 class Exhausted extends Error {}
 
 const forwards=fn=>fn.body.op==="call"&&fn.body.args.length===fn.parameters.length&&
@@ -25,12 +27,30 @@ const forwards=fn=>fn.body.op==="call"&&fn.body.args.length===fn.parameters.leng
 // Z/(2^32) at one fixed point. Other operations deliberately lose information:
 // commutative mixing also covers reversed comparisons and renamed callees.
 // Collisions go to the full typed normal form, including the whole call DAG.
-const projections=new WeakMap();
-function projection(e){
-  if(projections.has(e))return projections.get(e);
-  const value=project(e);projections.set(e,value);return value;
+const projections=new WeakMap(),legacyProjections=new WeakMap();
+function projection(e,legacy=false){
+  const cache=legacy?legacyProjections:projections;
+  if(cache.has(e))return cache.get(e);
+  const value=project(e,legacy);cache.set(e,value);return value;
 }
-function project(e){
+function project(e,legacy){
+  const value=x=>projection(x,legacy);
+  // Evaluate the decision quotient at one fixed Boolean valuation. Each
+  // opaque positive predicate is true, its explicit complement false.
+  // This is a necessary-condition bucket, never mathematical evidence.
+  if(!legacy){
+    if(e.op==="if")return value(e.args[value(e.args[0])?1:2]);
+    if(e.type==="bool"){
+      if(e.op==="literal")return Number(e.value);
+      if(e.op==="and")return Number(!!value(e.args[0])&&!!value(e.args[1]));
+      if(e.op==="or")return Number(!!value(e.args[0])||!!value(e.args[1]));
+      if(e.op==="not")return Number(!value(e.args[0]));
+      if((e.op==="eq"||e.op==="ne")&&e.args[0].type==="bool")
+        return Number((value(e.args[0])===value(e.args[1]))===(e.op==="eq"));
+      if(["ne","gte","lte"].includes(e.op)&&e.args[0].type==="int"&&e.args.every(isNativeArithmeticRegion))return 0;
+      return 1;
+    }
+  }
   if(e.op==="var")return 3;
   if(e.op==="literal"){
     if(e.type!=="int")return e.type==="bool"?Number(e.value):e.value.length;
@@ -38,23 +58,92 @@ function project(e){
   }
   if(isNativeInvocation(e))return 7;
   switch(e.op){
-    case "neg":return -projection(e.args[0])|0;
-    case "add":return projection(e.args[0])+projection(e.args[1])|0;
-    case "sub":return projection(e.args[0])-projection(e.args[1])|0;
-    case "mul":return Math.imul(projection(e.args[0]),projection(e.args[1]));
+    case "neg":return -value(e.args[0])|0;
+    case "add":return value(e.args[0])+value(e.args[1])|0;
+    case "sub":return value(e.args[0])-value(e.args[1])|0;
+    case "mul":return Math.imul(value(e.args[0]),value(e.args[1]));
     default:{
-      let value=11;
-      for(const arg of e.args)value=value+projection(arg)|0;
-      return value;
+      let sum=11;
+      for(const arg of e.args)sum=sum+value(arg)|0;
+      return sum;
     }
   }
 }
 
-// Keep every call/iteration edge in the key. Only regions made entirely of
-// integer literals, variables and ring operations can expand or cancel.
+// Exact scalar decision regions contain only total ring leaves, Boolean
+// connectives and predicates on ring leaves. Treat different predicates as
+// independent Boolean atoms (a stronger equality than on feasible inputs).
+// Never erase a call, iteration or partial observation with this quotient.
+function scalarDecisionRegion(root,eligible){
+  if(eligible.has(root))return eligible.get(root);
+  const e=root,children=e.args??[];
+  let result;
+  if(e.type==="int")result=isNativeArithmeticRegion(e)||
+    e.op==="if"&&children.every(x=>scalarDecisionRegion(x,eligible));
+  else if(e.type==="bool")result=e.op==="var"||e.op==="literal"||
+    ["if","and","or","not"].includes(e.op)&&children.every(x=>scalarDecisionRegion(x,eligible))||
+    ["eq","ne","lt","lte","gt","gte"].includes(e.op)&&children.every(isNativeArithmeticRegion)||
+    ["eq","ne"].includes(e.op)&&children[0].type==="bool"&&children.every(x=>scalarDecisionRegion(x,eligible));
+  else result=false;
+  eligible.set(root,result);return result;
+}
+function scalarDecisionIdentity(root,encodeRaw,tick){
+  let serial=0;
+  const allocate=n=>({...n,id:++serial});
+  const yes=allocate({kind:"boolean",value:true,encoded:["literal","bool",true]}),
+    no=allocate({kind:"boolean",value:false,encoded:["literal","bool",false]});
+  const {branch,ite}=createNativeDecisionGraph({yes,no,tick,allocate});
+  const leaves=new Map(),memo=new WeakMap(),hashes=new Map();
+  function leaf(encoded){
+    const key=JSON.stringify(encoded);tick(1+Math.ceil(key.length/64));
+    if(!leaves.has(key))leaves.set(key,allocate({kind:"leaf",encoded}));
+    return leaves.get(key);
+  }
+  function atom(encoded){
+    const key=JSON.stringify(encoded);tick(1+Math.ceil(key.length/64));
+    return branch({key,encoded},yes,no);
+  }
+  function visit(e){
+    if(memo.has(e))return memo.get(e);
+    tick();let n;
+    if(e.type==="int"&&isNativeArithmeticRegion(e))n=leaf(encodeRaw(e));
+    else if(e.type==="bool"&&e.op==="literal")n=e.value?yes:no;
+    else if(e.type==="bool"&&e.op==="var")n=atom(encodeRaw(e));
+    else if(e.op==="if")n=ite(visit(e.args[0]),visit(e.args[1]),visit(e.args[2]));
+    else if(e.op==="and")n=ite(visit(e.args[0]),visit(e.args[1]),no);
+    else if(e.op==="or")n=ite(visit(e.args[0]),yes,visit(e.args[1]));
+    else if(e.op==="not")n=ite(visit(e.args[0]),no,yes);
+    else if(e.args[0].type==="bool"){
+      const a=visit(e.args[0]),b=visit(e.args[1]);
+      n=e.op==="eq"?ite(a,b,ite(b,no,yes)):ite(a,ite(b,no,yes),b);
+    }else{
+      // Use one atom for a predicate and its complement, and one order
+      // orientation for equivalent comparisons.
+      const op=e.op==="eq"||e.op==="ne"?"eq":"lt";
+      const args=e.op==="gt"||e.op==="lte"?[e.args[1],e.args[0]]:e.args;
+      n=atom(encodeRaw({...e,op,args}));
+      if(["ne","gte","lte"].includes(e.op))n=ite(n,no,yes);
+    }
+    memo.set(e,n);return n;
+  }
+  function identity(n){
+    if(hashes.has(n))return hashes.get(n);
+    tick();
+    const key=digest(JSON.stringify(n.kind==="branch"?
+      ["decision",n.guard.encoded,identity(n.yes),identity(n.no)]:["terminal",n.encoded]));
+    hashes.set(n,key);return key;
+  }
+  const n=visit(root);
+  if(n.kind!=="branch")return n.encoded;
+  if(n.yes===yes&&n.no===no)return n.guard.encoded;
+  return ["ordered-scalar-decision-v1",root.type,identity(n)];
+}
+
+// Keep every call/iteration edge in the key. Total scalar ring and decision
+// regions can normalize; all other observations retain their topology.
 // A transparent forwarding edge is the sole exception. Its implementation
 // is always chosen at a non-forwarding definition.
-function describe(fn,dependencies){
+function describe(fn,dependencies,legacy){
   const body=fn.body;
   if(forwards(fn)){
     return Object.freeze({key:dependencies.get(body.callee),forward:true});
@@ -75,7 +164,13 @@ function describe(fn,dependencies){
     if(isNativeInvocation(e))calls++;
     for(const child of e.args)count(child);
   }
+  const eligible=new WeakMap();
   function encode(e){
+    if(!legacy&&e.args&&scalarDecisionRegion(e,eligible)&&!isNativeArithmeticRegion(e))
+      return scalarDecisionIdentity(e,encodeRaw,tick);
+    return encodeRaw(e);
+  }
+  function encodeRaw(e){
     tick();
     if(isNativeArithmeticRegion(e)){
       basis??=createNativeIntegerBasis(integers,tick);
@@ -105,9 +200,11 @@ function describe(fn,dependencies){
 
 // Cache on the declaration and the *current* transitive callee keys. A
 // structurally reused caller can acquire a partial callee in a later edit.
-export function nativeComputationIndex(input){
+export function nativeComputationIndex(input,{legacyDecisionIdentity=false}={}){
   const program=validateNativeProgram(input);
-  if(indexes.has(program))return indexes.get(program);
+  const indexCache=legacyDecisionIdentity?legacyIndexes:indexes,
+    summaryCache=legacyDecisionIdentity?legacySummaries:summaries;
+  if(indexCache.has(program))return indexCache.get(program);
   const source=new Map(program.functions.map(f=>[f.name,f])),current=new Map();
   function get(name){
     if(current.has(name))return current.get(name);
@@ -119,12 +216,18 @@ export function nativeComputationIndex(input){
       if(!child){current.set(name,undefined);return;}
       dependencies.set(dep,child.key);
     }
-    let entry=summaries.get(fn);
+    let entry=summaryCache.get(fn);
     if(!entry||[...dependencies].some(([dep,key])=>entry.dependencies.get(dep)!==key)){
       let value;
-      try{value=describe(fn,dependencies);}
-      catch(error){if(!(error instanceof Exhausted))throw error;}
-      entry={dependencies,value};summaries.set(fn,entry);
+      try{value=describe(fn,dependencies,legacyDecisionIdentity);}
+      catch(error){
+        if(!(error instanceof Exhausted))throw error;
+        // A wider quotient must not displace an already affordable
+        // structural identity when its decision graph is expensive.
+        if(!legacyDecisionIdentity)try{value=describe(fn,dependencies,true);}
+        catch(fallback){if(!(fallback instanceof Exhausted))throw fallback;}
+      }
+      entry={dependencies,value};summaryCache.set(fn,entry);
     }
     current.set(name,entry.value);
     return entry.value;
@@ -135,12 +238,12 @@ export function nativeComputationIndex(input){
     if(!buckets.has(name)){
       const fn=source.get(name);
       buckets.set(name,forwards(fn)?bucket(fn.body.callee):
-        fn.resultType+":"+fn.parameters.length+":"+projection(fn.body));
+        fn.resultType+":"+fn.parameters.length+":"+projection(fn.body,legacyDecisionIdentity));
     }
     return buckets.get(name);
   }
   const index=Object.freeze({get,bucket});
-  indexes.set(program,index);return index;
+  indexCache.set(program,index);return index;
 }
 
 export function nativeImplementationPlan(input){
