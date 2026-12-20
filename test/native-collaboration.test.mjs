@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {mkdtempSync,rmSync,readdirSync} from "node:fs";
+import {mkdtempSync,rmSync,readdirSync,readFileSync} from "node:fs";
 import path from "node:path";
 import {tmpdir} from "node:os";
 import {fileURLToPath} from "node:url";
@@ -8,7 +8,7 @@ import {Client} from "@modelcontextprotocol/client";
 import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
 import {compileNative} from "../src/native-language.mjs";
 import {openNativeStore,migrateNativeStore} from "../src/native-store.mjs";
-import {createNativeEditSession,nativeEditDelta} from "../src/native-edit-session.mjs";
+import {createNativeEditSession,nativeEditDelta,nativeNode,applyNativeEdits} from "../src/native-edit-session.mjs";
 import {createNativeResourcePool} from "../src/native-resources.mjs";
 
 const entry=fileURLToPath(new URL("../src/mcp-stdio.mjs",import.meta.url));
@@ -741,4 +741,65 @@ test("late dependent handoff identity survives physical task reclamation and mig
     }
     assert.equal(migrateNativeStore(f.storePath,destination).reclamation,undefined);
   }finally{await a.close();}
+});
+
+test("independent semantic edits to a real selfhost module compose into one durable revision",async t=>{
+  // Exercise a shipped GS source module rather than a synthetic program.
+  // The immutable store owns the experiment; the source file is not edited.
+  const source=readFileSync(new URL("../src/selfhost/affine.gs",import.meta.url),"utf8");
+  const baseline=compileNative(source),f=fixture(t,source);
+  const alternatives=[
+    ["circle_x",["s*s-n*n","(s-n)*(s+n)"]],
+    ["circle_y",["2*n*s","n*s+n*s"]]
+  ];
+  // Select an equivalent but distinct body by canonical identity, not text matching.
+  const operations=alternatives.map(([name,bodies])=>{
+    const target={function:name,section:"body",path:[]};
+    const expectedNode=nativeNode(baseline,target).nodeHash;
+    for(const body of bodies){
+      const alternative=compileNative("fn "+name+"(n:int,s:int)->int = "+body+";");
+      const expression=alternative.functions[0].body;
+      if(nativeNode(alternative,target).nodeHash!==expectedNode)
+        return {kind:"replace-expression",target,expectedNode,expression};
+    }
+    assert.fail("no distinct equivalent body for "+name);
+  });
+  const authors=await Promise.all([f.open(),f.open()]);
+  let handoffIds;
+  try{
+    const proposals=await Promise.all(operations.map((operation,i)=>
+      authors[i].preview({expectedRevision:0,operations:[operation],
+        goals:[operation.target.function+" = before.result"],intendedChanges:[],limit:0})));
+    for(const proposal of proposals){
+      assert.ok(proposal.handoffId);
+      assert.equal(proposal.taskGoals.status,"proven");
+    }
+    handoffIds=proposals.map(proposal=>proposal.handoffId);
+    assert.equal(new Set(handoffIds).size,2);
+  }finally{await Promise.all(authors.map(author=>author.close()));}
+  const expected=applyNativeEdits(baseline,operations),integrator=await f.open();
+  try{
+    const composed=await integrator.compose({handoffIds,limit:0});
+    assert.equal(composed.status,"composed");
+    assert.equal(composed.revision,1);
+    assert.equal(composed.semanticHash,expected.semanticHash);
+    const projected=await integrator.export({expectedRevision:1,format:"source"});
+    assert.equal(compileNative(projected.source).semanticHash,expected.semanticHash);
+    // circle_radius calls both edited declarations and must retain its behavior.
+    for(const [n,s] of [[0,1],[3,7],[-4,2],[9,-11]]){
+      assert.equal((await integrator.run({expectedRevision:1,function:"circle_radius",arguments:{n,s}})).value,
+        String((n*n+s*s)**2));
+    }
+  }finally{await integrator.close();}
+  const reopened=await f.open();
+  try{
+    assert.equal((await reopened.memory({state:"integrated",limit:0})).total,2);
+    assert.equal((await reopened.memory({state:"pending",limit:0})).total,0);
+    for(const handoffId of handoffIds){
+      const replay=await reopened.integrate({handoffId});
+      assert.equal(replay.status,"already-integrated");
+      assert.equal(replay.revision,1);
+    }
+    assert.equal((await reopened.status({limit:0})).revision,1);
+  }finally{await reopened.close();}
 });
