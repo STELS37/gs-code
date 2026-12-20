@@ -28,7 +28,12 @@ export const datetimeTargets=Object.freeze([
     entryDomains:{attempt:[-1,safe],initial:[-1,safe],cap:[-1,safe]}},
   {name:"lease",entry:"deadline_lease",kind:"s32",owned:false,workspace:0,inputRegions:0,scalars:["now","acquired","ttl"],output:"i64"},
   {name:"daily",entry:"deadline_daily",kind:"s32",owned:false,workspace:0,inputRegions:0,scalars:["now","offset","h","m","second"],output:"i64",
-    entryDomains:{offset:[-1439,1439],h:[0,23],m:[0,59],second:[0,59]}}
+    entryDomains:{offset:[-1439,1439],h:[0,23],m:[0,59],second:[0,59]}},
+  {name:"http-parse",entry:"dt_http_parse",kind:"s32",owned:true,workspace:16,inputRegions:1,scalars:["now"],output:"s32-cells"},
+  {name:"http-format",entry:"dt_http_format",kind:"s32",owned:true,workspace:37,inputRegions:0,scalars:["millis"],output:"ascii",
+    outputSlice:{statusWord:0,startWord:1,lengthWord:2,successValue:1}},
+  {name:"http-retry-after",entry:"dt_http_retry_after",kind:"s32",owned:true,workspace:17,inputRegions:1,scalars:["now","cap"],output:"s32-cells",
+    entryDomains:{cap:[-2147483648,2147483647]}}
 ]);
 export function datetimeSource(){
   return sourcePaths.map(path=>readFileSync(join(root,path),"utf8")).join("\n");

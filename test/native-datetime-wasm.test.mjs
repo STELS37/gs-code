@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {compileNative} from "../src/native-language.mjs";
 import {emitNativeModule} from "../src/native-codegen.mjs";
 import {datetimeSource,datetimeTargets,compileDatetimeWasm} from "../scripts/build-native-datetime.mjs";
+import {httpDates,httpNow,httpInvalid,httpRetryCases,httpYearBoundaryCases} from "./fixtures/native-http-date.mjs";
 
 const program=compileNative(datetimeSource());
 const {nativeFunctions:f}=await import("data:text/javascript,"+encodeURIComponent(emitNativeModule(program)));
@@ -28,7 +29,7 @@ function check(s,text,scalars=[],capacity=s.target.workspace,base=64){
   assert.deepEqual(Buffer.from(s.memory.buffer,base+capacity*width),before.subarray(base+capacity*width));
 }
 
-test("all eight datetime kernels compile to reproducible Wasm importing only memory",()=>{
+test("all datetime kernels compile to reproducible Wasm importing only memory",()=>{
   for(const {target,artifact} of artifacts.values()){
     assert.equal(WebAssembly.validate(artifact.bytes),true);
     assert.deepEqual(compileDatetimeWasm(target,program).bytes,artifact.bytes);
@@ -75,4 +76,24 @@ test("exact timespec source formatting validates capacity and retains all nine d
   for(let size=0;size<38;size++)assert.equal(f.dt_status(f.dt_format_timespec(Array(size).fill(0n),0n,0n)),4n);
   for(const [seconds,nanos] of [[0n,-1n],[0n,1000000000n],[-62167219201n,0n],[253402300800n,0n]])
     assert.equal(f.dt_format_timespec(Array(40).fill(0n),seconds,nanos)[0],3n);
+});
+
+test("Wasm HTTP-date and Retry-After kernels share the same GS source and preserve adjacent memory",()=>{
+  const parse=session("http-parse"),format=session("http-format"),retry=session("http-retry-after");
+  for(const ms of [Date.UTC(1900,0,1),Date.UTC(1994,10,6,8,49,37),httpNow,Date.UTC(2000,1,29),Date.UTC(9999,11,31,23,59,59)]){
+    for(const text of httpDates(ms))check(parse,text,[ms]);
+    check(format,"",[ms]);
+  }
+  for(const [text,now] of httpYearBoundaryCases)check(parse,text,[now]);
+  for(const text of [...httpInvalid,"Sat, 31 Dec 2016 23:59:60 GMT"])check(parse,text,[httpNow]);
+  for(const [text,now,cap] of httpRetryCases)check(retry,text,[now,cap]);
+  for(let n=0;n<17;n++)check(retry,"1",[httpNow,60000],n);
+  for(let n=0;n<37;n++)check(format,"",[httpNow],n);
+  for(const s of [parse,retry]){
+    const words=new Int32Array(s.memory.buffer);words.fill(777);
+    const before=Buffer.from(s.memory.buffer).slice();
+    const scalars=s.target.name==="http-parse"?[BigInt(httpNow)]:[BigInt(httpNow),60000];
+    assert.throws(()=>s.run(s.target.workspace,0,29,4,...scalars),WebAssembly.RuntimeError);
+    assert.deepEqual(Buffer.from(s.memory.buffer),before);
+  }
 });

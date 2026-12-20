@@ -185,3 +185,122 @@ fn dt_next_daily(now:int,offset:int,h:int,m:int,s:int)->int =
   let day=dt_floor(now+offset*60000,86400000) in
   let candidate=day*86400000+(3600*h+60*m+s)*1000-offset*60000 in
   candidate>now ? candidate : candidate+86400000;
+
+// HTTP-date (RFC 9110 section 5.6.7). Calendar and leap semantics are shared
+// with RFC 3339; only the wire spelling and the obsolete-year projection differ.
+// Day names use Sunday=0, matching dt_weekday. Three/four byte words are
+// exact (including case), with non-ASCII cells rejected before packing.
+fn dt_http_word3(input:ints,i:int)->int =
+  let a=ints_get(input,i,-1) in let b=ints_get(input,i+1,-1) in let c=ints_get(input,i+2,-1) in
+  a<0 || a>127 || b<0 || b>127 || c<0 || c>127 ? -1 : 65536*a+256*b+c;
+fn dt_http_word4(input:ints,i:int)->int =
+  let a=dt_http_word3(input,i) in let b=ints_get(input,i+3,-1) in
+  a<0 || b<0 || b>127 ? -1 : 256*a+b;
+fn dt_http_month_code(n:int)->int = n==1?4874606:n==2?4613474:n==3?5071218:n==4?4288626:n==5?5071225:n==6?4879726:n==7?4879724:n==8?4289895:n==9?5465456:n==10?5202804:n==11?5140342:n==12?4482403:0;
+fn dt_http_week_code(n:int)->int = n==0?5469550:n==1?5074798:n==2?5535077:n==3?5727588:n==4?5531765:n==5?4616809:n==6?5464436:0;
+fn dt_http_month(input:ints,i:int)->int =
+  let c=dt_http_word3(input,i) in c==dt_http_month_code(1)?1:c==dt_http_month_code(2)?2:c==dt_http_month_code(3)?3:c==dt_http_month_code(4)?4:c==dt_http_month_code(5)?5:c==dt_http_month_code(6)?6:c==dt_http_month_code(7)?7:c==dt_http_month_code(8)?8:c==dt_http_month_code(9)?9:c==dt_http_month_code(10)?10:c==dt_http_month_code(11)?11:c==dt_http_month_code(12)?12:-1;
+fn dt_http_week(input:ints)->int =
+  let c=dt_http_word3(input,0) in c==dt_http_week_code(0)?0:c==dt_http_week_code(1)?1:c==dt_http_week_code(2)?2:c==dt_http_week_code(3)?3:c==dt_http_week_code(4)?4:c==dt_http_week_code(5)?5:c==dt_http_week_code(6)?6:-1;
+fn dt_http_week_long(input:ints,n:int)->int =
+  let w=dt_http_week(input) in
+  w<0 ? -1 :
+  w==0 || w==1 || w==5 ? (n==6 && dt_http_word3(input,3)==6578553?w:-1) :
+  w==2 ? (n==7 && dt_http_word4(input,3)==1935958393?w:-1) :
+  w==3 ? (n==9 && dt_http_word3(input,3)==7234931 && dt_http_word3(input,6)==6578553?w:-1) :
+  w==4 ? (n==8 && dt_http_word3(input,3)==7500644 && ints_get(input,6,-1)==97 && ints_get(input,7,-1)==121?w:-1) :
+  n==8 && dt_http_word3(input,3)==7696996 && ints_get(input,6,-1)==97 && ints_get(input,7,-1)==121?w:-1;
+fn dt_http_time_syntax(input:ints,i:int)->bool =
+  ints_get(input,i+2,-1)==58 && ints_get(input,i+5,-1)==58;
+fn dt_http_fields(s:ints,y:int,m:int,d:int,h:int,minute:int,second:int,w:int)->ints =
+  y<0 || m<0 || d<0 || h<0 || minute<0 || second<0 || w<0 ? dt_fail(s,2) :
+  y<1900 || !dt_valid_date(y,m,d) || h>23 || minute>59 || second>60 || dt_weekday(dt_days(y,m,d))!=w ? dt_fail(s,3) :
+  dt_parsed_fields(dt_init(s),y,m,d,h,minute,second,0,1);
+fn dt_http_parse_imf(s:ints,input:ints)->ints =
+  ints_get(input,3,-1)!=44 || ints_get(input,4,-1)!=32 ||
+  ints_get(input,7,-1)!=32 || ints_get(input,11,-1)!=32 ||
+  ints_get(input,16,-1)!=32 || ints_get(input,25,-1)!=32 ||
+  !dt_http_time_syntax(input,17) || dt_http_word3(input,26)!=4672852 ? dt_fail(s,2) :
+  dt_http_fields(s,dt_read4(input,12),dt_http_month(input,8),dt_read2(input,5),
+    dt_read2(input,17),dt_read2(input,20),dt_read2(input,23),dt_http_week(input));
+fn dt_http_parse_asctime(s:ints,input:ints)->ints =
+  ints_get(input,3,-1)!=32 || ints_get(input,7,-1)!=32 ||
+  ints_get(input,10,-1)!=32 || ints_get(input,19,-1)!=32 || !dt_http_time_syntax(input,11) ? dt_fail(s,2) :
+  let c=ints_get(input,9,-1) in
+  let d=ints_get(input,8,-1)==32 ? (dt_digit(c)?c-48:-1) : dt_read2(input,8) in
+  dt_http_fields(s,dt_read4(input,20),dt_http_month(input,4),d,
+    dt_read2(input,11),dt_read2(input,14),dt_read2(input,17),dt_http_week(input));
+// Select the latest matching two-digit year no more than fifty calendar
+// years after the explicit reference instant; no implicit host clock.
+fn dt_http_after_anniversary(day:int,y:int,now:int,m:int,d:int,h:int,minute:int,second:int)->bool =
+  let rm=dt_month(y,day) in let rd=dt_day_of_month(y,rm,day) in
+  m>rm || (m==rm && (d>rd || (d==rd && (3600*h+60*minute+second)*1000>now-day*86400000)));
+fn dt_http_obsolete_year(now:int,yy:int,m:int,d:int,h:int,minute:int,second:int)->int =
+  let day=dt_floor(now,86400000) in let y=dt_year(day) in let limit=y+50 in
+  let candidate=100*dt_quot(limit,100)+yy in
+  candidate>limit || (candidate==limit && dt_http_after_anniversary(day,y,now,m,d,h,minute,second)) ? candidate-100 : candidate;
+fn dt_http_parse_obsolete_fields(s:ints,input:ints,now:int,c:int,w:int)->ints =
+  let yy=dt_read2(input,c+9) in let m=dt_http_month(input,c+5) in let d=dt_read2(input,c+2) in
+  let h=dt_read2(input,c+12) in let minute=dt_read2(input,c+15) in let second=dt_read2(input,c+18) in
+  yy<0 || m<0 || d<0 || h<0 || minute<0 || second<0 ? dt_fail(s,2) :
+  now< -62167219200000 || now>253402300799999 ? dt_fail(s,3) :
+  let y=dt_http_obsolete_year(now,yy,m,d,h,minute,second) in
+  y<0 ? dt_fail(s,3) : dt_http_fields(s,y,m,d,h,minute,second,w);
+fn dt_http_parse_obsolete(s:ints,input:ints,now:int,c:int)->ints =
+  let w=dt_http_week_long(input,c) in
+  w<0 || ints_get(input,c,-1)!=44 || ints_get(input,c+1,-1)!=32 ||
+  ints_get(input,c+4,-1)!=45 || ints_get(input,c+8,-1)!=45 ||
+  ints_get(input,c+11,-1)!=32 || ints_get(input,c+20,-1)!=32 ||
+  !dt_http_time_syntax(input,c+12) || dt_http_word3(input,c+21)!=4672852 ? dt_fail(s,2) :
+  dt_http_parse_obsolete_fields(s,input,now,c,w);
+fn dt_http_parse(s:ints,input:ints,now:int)->ints
+  ensures ints_len(result)==ints_len(s)
+  = ints_len(s)<16 ? dt_fail(s,4) :
+  let n=ints_len(input) in
+  n==29 ? dt_http_parse_imf(s,input) :
+  n==24 ? dt_http_parse_asctime(s,input) :
+  n>=30 && n<=33 ? dt_http_parse_obsolete(s,input,now,n-24) : dt_fail(s,2);
+// IMF-fixdate is the only generated spelling. Reuse the existing text span
+// ABI and civil projection; input milliseconds are deliberately floored.
+fn dt_http_put_word3(s:ints,i:int,c:int)->ints =
+  ints_set(ints_set(ints_set(s,i,u32_shr(c,16)),i+1,u32_and(u32_shr(c,8),255)),i+2,u32_and(c,255));
+fn dt_http_render(s:ints,w:int,y:int,m:int,d:int,h:int,minute:int,second:int)->ints =
+  let a=dt_http_put_word3(s,8,dt_http_week_code(w)) in
+  let b=dt_put2(ints_set(ints_set(a,11,44),12,32),13,d) in
+  let c=dt_http_put_word3(ints_set(b,15,32),16,dt_http_month_code(m)) in
+  let e=dt_put4(ints_set(c,19,32),20,y) in
+  let f=dt_put2(ints_set(e,24,32),25,h) in let g=dt_put2(ints_set(f,27,58),28,minute) in
+  let v=dt_put2(ints_set(g,30,58),31,second) in
+  ints_set(ints_set(ints_set(dt_http_put_word3(ints_set(v,33,32),34,4672852),0,1),1,8),2,29);
+fn dt_http_format_civil(s:ints)->ints =
+  dt_status(s)!=1 ? s : ints_get(s,10,0)<1900 ? dt_fail(s,3) :
+  let w=dt_weekday(ints_get(s,1,0)) in
+  dt_http_render(iterate(dt_zero,8,s),w,ints_get(s,10,0),ints_get(s,11,0),
+    ints_get(s,12,0),ints_get(s,13,0),ints_get(s,14,0),ints_get(s,15,0));
+fn dt_http_format(s:ints,millis:int)->ints
+  ensures ints_len(result)==ints_len(s)
+  = ints_len(s)<37 ? dt_fail(s,4) : dt_http_format_civil(dt_civil(s,millis,0));
+
+// Retry-After (RFC 9110 section 10.2.3): delay-seconds or HTTP-date.
+// Saturate each digit at the supplied cap without accepting a malformed
+// suffix. The result shares the parsed-date header and adds delay at cell 16.
+fn dt_http_delta_step(s:ints,i:int,input:ints,cap:int)->ints =
+  dt_status(s)!=1 ? s :
+  let c=ints_get(input,i,-1) in
+  !dt_digit(c) ? dt_fail(ints_set(s,16,0),2) :
+  let next=10*ints_get(s,16,0)+1000*(c-48) in
+  ints_set(s,16,next>=cap?cap:next);
+fn dt_http_retry_delta(s:ints,input:ints,cap:int)->ints =
+  iterate(dt_http_delta_step,ints_len(input),dt_init(s),input,cap);
+fn dt_http_retry_date(s:ints,now:int,cap:int)->ints =
+  dt_status(s)!=1 || ints_get(s,9,0)!=0 ? s :
+  let delay=dt_unix_millis_floor(s)-now in
+  ints_set(s,16,delay<=0?0:delay>=cap?cap:delay);
+fn dt_http_retry_after(s:ints,input:ints,now:int,cap:int)->ints
+  ensures ints_len(result)==ints_len(s)
+  = ints_len(s)<17 ? dt_fail(s,4) :
+  let a=ints_set(s,16,0) in
+  cap<0 ? dt_fail(a,3) : ints_len(input)==0 ? dt_fail(a,2) :
+  dt_digit(ints_get(input,0,-1)) ? dt_http_retry_delta(a,input,cap) :
+  now< -62167219200000 || now>253402300799999 ? dt_fail(a,3) :
+  dt_http_retry_date(dt_http_parse(a,input,now),now,cap);

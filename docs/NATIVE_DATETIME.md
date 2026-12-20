@@ -6,8 +6,8 @@ and operation plan are authored in `src/selfhost/elf-clock.gs`, composed with th
 existing `src/selfhost/elf.gs` protocol. `examples/native-deadline.gs` is an
 executable scheduling slice, not a JavaScript implementation of that policy.
 
-The build produces eight calendar/scheduling ELF programs, eight matching Wasm
-modules, and four Linux clock ELF programs. The ELF target is Linux x86-64.
+The build produces eleven calendar, HTTP-date and scheduling ELF programs,
+eleven matching Wasm modules, and four Linux clock ELF programs. The ELF target is Linux x86-64.
 The Wasm calendar kernels have no function imports; their single import is
 `env.memory`. Clock acquisition and waiting are Linux-specific in this slice.
 
@@ -117,6 +117,43 @@ cell 0, output start at cell 1, and output character count at cell 2. Payload
 begins at cell 8. The ordinary native `outputSlice` projection emits those cells
 as bytes, so applications need no second string formatter.
 
+## HTTP date and retry policy
+
+The HTTP-date projection uses the same Gregorian calendar and parsed-state
+layout. `dt_http_parse(state, input, now)` accepts IMF-fixdate, RFC 850
+and asctime wire forms (RFC 9110 section 5.6.7). It validates the weekday,
+date, time, delimiters and case; the HTTP year range is 1900–9999 following
+the Internet Message Format calendar semantics. RFC 850 uses the caller's
+reference UTC millisecond instant to select the two-digit year, including the
+month/day/time boundary at fifty years. There is no implicit host clock.
+For a reference anniversary on February 29, the comparison is by the
+civil month/day/time tuple. A leap-second label keeps status 5 and the
+existing leap evidence requirement rather than becoming a duplicate epoch.
+
+`dt_http_format(state, millis)` emits the 29-byte IMF-fixdate spelling.
+It floors the POSIX instant to seconds, uses the existing output span
+header at cells 0–2 and starts the ASCII payload at cell 8. It uses a
+37-cell workspace and shares the same civil projection as RFC 3339.
+
+`dt_http_retry_after(state, input, now, cap)` implements the wire
+`Retry-After` field (RFC 9110 section 10.2.3): nonempty decimal
+delay-seconds or HTTP-date. It returns the same date status/header and
+a millisecond delay at cell 16, clamped to [0, cap]. Decimal inputs use
+one saturating scan and do not accept a malformed suffix after reaching
+the cap. For decimal input the date fields are zeroed. On malformed,
+unrepresentable or unresolved leap input the delay is zero and the status
+distinguishes the result from an accepted zero delay. The source works
+with GS integers; the packaged s32 cell target admits a signed 32-bit cap.
+It does not implement JSON body-level retry metadata or transport header
+extraction.
+
+This is the native alternative for the header-date calculation in
+GreenChat `clients/sdk/bot-api/src/client.js::retryAfterMs`. Its current
+JavaScript fallback accepts additional numeric and date spellings; the GS
+operation follows the HTTP wire grammar. The caller-supplied cap preserves
+the 60,000 ms policy for conforming header values. The production SDK was
+not modified.
+
 ## Scheduling operations
 
 `dt_due(now, deadline, enabled)` implements enabled deadline comparison.
@@ -158,6 +195,9 @@ signed 32-bit cells; the retry state uses signed 64-bit cells.
 | `retry` | 2 | None | attempt, initial, cap | Status and delay as i64 cells |
 | `lease` | 0 | None | now, acquired, ttl | One i64 boolean |
 | `daily` | 0 | None | now, offset, hour, minute, second | One i64 instant |
+| `http-parse` | 16 | HTTP-date as s32 cells | now | Parsed s32 cells |
+| `http-format` | 37 | None | millis | ASCII IMF-fixdate |
+| `http-retry-after` | 17 | Header value as s32 cells | now, cap | Parsed s32 cells plus delay |
 
 Files are named `gs-datetime-SUFFIX.elf`. For `lease` and `daily`, the leading
 zero region count is still present. Scalar ranges in the artifact manifest are
@@ -230,6 +270,13 @@ and 9999, negative epochs, offsets, long fractions, leap labels, invalid inputs,
 small workspaces, fixed-point retries, native sleeps, deterministic artifact
 replay, modified-image rejection, and the direct kernel-clock pipeline.
 
+The HTTP-date extension adds 146,097 IMF formatting and 146,097 parsing
+operations against independent UTC dates, 9,607 valid obsolete-form and
+rolling-year comparisons, malformed and leap labels, decimal overflow and
+post-saturation syntax validation. The corresponding Wasm checks exercise
+the same source and unchanged adjacent memory, including writable alias
+rejection.
+
 These checks establish the tested runtime slice. They do not mean that Office
 Managers or GreenChat have already replaced their production scheduling layer.
 The pure APIs and native artifacts provide the integration boundary for that
@@ -238,6 +285,8 @@ migration without editing the applications' currently parallel workstreams.
 ## Standards references
 
 - RFC 3339: https://www.rfc-editor.org/rfc/rfc3339.html
+- HTTP-date and Retry-After: https://www.rfc-editor.org/rfc/rfc9110.html#section-5.6.7 and https://www.rfc-editor.org/rfc/rfc9110.html#section-10.2.3
+- Internet Message Format calendar semantics: https://www.rfc-editor.org/rfc/rfc5322.html#section-3.3
 - RFC 9557, section 2: https://www.rfc-editor.org/rfc/rfc9557.html
 - Linux clock domains: https://man7.org/linux/man-pages/man2/clock_gettime.2.html
 - Linux absolute sleep: https://man7.org/linux/man-pages/man2/clock_nanosleep.2.html

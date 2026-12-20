@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
 import {emitNativeModule} from "../src/native-codegen.mjs";
 import {datetimeSource} from "../scripts/build-native-datetime.mjs";
+import {httpDates,httpNow,httpInvalid,httpRetryCases,httpYearBoundaryCases} from "./fixtures/native-http-date.mjs";
 
 const program=compileNative(datetimeSource());
 const {nativeFunctions:f}=await import("data:text/javascript,"+encodeURIComponent(emitNativeModule(program)));
@@ -138,4 +139,51 @@ test("GS retry, monotonic leases and fixed-offset daily schedules share determin
   assert.equal(f.dt_next_daily(now-1n,480n,10n,0n,0n),now);
   assert.equal(f.dt_next_daily(-1n,0n,0n,0n,0n),0n);
   assert.equal(f.dt_next_daily(0n,1440n,0n,0n,0n),-9007199254740991n);
+});
+
+test("GS HTTP-date covers all wire forms, Gregorian dates and rolling RFC850 years",()=>{
+  for(const year of [1900,1994,1999,2000,2026,2099,2100,2400,9999])for(let month=1;month<=12;month++)for(const day of [1,9,10,28]){
+    const millis=utc(year,month,day,8,49,37,999);
+    const texts=httpDates(millis),now=BigInt(millis);
+    const formatted=f.dt_http_format(workspace(37),now);
+    assert.equal(formatted[0],1n);assert.equal(formatted[2],29n);
+    assert.equal(String.fromCharCode(...formatted.slice(8,37).map(Number)),texts[0]);
+    for(const text of texts){
+      const parsed=f.dt_http_parse(workspace(),bytes(text),now);
+      assert.equal(parsed[0],1n,text);
+      assert.equal(f.dt_unix_millis_floor(parsed),BigInt(millis-999),text);
+    }
+  }
+  for(const [text,now,expected] of httpYearBoundaryCases){
+    const parsed=f.dt_http_parse(workspace(),bytes(text),BigInt(now));
+    assert.equal(parsed[0],1n,text);assert.equal(f.dt_unix_millis_floor(parsed),BigInt(expected),text);
+  }
+  for(const text of httpInvalid){
+    const state=f.dt_http_parse(Array(18).fill(777n),bytes(text),BigInt(httpNow));
+    assert.ok(state[0]===2n||state[0]===3n,text);
+    assert.deepEqual(state.slice(1,16),Array(15).fill(0n),text);assert.deepEqual(state.slice(16),[777n,777n]);
+  }
+  const leap=f.dt_http_parse(workspace(),bytes("Sat, 31 Dec 2016 23:59:60 GMT"),BigInt(httpNow));
+  assert.equal(leap[0],5n);assert.equal(leap[9],1n);
+  assert.equal(f.dt_resolve_leap(leap,1n)[0],1n);
+  assert.equal(f.dt_unix_millis_floor(f.dt_resolve_leap(leap,1n)),-9007199254740991n);
+  for(let n=0;n<16;n++)assert.equal(f.dt_status(f.dt_http_parse(workspace(n),bytes(httpDates(httpNow)[0]),BigInt(httpNow))),4n);
+  for(let n=0;n<37;n++)assert.equal(f.dt_status(f.dt_http_format(workspace(n),BigInt(httpNow))),4n);
+  assert.equal(f.dt_http_format(workspace(37),BigInt(utc(1899,12,31)))[0],3n);
+  assert.equal(f.dt_http_format(workspace(37),253402300800000n)[0],3n);
+  const corrupt=bytes(httpDates(httpNow)[0]);corrupt[0]+=256n;corrupt[1]-=65536n;
+  assert.equal(f.dt_http_parse(workspace(),corrupt,BigInt(httpNow))[0],2n);
+});
+
+test("GS Retry-After validates all digits even after saturation and shares calendar semantics",()=>{
+  for(const [text,now,cap,status,delay] of httpRetryCases){
+    const state=f.dt_http_retry_after(Array(19).fill(777n),bytes(text),BigInt(now),BigInt(cap));
+    assert.equal(state[0],BigInt(status),text);assert.equal(state[16],BigInt(delay),text);
+    assert.deepEqual(state.slice(17),[777n,777n]);
+    if(status===2||status===3)assert.deepEqual(state.slice(1,16),Array(15).fill(0n),text);
+  }
+  for(let n=0;n<17;n++)assert.equal(f.dt_status(f.dt_http_retry_after(workspace(n),bytes("2"),0n,60000n)),4n);
+  // Source integers are arbitrary precision; the physical target binds its cell width.
+  const cap=10n**70n;
+  assert.equal(f.dt_http_retry_after(workspace(17),bytes("9".repeat(100)),0n,cap)[16],cap);
 });

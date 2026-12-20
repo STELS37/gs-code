@@ -10,6 +10,7 @@ import {emitNativeModule} from "../src/native-codegen.mjs";
 import {compileNativeLinuxExecutable} from "../src/native-machine-linux.mjs";
 import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";
 import {datetimeSource,datetimeTargets,datetimeCompileOptions,buildDatetimeArtifacts} from "../scripts/build-native-datetime.mjs";
+import {httpDates,httpNow,httpInvalid,httpRetryCases,httpYearBoundaryCases} from "./fixtures/native-http-date.mjs";
 
 const linux=process.platform==="linux"&&process.arch==="x64";
 const program=compileNative(datetimeSource());
@@ -47,8 +48,8 @@ function frames(bytes){
 }
 const cells=bytes=>Array.from({length:bytes.length/4},(_,i)=>BigInt(bytes.readInt32LE(i*4)));
 
-test("eight GS datetime ELF targets reproduce independently and contain no host runtime",{skip:!linux},()=>{
-  assert.equal(bundle.artifacts.length,8);assert.equal(resident.artifacts.length,8);
+test("GS datetime ELF targets reproduce independently and contain no host runtime",{skip:!linux},()=>{
+  assert.equal(bundle.artifacts.length,datetimeTargets.length);assert.equal(resident.artifacts.length,datetimeTargets.length);
   for(const a of bundle.artifacts){
     const image=readFileSync(join(directory,"one",a.file)),t=target(a.name),options=datetimeCompileOptions(t);
     assert.equal(a.runtime.interpreter,false);assert.equal(a.runtime.libc,false);assert.equal(a.runtime.dynamicLinker,false);
@@ -145,4 +146,70 @@ test("native stream admission rejects truncation and preserves later resident re
   const bad=run("parse",oversized);assert.equal(bad.status,3);assert.equal(bad.stdout.length,0);
   const r=run("format",Buffer.concat([request("format",{scalars:[-62167219200001n]}),request("format",{scalars:[0n]})]),"resident");
   assert.equal(r.status,0);assert.deepEqual(frames(r.stdout).map(x=>[x.status,x.bytes.toString()]),[[3,""],[0,"1970-01-01T00:00:00.000Z"]]);
+});
+
+test("native HTTP-date format and parse match independent UTC dates over a Gregorian cycle",{skip:!linux},t=>{
+  const count=146097,start=Date.UTC(2000,0,1);
+  const values=Array.from({length:count},(_,i)=>start+i*86400000+(i*7919)%86400000);
+  const begin=performance.now();
+  const formatted=run("http-format",Buffer.concat(values.map(millis=>request("http-format",{scalars:[millis]}))),"resident");
+  assert.equal(formatted.status,0);const outputs=frames(formatted.stdout);assert.equal(outputs.length,count);
+  const texts=outputs.map((item,i)=>{
+    assert.equal(item.status,0);const text=item.bytes.toString("ascii");
+    assert.equal(text,new Date(values[i]).toUTCString());return text;
+  });
+  const middle=performance.now();
+  const parsed=run("http-parse",Buffer.concat(texts.map((text,i)=>request("http-parse",{text,scalars:[values[i]]}))),"resident");
+  assert.equal(parsed.status,0);const states=frames(parsed.stdout);assert.equal(states.length,count);
+  states.forEach((item,i)=>{
+    assert.equal(item.status,0);const s=cells(item.bytes);assert.equal(s[0],1n);
+    assert.equal(s[1]*86400000n+s[2]*1000n,BigInt(Math.floor(values[i]/1000)*1000));
+  });
+  t.diagnostic(JSON.stringify({formatCases:count,parseCases:count,formatWallMs:Math.round(middle-begin),parseWallMs:Math.round(performance.now()-middle)}));
+});
+
+test("native obsolete HTTP dates, invalid input, leap labels and rolling year boundaries",{skip:!linux},t=>{
+  const cases=[];
+  for(let y=2000;y<2400;y++)for(let m=0;m<12;m++){
+    const ms=Date.UTC(y,m,1+(y+m)%28,8,49,37);
+    for(const text of httpDates(ms).slice(1))cases.push([text,ms,ms]);
+  }
+  cases.push(...httpYearBoundaryCases);
+  const r=run("http-parse",Buffer.concat(cases.map(([text,now])=>request("http-parse",{text,scalars:[now]}))),"resident");
+  assert.equal(r.status,0);const result=frames(r.stdout);assert.equal(result.length,cases.length);
+  result.forEach((item,i)=>{
+    const [text,,expected]=cases[i],s=cells(item.bytes);
+    assert.equal(item.status,0);assert.equal(s[0],1n,text);
+    assert.equal(s[1]*86400000n+s[2]*1000n,BigInt(expected),text);
+  });
+  const invalid=[...httpInvalid,"Sat, 31 Dec 2016 23:59:60 GMT"];
+  const failures=run("http-parse",Buffer.concat(invalid.map(text=>request("http-parse",{text,scalars:[httpNow]}))),"resident");
+  assert.equal(failures.status,0);const rejected=frames(failures.stdout);assert.equal(rejected.length,invalid.length);
+  rejected.forEach((item,i)=>{
+    const text=invalid[i],s=cells(item.bytes);assert.equal(item.status,0);
+    if(i===invalid.length-1){assert.equal(s[0],5n);assert.equal(s[9],1n);}
+    else{assert.ok(s[0]===2n||s[0]===3n,text);assert.deepEqual(s.slice(1),Array(15).fill(0n),text);}
+  });
+  for(let n=0;n<16;n++){
+    const failure=run("http-parse",request("http-parse",{text:httpDates(httpNow)[0],scalars:[httpNow],workspace:n}));
+    assert.equal(failure.status,0);assert.equal(f.dt_status(cells(failure.stdout)),4n);
+  }
+  const recovery=run("http-format",Buffer.concat([
+    request("http-format",{scalars:[Date.UTC(1899,11,31)]}),
+    request("http-format",{scalars:[httpNow]}),
+    request("http-format",{scalars:[253402300800000n]})
+  ]),"resident");
+  assert.equal(recovery.status,0);assert.deepEqual(frames(recovery.stdout).map(x=>[x.status,x.bytes.toString()]),[[3,""],[0,httpDates(httpNow)[0]],[3,""]]);
+  t.diagnostic(JSON.stringify({obsoleteValidCases:cases.length,invalidAndLeap:invalid.length}));
+});
+
+test("native Retry-After computes bounded delays and rejects malformed saturated inputs",{skip:!linux},()=>{
+  const r=run("http-retry-after",Buffer.concat(httpRetryCases.map(([text,now,cap])=>
+    request("http-retry-after",{text,scalars:[now,cap]}))),"resident");
+  assert.equal(r.status,0);const result=frames(r.stdout);assert.equal(result.length,httpRetryCases.length);
+  result.forEach((item,i)=>{
+    const [text,,,status,delay]=httpRetryCases[i],s=cells(item.bytes);assert.equal(item.status,0);
+    assert.equal(s[0],BigInt(status),text);assert.equal(s[16],BigInt(delay),text);
+    if(status===2||status===3)assert.deepEqual(s.slice(1,16),Array(15).fill(0n),text);
+  });
 });
