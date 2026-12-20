@@ -172,6 +172,7 @@ function nativeParser(source,variableName,inlineStep,{tokens,signatures=new Map(
     peekPosition:()=>ts[Math.min(i,ts.length-1)].pos,checked,checkedInvocation,int,bool,text,fail,
     noteBinding:()=>{usedBinding=true;}});
   return {peek,take,match,need,ident,type,expr,signatures,mark:()=>i,restore:offset=>{i=offset;usedBinding=false;},reset:()=>{i=0;usedBinding=false;},bindingUsed:()=>usedBinding,position:()=>ts[Math.max(0,Math.min(i-1,ts.length-1))].pos,
+    sourceSpan:(start,end)=>({sourceStart:ts[start].pos,sourceEnd:ts[end-1].pos+ts[end-1].s.length}),
     fork:(step,deferReturns=false)=>nativeParser(source,variableName,step,{tokens:ts,signatures,deferReturns})};
 }
 // An agent can state a result directly against the baseline signature. Parse
@@ -464,6 +465,11 @@ export function nativeConstructiveBody(ensures,resultType,iteration){
 export function compileNative(source,{schema:version=schema}={}){
   return compileNativeDeclarations(source,version);
 }
+// Source coordinates are observations of the authoritative parse, never IR.
+export function compileNativeWithSourceLayout(source,{schema:version=schema}={}){
+  const layout=new Map(),program=compileNativeDeclarations(source,version,undefined,layout);
+  return {program,declarations:[...layout.values()]};
+}
 // The source delta is another projection of the same canonical language.
 // Existing signatures and contracts are retained, and only the supplied
 // declarations/expressions are parsed. Publication is still a typed edit.
@@ -476,9 +482,9 @@ export function compileNativeDelta(input,source){
 export function nativeInlineStepName(parameters,resultType,bodyHash){
   return "gs_step_"+hashObject([parameters,resultType,bodyHash]).slice(0,24);
 }
-function compileNativeDeclarations(source,version,baseline){
+function compileNativeDeclarations(source,version,baseline,sourceLayout){
   if(version!==schema&&version!==nativeGraphSchema)fail("unknown native program schema");
-  const {peek,take,match,need,ident,type,expr,signatures,mark,restore,position,bindingUsed,fork}=nativeParser(source,undefined,declareInlineStep);
+  const {peek,take,match,need,ident,type,expr,signatures,mark,restore,position,bindingUsed,fork,sourceSpan}=nativeParser(source,undefined,declareInlineStep);
   const existing=new Map((baseline?.functions??[]).map(f=>[f.name,f])),changed=new Set(),generated=new Map();
   for(const f of existing.values())signatures.set(f.name,{parameterTypes:f.parameters.map(p=>p.type),resultType:f.resultType});
   // Discover each signature once. Body offsets retain forward references
@@ -494,6 +500,7 @@ function compileNativeDeclarations(source,version,baseline){
       while(peek()!==";"&&peek()!=="")take();
       need(";");continue;
     }
+    const layoutStart=sourceLayout?mark():undefined;
     need("fn");const name=ident();need("(");
     if(signatures.has(name))fail("duplicate function "+name);
     const parameters=[],parameterTypes=[],env=new Map();
@@ -512,6 +519,7 @@ function compileNativeDeclarations(source,version,baseline){
     declarations.push({name,parameters,resultType,env,duplicate,bodyStart:mark()});
     while(peek()!==";"&&peek()!=="")take();
     need(";");
+    if(sourceLayout)sourceLayout.set(name,{name,...sourceSpan(layoutStart,mark()),clauses:[]});
   }
   // Infer only omitted result types, using the ordinary typed expression
   // parser over the same lexical token array. An unresolved call exposes a
@@ -673,19 +681,25 @@ function compileNativeDeclarations(source,version,baseline){
       const {semanticHash,...descriptor}=fn;
       replacements.set(name,{...descriptor,body});continue;
     }
+    const layout=sourceLayout?.get(name);
     if(duplicate)fail("duplicate parameter "+duplicate.name,duplicate.pos);
     restore(bodyStart);
     const resultType=signatures.get(name).resultType;
     const postEnv=new Map(env);postEnv.set("result",resultType);
     const requires=[],ensures=[];
     function clause(){
-      const kind=take(),x=expr(kind.s==="requires"?env:postEnv,0,0,kind.s==="ensures");
+      const start=layout?mark():undefined,kind=take(),x=expr(kind.s==="requires"?env:postEnv,0,0,kind.s==="ensures");
+      if(layout)layout.clauses.push({kind:kind.s,...sourceSpan(start+1,mark())});
       if(x.type!=="bool")fail(kind.s+" must be bool",kind.pos);
       (kind.s==="requires"?requires:ensures).push(x);
     }
     while(peek()==="requires"||peek()==="ensures")clause();
     let body;
-    if(match("="))body=expr(env,0,0,true);
+    if(match("=")){
+      const start=layout?mark():undefined;
+      body=expr(env,0,0,true);
+      if(layout)layout.clauses.push({kind:"body",...sourceSpan(start,mark())});
+    }
     else if(peek()===";"){
       body=nativeConstructiveBody(ensures,resultType,{resolve:callee=>generated.get(callee)??functions.find(f=>f.name===callee)??(!changed.has(callee)?existing.get(callee):undefined),declare:declareInlineStep});
       if(!body)fail("expected a body or a constructive result of "+name);

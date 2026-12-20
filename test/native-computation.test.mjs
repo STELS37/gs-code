@@ -710,6 +710,40 @@ test("two independent agents publish real multi-module compiler rewrites in one 
     assert.equal((await integrator.memory({state:"integrated",limit:0})).total,2);
     const projected=await integrator.export({expectedRevision:1,format:"source"});
     assert.equal(compileNative(projected.source,{schema:nativeGraphSchema}).semanticHash,result.semanticHash);
+    // Project the accepted revision back into the actual two compiler
+    // source files, without writing either file or changing the store.
+    const module=fileURLToPath(new URL("../src/selfhost/type-graph.gs",import.meta.url));
+    const {readRegisteredNativeModules}=await import("../src/selfhost/modules.mjs");
+    const original=readRegisteredNativeModules(module),cli=fileURLToPath(new URL("../src/cli.mjs",import.meta.url));
+    const command=(...args)=>JSON.parse(execFileSync(process.execPath,[cli,...args],{encoding:"utf8",maxBuffer:16*1024*1024}));
+    const view=command("native-store-export",storePath,"--modules",module);
+    assert.equal(view.revision,1);assert.equal(view.baseRevision,0);
+    assert.equal(view.semanticHash,result.semanticHash);assert.equal(view.mode,"minimal");
+    assert.deepEqual(view.modules.map(m=>m.path),original.map(m=>m.path));
+    assert.deepEqual(view.modules.map(m=>m.changed),[true,true]);
+    assert.deepEqual(view.modules[1].dependencies,["selfhost/types.gs"]);
+    assert.ok(view.modules[0].declarations.includes("type_arithmetic"));
+    assert.ok(view.modules[1].declarations.includes("tg_address"));
+    const combined=view.modules.map(m=>m.source).join("\n");
+    assert.equal(compileNative(combined,{schema:nativeGraphSchema}).semanticHash,result.semanticHash);
+    // All comments and bytes outside the two changed declarations are
+    // identical; the entire original layout remains intact on disk.
+    const {compileNativeWithSourceLayout}=await import("../src/native-language.mjs");
+    const surroundings=(modules,name)=>{
+      const layout=compileNativeWithSourceLayout(modules.map(m=>m.source).join("\n"),{schema:nativeGraphSchema});
+      const d=layout.declarations.find(row=>row.name===name);
+      const text=modules.map(m=>m.source).join("\n");
+      return text.slice(0,d.sourceStart)+"<edited>"+text.slice(d.sourceEnd);
+    };
+    for(const [i,name] of ["type_arithmetic","tg_address"].entries()){
+      const other=i===0?1:0,isolated=original.map((m,j)=>j===other?view.modules[j]:m);
+      assert.equal(surroundings(view.modules,name),surroundings(isolated,name));
+    }
+    assert.deepEqual(readRegisteredNativeModules(module),original);
+    const historical=command("native-store-export",storePath,"--modules",module,"0");
+    assert.equal(historical.semanticHash,baseline.semanticHash);
+    assert.deepEqual(historical.modules.map(m=>m.source),original.map(m=>m.source));
+
   }finally{await integrator.close();}
   const reopened=await open();
   try{

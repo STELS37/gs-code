@@ -61,11 +61,17 @@ export function selfhostSourcePaths(target,registry=sourceModules){
   }
   visit(target);return paths;
 }
-export function readSelfhostSource(target,root=new URL("../",import.meta.url),registry=sourceModules){
-  return selfhostSourcePaths(target,registry).map(path=>readFileSync(new URL(path,root),"utf8")).join("\n");
+function readSelfhostModules(target,root,registry){
+  return selfhostSourcePaths(target,registry).map(path=>({path,source:readFileSync(new URL(path,root),"utf8")}));
 }
-export function readRegisteredNativeSource(file){
+export function readSelfhostSource(target,root=new URL("../",import.meta.url),registry=sourceModules){
+  return readSelfhostModules(target,root,registry).map(module=>module.source).join("\n");
+}
+export function readRegisteredNativeModules(file){
   const root=new URL("../",import.meta.url),path=resolve(file);
   const target=sourceModules.find(m=>fileURLToPath(new URL(m.source,root))===path);
-  return target?readSelfhostSource(target,root):readFileSync(file,"utf8");
+  return target?readSelfhostModules(target,root,sourceModules):[{path,source:readFileSync(path,"utf8")}];
+}
+export function readRegisteredNativeSource(file){
+  return readRegisteredNativeModules(file).map(module=>module.source).join("\n");
 }

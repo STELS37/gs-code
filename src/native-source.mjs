@@ -1,11 +1,12 @@
 // Lossless semantic source projection. Comments and whitespace are not part
 // of canonical IR; parenthesize expressions so reparsing preserves the tree.
-import {validateNativeProgram,compileNative,nativeConstructiveBody,nativeInlineStepName,nativeContractResultTypes} from "./native-language.mjs";
+import {validateNativeProgram,compileNative,compileNativeWithSourceLayout,nativeDependencies,nativeConstructiveBody,nativeInlineStepName,nativeContractResultTypes} from "./native-language.mjs";
 import {nativePrimitives,isNativeIteration,nativeTypeName,nativeIterationRule} from "./native-values.mjs";
 import {nativeSignaturePlans,nativeReductionPlans,nativeReductionSeed,nativeReductionBody} from "./native-semantics.mjs";
 import {nativeOperatorSyntax} from "./native-syntax.mjs";
 import {mapNativeExpressionGraph,nativeExpressionObjectHash} from "./native-expression-graph.mjs";
 import {nativeGraphSchema} from "./native-program-codec.mjs";
+import {digest} from "./snapshot.mjs";
 // Each piece carries its binding power. Work bottom-up once per
 // shared node, and check lengths before concatenation. An exponential
 // expansion is never allocated merely to decide whether to send a DAG.
@@ -228,4 +229,133 @@ export function renderNativeSource(input){
   // declarations. Preserve the exact historical graph with the explicit
   // projection whenever that order or a lexical capture cannot be recovered.
   return projectSteps(true,true,true)??projectSteps(true,true)??projectSteps(true,false)??projectSteps(false,false)??explicit;
+}
+
+// A module layout is presentation, not another mutable program. Authenticate
+// its source against the pinned revision, project the accepted graph into
+// the original declaration coordinates, and recompile the complete result.
+// No filesystem writes or repository branches participate in this operation.
+export function projectNativeSourceModules(input,baseInput,candidateInput){
+  const base=validateNativeProgram(baseInput),candidate=validateNativeProgram(candidateInput);
+  const fail=message=>{throw new Error("GS module projection: "+message);};
+  if(base.schema!==candidate.schema)fail("revision schemas differ");
+  if(!Array.isArray(input)||!input.length)fail("expected source modules");
+  const paths=new Set();
+  for(const module of input){
+    if(!module||typeof module.path!=="string"||!module.path||paths.has(module.path)||typeof module.source!=="string")
+      fail("invalid or duplicate source module");
+    paths.add(module.path);
+  }
+  const joined=modules=>modules.map(m=>m.source).join("\n");
+  // The compiler already knows every declaration and clause boundary.
+  // Partition that observation by the original module extents instead
+  // of running a second source indexer or copying the source graph.
+  function partition(modules,rows){
+    let offset=0,cursor=0;
+    const result=modules.map(m=>{
+      const end=offset+m.source.length,declarations=[];
+      while(cursor<rows.length&&rows[cursor].sourceStart<end){
+        const d=rows[cursor++];
+        if(d.sourceStart<offset||d.sourceEnd>end)fail("declaration crosses a module boundary: "+d.name);
+        const relative=x=>({...x,sourceStart:x.sourceStart-offset,sourceEnd:x.sourceEnd-offset});
+        declarations.push({...relative(d),clauses:d.clauses.map(relative)});
+      }
+      offset=end+1;return {...m,index:{declarations}};
+    });
+    if(cursor!==rows.length)fail("incomplete module layout");
+    return result;
+  }
+  const admitted=compileNativeWithSourceLayout(joined(input),{schema:base.schema});
+  if(admitted.program.semanticHash!==base.semanticHash)
+    fail("source layout differs from the pinned base revision");
+  const old=new Map(base.functions.map(f=>[f.name,f])),next=new Map(candidate.functions.map(f=>[f.name,f]));
+  const indexed=partition(input,admitted.declarations),owners=new Map();
+  for(const m of indexed)for(const d of m.index.declarations){
+    if(!old.has(d.name)||owners.has(d.name))fail("invalid source declaration "+d.name);
+    owners.set(d.name,m.path);
+  }
+  const implicit=new Set(base.functions.filter(f=>!owners.has(f.name)).map(f=>f.name));
+  const bindings=candidate.schema===nativeGraphSchema;
+  const same=(a,b)=>nativeExpressionObjectHash(a)===nativeExpressionObjectHash(b);
+  const render=f=>renderNativeDeclaration(f,{bindings,inferReturn:false});
+  function declarationEdits(d,prior,f,force){
+    const whole=text=>[{start:d.sourceStart,end:d.sourceEnd,text}];
+    if(!f)return whole("");
+    if(!force&&prior.semanticHash===f.semanticHash)return [];
+    if(force||prior.resultType!==f.resultType||JSON.stringify(prior.parameters)!==JSON.stringify(f.parameters)||
+      prior.requires.length!==f.requires.length||prior.ensures.length!==f.ensures.length||
+      !d.clauses.some(c=>c.kind==="body"))return whole(render(f));
+    const edits=[],positions={requires:0,ensures:0};
+    for(const c of d.clauses){
+      const i=positions[c.kind]===undefined?undefined:positions[c.kind]++;
+      const a=i===undefined?prior.body:prior[c.kind][i],b=i===undefined?f.body:f[c.kind][i];
+      if(!same(a,b))edits.push({start:c.sourceStart,end:c.sourceEnd,text:expressions([b],Infinity,bindings)[0]});
+    }
+    // A declaration with inline steps can use the same typed call name
+    // after an edit. The round trip below detects any stale generated step.
+    return edits;
+  }
+  function project(explicit){
+    const modules=indexed.map(m=>{
+      const edits=m.index.declarations.flatMap(d=>{
+        const before=old.get(d.name),after=next.get(d.name);
+        const force=explicit&&nativeDependencies(before).some(name=>implicit.has(name));
+        return declarationEdits(d,before,after,force);
+      });
+      let source=m.source;
+      for(const e of edits.sort((a,b)=>b.start-a.start))
+        source=source.slice(0,e.start)+e.text+source.slice(e.end);
+      return {path:m.path,source};
+    });
+    const additions=candidate.functions.filter(f=>!owners.has(f.name)&&
+      (explicit||!implicit.has(f.name)||old.get(f.name)?.semanticHash!==f.semanticHash));
+    if(additions.length){
+      const target=modules.at(-1);
+      target.source+=(target.source.endsWith("\n")?"\n":"\n\n")+additions.map(render).join("\n\n")+"\n";
+    }
+    return modules;
+  }
+  let modules,mode="minimal",diagnostic;
+  function attempt(explicit){
+    try{
+      const projected=project(explicit),parsed=compileNativeWithSourceLayout(joined(projected),{schema:candidate.schema});
+      if(parsed.program.semanticHash===candidate.semanticHash)return partition(projected,parsed.declarations);
+      diagnostic="semantic identity "+parsed.program.semanticHash+" differs";
+    }catch(error){diagnostic=error.message;}
+  }
+  modules=base.semanticHash===candidate.semanticHash?indexed:attempt(false);
+  // Generated inline step declarations are appended by the parser. If
+  // another accepted declaration follows one, render the generated steps
+  // explicitly in their accepted order and rewrite only their direct
+  // source owners. The pinned graph still determines the result.
+  if(!modules&&implicit.size){mode="explicit-generated";modules=attempt(true);}
+  if(!modules)fail("cannot preserve accepted semantic identity: "+diagnostic);
+  const finalOwners=new Map(),declarations=new Map();
+  for(const m of modules){
+    const names=m.index.declarations.map(d=>d.name);
+    declarations.set(m.path,names);
+    for(const name of names){
+      if(finalOwners.has(name))fail("duplicate projected declaration "+name);
+      finalOwners.set(name,m.path);
+    }
+  }
+  return {schema:"gs-code/native-module-projection-v1",baseSemanticHash:base.semanticHash,
+    semanticHash:candidate.semanticHash,mode,modules:modules.map((m,i)=>{
+      const dependencies=new Set(),seen=new Set(),pending=declarations.get(m.path).slice();
+      // An implicit generated step inherits the calling module for
+      // dependency discovery; it can be shared by several source views.
+      while(pending.length){
+        const name=pending.pop();
+        if(seen.has(name))continue;
+        seen.add(name);
+        for(const dep of nativeDependencies(next.get(name))){
+          const owner=finalOwners.get(dep);
+          if(owner===undefined)pending.push(dep);
+          else if(owner!==m.path)dependencies.add(owner);
+        }
+      }
+      return {path:m.path,source:m.source,baseSourceHash:digest(input[i].source),sourceHash:digest(m.source),
+        changed:m.source!==input[i].source,declarations:declarations.get(m.path),
+        dependencies:input.filter(x=>dependencies.has(x.path)).map(x=>x.path)};
+    })};
 }

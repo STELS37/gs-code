@@ -828,3 +828,55 @@ test("CLI imports an existing compiler module and its dependency closure into on
   assert.equal(importNativeProgramGraph(command("native-ir",module,"--graph")).semanticHash,expected.semanticHash);
   assert.equal(importNativeProgramGraph(command("native-store-export",target)).semanticHash,expected.semanticHash);
 });
+
+test("module projection preserves unchanged source and pins exact revision layout",async()=>{
+  const {projectNativeSourceModules}=await import("../src/native-source.mjs");
+  const {compileNativeDelta}=await import("../src/native-language.mjs");
+  const modules=[
+    {path:"a.gs",source:"// first module\nfn add(x:int) -> int = x+1;\n"},
+    {path:"b.gs",source:"// second module\nfn use(x:int) -> int\n  ensures result>=x\n  = add(x); // trailing\n"}
+  ],schema=nativeGraphSchema,base=compileNative(modules.map(m=>m.source).join("\n"),{schema});
+  const edited=compileNativeDelta(base,"use = add(x)+1;");
+  const view=projectNativeSourceModules(modules,base,edited);
+  assert.equal(view.semanticHash,edited.semanticHash);
+  assert.equal(view.modules[0].source,modules[0].source);
+  assert.equal(view.modules[0].sourceHash,view.modules[0].baseSourceHash);
+  assert.equal(view.modules[0].changed,false);
+  assert.equal(view.modules[1].source,"// second module\nfn use(x:int) -> int\n  ensures result>=x\n  = add(x) + 1; // trailing\n");
+  assert.deepEqual(view.modules[1].dependencies,["a.gs"]);
+  assert.notEqual(view.modules[1].sourceHash,view.modules[1].baseSourceHash);
+  assert.throws(()=>projectNativeSourceModules([{...modules[0],source:modules[0].source.replace("x+1","x+2")},modules[1]],base,edited),/pinned base revision/);
+  const added=compileNativeDelta(edited,"fn final(x:int)->int=use(x);");
+  const extension=projectNativeSourceModules(modules,base,added);
+  assert.deepEqual(extension.modules[1].declarations,["use","final"]);
+  assert.equal(compileNative(extension.modules.map(m=>m.source).join("\n"),{schema}).semanticHash,added.semanticHash);
+});
+
+test("module projection preserves generated step ordering when later declarations are accepted",async()=>{
+  const {projectNativeSourceModules}=await import("../src/native-source.mjs");
+  const {compileNativeDelta}=await import("../src/native-language.mjs");
+  const modules=[{path:"inline.gs",source:"// inline step\nfn each(xs:ints)->ints=map_ints(fn(x:int,i:int)=>x+i,xs);\n"}];
+  const schema=nativeGraphSchema,base=compileNative(modules[0].source,{schema});
+  assert.ok(base.functions.some(f=>f.name.startsWith("gs_step_")));
+  const candidate=compileNativeDelta(base,"fn count_values(xs:ints)->int=ints_len(each(xs));");
+  const unchanged=projectNativeSourceModules(modules,base,base);
+  assert.equal(unchanged.modules[0].source,modules[0].source);
+  const view=projectNativeSourceModules(modules,base,candidate);
+  assert.equal(view.mode,"explicit-generated");
+  assert.equal(compileNative(view.modules[0].source,{schema}).semanticHash,candidate.semanticHash);
+  assert.ok(view.modules[0].source.startsWith("// inline step\n"));
+});
+
+test("compiler source coordinates agree with the native module index without affecting program identity",async()=>{
+  const {compileNativeWithSourceLayout}=await import("../src/native-language.mjs");
+  const {indexNativeModule}=await import("../src/native-module-index.mjs");
+  const {nativeExpressionTokenBuffer}=await import("../src/native-parser-graph.mjs");
+  const source='// leading ; comment\nfn x(a:int)->int requires a>=0 /*comment*/ = a+1 ensures result>0;'.replace("/*comment*/","// comment\n")+
+    '\nfn y()->text = "a;b";\n';
+  const result=compileNativeWithSourceLayout(source,{schema:nativeGraphSchema});
+  assert.equal(result.program.semanticHash,compileNative(source,{schema:nativeGraphSchema}).semanticHash);
+  const tokens=nativeExpressionTokenBuffer(source),native=indexNativeModule(source,tokens).declarations;
+  const expected=native.map(d=>({name:d.name,sourceStart:Number(tokens[8+7*d.start+5]),sourceEnd:Number(tokens[8+7*(d.end-1)+6]),
+    clauses:d.clauses.map(c=>({kind:c.kind,sourceStart:c.sourceStart,sourceEnd:c.sourceEnd}))}));
+  assert.deepEqual(result.declarations,expected);
+});
