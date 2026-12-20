@@ -38,6 +38,27 @@ test("GS datetime scalar division and Gregorian primitives agree with independen
   }
 });
 
+test("GS bounded calendar arithmetic is exact over its entire year domain",()=>{
+  for(let n=0;n<=10400;n++)assert.equal(f.dt_calendar_centuries(BigInt(n)),BigInt(n)/100n);
+  for(const n of [-1n,10401n,429496729500n])
+    assert.equal(f.dt_calendar_centuries(n),f.dt_quot(n,100n));
+  for(let y=0;y<=9999;y++){
+    const year=BigInt(y),start=BigInt(utc(y,1,1)/86400000);
+    const leap=y%4===0&&(y%100!==0||y%400===0);
+    assert.equal(f.dt_year_start(year),start);
+    assert.equal(f.dt_leap_year(year),leap);
+    assert.equal(f.dt_year(start),year);
+    for(let m=1;m<=12;m++){
+      const month=BigInt(m),first=BigInt(utc(y,m,1)/86400000);
+      const last=BigInt(utc(y,m+1,1)/86400000)-1n;
+      assert.equal(f.dt_days(year,month,1n),first);
+      assert.equal(f.dt_month(year,first),month);
+      assert.equal(f.dt_month(year,last),month);
+      assert.equal(f.dt_day_of_month(year,month,last),last-first+1n);
+    }
+  }
+});
+
 test("GS parser preserves RFC timestamp offsets, spelling and fractional precision",()=>{
   for(const text of ["1970-01-01T00:00:00Z","1969-12-31T23:59:59.999Z",
     "0000-01-01T00:00:00Z","9999-12-31T23:59:59.999Z","2000-02-29T12:34:56.123456789Z",

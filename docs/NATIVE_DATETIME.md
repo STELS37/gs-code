@@ -282,6 +282,55 @@ Managers or GreenChat have already replaced their production scheduling layer.
 The pure APIs and native artifacts provide the integration boundary for that
 migration without editing the applications' currently parallel workstreams.
 
+## Shared calendar arithmetic economy
+
+The year domain of the calendar is 0 through 9999. For the bounded numerator
+(0 <= n <= 10400), the century quotient is computed by multiplying by
+5243 and shifting right 19 bits. This is exact, not an approximation:
+5243 * 100 = 2^19 + 12, and 12 * n < 2^19. The fractional excess over
+n/100 is strictly less than 1/100, so it cannot cross the next integer
+even when the remainder is 99. The maximum product is 54,527,200,
+which fits u32. Dividing the resulting nonnegative century quotient by
+four gives the exact quotient by 400. Outside the bounded interval the
+existing general quotient remains available. Month selection computes the
+year origin and leap adjustment once and shares the month offset function
+with forward date conversion.
+
+The independent arithmetic test enumerates all 10,401 reciprocal inputs,
+all 10,000 years and the first and last days of all 120,000 months. The full
+native 400-year cycle tests and Wasm parity checks remain unchanged.
+
+An optional A/B benchmark builds both source revisions using the same
+current compiler and resident ELF ABI, validates their output against
+independent UTC dates, then compares byte-identical results in alternating
+runs. To reproduce against the HTTP-date integration baseline:
+
+```sh
+baseline=$(mktemp)
+git show 357212ea594064b54cd2666ad101f3608e3cb679:src/stdlib/datetime.gs > "$baseline"
+node scripts/benchmark-native-datetime.mjs "$baseline" 8192 7
+rm -f "$baseline"
+```
+
+Observed on DE3, AMD EPYC-Genoa, Linux x86-64, with 8,192 dates per batch
+spread across 1900–9999 and seven samples per implementation:
+
+| Operation | Baseline median (ms) | Candidate median (ms) | Baseline ELF (bytes) | Candidate ELF (bytes) |
+| --- | ---: | ---: | ---: | ---: |
+| ISO format | 461.90 | 126.30 | 18,744 | 20,035 |
+| ISO parse | 78.23 | 78.12 | 26,018 | 27,009 |
+| HTTP format | 486.63 | 133.61 | 20,464 | 21,755 |
+| HTTP parse | 162.48 | 110.88 | 31,448 | 33,508 |
+
+Formatting is approximately 3.65x faster in this workload. Parsing
+includes resident transport and shows little change for ISO; HTTP parsing
+timings vary substantially, so its observed improvement is not a general
+speedup guarantee. The ELF size increase is the cost of keeping general
+fallbacks alongside the exact fast paths. Wall time includes process startup
+and I/O but excludes compilation, request construction and oracle checks.
+The benchmark reports all samples, source/image/output hashes and image sizes.
+These are host measurements, not formal proof of latency or energy savings.
+
 ## Standards references
 
 - RFC 3339: https://www.rfc-editor.org/rfc/rfc3339.html

@@ -20,8 +20,16 @@ fn dt_mod(n:int,d:int)->int = n-d*dt_floor(n,d);
 fn dt_pow10(n:int)->int =
   n<=0?1:n==1?10:n==2?100:n==3?1000:n==4?10000:n==5?100000:
   n==6?1000000:n==7?10000000:n==8?100000000:1000000000;
+// For 0 <= n <= 10400, 5243*100 = 2^19+12 and 12*n < 2^19.
+// The reciprocal error is < 1/100, so the integer quotient is exact.
+// The product fits u32. Preserve the bounded general quotient outside it.
+fn dt_calendar_centuries(n:int)->int =
+  n>=0 && n<=10400 ? u32_shr(5243*n,19) : dt_quot(n,100);
 fn dt_leap_year(y:int)->bool =
-  dt_mod(y,4)==0 && (dt_mod(y,100)!=0 || dt_mod(y,400)==0);
+  y>=0 && y<=9999 ?
+    (u32_and(y,3)==0 &&
+      (let c=dt_calendar_centuries(y) in y!=100*c || u32_and(c,3)==0)) :
+    dt_mod(y,4)==0 && (dt_mod(y,100)!=0 || dt_mod(y,400)==0);
 fn dt_month_days(y:int,m:int)->int =
   m<1 || m>12 ? 0 : m==2 ? (dt_leap_year(y)?29:28) :
   m==4 || m==6 || m==9 || m==11 ? 30 : 31;
@@ -31,16 +39,22 @@ fn dt_month_start(m:int)->int =
 fn dt_valid_date(y:int,m:int,d:int)->bool =
   y>=0 && y<=9999 && m>=1 && m<=12 && d>=1 && d<=dt_month_days(y,m);
 fn dt_year_start(y:int)->int =
-  365*y+dt_quot(y+3,4)-dt_quot(y+99,100)+dt_quot(y+399,400)-719528;
+  y>=0 && y<=9999 ?
+    365*y+u32_shr(y+3,2)-dt_calendar_centuries(y+99)+u32_shr(dt_calendar_centuries(y+399),2)-719528 :
+    365*y+dt_quot(y+3,4)-dt_quot(y+99,100)+dt_quot(y+399,400)-719528;
+fn dt_month_offset(m:int,leap:int)->int =
+  dt_month_start(m)+(m>2?leap:0);
 fn dt_days(y:int,m:int,d:int)->int =
-  dt_year_start(y)+dt_month_start(m)+(m>2 && dt_leap_year(y)?1:0)+d-1;
+  dt_year_start(y)+dt_month_offset(m,m>2 && dt_leap_year(y)?1:0)+d-1;
 fn dt_year_step(y:int,i:int,day:int)->int =
   let candidate=u32_or(y,u32_shl(1,13-i)) in
   candidate<=9999 && dt_year_start(candidate)<=day ? candidate : y;
 fn dt_year(day:int)->int = iterate(dt_year_step,14,0,day);
-fn dt_month_step(m:int,i:int,y:int,day:int)->int =
-  dt_days(y,i+1,1)<=day ? i+1 : m;
-fn dt_month(y:int,day:int)->int = iterate(dt_month_step,12,1,y,day);
+// The year origin and leap adjustment are invariant across all 12 candidates.
+fn dt_month_step(m:int,i:int,year_day:int,leap:int)->int =
+  dt_month_offset(i+1,leap)<=year_day ? i+1 : m;
+fn dt_month(y:int,day:int)->int =
+  iterate(dt_month_step,12,1,day-dt_year_start(y),dt_leap_year(y)?1:0);
 fn dt_day_of_month(y:int,m:int,day:int)->int = day-dt_days(y,m,1)+1;
 fn dt_weekday(day:int)->int = dt_mod(day+4,7);
 fn dt_iso_weekday(day:int)->int = dt_mod(day+3,7)+1;
@@ -237,7 +251,7 @@ fn dt_http_after_anniversary(day:int,y:int,now:int,m:int,d:int,h:int,minute:int,
   m>rm || (m==rm && (d>rd || (d==rd && (3600*h+60*minute+second)*1000>now-day*86400000)));
 fn dt_http_obsolete_year(now:int,yy:int,m:int,d:int,h:int,minute:int,second:int)->int =
   let day=dt_floor(now,86400000) in let y=dt_year(day) in let limit=y+50 in
-  let candidate=100*dt_quot(limit,100)+yy in
+  let candidate=100*dt_calendar_centuries(limit)+yy in
   candidate>limit || (candidate==limit && dt_http_after_anniversary(day,y,now,m,d,h,minute,second)) ? candidate-100 : candidate;
 fn dt_http_parse_obsolete_fields(s:ints,input:ints,now:int,c:int,w:int)->ints =
   let yy=dt_read2(input,c+9) in let m=dt_http_month(input,c+5) in let d=dt_read2(input,c+2) in
