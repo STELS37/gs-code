@@ -4,6 +4,9 @@ import {mkdtempSync,rmSync,readdirSync,readFileSync} from "node:fs";
 import path from "node:path";
 import {tmpdir} from "node:os";
 import {fileURLToPath} from "node:url";
+import {execFileSync} from "node:child_process";
+import {nativeGraphSchema,importNativeProgramGraph} from "../src/native-program-codec.mjs";
+import {readRegisteredNativeSource} from "../src/selfhost/modules.mjs";
 import {Client} from "@modelcontextprotocol/client";
 import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
 import {compileNative} from "../src/native-language.mjs";
@@ -802,4 +805,26 @@ test("independent semantic edits to a real selfhost module compose into one dura
     }
     assert.equal((await reopened.status({limit:0})).revision,1);
   }finally{await reopened.close();}
+});
+
+test("CLI imports an existing compiler module and its dependency closure into one native store",t=>{
+  const dir=mkdtempSync(path.join(tmpdir(),"gs-registered-collaboration-"));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const module=fileURLToPath(new URL("../src/selfhost/type-graph.gs",import.meta.url));
+  const cli=fileURLToPath(new URL("../src/cli.mjs",import.meta.url));
+  const command=(...args)=>JSON.parse(execFileSync(process.execPath,[cli,...args],{
+    encoding:"utf8",maxBuffer:16*1024*1024}));
+  const expected=compileNative(readRegisteredNativeSource(module),{schema:nativeGraphSchema});
+  assert.ok(expected.functions.some(f=>f.name==="type_arithmetic"));
+  assert.ok(expected.functions.some(f=>f.name==="tg_numeric"));
+  assert.equal(new Set(expected.functions.map(f=>f.name)).size,expected.functions.length);
+  const target=path.join(dir,"program");
+  command("native-store-init",target,module,"--graph");
+  const store=openNativeStore(target);
+  try{
+    assert.equal(store.head().revision,0);
+    assert.equal(store.head().program.semanticHash,expected.semanticHash);
+  }finally{store.close();}
+  assert.equal(importNativeProgramGraph(command("native-ir",module,"--graph")).semanticHash,expected.semanticHash);
+  assert.equal(importNativeProgramGraph(command("native-store-export",target)).semanticHash,expected.semanticHash);
 });

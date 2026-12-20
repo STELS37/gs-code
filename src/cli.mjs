@@ -255,7 +255,7 @@ try {
         const {compileNative,validateNativeProgram}=await import("./native-language.mjs");
         const {nativeGraphSchema}=await import("./native-program-codec.mjs");
         result=store.initialize(args[1]==="--ir"?validateNativeProgram(json(args[0])):
-          compileNative(readFileSync(args[0],"utf8"),args[1]==="--graph"?{schema:nativeGraphSchema}:undefined));
+          compileNative((await import("./selfhost/modules.mjs")).readRegisteredNativeSource(args[0]),args[1]==="--graph"?{schema:nativeGraphSchema}:undefined));
       }else if(command==="native-store-stats")result=store.stats();
       else if(physical){
         if(!store.storage)throw new Error("Physical journal storage requires a native directory store");
@@ -271,7 +271,8 @@ try {
   } else if(command==="native-ir"&&(args.length===0||args.length===1&&args[0]==="--graph")){
     const {compileNative}=await import("./native-language.mjs");
     const {nativeGraphSchema,exportNativeProgramGraph}=await import("./native-program-codec.mjs");
-    const program=compileNative(readFileSync(input,"utf8"),args.length?{schema:nativeGraphSchema}:undefined);
+    const {readRegisteredNativeSource}=await import("./selfhost/modules.mjs");
+    const program=compileNative(readRegisteredNativeSource(input),args.length?{schema:nativeGraphSchema}:undefined);
     result=args.length?exportNativeProgramGraph(program):program;
   } else if(command==="native-render"&&args.length===0){
     const {renderNativeSource}=await import("./native-source.mjs");
