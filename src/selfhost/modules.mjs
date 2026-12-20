@@ -59,10 +59,15 @@ export function selfhostSourcePaths(target,registry=sourceModules){
     }
     active.delete(module.source);seen.add(module.source);paths.push(module.source);
   }
-  visit(target);return paths;
+  for(const module of Array.isArray(target)?target:[target])visit(module);
+  return paths;
 }
 function readSelfhostModules(target,root,registry){
   return selfhostSourcePaths(target,registry).map(path=>({path,source:readFileSync(new URL(path,root),"utf8")}));
+}
+// Import the compiler's registered bootstrap modules into one program.
+export function readSelfhostProjectModules(root=new URL("../",import.meta.url)){
+  return readSelfhostModules(selfhostModules,root,sourceModules);
 }
 export function readSelfhostSource(target,root=new URL("../",import.meta.url),registry=sourceModules){
   return readSelfhostModules(target,root,registry).map(module=>module.source).join("\n");

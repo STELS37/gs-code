@@ -945,3 +945,41 @@ test("CLI source import retains module ownership and exports without access to t
   assert.equal(exported.semanticHash,compileNative(exported.modules[0].source,{schema:nativeGraphSchema}).semanticHash);
   assert.deepEqual(command("native-store-export",target,"--modules","0"),exported);
 });
+
+test("complete registered compiler closure is one native program with identical target projections",async t=>{
+  const {readSelfhostProjectModules,selfhostModules,selfhostSourcePaths,readSelfhostSource}=await import("../src/selfhost/modules.mjs");
+  const {compileNativeModules,selectNativeModuleProgram}=await import("../src/native-source.mjs");
+  const {emitBootstrapTarget}=await import("../src/selfhost/bootstrap-targets.mjs");
+  const modules=readSelfhostProjectModules(),{program,moduleLayout}=compileNativeModules(modules,{schema:nativeGraphSchema});
+  assert.equal(new Set(modules.map(m=>m.path)).size,modules.length);
+  assert.ok(program.functions.length>100);
+  const dir=mkdtempSync(path.join(tmpdir(),"gs-selfhost-project-"));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const storePath=path.join(dir,"store"),cli=fileURLToPath(new URL("../src/cli.mjs",import.meta.url));
+  const imported=JSON.parse(execFileSync(process.execPath,[cli,"native-store-init",storePath,"--selfhost"],{encoding:"utf8"}));
+  assert.equal(imported.semanticHash,program.semanticHash);
+  const store=openNativeStore(storePath);
+  try{
+    assert.deepEqual(store.moduleLayout(),moduleLayout);
+    const accepted=store.head().program;
+    for(const target of selfhostModules){
+      const reference=compileNative(readSelfhostSource(target));
+      const selected=selectNativeModuleProgram(moduleLayout,accepted,accepted,selfhostSourcePaths(target),{schema:reference.schema});
+      assert.equal(selected.semanticHash,reference.semanticHash,target.source);
+      assert.equal(emitBootstrapTarget(selected,{...target,target:"javascript"}),emitBootstrapTarget(reference,{...target,target:"javascript"}),target.source);
+    }
+  }finally{store.close();}
+});
+
+test("module closure includes new called helpers without importing unrelated declarations",async()=>{
+  const {compileNativeModules,selectNativeModuleProgram}=await import("../src/native-source.mjs");
+  const {compileNativeDelta,runNativeProgram}=await import("../src/native-language.mjs");
+  const {program,moduleLayout}=compileNativeModules([
+    {path:"a.gs",source:"fn f(x:int)->int=x+1;"},
+    {path:"b.gs",source:"fn unrelated(x:int)->int=x*2;"}
+  ],{schema:nativeGraphSchema});
+  const edited=compileNativeDelta(program,"fn helper(x:int)->int=x+2; f = helper(x);");
+  const selected=selectNativeModuleProgram(moduleLayout,program,edited,["a.gs"]);
+  assert.deepEqual(selected.functions.map(f=>f.name),["f","helper"]);
+  assert.equal(runNativeProgram(selected,"f",{x:4n}),6n);
+});

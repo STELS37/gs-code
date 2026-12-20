@@ -287,6 +287,41 @@ export function compileNativeModules(input,options={}){
   const moduleLayout=validateNativeModuleLayout({schema:nativeModuleLayoutSchema,semanticHash:program.semanticHash,modules},program);
   return {program,moduleLayout};
 }
+// Select a closed typed subprogram from a shared compiler revision.
+// Registry dependencies select the public module surface. Additional calls
+// select only their actual transitive functions, not unrelated modules.
+export function selectNativeModuleProgram(layout,baseInput,candidateInput,paths,{schema}={}){
+  const base=validateNativeProgram(baseInput),candidate=validateNativeProgram(candidateInput);
+  validateNativeModuleLayout(layout,base);
+  if(base.schema!==candidate.schema)moduleLayoutError("revision schemas differ");
+  if(!Array.isArray(paths)||!paths.length||new Set(paths).size!==paths.length)
+    moduleLayoutError("invalid module selection");
+  const byName=new Map(candidate.functions.map(f=>[f.name,f])),
+    owners=new Map(layout.modules.map(m=>[m.path,m.declarations.filter(name=>byName.has(name))]));
+  const known=new Set(layout.modules.flatMap(m=>m.declarations));
+  owners.get(layout.modules.at(-1).path).push(...candidate.functions.filter(f=>!known.has(f.name)).map(f=>f.name));
+  const ordered=[],selected=new Set();
+  function add(name){
+    if(!byName.has(name))moduleLayoutError("missing dependency "+name);
+    if(!selected.has(name)){selected.add(name);ordered.push(name);}
+  }
+  for(const path of paths){
+    if(!owners.has(path))moduleLayoutError("unknown module "+path);
+    for(const name of owners.get(path))add(name);
+  }
+  const explicit=ordered.length;
+  for(let i=0;i<ordered.length;i++)
+    for(const name of nativeDependencies(byName.get(ordered[i])))add(name);
+  // Preserve the registered closure's declaration order, and the accepted
+  // graph order of additional dependencies (including generated steps).
+  const extra=new Set(ordered.slice(explicit));
+  const functions=ordered.slice(0,explicit).map(name=>byName.get(name));
+  for(const f of candidate.functions)if(extra.has(f.name))functions.push(f);
+  const version=schema??candidate.schema;
+  return validateNativeProgram({schema:version,functions:version===candidate.schema?functions:
+    functions.map(({semanticHash,...f})=>f)});
+}
+
 // Reuse the ordinary projection pipeline on a canonical rendering of
 // genesis. The persistent layout contains no second source text.
 export function projectStoredNativeModules(layout,baseInput,candidateInput){

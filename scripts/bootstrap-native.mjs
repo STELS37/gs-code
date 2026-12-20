@@ -25,43 +25,38 @@ for(let i=0;i<selectors.length;i+=2){
 if(selectedRevision!==undefined&&storePath===undefined)throw new Error("Revision selection requires a native store");
 const outputRoot=outputDirectory===undefined?new URL("../src/",import.meta.url):
   (await import("node:url")).pathToFileURL((await import("node:path")).resolve(outputDirectory)+"/");
-let snapshot;
+let snapshot,selectModuleProgram,renderModuleSource;
 if(storePath!==undefined){
   const {openNativeStore}=await import("../src/native-store.mjs");
-  const {projectStoredNativeModules}=await import("../src/native-source.mjs");
+  ({selectNativeModuleProgram:selectModuleProgram,renderNativeSource:renderModuleSource}=await import("../src/native-source.mjs"));
   const store=openNativeStore(storePath);
   try{
     const layout=store.moduleLayout?.();
     if(!layout)throw new Error("Native bootstrap requires stored module ownership");
     const revision=selectedRevision===undefined?store.head():store.checkout(selectedRevision);
-    const view=projectStoredNativeModules(layout,store.checkout(0).program,revision.program);
-    snapshot={revision:revision.revision,semanticHash:view.semanticHash,modules:view.modules};
+    snapshot={revision:revision.revision,semanticHash:revision.program.semanticHash,
+      layout,base:store.checkout(0).program,program:revision.program};
   }finally{store.close();}
   console.log("pinned native revision",snapshot.revision,snapshot.semanticHash);
 }
-const available=snapshot&&new Map(snapshot.modules.map(m=>[m.path,m]));
+const available=snapshot&&new Set(snapshot.layout.modules.map(m=>m.path));
 const admitted=targets.filter(t=>!available||available.has(t.source)&&t.target!=="physical-buffer");
 for(const output of selected)if(!admitted.some(target=>target.output===output))throw new Error("Unknown or unavailable bootstrap target "+output);
 if(available&&!admitted.length)throw new Error("No registered bootstrap target in the native store");
+function programFor(target){
+  return selectModuleProgram(snapshot.layout,snapshot.base,snapshot.program,selfhostSourcePaths(target),
+    {schema:"gs-code/native-v0"});
+}
 function sourceFor(target){
-  if(!snapshot)return readSelfhostSource(target);
-  // Preserve the source registry's historical target scope and extend it
-  // by actual typed call edges from this accepted revision.
-  const required=new Set(),pending=selfhostSourcePaths(target);
-  while(pending.length){
-    const path=pending.pop();
-    if(required.has(path))continue;
-    const module=available.get(path);
-    if(!module)throw new Error("Native bootstrap dependency not in pinned revision: "+path);
-    required.add(path);pending.push(...module.dependencies);
-  }
-  return snapshot.modules.filter(m=>required.has(m.path)).map(m=>m.source).join("\n");
+  return readSelfhostSource(target);
 }
 for(const target of admitted.filter(t=>!selected.size||selected.has(t.output))){
   const output="../src/"+target.output;
   const physical=target.target==="physical-buffer";
-  const file=new URL(target.output,outputRoot),source=sourceFor(target),program=(physical?compileNativePhysical:compileNative)(source);
-  const generated=emitBootstrapTarget(program,target,{source});
+  const file=new URL(target.output,outputRoot),source=snapshot?undefined:sourceFor(target),
+    program=snapshot?programFor(target):(physical?compileNativePhysical:compileNative)(source);
+  const emissionSource=source??(target.target==="frontend-receipt"?renderModuleSource(program):undefined);
+  const generated=emitBootstrapTarget(program,target,{source:emissionSource});
   let old;
   try{old=readFileSync(file,"utf8");}catch(error){if(error.code!=="ENOENT")throw error;}
   if(old===generated){console.log("unchanged",output,program.semanticHash);continue;}
