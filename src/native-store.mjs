@@ -73,7 +73,8 @@ export function openNativeStore(path,options={}){
     });
   }
   return {
-    initialize(input){
+    initialize(input,{moduleLayout}={}){
+      if(moduleLayout!==undefined)throw new Error("Module layout storage requires the native directory backend");
       const program=validateNativeProgram(input);
       return remember(transaction(()=>{
         if(headQuery.get())throw new Error("Native store already initialized");
@@ -122,6 +123,9 @@ export function migrateNativeStore(source,destination){
     to=openNativeStore(destinationPath,{backend:"native"});
     const destinationHead=to.stats().headRevision??-1;
     if(destinationHead>sourceHead)throw new Error("Destination history differs from source");
+    const moduleLayout=from.moduleLayout?.();
+    if(destinationHead>=0&&hashObject(to.moduleLayout?.()??null)!==hashObject(moduleLayout??null))
+      throw new Error("Destination module layout differs from source");
     let reusedRevisions=0,migratedRevisions=0;
     for(let revision=0;revision<=sourceHead;revision++){
       const original=from.checkout(revision),receipt=from.revisionReceipt?.(revision);
@@ -132,7 +136,7 @@ export function migrateNativeStore(source,destination){
           throw new Error("Destination history differs at revision "+revision);
         reusedRevisions++;
       }else{
-        const result=revision===0?to.initialize(original.program):to.commit(revision-1,original.program,receipt);
+        const result=revision===0?to.initialize(original.program,{moduleLayout}):to.commit(revision-1,original.program,receipt);
         if(result.root!==original.root||result.semanticHash!==original.program.semanticHash||result.revision!==revision)
           throw new Error("Native migration fingerprint mismatch at revision "+revision);
         migratedRevisions++;

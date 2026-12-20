@@ -6,6 +6,7 @@ import {statSync} from "node:fs";
 import path from "node:path";
 import {hashObject} from "./snapshot.mjs";
 import {validateNativeProgram} from "./native-language.mjs";
+import {validateNativeModuleLayout} from "./native-source.mjs";
 import {openNativeAgentMemory,nativeTaskId} from "./native-agent-memory.mjs";
 import {openNativeJournal,NativeJournalConflict} from "./native-journal.mjs";
 import {encodeProgramObjects,decodeProgramObjects,isNativeObjectHash,createNativeObjectReader} from "./native-program-codec.mjs";
@@ -31,7 +32,7 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
   if(status&&!status.isDirectory())throw new Error("Native program journal requires a directory");
   const locations=compactLocations?createNativeProgramLocations():new Map(),rows=[],receipts=new Map(),handoffReceipts=new Map(),receiptByRevision=new Map();
   const activeGoals=new Map(),retiredHandoffs=new Map(),forgottenHandoffs=new Map(),forgottenTasks=new Map(),functionNames=new Map(),goalIndex=createNativeActiveGoalIndex();
-  let journal,head,decoded,memory,knownFunctions=new Map(),closed=false,poisoned=false;
+  let journal,head,decoded,memory,genesisLayout,knownFunctions=new Map(),closed=false,poisoned=false;
   let indexRecovery,lastReplay,lastObjectRow,restoredThrough=-1,latestForgetRevision=0;
   const assertOpen=()=>{
     if(closed)throw new Error("Native store closed");
@@ -314,6 +315,10 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
   function attach(opened,recover=false){
     journal=opened;head=journal.genesis;
     const genesis=journal.takeGenesisPayload();
+    // The authenticated genesis owns the layout even on checkpoint recovery.
+    genesisLayout=genesis.moduleLayout===undefined?undefined:validateNativeModuleLayout(genesis.moduleLayout);
+    if(genesisLayout&&genesisLayout.semanticHash!==genesis.semanticHash)
+      throw new Error("Native genesis module layout identity mismatch");
     if(recover){
       indexRecovery=createNativeJournalIndexRecovery(journal,{schema:"gs-code/native-program-index-v1",enabled:indexCheckpoints,autoCompact,
         minRecords:indexCheckpointMinRecords,maxRatio:indexCheckpointMaxRatio,
@@ -554,10 +559,11 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
   }
   refresh();
   return {
-    initialize(input){
+    initialize(input,{moduleLayout}={}){
       refresh();
       if(journal)throw new Error("Native store already initialized");
       const program=validateNativeProgram(input),prepared=prepare(program);
+      if(moduleLayout!==undefined)prepared.payload.moduleLayout=validateNativeModuleLayout(structuredClone(moduleLayout),program);
       // The existing journal constructor resolves concurrent genesis creation
       // by comparing the canonical initial payload. Identical creation is
       // idempotent; a different genesis cannot overwrite the winner.
@@ -567,6 +573,10 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
       }catch(error){poisoned=true;throw error;}
     },
     head(){refresh();return head?read(rows[head.revision],true):null;},
+    moduleLayout(){
+      refresh();
+      return genesisLayout===undefined?undefined:structuredClone(genesisLayout);
+    },
     context(options={}){
       refresh();
       if(!head)throw new Error("Native store not initialized");

@@ -678,7 +678,12 @@ test("two independent agents publish real multi-module compiler rewrites in one 
   const dir=mkdtempSync(path.join(tmpdir(),"gs-compiler-decision-compose-"));
   t.after(()=>rmSync(dir,{recursive:true,force:true}));
   const storePath=path.join(dir,"store"),proofCacheDir=path.join(dir,"proof"),store=openNativeStore(storePath);
-  try{store.initialize(baseline);}finally{store.close();}
+  const {readRegisteredNativeModules:readModules}=await import("../src/selfhost/modules.mjs");
+  const {compileNativeModules}=await import("../src/native-source.mjs");
+  const moduleFile=fileURLToPath(new URL("../src/selfhost/type-graph.gs",import.meta.url));
+  const imported=compileNativeModules(readModules(moduleFile),{schema:nativeGraphSchema});
+  assert.equal(imported.program.semanticHash,baseline.semanticHash);
+  try{store.initialize(baseline,{moduleLayout:imported.moduleLayout});}finally{store.close();}
   const open=()=>createNativeEditSession({store:openNativeStore(storePath),proofCacheDir,solver:"native"});
   const authors=await Promise.all([open(),open()]);
   let ids;
@@ -756,6 +761,27 @@ test("two independent agents publish real multi-module compiler rewrites in one 
       assert.notEqual(exported.isError,true,JSON.stringify(exported));
       assert.deepEqual(exported.structuredContent.modules,view.modules);
       assert.equal(exported.structuredContent.semanticHash,result.semanticHash);
+      const canonical=await client.callTool({name:"gs_native_export",arguments:{expectedRevision:1,format:"modules"}});
+      assert.notEqual(canonical.isError,true,JSON.stringify(canonical));
+      const stored=canonical.structuredContent;
+      assert.equal(stored.mode,"canonical-layout");
+      assert.equal(stored.semanticHash,result.semanticHash);
+      assert.deepEqual(stored.modules.map(m=>m.declarations),view.modules.map(m=>m.declarations));
+      assert.equal(compileNative(stored.modules.map(m=>m.source).join("\n"),{schema:nativeGraphSchema}).semanticHash,result.semanticHash);
+      const fromCLI=command("native-store-export",storePath,"--modules");
+      assert.deepEqual(fromCLI.modules,stored.modules);
+      // The existing bootstrap emitter consumes the accepted graph.
+      const {bootstrapTargets,emitBootstrapTarget}=await import("../src/selfhost/bootstrap-targets.mjs");
+      const target=bootstrapTargets.find(t=>t.source==="selfhost/type-graph.gs");
+      const accepted=compileNative(stored.modules.map(m=>m.source).join("\n"));
+      const generated=emitBootstrapTarget(accepted,target);
+      const originalGenerated=emitBootstrapTarget(compileNative(original.map(m=>m.source).join("\n")),target);
+      assert.notEqual(generated,originalGenerated);
+      const executable=await import("data:text/javascript;base64,"+Buffer.from(generated).toString("base64"));
+      assert.equal(executable.semanticHash,accepted.semanticHash);
+      for(const a of [0n,1n,2n])for(const b of [0n,1n,2n])
+        assert.equal(executable.nativeFunctions.type_arithmetic(a,b),runNativeProgram(accepted,"type_arithmetic",{a,b}));
+
     }finally{await client.close();}
 
 

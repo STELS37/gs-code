@@ -231,6 +231,74 @@ export function renderNativeSource(input){
   return projectSteps(true,true,true)??projectSteps(true,true)??projectSteps(true,false)??projectSteps(false,false)??explicit;
 }
 
+const moduleLayoutError=message=>{throw new Error("GS module projection: "+message);};
+function partitionNativeModules(modules,rows){
+  let offset=0,cursor=0;
+  const result=modules.map(m=>{
+    const end=offset+m.source.length,declarations=[];
+    while(cursor<rows.length&&rows[cursor].sourceStart<end){
+      const d=rows[cursor++];
+      if(d.sourceStart<offset||d.sourceEnd>end)moduleLayoutError("declaration crosses a module boundary: "+d.name);
+      const relative=x=>({...x,sourceStart:x.sourceStart-offset,sourceEnd:x.sourceEnd-offset});
+      declarations.push({...relative(d),clauses:d.clauses.map(relative)});
+    }
+    offset=end+1;return {...m,index:{declarations}};
+  });
+  if(cursor!==rows.length)moduleLayoutError("incomplete module layout");
+  return result;
+}
+
+const nativeModuleLayoutSchema="gs-code/native-module-layout-v1";
+export function validateNativeModuleLayout(layout,input){
+  if(!layout||layout.schema!==nativeModuleLayoutSchema||
+    typeof layout.semanticHash!=="string"||!/^[a-f0-9]{64}$/.test(layout.semanticHash)||
+    !Array.isArray(layout.modules)||!layout.modules.length||
+    Object.keys(layout).some(k=>!["schema","semanticHash","modules"].includes(k)))
+    moduleLayoutError("invalid module layout");
+  const paths=new Set(),names=new Set();
+  for(const m of layout.modules){
+    if(!m||typeof m.path!=="string"||!m.path||paths.has(m.path)||!Array.isArray(m.declarations)||
+      Object.keys(m).some(k=>!["path","declarations"].includes(k)))moduleLayoutError("invalid module ownership");
+    paths.add(m.path);
+    for(const name of m.declarations){
+      if(typeof name!=="string"||!/^[A-Za-z_][A-Za-z_0-9]*$/.test(name)||names.has(name))
+        moduleLayoutError("invalid or duplicate owned declaration "+name);
+      names.add(name);
+    }
+  }
+  if(input!==undefined){
+    const program=validateNativeProgram(input),ordered=[...names];
+    if(layout.semanticHash!==program.semanticHash||ordered.length!==program.functions.length||
+      program.functions.some((f,i)=>f.name!==ordered[i]))moduleLayoutError("module ownership differs from genesis program");
+  }
+  return layout;
+}
+// The graph owns the executable definitions. Retain only the original
+// module membership, including generated declarations in graph order.
+export function compileNativeModules(input,options={}){
+  if(!Array.isArray(input)||!input.length||
+    input.some(m=>!m||typeof m.path!=="string"||typeof m.source!=="string"))
+    moduleLayoutError("expected source modules");
+  const {program,declarations}=compileNativeWithSourceLayout(input.map(m=>m.source).join("\n"),options);
+  const modules=partitionNativeModules(input,declarations).map(m=>({path:m.path,
+    declarations:m.index.declarations.map(d=>d.name)}));
+  const named=new Set(modules.flatMap(m=>m.declarations));
+  modules.at(-1).declarations.push(...program.functions.filter(f=>!named.has(f.name)).map(f=>f.name));
+  const moduleLayout=validateNativeModuleLayout({schema:nativeModuleLayoutSchema,semanticHash:program.semanticHash,modules},program);
+  return {program,moduleLayout};
+}
+// Reuse the ordinary projection pipeline on a canonical rendering of
+// genesis. The persistent layout contains no second source text.
+export function projectStoredNativeModules(layout,baseInput,candidateInput){
+  const base=validateNativeProgram(baseInput);
+  validateNativeModuleLayout(layout,base);
+  const byName=new Map(base.functions.map(f=>[f.name,f])),bindings=base.schema===nativeGraphSchema;
+  const modules=layout.modules.map(m=>({path:m.path,source:m.declarations.map(name=>
+    renderNativeDeclaration(byName.get(name),{bindings,inferReturn:false})).join("\n\n")+"\n"}));
+  const view=projectNativeSourceModules(modules,base,candidateInput);
+  return {...view,mode:"canonical-layout"};
+}
+
 // A module layout is presentation, not another mutable program. Authenticate
 // its source against the pinned revision, project the accepted graph into
 // the original declaration coordinates, and recompile the complete result.
@@ -250,21 +318,7 @@ export function projectNativeSourceModules(input,baseInput,candidateInput){
   // The compiler already knows every declaration and clause boundary.
   // Partition that observation by the original module extents instead
   // of running a second source indexer or copying the source graph.
-  function partition(modules,rows){
-    let offset=0,cursor=0;
-    const result=modules.map(m=>{
-      const end=offset+m.source.length,declarations=[];
-      while(cursor<rows.length&&rows[cursor].sourceStart<end){
-        const d=rows[cursor++];
-        if(d.sourceStart<offset||d.sourceEnd>end)fail("declaration crosses a module boundary: "+d.name);
-        const relative=x=>({...x,sourceStart:x.sourceStart-offset,sourceEnd:x.sourceEnd-offset});
-        declarations.push({...relative(d),clauses:d.clauses.map(relative)});
-      }
-      offset=end+1;return {...m,index:{declarations}};
-    });
-    if(cursor!==rows.length)fail("incomplete module layout");
-    return result;
-  }
+  const partition=partitionNativeModules;
   const admitted=compileNativeWithSourceLayout(joined(input),{schema:base.schema});
   if(admitted.program.semanticHash!==base.semanticHash)
     fail("source layout differs from the pinned base revision");

@@ -1899,14 +1899,22 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
           ...(id!==undefined?{id}:{})};
         const base={revision,semanticHash:program.semanticHash,format,...(id!==undefined?{id}:{})};
         if(format==="modules"){
-          if((registeredModule===undefined)===(moduleSources===undefined))
+          if(registeredModule!==undefined&&moduleSources!==undefined)
             throw new Error("Select a registered module or supply source modules");
-          const baseRevision=moduleBaseRevision??(store?0:revision);
+          const stored=registeredModule===undefined&&moduleSources===undefined;
+          const baseRevision=stored?0:moduleBaseRevision??(store?0:revision);
+          if(stored&&moduleBaseRevision!==undefined&&moduleBaseRevision!==0)
+            throw new Error("Stored module ownership is pinned to genesis");
           if(!Number.isSafeInteger(baseRevision)||baseRevision<0||baseRevision>revision)
             throw new Error("Invalid module base revision");
           const baseline=baseRevision===revision?head:store?.checkout(baseRevision)?.program;
           if(!baseline)throw new Error("Module base revision is unavailable");
-          const {projectNativeSourceModules}=await import("./native-source.mjs");
+          const {projectNativeSourceModules,projectStoredNativeModules}=await import("./native-source.mjs");
+          if(stored){
+            const layout=store?.moduleLayout?.();
+            if(!layout)throw new Error("No stored module layout; supply the original source layout");
+            return {...base,baseRevision,...projectStoredNativeModules(layout,baseline,program)};
+          }
           const modules=moduleSources??(await import("./selfhost/modules.mjs")).readRegisteredNativeModules(registeredModule,{registeredOnly:true});
           return {...base,baseRevision,...projectNativeSourceModules(modules,baseline,program)};
         }

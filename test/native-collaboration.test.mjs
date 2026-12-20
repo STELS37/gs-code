@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {mkdtempSync,rmSync,readdirSync,readFileSync} from "node:fs";
+import {mkdtempSync,rmSync,readdirSync,readFileSync,writeFileSync} from "node:fs";
 import path from "node:path";
 import {tmpdir} from "node:os";
 import {fileURLToPath} from "node:url";
@@ -879,4 +879,69 @@ test("compiler source coordinates agree with the native module index without aff
   const expected=native.map(d=>({name:d.name,sourceStart:Number(tokens[8+7*d.start+5]),sourceEnd:Number(tokens[8+7*(d.end-1)+6]),
     clauses:d.clauses.map(c=>({kind:c.kind,sourceStart:c.sourceStart,sourceEnd:c.sourceEnd}))}));
   assert.deepEqual(result.declarations,expected);
+});
+
+test("native module ownership survives publication, compaction and migration",async t=>{
+  const {compileNativeModules,projectStoredNativeModules}=await import("../src/native-source.mjs");
+  const {compileNativeDelta}=await import("../src/native-language.mjs");
+  const modules=[
+    {path:"a.gs",source:"// authored comment\nfn add(x:int)->int=x+1;"},
+    {path:"b.gs",source:"fn use(x:int)->int=add(x);"}
+  ];
+  const {program,moduleLayout}=compileNativeModules(modules,{schema:nativeGraphSchema});
+  const dir=mkdtempSync(path.join(tmpdir(),"gs-stored-module-layout-"));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const location=path.join(dir,"store"),destination=path.join(dir,"migrated");
+  const first=openNativeStore(location,{indexCheckpointMinRecords:1});
+  const next=compileNativeDelta(program,"add = x+2; fn final(x:int)->int=use(x);");
+  try{
+    assert.throws(()=>first.initialize(program,{moduleLayout:{...moduleLayout,modules:moduleLayout.modules.slice().reverse()}}),/ownership differs/);
+    first.initialize(program,{moduleLayout});
+    assert.equal(first.head().program.semanticHash,program.semanticHash);
+    const exposed=first.moduleLayout();exposed.modules[0].declarations.length=0;
+    assert.deepEqual(first.moduleLayout(),moduleLayout);
+    first.commit(0,next);first.compact();
+    assert.deepEqual(first.moduleLayout(),moduleLayout);
+  }finally{first.close();}
+  const reopened=openNativeStore(location,{indexCheckpointMinRecords:1});
+  try{
+    assert.deepEqual(reopened.moduleLayout(),moduleLayout);
+    const projection=projectStoredNativeModules(reopened.moduleLayout(),reopened.checkout(0).program,reopened.head().program);
+    assert.equal(projection.mode,"canonical-layout");
+    assert.deepEqual(projection.modules.map(m=>m.declarations),[["add"],["use","final"]]);
+    assert.deepEqual(projection.modules[1].dependencies,["a.gs"]);
+    assert.equal(compileNative(projection.modules.map(m=>m.source).join("\n"),{schema:nativeGraphSchema}).semanticHash,next.semanticHash);
+    assert.ok(!JSON.stringify(reopened.moduleLayout()).includes("authored comment"));
+  }finally{reopened.close();}
+  assert.equal(migrateNativeStore(location,destination).migratedRevisions,2);
+  assert.equal(migrateNativeStore(location,destination).reusedRevisions,2);
+  const migrated=openNativeStore(destination);
+  try{assert.deepEqual(migrated.moduleLayout(),moduleLayout);assert.equal(migrated.head().program.semanticHash,next.semanticHash);}
+  finally{migrated.close();}
+  const incompatible=path.join(dir,"incompatible"),other=openNativeStore(incompatible);
+  try{other.initialize(program);}finally{other.close();}
+  assert.throws(()=>migrateNativeStore(location,incompatible),/module layout differs/);
+});
+
+test("CLI source import retains module ownership and exports without access to the source file",t=>{
+  const dir=mkdtempSync(path.join(tmpdir(),"gs-module-source-free-"));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const source=path.join(dir,"input.gs"),target=path.join(dir,"program"),
+    cli=fileURLToPath(new URL("../src/cli.mjs",import.meta.url));
+  writeFileSync(source,"// Original formatting\nfn inc(x:int)->int=x+1;\n");
+  const command=(...args)=>JSON.parse(execFileSync(process.execPath,[cli,...args],{encoding:"utf8",maxBuffer:16*1024*1024}));
+  command("native-store-init",target,source,"--graph");
+  const store=openNativeStore(target);
+  try{
+    assert.equal(store.moduleLayout().modules[0].path,source);
+  }finally{store.close();}
+  // Move the fixture to simulate an unavailable external source. Its
+  // contents are unnecessary for the stored canonical projection.
+  rmSync(source);
+  const exported=command("native-store-export",target,"--modules");
+  assert.equal(exported.revision,0);
+  assert.equal(exported.mode,"canonical-layout");
+  assert.equal(exported.modules[0].path,source);
+  assert.equal(exported.semanticHash,compileNative(exported.modules[0].source,{schema:nativeGraphSchema}).semanticHash);
+  assert.deepEqual(command("native-store-export",target,"--modules","0"),exported);
 });
