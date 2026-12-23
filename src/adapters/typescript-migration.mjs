@@ -3171,12 +3171,29 @@ function context(sf){
           }else if(fnName==="BigInt"||(safeInt&&fnName==="Number")){
             if(arg.type==="int")return arg;
             if(arg.type==="bool")return operation("if",[arg,integer(1n),integer(0n)],n);
-            if(fnName==="BigInt"&&arg.type==="text"&&scope.decimalTextDecls?.size){
+            if(arg.type==="text"&&(scope.decimalTextDecls?.size||scope.prefixedDecimalTextDecls?.size)){
               let aNode=n.arguments[0];
               while(ts.isParenthesizedExpression(aNode))aNode=aNode.expression;
-              if(ts.isIdentifier(aNode)){
+              let isGuardedDecimal=false;
+              if(fnName==="BigInt"&&ts.isIdentifier(aNode)){
                 const ad=declaration(aNode,scope);
-                if(ad&&scope.decimalTextDecls.has(ad)){
+                if(ad&&scope.decimalTextDecls?.has(ad))isGuardedDecimal=true;
+              }else if(scope.prefixedDecimalTextDecls?.size&&ts.isCallExpression(aNode)&&!aNode.questionDotToken&&
+                       aNode.arguments.length===1&&ts.isPropertyAccessExpression(aNode.expression)&&
+                       !aNode.expression.questionDotToken&&aNode.expression.name.text==="slice"){
+                let rNode=aNode.expression.expression;
+                while(ts.isParenthesizedExpression(rNode))rNode=rNode.expression;
+                if(ts.isIdentifier(rNode)){
+                  const rd=declaration(rNode,scope);
+                  const pfx=rd?scope.prefixedDecimalTextDecls.get(rd):undefined;
+                  if(pfx!==undefined){
+                    const startVal=next(aNode.arguments[0]);
+                    if((startVal.op==="literal"&&startVal.type==="int"&&startVal.value===BigInt(pfx.length))||
+                       (startVal.op==="text_len"&&startVal.args?.[0]?.op==="literal"&&startVal.args[0].type==="text"&&startVal.args[0].value===pfx))isGuardedDecimal=true;
+                  }
+                }
+              }
+              if(isGuardedDecimal){
                   const atoiId="syn_atoi_u";
                   if(!byId.has(atoiId)){
                     const keyObj={synthetic:true,id:atoiId};
@@ -3202,7 +3219,6 @@ function context(sf){
                   const absVal={op:"iterate",type:"int",callee:atoiId,args:[tLen,integer(0n),arg]};
                   const isNeg=operation("and",[operation("gt",[tLen,integer(0n)],n),operation("eq",[operation("text_at",[arg,integer(0n)],n),integer(45n)],n)],n);
                   return operation("if",[isNeg,operation("neg",[absVal],n),absVal],n);
-                }
               }
             }
           }else if(safeInt&&(fnName==="isFinite"||fnName==="isNaN")){
@@ -4043,7 +4059,7 @@ function context(sf){
   }
   function scopeFor(initializer){
     let steps=0;
-    return {initializer,dependencies:new Set(),projections:new Map(),recordPaths:new Map(),jsNumberSlots:new Set(),lowerAliases:new Map(),decimalTextDecls:new Set(),asciiTextDecls:new Set(),execCaptureDecls:new Map(),upperTrimDecls:new Map(),localConstArrayDecls:new Map(),work(node){
+    return {initializer,dependencies:new Set(),projections:new Map(),recordPaths:new Map(),jsNumberSlots:new Set(),lowerAliases:new Map(),decimalTextDecls:new Set(),prefixedDecimalTextDecls:new Map(),asciiTextDecls:new Set(),execCaptureDecls:new Map(),upperTrimDecls:new Map(),localConstArrayDecls:new Map(),work(node){
       if(++steps>10000)reject("translation-work-budget",node);
     }};
   }
@@ -4358,7 +4374,8 @@ function context(sf){
                   }
                   if(ts.isRegularExpressionLiteral(reN)){
                     const reTxt=reN.text;
-                    if(/^\/\^(?:(?:-\?)?\((?:\?:)?0\|\[1-9\](?:\[0-9\]|\\d)(?:\*|\{0,\d+\})(?:\|-\[1-9\](?:\[0-9\]|\\d)(?:\*|\{0,\d+\}))?\)|\[1-9\](?:\[0-9\]|\\d)(?:\*|\{0,\d+\}))\$\/u?$/.test(reTxt)){
+                    const pfxMatch=/^\/\^([A-Za-z0-9_:/.,=-]+)(?:\((?:\?:)?0\|\[1-9\](?:\[0-9\]|\\d)(?:\*|\{0,\d+\})\)|\[1-9\](?:\[0-9\]|\\d)(?:\*|\{0,\d+\}))\$\/u?$/.exec(reTxt);
+                    if(pfxMatch||/^\/\^(?:(?:-\?)?\((?:\?:)?0\|\[1-9\](?:\[0-9\]|\\d)(?:\*|\{0,\d+\})(?:\|-\[1-9\](?:\[0-9\]|\\d)(?:\*|\{0,\d+\}))?\)|\[1-9\](?:\[0-9\]|\\d)(?:\*|\{0,\d+\}))\$\/u?$/.test(reTxt)){
                       let aN=call.arguments[0];
                       while(ts.isParenthesizedExpression(aN))aN=aN.expression;
                       if(ts.isCallExpression(aN)&&!aN.questionDotToken&&aN.arguments.length===1&&
@@ -4372,7 +4389,10 @@ function context(sf){
                       }
                       if(ts.isIdentifier(aN)){
                         const ad=declaration(aN,scope);
-                        if(ad&&env.has(ad)&&env.get(ad).type==="text")scope.decimalTextDecls.add(ad);
+                        if(ad&&env.has(ad)&&env.get(ad).type==="text"){
+                          if(pfxMatch)scope.prefixedDecimalTextDecls.set(ad,pfxMatch[1]);
+                          else scope.decimalTextDecls.add(ad);
+                        }
                       }
                     }
                   }
