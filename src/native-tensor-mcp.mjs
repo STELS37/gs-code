@@ -1,7 +1,7 @@
 // The tensor tools expose the same canonical semantic graph and execution plans.
 import {readFileSync} from "node:fs";
-import * as z from "zod/v4";
-import {serveStdio} from "@modelcontextprotocol/server/stdio";
+import {z} from "./zero-dep-schema.mjs";
+import {serveZeroDepCompatStdio as serveStdio} from "./zero-dep-mcp.mjs";
 import {createGuidedMcpServer} from "./guided-mcp.mjs";
 import {registerEvolutionTools,openConfiguredEvolution} from "./evolution-mcp.mjs";
 import {compileNativeTensor,describeNativeTensor,runNativeTensor,compareNativeTensor,serializeNativeTensorResult,createNativeTensorMemo,planNativeTensorDevices,planNativeTensorLocalPlacement,runNativeTensorLocalPlacement,calibrateNativeTensorLocalPlacement} from "./native-tensor.mjs";

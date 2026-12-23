@@ -1,7 +1,7 @@
 // A derived community agenda over the existing immutable evidence graph.
 // Work identities name semantic gaps, not individual agents or retries.
 // No second queue, database, external coordinator or per-agent log.
-import * as z from "zod/v4";
+import {z} from "./zero-dep-schema.mjs";
 import {hashObject} from "./snapshot.mjs";
 import {evolutionTaskKey} from "./evolution-analysis.mjs";
 import {economicRequest} from "./evolution-economy.mjs";

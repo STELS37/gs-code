@@ -1,10 +1,10 @@
 // Agent transport over the same physical effect graph and byte verifier.
 import {readFileSync} from "node:fs";
-import * as z from "zod/v4";
-import {serveStdio} from "@modelcontextprotocol/server/stdio";
+import {z} from "./zero-dep-schema.mjs";
+import {serveZeroDepCompatStdio as serveStdio} from "./zero-dep-mcp.mjs";
 import {createGuidedMcpServer} from "./guided-mcp.mjs";
 import {registerEvolutionTools,openConfiguredEvolution} from "./evolution-mcp.mjs";
-import {createMachineMemory,mps2An385} from "./native-machine-memory.mjs";
+import {createMachineMemory,compileMachineMemoryAuthority,mps2An385} from "./native-machine-memory.mjs";
 import {machineTargets} from "./native-machine-domain.mjs";
 import {compileNativePhysical,describeNativePhysical,runNativePhysical} from "./native-physical.mjs";
 import {compileNativePhysicalCode,verifyNativePhysicalCode,checkNativePhysicalPlacement} from "./native-physical-codegen.mjs";
@@ -13,8 +13,9 @@ import {runNativePhysicalBatchNative} from "./native-physical-parallel.mjs";
 const version=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8")).version;
 const word=z.union([z.string().regex(/^\d+$/),z.number().int().min(0).max(4294967295)]);
 const words=z.record(z.string(),word),targetOption=z.enum(Object.keys(machineTargets)).optional(),placementOption=z.enum(["reuse","separate"]).optional();
-export function createNativePhysicalMcpServer(input,{research,memory=mps2An385.memory}={}){
+export function createNativePhysicalMcpServer(input,{research,memory=mps2An385.memory,grant}={}){
   const model=compileNativePhysical(input,{memory}),layouts=new Map();
+  const authority=grant===undefined?undefined:compileMachineMemoryAuthority(memory,grant);
   if(model.allocation)layouts.set(model.allocation.mode,model);
   const select=placement=>{
     if(placement===undefined)return model;
@@ -32,10 +33,10 @@ export function createNativePhysicalMcpServer(input,{research,memory=mps2An385.m
     const selected=select(placement),evidence=verifyNativePhysicalCode(selected,Buffer.from(hex,"hex"),{target,memory});return checkNativePhysicalPlacement(selected,{hex,evidence},{codeBase,stackTop,memory,target});
   });
   register("gs_physical_run","Evaluate word results, final exclusive RAM and observable trace using explicit inputs.",{arguments:words,initial:words,reads:z.array(word).optional(),placement:placementOption},
-    args=>runNativePhysical(select(args.placement),args.arguments,{initial:args.initial,reads:args.reads,memory}));
+    args=>runNativePhysical(select(args.placement),args.arguments,{initial:args.initial,reads:args.reads,memory,authority}));
   const calls=z.array(z.strictObject({arguments:words,reads:z.array(word).optional()})).min(1),waves=z.array(z.array(z.number().int().positive()).min(1)).min(1),
     batchOptions={calls,target:targetOption,placement:placementOption,optimize:z.boolean().optional(),hex:z.string().regex(/^(?:[a-fA-F0-9]{2})+$/).optional()};
-  const options=a=>({memory,target:a.target,optimize:a.optimize,...(a.hex!==undefined?{report:{hex:a.hex}}:{})});
+  const options=a=>({memory,authority,target:a.target,optimize:a.optimize,...(a.hex!==undefined?{report:{hex:a.hex}}:{})});
   register("gs_physical_batch_plan","Derive and verify independent invocation waves and conflict components using source and decoded machine addresses.",batchOptions,
     a=>planNativePhysicalBatch(select(a.placement),a.calls,options(a)));
   register("gs_physical_batch_check","Check a proposed wave schedule against admitted calls and verified machine bytes.",{...batchOptions,waves},

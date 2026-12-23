@@ -1,7 +1,7 @@
 // Cost profiles are measurements and workload assumptions, never proof
 // premises. All ranked alternatives still originate in the exact ring
 // planner. Profile identity includes both calibration and policy.
-import * as z from "zod/v4";
+import {z} from "./zero-dep-schema.mjs";
 import {hashObject} from "./snapshot.mjs";
 import {mapNativeExpressionGraph} from "./native-expression-graph.mjs";
 import {nativeIntegerBox} from "./native-integer-box.mjs";

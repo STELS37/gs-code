@@ -2,8 +2,8 @@
 // Adapters resolve local files at server startup; tools operate on token IDs
 // and model handles rather than retransmitting weight arrays.
 import {readFileSync} from "node:fs";
-import * as z from "zod/v4";
-import {serveStdio} from "@modelcontextprotocol/server/stdio";
+import {z} from "./zero-dep-schema.mjs";
+import {serveZeroDepCompatStdio as serveStdio} from "./zero-dep-mcp.mjs";
 import {createGuidedMcpServer} from "./guided-mcp.mjs";
 import {registerEvolutionTools,openConfiguredEvolution} from "./evolution-mcp.mjs";
 import {tensorBackendNames,isTensorLinearBackend} from "./native-tensor-backend.mjs";
@@ -29,8 +29,8 @@ export function createNativeLanguageModelMcpServer({model,tokenizer,source},{res
     z.strictObject({op:z.literal("tokenize"),text:z.string(),bos:z.boolean().optional(),eos:z.boolean().optional()}),
     z.strictObject({op:z.literal("detokenize"),tokens:z.array(token),previousToken:token.optional(),skipSpecial:z.boolean().optional()}),
     z.strictObject({op:z.literal("open")}),
-    z.strictObject({op:z.literal("computation-cache"),clear:z.boolean().optional(),policy:z.enum(["eager","adaptive"]).optional()}),
     z.strictObject({op:z.literal("prefix-cache"),clear:z.boolean().optional()}),
+    z.strictObject({op:z.literal("computation-cache"),clear:z.boolean().optional(),policy:z.enum(["eager","adaptive"]).optional()}),
     z.strictObject({op:z.literal("plan"),context:z.string().optional(),tokens:z.number().int().positive(),backend,execution:execution.execution,logits:z.enum(["last","all"]).optional(),memoryBudgetBytes,reuseComputations:z.union([z.boolean(),z.literal("auto")]).optional()}),
     z.strictObject({op:z.literal("step"),...handle,tokens:z.array(token),...execution,logits:z.enum(["last","all"]).optional(),includeLogits:z.boolean().optional(),memoryBudgetBytes,reuseComputations:z.union([z.boolean(),z.literal("auto")]).optional()}),
     z.strictObject({op:z.literal("fork"),...handle}),

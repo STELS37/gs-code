@@ -1,7 +1,7 @@
 // Derived evidence quality, not an independent truth store. Compare only
 // comparable declared subjects; neither popularity nor recency proves a claim.
 import {hashObject} from "./snapshot.mjs";
-import * as z from "zod/v4";
+import {z} from "./zero-dep-schema.mjs";
 const id=z.string().regex(/^[a-f0-9]{64}$/),natural=z.number().int().nonnegative();
 const kinds=["semantic-conflict","evaluator-disagreement","historical-evidence","measurement-disagreement",
   "native-metric-disagreement","inactive-support","historical-support","disputed-support","unsupported-decision","parallel-goals"];

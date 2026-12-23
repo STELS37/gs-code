@@ -2,7 +2,7 @@
 // Declared contracts, generated artifacts and replayed proof are separate facts.
 import {readFileSync} from "node:fs";
 import {basename} from "node:path";
-import * as z from "zod/v4";
+import {z} from "../zero-dep-schema.mjs";
 import {digest,hashObject} from "../snapshot.mjs";
 import {readSelfhostSource,selfhostSourcePaths} from "./modules.mjs";
 
@@ -19,7 +19,7 @@ const selectionSchema=z.strictObject(selfhostSelectionFields);
 
 export const selfhostComponent=id=>"gs-code/selfhost/"+id;
 
-export async function describeSelfhost(input={}, {root=src,targets,intentContext}={}){
+export async function describeSelfhost(input={}, {root=src,targets,registry=targets,intentContext}={}){
   const {module,functionName,detail=module||functionName?"contracts":"summary",offset=0,limit=32,verify=false,
     checkTargets=!!module||verify,includeIntent=false,intentHistory=false,intentLimit=8}=selectionSchema.parse(input);
   const {compileNative,nativeDependencies,nativeFunctionTotal}=await import("../native-language.mjs");
@@ -42,10 +42,12 @@ export async function describeSelfhost(input={}, {root=src,targets,intentContext
       verifier=await createNativeVerifier({solver:"native"});
     }
     for(const [id,group] of selected){
-      const sources=selfhostSourcePaths(group.targets[0],targets),source=readSelfhostSource(group.targets[0],root,targets),program=compileNative(source);
+      // The output targets are a projection of the source registry. A
+      // dependency-only module need not have its own generated artifact.
+      const sources=selfhostSourcePaths(group.targets[0],registry),source=readSelfhostSource(group.targets[0],root,registry),program=compileNative(source,{schema:group.targets[0].schema??"gs-code/native-v0"});
       // A linked target verifies its complete closure, but discovery owns
       // each declaration only in its original source module.
-      const inherited=sources.length>1?new Set(compileNative(sources.slice(0,-1).map(path=>read(root,path)).join("\n")).functions.map(f=>f.name)):null;
+      const inherited=sources.length>1?new Set(compileNative(sources.slice(0,-1).map(path=>read(root,path)).join("\n"),{schema:program.schema}).functions.map(f=>f.name)):null;
       const owned=inherited?program.functions.filter(f=>!inherited.has(f.name)):program.functions;
       const matching=owned.filter(fn=>functionName===undefined||fn.name===functionName);
       if(functionName!==undefined&&!matching.length)continue;
@@ -56,9 +58,10 @@ export async function describeSelfhost(input={}, {root=src,targets,intentContext
         const fact={file:"src/"+target.output,target:target.target};
         if(!checkTargets)return {...fact,status:"not-checked"};
         let output;
-        try{output=read(root,target.output);}
+        try{output=target.binary===true?readFileSync(new URL(target.output,root)):read(root,target.output);}
         catch(error){if(error.code==="ENOENT")return {...fact,status:"missing"};throw error;}
-        return {...fact,hash:digest(output),status:output===emitBootstrapTarget(program,target)?"matches-compiler-output":"stale"};
+        const expected=emitBootstrapTarget(program,target,{source}),matches=target.binary===true?output.equals(expected):output===expected;
+        return {...fact,hash:digest(output),status:matches?"matches-compiler-output":"stale"};
       });
       const row={id,source:"src/"+group.source,...(sources.length>1?{sources:sources.map(s=>"src/"+s)}:{}),sourceHash:digest(source),semanticHash:program.semanticHash,
         schema:program.schema,functionCount:owned.length,...(inherited?{closureFunctionCount:program.functions.length}:{}),

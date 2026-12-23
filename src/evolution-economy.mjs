@@ -3,7 +3,7 @@
 import {hostname,cpus} from "node:os";
 import {canonical,hashObject} from "./snapshot.mjs";
 import {selectOptimizationPortfolio} from "./native-arithmetic-economy.mjs";
-import * as z from "zod/v4";
+import {z} from "./zero-dep-schema.mjs";
 const id=z.string().regex(/^[a-f0-9]{64}$/),natural=z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
 export const verificationTimingSchema="gs-code/verification-timing-v1";
 let environment;

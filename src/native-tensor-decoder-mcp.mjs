@@ -1,6 +1,6 @@
 // Stateful model-level decoder tools in the existing tensor MCP session.
 // Model handles own parameters; context handles own only their KV history.
-import * as z from "zod/v4";
+import {z} from "./zero-dep-schema.mjs";
 import {tensorBackendNames,isTensorLinearBackend} from "./native-tensor-backend.mjs";
 import {compileNativeTensorDecoder,createNativeTensorDecoderSession,describeNativeTensorDecoderSessions,serializeNativeTensorDecoderStep,nativeTensorDecoderParameterShapes} from "./native-tensor-decoder.mjs";
 const positive=z.number().int().positive(),revision=z.number().int().nonnegative().optional();

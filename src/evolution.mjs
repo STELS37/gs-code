@@ -17,7 +17,7 @@ import {verificationTimingSchema,verificationTimingBody,isVerificationTiming,ver
 import {createEvolutionAnalysis} from "./evolution-analysis.mjs";
 import {createEvolutionRepairLookup} from "./evolution-reuse.mjs";
 import {acceptedTransitionAlternatives} from "./evolution-parametric.mjs";
-import {algorithmSchema,acceptedAlgorithmAlternatives,verifyAlgorithmRecipe} from "./evolution-algorithm.mjs";
+import {algorithmSchema,acceptedAlgorithmAlternatives,verifyAlgorithmRecipe,restorationSchema,acceptedRestorationTargets,restorationAlternatives,verifyRestorationRecipe,restorationClauseKeys,matchesAcceptedRestoration,restorationCoordinateIndex,restorationSemanticIndex} from "./evolution-algorithm.mjs";
 import {componentRecipeSchema,acceptedComponentAlternatives,verifyComponentRecipe} from "./evolution-component.mjs";
 import {portablePatternRoot} from "./evolution-composition.mjs";
 import {createEvolutionRewriteLookup} from "./evolution-rewrite.mjs";
@@ -32,7 +32,7 @@ import {repairStrategies,runRepairTrial} from "./evolution-trial.mjs";
 import {frictionEvent,frictionBody,frictionIdentity,researchDescription,summarizeResearch} from "./evolution-friction.mjs";
 import {readFileSync,readdirSync} from "node:fs";
 import path from "node:path";
-import * as z from "zod/v4";
+import {z} from "./zero-dep-schema.mjs";
 
 export const recordSchema="gs-code/evolution-record-v1",bundleSchema="gs-code/evolution-bundle-v1";
 const identity=hashObject(["gs-code/evolution-journal-v1"]);
@@ -70,6 +70,8 @@ const learnedRecipe=z.union([z.strictObject({schema:z.literal("gs-code/evolution
   identity:id,signature:id,pattern:json,template:json,parameters:z.number().int().nonnegative(),root:text}),
   z.strictObject({schema:z.literal(algorithmSchema),identity:id,signature:id,inputTypes:z.array(text),resultType:text,
     relative:z.boolean(),pattern:json,template:json,parameters:z.literal(0),root:text}),
+  z.strictObject({schema:z.literal(restorationSchema),identity:id,signature:id,inputTypes:z.array(text),resultType:text,
+    relative:z.literal(true),pattern:json,admission:json,template:json,parameters:z.literal(0),root:text}),
   z.strictObject({schema:z.literal(componentRecipeSchema),identity:id,signature:id,inputTypes:z.array(text),resultType:text,
     relative:z.literal(false),pattern:json,component:z.strictObject({entry:text,identity:id,program:json,functions:z.number().int().positive()}),
     parameters:z.literal(0),root:text})]);
@@ -140,8 +142,8 @@ function ordered(records){
 }
 function summary({id,kind,body}){
   if(kind==="program")return {id,kind,semanticHash:body.program.semanticHash};
-  if(kind==="learned")return {id,kind,identity:body.identity,signature:body.signature,root:body.root,parameters:body.parameters,patternRoot:portablePatternRoot(body),
-    ...(body.schema===algorithmSchema?{algorithm:true,nodes:body.template.nodes.length}:body.schema===componentRecipeSchema?
+  if(kind==="learned")return {id,kind,identity:body.identity,signature:body.signature,root:body.root,parameters:body.parameters,...(body.schema===restorationSchema?{}:{patternRoot:portablePatternRoot(body)}),
+    ...(body.schema===restorationSchema?{restoration:true,nodes:body.template.nodes.length,clauses:restorationClauseKeys(body),coordinate:restorationCoordinateIndex(body),semantic:restorationSemanticIndex(body)}:body.schema===algorithmSchema?{algorithm:true,nodes:body.template.nodes.length}:body.schema===componentRecipeSchema?
       {component:true,declarations:body.component.functions}:{})};
   if(kind==="evidence")return {id,kind,experiment:body.experiment,evaluator:body.evaluator,
     verdict:body.report.verdict,nativeMetrics:nativeMetricValues(body)};
@@ -488,7 +490,7 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
       const record=programRecord(source),program=assertProgram(record);
       return {baseline:record.id,program,goals:normalizedGoals(program,goals)};
     }});
-  repairLookup=createEvolutionRepairLookup({experiments,learned,learnedActive:active,summary:key=>index.get(key)?.summary,read,
+  repairLookup=createEvolutionRepairLookup({experiments,learned,learnedActive:active,catalogRevision:()=>head.revision,summary:key=>index.get(key)?.summary,read,
     readProgram:assertProgram,evidenceFor,evaluatorIdentity});
   rewriteLookup=createEvolutionRewriteLookup({experiments,summary:key=>index.get(key)?.summary,read,
     readProgram:assertProgram,evidenceFor,evaluatorIdentity});
@@ -500,20 +502,73 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
   // Called after a native publication. The abstract identity is checked
   // independently; no program record, task record or experiment replay is
   // required. Repeated completion of the same rule has one durable ID.
-  async function certifyLearned(body){
-    return body.schema===algorithmSchema?verifyAlgorithmRecipe(body,{resources}):
+  async function certifyLearned(body,{evidenceVerifier,onReuse}={}){
+    return body.schema===restorationSchema?verifyRestorationRecipe(body,{resources,evidenceVerifier,onReuse}):
+      body.schema===algorithmSchema?verifyAlgorithmRecipe(body,{resources}):
       body.schema===componentRecipeSchema?verifyComponentRecipe(body,{resources}):repairLookup.certifyTransition(body);
   }
-  async function learnAccepted({origins,candidate}){
+  async function learnAccepted({origins,candidate,evidenceVerifier}){
     refresh();
-    const after=typedProgram(candidate),selected=new Set(),rejected=new Set();
-    let checks=0,inserted=0;
+    const after=typedProgram(candidate),selected=new Set(),rejected=new Set(),derived=new Map();
+    let checks=0,inserted=0,proofReused=0;
     for(const origin of origins){
       const before=typedProgram(origin.baseline),task=compileNativeTask(before,origin.goals);
       function* alternativesForTask(){
         yield* acceptedTransitionAlternatives(before,after,task.goals);
         yield* acceptedAlgorithmAlternatives(before,after,task.goals);
         yield* acceptedComponentAlternatives(before,after,task.goals);
+
+        for(const target of acceptedRestorationTargets(before,after,task.goals)){
+          // Look up the already proved relation before constructing
+          // another witness, even if the new source body is different.
+          const known=repairLookup.restorationRecipes(target,{includeInactive:true}).next().value;
+          if(known){selected.add(known.id);continue;}
+          // Prefer the actual accepted composition to a fresh synthesis.
+          // Publication verifies any new universal fact independently.
+          let work=4096;
+          const step=(n=1)=>(work-=n)>=0;
+          const compositions=[];
+          for(const lead of repairLookup.restorationCompositions(target,{step})){
+            if(!matchesAcceptedRestoration(lead.recipe,target))continue;
+            compositions.push(lead);
+            // The accepted body already fixes the selected order.
+            // A fresh constructive proof remains the fallback if this
+            // universal candidate cannot be established.
+            break;
+          }
+          function rememberComposition({recipe,sources,clauses}){
+            const id=make("learned",recipe).id;
+            derived.set(id,{record:id,sources,clauses});return recipe;
+          }
+          if(compositions.length){
+            yield (function*(){
+              for(const lead of compositions)yield rememberComposition(lead);
+              yield* restorationAlternatives(target);
+            })();
+            continue;
+          }
+          // Independent transported laws already have durable evidence.
+          // Newly combined clauses on one coordinate, however, may
+          // interfere: certify the compact coordinate relation rather
+          // than assuming the universal theorem or storing the full ABI.
+          let transported;
+          for(const lead of repairLookup.transportedRestorations(target,{step,includeInactive:true})){
+            if(matchesAcceptedRestoration(lead.recipe,target,{compact:true})){transported=lead;break;}
+          }
+          if(transported){
+            for(const id of transported.directSources)selected.add(id);
+            for(const lead of transported.compositions)yield (function*(){
+              yield rememberComposition(lead);
+              if(lead.admittedRecipe)yield rememberComposition({...lead,recipe:lead.admittedRecipe});
+            })();
+            // A fresh independent coordinate is not yet knowledge. Check
+            // its universal restoration and preservation before adding
+            // just that law to the journal, rather than the receiving ABI.
+            for(const lead of transported.generated??[])yield [lead.recipe,...(lead.admittedRecipe?[lead.admittedRecipe]:[])];
+            continue;
+          }
+          yield restorationAlternatives(target);
+        }
       }
       for(const alternatives of alternativesForTask()){
         for(const body of alternatives){
@@ -528,7 +583,7 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
               if(index.has(key))return true;
               if(forgotten.has(key))return false;
               checks++;
-              if(!await certifyLearned(body))return false;
+              if(!await certifyLearned(body,{evidenceVerifier,onReuse:()=>proofReused++}))return false;
               inserted+=append([record]).inserted;
               return true;
             });
@@ -539,9 +594,10 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
       }
     }
     if(!selected.size)return {status:"no-recipe",checks};
-    return {status:inserted?"recorded":"reused",records:[...selected].sort(),checks,
+    return {status:inserted?"recorded":"reused",records:[...selected].sort(),checks,...(proofReused?{proofReused}:{}),
       inserted,reused:selected.size-inserted,revision:head.revision,
-      inactive:[...selected].filter(id=>!active(id)).sort()};
+      inactive:[...selected].filter(id=>!active(id)).sort(),
+      ...([...selected].some(id=>derived.has(id))?{compositions:[...selected].filter(id=>derived.has(id)).map(id=>derived.get(id))}:{})};
   }
   function optimizationRules(){refresh();return rewriteLookup.snapshot(rewriteVersion);}
   // The immutable latest receipt per context is derived from local

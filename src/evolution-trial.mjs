@@ -1,21 +1,23 @@
 // Deterministic local repair trials. The existing edit engine does the
 // work; the evolution verifier independently checks every solved candidate.
 // Work counters are measured observations, not a proof of search optimality.
-import * as z from "zod/v4";
+import {z} from "./zero-dep-schema.mjs";
 import {hashObject,canonical} from "./snapshot.mjs";
 import {createNativeEditSession} from "./native-edit-session.mjs";
 import {researchCase} from "./evolution-friction.mjs";
 import {exportNativeProgramGraph,nativeGraphSchema} from "./native-program-codec.mjs";
 
 const positive=z.number().int().min(1).max(Number.MAX_SAFE_INTEGER);
-const fields={maxCandidates:positive,maxSites:positive,maxIterations:positive.max(64),maxTopologySteps:positive};
+const fields={maxCandidates:positive,maxSites:positive,maxIterations:positive.max(64),maxTopologySteps:positive,
+  constructiveSites:positive.optional()};
 export const repairBudgetInput=z.strictObject(Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v.optional()])));
 const fullBudget=z.strictObject(fields);
 export const repairStrategies=z.array(repairBudgetInput).min(1);
 export function normalizeRepairBudget(input={}){
   const b=repairBudgetInput.parse(input),maxCandidates=b.maxCandidates??128;
   return fullBudget.parse({maxCandidates,maxSites:b.maxSites??1,maxIterations:b.maxIterations??12,
-    maxTopologySteps:b.maxTopologySteps??maxCandidates*128});
+    maxTopologySteps:b.maxTopologySteps??maxCandidates*128,
+    ...(b.constructiveSites===undefined?{}:{constructiveSites:b.constructiveSites})});
 }
 function doubled(n){return Math.min(Number.MAX_SAFE_INTEGER,n*2);}
 export function trialBudgets(signal,requested){
@@ -25,7 +27,8 @@ export function trialBudgets(signal,requested){
   if(["candidateBudget","siteBudget","iterationBudget","topologyBudget"].some(k=>f[k]===undefined))
     throw new Error("Signal does not contain a complete repair budget");
   const first=normalizeRepairBudget({maxCandidates:f.candidateBudget,maxSites:f.siteBudget,
-    maxIterations:f.iterationBudget,maxTopologySteps:f.topologyBudget});
+    maxIterations:f.iterationBudget,maxTopologySteps:f.topologyBudget,
+    ...(f.constructiveSiteBudget===undefined?{}:{constructiveSites:f.constructiveSiteBudget})});
   let alternative={...first};
   if(signal.code==="topology-budget")alternative.maxTopologySteps=Math.max(doubled(first.maxTopologySteps),
     Math.min(Number.MAX_SAFE_INTEGER,first.maxCandidates*128));
@@ -36,6 +39,8 @@ export function trialBudgets(signal,requested){
     alternative.maxSites=Math.max(first.maxSites,2);
     alternative.maxIterations=Math.min(64,first.maxIterations*2);
   }
+  if(alternative.constructiveSites!==undefined)
+    alternative.constructiveSites=Math.max(alternative.constructiveSites,alternative.maxSites);
   const candidates=[first,...(requested??[alternative]).map(normalizeRepairBudget)];
   return [...new Map(candidates.map(b=>[hashObject(b),b])).values()];
 }

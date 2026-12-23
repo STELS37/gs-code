@@ -3,7 +3,7 @@
 import {readdirSync,readFileSync,existsSync} from "node:fs";
 import {createServer} from "node:http";
 import path from "node:path";
-import * as z from "zod/v4";
+import {z} from "./zero-dep-schema.mjs";
 import {canonical} from "./snapshot.mjs";
 import {createEvolutionInventory,verifyInventoryNode,verifyInventorySummary,inventoryIdentity,inventorySchema} from "./evolution-inventory.mjs";
 import {bundleSchema,validateEvolutionRecord,evolutionReferences,writeEvolutionCatalog,portableEvolutionKind,exchangeEvolutionKind} from "./evolution.mjs";

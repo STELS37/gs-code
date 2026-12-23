@@ -5,7 +5,7 @@ import {validateNativeProgram} from "./native-language.mjs";
 import {exportNativeProgramGraph,isNativeProgramGraph} from "./native-program-codec.mjs";
 import {createNativeVerifier,verifyNativeCertificate,verifyNativeRelationCertificate} from "./native-proof.mjs";
 import {compileNativeModule} from "./native-codegen.mjs";
-import * as z from "zod/v4";
+import {z} from "./zero-dep-schema.mjs";
 
 const id=z.string().regex(/^[a-f0-9]{64}$/),text=z.string().trim().min(1),json=z.json();
 export const evolutionMetric=z.strictObject({name:text,unit:text,baseline:z.number().finite(),candidate:z.number().finite()});

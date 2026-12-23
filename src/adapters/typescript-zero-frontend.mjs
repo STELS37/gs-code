@@ -1432,6 +1432,7 @@ export function lowerZeroTsFunction(parsed,fnName,{safeNumberAsInt=false,resolve
       }
     }
 
+    let allowHelperRequires=true;
     function lowerExpr(node,scope){
       if(!node)reject("missing-expression");
       switch(node.kind){
@@ -1604,13 +1605,56 @@ export function lowerZeroTsFunction(parsed,fnName,{safeNumberAsInt=false,resolve
             }
             // Same-module helper function call
             if(fnByName.has(cname)){
+              const targetDecl=fnByName.get(cname);
+              const args=node.args.map(a=>lowerExpr(a,scope));
+              if(args.some(a=>a&&a.type==="record")){
+                // Record-parameter helper: inline cleanly with caller record scope
+                if(targetDecl.isAsync||targetDecl.hasGenerics||!targetDecl.body||activeSet.has(targetDecl.name)){
+                  reject("unsupported-record-helper-call:"+cname,node.start);
+                }
+                if(args.length>targetDecl.params.length)reject("helper-arity-mismatch:"+cname,node.start);
+                const childScope=new Map();
+                for(let i=0;i<targetDecl.params.length;i++){
+                  const p=targetDecl.params[i];
+                  if(p.rest||p.destructured)reject("unsupported-parameter-pattern",p.start);
+                  if(i<args.length){
+                    childScope.set(p.name,args[i]);
+                  }else if(p.defaultExpr){
+                    const cv=evalConstExpr(p.defaultExpr,constMap,safeNumberAsInt);
+                    if(!cv)reject("helper-arity-mismatch:"+cname,node.start);
+                    childScope.set(p.name,cv);
+                  }else{
+                    reject("helper-arity-mismatch:"+cname,node.start);
+                  }
+                }
+                activeSet.add(targetDecl.name);
+                try{
+                  recordAuxDecl(targetDecl);
+                  return targetDecl.body.kind==="block"
+                    ?lowerStmts(targetDecl.body.statements,0,childScope,requiresList,false)
+                    :lowerExpr(targetDecl.body,childScope);
+                }finally{
+                  activeSet.delete(targetDecl.name);
+                }
+              }
               let helper=loweredHelpers.get(cname);
               if(!helper){
-                helper=lowerDecl(fnByName.get(cname),false);
+                helper=lowerDecl(targetDecl,false);
                 loweredHelpers.set(cname,helper);
               }
-              const args=node.args.map(a=>lowerExpr(a,scope));
               if(args.length!==helper.fn.parameters.length)reject("helper-arity-mismatch:"+cname,node.start);
+              if(helper.fn.requires&&helper.fn.requires.length>0){
+                if(!allowHelperRequires)reject("helper-with-guards-in-branch:"+cname,node.start);
+                const substMap=new Map();
+                for(let i=0;i<helper.fn.parameters.length;i++)substMap.set(helper.fn.parameters[i].name,args[i]);
+                const subst=(expr)=>{
+                  if(!expr||typeof expr!=="object")return expr;
+                  if(expr.op==="var"&&substMap.has(expr.name))return substMap.get(expr.name);
+                  if(Array.isArray(expr.args))return {...expr,args:expr.args.map(subst)};
+                  return expr;
+                };
+                for(const req of helper.fn.requires)requiresList.push(subst(req));
+              }
               return {op:"call",callee:helper.fn.name,type:helper.fn.resultType,args};
             }
           }
@@ -1826,7 +1870,9 @@ export function lowerZeroTsFunction(parsed,fnName,{safeNumberAsInt=false,resolve
       }
       if(st.kind==="return"){
         if(!st.expr)reject("void-return-not-supported",st.start);
-        return lowerExpr(st.expr,scope);
+        const prevAllow=allowHelperRequires;
+        allowHelperRequires=allowLeadingGuard;
+        try{return lowerExpr(st.expr,scope);}finally{allowHelperRequires=prevAllow;}
       }
       if(st.kind==="var"){
         const nextScope=new Map(scope);
@@ -1954,7 +2000,7 @@ export function lowerZeroTsFunction(parsed,fnName,{safeNumberAsInt=false,resolve
     const requiresList=[];
     let bodyExpr;
     if(decl.body.kind==="block"){
-      bodyExpr=lowerStmts(decl.body.statements,0,env,requiresList,isEntry);
+      bodyExpr=lowerStmts(decl.body.statements,0,env,requiresList,true);
     }else{
       bodyExpr=lowerExpr(decl.body,env);
     }

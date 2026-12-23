@@ -1,6 +1,6 @@
 // Typed, local research observations from native engineering operations.
 // These are leads for experiments, not proofs that the proposed improvement works.
-import * as z from "zod/v4";
+import {z} from "./zero-dep-schema.mjs";
 import {hashObject} from "./snapshot.mjs";
 import {evolutionTaskKey} from "./evolution-analysis.mjs";
 
@@ -64,7 +64,7 @@ export const frictionCodes=Object.freeze(Object.keys(descriptions));
 export const frictionStages=Object.freeze(["initial-check","preview","repair","synthesis","merge","refresh"]);
 export const frictionFacts=z.strictObject(Object.fromEntries([
   "unknown","obligations","candidates","screened","verified","unresolved","iterations","samples",
-  "nativeChecked","externalChecked","candidateBudget","iterationBudget","siteBudget","topologyBudget",
+  "nativeChecked","externalChecked","candidateBudget","iterationBudget","siteBudget","constructiveSiteBudget","topologyBudget",
   "deferredGoalBodies","deferredSharedOccurrences"
 ].map(key=>[key,count.optional()])));
 export const frictionEvent=z.strictObject({

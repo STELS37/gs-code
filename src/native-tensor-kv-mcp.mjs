@@ -1,5 +1,5 @@
 // Resident cache controls share the existing tensor MCP session and backend.
-import * as z from "zod/v4";
+import {z} from "./zero-dep-schema.mjs";
 import {createNativeTensorKVCache,describeNativeTensorKVCaches,serializeNativeTensorKVResult,nativeTensorKVCapabilities} from "./native-tensor-kv.mjs";
 import {tensorBackendNames,isTensorLinearBackend} from "./native-tensor-backend.mjs";
 const positive=z.number().int().positive(),revision=z.number().int().nonnegative().optional();

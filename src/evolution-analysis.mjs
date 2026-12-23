@@ -1,6 +1,6 @@
 // Derived research indexes. No new durable records or text embeddings are
 // needed: semantic lookup uses the compiler's existing computation identities.
-import * as z from "zod/v4";
+import {z} from "./zero-dep-schema.mjs";
 import {hashObject} from "./snapshot.mjs";
 import {nativeComputationIndex} from "./native-computation.mjs";
 import {nativeExpressionGraphHash,shareEncodedNativeExpressionGraph} from "./native-expression-graph.mjs";

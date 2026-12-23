@@ -6,7 +6,7 @@ import {hostname,cpus,tmpdir} from "node:os";
 import {join} from "node:path";
 import {spawnSync} from "node:child_process";
 import {performance} from "node:perf_hooks";
-import * as z from "zod/v4";
+import {z} from "./zero-dep-schema.mjs";
 import {hashObject,digest} from "./snapshot.mjs";
 import {mapNativeExpressionGraph,encodeNativeExpressionGraph,decodeNativeExpressionGraph,evaluateNativeGraph} from "./native-expression-graph.mjs";
 import {machineFunction,machineDomain,machinePolynomial,polynomialIdentity,MachineLoweringUnsupported} from "./native-machine-domain.mjs";

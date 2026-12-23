@@ -4,6 +4,10 @@
   "private": true,
   "type": "module",
   "description": "GS Code: AI-native programming language and semantic engineering platform",
+  "bin": {
+    "gs-code": "src/cli.mjs",
+    "gs-code-mcp": "src/mcp-stdio.mjs"
+  },
   "scripts": {
     "test": "node scripts/run-tests.mjs",
     "docs": "node scripts/generate-docs.mjs",
@@ -17,11 +21,10 @@
   "engines": {
     "node": ">=22"
   },
-  "dependencies": {
-    "@modelcontextprotocol/server": "2.5.0",
+  "dependencies": {},
+  "optionalDependencies": {
     "typescript": "5.9.3",
-    "z3-solver": "5.5.0",
-    "zod": "4.6.7"
+    "z3-solver": "5.5.0"
   },
   "license": "SEE LICENSE IN LICENSE",
   "devDependencies": {

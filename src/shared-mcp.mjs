@@ -3,7 +3,7 @@
 import net from "node:net";
 import path from "node:path";
 import {lstatSync,realpathSync,chmodSync} from "node:fs";
-import {serveStdio,StdioServerTransport} from "@modelcontextprotocol/server/stdio";
+import {serveZeroDepCompatStdio as serveStdio,ZeroStdioServerTransport as StdioServerTransport} from "./zero-dep-mcp.mjs";
 export function sharedMcpSocketPath(filename){
   if(process.platform==="win32")throw Error("Shared MCP currently uses a Unix domain socket");
   const full=path.resolve(filename),parent=realpathSync(path.dirname(full)),info=lstatSync(parent);

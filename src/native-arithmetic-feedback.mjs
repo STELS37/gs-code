@@ -1,7 +1,7 @@
 // Local, whole-region performance feedback. A timing receipt selects a
 // compiler-generated plan identity; it never supplies executable text or
 // a semantic equality. Benchmarking is explicit, ordinary lookup is lazy.
-import * as z from "zod/v4";
+import {z} from "./zero-dep-schema.mjs";
 import {readFileSync} from "node:fs";
 import {hostname,cpus} from "node:os";
 import {cachedDataVersionTag} from "node:v8";

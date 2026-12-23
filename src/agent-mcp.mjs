@@ -2,8 +2,8 @@
 import {readFileSync} from "node:fs";
 import {createGuidedMcpServer} from "./guided-mcp.mjs";
 import {registerEvolutionTools,openConfiguredEvolution} from "./evolution-mcp.mjs";
-import {serveStdio} from "@modelcontextprotocol/server/stdio";
-import * as z from "zod/v4";
+import {serveZeroDepCompatStdio as serveStdio} from "./zero-dep-mcp.mjs";
+import {z} from "./zero-dep-schema.mjs";
 import {engine} from "./graph.mjs";
 import {createAgentSession,changeSections} from "./agent-session.mjs";
 
@@ -35,11 +35,11 @@ export function createAgentMcpServer({manifest,analysisEngine=engine,research,sn
     maxChars:z.number().int().min(1).max(16000).optional()},session.source);
   register("gs_trace","Trace candidate value/control dependencies from a value port, forward or backward.",{
     snapshot,port:id,direction:z.enum(["forward","backward"]).optional(),depth,limit:pagination.limit},session.trace);
-  register("gs_migration_plan","Classify top-level TypeScript declarations and captured cross-module closures in a pinned snapshot for exact value migration. Returns a paged inventory; unsupported code remains in the host.",{
+  register("gs_migration_plan","Classify top-level TypeScript and Python declarations and captured exact closures in a pinned snapshot for exact value migration. Returns a paged inventory; unsupported code remains in the host.",{
     snapshot,file:z.string().optional(),...pagination},session.migrationPlan);
   register("gs_migration_preview","Produce canonical GS source for the exact pinned declaration without editing the project.",{
     snapshot,id},session.migrationPreview);
-  register("gs_migration_verify","Compare the original TypeScript lexical closure, GS interpreter and emitted JavaScript on independent cases, and attempt independent symbolic equivalence verification. Bigint arguments are decimal strings, text arguments are JSON strings, booleans are JSON booleans; structured arguments use inputParameters' plain-data field paths; integer collections are arrays of exact decimal strings. Does not deploy.",{
+  register("gs_migration_verify","Compare the original TypeScript or Python lexical closure, GS interpreter and emitted JavaScript on independent cases; TypeScript also attempts independent symbolic equivalence verification. Bigint arguments are decimal strings, text arguments are JSON strings, booleans are JSON booleans; structured arguments use inputParameters' plain-data field paths; integer collections are arrays of exact decimal strings. Does not deploy.",{
     snapshot,id,cases:z.array(z.array(z.json())).min(1).max(1000),
     includeObservations:z.boolean().optional()},async({includeObservations=false,...args})=>{
       const report=await session.migrationPreview(args);
