@@ -29,6 +29,7 @@ fn ib_builtin(src:ints,p:int,l:int) -> int =
   let a=ib_p3(src,p) in
   l==8&&a==1914729&&ib_p2(src,p+3)==12275 ?
     (let t=ib_p3(src,p+5) in t==1815276 ? 2 : t==1913575 ? 3 : t==1913587 ? 4 : 1) :
+  l==11&&a==1914729&&ib_p2(src,p+3)==12275&&ib_p3(src,p+5)==1816547&&ib_p3(src,p+8)==1913059 ? 29 :
   l==7&&a==1669737&&ib_p3(src,p+3)==1913074&&ints_get(src,p+6,-1)==101 ? 5 :
   a==825845&&ints_get(src,p+3,-1)==95 ?
     (let t=ib_p3(src,p+4) in l==7&&t==1652577 ? 6 : l==6&&ib_p2(src,p+4)==14703 ? 7 : l==7&&t==1782899 ? 8 : l==7&&t==1881203 ? 9 : l==7&&t==1882104 ? 18 : l==7&&t==1914862 ? 19 : l==7&&t==1651297 ? 20 : l==7&&t==1620723 ? 22 : l==7&&t==1784557 ? 24 : l==8&&t==1914866&&ints_get(src,p+7,-1)==114 ? 25 : l==8&&t==1914866&&ints_get(src,p+7,-1)==108 ? 26 : l==13&&t==1914866&&ints_get(src,p+7,-1)==108&&ints_get(src,p+8,-1)==95&&ib_p3(src,p+9)==1732848&&ints_get(src,p+12,-1)==114 ? 27 : l==10&&t==1784557&&ib_p3(src,p+7)==1733727 ? 28 : 1) :
@@ -257,6 +258,7 @@ fn ib_emit_call(s:ints,ck:int,callee:int,argc:int) -> ints =
   vsp<argc||argc<1 ? ib_fail(s) :
   ck==15 ? ib_row_alloc(ints_set(s,14,vsp-argc),30,argc,0,0,0) :
   ck==21 ? ib_row_alloc(ints_set(s,14,vsp-argc),42,argc,0,0,0) :
+  ck==29 ? (argc!=2 ? ib_fail(s) : ib_row_alloc(ints_set(s,14,vsp-2),43,ib_g(s,vb),ib_g(s,vb+1),0,0)) :
   argc>12 ? ib_fail(s) :
   ck==2||ck==10 ? (argc!=1 ? ib_fail(s) : ib_row_alloc(ints_set(s,14,vsp-1),25,ib_g(s,vb),0,0,0)) :
   ck==16 ? (argc!=1 ? ib_fail(s) : ib_row_alloc(ints_set(s,14,vsp-1),31,ib_g(s,vb),0,0,0)) :
