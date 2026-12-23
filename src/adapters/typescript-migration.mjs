@@ -5013,13 +5013,13 @@ function context(sf){
       // ABI compatibility. The host layout remains separate from the GS DAG.
       const slots=[...scope.projections.values()].sort((a,b)=>
         a.sourceIndex-b.sourceIndex||comparePath(a.path,b.path));
-      const names=new Map(slots.map((p,i)=>[p.native,"p"+i]));
-      const parameters=slots.map(p=>({...p,native:names.get(p.native),source:inputs[p.sourceIndex].source}));
+      const slotNames=new Map(slots.map((p,i)=>[p.native,"p"+i]));
+      const parameters=slots.map(p=>({...p,native:slotNames.get(p.native),source:inputs[p.sourceIndex].source}));
       const [canonicalBody]=mapNativeExpressionGraph([body],(e,args)=>
-        e.op==="var"?{...e,name:names.get(e.name)}:args?{...e,args}:e);
+        e.op==="var"?{...e,name:slotNames.get(e.name)}:args?{...e,args}:e);
       const canonicalRequires=guardReqs.length
         ?mapNativeExpressionGraph(guardReqs,(e,args)=>
-          e.op==="var"?{...e,name:names.get(e.name)}:args?{...e,args}:e)
+          e.op==="var"?{...e,name:slotNames.get(e.name)}:args?{...e,args}:e)
         :[];
       const recordPaths=[...scope.recordPaths.values()].sort((a,b)=>
         a.sourceIndex-b.sourceIndex||comparePath(a.path,b.path));
