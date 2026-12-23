@@ -3,7 +3,11 @@
 // binding identities. This reference reparses the extracted source and uses
 // lexical name environments and guarded return paths; it does not consume
 // the adapter's expression graph or its return analysis.
-import ts from "typescript";
+import {createRequire} from "node:module";
+let _ts;
+const _tsRequire=createRequire(import.meta.url);
+function _loadTs(){if(!_ts)_ts=_tsRequire("typescript");return _ts;}
+const ts=new Proxy({},{get(_t,p){const m=_loadTs(),v=m[p];return typeof v==="function"?v.bind(m):v;},has(_t,p){return p in _loadTs();},ownKeys(){return Reflect.ownKeys(_loadTs());},getOwnPropertyDescriptor(_t,p){return Object.getOwnPropertyDescriptor(_loadTs(),p);}});
 import {validateNativeProgram,nativeFunctionTotal} from "../native-language.mjs";
 import {createNativeVerifier} from "../native-proof.mjs";
 import {inlineNativeTotalEntry} from "../native-link.mjs";
@@ -16,13 +20,13 @@ const stop=reason=>{throw new SourceReferenceUndecided(reason);};
 const uninitialized=Symbol("uninitialized");
 const literal=(value,type=typeof value==="boolean"?"bool":"int")=>({op:"literal",value,type});
 const term=(op,...args)=>({op,args,type:op==="if"?args[1].type:op==="text_concat"?"text":
-  ["ints","ints_concat"].includes(op)?"ints":["add","sub","mul","neg"].includes(op)?"int":"bool"});
+  ["ints","ints_concat"].includes(op)?"ints":["add","sub","mul","neg","int_div","int_rem"].includes(op)?"int":"bool"});
 const truth=literal(true);
 const not=x=>x.op==="literal"&&typeof x.value==="boolean"?literal(!x.value):term("not",x);
 const and=(a,b)=>a===null||b===null?null:a.op==="literal"&&a.value===true?b:
   b.op==="literal"&&b.value===true?a:term("and",a,b);
 const or=(a,b)=>a===null?b:b===null?a:term("or",a,b);
-const operators=Object.freeze({"+":"add","-":"sub","*":"mul","<":"lt","<=":"lte",
+const operators=Object.freeze({"+":"add","-":"sub","*":"mul","/":"int_div","%":"int_rem","<":"lt","<=":"lte",
   ">":"gt",">=":"gte","===":"eq","!==":"ne","&&":"and","||":"or"});
 const type=node=>node?.kind===ts.SyntaxKind.BigIntKeyword?"int":
   node?.kind===ts.SyntaxKind.BooleanKeyword?"bool":

@@ -4,10 +4,10 @@ import {createHash} from "node:crypto";
 import {linuxExecutableDomain} from "./native-machine-linux-domain.mjs";
 import {verifyNativeMachine} from "./native-machine-verify.mjs";
 import {validateNativeProgram} from "./native-language.mjs";
-import {linuxUsesRegions} from "./native-machine-linux-regions-domain.mjs";
+import {linuxUsesRegions,linuxUsesDivRem} from "./native-machine-linux-regions-domain.mjs";
 import {verifyNativeLinuxRegions} from "./native-machine-linux-regions-verify.mjs";
 import {sourceRegionResult} from "./native-machine-linux-borrowed-domain.mjs";
-import {checkNativeLinuxElfHeader} from "./native-machine-linux-header-verify.mjs";
+import {checkNativeLinuxElfHeader,checkNativeLinuxEffectBoundary} from "./native-machine-linux-header-verify.mjs";
 
 const invalid=reason=>{throw new Error("GS Linux executable: "+reason);};
 const sha=bytes=>createHash("sha256").update(bytes).digest("hex");
@@ -20,17 +20,34 @@ function checkKernel(program,name,bytes,proofCacheDir,observation){
   }
   invalid("unverified kernel "+name+": "+failures.join("; "));
 }
-export function verifyNativeLinuxExecutable(input,name,image,{proofCacheDir,regionOptions,observation,selfhost=false,isolate}={}){
+export function verifyNativeLinuxExecutable(input,name,image,{proofCacheDir,regionOptions,isolate,observation,selfhost=false}={}){
   const validated=validateNativeProgram(input);
+  if(!selfhost&&regionOptions===undefined&&observation===undefined&&linuxUsesDivRem(validated,name)){
+    return verifyNativeLinuxRegions(validated,name,image,{kind:"safe64",allowScalar:true,isolate});
+  }
   if(linuxUsesRegions(validated,name)||(selfhost||regionOptions?.backend==="source")&&sourceRegionResult(validated.functions.find(f=>f.name===name)?.resultType)){
     if(observation!==undefined)invalid("scalar observation needs fixed input coordinates");
-    return verifyNativeLinuxRegions(validated,name,image,{...regionOptions,...(selfhost?{backend:"source"}:{}),isolate});
+    // Explicit source selection is strict; selfhost is a preference that
+    // the compiler can satisfy with its canonical record backend when
+    // finite source projection is unsupported. Verify the actual image
+    // against an independent decoder, never substitute or rebuild it.
+    if(selfhost&&regionOptions?.backend===undefined){
+      if(Object.values(regionOptions??{}).some(v=>v!==undefined))invalid("incompatible source region options");
+      try{return verifyNativeLinuxRegions(validated,name,image,{backend:"source",isolate});}
+      catch(sourceError){
+        if(!linuxUsesRegions(validated,name))throw sourceError;
+        try{return verifyNativeLinuxRegions(validated,name,image,{isolate});}
+        catch{throw sourceError;}
+      }
+    }
+    return verifyNativeLinuxRegions(validated,name,image,{...regionOptions,isolate});
   }
   if(regionOptions!==undefined)throw new Error("Region options require a collection or text entry");
   const {program,fn,guard,guardName,fixedProjection}=linuxExecutableDomain(validated,name,{observation});
   if(!(image instanceof Uint8Array))invalid("expected executable bytes");
   const b=Buffer.from(image);checkNativeLinuxElfHeader(b);
-  let p=entry;
+  const {bodyOffset,isolation}=checkNativeLinuxEffectBoundary(b,{read:fn.parameters.length>0,required:isolate===true});
+  let p=bodyOffset;
   function take(expected){
     const bytes=Buffer.from(expected);
     if(p+bytes.length>b.length||!b.subarray(p,p+bytes.length).equals(bytes))invalid("entry instruction at "+p);
@@ -89,8 +106,8 @@ export function verifyNativeLinuxExecutable(input,name,image,{proofCacheDir,regi
     semanticHash:program.semanticHash,function:name,imageHash:sha(b),bytes:b.length,
     entry:{offset:entry,bytes:p-entry},input:{encoding:"signed-i64-le",arguments:fn.parameters.map(x=>x.name),
       ...(fixedProjection?.inputLayout?{coordinates:fixedProjection.inputLayout}:{})},
-    output:{encoding:"signed-i64-le",bytes:8,...(fixedProjection?.outputCoordinate?{coordinate:fixedProjection.outputCoordinate}:{})},exitCodes:{success:0,io:2,precondition:3},
+    output:{encoding:"signed-i64-le",bytes:8,...(fixedProjection?.outputCoordinate?{coordinate:fixedProjection.outputCoordinate}:{})},exitCodes:{success:0,io:2,precondition:3,...(isolation?{isolation:5}:{})},
     admission:admission?{offset:admissionAt,bytes:computationAt-admissionAt,evidence:admission}:null,
     computation:{offset:computationAt,bytes:b.length-computationAt,evidence:computation},
-    runtime:{interpreter:false,dynamicLinker:false,libc:false,systemCalls:["read","write","exit"]}};
+    runtime:{interpreter:false,dynamicLinker:false,libc:false,systemCalls:[...(fn.parameters.length?["read"]:[]),"write","exit"],...(isolation?{isolation}:{})}};
 }

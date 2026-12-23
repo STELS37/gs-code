@@ -62,7 +62,17 @@ test("TypeScript migration retains typed exact arithmetic and reports unsupporte
   assert.equal(byName.get("remaining").semanticHash,byName.get("same").semanticHash);
   assert.deepEqual(byName.get("remaining").parameters,[{source:"cap",native:"p0",type:"int"},{source:"exposure",native:"p1",type:"int"}]);
   assert.equal(byName.get("remaining").equivalence.formalProof,false);
-  for(const name of ["float","division","call","capture","mutation","wrong","coercion","truthy","missing","defaulted","asynchronous","overloaded","closure"]){
+  assert.equal(byName.get("call").status,"candidate");
+  assert.equal(byName.get("call").nativeSource,"fn entry(p0:int)\n  = p0;\n");
+  assert.deepEqual(byName.get("call").parameters,[{source:"a",native:"p0",type:"int"}]);
+  assert.equal(byName.get("truthy").status,"candidate");
+  assert.equal(byName.get("truthy").nativeSource,"fn entry(p0:int)\n  = p0 == 0;\n");
+  assert.deepEqual(byName.get("truthy").parameters,[{source:"a",native:"p0",type:"int"}]);
+  assert.equal(byName.get("defaulted").status,"candidate");
+  assert.equal(byName.get("defaulted").nativeSource,"fn entry(p0:int)\n  = p0;\n");
+  assert.deepEqual(byName.get("defaulted").parameters,[{source:"a",native:"p0",type:"int",defaultValue:{__bigint:"1"}}]);
+  assert.equal(byName.get("division").status,"candidate");
+  for(const name of ["float","capture","mutation","wrong","coercion","missing","asynchronous","overloaded","closure"]){
     assert.equal(byName.get(name).status,"retained-host",name);
     assert.ok(byName.get(name).reason,name);
   }
@@ -231,7 +241,6 @@ test("migration rejects ambiguous and mutable closures instead of silently dropp
     ["export function f(x:bigint){const q=x;const q=2n;return q;}","duplicate-local-binding"],
     ["export function f(x:bigint){const q=z;const z=1n;return q;}","uninitialized-or-unsupported-binding"],
     ["export function f(x:bigint){const q=1n+false;return x;}","native-type-or-expression-rejected"],
-    ["export function f(x:bigint){let q=x;return q;}","unsupported-local-variable"],
     ["function h(x:bigint){return x;} export function f(x:bigint){return h(x);} h=(x:bigint)=>x+1n;","module-binding-may-change"],
     ["function h(x:bigint){return x;} export function f(x:bigint){return h(x);} ({h}=external);","module-binding-may-change"],
     ["function h(x:bigint){return x;} export function f(x:bigint){return h(x);} eval('h=anything');","module-binding-may-change"],
@@ -249,6 +258,10 @@ test("migration rejects ambiguous and mutable closures instead of silently dropp
     assert.equal(report.status,"retained-host",source);
     assert.ok(report.reason.startsWith(reason),JSON.stringify(report));
   }
+  const immutableLet=inspectTypeScriptMigration("export function f(x:bigint){let q=x;return q;}",{name:"f"}).functions[0];
+  assert.equal(immutableLet.status,"candidate");
+  assert.equal(immutableLet.nativeSource,"fn entry(p0:int)\n  = p0;\n");
+  assert.deepEqual(immutableLet.parameters,[{source:"x",native:"p0",type:"int"}]);
 });
 
 test("text and alias closures preserve UTF-16 values and establish compositional identity",async()=>{
@@ -266,6 +279,49 @@ test("text and alias closures preserve UTF-16 values and establish compositional
   assert.equal(result.observations[1].original,"buy");
   assert.equal(result.observations.at(-2).original,"side:\ud800");
   assert.equal(result.observations.at(-1).original,"\ud800");
+});
+
+test("categorical message migration proves all text values and detects an omitted case",async()=>{
+  // Shape of GreenChat's physicalMessageKind, including unknown-kind passthrough.
+  const src='export function physicalMessageKind(kind:string):string { if(kind==="note"||kind==="contact"||kind==="location") return "text"; if(kind==="audio") return "file"; return kind; }';
+  const cases=["text","note","contact","location","audio","file","photo","video","voice","","NOTE"," audio","😀","\u0000","\ud800","\udc00"].map(x=>[x]);
+  const result=await verifyTypeScriptMigration(src,{name:"physicalMessageKind",cases});
+  assert.equal(result.status,"passed");
+  assert.equal(result.sourceProof.status,"proven");
+  assert.equal(result.sourceProof.method,"categorical-equality-quotient");
+  const wrong=compileNative('fn entry(p0:text)->text = p0=="note" || p0=="contact" ? "text" : p0=="audio" ? "file" : p0;',{schema:nativeGraphSchema});
+  const proof=await proveTypeScriptSourceReference({source:src,entryName:"physicalMessageKind"},wrong);
+  assert.equal(proof.status,"failed");
+  assert.equal(proof.comparison.counterexample.arguments.p0,"location");
+});
+
+test("categorical behavior compares arbitrary alias partitions and admitted domains",async()=>{
+  const {createNativeVerifier}=await import("../src/native-proof.mjs");
+  const v=await createNativeVerifier({solver:"native",proofSpace:false});
+  const compile=s=>compileNative(s,{schema:nativeGraphSchema});
+  try{
+    const a=compile('fn f(a:text,b:text,c:text,enabled:bool)->text = enabled && a==b && b==c ? "hit" : a;');
+    const b=compile('fn f(x:text,y:text,z:text,on:bool)->text = on ? x==z && y==z ? "hit" : x : x;');
+    const same=await v.compareBehavior(a,b);
+    assert.equal(same.status,"preserved");
+    assert.equal(same.functions[0].method,"categorical-equality-quotient");
+    assert.equal(same.functions[0].examinedCells,same.functions[0].quotientCells);
+    const bad=compile('fn f(a:text,b:text,c:text,enabled:bool)->text = enabled && a==b ? "hit" : a;');
+    const changed=await v.compareBehavior(a,bad);
+    assert.equal(changed.status,"changed");
+    const w=changed.functions[0].counterexample;
+    assert.equal(w.arguments.a,w.arguments.b);assert.notEqual(w.arguments.b,w.arguments.c);
+    const original=compile('fn f(a:text)->text = a;');
+    const narrowed=compile('fn f(a:text)->text requires a!="removed" = a;');
+    const domain=await v.compareBehavior(original,narrowed);
+    assert.equal(domain.status,"changed");
+    assert.equal(domain.functions[0].counterexample.arguments.a,"removed");
+    assert.equal(domain.functions[0].counterexample.after.status,"precondition");
+    const impossible=compile('fn f(a:text)->text requires a=="x" && a=="y" = a;');
+    assert.equal((await v.compareBehavior(impossible,original)).functions[0].status,"unreachable");
+    const unsupported=compile('fn f(a:text)->text = text_slice(a,0,1);');
+    assert.equal((await v.compareBehavior(original,unsupported)).status,"not-established");
+  }finally{await v.close();}
 });
 
 test("independent source proof detects a mutant beyond sampled inputs and refuses partial substitution",async()=>{

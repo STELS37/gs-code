@@ -1,7 +1,11 @@
 // TypeScript migration frontend for the shared GS expression/program DAG.
 // Resolve lexical bindings with the TypeScript compiler in a source-only
 // host. No imports, module initializers, or user code run during analysis.
-import ts from "typescript";
+import {createRequire} from "node:module";
+let _ts;
+const _tsRequire=createRequire(import.meta.url);
+function _loadTs(){if(!_ts)_ts=_tsRequire("typescript");return _ts;}
+const ts=new Proxy({},{get(_t,p){const m=_loadTs(),v=m[p];return typeof v==="function"?v.bind(m):v;},has(_t,p){return p in _loadTs();},ownKeys(){return Reflect.ownKeys(_loadTs());},getOwnPropertyDescriptor(_t,p){return Object.getOwnPropertyDescriptor(_loadTs(),p);}});
 import path from "node:path";
 import {digest,hashObject} from "../snapshot.mjs";
 import {validateNativeExpression,validateNativeProgram} from "../native-language.mjs";
@@ -9,22 +13,68 @@ import {nativeGraphSchema} from "../native-program-codec.mjs";
 import {mapNativeExpressionGraph} from "../native-expression-graph.mjs";
 
 export const typescriptMigrationVersion="typescript-pinned-module-v4";
+export const typeScriptVersion=(()=>{try{return _tsRequire("typescript/package.json").version;}catch{return "unavailable";}})();
+export function typeScriptModuleSpecifiers(sf){
+  const out=[];
+  for(const st of sf.statements){
+    if((ts.isImportDeclaration(st)||ts.isExportDeclaration(st))&&st.moduleSpecifier&&ts.isStringLiteral(st.moduleSpecifier)){
+      out.push({text:st.moduleSpecifier.text,start:st.moduleSpecifier.getStart(sf),end:st.moduleSpecifier.getEnd()});
+    }
+  }
+  return out;
+}
+export function transpileTypeScriptClosure(source,errorMessage="Original closure transpilation failed"){
+  const js=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,
+    module:ts.ModuleKind.None,alwaysStrict:true},reportDiagnostics:true});
+  if(js.diagnostics?.some(d=>d.category===ts.DiagnosticCategory.Error))throw new Error(errorMessage);
+  return js.outputText;
+}
 export const isMigrationTypeScriptFile=file=>typeof file==="string"&&/\.(?:ts|mts|cts)$/.test(file)&&!/\.d\.(?:ts|mts|cts)$/.test(file);
 export class UnsupportedTypeScriptMigration extends Error{
   constructor(code,node){super(code);this.code=code;this.node=node;}
 }
 const reject=(code,node)=>{throw new UnsupportedTypeScriptMigration(code,node);};
 const contexts=new WeakMap(),workspaces=new WeakMap();
-const binary=new Map([
+let _binary;
+const getBinary=()=>(_binary??=new Map([
   [ts.SyntaxKind.PlusToken,"add"],[ts.SyntaxKind.MinusToken,"sub"],[ts.SyntaxKind.AsteriskToken,"mul"],
+  [ts.SyntaxKind.SlashToken,"int_div"],[ts.SyntaxKind.PercentToken,"int_rem"],
   [ts.SyntaxKind.LessThanToken,"lt"],[ts.SyntaxKind.LessThanEqualsToken,"lte"],
   [ts.SyntaxKind.GreaterThanToken,"gt"],[ts.SyntaxKind.GreaterThanEqualsToken,"gte"],
   [ts.SyntaxKind.EqualsEqualsEqualsToken,"eq"],[ts.SyntaxKind.ExclamationEqualsEqualsToken,"ne"],
   [ts.SyntaxKind.AmpersandAmpersandToken,"and"],[ts.SyntaxKind.BarBarToken,"or"]
-]);
-const typeOf=node=>node?.kind===ts.SyntaxKind.BigIntKeyword?"int":
+]));
+const typeOf=(node,safeInt=false)=>node?.kind===ts.SyntaxKind.BigIntKeyword?"int":
+  (safeInt&&node?.kind===ts.SyntaxKind.NumberKeyword)?"int":
   node?.kind===ts.SyntaxKind.BooleanKeyword?"bool":
   node?.kind===ts.SyntaxKind.StringKeyword?"text":undefined;
+const isJsNumberNode=node=>node?.kind===ts.SyntaxKind.NumberKeyword;
+function unwrapArrow(expr){
+  let e=expr;
+  while(e&&ts.isParenthesizedExpression(e))e=e.expression;
+  return e&&ts.isArrowFunction(e)?e:null;
+}
+function isTopLevelArrowDecl(d){
+  if(!ts.isVariableDeclaration(d)||!ts.isIdentifier(d.name)||!d.initializer)return false;
+  if(!ts.isVariableDeclarationList(d.parent)||(d.parent.flags&ts.NodeFlags.BlockScoped)!==ts.NodeFlags.Const)return false;
+  const st=d.parent.parent;
+  if(!ts.isVariableStatement(st)||!ts.isSourceFile(st.parent))return false;
+  if(st.modifiers?.some(m=>m.kind!==ts.SyntaxKind.ExportKeyword))return false;
+  return Boolean(unwrapArrow(d.initializer));
+}
+function topLevelFunctions(sf){
+  const out=[];
+  for(const st of sf.statements){
+    if(ts.isFunctionDeclaration(st))out.push(st);
+    else if(ts.isVariableStatement(st)&&(st.declarationList.flags&ts.NodeFlags.BlockScoped)===ts.NodeFlags.Const&&
+            !st.modifiers?.some(m=>m.kind!==ts.SyntaxKind.ExportKeyword)){
+      for(const d of st.declarationList.declarations){
+        if(ts.isIdentifier(d.name)&&d.initializer&&unwrapArrow(d.initializer))out.push(d);
+      }
+    }
+  }
+  return out;
+}
 const integer=value=>({op:"literal",type:"int",value:String(value)});
 const boolean=value=>({op:"literal",type:"bool",value});
 const text=value=>({op:"literal",type:"text",value});
@@ -75,7 +125,7 @@ export function parseTypeScriptMigration(source,file){
 // Reconstruct module resolution from the pinned compiler observations.
 // The virtual compiler host has no filesystem fallback, package discovery,
 // or ambient library lookup. Unobserved imports remain unresolved.
-export function createTypeScriptMigrationWorkspace(sources,{resolutions=[]}={}){
+export function createTypeScriptMigrationWorkspace(sources,{resolutions=[],safeNumberAsInt=false}={}){
   const files=new Map(),byPath=new Map(),logicalNames=new WeakMap(),ids=new Map(),byId=new Map();
   const templates=new Map(),constants=new Map(),active=new Set(),activeConstants=new Set();
   const normalize=f=>path.resolve("/__gs_pinned_migration__",f);
@@ -139,7 +189,7 @@ export function createTypeScriptMigrationWorkspace(sources,{resolutions=[]}={}){
     const route=[...result];cache.set(destination,route);return route;
   }
   let checker;
-  const workspace={files,ids,byId,templates,constants,active,activeConstants,
+  const workspace={files,ids,byId,templates,constants,active,activeConstants,safeNumberAsInt:Boolean(safeNumberAsInt),
     contains:sf=>logicalNames.has(sf),fileName:sf=>logicalNames.get(sf),exportRoute,
     bindings(){
       if(checker)return checker;
@@ -169,7 +219,7 @@ export function createTypeScriptMigrationWorkspace(sources,{resolutions=[]}={}){
   };
   for(const sf of files.values()){
     workspaces.set(sf,workspace);
-    for(const fn of sf.statements.filter(ts.isFunctionDeclaration)){
+    for(const fn of topLevelFunctions(sf)){
       const id="source"+ids.size;ids.set(fn,id);byId.set(id,fn);
     }
   }
@@ -182,7 +232,8 @@ function context(sf){
   let workspace=workspaces.get(sf);
   if(!workspace)workspace=createTypeScriptMigrationWorkspace(new Map([[sf.fileName,sf]]));
   const {ids,byId,templates,constants,active,activeConstants}=workspace;
-  const all=sf.statements.filter(ts.isFunctionDeclaration),names=new Map();
+  const safeInt=Boolean(workspace.safeNumberAsInt);
+  const all=topLevelFunctions(sf),names=new Map();
   for(const fn of all){
     const name=fn.name?.text;
     if(!names.has(name))names.set(name,[]);
@@ -244,9 +295,18 @@ function context(sf){
       return values.size===1?[...values][0]:undefined;
     }
     if(t.flags&ts.TypeFlags.BigIntLike)return "int";
+    if(safeInt&&(t.flags&ts.TypeFlags.NumberLike))return "int";
     if(t.flags&ts.TypeFlags.BooleanLike)return "bool";
     if(t.flags&ts.TypeFlags.StringLike)return "text";
     return undefined;
+  }
+  function isJsNumberType(node,observed){
+    if(!safeInt)return false;
+    if(node&&isJsNumberNode(node))return true;
+    const t=observed??(node?bindings().getTypeFromTypeNode(node):null);
+    if(!t)return false;
+    if(t.isUnion())return t.types.every(sub=>Boolean(sub.flags&ts.TypeFlags.NumberLike));
+    return Boolean(t.flags&ts.TypeFlags.NumberLike);
   }
   function recordCategory(t){
     // Only structural data types with source-local declarations. Other
@@ -303,7 +363,7 @@ function context(sf){
   }
   function signatureType(node,scope,{records=false}={}){
     if(!node)reject("explicit-exact-scalar-parameter-required",node);
-    const direct=typeOf(node);
+    const direct=typeOf(node,safeInt);
     if(direct)return direct;
     const observed=bindings().getTypeFromTypeNode(node);
     const result=scalarCategory(observed)??collectionCategory(node,scope);
@@ -335,12 +395,14 @@ function context(sf){
       scope.recordPaths.set(JSON.stringify([value.root,path]),{sourceIndex:value.root,path});
       return recordValue(observed,value.root,path);
     }
+    const jsNumber=type==="int"&&isJsNumberType(d.type,observed);
     const identity=JSON.stringify([value.root,path]);
     let p=scope.projections.get(identity);
     if(!p){
       if(scope.projections.size>=1024)reject("projection-field-budget",at);
-      p={sourceIndex:value.root,path,type,native:"slot"+scope.projections.size};
+      p={sourceIndex:value.root,path,type,native:"slot"+scope.projections.size,...(jsNumber?{jsNumber:true}:{})};
       scope.projections.set(identity,p);
+      if(jsNumber)scope.jsNumberSlots.add(p.native);
     }
     if(p.type!==type)reject("inconsistent-record-field-type",at);
     return variable(p.native,p.type);
@@ -432,6 +494,14 @@ function context(sf){
     if(depth>100)reject("translation-depth-budget",n);
     const next=x=>expression(x,env,scope,depth+1);
     if(ts.isParenthesizedExpression(n))return next(n.expression);
+    if(ts.isAsExpression(n)||ts.isSatisfiesExpression(n)){
+      const inner=next(n.expression);
+      if(n.type.kind===ts.SyntaxKind.TypeReference&&ts.isIdentifier(n.type.typeName)&&n.type.typeName.text==="const")return inner;
+      const target=signatureType(n.type,scope,{records:inner.type==="record"});
+      if(typeof target==="string"&&target===inner.type)return inner;
+      if(typeof target!=="string"&&inner.type==="record"&&bindings().isTypeAssignableTo(inner.observed,target.observed))return inner;
+      reject("unsupported-type-assertion",n);
+    }
     if(ts.isIdentifier(n)){
       const d=declaration(n,scope);
       if(env.has(d))return env.get(d);
@@ -446,8 +516,15 @@ function context(sf){
       if(ts.isVariableDeclaration(d))reject("uninitialized-or-unsupported-binding",n);
       reject("non-parameter-reference",n);
     }
-    if(ts.isPropertyAccessExpression(n)&&!n.questionDotToken)
+    if(ts.isPropertyAccessExpression(n)&&!n.questionDotToken){
+      if(safeInt&&n.name.text==="length"){
+        const target=next(n.expression);
+        if(target.type==="text")return operation("text_len",[target],n);
+        if(target.type==="ints")return operation("ints_len",[target],n);
+        return field(target,"length",scope,n);
+      }
       return field(next(n.expression),n.name.text,scope,n);
+    }
     if(ts.isElementAccessExpression(n)&&!n.questionDotToken&&ts.isStringLiteral(n.argumentExpression))
       return field(next(n.expression),n.argumentExpression.text,scope,n);
     if(ts.isArrayLiteralExpression(n)){
@@ -479,22 +556,82 @@ function context(sf){
       try{return integer(BigInt(n.getText(sf).slice(0,-1).replaceAll("_","")));}
       catch{reject("unsupported-bigint-literal",n);}
     }
+    if(safeInt&&ts.isNumericLiteral(n)){
+      const raw=n.text.replaceAll("_","");
+      if(/^\d+$/.test(raw)&&Number.isSafeInteger(Number(raw)))return integer(BigInt(raw));
+      reject("unsupported-non-safe-integer-literal",n);
+    }
     if(ts.isStringLiteral(n)||ts.isNoSubstitutionTemplateLiteral(n))return text(n.text);
     if(n.kind===ts.SyntaxKind.TrueKeyword)return boolean(true);
     if(n.kind===ts.SyntaxKind.FalseKeyword)return boolean(false);
+    if(ts.isTypeOfExpression(n)){
+      const inner=next(n.expression);
+      if(inner.type==="text")return text("string");
+      if(inner.type==="bool")return text("boolean");
+      if(inner.type==="record"||inner.type==="ints")return text("object");
+      if(inner.type==="int"){
+        if(!safeInt)return text("bigint");
+        if(inner.op==="var"&&!scope.jsNumberSlots?.has(inner.name))return text("bigint");
+        return text("number");
+      }
+      reject("unsupported-expression:TypeOfExpression",n);
+    }
     if(ts.isPrefixUnaryExpression(n)){
       const op=n.operator===ts.SyntaxKind.MinusToken?"neg":n.operator===ts.SyntaxKind.ExclamationToken?"not":undefined;
       if(!op)reject("unsupported-unary-operator",n);
-      return operation(op,[next(n.operand)],n);
+      const inner=next(n.operand);
+      if(op==="not"&&inner.type==="text")return operation("eq",[operation("text_len",[inner],n),integer(0n)],n);
+      if(op==="not"&&inner.type==="int")return operation("eq",[inner,integer(0n)],n);
+      return operation(op,[inner],n);
     }
     if(ts.isBinaryExpression(n)){
-      const op=binary.get(n.operatorToken.kind);
+      if(n.operatorToken.kind===ts.SyntaxKind.QuestionQuestionToken){
+        const lhs=next(n.left),rhs=next(n.right);
+        if(lhs.type===rhs.type&&["int","bool","text","ints"].includes(lhs.type))return lhs;
+        reject("unsupported-binary-operator",n.operatorToken);
+      }
+      const op=getBinary().get(n.operatorToken.kind);
       if(!op)reject("unsupported-binary-operator",n.operatorToken);
+      if(["lt","lte","gt","gte","eq","ne"].includes(op)){
+        const tryLengthExpr=node=>{
+          const u=ts.isParenthesizedExpression(node)?node.expression:node;
+          if(ts.isPropertyAccessExpression(u)&&!u.questionDotToken&&u.name.text==="length"){
+            const target=next(u.expression);
+            if(target.type==="text")return operation("text_len",[target],u);
+            if(target.type==="ints")return operation("ints_len",[target],u);
+          }
+          return null;
+        };
+        const tryNonNegIntLit=node=>{
+          const u=ts.isParenthesizedExpression(node)?node.expression:node;
+          if(!ts.isNumericLiteral(u))return null;
+          const raw=u.text.replaceAll("_","");
+          if(!/^\d+$/.test(raw))return null;
+          const num=Number(raw);
+          if(!Number.isSafeInteger(num)||num<0)return null;
+          return integer(BigInt(raw));
+        };
+        const ll=tryLengthExpr(n.left),rl=tryLengthExpr(n.right);
+        if(ll&&rl)return operation(op,[ll,rl],n);
+        if(ll){const rLit=tryNonNegIntLit(n.right);if(rLit)return operation(op,[ll,rLit],n);}
+        if(rl){const lLit=tryNonNegIntLit(n.left);if(lLit)return operation(op,[lLit,rl],n);}
+      }
       const args=[next(n.left),next(n.right)];
+      if(op==="int_div"||op==="int_rem"){
+        if(args.some(a=>a.type!=="int"))reject("unsupported-binary-operator",n.operatorToken);
+        if(safeInt&&args.some(a=>a.op==="var"&&scope.jsNumberSlots?.has(a.name)))reject("unsupported-binary-operator",n.operatorToken);
+      }
       return operation(op==="add"&&args.every(a=>a.type==="text")?"text_concat":op,args,n);
     }
-    if(ts.isConditionalExpression(n))
-      return operation("if",[next(n.condition),next(n.whenTrue),next(n.whenFalse)],n);
+    if(ts.isConditionalExpression(n)){
+      const rawCond=next(n.condition);
+      const cond=rawCond.type==="text"
+        ?operation("ne",[operation("text_len",[rawCond],n.condition),integer(0n)],n.condition)
+        :rawCond.type==="int"
+          ?operation("ne",[rawCond,integer(0n)],n.condition)
+          :rawCond;
+      return operation("if",[cond,next(n.whenTrue),next(n.whenFalse)],n);
+    }
     if(ts.isTemplateExpression(n)){
       let value=text(n.head.text);
       for(const span of n.templateSpans){
@@ -506,14 +643,155 @@ function context(sf){
       return value;
     }
     if(ts.isCallExpression(n)){
-      if(scope.initializer||!ts.isIdentifier(n.expression)||n.questionDotToken||n.typeArguments?.length)
+      if(scope.initializer||n.questionDotToken||n.typeArguments?.length)
         reject("unsupported-call-expression",n);
+      // Zero-rewrite string methods: s.startsWith(p), s.endsWith(p), s.slice(start?, end?)
+      // and pure integer Math.abs / Math.min / Math.max
+      if(ts.isPropertyAccessExpression(n.expression)&&!n.expression.questionDotToken){
+        const method=n.expression.name.text;
+        if(ts.isIdentifier(n.expression.expression)&&n.expression.expression.text==="Math"&&
+           (method==="abs"||method==="min"||method==="max"||method==="trunc"||method==="floor"||method==="ceil"||method==="round")){
+          let shadowed=false;
+          for(const d of env.keys())if(d.name?.text==="Math"){shadowed=true;break;}
+          if(!shadowed&&!names.has("Math")){
+            if(method==="abs"&&n.arguments.length===1){
+              const x=next(n.arguments[0]);
+              if(x.type==="int"){
+                return operation("if",[operation("lt",[x,integer(0n)],n),operation("neg",[x],n),x],n);
+              }
+            }else if((method==="trunc"||method==="floor"||method==="ceil"||method==="round")&&n.arguments.length===1){
+              const x=next(n.arguments[0]);
+              if(x.type==="int")return x;
+            }else if((method==="min"||method==="max")&&n.arguments.length>=1){
+              const vals=n.arguments.map(next);
+              if(vals.every(v=>v.type==="int")){
+                let acc=vals[0];
+                const cmp=method==="min"?"lte":"gte";
+                for(let i=1;i<vals.length;i++){
+                  acc=operation("if",[operation(cmp,[acc,vals[i]],n),acc,vals[i]],n);
+                }
+                return acc;
+              }
+            }
+          }
+        }
+        if(safeInt&&ts.isIdentifier(n.expression.expression)&&n.expression.expression.text==="Number"&&
+           (method==="isFinite"||method==="isInteger"||method==="isSafeInteger"||method==="isNaN")&&n.arguments.length===1){
+          let shadowed=false;
+          for(const d of env.keys())if(d.name?.text==="Number"){shadowed=true;break;}
+          if(!shadowed&&!names.has("Number")){
+            const x=next(n.arguments[0]);
+            if(x.type==="int")return boolean(method!=="isNaN");
+          }
+        }
+        if((method==="startsWith"||method==="endsWith")&&n.arguments.length===1){
+          const target=next(n.expression.expression);
+          const arg=next(n.arguments[0]);
+          if(target.type==="text"&&arg.type==="text"){
+            const tLen=operation("text_len",[target],n);
+            if(arg.op==="literal"&&arg.type==="text"&&arg.value.length<=64){
+              const lit=arg.value;
+              if(lit.length===0)return boolean(true);
+              const k=BigInt(lit.length);
+              let cond=operation("gte",[tLen,integer(k)],n);
+              for(let i=0;i<lit.length;i++){
+                const pos=method==="startsWith"?integer(BigInt(i)):operation("sub",[tLen,integer(k-BigInt(i))],n);
+                const ch=operation("eq",[operation("text_at",[target,pos],n),integer(BigInt(lit.charCodeAt(i)))],n);
+                cond=operation("and",[cond,ch],n);
+              }
+              return cond;
+            }
+            const aLen=operation("text_len",[arg],n);
+            const okLen=operation("gte",[tLen,aLen],n);
+            const slice=method==="startsWith"
+              ?operation("text_slice",[target,integer(0n),aLen],n)
+              :operation("text_slice",[target,operation("sub",[tLen,aLen],n),tLen],n);
+            return operation("and",[okLen,operation("eq",[slice,arg],n)],n);
+          }
+        }
+        if(method==="includes"&&n.arguments.length===1){
+          let arrNode=n.expression.expression;
+          while(ts.isParenthesizedExpression(arrNode))arrNode=arrNode.expression;
+          if(ts.isAsExpression(arrNode)||ts.isSatisfiesExpression(arrNode))arrNode=arrNode.expression;
+          if(ts.isCallExpression(arrNode)&&ts.isPropertyAccessExpression(arrNode.expression)&&
+             ts.isIdentifier(arrNode.expression.expression)&&arrNode.expression.expression.text==="Object"&&
+             arrNode.expression.name.text==="freeze"&&arrNode.arguments.length===1){
+            arrNode=arrNode.arguments[0];
+          }
+          if(ts.isArrayLiteralExpression(arrNode)&&!arrNode.elements.some(ts.isSpreadElement)){
+            const arg=next(n.arguments[0]);
+            if(["text","int","bool"].includes(arg.type)){
+              if(arrNode.elements.length===0)return boolean(false);
+              const elVals=arrNode.elements.map(next);
+              if(elVals.every(v=>v.type===arg.type)){
+                let acc=operation("eq",[arg,elVals[0]],n);
+                for(let i=1;i<elVals.length;i++)acc=operation("or",[acc,operation("eq",[arg,elVals[i]],n)],n);
+                return acc;
+              }
+            }
+          }
+        }
+        if(method==="slice"&&n.arguments.length>=1&&n.arguments.length<=2){
+          const parseSliceLiteral=arg=>{
+            let sign=1n,lit=arg;
+            if(ts.isPrefixUnaryExpression(arg)&&arg.operator===ts.SyntaxKind.MinusToken){sign=-1n;lit=arg.operand;}
+            if(!ts.isNumericLiteral(lit))return undefined;
+            const raw=lit.text.replaceAll("_","");
+            if(!/^\d+$/.test(raw))return undefined;
+            const num=Number(raw);
+            if(!Number.isSafeInteger(num))return undefined;
+            return sign*BigInt(raw);
+          };
+          const s0=parseSliceLiteral(n.arguments[0]);
+          const s1=n.arguments.length===2?parseSliceLiteral(n.arguments[1]):null;
+          if(s0!==undefined&&s1!==undefined){
+            const target=next(n.expression.expression);
+            if(target.type==="text"){
+              const tLen=operation("text_len",[target],n);
+              const lo=s0<0n?operation("sub",[tLen,integer(-s0)],n):integer(s0);
+              const hi=s1===null?tLen:(s1<0n?operation("sub",[tLen,integer(-s1)],n):integer(s1));
+              return operation("text_slice",[target,lo,hi],n);
+            }
+          }
+        }
+      }
+      if(!ts.isIdentifier(n.expression))
+        reject("unsupported-call-expression",n);
+      // Zero-rewrite length support: BigInt(s.length) -> text_len(s), BigInt(xs.length) -> ints_len(xs)
+      if(n.arguments.length===1&&["BigInt","Boolean","String","Number","isFinite","isNaN"].includes(n.expression.text)){
+        const fnName=n.expression.text;
+        let shadowed=false;
+        for(const d of env.keys())if(d.name?.text===fnName){shadowed=true;break;}
+        if(!shadowed&&!names.has(fnName)){
+          if(fnName==="BigInt"&&ts.isPropertyAccessExpression(n.arguments[0])&&!n.arguments[0].questionDotToken&&n.arguments[0].name.text==="length"){
+            const target=next(n.arguments[0].expression);
+            if(target.type==="text")return operation("text_len",[target],n);
+            if(target.type==="ints")return operation("ints_len",[target],n);
+          }
+          const arg=next(n.arguments[0]);
+          if(fnName==="Boolean"){
+            if(arg.type==="bool")return arg;
+            if(arg.type==="int")return operation("ne",[arg,integer(0n)],n);
+            if(arg.type==="text")return operation("ne",[operation("text_len",[arg],n),integer(0n)],n);
+          }else if(fnName==="String"){
+            if(arg.type==="text")return arg;
+          }else if(fnName==="BigInt"||(safeInt&&fnName==="Number")){
+            if(arg.type==="int")return arg;
+            if(arg.type==="bool")return operation("if",[arg,integer(1n),integer(0n)],n);
+          }else if(safeInt&&(fnName==="isFinite"||fnName==="isNaN")){
+            if(arg.type==="int")return boolean(fnName==="isFinite");
+          }
+        }
+      }
       const d=declaration(n.expression,scope);
       if(!ids.has(d))reject("call-outside-exact-module-closure",n);
       const owner=context(d.getSourceFile());
       owner.stableModuleBinding(d,n);
       const callee=owner.lowerFunction(d,n);
       const values=n.arguments.map(next);
+      while(values.length<callee.inputs.length&&callee.inputs[values.length]?.defaultExpr){
+        values.push(callee.inputs[values.length].defaultExpr);
+      }
       if(values.length!==callee.inputs.length||values.some((a,i)=>a.type!==callee.inputs[i].type))
         reject("native-type-or-expression-rejected:argument types",n);
       // A nested record may be read without reading any of its leaves.
@@ -531,7 +809,7 @@ function context(sf){
   }
   function scopeFor(initializer){
     let steps=0;
-    return {initializer,dependencies:new Set(),projections:new Map(),recordPaths:new Map(),work(node){
+    return {initializer,dependencies:new Set(),projections:new Map(),recordPaths:new Map(),jsNumberSlots:new Set(),work(node){
       if(++steps>10000)reject("translation-work-budget",node);
     }};
   }
@@ -558,40 +836,82 @@ function context(sf){
     if(templates.has(fn))return templates.get(fn);
     if(active.has(fn))reject("recursive-function-dependency",at);
     if(active.size>128)reject("translation-dependency-depth-budget",at);
-    if(!fn.name||!fn.body||fn.typeParameters?.length||fn.asteriskToken||
-       fn.modifiers?.some(m=>m.kind!==ts.SyntaxKind.ExportKeyword))
+    const isArrow=isTopLevelArrowDecl(fn);
+    const funcNode=isArrow?unwrapArrow(fn.initializer):fn;
+    if(!fn.name||!funcNode?.body||funcNode.typeParameters?.length||funcNode.asteriskToken||
+       (isArrow
+         ?funcNode.modifiers?.some(m=>m.kind===ts.SyntaxKind.AsyncKeyword)
+         :fn.modifiers?.some(m=>m.kind!==ts.SyntaxKind.ExportKeyword)))
       reject("unsupported-function-declaration",fn);
     if(names.get(fn.name.text).length!==1||declaration(fn.name)!==fn)
       reject("overloaded-or-redeclared-function",fn);
     if(fn.name.text==="eval"||fn.name.text==="arguments")reject("unsupported-strict-binding",fn);
     checkModuleDeclaration(fn);
     const env=new Map(),inputs=[],parameterNames=new Set(),scope=scopeFor();
-    for(const p of fn.parameters){
+    const parseDefaultLiteral=init=>{
+      let e=init;
+      while(e&&ts.isParenthesizedExpression(e))e=e.expression;
+      if(!e)return null;
+      if(e.kind===ts.SyntaxKind.TrueKeyword)return {type:"bool",jsNumber:false,expr:boolean(true),json:true};
+      if(e.kind===ts.SyntaxKind.FalseKeyword)return {type:"bool",jsNumber:false,expr:boolean(false),json:false};
+      if(ts.isStringLiteral(e)||ts.isNoSubstitutionTemplateLiteral(e)){
+        return {type:"text",jsNumber:false,expr:text(e.text),json:e.text};
+      }
+      let sign=1n,inner=e;
+      if(ts.isPrefixUnaryExpression(e)&&e.operator===ts.SyntaxKind.MinusToken){sign=-1n;inner=e.operand;}
+      else if(ts.isPrefixUnaryExpression(e)&&e.operator===ts.SyntaxKind.PlusToken){inner=e.operand;}
+      if(ts.isBigIntLiteral(inner)){
+        const raw=inner.text.replaceAll("_","").slice(0,-1);
+        const val=sign*BigInt(raw);
+        return {type:"int",jsNumber:false,expr:integer(val),json:{__bigint:val.toString()}};
+      }
+      if(safeInt&&ts.isNumericLiteral(inner)){
+        const raw=inner.text.replaceAll("_","");
+        if(/^\d+$/.test(raw)){
+          const num=Number(raw);
+          if(Number.isSafeInteger(num)){
+            const val=sign*BigInt(raw);
+            return {type:"int",jsNumber:true,expr:integer(val),json:Number(val)};
+          }
+        }
+      }
+      return null;
+    };
+    for(const p of funcNode.parameters){
       if(!ts.isIdentifier(p.name)||["this","eval","arguments"].includes(p.name.text)||
-         p.dotDotDotToken||p.questionToken||p.initializer||p.modifiers?.length)
+         p.dotDotDotToken||p.questionToken||p.modifiers?.length)
         reject("unsupported-parameter",p);
-      const name=p.name.text,shape=signatureType(p.type,scope,{records:true}),sourceIndex=inputs.length;
+      const def=p.initializer?parseDefaultLiteral(p.initializer):null;
+      if(p.initializer&&!def)reject("unsupported-parameter",p);
+      const name=p.name.text;
+      const shape=p.type?signatureType(p.type,scope,{records:true}):(def?def.type:reject("explicit-exact-scalar-parameter-required",p));
+      if(def&&(typeof shape!=="string"||shape!==def.type))reject("unsupported-parameter",p);
+      const sourceIndex=inputs.length;
       if(parameterNames.has(name)||declaration(p.name)!==p)reject("duplicate-parameter",p);
       parameterNames.add(name);
       if(typeof shape==="string"){
+        const jsNumber=shape==="int"&&(p.type?isJsNumberType(p.type):Boolean(def?.jsNumber));
         const native="slot"+scope.projections.size;
-        const slot={sourceIndex,path:[],native,type:shape};
+        const slot={sourceIndex,path:[],native,type:shape,...(jsNumber?{jsNumber:true}:{}),...(def?{defaultValue:def.json}:{})};
         scope.projections.set(JSON.stringify([sourceIndex,[]]),slot);
-        env.set(p,variable(native,shape));inputs.push({source:name,type:shape});
+        if(jsNumber)scope.jsNumberSlots.add(native);
+        env.set(p,variable(native,shape));inputs.push({source:name,type:shape,...(jsNumber?{jsNumber:true}:{}),...(def?{defaultValue:def.json,defaultExpr:def.expr}:{})});
       }else{
         env.set(p,recordValue(shape.observed,sourceIndex,[]));
         inputs.push({source:name,type:"record"});
       }
     }
-    let resultType=fn.type?signatureType(fn.type,scope):undefined;
+    let resultType=funcNode.type?signatureType(funcNode.type,scope):undefined;
+    const resultJsNumber=resultType==="int"&&isJsNumberType(funcNode.type);
     active.add(fn);
     try{
       // Analyze forward so block scope and temporal dead zones follow the
       // original source. Compose the resulting return graph backwards.
       // Each local initializer has one typed DAG root, not substituted text.
-      function block(statements,outer,depth=0){
+      function block(statements,outer,outerMutable=new Set(),depth=0){
         if(depth>100)reject("translation-depth-budget",fn);
-        const env=new Map(outer),records=[],localNames=new Set();
+        const env=new Map(outer),mutable=new Set(outerMutable),records=[],localNames=new Set();
+        let alwaysReturns=false;
         for(const n of statements)if(ts.isVariableStatement(n)){
           for(const d of n.declarationList.declarations)for(const id of localBindings(d.name)){
             const name=id.text;
@@ -599,18 +919,48 @@ function context(sf){
             localNames.add(name);
           }
         }
-        const branch=s=>ts.isBlock(s)?block(s.statements,env,depth+1):block([s],env,depth+1);
+        const branch=(s,e,m)=>ts.isBlock(s)?block(s.statements,e,m,depth+1):block([s],e,m,depth+1);
         for(const n of statements){
           scope.work(n);
           if(ts.isVariableStatement(n)){
-            if(n.modifiers?.length||(n.declarationList.flags&ts.NodeFlags.BlockScoped)!==ts.NodeFlags.Const)
+            const scoped=n.declarationList.flags&ts.NodeFlags.BlockScoped;
+            const isConst=scoped===ts.NodeFlags.Const;
+            const isLet=scoped===ts.NodeFlags.Let;
+            if(n.modifiers?.length||(!isConst&&!isLet))
               reject("unsupported-local-variable",n);
             for(const d of n.declarationList.declarations){
               scope.work(d);
               if(!d.initializer)reject("unsupported-local-binding",d);
               const value=annotation(d,expression(d.initializer,env,scope),scope);
               bindLocal(d.name,d,value,env,scope);
+              if(isLet){
+                if(!ts.isIdentifier(d.name)||value.type==="record")reject("unsupported-local-variable",d);
+                mutable.add(d);
+              }
             }
+          }else if(ts.isExpressionStatement(n)&&ts.isBinaryExpression(n.expression)&&ts.isIdentifier(n.expression.left)){
+            const opKind=n.expression.operatorToken.kind;
+            if(![ts.SyntaxKind.EqualsToken,ts.SyntaxKind.PlusEqualsToken,
+                 ts.SyntaxKind.MinusEqualsToken,ts.SyntaxKind.AsteriskEqualsToken].includes(opKind))
+              reject("unsupported-statement:ExpressionStatement",n);
+            const targetDecl=declaration(n.expression.left,scope);
+            if(!mutable.has(targetDecl)||!env.has(targetDecl))
+              reject("unsupported-statement:ExpressionStatement",n);
+            const cur=env.get(targetDecl);
+            const rhs=expression(n.expression.right,env,scope);
+            let nextVal;
+            if(opKind===ts.SyntaxKind.EqualsToken){
+              if(rhs.type!==cur.type||rhs.type==="record")reject("native-type-or-expression-rejected:assignment type",n);
+              nextVal=rhs;
+            }else if(opKind===ts.SyntaxKind.PlusEqualsToken){
+              nextVal=operation(cur.type==="text"&&rhs.type==="text"?"text_concat":"add",[cur,rhs],n);
+            }else if(opKind===ts.SyntaxKind.MinusEqualsToken){
+              nextVal=operation("sub",[cur,rhs],n);
+            }else{
+              nextVal=operation("mul",[cur,rhs],n);
+            }
+            if(nextVal.type!==cur.type)reject("native-type-or-expression-rejected:assignment type",n);
+            env.set(targetDecl,nextVal);
           }else if(ts.isReturnStatement(n)){
             if(!n.expression)reject("missing-return-value",n);
             const value=expression(n.expression,env,scope);
@@ -618,15 +968,78 @@ function context(sf){
             resultType??=value.type;
             if(value.type!==resultType)reject("native-type-or-expression-rejected:return type",n);
             records.push({kind:"return",value,node:n});
+            alwaysReturns=true;
           }else if(ts.isIfStatement(n)){
-            const condition=expression(n.expression,env,scope);
+            const rawCond=expression(n.expression,env,scope);
+            const condition=rawCond.type==="text"
+              ?operation("ne",[operation("text_len",[rawCond],n.expression),integer(0n)],n.expression)
+              :rawCond.type==="int"
+                ?operation("ne",[rawCond,integer(0n)],n.expression)
+                :rawCond;
             if(condition.type!=="bool")reject("native-type-or-expression-rejected:condition type",n.expression);
-            records.push({kind:"if",condition,yes:branch(n.thenStatement),
-              no:n.elseStatement?branch(n.elseStatement):[],node:n});
-          }else if(ts.isBlock(n))records.push({kind:"block",body:branch(n),node:n});
-          else reject("unsupported-statement:"+ts.SyntaxKind[n.kind],n);
+            const yesRes=branch(n.thenStatement,env,mutable);
+            const noRes=n.elseStatement?branch(n.elseStatement,env,mutable):{records:[],env:new Map(env),alwaysReturns:false};
+            records.push({kind:"if",condition,yes:yesRes.records,no:noRes.records,node:n});
+            if(yesRes.alwaysReturns&&noRes.alwaysReturns){
+              alwaysReturns=true;
+            }else if(yesRes.alwaysReturns){
+              for(const d of mutable)if(noRes.env.has(d))env.set(d,noRes.env.get(d));
+            }else if(noRes.alwaysReturns){
+              for(const d of mutable)if(yesRes.env.has(d))env.set(d,yesRes.env.get(d));
+            }else{
+              for(const d of mutable){
+                const yv=yesRes.env.get(d),nv=noRes.env.get(d);
+                if(yv!==nv)env.set(d,operation("if",[condition,yv,nv],n));
+              }
+            }
+          }else if(ts.isSwitchStatement(n)){
+            const disc=expression(n.expression,env,scope);
+            if(!["text","int","bool"].includes(disc.type))reject("unsupported-statement:SwitchStatement",n);
+            const groups=[];
+            let pending=[];
+            let defaultClause=null;
+            for(const clause of n.caseBlock.clauses){
+              if(ts.isDefaultClause(clause)){
+                if(defaultClause)reject("unsupported-statement:SwitchStatement",clause);
+                defaultClause={cases:pending,statements:clause.statements,node:clause};
+                pending=[];
+              }else{
+                const cv=expression(clause.expression,env,scope);
+                if(cv.type!==disc.type)reject("native-type-or-expression-rejected:switch case type",clause.expression);
+                pending.push(cv);
+                if(clause.statements.length>0){
+                  groups.push({cases:pending,statements:clause.statements,node:clause});
+                  pending=[];
+                }
+              }
+            }
+            if(pending.length>0)reject("unsupported-statement:SwitchStatement",n);
+            let tailRecords=[];
+            let tailAlways=false;
+            if(defaultClause){
+              const dRes=block(defaultClause.statements,env,mutable,depth+1);
+              if(!dRes.alwaysReturns)reject("unsupported-statement:SwitchStatement",defaultClause.node);
+              tailRecords=dRes.records;
+              tailAlways=true;
+            }
+            for(let i=groups.length-1;i>=0;i--){
+              const g=groups[i];
+              const gRes=block(g.statements,env,mutable,depth+1);
+              if(!gRes.alwaysReturns)reject("unsupported-statement:SwitchStatement",g.node);
+              let cond=operation("eq",[disc,g.cases[0]],g.node);
+              for(let j=1;j<g.cases.length;j++)cond=operation("or",[cond,operation("eq",[disc,g.cases[j]],g.node)],g.node);
+              tailRecords=[{kind:"if",condition:cond,yes:gRes.records,no:tailRecords,node:g.node}];
+            }
+            for(const r of tailRecords)records.push(r);
+            if(tailAlways)alwaysReturns=true;
+          }else if(ts.isBlock(n)){
+            const sub=block(n.statements,env,mutable,depth+1);
+            records.push({kind:"block",body:sub.records,node:n});
+            for(const d of mutable)if(sub.env.has(d))env.set(d,sub.env.get(d));
+            if(sub.alwaysReturns)alwaysReturns=true;
+          }else reject("unsupported-statement:"+ts.SyntaxKind[n.kind],n);
         }
-        return records;
+        return {records,env,alwaysReturns};
       }
       function returns(records,fallback){
         let out=fallback;
@@ -643,8 +1056,17 @@ function context(sf){
         }
         return out;
       }
-      const body=returns(block(fn.body.statements,env),null);
-      if(body===null)reject("not-all-paths-return",fn);
+      let body;
+      if(ts.isBlock(funcNode.body)){
+        body=returns(block(funcNode.body.statements,env).records,null);
+        if(body===null)reject("not-all-paths-return",fn);
+      }else{
+        const val=expression(funcNode.body,env,scope);
+        if(val.type==="record")reject("record-result-not-modeled",funcNode.body);
+        resultType??=val.type;
+        if(val.type!==resultType)reject("native-type-or-expression-rejected:return type",funcNode.body);
+        body=val;
+      }
       // Flatten only observed data fields, in canonical source-argument
       // and lexical path order. Retain all ordinary scalar arguments for
       // ABI compatibility. The host layout remains separate from the GS DAG.
@@ -656,7 +1078,7 @@ function context(sf){
         e.op==="var"?{...e,name:names.get(e.name)}:args?{...e,args}:e);
       const recordPaths=[...scope.recordPaths.values()].sort((a,b)=>
         a.sourceIndex-b.sourceIndex||comparePath(a.path,b.path));
-      const result={inputs,parameters,recordPaths,resultType,body:canonicalBody,dependencies:scope.dependencies};
+      const result={inputs,parameters,recordPaths,resultType,resultJsNumber,body:canonicalBody,dependencies:scope.dependencies};
       templates.set(fn,result);
       return result;
     }finally{active.delete(fn);}
@@ -677,7 +1099,7 @@ function context(sf){
       a.getStart(sourceOf(a))-b.getStart(sourceOf(b)));
     const multiFile=declarations.some(d=>sourceOf(d)!==sf);
     const sourceDependencies=declarations.filter(d=>d!==root).map(d=>({
-      kind:ts.isFunctionDeclaration(d)?"function":isTypeDeclaration(d)?"type":
+      kind:(ts.isFunctionDeclaration(d)||isTopLevelArrowDecl(d))?"function":isTypeDeclaration(d)?"type":
         ts.isImportDeclaration(d)||ts.isExportDeclaration(d)?"module-binding":"constant",
       ...migrationDeclaration(sourceOf(d),d),...(multiFile?{file:fileOf(d)}:{})
     }));
@@ -720,15 +1142,15 @@ function context(sf){
     try{program=validateNativeProgram({schema:nativeGraphSchema,functions});}
     catch(error){reject("native-type-or-expression-rejected:"+error.message,root);}
     const structured=entry.inputs.some(p=>p.type==="record");
-    const parameters=entry.parameters.map(({source,native,type,path,sourceIndex})=>({
-      source,native,type,...(structured?{sourceIndex,path}:{})
+    const parameters=entry.parameters.map(({source,native,type,path,sourceIndex,jsNumber,defaultValue})=>({
+      source,native,type,...(jsNumber?{jsNumber:true}:{}),...(defaultValue!==undefined?{defaultValue}:{}),...(structured?{sourceIndex,path}:{})
     }));
-    const inputParameters=structured?entry.inputs.map((p,i)=>({...p,
-      fields:parameters.filter(q=>q.sourceIndex===i).map(({native,type,path})=>({native,type,path})),
+    const inputParameters=structured?entry.inputs.map(({defaultExpr,...p},i)=>({...p,
+      fields:parameters.filter(q=>q.sourceIndex===i).map(({native,type,path,jsNumber,defaultValue})=>({native,type,path,...(jsNumber?{jsNumber:true}:{}),...(defaultValue!==undefined?{defaultValue}:{})})),
       ...(p.type==="record"?{records:entry.recordPaths.filter(q=>q.sourceIndex===i).map(q=>q.path)}:{})
     })):undefined;
     return {program,parameters,...(structured?{inputParameters}:{}),
-      resultType:entry.resultType,declarations,sourceDependencies,closureHash,...(sourceFiles?{sourceFiles}:{})};
+      resultType:entry.resultType,...(entry.resultJsNumber?{resultJsNumber:true}:{}),declarations,sourceDependencies,closureHash,...(sourceFiles?{sourceFiles}:{})};
   }
   const result={index,lower,lowerFunction,lowerConstant,stableModuleBinding,
     resolveRuntime:node=>resolvedSymbol(node)?.declarations?.[0]};contexts.set(sf,result);return result;

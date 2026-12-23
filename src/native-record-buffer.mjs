@@ -4,15 +4,21 @@
 // only the final collection is observable. This is an explicit physical
 // projection, not a change to the unbounded mathematical language.
 import {validateNativeProgram,nativeFunctionTotal,nativeArguments} from "./native-language.mjs";
-import {nativeRecordFields,nativeSequenceElementType,isNativeGenericSequenceType,nativeChoiceCases,nativeCollectionStorage,nativeSequenceValue,variant} from "./native-values.mjs";
+import {nativeRecordFields,nativeSequenceElementType,isNativeGenericSequenceType,nativeWordPrimitives,nativeChoiceCases,nativeCollectionStorage,nativeSequenceValue,variant} from "./native-values.mjs";
 import {nativeDefaultExpression} from "./native-constructive.mjs";
 import {typedRecordCoordinate,typedRecordCoordinates} from "./native-value-coordinates.mjs";
 import {nativeSequenceBuilderPlan} from "./native-append.mjs";
 import {canonical} from "./snapshot.mjs";
 
 import {shareNativeExpressionRoots,mapNativeExpressionGraph,nativeExpressionObjectHash} from "./native-expression-graph.mjs";
+import {nativeLazyOperators} from "./native-semantics.mjs";
 
+import {ownedCaptureDemandIndex,ownedCaptureGuard} from "./native-record-demand.mjs";
+import {specializeNativeRecordContinuations} from "./native-record-continuations.mjs";
+import {specializeNativeRecordConstants} from "./native-record-constants.mjs";
 import {compileRecordMachine} from "./native-record-machine.mjs";
+import {projectNativeRecordInternalCrypto} from "./native-record-crypto-machine.mjs";
+import {projectNativeRecordInternalVector} from "./native-record-vector-machine.mjs";
 import {nativeFunctions as storageLaws} from "./generated/native-storage.mjs";
 const fail=m=>{throw new Error("GS record buffer: "+m);};
 const SAFE=9007199254740991n,MIN=-(1n<<63n),MAX=(1n<<63n)-1n;
@@ -105,56 +111,150 @@ function domain(lo,hi){
 // the scalar graph. The original sequence must not escape that expression,
 // and its demand must hold on every lazy alternative. This is a
 // deliberately sufficient ownership cut, not a restriction on GS source.
-const scalarCuts=new WeakMap();
-export function nativeOwnedScalarCut(fn){
-  if(!fn||!["int","bool"].includes(fn.resultType)||fn.parameters.filter(p=>p.type==="ints").length!==1)return;
-  if(scalarCuts.has(fn))return scalarCuts.get(fn);
+const scalarCuts=new WeakMap(),stateCuts=new WeakMap();
+// Alpha-normalized expression identity and exact argument bindings are
+// shared by producer grouping and old-version observation grouping.
+function ownedExpressionIdentity(expression){
+  const bindings=[],positions=new Map();
+  const shape=shareNativeExpressionRoots(mapNativeExpressionGraph([expression],(node,args)=>{
+    if(node.op==="var"){
+      if(!positions.has(node.name)){positions.set(node.name,bindings.length);bindings.push(node.name);}
+      return {...node,name:"v"+positions.get(node.name)};
+    }
+    return args?{...node,args}:node;
+  }))[0];
+  return {shape,bindings:Object.freeze(bindings)};
+}
+// Find the one maximal private version observed through scalar helpers. A
+// state consumer can be a write chain as well as a conditional. Traverse the
+// canonical DAG at most twice per node (outside/inside a candidate); avoid
+// pairwise ancestor walks or copying any collection to discover ownership.
+function stateVersionProducer(root){
+  const candidates=new Set(),seen=new Set(),pending=[root];
+  while(pending.length){
+    const node=pending.pop();if(seen.has(node))continue;seen.add(node);
+    if(node.op==="call"&&["int","bool"].includes(node.type))
+      for(const arg of node.args)if(arg.type==="ints"&&arg.op!=="var")candidates.add(arg);
+    pending.push(...(node.args??[]));
+  }
+  if(!candidates.size)return;
+  const shadowed=new Set(),visited=[new Set(),new Set()],work=[[root,false]];
+  while(work.length){
+    const [node,inside]=work.pop(),index=inside?1:0;
+    if(visited[index].has(node))continue;visited[index].add(node);
+    const candidate=candidates.has(node);
+    if(inside&&candidate)shadowed.add(node);
+    for(const arg of node.args??[])work.push([arg,inside||candidate]);
+  }
+  const maximal=[...candidates].filter(node=>!shadowed.has(node));
+  return maximal.length===1?maximal[0]:undefined;
+}
+function nativeOwnedVersionCut(fn,stateResult=false){
+  if(!fn||(stateResult?fn.resultType!=="ints"||fn.parameters[0]?.type!=="ints":
+    !["int","bool"].includes(fn.resultType)||fn.parameters.filter(p=>p.type==="ints").length!==1))return;
+  const cache=stateResult?stateCuts:scalarCuts;
+  if(cache.has(fn))return cache.get(fn);
   const root=shareNativeExpressionRoots([fn.body])[0],array=fn.parameters.find(p=>p.type==="ints"),
-    seen=new Set(),pending=[root];
-  let producer,valid=true;
+    seen=new Set(),pending=stateResult?[]:[root];
+  let producer=stateResult?stateVersionProducer(root):undefined,valid=true;
   while(pending.length&&valid){
     const e=pending.pop();
     if(seen.has(e))continue;seen.add(e);
     if(e.type==="ints"){
-      if(e.op==="var"||producer&&producer!==e){valid=false;break;}
-      producer=e;continue;
+      if(e.op==="var"){
+        if(e.name!==array.name)valid=false;
+      }else if(producer&&producer!==e)valid=false;
+      else producer=e;
+      continue;
     }
     pending.push(...(e.args??[]));
   }
-  // Hoisting is justified only if every execution of the scalar
-  // expression demands this producer. Both arms of an if can establish
-  // the same demand, but an optional short-circuit arm alone cannot.
-  const mandatory=valid&&producer&&mapNativeExpressionGraph([root],(node,args)=>{
-    if(node===producer)return true;
-    if(node.op==="if")return args[0]||args[1]&&args[2];
-    if(node.op==="and"||node.op==="or")return args[0];
-    return args?.some(Boolean)??false;
-  })[0];
+  // Preserve all previously admitted projections. The new state cut repairs
+  // helper calls that previously required a named physical region; it does
+  // not rewrite already-supported direct element observations.
+  if(stateResult&&!producer)return;
+  // An immutable input can die as a collection even when its scalar
+  // observations remain live. Cut maximal old-only scalar subgraphs
+  // into machine locals; no copy of the old collection is required.
+  const captures=[],captured=new Map(),flags=new Map();
+  if(valid&&producer){
+    mapNativeExpressionGraph([root],(node,args)=>{
+      const flag=node===producer?2:node.type==="ints"&&node.op==="var"&&node.name===array.name?1:
+        (args??[]).reduce((n,v)=>n|v,0);
+      flags.set(node,flag);return flag;
+    });
+    const names=new Set(fn.parameters.map(p=>p.name));
+    for(const node of flags.keys())if(node.op==="var")names.add(node.name);
+    const visited=new Set(),work=[root];
+    while(work.length&&valid){
+      const node=work.pop();
+      if(visited.has(node)||node===producer)continue;
+      visited.add(node);
+      if(flags.get(node)===1&&["int","bool"].includes(node.type)){
+        let name="gs_old_"+captures.length;
+        while(names.has(name))name+="_";
+        names.add(name);
+        const variable=Object.freeze({op:"var",type:node.type,name});
+        captured.set(node,variable);captures.push(Object.freeze({expression:node,variable,...ownedExpressionIdentity(node)}));
+        continue;
+      }
+      if(node.type==="ints"&&(!stateResult||node.op==="var"&&node.name===array.name)){valid=false;break;}
+      const args=node.args??[];
+      for(let i=args.length-1;i>=0;i--)work.push(args[i]);
+    }
+  }
+  // The producer itself must be demanded. Old observations may be
+  // mandatory or have an exact demand guard over the old state.
+  // Demand bits follow the canonical lazy operator selection laws.
+  const required=new Map([[producer,1n],...captures.map(({expression},i)=>[expression,1n<<BigInt(i+1)])]);
+  const mandatory=valid&&producer?mapNativeExpressionGraph([root],(node,args)=>{
+    // A producer is an opaque version boundary. A captured scalar is not:
+    // evaluating it also demands its eager descendants. Retain those demand
+    // bits so overlapping old observations already forced by another capture
+    // are not mistaken for optional post-transition reads. Lazy alternatives
+    // still intersect, rather than hoisting a read from an unselected branch.
+    if(node===producer)return 1n;
+    const own=required.get(node)??0n;
+    if(!args?.length)return own;
+    const selection=nativeLazyOperators[node.op];
+    if(selection)return own|args[0]|(args[selection[0]]&args[selection[1]]);
+    return args.reduce((n,v)=>n|v,own);
+  })[0]:0n;
+  let demandIndex;
+  if(mandatory&1n)for(let i=0;i<captures.length;i++){
+    if(mandatory&(1n<<BigInt(i+1)))continue;
+    demandIndex??=ownedCaptureDemandIndex(root,producer,captured,flags);
+    const {expression,variable}=captures[i],
+      guard=ownedCaptureGuard(root,expression,demandIndex,flags);
+    if(!guard){valid=false;break;}
+    const guarded=shareNativeExpressionRoots([{op:"if",type:expression.type,args:[
+      guard,expression,{op:"literal",type:expression.type,value:expression.type==="bool"?false:"0"}]}])[0];
+    captures[i]=Object.freeze({expression:guarded,variable,...ownedExpressionIdentity(guarded),guarded:true});
+  }
   let cut;
-  if(mandatory){
+  if(valid&&(mandatory&1n)){
     // All consumer reads now refer to the post-transition region.
     // Keep the original typed producer and source semantic identity.
     const variable=Object.freeze({op:"var",type:"ints",name:array.name});
     const consumer=mapNativeExpressionGraph([root],(node,args)=>{
       if(node===producer)return variable;
+      if(captured.has(node))return captured.get(node);
       return args?Object.freeze({...node,args:Object.freeze(args)}):node;
     })[0];
     // A second execution-only identity names argument positions rather
     // than source names. Distinct component declarations can share a
     // producer exactly when this shape and all actual bindings agree.
-    const bindings=[],positions=new Map();
-    const shape=shareNativeExpressionRoots(mapNativeExpressionGraph([producer],(node,args)=>{
-      if(node.op==="var"){
-        if(!positions.has(node.name)){positions.set(node.name,bindings.length);bindings.push(node.name);}
-        return {...node,name:"v"+positions.get(node.name)};
-      }
-      return args?{...node,args}:node;
-    }))[0];
-    cut=Object.freeze({producer,consumer,shape,bindings:Object.freeze(bindings)});
+    cut=Object.freeze({producer,consumer,...ownedExpressionIdentity(producer),captures:Object.freeze(captures)});
   }
-  if(Object.isFrozen(fn))scalarCuts.set(fn,cut);
+  if(Object.isFrozen(fn))cache.set(fn,cut);
   return cut;
 }
+export function nativeOwnedScalarCut(fn){return nativeOwnedVersionCut(fn);}
+// A state consumer may observe a private produced version through ordinary
+// scalar helpers and then return or advance it. The producer must be demanded
+// on every lazy path. Old collections cannot escape; surviving old scalar
+// observations use the same exact guarded captures as scalar consumers.
+export function nativeOwnedStateCut(fn){return nativeOwnedVersionCut(fn,true);}
 // Preserve the record compiler API while all physical projections share the same coordinates.
 export {typedRecordCoordinate,typedRecordCoordinates};
 function defaultTypedLayout(coordinates){
@@ -192,7 +292,16 @@ function recordAddressEvidence(layout,maxRecords){
       return {end:Number(end),slack:Number(slack)};
     })});
 }
-export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0,maximumRecords,collectionDomains={},entryDomains={},materialize=false,fuseStreams=true,specialize=true,preciseDomains=false,wordABI=false,target="wasm",registerAllocation=true,ownedScalarEntries=false,relocatable=false,multiRegion=false,growMemory=false}={}){
+export function compileNativeRecordBuffer(input,options={}){
+  try{return compileRecordBufferProjection(input,options);}
+  catch(error){
+    if(!String(error.message).startsWith("GS record buffer: old collection version escapes physical projection"))throw error;
+    const projection=specializeNativeRecordContinuations(validateNativeProgram(input));
+    if(!projection.cuts.length)throw error;
+    return compileRecordBufferProjection(input,options,projection.program);
+  }
+}
+function compileRecordBufferProjection(input,{fields,entries,minimumRecords=0,maximumRecords,collectionDomains={},entryDomains={},materialize=false,fuseStreams=true,specialize=true,preciseDomains=false,wordABI=false,target="wasm",registerAllocation=true,ownedScalarEntries=false,relocatable=false,multiRegion=false,growMemory=false,cryptoAcceleration="auto",memoryChecks="checked",vectorization="scalar",loopFusion=true}={},executionProgram){
   if(!["wasm","x86_64-sysv"].includes(target))fail("unknown physical record target");
   const growOutput=growMemory===true&&materialize,
     growWorkspace=growMemory&&typeof growMemory==="object"&&!Array.isArray(growMemory)?
@@ -204,10 +313,13 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
      ownedScalarEntries||wordABI||minimumRecords!==maximumRecords||
      !Number.isSafeInteger(growCommit)||growCommit<growWorkspace||growCommit>minimumRecords))))
     fail("invalid growing memory projection");
+  if(!["auto","scalar"].includes(cryptoAcceleration))fail("invalid crypto acceleration selection");
   if(![false,true,"parts","consume"].includes(ownedScalarEntries))fail("invalid owned scalar projection");
   if(multiRegion&&(!relocatable||ownedScalarEntries))fail("multi-region projection requires explicit independent region bindings");
-  const program=validateNativeProgram(input);
-  const selectedFunctions=program.functions.filter(fn=>!entries||entries.includes(fn.name)),
+  const sourceProgram=validateNativeProgram(input),constantRegions=specializeNativeRecordConstants(executionProgram??sourceProgram),
+    program=constantRegions.program;
+  const originalFunctionNames=executionProgram?new Set(sourceProgram.functions.map(fn=>fn.name)):undefined,
+    selectedFunctions=program.functions.filter(fn=>(!originalFunctionNames||originalFunctionNames.has(fn.name))&&(!entries||entries.includes(fn.name))),
     collectionType=t=>t==="text"||nativeSequenceElementType(t)!==undefined;
   if(materialize&&(!entries?.length||ownedScalarEntries||wordABI||selectedFunctions.some(fn=>!collectionType(fn.resultType))))
     fail("materialization entries must return collections");
@@ -227,6 +339,12 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
   if(materialize&&!typedLayout)fail("materialization needs a typed input region");
   const regionType=type=>type===typedLayout?.type||!materialize&&type==="ints";
   const layout=checkedLayout(fields),stride=layout.fields.length;
+  const internalWordMap=target==="x86_64-sysv"&&
+    relocatable&&multiRegion&&!materialize&&!typedLayout&&!ownedScalarEntries&&
+    layout.recordBytes===4&&stride===1&&layout.fields[0].kind==="u32"&&
+    layout.fields[0].base===0&&layout.fields[0].offset===0&&layout.fields[0].stride===4;
+  const internalCrypto=internalWordMap&&cryptoAcceleration==="auto",
+    internalVector=internalWordMap&&vectorization!=="scalar";
   if(typedLayout)checkTypedCoordinates(typedLayout.coordinates,layout);
   if(!Number.isSafeInteger(minimumRecords)||minimumRecords<0||minimumRecords>4294967295)fail("invalid minimum record count");
   const maxRecords=recordLimit(layout,maximumRecords);
@@ -273,6 +391,15 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
   // capacity. Check the concrete layout at the monotone upper end using
   // exact arithmetic; the public wrapper admits that capacity.
   const addressEvidence=recordAddressEvidence(layout,maxRecords);
+  if(!["checked","admitted"].includes(memoryChecks))fail("invalid physical memory check selection");
+  if(!["scalar","avx2","auto"].includes(vectorization)||typeof loopFusion!=="boolean")
+    fail("invalid vectorization selection");
+  // Flat collection indices have a logical admission (or a proved
+  // minimum extent). All coordinates are then bounded by the public
+  // region wrapper and field-slack law, including relocation.
+  // Nested spans and materialized output retain physical checks.
+  const admittedFields=target==="x86_64-sysv"&&memoryChecks==="admitted"&&!typedLayout&&!materialize;
+  const admittedAccess=f=>admittedFields?[{admittedField:{offset:f.offset,bytes:f.bytes}}]:[];
   const machine=(lo,hi)=>!specialize?"i64":unsigned32(lo,hi)?"u32":signed32(lo,hi)?"s32":"i64";
   const wasmType=rep=>rep==="i64"?I64:I32;
   const regionCount=fn=>multiRegion?fn.parameters.filter(p=>regionType(p.type)).length:1;
@@ -289,7 +416,7 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
     if(lo<MIN||hi>MAX)fail("integer expression exceeds exact i64 range");
     return {code,lo,hi,type,rep};
   }
-  const truth=code=>value(code,0n,1n,"bool");
+  const truth=(code,lo=0n,hi=1n)=>value(code,lo,hi,"bool");
   function cast(v,rep){
     if(v.rep===rep||v.rep!=="i64"&&rep!=="i64")return v.code;
     return [...v.code,rep==="i64"?(v.rep==="s32"?0xac:0xad):0xa7];
@@ -304,6 +431,7 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
   const compiled=[],cache=new Map(),active=new Set(),codePool=new Map(),typedSteps=new Map(),boundedSteps=new Map();
   const stats={specializations:0,narrowParameters:0,narrowResults:0,narrowArithmetic:0,narrowComparisons:0,
     directFieldAccesses:0,identityLoopExits:0,sharedScalarReads:0,identicalBodies:0};
+  let pathRefinements=0,foldedComparisons=0,deadBranchesEliminated=0;
   function dependsOn(root,name){
     const seen=new Set(),pending=[root];
     while(pending.length){const e=pending.pop();if(seen.has(e))continue;seen.add(e);
@@ -461,11 +589,145 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
       const outer=shared;shared=null;
       try{return run();}finally{shared=outer;}
     }
-    function branch(e){
+    const flipRelation={eq:"ne",ne:"eq",lt:"gte",lte:"gt",gt:"lte",gte:"lt"};
+    const swapRelation={eq:"eq",ne:"ne",lt:"gt",lte:"gte",gt:"lt",gte:"lte"};
+    function pathBoundOf(node,refined){
+      if(node.op==="literal"&&node.type==="int"){const n=integer(node);return n===undefined?null:[n,n];}
+      if(node.op==="var"){
+        const cur=refined.get(node.name);if(cur)return cur;
+        const p=env.get(node.name);return p&&p.type==="int"?[p.lo,p.hi]:null;
+      }
+      if(shared?.values.has(node)){
+        const cur=refined.get(node);if(cur)return cur;
+        const v=shared.values.get(node);return v.type==="int"?[v.lo,v.hi]:null;
+      }
+      return null;
+    }
+    function resolvePathNode(node,subst){
+      if(!node)return null;
+      if(subst===null)return node;
+      if(node.op==="var")return subst.get(node.name)??null;
+      if(node.op==="literal")return node;
+      return null;
+    }
+    function collectPathBounds(cond,truthValue,refined,subst=null,depth=0){
+      if(!cond||depth>6)return;
+      if(subst!==null&&cond.op==="var"){
+        const actual=subst.get(cond.name);
+        if(actual)collectPathBounds(actual,truthValue,refined,null,depth+1);
+        return;
+      }
+      const bv=truthValue?1n:0n;
+      if(subst===null){
+        if(cond.op==="var"&&env.get(cond.name)?.type==="bool")refined.set(cond.name,[bv,bv]);
+        else if(shared?.values.has(cond)&&shared.values.get(cond).type==="bool")refined.set(cond,[bv,bv]);
+      }
+      if(cond.op==="not"){collectPathBounds(cond.args[0],!truthValue,refined,subst,depth);return;}
+      if(cond.op==="and"&&truthValue){collectPathBounds(cond.args[0],true,refined,subst,depth);collectPathBounds(cond.args[1],true,refined,subst,depth);return;}
+      if(cond.op==="or"&&!truthValue){collectPathBounds(cond.args[0],false,refined,subst,depth);collectPathBounds(cond.args[1],false,refined,subst,depth);return;}
+      if((cond.op==="or"&&truthValue)||(cond.op==="and"&&!truthValue)){
+        const leftMap=new Map(refined),rightMap=new Map(refined);
+        collectPathBounds(cond.args[0],truthValue,leftMap,subst,depth);
+        collectPathBounds(cond.args[1],truthValue,rightMap,subst,depth);
+        for(const [key,[llo,lhi]] of leftMap){
+          const rb=rightMap.get(key);
+          if(!rb)continue;
+          const jlo=llo<rb[0]?llo:rb[0],jhi=lhi>rb[1]?lhi:rb[1];
+          const base=refined.get(key)??(typeof key==="string"?[env.get(key).lo,env.get(key).hi]:[shared.values.get(key).lo,shared.values.get(key).hi]);
+          const lo=jlo>base[0]?jlo:base[0],hi=jhi<base[1]?jhi:base[1];
+          if(lo<=hi&&(lo>base[0]||hi<base[1]))refined.set(key,[lo,hi]);
+        }
+        return;
+      }
+      if(cond.op==="if"&&cond.args?.length===3){
+        const tArm=resolvePathNode(cond.args[1],subst),eArm=resolvePathNode(cond.args[2],subst);
+        if(eArm?.op==="literal"&&eArm.type==="bool"&&eArm.value===!truthValue){
+          collectPathBounds(cond.args[0],true,refined,subst,depth);
+          collectPathBounds(cond.args[1],truthValue,refined,subst,depth);
+          return;
+        }
+        if(tArm?.op==="literal"&&tArm.type==="bool"&&tArm.value===!truthValue){
+          collectPathBounds(cond.args[0],false,refined,subst,depth);
+          collectPathBounds(cond.args[2],truthValue,refined,subst,depth);
+          return;
+        }
+      }
+      if(cond.op==="call"&&depth<6){
+        const callee=byName.get(cond.callee);
+        if(callee&&callee.resultType==="bool"&&callee.parameters.length===cond.args.length){
+          const nextSubst=new Map();
+          for(let i=0;i<callee.parameters.length;i++){
+            const actual=resolvePathNode(cond.args[i],subst);
+            if(actual)nextSubst.set(callee.parameters[i].name,actual);
+          }
+          collectPathBounds(callee.body,truthValue,refined,nextSubst,depth+1);
+        }
+        return;
+      }
+      const rel=truthValue?cond.op:flipRelation[cond.op];
+      if(!rel||!swapRelation[rel]||cond.args?.length!==2)return;
+      const lhs=resolvePathNode(cond.args[0],subst),rhs=resolvePathNode(cond.args[1],subst);
+      if(!lhs||!rhs||lhs.type!=="int"||rhs.type!=="int")return;
+      const lb=pathBoundOf(lhs,refined),rb=pathBoundOf(rhs,refined);
+      const apply=(node,op,other)=>{
+        if(!other)return;
+        const [olo,ohi]=other;
+        if(node.op==="add"&&node.args?.length===2){
+          const a0=resolvePathNode(node.args[0],subst),a1=resolvePathNode(node.args[1],subst);
+          if(a0?.op==="literal"&&a0.type==="int"&&a1){const c=BigInt(a0.value);apply(a1,op,[olo-c,ohi-c]);}
+          else if(a1?.op==="literal"&&a1.type==="int"&&a0){const c=BigInt(a1.value);apply(a0,op,[olo-c,ohi-c]);}
+        }else if(node.op==="sub"&&node.args?.length===2){
+          const a0=resolvePathNode(node.args[0],subst),a1=resolvePathNode(node.args[1],subst);
+          if(a1?.op==="literal"&&a1.type==="int"&&a0){const c=BigInt(a1.value);apply(a0,op,[olo+c,ohi+c]);}
+          else if(a0?.op==="literal"&&a0.type==="int"&&a1){const c=BigInt(a0.value);apply(a1,swapRelation[op],[c-ohi,c-olo]);}
+        }
+        const key=node.op==="var"&&env.get(node.name)?.type==="int"?node.name:
+          shared?.values.has(node)&&shared.values.get(node).type==="int"?node:null;
+        if(!key)return;
+        const base=refined.get(key)??(typeof key==="string"?[env.get(key).lo,env.get(key).hi]:[shared.values.get(key).lo,shared.values.get(key).hi]);
+        let [lo,hi]=base;
+        if(op==="eq"){if(olo>lo)lo=olo;if(ohi<hi)hi=ohi;}
+        else if(op==="lt"){if(ohi-1n<hi)hi=ohi-1n;}
+        else if(op==="lte"){if(ohi<hi)hi=ohi;}
+        else if(op==="gt"){if(olo+1n>lo)lo=olo+1n;}
+        else if(op==="gte"){if(olo>lo)lo=olo;}
+        else if(op==="ne"&&olo===ohi){if(lo===olo)lo=olo+1n;else if(hi===ohi)hi=ohi-1n;}
+        if(lo<=hi&&(lo>base[0]||hi<base[1]))refined.set(key,[lo,hi]);
+      };
+      apply(lhs,rel,rb);
+      apply(rhs,swapRelation[rel],lb);
+    }
+    function branch(e,condition,truthValue,unconditional=false){
       const outer=shared;
-      if(!outer)return scalar(e);
-      shared={repeated:outer.repeated,values:new Map(outer.values)};
-      try{return scalar(e);}finally{shared=outer;}
+      const refined=condition?new Map():null;
+      if(refined)collectPathBounds(condition,truthValue,refined);
+      const savedEnv=[],savedShared=[];
+      if(outer&&!unconditional)shared={repeated:outer.repeated,values:new Map(outer.values)};
+      if(refined&&refined.size){
+        for(const [key,[lo,hi]] of refined){
+          if(typeof key==="string"){
+            const prev=env.get(key);
+            if(prev&&(lo>prev.lo||hi<prev.hi)){
+              savedEnv.push([key,prev]);
+              env.set(key,{...prev,lo,hi});
+              pathRefinements++;
+            }
+          }else if(shared?.values.has(key)){
+            const prev=shared.values.get(key);
+            if(prev&&(lo>prev.lo||hi<prev.hi)){
+              if(unconditional)savedShared.push([key,prev]);
+              shared.values.set(key,{...prev,lo,hi});
+              pathRefinements++;
+            }
+          }
+        }
+      }
+      try{return scalar(e);}
+      finally{
+        for(const [key,prev] of savedEnv)env.set(key,prev);
+        for(const [key,prev] of savedShared)shared.values.set(key,prev);
+        if(outer&&!unconditional)shared=outer;
+      }
     }
     function address(record,f,ref){
       // Memarg offsets carry the constant field displacement. A layout
@@ -482,7 +744,7 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
       return [...cast(record,"i64"),...get(ref.count),0xad,0x54];
     }
     function load(record,f,ref){
-      const code=[...address(record,f,ref),f.bytes===1?0x2d:f.bytes===2?0x2f:f.bytes===4?0x28:f.kind==="safe64"?0x29:0x2b,
+      const code=[...address(record,f,ref),...admittedAccess(f),f.bytes===1?0x2d:f.bytes===2?0x2f:f.bytes===4?0x28:f.kind==="safe64"?0x29:0x2b,
         f.bytes===1?0:f.bytes===2?1:f.bytes===4?2:3,...unsigned(f.offset)];
       if(f.kind==="exact64")code.push(0xb1);
       else if(f.bytes!==8&&!specialize)code.push(f.kind==="s32"?0xac:0xad);
@@ -508,7 +770,7 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
         location=[...location,...set(destination),
           ...reserveMemory([...get(destination),0xad,...i64(f.offset+f.bytes),0x7c]),...get(destination)];
       }
-      const write=[...location,...fieldCode,f.bytes===1?0x3a:f.bytes===2?0x3b:f.bytes===4?0x36:f.kind==="safe64"?0x37:0x39,
+      const write=[...location,...fieldCode,...admittedAccess(f),f.bytes===1?0x3a:f.bytes===2?0x3b:f.bytes===4?0x36:f.kind==="safe64"?0x37:0x39,
         f.bytes===1?0:f.bytes===2?1:f.bytes===4?2:3,...unsigned(f.offset)];
       return [...check,...(enabled===undefined?write:[...get(enabled),0x04,VOID,...write,0x0b])];
     }
@@ -624,6 +886,13 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
         ...cast(clock,compareRep),...cast(limit,compareRep),ge,0x0d,1,...body,
         ...get(index),...constant(1n,clockRep),clockRep==="i64"?0x7c:0x6a,...set(index),0x0c,0,0x0b,0x0b];
       return mutating?code:{...result,code:[...code,...result.code]};
+    }
+    function rollbackShared(mark){
+      if(!shared||shared.values.size<=mark)return;
+      let i=0;
+      for(const key of [...shared.values.keys()]){
+        if(i++>=mark)shared.values.delete(key);
+      }
     }
     function scalar(e){
       if(!shared)return scopeFor([e],()=>scalar(e));
@@ -1001,7 +1270,101 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
       const element=nativeSequenceElementType(source.type);
       return term(source.type==="ints"?"ints_get":"seq_get",element,source,index,nativeDefaultExpression(element));
     }
+    function textLiteralMatchChecks(src,text,baseOffset=0){
+      const checks=[];
+      const direct=src.op==="var"?{descriptor:collectionLayout("text"),ref:array(src)}:undefined;
+      for(let i=0;i<text.length;i++){
+        const k=BigInt(baseOffset+i);
+        const ch=direct
+          ? (stats.directFieldAccesses++,memoryDemand(direct.descriptor,direct.ref,value(constant(k,"u32"),k,k,"int","u32"),[],"int"))
+          : isolated(()=>scalar(term("text_at","int",src,literal(baseOffset+i))));
+        const c=BigInt(text.charCodeAt(i)),rep=machine(min([ch.lo,c]),max([ch.hi,c]));
+        checks.push(...cast(ch,rep),...constant(c,rep),rep==="i64"?0x52:0x47,0x0d,0);
+      }
+      return checks;
+    }
+    function textLiteralEquality(src,lit){
+      const text=lit.value,n=text.length;
+      if(src.op==="text_slice"){
+        const from=integer(src.args[1]),to=integer(src.args[2]);
+        if(from!==undefined&&to!==undefined&&from>=0n&&to>=from){
+          const span=to-from;
+          if(span<BigInt(n))return truth(i32(0),0n,0n);
+          if(span===BigInt(n)){
+            if(n===0)return truth(i32(1),1n,1n);
+            const before=[],baseLen=bind(textLengthDemand(src.args[0]),before),result=temp("bool");
+            const checks=textLiteralMatchChecks(src.args[0],text,Number(from));
+            return truth([...before,...i32(0),...set(result),
+              ...cast(baseLen,"i64"),...i64(to),0x59,0x04,VOID,
+              0x02,VOID,...checks,...i32(1),...set(result),0x0b,
+              0x0b,...get(result)]);
+          }
+        }
+      }
+      const before=[],len=bind(textLengthDemand(src),before);
+      if(n===0)return truth([...before,...cast(len,"i64"),...i64(0),0x51]);
+      if(src.op==="var"&&n<=10){
+        const result=temp("bool"),checks=textLiteralMatchChecks(src,text,0);
+        return truth([...before,...i32(0),...set(result),
+          ...cast(len,"i64"),...i64(n),0x51,0x04,VOID,
+          0x02,VOID,...checks,...i32(1),...set(result),0x0b,
+          0x0b,...get(result)]);
+      }
+      return undefined;
+    }
+    function collectTextLiteralDisjunction(e){
+      const leaves=[],stack=[e];
+      while(stack.length){
+        const cur=stack.pop();
+        if(cur.op==="or"){stack.push(cur.args[1],cur.args[0]);continue;}
+        if(cur.op!=="eq"||cur.args[0].type!=="text")return undefined;
+        const [a,b]=cur.args;
+        if(a.op==="var"&&b.op==="literal")leaves.push({target:a,value:b.value});
+        else if(b.op==="var"&&a.op==="literal")leaves.push({target:b,value:a.value});
+        else return undefined;
+      }
+      if(leaves.length<3)return undefined;
+      const target=leaves[0].target;
+      if(leaves.some(x=>x.target.name!==target.name))return undefined;
+      return {target,values:[...new Set(leaves.map(x=>x.value))]};
+    }
+    function textLiteralDisjunction(target,values){
+      const buckets=new Map();
+      for(const v of values){
+        let list=buckets.get(v.length);
+        if(!list){list=[];buckets.set(v.length,list);}
+        list.push(v);
+      }
+      const before=[],len=bind(textLengthDemand(target),before),result=temp("bool"),code=[];
+      for(const [L,list] of buckets){
+        code.push(...cast(len,"i64"),...i64(L),0x51,0x04,VOID);
+        if(L===0){
+          code.push(...i32(1),...set(result),0x0c,1);
+        }else if(L<=10){
+          for(const s of list){
+            const checks=textLiteralMatchChecks(target,s,0);
+            code.push(0x02,VOID,...checks,...i32(1),...set(result),0x0c,2,0x0b);
+          }
+          code.push(0x0c,1);
+        }else{
+          for(const s of list){
+            const eq=isolated(()=>collectionEquality(target,{op:"literal",type:"text",value:s}));
+            code.push(...eq.code,0x04,VOID,...i32(1),...set(result),0x0c,2,0x0b);
+          }
+          code.push(0x0c,1);
+        }
+        code.push(0x0b);
+      }
+      return truth([...before,...i32(0),...set(result),0x02,VOID,...code,0x0b,...get(result)]);
+    }
     function collectionEquality(a,b){
+      if(a.type==="text"&&b.type==="text"){
+        if(a.op==="literal"&&b.op==="literal"){
+          const v=a.value===b.value?1n:0n;return truth(i32(v?1:0),v,v);
+        }
+        if(b.op==="literal"){const fast=textLiteralEquality(a,b);if(fast)return fast;}
+        if(a.op==="literal"){const fast=textLiteralEquality(b,a);if(fast)return fast;}
+      }
       const before=[],left=bind(scalar(collectionLength(a)),before),right=bind(scalar(collectionLength(b)),before),
         result=temp("bool"),hi=max([0n,left.hi]);
       const loop=withPhysicalIndex(max([0n,hi-1n]),(index,clock)=>{
@@ -1069,7 +1432,7 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
     }
     function scalarInner(e){
       if(e.op==="literal"){
-        if(e.type==="bool")return truth(i32(e.value?1:0));
+        if(e.type==="bool"){const v=e.value?1n:0n;return truth(i32(e.value?1:0),v,v);}
         const n=integer(e);if(n===undefined)fail("unsupported literal");
         return value(constant(n,machine(n,n)),n,n);
       }
@@ -1107,6 +1470,13 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
         return projectedField(root,path,e.type);
       }
       if(e.op==="seq_get"||typedLayout&&e.op==="ints_get"&&(typedLayout.type==="ints"||e.args[0].op!=="var"))return projectedField(e,[],e.type);
+      // A constructed integer sequence is a semantic value, not an old
+      // physical region. Reuse the existing indexed demand projection for
+      // its observable length and elements, including source-owned tables.
+      if(stride===1&&e.args[0]?.op!=="var"){
+        if(e.op==="ints_len")return projectedField(e.args[0],[lengthDemand],"int");
+        if(e.op==="ints_get")return projectedField(e.args[0],[elementDemand(e.args[1],e.args[2])],"int");
+      }
       if(e.op==="ints_len"){
         const ref=array(e.args[0]),hi=maxRecords*BigInt(stride),rep=machine(0n,hi);
         return value([...get(ref.count),...(rep==="i64"?[0xad]:[]),...constant(BigInt(stride),rep),rep==="i64"?0x7e:0x6c],0n,hi);
@@ -1123,14 +1493,207 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
         return value([...before,...valid(r,ref),0x04,wasmType(rep),...cast(item,rep),0x05,...cast(d,rep),0x0b],lo,hi,"int",rep);
       }
       if(e.op==="if"){
-        const c=scalar(e.args[0]),a=branch(e.args[1]),b=branch(e.args[2]);
+        const mark=shared.values.size,c=scalar(e.args[0]);
+        if(c.lo===1n){rollbackShared(mark);deadBranchesEliminated++;return branch(e.args[1],e.args[0],true,true);}
+        if(c.hi===0n){rollbackShared(mark);deadBranchesEliminated++;return branch(e.args[2],e.args[0],false,true);}
+        const a=branch(e.args[1],e.args[0],true),b=branch(e.args[2],e.args[0],false);
         const lo=min([a.lo,b.lo]),hi=max([a.hi,b.hi]),rep=e.type==="bool"?"bool":machine(lo,hi);
         return value([...c.code,0x04,wasmType(rep),...cast(a,rep),0x05,...cast(b,rep),0x0b],lo,hi,e.type,rep);
       }
-      const a=scalar(e.args[0]),b=e.args[1]?(e.op==="and"||e.op==="or"?branch(e.args[1]):scalar(e.args[1])):undefined;
-      if(e.op==="not")return truth([...a.code,0x45]);
-      if(e.op==="and"||e.op==="or")return truth([...a.code,0x04,I32,
-        ...(e.op==="and"?b.code:i32(1)),0x05,...(e.op==="and"?i32(0):b.code),0x0b]);
+      if(e.op==="and"||e.op==="or"){
+        if(e.op==="or"){
+          const disj=collectTextLiteralDisjunction(e);
+          if(disj)return textLiteralDisjunction(disj.target,disj.values);
+        }
+        const mark=shared.values.size,a=scalar(e.args[0]);
+        if(e.op==="and"){
+          if(a.hi===0n){rollbackShared(mark);deadBranchesEliminated++;return truth(i32(0),0n,0n);}
+          if(a.lo===1n){rollbackShared(mark);deadBranchesEliminated++;return branch(e.args[1],e.args[0],true,true);}
+          const b=branch(e.args[1],e.args[0],true);
+          if(b.hi===0n){rollbackShared(mark);deadBranchesEliminated++;return truth(i32(0),0n,0n);}
+          if(b.lo===1n){deadBranchesEliminated++;return a;}
+          return truth([...a.code,0x04,I32,...b.code,0x05,...i32(0),0x0b]);
+        }
+        if(a.lo===1n){rollbackShared(mark);deadBranchesEliminated++;return truth(i32(1),1n,1n);}
+        if(a.hi===0n){rollbackShared(mark);deadBranchesEliminated++;return branch(e.args[1],e.args[0],false,true);}
+        const b=branch(e.args[1],e.args[0],false);
+        if(b.lo===1n){rollbackShared(mark);deadBranchesEliminated++;return truth(i32(1),1n,1n);}
+        if(b.hi===0n){deadBranchesEliminated++;return a;}
+        return truth([...a.code,0x04,I32,...i32(1),0x05,...b.code,0x0b]);
+      }
+      if((e.op==="add"||e.op==="sub")&&e.args[0]?.op==="mul"&&e.args[1]?.op==="mul"&&target==="x86_64-sysv"){
+        const a0=scalar(e.args[0].args[0]),a1=scalar(e.args[0].args[1]);
+        const b0=scalar(e.args[1].args[0]),b1=scalar(e.args[1].args[1]);
+        const p0=[a0.lo*a1.lo,a0.lo*a1.hi,a0.hi*a1.lo,a0.hi*a1.hi],lo0=min(p0),hi0=max(p0);
+        const p1=[b0.lo*b1.lo,b0.lo*b1.hi,b0.hi*b1.lo,b0.hi*b1.hi],lo1=min(p1),hi1=max(p1);
+        const lo=e.op==="add"?lo0+lo1:lo0-hi1,hi=e.op==="add"?hi0+hi1:hi0-lo1;
+        const MIN128=-(1n<<127n),MAX128=(1n<<127n)-1n;
+        if((lo<MIN||hi>MAX)&&lo>=MIN128&&hi<=MAX128){
+          return value([...cast(a0,"i64"),...cast(a1,"i64"),...cast(b0,"i64"),...cast(b1,"i64"),e.op==="add"?0xc2:0xc3],MIN,MAX,"int","i64");
+        }
+        const r0=machine(lo0,hi0),r1=machine(lo1,hi1),rep=machine(lo,hi);
+        const v0=value([...cast(a0,r0),...cast(a1,r0),r0==="i64"?0x7e:0x6c],lo0,hi0,"int",r0);
+        const v1=value([...cast(b0,r1),...cast(b1,r1),r1==="i64"?0x7e:0x6c],lo1,hi1,"int",r1);
+        if(rep!=="i64")stats.narrowArithmetic++;
+        return value([...cast(v0,rep),...cast(v1,rep),e.op==="add"?(rep==="i64"?0x7c:0x6a):(rep==="i64"?0x7d:0x6b)],lo,hi,"int",rep);
+      }
+      if(e.op==="int_div"&&e.args[0]?.op==="mul"&&target==="x86_64-sysv"){
+        const a0=scalar(e.args[0].args[0]),a1=scalar(e.args[0].args[1]),d=scalar(e.args[1]);
+        const p=[a0.lo*a1.lo,a0.lo*a1.hi,a0.hi*a1.lo,a0.hi*a1.hi],plo=min(p),phi=max(p);
+        const MIN128=-(1n<<127n),MAX128=(1n<<127n)-1n;
+        if((plo<MIN||phi>MAX)&&plo>=MIN128&&phi<=MAX128){
+          let qlo,qhi;
+          if(d.lo===0n&&d.hi===0n){qlo=0n;qhi=0n;}
+          else if(d.lo>=1n||d.hi<=-1n){
+            const q=[plo/d.lo,plo/d.hi,phi/d.lo,phi/d.hi];
+            qlo=max([min(q),MIN]);qhi=min([max(q),MAX]);
+          }else{qlo=MIN;qhi=MAX;}
+          return value([...cast(a0,"i64"),...cast(a1,"i64"),...cast(d,"i64"),0xc4],qlo,qhi,"int","i64");
+        }
+      }
+      const mark=shared.values.size,a=scalar(e.args[0]),b=e.args[1]?scalar(e.args[1]):undefined;
+      if(e.op==="not"){
+        if(a.lo===1n){rollbackShared(mark);foldedComparisons++;return truth(i32(0),0n,0n);}
+        if(a.hi===0n){rollbackShared(mark);foldedComparisons++;return truth(i32(1),1n,1n);}
+        return truth([...a.code,0x45]);
+      }
+      if(e.op==="int_div"||e.op==="int_rem"){
+        if(b.lo===0n&&b.hi===0n){rollbackShared(mark);return value(i32(0),0n,0n,"int","u32");}
+        if(b.lo===1n&&b.hi===1n){
+          if(e.op==="int_div"){return a;}
+          rollbackShared(mark);return value(i32(0),0n,0n,"int","u32");
+        }
+        if(a.lo===a.hi&&b.lo===b.hi){
+          const v=e.op==="int_div"?a.lo/b.lo:a.lo%b.lo,rep=machine(v,v);
+          rollbackShared(mark);return value(constant(v,rep),v,v,"int",rep);
+        }
+        const nonZero=b.lo>=1n||b.hi<=-1n;
+        let lo,hi;
+        if(e.op==="int_div"){
+          if(nonZero){
+            const q=[a.lo/b.lo,a.lo/b.hi,a.hi/b.lo,a.hi/b.hi];
+            lo=min(q);hi=max(q);
+          }else if(b.lo===0n){
+            lo=min([0n,a.lo]);hi=max([0n,a.hi]);
+          }else if(b.hi===0n){
+            lo=min([0n,-a.hi]);hi=max([0n,-a.lo]);
+          }else{
+            const m=max([a.lo<0n?-a.lo:a.lo,a.hi<0n?-a.hi:a.hi]);
+            lo=-m;hi=m;
+          }
+        }else{
+          const mb=max([b.lo<0n?-b.lo:b.lo,b.hi<0n?-b.hi:b.hi]),lim=mb>0n?mb-1n:0n;
+          lo=a.lo>=0n?0n:max([a.lo,-lim]);
+          hi=a.hi<=0n?0n:min([a.hi,lim]);
+        }
+        const opRep=(a.lo>-2147483648n&&a.hi<=2147483647n&&b.lo>=-2147483648n&&b.hi<=2147483647n)?"s32":"i64";
+        const valType=opRep==="i64"?I64:I32;
+        const divOp=opRep==="i64"?(e.op==="int_div"?0x7f:0x81):(e.op==="int_div"?0x6d:0x6f);
+        let code;
+        if(a.lo>=0n&&b.lo===b.hi&&b.lo>1n&&(b.lo&(b.lo-1n))===0n){
+          if(e.op==="int_div"){
+            let k=0n,p=b.lo;while(p>1n){p>>=1n;k++;}
+            code=[...cast(a,opRep),...constant(k,opRep),opRep==="i64"?0x88:0x76];
+          }else{
+            code=[...cast(a,opRep),...constant(b.lo-1n,opRep),opRep==="i64"?0x83:0x71];
+          }
+        }else if(nonZero){
+          code=[...cast(a,opRep),...cast(b,opRep),divOp];
+        }else{
+          const at=temp(opRep),dt=temp(opRep);
+          code=[...cast(a,opRep),...set(at),...cast(b,opRep),...tee(dt),
+            ...(opRep==="i64"?[0x50]:[0x45]),0x04,valType,...constant(0n,opRep),
+            0x05,...get(at),...get(dt),divOp,0x0b];
+        }
+        const rep=machine(lo,hi);
+        if(opRep==="i64"&&rep!=="i64")code=[...code,0xa7];
+        else if(opRep!=="i64"&&rep==="i64")code=[...code,lo>=0n?0xad:0xac];
+        if(rep!=="i64")stats.narrowArithmetic++;
+        return value(code,lo,hi,"int",rep);
+      }
+      if(e.op==="int_min"||e.op==="int_max"||e.op==="int_clamp"){
+        const emitMinMax=(x,y,isMin)=>{
+          if(x.lo===x.hi&&y.lo===y.hi){
+            const v=isMin?(x.lo<=y.lo?x.lo:y.lo):(x.lo>=y.lo?x.lo:y.lo),rep=machine(v,v);
+            return value(constant(v,rep),v,v,"int",rep);
+          }
+          if(isMin){if(x.hi<=y.lo)return x;if(y.hi<=x.lo)return y;}
+          else{if(x.lo>=y.hi)return x;if(y.lo>=x.hi)return y;}
+          const lo=isMin?min([x.lo,y.lo]):max([x.lo,y.lo]),hi=isMin?min([x.hi,y.hi]):max([x.hi,y.hi]);
+          const opRep=machine(min([x.lo,y.lo]),max([x.hi,y.hi]));
+          const cmpOp=isMin?(opRep==="i64"?0x57:opRep==="s32"?0x4c:0x4d):(opRep==="i64"?0x59:opRep==="s32"?0x4e:0x4f);
+          const xt=temp(opRep),yt=temp(opRep);
+          let code=[...cast(x,opRep),...tee(xt),...cast(y,opRep),...tee(yt),...get(xt),...get(yt),cmpOp,0x1b];
+          const rep=machine(lo,hi);
+          if(opRep==="i64"&&rep!=="i64")code=[...code,0xa7];
+          else if(opRep!=="i64"&&rep==="i64")code=[...code,lo>=0n?0xad:0xac];
+          if(rep!=="i64")stats.narrowArithmetic++;
+          return value(code,lo,hi,"int",rep);
+        };
+        if(e.op==="int_clamp"){
+          const c=scalar(e.args[2]);
+          return emitMinMax(b,emitMinMax(a,c,true),false);
+        }
+        return emitMinMax(a,b,e.op==="int_min");
+      }
+      if(e.op==="int_abs"){
+        if(a.lo>=0n)return a;
+        if(a.lo===a.hi){
+          const v=-a.lo,rep=machine(v,v);
+          rollbackShared(mark);return value(constant(v,rep),v,v,"int",rep);
+        }
+        const lo=a.hi<=0n?-a.hi:0n,hi=max([a.lo<0n?-a.lo:a.lo,a.hi<0n?-a.hi:a.hi]);
+        const opRep=machine(min([a.lo,-a.hi]),max([a.hi,-a.lo]));
+        const subOp=opRep==="i64"?0x7d:0x6b;
+        let code;
+        if(a.hi<=0n){
+          code=[...constant(0n,opRep),...cast(a,opRep),subOp];
+        }else{
+          const at=temp(opRep);
+          const geOp=opRep==="i64"?0x59:0x4e;
+          code=[...cast(a,opRep),...tee(at),...constant(0n,opRep),...get(at),subOp,...get(at),...constant(0n,opRep),geOp,0x1b];
+        }
+        const rep=machine(lo,hi);
+        if(opRep==="i64"&&rep!=="i64")code=[...code,0xa7];
+        else if(opRep!=="i64"&&rep==="i64")code=[...code,0xad];
+        if(rep!=="i64")stats.narrowArithmetic++;
+        return value(code,lo,hi,"int",rep);
+      }
+      if(Object.hasOwn(nativeWordPrimitives,e.op)){
+        // Explicit modular projection, unlike ordinary exact arithmetic:
+        // truncating to i32 preserves the specified low word for any i64.
+        const op={u32_add:0x6a,u32_sub:0x6b,u32_mul:0x6c,u32_and:0x71,u32_or:0x72,u32_xor:0x73,u32_shl:0x74,u32_shr:0x76,u32_rotl:0x77,u32_rotr:0x78}[e.op],
+          code=e.op==="u32"?cast(a,"u32"):e.op==="u32_mul_hi"?
+            [...cast(a,"u32"),0xad,...cast(b,"u32"),0xad,0x7e,...i64(32),0x88,0xa7]:
+            e.op==="u32_rotl_pair"?
+              [...cast(a,"u32"),0xad,...cast(b,"u32"),0xad,...i64(32),0x86,0x84,
+                ...cast(scalar(e.args[2]),"u32"),0xad,0x89,0xa7]:
+            [...cast(a,"u32"),...cast(b,"u32"),op];
+        let lo=0n,hi=U32;
+        if(e.op==="u32"&&unsigned32(a.lo,a.hi)){lo=a.lo;hi=a.hi;}
+        if(e.op==="u32_mul_hi"){
+          const x=unsigned32(a.lo,a.hi)?a.hi:U32,y=unsigned32(b.lo,b.hi)?b.hi:U32;
+          hi=x*y>>32n;
+        }
+        if(e.op==="u32_and"){
+          if(unsigned32(a.lo,a.hi))hi=min([hi,a.hi]);
+          if(unsigned32(b.lo,b.hi))hi=min([hi,b.hi]);
+          if(a.lo===a.hi)hi=min([hi,BigInt.asUintN(32,a.lo)]);
+          if(b.lo===b.hi)hi=min([hi,BigInt.asUintN(32,b.lo)]);
+        }
+        if(e.op==="u32_shr"){
+          const upper=unsigned32(a.lo,a.hi)?a.hi:U32;
+          // A logical right shift cannot increase its unsigned operand,
+          // even when the mathematical count is outside a machine word.
+          hi=upper>>(b.lo===b.hi?b.lo&31n:b.lo>=0n&&b.hi<=31n?b.lo:0n);
+        }
+        if(e.op==="u32_shl"&&unsigned32(a.lo,a.hi)){
+          const count=b.lo===b.hi?b.lo&31n:b.lo>=0n&&b.hi<=31n?b.hi:31n;
+          const upper=a.hi<<count;if(upper<=U32)hi=upper;
+        }
+        const rep=machine(lo,hi);
+        return value([...code,...(rep==="i64"?[0xad]:[])],lo,hi,"int",rep);
+      }
       let lo,hi,op32,op64;
       if(e.op==="neg"){lo=-a.hi;hi=-a.lo;op32=0x6b;op64=0x7d;}
       else if(e.op==="add"){lo=a.lo+b.lo;hi=a.hi+b.hi;op32=0x6a;op64=0x7c;}
@@ -1141,7 +1704,20 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
       if(op64!==undefined){
         const rep=machine(lo,hi);
         if(rep!=="i64")stats.narrowArithmetic++;
+        if(lo<MIN||hi>MAX) console.error("RANGE",name,JSON.stringify(e),String(lo),String(hi),String(a.lo),String(a.hi),b&&String(b.lo),b&&String(b.hi));
         return value([...(b?cast(a,rep):constant(0n,rep)),...cast(b??a,rep),rep==="i64"?op64:op32],lo,hi,"int",rep);
+      }
+      const known=e.op==="lt"?(a.hi<b.lo?true:a.lo>=b.hi?false:undefined):
+        e.op==="lte"?(a.hi<=b.lo?true:a.lo>b.hi?false:undefined):
+        e.op==="gt"?(a.lo>b.hi?true:a.hi<=b.lo?false:undefined):
+        e.op==="gte"?(a.lo>=b.hi?true:a.hi<b.lo?false:undefined):
+        e.op==="eq"?(a.lo===a.hi&&b.lo===b.hi&&a.lo===b.lo?true:(a.hi<b.lo||b.hi<a.lo)?false:undefined):
+        e.op==="ne"?(a.lo===a.hi&&b.lo===b.hi&&a.lo===b.lo?false:(a.hi<b.lo||b.hi<a.lo)?true:undefined):undefined;
+      if(known!==undefined){
+        rollbackShared(mark);
+        foldedComparisons++;
+        const v=known?1n:0n;
+        return truth(i32(known?1:0),v,v);
       }
       const rep=a.type==="bool"?"bool":machine(min([a.lo,b.lo]),max([a.hi,b.hi]));
       const op=rep==="i64"?{eq:0x51,ne:0x52,lt:0x53,gt:0x55,lte:0x57,gte:0x59}[e.op]:
@@ -1179,9 +1755,9 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
       }
       fail("collection is not a linear update of the owned region");
     }
-    function reported(e){
-      if(e.op==="var"){owned(e);return i32(0);}
-      if(e.op==="if")return [...scalar(e.args[0]).code,0x04,I32,...reported(e.args[1]),0x05,...reported(e.args[2]),0x0b];
+    function reported(e,prior=i32(0)){
+      if(e.op==="var"){owned(e);return prior;}
+      if(e.op==="if")return [...scalar(e.args[0]).code,0x04,I32,...reported(e.args[1],prior),0x05,...reported(e.args[2],prior),0x0b];
       return [...state(e),...i32(1)];
     }
     // A result is written into a separate bump arena in the existing
@@ -1316,38 +1892,87 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
         ...root.code,...store(zero,offset,headerField(0),header,writeParam(fn)),...store(zero,count,headerField(4),header,writeParam(fn)),
         ...get(cursor)],0n,limit,"int","i64");
     }
+    function captureVersion(cut){
+      const before=[];
+      scopeFor(cut.captures.map(c=>c.expression),()=>{
+        for(const {expression,variable} of cut.captures){
+          const v=bind(scalar(expression),before);
+          env.set(variable.name,{index:v.local,lo:v.lo,hi:v.hi,type:v.type,rep:v.rep});
+        }
+      });
+      return before;
+    }
     const materialized=materialize&&collectionType(fn.resultType);
     let result;
     if(materialized)result=materializeResult(fn.body);
     else if(ownedScalar){
       const cut=nativeOwnedScalarCut(fn);
       if(!cut)fail("scalar entry has no exclusive demanded sequence");
+      if(cut.captures.length&&ownedScalar==="consume")
+        fail("split scalar projection requires pre-transition captures");
       if(ownedScalar==="prepare")result={code:[...state(cut.producer),...i32(1)],rep:"bool"};
       else if(ownedScalar==="consume")result=scalar(cut.consumer);
       else{
+        const before=captureVersion(cut);
+        if(cut.captures.length)stats.ownedScalarCaptures=(stats.ownedScalarCaptures??0)+cut.captures.length;
         const transition=state(cut.producer),consumer=scalar(cut.consumer);
-        result={...consumer,code:[...transition,...consumer.code]};
+        result={...consumer,code:[...before,...transition,...consumer.code]};
       }
-    }else result=fn.resultType==="ints"?{code:reported(fn.body),rep:"bool"}:scalar(fn.body);
+    }else if(fn.resultType==="ints"){
+      const cut=nativeOwnedStateCut(fn);
+      if(cut){
+        const before=captureVersion(cut),changed=temp("bool"),transition=reported(cut.producer),
+          consumer=reported(cut.consumer,get(changed));
+        result={code:[...before,...transition,...set(changed),...consumer],rep:"bool"};
+        stats.ownedStateTransitions=(stats.ownedStateTransitions??0)+1;
+        if(cut.captures.length)stats.ownedStateCaptures=(stats.ownedStateCaptures??0)+cut.captures.length;
+      }else result={code:reported(fn.body),rep:"bool"};
+    }else result=scalar(fn.body);
     if(fn.resultType==="int"&&result.rep!=="i64")stats.narrowResults++;
     const body=[...vec(locals.map(t=>[1,t])),...result.code,0x0b];
     const type=[0x60,...vec(params.map(t=>[t])),...vec([[wasmType(result.rep)]])];
     // Distinct mathematical domains may produce exactly the same machine
     // function. Share its bytes, not the domain/range evidence of a caller.
-    const codeKey=JSON.stringify([type,body]);
+    const projection=(internalCrypto?projectNativeRecordInternalCrypto(program,fn,argumentReps):undefined)??
+      (internalVector?projectNativeRecordInternalVector(program,fn,argumentReps,vectorization,loopFusion,domains):undefined);
+    const codeKey=JSON.stringify([type,body,...(projection?[projection.identity,Buffer.from(projection.bytes).toString("hex")]:[])]);
     let index=codePool.get(codeKey);
     if(index===undefined){
-      index=compiled.length;codePool.set(codeKey,index);compiled.push({type,body});
+      index=compiled.length;codePool.set(codeKey,index);compiled.push({type,body,...(projection?{projection}:{})});
     }else stats.identicalBodies++;
     const plan={index,argumentReps,type,body,range:result,materialized};
     cache.set(key,plan);active.delete(name);stats.specializations++;return plan;
   }
-  const targets=entries??(typedLayout?functions.filter(f=>f.parameters.some(p=>p.type===typedLayout.type)):functions).map(f=>f.name);
+  const targets=entries??(typedLayout?functions.filter(f=>f.parameters.some(p=>p.type===typedLayout.type)):functions).filter(f=>!originalFunctionNames||originalFunctionNames.has(f.name)).map(f=>f.name);
   if(new Set(targets).size!==targets.length)fail("duplicate record entry");
   if(ownedScalarEntries==="parts"){
     const shape=nativeOwnedScalarCut(byName.get(targets[0]))?.shape;
     if(!shape||targets.some(name=>nativeOwnedScalarCut(byName.get(name))?.shape!==shape))
       fail("scalar parts do not share one producer");
+  }
+  // Split projections keep old-only scalar observations in the normal
+  // scalar ABI across calls. These execution views are validated once
+  // with the original program and have no independent source identity.
+  const splitViews=new Map(),declarations=[],names=new Set(byName.keys());
+  if(ownedScalarEntries==="parts"||ownedScalarEntries==="consume"){
+    function view(fn,suffix,body,parameters){
+      let name=fn.name+"_gs_owned_"+suffix;
+      while(names.has(name))name+="_";
+      names.add(name);
+      declarations.push({name,parameters,resultType:body.type,requires:[],ensures:[],body});
+      return name;
+    }
+    for(const name of targets){
+      const fn=byName.get(name),cut=nativeOwnedScalarCut(fn);
+      if(!cut?.captures.length)continue;
+      const captureNames=cut.captures.map(({expression},i)=>view(fn,"capture_"+i,expression,fn.parameters));
+      const parameters=[...fn.parameters,...cut.captures.map(({variable})=>({name:variable.name,type:variable.type}))];
+      splitViews.set(name,{captureNames,consumerName:view(fn,"consume",cut.consumer,parameters)});
+    }
+    if(declarations.length){
+      const validated=validateNativeProgram({schema:program.schema,functions:[...program.functions,...declarations]});
+      for(const fn of validated.functions)if(!byName.has(fn.name))byName.set(fn.name,fn);
+    }
   }
   const entryPlans=targets.flatMap((name,entryIndex)=>{
     const fn=byName.get(name);validateFunction(fn);
@@ -1361,6 +1986,19 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
       return [lo,hi];
     });
     for(const name of Object.keys(specified))if(!fn.parameters.some(p=>p.name===name))fail("unknown entry parameter domain");
+    const views=splitViews.get(name);
+    if(views){
+      const captures=views.captureNames.map((internal,i)=>{
+        const plan=compile(internal,domains);
+        admitted(plan.range);
+        return {name:name+"$capture$"+i,fn:byName.get(internal),domains,plan};
+      });
+      const consumerDomains=[...domains,...captures.map(({fn,plan})=>fn.resultType==="bool"?null:[plan.range.lo,plan.range.hi])];
+      const consume={name:ownedScalarEntries==="parts"?name+"$consume":name,
+        fn:byName.get(views.consumerName),domains:consumerDomains,plan:compile(views.consumerName,consumerDomains)};
+      return [...captures,...(ownedScalarEntries==="parts"&&entryIndex===0?
+        [{name:name+"$prepare",fn:{...fn,resultType:"ints"},domains,plan:compile(name,domains,"prepare")}]:[]),consume];
+    }
     if(ownedScalarEntries==="parts"){
       if(fn.resultType==="ints")fail("expected scalar demand entry");
       return [...(entryIndex===0?[{name:name+"$prepare",fn:{...fn,resultType:"ints"},domains,
@@ -1449,12 +2087,14 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
   }
   const ids=[...live].sort((a,b)=>a-b),remap=new Map(ids.map((id,i)=>[id,i]));
   const selected=ids.map(id=>{
-    const c=compiled[id];return {type:c.type,body:c.body.map(x=>typeof x==="object"&&x.target!==undefined?{target:remap.get(x.target)}:x)};
+    const c=compiled[id];return {type:c.type,body:c.body.map(x=>typeof x==="object"&&x.target!==undefined?{target:remap.get(x.target)}:x),
+      ...(c.projection?{projection:c.projection}:{})};
   });
+  if(constantRegions.specializations)stats.constantRegionSpecializations=constantRegions.specializations;
   stats.emittedFunctions=selected.length;
   stats.discardedSpecializations=compiled.length-selected.length;
   const entrypoints=exports.map(e=>({name:e.name,index:remap.get(e.index)}));
-  const common={semanticHash:program.semanticHash,recordBytes:layout.recordBytes,
+  const common={semanticHash:sourceProgram.semanticHash,recordBytes:layout.recordBytes,
     fields:fields.map(f=>({...f})),entries:entryPlans.map(e=>e.name),wordSignatures:Object.freeze(wordSignatures),
     ...(typedLayout?{typedRecordLayout:{type:typedLayout.type,coordinates:typedLayout.coordinates.map((c,i)=>({...c,field:i})),
       ...(collectionLayouts.size>1?{nestedLayouts:[...collectionLayouts.values()].filter(c=>c.type!==typedLayout.type).map(c=>({
@@ -1466,9 +2106,9 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
     ...(growOutput?{memoryGrowth:{mode:"measured-output",pageBytes:65536,atomicPreflight:true}}:
       growWorkspace===undefined?{}:{memoryGrowth:{mode:lazyTail?"owned-lazy-tail":"owned-workspace",pageBytes:65536,inputRecords:growWorkspace,
         committedRecords:growCommit}}),
-    optimization:Object.freeze(stats),addressEvidence,...(relocatable?{relocatable:true}:{}),...(multiRegion?{multiRegion:true}:{})};
+    optimization:Object.freeze(stats),pathRefinements,foldedComparisons,deadBranchesEliminated,addressEvidence,...(relocatable?{relocatable:true}:{}),...(multiRegion?{multiRegion:true}:{})};
   if(target==="x86_64-sysv")return {schema:"gs-code/native-record-machine-v1",target,...common,
-    ...compileRecordMachine(selected,entrypoints,{registerAllocation})};
+    ...compileRecordMachine(selected,entrypoints,{registerAllocation,admittedFields:admittedFields?layout.fields.map(({offset,bytes})=>({offset,bytes})):undefined})};
   const bodies=selected.map(c=>c.body.flatMap(x=>typeof x!=="object"?[x]:
     x.regionBytes?[0x3f,0,0xad,...i64(65536),0x7e]:[0x10,...unsigned(x.target)]));
   const imports=[...str("env"),...str("memory"),0x02,0,0];
