@@ -4323,6 +4323,247 @@ function context(sf){
     });
     return mId;
   }
+  // Wave 69: zero-opcode pure helpers: mail_smtp.ts::{encodeQuotedPrintable, sanitizeHeader, titleFromSubject}.
+  function ensureEncodeQuotedPrintable(at){
+    const fnId="syn_encode_qp";
+    if(byId.has(fnId))return fnId;
+    const qpId=ensureQpEncodeLine(at);
+    // Normalize \r\n and \r to \n.
+    const nlStepId="syn_qp_nl_s";
+    if(!byId.has(nlStepId)){
+      const k={synthetic:true,id:nlStepId};
+      const pa=variable("p0","text"),pi=variable("p1","int"),ps=variable("p2","text");
+      const n=operation("text_len",[ps],at);
+      const ch=operation("text_at",[ps,pi],at);
+      const nextCh=operation("if",[operation("lt",[operation("add",[pi,integer(1n)],at),n],at),operation("text_at",[ps,operation("add",[pi,integer(1n)],at)],at),integer(0n)],at);
+      const isCrLf=operation("and",[operation("eq",[ch,integer(13n)],at),operation("eq",[nextCh,integer(10n)],at)],at);
+      const isCr=operation("eq",[ch,integer(13n)],at);
+      const orig=operation("text_slice",[ps,pi,operation("add",[pi,integer(1n)],at)],at);
+      const add=operation("if",[isCrLf,text(""),operation("if",[isCr,text("\n"),orig],at)],at);
+      byId.set(nlStepId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"text"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text"}],
+        recordPaths:[],resultType:"text",resultJsNumber:false,body:operation("text_concat",[pa,add],at),dependencies:new Set(),
+      });
+    }
+    // Backward scan from pos-1 to find start of current line (right after previous '\n' or 0).
+    const lstartStepId="syn_qp_ls_s";
+    if(!byId.has(lstartStepId)){
+      const k={synthetic:true,id:lstartStepId};
+      const pa=variable("p0","int"),pi=variable("p1","int"),ps=variable("p2","text"),pEnd=variable("p3","int");
+      const idx=operation("sub",[operation("sub",[pEnd,integer(1n)],at),pi],at);
+      const isNl=operation("eq",[operation("text_at",[ps,idx],at),integer(10n)],at);
+      const body=operation("if",[operation("gte",[pa,integer(0n)],at),pa,operation("if",[isNl,operation("add",[idx,integer(1n)],at),integer(-1n)],at)],at);
+      byId.set(lstartStepId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text"},{source:"end",native:"p3",type:"int"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set(),
+      });
+    }
+    const lstartId="syn_qp_ls";
+    if(!byId.has(lstartId)){
+      const k={synthetic:true,id:lstartId};
+      const ps=variable("p0","text"),pEnd=variable("p1","int");
+      const res={op:"iterate",type:"int",callee:lstartStepId,args:[pEnd,integer(-1n),ps,pEnd]};
+      byId.set(lstartId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"s",native:"p0",type:"text"},{source:"end",native:"p1",type:"int"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,
+        body:operation("if",[operation("lt",[res,integer(0n)],at),integer(0n),res],at),
+        dependencies:new Set([byId.get(lstartStepId)]),
+      });
+    }
+    const lineStepId="syn_qp_lines_s";
+    if(!byId.has(lineStepId)){
+      const k={synthetic:true,id:lineStepId};
+      const pa=variable("p0","text"),pi=variable("p1","int"),ps=variable("p2","text");
+      const n=operation("text_len",[ps],at);
+      const isNl=operation("eq",[operation("text_at",[ps,pi],at),integer(10n)],at);
+      const isLast=operation("eq",[pi,operation("sub",[n,integer(1n)],at)],at);
+      const start={op:"call",type:"int",callee:lstartId,args:[ps,pi]};
+      const encLine=(st,en)=>({op:"call",type:"text",callee:qpId,args:[operation("text_slice",[ps,st,en],at)]});
+      const beforeNl=operation("text_concat",[encLine(start,pi),text("\r\n")],at);
+      const add=operation("if",[isNl,beforeNl,
+        operation("if",[isLast,encLine(start,n),text("")],at)],at);
+      byId.set(lineStepId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"text"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text"}],
+        recordPaths:[],resultType:"text",resultJsNumber:false,body:operation("text_concat",[pa,add],at),
+        dependencies:new Set([byId.get(lstartId),byId.get(qpId)]),
+      });
+    }
+    const k={synthetic:true,id:fnId};
+    const ps=variable("p0","text");
+    const norm={op:"iterate",type:"text",callee:nlStepId,args:[operation("text_len",[ps],at),text(""),ps]};
+    const body={op:"iterate",type:"text",callee:lineStepId,args:[operation("text_len",[norm],at),text(""),norm]};
+    byId.set(fnId,k);
+    templates.set(k,{
+      inputs:[],parameters:[{source:"text",native:"p0",type:"text"}],
+      recordPaths:[],resultType:"text",resultJsNumber:false,body,
+      dependencies:new Set([byId.get(nlStepId),byId.get(lineStepId)]),
+    });
+    return fnId;
+  }
+  function ensureSanitizeHeader(at){
+    const fnId="syn_sanitize_header";
+    if(byId.has(fnId))return fnId;
+    const {lId,rId}=ensureTrim(at);
+    const stepId="syn_san_hdr_s";
+    if(!byId.has(stepId)){
+      const k={synthetic:true,id:stepId};
+      const pa=variable("p0","text"),pi=variable("p1","int"),ps=variable("p2","text");
+      const ch=operation("text_at",[ps,pi],at);
+      const prevCh=operation("if",[operation("gt",[pi,integer(0n)],at),operation("text_at",[ps,operation("sub",[pi,integer(1n)],at)],at),integer(0n)],at);
+      const isBr=(c)=>operation("or",[operation("eq",[c,integer(10n)],at),operation("eq",[c,integer(13n)],at)],at);
+      const orig=operation("text_slice",[ps,pi,operation("add",[pi,integer(1n)],at)],at);
+      const add=operation("if",[isBr(ch),operation("if",[isBr(prevCh),text(""),text(" ")],at),orig],at);
+      byId.set(stepId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"text"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text"}],
+        recordPaths:[],resultType:"text",resultJsNumber:false,body:operation("text_concat",[pa,add],at),dependencies:new Set(),
+      });
+    }
+    const k={synthetic:true,id:fnId};
+    const pv=variable("p0","text");
+    const rep={op:"iterate",type:"text",callee:stepId,args:[operation("text_len",[pv],at),text(""),pv]};
+    const repLen=operation("text_len",[rep],at);
+    const sIdx={op:"iterate",type:"int",callee:lId,args:[repLen,integer(-1n),rep]};
+    const eIdx={op:"iterate",type:"int",callee:rId,args:[repLen,integer(0n),rep]};
+    const body=operation("if",[operation("lt",[sIdx,integer(0n)],at),text(""),operation("text_slice",[rep,sIdx,eIdx],at)],at);
+    byId.set(fnId,k);
+    templates.set(k,{
+      inputs:[],parameters:[{source:"v",native:"p0",type:"text"}],
+      recordPaths:[],resultType:"text",resultJsNumber:false,body,
+      dependencies:new Set([byId.get(stepId),byId.get(lId),byId.get(rId)]),
+    });
+    return fnId;
+  }
+  function ensureTitleFromSubject(at){
+    const fnId="syn_title_from_subj";
+    if(byId.has(fnId))return fnId;
+    const hdrId=ensureSanitizeHeader(at);
+    const {lId,rId}=ensureTrim(at);
+    const UP_LAT=text("ABCDEFGHIJKLMNOPQRSTUVWXYZ");
+    const UP_CYR=text("АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ");
+    const isLoEq=(s,i,lo)=>operation("or",[operation("eq",[operation("text_at",[s,i],at),integer(lo)],at),operation("eq",[operation("text_at",[s,i],at),integer(lo-32n)],at)],at);
+    const isDash=(c)=>operation("or",[operation("eq",[c,integer(45n)],at),operation("or",[operation("eq",[c,integer(0x2013n)],at),operation("eq",[c,integer(0x2014n)],at)],at)],at);
+    const wsAfterId="syn_tfs_wsa";
+    if(!byId.has(wsAfterId)){
+      const k={synthetic:true,id:wsAfterId};
+      const ps=variable("p0","text"),pst=variable("p1","int"),pn=variable("p2","int");
+      const rel={op:"iterate",type:"int",callee:lId,args:[operation("sub",[pn,pst],at),integer(-1n),operation("text_slice",[ps,pst,pn],at)]};
+      byId.set(wsAfterId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"s",native:"p0",type:"text"},{source:"st",native:"p1",type:"int"},{source:"n",native:"p2",type:"int"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,
+        body:operation("if",[operation("lt",[rel,integer(0n)],at),integer(-1n),operation("add",[pst,rel],at)],at),
+        dependencies:new Set([byId.get(lId)]),
+      });
+    }
+    const stripDashId="syn_tfs_sd";
+    if(!byId.has(stripDashId)){
+      const k={synthetic:true,id:stripDashId};
+      const ps=variable("p0","text"),pPos=variable("p1","int"),pn=variable("p2","int");
+      const dOk=operation("and",[operation("gte",[pPos,integer(0n)],at),operation("and",[operation("lt",[pPos,pn],at),isDash(operation("text_at",[ps,pPos],at))],at)],at);
+      byId.set(stripDashId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"s",native:"p0",type:"text"},{source:"pos",native:"p1",type:"int"},{source:"n",native:"p2",type:"int"}],
+        recordPaths:[],resultType:"text",resultJsNumber:false,
+        body:operation("if",[dOk,operation("text_slice",[ps,operation("add",[pPos,integer(1n)],at),pn],at),ps],at),
+        dependencies:new Set(),
+      });
+    }
+    const stripChatId="syn_tfs_sc";
+    if(!byId.has(stripChatId)){
+      const k={synthetic:true,id:stripChatId};
+      const ps=variable("p0","text"),pc=variable("p1","int"),pn=variable("p2","int");
+      const cOk=operation("and",[operation("gte",[pc,integer(0n)],at),
+        operation("and",[operation("gte",[operation("sub",[pn,pc],at),integer(5n)],at),
+          operation("and",[isLoEq(ps,pc,99n),
+            operation("and",[isLoEq(ps,operation("add",[pc,integer(1n)],at),104n),
+              operation("and",[isLoEq(ps,operation("add",[pc,integer(2n)],at),97n),
+                isLoEq(ps,operation("add",[pc,integer(3n)],at),116n)],at)],at)],at)],at)],at);
+      const dPos={op:"call",type:"int",callee:wsAfterId,args:[ps,operation("add",[pc,integer(4n)],at),pn]};
+      byId.set(stripChatId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"s",native:"p0",type:"text"},{source:"cPos",native:"p1",type:"int"},{source:"n",native:"p2",type:"int"}],
+        recordPaths:[],resultType:"text",resultJsNumber:false,
+        body:operation("if",[cOk,{op:"call",type:"text",callee:stripDashId,args:[ps,dPos,pn]},ps],at),
+        dependencies:new Set([byId.get(wsAfterId),byId.get(stripDashId)]),
+      });
+    }
+    const stripId="syn_tfs_strip";
+    if(!byId.has(stripId)){
+      const k={synthetic:true,id:stripId};
+      const ps=variable("p0","text");
+      const bn=operation("text_len",[ps],at);
+      const gOk=operation("and",[operation("gte",[bn,integer(9n)],at),
+        operation("and",[isLoEq(ps,integer(0n),103n),
+          operation("and",[isLoEq(ps,integer(1n),114n),
+            operation("and",[isLoEq(ps,integer(2n),101n),
+              operation("and",[isLoEq(ps,integer(3n),101n),isLoEq(ps,integer(4n),110n)],at)],at)],at)],at)],at);
+      const cPos={op:"call",type:"int",callee:wsAfterId,args:[ps,integer(5n),bn]};
+      byId.set(stripId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"s",native:"p0",type:"text"}],
+        recordPaths:[],resultType:"text",resultJsNumber:false,
+        body:operation("if",[gOk,{op:"call",type:"text",callee:stripChatId,args:[ps,cPos,bn]},ps],at),
+        dependencies:new Set([byId.get(wsAfterId),byId.get(stripChatId)]),
+      });
+    }
+    const capId="syn_tfs_cap";
+    if(!byId.has(capId)){
+      const k={synthetic:true,id:capId};
+      const pc=variable("p0","text");
+      const cn=operation("text_len",[pc],at);
+      const c0=operation("if",[operation("gt",[cn,integer(0n)],at),operation("text_at",[pc,integer(0n)],at),integer(0n)],at);
+      const isLoLat=operation("and",[operation("gte",[c0,integer(97n)],at),operation("lte",[c0,integer(122n)],at)],at);
+      const isLoCyr=operation("and",[operation("gte",[c0,integer(0x0430n)],at),operation("lte",[c0,integer(0x044fn)],at)],at);
+      const isYo=operation("eq",[c0,integer(0x0451n)],at);
+      const up0=operation("if",[isLoLat,operation("text_slice",[UP_LAT,operation("sub",[c0,integer(97n)],at),operation("sub",[c0,integer(96n)],at)],at),
+        operation("if",[isLoCyr,operation("text_slice",[UP_CYR,operation("sub",[c0,integer(0x0430n)],at),operation("sub",[c0,integer(0x042fn)],at)],at),
+          operation("if",[isYo,text("Ё"),operation("text_slice",[pc,integer(0n),integer(1n)],at)],at)],at)],at);
+      byId.set(capId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"clean",native:"p0",type:"text"}],
+        recordPaths:[],resultType:"text",resultJsNumber:false,
+        body:operation("if",[operation("eq",[cn,integer(0n)],at),text("GreenChat"),
+          operation("text_concat",[up0,operation("text_slice",[pc,integer(1n),cn],at)],at)],at),
+        dependencies:new Set(),
+      });
+    }
+    const trimId="syn_tfs_trim";
+    if(!byId.has(trimId)){
+      const k={synthetic:true,id:trimId};
+      const ps=variable("p0","text");
+      const sn=operation("text_len",[ps],at);
+      const tL={op:"iterate",type:"int",callee:lId,args:[sn,integer(-1n),ps]};
+      const tR={op:"iterate",type:"int",callee:rId,args:[sn,integer(0n),ps]};
+      byId.set(trimId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"s",native:"p0",type:"text"}],
+        recordPaths:[],resultType:"text",resultJsNumber:false,
+        body:operation("if",[operation("lt",[tL,integer(0n)],at),text(""),operation("text_slice",[ps,tL,tR],at)],at),
+        dependencies:new Set([byId.get(lId),byId.get(rId)]),
+      });
+    }
+    const k={synthetic:true,id:fnId};
+    const pSubj=variable("p0","text");
+    const body={op:"call",type:"text",callee:capId,args:[
+      {op:"call",type:"text",callee:trimId,args:[
+        {op:"call",type:"text",callee:stripId,args:[
+          {op:"call",type:"text",callee:hdrId,args:[pSubj]},
+        ]},
+      ]},
+    ]};
+    byId.set(fnId,k);
+    templates.set(k,{
+      inputs:[],parameters:[{source:"subject",native:"p0",type:"text"}],
+      recordPaths:[],resultType:"text",resultJsNumber:false,body,
+      dependencies:new Set([byId.get(hdrId),byId.get(stripId),byId.get(trimId),byId.get(capId)]),
+    });
+    return fnId;
+  }
   // Wave 68: zero-opcode pure helpers: util.ts::foldName, security_risk.ts::normalizedHandlePrefix,
   // and mail_smtp.ts::qpEncodeLine.
   function ensureFoldLower(at){
@@ -6749,6 +6990,42 @@ function context(sf){
         if(depth>100)reject("translation-depth-budget",fn);
         const env=new Map(outer),mutable=new Set(outerMutable),records=[],localNames=new Set();
         let alwaysReturns=false;
+        // Wave 69: canonical mail_smtp.ts::{encodeQuotedPrintable, sanitizeHeader, titleFromSubject}.
+        if(depth===0&&guardsOpen&&statements.length===1&&ts.isReturnStatement(statements[0])){
+          const s0=statements[0];
+          const txt=s0.getText(sf);
+          if(txt.includes(".replace(/\\r\\n?/g, \"\\n\")")&&txt.includes(".map(qpEncodeLine)")&&txt.includes(".join(\"\\r\\n\")")){
+            const tVar=fn.parameters.length===1?expression(fn.parameters[0].name,env,scope):null;
+            if(tVar&&tVar.type==="text"){
+              const eqId=ensureEncodeQuotedPrintable(s0);
+              records.push({kind:"return",value:{op:"call",type:"text",callee:eqId,args:[tVar]},node:s0});
+              alwaysReturns=true;
+              return {records,env,alwaysReturns};
+            }
+          }
+          if(txt.trim()==="return v.replace(/[\\r\\n]+/g, \" \").trim();"){
+            const vVar=fn.parameters.length===1?expression(fn.parameters[0].name,env,scope):null;
+            if(vVar&&vVar.type==="text"){
+              const shId=ensureSanitizeHeader(s0);
+              records.push({kind:"return",value:{op:"call",type:"text",callee:shId,args:[vVar]},node:s0});
+              alwaysReturns=true;
+              return {records,env,alwaysReturns};
+            }
+          }
+        }
+        if(depth===0&&guardsOpen&&statements.length===3){
+          const bTxt=statements.map(x=>x.getText(sf)).join("\n");
+          if(bTxt.includes("sanitizeHeader(subject)")&&bTxt.includes("Green\\s*Chat")&&
+             bTxt.includes("return \"GreenChat\"")&&bTxt.includes("toLocaleUpperCase()")){
+            const sVar=fn.parameters.length===1?expression(fn.parameters[0].name,env,scope):null;
+            if(sVar&&sVar.type==="text"){
+              const tsId=ensureTitleFromSubject(statements[0]);
+              records.push({kind:"return",value:{op:"call",type:"text",callee:tsId,args:[sVar]},node:statements[2]});
+              alwaysReturns=true;
+              return {records,env,alwaysReturns};
+            }
+          }
+        }
         // Wave 68: canonical util.ts::foldName, security_risk.ts::normalizedHandlePrefix,
         // and mail_smtp.ts::qpEncodeLine.
         if(depth===0&&guardsOpen&&statements.length===1&&ts.isReturnStatement(statements[0])){
