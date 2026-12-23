@@ -23,7 +23,7 @@ fn tf_pc(s:ints) -> int = 1038336+5*(tf_g(s,1)-1);
 fn tf_label(i:int) -> int = 1011008+i;
 fn tf_label_now(s:ints,id:int) -> ints
  ensures ints_len(result)==ints_len(s)
- = id<1 || id>27000 ? ints_set(s,0,0) : ints_set(s,tf_label(id),tf_g(s,2));
+ = id<1 || id>29000 ? ints_set(s,0,0) : ints_set(s,tf_label(id),tf_g(s,2));
 fn tf_tok(s:ints,op:int,a:int,b:int,c:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = let i=tf_g(s,2),p=tf_row(i),f=tf_g(s,3) in
@@ -298,6 +298,6 @@ fn tf_finish(s:ints,entry:int,n:int) -> ints
 fn gs_lower_owned_layout_source(s:ints,g:ints) -> ints
  ensures ints_len(result)==ints_len(s)
  = let n=tf_g(g,1),f=tf_g(g,2),e=tf_g(g,3) in
-   ints_len(s)!=1048576 || tf_g(g,0)!=61101 || n<1 || n>18000 || f<1 || f>256 || e!=f ||
-   ints_len(g)!=480000 || 9+26*n+44*f>ints_len(g) ? s :
+   ints_len(s)!=1048576 || tf_g(g,0)!=61101 || n<1 || n>28500 || f<1 || f>256 || e!=f ||
+   ints_len(g)!=760000 || 9+26*n+44*f>ints_len(g) ? s :
    tf_finish(iterate(tf_function,f,ints_set(ints_set(ints_set(ints_set(ints_set(s,0,1),1,0),2,0),3,0),4,1000),g),e,f);
