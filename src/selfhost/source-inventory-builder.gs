@@ -609,5 +609,5 @@ fn ib_after_lex(s:ints,src:ints,n:int,ordinal:int) -> ints =
   ib_build_after_scan(iterate(ib_scan_tok,ib_g(s,2),s,src),src,n,ordinal);
 
 fn gs_source_inventory_build(s:ints,src:ints,n:int,ordinal:int) -> ints =
-  ints_len(s)!=524288||n<1||n>ints_len(src)||n>262144 ? ints_set(s,0,0) :
+  ints_len(s)!=1048576||n<1||n>ints_len(src)||n>262144 ? ints_set(s,0,0) :
   ib_after_lex(ib_lex_end(iterate(ib_lex_byte,n,ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s,0,1),2,0),4,0),5,0),20,0),479999,0),src),src,n),src,n,ordinal);
