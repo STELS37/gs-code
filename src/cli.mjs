@@ -29,6 +29,21 @@ try {
   if (!input) throw new Error(usage);
   let result,diagnostics=[],raw=false;
   const json=file=>JSON.parse(readFileSync(file,"utf8"));
+  const applicationSource=async file=>(await import("./native-application-source.mjs")).readNativeApplicationSource(file);
+  const stateModel=async file=>(await import("./native-projection.mjs")).compileNativeApplicationModel(await applicationSource(file)).state;
+  const releaseTrust=async(config,configPath)=>{
+    const {createPublicKey}=await import("node:crypto"),{resolve,dirname}=await import("node:path");
+    const file=value=>{
+      if(typeof value!=="string"||!value)throw new Error("Expected a release key file path");
+      return resolve(dirname(configPath),value);
+    };
+    if(!Array.isArray(config.keys)||!config.keys.length)throw new Error("Expected release keys");
+    const trustedPublicKeys=config.keys.map(value=>{
+      const data=readFileSync(file(value));
+      try{return createPublicKey(data);}catch{return createPublicKey({key:data,format:"der",type:"spki"});}
+    });
+    return {channel:config.channel,minimumRevision:config.minimumRevision,verification:config.verification,trustedPublicKeys,signatureBackend:config.signatureBackend};
+  };
   // A CLI invocation owns the process-level disposable resource budget.
   // Explicit cache-only capacity retains the previous workspace allowance.
   const openGGUFResourceModel=async(open,path,{capacityBytes,resourceBudgetBytes,pageTokens}={})=>{
@@ -181,19 +196,30 @@ try {
   }else if(command==="native-app-checkpoint-query"&&args.length===2){
     const {queryNativeCheckpoint}=await import("./native-checkpoint-query.mjs");
     const {token,...request}=json(args[1]);
-    result=queryNativeCheckpoint({model:readFileSync(input,"utf8"),directory:args[0],token,request});
-  }else if(command==="native-app-init"&&args.length>=2){
+    result=queryNativeCheckpoint({model:await applicationSource(input),directory:args[0],token,request});
+  }else if(command==="native-app-init"&&args.length>=1){
     const {createNativeApplication}=await import("./native-application.mjs");
-    const options=args.slice(2),backendIndex=options.indexOf("--state-backend");
+    const explicit=args[1]!==undefined&&!args[1].startsWith("--");
+    const initialState=explicit?json(args[1]):undefined;
+    const options=args.slice(explicit?2:1),backendIndex=options.indexOf("--state-backend");
     const stateBackend=backendIndex===-1?undefined:options[backendIndex+1];
     if(backendIndex!==-1){if(!stateBackend)throw new Error(usage);options.splice(backendIndex,2);}
-    const app=await createNativeApplication({model:readFileSync(input,"utf8"),storePath:args[0],initialState:json(args[1]),...proofOptions(options),stateBackend});
+    const app=await createNativeApplication({model:await applicationSource(input),storePath:args[0],initialState,...proofOptions(options),stateBackend});
     try{result=app.snapshot();}finally{app.close();}
   }else if(command==="native-app-serve"&&args.length>=2){
     const port=Number(args[1]);
     if(!/^\d+$/.test(args[1])||!Number.isSafeInteger(port)||port>65535)throw new Error("Invalid application port");
     const {createNativeHttpServer}=await import("./native-http.mjs");
-    const options=args.slice(2),backendIndex=options.indexOf("--state-backend");
+    const options=args.slice(2),versionIndex=options.indexOf("--versioned"),versioned=versionIndex!==-1;
+    if(versioned)options.splice(versionIndex,1);
+    const mappingIndex=options.indexOf("--evolution-mapping");
+    let evolutionMapping;
+    if(mappingIndex!==-1){
+      evolutionMapping=options[mappingIndex+1];
+      if(!versioned||!evolutionMapping)throw new Error(usage);
+      options.splice(mappingIndex,2);
+    }
+    const backendIndex=options.indexOf("--state-backend");
     const stateBackend=backendIndex===-1?undefined:options[backendIndex+1];
     if(backendIndex!==-1){if(!stateBackend)throw new Error(usage);options.splice(backendIndex,2);}
     const checkpointIndex=options.indexOf("--checkpoint-token");
@@ -210,19 +236,47 @@ try {
     }catch(error){await app.close();throw error;}
     const stop=()=>app.close().catch(error=>{console.error(error.message);process.exitCode=1;});
     process.once("SIGINT",stop);process.once("SIGTERM",stop);
+    if(versioned)process.on("SIGHUP",async()=>{
+      try{
+        const changed=await app.upgrade(await applicationSource(input),evolutionMapping?{mapping:json(evolutionMapping)}:{});
+        console.log(JSON.stringify(changed));
+      }catch(error){console.error("GS application publication: "+error.message);}
+    });
     result={schema:"gs-code/native-app-server-v1",url:"http://127.0.0.1:"+app.server.address().port,contractHash:app.contract.contractHash,
-      modelHash:app.contract.modelHash,optimization:app.contract.optimization};
+      modelHash:app.contract.modelHash,optimization:app.contract.optimization,...(versioned?{version:app.version(),reloadSignal:"SIGHUP"}:{})};
   } else if(command==="native-state-check"){
     const {verifyNativeState}=await import("./native-state.mjs");
-    result=await verifyNativeState(readFileSync(input,"utf8"),proofOptions());
+    result=await verifyNativeState(await stateModel(input),proofOptions());
     if(result.status!=="proven")process.exitCode=3;
   } else if(command==="native-state-run"&&args.length===3){
     const {stepNativeState}=await import("./native-state.mjs");
-    result=stepNativeState(readFileSync(input,"utf8"),json(args[0]),args[1],json(args[2]));
+    result=stepNativeState(await stateModel(input),json(args[0]),args[1],json(args[2]));
     if(result.status!=="ok")process.exitCode=3;
+  } else if(command==="native-state-evolve"&&args.length>=3){
+    const {evolveNativeStateStore}=await import("./native-state-store.mjs");
+    const [sourceModel,sourceStore,destination,...flags]=args,options={},proofFlags=[];
+    for(let i=0;i<flags.length;){
+      const flag=flags[i++];
+      if(flag==="--preview"){
+        if(options.preview)throw new Error(usage);
+        options.preview=true;continue;
+      }
+      const key={"--mapping":"mapping","--source-state-backend":"sourceBackend","--state-backend":"backend",
+        "--expected-revision":"expectedRevision","--expected-state-hash":"expectedStateHash"}[flag];
+      const value=flags[i++];
+      if(value===undefined)throw new Error(usage);
+      if(!key){proofFlags.push(flag,value);continue;}
+      if(Object.hasOwn(options,key))throw new Error(usage);
+      if(key==="expectedRevision"){
+        if(!/^(0|[1-9][0-9]*)$/.test(value)||!Number.isSafeInteger(Number(value)))throw new Error("Invalid expected revision");
+        options[key]=Number(value);
+      }else options[key]=key==="mapping"?json(value):value;
+    }
+    result=await evolveNativeStateStore(sourceStore,destination,await applicationSource(sourceModel),await applicationSource(input),
+      {...proofOptions(proofFlags),...options});
   } else if(command==="native-state-migrate"&&(args.length===2||args.length===4&&args[2]==="--state-backend")){
     const {migrateNativeStateStore}=await import("./native-state-store.mjs");
-    result=migrateNativeStateStore(args[0],args[1],readFileSync(input,"utf8"),{backend:args[3]});
+    result=migrateNativeStateStore(args[0],args[1],await stateModel(input),{backend:args[3]});
   } else if(command==="native-state-prune"&&args.length===2){
     const {openNativeStateStore}=await import("./native-state-store.mjs");
     if(!/^(0|[1-9][0-9]*)$/.test(args[1]))throw new Error("Expected an exact nonnegative retention revision");
@@ -590,29 +644,132 @@ try {
     const {verifyNativeMachine}=await import("./native-machine-verify.mjs");
     result=verifyNativeMachine(compileNative(readFileSync(input,"utf8")),args[0],readFileSync(args[1]),
       {width:Number(args[2]),interpretation:args[3],...machineOptions(args.slice(4),{allowTarget:true,allowObservation:true})});
-  } else if(["native-linux-frontend","native-linux-frontend-check"].includes(command)&&args.every(a=>["--module","--compiler","--observe","--region"].includes(a))&&args.length<=1){
+  } else if(["native-linux-frontend","native-linux-frontend-check"].includes(command)&&args.every(a=>["--module","--compiler","--observe","--region","--unified","--command","--isolate"].includes(a))&&new Set(args).size===args.length&&args.filter(a=>a!=="--isolate").length<=1){
     const {nativeFrontendProgram}=await import("./native-machine-linux-frontend-plan.mjs");
-    const mode=args.includes("--region")?"compiler-region":args.includes("--observe")?"compiler-observe":args.includes("--compiler")?"compiler":args.includes("--module")?"module":"expression",program=nativeFrontendProgram(mode);
+    const mode=args.includes("--command")?"compiler-command":args.includes("--unified")?"compiler-unified":args.includes("--region")?"compiler-region":args.includes("--observe")?"compiler-observe":args.includes("--compiler")?"compiler":args.includes("--module")?"module":"expression",program=nativeFrontendProgram(mode);
     if(command==="native-linux-frontend"){
       const {compileNativeLinuxFrontend}=await import("./native-machine-linux-frontend.mjs");
-      const artifact=compileNativeLinuxFrontend(program,{mode});
+      const artifact=compileNativeLinuxFrontend(program,{mode,isolate:args.includes("--isolate")});
       const {chmodSync}=await import("node:fs");
       writeFileSync(input,artifact.image,{mode:0o755});
       chmodSync(input,0o755);
       result=artifact.manifest;
     }else{
       const {verifyNativeLinuxFrontend}=await import("./native-machine-linux-frontend-verify.mjs");
-      result=verifyNativeLinuxFrontend(program,readFileSync(input),{mode});
+      result=verifyNativeLinuxFrontend(program,readFileSync(input),{mode,isolate:args.includes("--isolate")});
+    }
+  } else if(command==="native-deployment"&&args.length>=2&&args.length<=3){
+    const {openNativeDeploymentStore,bindNativeDeploymentPorts}=await import("./native-deployment.mjs");
+    const {resolve,dirname}=await import("node:path");
+    const action=args[1],needsRequest=["activate","recover","recover-last","run"].includes(action);
+    if(!needsRequest&&!["status","check"].includes(action)||needsRequest!==Boolean(args[2]))throw new Error(usage);
+    const configPath=resolve(args[0]),config=json(configPath),trust=await releaseTrust(config,configPath);
+    const relative=(base,file)=>{
+      if(typeof file!=="string"||!file)throw new Error("Expected deployment file path");
+      return resolve(dirname(base),file);
+    };
+    const store=openNativeDeploymentStore(input,{...trust,
+      ...(config.objectDirectory===undefined?{}:{objectDirectory:relative(configPath,config.objectDirectory)})});
+    const requestPath=args[2]?resolve(args[2]):undefined,request=requestPath?json(requestPath):{};
+    if(action==="status")result=store.status();
+    else if(action==="check"){
+      const {image,...checked}=await store.current();result=checked;
+    }else if(action==="activate"){
+      const source=relative(requestPath,request.program),{readRegisteredNativeSource}=await import("./selfhost/modules.mjs");
+      const data=readRegisteredNativeSource(source),program=data.trimStart().startsWith("{")?JSON.parse(data):data;
+      result=await store.activate({program,name:request.name??undefined,
+        image:readFileSync(relative(requestPath,request.image)),envelope:json(relative(requestPath,request.envelope)),
+        expectedGeneration:request.expectedGeneration});
+    }else if(action==="recover")result=await store.recover(request);
+    else if(action==="recover-last")result=await store.recoverLastVerified(request);
+    else{
+      const ports=Object.fromEntries(Object.entries(config.ports??{}).map(([name,port])=>[name,
+        port.kind==="file"?{...port,path:relative(configPath,port.path)}:port]));
+      const io=bindNativeDeploymentPorts(store,{ports,grant:config.grant,execution:config.execution});
+      let data=request.input;
+      if(Object.hasOwn(request,"inputBase64")){
+        if(data!==undefined||typeof request.inputBase64!=="string")throw new Error("Invalid inline deployment input");
+        data=Buffer.from(request.inputBase64,"base64");
+        if(data.toString("base64")!==request.inputBase64)throw new Error("Invalid inline deployment input");
+      }
+      const {stdout,stderr,...receipt}=await io.run({input:data,output:request.output,expectedGeneration:request.expectedGeneration});
+      result={...receipt,...(stdout===undefined?{}:{stdoutBase64:stdout.toString("base64")}),stderrBase64:stderr.toString("base64")};
+    }
+  } else if(["native-linux-sign","native-linux-signature-check"].includes(command)&&args.length===4){
+    const {compileNative}=await import("./native-language.mjs");
+    const {signNativeLinuxDeployment,verifyNativeLinuxDeployment,createNativeMlDsaReleaseSigner}=await import("./native-deployment.mjs");
+    const {createPrivateKey}=await import("node:crypto");
+    const {resolve,dirname}=await import("node:path");
+    const {readRegisteredNativeSource}=await import("./selfhost/modules.mjs");
+    const program=compileNative(readRegisteredNativeSource(input)),image=readFileSync(args[1]);
+    const signing=command==="native-linux-sign",configPath=resolve(args[signing?2:3]),config=json(configPath);
+    const keyPath=path=>{
+      if(typeof path!=="string"||!path)throw new Error("Expected a release key file path");
+      return resolve(dirname(configPath),path);
+    };
+    if(!Array.isArray(config.keys)||!config.keys.length)throw new Error("Expected release keys");
+    if(signing){
+      const privateKeys=[],owned=[];
+      try{
+        for(const k of config.keys){
+          if(k?.algorithm==="ml-dsa-65"){
+            if(k.seedFile!==undefined){
+              if(k.file!==undefined)throw new Error("Expected one ML-DSA-65 key source");
+              const data=readFileSync(keyPath(k.seedFile));
+              try{const signer=createNativeMlDsaReleaseSigner(data);owned.push(signer);privateKeys.push(signer);}
+              finally{data.fill(0);}
+            }else privateKeys.push({mlDsa65KeyFile:keyPath(k.file)});
+            continue;
+          }
+          if(k?.algorithm!=="ed25519")throw new Error("Unknown signing key algorithm");
+          const data=readFileSync(keyPath(k.file));
+          try{
+            const key=createPrivateKey(data);
+            if(key.asymmetricKeyType!=="ed25519")throw new Error("Expected an Ed25519 private key");
+            privateKeys.push(key);
+          }finally{data.fill(0);}
+        }
+        const signed=signNativeLinuxDeployment(program,args[0],image,{release:config.release,privateKeys,
+          verification:config.verification,signatureBackend:config.signatureBackend});
+        writeFileSync(args[3],JSON.stringify(signed.envelope)+"\n");
+        result={manifest:signed.manifest,release:config.release,signers:signed.envelope.signatures.map(s=>({keyid:s.keyid}))};
+      }finally{for(const signer of owned)signer.close();}
+    }else{
+      result=verifyNativeLinuxDeployment(program,args[0],image,json(args[2]),await releaseTrust(config,configPath));
+    }
+  } else if(["native-http-linux","native-http-linux-check"].includes(command)){
+    if(args.length!==2&&!(args.length===4&&args[2]==="--options"))
+      throw new Error("Expected "+command+" <handler.gs> <entry> <executable> [--options <options.json>]");
+    const {compileNativeLinuxHttp,verifyNativeLinuxHttp}=await import("./native-machine-linux-http.mjs");
+    const source=readFileSync(input,"utf8"),options=args.length===4?json(args[3]):{};
+    if(command==="native-http-linux-check")
+      result=verifyNativeLinuxHttp(source,args[0],readFileSync(args[1]),options);
+    else{
+      const artifact=compileNativeLinuxHttp(source,args[0],options);
+      verifyNativeLinuxHttp(source,args[0],artifact.image,options);
+      if(readFileSync(input,"utf8")!==source)throw new Error("HTTP source advanced during compilation");
+      const {mkdtempSync,renameSync,rmSync}=await import("node:fs");
+      const {dirname,join,resolve}=await import("node:path");
+      const output=resolve(args[1]),temporary=mkdtempSync(join(dirname(output),".gs-http-"));
+      try{
+        const staged=join(temporary,"program.elf");
+        writeFileSync(staged,artifact.image,{mode:0o755,flag:"wx"});
+        renameSync(staged,output);
+      }finally{rmSync(temporary,{recursive:true,force:true});}
+      result=artifact.manifest;
     }
   } else if(["native-linux","native-linux-check"].includes(command)&&args.length>=2){
     const {compileNative}=await import("./native-language.mjs");
     const {readRegisteredNativeSource}=await import("./selfhost/modules.mjs");
     const source=readRegisteredNativeSource(input),program=compileNative(source);
-    const linuxArgs=[];let regionOptions,selfhost=false;
+    const linuxArgs=[];let regionOptions,isolate=false,selfhost=false;
     for(let i=2;i<args.length;i++){
       if(args[i]==="--region-options"){
         if(regionOptions!==undefined||!args[i+1])throw new Error("Expected one region options JSON file");
         regionOptions=json(args[++i]);
+      }else if(args[i]==="--isolate"){
+        if(isolate)throw new Error("Duplicate Linux isolation selection");
+        isolate=true;
       }else if(args[i]==="--selfhost"){
         if(selfhost)throw new Error("Duplicate self-host selection");
         selfhost=true;
@@ -622,14 +779,14 @@ try {
       const {compileNativeLinuxExecutable}=await import("./native-machine-linux.mjs");
       const research=await compilationResearch(linuxArgs);
       const artifact=compileNativeLinuxExecutable(program,args[0],
-        {...machineOptions(research.args),...research.options,regionOptions,selfhost,source});
+        {...machineOptions(research.args,{allowObservation:true}),...research.options,regionOptions,isolate,selfhost,source});
       const {chmodSync}=await import("node:fs");
       writeFileSync(args[1],artifact.image,{mode:0o755});
       chmodSync(args[1],0o755);
       result=artifact.manifest;
     }else{
       const {verifyNativeLinuxExecutable}=await import("./native-machine-linux-verify.mjs");
-      result=verifyNativeLinuxExecutable(program,args[0],readFileSync(args[1]),{...machineOptions(linuxArgs,{allowObservation:true}),regionOptions,selfhost});
+      result=verifyNativeLinuxExecutable(program,args[0],readFileSync(args[1]),{...machineOptions(linuxArgs,{allowObservation:true}),regionOptions,isolate,selfhost});
     }
   } else if(command==="native-firmware"&&args.length>=2){
     const {compileNative}=await import("./native-language.mjs");
