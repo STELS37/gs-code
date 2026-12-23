@@ -22,16 +22,19 @@ export function createIndexedPhysicalProofState(model){
     if(!atoms.has(id))atoms.set(id,variable(id));
     return atoms.get(id);
   }
-  function select(address){
-    let result=atom(["initial",addressKey(address)]);
+  function select(address,scratch){
+    // Unlike external RAM, scratch has no initial symbolic word. Walk
+    // the same write history once for value provenance and initialization.
+    let result=scratch?undefined:atom(["initial",addressKey(address)]);
     for(const w of writes){
       const relation=addressRelation(address,w.address,limits);
       if(relation==="same")result=w.value;
-      else if(relation==="may-alias"){
+      else if(relation==="may-alias"&&result!==undefined){
         const yes=key(w.value),no=key(result);
         if(yes!==no)result=atom(["read-over-write",[addressKey(address),addressKey(w.address)].sort(),yes,no]);
       }
     }
+    if(result===undefined)fail("scratch read before definite initialization");
     return result;
   }
   function access(op,address,value){
@@ -53,7 +56,7 @@ export function createIndexedPhysicalProofState(model){
       if(op==="load")value=variable("io"+trace.length);
       trace.push({op,address,value});return value;
     }
-    if(op==="load")return select(address);
+    if(op==="load")return select(address,cell.mode==="scratch");
     // A final Store(Store(M,a,x),a,y) is Store(M,a,y). Intermediate
     // writes to other addresses remain, even if they may alias a. Their
     // computed values already capture reads at their original positions.
