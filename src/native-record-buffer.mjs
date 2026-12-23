@@ -1554,6 +1554,7 @@ function compileRecordBufferProjection(input,{fields,entries,minimumRecords=0,ma
           addExpr={op:"neg",type:"int",args:[num.args[1]]};
         }
         if(ma0&&ma1){
+          const fusedMark=shared.values.size;
           const a0=scalar(ma0),a1=scalar(ma1),c=addExpr?scalar(addExpr):null,d=scalar(e.args[1]);
           const p=[a0.lo*a1.lo,a0.lo*a1.hi,a0.hi*a1.lo,a0.hi*a1.hi];
           const plo=min(p)+(c?c.lo:0n),phi=max(p)+(c?c.hi:0n);
@@ -1568,6 +1569,7 @@ function compileRecordBufferProjection(input,{fields,entries,minimumRecords=0,ma
             if(c)return value([...cast(a0,"i64"),...cast(a1,"i64"),...cast(c,"i64"),...cast(d,"i64"),0xc5],qlo,qhi,"int","i64");
             return value([...cast(a0,"i64"),...cast(a1,"i64"),...cast(d,"i64"),0xc4],qlo,qhi,"int","i64");
           }
+          rollbackShared(fusedMark);
         }
       }
       const mark=shared.values.size,a=scalar(e.args[0]),b=e.args[1]?scalar(e.args[1]):undefined;
