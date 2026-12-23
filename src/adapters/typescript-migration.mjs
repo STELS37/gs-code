@@ -176,9 +176,9 @@ function parseSimpleAnchoredRegex(raw){
   }
   let totalMin=0,totalMax=0;
   for(const s of segs){totalMin+=s.min;totalMax+=s.max;}
-  if(totalMax>128)return null;
   let hasInnerVar=false;
   for(let k=0;k<segs.length-1;k++)if(segs[k].min!==segs[k].max){hasInnerVar=true;break;}
+  if(totalMax>(hasInnerVar?128:256))return null;
   if(hasInnerVar&&segs.length>24)return null;
   return {segs,totalMin,totalMax,hasInnerVar};
 }
@@ -1266,6 +1266,67 @@ function context(sf){
                 let acc=operation("eq",[arg,elVals[0]],n);
                 for(let i=1;i<elVals.length;i++)acc=operation("or",[acc,operation("eq",[arg,elVals[i]],n)],n);
                 return acc;
+              }
+            }
+          }
+        }
+        if(method==="some"&&n.arguments.length===1){
+          let cb=n.arguments[0];
+          while(ts.isParenthesizedExpression(cb))cb=cb.expression;
+          if(ts.isArrowFunction(cb)&&!cb.modifiers?.length&&!cb.typeParameters?.length&&cb.parameters.length===1&&!ts.isBlock(cb.body)){
+            const param=cb.parameters[0];
+            if(ts.isIdentifier(param.name)&&!param.dotDotDotToken&&!param.initializer){
+              let body=cb.body;
+              while(ts.isParenthesizedExpression(body))body=body.expression;
+              if(ts.isBinaryExpression(body)&&body.operatorToken.kind===ts.SyntaxKind.EqualsEqualsEqualsToken){
+                const isParamRef=x=>{
+                  let u=x;
+                  while(ts.isParenthesizedExpression(u))u=u.expression;
+                  return ts.isIdentifier(u)&&declaration(u)===param;
+                };
+                const targetNode=isParamRef(body.left)?body.right:(isParamRef(body.right)?body.left:null);
+                const refsParam=node=>{
+                  if(!node)return false;
+                  if(ts.isIdentifier(node)&&declaration(node)===param)return true;
+                  return Boolean(ts.forEachChild(node,refsParam));
+                };
+                if(targetNode&&!refsParam(targetNode)){
+                  let arrNode=n.expression.expression;
+                  let arrDecl=null;
+                  while(ts.isParenthesizedExpression(arrNode))arrNode=arrNode.expression;
+                  if(ts.isAsExpression(arrNode)||ts.isSatisfiesExpression(arrNode))arrNode=arrNode.expression;
+                  if(ts.isIdentifier(arrNode)){
+                    const d=declaration(arrNode);
+                    if(d&&ts.isVariableDeclaration(d)&&captured(d)&&d.initializer&&!env.has(d)){
+                      const list=d.parent;
+                      if(ts.isVariableDeclarationList(list)&&(list.flags&ts.NodeFlags.BlockScoped)===ts.NodeFlags.Const){
+                        arrDecl=d;arrNode=d.initializer;
+                        while(ts.isParenthesizedExpression(arrNode))arrNode=arrNode.expression;
+                        if(ts.isAsExpression(arrNode)||ts.isSatisfiesExpression(arrNode))arrNode=arrNode.expression;
+                      }
+                    }
+                  }
+                  if(ts.isCallExpression(arrNode)&&ts.isPropertyAccessExpression(arrNode.expression)&&
+                     ts.isIdentifier(arrNode.expression.expression)&&arrNode.expression.expression.text==="Object"&&
+                     arrNode.expression.name.text==="freeze"&&arrNode.arguments.length===1){
+                    arrNode=arrNode.arguments[0];
+                    while(ts.isParenthesizedExpression(arrNode))arrNode=arrNode.expression;
+                    if(ts.isAsExpression(arrNode)||ts.isSatisfiesExpression(arrNode))arrNode=arrNode.expression;
+                  }
+                  if(ts.isArrayLiteralExpression(arrNode)&&!arrNode.elements.some(ts.isSpreadElement)){
+                    const arg=next(targetNode);
+                    if(["text","int","bool"].includes(arg.type)){
+                      if(arrDecl)scope.dependencies.add(arrDecl);
+                      if(arrNode.elements.length===0)return boolean(false);
+                      const elVals=arrNode.elements.map(next);
+                      if(elVals.every(v=>v.type===arg.type)){
+                        let acc=operation("eq",[arg,elVals[0]],n);
+                        for(let i=1;i<elVals.length;i++)acc=operation("or",[acc,operation("eq",[arg,elVals[i]],n)],n);
+                        return acc;
+                      }
+                    }
+                  }
+                }
               }
             }
           }
