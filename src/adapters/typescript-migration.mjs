@@ -3022,6 +3022,40 @@ function context(sf){
                 return {op:"iterate",type:"text",callee:synId,args:[operation("text_len",[target],n),text(""),target]};
               }
             }
+            // Wave 58: exact zero-opcode global regex .replace(re, literal) redaction scanners
+            if(method==="replace"&&ts.isRegularExpressionLiteral(patArg)&&!repText.includes("$")){
+              const rxText=patArg.text;
+              let w58Match=null,w58Tag=null;
+              if(rxText==="/\\b(?:https?|wss?):\\/\\/[^\\s\"'<>]+/gi"){
+                w58Match=ensureReMatchUrl(n);w58Tag="url";
+              }else if(rxText==="/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}/g"){
+                w58Match=ensureReMatchEmail(n);w58Tag="email";
+              }else if(rxText==="/\\+\\d[\\d\\s().-]{6,}\\d/g"){
+                w58Match=ensureReMatchPhonePlus(n);w58Tag="phplus";
+              }else if(rxText==="/(?<![A-Za-z0-9])\\+?\\d(?:[\\s().-]*\\d){6,14}(?![A-Za-z0-9])/g"){
+                w58Match=ensureReMatchPhoneDiag(n);w58Tag="phdiag";
+              }else{
+                const cm=/^\/(?:\[([^\]]+)\]|(\\d))\{(\d+),\}\/g$/.exec(rxText);
+                if(cm){
+                  const minLen=Number(cm[3]);
+                  if(minLen>=1&&minLen<=128){
+                    const cls=cm[1]?parseGlobalSingleCharRegex("/["+cm[1]+"]/g",false):{ranges:[[48,57]],negated:false};
+                    if(cls){
+                      w58Match=ensureReMatchClassMin(cls,minLen,n);
+                      w58Tag="cm_"+digest(JSON.stringify([cls,minLen])).slice(0,10);
+                    }
+                  }
+                }
+              }
+              if(w58Match&&w58Tag){
+                const target=next(n.expression.expression);
+                if(target.type==="text"){
+                  if(patDecl)scope.dependencies.add(patDecl);
+                  const gsubId=ensureReGsub(w58Tag,w58Match,n);
+                  return {op:"call",type:"text",callee:gsubId,args:[target,text(repText)]};
+                }
+              }
+            }
             // Anchored non-global replace: /^literal/, /[class]+$/, /[class].*$/
             if(method==="replace"&&ts.isRegularExpressionLiteral(patArg)&&!repText.includes("$")){
               const rm=/^\/(.+)\/([u]*)$/.exec(patArg.text);
@@ -3965,6 +3999,329 @@ function context(sf){
       dependencies:new Set([byId.get(stripId),byId.get(lidxId)]),
     });
     return did;
+  }
+  // Wave 58: zero-opcode global regex .replace(re, literal) engine for URL/EMAIL/PHONE/DIGITS/BLOB redaction.
+  function ensureReItoa16(at){
+    const id="syn_itoa16";
+    if(!byId.has(id)){
+      const keyObj={synthetic:true,id};
+      const pAcc=variable("p0","text"),pIdx=variable("p1","int"),pAbs=variable("p2","int");
+      let powExpr=integer(1n);
+      for(let k=1;k<=15;k++){
+        const idxVal=integer(BigInt(15-k));
+        powExpr=operation("if",[operation("eq",[pIdx,idxVal],at),integer(10n**BigInt(k)),powExpr],at);
+      }
+      const q=operation("int_div",[pAbs,powExpr],at);
+      const d=operation("int_rem",[q,integer(10n)],at);
+      const ch=operation("text_slice",[text("0123456789"),d,operation("add",[d,integer(1n)],at)],at);
+      const body=operation("if",[operation("eq",[q,integer(0n)],at),pAcc,operation("text_concat",[pAcc,ch],at)],at);
+      byId.set(id,keyObj);
+      templates.set(keyObj,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"text"},{source:"i",native:"p1",type:"int"},{source:"absN",native:"p2",type:"int"}],
+        recordPaths:[],resultType:"text",resultJsNumber:false,body,dependencies:new Set(),
+      });
+    }
+    return id;
+  }
+  function ensureReU2t(at){
+    const id="syn_re_u2t";
+    if(!byId.has(id)){
+      const itoa=ensureReItoa16(at);
+      const keyObj={synthetic:true,id};
+      const pN=variable("p0","int");
+      const body=operation("if",[operation("eq",[pN,integer(0n)],at),text("0"),{op:"iterate",type:"text",callee:itoa,args:[integer(16n),text(""),pN]}],at);
+      byId.set(id,keyObj);
+      templates.set(keyObj,{
+        inputs:[],parameters:[{source:"n",native:"p0",type:"int"}],
+        recordPaths:[],resultType:"text",resultJsNumber:false,body,dependencies:new Set([byId.get(itoa)]),
+      });
+    }
+    return id;
+  }
+  function ensureReAtoiStep(at){
+    const id="syn_re_atoi_step";
+    if(!byId.has(id)){
+      const keyObj={synthetic:true,id};
+      const pAcc=variable("p0","int"),pIdx=variable("p1","int"),pStr=variable("p2","text");
+      const d=operation("sub",[operation("text_at",[pStr,pIdx],at),integer(48n)],at);
+      const body=operation("add",[operation("mul",[pAcc,integer(10n)],at),d],at);
+      byId.set(id,keyObj);
+      templates.set(keyObj,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set(),
+      });
+    }
+    return id;
+  }
+  function reIsDigit(ch,at){return operation("and",[operation("gte",[ch,integer(48n)],at),operation("lte",[ch,integer(57n)],at)],at);}
+  function reIsAlpha(ch,at){
+    const up=operation("and",[operation("gte",[ch,integer(65n)],at),operation("lte",[ch,integer(90n)],at)],at);
+    const lo=operation("and",[operation("gte",[ch,integer(97n)],at),operation("lte",[ch,integer(122n)],at)],at);
+    return operation("or",[up,lo],at);
+  }
+  function reIsAlnum(ch,at){return operation("or",[reIsAlpha(ch,at),reIsDigit(ch,at)],at);}
+  function reIsWord(ch,at){return operation("or",[reIsAlnum(ch,at),operation("eq",[ch,integer(95n)],at)],at);}
+  function reIsJsWs(ch,at){
+    let e=operation("or",[operation("eq",[ch,integer(32n)],at),operation("and",[operation("gte",[ch,integer(9n)],at),operation("lte",[ch,integer(13n)],at)],at)],at);
+    for(const c of[160n,0x1680n,0x2028n,0x2029n,0x202fn,0x205fn,0x3000n,0xfeffn])e=operation("or",[e,operation("eq",[ch,integer(c)],at)],at);
+    return operation("or",[e,operation("and",[operation("gte",[ch,integer(0x2000n)],at),operation("lte",[ch,integer(0x200an)],at)],at)],at);
+  }
+  function ensureReRunPredicate(tag,predFn,at){
+    const stepId="syn_re_rs_"+tag;
+    const runId="syn_re_rn_"+tag;
+    if(!byId.has(stepId)){
+      const keyObj={synthetic:true,id:stepId};
+      const pAcc=variable("p0","int"),pIdx=variable("p1","int"),pStr=variable("p2","text"),pStart=variable("p3","int");
+      const ch=operation("text_at",[pStr,operation("add",[pStart,pIdx],at)],at);
+      const hit=predFn(ch,at);
+      const body=operation("if",[operation("lt",[pAcc,integer(0n)],at),pAcc,operation("if",[hit,operation("add",[pAcc,integer(1n)],at),operation("sub",[integer(-1n),pAcc],at)],at)],at);
+      byId.set(stepId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text"},{source:"start",native:"p3",type:"int"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set(),
+      });
+    }
+    if(!byId.has(runId)){
+      const keyObj={synthetic:true,id:runId};
+      const pStr=variable("p0","text"),pStart=variable("p1","int");
+      const rem=operation("sub",[operation("text_len",[pStr],at),pStart],at);
+      const n={op:"iterate",type:"int",callee:stepId,args:[rem,integer(0n),pStr,pStart]};
+      const body=operation("if",[operation("lte",[rem,integer(0n)],at),integer(0n),operation("if",[operation("lt",[n,integer(0n)],at),operation("sub",[integer(-1n),n],at),n],at)],at);
+      byId.set(runId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],parameters:[{source:"s",native:"p0",type:"text"},{source:"start",native:"p1",type:"int"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set([byId.get(stepId)]),
+      });
+    }
+    return runId;
+  }
+  function ensureReGsub(tag,matchId,at){
+    const stepId="syn_re_gs_"+tag;
+    const gsubId="syn_re_gb_"+tag;
+    if(byId.has(gsubId))return gsubId;
+    const idxId=ensurePosixIdx(at);
+    const atoiId=ensureReAtoiStep(at);
+    const u2tId=ensureReU2t(at);
+    if(!byId.has(stepId)){
+      const keyObj={synthetic:true,id:stepId};
+      const pAcc=variable("p0","text"),pIdx=variable("p1","int"),pStr=variable("p2","text"),pRep=variable("p3","text");
+      const aLen=operation("text_len",[pAcc],at);
+      const colon={op:"iterate",type:"int",callee:idxId,args:[aLen,integer(-1n),pAcc,text(":")]};
+      const nextPos={op:"iterate",type:"int",callee:atoiId,args:[colon,integer(0n),pAcc]};
+      const out=operation("text_slice",[pAcc,operation("add",[colon,integer(1n)],at),aLen],at);
+      const m={op:"call",type:"int",callee:matchId,args:[pStr,pIdx]};
+      const mEndStr={op:"call",type:"text",callee:u2tId,args:[m]};
+      const incStr={op:"call",type:"text",callee:u2tId,args:[operation("add",[pIdx,integer(1n)],at)]};
+      const oneCh=operation("text_slice",[pStr,pIdx,operation("add",[pIdx,integer(1n)],at)],at);
+      const matchedState=operation("text_concat",[operation("text_concat",[mEndStr,text(":")],at),operation("text_concat",[out,pRep],at)],at);
+      const keepState=operation("text_concat",[operation("text_concat",[incStr,text(":")],at),operation("text_concat",[out,oneCh],at)],at);
+      const body=operation("if",[operation("lt",[pIdx,nextPos],at),pAcc,operation("if",[operation("gt",[m,pIdx],at),matchedState,keepState],at)],at);
+      byId.set(stepId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"text"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text"},{source:"rep",native:"p3",type:"text"}],
+        recordPaths:[],resultType:"text",resultJsNumber:false,body,
+        dependencies:new Set([byId.get(idxId),byId.get(atoiId),byId.get(u2tId),byId.get(matchId)]),
+      });
+    }
+    const keyObj={synthetic:true,id:gsubId};
+    const pStr=variable("p0","text"),pRep=variable("p1","text");
+    const st={op:"iterate",type:"text",callee:stepId,args:[operation("text_len",[pStr],at),text("0:"),pStr,pRep]};
+    const stLen=operation("text_len",[st],at);
+    const colon={op:"iterate",type:"int",callee:idxId,args:[stLen,integer(-1n),st,text(":")]};
+    const body=operation("text_slice",[st,operation("add",[colon,integer(1n)],at),stLen],at);
+    byId.set(gsubId,keyObj);
+    templates.set(keyObj,{
+      inputs:[],parameters:[{source:"s",native:"p0",type:"text"},{source:"rep",native:"p1",type:"text"}],
+      recordPaths:[],resultType:"text",resultJsNumber:false,body,
+      dependencies:new Set([byId.get(stepId),byId.get(idxId)]),
+    });
+    return gsubId;
+  }
+  function ensureReMatchClassMin(cls,minLen,at){
+    const tag="cm_"+digest(JSON.stringify([cls,minLen])).slice(0,10);
+    const mId="syn_re_m_"+tag;
+    if(byId.has(mId))return mId;
+    const runId=ensureReRunPredicate(tag,(ch,a)=>{
+      const inR=charInRangesExpr(ch,cls.ranges,a);
+      return cls.negated?operation("not",[inR],a):inR;
+    },at);
+    const keyObj={synthetic:true,id:mId};
+    const pStr=variable("p0","text"),pPos=variable("p1","int");
+    const rl={op:"call",type:"int",callee:runId,args:[pStr,pPos]};
+    const body=operation("if",[operation("gte",[rl,integer(BigInt(minLen))],at),operation("add",[pPos,rl],at),integer(-1n)],at);
+    byId.set(mId,keyObj);
+    templates.set(keyObj,{
+      inputs:[],parameters:[{source:"s",native:"p0",type:"text"},{source:"pos",native:"p1",type:"int"}],
+      recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set([byId.get(runId)]),
+    });
+    return mId;
+  }
+  function ensureReMatchUrl(at){
+    const mId="syn_re_m_url";
+    if(byId.has(mId))return mId;
+    const runId=ensureReRunPredicate("urlbody",(ch,a)=>{
+      const bad=operation("or",[reIsJsWs(ch,a),operation("or",[operation("or",[operation("eq",[ch,integer(34n)],a),operation("eq",[ch,integer(39n)],a)],a),operation("or",[operation("eq",[ch,integer(60n)],a),operation("eq",[ch,integer(62n)],a)],a)],a)],a);
+      return operation("not",[bad],a);
+    },at);
+    const keyObj={synthetic:true,id:mId};
+    const pStr=variable("p0","text"),pPos=variable("p1","int");
+    const sLen=operation("text_len",[pStr],at);
+    const bOk=operation("or",[operation("eq",[pPos,integer(0n)],at),operation("not",[reIsWord(operation("text_at",[pStr,operation("sub",[pPos,integer(1n)],at)],at),at)],at)],at);
+    const asciiEq=(off,lo)=>{
+      const c=operation("text_at",[pStr,operation("add",[pPos,integer(BigInt(off))],at)],at);
+      if(lo>=97&&lo<=122)return operation("or",[operation("eq",[c,integer(BigInt(lo))],at),operation("eq",[c,integer(BigInt(lo-32))],at)],at);
+      return operation("eq",[c,integer(BigInt(lo))],at);
+    };
+    const matchLit=(lit)=>{
+      let cond=operation("lte",[operation("add",[pPos,integer(BigInt(lit.length))],at),sLen],at);
+      for(let k=0;k<lit.length;k++)cond=operation("and",[cond,asciiEq(k,lit.charCodeAt(k))],at);
+      return cond;
+    };
+    const isHttps=matchLit("https://"),isHttp=matchLit("http://"),isWss=matchLit("wss://"),isWs=matchLit("ws://");
+    const after=operation("if",[isHttps,operation("add",[pPos,integer(8n)],at),operation("if",[isHttp,operation("add",[pPos,integer(7n)],at),operation("if",[isWss,operation("add",[pPos,integer(6n)],at),operation("if",[isWs,operation("add",[pPos,integer(5n)],at),integer(-1n)],at)],at)],at)],at);
+    const rl={op:"call",type:"int",callee:runId,args:[pStr,after]};
+    const body=operation("if",[operation("and",[bOk,operation("gte",[after,integer(0n)],at)],at),operation("if",[operation("gte",[rl,integer(1n)],at),operation("add",[after,rl],at),integer(-1n)],at),integer(-1n)],at);
+    byId.set(mId,keyObj);
+    templates.set(keyObj,{
+      inputs:[],parameters:[{source:"s",native:"p0",type:"text"},{source:"pos",native:"p1",type:"int"}],
+      recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set([byId.get(runId)]),
+    });
+    return mId;
+  }
+  function ensureReMatchEmail(at){
+    const mId="syn_re_m_email";
+    if(byId.has(mId))return mId;
+    const localRun=ensureReRunPredicate("emloc",(ch,a)=>{
+      let e=reIsAlnum(ch,a);
+      for(const c of[46n,95n,37n,43n,45n])e=operation("or",[e,operation("eq",[ch,integer(c)],a)],a);
+      return e;
+    },at);
+    const domRun=ensureReRunPredicate("emdom",(ch,a)=>operation("or",[reIsAlnum(ch,a),operation("or",[operation("eq",[ch,integer(46n)],a),operation("eq",[ch,integer(45n)],a)],a)],a),at);
+    const alphaRun=ensureReRunPredicate("emalp",(ch,a)=>reIsAlpha(ch,a),at);
+    const dotStepId="syn_re_em_dot";
+    if(!byId.has(dotStepId)){
+      const keyObj={synthetic:true,id:dotStepId};
+      const pAcc=variable("p0","int"),pIdx=variable("p1","int"),pStr=variable("p2","text"),pDomEnd=variable("p3","int");
+      const dotPos=operation("sub",[operation("sub",[pDomEnd,integer(3n)],at),pIdx],at);
+      const isDot=operation("eq",[operation("text_at",[pStr,dotPos],at),integer(46n)],at);
+      const tldLen={op:"call",type:"int",callee:alphaRun,args:[pStr,operation("add",[dotPos,integer(1n)],at)]};
+      const ok=operation("and",[isDot,operation("gte",[tldLen,integer(2n)],at)],at);
+      const body=operation("if",[operation("gte",[pAcc,integer(0n)],at),pAcc,operation("if",[ok,operation("add",[operation("add",[dotPos,integer(1n)],at),tldLen],at),integer(-1n)],at)],at);
+      byId.set(dotStepId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text"},{source:"domEnd",native:"p3",type:"int"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set([byId.get(alphaRun)]),
+      });
+    }
+    const keyObj={synthetic:true,id:mId};
+    const pStr=variable("p0","text"),pPos=variable("p1","int");
+    const sLen=operation("text_len",[pStr],at);
+    const lLen={op:"call",type:"int",callee:localRun,args:[pStr,pPos]};
+    const atPos=operation("add",[pPos,lLen],at);
+    const hasAt=operation("and",[operation("gte",[lLen,integer(1n)],at),operation("and",[operation("lt",[atPos,sLen],at),operation("eq",[operation("text_at",[pStr,atPos],at),integer(64n)],at)],at)],at);
+    const dStart=operation("add",[atPos,integer(1n)],at);
+    const dLen={op:"call",type:"int",callee:domRun,args:[pStr,dStart]};
+    const dEnd=operation("add",[dStart,dLen],at);
+    const scanCnt=operation("sub",[dLen,integer(3n)],at);
+    const best={op:"iterate",type:"int",callee:dotStepId,args:[scanCnt,integer(-1n),pStr,dEnd]};
+    const body=operation("if",[hasAt,operation("if",[operation("gte",[dLen,integer(4n)],at),best,integer(-1n)],at),integer(-1n)],at);
+    byId.set(mId,keyObj);
+    templates.set(keyObj,{
+      inputs:[],parameters:[{source:"s",native:"p0",type:"text"},{source:"pos",native:"p1",type:"int"}],
+      recordPaths:[],resultType:"int",resultJsNumber:false,body,
+      dependencies:new Set([byId.get(localRun),byId.get(domRun),byId.get(dotStepId)]),
+    });
+    return mId;
+  }
+  function ensureReMatchPhonePlus(at){
+    const mId="syn_re_m_phplus";
+    if(byId.has(mId))return mId;
+    const midRun=ensureReRunPredicate("phmid",(ch,a)=>{
+      let e=operation("or",[reIsDigit(ch,a),reIsJsWs(ch,a)],a);
+      for(const c of[40n,41n,46n,45n])e=operation("or",[e,operation("eq",[ch,integer(c)],a)],a);
+      return e;
+    },at);
+    const backId="syn_re_phplus_bk";
+    if(!byId.has(backId)){
+      const keyObj={synthetic:true,id:backId};
+      const pAcc=variable("p0","int"),pIdx=variable("p1","int"),pStr=variable("p2","text"),pEnd=variable("p3","int");
+      const j=operation("sub",[operation("sub",[pEnd,integer(1n)],at),pIdx],at);
+      const isDig=reIsDigit(operation("text_at",[pStr,j],at),at);
+      const body=operation("if",[operation("gte",[pAcc,integer(0n)],at),pAcc,operation("if",[isDig,operation("add",[j,integer(1n)],at),integer(-1n)],at)],at);
+      byId.set(backId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text"},{source:"end",native:"p3",type:"int"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set(),
+      });
+    }
+    const keyObj={synthetic:true,id:mId};
+    const pStr=variable("p0","text"),pPos=variable("p1","int");
+    const sLen=operation("text_len",[pStr],at);
+    const hasPrefix=operation("and",[operation("lte",[operation("add",[pPos,integer(9n)],at),sLen],at),operation("and",[operation("eq",[operation("text_at",[pStr,pPos],at),integer(43n)],at),reIsDigit(operation("text_at",[pStr,operation("add",[pPos,integer(1n)],at)],at),at)],at)],at);
+    const mStart=operation("add",[pPos,integer(2n)],at);
+    const mLen={op:"call",type:"int",callee:midRun,args:[pStr,mStart]};
+    const mEnd=operation("add",[mStart,mLen],at);
+    const count=operation("sub",[mLen,integer(6n)],at);
+    const body=operation("if",[hasPrefix,operation("if",[operation("gte",[mLen,integer(7n)],at),{op:"iterate",type:"int",callee:backId,args:[count,integer(-1n),pStr,mEnd]},integer(-1n)],at),integer(-1n)],at);
+    byId.set(mId,keyObj);
+    templates.set(keyObj,{
+      inputs:[],parameters:[{source:"s",native:"p0",type:"text"},{source:"pos",native:"p1",type:"int"}],
+      recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set([byId.get(midRun),byId.get(backId)]),
+    });
+    return mId;
+  }
+  function ensureReMatchPhoneDiag(at){
+    const mId="syn_re_m_phdiag";
+    if(byId.has(mId))return mId;
+    const stepId="syn_re_phdiag_st";
+    if(!byId.has(stepId)){
+      const keyObj={synthetic:true,id:stepId};
+      const pAcc=variable("p0","int"),pIdx=variable("p1","int"),pStr=variable("p2","text"),pStart=variable("p3","int");
+      const MUL_D=integer(1000000000000n),MUL_C=integer(1000000000n);
+      const done=operation("int_div",[pAcc,MUL_D],at);
+      const rem1=operation("int_rem",[pAcc,MUL_D],at);
+      const cnt=operation("int_div",[rem1,MUL_C],at);
+      const last=operation("int_rem",[rem1,MUL_C],at);
+      const j=operation("add",[pStart,pIdx],at);
+      const sLen=operation("text_len",[pStr],at);
+      const ch=operation("text_at",[pStr,j],at);
+      const isDig=reIsDigit(ch,at);
+      let isSep=reIsJsWs(ch,at);
+      for(const c of[40n,41n,46n,45n])isSep=operation("or",[isSep,operation("eq",[ch,integer(c)],at)],at);
+      const nCnt=operation("if",[isDig,operation("add",[cnt,integer(1n)],at),cnt],at);
+      const nextIdx=operation("add",[j,integer(1n)],at);
+      const lookOk=operation("or",[operation("eq",[nextIdx,sLen],at),operation("not",[reIsAlnum(operation("text_at",[pStr,nextIdx],at),at)],at)],at);
+      const updLast=operation("and",[isDig,operation("and",[operation("gte",[nCnt,integer(7n)],at),lookOk],at)],at);
+      const nLast=operation("if",[updLast,nextIdx,last],at);
+      const stopNow=operation("or",[operation("not",[operation("or",[isDig,isSep],at)],at),operation("gte",[nCnt,integer(15n)],at)],at);
+      const nDone=operation("if",[stopNow,integer(1n),integer(0n)],at);
+      const nextAcc=operation("add",[operation("mul",[nDone,MUL_D],at),operation("add",[operation("mul",[nCnt,MUL_C],at),nLast],at)],at);
+      const body=operation("if",[operation("gt",[done,integer(0n)],at),pAcc,nextAcc],at);
+      byId.set(stepId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text"},{source:"start",native:"p3",type:"int"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set(),
+      });
+    }
+    const keyObj={synthetic:true,id:mId};
+    const pStr=variable("p0","text"),pPos=variable("p1","int");
+    const sLen=operation("text_len",[pStr],at);
+    const lbOk=operation("or",[operation("eq",[pPos,integer(0n)],at),operation("not",[reIsAlnum(operation("text_at",[pStr,operation("sub",[pPos,integer(1n)],at)],at),at)],at)],at);
+    const hasPlus=operation("and",[operation("lt",[pPos,sLen],at),operation("eq",[operation("text_at",[pStr,pPos],at),integer(43n)],at)],at);
+    const d0=operation("if",[hasPlus,operation("add",[pPos,integer(1n)],at),pPos],at);
+    const d0Ok=operation("and",[operation("lt",[d0,sLen],at),reIsDigit(operation("text_at",[pStr,d0],at),at)],at);
+    const stStart=operation("add",[d0,integer(1n)],at);
+    const rem=operation("sub",[sLen,stStart],at);
+    const initAcc=integer(1000000000n);
+    const fin={op:"iterate",type:"int",callee:stepId,args:[rem,initAcc,pStr,stStart]};
+    const last=operation("int_rem",[fin,integer(1000000000n)],at);
+    const body=operation("if",[operation("and",[lbOk,d0Ok],at),operation("if",[operation("gt",[last,integer(0n)],at),last,integer(-1n)],at),integer(-1n)],at);
+    byId.set(mId,keyObj);
+    templates.set(keyObj,{
+      inputs:[],parameters:[{source:"s",native:"p0",type:"text"},{source:"pos",native:"p1",type:"int"}],
+      recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set([byId.get(stepId)]),
+    });
+    return mId;
   }
   function ensureSnakeCaseAscii(at){
     const sid="syn_snake_case_ascii";
