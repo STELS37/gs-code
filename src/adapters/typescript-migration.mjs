@@ -2968,13 +2968,17 @@ function context(sf){
             }
           }
         }
-        if((method==="indexOf"||method==="lastIndexOf")&&n.arguments.length===1){
+        if((method==="indexOf"||method==="lastIndexOf")&&(n.arguments.length===1||(method==="indexOf"&&n.arguments.length===2))){
           const target=next(n.expression.expression);
           const needle=next(n.arguments[0]);
-          if(target.type==="text"&&needle.type==="text"){
+          const fromArg=n.arguments.length===2?next(n.arguments[1]):null;
+          if(target.type==="text"&&needle.type==="text"&&(!fromArg||fromArg.type==="int")){
             const tLen=operation("text_len",[target],n);
+            const startPos=fromArg
+              ?operation("if",[operation("lt",[fromArg,integer(0n)],n),integer(0n),operation("if",[operation("gt",[fromArg,tLen],n),tLen,fromArg],n)],n)
+              :null;
             if(needle.op==="literal"&&needle.value===""){
-              return method==="indexOf"?integer(0n):tLen;
+              return method==="indexOf"?(startPos??integer(0n)):tLen;
             }
             const synId=method==="indexOf"?"syn_idx_sub":"syn_lidx_sub";
             if(!byId.has(synId)){
@@ -2995,8 +2999,161 @@ function context(sf){
                 recordPaths:[],resultType:"int",resultJsNumber:false,body:stepBody,dependencies:new Set(),
               });
             }
+            if(startPos){
+              const wfId="syn_idx_from";
+              if(!byId.has(wfId)){
+                const keyObj={synthetic:true,id:wfId};
+                const pStr=variable("p0","text"),pSub=variable("p1","text"),pFrom=variable("p2","int");
+                const pLen=operation("text_len",[pStr],n);
+                const pStart=operation("if",[operation("lt",[pFrom,integer(0n)],n),integer(0n),operation("if",[operation("gt",[pFrom,pLen],n),pLen,pFrom],n)],n);
+                const sliced=operation("text_slice",[pStr,pStart,pLen],n);
+                const sLen=operation("text_len",[sliced],n);
+                const found={op:"iterate",type:"int",callee:synId,args:[operation("add",[sLen,integer(1n)],n),integer(-1n),sliced,pSub]};
+                const wBody=operation("if",[operation("gte",[found,integer(0n)],n),operation("add",[found,pStart],n),integer(-1n)],n);
+                byId.set(wfId,keyObj);
+                templates.set(keyObj,{
+                  inputs:[],
+                  parameters:[{source:"s",native:"p0",type:"text"},{source:"sub",native:"p1",type:"text"},{source:"from",native:"p2",type:"int"}],
+                  recordPaths:[],resultType:"int",resultJsNumber:false,body:wBody,dependencies:new Set([byId.get(synId)]),
+                });
+              }
+              return {op:"call",type:"int",callee:wfId,args:[target,needle,fromArg]};
+            }
             const found={op:"iterate",type:"int",callee:synId,args:[operation("add",[tLen,integer(1n)],n),integer(-1n),target,needle]};
             return found;
+          }
+        }
+        // Wave 55: text.search(/[c1c2...]/) -> call synthetic helper wrapping syn_idx_sub.
+        if(method==="search"&&n.arguments.length===1&&ts.isRegularExpressionLiteral(n.arguments[0])){
+          const m=n.arguments[0].text.match(/^\/\[([^\\^\-\[\]]{1,8})\]\/$/);
+          if(m){
+            const target=next(n.expression.expression);
+            if(target.type==="text"){
+              const chars=[...new Set([...m[1]])];
+              const synId="syn_idx_sub";
+              if(!byId.has(synId)){
+                const keyObj={synthetic:true,id:synId};
+                const pAcc=variable("p0","int"),pIdx=variable("p1","int"),pStr=variable("p2","text"),pSub=variable("p3","text");
+                const subLen=operation("text_len",[pSub],n);
+                const strLen=operation("text_len",[pStr],n);
+                const endIdx=operation("add",[pIdx,subLen],n);
+                const inBounds=operation("lte",[endIdx,strLen],n);
+                const hit=operation("and",[inBounds,operation("eq",[operation("text_slice",[pStr,pIdx,endIdx],n),pSub],n)],n);
+                const stepBody=operation("if",[operation("gte",[pAcc,integer(0n)],n),pAcc,operation("if",[hit,pIdx,integer(-1n)],n)],n);
+                byId.set(synId,keyObj);
+                templates.set(keyObj,{
+                  inputs:[],
+                  parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text"},{source:"sub",native:"p3",type:"text"}],
+                  recordPaths:[],resultType:"int",resultJsNumber:false,body:stepBody,dependencies:new Set(),
+                });
+              }
+              const sKey="syn_search_cls_"+chars.map(c=>c.charCodeAt(0).toString(16)).join("_");
+              if(!byId.has(sKey)){
+                const keyObj={synthetic:true,id:sKey};
+                const pStr=variable("p0","text");
+                const pLen=operation("text_len",[pStr],n);
+                let best=null;
+                for(const ch of chars){
+                  const found={op:"iterate",type:"int",callee:synId,args:[operation("add",[pLen,integer(1n)],n),integer(-1n),pStr,text(ch)]};
+                  best=best===null?found:operation("if",[operation("lt",[best,integer(0n)],n),found,operation("if",[operation("lt",[found,integer(0n)],n),best,operation("if",[operation("lt",[found,best],n),found,best],n)],n)],n);
+                }
+                byId.set(sKey,keyObj);
+                templates.set(keyObj,{
+                  inputs:[],
+                  parameters:[{source:"s",native:"p0",type:"text"}],
+                  recordPaths:[],resultType:"int",resultJsNumber:false,body:best,dependencies:new Set([byId.get(synId)]),
+                });
+              }
+              return {op:"call",type:"int",callee:sKey,args:[target]};
+            }
+          }
+        }
+        // Wave 55: text.split(sep).map(seg => /^\d+$/.test(seg) ? repl : seg).join(sep)
+        if(method==="join"&&n.arguments.length===1&&ts.isStringLiteral(n.arguments[0])&&n.arguments[0].text.length===1){
+          const sepStr=n.arguments[0].text;
+          let mapCall=n.expression.expression;
+          while(ts.isParenthesizedExpression(mapCall))mapCall=mapCall.expression;
+          if(ts.isCallExpression(mapCall)&&ts.isPropertyAccessExpression(mapCall.expression)&&mapCall.expression.name.text==="map"&&mapCall.arguments.length===1){
+            let splitCall=mapCall.expression.expression;
+            while(ts.isParenthesizedExpression(splitCall))splitCall=splitCall.expression;
+            if(ts.isCallExpression(splitCall)&&ts.isPropertyAccessExpression(splitCall.expression)&&splitCall.expression.name.text==="split"&&splitCall.arguments.length===1&&ts.isStringLiteral(splitCall.arguments[0])&&splitCall.arguments[0].text===sepStr){
+              let fn=mapCall.arguments[0];
+              while(ts.isParenthesizedExpression(fn))fn=fn.expression;
+              if(ts.isArrowFunction(fn)&&fn.parameters.length===1&&ts.isIdentifier(fn.parameters[0].name)&&!ts.isBlock(fn.body)){
+                const pName=fn.parameters[0].name.text;
+                let body=fn.body;
+                while(ts.isParenthesizedExpression(body))body=body.expression;
+                if(ts.isConditionalExpression(body)){
+                  let cond=body.condition,wt=body.whenTrue,wf=body.whenFalse;
+                  while(ts.isParenthesizedExpression(cond))cond=cond.expression;
+                  while(ts.isParenthesizedExpression(wt))wt=wt.expression;
+                  while(ts.isParenthesizedExpression(wf))wf=wf.expression;
+                  if(ts.isCallExpression(cond)&&ts.isPropertyAccessExpression(cond.expression)&&cond.expression.name.text==="test"&&cond.arguments.length===1&&ts.isIdentifier(cond.arguments[0])&&cond.arguments[0].text===pName&&ts.isRegularExpressionLiteral(cond.expression.expression)){
+                    if(cond.expression.expression.text==="/^\\d+$/"&&ts.isStringLiteral(wt)&&!wt.text.includes(sepStr)&&ts.isIdentifier(wf)&&wf.text===pName){
+                      const target=next(splitCall.expression.expression);
+                      if(target.type==="text"){
+                        const lidxId="syn_lidx_sub";
+                        if(!byId.has(lidxId)){
+                          const keyObj={synthetic:true,id:lidxId};
+                          const pAcc=variable("p0","int"),pIdx=variable("p1","int"),pStr=variable("p2","text"),pSub=variable("p3","text");
+                          const subLen=operation("text_len",[pSub],n);
+                          const strLen=operation("text_len",[pStr],n);
+                          const endIdx=operation("add",[pIdx,subLen],n);
+                          const inBounds=operation("lte",[endIdx,strLen],n);
+                          const hit=operation("and",[inBounds,operation("eq",[operation("text_slice",[pStr,pIdx,endIdx],n),pSub],n)],n);
+                          byId.set(lidxId,keyObj);
+                          templates.set(keyObj,{
+                            inputs:[],
+                            parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text"},{source:"sub",native:"p3",type:"text"}],
+                            recordPaths:[],resultType:"int",resultJsNumber:false,body:operation("if",[hit,pIdx,pAcc],n),dependencies:new Set(),
+                          });
+                        }
+                        const digId="syn_all_ascii_digits";
+                        if(!byId.has(digId)){
+                          const keyObj={synthetic:true,id:digId};
+                          const pAcc=variable("p0","int"),pIdx=variable("p1","int"),pStr=variable("p2","text");
+                          const ch=operation("text_at",[pStr,pIdx],n);
+                          const isDig=operation("and",[operation("gte",[ch,integer(48n)],n),operation("lte",[ch,integer(57n)],n)],n);
+                          const stepBody=operation("if",[operation("and",[operation("eq",[pAcc,integer(1n)],n),isDig],n),integer(1n),integer(0n)],n);
+                          byId.set(digId,keyObj);
+                          templates.set(keyObj,{
+                            inputs:[],
+                            parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text"}],
+                            recordPaths:[],resultType:"int",resultJsNumber:false,body:stepBody,dependencies:new Set(),
+                          });
+                        }
+                        const segId="syn_map_digit_segs";
+                        if(!byId.has(segId)){
+                          const keyObj={synthetic:true,id:segId};
+                          const pAcc=variable("p0","text"),pIdx=variable("p1","int"),pStr=variable("p2","text"),pSep=variable("p3","text"),pRepl=variable("p4","text");
+                          const sLen=operation("text_len",[pStr],n);
+                          const aLen=operation("text_len",[pAcc],n);
+                          const atEnd=operation("eq",[pIdx,sLen],n);
+                          const chStr=operation("text_slice",[pStr,pIdx,operation("add",[pIdx,integer(1n)],n)],n);
+                          const isSep=operation("and",[operation("not",[atEnd],n),operation("eq",[chStr,pSep],n)],n);
+                          const lastSep={op:"iterate",type:"int",callee:lidxId,args:[operation("add",[aLen,integer(1n)],n),integer(-1n),pAcc,pSep]};
+                          const segStart=operation("add",[lastSep,integer(1n)],n);
+                          const seg=operation("text_slice",[pAcc,segStart,aLen],n);
+                          const segLen=operation("text_len",[seg],n);
+                          const prefix=operation("text_slice",[pAcc,integer(0n),segStart],n);
+                          const segIsDigits=operation("and",[operation("gt",[segLen,integer(0n)],n),operation("eq",[{op:"iterate",type:"int",callee:digId,args:[segLen,integer(1n),seg]},integer(1n)],n)],n);
+                          const flushed=operation("if",[segIsDigits,operation("text_concat",[prefix,pRepl],n),pAcc],n);
+                          const stepBody=operation("if",[operation("or",[atEnd,isSep],n),operation("if",[atEnd,flushed,operation("text_concat",[flushed,pSep],n)],n),operation("text_concat",[pAcc,chStr],n)],n);
+                          byId.set(segId,keyObj);
+                          templates.set(keyObj,{
+                            inputs:[],
+                            parameters:[{source:"acc",native:"p0",type:"text"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text"},{source:"sep",native:"p3",type:"text"},{source:"repl",native:"p4",type:"text"}],
+                            recordPaths:[],resultType:"text",resultJsNumber:false,body:stepBody,dependencies:new Set([byId.get(lidxId),byId.get(digId)]),
+                          });
+                        }
+                        const tLen=operation("text_len",[target],n);
+                        return {op:"iterate",type:"text",callee:segId,args:[operation("add",[tLen,integer(1n)],n),text(""),target,text(sepStr),text(wt.text)]};
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
         }
         // Wave 24: array literal [e1, e2, ...].join(sep?) -> exact balanced text_concat.
