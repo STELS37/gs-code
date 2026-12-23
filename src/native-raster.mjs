@@ -4,6 +4,7 @@
 import {nativeFunctions as k,semanticHash} from "./generated/native-raster.mjs";
 import {createNativeGradientRamp,createNativeGradientAxis,rgbColor,nativeTransferRange,createNativePhaseTransfer} from "./native-material.mjs";
 import {withRasterPixelWorkspace,rasterPixelWorkspaceBytes} from "./native-raster-pixels.mjs";
+import {scanNativePolygonBand,decodeNativePolygonBandRow} from "./native-raster-geometry.mjs";
 import {rasterFrameBytes,defaultRasterMemoryBudget} from "./native-raster-resolution.mjs";
 import {projectNativeCurve,projectNativePath} from "./native-curve.mjs";
 import {nativePathTopology,pathFillRules} from "./native-path.mjs";
@@ -189,8 +190,10 @@ function scanSpan(g,sy,width){
   return lo<hi?[[lo,hi]]:null;
 }
 function validate(command){
-  const path=command?.kind==="path",expected=path?nativePathTopology(command.segments).keys.length:command?.kind==="bezier"?8:4;
-  if(path&&!pathFillRules.includes(command.fill??"evenodd"))throw new Error("Invalid raster path fill");
+  const path=command?.kind==="path",fillable=path||command?.kind==="polygon"||command?.kind==="bezier"||
+    command?.kind==="ellipse"&&command.transform!==undefined,
+    expected=path?nativePathTopology(command.segments).keys.length:command?.kind==="bezier"?8:4;
+  if(fillable&&!pathFillRules.includes(command.fill??"evenodd"))throw new Error("Invalid raster fill rule");
   if(!command||!["rect","ellipse","line","polygon","bezier","path"].includes(command.kind)||typeof command.visible!=="boolean"||
     !Array.isArray(command.coords)||!command.coords.every(Number.isFinite)||
     (command.visible?(command.kind==="polygon"?(command.coords.length<6||command.coords.length%2):command.coords.length!==expected):
@@ -205,7 +208,8 @@ function validate(command){
     if(command.color!==undefined||!gradient||!Array.isArray(gradient.coords)||gradient.coords.length!==4||
       !gradient.coords.every(Number.isFinite)||!rgbColor(gradient.from)||!rgbColor(gradient.to))throw new Error("Invalid raster gradient");
   }else color(command.color);
-  return {kind:command.kind,visible:command.visible,coords:[...command.coords],...(path?{segments:[...command.segments],fill:command.fill??"evenodd"}:{}),...(command.transform?{transform:[...command.transform]}:{}),
+  return {kind:command.kind,visible:command.visible,coords:[...command.coords],...(path?{segments:[...command.segments]}:{}),
+    ...(fillable?{fill:command.fill??"evenodd"}:{}),...(command.transform?{transform:[...command.transform]}:{}),
     ...(gradient?{gradient:{coords:[...gradient.coords],from:gradient.from.toLowerCase(),to:gradient.to.toLowerCase()}}:{color:command.color.toLowerCase()}),
     opacity:command.opacity??255,...(command.kind==="line"?{stroke:command.stroke??2}:{})};
 }
@@ -583,15 +587,50 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
     const x=index%columns*TILE,y=Math.floor(index/columns)*TILE;
     return {x,y,width:Math.min(TILE,width-x),height:Math.min(TILE,height-y)};
   }
-  function spanAt(g,sy,rowCache,stats){
+  function spanAt(g,sy,rowCache,stats,tileX,tileY,sw,sh){
     if(g.sampleRect){
       const [l,t,r,b]=g.sampleRect;
       return sy>=t&&sy<b?[[l,r]]:null;
     }
     let cache=rowCache.get(g);
     if(!cache)rowCache.set(g,cache=new Map());
-    let span=cache.get(sy);
-    if(span===undefined){span=retainedSpan(g,sy,stats);cache.set(sy,span);}
+    if(coverage.get(g)?.has(sy))return retainedSpan(g,sy,stats);
+    const geometryVertices=(g.points?.length??0)/2;
+    if(g.type==="polygon"&&!g.contours&&g.fill==="nonzero"&&geometryVertices>=192&&geometryVertices<=320&&tileX!==undefined){
+      const windowX=Math.floor(tileX/1024)*1024,
+        bandX=Math.max(windowX,Math.floor(g.bounds.l*2/64)*64),
+        bandEnd=Math.min(windowX+1024,Math.ceil(g.bounds.r*2/64)*64,width*2),
+        segments=Math.ceil((bandEnd-bandX)/64),
+        bandY=Math.max(tileY,g.bounds.t*2),bandBottom=Math.min(tileY+sh,g.bounds.b*2),
+        bandRows=bandBottom-bandY;
+      if(segments>0&&segments<=16&&bandRows>0){
+        const key="band:"+bandX+":"+bandY+":"+segments+":"+bandRows;
+        let band=cache.get(key);
+        if(band===undefined){
+          const result=scanNativePolygonBand(g,bandX,bandY,segments,bandRows);
+          if(result){
+            band={...result,bandX,bandY,rows:new Map()};
+            stats.nativeGeometryBands++;stats.nativeGeometryTiles+=segments;stats.nativeGeometryEdges+=result.edges;
+          }else{band=null;stats.geometryFallbackBands++;stats.geometryFallbackTiles++;}
+          cache.set(key,band);
+        }
+        if(band){
+          let row=band.rows.get(sy-bandY);
+          if(row===undefined){
+            row=decodeNativePolygonBandRow(band,sy-bandY,bandX);
+            if(row)row=row.map(([a,b])=>[a,Math.min(b,width*2)]).filter(([a,b])=>a<b);
+            if(row&&!row.length)row=null;
+            band.rows.set(sy-bandY,row);
+            if(!coverage.get(g)?.has(sy))
+              retainFact({kind:"row",geometry:g,sy,span:row,bytes:128+64*(row?.length??0)});
+          }
+          return row;
+        }
+      }
+    }
+    const key="row:"+sy;
+    let span=cache.get(key);
+    if(span===undefined){span=retainedSpan(g,sy,stats);cache.set(key,span);}
     return span;
   }
   function coversTile(g,x,y,w,h,rowCache,stats){
@@ -601,7 +640,7 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
     // filter, never a coverage proof. All sample rows must contain the
     // complete interval, including the first and last sample.
     if(g.bounds.l>x||g.bounds.t>y||g.bounds.r<x+w||g.bounds.b<y+h)return false;
-    const full=sy=>spanAt(g,sy,rowCache,stats)?.some(([a,z])=>a<=l&&z>=r)===true;
+    const full=sy=>spanAt(g,sy,rowCache,stats,x*2,y*2,w*2,h*2)?.some(([a,z])=>a<=l&&z>=r)===true;
     if(!full(t)||!full(b-1))return false;
     for(let sy=t+1;sy<b-1;sy++)if(!full(sy))return false;
     return true;
@@ -627,7 +666,7 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
       for(let sy=top;sy<bottom;sy++){
         const i=(sy-y*2)*2;
         if(scratchWords[i]===lowFull&&scratchWords[i+1]===highFull)continue;
-        const spans=rowSpan??spanAt(g,sy,rowCache,stats);
+        const spans=rowSpan??spanAt(g,sy,rowCache,stats,x*2,y*2,sw,sh);
         if(!spans)continue;
         for(const [lo,hi] of spans){
           const l=Math.max(0,lo-x*2),r=Math.min(sw,hi-x*2);
@@ -846,7 +885,7 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
       for(let j=layers.length-1;j>=0&&remaining;j--){
         const layer=layers[j];
         if(sy<layer.minY||sy>=layer.maxY)continue;
-        const spans=layer.span??spanAt(layer.g,sy,rowCache,stats);
+        const spans=layer.span??spanAt(layer.g,sy,rowCache,stats,x*2,y*2,sw,sh);
         if(!spans)continue;
         for(const [lo,hi] of spans){
           const l=Math.max(0,lo-x*2),r=Math.min(sw,hi-x*2);
@@ -1372,7 +1411,7 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
           minY=Math.max(y*2,g.sampleRect?.[1]??g.bounds.t*2),maxY=Math.min((y+h)*2,g.sampleRect?.[3]??g.bounds.b*2);
         if(partial){layers.push({g,p,horizontal,field,rowSpan,minY,maxY,compositionLength,painted:false});continue;}
         for(let sy=minY;sy<maxY;sy++){
-          const span=rowSpan??spanAt(g,sy,rowCache,stats);
+          const span=rowSpan??spanAt(g,sy,rowCache,stats,x*2,y*2,sw,sh);
           if(!span)continue;
           for(const [lo,hi] of span){
             const start=Math.max(x*2,lo),end=Math.min((x+w)*2,hi);
@@ -1402,7 +1441,7 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
           if(low===lowFull&&high===highFull){stats.partialSkippedLayerRows+=j+1;break;}
           const layer=layers[j];
           if(sy<layer.minY||sy>=layer.maxY)continue;
-          const spans=layer.rowSpan??spanAt(layer.g,sy,rowCache,stats);
+          const spans=layer.rowSpan??spanAt(layer.g,sy,rowCache,stats,x*2,y*2,sw,sh);
           if(!spans)continue;
           for(const [lo,hi] of spans){
             const a=Math.max(0,lo-x*2),b=Math.min(sw,hi-x*2);
@@ -1463,7 +1502,8 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
         composedPhaseTransfers:0,phaseTransferBuilds:0,sharedPhaseTransferHits:0,phaseTransferEntries:0,
         phaseFieldBuilds:0,phaseFieldSamples:0,sharedPhaseFieldHits:0,phaseSamplesReused:0,phaseFieldReads:0,
         compactPhaseFieldBuilds:0,phaseFieldExpandedSamples:0,
-        nativePixelSamples:0,nativePixelSpans:0,nativeGradientSamples:0,nativeResolvedPixels:0,nativePhaseSamples:0,widePhaseSamples:0,nativePixelBatches:0},cache=new Map(),tiles=[];
+        nativePixelSamples:0,nativePixelSpans:0,nativeGradientSamples:0,nativeResolvedPixels:0,nativePhaseSamples:0,widePhaseSamples:0,nativePixelBatches:0,
+        nativeGeometryTiles:0,nativeGeometryBands:0,nativeGeometryEdges:0,geometryFallbackTiles:0,geometryFallbackBands:0},cache=new Map(),tiles=[];
       let row=-1;
       for(const i of [...dirty].sort((a,b)=>a-b)){
         const nextRow=Math.floor(i/columns);
