@@ -12,6 +12,16 @@ import {validateNativeExpression,validateNativeProgram} from "../native-language
 import {nativeGraphSchema} from "../native-program-codec.mjs";
 import {mapNativeExpressionGraph} from "../native-expression-graph.mjs";
 
+function isAllAsciiAnchoredRegex(raw){
+  const p=parseSimpleAnchoredRegex(raw);
+  if(p)return p.segs.every(s=>s.ranges.every(([,hi])=>hi<=127));
+  const branches=expandAnchoredRegexBranches(raw);
+  if(!branches||!branches.length)return false;
+  return branches.every(br=>{
+    const pb=parseSimpleAnchoredRegex(br);
+    return pb&&pb.segs.every(s=>s.ranges.every(([,hi])=>hi<=127));
+  });
+}
 function asciiFoldRangesForLower(code){
   if(code>127)return null;
   if(code>=97&&code<=122)return [[code-32,code-32],[code,code]];
@@ -1621,6 +1631,30 @@ function context(sf){
       return operation(op==="add"&&args.every(a=>a.type==="text")?"text_concat":op,args,n);
     }
     if(ts.isConditionalExpression(n)){
+      // Wave 28: m ? m[1] : fallback for /O([^C]*)C/.exec(str)
+      let cIdent=n.condition;
+      while(ts.isParenthesizedExpression(cIdent))cIdent=cIdent.expression;
+      if(ts.isIdentifier(cIdent)){
+        const capDecl=declaration(cIdent,scope);
+        const cap=capDecl&&scope.execCaptureDecls?.get(capDecl);
+        if(cap){
+          let tNode=n.whenTrue;
+          while(ts.isParenthesizedExpression(tNode))tNode=tNode.expression;
+          if(ts.isElementAccessExpression(tNode)&&!tNode.questionDotToken&&ts.isIdentifier(tNode.expression)&&
+             declaration(tNode.expression,scope)===capDecl&&ts.isNumericLiteral(tNode.argumentExpression)&&tNode.argumentExpression.text==="1"){
+            const fallback=next(n.whenFalse);
+            if(fallback.type==="text"){
+              const {openId,closeId}=ensureExecDelimCapture(cap.openCode,cap.closeCode,n);
+              const tLen=operation("text_len",[cap.recv],n);
+              const openIdx={op:"iterate",type:"int",callee:openId,args:[tLen,integer(-1n),cap.recv]};
+              const closeIdx={op:"iterate",type:"int",callee:closeId,args:[tLen,integer(-1n),cap.recv,openIdx]};
+              const matched=operation("and",[operation("gte",[openIdx,integer(0n)],n),operation("gt",[closeIdx,openIdx],n)],n);
+              const captured=operation("text_slice",[cap.recv,operation("add",[openIdx,integer(1n)],n),closeIdx],n);
+              return operation("if",[matched,captured,fallback],n);
+            }
+          }
+        }
+      }
       const rawCond=next(n.condition);
       const cond=rawCond.type==="text"
         ?operation("ne",[operation("text_len",[rawCond],n.condition),integer(0n)],n.condition)
@@ -2822,9 +2856,39 @@ function context(sf){
     }
     return outId;
   }
+  function ensureExecDelimCapture(openCode,closeCode,at){
+    const openId="syn_exec_o_"+openCode;
+    const closeId="syn_exec_c_"+closeCode;
+    if(!byId.has(openId)){
+      const keyObj={synthetic:true,id:openId};
+      const pAcc=variable("p0","int"),pIdx=variable("p1","int"),pStr=variable("p2","text");
+      const hit=operation("eq",[operation("text_at",[pStr,pIdx],at),integer(BigInt(openCode))],at);
+      const stepBody=operation("if",[operation("gte",[pAcc,integer(0n)],at),pAcc,operation("if",[hit,pIdx,integer(-1n)],at)],at);
+      byId.set(openId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],
+        parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body:stepBody,dependencies:new Set(),
+      });
+    }
+    if(!byId.has(closeId)){
+      const keyObj={synthetic:true,id:closeId};
+      const pAcc=variable("p0","int"),pIdx=variable("p1","int"),pStr=variable("p2","text"),pOpen=variable("p3","int");
+      const afterOpen=operation("and",[operation("gte",[pOpen,integer(0n)],at),operation("gt",[pIdx,pOpen],at)],at);
+      const hit=operation("and",[afterOpen,operation("eq",[operation("text_at",[pStr,pIdx],at),integer(BigInt(closeCode))],at)],at);
+      const stepBody=operation("if",[operation("gte",[pAcc,integer(0n)],at),pAcc,operation("if",[hit,pIdx,integer(-1n)],at)],at);
+      byId.set(closeId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],
+        parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text"},{source:"openIdx",native:"p3",type:"int"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body:stepBody,dependencies:new Set(),
+      });
+    }
+    return {openId,closeId};
+  }
   function scopeFor(initializer){
     let steps=0;
-    return {initializer,dependencies:new Set(),projections:new Map(),recordPaths:new Map(),jsNumberSlots:new Set(),lowerAliases:new Map(),decimalTextDecls:new Set(),asciiTextDecls:new Set(),work(node){
+    return {initializer,dependencies:new Set(),projections:new Map(),recordPaths:new Map(),jsNumberSlots:new Set(),lowerAliases:new Map(),decimalTextDecls:new Set(),asciiTextDecls:new Set(),execCaptureDecls:new Map(),work(node){
       if(++steps>10000)reject("translation-work-budget",node);
     }};
   }
@@ -3085,9 +3149,7 @@ function context(sf){
                     }
                   }
                   if(ts.isRegularExpressionLiteral(rn)){
-                    const parsed=parseSimpleAnchoredRegex(rn.text);
-                    const allAscii=parsed&&parsed.segs.every(s=>s.ranges.every(([,hi])=>hi<=127));
-                    if(allAscii){
+                    if(isAllAsciiAnchoredRegex(rn.text)){
                       let aN=tc.arguments[0];
                       while(ts.isParenthesizedExpression(aN))aN=aN.expression;
                       if(ts.isIdentifier(aN)){
@@ -3184,9 +3246,7 @@ function context(sf){
                               }
                             }
                             if(ts.isRegularExpressionLiteral(rn)){
-                              const parsed=parseSimpleAnchoredRegex(rn.text);
-                              const allAscii=parsed&&parsed.segs.every(s=>s.ranges.every(([,hi])=>hi<=127));
-                              if(allAscii){
+                              if(isAllAsciiAnchoredRegex(rn.text)){
                                 const loId=ensureAsciiLower(n);
                                 const loweredStr={op:"iterate",type:"text",callee:loId,args:[operation("text_len",[recvVal],n),text(""),recvVal]};
                                 bindLocal(d.name,d,loweredStr,env,scope);
@@ -3196,6 +3256,24 @@ function context(sf){
                           }
                         }
                       }
+                    }
+                  }
+                }
+              }
+              // Wave 28: const m = /O([^C]*)C/.exec(str) for sound m ? m[1] : fallback lowering
+              if(!isLet&&ts.isIdentifier(d.name)&&!d.type&&ts.isCallExpression(d.initializer)&&!d.initializer.questionDotToken&&!d.initializer.typeArguments?.length&&
+                 d.initializer.arguments.length===1&&ts.isPropertyAccessExpression(d.initializer.expression)&&!d.initializer.expression.questionDotToken&&
+                 d.initializer.expression.name.text==="exec"){
+                let rxNode=d.initializer.expression.expression;
+                while(ts.isParenthesizedExpression(rxNode))rxNode=rxNode.expression;
+                if(ts.isRegularExpressionLiteral(rxNode)){
+                  const dm=/^\/([^\\^$.*+?()[\]{}|])\(\[\^([^\\\]-])\]\*\)([^\\^$.*+?()[\]{}|])\/(u?)$/.exec(rxNode.text);
+                  if(dm&&dm[1].length===1&&dm[2]===dm[3]&&dm[3].length===1){
+                    let recvVal=null;
+                    try{recvVal=expression(d.initializer.arguments[0],env,scope);}catch{}
+                    if(recvVal?.type==="text"){
+                      scope.execCaptureDecls.set(d,{recv:recvVal,openCode:dm[1].charCodeAt(0),closeCode:dm[3].charCodeAt(0),node:d.initializer});
+                      continue;
                     }
                   }
                 }
