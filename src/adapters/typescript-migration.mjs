@@ -2564,6 +2564,65 @@ function context(sf){
                       env.set(d,recvVal);
                       continue;
                     }
+                    // Wave 17: exact JS lowercase for ASCII + U+0130/U+212A when next stmt guards with ASCII-only anchored regex
+                    const nextStmt=statements[stmtIdx+1];
+                    if(nextStmt&&ts.isIfStatement(nextStmt)&&!nextStmt.elseStatement&&isSingleThrow(nextStmt.thenStatement,env)){
+                      let ge=nextStmt.expression;
+                      while(ts.isParenthesizedExpression(ge))ge=ge.expression;
+                      if(ts.isPrefixUnaryExpression(ge)&&ge.operator===ts.SyntaxKind.ExclamationToken){
+                        let tc=ge.operand;
+                        while(ts.isParenthesizedExpression(tc))tc=tc.expression;
+                        if(ts.isCallExpression(tc)&&!tc.questionDotToken&&tc.arguments.length===1&&
+                           ts.isPropertyAccessExpression(tc.expression)&&tc.expression.name.text==="test"){
+                          let ta=tc.arguments[0];
+                          while(ts.isParenthesizedExpression(ta))ta=ta.expression;
+                          if(ts.isIdentifier(ta)&&ta.text===aliasName){
+                            let rn=tc.expression.expression;
+                            while(ts.isParenthesizedExpression(rn))rn=rn.expression;
+                            if(ts.isIdentifier(rn)){
+                              const rd=declaration(rn,scope);
+                              if(rd&&ts.isVariableDeclaration(rd)&&rd.initializer&&ts.isVariableDeclarationList(rd.parent)&&(rd.parent.flags&ts.NodeFlags.BlockScoped)===ts.NodeFlags.Const){
+                                rn=rd.initializer;
+                                while(ts.isParenthesizedExpression(rn))rn=rn.expression;
+                              }
+                            }
+                            if(ts.isRegularExpressionLiteral(rn)){
+                              const parsed=parseSimpleAnchoredRegex(rn.text);
+                              const allAscii=parsed&&parsed.segs.every(s=>s.ranges.every(([,hi])=>hi<=127));
+                              if(allAscii){
+                                const loId="syn_ascii_lower";
+                                if(!byId.has(loId)){
+                                  const keyObj={synthetic:true,id:loId};
+                                  const pAcc=variable("p0","text"),pIdx=variable("p1","int"),pStr=variable("p2","text");
+                                  const ch=operation("text_at",[pStr,pIdx],n);
+                                  const isUp=operation("and",[operation("gte",[ch,integer(65n)],n),operation("lte",[ch,integer(90n)],n)],n);
+                                  const upIdx=operation("sub",[ch,integer(65n)],n);
+                                  const upChar=operation("text_slice",[text("abcdefghijklmnopqrstuvwxyz"),upIdx,operation("add",[upIdx,integer(1n)],n)],n);
+                                  const origChar=operation("text_slice",[pStr,pIdx,operation("add",[pIdx,integer(1n)],n)],n);
+                                  const isKelvin=operation("eq",[ch,integer(0x212an)],n);
+                                  const isDotI=operation("eq",[ch,integer(0x0130n)],n);
+                                  const mapped=operation("if",[isUp,upChar,operation("if",[isDotI,text("i\u0307"),operation("if",[isKelvin,text("k"),origChar],n)],n)],n);
+                                  const stepBody=operation("text_concat",[pAcc,mapped],n);
+                                  byId.set(loId,keyObj);
+                                  templates.set(keyObj,{
+                                    inputs:[],
+                                    parameters:[{source:"acc",native:"p0",type:"text"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text"}],
+                                    recordPaths:[],
+                                    resultType:"text",
+                                    resultJsNumber:false,
+                                    body:stepBody,
+                                    dependencies:new Set(),
+                                  });
+                                }
+                                const loweredStr={op:"iterate",type:"text",callee:loId,args:[operation("text_len",[recvVal],n),text(""),recvVal]};
+                                bindLocal(d.name,d,loweredStr,env,scope);
+                                continue;
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
                   }
                 }
               }
