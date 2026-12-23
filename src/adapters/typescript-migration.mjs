@@ -1210,6 +1210,18 @@ function context(sf){
     }
     if(ts.isPropertyAccessExpression(n)&&!n.questionDotToken){
       if(safeInt&&n.name.text==="length"){
+        // Wave 33: exact Array.from(str).length (Unicode code point count)
+        let inner=n.expression;
+        while(ts.isParenthesizedExpression(inner))inner=inner.expression;
+        if(ts.isCallExpression(inner)&&!inner.questionDotToken&&!inner.typeArguments?.length&&inner.arguments.length===1&&
+           ts.isPropertyAccessExpression(inner.expression)&&ts.isIdentifier(inner.expression.expression)&&
+           inner.expression.expression.text==="Array"&&inner.expression.name.text==="from"){
+          const sVal=expression(inner.arguments[0],env,scope);
+          if(sVal.type==="text"){
+            const cpId=ensureCodePointLen(n);
+            return {op:"iterate",type:"int",callee:cpId,args:[operation("text_len",[sVal],n),integer(0n),sVal]};
+          }
+        }
         const target=next(n.expression);
         if(target.type==="text")return operation("text_len",[target],n);
         if(target.type==="ints")return operation("ints_len",[target],n);
@@ -1634,6 +1646,17 @@ function context(sf){
         const tryLengthExpr=node=>{
           const u=ts.isParenthesizedExpression(node)?node.expression:node;
           if(ts.isPropertyAccessExpression(u)&&!u.questionDotToken&&u.name.text==="length"){
+            let inn=u.expression;
+            while(ts.isParenthesizedExpression(inn))inn=inn.expression;
+            if(ts.isCallExpression(inn)&&!inn.questionDotToken&&!inn.typeArguments?.length&&inn.arguments.length===1&&
+               ts.isPropertyAccessExpression(inn.expression)&&ts.isIdentifier(inn.expression.expression)&&
+               inn.expression.expression.text==="Array"&&inn.expression.name.text==="from"){
+              const sVal=next(inn.arguments[0]);
+              if(sVal.type==="text"){
+                const cpId=ensureCodePointLen(u);
+                return {op:"iterate",type:"int",callee:cpId,args:[operation("text_len",[sVal],u),integer(0n),sVal]};
+              }
+            }
             const target=next(u.expression);
             if(target.type==="text")return operation("text_len",[target],u);
             if(target.type==="ints")return operation("ints_len",[target],u);
@@ -3194,6 +3217,119 @@ function context(sf){
     }
     return id;
   }
+  function ensureCodePointLen(at){
+    const id="syn_cp_len";
+    if(!byId.has(id)){
+      const keyObj={synthetic:true,id};
+      const pAcc=variable("p0","int"),pIdx=variable("p1","int"),pStr=variable("p2","text");
+      const ch=operation("text_at",[pStr,pIdx],at);
+      const isHi=c=>operation("and",[operation("gte",[c,integer(0xd800n)],at),operation("lte",[c,integer(0xdbffn)],at)],at);
+      const isLo=c=>operation("and",[operation("gte",[c,integer(0xdc00n)],at),operation("lte",[c,integer(0xdfffn)],at)],at);
+      const prevIdx=operation("sub",[pIdx,integer(1n)],at);
+      const isTrail=operation("and",[
+        operation("gt",[pIdx,integer(0n)],at),
+        operation("and",[isLo(ch),isHi(operation("text_at",[pStr,operation("if",[operation("gt",[pIdx,integer(0n)],at),prevIdx,integer(0n)],at)],at))],at),
+      ],at);
+      const stepBody=operation("if",[isTrail,pAcc,operation("add",[pAcc,integer(1n)],at)],at);
+      byId.set(id,keyObj);
+      templates.set(keyObj,{
+        inputs:[],
+        parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body:stepBody,dependencies:new Set(),
+      });
+    }
+    return id;
+  }
+  function ensureSanitizeCtrlSpaces(at){
+    const id="syn_san_ctrl_sp";
+    if(!byId.has(id)){
+      const keyObj={synthetic:true,id};
+      const pAcc=variable("p0","text"),pIdx=variable("p1","int"),pStr=variable("p2","text");
+      const ch=operation("text_at",[pStr,pIdx],at);
+      const isCtrlOrSp=operation("or",[operation("lte",[ch,integer(0x20n)],at),operation("eq",[ch,integer(0x7fn)],at)],at);
+      const accLen=operation("text_len",[pAcc],at);
+      const lastIsSp=operation("and",[
+        operation("gt",[accLen,integer(0n)],at),
+        operation("eq",[operation("text_at",[pAcc,operation("if",[operation("gt",[accLen,integer(0n)],at),operation("sub",[accLen,integer(1n)],at),integer(0n)],at)],at),integer(0x20n)],at),
+      ],at);
+      const emit=operation("if",[
+        isCtrlOrSp,
+        operation("if",[lastIsSp,text(""),text(" ")],at),
+        operation("text_slice",[pStr,pIdx,operation("add",[pIdx,integer(1n)],at)],at),
+      ],at);
+      const stepBody=operation("text_concat",[pAcc,emit],at);
+      byId.set(id,keyObj);
+      templates.set(keyObj,{
+        inputs:[],
+        parameters:[{source:"acc",native:"p0",type:"text"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text"}],
+        recordPaths:[],resultType:"text",resultJsNumber:false,body:stepBody,dependencies:new Set(),
+      });
+    }
+    return id;
+  }
+  function matchSanitizeCtrlReasonForOf(forStmt,nextStmt,env,scope){
+    if(!ts.isForOfStatement(forStmt)||forStmt.awaitModifier||!nextStmt||!ts.isReturnStatement(nextStmt)||!nextStmt.expression)return null;
+    if(!ts.isVariableDeclarationList(forStmt.initializer)||forStmt.initializer.declarations.length!==1)return null;
+    const chDecl=forStmt.initializer.declarations[0];
+    if(!ts.isIdentifier(chDecl.name))return null;
+    const chName=chDecl.name.text;
+    const strNode=unwrapExpr(forStmt.expression);
+    if(!strNode)return null;
+    let strVal=null;
+    try{strVal=expression(strNode,env,scope);}catch{return null;}
+    if(strVal?.type!=="text")return null;
+    const bodyStmts=ts.isBlock(forStmt.statement)?forStmt.statement.statements:[forStmt.statement];
+    if(bodyStmts.length!==2)return null;
+    if(!ts.isVariableStatement(bodyStmts[0])||bodyStmts[0].declarationList.declarations.length!==1)return null;
+    const cpDecl=bodyStmts[0].declarationList.declarations[0];
+    if(!ts.isIdentifier(cpDecl.name)||!cpDecl.initializer)return null;
+    const cpName=cpDecl.name.text;
+    const cpInit=unwrapExpr(cpDecl.initializer);
+    if(!ts.isBinaryExpression(cpInit)||cpInit.operatorToken.kind!==ts.SyntaxKind.QuestionQuestionToken||matchIntNum(cpInit.right)!==0n)return null;
+    const cpCall=unwrapExpr(cpInit.left);
+    if(!ts.isCallExpression(cpCall)||cpCall.questionDotToken||cpCall.arguments.length!==1||matchIntNum(cpCall.arguments[0])!==0n)return null;
+    if(!ts.isPropertyAccessExpression(cpCall.expression)||cpCall.expression.name.text!=="codePointAt")return null;
+    const recv=unwrapExpr(cpCall.expression.expression);
+    if(!ts.isIdentifier(recv)||recv.text!==chName)return null;
+    if(!ts.isExpressionStatement(bodyStmts[1]))return null;
+    const asgn=unwrapExpr(bodyStmts[1].expression);
+    if(!ts.isBinaryExpression(asgn)||asgn.operatorToken.kind!==ts.SyntaxKind.PlusEqualsToken)return null;
+    const outId=unwrapExpr(asgn.left);
+    if(!ts.isIdentifier(outId))return null;
+    const outDecl=declaration(outId,scope);
+    if(!outDecl||!env.has(outDecl)||env.get(outDecl).op!=="literal"||env.get(outDecl).value!=="")return null;
+    const condE=unwrapExpr(asgn.right);
+    if(!ts.isConditionalExpression(condE))return null;
+    if(!ts.isStringLiteral(unwrapExpr(condE.whenTrue))||unwrapExpr(condE.whenTrue).text!==" ")return null;
+    if(!ts.isIdentifier(unwrapExpr(condE.whenFalse))||unwrapExpr(condE.whenFalse).text!==chName)return null;
+    const cBin=unwrapExpr(condE.condition);
+    if(!ts.isBinaryExpression(cBin)||cBin.operatorToken.kind!==ts.SyntaxKind.BarBarToken)return null;
+    const cl=unwrapExpr(cBin.left),cr=unwrapExpr(cBin.right);
+    if(!ts.isBinaryExpression(cl)||!ts.isBinaryExpression(cr))return null;
+    const isLt20=b=>ts.isIdentifier(unwrapExpr(b.left))&&unwrapExpr(b.left).text===cpName&&b.operatorToken.kind===ts.SyntaxKind.LessThanToken&&matchIntNum(b.right)===0x20n;
+    const isEq7f=b=>ts.isIdentifier(unwrapExpr(b.left))&&unwrapExpr(b.left).text===cpName&&b.operatorToken.kind===ts.SyntaxKind.EqualsEqualsEqualsToken&&matchIntNum(b.right)===0x7fn;
+    if(!((isLt20(cl)&&isEq7f(cr))||(isLt20(cr)&&isEq7f(cl))))return null;
+    // Match return out.replace(/ {2,}/g, " ").trim().slice(0, MAX)
+    const sliceCall=unwrapExpr(nextStmt.expression);
+    if(!ts.isCallExpression(sliceCall)||sliceCall.questionDotToken||sliceCall.arguments.length!==2)return null;
+    if(!ts.isPropertyAccessExpression(sliceCall.expression)||sliceCall.expression.name.text!=="slice")return null;
+    if(matchIntNum(sliceCall.arguments[0])!==0n)return null;
+    const maxLen=matchIntNum(sliceCall.arguments[1]);
+    if(maxLen===null||maxLen<0n)return null;
+    const trimCall=unwrapExpr(sliceCall.expression.expression);
+    if(!ts.isCallExpression(trimCall)||trimCall.questionDotToken||trimCall.arguments.length!==0)return null;
+    if(!ts.isPropertyAccessExpression(trimCall.expression)||trimCall.expression.name.text!=="trim")return null;
+    const repCall=unwrapExpr(trimCall.expression.expression);
+    if(!ts.isCallExpression(repCall)||repCall.questionDotToken||repCall.arguments.length!==2)return null;
+    if(!ts.isPropertyAccessExpression(repCall.expression)||repCall.expression.name.text!=="replace")return null;
+    const repRecv=unwrapExpr(repCall.expression.expression);
+    if(!ts.isIdentifier(repRecv)||repRecv.text!==outId.text)return null;
+    const reNode=unwrapExpr(repCall.arguments[0]);
+    const repStr=unwrapExpr(repCall.arguments[1]);
+    if(!ts.isRegularExpressionLiteral(reNode)||reNode.text!=="/ {2,}/g")return null;
+    if(!ts.isStringLiteral(repStr)||repStr.text!==" ")return null;
+    return {strVal,maxLen};
+  }
   function ensureTruncateCodePoints(at){
     const id="syn_trunc_cp";
     if(!byId.has(id)){
@@ -4208,6 +4344,23 @@ function context(sf){
             if(cpPred){
               const acc={op:"iterate",type:"int",callee:cpPred.anyId,args:[operation("text_len",[cpPred.strVal],n),integer(0n),cpPred.strVal]};
               records.push({kind:"return",value:operation("eq",[acc,integer(1n)],n),node:n});
+              alwaysReturns=true;
+              stmtIdx+=1;
+              continue;
+            }
+            const sanInfo=matchSanitizeCtrlReasonForOf(n,nextStmt,env,scope);
+            if(sanInfo){
+              const sId=ensureSanitizeCtrlSpaces(n);
+              const {strVal,maxLen}=sanInfo;
+              const collapsed={op:"iterate",type:"text",callee:sId,args:[operation("text_len",[strVal],n),text(""),strVal]};
+              const {lId,rId}=ensureTrim(n);
+              const tLen=operation("text_len",[collapsed],n);
+              const sIdx={op:"iterate",type:"int",callee:lId,args:[tLen,integer(-1n),collapsed]};
+              const eIdx={op:"iterate",type:"int",callee:rId,args:[tLen,integer(0n),collapsed]};
+              const trimmed=operation("if",[operation("lt",[sIdx,integer(0n)],n),text(""),operation("text_slice",[collapsed,sIdx,eIdx],n)],n);
+              const trimLen=operation("text_len",[trimmed],n);
+              const sliced=operation("if",[operation("gt",[trimLen,integer(maxLen)],n),operation("text_slice",[trimmed,integer(0n),integer(maxLen)],n),trimmed],n);
+              records.push({kind:"return",value:sliced,node:n});
               alwaysReturns=true;
               stmtIdx+=1;
               continue;
