@@ -1209,6 +1209,15 @@ function context(sf){
       reject("non-parameter-reference",n);
     }
     if(ts.isPropertyAccessExpression(n)&&!n.questionDotToken){
+      // Wave 45: exact built-in Number.MAX_SAFE_INTEGER / Number.MIN_SAFE_INTEGER constants.
+      if(safeInt&&ts.isIdentifier(n.expression)&&n.expression.text==="Number"&&
+         (n.name.text==="MAX_SAFE_INTEGER"||n.name.text==="MIN_SAFE_INTEGER")){
+        let numShadowed=false;
+        for(const d of env.keys())if(d.name?.text==="Number"){numShadowed=true;break;}
+        if(!numShadowed&&!names.has("Number")){
+          return integer(n.name.text==="MAX_SAFE_INTEGER"?9007199254740991n:-9007199254740991n);
+        }
+      }
       if(safeInt&&n.name.text==="length"){
         // Wave 33/35: exact Array.from(str).length and [...str].length (Unicode code point count)
         let inner=n.expression;
@@ -3135,10 +3144,21 @@ function context(sf){
         let shadowed=false;
         for(const d of env.keys())if(d.name?.text===fnName){shadowed=true;break;}
         if(!shadowed&&!names.has(fnName)){
-          if(fnName==="BigInt"&&ts.isPropertyAccessExpression(n.arguments[0])&&!n.arguments[0].questionDotToken&&n.arguments[0].name.text==="length"){
-            const target=next(n.arguments[0].expression);
-            if(target.type==="text")return operation("text_len",[target],n);
-            if(target.type==="ints")return operation("ints_len",[target],n);
+          if(fnName==="BigInt"&&ts.isPropertyAccessExpression(n.arguments[0])&&!n.arguments[0].questionDotToken){
+            const pa=n.arguments[0];
+            if(ts.isIdentifier(pa.expression)&&pa.expression.text==="Number"&&
+               (pa.name.text==="MAX_SAFE_INTEGER"||pa.name.text==="MIN_SAFE_INTEGER")){
+              let numShadowed=false;
+              for(const d of env.keys())if(d.name?.text==="Number"){numShadowed=true;break;}
+              if(!numShadowed&&!names.has("Number")){
+                return integer(pa.name.text==="MAX_SAFE_INTEGER"?9007199254740991n:-9007199254740991n);
+              }
+            }
+            if(pa.name.text==="length"){
+              const target=next(pa.expression);
+              if(target.type==="text")return operation("text_len",[target],n);
+              if(target.type==="ints")return operation("ints_len",[target],n);
+            }
           }
           const arg=next(n.arguments[0]);
           if(fnName==="Boolean"){
