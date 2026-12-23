@@ -38,9 +38,17 @@ fn storage_tree_step(s:ints,op:int,index:int,base:int,span:int,starts:ints,ends:
           (ints_get(s,-op,0) > ints_get(starts,ints_get(s,0,0),0) ?
             ints_get(s,0,0)+1 : 0)) : 0);
 
+fn storage_tree_apply_iter(s:ints,index:int,commands:ints,base:int,span:int,starts:ints,ends:ints) -> ints
+  ensures ints_len(result) == ints_len(s)
+  = storage_tree_step(s,ints_get(commands,index,0),index,base,span,starts,ends);
+
 fn storage_tree_apply(commands:ints,state:ints,base:int,span:int,starts:ints,ends:ints) -> ints
   ensures ints_len(result) == ints_len(state)
-  = fold(storage_tree_step,commands,state,base,span,starts,ends);
+  = iterate(storage_tree_apply_iter,ints_len(commands),state,commands,base,span,starts,ends);
+
+fn storage_tree_apply_r0(state:ints,commands:ints,base:int,span:int,starts:ints,ends:ints) -> ints
+  ensures ints_len(result) == ints_len(state)
+  = iterate(storage_tree_apply_iter,ints_len(commands),state,commands,base,span,starts,ends);
 
 // Ordered free-extent index. The host supplies comparison signs, subtree
 // summaries and physical links; GS determines the search and repair rules.
@@ -134,9 +142,15 @@ fn storage_field_address(records:int,index:int,base:int,step:int,offset:int)->in
 fn storage_last_use_step(state:ints,node:int,index:int)->ints
   ensures ints_len(result)==ints_len(state)
   = ints_set(state,node,index+1);
+fn storage_last_use_iter(state:ints,index:int,reads:ints)->ints
+  ensures ints_len(result)==ints_len(state)
+  = storage_last_use_step(state,ints_get(reads,index,0),index);
 fn storage_last_uses(reads:ints,state:ints)->ints
   ensures ints_len(result)==ints_len(state)
-  = fold(storage_last_use_step,reads,state);
+  = iterate(storage_last_use_iter,ints_len(reads),state,reads);
+fn storage_last_uses_r0(state:ints,reads:ints)->ints
+  ensures ints_len(result)==ints_len(state)
+  = iterate(storage_last_use_iter,ints_len(reads),state,reads);
 
 // Destructive transfer is permitted at the last read of a version.
 // Any other reader must use its earlier immutable physical contents.
@@ -177,9 +191,15 @@ fn storage_branch_requirement(largest:int,second:int)->int
 fn storage_edge_use_step(state:ints,node:int,index:int,ends:ints)->ints
   ensures ints_len(result)==ints_len(state)
   = ints_set(state,node,ints_get(ends,index,0));
+fn storage_edge_use_iter(state:ints,index:int,nodes:ints,ends:ints)->ints
+  ensures ints_len(result)==ints_len(state)
+  = storage_edge_use_step(state,ints_get(nodes,index,0),index,ends);
 fn storage_edge_uses(nodes:ints,ends:ints,state:ints)->ints
   ensures ints_len(result)==ints_len(state)
-  = fold(storage_edge_use_step,nodes,state,ends);
+  = iterate(storage_edge_use_iter,ints_len(nodes),state,nodes,ends);
+fn storage_edge_uses_r0(state:ints,nodes:ints,ends:ints)->ints
+  ensures ints_len(result)==ints_len(state)
+  = iterate(storage_edge_use_iter,ints_len(nodes),state,nodes,ends);
 
 // A version which is also read as an immutable capture cannot be
 // transferred to the writable destination, even at its final event.
