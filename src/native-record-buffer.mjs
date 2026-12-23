@@ -1537,18 +1537,37 @@ function compileRecordBufferProjection(input,{fields,entries,minimumRecords=0,ma
         if(rep!=="i64")stats.narrowArithmetic++;
         return value([...cast(v0,rep),...cast(v1,rep),e.op==="add"?(rep==="i64"?0x7c:0x6a):(rep==="i64"?0x7d:0x6b)],lo,hi,"int",rep);
       }
-      if(e.op==="int_div"&&e.args[0]?.op==="mul"&&target==="x86_64-sysv"){
-        const a0=scalar(e.args[0].args[0]),a1=scalar(e.args[0].args[1]),d=scalar(e.args[1]);
-        const p=[a0.lo*a1.lo,a0.lo*a1.hi,a0.hi*a1.lo,a0.hi*a1.hi],plo=min(p),phi=max(p);
-        const MIN128=-(1n<<127n),MAX128=(1n<<127n)-1n;
-        if((plo<MIN||phi>MAX)&&plo>=MIN128&&phi<=MAX128){
-          let qlo,qhi;
-          if(d.lo===0n&&d.hi===0n){qlo=0n;qhi=0n;}
-          else if(d.lo>=1n||d.hi<=-1n){
-            const q=[plo/d.lo,plo/d.hi,phi/d.lo,phi/d.hi];
-            qlo=max([min(q),MIN]);qhi=min([max(q),MAX]);
-          }else{qlo=MIN;qhi=MAX;}
-          return value([...cast(a0,"i64"),...cast(a1,"i64"),...cast(d,"i64"),0xc4],qlo,qhi,"int","i64");
+      if(e.op==="int_div"&&target==="x86_64-sysv"){
+        const num=e.args[0];
+        let ma0,ma1,addExpr;
+        if(num?.op==="mul"){ma0=num.args[0];ma1=num.args[1];addExpr=null;}
+        else if(num?.op==="add"&&num.args[0]?.op==="mul"){ma0=num.args[0].args[0];ma1=num.args[0].args[1];addExpr=num.args[1];}
+        else if(num?.op==="add"&&num.args[1]?.op==="mul"){ma0=num.args[1].args[0];ma1=num.args[1].args[1];addExpr=num.args[0];}
+        else if(num?.op==="sub"&&num.args[0]?.op==="add"&&num.args[0].args[0]?.op==="mul"){
+          ma0=num.args[0].args[0].args[0];ma1=num.args[0].args[0].args[1];
+          addExpr={op:"sub",type:"int",args:[num.args[0].args[1],num.args[1]]};
+        }else if(num?.op==="sub"&&num.args[0]?.op==="add"&&num.args[0].args[1]?.op==="mul"){
+          ma0=num.args[0].args[1].args[0];ma1=num.args[0].args[1].args[1];
+          addExpr={op:"sub",type:"int",args:[num.args[0].args[0],num.args[1]]};
+        }else if(num?.op==="sub"&&num.args[0]?.op==="mul"){
+          ma0=num.args[0].args[0];ma1=num.args[0].args[1];
+          addExpr={op:"neg",type:"int",args:[num.args[1]]};
+        }
+        if(ma0&&ma1){
+          const a0=scalar(ma0),a1=scalar(ma1),c=addExpr?scalar(addExpr):null,d=scalar(e.args[1]);
+          const p=[a0.lo*a1.lo,a0.lo*a1.hi,a0.hi*a1.lo,a0.hi*a1.hi];
+          const plo=min(p)+(c?c.lo:0n),phi=max(p)+(c?c.hi:0n);
+          const MIN128=-(1n<<127n),MAX128=(1n<<127n)-1n;
+          if((plo<MIN||phi>MAX)&&plo>=MIN128&&phi<=MAX128){
+            let qlo,qhi;
+            if(d.lo===0n&&d.hi===0n){qlo=0n;qhi=0n;}
+            else if(d.lo>=1n||d.hi<=-1n){
+              const q=[plo/d.lo,plo/d.hi,phi/d.lo,phi/d.hi];
+              qlo=max([min(q),MIN]);qhi=min([max(q),MAX]);
+            }else{qlo=MIN;qhi=MAX;}
+            if(c)return value([...cast(a0,"i64"),...cast(a1,"i64"),...cast(c,"i64"),...cast(d,"i64"),0xc5],qlo,qhi,"int","i64");
+            return value([...cast(a0,"i64"),...cast(a1,"i64"),...cast(d,"i64"),0xc4],qlo,qhi,"int","i64");
+          }
         }
       }
       const mark=shared.values.size,a=scalar(e.args[0]),b=e.args[1]?scalar(e.args[1]):undefined;
@@ -1700,11 +1719,42 @@ function compileRecordBufferProjection(input,{fields,entries,minimumRecords=0,ma
       else if(e.op==="sub"){lo=a.lo-b.hi;hi=a.hi-b.lo;op32=0x6b;op64=0x7d;}
       else if(e.op==="mul"){
         const p=[a.lo*b.lo,a.lo*b.hi,a.hi*b.lo,a.hi*b.hi];lo=min(p);hi=max(p);op32=0x6c;op64=0x7e;
+        if(lo<MIN||hi>MAX){
+          const sameNode=(x,y)=>x&&y&&x.op===y.op&&(x.op==="var"?x.name===y.name:x.op==="literal"?x.value===y.value:false);
+          const divNumerator=(divNode,other)=>{
+            if(divNode?.op==="int_div"&&sameNode(divNode.args[1],other))return divNode.args[0];
+            if(divNode?.op==="call"){
+              const callee=byName.get(divNode.callee);
+              if(callee?.body?.op==="int_div"&&callee.parameters?.length===divNode.args?.length){
+                const dIdx=callee.parameters.findIndex(p=>p.name===callee.body.args[1]?.name);
+                if(dIdx>=0&&sameNode(divNode.args[dIdx],other)){
+                  const subst=n=>{
+                    if(!n)return n;
+                    if(n.op==="var"){const i=callee.parameters.findIndex(p=>p.name===n.name);return i>=0?divNode.args[i]:n;}
+                    if(!n.args)return n;
+                    return {...n,args:n.args.map(subst)};
+                  };
+                  return subst(callee.body.args[0]);
+                }
+              }
+            }
+            return null;
+          };
+          const divArg=divNumerator(e.args[0],e.args[1])??divNumerator(e.args[1],e.args[0]);
+          if(divArg){
+            const num=scalar(divArg),mag=max([num.lo<0n?-num.lo:num.lo,num.hi<0n?-num.hi:num.hi]);
+            const tlo=num.lo>=0n?0n:-mag,thi=num.hi<=0n?0n:mag;
+            if(tlo>=MIN&&thi<=MAX){lo=tlo;hi=thi;}
+          }
+        }
       }
       if(op64!==undefined){
+        if((e.op==="add"||e.op==="sub")&&target==="x86_64-sysv"&&(lo<MIN||hi>MAX)&&
+          a.lo>=MIN&&a.hi<=MAX&&b.lo>=MIN&&b.hi<=MAX){
+          return value([...cast(a,"i64"),...cast(b,"i64"),e.op==="add"?0xc6:0xc7],max([lo,MIN]),min([hi,MAX]),"int","i64");
+        }
         const rep=machine(lo,hi);
         if(rep!=="i64")stats.narrowArithmetic++;
-        if(lo<MIN||hi>MAX) console.error("RANGE",name,JSON.stringify(e),String(lo),String(hi),String(a.lo),String(a.hi),b&&String(b.lo),b&&String(b.hi));
         return value([...(b?cast(a,rep):constant(0n,rep)),...cast(b??a,rep),rep==="i64"?op64:op32],lo,hi,"int",rep);
       }
       const known=e.op==="lt"?(a.hi<b.lo?true:a.lo>=b.hi?false:undefined):

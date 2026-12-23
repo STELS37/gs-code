@@ -275,6 +275,23 @@ export function compileRecordMachine(functions,entrypoints,{registerAllocation=t
         actions.push({kind:"mul128_div",reads:[sA,sB,sC],trap});
         push(I64);continue;
       }
+      if(op===0xc5){
+        // Exact signed i128 (a*b + c) / d with zero-divisor->0 and checked i64 narrowing.
+        // Inputs on stack: a, b, c, d (d on top).
+        const sD=slot(stack.length-1),tD=stack.pop();if(tD!==I64)fail("typed operand stack mismatch");
+        const sC=slot(stack.length-1),tC=stack.pop();if(tC!==I64)fail("typed operand stack mismatch");
+        const sB=slot(stack.length-1),tB=stack.pop();if(tB!==I64)fail("typed operand stack mismatch");
+        const sA=slot(stack.length-1),tA=stack.pop();if(tA!==I64)fail("typed operand stack mismatch");
+        actions.push({kind:"mul128_add_div",reads:[sA,sB,sC,sD],trap});
+        push(I64);continue;
+      }
+      if(op===0xc6||op===0xc7){
+        // Checked signed i64 add/sub trapping cleanly on overflow.
+        const sB=slot(stack.length-1),tB=stack.pop();if(tB!==I64)fail("typed operand stack mismatch");
+        const sA=slot(stack.length-1),tA=stack.pop();if(tA!==I64)fail("typed operand stack mismatch");
+        actions.push({kind:op===0xc6?"checked_add_i64":"checked_sub_i64",reads:[sA,sB],trap});
+        push(I64);continue;
+      }
       fail("unsupported typed instruction "+op);
     }
     if(!finished||control.length)fail("unterminated function");
@@ -295,6 +312,7 @@ export function compileRecordMachine(functions,entrypoints,{registerAllocation=t
     for(const e of actions){
       if(e.kind==="mul128_pair")outgoing=Math.max(outgoing,2);
       if(e.kind==="mul128_div")outgoing=Math.max(outgoing,3);
+      if(e.kind==="mul128_add_div")outgoing=Math.max(outgoing,3);
       if(e.kind==="call"&&!registerABI[e.target]){
         const args=e.reads.map(i=>locations[i]),first=args[0]?.slot;
         if(first!==undefined&&args.every((loc,i)=>loc.slot===first+i))e.vector=first;
@@ -377,10 +395,11 @@ export function compileRecordMachine(functions,entrypoints,{registerAllocation=t
         link([0x0f,0x85],e.trap);
         continue;
       }
-      if(e.kind==="mul128_div"){
-        const [sA,sB,sC]=e.reads;
+      if(e.kind==="mul128_div"||e.kind==="mul128_add_div"){
+        const isAdd=e.kind==="mul128_add_div";
+        const sA=e.reads[0],sB=e.reads[1],sC=isAdd?e.reads[2]:undefined,sD=isAdd?e.reads[3]:e.reads[2];
         const zeroDone=label(),nonzero=label();
-        load(1,sC);
+        load(1,sD);
         output(0x48,0x85,0xc9);
         link([0x0f,0x85],nonzero);
         output(0x31,0xc0);
@@ -389,6 +408,13 @@ export function compileRecordMachine(functions,entrypoints,{registerAllocation=t
         physicalWrite(1,outBase+2);
         load(0,sA);load(1,sB);output(0x48,0xf7,0xe9);
         physicalWrite(0,outBase);physicalWrite(2,outBase+1);
+        if(isAdd){
+          load(0,sC);
+          output(0x48,0x99);
+          output(0x48,0x03,...memoryOperand(0,4,outBase*8));
+          output(0x48,0x13,...memoryOperand(2,4,(outBase+1)*8));
+          physicalWrite(0,outBase);physicalWrite(2,outBase+1);
+        }
         output(0x48,0x85,0xd2,0x79,0x0a,0x48,0xf7,0xd8,0x48,0x83,0xd2,0x00,0x48,0xf7,0xda);
         output(0x48,0x0f,0xac,0xd0,0x3f,0x48,0xc1,0xea,0x3e,0x48,0x85,0xd2);
         link([0x0f,0x85],e.trap);
@@ -398,6 +424,13 @@ export function compileRecordMachine(functions,entrypoints,{registerAllocation=t
         physicalRead(0,outBase);physicalRead(2,outBase+1);physicalRead(1,outBase+2);
         output(0x48,0xf7,0xf9);
         bindLabel(zeroDone);
+        continue;
+      }
+      if(e.kind==="checked_add_i64"||e.kind==="checked_sub_i64"){
+        const [sA,sB]=e.reads;
+        load(0,sA);load(1,sB);
+        output(0x48,e.kind==="checked_add_i64"?0x01:0x29,0xc8);
+        link([0x0f,0x80],e.trap);
         continue;
       }
       if(e.kind==="write"){

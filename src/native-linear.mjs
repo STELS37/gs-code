@@ -18,7 +18,7 @@ function floor(a,b){
   const q=a/b;return a<0n&&a%b!==0n?q-1n:q;
 }
 const ceil=(a,b)=>-floor(-a,b);
-export function createLinearAlgebra(parameters,{timeoutMs=2000,maxWork=100000,certificates=false}={}){
+export function createLinearAlgebra(parameters,{timeoutMs=2000,maxWork=250000,certificates=false}={}){
   for(const p of parameters)requireNumericTheory(p.type);
   const deadline=performance.now()+timeoutMs;
   let work=0,serial=0;
@@ -193,6 +193,14 @@ export function createLinearAlgebra(parameters,{timeoutMs=2000,maxWork=100000,ce
         case "gt":{const x=combine(-1n,1n);result=le(affine(x.coeff,x.constant+1n));break;}
         case "eq":result=and(le(combine(1n,-1n)),le(combine(-1n,1n)));break;
         case "ne":result=not(binary("eq",a,b));break;
+        case "int_div":
+        case "int_rem":{
+          const ac=a.coeff.every(v=>v===0n),bc=b.coeff.every(v=>v===0n);
+          if(bc&&b.constant===0n){result=constant("int",0n);break;}
+          if(bc&&b.constant===1n){result=op==="int_div"?a:constant("int",0n);break;}
+          if(ac&&bc){result=constant("int",op==="int_div"?a.constant/b.constant:a.constant%b.constant);break;}
+          undecided("Integer division/remainder requires nonlinear reasoning");
+        }
         default:throw new Error("Unknown linear operator "+op);
       }
     }else if(integerValue(a)&&integerValue(b)){
@@ -220,6 +228,8 @@ export function createLinearAlgebra(parameters,{timeoutMs=2000,maxWork=100000,ce
           break;
         }
         case "ne":result=not(binary("eq",a,b));break;
+        case "int_div":
+        case "int_rem":undecided("Integer division/remainder requires nonlinear reasoning");
         default:throw new Error("Unknown polynomial operator "+op);
       }
     }else if(op==="eq"||op==="ne"){
@@ -239,9 +249,26 @@ export function createLinearAlgebra(parameters,{timeoutMs=2000,maxWork=100000,ce
       const a=divisor===1n?row.a:row.a.map(v=>v/divisor);
       const b=floor(row.b,divisor),key=a.join(",");
       const old=best.get(key);
-      if(!old||b<old.b)best.set(key,{a,b,...(certificates?{
-        trace:divisor===1n?row.trace:{kind:"divide",parents:[row.trace]}
-      }:{})});
+      if(!old||b<old.b){
+        const entry={a,b,...(certificates?{
+          trace:divisor===1n?row.trace:{kind:"divide",parents:[row.trace]}
+        }:{})};
+        best.set(key,entry);
+        const negKey=a.map(v=>-v).join(",");
+        const opp=best.get(negKey);
+        if(opp&&b+opp.b<0n){
+          let pivot=0;
+          while(pivot<a.length&&a[pivot]===0n)pivot++;
+          const posRow=a[pivot]>0n?entry:opp;
+          const negRow=a[pivot]>0n?opp:entry;
+          onContradiction({
+            a:a.map(()=>0n),
+            b:b+opp.b,
+            ...(certificates?{trace:{kind:"eliminate",parents:[posRow.trace,negRow.trace],pivot}}:{})
+          });
+          return null;
+        }
+      }
     }
     return [...best.values()];
   }
@@ -265,8 +292,60 @@ export function createLinearAlgebra(parameters,{timeoutMs=2000,maxWork=100000,ce
     if(graph?.status==="unsat"){onContradiction(graph.contradiction);return contradiction();}
     if(graph?.status==="sat")return checkedValues(graph.values);
     const history=[],remaining=new Set(ints.map((_,i)=>i));
+    // Exact unit-equality Gaussian elimination: when two rows form `a·x == b` with
+    // |a[k]| == 1, substituting x_k eliminates it in O(|rows|) instead of O(p*n)
+    // Fourier-Motzkin blowup while preserving exact integer feasibility and certificates.
+    let checkEqualities=true,eliminatedAnyEq=false;
     while(remaining.size){
       tick(rows.length+remaining.size);
+      if(checkEqualities){
+        let eqPos=null,eqNeg=null,eqPivot=-1,eqNnz=Infinity;
+        const byNegKey=new Map();
+        for(const row of rows){
+          tick();
+          const negKey=row.a.map(v=>-v).join(",");
+          const mate=byNegKey.get(negKey);
+          if(mate&&mate.b+row.b===0n){
+            let nnz=0,pivot=-1;
+            for(const idx of remaining){
+              if(row.a[idx]!==0n){
+                nnz++;
+                if(pivot===-1&&(row.a[idx]===1n||row.a[idx]===-1n))pivot=idx;
+              }
+            }
+            if(pivot!==-1&&nnz<eqNnz){
+              eqNnz=nnz;eqPivot=pivot;
+              if(row.a[pivot]===1n){eqPos=row;eqNeg=mate;}else{eqPos=mate;eqNeg=row;}
+              if(nnz<=2)break;
+            }
+          }
+          byNegKey.set(row.a.join(","),row);
+        }
+        if(eqPivot!==-1){
+          eliminatedAnyEq=true;
+          remaining.delete(eqPivot);
+          history.push({index:eqPivot,rows:[eqPos,eqNeg]});
+          const next=[];
+          for(const row of rows){
+            if(row===eqPos||row===eqNeg)continue;
+            const c=row.a[eqPivot];
+            if(c===0n){next.push(row);continue;}
+            tick(row.a.length+1);
+            const p=c>0n?row:eqPos,n=c>0n?eqNeg:row;
+            const x=-n.a[eqPivot],y=p.a[eqPivot];
+            next.push({a:p.a.map((v,i)=>combineScalar(x,y,v,n.a[i])),b:combineScalar(x,y,p.b,n.b),
+              ...(certificates?{trace:{kind:"eliminate",parents:[p.trace,n.trace],pivot:eqPivot}}:{})});
+          }
+          rows=simplify(next,onContradiction);
+          if(rows===null)return contradiction();
+          continue;
+        }
+        checkEqualities=false;
+        if(eliminatedAnyEq){
+          const postEqGraph=solveDifferenceRows(rows,ints.length,tick,{certificates});
+          if(postEqGraph?.status==="unsat"){onContradiction(postEqGraph.contradiction);return contradiction();}
+        }
+      }
       let chosen=-1,score=Infinity;
       for(const i of remaining){
         let p=0,n=0;
@@ -279,6 +358,10 @@ export function createLinearAlgebra(parameters,{timeoutMs=2000,maxWork=100000,ce
       const pos=[],neg=[],rest=[];
       for(const row of rows)(row.a[chosen]>0n?pos:row.a[chosen]<0n?neg:rest).push(row);
       history.push({index:chosen,rows:[...pos,...neg]});
+      if(pos.length===0||neg.length===0){
+        rows=rest;
+        continue;
+      }
       for(const p of pos)for(const n of neg){
         tick(p.a.length+1);
         const x=-n.a[chosen],y=p.a[chosen];

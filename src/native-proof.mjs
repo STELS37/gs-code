@@ -1,4 +1,5 @@
-import {additivePolynomialRecurrence} from "./native-recurrence.mjs";
+import {decideNativeExecution} from "./native-verification-economy.mjs";
+import {additivePolynomialRecurrence,termExpression} from "./native-recurrence.mjs";
 import {countedRecurrence} from "./native-recurrence-state.mjs";
 import {lowerScaledRecurrences} from "./native-recurrence-scaled.mjs";
 import {NativeTheoryUndecided,requireNumericTheory,textPrimitives,isNativeInvocation,isNativeIteration,encodeNativeValue,decodeNativeValue,nativeEqual,nativeRecordFields,isNativeRecordType,isNativeGenericSequenceType,nativeSequenceElementType,nativeSequenceValue,nativeChoiceCases,isNativeChoiceType,variant} from "./native-values.mjs";
@@ -7,9 +8,10 @@ import {createLinearAlgebra,LinearUndecided} from "./native-linear.mjs";
 import {createNativeIntegerBasis} from "./native-polynomial.mjs";
 
 import {nativeSequenceBuilderPlan,nativeFixedSequenceLength} from "./native-append.mjs";
-import {nativeSequenceObservation,nativeSequenceObservationMatches} from "./native-semantics.mjs";
+import {nativeSequenceObservation,nativeSequenceObservationMatches,nativeSequenceUpdate} from "./native-semantics.mjs";
 import {nativePointwiseEquation} from "./native-constructive.mjs";
 import {checkLinearRefutation} from "./native-linear-certificate.mjs";
+import {checkNativeFormulaRefutation} from "./native-formula-checker.mjs";
 import {nativeResourceClient,nativeResources} from "./native-resources.mjs";
 import {createNativeWorkCoordinator} from "./native-work.mjs";
 import {nativeProofSpaceDirectory} from "./native-proof-space.mjs";
@@ -23,6 +25,17 @@ import {nativeGraphSchema} from "./native-program-codec.mjs";
 import {nativeComputationIndex} from "./native-computation.mjs";
 import {mapNativeExpressionGraph,encodeNativeExpressionGraph,decodeNativeExpressionGraph,nativeExpressionGraphStats,evaluateNativeGraph,everyNativeGraph,shareEncodedNativeExpressionGraph,shareNativeExpressionRoots,nativeExpressionObjectHash} from "./native-expression-graph.mjs";
 
+// Canonical proof-plan identity is shared by source declarations and
+// internally derived universal substitution obligations.
+function executableProofPlan(execution,ensures,hasCalls,graph){
+  const executionHash=graph?hashObject(["gs-code/native-execution-graph-v1",
+    execution.parameters,execution.resultType,execution.requires.map(nativeExpressionObjectHash),
+    nativeExpressionObjectHash(execution.body)]):hashObject(execution);
+  const proof={schema:"gs-code/native-obligation-v2",executionHash,ensures};
+  const proofHash=graph?hashObject(["gs-code/native-obligation-graph-v1",executionHash,
+    ensures.map(nativeExpressionObjectHash)]):hashObject(proof);
+  return {execution,executionHash,proofHash,ensures,hasCalls,graph};
+}
 function buildPlans(program,previous){
   const source=new Map(program.functions.map(f=>[f.name,f]));
   const byName=new Map(),byExecution=new Map(),next=new Map();
@@ -44,13 +57,7 @@ function buildPlans(program,previous){
       const execution={schema:graph?"gs-code/native-execution-graph-v1":"gs-code/native-execution-v1",
         parameters:fn.parameters.map(({type},i)=>({name:"$"+i,type})),
         resultType:fn.resultType,requires:roots.slice(1,1+fn.requires.length),body:roots[0]};
-      const executionHash=graph?hashObject(["gs-code/native-execution-graph-v1",
-        execution.parameters,execution.resultType,execution.requires.map(nativeExpressionObjectHash),
-        nativeExpressionObjectHash(execution.body)]):hashObject(execution);
-      const proof={schema:"gs-code/native-obligation-v2",executionHash,ensures:roots.slice(1+fn.requires.length)};
-      const proofHash=graph?hashObject(["gs-code/native-obligation-graph-v1",executionHash,
-        proof.ensures.map(nativeExpressionObjectHash)]):hashObject(proof);
-      p={execution,executionHash,proofHash,ensures:proof.ensures,hasCalls:deps.size>0,graph};
+      p=executableProofPlan(execution,roots.slice(1+fn.requires.length),deps.size>0,graph);
     }
     next.set(key,p);byName.set(name,p);
     byExecution.set(p.executionHash,p.execution);
@@ -63,49 +70,440 @@ function buildPlans(program,previous){
 // A contract is a mathematical interface, independent of the implementation.
 // Only a currently established callee may be used as a premise.
 const abstraction=Symbol("verified call abstraction");
+// Contracts used as premises are total Boolean observations. Their
+// conjunction has no ordering or duplicate-sensitive semantics. Keep
+// source obligation identities unchanged for diagnostics; share only
+// the mathematical interface used by dependent proofs.
+export function interfaceConjuncts(roots){
+  const seen=new Set(),pending=roots.slice(),terms=new Map();
+  while(pending.length){
+    const e=pending.pop();
+    if(seen.has(e))continue;
+    seen.add(e);
+    if(e.op==="and"){pending.push(...e.args);continue;}
+    if(e.op==="literal"&&e.value===true)continue;
+    const canonical=mapNativeExpressionGraph([e],(node,args)=>{
+      if(args===undefined)return node;
+      let op=node.op;
+      if(op==="gt"||op==="gte"){op=op==="gt"?"lt":"lte";args=[args[1],args[0]];}
+      if((op==="eq"||op==="ne")&&nativeExpressionObjectHash(args[0])>nativeExpressionObjectHash(args[1]))
+        args=[args[1],args[0]];
+      return {...node,op,args};
+    })[0];
+    terms.set(nativeExpressionObjectHash(canonical),canonical);
+  }
+  return shareNativeExpressionRoots([...terms].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([,e])=>e));
+}
+// The common exact integer quotient represents opaque total integer
+// observations by their typed graph identities. Both value identities
+// and predicate rows use the same polynomial kernel and coordinate order.
+function semanticIntegerPolynomial(root,tick){
+  const atoms=new Map(),ring=new Set(["neg","add","sub","mul"]);
+  const [expression]=mapNativeExpressionGraph([root],(e,args)=>{
+    tick();
+    if(e.type!=="int"||e.op==="literal")return e;
+    if(ring.has(e.op))return {...e,args};
+    const key=nativeExpressionObjectHash(e);
+    atoms.set(key,e);return {op:"var",type:"int",name:key};
+  });
+  const names=[...atoms.keys()].sort(),basis=createNativeIntegerBasis(names,tick);
+  const terms=basis.terms(basis.normalForm(expression));
+  const monomial=t=>JSON.stringify(t.powers.map((v,i)=>i%2?v:names[v]));
+  const nonconstant=terms.filter(t=>t.powers.length).map(t=>({term:t,key:monomial(t)}))
+    .sort((a,b)=>a.key<b.key?-1:a.key>b.key?1:0).map(t=>t.term);
+  return {terms:nonconstant,constant:terms.find(t=>!t.powers.length)?.coefficient??0n,names,atoms};
+}
+
+// A derived semantic view of total predicates. The source contract,
+// obligation hashes and persisted recipe encoding retain their original
+// syntax. Exact integer rows use the existing polynomial basis, including
+// arbitrary total integer observations as independent opaque coordinates.
+export function semanticInterfaceView(roots,{maxWork=12000}={}){
+  const syntax=terms=>({terms,key:hashObject(["gs-code/predicate-syntax-v1",encodeNativeExpressionGraph(terms)])});
+  // Partial predicates retain their original evaluation order. Even
+  // the ordinary conjunction quotient would be unjustified here.
+  if(roots.some(e=>anyExpression(e,isNativeInvocation)))return syntax(roots);
+  const original=interfaceConjuncts(roots);
+  const exhausted=Symbol("semantic predicate work"),tick=(n=1)=>{
+    if((work+=n)>maxWork)throw exhausted;
+  };
+  let work=0;
+  const abs=n=>n<0n?-n:n;
+  const gcd=(a,b)=>{b=abs(b);while(b){tick();[a,b]=[b,a%b];}return a;};
+  const ceil=(a,b)=>a/b+(a>0n&&a%b!==0n?1n:0n);
+  const integer=n=>({op:"literal",type:"int",value:String(n)});
+  const bool=value=>({op:"literal",type:"bool",value});
+  const op=(name,...args)=>({op:name,type:"bool",args});
+  const value=e=>e.op==="literal"&&e.type==="bool"?e.value:undefined;
+  const sorted=(a,b)=>a<b?-1:a>b?1:0;
+  const hash=nativeExpressionObjectHash;
+  const rows=new Map();
+  const polynomial=(a,b)=>semanticIntegerPolynomial({op:"sub",type:"int",args:[a,b]},tick);
+  function row(p,sign=1n,shift=0n){
+    const constant=sign*p.constant+shift;
+    if(!p.terms.length)return bool(constant<=0n);
+    let divisor=0n;
+    for(const t of p.terms){tick();divisor=gcd(divisor,t.coefficient);}
+    const terms=p.terms.map(t=>({powers:t.powers,coefficient:sign*t.coefficient/divisor}));
+    const c=ceil(constant,divisor);
+    if(c!==0n)terms.push({powers:[],coefficient:c});
+    const expr=termExpression(terms,p.names);
+    const [root]=mapNativeExpressionGraph([expr],(n,args)=>{
+      tick();
+      return n.op==="var"?p.atoms.get(n.name):args===undefined?n:{...n,args};
+    });
+    const predicate=op("lte",root,integer(0));
+    const family=direction=>hashObject(terms.filter(t=>t.powers.length).map(t=>[
+      t.powers.map((v,i)=>i%2?v:p.names[v]),String(direction*t.coefficient)]));
+    rows.set(hash(predicate),{family:family(1n),opposite:family(-1n),constant:c});
+    return predicate;
+  }
+  // Store both polarities of every normalized observation. Flatten and
+  // sort the total Boolean DAG, not the expanded tree of its occurrences.
+  const opposites=new Map(),expressions=new Map();
+  function pair(a,b){
+    const x=hash(a),y=hash(b);
+    opposites.set(x,y);opposites.set(y,x);expressions.set(x,a);expressions.set(y,b);
+    return [a,b];
+  }
+  function junction(kind,items){
+    const neutral=kind==="and",out=new Map(),families=new Map(),seen=new Set(),pending=items.slice();
+    while(pending.length){
+      tick();
+      const e=pending.pop();if(seen.has(e))continue;seen.add(e);
+      const v=value(e);if(v!==undefined){if(v!==neutral)return bool(!neutral);continue;}
+      if(e.op===kind){pending.push(...e.args);continue;}
+      const key=hash(e);
+      if(out.has(opposites.get(key)))return bool(!neutral);
+      const row=rows.get(key);
+      if(row){
+        const old=families.get(row.family);
+        if(old){
+          if(neutral?old.constant>=row.constant:old.constant<=row.constant)continue;
+          out.delete(old.key);
+        }
+        const opposite=families.get(row.opposite);
+        if(opposite&&(neutral?row.constant+opposite.constant>0n:row.constant+opposite.constant<=1n))
+          return bool(!neutral);
+        families.set(row.family,{...row,key});
+      }
+      out.set(key,e);
+    }
+    // Absorption: A and (A or B) = A, and its dual. No distribution
+    // into exponentially large normal forms is required.
+    const other=neutral?"or":"and";
+    for(const [key,e] of out)if(e.op===other){
+      const parts=[e],visited=new Set();let absorbed=false;
+      while(parts.length&&!absorbed){
+        tick();const part=parts.pop();
+        if(visited.has(part))continue;visited.add(part);
+        if(part.op===other)parts.push(...part.args);
+        else if(out.has(hash(part)))absorbed=true;
+      }
+      if(absorbed)out.delete(key);
+    }
+    let level=[...out].sort(([a],[b])=>sorted(a,b)).map(([,e])=>e);
+    if(!level.length)return bool(neutral);
+    while(level.length>1){
+      const next=[];
+      for(let i=0;i<level.length;i+=2)next.push(i+1<level.length?op(kind,level[i],level[i+1]):level[i]);
+      level=next;
+    }
+    return level[0];
+  }
+  // Reduced ordered Boolean decision identity. Canonical integer atoms
+  // and their exact complements share one decision coordinate. A bounded
+  // graph operation recognizes Boolean distributivity without expanding
+  // a formula into all of its truth-table rows.
+  function decisionIdentity(root){
+    const unique=new Map(),applied=new Map(),nodes=[null,null],digests=["false","true"];
+    function node(atom,low,high){
+      if(low===high)return low;
+      tick();
+      const key=atom+":"+low+":"+high;
+      if(unique.has(key))return unique.get(key);
+      const id=nodes.length;
+      nodes.push({atom,low,high});
+      digests.push(hashObject([atom,digests[low],digests[high]]));
+      unique.set(key,id);return id;
+    }
+    function combine(kind,a,b,depth=0){
+      tick();
+      if(a===b)return a;
+      if(a>b)[a,b]=[b,a];
+      if(kind==="and"){if(a===0)return 0;if(a===1)return b;}
+      else{if(a===0)return b;if(a===1)return 1;}
+      if(depth>128)throw exhausted;
+      const key=kind+":"+a+":"+b;
+      if(applied.has(key))return applied.get(key);
+      const x=nodes[a],y=nodes[b],atom=x.atom<y.atom?x.atom:y.atom;
+      const result=node(atom,
+        combine(kind,x.atom===atom?x.low:a,y.atom===atom?y.low:b,depth+1),
+        combine(kind,x.atom===atom?x.high:a,y.atom===atom?y.high:b,depth+1));
+      applied.set(key,result);return result;
+    }
+    const [id]=mapNativeExpressionGraph([root],(n,args)=>{
+      tick();
+      if(n.type!=="bool")return undefined;
+      const v=value(n);if(v!==undefined)return v?1:0;
+      if(n.op==="and"||n.op==="or")return combine(n.op,...args);
+      const key=hash(n),inverse=opposites.get(key),negative=inverse!==undefined&&inverse<key;
+      return node(negative?inverse:key,negative?1:0,negative?0:1);
+    });
+    const key=hashObject(["gs-code/predicate-decision-v1",digests[id]]);
+    // Keep independently composable clauses when the reduced decision
+    // graph is a conjunction or disjunction of literals. This also drops
+    // genuinely irrelevant Boolean coordinates exposed by cancellation.
+    function chain(kind){
+      const and=kind==="and",terminal=and?1:0,blocking=and?0:1,items=[];
+      let current=id;
+      while(current>1){
+        tick();
+        const {atom,low,high}=nodes[current];
+        if(low!==blocking&&high!==blocking)return;
+        const positive=and?low===blocking:high===blocking;
+        const expression=expressions.get(positive?atom:opposites.get(atom));
+        if(!expression)return;
+        items.push(expression);current=low===blocking?high:low;
+      }
+      if(current===terminal)return junction(kind,items);
+    }
+    return {key,projection:id<2?bool(id===1):chain("and")??chain("or")};
+  }
+  try{
+    const roots=mapNativeExpressionGraph(original,(n,args)=>{
+      tick();
+      if(n.type!=="bool")return undefined;
+      if(n.op==="literal")return pair(n,bool(!n.value));
+      if(n.op==="not")return pair(args[0][1],args[0][0]);
+      if(n.op==="and"||n.op==="or"){
+        const inverse=n.op==="and"?"or":"and";
+        return pair(junction(n.op,args.map(x=>x[0])),junction(inverse,args.map(x=>x[1])));
+      }
+      if(n.op==="if"){
+        const [c,a,b]=args;
+        return pair(junction("or",[junction("and",[c[0],a[0]]),junction("and",[c[1],b[0]])]),
+          junction("or",[junction("and",[c[0],a[1]]),junction("and",[c[1],b[1]])]));
+      }
+      if(["eq","ne","lt","lte","gt","gte"].includes(n.op)&&n.args?.every(e=>e.type==="int")){
+        const p=polynomial(...n.args);
+        if(n.op==="eq"||n.op==="ne"){
+          const a=row(p),b=row(p,-1n),na=row(p,-1n,1n),nb=row(p,1n,1n);
+          pair(a,na);pair(b,nb);
+          const equal=junction("and",[a,b]),different=junction("or",[na,nb]);
+          return n.op==="eq"?pair(equal,different):pair(different,equal);
+        }
+        const sign=n.op==="gte"||n.op==="gt"?-1n:1n,shift=n.op==="lt"||n.op==="gt"?1n:0n;
+        return pair(row(p,sign,shift),row(p,-sign,1n-shift));
+      }
+      if((n.op==="eq"||n.op==="ne")&&n.args?.every(e=>e.type==="bool")){
+        const [a,b]=args;
+        const eq=junction("or",[junction("and",[a[0],b[0]]),junction("and",[a[1],b[1]])]),
+          ne=junction("or",[junction("and",[a[0],b[1]]),junction("and",[a[1],b[0]])]);
+        return n.op==="eq"?pair(eq,ne):pair(ne,eq);
+      }
+      if(n.op==="ne")return pair(n,op("eq",...n.args));
+      if(n.op==="eq")return pair(n,op("ne",...n.args));
+      return pair(n,op("not",n));
+    });
+    const root=junction("and",roots.map(x=>x[0])),terms=interfaceConjuncts([root]);
+    try{
+      const {key,projection}=decisionIdentity(root);
+      return {terms:projection?interfaceConjuncts([projection]):terms,key};
+    }
+    catch(error){if(error!==exhausted&&!(error instanceof RangeError))throw error;return syntax(terms);}
+  }catch(error){if(error!==exhausted&&!(error instanceof RangeError))throw error;return syntax(original);}
+}
+export function semanticInterfaceConjuncts(roots,options){return semanticInterfaceView(roots,options).terms;}
+
 function contractInterface(p){
   if(p.contractInterface)return p.contractInterface;
+  if([...p.execution.requires,...p.ensures].some(e=>anyExpression(e,isNativeInvocation)))return;
   const contract={parameters:p.execution.parameters,resultType:p.execution.resultType,
-    requires:p.execution.requires,ensures:p.ensures};
-  const hash=p.graph?hashObject(["gs-code/contract-interface-graph-v1",contract.parameters,contract.resultType,
-    contract.requires.map(nativeExpressionObjectHash),contract.ensures.map(nativeExpressionObjectHash)]):
-    hashObject(["gs-code/contract-interface-v1",contract]);
-  return p.contractInterface={...contract,hash};
+    requires:interfaceConjuncts(p.execution.requires),ensures:interfaceConjuncts(p.ensures)};
+  const hash=hashObject(["gs-code/contract-interface-conjunction-v2",contract.parameters,contract.resultType,
+    contract.requires.map(nativeExpressionObjectHash),contract.ensures.map(nativeExpressionObjectHash)]);
+  const signatureHash=hashObject(["gs-code/contract-signature-v1",contract.parameters,contract.resultType]);
+  return p.contractInterface={...contract,hash,signatureHash,
+    requiresKeys:contract.requires.map(nativeExpressionObjectHash),ensuresKeys:contract.ensures.map(nativeExpressionObjectHash)};
 }
+// The full declared contract remains the report's obligation. A partial
+// component premise is a projection of independently established facts,
+// with the same typed input domain and body-call safety.
+function projectedComponentInterface(contract,keys){
+  if(keys===undefined)return contract;
+  const allowed=new Set(keys);
+  const ensures=contract.ensures.filter((_,i)=>allowed.has(contract.ensuresKeys[i]));
+  const ensuresKeys=ensures.map(nativeExpressionObjectHash);
+  return {...contract,ensures,ensuresKeys,
+    hash:hashObject(["gs-code/contract-interface-conjunction-v2",contract.parameters,contract.resultType,
+      contract.requiresKeys,ensuresKeys])};
+}
+function propertyObservations(p){
+  if(p.propertyObservations!==undefined)return p.propertyObservations;
+  const contract=contractInterface(p);
+  if(!contract||!contract.ensures.length)return p.propertyObservations=null;
+  const positions=new Map(contract.ensuresKeys.map(key=>[key,[]]));
+  p.ensures.forEach((root,index)=>{
+    for(const term of interfaceConjuncts([root]))
+      positions.get(nativeExpressionObjectHash(term))?.push(index+1);
+  });
+  return p.propertyObservations=contract.ensures.map((expression,i)=>({
+    expression,key:contract.ensuresKeys[i],postconditions:positions.get(contract.ensuresKeys[i])
+  }));
+}
+// Exact executable identities for positive evidence. The current source
+// proof hash continues to own diagnostics and portable certificates.
+// Partial expressions keep their evaluation topology; a call edge may
+// change identity only when the entire callee (including its admission)
+// has the same derived executable semantics.
+const semanticExecutions=new WeakMap();
+function semanticExecutionIdentity(executionHash,byExecution){
+  const execution=byExecution.get(executionHash);
+  const fallback=()=>hashObject(["gs-code/semantic-execution-exact-v1",executionHash]);
+  if(!execution)return fallback();
+  const old=semanticExecutions.get(execution);if(old)return old;
+  const exhausted=Symbol("semantic execution work"),partial=new Map(),keys=new Map();
+  let work=0;
+  const tick=(n=1)=>{if((work+=n)>16000)throw exhausted;};
+  function valueKey(root){
+    const stack=[[root,false]];
+    while(stack.length){
+      const [n,ready]=stack.pop();
+      if(keys.has(n))continue;
+      tick();
+      if(!partial.get(n)&&n.type==="int"){
+        const p=semanticIntegerPolynomial(n,tick);
+        keys.set(n,hashObject(["gs-code/exact-integer-value-v1",String(p.constant),
+          p.terms.map(t=>[t.powers.map((v,i)=>i%2?v:p.names[v]),String(t.coefficient)])]));
+      }else if(!partial.get(n)&&n.type==="bool"){
+        keys.set(n,hashObject(["gs-code/exact-boolean-value-v1",semanticInterfaceView([n]).key]));
+      }else if(ready){
+        const {args,...fields}=n;
+        if(isNativeInvocation(n))fields.callee=semanticExecutionIdentity(n.callee,byExecution);
+        keys.set(n,hashObject(["gs-code/typed-executable-node-v1",fields,args?.map(a=>keys.get(a))??null]));
+      }else{
+        stack.push([n,true]);
+        for(const a of n.args??[])if(!keys.has(a))stack.push([a,false]);
+      }
+    }
+    return keys.get(root);
+  }
+  let key;
+  try{
+    mapNativeExpressionGraph([execution.body,...execution.requires],(n,children)=>{
+      tick();
+      const value=isNativeInvocation(n)||children?.some(Boolean)||false;
+      partial.set(n,value);return value;
+    });
+    const domain=execution.requires.some(e=>partial.get(e))?
+      hashObject(["gs-code/ordered-partial-admission-v1",execution.requires.map(valueKey)]):
+      semanticInterfaceView(execution.requires).key;
+    key=hashObject(["gs-code/semantic-execution-v1",execution.parameters,execution.resultType,domain,valueKey(execution.body)]);
+  }catch(error){
+    if(error!==exhausted&&!(error instanceof RangeError))throw error;
+    key=fallback();
+  }
+  semanticExecutions.set(execution,key);
+  return key;
+}
+// A family stores only positive facts. A full Boolean relation and its
+// normalized conjuncts share this compact representation; source
+// postcondition positions are projected anew for each receiving proof.
+function semanticPropertyView(roots){
+  const view=semanticInterfaceView(roots);
+  const clauses=view.terms.length<=1?(view.terms.length?[view.key]:[]):
+    [...new Set(view.terms.map(e=>semanticInterfaceView([e]).key))];
+  return {whole:view.key,clauses,terms:view.terms};
+}
+const semanticPropertyPlans=new WeakMap();
+function semanticPropertyPlan(p){
+  if(semanticPropertyPlans.has(p))return semanticPropertyPlans.get(p);
+  const observations=propertyObservations(p);
+  if(!observations?.length)return;
+  const properties=new Map(observations.map(x=>[x.key,semanticPropertyView([x.expression])]));
+  const view={whole:observations.length===1?properties.get(observations[0].key):semanticPropertyView(p.ensures),
+    observations,properties};
+  semanticPropertyPlans.set(p,view);return view;
+}
+function semanticFactBackend(facts,view){
+  const direct=facts.get(view.whole);
+  if(direct==="native")return direct;
+  if(view.clauses.length&&view.clauses.every(key=>facts.has(key)))
+    return view.clauses.some(key=>facts.get(key)==="z3")?"z3":"native";
+  return direct;
+}
+
+function propertyObligation(p,properties){
+  const ensures=properties.map(property=>property.expression);
+  return {...p,ensures,contractInterface:undefined,propertyObservations:undefined,
+    proofHash:hashObject(["gs-code/contract-property-obligation-v1",p.executionHash,properties.map(x=>x.key)])};
+}
+function propertyWitnessValues(p,counterexample){
+  return new Map(p.execution.parameters.map(({name,type})=>[name,
+    decodeNativeValue(type,counterexample.arguments[name])]));
+}
+function violatedProperties(p,properties,counterexample){
+  if(counterexample.failure==="call-precondition")return properties;
+  const values=propertyWitnessValues(p,counterexample);
+  values.set("result",decodeNativeValue(p.execution.resultType,counterexample.result));
+  const observations=evaluateNativeGraph(properties.map(x=>x.expression),values);
+  return properties.filter((_,i)=>observations[i]===false);
+}
+// Call safety is a useful independent guarantee even when the author has
+// not specified an output property. An unchecked declaration is never
+// interpreted as having established an unstated postcondition.
+const establishedCallSafety=proof=>proof?.status==="proven"||
+  proof?.status==="unchecked"&&proof.callSafety==="proven"&&proof.postconditions===0;
 function compositionPlan(fn,p,established,prepared,memo){
-  if(!p.hasCalls||!p.ensures.length||containsIteration(fn.body)||p.ensures.some(e=>anyExpression(e,isNativeInvocation)))return;
-  const contracts=new Map(),dependencies=new Map();
+  if(!p.hasCalls||containsIteration(fn.body)||
+    [...p.execution.requires,...p.ensures].some(e=>anyExpression(e,isNativeInvocation)))return;
+  const dependencies=new Map(),feasibleNames=new Set();
   let usesExternal=false;
   for(const name of nativeDependencies(fn)){
-    const proof=established.get(name);
-    if(!proof)return;
-    usesExternal||=proof.proofBackend==="z3";
-    const contract=contractInterface(prepared.byName.get(name));
-    if(contract.ensures.some(e=>anyExpression(e,isNativeInvocation)))return;
-    dependencies.set(name,contract.hash);contracts.set(contract.hash,contract);
+    const proof=established.get(name),callee=prepared.byName.get(name);
+    // A leaf with no declared output guarantee has no nested call to
+    // discharge. Its input requirements still participate in the theorem.
+    if(!establishedCallSafety(proof)&&(callee.hasCalls||callee.ensures.length))return;
+    if(establishedCallSafety(proof))feasibleNames.add(name);
+    usesExternal||=proof?.proofBackend==="z3";
+    const contract=contractInterface(callee);
+    if(!contract)return;
+    dependencies.set(name,projectedComponentInterface(contract,proof?.propertyKeys));
   }
-  const key=[...dependencies.values()].join(":");
+  const key=JSON.stringify([p.ensures.map(nativeExpressionObjectHash),
+    [...dependencies].map(([name,contract])=>[name,contract.hash,feasibleNames.has(name)])]);
   const cached=memo.get(fn);
   if(cached?.key===key)return {...cached.plan,usesExternal};
   const names=new Map(fn.parameters.map((p,i)=>[p.name,"$"+i]));
-  const slots=new Map(),parameters=[...p.execution.parameters];
-  const normalize=e=>{
+  const contracts=new Map(),groups=new Map(),feasible=new Set(),slots=new Map(),parameters=[...p.execution.parameters];
+  // Local function labels encode the equality partition, not implementation
+  // bytes or source names. Distinct declarations sharing a specification do
+  // not acquire a common result. Equal calls of one pure declaration do.
+  const [body]=shareNativeExpressionRoots(mapNativeExpressionGraph([fn.body],(e,args)=>{
     if(e.op==="var")return {...e,name:names.get(e.name)};
     if(e.op==="call"){
-      const callee=dependencies.get(e.callee);
-      const node={...e,callee,args:e.args.map(normalize)};
-      const name="$call"+slots.size;
-      slots.set(node,name);parameters.push({name,type:e.type});
-      return node;
+      let group=groups.get(e.callee);
+      if(group===undefined){
+        const contract=dependencies.get(e.callee);
+        group=contract.signatureHash+":"+groups.size;
+        groups.set(e.callee,group);contracts.set(group,contract);
+        if(feasibleNames.has(e.callee)||!contract.requires.length)feasible.add(group);
+      }
+      return {...e,callee:group,args};
     }
-    return e.args?{...e,args:e.args.map(normalize)}:e;
-  };
-  const body=normalize(fn.body);
-  const hash=p.graph?hashObject(["gs-code/composed-obligation-graph-v1",p.execution.parameters,p.execution.resultType,
-    p.execution.requires.map(nativeExpressionObjectHash),p.ensures.map(nativeExpressionObjectHash),nativeExpressionObjectHash(body)]):
-    hashObject(["gs-code/composed-obligation-v1",p.execution.parameters,
-      p.execution.resultType,p.execution.requires,p.ensures,body]);
-  const plan={hash,body,parameters,contracts,slots,p};
+    return args===undefined?e:{...e,args};
+  }));
+  mapNativeExpressionGraph([body],e=>{
+    if(e.op==="call"){
+      const name="$call"+slots.size;
+      slots.set(e,name);parameters.push({name,type:e.type});
+    }
+  });
+  const hash=hashObject(["gs-code/composed-obligation-family-v3",p.execution.parameters,p.execution.resultType,
+    p.execution.requires.map(nativeExpressionObjectHash),p.ensures.map(nativeExpressionObjectHash),nativeExpressionObjectHash(body)]);
+  const premises=[...contracts].flatMap(([group,contract])=>contract.ensures.map((expression,i)=>({group,expression,key:contract.ensuresKeys[i]})));
+  const plan={hash,body,parameters,contracts,slots,p,feasible,premises};
   memo.set(fn,{key,plan});
   return {...plan,usesExternal};
 }
@@ -271,10 +669,10 @@ function structurallyTrue(e,extended=false){
   return false;
 }
 function usesText(e){return anyExpression(e,n=>n.type==="text");}
-function normalizeCollection(root,appendFor){
+function normalizeCollection(root,appendFor,maxWork=100000){
   const memo=new Map(),derived=new Map(),exhausted=Symbol("collection normalization effort");
   let work=0;
-  function tick(n=1){if((work+=n)>100000)throw exhausted;}
+  function tick(n=1){if((work+=n)>maxWork)throw exhausted;}
   function normalize(e){
     if(memo.has(e))return memo.get(e);
     tick(1+(e.args?.length??0));
@@ -325,6 +723,8 @@ function normalizeCollection(root,appendFor){
     const args=e.args.map(normalize),out={...e,args};
     const [a,b,c]=args;
     if(isLength)return projectLength(a)??out;
+    const update=nativeSequenceUpdate(out,nativeExpressionObjectHash);
+    if(update)return derive(update);
     if(e.op==="ints_concat"){
       if(a.op==="ints"&&!a.args.length)return b;
       if(b.op==="ints"&&!b.args.length)return a;
@@ -339,6 +739,14 @@ function normalizeCollection(root,appendFor){
         tick(a.args.length);const items=a.args.slice();items[Number(index)]=c;
         return {...a,args:items};
       }
+    }
+    // The general set/read equation collapses for distinct exact
+    // coordinates, including out-of-range and negative write indices.
+    // Preserve the original base and fallback without inspecting length.
+    if((e.op==="ints_get"&&a.op==="ints_set")||(e.op==="seq_get"&&a.op==="seq_set")){
+      const written=exactInt(a.args[1]),read=exactInt(b);
+      if(written!==undefined&&(written<0n||read!==undefined&&read!==written))
+        return derive({...out,args:[a.args[0],b,c]});
     }
     const observation=nativeSequenceObservation(out);
     if(observation)return derive(observation);
@@ -356,10 +764,10 @@ function usesCollection(e){return anyExpression(e,n=>n.type==="ints"||isNativeGe
 // the shared graph, not its expanded tree. Erasing an unselected field
 // requires totality of the entire original computation, including calls
 // and unused arguments. Nontrivial call domains retain ordinary lowering.
-function scalarProductPredicates(roots,functions,blocked){
+function scalarProductPredicates(roots,functions,blocked,{bindings,structural=false,maxWork=100000}={}){
   const exhausted=Symbol("finite product projection budget");
   let work=0;
-  const tick=(n=1)=>{if((work+=n)>100000)throw exhausted;};
+  const tick=(n=1)=>{if((work+=n)>maxWork)throw exhausted;};
   const total=new Map(),calls=new Map();
   function totalFunction(name){
     if(total.has(name))return total.get(name);
@@ -383,15 +791,43 @@ function scalarProductPredicates(roots,functions,blocked){
   const node=(op,type,...args)=>{tick();return {op,type,args};},bool=value=>({op:"literal",type:"bool",value});
   const product=args=>{tick(args.length);return {op:"ints",type:"ints",args};};
   const vector=e=>e?.op==="ints";
-  function equal(a,b){
-    if(a.args.length!==b.args.length)return bool(false);
-    let level=a.args.map((v,i)=>node("eq","bool",v,b.args[i]));
+  const record=e=>structural&&e?.op==="record";
+  function fields(e){
+    const result=new Map();
+    for(let i=0;i<e.args.length;i+=2)result.set(e.args[i].value,e.args[i+1]);
+    return result;
+  }
+  function conjunction(level){
     while(level.length>1){
       const next=[];
       for(let i=0;i<level.length;i+=2)next.push(i+1<level.length?node("and","bool",level[i],level[i+1]):level[i]);
       level=next;
     }
     return level[0]??bool(true);
+  }
+  function equal(a,b){
+    tick();
+    if(structural&&a===b)return bool(true);
+    if(vector(a)&&vector(b)){
+      if(a.args.length!==b.args.length)return bool(false);
+      return conjunction(a.args.map((v,i)=>equal(v,b.args[i])));
+    }
+    if(record(a)&&record(b)){
+      const right=fields(b);
+      return conjunction([...fields(a)].map(([name,value])=>equal(value,right.get(name))));
+    }
+    return node("eq","bool",a,b);
+  }
+  function selectProduct(condition,a,b){
+    tick();
+    if(a===b)return a;
+    if(record(a)&&record(b)){
+      const right=fields(b);
+      return {...a,args:a.args.flatMap((value,i)=>i%2?[]:[value,selectProduct(condition,a.args[i+1],right.get(value.value))])};
+    }
+    if(vector(a)&&vector(b)&&a.args.length===b.args.length)
+      return product(a.args.map((v,i)=>selectProduct(condition,v,b.args[i])));
+    return node("if",a.type,condition,a,b);
   }
   function expand(roots,bindings){
     return mapNativeExpressionGraph(roots,(e,args)=>{
@@ -409,6 +845,8 @@ function scalarProductPredicates(roots,functions,blocked){
         tick(a.args.length+b.args.length);
         return {op:"ints",type:"ints",args:a.args.concat(b.args)};
       }
+      if(structural&&e.op==="field"&&record(a))return fields(a).get(b.value);
+      if(structural&&e.op==="if"&&record(b)&&record(c))return selectProduct(a,b,c);
       if(e.op==="if"&&vector(b)&&vector(c)&&b.args.length===c.args.length)
         return product(b.args.map((v,i)=>node("if","int",a,v,c.args[i])));
       if(e.op==="ints_len"&&vector(a))return intTerm(a.args.length);
@@ -435,7 +873,7 @@ function scalarProductPredicates(roots,functions,blocked){
         }
         return product(a.args.map((v,i)=>node("if","int",node("eq","bool",b,intTerm(i)),c,v)));
       }
-      if((e.op==="eq"||e.op==="ne")&&vector(a)&&vector(b)){
+      if((e.op==="eq"||e.op==="ne")&&(vector(a)&&vector(b)||record(a)&&record(b)||structural&&a===b)){
         const equality=equal(a,b);
         return e.op==="eq"?equality:node("not","bool",equality);
       }
@@ -444,10 +882,17 @@ function scalarProductPredicates(roots,functions,blocked){
   }
   try{
     if(!totalRoots(roots))return;
-    const terms=expand(roots);
-    if(terms.some(e=>anyExpression(e,n=>n.type!=="int"&&n.type!=="bool")))return;
+    const terms=expand(roots,bindings);
+    if(!structural&&terms.some(e=>anyExpression(e,n=>n.type!=="int"&&n.type!=="bool")))return;
     return terms;
   }catch(error){if(error!==exhausted)throw error;}
+}
+// The transition fact planner consumes the same total product and
+// collection laws as the verifier, with its own small economic budget.
+export function normalizeNativeTotalObservation(root,{maxWork=512}={}){
+  const projected=scalarProductPredicates([root],undefined,undefined,{structural:true,maxWork})?.[0];
+  if(!projected)return root;
+  return usesCollection(projected)?normalizeCollection(projected,undefined,maxWork):projected;
 }
 function productObligationTerms(old,current,goal){
   if(old.resultType!=="ints"||current.resultType!=="ints"||
@@ -495,18 +940,49 @@ function establishTotal(e,appendFor){
     (usesCollection(e)&&(structurallyTrue(normalizeCollection(e,appendFor),true)||
       typeof appendFor==="function"&&establishGuardedLengthBound(e,appendFor)));
 }
+// Specialize a total observation under exact Boolean decisions. The
+// same rewrite is used for both exhaustive conditional identities and
+// premise-relative projection into the scalar verifier.
+function specializeTotalObservation(root,facts,tick){
+  const literal=value=>({op:"literal",type:"bool",value}),
+    truth=n=>n?.op==="literal"&&n.type==="bool"?n.value:undefined;
+  return mapNativeExpressionGraph([root],(node,args)=>{
+    tick();
+    if(node.type==="bool"){
+      const value=facts.get(nativeExpressionObjectHash(node));
+      if(value!==undefined)return literal(value);
+    }
+    if(args===undefined)return node;
+    const [a,b,c]=args,t=truth(a);
+    if(node.op==="if"&&t!==undefined)return t?b:c;
+    if(node.op==="not"&&t!==undefined)return literal(!t);
+    if(node.op==="and"||node.op==="or"){
+      const u=truth(b);
+      if(t!==undefined)return node.op==="and"?(t?b:a):(t?a:b);
+      if(u!==undefined)return node.op==="and"?(u?a:b):(u?b:a);
+    }
+    if(["eq","ne","lt","lte","gt","gte"].includes(node.op)&&sameExpression(a,b))
+      return literal(["eq","lte","gte"].includes(node.op));
+    const rewritten=args.every((a,i)=>a===node.args[i])?node:{...node,args};
+    if(rewritten.type==="bool"){
+      const value=facts.get(nativeExpressionObjectHash(rewritten));
+      if(value!==undefined)return literal(value);
+    }
+    return rewritten;
+  })[0];
+}
 // Case splitting on an identical typed Boolean decision is valid for
 // total, call-free terms of every value type. Specialize all shared
 // occurrences together; do not enumerate the values of text or sequences.
-function establishConditionalTotal(root){
+function establishConditionalTotal(root,{maxWork=100000,integerRing=false}={}){
   if(!anyExpression(root,e=>e.op==="if")||anyExpression(root,isNativeInvocation))return false;
   const memo=new Map(),exhausted=Symbol("conditional proof effort");
   let work=0;
-  function tick(){if(++work>100000)throw exhausted;}
+  function tick(){if(++work>maxWork)throw exhausted;}
   function prove(e){
     const identity=nativeExpressionObjectHash(e);
     if(memo.has(identity))return memo.get(identity);
-    if(establishTotal(e)){memo.set(identity,true);return true;}
+    if(establishTotal(e)||integerRing&&structurallyTrue(e,true)){memo.set(identity,true);return true;}
     const pending=[e],seen=new Set();
     let decision;
     while(pending.length){
@@ -517,28 +993,9 @@ function establishConditionalTotal(root){
       for(let i=(node.args?.length??0)-1;i>=0;i--)pending.push(node.args[i]);
     }
     if(!decision){memo.set(identity,false);return false;}
-    const key=nativeExpressionObjectHash(decision),literal=value=>({op:"literal",type:"bool",value}),
-      truth=n=>n?.op==="literal"&&n.type==="bool"?n.value:undefined;
-    function specialize(value){
-      return mapNativeExpressionGraph([e],(node,args)=>{
-        tick();
-        if(node.type==="bool"&&nativeExpressionObjectHash(node)===key)return literal(value);
-        if(args===undefined)return node;
-        const [a,b,c]=args,t=truth(a);
-        if(node.op==="if"&&t!==undefined)return t?b:c;
-        if(node.op==="not"&&t!==undefined)return literal(!t);
-        if(node.op==="and"||node.op==="or"){
-          const u=truth(b);
-          if(t!==undefined)return node.op==="and"?(t?b:a):(t?a:b);
-          if(u!==undefined)return node.op==="and"?(u?a:b):(u?b:a);
-        }
-        if(["eq","ne","lt","lte","gt","gte"].includes(node.op)&&sameExpression(a,b))
-          return literal(["eq","lte","gte"].includes(node.op));
-        const rewritten=args.every((a,i)=>a===node.args[i])?node:{...node,args};
-        return rewritten.type==="bool"&&nativeExpressionObjectHash(rewritten)===key?literal(value):rewritten;
-      })[0];
-    }
-    const left=specialize(true),right=specialize(false);
+    const key=nativeExpressionObjectHash(decision),
+      left=specializeTotalObservation(e,new Map([[key,true]]),tick),
+      right=specializeTotalObservation(e,new Map([[key,false]]),tick);
     const proven=prove(left)&&prove(right);memo.set(identity,proven);return proven;
   }
   try{return prove(root);}catch(error){if(error===exhausted)return false;throw error;}
@@ -590,7 +1047,7 @@ function finiteMembershipProof(p,maxWork=100000){
       const value=isResult(node)||!!children?.some(Boolean);
       dependent.set(node,value);return value;
     });
-    const allowed=new Set(),pending=[predicate],seen=new Set();
+    const allowed=new Set(),allowedValues=[],pending=[predicate],seen=new Set();
     while(pending.length){
       const e=pending.pop();
       if(seen.has(e))continue;
@@ -600,9 +1057,35 @@ function finiteMembershipProof(p,maxWork=100000){
       if(e.op!==(exclusion?"ne":"eq"))return false;
       const [a,b]=e.args,value=isResult(a)&&!dependent.get(b)?b:isResult(b)&&!dependent.get(a)?a:undefined;
       if(!value)return false;
-      allowed.add(hash(value));
+      const key=hash(value);
+      if(!allowed.has(key)){allowed.add(key);allowedValues.push(value);}
     }
     if(!allowed.size)return false;
+    const affineSplit=e=>{
+      if(e.type!=="int")return;
+      const c=exactInt(e);
+      if(c!==undefined)return {base:"",offset:c};
+      if(e.op==="add"||e.op==="sub"){
+        const r=exactInt(e.args[1]);
+        if(r!==undefined)return {base:hash(e.args[0]),offset:e.op==="add"?r:-r};
+        if(e.op==="add"){const l=exactInt(e.args[0]);if(l!==undefined)return {base:hash(e.args[1]),offset:l};}
+      }
+      return {base:hash(e),offset:0n};
+    };
+    const affineOutside=value=>{
+      const v=affineSplit(value);
+      if(!v)return false;
+      let below=true,above=true;
+      for(const member of allowedValues){
+        tick();
+        const m=affineSplit(member);
+        if(!m||m.base!==v.base)return false;
+        if(!(m.offset>v.offset))below=false;
+        if(!(m.offset<v.offset))above=false;
+        if(!below&&!above)return false;
+      }
+      return below||above;
+    };
     // The condition is a sufficient premise, not a sample. For a
     // conjunction one true member suffices; for a disjunction both must
     // imply the target. Negation dualizes these rules.
@@ -634,7 +1117,7 @@ function finiteMembershipProof(p,maxWork=100000){
       if(checked.has(value))return checked.get(value);
       tick();
       const bounds=exclusion?outsideBounds(value):undefined;
-      let ok=exclusion?!!bounds&&[...allowed].every(key=>{tick();return bounds.has(key);}):allowed.has(hash(value));
+      let ok=exclusion?(!!bounds&&[...allowed].every(key=>{tick();return bounds.has(key);}))||affineOutside(value):allowed.has(hash(value));
       if(!ok&&value.op==="if"){
         branches++;
         const [condition,left,right]=value.args;
@@ -717,9 +1200,8 @@ function establishPointwiseMap(e,functions){
   return sameExpression(project(equation.projection,equation.parameters,equation.captures),
     project(step.body,step.parameters,equation.target.args.slice(1)));
 }
-function totalObservationProof(p,functions,maxWork=100000){
-  if(!p.ensures.some(e=>anyExpression(e,isNativeInvocation)))return;
-  const seen=new Set(),callees=new Set(),pending=[p.execution.body,...p.ensures];
+function totalObservationClosure(roots,functions,maxWork){
+  const seen=new Set(),callees=new Set(),pending=roots.slice();
   let work=0;
   while(pending.length){
     const e=pending.pop();
@@ -733,6 +1215,35 @@ function totalObservationProof(p,functions,maxWork=100000){
     }
     pending.push(...(e.args??[]));
   }
+  return work;
+}
+function scaledTotalObservation(predicate,parameters,functions){
+  if(!anyExpression(predicate,e=>e.op==="iterate"))return;
+  const projected=lowerScaledRecurrences(predicate,parameters,n=>countedRecurrence(functions.get(n.callee)));
+  if(projected?.root&&projected.scale===1n&&projected.root.type==="bool"&&
+    !anyExpression(projected.root,isNativeInvocation))return projected.root;
+}
+// Compose existing total helper projection and sequence observation equations
+// before demanding a symbolic representation of an entire unknown collection.
+// Projection checks every eager operand/callee, including discarded fields.
+// The result is proved for arbitrary typed values, never sampled array contents.
+function collectionTotalObservation(predicate,functions,maxWork){
+  if(!usesCollection(predicate))return false;
+  const expanded=scalarProductPredicates([predicate],functions,undefined,{structural:true,maxWork})?.[0];
+  if(!expanded)return false;
+  const projected=normalizeCollection(expanded,undefined,maxWork);
+  return establishTypedTotal(projected);
+}
+function totalObservationProof(p,functions,maxWork=100000){
+  if(!p.ensures.length)return;
+  const existing=p.ensures.some(e=>anyExpression(e,isNativeInvocation))||
+    anyExpression(p.execution.body,e=>e.op==="iterate");
+  // Keep established collection-construction proofs for mapped/folded shapes;
+  // this extension admits observations, not a competing induction mechanism.
+  if(!existing&&(!usesCollection(p.execution.body)&&!p.ensures.some(usesCollection)||
+    [p.execution.body,...p.ensures].some(e=>anyExpression(e,isNativeIteration))))return;
+  const work=totalObservationClosure([p.execution.body,...p.ensures],functions,maxWork);
+  if(work===undefined)return;
   const predicates=mapNativeExpressionGraph(
     p.ensures.map(e=>substituteResult(e,p.execution.body)),(e,args)=>{
       const node=args===undefined?e:{...e,args};
@@ -743,15 +1254,47 @@ function totalObservationProof(p,functions,maxWork=100000){
       }
       return args===undefined?e:{...e,args};
     });
-  if(!predicates.every(e=>establishTypedTotal(e)))return;
-  return {work};
+  // A counted recurrence can produce an integer-valued rational
+  // polynomial even when no individual coefficient is divisible by its
+  // denominator. Transport the entire Boolean observation through the
+  // existing scaled algebra, eliminating denominators at comparisons.
+  // The complete total call closure was checked above. Conditional
+  // specialization proves both cases, including the empty iteration.
+  let scaled=0;
+  for(const predicate of predicates){
+    if(establishTypedTotal(predicate)||collectionTotalObservation(predicate,functions,maxWork))continue;
+    const root=scaledTotalObservation(predicate,p.execution.parameters,functions);
+    if(!root)return;
+    if(!structurallyTrue(root,true)&&!establishConditionalTotal(root,{maxWork,integerRing:true})){
+      // Preconditions are assumptions of the declared observation, not
+      // facts about the recurrence's count on arbitrary other inputs.
+      // Try the exact implication, without discarding the negative branch.
+      const admission=p.execution.requires.reduce((a,b)=>a?{op:"and",type:"bool",args:[a,b]}:b,undefined);
+      if(!admission||!establishConditionalTotal({op:"or",type:"bool",args:[{op:"not",type:"bool",args:[admission]},root]},
+        {maxWork,integerRing:true}))return;
+    }
+    scaled++;
+  }
+  return {work,scaled};
 }
-function totalObservationEvidence(p,functions,maxWork){
+function totalObservationEvidence(p,functions,maxWork=100000){
   const proof=totalObservationProof(p,functions,maxWork);
   if(!proof)return;
-  const domainWitness=Object.fromEntries(p.execution.parameters.map(x=>[x.name,encodeNativeValue(defaultProofValue(x.type))]));
-  const values=nativeArguments(p.execution,domainWitness);
-  if(!everyNativeGraph(p.execution.requires,values,functions))return;
+  const fn=p.execution;
+  let domainWitness=Object.fromEntries(fn.parameters.map(x=>[x.name,encodeNativeValue(defaultProofValue(x.type))]));
+  const values=nativeArguments(fn,domainWitness);
+  if(!everyNativeGraph(fn.requires,values,functions)){
+    // Feasibility is independent of the proved observation. Use the
+    // existing exact admission solver only when the default typed witness
+    // is outside the domain; the certificate checker replays that witness.
+    try{
+      const algebra=recordLinearAlgebra(fn.parameters,{maxWork}),
+        env=new Map(fn.parameters.map(p=>[p.name,algebra.variable(p.type,p.name)])),memo=new Map(),
+        pre=algebra.and(...fn.requires.map(e=>lower(algebra,e,env,functions,memo).value)),domain=algebra.solve(pre);
+      if(domain.status!=="sat"||!everyNativeGraph(fn.requires,domain.values,functions))return;
+      domainWitness=argsJSON(domain.values);
+    }catch(error){if(error instanceof LinearUndecided||error instanceof NativeTheoryUndecided)return;throw error;}
+  }
   return {proof,certificate:{schema:contractCertificateSchema,obligationHash:p.proofHash,
     claim:"proven",method:totalObservationMethod,domainWitness}};
 }
@@ -760,6 +1303,7 @@ function constructTotalObservationProof(p,functions){
   if(!evidence)return;
   return {postconditions:p.ensures.length,status:"proven",callSafety:"proven",
     proofMethod:totalObservationMethod,proofBackend:"native",obligationHash:p.proofHash,
+    ...(evidence.proof.scaled?{scaledObservations:evidence.proof.scaled}:{}),
     certificate:evidence.certificate};
 }
 function constructCollectionProof(p,fn,prepared,established){
@@ -783,56 +1327,237 @@ function constructCollectionProof(p,fn,prepared,established){
     ...(!p.ensures.length?{reason:"No declared postcondition"}:{}),proofMethod:"collection-construction",
     obligationHash:p.proofHash,proofBackend:backend};
 }
+// A theorem establishes the caller with exactly these sufficient premises.
+// The family identifies the typed call partition and caller observation,
+// not the complete current specifications of its dependencies.
+function compositionCoreIdentity(core){return hashObject(["gs-code/composition-core-v1",core]);}
+function compositionEvidence(plan,method,selected=plan.premises){
+  const postconditions=plan.p.ensures.length,used=new Map();
+  for(const {group,key} of selected){
+    if(!used.has(group))used.set(group,new Set());
+    used.get(group).add(key);
+  }
+  const compositionCore={family:plan.hash,components:[...plan.contracts].map(([group,contract])=>({
+    group,requires:contract.requiresKeys,ensures:[...(used.get(group)??[])].sort()
+  }))};
+  return {postconditions,status:postconditions?"proven":"unchecked",callSafety:"proven",
+    ...(!postconditions?{reason:"No declared postcondition"}:{}),
+    proofMethod:method,obligationHash:compositionCoreIdentity(compositionCore),compositionCore,
+    abstractCalls:plan.slots.size,abstractComponents:plan.contracts.size,
+    availablePremises:plan.premises.length,requiredPremises:selected.length};
+}
+// Several incomparable sufficient cores may serve the same caller. Keep
+// the nondominated alternatives in its existing bounded memo row.
+function compositionCandidates(row){
+  if(!row)return [];
+  const {compositionAlternatives,...primary}=row;
+  return [primary,...(Array.isArray(compositionAlternatives)?compositionAlternatives.slice(0,3):[])];
+}
+function validCompositionCore(result,family){
+  const core=result?.compositionCore;
+  if(core?.family!==family||!Array.isArray(core.components)||
+    !["contract-forwarding","contract-composition"].includes(result.proofMethod)||
+    !establishedCallSafety(result)||result.callSafety!=="proven"||
+    result.obligationHash!==compositionCoreIdentity(core))return false;
+  const names=new Set(),validKeys=keys=>Array.isArray(keys)&&keys.every(k=>typeof k==="string");
+  return core.components.every(c=>{
+    if(!c||typeof c.group!=="string"||names.has(c.group)||!validKeys(c.requires)||!validKeys(c.ensures))return false;
+    names.add(c.group);return true;
+  });
+}
+function compositionCovers(a,b){
+  const left=new Map(a.compositionCore.components.map(c=>[c.group,c]));
+  return left.size===b.compositionCore.components.length&&b.compositionCore.components.every(c=>{
+    const old=left.get(c.group);
+    if(!old)return false;
+    const guards=new Set(old.requires),guarantees=new Set(c.ensures);
+    return c.requires.every(k=>guards.has(k))&&old.ensures.every(k=>guarantees.has(k));
+  });
+}
+function mergeCompositionCores(family,...rows){
+  const kept=[];
+  for(const row of rows)for(const result of compositionCandidates(row)){
+    if(!validCompositionCore(result,family)||kept.some(old=>compositionCovers(old,result)))continue;
+    for(let i=kept.length-1;i>=0;i--)if(compositionCovers(result,kept[i]))kept.splice(i,1);
+    kept.push(result);
+  }
+  if(!kept.length)return;
+  return {...kept[0],...(kept.length>1?{compositionAlternatives:kept.slice(1,4)}:{})};
+}
+function matchesComposition(result,plan,p=plan.p){
+  if(result?.status!==(p.ensures.length?"proven":"unchecked")||
+    !["contract-composition","contract-forwarding"].includes(result.proofMethod)||
+    result.postconditions!==p.ensures.length||result.callSafety!=="proven")return false;
+  const core=result.compositionCore;
+  if(core?.family!==plan.hash||!Array.isArray(core.components)||core.components.length!==plan.contracts.size)return false;
+  const seen=new Set();
+  for(const entry of core.components){
+    const contract=plan.contracts.get(entry?.group);
+    if(!contract||seen.has(entry.group)||!Array.isArray(entry.requires)||!Array.isArray(entry.ensures))return false;
+    seen.add(entry.group);
+    // A weaker admission is safe: the old proof established the stronger
+    // original guard at every executed call. Output facts may be removed
+    // only when they were absent from the theorem's sufficient core.
+    const admitted=new Set(entry.requires),guaranteed=new Set(contract.ensuresKeys);
+    if(!contract.requiresKeys.every(key=>admitted.has(key))||
+      !entry.ensures.every(key=>guaranteed.has(key)))return false;
+  }
+  return result.obligationHash===compositionCoreIdentity(core);
+}
+const cacheableContractEvidence=result=>!!result&&
+  (["proven","failed","unreachable"].includes(result.status)||establishedCallSafety(result));
 function constructForwardingProof(plan){
   const {p,body,contracts}=plan;
   if(body.op!=="call"||body.args.length!==p.execution.parameters.length||
     !body.args.every((arg,i)=>arg.op==="var"&&arg.name===p.execution.parameters[i].name&&arg.type===p.execution.parameters[i].type))return;
   const contract=contracts.get(body.callee);
-  if(!contract||contract.resultType!==p.execution.resultType||
+  if(!contract||!plan.feasible.has(body.callee)||contract.resultType!==p.execution.resultType||
     contract.parameters.length!==p.execution.parameters.length||
     contract.parameters.some((parameter,i)=>parameter.type!==p.execution.parameters[i].type))return;
   // Equality of preconditions transfers feasibility as well as definedness.
-  if(contract.requires.length!==p.execution.requires.length||
-    !contract.requires.every((e,i)=>sameExpression(e,p.execution.requires[i])))return;
-  if(!p.ensures.every(e=>structurallyTrue(e)||contract.ensures.some(post=>sameExpression(e,post))))return;
-  return {postconditions:p.ensures.length,status:"proven",callSafety:"proven",
-    proofMethod:"contract-forwarding",obligationHash:plan.hash,proofBackend:"native"};
+  const caller=contractInterface(p);
+  if(!caller||contract.requires.length!==caller.requires.length||
+    !contract.requires.every((e,i)=>sameExpression(e,caller.requires[i])))return;
+  const selected=[];
+  for(const e of caller.ensures){
+    if(structurallyTrue(e))continue;
+    const key=nativeExpressionObjectHash(e);
+    if(!contract.ensuresKeys.includes(key))return;
+    selected.push({group:body.callee,key});
+  }
+  return compositionEvidence(plan,"contract-forwarding",selected);
 }
 
-async function proveComposition(algebra,plan){
+// An abstract countermodel is only a demand hint. Evaluate cheap scalar
+// interface clauses in its invented values; the solver must still prove
+// the actual weakened implication. Unsupported hints never prove a fact.
+function compositionPremiseHints(plan,applications,callSlots,model,selected){
+  if(!(model instanceof Map)||plan.premises.length>64||applications.size>32)return;
+  const allowed=new Set(["literal","var","add","sub","neg","and","or","not","if","eq","ne","lt","lte","gt","gte"]);
+  const exhausted=Symbol("premise hint effort"),unsupported=Symbol("premise hint fragment");
+  const scalar=value=>typeof value==="boolean"||typeof value==="bigint"&&value.toString().length<=256;
+  let work=0;
+  const hints=new Set();
+  function observe(roots,values,abstract=false){
+    const terms=mapNativeExpressionGraph(roots,(node,args)=>{
+      if(++work>4096)throw exhausted;
+      if(!["int","bool"].includes(node.type)||
+        node.op==="literal"&&node.type==="int"&&String(node.value).length>128)throw unsupported;
+      if(abstract&&node.op==="call"){
+        const name=callSlots.get(node);
+        if(!name||!scalar(values.get(name)))throw unsupported;
+        return {op:"var",type:node.type,name};
+      }
+      if(!allowed.has(node.op)||node.op==="var"&&!scalar(values.get(node.name)))throw unsupported;
+      return args===undefined?node:{...node,args};
+    });
+    return evaluateNativeGraph(terms,values);
+  }
+  try{
+    for(const application of applications.values()){
+      const {call,slot}=application,contract=plan.contracts.get(call.callee);
+      const candidates=plan.premises.filter(p=>p.group===call.callee&&!selected.has(p));
+      if(!candidates.length)continue;
+      let argumentsMap;
+      try{
+        const args=observe(call.args,model,true);
+        argumentsMap=new Map(contract.parameters.map((p,i)=>[p.name,args[i]]));
+        argumentsMap.set("result",model.get(slot));
+        if(!observe(contract.requires,argumentsMap).every(Boolean))continue;
+      }catch(error){if(error===unsupported)continue;throw error;}
+      // A large or opaque independent clause must not hide a cheap
+      // useful observation in the same interface.
+      for(const premise of candidates){
+        try{if(observe([premise.expression],argumentsMap)[0]===false)hints.add(premise);}
+        catch(error){if(error!==unsupported)throw error;}
+      }
+    }
+  }catch(error){if(error!==exhausted)throw error;}
+  return [...hints];
+}
+async function proveComposition(algebra,plan,{refine=true}={}){
   const {p,body,contracts,slots}=plan;
   const env=new Map(p.execution.parameters.map(({name,type})=>[name,algebra.variable(type,name)]));
   // Allocate all solver variables, including unused conditional call sites.
   const values=new Map(plan.parameters.slice(env.size).map(({name,type})=>[name,algebra.variable(type,name)]));
-  const memo=new Map(),assumptions=[];
+  const memo=new Map(),assumptions=new Map(),applications=new Map(),callSlots=new Map(),selected=new Set(),attempted=new Set();
   const all=xs=>xs.length?algebra.and(...xs):algebra.constant("bool",true);
   try{
     memo.set(abstraction,(call,args,safe)=>{
-      const contract=contracts.get(call.callee);
-      const local=new Map(contract.parameters.map((p,i)=>[p.name,args[i]]));
-      const pre=all(contract.requires.map(e=>lower(algebra,e,local,contracts,memo).value));
-      const value=values.get(slots.get(call));
-      local.set("result",value);
-      const posts=all(contract.ensures.map(e=>lower(algebra,e,local,contracts,memo).value));
-      // Model all possible results satisfying the callee contract. A proof
-      // over this larger set is sound; a countermodel need not be executable.
-      assumptions.push(algebra.implies(pre,posts));
-      return {value,safe:all([...(safe===null?[]:[safe]),pre])};
+      // Equal symbolic arguments denote one application. Each occurrence
+      // still retains its own argument-definedness check.
+      const key=JSON.stringify([call.callee,args.map(algebra.identity)]);
+      let application=applications.get(key);
+      if(!application){
+        const contract=contracts.get(call.callee);
+        const local=new Map(contract.parameters.map((p,i)=>[p.name,args[i]]));
+        const pre=all(contract.requires.map(e=>lower(algebra,e,local,contracts,memo).value));
+        const slot=slots.get(call),value=values.get(slot);
+        local.set("result",value);
+        application={pre,value,slot,call,local};applications.set(key,application);
+      }
+      callSlots.set(call,application.slot);
+      return {value:application.value,safe:all([...(safe===null?[]:[safe]),application.pre])};
     });
     const pre=all(p.execution.requires.map(e=>lower(algebra,e,env,contracts,memo).value));
     const computed=lower(algebra,body,env,contracts,memo);
     const post=new Map(env);post.set("result",computed.value);
     const goals=[...(computed.safe===null?[]:[computed.safe]),...p.ensures.map(e=>lower(algebra,e,post,contracts,memo).value)];
-    const violation=await algebra.solve(all([pre,...assumptions,algebra.not(all(goals))]));
-    if(violation.status!=="unsat")return;
-    // Check the real caller precondition without abstract assumptions. An
-    // empty or undecidable domain is never promoted to a proven contract.
+    const violation=algebra.not(all(goals));
+    function activate(candidates){
+      for(const premise of candidates){
+        if(attempted.has(premise))continue;
+        attempted.add(premise);
+        try{
+          const terms=[...applications.values()].filter(a=>a.call.callee===premise.group).map(a=>
+            algebra.implies(a.pre,lower(algebra,premise.expression,a.local,contracts,memo).value));
+          assumptions.set(premise,terms);selected.add(premise);
+        }catch(error){
+          // An unsupported premise can be omitted: the remaining
+          // implication has a larger counterexample domain, never a smaller one.
+          if(!(error instanceof NativeTheoryUndecided))throw error;
+        }
+      }
+    }
+    const formula=omit=>all([pre,...[...assumptions].flatMap(([premise,terms])=>premise===omit?[]:terms),violation]);
+    let rounds=0,solved;
+    // Native search starts from the weakest observation, then adds only
+    // premises contradicted by a model. Bound speculative searches and
+    // retain the full supported interface as the final ordinary route.
+    if(!refine||plan.premises.length>64)activate(plan.premises);
+    while(true){
+      rounds++;
+      solved=await algebra.solve(formula());
+      if(solved.status==="unsat")break;
+      if(attempted.size===plan.premises.length)return;
+      const hints=refine&&rounds<=2&&solved.status==="sat"?
+        compositionPremiseHints(plan,applications,callSlots,solved.values,attempted):undefined;
+      activate(hints?.length?hints:plan.premises);
+    }
+    // Check the real caller precondition without abstract assumptions.
     if(p.execution.requires.length){
       const feasible=await algebra.solve(pre);
       if(feasible.status!=="sat"||!p.execution.requires.every(e=>evaluateNative(e,feasible.values)))return;
     }
-    return {postconditions:p.ensures.length,status:"proven",callSafety:"proven",
-      proofMethod:"contract-composition",obligationHash:plan.hash};
+    // A successful proof already suffices. A small optional deletion
+    // pass removes redundant jointly contradicted clauses, without
+    // sacrificing an established theorem if its economic budget expires.
+    if(refine&&selected.size>1&&selected.size<=8){
+      const candidates=[...selected].filter(p=>[...selected].some(q=>p!==q&&p.group===q.group));
+      for(const premise of candidates.slice(0,2)){
+        if(selected.size<=1)break;
+        try{
+          rounds++;
+          if((await algebra.solve(formula(premise))).status==="unsat"){
+            selected.delete(premise);assumptions.delete(premise);
+          }
+        }catch(error){
+          if(!(error instanceof LinearUndecided)&&!(error instanceof NativeTheoryUndecided))throw error;
+          break;
+        }
+      }
+    }
+    return {...compositionEvidence(plan,"contract-composition",[...selected]),abstractValues:applications.size,premiseRounds:rounds};
   }finally{algebra.close?.();}
 }
 
@@ -844,7 +1569,7 @@ async function proveComposition(algebra,plan){
 // flattens named numeric coordinates only for proof; the executable
 // signature, obligation identity and concrete witnesses stay unchanged.
 const proofProduct=Symbol("proof product"),proofOpaque=Symbol("proof opaque field"),proofChoice=Symbol("proof choice");
-const defaultProofValue=type=>{
+export const defaultProofValue=type=>{
   const cases=nativeChoiceCases(type);
   if(cases)return variant(type,cases[0].name,defaultProofValue(cases[0].type));
   if(isNativeGenericSequenceType(type))return nativeSequenceValue(type,[]);
@@ -1112,6 +1837,10 @@ function lowerNode(algebra,e,env,functions,memo){
   const args=e.args.map(x=>lower(algebra,x,env,functions,memo));
   const [a,b,c]=args.map(x=>x.value);
   const safe=all(args.map(x=>x.safe));
+  if(e.op==="u32"||e.op.startsWith("u32_")){
+    if(!algebra.word32)throw new LinearUndecided("Exact word operations need finite bit-vector theory");
+    return {value:algebra.word32(e.op,a,b,c),safe};
+  }
   switch(e.op){
     case "iterate":{
       const recurrence=additivePolynomialRecurrence(functions.get(e.callee));
@@ -1162,7 +1891,7 @@ function z3Algebra(ctx,parameters,timeoutMs){
 }
 function scalarZ3Algebra(ctx,parameters,timeoutMs){
   for(const p of parameters)requireNumericTheory(p.type);
-  const solver=new ctx.Solver(),variables=new Map();
+  const solver=new ctx.Solver(),variables=new Map(),word32Values=new Map();
   solver.set("timeout",timeoutMs);
   return {
     constant:(type,value)=>{requireNumericTheory(type);return type==="int"?ctx.Int.val(value):ctx.Bool.val(value);},
@@ -1172,11 +1901,44 @@ function scalarZ3Algebra(ctx,parameters,timeoutMs){
     unary:(op,a)=>op==="not"?ctx.Not(a):ctx.Int.val(0).sub(a),
     exactDivide:(a,d)=>a.div(ctx.Int.val(d)),
     residue:(a,b,c)=>a.mod(b).eq(c),
+    word32(op,a,b,c){
+      // Avoid passing an already lowered word through BV->Int->BV.
+      // This is a type-preserving reuse of the same Z3 expression.
+      const word=v=>word32Values.get(v.id())?.value??ctx.Int2BV(v,32);
+      const x=word(a),y=b===undefined?undefined:word(b),n=y?.and(ctx.BitVec.val(31,32));
+      const value=op==="u32"?x:op==="u32_add"?x.add(y):op==="u32_sub"?x.sub(y):op==="u32_mul"?x.mul(y):
+        op==="u32_mul_hi"?x.zeroExt(32).mul(y.zeroExt(32)).extract(63,32):
+        op==="u32_rotl_pair"?y.zeroExt(32).shl(ctx.BitVec.val(32,64)).or(x.zeroExt(32)).rotateLeft(ctx.Int2BV(c,64).and(ctx.BitVec.val(63,64))).extract(31,0):
+        op==="u32_and"?x.and(y):op==="u32_or"?x.or(y):op==="u32_xor"?x.xor(y):
+        op==="u32_shl"?x.shl(n):op==="u32_shr"?x.lshr(n):op==="u32_rotl"?x.rotateLeft(n):
+        op==="u32_rotr"?x.rotateRight(n):undefined;
+      if(value===undefined)throw new NativeTheoryUndecided("Unknown word operation");
+      const result=ctx.BV2Int(value,false);word32Values.set(result.id(),{result,value});return result;
+    },
     binary(op,a,b){
+      // BV2Int with unsigned interpretation is injective. Comparing two
+      // established word values in their original sort avoids a redundant
+      // bit-vector-to-integer bridge in both proofs and counterexamples.
+      if(op==="eq"||op==="ne"){
+        const x=word32Values.get(a.id())?.value,y=word32Values.get(b.id())?.value;
+        if(x!==undefined&&y!==undefined){
+          const equal=x.eq(y);return op==="eq"?equal:ctx.Not(equal);
+        }
+      }
       switch(op){
         case "add":return a.add(b);case "sub":return a.sub(b);case "mul":return a.mul(b);
         case "eq":return a.eq(b);case "ne":return ctx.Not(a.eq(b));
         case "lt":return a.lt(b);case "lte":return a.le(b);case "gt":return a.gt(b);case "gte":return a.ge(b);
+        case "int_div":
+        case "int_rem":{
+          const zero=ctx.Int.val(0);
+          const absA=ctx.If(a.lt(zero),zero.sub(a),a);
+          const absB=ctx.If(b.lt(zero),zero.sub(b),b);
+          const qAbs=absA.div(absB);
+          const sameSign=a.lt(zero).eq(b.lt(zero));
+          const q=ctx.If(b.eq(zero),zero,ctx.If(sameSign,qAbs,zero.sub(qAbs)));
+          return op==="int_div"?q:ctx.If(b.eq(zero),zero,a.sub(b.mul(q)));
+        }
         default:throw new Error("Unknown proof operator "+op);
       }
     },
@@ -1213,24 +1975,191 @@ function witness(fn,values,functions){
   return {arguments:argsJSON(values),result:jsonValue(result),failedPostconditions};
 }
 function present(fn,p,result,functions){
-  const {certificate,...summary}=result;
+  const {certificate,compositionCore,compositionAlternatives,...summary}=result;
   const out={...structuredClone(summary),name:fn.name,semanticHash:fn.semanticHash,
     proofHash:p.proofHash,executionHash:p.executionHash,
     ...(certificate?{certificateAvailable:true}:{})};
-  if(out.counterexample){
-    const args=out.counterexample.arguments;
+  function replay(cached){
+    const args=cached.arguments;
     const values=new Map(fn.parameters.map(({name,type},i)=>[name,
       decodeNativeValue(type,args["$"+i])]));
-    const current=witness(fn,values,functions),cached=out.counterexample;
+    const current=witness(fn,values,functions);
     if(current.failure!==cached.failure||!nativeEqual(current.result,cached.result)||
       JSON.stringify(current.failedPostconditions)!==JSON.stringify(cached.failedPostconditions))
       throw new Error("Reused proof witness disagrees with source semantics");
-    out.counterexample=current;
+    return current;
   }
+  if(out.counterexample)out.counterexample=replay(out.counterexample);
+  if(out.propertyCounterexamples)out.propertyCounterexamples=out.propertyCounterexamples.map(replay);
   return out;
 }
 // Closed immutable collection and text terms have exactly one valuation.
 // Exact execution checks the whole contract without a symbolic sequence theory.
+// Economical exact execution is shared across contracts, behavior and task
+// goals. It runs only after the ordinary native proof cannot decide.
+// Flatten only structural coordinates whose complete value domain is known.
+// Records are products of their declared fields. An integer vector can be
+// expanded only if a conjunctive guard fixes its exact length. Every other
+// value remains opaque; no length bound is inferred from a sampled value.
+function structuralExecutionDecision({parameters,guards,predicates,observations,functions,examine}){
+  const raw=[...guards,...predicates,...observations];
+  if(!parameters.some(p=>isNativeRecordType(p.type)||p.type==="ints")&&
+    !raw.some(e=>anyExpression(e,n=>isNativeRecordType(n.type)||n.type==="ints")))return;
+  const allowed=new Set(["literal","var","add","sub","mul","neg","not","and","or","if",
+    "eq","ne","lt","lte","gt","gte","record","field","ints","ints_len","ints_get","ints_set","ints_concat"]);
+  const exceeded=Symbol("structural execution budget");
+  try{
+    let nodes=0;
+    // Bound actual replay work as well as the cheaper projected observation.
+    // This fragment is total: dropping an unused coordinate never erases
+    // a potentially failing call or an unbounded iteration.
+    const estimates=mapNativeExpressionGraph(raw,(node,children=[])=>{
+      if(++nodes>512||!allowed.has(node.op))throw exceeded;
+      let bits=children.length?Math.max(...children.map(c=>c.bits)):512,
+        cost=1+children.reduce((n,c)=>n+c.cost,0),depth=children.length?1+Math.max(...children.map(c=>c.depth)):0;
+      if(node.op==="literal"){
+        if(node.type==="int"){
+          if(String(node.value).length>128)throw exceeded;
+          const v=BigInt(node.value);bits=(v<0n?-v:v).toString(2).length;
+        }else if(node.type==="text"&&node.value.length>256)throw exceeded;
+      }else if(node.op==="mul"){
+        bits=children[0].bits+children[1].bits;
+        cost+=Math.ceil(children[0].bits*children[1].bits/65536);
+      }else if(node.op==="add"||node.op==="sub")bits++;
+      if(["ints","ints_set","ints_concat","record"].includes(node.op))cost+=8;
+      if(bits>16384||cost>16384||depth>64)throw exceeded;
+      return {bits,cost,depth};
+    });
+    const replayWork=estimates.reduce((sum,e)=>sum+e.cost,0);
+    if(replayWork>8192)return;
+    const lengths=new Map(),pending=guards.slice(),seen=new Set();
+    function coordinate(node){
+      const parts=[];
+      while(node?.op==="field"&&parts.length<32){parts.unshift(node.args[1].value);node=node.args[0];}
+      if(node?.op==="var")return [node.name,...parts].join(".");
+    }
+    while(pending.length){
+      const term=pending.pop();
+      if(seen.has(term))continue;seen.add(term);
+      if(term.op==="and"){pending.push(...term.args);continue;}
+      if(term.op!=="eq")continue;
+      for(const [a,b] of [term.args,[term.args[1],term.args[0]]]){
+        if(a.op!=="ints_len")continue;
+        const name=coordinate(a.args[0]),n=exactInt(b);
+        if(name!==undefined&&n!==undefined&&n>=0n&&n<=32n&&!lengths.has(name))lengths.set(name,Number(n));
+      }
+    }
+    const flat=[],bindings=new Map();
+    let products=0,projectedCoordinates=0;
+    function layout(name,type,depth=0,part=false){
+      if(depth>32||flat.length>128||products>128||type.length>2048)throw exceeded;
+      const fields=nativeRecordFields(type);
+      if(fields){
+        products++;
+        return {op:"record",type,args:fields.flatMap(f=>[textTerm(f.name),layout(name+"."+f.name,f.type,depth+1,true)])};
+      }
+      if(type==="ints"&&lengths.has(name)){
+        products++;
+        return {op:"ints",type,args:Array.from({length:lengths.get(name)},(_,i)=>layout(name+"."+i,"int",depth+1,true))};
+      }
+      flat.push({name,type});if(part)projectedCoordinates++;
+      return {op:"var",name,type};
+    }
+    for(const p of parameters)bindings.set(p.name,layout(p.name,p.type));
+    const projected=scalarProductPredicates([...guards,...predicates],functions,undefined,{bindings,structural:true});
+    if(!projected)return;
+    const decision=decideNativeExecution({projectUnobserved:true,defaultValue:defaultProofValue,
+      parameters:flat,guards:projected.slice(0,guards.length),predicates:projected.slice(guards.length),
+      functions,extraWork:replayWork,examine:values=>{
+        const env=new Map(parameters.map(p=>[p.name,evaluateNative(bindings.get(p.name),values)]));
+        return examine(env);
+      }});
+    return decision?{...decision,...(products?{projectedProducts:products,projectedCoordinates}:{})}:undefined;
+  }catch(error){if(error!==exceeded)throw error;}
+}
+function executionDecision(options,predicates,observations){
+  // Ordinary scalar and alias reasoning remains the least expensive route.
+  const decision=decideNativeExecution(options);
+  if(decision)return decision;
+  if(!options.parameters.some(p=>isNativeRecordType(p.type)||p.type==="ints")&&
+    ![...options.guards,...options.predicates,...observations].some(e=>anyExpression(e,n=>isNativeRecordType(n.type)||n.type==="ints")))return;
+  return structuralExecutionDecision({...options,predicates:predicates(),observations});
+}
+function executionDecisionEvidence(decision){
+  if(!decision)return;
+  const {kind,outcome,...counts}=decision;
+  return {method:kind==="exhaustive"?"finite-domain-execution":"generated-counterexample",...counts};
+}
+// Sampling a proved scalar projection only proposes a witness. Replay
+// the actual source before returning a violation; successful samples
+// cannot establish an unbounded contract.
+function scaledContractCounterexample(fn,functions){
+  const predicates=scaledContractProjection(fn,functions);
+  if(!predicates)return;
+  const decision=decideNativeExecution({parameters:fn.parameters,guards:fn.requires,predicates,functions,
+    projectUnobserved:true,defaultValue:defaultProofValue,examine:env=>{
+      if(!everyNativeGraph(fn.requires,env,functions))return;
+      if(everyNativeGraph(predicates,env,functions))return true;
+      return witness(fn,env,functions);
+    }});
+  if(decision?.kind==="counterexample")return decision;
+}
+function executionContract(p,functions){
+  const fn={...p.execution,ensures:p.ensures};
+  if(!fn.ensures.length&&!p.hasCalls)return;
+  const decision=executionDecision({projectUnobserved:true,defaultValue:defaultProofValue,parameters:fn.parameters,guards:fn.requires,
+    predicates:fn.ensures,bodies:[["result",fn.body]],functions,examine:env=>{
+      if(!everyNativeGraph(fn.requires,env,functions))return;
+      let value;
+      try{value=evaluateNativeFunctionBody(fn,env,functions);}
+      catch(error){if(!(error instanceof NativePreconditionError))throw error;return witness(fn,env,functions);}
+      const post=new Map(env);post.set("result",value);
+      if(evaluateNativeGraph(fn.ensures,post,functions).every(Boolean))return true;
+      return witness(fn,env,functions);
+    }},()=>fn.ensures.map(e=>substituteResult(e,fn.body)),[fn.body,...fn.ensures])??
+    (p.hasCalls?scaledContractCounterexample(fn,functions):undefined);
+  if(!decision)return;
+  const {method,...counts}=executionDecisionEvidence(decision);
+  const base={postconditions:fn.ensures.length,proofMethod:method,...counts,proofBackend:"native"};
+  if(decision.kind==="counterexample")return {...base,status:"failed",counterexample:decision.outcome};
+  return decision.admittedCells?{...base,status:fn.ensures.length?"proven":"unchecked",
+    ...(p.hasCalls?{callSafety:"proven"}:{}),...(!fn.ensures.length?{reason:"No declared postcondition"}:{})}:
+    {...base,status:"unreachable",reason:"Preconditions admit no input"};
+}
+function executionBehavior(old,current,functions){
+  const decision=executionDecision({projectUnobserved:true,defaultValue:defaultProofValue,parameters:old.parameters,guards:old.requires,
+    predicates:current.requires,bodies:[["$before",old.body],["$after",current.body]],functions,examine:env=>{
+      const a=observed(old,env,functions);
+      if(a.status!=="ok")return;
+      const b=observed(current,env,functions);
+      return b.status==="ok"&&nativeEqual(a.value,b.value)?true:argsJSON(env);
+    }},()=>[...current.requires,{op:"eq",type:"bool",args:[old.body,current.body]}],[old.body,current.body,...current.requires]);
+  if(!decision)return;
+  const evidence=executionDecisionEvidence(decision);
+  if(decision.kind==="counterexample")return {...evidence,status:"changed",arguments:decision.outcome};
+  return decision.admittedCells?{...evidence,status:"preserved"}:
+    {...evidence,status:"unreachable",reason:"Baseline admits no defined input"};
+}
+function executionGoal(old,current,goal,functions){
+  // For an inputs-domain goal, old preconditions are not domain bounds,
+  // even when before.result is required: missing baseline is a violation.
+  const guards=[goal.when,...(goal.domain==="baseline"?old.requires:[])];
+  const decision=executionDecision({projectUnobserved:true,defaultValue:defaultProofValue,parameters:old.parameters,guards,
+    predicates:[...old.requires,...current.requires,...goal.ensures],
+    bodies:[["$before",old.body],["$after",current.body]],functions,examine:env=>{
+      if(!evaluateGoalPredicates([goal.when],env,goal)[0]||
+        goal.domain==="baseline"&&observed(old,env,functions).status!=="ok")return;
+      const args=argsJSON(env),e=inspectGoalSample(old,current,goal,args,functions,functions);
+      return e.failure||e.failedPostconditions.length?args:true;
+    }},()=>[...old.requires,...current.requires,...mapNativeExpressionGraph(goal.ensures,(node,args)=>
+      node.op==="var"&&node.name==="$before"?old.body:node.op==="var"&&node.name==="$after"?current.body:
+      args===undefined?node:{...node,args})],[old.body,current.body,...old.requires,...current.requires,...goal.ensures]);
+  if(!decision)return;
+  const evidence=executionDecisionEvidence(decision);
+  if(decision.kind==="counterexample")return {...evidence,status:"failed",arguments:decision.outcome};
+  return decision.admittedCells?{...evidence,status:"proven"}:
+    {...evidence,status:"unreachable",reason:"Goal domain admits no input"};
+}
 function constructClosedValueProof(p,functions){
   const fn={...p.execution,ensures:p.ensures};
   if(fn.parameters.length||p.hasCalls||!fn.ensures.length)return;
@@ -1243,10 +2172,163 @@ function constructClosedValueProof(p,functions){
   if(fn.ensures.every(e=>evaluateNative(e,post)))return {...base,status:"proven"};
   return {...base,status:"failed",counterexample:witness(fn,env,functions)};
 }
+// Equality-only text is an infinite type with a finite observational quotient.
+// Every valuation is equivalent, under a permutation fixing the literal
+// strings, to one assignment of literal classes and anonymous equality
+// classes. Boolean operators, conditionals and admitted calls respect that
+// equivalence. Enumerate canonical partitions, not sampled strings or all
+// permutations. Other text operations retain their ordinary proof paths.
+function constructCategoricalProof(p,functions){
+  const fn={...p.execution,ensures:p.ensures};
+  const categorical=t=>t==="text"||t==="bool";
+  if(!fn.parameters.every(x=>categorical(x.type)))return;
+  const literals=new Set(),visitedFunctions=new Set(),seen=[new Set(),new Set()];
+  const operators=new Set(["literal","var","eq","ne","not","and","or","if","call"]);
+  let hasText=fn.parameters.some(x=>x.type==="text");
+  function admit(terms,allowCalls){
+    const pending=[...terms],known=seen[allowCalls?1:0];
+    while(pending.length){
+      const e=pending.pop();
+      if(known.has(e))continue;
+      known.add(e);
+      if(!categorical(e.type)||!operators.has(e.op)||!allowCalls&&e.op==="call")return false;
+      hasText||=e.type==="text";
+      if(e.op==="literal"&&e.type==="text")literals.add(e.value);
+      if(e.op==="call"&&!visitedFunctions.has(e.callee)){
+        const callee=functions.get(e.callee);
+        if(!callee||!callee.parameters.every(x=>categorical(x.type)))return false;
+        visitedFunctions.add(e.callee);
+        if(!admit(callee.requires,false))return false;
+        pending.push(callee.body);
+      }
+      pending.push(...(e.args??[]));
+    }
+    return true;
+  }
+  if(!admit([...fn.requires,...fn.ensures],false)||!admit([fn.body],true)||!hasText)return;
+  const fixed=[...literals].sort(),fresh=[];
+  // Decide whether the exact quotient fits the ordinary construction effort
+  // before evaluating it. Failure to fit is not a proof or a counterexample.
+  const budget=Math.min(65536,Math.floor(4000000/Math.max(1,seen[0].size+seen[1].size)));
+  let counts=[1];
+  for(const {type} of fn.parameters){
+    if(type==="bool")counts=counts.map(n=>2*n);
+    else{
+      const next=Array(counts.length+1).fill(0);
+      for(let k=0;k<counts.length;k++){
+        next[k]+=counts[k]*(fixed.length+k);
+        next[k+1]+=counts[k];
+      }
+      counts=next;
+    }
+    if(counts.reduce((a,b)=>a+b,0)>budget)return;
+  }
+  const cells=counts.reduce((a,b)=>a+b,0);
+  for(let i=0;fresh.length<fn.parameters.filter(x=>x.type==="text").length;i++){
+    const value="\u0000gs-equality-class:"+i;
+    if(!literals.has(value))fresh.push(value);
+  }
+  const values=new Map();
+  let examined=0,feasible=0,counterexample;
+  function visit(index,used){
+    if(index===fn.parameters.length){
+      examined++;
+      if(!everyNativeGraph(fn.requires,values,functions))return false;
+      feasible++;
+      let result;
+      try{result=evaluateNativeFunctionBody(fn,values,functions);}
+      catch(error){
+        if(!(error instanceof NativePreconditionError))throw error;
+        counterexample=witness(fn,values,functions);return true;
+      }
+      const post=new Map(values);post.set("result",result);
+      if(!everyNativeGraph(fn.ensures,post,functions)){
+        counterexample=witness(fn,values,functions);return true;
+      }
+      return false;
+    }
+    const {name,type}=fn.parameters[index];
+    if(type==="bool"){
+      for(const value of [false,true]){
+        values.set(name,value);if(visit(index+1,used))return true;
+      }
+    }else{
+      for(const value of fixed){
+        values.set(name,value);if(visit(index+1,used))return true;
+      }
+      for(let i=0;i<=used;i++){
+        values.set(name,fresh[i]);if(visit(index+1,Math.max(used,i+1)))return true;
+      }
+    }
+    values.delete(name);
+    return false;
+  }
+  visit(0,0);
+  const base={postconditions:p.ensures.length,proofMethod:"categorical-equality-quotient",
+    proofBackend:"native",obligationHash:p.proofHash,quotientCells:cells,examinedCells:examined};
+  if(counterexample)return {...base,status:"failed",counterexample};
+  if(examined!==cells)throw new Error("Incomplete categorical equality quotient");
+  if(!feasible)return {...base,status:"unreachable",reason:"Preconditions admit no input"};
+  if(!p.ensures.length)return {...base,status:"unchecked",callSafety:"proven",reason:"No declared postcondition"};
+  return {...base,status:"proven",...(p.hasCalls?{callSafety:"proven"}:{})};
+}
+// A complete scalar observation can be transported without asking the
+// integer algebra to represent an intermediate fractional polynomial.
+// Only a checked total call closure permits eliminating the body and
+// substituting its result. Exact premises specialize shared decisions.
+function scaledContractProjection(fn,functions,maxWork=100000){
+  if(!fn.ensures.length||![fn.body,...fn.ensures].some(e=>anyExpression(e,n=>n.op==="iterate")))return;
+  if(totalObservationClosure([fn.body,...fn.ensures],functions,maxWork)===undefined)return;
+  const posts=fn.ensures.map(e=>substituteResult(e,fn.body)),facts=new Map(),pending=fn.requires.slice(),
+    exhausted=Symbol("scaled contract projection"),tick=()=>{if(++work>maxWork)throw exhausted;};
+  let work=0,scaled=0;
+  try{
+    while(pending.length){
+      const e=pending.pop();tick();
+      if(e.op==="and"){pending.push(...e.args);continue;}
+      facts.set(nativeExpressionObjectHash(e),true);
+      if(e.op==="not")facts.set(nativeExpressionObjectHash(e.args[0]),false);
+    }
+    const result=[];
+    for(const post of posts){
+      const projected=scaledTotalObservation(post,fn.parameters,functions);
+      if(projected){scaled++;result.push(specializeTotalObservation(projected,facts,tick));}
+      else if(!anyExpression(post,isNativeInvocation))result.push(specializeTotalObservation(post,facts,tick));
+      else return;
+    }
+    return scaled?result:undefined;
+  }catch(error){if(error!==exhausted)throw error;}
+}
 // Both proof production and certificate checking lower the exact same
 // canonical obligation, including reachable callee preconditions.
-function lowerContractObligation(algebra,p,functions){
+// Compute the counterexample formula on the actual result DAG. At a
+// decision, either its evaluation fails or one guarded child fails.
+// The postcondition sees only that child's value. In particular, a match
+// on a concrete tag need not cross all other symbolic payloads.
+const choiceBranchLowering="choice-branches-v1";
+const branchesOnChoice=fn=>fn.body.op==="if"&&isNativeChoiceType(fn.resultType);
+function lowerChoiceViolation(algebra,fn,env,functions,memo,holds){
+  const visited=new Map(),term=e=>lower(algebra,e,env,functions,memo);
+  function visit(e){
+    if(visited.has(e))return visited.get(e);
+    let failure,safe;
+    if(e.op==="if"){
+      const [test,a,b]=e.args,guard=term(test);
+      safe=guard.safe;
+      failure=algebra.or(algebra.and(guard.value,visit(a)),algebra.and(algebra.not(guard.value),visit(b)));
+    }else{
+      const leaf=term(e);safe=leaf.safe;
+      failure=algebra.not(holds(leaf.value));
+    }
+    if(safe!==null)failure=algebra.or(algebra.not(safe),failure);
+    visited.set(e,failure);return failure;
+  }
+  return visit(fn.body);
+}
+const scaledObservationLowering="scaled-observation-v1";
+function lowerContractObligation(algebra,p,functions,{scaledObservations=true,choiceBranches=true}={}){
   const fn={...p.execution,ensures:p.ensures};
+  let lowering;
   const env=new Map(fn.parameters.map(({name,type})=>[name,algebra.variable(type,name)])),memo=new Map();
   const all=xs=>xs.length?algebra.and(...xs):algebra.constant("bool",true);
   const projection=!p.hasCalls&&fn.resultType==="ints"&&fn.parameters.every(p=>p.type==="int"||p.type==="bool")?
@@ -1256,33 +2338,65 @@ function lowerContractObligation(algebra,p,functions){
     // Keep context-dependent simplifications out of the premise memo.
     const local=new Map();
     if(projection)return all(projection.slice(fn.requires.length).map(e=>lower(algebra,e,env,functions,local).value));
+    const scaled=scaledObservations&&p.hasCalls?scaledContractProjection(fn,functions):undefined;
+    if(scaled){
+      lowering=scaledObservationLowering;
+      return all(scaled.map(e=>lower(algebra,e,env,functions,local).value));
+    }
+    if(choiceBranches&&fn.ensures.length&&branchesOnChoice(fn)){
+      lowering=choiceBranchLowering;
+      return algebra.not(lowerChoiceViolation(algebra,fn,env,functions,local,value=>{
+        const postEnv=new Map(env);postEnv.set("result",value);
+        return all(fn.ensures.map(e=>lower(algebra,e,postEnv,functions,local).value));
+      }));
+    }
     const body=lower(algebra,fn.body,env,functions,local);
     const postEnv=new Map(env);postEnv.set("result",body.value);
     const posts=fn.ensures.map(e=>lower(algebra,e,postEnv,functions,local).value);
     return all([...(body.safe===null?[]:[body.safe]),...posts]);
   };
   const conclusion=algebra.under?algebra.under(pre,consequent):consequent();
-  return {fn,pre,violation:algebra.and(pre,algebra.not(conclusion))};
+  return {fn,pre,violation:algebra.and(pre,algebra.not(conclusion)),lowering};
 }
 async function proveWith(algebra,p,functions){
   try{
-    const {fn,pre,violation:formula}=lowerContractObligation(algebra,p,functions);
+    const {fn,pre,violation:formula,lowering}=lowerContractObligation(algebra,p,functions);
     const base={postconditions:fn.ensures.length};
     const violation=await algebra.solve(formula);
     if(violation.status==="sat")return {...base,status:"failed",counterexample:witness(fn,violation.values,functions)};
-    if(violation.status==="unknown")return {...base,status:"unknown",reason:violation.reason};
+    if(violation.status==="unknown"){
+      // Sound structural construction fallback with decidable domain feasibility:
+      // If all callees (if any) are total with no preconditions (`requires.length === 0`)
+      // and every postcondition holds tautologically over all typed inputs after
+      // substituting `result := body` (even over text_len / ints_len / nonlinear products),
+      // we only need to verify that `requires` is satisfiable (not unreachable).
+      const fnDirect={...p.execution,ensures:p.ensures};
+      const allCalleesUnconditional=!p.hasCalls||[...functions.values()].every(f=>!f.requires?.length);
+      if(allCalleesUnconditional&&fnDirect.ensures.length&&fnDirect.requires.length&&
+        fnDirect.ensures.every(e=>establishTypedTotal(substituteResult(e,fnDirect.body)))){
+        const feasible=await algebra.solve(pre);
+        if(feasible.status==="unsat")return {...base,status:"unreachable",reason:"Preconditions admit no input",
+          ...(feasible.certificate?{certificate:contractEvidence(p,"unreachable",feasible.certificate,undefined,lowering)}:{})};
+        if(feasible.status==="sat"){
+          if(!fnDirect.requires.every(e=>evaluateNative(e,feasible.values,functions)))
+            throw new Error("Solver feasibility witness disagrees with native semantics");
+          return {...base,status:"proven",...(p.hasCalls?{callSafety:"proven"}:{}),proofMethod:"structural-construction-feasible-domain"};
+        }
+      }
+      return {...base,status:"unknown",reason:violation.reason};
+    }
     if(violation.status!=="unsat")throw new Error("Unexpected proof result "+violation.status);
     let domainWitness=Object.fromEntries(fn.parameters.map(x=>[x.name,encodeNativeValue(defaultProofValue(x.type))]));
     if(fn.requires.length){
       const feasible=await algebra.solve(pre);
       if(feasible.status==="unsat")return {...base,status:"unreachable",reason:"Preconditions admit no input",
-        ...(feasible.certificate?{certificate:contractEvidence(p,"unreachable",feasible.certificate)}:{})};
+        ...(feasible.certificate?{certificate:contractEvidence(p,"unreachable",feasible.certificate,undefined,lowering)}:{})};
       if(feasible.status!=="sat")return {...base,status:"unknown",reason:feasible.reason};
       if(!fn.requires.every(e=>evaluateNative(e,feasible.values,functions)))
         throw new Error("Solver feasibility witness disagrees with native semantics");
       domainWitness=argsJSON(feasible.values);
     }
-    const evidence=violation.certificate?{certificate:contractEvidence(p,certificateClaim(p),violation.certificate,domainWitness)}:{};
+    const evidence=violation.certificate?{certificate:contractEvidence(p,certificateClaim(p),violation.certificate,domainWitness,lowering)}:{};
     if(!fn.ensures.length)return {...base,status:"unchecked",callSafety:"proven",reason:"No declared postcondition",...evidence};
     return {...base,status:"proven",...(p.hasCalls?{callSafety:"proven"}:{}),...evidence};
   }finally{algebra.close?.();}
@@ -1296,28 +2410,40 @@ function certificatePlan(input,name){
 }
 function certificateInput(plan,options){
   const {prepared,p}=plan,algebra=recordLinearAlgebra(p.execution.parameters,options);
-  const obligation=lowerContractObligation(algebra,p,prepared.byExecution);
+  const obligation=lowerContractObligation(algebra,p,prepared.byExecution,options);
   return {...plan,algebra,...obligation};
 }
 function certificateClaim(p){return p.ensures.length?"proven":"call-safe";}
-function contractEvidence(p,claim,refutation,domainWitness){
+function contractEvidence(p,claim,refutation,domainWitness,lowering){
   return {schema:contractCertificateSchema,obligationHash:p.proofHash,claim,
+    ...(lowering===undefined?{}:{lowering}),
     ...(domainWitness===undefined?{}:{domainWitness}),refutation};
 }
 
 // The portable proof binds to normalized execution and postconditions, not
 // source spelling, the generating agent, a local secret, or cached status.
 export function createNativeCertificate(input,name,{timeoutMs=2000,maxWork=100000}={}){
+  let plan;
+  function undecided(reason){
+    if(plan?.p.hasCalls){
+      const {p,prepared}=plan,fn={...p.execution,ensures:p.ensures},
+        decision=scaledContractCounterexample(fn,prepared.byExecution);
+      if(decision)return present(prepared.source.get(name),p,
+        {status:"failed",counterexample:decision.outcome},prepared.source);
+    }
+    return {status:"unknown",reason};
+  }
   try{
-    const plan=certificatePlan(input,name),finite=finiteMembershipEvidence(plan.p,maxWork);
+    plan=certificatePlan(input,name);
+    const finite=finiteMembershipEvidence(plan.p,maxWork);
     if(finite)return {status:"proven",certificate:finite.certificate};
     const observation=totalObservationEvidence(plan.p,plan.prepared.byExecution,maxWork);
     if(observation)return {status:"proven",certificate:observation.certificate};
-    const {prepared,p,algebra,fn,pre,violation}=certificateInput(plan,{timeoutMs,maxWork,certificates:true});
+    const {prepared,p,algebra,fn,pre,violation,lowering}=certificateInput(plan,{timeoutMs,maxWork,certificates:true});
     let domainWitness;
     if(fn.requires.length){
       const domain=algebra.solve(pre);
-      if(domain.status==="unsat")return {status:"unreachable",certificate:contractEvidence(p,"unreachable",domain.certificate)};
+      if(domain.status==="unsat")return {status:"unreachable",certificate:contractEvidence(p,"unreachable",domain.certificate,undefined,lowering)};
       if(domain.status!=="sat")return {status:"unknown",reason:domain.reason};
       if(!fn.requires.every(e=>evaluateNative(e,domain.values,prepared.byExecution)))
         throw new Error("Certificate domain witness disagrees with source");
@@ -1326,16 +2452,24 @@ export function createNativeCertificate(input,name,{timeoutMs=2000,maxWork=10000
     const result=algebra.solve(violation);
     if(result.status==="sat")return {status:"failed",...present(prepared.source.get(name),p,
       {status:"failed",counterexample:witness(fn,result.values,prepared.byExecution)},prepared.source)};
-    if(result.status!=="unsat")return {status:"unknown",reason:result.reason};
+    if(result.status!=="unsat")return undecided(result.reason);
     const claim=certificateClaim(p);
-    return {status:claim,certificate:contractEvidence(p,claim,result.certificate,domainWitness)};
+    return {status:claim,certificate:contractEvidence(p,claim,result.certificate,domainWitness,lowering)};
   }catch(error){
-    if(error instanceof LinearUndecided||error instanceof NativeTheoryUndecided)return {status:"unknown",reason:error.message};
+    if(error instanceof LinearUndecided||error instanceof NativeTheoryUndecided)return undecided(error.message);
     throw error;
   }
 }
-export function verifyNativeCertificate(input,name,certificate,{timeoutMs=2000,maxWork=200000,maxBits=65536}={}){
+// Existing source, goal, witness and obligation binding remains shared.
+// An explicit backend choice is not a trusted caller-supplied verdict.
+function certificateRefutationChecker(kernel){
+  if(kernel==="host")return checkLinearRefutation;
+  if(kernel==="gs-wasm")return checkNativeFormulaRefutation;
+  throw new Error("Unknown certificate refutation kernel "+kernel);
+}
+export function verifyNativeCertificate(input,name,certificate,{timeoutMs=2000,maxWork=200000,maxBits=65536,refutationKernel="host"}={}){
   try{
+    const checkLinearRefutation=certificateRefutationChecker(refutationKernel);
     const plan=certificatePlan(input,name),{p,prepared}=plan;
     if(!certificate||certificate.schema!==contractCertificateSchema||certificate.obligationHash!==p.proofHash)
       throw new Error("Certificate obligation identity mismatch");
@@ -1362,7 +2496,13 @@ export function verifyNativeCertificate(input,name,certificate,{timeoutMs=2000,m
         obligationHash:p.proofHash,work:proof.work};
     }
     if(certificate.method!==undefined)throw new Error("Unknown contract certificate method");
-    const {fn,pre,violation,algebra}=certificateInput(plan,{timeoutMs,maxWork});
+    // Existing linear certificates retain the original lowering.
+    // A new certificate authenticates the exact projection it uses.
+    if(certificate.lowering!==undefined&&certificate.lowering!==scaledObservationLowering&&certificate.lowering!==choiceBranchLowering)
+      throw new Error("Unknown contract certificate lowering");
+    const {fn,pre,violation,algebra,lowering}=certificateInput(plan,{timeoutMs,maxWork,
+      scaledObservations:certificate.lowering===scaledObservationLowering,choiceBranches:certificate.lowering===choiceBranchLowering});
+    if(lowering!==certificate.lowering)throw new Error("Contract certificate lowering mismatch");
     if(certificate.claim==="unreachable"){
       if(certificate.domainWitness!==undefined)throw new Error("Unexpected domain witness");
     }else{
@@ -1394,11 +2534,111 @@ const relationCertificateSchema="gs-code/native-relation-certificate-v1";
 const behaviorKey=(left,right)=>hashObject(["gs-code/behavior-comparison-v2",left,right]);
 const goalKey=(left,right,goal)=>hashObject([goal.graph?"gs-code/task-goal-dag-obligation-v1":"gs-code/task-goal-obligation-v1",
   goal.domain==="baseline"||goal.usesBefore?left:null,right,goal.domain,...(goal.graph?[goal.graph]:[goal.when,goal.ensures])]);
-function relationEvidence(kind,key,claim,refutation,domainWitness){
+// The original task and obligation IDs remain the journal/certificate
+// identities. Only positive goal evidence uses this derived family.
+// Baseline observations and baseline-domain feasibility are independent
+// obligations, even if normalization removes a before.result occurrence.
+const semanticGoalPredicates=new WeakMap(),semanticAdmissionKeys=new WeakMap();
+function semanticAdmissionKey(execution){
+  let key=semanticAdmissionKeys.get(execution);
+  if(key===undefined){key=semanticInterfaceView(execution.requires).key;semanticAdmissionKeys.set(execution,key);}
+  return key;
+}
+function contractGoalTerms(roots,toContract=true){
+  const from=toContract?"$after":"result",to=toContract?"result":"$after";
+  return mapNativeExpressionGraph(roots,(node,args)=>node.op==="var"&&node.name===from?
+    {...node,name:to}:args===undefined?node:{...node,args});
+}
+function semanticGoalView(a,b,left,right,goal){
+  let predicates=semanticGoalPredicates.get(goal);
+  if(!predicates){
+    predicates={guard:semanticInterfaceView([goal.when]).key};
+    semanticGoalPredicates.set(goal,predicates);
+  }
+  const needsOld=goal.domain==="baseline"||goal.usesBefore;
+  const contract=b.byName.get(goal.function);
+  // A goal on exactly the admitted input domain is the same positive
+  // observation as a declared contract. Use the actual receiving
+  // declaration, not its forwarding representative: a wrapper's own
+  // admission may be wider than that of its partial callee.
+  if(!needsOld&&contract&&!contract.execution.requires.some(e=>anyExpression(e,isNativeInvocation))&&
+    ![goal.when,...goal.ensures].some(e=>anyExpression(e,isNativeInvocation))&&
+    semanticAdmissionKey(contract.execution)===predicates.guard){
+    return {family:semanticExecutionIdentity(contract.executionHash,b.byExecution),
+      post:predicates.contractPost??=semanticPropertyView(contractGoalTerms(goal.ensures)),
+      contract};
+  }
+  return {family:hashObject(["gs-code/semantic-goal-family-v1",goal.domain,goal.usesBefore,
+    needsOld?semanticExecutionIdentity(left,a.byExecution):null,
+    semanticExecutionIdentity(right,b.byExecution),predicates.guard]),post:predicates.post??=semanticPropertyView(goal.ensures)};
+}
+// Independently quantified base-result substitution. The source body
+// is replaced by one fresh positional value, never treated as an
+// arbitrary value by an ordinary concrete proof. Only a positive
+// universal result can be instantiated; a negative abstract model
+// need not be reachable in the actual old program.
+function universalGoalPlan(old,current,goal,templates,pairs,posts){
+  if(old===current||(!goal.usesBefore&&goal.domain==="baseline")||
+    [goal.when,...goal.ensures].some(e=>anyExpression(e,isNativeInvocation)))return;
+  const admission=goal.domain==="baseline"?
+    goal.when.op==="literal"&&goal.when.value===true?semanticAdmissionKey(old):
+      semanticInterfaceView([...old.requires,goal.when]).key:
+    semanticGoalPredicates.get(goal)?.guard??semanticInterfaceView([goal.when]).key;
+  if(semanticAdmissionKey(current)!==admission||
+    goal.usesBefore&&semanticAdmissionKey(old)!==admission)return;
+  let byOld=pairs.get(current);
+  if(!byOld){byOld=new WeakMap();pairs.set(current,byOld);}
+  if(!byOld.has(old)){
+    let template;
+    if(![...old.requires,old.body,...current.requires,current.body].some(e=>anyExpression(e,isNativeInvocation))){
+      const original=nativeExpressionObjectHash(old.body),name="$"+old.parameters.length,
+        base={op:"var",type:old.resultType,name};
+      let captured=false;
+      const [body]=mapNativeExpressionGraph([current.body],(node,args)=>{
+        if(nativeExpressionObjectHash(node)===original){captured=true;return base;}
+        return args===undefined?node:{...node,args};
+      });
+      if(captured&&body!==base){
+        const execution={schema:"gs-code/native-execution-graph-v1",
+          parameters:[...old.parameters,{name,type:old.resultType}],resultType:current.resultType,
+          requires:current.requires,body:shareNativeExpressionRoots([body])[0]};
+        const p=executableProofPlan(execution,[],false,true);
+        template=templates.get(p.executionHash);
+        if(!template){
+          const functions=new Map([[p.executionHash,execution]]);
+          template={p,base,functions,family:semanticExecutionIdentity(p.executionHash,functions)};
+          templates.set(p.executionHash,template);
+        }
+      }
+    }
+    byOld.set(old,template??null);
+  }
+  const template=byOld.get(old);if(!template)return;
+  const {base,functions,family}=template;
+  const ensures=shareNativeExpressionRoots(mapNativeExpressionGraph(goal.ensures,(node,args)=>{
+    if(node.op==="var"){
+      if(node.name==="$before")return base;
+      if(node.name==="$after")return {...node,name:"result"};
+    }
+    return args===undefined?node:{...node,args};
+  }));
+  const key=hashObject(ensures.map(nativeExpressionObjectHash));
+  let post=posts.get(key);
+  if(!post){post=semanticPropertyView(ensures);posts.set(key,post);}
+  return {template,functions,view:{family,post},ensures};
+}
+function relationEvidence(kind,key,claim,refutation,domainWitness,lowering){
   return {schema:relationCertificateSchema,kind,obligationHash:key,claim,
+    ...(lowering===undefined?{}:{lowering}),
     ...(refutation?{refutation}:{}),...(domainWitness===undefined?{}:{domainWitness})};
 }
-function lowerBehaviorObligation(algebra,old,next,functions){
+function choiceRelation(algebra,fn,env,functions,memo,domain,holds,premises=[]){
+  const required=[...premises,...fn.requires.map(e=>lower(algebra,e,env,functions,memo).value)];
+  const failure=lowerChoiceViolation(algebra,fn,env,functions,memo,holds);
+  return {domain,lowering:choiceBranchLowering,violation:algebra.and(domain,
+    required.length?algebra.or(algebra.not(algebra.and(...required)),failure):failure)};
+}
+function lowerBehaviorObligation(algebra,old,next,functions,choiceBranches=true){
   const env=new Map(old.parameters.map(({name,type})=>[name,algebra.variable(type,name)])),memo=new Map();
   const projection=productObligationTerms(old,next);
   if(projection){
@@ -1406,7 +2646,10 @@ function lowerBehaviorObligation(algebra,old,next,functions){
     const domain=all(projection.old),holds=all([...projection.current,...projection.posts]);
     return {domain,violation:algebra.and(domain,algebra.not(holds))};
   }
-  const a=lowerExecution(algebra,old,env,functions,memo),b=lowerExecution(algebra,next,env,functions,memo);
+  const a=lowerExecution(algebra,old,env,functions,memo);
+  if(choiceBranches&&branchesOnChoice(next))
+    return choiceRelation(algebra,next,env,functions,memo,a.domain,value=>algebra.binary("eq",a.value,value));
+  const b=lowerExecution(algebra,next,env,functions,memo);
   return {domain:a.domain,violation:algebra.and(a.domain,
     algebra.or(algebra.not(b.domain),algebra.binary("ne",a.value,b.value)))};
 }
@@ -1418,12 +2661,12 @@ async function proveRelation(algebra,kind,key,obligation,admissible){
   const feasible=await algebra.solve(domain);
   if(feasible.status==="unsat")return {status:"unreachable",
     reason:kind==="goal"?"Goal domain admits no input":"Baseline admits no defined input",
-    ...(feasible.certificate?{certificate:relationEvidence(kind,key,"unreachable",feasible.certificate)}:{})};
+    ...(feasible.certificate?{certificate:relationEvidence(kind,key,"unreachable",feasible.certificate,undefined,obligation.lowering)}:{})};
   if(feasible.status!=="sat")return {status:"unknown",reason:feasible.reason};
   if(!admissible(feasible.values))throw new Error("Relational feasibility witness disagrees with native semantics");
   const claim=kind==="goal"?"proven":"preserved";
   return {status:claim,...(result.certificate?{
-    certificate:relationEvidence(kind,key,claim,result.certificate,argsJSON(feasible.values))
+    certificate:relationEvidence(kind,key,claim,result.certificate,argsJSON(feasible.values),obligation.lowering)
   }:{})};
 }
 async function compareExecutionWith(algebra,old,next,functions,key){
@@ -1622,8 +2865,9 @@ function compileTask(program,goals,legacyTrees=false){
   let expanded=false;
   const visited=new Set();
   let compiled=goals.flatMap(input=>{
-    const raw=typeof input==="string"?parseNativeGoal(input,byName):input;
-    if(typeof input==="string"&&raw.forward){
+    const resultProjection=typeof input==="string"||input!==null&&typeof input==="object"&&Object.hasOwn(input,"result");
+    const raw=resultProjection?parseNativeGoal(input,byName):input;
+    if(resultProjection&&raw.forward){
       const {forward,...relation}=raw;
       expanded=true;
       return [...expandForwardGoal(program,byName,compileGoal(relation,byName.get(relation.function)),visited)];
@@ -1707,7 +2951,7 @@ function lowerGoalPredicates(algebra,roots,env,functions,goal,memo){
 function evaluateGoalPredicates(roots,env,goal,functions){
   return goal.graph?evaluateNativeGraph(roots,env):roots.map(e=>evaluateNative(e,env,functions));
 }
-function lowerGoalObligation(algebra,old,current,functions,goal){
+function lowerGoalObligation(algebra,old,current,functions,goal,choiceBranches=true){
   const env=new Map(old.parameters.map(p=>[p.name,algebra.variable(p.type,p.name)])),memo=new Map();
   const all=xs=>algebra.and(...xs);
   const projection=productObligationTerms(old,current,goal);
@@ -1721,12 +2965,17 @@ function lowerGoalObligation(algebra,old,current,functions,goal){
   const [guard]=lowerGoalPredicates(algebra,[goal.when],env,functions,goal,memo);
   const needOld=goal.domain==="baseline"||goal.usesBefore;
   const a=needOld?lowerExecution(algebra,old,env,functions,memo):undefined;
-  const b=lowerExecution(algebra,current,env,functions,memo);
   const domain=goal.domain==="baseline"?all([guard,a.domain]):guard;
-  const postEnv=new Map(env);
-  if(a)postEnv.set("$before",a.value);
-  postEnv.set("$after",b.value);
-  const posts=lowerGoalPredicates(algebra,goal.ensures,postEnv,functions,goal,memo);
+  const observe=value=>{
+    const postEnv=new Map(env);
+    if(a)postEnv.set("$before",a.value);
+    postEnv.set("$after",value);
+    return lowerGoalPredicates(algebra,goal.ensures,postEnv,functions,goal,memo);
+  };
+  if(choiceBranches&&branchesOnChoice(current))
+    return choiceRelation(algebra,current,env,functions,memo,domain,value=>all(observe(value)),goal.usesBefore?[a.domain]:[]);
+  const b=lowerExecution(algebra,current,env,functions,memo);
+  const posts=observe(b.value);
   const obligation=all([...(goal.usesBefore?[a.domain]:[]),b.domain,...posts]);
   return {domain,violation:all([domain,algebra.not(obligation)])};
 }
@@ -1776,6 +3025,10 @@ function sharedComputation(before,after,name,legacyDecisionIdentity=false){
   const key=left.get(name)?.key;
   if(key&&right.get(name)?.key===key)return key;
 }
+function sharedSemanticExecution(a,b,left,right){
+  const key=semanticExecutionIdentity(left,a.byExecution);
+  return key===semanticExecutionIdentity(right,b.byExecution)?key:undefined;
+}
 function relationSpec(before,after,a,b,selector,computationIdentity,expectedKey){
   if(!selector||!["behavior","goal"].includes(selector.kind))throw new Error("Unknown relation certificate kind");
   let goal=selector.kind==="goal"?taskDefinitions.get(compileNativeTask(before,[selector.goal]))[0]:undefined;
@@ -1791,23 +3044,27 @@ function relationSpec(before,after,a,b,selector,computationIdentity,expectedKey)
     const historicalKey=goalKey(left,right,legacy);
     if(historicalKey===expectedKey){goal=legacy;key=historicalKey;}
   }
-  return {kind:selector.kind,goal,key,
-    computationHash:computationIdentity&&!goal&&left!==right?sharedComputation(before,after,name):undefined,
-    identical:!goal&&left===right,old:a.byExecution.get(left),current:b.byExecution.get(right)};
+  const equivalent=computationIdentity&&!goal&&left!==right;
+  const computationHash=equivalent?sharedComputation(before,after,name):undefined;
+  return {kind:selector.kind,goal,key,computationHash,
+    semanticExecutionHash:equivalent?sharedSemanticExecution(a,b,left,right):undefined,
+    identical:!goal&&left===right,left,right,old:a.byExecution.get(left),current:b.byExecution.get(right)};
 }
 function identityEvidence(spec){
   const evidence=relationEvidence("behavior",spec.key,"preserved");
   return spec.computationHash?{...evidence,method:"computation-identity",computationHash:spec.computationHash}:
+    spec.semanticExecutionHash?{...evidence,method:"semantic-execution-identity",semanticExecutionHash:spec.semanticExecutionHash}:
     {...evidence,method:"execution-identity"};
 }
 // The certificate is an untrusted mathematical object. Reconstruct its
 // exact obligation from both programs and the independent goal definition.
-export function verifyNativeRelationCertificate(before,after,selector,certificate,{timeoutMs=2000,maxWork=200000,maxBits=65536}={}){
+export function verifyNativeRelationCertificate(before,after,selector,certificate,{timeoutMs=2000,maxWork=200000,maxBits=65536,refutationKernel="host"}={}){
   try{
+    const checkLinearRefutation=certificateRefutationChecker(refutationKernel);
     before=typeof before==="string"?compileNative(before):validateNativeProgram(before);
     after=typeof after==="string"?compileNative(after):validateNativeProgram(after);
     const a=buildPlans(before,new Map()),b=buildPlans(after,new Map());
-    const spec=relationSpec(before,after,a,b,selector,certificate?.method==="computation-identity",certificate?.obligationHash);
+    const spec=relationSpec(before,after,a,b,selector,["computation-identity","semantic-execution-identity"].includes(certificate?.method),certificate?.obligationHash);
     const {kind,key,old,current,goal}=spec;
     if(!certificate||certificate.schema!==relationCertificateSchema||certificate.kind!==kind||
       certificate.obligationHash!==key)throw new Error("Relation certificate obligation identity mismatch");
@@ -1821,6 +3078,13 @@ export function verifyNativeRelationCertificate(before,after,selector,certificat
         throw new Error("Invalid computation identity evidence");
       return {status:"verified",claim:"preserved",obligationHash:key,method:"computation-identity",
         computationHash:certificate.computationHash,branches:0,steps:0,work:0};
+    }
+    if(certificate.method==="semantic-execution-identity"){
+      if(!spec.semanticExecutionHash||certificate.semanticExecutionHash!==spec.semanticExecutionHash||
+        certificate.claim!=="preserved"||certificate.refutation!==undefined||certificate.domainWitness!==undefined)
+        throw new Error("Invalid semantic execution identity evidence");
+      return {status:"verified",claim:"preserved",obligationHash:key,method:"semantic-execution-identity",
+        semanticExecutionHash:spec.semanticExecutionHash,branches:0,steps:0,work:0};
     }
     if(certificate.method==="execution-identity"){
       if(!spec.identical||certificate.claim!=="preserved"||certificate.refutation!==undefined||
@@ -1849,8 +3113,10 @@ export function verifyNativeRelationCertificate(before,after,selector,certificat
     if(certificate.method!==undefined)throw new Error("Unknown relation certificate method");
     const algebra=recordLinearAlgebra(old.parameters,{timeoutMs,maxWork});
     const functions=new Map([...a.byExecution,...b.byExecution]);
-    const {domain,violation}=goal?lowerGoalObligation(algebra,old,current,functions,goal):
-      lowerBehaviorObligation(algebra,old,current,functions);
+    const split=certificate.lowering===choiceBranchLowering;
+    const {domain,violation,lowering}=goal?lowerGoalObligation(algebra,old,current,functions,goal,split):
+      lowerBehaviorObligation(algebra,old,current,functions,split);
+    if(certificate.lowering!==lowering)throw new Error("Relation certificate lowering mismatch");
     if(certificate.claim==="unreachable"){
       if(certificate.domainWitness!==undefined)throw new Error("Unexpected domain witness");
     }else{
@@ -1954,6 +3220,20 @@ function constructTextGoal(old,current,goal,functions){
     if(evidence.failure||evidence.failedPostconditions.length)
       return {status:"failed",arguments:argumentsMap,method:"text-word-counterexample"};
   }
+}
+// Reuse the existing typed goal construction for complete result equality.
+// This is not evidence from candidate ensures: the goal is synthesized here,
+// and constructConditionalGoal independently checks totality, both admission
+// predicates and invocation absence before any collection rewrite can erase work.
+function constructCollectionBehavior(old,current){
+  if(!usesCollection(old.body)&&!usesCollection(current.body))return;
+  const proof=constructConditionalGoal(old,current,{
+    domain:"baseline",usesBefore:true,when:{op:"literal",type:"bool",value:true},
+    ensures:[{op:"eq",type:"bool",args:[
+      {op:"var",name:"$before",type:old.resultType},
+      {op:"var",name:"$after",type:current.resultType}]}]
+  });
+  if(proof?.status==="proven")return {status:"preserved",method:proof.method};
 }
 function constructTextBehavior(old,current,functions){
   if(!usesText(old.body)&&!usesText(current.body))return;
@@ -2112,6 +3392,12 @@ async function solveLiteralWith(algebra,template,goals,samples,excluded){
   }finally{algebra.close?.();}
 }
 
+// The reader is a private verifier capability. Caller-supplied objects,
+// serialized proof claims and replacement methods cannot certify a law.
+const nativeFactReaders=new WeakMap();
+export function reuseEstablishedNativeContracts(verifier,program){
+  return nativeFactReaders.get(verifier)?.(program)??Promise.resolve(false);
+}
 export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSpace=false,knowledge=proofSpace!==false,theoremTransfer=true,theoremAbstraction=true,theoremCanonical=theoremAbstraction,computationIdentity=true,solver="auto",resources=nativeResources,coordination}={}){
   if(typeof computationIdentity!=="boolean")throw new Error("Invalid native computation identity policy");
   if(typeof knowledge!=="boolean"||typeof theoremTransfer!=="boolean"||typeof theoremAbstraction!=="boolean"||typeof theoremCanonical!=="boolean")throw new Error("Invalid native knowledge policy");
@@ -2628,7 +3914,12 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
     for(const [key,result] of entries){
       if(result.status==="unknown")continue;
       const known=behaviorCache.get(key);
-      if(known){behaviorCache.delete(key);behaviorCache.set(key,known);continue;}
+      if(known){
+        behaviorCache.delete(key);
+        if(!result.semanticGoalFacts){behaviorCache.set(key,known);continue;}
+        // A growing fact family occupies one bounded resident entry.
+        behaviorCacheBytes-=known.bytes;
+      }
       const bytes=Buffer.byteLength(JSON.stringify(result))+key.length;
       if(bytes<=64*1024){behaviorCache.set(key,{result,bytes});behaviorCacheBytes+=bytes;}
     }
@@ -2641,9 +3932,28 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
   // semantic memo as function contracts. Results are still checked against
   // the current source whenever they carry a concrete counterexample.
   function relationPersistence(kind){
-    const writes=new Map();
-    let hits=0,misses=0,invalid=0,written=0;
+    const writes=new Map(),factWrites=new Map();
+    let hits=0,misses=0,invalid=0,written=0,factHits=0,factInvalid=0,factWritten=0;
     return {
+      lookupFacts(family,facts){
+        for(const [backend,disk] of disks){
+          try{
+            const entry=disk.readProperties(family);
+            if(entry.status==="hit"){
+              factHits++;
+              for(const key of entry.result.facts)
+                if(!facts.has(key)||backend==="native")facts.set(key,backend);
+            }else if(entry.status==="invalid")factInvalid++;
+          }catch(error){disableDisk(backend,error);}
+        }
+      },
+      rememberFacts(backend,family,keys){
+        if(!disks.has(backend)||!keys.length)return;
+        if(!factWrites.has(backend))factWrites.set(backend,new Map());
+        const families=factWrites.get(backend);
+        if(!families.has(family))families.set(family,new Set());
+        for(const key of keys)families.get(family).add(key);
+      },
       lookup(backend,key,witness,fresh=false){
         const disk=diskFor(backend);
         if(!disk)return;
@@ -2652,7 +3962,7 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
           if(entry.status==="hit"){
             try{if(entry.result.arguments)witness(entry.result.arguments);}
             catch{invalid++;return;}
-            hits++;return entry.result;
+            hits++;return kind==="goal"?{...entry.result,proofBackend:backend}:entry.result;
           }
           if(entry.status==="invalid")invalid++;else misses++;
         }catch(error){disableDisk(backend,error);}
@@ -2668,22 +3978,27 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
         catch(error){disableDisk("z3",error);}
       },
       async flush(){
-        if(writes.size)await publish(()=>{
+        if(writes.size||factWrites.size)await publish(()=>{
           for(const [backend,entries] of writes){
             const disk=disks.get(backend);
             if(disk)try{written+=disk.writeRelations(kind,entries);}catch(error){disableDisk(backend,error);}
           }
+          for(const [backend,entries] of factWrites){
+            const disk=disks.get(backend);
+            if(disk)try{factWritten+=disk.writeProperties(entries);}catch(error){disableDisk(backend,error);}
+          }
         });
-        writes.clear();
+        writes.clear();factWrites.clear();
       },
       async finish(){
         await this.flush();
         return proofCacheDir===undefined?{}:{persistent:{enabled:disks.size>0,hits,misses,invalid,writes:written,
-          ...(diskErrors.size?{error:[...diskErrors].map(([name,message])=>name+": "+message).join("; ")}:{})}};
+          ...(diskErrors.size?{error:[...diskErrors].map(([name,message])=>name+": "+message).join("; ")}:{})},
+          ...(kind==="goal"?{semanticPersistent:{hits:factHits,invalid:factInvalid,writes:factWritten}}:{})};
       }
     };
   }
-  async function solveRelation(parameters,run,lookupExternal,certificates=false,identity,publishExternal){
+  async function solveRelation(parameters,run,lookupExternal,certificates=false,identity,publishExternal,executionFallback){
     let result,nativeChecked=0,externalChecked=0,backend=primary,persistentHit=false,published=false;
     if(solver!=="z3"){
       nativeChecked++;
@@ -2693,6 +4008,10 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
         else if(error instanceof LinearUndecided)result={status:"unknown",reason:error.message};
         else throw error;
       }
+    }
+    if(solver!=="z3"&&result.status==="unknown"&&executionFallback){
+      const execution=executionFallback();
+      if(execution)result=execution;
     }
     if(solver==="z3"||solver==="auto"&&result.status==="unknown"&&!result.theoryUnsupported){
       try{
@@ -2787,6 +4106,24 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
     const {values,...rest}=result;
     return values?{...rest,value:values[0]}:rest;
   }
+  async function relativeGoalEvidence(old,current,goal,key,functions){
+    const plan=relativeResultPlan(old,current,goal);
+    if(!plan)return {checked:0};
+    const algebra=nativeAlgebra(plan.parameters,{certificates:true});
+    try{
+      const proof=await algebra.solve(relativeResultViolation(algebra,plan,goal));
+      if(proof.status==="unsat"&&proof.certificate){
+        const domainWitness=Object.fromEntries(old.parameters.map(p=>[p.name,p.type==="int"?"0":false]));
+        if(goalAdmissible(old,goal,nativeArguments(old,domainWitness),functions)){
+          const method="relative-result-abstraction";
+          return {checked:1,result:{status:"proven",method,certificate:{
+            ...relationEvidence("goal",key,"proven",proof.certificate,domainWitness),method}}};
+        }
+      }
+    }catch(error){if(!(error instanceof LinearUndecided)&&!(error instanceof NativeTheoryUndecided))throw error;}
+    finally{algebra.close?.();}
+    return {checked:1};
+  }
   async function verifyGoals(before,after,goals,task=compileNativeTask(before,goals)){
     const definitionReused=taskDefinitions.has(goals);
     const a=prepare(before),b=prepare(after);
@@ -2800,7 +4137,78 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
     let functions;
     const executions=()=>functions??=new Map([...a.byExecution,...b.byExecution]);
     const results=[],nextCache=new Map(),persistent=relationPersistence("goal");
-    let checked=0,reused=0,nativeChecked=0,externalChecked=0,constructionChecked=0;
+    let checked=0,reused=0,nativeChecked=0,externalChecked=0,constructionChecked=0,semanticReused=0,semanticResidual=0,semanticClausesReused=0;
+    const families=new Map(),deferred=[],universalAttempts=new Set(),
+      universalTemplates=new Map(),universalPairs=new WeakMap(),universalPosts=new Map();
+    let universalChecked=0,universalReused=0,universalFallback=0;
+    function factsFor(view,load=true){
+      let entry=families.get(view.family);
+      if(!entry){
+        const retained=behaviorCache.get(view.family)?.result;
+        entry={facts:new Map(retained?.semanticGoalFacts?retained.facts:[]),loaded:false};
+        families.set(view.family,entry);
+      }
+      if(view.contract){
+        const p=view.contract,result=cache.get(p.proofHash),plan=semanticPropertyPlan(p);
+        // Exact contract hits are deliberately lazy about derived
+        // identities. Project their actual established observations
+        // here only if a receiving goal requests them.
+        const include=(observation,backend)=>{
+          if(!observation)return;
+          for(const key of [observation.whole,...observation.clauses])
+            if(!entry.facts.has(key)||backend==="native")entry.facts.set(key,backend);
+        };
+        if(plan&&result?.status==="proven"){
+          include(plan.whole,result.proofBackend??primary);
+          for(const property of plan.properties.values())include(property,result.proofBackend??primary);
+        }else if(plan)for(const property of result?.properties??[])
+          if(property.status==="proven")include(plan.properties.get(property.key),property.proofBackend??primary);
+      }
+      if(load&&!entry.loaded){
+        entry.loaded=true;persistent.lookupFacts(view.family,entry.facts);
+      }
+      return entry.facts;
+    }
+    function retainGoal(view,backend,persist){
+      const facts=factsFor(view,false),keys=[...new Set([view.post.whole,...view.post.clauses])];
+      for(const key of keys)if(!facts.has(key)||backend==="native")facts.set(key,backend);
+      if(persist)persistent.rememberFacts(backend,view.family,keys);
+    }
+    function flushDeferred(){
+      for(const {goal,left,right,backend} of deferred)
+        retainGoal(semanticGoalView(a,b,left,right,goal),backend,false);
+      deferred.length=0;
+    }
+    // Reuse the existing contract solver and authenticated fact family
+    // for universally quantified templates. No learned recipe or search
+    // metadata is allowed to assert a theorem to this verifier.
+    async function universalEvidence(old,current,goal){
+      if(solver==="z3")return;
+      const plan=universalGoalPlan(old,current,goal,universalTemplates,universalPairs,universalPosts);
+      if(!plan)return;
+      const {template,functions,view,ensures}=plan,
+        facts=factsFor(view),backend=semanticFactBackend(facts,view.post);
+      if(backend){
+        universalReused++;
+        return {result:{status:"proven",method:"universal-parameter-substitution",proofBackend:backend,semanticProofReuse:true},reused:true};
+      }
+      const key=view.family+":"+view.post.whole;
+      if(universalAttempts.has(key))return;
+      universalAttempts.add(key);universalChecked++;
+      const p=executableProofPlan(template.p.execution,ensures,false,true);
+      let proof=constructFiniteMembershipProof(p)??constructPureProof(p)??
+        constructTotalObservationProof(p,functions)??constructClosedValueProof(p,functions)??constructCategoricalProof(p,functions);
+      if(proof)constructionChecked++;
+      else{
+        nativeChecked++;
+        try{proof=await proveWith(nativeAlgebra(p.execution.parameters),p,functions);}
+        catch(error){if(!(error instanceof LinearUndecided)&&!(error instanceof NativeTheoryUndecided))throw error;}
+      }
+      if(!proof||proof.status==="unknown")proof=executionContract(p,functions)??proof;
+      if(proof?.status!=="proven"){universalFallback++;return;}
+      retainGoal(view,"native",true);
+      return {result:{status:"proven",method:"universal-parameter-substitution",proofBackend:"native",semanticProofReuse:true}};
+    }
     const tasks=compiled.map((goal,i)=>{
       const old=a.source.get(goal.function),current=b.source.get(goal.function);
       const left=behaviorRepresentative(a,a.byName.get(goal.function).executionHash);
@@ -2811,39 +4219,91 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
       let counterexample;
       const witness=args=>counterexample=taskGoalWitness(old,current,goal,args,a.source,b.source);
       let result=nextCache.get(key)??behaviorCache.get(key)?.result??persistent.lookup(primary,key,witness);
-      if(result)reused++;
-      else{
-        checked++;
-        const oldExecution=a.byExecution.get(left),newExecution=b.byExecution.get(right);
-        result=(solver!=="z3"?constructFiniteGoal(oldExecution,newExecution,goal,key):undefined)??
-          constructConditionalGoal(oldExecution,newExecution,goal)??constructTextGoal(oldExecution,newExecution,goal);
-        if(result){constructionChecked++;persistent.remember("native",key,result);}
-        else{
-          const solved=await solveRelation(oldExecution.parameters,algebra=>
-            checkGoalWith(algebra,oldExecution,newExecution,executions(),goal,key),
-            fresh=>persistent.lookup("z3",key,witness,fresh),true,["goal",key],
-            result=>persistent.publishExternal(key,result));
-          result=solved.result;nativeChecked+=solved.nativeChecked;externalChecked+=solved.externalChecked;
-          if(solved.persistentHit&&!solved.nativeChecked){checked--;reused++;}
-          if(result.status==="unknown"&&solver!=="z3"){
-            const plan=relativeResultPlan(oldExecution,newExecution,goal);
-            if(plan){
-              const algebra=nativeAlgebra(plan.parameters,{certificates:true});nativeChecked++;
-              try{
-                const proof=await algebra.solve(relativeResultViolation(algebra,plan,goal));
-                if(proof.status==="unsat"&&proof.certificate){
-                  const domainWitness=Object.fromEntries(oldExecution.parameters.map(p=>[p.name,p.type==="int"?"0":false]));
-                  if(goalAdmissible(oldExecution,goal,nativeArguments(oldExecution,domainWitness),executions())){
-                    const method="relative-result-abstraction";
-                    result={status:"proven",method,certificate:{...relationEvidence("goal",key,"proven",proof.certificate,domainWitness),method}};
-                    persistent.remember("native",key,result);
-                  }
-                }
-              }catch(error){if(!(error instanceof LinearUndecided)&&!(error instanceof NativeTheoryUndecided))throw error;}
-              finally{algebra.close?.();}
+      if(result){
+        reused++;
+        if(result.status==="proven")deferred.push({goal,left,right,backend:result.proofBackend??primary});
+      }else{
+        flushDeferred();
+        const view=semanticGoalView(a,b,left,right,goal),facts=factsFor(view);
+        const backend=semanticFactBackend(facts,view.post);
+        if(backend){
+          result={status:"proven",method:"semantic-goal-reuse",proofBackend:backend,semanticProofReuse:true};
+          reused++;semanticReused++;semanticClausesReused+=view.post.clauses.length;
+        }else{
+          checked++;
+          const oldExecution=a.byExecution.get(left),newExecution=b.byExecution.get(right);
+          const construct=(proofGoal,proofKey)=>(solver!=="z3"?constructFiniteGoal(oldExecution,newExecution,proofGoal,proofKey):undefined)??
+            constructConditionalGoal(oldExecution,newExecution,proofGoal)??constructTextGoal(oldExecution,newExecution,proofGoal,executions());
+          // Keep the cheapest concrete constructive route, including
+          // its existing portable certificates. Only on a miss seek an
+          // independently quantified substitution law.
+          const direct=construct(goal,key);
+          if(direct){
+            constructionChecked++;result={...direct,proofBackend:"native"};
+            persistent.remember("native",key,result);
+            if(result.status==="proven")retainGoal(view,"native",true);
+          }else{
+            const universal=await universalEvidence(oldExecution,newExecution,goal);
+            if(universal){
+              result=universal.result;
+              if(universal.reused){checked--;reused++;semanticReused++;}
+              retainGoal(view,result.proofBackend,true);
             }
           }
-          if(!solved.persistentHit&&!solved.published&&result.method!=="relative-result-abstraction")persistent.remember(solved.backend,key,result);
+          async function attempt(proofGoal,proofKey,exact){
+            let result=exact?undefined:construct(proofGoal,proofKey);
+            if(result){constructionChecked++;return {result,backend:"native"};}
+            const solved=await solveRelation(oldExecution.parameters,algebra=>
+              checkGoalWith(algebra,oldExecution,newExecution,executions(),proofGoal,proofKey),
+              exact?fresh=>persistent.lookup("z3",proofKey,witness,fresh):undefined,exact,
+              exact?["goal",proofKey]:undefined,exact?value=>persistent.publishExternal(proofKey,value):undefined,
+              ()=>executionGoal(oldExecution,newExecution,proofGoal,executions()));
+            result=solved.result;nativeChecked+=solved.nativeChecked;externalChecked+=solved.externalChecked;
+            if(result.status==="unknown"&&solver!=="z3"){
+              const proof=await relativeGoalEvidence(oldExecution,newExecution,proofGoal,proofKey,executions());
+              nativeChecked+=proof.checked;
+              if(proof.result)return {result:proof.result,backend:"native"};
+            }
+            return {...solved,result};
+          }
+          // Only actual established conjuncts may reduce the obligation.
+          // Keep the original domain and definedness demand, including
+          // any syntactically mentioned before.result.
+          const residual=view.post.terms.length>1?view.post.terms.filter(term=>!facts.has(semanticInterfaceView([term]).key)):undefined;
+          let solved;
+          if(!result&&residual?.length&&residual.length<view.post.terms.length){
+            const remaining=view.contract?contractGoalTerms(residual,false):residual;
+            const reduced={...goal,ensures:remaining,graph:encodeNativeExpressionGraph([goal.when,...remaining])};
+            solved=await attempt(reduced,goalKey(left,right,reduced),false);
+            if(solved.result.status==="unreachable")throw new Error("Goal facts contradict residual domain");
+            if(solved.result.status!=="unknown"){
+              semanticResidual++;semanticClausesReused+=view.post.terms.length-residual.length;
+              if(solved.result.status==="proven"){
+                const residualView=semanticPropertyView(residual);
+                // The exact projected conjunction entails each original
+                // residual term, even if a smaller normalization budget
+                // or another Boolean reduction changes its own view.
+                const establishedKeys=[...new Set([...residualView.clauses,
+                  ...residual.map(term=>semanticInterfaceView([term]).key)])];
+                retainGoal({...view,post:{...residualView,clauses:establishedKeys}},solved.backend,true);
+                const combined=semanticFactBackend(facts,view.post);
+                if(!combined)throw new Error("Incomplete semantic goal composition");
+                result={status:"proven",method:"semantic-goal-composition",proofBackend:combined,semanticProofReuse:true};
+                retainGoal(view,combined,true);
+              }else{
+                result={...solved.result,proofBackend:solved.backend};
+                delete result.certificate;
+                persistent.remember(solved.backend,key,result);
+              }
+            }
+          }
+          if(!result){
+            solved=await attempt(goal,key,true);
+            result={...solved.result,proofBackend:solved.backend};
+            if(solved.persistentHit&&!solved.nativeChecked){checked--;reused++;}
+            if(!solved.persistentHit&&!solved.published)persistent.remember(solved.backend,key,result);
+            if(result.status==="proven")retainGoal(view,solved.backend,true);
+          }
         }
       }
       const {arguments:args,certificate,...evidence}=result;
@@ -2857,11 +4317,22 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
       expensive:({key,left,right,goal})=>!behaviorCache.has(key)&&
         (costly(a.byExecution.get(left),[goal.when,...goal.ensures])||costly(b.byExecution.get(right))),
       execute:verifyOne,flush:()=>persistent.flush()});
+    // Families and raw source evidence share the same resident budget.
+    // A fully reused goal does not publish a duplicate durable raw row.
+    // Exact goal cache hits may be the only available evidence when a
+    // contract is checked immediately afterwards in the same transaction.
+    for(const {goal,left,right,backend} of deferred){
+      const view=semanticGoalView(a,b,left,right,goal);
+      if(view.contract)retainGoal(view,backend,false);
+    }
+    for(const [family,{facts}] of families)if(facts.size)nextCache.set(family,{
+      status:"proven",semanticGoalFacts:true,facts:[...facts].slice(0,512)});
     retainRelations(nextCache);
     return {schema:"gs-code/native-task-goals-v1",baseline:before.semanticHash,candidate:after.semanticHash,
       goalsHash:task.goalsHash,definitionReused,
       status:results.some(g=>g.status==="failed")?"failed":results.every(g=>g.status==="proven")?"proven":"not-established",
-      checked,reused,nativeChecked,externalChecked,constructionChecked,...await persistent.finish(),goals:results,
+      checked,reused,nativeChecked,externalChecked,constructionChecked,semanticReused,semanticResidual,semanticClausesReused,
+      universalChecked,universalReused,universalFallback,...await persistent.finish(),goals:results,
       scope:"Independent typed predicates on existing pure scalar functions. Baseline domain restricts to previously defined inputs; inputs domain checks all inputs satisfying when. Candidate definedness is required; before.result also requires baseline definedness."};
   }
   async function compareBehavior(before,after,intendedChanges){
@@ -2872,7 +4343,7 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
     let functions;
     const executions=()=>functions??=new Map([...a.byExecution,...b.byExecution]);
     const results=[],nextCache=new Map(),roots=new Set(),persistent=relationPersistence("behavior");
-    let identical=0,checked=0,reused=0,nativeChecked=0,externalChecked=0,forwardingCanonicalized=0,forwardingEquivalent=0,computationEquivalent=0,constructionChecked=0;
+    let identical=0,checked=0,reused=0,nativeChecked=0,externalChecked=0,forwardingCanonicalized=0,forwardingEquivalent=0,computationEquivalent=0,semanticEquivalent=0,constructionChecked=0;
     const tasks=[];
     for(const old of before.functions){
       const current=b.source.get(old.name);
@@ -2902,6 +4373,13 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
           comparisonHash:key,computationHash,certificateAvailable:true});
         continue;
       }
+      const semanticExecutionHash=computationIdentity&&sharedSemanticExecution(a,b,left,right);
+      if(semanticExecutionHash){
+        semanticEquivalent++;
+        results.push({name:old.name,...intent,status:"preserved",method:"semantic-execution-identity",
+          comparisonHash:key,semanticExecutionHash,certificateAvailable:true});
+        continue;
+      }
       const i=results.length;results.push(undefined);
       tasks.push({i,old,current,p,q,left,right,key,intent});
     }
@@ -2913,13 +4391,33 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
       if(result)reused++;
       else{
         checked++;
-        result=!p.hasCalls&&!q.hasCalls?constructTextBehavior(oldExecution,newExecution):undefined;
+        result=!p.hasCalls&&!q.hasCalls?
+          constructCollectionBehavior(oldExecution,newExecution)??constructTextBehavior(oldExecution,newExecution):undefined;
+        // Reuse the exact categorical contract quotient for relational
+        // behavior: on each previously admitted input, the candidate must
+        // admit it too and produce the identical value. This is a proof
+        // across all equality classes, not a finite sample of strings.
+        if(!result&&!p.hasCalls&&!q.hasCalls){
+          const relation=constructCategoricalProof({
+            execution:oldExecution,
+            ensures:[...newExecution.requires,{op:"eq",type:"bool",args:[
+              {op:"var",name:"result",type:oldExecution.resultType},newExecution.body]}],
+            hasCalls:false,proofHash:key
+          },executions());
+          if(relation){
+            const evidence={method:"categorical-equality-quotient",
+              quotientCells:relation.quotientCells,examinedCells:relation.examinedCells};
+            if(relation.status==="proven")result={status:"preserved",...evidence};
+            else if(relation.status==="failed")result={status:"changed",arguments:relation.counterexample.arguments,...evidence};
+            else if(relation.status==="unreachable")result={status:"unreachable",reason:relation.reason,...evidence};
+          }
+        }
         if(result){constructionChecked++;persistent.remember("native",key,result);}
         else{
           const solved=await solveRelation(oldExecution.parameters,algebra=>
             compareExecutionWith(algebra,oldExecution,newExecution,executions(),key),
             fresh=>persistent.lookup("z3",key,witness,fresh),true,["behavior",key],
-            result=>persistent.publishExternal(key,result));
+            result=>persistent.publishExternal(key,result),()=>executionBehavior(oldExecution,newExecution,executions()));
           result=solved.result;nativeChecked+=solved.nativeChecked;externalChecked+=solved.externalChecked;
           if(solved.persistentHit&&!solved.nativeChecked){checked--;reused++;}
           if(!solved.persistentHit&&!solved.published)persistent.remember(solved.backend,key,result);
@@ -2958,7 +4456,7 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
     const unexpected=intendedChanges===undefined?undefined:changed.filter(f=>!f.intended).length;
     return {schema:"gs-code/native-behavior-impact-v1",baseline:before.semanticHash,candidate:after.semanticHash,
       status:changed.length?"changed":unresolved.length?"not-established":"preserved",
-      identical,checked,reused,nativeChecked,externalChecked,constructionChecked,forwardingCanonicalized,forwardingEquivalent,computationEquivalent,...await persistent.finish(),changed:changed.length,
+      identical,checked,reused,nativeChecked,externalChecked,constructionChecked,forwardingCanonicalized,forwardingEquivalent,computationEquivalent,semanticEquivalent,...await persistent.finish(),changed:changed.length,
       preserved:results.filter(f=>f.status==="preserved").length,unresolved:unresolved.length,added:results.filter(f=>f.status==="added").length,
       ...(unexpected!==undefined?{unexpectedChanges:unexpected}:{}),functions:results,
       scope:"Return values and definedness on previously defined inputs of existing pure functions. Typed computation identities include collection steps. General symbolic comparison covers the supported scalar fragment."};
@@ -2968,6 +4466,302 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
     const next=new Map(),byFunction=new Map(),writes=new Map(),established=new Map(),composedNext=new Map();
     let checked=0,reused=0,nativeChecked=0,externalChecked=0,nativeUndecided=0,persistentHits=0,persistentMisses=0,persistentInvalid=0,persistentWrites=0;
     let compositionChecked=0,compositionReused=0,compositionFallback=0,constructionChecked=0;
+    // Property evidence is keyed by exact executable semantics, not by
+    // an aggregate postcondition list. The existing cache owns its lifetime.
+    const propertyKnown=new Map(),propertyLoaded=new Set(),propertyWrites=new Map(),deferredPropertyFacts=[];
+    let previousPropertyPlans,propertyChecked=0,propertyReused=0,propertyWitnessed=0,semanticReused=0,
+      propertyCompositionChecked=0,propertyCompositionReused=0,
+      propertyPersistentHits=0,propertyPersistentWrites=0,propertyPersistentInvalid=0;
+    function addPropertyFact(facts,key,backend){
+      if(!facts.has(key)||backend==="native")facts.set(key,backend);
+    }
+    function semanticFamily(p,executions=prepared.byExecution){
+      return semanticExecutionIdentity(p.executionHash,executions);
+    }
+    function factKeys(p,properties,complete=false){
+      const plan=semanticPropertyPlan(p),keys=new Set();
+      if(!plan)return keys;
+      function include(view){
+        if(!view)return;
+        keys.add(view.whole);for(const key of view.clauses)keys.add(key);
+      }
+      if(complete)include(plan.whole);
+      for(const property of properties)include(plan.properties.get(property.key));
+      return keys;
+    }
+    function familyFacts(family){
+      if(!propertyKnown.has(family)){
+        const retained=behaviorCache.get(family)?.result;
+        propertyKnown.set(family,new Map(retained?.semanticGoalFacts?retained.facts:[]));
+      }
+      return propertyKnown.get(family);
+    }
+    function propertyFactsFor(p){
+      const plan=semanticPropertyPlan(p);
+      if(!plan)return new Map();
+      // Exact cache hits need no semantic normalization unless another
+      // obligation actually requests facts in this pass.
+      for(const [old,properties,backend,complete] of deferredPropertyFacts)
+        recordPropertyFacts(old,properties,backend,false,complete);
+      deferredPropertyFacts.length=0;
+      const family=semanticFamily(p),facts=familyFacts(family);
+      if(!propertyLoaded.has(family)){
+        propertyLoaded.add(family);
+        if(!previousPropertyPlans){
+          previousPropertyPlans=new Map();
+          const oldExecutions=new Map([...plans.values()].map(old=>[old.executionHash,old.execution]));
+          for(const old of plans.values()){
+            const result=cache.get(old.proofHash);
+            if(!result||!(result.status==="proven"||result.properties?.some(x=>x.status==="proven")))continue;
+            const identity=semanticFamily(old,oldExecutions);
+            if(!previousPropertyPlans.has(identity))previousPropertyPlans.set(identity,[]);
+            previousPropertyPlans.get(identity).push(old);
+          }
+        }
+        for(const old of previousPropertyPlans.get(family)??[]){
+          const result=cache.get(old.proofHash);
+          if(result?.status==="proven"){
+            for(const key of factKeys(old,propertyObservations(old)??[],true))
+              addPropertyFact(facts,key,result.proofBackend??primary);
+          }else for(const property of result?.properties??[]){
+            if(property.status==="proven")for(const key of factKeys(old,[property]))
+              addPropertyFact(facts,key,property.proofBackend??primary);
+          }
+        }
+        for(const [backend,disk] of disks){
+          try{
+            const entry=disk.readProperties(family);
+            if(entry.status==="hit"){
+              propertyPersistentHits++;
+              for(const key of entry.result.facts)addPropertyFact(facts,key,backend);
+            }else if(entry.status==="invalid")propertyPersistentInvalid++;
+          }catch(error){disableDisk(backend,error);}
+        }
+      }
+      const known=new Map(),whole=semanticFactBackend(facts,plan.whole);
+      for(const property of plan.observations){
+        const backend=semanticFactBackend(facts,plan.properties.get(property.key))??whole;
+        if(backend)known.set(property.key,backend);
+      }
+      return known;
+    }
+    function retainPropertyFacts(p,properties,backend,persist=true,complete=false){
+      if(!properties.length)return;
+      if(!persist&&!semanticPropertyPlans.has(p)){
+        deferredPropertyFacts.push([p,properties,backend,complete]);return;
+      }
+      recordPropertyFacts(p,properties,backend,persist,complete);
+    }
+    function recordPropertyFacts(p,properties,backend,persist,complete){
+      const keys=factKeys(p,properties,complete);
+      if(!keys.size)return;
+      const family=semanticFamily(p),facts=familyFacts(family);
+      for(const key of keys)addPropertyFact(facts,key,backend);
+      if(!persist||!disks.has(backend))return;
+      if(!propertyWrites.has(backend))propertyWrites.set(backend,new Map());
+      const rows=propertyWrites.get(backend);
+      if(!rows.has(family))rows.set(family,new Set());
+      for(const key of keys)rows.get(family).add(key);
+    }
+    // Whole contracts and projected property groups use one native proof
+    // pipeline. Only the requested observation list and accounting differ.
+    async function nativeContractAttempt(p,fn,{certificates=false}={}){
+      let result=constructFiniteMembershipProof(p)??constructPureProof(p)??
+        constructTotalObservationProof(p,prepared.byExecution)??
+        constructCollectionProof(p,fn,prepared,established)??
+        constructClosedValueProof(p,prepared.byExecution)??constructCategoricalProof(p,prepared.byExecution);
+      const constructed=!!result;
+      const calleesUnconditional=root=>{
+        const seen=new Set(),visited=new Set(),stack=[root];
+        while(stack.length){
+          const node=stack.pop();if(!node||visited.has(node))continue;visited.add(node);
+          if(node.op==="call"){
+            const callee=prepared.byExecution.get(node.callee);
+            if(!callee)return false;
+            if(callee.requires?.length)return false;
+            if(!seen.has(node.callee)){seen.add(node.callee);stack.push(callee.body);}
+          }
+          if(node.args)for(const a of node.args)stack.push(a);
+        }
+        return true;
+      };
+      if(!result&&!p.ensures.length&&(!p.hasCalls||calleesUnconditional(p.execution.body))){
+        if(!p.execution.requires.length)result={postconditions:0,status:"unchecked",proofBackend:"native"};
+        else{
+          try{
+            const alg=nativeAlgebra(p.execution.parameters,{certificates});
+            const env=new Map(p.execution.parameters.map(x=>[x.name,alg.variable(x.type,x.name)]));
+            const reqs=p.execution.requires.map(r=>lower(alg,r,env,prepared.byExecution,new Map()).value);
+            const sat=await alg.solve(reqs.length===1?reqs[0]:alg.and(...reqs));
+            if(sat.status==="sat")result={postconditions:0,status:"unchecked",proofBackend:"native"};
+          }catch(error){if(!(error instanceof LinearUndecided)&&!(error instanceof NativeTheoryUndecided))throw error;}
+        }
+      }
+      if(!result){
+        try{result=await proveWith(nativeAlgebra(p.execution.parameters,{certificates}),p,prepared.byExecution);}
+        catch(error){
+          if(error instanceof NativeTheoryUndecided)result={postconditions:p.ensures.length,...theoryUnknown(error)};
+          else if(error instanceof LinearUndecided)result={postconditions:p.ensures.length,status:"unknown",reason:error.message};
+          else throw error;
+        }
+      }
+      if(result.status==="unknown")result=executionContract(p,prepared.byExecution)??result;
+      return {result,constructed};
+    }
+    async function provePropertyGroup(p,properties,fn){
+      const q=propertyObligation(p,properties);
+      // A projected observation can itself be proved using just the
+      // established premises of the callees, without expanding bodies.
+      const plan=compositionPlan(fn,q,established,prepared,compositionPlans);
+      let theorem=plan&&localComposition(plan);
+      if(plan&&!theorem){
+        const disk=disks.get(primary);
+        if(disk)try{
+          const entry=disk.read(plan.hash);
+          if(entry.status==="hit"){
+            retainComposition(plan,entry.result);
+            theorem=localComposition(plan);
+          }else if(entry.status==="invalid")persistentInvalid++;
+        }catch(error){disableDisk(primary,error);}
+      }
+      if(theorem){
+        propertyCompositionReused++;
+        return {...theorem,proofBackend:plan.usesExternal?"z3":theorem.proofBackend};
+      }
+      propertyChecked++;
+      if(plan){
+        propertyCompositionChecked++;
+        try{
+          if(solver==="z3"){
+            proofParameterLayout(plan.parameters);
+            theorem=await proveComposition(z3Algebra(await context(),plan.parameters,timeoutMs),plan,{refine:false});
+          }else theorem=constructForwardingProof(plan)??await proveComposition(nativeAlgebra(plan.parameters),plan);
+        }catch(error){if(!(error instanceof LinearUndecided)&&!(error instanceof NativeTheoryUndecided))throw error;}
+        if(theorem){
+          theorem={...theorem,proofBackend:primary};
+          remember(primary,{proofHash:plan.hash},retainComposition(plan,theorem));
+          return {...theorem,proofBackend:plan.usesExternal?"z3":theorem.proofBackend};
+        }
+      }
+      let result;
+      if(solver!=="z3"){
+        ({result}=await nativeContractAttempt(q,fn));
+        result={...result,proofBackend:result.proofBackend??"native"};
+      }
+      if(solver==="z3"||solver==="auto"&&result.status==="unknown"&&!result.theoryUnsupported){
+        try{
+          proofParameterLayout(q.execution.parameters);
+          const active=await context();
+          if(active){
+            const proved=await proveWith(z3Algebra(active,q.execution.parameters,timeoutMs),q,prepared.byExecution);
+            result={...proved,proofBackend:"z3"};
+            // Establish the correct cache namespace before retaining facts.
+            if(proved.status==="proven")diskFor("z3");
+          }
+        }catch(error){
+          if(!(error instanceof NativeTheoryUndecided)&&!(error instanceof LinearUndecided))throw error;
+          result={status:"unknown",reason:error.message};
+        }
+      }
+      return result??{status:"unknown",reason:"No available property proof backend"};
+    }
+    async function isolateProperties(p,fn,result,{persist=true,search=true}={}){
+      const observations=propertyObservations(p);
+      if(!observations?.length||result.status==="unreachable"||result.status==="unchecked")return result;
+      // Store one semantic family even for a single established property:
+      // its source-specific obligation cannot serve an equivalent rewrite.
+      if(result.status==="proven"){
+        retainPropertyFacts(p,observations,result.proofBackend??primary,persist,true);
+        if(observations.length>1){
+          return {...result,properties:observations.map(({key,postconditions})=>({
+            key,postconditions,status:"proven",proofBackend:result.proofBackend??primary
+          }))};
+        }
+        return result;
+      }
+      const known=propertyFactsFor(p),states=new Map();
+      for(const property of observations){
+        const backend=known.get(property.key);
+        if(backend){
+          states.set(property.key,{status:"proven",proofBackend:backend});
+          propertyReused++;
+        }
+      }
+      let aggregate=result,callSafetyFailure;
+      const propertyCounterexamples=[];
+      function refute(counterexample,properties){
+        const violated=violatedProperties(p,properties,counterexample);
+        if(violated.some(property=>states.get(property.key)?.status==="proven"))
+          throw new Error("Independent property evidence contradicts an executable counterexample");
+        const newlyFailed=violated.filter(property=>!states.has(property.key));
+        const callFailure=counterexample.failure==="call-precondition";
+        if(!newlyFailed.length&&(!callFailure||callSafetyFailure!==undefined))return;
+        // Reference zero is the primary report witness; positive numbers
+        // refer to the additional, independently replayable witnesses.
+        let index=0;
+        if(counterexample!==aggregate.counterexample){
+          propertyCounterexamples.push(counterexample);index=propertyCounterexamples.length;
+        }
+        if(callFailure&&callSafetyFailure===undefined)callSafetyFailure=index;
+        for(const property of newlyFailed){
+          states.set(property.key,{status:"failed",witness:index});propertyWitnessed++;
+        }
+      }
+      if(result.counterexample)refute(result.counterexample,observations);
+      const pending=observations.filter(property=>!states.has(property.key));
+      // Try the whole remaining conjunction before splitting. One bad
+      // observation normally leaves one group to prove, not N searches.
+      const groups=search&&pending.length&&observations.length>1?[pending]:[];
+      let effort=0;
+      while(groups.length&&effort++<24){
+        const group=groups.pop().filter(property=>!states.has(property.key));
+        if(!group.length)continue;
+        const proof=await provePropertyGroup(p,group,fn);
+        if(proof.status==="proven"){
+          const backend=proof.proofBackend??primary;
+          for(const property of group)states.set(property.key,{status:"proven",proofBackend:backend});
+          retainPropertyFacts(p,group,backend,persist);
+        }else if(proof.status==="failed"){
+          const evidence=proof.counterexample;
+          const witnessAll=witness({...p.execution,ensures:p.ensures},propertyWitnessValues(p,evidence),prepared.byExecution);
+          if(aggregate.status==="unknown")aggregate={postconditions:p.ensures.length,status:"failed",
+            counterexample:witnessAll,proofBackend:proof.proofBackend??primary,proofMethod:"independent-property-composition"};
+          refute(witnessAll,observations);
+          const remaining=group.filter(property=>!states.has(property.key));
+          if(remaining.length&&remaining.length<group.length)groups.push(remaining);
+        }else if(proof.status==="unreachable"){
+          if(aggregate.counterexample||[...states.values()].some(x=>x.status==="proven"))
+            throw new Error("Independent domain proof contradicts admitted contract evidence");
+          return {postconditions:p.ensures.length,status:"unreachable",reason:proof.reason??"Preconditions admit no input",
+            proofBackend:proof.proofBackend??primary};
+        }else if(group.length>1){
+          const middle=Math.ceil(group.length/2);
+          groups.push(group.slice(middle),group.slice(0,middle));
+        }
+      }
+      const properties=observations.map(({key,postconditions})=>({key,postconditions,...(states.get(key)??{status:"unknown"})}));
+      const proven=properties.filter(x=>x.status==="proven");
+      if(proven.length===properties.length&&aggregate.status==="unknown"){
+        aggregate={postconditions:p.ensures.length,status:"proven",proofMethod:"independent-property-composition",
+          proofBackend:proven.some(x=>x.proofBackend==="z3")?"z3":"native",...(p.hasCalls?{callSafety:"proven"}:{})};
+      }
+      return {...aggregate,properties,
+        ...(proven.some(property=>property.proofBackend==="z3")?{proofBackend:"z3"}:{}),
+        ...(propertyCounterexamples.length?{propertyCounterexamples}:{}),
+        ...(callSafetyFailure!==undefined?{independentCallSafety:"failed",callSafetyWitness:callSafetyFailure}:
+          proven.length||!p.hasCalls&&aggregate.counterexample?{independentCallSafety:"proven"}:{})};
+    }
+    function componentEvidence(p,result){
+      if(establishedCallSafety(result))return result;
+      const facts=result.properties?.filter(property=>property.status==="proven")??[];
+      // A real admitted witness of a call-free body also establishes
+      // feasibility and call safety, but supplies no false output claim.
+      if(result.independentCallSafety==="failed"||
+        !facts.length&&(p.hasCalls||!result.counterexample||result.counterexample.failure))return;
+      return {status:"unchecked",postconditions:0,callSafety:"proven",
+        proofBackend:facts.some(property=>property.proofBackend==="z3")?"z3":"native",
+        propertyKeys:facts.map(property=>property.key)};
+    }
     function lookup(backend,fn,p,plan,fresh=false){
       const disk=diskFor(backend);
       if(!disk)return undefined;
@@ -2982,65 +4776,92 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
           }catch{persistentInvalid++;}
         }else if(loaded.status==="invalid")persistentInvalid++;
         if(plan){
-          const entry=disk.read(plan.hash,{fresh}),theorem=entry.result;
-          if(entry.status==="hit"&&theorem.status==="proven"&&
-            ["contract-composition","contract-forwarding"].includes(theorem.proofMethod)&&theorem.obligationHash===plan.hash&&
-            theorem.postconditions===p.ensures.length&&theorem.callSafety==="proven"){
-            persistentHits++;
-            return {theorem:{...theorem,proofBackend:backend}};
+          const entry=disk.read(plan.hash,{fresh});
+          if(entry.status==="hit"){
+            retainComposition(plan,entry.result);
+            const theorem=localComposition(plan);
+            if(theorem){persistentHits++;return {theorem:{...theorem,proofBackend:backend}};}
           }
-          if(entry.status!=="miss")persistentInvalid++;
+          if(entry.status==="invalid")persistentInvalid++;
         }
         if(loaded.status!=="invalid")persistentMisses++;
       }catch(error){disableDisk(backend,error);}
     }
     function remember(backend,p,result){
-      if(!disks.has(backend)||!["proven","failed","unreachable"].includes(result.status))return;
+      if(!disks.has(backend)||!cacheableContractEvidence(result))return;
       if(!writes.has(backend))writes.set(backend,new Map());
       writes.get(backend).set(p.proofHash,result);
     }
     function publishExternal(key,result){
       const disk=disks.get("z3");
-      if(disk&&result&&["proven","failed","unreachable"].includes(result.status))
+      if(disk&&cacheableContractEvidence(result))
         try{persistentWrites+=disk.write(new Map([[key,result]]));}catch(error){disableDisk("z3",error);}
     }
     function freshTheorem(plan,p){
       const disk=disks.get("z3");
       if(!disk)return;
       try{
-        const entry=disk.read(plan.hash,{fresh:true}),theorem=entry.result;
-        if(entry.status==="hit"&&theorem.status==="proven"&&
-          ["contract-composition","contract-forwarding"].includes(theorem.proofMethod)&&theorem.obligationHash===plan.hash&&
-          theorem.postconditions===p.ensures.length&&theorem.callSafety==="proven"){
-          persistentHits++;return {...theorem,proofBackend:"z3"};
+        const entry=disk.read(plan.hash,{fresh:true});
+        if(entry.status==="hit"){
+          retainComposition(plan,entry.result);
+          const theorem=localComposition(plan);
+          if(theorem){persistentHits++;return {...theorem,proofBackend:"z3"};}
         }
-        if(entry.status!=="miss")persistentInvalid++;
+        if(entry.status==="invalid")persistentInvalid++;
       }catch(error){disableDisk("z3",error);}
     }
     async function flush(){
-      if(writes.size)await publish(()=>{
+      if(writes.size||propertyWrites.size)await publish(()=>{
         for(const [backend,entries] of writes){
           const disk=disks.get(backend);
           if(disk)try{persistentWrites+=disk.write(entries);}catch(error){disableDisk(backend,error);}
         }
+        for(const [backend,entries] of propertyWrites){
+          const disk=disks.get(backend);
+          if(disk)try{propertyPersistentWrites+=disk.writeProperties(entries);}catch(error){disableDisk(backend,error);}
+        }
       });
-      writes.clear();
+      writes.clear();propertyWrites.clear();
+    }
+    function retainComposition(plan,result){
+      const merged=mergeCompositionCores(plan.hash,result,composedNext.get(plan.hash),composedCache.get(plan.hash));
+      if(merged)composedNext.set(plan.hash,merged);
+      return merged;
+    }
+    function localComposition(plan){
+      return [composedNext.get(plan.hash),composedCache.get(plan.hash)].flatMap(compositionCandidates)
+        .find(result=>matchesComposition(result,plan));
     }
     async function checkOne(name,p,reserved=false){
       const fn=prepared.source.get(name);
       let result=next.get(p.proofHash)??cache.get(p.proofHash),shown,plan,diskTheorem;
       if(!result){
         plan=compositionPlan(fn,p,established,prepared,compositionPlans);
-        const local=plan&&(composedNext.get(plan.hash)??composedCache.get(plan.hash));
+        const local=plan&&localComposition(plan);
         if(!local){
           const hit=lookup(primary,fn,p,plan);
           if(hit)({result,shown,theorem:diskTheorem}=hit);
         }
       }
-      let newComposition=false;
+      let newComposition=false,newPropertyProof=false,partitioned=false,projectedAttempt;
+      // Preserve the exact and conditional theorem fast paths. A new
+      // proof search is unnecessary when the current semantic family
+      // already establishes every required observation.
+      if(!result&&!(plan&&(localComposition(plan)??diskTheorem))){
+        const observations=propertyObservations(p);
+        if(observations?.length){
+          const known=propertyFactsFor(p);
+          if(observations.every(property=>known.has(property.key))){
+            result=await isolateProperties(p,fn,{postconditions:p.ensures.length,status:"unknown"},
+              {persist:false,search:false});
+            if(result.status==="proven"){result={...result,semanticProofReuse:true};partitioned=true;semanticReused++;}
+            else result=undefined;
+          }
+        }
+      }
       if(!result){
         if(plan){
-          let theorem=composedNext.get(plan.hash)??composedCache.get(plan.hash)??diskTheorem;
+          let theorem=localComposition(plan)??diskTheorem;
           if(theorem)compositionReused++;
           else{
             let externalShared=false,externalPublished=false;
@@ -3060,9 +4881,9 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
                 proofParameterLayout(plan.parameters);
                 const solved=await externalWork(["composition",plan.hash],()=>freshTheorem(plan,p),async()=>{
                   externalChecked++;
-                  const result=await proveComposition(z3Algebra(await context(),plan.parameters,timeoutMs),plan);
+                  const result=await proveComposition(z3Algebra(await context(),plan.parameters,timeoutMs),plan,{refine:false});
                   return result?{...result,proofBackend:"z3"}:undefined;
-                },result=>publishExternal(plan.hash,result));
+                },result=>publishExternal(plan.hash,retainComposition(plan,result)));
                 theorem=solved.value;externalShared=solved.hit;externalPublished=solved.published;
                 if(externalShared){compositionChecked--;compositionReused++;}
               }catch(error){if(!(error instanceof NativeTheoryUndecided))throw error;}
@@ -3072,34 +4893,41 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
               newComposition=!externalShared;
               // Persist one conditional theorem, not a duplicate for every
               // concrete implementation satisfying its premises.
-              if(!externalShared&&!externalPublished)remember(primary,{proofHash:plan.hash},theorem);
+              if(!externalShared&&!externalPublished)remember(primary,{proofHash:plan.hash},retainComposition(plan,theorem));
             }else compositionFallback++;
           }
           if(theorem){
-            composedNext.set(plan.hash,theorem);
+            retainComposition(plan,theorem);
             // The conditional theorem is reusable, but the resulting concrete
             // guarantee also inherits the backend provenance of its premises.
-            result={...theorem,proofBackend:plan.usesExternal?"z3":theorem.proofBackend};
+            result={...theorem,availablePremises:plan.premises.length,proofBackend:plan.usesExternal?"z3":theorem.proofBackend};
           }
         }
       }
-      if(result){if(newComposition)checked++;else reused++;}
+      if(!result&&p.ensures.length){
+        const observations=propertyObservations(p);
+        if(observations?.length){
+          const known=propertyFactsFor(p);
+          if(observations.some(property=>known.has(property.key))){
+            const before=propertyChecked;
+            const projected=await isolateProperties(p,fn,{postconditions:p.ensures.length,status:"unknown"});
+            if(projected.status!=="unknown"){
+              result=projected;partitioned=true;newPropertyProof=propertyChecked!==before;
+              remember(result.proofBackend??primary,p,result);
+            }else projectedAttempt=projected;
+          }
+        }
+      }
+      const newEvidence=!result||newComposition||newPropertyProof;
+      if(result){if(newComposition||newPropertyProof)checked++;else reused++;}
       else{
         checked++;
         if(!p.ensures.length&&!p.hasCalls)result={postconditions:0,status:"unchecked",reason:"No declared postcondition"};
         else{
           if(solver!=="z3"){
-            result=constructFiniteMembershipProof(p)??constructPureProof(p)??constructTotalObservationProof(p,prepared.byExecution)??constructCollectionProof(p,fn,prepared,established)??constructClosedValueProof(p,prepared.byExecution);
-            if(result)constructionChecked++;
-            else{
-              nativeChecked++;
-              try{result=await proveWith(nativeAlgebra(p.execution.parameters,{certificates:true}),p,prepared.byExecution);}
-              catch(error){
-                if(error instanceof NativeTheoryUndecided)result={postconditions:p.ensures.length,...theoryUnknown(error)};
-                else if(error instanceof LinearUndecided)result={postconditions:p.ensures.length,status:"unknown",reason:error.message};
-                else throw error;
-              }
-            }
+            const attempt=await nativeContractAttempt(p,fn,{certificates:true});
+            result=attempt.result;
+            if(attempt.constructed)constructionChecked++;else nativeChecked++;
             if(result.status==="unknown")nativeUndecided++;
             else{result={...result,proofBackend:result.proofBackend??"native"};remember(result.proofBackend,p,result);}
           }
@@ -3134,8 +4962,34 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
         }
         shown??=present(fn,p,result,prepared.source);
       }
+      if(!partitioned){
+        if(result.properties){
+          if(result.status==="proven")retainPropertyFacts(p,propertyObservations(p)??[],result.proofBackend??primary,false,true);
+          for(const property of result.properties)if(property.status==="proven"){
+            if(result.status!=="proven")retainPropertyFacts(p,[property],property.proofBackend??primary,false);
+            propertyReused++;
+          }
+        }else{
+          // The projected residual was already searched. If the ordinary
+          // aggregate route is also undecided, preserve its independent
+          // results without searching the same residual a second time.
+          const isolated=projectedAttempt&&result.status==="unknown"?
+            {...projectedAttempt,...result,properties:projectedAttempt.properties,
+              ...(projectedAttempt.independentCallSafety?{independentCallSafety:projectedAttempt.independentCallSafety}:{})}:
+            await isolateProperties(p,fn,result,{persist:newEvidence||result.status!=="proven",search:!projectedAttempt});
+          if(isolated!==result){
+            result=isolated;shown=undefined;
+            // A completely classified failure includes independently
+            // replayable refutations, not just the first failed conjunct.
+            // Retain it once, under the strongest backend provenance.
+            if(result.status==="failed"&&result.properties?.every(property=>property.status!=="unknown"))
+              remember(result.proofBackend??primary,p,result);
+          }
+        }
+      }
       if(result.status!=="unknown")next.set(p.proofHash,result);
-      if(result.status==="proven")established.set(name,result);
+      const premise=componentEvidence(p,result);
+      if(premise)established.set(name,premise);
       byFunction.set(name,shown??present(fn,p,result,prepared.source));
     }
     if(solver==="z3"&&sharedWork&&disks.has("z3")){
@@ -3202,19 +5056,25 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
     }
     const functions=program.functions.map(fn=>byFunction.get(fn.name));
     await flush();
+    // Contracts and independent input-domain goals share positive fact
+    // families in the existing bounded resident relation memo.
+    retainRelations(new Map([...propertyKnown].filter(([,facts])=>facts.size).map(([family,facts])=>
+      [family,{status:"proven",semanticGoalFacts:true,facts:[...facts].slice(0,512)}])));
     cache=next;contractBytes=0;for(const result of cache.values())contractBytes+=resultBytes(result);plans=prepared.next;
     const statuses=functions.map(f=>f.status);
     const status=statuses.includes("failed")||statuses.includes("unreachable")?"failed":
       statuses.includes("unknown")?"unknown":statuses.includes("unchecked")?"unchecked":"proven";
     return {schema:"gs-code/native-proof-v0",semanticHash:program.semanticHash,status,checked,reused,functions,
       solverInitialized:!!ctx,solver,nativeChecked,externalChecked,nativeUndecided,compositionChecked,compositionReused,compositionFallback,constructionChecked,
+      propertyChecked,propertyReused,propertyWitnessed,propertyCompositionChecked,propertyCompositionReused,semanticReused,
+      ...(proofCacheDir!==undefined?{propertyPersistent:{hits:propertyPersistentHits,writes:propertyPersistentWrites,invalid:propertyPersistentInvalid}}:{}),
       ...(externalUnavailable?{externalUnavailable}:{}),
       ...(proofCacheDir!==undefined?{persistent:{enabled:disks.size>0,hits:persistentHits,misses:persistentMisses,
         invalid:persistentInvalid,writes:persistentWrites,backends:[...disks.keys()],
         ...(diskErrors.size?{error:[...diskErrors].map(([name,message])=>name+": "+message).join("; ")}:{})}}:{}),
-      scope:"All admissible inputs of acyclic pure native int/bool expressions; declared postconditions and reachable call preconditions."};
+      scope:"Declared postconditions and reachable call preconditions over admitted pure expressions, including exact int/bool reasoning and finite text-equality quotients."};
   }
-  return {
+  const verifier={
     check(source){
       if(closed)return Promise.reject(new Error("Native verifier is closed"));
       const run=queue.then(()=>checkCoordinated(compileNative(source)));
@@ -3235,7 +5095,7 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
       let captured;
       try{captured=isCanonicalNativeProgram(input)?input:structuredClone(input);}
       catch(error){return Promise.reject(error);}
-      const run=queue.then(()=>{
+      const run=queue.then(async()=>{
         const prepared=prepare(validateNativeProgram(captured)),p=prepared.byName.get(name);
         if(!p)throw new Error("Unknown native function "+name);
         const local=cache.get(p.proofHash);
@@ -3248,9 +5108,52 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
               return {status:"available",certificate:entry.result.certificate};
           }catch(error){disableDisk("native",error);}
         }
+        // Semantic reuse avoids rebuilding source-specific refutations
+        // during ordinary verification. Explicit portable export can
+        // materialize the current obligation through the existing
+        // native certificate/knowledge route; never relabel an old cert.
+        if(local?.status==="proven"&&local.semanticProofReuse&&solver!=="z3"){
+          const report=await coordinatedPass("contract-certificate",p.proofHash,async()=>{
+            let result;
+            try{
+              result=constructFiniteMembershipProof(p)??constructTotalObservationProof(p,prepared.byExecution)??
+                await proveWith(nativeAlgebra(p.execution.parameters,{certificates:true}),p,prepared.byExecution);
+            }catch(error){
+              if(!(error instanceof LinearUndecided)&&!(error instanceof NativeTheoryUndecided))throw error;
+            }
+            if(result?.status==="failed"||result?.status==="unreachable")
+              throw new Error("Semantic evidence contradicts current certificate obligation");
+            if(result?.status==="proven"&&result.certificate){
+              const exact={...result,proofBackend:"native"};
+              if(cache.has(p.proofHash))contractBytes-=resultBytes(cache.get(p.proofHash));
+              cache.set(p.proofHash,exact);contractBytes+=resultBytes(exact);
+              const active=disks.get("native");
+              if(active)await publish(()=>{
+                try{active.write(new Map([[p.proofHash,exact]]));}catch(error){disableDisk("native",error);}
+              });
+              return {status:"available",certificate:structuredClone(exact.certificate)};
+            }
+            return {status:"not-available",obligationHash:p.proofHash};
+          });
+          return report.status==="available"?{status:report.status,certificate:report.certificate}:
+            {status:report.status,obligationHash:p.proofHash};
+        }
         return {status:"not-available",obligationHash:p.proofHash};
       });
       queue=run.catch(()=>{});return run;
+    },
+    // Internal lifecycle selection uses the same constructive equality
+    // as behavior comparison, not a solver's one-directional result.
+    // Both definedness and returned values must remain identical.
+    executionEquivalent(before,after,name){
+      if(closed)throw new Error("Native verifier is closed");
+      const a=prepare(validateNativeProgram(before)),b=prepare(validateNativeProgram(after));
+      const p=a.byName.get(name),q=b.byName.get(name);
+      if(!p||!q)return false;
+      if(p.executionHash===q.executionHash)return true;
+      if(!computationIdentity)return false;
+      const left=behaviorRepresentative(a,p.executionHash),right=behaviorRepresentative(b,q.executionHash);
+      return left===right||!!sharedSemanticExecution(a,b,left,right);
     },
     relationCertificate(before,after,selector,expectedKey){
       if(closed)return Promise.reject(new Error("Native verifier is closed"));
@@ -3260,10 +5163,10 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
         b=isCanonicalNativeProgram(after)?after:structuredClone(after);
         request=structuredClone(selector);
       }catch(error){return Promise.reject(error);}
-      const run=queue.then(()=>{
-        const old=validateNativeProgram(a),next=validateNativeProgram(b);
-        const spec=relationSpec(old,next,prepare(old),prepare(next),request,computationIdentity,expectedKey);
-        if(spec.identical||spec.computationHash)return {status:"available",certificate:identityEvidence(spec)};
+      const run=queue.then(async()=>{
+        const old=validateNativeProgram(a),next=validateNativeProgram(b),prior=prepare(old),current=prepare(next);
+        const spec=relationSpec(old,next,prior,current,request,computationIdentity,expectedKey);
+        if(spec.identical||spec.computationHash||spec.semanticExecutionHash)return {status:"available",certificate:identityEvidence(spec)};
         const local=behaviorCache.get(spec.key)?.result;
         if(local?.certificate)return {status:"available",certificate:structuredClone(local.certificate)};
         const disk=diskFor("native");
@@ -3271,6 +5174,47 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
           const entry=disk.readRelation(spec.kind,spec.key);
           if(entry.status==="hit"&&entry.result.certificate)return {status:"available",certificate:entry.result.certificate};
         }catch(error){disableDisk("native",error);}
+        if(spec.goal&&solver!=="z3"){
+          // Semantic goal evidence is a local authenticated theorem.
+          // A portable certificate must bind the current source goal,
+          // so materialize its exact derivation only on explicit export.
+          const report=await coordinatedPass("goal-certificate",spec.key,async()=>{
+            const view=semanticGoalView(prior,current,spec.left,spec.right,spec.goal);
+            const retained=behaviorCache.get(view.family)?.result,
+              facts=new Map(retained?.semanticGoalFacts?retained.facts:[]),
+              persistent=relationPersistence("goal");
+            if(!local?.semanticProofReuse){
+              persistent.lookupFacts(view.family,facts);
+              if(!semanticFactBackend(facts,view.post))return {status:"not-available"};
+            }
+            const functions=new Map([...prior.byExecution,...current.byExecution]);
+            let result;
+            try{
+              result=constructFiniteGoal(spec.old,spec.current,spec.goal,spec.key)??
+                await checkGoalWith(nativeAlgebra(spec.old.parameters,{certificates:true}),
+                  spec.old,spec.current,functions,spec.goal,spec.key);
+            }catch(error){
+              if(!(error instanceof LinearUndecided)&&!(error instanceof NativeTheoryUndecided))throw error;
+            }
+            if(!result||result.status==="unknown")
+              result=(await relativeGoalEvidence(spec.old,spec.current,spec.goal,spec.key,functions)).result??result;
+            if(result?.status==="failed"||result?.status==="unreachable")
+              throw new Error("Semantic goal evidence contradicts current certificate obligation");
+            if(result?.status==="proven"&&result.certificate){
+              const exact={...result,proofBackend:"native"};
+              // Replace the disposable source alias with the checked
+              // derivation. The family remains the only reusable fact row.
+              const previous=behaviorCache.get(spec.key);
+              if(previous){behaviorCacheBytes-=previous.bytes;behaviorCache.delete(spec.key);}
+              retainRelations(new Map([[spec.key,exact]]));
+              persistent.remember("native",spec.key,exact);
+              await persistent.flush();
+              return {status:"available",certificate:structuredClone(exact.certificate)};
+            }
+            return {status:"not-available"};
+          });
+          if(report.status==="available")return {status:report.status,certificate:report.certificate};
+        }
         return {status:"not-available",obligationHash:spec.key};
       });
       queue=run.catch(()=>{});return run;
@@ -3343,6 +5287,36 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
       return closing;
     }
   };
+  nativeFactReaders.set(verifier,input=>{
+    if(closed)return Promise.resolve(false);
+    let program;
+    try{program=validateNativeProgram(input);}catch(error){return Promise.reject(error);}
+    const run=queue.then(()=>{
+      const prepared=prepare(program);
+      for(const p of prepared.byName.values()){
+        const exact=cache.get(p.proofHash);
+        if(exact?.status==="proven"&&(exact.proofBackend??primary)==="native")continue;
+        const plan=semanticPropertyPlan(p);
+        if(!plan)return false;
+        const family=semanticExecutionIdentity(p.executionHash,prepared.byExecution),facts=new Map();
+        const retained=behaviorCache.get(family)?.result;
+        for(const [key,backend] of retained?.semanticGoalFacts?retained.facts:[])
+          if(backend==="native")facts.set(key,backend);
+        const established=()=>semanticFactBackend(facts,plan.whole)==="native"||
+          plan.observations.every(property=>semanticFactBackend(facts,plan.properties.get(property.key))==="native");
+        if(established())continue;
+        const disk=disks.get("native");
+        if(disk)try{
+          const entry=disk.readProperties(family);
+          if(entry.status==="hit")for(const key of entry.result.facts)facts.set(key,"native");
+        }catch(error){disableDisk("native",error);}
+        if(!established())return false;
+      }
+      return true;
+    });
+    queue=run.catch(()=>{});return run;
+  });
+  return verifier;
 }
 export async function verifyNative(source,options){
   const session=await createNativeVerifier(options);
