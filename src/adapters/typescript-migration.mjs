@@ -4339,6 +4339,24 @@ function context(sf){
           if(depth===0&&guardsOpen&&ts.isExpressionStatement(n)&&ts.isCallExpression(n.expression)&&hoistValidatorCall(n.expression,env)){
             continue;
           }
+          // Wave 41: post-early-return throwing guard: if (priorReturn) true else !cond
+          if(depth===0&&!guardsOpen&&records.length>0&&ts.isIfStatement(n)&&!n.elseStatement&&isSingleThrow(n.thenStatement,env)){
+            const allGuardReturns=records.every(r=>r.kind==="if"&&r.no.length===0&&returns(r.yes,null)!==null);
+            if(allGuardReturns){
+              const rawCond=expression(n.expression,env,scope);
+              const condition=rawCond.type==="text"
+                ?operation("ne",[operation("text_len",[rawCond],n.expression),integer(0n)],n.expression)
+                :rawCond.type==="int"
+                  ?operation("ne",[rawCond,integer(0n)],n.expression)
+                  :rawCond;
+              if(condition.type==="bool"){
+                let prior=records[0].condition;
+                for(let k=1;k<records.length;k++)prior=operation("or",[prior,records[k].condition],n);
+                guardReqs.push(operation("if",[prior,boolean(true),operation("not",[condition],n)],n));
+                continue;
+              }
+            }
+          }
           if(depth===0&&stmtIdx===statements.length-1&&!alwaysReturns&&records.length>0&&isSingleThrow(n,env)){
             const allGuardReturns=records.every(r=>r.kind==="if"&&r.no.length===0&&returns(r.yes,null)!==null);
             if(allGuardReturns){
