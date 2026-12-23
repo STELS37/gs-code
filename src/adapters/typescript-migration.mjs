@@ -4456,6 +4456,43 @@ function context(sf){
                   }
                 }catch{}
               }
+              // Wave 43: uninitialized `let x: T;` followed by early-return `if (cond) { x = e1; ... return ... }`
+              // and fallthrough assignment `x = e2;`
+              if(!ld.initializer&&ts.isIdentifier(ld.name)&&stmtIdx+2<statements.length&&
+                 ts.isIfStatement(statements[stmtIdx+1])&&!statements[stmtIdx+1].elseStatement&&
+                 ts.isExpressionStatement(statements[stmtIdx+2])&&ts.isBinaryExpression(statements[stmtIdx+2].expression)&&
+                 statements[stmtIdx+2].expression.operatorToken.kind===ts.SyntaxKind.EqualsToken&&
+                 ts.isIdentifier(statements[stmtIdx+2].expression.left)&&
+                 statements[stmtIdx+2].expression.left.text===ld.name.text){
+                const targetName=ld.name.text;
+                const ifNode=statements[stmtIdx+1];
+                const fallAssign=statements[stmtIdx+2].expression;
+                const thenStmts=ts.isBlock(ifNode.thenStatement)?[...ifNode.thenStatement.statements]:[ifNode.thenStatement];
+                if(thenStmts.length>=2&&ts.isExpressionStatement(thenStmts[0])&&ts.isBinaryExpression(thenStmts[0].expression)&&
+                   thenStmts[0].expression.operatorToken.kind===ts.SyntaxKind.EqualsToken&&
+                   ts.isIdentifier(thenStmts[0].expression.left)&&thenStmts[0].expression.left.text===targetName){
+                  try{
+                    const rawC=expression(ifNode.expression,env,scope);
+                    const condition=rawC.type==="text"?operation("ne",[operation("text_len",[rawC],ifNode.expression),integer(0n)],ifNode.expression)
+                      :rawC.type==="int"?operation("ne",[rawC,integer(0n)],ifNode.expression):rawC;
+                    if(condition.type==="bool"){
+                      const e1=expression(thenStmts[0].expression.right,env,scope);
+                      const e2=expression(fallAssign.right,env,scope);
+                      if(e1.type===e2.type&&(!ld.type||scalarCategory(bindings().getTypeFromTypeNode(ld.type))===e1.type)){
+                        const thenEnv=new Map(env);
+                        thenEnv.set(ld,e1);
+                        const yesRes=block(thenStmts.slice(1),thenEnv,mutable,depth+1);
+                        if(yesRes.alwaysReturns){
+                          records.push({kind:"if",condition,yes:yesRes.records,no:[],node:ifNode});
+                          env.set(ld,e2);
+                          stmtIdx+=2;
+                          continue;
+                        }
+                      }
+                    }
+                  }catch{}
+                }
+              }
             }
             for(const d of n.declarationList.declarations){
               scope.work(d);
