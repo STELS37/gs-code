@@ -4206,6 +4206,20 @@ function context(sf){
         }
         return false;
       };
+      const inlinePureCall=(node,allowWithRequires=false)=>mapNativeExpressionGraph([node],(e,ch)=>{
+        if(e.op==="call"&&byId.has(e.callee)){
+          const tpl=templates.get(byId.get(e.callee));
+          if(tpl&&(allowWithRequires||!tpl.requires?.length)&&tpl.body&&ch?.length===tpl.parameters.length){
+            let ok=true;
+            mapNativeExpressionGraph([tpl.body],sub=>{if(sub.op==="call"||sub.op==="iterate")ok=false;return sub;});
+            if(ok){
+              const pm=new Map(tpl.parameters.map((p,i)=>[p.native,ch[i]]));
+              return mapNativeExpressionGraph([tpl.body],(sub,sch)=>sub.op==="var"?(pm.get(sub.name)??sub):sch?{...sub,args:sch}:sub)[0];
+            }
+          }
+        }
+        return ch?{...e,args:ch}:e;
+      })[0];
       const hoistValidatorCall=(callNode,curEnv)=>{
         if(!ts.isIdentifier(callNode.expression)||callNode.questionDotToken||callNode.typeArguments?.length)return false;
         const sym=resolvedSymbol(callNode.expression,scope);
@@ -5053,7 +5067,7 @@ function context(sf){
             const names=new Map(slots.map((p,i)=>[p.native,"p"+i]));
             const parameters=slots.map(p=>({...p,native:names.get(p.native),source:inputs[p.sourceIndex].source}));
             const canonicalRequires=mapNativeExpressionGraph(guardReqs,(e,args)=>
-              e.op==="var"?{...e,name:names.get(e.name)}:args?{...e,args}:e);
+              e.op==="var"?{...e,name:names.get(e.name)}:args?{...e,args}:e).map(r=>inlinePureCall(r,true));
             const recordPaths=[...scope.recordPaths.values()].sort((a,b)=>
               a.sourceIndex-b.sourceIndex||comparePath(a.path,b.path));
             const vres={inputs,parameters,recordPaths,requires:canonicalRequires,dependencies:scope.dependencies};
@@ -5080,7 +5094,7 @@ function context(sf){
         e.op==="var"?{...e,name:slotNames.get(e.name)}:args?{...e,args}:e);
       const canonicalRequires=guardReqs.length
         ?mapNativeExpressionGraph(guardReqs,(e,args)=>
-          e.op==="var"?{...e,name:slotNames.get(e.name)}:args?{...e,args}:e)
+          e.op==="var"?{...e,name:slotNames.get(e.name)}:args?{...e,args}:e).map(r=>inlinePureCall(r,true))
         :[];
       const recordPaths=[...scope.recordPaths.values()].sort((a,b)=>
         a.sourceIndex-b.sourceIndex||comparePath(a.path,b.path));
