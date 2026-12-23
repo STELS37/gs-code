@@ -793,6 +793,42 @@ function context(sf){
       const op=getBinary().get(opKind);
       if(!op)reject("unsupported-binary-operator",n.operatorToken);
       if(["lt","lte","gt","gte","eq","ne"].includes(op)){
+        // Wave 7: exact zero-opcode lowering for s === s.trim() / s !== s.trim()
+        if(op==="eq"||op==="ne"){
+          const unwrapParen=node=>{
+            let u=node;
+            while(ts.isParenthesizedExpression(u))u=u.expression;
+            return u;
+          };
+          const unwrapTrim=node=>{
+            const u=unwrapParen(node);
+            if(ts.isCallExpression(u)&&!u.questionDotToken&&!u.typeArguments?.length&&u.arguments.length===0&&
+               ts.isPropertyAccessExpression(u.expression)&&!u.expression.questionDotToken&&u.expression.name.text==="trim"){
+              return unwrapParen(u.expression.expression);
+            }
+            return null;
+          };
+          const leftTrimRecv=unwrapTrim(n.left);
+          const rightTrimRecv=unwrapTrim(n.right);
+          const sameIdent=(a,b)=>a&&b&&ts.isIdentifier(a)&&ts.isIdentifier(b)&&a.text===b.text;
+          const trimTarget=(leftTrimRecv&&sameIdent(leftTrimRecv,unwrapParen(n.right)))?leftTrimRecv:
+            (rightTrimRecv&&sameIdent(rightTrimRecv,unwrapParen(n.left)))?rightTrimRecv:null;
+          if(trimTarget){
+            const target=next(trimTarget);
+            if(target.type==="text"){
+              const wsRanges=[
+                [9,13],[32,32],[160,160],[0x1680,0x1680],
+                [0x2000,0x200a],[0x2028,0x2029],[0x202f,0x202f],
+                [0x205f,0x205f],[0x3000,0x3000],[0xfeff,0xfeff]
+              ];
+              const tLen=operation("text_len",[target],n);
+              const firstWs=charInRangesExpr(operation("text_at",[target,integer(0n)],n),wsRanges,n);
+              const lastWs=charInRangesExpr(operation("text_at",[target,operation("sub",[tLen,integer(1n)],n)],n),wsRanges,n);
+              const hasEdgeWs=operation("and",[operation("gt",[tLen,integer(0n)],n),operation("or",[firstWs,lastWs],n)],n);
+              return op==="ne"?hasEdgeWs:operation("not",[hasEdgeWs],n);
+            }
+          }
+        }
         const tryLengthExpr=node=>{
           const u=ts.isParenthesizedExpression(node)?node.expression:node;
           if(ts.isPropertyAccessExpression(u)&&!u.questionDotToken&&u.name.text==="length"){
