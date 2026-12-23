@@ -31,7 +31,7 @@ fn ib_builtin(src:ints,p:int,l:int) -> int =
     (let t=ib_p3(src,p+5) in t==1815276 ? 2 : t==1913575 ? 3 : t==1913587 ? 4 : 1) :
   l==7&&a==1669737&&ib_p3(src,p+3)==1913074&&ints_get(src,p+6,-1)==101 ? 5 :
   a==825845&&ints_get(src,p+3,-1)==95 ?
-    (let t=ib_p3(src,p+4) in l==7&&t==1652577 ? 6 : l==6&&ib_p2(src,p+4)==14703 ? 7 : l==7&&t==1782899 ? 8 : l==7&&t==1881203 ? 9 : 1) :
+    (let t=ib_p3(src,p+4) in l==7&&t==1652577 ? 6 : l==6&&ib_p2(src,p+4)==14703 ? 7 : l==7&&t==1782899 ? 8 : l==7&&t==1881203 ? 9 : l==7&&t==1882104 ? 18 : l==7&&t==1914862 ? 19 : 1) :
   a==1979124&&ib_p2(src,p+3)==12276 ?
     (let t=ib_p3(src,p+5) in
       l==8&&t==1815276 ? 10 :
@@ -248,6 +248,8 @@ fn ib_emit_call_go(s:ints,argc:int,oc:int,vb:int) -> ints =
 fn ib_f255(s:ints,k:int,b:int) -> ints = ints_set(s,b+k,255);
 fn ib_neg1_go(s:ints,oc:int) -> ints = iterate(ib_f255,8,s,oc+3);
 fn ib_neg1(s:ints) -> ints = let oc=ib_g(s,8) in ib_neg1_go(ib_row_alloc(s,2,0,0,0,0),oc);
+fn ib_u32m_go(s:ints,oc:int) -> ints = iterate(ib_f255,4,s,oc+3);
+fn ib_u32m(s:ints) -> ints = let oc=ib_g(s,8) in ib_u32m_go(ib_row_alloc(s,2,0,0,0,0),oc);
 
 fn ib_emit_call(s:ints,ck:int,callee:int,argc:int) -> ints =
   let vsp=ib_g(s,14),vb=333000+vsp-argc,oc=ib_g(s,8) in
@@ -267,6 +269,16 @@ fn ib_emit_call(s:ints,ck:int,callee:int,argc:int) -> ints =
   ck>=6&&ck<=9 ? (argc!=2 ? ib_fail(s) :
     let t=ck==6 ? 36 : ck==7 ? 37 : ck==8 ? 38 : 27 in
     ib_row_alloc(ints_set(s,14,vsp-2),t,ib_g(s,vb),ib_g(s,vb+1),0,0)) :
+  ck==18 ? (argc!=2 ? ib_fail(s) :
+    let a0=ib_g(s,vb),a1=ib_g(s,vb+1),r0=ib_g(s,17)+1,r1=r0+1,
+        s1=ib_row_alloc(ints_set(s,14,vsp-2),37,a0,a1,0,0),
+        s2=ib_row_alloc(ints_set(s1,14,vsp-2),36,a0,a1,0,0) in
+    ib_row_alloc(ints_set(s2,14,vsp-2),4,r0,r1,0,0)) :
+  ck==19 ? (argc!=1 ? ib_fail(s) :
+    let a0=ib_g(s,vb),rm=ib_g(s,17)+1,ra=rm+1,
+        s1=ib_u32m(ints_set(s,14,vsp-1)),
+        s2=ib_row_alloc(ints_set(s1,14,vsp-1),36,a0,rm,0,0) in
+    ib_row_alloc(ints_set(s2,14,vsp-1),4,rm,ra,0,0)) :
   let t=ck==5 ? 61 : 19,sym=ib_g(s,316000+48*callee+7),a0=ib_g(s,vb) in
   ib_emit_call_go(ib_row_alloc(ints_set(s,14,vsp-argc),t,sym,argc,a0,0),argc,oc,vb);
 
