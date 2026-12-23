@@ -2230,7 +2230,8 @@ function context(sf){
           }
         }
         if(method==="test"&&n.arguments.length===1){
-          let reNode=n.expression.expression;
+          const lowerSingleRegexTest=(rawReExpr)=>{
+          let reNode=rawReExpr;
           while(ts.isParenthesizedExpression(reNode))reNode=reNode.expression;
           let reDecl=null;
           if(ts.isIdentifier(reNode)){
@@ -2498,6 +2499,22 @@ function context(sf){
                 return {op:"iterate",type:"bool",callee:synId,args:[operation("text_len",[target],n),boolean(false),target]};
               }
             }
+          }
+          return null;
+          };
+          let outerReNode=n.expression.expression;
+          while(ts.isParenthesizedExpression(outerReNode))outerReNode=outerReNode.expression;
+          if(ts.isConditionalExpression(outerReNode)){
+            const condVal=next(outerReNode.condition);
+            if(condVal.type==="bool"){
+              const whenTrue=lowerSingleRegexTest(outerReNode.whenTrue);
+              const whenFalse=lowerSingleRegexTest(outerReNode.whenFalse);
+              if(whenTrue&&whenFalse&&whenTrue.type==="bool"&&whenFalse.type==="bool")
+                return operation("if",[condVal,whenTrue,whenFalse],n);
+            }
+          }else{
+            const single=lowerSingleRegexTest(outerReNode);
+            if(single)return single;
           }
         }
         if(method==="has"&&n.arguments.length===1){
@@ -4377,19 +4394,29 @@ function context(sf){
                 while(ts.isParenthesizedExpression(call))call=call.expression;
                 if(ts.isCallExpression(call)&&!call.questionDotToken&&call.arguments.length===1&&
                    ts.isPropertyAccessExpression(call.expression)&&call.expression.name.text==="test"){
-                  let reN=call.expression.expression;
-                  while(ts.isParenthesizedExpression(reN))reN=reN.expression;
-                  if(ts.isIdentifier(reN)){
-                    const rd=declaration(reN,scope);
-                    if(rd&&ts.isVariableDeclaration(rd)&&rd.initializer&&ts.isVariableDeclarationList(rd.parent)&&(rd.parent.flags&ts.NodeFlags.BlockScoped)===ts.NodeFlags.Const){
-                      reN=rd.initializer;
-                      while(ts.isParenthesizedExpression(reN))reN=reN.expression;
+                  const resolveConstRegexTexts=node=>{
+                    let u=node;
+                    while(ts.isParenthesizedExpression(u))u=u.expression;
+                    if(ts.isIdentifier(u)){
+                      const rd=declaration(u,scope);
+                      if(rd&&ts.isVariableDeclaration(rd)&&rd.initializer&&ts.isVariableDeclarationList(rd.parent)&&(rd.parent.flags&ts.NodeFlags.BlockScoped)===ts.NodeFlags.Const){
+                        u=rd.initializer;
+                        while(ts.isParenthesizedExpression(u))u=u.expression;
+                      }
                     }
-                  }
-                  if(ts.isRegularExpressionLiteral(reN)){
-                    const reTxt=reN.text;
-                    const pfxMatch=/^\/\^([A-Za-z0-9_:/.,=-]+)(?:\((?:\?:)?0\|\[1-9\](?:\[0-9\]|\\d)(?:\*|\{0,\d+\})\)|\[1-9\](?:\[0-9\]|\\d)(?:\*|\{0,\d+\}))\$\/u?$/.exec(reTxt);
-                    if(pfxMatch||/^\/\^(?:(?:-\?)?\((?:\?:)?0\|\[1-9\](?:\[0-9\]|\\d)(?:\*|\{0,\d+\})(?:\|-\[1-9\](?:\[0-9\]|\\d)(?:\*|\{0,\d+\}))?\)|\[1-9\](?:\[0-9\]|\\d)(?:\*|\{0,\d+\}))\$\/u?$/.test(reTxt)){
+                    if(ts.isRegularExpressionLiteral(u))return [u.text];
+                    if(ts.isConditionalExpression(u)){
+                      const lt=resolveConstRegexTexts(u.whenTrue);
+                      const lf=resolveConstRegexTexts(u.whenFalse);
+                      if(lt&&lf)return [...lt,...lf];
+                    }
+                    return null;
+                  };
+                  const reTexts=resolveConstRegexTexts(call.expression.expression);
+                  if(reTexts&&reTexts.length){
+                    const isDecRe=t=>/^\/\^(?:(?:-\?)?\((?:\?:)?0\|\[1-9\](?:\[0-9\]|\\d)(?:\*|\{0,\d+\})(?:\|-\[1-9\](?:\[0-9\]|\\d)(?:\*|\{0,\d+\}))?\)|\[1-9\](?:\[0-9\]|\\d)(?:\*|\{0,\d+\}))\$\/u?$/.test(t);
+                    const pfxMatch=reTexts.length===1?/^\/\^([A-Za-z0-9_:/.,=-]+)(?:\((?:\?:)?0\|\[1-9\](?:\[0-9\]|\\d)(?:\*|\{0,\d+\})\)|\[1-9\](?:\[0-9\]|\\d)(?:\*|\{0,\d+\}))\$\/u?$/.exec(reTexts[0]):null;
+                    if(pfxMatch||reTexts.every(isDecRe)){
                       let aN=call.arguments[0];
                       while(ts.isParenthesizedExpression(aN))aN=aN.expression;
                       if(ts.isCallExpression(aN)&&!aN.questionDotToken&&aN.arguments.length===1&&
