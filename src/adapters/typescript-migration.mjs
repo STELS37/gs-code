@@ -3136,6 +3136,244 @@ function context(sf){
     }
     return {lId,rId};
   }
+  function ensureAllHex(at){
+    const id="syn_all_hex";
+    if(!byId.has(id)){
+      const keyObj={synthetic:true,id};
+      const pAcc=variable("p0","int"),pIdx=variable("p1","int"),pStr=variable("p2","text");
+      const ch=operation("text_at",[pStr,pIdx],at);
+      const isHex=charInRangesExpr(ch,[[0x30,0x39],[0x41,0x46],[0x61,0x66]],at);
+      const stepBody=operation("if",[operation("eq",[pAcc,integer(0n)],at),integer(0n),operation("if",[isHex,integer(1n),integer(0n)],at)],at);
+      byId.set(id,keyObj);
+      templates.set(keyObj,{
+        inputs:[],
+        parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body:stepBody,dependencies:new Set(),
+      });
+    }
+    return id;
+  }
+  function ensureUnpairedSurrogate(at){
+    const id="syn_unpaired_surr";
+    if(!byId.has(id)){
+      const keyObj={synthetic:true,id};
+      const pAcc=variable("p0","int"),pIdx=variable("p1","int"),pStr=variable("p2","text");
+      const ch=operation("text_at",[pStr,pIdx],at);
+      const isHi=operation("and",[operation("gte",[ch,integer(0xd800n)],at),operation("lte",[ch,integer(0xdbffn)],at)],at);
+      const isLo=operation("and",[operation("gte",[ch,integer(0xdc00n)],at),operation("lte",[ch,integer(0xdfffn)],at)],at);
+      const afterHi=operation("if",[isLo,integer(0n),integer(2n)],at);
+      const normal=operation("if",[isHi,integer(1n),operation("if",[isLo,integer(2n),integer(0n)],at)],at);
+      const stepBody=operation("if",[
+        operation("eq",[pAcc,integer(2n)],at),
+        integer(2n),
+        operation("if",[operation("eq",[pAcc,integer(1n)],at),afterHi,normal],at),
+      ],at);
+      byId.set(id,keyObj);
+      templates.set(keyObj,{
+        inputs:[],
+        parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body:stepBody,dependencies:new Set(),
+      });
+    }
+    return id;
+  }
+  function ensureIntsFoldCmp(at,isMax){
+    const id=isMax?"syn_ints_max":"syn_ints_min";
+    if(!byId.has(id)){
+      const keyObj={synthetic:true,id};
+      const pAcc=variable("p0","int"),pIdx=variable("p1","int"),pArr=variable("p2","ints");
+      const el=operation("ints_get",[pArr,pIdx,integer(0n)],at);
+      const cmp=operation(isMax?"gt":"lt",[el,pAcc],at);
+      const stepBody=operation("if",[cmp,el,pAcc],at);
+      byId.set(id,keyObj);
+      templates.set(keyObj,{
+        inputs:[],
+        parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"a",native:"p2",type:"ints"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body:stepBody,dependencies:new Set(),
+      });
+    }
+    return id;
+  }
+  function unwrapExpr(e){
+    while(e&&(ts.isParenthesizedExpression(e)||ts.isAsExpression(e)||ts.isSatisfiesExpression(e)||ts.isNonNullExpression(e)))e=e.expression;
+    return e;
+  }
+  function matchIntNum(e){
+    e=unwrapExpr(e);
+    if(!e)return null;
+    if(ts.isNumericLiteral(e))return BigInt(e.text);
+    if(ts.isBigIntLiteral(e))return BigInt(e.text.slice(0,-1));
+    return null;
+  }
+  function isSimpleStepInc(inc,loopName){
+    inc=unwrapExpr(inc);
+    if(!inc)return false;
+    if(ts.isPostfixUnaryExpression(inc)||ts.isPrefixUnaryExpression(inc)){
+      return inc.operator===ts.SyntaxKind.PlusPlusToken&&ts.isIdentifier(inc.operand)&&inc.operand.text===loopName;
+    }
+    if(ts.isBinaryExpression(inc)&&inc.operatorToken.kind===ts.SyntaxKind.PlusEqualsToken){
+      return ts.isIdentifier(inc.left)&&inc.left.text===loopName&&matchIntNum(inc.right)===1n;
+    }
+    return false;
+  }
+  function isCharCodeAtCall(e,strName,idxNode){
+    e=unwrapExpr(e);
+    if(!e||!ts.isCallExpression(e)||e.questionDotToken||e.arguments.length!==1)return false;
+    if(!ts.isPropertyAccessExpression(e.expression)||e.expression.questionDotToken||e.expression.name.text!=="charCodeAt")return false;
+    const recv=unwrapExpr(e.expression.expression);
+    if(!recv||!ts.isIdentifier(recv)||recv.text!==strName)return false;
+    return idxNode(unwrapExpr(e.arguments[0]));
+  }
+  function isCodeRange(e,varName,lo,hi){
+    e=unwrapExpr(e);
+    if(!e||!ts.isBinaryExpression(e)||e.operatorToken.kind!==ts.SyntaxKind.AmpersandAmpersandToken)return false;
+    const l=unwrapExpr(e.left),r=unwrapExpr(e.right);
+    if(!ts.isBinaryExpression(l)||!ts.isBinaryExpression(r))return false;
+    const chk=(b,op,val)=>ts.isIdentifier(unwrapExpr(b.left))&&unwrapExpr(b.left).text===varName&&b.operatorToken.kind===op&&matchIntNum(b.right)===val;
+    return (chk(l,ts.SyntaxKind.GreaterThanEqualsToken,lo)&&chk(r,ts.SyntaxKind.LessThanEqualsToken,hi))
+      ||(chk(r,ts.SyntaxKind.GreaterThanEqualsToken,lo)&&chk(l,ts.SyntaxKind.LessThanEqualsToken,hi));
+  }
+  function isSingleReturnBool(stmt,val){
+    if(ts.isBlock(stmt))return stmt.statements.length===1&&isSingleReturnBool(stmt.statements[0],val);
+    if(!ts.isReturnStatement(stmt)||!stmt.expression)return false;
+    const e=unwrapExpr(stmt.expression);
+    return val?(e.kind===ts.SyntaxKind.TrueKeyword):(e.kind===ts.SyntaxKind.FalseKeyword);
+  }
+  function matchAsciiHexFor(forStmt,nextStmt){
+    if(!ts.isForStatement(forStmt)||!nextStmt||!isSingleReturnBool(nextStmt,true))return null;
+    if(!forStmt.initializer||!ts.isVariableDeclarationList(forStmt.initializer)||forStmt.initializer.declarations.length!==1)return null;
+    const d0=forStmt.initializer.declarations[0];
+    if(!ts.isIdentifier(d0.name)||matchIntNum(d0.initializer)!==0n)return null;
+    const loopName=d0.name.text;
+    const cond=unwrapExpr(forStmt.condition);
+    if(!cond||!ts.isBinaryExpression(cond)||cond.operatorToken.kind!==ts.SyntaxKind.LessThanToken)return null;
+    const cL=unwrapExpr(cond.left),cR=unwrapExpr(cond.right);
+    if(!ts.isIdentifier(cL)||cL.text!==loopName||!ts.isPropertyAccessExpression(cR)||cR.name.text!=="length"||!ts.isIdentifier(unwrapExpr(cR.expression)))return null;
+    const strNode=unwrapExpr(cR.expression);
+    const strName=strNode.text;
+    if(!isSimpleStepInc(forStmt.incrementor,loopName))return null;
+    const bodyStmts=ts.isBlock(forStmt.statement)?forStmt.statement.statements:[forStmt.statement];
+    if(bodyStmts.length!==5)return null;
+    if(!ts.isVariableStatement(bodyStmts[0])||bodyStmts[0].declarationList.declarations.length!==1)return null;
+    const cd=bodyStmts[0].declarationList.declarations[0];
+    if(!ts.isIdentifier(cd.name)||!isCharCodeAtCall(cd.initializer,strName,a=>a&&ts.isIdentifier(a)&&a.text===loopName))return null;
+    const codeName=cd.name.text;
+    const ranges=[];
+    for(let j=1;j<=3;j++){
+      if(!ts.isVariableStatement(bodyStmts[j])||bodyStmts[j].declarationList.declarations.length!==1)return null;
+      const rd=bodyStmts[j].declarationList.declarations[0];
+      if(!ts.isIdentifier(rd.name)||!rd.initializer)return null;
+      if(isCodeRange(rd.initializer,codeName,0x30n,0x39n))ranges.push(["d",rd.name.text]);
+      else if(isCodeRange(rd.initializer,codeName,0x41n,0x46n))ranges.push(["u",rd.name.text]);
+      else if(isCodeRange(rd.initializer,codeName,0x61n,0x66n))ranges.push(["l",rd.name.text]);
+      else return null;
+    }
+    const tags=new Set(ranges.map(x=>x[0]));
+    if(tags.size!==3)return null;
+    const names=new Set(ranges.map(x=>x[1]));
+    const ifs=bodyStmts[4];
+    if(!ts.isIfStatement(ifs)||ifs.elseStatement||!isSingleReturnBool(ifs.thenStatement,false))return null;
+    const negs=[];
+    const collect=e=>{
+      e=unwrapExpr(e);
+      if(ts.isBinaryExpression(e)&&e.operatorToken.kind===ts.SyntaxKind.AmpersandAmpersandToken){collect(e.left);collect(e.right);}
+      else negs.push(e);
+    };
+    collect(ifs.expression);
+    if(negs.length!==3)return null;
+    for(const ng of negs){
+      if(!ts.isPrefixUnaryExpression(ng)||ng.operator!==ts.SyntaxKind.ExclamationToken)return null;
+      const id=unwrapExpr(ng.operand);
+      if(!ts.isIdentifier(id)||!names.delete(id.text))return null;
+    }
+    return names.size===0?strNode:null;
+  }
+  function matchUnpairedSurrogateFor(forStmt,nextStmt){
+    if(!ts.isForStatement(forStmt)||!nextStmt||!isSingleReturnBool(nextStmt,false))return null;
+    if(!forStmt.initializer||!ts.isVariableDeclarationList(forStmt.initializer)||forStmt.initializer.declarations.length!==1)return null;
+    const d0=forStmt.initializer.declarations[0];
+    if(!ts.isIdentifier(d0.name)||matchIntNum(d0.initializer)!==0n)return null;
+    const loopName=d0.name.text;
+    const cond=unwrapExpr(forStmt.condition);
+    if(!cond||!ts.isBinaryExpression(cond)||cond.operatorToken.kind!==ts.SyntaxKind.LessThanToken)return null;
+    const cL=unwrapExpr(cond.left),cR=unwrapExpr(cond.right);
+    if(!ts.isIdentifier(cL)||cL.text!==loopName||!ts.isPropertyAccessExpression(cR)||cR.name.text!=="length"||!ts.isIdentifier(unwrapExpr(cR.expression)))return null;
+    const strNode=unwrapExpr(cR.expression);
+    const strName=strNode.text;
+    if(!isSimpleStepInc(forStmt.incrementor,loopName))return null;
+    const bodyStmts=ts.isBlock(forStmt.statement)?forStmt.statement.statements:[forStmt.statement];
+    if(bodyStmts.length<2||bodyStmts.length>3)return null;
+    if(!ts.isVariableStatement(bodyStmts[0])||bodyStmts[0].declarationList.declarations.length!==1)return null;
+    const cd=bodyStmts[0].declarationList.declarations[0];
+    if(!ts.isIdentifier(cd.name)||!isCharCodeAtCall(cd.initializer,strName,a=>a&&ts.isIdentifier(a)&&a.text===loopName))return null;
+    const codeName=cd.name.text;
+    const ifHi=bodyStmts[1];
+    if(!ts.isIfStatement(ifHi)||!isCodeRange(ifHi.expression,codeName,0xd800n,0xdbffn))return null;
+    const hiBody=ts.isBlock(ifHi.thenStatement)?ifHi.thenStatement.statements:[ifHi.thenStatement];
+    if(hiBody.length<3||hiBody.length>4)return null;
+    if(!ts.isVariableStatement(hiBody[0])||hiBody[0].declarationList.declarations.length!==1)return null;
+    const nd=hiBody[0].declarationList.declarations[0];
+    if(!ts.isIdentifier(nd.name)||!isCharCodeAtCall(nd.initializer,strName,a=>{
+      if(!a||!ts.isBinaryExpression(a)||a.operatorToken.kind!==ts.SyntaxKind.PlusToken)return false;
+      const l=unwrapExpr(a.left),r=unwrapExpr(a.right);
+      return ts.isIdentifier(l)&&l.text===loopName&&matchIntNum(r)===1n;
+    }))return null;
+    const nextName=nd.name.text;
+    const ifLo=hiBody[1];
+    if(!ts.isIfStatement(ifLo)||ifLo.elseStatement||!isSingleReturnBool(ifLo.thenStatement,true))return null;
+    const lc=unwrapExpr(ifLo.expression);
+    if(!ts.isPrefixUnaryExpression(lc)||lc.operator!==ts.SyntaxKind.ExclamationToken||!isCodeRange(lc.operand,nextName,0xdc00n,0xdfffn))return null;
+    if(!ts.isExpressionStatement(hiBody[2])||!isSimpleStepInc(hiBody[2].expression,loopName))return null;
+    if(hiBody.length===4&&!ts.isContinueStatement(hiBody[3]))return null;
+    let ifSoloLo=null;
+    if(bodyStmts.length===2&&ifHi.elseStatement&&ts.isIfStatement(ifHi.elseStatement)&&!ifHi.elseStatement.elseStatement)ifSoloLo=ifHi.elseStatement;
+    else if(bodyStmts.length===3&&!ifHi.elseStatement&&ts.isIfStatement(bodyStmts[2])&&!bodyStmts[2].elseStatement)ifSoloLo=bodyStmts[2];
+    else return null;
+    if(!isCodeRange(ifSoloLo.expression,codeName,0xdc00n,0xdfffn)||!isSingleReturnBool(ifSoloLo.thenStatement,true))return null;
+    return strNode;
+  }
+  function matchIntsFoldCmpFor(forStmt,nextStmt,env,scope){
+    if(!ts.isForStatement(forStmt)||!nextStmt||!ts.isReturnStatement(nextStmt)||!nextStmt.expression)return null;
+    const retId=unwrapExpr(nextStmt.expression);
+    if(!ts.isIdentifier(retId))return null;
+    const outDecl=declaration(retId,scope);
+    if(!outDecl||!env.has(outDecl)||env.get(outDecl).type!=="int")return null;
+    if(!forStmt.initializer||!ts.isVariableDeclarationList(forStmt.initializer)||forStmt.initializer.declarations.length!==1)return null;
+    const d0=forStmt.initializer.declarations[0];
+    if(!ts.isIdentifier(d0.name)||matchIntNum(d0.initializer)!==1n)return null;
+    const loopName=d0.name.text;
+    const cond=unwrapExpr(forStmt.condition);
+    if(!cond||!ts.isBinaryExpression(cond)||cond.operatorToken.kind!==ts.SyntaxKind.LessThanToken)return null;
+    const cL=unwrapExpr(cond.left),cR=unwrapExpr(cond.right);
+    if(!ts.isIdentifier(cL)||cL.text!==loopName||!ts.isPropertyAccessExpression(cR)||cR.name.text!=="length")return null;
+    const arrNode=unwrapExpr(cR.expression);
+    if(!ts.isIdentifier(arrNode))return null;
+    const arrDecl=declaration(arrNode,scope);
+    if(!arrDecl||!env.has(arrDecl)||env.get(arrDecl).type!=="ints")return null;
+    if(!isSimpleStepInc(forStmt.incrementor,loopName))return null;
+    const bodyStmts=ts.isBlock(forStmt.statement)?forStmt.statement.statements:[forStmt.statement];
+    if(bodyStmts.length!==1||!ts.isIfStatement(bodyStmts[0])||bodyStmts[0].elseStatement)return null;
+    const ifs=bodyStmts[0];
+    const ic=unwrapExpr(ifs.expression);
+    if(!ts.isBinaryExpression(ic))return null;
+    const isMin=ic.operatorToken.kind===ts.SyntaxKind.LessThanToken;
+    const isMax=ic.operatorToken.kind===ts.SyntaxKind.GreaterThanToken;
+    if(!isMin&&!isMax)return null;
+    const isArrAtI=e=>{
+      e=unwrapExpr(e);
+      return e&&ts.isElementAccessExpression(e)&&ts.isIdentifier(unwrapExpr(e.expression))&&unwrapExpr(e.expression).text===arrNode.text
+        &&e.argumentExpression&&ts.isIdentifier(unwrapExpr(e.argumentExpression))&&unwrapExpr(e.argumentExpression).text===loopName;
+    };
+    const rId=unwrapExpr(ic.right);
+    if(!isArrAtI(ic.left)||!ts.isIdentifier(rId)||rId.text!==retId.text)return null;
+    const thenS=ts.isBlock(ifs.thenStatement)?(ifs.thenStatement.statements.length===1?ifs.thenStatement.statements[0]:null):ifs.thenStatement;
+    if(!thenS||!ts.isExpressionStatement(thenS))return null;
+    const asgn=unwrapExpr(thenS.expression);
+    if(!ts.isBinaryExpression(asgn)||asgn.operatorToken.kind!==ts.SyntaxKind.EqualsToken)return null;
+    const al=unwrapExpr(asgn.left);
+    if(!ts.isIdentifier(al)||al.text!==retId.text||!isArrAtI(asgn.right))return null;
+    return {arrVal:env.get(arrDecl),outVal:env.get(outDecl),isMax};
+  }
   function scopeFor(initializer){
     let steps=0;
     return {initializer,dependencies:new Set(),projections:new Map(),recordPaths:new Map(),jsNumberSlots:new Set(),lowerAliases:new Map(),decimalTextDecls:new Set(),asciiTextDecls:new Set(),execCaptureDecls:new Map(),upperTrimDecls:new Map(),work(node){
@@ -3759,6 +3997,44 @@ function context(sf){
             }
             for(const r of tailRecords)records.push(r);
             if(tailAlways)alwaysReturns=true;
+          }else if(ts.isForStatement(n)&&stmtIdx+1===statements.length-1){
+            const nextStmt=statements[stmtIdx+1];
+            const hexStrNode=matchAsciiHexFor(n,nextStmt);
+            if(hexStrNode){
+              const sVal=expression(hexStrNode,env,scope);
+              if(sVal.type==="text"){
+                const hId=ensureAllHex(n);
+                const acc={op:"iterate",type:"int",callee:hId,args:[operation("text_len",[sVal],n),integer(1n),sVal]};
+                records.push({kind:"return",value:operation("eq",[acc,integer(1n)],n),node:n});
+                alwaysReturns=true;
+                stmtIdx+=1;
+                continue;
+              }
+            }
+            const surrStrNode=matchUnpairedSurrogateFor(n,nextStmt);
+            if(surrStrNode){
+              const sVal=expression(surrStrNode,env,scope);
+              if(sVal.type==="text"){
+                const uId=ensureUnpairedSurrogate(n);
+                const acc={op:"iterate",type:"int",callee:uId,args:[operation("text_len",[sVal],n),integer(0n),sVal]};
+                records.push({kind:"return",value:operation("ne",[acc,integer(0n)],n),node:n});
+                alwaysReturns=true;
+                stmtIdx+=1;
+                continue;
+              }
+            }
+            const foldInfo=matchIntsFoldCmpFor(n,nextStmt,env,scope);
+            if(foldInfo){
+              const fId=ensureIntsFoldCmp(n,foldInfo.isMax);
+              const {arrVal,outVal}=foldInfo;
+              const arrLen=operation("ints_len",[arrVal],n);
+              const folded={op:"iterate",type:"int",callee:fId,args:[arrLen,operation("ints_get",[arrVal,integer(0n),integer(0n)],n),arrVal]};
+              records.push({kind:"return",value:operation("if",[operation("eq",[arrLen,integer(0n)],n),outVal,folded],n),node:n});
+              alwaysReturns=true;
+              stmtIdx+=1;
+              continue;
+            }
+            reject("unsupported-statement:ForStatement",n);
           }else if(ts.isBlock(n)){
             const sub=block(n.statements,env,mutable,depth+1);
             records.push({kind:"block",body:sub.records,node:n});
