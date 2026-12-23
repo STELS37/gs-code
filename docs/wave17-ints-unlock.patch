@@ -1,0 +1,124 @@
+--- a/src/selfhost/source-inventory-builder.gs	2026-12-23 14:38:19.820923198 +0300
++++ b/src/selfhost/source-inventory-builder.gs	2026-12-23 14:48:53.975483237 +0300
+@@ -240,6 +240,65 @@
+   let t=ck==5 ? 61 : 19,sym=ib_g(s,90000+48*callee+7),a0=ib_g(s,vb) in
+   ib_emit_call_go(ib_row_alloc(ints_set(s,14,vsp-argc),t,sym,argc,a0,0),argc,oc,vb);
+ 
++
++// Sparse ints_get(ints(...), idx, def) lowering (pool at s[103000..119999], ptr at s[27])
++fn ib_emit_u12(s:ints,v:int) -> ints =
++  let q=ib_q256(v),r=v-256*q,oc=ib_g(s,8) in
++  ints_set(ints_set(ib_row_alloc(s,2,0,0,0,0),oc+3,r),oc+4,q);
++
++fn ib_ints_is_zero(s:ints,r:int) -> bool =
++  let o=ib_g(s,8)-11 in
++  r==ib_g(s,17)&&ib_g(s,o)==2&&ib_g(s,o+3)==0&&ib_g(s,o+4)==0&&ib_g(s,o+5)==0&&
++  ib_g(s,o+6)==0&&ib_g(s,o+7)==0&&ib_g(s,o+8)==0&&ib_g(s,o+9)==0&&ib_g(s,o+10)==0;
++
++fn ib_ints_close(s:ints,base:int,nm:int,nnz:int,ti:int) -> ints =
++  let osp=ib_g(s,15),vsp=ib_g(s,14) in
++  vsp>=1024 ? ib_fail(s) :
++  ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s,
++    base-2,nm),base-1,nnz),27,base+2*nnz),15,osp-1),121000+vsp,0),14,vsp+1),11,ti+1),13,1);
++
++fn ib_ints_save(s:ints,at:int,base:int,m:int,nz:int,r:int,close:int,ti:int) -> ints =
++  let z=ib_ints_is_zero(s,r),nnz=z ? nz : nz+1,nm=m+1,vsp=ib_g(s,14) in
++  !z&&base+2*nz+2>=120000 ? ib_fail(s) :
++  let s0=ints_set(s,14,vsp-1),
++      s1=z ? s0 : ints_set(ints_set(s0,base+2*nz,m),base+2*nz+1,r) in
++  close==0 ?
++    ints_set(ints_set(ints_set(ints_set(s1,at+2,nm),at+3,nnz),11,ti+1),13,0) :
++    ib_ints_close(s1,base,nm,nnz,ti);
++
++fn ib_vpop1(s:ints) -> ints = ints_set(s,14,ib_g(s,14)-1);
++
++fn ib_ints_emit_step(s:ints,j:int,base:int,idx:int) -> ints =
++  ib_g(s,0)!=1 ? s :
++  let vsp=ib_g(s,14),acc=ib_g(s,121000+vsp-1),
++      k=ib_g(s,base+2*j),rv=ib_g(s,base+2*j+1),rk=ib_g(s,17)+1 in
++  ib_row_alloc(ib_vpop1(ib_row_alloc(ib_vpop1(ib_emit_u12(ints_set(s,14,vsp-1),k)),11,idx,rk,0,0)),16,rk+1,rv,acc,0);
++
++fn ib_ints_finish_bounds(s:ints,idx:int,def:int,m:int,acc:int) -> ints =
++  let r0=ib_g(s,17)+1 in
++  ib_row_alloc(ib_vpop1(
++    ib_row_alloc(ib_vpop1(
++      ib_row_alloc(ib_vpop1(
++        ib_row_alloc(ib_vpop1(
++          ib_emit_u12(ib_vpop1(ib_emit_u12(s,0)),m)),
++        7,idx,r0,0,0)),
++      10,idx,r0+1,0,0)),
++    14,r0+2,r0+3,0,0)),
++  16,r0+4,def,acc,0);
++
++fn ib_ints_finish_go_after(s:ints,idx:int,def:int,m:int) -> ints =
++  let vsp=ib_g(s,14),acc=ib_g(s,121000+vsp-1) in
++  ib_ints_finish_bounds(ints_set(s,14,vsp-1),idx,def,m,acc);
++
++fn ib_ints_finish_go(s:ints,base:int,idx:int,def:int,m:int,nz:int) -> ints =
++  ib_ints_finish_go_after(iterate(ib_ints_emit_step,nz,ib_emit_u12(s,0),base,idx),idx,def,m);
++
++fn ib_ints_finish_get(s:ints,base:int,m:int,nz:int) -> ints =
++  let vsp=ib_g(s,14) in
++  vsp<3 ? ib_fail(s) :
++  let idx=ib_g(s,121000+vsp-2),def=ib_g(s,121000+vsp-1),s0=ints_set(s,14,vsp-3) in
++  m==0 ? ib_vpush(s0,def) : ib_ints_finish_go(s0,base,idx,def,m,nz);
++
+ // Expression parser steps (prefix & infix)
+ fn ib_parse_iter(s:ints,src:ints,ti:int) -> ints =
+   let sfi=ib_find_fn_go(s,src) in
+@@ -275,8 +334,15 @@
+   tk==1 ? ib_parse_ident(s,src,ti,tp,tl) :
+   tk==37||tk==39 ? ints_set(ints_set(ib_opush(s,2,tk,70,0),11,ti+1),13,0) :
+   tk==20 ? ints_set(ints_set(ib_opush(s,3,0,0,0),11,ti+1),13,0) :
++  tk==17 ? (
++    let osp=ib_g(s,15),at=123000+4*(osp-1),base=ib_g(s,27)+2 in
++    ti+1<ib_g(s,12)&&ib_g(s,130000+3*(ti+1))==20&&osp>0&&ib_g(s,at)==4&&ib_g(s,at+1)==3&&ib_g(s,at+3)==0&&base+4<120000 ?
++      ints_set(ints_set(ib_opush(ints_set(ints_set(ints_set(ints_set(s,at,9),at+1,base),at+2,0),at+3,0),10,base,0,0),11,ti+2),13,0) : ib_fail(s)
++  ) :
+   tk==21 ? (
+     let osp=ib_g(s,15),at=123000+4*(osp-1),tag=osp>0 ? ib_g(s,at) : 0,a1=osp>0 ? ib_g(s,at+1) : 0,a2=osp>0 ? ib_g(s,at+2) : 0,a3=osp>0 ? ib_g(s,at+3) : 0 in
++    tag==10&&a2==0&&a3==0 ?
++      ints_set(ints_set(ib_vpush(ints_set(ints_set(ints_set(s,a1-2,0),a1-1,0),15,osp-1),0),11,ti+1),13,1) :
+     tag==4&&a1==1&&a3==0&&ib_g(s,90000+48*a2+2)==0 ?
+       ints_set(ints_set(ib_emit_call(ib_row_alloc(ints_set(s,15,osp-1),2,0,0,0,0),1,a2,1),11,ti+1),13,1) : ib_fail(s)
+   ) :
+@@ -302,6 +368,8 @@
+   ) :
+   tk==22 ? (
+     tag==4 ? ints_set(ints_set(ints_set(s,at+3,a3+1),11,ti+1),13,0) :
++    tag==9 ? ints_set(ints_set(ints_set(s,at+3,a3+1),11,ti+1),13,0) :
++    tag==10&&vsp>=1 ? ib_ints_save(s,at,a1,a2,a3,ib_g(s,121000+vsp-1),0,ti) :
+     tag==7&&vsp>=1&&ti+2<ib_g(s,12)&&ib_g(s,130000+3*(ti+1))==1&&ib_g(s,130000+3*(ti+2))==26 ?
+       ib_let_next(ib_env_push(ints_set(s,14,vsp-1),a2,a3,ib_g(s,121000+vsp-1)),at,ti) : ib_fail(s)
+   ) :
+@@ -312,6 +380,8 @@
+   tk==21 ? (
+     tag==3 ? ints_set(ints_set(ints_set(s,15,osp-1),11,ti+1),13,1) :
+     tag==4 ? ints_set(ints_set(ib_emit_call(ints_set(s,15,osp-1),a1,a2,a3+1),11,ti+1),13,1) :
++    tag==10&&vsp>=1 ? ib_ints_save(s,at,a1,a2,a3,ib_g(s,121000+vsp-1),1,ti) :
++    tag==9&&a3==2 ? ints_set(ints_set(ib_ints_finish_get(ints_set(s,15,osp-1),a1,ib_g(s,a1-2),ib_g(s,a1-1)),11,ti+1),13,1) :
+     ib_fail(s)
+   ) :
+   tk==24 ? (osp!=0||vsp!=1 ? ib_fail(s) : ints_set(s,11,ti+1)) : ib_fail(s);
+@@ -351,8 +421,8 @@
+       s1=ar==0 ? ints_set(s0,hdr+9,1) : iterate(ib_write_ptypes,ar,s0,hdr,fb) in
+   ib_compile_fn_done(
+     iterate(ib_parse_step,b1-b0+1,
+-      ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(
+-        s1,8,hdr+15),10,fi),11,b0),12,b1),13,0),14,0),15,0),16,0),17,0),
++      ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(
++        s1,8,hdr+15),10,fi),11,b0),12,b1),13,0),14,0),15,0),16,0),17,0),27,103000),
+       src),
+     hdr);
+ 
+--- a/src/selfhost/record-elf-linker.gs	2026-12-21 20:35:15.378844144 +0300
++++ b/src/selfhost/record-elf-linker.gs	2026-12-23 14:41:35.998952570 +0300
+@@ -184,7 +184,7 @@
+ fn gs_link_record_elf(s:ints,g:ints) -> ints =
+  let nb=el_g(g,1),eoff=el_g(g,2),reg=el_g(g,3),sca=el_g(g,4),
+      bmask=el_g(g,5),flags=el_g(g,6) in
+- ints_len(s)!=262144||ints_len(g)<9||ints_len(g)>131072||
++ ints_len(s)!=262144||ints_len(g)<9||ints_len(g)>229384||
+  el_g(g,0)!=92001||nb<1||8+nb>ints_len(g)||nb>229376||
+  eoff<0||eoff>=nb||reg<1||reg>3||sca<0||sca>11||
+  bmask<0||bmask>2047||flags<0||flags>7||el_g(g,7)!=0 ?
