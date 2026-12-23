@@ -308,7 +308,7 @@ function parseUnanchoredCharClassRegex(raw){
       const esc=inner[i++];
       if(esc==="d")return [[48,57]];
       if(esc==="w")return [[48,57],[65,90],[97,122],[95,95]];
-      if(esc==="s")return [[9,13],[32,32]];
+      if(esc==="s")return JS_WS_RANGES;
       if(esc==="n")return [[10,10]];
       if(esc==="r")return [[13,13]];
       if(esc==="t")return [[9,9]];
@@ -375,7 +375,8 @@ function parseUnanchoredCharClassRegex(raw){
   }
   return {ranges:merged,negated};
 }
-function parseGlobalSingleCharRegex(raw,allowPlus){
+const JS_WS_RANGES=[[0x0009,0x000d],[0x0020,0x0020],[0x00a0,0x00a0],[0x1680,0x1680],[0x2000,0x200a],[0x2028,0x2029],[0x202f,0x202f],[0x205f,0x205f],[0x3000,0x3000],[0xfeff,0xfeff]];
+function parseGlobalSingleCharRegex(raw,allowPlus=true){
   if(typeof raw!=="string"||!raw.startsWith("/"))return null;
   const lastSlash=raw.lastIndexOf("/");
   if(lastSlash<=1)return null;
@@ -383,18 +384,26 @@ function parseGlobalSingleCharRegex(raw,allowPlus){
   if(!flags.includes("g")||!/^[gui]+$/.test(flags))return null;
   const nonGlobalFlags=flags.replaceAll("g","");
   let body=raw.slice(1,lastSlash);
+  if(body==="\\s"||body==="\\s+"){
+    return {ranges:JS_WS_RANGES,negated:false,collapseRun:body.endsWith("+")&&allowPlus};
+  }
+  let collapseRun=false;
   if(body.startsWith("[")&&body.endsWith("]+")&&allowPlus){
     body=body.slice(0,-1);
+    collapseRun=true;
   }
   if(body.startsWith("[")&&body.endsWith("]")){
-    return parseUnanchoredCharClassRegex("/"+body+"/"+nonGlobalFlags);
+    const cc=parseUnanchoredCharClassRegex("/"+body+"/"+nonGlobalFlags);
+    return cc?{...cc,collapseRun}:null;
   }
   // Single literal character (or escaped single char) e.g. /&/g, /'/g, /-/g, /\r/g
   if(body.length===1&&!"^$.*+?()[]{}|\\".includes(body)){
-    return parseUnanchoredCharClassRegex("/["+body+"]/"+nonGlobalFlags);
+    const cc=parseUnanchoredCharClassRegex("/["+body+"]/"+nonGlobalFlags);
+    return cc?{...cc,collapseRun:false}:null;
   }
   if(body.length===2&&body[0]==="\\"){
-    return parseUnanchoredCharClassRegex("/["+body+"]/"+nonGlobalFlags);
+    const cc=parseUnanchoredCharClassRegex("/["+body+"]/"+nonGlobalFlags);
+    return cc?{...cc,collapseRun:false}:null;
   }
   return null;
 }
@@ -1472,10 +1481,10 @@ function context(sf){
             }
           }
         }
-        if(method==="trim"&&n.arguments.length===0){
+        if((method==="trim"||method==="trimStart"||method==="trimLeft"||method==="trimEnd"||method==="trimRight")&&n.arguments.length===0){
           const target=next(n.expression.expression);
           if(target.type==="text"){
-            const wsRanges=[[0x0009,0x000d],[0x0020,0x0020],[0x00a0,0x00a0],[0x1680,0x1680],[0x2000,0x200a],[0x2028,0x2029],[0x202f,0x202f],[0x205f,0x205f],[0x3000,0x3000],[0xfeff,0xfeff]];
+            const wsRanges=JS_WS_RANGES;
             const ensureTrimHelper=(id,isLeft)=>{
               if(!byId.has(id)){
                 const keyObj={synthetic:true,id};
@@ -1494,9 +1503,19 @@ function context(sf){
               }
             };
             const leftId="syn_ws_left",rightId="syn_ws_right";
+            const tLen=operation("text_len",[target],n);
+            if(method==="trimStart"||method==="trimLeft"){
+              ensureTrimHelper(leftId,true);
+              const left={op:"iterate",type:"int",callee:leftId,args:[tLen,integer(0n),target]};
+              return operation("text_slice",[target,left,tLen],n);
+            }
+            if(method==="trimEnd"||method==="trimRight"){
+              ensureTrimHelper(rightId,false);
+              const right={op:"iterate",type:"int",callee:rightId,args:[tLen,integer(0n),target]};
+              return operation("text_slice",[target,integer(0n),right],n);
+            }
             ensureTrimHelper(leftId,true);
             ensureTrimHelper(rightId,false);
-            const tLen=operation("text_len",[target],n);
             const left={op:"iterate",type:"int",callee:leftId,args:[tLen,integer(0n),target]};
             const right={op:"iterate",type:"int",callee:rightId,args:[tLen,integer(0n),target]};
             const end=operation("if",[operation("lt",[right,left],n),left,right],n);
@@ -1522,16 +1541,17 @@ function context(sf){
             }
             let charClass=null;
             if(ts.isRegularExpressionLiteral(patArg)&&!repText.includes("$")){
-              charClass=parseGlobalSingleCharRegex(patArg.text,repText==="");
+              charClass=parseGlobalSingleCharRegex(patArg.text,true);
             }else if(method==="replaceAll"&&(ts.isStringLiteral(patArg)||ts.isNoSubstitutionTemplateLiteral(patArg))&&patArg.text.length===1){
               const cp=patArg.text.charCodeAt(0);
-              charClass={ranges:[[cp,cp]],negated:false};
+              charClass={ranges:[[cp,cp]],negated:false,collapseRun:false};
             }
             if(charClass){
               const target=next(n.expression.expression);
               if(target.type==="text"){
                 if(patDecl)scope.dependencies.add(patDecl);
-                const synKey=JSON.stringify({charClass,repText});
+                const collapse=Boolean(charClass.collapseRun&&repText!=="");
+                const synKey=JSON.stringify({ranges:charClass.ranges,negated:charClass.negated,repText,collapse});
                 const synId="syn_rep_"+digest(synKey).slice(0,12);
                 if(!byId.has(synId)){
                   const keyObj={synthetic:true,id:synId};
@@ -1539,7 +1559,15 @@ function context(sf){
                   const inRanges=charInRangesExpr(operation("text_at",[pStr,pIdx],n),charClass.ranges,n);
                   const hit=charClass.negated?operation("not",[inRanges],n):inRanges;
                   const chSlice=operation("text_slice",[pStr,pIdx,operation("add",[pIdx,integer(1n)],n)],n);
-                  const piece=operation("if",[hit,text(repText),chSlice],n);
+                  let repVal=text(repText);
+                  if(collapse){
+                    const prevIdx=operation("sub",[pIdx,integer(1n)],n);
+                    const prevIn=charInRangesExpr(operation("text_at",[pStr,prevIdx],n),charClass.ranges,n);
+                    const prevHit=charClass.negated?operation("not",[prevIn],n):prevIn;
+                    const atStart=operation("eq",[pIdx,integer(0n)],n);
+                    repVal=operation("if",[atStart,text(repText),operation("if",[prevHit,text(""),text(repText)],n)],n);
+                  }
+                  const piece=operation("if",[hit,repVal,chSlice],n);
                   const stepBody=operation("text_concat",[pAcc,piece],n);
                   byId.set(synId,keyObj);
                   templates.set(keyObj,{
