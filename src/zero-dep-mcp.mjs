@@ -291,6 +291,8 @@ export class ZeroMcpServer{
     this.instructions=instructions;
     this.tools=new Map();
     this._transport=null;
+    this.onclose=undefined;
+    this.server=this;
   }
   registerTool(toolName,config,handler){
     const raw=config?.inputSchema;
@@ -375,6 +377,7 @@ export class ZeroMcpServer{
   }
   async close(){
     if(this._transport)await this._transport.close();
+    if(typeof this.onclose==="function")this.onclose();
   }
 }
 
