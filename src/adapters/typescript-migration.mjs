@@ -97,6 +97,35 @@ function parseSimpleAnchoredRegex(raw){
       else if(esc==="s"){addRange(ranges,32,32);addRange(ranges,9,13);}
       else if("^$.*+?()[]{}|\\/-_:,.".includes(esc))addRange(ranges,esc.charCodeAt(0),esc.charCodeAt(0));
       else return null;
+    }else if(ch==="("&&pat.slice(i,i+3)==="(?:"){
+      let j=i+3,inClass=false,depth=1;
+      while(j<pat.length&&depth>0){
+        if(pat[j]==="\\"){j+=2;continue;}
+        if(pat[j]==="[")inClass=true;
+        else if(pat[j]==="]")inClass=false;
+        else if(!inClass&&pat[j]==="(")depth++;
+        else if(!inClass&&pat[j]===")")depth--;
+        j++;
+      }
+      if(depth!==0)return null;
+      const inner=pat.slice(i+3,j-1);
+      const sub=parseSimpleAnchoredRegex("/^"+inner+"$/"+flags);
+      if(!sub||!sub.segs.length)return null;
+      i=j;
+      let rep=1;
+      if(pat[i]==="{"){
+        const close=pat.indexOf("}",i+1);
+        if(close===-1)return null;
+        const spec=pat.slice(i+1,close);
+        if(!/^\d+$/.test(spec))return null;
+        rep=Number(spec);
+        if(!Number.isSafeInteger(rep)||rep<0||rep>16)return null;
+        i=close+1;
+      }
+      for(let r=0;r<rep;r++){
+        for(const s of sub.segs)segs.push({ranges:s.ranges.map(x=>[x[0],x[1]]),min:s.min,max:s.max});
+      }
+      continue;
     }else if("^$.*+?()[]{}|".includes(ch)){
       return null;
     }else{
@@ -148,8 +177,10 @@ function parseSimpleAnchoredRegex(raw){
   let totalMin=0,totalMax=0;
   for(const s of segs){totalMin+=s.min;totalMax+=s.max;}
   if(totalMax>128)return null;
-  for(let k=0;k<segs.length-1;k++)if(segs[k].min!==segs[k].max)return null;
-  return {segs,totalMin,totalMax};
+  let hasInnerVar=false;
+  for(let k=0;k<segs.length-1;k++)if(segs[k].min!==segs[k].max){hasInnerVar=true;break;}
+  if(hasInnerVar&&segs.length>24)return null;
+  return {segs,totalMin,totalMax,hasInnerVar};
 }
 function charInRangesExpr(codeExpr,ranges,node){
   let acc=null;
@@ -178,6 +209,59 @@ function lowerSimpleRegexTest(parsed,target,node){
   const lenCond=parsed.totalMin===parsed.totalMax
     ?operation("eq",[tLen,integer(BigInt(parsed.totalMin))],node)
     :operation("and",[operation("gte",[tLen,integer(BigInt(parsed.totalMin))],node),operation("lte",[tLen,integer(BigInt(parsed.totalMax))],node)],node);
+  if(parsed.hasInnerVar){
+    const nSeg=parsed.segs.length;
+    const sufMin=new Array(nSeg+1).fill(0),sufMax=new Array(nSeg+1).fill(0);
+    for(let k=nSeg-1;k>=0;k--){
+      sufMin[k]=sufMin[k+1]+parsed.segs[k].min;
+      sufMax[k]=sufMax[k+1]+parsed.segs[k].max;
+    }
+    const memo=new Map();
+    const charOkCache=new Map();
+    const charOk=(pos,ranges)=>{
+      const key=pos+":"+JSON.stringify(ranges);
+      if(!charOkCache.has(key)){
+        const ch=operation("text_at",[target,integer(BigInt(pos))],node);
+        charOkCache.set(key,charInRangesExpr(ch,ranges,node));
+      }
+      return charOkCache.get(key);
+    };
+    const match=(k,pos)=>{
+      const key=k+":"+pos;
+      if(memo.has(key))return memo.get(key);
+      let res;
+      if(k===nSeg){
+        res=operation("eq",[tLen,integer(BigInt(pos))],node);
+      }else{
+        const seg=parsed.segs[k];
+        if(seg.min===seg.max){
+          const checks=[];
+          for(let j=0;j<seg.min;j++)checks.push(charOk(pos+j,seg.ranges));
+          const rest=match(k+1,pos+seg.min);
+          res=checks.length?operation("and",[andBalanced(checks,node),rest],node):rest;
+        }else{
+          // Greedy-free exact disjunction over valid repetition counts l in [seg.min..seg.max]
+          let acc=null;
+          let prefixChecks=[];
+          for(let j=0;j<seg.min;j++)prefixChecks.push(charOk(pos+j,seg.ranges));
+          for(let l=seg.min;l<=seg.max;l++){
+            const nextPos=pos+l;
+            if(nextPos+sufMin[k+1]>parsed.totalMax)break;
+            if(l>seg.min)prefixChecks.push(charOk(pos+l-1,seg.ranges));
+            const rest=match(k+1,nextPos);
+            const branch=prefixChecks.length
+              ?operation("and",[andBalanced([...prefixChecks],node),rest],node)
+              :rest;
+            acc=acc?operation("or",[acc,branch],node):branch;
+          }
+          res=acc??boolean(false);
+        }
+      }
+      memo.set(key,res);
+      return res;
+    };
+    return operation("if",[lenCond,match(0,0),boolean(false)],node);
+  }
   const parts=[];
   let offset=0;
   for(let k=0;k<parsed.segs.length;k++){
@@ -822,6 +906,14 @@ function context(sf){
       }
       const op=getBinary().get(opKind);
       if(!op)reject("unsupported-binary-operator",n.operatorToken);
+      if(op==="or"){
+        const lhs=next(n.left),rhs=next(n.right);
+        if(lhs.type==="text"&&rhs.type==="text"){
+          if(rhs.op==="literal"&&rhs.value==="")return lhs;
+          return operation("if",[operation("gt",[operation("text_len",[lhs],n),integer(0n)],n),lhs,rhs],n);
+        }
+        return operation(op,[lhs,rhs],n);
+      }
       if(["lt","lte","gt","gte","eq","ne"].includes(op)){
         // Wave 8: exact zero-opcode ASCII .toLowerCase() lowering for eq/ne with string literal
         if(op==="eq"||op==="ne"){
