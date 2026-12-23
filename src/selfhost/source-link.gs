@@ -39,7 +39,7 @@ fn sl_init(work:ints,module:ints,symbols:ints,n:int,ordinal:int,observation:int)
   ensures ints_len(result)==ints_len(work)
   = let count=ints_get(module,3,0) in
     n<0 || count<1 || count>2*n || ordinal<0 || ordinal>=ints_get(module,5,0) ||
-    observation< -2 || observation>n ||
+    observation< -3 || observation>n ||
     ints_get(module,0,0)!=1 || ints_get(symbols,0,0)!=1 ||
     ints_len(work)<sl_inventory_words(n) ? sa_fail(work,0) :
     sl_index_done(iterate(sl_index_step,count,ints_set(iterate(xc_zero,sl_templates(n),work),7,observation),
@@ -50,12 +50,60 @@ fn sl_current(s:ints,n:int) -> int
 
 fn sl_select(work:ints,inventory:ints,module:ints,tokens:ints,units:ints,symbols:ints,n:int) -> ints
   ensures ints_len(result)==ints_len(work)
-  = let symbol=sl_current(inventory,n),at=sl_meta(symbol) in
+  = let symbol=sl_current(inventory,n),at=sl_meta(symbol),
+      project=ints_get(inventory,7,-1)!= -3 && symbol==ints_get(inventory,4,0) in
     ints_get(inventory,0,2)!=0 || symbol<=1 || symbol>n+1 ||
     ints_get(inventory,at+2,0)!=1 ? sa_fail(work,symbol) :
-    ints_set(ints_set(sa_select_template(work,module,tokens,units,symbols,ints_get(symbols,1,0),
-      ints_get(inventory,at,0),ints_get(inventory,at+1,0)),36,symbol==ints_get(inventory,4,0) ? 1 : 0),
-      39,symbol==ints_get(inventory,4,0) ? ints_get(inventory,7,-1) : -1);
+    ints_set(ints_set(ints_set(sa_select_template(work,module,tokens,units,symbols,ints_get(symbols,1,0),
+      ints_get(inventory,at,0),ints_get(inventory,at+1,0)),36,project ? 1 : 0),
+      39,project ? ints_get(inventory,7,-1) : -1),7,ints_get(inventory,7,-1)== -3 ? 1 : 0);
+
+// A compact native inventory owns its own row coordinates. The retired
+// parse/lowering arena receives only live declaration blocks, in demand
+// order; the original inventory stays immutable until publication.
+fn sl_export_call_ok(ok:int,i:int,inventory:ints,n:int,from:int) -> int
+  ensures result==(let at=from+11*i,op=ints_get(inventory,at,0),
+      symbol=ints_get(inventory,at+1,0),arity=ints_get(inventory,at+2,-1) in
+    ok!=1 ? 0 : op!=19 && op!=61 ? 1 :
+    symbol<=1 || symbol>n+1 || arity<0 || arity>6 ||
+    op==61 && arity<2 || ints_get(inventory,sl_meta(symbol)+2,0)!=2 ||
+    ints_get(inventory,sl_meta(symbol)+6,-1)!=arity ? 0 : 1);
+
+fn sl_export_one(work:ints,i:int,inventory:ints,n:int) -> ints
+  ensures ints_len(result)==ints_len(work)
+  = let symbol=ints_get(inventory,sl_queue(n)+i,0),at=sl_meta(symbol),
+      from=ints_get(inventory,at+3,-1),rows=ints_get(inventory,at+4,0),
+      root=ints_get(inventory,at+5,0),arity=ints_get(inventory,at+6,-1),
+      to=ints_get(work,5,0),end=to+15+11*rows in
+    ints_get(work,1,0)!=1 ? work :
+    symbol<=1 || symbol>n+1 || ints_get(inventory,at+2,0)!=2 ||
+    rows<1 || rows>ints_get(inventory,3,0) || root<1 || root>rows ||
+    arity<0 || arity>6 || from<sl_templates(n) || from+11*rows>ints_len(inventory) ||
+    to<8 || end>ints_len(work) || iterate(sl_export_call_ok,rows,1,inventory,n,from)!=1 ? ints_set(work,1,0) :
+    ints_set(ints_set(ints_set(
+      iterate(sl_copy,11*rows,
+        iterate(sl_copy,14,ints_set(work,to,symbol),inventory,at,to+1),
+        inventory,from,to+15),to+4,to+15),5,end),7,ints_get(work,7,0)+rows);
+
+fn sl_export_finish(work:ints,expected:int) -> ints
+  ensures ints_len(result)==ints_len(work)
+  = ints_get(work,1,0)!=1 || ints_get(work,5,0)!=expected ||
+    ints_get(work,7,0)!=ints_get(work,3,0) ? ints_set(work,1,0) : ints_set(work,7,0);
+
+fn sl_inventory_export(work:ints,inventory:ints,n:int) -> ints
+  ensures ints_len(result)==ints_len(work)
+  = let rows=ints_get(inventory,3,0),count=ints_get(inventory,2,0),
+      root=ints_get(inventory,4,0),used=8+15*count+11*rows in
+    n<1 || ints_len(inventory)<sl_inventory_words(n) ||
+    ints_get(inventory,0,0)!=1 || ints_get(inventory,7,0)!= -3 ||
+    count<1 || count>n+2 || ints_get(inventory,1,0)!=count ||
+    root<=1 || root>n+1 || rows<1 || rows>2*n ||
+    used>ints_len(work) || ints_get(inventory,sl_meta(root)+2,0)!=2 ?
+      ints_set(work,1,0) :
+      sl_export_finish(iterate(sl_export_one,count,
+        ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(work,
+          0,61423),1,1),2,count),3,rows),4,root),5,8),6,n),7,0),
+        inventory,n),used);
 
 fn sl_copy(s:ints,i:int,t:ints,from:int,to:int) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -63,7 +111,7 @@ fn sl_copy(s:ints,i:int,t:ints,from:int,to:int) -> ints
 
 fn sl_queue_call(s:ints,i:int,t:ints,from:int,n:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = ints_get(s,0,2)!=0 || ints_get(t,from+11*i,0)!=19 ? s :
+  = ints_get(s,0,2)!=0 || (ints_get(t,from+11*i,0)!=19 && ints_get(t,from+11*i,0)!=61) ? s :
     sl_queue_add(s,n,ints_get(t,from+11*i+1,0));
 
 fn sl_collect_done(s:ints,template:ints,selection:ints,n:int,at:int,from:int,to:int,count:int) -> ints
@@ -443,12 +491,17 @@ fn sv_empty(s:ints,n:int,type:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = sv_empty_ready(sv_number(s,n,0),n,type);
 
-fn sv_append_length(s:ints,n:int,prefix:int,item:int) -> ints
+fn sv_append_view(s:ints,n:int,prefix:int,item:int,type:int,uniform:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = sv_typed_view(s,n,21,prefix,item,0,type,ints_get(s,10,0),uniform,item,
+      sv_bound_add(sv_bound(s,prefix),1));
+
+fn sv_append_length(s:ints,n:int,prefix:int,item:int,type:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let one=ints_get(s,10,0),
       u=prefix==0 || sv_uniform(s,prefix)==item ? item : 0 in
-    sv_length_row(prefix==0 ? s : sv_arithmetic(s,n,3,sv_length(s,prefix),one),
-      n,21,prefix,item,0,u);
+    sv_append_view(prefix==0 ? s : sv_arithmetic(s,n,3,sv_length(s,prefix),one),
+      n,prefix,item,type,u);
 
 fn sv_value_type(type:int) -> bool
   ensures result==(type>=1 && type<=6);
@@ -457,7 +510,16 @@ fn sv_append(s:ints,n:int,prefix:int,item:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = !sv_value_type(sa_row_type(s,item)) || prefix!=0 && sa_row_type(s,prefix)!=4 ?
       sa_fail(s,item) : sv_append_length(sv_number(s,n,1),n,
-        sv_op(s,prefix)==20 ? 0 : prefix,item);
+        sv_op(s,prefix)==20 ? 0 : prefix,item,4);
+
+fn sv_text_append_item(s:ints,n:int,prefix:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = sv_append_length(sv_number(s,n,1),n,prefix,ints_get(s,10,0),3);
+
+fn sv_text_append(s:ints,n:int,prefix:int,unit:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = unit<0 || unit>65535 || prefix!=0 && sa_row_type(s,prefix)!=3 ? sa_fail(s,prefix) :
+    sv_text_append_item(sv_number(s,n,unit),n,prefix);
 
 fn sv_concat(s:ints,n:int,a:int,b:int) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -916,7 +978,7 @@ fn sr_equal_request(s:ints,n:int,a:int,b:int) -> ints
     type==0 || type!=sa_row_type(s,b) ? sa_fail(s,a) :
     a==b ? sv_boolean(s,n,true) :
     type==1 || type==2 ? sv_compare(s,n,11,x,y) :
-    type==4 || type==5 || type==6 ? sv_demand(s,n,x,y,0,2) :
+    type>=3 && type<=6 ? sv_demand(s,n,x,y,0,2) :
     sa_fail(s,a);
 
 fn sr_negate(s:ints,n:int,row:int) -> ints
@@ -1022,9 +1084,15 @@ fn sv_equal_sparse_next(s:ints,n:int,frame:int) -> ints
       sv_equal_sparse_read(ints_set(ints_set(ints_set(s,frame+4,row),frame+5,b),frame+9,1),n,frame,0) :
     sr_equal_finish(s,n,row);
 
+fn sv_equal_regions(s:ints,n:int,a:int,b:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = sr_equal_finish_value(sv_row(s,n,sv_op(s,a)==44 ? 51 : 52,
+      sv_fact(s,a,1),sv_length(s,a),sv_fact(s,b,1),sv_length(s,b),0,0),n);
+
 fn sv_equal_open(s:ints,n:int,frame:int,a:int,b:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let x=sv_op(s,a),y=sv_op(s,b),p=sv_fact(s,a,1),q=sv_fact(s,b,1) in
+    (x==44 && y==44 || x==45 && y==45) ? sv_equal_regions(s,n,a,b) :
     (x==23 || y==23) && sv_update_origin(s,a)==sv_update_origin(s,b) ?
       sv_equal_sparse_start(sv_boolean(s,n,true),n,frame,a,b) :
     x==24 ? sr_equal_conditional(s,n,frame,a,b) :
@@ -1058,7 +1126,7 @@ fn sv_equal_resume(s:ints,n:int,frame:int,phase:int) -> ints
 fn sr_equal_open(s:ints,n:int,frame:int,a:int,b:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let x=sv_op(s,a),y=sv_op(s,b) in
-    sa_row_type(s,a)==4 ? sv_equal_open(s,n,frame,a,b) :
+    sa_row_type(s,a)==3 || sa_row_type(s,a)==4 ? sv_equal_open(s,n,frame,a,b) :
     x==31 || x==36 ? sr_equal_conditional(s,n,frame,a,b) :
     y==31 || y==36 ? sr_equal_conditional(s,n,frame,b,a) :
     x!=y ? sa_fail(s,a) :
@@ -1253,6 +1321,7 @@ fn sv_template(s:ints,t:ints,n:int,at:int,frame:int,op:int) -> ints
     op==27 ? sl_bind_value(sv_row(s,n,27,0,0,0,5,0,0)) :
     op==28 ? sl_bind_value(sr_insert(s,n,x,c,y)) :
     op==29 ? sr_read_start(s,n,x,b) :
+    op==32 && sa_row_type(s,y)==3 ? sl_bind(s,y) :
     op==35 ? sl_bind_value(sc_variant(s,n,b,x)) :
     op==37 ? sc_read(s,n,x,c,0) :
     op==38 ? sc_read(s,n,x,c,y) :
@@ -1263,7 +1332,8 @@ fn sv_template(s:ints,t:ints,n:int,at:int,frame:int,op:int) -> ints
     op==46 && sa_row_type(s,x)==3 ? sl_bind(s,sv_length(s,x)) :
     op==47 ? sv_text_at(s,n,x,y) :
     op==48 && sa_row_type(s,x)==3 && sa_row_type(s,y)==3 ? sl_bind_value(sv_concat(s,n,x,y)) :
-    op==49 ? sl_bind_value(sv_slice(s,n,x,y,z)) : sa_fail(s,op);
+    op==49 ? sl_bind_value(sv_slice(s,n,x,y,z)) :
+    op==50 ? sl_bind_value(sv_text_append(s,n,x,b)) : sa_fail(s,op);
 
 fn sl_ordinary(s:ints,t:ints,n:int,at:int,frame:int,op:int) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -1278,7 +1348,7 @@ fn sl_ordinary(s:ints,t:ints,n:int,at:int,frame:int,op:int) -> ints
     arity==3 && (c<1 || c>=cursor || z<1) ||
     arity==3 && (xt!=2 || yt==0 || yt!=zt) ||
     arity>0 && arity<3 && !sa_types_ok(op,xt,yt) ? sa_fail(s,cursor) :
-    (op==11 || op==12) && (xt==4 || xt==5 || xt==6) ? sr_equal_start(s,n,op,x,y) :
+    (op==11 || op==12) && xt>=3 && xt<=6 ? sr_equal_start(s,n,op,x,y) :
     arity>0 && arity<3 && (xt>2 || yt>2) ? sa_fail(s,cursor) :
     op==16 && (yt==4 || yt==3) ? sl_bind_value(sv_choice(s,n,x,y,z)) :
     op==16 && yt==5 ? sl_bind_value(sr_choice(s,n,x,y,z)) :
@@ -1320,5 +1390,5 @@ fn frontend_link_parse_base(n:int) -> int ensures result==69*n+3380 = frontend_a
 fn frontend_link_inventory_base(n:int) -> int ensures result==89*n+3403 = frontend_link_parse_base(n)+pg_workspace(n);
 fn frontend_link_expansion_base(n:int) -> int ensures result==126*n+3476 = frontend_link_inventory_base(n)+sl_inventory_words(n);
 fn frontend_link_code_base(n:int) -> int ensures result==143*n+2297331 = frontend_link_expansion_base(n)+sl_expansion_words(n);
-fn frontend_link_code_words(n:int) -> int ensures result==3342400 = xc_scalar_capacity(sl_row_limit());
-fn frontend_link_total(n:int) -> int ensures result==143*n+5639731 = frontend_link_code_base(n)+frontend_link_code_words(n);
+fn frontend_link_code_words(n:int) -> int ensures result==5439552 = xc_scalar_capacity(sl_row_limit());
+fn frontend_link_total(n:int) -> int ensures result==143*n+7736883 = frontend_link_code_base(n)+frontend_link_code_words(n);

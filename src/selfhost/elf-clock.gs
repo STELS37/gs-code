@@ -19,10 +19,12 @@ fn clock_word_copy(s:ints,i:int,input:ints,start:int)->ints =
   ints_concat(s,ints(ints_get(input,start+i,0)));
 fn clock_relocate(s:ints,i:int,input:ints)->ints =
   let word=ints_get(input,i,0) in ints_concat(s,ints(word== -1 ? -2 : word));
+fn clock_relocate_transfer(s:ints,i:int,n:int,fd:int)->ints =
+  let word=elf_transfer_at(n,fd,i) in ints_concat(s,ints(word== -1 ? -2 : word));
 // Reuse the canonical EINTR/partial-read/partial-write transfer, adapting its
 // historical -1 I/O relocation to the shared template linker's -2 rel32.
 fn clock_transfer(n:int,fd:int)->ints =
-  let source=elf_transfer(n,fd) in iterate(clock_relocate,ints_len(source),ints(),source);
+  iterate(clock_relocate_transfer,elf_transfer_len(),ints(),n,fd);
 fn clock_effect_filter(base:ints,wait:bool)->ints =
   let header=iterate(clock_word_copy,16,ints(),base,0) in
   let rules=ints_concat(ints(21,0,1,228,6,0,0,2147418112),

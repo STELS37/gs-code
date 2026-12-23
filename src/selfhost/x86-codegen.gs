@@ -18,7 +18,9 @@
 // registers are the existing caller-saved integer ABI registers.
 fn xc_capacity(n:int) -> int ensures result==35*n+64;
 fn xc_base(n:int) -> int ensures result==32+3*n;
-fn xc_scalar_capacity(n:int) -> int ensures result==51*n+64;
+// At most 80 emitted bytes per live scalar row: region equality can
+// spill three implicit registers, load four operands, compare and save.
+fn xc_scalar_capacity(n:int) -> int ensures result==83*n+64;
 fn xc_row(id:int) -> int ensures result==32+2*(id-1);
 fn xc_fact(s:ints,g:ints,id:int,slot:int) -> int
   ensures result==ints_get(g,ints_get(s,12,0)+11*(id-1)+slot,-1);
@@ -38,7 +40,7 @@ fn xc_argument(r:int) -> bool
 
 fn xc_arity(op:int) -> int
   ensures result==(op==1 || op==2 || op==17 || op==18 ? 0 :
-    op==6 || op==15 ? 1 : op==16 ? 3 : op==42 || op==43 ? 4 :
+    op==6 || op==15 ? 1 : op==16 ? 3 : op==42 || op==43 || op==51 || op==52 ? 4 :
     op>=3 && op<=14 ? 2 : -1);
 
 fn xc_mark(s:ints,id:int,consumer:int) -> ints
@@ -302,12 +304,43 @@ fn xc_region(s:ints,g:ints,n:int,id:int,op:int) -> ints
     xc_region_save(xc_region_release(xc_region_bytes(s,op,xc_location(s,a),xc_location(s,b),
       xc_location(s,c),xc_location(s,d)),n,id,a,b,c,d),n,id);
 
+// A whole immutable-region equality is one counted observation. Spill
+// every live implicit CMPS register before loading any operand; this also
+// handles input aliases and values used after the comparison. No payload
+// is copied and no machine stack pointer is changed inside the unit.
+fn xc_equal_clobber(s:ints,n:int,r:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let owner=ints_get(s,16+r,0) in
+    owner==0 ? s : ints_set(xc_spill(s,n,owner,r),16+r,0);
+
+fn xc_equal_prepare(s:ints,n:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = xc_equal_clobber(xc_equal_clobber(xc_equal_clobber(s,n,1),n,6),n,7);
+
+// CMP sets ZF before the length mismatch branch. MOV and CLD preserve
+// it; zero-count REPE therefore returns true without reading memory.
+// Nonzero REPE compares at most count elements and stops on a mismatch.
+fn xc_equal_bytes(s:ints,op:int,a:int,b:int,c:int,d:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let compared=xc_inc(xc_put3(xc_load(xc_load(s,0,b),10,d),76,57,208),5),
+      branch=xc_inc(xc_put2(compared,117,7+xc_load_size(a)+xc_load_size(c)),5),
+      pointers=xc_load(xc_load(xc_mov(branch,1,0),6,a),7,c),
+      repeated=xc_inc(xc_put3(xc_inc(xc_put(pointers,252),5),243,op==51 ? 72 : 102,167),5) in
+    xc_inc(xc_put3(xc_inc(xc_put3(repeated,15,148,192),5),15,182,192),5);
+
+fn xc_equal_bound(s:ints,g:ints,n:int,id:int,op:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let a=xc_fact(s,g,id,1),b=xc_fact(s,g,id,2),c=xc_fact(s,g,id,3),d=xc_fact(s,g,id,4) in
+    xc_region_save(xc_region_release(xc_equal_bytes(s,op,xc_location(s,a),xc_location(s,b),
+      xc_location(s,c),xc_location(s,d)),n,id,a,b,c,d),n,id);
+
 fn xc_emit_node(s:ints,index:int,g:ints,n:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let id=index+1,op=xc_fact(s,g,id,0) in
     ints_get(s,0,2)!=0 ? s : xc_last(s,id)==0 ? (ints_get(s,14,0)==1 ? s : xc_error(s,id)) :
     op==1 ? (xc_last(s,id)==n+1 ? xc_load(s,0,xc_location(s,id)) : s) :
-    op==16 ? xc_select(s,g,n,id) : op==42 || op==43 ? xc_region(s,g,n,id,op) : xc_compute(s,g,n,id,op);
+    op==16 ? xc_select(s,g,n,id) : op==42 || op==43 ? xc_region(s,g,n,id,op) :
+    op==51 || op==52 ? xc_equal_bound(xc_equal_prepare(s,n),g,n,id,op) : xc_compute(s,g,n,id,op);
 
 fn xc_frame_op(s:ints,frame:int,release:bool) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -351,7 +384,7 @@ fn xc_scalar_init(work:ints,n:int,origin:int,offset:int,root:int) -> ints
 fn xc_build_scalar_window(work:ints,graph:ints,n:int,origin:int,offset:int,root:int) -> ints
   ensures ints_len(result)==ints_len(work)
   = n<1 || root<1 || root>n || offset<0 || offset+11*n>ints_len(graph) ||
-    origin<xc_base(n) || ints_len(work)<origin+48*n+32 ? xc_error(work,0) :
+    origin<xc_base(n) || ints_len(work)<origin+80*n+32 ? xc_error(work,0) :
     xc_finish(iterate(xc_emit_node,n,iterate(xc_scan_live,n,
       xc_scalar_init(work,n,origin,offset,root),graph,n),graph,n),n);
 
