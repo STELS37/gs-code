@@ -810,6 +810,74 @@ export function autoFixNativeSource(source,{schema,maxPasses=40}={}) {
       const masked=maskStringsAndComments(current);
       let changed=false;
 
+      // 0a. Pre-parse sanitizer: strip `</think>` preamble (or trailing commentary if code precedes tag)
+      const thinkIdx=masked.toLowerCase().lastIndexOf("</think>");
+      if(thinkIdx!==-1){
+        const tagEnd=thinkIdx+"</think>".length;
+        const afterThink=current.slice(tagEnd).trim();
+        const beforeThink=current.slice(0,thinkIdx).trim();
+        if(/\b(?:fn|def)\s+[A-Za-z_]\w*\s*\(/.test(afterThink)){
+          changed=apply("strip-think-preamble",0,current.length,afterThink,
+            "Stripped `</think>` reasoning preamble before final function declaration");
+          if(changed)continue;
+        }else if(/\b(?:fn|def)\s+[A-Za-z_]\w*\s*\(/.test(beforeThink)){
+          changed=apply("strip-think-trailing",0,current.length,beforeThink,
+            "Stripped trailing commentary after `</think>` tag");
+          if(changed)continue;
+        }
+      }
+
+      // 0b. Pre-parse sanitizer: extract markdown code fence or strip stray ``` markers
+      const fenced=/```(?:[a-zA-Z0-9_-]+)?\s*\n([\s\S]*?)```/.exec(masked);
+      if(fenced){
+        const inner=current.slice(fenced.index,fenced.index+fenced[0].length)
+          .replace(/^```(?:[a-zA-Z0-9_-]+)?\s*\n/,"").replace(/```$/,"").trim();
+        changed=apply("strip-markdown-fence",0,current.length,inner,
+          "Extracted GS source from markdown code fence");
+        if(changed)continue;
+      }else if(/```/.test(masked)){
+        const stripped=current.replace(/```[a-zA-Z0-9_-]*/g,"").trim();
+        changed=apply("strip-markdown-fence",0,current.length,stripped,
+          "Stripped stray markdown code fence marker");
+        if(changed)continue;
+      }
+
+      // 0c. Pre-parse sanitizer: strip trailing junk after last `;` outside strings (never chop closing `}`)
+      const lastSemi=masked.lastIndexOf(";");
+      if(lastSemi!==-1&&lastSemi<current.length-1){
+        const trailing=current.slice(lastSemi+1).trim();
+        if(trailing.length>0&&!trailing.startsWith("}")&&!/^\s*\/\//.test(trailing)){
+          changed=apply("strip-trailing-junk",lastSemi+1,current.length,"",
+            "Stripped trailing non-code text after final semicolon");
+          if(changed)continue;
+        }
+      }
+
+      // 0d. Collapse duplicate/empty `;` statements outside strings
+      const dupSemi=/;\s*;/.exec(masked);
+      if(dupSemi){
+        changed=apply("collapse-empty-semicolons",dupSemi.index,dupSemi.index+dupSemi[0].length,";",
+          "Collapsed duplicate empty semicolon");
+        if(changed)continue;
+      }
+
+      // 0e. Slice lowering: `ident[start..end]` -> built-in `text_slice(ident, start, end)`
+      const sliceMatch=/\b([A-Za-z_]\w*)\s*\[\s*([^\]".]+?)\s*\.\.\s*([^\]".]+?)\s*\]/.exec(masked);
+      if(sliceMatch){
+        const sStart=sliceMatch.index;
+        const sEnd=sStart+sliceMatch[0].length;
+        const ident=sliceMatch[1];
+        const inner=current.slice(sStart+sliceMatch[0].indexOf("[")+1,sEnd-1);
+        const dotIdx=inner.indexOf("..");
+        if(dotIdx!==-1){
+          const a=inner.slice(0,dotIdx).trim();
+          const b=inner.slice(dotIdx+2).trim();
+          changed=apply("text-slice-lowering",sStart,sEnd,`text_slice(${ident}, ${a}, ${b})`,
+            "Lowered slice syntax `ident[a..b]` to built-in `text_slice(ident, a, b)`");
+          if(changed)continue;
+        }
+      }
+
       // 0. Typed hole synthesis: `fn ... ensures ... = ???;` or `= todo;` -> bodyless contract synthesis
       const holeMatch=/(\bensures\b[^;]*?)(\s*=\s*(?:\?\?\?|todo)\s*)(?=;)/.exec(masked);
       if(holeMatch){
