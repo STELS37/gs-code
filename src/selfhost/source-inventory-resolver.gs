@@ -21,7 +21,7 @@ fn dc_index(s:ints,q:int,g:ints) -> ints =
  id=dc_g(g,p),f=dc_g(g,p+7),end=p+15+11*n in
  n<1||n>4096||root<1||root>n||end>ints_len(g)||id<2||id>dc_g(g,6)+1||
  iterate(dc_find_step,q,0,s,g,id)!=0||dc_g(g,p+3)!=2||dc_g(g,p+4)!=p+15||
- f<1||f>20||dc_type(dc_g(g,p+8))==0 ? dc_bad(s) :
+ f<0||f>20||dc_type(dc_g(g,p+8))==0 ? dc_bad(s) :
  ints_set(ints_set(ints_set(s,940000+q,p),2,end),6,dc_g(s,6)+n);
 fn dc_dep_owned(s:ints,j:int,g:ints,p:int) -> ints =
  let row=p+15+11*j,t=dc_g(g,row),id=dc_g(g,row+1),q=dc_find(s,g,id) in
@@ -51,7 +51,7 @@ fn dc_row(s:ints,j:int,g:ints,p:int) -> ints = dc_g(s,5)!=1?s:
  t==2 ? (!dc_bytes(g,row+3)||!dc_bytes(g,row+7) ? dc_bad(s):ints_set(ints_set(dc_base(s,loc,n,out,op,1),out+3,dc_i32(g,row+3)),out+6,dc_i32(g,row+7))) :
  t==40 ? (!dc_bytes(g,row+3)||!dc_bytes(g,row+7) ? dc_bad(s):ints_set(ints_set(dc_base(s,loc,n,out,op,5),out+3,dc_i32(g,row+3)),out+6,dc_i32(g,row+7))) :
  t==41 ? (dc_type(dc_g(g,row+4))==0 ? dc_bad(s):ints_set(dc_base(s,loc,n,out,op,dc_type(dc_g(g,row+4))),out+3,dc_g(g,row+1))) :
- t==42 ? (dc_g(g,row+1)<1||dc_g(g,row+1)>256 ? dc_bad(s):ints_set(ints_set(dc_base(s,loc,n,out,op,3),out+3,dc_g(g,row+1)),out+4,loc)) :
+ t==42 ? (dc_g(g,row+1)<1||dc_g(g,row+1)>1024 ? dc_bad(s):ints_set(ints_set(dc_base(s,loc,n,out,op,3),out+3,dc_g(g,row+1)),out+4,loc)) :
  t==17||t==18 ? ints_set(dc_base(s,loc,n,out,op,2),out+3,t==18?1:0):
  dc_regular(s,g,row,loc,op,n);
 fn dc_dup(a:int,k:int,g:ints,p:int,id:int) -> int = dc_name(g,p,k)==id ? 1 : a;
@@ -76,7 +76,7 @@ fn dc_publish(s:ints,g:ints,owner:int,loanA:int,loanB:int,loanC:int,loanD:int,lo
  scalarOnly=regions==0&&dc_type(dc_g(g,p+8))!=3&&a>=1,
  nreg=1+(loanA>0?1:0)+(loanB>0?1:0)+(loanC>0?1:0)+(loanD>0?1:0)+(loanE>0?1:0)+(loanF>0?1:0)+(loanG>0?1:0),
  mixedIter=dc_form(g,p,0)!=3&&regions>=1&&regions<=8&&regions==nreg&&dc_type(dc_g(g,p+8))!=3&&a>=2 in
- dc_g(s,5)!=1||dc_g(s,3)!=f||dc_g(g,p)!=dc_g(g,4)||a<1||a>20||
+ dc_g(s,5)!=1||dc_g(s,3)!=f||dc_g(g,p)!=dc_g(g,4)||(!retIntsNoReg&&a<1)||a>20||
  (!retIntsNoReg&&!scalarOnly&&!mixedIter&&(dc_form(g,p,0)!=3||regions<1||regions>8||regions!=nreg))||
  dc_type(dc_g(g,p+8))==0||ln>760000||
  owner<1||owner>2097152||loanA<0||loanA>2097152||loanB<0||loanB>524288||
