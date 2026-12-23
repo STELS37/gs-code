@@ -99,6 +99,7 @@ function tokenizeRef(src){
     if(c===123&&braceDepthStack.length){braceDepthStack[braceDepthStack.length-1]++;toks.push({type:"punct",value:"{"});i++;continue;}
     if(c===125&&braceDepthStack.length){
       if(braceDepthStack[braceDepthStack.length-1]===0){
+        i++;
         const chunk=readTemplateChunk();
         if(chunk.tail){braceDepthStack.pop();toks.push({type:"tplTail",value:chunk.text});}
         else{toks.push({type:"tplMid",value:chunk.text});}
