@@ -12,6 +12,36 @@ import {validateNativeExpression,validateNativeProgram} from "../native-language
 import {nativeGraphSchema} from "../native-program-codec.mjs";
 import {mapNativeExpressionGraph} from "../native-expression-graph.mjs";
 
+function asciiFoldRangesForLower(code){
+  if(code>127)return null;
+  if(code>=97&&code<=122)return [[code-32,code-32],[code,code]];
+  if(code>=65&&code<=90)return [];
+  return [[code,code]];
+}
+function lowerAsciiLowerMatch(target,lit,mode,node){
+  for(let i=0;i<lit.length;i++){
+    const c=lit.charCodeAt(i);
+    if(c>127)return null;
+    if(c>=65&&c<=90)return boolean(false);
+  }
+  const tLen=operation("text_len",[target],node);
+  if(lit.length===0){
+    return mode==="eq"?operation("eq",[tLen,integer(0n)],node):boolean(true);
+  }
+  const k=BigInt(lit.length);
+  let cond=mode==="eq"
+    ?operation("eq",[tLen,integer(k)],node)
+    :operation("gte",[tLen,integer(k)],node);
+  for(let i=0;i<lit.length;i++){
+    const pos=mode==="endsWith"
+      ?operation("sub",[tLen,integer(k-BigInt(i))],node)
+      :integer(BigInt(i));
+    const ranges=asciiFoldRangesForLower(lit.charCodeAt(i));
+    const ch=charInRangesExpr(operation("text_at",[target,pos],node),ranges,node);
+    cond=operation("and",[cond,ch],node);
+  }
+  return cond;
+}
 function parseSimpleAnchoredRegex(raw){
   if(typeof raw!=="string"||!raw.startsWith("/^"))return null;
   const lastSlash=raw.lastIndexOf("/");
@@ -793,6 +823,40 @@ function context(sf){
       const op=getBinary().get(opKind);
       if(!op)reject("unsupported-binary-operator",n.operatorToken);
       if(["lt","lte","gt","gte","eq","ne"].includes(op)){
+        // Wave 8: exact zero-opcode ASCII .toLowerCase() lowering for eq/ne with string literal
+        if(op==="eq"||op==="ne"){
+          const unwrapParenL=node=>{
+            let u=node;
+            while(ts.isParenthesizedExpression(u))u=u.expression;
+            return u;
+          };
+          const resolveLowered=node=>{
+            const u=unwrapParenL(node);
+            if(ts.isCallExpression(u)&&!u.questionDotToken&&!u.typeArguments?.length&&u.arguments.length===0&&
+               ts.isPropertyAccessExpression(u.expression)&&!u.expression.questionDotToken&&u.expression.name.text==="toLowerCase"){
+              const recv=next(u.expression.expression);
+              return recv.type==="text"?recv:null;
+            }
+            if(ts.isIdentifier(u)&&scope.lowerAliases?.size){
+              const d=declaration(u);
+              if(d&&scope.lowerAliases.has(d))return scope.lowerAliases.get(d);
+            }
+            return null;
+          };
+          const strLitOf=node=>{
+            const u=unwrapParenL(node);
+            return (ts.isStringLiteral(u)||ts.isNoSubstitutionTemplateLiteral(u))?u.text:null;
+          };
+          const lLit=strLitOf(n.left),rLit=strLitOf(n.right);
+          const lTarget=rLit!==null?resolveLowered(n.left):null;
+          const rTarget=lLit!==null?resolveLowered(n.right):null;
+          const target=lTarget??rTarget;
+          const lit=lTarget?rLit:(rTarget?lLit:null);
+          if(target&&lit!==null){
+            const m=lowerAsciiLowerMatch(target,lit,"eq",n);
+            if(m)return op==="eq"?m:operation("not",[m],n);
+          }
+        }
         // Wave 7: exact zero-opcode lowering for s === s.trim() / s !== s.trim()
         if(op==="eq"||op==="ne"){
           const unwrapParen=node=>{
@@ -954,6 +1018,29 @@ function context(sf){
           }
         }
         if((method==="startsWith"||method==="endsWith")&&n.arguments.length===1){
+          const resolveLoweredSW=node=>{
+            let u=node;
+            while(ts.isParenthesizedExpression(u))u=u.expression;
+            if(ts.isCallExpression(u)&&!u.questionDotToken&&!u.typeArguments?.length&&u.arguments.length===0&&
+               ts.isPropertyAccessExpression(u.expression)&&!u.expression.questionDotToken&&u.expression.name.text==="toLowerCase"){
+              const recv=next(u.expression.expression);
+              return recv.type==="text"?recv:null;
+            }
+            if(ts.isIdentifier(u)&&scope.lowerAliases?.size){
+              const d=declaration(u);
+              if(d&&scope.lowerAliases.has(d))return scope.lowerAliases.get(d);
+            }
+            return null;
+          };
+          const lowerTarget=resolveLoweredSW(n.expression.expression);
+          if(lowerTarget){
+            let argU=n.arguments[0];
+            while(ts.isParenthesizedExpression(argU))argU=argU.expression;
+            if((ts.isStringLiteral(argU)||ts.isNoSubstitutionTemplateLiteral(argU))&&argU.text.length<=64){
+              const m=lowerAsciiLowerMatch(lowerTarget,argU.text,method,n);
+              if(m)return m;
+            }
+          }
           const target=next(n.expression.expression);
           const arg=next(n.arguments[0]);
           if(target.type==="text"&&arg.type==="text"){
@@ -993,8 +1080,26 @@ function context(sf){
             }
           }
           if(ts.isRegularExpressionLiteral(reNode)){
-            const parsed=parseSimpleAnchoredRegex(reNode.text);
+            let testArgNode=n.arguments[0];
+            while(ts.isParenthesizedExpression(testArgNode))testArgNode=testArgNode.expression;
+            let lowerTestTarget=null;
+            if(ts.isCallExpression(testArgNode)&&!testArgNode.questionDotToken&&!testArgNode.typeArguments?.length&&testArgNode.arguments.length===0&&
+               ts.isPropertyAccessExpression(testArgNode.expression)&&!testArgNode.expression.questionDotToken&&testArgNode.expression.name.text==="toLowerCase"){
+              const recv=next(testArgNode.expression.expression);
+              if(recv.type==="text")lowerTestTarget=recv;
+            }else if(ts.isIdentifier(testArgNode)&&scope.lowerAliases?.size){
+              const d=declaration(testArgNode);
+              if(d&&scope.lowerAliases.has(d))lowerTestTarget=scope.lowerAliases.get(d);
+            }
+            const rawReText=lowerTestTarget
+              ?(reNode.text.endsWith("/")?reNode.text+"i":reNode.text)
+              :reNode.text;
+            const parsed=parseSimpleAnchoredRegex(rawReText);
             if(parsed){
+              if(lowerTestTarget){
+                if(reDecl)scope.dependencies.add(reDecl);
+                return lowerSimpleRegexTest(parsed,lowerTestTarget,n);
+              }
               const target=next(n.arguments[0]);
               if(target.type==="text"){
                 if(reDecl)scope.dependencies.add(reDecl);
@@ -1167,7 +1272,7 @@ function context(sf){
   }
   function scopeFor(initializer){
     let steps=0;
-    return {initializer,dependencies:new Set(),projections:new Map(),recordPaths:new Map(),jsNumberSlots:new Set(),work(node){
+    return {initializer,dependencies:new Set(),projections:new Map(),recordPaths:new Map(),jsNumberSlots:new Set(),lowerAliases:new Map(),work(node){
       if(++steps>10000)reject("translation-work-budget",node);
     }};
   }
@@ -1395,6 +1500,44 @@ function context(sf){
             for(const d of n.declarationList.declarations){
               scope.work(d);
               if(!d.initializer)reject("unsupported-local-binding",d);
+              // Wave 8: const lower = expr.toLowerCase(); alias when only used in safe ASCII predicates
+              if(isConst&&ts.isIdentifier(d.name)&&!d.type){
+                let initU=d.initializer;
+                while(ts.isParenthesizedExpression(initU))initU=initU.expression;
+                if(ts.isCallExpression(initU)&&!initU.questionDotToken&&!initU.typeArguments?.length&&initU.arguments.length===0&&
+                   ts.isPropertyAccessExpression(initU.expression)&&!initU.expression.questionDotToken&&initU.expression.name.text==="toLowerCase"){
+                  const recvVal=expression(initU.expression.expression,env,scope);
+                  if(recvVal.type==="text"){
+                    const aliasName=d.name.text;
+                    let safeOnly=true,sawUse=false;
+                    const checkUse=(node,parent)=>{
+                      if(!safeOnly)return;
+                      if(ts.isIdentifier(node)&&node.text===aliasName){
+                        if(!parent)return void(safeOnly=false);
+                        sawUse=true;
+                        if(ts.isBinaryExpression(parent)&&(parent.operatorToken.kind===ts.SyntaxKind.EqualsEqualsEqualsToken||parent.operatorToken.kind===ts.SyntaxKind.ExclamationEqualsEqualsToken)){
+                          return;
+                        }
+                        if(ts.isPropertyAccessExpression(parent)&&parent.expression===node&&(parent.name.text==="startsWith"||parent.name.text==="endsWith")){
+                          return;
+                        }
+                        if(ts.isCallExpression(parent)&&ts.isPropertyAccessExpression(parent.expression)&&parent.expression.name.text==="test"&&parent.arguments.length===1&&parent.arguments[0]===node){
+                          return;
+                        }
+                        safeOnly=false;
+                        return;
+                      }
+                      ts.forEachChild(node,ch=>checkUse(ch,node));
+                    };
+                    for(let k=stmtIdx+1;k<statements.length;k++)checkUse(statements[k],null);
+                    if(safeOnly&&sawUse){
+                      scope.lowerAliases.set(d,recvVal);
+                      env.set(d,recvVal);
+                      continue;
+                    }
+                  }
+                }
+              }
               const value=annotation(d,expression(d.initializer,env,scope),scope);
               bindLocal(d.name,d,value,env,scope);
               if(isLet){
