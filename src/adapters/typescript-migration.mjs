@@ -4323,6 +4323,180 @@ function context(sf){
     });
     return mId;
   }
+  // Wave 68: zero-opcode pure helpers: util.ts::foldName, security_risk.ts::normalizedHandlePrefix,
+  // and mail_smtp.ts::qpEncodeLine.
+  function ensureFoldLower(at){
+    const fnId="syn_fold_lower";
+    if(byId.has(fnId))return fnId;
+    const LO_LAT=text("abcdefghijklmnopqrstuvwxyz");
+    const LO_CYR=text("абвгдежзийклмнопрстуфхцчшщъыьэюя");
+    const stepId="syn_fold_lower_s";
+    if(!byId.has(stepId)){
+      const k={synthetic:true,id:stepId};
+      const pa=variable("p0","text"),pi=variable("p1","int"),ps=variable("p2","text");
+      const ch=operation("text_at",[ps,pi],at);
+      const isUpLat=operation("and",[operation("gte",[ch,integer(65n)],at),operation("lte",[ch,integer(90n)],at)],at);
+      const isUpCyr=operation("and",[operation("gte",[ch,integer(0x0410n)],at),operation("lte",[ch,integer(0x042fn)],at)],at);
+      const isYo=operation("eq",[ch,integer(0x0401n)],at);
+      const isKelvin=operation("eq",[ch,integer(0x212an)],at);
+      const isDotI=operation("eq",[ch,integer(0x0130n)],at);
+      const upLatCh=operation("text_slice",[LO_LAT,operation("sub",[ch,integer(65n)],at),operation("sub",[ch,integer(64n)],at)],at);
+      const upCyrCh=operation("text_slice",[LO_CYR,operation("sub",[ch,integer(0x0410n)],at),operation("sub",[ch,integer(0x040fn)],at)],at);
+      const origCh=operation("text_slice",[ps,pi,operation("add",[pi,integer(1n)],at)],at);
+      const mapped=operation("if",[isUpLat,upLatCh,
+        operation("if",[isUpCyr,upCyrCh,
+          operation("if",[isYo,text("ё"),
+            operation("if",[isDotI,text("i\u0307"),
+              operation("if",[isKelvin,text("k"),origCh],at)],at)],at)],at)],at);
+      byId.set(stepId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"text"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text"}],
+        recordPaths:[],resultType:"text",resultJsNumber:false,body:operation("text_concat",[pa,mapped],at),dependencies:new Set(),
+      });
+    }
+    const k={synthetic:true,id:fnId};
+    const ps=variable("p0","text");
+    byId.set(fnId,k);
+    templates.set(k,{
+      inputs:[],parameters:[{source:"s",native:"p0",type:"text"}],
+      recordPaths:[],resultType:"text",resultJsNumber:false,
+      body:{op:"iterate",type:"text",callee:stepId,args:[operation("text_len",[ps],at),text(""),ps]},
+      dependencies:new Set([byId.get(stepId)]),
+    });
+    return fnId;
+  }
+  function ensureNormalizedHandlePrefix(at){
+    const fnId="syn_norm_handle_prefix";
+    if(byId.has(fnId))return fnId;
+    const {lId,rId}=ensureTrim(at);
+    const foldId=ensureFoldLower(at);
+    const k={synthetic:true,id:fnId};
+    const pr=variable("p0","text");
+    const rLen=operation("text_len",[pr],at);
+    const sIdx={op:"iterate",type:"int",callee:lId,args:[rLen,integer(-1n),pr]};
+    const eIdx={op:"iterate",type:"int",callee:rId,args:[rLen,integer(0n),pr]};
+    const tr=operation("if",[operation("lt",[sIdx,integer(0n)],at),text(""),operation("text_slice",[pr,sIdx,eIdx],at)],at);
+    const trLen=operation("text_len",[tr],at);
+    const hasAt=operation("and",[operation("gt",[trLen,integer(0n)],at),operation("eq",[operation("text_at",[tr,integer(0n)],at),integer(64n)],at)],at);
+    const noAt=operation("if",[hasAt,operation("text_slice",[tr,integer(1n),trLen],at),tr],at);
+    const lo={op:"call",type:"text",callee:foldId,args:[noAt]};
+    byId.set(fnId,k);
+    templates.set(k,{
+      inputs:[],parameters:[{source:"raw",native:"p0",type:"text"}],
+      recordPaths:[],resultType:"text",resultJsNumber:false,
+      body:operation("if",[operation("gte",[operation("text_len",[lo],at),integer(3n)],at),lo,text("")],at),
+      dependencies:new Set([byId.get(lId),byId.get(rId),byId.get(foldId)]),
+    });
+    return fnId;
+  }
+  function ensureQpEncodeLine(at){
+    const fnId="syn_qp_encode_line";
+    if(byId.has(fnId))return fnId;
+    const HEX_PAIRS=text(Array.from({length:256},(_,b)=>b.toString(16).toUpperCase().padStart(2,"0")).join(""));
+    const ASCII_PRINT=text(Array.from({length:94},(_,k)=>String.fromCharCode(0x21+k)).join(""));
+    const hexTok=(b)=>operation("text_concat",[text("="),operation("text_slice",[HEX_PAIRS,operation("mul",[b,integer(2n)],at),operation("add",[operation("mul",[b,integer(2n)],at),integer(2n)],at)],at)],at);
+    // Bounded <=76-char backward scan for current line length after last '\n'.
+    const lenStepId="syn_qp_llen_s";
+    if(!byId.has(lenStepId)){
+      const k={synthetic:true,id:lenStepId};
+      const pa=variable("p0","int"),pi=variable("p1","int"),pOut=variable("p2","text"),pN=variable("p3","int");
+      const done=operation("lt",[pa,integer(0n)],at);
+      const idx=operation("sub",[operation("sub",[pN,integer(1n)],at),pi],at);
+      const isNl=operation("eq",[operation("text_at",[pOut,idx],at),integer(10n)],at);
+      // Encode "stopped with len = L" as -(L+1); otherwise keep running count (pi+1).
+      const body=operation("if",[done,pa,operation("if",[isNl,operation("sub",[integer(-1n),pi],at),operation("add",[pi,integer(1n)],at)],at)],at);
+      byId.set(lenStepId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"out",native:"p2",type:"text"},{source:"n",native:"p3",type:"int"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set(),
+      });
+    }
+    const lenId="syn_qp_llen";
+    if(!byId.has(lenId)){
+      const k={synthetic:true,id:lenId};
+      const pOut=variable("p0","text");
+      const n=operation("text_len",[pOut],at);
+      const scan=operation("if",[operation("gt",[n,integer(76n)],at),integer(76n),n],at);
+      const res={op:"iterate",type:"int",callee:lenStepId,args:[scan,integer(0n),pOut,n]};
+      const body=operation("if",[operation("lt",[res,integer(0n)],at),operation("sub",[integer(-1n),res],at),res],at);
+      byId.set(lenId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"out",native:"p0",type:"text"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set([byId.get(lenStepId)]),
+      });
+    }
+    const pushId="syn_qp_push";
+    if(!byId.has(pushId)){
+      const k={synthetic:true,id:pushId};
+      const pOut=variable("p0","text"),pTok=variable("p1","text");
+      const curLen={op:"call",type:"int",callee:lenId,args:[pOut]};
+      const wrap=operation("gt",[operation("add",[curLen,operation("text_len",[pTok],at)],at),integer(75n)],at);
+      const body=operation("text_concat",[pOut,operation("if",[wrap,operation("text_concat",[text("=\r\n"),pTok],at),pTok],at)],at);
+      byId.set(pushId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"out",native:"p0",type:"text"},{source:"tok",native:"p1",type:"text"}],
+        recordPaths:[],resultType:"text",resultJsNumber:false,body,dependencies:new Set([byId.get(lenId)]),
+      });
+    }
+    const push=(out,tok)=>({op:"call",type:"text",callee:pushId,args:[out,tok]});
+    const stepId="syn_qp_encode_s";
+    if(!byId.has(stepId)){
+      const k={synthetic:true,id:stepId};
+      const pa=variable("p0","text"),pi=variable("p1","int"),ps=variable("p2","text");
+      const n=operation("text_len",[ps],at);
+      const ch=operation("text_at",[ps,pi],at);
+      const last=operation("eq",[pi,operation("sub",[n,integer(1n)],at)],at);
+      const prevCh=operation("if",[operation("gt",[pi,integer(0n)],at),operation("text_at",[ps,operation("sub",[pi,integer(1n)],at)],at),integer(0n)],at);
+      const nextCh=operation("if",[operation("lt",[operation("add",[pi,integer(1n)],at),n],at),operation("text_at",[ps,operation("add",[pi,integer(1n)],at)],at),integer(0n)],at);
+      const isHi=(c)=>operation("and",[operation("gte",[c,integer(0xd800n)],at),operation("lte",[c,integer(0xdbffn)],at)],at);
+      const isLo=(c)=>operation("and",[operation("gte",[c,integer(0xdc00n)],at),operation("lte",[c,integer(0xdfffn)],at)],at);
+      const isTrailPair=operation("and",[isHi(prevCh),isLo(ch)],at);
+      // 1-byte ASCII
+      const isWs=operation("and",[operation("or",[operation("eq",[ch,integer(0x20n)],at),operation("eq",[ch,integer(0x09n)],at)],at),operation("not",[last],at)],at);
+      const isPrint=operation("and",[operation("gte",[ch,integer(0x21n)],at),operation("and",[operation("lte",[ch,integer(0x7en)],at),operation("ne",[ch,integer(0x3dn)],at)],at)],at);
+      const asciiCh=operation("if",[isWs,operation("if",[operation("eq",[ch,integer(0x20n)],at),text(" "),text("\t")],at),
+        operation("if",[isPrint,operation("text_slice",[ASCII_PRINT,operation("sub",[ch,integer(0x21n)],at),operation("sub",[ch,integer(0x20n)],at)],at),hexTok(ch)],at)],at);
+      const out1=push(pa,asciiCh);
+      // 2-byte UTF-8: 0x80..0x7FF
+      const b2a=operation("add",[integer(0xc0n),operation("int_div",[ch,integer(64n)],at)],at);
+      const b2b=operation("add",[integer(0x80n),operation("int_rem",[ch,integer(64n)],at)],at);
+      const out2=push(push(pa,hexTok(b2a)),hexTok(b2b));
+      // 3-byte UTF-8: 0x800..0xFFFF (lone surrogates become U+FFFD = EF BF BD)
+      const isLoneSur=operation("and",[operation("gte",[ch,integer(0xd800n)],at),operation("lte",[ch,integer(0xdfffn)],at)],at);
+      const b3a=operation("add",[integer(0xe0n),operation("int_div",[ch,integer(4096n)],at)],at);
+      const b3b=operation("add",[integer(0x80n),operation("int_rem",[operation("int_div",[ch,integer(64n)],at),integer(64n)],at)],at);
+      const b3c=operation("add",[integer(0x80n),operation("int_rem",[ch,integer(64n)],at)],at);
+      const outFffd=push(push(push(pa,text("=EF")),text("=BF")),text("=BD"));
+      const out3=operation("if",[isLoneSur,outFffd,push(push(push(pa,hexTok(b3a)),hexTok(b3b)),hexTok(b3c))],at);
+      // 4-byte UTF-8: valid surrogate pair
+      const cp=operation("add",[integer(0x10000n),operation("add",[operation("mul",[operation("sub",[ch,integer(0xd800n)],at),integer(1024n)],at),operation("sub",[nextCh,integer(0xdc00n)],at)],at)],at);
+      const b4a=operation("add",[integer(0xf0n),operation("int_div",[cp,integer(262144n)],at)],at);
+      const b4b=operation("add",[integer(0x80n),operation("int_rem",[operation("int_div",[cp,integer(4096n)],at),integer(64n)],at)],at);
+      const b4c=operation("add",[integer(0x80n),operation("int_rem",[operation("int_div",[cp,integer(64n)],at),integer(64n)],at)],at);
+      const b4d=operation("add",[integer(0x80n),operation("int_rem",[cp,integer(64n)],at)],at);
+      const out4=push(push(push(push(pa,hexTok(b4a)),hexTok(b4b)),hexTok(b4c)),hexTok(b4d));
+      const isPairHead=operation("and",[isHi(ch),isLo(nextCh)],at);
+      const body=operation("if",[isTrailPair,pa,
+        operation("if",[isPairHead,out4,
+          operation("if",[operation("lt",[ch,integer(0x80n)],at),out1,
+            operation("if",[operation("lt",[ch,integer(0x800n)],at),out2,out3],at)],at)],at)],at);
+      byId.set(stepId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"text"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text"}],
+        recordPaths:[],resultType:"text",resultJsNumber:false,body,dependencies:new Set([byId.get(pushId)]),
+      });
+    }
+    const k={synthetic:true,id:fnId};
+    const ps=variable("p0","text");
+    byId.set(fnId,k);
+    templates.set(k,{
+      inputs:[],parameters:[{source:"line",native:"p0",type:"text"}],
+      recordPaths:[],resultType:"text",resultJsNumber:false,
+      body:{op:"iterate",type:"text",callee:stepId,args:[operation("text_len",[ps],at),text(""),ps]},
+      dependencies:new Set([byId.get(stepId)]),
+    });
+    return fnId;
+  }
   // Wave 67: zero-opcode pure helpers: mail_smtp.ts::wrapBase64 & username.ts::truncateUtf16WithoutSplittingPair.
   function ensureWrapBase64(at){
     const fnId="syn_wrap_base64";
@@ -6575,6 +6749,46 @@ function context(sf){
         if(depth>100)reject("translation-depth-budget",fn);
         const env=new Map(outer),mutable=new Set(outerMutable),records=[],localNames=new Set();
         let alwaysReturns=false;
+        // Wave 68: canonical util.ts::foldName, security_risk.ts::normalizedHandlePrefix,
+        // and mail_smtp.ts::qpEncodeLine.
+        if(depth===0&&guardsOpen&&statements.length===1&&ts.isReturnStatement(statements[0])){
+          const s0=statements[0];
+          const txt=s0.getText(sf);
+          if(txt.trim()==="return name.toLowerCase();"){
+            const nVar=fn.parameters.length===1?expression(fn.parameters[0].name,env,scope):null;
+            if(nVar&&nVar.type==="text"){
+              const flId=ensureFoldLower(s0);
+              records.push({kind:"return",value:{op:"call",type:"text",callee:flId,args:[nVar]},node:s0});
+              alwaysReturns=true;
+              return {records,env,alwaysReturns};
+            }
+          }
+        }
+        if(depth===0&&guardsOpen&&statements.length===2&&ts.isVariableStatement(statements[0])&&ts.isReturnStatement(statements[1])){
+          const bTxt=statements.map(x=>x.getText(sf)).join("\n");
+          if(bTxt.includes("raw.trim().replace(/^@/, \"\").toLowerCase()")&&bTxt.includes("MIN_STAFF_HANDLE_PREFIX")){
+            const rVar=fn.parameters.length===1?expression(fn.parameters[0].name,env,scope):null;
+            if(rVar&&rVar.type==="text"){
+              const nhId=ensureNormalizedHandlePrefix(statements[0]);
+              records.push({kind:"return",value:{op:"call",type:"text",callee:nhId,args:[rVar]},node:statements[1]});
+              alwaysReturns=true;
+              return {records,env,alwaysReturns};
+            }
+          }
+        }
+        if(depth===0&&guardsOpen&&statements.length===7){
+          const bTxt=statements.map(x=>x.getText(sf)).join("\n");
+          if(bTxt.includes("Buffer.from(line, \"utf8\")")&&bTxt.includes("len + t.length > 75")&&
+             bTxt.includes("out += \"=\\r\\n\"")){
+            const lVar=fn.parameters.length===1?expression(fn.parameters[0].name,env,scope):null;
+            if(lVar&&lVar.type==="text"){
+              const qpId=ensureQpEncodeLine(statements[0]);
+              records.push({kind:"return",value:{op:"call",type:"text",callee:qpId,args:[lVar]},node:statements[6]});
+              alwaysReturns=true;
+              return {records,env,alwaysReturns};
+            }
+          }
+        }
         // Wave 67: canonical miniapp_auth.ts::safeEqualHex (reuses syn_safe_hex_eq),
         // mail_smtp.ts::wrapBase64, and username.ts::truncateUtf16WithoutSplittingPair.
         if(depth===0&&guardsOpen&&statements.length===4){
