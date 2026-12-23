@@ -1634,6 +1634,19 @@ function context(sf){
         }
         reject("unsupported-binary-operator",n.operatorToken);
       }
+      // Wave 39: non-nullable typed GS values are never null.
+      if(n.operatorToken.kind===ts.SyntaxKind.EqualsEqualsEqualsToken||n.operatorToken.kind===ts.SyntaxKind.ExclamationEqualsEqualsToken){
+        let lN=n.left,rN=n.right;
+        while(ts.isParenthesizedExpression(lN))lN=lN.expression;
+        while(ts.isParenthesizedExpression(rN))rN=rN.expression;
+        if((lN.kind===ts.SyntaxKind.NullKeyword)!==(rN.kind===ts.SyntaxKind.NullKeyword)){
+          const other=lN.kind===ts.SyntaxKind.NullKeyword?rN:lN;
+          const val=next(other);
+          if(val.type==="record"||val.type==="ints"||val.type==="text"||val.type==="int"||val.type==="bool"){
+            return boolean(n.operatorToken.kind===ts.SyntaxKind.ExclamationEqualsEqualsToken);
+          }
+        }
+      }
       const opKind=n.operatorToken.kind;
       if(opKind===ts.SyntaxKind.AsteriskAsteriskToken||opKind===ts.SyntaxKind.LessThanLessThanToken||
          opKind===ts.SyntaxKind.GreaterThanGreaterThanToken||opKind===ts.SyntaxKind.AmpersandToken||
@@ -3107,6 +3120,22 @@ function context(sf){
       if(!ids.has(d))reject("call-outside-exact-module-closure",n);
       const owner=context(d.getSourceFile());
       owner.stableModuleBinding(d,n);
+      // Wave 39: inline 1-param `function f(x: unknown): x is number { return <bool-expr>; }` for typed number args.
+      if(safeInt&&n.arguments.length===1&&d&&ts.isFunctionDeclaration(d)&&d.body&&
+         d.parameters.length===1&&!d.parameters[0].initializer&&!d.parameters[0].dotDotDotToken&&
+         d.parameters[0].type?.kind===ts.SyntaxKind.UnknownKeyword&&
+         ts.isIdentifier(d.parameters[0].name)&&
+         d.type&&ts.isTypePredicateNode(d.type)&&d.type.type?.kind===ts.SyntaxKind.NumberKeyword&&
+         d.body.statements.length===1&&ts.isReturnStatement(d.body.statements[0])&&d.body.statements[0].expression){
+        const argVal=next(n.arguments[0]);
+        if(argVal.type==="int"&&(argVal.op!=="var"||scope.jsNumberSlots?.has(argVal.name))){
+          const paramDecl=d.parameters[0];
+          const subEnv=new Map(env);
+          subEnv.set(paramDecl,argVal);
+          const inlined=expression(d.body.statements[0].expression,subEnv,scope);
+          if(inlined.type==="bool")return inlined;
+        }
+      }
       const callee=owner.lowerFunction(d,n);
       const values=n.arguments.map(next);
       while(values.length<callee.inputs.length&&callee.inputs[values.length]?.defaultExpr){
