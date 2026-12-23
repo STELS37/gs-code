@@ -1692,7 +1692,7 @@ function context(sf){
               while(ts.isParenthesizedExpression(divArg))divArg=divArg.expression;
               if(safeInt&&method!=="round"&&ts.isBinaryExpression(divArg)&&divArg.operatorToken.kind===ts.SyntaxKind.SlashToken){
                 const a=next(divArg.left),b=next(divArg.right);
-                if(a.type==="int"&&b.type==="int"&&(method==="trunc"||a.op!=="mul")){
+                if(a.type==="int"&&b.type==="int"){
                   const q=operation("int_div",[a,b],n);
                   if(method==="trunc")return q;
                   const r=operation("int_rem",[a,b],n);
@@ -2522,6 +2522,65 @@ function context(sf){
             }
           }
         }
+        // Wave 26: exact zero-opcode [...values].sort(ascIntComparator) on ints via iterate + ints_set
+        if(method==="sort"&&n.arguments.length===1){
+          let recvN=n.expression.expression;
+          while(ts.isParenthesizedExpression(recvN))recvN=recvN.expression;
+          if(ts.isArrayLiteralExpression(recvN)&&recvN.elements.length===1&&ts.isSpreadElement(recvN.elements[0])){
+            let cmpN=n.arguments[0];
+            while(ts.isParenthesizedExpression(cmpN))cmpN=cmpN.expression;
+            const isAscIntCmp=fnNode=>{
+              if(!ts.isArrowFunction(fnNode)||fnNode.modifiers?.length||fnNode.parameters.length!==2)return false;
+              const p0=fnNode.parameters[0],p1=fnNode.parameters[1];
+              if(!ts.isIdentifier(p0.name)||!ts.isIdentifier(p1.name)||p0.initializer||p1.initializer||p0.dotDotDotToken||p1.dotDotDotToken)return false;
+              const aName=p0.name.text,bName=p1.name.text;
+              if(aName===bName)return false;
+              let body=fnNode.body;
+              if(ts.isBlock(body)){
+                if(body.statements.length!==1||!ts.isReturnStatement(body.statements[0])||!body.statements[0].expression)return false;
+                body=body.statements[0].expression;
+              }
+              const unwrap=e=>{while(ts.isParenthesizedExpression(e))e=e.expression;return e;};
+              const isId=(e,name)=>{e=unwrap(e);return ts.isIdentifier(e)&&e.text===name;};
+              const intLit=e=>{
+                e=unwrap(e);
+                if(ts.isNumericLiteral(e))return Number(e.text);
+                if(ts.isBigIntLiteral(e))return Number(e.text.slice(0,-1));
+                if(ts.isPrefixUnaryExpression(e)&&e.operator===ts.SyntaxKind.MinusToken){
+                  const inner=unwrap(e.operand);
+                  if(ts.isNumericLiteral(inner))return -Number(inner.text);
+                  if(ts.isBigIntLiteral(inner))return -Number(inner.text.slice(0,-1));
+                }
+                return null;
+              };
+              const isOrder=(e,lName,opKind,rName)=>{
+                e=unwrap(e);
+                return ts.isBinaryExpression(e)&&e.operatorToken.kind===opKind&&isId(e.left,lName)&&isId(e.right,rName);
+              };
+              body=unwrap(body);
+              // (a, b) => a - b
+              if(isOrder(body,aName,ts.SyntaxKind.MinusToken,bName))return true;
+              // (a, b) => a < b ? -1 : a > b ? 1 : 0  (and symmetric variants)
+              if(ts.isConditionalExpression(body)){
+                const c1=body.condition,t1=intLit(body.whenTrue),f1=unwrap(body.whenFalse);
+                if(isOrder(c1,aName,ts.SyntaxKind.LessThanToken,bName)&&t1===-1&&ts.isConditionalExpression(f1)){
+                  return isOrder(f1.condition,aName,ts.SyntaxKind.GreaterThanToken,bName)&&intLit(f1.whenTrue)===1&&intLit(f1.whenFalse)===0;
+                }
+                if(isOrder(c1,aName,ts.SyntaxKind.GreaterThanToken,bName)&&t1===1&&ts.isConditionalExpression(f1)){
+                  return isOrder(f1.condition,aName,ts.SyntaxKind.LessThanToken,bName)&&intLit(f1.whenTrue)===-1&&intLit(f1.whenFalse)===0;
+                }
+              }
+              return false;
+            };
+            if(isAscIntCmp(cmpN)){
+              const arr=next(recvN.elements[0].expression);
+              if(arr.type==="ints"){
+                const outId=ensureIntsSort(n);
+                return {op:"iterate",type:"ints",callee:outId,args:[operation("ints_len",[arr],n),arr]};
+              }
+            }
+          }
+        }
         // Wave 25: exact zero-opcode x.toLowerCase() when x is guarded by an ASCII-only anchored regex
         if(method==="toLowerCase"&&n.arguments.length===0&&scope.asciiTextDecls?.size){
           let rx=n.expression.expression;
@@ -2653,6 +2712,47 @@ function context(sf){
       });
     }
     return loId;
+  }
+  function ensureIntsSort(at){
+    const bubId="syn_sort_bubble";
+    const outId="syn_sort_outer";
+    if(!byId.has(bubId)){
+      const bubKey={synthetic:true,id:bubId};
+      const pAcc=variable("p0","ints"),pJ=variable("p1","int");
+      const jp1=operation("add",[pJ,integer(1n)],at);
+      const a=operation("ints_get",[pAcc,pJ,integer(0n)],at);
+      const b=operation("ints_get",[pAcc,jp1,integer(0n)],at);
+      const swapped=operation("ints_set",[operation("ints_set",[pAcc,pJ,b],at),jp1,a],at);
+      const bubBody=operation("if",[operation("gt",[a,b],at),swapped,pAcc],at);
+      byId.set(bubId,bubKey);
+      templates.set(bubKey,{
+        inputs:[],
+        parameters:[{source:"acc",native:"p0",type:"ints"},{source:"j",native:"p1",type:"int"}],
+        recordPaths:[],
+        resultType:"ints",
+        resultJsNumber:false,
+        body:bubBody,
+        dependencies:new Set(),
+      });
+    }
+    if(!byId.has(outId)){
+      const outKey={synthetic:true,id:outId};
+      const pAcc=variable("p0","ints"),pI=variable("p1","int");
+      const len=operation("ints_len",[pAcc],at);
+      const passes=operation("if",[operation("gt",[len,integer(1n)],at),operation("sub",[len,integer(1n)],at),integer(0n)],at);
+      const outBody={op:"iterate",type:"ints",callee:bubId,args:[passes,pAcc]};
+      byId.set(outId,outKey);
+      templates.set(outKey,{
+        inputs:[],
+        parameters:[{source:"acc",native:"p0",type:"ints"},{source:"i",native:"p1",type:"int"}],
+        recordPaths:[],
+        resultType:"ints",
+        resultJsNumber:false,
+        body:outBody,
+        dependencies:new Set([byId.get(bubId)]),
+      });
+    }
+    return outId;
   }
   function scopeFor(initializer){
     let steps=0;
