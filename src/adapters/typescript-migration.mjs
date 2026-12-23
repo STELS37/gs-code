@@ -1227,6 +1227,44 @@ function context(sf){
             return {op:"iterate",type:"int",callee:cpId,args:[operation("text_len",[sVal],n),integer(0n),sVal]};
           }
         }
+        // Wave 44: project `.length` directly on a required array/tuple record field (e.g. `a.steps.length`).
+        const tryProjectRecordArrayLength=(innerNode,lenNode)=>{
+          if(!ts.isPropertyAccessExpression(innerNode)||innerNode.questionDotToken)return null;
+          const base=next(innerNode.expression);
+          if(base.type!=="record"||base.path.length>=31)return null;
+          const ch=bindings(),sym=ch.getPropertyOfType(base.observed,innerNode.name.text);
+          const d=sym?.declarations?.[0];
+          if(sym&&!(sym.flags&ts.SymbolFlags.Optional)&&sym.declarations?.length===1&&
+             d&&ts.isPropertySignature(d)&&captured(d)&&d.type&&
+             (ts.isArrayTypeNode(d.type)||ts.isTupleTypeNode(d.type)||
+              (ts.isTypeOperatorNode(d.type)&&d.type.operator===ts.SyntaxKind.ReadonlyKeyword&&
+               (ts.isArrayTypeNode(d.type.type)||ts.isTupleTypeNode(d.type.type)))||
+              (ts.isTypeReferenceNode(d.type)&&ts.isIdentifier(d.type.typeName)&&
+               (d.type.typeName.text==="ReadonlyArray"||d.type.typeName.text==="Array")))){
+            for(let p=d.parent;p&&!ts.isSourceFile(p);p=p.parent)if(isTypeDeclaration(p)){
+              scope.dependencies.add(p);break;
+            }
+            const lenPath=[...base.path,innerNode.name.text,"length"];
+            const identity=JSON.stringify([base.root,lenPath]);
+            let slot=scope.projections.get(identity);
+            if(!slot){
+              if(scope.projections.size>=1024)reject("projection-field-budget",lenNode);
+              slot={sourceIndex:base.root,path:lenPath,type:"int",native:"slot"+scope.projections.size,jsNumber:true};
+              scope.projections.set(identity,slot);
+              scope.jsNumberSlots.add(slot.native);
+            }
+            return variable(slot.native,"int");
+          }
+          return null;
+        };
+        if(ts.isPropertyAccessExpression(inner)&&!inner.questionDotToken){
+          const arrLen=tryProjectRecordArrayLength(inner,n);
+          if(arrLen)return arrLen;
+          const target=field(next(inner.expression),inner.name.text,scope,inner);
+          if(target.type==="text")return operation("text_len",[target],n);
+          if(target.type==="ints")return operation("ints_len",[target],n);
+          return field(target,"length",scope,n);
+        }
         const target=next(n.expression);
         if(target.type==="text")return operation("text_len",[target],n);
         if(target.type==="ints")return operation("ints_len",[target],n);
@@ -1818,6 +1856,10 @@ function context(sf){
                 const cpId=ensureCodePointLen(u);
                 return {op:"iterate",type:"int",callee:cpId,args:[operation("text_len",[sVal],u),integer(0n),sVal]};
               }
+            }
+            if(ts.isPropertyAccessExpression(inn)&&!inn.questionDotToken){
+              const arrLen=next(u);
+              if(arrLen&&arrLen.type==="int")return arrLen;
             }
             const target=next(u.expression);
             if(target.type==="text")return operation("text_len",[target],u);
