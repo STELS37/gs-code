@@ -502,7 +502,9 @@ fn ib_parse_prefix(s:ints,src:ints,ti:int) -> ints =
   tk==21 ? (
     let osp=ib_g(s,15),at=335000+4*(osp-1),tag=osp>0 ? ib_g(s,at) : 0,a1=osp>0 ? ib_g(s,at+1) : 0,a2=osp>0 ? ib_g(s,at+2) : 0,a3=osp>0 ? ib_g(s,at+3) : 0 in
     tag==10&&a2==0&&a3==0 ?
-      ints_set(ints_set(ib_vpush(ints_set(ints_set(ints_set(s,a1-2,0),a1-1,0),15,osp-1),0),11,ti+1),13,1) :
+      ints_set(ints_set((osp>=2&&ib_g(s,335000+4*(osp-2))==9 ? ib_vpush(ints_set(ints_set(ints_set(s,a1-2,0),a1-1,0),15,osp-1),0) : ib_row_alloc(ints_set(ints_set(ints_set(s,a1-2,0),a1-1,0),15,osp-1),42,0,0,0,0)),11,ti+1),13,1) :
+    tag==4&&a1==21&&a3==0 ?
+      ints_set(ints_set(ib_row_alloc(ints_set(s,15,osp-1),42,0,0,0,0),11,ti+1),13,1) :
     tag==4&&a1==1&&a3==0&&ib_g(s,342000+48*a2+2)==0 ?
       ints_set(ints_set(ib_emit_call(ib_row_alloc(ints_set(s,15,osp-1),2,0,0,0,0),1,a2,1),11,ti+1),13,1) : ib_fail(s)
   ) :

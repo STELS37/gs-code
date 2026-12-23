@@ -138,7 +138,7 @@ fn tf_expr(s:ints,g:ints,id:int) -> ints
      f<1 || f>=tf_g(s,3) || tf_f(g,f,3)!=ty || tf_qt(g,f,0)!=ty || tf_qt(g,f,1)!=1 || tf_n(g,b,1)!=ty ||
      tf_n(g,a,1)!=1 || n<2 || n>20 || tf_f(g,f,2)!=n || tf_np(g,f)>24 ? ints_set(s,0,0) :
      tf_node(tf_node(iterate(tf_stage_capture,n-2,tf_job(s,6,f,id,0,0),g,id,n-2,f),b),a) :
-   op==6 ? let r=tf_region(g,tf_g(s,3),a) in r>=0 ? tf_tok(s,32,r,0,0) : tf_n(g,a,1)!=3 || tf_f(g,tf_g(s,3),3)!=3 ? ints_set(s,0,0) : tf_node(tf_put(s,32,0,0,0),a) :
+   op==6 ? let r=tf_region(g,tf_g(s,3),a) in r>=0 ? tf_tok(s,32,r,0,0) : tf_n(g,a,0)==42 && tf_n(g,a,1)==3 ? tf_tok(s,66,tf_n(g,a,3),0,0) : tf_n(g,a,1)!=3 || tf_f(g,tf_g(s,3),3)!=3 ? ints_set(s,0,0) : tf_node(tf_put(s,32,0,0,0),a) :
    op==7 && tf_n(g,c,1)==1 ?
       let r=tf_region(g,tf_g(s,3),a),l=tf_g(s,4)+1,z=l+1 in
       r>=0 ? tf_node(tf_job(tf_node(tf_tag(ints_set(s,4,z),z),c),4,l,r,z,0),b) :
