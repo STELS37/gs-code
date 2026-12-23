@@ -71,14 +71,26 @@ function parseSimpleAnchoredRegex(raw){
           if(esc==="d"){addRange(ranges,48,57);continue;}
           if(esc==="w"){addRange(ranges,48,57);addRange(ranges,65,90);addRange(ranges,97,122);addRange(ranges,95,95);continue;}
           if(esc==="s"){addRange(ranges,32,32);addRange(ranges,9,13);continue;}
-          lo=esc.charCodeAt(0);
+          if(esc==="x"){
+            const hex=pat.slice(i,i+2);
+            if(!/^[0-9a-fA-F]{2}$/.test(hex))return null;
+            i+=2;lo=parseInt(hex,16);
+          }else{lo=esc.charCodeAt(0);}
         }else{
           lo=pat[i++].charCodeAt(0);
         }
         if(i+1<pat.length&&pat[i]==="-"&&pat[i+1]!=="]"){
           i++;
           let hi;
-          if(pat[i]==="\\"){i++;if(i>=pat.length)return null;hi=pat[i++].charCodeAt(0);}
+          if(pat[i]==="\\"){
+            i++;if(i>=pat.length)return null;
+            const hesc=pat[i++];
+            if(hesc==="x"){
+              const hex=pat.slice(i,i+2);
+              if(!/^[0-9a-fA-F]{2}$/.test(hex))return null;
+              i+=2;hi=parseInt(hex,16);
+            }else hi=hesc.charCodeAt(0);
+          }
           else hi=pat[i++].charCodeAt(0);
           if(hi<lo)return null;
           addRange(ranges,lo,hi);
@@ -181,6 +193,278 @@ function parseSimpleAnchoredRegex(raw){
   if(totalMax>(hasInnerVar?128:256))return null;
   if(hasInnerVar&&segs.length>24)return null;
   return {segs,totalMin,totalMax,hasInnerVar};
+}
+function mergeCharRanges(ranges,ignoreCase,unicodeMode){
+  const out=ranges.map(r=>[r[0],r[1]]);
+  if(ignoreCase||unicodeMode){
+    const extra=[];
+    for(const [lo,hi] of out){
+      if(hi>127)return null;
+      if(ignoreCase){
+        const aLo=Math.max(lo,65),aHi=Math.min(hi,90);
+        if(aLo<=aHi)extra.push([aLo+32,aHi+32]);
+        const lLo=Math.max(lo,97),lHi=Math.min(hi,122);
+        if(lLo<=lHi)extra.push([lLo-32,lHi-32]);
+      }
+    }
+    if(extra.length)out.push(...extra);
+  }
+  out.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  const merged=[];
+  for(const r of out){
+    const prev=merged[merged.length-1];
+    if(prev&&r[0]<=prev[1]+1)prev[1]=Math.max(prev[1],r[1]);
+    else merged.push([r[0],r[1]]);
+  }
+  return merged;
+}
+function readAnchoredAtom(pat,pos){
+  if(pos>=pat.length)return null;
+  const ch=pat[pos];
+  const ranges=[];
+  let negated=false;
+  let i=pos;
+  if(ch==="["){
+    i++;
+    if(i>=pat.length)return null;
+    if(pat[i]==="^"){negated=true;i++;if(i>=pat.length)return null;}
+    while(i<pat.length&&pat[i]!=="]"){
+      let lo;
+      if(pat[i]==="\\"){
+        i++;if(i>=pat.length)return null;
+        const esc=pat[i++];
+        if(esc==="d"){ranges.push([48,57]);continue;}
+        if(esc==="w"){ranges.push([48,57],[65,90],[97,122],[95,95]);continue;}
+        if(esc==="s"){ranges.push(...JS_WS_RANGES);continue;}
+        if(esc==="n"){lo=10;}
+        else if(esc==="r"){lo=13;}
+        else if(esc==="t"){lo=9;}
+        else if(esc==="x"){
+          const hex=pat.slice(i,i+2);
+          if(!/^[0-9a-fA-F]{2}$/.test(hex))return null;
+          i+=2;lo=parseInt(hex,16);
+        }else lo=esc.charCodeAt(0);
+      }else lo=pat[i++].charCodeAt(0);
+      if(i+1<pat.length&&pat[i]==="-"&&pat[i+1]!=="]"){
+        i++;
+        let hi;
+        if(pat[i]==="\\"){
+          i++;if(i>=pat.length)return null;
+          const hesc=pat[i++];
+          if(hesc==="n")hi=10;
+          else if(hesc==="r")hi=13;
+          else if(hesc==="t")hi=9;
+          else if(hesc==="x"){
+            const hex=pat.slice(i,i+2);
+            if(!/^[0-9a-fA-F]{2}$/.test(hex))return null;
+            i+=2;hi=parseInt(hex,16);
+          }else hi=hesc.charCodeAt(0);
+        }else hi=pat[i++].charCodeAt(0);
+        if(hi<lo)return null;
+        ranges.push([lo,hi]);
+      }else ranges.push([lo,lo]);
+    }
+    if(i>=pat.length||pat[i]!=="]")return null;
+    i++;
+  }else if(ch==="\\"){
+    i++;if(i>=pat.length)return null;
+    const esc=pat[i++];
+    if(esc==="d")ranges.push([48,57]);
+    else if(esc==="w")ranges.push([48,57],[65,90],[97,122],[95,95]);
+    else if(esc==="s")ranges.push(...JS_WS_RANGES);
+    else if(esc==="n")ranges.push([10,10]);
+    else if(esc==="r")ranges.push([13,13]);
+    else if(esc==="t")ranges.push([9,9]);
+    else if(esc==="x"){
+      const hex=pat.slice(i,i+2);
+      if(!/^[0-9a-fA-F]{2}$/.test(hex))return null;
+      i+=2;const cp=parseInt(hex,16);ranges.push([cp,cp]);
+    }else if("^$.*+?()[]{}|\\/-_:,.".includes(esc))ranges.push([esc.charCodeAt(0),esc.charCodeAt(0)]);
+    else return null;
+  }else if("^$.*+?()[]{}|".includes(ch)){
+    return null;
+  }else{
+    ranges.push([ch.charCodeAt(0),ch.charCodeAt(0)]);
+    i++;
+  }
+  return {ranges,negated,next:i};
+}
+function expandAnchoredPattern(pat,limit=8){
+  let results=[];
+  const splitTopAlt=s=>{
+    const parts=[];let inClass=false,depth=0,start=0;
+    for(let k=0;k<s.length;k++){
+      const c=s[k];
+      if(c==="\\"){k++;continue;}
+      if(c==="[")inClass=true;
+      else if(c==="]")inClass=false;
+      else if(!inClass&&c==="(")depth++;
+      else if(!inClass&&c===")")depth--;
+      else if(!inClass&&depth===0&&c==="|"){parts.push(s.slice(start,k));start=k+1;}
+    }
+    if(depth!==0||inClass)return null;
+    parts.push(s.slice(start));
+    return parts;
+  };
+  const expandOne=s=>{
+    const alts=splitTopAlt(s);
+    if(!alts)return null;
+    if(alts.length>1){
+      const out=[];
+      for(const a of alts){
+        const sub=expandOne(a);
+        if(!sub)return null;
+        for(const x of sub){out.push(x);if(out.length>limit)return null;}
+      }
+      return out;
+    }
+    let inClass=false;
+    for(let k=0;k<s.length;k++){
+      const c=s[k];
+      if(c==="\\"){k++;continue;}
+      if(c==="["){inClass=true;continue;}
+      if(c==="]"){inClass=false;continue;}
+      if(!inClass&&c==="("){
+        const isNonCap=s.slice(k,k+3)==="(?:";
+        const isLook=s[k+1]==="?"&&!isNonCap;
+        if(isLook)return null;
+        let j=k+(isNonCap?3:1),d=1,ic=false;
+        while(j<s.length&&d>0){
+          if(s[j]==="\\"){j+=2;continue;}
+          if(s[j]==="[")ic=true;
+          else if(s[j]==="]")ic=false;
+          else if(!ic&&s[j]==="(")d++;
+          else if(!ic&&s[j]===")")d--;
+          j++;
+        }
+        if(d!==0)return null;
+        const inner=s.slice(k+(isNonCap?3:1),j-1);
+        const isOpt=s[j]==="?";
+        const after=s.slice(j+(isOpt?1:0));
+        const before=s.slice(0,k);
+        const innerAlts=splitTopAlt(inner);
+        if(!innerAlts)return null;
+        if(innerAlts.length>1||isOpt){
+          const choices=isOpt?[...innerAlts,""]:innerAlts;
+          const out=[];
+          for(const ch of choices){
+            const sub=expandOne(before+ch+after);
+            if(!sub)return null;
+            for(const x of sub){out.push(x);if(out.length>limit)return null;}
+          }
+          return out;
+        }
+        // Simple non-optional single-branch group: unwrap for matching
+        if(!/^[\s\S]*$/.test(inner))return null;
+        const sub=expandOne(before+inner+after);
+        if(sub)return sub;
+        return null;
+      }
+    }
+    return [s];
+  };
+  results=expandOne(pat);
+  return results&&results.length<=limit?results:null;
+}
+function expandAnchoredRegexBranches(raw){
+  if(typeof raw!=="string"||!raw.startsWith("/^"))return null;
+  const lastSlash=raw.lastIndexOf("/");
+  if(lastSlash<=2)return null;
+  const flags=raw.slice(lastSlash+1);
+  if(!/^(?:u|i|ui|iu)?$/.test(flags))return null;
+  const body=raw.slice(2,lastSlash);
+  if(!body.endsWith("$"))return null;
+  const pat=body.slice(0,-1);
+  const branches=expandAnchoredPattern(pat,8);
+  if(!branches||!branches.length)return null;
+  return branches.map(b=>"/^"+b+"$/"+flags);
+}
+function parseRepeatAnchoredRegex(raw){
+  if(typeof raw!=="string"||!raw.startsWith("/^"))return null;
+  const lastSlash=raw.lastIndexOf("/");
+  if(lastSlash<=2)return null;
+  const flags=raw.slice(lastSlash+1);
+  if(!/^(?:u|i|ui|iu)?$/.test(flags))return null;
+  const ignoreCase=flags.includes("i");
+  const unicodeMode=flags.includes("u");
+  const body=raw.slice(2,lastSlash);
+  if(!body.endsWith("$"))return null;
+  const pat=body.slice(0,-1);
+  const atoms=[];
+  let i=0;
+  while(i<pat.length){
+    const a=readAnchoredAtom(pat,i);
+    if(!a)return null;
+    i=a.next;
+    let min=1,max=1;
+    if(pat[i]==="*"){min=0;max=Infinity;i++;}
+    else if(pat[i]==="+"){min=1;max=Infinity;i++;}
+    else if(pat[i]==="?"){min=0;max=1;i++;}
+    else if(pat[i]==="{"){
+      const close=pat.indexOf("}",i+1);
+      if(close===-1)return null;
+      const spec=pat.slice(i+1,close);
+      const m=/^(\d+)(?:,(\d*))?$/.exec(spec);
+      if(!m)return null;
+      min=Number(m[1]);
+      if(m[2]===undefined)max=min;
+      else if(m[2]==="")max=Infinity;
+      else max=Number(m[2]);
+      if(!Number.isSafeInteger(min)||min<0||(Number.isFinite(max)&&(!Number.isSafeInteger(max)||max<min)))return null;
+      i=close+1;
+    }
+    const merged=mergeCharRanges(a.ranges,ignoreCase,unicodeMode);
+    if(!merged)return null;
+    atoms.push({ranges:merged,negated:a.negated,min,max});
+  }
+  if(!atoms.length)return null;
+  const varIdxs=[];
+  for(let k=0;k<atoms.length;k++)if(atoms[k].min!==atoms[k].max)varIdxs.push(k);
+  if(varIdxs.length===0)return null;
+  // Single repeating atom with fixed prefix and either empty suffix, fixed suffix, or single {0..4} suffix atom
+  if(varIdxs.length===1){
+    const repIdx=varIdxs[0];
+    const prefix=atoms.slice(0,repIdx);
+    const rep=atoms[repIdx];
+    const suffix=atoms.slice(repIdx+1);
+    if(prefix.length>16||suffix.length>16)return null;
+    return {kind:"singleRepeat",prefix,rep,suffix,sufOpt:null};
+  }
+  if(varIdxs.length===2&&varIdxs[1]===atoms.length-1&&atoms[varIdxs[1]].min===0&&atoms[varIdxs[1]].max<=4){
+    const repIdx=varIdxs[0];
+    const prefix=atoms.slice(0,repIdx);
+    const rep=atoms[repIdx];
+    const mid=atoms.slice(repIdx+1,varIdxs[1]);
+    if(prefix.length>16||mid.length>0)return null;
+    return {kind:"singleRepeat",prefix,rep,suffix:[],sufOpt:atoms[varIdxs[1]]};
+  }
+  // Single optional prefix literal (e.g. /^-?[1-9][0-9]*$/)
+  if(varIdxs.length===2&&varIdxs[0]===0&&atoms[0].min===0&&atoms[0].max===1&&atoms[0].ranges.length===1&&atoms[0].ranges[0][0]===atoms[0].ranges[0][1]){
+    const optPrefix=atoms[0];
+    const prefix=atoms.slice(1,varIdxs[1]);
+    const rep=atoms[varIdxs[1]];
+    const suffix=atoms.slice(varIdxs[1]+1);
+    if(prefix.length<=16&&suffix.length<=16)return {kind:"optPrefixRepeat",optPrefix,prefix,rep,suffix};
+  }
+  // Two negated single-char repeats separated by a literal delimiter (e.g. /^\/v1\/files\/[^/]+\/chunk\/[^/]+$/)
+  if(varIdxs.length===2){
+    const i0=varIdxs[0],i1=varIdxs[1];
+    const a0=atoms[i0],a1=atoms[i1];
+    if(i1===atoms.length-1&&a0.negated&&a1.negated&&a0.ranges.length===1&&a0.ranges[0][0]===a0.ranges[0][1]&&
+       a1.ranges.length===1&&a1.ranges[0][0]===a1.ranges[0][1]&&a0.ranges[0][0]===a1.ranges[0][0]&&
+       a0.min>=1&&a0.max===Infinity&&a1.min>=1&&a1.max===Infinity){
+      const prefix=atoms.slice(0,i0);
+      const delim=atoms.slice(i0+1,i1);
+      if(prefix.every(x=>!x.negated&&x.min===1&&x.ranges.length===1&&x.ranges[0][0]===x.ranges[0][1])&&
+         delim.length>=1&&delim.every(x=>!x.negated&&x.min===1&&x.ranges.length===1&&x.ranges[0][0]===x.ranges[0][1])&&
+         delim[0].ranges[0][0]===a0.ranges[0][0]){
+        const prefixStr=prefix.map(x=>String.fromCharCode(x.ranges[0][0])).join("");
+        const delimStr=delim.map(x=>String.fromCharCode(x.ranges[0][0])).join("");
+        return {kind:"twoNegDelim",prefixStr,delimStr,sepCode:a0.ranges[0][0],min0:a0.min,min1:a1.min};
+      }
+    }
+  }
+  return null;
 }
 function charInRangesExpr(codeExpr,ranges,node){
   let acc=null;
@@ -1348,16 +1632,187 @@ function context(sf){
             const rawReText=lowerTestTarget
               ?(reNode.text.endsWith("/")?reNode.text+"i":reNode.text)
               :reNode.text;
-            const parsed=parseSimpleAnchoredRegex(rawReText);
-            if(parsed){
-              if(lowerTestTarget){
-                if(reDecl)scope.dependencies.add(reDecl);
-                return lowerSimpleRegexTest(parsed,lowerTestTarget,n);
+            const ensureSynAll=(ranges,negated,skipLen,node)=>{
+              const synId="syn_all_"+digest(JSON.stringify({ranges,negated,skipLen})).slice(0,12);
+              if(!byId.has(synId)){
+                const keyObj={synthetic:true,id:synId};
+                const pAcc=variable("p0","bool");
+                const pIdx=variable("p1","int");
+                const pStr=variable("p2","text");
+                const ch=operation("text_at",[pStr,pIdx],node);
+                const inRanges=charInRangesExpr(ch,ranges,node);
+                const hit=negated?operation("not",[inRanges],node):inRanges;
+                const okAt=skipLen>0?operation("or",[operation("lt",[pIdx,integer(BigInt(skipLen))],node),hit],node):hit;
+                const stepBody=operation("and",[pAcc,okAt],node);
+                byId.set(synId,keyObj);
+                templates.set(keyObj,{
+                  inputs:[],
+                  parameters:[{source:"acc",native:"p0",type:"bool"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text"}],
+                  recordPaths:[],
+                  resultType:"bool",
+                  resultJsNumber:false,
+                  body:stepBody,
+                  dependencies:new Set(),
+                });
               }
-              const target=next(n.arguments[0]);
+              return synId;
+            };
+            const ensureSynFind=(sepCode,skipLen,node)=>{
+              const synId="syn_fnd_"+digest(JSON.stringify({sepCode,skipLen})).slice(0,12);
+              if(!byId.has(synId)){
+                const keyObj={synthetic:true,id:synId};
+                const pAcc=variable("p0","int");
+                const pIdx=variable("p1","int");
+                const pStr=variable("p2","text");
+                const ch=operation("text_at",[pStr,pIdx],node);
+                const isHit=operation("eq",[ch,integer(BigInt(sepCode))],node);
+                const inRange=skipLen>0?operation("gte",[pIdx,integer(BigInt(skipLen))],node):boolean(true);
+                const foundNow=operation("and",[inRange,isHit],node);
+                const stepBody=operation("if",[operation("gte",[pAcc,integer(0n)],node),pAcc,operation("if",[foundNow,pIdx,integer(-1n)],node)],node);
+                byId.set(synId,keyObj);
+                templates.set(keyObj,{
+                  inputs:[],
+                  parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text"}],
+                  recordPaths:[],
+                  resultType:"int",
+                  resultJsNumber:false,
+                  body:stepBody,
+                  dependencies:new Set(),
+                });
+              }
+              return synId;
+            };
+            const ensureSynCount=(sepCode,skipLen,node)=>{
+              const synId="syn_cnt_"+digest(JSON.stringify({sepCode,skipLen})).slice(0,12);
+              if(!byId.has(synId)){
+                const keyObj={synthetic:true,id:synId};
+                const pAcc=variable("p0","int");
+                const pIdx=variable("p1","int");
+                const pStr=variable("p2","text");
+                const ch=operation("text_at",[pStr,pIdx],node);
+                const isHit=operation("eq",[ch,integer(BigInt(sepCode))],node);
+                const inRange=skipLen>0?operation("gte",[pIdx,integer(BigInt(skipLen))],node):boolean(true);
+                const stepBody=operation("if",[operation("and",[inRange,isHit],node),operation("add",[pAcc,integer(1n)],node),pAcc],node);
+                byId.set(synId,keyObj);
+                templates.set(keyObj,{
+                  inputs:[],
+                  parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text"}],
+                  recordPaths:[],
+                  resultType:"int",
+                  resultJsNumber:false,
+                  body:stepBody,
+                  dependencies:new Set(),
+                });
+              }
+              return synId;
+            };
+            const lowerSingleRepeat=(prefix,rep,suffix,sufOpt,target,node)=>{
+              const tLen=operation("text_len",[target],node);
+              const synId=ensureSynAll(rep.ranges,rep.negated,prefix.length,node);
+              const checkAtomAt=(posExpr,atom)=>{
+                const ch=operation("text_at",[target,posExpr],node);
+                const inR=charInRangesExpr(ch,atom.ranges,node);
+                return atom.negated?operation("not",[inR],node):inR;
+              };
+              const prefixConds=prefix.map((a,idx)=>checkAtomAt(integer(BigInt(idx)),a));
+              const makeCase=(k,checkSuffixFn)=>{
+                const minLen=prefix.length+rep.min+k;
+                let lenCond=operation("gte",[tLen,integer(BigInt(minLen))],node);
+                if(Number.isFinite(rep.max)){
+                  lenCond=operation("and",[lenCond,operation("lte",[tLen,integer(BigInt(prefix.length+rep.max+k))],node)],node);
+                }
+                const endExpr=k===0?tLen:operation("sub",[tLen,integer(BigInt(k))],node);
+                const allOk={op:"iterate",type:"bool",callee:synId,args:[endExpr,boolean(true),target]};
+                const parts=[...prefixConds,...checkSuffixFn(tLen),allOk];
+                return operation("if",[lenCond,andBalanced(parts,node),boolean(false)],node);
+              };
+              if(sufOpt){
+                let acc=null;
+                for(let k=0;k<=sufOpt.max;k++){
+                  const br=makeCase(k,tl=>{
+                    const out=[];
+                    for(let j=0;j<k;j++)out.push(checkAtomAt(operation("sub",[tl,integer(BigInt(k-j))],node),sufOpt));
+                    return out;
+                  });
+                  acc=acc?operation("or",[acc,br],node):br;
+                }
+                return acc;
+              }
+              const k=suffix.length;
+              return makeCase(k,tl=>suffix.map((a,j)=>checkAtomAt(operation("sub",[tl,integer(BigInt(k-j))],node),a)));
+            };
+            const lowerAnchoredBranch=(branchRaw,target,node)=>{
+              const pSimple=parseSimpleAnchoredRegex(branchRaw);
+              if(pSimple)return lowerSimpleRegexTest(pSimple,target,node);
+              const pRep=parseRepeatAnchoredRegex(branchRaw);
+              if(!pRep)return null;
+              if(pRep.kind==="singleRepeat"){
+                return lowerSingleRepeat(pRep.prefix,pRep.rep,pRep.suffix,pRep.sufOpt,target,node);
+              }
+              if(pRep.kind==="optPrefixRepeat"){
+                const br0=lowerSingleRepeat(pRep.prefix,pRep.rep,pRep.suffix,null,target,node);
+                const br1=lowerSingleRepeat([pRep.optPrefix,...pRep.prefix],pRep.rep,pRep.suffix,null,target,node);
+                return operation("or",[br0,br1],node);
+              }
+              if(pRep.kind==="twoNegDelim"){
+                const {prefixStr,delimStr,sepCode,min0,min1}=pRep;
+                const sepChar=String.fromCharCode(sepCode);
+                const sepInDelim=delimStr.split(sepChar).length-1;
+                if(sepInDelim<1)return null;
+                const tLen=operation("text_len",[target],node);
+                const pLen=prefixStr.length,dLen=delimStr.length;
+                const lenCond=operation("gte",[tLen,integer(BigInt(pLen+min0+dLen+min1))],node);
+                const parts=[];
+                for(let j=0;j<pLen;j++){
+                  parts.push(operation("eq",[operation("text_at",[target,integer(BigInt(j))],node),integer(BigInt(prefixStr.charCodeAt(j)))],node));
+                }
+                const findId=ensureSynFind(sepCode,pLen,node);
+                const cntId=ensureSynCount(sepCode,pLen,node);
+                const firstSep={op:"iterate",type:"int",callee:findId,args:[tLen,integer(-1n),target]};
+                const sepCnt={op:"iterate",type:"int",callee:cntId,args:[tLen,integer(0n),target]};
+                parts.push(operation("eq",[sepCnt,integer(BigInt(sepInDelim))],node));
+                parts.push(operation("gte",[firstSep,integer(BigInt(pLen+min0))],node));
+                parts.push(operation("lte",[operation("add",[firstSep,integer(BigInt(dLen+min1))],node),tLen],node));
+                for(let j=1;j<dLen;j++){
+                  parts.push(operation("eq",[operation("text_at",[target,operation("add",[firstSep,integer(BigInt(j))],node)],node),integer(BigInt(delimStr.charCodeAt(j)))],node));
+                }
+                return operation("if",[lenCond,andBalanced(parts,node),boolean(false)],node);
+              }
+              return null;
+            };
+            const lowerAnchoredRegex=(raw,target,node)=>{
+              const pDirect=parseSimpleAnchoredRegex(raw);
+              if(pDirect)return lowerSimpleRegexTest(pDirect,target,node);
+              const branches=expandAnchoredRegexBranches(raw);
+              if(!branches)return null;
+              let acc=null;
+              for(const br of branches){
+                const expr=lowerAnchoredBranch(br,target,node);
+                if(!expr)return null;
+                acc=acc?operation("or",[acc,expr],node):expr;
+              }
+              return acc;
+            };
+            if(rawReText.startsWith("/^")){
+              const target=lowerTestTarget??next(n.arguments[0]);
               if(target.type==="text"){
-                if(reDecl)scope.dependencies.add(reDecl);
-                return lowerSimpleRegexTest(parsed,target,n);
+                const expr=lowerAnchoredRegex(rawReText,target,n);
+                if(expr){
+                  if(reDecl)scope.dependencies.add(reDecl);
+                  return expr;
+                }
+                // Prefix-only anchored literal regex (e.g. /^T/.test(s))
+                const pm=/^\/\^([A-Za-z0-9._:@/-]+)\/(u?)$/.exec(rawReText);
+                if(pm){
+                  const lit=pm[1];
+                  const tLen=operation("text_len",[target],n);
+                  const conds=[operation("gte",[tLen,integer(BigInt(lit.length))],n)];
+                  for(let j=0;j<lit.length;j++){
+                    conds.push(operation("eq",[operation("text_at",[target,integer(BigInt(j))],n),integer(BigInt(lit.charCodeAt(j)))],n));
+                  }
+                  if(reDecl)scope.dependencies.add(reDecl);
+                  return andBalanced(conds,n);
+                }
               }
             }
             const charClass=parseUnanchoredCharClassRegex(rawReText);
@@ -1681,6 +2136,40 @@ function context(sf){
           }else if(fnName==="BigInt"||(safeInt&&fnName==="Number")){
             if(arg.type==="int")return arg;
             if(arg.type==="bool")return operation("if",[arg,integer(1n),integer(0n)],n);
+            if(fnName==="BigInt"&&arg.type==="text"&&scope.decimalTextDecls?.size){
+              let aNode=n.arguments[0];
+              while(ts.isParenthesizedExpression(aNode))aNode=aNode.expression;
+              if(ts.isIdentifier(aNode)){
+                const ad=declaration(aNode,scope);
+                if(ad&&scope.decimalTextDecls.has(ad)){
+                  const atoiId="syn_atoi_u";
+                  if(!byId.has(atoiId)){
+                    const keyObj={synthetic:true,id:atoiId};
+                    const pAcc=variable("p0","int");
+                    const pIdx=variable("p1","int");
+                    const pStr=variable("p2","text");
+                    const ch=operation("text_at",[pStr,pIdx],n);
+                    const isDig=operation("and",[operation("gte",[ch,integer(48n)],n),operation("lte",[ch,integer(57n)],n)],n);
+                    const step=operation("add",[operation("mul",[pAcc,integer(10n)],n),operation("sub",[ch,integer(48n)],n)],n);
+                    const stepBody=operation("if",[isDig,step,pAcc],n);
+                    byId.set(atoiId,keyObj);
+                    templates.set(keyObj,{
+                      inputs:[],
+                      parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text"}],
+                      recordPaths:[],
+                      resultType:"int",
+                      resultJsNumber:false,
+                      body:stepBody,
+                      dependencies:new Set(),
+                    });
+                  }
+                  const tLen=operation("text_len",[arg],n);
+                  const absVal={op:"iterate",type:"int",callee:atoiId,args:[tLen,integer(0n),arg]};
+                  const isNeg=operation("and",[operation("gt",[tLen,integer(0n)],n),operation("eq",[operation("text_at",[arg,integer(0n)],n),integer(45n)],n)],n);
+                  return operation("if",[isNeg,operation("neg",[absVal],n),absVal],n);
+                }
+              }
+            }
           }else if(safeInt&&(fnName==="isFinite"||fnName==="isNaN")){
             if(arg.type==="int")return boolean(fnName==="isFinite");
           }
@@ -1716,7 +2205,7 @@ function context(sf){
   }
   function scopeFor(initializer){
     let steps=0;
-    return {initializer,dependencies:new Set(),projections:new Map(),recordPaths:new Map(),jsNumberSlots:new Set(),lowerAliases:new Map(),work(node){
+    return {initializer,dependencies:new Set(),projections:new Map(),recordPaths:new Map(),jsNumberSlots:new Set(),lowerAliases:new Map(),decimalTextDecls:new Set(),work(node){
       if(++steps>10000)reject("translation-work-budget",node);
     }};
   }
@@ -1917,6 +2406,36 @@ function context(sf){
               continue;
             }
             guardReqs.push(operation("not",[condition],n));
+            // Wave 15: mark identifier guarded by strict decimal regex for sound BigInt(value)
+            let ge=n.expression;
+            while(ts.isParenthesizedExpression(ge))ge=ge.expression;
+            if(ts.isPrefixUnaryExpression(ge)&&ge.operator===ts.SyntaxKind.ExclamationToken){
+              let call=ge.operand;
+              while(ts.isParenthesizedExpression(call))call=call.expression;
+              if(ts.isCallExpression(call)&&!call.questionDotToken&&call.arguments.length===1&&
+                 ts.isPropertyAccessExpression(call.expression)&&call.expression.name.text==="test"){
+                let reN=call.expression.expression;
+                while(ts.isParenthesizedExpression(reN))reN=reN.expression;
+                if(ts.isIdentifier(reN)){
+                  const rd=declaration(reN,scope);
+                  if(rd&&ts.isVariableDeclaration(rd)&&rd.initializer&&ts.isVariableDeclarationList(rd.parent)&&(rd.parent.flags&ts.NodeFlags.BlockScoped)===ts.NodeFlags.Const){
+                    reN=rd.initializer;
+                    while(ts.isParenthesizedExpression(reN))reN=reN.expression;
+                  }
+                }
+                if(ts.isRegularExpressionLiteral(reN)){
+                  const reTxt=reN.text;
+                  if(/^\/\^(?:-\?)?\((?:\?:)?0\|\[1-9\](?:\[0-9\]|\\d)(?:\*|\{0,\d+\})(?:\|-\[1-9\](?:\[0-9\]|\\d)(?:\*|\{0,\d+\}))?\)\$\/u?$/.test(reTxt)){
+                    let aN=call.arguments[0];
+                    while(ts.isParenthesizedExpression(aN))aN=aN.expression;
+                    if(ts.isIdentifier(aN)){
+                      const ad=declaration(aN,scope);
+                      if(ad&&env.has(ad)&&env.get(ad).type==="text")scope.decimalTextDecls.add(ad);
+                    }
+                  }
+                }
+              }
+            }
             continue;
           }
           if(depth===0&&guardsOpen&&ts.isExpressionStatement(n)&&ts.isCallExpression(n.expression)&&hoistValidatorCall(n.expression,env)){
