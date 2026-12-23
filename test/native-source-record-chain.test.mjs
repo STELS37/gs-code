@@ -33,7 +33,7 @@ function defaultChain(){
 function inventory(source,ordinal,chain=defaultChain()){
   const bytes=Buffer.from(source,"utf8");
   if(chain.useNativeBuilder){
-    const out=execute(chain.builder,frame([524288,bytes.length,bytes.length,ordinal],pack([...bytes])));
+    const out=execute(chain.builder,frame([1048576,bytes.length,bytes.length,ordinal],pack([...bytes])));
     const [status,len]=unpack(out.subarray(0,8));
     assert.equal(status,1);assert.ok(len>0);
     return out.subarray(2048*4,(2048+len)*4);
@@ -166,7 +166,7 @@ test("complete 5-stage native compiler reproduces itself with zero Stage-0 seed 
   const dir=mkdtempSync(join(tmpdir(),"gs-native-full-fixpoint-"));t.after(()=>rmSync(dir,{recursive:true,force:true}));
   const g0={...defaultChain(),seed:null,useNativeBuilder:true};
   const specs=[
-    {key:"builder",file:"source-inventory-builder.gs",geometry:[524288,262144,0],regions:2,scalars:2,zeroOwned:true},
+    {key:"builder",file:"source-inventory-builder.gs",geometry:[1048576,262144,0],regions:2,scalars:2,zeroOwned:true},
     {key:"resolver",file:"source-inventory-resolver.gs",geometry:[1048576,393216,0],regions:2,scalars:8,zeroOwned:true},
     {key:"projector",file:"record-projector.gs",geometry:[1048576,760000,0],regions:2,scalars:0,zeroOwned:true},
     {key:"emitter",file:"record-emitter.gs",geometry:[2097152,1048576,0],regions:2,scalars:0,zeroOwned:true},

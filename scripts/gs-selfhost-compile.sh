@@ -112,7 +112,7 @@ read_i32() {
 # Stage 1: native-source-inventory-builder-linux.elf
 SRC_LEN="$(wc -c < "$SRC" | tr -d ' ')"
 {
-  u64le 524288
+  u64le 1048576
   u64le "$SRC_LEN"
   u64le "$SRC_LEN"
   u64le "$ORDINAL"

@@ -26,7 +26,7 @@ build_generation() {
   GS_SELFHOST_GEN_DIR="$input_gen_dir" "$COMPILE" \
     "$SELFHOST_DIR/source-inventory-builder.gs" \
     "$out_gen_dir/native-source-inventory-builder-linux.elf" \
-    --ordinal -1 --regions 2 --scalars 2 --geo 524288,262144,0 --region-result --zero-owned
+    --ordinal -1 --regions 2 --scalars 2 --geo 1048576,262144,0 --region-result --zero-owned
 
   GS_SELFHOST_GEN_DIR="$input_gen_dir" "$COMPILE" \
     "$SELFHOST_DIR/source-inventory-resolver.gs" \

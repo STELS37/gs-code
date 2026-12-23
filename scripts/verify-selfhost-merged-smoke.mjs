@@ -62,7 +62,7 @@ function frame(head, payload) {
 
 function runS1S2(srcBytes, packedBytes, idx, regions) {
   const rB = spawnSync(BUILDER, [], {
-    input: frame([524288, srcBytes.length, srcBytes.length, idx], packedBytes),
+    input: frame([1048576, srcBytes.length, srcBytes.length, idx], packedBytes),
     env: { PATH: '' },
     timeout: 30000,
     maxBuffer: 128 * 1024 * 1024,
