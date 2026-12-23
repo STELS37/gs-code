@@ -1209,6 +1209,45 @@ function context(sf){
     }
     if(ts.isElementAccessExpression(n)&&!n.questionDotToken&&ts.isStringLiteral(n.argumentExpression))
       return field(next(n.expression),n.argumentExpression.text,scope,n);
+    // Wave 27: sound in-bounds arr[idx] on ints for midpoint indices when non-empty guard is proven
+    if(ts.isElementAccessExpression(n)&&!n.questionDotToken&&!ts.isStringLiteral(n.argumentExpression)){
+      let arr=null,idx=null;
+      try{arr=next(n.expression);idx=next(n.argumentExpression);}catch{}
+      if(arr?.type==="ints"&&idx?.type==="int"){
+        const sameExpr=(a,b)=>a===b||(a?.op==="var"&&b?.op==="var"&&a.name===b.name)||(a?.op==="iterate"&&b?.op==="iterate"&&a.callee===b.callee&&sameExpr(a.args?.[1],b.args?.[1]));
+        const lenOf=x=>x.op==="ints_len"?x.args[0]:null;
+        const unwrapFloorDiv=e=>e?.op==="if"&&e.args?.[0]?.op==="lt"&&e.args?.[2]?.op==="int_div"?e.args[2]:e;
+        const isHalfLen=e=>{const d=unwrapFloorDiv(e);return d?.op==="int_div"&&d.args?.[1]?.op==="literal"&&d.args[1].value==="2"&&lenOf(d.args[0])&&sameExpr(lenOf(d.args[0]),arr);};
+        const isMidIdx=isHalfLen(idx)||(idx.op==="sub"&&idx.args?.[1]?.op==="literal"&&idx.args[1].value==="1"&&isHalfLen(idx.args[0]));
+        const hasNonEmptyGuard=targetArr=>{
+          const namesToCheck=new Set();
+          if(targetArr.op==="var")namesToCheck.add(targetArr.name);
+          if(targetArr.op==="iterate"&&targetArr.args?.[1]?.op==="var")namesToCheck.add(targetArr.args[1].name);
+          if(!namesToCheck.size)return false;
+          return (scope.guardReqs??[]).some(req=>{
+            // not(eq(ints_len(v), 0)) or gt(ints_len(v), 0) or ne(ints_len(v), 0)
+            if(req.op==="not"&&req.args?.[0]?.op==="eq"){
+              const [lhs,rhs]=req.args[0].args;
+              return (lhs?.op==="ints_len"&&lhs.args?.[0]?.op==="var"&&namesToCheck.has(lhs.args[0].name)&&rhs?.op==="literal"&&rhs.value==="0")||
+                     (rhs?.op==="ints_len"&&rhs.args?.[0]?.op==="var"&&namesToCheck.has(rhs.args[0].name)&&lhs?.op==="literal"&&lhs.value==="0");
+            }
+            if(req.op==="ne"){
+              const [lhs,rhs]=req.args;
+              return (lhs?.op==="ints_len"&&lhs.args?.[0]?.op==="var"&&namesToCheck.has(lhs.args[0].name)&&rhs?.op==="literal"&&rhs.value==="0")||
+                     (rhs?.op==="ints_len"&&rhs.args?.[0]?.op==="var"&&namesToCheck.has(rhs.args[0].name)&&lhs?.op==="literal"&&lhs.value==="0");
+            }
+            if(req.op==="gt"){
+              const [lhs,rhs]=req.args;
+              return lhs?.op==="ints_len"&&lhs.args?.[0]?.op==="var"&&namesToCheck.has(lhs.args[0].name)&&rhs?.op==="literal"&&rhs.value==="0";
+            }
+            return false;
+          });
+        };
+        if(isMidIdx&&hasNonEmptyGuard(arr)){
+          return operation("ints_get",[arr,idx,integer(0n)],n);
+        }
+      }
+    }
     // Wave 21: raw.split(nonEmptySep, limit?)[0] -> exact prefix before first sep (or full string).
     if(ts.isElementAccessExpression(n)&&!n.questionDotToken&&ts.isNumericLiteral(n.argumentExpression)&&n.argumentExpression.text==="0"&&
        ts.isCallExpression(n.expression)&&!n.expression.questionDotToken&&!n.expression.typeArguments?.length&&
@@ -1709,6 +1748,35 @@ function context(sf){
                       :operation("and",[operation("ne",[r,integer(0n)],n),
                         operation("eq",[operation("lt",[a,integer(0n)],n),operation("lt",[b,integer(0n)],n)],n)],n);
                     return operation("if",[adj,operation("add",[q,integer(1n)],n),q],n);
+                  }
+                }
+              }
+              if(safeInt&&method!=="round"&&method!=="trunc"&&ts.isBinaryExpression(divArg)&&divArg.operatorToken.kind===ts.SyntaxKind.AsteriskToken){
+                const parseDecRatio=node=>{
+                  let u=node;
+                  while(ts.isParenthesizedExpression(u))u=u.expression;
+                  if(!ts.isNumericLiteral(u)||!/^\d+\.\d+$/.test(u.text))return null;
+                  const [intPart,fracPart]=u.text.split(".");
+                  if(fracPart.length>6)return null;
+                  const gcd=(x,y)=>{x=x<0n?-x:x;y=y<0n?-y:y;while(y){const t=x%y;x=y;y=t;}return x;};
+                  const den=10n**BigInt(fracPart.length);
+                  const num=BigInt(intPart)*den+BigInt(fracPart);
+                  const g=gcd(num,den);
+                  return {num:num/g,den:den/g};
+                };
+                const rRight=parseDecRatio(divArg.right);
+                const rLeft=rRight?null:parseDecRatio(divArg.left);
+                const ratio=rRight??rLeft;
+                if(ratio&&ratio.den>1n){
+                  const intNode=rRight?divArg.left:divArg.right;
+                  const a0=next(intNode);
+                  if(a0.type==="int"){
+                    const a=operation("mul",[a0,integer(ratio.num)],n);
+                    const b=integer(ratio.den);
+                    const q=operation("int_div",[a,b],n);
+                    const r=operation("int_rem",[a,b],n);
+                    const adj=method==="floor"?operation("lt",[r,integer(0n)],n):operation("gt",[r,integer(0n)],n);
+                    return operation("if",[adj,operation(method==="floor"?"sub":"add",[q,integer(1n)],n),q],n);
                   }
                 }
               }
@@ -2858,6 +2926,7 @@ function context(sf){
       // as `requires !bad`, matching Python's leading `assert` extraction without
       // weakening proofs.
       const guardReqs=[];
+      scope.guardReqs=guardReqs;
       let guardsOpen=true;
       const isAlwaysThrowingFn=d=>{
         if(!d||!captured(d))return false;
