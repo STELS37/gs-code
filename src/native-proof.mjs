@@ -2358,31 +2358,51 @@ function lowerContractObligation(algebra,p,functions,{scaledObservations=true,ch
   const conclusion=algebra.under?algebra.under(pre,consequent):consequent();
   return {fn,pre,violation:algebra.and(pre,algebra.not(conclusion)),lowering};
 }
+async function tryStructuralFeasibleFallback(algebra,p,functions,base,preFormula,lowering){
+  // Sound structural construction fallback with decidable domain feasibility:
+  // If all callees (if any) are total with no preconditions (`requires.length === 0`)
+  // and every postcondition holds tautologically over all typed inputs after
+  // substituting `result := body` (even over text_len / ints_len / nonlinear products),
+  // we only need to verify that `requires` is satisfiable (not unreachable).
+  const fnDirect={...p.execution,ensures:p.ensures};
+  const allCalleesUnconditional=!p.hasCalls||[...functions.values()].every(f=>!f.requires?.length);
+  if(!(allCalleesUnconditional&&fnDirect.ensures.length&&fnDirect.requires.length&&
+    fnDirect.ensures.every(e=>establishTypedTotal(substituteResult(e,fnDirect.body)))))return undefined;
+  let pre=preFormula;
+  if(pre===undefined){
+    const env=new Map(fnDirect.parameters.map(({name,type})=>[name,algebra.variable(type,name)])),memo=new Map();
+    const reqs=fnDirect.requires.map(e=>lower(algebra,e,env,functions,memo).value);
+    pre=reqs.length?algebra.and(...reqs):algebra.constant("bool",true);
+  }
+  const feasible=await algebra.solve(pre);
+  if(feasible.status==="unsat")return {...base,status:"unreachable",reason:"Preconditions admit no input",
+    ...(feasible.certificate?{certificate:contractEvidence(p,"unreachable",feasible.certificate,undefined,lowering)}:{})};
+  if(feasible.status==="sat"){
+    if(!fnDirect.requires.every(e=>evaluateNative(e,feasible.values,functions)))
+      throw new Error("Solver feasibility witness disagrees with native semantics");
+    return {...base,status:"proven",...(p.hasCalls?{callSafety:"proven"}:{}),proofMethod:"structural-construction-feasible-domain"};
+  }
+  return undefined;
+}
 async function proveWith(algebra,p,functions){
   try{
-    const {fn,pre,violation:formula,lowering}=lowerContractObligation(algebra,p,functions);
-    const base={postconditions:fn.ensures.length};
+    const base={postconditions:p.ensures.length};
+    let lowered;
+    try{
+      lowered=lowerContractObligation(algebra,p,functions);
+    }catch(error){
+      if(error instanceof NativeTheoryUndecided||error instanceof LinearUndecided){
+        const fallback=await tryStructuralFeasibleFallback(algebra,p,functions,base,undefined,undefined);
+        if(fallback)return fallback;
+      }
+      throw error;
+    }
+    const {fn,pre,violation:formula,lowering}=lowered;
     const violation=await algebra.solve(formula);
     if(violation.status==="sat")return {...base,status:"failed",counterexample:witness(fn,violation.values,functions)};
     if(violation.status==="unknown"){
-      // Sound structural construction fallback with decidable domain feasibility:
-      // If all callees (if any) are total with no preconditions (`requires.length === 0`)
-      // and every postcondition holds tautologically over all typed inputs after
-      // substituting `result := body` (even over text_len / ints_len / nonlinear products),
-      // we only need to verify that `requires` is satisfiable (not unreachable).
-      const fnDirect={...p.execution,ensures:p.ensures};
-      const allCalleesUnconditional=!p.hasCalls||[...functions.values()].every(f=>!f.requires?.length);
-      if(allCalleesUnconditional&&fnDirect.ensures.length&&fnDirect.requires.length&&
-        fnDirect.ensures.every(e=>establishTypedTotal(substituteResult(e,fnDirect.body)))){
-        const feasible=await algebra.solve(pre);
-        if(feasible.status==="unsat")return {...base,status:"unreachable",reason:"Preconditions admit no input",
-          ...(feasible.certificate?{certificate:contractEvidence(p,"unreachable",feasible.certificate,undefined,lowering)}:{})};
-        if(feasible.status==="sat"){
-          if(!fnDirect.requires.every(e=>evaluateNative(e,feasible.values,functions)))
-            throw new Error("Solver feasibility witness disagrees with native semantics");
-          return {...base,status:"proven",...(p.hasCalls?{callSafety:"proven"}:{}),proofMethod:"structural-construction-feasible-domain"};
-        }
-      }
+      const fallback=await tryStructuralFeasibleFallback(algebra,p,functions,base,pre,lowering);
+      if(fallback)return fallback;
       return {...base,status:"unknown",reason:violation.reason};
     }
     if(violation.status!=="unsat")throw new Error("Unexpected proof result "+violation.status);
