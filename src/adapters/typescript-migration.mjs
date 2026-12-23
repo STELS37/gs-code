@@ -1351,6 +1351,112 @@ function context(sf){
     }
     if(ts.isBinaryExpression(n)){
       if(n.operatorToken.kind===ts.SyntaxKind.QuestionQuestionToken){
+        // Wave 29: exact Object.freeze({...})[s.trim().toUpperCase()] ?? defaultInt for uppercase-ASCII maps
+        // with no substring matching multi-char Unicode uppercase expansions (FF/FFI/FFL/FI/FL/SS/ST).
+        if(ts.isElementAccessExpression(n.left)&&!n.left.questionDotToken){
+          let mapIdent=n.left.expression;
+          while(ts.isParenthesizedExpression(mapIdent))mapIdent=mapIdent.expression;
+          if(ts.isIdentifier(mapIdent)){
+            const md=declaration(mapIdent,scope);
+            if(md&&ts.isVariableDeclaration(md)&&md.initializer&&ts.isVariableDeclarationList(md.parent)&&(md.parent.flags&ts.NodeFlags.BlockScoped)===ts.NodeFlags.Const){
+              let mInit=md.initializer;
+              while(ts.isParenthesizedExpression(mInit))mInit=mInit.expression;
+              if(ts.isCallExpression(mInit)&&!mInit.questionDotToken&&mInit.arguments.length===1&&
+                 ts.isPropertyAccessExpression(mInit.expression)&&ts.isIdentifier(mInit.expression.expression)&&
+                 mInit.expression.expression.text==="Object"&&mInit.expression.name.text==="freeze"){
+                let objLit=mInit.arguments[0];
+                while(ts.isParenthesizedExpression(objLit))objLit=objLit.expression;
+                if(ts.isObjectLiteralExpression(objLit)&&objLit.properties.length>0&&objLit.properties.length<=64){
+                  const forbiddenMulti=["FF","FFI","FFL","FI","FL","SS","ST"];
+                  const entries=[];
+                  let ok=true;
+                  for(const prop of objLit.properties){
+                    if(!ts.isPropertyAssignment(prop)){ok=false;break;}
+                    const kName=ts.isIdentifier(prop.name)?prop.name.text:(ts.isStringLiteral(prop.name)?prop.name.text:null);
+                    if(!kName||!/^[A-Z]+$/.test(kName)||forbiddenMulti.some(m=>kName.includes(m))||
+                       ["TOSTRING","VALUEOF","CONSTRUCTOR","PROTOTYPE"].includes(kName)){ok=false;break;}
+                    let vNode=prop.initializer;
+                    while(ts.isParenthesizedExpression(vNode))vNode=vNode.expression;
+                    let sign=1n;
+                    if(ts.isPrefixUnaryExpression(vNode)&&vNode.operator===ts.SyntaxKind.MinusToken){sign=-1n;vNode=vNode.operand;}
+                    if(!ts.isNumericLiteral(vNode)||!/^\d+$/.test(vNode.text)){ok=false;break;}
+                    entries.push([kName,sign*BigInt(vNode.text)]);
+                  }
+                  if(ok){
+                    let kExpr=n.left.argumentExpression;
+                    while(ts.isParenthesizedExpression(kExpr))kExpr=kExpr.expression;
+                    let wantUpper=false,wantTrim=false;
+                    if(ts.isCallExpression(kExpr)&&!kExpr.questionDotToken&&!kExpr.typeArguments?.length&&kExpr.arguments.length===0&&
+                       ts.isPropertyAccessExpression(kExpr.expression)&&!kExpr.expression.questionDotToken&&kExpr.expression.name.text==="toUpperCase"){
+                      wantUpper=true;
+                      kExpr=kExpr.expression.expression;
+                      while(ts.isParenthesizedExpression(kExpr))kExpr=kExpr.expression;
+                    }
+                    if(wantUpper&&ts.isCallExpression(kExpr)&&!kExpr.questionDotToken&&!kExpr.typeArguments?.length&&kExpr.arguments.length===0&&
+                       ts.isPropertyAccessExpression(kExpr.expression)&&!kExpr.expression.questionDotToken&&kExpr.expression.name.text==="trim"){
+                      wantTrim=true;
+                      kExpr=kExpr.expression.expression;
+                      while(ts.isParenthesizedExpression(kExpr))kExpr=kExpr.expression;
+                    }
+                    if(wantUpper){
+                      let target=null,rhs=null;
+                      try{target=next(kExpr);rhs=next(n.right);}catch{}
+                      if(target?.type==="text"&&rhs?.type==="int"){
+                        scope.dependencies.add(md);
+                        let keyStr=target;
+                        if(wantTrim){
+                          const {lId,rId}=ensureTrim(n);
+                          const tLen0=operation("text_len",[target],n);
+                          const sIdx={op:"iterate",type:"int",callee:lId,args:[tLen0,integer(-1n),target]};
+                          const eIdx={op:"iterate",type:"int",callee:rId,args:[tLen0,integer(0n),target]};
+                          keyStr=operation("if",[operation("lt",[sIdx,integer(0n)],n),text(""),operation("text_slice",[target,sIdx,eIdx],n)],n);
+                        }
+                        const kLen=operation("text_len",[keyStr],n);
+                        // Exact JS single-char uppercase fold to ASCII A..Z: a..z (97..122), U+0131 (ı->I), U+017F (ſ->S)
+                        const upperRangesFor=code=>{
+                          const rs=[[code,code],[code+32,code+32]];
+                          if(code===73)rs.push([0x131,0x131]);
+                          if(code===83)rs.push([0x17f,0x17f]);
+                          return rs;
+                        };
+                        const byVal=new Map();
+                        for(const [kName,val] of entries){
+                          const keyS=val.toString();
+                          if(!byVal.has(keyS))byVal.set(keyS,{val,keys:[]});
+                          byVal.get(keyS).keys.push(kName);
+                        }
+                        let res=rhs;
+                        for(const {val,keys} of byVal.values()){
+                          let valCond=null;
+                          const byLen=new Map();
+                          for(const kName of keys){
+                            if(!byLen.has(kName.length))byLen.set(kName.length,[]);
+                            byLen.get(kName.length).push(kName);
+                          }
+                          for(const [len,lKeys] of byLen.entries()){
+                            let groupOr=null;
+                            for(const kName of lKeys){
+                              let kCond=null;
+                              for(let j=0;j<kName.length;j++){
+                                const chMatch=charInRangesExpr(operation("text_at",[keyStr,integer(BigInt(j))],n),upperRangesFor(kName.charCodeAt(j)),n);
+                                kCond=kCond?operation("and",[kCond,chMatch],n):chMatch;
+                              }
+                              groupOr=groupOr?operation("or",[groupOr,kCond],n):kCond;
+                            }
+                            const lenOk=operation("and",[operation("eq",[kLen,integer(BigInt(len))],n),groupOr],n);
+                            valCond=valCond?operation("or",[valCond,lenOk],n):lenOk;
+                          }
+                          res=operation("if",[valCond,integer(val),res],n);
+                        }
+                        return res;
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
         // Wave 23: exact values[i] ?? fallback on integer sequences via ints_get.
         if(ts.isElementAccessExpression(n.left)&&!n.left.questionDotToken){
           let arr=null,idx=null;
@@ -2353,6 +2459,32 @@ function context(sf){
               const cp=patArg.text.charCodeAt(0);
               charClass={ranges:[[cp,cp]],negated:false,collapseRun:false};
             }
+            // Wave 29: exact global newline replacement /\r\n?|\n/g
+            if(method==="replace"&&ts.isRegularExpressionLiteral(patArg)&&!repText.includes("$")&&patArg.text==="/\\r\\n?|\\n/g"){
+              const target=next(n.expression.expression);
+              if(target.type==="text"){
+                if(patDecl)scope.dependencies.add(patDecl);
+                const synId="syn_nl_"+digest(repText).slice(0,12);
+                if(!byId.has(synId)){
+                  const keyObj={synthetic:true,id:synId};
+                  const pAcc=variable("p0","text"),pIdx=variable("p1","int"),pStr=variable("p2","text");
+                  const ch=operation("text_at",[pStr,pIdx],n);
+                  const isCr=operation("eq",[ch,integer(13n)],n);
+                  const isLf=operation("eq",[ch,integer(10n)],n);
+                  const prevIsCr=operation("and",[operation("gt",[pIdx,integer(0n)],n),operation("eq",[operation("text_at",[pStr,operation("sub",[pIdx,integer(1n)],n)],n),integer(13n)],n)],n);
+                  const chSlice=operation("text_slice",[pStr,pIdx,operation("add",[pIdx,integer(1n)],n)],n);
+                  const piece=operation("if",[isCr,text(repText),operation("if",[isLf,operation("if",[prevIsCr,text(""),text(repText)],n),chSlice],n)],n);
+                  const stepBody=operation("text_concat",[pAcc,piece],n);
+                  byId.set(synId,keyObj);
+                  templates.set(keyObj,{
+                    inputs:[],
+                    parameters:[{source:"acc",native:"p0",type:"text"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text"}],
+                    recordPaths:[],resultType:"text",resultJsNumber:false,body:stepBody,dependencies:new Set(),
+                  });
+                }
+                return {op:"iterate",type:"text",callee:synId,args:[operation("text_len",[target],n),text(""),target]};
+              }
+            }
             if(charClass){
               const target=next(n.expression.expression);
               if(target.type==="text"){
@@ -2885,6 +3017,40 @@ function context(sf){
       });
     }
     return {openId,closeId};
+  }
+  function ensureTrim(at){
+    const lId="syn_trim_l";
+    const rId="syn_trim_r";
+    const wsRanges=[
+      [9,13],[32,32],[160,160],[0x1680,0x1680],
+      [0x2000,0x200a],[0x2028,0x2029],[0x202f,0x202f],
+      [0x205f,0x205f],[0x3000,0x3000],[0xfeff,0xfeff],
+    ];
+    if(!byId.has(lId)){
+      const keyObj={synthetic:true,id:lId};
+      const pAcc=variable("p0","int"),pIdx=variable("p1","int"),pStr=variable("p2","text");
+      const isWs=charInRangesExpr(operation("text_at",[pStr,pIdx],at),wsRanges,at);
+      const stepBody=operation("if",[operation("gte",[pAcc,integer(0n)],at),pAcc,operation("if",[isWs,integer(-1n),pIdx],at)],at);
+      byId.set(lId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],
+        parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body:stepBody,dependencies:new Set(),
+      });
+    }
+    if(!byId.has(rId)){
+      const keyObj={synthetic:true,id:rId};
+      const pAcc=variable("p0","int"),pIdx=variable("p1","int"),pStr=variable("p2","text");
+      const isWs=charInRangesExpr(operation("text_at",[pStr,pIdx],at),wsRanges,at);
+      const stepBody=operation("if",[isWs,pAcc,operation("add",[pIdx,integer(1n)],at)],at);
+      byId.set(rId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],
+        parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body:stepBody,dependencies:new Set(),
+      });
+    }
+    return {lId,rId};
   }
   function scopeFor(initializer){
     let steps=0;
