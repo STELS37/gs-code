@@ -102,7 +102,7 @@ test("durable replay of a write burst cannot serve a suspended result",t=>{
   assert.equal(a.storageStats().derivedRows,0);
 });
 
-test("a single high-fanout mutation can suspend an uneconomic sparse join before its work expands",()=>{
+test("a demanded key prunes high fanout before sparse maintenance spends its credit",()=>{
   const model="relation a(id:int,k:int,v:int) key(id); relation b(id:int,k:int,v:int) key(id); join j from a,b on (left.k,right.k) select k:int=left.id,v:int=left.v+right.v; group g from j by k:int=row.k aggregate s=sum(row.v);";
   const initial={a:Array.from({length:500},(_,i)=>({id:i,k:1,v:i})),b:[{id:1,k:1,v:1}]};
   const e=createNativeRelations(model,{initial,residency:opts});
@@ -110,10 +110,27 @@ test("a single high-fanout mutation can suspend an uneconomic sparse join before
   warm(e,q);
   const credit=stats(e).maintenanceCredit;
   const report=e.apply({expectedRevision:0,changes:[{relation:"b",op:"upsert",row:{id:1,k:1,v:9}}]});
+  assert.equal(report.work.adaptiveSuspensions,0);
+  assert.ok(report.work.incrementalWork<=credit);
+  assert.equal(report.work.incrementalJoinPairs,1);
+  assert.equal(stats(e).managedEntries,1);
+  const result=e.query(q);
+  assert.equal(result.row.s,"16");assert.equal(result.work.memoHits,1);
+  assert.equal(e.storageStats().derivedRows,0);
+});
+
+test("a truly expanding demanded group still suspends before exhausting maintenance credit",()=>{
+  const model="relation a(id:int,k:int,v:int) key(id); relation b(id:int,k:int,v:int) key(id); join j from a,b on (left.k,right.k) select k:int=right.id,v:int=left.v+right.v; group g from j by k:int=row.k aggregate s=sum(row.v);";
+  const initial={a:Array.from({length:500},(_,i)=>({id:i,k:1,v:i})),b:[]};
+  const e=createNativeRelations(model,{initial,residency:opts});
+  const q={relation:"g",key:{k:7}};
+  warm(e,q);assert.equal(e.query(q).row,null);
+  const credit=stats(e).maintenanceCredit;
+  const report=e.apply({expectedRevision:0,changes:[{relation:"b",op:"upsert",row:{id:7,k:1,v:9}}]});
   assert.equal(report.work.adaptiveSuspensions,1);
   assert.ok(report.work.incrementalWork<=credit);
   assert.equal(stats(e).managedEntries,0);
-  assert.equal(e.query(q).row.s,"16");
+  assert.equal(e.query(q).row.s,"129250");
   assert.equal(e.query(q).work.memoHits,1);
   assert.equal(e.storageStats().derivedRows,0);
 });

@@ -92,7 +92,9 @@ test("a portable learned algorithm solves a new conjunction with independent exa
     try{
       const report=await verifier.verifyGoals(program,candidate,goals);
       assert.equal(report.status,"proven");
-      assert.equal(report.goals.find(g=>g.function==="invoice").method,"relative-result-abstraction");
+      assert.equal(report.goals.find(g=>g.function==="invoice").method,"universal-parameter-substitution");
+      assert.equal(report.universalChecked,1);
+      assert.equal(report.universalReused,1);
       const typed=compileNativeTask(program,goals).goals;
       for(const goal of typed){
         const selector={kind:"goal",goal},cert=await verifier.relationCertificate(program,candidate,selector);

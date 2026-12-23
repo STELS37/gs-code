@@ -41,8 +41,12 @@ test("the same independently checked refutation serves different source obligati
   assert.equal(first.report.status,"proven");assert.equal(first.report.knowledge.writes,2);
   assert.equal(second.report.status,"proven");assert.equal(second.report.persistent.hits,0);
   assert.notEqual(first.report.functions[0].proofHash,second.report.functions[0].proofHash);
-  assert.equal(second.report.knowledge.hits,2);assert.equal(second.report.knowledge.checks,2);
+  assert.equal(second.report.checked,0);assert.equal(second.report.semanticReused,1);
+  assert.equal(second.report.propertyPersistent.hits,1);
+  assert.equal(second.report.knowledge.hits,0);assert.equal(second.report.knowledge.checks,0);
   assert.equal(second.report.knowledge.searches,0);assert.equal(second.report.knowledge.writes,0);
+  // Explicit portable export checks the current refutation lazily.
+  assert.equal(second.cert.status,"available");
   assert.equal(verifyNativeCertificate(b,"second",second.cert.certificate).status,"verified");
   assert.equal(verifyNativeCertificate(b,"second",first.cert.certificate).status,"rejected");
   const failed=await check(dir,bad);
@@ -57,10 +61,18 @@ test("the same independently checked refutation serves different source obligati
       [formulaKey(true),{schema:nativeKnowledgeSchema,status:"sat",witness:names.map(()=> "100")}]]);
   }finally{disk.close();}
   const third=source("third","x0+x2-x2"),repaired=await check(dir,third);
-  assert.equal(repaired.report.knowledge.invalid,2);
+  assert.equal(repaired.report.semanticReused,1);
+  assert.equal(repaired.report.knowledge.invalid,0);
   assert.equal(repaired.report.knowledge.hits,0);
   assert.equal(repaired.report.status,"proven");
   assert.equal(verifyNativeCertificate(third,"third",repaired.cert.certificate).status,"verified");
+  // The corrupted refutation and domain witness were not needed for
+  // local semantic reuse. Explicit export must reconstruct valid ones.
+  const repairedDisk=openNativeProofCache(dir);
+  try{
+    assert.ok(repairedDisk.readKnowledge(key).result.certificate.branches.length);
+    assert.notDeepEqual(repairedDisk.readKnowledge(formulaKey(true)).result.witness,names.map(()=>"100"));
+  }finally{repairedDisk.close();}
 });
 test("default CLI sessions in independent project directories share one bounded semantic space",t=>{
   const root=fixture(t),space=path.join(root,"knowledge");
@@ -71,8 +83,11 @@ test("default CLI sessions in independent project directories share one bounded 
   const run=(cwd,args=[])=>JSON.parse(execFileSync(process.execPath,[cli,"native-check","source.gs","--solver","native",...args],
     {cwd,env:{...process.env,GS_CODE_PROOF_SPACE:space},encoding:"utf8",stdio:["ignore","pipe","pipe"]}));
   const first=run(a),second=run(b),again=run(b);
-  assert.equal(first.proofSpace.shared,true);assert.equal(second.knowledge.hits,2);
-  assert.equal(again.checked,0);assert.equal(again.persistent.hits,1);
+  assert.equal(first.proofSpace.shared,true);
+  assert.equal(second.checked,0);assert.equal(second.semanticReused,1);
+  assert.equal(second.propertyPersistent.hits,1);assert.equal(second.knowledge.hits,0);
+  assert.equal(again.checked,0);assert.equal(again.semanticReused,1);
+  assert.equal(again.propertyPersistent.hits,1);
   assert.deepEqual(readdirSync(a),["source.gs"]);assert.deepEqual(readdirSync(b),["source.gs"]);
   assert.ok(readdirSync(space).every(n=>n==="key"||/^memo-[0-9a-f]{2}\.pack$/.test(n)));
   if(process.getuid)assert.equal(statSync(space).mode&0o077,0);
@@ -110,7 +125,9 @@ test("formula-level knowledge is available to independent task goals and still y
   try{
     const second=await v.verifyGoals(before,b,[goal]);
     assert.equal(second.status,"proven");assert.notEqual(first.goals[0].obligationHash,second.goals[0].obligationHash);
-    assert.equal(second.knowledge.hits,2);
+    assert.equal(second.checked,0);assert.equal(second.semanticReused,1);
+    assert.equal(second.semanticPersistent.hits,1);
+    assert.equal(second.knowledge.hits,0);
     const selector={kind:"goal",goal};
     const evidence=await v.relationCertificate(before,b,selector);
     assert.equal(evidence.status,"available");

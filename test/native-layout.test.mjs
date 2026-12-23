@@ -43,7 +43,7 @@ test("Python exact scalar target preserves calls, guards, short circuit and huge
   assert.equal(r.status,0,r.stderr);
   const big=2n**95n;
   assert.deepEqual(JSON.parse(r.stdout),[(big*big).toString(),big.toString(),true,"guard","type"]);
-  assert.throws(()=>emitNativePythonScalarModule(compileNative('fn text_value(x:text)->text=x;')),/int or bool/);
+  assert.throws(()=>emitNativePythonScalarModule(compileNative('fn vector_value(x:ints)->ints=x;')),/int, bool or text/);
 });
 
 test("presentation compiles explicit geometry and diagnoses impossible or misplaced spans",()=>{

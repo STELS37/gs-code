@@ -112,13 +112,55 @@ test("scalar sinks consume one owned sequence directly without materializing the
     assert.equal(result.value,b?expected[0]+expected[1]:expected[n]);
     assert.equal(result.execution.materializedElements,0);
   }
-  for(const name of ["old","different"]){
-    assert.equal(project(p,name,args,{force:true}),undefined);
-    assert.equal(runNativeProgram(p,name,args),runNativeProgram(p,name,args,{physicalRegions:false}));
-  }
+  const old=project(p,"old",args,{force:true});
+  assert.ok(old);
+  assert.equal(old.value,expected[0]+expected[1]+s[0]);
+  assert.equal(old.execution.bytes,s.length*4);
+  assert.equal(old.execution.materializedElements,0);
+  assert.equal(old.execution.hostCalls,1);
+  assert.equal(runNativeProgram(p,"old",args),runNativeProgram(p,"old",args,{physicalRegions:false}));
+  assert.equal(project(p,"different",args,{force:true}),undefined);
+  assert.equal(runNativeProgram(p,"different",args),runNativeProgram(p,"different",args,{physicalRegions:false}));
   assert.equal(project(p,"optional",{...args,b:false},{force:true}),undefined);
   assert.equal(runNativeProgram(p,"optional",{...args,n:9007199254740991n,b:false}),17n);
   assert.deepEqual(s,Array.from({length:n+1},(_,i)=>BigInt(i%17-8)));
+});
+
+test("last-use capture preserves old scalar observations, lazy choices and dependent indices",()=>{
+  const p=compileNative(demandSource+"\n"+[
+    "fn captured(s:ints,n:int,k:int,i:int,j:int)->int=ints_get(s,i,-77)+metric(stage(s,n,k))*2+ints_get(s,j,-88);",
+    "fn conditional_old(s:ints,n:int,k:int,b:bool)->int=metric(stage(s,n,k))+(b?ints_get(s,0,0):ints_get(s,1,0));",
+    "fn conditional_mix(s:ints,n:int,k:int,b:bool)->int=b?metric(stage(s,n,k))+ints_get(s,0,0):metric(stage(s,n,k));",
+    "fn old_guard(s:ints,n:int,k:int)->int=ints_get(s,0,0)<0?metric(stage(s,n,k))+ints_get(s,1,0):metric(stage(s,n,k));",
+    "fn post_guard(s:ints,n:int,k:int)->int=metric(stage(s,n,k))>0?metric(stage(s,n,k))+ints_get(s,0,0):metric(stage(s,n,k));",
+    "fn dependent(s:ints,n:int,k:int)->int=ints_get(s,ints_get(stage(s,n,k),0,0),-99);",
+    "fn old_bool(s:ints,n:int,k:int)->bool=(ints_get(s,0,0)<0)==(metric(stage(s,n,k))>0);"
+  ].join("\n"));
+  const s=Array.from({length:257},(_,i)=>BigInt(i%17-8)),original=s.slice(),args={s,n:256,k:3};
+  for(const [name,bindings] of [
+    ["captured",{...args,i:0,j:1}],["captured",{...args,i:-1,j:10000}],
+    ["conditional_old",{...args,b:false}],["conditional_old",{...args,b:true}],
+    ["conditional_mix",{...args,b:false}],["conditional_mix",{...args,b:true}],
+    ["old_guard",args],["old_guard",{...args,s:s.map(x=>-x)}],
+    ["old_bool",args]
+  ]){
+    const actual=project(p,name,bindings,{force:true});
+    assert.ok(actual,name);
+    assert.equal(actual.value,runNativeProgram(p,name,bindings,{physicalRegions:false}));
+    assert.equal(actual.execution.bytes,s.length*4);
+    assert.equal(actual.execution.materializedElements,0);
+    assert.equal(actual.execution.hostCalls,1);
+    assert.ok(actual.execution.capturedOldScalars>0);
+    assert.deepEqual(s,original);
+  }
+  for(const [name,bindings] of [
+    ["post_guard",args],["dependent",args]
+  ]){
+    // The old observation's demand or coordinate depends on the new version.
+    // A destructive projection may not force it or read overwritten data.
+    assert.equal(project(p,name,bindings,{force:true}),undefined);
+    assert.equal(runNativeProgram(p,name,bindings),runNativeProgram(p,name,bindings,{physicalRegions:false}));
+  }
 });
 
 test("independent scalar roots share an alpha-normalized producer with exact input bindings",()=>{
@@ -156,6 +198,112 @@ test("independent scalar roots share an alpha-normalized producer with exact inp
   assert.equal(runNativeBatch(p,requests,{maxMemoBytes:0}).execution.ownedRegion,undefined);
   assert.equal(runNativeBatch(p,requests,{resources:createNativeResourcePool({maxBytes:65535})}).execution.ownedRegion,undefined);
   resources.setBudget(0);assert.equal(resources.stats().estimatedBytes,0);
+});
+
+test("guarded capture never forces an inactive old recurrence, including batched consumers",()=>{
+  const p=compileNative(demandSource+"\n"+[
+    "fn sample(a:int,i:int,s:ints)->int=ints_get(s,i,a);",
+    "fn guarded(s:ints,n:int,k:int,b:bool,count:int)->int=b?metric(stage(s,n,k))+iterate(sample,count,0,s):metric(stage(s,n,k));",
+    "fn nested(s:ints,n:int,k:int,b:bool,c:bool,count:int)->int=b?(c?metric(stage(s,n,k))+iterate(sample,count,0,s):metric(stage(s,n,k))):metric(stage(s,n,k));",
+    "fn guarded_bool(s:ints,n:int,k:int,b:bool)->bool=(metric(stage(s,n,k))>0)&&(b?true:ints_get(s,0,0)<0);"
+  ].join("\n")),s=Array.from({length:513},(_,i)=>BigInt(i%17-8)),args={s,n:512,k:3};
+  for(const [name,bindings] of [
+    ["guarded",{...args,b:false,count:9007199254740991n}],
+    ["guarded",{...args,b:true,count:7}],
+    ["nested",{...args,b:false,c:true,count:9007199254740991n}],
+    ["nested",{...args,b:true,c:false,count:9007199254740991n}],
+    ["nested",{...args,b:true,c:true,count:7}]
+  ]){
+    const r=project(p,name,bindings,{force:true});
+    assert.ok(r,name);
+    assert.equal(r.value,runNativeProgram(p,name,bindings,{physicalRegions:false}));
+    assert.equal(r.execution.materializedElements,0);assert.equal(r.execution.hostCalls,1);
+  }
+  const requests=[
+    {function:"guarded",arguments:{...args,b:false,count:9007199254740991n}},
+    {function:"guarded",arguments:{...args,b:true,count:7}},
+    {function:"nested",arguments:{...args,b:true,c:false,count:9007199254740991n}},
+    {function:"report",arguments:args}
+  ];
+  const r=runNativeBatch(p,requests),expected=runNativeBatch(p,requests,{physicalRegions:false});
+  assert.deepEqual(r.values,expected.values);
+  assert.equal(r.execution.ownedRegion.producerExecutions,1);
+  assert.equal(r.execution.ownedRegion.captureUses,3);
+  assert.equal(r.execution.ownedRegion.fallbackRequests,0);
+});
+
+test("batch last-use captures share exact old observations and a single transformed region",()=>{
+  const p=compileNative(demandSource+"\n"+[
+    "fn old_at(s:ints,n:int,k:int,j:int)->int=metric(stage(s,n,k))+ints_get(s,j,-77);",
+    "fn old_again(a:ints,count:int,delta:int,i:int)->int=metric(stage(a,count,delta))-ints_get(a,i,-77);",
+    "fn old_positive(s:ints,n:int,k:int)->bool=(metric(stage(s,n,k))>0)==(ints_get(s,0,0)>0);"
+  ].join("\n")),s=Array.from({length:513},(_,i)=>BigInt(i%17-8)),original=s.slice(),n=512,k=3,
+    requests=[{function:"old_at",arguments:{s,n,k,j:0}},
+      {function:"old_again",arguments:{a:s.slice(),count:n,delta:k,i:0}},
+      {function:"old_at",arguments:{s,n,k,j:1}},
+      {function:"old_at",arguments:{s,n,k,j:-1}},
+      {function:"old_positive",arguments:{s,n,k}},
+      {function:"report",arguments:{s,n,k}}];
+  const resources=createNativeResourcePool({maxBytes:1024*1024});
+  const expected=runNativeBatch(p,requests,{physicalRegions:false}).values;
+  const r=runNativeBatch(p,requests,{resources}),e=r.execution.ownedRegion;
+  assert.deepEqual(r.values,expected);
+  assert.equal(e.producerExecutions,1);assert.equal(e.consumers,6);
+  assert.equal(e.captureUses,5);assert.equal(e.capturedOldScalars,4);
+  assert.equal(e.hostCalls,11);assert.equal(e.bytes,s.length*4);
+  assert.equal(e.materializedElements,0);assert.equal(e.fallbackRequests,0);
+  assert.deepEqual(s,original);
+  const reversed=runNativeBatch(p,requests.slice().reverse(),{resources});
+  assert.deepEqual(reversed.values,expected.slice().reverse());
+  assert.equal(reversed.execution.ownedRegion.cached,true);
+  assert.equal(reversed.execution.ownedRegion.capturedOldScalars,4);
+  assert.equal(resources.stats().pinnedBytes,0);
+  const limited=createNativeResourcePool({maxBytes:65535});
+  assert.deepEqual(runNativeBatch(p,requests,{resources:limited}).values,expected);
+  assert.equal(limited.stats().pinnedBytes,0);
+});
+
+test("branching version graph captures original scalars once before destructive prefix transfer",()=>{
+  const p=compileNative(demandSource+"\n"+[
+    "fn next(s:ints,n:int,k:int,m:int,d:int)->ints=stage(stage(s,n,k),m,d);",
+    "fn branch(s:ints,n:int,k:int,m:int,d:int,j:int)->int=ints_get(next(s,n,k,m,d),0,0)+ints_get(s,j,-99);",
+    "fn root_old(s:ints,n:int,k:int,j:int)->int=ints_get(stage(s,n,k),0,0)-ints_get(s,j,-99);"
+  ].join("\n")),s=Array.from({length:513},(_,i)=>BigInt(i%17-8)),args={s,n:512,k:3,m:128};
+  const requests=[{function:"branch",arguments:{...args,d:2,j:0}},
+    {function:"branch",arguments:{...args,d:-3,j:1}},
+    {function:"root_old",arguments:{s,n:512,k:3,j:0}},
+    {function:"branch",arguments:{...args,d:2,j:1}}];
+  const resources=createNativeResourcePool({maxBytes:1024*1024});
+  const r=runNativeBatch(p,requests,{resources}),e=r.execution.ownedRegion,g=e.versionGraph;
+  assert.deepEqual(r.values,runNativeBatch(p,requests,{physicalRegions:false}).values);
+  assert.equal(g.stages,3);assert.equal(g.avoidedStages,2);
+  assert.equal(e.captureUses,4);assert.equal(e.capturedOldScalars,2);
+  assert.equal(e.hostCalls,9);assert.equal(e.materializedElements,0);
+  assert.equal(g.requiredBytes,2*Math.ceil(s.length*4/8)*8);
+  assert.equal(resources.stats().pinnedBytes,0);
+  assert.deepEqual(runNativeBatch(p,requests.slice().reverse(),{resources}).values,r.values.slice().reverse());
+});
+
+test("split capture words retain wide exact values and fall back atomically on overflow",()=>{
+  const p=compileNative([
+    "fn step(s:ints,i:int,k:int)->ints=ints_set(s,0,ints_get(s,0,0)+k);",
+    "fn stage(s:ints,n:int,k:int)->ints=iterate(step,n,s,k);",
+    "fn wide(s:ints,n:int,k:int)->int=2*ints_get(s,0,0)+ints_get(stage(s,n,k),0,0);",
+    "fn difference(s:ints,n:int,k:int)->int=ints_get(stage(s,n,k),0,0)-2*ints_get(s,0,0);"
+  ].join("\n")),max=9007199254740991n,resources=createNativeResourcePool({maxBytes:1024*1024});
+  const requests=(s,k)=>["wide","difference"].map(f=>({function:f,arguments:{s,n:2048,k}}));
+  for(const s of [[max-8192n],[-max+8192n],[4294967295n]]){
+    const rs=requests(s,1),expected=runNativeBatch(p,rs,{physicalRegions:false}).values,r=runNativeBatch(p,rs,{resources});
+    assert.deepEqual(r.values,expected);
+    assert.equal(r.execution.ownedRegion.capturedOldScalars,1);
+    assert.equal(r.execution.ownedRegion.captureUses,2);
+    assert.equal(r.execution.ownedRegion.producerExecutions,1);
+    assert.equal(r.execution.ownedRegion.fallbackRequests,0);
+  }
+  const rs=requests([max-3n],1),r=runNativeBatch(p,rs,{resources});
+  assert.deepEqual(r.values,runNativeBatch(p,rs,{physicalRegions:false}).values);
+  assert.equal(r.execution.ownedRegion,undefined);
+  assert.equal(resources.stats().pinnedBytes,0);
 });
 
 test("scalar region results preserve signedness, wide integers and atomic overflow fallback",()=>{

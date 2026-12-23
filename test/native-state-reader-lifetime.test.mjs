@@ -166,10 +166,12 @@ test("reader pin publication coalesces synchronous revisions and maintenance obs
     await Promise.resolve();
     assert.equal(store.storageMetrics().readerUpdates,2);
     assert.equal(store.storageMetrics().readerRevision,8);
+    assert.equal(store.storageMetrics().readerParked,true);
     for(let i=9;i<=16;i++)store.apply({expectedRevision:i-1,operation:"set_n",arguments:{v:i}});
-    assert.equal(store.storageMetrics().readerUpdates,2);
-    assert.equal(store.prune(16).retainedFrom,16);
     assert.equal(store.storageMetrics().readerUpdates,3);
+    assert.equal(store.storageMetrics().readerResumes,1);
+    assert.equal(store.prune(16).retainedFrom,16);
+    assert.equal(store.storageMetrics().readerUpdates,4);
     assert.equal(store.storageMetrics().readerRevision,16);
     pruner=acquireNativeStateIntent(path.join(directory,"state-intents"),"pruner");
     assert.equal(pruner.status,"acquired");

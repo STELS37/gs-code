@@ -131,7 +131,7 @@ test("retention uses external revision coordinates after snapshot migration",t=>
   }finally{writer.close();}
 });
 
-test("cross-process pinned readers survive retention and dead pins are reaped", {timeout:20000},async t=>{
+test("cross-process idle readers retain data, resume after retirement and reap dead pins", {timeout:20000},async t=>{
   const dir=fixture(t),writer=open(dir);
   let child,exited,late;
   try{
@@ -142,23 +142,40 @@ test("cross-process pinned readers survive retention and dead pins are reaped", 
       import {nativeSequenceAt} from "./src/native-persistent-sequence.mjs";
       const s=openNativeStateStore(process.argv[1],process.argv[2],{backend:"tree"});
       const snap=s.typedSnapshot();
-      console.log("ready:"+snap.revision);
-      process.stdin.on("data",()=>console.log("value:"+nativeSequenceAt(snap.state.keys,1535)));
+      await Promise.resolve();
+      console.log("ready:"+snap.revision+":"+s.storageMetrics().readerParked);
+      process.stdin.on("data",buffer=>{
+        if(String(buffer).trim()==="resume"){
+          const latest=s.typedSnapshot();
+          console.log("resume:"+latest.revision+":"+nativeSequenceAt(latest.state.keys,1535)+":"+s.storageMetrics().readerRebases);
+        }else console.log("value:"+nativeSequenceAt(snap.state.keys,1535));
+      });
     `;
     child=spawn(process.execPath,["--input-type=module","-e",code,dir,model],{stdio:["pipe","pipe","pipe"]});
     exited=once(child,"exit");
     const line=()=>Promise.race([once(child.stdout,"data").then(([b])=>String(b).trim()),exited.then(([n])=>{throw Error("reader exited "+n);})]);
-    assert.equal(await line(),"ready:3");
+    assert.equal(await line(),"ready:3:true");
     for(let i=4;i<=6;i++)replace(writer,i);
     writer.close();late=open(dir);
-    assert.equal(late.prune(6).retainedFrom,3);
+    const retired=late.prune(6);
+    assert.equal(retired.retainedFrom,6);
+    assert.equal(retired.historyRecords,1);
+    assert.equal(retired.detachedReaders,1);
+    assert.ok(retired.readerOnlyBlocks>0);
+    assert.equal(journal(dir).read(3),undefined);
     const response=line();child.stdin.write("read\n");
     assert.equal(await response,"value:301535");
+    const resumed=line();child.stdin.write("resume\n");
+    assert.equal(await resumed,"resume:6:601535:1");
+    const old=line();child.stdin.write("read\n");
+    assert.equal(await old,"value:301535");
     child.kill("SIGKILL");await exited;
     const report=late.prune(6);
-    assert.equal(report.reapedIntents,1);
+    assert.ok(!readdirSync(path.join(dir,"state-intents")).some(n=>n.startsWith("reader-")&&n.includes("-"+child.pid+"-")));
     assert.equal(report.retainedFrom,6);
     assert.equal(report.historyRecords,1);
+    assert.equal(report.readerOnlyBlocks,0);
+    t.diagnostic(JSON.stringify({retiredWhileIdle:retired.retiredRevisions,readerOnlyBlocks:retired.readerOnlyBlocks,afterCrash:report.readerOnlyBlocks}));
   }finally{
     if(child&&child.exitCode===null&&child.signalCode===null){child.kill("SIGKILL");await exited;}
     late?.close();writer.close();
