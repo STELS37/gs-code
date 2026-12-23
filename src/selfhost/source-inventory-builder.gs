@@ -255,6 +255,7 @@ fn ib_emit_call(s:ints,ck:int,callee:int,argc:int) -> ints =
   let vsp=ib_g(s,14),vb=333000+vsp-argc,oc=ib_g(s,8) in
   vsp<argc||argc<1 ? ib_fail(s) :
   ck==15 ? ib_row_alloc(ints_set(s,14,vsp-argc),30,argc,0,0,0) :
+  ck==21 ? ib_row_alloc(ints_set(s,14,vsp-argc),42,argc,0,0,0) :
   argc>12 ? ib_fail(s) :
   ck==2||ck==10 ? (argc!=1 ? ib_fail(s) : ib_row_alloc(ints_set(s,14,vsp-1),25,ib_g(s,vb),0,0,0)) :
   ck==16 ? (argc!=1 ? ib_fail(s) : ib_row_alloc(ints_set(s,14,vsp-1),31,ib_g(s,vb),0,0,0)) :
@@ -390,7 +391,7 @@ fn ib_parse_prefix(s:ints,src:ints,ti:int) -> ints =
     ti+1<ib_g(s,12)&&ib_g(s,342000+3*(ti+1))==20&&osp>0&&ib_g(s,at)==4&&ib_g(s,at+1)==3&&ib_g(s,at+3)==0&&base+4<332000 ?
       ints_set(ints_set(ib_opush(ints_set(ints_set(ints_set(ints_set(s,at,9),at+1,base),at+2,0),at+3,0),10,base,0,0),11,ti+2),13,0) :
     ti+1<ib_g(s,12)&&ib_g(s,342000+3*(ti+1))==20 ?
-      ints_set(ints_set(ib_opush(s,4,15,0,0),11,ti+2),13,0) : ib_fail(s)
+      ints_set(ints_set(ib_opush(s,4,21,0,0),11,ti+2),13,0) : ib_fail(s)
   ) :
   tk==21 ? (
     let osp=ib_g(s,15),at=335000+4*(osp-1),tag=osp>0 ? ib_g(s,at) : 0,a1=osp>0 ? ib_g(s,at+1) : 0,a2=osp>0 ? ib_g(s,at+2) : 0,a3=osp>0 ? ib_g(s,at+3) : 0 in
