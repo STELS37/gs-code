@@ -2058,6 +2058,19 @@ function context(sf){
       return value;
     }
     if(ts.isCallExpression(n)){
+      // Wave 53: allow pure compile-time BigInt(Number.MAX_SAFE_INTEGER | MIN_SAFE_INTEGER)
+      // in module-const initializers (e.g. const MAX_SAFE_EVENT_SEQ = BigInt(Number.MAX_SAFE_INTEGER)).
+      if(scope.initializer&&!n.questionDotToken&&!n.typeArguments?.length&&n.arguments.length===1&&
+         ts.isIdentifier(n.expression)&&n.expression.text==="BigInt"&&
+         ts.isPropertyAccessExpression(n.arguments[0])&&!n.arguments[0].questionDotToken&&
+         ts.isIdentifier(n.arguments[0].expression)&&n.arguments[0].expression.text==="Number"&&
+         (n.arguments[0].name.text==="MAX_SAFE_INTEGER"||n.arguments[0].name.text==="MIN_SAFE_INTEGER")){
+        let shadowed=false;
+        for(const d of env.keys())if(d.name?.text==="BigInt"||d.name?.text==="Number"){shadowed=true;break;}
+        if(!shadowed&&!names.has("BigInt")&&!names.has("Number")){
+          return integer(n.arguments[0].name.text==="MAX_SAFE_INTEGER"?9007199254740991n:-9007199254740991n);
+        }
+      }
       if(scope.initializer||n.questionDotToken||n.typeArguments?.length)
         reject("unsupported-call-expression",n);
       // Zero-rewrite string methods: s.startsWith(p), s.endsWith(p), s.slice(start?, end?)
@@ -4532,6 +4545,38 @@ function context(sf){
                   if(retVal.type!=="record"){
                     for(const rq of innerReqs)guardReqs.push(rq);
                     records.push({kind:"if",condition,yes:[{kind:"return",value:retVal,node:lastSt}],no:[],node:n});
+                    guardsOpen=false;
+                    continue;
+                  }
+                }
+              }
+            }
+          }
+          // Wave 53: dual early-return guard branch:
+          // `if (cond) { if (okCond) return e; throw ...; }`
+          if(depth===0&&guardsOpen&&ts.isIfStatement(n)&&!n.elseStatement&&ts.isBlock(n.thenStatement)&&n.thenStatement.statements.length===2){
+            const [firstSt,secondSt]=n.thenStatement.statements;
+            if(ts.isIfStatement(firstSt)&&!firstSt.elseStatement&&isSingleThrow(secondSt,env)){
+              let yesSt=firstSt.thenStatement;
+              if(ts.isBlock(yesSt)&&yesSt.statements.length===1)yesSt=yesSt.statements[0];
+              if(ts.isReturnStatement(yesSt)&&yesSt.expression){
+                const rawCond=expression(n.expression,env,scope);
+                const condition=rawCond.type==="text"
+                  ?operation("ne",[operation("text_len",[rawCond],n.expression),integer(0n)],n.expression)
+                  :rawCond.type==="int"
+                    ?operation("ne",[rawCond,integer(0n)],n.expression)
+                    :rawCond;
+                const rawOk=expression(firstSt.expression,env,scope);
+                const okCond=rawOk.type==="text"
+                  ?operation("ne",[operation("text_len",[rawOk],firstSt.expression),integer(0n)],firstSt.expression)
+                  :rawOk.type==="int"
+                    ?operation("ne",[rawOk,integer(0n)],firstSt.expression)
+                    :rawOk;
+                if(condition.type==="bool"&&okCond.type==="bool"){
+                  const retVal=expression(yesSt.expression,env,scope);
+                  if(retVal.type!=="record"){
+                    guardReqs.push(operation("if",[condition,okCond,boolean(true)],firstSt));
+                    records.push({kind:"if",condition,yes:[{kind:"return",value:retVal,node:yesSt}],no:[],node:n});
                     guardsOpen=false;
                     continue;
                   }
