@@ -1408,6 +1408,72 @@ function context(sf){
           if(!Number.isSafeInteger(num)||num<0)return null;
           return integer(BigInt(raw));
         };
+        const tryBigIntDecLenTarget=node=>{
+          let u=node;
+          while(ts.isParenthesizedExpression(u))u=u.expression;
+          if(!ts.isPropertyAccessExpression(u)||u.questionDotToken||u.name.text!=="length")return null;
+          let call=u.expression;
+          while(ts.isParenthesizedExpression(call))call=call.expression;
+          if(!ts.isCallExpression(call)||call.questionDotToken||call.typeArguments?.length)return null;
+          if(!ts.isPropertyAccessExpression(call.expression)||call.expression.questionDotToken||call.expression.name.text!=="toString")return null;
+          if(call.arguments.length>1)return null;
+          if(call.arguments.length===1){
+            let radix=call.arguments[0];
+            while(ts.isParenthesizedExpression(radix))radix=radix.expression;
+            if(!ts.isNumericLiteral(radix)||radix.text.replaceAll("_","")!=="10")return null;
+          }
+          const recv=next(call.expression.expression);
+          return recv.type==="int"?recv:null;
+        };
+        const tryConstNonNegInt=node=>{
+          const lit=tryNonNegIntLit(node);
+          if(lit)return BigInt(lit.value);
+          let u=node;
+          while(ts.isParenthesizedExpression(u))u=u.expression;
+          if(ts.isIdentifier(u)){
+            const d=declaration(u,scope);
+            if(d&&ts.isVariableDeclaration(d)&&d.initializer&&ts.isVariableDeclarationList(d.parent)&&(d.parent.flags&ts.NodeFlags.BlockScoped)===ts.NodeFlags.Const){
+              const inner=tryNonNegIntLit(d.initializer);
+              if(inner){
+                if(captured(d))scope.dependencies.add(d);
+                return BigInt(inner.value);
+              }
+            }
+          }
+          return null;
+        };
+        const lowerBigIntDecLenCmp=(v,cmpOp,k)=>{
+          if(k<0n||k>256n)return null;
+          const pow10=m=>10n**m;
+          const posCheck=c=>{
+            if(c==="gt")return k===0n?boolean(true):operation("gte",[v,integer(pow10(k))],n);
+            if(c==="gte")return k<=1n?boolean(true):operation("gte",[v,integer(pow10(k-1n))],n);
+            if(c==="lt")return k<=1n?boolean(false):operation("lt",[v,integer(pow10(k-1n))],n);
+            if(c==="lte")return k===0n?boolean(false):operation("lt",[v,integer(pow10(k))],n);
+            if(c==="eq")return k===0n?boolean(false):operation("and",[posCheck("gte"),posCheck("lte")],n);
+            return operation("not",[posCheck("eq")],n);
+          };
+          const negCheck=c=>{
+            if(c==="gt")return k<=1n?boolean(true):operation("lte",[v,integer(-pow10(k-1n))],n);
+            if(c==="gte")return k<=2n?boolean(true):operation("lte",[v,integer(-pow10(k-2n))],n);
+            if(c==="lt")return k<=2n?boolean(false):operation("gt",[v,integer(-pow10(k-2n))],n);
+            if(c==="lte")return k<=1n?boolean(false):operation("gt",[v,integer(-pow10(k-1n))],n);
+            if(c==="eq")return k<=1n?boolean(false):operation("and",[negCheck("gte"),negCheck("lte")],n);
+            return operation("not",[negCheck("eq")],n);
+          };
+          const isNeg=operation("lt",[v,integer(0n)],n);
+          return operation("if",[isNeg,negCheck(cmpOp),posCheck(cmpOp)],n);
+        };
+        const flipCmp={gt:"lt",gte:"lte",lt:"gt",lte:"gte",eq:"eq",ne:"ne"};
+        const bl=tryBigIntDecLenTarget(n.left),br=tryBigIntDecLenTarget(n.right);
+        if(bl&&!br){
+          const k=tryConstNonNegInt(n.right);
+          if(k!==null){const e=lowerBigIntDecLenCmp(bl,op,k);if(e)return e;}
+        }
+        if(br&&!bl){
+          const k=tryConstNonNegInt(n.left);
+          if(k!==null){const e=lowerBigIntDecLenCmp(br,flipCmp[op],k);if(e)return e;}
+        }
         const ll=tryLengthExpr(n.left),rl=tryLengthExpr(n.right);
         if(ll&&rl)return operation(op,[ll,rl],n);
         if(ll){const rLit=tryNonNegIntLit(n.right);if(rLit)return operation(op,[ll,rLit],n);}
