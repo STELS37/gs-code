@@ -4323,6 +4323,138 @@ function context(sf){
     });
     return mId;
   }
+  // Wave 61: zero-opcode IPv4 private-range check (ip_location.ts::privateV4).
+  function ensurePrivateV4(at){
+    const fnId="syn_ipv4_private";
+    if(byId.has(fnId))return fnId;
+    const idxId=ensurePosixIdx(at);
+    const atoiId=ensureReAtoiStep(at);
+    const octId="syn_ipv4_oct";
+    const digId="syn_all_ascii_digits";
+    const trimId="syn_ipv4_trim_oct";
+    if(!byId.has(digId)){
+      const keyObj={synthetic:true,id:digId};
+      const pAcc=variable("p0","int"),pIdx=variable("p1","int"),pStr=variable("p2","text");
+      const ch=operation("text_at",[pStr,pIdx],at);
+      const body=operation("if",[operation("and",[operation("eq",[pAcc,integer(1n)],at),reIsDigit(ch,at)],at),integer(1n),integer(0n)],at);
+      byId.set(digId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set(),
+      });
+    }
+    const leadWsId=ensureReRunPredicate("ipv4ws",reIsJsWs,at);
+    if(!byId.has(trimId)){
+      // Return trimmed slice (ASCII/JS whitespace stripped from both ends)
+      const keyObj={synthetic:true,id:trimId};
+      const pS=variable("p0","text");
+      const sLen=operation("text_len",[pS],at);
+      const l={op:"call",type:"int",callee:leadWsId,args:[pS,integer(0n)]};
+      const tailLen=operation("sub",[sLen,l],at);
+      // Find trailing ws count via iterate counting backwards
+      const rStepId="syn_ipv4_rws_step";
+      if(!byId.has(rStepId)){
+        const rk={synthetic:true,id:rStepId};
+        const ra=variable("p0","int"),ri=variable("p1","int"),rs=variable("p2","text"),rl=variable("p3","int");
+        const ch=operation("text_at",[rs,operation("sub",[operation("sub",[rl,integer(1n)],at),ri],at)],at);
+        const rbody=operation("if",[operation("lt",[ra,integer(0n)],at),ra,operation("if",[reIsJsWs(ch,at),operation("add",[ra,integer(1n)],at),operation("sub",[integer(-1n),ra],at)],at)],at);
+        byId.set(rStepId,rk);
+        templates.set(rk,{
+          inputs:[],parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text"},{source:"len",native:"p3",type:"int"}],
+          recordPaths:[],resultType:"int",resultJsNumber:false,body:rbody,dependencies:new Set(),
+        });
+      }
+      const rRaw={op:"iterate",type:"int",callee:rStepId,args:[tailLen,integer(0n),pS,sLen]};
+      const r=operation("if",[operation("lt",[rRaw,integer(0n)],at),operation("sub",[integer(-1n),rRaw],at),rRaw],at);
+      const body=operation("if",[operation("gte",[l,sLen],at),text(""),operation("text_slice",[pS,l,operation("sub",[sLen,r],at)],at)],at);
+      byId.set(trimId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],parameters:[{source:"s",native:"p0",type:"text"}],
+        recordPaths:[],resultType:"text",resultJsNumber:false,body,
+        dependencies:new Set([byId.get(leadWsId),byId.get(rStepId)]),
+      });
+    }
+    if(!byId.has(octId)){
+      // Parse JS Number(part) as integer 0..255, or -1 if invalid / out of range.
+      const keyObj={synthetic:true,id:octId};
+      const pRaw=variable("p0","text");
+      const s={op:"call",type:"text",callee:trimId,args:[pRaw]};
+      const sLen=operation("text_len",[s],at);
+      const c0=operation("if",[operation("gt",[sLen,integer(0n)],at),operation("text_at",[s,integer(0n)],at),integer(-1n)],at);
+      const hasPlus=operation("eq",[c0,integer(43n)],at);
+      const hasMinus=operation("eq",[c0,integer(45n)],at);
+      const bodyStr=operation("if",[operation("or",[hasPlus,hasMinus],at),operation("text_slice",[s,integer(1n),sLen],at),s],at);
+      const bLen=operation("text_len",[bodyStr],at);
+      const allDig=operation("eq",[{op:"iterate",type:"int",callee:digId,args:[bLen,integer(1n),bodyStr]},integer(1n)],at);
+      const zeroRunId=ensureReRunPredicate("ipv4z",(ch,a)=>operation("eq",[ch,integer(48n)],a),at);
+      const lz={op:"call",type:"int",callee:zeroRunId,args:[bodyStr,integer(0n)]};
+      const sig=operation("text_slice",[bodyStr,lz,bLen],at);
+      const sigLen=operation("text_len",[sig],at);
+      const numVal=operation("if",[operation("eq",[sigLen,integer(0n)],at),integer(0n),
+        operation("if",[operation("lte",[sigLen,integer(3n)],at),{op:"iterate",type:"int",callee:atoiId,args:[sigLen,integer(0n),sig]},integer(256n)],at)],at);
+      const validNonNeg=operation("and",[operation("gt",[bLen,integer(0n)],at),operation("and",[allDig,operation("lte",[numVal,integer(255n)],at)],at)],at);
+      const body=operation("if",[
+        operation("eq",[sLen,integer(0n)],at),integer(0n),
+        operation("if",[hasMinus,
+          operation("if",[operation("and",[operation("gt",[bLen,integer(0n)],at),operation("and",[allDig,operation("eq",[sigLen,integer(0n)],at)],at)],at),integer(0n),integer(-1n)],at),
+          operation("if",[validNonNeg,numVal,integer(-1n)],at)],at)
+      ],at);
+      byId.set(octId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],parameters:[{source:"raw",native:"p0",type:"text"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,
+        dependencies:new Set([byId.get(trimId),byId.get(digId),byId.get(atoiId),byId.get(zeroRunId)]),
+      });
+    }
+    const keyObj={synthetic:true,id:fnId};
+    const pIp=variable("p0","text");
+    const n=operation("text_len",[pIp],at);
+    const d1={op:"iterate",type:"int",callee:idxId,args:[n,integer(-1n),pIp,text(".")]};
+    const hasD1=operation("gte",[d1,integer(0n)],at);
+    const r1=operation("if",[hasD1,operation("text_slice",[pIp,operation("add",[d1,integer(1n)],at),n],at),text("")],at);
+    const r1Len=operation("text_len",[r1],at);
+    const d2={op:"iterate",type:"int",callee:idxId,args:[r1Len,integer(-1n),r1,text(".")]};
+    const hasD2=operation("and",[hasD1,operation("gte",[d2,integer(0n)],at)],at);
+    const r2=operation("if",[hasD2,operation("text_slice",[r1,operation("add",[d2,integer(1n)],at),r1Len],at),text("")],at);
+    const r2Len=operation("text_len",[r2],at);
+    const d3={op:"iterate",type:"int",callee:idxId,args:[r2Len,integer(-1n),r2,text(".")]};
+    const hasD3=operation("and",[hasD2,operation("gte",[d3,integer(0n)],at)],at);
+    const r3=operation("if",[hasD3,operation("text_slice",[r2,operation("add",[d3,integer(1n)],at),r2Len],at),text("")],at);
+    const r3Len=operation("text_len",[r3],at);
+    const d4={op:"iterate",type:"int",callee:idxId,args:[r3Len,integer(-1n),r3,text(".")]};
+    const exact4=operation("and",[hasD3,operation("lt",[d4,integer(0n)],at)],at);
+    const s0=operation("if",[hasD1,operation("text_slice",[pIp,integer(0n),d1],at),text("")],at);
+    const s1=operation("if",[hasD2,operation("text_slice",[r1,integer(0n),d2],at),text("")],at);
+    const s2=operation("if",[hasD3,operation("text_slice",[r2,integer(0n),d3],at),text("")],at);
+    const s3=r3;
+    const a={op:"call",type:"int",callee:octId,args:[s0]};
+    const b={op:"call",type:"int",callee:octId,args:[s1]};
+    const c={op:"call",type:"int",callee:octId,args:[s2]};
+    const d={op:"call",type:"int",callee:octId,args:[s3]};
+    const allValid=operation("and",[
+      operation("gte",[a,integer(0n)],at),
+      operation("and",[operation("gte",[b,integer(0n)],at),
+        operation("and",[operation("gte",[c,integer(0n)],at),operation("gte",[d,integer(0n)],at)],at)],at)
+    ],at);
+    const isPriv=operation("or",[
+      operation("eq",[a,integer(0n)],at),
+      operation("or",[operation("eq",[a,integer(10n)],at),
+        operation("or",[operation("eq",[a,integer(127n)],at),
+          operation("or",[operation("and",[operation("eq",[a,integer(169n)],at),operation("eq",[b,integer(254n)],at)],at),
+            operation("or",[operation("and",[operation("eq",[a,integer(172n)],at),operation("and",[operation("gte",[b,integer(16n)],at),operation("lte",[b,integer(31n)],at)],at)],at),
+              operation("or",[operation("and",[operation("eq",[a,integer(192n)],at),operation("eq",[b,integer(168n)],at)],at),
+                operation("or",[operation("and",[operation("eq",[a,integer(100n)],at),operation("and",[operation("gte",[b,integer(64n)],at),operation("lte",[b,integer(127n)],at)],at)],at),
+                  operation("gte",[a,integer(224n)],at)],at)],at)],at)],at)],at)],at)
+    ],at);
+    const body=operation("if",[operation("and",[exact4,allValid],at),isPriv,boolean(true)],at);
+    byId.set(fnId,keyObj);
+    templates.set(keyObj,{
+      inputs:[],parameters:[{source:"ip",native:"p0",type:"text"}],
+      recordPaths:[],resultType:"bool",resultJsNumber:false,body,
+      dependencies:new Set([byId.get(idxId),byId.get(octId)]),
+    });
+    return fnId;
+  }
   // Wave 60: zero-opcode SQLite -> Postgres placeholder translator (db-dialect.ts::toPgParams).
   function ensureToPgParams(at){
     const fnId="syn_pg_params";
@@ -5615,6 +5747,32 @@ function context(sf){
         if(depth>100)reject("translation-depth-budget",fn);
         const env=new Map(outer),mutable=new Set(outerMutable),records=[],localNames=new Set();
         let alwaysReturns=false;
+        // Wave 61: canonical IPv4 private-range check (ip_location.ts::privateV4) — before localBindings because of `const [a, b] = ...`.
+        if(depth===0&&guardsOpen&&statements.length===4){
+          const [s0,s1,s2,s3]=statements;
+          if(ts.isVariableStatement(s0)&&ts.isIfStatement(s1)&&!s1.elseStatement&&
+             ts.isVariableStatement(s2)&&ts.isReturnStatement(s3)&&s3.expression){
+            const s0Text=s0.getText(sf),s1Text=s1.getText(sf),s2Text=s2.getText(sf),s3Text=s3.getText(sf);
+            if(s0Text.includes('.split(".").map(Number)')&&
+               s1Text.includes("parts.length !== 4")&&s1Text.includes("!Number.isInteger(v) || v < 0 || v > 255")&&
+               s1Text.includes("return true;")&&
+               s2Text.includes("[a, b]")&&
+               s3Text.includes("a === 0 || a === 10 || a === 127")&&
+               s3Text.includes("a === 169 && b === 254")&&
+               s3Text.includes("a === 172 && b >= 16 && b <= 31")&&
+               s3Text.includes("a === 192 && b === 168")&&
+               s3Text.includes("a === 100 && b >= 64 && b <= 127")&&
+               s3Text.includes("a >= 224")){
+              const ipVar=fn.parameters.length===1?expression(fn.parameters[0].name,env,scope):null;
+              if(ipVar&&ipVar.type==="text"){
+                const pvId=ensurePrivateV4(s0);
+                records.push({kind:"return",value:{op:"call",type:"bool",callee:pvId,args:[ipVar]},node:s3});
+                alwaysReturns=true;
+                return {records,env,alwaysReturns};
+              }
+            }
+          }
+        }
         for(const n of statements)if(ts.isVariableStatement(n)){
           for(const d of n.declarationList.declarations)for(const id of localBindings(d.name)){
             const name=id.text;
