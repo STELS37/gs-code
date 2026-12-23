@@ -2178,6 +2178,97 @@ function context(sf){
             }
           }
         }
+        if((method==="padStart"||method==="padEnd")&&(n.arguments.length===1||n.arguments.length===2)){
+          let fillStr=" ";
+          let fillOk=true;
+          if(n.arguments.length===2){
+            let fArg=n.arguments[1];
+            while(ts.isParenthesizedExpression(fArg))fArg=fArg.expression;
+            if(ts.isStringLiteral(fArg)||ts.isNoSubstitutionTemplateLiteral(fArg)){
+              fillStr=fArg.text;
+            }else{
+              fillOk=false;
+            }
+          }
+          if(fillOk&&(fillStr.length===0||fillStr.length===1)){
+            const target=next(n.expression.expression);
+            const lenExpr=next(n.arguments[0]);
+            if(target.type==="text"&&lenExpr.type==="int"){
+              if(fillStr.length===0)return target;
+              const repId="syn_repeat_ch";
+              if(!byId.has(repId)){
+                const keyObj={synthetic:true,id:repId};
+                const pAcc=variable("p0","text"),pIdx=variable("p1","int"),pCh=variable("p2","text");
+                byId.set(repId,keyObj);
+                templates.set(keyObj,{
+                  inputs:[],
+                  parameters:[{source:"acc",native:"p0",type:"text"},{source:"i",native:"p1",type:"int"},{source:"ch",native:"p2",type:"text"}],
+                  recordPaths:[],resultType:"text",resultJsNumber:false,
+                  body:operation("text_concat",[pAcc,pCh],n),
+                  dependencies:new Set(),
+                });
+              }
+              const padCount=operation("sub",[lenExpr,operation("text_len",[target],n)],n);
+              const needPad=operation("gt",[padCount,integer(0n)],n);
+              const padStr=operation("if",[needPad,{op:"iterate",type:"text",callee:repId,args:[padCount,text(""),text(fillStr)]},text("")],n);
+              return method==="padStart"
+                ?operation("text_concat",[padStr,target],n)
+                :operation("text_concat",[target,padStr],n);
+            }
+          }
+        }
+        if(method==="toString"&&(n.arguments.length===0||n.arguments.length===1)){
+          let radix=10;
+          let radixOk=true;
+          if(n.arguments.length===1){
+            let rArg=n.arguments[0];
+            while(ts.isParenthesizedExpression(rArg))rArg=rArg.expression;
+            if(ts.isNumericLiteral(rArg)&&(rArg.text==="10"||rArg.text==="16")){
+              radix=Number(rArg.text);
+            }else{
+              radixOk=false;
+            }
+          }
+          if(radixOk){
+            const target=next(n.expression.expression);
+            if(target.type==="int"){
+              if(target.op==="literal")return text(BigInt(target.value).toString(radix));
+              if(radix===10){
+                const fast=jsSafeIntToText(target,n);
+                if(fast)return fast;
+              }
+              const base=BigInt(radix);
+              const maxDigits=radix===16?64:78;
+              const digitsAlphabet=radix===16?"0123456789abcdef":"0123456789";
+              const helId=radix===16?"syn_itoa_r16_64":"syn_itoa_r10_78";
+              if(!byId.has(helId)){
+                const keyObj={synthetic:true,id:helId};
+                const pAcc=variable("p0","text"),pIdx=variable("p1","int"),pAbs=variable("p2","int");
+                const buildPow=(lo,hi)=>{
+                  if(lo===hi)return integer(base**BigInt(maxDigits-1-lo));
+                  const mid=(lo+hi)>>1;
+                  return operation("if",[operation("lte",[pIdx,integer(BigInt(mid))],n),buildPow(lo,mid),buildPow(mid+1,hi)],n);
+                };
+                const powExpr=buildPow(0,maxDigits-1);
+                const q=operation("int_div",[pAbs,powExpr],n);
+                const d=operation("int_rem",[q,integer(base)],n);
+                const ch=operation("text_slice",[text(digitsAlphabet),d,operation("add",[d,integer(1n)],n)],n);
+                const body=operation("if",[operation("eq",[q,integer(0n)],n),pAcc,operation("text_concat",[pAcc,ch],n)],n);
+                byId.set(helId,keyObj);
+                templates.set(keyObj,{
+                  inputs:[],
+                  parameters:[{source:"acc",native:"p0",type:"text"},{source:"i",native:"p1",type:"int"},{source:"absN",native:"p2",type:"int"}],
+                  recordPaths:[],resultType:"text",resultJsNumber:false,body,dependencies:new Set(),
+                });
+              }
+              const isNeg=operation("lt",[target,integer(0n)],n);
+              const absN=operation("if",[isNeg,operation("sub",[integer(0n),target],n),target],n);
+              const digits={op:"iterate",type:"text",callee:helId,args:[integer(BigInt(maxDigits)),text(""),absN]};
+              const nonZero=operation("if",[isNeg,operation("text_concat",[text("-"),digits],n),digits],n);
+              return operation("if",[operation("eq",[target,integer(0n)],n),text("0"),nonZero],n);
+            }
+          }
+        }
       }
       if(!ts.isIdentifier(n.expression))
         reject("unsupported-call-expression",n);
