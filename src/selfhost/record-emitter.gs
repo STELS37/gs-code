@@ -13,7 +13,7 @@ fn rs_span(s:ints,i:int,g:ints) -> ints
         h=rs_get(s,1),count=rs_get(g,1),ref=rs_tok(g,i,3),trap=rs_tok(g,i,2),x=rs_tok(g,i,1)
     in rs_get(s,0)!=1 ? s :
     op<0 || op>307 || at<1232 || n<0 || n>128 || rs_base(g)+at+n>ints_len(g) ||
-    h<0 || h+n>=1835008 || ((op==302 || op==307 || op==303) && (x<1 || x>16)) ||
+    h<0 || h+n>=1835008 || ((op==302 || op==307 || op==303) && (x<1 || x>24)) ||
     ((op==302 || op==307) && (trap<0 || trap>1024)) ||
     ((op==32 || op==33 || op==34) && (x<0 || x>1024)) ||
     ((op==40 || op==54) && (x<0 || x>10100)) ||

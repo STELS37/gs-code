@@ -11,7 +11,7 @@
 #   --regions <n>        Number of region inputs (default: 1)
 #   --scalars <n>        Number of scalar inputs (default: 0)
 #   --bool-mask <n>      Bitmask of boolean scalar inputs (default: 0)
-#   --geo <g0,g1,g2>     Resolver region geometry words (default: 32,0,0)
+#   --geo <g0..g7>       Resolver region geometry words (up to 8, default: 32,0,0)
 #   --scalar-result      Entry returns scalar i64 (default: enabled)
 #   --region-result      Entry returns region buffer
 #   --zero-owned         Zero-initialize owned output region
@@ -35,6 +35,11 @@ BOOL_MASK=0
 GEO0=32
 GEO1=0
 GEO2=0
+GEO3=0
+GEO4=0
+GEO5=0
+GEO6=0
+GEO7=0
 RESULT_SCALAR=1
 ZERO_OWNED=0
 ISOLATE=1
@@ -46,7 +51,8 @@ while [ "$#" -gt 0 ]; do
     --scalars) SCALARS="$2"; shift 2 ;;
     --bool-mask) BOOL_MASK="$2"; shift 2 ;;
     --geo)
-      IFS=',' read -r GEO0 GEO1 GEO2 <<< "$2"
+      IFS=',' read -r GEO0 GEO1 GEO2 GEO3 GEO4 GEO5 GEO6 GEO7 <<< "$2"
+      GEO1="${GEO1:-0}"; GEO2="${GEO2:-0}"; GEO3="${GEO3:-0}"; GEO4="${GEO4:-0}"; GEO5="${GEO5:-0}"; GEO6="${GEO6:-0}"; GEO7="${GEO7:-0}"
       shift 2
       ;;
     --scalar-result) RESULT_SCALAR=1; shift ;;
@@ -124,18 +130,23 @@ dd if="$WORK/s1.out" of="$WORK/inv.s32" bs=4 skip=2048 count="$S1_LEN" status=no
 
 # Stage 2: native-source-inventory-resolver-linux.elf
 {
-  u64le 524288
+  u64le 1048576
   u64le "$S1_LEN"
   u64le "$GEO0"
   u64le "$GEO1"
   u64le "$GEO2"
+  u64le "$GEO3"
+  u64le "$GEO4"
+  u64le "$GEO5"
+  u64le "$GEO6"
+  u64le "$GEO7"
   cat "$WORK/inv.s32"
 } > "$WORK/s2.in"
 
 env -i "$RESOLVER" < "$WORK/s2.in" > "$WORK/s2.out"
 S2_STATUS="$(read_i32 "$WORK/s2.out" 0)"
 S2_LEN="$(read_i32 "$WORK/s2.out" 1)"
-if [ "$S2_STATUS" != "1" ] || [ "$S2_LEN" -le 0 ] || [ "$S2_LEN" -gt 480000 ]; then
+if [ "$S2_STATUS" != "1" ] || [ "$S2_LEN" -le 0 ] || [ "$S2_LEN" -gt 760000 ]; then
   echo "Stage 2 (resolver) failed: status=$S2_STATUS len=$S2_LEN" >&2
   exit 1
 fi
@@ -143,9 +154,9 @@ fi
 # Stage 3: native-record-projector-linux.elf
 {
   u64le 1048576
-  u64le 480000
+  u64le 760000
   dd if="$WORK/s2.out" bs=4 skip=2048 count="$S2_LEN" status=none
-  dd if=/dev/zero bs=4 count=$(( 480000 - S2_LEN )) status=none
+  dd if=/dev/zero bs=4 count=$(( 760000 - S2_LEN )) status=none
 } > "$WORK/s3.in"
 
 env -i "$PROJECTOR" < "$WORK/s3.in" > "$WORK/s3.out"

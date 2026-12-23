@@ -161,19 +161,19 @@ fn tf_tick(s:ints,i:int,g:ints) -> ints
 fn tf_extent_eq(s:ints,slot:int,exact:int,trap:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = tf_tok(tf_tok(tf_tok(tf_tok(s,32,slot,0,0),66,exact,0,0),85,0,0,0),13,0,0,trap);
+fn tf_reg_sz(g:ints,r:int) -> int =
+  r==0 ? tf_g(g,5) : r==1 ? tf_g(g,6) : r==2 ? tf_g(g,7) :
+  r>=3 && r<=7 && tf_g(g,4)<-3 ? tf_g(g,9+26*tf_g(g,1)+44*tf_g(g,2)+r-3) : 0;
+fn tf_reg_off(g:ints,r:int) -> int = 4*((r>0?tf_reg_sz(g,0):0)+(r>1?tf_reg_sz(g,1):0)+(r>2?tf_reg_sz(g,2):0)+(r>3?tf_reg_sz(g,3):0)+(r>4?tf_reg_sz(g,4):0)+(r>5?tf_reg_sz(g,5):0)+(r>6?tf_reg_sz(g,6):0));
 fn tf_gate_loan(s:ints,i:int,g:ints,f:int) -> ints
- ensures ints_len(result)==ints_len(s)
- = let region=tf_pr(g,f,i)-i,p=2*region,t=320+f,owner=tf_g(g,5),a=tf_g(g,6),b=tf_g(g,7),
-       n=region==0 ? owner : region==1 ? a : b,
-       at=region==0 ? 0 : region==1 ? 4*owner : 4*(owner+a) in
-   tf_qt(g,f,i)!=3 ? s : region>2 || n<1 ? ints_set(s,0,0) :
-     tf_extent_eq(tf_extent_eq(s,p,n,t),p+1,at,t);
+ensures ints_len(result)==ints_len(s)
+= let region=tf_pr(g,f,i)-i,p=2*region,t=320+f,n=tf_reg_sz(g,region),at=tf_reg_off(g,region) in
+  tf_qt(g,f,i)!=3 ? s : region>7 || n<1 ? ints_set(s,0,0) : tf_extent_eq(tf_extent_eq(s,p,n,t),p+1,at,t);
 fn tf_gate(s:ints,f:int,g:ints) -> ints
- ensures ints_len(result)==ints_len(s)
- = let owner=tf_g(g,5),a=tf_g(g,6),b=tf_g(g,7),extent=tf_g(g,8),t=320+f in
-   owner<1 || owner>2097152 || a<0 || a>2097152 || b<0 || b>524288 || extent!=4*(owner+a+b) ?
-     ints_set(s,0,0) :
-   tf_tok(tf_tok(tf_tok(tf_tok(iterate(tf_gate_loan,tf_f(g,f,2),s,g,f),304,0,0,0),66,extent,0,0),85,0,0,0),13,0,0,t);
+ensures ints_len(result)==ints_len(s)
+= let owner=tf_g(g,5),a=tf_g(g,6),b=tf_g(g,7),c=tf_reg_sz(g,3),d=tf_reg_sz(g,4),e=tf_reg_sz(g,5),f2=tf_reg_sz(g,6),g2=tf_reg_sz(g,7),extent=tf_g(g,8),t=320+f in
+  owner<1 || owner>2097152 || a<0 || a>2097152 || b<0 || b>524288 || c<0 || c>524288 || d<0 || d>524288 || e<0 || e>524288 || f2<0 || f2>524288 || g2<0 || g2>524288 || extent!=4*(owner+a+b+c+d+e+f2+g2) ? ints_set(s,0,0) :
+  tf_tok(tf_tok(tf_tok(tf_tok(iterate(tf_gate_loan,tf_f(g,f,2),s,g,f),304,0,0,0),66,extent,0,0),85,0,0,0),13,0,0,t);
 // Public record vectors group region descriptors before scalar parameters.
 // Normalize them into the internal logical order once, at the root entry.
 fn tf_public_save(s:ints,i:int,np:int) -> ints

@@ -142,7 +142,7 @@ fn el_patch_one(s:ints,i:int) -> ints =
 
 fn el_emit_head(s:ints,g:ints,iso:int) -> ints =
  let reg=el_g(g,3),sca=el_g(g,4),
-     hdr=(reg+sca)*8,vec=(reg*2+sca)*8,frm=hdr+vec+(reg==1||reg==3?8:0),
+     hdr=(reg+sca)*8,vec=(reg*2+sca)*8,frm=hdr+vec+(reg==1||reg==3||reg==5||reg==7?8:0),
      s0=el_header(s),
      s1=iso==1?el_seccomp(s0):s0,
      s2=el_u32(el_b3(s1,72,129,236),frm),
@@ -195,6 +195,6 @@ fn gs_link_record_elf(s:ints,g:ints) -> ints =
      bmask=el_g(g,5),flags=el_g(g,6) in
  ints_len(s)!=2097152||ints_len(g)<9||ints_len(g)>1835016||
  el_g(g,0)!=92001||nb<1||8+nb>ints_len(g)||nb>1835008||
- eoff<0||eoff>=nb||reg<1||reg>3||sca<0||sca>11||
+ eoff<0||eoff>=nb||reg<1||reg>8||sca<0||sca>11||
  bmask<0||bmask>2047||flags<0||flags>7||el_g(g,7)!=0 ?
  ints_set(s,0,0) : el_emit_body(s,g);

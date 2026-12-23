@@ -66,26 +66,29 @@ fn dc_one(s:ints,q:int,g:ints) -> ints = dc_g(s,5)!=1||dc_g(s,940256+q)==1?s:
  let p=dc_g(s,940000+q),n=dc_g(g,p+5) in dc_ready(iterate(dc_dep_owned,n,ints_set(s,7,1),g,p),q,p,g,n);
 fn dc_pass(s:ints,k:int,g:ints) -> ints = dc_g(s,5)!=1||dc_g(s,3)==dc_g(g,2)?s:iterate(dc_one,dc_g(g,2),s,g);
 fn dc_copy(s:ints,i:int,to:int) -> ints = ints_set(s,to+i,dc_g(s,920000+i));
-fn dc_region_count(acc:int,k:int,g:ints,p:int) -> int = let t=dc_form(g,p,k) in t==3 ? (acc==0?1:acc==1?2:3) : t==1||t==2||t==5||t==6?acc:3;
-fn dc_publish(s:ints,g:ints,owner:int,loanA:int,loanB:int) -> ints =
+fn dc_region_count(acc:int,k:int,g:ints,p:int) -> int = let t=dc_form(g,p,k) in t==3 ? (acc<8?acc+1:9) : t==1||t==2||t==5||t==6?acc:9;
+fn dc_publish(s:ints,g:ints,owner:int,loanA:int,loanB:int,loanC:int,loanD:int,loanE:int,loanF:int,loanG:int) -> ints =
  let f=dc_g(g,2),n=dc_g(s,4),q=dc_g(s,940512+f-1),p=dc_g(s,940000+q),
- a=dc_g(g,p+7),ln=9+26*n+44*f,regions=iterate(dc_region_count,a,0,g,p) in
+ a=dc_g(g,p+7),regions=iterate(dc_region_count,a,0,g,p),ext=regions>3?5:0,ln=9+26*n+44*f+ext,
+ nreg=1+(loanA>0?1:0)+(loanB>0?1:0)+(loanC>0?1:0)+(loanD>0?1:0)+(loanE>0?1:0)+(loanF>0?1:0)+(loanG>0?1:0) in
  dc_g(s,5)!=1||dc_g(s,3)!=f||dc_g(g,p)!=dc_g(g,4)||a<1||a>20||
- dc_form(g,p,0)!=3||regions!=1+(loanA>0?1:0)+(loanB>0?1:0)||
+ dc_form(g,p,0)!=3||regions<1||regions>8||regions!=nreg||
  dc_type(dc_g(g,p+8))==0||ln>760000||
  owner<1||owner>2097152||loanA<0||loanA>2097152||loanB<0||loanB>524288||
- loanB>0&&loanA==0 ? dc_bad(s) :
- let z=iterate(dc_copy,44*f,s,2057+26*n) in
- ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(z,
- 2048,61101),2049,n),2050,f),2051,f),2052,0),2053,owner),2054,loanA),2055,loanB),
- 2056,4*(owner+loanA+loanB)),1,ln),0,1);
-fn dc_schedule(s:ints,g:ints,owner:int,loanA:int,loanB:int) -> ints =
+ loanC<0||loanC>524288||loanD<0||loanD>524288||loanE<0||loanE>524288||loanF<0||loanF>524288||loanG<0||loanG>524288||
+ (loanB>0&&loanA==0)||(loanC>0&&loanB==0)||(loanD>0&&loanC==0)||(loanE>0&&loanD==0)||(loanF>0&&loanE==0)||(loanG>0&&loanF==0) ? dc_bad(s) :
+ let z=iterate(dc_copy,44*f,s,2057+26*n),eb=2057+26*n+44*f,
+ z2=regions>3?ints_set(ints_set(ints_set(ints_set(ints_set(z,eb,loanC),eb+1,loanD),eb+2,loanE),eb+3,loanF),eb+4,loanG):z in
+ ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(z2,
+ 2048,61101),2049,n),2050,f),2051,f),2052,regions>3?0-regions:0),2053,owner),2054,loanA),2055,loanB),
+ 2056,4*(owner+loanA+loanB+loanC+loanD+loanE+loanF+loanG)),1,ln),0,1);
+fn dc_schedule(s:ints,g:ints,owner:int,loanA:int,loanB:int,loanC:int,loanD:int,loanE:int,loanF:int,loanG:int) -> ints =
  dc_g(s,5)!=1||dc_g(s,2)!=ints_len(g)||dc_g(s,6)!=dc_g(g,3)?dc_bad(s):
- dc_publish(iterate(dc_pass,dc_g(g,2),s,g),g,owner,loanA,loanB);
-fn gs_source_inventory_typed(s:ints,g:ints,owner:int,loanA:int,loanB:int) -> ints =
+ dc_publish(iterate(dc_pass,dc_g(g,2),s,g),g,owner,loanA,loanB,loanC,loanD,loanE,loanF,loanG);
+fn gs_source_inventory_typed(s:ints,g:ints,owner:int,loanA:int,loanB:int,loanC:int,loanD:int,loanE:int,loanF:int,loanG:int) -> ints =
  let f=dc_g(g,2),n=dc_g(g,3) in
  ints_len(s)!=1048576||ints_len(g)<34||ints_len(g)>393216||
  dc_g(g,0)!=61423||dc_g(g,1)!=1||dc_g(g,5)!=ints_len(g)||dc_g(g,6)<1||
  dc_g(g,7)!=0||f<1||f>256||n<1||n>28500||8+15*f+11*n!=ints_len(g)?
  ints_set(s,0,0):
- dc_schedule(iterate(dc_index,f,ints_set(ints_set(iterate(dc_zero,262144,s),2,8),5,1),g),g,owner,loanA,loanB);
+ dc_schedule(iterate(dc_index,f,ints_set(ints_set(iterate(dc_zero,262144,s),2,8),5,1),g),g,owner,loanA,loanB,loanC,loanD,loanE,loanF,loanG);
