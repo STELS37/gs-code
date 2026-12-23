@@ -31,7 +31,7 @@ fn ib_builtin(src:ints,p:int,l:int) -> int =
     (let t=ib_p3(src,p+5) in t==1815276 ? 2 : t==1913575 ? 3 : t==1913587 ? 4 : 1) :
   l==7&&a==1669737&&ib_p3(src,p+3)==1913074&&ints_get(src,p+6,-1)==101 ? 5 :
   a==825845&&ints_get(src,p+3,-1)==95 ?
-    (let t=ib_p3(src,p+4) in l==7&&t==1652577 ? 6 : l==6&&ib_p2(src,p+4)==14703 ? 7 : l==7&&t==1782899 ? 8 : l==7&&t==1881203 ? 9 : l==7&&t==1882104 ? 18 : l==7&&t==1914862 ? 19 : l==7&&t==1651297 ? 20 : l==7&&t==1620723 ? 22 : l==7&&t==1784557 ? 24 : l==8&&t==1914866&&ints_get(src,p+7,-1)==114 ? 25 : l==8&&t==1914866&&ints_get(src,p+7,-1)==108 ? 26 : 1) :
+    (let t=ib_p3(src,p+4) in l==7&&t==1652577 ? 6 : l==6&&ib_p2(src,p+4)==14703 ? 7 : l==7&&t==1782899 ? 8 : l==7&&t==1881203 ? 9 : l==7&&t==1882104 ? 18 : l==7&&t==1914862 ? 19 : l==7&&t==1651297 ? 20 : l==7&&t==1620723 ? 22 : l==7&&t==1784557 ? 24 : l==8&&t==1914866&&ints_get(src,p+7,-1)==114 ? 25 : l==8&&t==1914866&&ints_get(src,p+7,-1)==108 ? 26 : l==13&&t==1914866&&ints_get(src,p+7,-1)==108&&ints_get(src,p+8,-1)==95&&ib_p3(src,p+9)==1732848&&ints_get(src,p+12,-1)==114 ? 27 : l==10&&t==1784557&&ib_p3(src,p+7)==1733727 ? 28 : 1) :
   a==1979124&&ib_p2(src,p+3)==12276 ?
     (let t=ib_p3(src,p+5) in
       l==8&&t==1815276 ? 10 :
@@ -326,11 +326,61 @@ fn ib_emit_call(s:ints,ck:int,callee:int,argc:int) -> ints =
         s9=ib_row_alloc(ints_set(s8,14,vsp-2),27,r0+1,r0+6,0,0),
         s10=ib_row_alloc(ints_set(s9,14,vsp-2),37,r0+7,r0+8,0,0) in
     ib_row_alloc(ints_set(s10,14,vsp-2),36,r0+9,r0,0,0)) :
+  ck==27 ? (argc!=3 ? ib_fail(s) :
+    let a0=ib_g(s,vb),a1=ib_g(s,vb+1),a2=ib_g(s,vb+2),r0=ib_g(s,17)+1,
+        s1=ib_u32m(ints_set(s,14,vsp-3)),
+        s2=ib_row_alloc(ints_set(s1,14,vsp-3),36,a0,r0,0,0),
+        s3=ib_row_alloc(ints_set(s2,14,vsp-3),36,a1,r0,0,0),
+        s4=ib_emit_u12(ints_set(s3,14,vsp-3),31),
+        s5=ib_row_alloc(ints_set(s4,14,vsp-3),36,a2,r0+3,0,0),
+        s6=ib_emit_u12(ints_set(s5,14,vsp-3),32),
+        s7=ib_row_alloc(ints_set(s6,14,vsp-3),36,a2,r0+5,0,0),
+        s8=ib_emit_u12(ints_set(s7,14,vsp-3),0),
+        s9=ib_row_alloc(ints_set(s8,14,vsp-3),11,r0+6,r0+7,0,0),
+        s10=ib_row_alloc(ints_set(s9,14,vsp-3),16,r0+8,r0+1,r0+2,0),
+        s11=ib_row_alloc(ints_set(s10,14,vsp-3),16,r0+8,r0+2,r0+1,0),
+        s12=ib_row_alloc(ints_set(s11,14,vsp-3),11,r0+4,r0+7,0,0),
+        s13=ib_row_alloc(ints_set(s12,14,vsp-3),4,r0+5,r0+4,0,0),
+        s14=ib_row_alloc(ints_set(s13,14,vsp-3),38,r0+9,r0+4,0,0),
+        s15=ib_row_alloc(ints_set(s14,14,vsp-3),27,r0+10,r0+12,0,0),
+        s16=ib_row_alloc(ints_set(s15,14,vsp-3),37,r0+13,r0+14,0,0),
+        s17=ib_row_alloc(ints_set(s16,14,vsp-3),36,r0+15,r0,0,0) in
+    ib_row_alloc(ints_set(s17,14,vsp-3),16,r0+11,r0+9,r0+16,0)) :
+  ck==28 ? (argc!=2 ? ib_fail(s) :
+    let a0=ib_g(s,vb),a1=ib_g(s,vb+1),r0=ib_g(s,17)+1,
+        s1=ib_u32m(ints_set(s,14,vsp-2)),
+        s2=ib_emit_u16m(ints_set(s1,14,vsp-2)),
+        s3=ib_emit_u12(ints_set(s2,14,vsp-2),16),
+        s4=ib_row_alloc(ints_set(s3,14,vsp-2),36,a0,r0+1,0,0),
+        s5=ib_row_alloc(ints_set(s4,14,vsp-2),36,a0,r0,0,0),
+        s6=ib_row_alloc(ints_set(s5,14,vsp-2),27,r0+4,r0+2,0,0),
+        s7=ib_row_alloc(ints_set(s6,14,vsp-2),36,a1,r0+1,0,0),
+        s8=ib_row_alloc(ints_set(s7,14,vsp-2),36,a1,r0,0,0),
+        s9=ib_row_alloc(ints_set(s8,14,vsp-2),27,r0+7,r0+2,0,0),
+        s10=ib_row_alloc(ints_set(s9,14,vsp-2),5,r0+3,r0+6,0,0),
+        s11=ib_row_alloc(ints_set(s10,14,vsp-2),5,r0+3,r0+8,0,0),
+        s12=ib_row_alloc(ints_set(s11,14,vsp-2),5,r0+5,r0+6,0,0),
+        s13=ib_row_alloc(ints_set(s12,14,vsp-2),5,r0+5,r0+8,0,0),
+        s14=ib_row_alloc(ints_set(s13,14,vsp-2),27,r0+9,r0+2,0,0),
+        s15=ib_row_alloc(ints_set(s14,14,vsp-2),36,r0+10,r0+1,0,0),
+        s16=ib_row_alloc(ints_set(s15,14,vsp-2),36,r0+11,r0+1,0,0),
+        s17=ib_row_alloc(ints_set(s16,14,vsp-2),3,r0+13,r0+14,0,0),
+        s18=ib_row_alloc(ints_set(s17,14,vsp-2),3,r0+16,r0+15,0,0),
+        s19=ib_row_alloc(ints_set(s18,14,vsp-2),27,r0+17,r0+2,0,0),
+        s20=ib_row_alloc(ints_set(s19,14,vsp-2),27,r0+10,r0+2,0,0),
+        s21=ib_row_alloc(ints_set(s20,14,vsp-2),27,r0+11,r0+2,0,0),
+        s22=ib_row_alloc(ints_set(s21,14,vsp-2),3,r0+12,r0+19,0,0),
+        s23=ib_row_alloc(ints_set(s22,14,vsp-2),3,r0+21,r0+20,0,0) in
+    ib_row_alloc(ints_set(s23,14,vsp-2),3,r0+22,r0+18,0,0)) :
   let t=ck==5 ? 61 : 19,sym=ib_g(s,316000+48*callee+7),a0=ib_g(s,vb) in
   ib_emit_call_go(ib_row_alloc(ints_set(s,14,vsp-argc),t,sym,argc,a0,0),argc,oc,vb);
 
 
 // Sparse ints_get(ints(...), idx, def) lowering (pool at s[329000..119999], ptr at s[27])
+fn ib_emit_u16m(s:ints) -> ints =
+  let oc=ib_g(s,8) in
+  ints_set(ints_set(ib_row_alloc(s,2,0,0,0,0),oc+3,255),oc+4,255);
+
 fn ib_emit_u12(s:ints,v:int) -> ints =
   let q=ib_q256(v),r=v-256*q,oc=ib_g(s,8) in
   ints_set(ints_set(ib_row_alloc(s,2,0,0,0,0),oc+3,r),oc+4,q);
