@@ -16,18 +16,14 @@
     "demo": "node examples/wallet/demo.mjs",
     "test:http": "node integration/http/verify.mjs",
     "bootstrap": "node scripts/bootstrap-native.mjs --build",
-    "bootstrap:check": "node scripts/bootstrap-native.mjs --check"
+    "bootstrap:check": "node scripts/bootstrap-native.mjs --check",
+    "zero-deps:check": "node scripts/verify-zero-deps.mjs"
   },
   "engines": {
     "node": ">=22"
   },
   "dependencies": {},
-  "optionalDependencies": {
-    "typescript": "5.9.3",
-    "z3-solver": "5.5.0"
-  },
+  "optionalDependencies": {},
   "license": "SEE LICENSE IN LICENSE",
-  "devDependencies": {
-    "@modelcontextprotocol/client": "2.5.0"
-  }
+  "devDependencies": {}
 }
