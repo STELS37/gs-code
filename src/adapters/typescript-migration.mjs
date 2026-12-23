@@ -4327,29 +4327,53 @@ function context(sf){
             guardReqs.push(operation("not",[condition],n));
             // Wave 15: mark identifier guarded by strict decimal regex for sound BigInt(value)
             let ge=n.expression;
-            while(ts.isParenthesizedExpression(ge))ge=ge.expression;
-            if(ts.isPrefixUnaryExpression(ge)&&ge.operator===ts.SyntaxKind.ExclamationToken){
-              let call=ge.operand;
-              while(ts.isParenthesizedExpression(call))call=call.expression;
-              if(ts.isCallExpression(call)&&!call.questionDotToken&&call.arguments.length===1&&
-                 ts.isPropertyAccessExpression(call.expression)&&call.expression.name.text==="test"){
-                let reN=call.expression.expression;
-                while(ts.isParenthesizedExpression(reN))reN=reN.expression;
-                if(ts.isIdentifier(reN)){
-                  const rd=declaration(reN,scope);
-                  if(rd&&ts.isVariableDeclaration(rd)&&rd.initializer&&ts.isVariableDeclarationList(rd.parent)&&(rd.parent.flags&ts.NodeFlags.BlockScoped)===ts.NodeFlags.Const){
-                    reN=rd.initializer;
-                    while(ts.isParenthesizedExpression(reN))reN=reN.expression;
+            // Wave 46: scan every `||` disjunct for `!DEC_RE.test(x)` (or `!DEC_RE.test(String(x))`),
+            // and accept positive canonical integer regexes like `/^[1-9][0-9]{0,79}$/u`.
+            const decDisjuncts=[];
+            const collectDecDisj=node=>{
+              let u=node;
+              while(ts.isParenthesizedExpression(u))u=u.expression;
+              if(ts.isBinaryExpression(u)&&u.operatorToken.kind===ts.SyntaxKind.BarBarToken){
+                collectDecDisj(u.left);
+                collectDecDisj(u.right);
+                return;
+              }
+              decDisjuncts.push(u);
+            };
+            collectDecDisj(n.expression);
+            for(const ge of decDisjuncts){
+              if(ts.isPrefixUnaryExpression(ge)&&ge.operator===ts.SyntaxKind.ExclamationToken){
+                let call=ge.operand;
+                while(ts.isParenthesizedExpression(call))call=call.expression;
+                if(ts.isCallExpression(call)&&!call.questionDotToken&&call.arguments.length===1&&
+                   ts.isPropertyAccessExpression(call.expression)&&call.expression.name.text==="test"){
+                  let reN=call.expression.expression;
+                  while(ts.isParenthesizedExpression(reN))reN=reN.expression;
+                  if(ts.isIdentifier(reN)){
+                    const rd=declaration(reN,scope);
+                    if(rd&&ts.isVariableDeclaration(rd)&&rd.initializer&&ts.isVariableDeclarationList(rd.parent)&&(rd.parent.flags&ts.NodeFlags.BlockScoped)===ts.NodeFlags.Const){
+                      reN=rd.initializer;
+                      while(ts.isParenthesizedExpression(reN))reN=reN.expression;
+                    }
                   }
-                }
-                if(ts.isRegularExpressionLiteral(reN)){
-                  const reTxt=reN.text;
-                  if(/^\/\^(?:-\?)?\((?:\?:)?0\|\[1-9\](?:\[0-9\]|\\d)(?:\*|\{0,\d+\})(?:\|-\[1-9\](?:\[0-9\]|\\d)(?:\*|\{0,\d+\}))?\)\$\/u?$/.test(reTxt)){
-                    let aN=call.arguments[0];
-                    while(ts.isParenthesizedExpression(aN))aN=aN.expression;
-                    if(ts.isIdentifier(aN)){
-                      const ad=declaration(aN,scope);
-                      if(ad&&env.has(ad)&&env.get(ad).type==="text")scope.decimalTextDecls.add(ad);
+                  if(ts.isRegularExpressionLiteral(reN)){
+                    const reTxt=reN.text;
+                    if(/^\/\^(?:(?:-\?)?\((?:\?:)?0\|\[1-9\](?:\[0-9\]|\\d)(?:\*|\{0,\d+\})(?:\|-\[1-9\](?:\[0-9\]|\\d)(?:\*|\{0,\d+\}))?\)|\[1-9\](?:\[0-9\]|\\d)(?:\*|\{0,\d+\}))\$\/u?$/.test(reTxt)){
+                      let aN=call.arguments[0];
+                      while(ts.isParenthesizedExpression(aN))aN=aN.expression;
+                      if(ts.isCallExpression(aN)&&!aN.questionDotToken&&aN.arguments.length===1&&
+                         ts.isIdentifier(aN.expression)&&aN.expression.text==="String"){
+                        let sShadow=false;
+                        for(const sd of env.keys())if(sd.name?.text==="String"){sShadow=true;break;}
+                        if(!sShadow&&!names.has("String")){
+                          aN=aN.arguments[0];
+                          while(ts.isParenthesizedExpression(aN))aN=aN.expression;
+                        }
+                      }
+                      if(ts.isIdentifier(aN)){
+                        const ad=declaration(aN,scope);
+                        if(ad&&env.has(ad)&&env.get(ad).type==="text")scope.decimalTextDecls.add(ad);
+                      }
                     }
                   }
                 }
