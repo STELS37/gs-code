@@ -105,9 +105,19 @@ function parseSimpleAnchoredRegex(raw){
       if(extra.length)s.ranges.push(...extra);
     }
   }
+  for(const s of segs){
+    s.ranges.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+    const merged=[];
+    for(const r of s.ranges){
+      const prev=merged[merged.length-1];
+      if(prev&&r[0]<=prev[1]+1)prev[1]=Math.max(prev[1],r[1]);
+      else merged.push([r[0],r[1]]);
+    }
+    s.ranges=merged;
+  }
   let totalMin=0,totalMax=0;
   for(const s of segs){totalMin+=s.min;totalMax+=s.max;}
-  if(totalMax>20)return null;
+  if(totalMax>128)return null;
   for(let k=0;k<segs.length-1;k++)if(segs[k].min!==segs[k].max)return null;
   return {segs,totalMin,totalMax};
 }

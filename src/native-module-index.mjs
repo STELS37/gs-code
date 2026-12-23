@@ -63,7 +63,101 @@ export function decodeNativeModuleIndex(source,tokenBuffer,workspace,{compact=fa
   }
   return {declarations,tokenCount:n,recordCount:count};
 }
+function indexNativeModuleLinear(source,tokenBuffer){
+  const n=Number(tokenBuffer[1]);
+  if(Number(tokenBuffer[0])!==1)fail("lexical diagnostic at offset "+tokenBuffer[4]);
+  if(!Number.isSafeInteger(n)||n<0||tokenBuffer.length<8+7*(n+1))fail("invalid index geometry");
+  const tokStart=i=>Number(tokenBuffer[8+7*i+5]);
+  const tokEnd=i=>Number(tokenBuffer[8+7*i+6]);
+  const spelling=i=>{
+    const s=tokStart(i),e=tokEnd(i);
+    if(!Number.isInteger(s)||!Number.isInteger(e)||s<0||e<=s||e>source.length)fail("invalid token span");
+    return source.slice(s,e);
+  };
+  const range=(a,b)=>({start:a,end:b,sourceStart:tokStart(a),sourceEnd:tokEnd(b-1)});
+  const declarations=[];
+  let recordCount=0,i=0;
+  while(i<n){
+    if(spelling(i)!=="fn")return null;
+    const fnTok=i,nameTok=i+1;
+    if(nameTok+1>=n||spelling(nameTok+1)!=="(")return null;
+    const id=++recordCount;
+    const row={id,name:spelling(nameTok),nameToken:nameTok,start:fnTok,signatureEnd:-1,end:-1,parameters:[],clauses:[]};
+    let j=nameTok+2,paren=1;
+    while(j<n&&paren>0){
+      const sp=spelling(j);
+      if(sp==="(")paren++;
+      else if(sp===")")paren--;
+      if(paren>0)j++;
+    }
+    if(paren!==0||j>=n)return null;
+    const closeParen=j;
+    let p=nameTok+2;
+    while(p<closeParen){
+      if(spelling(p)===","){p++;continue;}
+      if(p+2>=closeParen||spelling(p+1)!==":")return null;
+      const pNameTok=p,tStart=p+2;
+      let tEnd=tStart,d=0;
+      while(tEnd<closeParen){
+        const sp=spelling(tEnd);
+        if(sp==="("||sp==="{"||sp==="[")d++;
+        else if(sp===")"||sp==="}"||sp==="]")d--;
+        else if(d===0&&sp===",")break;
+        tEnd++;
+      }
+      if(tEnd<=tStart)return null;
+      recordCount++;
+      row.parameters.push({name:spelling(pNameTok),nameToken:pNameTok,type:range(tStart,tEnd)});
+      p=tEnd<closeParen&&spelling(tEnd)===","?tEnd+1:tEnd;
+    }
+    j=closeParen+1;
+    if(j<n&&spelling(j)==="->"){
+      const arrowTok=j,rStart=j+1;
+      let rEnd=rStart,d=0;
+      while(rEnd<n){
+        const sp=spelling(rEnd);
+        if(sp==="("||sp==="{"||sp==="[")d++;
+        else if(sp===")"||sp==="}"||sp==="]")d--;
+        else if(d===0&&(sp==="requires"||sp==="ensures"||sp==="="||sp===";"))break;
+        rEnd++;
+      }
+      if(rEnd<=rStart)return null;
+      recordCount++;
+      row.resultType=range(rStart,rEnd);
+      j=rEnd;
+    }
+    row.signatureEnd=j;
+    while(j<n&&spelling(j)!==";"){
+      const kw=spelling(j);
+      const kind=kw==="requires"?"requires":kw==="ensures"?"ensures":kw==="="?"body":null;
+      if(!kind)return null;
+      const cTok=j,cStart=j+1;
+      let cEnd=cStart,d=0;
+      while(cEnd<n){
+        const sp=spelling(cEnd);
+        if(sp==="("||sp==="{"||sp==="[")d++;
+        else if(sp===")"||sp==="}"||sp==="]")d--;
+        else if(d===0&&(sp===";"||(kind!=="body"&&(sp==="requires"||sp==="ensures"||sp==="="))))break;
+        cEnd++;
+      }
+      if(cEnd<=cStart)return null;
+      recordCount++;
+      row.clauses.push({kind,token:cTok,...range(cStart,cEnd)});
+      j=cEnd;
+    }
+    if(j>=n||spelling(j)!==";")return null;
+    row.end=j+1;
+    declarations.push(row);
+    i=j+1;
+  }
+  return {declarations,tokenCount:n,recordCount};
+}
 export function indexNativeModule(source,tokenBuffer=nativeExpressionTokenBuffer(source)){
+  const n=Number(tokenBuffer[1]);
+  if(Number(tokenBuffer[0])===1&&Number.isSafeInteger(n)&&n>128){
+    const fast=indexNativeModuleLinear(source,tokenBuffer);
+    if(fast)return fast;
+  }
   const units=Array.from({length:source.length},(_,i)=>BigInt(source.charCodeAt(i)));
   const work=nativeExpressionWorkspace(tokenBuffer).map(BigInt);
   const result=gs.dm_index(work,tokenBuffer.map(BigInt),units);
