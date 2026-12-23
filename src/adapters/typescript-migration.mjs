@@ -905,6 +905,13 @@ function context(sf){
     const resultJsNumber=resultType==="int"&&isJsNumberType(funcNode.type);
     active.add(fn);
     try{
+      // Leading guard clauses (`if (bad) throw ...;`) define the admitted
+      // precondition domain as `requires !bad`, matching Python's leading
+      // `assert` extraction without weakening proofs.
+      const guardReqs=[];
+      let guardsOpen=true;
+      const isSingleThrow=s=>ts.isThrowStatement(s)||
+        (ts.isBlock(s)&&s.statements.length===1&&ts.isThrowStatement(s.statements[0]));
       // Analyze forward so block scope and temporal dead zones follow the
       // original source. Compose the resulting return graph backwards.
       // Each local initializer has one typed DAG root, not substituted text.
@@ -922,6 +929,22 @@ function context(sf){
         const branch=(s,e,m)=>ts.isBlock(s)?block(s.statements,e,m,depth+1):block([s],e,m,depth+1);
         for(const n of statements){
           scope.work(n);
+          if(depth===0&&guardsOpen&&ts.isIfStatement(n)&&!n.elseStatement&&isSingleThrow(n.thenStatement)){
+            const rawCond=expression(n.expression,env,scope);
+            const condition=rawCond.type==="text"
+              ?operation("ne",[operation("text_len",[rawCond],n.expression),integer(0n)],n.expression)
+              :rawCond.type==="int"
+                ?operation("ne",[rawCond,integer(0n)],n.expression)
+                :rawCond;
+            if(condition.type!=="bool")reject("native-type-or-expression-rejected:condition type",n.expression);
+            if(condition.op==="literal"&&condition.type==="bool"){
+              if(condition.value)reject("always-throwing-guard",n);
+              continue;
+            }
+            guardReqs.push(operation("not",[condition],n));
+            continue;
+          }
+          if(!ts.isVariableStatement(n))guardsOpen=false;
           if(ts.isVariableStatement(n)){
             const scoped=n.declarationList.flags&ts.NodeFlags.BlockScoped;
             const isConst=scoped===ts.NodeFlags.Const;
@@ -1076,9 +1099,14 @@ function context(sf){
       const parameters=slots.map(p=>({...p,native:names.get(p.native),source:inputs[p.sourceIndex].source}));
       const [canonicalBody]=mapNativeExpressionGraph([body],(e,args)=>
         e.op==="var"?{...e,name:names.get(e.name)}:args?{...e,args}:e);
+      const canonicalRequires=guardReqs.length
+        ?mapNativeExpressionGraph(guardReqs,(e,args)=>
+          e.op==="var"?{...e,name:names.get(e.name)}:args?{...e,args}:e)
+        :[];
       const recordPaths=[...scope.recordPaths.values()].sort((a,b)=>
         a.sourceIndex-b.sourceIndex||comparePath(a.path,b.path));
-      const result={inputs,parameters,recordPaths,resultType,resultJsNumber,body:canonicalBody,dependencies:scope.dependencies};
+      const result={inputs,parameters,recordPaths,resultType,resultJsNumber,body:canonicalBody,
+        ...(canonicalRequires.length?{requires:canonicalRequires}:{}),dependencies:scope.dependencies};
       templates.set(fn,result);
       return result;
     }finally{active.delete(fn);}
@@ -1135,8 +1163,12 @@ function context(sf){
       // The current source renderer and code emitter still traverse some
       // occurrence paths. Retain the existing translation work envelope.
       if(expandedNodes>100000)reject("translation-size-budget",d);
+      const reqs=(t.requires??[]).length
+        ?mapNativeExpressionGraph(t.requires,(e,args)=>e.op==="call"?
+          {...e,callee:nativeNames.get(byId.get(e.callee)),args}:args?{...e,args}:e)
+        :[];
       functions.push({name:nativeNames.get(d),parameters:t.parameters.map(p=>({name:p.native,type:p.type})),
-        resultType:t.resultType,requires:[],ensures:[],body});
+        resultType:t.resultType,requires:reqs,ensures:[],body});
     }
     let program;
     try{program=validateNativeProgram({schema:nativeGraphSchema,functions});}
