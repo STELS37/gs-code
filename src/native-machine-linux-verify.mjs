@@ -43,7 +43,7 @@ export function verifyNativeLinuxExecutable(input,name,image,{proofCacheDir,regi
     return verifyNativeLinuxRegions(validated,name,image,{...regionOptions,isolate});
   }
   if(regionOptions!==undefined)throw new Error("Region options require a collection or text entry");
-  const {program,fn,guard,guardName,fixedProjection}=linuxExecutableDomain(validated,name,{observation});
+  const {program,fn,entryName,guard,guardName,fixedProjection,boolReturn,originalSemanticHash}=linuxExecutableDomain(validated,name,{observation});
   if(!(image instanceof Uint8Array))invalid("expected executable bytes");
   const b=Buffer.from(image);checkNativeLinuxElfHeader(b);
   const {bodyOffset,isolation}=checkNativeLinuxEffectBoundary(b,{read:fn.parameters.length>0,required:isolate===true});
@@ -101,12 +101,14 @@ export function verifyNativeLinuxExecutable(input,name,image,{proofCacheDir,regi
   if(guard?admissionAt!==p||computationAt<=admissionAt:computationAt!==p)
     invalid("noncontiguous kernel layout");
   const admission=guard?checkKernel(guard,guardName,b.subarray(admissionAt,computationAt),proofCacheDir):null;
-  const computation=checkKernel(program,name,b.subarray(computationAt),proofCacheDir,observation);
+  const computation=checkKernel(program,entryName,b.subarray(computationAt),proofCacheDir,observation);
   return {schema:"gs-code/native-linux-executable-v1",status:"verified",target:"linux-x86_64-elf",
-    semanticHash:program.semanticHash,function:name,imageHash:sha(b),bytes:b.length,
+    semanticHash:boolReturn?originalSemanticHash:program.semanticHash,
+    ...(boolReturn?{loweredSemanticHash:program.semanticHash}:{}),
+    function:name,imageHash:sha(b),bytes:b.length,
     entry:{offset:entry,bytes:p-entry},input:{encoding:"signed-i64-le",arguments:fn.parameters.map(x=>x.name),
       ...(fixedProjection?.inputLayout?{coordinates:fixedProjection.inputLayout}:{})},
-    output:{encoding:"signed-i64-le",bytes:8,...(fixedProjection?.outputCoordinate?{coordinate:fixedProjection.outputCoordinate}:{})},exitCodes:{success:0,io:2,precondition:3,...(isolation?{isolation:5}:{})},
+    output:{encoding:"signed-i64-le",bytes:8,...(boolReturn?{logicalType:"bool",booleanEncoding:{false:"0",true:"1"}}:{}),...(fixedProjection?.outputCoordinate?{coordinate:fixedProjection.outputCoordinate}:{})},exitCodes:{success:0,io:2,precondition:3,...(isolation?{isolation:5}:{})},
     admission:admission?{offset:admissionAt,bytes:computationAt-admissionAt,evidence:admission}:null,
     computation:{offset:computationAt,bytes:b.length-computationAt,evidence:computation},
     runtime:{interpreter:false,dynamicLinker:false,libc:false,systemCalls:[...(fn.parameters.length?["read"]:[]),"write","exit"],...(isolation?{isolation}:{})}};

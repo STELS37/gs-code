@@ -54,7 +54,7 @@ export function compileNativeLinuxExecutable(input,name,{proofCacheDir,optimize=
     try{return compileNativeLinuxSourceScalar(validated,name,{source,proofCacheDir,isolate});}
     catch(error){if(!(error instanceof NativeSourceProjectionUnsupported))throw error;}
   }
-  const {program,fn,guard,guardName}=linuxExecutableDomain(validated,name);
+  const {program,fn,entryName,guard,guardName}=linuxExecutableDomain(validated,name);
   const options={target:"x86_64-sysv",proofCacheDir,optimize,objective,rewrites};
   const admission=guard?Buffer.from(compileNativeMachine(guard,guardName,{...options,selfhost}).hex,"hex"):null;
   let image;
@@ -62,11 +62,11 @@ export function compileNativeLinuxExecutable(input,name,{proofCacheDir,optimize=
     // The prefix is source-owned and its relative targets remain valid
     // when the one-byte placeholder is replaced by GS-generated code.
     const prefix=linkNativeLinuxScalar(fn.parameters.length,Buffer.from([0xc3]),admission,{isolate}).subarray(0,-1);
-    image=compileNativeSelfhostImage(program,name,prefix);
+    image=compileNativeSelfhostImage(program,entryName,prefix);
   }else{
-    const computation=Buffer.from(compileNativeMachine(program,name,options).hex,"hex");
+    const computation=Buffer.from(compileNativeMachine(program,entryName,options).hex,"hex");
     image=linkNativeLinuxScalar(fn.parameters.length,computation,admission,{isolate});
   }
-  const manifest=verifyNativeLinuxExecutable(program,name,image,{proofCacheDir,isolate});
+  const manifest=verifyNativeLinuxExecutable(validated,name,image,{proofCacheDir,isolate});
   return {image,manifest};
 }

@@ -10,7 +10,7 @@ import {indexNativeModule} from "./native-module-index.mjs";
 import {nativeExpressionTokenBuffer} from "./native-parser-graph.mjs";
 import {compileNativeLinuxFrontend} from "./native-machine-linux-frontend.mjs";
 import {verifyNativeLinuxFrontend} from "./native-machine-linux-frontend-verify.mjs";
-import {linuxExecutableDomain} from "./native-machine-linux-domain.mjs";
+import {linuxExecutableDomain,lowerLinuxBoolReturn} from "./native-machine-linux-domain.mjs";
 import {withCheckedNativeImageFile,withNativeImageDescriptor} from "./native-resident.mjs";
 import {nativeSourceCompilerModule,readSelfhostSource} from "./selfhost/modules.mjs";
 import {manifest as scalarLinkReceipt} from "./generated/native-elf-scalar-link-linux.mjs";
@@ -202,10 +202,11 @@ function linkNativeSourceScalar(arity,computation,admission,isolate){
 // a successful native compilation alone is not evidence of correctness.
 export function compileNativeLinuxSourceScalar(input,name,{source:originalSource,compilerImage,proofCacheDir,isolate=false,observation}={}){
   if(typeof isolate!=="boolean")fail("invalid isolation option");
-  const {program,source,index}=nativeSourceTransport(input,originalSource,{explicitResultTypes:observation!==undefined});
-  const {fn,guard}=linuxExecutableDomain(program,name,{observation});
-  const ordinal=index.declarations.findIndex(d=>d.name===name);
-  if(ordinal<0)fail("missing source declaration "+name);
+  const {program:lowered,entryName,boolReturn}=observation===undefined?lowerLinuxBoolReturn(input,name):{program:input,entryName:name,boolReturn:false};
+  const {program,source,index}=nativeSourceTransport(lowered,boolReturn?undefined:originalSource,{explicitResultTypes:observation!==undefined});
+  const {fn,guard}=linuxExecutableDomain(program,entryName,{observation});
+  const ordinal=index.declarations.findIndex(d=>d.name===entryName);
+  if(ordinal<0)fail("missing source declaration "+entryName);
   const guardSource=guard?renderNativeDeclaration(guard.functions[0],{bindings:true,inferReturn:false}):null;
   if(guard&&compileNative(guardSource,{schema:guard.schema}).semanticHash!==guard.semanticHash)
     fail("source admission differs from the canonical typed guard");
@@ -213,13 +214,13 @@ export function compileNativeLinuxSourceScalar(input,name,{source:originalSource
   // The original scalar signature establishes the exact native entry ABI.
   // For other signatures the existing admitted-kernel linker still owns
   // input projection and checks. Both paths retain independent verification.
-  const original=program.functions.find(f=>f.name===name);
+  const original=program.functions.find(f=>f.name===entryName);
   const direct=compilerImage===undefined&&!guard&&!original.requires.length&&original.parameters.every(p=>p.type==="int");
   return withNativeSourceCompiler(mode,compilerImage,run=>{
     const admission=guard?run(guardSource,0,observation===undefined?undefined:0):null,
       image=direct?run(source,ordinal,observation,{executable:true,isolate}):
         linkNativeSourceScalar(fn.parameters.length,run(source,ordinal,observation),admission,isolate),
-      manifest=verifyNativeLinuxExecutable(program,name,image,{proofCacheDir,isolate,observation});
+      manifest=verifyNativeLinuxExecutable(boolReturn?input:program,name,image,{proofCacheDir,isolate,observation});
     if(guard&&manifest.admission?.evidence.status!=="verified")fail("admission was not verified");
     return {image,manifest};
   });
