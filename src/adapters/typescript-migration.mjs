@@ -1364,6 +1364,7 @@ function context(sf){
       const inner=next(n.operand);
       if(op==="not"&&inner.type==="text")return operation("eq",[operation("text_len",[inner],n),integer(0n)],n);
       if(op==="not"&&inner.type==="int")return operation("eq",[inner,integer(0n)],n);
+      if(op==="not"&&inner.type==="record")return boolean(false);
       return operation(op,[inner],n);
     }
     const ensureItoa16Helper=()=>{
@@ -1914,7 +1915,8 @@ function context(sf){
           if(ts.isCallExpression(cur)&&ts.isIdentifier(cur.expression)&&cur.expression.text==="BigInt")return true;
           try{const t=bindings().getTypeAtLocation(cur);return Boolean(t&&(t.flags&ts.TypeFlags.BigIntLike));}catch{return false;}
         };
-        if(safeInt&&!(isExplicitBigInt(n.left)&&isExplicitBigInt(n.right))&&
+        const exactSafeIntRem=op==="int_rem"&&args[1].op==="literal"&&args[1].type==="int"&&BigInt(args[1].value)!==0n;
+        if(safeInt&&!exactSafeIntRem&&!(isExplicitBigInt(n.left)&&isExplicitBigInt(n.right))&&
            args.some(a=>a.op==="var"&&scope.jsNumberSlots?.has(a.name)))
           reject("unsupported-binary-operator",n.operatorToken);
       }
@@ -2097,6 +2099,35 @@ function context(sf){
           if(!shadowed&&!names.has("Number")){
             const x=next(n.arguments[0]);
             if(x.type==="int")return boolean(method!=="isNaN");
+          }
+        }
+        if(method==="padStart"&&n.arguments.length===2){
+          const recv=next(n.expression.expression);
+          if(recv.type==="text"){
+            const targetExpr=next(n.arguments[0]);
+            const padExpr=next(n.arguments[1]);
+            if(targetExpr.op==="literal"&&targetExpr.type==="int"&&padExpr.op==="literal"&&padExpr.type==="text"&&padExpr.value.length===1){
+              const tLen=Number(BigInt(targetExpr.value));
+              if(tLen>=0&&tLen<=64){
+                const synId="syn_pad_prefix";
+                if(!byId.has(synId)){
+                  const keyObj={synthetic:true,id:synId};
+                  byId.set(synId,keyObj);
+                  templates.set(keyObj,{
+                    inputs:[],
+                    parameters:[{source:"acc",native:"p0",type:"text"},{source:"i",native:"p1",type:"int"},{source:"pad",native:"p2",type:"text"}],
+                    recordPaths:[],resultType:"text",resultJsNumber:false,
+                    body:operation("text_concat",[variable("p0","text"),variable("p2","text")],n),
+                    dependencies:new Set(),
+                  });
+                }
+                const sLen=operation("text_len",[recv],n);
+                const tLit=integer(BigInt(tLen));
+                const need=operation("if",[operation("lt",[sLen,tLit],n),operation("sub",[tLit,sLen],n),integer(0n)],n);
+                const prefix={op:"iterate",type:"text",callee:synId,args:[need,text(""),text(padExpr.value)]};
+                return operation("text_concat",[prefix,recv],n);
+              }
+            }
           }
         }
         if((method==="startsWith"||method==="endsWith")&&n.arguments.length===1){
@@ -3074,6 +3105,7 @@ function context(sf){
             if(arg.type==="text")return operation("ne",[operation("text_len",[arg],n),integer(0n)],n);
           }else if(fnName==="String"){
             if(arg.type==="text")return arg;
+            if(arg.type==="int")return jsSafeIntToText(arg,n.arguments[0]);
           }else if(fnName==="BigInt"||(safeInt&&fnName==="Number")){
             if(arg.type==="int")return arg;
             if(arg.type==="bool")return operation("if",[arg,integer(1n),integer(0n)],n);
