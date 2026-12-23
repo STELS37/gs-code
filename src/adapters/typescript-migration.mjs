@@ -1965,6 +1965,34 @@ function context(sf){
                   if(reDecl)scope.dependencies.add(reDecl);
                   return andBalanced(conds,n);
                 }
+                // Wave 22: anchored path-segment regex /^\/v1\/(?:a|b)(?:\/|$)/.test(s) or /^\/v1\/a(?:\/|$)/.test(s)
+                const segm=/^\/\^((?:\\\/|[A-Za-z0-9._:@-])+)(?:\(\?:([A-Za-z0-9._:@|-]+)\))?\(\?:\\\/\|\$\)\/(u?)$/.exec(rawReText);
+                if(segm){
+                  const pfx=segm[1].replaceAll("\\/","/");
+                  const alts=segm[2]?segm[2].split("|"):[""];
+                  if(alts.every(a=>segm[2]?a.length>0:true)){
+                    const tLen=operation("text_len",[target],n);
+                    const branches=alts.map(a=>{
+                      const full=pfx+a;
+                      const exact=operation("eq",[target,text(full)],n);
+                      const sl=full+"/";
+                      const slLen=BigInt(sl.length);
+                      const prefixed=operation("and",[
+                        operation("gte",[tLen,integer(slLen)],n),
+                        operation("eq",[operation("text_slice",[target,integer(0n),integer(slLen)],n),text(sl)],n),
+                      ],n);
+                      return operation("or",[exact,prefixed],n);
+                    });
+                    const foldOr=arr=>{
+                      if(arr.length===1)return arr[0];
+                      const nextArr=[];
+                      for(let j=0;j<arr.length;j+=2)nextArr.push(j+1<arr.length?operation("or",[arr[j],arr[j+1]],n):arr[j]);
+                      return foldOr(nextArr);
+                    };
+                    if(reDecl)scope.dependencies.add(reDecl);
+                    return foldOr(branches);
+                  }
+                }
               }
             }
             const charClass=parseUnanchoredCharClassRegex(rawReText);
