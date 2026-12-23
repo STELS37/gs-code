@@ -2399,6 +2399,36 @@ function context(sf){
             return found;
           }
         }
+        // Wave 24: array literal [e1, e2, ...].join(sep?) -> exact balanced text_concat.
+        if(method==="join"&&n.arguments.length<=1&&ts.isArrayLiteralExpression(n.expression.expression)){
+          const sep=n.arguments.length===0?text(","):next(n.arguments[0]);
+          if(sep.type==="text"){
+            const elems=n.expression.expression.elements;
+            if(elems.length===0)return text("");
+            const parts=[];let ok=true;
+            for(const el of elems){
+              if(ts.isSpreadElement(el)){ok=false;break;}
+              const v=next(el);
+              if(v.type==="text")parts.push(v);
+              else if(v.type==="int")parts.push(jsIntToText(v,10,el));
+              else{ok=false;break;}
+            }
+            if(ok){
+              const items=[];
+              for(let j=0;j<parts.length;j++){
+                if(j>0&&!(sep.op==="literal"&&sep.value===""))items.push(sep);
+                items.push(parts[j]);
+              }
+              const fold=arr=>{
+                if(arr.length===1)return arr[0];
+                const g=[];
+                for(let j=0;j<arr.length;j+=2)g.push(j+1<arr.length?operation("text_concat",[arr[j],arr[j+1]],n):arr[j]);
+                return fold(g);
+              };
+              return fold(items);
+            }
+          }
+        }
         if(method==="slice"&&n.arguments.length>=1&&n.arguments.length<=2){
           const parseSliceLiteral=arg=>{
             let sign=1n,lit=arg;
