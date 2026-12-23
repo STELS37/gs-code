@@ -2272,6 +2272,36 @@ function context(sf){
             const rawReText=lowerTestTarget
               ?(reNode.text.endsWith("/")?reNode.text+"i":reNode.text)
               :reNode.text;
+            // Wave 54: exact zero-opcode suffix alternation regexes:
+            // /(^|_)(a|b|...)suffix$/ and /(a|b|...)$/
+            if(!lowerTestTarget){
+              const mBoundary=rawReText.match(/^\/\(\^\|_\)\(([A-Za-z0-9_]+(?:\|[A-Za-z0-9_]+)*)\)([A-Za-z0-9_]*)\$\/$/);
+              const mSuffix=!mBoundary?rawReText.match(/^\/\(([A-Za-z0-9_]+(?:\|[A-Za-z0-9_]+)*)\)\$\/$/):null;
+              if(mBoundary||mSuffix){
+                const target=next(n.arguments[0]);
+                if(target.type==="text"){
+                  const tLen=operation("text_len",[target],n);
+                  const endsWithLit=lit=>{
+                    const l=integer(BigInt(lit.length));
+                    return operation("and",[
+                      operation("gte",[tLen,l],n),
+                      operation("eq",[operation("text_slice",[target,operation("sub",[tLen,l],n),tLen],n),text(lit)],n),
+                    ],n);
+                  };
+                  const terms=[];
+                  if(mBoundary){
+                    const suffix=mBoundary[2];
+                    for(const alt of mBoundary[1].split("|")){
+                      terms.push(operation("eq",[target,text(alt+suffix)],n));
+                      terms.push(endsWithLit("_"+alt+suffix));
+                    }
+                  }else{
+                    for(const alt of mSuffix[1].split("|"))terms.push(endsWithLit(alt));
+                  }
+                  if(terms.length>0)return terms.reduce((a,b)=>operation("or",[a,b],n));
+                }
+              }
+            }
             const ensureSynAll=(ranges,negated,skipLen,node)=>{
               const synId="syn_all_"+digest(JSON.stringify({ranges,negated,skipLen})).slice(0,12);
               if(!byId.has(synId)){
@@ -3151,6 +3181,40 @@ function context(sf){
             }
           }
         }
+        // Wave 54: exact zero-opcode snake-case ASCII normalization chain:
+        // x.trim()?.replace(/([a-z0-9])([A-Z])/g,"$1_$2").replace(/[^A-Za-z0-9]+/g,"_").replace(/^_+|_+$/g,"").toLowerCase()
+        if(method==="toLowerCase"&&n.arguments.length===0){
+          const isStrRep=(node,reText,reFlags,repText)=>{
+            if(!ts.isCallExpression(node)||node.questionDotToken||node.typeArguments?.length||node.arguments.length!==2)return null;
+            if(!ts.isPropertyAccessExpression(node.expression)||node.expression.questionDotToken||node.expression.name.text!=="replace")return null;
+            const [a0,a1]=node.arguments;
+            if(!ts.isRegularExpressionLiteral(a0)||!ts.isStringLiteralLike(a1)||a1.text!==repText)return null;
+            if(a0.text!=="/"+reText+"/"+reFlags)return null;
+            return node.expression.expression;
+          };
+          const r3=isStrRep(n.expression.expression,"^_+|_+$","g","");
+          const r2=r3?isStrRep(r3,"[^A-Za-z0-9]+","g","_"):null;
+          const r1=r2?isStrRep(r2,"([a-z0-9])([A-Z])","g","$1_$2"):null;
+          if(r1){
+            let baseNode=r1;
+            while(ts.isParenthesizedExpression(baseNode))baseNode=baseNode.expression;
+            if(ts.isCallExpression(baseNode)&&!baseNode.questionDotToken&&!baseNode.typeArguments?.length&&baseNode.arguments.length===0&&
+               ts.isPropertyAccessExpression(baseNode.expression)&&!baseNode.expression.questionDotToken&&baseNode.expression.name.text==="trim"){
+              baseNode=baseNode.expression.expression;
+            }
+            const target=next(baseNode);
+            if(target.type==="text"){
+              const stepId=ensureSnakeCaseAscii(n);
+              const raw={op:"iterate",type:"text",callee:stepId,args:[operation("text_len",[target],n),text(""),target]};
+              const rawLen=operation("text_len",[raw],n);
+              const hasTrailing=operation("and",[
+                operation("gt",[rawLen,integer(0n)],n),
+                operation("eq",[operation("text_at",[raw,operation("sub",[rawLen,integer(1n)],n)],n),integer(95n)],n),
+              ],n);
+              return operation("if",[hasTrailing,operation("text_slice",[raw,integer(0n),operation("sub",[rawLen,integer(1n)],n)],n),raw],n);
+            }
+          }
+        }
         // Wave 25: exact zero-opcode x.toLowerCase() when x is guarded by an ASCII-only anchored regex
         if(method==="toLowerCase"&&n.arguments.length===0&&scope.asciiTextDecls?.size){
           let rx=n.expression.expression;
@@ -3299,6 +3363,49 @@ function context(sf){
       return {op:"call",type:callee.resultType,callee:ids.get(d),args};
     }
     reject("unsupported-expression:"+ts.SyntaxKind[n.kind],n);
+  }
+  function ensureSnakeCaseAscii(at){
+    const sid="syn_snake_case_ascii";
+    if(!byId.has(sid)){
+      const keyObj={synthetic:true,id:sid};
+      const pAcc=variable("p0","text"),pIdx=variable("p1","int"),pStr=variable("p2","text");
+      const ch=operation("text_at",[pStr,pIdx],at);
+      const isUp=operation("and",[operation("gte",[ch,integer(65n)],at),operation("lte",[ch,integer(90n)],at)],at);
+      const isLo=operation("and",[operation("gte",[ch,integer(97n)],at),operation("lte",[ch,integer(122n)],at)],at);
+      const isDig=operation("and",[operation("gte",[ch,integer(48n)],at),operation("lte",[ch,integer(57n)],at)],at);
+      const isAlnum=operation("or",[operation("or",[isUp,isLo],at),isDig],at);
+      const upIdx=operation("sub",[ch,integer(65n)],at);
+      const upChar=operation("text_slice",[text("abcdefghijklmnopqrstuvwxyz"),upIdx,operation("add",[upIdx,integer(1n)],at)],at);
+      const origChar=operation("text_slice",[pStr,pIdx,operation("add",[pIdx,integer(1n)],at)],at);
+      const prev=operation("if",[operation("gt",[pIdx,integer(0n)],at),operation("text_at",[pStr,operation("sub",[pIdx,integer(1n)],at)],at),integer(0n)],at);
+      const prevLoOrDig=operation("or",[
+        operation("and",[operation("gte",[prev,integer(97n)],at),operation("lte",[prev,integer(122n)],at)],at),
+        operation("and",[operation("gte",[prev,integer(48n)],at),operation("lte",[prev,integer(57n)],at)],at),
+      ],at);
+      const accLen=operation("text_len",[pAcc],at);
+      const needSep=operation("and",[operation("gt",[accLen,integer(0n)],at),operation("ne",[operation("text_at",[pAcc,operation("sub",[accLen,integer(1n)],at)],at),integer(95n)],at)],at);
+      const mapped=operation("if",[
+        isUp,
+        operation("if",[prevLoOrDig,operation("text_concat",[text("_"),upChar],at),upChar],at),
+        operation("if",[
+          isAlnum,
+          origChar,
+          operation("if",[needSep,text("_"),text("")],at),
+        ],at),
+      ],at);
+      const stepBody=operation("text_concat",[pAcc,mapped],at);
+      byId.set(sid,keyObj);
+      templates.set(keyObj,{
+        inputs:[],
+        parameters:[{source:"acc",native:"p0",type:"text"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text"}],
+        recordPaths:[],
+        resultType:"text",
+        resultJsNumber:false,
+        body:stepBody,
+        dependencies:new Set(),
+      });
+    }
+    return sid;
   }
   function ensureAsciiLower(at){
     const loId="syn_ascii_lower";
