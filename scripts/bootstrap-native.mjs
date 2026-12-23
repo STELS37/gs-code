@@ -31,35 +31,53 @@ if(storePath!==undefined){
   ({selectNativeModuleProgram:selectModuleProgram,renderNativeSource:renderModuleSource}=await import("../src/native-source.mjs"));
   const store=openNativeStore(storePath);
   try{
-    const layout=store.moduleLayout?.();
-    if(!layout)throw new Error("Native bootstrap requires stored module ownership");
     const revision=selectedRevision===undefined?store.head():store.checkout(selectedRevision);
+    if(!revision)throw new Error("Native bootstrap requires an initialized revision");
+    const layout=store.moduleLayout?.(revision.revision);
+    if(!layout)throw new Error("Native bootstrap requires stored module ownership");
+    // Module admission changes ownership at its own immutable revision. Later
+    // ordinary edits inherit that anchor; a pinned historical build must not
+    // consume either the current head's layout or a stale genesis program.
+    const ownershipRevision=store.moduleLayoutRevision(revision.revision);
+    const base=ownershipRevision===revision.revision?revision:store.checkout(ownershipRevision);
     snapshot={revision:revision.revision,semanticHash:revision.program.semanticHash,
-      layout,base:store.checkout(0).program,program:revision.program};
+      layout,base:base.program,program:revision.program};
   }finally{store.close();}
   console.log("pinned native revision",snapshot.revision,snapshot.semanticHash);
 }
 const available=snapshot&&new Set(snapshot.layout.modules.map(m=>m.path));
-const admitted=targets.filter(t=>!available||available.has(t.source)&&t.target!=="physical-buffer");
-for(const output of selected)if(!admitted.some(target=>target.output===output))throw new Error("Unknown or unavailable bootstrap target "+output);
+const missingFor=target=>selfhostSourcePaths(target).filter(path=>!available.has(path));
+const admitted=targets.filter(t=>!available||t.target!=="physical-buffer"&&
+  available.has(t.source)&&missingFor(t).length===0);
+for(const output of selected)if(!admitted.some(target=>target.output===output)){
+  const target=targets.find(t=>t.output===output);
+  if(available&&target&&target.target!=="physical-buffer"){
+    const missing=missingFor(target);
+    if(missing.length)throw new Error("Unknown or unavailable bootstrap target "+output+": incomplete stored closure: "+missing.join(", "));
+  }
+  throw new Error("Unknown or unavailable bootstrap target "+output);
+}
 if(available&&!admitted.length)throw new Error("No registered bootstrap target in the native store");
 function programFor(target){
   return selectModuleProgram(snapshot.layout,snapshot.base,snapshot.program,selfhostSourcePaths(target),
-    {schema:"gs-code/native-v0"});
+    {schema:target.schema??"gs-code/native-v0"});
 }
 function sourceFor(target){
   return readSelfhostSource(target);
 }
+const verifiedPrograms=new Map();
 for(const target of admitted.filter(t=>!selected.size||selected.has(t.output))){
   const output="../src/"+target.output;
   const physical=target.target==="physical-buffer";
   const file=new URL(target.output,outputRoot),source=snapshot?undefined:sourceFor(target),
-    program=snapshot?programFor(target):(physical?compileNativePhysical:compileNative)(source);
+    program=snapshot?programFor(target):physical?compileNativePhysical(source):compileNative(source,{schema:target.schema??"gs-code/native-v0"});
   const emissionSource=source??(target.target==="frontend-receipt"?renderModuleSource(program):undefined);
-  const generated=emitBootstrapTarget(program,target,{source:emissionSource});
+  const generated=emitBootstrapTarget(program,target,{source:emissionSource}),binary=target.binary===true,
+    read=()=>binary?readFileSync(file):readFileSync(file,"utf8"),
+    equal=(a,b)=>binary?(a===undefined||b===undefined?a===b:a.equals(b)):a===b;
   let old;
-  try{old=readFileSync(file,"utf8");}catch(error){if(error.code!=="ENOENT")throw error;}
-  if(old===generated){console.log("unchanged",output,program.semanticHash);continue;}
+  try{old=read();}catch(error){if(error.code!=="ENOENT")throw error;}
+  if(equal(old,generated)){console.log("unchanged",output,program.semanticHash);continue;}
   if(mode==="--check")throw new Error("Bootstrap output is stale: "+output);
   if(physical){
     for(const machine of ["x86_64-sysv","armv7m-thumb","riscv32-ilp32"]){
@@ -67,10 +85,16 @@ for(const target of admitted.filter(t=>!selected.size||selected.has(t.output))){
       console.log("verified physical projection",machine,code.evidence.bytes,"bytes");
     }
   }else{
-    const verifier=await createNativeVerifier({solver:"native"});
-    try{
-      const proof=await verifier.checkProgram(program);
-      if(target.target==="record-buffer"){
+    const key=program.schema+":"+program.semanticHash;
+    let proof=verifiedPrograms.get(key);
+    if(!proof){
+      const verifier=await createNativeVerifier({solver:"native"});
+      try{proof=await verifier.checkProgram(program);}
+      finally{await verifier.close();}
+      verifiedPrograms.set(key,proof);
+    }
+    {
+      if(["record-buffer","linux-image","linux-receipt","frontend-image","frontend-receipt"].includes(target.target)){
         // The physical projection checks range and ownership at lowering;
         // prove every declared mathematical contract separately. Functions
         // without a postcondition are not represented as formally proved.
@@ -78,22 +102,39 @@ for(const target of admitted.filter(t=>!selected.size||selected.has(t.output))){
         if(!declared.every(f=>proof.functions.find(p=>p.name===f.name)?.status==="proven"))
           throw new Error("Record bootstrap has an unproved declared contract: "+output);
         console.log("verified record lowering;",declared.length,"declared contracts established;",program.functions.length-declared.length,"functions without postconditions");
+      }else if(target.target==="javascript"){
+        const declared=program.functions.filter(f=>f.ensures.length);
+        const bad=proof.functions.filter(p=>p.status!=="proven"&&p.status!=="unchecked");
+        if(bad.length||!declared.every(f=>proof.functions.find(p=>p.name===f.name)?.status==="proven"))
+          throw new Error("Bootstrap module does not establish its contracts: "+output);
+        console.log("verified js bootstrap;",declared.length,"declared contracts proven;",program.functions.length-declared.length,"unchecked");
       }else{
         if(proof.status!=="proven")throw new Error("Bootstrap module does not establish its contracts: "+output);
         console.log("established",proof.functions.length,"contracts; solver obligations:",proof.nativeChecked);
       }
-    }finally{await verifier.close();}
+    }
   }
 
+  // Recheck the exact source dependency closure after proof. Parallel
+  // authors may have advanced it while this generator was running.
+  if(!snapshot&&sourceFor(target)!==source)throw new Error("Bootstrap source advanced during generation: "+target.source);
+  let current;
+  try{current=read();}catch(error){if(error.code!=="ENOENT")throw error;}
+  if(equal(current,generated)){console.log("concurrently generated",output,program.semanticHash);continue;}
+  if(!equal(current,old))throw new Error("Bootstrap output advanced during generation: "+output);
   if(outputDirectory!==undefined)mkdirSync(new URL(".",file),{recursive:true});
   const temporary=new URL(file.href+".tmp-"+process.pid);
-  try{writeFileSync(temporary,generated,{flag:"wx"});renameSync(temporary,file);}
-  finally{rmSync(temporary,{force:true});}
+  try{
+    writeFileSync(temporary,generated,{flag:"wx",...(binary?{mode:0o755}:{})});
+    if(!snapshot&&sourceFor(target)!==source)throw new Error("Bootstrap source advanced before publication: "+target.source);
+    renameSync(temporary,file);
+  }finally{rmSync(temporary,{force:true});}
   console.log("generated",output,program.semanticHash);
 }
 // The host dependency index is a generated acceleration artifact. The
 // runtime hashes every reachable input and reparses changed modules;
 // stale index entries cannot silently pin an old evaluator identity.
+// A selected artifact rebuild does not publish unrelated index state.
 if(!snapshot&&!outputDirectory&&!selected.size){
   const full=buildEvaluatorScope(),generated=JSON.stringify(full.index)+"\n";
   let prior;

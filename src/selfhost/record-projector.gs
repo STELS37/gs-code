@@ -168,8 +168,10 @@ fn tf_reg_sz(g:ints,r:int) -> int =
 fn tf_reg_off(g:ints,r:int) -> int = 4*((r>0?tf_reg_sz(g,0):0)+(r>1?tf_reg_sz(g,1):0)+(r>2?tf_reg_sz(g,2):0)+(r>3?tf_reg_sz(g,3):0)+(r>4?tf_reg_sz(g,4):0)+(r>5?tf_reg_sz(g,5):0)+(r>6?tf_reg_sz(g,6):0));
 fn tf_gate_loan(s:ints,i:int,g:ints,f:int) -> ints
 ensures ints_len(result)==ints_len(s)
-= let region=tf_pr(g,f,i)-i,p=2*region,t=320+f,n=tf_reg_sz(g,region),at=tf_reg_off(g,region) in
-  tf_qt(g,f,i)!=3 ? s : region>7 || n<1 ? ints_set(s,0,0) : tf_extent_eq(tf_extent_eq(s,p,n,t),p+1,at,t);
+= let region=tf_pr(g,f,i)-i,t=320+f in
+  tf_qt(g,f,i)!=3 ? s : region<0 || region>7 ? ints_set(s,0,0) :
+  let p=region+region,n=tf_reg_sz(g,region),at=tf_reg_off(g,region) in
+  n<1 ? ints_set(s,0,0) : tf_extent_eq(tf_extent_eq(s,p,n,t),p+1,at,t);
 fn tf_gate(s:ints,f:int,g:ints) -> ints
 ensures ints_len(result)==ints_len(s)
 = let owner=tf_g(g,5),a=tf_g(g,6),b=tf_g(g,7),c=tf_reg_sz(g,3),d=tf_reg_sz(g,4),e=tf_reg_sz(g,5),f2=tf_reg_sz(g,6),g2=tf_reg_sz(g,7),extent=tf_g(g,8),t=320+f in
@@ -182,8 +184,9 @@ fn tf_public_save(s:ints,i:int,np:int) -> ints
  = tf_tok(tf_tok(s,32,i,0,0),33,np+i,0,0);
 fn tf_public_param(s:ints,i:int,g:ints,f:int,np:int) -> ints
  ensures ints_len(result)==ints_len(s)
- = let p=tf_pr(g,f,i),r=p-i,total=np-tf_f(g,f,2),
-       incoming=tf_qt(g,f,i)==3 ? 2*r : 2*total+i-r,
+ = let p=tf_pr(g,f,i),r=p-i,total=np-tf_f(g,f,2) in
+   r<0 || r>2147483647 || total<0 || total>2147483647 ? ints_set(s,0,0) :
+   let incoming=tf_qt(g,f,i)==3 ? r+r : (total+total)+i-r,
        a=tf_tok(tf_tok(s,32,np+incoming,0,0),33,p,0,0) in
    tf_qt(g,f,i)==3 ? tf_tok(tf_tok(a,32,np+incoming+1,0,0),33,p+1,0,0) : a;
 fn tf_public_normalize(s:ints,g:ints,f:int,np:int) -> ints
