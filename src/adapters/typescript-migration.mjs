@@ -1750,6 +1750,24 @@ function context(sf){
              declaration(tNode.expression,scope)===capDecl&&ts.isNumericLiteral(tNode.argumentExpression)&&tNode.argumentExpression.text==="1"){
             const fallback=next(n.whenFalse);
             if(fallback.type==="text"){
+              if(cap.kind==="anchoredPrefix"){
+                const synId="syn_rxp_"+digest(JSON.stringify(cap.parsed)).slice(0,12);
+                if(!byId.has(synId)){
+                  const keyObj={synthetic:true,id:synId};
+                  const pStr=variable("p0","text");
+                  byId.set(synId,keyObj);
+                  templates.set(keyObj,{
+                    inputs:[],
+                    parameters:[{source:"s",native:"p0",type:"text"}],
+                    recordPaths:[],resultType:"bool",resultJsNumber:false,
+                    body:lowerSimpleRegexTest(cap.parsed,pStr,n),
+                    dependencies:new Set(),
+                  });
+                }
+                const matched={op:"call",type:"bool",callee:synId,args:[cap.recv]};
+                const captured=operation("text_slice",[cap.recv,integer(BigInt(cap.prefixLen)),operation("text_len",[cap.recv],n)],n);
+                return operation("if",[matched,captured,fallback],n);
+              }
               const {openId,closeId}=ensureExecDelimCapture(cap.openCode,cap.closeCode,n);
               const tLen=operation("text_len",[cap.recv],n);
               const openIdx={op:"iterate",type:"int",callee:openId,args:[tLen,integer(-1n),cap.recv]};
@@ -2294,6 +2312,72 @@ function context(sf){
                   for(let i=1;i<elVals.length;i++)acc=operation("or",[acc,operation("eq",[arg,elVals[i]],n)],n);
                   return acc;
                 }
+              }
+            }
+          }
+        }
+        // Wave 30: exact standalone s.trim() reusing Wave 29 ensureTrim (syn_trim_l/syn_trim_r)
+        if(method==="trim"&&n.arguments.length===0){
+          const target=next(n.expression.expression);
+          if(target.type==="text"){
+            const {lId,rId}=ensureTrim(n);
+            const tLen0=operation("text_len",[target],n);
+            const sIdx={op:"iterate",type:"int",callee:lId,args:[tLen0,integer(-1n),target]};
+            const eIdx={op:"iterate",type:"int",callee:rId,args:[tLen0,integer(0n),target]};
+            return operation("if",[operation("lt",[sIdx,integer(0n)],n),text(""),operation("text_slice",[target,sIdx,eIdx],n)],n);
+          }
+        }
+        // Wave 30: exact single-char s.indexOf("c")
+        if(method==="indexOf"&&n.arguments.length===1){
+          let chNode=n.arguments[0];
+          while(ts.isParenthesizedExpression(chNode))chNode=chNode.expression;
+          if((ts.isStringLiteral(chNode)||ts.isNoSubstitutionTemplateLiteral(chNode))&&chNode.text.length===1){
+            const target=next(n.expression.expression);
+            if(target.type==="text"){
+              const code=chNode.text.charCodeAt(0);
+              const {openId}=ensureExecDelimCapture(code,code,n);
+              return {op:"iterate",type:"int",callee:openId,args:[operation("text_len",[target],n),integer(-1n),target]};
+            }
+          }
+        }
+        // Wave 30: exact Object.hasOwn(CONST_OBJ, key) for immutable const object literals
+        if(method==="hasOwn"&&n.arguments.length===2&&ts.isIdentifier(n.expression.expression)&&n.expression.expression.text==="Object"){
+          let objNode=n.arguments[0];
+          while(ts.isParenthesizedExpression(objNode)||ts.isAsExpression(objNode)||ts.isSatisfiesExpression(objNode))objNode=objNode.expression;
+          let objDecl=null;
+          if(ts.isIdentifier(objNode)){
+            const d=declaration(objNode);
+            if(d&&ts.isVariableDeclaration(d)&&captured(d)&&d.initializer&&!env.has(d)){
+              const list=d.parent;
+              if(ts.isVariableDeclarationList(list)&&(list.flags&ts.NodeFlags.BlockScoped)===ts.NodeFlags.Const){
+                objDecl=d;objNode=d.initializer;
+                while(ts.isParenthesizedExpression(objNode)||ts.isAsExpression(objNode)||ts.isSatisfiesExpression(objNode))objNode=objNode.expression;
+              }
+            }
+          }
+          if(ts.isCallExpression(objNode)&&ts.isPropertyAccessExpression(objNode.expression)&&
+             ts.isIdentifier(objNode.expression.expression)&&objNode.expression.expression.text==="Object"&&
+             objNode.expression.name.text==="freeze"&&objNode.arguments.length===1){
+            objNode=objNode.arguments[0];
+            while(ts.isParenthesizedExpression(objNode)||ts.isAsExpression(objNode)||ts.isSatisfiesExpression(objNode))objNode=objNode.expression;
+          }
+          if(ts.isObjectLiteralExpression(objNode)&&objNode.properties.length>0&&objNode.properties.length<=64){
+            const keys=[];
+            let ok=true;
+            for(const prop of objNode.properties){
+              if(!ts.isPropertyAssignment(prop)&&!ts.isShorthandPropertyAssignment(prop)){ok=false;break;}
+              const kName=ts.isIdentifier(prop.name)?prop.name.text:(ts.isStringLiteral(prop.name)?prop.name.text:null);
+              if(kName===null){ok=false;break;}
+              keys.push(kName);
+            }
+            if(ok){
+              let keyVal=null;
+              try{keyVal=next(n.arguments[1]);}catch{}
+              if(keyVal?.type==="text"){
+                if(objDecl)scope.dependencies.add(objDecl);
+                let acc=operation("eq",[keyVal,text(keys[0])],n);
+                for(let i=1;i<keys.length;i++)acc=operation("or",[acc,operation("eq",[keyVal,text(keys[i])],n)],n);
+                return acc;
               }
             }
           }
@@ -3054,7 +3138,7 @@ function context(sf){
   }
   function scopeFor(initializer){
     let steps=0;
-    return {initializer,dependencies:new Set(),projections:new Map(),recordPaths:new Map(),jsNumberSlots:new Set(),lowerAliases:new Map(),decimalTextDecls:new Set(),asciiTextDecls:new Set(),execCaptureDecls:new Map(),work(node){
+    return {initializer,dependencies:new Set(),projections:new Map(),recordPaths:new Map(),jsNumberSlots:new Set(),lowerAliases:new Map(),decimalTextDecls:new Set(),asciiTextDecls:new Set(),execCaptureDecls:new Map(),upperTrimDecls:new Map(),work(node){
       if(++steps>10000)reject("translation-work-budget",node);
     }};
   }
@@ -3243,6 +3327,86 @@ function context(sf){
         for(let stmtIdx=0;stmtIdx<statements.length;stmtIdx++){
           const n=statements[stmtIdx];
           scope.work(n);
+          // Wave 30: exact const x = (typeof r === "string" ? r.trim().toUpperCase() : "") followed by if (!Object.hasOwn(OBJ, x)) throw
+          if(depth===0&&guardsOpen&&ts.isIfStatement(n)&&!n.elseStatement&&isSingleThrow(n.thenStatement,env)){
+            let ge=n.expression;
+            while(ts.isParenthesizedExpression(ge))ge=ge.expression;
+            if(ts.isPrefixUnaryExpression(ge)&&ge.operator===ts.SyntaxKind.ExclamationToken){
+              let hc=ge.operand;
+              while(ts.isParenthesizedExpression(hc))hc=hc.expression;
+              if(ts.isCallExpression(hc)&&!hc.questionDotToken&&hc.arguments.length===2&&
+                 ts.isPropertyAccessExpression(hc.expression)&&ts.isIdentifier(hc.expression.expression)&&
+                 hc.expression.expression.text==="Object"&&hc.expression.name.text==="hasOwn"){
+                let kId=hc.arguments[1];
+                while(ts.isParenthesizedExpression(kId))kId=kId.expression;
+                const kDecl=ts.isIdentifier(kId)?declaration(kId,scope):null;
+                const rawUpper=kDecl&&scope.upperTrimDecls?.get(kDecl);
+                if(rawUpper){
+                  let objNode=hc.arguments[0];
+                  while(ts.isParenthesizedExpression(objNode)||ts.isAsExpression(objNode)||ts.isSatisfiesExpression(objNode))objNode=objNode.expression;
+                  let objDecl=null;
+                  if(ts.isIdentifier(objNode)){
+                    const od=declaration(objNode);
+                    if(od&&ts.isVariableDeclaration(od)&&captured(od)&&od.initializer&&!env.has(od)){
+                      const list=od.parent;
+                      if(ts.isVariableDeclarationList(list)&&(list.flags&ts.NodeFlags.BlockScoped)===ts.NodeFlags.Const){
+                        objDecl=od;objNode=od.initializer;
+                        while(ts.isParenthesizedExpression(objNode)||ts.isAsExpression(objNode)||ts.isSatisfiesExpression(objNode))objNode=objNode.expression;
+                      }
+                    }
+                  }
+                  if(ts.isCallExpression(objNode)&&ts.isPropertyAccessExpression(objNode.expression)&&
+                     ts.isIdentifier(objNode.expression.expression)&&objNode.expression.expression.text==="Object"&&
+                     objNode.expression.name.text==="freeze"&&objNode.arguments.length===1){
+                    objNode=objNode.arguments[0];
+                    while(ts.isParenthesizedExpression(objNode)||ts.isAsExpression(objNode)||ts.isSatisfiesExpression(objNode))objNode=objNode.expression;
+                  }
+                  if(ts.isObjectLiteralExpression(objNode)&&objNode.properties.length>0&&objNode.properties.length<=64){
+                    const forbiddenMulti=["FF","FFI","FFL","FI","FL","SS","ST"];
+                    const keys=[];
+                    let ok=true;
+                    for(const prop of objNode.properties){
+                      if(!ts.isPropertyAssignment(prop)&&!ts.isShorthandPropertyAssignment(prop)){ok=false;break;}
+                      const kName=ts.isIdentifier(prop.name)?prop.name.text:(ts.isStringLiteral(prop.name)?prop.name.text:null);
+                      if(!kName||!/^[A-Z]+$/.test(kName)||forbiddenMulti.some(m=>kName.includes(m))||
+                         ["TOSTRING","VALUEOF","CONSTRUCTOR","PROTOTYPE"].includes(kName)){ok=false;break;}
+                      keys.push(kName);
+                    }
+                    if(ok){
+                      if(objDecl)scope.dependencies.add(objDecl);
+                      const upperRangesFor=code=>{
+                        const rs=[[code,code],[code+32,code+32]];
+                        if(code===73)rs.push([0x131,0x131]);
+                        if(code===83)rs.push([0x17f,0x17f]);
+                        return rs;
+                      };
+                      const tLen=operation("text_len",[rawUpper],n);
+                      let anyKey=null;
+                      for(const kName of keys){
+                        let kc=operation("eq",[tLen,integer(BigInt(kName.length))],n);
+                        for(let j=0;j<kName.length;j++){
+                          kc=operation("and",[kc,charInRangesExpr(operation("text_at",[rawUpper,integer(BigInt(j))],n),upperRangesFor(kName.charCodeAt(j)),n)],n);
+                        }
+                        anyKey=anyKey?operation("or",[anyKey,kc],n):kc;
+                      }
+                      guardReqs.push(anyKey);
+                      // Refine bound value to canonical uppercase key if it matches
+                      let canon=rawUpper;
+                      for(const kName of keys){
+                        let kc=operation("eq",[tLen,integer(BigInt(kName.length))],n);
+                        for(let j=0;j<kName.length;j++){
+                          kc=operation("and",[kc,charInRangesExpr(operation("text_at",[rawUpper,integer(BigInt(j))],n),upperRangesFor(kName.charCodeAt(j)),n)],n);
+                        }
+                        canon=operation("if",[kc,text(kName),canon],n);
+                      }
+                      env.set(kDecl,canon);
+                      continue;
+                    }
+                  }
+                }
+              }
+            }
+          }
           if(depth===0&&guardsOpen&&ts.isIfStatement(n)&&!n.elseStatement&&isSingleThrow(n.thenStatement,env)){
             const rawCond=expression(n.expression,env,scope);
             const condition=rawCond.type==="text"
@@ -3426,6 +3590,43 @@ function context(sf){
                   }
                 }
               }
+              // Wave 30: const x = (typeof r === "string" ? r.trim().toUpperCase() : "") for Object.hasOwn upper-ASCII guards
+              if(!isLet&&ts.isIdentifier(d.name)&&!d.type&&d.initializer){
+                let initE=d.initializer;
+                while(ts.isParenthesizedExpression(initE))initE=initE.expression;
+                if(ts.isConditionalExpression(initE)&&ts.isStringLiteral(initE.whenFalse)&&initE.whenFalse.text===""&&
+                   ts.isBinaryExpression(initE.condition)&&initE.condition.operatorToken.kind===ts.SyntaxKind.EqualsEqualsEqualsToken&&
+                   ts.isTypeOfExpression(initE.condition.left)&&ts.isStringLiteral(initE.condition.right)&&initE.condition.right.text==="string"){
+                  initE=initE.whenTrue;
+                  while(ts.isParenthesizedExpression(initE))initE=initE.expression;
+                }
+                if(ts.isCallExpression(initE)&&!initE.questionDotToken&&!initE.typeArguments?.length&&initE.arguments.length===0&&
+                   ts.isPropertyAccessExpression(initE.expression)&&!initE.expression.questionDotToken&&initE.expression.name.text==="toUpperCase"){
+                  let inner=initE.expression.expression;
+                  while(ts.isParenthesizedExpression(inner))inner=inner.expression;
+                  let wantTrim=false;
+                  if(ts.isCallExpression(inner)&&!inner.questionDotToken&&!inner.typeArguments?.length&&inner.arguments.length===0&&
+                     ts.isPropertyAccessExpression(inner.expression)&&!inner.expression.questionDotToken&&inner.expression.name.text==="trim"){
+                    wantTrim=true;
+                    inner=inner.expression.expression;
+                    while(ts.isParenthesizedExpression(inner))inner=inner.expression;
+                  }
+                  let recvVal=null;
+                  try{recvVal=expression(inner,env,scope);}catch{}
+                  if(recvVal?.type==="text"){
+                    let keyStr=recvVal;
+                    if(wantTrim){
+                      const {lId,rId}=ensureTrim(d);
+                      const tLen0=operation("text_len",[recvVal],d);
+                      const sIdx={op:"iterate",type:"int",callee:lId,args:[tLen0,integer(-1n),recvVal]};
+                      const eIdx={op:"iterate",type:"int",callee:rId,args:[tLen0,integer(0n),recvVal]};
+                      keyStr=operation("if",[operation("lt",[sIdx,integer(0n)],d),text(""),operation("text_slice",[recvVal,sIdx,eIdx],d)],d);
+                    }
+                    scope.upperTrimDecls.set(d,keyStr);
+                    continue;
+                  }
+                }
+              }
               // Wave 28: const m = /O([^C]*)C/.exec(str) for sound m ? m[1] : fallback lowering
               if(!isLet&&ts.isIdentifier(d.name)&&!d.type&&ts.isCallExpression(d.initializer)&&!d.initializer.questionDotToken&&!d.initializer.typeArguments?.length&&
                  d.initializer.arguments.length===1&&ts.isPropertyAccessExpression(d.initializer.expression)&&!d.initializer.expression.questionDotToken&&
@@ -3438,8 +3639,21 @@ function context(sf){
                     let recvVal=null;
                     try{recvVal=expression(d.initializer.arguments[0],env,scope);}catch{}
                     if(recvVal?.type==="text"){
-                      scope.execCaptureDecls.set(d,{recv:recvVal,openCode:dm[1].charCodeAt(0),closeCode:dm[3].charCodeAt(0),node:d.initializer});
+                      scope.execCaptureDecls.set(d,{kind:"delim",recv:recvVal,openCode:dm[1].charCodeAt(0),closeCode:dm[3].charCodeAt(0),node:d.initializer});
                       continue;
+                    }
+                  }
+                  const pm=/^\/\^([A-Za-z0-9:_./-]+)\(([^()]+)\)\$\/(u|i|ui|iu)?$/.exec(rxNode.text);
+                  if(pm){
+                    const flags=pm[3]||"";
+                    const fullParsed=parseSimpleAnchoredRegex("/^"+pm[1]+pm[2]+"$/"+flags);
+                    if(fullParsed){
+                      let recvVal=null;
+                      try{recvVal=expression(d.initializer.arguments[0],env,scope);}catch{}
+                      if(recvVal?.type==="text"){
+                        scope.execCaptureDecls.set(d,{kind:"anchoredPrefix",recv:recvVal,parsed:fullParsed,prefixLen:pm[1].length,node:d.initializer});
+                        continue;
+                      }
                     }
                   }
                 }
