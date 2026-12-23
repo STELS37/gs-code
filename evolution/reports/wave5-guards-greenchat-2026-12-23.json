@@ -1,0 +1,64 @@
+{
+  "proposal": {
+    "record": {
+      "schema": "gs-code/evolution-record-v1",
+      "kind": "proposal",
+      "body": {
+        "area": "migration",
+        "problem": "GreenChat pure validators and financial helpers remained blocked on always-throwing guard helpers, standalone leading validator calls, trailing-throw return chains, BigInt(x)/BigInt(y) and Math.floor/ceil division, stale semanticHash on inlineRegionEntry, and post-proof ELF lowering of proven internal helpers carrying requires.",
+        "hypothesis": "Extracting guard/validator preconditions into canonical GS requires, folding exact BigInt constants and integer floor/ceil divisions, fixing inlineRegionEntry rendering, and inlining proven internal helpers strictly post-proof unlocks +34..+39 verified zero-dep x86-64 ELFs in GreenChat with zero proof weakening and 100% CPU parity + exit-3 OOD trap safety.",
+        "baseline": "180/3348 verified zero-dep ELFs (5.4% coverage, 75 resident ELFs, 3162 retainedHost) on /srv/projects/green_chat/server/src/core after Wave 4 (7de2d04)."
+      }
+    }
+  },
+  "observation": {
+    "record": {
+      "schema": "gs-code/evolution-record-v1",
+      "kind": "observation",
+      "body": {
+        "contributor": "greenchat-wave5b-guards-agent",
+        "outcome": "positive",
+        "context": "Wave 5B guards/validators/BigInt/post-proof-inlining merged cleanly with Wave 5A regex on DE3 (/srv/projects/gs-code live main).",
+        "metrics": [
+          {
+            "name": "greenchat_verified_zero_dep_elfs",
+            "unit": "functions",
+            "baseline": 180,
+            "candidate": 219
+          },
+          {
+            "name": "greenchat_resident_elfs",
+            "unit": "functions",
+            "baseline": 75,
+            "candidate": 94
+          },
+          {
+            "name": "greenchat_elf_coverage_pct",
+            "unit": "percent",
+            "baseline": 5.4,
+            "candidate": 6.5
+          },
+          {
+            "name": "greenchat_retained_host",
+            "unit": "functions",
+            "baseline": 3162,
+            "candidate": 3120
+          },
+          {
+            "name": "live_x86_64_cpu_parity_pass",
+            "unit": "cases",
+            "baseline": 41,
+            "candidate": 41
+          },
+          {
+            "name": "live_x86_64_ood_exit3_traps",
+            "unit": "cases",
+            "baseline": 15,
+            "candidate": 15
+          }
+        ],
+        "notes": "23/23 Node migration/region/rodata tests PASS; 13/13 live x86-64 ELFs PASS (41/41 CPU parity cases, 15/15 OOD traps exit=3, 0 crashes, zeroDep=true); Wave 5B standalone 180->214 (+34), merged 5A+5B live 180->219 (+39, +21.7%); 3 genuine proof-failed functions remain unweakened."
+      }
+    }
+  }
+}

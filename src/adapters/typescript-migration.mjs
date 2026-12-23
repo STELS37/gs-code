@@ -12,6 +12,157 @@ import {validateNativeExpression,validateNativeProgram} from "../native-language
 import {nativeGraphSchema} from "../native-program-codec.mjs";
 import {mapNativeExpressionGraph} from "../native-expression-graph.mjs";
 
+function parseSimpleAnchoredRegex(raw){
+  if(typeof raw!=="string"||!raw.startsWith("/^"))return null;
+  const lastSlash=raw.lastIndexOf("/");
+  if(lastSlash<=2)return null;
+  const flags=raw.slice(lastSlash+1);
+  if(!/^(?:u|i|ui|iu)?$/.test(flags))return null;
+  const ignoreCase=flags.includes("i");
+  const unicodeMode=flags.includes("u");
+  const body=raw.slice(2,lastSlash);
+  if(!body.endsWith("$"))return null;
+  const pat=body.slice(0,-1);
+  const segs=[];
+  let i=0;
+  const addRange=(ranges,lo,hi)=>{ranges.push([lo,hi]);};
+  while(i<pat.length){
+    const ranges=[];
+    const ch=pat[i];
+    if(ch==="["){
+      i++;
+      if(i>=pat.length||pat[i]==="^")return null;
+      while(i<pat.length&&pat[i]!=="]"){
+        let lo;
+        if(pat[i]==="\\"){
+          i++;
+          if(i>=pat.length)return null;
+          const esc=pat[i++];
+          if(esc==="d"){addRange(ranges,48,57);continue;}
+          if(esc==="w"){addRange(ranges,48,57);addRange(ranges,65,90);addRange(ranges,97,122);addRange(ranges,95,95);continue;}
+          if(esc==="s"){addRange(ranges,32,32);addRange(ranges,9,13);continue;}
+          lo=esc.charCodeAt(0);
+        }else{
+          lo=pat[i++].charCodeAt(0);
+        }
+        if(i+1<pat.length&&pat[i]==="-"&&pat[i+1]!=="]"){
+          i++;
+          let hi;
+          if(pat[i]==="\\"){i++;if(i>=pat.length)return null;hi=pat[i++].charCodeAt(0);}
+          else hi=pat[i++].charCodeAt(0);
+          if(hi<lo)return null;
+          addRange(ranges,lo,hi);
+        }else{
+          addRange(ranges,lo,lo);
+        }
+      }
+      if(i>=pat.length||pat[i]!=="]")return null;
+      i++;
+    }else if(ch==="\\"){
+      i++;
+      if(i>=pat.length)return null;
+      const esc=pat[i++];
+      if(esc==="d")addRange(ranges,48,57);
+      else if(esc==="w"){addRange(ranges,48,57);addRange(ranges,65,90);addRange(ranges,97,122);addRange(ranges,95,95);}
+      else if(esc==="s"){addRange(ranges,32,32);addRange(ranges,9,13);}
+      else if("^$.*+?()[]{}|\\/-_:,.".includes(esc))addRange(ranges,esc.charCodeAt(0),esc.charCodeAt(0));
+      else return null;
+    }else if("^$.*+?()[]{}|".includes(ch)){
+      return null;
+    }else{
+      addRange(ranges,ch.charCodeAt(0),ch.charCodeAt(0));
+      i++;
+    }
+    let min=1,max=1;
+    if(pat[i]==="{"){
+      const close=pat.indexOf("}",i+1);
+      if(close===-1)return null;
+      const spec=pat.slice(i+1,close);
+      const m=/^(\d+)(?:,(\d+))?$/.exec(spec);
+      if(!m)return null;
+      min=Number(m[1]);
+      max=m[2]!==undefined?Number(m[2]):min;
+      if(!Number.isSafeInteger(min)||!Number.isSafeInteger(max)||max<min)return null;
+      i=close+1;
+    }else if(pat[i]==="?"){
+      min=0;max=1;i++;
+    }
+    segs.push({ranges,min,max});
+  }
+  if(!segs.length)return null;
+  if(ignoreCase||unicodeMode){
+    for(const s of segs){
+      const extra=[];
+      for(const [lo,hi] of s.ranges){
+        if(hi>127)return null;
+        if(ignoreCase){
+          const aLo=Math.max(lo,65),aHi=Math.min(hi,90);
+          if(aLo<=aHi)extra.push([aLo+32,aHi+32]);
+          const lLo=Math.max(lo,97),lHi=Math.min(hi,122);
+          if(lLo<=lHi)extra.push([lLo-32,lHi-32]);
+        }
+      }
+      if(extra.length)s.ranges.push(...extra);
+    }
+  }
+  let totalMin=0,totalMax=0;
+  for(const s of segs){totalMin+=s.min;totalMax+=s.max;}
+  if(totalMax>20)return null;
+  for(let k=0;k<segs.length-1;k++)if(segs[k].min!==segs[k].max)return null;
+  return {segs,totalMin,totalMax};
+}
+function charInRangesExpr(codeExpr,ranges,node){
+  let acc=null;
+  for(const [lo,hi] of ranges){
+    const part=lo===hi
+      ?operation("eq",[codeExpr,integer(BigInt(lo))],node)
+      :operation("and",[operation("gte",[codeExpr,integer(BigInt(lo))],node),operation("lte",[codeExpr,integer(BigInt(hi))],node)],node);
+    acc=acc?operation("or",[acc,part],node):part;
+  }
+  return acc??boolean(false);
+}
+function andBalanced(parts,node){
+  if(!parts.length)return boolean(true);
+  let cur=parts;
+  while(cur.length>1){
+    const next=[];
+    for(let i=0;i<cur.length;i+=2){
+      next.push(i+1<cur.length?operation("and",[cur[i],cur[i+1]],node):cur[i]);
+    }
+    cur=next;
+  }
+  return cur[0];
+}
+function lowerSimpleRegexTest(parsed,target,node){
+  const tLen=operation("text_len",[target],node);
+  const lenCond=parsed.totalMin===parsed.totalMax
+    ?operation("eq",[tLen,integer(BigInt(parsed.totalMin))],node)
+    :operation("and",[operation("gte",[tLen,integer(BigInt(parsed.totalMin))],node),operation("lte",[tLen,integer(BigInt(parsed.totalMax))],node)],node);
+  const parts=[];
+  let offset=0;
+  for(let k=0;k<parsed.segs.length;k++){
+    const seg=parsed.segs[k];
+    if(k<parsed.segs.length-1||seg.min===seg.max){
+      for(let j=0;j<seg.min;j++){
+        const ch=operation("text_at",[target,integer(BigInt(offset++))],node);
+        parts.push(charInRangesExpr(ch,seg.ranges,node));
+      }
+    }else{
+      for(let j=0;j<seg.min;j++){
+        const ch=operation("text_at",[target,integer(BigInt(offset++))],node);
+        parts.push(charInRangesExpr(ch,seg.ranges,node));
+      }
+      for(let j=seg.min;j<seg.max;j++){
+        const pos=integer(BigInt(offset++));
+        const inBounds=operation("lt",[pos,tLen],node);
+        const ch=operation("text_at",[target,pos],node);
+        parts.push(operation("if",[inBounds,charInRangesExpr(ch,seg.ranges,node),boolean(true)],node));
+      }
+    }
+  }
+  return operation("if",[lenCond,andBalanced(parts,node),boolean(false)],node);
+}
+
 export const typescriptMigrationVersion="typescript-pinned-module-v4";
 export const typeScriptVersion=(()=>{try{return _tsRequire("typescript/package.json").version;}catch{return "unavailable";}})();
 export function typeScriptModuleSpecifiers(sf){
@@ -47,6 +198,7 @@ const getBinary=()=>(_binary??=new Map([
 const typeOf=(node,safeInt=false)=>node?.kind===ts.SyntaxKind.BigIntKeyword?"int":
   (safeInt&&node?.kind===ts.SyntaxKind.NumberKeyword)?"int":
   node?.kind===ts.SyntaxKind.BooleanKeyword?"bool":
+  (node&&ts.isTypePredicateNode(node)&&!node.assertsModifier)?"bool":
   node?.kind===ts.SyntaxKind.StringKeyword?"text":undefined;
 const isJsNumberNode=node=>node?.kind===ts.SyntaxKind.NumberKeyword;
 function unwrapArrow(expr){
@@ -232,6 +384,7 @@ function context(sf){
   let workspace=workspaces.get(sf);
   if(!workspace)workspace=createTypeScriptMigrationWorkspace(new Map([[sf.fileName,sf]]));
   const {ids,byId,templates,constants,active,activeConstants}=workspace;
+  const voidValidators=new WeakMap();
   const safeInt=Boolean(workspace.safeNumberAsInt);
   const all=topLevelFunctions(sf),names=new Map();
   for(const fn of all){
@@ -590,7 +743,44 @@ function context(sf){
         if(lhs.type===rhs.type&&["int","bool","text","ints"].includes(lhs.type))return lhs;
         reject("unsupported-binary-operator",n.operatorToken);
       }
-      const op=getBinary().get(n.operatorToken.kind);
+      if(n.operatorToken.kind===ts.SyntaxKind.LessThanLessThanToken||
+         n.operatorToken.kind===ts.SyntaxKind.GreaterThanGreaterThanToken||
+         n.operatorToken.kind===ts.SyntaxKind.AsteriskAsteriskToken){
+        const constIntOf=e=>{
+          if(e.op==="literal"&&e.type==="int")return BigInt(e.value);
+          if(e.op==="neg"&&e.args?.[0]?.op==="literal"&&e.args[0].type==="int")return -BigInt(e.args[0].value);
+          return null;
+        };
+        const lv=constIntOf(next(n.left)),rv=constIntOf(next(n.right));
+        if(lv!==null&&rv!==null&&rv>=0n){
+          if(n.operatorToken.kind===ts.SyntaxKind.LessThanLessThanToken&&rv<=256n)return integer(lv<<rv);
+          if(n.operatorToken.kind===ts.SyntaxKind.GreaterThanGreaterThanToken&&rv<=256n)return integer(lv>>rv);
+          if(n.operatorToken.kind===ts.SyntaxKind.AsteriskAsteriskToken&&rv<=64n){
+            const out=lv**rv;
+            if(out>=-(1n<<256n)&&out<=(1n<<256n))return integer(out);
+          }
+        }
+        reject("unsupported-binary-operator",n.operatorToken);
+      }
+      const opKind=n.operatorToken.kind;
+      if(opKind===ts.SyntaxKind.AsteriskAsteriskToken||opKind===ts.SyntaxKind.LessThanLessThanToken||
+         opKind===ts.SyntaxKind.GreaterThanGreaterThanToken||opKind===ts.SyntaxKind.AmpersandToken||
+         opKind===ts.SyntaxKind.BarToken||opKind===ts.SyntaxKind.CaretToken){
+        const lhs=next(n.left),rhs=next(n.right);
+        const constBig=e=>e?.op==="literal"&&e.type==="int"?BigInt(e.value):
+          (e?.op==="neg"&&e.args?.[0]?.op==="literal"&&e.args[0].type==="int"?-BigInt(e.args[0].value):null);
+        const lv=constBig(lhs),rv=constBig(rhs);
+        if(lv!==null&&rv!==null){
+          if(opKind===ts.SyntaxKind.AsteriskAsteriskToken&&rv>=0n&&rv<=256n)return integer(lv**rv);
+          if(opKind===ts.SyntaxKind.LessThanLessThanToken&&rv>=0n&&rv<=256n)return integer(lv<<rv);
+          if(opKind===ts.SyntaxKind.GreaterThanGreaterThanToken&&rv>=0n&&rv<=256n)return integer(lv>>rv);
+          if(opKind===ts.SyntaxKind.AmpersandToken)return integer(lv&rv);
+          if(opKind===ts.SyntaxKind.BarToken)return integer(lv|rv);
+          if(opKind===ts.SyntaxKind.CaretToken)return integer(lv^rv);
+        }
+        reject("unsupported-binary-operator",n.operatorToken);
+      }
+      const op=getBinary().get(opKind);
       if(!op)reject("unsupported-binary-operator",n.operatorToken);
       if(["lt","lte","gt","gte","eq","ne"].includes(op)){
         const tryLengthExpr=node=>{
@@ -619,7 +809,16 @@ function context(sf){
       const args=[next(n.left),next(n.right)];
       if(op==="int_div"||op==="int_rem"){
         if(args.some(a=>a.type!=="int"))reject("unsupported-binary-operator",n.operatorToken);
-        if(safeInt&&args.some(a=>a.op==="var"&&scope.jsNumberSlots?.has(a.name)))reject("unsupported-binary-operator",n.operatorToken);
+        const isExplicitBigInt=node=>{
+          let cur=node;
+          while(cur&&ts.isParenthesizedExpression(cur))cur=cur.expression;
+          if(ts.isBigIntLiteral(cur))return true;
+          if(ts.isCallExpression(cur)&&ts.isIdentifier(cur.expression)&&cur.expression.text==="BigInt")return true;
+          try{const t=bindings().getTypeAtLocation(cur);return Boolean(t&&(t.flags&ts.TypeFlags.BigIntLike));}catch{return false;}
+        };
+        if(safeInt&&!(isExplicitBigInt(n.left)&&isExplicitBigInt(n.right))&&
+           args.some(a=>a.op==="var"&&scope.jsNumberSlots?.has(a.name)))
+          reject("unsupported-binary-operator",n.operatorToken);
       }
       return operation(op==="add"&&args.every(a=>a.type==="text")?"text_concat":op,args,n);
     }
@@ -660,6 +859,30 @@ function context(sf){
                 return operation("if",[operation("lt",[x,integer(0n)],n),operation("neg",[x],n),x],n);
               }
             }else if((method==="trunc"||method==="floor"||method==="ceil"||method==="round")&&n.arguments.length===1){
+              let divArg=n.arguments[0];
+              while(ts.isParenthesizedExpression(divArg))divArg=divArg.expression;
+              if(safeInt&&method!=="round"&&ts.isBinaryExpression(divArg)&&divArg.operatorToken.kind===ts.SyntaxKind.SlashToken){
+                const a=next(divArg.left),b=next(divArg.right);
+                if(a.type==="int"&&b.type==="int"&&(method==="trunc"||a.op!=="mul")){
+                  const q=operation("int_div",[a,b],n);
+                  if(method==="trunc")return q;
+                  const r=operation("int_rem",[a,b],n);
+                  const posLitB=b.op==="literal"&&BigInt(b.value)>0n;
+                  if(method==="floor"){
+                    const adj=posLitB
+                      ?operation("lt",[r,integer(0n)],n)
+                      :operation("and",[operation("ne",[r,integer(0n)],n),
+                        operation("ne",[operation("lt",[a,integer(0n)],n),operation("lt",[b,integer(0n)],n)],n)],n);
+                    return operation("if",[adj,operation("sub",[q,integer(1n)],n),q],n);
+                  }else{
+                    const adj=posLitB
+                      ?operation("gt",[r,integer(0n)],n)
+                      :operation("and",[operation("ne",[r,integer(0n)],n),
+                        operation("eq",[operation("lt",[a,integer(0n)],n),operation("lt",[b,integer(0n)],n)],n)],n);
+                    return operation("if",[adj,operation("add",[q,integer(1n)],n),q],n);
+                  }
+                }
+              }
               const x=next(n.arguments[0]);
               if(x.type==="int")return x;
             }else if((method==="min"||method==="max")&&n.arguments.length>=1){
@@ -709,16 +932,89 @@ function context(sf){
             return operation("and",[okLen,operation("eq",[slice,arg],n)],n);
           }
         }
+        if(method==="test"&&n.arguments.length===1){
+          let reNode=n.expression.expression;
+          while(ts.isParenthesizedExpression(reNode))reNode=reNode.expression;
+          let reDecl=null;
+          if(ts.isIdentifier(reNode)){
+            const d=declaration(reNode);
+            if(d&&ts.isVariableDeclaration(d)&&captured(d)&&d.initializer&&!env.has(d)){
+              const list=d.parent;
+              if(ts.isVariableDeclarationList(list)&&(list.flags&ts.NodeFlags.BlockScoped)===ts.NodeFlags.Const){
+                reDecl=d;reNode=d.initializer;
+                while(ts.isParenthesizedExpression(reNode))reNode=reNode.expression;
+              }
+            }
+          }
+          if(ts.isRegularExpressionLiteral(reNode)){
+            const parsed=parseSimpleAnchoredRegex(reNode.text);
+            if(parsed){
+              const target=next(n.arguments[0]);
+              if(target.type==="text"){
+                if(reDecl)scope.dependencies.add(reDecl);
+                return lowerSimpleRegexTest(parsed,target,n);
+              }
+            }
+          }
+        }
+        if(method==="has"&&n.arguments.length===1){
+          let setNode=n.expression.expression;
+          let setDecl=null;
+          while(ts.isParenthesizedExpression(setNode))setNode=setNode.expression;
+          if(ts.isAsExpression(setNode)||ts.isSatisfiesExpression(setNode))setNode=setNode.expression;
+          if(ts.isIdentifier(setNode)){
+            const d=declaration(setNode);
+            if(d&&ts.isVariableDeclaration(d)&&captured(d)&&d.initializer&&!env.has(d)){
+              const list=d.parent;
+              if(ts.isVariableDeclarationList(list)&&(list.flags&ts.NodeFlags.BlockScoped)===ts.NodeFlags.Const){
+                setDecl=d;setNode=d.initializer;
+                while(ts.isParenthesizedExpression(setNode))setNode=setNode.expression;
+                if(ts.isAsExpression(setNode)||ts.isSatisfiesExpression(setNode))setNode=setNode.expression;
+              }
+            }
+          }
+          if(ts.isNewExpression(setNode)&&ts.isIdentifier(setNode.expression)&&setNode.expression.text==="Set"&&setNode.arguments?.length===1){
+            let arrNode=setNode.arguments[0];
+            while(ts.isParenthesizedExpression(arrNode))arrNode=arrNode.expression;
+            if(ts.isAsExpression(arrNode)||ts.isSatisfiesExpression(arrNode))arrNode=arrNode.expression;
+            if(ts.isArrayLiteralExpression(arrNode)&&!arrNode.elements.some(ts.isSpreadElement)){
+              const arg=next(n.arguments[0]);
+              if(["text","int","bool"].includes(arg.type)){
+                if(setDecl)scope.dependencies.add(setDecl);
+                if(arrNode.elements.length===0)return boolean(false);
+                const elVals=arrNode.elements.map(next);
+                if(elVals.every(v=>v.type===arg.type)){
+                  let acc=operation("eq",[arg,elVals[0]],n);
+                  for(let i=1;i<elVals.length;i++)acc=operation("or",[acc,operation("eq",[arg,elVals[i]],n)],n);
+                  return acc;
+                }
+              }
+            }
+          }
+        }
         if(method==="includes"&&n.arguments.length===1){
           let arrNode=n.expression.expression;
+          let arrDecl=null;
           while(ts.isParenthesizedExpression(arrNode))arrNode=arrNode.expression;
           if(ts.isAsExpression(arrNode)||ts.isSatisfiesExpression(arrNode))arrNode=arrNode.expression;
+          if(ts.isIdentifier(arrNode)){
+            const d=declaration(arrNode);
+            if(d&&ts.isVariableDeclaration(d)&&captured(d)&&d.initializer&&!env.has(d)){
+              const list=d.parent;
+              if(ts.isVariableDeclarationList(list)&&(list.flags&ts.NodeFlags.BlockScoped)===ts.NodeFlags.Const){
+                arrDecl=d;arrNode=d.initializer;
+                while(ts.isParenthesizedExpression(arrNode))arrNode=arrNode.expression;
+                if(ts.isAsExpression(arrNode)||ts.isSatisfiesExpression(arrNode))arrNode=arrNode.expression;
+              }
+            }
+          }
           if(ts.isCallExpression(arrNode)&&ts.isPropertyAccessExpression(arrNode.expression)&&
              ts.isIdentifier(arrNode.expression.expression)&&arrNode.expression.expression.text==="Object"&&
              arrNode.expression.name.text==="freeze"&&arrNode.arguments.length===1){
             arrNode=arrNode.arguments[0];
           }
           if(ts.isArrayLiteralExpression(arrNode)&&!arrNode.elements.some(ts.isSpreadElement)){
+            if(arrDecl)scope.dependencies.add(arrDecl);
             const arg=next(n.arguments[0]);
             if(["text","int","bool"].includes(arg.type)){
               if(arrNode.elements.length===0)return boolean(false);
@@ -751,6 +1047,18 @@ function context(sf){
               const lo=s0<0n?operation("sub",[tLen,integer(-s0)],n):integer(s0);
               const hi=s1===null?tLen:(s1<0n?operation("sub",[tLen,integer(-s1)],n):integer(s1));
               return operation("text_slice",[target,lo,hi],n);
+            }
+          }else{
+            const target=next(n.expression.expression);
+            if(target.type==="text"){
+              const a0=next(n.arguments[0]);
+              const a1=n.arguments.length===2?next(n.arguments[1]):null;
+              if(a0.type==="int"&&(!a1||a1.type==="int")){
+                const tLen=operation("text_len",[target],n);
+                const lo=operation("if",[operation("lt",[a0,integer(0n)],n),operation("add",[tLen,a0],n),a0],n);
+                const hi=a1?operation("if",[operation("lt",[a1,integer(0n)],n),operation("add",[tLen,a1],n),a1],n):tLen;
+                return operation("text_slice",[target,lo,hi],n);
+              }
             }
           }
         }
@@ -803,6 +1111,10 @@ function context(sf){
       if(args.some((a,i)=>a.type!==callee.parameters[i].type))
         reject("native-type-or-expression-rejected:argument projection types",n);
       scope.dependencies.add(d);
+      if(!callee.requires?.length&&!callee.recordPaths?.length&&callee.body?.op==="var"){
+        const idx=callee.parameters.findIndex(p=>p.native===callee.body.name);
+        if(idx>=0)return args[idx];
+      }
       return {op:"call",type:callee.resultType,callee:ids.get(d),args};
     }
     reject("unsupported-expression:"+ts.SyntaxKind[n.kind],n);
@@ -831,9 +1143,10 @@ function context(sf){
       return result;
     }finally{activeConstants.delete(d);}
   }
-  function lowerFunction(fn,at=fn){
+  function lowerFunction(fn,at=fn,{allowVoidValidator=false}={}){
     if(sf.parseDiagnostics.length)reject("source-parse-diagnostics",fn);
-    if(templates.has(fn))return templates.get(fn);
+    if(!allowVoidValidator&&templates.has(fn))return templates.get(fn);
+    if(allowVoidValidator&&voidValidators.has(fn))return voidValidators.get(fn);
     if(active.has(fn))reject("recursive-function-dependency",at);
     if(active.size>128)reject("translation-dependency-depth-budget",at);
     const isArrow=isTopLevelArrowDecl(fn);
@@ -901,17 +1214,83 @@ function context(sf){
         inputs.push({source:name,type:"record"});
       }
     }
-    let resultType=funcNode.type?signatureType(funcNode.type,scope):undefined;
+    let resultType=funcNode.type?(allowVoidValidator&&funcNode.type.kind===ts.SyntaxKind.VoidKeyword?undefined:signatureType(funcNode.type,scope)):undefined;
     const resultJsNumber=resultType==="int"&&isJsNumberType(funcNode.type);
     active.add(fn);
     try{
-      // Leading guard clauses (`if (bad) throw ...;`) define the admitted
-      // precondition domain as `requires !bad`, matching Python's leading
-      // `assert` extraction without weakening proofs.
+      // Leading guard clauses (`if (bad) throw ...;` or `if (bad) fail(...);`)
+      // and leading pure validator calls define the admitted precondition domain
+      // as `requires !bad`, matching Python's leading `assert` extraction without
+      // weakening proofs.
       const guardReqs=[];
       let guardsOpen=true;
-      const isSingleThrow=s=>ts.isThrowStatement(s)||
-        (ts.isBlock(s)&&s.statements.length===1&&ts.isThrowStatement(s.statements[0]));
+      const isAlwaysThrowingFn=d=>{
+        if(!d||!captured(d))return false;
+        const body=ts.isFunctionDeclaration(d)?d.body:(isTopLevelArrowDecl(d)?unwrapArrow(d.initializer)?.body:null);
+        if(!body||!ts.isBlock(body)||body.statements.length===0)return false;
+        const last=body.statements[body.statements.length-1];
+        if(!ts.isThrowStatement(last))return false;
+        for(let i=0;i<body.statements.length-1;i++){
+          const st=body.statements[i];
+          if(!ts.isVariableStatement(st)||(st.declarationList.flags&ts.NodeFlags.BlockScoped)!==ts.NodeFlags.Const)return false;
+        }
+        return true;
+      };
+      const isSingleThrow=(s,curEnv)=>{
+        if(ts.isThrowStatement(s))return true;
+        if(ts.isBlock(s)&&s.statements.length===1)return isSingleThrow(s.statements[0],curEnv);
+        const callExpr=ts.isExpressionStatement(s)?s.expression:(ts.isReturnStatement(s)?s.expression:null);
+        if(callExpr&&ts.isCallExpression(callExpr)&&ts.isIdentifier(callExpr.expression)&&!callExpr.questionDotToken){
+          const sym=resolvedSymbol(callExpr.expression,scope);
+          const decls=sym?.declarations;
+          if(decls?.length===1&&!curEnv.has(decls[0])&&isAlwaysThrowingFn(decls[0])){
+            scope.dependencies.add(decls[0]);
+            return true;
+          }
+        }
+        return false;
+      };
+      const hoistValidatorCall=(callNode,curEnv)=>{
+        if(!ts.isIdentifier(callNode.expression)||callNode.questionDotToken||callNode.typeArguments?.length)return false;
+        const sym=resolvedSymbol(callNode.expression,scope);
+        const decls=sym?.declarations;
+        if(decls?.length!==1||!captured(decls[0])||!ids.has(decls[0])||curEnv.has(decls[0]))return false;
+        const d=decls[0];
+        if(d===fn||active.has(d))return false;
+        const owner=context(d.getSourceFile());
+        let callee=null;
+        try{
+          owner.stableModuleBinding(d,callNode);
+          callee=owner.lowerFunction(d,callNode);
+          if(!callee?.requires?.length)return false;
+        }catch{
+          try{
+            callee=owner.lowerVoidValidator(d,callNode);
+          }catch{return false;}
+        }
+        if(!callee?.requires?.length)return false;
+        const values=callNode.arguments.map(a=>expression(a,curEnv,scope));
+        while(values.length<callee.inputs.length&&callee.inputs[values.length]?.defaultExpr){
+          values.push(callee.inputs[values.length].defaultExpr);
+        }
+        if(values.length!==callee.inputs.length||values.some((a,i)=>a.type!==callee.inputs[i].type))return false;
+        for(const p of callee.recordPaths)
+          if(accessPath(values[p.sourceIndex],p.path,scope,callNode).type!=="record")return false;
+        const args=callee.parameters.map(p=>accessPath(values[p.sourceIndex],p.path??[],scope,callNode));
+        if(args.some((a,i)=>a.type!==callee.parameters[i].type))return false;
+        const paramMap=new Map(callee.parameters.map((p,i)=>[p.native,args[i]]));
+        const substReqs=mapNativeExpressionGraph(callee.requires,(e,ch)=>
+          e.op==="var"?(paramMap.get(e.name)??e):ch?{...e,args:ch}:e);
+        if(substReqs.some(r=>{
+          let hasCall=false;
+          mapNativeExpressionGraph([r],e=>{if(e.op==="call")hasCall=true;return e;});
+          return hasCall;
+        }))return false;
+        for(const r of substReqs)guardReqs.push(r);
+        scope.dependencies.add(d);
+        for(const dep of callee.dependencies??[])scope.dependencies.add(dep);
+        return true;
+      };
       // Analyze forward so block scope and temporal dead zones follow the
       // original source. Compose the resulting return graph backwards.
       // Each local initializer has one typed DAG root, not substituted text.
@@ -927,9 +1306,10 @@ function context(sf){
           }
         }
         const branch=(s,e,m)=>ts.isBlock(s)?block(s.statements,e,m,depth+1):block([s],e,m,depth+1);
-        for(const n of statements){
+        for(let stmtIdx=0;stmtIdx<statements.length;stmtIdx++){
+          const n=statements[stmtIdx];
           scope.work(n);
-          if(depth===0&&guardsOpen&&ts.isIfStatement(n)&&!n.elseStatement&&isSingleThrow(n.thenStatement)){
+          if(depth===0&&guardsOpen&&ts.isIfStatement(n)&&!n.elseStatement&&isSingleThrow(n.thenStatement,env)){
             const rawCond=expression(n.expression,env,scope);
             const condition=rawCond.type==="text"
               ?operation("ne",[operation("text_len",[rawCond],n.expression),integer(0n)],n.expression)
@@ -943,6 +1323,21 @@ function context(sf){
             }
             guardReqs.push(operation("not",[condition],n));
             continue;
+          }
+          if(depth===0&&guardsOpen&&ts.isExpressionStatement(n)&&ts.isCallExpression(n.expression)&&hoistValidatorCall(n.expression,env)){
+            continue;
+          }
+          if(depth===0&&stmtIdx===statements.length-1&&!alwaysReturns&&records.length>0&&isSingleThrow(n,env)){
+            const allGuardReturns=records.every(r=>r.kind==="if"&&r.no.length===0&&returns(r.yes,null)!==null);
+            if(allGuardReturns){
+              let dom=records[0].condition;
+              for(let k=1;k<records.length;k++)dom=operation("or",[dom,records[k].condition],n);
+              guardReqs.push(dom);
+              const lastRec=records[records.length-1];
+              records[records.length-1]={kind:"block",body:lastRec.yes,node:lastRec.node};
+              alwaysReturns=true;
+              continue;
+            }
           }
           if(!ts.isVariableStatement(n))guardsOpen=false;
           if(ts.isVariableStatement(n)){
@@ -1081,8 +1476,24 @@ function context(sf){
       }
       let body;
       if(ts.isBlock(funcNode.body)){
-        body=returns(block(funcNode.body.statements,env).records,null);
-        if(body===null)reject("not-all-paths-return",fn);
+        const blk=block(funcNode.body.statements,env);
+        body=returns(blk.records,null);
+        if(body===null){
+          if(allowVoidValidator&&blk.records.length===0&&guardReqs.length>0){
+            const slots=[...scope.projections.values()].sort((a,b)=>
+              a.sourceIndex-b.sourceIndex||comparePath(a.path,b.path));
+            const names=new Map(slots.map((p,i)=>[p.native,"p"+i]));
+            const parameters=slots.map(p=>({...p,native:names.get(p.native),source:inputs[p.sourceIndex].source}));
+            const canonicalRequires=mapNativeExpressionGraph(guardReqs,(e,args)=>
+              e.op==="var"?{...e,name:names.get(e.name)}:args?{...e,args}:e);
+            const recordPaths=[...scope.recordPaths.values()].sort((a,b)=>
+              a.sourceIndex-b.sourceIndex||comparePath(a.path,b.path));
+            const vres={inputs,parameters,recordPaths,requires:canonicalRequires,dependencies:scope.dependencies};
+            voidValidators.set(fn,vres);
+            return vres;
+          }
+          reject("not-all-paths-return",fn);
+        }
       }else{
         const val=expression(funcNode.body,env,scope);
         if(val.type==="record")reject("record-result-not-modeled",funcNode.body);
@@ -1147,7 +1558,7 @@ function context(sf){
     let expandedNodes=0;
     for(let i=0;i<order.length;i++){
       const d=order[i],t=templates.get(d);
-      const seen=new Set(),stack=[t.body];
+      const seen=new Set(),stack=[t.body,...(t.requires??[])];
       while(stack.length){
         const e=stack.pop();
         if(seen.has(e))continue;
@@ -1184,7 +1595,8 @@ function context(sf){
     return {program,parameters,...(structured?{inputParameters}:{}),
       resultType:entry.resultType,...(entry.resultJsNumber?{resultJsNumber:true}:{}),declarations,sourceDependencies,closureHash,...(sourceFiles?{sourceFiles}:{})};
   }
-  const result={index,lower,lowerFunction,lowerConstant,stableModuleBinding,
+  const lowerVoidValidator=(fn,at)=>lowerFunction(fn,at,{allowVoidValidator:true});
+  const result={index,lower,lowerFunction,lowerVoidValidator,lowerConstant,stableModuleBinding,
     resolveRuntime:node=>resolvedSymbol(node)?.declarations?.[0]};contexts.set(sf,result);return result;
 }
 export function lowerTypeScriptClosure(sf,fn){return context(sf).lower(fn);}
