@@ -1366,6 +1366,72 @@ function context(sf){
       if(op==="not"&&inner.type==="int")return operation("eq",[inner,integer(0n)],n);
       return operation(op,[inner],n);
     }
+    const ensureItoa16Helper=()=>{
+      const id="syn_itoa16";
+      if(!byId.has(id)){
+        const keyObj={synthetic:true,id};
+        const pAcc=variable("p0","text"),pIdx=variable("p1","int"),pAbs=variable("p2","int");
+        let powExpr=integer(1n);
+        for(let k=1;k<=15;k++){
+          const idxVal=integer(BigInt(15-k));
+          powExpr=operation("if",[operation("eq",[pIdx,idxVal],n),integer(10n**BigInt(k)),powExpr],n);
+        }
+        const q=operation("int_div",[pAbs,powExpr],n);
+        const d=operation("int_rem",[q,integer(10n)],n);
+        const ch=operation("text_slice",[text("0123456789"),d,operation("add",[d,integer(1n)],n)],n);
+        const body=operation("if",[operation("eq",[q,integer(0n)],n),pAcc,operation("text_concat",[pAcc,ch],n)],n);
+        byId.set(id,keyObj);
+        templates.set(keyObj,{
+          inputs:[],
+          parameters:[{source:"acc",native:"p0",type:"text"},{source:"i",native:"p1",type:"int"},{source:"absN",native:"p2",type:"int"}],
+          recordPaths:[],resultType:"text",resultJsNumber:false,body,dependencies:new Set(),
+        });
+      }
+      return id;
+    };
+    const jsIntToText=(expr,radix,node)=>{
+      if(expr.op==="literal"&&expr.type==="int"){
+        return text(BigInt(expr.value).toString(radix));
+      }
+      if(radix===10&&safeInt&&expr.op==="var"&&scope.jsNumberSlots?.has(expr.name)){
+        const id=ensureItoa16Helper();
+        const isNeg=operation("lt",[expr,integer(0n)],node);
+        const absN=operation("if",[isNeg,operation("sub",[integer(0n),expr],node),expr],node);
+        const digits={op:"iterate",type:"text",callee:id,args:[integer(16n),text(""),absN]};
+        const nonZero=operation("if",[isNeg,operation("text_concat",[text("-"),digits],node),digits],node);
+        return operation("if",[operation("eq",[expr,integer(0n)],node),text("0"),nonZero],node);
+      }
+      const base=BigInt(radix);
+      const maxDigits=radix===16?64:78;
+      const digitsAlphabet=radix===16?"0123456789abcdef":"0123456789";
+      const helId=radix===16?"syn_itoa_r16_64":"syn_itoa_r10_78";
+      if(!byId.has(helId)){
+        const keyObj={synthetic:true,id:helId};
+        const pAcc=variable("p0","text"),pIdx=variable("p1","int"),pAbs=variable("p2","int");
+        const buildPow=(lo,hi)=>{
+          if(lo===hi)return integer(base**BigInt(maxDigits-1-lo));
+          const mid=(lo+hi)>>1;
+          return operation("if",[operation("lte",[pIdx,integer(BigInt(mid))],node),buildPow(lo,mid),buildPow(mid+1,hi)],node);
+        };
+        const powExpr=buildPow(0,maxDigits-1);
+        const q=operation("int_div",[pAbs,powExpr],node);
+        const d=operation("int_rem",[q,integer(base)],node);
+        const ch=operation("text_slice",[text(digitsAlphabet),d,operation("add",[d,integer(1n)],node)],node);
+        const body=operation("if",[operation("eq",[q,integer(0n)],node),pAcc,operation("text_concat",[pAcc,ch],node)],node);
+        byId.set(helId,keyObj);
+        templates.set(keyObj,{
+          inputs:[],
+          parameters:[{source:"acc",native:"p0",type:"text"},{source:"i",native:"p1",type:"int"},{source:"absN",native:"p2",type:"int"}],
+          recordPaths:[],resultType:"text",resultJsNumber:false,body,dependencies:new Set(),
+        });
+      }
+      const isNeg=operation("lt",[expr,integer(0n)],node);
+      const absN=operation("if",[isNeg,operation("sub",[integer(0n),expr],node),expr],node);
+      const digits={op:"iterate",type:"text",callee:helId,args:[integer(BigInt(maxDigits)),text(""),absN]};
+      const nonZero=operation("if",[isNeg,operation("text_concat",[text("-"),digits],node),digits],node);
+      return operation("if",[operation("eq",[expr,integer(0n)],node),text("0"),nonZero],node);
+    };
+    const jsSafeIntToText=(expr,node)=>jsIntToText(expr,10,node);
     if(ts.isBinaryExpression(n)){
       if(n.operatorToken.kind===ts.SyntaxKind.QuestionQuestionToken){
         // Wave 29: exact Object.freeze({...})[s.trim().toUpperCase()] ?? defaultInt for uppercase-ASCII maps
@@ -1849,7 +1915,16 @@ function context(sf){
         const cmp=operation("if",[operation("ne",[prefixCmp,integer(0n)],n),prefixCmp,lenCmp],n);
         return operation(op,[cmp,integer(0n)],n);
       }
-      return operation(op==="add"&&args.every(a=>a.type==="text")?"text_concat":op,args,n);
+      if(op==="add"&&(args[0].type==="text"||args[1].type==="text")){
+        if(args.every(a=>a.type==="text"))return operation("text_concat",args,n);
+        // Wave 37: exact ECMAScript ToString coercion for text + int / int + text.
+        if(args.every(a=>a.type==="text"||a.type==="int")){
+          const lTxt=args[0].type==="int"?jsSafeIntToText(args[0],n.left):args[0];
+          const rTxt=args[1].type==="int"?jsSafeIntToText(args[1],n.right):args[1];
+          return operation("text_concat",[lTxt,rTxt],n);
+        }
+      }
+      return operation(op,args,n);
     }
     if(ts.isConditionalExpression(n)){
       // Wave 28: m ? m[1] : fallback for /O([^C]*)C/.exec(str)
@@ -1902,72 +1977,6 @@ function context(sf){
           :rawCond;
       return operation("if",[cond,next(n.whenTrue),next(n.whenFalse)],n);
     }
-    const ensureItoa16Helper=()=>{
-      const id="syn_itoa16";
-      if(!byId.has(id)){
-        const keyObj={synthetic:true,id};
-        const pAcc=variable("p0","text"),pIdx=variable("p1","int"),pAbs=variable("p2","int");
-        let powExpr=integer(1n);
-        for(let k=1;k<=15;k++){
-          const idxVal=integer(BigInt(15-k));
-          powExpr=operation("if",[operation("eq",[pIdx,idxVal],n),integer(10n**BigInt(k)),powExpr],n);
-        }
-        const q=operation("int_div",[pAbs,powExpr],n);
-        const d=operation("int_rem",[q,integer(10n)],n);
-        const ch=operation("text_slice",[text("0123456789"),d,operation("add",[d,integer(1n)],n)],n);
-        const body=operation("if",[operation("eq",[q,integer(0n)],n),pAcc,operation("text_concat",[pAcc,ch],n)],n);
-        byId.set(id,keyObj);
-        templates.set(keyObj,{
-          inputs:[],
-          parameters:[{source:"acc",native:"p0",type:"text"},{source:"i",native:"p1",type:"int"},{source:"absN",native:"p2",type:"int"}],
-          recordPaths:[],resultType:"text",resultJsNumber:false,body,dependencies:new Set(),
-        });
-      }
-      return id;
-    };
-    const jsIntToText=(expr,radix,node)=>{
-      if(expr.op==="literal"&&expr.type==="int"){
-        return text(BigInt(expr.value).toString(radix));
-      }
-      if(radix===10&&safeInt&&expr.op==="var"&&scope.jsNumberSlots?.has(expr.name)){
-        const id=ensureItoa16Helper();
-        const isNeg=operation("lt",[expr,integer(0n)],node);
-        const absN=operation("if",[isNeg,operation("sub",[integer(0n),expr],node),expr],node);
-        const digits={op:"iterate",type:"text",callee:id,args:[integer(16n),text(""),absN]};
-        const nonZero=operation("if",[isNeg,operation("text_concat",[text("-"),digits],node),digits],node);
-        return operation("if",[operation("eq",[expr,integer(0n)],node),text("0"),nonZero],node);
-      }
-      const base=BigInt(radix);
-      const maxDigits=radix===16?64:78;
-      const digitsAlphabet=radix===16?"0123456789abcdef":"0123456789";
-      const helId=radix===16?"syn_itoa_r16_64":"syn_itoa_r10_78";
-      if(!byId.has(helId)){
-        const keyObj={synthetic:true,id:helId};
-        const pAcc=variable("p0","text"),pIdx=variable("p1","int"),pAbs=variable("p2","int");
-        const buildPow=(lo,hi)=>{
-          if(lo===hi)return integer(base**BigInt(maxDigits-1-lo));
-          const mid=(lo+hi)>>1;
-          return operation("if",[operation("lte",[pIdx,integer(BigInt(mid))],node),buildPow(lo,mid),buildPow(mid+1,hi)],node);
-        };
-        const powExpr=buildPow(0,maxDigits-1);
-        const q=operation("int_div",[pAbs,powExpr],node);
-        const d=operation("int_rem",[q,integer(base)],node);
-        const ch=operation("text_slice",[text(digitsAlphabet),d,operation("add",[d,integer(1n)],node)],node);
-        const body=operation("if",[operation("eq",[q,integer(0n)],node),pAcc,operation("text_concat",[pAcc,ch],node)],node);
-        byId.set(helId,keyObj);
-        templates.set(keyObj,{
-          inputs:[],
-          parameters:[{source:"acc",native:"p0",type:"text"},{source:"i",native:"p1",type:"int"},{source:"absN",native:"p2",type:"int"}],
-          recordPaths:[],resultType:"text",resultJsNumber:false,body,dependencies:new Set(),
-        });
-      }
-      const isNeg=operation("lt",[expr,integer(0n)],node);
-      const absN=operation("if",[isNeg,operation("sub",[integer(0n),expr],node),expr],node);
-      const digits={op:"iterate",type:"text",callee:helId,args:[integer(BigInt(maxDigits)),text(""),absN]};
-      const nonZero=operation("if",[isNeg,operation("text_concat",[text("-"),digits],node),digits],node);
-      return operation("if",[operation("eq",[expr,integer(0n)],node),text("0"),nonZero],node);
-    };
-    const jsSafeIntToText=(expr,node)=>jsIntToText(expr,10,node);
     if(ts.isTemplateExpression(n)){
       let value=text(n.head.text);
       for(const span of n.templateSpans){
