@@ -26,27 +26,27 @@ build_generation() {
   GS_SELFHOST_GEN_DIR="$input_gen_dir" "$COMPILE" \
     "$SELFHOST_DIR/source-inventory-builder.gs" \
     "$out_gen_dir/native-source-inventory-builder-linux.elf" \
-    --ordinal -1 --regions 2 --scalars 2 --geo 262144,131072,0 --region-result --zero-owned
+    --ordinal -1 --regions 2 --scalars 2 --geo 524288,262144,0 --region-result --zero-owned
 
   GS_SELFHOST_GEN_DIR="$input_gen_dir" "$COMPILE" \
     "$SELFHOST_DIR/source-inventory-resolver.gs" \
     "$out_gen_dir/native-source-inventory-resolver-linux.elf" \
-    --ordinal -1 --regions 2 --scalars 3 --geo 262144,131072,0 --region-result --zero-owned
+    --ordinal -1 --regions 2 --scalars 3 --geo 524288,262144,0 --region-result --zero-owned
 
   GS_SELFHOST_GEN_DIR="$input_gen_dir" "$COMPILE" \
     "$SELFHOST_DIR/record-projector.gs" \
     "$out_gen_dir/native-record-projector-linux.elf" \
-    --ordinal -1 --regions 2 --scalars 0 --geo 262144,196608,0 --region-result --zero-owned
+    --ordinal -1 --regions 2 --scalars 0 --geo 1048576,480000,0 --region-result --zero-owned
 
   GS_SELFHOST_GEN_DIR="$input_gen_dir" "$COMPILE" \
     "$SELFHOST_DIR/record-emitter.gs" \
     "$out_gen_dir/native-record-emitter-linux.elf" \
-    --ordinal -1 --regions 2 --scalars 0 --geo 524288,262144,0 --region-result --zero-owned
+    --ordinal -1 --regions 2 --scalars 0 --geo 2097152,1048576,0 --region-result --zero-owned
 
   GS_SELFHOST_GEN_DIR="$input_gen_dir" "$COMPILE" \
     "$SELFHOST_DIR/record-elf-linker.gs" \
     "$out_gen_dir/native-record-elf-linker-linux.elf" \
-    --ordinal -1 --regions 2 --scalars 0 --geo 524288,458760,0 --region-result --zero-owned
+    --ordinal -1 --regions 2 --scalars 0 --geo 2097152,1835016,0 --region-result --zero-owned
 
   echo "[$gen_name] built 5/5 native ELFs"
 }

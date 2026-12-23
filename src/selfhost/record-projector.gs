@@ -19,19 +19,19 @@ fn tf_region(g:ints,f:int,id:int) -> int =
 fn tf_find(old:int,i:int,g:ints,name:int) -> int =
   tf_f(g,i+1,0)==name ? (old==0 ? i+1 : -1) : old;
 fn tf_row(i:int) -> int = 11008+5*i;
-fn tf_pc(s:ints) -> int = 251904+5*(tf_g(s,1)-1);
-fn tf_label(i:int) -> int = 1200+i;
+fn tf_pc(s:ints) -> int = 1038336+5*(tf_g(s,1)-1);
+fn tf_label(i:int) -> int = 1011008+i;
 fn tf_label_now(s:ints,id:int) -> ints
  ensures ints_len(result)==ints_len(s)
- = id<1 || id>9800 ? ints_set(s,0,0) : ints_set(s,tf_label(id),tf_g(s,2));
+ = id<1 || id>27000 ? ints_set(s,0,0) : ints_set(s,tf_label(id),tf_g(s,2));
 fn tf_tok(s:ints,op:int,a:int,b:int,c:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = let i=tf_g(s,2),p=tf_row(i),f=tf_g(s,3) in
-   i<0 || i>=48000 || f<1 || f>256 ? ints_set(s,0,0) :
+   i<0 || i>=200000 || f<1 || f>256 ? ints_set(s,0,0) :
    ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s,p,op),p+1,a),p+2,b),p+3,c),p+4,f-1),2,i+1);
 fn tf_job(s:ints,k:int,a:int,b:int,c:int,d:int) -> ints
  ensures ints_len(result)==ints_len(s)
- = let z=tf_g(s,1),p=251904+5*z in z<0 || z>=2048 ? ints_set(s,0,0) :
+ = let z=tf_g(s,1),p=1038336+5*z in z<0 || z>=2048 ? ints_set(s,0,0) :
    ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s,p,k),p+1,a),p+2,b),p+3,c),p+4,d),1,z+1);
 fn tf_node(s:ints,id:int) -> ints
  ensures ints_len(result)==ints_len(s)
@@ -171,7 +171,7 @@ fn tf_gate_loan(s:ints,i:int,g:ints,f:int) -> ints
 fn tf_gate(s:ints,f:int,g:ints) -> ints
  ensures ints_len(result)==ints_len(s)
  = let owner=tf_g(g,5),a=tf_g(g,6),b=tf_g(g,7),extent=tf_g(g,8),t=320+f in
-   owner<1 || owner>1048576 || a<0 || a>1048576 || b<0 || b>524288 || extent!=4*(owner+a+b) ?
+   owner<1 || owner>2097152 || a<0 || a>2097152 || b<0 || b>524288 || extent!=4*(owner+a+b) ?
      ints_set(s,0,0) :
    tf_tok(tf_tok(tf_tok(tf_tok(iterate(tf_gate_loan,tf_f(g,f,2),s,g,f),304,0,0,0),66,extent,0,0),85,0,0,0),13,0,0,t);
 // Public record vectors group region descriptors before scalar parameters.
@@ -270,7 +270,7 @@ ensures ints_len(result)==ints_len(s)
 = let ok=tf_g(s,5)==1,cnt=tf_g(s,7),dag=forced || (!own && ok && np+cnt<=1024) in
   forced && !ok ? ints_set(s,0,0) :
   dag ? tf_done(tp_root(pub ? tf_public_normalize(tf_gate(tf_tok(s,pub ? 307 : 302,np,cnt,0),f,g),g,f,np) : tf_tok(s,pub ? 307 : 302,np,cnt,0),g,root,np),own,f) :
-  tf_done(iterate(tf_tick,32768,tf_node(pub ? tf_public_normalize(tf_gate(tf_tok(s,pub ? 307 : 302,np,20,0),f,g),g,f,np) : tf_tok(s,pub ? 307 : 302,np,20,0),root),g),own,f);
+  tf_done(iterate(tf_tick,131072,tf_node(pub ? tf_public_normalize(tf_gate(tf_tok(s,pub ? 307 : 302,np,20,0),f,g),g,f,np) : tf_tok(s,pub ? 307 : 302,np,20,0),root),g),own,f);
 fn tf_prep(s:ints,g:ints,f:int,root:int,np:int,pub:bool,own:bool,forced:bool) -> ints
 ensures ints_len(result)==ints_len(s)
 = let lo=root>512 ? root-511 : 1,span=root-lo+1 in
@@ -298,6 +298,6 @@ fn tf_finish(s:ints,entry:int,n:int) -> ints
 fn gs_lower_owned_layout_source(s:ints,g:ints) -> ints
  ensures ints_len(result)==ints_len(s)
  = let n=tf_g(g,1),f=tf_g(g,2),e=tf_g(g,3) in
-   ints_len(s)!=262144 || tf_g(g,0)!=61101 || n<1 || n>7000 || f<1 || f>256 || e!=f ||
-   ints_len(g)!=196608 || 9+26*n+44*f>ints_len(g) ? s :
+   ints_len(s)!=1048576 || tf_g(g,0)!=61101 || n<1 || n>18000 || f<1 || f>256 || e!=f ||
+   ints_len(g)!=480000 || 9+26*n+44*f>ints_len(g) ? s :
    tf_finish(iterate(tf_function,f,ints_set(ints_set(ints_set(ints_set(ints_set(s,0,1),1,0),2,0),3,0),4,1000),g),e,f);

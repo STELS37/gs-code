@@ -130,10 +130,11 @@ fn el_map(s:ints) -> ints =
      s4=el_rel(el_b5(el_b5(s3,0,0,0,15,5),72,133,192,15,136),2) in
  el_b3(s4,73,137,197);
 
-fn el_copy_byte(s:ints,i:int,g:ints,base:int) -> ints =
- ints_set(s,base+i,el_g(g,8+i));
-fn el_copy_byte_hi(s:ints,i:int,g:ints,base:int) -> ints =
- ints_set(s,base+262144+i,el_g(g,262152+i));
+fn el_copy_byte(s:ints,i:int,g:ints,base:int,off:int) -> ints =
+ ints_set(s,base+off+i,el_g(g,8+off+i));
+fn el_copy_seg(s:ints,g:ints,base:int,nb:int,off:int) -> ints =
+ let rem=nb-off,n=rem<=0?0:rem>262144?262144:rem in
+ n==0?s:iterate(el_copy_byte,n,s,g,base,off);
 
 fn el_patch_one(s:ints,i:int) -> ints =
  let pos=el_g(s,16+2*i),lbl=el_g(s,17+2*i),target=el_g(s,6+lbl) in
@@ -168,9 +169,13 @@ fn el_emit_mid(s:ints,hdr:int,zo:int,resSca:int) -> ints =
 fn el_emit_tail(s:ints,g:ints,nb:int,eoff:int) -> ints =
  let koff=el_g(s,4),
      s18=ints_set(s,9,koff+eoff),
-     nlo=nb>262144?262144:nb,
-    nhi=nb>262144?nb-262144:0,
-    s19=iterate(el_copy_byte_hi,nhi,iterate(el_copy_byte,nlo,s18,g,64+koff),g,64+koff),
+     s19a=el_copy_seg(s18,g,64+koff,nb,0),
+     s19b=el_copy_seg(s19a,g,64+koff,nb,262144),
+     s19c=el_copy_seg(s19b,g,64+koff,nb,524288),
+     s19d=el_copy_seg(s19c,g,64+koff,nb,786432),
+     s19e=el_copy_seg(s19d,g,64+koff,nb,1048576),
+     s19f=el_copy_seg(s19e,g,64+koff,nb,1310720),
+     s19=el_copy_seg(s19f,g,64+koff,nb,1572864),
      tot=koff+nb,
      s20=ints_set(s19,4,tot),
      s21=iterate(el_patch_one,el_g(s,5),s20),
@@ -188,8 +193,8 @@ fn el_emit_body(s:ints,g:ints) -> ints =
 fn gs_link_record_elf(s:ints,g:ints) -> ints =
  let nb=el_g(g,1),eoff=el_g(g,2),reg=el_g(g,3),sca=el_g(g,4),
      bmask=el_g(g,5),flags=el_g(g,6) in
- ints_len(s)!=524288||ints_len(g)<9||ints_len(g)>458760||
- el_g(g,0)!=92001||nb<1||8+nb>ints_len(g)||nb>458752||
+ ints_len(s)!=2097152||ints_len(g)<9||ints_len(g)>1835016||
+ el_g(g,0)!=92001||nb<1||8+nb>ints_len(g)||nb>1835008||
  eoff<0||eoff>=nb||reg<1||reg>3||sca<0||sca>11||
  bmask<0||bmask>2047||flags<0||flags>7||el_g(g,7)!=0 ?
  ints_set(s,0,0) : el_emit_body(s,g);

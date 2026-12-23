@@ -106,7 +106,7 @@ read_i32() {
 # Stage 1: native-source-inventory-builder-linux.elf
 SRC_LEN="$(wc -c < "$SRC" | tr -d ' ')"
 {
-  u64le 262144
+  u64le 524288
   u64le "$SRC_LEN"
   u64le "$SRC_LEN"
   u64le "$ORDINAL"
@@ -124,7 +124,7 @@ dd if="$WORK/s1.out" of="$WORK/inv.s32" bs=4 skip=2048 count="$S1_LEN" status=no
 
 # Stage 2: native-source-inventory-resolver-linux.elf
 {
-  u64le 262144
+  u64le 524288
   u64le "$S1_LEN"
   u64le "$GEO0"
   u64le "$GEO1"
@@ -135,17 +135,17 @@ dd if="$WORK/s1.out" of="$WORK/inv.s32" bs=4 skip=2048 count="$S1_LEN" status=no
 env -i "$RESOLVER" < "$WORK/s2.in" > "$WORK/s2.out"
 S2_STATUS="$(read_i32 "$WORK/s2.out" 0)"
 S2_LEN="$(read_i32 "$WORK/s2.out" 1)"
-if [ "$S2_STATUS" != "1" ] || [ "$S2_LEN" -le 0 ] || [ "$S2_LEN" -gt 196608 ]; then
+if [ "$S2_STATUS" != "1" ] || [ "$S2_LEN" -le 0 ] || [ "$S2_LEN" -gt 480000 ]; then
   echo "Stage 2 (resolver) failed: status=$S2_STATUS len=$S2_LEN" >&2
   exit 1
 fi
 
 # Stage 3: native-record-projector-linux.elf
 {
-  u64le 262144
-  u64le 196608
+  u64le 1048576
+  u64le 480000
   dd if="$WORK/s2.out" bs=4 skip=2048 count="$S2_LEN" status=none
-  dd if=/dev/zero bs=4 count=$(( 196608 - S2_LEN )) status=none
+  dd if=/dev/zero bs=4 count=$(( 480000 - S2_LEN )) status=none
 } > "$WORK/s3.in"
 
 env -i "$PROJECTOR" < "$WORK/s3.in" > "$WORK/s3.out"
@@ -163,7 +163,7 @@ cat "$WORK/ir.s32" "$ATLAS" > "$WORK/loan.s32"
 LOAN_BYTES="$(wc -c < "$WORK/loan.s32" | tr -d ' ')"
 LOAN_WORDS=$(( LOAN_BYTES / 4 ))
 {
-  u64le 524288
+  u64le 2097152
   u64le "$LOAN_WORDS"
   cat "$WORK/loan.s32"
 } > "$WORK/s4.in"
@@ -177,13 +177,13 @@ if [ "$S4_STATUS" != "1" ] || [ "$S4_OK" != "1" ] || [ "$S4_LEN" -le 0 ]; then
   echo "Stage 4 (emitter) failed: status=$S4_STATUS ok=$S4_OK len=$S4_LEN" >&2
   exit 1
 fi
-dd if="$WORK/s4.out" of="$WORK/machine.s32" bs=4 skip=65536 count="$S4_LEN" status=none
+dd if="$WORK/s4.out" of="$WORK/machine.s32" bs=4 skip=262144 count="$S4_LEN" status=none
 
 # Stage 5: native-record-elf-linker-linux.elf
 FLAGS=$(( (ZERO_OWNED * 1) + (RESULT_SCALAR * 2) + (ISOLATE * 4) ))
 PAYLOAD_WORDS=$(( 8 + S4_LEN ))
 {
-  u64le 524288
+  u64le 2097152
   u64le "$PAYLOAD_WORDS"
   i32le 92001
   i32le "$S4_LEN"
