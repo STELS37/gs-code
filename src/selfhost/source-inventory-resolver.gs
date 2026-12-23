@@ -61,8 +61,8 @@ fn dc_row(s:ints,j:int,g:ints,p:int) -> ints = dc_g(s,5)!=1?s:
  t==40 ? (dc_g(g,row+1)<0||dc_g(g,row+2)<0||dc_g(g,row+1)+dc_g(g,row+2)>dc_g(g,7) ? dc_bad(s):ints_set(ints_set(dc_base(s,loc,n,out,op,5),out+3,dc_g(g,row+1)),out+6,dc_g(g,row+2))) :
  t==41 ? (let ty=dc_type(dc_g(g,row+4))!=0?dc_type(dc_g(g,row+4)):dc_type(dc_g(g,row+1)) in ty==0 ? dc_bad(s):ints_set(dc_base(s,loc,n,out,op,ty),out+3,dc_g(g,row+1))) :
  t==30 ? (dc_g(g,row+1)<0||dc_g(g,row+1)>4096 ? dc_bad(s):ints_set(ints_set(dc_base(s,loc,n,out,30,6),out+3,dc_g(g,row+1)),out+4,loc)) :
-t==42 ? (dc_g(g,row+1)<0||dc_g(g,row+1)>4096 ? dc_bad(s):ints_set(ints_set(dc_base(s,loc,n,out,op,3),out+3,dc_g(g,row+1)),out+4,loc)) :
- t==43 ? (let la=dc_ints_len(s,dc_g(g,row+1)),lb=dc_ints_len(s,dc_g(g,row+2)) in la<1||lb<1||la+lb>1024 ? dc_bad(s):ints_set(ints_set(dc_base(s,loc,n,out,42,3),out+3,la+lb),out+4,loc)) :
+t==42 ? (dc_g(g,row+1)<0||dc_g(g,row+1)>4096 ? dc_bad(s):ints_set(ints_set(ints_set(dc_base(s,loc,n,out,op,3),out+3,dc_g(g,row+1)),out+4,loc),out+7,dc_g(g,row+1)==1&&dc_g(g,row+2)>0?dc_g(s,880000+dc_g(g,row+2)):0)) :
+ t==43 ? (let na=dc_g(s,880000+dc_g(g,row+1)),nb=dc_g(s,880000+dc_g(g,row+2)),ha=na>0?dc_head(na):0,hb=nb>0?dc_head(nb):0,la=dc_ints_len(s,dc_g(g,row+1)),lb=dc_ints_len(s,dc_g(g,row+2)) in la>=1&&lb>=1&&la+lb<=1024 ? ints_set(ints_set(dc_base(s,loc,n,out,42,3),out+3,la+lb),out+4,loc) : na>0&&dc_g(s,ha)==1&&dc_g(s,ha+1)==3&&lb==1&&nb>0&&dc_g(s,hb)==42&&dc_g(s,hb+7)>0 ? ints_set(ints_set(ints_set(ints_set(dc_base(s,loc,n,out,42,3),out+3,1),out+4,loc),out+7,na),out+8,dc_g(s,hb+7)) : dc_bad(s)) :
  t==17||t==18 ? ints_set(dc_base(s,loc,n,out,op,2),out+3,t==18?1:0):
  dc_regular(s,g,row,loc,op,n);
 fn dc_dup(a:int,k:int,g:ints,p:int,id:int) -> int = dc_name(g,p,k)==id ? 1 : a;

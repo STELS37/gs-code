@@ -260,7 +260,7 @@ fn ib_emit_call(s:ints,ck:int,callee:int,argc:int) -> ints =
   let vsp=ib_g(s,14),vb=333000+vsp-argc,oc=ib_g(s,8) in
   vsp<argc||argc<1 ? ib_fail(s) :
   ck==15 ? ib_row_alloc(ints_set(s,14,vsp-argc),30,argc,0,0,0) :
-  ck==21 ? ib_row_alloc(ints_set(s,14,vsp-argc),42,argc,0,0,0) :
+  ck==21 ? ib_row_alloc(ints_set(s,14,vsp-argc),42,argc,argc==1?ib_g(s,vb):0,0,0) :
   ck==29 ? (argc!=2 ? ib_fail(s) : ib_row_alloc(ints_set(s,14,vsp-2),43,ib_g(s,vb),ib_g(s,vb+1),0,0)) :
   argc>18 ? ib_fail(s) :
   ck==2 ? (argc!=1 ? ib_fail(s) : ib_row_alloc(ints_set(s,14,vsp-1),25,ib_g(s,vb),0,0,0)) :

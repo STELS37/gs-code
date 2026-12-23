@@ -108,7 +108,7 @@ fn tf_spill_capture(s:ints,i:int,g:ints,node:int,n:int,k:int) -> ints
 fn tf_load_capture(s:ints,i:int,g:ints,node:int,k:int,f:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = let id=tf_n(g,node,8+i),ty=tf_n(g,id,1),p=tf_region(g,f,id),owned=tf_n(g,node,1)==3 in
-   ty==3 ? (p<0 || owned && p<2 ? ints_set(s,0,0) : tf_tok(tf_tok(s,32,p,0,0),32,p+1,0,0)) :
+   ty==3 ? (p<0 ? ints_set(s,0,0) : tf_tok(tf_tok(s,32,p,0,0),32,p+1,0,0)) :
      tf_tok(s,32,k+2+i,0,0);
 fn tf_stage_capture(s:ints,i:int,g:ints,node:int,n:int,step:int) -> ints
  ensures ints_len(result)==ints_len(s)
@@ -154,7 +154,8 @@ fn tf_expr(s:ints,g:ints,id:int) -> ints
  op==36 && n==1 ? tf_node(s,a) :
  op==37 && n==3 ? tf_node(s,c) :
  op==45 && n==3 ? tf_node(s,c) :
-   op==42 && ty==3 && tf_g(g,4)==-1 ? s :
+   op==42 && ty==3 && tf_n(g,id,3)==1 && b>0 && c>0 && tf_f(g,tf_g(s,3),3)==3 ? tf_tok(tf_node(tf_node(tf_job(s,5,0,0,0,0),b),c),32,2,0,0) :
+  op==42 && ty==3 && (b==0 && c==0 || tf_g(g,4)==-1) ? s :
    let k=tf_mach(op,tf_n(g,a,1)) in k==0 || n!=2 ? ints_set(s,0,0) :
      tf_node(tf_node(tf_put(s,k,0,0,0),b),a);
 fn tf_dispatch(s:ints,g:ints,p:int) -> ints
