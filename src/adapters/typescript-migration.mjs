@@ -1154,10 +1154,51 @@ function context(sf){
           :rawCond;
       return operation("if",[cond,next(n.whenTrue),next(n.whenFalse)],n);
     }
+    const ensureItoa16Helper=()=>{
+      const id="syn_itoa16";
+      if(!byId.has(id)){
+        const keyObj={synthetic:true,id};
+        const pAcc=variable("p0","text"),pIdx=variable("p1","int"),pAbs=variable("p2","int");
+        let powExpr=integer(1n);
+        for(let k=1;k<=15;k++){
+          const idxVal=integer(BigInt(15-k));
+          powExpr=operation("if",[operation("eq",[pIdx,idxVal],n),integer(10n**BigInt(k)),powExpr],n);
+        }
+        const q=operation("int_div",[pAbs,powExpr],n);
+        const d=operation("int_rem",[q,integer(10n)],n);
+        const ch=operation("text_slice",[text("0123456789"),d,operation("add",[d,integer(1n)],n)],n);
+        const body=operation("if",[operation("eq",[q,integer(0n)],n),pAcc,operation("text_concat",[pAcc,ch],n)],n);
+        byId.set(id,keyObj);
+        templates.set(keyObj,{
+          inputs:[],
+          parameters:[{source:"acc",native:"p0",type:"text"},{source:"i",native:"p1",type:"int"},{source:"absN",native:"p2",type:"int"}],
+          recordPaths:[],resultType:"text",resultJsNumber:false,body,dependencies:new Set(),
+        });
+      }
+      return id;
+    };
+    const jsSafeIntToText=(expr,node)=>{
+      if(expr.op==="literal"&&expr.type==="int"){
+        return text(String(expr.value));
+      }
+      if(safeInt&&expr.op==="var"&&scope.jsNumberSlots?.has(expr.name)){
+        const id=ensureItoa16Helper();
+        const isNeg=operation("lt",[expr,integer(0n)],node);
+        const absN=operation("if",[isNeg,operation("sub",[integer(0n),expr],node),expr],node);
+        const digits={op:"iterate",type:"text",callee:id,args:[integer(16n),text(""),absN]};
+        const nonZero=operation("if",[isNeg,operation("text_concat",[text("-"),digits],node),digits],node);
+        return operation("if",[operation("eq",[expr,integer(0n)],node),text("0"),nonZero],node);
+      }
+      return null;
+    };
     if(ts.isTemplateExpression(n)){
       let value=text(n.head.text);
       for(const span of n.templateSpans){
-        const part=next(span.expression);
+        let part=next(span.expression);
+        if(part.type==="int"){
+          const converted=jsSafeIntToText(part,span.expression);
+          if(converted)part=converted;
+        }
         if(part.type!=="text")reject("template-coercion-not-modeled",span.expression);
         value=operation("text_concat",[value,part],span);
         if(span.literal.text)value=operation("text_concat",[value,text(span.literal.text)],span);
