@@ -1209,6 +1209,16 @@ function context(sf){
       reject("non-parameter-reference",n);
     }
     if(ts.isPropertyAccessExpression(n)&&!n.questionDotToken){
+      // Wave 56: POSIX node:path sep constant.
+      if(ts.isIdentifier(n.expression)&&n.name.text==="sep"){
+        let shadowed=false;
+        for(const d of env.keys())if(d.name?.text===n.expression.text){shadowed=true;break;}
+        if(!shadowed){
+          const d=declaration(n.expression);
+          const mod=d&&ts.isNamespaceImport(d)&&d.parent?.parent&&ts.isImportDeclaration(d.parent.parent)&&ts.isStringLiteral(d.parent.parent.moduleSpecifier)?d.parent.parent.moduleSpecifier.text:null;
+          if(mod==="node:path"||mod==="path")return text("/");
+        }
+      }
       // Wave 45: exact built-in Number.MAX_SAFE_INTEGER / Number.MIN_SAFE_INTEGER constants.
       if(safeInt&&ts.isIdentifier(n.expression)&&n.expression.text==="Number"&&
          (n.name.text==="MAX_SAFE_INTEGER"||n.name.text==="MIN_SAFE_INTEGER")){
@@ -2163,6 +2173,51 @@ function context(sf){
           if(!shadowed&&!names.has("Number")){
             const x=next(n.arguments[0]);
             if(x.type==="int")return boolean(method!=="isNaN");
+          }
+        }
+        // Wave 56: POSIX node:path helpers (isAbsolute, join(a,b), relative(from,to)).
+        if(ts.isIdentifier(n.expression.expression)&&(method==="isAbsolute"||method==="join"||method==="relative")){
+          let shadowed=false;
+          for(const d of env.keys())if(d.name?.text===n.expression.expression.text){shadowed=true;break;}
+          if(!shadowed){
+            const d=declaration(n.expression.expression);
+            const mod=d&&ts.isNamespaceImport(d)&&d.parent?.parent&&ts.isImportDeclaration(d.parent.parent)&&ts.isStringLiteral(d.parent.parent.moduleSpecifier)?d.parent.parent.moduleSpecifier.text:null;
+            if(mod==="node:path"||mod==="path"){
+              if(method==="isAbsolute"&&n.arguments.length===1){
+                const p=next(n.arguments[0]);
+                if(p.type==="text"){
+                  return operation("and",[operation("gt",[operation("text_len",[p],n),integer(0n)],n),operation("eq",[operation("text_at",[p,integer(0n)],n),integer(47n)],n)],n);
+                }
+              }
+              if(method==="join"&&n.arguments.length===2){
+                const a=next(n.arguments[0]),b=next(n.arguments[1]);
+                if(a.type==="text"&&b.type==="text"){
+                  const normId=ensurePosixNorm(n);
+                  const joinId="syn_posix_join2";
+                  if(!byId.has(joinId)){
+                    const keyObj={synthetic:true,id:joinId};
+                    const pA=variable("p0","text"),pB=variable("p1","text");
+                    const aEmpty=operation("eq",[operation("text_len",[pA],n),integer(0n)],n);
+                    const bEmpty=operation("eq",[operation("text_len",[pB],n),integer(0n)],n);
+                    const combined=operation("if",[aEmpty,pB,operation("if",[bEmpty,pA,operation("text_concat",[operation("text_concat",[pA,text("/")],n),pB],n)],n)],n);
+                    const jBody=operation("if",[operation("eq",[operation("text_len",[combined],n),integer(0n)],n),text("."),{op:"call",type:"text",callee:normId,args:[combined]}],n);
+                    byId.set(joinId,keyObj);
+                    templates.set(keyObj,{
+                      inputs:[],parameters:[{source:"a",native:"p0",type:"text"},{source:"b",native:"p1",type:"text"}],
+                      recordPaths:[],resultType:"text",resultJsNumber:false,body:jBody,dependencies:new Set([byId.get(normId)]),
+                    });
+                  }
+                  return {op:"call",type:"text",callee:joinId,args:[a,b]};
+                }
+              }
+              if(method==="relative"&&n.arguments.length===2){
+                const a=next(n.arguments[0]),b=next(n.arguments[1]);
+                if(a.type==="text"&&b.type==="text"){
+                  const relId=ensurePosixRelative(n);
+                  return {op:"call",type:"text",callee:relId,args:[a,b]};
+                }
+              }
+            }
           }
         }
         if(method==="padStart"&&n.arguments.length===2){
@@ -3520,6 +3575,219 @@ function context(sf){
       return {op:"call",type:callee.resultType,callee:ids.get(d),args};
     }
     reject("unsupported-expression:"+ts.SyntaxKind[n.kind],n);
+  }
+  function ensurePosixLidx(at){
+    const lidxId="syn_lidx_sub";
+    if(!byId.has(lidxId)){
+      const keyObj={synthetic:true,id:lidxId};
+      const pAcc=variable("p0","int"),pIdx=variable("p1","int"),pStr=variable("p2","text"),pSub=variable("p3","text");
+      const subLen=operation("text_len",[pSub],at);
+      const strLen=operation("text_len",[pStr],at);
+      const endIdx=operation("add",[pIdx,subLen],at);
+      const inBounds=operation("lte",[endIdx,strLen],at);
+      const hit=operation("and",[inBounds,operation("eq",[operation("text_slice",[pStr,pIdx,endIdx],at),pSub],at)],at);
+      byId.set(lidxId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],
+        parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text"},{source:"sub",native:"p3",type:"text"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body:operation("if",[hit,pIdx,pAcc],at),dependencies:new Set(),
+      });
+    }
+    return lidxId;
+  }
+  function ensurePosixIdx(at){
+    const idxId="syn_idx_sub";
+    if(!byId.has(idxId)){
+      const keyObj={synthetic:true,id:idxId};
+      const pAcc=variable("p0","int"),pIdx=variable("p1","int"),pStr=variable("p2","text"),pSub=variable("p3","text");
+      const subLen=operation("text_len",[pSub],at);
+      const strLen=operation("text_len",[pStr],at);
+      const endIdx=operation("add",[pIdx,subLen],at);
+      const inBounds=operation("lte",[endIdx,strLen],at);
+      const hit=operation("and",[inBounds,operation("eq",[operation("text_slice",[pStr,pIdx,endIdx],at),pSub],at)],at);
+      const stepBody=operation("if",[operation("gte",[pAcc,integer(0n)],at),pAcc,operation("if",[hit,pIdx,integer(-1n)],at)],at);
+      byId.set(idxId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],
+        parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text"},{source:"sub",native:"p3",type:"text"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body:stepBody,dependencies:new Set(),
+      });
+    }
+    return idxId;
+  }
+  function ensurePosixNorm(at){
+    const normId="syn_posix_norm";
+    if(byId.has(normId))return normId;
+    const idxId=ensurePosixIdx(at);
+    const lidxId=ensurePosixLidx(at);
+    const stepId="syn_posix_norm_step";
+    if(!byId.has(stepId)){
+      const keyObj={synthetic:true,id:stepId};
+      const pAcc=variable("p0","text"),pIdx=variable("p1","int"),pStr=variable("p2","text"),pAbs=variable("p3","int");
+      const sLen=operation("text_len",[pStr],at);
+      const aLen=operation("text_len",[pAcc],at);
+      const atEnd=operation("eq",[pIdx,sLen],at);
+      const ch=operation("text_slice",[pStr,pIdx,operation("add",[pIdx,integer(1n)],at)],at);
+      const isSlash=operation("and",[operation("not",[atEnd],at),operation("eq",[ch,text("/")],at)],at);
+      const sep={op:"iterate",type:"int",callee:idxId,args:[operation("add",[aLen,integer(1n)],at),integer(-1n),pAcc,text("\u0000")]};
+      const norm=operation("text_slice",[pAcc,integer(0n),sep],at);
+      const nLen=operation("text_len",[norm],at);
+      const seg=operation("text_slice",[pAcc,operation("add",[sep,integer(1n)],at),aLen],at);
+      const isDotOrEmpty=operation("or",[operation("eq",[seg,text("")],at),operation("eq",[seg,text(".")],at)],at);
+      const isDotDot=operation("eq",[seg,text("..")],at);
+      const lastSl={op:"iterate",type:"int",callee:lidxId,args:[operation("add",[nLen,integer(1n)],at),integer(-1n),norm,text("/")]};
+      const lastSeg=operation("text_slice",[norm,operation("add",[lastSl,integer(1n)],at),nLen],at);
+      const popDD=operation("if",[
+        operation("eq",[nLen,integer(0n)],at),
+        operation("if",[operation("eq",[pAbs,integer(1n)],at),text(""),text("..")],at),
+        operation("if",[
+          operation("eq",[lastSeg,text("..")],at),
+          operation("text_concat",[norm,text("/..")],at),
+          operation("if",[operation("lt",[lastSl,integer(0n)],at),text(""),operation("text_slice",[norm,integer(0n),lastSl],at)],at),
+        ],at),
+      ],at);
+      const pushSeg=operation("if",[operation("eq",[nLen,integer(0n)],at),seg,operation("text_concat",[operation("text_concat",[norm,text("/")],at),seg],at)],at);
+      const nextNorm=operation("if",[isDotOrEmpty,norm,operation("if",[isDotDot,popDD,pushSeg],at)],at);
+      const body=operation("if",[operation("or",[atEnd,isSlash],at),operation("text_concat",[nextNorm,text("\u0000")],at),operation("text_concat",[pAcc,ch],at)],at);
+      byId.set(stepId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],
+        parameters:[{source:"acc",native:"p0",type:"text"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text"},{source:"abs",native:"p3",type:"int"}],
+        recordPaths:[],resultType:"text",resultJsNumber:false,body,
+        dependencies:new Set([byId.get(idxId),byId.get(lidxId)]),
+      });
+    }
+    const keyObj={synthetic:true,id:normId};
+    const pP=variable("p0","text");
+    const pLen=operation("text_len",[pP],at);
+    const isAbs=operation("and",[operation("gt",[pLen,integer(0n)],at),operation("eq",[operation("text_at",[pP,integer(0n)],at),integer(47n)],at)],at);
+    const trailing=operation("and",[operation("gt",[pLen,integer(0n)],at),operation("eq",[operation("text_at",[pP,operation("sub",[pLen,integer(1n)],at)],at),integer(47n)],at)],at);
+    const absFlag=operation("if",[isAbs,integer(1n),integer(0n)],at);
+    const rawRes={op:"iterate",type:"text",callee:stepId,args:[operation("add",[pLen,integer(1n)],at),text("\u0000"),pP,absFlag]};
+    const norm=operation("text_slice",[rawRes,integer(0n),operation("sub",[operation("text_len",[rawRes],at),integer(1n)],at)],at);
+    const nEmpty=operation("eq",[operation("text_len",[norm],at),integer(0n)],at);
+    const absOut=operation("if",[nEmpty,text("/"),operation("if",[trailing,operation("text_concat",[operation("text_concat",[text("/"),norm],at),text("/")],at),operation("text_concat",[text("/"),norm],at)],at)],at);
+    const relOut=operation("if",[nEmpty,operation("if",[trailing,text("./"),text(".")],at),operation("if",[trailing,operation("text_concat",[norm,text("/")],at),norm],at)],at);
+    byId.set(normId,keyObj);
+    templates.set(keyObj,{
+      inputs:[],parameters:[{source:"p",native:"p0",type:"text"}],
+      recordPaths:[],resultType:"text",resultJsNumber:false,
+      body:operation("if",[isAbs,absOut,relOut],at),
+      dependencies:new Set([byId.get(stepId)]),
+    });
+    return normId;
+  }
+  function ensurePosixRelative(at){
+    const relId="syn_posix_rel";
+    if(byId.has(relId))return relId;
+    const normId=ensurePosixNorm(at);
+    const lidxId=ensurePosixLidx(at);
+    const lcpStepId="syn_posix_lcp_step";
+    if(!byId.has(lcpStepId)){
+      const keyObj={synthetic:true,id:lcpStepId};
+      const pAcc=variable("p0","int"),pIdx=variable("p1","int"),pA=variable("p2","text"),pB=variable("p3","text");
+      const same=operation("eq",[operation("text_at",[pA,pIdx],at),operation("text_at",[pB,pIdx],at)],at);
+      const body=operation("if",[operation("and",[operation("eq",[pAcc,pIdx],at),same],at),operation("add",[pAcc,integer(1n)],at),pAcc],at);
+      byId.set(lcpStepId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],
+        parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"a",native:"p2",type:"text"},{source:"b",native:"p3",type:"text"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set(),
+      });
+    }
+    const cntSlId="syn_posix_cnt_slash";
+    if(!byId.has(cntSlId)){
+      const keyObj={synthetic:true,id:cntSlId};
+      const pAcc=variable("p0","int"),pIdx=variable("p1","int"),pS=variable("p2","text");
+      const body=operation("if",[operation("eq",[operation("text_at",[pS,pIdx],at),integer(47n)],at),operation("add",[pAcc,integer(1n)],at),pAcc],at);
+      byId.set(cntSlId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],
+        parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set(),
+      });
+    }
+    const repUpId="syn_posix_rep_up";
+    if(!byId.has(repUpId)){
+      const keyObj={synthetic:true,id:repUpId};
+      const pAcc=variable("p0","text"),pIdx=variable("p1","int");
+      byId.set(repUpId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"text"},{source:"i",native:"p1",type:"int"}],
+        recordPaths:[],resultType:"text",resultJsNumber:false,
+        body:operation("text_concat",[pAcc,text("../")],at),dependencies:new Set(),
+      });
+    }
+    const stripId="syn_posix_strip_tr";
+    if(!byId.has(stripId)){
+      const keyObj={synthetic:true,id:stripId};
+      const pS=variable("p0","text");
+      const len=operation("text_len",[pS],at);
+      const hasTr=operation("and",[operation("gt",[len,integer(1n)],at),operation("eq",[operation("text_at",[pS,operation("sub",[len,integer(1n)],at)],at),integer(47n)],at)],at);
+      byId.set(stripId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],parameters:[{source:"s",native:"p0",type:"text"}],
+        recordPaths:[],resultType:"text",resultJsNumber:false,
+        body:operation("if",[hasTr,operation("text_slice",[pS,integer(0n),operation("sub",[len,integer(1n)],at)],at),pS],at),
+        dependencies:new Set(),
+      });
+    }
+    const coreId="syn_posix_rel_core";
+    if(!byId.has(coreId)){
+      const keyObj={synthetic:true,id:coreId};
+      const pF=variable("p0","text"),pT=variable("p1","text");
+      const fLen=operation("text_len",[pF],at),tLen=operation("text_len",[pT],at);
+      const minLen=operation("if",[operation("lt",[fLen,tLen],at),fLen,tLen],at);
+      const k={op:"iterate",type:"int",callee:lcpStepId,args:[minLen,integer(0n),pF,pT]};
+      const fExactPref=operation("and",[operation("eq",[k,fLen],at),operation("eq",[operation("text_at",[pT,k],at),integer(47n)],at)],at);
+      const tExactPref=operation("and",[operation("eq",[k,tLen],at),operation("eq",[operation("text_at",[pF,k],at),integer(47n)],at)],at);
+      const pref=operation("text_slice",[pF,integer(0n),k],at);
+      const lastSl={op:"iterate",type:"int",callee:lidxId,args:[operation("add",[k,integer(1n)],at),integer(-1n),pref,text("/")]};
+      const common=operation("if",[operation("or",[fExactPref,tExactPref],at),k,lastSl],at);
+      const fRem=operation("if",[operation("gte",[common,fLen],at),text(""),operation("text_slice",[pF,operation("add",[common,integer(1n)],at),fLen],at)],at);
+      const tRem=operation("if",[operation("gte",[common,tLen],at),text(""),operation("text_slice",[pT,operation("add",[common,integer(1n)],at),tLen],at)],at);
+      const fRemLen=operation("text_len",[fRem],at);
+      const upCnt=operation("if",[operation("eq",[fRemLen,integer(0n)],at),integer(0n),operation("add",[integer(1n),{op:"iterate",type:"int",callee:cntSlId,args:[fRemLen,integer(0n),fRem]}],at)],at);
+      const ups={op:"iterate",type:"text",callee:repUpId,args:[upCnt,text("")]};
+      const tRemEmpty=operation("eq",[operation("text_len",[tRem],at),integer(0n)],at);
+      const joined=operation("if",[tRemEmpty,operation("text_slice",[ups,integer(0n),operation("sub",[operation("text_len",[ups],at),integer(1n)],at)],at),operation("text_concat",[ups,tRem],at)],at);
+      const rootF=operation("eq",[pF,text("/")],at);
+      const rootT=operation("eq",[pT,text("/")],at);
+      const fNoRoot=operation("text_slice",[pF,integer(1n),fLen],at);
+      const fNoRootUps=operation("add",[integer(1n),{op:"iterate",type:"int",callee:cntSlId,args:[operation("text_len",[fNoRoot],at),integer(0n),fNoRoot]}],at);
+      const fNoRootStr={op:"iterate",type:"text",callee:repUpId,args:[fNoRootUps,text("")]};
+      const body=operation("if",[
+        operation("eq",[pF,pT],at),
+        text(""),
+        operation("if",[
+          rootF,
+          operation("text_slice",[pT,integer(1n),tLen],at),
+          operation("if",[
+            rootT,
+            operation("text_slice",[fNoRootStr,integer(0n),operation("sub",[operation("text_len",[fNoRootStr],at),integer(1n)],at)],at),
+            joined,
+          ],at),
+        ],at),
+      ],at);
+      byId.set(coreId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],parameters:[{source:"f",native:"p0",type:"text"},{source:"t",native:"p1",type:"text"}],
+        recordPaths:[],resultType:"text",resultJsNumber:false,body,
+        dependencies:new Set([byId.get(lcpStepId),byId.get(lidxId),byId.get(cntSlId),byId.get(repUpId)]),
+      });
+    }
+    const keyObj={synthetic:true,id:relId};
+    const pFrom=variable("p0","text"),pTo=variable("p1","text");
+    const nF={op:"call",type:"text",callee:stripId,args:[{op:"call",type:"text",callee:normId,args:[pFrom]}]};
+    const nT={op:"call",type:"text",callee:stripId,args:[{op:"call",type:"text",callee:normId,args:[pTo]}]};
+    byId.set(relId,keyObj);
+    templates.set(keyObj,{
+      inputs:[],parameters:[{source:"from",native:"p0",type:"text"},{source:"to",native:"p1",type:"text"}],
+      recordPaths:[],resultType:"text",resultJsNumber:false,
+      body:operation("if",[operation("eq",[pFrom,pTo],at),text(""),{op:"call",type:"text",callee:coreId,args:[nF,nT]}],at),
+      dependencies:new Set([byId.get(stripId),byId.get(normId),byId.get(coreId)]),
+    });
+    return relId;
   }
   function ensureSnakeCaseAscii(at){
     const sid="syn_snake_case_ascii";
