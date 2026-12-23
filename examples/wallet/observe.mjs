@@ -1,24 +1,27 @@
 // Trusted fixture runner. Compile and execute this repository's small example,
 // never an arbitrary repository supplied by the graph CLI.
-import ts from "typescript";
-import {mkdtempSync,rmSync} from "node:fs";
+import {mkdtempSync,mkdirSync,readFileSync,writeFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import path from "node:path";
 import {createRequire} from "node:module";
 import {analyze} from "../../src/graph.mjs";
+import {transpileTsToCjs} from "../../src/zero-dep-ts-cjs.mjs";
 
 export function withCompiledWallet(config,run) {
   const graph=analyze(config);
   if(graph.diagnostics.some(d=>d.category==="Error")) throw new Error("Fixture has compiler errors");
   const dir=mkdtempSync(path.join(tmpdir(),"gs-code-wallet-build-"));
   try {
-    const root=path.dirname(config),raw=ts.readConfigFile(config,ts.sys.readFile);
-    const parsed=ts.parseJsonConfigFileContent(raw.config,ts.sys,root);
-    const program=ts.createProgram(parsed.fileNames,{...parsed.options,noEmit:false,
-      module:ts.ModuleKind.CommonJS,moduleResolution:ts.ModuleResolutionKind.Node10,
-      rootDir:root,outDir:dir,verbatimModuleSyntax:false});
-    const errors=ts.getPreEmitDiagnostics(program).filter(d=>d.category===ts.DiagnosticCategory.Error);
-    if(errors.length||program.emit().emitSkipped) throw new Error("Fixture compilation failed");
+    const root=path.dirname(config);
+    const raw=JSON.parse(readFileSync(config,"utf8"));
+    const files=Array.isArray(raw.files)&&raw.files.length?raw.files:graph.inputs.filter(i=>i.kind==="source").map(i=>i.file);
+    for(const rel of files) {
+      const srcPath=path.join(root,rel);
+      const outPath=path.join(dir,rel.replace(/\.ts$/,".js"));
+      mkdirSync(path.dirname(outPath),{recursive:true});
+      const {outputText}=transpileTsToCjs(readFileSync(srcPath,"utf8"),{fileName:rel});
+      writeFileSync(outPath,outputText);
+    }
     const require=createRequire(path.join(dir,"runner.cjs"));
     const {debit}=require("./ledger.js"),{preview}=require("./view.js");
     return run(graph,{debit,preview});

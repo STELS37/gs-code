@@ -1,4 +1,27 @@
-import ts from "typescript";
+import {createRequire} from "node:module";
+import fs from "node:fs";
+import {analyzeZeroTypeScript} from "./typescript-zero-provider.mjs";
+let _ts,_tsChecked=false,_tsAvailable=false;
+const _tsRequire=createRequire(import.meta.url);
+function _hasTs(){
+  if(!_tsChecked){
+    _tsChecked=true;
+    try{_ts=_tsRequire("typescript");_tsAvailable=true;}catch{_tsAvailable=false;}
+  }
+  return _tsAvailable;
+}
+function _loadTs(){if(!_ts)_ts=_tsRequire("typescript");return _ts;}
+const _zeroSys={
+  readFile:(p)=>{try{return fs.readFileSync(p,"utf8");}catch{return undefined;}},
+  fileExists:(p)=>{try{return fs.statSync(p).isFile();}catch{return false;}},
+  directoryExists:(p)=>{try{return fs.statSync(p).isDirectory();}catch{return false;}},
+  getDirectories:(p)=>{try{return fs.readdirSync(p,{withFileTypes:true}).filter(d=>d.isDirectory()).map(d=>d.name).sort();}catch{return [];}},
+  readDirectory:(p)=>{try{return fs.readdirSync(p).sort();}catch{return [];}},
+  realpath:(p)=>{try{return fs.realpathSync(p);}catch{return p;}},
+  getCurrentDirectory:()=>process.cwd(),
+  getEnvironmentVariable:(k)=>process.env[k]??""
+};
+const ts=new Proxy({},{get(_t,p){const m=_loadTs(),v=m[p];return typeof v==="function"?v.bind(m):v;},has(_t,p){return p in _loadTs();},ownKeys(){return Reflect.ownKeys(_loadTs());},getOwnPropertyDescriptor(_t,p){return Object.getOwnPropertyDescriptor(_loadTs(),p);}});
 import path from "node:path";
 import {digest,hashObject} from "../snapshot.mjs";
 import {buildTypeScriptFlow,rebindTypeScriptFlowLayout,lexicalTypeScriptLayout} from "./typescript-flow.mjs";
@@ -13,8 +36,15 @@ import {fragmentRecords,fragmentBindingHash,lexicalPort} from "../fragment-snaps
 
 const io=["readFile","fileExists","directoryExists","getDirectories","readDirectory",
   "realpath","getCurrentDirectory","getEnvironmentVariable"];
-const persistentReaders=Object.freeze(Object.fromEntries(io.filter(name=>typeof ts.sys[name]==="function")
-  .map(name=>["ts."+name,ts.sys[name]])));
+let _persistentReaders;
+function getPersistentReaders(){
+  if(!_persistentReaders){
+    const sys=(process.env.GS_TS_FRONTEND==="zero"||!_hasTs())?_zeroSys:ts.sys;
+    _persistentReaders=Object.freeze(Object.fromEntries(io.filter(name=>typeof sys[name]==="function")
+      .map(name=>["ts."+name,sys[name]])));
+  }
+  return _persistentReaders;
+}
 const edgeKey = e => JSON.stringify([e.from,e.kind,e.to]);
 
 const slash = p => p.split(path.sep).join("/");
@@ -33,6 +63,9 @@ function observedSystem(observe){
 }
 
 function analyze(configPath,options={},context={}) {
+  if(process.env.GS_TS_FRONTEND==="zero"||!_hasTs()){
+    return analyzeZeroTypeScript(configPath,options,context);
+  }
   const config = path.resolve(configPath);
   const root = path.dirname(config);
   const rel = p => slash(path.relative(root, p));
@@ -396,9 +429,13 @@ function retainFragmentState(state,access){
 
 export const typescriptProvider={
   observedInputs:true,
-  persistentReaders,
-  persistentFiles:["typescript.mjs","typescript-cache.mjs","typescript-flow.mjs","typescript-http.mjs","typescript-diagnostics.mjs","typescript-types.mjs","typescript-fragments.mjs","typescript-lexical.mjs"]
-    .map(file=>new URL(file,import.meta.url).href).concat(import.meta.resolve("typescript")),
+  get persistentReaders(){return getPersistentReaders();},
+  get persistentFiles(){
+    const files=["typescript.mjs","typescript-cache.mjs","typescript-flow.mjs","typescript-http.mjs","typescript-diagnostics.mjs","typescript-types.mjs","typescript-fragments.mjs","typescript-lexical.mjs"]
+      .map(file=>new URL(file,import.meta.url).href);
+    try{files.push(import.meta.resolve("typescript"));}catch{}
+    return files;
+  },
   incrementalState:true,fragmentCapture:true,
   exportPersistentState:exportTypeScriptDomain,restorePersistentState:restoreTypeScriptDomain,retainFragmentState,
   descriptor:{

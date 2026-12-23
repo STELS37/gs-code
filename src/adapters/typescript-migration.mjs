@@ -164,7 +164,7 @@ function lowerSimpleRegexTest(parsed,target,node){
 }
 
 export const typescriptMigrationVersion="typescript-pinned-module-v4";
-export const typeScriptVersion=(()=>{try{return _tsRequire("typescript/package.json").version;}catch{return "unavailable";}})();
+export const typeScriptVersion=(()=>{try{return _loadTs().version;}catch{return "zero-dep";}})();
 export function typeScriptModuleSpecifiers(sf){
   const out=[];
   for(const st of sf.statements){
