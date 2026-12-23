@@ -195,6 +195,6 @@ fn gs_link_record_elf(s:ints,g:ints) -> ints =
      bmask=el_g(g,5),flags=el_g(g,6) in
  ints_len(s)!=2097152||ints_len(g)<9||ints_len(g)>1835016||
  el_g(g,0)!=92001||nb<1||8+nb>ints_len(g)||nb>1835008||
- eoff<0||eoff>=nb||reg<0||reg>8||sca<0||sca>11||reg+sca<1||
+ eoff<0||eoff>=nb||reg<0||reg>8||sca<0||sca>11||
  bmask<0||bmask>2047||flags<0||flags>7||el_g(g,7)!=0 ?
  ints_set(s,0,0) : el_emit_body(s,g);
