@@ -23,7 +23,7 @@ fn tf_pc(s:ints) -> int = 251904+5*(tf_g(s,1)-1);
 fn tf_label(i:int) -> int = 1200+i;
 fn tf_label_now(s:ints,id:int) -> ints
  ensures ints_len(result)==ints_len(s)
- = id<1 || id>6000 ? ints_set(s,0,0) : ints_set(s,tf_label(id),tf_g(s,2));
+ = id<1 || id>9800 ? ints_set(s,0,0) : ints_set(s,tf_label(id),tf_g(s,2));
 fn tf_tok(s:ints,op:int,a:int,b:int,c:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = let i=tf_g(s,2),p=tf_row(i),f=tf_g(s,3) in
@@ -138,7 +138,7 @@ fn tf_expr(s:ints,g:ints,id:int) -> ints
      f<1 || f>=tf_g(s,3) || tf_f(g,f,3)!=ty || tf_qt(g,f,0)!=ty || tf_qt(g,f,1)!=1 || tf_n(g,b,1)!=ty ||
      tf_n(g,a,1)!=1 || n<2 || n>20 || tf_f(g,f,2)!=n || tf_np(g,f)>24 ? ints_set(s,0,0) :
      tf_node(tf_node(iterate(tf_stage_capture,n-2,tf_job(s,6,f,id,0,0),g,id,n-2,f),b),a) :
-   op==6 ? let r=tf_region(g,tf_g(s,3),a) in r<0 ? ints_set(s,0,0) : tf_tok(s,32,r,0,0) :
+   op==6 ? let r=tf_region(g,tf_g(s,3),a) in r>=0 ? tf_tok(s,32,r,0,0) : tf_n(g,a,1)!=3 || tf_f(g,tf_g(s,3),3)!=3 ? ints_set(s,0,0) : tf_node(tf_put(s,32,0,0,0),a) :
    op==7 && tf_n(g,c,1)==1 ?
       let r=tf_region(g,tf_g(s,3),a),l=tf_g(s,4)+1,z=l+1 in
       r>=0 ? tf_node(tf_job(tf_node(tf_tag(ints_set(s,4,z),z),c),4,l,r,z,0),b) :
@@ -198,15 +198,15 @@ fn tf_done(s:ints,own:bool,f:int) -> ints
 // and emit each marked node once. Falls back cleanly to tf_tick when ineligible.
 fn tp_clr(s:ints,i:int) -> ints
 ensures ints_len(result)==ints_len(s)
-= ints_set(s,7300+i,0);
+= ints_set(s,530+i,0);
 fn tp_mark_arg(s:ints,j:int,g:ints,id:int,lo:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = let x=tf_n(g,id,6+j) in
-  tf_g(s,5)!=1 || x<lo || x>=id || tf_n(g,x,1)==3 ? ints_set(s,5,0) : ints_set(s,7300+(x-lo),1);
+  tf_g(s,5)!=1 || x<lo || x>=id || tf_n(g,x,1)==3 ? ints_set(s,5,0) : ints_set(s,530+(x-lo),1);
 fn tp_mark(s:ints,i:int,g:ints,n:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = let id=n-i,lo=tf_g(s,6),off=id-lo,k=tf_n(g,id,0),a=tf_n(g,id,6),b=tf_n(g,id,7),c=tf_n(g,id,8),arity=tf_n(g,id,5) in
-  tf_g(s,5)!=1 || tf_g(s,7300+off)!=1 ? s :
+  tf_g(s,5)!=1 || tf_g(s,530+off)!=1 ? s :
   tf_n(g,id,1)==3 ? ints_set(s,5,0) :
   k==3 ?
     let f=iterate(tf_find,tf_g(g,2),0,g,tf_n(g,id,4)) in
@@ -215,11 +215,11 @@ ensures ints_len(result)==ints_len(s)
   !(k==1 || k==2 || k==5 || k>=9 && k<=22 || k>=32 && k<=34) ||
   arity>=1 && (a<lo || a>=id) || arity>=2 && (b<lo || b>=id) || arity>=3 && (c<lo || c>=id) ?
     ints_set(s,5,0) :
-  let x=arity>=1 ? ints_set(s,7300+(a-lo),1) : s,y=arity>=2 ? ints_set(x,7300+(b-lo),1) : x
-  in arity>=3 ? ints_set(y,7300+(c-lo),1) : y;
+  let x=arity>=1 ? ints_set(s,530+(a-lo),1) : s,y=arity>=2 ? ints_set(x,530+(b-lo),1) : x
+  in arity>=3 ? ints_set(y,530+(c-lo),1) : y;
 fn tp_assign(s:ints,i:int) -> ints
 ensures ints_len(result)==ints_len(s)
-= let c=tf_g(s,7) in tf_g(s,7300+i)!=1 ? s : ints_set(ints_set(s,16+i,c),7,c+1);
+= let c=tf_g(s,7) in tf_g(s,530+i)!=1 ? s : ints_set(ints_set(s,16+i,c),7,c+1);
 fn tp_cond(s:ints,a:int,b:int,c:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = let l=tf_g(s,4)+1,z=l+1,d=ints_set(s,4,z),
@@ -256,7 +256,7 @@ ensures ints_len(result)==ints_len(s)
 fn tp_row(s:ints,i:int,g:ints,lo:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = let id=lo+i,np=tf_np(g,tf_g(s,3)) in
-  tf_g(s,0)!=1 || tf_g(s,7300+i)!=1 ? s :
+  tf_g(s,0)!=1 || tf_g(s,530+i)!=1 ? s :
   tf_tok(tp_op(s,g,id,np),33,np+tf_g(s,16+i),0,0);
 fn tp_root(s:ints,g:ints,root:int,np:int) -> ints
 ensures ints_len(result)==ints_len(s)
@@ -274,7 +274,7 @@ ensures ints_len(result)==ints_len(s)
 fn tf_prep(s:ints,g:ints,f:int,root:int,np:int,pub:bool,own:bool,forced:bool) -> ints
 ensures ints_len(result)==ints_len(s)
 = let lo=root>512 ? root-511 : 1,span=root-lo+1 in
-  tf_body(tp_assign_if(iterate(tp_mark,span,ints_set(ints_set(ints_set(ints_set(iterate(tp_clr,span,s),5,1),6,lo),7,0),7300+(root-lo),1),g,root),span),g,f,root,np,pub,own,forced);
+  tf_body(tp_assign_if(iterate(tp_mark,span,ints_set(ints_set(ints_set(ints_set(iterate(tp_clr,span,s),5,1),6,lo),7,0),530+(root-lo),1),g,root),span),g,f,root,np,pub,own,forced);
 fn tf_function(s:ints,i:int,g:ints) -> ints
 ensures ints_len(result)==ints_len(s)
 = let f=i+1,root=tf_f(g,f,1),np=tf_np(g,f),pub=f==tf_g(g,3),own=tf_f(g,f,3)==3,

@@ -132,6 +132,8 @@ fn el_map(s:ints) -> ints =
 
 fn el_copy_byte(s:ints,i:int,g:ints,base:int) -> ints =
  ints_set(s,base+i,el_g(g,8+i));
+fn el_copy_byte_hi(s:ints,i:int,g:ints,base:int) -> ints =
+ ints_set(s,base+262144+i,el_g(g,262152+i));
 
 fn el_patch_one(s:ints,i:int) -> ints =
  let pos=el_g(s,16+2*i),lbl=el_g(s,17+2*i),target=el_g(s,6+lbl) in
@@ -166,7 +168,9 @@ fn el_emit_mid(s:ints,hdr:int,zo:int,resSca:int) -> ints =
 fn el_emit_tail(s:ints,g:ints,nb:int,eoff:int) -> ints =
  let koff=el_g(s,4),
      s18=ints_set(s,9,koff+eoff),
-     s19=iterate(el_copy_byte,nb,s18,g,64+koff),
+     nlo=nb>262144?262144:nb,
+    nhi=nb>262144?nb-262144:0,
+    s19=iterate(el_copy_byte_hi,nhi,iterate(el_copy_byte,nlo,s18,g,64+koff),g,64+koff),
      tot=koff+nb,
      s20=ints_set(s19,4,tot),
      s21=iterate(el_patch_one,el_g(s,5),s20),
