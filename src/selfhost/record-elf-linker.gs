@@ -184,8 +184,8 @@ fn el_emit_body(s:ints,g:ints) -> ints =
 fn gs_link_record_elf(s:ints,g:ints) -> ints =
  let nb=el_g(g,1),eoff=el_g(g,2),reg=el_g(g,3),sca=el_g(g,4),
      bmask=el_g(g,5),flags=el_g(g,6) in
- ints_len(s)!=262144||ints_len(g)<9||ints_len(g)>229384||
- el_g(g,0)!=92001||nb<1||8+nb>ints_len(g)||nb>229376||
+ ints_len(s)!=524288||ints_len(g)<9||ints_len(g)>458760||
+ el_g(g,0)!=92001||nb<1||8+nb>ints_len(g)||nb>458752||
  eoff<0||eoff>=nb||reg<1||reg>3||sca<0||sca>11||
  bmask<0||bmask>2047||flags<0||flags>7||el_g(g,7)!=0 ?
  ints_set(s,0,0) : el_emit_body(s,g);

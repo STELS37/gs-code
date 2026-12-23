@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# Zero-dependency self-hosting bootstrap verification.
+# Compiles the entire 5-stage native GS compiler from src/selfhost/*.gs
+# into Generation 1 and Generation 2 using ONLY scripts/gs-selfhost-compile.sh
+# and the 5 zero-libc native compiler ELFs (NO Node.js, NO npm, NO Python, NO C, NO libc),
+# then verifies a bit-exact fixed point (Gen 1 == Gen 2) across all 5 ELF binaries.
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+COMPILE="$SCRIPT_DIR/gs-selfhost-compile.sh"
+SELFHOST_DIR="$ROOT_DIR/src/selfhost"
+SEED_GEN_DIR="$ROOT_DIR/src/generated"
+
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/gs-zero-dep-bootstrap-XXXXXX")"
+trap 'rm -rf "$WORK"' EXIT
+
+build_generation() {
+  local gen_name="$1"
+  local input_gen_dir="$2"
+  local out_gen_dir="$3"
+  mkdir -p "$out_gen_dir"
+  cp "$input_gen_dir/native-record-instruction-atlas.s32" "$out_gen_dir/"
+
+  GS_SELFHOST_GEN_DIR="$input_gen_dir" "$COMPILE" \
+    "$SELFHOST_DIR/source-inventory-builder.gs" \
+    "$out_gen_dir/native-source-inventory-builder-linux.elf" \
+    --ordinal -1 --regions 2 --scalars 2 --geo 262144,131072,0 --region-result --zero-owned
+
+  GS_SELFHOST_GEN_DIR="$input_gen_dir" "$COMPILE" \
+    "$SELFHOST_DIR/source-inventory-resolver.gs" \
+    "$out_gen_dir/native-source-inventory-resolver-linux.elf" \
+    --ordinal -1 --regions 2 --scalars 3 --geo 262144,131072,0 --region-result --zero-owned
+
+  GS_SELFHOST_GEN_DIR="$input_gen_dir" "$COMPILE" \
+    "$SELFHOST_DIR/record-projector.gs" \
+    "$out_gen_dir/native-record-projector-linux.elf" \
+    --ordinal -1 --regions 2 --scalars 0 --geo 262144,196608,0 --region-result --zero-owned
+
+  GS_SELFHOST_GEN_DIR="$input_gen_dir" "$COMPILE" \
+    "$SELFHOST_DIR/record-emitter.gs" \
+    "$out_gen_dir/native-record-emitter-linux.elf" \
+    --ordinal -1 --regions 2 --scalars 0 --geo 524288,262144,0 --region-result --zero-owned
+
+  GS_SELFHOST_GEN_DIR="$input_gen_dir" "$COMPILE" \
+    "$SELFHOST_DIR/record-elf-linker.gs" \
+    "$out_gen_dir/native-record-elf-linker-linux.elf" \
+    --ordinal -1 --regions 2 --scalars 0 --geo 524288,458760,0 --region-result --zero-owned
+
+  echo "[$gen_name] built 5/5 native ELFs"
+}
+
+build_generation "gen1" "$SEED_GEN_DIR" "$WORK/gen1"
+build_generation "gen2" "$WORK/gen1" "$WORK/gen2"
+
+STAGES=(
+  native-source-inventory-builder-linux.elf
+  native-source-inventory-resolver-linux.elf
+  native-record-projector-linux.elf
+  native-record-emitter-linux.elf
+  native-record-elf-linker-linux.elf
+)
+
+for bin in "${STAGES[@]}"; do
+  h1="$(sha256sum "$WORK/gen1/$bin" | awk '{print $1}')"
+  h2="$(sha256sum "$WORK/gen2/$bin" | awk '{print $1}')"
+  sz="$(wc -c < "$WORK/gen2/$bin" | tr -d ' ')"
+  if [ "$h1" != "$h2" ]; then
+    echo "FIXED-POINT MISMATCH for $bin: gen1=$h1 gen2=$h2" >&2
+    exit 1
+  fi
+  echo "FIXED_POINT_OK $bin ${sz}B sha256=$h2"
+done
+echo "ZERO_DEPENDENCY_SELFHOST_BOOTSTRAP_OK 5/5"

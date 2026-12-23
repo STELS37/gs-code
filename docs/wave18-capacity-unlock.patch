@@ -1,0 +1,153 @@
+--- a/src/selfhost/source-inventory-resolver.gs
++++ b/src/selfhost/source-inventory-resolver.gs
+@@ -71,7 +71,7 @@
+  dc_g(s,5)!=1||dc_g(s,3)!=f||dc_g(g,p)!=dc_g(g,4)||a<1||a>20||
+  dc_form(g,p,0)!=3||regions!=1+(loanA>0?1:0)+(loanB>0?1:0)||
+  dc_type(dc_g(g,p+8))==0||ln>196608||
+- owner<1||owner>262144||loanA<0||loanA>262144||loanB<0||loanB>131072||
++ owner<1||owner>1048576||loanA<0||loanA>1048576||loanB<0||loanB>524288||
+  loanB>0&&loanA==0 ? dc_bad(s) :
+  let z=iterate(dc_copy,44*f,s,2057+26*n) in
+  ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(z,
+--- a/src/selfhost/record-projector.gs
++++ b/src/selfhost/record-projector.gs
+@@ -19,7 +19,7 @@
+ fn tf_find(old:int,i:int,g:ints,name:int) -> int =
+   tf_f(g,i+1,0)==name ? (old==0 ? i+1 : -1) : old;
+ fn tf_row(i:int) -> int = 11008+5*i;
+-fn tf_pc(s:ints) -> int = 131072+5*(tf_g(s,1)-1);
++fn tf_pc(s:ints) -> int = 251904+5*(tf_g(s,1)-1);
+ fn tf_label(i:int) -> int = 1200+i;
+ fn tf_label_now(s:ints,id:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+@@ -27,11 +27,11 @@
+ fn tf_tok(s:ints,op:int,a:int,b:int,c:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let i=tf_g(s,2),p=tf_row(i),f=tf_g(s,3) in
+-   i<0 || i>=24000 || f<1 || f>256 ? ints_set(s,0,0) :
++   i<0 || i>=48000 || f<1 || f>256 ? ints_set(s,0,0) :
+    ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s,p,op),p+1,a),p+2,b),p+3,c),p+4,f-1),2,i+1);
+ fn tf_job(s:ints,k:int,a:int,b:int,c:int,d:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+- = let z=tf_g(s,1),p=131072+5*z in z<0 || z>=2048 ? ints_set(s,0,0) :
++ = let z=tf_g(s,1),p=251904+5*z in z<0 || z>=2048 ? ints_set(s,0,0) :
+    ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s,p,k),p+1,a),p+2,b),p+3,c),p+4,d),1,z+1);
+ fn tf_node(s:ints,id:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+@@ -171,7 +171,7 @@
+ fn tf_gate(s:ints,f:int,g:ints) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let owner=tf_g(g,5),a=tf_g(g,6),b=tf_g(g,7),extent=tf_g(g,8),t=320+f in
+-   owner<1 || owner>262144 || a<0 || a>262144 || b<0 || b>131072 || extent!=4*(owner+a+b) ?
++   owner<1 || owner>1048576 || a<0 || a>1048576 || b<0 || b>524288 || extent!=4*(owner+a+b) ?
+      ints_set(s,0,0) :
+    tf_tok(tf_tok(tf_tok(tf_tok(iterate(tf_gate_loan,tf_f(g,f,2),s,g,f),304,0,0,0),66,extent,0,0),85,0,0,0),13,0,0,t);
+ // Public record vectors group region descriptors before scalar parameters.
+@@ -298,6 +298,6 @@
+ fn gs_lower_owned_layout_source(s:ints,g:ints) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let n=tf_g(g,1),f=tf_g(g,2),e=tf_g(g,3) in
+-   ints_len(s)!=147456 || tf_g(g,0)!=61101 || n<1 || n>7000 || f<1 || f>256 || e!=f ||
++   ints_len(s)!=262144 || tf_g(g,0)!=61101 || n<1 || n>7000 || f<1 || f>256 || e!=f ||
+    ints_len(g)!=196608 || 9+26*n+44*f>ints_len(g) ? s :
+    tf_finish(iterate(tf_function,f,ints_set(ints_set(ints_set(ints_set(ints_set(s,0,1),1,0),2,0),3,0),4,1000),g),e,f);
+--- a/src/selfhost/record-emitter.gs
++++ b/src/selfhost/record-emitter.gs
+@@ -13,7 +13,7 @@
+         h=rs_get(s,1),count=rs_get(g,1),ref=rs_tok(g,i,3),trap=rs_tok(g,i,2),x=rs_tok(g,i,1)
+     in rs_get(s,0)!=1 ? s :
+     op<0 || op>307 || at<1232 || n<0 || n>128 || rs_base(g)+at+n>ints_len(g) ||
+-    h<0 || h+n>=229376 || ((op==302 || op==307 || op==303) && (x<1 || x>16)) ||
++    h<0 || h+n>=458752 || ((op==302 || op==307 || op==303) && (x<1 || x>16)) ||
+     ((op==302 || op==307) && (trap<0 || trap>1024)) ||
+     ((op==32 || op==33 || op==34) && (x<0 || x>1024)) ||
+     ((op==40 || op==54) && (x<0 || x>10100)) ||
+@@ -46,7 +46,7 @@
+   ensures ints_len(result)==ints_len(s)
+   = let at=rs_get(s,4),base=rs_get(s,5),a=rs_get(s,6),b=rs_get(s,7),c=rs_get(s,8),j=rs_get(s,9),t=rs_get(s,10),
+         v=rs_piece(rs_get(g,at+i),a,b,c,j,t)
+-    in v<0 || v>255 ? ints_set(s,0,0) : ints_set(s,32768+base+i,v);
++    in v<0 || v>255 ? ints_set(s,0,0) : ints_set(s,65536+base+i,v);
+ fn rs_write(s:ints,i:int,g:ints) -> ints
+   ensures ints_len(result)==ints_len(s)
+   = let op=rs_tok(g,i,0),x=rs_tok(g,i,1),y=rs_tok(g,i,2),ref=rs_tok(g,i,3),
+@@ -64,6 +64,6 @@
+ fn gs_lower_record_ops_native(s:ints,g:ints) -> ints
+   ensures ints_len(result)==ints_len(s)
+   = let count=rs_get(g,1),entry=rs_get(g,2),n=rs_get(g,3)
+-    in ints_len(s)!=262144 || ints_len(g)>131072 || rs_get(g,0)!=91001 || count<1 || count>24000 ||
++    in ints_len(s)!=524288 || ints_len(g)>262144 || rs_get(g,0)!=91001 || count<1 || count>48000 ||
+     entry<0 || entry>=count || n<1 || n>128 || rs_base(g)+1232>ints_len(g) ? s :
+     rs_publish(iterate(rs_write,count,iterate(rs_span,count,ints_set(ints_set(ints_set(s,0,1),1,0),3,0),g),g),entry);
+--- a/src/selfhost/record-elf-linker.gs
++++ b/src/selfhost/record-elf-linker.gs
+@@ -184,8 +184,8 @@
+ fn gs_link_record_elf(s:ints,g:ints) -> ints =
+  let nb=el_g(g,1),eoff=el_g(g,2),reg=el_g(g,3),sca=el_g(g,4),
+      bmask=el_g(g,5),flags=el_g(g,6) in
+- ints_len(s)!=262144||ints_len(g)<9||ints_len(g)>229384||
+- el_g(g,0)!=92001||nb<1||8+nb>ints_len(g)||nb>229376||
++ ints_len(s)!=524288||ints_len(g)<9||ints_len(g)>458760||
++ el_g(g,0)!=92001||nb<1||8+nb>ints_len(g)||nb>458752||
+  eoff<0||eoff>=nb||reg<1||reg>3||sca<0||sca>11||
+  bmask<0||bmask>2047||flags<0||flags>7||el_g(g,7)!=0 ?
+  ints_set(s,0,0) : el_emit_body(s,g);
+--- a/scripts/gs-selfhost-compile.sh
++++ b/scripts/gs-selfhost-compile.sh
+@@ -142,7 +142,7 @@
+ 
+ # Stage 3: native-record-projector-linux.elf
+ {
+-  u64le 147456
++  u64le 262144
+   u64le 196608
+   dd if="$WORK/s2.out" bs=4 skip=2048 count="$S2_LEN" status=none
+   dd if=/dev/zero bs=4 count=$(( 196608 - S2_LEN )) status=none
+@@ -163,7 +163,7 @@
+ LOAN_BYTES="$(wc -c < "$WORK/loan.s32" | tr -d ' ')"
+ LOAN_WORDS=$(( LOAN_BYTES / 4 ))
+ {
+-  u64le 262144
++  u64le 524288
+   u64le "$LOAN_WORDS"
+   cat "$WORK/loan.s32"
+ } > "$WORK/s4.in"
+@@ -177,13 +177,13 @@
+   echo "Stage 4 (emitter) failed: status=$S4_STATUS ok=$S4_OK len=$S4_LEN" >&2
+   exit 1
+ fi
+-dd if="$WORK/s4.out" of="$WORK/machine.s32" bs=4 skip=32768 count="$S4_LEN" status=none
++dd if="$WORK/s4.out" of="$WORK/machine.s32" bs=4 skip=65536 count="$S4_LEN" status=none
+ 
+ # Stage 5: native-record-elf-linker-linux.elf
+ FLAGS=$(( (ZERO_OWNED * 1) + (RESULT_SCALAR * 2) + (ISOLATE * 4) ))
+ PAYLOAD_WORDS=$(( 8 + S4_LEN ))
+ {
+-  u64le 262144
++  u64le 524288
+   u64le "$PAYLOAD_WORDS"
+   i32le 92001
+   i32le "$S4_LEN"
+--- a/scripts/gs-selfhost-bootstrap.sh
++++ b/scripts/gs-selfhost-bootstrap.sh
+@@ -36,17 +36,17 @@
+   GS_SELFHOST_GEN_DIR="$input_gen_dir" "$COMPILE" \
+     "$SELFHOST_DIR/record-projector.gs" \
+     "$out_gen_dir/native-record-projector-linux.elf" \
+-    --ordinal -1 --regions 2 --scalars 0 --geo 147456,196608,0 --region-result --zero-owned
++    --ordinal -1 --regions 2 --scalars 0 --geo 262144,196608,0 --region-result --zero-owned
+ 
+   GS_SELFHOST_GEN_DIR="$input_gen_dir" "$COMPILE" \
+     "$SELFHOST_DIR/record-emitter.gs" \
+     "$out_gen_dir/native-record-emitter-linux.elf" \
+-    --ordinal -1 --regions 2 --scalars 0 --geo 262144,131072,0 --region-result --zero-owned
++    --ordinal -1 --regions 2 --scalars 0 --geo 524288,262144,0 --region-result --zero-owned
+ 
+   GS_SELFHOST_GEN_DIR="$input_gen_dir" "$COMPILE" \
+     "$SELFHOST_DIR/record-elf-linker.gs" \
+     "$out_gen_dir/native-record-elf-linker-linux.elf" \
+-    --ordinal -1 --regions 2 --scalars 0 --geo 262144,131072,0 --region-result --zero-owned
++    --ordinal -1 --regions 2 --scalars 0 --geo 524288,458760,0 --region-result --zero-owned
+ 
+   echo "[$gen_name] built 5/5 native ELFs"
+ }
