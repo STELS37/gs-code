@@ -19,7 +19,7 @@ fn record_map() -> ints ensures result==ints(49,255,76,137,230,72,133,246,117,5,
   186,3,0,0,0,65,186,34,0,0,0,73,199,192,255,255,255,255,69,49,201,
   184,9,0,0,0,15,5,72,133,192,15,136,-2,73,137,197);
 fn record_payload(output:bool) -> ints
-  ensures result== (output ? ints(76,137,238,76,137,242) : ints(76,137,238,76,137,226));
+  ensures result==ints(76,137,238,76,137,output?242:226);
 fn record_empty() -> ints ensures result==ints(72,133,210,15,132,-2);
 fn record_fd() -> ints ensures result==ints(191,-1);
 fn record_io() -> ints ensures result==ints(184,-1,15,5,72,131,248,252,15,132,-2,
@@ -110,7 +110,7 @@ fn record_resident_reply()->ints ensures result==ints(
   73,137,215,72,199,132,36,-1,-1,72,137,148,36,-1,
   72,141,180,36,-1,186,16,0,0,0);
 fn record_resident_payload(scalar:bool)->ints
-  ensures result==(scalar?ints(72,137,230,76,137,250):ints(76,137,238,76,137,250));
+  ensures result==ints(scalar?72:76,137,scalar?230:238,76,137,250);
 fn record_resident_no_payload()->ints ensures result==ints(49,210);
 fn record_resident_wipe()->ints ensures result==ints(
   252,76,137,239,76,137,225,49,192,243,170,
