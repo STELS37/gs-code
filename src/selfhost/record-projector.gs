@@ -128,6 +128,34 @@ fn tf_iter_tail(s:ints,g:ints,f:int,node:int) -> ints
    v=tf_tok(e,303,np,trap,f),w=owned ? tf_tok(v,26,0,0,0) : tf_tok(v,33,acc,0,0),
    h=tf_label_now(tf_tok(tf_tok(tf_tok(tf_tok(tf_tok(w,32,q,0,0),66,1,0,0),124,0,0,0),33,q,0,0),12,0,0,l),z)
  in owned ? h : tf_tok(h,32,acc,0,0);
+fn ri_clr(s:ints,i:int) -> ints
+ ensures ints_len(result)==ints_len(s)
+ = ints_set(s,530+i,0);
+fn ri_mark_arg(s:ints,j:int,g:ints,u:int,hi:int) -> ints
+ ensures ints_len(result)==ints_len(s)
+ = let c=tf_n(g,u,6+j) in c>=1 && c<hi ? ints_set(s,530+c,1) : s;
+fn ri_mark(s:ints,i:int,g:ints,hi:int) -> ints
+ ensures ints_len(result)==ints_len(s)
+ = let u=i+1,op=tf_n(g,u,0),ar=tf_n(g,u,5) in
+   op==1 || op==2 || op==42 || ar<1 || ar>20 ? s :
+   iterate(ri_mark_arg,ar,s,g,u,hi);
+fn ri_emit_one(s:ints,k:int,root:int,trap:int) -> ints
+ ensures ints_len(result)==ints_len(s)
+ = tf_put(tf_put(tf_node(tf_put(tf_put(s,54,0,trap,0),167,0,0,0),root),167,0,0,0),66,4*k,0,0);
+fn ri_pick(s:ints,i:int,id:int,trap:int) -> ints
+ ensures ints_len(result)==ints_len(s)
+ = let u=id-1-i,rem=tf_g(s,529) in
+   rem<=0 || u<1 || tf_g(s,530+u)!=0 ? s :
+   ri_emit_one(ints_set(s,529,rem-1),rem-1,u,trap);
+fn ri_fin(b:ints,m:int,trap:int) -> ints
+ ensures ints_len(result)==ints_len(b)
+ = tf_g(b,529)!=0 ? ints_set(b,0,0) :
+   tf_put(tf_put(tf_put(tf_put(b,13,0,0,trap),83,0,0,0),66,4*m,0,0),304,0,0,0);
+fn ri_ints(s:ints,g:ints,id:int) -> ints
+ ensures ints_len(result)==ints_len(s)
+ = let m=tf_n(g,id,3),trap=320+tf_g(s,3) in
+   m<1 || m>256 || id<2 || id>512 ? s :
+   ri_fin(iterate(ri_pick,id-1,iterate(ri_mark,id-1,iterate(ri_clr,id,ints_set(s,529,m)),g,id),id,trap),m,trap);
 fn tf_expr(s:ints,g:ints,id:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = let op=tf_n(g,id,0),ty=tf_n(g,id,1),a=tf_n(g,id,6),b=tf_n(g,id,7),c=tf_n(g,id,8),n=tf_n(g,id,5) in
@@ -147,7 +175,7 @@ fn tf_expr(s:ints,g:ints,id:int) -> ints
    op==8 && ty==3 ? tf_node(tf_node(tf_node(tf_job(s,5,0,0,0,0),a),c),b) :
    op==12 && n==1 ? tf_node(tf_put(tf_tok(s,66,0,0,0),125,0,0,0),a) :
    op==21 && n==1 ? tf_node(tf_put(s,69,0,0,0),a) :
-   op==42 && ty==3 && tf_g(g,4)==-1 ? s :
+   op==42 && ty==3 && tf_g(g,4)==-1 ? ri_ints(s,g,id) :
    let k=tf_mach(op,tf_n(g,a,1)) in k==0 || n!=2 ? ints_set(s,0,0) :
      tf_node(tf_node(tf_put(s,k,0,0,0),b),a);
 fn tf_dispatch(s:ints,g:ints,p:int) -> ints

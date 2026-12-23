@@ -82,7 +82,9 @@ fn dc_reg_mask(a:int,k:int,g:ints,p:int) -> int = dc_form(g,p,k)==3 ? a+(k==0?1:
 fn dc_publish(s:ints,g:ints,owner:int,loanA:int,loanB:int,loanC:int,loanD:int,loanE:int,loanF:int,loanG:int) -> ints =
  let f=dc_g(g,2),n=dc_g(s,4),q=dc_g(s,951024+f-1),p=dc_g(s,950000+q),
  a=dc_g(g,p+7),regions=iterate(dc_region_count,a,0,g,p),ext=regions>3?5:0,ln=9+26*n+44*f+ext,
- retIntsNoReg=dc_form(g,p,0)!=3&&regions==0&&dc_type(dc_g(g,p+8))==3&&dc_g(s,dc_head(dc_g(s,880000+dc_g(g,p+6))))==42,
+ rootNd=dc_g(s,880000+dc_g(g,p+6)),rootHd=dc_head(rootNd),rootOp=dc_g(s,rootHd),
+ rootOk=rootOp==42||(rootOp==5&&dc_g(s,dc_head(dc_g(s,rootHd+7)))==42&&dc_g(s,dc_head(dc_g(s,rootHd+8)))==42),
+ retIntsNoReg=dc_form(g,p,0)!=3&&regions==0&&dc_type(dc_g(g,p+8))==3&&rootOk,
  scalarOnly=regions==0&&dc_type(dc_g(g,p+8))!=3&&a>=1,
  nreg=1+(loanA>0?1:0)+(loanB>0?1:0)+(loanC>0?1:0)+(loanD>0?1:0)+(loanE>0?1:0)+(loanF>0?1:0)+(loanG>0?1:0),
  mixedIter=dc_form(g,p,0)!=3&&regions>=1&&regions<=8&&regions==nreg&&dc_type(dc_g(g,p+8))!=3&&a>=2 in
