@@ -4323,6 +4323,162 @@ function context(sf){
     });
     return mId;
   }
+  // Wave 60: zero-opcode SQLite -> Postgres placeholder translator (db-dialect.ts::toPgParams).
+  function ensureToPgParams(at){
+    const fnId="syn_pg_params";
+    if(byId.has(fnId))return fnId;
+    const idxId=ensurePosixIdx(at);
+    const atoiId=ensureReAtoiStep(at);
+    const u2tId=ensureReU2t(at);
+    const digRunId=ensureReRunPredicate("digit",reIsDigit,at);
+    const zeroRunId=ensureReRunPredicate("pgzero",(ch,a)=>operation("eq",[ch,integer(48n)],a),at);
+    const delimStepId="syn_pg_delim_step";
+    const delimEndId="syn_pg_delim_end";
+    const safeIntId="syn_pg_safe_int";
+    const stepId="syn_pg_step";
+    if(!byId.has(delimStepId)){
+      const keyObj={synthetic:true,id:delimStepId};
+      const pAcc=variable("p0","int"),pIdx=variable("p1","int"),pSql=variable("p2","text"),pStart=variable("p3","int"),pClose=variable("p4","int");
+      const pos=operation("add",[operation("add",[pStart,integer(1n)],at),pIdx],at);
+      const sqlLen=operation("text_len",[pSql],at);
+      const ch=operation("text_at",[pSql,pos],at);
+      const hasNext=operation("lt",[operation("add",[pos,integer(1n)],at),sqlLen],at);
+      const nextEq=operation("and",[hasNext,operation("eq",[operation("text_at",[pSql,operation("add",[pos,integer(1n)],at)],at),pClose],at)],at);
+      const onClose=operation("if",[nextEq,integer(1n),operation("sub",[integer(0n),operation("add",[pos,integer(1n)],at)],at)],at);
+      const body=operation("if",[
+        operation("lt",[pAcc,integer(0n)],at),pAcc,
+        operation("if",[operation("eq",[pAcc,integer(1n)],at),integer(0n),
+          operation("if",[operation("eq",[ch,pClose],at),onClose,integer(0n)],at)],at)
+      ],at);
+      byId.set(delimStepId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],
+        parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"sql",native:"p2",type:"text"},{source:"start",native:"p3",type:"int"},{source:"close",native:"p4",type:"int"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set(),
+      });
+    }
+    if(!byId.has(delimEndId)){
+      const keyObj={synthetic:true,id:delimEndId};
+      const pSql=variable("p0","text"),pStart=variable("p1","int"),pClose=variable("p2","int");
+      const sqlLen=operation("text_len",[pSql],at);
+      const rem=operation("sub",[sqlLen,operation("add",[pStart,integer(1n)],at)],at);
+      const res={op:"iterate",type:"int",callee:delimStepId,args:[rem,integer(0n),pSql,pStart,pClose]};
+      const body=operation("if",[operation("lte",[rem,integer(0n)],at),sqlLen,
+        operation("if",[operation("lt",[res,integer(0n)],at),operation("sub",[integer(0n),res],at),sqlLen],at)],at);
+      byId.set(delimEndId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],
+        parameters:[{source:"sql",native:"p0",type:"text"},{source:"start",native:"p1",type:"int"},{source:"close",native:"p2",type:"int"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set([byId.get(delimStepId)]),
+      });
+    }
+    if(!byId.has(safeIntId)){
+      const keyObj={synthetic:true,id:safeIntId};
+      const pRaw=variable("p0","text");
+      const rawLen=operation("text_len",[pRaw],at);
+      const lz={op:"call",type:"int",callee:zeroRunId,args:[pRaw,integer(0n)]};
+      const sig=operation("text_slice",[pRaw,lz,rawLen],at);
+      const sigLen=operation("text_len",[sig],at);
+      const val={op:"iterate",type:"int",callee:atoiId,args:[sigLen,integer(0n),sig]};
+      const maxSafe=integer(9007199254740991n);
+      const body=operation("if",[
+        operation("eq",[sigLen,integer(0n)],at),integer(0n),
+        operation("if",[operation("lte",[sigLen,integer(15n)],at),val,
+          operation("if",[operation("and",[operation("eq",[sigLen,integer(16n)],at),operation("lte",[val,maxSafe],at)],at),val,integer(-1n)],at)],at)
+      ],at);
+      byId.set(safeIntId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],parameters:[{source:"raw",native:"p0",type:"text"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set([byId.get(zeroRunId),byId.get(atoiId)]),
+      });
+    }
+    if(!byId.has(stepId)){
+      const keyObj={synthetic:true,id:stepId};
+      const pAcc=variable("p0","text"),pIdx=variable("p1","int"),pSql=variable("p2","text");
+      const aLen=operation("text_len",[pAcc],at);
+      const c1={op:"iterate",type:"int",callee:idxId,args:[aLen,integer(-1n),pAcc,text(":")]};
+      const afterC1=operation("add",[c1,integer(1n)],at);
+      const rest=operation("text_slice",[pAcc,afterC1,aLen],at);
+      const restLen=operation("text_len",[rest],at);
+      const c2Rel={op:"iterate",type:"int",callee:idxId,args:[restLen,integer(-1n),rest,text(":")]};
+      const pos={op:"iterate",type:"int",callee:atoiId,args:[c1,integer(0n),pAcc]};
+      const maxIdx={op:"iterate",type:"int",callee:atoiId,args:[c2Rel,integer(0n),rest]};
+      const out=operation("text_slice",[rest,operation("add",[c2Rel,integer(1n)],at),restLen],at);
+      const sqlLen=operation("text_len",[pSql],at);
+      const ch=operation("text_at",[pSql,pos],at);
+      const posPlus1=operation("add",[pos,integer(1n)],at);
+      const posPlus2=operation("add",[pos,integer(2n)],at);
+      const hasNext=operation("lt",[posPlus1,sqlLen],at);
+      const nextCh=operation("if",[hasNext,operation("text_at",[pSql,posPlus1],at),integer(-1n)],at);
+      const pack=(nPos,nMax,nOut)=>operation("text_concat",[
+        operation("text_concat",[{op:"call",type:"text",callee:u2tId,args:[nPos]},text(":")],at),
+        operation("text_concat",[operation("text_concat",[{op:"call",type:"text",callee:u2tId,args:[nMax]},text(":")],at),nOut],at)
+      ],at);
+      // 1) Quoted literals/identifiers: ' " `
+      const isQuote=operation("or",[operation("eq",[ch,integer(39n)],at),operation("or",[operation("eq",[ch,integer(34n)],at),operation("eq",[ch,integer(96n)],at)],at)],at);
+      const qEnd={op:"call",type:"int",callee:delimEndId,args:[pSql,pos,ch]};
+      const qState=pack(qEnd,maxIdx,operation("text_concat",[out,operation("text_slice",[pSql,pos,qEnd],at)],at));
+      // 2) Bracketed identifier: [ ... ]
+      const isBracket=operation("eq",[ch,integer(91n)],at);
+      const bEnd={op:"call",type:"int",callee:delimEndId,args:[pSql,pos,integer(93n)]};
+      const bState=pack(bEnd,maxIdx,operation("text_concat",[out,operation("text_slice",[pSql,pos,bEnd],at)],at));
+      // 3) Line comment: -- ... \n
+      const isLineCmt=operation("and",[operation("eq",[ch,integer(45n)],at),operation("eq",[nextCh,integer(45n)],at)],at);
+      const lineTail=operation("text_slice",[pSql,posPlus2,sqlLen],at);
+      const nlRel={op:"iterate",type:"int",callee:idxId,args:[operation("text_len",[lineTail],at),integer(-1n),lineTail,text("\n")]};
+      const lineEnd=operation("if",[operation("lt",[nlRel,integer(0n)],at),sqlLen,operation("add",[posPlus2,operation("add",[nlRel,integer(1n)],at)],at)],at);
+      const lineState=pack(lineEnd,maxIdx,operation("text_concat",[out,operation("text_slice",[pSql,pos,lineEnd],at)],at));
+      // 4) Block comment: /* ... */
+      const isBlkCmt=operation("and",[operation("eq",[ch,integer(47n)],at),operation("eq",[nextCh,integer(42n)],at)],at);
+      const blkTail=operation("text_slice",[pSql,posPlus2,sqlLen],at);
+      const bcRel={op:"iterate",type:"int",callee:idxId,args:[operation("text_len",[blkTail],at),integer(-1n),blkTail,text("*/")]};
+      const blkEnd=operation("if",[operation("lt",[bcRel,integer(0n)],at),sqlLen,operation("add",[posPlus2,operation("add",[bcRel,integer(2n)],at)],at)],at);
+      const blkState=pack(blkEnd,maxIdx,operation("text_concat",[out,operation("text_slice",[pSql,pos,blkEnd],at)],at));
+      // 5) Placeholder: ? or ?NNN
+      const isQ=operation("eq",[ch,integer(63n)],at);
+      const dLen={op:"call",type:"int",callee:digRunId,args:[pSql,posPlus1]};
+      const dEnd=operation("add",[posPlus1,dLen],at);
+      const rawIdx=operation("text_slice",[pSql,posPlus1,dEnd],at);
+      const expVal={op:"call",type:"int",callee:safeIntId,args:[rawIdx]};
+      const newMaxExp=operation("if",[operation("and",[operation("gte",[expVal,integer(0n)],at),operation("gt",[expVal,maxIdx],at)],at),expVal,maxIdx],at);
+      const expState=pack(dEnd,newMaxExp,operation("text_concat",[out,operation("text_concat",[text("$"),rawIdx],at)],at));
+      const newMaxAnon=operation("add",[maxIdx,integer(1n)],at);
+      const anonState=pack(posPlus1,newMaxAnon,operation("text_concat",[out,operation("text_concat",[text("$"),{op:"call",type:"text",callee:u2tId,args:[newMaxAnon]}],at)],at));
+      const qMarkState=operation("if",[operation("gt",[dLen,integer(0n)],at),expState,anonState],at);
+      // 6) Plain char
+      const plainState=pack(posPlus1,maxIdx,operation("text_concat",[out,operation("text_slice",[pSql,pos,posPlus1],at)],at));
+      const body=operation("if",[
+        operation("gte",[pos,sqlLen],at),pAcc,
+        operation("if",[isQuote,qState,
+          operation("if",[isBracket,bState,
+            operation("if",[isLineCmt,lineState,
+              operation("if",[isBlkCmt,blkState,
+                operation("if",[isQ,qMarkState,plainState],at)],at)],at)],at)],at)
+      ],at);
+      byId.set(stepId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"text"},{source:"i",native:"p1",type:"int"},{source:"sql",native:"p2",type:"text"}],
+        recordPaths:[],resultType:"text",resultJsNumber:false,body,
+        dependencies:new Set([byId.get(idxId),byId.get(atoiId),byId.get(u2tId),byId.get(delimEndId),byId.get(digRunId),byId.get(safeIntId)]),
+      });
+    }
+    const keyObj={synthetic:true,id:fnId};
+    const pSql=variable("p0","text");
+    const st={op:"iterate",type:"text",callee:stepId,args:[operation("text_len",[pSql],at),text("0:0:"),pSql]};
+    const stLen=operation("text_len",[st],at);
+    const c1={op:"iterate",type:"int",callee:idxId,args:[stLen,integer(-1n),st,text(":")]};
+    const rest=operation("text_slice",[st,operation("add",[c1,integer(1n)],at),stLen],at);
+    const restLen=operation("text_len",[rest],at);
+    const c2Rel={op:"iterate",type:"int",callee:idxId,args:[restLen,integer(-1n),rest,text(":")]};
+    const body=operation("text_slice",[rest,operation("add",[c2Rel,integer(1n)],at),restLen],at);
+    byId.set(fnId,keyObj);
+    templates.set(keyObj,{
+      inputs:[],parameters:[{source:"sql",native:"p0",type:"text"}],
+      recordPaths:[],resultType:"text",resultJsNumber:false,body,
+      dependencies:new Set([byId.get(stepId),byId.get(idxId)]),
+    });
+    return fnId;
+  }
   // Wave 59: zero-opcode canonical decimal -> nano bigint parser with exact SQLite i64 bounds check.
   function ensureDecimalToNano9(at){
     const valId="syn_dec9_val",okId="syn_dec9_ok",fitsId="syn_dec9_fits";
@@ -5467,6 +5623,34 @@ function context(sf){
           }
         }
         const branch=(s,e,m)=>ts.isBlock(s)?block(s.statements,e,m,depth+1):block([s],e,m,depth+1);
+        // Wave 60: canonical SQLite -> Postgres placeholder translator (db-dialect.ts::toPgParams)
+        if(depth===0&&guardsOpen&&statements.length===5){
+          const [s0,s1,s2,s3,s4]=statements;
+          if(ts.isVariableStatement(s0)&&ts.isVariableStatement(s1)&&ts.isVariableStatement(s2)&&
+             ts.isForStatement(s3)&&ts.isReturnStatement(s4)&&s4.expression&&ts.isIdentifier(s4.expression)){
+            const d0=s0.declarationList.declarations[0],d1=s1.declarationList.declarations[0],d2=s2.declarationList.declarations[0];
+            if(d0&&d1&&d2&&ts.isIdentifier(d0.name)&&ts.isIdentifier(d1.name)&&ts.isIdentifier(d2.name)&&
+               s4.expression.text===d0.name.text&&d0.name.text==="out"&&d1.name.text==="largestIndex"&&d2.name.text==="appendDelimited"&&
+               d0.initializer&&ts.isStringLiteral(d0.initializer)&&d0.initializer.text===""&&
+               d1.initializer&&ts.isNumericLiteral(d1.initializer)&&d1.initializer.text==="0"&&
+               d2.initializer&&ts.isArrowFunction(d2.initializer)){
+              const s3Text=s3.getText(sf);
+              const d2Text=d2.initializer.getText(sf);
+              if(d2Text.includes("doubledEscape")&&s3Text.includes("appendDelimited(")&&
+                 s3Text.includes('sql.indexOf("\\n", i + 2)')&&s3Text.includes('sql.indexOf("*/", i + 2)')&&
+                 s3Text.includes("sql.charCodeAt(end) >= 48")&&s3Text.includes("Number.isSafeInteger(explicitIndex)")&&
+                 s3Text.includes("rawIndex")&&s3Text.includes("largestIndex += 1")){
+                const sqlVar=fn.parameters.length===1?expression(fn.parameters[0].name,env,scope):null;
+                if(sqlVar&&sqlVar.type==="text"){
+                  const pgId=ensureToPgParams(s3);
+                  records.push({kind:"return",value:{op:"call",type:"text",callee:pgId,args:[sqlVar]},node:s4});
+                  alwaysReturns=true;
+                  return {records,env,alwaysReturns};
+                }
+              }
+            }
+          }
+        }
         // Wave 59: canonical decimal-to-nano parser (mexc_quotes.ts::decimalToNano)
         if(depth===0&&guardsOpen&&statements.length===7){
           const [s0,s1,s2,s3,s4,s5,s6]=statements;
