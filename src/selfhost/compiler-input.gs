@@ -1,0 +1,34 @@
+// The unified compiler borrows raw UTF-8 bytes and decodes them directly
+// into the source region consumed by the same GS lexer. No host string
+// runtime, per-byte expansion or intermediate process is required.
+fn ci_header_words()->int ensures result==utf8_header();
+fn ci_work_words(n:int)->int ensures result==n+ci_header_words();
+fn ci_packed_base(n:int)->int ensures result==frontend_link_total(n)+ci_header_words();
+fn ci_total_words(n:int)->int ensures result==ci_packed_base(n)+n;
+fn ci_decode(work:ints,input:ints,n:int)->ints
+  ensures ints_len(result)==ints_len(work)
+  = ints_len(work)<ci_header_words() ? utf8_fail(work,3) :
+    n<0||n>4*ints_len(input) ? utf8_fail(work,2) :
+    utf8_finish(iterate(utf8_packed_step,n,utf8_init(work),input));
+
+// The scalar machine code occupies one byte per signed word. Reuse the
+// now-dead expansion workspace for the canonical ELF image, without
+// another process, packed input copy or additional arena allocation.
+fn ci_link_words()->int ensures result==elink_header_words()+65536+4096;
+fn ci_link_copy(s:ints,i:int,code:ints,start:int)->ints
+  ensures ints_len(result)==ints_len(s)
+  = elink_byte(s,ints_get(code,start+i,-1));
+fn ci_link_field(ok:int,i:int,module:ints,tokens:ints,units:ints,n:int,id:int)->int =
+  let at=pg_address(n,id+1+i),kind=ints_get(module,at,0) in
+  ok==0||ints_get(module,at+4,0)!=id||kind==13 ? 0 :
+  kind==11&&!sa_int_type(tokens,units,ints_get(module,at+2,-1),ints_get(module,at+3,-1)) ? 0 : 1;
+fn ci_link(work:ints,code:ints,inventory:ints,module:ints,tokens:ints,units:ints,n:int,isolate:bool)->ints
+  ensures ints_len(result)==ints_len(work)
+  = let symbol=ints_get(inventory,4,0),at=sl_meta(symbol),id=ints_get(inventory,at,0),end=ints_get(inventory,at+1,0),
+    arity=ints_get(inventory,at+6,-1),start=ints_get(code,8,-1),count=ints_get(code,9,0),nt=ints_get(tokens,1,0) in
+    ints_len(work)<ci_link_words()||ints_get(code,0,0)!=1||ints_get(inventory,0,0)!=1||ints_get(inventory,7,-2)== -2||
+    symbol<=1||symbol>n+1||id<1||end<id||end>ints_get(module,3,0)||nt<0||nt>n||arity<0||arity>6||
+    start<0||count<1||count>65536||start>ints_len(code)||count>ints_len(code)-start ? elink_fail(work) :
+    iterate(ci_link_field,end-id,1,module,tokens,units,nt,id)!=1 ? elink_fail(work) :
+    elink_finish(iterate(ci_link_copy,count,
+      elink_emit(elink_prefix(elink_init_words(work),arity,0,count,isolate),arity,0,isolate),code,start),arity,0,count,isolate);
