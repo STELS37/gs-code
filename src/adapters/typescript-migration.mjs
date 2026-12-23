@@ -286,6 +286,95 @@ function lowerSimpleRegexTest(parsed,target,node){
   }
   return operation("if",[lenCond,andBalanced(parts,node),boolean(false)],node);
 }
+function parseUnanchoredCharClassRegex(raw){
+  if(typeof raw!=="string"||!raw.startsWith("/["))return null;
+  const lastSlash=raw.lastIndexOf("/");
+  if(lastSlash<=2)return null;
+  const flags=raw.slice(lastSlash+1);
+  if(!/^(?:u|i|ui|iu)?$/.test(flags))return null;
+  const ignoreCase=flags.includes("i");
+  const body=raw.slice(1,lastSlash);
+  if(!body.endsWith("]")||body.length<3)return null;
+  const inner=body.slice(1,-1);
+  if(!inner.length)return null;
+  let i=0,negated=false;
+  if(inner[0]==="^"){negated=true;i=1;if(i>=inner.length)return null;}
+  const ranges=[];
+  const readAtom=()=>{
+    if(i>=inner.length)return null;
+    if(inner[i]==="\\"){
+      i++;
+      if(i>=inner.length)return null;
+      const esc=inner[i++];
+      if(esc==="d")return [[48,57]];
+      if(esc==="w")return [[48,57],[65,90],[97,122],[95,95]];
+      if(esc==="s")return [[9,13],[32,32]];
+      if(esc==="n")return [[10,10]];
+      if(esc==="r")return [[13,13]];
+      if(esc==="t")return [[9,9]];
+      if(esc==="u"){
+        if(inner[i]==="{"){
+          const close=inner.indexOf("}",i+1);
+          if(close===-1)return null;
+          const hex=inner.slice(i+1,close);
+          if(!/^[0-9a-fA-F]{1,6}$/.test(hex))return null;
+          const cp=parseInt(hex,16);
+          if(cp>0xffff)return null;
+          i=close+1;
+          return [[cp,cp]];
+        }
+        const hex=inner.slice(i,i+4);
+        if(!/^[0-9a-fA-F]{4}$/.test(hex))return null;
+        i+=4;
+        const cp=parseInt(hex,16);
+        return [[cp,cp]];
+      }
+      if(esc==="x"){
+        const hex=inner.slice(i,i+2);
+        if(!/^[0-9a-fA-F]{2}$/.test(hex))return null;
+        i+=2;
+        const cp=parseInt(hex,16);
+        return [[cp,cp]];
+      }
+      return [[esc.charCodeAt(0),esc.charCodeAt(0)]];
+    }
+    if(inner[i]==="]")return null;
+    const cp=inner.charCodeAt(i++);
+    return [[cp,cp]];
+  };
+  while(i<inner.length){
+    const a=readAtom();
+    if(!a)return null;
+    if(a.length===1&&a[0][0]===a[0][1]&&i+1<inner.length&&inner[i]==="-"){
+      i++;
+      const b=readAtom();
+      if(!b||b.length!==1||b[0][0]!==b[0][1]||b[0][0]<a[0][0])return null;
+      ranges.push([a[0][0],b[0][0]]);
+    }else{
+      ranges.push(...a);
+    }
+  }
+  if(!ranges.length)return null;
+  if(ignoreCase){
+    const extra=[];
+    for(const [lo,hi] of ranges){
+      if(hi>127)return null;
+      const aLo=Math.max(lo,65),aHi=Math.min(hi,90);
+      if(aLo<=aHi)extra.push([aLo+32,aHi+32]);
+      const lLo=Math.max(lo,97),lHi=Math.min(hi,122);
+      if(lLo<=lHi)extra.push([lLo-32,lHi-32]);
+    }
+    if(extra.length)ranges.push(...extra);
+  }
+  ranges.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  const merged=[];
+  for(const r of ranges){
+    const prev=merged[merged.length-1];
+    if(prev&&r[0]<=prev[1]+1)prev[1]=Math.max(prev[1],r[1]);
+    else merged.push([r[0],r[1]]);
+  }
+  return {ranges:merged,negated};
+}
 
 export const typescriptMigrationVersion="typescript-pinned-module-v4";
 export const typeScriptVersion=(()=>{try{return _loadTs().version;}catch{return "zero-dep";}})();
@@ -1198,6 +1287,35 @@ function context(sf){
                 return lowerSimpleRegexTest(parsed,target,n);
               }
             }
+            const charClass=parseUnanchoredCharClassRegex(rawReText);
+            if(charClass){
+              const target=lowerTestTarget??next(n.arguments[0]);
+              if(target.type==="text"){
+                if(reDecl)scope.dependencies.add(reDecl);
+                const synId="syn_re_"+digest(JSON.stringify(charClass)).slice(0,12);
+                if(!byId.has(synId)){
+                  const keyObj={synthetic:true,id:synId};
+                  const pAcc=variable("p0","bool");
+                  const pIdx=variable("p1","int");
+                  const pStr=variable("p2","text");
+                  const ch=operation("text_at",[pStr,pIdx],n);
+                  const inRanges=charInRangesExpr(ch,charClass.ranges,n);
+                  const hit=charClass.negated?operation("not",[inRanges],n):inRanges;
+                  const stepBody=operation("or",[pAcc,hit],n);
+                  byId.set(synId,keyObj);
+                  templates.set(keyObj,{
+                    inputs:[],
+                    parameters:[{source:"acc",native:"p0",type:"bool"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text"}],
+                    recordPaths:[],
+                    resultType:"bool",
+                    resultJsNumber:false,
+                    body:stepBody,
+                    dependencies:new Set(),
+                  });
+                }
+                return {op:"iterate",type:"bool",callee:synId,args:[operation("text_len",[target],n),boolean(false),target]};
+              }
+            }
           }
         }
         if(method==="has"&&n.arguments.length===1){
@@ -1905,10 +2023,10 @@ function context(sf){
         const e=stack.pop();
         if(seen.has(e))continue;
         seen.add(e);
-        if(e.op==="call")allocate(byId.get(e.callee));
+        if(e.op==="call"||e.op==="iterate")allocate(byId.get(e.callee));
         for(let j=(e.args?.length??0)-1;j>=0;j--)stack.push(e.args[j]);
       }
-      const [body]=mapNativeExpressionGraph([t.body],(e,args)=>e.op==="call"?
+      const [body]=mapNativeExpressionGraph([t.body],(e,args)=>(e.op==="call"||e.op==="iterate")?
         {...e,callee:nativeNames.get(byId.get(e.callee)),args}:args?{...e,args}:e);
       const [size]=mapNativeExpressionGraph([body],(e,children)=>
         Math.min(100001,1+(children??[]).reduce((a,b)=>a+b,0)));
@@ -1917,7 +2035,7 @@ function context(sf){
       // occurrence paths. Retain the existing translation work envelope.
       if(expandedNodes>100000)reject("translation-size-budget",d);
       const reqs=(t.requires??[]).length
-        ?mapNativeExpressionGraph(t.requires,(e,args)=>e.op==="call"?
+        ?mapNativeExpressionGraph(t.requires,(e,args)=>(e.op==="call"||e.op==="iterate")?
           {...e,callee:nativeNames.get(byId.get(e.callee)),args}:args?{...e,args}:e)
         :[];
       functions.push({name:nativeNames.get(d),parameters:t.parameters.map(p=>({name:p.native,type:p.type})),
