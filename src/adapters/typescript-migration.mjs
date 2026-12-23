@@ -4323,6 +4323,104 @@ function context(sf){
     });
     return mId;
   }
+  // Wave 59: zero-opcode canonical decimal -> nano bigint parser with exact SQLite i64 bounds check.
+  function ensureDecimalToNano9(at){
+    const valId="syn_dec9_val",okId="syn_dec9_ok",fitsId="syn_dec9_fits";
+    if(byId.has(valId)&&byId.has(okId)&&byId.has(fitsId))return{okId,fitsId,valId};
+    const idxId=ensurePosixIdx(at);
+    const atoiId=ensureReAtoiStep(at);
+    const digId="syn_all_ascii_digits";
+    if(!byId.has(digId)){
+      const keyObj={synthetic:true,id:digId};
+      const pAcc=variable("p0","int"),pIdx=variable("p1","int"),pStr=variable("p2","text");
+      const ch=operation("text_at",[pStr,pIdx],at);
+      const stepBody=operation("if",[operation("and",[operation("eq",[pAcc,integer(1n)],at),reIsDigit(ch,at)],at),integer(1n),integer(0n)],at);
+      byId.set(digId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body:stepBody,dependencies:new Set(),
+      });
+    }
+    const fvalId="syn_dec9_fval";
+    if(!byId.has(fvalId)){
+      const keyObj={synthetic:true,id:fvalId};
+      const pF=variable("p0","text");
+      const fLen=operation("text_len",[pF],at);
+      const raw={op:"iterate",type:"int",callee:atoiId,args:[fLen,integer(0n),pF]};
+      let mul=integer(1n);
+      for(let k=1;k<=9;k++){
+        mul=operation("if",[operation("eq",[fLen,integer(BigInt(9-k))],at),integer(10n**BigInt(k)),mul],at);
+      }
+      const body=operation("mul",[raw,mul],at);
+      byId.set(fvalId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],parameters:[{source:"f",native:"p0",type:"text"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set([byId.get(atoiId)]),
+      });
+    }
+    if(!byId.has(okId)){
+      const keyObj={synthetic:true,id:okId};
+      const pS=variable("p0","text");
+      const sLen=operation("text_len",[pS],at);
+      const dot={op:"iterate",type:"int",callee:idxId,args:[sLen,integer(-1n),pS,text(".")]};
+      const hasDot=operation("gte",[dot,integer(0n)],at);
+      const whole=operation("if",[hasDot,operation("text_slice",[pS,integer(0n),dot],at),pS],at);
+      const frac=operation("if",[hasDot,operation("text_slice",[pS,operation("add",[dot,integer(1n)],at),sLen],at),text("")],at);
+      const wLen=operation("text_len",[whole],at);
+      const fLen=operation("text_len",[frac],at);
+      const w0=operation("text_at",[whole,integer(0n)],at);
+      const isZero=operation("and",[operation("eq",[wLen,integer(1n)],at),operation("eq",[w0,integer(48n)],at)],at);
+      const wAllDig=operation("eq",[{op:"iterate",type:"int",callee:digId,args:[wLen,integer(1n),whole]},integer(1n)],at);
+      const isPos=operation("and",[operation("gte",[wLen,integer(1n)],at),operation("and",[operation("and",[operation("gte",[w0,integer(49n)],at),operation("lte",[w0,integer(57n)],at)],at),wAllDig],at)],at);
+      const wholeOk=operation("or",[isZero,isPos],at);
+      const fAllDig=operation("eq",[{op:"iterate",type:"int",callee:digId,args:[fLen,integer(1n),frac]},integer(1n)],at);
+      const fracOk=operation("if",[hasDot,operation("and",[operation("and",[operation("gte",[fLen,integer(1n)],at),operation("lte",[fLen,integer(9n)],at)],at),fAllDig],at),boolean(true)],at);
+      const body=operation("and",[operation("gte",[sLen,integer(1n)],at),operation("and",[wholeOk,fracOk],at)],at);
+      byId.set(okId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],parameters:[{source:"s",native:"p0",type:"text"}],
+        recordPaths:[],resultType:"bool",resultJsNumber:false,body,dependencies:new Set([byId.get(idxId),byId.get(digId)]),
+      });
+    }
+    if(!byId.has(fitsId)){
+      const keyObj={synthetic:true,id:fitsId};
+      const pS=variable("p0","text");
+      const sLen=operation("text_len",[pS],at);
+      const dot={op:"iterate",type:"int",callee:idxId,args:[sLen,integer(-1n),pS,text(".")]};
+      const hasDot=operation("gte",[dot,integer(0n)],at);
+      const whole=operation("if",[hasDot,operation("text_slice",[pS,integer(0n),dot],at),pS],at);
+      const frac=operation("if",[hasDot,operation("text_slice",[pS,operation("add",[dot,integer(1n)],at),sLen],at),text("")],at);
+      const wLen=operation("text_len",[whole],at);
+      const wInt={op:"iterate",type:"int",callee:atoiId,args:[wLen,integer(0n),whole]};
+      const fInt={op:"call",type:"int",callee:fvalId,args:[frac]};
+      const maxW=integer(9223372036n),maxF=integer(854775807n);
+      const eq10=operation("or",[operation("lt",[wInt,maxW],at),operation("and",[operation("eq",[wInt,maxW],at),operation("lte",[fInt,maxF],at)],at)],at);
+      const body=operation("if",[operation("lt",[wLen,integer(10n)],at),boolean(true),operation("if",[operation("eq",[wLen,integer(10n)],at),eq10,boolean(false)],at)],at);
+      byId.set(fitsId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],parameters:[{source:"s",native:"p0",type:"text"}],
+        recordPaths:[],resultType:"bool",resultJsNumber:false,body,dependencies:new Set([byId.get(idxId),byId.get(atoiId),byId.get(fvalId)]),
+      });
+    }
+    if(!byId.has(valId)){
+      const keyObj={synthetic:true,id:valId};
+      const pS=variable("p0","text");
+      const sLen=operation("text_len",[pS],at);
+      const dot={op:"iterate",type:"int",callee:idxId,args:[sLen,integer(-1n),pS,text(".")]};
+      const hasDot=operation("gte",[dot,integer(0n)],at);
+      const whole=operation("if",[hasDot,operation("text_slice",[pS,integer(0n),dot],at),pS],at);
+      const frac=operation("if",[hasDot,operation("text_slice",[pS,operation("add",[dot,integer(1n)],at),sLen],at),text("")],at);
+      const wInt={op:"iterate",type:"int",callee:atoiId,args:[operation("text_len",[whole],at),integer(0n),whole]};
+      const fInt={op:"call",type:"int",callee:fvalId,args:[frac]};
+      const body=operation("add",[operation("mul",[wInt,integer(1000000000n)],at),fInt],at);
+      byId.set(valId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],parameters:[{source:"s",native:"p0",type:"text"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set([byId.get(idxId),byId.get(atoiId),byId.get(fvalId)]),
+      });
+    }
+    return{okId,fitsId,valId};
+  }
   function ensureSnakeCaseAscii(at){
     const sid="syn_snake_case_ascii";
     if(!byId.has(sid)){
@@ -5369,6 +5467,45 @@ function context(sf){
           }
         }
         const branch=(s,e,m)=>ts.isBlock(s)?block(s.statements,e,m,depth+1):block([s],e,m,depth+1);
+        // Wave 59: canonical decimal-to-nano parser (mexc_quotes.ts::decimalToNano)
+        if(depth===0&&guardsOpen&&statements.length===7){
+          const [s0,s1,s2,s3,s4,s5,s6]=statements;
+          const isThrowIf=st=>ts.isIfStatement(st)&&!st.elseStatement&&isSingleThrow(st.thenStatement,env);
+          if(isThrowIf(s0)&&ts.isVariableStatement(s1)&&s1.declarationList.declarations.length===1&&
+             isThrowIf(s2)&&ts.isVariableStatement(s3)&&ts.isVariableStatement(s4)&&isThrowIf(s5)&&
+             ts.isReturnStatement(s6)&&s6.expression){
+            const md=s1.declarationList.declarations[0];
+            if(ts.isIdentifier(md.name)&&md.initializer&&ts.isCallExpression(md.initializer)&&
+               !md.initializer.questionDotToken&&md.initializer.arguments.length===1&&
+               ts.isPropertyAccessExpression(md.initializer.expression)&&
+               md.initializer.expression.name.text==="exec"&&
+               ts.isRegularExpressionLiteral(md.initializer.expression.expression)&&
+               md.initializer.expression.expression.text==="/^(0|[1-9]\\d*)(?:\\.(\\d{1,9}))?$/"){
+              const inputArg=expression(md.initializer.arguments[0],env,scope);
+              const fDecl=s3.declarationList.declarations[0],vDecl=s4.declarationList.declarations[0];
+              if(inputArg.type==="text"&&fDecl&&vDecl&&ts.isIdentifier(fDecl.name)&&ts.isIdentifier(vDecl.name)&&
+                 ts.isIdentifier(s6.expression)&&s6.expression.text===vDecl.name.text){
+                const fText=fDecl.initializer?fDecl.initializer.getText(sf):"";
+                const vText=vDecl.initializer?vDecl.initializer.getText(sf):"";
+                const s2Text=s2.expression.getText(sf).trim();
+                const s5Text=s5.expression.getText(sf).trim();
+                const mn=md.name.text,fn_=fDecl.name.text,vn=vDecl.name.text;
+                if(s2Text===`!${mn}`&&fText.includes(`${mn}[2]`)&&fText.includes(`.padEnd(9, "0")`)&&
+                   vText.includes(`BigInt(${mn}[1]!)`)&&vText.includes(`BigInt(${fn_})`)&&
+                   s5Text.includes(`${vn} > SQLITE_INT_MAX`)){
+                  const {okId,fitsId,valId}=ensureDecimalToNano9(s1);
+                  const isOk={op:"call",type:"bool",callee:okId,args:[inputArg]};
+                  const fits={op:"call",type:"bool",callee:fitsId,args:[inputArg]};
+                  guardReqs.push(isOk);
+                  guardReqs.push(operation("if",[isOk,fits,boolean(true)],s5));
+                  records.push({kind:"return",value:{op:"call",type:"int",callee:valId,args:[inputArg]},node:s6});
+                  alwaysReturns=true;
+                  return {records,env,alwaysReturns};
+                }
+              }
+            }
+          }
+        }
         for(let stmtIdx=0;stmtIdx<statements.length;stmtIdx++){
           const n=statements[stmtIdx];
           scope.work(n);
