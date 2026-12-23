@@ -1527,11 +1527,11 @@ function context(sf){
       }
       return id;
     };
-    const jsSafeIntToText=(expr,node)=>{
+    const jsIntToText=(expr,radix,node)=>{
       if(expr.op==="literal"&&expr.type==="int"){
-        return text(String(expr.value));
+        return text(BigInt(expr.value).toString(radix));
       }
-      if(safeInt&&expr.op==="var"&&scope.jsNumberSlots?.has(expr.name)){
+      if(radix===10&&safeInt&&expr.op==="var"&&scope.jsNumberSlots?.has(expr.name)){
         const id=ensureItoa16Helper();
         const isNeg=operation("lt",[expr,integer(0n)],node);
         const absN=operation("if",[isNeg,operation("sub",[integer(0n),expr],node),expr],node);
@@ -1539,8 +1539,37 @@ function context(sf){
         const nonZero=operation("if",[isNeg,operation("text_concat",[text("-"),digits],node),digits],node);
         return operation("if",[operation("eq",[expr,integer(0n)],node),text("0"),nonZero],node);
       }
-      return null;
+      const base=BigInt(radix);
+      const maxDigits=radix===16?64:78;
+      const digitsAlphabet=radix===16?"0123456789abcdef":"0123456789";
+      const helId=radix===16?"syn_itoa_r16_64":"syn_itoa_r10_78";
+      if(!byId.has(helId)){
+        const keyObj={synthetic:true,id:helId};
+        const pAcc=variable("p0","text"),pIdx=variable("p1","int"),pAbs=variable("p2","int");
+        const buildPow=(lo,hi)=>{
+          if(lo===hi)return integer(base**BigInt(maxDigits-1-lo));
+          const mid=(lo+hi)>>1;
+          return operation("if",[operation("lte",[pIdx,integer(BigInt(mid))],node),buildPow(lo,mid),buildPow(mid+1,hi)],node);
+        };
+        const powExpr=buildPow(0,maxDigits-1);
+        const q=operation("int_div",[pAbs,powExpr],node);
+        const d=operation("int_rem",[q,integer(base)],node);
+        const ch=operation("text_slice",[text(digitsAlphabet),d,operation("add",[d,integer(1n)],node)],node);
+        const body=operation("if",[operation("eq",[q,integer(0n)],node),pAcc,operation("text_concat",[pAcc,ch],node)],node);
+        byId.set(helId,keyObj);
+        templates.set(keyObj,{
+          inputs:[],
+          parameters:[{source:"acc",native:"p0",type:"text"},{source:"i",native:"p1",type:"int"},{source:"absN",native:"p2",type:"int"}],
+          recordPaths:[],resultType:"text",resultJsNumber:false,body,dependencies:new Set(),
+        });
+      }
+      const isNeg=operation("lt",[expr,integer(0n)],node);
+      const absN=operation("if",[isNeg,operation("sub",[integer(0n),expr],node),expr],node);
+      const digits={op:"iterate",type:"text",callee:helId,args:[integer(BigInt(maxDigits)),text(""),absN]};
+      const nonZero=operation("if",[isNeg,operation("text_concat",[text("-"),digits],node),digits],node);
+      return operation("if",[operation("eq",[expr,integer(0n)],node),text("0"),nonZero],node);
     };
+    const jsSafeIntToText=(expr,node)=>jsIntToText(expr,10,node);
     if(ts.isTemplateExpression(n)){
       let value=text(n.head.text);
       for(const span of n.templateSpans){
@@ -2141,6 +2170,119 @@ function context(sf){
                 return {op:"iterate",type:"text",callee:synId,args:[operation("text_len",[target],n),text(""),target]};
               }
             }
+            // Anchored non-global replace: /^literal/, /[class]+$/, /[class].*$/
+            if(method==="replace"&&ts.isRegularExpressionLiteral(patArg)&&!repText.includes("$")){
+              const rm=/^\/(.+)\/([u]*)$/.exec(patArg.text);
+              if(rm){
+                const rBody=rm[1];
+                // 1) Prefix literal: /^@/, /^0x/
+                const pm=/^\^([A-Za-z0-9_@:./\- ]+)$/.exec(rBody);
+                if(pm){
+                  const target=next(n.expression.expression);
+                  if(target.type==="text"){
+                    if(patDecl)scope.dependencies.add(patDecl);
+                    const lit=pm[1],k=BigInt(lit.length);
+                    const tLen=operation("text_len",[target],n);
+                    const matches=operation("and",[operation("gte",[tLen,integer(k)],n),operation("eq",[operation("text_slice",[target,integer(0n),integer(k)],n),text(lit)],n)],n);
+                    return operation("if",[matches,operation("text_concat",[text(repText),operation("text_slice",[target,integer(k),tLen],n)],n),target],n);
+                  }
+                }
+                // 2) Trailing char-class run: /[...]+$/ or /[0]+$/ or /0+$/
+                const tm=/^(?:\[([^\]]+)\]|([A-Za-z0-9_]))(\+|\*)\$$/.exec(rBody);
+                if(tm){
+                  const cls=tm[1]?parseGlobalSingleCharRegex("/["+tm[1]+"]/g",false):{ranges:[[tm[2].charCodeAt(0),tm[2].charCodeAt(0)]],negated:false};
+                  if(cls){
+                    const target=next(n.expression.expression);
+                    if(target.type==="text"){
+                      if(patDecl)scope.dependencies.add(patDecl);
+                      const synId="syn_rtrim_"+digest(JSON.stringify(cls)).slice(0,12);
+                      if(!byId.has(synId)){
+                        const keyObj={synthetic:true,id:synId};
+                        const pAcc=variable("p0","int"),pIdx=variable("p1","int"),pStr=variable("p2","text");
+                        const inR=charInRangesExpr(operation("text_at",[pStr,pIdx],n),cls.ranges,n);
+                        const hit=cls.negated?operation("not",[inR],n):inR;
+                        byId.set(synId,keyObj);
+                        templates.set(keyObj,{
+                          inputs:[],
+                          parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text"}],
+                          recordPaths:[],resultType:"int",resultJsNumber:false,
+                          body:operation("if",[hit,pAcc,operation("add",[pIdx,integer(1n)],n)],n),
+                          dependencies:new Set(),
+                        });
+                      }
+                      const tLen=operation("text_len",[target],n);
+                      const end={op:"iterate",type:"int",callee:synId,args:[tLen,integer(0n),target]};
+                      const stripped=operation("text_slice",[target,integer(0n),end],n);
+                      if(repText==="")return stripped;
+                      const changed=tm[3]==="*"?boolean(true):operation("lt",[end,tLen],n);
+                      return operation("if",[changed,operation("text_concat",[stripped,text(repText)],n),target],n);
+                    }
+                  }
+                }
+                // 3) Truncate from first char in class: /[>\s].*$/
+                const trm=/^\[([^\]]+)\]\.\*\$$/.exec(rBody);
+                if(trm){
+                  const cls=parseGlobalSingleCharRegex("/["+trm[1]+"]/g",false);
+                  if(cls){
+                    const target=next(n.expression.expression);
+                    if(target.type==="text"){
+                      if(patDecl)scope.dependencies.add(patDecl);
+                      const synId="syn_trunc_"+digest(JSON.stringify(cls)).slice(0,12);
+                      if(!byId.has(synId)){
+                        const keyObj={synthetic:true,id:synId};
+                        const pAcc=variable("p0","int"),pIdx=variable("p1","int"),pStr=variable("p2","text");
+                        const inR=charInRangesExpr(operation("text_at",[pStr,pIdx],n),cls.ranges,n);
+                        const hit=cls.negated?operation("not",[inR],n):inR;
+                        byId.set(synId,keyObj);
+                        templates.set(keyObj,{
+                          inputs:[],
+                          parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text"}],
+                          recordPaths:[],resultType:"int",resultJsNumber:false,
+                          body:operation("if",[operation("gte",[pAcc,integer(0n)],n),pAcc,operation("if",[hit,pIdx,integer(-1n)],n)],n),
+                          dependencies:new Set(),
+                        });
+                      }
+                      const tLen=operation("text_len",[target],n);
+                      const cut={op:"iterate",type:"int",callee:synId,args:[tLen,integer(-1n),target]};
+                      const found=operation("gte",[cut,integer(0n)],n);
+                      const head=operation("text_slice",[target,integer(0n),cut],n);
+                      return operation("if",[found,repText===""?head:operation("text_concat",[head,text(repText)],n),target],n);
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+        if((method==="indexOf"||method==="lastIndexOf")&&n.arguments.length===1){
+          const target=next(n.expression.expression);
+          const needle=next(n.arguments[0]);
+          if(target.type==="text"&&needle.type==="text"){
+            const tLen=operation("text_len",[target],n);
+            if(needle.op==="literal"&&needle.value===""){
+              return method==="indexOf"?integer(0n):tLen;
+            }
+            const synId=method==="indexOf"?"syn_idx_sub":"syn_lidx_sub";
+            if(!byId.has(synId)){
+              const keyObj={synthetic:true,id:synId};
+              const pAcc=variable("p0","int"),pIdx=variable("p1","int"),pStr=variable("p2","text"),pSub=variable("p3","text");
+              const subLen=operation("text_len",[pSub],n);
+              const strLen=operation("text_len",[pStr],n);
+              const endIdx=operation("add",[pIdx,subLen],n);
+              const inBounds=operation("lte",[endIdx,strLen],n);
+              const hit=operation("and",[inBounds,operation("eq",[operation("text_slice",[pStr,pIdx,endIdx],n),pSub],n)],n);
+              const stepBody=method==="indexOf"
+                ?operation("if",[operation("gte",[pAcc,integer(0n)],n),pAcc,operation("if",[hit,pIdx,integer(-1n)],n)],n)
+                :operation("if",[hit,pIdx,pAcc],n);
+              byId.set(synId,keyObj);
+              templates.set(keyObj,{
+                inputs:[],
+                parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text"},{source:"sub",native:"p3",type:"text"}],
+                recordPaths:[],resultType:"int",resultJsNumber:false,body:stepBody,dependencies:new Set(),
+              });
+            }
+            const found={op:"iterate",type:"int",callee:synId,args:[operation("add",[tLen,integer(1n)],n),integer(-1n),target,needle]};
+            return found;
           }
         }
         if(method==="slice"&&n.arguments.length>=1&&n.arguments.length<=2){
@@ -2232,40 +2374,7 @@ function context(sf){
           if(radixOk){
             const target=next(n.expression.expression);
             if(target.type==="int"){
-              if(target.op==="literal")return text(BigInt(target.value).toString(radix));
-              if(radix===10){
-                const fast=jsSafeIntToText(target,n);
-                if(fast)return fast;
-              }
-              const base=BigInt(radix);
-              const maxDigits=radix===16?64:78;
-              const digitsAlphabet=radix===16?"0123456789abcdef":"0123456789";
-              const helId=radix===16?"syn_itoa_r16_64":"syn_itoa_r10_78";
-              if(!byId.has(helId)){
-                const keyObj={synthetic:true,id:helId};
-                const pAcc=variable("p0","text"),pIdx=variable("p1","int"),pAbs=variable("p2","int");
-                const buildPow=(lo,hi)=>{
-                  if(lo===hi)return integer(base**BigInt(maxDigits-1-lo));
-                  const mid=(lo+hi)>>1;
-                  return operation("if",[operation("lte",[pIdx,integer(BigInt(mid))],n),buildPow(lo,mid),buildPow(mid+1,hi)],n);
-                };
-                const powExpr=buildPow(0,maxDigits-1);
-                const q=operation("int_div",[pAbs,powExpr],n);
-                const d=operation("int_rem",[q,integer(base)],n);
-                const ch=operation("text_slice",[text(digitsAlphabet),d,operation("add",[d,integer(1n)],n)],n);
-                const body=operation("if",[operation("eq",[q,integer(0n)],n),pAcc,operation("text_concat",[pAcc,ch],n)],n);
-                byId.set(helId,keyObj);
-                templates.set(keyObj,{
-                  inputs:[],
-                  parameters:[{source:"acc",native:"p0",type:"text"},{source:"i",native:"p1",type:"int"},{source:"absN",native:"p2",type:"int"}],
-                  recordPaths:[],resultType:"text",resultJsNumber:false,body,dependencies:new Set(),
-                });
-              }
-              const isNeg=operation("lt",[target,integer(0n)],n);
-              const absN=operation("if",[isNeg,operation("sub",[integer(0n),target],n),target],n);
-              const digits={op:"iterate",type:"text",callee:helId,args:[integer(BigInt(maxDigits)),text(""),absN]};
-              const nonZero=operation("if",[isNeg,operation("text_concat",[text("-"),digits],n),digits],n);
-              return operation("if",[operation("eq",[target,integer(0n)],n),text("0"),nonZero],n);
+              return jsIntToText(target,radix,n);
             }
           }
         }
