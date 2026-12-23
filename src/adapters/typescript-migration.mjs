@@ -1209,6 +1209,40 @@ function context(sf){
     }
     if(ts.isElementAccessExpression(n)&&!n.questionDotToken&&ts.isStringLiteral(n.argumentExpression))
       return field(next(n.expression),n.argumentExpression.text,scope,n);
+    // Wave 21: raw.split(nonEmptySep, limit?)[0] -> exact prefix before first sep (or full string).
+    if(ts.isElementAccessExpression(n)&&!n.questionDotToken&&ts.isNumericLiteral(n.argumentExpression)&&n.argumentExpression.text==="0"&&
+       ts.isCallExpression(n.expression)&&!n.expression.questionDotToken&&!n.expression.typeArguments?.length&&
+       ts.isPropertyAccessExpression(n.expression.expression)&&!n.expression.expression.questionDotToken&&
+       n.expression.expression.name.text==="split"&&n.expression.arguments.length>=1&&n.expression.arguments.length<=2){
+      const sCall=n.expression;
+      const sepArg=sCall.arguments[0];
+      const limitOk=sCall.arguments.length===1||(ts.isNumericLiteral(sCall.arguments[1])&&Number(sCall.arguments[1].text)>=1&&Number.isSafeInteger(Number(sCall.arguments[1].text)));
+      if(limitOk&&(ts.isStringLiteral(sepArg)||ts.isNoSubstitutionTemplateLiteral(sepArg))&&sepArg.text.length>0){
+        const target=next(sCall.expression.expression);
+        if(target.type==="text"){
+          const synId="syn_idx_sub";
+          if(!byId.has(synId)){
+            const keyObj={synthetic:true,id:synId};
+            const pAcc=variable("p0","int"),pIdx=variable("p1","int"),pStr=variable("p2","text"),pSub=variable("p3","text");
+            const subLen=operation("text_len",[pSub],n);
+            const strLen=operation("text_len",[pStr],n);
+            const endIdx=operation("add",[pIdx,subLen],n);
+            const inBounds=operation("lte",[endIdx,strLen],n);
+            const hit=operation("and",[inBounds,operation("eq",[operation("text_slice",[pStr,pIdx,endIdx],n),pSub],n)],n);
+            const stepBody=operation("if",[operation("gte",[pAcc,integer(0n)],n),pAcc,operation("if",[hit,pIdx,integer(-1n)],n)],n);
+            byId.set(synId,keyObj);
+            templates.set(keyObj,{
+              inputs:[],
+              parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text"},{source:"sub",native:"p3",type:"text"}],
+              recordPaths:[],resultType:"int",resultJsNumber:false,body:stepBody,dependencies:new Set(),
+            });
+          }
+          const tLen=operation("text_len",[target],n);
+          const idx={op:"iterate",type:"int",callee:synId,args:[operation("add",[tLen,integer(1n)],n),integer(-1n),target,text(sepArg.text)]};
+          return operation("if",[operation("gte",[idx,integer(0n)],n),operation("text_slice",[target,integer(0n),idx],n),target],n);
+        }
+      }
+    }
     if(ts.isArrayLiteralExpression(n)){
       const parts=[];let elements=[];
       const flush=()=>{if(elements.length){parts.push(operation("ints",elements,n));elements=[];}};
@@ -1352,6 +1386,29 @@ function context(sf){
           if(target&&lit!==null){
             const m=lowerAsciiLowerMatch(target,lit,"eq",n);
             if(m)return op==="eq"?m:operation("not",[m],n);
+          }
+          // Wave 21: exact text[i] === "c" / !== "c" (handles out-of-bounds and empty strings cleanly).
+          const resolveTextCharAccess=node=>{
+            const u=unwrapParenL(node);
+            if(ts.isElementAccessExpression(u)&&!u.questionDotToken){
+              try{
+                const recv=next(u.expression);
+                const idx=next(u.argumentExpression);
+                if(recv.type==="text"&&idx.type==="int")return {recv,idx,node:u};
+              }catch{return null;}
+            }
+            return null;
+          };
+          const lChar=rLit!==null?resolveTextCharAccess(n.left):null;
+          const rChar=lLit!==null?resolveTextCharAccess(n.right):null;
+          const chAcc=lChar??rChar;
+          const chLit=lChar?rLit:(rChar?lLit:null);
+          if(chAcc&&chLit!==null){
+            if(chLit.length!==1)return boolean(op==="ne");
+            const inB=operation("and",[operation("gte",[chAcc.idx,integer(0n)],n),operation("lt",[chAcc.idx,operation("text_len",[chAcc.recv],n)],n)],n);
+            const sliceEq=operation("eq",[operation("text_slice",[chAcc.recv,chAcc.idx,operation("add",[chAcc.idx,integer(1n)],n)],n),text(chLit)],n);
+            const match=operation("and",[inB,sliceEq],n);
+            return op==="eq"?match:operation("not",[match],n);
           }
         }
         // Wave 7: exact zero-opcode lowering for s === s.trim() / s !== s.trim()
