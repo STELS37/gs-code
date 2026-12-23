@@ -2522,6 +2522,20 @@ function context(sf){
             }
           }
         }
+        // Wave 25: exact zero-opcode x.toLowerCase() when x is guarded by an ASCII-only anchored regex
+        if(method==="toLowerCase"&&n.arguments.length===0&&scope.asciiTextDecls?.size){
+          let rx=n.expression.expression;
+          while(ts.isParenthesizedExpression(rx))rx=rx.expression;
+          if(ts.isIdentifier(rx)){
+            const rd=declaration(rx);
+            if(rd&&scope.asciiTextDecls.has(rd)){
+              const target=next(rx);
+              if(target.type==="text"){
+                return {op:"iterate",type:"text",callee:ensureAsciiLower(n),args:[operation("text_len",[target],n),text(""),target]};
+              }
+            }
+          }
+        }
       }
       if(!ts.isIdentifier(n.expression))
         reject("unsupported-call-expression",n);
@@ -2613,9 +2627,36 @@ function context(sf){
     }
     reject("unsupported-expression:"+ts.SyntaxKind[n.kind],n);
   }
+  function ensureAsciiLower(at){
+    const loId="syn_ascii_lower";
+    if(!byId.has(loId)){
+      const keyObj={synthetic:true,id:loId};
+      const pAcc=variable("p0","text"),pIdx=variable("p1","int"),pStr=variable("p2","text");
+      const ch=operation("text_at",[pStr,pIdx],at);
+      const isUp=operation("and",[operation("gte",[ch,integer(65n)],at),operation("lte",[ch,integer(90n)],at)],at);
+      const upIdx=operation("sub",[ch,integer(65n)],at);
+      const upChar=operation("text_slice",[text("abcdefghijklmnopqrstuvwxyz"),upIdx,operation("add",[upIdx,integer(1n)],at)],at);
+      const origChar=operation("text_slice",[pStr,pIdx,operation("add",[pIdx,integer(1n)],at)],at);
+      const isKelvin=operation("eq",[ch,integer(0x212an)],at);
+      const isDotI=operation("eq",[ch,integer(0x0130n)],at);
+      const mapped=operation("if",[isUp,upChar,operation("if",[isDotI,text("i\u0307"),operation("if",[isKelvin,text("k"),origChar],at)],at)],at);
+      const stepBody=operation("text_concat",[pAcc,mapped],at);
+      byId.set(loId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],
+        parameters:[{source:"acc",native:"p0",type:"text"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text"}],
+        recordPaths:[],
+        resultType:"text",
+        resultJsNumber:false,
+        body:stepBody,
+        dependencies:new Set(),
+      });
+    }
+    return loId;
+  }
   function scopeFor(initializer){
     let steps=0;
-    return {initializer,dependencies:new Set(),projections:new Map(),recordPaths:new Map(),jsNumberSlots:new Set(),lowerAliases:new Map(),decimalTextDecls:new Set(),work(node){
+    return {initializer,dependencies:new Set(),projections:new Map(),recordPaths:new Map(),jsNumberSlots:new Set(),lowerAliases:new Map(),decimalTextDecls:new Set(),asciiTextDecls:new Set(),work(node){
       if(++steps>10000)reject("translation-work-budget",node);
     }};
   }
@@ -2846,6 +2887,49 @@ function context(sf){
                 }
               }
             }
+            // Wave 25: also track identifiers guarded by !ASCII_RE.test(x) in any || disjunct
+            const disjuncts=[];
+            const collectDisj=node=>{
+              let u=node;
+              while(ts.isParenthesizedExpression(u))u=u.expression;
+              if(ts.isBinaryExpression(u)&&u.operatorToken.kind===ts.SyntaxKind.BarBarToken){
+                collectDisj(u.left);
+                collectDisj(u.right);
+              }else{
+                disjuncts.push(u);
+              }
+            };
+            collectDisj(n.expression);
+            for(const dj of disjuncts){
+              if(ts.isPrefixUnaryExpression(dj)&&dj.operator===ts.SyntaxKind.ExclamationToken){
+                let tc=dj.operand;
+                while(ts.isParenthesizedExpression(tc))tc=tc.expression;
+                if(ts.isCallExpression(tc)&&!tc.questionDotToken&&tc.arguments.length===1&&
+                   ts.isPropertyAccessExpression(tc.expression)&&tc.expression.name.text==="test"){
+                  let rn=tc.expression.expression;
+                  while(ts.isParenthesizedExpression(rn))rn=rn.expression;
+                  if(ts.isIdentifier(rn)){
+                    const rd=declaration(rn,scope);
+                    if(rd&&ts.isVariableDeclaration(rd)&&rd.initializer&&ts.isVariableDeclarationList(rd.parent)&&(rd.parent.flags&ts.NodeFlags.BlockScoped)===ts.NodeFlags.Const){
+                      rn=rd.initializer;
+                      while(ts.isParenthesizedExpression(rn))rn=rn.expression;
+                    }
+                  }
+                  if(ts.isRegularExpressionLiteral(rn)){
+                    const parsed=parseSimpleAnchoredRegex(rn.text);
+                    const allAscii=parsed&&parsed.segs.every(s=>s.ranges.every(([,hi])=>hi<=127));
+                    if(allAscii){
+                      let aN=tc.arguments[0];
+                      while(ts.isParenthesizedExpression(aN))aN=aN.expression;
+                      if(ts.isIdentifier(aN)){
+                        const ad=declaration(aN,scope);
+                        if(ad&&env.has(ad)&&env.get(ad).type==="text")scope.asciiTextDecls.add(ad);
+                      }
+                    }
+                  }
+                }
+              }
+            }
             continue;
           }
           if(depth===0&&guardsOpen&&ts.isExpressionStatement(n)&&ts.isCallExpression(n.expression)&&hoistValidatorCall(n.expression,env)){
@@ -2934,30 +3018,7 @@ function context(sf){
                               const parsed=parseSimpleAnchoredRegex(rn.text);
                               const allAscii=parsed&&parsed.segs.every(s=>s.ranges.every(([,hi])=>hi<=127));
                               if(allAscii){
-                                const loId="syn_ascii_lower";
-                                if(!byId.has(loId)){
-                                  const keyObj={synthetic:true,id:loId};
-                                  const pAcc=variable("p0","text"),pIdx=variable("p1","int"),pStr=variable("p2","text");
-                                  const ch=operation("text_at",[pStr,pIdx],n);
-                                  const isUp=operation("and",[operation("gte",[ch,integer(65n)],n),operation("lte",[ch,integer(90n)],n)],n);
-                                  const upIdx=operation("sub",[ch,integer(65n)],n);
-                                  const upChar=operation("text_slice",[text("abcdefghijklmnopqrstuvwxyz"),upIdx,operation("add",[upIdx,integer(1n)],n)],n);
-                                  const origChar=operation("text_slice",[pStr,pIdx,operation("add",[pIdx,integer(1n)],n)],n);
-                                  const isKelvin=operation("eq",[ch,integer(0x212an)],n);
-                                  const isDotI=operation("eq",[ch,integer(0x0130n)],n);
-                                  const mapped=operation("if",[isUp,upChar,operation("if",[isDotI,text("i\u0307"),operation("if",[isKelvin,text("k"),origChar],n)],n)],n);
-                                  const stepBody=operation("text_concat",[pAcc,mapped],n);
-                                  byId.set(loId,keyObj);
-                                  templates.set(keyObj,{
-                                    inputs:[],
-                                    parameters:[{source:"acc",native:"p0",type:"text"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text"}],
-                                    recordPaths:[],
-                                    resultType:"text",
-                                    resultJsNumber:false,
-                                    body:stepBody,
-                                    dependencies:new Set(),
-                                  });
-                                }
+                                const loId=ensureAsciiLower(n);
                                 const loweredStr={op:"iterate",type:"text",callee:loId,args:[operation("text_len",[recvVal],n),text(""),recvVal]};
                                 bindLocal(d.name,d,loweredStr,env,scope);
                                 continue;
