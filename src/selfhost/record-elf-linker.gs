@@ -113,8 +113,8 @@ fn el_bit4(m:int,i:int) -> int =
  i==0?b0:i==1?b1:i==2?b2:b3;
 
 fn el_bit(m:int,i:int) -> int =
- let hi=el_q4(m,1),r8=m-256*hi,mid=el_q4(16*r8,1),lo=r8-16*mid in
- i<4?el_bit4(lo,i):i<8?el_bit4(mid,i-4):el_bit4(hi,i-8);
+ let n3=el_q4(m,16),r12=m-4096*n3,hi=el_q4(r12,1),r8=r12-256*hi,mid=el_q4(16*r8,1),lo=r8-16*mid in
+ i<4?el_bit4(lo,i):i<8?el_bit4(mid,i-4):i<12?el_bit4(hi,i-8):el_bit4(n3,i-12);
 
 fn el_scalar_one(s:ints,i:int,g:ints) -> ints =
  let reg=el_g(g,3),sca=el_g(g,4),bmask=el_g(g,5),hdr=(reg+sca)*8,
@@ -195,6 +195,6 @@ fn gs_link_record_elf(s:ints,g:ints) -> ints =
      bmask=el_g(g,5),flags=el_g(g,6) in
  ints_len(s)!=2097152||ints_len(g)<9||ints_len(g)>1835016||
  el_g(g,0)!=92001||nb<1||8+nb>ints_len(g)||nb>1835008||
- eoff<0||eoff>=nb||reg<0||reg>8||sca<0||sca>11||
- bmask<0||bmask>2047||flags<0||flags>7||el_g(g,7)!=0 ?
+ eoff<0||eoff>=nb||reg<0||reg>8||sca<0||sca>15||
+ bmask<0||bmask>32767||flags<0||flags>7||el_g(g,7)!=0 ?
  ints_set(s,0,0) : el_emit_body(s,g);
