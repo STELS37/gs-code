@@ -1210,13 +1210,18 @@ function context(sf){
     }
     if(ts.isPropertyAccessExpression(n)&&!n.questionDotToken){
       if(safeInt&&n.name.text==="length"){
-        // Wave 33: exact Array.from(str).length (Unicode code point count)
+        // Wave 33/35: exact Array.from(str).length and [...str].length (Unicode code point count)
         let inner=n.expression;
         while(ts.isParenthesizedExpression(inner))inner=inner.expression;
-        if(ts.isCallExpression(inner)&&!inner.questionDotToken&&!inner.typeArguments?.length&&inner.arguments.length===1&&
+        const cpArg=(ts.isCallExpression(inner)&&!inner.questionDotToken&&!inner.typeArguments?.length&&inner.arguments.length===1&&
            ts.isPropertyAccessExpression(inner.expression)&&ts.isIdentifier(inner.expression.expression)&&
-           inner.expression.expression.text==="Array"&&inner.expression.name.text==="from"){
-          const sVal=expression(inner.arguments[0],env,scope);
+           inner.expression.expression.text==="Array"&&inner.expression.name.text==="from")
+          ?inner.arguments[0]
+          :(ts.isArrayLiteralExpression(inner)&&inner.elements.length===1&&ts.isSpreadElement(inner.elements[0]))
+            ?inner.elements[0].expression
+            :null;
+        if(cpArg){
+          const sVal=expression(cpArg,env,scope);
           if(sVal.type==="text"){
             const cpId=ensureCodePointLen(n);
             return {op:"iterate",type:"int",callee:cpId,args:[operation("text_len",[sVal],n),integer(0n),sVal]};
@@ -1519,6 +1524,34 @@ function context(sf){
             return {op:"iterate",type:"int",callee:synId,args:[expExpr,integer(1n)]};
           }
         }
+        // Wave 35: exact BigInt lhs << rhs for dynamic non-negative shifts via syn_pow_2
+        if(n.operatorToken.kind===ts.SyntaxKind.LessThanLessThanToken&&rv===null){
+          const lhsExpr=next(n.left),shiftExpr=next(n.right);
+          const isExplicitBigInt=node=>{
+            let cur=node;
+            while(cur&&ts.isParenthesizedExpression(cur))cur=cur.expression;
+            if(ts.isBigIntLiteral(cur))return true;
+            if(ts.isCallExpression(cur)&&ts.isIdentifier(cur.expression)&&cur.expression.text==="BigInt")return true;
+            try{const t=bindings().getTypeAtLocation(cur);return Boolean(t&&(t.flags&ts.TypeFlags.BigIntLike));}catch{return false;}
+          };
+          if(lhsExpr.type==="int"&&shiftExpr.type==="int"&&isExplicitBigInt(n.left)&&isExplicitBigInt(n.right)){
+            const synId="syn_pow_2";
+            if(!byId.has(synId)){
+              const keyObj={synthetic:true,id:synId};
+              const pAcc=variable("p0","int");
+              byId.set(synId,keyObj);
+              templates.set(keyObj,{
+                inputs:[],
+                parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"}],
+                recordPaths:[],resultType:"int",resultJsNumber:false,
+                body:operation("mul",[pAcc,integer(2n)],n),
+                dependencies:new Set(),
+              });
+            }
+            const pow2={op:"iterate",type:"int",callee:synId,args:[shiftExpr,integer(1n)]};
+            return lv===1n?pow2:operation("mul",[lhsExpr,pow2],n);
+          }
+        }
         reject("unsupported-binary-operator",n.operatorToken);
       }
       const opKind=n.operatorToken.kind;
@@ -1648,10 +1681,15 @@ function context(sf){
           if(ts.isPropertyAccessExpression(u)&&!u.questionDotToken&&u.name.text==="length"){
             let inn=u.expression;
             while(ts.isParenthesizedExpression(inn))inn=inn.expression;
-            if(ts.isCallExpression(inn)&&!inn.questionDotToken&&!inn.typeArguments?.length&&inn.arguments.length===1&&
+            const cpArg=(ts.isCallExpression(inn)&&!inn.questionDotToken&&!inn.typeArguments?.length&&inn.arguments.length===1&&
                ts.isPropertyAccessExpression(inn.expression)&&ts.isIdentifier(inn.expression.expression)&&
-               inn.expression.expression.text==="Array"&&inn.expression.name.text==="from"){
-              const sVal=next(inn.arguments[0]);
+               inn.expression.expression.text==="Array"&&inn.expression.name.text==="from")
+              ?inn.arguments[0]
+              :(ts.isArrayLiteralExpression(inn)&&inn.elements.length===1&&ts.isSpreadElement(inn.elements[0]))
+                ?inn.elements[0].expression
+                :null;
+            if(cpArg){
+              const sVal=next(cpArg);
               if(sVal.type==="text"){
                 const cpId=ensureCodePointLen(u);
                 return {op:"iterate",type:"int",callee:cpId,args:[operation("text_len",[sVal],u),integer(0n),sVal]};
@@ -1756,6 +1794,16 @@ function context(sf){
         if(safeInt&&!(isExplicitBigInt(n.left)&&isExplicitBigInt(n.right))&&
            args.some(a=>a.op==="var"&&scope.jsNumberSlots?.has(a.name)))
           reject("unsupported-binary-operator",n.operatorToken);
+      }
+      // Wave 35: exact ECMAScript UTF-16 code-unit ordering for text operands
+      if((op==="lt"||op==="lte"||op==="gt"||op==="gte")&&args.every(a=>a.type==="text")){
+        const cmpId=ensureTextCmp(n);
+        const la=operation("text_len",[args[0]],n),lb=operation("text_len",[args[1]],n);
+        const minLen=operation("if",[operation("lt",[la,lb],n),la,lb],n);
+        const prefixCmp={op:"iterate",type:"int",callee:cmpId,args:[minLen,integer(0n),args[0],args[1]]};
+        const lenCmp=operation("if",[operation("lt",[la,lb],n),integer(-1n),operation("if",[operation("gt",[la,lb],n),integer(1n),integer(0n)],n)],n);
+        const cmp=operation("if",[operation("ne",[prefixCmp,integer(0n)],n),prefixCmp,lenCmp],n);
+        return operation(op,[cmp,integer(0n)],n);
       }
       return operation(op==="add"&&args.every(a=>a.type==="text")?"text_concat":op,args,n);
     }
@@ -3235,6 +3283,31 @@ function context(sf){
       templates.set(keyObj,{
         inputs:[],
         parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body:stepBody,dependencies:new Set(),
+      });
+    }
+    return id;
+  }
+  function ensureTextCmp(at){
+    const id="syn_text_cmp";
+    if(!byId.has(id)){
+      const keyObj={synthetic:true,id};
+      const pAcc=variable("p0","int"),pIdx=variable("p1","int"),pA=variable("p2","text"),pB=variable("p3","text");
+      const ca=operation("text_at",[pA,pIdx],at),cb=operation("text_at",[pB,pIdx],at);
+      const decide=operation("if",[
+        operation("lt",[ca,cb],at),integer(-1n),
+        operation("if",[operation("gt",[ca,cb],at),integer(1n),integer(0n)],at),
+      ],at);
+      const stepBody=operation("if",[operation("ne",[pAcc,integer(0n)],at),pAcc,decide],at);
+      byId.set(id,keyObj);
+      templates.set(keyObj,{
+        inputs:[],
+        parameters:[
+          {source:"acc",native:"p0",type:"int"},
+          {source:"i",native:"p1",type:"int"},
+          {source:"a",native:"p2",type:"text"},
+          {source:"b",native:"p3",type:"text"},
+        ],
         recordPaths:[],resultType:"int",resultJsNumber:false,body:stepBody,dependencies:new Set(),
       });
     }
