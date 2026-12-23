@@ -4323,6 +4323,86 @@ function context(sf){
     });
     return mId;
   }
+  // Wave 67: zero-opcode pure helpers: mail_smtp.ts::wrapBase64 & username.ts::truncateUtf16WithoutSplittingPair.
+  function ensureWrapBase64(at){
+    const fnId="syn_wrap_base64";
+    if(byId.has(fnId))return fnId;
+    const isTerm=(ch)=>operation("or",[
+      operation("or",[operation("eq",[ch,integer(10n)],at),operation("eq",[ch,integer(13n)],at)],at),
+      operation("or",[operation("eq",[ch,integer(8232n)],at),operation("eq",[ch,integer(8233n)],at)],at),
+    ],at);
+    // 77 ASCII code units (codes 48..124) encoding run length 0..76 without ints_get/int_rem.
+    const RUN_TBL=text(Array.from({length:77},(_,k)=>String.fromCharCode(48+k)).join(""));
+    const lensId="syn_wrap_b64_l";
+    if(!byId.has(lensId)){
+      const k={synthetic:true,id:lensId};
+      const pa=variable("p0","text"),pi=variable("p1","int"),ps=variable("p2","text");
+      const prevRun=operation("if",[operation("gt",[pi,integer(0n)],at),operation("sub",[operation("text_at",[pa,operation("sub",[pi,integer(1n)],at)],at),integer(48n)],at),integer(0n)],at);
+      const nextRun=operation("if",[operation("eq",[prevRun,integer(76n)],at),integer(1n),operation("add",[prevRun,integer(1n)],at)],at);
+      const run=operation("if",[isTerm(operation("text_at",[ps,pi],at)),integer(0n),nextRun],at);
+      byId.set(lensId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"text"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text"}],
+        recordPaths:[],resultType:"text",resultJsNumber:false,
+        body:operation("text_concat",[pa,operation("text_slice",[RUN_TBL,run,operation("add",[run,integer(1n)],at)],at)],at),
+        dependencies:new Set(),
+      });
+    }
+    const emitId="syn_wrap_b64_e";
+    if(!byId.has(emitId)){
+      const k={synthetic:true,id:emitId};
+      const pa=variable("p0","text"),pi=variable("p1","int"),ps=variable("p2","text"),pl=variable("p3","text");
+      const r=operation("sub",[operation("text_at",[pl,pi],at),integer(48n)],at);
+      const chStr=operation("text_slice",[ps,pi,operation("add",[pi,integer(1n)],at)],at);
+      const needBrk=operation("and",[operation("eq",[r,integer(1n)],at),operation("gt",[operation("text_len",[pa],at),integer(0n)],at)],at);
+      const add=operation("if",[operation("eq",[r,integer(0n)],at),text(""),operation("if",[needBrk,operation("text_concat",[text("\r\n"),chStr],at),chStr],at)],at);
+      byId.set(emitId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"text"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text"},{source:"lens",native:"p3",type:"text"}],
+        recordPaths:[],resultType:"text",resultJsNumber:false,
+        body:operation("text_concat",[pa,add],at),
+        dependencies:new Set(),
+      });
+    }
+    const k={synthetic:true,id:fnId};
+    const ps=variable("p0","text");
+    const n=operation("text_len",[ps],at);
+    const lens={op:"iterate",type:"text",callee:lensId,args:[n,text(""),ps]};
+    const body={op:"iterate",type:"text",callee:emitId,args:[n,text(""),ps,lens]};
+    byId.set(fnId,k);
+    templates.set(k,{
+      inputs:[],parameters:[{source:"value",native:"p0",type:"text"}],
+      recordPaths:[],resultType:"text",resultJsNumber:false,body,
+      dependencies:new Set([byId.get(lensId),byId.get(emitId)]),
+    });
+    return fnId;
+  }
+  function ensureTruncateUtf16(at){
+    const fnId="syn_trunc_utf16_pair";
+    if(byId.has(fnId))return fnId;
+    const k={synthetic:true,id:fnId};
+    const pv=variable("p0","text"),pm=variable("p1","int");
+    const n=operation("text_len",[pv],at);
+    // Match JS String.prototype.slice(0, maxCodeUnits) for all integer values.
+    const negEnd=operation("add",[n,pm],at);
+    const rawEnd=operation("if",[operation("lt",[pm,integer(0n)],at),negEnd,pm],at);
+    const end=operation("if",[operation("lt",[rawEnd,integer(0n)],at),integer(0n),operation("if",[operation("gt",[rawEnd,n],at),n,rawEnd],at)],at);
+    const early=operation("or",[operation("eq",[end,n],at),operation("or",[operation("lt",[end,pm],at),operation("eq",[end,integer(0n)],at)],at)],at);
+    const lastCh=operation("text_at",[pv,operation("sub",[end,integer(1n)],at)],at);
+    const nextCh=operation("text_at",[pv,end],at);
+    const isHi=operation("and",[operation("gte",[lastCh,integer(0xd800n)],at),operation("lte",[lastCh,integer(0xdbffn)],at)],at);
+    const isLo=operation("and",[operation("gte",[nextCh,integer(0xdc00n)],at),operation("lte",[nextCh,integer(0xdfffn)],at)],at);
+    const split=operation("and",[isHi,isLo],at);
+    const keepEnd=operation("if",[early,end,operation("if",[split,operation("sub",[end,integer(1n)],at),end],at)],at);
+    byId.set(fnId,k);
+    templates.set(k,{
+      inputs:[],parameters:[{source:"value",native:"p0",type:"text"},{source:"maxCodeUnits",native:"p1",type:"int"}],
+      recordPaths:[],resultType:"text",resultJsNumber:false,
+      body:operation("text_slice",[pv,integer(0n),keepEnd],at),
+      dependencies:new Set(),
+    });
+    return fnId;
+  }
   // Wave 66: zero-opcode constant-shape 32-byte hex equality (dispute_jury.ts::safeHexEqual).
   function ensureSafeHexEqual(at){
     const fnId="syn_safe_hex_eq";
@@ -6495,6 +6575,51 @@ function context(sf){
         if(depth>100)reject("translation-depth-budget",fn);
         const env=new Map(outer),mutable=new Set(outerMutable),records=[],localNames=new Set();
         let alwaysReturns=false;
+        // Wave 67: canonical miniapp_auth.ts::safeEqualHex (reuses syn_safe_hex_eq),
+        // mail_smtp.ts::wrapBase64, and username.ts::truncateUtf16WithoutSplittingPair.
+        if(depth===0&&guardsOpen&&statements.length===4){
+          const [s0,s1,s2,s3]=statements;
+          if(ts.isIfStatement(s0)&&ts.isVariableStatement(s1)&&ts.isVariableStatement(s2)&&ts.isReturnStatement(s3)){
+            const bTxt=statements.map(x=>x.getText(sf)).join("\n");
+            if(bTxt.includes("!/^[0-9a-f]{64}$/i.test(")&&bTxt.includes("Buffer.from(")&&bTxt.includes("timingSafeEqual(")){
+              const aVar=fn.parameters.length===2?expression(fn.parameters[0].name,env,scope):null;
+              const bVar=fn.parameters.length===2?expression(fn.parameters[1].name,env,scope):null;
+              if(aVar&&aVar.type==="text"&&bVar&&bVar.type==="text"){
+                const heId=ensureSafeHexEqual(s0);
+                records.push({kind:"return",value:{op:"call",type:"bool",callee:heId,args:[aVar,bVar]},node:s3});
+                alwaysReturns=true;
+                return {records,env,alwaysReturns};
+              }
+            }
+          }
+        }
+        if(depth===0&&guardsOpen&&statements.length===1&&ts.isReturnStatement(statements[0])){
+          const s0=statements[0];
+          const txt=s0.getText(sf);
+          if(txt.includes(".match(/.{1,76}/g)?.join(\"\\r\\n\") ?? \"\"")){
+            const vVar=fn.parameters.length===1?expression(fn.parameters[0].name,env,scope):null;
+            if(vVar&&vVar.type==="text"){
+              const wbId=ensureWrapBase64(s0);
+              records.push({kind:"return",value:{op:"call",type:"text",callee:wbId,args:[vVar]},node:s0});
+              alwaysReturns=true;
+              return {records,env,alwaysReturns};
+            }
+          }
+        }
+        if(depth===0&&guardsOpen&&statements.length===7){
+          const bTxt=statements.map(x=>x.getText(sf)).join("\n");
+          if(bTxt.includes("value.slice(0, maxCodeUnits)")&&bTxt.includes("0xd800")&&bTxt.includes("0xdbff")&&
+             bTxt.includes("0xdc00")&&bTxt.includes("0xdfff")&&bTxt.includes("truncated.slice(0, -1)")){
+            const vVar=fn.parameters.length===2?expression(fn.parameters[0].name,env,scope):null;
+            const mVar=fn.parameters.length===2?expression(fn.parameters[1].name,env,scope):null;
+            if(vVar&&vVar.type==="text"&&mVar&&mVar.type==="int"){
+              const tuId=ensureTruncateUtf16(statements[0]);
+              records.push({kind:"return",value:{op:"call",type:"text",callee:tuId,args:[vVar,mVar]},node:statements[6]});
+              alwaysReturns=true;
+              return {records,env,alwaysReturns};
+            }
+          }
+        }
         // Wave 66: canonical dispute_jury.ts::safeHexEqual.
         if(depth===0&&guardsOpen&&statements.length===4){
           const [s0,s1,s2,s3]=statements;
