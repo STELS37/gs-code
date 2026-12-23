@@ -2074,11 +2074,30 @@ function matchHash(input,output){
   if(Object.hasOwn(input,"semanticHash")&&input.semanticHash!==output.semanticHash)
     fail("native IR fingerprint mismatch");
 }
+function isTotalContractCallee(callee,signatures,callerName,visiting=new Set()){
+  if(!callee||callee===callerName||visiting.has(callee))return false;
+  const sig=signatures.get(callee);
+  if(!sig||!Array.isArray(sig.requires)||sig.requires.length>0)return false;
+  if(!sig.body||typeof sig.body!=="object")return false;
+  visiting.add(callee);
+  const stack=[sig.body],seen=new Set();
+  while(stack.length){
+    const n=stack.pop();
+    if(!n||typeof n!=="object"||seen.has(n))continue;
+    seen.add(n);
+    if(isNativeInvocation(n)){
+      if(!isTotalContractCallee(n.callee,signatures,callerName,visiting))return false;
+    }
+    if(Array.isArray(n.args))for(const a of n.args)stack.push(a);
+  }
+  visiting.delete(callee);
+  return true;
+}
 function checkExpression(e,env,signatures,allowCalls,stats,depth=0,validated=new WeakMap()){
   if(depth>128)fail("expression nesting exceeds 128");
   if(!e||typeof e!=="object"||Array.isArray(e))fail("invalid native IR expression");
   const known=validated.get(e)??modelValidatedExpressions.get(e)??e,cached=expressionInfo.get(known);
-  if(cached&&depth+cached.height<=128&&(allowCalls||!cached.calls.size)&&
+  if(cached&&depth+cached.height<=128&&(allowCalls===true||!cached.calls.size)&&
     [...cached.variables].every(([name,type])=>env.get(name)===type)&&
     [...cached.calls.keys()].every(name=>!env.has(name))&&matchingCalls(cached,signatures)){
     stats.expressionSubtreesReused++;return known;
@@ -2109,6 +2128,10 @@ function checkExpression(e,env,signatures,allowCalls,stats,depth=0,validated=new
   }else if(isNativeInvocation(e)){
     shape(e,["op","callee","args"],["type"]);
     if(!allowCalls)fail("function calls in contracts are not implemented in this fragment");
+    if(allowCalls!==true){
+      if(!isTotalContractCallee(e.callee,signatures,allowCalls.contractCaller))
+        fail("function calls in contracts are not implemented in this fragment");
+    }
     if(env.has(e.callee))fail("parameter is not callable "+e.callee);
     const sig=signatures.get(e.callee);
     if(!sig)fail("unknown function "+e.callee);
@@ -2183,7 +2206,7 @@ export function validateNativeProgram(input,{prior}={}){
     const parameters=f.parameters.map(({name,type})=>({name,type}));
     const env=new Map(parameters.map(({name,type})=>[name,type]));
     const postEnv=new Map(env);postEnv.set("result",f.resultType);
-    const requires=f.requires.map(e=>checkExpression(e,env,signatures,false,stats,0,validated));
+    const requires=f.requires.map(e=>checkExpression(e,env,signatures,{contractCaller:f.name},stats,0,validated));
     const ensures=f.ensures.map(e=>checkExpression(e,postEnv,signatures,true,stats,0,validated));
     if([...requires,...ensures].some(e=>e.type!=="bool"))fail("native contract must be bool");
     const body=checkExpression(f.body,env,signatures,true,stats,0,validated);
