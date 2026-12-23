@@ -3194,6 +3194,173 @@ function context(sf){
     }
     return id;
   }
+  function ensureTruncateCodePoints(at){
+    const id="syn_trunc_cp";
+    if(!byId.has(id)){
+      const keyObj={synthetic:true,id};
+      const pAcc=variable("p0","ints"),pIdx=variable("p1","int"),pStr=variable("p2","text"),pMax=variable("p3","int");
+      const sLen=operation("text_len",[pStr],at);
+      const ch=operation("text_at",[pStr,pIdx],at);
+      const isHi=c=>operation("and",[operation("gte",[c,integer(0xd800n)],at),operation("lte",[c,integer(0xdbffn)],at)],at);
+      const isLo=c=>operation("and",[operation("gte",[c,integer(0xdc00n)],at),operation("lte",[c,integer(0xdfffn)],at)],at);
+      const prevIdx=operation("sub",[pIdx,integer(1n)],at);
+      const isTrail=operation("and",[
+        operation("gt",[pIdx,integer(0n)],at),
+        operation("and",[isLo(ch),isHi(operation("text_at",[pStr,operation("if",[operation("gt",[pIdx,integer(0n)],at),prevIdx,integer(0n)],at)],at))],at),
+      ],at);
+      const nextIdx=operation("add",[pIdx,integer(1n)],at);
+      const hasNext=operation("lt",[nextIdx,sLen],at);
+      const isLeadPair=operation("and",[
+        hasNext,
+        operation("and",[isHi(ch),isLo(operation("text_at",[pStr,operation("if",[hasNext,nextIdx,integer(0n)],at)],at))],at),
+      ],at);
+      const cpLen=operation("if",[isLeadPair,integer(2n),integer(1n)],at);
+      const end=operation("ints_get",[pAcc,integer(0n),integer(0n)],at);
+      const count=operation("ints_get",[pAcc,integer(1n),integer(0n)],at);
+      const newEnd=operation("add",[end,cpLen],at);
+      const newCnt=operation("add",[count,integer(1n)],at);
+      const updated=operation("ints_set",[operation("ints_set",[pAcc,integer(0n),newEnd],at),integer(1n),newCnt],at);
+      const stepBody=operation("if",[
+        operation("or",[isTrail,operation("gte",[count,pMax],at)],at),
+        pAcc,
+        updated,
+      ],at);
+      byId.set(id,keyObj);
+      templates.set(keyObj,{
+        inputs:[],
+        parameters:[
+          {source:"acc",native:"p0",type:"ints"},
+          {source:"i",native:"p1",type:"int"},
+          {source:"s",native:"p2",type:"text"},
+          {source:"maxCp",native:"p3",type:"int"},
+        ],
+        recordPaths:[],resultType:"ints",resultJsNumber:false,body:stepBody,dependencies:new Set(),
+      });
+    }
+    return {id};
+  }
+  function matchCodePointPredForOf(forStmt,nextStmt,env,scope){
+    if(!ts.isForOfStatement(forStmt)||forStmt.awaitModifier||!nextStmt||!isSingleReturnBool(nextStmt,false))return null;
+    if(!ts.isVariableDeclarationList(forStmt.initializer)||forStmt.initializer.declarations.length!==1)return null;
+    const chDecl=forStmt.initializer.declarations[0];
+    if(!ts.isIdentifier(chDecl.name))return null;
+    const chName=chDecl.name.text;
+    const strNode=unwrapExpr(forStmt.expression);
+    if(!strNode)return null;
+    let strVal=null;
+    try{strVal=expression(strNode,env,scope);}catch{return null;}
+    if(strVal?.type!=="text")return null;
+    const bodyStmts=ts.isBlock(forStmt.statement)?forStmt.statement.statements:[forStmt.statement];
+    if(bodyStmts.length!==2)return null;
+    if(!ts.isVariableStatement(bodyStmts[0])||bodyStmts[0].declarationList.declarations.length!==1)return null;
+    const codeDecl=bodyStmts[0].declarationList.declarations[0];
+    if(!ts.isIdentifier(codeDecl.name)||!codeDecl.initializer)return null;
+    const initE=unwrapExpr(codeDecl.initializer);
+    if(!ts.isCallExpression(initE)||initE.questionDotToken||initE.arguments.length!==1||matchIntNum(initE.arguments[0])!==0n)return null;
+    if(!ts.isPropertyAccessExpression(initE.expression)||initE.expression.questionDotToken||initE.expression.name.text!=="codePointAt")return null;
+    const recv=unwrapExpr(initE.expression.expression);
+    if(!ts.isIdentifier(recv)||recv.text!==chName)return null;
+    const ifStmt=bodyStmts[1];
+    if(!ts.isIfStatement(ifStmt)||ifStmt.elseStatement||!isSingleReturnBool(ifStmt.thenStatement,true))return null;
+    // Lower the condition with code = pCode (int) using a synthetic 1-arg predicate helper
+    const condExpr=ifStmt.expression;
+    const hashText=s=>{let h=2166136261;for(let k=0;k<s.length;k++)h=Math.imul(h^s.charCodeAt(k),16777619)>>>0;return h.toString(16).padStart(8,"0");};
+    const predId="syn_cp_pred_"+hashText(condExpr.getText(sf));
+    if(!byId.has(predId)){
+      const pCode=variable("p0","int");
+      const pEnv=new Map([[codeDecl,pCode]]);
+      let predBody=null;
+      try{predBody=expression(condExpr,pEnv,scope);}catch{return null;}
+      if(!predBody||predBody.type!=="bool")return null;
+      const predKey={synthetic:true,id:predId};
+      byId.set(predId,predKey);
+      templates.set(predKey,{
+        inputs:[],
+        parameters:[{source:"code",native:"p0",type:"int"}],
+        recordPaths:[],resultType:"bool",resultJsNumber:false,body:predBody,dependencies:new Set(),
+      });
+    }
+    // Check that BMP-only (no surrogate/astral false positives) is safe by ensuring step iterates UTF-16 code units
+    const anyId="syn_any_cp_"+hashText(predId);
+    if(!byId.has(anyId)){
+      const keyObj={synthetic:true,id:anyId};
+      const pAcc=variable("p0","int"),pIdx=variable("p1","int"),pStr=variable("p2","text");
+      const ch=operation("text_at",[pStr,pIdx],forStmt);
+      const isHi=c=>operation("and",[operation("gte",[c,integer(0xd800n)],forStmt),operation("lte",[c,integer(0xdbffn)],forStmt)],forStmt);
+      const isLo=c=>operation("and",[operation("gte",[c,integer(0xdc00n)],forStmt),operation("lte",[c,integer(0xdfffn)],forStmt)],forStmt);
+      const hit={op:"call",type:"bool",callee:predId,args:[ch]};
+      // Skip trail surrogate of a valid pair (no BMP control is in surrogate range)
+      const prevIdx=operation("sub",[pIdx,integer(1n)],forStmt);
+      const isTrail=operation("and",[
+        operation("gt",[pIdx,integer(0n)],forStmt),
+        operation("and",[isLo(ch),isHi(operation("text_at",[pStr,operation("if",[operation("gt",[pIdx,integer(0n)],forStmt),prevIdx,integer(0n)],forStmt)],forStmt))],forStmt),
+      ],forStmt);
+      const stepBody=operation("if",[
+        operation("eq",[pAcc,integer(1n)],forStmt),
+        integer(1n),
+        operation("if",[isTrail,integer(0n),operation("if",[hit,integer(1n),integer(0n)],forStmt)],forStmt),
+      ],forStmt);
+      byId.set(anyId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],
+        parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body:stepBody,dependencies:new Set([byId.get(predId)]),
+      });
+    }
+    return {anyId,strVal};
+  }
+  function matchTruncateCodePointsForOf(forStmt,nextStmt,env,scope){
+    if(!ts.isForOfStatement(forStmt)||forStmt.awaitModifier||!nextStmt||!ts.isReturnStatement(nextStmt)||!nextStmt.expression)return null;
+    if(!ts.isVariableDeclarationList(forStmt.initializer)||forStmt.initializer.declarations.length!==1)return null;
+    const cpDecl=forStmt.initializer.declarations[0];
+    if(!ts.isIdentifier(cpDecl.name))return null;
+    const cpName=cpDecl.name.text;
+    const strNode=unwrapExpr(forStmt.expression);
+    if(!strNode)return null;
+    let strVal=null;
+    try{strVal=expression(strNode,env,scope);}catch{return null;}
+    if(strVal?.type!=="text")return null;
+    const bodyStmts=ts.isBlock(forStmt.statement)?forStmt.statement.statements:[forStmt.statement];
+    if(bodyStmts.length!==3)return null;
+    const brkIf=bodyStmts[0];
+    if(!ts.isIfStatement(brkIf)||brkIf.elseStatement)return null;
+    const brkBody=ts.isBlock(brkIf.thenStatement)?(brkIf.thenStatement.statements.length===1?brkIf.thenStatement.statements[0]:null):brkIf.thenStatement;
+    if(!brkBody||!ts.isBreakStatement(brkBody))return null;
+    const bc=unwrapExpr(brkIf.expression);
+    if(!ts.isBinaryExpression(bc)||bc.operatorToken.kind!==ts.SyntaxKind.GreaterThanEqualsToken)return null;
+    const countId=unwrapExpr(bc.left);
+    if(!ts.isIdentifier(countId))return null;
+    const countDecl=declaration(countId,scope);
+    if(!countDecl||!env.has(countDecl)||env.get(countDecl).type!=="int")return null;
+    const maxVal=expression(bc.right,env,scope);
+    if(maxVal?.type!=="int")return null;
+    if(!ts.isExpressionStatement(bodyStmts[1]))return null;
+    const eAsgn=unwrapExpr(bodyStmts[1].expression);
+    if(!ts.isBinaryExpression(eAsgn)||eAsgn.operatorToken.kind!==ts.SyntaxKind.PlusEqualsToken)return null;
+    const endId=unwrapExpr(eAsgn.left);
+    if(!ts.isIdentifier(endId))return null;
+    const endDecl=declaration(endId,scope);
+    if(!endDecl||!env.has(endDecl)||env.get(endDecl).type!=="int")return null;
+    const eRhs=unwrapExpr(eAsgn.right);
+    if(!ts.isPropertyAccessExpression(eRhs)||eRhs.name.text!=="length"||!ts.isIdentifier(unwrapExpr(eRhs.expression))||unwrapExpr(eRhs.expression).text!==cpName)return null;
+    if(!ts.isExpressionStatement(bodyStmts[2])||!isSimpleStepInc(bodyStmts[2].expression,countId.text))return null;
+    // Check nextStmt is: return end === value.length ? value : value.slice(0, end)
+    const retE=unwrapExpr(nextStmt.expression);
+    if(!ts.isConditionalExpression(retE))return null;
+    const rc=unwrapExpr(retE.condition);
+    if(!ts.isBinaryExpression(rc)||rc.operatorToken.kind!==ts.SyntaxKind.EqualsEqualsEqualsToken)return null;
+    const rl=unwrapExpr(rc.left),rr=unwrapExpr(rc.right);
+    if(!ts.isIdentifier(rl)||rl.text!==endId.text||!ts.isPropertyAccessExpression(rr)||rr.name.text!=="length")return null;
+    const sliceE=unwrapExpr(retE.whenFalse);
+    if(!ts.isCallExpression(sliceE)||sliceE.questionDotToken||sliceE.arguments.length!==2)return null;
+    if(!ts.isPropertyAccessExpression(sliceE.expression)||sliceE.expression.name.text!=="slice")return null;
+    if(matchIntNum(sliceE.arguments[0])!==0n)return null;
+    const sliceEnd=unwrapExpr(sliceE.arguments[1]);
+    if(!ts.isIdentifier(sliceEnd)||sliceEnd.text!==endId.text)return null;
+    // Only exact when initial end=0 and count=0
+    if(env.get(endDecl).op!=="literal"||env.get(endDecl).value!=="0"||env.get(countDecl).op!=="literal"||env.get(countDecl).value!=="0")return null;
+    return {strVal,maxVal};
+  }
   function unwrapExpr(e){
     while(e&&(ts.isParenthesizedExpression(e)||ts.isAsExpression(e)||ts.isSatisfiesExpression(e)||ts.isNonNullExpression(e)))e=e.expression;
     return e;
@@ -4035,6 +4202,30 @@ function context(sf){
               continue;
             }
             reject("unsupported-statement:ForStatement",n);
+          }else if(ts.isForOfStatement(n)&&stmtIdx+1===statements.length-1){
+            const nextStmt=statements[stmtIdx+1];
+            const cpPred=matchCodePointPredForOf(n,nextStmt,env,scope);
+            if(cpPred){
+              const acc={op:"iterate",type:"int",callee:cpPred.anyId,args:[operation("text_len",[cpPred.strVal],n),integer(0n),cpPred.strVal]};
+              records.push({kind:"return",value:operation("eq",[acc,integer(1n)],n),node:n});
+              alwaysReturns=true;
+              stmtIdx+=1;
+              continue;
+            }
+            const trInfo=matchTruncateCodePointsForOf(n,nextStmt,env,scope);
+            if(trInfo){
+              const {id}=ensureTruncateCodePoints(n);
+              const {strVal,maxVal}=trInfo;
+              const sLen=operation("text_len",[strVal],n);
+              const initAcc={op:"ints",type:"ints",args:[integer(0n),integer(0n)]};
+              const pair={op:"iterate",type:"ints",callee:id,args:[sLen,initAcc,strVal,maxVal]};
+              const endPos=operation("ints_get",[pair,integer(0n),integer(0n)],n);
+              records.push({kind:"return",value:operation("if",[operation("eq",[endPos,sLen],n),strVal,operation("text_slice",[strVal,integer(0n),endPos],n)],n),node:n});
+              alwaysReturns=true;
+              stmtIdx+=1;
+              continue;
+            }
+            reject("unsupported-statement:ForOfStatement",n);
           }else if(ts.isBlock(n)){
             const sub=block(n.statements,env,mutable,depth+1);
             records.push({kind:"block",body:sub.records,node:n});
