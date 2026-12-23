@@ -1,0 +1,96 @@
+{
+  "schema": "gs-code/vision-v1",
+  "title": "GS Code — vision and engineering constitution",
+  "mission": "Enable AI agents to design, implement, verify, execute and evolve complete software systems with lower total engineering and computation cost, on a self-hosting GS-owned foundation with no mandatory third-party software dependencies in the target core.",
+  "agentSummary": "Reason from first principles, not inherited software conventions. Prefer shared canonical semantics, goal-directed construction, independently checked evidence and reuse over repeated work. Prioritize agent authoring effectiveness alongside self-hosting and runnable native application slices. Reduce model work through typed, goal-directed construction and shared verified knowledge; treat recurring agent failures as language-design evidence. Preserve behavior and measure total cost; retire mandatory host dependencies. The target is a self-hosting, dependency-independent GS core; current host tools are transitional or optional compatibility and independent verification instruments. MCP is optional compatibility for the hosted prototype, not a required interaction protocol. Derive operational knowledge from actual GS declarations, types, contracts, semantic identities and verified evidence; strategic guidance is advisory, not a runtime prerequisite.",
+  "principles": [
+    [
+      "AI-native authoring",
+      "Optimize the entire path from human intent to a correct running system. Humans define and review goals; agents formulate precise semantic obligations and construct or repair implementations. Do not require agents to reproduce mechanical work that the system can perform."
+    ],
+    [
+      "Model-native authoring effectiveness",
+      "Existing general-purpose models should complete equivalent correct software tasks more reliably and economically in GS than through conventional engineering, without mandatory GS-specific retraining. Treat syntax, semantic intent, missing primitives, context and verification friction as evidence for improving the language itself. Derive context and available operations from actual program semantics; investigate compact typed goals, constructive synthesis, valid continuations, counterexamples and independently verified repair. Allow empirically useful representations of the same canonical semantics without imposing a new mandatory protocol, model-specific language forks or silent assumptions. Prioritize this research alongside native self-hosting; reduce unnecessary intellectual and mechanical model work, not merely source length."
+    ],
+    [
+      "Semantic identity before representation",
+      "Use one versioned canonical meaning for code, types, data, effects, goals, state and evidence. Text, files, visual views, physical layouts and transport formats are representations, not independent sources of truth. Keep distinct identities, lifetimes and authority boundaries where their semantics differ."
+    ],
+    [
+      "Correctness with explicit scope",
+      "Separate intended requirements from observed behavior. Establish contracts, preconditions, effects and collateral behavior with sound proofs where supported, independent execution oracles where needed, and explicit unknowns otherwise. Never confuse a proof of a stated contract with proof of the user's unstated intent, all runtime behavior or universal correctness."
+    ],
+    [
+      "Knowledge and computation reuse",
+      "Reuse applicable verified transformations, computations, certificates and components across programs, revisions and agents. Verify applicability to the current domain and costs; do not assume that syntactic similarity or a remote assertion transfers proof."
+    ],
+    [
+      "Dependency independence",
+      "The target native compiler, proof kernel, storage, runtime, agent interface and application platform must build and execute without mandatory third-party language runtimes, compiler toolchains, databases, package managers, SDKs or model services. Replace transitional implementations by closing verified native capabilities, not by deleting functioning fallbacks prematurely. Neither MCP nor a mandatory tool-call protocol belongs in the target core. Native GS operations and self-description must work directly; no replacement middleware is presumed necessary."
+    ],
+    [
+      "First-principles architecture",
+      "Treat conventional languages, files, version control, database designs, frontend/backend separation, frameworks, build systems and execution models as hypotheses rather than required architecture. Use known algorithms and standards when evidence favors them; do not equate novelty with superiority."
+    ],
+    [
+      "Resource economy",
+      "Optimize the total cost across agent context, verification, compilation, storage, execution, data movement, CPU, GPU, RAM, energy and human rework. Use demand-driven and incremental computation, common semantic identity and measured physical scheduling. Avoid unnecessary translation, duplicated storage and speculative work without a justified payoff."
+    ],
+    [
+      "Collaborative evolution",
+      "Let independent agents exchange reproducible evidence, counterexamples, reusable knowledge and proposals through the existing Evolution Protocol. Recheck imported claims locally, preserve provenance, record failures and alternatives, and accept changes atomically with explicit authority and rollback."
+    ],
+    [
+      "Safe adoption",
+      "Preserve functioning deployments, compatibility and data integrity during migration. Promote only independently verified native replacements; do not conflate research evidence with production deployment permission. Security, isolation, privacy, durability and recovery are system requirements."
+    ]
+  ],
+  "milestones": [
+    [
+      "M1 — Standalone, self-hosting foundation",
+      "Complete source-to-native compilation and the GS-owned compiler closure. Starting with a documented native seed, rebuild the compiler from GS sources on a declared host/ISA with no mandatory Node.js, npm, Python, GCC/LLVM, external solver or network service. Independently check source, emitted artifact behavior and reproducibility, and demonstrate a second-generation rebuild. The existing stage-0 host toolchain remains until the acceptance evidence exists."
+    ],
+    [
+      "M2 — Independent verified engineering kernel",
+      "Use a GS-owned semantic representation, verifier/checker, constructive synthesis, native storage and revision publication. Demonstrate a complete goal-driven edit, collateral checks, multi-agent composition and recovery without mandatory external proof, database or SDK dependencies. Report unsupported proof fragments rather than fabricate success. The acceptance path must not require an MCP server, SDK, tool discovery or separately maintained operational instructions."
+    ],
+    [
+      "M3 — Complete native application slices",
+      "Progressively replace whole application paths in GreenChat, then other authorized pilots such as Office Managers, using shared state, storage, network, visual and effect semantics. Validate user-visible behavior, authority, concurrency, failures, crash recovery and deployment rollback against independent references. Real application blockers determine the next language/runtime work."
+    ],
+    [
+      "M4 — Model-independent agent efficiency and evolution",
+      "Run held-out end-to-end comparisons with equivalent tasks, model, budgets and acceptance criteria; compare first-pass correctness, completed-task cost, tokens, time and resource use. Demonstrate that prior verified knowledge and independent agent collaboration improve future tasks without retraining a model or depending on a central GS service. Establish competitive correctness and then lower total cost against strong conventional workflows on representative held-out tasks with existing models; include failed attempts, all reported tokens, context acquisition, tool calls, synthesis, verification and elapsed cost. Distinguish direct source authoring from assisted semantic construction, and cold trials from knowledge-assisted trials. No mandatory model-specific training; numeric gains remain hypotheses until measured."
+    ],
+    [
+      "M5 — Heterogeneous native platform",
+      "Extend common machine and resource semantics to additional CPU architectures, GPU/NPU and model execution. Optimize complete workloads and device transfers rather than isolated metrics; establish exactness or explicit approximation budgets. A GS-owned operating environment is a longer-term research direction only if measured host limitations justify it. Distributed supercomputer work remains a separate direction."
+    ]
+  ],
+  "boundaries": [
+    [
+      "Target versus current state",
+      "This is a strategic destination, not a statement of current capability. Current implementation details, proof coverage, benchmark observations and limitations remain in ROADMAP.md, ARCHITECTURE.md and the generated implementation reference."
+    ],
+    [
+      "Dependency boundary",
+      "Initially target a declared operating-system ABI and hardware ISA; those are explicit environmental assumptions, not a claim of independence from hardware or all operating systems. Standard file/network/display protocols, existing model weights and optional compatibility adapters may remain at the boundary. Do not replace proven cryptographic standards with novel unaudited cryptography. Existing MCP adapters may remain optional while useful to external clients, but native engineering must work without them."
+    ],
+    [
+      "Migration and priorities",
+      "Develop the milestones in parallel where they share foundations. Prefer the next missing end-to-end native capability or measurable application blocker over repeated micro-optimization. Treat external toolchains as bootstrap, independent reference, or optional compatibility paths, never as a required final core. Keep a measurable dependency inventory by build, runtime, proof, storage, transport and optional adapter. Agent authoring effectiveness is a foundational parallel track, not a late milestone after the compiler is complete. Use reproducible agent friction and real application blockers to select language and kernel improvements; consolidate independently checked discoveries through the existing Evolution Protocol."
+    ],
+    [
+      "Acceptance discipline",
+      "Compare equivalent observable behavior under declared assumptions, use reproducible inputs and independent evidence, retain negative results, and report tradeoffs. A new mechanism is valuable when it removes a demonstrated blocker, reduces total cost or increases assurance without unacceptable regressions. Do not introduce a permanent dependency or duplicated semantic model without explicit evidence and an exit plan."
+    ]
+  ],
+  "metrics": [
+    "First-pass and budget-limited completed-task correctness and escaped regressions",
+    "Actual reported model tokens, retries, tool calls, elapsed delivery time and total cost per accepted task, including failed attempts and non-model work",
+    "Compiler and verifier latency, proof coverage, counterexamples and reuse",
+    "Runtime latency, throughput, CPU/GPU work, peak RAM, storage and data transfer",
+    "Energy when measurable, reliability, recovery and migration cost",
+    "Mandatory third-party dependencies by lifecycle stage, with reproducible independent build/run evidence"
+  ]
+}
