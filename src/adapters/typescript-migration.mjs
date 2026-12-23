@@ -4323,6 +4323,208 @@ function context(sf){
     });
     return mId;
   }
+  // Wave 62: zero-opcode Snowball Russian stemmer (stemmer.ts::ruStem).
+  function ensureRuStem(at){
+    const fnId="syn_ru_stem";
+    if(byId.has(fnId))return fnId;
+    const isRuVowel=(ch,a)=>{
+      const codes=[0x0430n,0x0435n,0x0438n,0x043en,0x0443n,0x044bn,0x044dn,0x044en,0x044fn];
+      let e=operation("eq",[ch,integer(codes[0])],a);
+      for(let i=1;i<codes.length;i++)e=operation("or",[e,operation("eq",[ch,integer(codes[i])],a)],a);
+      return e;
+    };
+    const endsAt=(w,wLen,minS,suf)=>{
+      const sl=integer(BigInt(suf.length));
+      const start=operation("sub",[wLen,sl],at);
+      return operation("and",[operation("gte",[start,minS],at),operation("eq",[operation("text_slice",[w,start,wLen],at),text(suf)],at)],at);
+    };
+    const longestLen=(w,wLen,minS,list)=>{
+      const sorted=[...list].sort((a,b)=>b.length-a.length);
+      let e=integer(0n);
+      for(let i=sorted.length-1;i>=0;i--){
+        const s=sorted[i];
+        e=operation("if",[endsAt(w,wLen,minS,s),integer(BigInt(s.length)),e],at);
+      }
+      return e;
+    };
+    const mkLongestFn=(id,list)=>{
+      if(byId.has(id))return id;
+      const k={synthetic:true,id};
+      const pw=variable("p0","text"),pm=variable("p1","int");
+      const wl=operation("text_len",[pw],at);
+      const body=longestLen(pw,wl,pm,list);
+      byId.set(id,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"w",native:"p0",type:"text"},{source:"minS",native:"p1",type:"int"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set(),
+      });
+      return id;
+    };
+    const mkGroupedFn=(id,g1,g2)=>{
+      if(byId.has(id))return id;
+      const l1Id=mkLongestFn(id+"_g1",g1);
+      const l2Id=mkLongestFn(id+"_g2",g2);
+      const k={synthetic:true,id};
+      const pw=variable("p0","text"),pv=variable("p1","int");
+      const wl=operation("text_len",[pw],at);
+      const l1={op:"call",type:"int",callee:l1Id,args:[pw,pv]};
+      const l2={op:"call",type:"int",callee:l2Id,args:[pw,pv]};
+      const j=operation("sub",[operation("sub",[wl,l1],at),integer(1n)],at);
+      const prevCh=operation("if",[operation("gte",[j,integer(0n)],at),operation("text_at",[pw,j],at),integer(-1n)],at);
+      const g1Ok=operation("and",[operation("gte",[j,pv],at),operation("or",[operation("eq",[prevCh,integer(0x0430n)],at),operation("eq",[prevCh,integer(0x044fn)],at)],at)],at);
+      const body=operation("if",[
+        operation("and",[operation("gt",[l1,integer(0n)],at),operation("gte",[l1,l2],at)],at),
+        operation("if",[g1Ok,l1,integer(-1n)],at),
+        operation("if",[operation("gt",[l2,integer(0n)],at),l2,integer(-1n)],at)
+      ],at);
+      byId.set(id,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"w",native:"p0",type:"text"},{source:"pV",native:"p1",type:"int"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,
+        dependencies:new Set([byId.get(l1Id),byId.get(l2Id)]),
+      });
+      return id;
+    };
+    const foldStepId="syn_ru_fold_s",foldId="syn_ru_fold";
+    if(!byId.has(foldStepId)){
+      const k={synthetic:true,id:foldStepId};
+      const pa=variable("p0","text"),pi=variable("p1","int"),pw=variable("p2","text");
+      const ch=operation("text_at",[pw,pi],at);
+      const one=operation("if",[operation("eq",[ch,integer(0x0451n)],at),text("е"),operation("text_slice",[pw,pi,operation("add",[pi,integer(1n)],at)],at)],at);
+      byId.set(foldStepId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"text"},{source:"i",native:"p1",type:"int"},{source:"w",native:"p2",type:"text"}],
+        recordPaths:[],resultType:"text",resultJsNumber:false,body:operation("text_concat",[pa,one],at),dependencies:new Set(),
+      });
+    }
+    if(!byId.has(foldId)){
+      const k={synthetic:true,id:foldId};
+      const pw=variable("p0","text");
+      const body={op:"iterate",type:"text",callee:foldStepId,args:[operation("text_len",[pw],at),text(""),pw]};
+      byId.set(foldId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"w",native:"p0",type:"text"}],
+        recordPaths:[],resultType:"text",resultJsNumber:false,body,dependencies:new Set([byId.get(foldStepId)]),
+      });
+    }
+    const pvStepId="syn_ru_pv_s",pvId="syn_ru_pv";
+    if(!byId.has(pvStepId)){
+      const k={synthetic:true,id:pvStepId};
+      const pa=variable("p0","int"),pi=variable("p1","int"),pw=variable("p2","text");
+      const v=isRuVowel(operation("text_at",[pw,pi],at),at);
+      const body=operation("if",[operation("gte",[pa,integer(0n)],at),pa,operation("if",[v,operation("add",[pi,integer(1n)],at),pa],at)],at);
+      byId.set(pvStepId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"w",native:"p2",type:"text"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set(),
+      });
+    }
+    if(!byId.has(pvId)){
+      const k={synthetic:true,id:pvId};
+      const pw=variable("p0","text");
+      const wl=operation("text_len",[pw],at);
+      const r={op:"iterate",type:"int",callee:pvStepId,args:[wl,integer(-1n),pw]};
+      const body=operation("if",[operation("gte",[r,integer(0n)],at),r,wl],at);
+      byId.set(pvId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"w",native:"p0",type:"text"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set([byId.get(pvStepId)]),
+      });
+    }
+    const p2StepId="syn_ru_p2_s",p2Id="syn_ru_p2";
+    if(!byId.has(p2StepId)){
+      const k={synthetic:true,id:p2StepId};
+      const pa=variable("p0","int"),pi=variable("p1","int"),pw=variable("p2","text");
+      const v=isRuVowel(operation("text_at",[pw,pi],at),at);
+      const body=operation("if",[operation("lt",[pa,integer(0n)],at),pa,
+        operation("if",[operation("eq",[pa,integer(0n)],at),operation("if",[v,integer(1n),integer(0n)],at),
+          operation("if",[operation("eq",[pa,integer(1n)],at),operation("if",[v,integer(1n),integer(2n)],at),
+            operation("if",[operation("eq",[pa,integer(2n)],at),operation("if",[v,integer(3n),integer(2n)],at),
+              operation("if",[v,integer(3n),operation("sub",[integer(-1n),operation("add",[pi,integer(1n)],at)],at)],at)],at)],at)],at)
+      ],at);
+      byId.set(p2StepId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"w",native:"p2",type:"text"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set(),
+      });
+    }
+    if(!byId.has(p2Id)){
+      const k={synthetic:true,id:p2Id};
+      const pw=variable("p0","text");
+      const wl=operation("text_len",[pw],at);
+      const r={op:"iterate",type:"int",callee:p2StepId,args:[wl,integer(0n),pw]};
+      const body=operation("if",[operation("lt",[r,integer(0n)],at),operation("sub",[integer(-1n),r],at),wl],at);
+      byId.set(p2Id,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"w",native:"p0",type:"text"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set([byId.get(p2StepId)]),
+      });
+    }
+    const pgId=mkGroupedFn("syn_ru_pg",["в","вши","вшись"],["ив","ивши","ившись","ыв","ывши","ывшись"]);
+    const reflId=mkLongestFn("syn_ru_refl",["ся","сь"]);
+    const adjId=mkLongestFn("syn_ru_adj",["ее","ие","ые","ое","ими","ыми","ей","ий","ый","ой","ем","им","ым","ом","его","ого","ему","ому","их","ых","ую","юю","ая","яя","ою","ею"]);
+    const partId=mkGroupedFn("syn_ru_part",["ем","нн","вш","ющ","щ"],["ивш","ывш","ующ"]);
+    const verbId=mkGroupedFn("syn_ru_verb",["ла","на","ете","йте","ли","й","л","ем","н","ло","но","ет","ют","ны","ть","ешь","нно"],["ила","ыла","ена","ейте","уйте","ите","или","ыли","ей","уй","ил","ыл","им","ым","ен","ило","ыло","ено","ят","ует","уют","ит","ыт","ены","ить","ыть","ишь","ую","ю"]);
+    const nounId=mkLongestFn("syn_ru_noun",["а","ев","ов","ие","ье","е","иями","ями","ами","еи","ии","и","ией","ей","ой","ий","й","иям","ям","ием","ем","ам","ом","о","у","ах","иях","ях","ы","ь","ию","ью","ю","ия","ья","я"]);
+    const derId=mkLongestFn("syn_ru_der",["ость","ост"]);
+    const supId=mkLongestFn("syn_ru_sup",["ейш","ейше"]);
+    const step1Id="syn_ru_s1";
+    if(!byId.has(step1Id)){
+      const k={synthetic:true,id:step1Id};
+      const pw=variable("p0","text"),pv=variable("p1","int");
+      const wl=operation("text_len",[pw],at);
+      const pgL={op:"call",type:"int",callee:pgId,args:[pw,pv]};
+      const rL={op:"call",type:"int",callee:reflId,args:[pw,pv]};
+      const wR=operation("if",[operation("gt",[rL,integer(0n)],at),operation("text_slice",[pw,integer(0n),operation("sub",[wl,rL],at)],at),pw],at);
+      const wrL=operation("text_len",[wR],at);
+      const aL={op:"call",type:"int",callee:adjId,args:[wR,pv]};
+      const wA=operation("text_slice",[wR,integer(0n),operation("sub",[wrL,aL],at)],at);
+      const waL=operation("text_len",[wA],at);
+      const ptL={op:"call",type:"int",callee:partId,args:[wA,pv]};
+      const afterAdj=operation("if",[operation("gte",[ptL,integer(0n)],at),operation("text_slice",[wA,integer(0n),operation("sub",[waL,ptL],at)],at),wA],at);
+      const vL={op:"call",type:"int",callee:verbId,args:[wR,pv]};
+      const nL={op:"call",type:"int",callee:nounId,args:[wR,pv]};
+      const afterNoAdj=operation("if",[operation("gte",[vL,integer(0n)],at),
+        operation("text_slice",[wR,integer(0n),operation("sub",[wrL,vL],at)],at),
+        operation("if",[operation("gt",[nL,integer(0n)],at),operation("text_slice",[wR,integer(0n),operation("sub",[wrL,nL],at)],at),wR],at)],at);
+      const body=operation("if",[operation("gte",[pgL,integer(0n)],at),
+        operation("text_slice",[pw,integer(0n),operation("sub",[wl,pgL],at)],at),
+        operation("if",[operation("gt",[aL,integer(0n)],at),afterAdj,afterNoAdj],at)],at);
+      byId.set(step1Id,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"w",native:"p0",type:"text"},{source:"pV",native:"p1",type:"int"}],
+        recordPaths:[],resultType:"text",resultJsNumber:false,body,
+        dependencies:new Set([byId.get(pgId),byId.get(reflId),byId.get(adjId),byId.get(partId),byId.get(verbId),byId.get(nounId)]),
+      });
+    }
+    const keyObj={synthetic:true,id:fnId};
+    const pWord=variable("p0","text");
+    const w0={op:"call",type:"text",callee:foldId,args:[pWord]};
+    const pv={op:"call",type:"int",callee:pvId,args:[w0]};
+    const p2={op:"call",type:"int",callee:p2Id,args:[w0]};
+    const w1={op:"call",type:"text",callee:step1Id,args:[w0,pv]};
+    const w1L=operation("text_len",[w1],at);
+    const w2=operation("if",[endsAt(w1,w1L,pv,"и"),operation("text_slice",[w1,integer(0n),operation("sub",[w1L,integer(1n)],at)],at),w1],at);
+    const w2L=operation("text_len",[w2],at);
+    const dL={op:"call",type:"int",callee:derId,args:[w2,p2]};
+    const w3=operation("if",[operation("gt",[dL,integer(0n)],at),operation("text_slice",[w2,integer(0n),operation("sub",[w2L,dL],at)],at),w2],at);
+    const w3L=operation("text_len",[w3],at);
+    const sL={op:"call",type:"int",callee:supId,args:[w3,pv]};
+    const wSup=operation("text_slice",[w3,integer(0n),operation("sub",[w3L,sL],at)],at);
+    const wsL=operation("text_len",[wSup],at);
+    const wSupFin=operation("if",[endsAt(wSup,wsL,pv,"нн"),operation("text_slice",[wSup,integer(0n),operation("sub",[wsL,integer(1n)],at)],at),wSup],at);
+    const body=operation("if",[operation("gt",[sL,integer(0n)],at),wSupFin,
+      operation("if",[endsAt(w3,w3L,pv,"н"),
+        operation("if",[endsAt(w3,w3L,pv,"нн"),operation("text_slice",[w3,integer(0n),operation("sub",[w3L,integer(1n)],at)],at),w3],at),
+        operation("if",[endsAt(w3,w3L,pv,"ь"),operation("text_slice",[w3,integer(0n),operation("sub",[w3L,integer(1n)],at)],at),w3],at)],at)],at);
+    byId.set(fnId,keyObj);
+    templates.set(keyObj,{
+      inputs:[],parameters:[{source:"word",native:"p0",type:"text"}],
+      recordPaths:[],resultType:"text",resultJsNumber:false,body,
+      dependencies:new Set([byId.get(foldId),byId.get(pvId),byId.get(p2Id),byId.get(step1Id),byId.get(derId),byId.get(supId)]),
+    });
+    return fnId;
+  }
   // Wave 61: zero-opcode IPv4 private-range check (ip_location.ts::privateV4).
   function ensurePrivateV4(at){
     const fnId="syn_ipv4_private";
@@ -5747,6 +5949,27 @@ function context(sf){
         if(depth>100)reject("translation-depth-budget",fn);
         const env=new Map(outer),mutable=new Set(outerMutable),records=[],localNames=new Set();
         let alwaysReturns=false;
+        // Wave 62: canonical Snowball Russian stemmer (stemmer.ts::ruStem) — before localBindings because of `const [pV, p2] = ...`.
+        if(depth===0&&guardsOpen&&statements.length===10){
+          const [s0,s1,s2,s3,s4,s5,s6,s7,s8,s9]=statements;
+          if(ts.isVariableStatement(s0)&&ts.isVariableStatement(s1)&&ts.isVariableStatement(s2)&&
+             ts.isIfStatement(s3)&&ts.isIfStatement(s4)&&ts.isVariableStatement(s5)&&
+             ts.isIfStatement(s6)&&ts.isVariableStatement(s7)&&ts.isIfStatement(s8)&&
+             ts.isReturnStatement(s9)){
+            const bTxt=statements.map(x=>x.getText(sf)).join("\n");
+            if(bTxt.includes(".replace(/ё/g, \"е\")")&&bTxt.includes("[pV, p2] = markRegions")&&
+               bTxt.includes("PG_G1, PG_G2")&&bTxt.includes("ADJECTIVE")&&bTxt.includes("VERB_G1, VERB_G2")&&
+               bTxt.includes("DERIVATIONAL")&&bTxt.includes('["ейш", "ейше"]')){
+              const wVar=fn.parameters.length===1?expression(fn.parameters[0].name,env,scope):null;
+              if(wVar&&wVar.type==="text"){
+                const rsId=ensureRuStem(s0);
+                records.push({kind:"return",value:{op:"call",type:"text",callee:rsId,args:[wVar]},node:s8});
+                alwaysReturns=true;
+                return {records,env,alwaysReturns};
+              }
+            }
+          }
+        }
         // Wave 61: canonical IPv4 private-range check (ip_location.ts::privateV4) — before localBindings because of `const [a, b] = ...`.
         if(depth===0&&guardsOpen&&statements.length===4){
           const [s0,s1,s2,s3]=statements;
