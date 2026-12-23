@@ -3497,6 +3497,118 @@ function context(sf){
     if(env.get(endDecl).op!=="literal"||env.get(endDecl).value!=="0"||env.get(countDecl).op!=="literal"||env.get(countDecl).value!=="0")return null;
     return {strVal,maxVal};
   }
+  function ensureRollingWindowSums(at){
+    const stepId="syn_roll_sum";
+    const tailId="syn_ints_tail";
+    if(!byId.has(stepId)){
+      const keyObj={synthetic:true,id:stepId};
+      const pAcc=variable("p0","ints"),pIdx=variable("p1","int"),pArr=variable("p2","ints"),pW=variable("p3","int");
+      const cur=operation("ints_get",[pArr,pIdx,integer(0n)],at);
+      const sum0=operation("add",[operation("ints_get",[pAcc,integer(0n),integer(0n)],at),cur],at);
+      const drop=operation("gte",[pIdx,pW],at);
+      const dropIdx=operation("if",[drop,operation("sub",[pIdx,pW],at),integer(0n)],at);
+      const sum1=operation("if",[drop,operation("sub",[sum0,operation("ints_get",[pArr,dropIdx,integer(0n)],at)],at),sum0],at);
+      const acc1=operation("ints_set",[pAcc,integer(0n),sum1],at);
+      const emit=operation("gte",[pIdx,operation("sub",[pW,integer(1n)],at)],at);
+      const stepBody=operation("if",[emit,operation("ints_concat",[acc1,{op:"ints",type:"ints",args:[sum1]}],at),acc1],at);
+      byId.set(stepId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],
+        parameters:[
+          {source:"acc",native:"p0",type:"ints"},
+          {source:"i",native:"p1",type:"int"},
+          {source:"arr",native:"p2",type:"ints"},
+          {source:"w",native:"p3",type:"int"},
+        ],
+        recordPaths:[],resultType:"ints",resultJsNumber:false,body:stepBody,dependencies:new Set(),
+      });
+    }
+    if(!byId.has(tailId)){
+      const keyObj={synthetic:true,id:tailId};
+      const pAcc=variable("p0","ints"),pIdx=variable("p1","int"),pSrc=variable("p2","ints");
+      const el=operation("ints_get",[pSrc,operation("add",[pIdx,integer(1n)],at),integer(0n)],at);
+      const stepBody=operation("ints_concat",[pAcc,{op:"ints",type:"ints",args:[el]}],at);
+      byId.set(tailId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],
+        parameters:[
+          {source:"acc",native:"p0",type:"ints"},
+          {source:"i",native:"p1",type:"int"},
+          {source:"src",native:"p2",type:"ints"},
+        ],
+        recordPaths:[],resultType:"ints",resultJsNumber:false,body:stepBody,dependencies:new Set(),
+      });
+    }
+    return {stepId,tailId};
+  }
+  function matchRollingWindowFor(forStmt,nextStmt,env,scope){
+    if(!ts.isForStatement(forStmt)||!nextStmt||!ts.isReturnStatement(nextStmt)||!nextStmt.expression)return null;
+    const retId=unwrapExpr(nextStmt.expression);
+    if(!ts.isIdentifier(retId))return null;
+    const outDecl=declaration(retId,scope);
+    if(!outDecl||!env.has(outDecl)||env.get(outDecl).op!=="ints"||env.get(outDecl).args?.length!==0)return null;
+    if(!forStmt.initializer||!ts.isVariableDeclarationList(forStmt.initializer)||forStmt.initializer.declarations.length!==1)return null;
+    const d0=forStmt.initializer.declarations[0];
+    if(!ts.isIdentifier(d0.name)||matchIntNum(d0.initializer)!==0n)return null;
+    const loopName=d0.name.text;
+    const cond=unwrapExpr(forStmt.condition);
+    if(!cond||!ts.isBinaryExpression(cond)||cond.operatorToken.kind!==ts.SyntaxKind.LessThanToken)return null;
+    const cL=unwrapExpr(cond.left),cR=unwrapExpr(cond.right);
+    if(!ts.isIdentifier(cL)||cL.text!==loopName||!ts.isPropertyAccessExpression(cR)||cR.name.text!=="length")return null;
+    const arrNode=unwrapExpr(cR.expression);
+    if(!ts.isIdentifier(arrNode))return null;
+    const arrDecl=declaration(arrNode,scope);
+    if(!arrDecl||!env.has(arrDecl)||env.get(arrDecl).type!=="ints")return null;
+    if(!isSimpleStepInc(forStmt.incrementor,loopName))return null;
+    const bodyStmts=ts.isBlock(forStmt.statement)?forStmt.statement.statements:[forStmt.statement];
+    if(bodyStmts.length!==3)return null;
+    // stmt 0: sum += arr[i] ?? 0n;
+    if(!ts.isExpressionStatement(bodyStmts[0]))return null;
+    const s0=unwrapExpr(bodyStmts[0].expression);
+    if(!ts.isBinaryExpression(s0)||s0.operatorToken.kind!==ts.SyntaxKind.PlusEqualsToken)return null;
+    const sumId=unwrapExpr(s0.left);
+    if(!ts.isIdentifier(sumId))return null;
+    const sumDecl=declaration(sumId,scope);
+    if(!sumDecl||!env.has(sumDecl)||env.get(sumDecl).op!=="literal"||env.get(sumDecl).value!=="0")return null;
+    const s0r=unwrapExpr(s0.right);
+    if(!ts.isBinaryExpression(s0r)||s0r.operatorToken.kind!==ts.SyntaxKind.QuestionQuestionToken||matchIntNum(s0r.right)!==0n)return null;
+    const el0=unwrapExpr(s0r.left);
+    if(!ts.isElementAccessExpression(el0)||unwrapExpr(el0.expression)?.text!==arrNode.text||unwrapExpr(el0.argumentExpression)?.text!==loopName)return null;
+    // stmt 1: if (i >= width) sum -= arr[i - width] ?? 0n;
+    const if1=bodyStmts[1];
+    if(!ts.isIfStatement(if1)||if1.elseStatement)return null;
+    const c1=unwrapExpr(if1.expression);
+    if(!ts.isBinaryExpression(c1)||c1.operatorToken.kind!==ts.SyntaxKind.GreaterThanEqualsToken)return null;
+    if(unwrapExpr(c1.left)?.text!==loopName)return null;
+    const widthNode=unwrapExpr(c1.right);
+    if(!ts.isIdentifier(widthNode))return null;
+    const widthDecl=declaration(widthNode,scope);
+    if(!widthDecl||!env.has(widthDecl)||env.get(widthDecl).type!=="int")return null;
+    const t1=ts.isBlock(if1.thenStatement)?(if1.thenStatement.statements.length===1?if1.thenStatement.statements[0]:null):if1.thenStatement;
+    if(!t1||!ts.isExpressionStatement(t1))return null;
+    const s1=unwrapExpr(t1.expression);
+    if(!ts.isBinaryExpression(s1)||s1.operatorToken.kind!==ts.SyntaxKind.MinusEqualsToken||unwrapExpr(s1.left)?.text!==sumId.text)return null;
+    const s1r=unwrapExpr(s1.right);
+    if(!ts.isBinaryExpression(s1r)||s1r.operatorToken.kind!==ts.SyntaxKind.QuestionQuestionToken||matchIntNum(s1r.right)!==0n)return null;
+    const el1=unwrapExpr(s1r.left);
+    if(!ts.isElementAccessExpression(el1)||unwrapExpr(el1.expression)?.text!==arrNode.text)return null;
+    const subIdx=unwrapExpr(el1.argumentExpression);
+    if(!ts.isBinaryExpression(subIdx)||subIdx.operatorToken.kind!==ts.SyntaxKind.MinusToken||unwrapExpr(subIdx.left)?.text!==loopName||unwrapExpr(subIdx.right)?.text!==widthNode.text)return null;
+    // stmt 2: if (i >= width - 1) samples.push(sum);
+    const if2=bodyStmts[2];
+    if(!ts.isIfStatement(if2)||if2.elseStatement)return null;
+    const c2=unwrapExpr(if2.expression);
+    if(!ts.isBinaryExpression(c2)||c2.operatorToken.kind!==ts.SyntaxKind.GreaterThanEqualsToken||unwrapExpr(c2.left)?.text!==loopName)return null;
+    const wm1=unwrapExpr(c2.right);
+    if(!ts.isBinaryExpression(wm1)||wm1.operatorToken.kind!==ts.SyntaxKind.MinusToken||unwrapExpr(wm1.left)?.text!==widthNode.text||matchIntNum(wm1.right)!==1n)return null;
+    const t2=ts.isBlock(if2.thenStatement)?(if2.thenStatement.statements.length===1?if2.thenStatement.statements[0]:null):if2.thenStatement;
+    if(!t2||!ts.isExpressionStatement(t2))return null;
+    const pushCall=unwrapExpr(t2.expression);
+    if(!ts.isCallExpression(pushCall)||pushCall.questionDotToken||pushCall.arguments.length!==1)return null;
+    if(!ts.isPropertyAccessExpression(pushCall.expression)||unwrapExpr(pushCall.expression.expression)?.text!==retId.text||pushCall.expression.name.text!=="push")return null;
+    if(unwrapExpr(pushCall.arguments[0])?.text!==sumId.text)return null;
+    return {arrVal:env.get(arrDecl),widthVal:env.get(widthDecl)};
+  }
   function unwrapExpr(e){
     while(e&&(ts.isParenthesizedExpression(e)||ts.isAsExpression(e)||ts.isSatisfiesExpression(e)||ts.isNonNullExpression(e)))e=e.expression;
     return e;
@@ -4325,6 +4437,20 @@ function context(sf){
                 stmtIdx+=1;
                 continue;
               }
+            }
+            const rollInfo=matchRollingWindowFor(n,nextStmt,env,scope);
+            if(rollInfo){
+              const {stepId,tailId}=ensureRollingWindowSums(n);
+              const {arrVal,widthVal}=rollInfo;
+              const arrLen=operation("ints_len",[arrVal],n);
+              const initAcc={op:"ints",type:"ints",args:[integer(0n)]};
+              const withSum={op:"iterate",type:"ints",callee:stepId,args:[arrLen,initAcc,arrVal,widthVal]};
+              const outLen=operation("sub",[operation("ints_len",[withSum],n),integer(1n)],n);
+              const samples={op:"iterate",type:"ints",callee:tailId,args:[outLen,{op:"ints",type:"ints",args:[]},withSum]};
+              records.push({kind:"return",value:samples,node:n});
+              alwaysReturns=true;
+              stmtIdx+=1;
+              continue;
             }
             const foldInfo=matchIntsFoldCmpFor(n,nextStmt,env,scope);
             if(foldInfo){
