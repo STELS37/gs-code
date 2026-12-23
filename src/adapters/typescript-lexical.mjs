@@ -1,6 +1,10 @@
 // Share immutable, path-independent lexical traversal plans, never
 // compiler-owned AST objects, binders, or checker symbols across projects.
-import ts from "typescript";
+import {createRequire} from "node:module";
+let _ts;
+const _tsRequire=createRequire(import.meta.url);
+function _loadTs(){if(!_ts)_ts=_tsRequire("typescript");return _ts;}
+const ts=new Proxy({},{get(_t,p){const m=_loadTs(),v=m[p];return typeof v==="function"?v.bind(m):v;},has(_t,p){return p in _loadTs();},ownKeys(){return Reflect.ownKeys(_loadTs());},getOwnPropertyDescriptor(_t,p){return Object.getOwnPropertyDescriptor(_loadTs(),p);}});
 import {performance} from "node:perf_hooks";
 import {digest} from "../snapshot.mjs";
 import {nativeResourceClient} from "../native-resources.mjs";

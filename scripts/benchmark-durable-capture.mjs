@@ -45,7 +45,7 @@ if(mode==="--child"){
       {encoding:"utf8",maxBuffer:4*1024*1024}));
     if(shared){
       const [{openSharedCapture},{Client},{StdioClientTransport}]=await Promise.all([
-        import("../src/shared-capture.mjs"),import("@modelcontextprotocol/client"),import("@modelcontextprotocol/client/stdio")]);
+        import("../src/shared-capture.mjs"),import("../src/zero-dep-mcp-client.mjs"),import("../src/zero-dep-mcp-client.mjs")]);
       const socket=path.join(dir,"capture.sock"),owner=await openSharedCapture({manifest,snapshotStore:db,socket}),peers=[];
       const connect=async()=>{
         const client=new Client({name:"gs-shared-benchmark",version:"1"});

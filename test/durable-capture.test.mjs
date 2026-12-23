@@ -10,7 +10,7 @@ import {createEngine} from "../src/engine.mjs";
 import {digest} from "../src/snapshot.mjs";
 import {recordObservations,observationsMatch,portableObservations,restoreObservations} from "../src/observations.mjs";
 import {openSnapshotStore} from "../src/snapshot-store.mjs";
-import {Client} from "@modelcontextprotocol/client";
+import {Client} from "../src/zero-dep-mcp-client.mjs";
 import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
 
 const wallet=fileURLToPath(new URL("../examples/wallet/",import.meta.url));

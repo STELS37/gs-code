@@ -43,12 +43,25 @@ function fingerprint(solver){
   if(toolchains.has(solver))return toolchains.get(solver);
   const digest=createHash("sha256");
   const add=(label,data)=>{digest.update(JSON.stringify([label,data.length]));digest.update(data);};
-  const sourceFiles=["native-language.mjs","native-expression-graph.mjs","native-program-codec.mjs","native-lexer.mjs","native-syntax.mjs","native-semantics.mjs","native-parser.mjs","native-append.mjs","native-values.mjs","native-proof.mjs","native-computation.mjs","native-linear.mjs","native-polynomial.mjs","native-recurrence.mjs","native-recurrence-state.mjs","native-recurrence-event.mjs","native-recurrence-cycle.mjs","native-recurrence-scaled.mjs","native-quadratic.mjs","native-difference.mjs","native-linear-certificate.mjs","native-proof-cache.mjs","native-memo.mjs","native-work.mjs","native-knowledge.mjs","native-theorem-pattern.mjs","native-theorem-canonical.mjs","native-state.mjs","snapshot.mjs","selfhost/modules.mjs",...selfhostModules.map(m=>m.output)];
+  const sourceFiles=["native-language.mjs","native-expression-graph.mjs","native-program-codec.mjs","native-lexer.mjs","native-syntax.mjs","native-semantics.mjs","native-parser.mjs","native-append.mjs","native-values.mjs","native-proof.mjs","native-verification-economy.mjs","native-computation.mjs","native-linear.mjs","native-polynomial.mjs","native-recurrence.mjs","native-recurrence-state.mjs","native-recurrence-event.mjs","native-recurrence-cycle.mjs","native-recurrence-scaled.mjs","native-quadratic.mjs","native-difference.mjs","native-linear-certificate.mjs","native-proof-cache.mjs","native-memo.mjs","native-work.mjs","native-knowledge.mjs","native-theorem-pattern.mjs","native-theorem-canonical.mjs","native-state.mjs","snapshot.mjs","selfhost/modules.mjs"];
   if(solver==="machine")sourceFiles.push("native-machine-domain.mjs","native-machine-verify.mjs","native-machine-values.mjs","native-machine-thumb-verify.mjs","native-machine-memory.mjs","native-machine-targets.mjs","native-machine-riscv-verify.mjs","native-machine-control.mjs","native-machine-control-verify.mjs","native-machine-quotient.mjs","native-machine-observation.mjs");
   for(const name of sourceFiles)add(name,readFileSync(new URL(name,import.meta.url)));
+  // A registered bootstrap target may not yet be materialized. The
+  // toolchain fingerprint distinguishes absence from every published seed,
+  // without treating the future artifact as a verified dependency.
+  for(const {output:name} of selfhostModules){
+    let bytes;
+    try{bytes=readFileSync(new URL(name,import.meta.url));}
+    catch(error){if(error.code!=="ENOENT")throw error;add("seed-absent:"+name,Buffer.alloc(0));continue;}
+    add("seed-present:"+name,bytes);
+  }
   // Bind to actual installed solver JavaScript and WebAssembly bytes, not just
   // a version string that might stay the same after a patched installation.
-  const build=solver==="z3"?path.dirname(require.resolve("z3-solver")):null;
+  let build=null;
+  if(solver==="z3"){
+    try{build=path.dirname(require.resolve("z3-solver"));}
+    catch(e){if(e?.code!=="MODULE_NOT_FOUND")throw e;add("z3-absent",Buffer.alloc(0));}
+  }
   function walk(dir){
     for(const e of readdirSync(dir,{withFileTypes:true}).sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0)){
       const file=path.join(dir,e.name);
@@ -66,7 +79,8 @@ function signature(key,namespace,proofHash,body){
   return createHmac("sha256",key).update(JSON.stringify([namespace,proofHash,body])).digest("hex");
 }
 function validResult(result){
-  if(!result||!reusable.has(result.status)||!Number.isSafeInteger(result.postconditions)||result.postconditions<0)return false;
+  if(!result||!Number.isSafeInteger(result.postconditions)||result.postconditions<0)return false;
+  if(!reusable.has(result.status)&&!(result.status==="unchecked"&&result.postconditions===0&&result.callSafety==="proven"))return false;
   if(result.status==="failed")return !!result.counterexample&&typeof result.counterexample.arguments==="object"&&Array.isArray(result.counterexample.failedPostconditions);
   return result.counterexample===undefined;
 }
@@ -103,6 +117,13 @@ export function openNativeProofCache(directory,{solver="native",resources}={}){
   }
   const writeValues=(entries,validate)=>memo.write(prepareValues(entries,validate));
   const relationKey=(kind,id)=>createHash("sha256").update(JSON.stringify(["gs-code/relation-evidence-v1",kind,id])).digest("hex");
+  // One authenticated family row per exact executable semantics. Facts
+  // are conjunction atoms with independently established nonempty domain
+  // and body call safety; they are not a whole-function success report.
+  const propertyKey=id=>relationKey("contract-properties",id);
+  const validProperties=r=>r?.schema==="gs-code/contract-property-facts-v1"&&
+    Array.isArray(r.facts)&&r.facts.length>0&&r.facts.length<=512&&
+    r.facts.every(id=>typeof id==="string"&&hash.test(id))&&new Set(r.facts).size===r.facts.length;
   function validRelation(kind,result){
     const statuses=kind==="goal"?["proven","failed","unreachable"]:
       kind==="behavior"?["preserved","changed","unreachable"]:[];
@@ -170,6 +191,19 @@ export function openNativeProofCache(directory,{solver="native",resources}={}){
     endRead:()=>memo.endRead(),
     read:(proofHash,options)=>readValue(proofHash,validResult,options),
     write:entries=>writeValues(entries,validResult),
+    readProperties(id,options){return readValue(propertyKey(id),validProperties,options);},
+    writeProperties(entries){
+      // Called under the existing publication claim. Union facts of the
+      // same executable identity instead of retaining a row per clause.
+      const changed=[];
+      for(const [id,facts] of entries){
+        const key=propertyKey(id),old=readValue(key,validProperties,{fresh:true}).result;
+        const merged=[...new Set([...facts,...(old?.facts??[])])].slice(0,512).sort();
+        if(merged.length&&JSON.stringify(merged)!==JSON.stringify(old?.facts))
+          changed.push([key,{schema:"gs-code/contract-property-facts-v1",facts:merged}]);
+      }
+      return writeValues(changed,validProperties);
+    },
     readRelation(kind,id,options){return readValue(relationKey(kind,id),r=>validRelation(kind,r),options);},
     writeRelations(kind,entries){return writeValues([...entries].map(([id,result])=>[relationKey(kind,id),result]),r=>validRelation(kind,r));},
     stats:()=>memo.stats(),

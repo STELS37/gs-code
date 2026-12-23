@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {fileURLToPath} from "node:url";
-import {Client} from "@modelcontextprotocol/client";
+import {Client} from "../src/zero-dep-mcp-client.mjs";
 import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
 import {tmpdir} from "node:os";
 import path from "node:path";

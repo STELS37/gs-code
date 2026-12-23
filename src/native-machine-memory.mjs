@@ -1,12 +1,15 @@
 // Physical address-space declarations are separate from arithmetic semantics.
 // Explicit device registers retain ordered, volatile access identities.
+import {NativeEffectAuthorityError} from "./native-effect-schedule.mjs";
+import {hashObject} from "./snapshot.mjs";
+const memoryAuthorities=new WeakMap();
 export function createMachineMemory({addressBits=32,regions,registers=[]}){
   if(!Number.isSafeInteger(addressBits)||addressBits<1||addressBits>53)throw new Error("Invalid physical address width");
   const limit=2**addressBits,integer=x=>Number.isSafeInteger(x)&&x>=0;
   const names=new Set();
   const rs=regions.map(r=>{
     if(typeof r.name!=="string"||!r.name||names.has(r.name)||!integer(r.base)||!integer(r.size)||!r.size||
-      r.base+r.size>limit||!["ram","rom","device"].includes(r.kind)||typeof r.permissions!=="string"||!/^[rwx]+$/.test(r.permissions))
+      r.size>limit-r.base||!["ram","rom","device"].includes(r.kind)||typeof r.permissions!=="string"||!/^[rwx]+$/.test(r.permissions))
       throw new Error("Invalid physical region");
     names.add(r.name);return Object.freeze({...r,end:r.base+r.size});
   }).sort((a,b)=>a.base-b.base);
@@ -16,7 +19,7 @@ export function createMachineMemory({addressBits=32,regions,registers=[]}){
     if(typeof r.name!=="string"||!r.name||regs.has(r.name)||!integer(r.address)||![1,2,4,8].includes(r.bytes)||
       r.address%r.bytes||!["r","w","rw"].includes(r.permissions)||r.volatile!==true)
       throw new Error("Invalid device register");
-    const region=rs.find(v=>r.address>=v.base&&r.address+r.bytes<=v.end);
+    const region=rs.find(v=>r.address>=v.base&&r.bytes<=v.end-r.address);
     if(region?.kind!=="device"||[...r.permissions].some(p=>!region.permissions.includes(p))||
       [...regAddresses.values()].some(v=>r.address<v.address+v.bytes&&v.address<r.address+r.bytes))
       throw new Error("Invalid or overlapping device register");
@@ -24,9 +27,9 @@ export function createMachineMemory({addressBits=32,regions,registers=[]}){
   }
   function range(address,bytes,permission,alignment=1){
     if(!integer(address)||!integer(bytes)||!bytes||!integer(alignment)||!alignment||address%alignment||
-      !["r","w","x"].includes(permission)||address+bytes>limit)
+      !["r","w","x"].includes(permission)||bytes>limit-address)
       throw new Error("Invalid physical access range");
-    const region=rs.find(r=>address>=r.base&&address+bytes<=r.end);
+    const region=rs.find(r=>address>=r.base&&bytes<=r.end-address);
     if(!region||!region.permissions.includes(permission))throw new Error("Unmapped or unauthorized physical access");
     return region;
   }
@@ -46,6 +49,59 @@ export function createMachineMemory({addressBits=32,regions,registers=[]}){
   }
   return Object.freeze({addressBits,regions:Object.freeze(rs),registers:Object.freeze([...regs.values()]),range,access,device});
 }
+// Owner-supplied byte ranges refine the hardware memory map. Normalize
+// adjacent and overlapping ranges once; membership is logarithmic and
+// independent of the number of addressable words. The actual memory map
+// continues to define mapping, alignment and device permissions.
+export function compileMachineMemoryAuthority(memory,grant){
+  if(!grant||typeof grant!=="object"||Array.isArray(grant)||
+     Object.keys(grant).some(k=>k!=="read"&&k!=="write"))
+    throw new Error("Invalid physical memory authority");
+  const limit=2**memory.addressBits;
+  function ranges(name){
+    const value=Object.hasOwn(grant,name)?grant[name]:[];
+    if(value==="*")return Object.freeze([Object.freeze({address:0,end:limit})]);
+    if(!Array.isArray(value))throw new Error("Expected physical authority ranges");
+    const sorted=Array.from(value,r=>{
+      if(!r||typeof r!=="object"||Object.keys(r).length!==2||
+         !Object.hasOwn(r,"address")||!Object.hasOwn(r,"bytes"))
+        throw new Error("Invalid physical authority range");
+      const {address,bytes}=r;
+      if(!Number.isSafeInteger(address)||address<0||!Number.isSafeInteger(bytes)||bytes<1||
+         bytes>limit-address)throw new Error("Invalid physical authority extent");
+      return {address,end:address+bytes};
+    }).sort((a,b)=>a.address-b.address||a.end-b.end);
+    const merged=[];
+    for(const r of sorted){
+      const previous=merged.at(-1);
+      if(previous&&r.address<=previous.end)previous.end=Math.max(previous.end,r.end);
+      else merged.push(r);
+    }
+    return Object.freeze(merged.map(Object.freeze));
+  }
+  const read=ranges("read"),write=ranges("write");
+  const descriptor=Object.freeze({read,write});
+  const authority=Object.freeze({descriptor,authorityHash:hashObject({
+    memory:{addressBits:memory.addressBits,regions:memory.regions,registers:memory.registers},...descriptor})});
+  memoryAuthorities.set(authority,{memory,read,write,limit});
+  return authority;
+}
+export function machineMemoryAuthorityHash(memory,authority){
+  const plan=memoryAuthorities.get(authority);
+  if(!plan||plan.memory!==memory)throw new NativeEffectAuthorityError();
+  return authority.authorityHash;
+}
+export function machineMemoryAuthorityCovers(memory,authority,address,bytes,permission){
+  const plan=memoryAuthorities.get(authority);
+  if(!plan||plan.memory!==memory)throw new NativeEffectAuthorityError();
+  if(!Number.isSafeInteger(address)||address<0||!Number.isSafeInteger(bytes)||bytes<1||
+     bytes>plan.limit-address||!["r","w"].includes(permission))return false;
+  const ranges=permission==="r"?plan.read:plan.write;
+  let lo=0,hi=ranges.length;
+  while(lo<hi){const mid=Math.floor((lo+hi)/2);if(ranges[mid].address<=address)lo=mid+1;else hi=mid;}
+  return lo>0&&address+bytes<=ranges[lo-1].end;
+}
+
 // Ordered, byte-addressed value provenance for ordinary exclusive memory.
 // Values are symbolic SSA identities, not sampled machine values. The
 // retained access list preserves the actual volatile operations. Only a

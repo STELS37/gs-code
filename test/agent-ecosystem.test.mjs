@@ -5,9 +5,10 @@ import {tmpdir} from "node:os";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {execFileSync} from "node:child_process";
-import {Client} from "@modelcontextprotocol/client";
+import {Client} from "../src/zero-dep-mcp-client.mjs";
 import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
-import {ecosystemGuide} from "../src/agent-guide.mjs";
+import {ecosystemGuide,guideInstruction} from "../src/agent-guide.mjs";
+import {vision,renderVision} from "../src/vision.mjs";
 import {hashObject} from "../src/snapshot.mjs";
 import {openEvolutionStore} from "../src/evolution.mjs";
 import {openNativeStateStore} from "../src/native-state-store.mjs";
@@ -40,6 +41,8 @@ async function guide(client,mode,connected=true){
   const {identity,...body}=result;
   assert.equal(hashObject(body),identity);
   assert.equal(result.mode,mode);
+  assert.equal(result.vision.summary,vision.agentSummary);
+  assert.ok(client.getInstructions().includes(vision.agentSummary));
   assert.deepEqual(result.tools,tools);
   assert.equal(result.researchConnected,connected);
   for(const flow of result.workflows){
@@ -54,10 +57,92 @@ test("repository discovery manifest is generated from the canonical guide and ma
   const manifest=JSON.parse(readFileSync(path.join(root,"gs-agent.json"),"utf8"));
   assert.deepEqual(manifest,ecosystemGuide());
   assert.deepEqual(JSON.parse(execFileSync(process.execPath,[cli,"guide"],{encoding:"utf8"})),manifest);
+  assert.equal(execFileSync(process.execPath,[cli,"--version"],{encoding:"utf8"}).trim(),manifest.version);
   assert.deepEqual(manifest.workflows.filter(w=>w.command).map(w=>w.id),["native","physical","tensor","language","language-gguf","state","relations","interop","research"]);
   for(const workflow of manifest.workflows)if(workflow.docs)
     assert.ok(existsSync(path.join(root,workflow.docs.split("#")[0])));
   assert.equal(manifest.portability.protocol,"gs-code/evolution-bundle-v1");
+});
+
+test("strategic vision has one canonical source across documentation, CLI and MCP onboarding",()=>{
+  const manifest=ecosystemGuide(),start=ecosystemGuide({mode:"native",topic:"start"});
+  assert.equal(vision.schema,"gs-code/vision-v1");
+  assert.equal(readFileSync(path.join(root,"docs/VISION.md"),"utf8"),renderVision());
+  assert.equal(manifest.mission,vision.mission);
+  assert.equal(start.mission,vision.mission);
+  assert.equal(start.vision.summary,vision.agentSummary);
+  assert.ok(guideInstruction.includes(vision.agentSummary));
+  assert.deepEqual(manifest.vision.milestones,vision.milestones.map(([title,acceptance])=>({title,acceptance})));
+  assert.equal(start.vision.milestones,undefined);
+  assert.ok(existsSync(path.join(root,manifest.vision.documentation)));
+  assert.ok(existsSync(path.join(root,manifest.vision.source)));
+});
+
+test("startup guide defers unrelated implementation detail without losing discoverability",()=>{
+  const full=ecosystemGuide(),start=ecosystemGuide({mode:"native",topic:"start"});
+  const native=ecosystemGuide({mode:"native",topic:"native"});
+  const state=ecosystemGuide({mode:"native",topic:"state"});
+  const {linuxExecutable,application,...shared}=full.portability;
+  const {detailRequests,...summary}=start.portability;
+  assert.deepEqual(summary,shared);
+  assert.deepEqual(native.portability.linuxExecutable,linuxExecutable);
+  assert.deepEqual(state.portability.application,application);
+  assert.equal(native.portability.application,undefined);
+  assert.equal(state.portability.linuxExecutable,undefined);
+  assert.deepEqual(detailRequests,{linuxExecutable:{topic:"native"},application:{topic:"state"},complete:{topic:"all"}});
+  // A full native start used to carry every backend and visual detail.
+  // Compare exactly the same remaining response with the old projection.
+  const {identity,...body}=start;
+  const oldBytes=Buffer.byteLength(JSON.stringify({...body,portability:full.portability,identity}));
+  assert.ok(Buffer.byteLength(JSON.stringify(start))<oldBytes*0.6);
+  assert.equal(hashObject(body),identity);
+});
+
+test("independent clients onboard from an unrelated working directory and share a verified native revision",async t=>{
+  const dir=workspace(t),sourcePath=path.join(dir,"first program.gs"),storePath=path.join(dir,"shared project");
+  writeFileSync(sourcePath,"fn quote(km:int,rate:int)->int requires km>=0 && rate>=0 ensures result>=0 = km*rate;");
+  const run=(...args)=>JSON.parse(execFileSync(process.execPath,[cli,...args],{cwd:dir,encoding:"utf8"}));
+  const initialized=run("init","shared project");
+  const config=initialized.mcpServers["gs-code"];
+  assert.deepEqual(initialized,run("guide","connect","shared project"));
+  assert.throws(()=>execFileSync(process.execPath,[cli,"init","shared project"],{cwd:dir,stdio:"pipe"}),/already initialized/);
+  assert.equal(config.command,process.execPath);
+  assert.deepEqual(config.args,[entry,"--native-store",storePath]);
+  const independent=async()=>{
+    const client=new Client({name:"independent-first-run",version:"1.0.0"});
+    await client.connect(new StdioClientTransport({...config,cwd:dir}));
+    return client;
+  };
+  const first=await independent();
+  try{
+    const onboarding=await call(first,"gs_code_guide");
+    assert.equal(onboarding.mode,"native");
+    assert.equal(onboarding.portability.application,undefined);
+    const machine=await call(first,"gs_code_guide",onboarding.portability.detailRequests.linuxExecutable);
+    assert.deepEqual(machine.portability.linuxExecutable,ecosystemGuide().portability.linuxExecutable);
+    const empty=await call(first,"gs_native_status",{limit:0});
+    assert.equal(empty.revision,0);
+    assert.equal(empty.functionCount,0);
+    const emptyContext=await call(first,"gs_native_context",{limit:0,transport:"source"});
+    assert.equal(emptyContext.revision,0);
+    assert.equal(emptyContext.functionCount,0);
+    assert.equal(emptyContext.selected,0);
+    const creation=await call(first,"gs_native_preview",{expectedRevision:0,source:readFileSync(sourcePath,"utf8")});
+    assert.equal(creation.status,"proven");
+    const created=await call(first,"gs_native_accept",{expectedRevision:0,id:creation.id});
+    assert.equal(created.revision,1);
+    const before=await call(first,"gs_native_run",{expectedRevision:1,function:"quote",arguments:{km:100,rate:20}});
+    assert.equal(before.value,"2000");
+    const proposal=await call(first,"gs_native_preview",{expectedRevision:1,source:"quote = km*rate+500;",goals:["quote = before.result+500"],intendedChanges:["quote"]});
+    assert.equal(proposal.status,"proven");
+    assert.equal(proposal.taskGoals.status,"proven");
+    await call(first,"gs_native_accept",{expectedRevision:1,id:proposal.id});
+  }finally{await first.close();}
+  const second=await independent();
+  try{
+    const result=await call(second,"gs_native_run",{expectedRevision:2,function:"quote",arguments:{km:100,rate:20}});
+    assert.equal(result.value,"2500");
+  }finally{await second.close();}
 });
 
 test("every engineering mode discovers its real tools and shares the default local contribution graph",async t=>{
@@ -80,7 +165,10 @@ test("every engineering mode discovers its real tools and shares the default loc
     const client=await connect(args,{GS_CODE_EVOLUTION_STORE:catalog});
     try{
       const onboarding=await guide(client,mode);
-      assert.equal(onboarding.community.status,"available");
+      assert.equal(onboarding.community.status,mode==="research"?"available":"deferred");
+      if(mode!=="research")assert.deepEqual(onboarding.community.request,{topic:"research"});
+      const research=await call(client,"gs_code_guide",{topic:"research"});
+      assert.equal(research.community.status,"available");
       assert.ok(onboarding.tools.includes("gs_evolution_agenda"));
       assert.ok(onboarding.tools.includes("gs_evolution_advance"));
       if(mode==="tensor"){
@@ -143,22 +231,34 @@ test("every engineering mode discovers its real tools and shares the default loc
 });
 
 test("an independent agent reproduces a real repair signal, verifies alternatives and shares a portable graph-native contribution",async t=>{
+  // The dependency frontier initially covers h via f, but h has its
+  // own result requirement. Its counterexample calls for a second plan.
+  const goals=["f=x+3","g=x+5","h=x+7"];
   const dir=workspace(t),file=path.join(dir,"program.gs"),catalog=path.join(dir,"research"),peerDir=path.join(dir,"peer");
-  writeFileSync(file,source);
+  writeFileSync(file,[
+    "fn f(x:int)->int ensures result>=x=x+0;",
+    "fn g(x:int)->int ensures result>=x=x+0;",
+    "fn h(x:int)->int ensures result>=x=f(x)+0;"
+  ].join("\n"));
   const client=await connect(["--native-graph",file,"--evolution-store",catalog]);
   let bundle,trial;
   try{
     await guide(client,"native");
     const before=await call(client,"gs_native_status",{limit:0});
     const task=await call(client,"gs_native_task",{expectedRevision:0,goals});
-    const failed=await call(client,"gs_native_repair",{expectedRevision:0,taskId:task.taskId,maxSites:3,maxTopologySteps:1,limit:0});
+    const failed=await call(client,"gs_native_repair",{expectedRevision:0,taskId:task.taskId,maxCandidates:1,limit:0});
     assert.equal(failed.status,"search-exhausted");
-    const lead=(await call(client,"gs_native_research",{code:"topology-budget"})).items[0];
+    assert.equal(failed.constructiveSites,3);
+    const lead=(await call(client,"gs_native_research",{code:"candidate-budget"})).items[0];
     assert.equal(lead.currentCases,1);
     trial=await call(client,"gs_native_trial",{expectedRevision:0,taskId:task.taskId,signal:lead.example});
     assert.equal(trial.runs.length,2);
     assert.equal(trial.runs[0].status,"search-exhausted");
-    assert.equal(trial.runs[0].budget.maxTopologySteps,1);
+    assert.equal(trial.runs[0].budget.maxSites,1);
+    assert.equal(trial.runs[0].budget.constructiveSites,3);
+    assert.equal(trial.runs[1].budget.constructiveSites,3);
+    assert.equal(trial.runs[0].budget.maxCandidates,1);
+    assert.equal(trial.runs[1].budget.maxCandidates,2);
     assert.equal(trial.runs[0].solved,0);
     assert.equal(trial.runs[1].status,"solution");
     assert.equal(trial.runs[1].solved,1);
@@ -168,7 +268,7 @@ test("an independent agent reproduces a real repair signal, verifies alternative
     assert.equal(afterTrial.revision,0);
     assert.equal(afterTrial.semanticHash,before.semanticHash);
     assert.deepEqual(afterTrial.pending,[]);
-    const preview=await call(client,"gs_native_repair",{expectedRevision:0,taskId:task.taskId,maxSites:3,brief:true});
+    const preview=await call(client,"gs_native_repair",{expectedRevision:0,taskId:task.taskId,brief:true});
     assert.equal(preview.status,"solution");
     const direct=await call(client,"gs_native_contribute",{expectedRevision:0,id:preview.preview.id,proposal:trial.proposal});
     assert.equal(direct.experiment,trial.runs[1].experiment);

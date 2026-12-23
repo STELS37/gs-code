@@ -11,7 +11,7 @@ import {createAgentIndex} from "../src/agent-index.mjs";
 import {createAgentSession} from "../src/agent-session.mjs";
 import {openSnapshotStore} from "../src/snapshot-store.mjs";
 import {snapshotLookupFields,recordKeys,collectionAt} from "../src/snapshot-access.mjs";
-import {Client} from "@modelcontextprotocol/client";
+import {Client} from "../src/zero-dep-mcp-client.mjs";
 import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
 const fixture=fileURLToPath(new URL("../examples/http-wallet/",import.meta.url));
 const entry=fileURLToPath(new URL("../src/mcp-stdio.mjs",import.meta.url));

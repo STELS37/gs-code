@@ -1,13 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {compileNative,runNativeProgram,validateNativeExpression,evaluateNative} from "../src/native-language.mjs";
-import {encodeNativeExpressionGraph,decodeNativeExpressionGraph,nativeExpressionGraphStats,evaluateNativeGraph} from "../src/native-expression-graph.mjs";
-import {createNativeVerifier,compileNativeTask,describeNativeGoals,verifyNativeRelationCertificate,restoreNativeTask} from "../src/native-proof.mjs";
+import {encodeNativeExpressionGraph,decodeNativeExpressionGraph,nativeExpressionGraphStats,evaluateNativeGraph,nativeExpressionGraphHash,shareNativeExpressionRoots} from "../src/native-expression-graph.mjs";
+import {createNativeVerifier,compileNativeTask,describeNativeGoals,verifyNativeRelationCertificate,restoreNativeTask,reuseEstablishedNativeContracts} from "../src/native-proof.mjs";
 import {createNativeEditSession,nativeNode,applyNativeEdits} from "../src/native-edit-session.mjs";
 import {hashObject} from "../src/snapshot.mjs";
 import {nativeTaskId} from "../src/native-agent-memory.mjs";
 import {openNativeStore} from "../src/native-store.mjs";
-import {Client} from "@modelcontextprotocol/client";
+import {Client} from "../src/zero-dep-mcp-client.mjs";
 import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
 import {fileURLToPath} from "node:url";
 import {mkdtempSync,readFileSync,writeFileSync,rmSync} from "node:fs";
@@ -167,7 +167,9 @@ test("standard MCP defines a goal separately and returns task evidence with pagi
     assert.equal(mixed.taskId,task.taskId);
     const forward=await call("gs_native_task",{expectedRevision:0,goals:["f=>before.result+1"]});
     assert.equal(forward.taskId,task.taskId);
-    const solved=await call("gs_native_repair",{expectedRevision:0,goals:["f=>x+2"],brief:true});
+    const projected=await call("gs_native_task",{expectedRevision:0,goals:[{function:"f",result:"before.result+1",forward:true}]});
+    assert.equal(projected.taskId,task.taskId);
+    const solved=await call("gs_native_repair",{expectedRevision:0,goals:[{function:"f",result:"x+2",forward:true}],brief:true});
     assert.equal(solved.status,"solution");assert.equal(solved.attempts,undefined);
     const commit=await call("gs_native_accept",{expectedRevision:0,id:solved.preview.id,brief:true});
     assert.equal(commit.revision,1);assert.equal(commit.functions,undefined);
@@ -178,6 +180,23 @@ test("standard MCP defines a goal separately and returns task evidence with pagi
 test("GS result goals compile into the existing typed task identity with strict scope",()=>{
   const p=compileNative(source);
   assert.deepEqual(compileNativeTask(p,["f = before.result + 1;"]),compileNativeTask(p,[increment()]));
+  assert.deepEqual(compileNativeTask(p,[{function:"f",result:"before.result+1"}]),compileNativeTask(p,[increment()]));
+  assert.deepEqual(compileNativeTask(p,[{function:"f",result:"before.result+1",forward:true}]),compileNativeTask(p,["f=>before.result+1"]));
+  const guarded={function:"f",when:"x>=0",result:"x+2"};
+  assert.deepEqual(compileNativeTask(p,[guarded]),compileNativeTask(p,["f when x>=0: result==x+2"]));
+  assert.deepEqual(compileNativeTask(p,[{...guarded,forward:true}]),compileNativeTask(p,[
+    "f when x>=0: result==x+2","g when x>=0: result==x+2"
+  ]));
+  for(const bad of [
+    {function:"missing",result:"0"},{function:"f",result:""},
+    {function:"f",result:"true"},{function:"f",result:"x; g=0;"},{function:"f",result:">x"},
+    {function:"f",result:"x",forward:"true"},{function:"f",result:"x",ensures:[]},
+    {function:"f",result:"after.result"},{function:"f",result:"g(x)"},
+    {function:"f",result:"x",when:"before.result>=0"},
+    {function:"f",result:"x",when:"x"},
+    {function:"f",result:"x",when:"x>=0: result==x"},
+    {function:"f",result:"x",when:""}
+  ])assert.throws(()=>compileNativeTask(p,[bad]),/GS /,JSON.stringify(bad));
   const mixed=compileNativeTask(p,[increment(),"g=x+2*3"]);
   assert.deepEqual(mixed,compileNativeTask(p,[increment(),{function:"g",ensures:[
     op("eq",after,op("add",x,op("mul",literal(2),literal(3))))]}]));
@@ -635,8 +654,10 @@ test("compact guarded relations compile to the same typed task without widening 
     op("and",op("eq",op("add",after,literal(1)),before),op("gte",after,literal(0)))]};
   assert.deepEqual(compileNativeTask(p,[text]),compileNativeTask(p,[structured]));
   assert.deepEqual(compileNativeTask(p,[text]),compileNativeTask(p,[text.replace("result+1","after.result+1").replace("&& result","&& after.result")]));
+  assert.deepEqual(compileNativeTask(p,["f when x>=0 = x"]),
+    compileNativeTask(p,["f when x>=0: result==x"]));
   for(const bad of ["f: x+1","f when x: result==x","f when before.result>=0: result==x",
-    "f when result>=0: result==x","f when x>=0 = x","f: missing(x)==result","f: result==x; f=0;"])
+    "f when result>=0: result==x","f when x>=0 =","f: missing(x)==result","f: result==x; f=0;"])
     assert.throws(()=>compileNativeTask(p,[bad]),/GS /,bad);
   const bool=compileNative("fn flag(x:int)->bool=x>=0;");
   assert.ok(compileNativeTask(bool,["flag: result==before.result"]));
@@ -657,4 +678,206 @@ test("ordered chains preserve task identity and construct the same verified boun
     for(const [x,high,expected] of [[-7,10,0],[5,10,5],[20,10,10],[4,-1,4]])
       assert.equal((await session.run({expectedRevision:1,function:"limit",arguments:{x,high}})).value,String(expected));
   }finally{await session.close();}
+});
+
+test("semantic goal families retain independent properties across equivalent source and intent rewrites",async t=>{
+  const cache=temp(t);
+  const a=compileNative("fn f(x:int)->int requires x>=0=x+x;");
+  const b=compileNative("fn f(x:int)->int requires x>=0=2*x+1;");
+  const a2=compileNative("fn f(y:int)->int requires 2*y>=-1=2*y;");
+  const b2=compileNative("fn f(y:int)->int requires !(y<0)=2*(y+1)-1;");
+  async function run(old,current,goals,inspect){
+    const v=await createNativeVerifier({solver:"native",proofCacheDir:cache});
+    try{
+      const r=await v.verifyGoals(old,current,goals);
+      if(inspect)await inspect(v,r);
+      return r;
+    }finally{await v.close();}
+  }
+  const one={function:"f",when:op("gte",x,literal(2)),ensures:[op("gte",after,op("add",before,literal(1)))]};
+  const renamed=variable("arg.y");
+  const other={function:"f",when:op("gt",op("mul",literal(2),renamed),literal(3)),
+    ensures:[op("gte",op("mul",literal(2),op("sub",after,before)),literal(1))]};
+  const first=await run(a,b,[one]);
+  assert.equal(first.status,"proven");assert.equal(first.checked,1);
+  assert.equal(first.semanticPersistent.writes,1);
+  const second=await run(a2,b2,[other],async(v,r)=>{
+    assert.equal(r.status,"proven");assert.equal(r.checked,0);assert.equal(r.semanticReused,1);
+    assert.equal(r.nativeChecked,0);assert.equal(r.semanticPersistent.hits,1);assert.equal(r.semanticPersistent.writes,0);
+    assert.notEqual(r.goals[0].obligationHash,first.goals[0].obligationHash);
+    const selector={kind:"goal",goal:other},evidence=await v.relationCertificate(a2,b2,selector);
+    assert.equal(evidence.status,"available");
+    assert.equal(verifyNativeRelationCertificate(a2,b2,selector,evidence.certificate).status,"verified");
+    assert.equal(verifyNativeRelationCertificate(a,b,{kind:"goal",goal:one},evidence.certificate).status,"rejected");
+  });
+  assert.equal(second.semanticReused,1);
+  const upper=op("lte",after,op("add",before,literal(2)));
+  const both={...other,ensures:[...other.ensures,upper]};
+  const third=await run(a2,b2,[both]);
+  assert.equal(third.status,"proven");assert.equal(third.semanticResidual,1);
+  assert.equal(third.semanticClausesReused,1);assert.equal(third.checked,1);
+  const rearranged={...one,ensures:[op("and",upper,...one.ensures)]};
+  const combined=await run(a,b,[rearranged]);
+  assert.equal(combined.status,"proven");assert.equal(combined.checked,0);
+  assert.equal(combined.semanticReused,1);
+  const bad={...other,ensures:[...other.ensures,op("gte",after,op("add",before,literal(2)))]};
+  // Use a non-redundant new condition so the residual is isolated.
+  const wrong={...other,ensures:[...other.ensures,op("eq",op("sub",after,before),literal(2))]};
+  for(const goal of [bad,wrong]){
+    const result=await run(a2,b2,[goal]);
+    assert.equal(result.status,"failed");assert.equal(result.semanticReused,0);
+    assert.deepEqual(result.goals[0].counterexample.failedPostconditions,[2]);
+  }
+});
+
+test("semantic goal reuse preserves guard, baseline definedness and required observation scope",async t=>{
+  const cache=temp(t);
+  const a=compileNative("fn f(x:int)->int requires x>=0=x;");
+  const b=compileNative("fn f(x:int)->int requires x>=0=x+1;");
+  const equivalent=compileNative("fn f(x:int)->int requires 2*x>=-1=x+2-1;");
+  const other=compileNative("fn f(x:int)->int requires x>=1=10;");
+  const run=async(old,current,goals)=>{
+    const v=await createNativeVerifier({solver:"native",proofCacheDir:cache});
+    try{return await v.verifyGoals(old,current,goals);}finally{await v.close();}
+  };
+  const relative={function:"f",domain:"baseline",ensures:[op("eq",after,op("add",before,literal(1)))]};
+  assert.equal((await run(a,b,[relative])).status,"proven");
+  const inputRelative={...relative,domain:"inputs"};
+  const widened=await run(a,equivalent,[inputRelative]);
+  assert.equal(widened.status,"failed");assert.equal(widened.semanticReused,0);
+  assert.equal(widened.goals[0].counterexample.failure,"baseline-undefined");
+  const narrowed=await run(a,other,[relative]);
+  assert.equal(narrowed.status,"failed");assert.equal(narrowed.semanticReused,0);
+  const absolute={function:"f",domain:"inputs",when:op("gte",x,literal(0)),ensures:[op("gte",after,literal(1))]};
+  assert.equal((await run(a,b,[absolute])).status,"proven");
+  const irrelevant=await run(other,equivalent,[absolute]);
+  assert.equal(irrelevant.status,"proven");assert.equal(irrelevant.checked,0);assert.equal(irrelevant.semanticReused,1);
+  // A cancelled baseline observation still demands its definedness.
+  const cancelled={...absolute,ensures:[op("gte",op("add",after,op("sub",before,before)),literal(1))]};
+  const cancelledResult=await run(other,equivalent,[cancelled]);
+  assert.equal(cancelledResult.status,"failed");assert.equal(cancelledResult.semanticReused,0);
+  assert.equal(cancelledResult.goals[0].counterexample.failure,"baseline-undefined");
+  const open={...absolute,when:op("gte",x,literal(-1))};
+  const guardChanged=await run(a,equivalent,[open]);
+  assert.equal(guardChanged.status,"failed");assert.equal(guardChanged.semanticReused,0);
+  const empty={...absolute,when:op("and",op("gt",x,literal(0)),op("lt",x,literal(0)))};
+  const unreachable=await run(a,equivalent,[empty]);
+  assert.equal(unreachable.status,"not-established");assert.equal(unreachable.goals[0].status,"unreachable");
+});
+
+test("canonical single-root wire identity is reusable without trusting mutable expressions",()=>{
+  const [root]=shareNativeExpressionRoots([{op:"add",type:"int",args:[
+    {op:"var",type:"int",name:"x"},{op:"literal",type:"int",value:"1"}]}]);
+  const expected=hashObject(encodeNativeExpressionGraph([root]));
+  assert.equal(nativeExpressionGraphHash([root]),expected);
+  assert.equal(nativeExpressionGraphHash([root]),expected);
+  const mutable=structuredClone(root);
+  assert.equal(nativeExpressionGraphHash([mutable]),expected);
+  mutable.args[1].value="2";
+  assert.notEqual(nativeExpressionGraphHash([mutable]),expected);
+  assert.equal(nativeExpressionGraphHash([mutable]),hashObject(encodeNativeExpressionGraph([mutable])));
+  assert.equal(nativeExpressionGraphHash([root,mutable]),hashObject(encodeNativeExpressionGraph([root,mutable])));
+  assert.notEqual(nativeExpressionGraphHash([root,mutable]),nativeExpressionGraphHash([mutable,root]));
+});
+
+test("complete input goals and declared contracts share one positive proof family in either order",async t=>{
+  const cache=temp(t),prior=compileNative("fn f(x:int)->int requires x>=0 ensures result>=0=x-2;");
+  const next=compileNative("fn f(x:int)->int requires x>=0 ensures result>=0=x+x;");
+  const goal={function:"f",domain:"inputs",when:op("gte",op("mul",literal(2),x),literal(-1)),
+    ensures:[op("gte",after,literal(0))]};
+  let v=await createNativeVerifier({solver:"native",proofCacheDir:cache});
+  try{
+    const proof=await v.verifyGoals(prior,next,[goal]);
+    assert.equal(proof.status,"proven");
+    const checked=await v.checkProgram(next);
+    assert.equal(checked.status,"proven");assert.equal(checked.checked,0);
+    assert.equal(checked.nativeChecked,0);assert.equal(checked.semanticReused,1);
+  }finally{await v.close();}
+  v=await createNativeVerifier({solver:"native",proofCacheDir:cache});
+  try{
+    const checked=await v.checkProgram(next);
+    assert.equal(checked.status,"proven");assert.equal(checked.checked,0);
+    const proof=await v.verifyGoals(prior,next,[{...goal,ensures:[op("lte",literal(0),after)]}]);
+    assert.equal(proof.status,"proven");assert.equal(proof.checked,0);
+    assert.equal(proof.nativeChecked,0);
+    const selector={kind:"goal",goal};
+    const evidence=await v.relationCertificate(prior,next,selector);
+    assert.equal(evidence.status,"available");
+    assert.equal(verifyNativeRelationCertificate(prior,next,selector,evidence.certificate).status,"verified");
+    assert.equal(await reuseEstablishedNativeContracts(v,next),true);
+    assert.equal(await reuseEstablishedNativeContracts(v,prior),false);
+    assert.equal(await reuseEstablishedNativeContracts({checkProgram:async()=>({status:"proven"})},prior),false);
+  }finally{await v.close();}
+  // A narrower guard cannot prove the full declared contract.
+  v=await createNativeVerifier({solver:"native"});
+  try{
+    const narrow=await v.verifyGoals(prior,prior,[{...goal,when:op("gte",x,literal(2))}]);
+    assert.equal(narrow.status,"proven");
+    const contract=await v.checkProgram(prior);
+    assert.equal(contract.status,"failed");assert.equal(contract.semanticReused,0);
+    assert.ok(BigInt(contract.functions[0].counterexample.arguments.x)<2n);
+  }finally{await v.close();}
+});
+
+test("one universal substitution proof serves unrelated concrete implementations and reopened proof families",async t=>{
+  const cache=temp(t),count=12;
+  function programs(offset){
+    const source=Array.from({length:count},(_,i)=>{
+      const body="x-"+(offset+i),bound=i<10?0:17+i;
+      return {name:"f"+i,old:body,body:"("+body+(i<10?"<":">")+bound+")?"+bound+":("+body+")",bound};
+    });
+    const old=compileNative(source.map(r=>"fn "+r.name+"(x:int)->int="+r.old+";").join("\n"));
+    const current=compileNative(source.map((r,i)=>"fn "+r.name+"(x:int)->int ensures result"+
+      (i<10?">=":"<=")+r.bound+"="+r.body+";").join("\n"));
+    const goals=source.flatMap((r,i)=>{
+      const law=result=>op(i<10?"gte":"lte",result,literal(r.bound));
+      return [{function:r.name,domain:"inputs",ensures:[law(after)]},
+        {function:r.name,domain:"baseline",ensures:[op("or",op("not",law(before)),op("eq",after,before))]}];
+    });
+    return {old,current,goals};
+  }
+  for(let round=0;round<2;round++){
+    const {old,current,goals}=programs(round?101:1),v=await createNativeVerifier({solver:"native",proofCacheDir:cache});
+    try{
+      const proof=await v.verifyGoals(old,current,goals);
+      assert.equal(proof.status,"proven");assert.equal(proof.goals.length,24);
+      assert.equal(proof.universalChecked,round?0:6);
+      assert.equal(proof.universalReused,round?24:18);
+      assert.equal(proof.checked,round?0:6);
+      assert.equal(proof.nativeChecked,round?0:6);
+      assert.equal(proof.universalFallback,0);
+      assert.ok(proof.goals.every(g=>g.method==="universal-parameter-substitution"));
+      const checked=await v.checkProgram(current);
+      assert.equal(checked.status,"proven");assert.equal(checked.checked,0);
+      assert.equal(checked.semanticReused,12);
+      assert.equal(checked.nativeChecked,0);
+      const law=compileNative("fn restore(x:int,base:int)->int ensures result>=0 "+
+        "ensures base<0 || result==base=base<0?0:base;");
+      assert.equal(await reuseEstablishedNativeContracts(v,law),true);
+      const falseLaw=compileNative("fn restore(x:int,base:int)->int ensures result>=1 "+
+        "ensures base<0 || result==base=base<0?0:base;");
+      assert.equal(await reuseEstablishedNativeContracts(v,falseLaw),false);
+    }finally{await v.close();}
+  }
+});
+
+test("abstract substitution failure is not a concrete counterexample and partial calls are not abstracted",async()=>{
+  const v=await createNativeVerifier({solver:"native"});
+  try{
+    const old=compileNative("fn f(x:int)->int=x;"),next=compileNative("fn f(x:int)->int=x+1;");
+    const goal={function:"f",domain:"inputs",ensures:[op("eq",after,op("add",x,literal(1)))]};
+    const proof=await v.verifyGoals(old,next,[goal]);
+    assert.equal(proof.status,"proven");assert.equal(proof.universalFallback,1);
+    assert.equal(proof.universalReused,0);
+    const wrong=await v.verifyGoals(old,compileNative("fn f(x:int)->int=x+2;"),[goal]);
+    assert.equal(wrong.status,"failed");
+    assert.equal(wrong.goals[0].counterexample.failedPostconditions[0],1);
+    const partial=compileNative("fn leaf(x:int)->int requires x>=0=x; fn f(x:int)->int=x<0?0:leaf(x);");
+    const changed=compileNative("fn leaf(x:int)->int requires x>=1=x; fn f(x:int)->int=(x<0?0:leaf(x))+1;");
+    const admitted={function:"f",domain:"inputs",ensures:[op("gte",after,literal(1))]};
+    const rejected=await v.verifyGoals(partial,changed,[admitted]);
+    assert.equal(rejected.status,"failed");assert.equal(rejected.universalChecked,0);
+    assert.equal(rejected.universalReused,0);
+    assert.equal(rejected.goals[0].counterexample.arguments.x,"0");
+  }finally{await v.close();}
 });

@@ -224,7 +224,7 @@ export function createNativeIntegerBasis(names,tick){
     return affines.get(key);
   };
   const kernel=createPolynomialKernel({width,tick,affine,node:(kind,fields)=>({kind,id:++algebraId,...fields})});
-  const number=n=>affine(Array(width).fill(0n),n),lowered=new Map();
+  const number=n=>affine(Array(width).fill(0n),n),lowered=new Map(),definitions=new Map();
   function symbolic(n){
     if(lowered.has(n))return lowered.get(n);
     tick();
@@ -234,14 +234,164 @@ export function createNativeIntegerBasis(names,tick){
       result=number(BigInt(n.value));
     }
     else if(n.op==="var"){
-      tick(width+1);
-      const index=indices.get(n.name);
-      if(index===undefined)throw new Error("Unbound integer input "+n.name);
-      const coeff=Array(width).fill(0n);coeff[index]=1n;result=affine(coeff,0n);
+      if(definitions.has(n.name))result=definitions.get(n.name);
+      else{
+        tick(width+1);
+        const index=indices.get(n.name);
+        if(index===undefined)throw new Error("Unbound integer input "+n.name);
+        const coeff=Array(width).fill(0n);coeff[index]=1n;result=affine(coeff,0n);
+      }
     }else if(n.op==="neg")result=kernel.arithmetic("sub",number(0n),symbolic(n.args[0]));
     else if(n.op==="sub"||n.op==="add"||n.op==="mul")result=kernel.arithmetic(n.op,...n.args.map(symbolic));
     else throw new Error("Expected an integer ring expression");
     lowered.set(n,result);return result;
   }
-  return {normalForm:root=>kernel.normalForm(symbolic(root)),terms:kernel.terms};
+  return {normalForm:root=>kernel.normalForm(symbolic(root)),terms:kernel.terms,
+    defineAffine(name,root){
+      if(indices.has(name)||definitions.has(name))throw new Error("Duplicate integer definition "+name);
+      const value=kernel.normalForm(symbolic(root));
+      if(value.kind!=="affine")return;
+      definitions.set(name,value);return value;
+    }};
+}
+
+// Compose a topological region over the existing exact integer basis.
+// Unsupported or economically expensive regions retain their original
+// definitions. Affine forms are rendered only when a consumer needs them.
+export function nativeAffineDefinitions(definitions,{maxWork=2000000}={}){
+  const localNames=new Set(definitions.map(d=>d.name)),names=new Set(),candidates=[];
+  const exhausted=Symbol("affine composition work"),forms=new Map(),expressions=new Map();
+  let work=0;
+  const tick=(cost=1)=>{work+=cost;if(work>maxWork)throw exhausted;};
+  for(const definition of definitions){
+    if(!isNativeArithmeticRegion(definition.expression))continue;
+    const refs=new Set(),seen=new Set(),stack=[definition.expression];
+    while(stack.length){
+      const n=stack.pop();
+      if(seen.has(n))continue;seen.add(n);
+      if(n.op==="var"){
+        refs.add(n.name);
+        if(!localNames.has(n.name))names.add(n.name);
+      }else stack.push(...(n.args??[]));
+    }
+    candidates.push({definition,refs});
+  }
+  const coordinates=[...names].sort(),basis=createNativeIntegerBasis(coordinates,tick);
+  try{
+    for(const {definition,refs} of candidates){
+      if([...refs].some(name=>localNames.has(name)&&!forms.has(name)))continue;
+      const form=basis.defineAffine(definition.name,definition.expression);
+      if(form)forms.set(definition.name,form);
+    }
+  }catch(error){if(error!==exhausted)throw error;}
+  function form(name){
+    const value=forms.get(name);
+    if(!value)return;
+    return {coefficients:new Map(coordinates.flatMap((coordinate,i)=>value.coeff[i]===0n?[]:[[coordinate,value.coeff[i]]])),
+      constant:value.constant};
+  }
+  return Object.freeze({has:name=>forms.has(name),form,get(name){
+    if(expressions.has(name))return expressions.get(name);
+    const row=form(name);if(!row)return;
+    const result=nativeAffineRowExpression(row);expressions.set(name,result);return result;
+  }});
+}
+
+// Render the exact sparse integer basis in stable coordinate order.
+// Both the affine definition quotient and repeated transitions use this
+// single encoding; zeros never become live state dependencies.
+export function nativeAffineRowExpression({coefficients,constant}){
+  const literal=value=>({op:"literal",type:"int",value:String(value)}),
+    node=(op,...args)=>({op,type:"int",args}),terms=[];
+  for(const [name,c] of [...coefficients].sort(([a],[b])=>a<b?-1:a>b?1:0)){
+    if(c===0n)continue;
+    const v={op:"var",type:"int",name};
+    terms.push(c===1n?v:c===-1n?node("neg",v):node("mul",literal(c),v));
+  }
+  if(constant!==0n||!terms.length)terms.push(literal(constant));
+  let level=terms;
+  while(level.length>1){
+    const next=[];
+    for(let i=0;i<level.length;i+=2)next.push(i+1<level.length?node("add",level[i],level[i+1]):level[i]);
+    level=next;
+  }
+  return level[0];
+}
+const coordinateRow=name=>({coefficients:new Map([[name,1n]]),constant:0n});
+export function sameNativeAffineRow(a,b){
+  return a.constant===b.constant&&a.coefficients.size===b.coefficients.size&&
+    [...a.coefficients].every(([name,c])=>b.coefficients.get(name)===c);
+}
+// A sparse row denotes an affine function over exact mathematical
+// integers. Missing transform rows are identity coordinates. Compose
+// simultaneously, including the constant coordinate; do not iterate a
+// value-dependent update on a partially modified input.
+export function nativeAffineTransitionPower(rows,count,{maxWork=2000000}={}){
+  if(typeof count!=="bigint"||count<1n)throw new Error("Expected positive exact affine power");
+  const exhausted=Symbol("affine transition power budget");
+  let work=0,compositions=0;
+  const tick=(cost=1)=>{work+=cost;if(work>maxWork)throw exhausted;};
+  const charge=n=>tick(1+Math.ceil((n<0n?-n:n).toString(2).length/64));
+  function times(a,b){
+    if(a===0n||b===0n)return 0n;
+    charge(a);charge(b);return a*b;
+  }
+  function addCoefficient(coefficients,name,c){
+    if(c===0n)return;
+    const value=(coefficients.get(name)??0n)+c;
+    charge(value);
+    if(value===0n)coefficients.delete(name);else coefficients.set(name,value);
+  }
+  function substitute(row,transform){
+    const coefficients=new Map();let constant=row.constant;
+    for(const [name,c] of row.coefficients){
+      tick();
+      const replacement=transform.get(name);
+      if(!replacement){addCoefficient(coefficients,name,c);continue;}
+      constant+=times(c,replacement.constant);charge(constant);
+      for(const [coordinate,value] of replacement.coefficients)
+        addCoefficient(coefficients,coordinate,times(c,value));
+    }
+    return {coefficients,constant};
+  }
+  function compose(outer,inner){
+    compositions++;
+    return new Map([...outer].map(([name,row])=>[name,substitute(row,inner)]));
+  }
+  try{
+    const changed=new Set([...rows].filter(([name,row])=>!sameNativeAffineRow(row,coordinateRow(name))).map(([name])=>name));
+    const deltas=new Map([...rows].map(([name,row])=>{
+      const coefficients=new Map(row.coefficients);
+      addCoefficient(coefficients,name,-1n);
+      return [name,{coefficients,constant:row.constant}];
+    }));
+    const translation=[...deltas.values()].every(row=>[...row.coefficients.keys()].every(name=>!changed.has(name)));
+    let preceding,final;
+    if(translation){
+      const at=n=>new Map([...deltas].map(([name,row])=>{
+        const coefficients=new Map();
+        for(const [coordinate,c] of row.coefficients)addCoefficient(coefficients,coordinate,times(c,n));
+        addCoefficient(coefficients,name,1n);
+        return [name,{coefficients,constant:times(row.constant,n)}];
+      }));
+      preceding=at(count-1n);final=at(count);
+    }else{
+      // Binary powering of simultaneous transformations. This operates
+      // on coefficients, not a syntactic tree or N intermediate states.
+      let n=count-1n,base=rows,result=new Map([...rows.keys()].map(name=>[name,coordinateRow(name)]));
+      while(n){
+        tick();if(n&1n)result=compose(base,result);
+        n>>=1n;if(n)base=compose(base,base);
+      }
+      preceding=result;final=compose(rows,preceding);
+    }
+    // Guard analysis consumes the same exact substitution, within this
+    // operation's economic budget. A resource miss leaves the general
+    // relation available; it is not a mathematical claim.
+    return Object.freeze({changed,translation,deltas,preceding,final,compositions,
+      project(row){
+        try{return substitute(row,rows);}
+        catch(error){if(error!==exhausted)throw error;}
+      }});
+  }catch(error){if(error!==exhausted)throw error;}
 }

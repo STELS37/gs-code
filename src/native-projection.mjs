@@ -5,7 +5,9 @@ import {isNativeType,encodeNativeValue,nativeEqual,nativeRecordValueObject,nativ
 // native state. Only changed values invalidate their direct consumers.
 import {parseNativeStateSource,validateNativeExpression,nativeArguments,evaluateNative} from "./native-language.mjs";
 import {compileNativeState} from "./native-state.mjs";
-import {hashObject} from "./snapshot.mjs";
+import {isNativeApplicationComposition,linkNativeApplicationComposition} from "./native-application-composition.mjs";
+import {hashObject,createCanonicalFragmentCache} from "./snapshot.mjs";
+import {isDeepStrictEqual} from "node:util";
 import {planNativeSequenceDelta,planNativeValueDelta,nativeRecursiveDeltaType} from "./native-sequence-delta.mjs";
 import {persistentNativeSequence,isNativeSequence} from "./native-persistent-sequence.mjs";
 import {createNativeValueObservations,visitNativeValueObjects} from "./native-read-observation.mjs";
@@ -25,15 +27,38 @@ function references(expression,result){
   if(expression.op==="var")result.add(expression.name);
   for(const child of expression.args??[])references(child,result);
 }
-export function compileNativeApplicationModel(input){
+const applicationSourceReceipts=new WeakMap();
+export function nativeApplicationSourceCompilationStats(model){
+  const stats=applicationSourceReceipts.get(model)?.stats;
+  return stats?{...stats}:undefined;
+}
+export function compileNativeApplicationModel(input,{prior,retainSource=false}={}){
   if(typeof input==="string")input=input.trimStart().startsWith("{")?JSON.parse(input):parseNativeStateSource(input,{withViews:true});
+  let composition;
+  if(isNativeApplicationComposition(input)){
+    const linked=linkNativeApplicationComposition(input);
+    input=linked.model;composition=freeze(linked.composition);
+  }
   let stateInput=input,views=[],presentation;
   if(isObject(input)&&(Object.hasOwn(input,"views")||Object.hasOwn(input,"presentation"))){
     const {views:declarations=[],presentation:layout,...rest}=input;
     views=declarations;presentation=layout;stateInput=rest;
   }
-  const state=compileNativeState(stateInput),graph=compileNativeProjection(state,views);
-  return {state,graph,presentation:compileNativePresentation(state,graph,presentation)};
+  const old=applicationSourceReceipts.get(prior),fragments=retainSource||old?old?.fragments??createCanonicalFragmentCache():undefined,
+    retain=!!fragments?.immutable(input);
+  // Destructuring above makes a new wrapper; its children are the
+  // admitted immutable authoring data. Do not freeze external inputs.
+  if(retain&&stateInput!==input)Object.freeze(stateInput);
+  const priorState=old?.state??prior;
+  const state=compileNativeState(stateInput,{prior:retain?priorState:undefined,retainSource:retain}),
+    graphReused=!!(retain&&old&&old.state===state&&isDeepStrictEqual(old.views,views)),
+    graph=graphReused?old.graph:compileNativeProjection(state,views),
+    presentationReused=!!(graphReused&&isDeepStrictEqual(old.layout,presentation)),
+    layout=presentationReused?old.presentation:compileNativePresentation(state,graph,presentation);
+  const model={state,graph,presentation:layout,...(composition?{composition}:{})};
+  if(retain)applicationSourceReceipts.set(model,{state,graph,presentation:layout,views,layout:presentation,fragments,
+    stats:{stateReused:state===priorState,graphReused,presentationReused}});
+  return model;
 }
 export function compileNativeProjection(state,declarations){
   const model=compileNativeState(state);

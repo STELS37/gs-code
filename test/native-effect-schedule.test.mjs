@@ -5,12 +5,13 @@ import {spawnSync,execFileSync} from "node:child_process";
 import {availableParallelism,tmpdir} from "node:os";
 import {join} from "node:path";
 import {fileURLToPath} from "node:url";
-import {Client} from "@modelcontextprotocol/client";
+import {Client} from "../src/zero-dep-mcp-client.mjs";
 import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
 import {planEffectWaves,verifyEffectWaves,planEffectComponents,verifyEffectComponents} from "../src/native-effect-schedule.mjs";
 import {compileNativePhysical,runNativePhysical} from "../src/native-physical.mjs";
-import {compileNativePhysicalCode} from "../src/native-physical-codegen.mjs";
-import {planNativePhysicalBatch,verifyNativePhysicalBatch,runNativePhysicalBatch} from "../src/native-physical-batch.mjs";
+import {compileNativePhysicalCode,verifyNativePhysicalCode} from "../src/native-physical-codegen.mjs";
+import {compileMachineMemoryAuthority,createMachineMemory,mps2An385} from "../src/native-machine-memory.mjs";
+import {preparePhysicalBatch,planNativePhysicalBatch,verifyNativePhysicalBatch,runNativePhysicalBatch} from "../src/native-physical-batch.mjs";
 import {runNativePhysicalBatchNative} from "../src/native-physical-parallel.mjs";
 const source=readFileSync(new URL("../examples/native-physical-batch.gs",import.meta.url),"utf8"),
   lifetime=readFileSync(new URL("../examples/native-physical-lifetime.gs",import.meta.url),"utf8"),
@@ -149,4 +150,113 @@ test("CLI and MCP expose the same hash-bound batch schedule and reference observ
     const wrong=await client.callTool({name:"gs_physical_batch_check",arguments:{calls,waves:[[1,2,3]]}});
     assert.equal(wrong.isError,true);
   }finally{await client.close();rmSync(dir,{recursive:true,force:true});}
+});
+
+test("physical authority proves whole affine domains or admits exact concrete words without expanding arrays",()=>{
+  const memory=mps2An385.memory,wide=source.replaceAll("1024","1000000"),
+    a=compileMachineMemoryAuthority(memory,{read:[{address:base,bytes:4000000}],write:[{address:base,bytes:4000000}]}),
+    split=compileMachineMemoryAuthority(memory,{read:[{address:base+4,bytes:3999996},{address:base,bytes:4}],write:[{address:base,bytes:4000000}]}),
+    partial=compileMachineMemoryAuthority(memory,{read:[{address:base,bytes:4},{address:base+8,bytes:4}],write:[{address:base,bytes:4},{address:base+8,bytes:4}]}),
+    reader=compileMachineMemoryAuthority(memory,{read:"*"}),
+    narrow=compileMachineMemoryAuthority(memory,{read:[{address:base,bytes:3}],write:"*"});
+  assert.equal(a.authorityHash,split.authorityHash);
+  const args=[call(0,5),call(2,7),call(0,3)],initial={[base]:10,[base+8]:20},denied=e=>e.code==="access-denied";
+  for(const target of ["armv7m-thumb","x86_64-sysv","riscv32-ilp32"]){
+    const full=planNativePhysicalBatch(wide,args,{target,authority:a}),local=planNativePhysicalBatch(wide,args,{target,authority:partial});
+    assert.equal(full.authority.mode,"symbolic-range");assert.equal(full.authority.concreteAccessChecks,0);
+    assert.equal(local.authority.mode,"concrete");assert.equal(local.authority.concreteAccessChecks,4);
+    assert.equal(full.semanticHash,local.semanticHash);assert.notEqual(full.batchHash,local.batchHash);
+    assert.equal(full.batchHash,planNativePhysicalBatch(wide,args,{target,authority:split}).batchHash);
+    assert.deepEqual(full.effects,local.effects);
+    assert.deepEqual(outputs(runNativePhysicalBatch(wide,args,{target,initial,authority:partial})),serial(wide,args,initial));
+    assert.throws(()=>planNativePhysicalBatch(wide,[...args,call(1,1)],{target,authority:partial}),denied);
+    assert.throws(()=>runNativePhysicalBatch(wide,args,{target,initial,authority:reader}),denied);
+    assert.throws(()=>planNativePhysicalBatch(wide,[call(0,1)],{target,authority:narrow}),denied);
+    assert.throws(()=>planNativePhysicalBatch(wide,args,{target,authority:structuredClone(a)}),denied);
+  }
+  assert.throws(()=>runNativePhysical(wide,{i:1,delta:1},{initial,authority:partial}),denied);
+  assert.equal(runNativePhysical(wide,{i:0,delta:1},{initial,authority:partial}).result,"11");
+  const other=createMachineMemory({regions:memory.regions,registers:memory.registers,addressBits:memory.addressBits});
+  assert.throws(()=>planNativePhysicalBatch(wide,args,{memory:other,authority:a}),denied);
+  assert.throws(()=>compileMachineMemoryAuthority(memory,{read:[{address:4294967294,bytes:4}]}),/extent/);
+  const device="cell a: observable = uart0.data; physical f(x)->word32 store a=x;return x;";
+  assert.throws(()=>planNativePhysicalBatch(device,[{arguments:{x:1}}],{authority:partial}),denied);
+  const deviceGrant=compileMachineMemoryAuthority(memory,{write:[{address:0x40004000,bytes:4}]});
+  const d=runNativePhysicalBatch(device,[{arguments:{x:7}}],{authority:deviceGrant});
+  assert.equal(d.trace[0].value,"7");
+  if(native)assert.deepEqual(outputs(runNativePhysicalBatchNative(wide,args,{initial,authority:partial})),serial(wide,args,initial));
+});
+
+test("machine proof rejects uninitialized scratch and concrete admission checks even discarded external loads",()=>{
+  const target="x86_64-sysv";
+  const scratch="arena = "+base+" count 1; local tmp count 1; physical f(x)->word32 store tmp(0)=x; load v=tmp(0);return v;";
+  const baseCode=compileNativePhysicalCode(scratch,{target,optimize:false}),raw=Buffer.from(baseCode.hex,"hex");
+  // Independently decoded load of a proved scratch address before the first store.
+  const prefix=Buffer.from("49bb0000002000000000418b03","hex");
+  assert.throws(()=>verifyNativePhysicalCode(scratch,Buffer.concat([prefix,raw]),{target}),/scratch read before definite initialization/);
+  assert.equal(verifyNativePhysicalCode(scratch,raw,{target}).status,"verified");
+  const external="cell a: exclusive = "+base+" count 1; physical f(x)->word32 store a(0)=x;return x;";
+  const original=compileNativePhysicalCode(external,{target,optimize:false}),withDeadRead=Buffer.concat([prefix,Buffer.from(original.hex,"hex")]);
+  assert.equal(verifyNativePhysicalCode(external,withDeadRead,{target}).status,"verified");
+  const calls=[{arguments:{x:9}}],report={hex:withDeadRead.toString("hex")};
+  assert.throws(()=>runNativePhysicalBatch(external,calls,{target,report}),/missing initial physical word.*machine/);
+  assert.equal(runNativePhysicalBatch(external,calls,{target,report,initial:{[base]:0}}).state[base],"9");
+  const writeOnly=compileMachineMemoryAuthority(mps2An385.memory,{write:[{address:base,bytes:4}]});
+  assert.equal(runNativePhysicalBatch(external,calls,{target,authority:writeOnly}).state[base],"9");
+  assert.throws(()=>planNativePhysicalBatch(external,calls,{target,report,authority:writeOnly}),e=>e.code==="access-denied");
+  if(native)assert.throws(()=>runNativePhysicalBatchNative(external,calls,{report}),/missing initial physical word.*machine/);
+});
+
+test("physical batch snapshots caller code bytes and verified schedule before execution",()=>{
+  const target="x86_64-sysv",code=compileNativePhysicalCode(source,{target}),calls=[call(0,5),call(2,7)];
+  let reads=0;
+  const report={get hex(){return ++reads===1?code.hex:"00";}},waves=[[1,2]];
+  const prepared=preparePhysicalBatch(source,calls,{target,report,waves});
+  assert.equal(reads,1);assert.equal(prepared.code.hex,code.hex);assert.equal(prepared.plan.codeHash,code.evidence.codeHash);
+  waves[0].reverse();waves.push([1]);assert.deepEqual(prepared.plan.waves,[[1,2]]);
+  if(native){
+    reads=0;
+    const initial={[base]:10,[base+8]:20},actual=runNativePhysicalBatchNative(source,calls,{report,initial});
+    assert.equal(reads,1);assert.deepEqual(outputs(actual),serial(source,calls,initial));
+  }
+});
+
+test("machine memory boundaries remain exact at the 53-bit numeric endpoint",()=>{
+  const edge=Number.MAX_SAFE_INTEGER;
+  assert.throws(()=>createMachineMemory({addressBits:53,regions:[{name:"bad",base:edge,size:2,kind:"ram",permissions:"rw"}]}),/physical region/);
+  const memory=createMachineMemory({addressBits:53,regions:[{name:"edge",base:edge,size:1,kind:"ram",permissions:"rw"}]});
+  assert.equal(memory.range(edge,1,"r").name,"edge");
+  assert.throws(()=>memory.range(edge,2,"r"),/physical access range/);
+  assert.throws(()=>compileMachineMemoryAuthority(memory,{read:[{address:edge,bytes:2}]}),/authority extent/);
+});
+
+test("physical MCP host grant covers both direct and batch execution routes",async()=>{
+  const root=fileURLToPath(new URL("../",import.meta.url)),modelPath=join(root,"examples/native-physical-batch.gs");
+  const script=[
+    'import {readFileSync} from "node:fs";',
+    'import {serveZeroDepCompatStdio as serveStdio} from '+JSON.stringify(new URL("../src/zero-dep-mcp.mjs",import.meta.url).href)+';',
+    'import {createNativePhysicalMcpServer} from '+JSON.stringify(new URL("../src/native-physical-mcp.mjs",import.meta.url).href)+';',
+    'const input=readFileSync('+JSON.stringify(modelPath)+',"utf8");',
+    'const range=[{address:'+base+',bytes:4}];',
+    'await serveStdio(()=>createNativePhysicalMcpServer(input,{grant:{read:range,write:range}}));'
+  ].join("\n");
+  const client=new Client({name:"gs-physical-authority",version:"1.0.0"});
+  try{
+    await client.connect(new StdioClientTransport({command:process.execPath,args:["--input-type=module","--eval",script]}));
+    const tool=async(name,args,denied=false)=>{
+      const r=await client.callTool({name,arguments:args});
+      if(denied){assert.equal(r.isError,true,JSON.stringify(r));return;}
+      assert.notEqual(r.isError,true,JSON.stringify(r));return r.structuredContent;
+    };
+    const initial={[base]:10,[base+4]:20},allowed=call(0,5),outside=call(1,5);
+    assert.equal((await tool("gs_physical_run",{...allowed,initial})).result,"15");
+    await tool("gs_physical_run",{...outside,initial},true);
+    const plan=await tool("gs_physical_batch_plan",{calls:[allowed,allowed]});
+    assert.equal(plan.authority.mode,"concrete");assert.equal(plan.authority.concreteAccessChecks,2);
+    assert.deepEqual(await tool("gs_physical_batch_check",{calls:[allowed,allowed],waves:plan.waves}),plan);
+    assert.deepEqual((await tool("gs_physical_batch_run",{calls:[allowed,allowed],initial})).results,["15","20"]);
+    await tool("gs_physical_batch_run",{calls:[allowed,outside],initial},true);
+    await tool("gs_physical_batch_check",{calls:[outside],waves:[[1]]},true);
+    await tool("gs_physical_batch_run",{calls:[outside],initial,authority:{read:"*",write:"*"}},true);
+  }finally{await client.close();}
 });

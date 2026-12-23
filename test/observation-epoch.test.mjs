@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import {mkdtempSync,writeFileSync,readFileSync,rmSync,mkdirSync} from "node:fs";
 import {tmpdir} from "node:os";
 import path from "node:path";
-import ts from "typescript";
 import {engine} from "../src/graph.mjs";
 import {createEngine} from "../src/engine.mjs";
 import {typescriptProvider} from "../src/adapters/typescript.mjs";
@@ -134,7 +133,7 @@ test("a source changed during memoized analysis triggers a fresh capture before 
     calls++;
     // Force two consumers to see the same observed value during this
     // analysis. The actual adapter also reads this source file.
-    context.observe("ts.readFile",[file],ts.sys.readFile);
+    context.observe("ts.readFile",[file],typescriptProvider.persistentReaders["ts.readFile"]);
     const result=typescriptProvider.analyze(config,options,context);
     if(mutate){mutate=false;writeFileSync(file,"export const a=300;");}
     return result;

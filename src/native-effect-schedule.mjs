@@ -14,6 +14,40 @@ function normalize(effects){
     return {reads:keys(e.reads),writes:keys(e.writes)};
   });
 }
+// Authority and ordering consume the same exact compiler-derived resources.
+export class NativeEffectAuthorityError extends Error {
+  constructor(){super("Operation or observation is outside the supplied authority");this.code="access-denied";}
+}
+export function compileEffectAuthority(resources,actions,grant){
+  if(!grant||typeof grant!=="object"||Array.isArray(grant)||
+    Object.keys(grant).some(k=>!["read","write","operations"].includes(k)))fail("invalid authority grant");
+  if(!Array.isArray(resources)||Array.from(resources).some(k=>typeof k!=="string"||!k)||
+    !Array.isArray(actions))fail("invalid authority resources");
+  const universe=new Set(resources);
+  if(universe.size!==resources.length)fail("duplicate authority resource");
+  const names=new Set(Array.from(actions,a=>a?.name));
+  if(names.size!==actions.length||[...names].some(k=>typeof k!=="string"||!k))fail("invalid authority actions");
+  function select(value,domain,label){
+    if(value==="*")return new Set(domain);
+    if(!Array.isArray(value)||Array.from(value).some(k=>!domain.has(k)))fail("invalid "+label+" authority");
+    return new Set(value);
+  }
+  const choice=(name,fallback)=>Object.hasOwn(grant,name)?grant[name]:fallback;
+  const reads=select(choice("read",[]),universe,"read"),writes=select(choice("write",[]),universe,"write");
+  const requested=select(choice("operations","*"),names,"operation"),allowed=new Set();
+  const effects=normalize(actions.map(a=>a.effects));
+  for(let i=0;i<actions.length;i++){
+    const {reads:r,writes:w}=effects[i];
+    if([...r,...w].some(k=>!universe.has(k)))fail("unknown action resource");
+    if(requested.has(actions[i].name)&&r.every(k=>reads.has(k))&&w.every(k=>writes.has(k)))allowed.add(actions[i].name);
+  }
+  const descriptor=Object.freeze({read:Object.freeze([...universe].filter(k=>reads.has(k))),
+    write:Object.freeze([...universe].filter(k=>writes.has(k))),operations:Object.freeze([...allowed]),
+    fullRead:reads.size===universe.size});
+  return Object.freeze({descriptor,canRead:key=>reads.has(key),
+    admit(operations){if(!Array.isArray(operations)||Array.from(operations).some(name=>!allowed.has(name)))throw new NativeEffectAuthorityError();}});
+}
+
 export function verifyEffectWaves(input,waves){
   const effects=normalize(input),assigned=Array(effects.length).fill(-1);
   if(!Array.isArray(waves))fail("invalid waves");

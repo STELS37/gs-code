@@ -41,12 +41,12 @@ function goalIdentity(goal,names){
 // types, literal values, guards, operators and the grouping of obligations.
 // It can have false positives, which exact positional matching resolves.
 // Computing it does not read any baseline or candidate program records.
-export function generalizedGoalIndex(goals){
+export function generalizedGoalIndex(goals,{families=true}={}){
   const erase=name=>name.startsWith("arg.")?"$arg":name;
   const roles=[...groups(goals)].map(([name,list])=>({name,goals:list,
-    family:hashObject(unique(list.map(g=>goalIdentity(g,erase))))}));
+    ...(families?{family:hashObject(unique(list.map(g=>goalIdentity(g,erase))))}:{})}));
   roles.sort((a,b)=>compare(a.name,b.name));
-  return {family:hashObject(["gs-code/evolution-goal-family-v1",roles.map(r=>r.family).sort()]),roles};
+  return {family:families?hashObject(["gs-code/evolution-goal-family-v1",roles.map(r=>r.family).sort()]):undefined,roles};
 }
 export const generalizedGoalFamily=goals=>generalizedGoalIndex(goals).family;
 function goalProfile(fn,list){

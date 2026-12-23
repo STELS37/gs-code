@@ -40,8 +40,10 @@ function lowerIterations(program,source){
   const scaled=lowerScaledRecurrences(source.body,source.parameters,e=>{
     const step=byName.get(e.callee),recurrence=countedRecurrence(step);
     if(!recurrence)return;
-    const state=recurrence.schema==="gs-code/affine-state-recurrence-v1";
-    if(state&&(recurrence.events?!recurrence.events.staticPhases&&!recurrence.events.oneCrossing&&!recurrence.events.cycles&&!recurrence.events.phaseKey:!polynomialStateRecurrence(recurrence)))return;
+    const state=recurrence.schema==="gs-code/affine-state-recurrence-v1",
+      polynomial=state&&!recurrence.events?polynomialStateRecurrence(recurrence):undefined,
+      periodic=state&&!recurrence.events&&!polynomial&&recurrence.period!==undefined;
+    if(state&&(recurrence.events?!recurrence.events.staticPhases&&!recurrence.events.oneCrossing&&!recurrence.events.cycles&&!recurrence.events.phaseKey:!polynomial&&!periodic))return;
     iterations.push(Object.freeze({step:step.name,stepHash:step.semanticHash,
       ...(state?{kind:"affine-state",width:recurrence.width,
         degree:recurrence.events?Math.max(0,...recurrence.events.nodes.filter(n=>n.kernel).map(n=>n.kernel.nilpotentDepth??0),
@@ -51,7 +53,8 @@ function lowerIterations(program,source){
             phaseCount:recurrence.events.staticPhases?.length??2}:
           {representation:recurrence.events.phaseKey?"proved-dynamic-event-composition":"proved-control-block-residue",
             ...(recurrence.events.phaseKey?{phaseIdentity:recurrence.events.phaseKey}:{})}:{}),
-        ...(recurrence.observables?{operatorWidth:recurrence.rows.length,representation:"polynomial-observables"}:{})}:
+        ...(recurrence.observables?{operatorWidth:recurrence.rows.length,representation:"polynomial-observables"}:{}),
+        ...(periodic?{representation:"proved-operator-period",period:recurrence.period,transient:recurrence.transient}:{})}:
         {degree:recurrence.degree,denominator:String(recurrence.denominator)}),identity:recurrence.key}));
     return recurrence;
   });
@@ -172,7 +175,7 @@ function machineFixedValues(fn,observation){
     let structures=0;
     while(pending.length){
       const e=pending.pop();if(seen.has(e))continue;seen.add(e);
-      if(fixedOperators.has(e.op))structures++;
+      if(fixedOperators.has(e.op)||e.type==="text")structures++;
       pending.push(...(e.args??[]));
     }
     if(structures||structured||observed){

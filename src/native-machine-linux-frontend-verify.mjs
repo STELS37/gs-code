@@ -2,19 +2,21 @@
 // module deliberately does not import the GS instruction templates or
 // the ELF emitter. The two record bodies are replayed canonically.
 import {createHash} from "node:crypto";
-import {checkNativeLinuxElfHeader} from "./native-machine-linux-header-verify.mjs";
+import {checkNativeLinuxElfHeader,checkNativeLinuxEffectBoundary} from "./native-machine-linux-header-verify.mjs";
+import {linuxFrontendCommandDecoder} from "./native-machine-linux-frontend-command-verify.mjs";
 import {linuxFrontendPlan,nativeFrontendProgram} from "./native-machine-linux-frontend-plan.mjs";
 
 const invalid=m=>{throw new Error("GS Linux frontend image: "+m);};
 const digest=b=>createHash("sha256").update(b).digest("hex");
 
-export function checkLinuxFrontendImage(plan,image){
+export function checkLinuxFrontendImage(plan,image,{isolate}={}){
   if(!(image instanceof Uint8Array))invalid("expected executable bytes");
   const b=Buffer.from(image),entry=176;
   checkNativeLinuxElfHeader(b);
   const {program,kernel,table,grammarWords,geometry:g,maximum,mode,entry:kernelEntry,frame:f}=plan;
-  const observeMode=mode==="compiler-observe",regionMode=mode==="compiler-region",compilerMode=mode==="compiler"||observeMode||regionMode,moduleMode=mode!=="expression";
-  let p=entry;
+  const commandMode=mode==="compiler-command",unifiedMode=mode==="compiler-unified"||commandMode,observeMode=mode==="compiler-observe"||unifiedMode,regionMode=mode==="compiler-region",compilerMode=mode==="compiler"||observeMode||regionMode,moduleMode=mode!=="expression";
+  const {bodyOffset,isolation}=checkNativeLinuxEffectBoundary(b,{memory:true,required:isolate===true});
+  let p=bodyOffset;
   const errors=[],rejections=[],allocations=[],calls=[];
   function take(...words){
     const bytes=Buffer.from(words);
@@ -69,6 +71,11 @@ export function checkLinuxFrontendImage(plan,image){
   }
   function exit(status){take(0xbf);imm(status);take(0xb8);imm(60);take(0x0f,0x05,0x0f,0x0b);}
 
+  if(commandMode&&isolation)invalid("command frontend file boundary differs from framed isolation");
+  const command=commandMode?linuxFrontendCommandDecoder(plan,b,
+    {at:()=>p,take,imm,relative,load,save,copy,constant,affine,call,word,notOne,exit,invalid},
+    {errors,rejections,allocations}):null;
+
   function limit(n){take(0x48,0x3d);imm(n);rejections.push(relative(0x0f,0x87));}
   function positive(){take(0x48,0x85,0xc0);rejections.push(relative(0x0f,0x8e));}
   function checkedStatus(base){word(base,0);rejections.push(notOne());}
@@ -86,7 +93,7 @@ export function checkLinuxFrontendImage(plan,image){
     copy(f.n,q+48);copy(f.ordinal,q+56);copy(f.observation,q+64);call(q,"sl_init");activeStatus(f.inventoryBase);
     affine(f.n,g.selectionWords,a);copy(f.selectionBase,a+8);copy(q,a+16);copy(f.inventoryBase,a+24);
     copy(v,a+32);copy(f.graphBase,a+40);copy(v+16,a+48);copy(f.tokenBase,a+56);
-    copy(f.n,a+64);constant(0,a+72);copy(s,a+80);copy(f.symbolBase,a+88);copy(f.n,a+96);
+    copy(f.n,a+64);constant(unifiedMode?g.sourceBase[1]:0,a+72);copy(s,a+80);copy(f.symbolBase,a+88);copy(f.n,a+96);
     const collect=p;call(a,"sl_select");checkedStatus(f.selectionBase);
     word(f.selectionBase,16);slotLimit(f.tokenCount);save(f.bodyStart);
     word(f.selectionBase,20);slotLimit(f.tokenCount);save(f.bodyEnd);
@@ -96,11 +103,24 @@ export function checkLinuxFrontendImage(plan,image){
     call(w,"pg_parse_window");checkedStatus(f.parseBase);
     affine(f.n,g.arithmeticWords,l);copy(f.arithmeticBase,l+8);
     copy(w,l+16);copy(f.parseBase,l+24);copy(v+16,l+32);copy(f.tokenBase,l+40);
-    copy(f.n,l+48);constant(0,l+56);copy(s,l+64);copy(f.symbolBase,l+72);
+    copy(f.n,l+48);constant(unifiedMode?g.sourceBase[1]:0,l+56);copy(s,l+64);copy(f.symbolBase,l+72);
     affine(f.n,g.selectionWords,l+80);copy(f.selectionBase,l+88);call(l,"sa_lower_template");checkedStatus(f.arithmeticBase);
     copy(q,k);copy(f.inventoryBase,k+8);copy(l,k+16);copy(f.arithmeticBase,k+24);
     affine(f.n,g.selectionWords,k+32);copy(f.selectionBase,k+40);copy(f.n,k+48);call(k,"sl_collect");
     activeStatus(f.inventoryBase);repeat(collect);
+    let inventoryDone;
+    if(unifiedMode&&!commandMode){
+      load(f.encoding);take(0x48,0x3d);imm(5);
+      const inventory=relative(0x0f,0x87),regular=relative(0xe9);
+      if(inventory!==p)invalid("inventory output branch");
+      affine(f.n,g.inventoryExportWords,l);copy(f.arithmeticBase,l+8);
+      copy(q,l+16);copy(f.inventoryBase,l+24);copy(f.n,l+32);call(l,"sl_inventory_export");
+      word(f.arithmeticBase,4);rejections.push(notOne());
+      word(f.arithmeticBase,20);positive();slotLimit(l);save(f.nodeCount);
+      affine(f.nodeCount,[4,0],f.codeBytes);regionTransfer(f.arithmeticBase,f.codeBytes,1);
+      inventoryDone=relative(0xe9);
+      if(regular!==p)invalid("regular compiler continuation");
+    }
     affine(f.n,g.expansionWords,e);copy(f.expansionBase,e+8);copy(q,e+16);
     copy(f.inventoryBase,e+24);copy(f.n,e+32);call(e,"sl_expand_init");activeStatus(f.expansionBase);
     const expand=p;call(e,"sl_expand_chunk");activeStatus(f.expansionBase);repeat(expand);
@@ -111,6 +131,21 @@ export function checkLinuxFrontendImage(plan,image){
     word(f.expansionBase,16);save(c+56);call(c,"xc_build_scalar_window");
     word(f.codeBase,36);positive();limit(65536);
     affine(f.n,g.codeBytes,f.codeBytes);
+    if(unifiedMode){
+      const w=f.linkVector;
+      load(f.encoding);take(0x48,0x3d);imm(1);const linked=relative(0x0f,0x87),output=relative(0xe9);
+      if(linked!==p)invalid("source ELF branch");
+      constant(g.linkWords[1],w);copy(f.expansionBase,w+8);
+      copy(c,w+16);copy(f.codeBase,w+24);copy(q,w+32);copy(f.inventoryBase,w+40);
+      copy(v,w+48);copy(f.graphBase,w+56);copy(v+16,w+64);copy(f.tokenBase,w+72);
+      copy(f.n,w+80);constant(g.sourceBase[1],w+88);copy(f.n,w+96);
+      load(f.encoding);take(0x48,0x3d);imm(3);const isolated=relative(0x0f,0x87);
+      constant(0,w+104);const ready=relative(0xe9);
+      if(isolated!==p)invalid("source ELF isolation branch");constant(1,w+104);
+      if(ready!==p)invalid("source ELF isolation continuation");call(w,"ci_link");
+      checkedStatus(f.expansionBase);copy(f.expansionBase,f.codeBase);constant(g.linkBytes[1],f.codeBytes);
+      if(output!==p)invalid("source ELF output continuation");
+    }
     take(0x4c,0x03,0xac,0x24);imm(f.codeBase);
     take(0x4c,0x8b,0xb4,0x24);imm(f.codeBytes);
     take(0x49,0x81,0xfe);imm(40);rejections.push(relative(0x0f,0x82));
@@ -124,14 +159,40 @@ export function checkLinuxFrontendImage(plan,image){
     take(0x88,0x07,0x48,0x83,0xc6,4,0x48,0xff,0xc7,0x48,0xff,0xc9);
     if(relative(0x0f,0x85)!==loop||done!==p)invalid("compiler byte compaction target");
     take(0x4c,0x89,0xee);transfer(1,true);
+    if(inventoryDone!==undefined&&inventoryDone!==p)invalid("inventory output continuation");
   }
   take(0x48,0x81,0xec);imm(f.bytes);
-  take(0x48,0x89,0xe6,0xba);imm(observeMode?24:compilerMode?16:8);transfer(0,false);
+  if(commandMode)command.input();
+  else{
+  take(0x48,0x89,0xe6,0xba);imm(unifiedMode?32:observeMode?24:compilerMode?16:8);transfer(0,false);
   if(compilerMode){copy(f.sourceBytes,f.ordinal);load(f.ordinal);limit(maximum);
-    if(observeMode){copy(f.grammarBase,f.observation);load(f.observation);limit(maximum);}
-    else constant(regionMode?0xfffffffe:0xffffffff,f.observation);}
+    if(observeMode){
+      copy(f.grammarBase,f.observation);load(f.observation);
+      if(unifiedMode){
+        take(0x48,0x3d);imm(maximum);const special=relative(0x0f,0x87),accept=relative(0xe9);
+        if(special!==p)invalid("unified selector special target");
+        take(0x48,0x3d);imm(0xfffffffd);const acceptSpecial=relative(0x0f,0x87);
+        rejections.push(relative(0xe9));
+        if(accept!==p||acceptSpecial!==p)invalid("unified selector admission target");
+      }else limit(maximum);
+    }
+    else constant(regionMode?0xfffffffe:0xffffffff,f.observation);
+    if(unifiedMode){
+      copy(f.tokenBase,f.encoding);load(f.encoding);limit(7);
+      take(0x48,0x3d);imm(5);
+      const inventory=relative(0x0f,0x87),done=relative(0xe9);
+      if(inventory!==p)invalid("inventory selector branch");
+      load(f.observation);take(0x48,0x3d);imm(0xfffffffe);
+      const valid=relative(0x0f,0x87);rejections.push(relative(0xe9));
+      if(valid!==p)invalid("inventory selector admission");
+      constant(0xfffffffd,f.observation);
+      if(done!==p)invalid("inventory selector continuation");
+    }
+  }
+  }
   load(f.n);take(0x48,0x3d);imm(maximum);rejections.push(relative(0x0f,0x87));
-  affine(f.n,g.sourceBytes,f.sourceBytes);copy(f.sourceBytes,f.grammarBase);
+  affine(f.n,g.sourceBytes,f.sourceBytes);
+  if(unifiedMode)affine(f.n,g.grammarBase,f.grammarBase);else copy(f.sourceBytes,f.grammarBase);
   affine(f.n,g.tokenBase,f.tokenBase);affine(f.n,g.graphBase,f.graphBase);
   if(moduleMode){
     affine(f.n,g.symbolBase,f.symbolBase);affine(f.n,g.lookupBase,f.lookupBase);
@@ -141,10 +202,12 @@ export function checkLinuxFrontendImage(plan,image){
     affine(f.n,g.parseBase,f.parseBase);affine(f.n,g.inventoryBase,f.inventoryBase);
     affine(f.n,g.expansionBase,f.expansionBase);affine(f.n,g.codeBase,f.codeBase);
   }
+  if(unifiedMode)affine(f.n,g.utf8Base,f.utf8Base);
+  if(commandMode)command.geometry();
   affine(f.n,g.totalBytes);take(0x49,0x89,0xc4);
   const t=f.tokenVector,v=f.graphVector;
   affine(f.n,g.tokenWords,t);copy(f.tokenBase,t+8);copy(f.n,t+16);
-  constant(0,t+24);constant(grammarWords,t+32);copy(f.grammarBase,t+40);
+  constant(unifiedMode?g.sourceBase[1]:0,t+24);constant(grammarWords,t+32);copy(f.grammarBase,t+40);
 
   // One anonymous RW arena. The admitted affine extent fits the
   // unsigned coordinates of the record ABI.
@@ -153,7 +216,17 @@ export function checkLinuxFrontendImage(plan,image){
   take(0x49,0xc7,0xc0);imm(0xffffffff);
   take(0x45,0x31,0xc9,0xb8);imm(9);take(0x0f,0x05,0x48,0x85,0xc0);
   allocations.push(relative(0x0f,0x88));take(0x49,0x89,0xc5);
-  regionTransfer(t+24,f.sourceBytes,0);
+  if(unifiedMode){
+    const u=f.utf8Vector;
+    load(f.encoding);take(0x48,0x83,0xe0,1,0x48,0x85,0xc0);const utf16=relative(0x0f,0x84);
+    if(commandMode)command.source();else regionTransfer(f.utf8Base,f.n,0);
+    affine(f.n,g.utf8WorkWords,u);constant(0,u+8);
+    copy(f.n,u+16);copy(f.utf8Base,u+24);copy(f.n,u+32);call(u,"ci_decode");
+    checkedStatus(u+8);word(u+8,8);slotLimit(f.n);save(f.n);
+    affine(f.n,g.tokenWords,t);copy(f.n,t+16);const done=relative(0xe9);
+    if(utf16!==p)invalid("UTF-16 source branch");
+    regionTransfer(t+24,f.sourceBytes,0);if(done!==p)invalid("decoded source continuation");
+  }else regionTransfer(t+24,f.sourceBytes,0);
   const grammarAddress=relative(0x48,0x8d,0x35);
   take(0x4c,0x89,0xef,0x48,0x03,0xbc,0x24);imm(f.grammarBase);
   take(0xb9);imm(grammarWords);take(0xfc,0xf3,0xa5);
@@ -163,13 +236,13 @@ export function checkLinuxFrontendImage(plan,image){
   word(f.tokenBase,4);slotLimit(f.n);save(f.tokenCount);
   affine(f.tokenCount,g.graphWords,v);copy(f.graphBase,v+8);
   affine(f.tokenCount,g.tokenWords,v+16);copy(f.tokenBase,v+24);
-  if(moduleMode){copy(f.n,v+32);constant(0,v+40);}
+  if(moduleMode){copy(f.n,v+32);constant(unifiedMode?g.sourceBase[1]:0,v+40);}
   affine(f.tokenCount,g.tokenBytes,f.tokenBytes);call(v,kernelEntry);
   if(moduleMode){
     word(f.graphBase,0);const noSymbols=notOne(),s=f.symbolVector,d=f.lookupVector;
     if(compilerMode)rejections.push(noSymbols);
     affine(f.n,g.symbolWords,s);copy(f.symbolBase,s+8);
-    copy(v+16,s+16);copy(f.tokenBase,s+24);copy(f.n,s+32);constant(0,s+40);
+    copy(v+16,s+16);copy(f.tokenBase,s+24);copy(f.n,s+32);constant(unifiedMode?g.sourceBase[1]:0,s+40);
     call(s,"si_index");word(f.symbolBase,0);rejections.push(notOne());
     affine(f.n,g.lookupWords,d);copy(f.lookupBase,d+8);copy(v,d+16);copy(f.graphBase,d+24);
     copy(s,d+32);copy(f.symbolBase,d+40);copy(f.tokenCount,d+48);
@@ -179,6 +252,7 @@ export function checkLinuxFrontendImage(plan,image){
       if(noSymbols!==p)invalid("module diagnostic symbol target");}
   }
 
+  if(commandMode)command.select();
   if(compilerMode)checkCompiler();
   else{
   word(f.graphBase,0);const noNodes=notOne();
@@ -204,19 +278,23 @@ export function checkLinuxFrontendImage(plan,image){
   writeHeader(f.tokenBase);
   if(success!==p)invalid("success exit target");
   }
-  exit(0);const io=p;exit(2);const reject=p;exit(3);const allocation=p;exit(4);
+  let io,reject,allocation;
+  if(commandMode)({io,reject,allocation}=command.exits());
+  else{exit(0);io=p;exit(2);reject=p;exit(3);allocation=p;exit(4);}
   if(errors.some(x=>x!==io)||rejections.some(x=>x!==reject)||allocations.some(x=>x!==allocation))
     invalid("error branch target");
   const kernelOffset=p,tableOffset=p+kernel.bytes.length;
   if(calls.some(c=>c.target!==kernelOffset+kernel.entrypoints[c.name]))invalid("kernel entry relocation");
   if(grammarAddress!==tableOffset||!b.subarray(p,tableOffset).equals(Buffer.from(kernel.bytes))||
-    !b.subarray(tableOffset).equals(table))invalid("record bodies or embedded grammar differ from canonical lowering");
+    !b.subarray(tableOffset,tableOffset+table.length).equals(table))invalid("record bodies or embedded grammar differ from canonical lowering");
+  if(commandMode)command.data(tableOffset+table.length);
+  else if(tableOffset+table.length!==b.length)invalid("trailing frontend image bytes");
 
   return {schema:"gs-code/native-linux-frontend-v1",status:"reproduced",target:"linux-x86_64-elf",
     semanticHash:program.semanticHash,imageHash:digest(b),bytes:b.length,
     entry:{offset:entry,bytes:kernelOffset-entry,verification:"independent-protocol-decoder"},
-    input:{header:observeMode?"u64-le source-unit count, zero-based declaration ordinal and result coordinate ordinal":compilerMode?"u64-le source-unit count and zero-based declaration ordinal":"u64-le source-unit count",units:"UTF-16 code units in s32-le words",maximumUnits:maximum},
-    output:compilerMode?{encoding:"u8",mode,layout:regionMode?"candidate x86-64 read-only region kernel":"candidate signed x86-64 scalar kernel",
+    input:{...(commandMode?{commandLine:"gs-native <source.gs|-> [entry]",framing:"EOF",defaultEntry:"first declaration"}:{}),header:commandMode?"ordinary UTF-8 source file or stdin; optional exact entry name":unifiedMode?"u64-le source count and zero-based declaration ordinal; i64-le selector (-1 scalar, -2 region, nonnegative result coordinate); u64-le transport/output flags (0/1 raw kernel, 2/3 candidate ELF, 4/5 isolated candidate ELF, 6/7 unprojected native inventory with selector -1; low bit selects UTF-8)":observeMode?"u64-le source-unit count, zero-based declaration ordinal and result coordinate ordinal":compilerMode?"u64-le source-unit count and zero-based declaration ordinal":"u64-le source-unit count",units:unifiedMode?"UTF-16 code units in s32-le words or strict packed UTF-8 bytes":"UTF-16 code units in s32-le words",maximumUnits:maximum},
+    output:compilerMode?{encoding:mode==="compiler-unified"?"u8 or s32-le inventory": "u8",mode,layout:unifiedMode?"candidate x86-64 scalar, observed-coordinate or read-only region kernel; alternatively a complete scalar ELF without input admission"+(!commandMode?"; flags 6/7: compact native template inventory (header: 61423, success, definitions, rows, root symbol, words, source units, reserved; then symbol + 14 metadata words + 11 words per row)":""):regionMode?"candidate x86-64 read-only region kernel":"candidate signed x86-64 scalar kernel",
       admission:"source-level proof and executable admission are checked separately"}:
       {encoding:"s32-le",mode,layout:"token header and live rows; graph header and live nodes"+(mode==="module"?"; on module success symbol header and token-symbol IDs, declaration lookup diagnostic header":"")+"; on lexical error only token header; on syntax error no graph nodes"},
     geometry:{arenaBytes:g.totalBytes,tokenWords:g.tokenWords,graphWords:g.graphWords,grammarWords},
@@ -224,10 +302,10 @@ export function checkLinuxFrontendImage(plan,image){
       verification:"canonical-record-lowering-replay",addressEvidence:kernel.addressEvidence,machine:kernel.machine},
     grammar:{offset:tableOffset,bytes:table.length,hash:digest(table)},
     options:{registerAllocation:plan.registerAllocation,mode},
-    runtime:{interpreter:false,dynamicLinker:false,libc:false,systemCalls:["read","mmap","write","exit"],
-      processes:1,arenaMappings:1,recordEntries:kernel.entries.length,lexicalTraceBuffer:false,intermediateTransfers:0},
-    exitCodes:{successOrDiagnostic:0,io:2,representation:3,allocation:4}};
+    runtime:{interpreter:false,dynamicLinker:false,libc:false,systemCalls:commandMode?["openat","read","close","mmap","munmap","write","exit"]:["read","mmap","write","exit"],...(isolation?{isolation}:{}),
+      processes:1,arenaMappings:commandMode?2:1,...(commandMode?{temporaryInputMapping:"released after copying into compiler arena",hostSourcePackaging:false}:{}),recordEntries:kernel.entries.length,lexicalTraceBuffer:false,intermediateTransfers:0},
+    exitCodes:{successOrDiagnostic:0,io:2,representation:3,allocation:4,...(commandMode?{usage:64}:{}),...(isolation?{isolation:5}:{})}};
 }
 export function verifyNativeLinuxFrontend(input,image,options={}){
-  return checkLinuxFrontendImage(linuxFrontendPlan(input??nativeFrontendProgram(options.mode),options),image);
+  return checkLinuxFrontendImage(linuxFrontendPlan(input??nativeFrontendProgram(options.mode),options),image,{isolate:options.isolate});
 }

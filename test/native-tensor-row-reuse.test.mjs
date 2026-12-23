@@ -5,7 +5,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {fileURLToPath} from "node:url";
 import {execFileSync} from "node:child_process";
-import {Client} from "@modelcontextprotocol/client";
+import {Client} from "../src/zero-dep-mcp-client.mjs";
 import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
 import {compileNativeTensor,runNativeTensor,prepareNativeTensorExecution,compareNativeTensor,createNativeTensorParameter,createNativeTensorWasmResidency} from "../src/native-tensor.mjs";
 import {tensorBackendCapabilities} from "../src/native-tensor-backend.mjs";

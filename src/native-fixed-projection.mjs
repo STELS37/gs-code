@@ -191,6 +191,20 @@ function readFinite(view,index,fallback,budget){
       item=j=>v.kind==="literal"?v.items[j]:scalarProjection(int(v.text.charCodeAt(j)));
     if(i!==undefined)return item(Number(i))??fallback;
     if(!size)return fallback;
+    if(v.kind==="text-literal"){
+      // A text literal denotes an exact finite function of its UTF-16
+      // coordinate. Distinct equality cases have no overlapping domain,
+      // and the unchanged fallback covers every other mathematical index.
+      // Keep that canonical coordinate form when proving native text
+      // observations, rather than introducing an independent tree of
+      // overlapping interval refinements around every literal read.
+      let value=fallback;
+      for(let j=0;j<size;j++){
+        if(--budget.remaining<0)fail("finite element demand exceeds composition work budget");
+        value=select(integerBinary("eq",index,int(j)),item(j),value);
+      }
+      return value;
+    }
     // Balanced decisions avoid a linear chain for an unknown index.
     function choose(lo,hi){
       if(--budget.remaining<0)fail("finite element demand exceeds composition work budget");
@@ -236,6 +250,11 @@ function readFinite(view,index,fallback,budget){
 function equalFiniteSequences(a,b){
   if(!a.sequence||!b.sequence||a.type!==b.type)fail("inconsistent finite sequence equality");
   const x=a.sequence,y=b.sequence;
+  // A shared immutable external authority may summarize an entire
+  // equality, just as its read callback summarizes one bounded cell.
+  // Never compose authorities from different projection sessions.
+  if(x.kind==="external"&&y.kind==="external"&&typeof x.equal==="function"&&x.equal===y.equal)
+    return x.equal(a,b);
   if(x.kind==="set"||y.kind==="set"){
     // Find the common immutable base and compare only the union of
     // the updated indices. Equal reads outside its extent use a common

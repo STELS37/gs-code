@@ -5,6 +5,8 @@ import {hashObject} from "./snapshot.mjs";
 import {nativeFunctions as storage} from "./generated/native-storage.mjs";
 import {executeBuffer as rotateBuffer} from "./generated/native-storage-rotate.mjs";
 import * as treeSeed from "./generated/native-storage-tree.mjs";
+import {createStorageOwnershipRecords} from "./native-storage-ownership-records.mjs";
+import {kernelHex as rowPageKernelHex} from "./generated/native-row-page.mjs";
 const {variants:treeVariants,reservedRecords}=treeSeed;
 const fail=reason=>{throw new Error("GS storage: "+reason);};
 const natural=n=>Number.isSafeInteger(n)&&n>=0;
@@ -293,7 +295,13 @@ function createFreeExtentIndex(bySize,maximumCoordinate){
         reservedBytes:buffer.byteLength,rotationBackend:wasmTree?"wasm":"typed-buffer",
         treeBackend:wasmTree?"gs-record-wasm":"typed-buffer",scratchRecords:reservedRecords};
   }
-  return {drop,take,endingAt,release,metadata};
+  function largest(){
+    if(!flat)return root?maximums[root]:0;
+    let n=0;
+    for(const slot of flat)if(slot.length>n)n=slot.length;
+    return n;
+  }
+  return {drop,take,endingAt,release,metadata,largest};
 }
 
 export function createStorageArena({alignment=4,capacity=Number.MAX_SAFE_INTEGER,strategy="best-fit",reuse=true}={}){
@@ -318,16 +326,410 @@ export function createStorageArena({alignment=4,capacity=Number.MAX_SAFE_INTEGER
     const length=active.get(offset);active.delete(offset);
     free?.release(offset/alignment,length/alignment);
   }
-  return {allocate,release,get byteLength(){return high;},get metadata(){return free?.metadata()??{representation:"separate",freeExtents:0,packedPayloadBytes:0,reservedBytes:0};}};
+  // A free extent ending at the current high-water mark can extend
+  // into unused capacity. This exact summary is sufficient for
+  // admission without attempting (and throwing from) an allocation.
+  function availableBytes(){
+    const tail=free?.endingAt(high/alignment);
+    const trailing=capacity-(tail?tail.offset*alignment:high);
+    return Math.max((free?.largest()??0)*alignment,trailing-trailing%alignment);
+  }
+  return {allocate,release,get byteLength(){return high;},get availableBytes(){return availableBytes();},get metadata(){return free?.metadata()??{representation:"separate",freeExtents:0,packedPayloadBytes:0,reservedBytes:0};}};
 }
+// Stable physical segments use the same GS extent allocator as tensor
+// and lifetime planning. Growth never detaches a live typed view;
+// empty segments are retired rather than kept as a second payload.
+let slotKernelModule,sharedSlotKernelModule;
+const sharedToLocalModules=new WeakMap();
+export function storageSlotKernelModule(){
+  return slotKernelModule??=new WebAssembly.Module(Buffer.from(rowPageKernelHex,"hex"));
+}
+function uleb(value){
+  const out=[];
+  do{let byte=value&127;value=Math.floor(value/128);if(value)byte|=128;out.push(byte);}while(value);
+  return out;
+}
+function sharedMemoryBinary(bytes){
+  const read=(state)=>{
+    let value=0,shift=0,byte;
+    do{
+      if(state.at>=bytes.length||shift>28)fail("invalid wasm import encoding");
+      byte=bytes[state.at++];value+=(byte&127)*2**shift;shift+=7;
+    }while(byte&128);
+    return value;
+  };
+  const state={at:8};
+  while(state.at<bytes.length){
+    const sectionAt=state.at++,id=bytes[sectionAt],size=read(state),bodyAt=state.at,end=bodyAt+size;
+    if(end>bytes.length)fail("invalid wasm section extent");
+    if(id===2){
+      const body=bytes.subarray(bodyAt,end),cursor={at:0},count=readLocal(body,cursor);
+      if(count!==1)fail("unexpected physical kernel imports");
+      const name=()=>{const n=readLocal(body,cursor),at=cursor.at;cursor.at+=n;return body.toString("utf8",at,at+n);};
+      if(name()!=="env"||name()!=="memory"||body[cursor.at++]!==2)fail("unexpected physical kernel import");
+      const flags=readLocal(body,cursor),minimum=readLocal(body,cursor);
+      if(flags&2)return bytes;
+      if(flags&1)readLocal(body,cursor);
+      if(cursor.at!==body.length)fail("unexpected physical kernel import tail");
+      const content=Buffer.from([1,3,101,110,118,6,109,101,109,111,114,121,2,...uleb(3),...uleb(minimum),...uleb(65536)]);
+      return Buffer.concat([bytes.subarray(0,sectionAt),Buffer.from([2,...uleb(content.length)]),content,bytes.subarray(end)]);
+    }
+    state.at=end;
+  }
+  fail("physical kernel has no imported memory");
+  function readLocal(body,cursor){
+    let value=0,shift=0,byte;
+    do{if(cursor.at>=body.length||shift>28)fail("invalid wasm import encoding");byte=body[cursor.at++];value+=(byte&127)*2**shift;shift+=7;}while(byte&128);
+    return value;
+  }
+}
+// Every kernel bound into a shared storage domain must declare the
+// imported memory as shared. Normalize generated physical modules once at
+// the module boundary instead of letting callers accidentally mix ABIs.
+export function storageSharedKernelModule(binary){
+  const bytes=typeof binary==="string"?Buffer.from(binary,"hex"):Buffer.from(binary),
+    local=new WebAssembly.Module(bytes),module=new WebAssembly.Module(sharedMemoryBinary(bytes)),
+    imports=WebAssembly.Module.imports(module);
+  if(imports.length!==1||imports[0].kind!=="memory")fail("invalid shared physical kernel");
+  sharedToLocalModules.set(module,local);return module;
+}
+export function storageSharedSlotKernelModule(){
+  return sharedSlotKernelModule??=storageSharedKernelModule(rowPageKernelHex);
+}
+
+// One reusable selector workspace, not one eligibility cache per
+// (request size, segment). It holds only a transient capacity vector.
+let segmentSelector;
+function chooseStorageSegment(segments,bytes){
+  if(!segments.length)return 0;
+  const count=segments.length,length=Math.max(4,count);
+  if(!segmentSelector){
+    const memory=new WebAssembly.Memory({initial:Math.ceil(length*4/65536)}),
+      run=new WebAssembly.Instance(storageSlotKernelModule(),{env:{memory}}).exports;
+    segmentSelector={memory,choose:run["storage_segment_choose$word"]};
+  }
+  const {memory,choose}=segmentSelector;
+  if(memory.buffer.byteLength<length*4)memory.grow(Math.ceil((length*4-memory.buffer.byteLength)/65536));
+  const limits=new Uint32Array(memory.buffer,0,length);
+  for(let i=0;i<count;i++)limits[i]=segments[i].arena.availableBytes;
+  return choose(length,0,count,bytes);
+}
+
+export function createStorageMemory({sharedMemory="auto"}={}){
+  if(sharedMemory!=="auto"&&sharedMemory!==true&&sharedMemory!==false)fail("invalid shared memory strategy");
+  const segments=new Map(),domains=new Map(),classes=new Map(),bufferDomains=new WeakMap(),viewIdentities=new WeakMap();
+  const types=new Set([Uint8Array,Int8Array,Uint8ClampedArray,Uint16Array,Int16Array,Uint32Array,Int32Array,Float32Array,Float64Array,BigInt64Array,BigUint64Array]);
+  let liveBytes=0,liveExtents=0,reservedBytes=0,nextSegment=1,nextDomain=1,nextExtentIdentity=1;
+  function rememberBuffer(domain){bufferDomains.set(domain.memory.buffer,domain);}
+  function grow(domain,requiredBytes){
+    const pages=Math.ceil(requiredBytes/65536),current=domain.memory.buffer.byteLength/65536;
+    if(pages>domain.capacityPages)fail("physical memory domain capacity exceeded");
+    if(pages>current){
+      if(!domain.shared)fail("nonshared physical domain cannot grow");
+      domain.memory.grow(pages-current);rememberBuffer(domain);
+    }
+  }
+  function domainCanFit(domain,size){
+    return domain.shared&&(domain.free.some(range=>range[1]>=size)||domain.nextOffset+size<=domain.capacityBytes);
+  }
+  function spanDirectoryLayout(capacityBytes){
+    let capacity=Math.max(1,Math.floor((capacityBytes-32)/1056));
+    for(let i=0;i<8;i++){
+      const bytes=Math.ceil((4*(1+5*capacity))/65536)*65536,
+        next=Math.max(1,Math.floor((capacityBytes-32-bytes)/1056));
+      if(next===capacity)return {capacity,bytes};
+      capacity=next;
+    }
+    fail("physical span directory layout did not converge");
+  }
+  function fitDomain(size,startPages){
+    let capacityPages=startPages;
+    for(let i=0;i<8;i++){
+      const layout=spanDirectoryLayout(capacityPages*65536),
+        needed=Math.ceil((size+32+layout.bytes)/65536);
+      if(needed<=capacityPages)return {capacityPages,layout};
+      capacityPages=needed;
+    }
+    fail("physical memory domain layout did not converge");
+  }
+  function createDomain(size){
+    if(nextDomain>4294967295)fail("physical memory domain identity exhausted");
+    const requiredPages=Math.ceil((size+32)/65536);
+    let shared=sharedMemory!==false,memory,fit=fitDomain(size,shared?Math.max(256,requiredPages):requiredPages);
+    if(shared){
+      try{memory=new WebAssembly.Memory({initial:1,maximum:fit.capacityPages,shared:true});}
+      catch(error){if(sharedMemory===true)throw error;shared=false;fit=fitDomain(size,requiredPages);}
+    }
+    if(!shared)memory=new WebAssembly.Memory({initial:fit.capacityPages,maximum:fit.capacityPages});
+    const {capacityPages,layout}=fit,domain={id:nextDomain++,memory,shared,capacityPages,
+      capacityBytes:capacityPages*65536,nextOffset:32+layout.bytes,directoryBase:8,
+      directoryCapacity:layout.capacity,directoryBytes:layout.bytes,
+      free:[],segments:new Map(),instances:new WeakMap()};
+    if(shared)grow(domain,domain.nextOffset);
+    domain.patch=new Uint32Array(memory.buffer,0,8);
+    domain.directory=new Uint32Array(memory.buffer,32,1+layout.capacity*5);
+    domains.set(domain.id,domain);rememberBuffer(domain);return domain;
+  }
+  function takeRegion(domain,size){
+    let best=-1;
+    for(let i=0;i<domain.free.length;i++)
+      if(domain.free[i][1]>=size&&(best<0||domain.free[i][1]<domain.free[best][1]))best=i;
+    let base;
+    if(best>=0){
+      const range=domain.free[best];base=range[0];
+      if(range[1]===size)domain.free.splice(best,1);
+      else{range[0]+=size;range[1]-=size;}
+    }else{base=domain.nextOffset;domain.nextOffset+=size;}
+    grow(domain,base+size);return base;
+  }
+  function releaseRegion(domain,base,size){
+    let i=0;while(i<domain.free.length&&domain.free[i][0]<base)i++;
+    let start=base,length=size;
+    if(i>0&&domain.free[i-1][0]+domain.free[i-1][1]===base){
+      const prior=domain.free[i-1];start=prior[0];length+=prior[1];domain.free.splice(--i,1);
+    }
+    if(i<domain.free.length&&start+length===domain.free[i][0]){
+      length+=domain.free[i][1];domain.free.splice(i,1);
+    }
+    domain.free.splice(i,0,[start,length]);
+  }
+  function instanceForDomain(domain,module){
+    const selected=domain.shared?module:(sharedToLocalModules.get(module)??module);
+    let run=domain.instances.get(selected);
+    if(!run){run=new WebAssembly.Instance(selected,{env:{memory:domain.memory}}).exports;domain.instances.set(selected,run);}
+    return run;
+  }
+  function instance(s,module){return instanceForDomain(s.domain,module);}
+  function spanDirectoryInsert(b){
+    const s=b.s,domain=s.domain,header=s.base+b.offset,start=header+32,
+      before=domain.directory[0],run=instanceForDomain(domain,storageSharedSlotKernelModule()),
+      words=domain.memory.buffer.byteLength/4;
+    if(run["row_span_directory_insert$word"](words,0,domain.directoryBase,domain.directoryCapacity,
+      start,b.stride,b.header[6],s.id,header)!==1||
+      domain.patch[0]!==1||domain.directory[0]!==before+1)fail("invalid GS span-directory insertion");
+    b.registered=true;
+  }
+  function spanDirectoryRemove(b){
+    if(!b.registered)return;
+    const s=b.s,domain=s.domain,header=s.base+b.offset,start=header+32,
+      before=domain.directory[0],run=instanceForDomain(domain,storageSharedSlotKernelModule()),
+      words=domain.memory.buffer.byteLength/4;
+    if(run["row_span_directory_remove$word"](words,0,domain.directoryBase,start,s.id,header)!==1||
+      domain.patch[0]!==1||domain.directory[0]!==before-1)fail("invalid GS span-directory retirement");
+    b.registered=false;
+  }
+  function segment(bytes){
+    const size=Math.ceil(Math.max(bytes+32,Math.min(1048576,65536*2**Math.min(4,segments.size)))/65536)*65536;
+    if(nextSegment>4294967295)fail("physical segment identity exhausted");
+    let domain=[...domains.values()].find(d=>domainCanFit(d,size));
+    if(!domain)domain=createDomain(size);
+    const base=takeRegion(domain,size),arena=createStorageArena({alignment:8,capacity:size});
+    arena.allocate(32);
+    const s={memory:domain.memory,domain,base,arena,size,live:0,id:nextSegment++,instances:domain.instances,
+      spans:new Map(),patch:new Uint32Array(domain.memory.buffer,base,8)};
+    domain.segments.set(s.id,s);segments.set(s.id,s);reservedBytes+=size;
+    return s;
+  }
+  function reserve(bytes){
+    if(!positive(bytes)||bytes>4294967296-32)fail("physical segment capacity exceeded");
+    const candidates=Array.from(segments.values()),i=chooseStorageSegment(candidates,bytes);
+    if(i<0||i>segments.size)fail("invalid segment selection receipt");
+    const s=i===candidates.length?segment(bytes):candidates[i];
+    return {s,offset:s.arena.allocate(bytes)};
+  }
+  function releaseBlock(b){
+    const {s,offset,size,group}=b;
+    spanDirectoryRemove(b);
+    group.available.delete(b);s.spans.delete(offset);s.arena.release(offset,size);s.live--;
+    if(!--group.spans)classes.delete(b.stride);
+    if(!s.live){
+      segments.delete(s.id);s.domain.segments.delete(s.id);reservedBytes-=s.size;
+      releaseRegion(s.domain,s.base,s.size);
+      if(!s.domain.segments.size)domains.delete(s.domain.id);
+    }
+  }
+  function retireSlot(b,index){
+    const {s,header,run,offset}=b;
+    if(run["row_span_release$word"](8,s.base+offset,index)!==1||header[7]!==1)fail("invalid physical extent release");
+    if(!header[5])releaseBlock(b);else b.group.available.add(b);
+  }
+  function locate(domain,offset,bytes){
+    if(!Number.isSafeInteger(offset)||offset<32||!positive(bytes)||offset+bytes>domain.memory.buffer.byteLength)
+      fail("physical coordinate outside shared memory");
+    const run=instanceForDomain(domain,storageSharedSlotKernelModule()),words=domain.memory.buffer.byteLength/4;
+    if(run["row_span_directory_lookup$word"](words,0,domain.directoryBase,domain.directoryCapacity,offset,bytes)!==1)
+      fail("invalid GS span-directory lookup");
+    const [status,segment,header,index,stride,slots]=domain.patch;
+    if(status===2)fail("absent physical span coordinate");
+    if(status!==1)fail("invalid physical extent coordinate");
+    // The kernel owns address and occupancy resolution. The host only
+    // connects its returned physical identity to the live backing views.
+    const s=domain.segments.get(segment),b=s?.spans.get(header-s.base);
+    if(!b||!b.registered||b.stride!==stride||b.header[6]!==slots||!b.tokens[index])
+      fail("invalid GS span-directory receipt");
+    return {s,b,index,bytes,domain};
+  }
+  function locateView(view){
+    if(!view||!types.has(view.constructor))fail("invalid physical view");
+    const known=viewIdentities.get(view);
+    if(known){
+      const {s,b,index,domain,token,offset,bytes}=known;
+      if(view.byteOffset!==offset||view.byteLength!==bytes||domain.segments.get(s.id)!==s||
+        s.spans.get(b.offset)!==b||b.tokens[index]!==token||
+        !(b.header[index>>>5]&(1<<(index&31))))fail("stale physical view identity");
+      return {s,b,index,bytes,domain};
+    }
+    const domain=bufferDomains.get(view.buffer);
+    if(!domain)fail("unknown physical memory domain");
+    const located=locate(domain,view.byteOffset,view.byteLength),token=located.b.tokens[located.index];
+    if(!token)fail("missing physical extent identity");
+    viewIdentities.set(view,{...located,offset:view.byteOffset,token});
+    return located;
+  }
+  function resolve(domainId,offset,Type,count){
+    const domain=domains.get(domainId);
+    if(!domain)fail("unknown physical memory domain");
+    if(!types.has(Type)||!positive(count)||!Number.isSafeInteger(count))fail("invalid physical view representation");
+    const bytes=Type.BYTES_PER_ELEMENT*count;
+    if(offset%Type.BYTES_PER_ELEMENT)fail("misaligned physical view");
+    const location=locate(domain,offset,bytes),buffer=domain.memory.buffer,view=new Type(buffer,offset,count);
+    viewIdentities.set(view,{...location,offset,token:location.b.tokens[location.index]});
+    bufferDomains.set(buffer,domain);
+    return view;
+  }
+  function resolveVariable(domainId,offset){
+    const first=resolve(domainId,offset,Uint32Array,6),count=first[4];
+    if(count>128)fail("invalid variable column population");
+    const header=resolve(domainId,offset,Uint32Array,6+count),total=header[5+count],
+      length=6+count+Math.ceil(total/2);
+    return resolve(domainId,offset,Uint32Array,length);
+  }
+  function resolveNode(domainId,offset){
+    const header=resolve(domainId,offset,Uint32Array,4),length=header[3];
+    if(length<4||length>1073741823)fail("invalid resident node extent");
+    return resolve(domainId,offset,Uint32Array,length);
+  }
+  function release(view){
+    const {b,index,bytes}=locateView(view);
+    b.tokens[index]=0;retireSlot(b,index);liveExtents--;liveBytes-=bytes;
+  }
+  function allocate(Type,count,source){
+    if(!types.has(Type))fail("invalid physical extent representation");
+    const bytes=Type.BYTES_PER_ELEMENT*count;
+    if(!positive(bytes)||!positive(count)||!Number.isSafeInteger(bytes))fail("invalid physical extent");
+    const stride=aligned(bytes,8);
+    let group=classes.get(stride);
+    if(!group)group={available:new Set(),spans:0};
+    const {available}=group;let b=available.values().next().value;
+    if(!b){
+      const slots=Math.max(1,Math.min(128,Math.floor(8192/stride))),size=32+slots*stride,{s,offset}=reserve(size);
+      b={s,offset,size,stride,group,tokens:new Float64Array(slots),header:new Uint32Array(s.memory.buffer,s.base+offset,8),run:instance(s,storageSharedSlotKernelModule())};
+      s.spans.set(offset,b);
+      s.live++;group.spans++;classes.set(stride,group);
+      try{
+        // Register only an initialized extent: the directory kernel
+        // consumes the admitted slot count from its authoritative header.
+        if(b.run["row_span_init$word"](8,s.base+offset,slots)!==1||b.header[7]!==1)
+          fail("invalid physical span initialization");
+        spanDirectoryInsert(b);
+      }catch(error){releaseBlock(b);throw error;}
+      available.add(b);
+    }
+    const {header,run}=b;
+    if(run["row_span_take$word"](8,b.s.base+b.offset)!==1||header[7]!==1)fail("invalid physical extent claim");
+    const index=header[4];
+    if(nextExtentIdentity>Number.MAX_SAFE_INTEGER)fail("physical extent identity exhausted");
+    b.tokens[index]=nextExtentIdentity++;
+    if(header[5]===header[6])available.delete(b);
+    const offset=b.s.base+b.offset+32+index*stride,buffer=b.s.memory.buffer;
+    let view;
+    try{view=new Type(buffer,offset,count);}
+    catch(error){retireSlot(b,index);throw error;}
+    viewIdentities.set(view,{s:b.s,b,index,bytes,domain:b.s.domain,offset,token:b.tokens[index]});
+    bufferDomains.set(buffer,b.s.domain);
+    liveExtents++;liveBytes+=bytes;
+    try{
+      if(source===undefined||source.length!==count)new Uint8Array(buffer,offset,bytes).fill(0);
+      if(source!==undefined)view.set(source);
+    }catch(error){release(view);throw error;}
+    return view;
+  }
+  function bind(view,module,workspaceWords=8){
+    const {s}=locateView(view);
+    if(!positive(workspaceWords)||workspaceWords>1073741823)fail("invalid machine workspace");
+    if(workspaceWords>8&&(s.workspace?.length??0)<workspaceWords){
+      if(s.workspace){s.arena.release(s.workspaceOffset,s.workspaceBytes);s.workspace=undefined;}
+      const bytes=workspaceWords*4;
+      if(s.arena.availableBytes>=aligned(bytes,8)){
+        s.workspaceOffset=s.arena.allocate(bytes);s.workspaceBytes=bytes;
+        s.workspace=new Uint32Array(s.memory.buffer,s.base+s.workspaceOffset,workspaceWords);
+      }
+    }
+    return {run:instance(s,module),base:view.byteOffset,patch:s.domain.patch,workspace:s.workspace??s.domain.patch};
+  }
+  function identity(view){
+    const known=viewIdentities.get(view);
+    if(known)return known.token;
+    locateView(view);
+    return viewIdentities.get(view).token;
+  }
+  function coordinate(view){
+    const {domain}=locateView(view);return [domain.id,view.byteOffset];
+  }
+  function bindSegment(view,module){
+    const {s,domain}=locateView(view);
+    return {run:instance(s,module),segment:domain.id,words:domain.memory.buffer.byteLength/4,
+      offset:view.byteOffset,patch:domain.patch};
+  }
+  return Object.freeze({allocate,release,bind,bindSegment,coordinate,identity,resolve,resolveVariable,resolveNode,
+    metrics:()=>({liveBytes,liveExtents,reservedBytes,segments:segments.size}),
+    placementMetrics:()=>{
+      let spans=0,segmentWorkspaceBytes=0;
+      for(const d of domains.values())segmentWorkspaceBytes+=d.patch.byteLength;
+      for(const s of segments.values()){spans+=s.live;segmentWorkspaceBytes+=s.workspace?.byteLength??0;}
+      return {sizeClasses:classes.size,spans,domains:domains.size,
+        selectorWorkspaceBytes:segmentSelector?.memory.buffer.byteLength??0,segmentWorkspaceBytes,coordinateRegistryEntries:0};
+    }});
+}
+
+
+// One physical coordinate block format for sparse page groups and
+// radix children. The machine owns the membership and availability
+// bitplanes; allocation size is decided from the exact net edits.
+export function projectStorageCoordinates(scope,old,patch,headerWords=0){
+  let membership=old?.[headerWords]??0;
+  for(let i=0;i<patch.length;i+=4){
+    const bit=1<<patch[i];membership=patch[i+1]?(membership|bit)>>>0:(membership&~bit)>>>0;
+  }
+  if(!membership){if(old)scope.drop(old);return undefined;}
+  const length=2+2*(32-Math.clz32(membership)),record=scope.allocate(Uint32Array,headerWords+length);
+  if(old)record.set(old.subarray(0,record.length));
+  const allowed=length===66?4294967295:2**((length-2)/2)-1;
+  record[headerWords]&=allowed;record[headerWords+1]&=allowed;
+  const binding=scope.bind(record,storageSharedSlotKernelModule(),128),area=binding.workspace??binding.patch,
+    limit=Math.min(area.length,128);
+  try{
+    for(let i=0;i<patch.length;i+=limit){
+      const part=patch.slice(i,i+limit);area.set(part);
+      if(binding.run["row_catalog_patch$word"](length,binding.base+4*headerWords,part.length,area.byteOffset,part.length/4)!==1)
+        fail("invalid physical coordinate patch receipt");
+    }
+  }finally{area.fill(0);}
+  if(record[headerWords]!==membership)fail("inconsistent physical coordinate membership");
+  if(old)scope.drop(old);
+  return record;
+}
+
 // Dynamic ownership for immutable acyclic values. An owner is either
 // an explicit lease or an edge from a live parent. New nodes can depend
 // only on already-live nodes; consequently zero-count retirement is
 // complete without tracing cycles, weak references or a host GC.
-export function createStorageOwnership({arena,equal=Object.is}={}){
-  if(typeof equal!=="function"||arena&&
+let sharedOwnershipMemory;
+export function createStorageOwnership({arena,equal=Object.is,onChange}={}){
+  if(typeof equal!=="function"||onChange!==undefined&&typeof onChange!=="function"||arena&&
     (typeof arena.allocate!=="function"||typeof arena.release!=="function"))fail("invalid ownership domain");
-  const nodes=new Map(),leases=new Map();
+  const nodes=new Map(),addresses=[],leases=new Map(),
+    records=createStorageOwnershipRecords(sharedOwnershipMemory??=createStorageMemory());
   let closed=false,liveBytes=0,peakBytes=0,edges=0,created=0,retired=0,generation=0;
   function requireOpen(){if(closed)fail("ownership domain closed");}
   function nodeOf(lease){
@@ -335,16 +737,8 @@ export function createStorageOwnership({arena,equal=Object.is}={}){
     if(!node)fail("unknown or released owner");
     return node;
   }
-  function step(node,acquire){
-    if(acquire&&node.owners===Number.MAX_SAFE_INTEGER||!acquire&&!node.owners)
-      fail("invalid owner count");
-    node.owners=Number(storage.storage_owner_step(BigInt(node.owners),acquire));
-  }
-  function admit(node){
-    if(node.owners===Number.MAX_SAFE_INTEGER)fail("owner count exhausted");
-  }
-  function leaseFor(node){
-    admit(node);
+  function leaseFor(node,initial=false){
+    if(!initial)records.retain(node.address);
     const lease=Object.freeze({
       get key(){return nodeOf(lease).key;},
       get value(){return nodeOf(lease).value;},
@@ -354,61 +748,114 @@ export function createStorageOwnership({arena,equal=Object.is}={}){
       close(){
         const held=leases.get(lease);
         if(!held)return false;
-        leases.delete(lease);drop(held);
-        return held.owners===0;
+        leases.delete(lease);return records.release(held.address,held.childCount,retire);
       }
     });
-    step(node,true);leases.set(lease,node);return lease;
+    leases.set(lease,node);return lease;
   }
-  function drop(node){
-    const pending=[node];
-    while(pending.length){
-      const current=pending.pop();
-      step(current,false);
-      if(current.owners)continue;
-      nodes.delete(current.key);
-      if(current.bytes)arena.release(current.offset,current.bytes);
-      liveBytes-=current.bytes;edges-=current.children.length;retired++;generation++;
-      for(const child of current.children)pending.push(child);
-      // Closed leases never keep the retired payload or descendants alive.
-      current.children=[];current.value=undefined;
-    }
+  function retire(address){
+    const node=addresses[address/4];
+    if(!node)fail("unknown retired ownership record");
+    addresses[address/4]=undefined;nodes.delete(node.key);
+    if(!nodes.size)addresses.length=0;
+    liveBytes-=node.bytes;edges-=node.childCount;retired++;generation++;
+    const value=node.value;node.value=undefined;
+    if(node.bytes)arena.release(node.offset,node.bytes);
+    onChange?.(-1,node.key,value);
   }
-  function acquire(key,{value,bytes=0,children=[]}={}){
-    requireOpen();
+  function validateNode(key,bytes,children){
     if(key===undefined||!natural(bytes)||bytes&&!arena||!Array.isArray(children))
       fail("invalid owned value");
-    const dependencies=[...new Set(children.map(nodeOf))];
-    let node=nodes.get(key);
-    if(node){
-      const known=new Set(node.children);
-      if(node.bytes!==bytes||!equal(node.value,value)||known.size!==dependencies.length||
-        dependencies.some(child=>!known.has(child)))fail("immutable owner identity differs");
-      return leaseFor(node);
-    }
-    for(const child of dependencies)admit(child);
+  }
+  function createNode(key,value,bytes,dependencies){
+    for(const address of dependencies)records.admit(address);
     if(!Number.isSafeInteger(liveBytes+bytes))fail("owned extent overflow");
-    const offset=bytes?arena.allocate(bytes):undefined;
-    node={key,value,bytes,offset,children:dependencies,owners:0};
-    for(const child of dependencies)step(child,true);
-    nodes.set(key,node);edges+=dependencies.length;liveBytes+=bytes;created++;generation++;
+    records.reserve(dependencies.length+1);
+    let offset,address;
+    try{
+      offset=bytes?arena.allocate(bytes):undefined;
+      address=records.create(dependencies);
+    }catch(error){
+      if(offset!==undefined)arena.release(offset,bytes);
+      records.releaseEmpty();throw error;
+    }
+    const node={key,value,bytes,offset,address,childCount:dependencies.length};
+    nodes.set(key,node);addresses[address/4]=node;
+    edges+=dependencies.length;liveBytes+=bytes;created++;generation++;
     peakBytes=Math.max(peakBytes,liveBytes);
-    return leaseFor(node);
+    return node;
+  }
+  function acquire(key,{value,bytes=0,children=[]}={}){
+    requireOpen();validateNode(key,bytes,children);
+    const dependencies=[...new Set(children.map(lease=>nodeOf(lease).address))];
+    const prior=nodes.get(key);
+    if(prior){
+      if(prior.bytes!==bytes||!equal(prior.value,value)||prior.childCount!==dependencies.length||
+        !records.matches(prior.address,dependencies))fail("immutable owner identity differs");
+      return leaseFor(prior);
+    }
+    const node=createNode(key,value,bytes,dependencies);
+    try{onChange?.(1,key,value);return leaseFor(node,true);}
+    catch(error){records.release(node.address,node.childCount,retire);throw error;}
+  }
+  // Adopt a trusted immutable identity graph by its actual edges. The
+  // descriptor is consulted only for missing nodes. Temporary machine
+  // owners make the operation atomic on failure, without manufacturing
+  // one public host lease for every edge or recursing on the host stack.
+  function acquireGraph(key,describe){
+    requireOpen();
+    if(key===undefined||typeof describe!=="function")fail("invalid ownership graph");
+    const prior=nodes.get(key);if(prior)return leaseFor(prior);
+    const pending=[{key}],active=new Set(),fresh=[];
+    let root,lease;
+    try{
+      while(pending.length){
+        const frame=pending.at(-1);
+        if(!frame.children){
+          if(nodes.has(frame.key)){pending.pop();continue;}
+          if(active.has(frame.key))fail("cyclic immutable ownership graph");
+          active.add(frame.key);
+          const {value,bytes=0,children=[]}=describe(frame.key);
+          validateNode(frame.key,bytes,children);
+          frame.value=value;frame.bytes=bytes;frame.children=[...new Set(children)];frame.next=0;
+        }
+        if(frame.next<frame.children.length){
+          const child=frame.children[frame.next++];
+          if(!nodes.has(child))pending.push({key:child});
+          continue;
+        }
+        const dependencies=frame.children.map(child=>nodes.get(child).address);
+        const node=createNode(frame.key,frame.value,frame.bytes,dependencies);
+        fresh.push(node);onChange?.(1,node.key,node.value);
+        active.delete(frame.key);pending.pop();
+      }
+      root=nodes.get(key);lease=leaseFor(root,true);
+      return lease;
+    }finally{
+      // A child still has its temporary owner until all parent edges
+      // exist. Drop in reverse creation order; no unrelated live node
+      // can disappear during a partially admitted graph rollback.
+      for(let i=fresh.length-1;i>=0;i--){
+        const node=fresh[i];if(lease&&node===root)continue;
+        records.release(node.address,node.childCount,retire);
+      }
+    }
   }
   return Object.freeze({
-    acquire,
+    acquire,acquireGraph,
     retain(key){requireOpen();const node=nodes.get(key);return node?leaseFor(node):undefined;},
     values(){requireOpen();return Array.from(nodes.values(),node=>node.value);},
     generation:()=>generation,
     metrics:()=>({liveNodes:nodes.size,leases:leases.size,edges,liveBytes,peakBytes,created,retired,
       ...(arena?{arenaBytes:arena.byteLength}:{})}),
+    storageMetrics:()=>records.metrics(),
     close(){
       if(closed)return;
-      // Each external lease is released exactly once. Shared children
-      // disappear only when the last live incoming edge disappears.
+      // The packed graph executes the complete cascading release.
+      // Host callbacks only discard payload identities and extents.
       for(const lease of leases.keys())lease.close();
-      closed=true;
-      if(nodes.size||edges||liveBytes)fail("ownership graph did not retire");
+      closed=true;records.releaseEmpty();
+      if(nodes.size||addresses.length||edges||liveBytes)fail("ownership graph did not retire");
     }
   });
 }

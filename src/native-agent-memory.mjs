@@ -27,6 +27,13 @@ function describe(record){
   return {kind,id,revision,baseline,candidate:record.candidate,taskId:record.taskId,
     functions:[...new Set(record.operations.map(o=>o.target.function))],operationCount:record.operations.length};
 }
+// Canonical preparation is also used by release preflight to name the
+// exact handoff without appending to agent memory.
+export function prepareNativeHandoff({revision,baseline,candidate,taskId,operations,intendedChanges}){
+  const body={kind:"handoff",revision,baseline,candidate,operations,
+    ...(taskId!==undefined?{taskId}:{}),...(intendedChanges!==undefined?{intendedChanges}:{})};
+  return {...body,id:hashObject(["gs-code/native-handoff-v1",body])};
+}
 function validate(record){
   if(!record||!hash(record.id)||!rev(record.revision)||!hash(record.baseline))fail("invalid record");
   if(record.kind==="task"){
@@ -759,11 +766,7 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,pr
     putTask({revision,baseline,goalsHash,goals}){
       return put({kind:"task",id:nativeTaskId(revision,baseline,goalsHash),revision,baseline,goalsHash,goals});
     },
-    putHandoff({revision,baseline,candidate,taskId,operations,intendedChanges}){
-      const body={kind:"handoff",revision,baseline,candidate,operations,
-        ...(taskId!==undefined?{taskId}:{}),...(intendedChanges!==undefined?{intendedChanges}:{})};
-      return put({...body,id:hashObject(["gs-code/native-handoff-v1",body])});
-    },
+    putHandoff(input){return put(prepareNativeHandoff(input));},
     get(id){if(!hash(id))fail("invalid identity");return get(id);},
     missingTasks(ids){
       if(!Array.isArray(ids)||ids.some(id=>!hash(id)))fail("invalid task identities");

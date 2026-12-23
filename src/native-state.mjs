@@ -1,13 +1,16 @@
-import {isNativeType,encodeNativeValue,nativeEqual,nativeRecordType,nativeValueType} from "./native-values.mjs";
+import {isNativeType,encodeNativeValue,nativeEqual,nativeRecordType,nativeValueType,isNativeInvocation} from "./native-values.mjs";
 import {persistentNativeSequence,isNativePersistentSequence} from "./native-persistent-sequence.mjs";
 // Native state is a deterministic transition relation over typed values.
 // One canonical relation supplies both the mathematical proof and the runtime.
-import {parseNativeStateSource,validateNativeProgram,validateNativeExpression,nativeIntegerResultBound,nativeArguments,evaluateNative} from "./native-language.mjs";
+import {parseNativeStateSource,parseNativeExpression,validateNativeProgram,validateNativeExpression,nativeIntegerResultBound,nativeArguments,evaluateNative} from "./native-language.mjs";
 import {nativeConstructiveResults} from "./native-constructive.mjs";
-import {mapNativeExpressionGraph} from "./native-expression-graph.mjs";
-import {createNativeVerifier} from "./native-proof.mjs";
-import {hashObject} from "./snapshot.mjs";
-import {planEffectWaves} from "./native-effect-schedule.mjs";
+import {mapNativeExpressionGraph,nativeExpressionObjectHash,createNativeBoundGraphEvaluator} from "./native-expression-graph.mjs";
+import {decideNativeExecution} from "./native-verification-economy.mjs";
+import {createNativeVerifier,normalizeNativeTotalObservation,defaultProofValue} from "./native-proof.mjs";
+import {compileNativeStateProofScopes,compileNativeEvolutionProofScopes,stateExpressionInvokes} from "./native-state-proof-plan.mjs";
+import {hashObject,createCanonicalFragmentCache} from "./snapshot.mjs";
+import {isDeepStrictEqual} from "node:util";
+import {planEffectWaves,compileEffectAuthority} from "./native-effect-schedule.mjs";
 
 const schema="gs-code/native-state-v1";
 const irSchema="gs-code/native-v0";
@@ -36,7 +39,7 @@ function declarations(input,label){
     seen.add(d.name);return {name:d.name,type:d.type};
   });
 }
-function translate(e,bindings,depth=0){
+function translate(e,bindings,depth=0,functions){
   if(depth>128)fail("expression nesting exceeds 128");
   if(e?.op==="var"){
     shape(e,["op","name"],["type"]);
@@ -44,15 +47,26 @@ function translate(e,bindings,depth=0){
     return {...e,name:bindings.get(e.name)};
   }
   if(e?.op==="literal"){shape(e,["op","value"],["type"]);return {...e};}
-  shape(e,["op","args"],["type"]);
-  if(e.op==="call")fail("state expressions use total native operators; calls are not implemented in this fragment");
-  return {...e,args:list(e.args,"expression arguments").map(a=>translate(a,bindings,depth+1))};
+  if(isNativeInvocation(e)){
+    shape(e,["op","callee","args"],["type"]);
+    if(!functions)fail("state expressions use total native operators; calls are not implemented in this fragment");
+    if(!functions.has(e.callee))fail("unavailable total state function "+e.callee);
+  }else shape(e,["op","args"],["type"]);
+  return {...e,args:list(e.args,"expression arguments").map(a=>translate(a,bindings,depth+1,functions))};
 }
 const encoded=values=>Object.fromEntries([...values].map(([k,v])=>[k,freeze(encodeNativeValue(v))]));
 const collect=(e,out)=>{
   if(e.op==="var")out.add(e.name);
   for(const a of e.args??[])collect(a,out);
 };
+// Local definitions are topologically ordered. Propagate only the
+// demanded coordinates into exact state read/write admission.
+function collectLocalDependencies(locals,out){
+  for(let i=locals.length-1;i>=0;i--){
+    const local=locals[i];
+    if(out.has(local.name))collect(local.expression,out);
+  }
+}
 const params=(items,prefix)=>items.map((d,i)=>({name:prefix+i,type:d.type}));
 const bindings=(items,prefix,scope)=>items.map((d,i)=>[scope+"."+d.name,prefix+i]);
 function functionIR(name,parameters,requires,ensures){
@@ -93,74 +107,355 @@ function constructStateUpdates(fields,before,argParams,after,updates,unknowns,en
     updates.set(f.name,validateNativeExpression(value,inputTypes,f.type));
   }
 }
-export function compileNativeState(input){
+// A state predicate is a fact about a particular admitted state, not
+// merely about the spelling of an operation. Normalize after-state names
+// into the next input namespace; old values can cross the boundary only
+// if the corresponding field was not assigned.
+function statePredicate(root,{after=false,writes=new Set(),allowArguments=false}={}){
+  const slots=new Set();
+  let valid=true;
+  const expression=mapNativeExpressionGraph([root],(node,args)=>{
+    if(node.op==="var"){
+      let name=node.name;
+      if(after&&name.startsWith("n"))name="s"+name.slice(1);
+      else if(name.startsWith("s")){
+        if(after&&writes.has(name))valid=false;
+      }else if(!(allowArguments&&name.startsWith("a")))valid=false;
+      if(name.startsWith("s"))slots.add(name);
+      return name===node.name?node:{...node,name};
+    }
+    if(isNativeInvocation(node))valid=false;
+    if(args===undefined)return node;
+    // Ordered comparisons have one orientation. This identifies e.g.
+    // after.balance >= 0 and 0 <= before.balance without a solver.
+    if(node.op==="gt"||node.op==="gte")return {...node,op:node.op==="gt"?"lt":"lte",args:[args[1],args[0]]};
+    return args.every((a,i)=>a===node.args[i])?node:{...node,args};
+  })[0];
+  return valid?{expression,slots,key:nativeExpressionObjectHash(expression)}:undefined;
+}
+function stateConjuncts(root){
+  const terms=[],pending=[root];
+  while(pending.length){
+    if(terms.length+pending.length>64)return [root];
+    const node=pending.pop();
+    if(node.op==="and")pending.push(node.args[1],node.args[0]);
+    else terms.push(node);
+  }
+  return terms;
+}
+function closedStateFact(expression){
+  if(expression.op==="literal")return expression.type==="bool"&&expression.value===true;
+  // Reuse the exact scalar execution planner rather than evaluating
+  // arbitrary closed expressions during compilation.
+  const decision=decideNativeExecution({parameters:[],guards:[expression],examine:env=>evaluateNative(expression,env)?true:undefined});
+  return decision?.kind==="exhaustive"&&decision.admittedCells===1;
+}
+// Compile the finite set of guard observations once. Each successful
+// transition transports this evidence through its simultaneous assignment
+// relation. Facts are attached to the current state, never to mutable
+// caller data, serialized receipts, or the identity of an operation alone.
+function compileStateGuardEvidence(invariants,runtime){
+  const facts=new Map(),bySlot=new Map(),guardPlans=new Map();
+  const factFor=expression=>{
+    const item=statePredicate(expression);
+    if(!item)return;
+    let fact=facts.get(item.key);
+    if(!fact&&facts.size<1024){
+      fact={...item,mask:1n<<BigInt(facts.size)};
+      facts.set(item.key,fact);
+      for(const slot of fact.slots){
+        if(!bySlot.has(slot))bySlot.set(slot,[]);
+        bySlot.get(slot).push(fact);
+      }
+    }
+    return fact;
+  };
+  for(const [name,{op}] of runtime){
+    guardPlans.set(name,op.requires.map(expression=>{
+      const parts=stateConjuncts(expression).map(expression=>({expression,mask:factFor(expression)?.mask??0n}));
+      if(!parts.some(p=>p.mask))return {expression,parts:undefined,mask:0n,complete:false};
+      return {expression,parts,mask:parts.reduce((m,p)=>m|p.mask,0n),complete:parts.every(p=>p.mask!==0n)};
+    }));
+  }
+  if(!facts.size)return;
+  const invariantKeys=new Set();
+  let initial=0n;
+  for(const expression of invariants.flatMap(stateConjuncts)){
+    const item=statePredicate(expression);
+    if(item){invariantKeys.add(item.key);initial|=facts.get(item.key)?.mask??0n;}
+  }
+  for(const fact of facts.values())
+    if(!fact.slots.size&&closedStateFact(fact.expression))initial|=fact.mask;
+  let remainingWork=16384;
+  for(const [name,plan] of runtime){
+    const updates=new Map(plan.updates.map(u=>[u.slot,u.expression])),writes=new Set(updates.keys()),
+      affected=new Set([...writes].flatMap(slot=>bySlot.get(slot)??[])),
+      guards=guardPlans.get(name);
+    let killed=0n,produced=initial;
+    for(const fact of affected)killed|=fact.mask;
+    for(const expression of plan.op.ensures.flatMap(stateConjuncts)){
+      const item=statePredicate(expression,{after:true,writes});
+      if(item)produced|=facts.get(item.key)?.mask??0n;
+    }
+    const admitted=new Set(plan.op.requires.flatMap(stateConjuncts).map(e=>statePredicate(e,{allowArguments:true})?.key).filter(Boolean));
+    const transfers=[];
+    // The weakest precondition of a state fact under simultaneous total
+    // assignments is obtained by one graph substitution. A known invariant,
+    // an admitted guard or an already carried fact can establish it.
+    // Bound planning effort, not language expressiveness.
+    for(const fact of affected){
+      if(--remainingWork<0)break;
+      if((produced&fact.mask)!==0n)continue;
+      const preimage=mapNativeExpressionGraph([fact.expression],(node,args)=>
+        node.op==="var"&&updates.has(node.name)?updates.get(node.name):
+          args===undefined?node:{...node,args})[0];
+      let item=statePredicate(preimage,{allowArguments:true});
+      if(!item)continue;
+      const established=entry=>invariantKeys.has(entry.key)||admitted.has(entry.key);
+      if(!established(item)&&!facts.has(item.key)){
+        const reduced=normalizeNativeTotalObservation(preimage);
+        if(reduced!==preimage)item=statePredicate(reduced,{allowArguments:true})??item;
+      }
+      if(established(item)||!item.slots.size&&closedStateFact(item.expression)){produced|=fact.mask;continue;}
+      const source=facts.get(item.key);
+      if(source)transfers.push({from:source.mask,to:fact.mask});
+    }
+    plan.guardEvidence={guards,killed,produced,transfers};
+  }
+  return {initial,facts:facts.size};
+}
+function transportStateFacts(plan,known){
+  if(!plan||plan.killed===0n&&plan.produced===0n)return known;
+  let next=(known&~plan.killed)|plan.produced;
+  for(const {from,to} of plan.transfers)if((known&from)!==0n)next|=to;
+  return next;
+}
+function admitStateGuards(op,plan,input,known,stats,evaluate=e=>evaluateNative(e,input)){
+  if(!plan){
+    if(stats)stats.preconditionsEvaluated+=op.requires.length;
+    return {blocked:violations(op.requires,input,"precondition",evaluate),known};
+  }
+  const blocked=[];
+  for(let i=0;i<plan.guards.length;i++){
+    const guard=plan.guards[i];
+    if(guard.complete&&(known&guard.mask)===guard.mask){
+      if(stats)stats.preconditionsReused++;
+      continue;
+    }
+    if(stats)stats.preconditionsEvaluated++;
+    let ok=true;
+    if(!guard.parts||(known&guard.mask)===0n){
+      ok=evaluate(guard.expression);
+      if(ok)known|=guard.mask;
+    }else for(const {expression,mask} of guard.parts){
+      if(mask&&(known&mask)!==0n){if(stats)stats.preconditionAtomsReused++;continue;}
+      if(!evaluate(expression)){ok=false;break;}
+      known|=mask;
+    }
+    if(!ok)blocked.push({kind:"precondition",index:i+1});
+  }
+  return {blocked,known};
+}
+// A schedule can report the same induction before execution. Its
+// conclusion is conditional on the initial invariant and on successful
+// admission of all preceding steps; it is not a claim they succeeded.
+function stateGuardChain(runtime,initial,steps){
+  let known=initial,provenGuards=0,checkedGuards=0,provenAtoms=0;
+  for(const step of steps){
+    const {op,guardEvidence:plan}=runtime.get(step.operation);
+    if(!plan){checkedGuards+=op.requires.length;continue;}
+    for(const guard of plan.guards){
+      if(guard.complete&&(known&guard.mask)===guard.mask)provenGuards++;
+      else{
+        checkedGuards++;
+        if((known&guard.mask)===0n)known|=guard.mask;
+        else for(const part of guard.parts??[]){
+          if(part.mask&&(known&part.mask)!==0n)provenAtoms++;
+          known|=part.mask;
+        }
+      }
+    }
+    known=transportStateFacts(plan,known);
+  }
+  return {method:"conditional-state-fact-flow",provenGuards,checkedGuards,provenAtoms};
+}
+// Source compilation receipts belong exclusively to validated state
+// models. Immutable authoring data, not a claimed digest, establishes
+// whether a previous operation can be admitted without translation.
+const stateSourceReceipts=new WeakMap();
+export function nativeStateSourceCompilationStats(model){
+  const stats=stateSourceReceipts.get(model)?.stats;
+  return stats?{...stats}:undefined;
+}
+export function compileNativeState(input,{prior,retainSource=false}={}){
+  const old=stateSourceReceipts.get(prior);
   const verified=verifiedPlans.get(input);
   if(verified)return verified.model;
   if(plans.has(input))return input;
   if(typeof input==="string")input=input.trimStart().startsWith("{")?JSON.parse(input):parseNativeStateSource(input);
-  shape(input,["schema","fields","invariants","operations"]);
+  shape(input,["schema","fields","invariants","operations"],["initial","functions"]);
   if(input.schema!==schema)fail("unknown model schema");
+  const fragments=retainSource||old?old?.fragments??createCanonicalFragmentCache():undefined,
+    retain=!!fragments?.immutable(input),previous=retain?old:undefined;
+  if(previous&&isDeepStrictEqual(input,previous.input))return prior;
+  const sameContext=!!previous&&isDeepStrictEqual(input.fields,previous.input.fields)&&
+    isDeepStrictEqual(input.invariants,previous.input.invariants)&&
+    isDeepStrictEqual(input.functions??[],previous.input.functions??[]);
+  let operationsReused=0,runtimeReused=0;
+  // State locals may use the existing pure GS function graph. Admission
+  // itself remains a total relation: every helper must have an empty
+  // precondition and is validated together with all its dependencies.
+  const helperInput=list(own(input,"functions")?input.functions:[],"total state functions");
+  const helpers=helperInput.length?validateNativeProgram({schema:irSchema,functions:helperInput}).functions:[];
+  if(helpers.some(fn=>fn.requires.length||fn.ensures.length))fail("state helper functions must be total expressions without separate contracts");
+  const functions=new Map(helpers.map(fn=>[fn.name,fn]));
   const fields=declarations(input.fields,"field");
   if(!fields.length)fail("expected state fields");
+  const fieldByName=new Map(fields.map(f=>[f.name,f]));
+  // Genesis values are closed typed expressions, separate from transition identity.
+  const defaults=new Map(),defaultExpressions=new Map();
+  for(const item of list(Object.hasOwn(input,"initial")?input.initial:[],"initial values")){
+    shape(item,["field","expression"]);
+    const field=fieldByName.get(item.field);
+    if(!field||defaults.has(item.field))fail("invalid or duplicate initial field "+item.field);
+    const expression=validateNativeExpression(item.expression,new Map(),field.type);
+    defaults.set(field.name,freeze(encodeNativeValue(evaluateNative(expression,new Map()))));
+    defaultExpressions.set(field.name,expression);
+  }
   const before=params(fields,"s"),after=params(fields,"n");
   const preBindings=new Map(bindings(fields,"s","before"));
   const afterBindings=new Map(bindings(fields,"n","before"));
   const invariants=list(input.invariants,"invariants");
   const pre=invariants.map(e=>translate(e,preBindings));
   const post=invariants.map(e=>translate(e,afterBindings));
-  const operationNames=new Set(),raw=[];
-  const proofFunctions=[functionIR("state_space",before,pre,[truth])];
+  const beforeTypes=new Map(before.map(p=>[p.name,p.type])),
+    checkedPredicate=(e,env)=>{
+      const typed=validateNativeExpression(e,env);
+      if(typed.type!=="bool")fail("native contract must be bool");
+      return typed;
+    },
+    typedInvariants=pre.map(e=>checkedPredicate(e,beforeTypes)),invariantReads=new Set(),
+    operationNames=new Set(),operations=[];
+  for(const invariant of typedInvariants)collect(invariant,invariantReads);
+  if(functions.has("state_space"))fail("invalid or duplicate native function");
   for(const operation of list(input.operations,"operations")){
-    shape(operation,["name","parameters","requires","updates","ensures"]);
+    shape(operation,["name","parameters","requires","updates","ensures"],["locals"]);
     if(!isName(operation.name)||operationNames.has(operation.name))fail("invalid or duplicate operation "+operation.name);
     operationNames.add(operation.name);
+    const position=operations.length,priorOperation=previous?.model.operations[position];
+    if(sameContext&&priorOperation&&isDeepStrictEqual(operation,previous.input.operations[position])){
+      operations.push(priorOperation);operationsReused++;continue;
+    }
     const args=declarations(operation.parameters,"parameter"),argParams=params(args,"a");
     const inputs=new Map([...preBindings,...bindings(args,"a","arg")]);
+    const inputTypes=new Map([...before,...argParams].map(p=>[p.name,p.type])),locals=[],localParams=[];
+    for(const local of list(own(operation,"locals")?operation.locals:[],"local definitions")){
+      shape(local,["name","type","expression"]);
+      const binding="local."+local.name;
+      if(!isName(local.name)||!types.has(local.type)||inputs.has(binding))fail("invalid or duplicate local "+local.name);
+      const name="l"+locals.length,expression=validateNativeExpression(translate(local.expression,inputs,0,functions),inputTypes,local.type,
+        functions.size?{functions}:undefined);
+      locals.push({name,type:local.type,expression});localParams.push({name,type:local.type});
+      inputs.set(binding,name);inputTypes.set(name,local.type);
+    }
     const outputs=new Map([...inputs,...bindings(fields,"n","after")]);
     const guards=list(operation.requires,"requires").map(e=>translate(e,inputs));
     const ensures=list(operation.ensures,"ensures").map(e=>translate(e,outputs));
-    const updates=new Map(),unknowns=[];
+    const updates=new Map(),unknowns=[],inferred=new Map();
+    let deriveWrites=false;
     for(const u of list(operation.updates,"updates")){
       shape(u,["field"],["expression"]);
-      const field=fields.find(f=>f.name===u.field);
+      if(u.field==="*"){
+        if(deriveWrites||own(u,"expression"))fail("invalid or duplicate inferred update");
+        deriveWrites=true;continue;
+      }
+      const field=fieldByName.get(u.field);
       if(!field||updates.has(u.field))fail("invalid or duplicate update "+u.field);
       updates.set(u.field,own(u,"expression")?translate(u.expression,inputs):undefined);
       if(!own(u,"expression"))unknowns.push(field);
     }
-    if(unknowns.length)constructStateUpdates(fields,before,argParams,after,updates,unknowns,ensures,post);
-    // Equations bind every next-state field, including unchanged fields.
-    // This avoids copying expanded update expressions into every obligation.
-    const relation=fields.map((f,i)=>equal(variable("n"+i),updates.get(f.name)??variable("s"+i)));
-    const proofName="transition_"+raw.length;
-    proofFunctions.push(functionIR(proofName,[...before,...argParams,...after],[...pre,...guards,...relation],[...post,...ensures]));
-    raw.push({name:operation.name,parameters:args,proofName,guardCount:guards.length,writes:[...updates.keys()]});
-  }
-  if(!raw.length)fail("expected at least one operation");
-  const program=validateNativeProgram({schema:irSchema,functions:proofFunctions});
-  const typedInvariants=program.functions[0].requires;
-  const operations=raw.map((op,index)=>{
-    const fn=program.functions[index+1],start=typedInvariants.length,end=start+op.guardCount;
-    const guards=fn.requires.slice(start,end);
-    const next=fn.requires.slice(end).map((eq,i)=>({field:fields[i].name,expression:eq.args[1]}));
-    const ensured=fn.ensures.slice(typedInvariants.length);
-    const readVars=new Set();
-    for(const e of [...typedInvariants,...guards,...next.filter(u=>op.writes.includes(u.field)).map(u=>u.expression),...fn.ensures])collect(e,readVars);
-    // After-state references depend on the corresponding right-hand sides.
-    for(let i=0;i<fields.length;i++)if(readVars.has("n"+i))collect(next[i].expression,readVars);
+    if(deriveWrites){
+      // An explicit request to derive writes uses only next-state
+      // coordinates of the operation guarantees. Invariants do not grant
+      // write intent. Explicit assignments take precedence; all remaining
+      // fields retain their ordinary frame equation.
+      const references=new Set();
+      for(const e of ensures)collect(e,references);
+      for(let i=0;i<fields.length;i++){
+        const f=fields[i];
+        if(!references.has(after[i].name)||updates.has(f.name))continue;
+        updates.set(f.name,undefined);unknowns.push(f);inferred.set(f.name,before[i].name);
+      }
+    }
+    if(unknowns.length)constructStateUpdates(fields,before,[...argParams,...localParams],after,updates,unknowns,ensures,post);
+    // A constructed old-state identity needs no write. Keep explicit
+    // assignments (including explicit identity writes) exactly as authored.
+    for(const [name,slot] of inferred){
+      const value=updates.get(name);
+      if(value?.op==="var"&&value.name===slot)updates.delete(name);
+    }
+    // Validate the actual authored expressions once. A proof frame is
+    // derived from these typed expressions only when verification asks
+    // for it; a state compilation never constructs N unrelated frames
+    // for every operation. Keep the original public model encoding.
+    const proofName="transition_"+operations.length;
+    if(functions.has(proofName))fail("invalid or duplicate native function");
+    const checkedGuards=guards.map(e=>checkedPredicate(e,inputTypes)),
+      outputTypes=new Map([...inputTypes,...after.map(p=>[p.name,p.type])]),
+      ensured=ensures.map(e=>checkedPredicate(e,outputTypes)),
+      next=fields.filter(f=>updates.has(f.name)).map(f=>{
+        const expression=validateNativeExpression(updates.get(f.name),inputTypes);
+        if(expression.type!==f.type)fail("incompatible operands");
+        return {field:f.name,expression};
+      }),
+      readVars=new Set(invariantReads);
+    for(const e of [...checkedGuards,...next.map(u=>u.expression),...ensured])collect(e,readVars);
+    // The historical public effect summary also observes all callable
+    // local definitions in the proof antecedent. Preserve that identity;
+    // execution and the independent proof planner use exact dependencies.
+    if(typedInvariants.length||ensured.length)
+      for(const local of locals)if(stateExpressionInvokes(local.expression))readVars.add(local.name);
+    for(const name of [...readVars])if(/^n[0-9]+$/.test(name)){
+      const i=Number(name.slice(1));
+      if(!updates.has(fields[i].name))readVars.add("s"+i);
+    }
+    collectLocalDependencies(locals,readVars);
     const reads=fields.filter((_,i)=>readVars.has("s"+i)).map(f=>f.name);
-    return {name:op.name,parameters:op.parameters,requires:guards,updates:next.filter(u=>op.writes.includes(u.field)),
-      ensures:ensured,effects:{reads,writes:fields.filter(f=>op.writes.includes(f.name)).map(f=>f.name)},proofName:op.proofName};
-  });
-  const body={schema,fields,invariants:typedInvariants,operations};
-  const model=freeze({...body,modelHash:hashObject(body)});
+    operations.push({name:operation.name,parameters:args,requires:checkedGuards,updates:next,
+      ensures:ensured,...(locals.length?{locals}:{}),
+      effects:{reads,writes:next.map(u=>u.field)},proofName});
+  }
+  if(!operations.length)fail("expected at least one operation");
+  const body={schema,fields,invariants:typedInvariants,operations,...(helpers.length?{functions:helpers}:{})};
+  if(retain){
+    // Canonical records can keep their own exact serializer fragments.
+    // The published SHA-256 still covers the complete historical stream.
+    freeze(body);
+    for(const op of operations)fragments.remember(op);
+  }
+  const model=freeze({...body,modelHash:hashObject(body,{fragmentCache:retain?fragments:undefined})});
   // Execution metadata is derived, not an additional source of truth.
   // Preserve the public model identity and its conservative effect summaries.
   const fieldNames=fields.map(f=>f.name),fieldIndex=new Map(fieldNames.map((name,i)=>[name,i]));
-  const invariantRefs=typedInvariants.map(e=>{const refs=new Set();collect(e,refs);return refs;});
+  const invariantsBySlot=new Map();
+  typedInvariants.forEach((e,i)=>{
+    const refs=new Set();collect(e,refs);
+    for(const ref of refs){
+      if(!invariantsBySlot.has(ref))invariantsBySlot.set(ref,[]);
+      invariantsBySlot.get(ref).push(i);
+    }
+  });
   const runtime=new Map(operations.map(op=>{
+    const oldPlan=sameContext?plans.get(previous.model).runtime.get(op.name):undefined;
+    if(oldPlan?.op===op){
+      // Guard-evidence coordinates are global to this model and are
+      // regenerated below. Do not mutate the previous plan object.
+      runtimeReused++;return [op.name,{...oldPlan}];
+    }
     const updates=op.updates.map(u=>({slot:"s"+fieldIndex.get(u.field),expression:u.expression}));
-    const writeSlots=new Set(updates.map(u=>u.slot));
-    const relevant=invariantRefs.flatMap((refs,i)=>[...refs].some(v=>writeSlots.has(v))?[{expression:typedInvariants[i],index:i+1}]:[]);
+    const writeSlots=new Set(updates.map(u=>u.slot)),affected=new Set();
+    for(const slot of writeSlots)for(const i of invariantsBySlot.get(slot)??[])affected.add(i);
+    const relevant=[...affected].sort((a,b)=>a-b).map(i=>({expression:typedInvariants[i],index:i+1}));
     const readSlots=new Set();
     for(const e of [...op.requires,...updates.map(u=>u.expression),...relevant.map(r=>r.expression)])collect(e,readSlots);
     const postRefs=new Set();for(const e of op.ensures)collect(e,postRefs);
@@ -172,10 +467,262 @@ export function compileNativeState(input){
         if(!writeSlots.has(slot))readSlots.add(slot);
       }else readSlots.add(name);
     }
+    collectLocalDependencies(op.locals??[],readSlots);
     const reads=fieldNames.filter((_,i)=>readSlots.has("s"+i));
-    return [op.name,{op,updates,relevant,reads,writes:op.effects.writes}];
+    return [op.name,{op,updates,relevant,reads,writes:op.effects.writes,
+      ...(op.locals?{definitions:new Map(op.locals.map(l=>[l.name,l.expression]))}:{})}];
   }));
-  plans.set(model,{program,runtime});return model;
+  const guardEvidence=compileStateGuardEvidence(typedInvariants,runtime);
+  plans.set(model,{runtime,guardEvidence,defaults,defaultExpressions,functions});
+  if(retain)stateSourceReceipts.set(model,{input,model,fragments,
+    stats:{operationsCompiled:operations.length-operationsReused,operationsReused,runtimeReused}});
+  return model;
+}
+// Explicit genesis values override the source defaults. Auto-initialization
+// requires every coordinate to be specified, and never updates a live store.
+export function nativeStateInitial(input,supplied){
+  const model=compileNativeState(input),defaults=plans.get(model).defaults;
+  if(supplied===undefined){
+    if(defaults.size!==model.fields.length)return undefined;
+    return Object.fromEntries(defaults);
+  }
+  if(!supplied||typeof supplied!=="object"||Array.isArray(supplied))fail("invalid initial state");
+  return Object.fromEntries([...defaults,...Object.entries(supplied)]);
+}
+// Portable authoring coordinates for an already compiled relation. Inferred
+// assignments are exported as the actual constructed typed expressions,
+// never inferred a second time in a larger surrounding state space.
+export function exportNativeStateModel(input){
+  const model=compileNativeState(input),plan=plans.get(model);
+  const before=new Map(model.fields.map((f,i)=>["s"+i,"before."+f.name])),
+    after=new Map(model.fields.map((f,i)=>["n"+i,"after."+f.name]));
+  function rename(expressions,names){
+    return mapNativeExpressionGraph(expressions,(node,args)=>{
+      if(node.op==="var"){
+        const name=names.get(node.name);
+        if(name===undefined)fail("unavailable exported binding "+node.name);
+        return {...node,name};
+      }
+      return args===undefined?node:{...node,args};
+    });
+  }
+  const operations=model.operations.map(op=>{
+    const args=new Map(op.parameters.map((p,i)=>["a"+i,"arg."+p.name])),
+      input=new Map([...before,...args]);
+    const locals=(op.locals??[]).map(l=>{
+      const expression=rename([l.expression],input)[0];
+      input.set(l.name,"local."+l.name);
+      return {name:l.name,type:l.type,expression};
+    });
+    const output=new Map([...input,...after]),updates=rename(op.updates.map(u=>u.expression),input);
+    return {name:op.name,parameters:op.parameters,requires:rename(op.requires,input),
+      ...(locals.length?{locals}:{}),updates:op.updates.map((u,i)=>({field:u.field,expression:updates[i]})),
+      ensures:rename(op.ensures,output)};
+  });
+  return {schema,fields:model.fields,invariants:rename(model.invariants,before),operations,
+    ...(model.functions?{functions:model.functions}:{}),
+    ...(plan.defaultExpressions.size?{initial:[...plan.defaultExpressions].map(([field,expression])=>({field,expression}))}:{})};
+}
+// A schema change is one exact simultaneous transformation between two
+// typed state spaces. The same expression and proof compiler used by
+// ordinary operations establishes the destination relation.
+const stateEvolutionPlans=new WeakMap();
+export function compileNativeStateEvolution(source,target,mapping={}){
+  const from=compileNativeState(source),to=compileNativeState(target);
+  if(!mapping||typeof mapping!=="object"||Array.isArray(mapping))fail("invalid state evolution mapping");
+  const fields=new Map(to.fields.map(f=>[f.name,f]));
+  for(const name of Object.keys(mapping))if(!fields.has(name))fail("unknown evolution destination field "+name);
+  const old=new Map(from.fields.map((f,i)=>[f.name,{...f,slot:"s"+i}]));
+  const before=params(from.fields,"s"),
+    names=new Map(from.fields.map(f=>["before."+f.name,f.type])),
+    coordinates=new Map(bindings(from.fields,"s","before")),
+    types=new Map(before.map(p=>[p.name,p.type]));
+  const defaults=plans.get(to).defaultExpressions;
+  const updates=to.fields.map(field=>{
+    const prior=old.get(field.name);
+    let expression;
+    if(own(mapping,field.name)){
+      const value=mapping[field.name];
+      expression=translate(typeof value==="string"?parseNativeExpression(value,names):value,coordinates);
+    }else if(prior){
+      if(prior.type!==field.type)fail("state evolution requires a value for changed type "+field.name);
+      expression=variable(prior.slot);
+    }else if(defaults.has(field.name))expression=defaults.get(field.name);
+    else fail("state evolution requires a value for new field "+field.name);
+    return {field:field.name,expression:validateNativeExpression(expression,types,field.type)};
+  });
+  const body={schema:"gs-code/native-state-evolution-v1",sourceModel:from.modelHash,targetModel:to.modelHash,updates};
+  const plan=freeze({...body,planHash:hashObject(body),
+    removed:from.fields.filter(f=>!fields.has(f.name)).map(f=>f.name),
+    preserved:updates.filter(u=>old.has(u.field)&&u.expression.op==="var"&&u.expression.name===old.get(u.field).slot).map(u=>u.field)});
+  stateEvolutionPlans.set(plan,{from,to});
+  return plan;
+}
+// The complete relation is a disposable fallback for a domain that
+// cannot yet be established independently. It is not resident in a
+// migration plan and is never needed by concrete snapshot evolution.
+function fullEvolutionProof(compiled,plan){
+  const {from,to}=compiled,before=params(from.fields,"s"),after=params(to.fields,"n"),
+    relation=plan.updates.map((u,i)=>equal(variable(after[i].name),u.expression)),
+    nextCoordinates=new Map(to.fields.map((_,i)=>["s"+i,"n"+i])),
+    invariants=mapNativeExpressionGraph(to.invariants,(node,args)=>{
+      if(node.op==="var"&&nextCoordinates.has(node.name))return {...node,name:nextCoordinates.get(node.name)};
+      return args===undefined?node:{...node,args};
+    });
+  return validateNativeProgram({schema:irSchema,functions:[
+    functionIR("source_space",before,from.invariants,[truth]),
+    functionIR("state_evolution",[...before,...after],[...from.invariants,...relation],invariants.length?invariants:[truth])
+  ]});
+}
+async function checkFullEvolution(compiled,plan,verifier,scoped,metrics,reason){
+  const proof=await verifier.checkProgram(fullEvolutionProof(compiled,plan)),result=proof.functions[1];
+  let counterexample;
+  if(result.counterexample){
+    const args=result.counterexample.arguments;
+    const before=Object.fromEntries(compiled.from.fields.map((f,i)=>[f.name,args["s"+i]]));
+    const after=Object.fromEntries(compiled.to.fields.map((f,i)=>[f.name,args["n"+i]]));
+    const actual=projectStateEvolution(plan,compiled,before);
+    const failed=violations(compiled.to.invariants,initialValues(compiled.to,actual),"invariant");
+    if(hashObject(actual)!==hashObject(after)||!failed.length||
+      hashObject(failed.map(v=>v.index))!==hashObject(result.counterexample.failedPostconditions))
+      fail("state evolution witness disagrees with runtime semantics");
+    counterexample={before,after,violations:failed};
+  }
+  return {schema:"gs-code/native-state-evolution-proof-v1",planHash:plan.planHash,status:proof.status,
+    sourceSpace:proof.functions[0].status,transition:result.status,proofHash:result.proofHash,
+    checked:proof.checked+scoped.checked,reused:proof.reused+scoped.reused,
+    nativeChecked:proof.nativeChecked+scoped.nativeChecked,externalChecked:proof.externalChecked+scoped.externalChecked,
+    proofScopes:{...metrics,denseMaterialized:true,fallback:reason},
+    ...(counterexample?{counterexample}:{}),...(result.reason?{reason:result.reason}:{})};
+}
+export async function verifyNativeStateEvolution(plan,options){
+  const compiled=stateEvolutionPlans.get(plan);
+  if(!compiled)fail("expected compiled state evolution");
+  const {from,to}=compiled,verifier=await createNativeVerifier(options);
+  try{
+    const scopes=compiled.proofScopes??=compileNativeEvolutionProofScopes(from,to,plan.updates),
+      {program,domains,targets,obligations,summary}=scopes,
+      proof=await verifier.checkProgram(program),
+      sourceDomains=proof.functions.slice(0,domains.length),
+      domainReports=domains.map((d,i)=>({fields:d.slots.map(s=>from.fields[s].name),
+        invariantCount:d.terms.length,status:sourceDomains[i].status,proofHash:sourceDomains[i].proofHash})),
+      results=proof.functions.slice(domains.length),
+      metrics={...summary,domains:domainReports,scopedChecked:proof.checked,scopedReused:proof.reused};
+    if(sourceDomains.some(r=>r.status!=="proven"))
+      return await checkFullEvolution(compiled,plan,verifier,proof,metrics,"global-domain-not-established");
+    const byIndex=new Map(obligations.map((o,i)=>[o.index,results[i]])),
+      reports=targets.map(t=>{
+        const result=byIndex.get(t.index),common={index:t.index+1,
+          sourceFields:t.slots.map(s=>from.fields[s].name),targetFields:t.fields.map(s=>to.fields[s].name)};
+        return result?{...common,status:result.status,proofHash:result.proofHash,
+          ...(result.reason?{reason:result.reason}:{})}:
+          {...common,status:"proven",method:"source-invariant-substitution",sourceInvariant:t.inherited+1};
+      });
+    // A violation of one target invariant refutes the conjunction.
+    // Fill all omitted source domains, replay the actual simultaneous
+    // mapping, and report every invariant violated by that same state.
+    let counterexample;
+    const complete=stateScopeWitnessCompletion(from,verifier,program,domains);
+    for(let i=0;i<results.length;i++){
+      const witness=results[i].counterexample;
+      if(!witness)continue;
+      const scope=obligations[i],a=await complete(scope,witness.arguments);
+      if(!a)return await checkFullEvolution(compiled,plan,verifier,proof,metrics,"independent-witness-not-available");
+      const before=Object.fromEntries(from.fields.map((f,j)=>[f.name,a["s"+j]])),
+        after=projectStateEvolution(plan,compiled,before),
+        failed=violations(to.invariants,initialValues(to,after),"invariant");
+      if(!failed.some(v=>v.index===scope.index+1)||
+        scope.fields.some(s=>!nativeEqual(after[to.fields[s].name],a["n"+s])))
+        fail("state evolution witness disagrees with runtime semantics");
+      counterexample={before,after,violations:failed};break;
+    }
+    const failed=reports.find(r=>r.status==="failed"),undecided=reports.find(r=>r.status!=="proven"),
+      status=failed?"failed":undecided?"unknown":"proven";
+    // The composite identity is bound to the exact mapping and its
+    // constituent obligations. It is diagnostic evidence, not a new
+    // certificate format or a capability to skip concrete admission.
+    const proofHash=hashObject({schema:"gs-code/native-evolution-proof-product-v1",planHash:plan.planHash,
+      domains:domainReports.map(r=>r.proofHash),targets:reports.map(r=>r.proofHash??["source-invariant",r.sourceInvariant])});
+    return {schema:"gs-code/native-state-evolution-proof-v1",planHash:plan.planHash,status,
+      sourceSpace:"proven",transition:status,proofHash,checked:proof.checked,reused:proof.reused,
+      nativeChecked:proof.nativeChecked,externalChecked:proof.externalChecked,
+      proofScopes:{...metrics,targets:reports,denseMaterialized:false},
+      ...(counterexample?{counterexample}:{}),...(undecided?.reason?{reason:undecided.reason}:{})};
+  }finally{await verifier.close();}
+}
+function projectStateEvolution(plan,compiled,state){
+  const old=establishNativeState(compiled.from,state),env=initialValues(compiled.from,old.state);
+  return Object.fromEntries(plan.updates.map(u=>[u.field,encodeNativeValue(evaluateNative(u.expression,env))]));
+}
+export function evaluateNativeStateEvolution(plan,state){
+  const compiled=stateEvolutionPlans.get(plan);
+  if(!compiled)fail("expected compiled state evolution");
+  return establishNativeState(compiled.to,projectStateEvolution(plan,compiled,state));
+}
+// A tree snapshot already owns an admitted typed state. Keep its lazy
+// immutable values rather than encoding, decoding and hashing a flat
+// snapshot just to evaluate the same simultaneous transformation.
+export function evaluateNativeTypedStateEvolution(plan,state){
+  const compiled=stateEvolutionPlans.get(plan),source=typedStates.get(state);
+  if(!compiled||source?.model.modelHash!==compiled.from.modelHash)fail("expected admitted typed evolution source");
+  const {from,to}=compiled,current=new Map(),scope=compiled.proofScopes??=compileNativeEvolutionProofScopes(from,to,plan.updates);
+  let directCoordinates=0,assignmentsEvaluated=0,invariantsInherited=0,invariantsEvaluated=0;
+  plan.updates.forEach((u,i)=>{
+    const expression=u.expression;
+    let value;
+    if(expression.op==="var"){value=source.values.get(expression.name);directCoordinates++;}
+    else {value=evaluateNative(expression,source.values);assignmentsEvaluated++;}
+    if(Array.isArray(value))value=persistentNativeSequence(value);
+    if(nativeValueType(value)!==to.fields[i].type||value&&typeof value==="object"&&!Object.isFrozen(value))
+      fail("invalid typed evolution value "+u.field);
+    current.set("s"+i,value);
+  });
+  // Only exact pullback of a source fact can be inherited here. This
+  // evidence belongs to the actual admitted source, not the universal
+  // proof report. Every other predicate observes the actual new state.
+  for(const target of scope.targets){
+    if(target.inherited!==undefined){invariantsInherited++;continue;}
+    invariantsEvaluated++;
+    if(!evaluateNative(to.invariants[target.index],current))fail("initial state violates invariants");
+  }
+  return Object.freeze({state:retainTyped(to,current),metrics:Object.freeze({
+    directCoordinates,assignmentsEvaluated,invariantsInherited,invariantsEvaluated})});
+}
+export function isNativeAdmittedTypedState(input,state){
+  return typedStates.get(state)?.model.modelHash===compileNativeState(input).modelHash;
+}
+// Lineage is evidence about a particular staged snapshot, not a proof
+// capability. It is bound to the destination's immutable genesis record.
+const evolutionHash=value=>typeof value==="string"&&/^[a-f0-9]{64}$/.test(value);
+const evolutionRevision=value=>Number.isSafeInteger(value)&&value>=0;
+const treeIdentity=value=>value==="gs-code/native-state-tree-v1"||value==="gs-code/native-state-tree-v2";
+export function nativeStateEvolutionOrigin(plan,source,target){
+  if(!stateEvolutionPlans.has(plan))fail("expected compiled state evolution");
+  const physical=target.stateIdentity!==undefined,
+    pin=snapshot=>({modelHash:snapshot.modelHash,revision:snapshot.revision,stateHash:snapshot.stateHash,
+      ...(physical?{stateIdentity:snapshot.stateIdentity}:{})});
+  if(source.modelHash!==plan.sourceModel||target.modelHash!==plan.targetModel)
+    fail("state evolution model identity mismatch");
+  const body={schema:physical?"gs-code/native-state-evolution-origin-v2":"gs-code/native-state-evolution-origin-v1",
+    planHash:plan.planHash,source:pin(source),target:pin(target)};
+  return validateNativeStateEvolutionOrigin({...body,id:hashObject(body)},target.modelHash,target.revision,
+    physical?undefined:target.stateHash,physical?{stateIdentity:target.stateIdentity,stateHash:target.stateHash}:undefined);
+}
+export function validateNativeStateEvolutionOrigin(origin,modelHash,revision,logicalStateHash,tree){
+  shape(origin,["schema","planHash","source","target","id"]);
+  const physical=origin.schema==="gs-code/native-state-evolution-origin-v2";
+  for(const pin of [origin.source,origin.target]){
+    shape(pin,["modelHash","revision","stateHash",...(physical?["stateIdentity"]:[])]);
+    if(!evolutionHash(pin.modelHash)||!evolutionHash(pin.stateHash)||!evolutionRevision(pin.revision)||
+      physical&&!treeIdentity(pin.stateIdentity))fail("invalid evolution snapshot identity");
+  }
+  const {id,...body}=origin;
+  if((!physical&&body.schema!=="gs-code/native-state-evolution-origin-v1")||!evolutionHash(body.planHash)||
+    id!==hashObject(body)||body.target.modelHash!==modelHash||body.target.revision!==revision||
+    body.target.revision!==body.source.revision+1||
+    (physical?(!tree||body.target.stateIdentity!==tree.stateIdentity||body.target.stateHash!==tree.stateHash):
+      logicalStateHash!==undefined&&body.target.stateHash!==logicalStateHash))fail("invalid state evolution origin");
+  return freeze(structuredClone(origin));
 }
 function initialValues(model,state){
   const raw=nativeArguments({parameters:model.fields},state,{persistentSequences:true});
@@ -184,29 +731,35 @@ function initialValues(model,state){
 function view(model,env,prefix="s"){
   return encoded(model.fields.map((f,i)=>[f.name,env.get(prefix+i)]));
 }
-function violations(expressions,env,kind){
-  return expressions.flatMap((e,i)=>evaluateNative(e,env)?[]:[{kind,index:i+1}]);
+function violations(expressions,env,kind,evaluate=e=>evaluateNative(e,env)){
+  return expressions.flatMap((e,i)=>evaluate(e)?[]:[{kind,index:i+1}]);
 }
 // current has already passed all invariants. An operation can change only its
 // write slots, so an invariant disjoint from those slots remains true.
-function transitionValues(model,current,operation,args,stats,verified,render=view){
+function transitionValues(model,current,operation,args,stats,verified,render=view,known=0n){
   const plan=plans.get(model).runtime.get(operation);
   if(!plan)fail("unknown operation "+operation);
   const {op,updates,relevant}=plan;
   const values=nativeArguments(op,args,{persistentSequences:true}),argumentsMap=new Map(op.parameters.map((p,i)=>["a"+i,values.get(p.name)]));
   const input={get:name=>argumentsMap.has(name)?argumentsMap.get(name):current.get(name)};
-  const blocked=violations(op.requires,input,"precondition");
+  // One demand cache covers local bindings, admission, final writes and
+  // postconditions. The after-state coordinates are first observed only
+  // once the complete simultaneous patch has been established.
+  let patch;
+  const next={get:name=>patch.has(name)?patch.get(name):current.get(name)};
+  const output={get:name=>name.startsWith("n")?next.get("s"+name.slice(1)):input.get(name)};
+  const localMetrics=plan.definitions&&stats?{}:undefined;
+  const evaluate=plan.definitions?createNativeBoundGraphEvaluator(output,plan.definitions,localMetrics,plans.get(model).functions):undefined;
+  const {blocked,known:admitted}=admitStateGuards(op,plan.guardEvidence,input,known,stats,evaluate);
   if(blocked.length)return {status:"rejected",reason:"precondition",before:render(model,current),violations:blocked};
   // Every RHS sees the old state. Only after validating the complete patch
   // may the caller install it into its transaction-local mutable state.
-  const patch=new Map(updates.map(u=>{
-    const value=evaluateNative(u.expression,input);
+  patch=new Map(updates.map(u=>{
+    const value=evaluate?evaluate(u.expression):evaluateNative(u.expression,input);
     return [u.slot,Array.isArray(value)?persistentNativeSequence(value):value];
   }));
-  const next={get:name=>patch.has(name)?patch.get(name):current.get(name)};
-  const output={get:name=>name.startsWith("n")?next.get("s"+name.slice(1)):input.get(name)};
   // Only an internally minted proof plan may discharge runtime obligations.
-  // Preconditions still run; initial admissibility must be checked or carried by private evidence.
+  // Admission checks run unless established by exact facts of the current state.
   const discharged=verified?.proven.has(operation)??false;
   if(stats){
     stats.invariantsReused+=model.invariants.length-relevant.length;
@@ -221,15 +774,16 @@ function transitionValues(model,current,operation,args,stats,verified,render=vie
   }
   const issues=discharged?[]:[
     ...relevant.flatMap(r=>evaluateNative(r.expression,next)?[]:[{kind:"invariant",index:r.index}]),
-    ...violations(op.ensures,output,"postcondition")
+    ...violations(op.ensures,output,"postcondition",evaluate)
   ];
+  if(localMetrics)stats.localEvaluations=(stats.localEvaluations??0)+(localMetrics.bindingEvaluations??0);
   if(issues.length)return {status:"rejected",reason:"guarantee",before:render(model,current),proposed:render(model,next),violations:issues};
-  return {status:"ok",patch,effects:op.effects};
+  return {status:"ok",patch,effects:op.effects,facts:transportStateFacts(plan.guardEvidence,admitted)};
 }
 function install(current,patch){for(const [slot,value] of patch)current.set(slot,value);}
-function retainAdmissible(model,state,values){
+function retainAdmissible(model,state,values,facts=plans.get(model).guardEvidence?.initial??0n){
   Object.freeze(state);
-  admissibleStates.set(state,{model,values:new Map(values)});
+  admissibleStates.set(state,{model,values:new Map(values),facts});
   return state;
 }
 // Only actual validation or successful transition can mint this provenance.
@@ -237,31 +791,31 @@ function retainAdmissible(model,state,values){
 export function establishNativeState(input,state){
   const model=compileNativeState(input),initial=initialTransition(model,state,true);
   if(initial.status!=="ok")fail("initial state violates invariants");
-  const canonical=retainAdmissible(model,view(model,initial.current),initial.current);
+  const canonical=retainAdmissible(model,view(model,initial.current),initial.current,initial.facts);
   return {modelHash:model.modelHash,stateHash:hashObject([model.modelHash,canonical]),state:canonical};
 }
 function initialTransition(model,state,retainState=false){
   const evidence=retainState?admissibleStates.get(state):undefined;
   if(evidence?.model===model)
-    return {status:"ok",current:new Map(evidence.values),before:state,initialChecks:0,initialReused:model.invariants.length};
+    return {status:"ok",current:new Map(evidence.values),before:state,initialChecks:0,initialReused:model.invariants.length,facts:evidence.facts};
   const current=initialValues(model,state),before=view(model,current);
   const issues=violations(model.invariants,current,"initial-invariant");
   return issues.length?{status:"rejected",reason:"initial-invariant",before,violations:issues}:
-    {status:"ok",current,before,initialChecks:model.invariants.length,initialReused:0};
+    {status:"ok",current,before,initialChecks:model.invariants.length,initialReused:0,facts:plans.get(model).guardEvidence?.initial??0n};
 }
-function finish(model,before,next,effects,retainState=false){
+function finish(model,before,next,effects,retainState=false,facts){
   const after=view(model,next);
   const changed=model.fields.filter(f=>!nativeEqual(before[f.name],after[f.name])).map(f=>({field:f.name,before:before[f.name],after:after[f.name]}));
-  if(retainState)retainAdmissible(model,after,next);
+  if(retainState)retainAdmissible(model,after,next,facts);
   return {status:"ok",before,after,changed,effects};
 }
 function transition(model,state,operation,args,verified,retainState=false){
   const initial=initialTransition(model,state,retainState);
   if(initial.status!=="ok")return initial;
-  const result=transitionValues(model,initial.current,operation,args,undefined,verified);
+  const result=transitionValues(model,initial.current,operation,args,undefined,verified,view,initial.facts);
   if(result.status!=="ok")return result;
   install(initial.current,result.patch);
-  return finish(model,initial.before,initial.current,result.effects,retainState);
+  return finish(model,initial.before,initial.current,result.effects,retainState,result.facts);
 }
 export function stepNativeState(input,state,operation,args){
   return transition(compileNativeState(input),state,operation,args,verifiedPlans.get(input));
@@ -276,23 +830,25 @@ export function batchNativeState(input,state,steps,{retainState=false}={}){
   }
   const initial=initialTransition(model,state,retainState);
   if(initial.status!=="ok")return initial;
-  return executeStateSteps(model,input,initial,steps,(before,current,effects)=>finish(model,before,current,effects,retainState),view);
+  return executeStateSteps(model,input,initial,steps,(before,current,effects,facts)=>finish(model,before,current,effects,retainState,facts),view);
 }
 function executeStateSteps(model,input,initial,steps,finishState,render){
   const current=initial.current;
   const reads=new Set(),writes=new Set();
   const verified=verifiedPlans.get(input);
-  const stats={invariantsEvaluated:initial.initialChecks,invariantsReused:initial.initialReused,invariantsProven:0,postconditionsEvaluated:0,postconditionsProven:0,assignmentEvaluations:0};
+  const stats={invariantsEvaluated:initial.initialChecks,invariantsReused:initial.initialReused,invariantsProven:0,postconditionsEvaluated:0,postconditionsProven:0,assignmentEvaluations:0,
+    preconditionsEvaluated:0,preconditionsReused:0,preconditionAtomsReused:0};
+  let facts=initial.facts??0n;
   for(let i=0;i<steps.length;i++){
-    const step=steps[i],result=transitionValues(model,current,step.operation,step.arguments,stats,verified,render);
+    const step=steps[i],result=transitionValues(model,current,step.operation,step.arguments,stats,verified,render,facts);
     if(result.status!=="ok")return {status:"rejected",reason:result.reason,before:initial.before,
       failedStep:i+1,operation:step.operation,failedTransition:result,violations:result.violations};
-    install(current,result.patch);
+    install(current,result.patch);facts=result.facts;
     for(const field of result.effects.reads)reads.add(field);
     for(const field of result.effects.writes)writes.add(field);
   }
   const names=model.fields.map(f=>f.name);
-  return {...finishState(initial.before,current,{reads:names.filter(n=>reads.has(n)),writes:names.filter(n=>writes.has(n))}),
+  return {...finishState(initial.before,current,{reads:names.filter(n=>reads.has(n)),writes:names.filter(n=>writes.has(n))},facts),
     stepsApplied:steps.length,execution:stats};
 }
 // The durable tree adapter uses the very same transition evaluator and
@@ -301,8 +857,8 @@ function executeStateSteps(model,input,initial,steps,finishState,render){
 // immutable value source; external JSON arguments still undergo admission.
 const typedStates=new WeakMap();
 const typedView=(model,env)=>Object.freeze(Object.fromEntries(model.fields.map((f,i)=>[f.name,env.get("s"+i)])));
-function retainTyped(model,current){
-  const state=typedView(model,current);typedStates.set(state,{model,values:new Map(current)});return state;
+function retainTyped(model,current,facts=plans.get(model).guardEvidence?.initial??0n){
+  const state=typedView(model,current);typedStates.set(state,{model,values:new Map(current),facts});return state;
 }
 export function establishNativeTypedState(input,state,{readSequence,readValue}={}){
   const model=compileNativeState(input);
@@ -332,9 +888,9 @@ export function prepareNativeTypedStateRequest(input,state,request){
     shape(step,["operation","arguments"]);
     if(typeof step.operation!=="string"||!step.operation)fail("invalid transaction operation");
   }
-  const initial={current:new Map(evidence.values),before:state,initialChecks:0,initialReused:model.invariants.length};
-  return executeStateSteps(model,input,initial,steps,(before,current,effects)=>{
-    const after=retainTyped(model,current);
+  const initial={current:new Map(evidence.values),before:state,initialChecks:0,initialReused:model.invariants.length,facts:evidence.facts};
+  return executeStateSteps(model,input,initial,steps,(before,current,effects,facts)=>{
+    const after=retainTyped(model,current,facts);
     const changed=model.fields.filter(f=>!nativeEqual(before[f.name],after[f.name])).map(f=>({field:f.name,before:before[f.name],after:after[f.name]}));
     return {status:"ok",before,after,changed,effects};
   },typedView);
@@ -344,6 +900,30 @@ export function prepareNativeTypedStateRequest(input,state,request){
 // Reads by invariants unaffected by a patch have already been discharged by
 // the initial invariant check. Edges preserve every conflicting pair's order.
 // This is a scheduling analysis, not a claim that workers have been launched.
+// Bind grants to the same dependencies that drive the state scheduler.
+export function compileNativeStateAuthority(input,grant){
+  const model=compileNativeState(input),runtime=plans.get(model).runtime;
+  return compileEffectAuthority(model.fields.map(f=>f.name),model.operations.map(op=>{
+    const {reads,writes}=runtime.get(op.name);
+    return {name:op.name,effects:{reads,writes}};
+  }),grant);
+}
+// Positive receipt projection is shared by application and state transports.
+export function projectNativeStateReceipt(authority,result,{canReadView=()=>false}={}){
+  if(authority.descriptor.fullRead)return result;
+  const select=(value,allowed)=>Object.fromEntries(Object.entries(value).filter(([name])=>allowed(name)));
+  const visible={},object=value=>value!==null&&typeof value==="object"&&!Array.isArray(value);
+  for(const key of ["modelHash","contractHash","status","reason","revision","failedStep","operation"])
+    if(own(result,key))visible[key]=result[key];
+  for(const key of ["state","before","after","proposed"])
+    if(object(result[key]))visible[key]=select(result[key],authority.canRead);
+  for(const key of ["views","viewChanges"])
+    if(object(result[key]))visible[key]=select(result[key],canReadView);
+  if(result.changed)visible.changed=result.changed.filter(c=>authority.canRead(c.field)).map(c=>({field:c.field,before:c.before,after:c.after}));
+  if(result.violations)visible.violations=result.violations.map(v=>({kind:v.kind,index:v.index}));
+  if(result.failedTransition)visible.failedTransition=projectNativeStateReceipt(authority,result.failedTransition,{canReadView});
+  return visible;
+}
 export function planNativeStateBatch(input,steps){
   const model=compileNativeState(input);
   if(!Array.isArray(steps)||!steps.length)fail("expected a nonempty transaction");
@@ -357,7 +937,8 @@ export function planNativeStateBatch(input,steps){
   });
   const {waves,evidence}=planEffectWaves(effects);
   return {schema:"gs-code/native-state-schedule-v1",modelHash:model.modelHash,steps:steps.length,waves,maxWidth:evidence.maxWidth,
-    dependencyDepth:evidence.dependencyDepth,method:"static read/write hazards including affected invariants and declared postconditions"};
+    dependencyDepth:evidence.dependencyDepth,method:"static read/write hazards including affected invariants and declared postconditions",
+    guardEvidence:stateGuardChain(runtime,plans.get(model).guardEvidence?.initial??0n,steps)};
 }
 export function prepareNativeStateRequest(input,state,request,{retainState=false}={}){
   if(own(request,"steps")){
@@ -366,30 +947,106 @@ export function prepareNativeStateRequest(input,state,request,{retainState=false
   }
   return transition(compileNativeState(input),state,request.operation,request.arguments,verifiedPlans.get(input),retainState);
 }
+// Feasibility is a product of disjoint invariant domains. Complete a
+// local witness with admitted values from omitted independent domains.
+// Ordinary state transitions and evolution use the same completion.
+function stateScopeWitnessCompletion(model,verifier,program,domains){
+  const plan=plans.get(model),defaults=new Map(),witnesses=new Map();
+  const defaultAt=i=>{
+    if(!defaults.has(i)){
+      const f=model.fields[i];
+      defaults.set(i,plan.defaults.has(f.name)?plan.defaults.get(f.name):encodeNativeValue(defaultProofValue(f.type)));
+    }
+    return defaults.get(i);
+  };
+  async function domainWitness(i){
+    if(witnesses.has(i))return witnesses.get(i);
+    const d=domains[i],parameters=d.slots.map(s=>({name:"s"+s,type:model.fields[s].type}));
+    function admitted(values){
+      const env=nativeArguments({parameters},values);
+      return d.terms.every(j=>evaluateNative(model.invariants[j],env));
+    }
+    let values=Object.fromEntries(d.slots.map(s=>["s"+s,defaultAt(s)]));
+    if(!admitted(values)){
+      const evidence=await verifier.certificate(program,d.name),witness=evidence.certificate?.domainWitness;
+      if(evidence.status!=="available"||!witness)return;
+      values=Object.fromEntries(d.slots.map((s,j)=>["s"+s,witness["$"+j]]));
+      if(Object.values(values).some(v=>v===undefined)||!admitted(values))return;
+    }
+    witnesses.set(i,values);return values;
+  }
+  return async(scope,argumentsMap)=>{
+    const a={...argumentsMap},used=new Set(scope.domains);
+    for(let j=0;j<domains.length;j++)if(!used.has(j)){
+      const values=await domainWitness(j);
+      if(!values)return;
+      Object.assign(a,values);
+    }
+    for(let j=0;j<model.fields.length;j++)if(!own(a,"s"+j))a["s"+j]=defaultAt(j);
+    return a;
+  };
+}
+async function checkNativeStateScopes(model,verifier){
+  const plan=plans.get(model),proofScopes=plan.proofScopes??=compileNativeStateProofScopes(
+    model.fields,model.invariants,model.operations,model.functions??[]),
+    {program,domains,scopes,summary,projected}=proofScopes,
+    scoped=await verifier.checkProgram(program),domainResults=scoped.functions.slice(0,domains.length),
+    reports=domains.map((d,i)=>({fields:d.slots.map(s=>model.fields[s].name),invariantCount:d.terms.length,
+      status:domainResults[i].status,proofHash:domainResults[i].proofHash}));
+  const metrics={...summary,domains:reports,scopedChecked:scoped.checked,scopedReused:scoped.reused};
+  async function fallback(reason){
+    const full=proofScopes.full(),report=await verifier.checkProgram(full.program);
+    for(const key of ["checked","reused","nativeChecked","externalChecked","nativeUndecided"])
+      report[key]=(report[key]??0)+(scoped[key]??0);
+    return {report,stateSpace:report.functions[0].status,functions:report.functions.slice(1,model.operations.length+1),
+      projected:full.projected,metrics:{...metrics,fallback:reason,denseMaterialized:true}};
+  }
+  if(domainResults.some(r=>r.status!=="proven"))return fallback("global-domain-not-established");
+  const expanded=new Map(),complete=stateScopeWitnessCompletion(model,verifier,program,domains),
+    functions=scoped.functions.slice(domains.length,domains.length+model.operations.length);
+  for(let i=0;i<functions.length;i++){
+    const witness=functions[i].counterexample;
+    if(!witness)continue;
+    const scope=scopes[i],a=await complete(scope,witness.arguments),included=new Set(scope.slots);
+    if(!a)return fallback("independent-witness-not-available");
+    for(let j=0;j<model.fields.length;j++)if(!included.has(j))a["n"+j]=a["s"+j];
+    expanded.set(i,{...witness,arguments:a,failedPostconditions:witness.failedPostconditions.map(j=>scope.postIndices[j-1]).sort((a,b)=>a-b)});
+  }
+  return {report:scoped,stateSpace:"proven",functions,scopes,expanded,projected,metrics:{...metrics,denseMaterialized:false}};
+}
 export async function verifyNativeState(input,options){
   const model=compileNativeState(input),verifier=await createNativeVerifier(options);
-  let report;
-  try{report=await verifier.checkProgram(plans.get(model).program);}finally{await verifier.close();}
+  let checked;
+  try{checked=await checkNativeStateScopes(model,verifier);}finally{await verifier.close();}
+  const {report,stateSpace,functions,scopes,expanded,metrics,projected:projections}=checked;
   const operations=model.operations.map((op,i)=>{
-    const f=report.functions[i+1];
+    const f=functions[i],witness=expanded?.get(i)??f.counterexample;
     let counterexample;
-    if(f.counterexample){
-      const a=f.counterexample.arguments;
+    if(witness){
+      const a=witness.arguments;
       const before=Object.fromEntries(model.fields.map((field,j)=>[field.name,a["s"+j]]));
       const args=Object.fromEntries(op.parameters.map((p,j)=>[p.name,a["a"+j]]));
-      const after=Object.fromEntries(model.fields.map((field,j)=>[field.name,a["n"+j]]));
+      const projected=projections.has(op.name);
       const actual=transition(model,before,op.name,args);
+      const after=projected?actual.proposed:Object.fromEntries(model.fields.map((field,j)=>[field.name,a["n"+j]]));
       const failed=actual.violations?.map(v=>v.kind==="invariant"?v.index:model.invariants.length+v.index);
-      if(actual.reason!=="guarantee"||hashObject(actual.proposed)!==hashObject(after)||
-        hashObject(failed)!==hashObject(f.counterexample.failedPostconditions))
+      if(actual.reason!=="guarantee"||!projected&&hashObject(actual.proposed)!==hashObject(after)||
+        hashObject(failed)!==hashObject(witness.failedPostconditions))
         fail("transition witness disagrees with runtime semantics");
       counterexample={before,arguments:args,after,violations:actual.violations};
     }
+    const scope=scopes?.[i];
     return {name:op.name,status:f.status,proofHash:f.proofHash,effects:op.effects,
+      ...(scope?{proofScope:{fields:scope.slots.map(s=>model.fields[s].name),
+        invariantCount:scope.terms.length,parameters:scope.parameters,fullParameters:scope.fullParameters}}:{}),
+      ...(projections.has(op.name)?{relationProjection:"deterministic"}:{}),
+      ...Object.fromEntries(["proofMethod","domainCells","examinedCells","admittedCells","derivedCoordinates","unobservedCoordinates","projectedProducts","projectedCoordinates","scaledObservations"].filter(k=>f[k]!==undefined).map(k=>[k,f[k]])),
       ...(counterexample?{counterexample}:{}),...(f.reason?{reason:f.reason}:{})};
   });
-  return {schema:"gs-code/native-state-proof-v1",modelHash:model.modelHash,status:report.status,
-    stateSpace:report.functions[0].status,checked:report.checked,reused:report.reused,
+  const statuses=[stateSpace,...operations.map(o=>o.status)],status=statuses.some(s=>s==="failed"||s==="unreachable")?"failed":
+    statuses.includes("unknown")?"unknown":statuses.includes("unchecked")?"unchecked":"proven";
+  return {schema:"gs-code/native-state-proof-v1",modelHash:model.modelHash,status,
+    stateSpace,proofScopes:metrics,checked:report.checked,reused:report.reused,
     solverInitialized:report.solverInitialized,solver:report.solver,nativeChecked:report.nativeChecked,externalChecked:report.externalChecked,nativeUndecided:report.nativeUndecided,...(report.externalUnavailable?{externalUnavailable:report.externalUnavailable}:{}),...(report.persistent?{persistent:report.persistent}:{}),...(report.knowledge?{knowledge:report.knowledge}:{}),...(report.proofSpace?{proofSpace:report.proofSpace}:{}),coordination:report.coordination,operations,
     scope:"Invariant preservation and declared postconditions for deterministic atomic transitions over admissible typed states and inputs; unsupported symbolic theories remain unknown and keep runtime obligations."};
 }
@@ -417,15 +1074,15 @@ export function nativeStateExecutionInfo(input){
   return verifiedPlans.has(input)?input.optimization:undefined;
 }
 export function createNativeStateSession(input,initial){
-  const model=compileNativeState(input),env=initialValues(model,initial);
+  const model=compileNativeState(input),env=initialValues(model,nativeStateInitial(model,initial));
   if(violations(model.invariants,env,"initial-invariant").length)fail("initial state violates invariants");
   const execution=verifiedPlans.has(input)?input:model;
-  let state=view(model,env),revision=0;
+  let state=retainAdmissible(model,view(model,env),env),revision=0;
   const snapshot=()=>({modelHash:model.modelHash,revision,stateHash:hashObject([model.modelHash,state]),state:structuredClone(state)});
   const prepare=request=>{
     if(request.expectedRevision!==revision)throw new NativeStateConflictError("GS state stale revision; current="+revision);
     if(request.expectedStateHash!==undefined&&request.expectedStateHash!==snapshot().stateHash)throw new NativeStateConflictError("GS state stale state fingerprint");
-    return prepareNativeStateRequest(execution,state,request);
+    return prepareNativeStateRequest(execution,state,request,{retainState:true});
   };
   return {
     snapshot,

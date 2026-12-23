@@ -1,6 +1,7 @@
 // Canonical program object graph shared by all persistence adapters.
 // A revision root is independent of the physical storage format.
 import {hashObject} from "./snapshot.mjs";
+import {isProxy} from "node:util/types";
 import {validateNativeProgram,nativeProgramIdentityIndex} from "./native-language.mjs";
 import {shareNativeExpressionRoots,nativeExpressionObject,nativeExpressionObjectHash,nativeExpressionGraphEnvelope} from "./native-expression-graph.mjs";
 
@@ -15,12 +16,12 @@ export function nativeFunctionObject(fn,{graph=false}={}){
     requires:requires.map(nativeExpressionObjectHash),ensures:ensures.map(nativeExpressionObjectHash)};
 }
 export function nativeFunctionIndex(refs,prior){
-  if(!refs.length)throw new Error("Expected nonempty native function index");
   const levels=[];
   let children=refs,level=0,rehashed=0,reused=0;
   do{
     const chunks=[];
-    for(let i=0;i<children.length;i+=32){
+    // The empty program uses the same authenticated leaf, with zero children.
+    for(let i=0;i<Math.max(1,children.length);i+=32){
       const slice=children.slice(i,i+32),old=prior?.levels[level]?.[i/32];
       if(old&&old.value.children.length===slice.length&&old.value.children.every((h,j)=>h===slice[j])){
         chunks.push(old);reused++;
@@ -105,6 +106,80 @@ export function encodeProgramObjects(input,storeObject,prior=new Map()){
       expressionReferenceHits,expressionObjectsHashed},refs};
 }
 
+// A content identity can be reused only while its complete data is immutable.
+// Adapter objects are borrowed: never freeze them in place or cache their
+// mutable identities. Capture ordinary data properties without invoking user
+// code, preserve sharing, and seal the owned result. Frozen plain data can be
+// reused after the same check. Weak provenance lives only as long as the data.
+const ownedObjectData=new WeakSet(),admittedObjectHashes=new WeakMap();
+function ownObjectData(root){
+  // The common resident-page path needs neither a traversal nor temporary maps.
+  if(ownedObjectData.has(root))return root;
+  if(!root||typeof root!=="object"||isProxy(root)||Array.isArray(root))
+    throw new Error("Invalid native object data root");
+  const mapped=new Map(),active=new Set(),stack=[{value:root}];
+  const scalar=value=>value===null||value===undefined||typeof value==="string"||
+    typeof value==="boolean"||typeof value==="number"&&Number.isFinite(value);
+  const resolve=value=>value&&typeof value==="object"?mapped.get(value):value;
+  while(stack.length){
+    const frame=stack.pop(),value=frame.value;
+    if(scalar(value))continue;
+    if(typeof value!=="object"||isProxy(value))throw new Error("Invalid native object data");
+    if(mapped.has(value))continue;
+    if(ownedObjectData.has(value)){mapped.set(value,value);continue;}
+    if(frame.entries){
+      const entries=frame.entries.map(([key,child])=>[key,resolve(child)]);
+      const unchanged=Object.isFrozen(value)&&entries.every(([key,child],i)=>child===frame.entries[i][1]);
+      const owned=unchanged?value:frame.array?entries.map(([,child])=>child):Object.fromEntries(entries);
+      Object.freeze(owned);ownedObjectData.add(owned);mapped.set(value,owned);active.delete(value);
+      continue;
+    }
+    if(active.has(value))throw new Error("Circular native object data");
+    const array=Array.isArray(value),proto=Object.getPrototypeOf(value),keys=Reflect.ownKeys(value);
+    if(array?proto!==Array.prototype:proto!==Object.prototype&&proto!==null)
+      throw new Error("Invalid native object data prototype");
+    if(array&&(keys.length!==value.length+1||keys.at(-1)!=="length"||
+      keys.slice(0,-1).some((key,i)=>key!==String(i))))throw new Error("Expected dense native object data array");
+    const entries=[];
+    for(const key of keys){
+      if(array&&key==="length")continue;
+      const d=Object.getOwnPropertyDescriptor(value,key);
+      if(typeof key!=="string"||!d.enumerable||!Object.hasOwn(d,"value"))
+        throw new Error("Invalid native object data property");
+      if(!scalar(d.value)&&typeof d.value!=="object")throw new Error("Invalid native object data value");
+      entries.push([key,d.value]);
+    }
+    active.add(value);stack.push({value,array,entries});
+    // Scalars have already been admitted. Scheduling a frame for every field
+    // would make the common flat expression record allocate many empty jobs.
+    for(let i=entries.length-1;i>=0;i--){
+      const child=entries[i][1];
+      if(child&&typeof child==="object")stack.push({value:child});
+    }
+  }
+  return resolve(root);
+}
+
+// Admission is independent of a reader's temporary projection. A storage
+// owner may replace its borrowed page slot with this immutable value, then
+// discard it with that same bounded page. No mutable-identity cache is used.
+export function admitNativeObject(hash,borrowed){
+  if(!isHash(hash))throw new Error("Invalid native object reference");
+  if(!borrowed)throw new Error("Missing native object "+hash);
+  const prior=admittedObjectHashes.get(borrowed);
+  if(prior!==undefined){
+    if(prior!==hash)throw new Error("Native object fingerprint mismatch "+hash);
+    return borrowed;
+  }
+  const value=ownObjectData(borrowed),actual=hashObject(value);
+  if(actual!==hash)throw new Error("Native object fingerprint mismatch "+hash);
+  if(value.kind==="expression"&&(Object.hasOwn(value,"args")||
+    value.children!==undefined&&(!Array.isArray(value.children)||!value.children.every(isHash))))
+    throw new Error("Invalid native stored expression children");
+  admittedObjectHashes.set(value,actual);
+  return value;
+}
+
 // Both program decoding and durable task references use the same
 // content-hash, kind, and expression-depth validation.
 export function createNativeObjectReader(loadObject,{memoize=true}={}){
@@ -113,12 +188,7 @@ export function createNativeObjectReader(loadObject,{memoize=true}={}){
       if(!isHash(hash))throw new Error("Invalid native object reference");
       let value=memo?.get(hash);
       if(!value){
-        value=loadObject(hash);
-        if(!value)throw new Error("Missing native object "+hash);
-        if(hashObject(value)!==hash)throw new Error("Native object fingerprint mismatch "+hash);
-        if(value.kind==="expression"&&(Object.hasOwn(value,"args")||
-          value.children!==undefined&&(!Array.isArray(value.children)||!value.children.every(isHash))))
-          throw new Error("Invalid native stored expression children");
+        value=admitNativeObject(hash,loadObject(hash));
         memo?.set(hash,value);
       }
       if(value.kind!==kind)throw new Error("Native object kind mismatch");
@@ -137,16 +207,18 @@ export function createNativeObjectReader(loadObject,{memoize=true}={}){
         }
         if(visiting.has(hash))throw new Error("Native stored expression cycle");
         visiting.add(hash);
-        const {kind,children,...fields}=get(hash,"expression");
-        if(children?.length>1)loadObject.prefetch?.(children.filter(h=>!expressions.has(h)));
-        const args=children?.map(h=>project(h,depth+1));
-        const height=args?.reduce((n,a)=>Math.max(n,a.height+1),0)??0;
-        const entry={height,value:make(fields,args?.map(a=>a.value))};
-        expressions.set(hash,entry);visiting.delete(hash);return entry;
+        try{
+          const {kind,children,...fields}=get(hash,"expression");
+          if(children?.length>1)loadObject.prefetch?.(children.filter(h=>!expressions.has(h)));
+          const args=children?.map(h=>project(h,depth+1));
+          const height=args?.reduce((n,a)=>Math.max(n,a.height+1),0)??0;
+          const entry=Object.freeze({height,value:make(fields,args?.map(a=>a.value))});
+          expressions.set(hash,entry);return entry;
+        }finally{visiting.delete(hash);}
       }
       return project;
     }
-    const expression=expressionProjection((fields,args)=>({...fields,...(args===undefined?{}:{args})}));
+    const expression=expressionProjection((fields,args)=>Object.freeze({...fields,...(args===undefined?{}:{args:Object.freeze(args)})}));
     function expressionGraph(roots){
       const nodes=[];
       const project=expressionProjection((fields,args)=>{
@@ -168,9 +240,16 @@ export function createNativeFunctionDirectory(row,reader){
       (flat!==undefined||root.semanticHash!==undefined||row.semanticHash!==row.root))
       throw new Error("Invalid native graph program root");
     const count=flat===undefined?root.functionCount:flat?.length;
-    if(!Number.isSafeInteger(count)||count<1||
+    if(!Number.isSafeInteger(count)||count<0||
       flat!==undefined&&(!Array.isArray(flat)||!flat.every(isHash)))
       throw new Error("Native function index count mismatch");
+    if(count===0&&flat===undefined){
+      // No range traversal is needed for zero functions, but the committed
+      // empty index object must still be present and authenticated.
+      const node=reader.get(root.functionsRoot,"function-index");
+      if(node.level!==0||!Array.isArray(node.children)||node.children.length!==0)
+        throw new Error("Invalid empty native function index");
+    }
     let level=0,capacity=32;
     while(capacity<count){level++;capacity*=32;}
     function* walk(start,end,hash,depth,base,length){

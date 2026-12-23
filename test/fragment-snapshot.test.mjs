@@ -12,7 +12,7 @@ import {assertSnapshot,canonical,hashObject} from "../src/snapshot.mjs";
 import {fragmentIdentity,fragmentCollections,partitionFragmentGraph,fragmentBindings} from "../src/fragment-snapshot.mjs";
 import {openSnapshotStore} from "../src/snapshot-store.mjs";
 import {collectionAt,snapshotLookupFields,recordKeys} from "../src/snapshot-access.mjs";
-import {Client} from "@modelcontextprotocol/client";
+import {Client} from "../src/zero-dep-mcp-client.mjs";
 import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
 const wallet=fileURLToPath(new URL("../examples/wallet/",import.meta.url));
 const entry=fileURLToPath(new URL("../src/mcp-stdio.mjs",import.meta.url));

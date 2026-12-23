@@ -2,7 +2,7 @@
 // relations. Recovery applies committed typed deltas, not operations.
 import {statSync} from "node:fs";
 import path from "node:path";
-import {compileNativeState,establishNativeState,prepareNativeStateRequest,nativeStateExecutionInfo,NativeStateConflictError} from "./native-state.mjs";
+import {compileNativeState,establishNativeState,prepareNativeStateRequest,nativeStateExecutionInfo,validateNativeStateEvolutionOrigin,NativeStateConflictError} from "./native-state.mjs";
 import {nativeArguments} from "./native-language.mjs";
 import {encodeNativeValue,nativeEqual,nativeSequenceElementType} from "./native-values.mjs";
 import {hashObject} from "./snapshot.mjs";
@@ -27,11 +27,11 @@ export function readNativeStateCheckpointRange(directory,token,{field,start,coun
 export function openNativeStateCheckpoint(directory,token,options){
   return openNativeStatePageSnapshot(checkpointFile(directory,token),token,options);
 }
-export function openNativeStateJournal(directory,input){
+export function openNativeStateJournal(directory,input,{publisher}={}){
   const root=path.resolve(directory),model=compileNativeState(input);
   const execution=nativeStateExecutionInfo(input)?input:model;
   const fields=new Map(model.fields.map(f=>[f.name,f]));
-  let journal,head,state,stateHash,originRevision=0,closed=false,poisoned=false;
+  let journal,head,state,stateHash,originRevision=0,evolutionOrigin,closed=false,poisoned=false;
   function assertOpen(){
     if(closed)throw new Error("Native state store closed");
     if(poisoned)throw new Error("Native state store requires reopening");
@@ -48,6 +48,8 @@ export function openNativeStateJournal(directory,input){
   function attach(opened){
     journal=opened;
     const initial=checkSnapshot(journal.takeGenesisPayload());
+    evolutionOrigin=journal.genesisOrigin?validateNativeStateEvolutionOrigin(journal.genesisOrigin(),
+      model.modelHash,initial.revision,initial.stateHash):undefined;
     originRevision=initial.revision;head=journal.genesis;state=Object.freeze(initial.state);stateHash=initial.stateHash;
     const checkpoint=journal.latestCheckpoint();
     if(checkpoint){
@@ -99,7 +101,7 @@ export function openNativeStateJournal(directory,input){
     try{
       if(!journal){
         if(!exists(path.join(root,"commits","0000000000000000.json")))return;
-        attach(openNativeJournal(root,{kind:"runtime-state",identity:model.modelHash}));
+        attach(openNativeJournal(root,{kind:"runtime-state",identity:model.modelHash,publisher}));
       }
       let replayed=0;
       for(let entry=journal.next(head);entry;entry=journal.next(head)){replay(entry);replayed++;}
@@ -120,12 +122,17 @@ export function openNativeStateJournal(directory,input){
     return Object.freeze({modelHash:model.modelHash,revision:revision(),stateHash,state});
   }
   function snapshot(){return structuredClone(residentSnapshot());}
-  function initializeSnapshot(initial){
+  function initializeSnapshot(initial,ifAbsent=false,origin){
     refresh();
-    if(journal)throw new Error("Native runtime state already initialized");
+    if(journal){
+      if(ifAbsent)return {modelHash:model.modelHash,revision:revision(),stateHash};
+      throw new Error("Native runtime state already initialized");
+    }
     const seed=checkSnapshot(initial);
-    try{attach(openNativeJournal(root,{kind:"runtime-state",identity:model.modelHash,initial:seed}));}
+    const initialOrigin=origin===undefined?undefined:validateNativeStateEvolutionOrigin(origin,model.modelHash,seed.revision,seed.stateHash);
+    try{attach(openNativeJournal(root,{kind:"runtime-state",identity:model.modelHash,initial:seed,publisher,adoptExistingInitial:ifAbsent,initialOrigin}));}
     catch(error){poisoned=true;throw error;}
+    if(ifAbsent){refresh();return {modelHash:model.modelHash,revision:revision(),stateHash};}
     return snapshot();
   }
   function prepare(request){
@@ -139,7 +146,13 @@ export function openNativeStateJournal(directory,input){
   // is rejected when the caller accesses the state, not when opening a handle.
   return {
     initialize(initial){return initializeSnapshot({...establishNativeState(model,initial),revision:0});},
-    initializeSnapshot,
+    ensureInitialized(initial){
+      refresh();if(journal)return {modelHash:model.modelHash,revision:revision(),stateHash};
+      return initializeSnapshot({...establishNativeState(model,initial),revision:0},true);
+    },
+    initializeSnapshot:initial=>initializeSnapshot(initial),
+    initializeEvolution(snapshot,origin){return initializeSnapshot(snapshot,false,origin);},
+    evolutionOrigin(){requireHead();return evolutionOrigin;},
     residentSnapshot(){requireHead();return residentSnapshot();},
     snapshot(){requireHead();return snapshot();},
     preview(request){const result=prepare(request);return {revision:revision(),...result};},

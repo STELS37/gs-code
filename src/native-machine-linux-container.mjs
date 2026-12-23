@@ -16,7 +16,26 @@ function packFields(fields){
   return Buffer.concat(chunks);
 }
 
-export function buildNativeLinuxElf(code){
+export function buildNativeLinuxElf(code,{isolate=false,read=true,memory=false,effectWords}={}){
+  if(typeof isolate!=="boolean")throw new Error("Expected a boolean Linux isolation selection");
+  if(isolate){
+    // GS emits both the syscall filter and the entry instructions. The
+    // linker only packs the declared field widths and resolves labels.
+    const words=effectWords??elf.elf_effect_filter(read,memory);
+    if(!words.length||words.length%4||words.length/4>255)throw new Error("Invalid GS effect filter extent");
+    const filter=Buffer.alloc(words.length*2);
+    for(let i=0;i<words.length;i+=4){
+      const [op,jt,jf,k]=words.slice(i,i+4).map(Number),at=i*2;
+      filter.writeUInt16LE(op,at);filter.writeUInt8(jt,at+2);
+      filter.writeUInt8(jf,at+3);filter.writeUInt32LE(k,at+4);
+    }
+    const link=createLinuxTemplateLinker();
+    link.emit(elf.elf_effect_setup(),"fail",words.length/4,"filter","fail","body");
+    link.mark("fail");link.emit(elf.elf_exit(5n));
+    link.mark("filter");link.append(filter);
+    link.mark("body");link.append(code);
+    code=link.finish();
+  }
   const headerBytes=packFields(elf.elf_header(0n)).length;
   const header=packFields(elf.elf_header(BigInt(headerBytes+code.length)));
   if(header.length!==headerBytes)throw new Error("Unstable GS ELF layout");
@@ -69,10 +88,11 @@ export function createLinuxTemplateLinker(){
   return {append,mark,emit,finish,offset:()=>length};
 }
 
+
 // Shared scalar-entry linking. The same wrapper can be materialized
 // with a one-byte placeholder to produce the prefix consumed by the
 // GS native image builder. All relative call targets remain identical.
-export function linkNativeLinuxScalar(arity,computation,admission){
+export function linkNativeLinuxScalar(arity,computation,admission,{isolate=false}={}){
   const n=BigInt(arity),link=createLinuxTemplateLinker();
   const fragments=[
     ()=>elf.elf_frame(),()=>elf.elf_transfer(n*8n,0n),()=>elf.elf_args(n),
@@ -97,5 +117,5 @@ export function linkNativeLinuxScalar(arity,computation,admission){
   }
   if(admission){link.mark(-2);link.append(admission);}
   link.mark(-3);link.append(computation);
-  return buildNativeLinuxElf(link.finish());
+  return buildNativeLinuxElf(link.finish(),{isolate,read:arity>0});
 }

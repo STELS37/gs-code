@@ -4,6 +4,8 @@
 import {compileNative,validateNativeProgram,nativeFunctionTotal,nativeArguments} from "./native-language.mjs";
 import {mapNativeExpressionGraph,shareNativeExpressionRoots} from "./native-expression-graph.mjs";
 import {compileNativeRecordBuffer} from "./native-record-buffer.mjs";
+import {compileNativeLinuxRegions} from "./native-machine-linux-regions.mjs";
+import {verifyNativeLinuxRegions} from "./native-machine-linux-regions-verify.mjs";
 import {typedRecordCoordinate} from "./native-value-coordinates.mjs";
 import {hasFixedCoordinates as fixedCoordinates,coordinates,projection,pathKey,projectFixedNativeNode,NativeFixedProjectionUnsupported} from "./native-fixed-projection.mjs";
 import {nativeRecordFields,nativeChoiceCases,nativeRecordType} from "./native-values.mjs";
@@ -1105,13 +1107,26 @@ function growingWorkspace(plan,growMemory){
   return growMemory?{workspacePrefixRecords:inputExtent(plan),
     ...(plan.workspaceWords===undefined?{}:{workspaceCommitRecords:plan.workspaceWords})}:false;
 }
-function compileIntegerCollections(program,fn,options){
-  const {target="x86_64-sysv",registerAllocation=true,growMemory=false}=options,
-    plan=planIntegerCollections(program,fn,options),
+// The Linux executable is a transport projection of the same GS limb
+// program and owned arena, not a second arithmetic implementation.
+// Independent region decoding checks the actual executable against that
+// projected program; the outer arena identity binds its logical ABI.
+function emitIntegerTarget(projected,plan,{target,registerAllocation,growMemory,isolate=true},image){
+  if(target==="linux-x86_64-elf"){
+    const options={kind:"u16",recordExtent:plan.words,registerAllocation,isolate,preciseDomains:true};
+    const result=image===undefined?compileNativeLinuxRegions(projected,"bi_execute",options):
+      {image:Buffer.from(image),manifest:verifyNativeLinuxRegions(projected,"bi_execute",image,options)};
+    return {target,...result};
+  }
+  if(image!==undefined)fail("ELF verification needs the Linux executable target");
+  return compileNativeRecordBuffer(projected,{target,registerAllocation,preciseDomains:true,entries:["bi_execute"],
+    fields:[{kind:"u16",base:0,stride:2,offset:0}],minimumRecords:plan.words,maximumRecords:plan.words,
+    growMemory:growingWorkspace(plan,growMemory)});
+}
+function compileIntegerCollections(program,fn,options,image){
+  const {growMemory=false}=options,plan=planIntegerCollections(program,fn,options),
     projected=compileNative(kernelSource()+"\n"+emitIntegerCollections(plan),{schema:program.schema}),
-    machine=compileNativeRecordBuffer(projected,{target,registerAllocation,preciseDomains:true,entries:["bi_execute"],
-      fields:[{kind:"u16",base:0,stride:2,offset:0}],minimumRecords:plan.words,maximumRecords:plan.words,
-      growMemory:growingWorkspace(plan,growMemory)});
+    machine=emitIntegerTarget(projected,plan,options,image);
   function recursiveDirectory(shape){
     if(shape.compact?.variableHeader)return true;
     if(shape.kind==="sequence")return recursiveDirectory(shape.element);
@@ -1140,16 +1155,24 @@ function compileIntegerCollections(program,fn,options){
     functionName:fn.name,functionSemanticHash:fn.semanticHash,projectionHash:projected.semanticHash,
     arena,arenaHash:hashObject(arena),entry:"bi_execute"};
 }
-export function compileNativeIntegerArena(input,name,{argumentBits,collectionLengths,compactInputs,fuseCollections=true,reuse=true,lazy=true,multiplication="auto",karatsubaThreshold=16,target="x86_64-sysv",registerAllocation=true,growMemory=false}={}){
+export function compileNativeIntegerArena(input,name,options={}){
+  return buildNativeIntegerArena(input,name,options);
+}
+export function verifyNativeLinuxIntegerArena(input,name,image,options={}){
+  if(!(image instanceof Uint8Array))fail("expected Linux executable bytes");
+  return buildNativeIntegerArena(input,name,{...options,target:"linux-x86_64-elf"},image);
+}
+function buildNativeIntegerArena(input,name,{argumentBits,collectionLengths,compactInputs,fuseCollections=true,reuse=true,lazy=true,multiplication="auto",karatsubaThreshold=16,target="x86_64-sysv",registerAllocation=true,growMemory=false,isolate=true}={},image){
   if(typeof growMemory!=="boolean"||growMemory&&target!=="wasm")fail("invalid growing workspace target");
+  if(typeof isolate!=="boolean")fail("invalid Linux isolation selection");
   if(!["auto","schoolbook"].includes(multiplication)||!Number.isSafeInteger(karatsubaThreshold)||karatsubaThreshold<4)
     fail("invalid multiplication plan");
   const {program,fn}=sourceFunction(input,name),
-    collectionOptions={argumentBits,collectionLengths,compactInputs,fuseCollections,reuse,lazy,multiplication,karatsubaThreshold,target,registerAllocation,growMemory},
+    collectionOptions={argumentBits,collectionLengths,compactInputs,fuseCollections,reuse,lazy,multiplication,karatsubaThreshold,target,registerAllocation,growMemory,isolate},
     dynamicSignature=!fixedCoordinates(fn.resultType)||fn.parameters.some(p=>!fixedCoordinates(p.type));
   if(compactInputs!==undefined&&(!compactInputs||typeof compactInputs!=="object"||Array.isArray(compactInputs)))
     fail("invalid compactInputs capacity map");
-  if(dynamicSignature)return compileIntegerCollections(program,fn,collectionOptions);
+  if(dynamicSignature)return compileIntegerCollections(program,fn,collectionOptions,image);
   if(compactInputs&&Object.keys(compactInputs).length)fail("compactInputs requires a sequence argument");
   const capacities=argumentCapacity(fn,argumentBits);
   let plan;
@@ -1162,13 +1185,11 @@ export function compileNativeIntegerArena(input,name,{argumentBits,collectionLen
       String(error.message).startsWith("GS integer arena: unsupported fixed value call")||
       String(error.message).startsWith("GS integer arena: no exact machine projection");
     if(!unsupported||!needsCollectionProjection(program,fn))throw error;
-    return compileIntegerCollections(program,fn,collectionOptions);
+    return compileIntegerCollections(program,fn,collectionOptions,image);
   }
   const source=emitArenaSource(plan),
     projected=compileNative(kernelSource()+"\n"+source,{schema:program.schema}),
-    machine=compileNativeRecordBuffer(projected,{target,registerAllocation,preciseDomains:true,entries:["bi_execute"],
-      fields:[{kind:"u16",base:0,stride:2,offset:0}],minimumRecords:plan.words,maximumRecords:plan.words,
-      growMemory:growingWorkspace(plan,growMemory)});
+    machine=emitIntegerTarget(projected,plan,{target,registerAllocation,growMemory,isolate},image);
   const arena=Object.freeze({words:plan.words,bytes:plan.words*2,
       ...(growMemory?{inputBytes:inputExtent(plan)*2}:{}),
     multiplication:Object.freeze({mode:multiplication,threshold:karatsubaThreshold,entryThreshold:2*karatsubaThreshold,

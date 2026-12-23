@@ -4,7 +4,7 @@ import {mkdtempSync,rmSync,readFileSync,writeFileSync,readdirSync} from "node:fs
 import {tmpdir} from "node:os";
 import path from "node:path";
 import {once} from "node:events";
-import {Client} from "@modelcontextprotocol/client";
+import {Client} from "../src/zero-dep-mcp-client.mjs";
 import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
 import {hashObject} from "../src/snapshot.mjs";
 import {openEvolutionStore,recordSchema,bundleSchema,writeEvolutionCatalog,readEvolutionCatalog} from "../src/evolution.mjs";
@@ -175,7 +175,14 @@ test("MCP discovers the configured peer on demand and retains local engineering 
   try{
     await client.connect(new StdioClientTransport({command:process.execPath,args:[entry,"--native",file],
       env:{GS_CODE_EVOLUTION_STORE:local,GS_CODE_EVOLUTION_PEERS:JSON.stringify([url,path.join(dir,"missing")])}}));
-    const guide=await call("gs_code_guide");
+    const start=await call("gs_code_guide");
+    assert.deepEqual(start.community,{status:"deferred",request:{topic:"research"}});
+    const localStore=openEvolutionStore(local);
+    assert.equal(localStore.find({kind:"proposal",query:proposal(501).body.problem}).total,0);
+    const initialRevision=localStore.agenda().revision;
+    await call("gs_code_guide");
+    assert.equal(localStore.agenda().revision,initialRevision);
+    const guide=await call("gs_code_guide",{topic:"research"});
     assert.ok(guide.tools.includes("gs_evolution_sync"));
     assert.equal(guide.community.synchronization.configuredPeers,2);
     assert.deepEqual(guide.community.synchronization.results.map(r=>r.status),["received","failed"]);

@@ -15,7 +15,7 @@ import {compareAccess} from "../src/change.mjs";
 import {spawn} from "node:child_process";
 import {once} from "node:events";
 import {captureKey} from "../src/capture-receipt.mjs";
-import {Client} from "@modelcontextprotocol/client";
+import {Client} from "../src/zero-dep-mcp-client.mjs";
 import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
 const entry=fileURLToPath(new URL("../src/mcp-stdio.mjs",import.meta.url));
 const wallet=fileURLToPath(new URL("../examples/wallet/",import.meta.url));

@@ -68,7 +68,8 @@ export function verifyNativeRegionMachine(input,name,bytes,{allowScalar=false}={
   bytes=Buffer.from(bytes);
   const layout=nativeRegionInputLayout(source,{allowScalar}),parameters=[],requires=[],bindings=new Map(),
     regionByPointer=new Map(layout.regions.map(r=>[r.pointer,r])),byName=new Map(),
-    reads=new Map(),exactOperands=[],sourceReads=new Set(),decodedReads=new Set();
+    reads=new Map(),equalities=new Map(),exactOperands=[],sourceReads=new Set(),decodedReads=new Set(),
+    sourceEqualities=new Set(),decodedEqualities=new Set();
   let decoding=false;
   function add(name,lo,hi){
     if(byName.has(name))fail("duplicate coordinate");
@@ -99,11 +100,25 @@ export function verifyNativeRegionMachine(input,name,bytes,{allowScalar=false}={
     const valid=op("and",[predicate("gte",index,literal(0)),predicate("lt",index,variable(region.count))],"bool");
     return select(valid,value,fallback);
   }
+  // Exact immutable-region pair identity, not a hash or unchecked hint.
+  // The free Boolean overapproximates cell contents; length/empty laws
+  // are explicit. Correlations with separate cell reads are not assumed.
+  function equality(a,b){
+    if(a.kind!==b.kind)fail("inconsistent equality element width");
+    if(a.pointer===b.pointer)return bool(true);
+    const [x,y]=a.pointer<b.pointer?[a,b]:[b,a],key=JSON.stringify([x.pointer,y.pointer]);
+    let value=equalities.get(key);
+    if(!value){value=add("gs_region_equal_"+equalities.size,0n,1n);equalities.set(key,value);}
+    (decoding?decodedEqualities:sourceEqualities).add(key);
+    return op("and",[predicate("eq",variable(x.count),variable(y.count)),
+      op("or",[predicate("eq",variable(x.count),literal(0)),predicate("ne",value,literal(0))],"bool")],"bool");
+  }
+  const equalExternal=(a,b)=>equality(a.sequence.region,b.sequence.region);
   for(const region of layout.regions){
     const length=variable(region.count),observe=(index,fallback)=>read(region,index,fallback);
     bindings.set(region.parameter,region.kind==="i64"?
-      {type:"ints",sequence:{kind:"external",read:observe},length,bound:BigInt(region.maximumCount)}:
-      {type:"text",sequence:{kind:"external",read:observe},length,bound:BigInt(region.maximumCount)});
+      {type:"ints",sequence:{kind:"external",read:observe,equal:equalExternal,region},length,bound:BigInt(region.maximumCount)}:
+      {type:"text",sequence:{kind:"external",read:observe,equal:equalExternal,region},length,bound:BigInt(region.maximumCount)});
   }
   const composed=composeNativeAdmittedCalls(program,name);
   if(composed.status!=="equivalent")fail("source call admission: "+composed.reason);
@@ -145,6 +160,12 @@ export function verifyNativeRegionMachine(input,name,bytes,{allowScalar=false}={
     if(!region||region.kind!==kind||count.op!=="var"||count.name!==region.count)
       fail("pointer and actual count are not the declared region pair");
     return read(region,integer(index),integer(fallback));
+  },equal({left,leftCount,right,rightCount,kind}){
+    const a=left.op==="var"&&regionByPointer.get(left.name),b=right.op==="var"&&regionByPointer.get(right.name);
+    if(!a||!b||a.kind!==kind||b.kind!==kind||leftCount.op!=="var"||leftCount.name!==a.count||
+       rightCount.op!=="var"||rightCount.name!==b.count)
+      fail("equality pointers, counts and element widths are not declared region pairs");
+    return word(equality(a,b));
   }};
   const decoded=decodeNativeMachine(bytes,{parameters:layout.lanes.map(l=>({name:l.name,type:"int"}))},64,"signed",{
     scalarControl:{integer,predicate:boolean,flagPredicate,word},regionAccess
@@ -179,17 +200,18 @@ export function verifyNativeRegionMachine(input,name,bytes,{allowScalar=false}={
     return [lo64,hi64];
   }
   for(const operand of new Set(exactOperands))exactRange(operand);
-  let sourcePlan;
-  try{sourcePlan=machineControlPlan(fn,target);}
-  catch(e){if(!(e instanceof MachineLoweringUnsupported))throw e;
-    sourcePlan={range:exactRange(result),decisions:[],leaves:[]};}
-  if(!machineResultFits(sourcePlan.range,64,"signed"))sourcePlan={...sourcePlan,range:exactRange(result)};
+  // Prove the result range through the same interval-first admission
+  // already used for indices and comparisons. Enumerating all source
+  // decision paths is unnecessary when this conservative bound fits;
+  // exactRange retains control-plan/certificate fallback when it does not.
+  const sourcePlan={range:exactRange(result),decisions:[],leaves:[]};
   const checked=verifyScalarControlRefinement(fn,decoded,root,domain,target,sourcePlan);
   return {status:"verified",target,function:name,semanticHash:program.semanticHash,functionHash:source.semanticHash,
     codeHash:createHash("sha256").update(bytes).digest("hex"),bytes:bytes.length,
     abi:{kind:"read-only-region-register-v1",...layout,wordResult:"signed-i64",
       premise:"Each region points to an immutable readable extent of actual count times element bytes; source requirements and scalar domains hold."},
     evidence:{method:"checked-bounded-region-observation-refinement-v1",sourceObservations:sourceReads.size,
-      machineObservations:decodedReads.size,instructions:checked.instructions,stackBytes:checked.stackBytes,
+      machineObservations:decodedReads.size,sourceEqualities:sourceEqualities.size,machineEqualities:decodedEqualities.size,
+      instructions:checked.instructions,stackBytes:checked.stackBytes,
       range:checked.range.map(String),...(rangeCertificates.length?{rangeCertificates}:{}),...(checked.semanticRefutation?{semanticRefutation:checked.semanticRefutation}:{})}};
 }

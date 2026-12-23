@@ -29,7 +29,29 @@ const omitted=value=>value===undefined||typeof value==="function"||typeof value=
 // second object tree or a whole-document string. The format and SHA-256
 // identities are unchanged for JSON data. Output chunks contain complete
 // UTF-16 characters, including when a string crosses a chunk boundary.
-export function* jsonChunks(value,{canonicalOrder=true,space=0,chunkChars=65536,arraySource}={}) {
+// Optional canonical fragments are derived by this serializer itself and
+// keyed by admitted immutable objects, never supplied as caller bytes.
+const canonicalFragmentCaches=new WeakMap();
+export function isCanonicalFragmentCache(cache){return canonicalFragmentCaches.has(cache);}
+export function createCanonicalFragmentCache(){
+  const fragments=new WeakMap();
+  const cache=Object.freeze({
+    immutable(value){
+      try{freezeSnapshotData(value,new Set(),true);return true;}
+      catch{return false;}
+    },
+    remember(value){
+      if(value===null||typeof value!=="object")return;
+      const known=fragments.get(value);
+      if(known!==undefined)return known;
+      if(!cache.immutable(value))return;
+      const encoded=[...jsonChunks(value)].join("");
+      fragments.set(value,encoded);return encoded;
+    }
+  });
+  canonicalFragmentCaches.set(cache,fragments);return cache;
+}
+export function* jsonChunks(value,{canonicalOrder=true,space=0,chunkChars=65536,arraySource,fragmentCache}={}) {
   if(!Number.isSafeInteger(chunkChars)||chunkChars<16||
      !Number.isSafeInteger(space)||space<0||space>10)
     throw new Error("Invalid JSON stream formatting");
@@ -37,6 +59,7 @@ export function* jsonChunks(value,{canonicalOrder=true,space=0,chunkChars=65536,
   if(arraySource!==undefined&&(!Array.isArray(arraySource.array)||!Number.isSafeInteger(arraySource.length)||
     arraySource.length<0||typeof arraySource.values?.[Symbol.iterator]!=="function"))
     throw new TypeError("Invalid streamed JSON array");
+  const fragments=canonicalOrder&&space===0&&arraySource===undefined?canonicalFragmentCaches.get(fragmentCache):undefined;
   let sourceUsed=false,sourceIterator,sourceFinished=false;
   const active=new Set(),stack=[];
   const quotes=new Map();
@@ -55,7 +78,9 @@ export function* jsonChunks(value,{canonicalOrder=true,space=0,chunkChars=65536,
     while(hasNext||stack.length){
       if(hasNext){
         const v=next;hasNext=false;
-        if(typeof v==="string"&&v.length>chunkChars){
+        const fragment=fragments?.get(v);
+        if(fragment!==undefined)append(fragment);
+        else if(typeof v==="string"&&v.length>chunkChars){
           append('"');
           for(let start=0;start<v.length;){
             let end=Math.min(v.length,start+Math.max(2,Math.floor(chunkChars/6)));
@@ -104,9 +129,9 @@ export function* jsonChunks(value,{canonicalOrder=true,space=0,chunkChars=65536,
     if(sourceIterator&&!sourceFinished)sourceIterator.return?.();
   }
 }
-export function hashObject(value) {
+export function hashObject(value,{fragmentCache}={}) {
   const hash=createHash("sha256");
-  for(const chunk of jsonChunks(value))hash.update(chunk);
+  for(const chunk of jsonChunks(value,{fragmentCache}))hash.update(chunk);
   return hash.digest("hex");
 }
 const sealedSnapshots=new WeakSet(),sealedData=new WeakSet(),arenaStates=new WeakMap(),snapshotDirectories=new WeakMap();
@@ -146,10 +171,11 @@ export function assertSnapshot(g) {
 // Identity reuse is sound only for deeply immutable, ordinary JSON data.
 // Object.freeze alone does not protect getters, proxies or mutable exotic
 // object internals. Check and seal each owned data object once.
-function freezeSnapshotData(value,active=new Set()) {
+function freezeSnapshotData(value,active=new Set(),frozenOnly=false) {
   if(value===null||["undefined","string","boolean","number"].includes(typeof value))return value;
   if(typeof value!=="object"||isProxy(value))throw new Error("Expected immutable snapshot JSON data");
   if(sealedData.has(value))return value;
+  if(frozenOnly&&!Object.isFrozen(value))throw new Error("Expected already immutable snapshot data");
   if(active.has(value))throw new Error("Circular snapshot data");
   const proto=Object.getPrototypeOf(value),array=Array.isArray(value);
   if(array?proto!==Array.prototype:proto!==Object.prototype&&proto!==null)
@@ -160,11 +186,11 @@ function freezeSnapshotData(value,active=new Set()) {
     const d=Object.getOwnPropertyDescriptor(value,key);
     if(typeof key!=="string"||!d.enumerable||!Object.hasOwn(d,"value"))
       throw new Error("Expected snapshot data property");
-    freezeSnapshotData(d.value,active);
+    freezeSnapshotData(d.value,active,frozenOnly);
   }
   if(array)for(let i=0;i<value.length;i++)if(!Object.hasOwn(value,i))
     throw new Error("Expected dense snapshot array");
-  active.delete(value);Object.freeze(value);sealedData.add(value);
+  active.delete(value);if(!frozenOnly)Object.freeze(value);sealedData.add(value);
   return value;
 }
 function sealArray(value){return freezeSnapshotData(value);}

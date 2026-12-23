@@ -2,7 +2,8 @@
 // canonicalize physical aliases and SSA bindings before deriving identity.
 import {parseNativePhysicalSource,validateNativeExpression} from "./native-language.mjs";
 import {isNativeArithmeticRegion} from "./native-polynomial.mjs";
-import {mps2An385} from "./native-machine-memory.mjs";
+import {mps2An385,machineMemoryAuthorityHash,machineMemoryAuthorityCovers} from "./native-machine-memory.mjs";
+import {NativeEffectAuthorityError} from "./native-effect-schedule.mjs";
 import {hashObject} from "./snapshot.mjs";
 import {machineWord} from "./native-machine-values.mjs";
 import {indexedPhysicalAddress,addressBounds,addressKey,addressDependencies,evaluateAddress,physicalCellExtent,physicalAddressCell,relocatePhysicalAddress,verifyPhysicalObjectLayout} from "./native-physical-address.mjs";
@@ -249,8 +250,23 @@ export function executePhysical(model,steps,{parameters,initial,readObservable,a
   }
   return {result:expression(model.result),...physical.snapshot()};
 }
-export function runNativePhysical(input,args,{initial={},reads=[],memory=mps2An385.memory,placement}={}){
+// Without arguments, a covered affine hull is a sufficient universal
+// certificate. Sparse grants can instead use exact concrete admission.
+export function physicalEffectsAuthorized(model,steps,authority,parameters){
+  if(authority===undefined)return true;
+  const memory=physicalMemory(model);
+  machineMemoryAuthorityHash(memory,authority);
+  for(const s of steps){
+    if(s.op==="let")continue;
+    const address=parameters===undefined?s.address:evaluateAddress(s.address,parameters);
+    const [lo,hi]=addressBounds(address);
+    if(!machineMemoryAuthorityCovers(memory,authority,lo,hi-lo+4,s.op==="load"?"r":"w"))return false;
+  }
+  return true;
+}
+export function runNativePhysical(input,args,{initial={},reads=[],memory=mps2An385.memory,placement,authority}={}){
   const model=compileNativePhysical(input,{memory,placement}),parameters=physicalArguments(model,args);
+  if(!physicalEffectsAuthorized(model,model.steps,authority,parameters))throw new NativeEffectAuthorityError();
   let state;
   if(model.parameterLimits){
     // Sparse concrete initial memory: only words actually read before a

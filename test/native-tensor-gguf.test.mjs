@@ -748,7 +748,7 @@ test("column-range cache and atomic hybrid language session with PLE and QSA",as
       assert.ok(generated.every(g=>g.metrics.dispatch.sharedWaves>0));
     }finally{dispatch.close();}
     const {openSharedGGUFLanguage}=await import("../src/native-language-model-mcp.mjs"),
-      {Client}=await import("@modelcontextprotocol/client"),{StdioClientTransport}=await import("../scripts/stdio-fixture.mjs"),
+      {Client}=await import("../src/zero-dep-mcp-client.mjs"),{StdioClientTransport}=await import("../scripts/stdio-fixture.mjs"),
       endpoint=await openSharedGGUFLanguage(model,{socket:join(pdir,"language.sock"),dispatchOptions:{maxBatchRequests:2,maxWaitMs:1000}});
     const clients=[];
     try{

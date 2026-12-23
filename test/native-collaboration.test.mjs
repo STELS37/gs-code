@@ -7,7 +7,7 @@ import {fileURLToPath} from "node:url";
 import {execFileSync} from "node:child_process";
 import {nativeGraphSchema,importNativeProgramGraph} from "../src/native-program-codec.mjs";
 import {readRegisteredNativeSource} from "../src/selfhost/modules.mjs";
-import {Client} from "@modelcontextprotocol/client";
+import {Client} from "../src/zero-dep-mcp-client.mjs";
 import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
 import {compileNative} from "../src/native-language.mjs";
 import {openNativeStore,migrateNativeStore} from "../src/native-store.mjs";
@@ -947,7 +947,7 @@ test("CLI source import retains module ownership and exports without access to t
 });
 
 test("complete registered compiler closure is one native program with identical target projections",async t=>{
-  const {readSelfhostProjectModules,selfhostModules,selfhostSourcePaths,readSelfhostSource}=await import("../src/selfhost/modules.mjs");
+  const {readSelfhostProjectModules,selfhostProjectTargets,selfhostModules,selfhostSourcePaths,readSelfhostSource,nativeSourceCompilerModule,nativeSourceCommandModule}=await import("../src/selfhost/modules.mjs");
   const {compileNativeModules,selectNativeModuleProgram}=await import("../src/native-source.mjs");
   const {emitBootstrapTarget}=await import("../src/selfhost/bootstrap-targets.mjs");
   const modules=readSelfhostProjectModules(),{program,moduleLayout}=compileNativeModules(modules,{schema:nativeGraphSchema});
@@ -962,11 +962,22 @@ test("complete registered compiler closure is one native program with identical 
   try{
     assert.deepEqual(store.moduleLayout(),moduleLayout);
     const accepted=store.head().program;
-    for(const target of selfhostModules){
-      const reference=compileNative(readSelfhostSource(target));
+    for(const target of selfhostProjectTargets){
+      const reference=compileNative(readSelfhostSource(target),{schema:target.schema??"gs-code/native-v0"});
       const selected=selectNativeModuleProgram(moduleLayout,accepted,accepted,selfhostSourcePaths(target),{schema:reference.schema});
       assert.equal(selected.semanticHash,reference.semanticHash,target.source);
-      assert.equal(emitBootstrapTarget(selected,{...target,target:"javascript"}),emitBootstrapTarget(reference,{...target,target:"javascript"}),target.source);
+      if(selfhostModules.includes(target))
+        assert.equal(emitBootstrapTarget(selected,{...target,target:"javascript"}),emitBootstrapTarget(reference,{...target,target:"javascript"}),target.source);
+    }
+    for(const [target,mode,output,isolate] of [
+      [nativeSourceCompilerModule,"compiler-unified","native-source-compiler-linux.elf",true],
+      [nativeSourceCommandModule,"compiler-command","gs-native-linux.elf",false]
+    ]){
+      const reference=compileNative(readSelfhostSource(target));
+      const selected=selectNativeModuleProgram(moduleLayout,accepted,accepted,selfhostSourcePaths(target),{schema:reference.schema});
+      const options={...target,target:"frontend-image",frontendMode:mode,frontendIsolation:isolate};
+      assert.deepEqual(emitBootstrapTarget(selected,options),emitBootstrapTarget(reference,options),output);
+      assert.deepEqual(emitBootstrapTarget(selected,options),readFileSync(new URL("../src/generated/"+output,import.meta.url)),output);
     }
   }finally{store.close();}
 });

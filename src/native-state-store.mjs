@@ -6,13 +6,14 @@ import path from "node:path";
 import {selectNativeStorageBackend} from "./native-storage-backend.mjs";
 import {openNativeStateJournal} from "./native-state-journal.mjs";
 import {openNativeStateTree} from "./native-state-tree.mjs";
-import {compileNativeState,establishNativeState,prepareNativeStateRequest,nativeStateExecutionInfo,NativeStateConflictError} from "./native-state.mjs";
+import {compileNativeState,establishNativeState,prepareNativeStateRequest,nativeStateExecutionInfo,compileNativeStateEvolution,verifyNativeStateEvolution,evaluateNativeStateEvolution,nativeStateEvolutionOrigin,NativeStateConflictError} from "./native-state.mjs";
 import {hashObject} from "./snapshot.mjs";
 
 const require=createRequire(import.meta.url);
-export function openNativeStateStore(path,input,{backend,treeLayout}={}){
-  if(backend==="tree")return openNativeStateTree(path,input,{layout:treeLayout});
-  if(selectNativeStorageBackend(path,backend)==="native")return openNativeStateJournal(path,input);
+export function openNativeStateStore(path,input,{backend,treeLayout,publisher}={}){
+  if(backend==="tree")return openNativeStateTree(path,input,{layout:treeLayout,publisher});
+  if(selectNativeStorageBackend(path,backend)==="native")return openNativeStateJournal(path,input,{publisher});
+  if(publisher!==undefined)throw new Error("Immutable publication applies to journal or tree state storage");
   const {DatabaseSync}=require("node:sqlite");
   const model=compileNativeState(input),db=new DatabaseSync(path);
   const execution=nativeStateExecutionInfo(input)?input:model;
@@ -84,15 +85,29 @@ export function openNativeStateStore(path,input,{backend,treeLayout}={}){
       throw new NativeStateConflictError("Stale native runtime state fingerprint");
     return prepareNativeStateRequest(execution,head.state,request,{retainState:true});
   }
-  return {
-    initialize(initial){
+  function initialize(initial,ifAbsent=false){
+    return tx(true,h=>{
+      if(h){
+        if(ifAbsent){const {modelHash,revision,stateHash}=read(h);return {modelHash,revision,stateHash};}
+        throw new Error("Native runtime state already initialized");
+      }
       const snapshot={...establishNativeState(model,initial),revision:0};
-      return tx(true,h=>{
-        if(h)throw new Error("Native runtime state already initialized");
-        for(const [name,value] of Object.entries(snapshot.state))insertField.run(name,JSON.stringify(value));
-        insertHead.run(format,snapshot.modelHash,0,snapshot.stateHash);
-        publish(snapshot);return structuredClone(snapshot);
+      for(const [name,value] of Object.entries(snapshot.state))insertField.run(name,JSON.stringify(value));
+      insertHead.run(format,snapshot.modelHash,0,snapshot.stateHash);
+      publish(snapshot);
+      return ifAbsent?{modelHash:snapshot.modelHash,revision:0,stateHash:snapshot.stateHash}:structuredClone(snapshot);
+    });
+  }
+  return {
+    initialize:initial=>initialize(initial),
+    ensureInitialized(initial){
+      // An existing state is opened under a read transaction. Only a
+      // missing genesis enters the atomic writer path, which rechecks it.
+      const existing=tx(false,h=>{
+        if(!h)return undefined;
+        const {modelHash,revision,stateHash}=read(h);return {modelHash,revision,stateHash};
       });
+      return existing??initialize(initial,true);
     },
     residentSnapshot(){return tx(false,read);},
     snapshot(){return tx(false,h=>structuredClone(read(h)));},
@@ -123,14 +138,82 @@ export function openNativeStateStore(path,input,{backend,treeLayout}={}){
 }
 
 
-// Legacy state stores retain only the latest state, not historical deltas.
-// Preserve that exact revision and state fingerprint as the native genesis.
-export function migrateNativeStateStore(source,destination,input,{backend="native"}={}){
-  if(!["native","tree"].includes(backend))throw new Error("Unknown migration destination backend");
+function migrationPaths(source,destination){
   const sourcePath=realpathSync(source),targetPath=path.resolve(destination);
   let targetReal;
   try{targetReal=realpathSync(targetPath);}catch(error){if(error.code!=="ENOENT")throw error;}
   if(sourcePath===targetPath||sourcePath===targetReal)throw new Error("Migration requires a separate destination");
+  return {sourcePath,targetPath};
+}
+// Prepare an evolved instance at a separate destination. The source
+// stays authoritative at its own revisions; this operation never switches
+// a running service or asserts that later source updates were copied.
+export async function prepareNativeStateStoreEvolution(oldModel,newModel,{mapping={},...proofOptions}={}){
+  const {compileNativeApplicationModel}=await import("./native-projection.mjs");
+  const fromModel=compileNativeApplicationModel(oldModel).state,toModel=compileNativeApplicationModel(newModel).state;
+  const plan=compileNativeStateEvolution(fromModel,toModel,mapping);
+  const proof=await verifyNativeStateEvolution(plan,proofOptions);
+  return Object.freeze({plan,proof,stage:(source,destination,options)=>
+    stagePreparedStateEvolution(source,destination,fromModel,toModel,plan,proof,options)});
+}
+export async function evolveNativeStateStore(source,destination,oldModel,newModel,{
+  mapping={},sourceBackend,backend="tree",expectedRevision,expectedStateHash,preview=false,...proofOptions
+}={}){
+  const prepared=await prepareNativeStateStoreEvolution(oldModel,newModel,{mapping,...proofOptions});
+  return prepared.stage(source,destination,{sourceBackend,backend,expectedRevision,expectedStateHash,preview});
+}
+function stagePreparedStateEvolution(source,destination,fromModel,toModel,plan,proof,{
+  sourceBackend,backend="tree",expectedRevision,expectedStateHash,preview=false,metadataOnly=false
+}={}){
+  if(!["native","tree"].includes(backend))throw new Error("Unknown evolution destination backend");
+  const {sourcePath,targetPath}=migrationPaths(source,destination);
+  const from=openNativeStateStore(sourcePath,fromModel,{backend:sourceBackend});let to;
+  try{
+    if(metadataOnly&&!preview&&backend==="tree"&&from.prepareTypedEvolution){
+      const token=from.prepareTypedEvolution(plan,{expectedRevision,expectedStateHash});
+      try{
+        to=openNativeStateStore(targetPath,toModel,{backend,treeLayout:token.pin.stateIdentity==="gs-code/native-state-tree-v1"?"ordinal":"anchored"});
+        const {origin,reuse,execution,...target}=to.initializePreparedEvolution(token);
+        return {schema:"gs-code/native-state-evolution-result-v1",origin,plan,proof,concreteAdmission:"validated",
+          status:"staged",target,execution,...(reuse?{reuse}:{})};
+      }finally{token.close();}
+    }
+    const pinned=from.snapshot();
+    if(expectedRevision!==undefined&&expectedRevision!==pinned.revision)
+      throw new NativeStateConflictError("Stale native state evolution revision; current="+pinned.revision);
+    if(expectedStateHash!==undefined&&expectedStateHash!==pinned.stateHash)
+      throw new NativeStateConflictError("Stale native state evolution fingerprint");
+    const target={...evaluateNativeStateEvolution(plan,pinned.state),revision:pinned.revision+1};
+    if(!Number.isSafeInteger(target.revision))throw new Error("Native runtime revision exhausted");
+    const origin=nativeStateEvolutionOrigin(plan,pinned,target);
+    const receipt={schema:"gs-code/native-state-evolution-result-v1",origin,plan,proof,concreteAdmission:"validated"};
+    if(preview)return {...receipt,status:"preview",target};
+    const treeLayout=pinned.stateIdentity==="gs-code/native-state-tree-v1"?"ordinal":undefined;
+    to=openNativeStateStore(targetPath,toModel,{backend,treeLayout});
+    let result,reuse;
+    try{
+      const token=backend==="tree"?from.prepareEvolutionReuse?.(plan,pinned):undefined;
+      result=to.initializeEvolution(target,origin,token);
+      // Reuse metrics describe this preparation, not its logical snapshot.
+      if(result.reuse){({reuse,...result}=result);}
+    }
+    catch(error){
+      // A repeated preparation may read the identical committed genesis.
+      // An independently created or subsequently changed target is not
+      // treated as the same prepared revision.
+      if(!/already initialized/.test(error.message))throw error;
+      result=to.snapshot();
+      if(to.evolutionOrigin()?.id!==origin.id||result.revision!==target.revision||
+        hashObject(result.state)!==hashObject(target.state))throw new Error("Destination state evolution differs from source");
+    }
+    return {...receipt,status:"staged",target:result,...(reuse?{reuse}:{})};
+  }finally{try{to?.close();}finally{from.close();}}
+}
+// Legacy state stores retain only the latest state, not historical deltas.
+// Preserve that exact revision and state fingerprint as the native genesis.
+export function migrateNativeStateStore(source,destination,input,{backend="native"}={}){
+  if(!["native","tree"].includes(backend))throw new Error("Unknown migration destination backend");
+  const {sourcePath,targetPath}=migrationPaths(source,destination);
   const from=openNativeStateStore(sourcePath,input);let to;
   try{
     const snapshot=from.snapshot();

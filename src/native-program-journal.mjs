@@ -6,19 +6,41 @@ import {statSync} from "node:fs";
 import path from "node:path";
 import {hashObject} from "./snapshot.mjs";
 import {validateNativeProgram} from "./native-language.mjs";
-import {validateNativeModuleLayout} from "./native-source.mjs";
+import {validateNativeModuleLayout,validateNativeModuleAdmission,admitNativeSourceModules,adoptNativeModuleOwnership} from "./native-source.mjs";
 import {openNativeAgentMemory,nativeTaskId} from "./native-agent-memory.mjs";
 import {openNativeJournal,NativeJournalConflict} from "./native-journal.mjs";
-import {encodeProgramObjects,decodeProgramObjects,isNativeObjectHash,createNativeObjectReader} from "./native-program-codec.mjs";
+import {encodeProgramObjects,decodeProgramObjects,isNativeObjectHash,createNativeObjectReader,admitNativeObject} from "./native-program-codec.mjs";
 import {nativeObjectOrdinal,nativeRecoveredLocation,createNativeProgramLocations,encodeNativeProgramIndex,restoreNativeProgramIndex,createNativeSharedProgramIndexCodec} from "./native-program-index.mjs";
 import {createNativeJournalIndexRecovery} from "./native-journal-index.mjs";
 import {createMemoryReplayCache} from "./native-memory-fragments.mjs";
+import {nativeResourceClient} from "./native-resources.mjs";
 import {createNativeContextQuery} from "./native-context.mjs";
 import {createNativeActiveGoalIndex,nativeActiveGoalFingerprint} from "./native-active-goal-index.mjs";
+import {moduleProofAcceptance,validateNativeModuleProofBinding,verifyNativeModuleProofReceipt} from "./native-module-proof.mjs";
 
+// Only this local signal is retryable: corruption, stale revisions, bad
+// selections and missing files remain errors. Its receipt preserves work
+// from the aborted attempt before the replay cache is cleared.
+class NativeProgramSourceChanged extends Error {
+  constructor(storageRead){super("Native journal source changed during demand");this.storageRead=storageRead;}
+}
 const kind="program-objects",identity=hashObject("gs-code/native-program-journal-v1");
 const goalLifecycleV1="gs-code/native-goal-lifecycle-v1",goalLifecycleV2="gs-code/native-goal-lifecycle-v2",
   goalLifecycleV3="gs-code/native-goal-lifecycle-v3",goalLifecycleV4="gs-code/native-goal-lifecycle-v4";
+// An optional, intentionally incompatible publication envelope. Unknown
+// receipt schemas have always failed closed in the native journal. The raw
+// envelope must survive replay/migration; the existing goal indexes consume
+// its unchanged enclosed lifecycle/proof record.
+const ownershipPublication="gs-code/native-ownership-publication-v1";
+const isOwnedPublication=receipt=>receipt?.schema===ownershipPublication;
+export {isOwnedPublication as isNativeOwnershipPublicationReceipt};
+const acceptanceOf=receipt=>isOwnedPublication(receipt)?receipt.acceptance:receipt;
+// The same unmodified envelope can be named before publication. This
+// factory confers no authority; checkedPublication and the CAS still do.
+export function nativeOwnershipPublicationReceipt(expectedRevision,program,acceptance,{moduleLayout,expectedRoot}){
+  return {schema:ownershipPublication,expectedRevision,expectedRoot,resultSemanticHash:program.semanticHash,
+    ownerLayoutHash:hashObject(moduleLayout),...(acceptance===undefined?{}:{acceptance})};
+}
 const isLifecycle=receipt=>[goalLifecycleV1,goalLifecycleV2,goalLifecycleV3,goalLifecycleV4].includes(receipt?.schema);
 const exists=file=>{try{return statSync(file);}catch(error){if(error.code==="ENOENT")return undefined;throw error;}};
 const stale=revision=>{
@@ -26,18 +48,41 @@ const stale=revision=>{
   e.code="GS_NATIVE_STALE_REVISION";return e;
 };
 export function openNativeProgramJournal(directory,{reuseFunctions=true,autoCompact=true,indexCheckpoints=true,
-  indexCheckpointMinRecords=128,indexCheckpointMaxRatio=0.5,shareProgramExpressions=true,objectPages=true,compactLocations=true,sharedIndexMinObjects=32768,authenticatedIndexPages=true,authenticatedSourceMinBytes=1024*1024}={}){
+  indexCheckpointMinRecords=128,indexCheckpointMaxRatio=0.5,shareProgramExpressions=true,objectPages=true,compactLocations=true,sharedIndexMinObjects=32768,authenticatedIndexPages=true,authenticatedSourceMinBytes=1024*1024,programCacheBytes=2*1024*1024,resources}={}){
   const root=path.resolve(directory);
   const status=exists(root);
   if(status&&!status.isDirectory())throw new Error("Native program journal requires a directory");
   const locations=compactLocations?createNativeProgramLocations():new Map(),rows=[],receipts=new Map(),handoffReceipts=new Map(),receiptByRevision=new Map();
   const activeGoals=new Map(),retiredHandoffs=new Map(),forgottenHandoffs=new Map(),forgottenTasks=new Map(),functionNames=new Map(),goalIndex=createNativeActiveGoalIndex();
+  // Same replay cache as a one-shot demand; only its bounded lifetime is
+  // extended. The resource pool may reclaim it between any two requests.
+  const programCache=createMemoryReplayCache(programCacheBytes);
+  let programCacheClient;
+  function cachedProgramDemand(consume){
+    programCacheClient??=nativeResourceClient(resources,"program-replay",target=>programCache.trim(target));
+    return programCacheClient.run(()=>{
+      try{return consume(programCache);}
+      catch(error){programCache.clear();throw error;}
+      finally{programCacheClient.update(programCache.stats().cacheBytes);}
+    });
+  }
+  const layoutAnchors=[],layoutCache=new Map();
+  let firstOwnershipPublication;
   let journal,head,decoded,memory,genesisLayout,knownFunctions=new Map(),closed=false,poisoned=false;
   let indexRecovery,lastReplay,lastObjectRow,restoredThrough=-1,latestForgetRevision=0;
   const assertOpen=()=>{
     if(closed)throw new Error("Native store closed");
     if(poisoned)throw new Error("Native program store requires reopening");
   };
+  function checkedPublication(raw,revision,semanticHash,layout){
+    if(!isOwnedPublication(raw))return raw;
+    if(!Number.isSafeInteger(revision)||revision<1||raw.expectedRevision!==revision-1||
+      raw.expectedRoot!==rows[revision-1]?.root||raw.resultSemanticHash!==semanticHash||
+      !layout||raw.ownerLayoutHash!==hashObject(layout)||isOwnedPublication(raw.acceptance)||
+      Object.keys(raw).some(k=>!["schema","expectedRevision","expectedRoot","resultSemanticHash","ownerLayoutHash","acceptance"].includes(k)))
+      throw new Error("Invalid native ownership publication envelope");
+    return raw.acceptance;
+  }
   function validSingleReceipt(receipt,revision,changes,forgetTasks){
     if(!receipt||receipt.schema!==undefined||!["proven","failed","unknown","unchecked"].includes(receipt.programStatus)||
       !["preserved","changed","not-established"].includes(receipt.behaviorStatus)||
@@ -229,8 +274,25 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
       if(recovered)for(const hash of staged)if(locations.has(hash))throw new Error("Duplicate native object "+hash);
       if(!locations.has(payload.root)&&!staged.has(payload.root))throw new Error("Missing native revision root");
     }
-    validReceipt(payload.receipt,revision,payload.semanticHash);
+    const originalLayout=isOwnedPublication(payload.receipt)&&recovered&&payload.moduleAnchor===true?
+      journal.read(revision)?.payload?.moduleLayout:payload.moduleLayout;
+    const acceptance=checkedPublication(payload.receipt,revision,payload.semanticHash,originalLayout);
+    validReceipt(acceptance,revision,payload.semanticHash);
+    if(isOwnedPublication(payload.receipt)&&firstOwnershipPublication===undefined)firstOwnershipPublication=revision;
+    const moduleAnchor=revision>0&&(recovered?payload.moduleAnchor===true:payload.moduleLayout!==undefined);
+    validateNativeModuleProofBinding(acceptance,{revision,base:rows[revision-1],candidate:payload.semanticHash,
+      layout:originalLayout,hasAnchor:moduleAnchor,fenced:isOwnedPublication(payload.receipt),activeCount:activeGoals.size});
+    if(moduleAnchor){
+      if(!genesisLayout)throw new Error("Native module admission requires stored genesis ownership");
+      if(!recovered){
+        const layout=validateNativeModuleLayout(payload.moduleLayout);
+        if(layout.semanticHash!==payload.semanticHash)throw new Error("Native admission layout identity mismatch");
+        layoutCache.set(revision,layout);
+      }
+      layoutAnchors.push(revision);
+    }
     const row=Object.freeze({revision,parent:revision===0?null:revision-1,root:payload.root,semanticHash:payload.semanticHash,
+      ...(moduleAnchor?{moduleAnchor:true}:{}),
       objectStart:start,objectCount:count});
     if(!shared&&!packed&&!preindexed){
       let ordinal=start;
@@ -244,7 +306,7 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
     }
     rows.push(row);
     if(payload.receipt){
-      const body=applyGoalReceipt(payload.receipt,revision);
+      const body=applyGoalReceipt(acceptance,revision);
       const composed=body?.schema==="gs-code/native-composition-receipt-v1";
       for(const item of body?(composed?body.items:[body]):[]){
         const receipt=Object.freeze({...item,revision,semanticHash:payload.semanticHash,
@@ -263,6 +325,8 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
     return row;
   }
   function clearIndexes(){
+    firstOwnershipPublication=undefined;
+    layoutAnchors.length=0;layoutCache.clear();
     activeGoals.clear();retiredHandoffs.clear();forgottenHandoffs.clear();forgottenTasks.clear();goalIndex.clear();receipts.clear();handoffReceipts.clear();receiptByRevision.clear();locations.clear();rows.length=0;
     functionNames.clear();
     restoredThrough=-1;lastObjectRow=undefined;latestForgetRevision=0;
@@ -320,7 +384,7 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
     if(genesisLayout&&genesisLayout.semanticHash!==genesis.semanticHash)
       throw new Error("Native genesis module layout identity mismatch");
     if(recover){
-      indexRecovery=createNativeJournalIndexRecovery(journal,{schema:"gs-code/native-program-index-v1",enabled:indexCheckpoints,autoCompact,
+      indexRecovery=createNativeJournalIndexRecovery(journal,{schema:"gs-code/native-program-index-v2",enabled:indexCheckpoints,autoCompact,
         minRecords:indexCheckpointMinRecords,maxRatio:indexCheckpointMaxRatio,
         authenticateSource:authenticatedIndexPages,sourceProofMinBytes:authenticatedSourceMinBytes,
         shared:createNativeSharedProgramIndexCodec(path.join(root,"checkpoints"),{minObjects:sharedIndexMinObjects,
@@ -419,7 +483,7 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
   // The program prefix is the authoritative, immutable object namespace
   // for shared task and handoff references. Publication remains one-way:
   // a program commit never depends on a separate agent-memory write.
-  const sharedPacks=new WeakMap();
+  const checkedPacks=new WeakSet();
   function programObjectPosition(hash,through){
     if(through>=rows.length)refresh();
     const position=locations.get(hash),row=rows[through];
@@ -428,7 +492,11 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
   function withProgramObjects(through,context,consume){
     assertOpen();
     let lastPack,lastRevision;
-    const verified=[],prefetched=new Map(),row=rows[through],end=row.objectStart+row.objectCount;
+    const verified=[],prefetched=new Map(),sources=new Map(),row=rows[through],end=row.objectStart+row.objectCount;
+    const sourceIdentity=revision=>{
+      if(!sources.has(revision))sources.set(revision,journal.sourceIdentity(revision));
+      return sources.get(revision);
+    };
     const load=(key,knownPosition)=>{
       let position=knownPosition;
       if(position===undefined){
@@ -438,27 +506,28 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
       if(position!==undefined&&nativeObjectOrdinal(position)>=end)position=undefined;
       if(position===undefined)return undefined;
       const {revision,ordinal,count}=objectLocation(position);
-      const page=context.loadProgramPage?.(revision,ordinal,n=>journal.readObjectPage(revision,n,count));
-      let value;
+      const stamp=sourceIdentity(revision),
+        page=context.loadProgramPage?.(revision,ordinal,n=>journal.readObjectPage(revision,n,count),stamp);
+      let item;
       if(page){
-        const item=page.objects[ordinal-page.start];
-        if(!Array.isArray(item)||item.length!==2||item[0]!==key)
-          throw new Error("Native program object page location mismatch");
-        value=item[1];
+        item=page.objects[ordinal-page.start];
       }else{
         if(lastRevision!==revision){
-          const payload=context.loadProgram(revision,journal.read);
-          let objects=sharedPacks.get(payload);
-          if(!objects){
-            objects=revision<=restoredThrough?indexedPack(payload,revision):new Map(payload.objects);
-            sharedPacks.set(payload,objects);
+          const payload=context.loadProgram(revision,journal.read,stamp);
+          if(revision<=restoredThrough&&!checkedPacks.has(payload)){
+            indexedPack(payload,revision,false);checkedPacks.add(payload);
           }
-          // Cache ownership follows the bounded replay cache. At most
-          // one uncached oversize legacy pack is retained by the demand.
-          lastPack=objects;lastRevision=revision;
+          // The existing authoritative location already supplies an exact
+          // ordinal. Do not allocate a second hash-to-body map of this pack.
+          lastPack=payload;lastRevision=revision;
         }
-        value=lastPack.get(key);
+        item=lastPack.objects[ordinal];
       }
+      if(!Array.isArray(item)||item.length!==2||item[0]!==key)
+        throw new Error("Native program object page location mismatch");
+      // Replace, rather than duplicate, the borrowed slot. Weak admission
+      // evidence then survives exactly as long as this bounded cached page.
+      const value=admitNativeObject(key,item[1]);item[1]=value;
       if(position<0&&value!==undefined)
         verified.push(compactLocations?nativeObjectOrdinal(position):[key,nativeObjectOrdinal(position)]);
       return value;
@@ -472,7 +541,13 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
       const positions=locations.getMany(selected);
       for(let i=0;i<selected.length;i++)prefetched.set(selected[i],positions[i]);
     };
-    const result=consume(load);
+    let result;
+    try{
+      result=consume(load);
+      for(const [revision,identity] of sources)
+        if(journal.sourceIdentity(revision)!==identity)
+          throw new NativeProgramSourceChanged(context.stats?.());
+    }catch(error){context.clear?.();throw error;}
     // The consumer uses the canonical object reader to hash and kind-check
     // all loaded objects before these recovered locations become established.
     if(compactLocations)for(const ordinal of verified)locations.establish(ordinal);
@@ -513,7 +588,7 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
   // feed. No second journal or per-transition history is retained.
   function* changedHandoffs(after,through){
     for(let revision=after+1;revision<=through;revision++){
-      const receipt=receiptByRevision.get(revision);
+      const receipt=acceptanceOf(receiptByRevision.get(revision));
       if(!receipt)continue;
       for(const id of receipt.handoffs?.retire??[])yield id;
       for(const id of receipt.handoffs?.restore??[])yield id;
@@ -526,7 +601,7 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
   }
   function* changedTasks(after,through){
     for(let revision=after+1;revision<=through;revision++)
-      yield* receiptByRevision.get(revision)?.forgetTasks??[];
+      yield* acceptanceOf(receiptByRevision.get(revision))?.forgetTasks??[];
   }
   function agentMemory(){
     refresh();
@@ -557,8 +632,30 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
       }
     });
   }
+  function moduleAnchorAt(revision){
+    if(!head&&revision===undefined)return undefined;
+    if(!head||!Number.isSafeInteger(revision)||revision<0||revision>head.revision)throw new Error("Native store revision not found");
+    if(!genesisLayout)return undefined;
+    let lo=0,hi=layoutAnchors.length;
+    while(lo<hi){const mid=Math.floor((lo+hi)/2);if(layoutAnchors[mid]<=revision)lo=mid+1;else hi=mid;}
+    return lo?layoutAnchors[lo-1]:0;
+  }
+  function moduleLayoutAt(revision){
+    const anchor=moduleAnchorAt(revision);
+    if(anchor===undefined)return undefined;
+    if(anchor===0)return genesisLayout;
+    if(!layoutCache.has(anchor)){
+      const layout=validateNativeModuleLayout(journal.read(anchor)?.payload?.moduleLayout);
+      if(layout.semanticHash!==rows[anchor].semanticHash)throw new Error("Native admission layout identity mismatch");
+      const receipt=receiptByRevision.get(anchor);
+      validateNativeModuleProofBinding(acceptanceOf(receipt),{revision:anchor,base:rows[anchor-1],
+        candidate:rows[anchor].semanticHash,layout,hasAnchor:true,fenced:isOwnedPublication(receipt)});
+      layoutCache.set(anchor,layout);
+    }
+    return layoutCache.get(anchor);
+  }
   refresh();
-  return {
+  const store={
     initialize(input,{moduleLayout}={}){
       refresh();
       if(journal)throw new Error("Native store already initialized");
@@ -573,9 +670,20 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
       }catch(error){poisoned=true;throw error;}
     },
     head(){refresh();return head?read(rows[head.revision],true):null;},
-    moduleLayout(){
+    moduleLayoutRevision(revision){refresh();return moduleAnchorAt(revision??head?.revision);},
+    moduleLayout(revision){refresh();return structuredClone(moduleLayoutAt(revision??head?.revision));},
+    adoptModuleOwnership(expectedRevision,assignments){
       refresh();
-      return genesisLayout===undefined?undefined:structuredClone(genesisLayout);
+      if(!head||expectedRevision!==head.revision)throw stale(head?.revision);
+      const program=read(rows[expectedRevision],true).program;
+      const moduleLayout=adoptNativeModuleOwnership(moduleLayoutAt(expectedRevision),program,assignments);
+      return store.commit(expectedRevision,program,undefined,{moduleLayout});
+    },
+    admitModules(expectedRevision,modules){
+      refresh();
+      if(!head||expectedRevision!==head.revision)throw stale(head?.revision);
+      const {program,moduleLayout}=admitNativeSourceModules(moduleLayoutAt(expectedRevision),read(rows[expectedRevision],true).program,modules);
+      return store.commit(expectedRevision,program,undefined,{moduleLayout});
     },
     context(options={}){
       refresh();
@@ -583,17 +691,51 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
       const {expectedRevision,revision=head.revision,...selection}=options;
       if(expectedRevision!==undefined&&expectedRevision!==head.revision)throw stale(head.revision);
       if(!Number.isSafeInteger(revision)||revision<0||!rows[revision])throw new Error("Native store revision not found");
-      const cache=createMemoryReplayCache();
-      const value=withProgramObjects(revision,cache,load=>contextQuery.read(rows[revision],selection,load));
-      return structuredClone({...value,headRevision:head.revision,storageRead:cache.stats()});
+      return cachedProgramDemand(cache=>{
+        const abortedRead=[];
+        for(let attempt=0;attempt<2;attempt++){
+          const before=cache.stats();
+          try{
+            const value=withProgramObjects(revision,cache,load=>contextQuery.read(rows[revision],selection,load));
+            return structuredClone({...value,headRevision:head.revision,storageRead:{...cache.stats(before),
+              ...(abortedRead.length?{sourceRetries:abortedRead.length,abortedRead}:{})}});
+          }catch(error){
+            if(!(error instanceof NativeProgramSourceChanged)||attempt!==0)throw error;
+            // A physical rewrite (e.g. compaction) may be harmless. Retry
+            // only this pure projection, never a publication or task write.
+            // The first attempt established no recovered object locations.
+            contextQuery.clear();
+            abortedRead.push(Object.fromEntries(Object.entries(error.storageRead??{}).map(([key,value])=>
+              [key,key==="cacheBytes"?value:value-(before[key]??0)])));
+          }
+        }
+      });
     },
     checkout(revision){refresh();if(!Number.isSafeInteger(revision)||revision<0)throw new Error("Invalid native revision");return read(rows[revision]);},
-    commit(expectedRevision,input,receipt){
+    commitOwnedPublication(expectedRevision,input,acceptance,{moduleLayout,expectedRoot}={}){
       refresh();
       if(!head||head.revision!==expectedRevision)throw stale(head?.revision);
-      const program=validateNativeProgram(input),prepared=prepare(program);
+      if(!moduleLayout||!isNativeObjectHash(expectedRoot)||rows[expectedRevision].root!==expectedRoot)
+        throw new Error("Native ownership publication requires exact expected root and owner layout");
+      const program=validateNativeProgram(input);
+      const receipt=nativeOwnershipPublicationReceipt(expectedRevision,program,acceptance,{moduleLayout,expectedRoot});
+      return store.commit(expectedRevision,program,receipt,{moduleLayout});
+    },
+    commit(expectedRevision,input,receipt,{moduleLayout}={}){
+      refresh();
+      if(!head||head.revision!==expectedRevision)throw stale(head?.revision);
+      const program=validateNativeProgram(input);
+      if(moduleLayout!==undefined){
+        moduleLayout=validateNativeModuleAdmission(moduleLayoutAt(expectedRevision),read(rows[expectedRevision],true).program,
+          program,structuredClone(moduleLayout));
+      }
       if(receipt!==undefined)receipt=structuredClone(receipt);
-      validReceipt(receipt,expectedRevision+1,program.semanticHash);
+      const acceptance=checkedPublication(receipt,expectedRevision+1,program.semanticHash,moduleLayout);
+      validReceipt(acceptance,expectedRevision+1,program.semanticHash);
+      if(moduleProofAcceptance(acceptance))verifyNativeModuleProofReceipt(acceptance,read(rows[expectedRevision],true),
+        {revision:expectedRevision+1,program},moduleLayout,{fenced:isOwnedPublication(receipt),activeCount:activeGoals.size});
+      const prepared=prepare(program);
+      if(moduleLayout!==undefined)prepared.payload.moduleLayout=moduleLayout;
       if(receipt!==undefined)prepared.payload.receipt=receipt;
       let entry;
       try{entry=journal.append(head,prepared.payload);}
@@ -609,6 +751,15 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
     },
     proofCacheDirectory(){assertOpen();return path.join(root,"proof-memo");},
     coordinationDirectory(){assertOpen();return root;},
+    // revisionReceipt is always the serialized, migration-faithful receipt.
+    // Consumers interested only in previously published goals use this view.
+    revisionAcceptanceReceipt(revision){refresh();return structuredClone(acceptanceOf(receiptByRevision.get(revision)));},
+    ownershipPublicationStatus(){
+      refresh();
+      const first=firstOwnershipPublication;
+      return {requiredCapability:first===undefined?null:ownershipPublication,firstRevision:first??null,
+        headRevision:head?.revision??null,headRoot:head?rows[head.revision].root:null};
+    },
     revisionReceipt(revision){
       refresh();
       const receipt=receiptByRevision.get(revision);
@@ -694,8 +845,10 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
     },
     stats(){refresh();return {objects:locations.size,revisions:rows.length,headRevision:head?.revision??null};},
     close(){
-      closed=true;memory?.close();memory=undefined;contextQuery.clear();clearIndexes();knownFunctions.clear();decoded=undefined;
+      closed=true;programCache.clear();programCacheClient?.close();
+      memory?.close();memory=undefined;contextQuery.clear();clearIndexes();knownFunctions.clear();decoded=undefined;
       journal=undefined;head=undefined;indexRecovery=undefined;lastReplay=undefined;
     }
   };
+  return store;
 }

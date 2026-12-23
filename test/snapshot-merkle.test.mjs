@@ -11,7 +11,7 @@ import {snapshotMerkleIdentity,snapshotMerkleDirectory,verifySnapshotMerkleBlock
 import {openSnapshotStore} from "../src/snapshot-store.mjs";
 import {engine} from "../src/graph.mjs";
 import {createAgentSession} from "../src/agent-session.mjs";
-import {Client} from "@modelcontextprotocol/client";
+import {Client} from "../src/zero-dep-mcp-client.mjs";
 import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
 const body=(count=12000)=>({schema:"gs-code/graph-v1",producer:{id:"fixture",version:"1"},
   capabilities:[],inputs:[],nodes:Array.from({length:count},(_,i)=>({id:"n"+String(i).padStart(8,"0"),category:"function",

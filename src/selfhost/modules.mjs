@@ -1,15 +1,20 @@
 // Bootstrap modules are source-owned. Generated targets are checked-in seeds.
 import {readFileSync} from "node:fs";
 import {authenticationSourceModules} from "../stdlib/authentication-modules.mjs";
+import {resolve} from "node:path";
+import {fileURLToPath} from "node:url";
+import {wireSourceModules} from "../stdlib/wire-targets.mjs";
 import {compressionSourceModules} from "../stdlib/compression-targets.mjs";
 import {pngDecodeSourceModules} from "../stdlib/png-decode-targets.mjs";
 import {rasterImageSourceModules} from "../stdlib/raster-image-targets.mjs";
-import {resolve} from "node:path";
-import {fileURLToPath} from "node:url";
 export const selfhostModules=Object.freeze([
   Object.freeze({source:"selfhost/types.gs",output:"generated/native-types.mjs"}),
   Object.freeze({source:"selfhost/linear.gs",output:"generated/native-linear.mjs"}),
   Object.freeze({source:"selfhost/lexical.gs",output:"generated/native-lexical.mjs"}),
+
+  Object.freeze({source:"selfhost/unicode.gs",output:"generated/native-unicode.mjs"}),
+  Object.freeze({source:"selfhost/unicode-nfc.gs",output:"generated/native-unicode-nfc.mjs"}),
+  Object.freeze({source:"selfhost/source-view.gs",output:"generated/native-source-view.mjs"}),
   Object.freeze({source:"selfhost/syntax.gs",output:"generated/native-syntax.mjs"}),
   Object.freeze({source:"selfhost/semantics.gs",output:"generated/native-semantics.mjs"}),
   Object.freeze({source:"selfhost/parser.gs",output:"generated/native-parser.mjs"}),
@@ -20,6 +25,8 @@ export const selfhostModules=Object.freeze([
   Object.freeze({source:"selfhost/optimization.gs",output:"generated/native-optimization.mjs"}),
   Object.freeze({source:"selfhost/elf.gs",output:"generated/native-elf.mjs"}),
   Object.freeze({source:"selfhost/elf-record.gs",output:"generated/native-elf-record.mjs"}),
+  Object.freeze({source:"selfhost/elf-command.gs",output:"generated/native-elf-command.mjs"}),
+  Object.freeze({source:"selfhost/elf-publication.gs",output:"generated/native-elf-publication.mjs"}),
   Object.freeze({source:"selfhost/parser-graph.gs",output:"generated/native-parser-graph.mjs"}),
   Object.freeze({source:"selfhost/frontend.gs",output:"generated/native-frontend.mjs",
     dependencies:Object.freeze(["selfhost/lexical.gs","selfhost/parser-graph.gs"])}),
@@ -30,6 +37,8 @@ export const selfhostModules=Object.freeze([
   Object.freeze({source:"selfhost/type-graph.gs",output:"generated/native-type-graph.mjs",
     dependencies:Object.freeze(["selfhost/types.gs"])}),
   Object.freeze({source:"selfhost/x86-codegen.gs",output:"generated/native-x86-codegen.mjs"}),
+  Object.freeze({source:"selfhost/x86-crypto.gs",output:"generated/native-x86-crypto.mjs"}),
+  Object.freeze({source:"selfhost/x86-vector.gs",output:"generated/native-x86-vector.mjs"}),
   Object.freeze({source:"selfhost/x86-control.gs",output:"generated/native-x86-control.mjs",
     dependencies:Object.freeze(["selfhost/x86-codegen.gs"])}),
   Object.freeze({source:"selfhost/source-arithmetic.gs",output:"generated/native-source-arithmetic.mjs",
@@ -42,7 +51,52 @@ export const selfhostModules=Object.freeze([
 // Their physical layout and compiled bytes depend on the selected entry.
 export const integerArenaModule=Object.freeze({source:"selfhost/integer-limbs.gs",
   dependencies:Object.freeze(["selfhost/x86-codegen.gs"])});
-const sourceModules=Object.freeze([...authenticationSourceModules,...rasterImageSourceModules,...pngDecodeSourceModules,...compressionSourceModules,...selfhostModules,integerArenaModule]);
+// Composable crypto modules are compiled on demand to the same record
+// target. Dependencies are registered once, not concatenated by callers.
+const cryptoSourceModules=Object.freeze([
+  Object.freeze({source:"selfhost/keccak.gs"}),
+  Object.freeze({source:"selfhost/mlkem-polynomial.gs"}),
+  Object.freeze({source:"selfhost/mldsa-polynomial.gs"}),
+  Object.freeze({source:"selfhost/pq-packed.gs",dependencies:Object.freeze(["selfhost/keccak.gs"])}),
+  Object.freeze({source:"selfhost/mlkem-protocol.gs",dependencies:Object.freeze(["selfhost/pq-packed.gs","selfhost/mlkem-polynomial.gs"])}),
+  Object.freeze({source:"selfhost/mldsa-protocol.gs",dependencies:Object.freeze(["selfhost/pq-packed.gs","selfhost/mldsa-polynomial.gs"])})
+]);
+export const mlkemProtocolModule=cryptoSourceModules.find(m=>m.source==="selfhost/mlkem-protocol.gs");
+export const mldsaProtocolModule=cryptoSourceModules.find(m=>m.source==="selfhost/mldsa-protocol.gs");
+export const storageOwnershipModule=Object.freeze({source:"selfhost/storage-ownership.gs",
+  dependencies:Object.freeze(["selfhost/storage.gs"])});
+export const nativeSourceCompilerModule=Object.freeze({source:"selfhost/compiler-input.gs",
+  dependencies:Object.freeze(["selfhost/source-link.gs","selfhost/utf8.gs","selfhost/elf-record.gs","selfhost/elf-scalar-link.gs"])});
+export const nativeSourceCommandModule=Object.freeze({source:"selfhost/compiler-command.gs",
+  dependencies:Object.freeze(["selfhost/compiler-input.gs","selfhost/elf-command.gs"])});
+// Native record bootstrap projections share the canonical source registry.
+export const nativeRecordBootstrapModules=Object.freeze([
+  Object.freeze({source:"selfhost/source-inventory-builder.gs",linuxEntry:"gs_source_inventory_build",
+    linuxOptions:Object.freeze({kind:"s32",zeroOwned:true,
+      entryDomains:{n:[1,131072],ordinal:[-1,255]}})}),
+  Object.freeze({source:"selfhost/source-inventory-resolver.gs",linuxEntry:"gs_source_inventory_typed",
+    linuxOptions:Object.freeze({kind:"s32",zeroOwned:true,
+      entryDomains:{owner:[1,262144],loanA:[0,131072],loanB:[0,131072]}})}),
+  Object.freeze({source:"selfhost/record-projector.gs",linuxEntry:"gs_lower_owned_layout_source",
+    linuxOptions:Object.freeze({kind:"s32",zeroOwned:true})}),
+  Object.freeze({source:"selfhost/record-emitter.gs",schema:"gs-code/native-v1",
+    linuxEntry:"gs_lower_record_ops_native",linuxOptions:Object.freeze({kind:"s32",zeroOwned:true})}),
+  Object.freeze({source:"selfhost/record-elf-linker.gs",linuxEntry:"gs_link_record_elf",
+    linuxOptions:Object.freeze({kind:"s32",zeroOwned:true})}),
+  Object.freeze({source:"selfhost/record-instruction-atlas.gs",tableEntry:"gs_record_instruction_atlas"})
+]);
+export const nativeHttpResponseModule=Object.freeze({source:"stdlib/http-response.gs",
+  dependencies:Object.freeze(["stdlib/http.gs"])});
+export const nativeHttpServerModule=Object.freeze({source:"stdlib/http-server.gs",
+  dependencies:Object.freeze([nativeHttpResponseModule.source])});
+const sourceModules=Object.freeze([...authenticationSourceModules,nativeHttpResponseModule,nativeHttpServerModule,...rasterImageSourceModules,...pngDecodeSourceModules,...compressionSourceModules,...wireSourceModules,...selfhostModules,integerArenaModule,...cryptoSourceModules,storageOwnershipModule,nativeSourceCompilerModule,nativeSourceCommandModule,...nativeRecordBootstrapModules,
+  Object.freeze({source:"selfhost/source-dictionary.gs"}),Object.freeze({source:"selfhost/word-polynomial.gs"}),
+  Object.freeze({source:"selfhost/utf8.gs"}),
+  Object.freeze({source:"selfhost/json.gs",dependencies:Object.freeze(["selfhost/utf8.gs"])}),
+  Object.freeze({source:"selfhost/json-query.gs",dependencies:Object.freeze(["selfhost/json.gs"])}),
+  Object.freeze({source:"selfhost/json-integer.gs",dependencies:Object.freeze(["selfhost/json.gs","selfhost/integer-limbs.gs"])}),
+  Object.freeze({source:"selfhost/elf-scalar-check.gs"}),
+  Object.freeze({source:"selfhost/elf-scalar-link.gs",dependencies:["selfhost/elf.gs","selfhost/elf-scalar-check.gs"]})]);
 
 // Dependency closure is source identity, not a generated copy of GS code.
 // Resolve each registered module exactly once in dependency order.
@@ -65,9 +119,11 @@ export function selfhostSourcePaths(target,registry=sourceModules){
 function readSelfhostModules(target,root,registry){
   return selfhostSourcePaths(target,registry).map(path=>({path,source:readFileSync(new URL(path,root),"utf8")}));
 }
-// Import the compiler's registered bootstrap modules into one program.
+// The complete compiler project includes both command transports and their
+// transitive source dependencies, even when a module has no JavaScript seed.
+export const selfhostProjectTargets=Object.freeze([...selfhostModules,nativeSourceCompilerModule,nativeSourceCommandModule,...nativeRecordBootstrapModules]);
 export function readSelfhostProjectModules(root=new URL("../",import.meta.url)){
-  return readSelfhostModules(selfhostModules,root,sourceModules);
+  return readSelfhostModules(selfhostProjectTargets,root,sourceModules);
 }
 export function readSelfhostSource(target,root=new URL("../",import.meta.url),registry=sourceModules){
   return readSelfhostModules(target,root,registry).map(module=>module.source).join("\n");

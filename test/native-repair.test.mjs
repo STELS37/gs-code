@@ -1,11 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {createNativeEditSession} from "../src/native-edit-session.mjs";
-import {compileNative,runNativeProgram,nativeIntegerResultBound,evaluateNative} from "../src/native-language.mjs";
+import {discoverNativeRepairs,compactNativeRepairExpression} from "../src/native-repair.mjs";
+import {compileNativeTask} from "../src/native-proof.mjs";
+import {compileNative,runNativeProgram,nativeIntegerResultBound,evaluateNative,validateNativeProgram} from "../src/native-language.mjs";
 import {renderNativeDeclaration} from "../src/native-source.mjs";
 import {emitNativeModule} from "../src/native-codegen.mjs";
 import {encodeNativeExpressionGraph,nativeExpressionGraphStats} from "../src/native-expression-graph.mjs";
-import {Client} from "@modelcontextprotocol/client";
+import {Client} from "../src/zero-dep-mcp-client.mjs";
 import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
 import {fileURLToPath} from "node:url";
 import {mkdtempSync,writeFileSync,rmSync} from "node:fs";
@@ -16,6 +18,33 @@ const lit=value=>({op:"literal",value}),v=name=>({op:"var",name}),op=(op,...args
 const after=v("after.result"),before=v("before.result"),x=v("arg.x"),y=v("arg.y");
 const goal=(name,expr,when)=>({function:name,ensures:[op("eq",after,expr)],...(when?{when}:{})});
 const request=(s,goals,options={})=>s.repair({expectedRevision:0,goals,...options});
+
+test("target-bound guarded observations construct a verified piecewise implementation in the ordinary revision",async()=>{
+  const baseline="fn choose(x:int)->int ensures result>=0 = 0;";
+  const s=await createNativeEditSession({source:baseline});
+  const goals=[{function:"choose",when:"x<0",result:"-x"},{function:"choose",when:"x>=0",result:"x"}];
+  try{
+    const r=await request(s,goals,{maxCandidates:1,brief:true});
+    assert.equal(r.status,"solution");
+    assert.equal(r.candidatesTried,1);
+    assert.equal(r.preview.status,"proven");
+    assert.equal(r.preview.taskGoals.status,"proven");
+    assert.equal(r.preview.behaviorImpact.unexpectedChanges,0);
+    const accepted=await s.accept({expectedRevision:0,id:r.preview.id});
+    assert.equal(accepted.revision,1);
+    const {program}=await s.export({expectedRevision:1});
+    for(const x of [-(2n**64n),-1n,0n,1n,2n**64n])
+      assert.equal(runNativeProgram(program,"choose",{x}),x<0n?-x:x);
+  }finally{await s.close();}
+  const conflicting=await createNativeEditSession({source:baseline});
+  try{
+    const r=await request(conflicting,[{function:"choose",when:"x>=0",result:"x"},
+      {function:"choose",when:"x>0",result:"x+1"}],{brief:true});
+    assert.notEqual(r.status,"solution");
+    assert.equal((await conflicting.status({limit:0})).revision,0);
+  }finally{await conflicting.close();}
+});
+
 const source="fn f(x:int) -> int ensures result >= x = x + 0; fn g(x:int) -> int ensures result >= x = f(x); fn stable(x:int) -> int ensures result == 0 = f(x) - f(x);";
 
 test("automatic repair localizes a shared dependency and skips unrelated declarations",async()=>{
@@ -134,7 +163,7 @@ test("standard MCP discovers a repair without a node path and returns a normal p
 test("single-site repair searches the intersection of failing goal dependencies, not their union",async()=>{
   const s=await createNativeEditSession({source:"fn f(x:int) -> int ensures true = x + 0; fn g(x:int) -> int ensures true = x + 0;"});
   try{
-    const result=await request(s,[goal("f",op("add",x,lit(2))),goal("g",op("add",x,lit(2)))]);
+    const result=await request(s,[goal("f",op("add",x,lit(2))),goal("g",op("add",x,lit(2)))],{maxSites:1});
     assert.equal(result.status,"no-solution-in-search-space");
     assert.equal(result.reachableFunctions,2);
     assert.equal(result.eligibleFunctions,0);
@@ -184,6 +213,88 @@ test("joint constructive relations solve distinct functions under the existing s
     await s.accept({expectedRevision:0,id:result.preview.id});
     assert.equal((await s.run({expectedRevision:1,function:"f",arguments:{x:10,h:4}})).value,"4");
     assert.equal((await s.run({expectedRevision:1,function:"g",arguments:{x:10,h:4}})).value,"6");
+  }finally{await s.close();}
+});
+
+test("one call-DAG propagation agrees with independent per-goal reachability",()=>{
+  let seed=395801;
+  const next=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed;};
+  for(let trial=0;trial<12;trial++){
+    const adjacency=new Map(),lines=[];
+    for(let i=0;i<64;i++){
+      const name="f"+i,children=i?[...new Set(Array.from({length:1+next()%4},()=>"f"+(next()%i)))]:[];
+      adjacency.set(name,children);
+      lines.push("fn "+name+"(x:int)->int=x+"+(i+1)+children.map(child=>"+"+child+"(x)").join("")+";");
+    }
+    const program=compileNative(lines.join("\n"));
+    const roots=[...new Set(Array.from({length:1+next()%10},()=>"f"+(next()%64)))];
+    const task=compileNativeTask(program,roots.map(name=>name+"=x"));
+    // Independent BFS reference: keep an exact distance map per root.
+    const distances=roots.map(root=>{
+      const seen=new Map([[root,0]]),queue=[root];
+      for(let i=0;i<queue.length;i++)for(const child of adjacency.get(queue[i]))
+        if(!seen.has(child)){seen.set(child,seen.get(queue[i])+1);queue.push(child);}
+      return seen;
+    });
+    const union=new Set(distances.flatMap(d=>[...d.keys()]));
+    const common=[...union].filter(name=>distances.every(d=>d.has(name))).sort((a,b)=>
+      Math.min(...distances.map(d=>d.get(a)))-Math.min(...distances.map(d=>d.get(b)))||a.localeCompare(b));
+    const discovery=discoverNativeRepairs(program,task,{goals:roots.map(name=>({function:name,status:"failed"}))});
+    assert.equal(discovery.reachableFunctions,union.size);
+    assert.equal(discovery.eligibleFunctions,common.length);
+    const actual=[...new Set([...discovery.candidates()].filter(c=>c.kind==="literal").map(c=>c.target.function))];
+    assert.deepEqual(actual,common);
+  }
+});
+
+test("component construction infers a shared dependency frontier without an explicit multi-site budget",async()=>{
+  const source=[
+    "fn fee(x:int)->int requires x>=0 ensures result>=x = x+10;",
+    "fn display(x:int)->int requires x>=0 ensures result>=x = fee(x);",
+    "fn invoice(x:int)->int requires x>=0 ensures result>=x = display(x+1);",
+    "fn tax(x:int)->int requires x>=0 ensures result>=x = x+20;",
+    "fn total(x:int)->int requires x>=0 ensures result>=x = tax(x*2);",
+    "fn stable(x:int)->int requires x>=0 ensures result==0 = fee(x)-display(x);"
+  ].join("\n");
+  const baseline=compileNative(source);
+  const s=await createNativeEditSession({program:baseline});
+  try{
+    const goals=["fee=>before.result-3","tax=>before.result-5"];
+    const r=await request(s,goals,{maxCandidates:1,reuseResearch:false});
+    assert.equal(r.status,"solution",JSON.stringify(r));
+    assert.equal(r.candidatesTried,1);
+    assert.equal(r.candidateSites,0);
+    assert.equal(r.maxSites,1);
+    assert.equal(r.constructiveSites,5);
+    assert.deepEqual(r.operations.map(op=>op.target.function).sort(),["fee","tax"]);
+    assert.equal(r.preview.taskGoals.status,"proven");
+    assert.equal(r.preview.behaviorImpact.unexpectedChanges,0);
+    await s.accept({expectedRevision:0,id:r.preview.id});
+    const {program}=await s.export({expectedRevision:1});
+    for(const name of ["display","invoice","total","stable"])
+      assert.deepEqual(program.functions.find(f=>f.name===name),baseline.functions.find(f=>f.name===name));
+    for(const x of [0n,1n,100n,2n**130n])for(const [name,want] of [
+      ["fee",x+7n],["display",x+7n],["invoice",x+8n],["tax",x+15n],["total",x*2n+15n],["stable",0n]
+    ])assert.equal(runNativeProgram(program,name,{x}),want);
+  }finally{await s.close();}
+});
+
+test("component construction does not assume that reachability proves independent caller obligations",async()=>{
+  const s=await createNativeEditSession({source:[
+    "fn rate(x:int)->int=x+1;",
+    "fn cost(x:int)->int=rate(x)+10;",
+    "fn fee(x:int)->int=x+20;",
+    ...Array.from({length:12},(_,i)=>"fn view"+i+"(x:int)->int=rate(x);")
+  ].join("\n")});
+  try{
+    const r=await request(s,["rate=>x+2","cost=x+100","fee=x+25"],{maxCandidates:2,reuseResearch:false});
+    assert.equal(r.status,"solution",JSON.stringify(r));
+    assert.equal(r.candidatesTried,2);
+    assert.equal(r.attempts[0].status,"sample-rejected");
+    assert.deepEqual(r.operations.map(op=>op.target.function).sort(),["cost","fee","rate"]);
+    assert.equal(r.preview.behaviorImpact.changed,15);
+    assert.equal(r.preview.behaviorImpact.unexpectedChanges,0);
+    assert.equal(r.preview.taskGoals.status,"proven");
   }finally{await s.close();}
 });
 
@@ -739,4 +850,211 @@ test("component goals synthesize guarded product edits and keep independent coor
       assert.deepEqual((await coupled.run({expectedRevision:1,function:"pair",arguments:{x:9,y:14}})).value,["5","4"]);
     }finally{await coupled.close();}
   }
+});
+
+test("declared contract restoration derives its own goals and preserves every compliant input",async()=>{
+  for(const schema of ["gs-code/native-v0","gs-code/native-v1"]){
+    const program=compileNative("fn f(x:int)->int ensures result>=0=x;",{schema});
+    const s=await createNativeEditSession({program,solver:"native"});
+    try{
+      const r=await s.repair({expectedRevision:0,maxCandidates:1,reuseResearch:false});
+      assert.equal(r.status,"solution");
+      assert.equal(r.contractRepair.derivedGoals,2);
+      assert.deepEqual(r.contractRepair.targets.map(t=>t.function),["f"]);
+      assert.equal(r.preview.status,"proven");
+      assert.equal(r.preview.taskGoals.status,"proven");
+      assert.equal(r.candidatesTried,1);
+      assert.equal(r.externalChecked,0);
+      assert.equal((await s.status({limit:0})).revision,0);
+      await s.accept({expectedRevision:0,id:r.preview.id});
+      const {program:exported}=await s.export({expectedRevision:1}),fixed=validateNativeProgram(exported);
+      const stats=nativeExpressionGraphStats(encodeNativeExpressionGraph([fixed.functions[0].body]));
+      assert.ok(stats.nodes<=6,JSON.stringify(stats));
+      for(const x of [-(2n**100n),-1n,0n,1n,2n**100n])
+        assert.equal(runNativeProgram(fixed,"f",{x}),x<0n?0n:x);
+      const again=await s.repair({expectedRevision:1});
+      assert.equal(again.status,"already-achieved");
+      assert.equal(again.candidatesTried,0);
+    }finally{await s.close();}
+  }
+});
+
+test("contract restoration localizes the edit and proves inherited behavior and independent guarantees",async()=>{
+  const source="fn f(x:int)->int ensures result>=x ensures result<=x+1=x+2; "+
+    "fn g(x:int)->int ensures result>=x=f(x); fn stable(x:int)->int ensures result==0=f(x)-f(x); "+
+    "fn unrelated(x:int)->int ensures result==x=x;";
+  const s=await createNativeEditSession({source,solver:"native"});
+  try{
+    const r=await s.repair({expectedRevision:0,maxCandidates:16,reuseResearch:false});
+    assert.equal(r.status,"solution");
+    assert.deepEqual(r.contractRepair.targets.map(t=>t.function),["f"]);
+    assert.deepEqual(new Set(r.contractRepair.scope),new Set(["f","g","stable"]));
+    assert.equal(r.contractRepair.targets[0].establishedProperties,1);
+    assert.deepEqual(r.preview.editedFunctions,["f"]);
+    assert.deepEqual(r.operation.target.path,[]);
+    assert.equal(r.operation.expression.op,"var");
+    assert.equal(r.compaction[0].beforeNodes,3);
+    assert.equal(r.compaction[0].afterNodes,1);
+    assert.equal(r.candidatesTried,1);
+    assert.equal(r.preview.status,"proven");
+    assert.equal(r.preview.behaviorImpact.unexpectedChanges,0);
+    const byName=new Map(r.preview.behaviorImpact.functions.map(f=>[f.name,f]));
+    assert.equal(byName.get("g").status,"changed");
+    assert.equal(byName.get("stable").status,"preserved");
+    // The impact report may omit identical execution identities.
+    assert.equal(byName.get("unrelated")?.status??"preserved","preserved");
+    await s.accept({expectedRevision:0,id:r.preview.id});
+    const {program:exported}=await s.export({expectedRevision:1});
+    const before=compileNative(source),after=validateNativeProgram(exported);
+    assert.equal(before.functions[3].semanticHash,after.functions[3].semanticHash);
+    const value=BigInt((await s.run({expectedRevision:1,function:"g",arguments:{x:17}})).value);
+    assert.ok(value>=17n&&value<=18n);
+  }finally{await s.close();}
+  const strict=await createNativeEditSession({source,solver:"native"});
+  try{
+    const r=await strict.repair({expectedRevision:0,intendedChanges:["f"],maxCandidates:16,reuseResearch:false});
+    assert.notEqual(r.status,"solution");
+    assert.equal((await strict.status({limit:0})).revision,0);
+  }finally{await strict.close();}
+});
+
+test("contract restoration repairs lazy partial calls and never evaluates an invalid old result",async()=>{
+  const source="fn f(x:int)->int requires x>=0 ensures result==x=x; "+
+    "fn g(x:int)->int ensures result>=0=x<0?f(-x):f(x-2);";
+  const s=await createNativeEditSession({source,solver:"native"});
+  try{
+    const r=await s.repair({expectedRevision:0,maxCandidates:8,reuseResearch:false});
+    assert.equal(r.status,"solution",JSON.stringify(r.attempts));
+    assert.deepEqual(r.preview.editedFunctions,["g"]);
+    assert.equal(r.contractRepair.targets[0].failure,"call-precondition");
+    assert.equal(r.preview.taskGoals.status,"proven");
+    assert.equal(r.externalChecked,0);
+    await s.accept({expectedRevision:0,id:r.preview.id});
+    const {program}=await s.export({expectedRevision:1});
+    for(const x of [-100n,-1n,2n,9n])
+      assert.equal(runNativeProgram(program,"g",{x}),x<0n?-x:x-2n);
+    for(const x of [0n,1n])assert.ok(runNativeProgram(program,"g",{x})>=0n);
+  }finally{await s.close();}
+  const empty=await createNativeEditSession({source:"fn f(x:int)->int requires x>=0 ensures result==x=x; fn g(x:int)->int ensures result>=0=f(-1);",solver:"native"});
+  try{
+    const r=await empty.repair({expectedRevision:0,maxCandidates:4,reuseResearch:false});
+    assert.equal(r.status,"solution");
+    assert.equal(r.contractRepair.derivedGoals,1);
+    assert.equal(r.contractRepair.targets[0].preservation.status,"vacuous");
+    assert.ok(r.contractRepair.targets[0].preservation.obligationHash);
+    assert.equal(r.preview.status,"proven");
+  }finally{await empty.close();}
+});
+
+test("declared contract restoration uses product projection and the existing joint repair frontier",async()=>{
+  const cases=[
+    ["fn pair(x:int)->ints ensures ints_len(result)==2 ensures ints_get(result,0,0)>=0 ensures ints_get(result,1,0)==x=ints(x,x);",
+      [["pair",-7,["0","-7"]],["pair",8,["8","8"]]]],
+    ["fn item(x:int)->record(balance:int,label:text) ensures result.balance>=0 ensures result.label==\"ok\"=record(balance:x,label:\"ok\");",
+      [["item",-7,{balance:"0",label:"ok"}],["item",8,{balance:"8",label:"ok"}]]],
+    ["fn f(x:int)->int ensures result>=0=x; fn g(x:int)->int ensures result<=0=x;",
+      [["f",-7,"0"],["f",8,"8"],["g",-7,"-7"],["g",8,"0"]]]
+  ];
+  for(const [source,examples] of cases){
+    const s=await createNativeEditSession({source,solver:"native"});
+    try{
+      const r=await s.repair({expectedRevision:0,maxCandidates:8,reuseResearch:false});
+      assert.equal(r.status,"solution",JSON.stringify(r.attempts));
+      assert.equal(r.preview.status,"proven");
+      assert.equal(r.preview.taskGoals.status,"proven");
+      await s.accept({expectedRevision:0,id:r.preview.id});
+      for(const [name,x,value] of examples)
+        assert.deepEqual((await s.run({expectedRevision:1,function:name,arguments:{x}})).value,value);
+    }finally{await s.close();}
+  }
+});
+
+test("automatic contract restoration does not invent a solution for contradictory or unreachable specifications",async()=>{
+  const cases=[
+    ["fn f(x:int)->int ensures result>=x+1 ensures result<=x=x;","failed"],
+    ["fn f(x:int)->int requires x<0 && x>=0 ensures result==x=x;","unreachable"],
+    ["fn f(x:int,y:int)->int requires x*y>=0 ensures result>=0=x*y;","unknown"]
+  ];
+  for(const [source,expected] of cases){
+    const s=await createNativeEditSession({source,solver:"native"});
+    try{
+      const r=await s.repair({expectedRevision:0,maxCandidates:8,reuseResearch:false});
+      assert.notEqual(r.status,"solution");
+      if(expected!=="failed"){
+        assert.equal(r.status,"not-established");
+        assert.equal(r.contractRepair.unresolved[0].status,expected);
+        assert.equal(r.candidatesTried,0);
+      }
+      const status=await s.status({limit:0});
+      assert.equal(status.revision,0);
+      assert.equal(status.pending.length,0);
+    }finally{await s.close();}
+  }
+});
+
+test("standard MCP restores declared contracts without an authored task",async t=>{
+  const dir=mkdtempSync(path.join(tmpdir(),"gs-contract-repair-mcp-"));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const file=path.join(dir,"input.gs");
+  writeFileSync(file,"fn f(x:int)->int ensures result>=0=x;");
+  const client=new Client({name:"contract-repair-test",version:"1.0.0"});
+  const call=async(name,args)=>{
+    const r=await client.callTool({name,arguments:args});
+    assert.notEqual(r.isError,true,JSON.stringify(r));return r.structuredContent;
+  };
+  try{
+    const entry=fileURLToPath(new URL("../src/mcp-stdio.mjs",import.meta.url));
+    await client.connect(new StdioClientTransport({command:process.execPath,args:[entry,"--native",file,"--proof-cache",path.join(dir,"proof")]}));
+    const r=await call("gs_native_repair",{expectedRevision:0,maxCandidates:1,reuseResearch:false,brief:true});
+    assert.equal(r.status,"solution");assert.equal(r.contractRepair.derivedGoals,2);
+    assert.equal(r.preview.status,"proven");
+    assert.equal((await call("gs_native_status",{limit:0})).revision,0);
+    await call("gs_native_accept",{expectedRevision:0,id:r.preview.id});
+    assert.equal((await call("gs_native_run",{expectedRevision:1,function:"f",arguments:{x:-8}})).value,"0");
+    assert.equal((await call("gs_native_repair",{expectedRevision:1})).status,"already-achieved");
+  }finally{await client.close();}
+});
+
+test("repair compaction shares the exact arithmetic planner and collapses repeated lazy decisions",()=>{
+  const p=compileNative("fn f(x:int)->int=(x+0)==x?((x+1)-(x+1)):x;");
+  const root=p.functions[0].body,compact=compactNativeRepairExpression(root);
+  assert.equal(compact.changed,true);
+  assert.deepEqual(compact.root,{op:"literal",type:"int",value:"0"});
+  assert.equal(compact.after.nodes,1);
+  assert.ok(compact.before.nodes>compact.after.nodes);
+});
+
+test("source compaction never erases a partial call or evaluates an unreachable branch",()=>{
+  const source="fn f(x:int)->int requires x>=0=x; "+
+    "fn g(x:int)->int=(f(x)>=0)?(f(x)>=0?x+0:1):0; "+
+    "fn h(x:int)->int=(f(x)>=0)?1:1; "+
+    "fn k(x:int)->int=true?x:f(-1); "+
+    "fn j(x:int)->bool=f(x)>=0 && false;";
+  const program=compileNative(source);
+  const functions=new Map(program.functions.map(f=>[f.name,f]));
+  const evaluate=(root,x)=>evaluateNative(root,new Map([["x",x]]),functions);
+  for(const fn of program.functions.slice(1)){
+    const compact=compactNativeRepairExpression(fn.body);
+    if(fn.name==="g"||fn.name==="k")assert.ok(compact.changed,fn.name);
+    if(fn.name==="h"||fn.name==="j")assert.equal(compact.changed,false,fn.name);
+    for(const x of [0n,1n,100n])assert.equal(evaluate(compact.root,x),evaluate(fn.body,x));
+    if(fn.name==="k")assert.equal(evaluate(compact.root,-1n),-1n);
+    else{
+      assert.throws(()=>evaluate(fn.body,-1n));
+      assert.throws(()=>evaluate(compact.root,-1n));
+    }
+  }
+});
+
+test("repair compaction works on shared computation graphs without expanding their occurrences",()=>{
+  const depth=36,body="let q0=x+0 in "+Array.from({length:depth},(_,i)=>
+    "let q"+(i+1)+"=q"+i+"+q"+i+" in ").join("")+"q"+depth;
+  const p=compileNative("fn f(x:int)->int="+body+";",{schema:"gs-code/native-v1"});
+  const root=p.functions[0].body,compact=compactNativeRepairExpression(root);
+  assert.ok(compact.before.expandedNodes>100000000000);
+  assert.equal(compact.changed,true);
+  assert.ok(compact.after.nodes<=5,JSON.stringify(compact.after));
+  for(const x of [-7n,0n,2n**80n])
+    assert.equal(evaluateNative(compact.root,new Map([["x",x]])),x*(1n<<36n));
+  assert.equal(compactNativeRepairExpression(root,{maxNodes:4}).changed,false);
 });

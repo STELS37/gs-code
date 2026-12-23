@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import {spawn,execFile} from "node:child_process";
 import {promisify} from "node:util";
 import {once} from "node:events";
-import {cpSync,existsSync,mkdtempSync,readFileSync,writeFileSync,rmSync} from "node:fs";
+import {cpSync,existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,writeFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
-import ts from "typescript";
+import {transpileTsToCjs} from "../../src/zero-dep-ts-cjs.mjs";
 import {analyze} from "../../src/graph.mjs";
 import {compare} from "../../src/change.mjs";
 import {verifyBehavior} from "../../src/behavior.mjs";
@@ -20,14 +20,19 @@ const oracle={schema:"gs-code/oracle-v1",scenarios:[
   {id:"display-balance",before:{kind:"return",value:"70"}}
 ]};
 function compile(root,out) {
-  const config=path.join(root,"tsconfig.json"),raw=ts.readConfigFile(config,ts.sys.readFile);
-  if(raw.error)throw new Error("Cannot read fixture compiler configuration");
-  const parsed=ts.parseJsonConfigFileContent(raw.config,ts.sys,root);
-  const program=ts.createProgram(parsed.fileNames,{...parsed.options,noEmit:false,
-    module:ts.ModuleKind.CommonJS,moduleResolution:ts.ModuleResolutionKind.Node10,
-    rootDir:root,outDir:out,verbatimModuleSyntax:false});
-  const errors=[...parsed.errors,...ts.getPreEmitDiagnostics(program)].filter(d=>d.category===ts.DiagnosticCategory.Error);
-  if(errors.length||program.emit().emitSkipped)throw new Error("HTTP fixture compilation failed");
+  function emitDir(srcDir, outDir) {
+    for(const e of readdirSync(srcDir,{withFileTypes:true})) {
+      if(e.name==="node_modules"||e.name.startsWith(".")) continue;
+      const s=path.join(srcDir,e.name), d=path.join(outDir,e.name);
+      if(e.isDirectory()) emitDir(s,d);
+      else if(e.name.endsWith(".ts")&&!e.name.endsWith(".d.ts")) {
+        mkdirSync(outDir,{recursive:true});
+        const {outputText}=transpileTsToCjs(readFileSync(s,"utf8"),{fileName:path.relative(root,s)});
+        writeFileSync(d.replace(/\.ts$/,".js"),outputText);
+      }
+    }
+  }
+  emitDir(root,out);
 }
 async function observe(root) {
   const manifest=path.join(root,"gs-code.json"),graph=analyze(manifest);

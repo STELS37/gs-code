@@ -33,52 +33,70 @@ function fingerprint(kind,fragment){
 // Bounded source cache for replay, export or publication. The resident
 // dictionary holds locations and fingerprints, never all historical bodies.
 export function createMemoryReplayCache(maxBytes=2*1024*1024){
-  const entries=new Map();let used=0,loaded=0,hits=0,programReads=0,programCacheHits=0;
-  let programPageReads=0,programPageHits=0,programPageStoredBytes=0,programPageRawBytes=0;
-  function remember(sequence,payload,knownSize){
+  if(!Number.isSafeInteger(maxBytes)||maxBytes<0)throw new Error("Invalid replay cache capacity");
+  const entries=new Map();let used=0;
+  const counters={sourceReads:0,sourceCacheHits:0,programReads:0,programCacheHits:0,
+    programPageReads:0,programPageHits:0,programPageStoredBytes:0,programPageRawBytes:0,
+    programSourceInvalidations:0};
+  function drop(key){
+    const entry=entries.get(key);
+    if(entry){used-=entry.size;entries.delete(key);}
+  }
+  function trim(target=maxBytes){
+    if(!Number.isSafeInteger(target)||target<0)throw new Error("Invalid replay cache capacity");
+    while(used>target&&entries.size)drop(entries.keys().next().value);
+    return used;
+  }
+  function lookup(key,sourceIdentity){
+    const cached=entries.get(key);
+    if(!cached)return undefined;
+    // Undefined is a real lifetime too: a query without a source fence may
+    // not silently consume an entry admitted under a different source.
+    if(cached.sourceIdentity!==sourceIdentity){
+      drop(key);counters.programSourceInvalidations++;return undefined;
+    }
+    entries.delete(key);entries.set(key,cached);return cached;
+  }
+  function remember(sequence,payload,knownSize,sourceIdentity){
     if(entries.has(sequence))return;
     const size=knownSize??bytes(payload);
+    if(!Number.isSafeInteger(size)||size<1)throw new Error("Invalid replay cache entry size");
     if(size>maxBytes)return;
-    while(used+size>maxBytes&&entries.size){
-      const first=entries.keys().next().value;used-=entries.get(first).size;entries.delete(first);
-    }
-    entries.set(sequence,{payload,size});used+=size;
+    trim(maxBytes-size);entries.set(sequence,{payload,size,sourceIdentity});used+=size;
   }
-  function load(sequence,read,program=false){
-    const key=program?"program:"+sequence:sequence,cached=entries.get(key);
+  function load(sequence,read,program=false,sourceIdentity){
+    const key=program?"program:"+sequence:sequence,cached=lookup(key,sourceIdentity);
     if(cached){
-      entries.delete(key);entries.set(key,cached);
-      if(program)programCacheHits++;else hits++;
-      return cached.payload;
+      counters[program?"programCacheHits":"sourceCacheHits"]++;return cached.payload;
     }
     const entry=read(sequence);
     if(!entry||entry.revision!==sequence)fail("missing referenced "+(program?"program ":"")+"revision");
-    if(program)programReads++;else loaded++;
-    remember(key,entry.payload);return entry.payload;
+    counters[program?"programReads":"sourceReads"]++;
+    remember(key,entry.payload,undefined,sourceIdentity);return entry.payload;
   }
-  function loadProgramPage(revision,ordinal,read){
+  function loadProgramPage(revision,ordinal,read,sourceIdentity){
     const legacy="program-legacy:"+revision;
-    if(entries.has(legacy))return null;
-    const key="program-page:"+revision+":"+Math.floor(ordinal/nativeObjectPageSize),cached=entries.get(key);
-    if(cached){
-      entries.delete(key);entries.set(key,cached);programPageHits++;return cached.payload;
-    }
+    if(lookup(legacy,sourceIdentity))return null;
+    const key="program-page:"+revision+":"+Math.floor(ordinal/nativeObjectPageSize),cached=lookup(key,sourceIdentity);
+    if(cached){counters.programPageHits++;return cached.payload;}
     const page=read(ordinal);
-    if(!page){remember(legacy,null,1);return null;}
-    programPageReads++;programPageStoredBytes+=page.storedBytes;programPageRawBytes+=page.rawBytes;
-    remember(key,page,page.rawBytes);
-    return page;
+    if(!page){remember(legacy,null,1,sourceIdentity);return null;}
+    counters.programPageReads++;counters.programPageStoredBytes+=page.storedBytes;counters.programPageRawBytes+=page.rawBytes;
+    remember(key,page,page.rawBytes,sourceIdentity);return page;
+  }
+  function stats(since){
+    const delta=key=>counters[key]-(since?.[key]??0),program=counters.programReads||counters.programCacheHits,
+      pages=counters.programPageReads||counters.programPageHits;
+    return {sourceReads:delta("sourceReads"),sourceCacheHits:delta("sourceCacheHits"),cacheBytes:used,
+      ...(program?{programReads:delta("programReads"),programCacheHits:delta("programCacheHits")}:{}),
+      ...(pages?{programPageReads:delta("programPageReads"),programPageHits:delta("programPageHits"),
+        programPageStoredBytes:delta("programPageStoredBytes"),programPageRawBytes:delta("programPageRawBytes")}:{}),
+      ...(counters.programSourceInvalidations?{programSourceInvalidations:delta("programSourceInvalidations")}:{} )};
   }
   return {
-    remember,load,loadProgramPage,
-    loadProgram:(sequence,read)=>load(sequence,read,true),
-    stats:()=>({sourceReads:loaded,sourceCacheHits:hits,cacheBytes:used,
-      ...(programReads||programCacheHits?{programReads,programCacheHits}:{}),
-      ...(programPageReads||programPageHits?{programPageReads,programPageHits,programPageStoredBytes,programPageRawBytes}:{})}),
-    clear(){
-      entries.clear();used=loaded=hits=programReads=programCacheHits=0;
-      programPageReads=programPageHits=programPageStoredBytes=programPageRawBytes=0;
-    }
+    remember,load,loadProgramPage,trim,stats,
+    loadProgram:(sequence,read,sourceIdentity)=>load(sequence,read,true,sourceIdentity),
+    clear(){entries.clear();used=0;for(const key of Object.keys(counters))counters[key]=0;}
   };
 }
 export function createNativeMemoryFragments({deduplicateExpressions=true,preferPackedSize=false,programObjects,shareProgramExpressions=true}={}){

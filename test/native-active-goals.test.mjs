@@ -4,7 +4,7 @@ import {mkdtempSync,rmSync} from "node:fs";
 import path from "node:path";
 import {tmpdir} from "node:os";
 import {fileURLToPath} from "node:url";
-import {Client} from "@modelcontextprotocol/client";
+import {Client} from "../src/zero-dep-mcp-client.mjs";
 import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
 import {openNativeStore,migrateNativeStore} from "../src/native-store.mjs";
@@ -63,7 +63,8 @@ test("explicit active goals reuse unchanged execution identities and check trans
       {op:"sub",args:[{op:"var",name:"x"},{op:"var",name:"x"}]}]},2);
     const recheck=await a.integrate({handoffId:equivalent.handoffId});
     assert.equal(recheck.status,"merged",JSON.stringify(recheck));
-    assert.equal(recheck.activeGoals.checked,1);assert.equal(recheck.activeGoals.status,"proven");
+    assert.equal(recheck.activeGoals.checked,0);assert.equal(recheck.activeGoals.status,"proven");
+    assert.equal(recheck.activeGoals.semanticReused,1);assert.equal(recheck.activeGoals.proofObligations,0);
     assert.equal((await a.activeGoals({})).items[0].verifiedRevision,3);
   }finally{await a.close();}
   const reopened=await f.open();
@@ -162,7 +163,8 @@ test("many active tasks share a compact lifecycle: one changed execution recheck
     const equivalent=await edit(a,"f0",{op:"sub",args:[{op:"var",name:"x"},{op:"var",name:"x"}]},1);
     const result=await a.integrate({handoffId:equivalent.handoffId});
     assert.equal(result.status,"merged",JSON.stringify(result));
-    assert.equal(result.activeGoals.checked,1);assert.equal(result.activeGoals.reused,count-1);
+    assert.equal(result.activeGoals.checked,0);assert.equal(result.activeGoals.reused,count);
+    assert.equal(result.activeGoals.semanticReused,1);assert.equal(result.activeGoals.proofObligations,0);
     assert.equal(result.activeGoals.selection.selectedTasks,1);assert.equal(result.activeGoals.selection.edgesVisited,1);
     assert.equal((await a.activeGoals({limit:0})).total,count);
     const verified=openNativeStore(f.storePath);
@@ -214,7 +216,10 @@ test("shared execution groups skip unchanged tasks and select overlapping multi-
       {op:"sub",args:[{op:"var",name:"x"},{op:"var",name:"x"}]}]},2);
     const rechecked=await a.integrate({handoffId:equivalent.handoffId,goalChanges:{retire:[multi[0]]}});
     assert.equal(rechecked.status,"merged",JSON.stringify(rechecked));
-    assert.equal(rechecked.activeGoals.checked,count*3-1);
+    assert.equal(rechecked.activeGoals.checked,0);
+    assert.equal(rechecked.activeGoals.semanticReused,count*3-1);
+    assert.equal(rechecked.activeGoals.reused,count*3-1);
+    assert.equal(rechecked.activeGoals.proofObligations,0);
     assert.equal(rechecked.activeGoals.selection.selectedTasks,count*3-1);
     assert.equal(rechecked.activeGoals.selection.edgesVisited,count*4);
     const after=openNativeStore(f.storePath);

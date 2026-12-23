@@ -52,6 +52,22 @@ export function nativeSequenceObservation(read){
   }
 }
 
+// Exact update equations for total immutable sequence operands. Callers must
+// establish totality before using these to erase an overwritten computation.
+// Both laws include negative and out-of-range coordinates; get's fallback is
+// irrelevant only because an out-of-range set leaves the sequence unchanged.
+// This is a symbolic semantic law, not a runtime source optimization.
+export function nativeSequenceUpdate(update,identity){
+  if(update.op!=="ints_set"&&update.op!=="seq_set")return;
+  const [base,index,value]=update.args,prefix=update.op==="ints_set"?"ints":"seq",
+    same=(a,b)=>a===b||identity(a)===identity(b);
+  // set(s,i,get(s,i,d)) = s, for arbitrary d and arbitrary valid element type.
+  if(value.op===prefix+"_get"&&same(value.args[0],base)&&same(value.args[1],index))return base;
+  // Only the final update at the same coordinate survives. Returning the
+  // existing IR shape lets ordinary normalization discover write-back next.
+  if(base.op===update.op&&same(base.args[1],index))return {...update,args:[base.args[0],index,value]};
+}
+
 // Compare the exact observation equation modulo conjunction association,
 // ordering, duplicate terms, and the two spellings of an ordered or
 // symmetric comparison. Only total Boolean operands are admitted by the

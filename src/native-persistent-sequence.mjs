@@ -3,18 +3,60 @@
 // Roots are private capabilities. Existing GS integer-sequence semantics
 // and the flat external ABI do not depend on a particular tree shape.
 const BLOCK=128,THRESHOLD=1024,roots=new WeakMap(),typedStorage=new WeakSet(),encoded=new WeakMap(),decoded=new WeakMap(),encodedLeaves=new WeakMap();
+const PACKED_THRESHOLD=32,SAFE=9007199254740991n,S32_MIN=-2147483648n,S32_MAX=2147483647n;
+const packedLeaves=new WeakMap(),lazyWordSources=new WeakMap();
+const wideBytes=v=>24+Math.ceil((v<0n?-v:v).toString(2).length/8);
+const packedInfo=(values,bytes,wide=0)=>({packedBytes:wide?0:bytes,wideCells:wide,packedCells:values.length-wide,
+  estimatedBytes:96+bytes,leaves:1,nodes:1});
+function leafAt(node,index){
+  const source=lazyWordSources.get(node);
+  if(source?.at){
+    const value=source.at(index);
+    if(typeof value!=="bigint")fail("invalid lazy integer");
+    return value;
+  }
+  const packed=node.packed&&packedLeaves.get(node);
+  return packed?typeof packed[index]==="number"?BigInt(packed[index]):packed[index]:node.values[index];
+}
+function leafArray(node){
+  const packed=packedLeaves.get(node);
+  return packed?Array.from(packed,BigInt):node.values;
+}
 const fail=m=>{throw new Error("GS persistent sequence: "+m);};
 const length=n=>n?.length??0,height=n=>n?.height??0;
-function leaf(values,metrics){
+// Only private word buffers enter a packed leaf. Its public values
+// getter is a mathematical compatibility view, never its backing bytes.
+function wordLeaf(data){
+  const node={length:data.length,height:1,packed:true,last:BigInt(data[data.length-1]),
+    previous:data.length>1?BigInt(data[data.length-2]):undefined,
+    info:Object.freeze(packedInfo(data,data.byteLength))};
+  packedLeaves.set(node,data);
+  Object.defineProperty(node,"values",{get:()=>Object.freeze(Array.from(data,BigInt))});
+  return Object.freeze(node);
+}
+function leaf(values,metrics,packed=false){
   if(!values.length)return null;
   if(metrics)metrics.allocatedLeafCells=(metrics.allocatedLeafCells??0)+values.length;
-  return Object.freeze({values:Object.freeze(values),length:values.length,height:1});
+  if(!packed)return Object.freeze({values:Object.freeze(values),length:values.length,height:1});
+  let data;
+  if(values.every(v=>v>=S32_MIN&&v<=S32_MAX))data=Int32Array.from(values,Number);
+  else if(values.every(v=>v>=-SAFE&&v<=SAFE))data=BigInt64Array.from(values);
+  if(data)return wordLeaf(data);
+  return Object.freeze({length:values.length,height:1,packed:true,last:values.at(-1),previous:values.at(-2),
+    info:Object.freeze(packedInfo(values,values.reduce((n,v)=>n+wideBytes(v),0),values.length)),values:Object.freeze(values)});
 }
 function branch(left,right){
   if(!left||!right)return left??right;
   const n=left.length+right.length;
   if(!Number.isSafeInteger(n)||n>4294967295)fail("unrepresentable sequence length");
-  return Object.freeze({left,right,length:n,height:1+Math.max(left.height,right.height)});
+  const packed=left.packed&&right.packed;
+  return Object.freeze({left,right,length:n,height:1+Math.max(left.height,right.height),...(packed?{
+    packed:true,last:right.last,previous:right.length>1?right.previous:left.last,
+    info:Object.freeze({packedBytes:left.info.packedBytes+right.info.packedBytes,
+      wideCells:left.info.wideCells+right.info.wideCells,packedCells:left.info.packedCells+right.info.packedCells,
+      estimatedBytes:96+left.info.estimatedBytes+right.info.estimatedBytes,
+      leaves:left.info.leaves+right.info.leaves,nodes:1+left.info.nodes+right.info.nodes})
+  }:{})});
 }
 function balance(left,right){
   if(!left||!right)return left??right;
@@ -36,16 +78,16 @@ function balance(left,right){
 }
 function join(a,b,metrics){
   if(!a||!b)return a??b;
-  if(a.height===1&&b.height===1&&a.length+b.length<=BLOCK)return leaf(a.values.concat(b.values),metrics);
+  if(a.height===1&&b.height===1&&a.length+b.length<=BLOCK)return leaf(leafArray(a).concat(leafArray(b)),metrics,a.packed&&b.packed);
   if(height(a)>height(b)+1)return balance(a.left,join(a.right,b,metrics));
   if(height(b)>height(a)+1)return balance(join(a,b.left,metrics),b.right);
   return branch(a,b);
 }
-function build(values,metrics,typed=false){
+function build(values,metrics,typed=false,packed=false){
   if(!typed)for(const value of values)if(typeof value!=="bigint")fail("invalid native integer");
   function range(start,end){
     if(start===end)return null;
-    if(end-start<=BLOCK)return leaf(values.slice(start,end),metrics);
+    if(end-start<=BLOCK)return leaf(values.slice(start,end),metrics,packed);
     const mid=start+Math.floor((end-start)/2);
     return branch(range(start,mid),range(mid,end));
   }
@@ -56,13 +98,12 @@ function at(node,index){
     if(index<node.left.length)node=node.left;
     else{index-=node.left.length;node=node.right;}
   }
-  return node.values[index];
+  return leafAt(node,index);
 }
 function update(node,index,value,metrics){
   if(node.height===1){
-    const current=node.values;
-    if(current[index]===value)return node;
-    const values=current.slice();values[index]=value;return leaf(values,metrics);
+    if(leafAt(node,index)===value)return node;
+    const values=leafArray(node).slice();values[index]=value;return leaf(values,metrics,node.packed);
   }
   if(index<node.left.length){
     const next=update(node.left,index,value,metrics);
@@ -76,7 +117,7 @@ function update(node,index,value,metrics){
 function split(node,index,metrics){
   if(!index)return [null,node];
   if(index===node.length)return [node,null];
-  if(node.height===1){const values=node.values;return [leaf(values.slice(0,index),metrics),leaf(values.slice(index),metrics)];}
+  if(node.height===1){const values=leafArray(node);return [leaf(values.slice(0,index),metrics,node.packed),leaf(values.slice(index),metrics,node.packed)];}
   if(index<node.left.length){
     const [a,b]=split(node.left,index,metrics);
     return [a,join(b,node.right,metrics)];
@@ -86,7 +127,9 @@ function split(node,index,metrics){
 }
 function* visit(node,start,end){
   if(!node||start>=end)return;
-  if(node.height===1){const values=node.values;for(let i=start;i<end;i++)yield values[i];return;}
+  if(node.height===1){const values=node.packed&&packedLeaves.get(node)||node.values;
+    if(values instanceof Int32Array||values instanceof Uint32Array)for(let i=start;i<end;i++)yield BigInt(values[i]);
+    else for(let i=start;i<end;i++)yield values[i];return;}
   const split=node.left.length;
   if(start<split)yield* visit(node.left,start,Math.min(split,end));
   if(end>split)yield* visit(node.right,Math.max(0,start-split),end-split);
@@ -98,21 +141,31 @@ function wrap(root,typed=false){
 // A verified immutable source can supply leaf values on demand. Geometry
 // is expanded along traversed paths, not preallocated for every element.
 // The owner of the source controls page caching and lifetime.
-export function lazyNativeSequence(size,load){return lazyStorage(size,load,false);}
+// A durable source may supply exact scalar and bulk word reads on the
+// same verified immutable range. The capability is private to the
+// physical node; no writable backing buffer escapes to consumers.
+export function lazyNativeSequence(size,load,words){return lazyStorage(size,load,false,words);}
 export function lazyNativeTypedStorage(size,load){return lazyStorage(size,load,true);}
-function lazyStorage(size,load,typed){
+function lazyStorage(size,load,typed,words){
   if(!Number.isSafeInteger(size)||size<0||size>4294967295||typeof load!=="function")fail("invalid lazy sequence");
   function range(start,n){
     if(!n)return null;
-    if(n<=BLOCK)return Object.freeze({length:n,height:1,get values(){
+    let node;
+    if(n<=BLOCK)node=Object.freeze({length:n,height:1,get values(){
       const values=load(start,n);
       if(!Array.isArray(values)||values.length!==n||!typed&&values.some(v=>typeof v!=="bigint"))fail("invalid lazy leaf");
       return Object.isFrozen(values)?values:Object.freeze(values.slice());
     }});
-    const leftSize=Math.floor(n/2),rightSize=n-leftSize;
-    let left,right;
-    return Object.freeze({length:n,height:1+Math.ceil(Math.log2(n/BLOCK)),
-      get left(){return left??=range(start,leftSize);},get right(){return right??=range(start+leftSize,rightSize);}});
+    else{
+      const leftSize=Math.floor(n/2),rightSize=n-leftSize;
+      let left,right;
+      node=Object.freeze({length:n,height:1+Math.ceil(Math.log2(n/BLOCK)),
+        get left(){return left??=range(start,leftSize);},get right(){return right??=range(start+leftSize,rightSize);}});
+    }
+    if(words)lazyWordSources.set(node,{
+      at:i=>words.at(start+i),copy:(target,offset)=>words.copy(start,n,target,offset)
+    });
+    return node;
   }
   return wrap(range(0,size),typed);
 }
@@ -210,7 +263,8 @@ function concatStorage(a,b,typed){
   }
   if(!a.length)return b;
   if(!b.length)return a;
-  const root=v=>isNativePersistentStorage(v)?roots.get(v):build(v,undefined,typed);
+  const packed=!typed&&((isNativePersistentStorage(a)&&roots.get(a)?.packed)||(isNativePersistentStorage(b)&&roots.get(b)?.packed));
+  const root=v=>isNativePersistentStorage(v)?roots.get(v):build(v,undefined,typed,packed);
   return wrap(join(root(a),root(b)),typed);
 }
 // Exact typed edits refer to one original immutable root. Assemble
@@ -221,7 +275,7 @@ export function nativeSequenceSplice(values,at,remove,insert,metrics){
 }
 export function nativeSequenceSplices(values,edits,metrics){return spliceStorage(values,edits,metrics,false);}
 export function nativeTypedStorageSplices(values,edits,metrics){return spliceStorage(values,edits,metrics,true);}
-function spliceStorage(values,edits,metrics,typed){
+function spliceStorage(values,edits,metrics,typed,forcePacked=false){
   if(!isStorage(values)||!Array.isArray(edits))fail("invalid typed splice");
   let read=0,produced=0;
   const active=[];
@@ -238,7 +292,7 @@ function spliceStorage(values,edits,metrics,typed){
   if(size>4294967295)fail("invalid typed splice");
   if(!active.length)return values;
   const persistent=isNativePersistentStorage(values);
-  if(!persistent&&size<THRESHOLD){
+  if(!persistent&&size<(forcePacked?PACKED_THRESHOLD:THRESHOLD)){
     const next=new Array(size);let write=0;read=0;
     const copy=end=>{for(;read<end;read++)next[write++]=values[read];};
     let unchanged=0;
@@ -251,7 +305,7 @@ function spliceStorage(values,edits,metrics,typed){
     if(metrics)metrics.flatCopiedCells=(metrics.flatCopiedCells??0)+unchanged;
     return Object.freeze(next);
   }
-  const root=persistent?roots.get(values):build(values,metrics,typed);
+  const root=persistent?roots.get(values):build(values,metrics,typed,forcePacked),packed=!typed&&(forcePacked||root?.packed);
   if(active.every(({remove,insert})=>remove===1&&insert.length===1)){
     let next=root;
     for(const {at,insert} of active)next=update(next,at,insert[0],metrics);
@@ -261,7 +315,7 @@ function spliceStorage(values,edits,metrics,typed){
   for(const {at,remove,insert} of active){
     const [unchanged,rest]=split(tail,at-read,metrics);
     const [,remaining]=split(rest,remove,metrics);
-    result=join(join(result,unchanged,metrics),build(insert,metrics,typed),metrics);
+    result=join(join(result,unchanged,metrics),build(insert,metrics,typed,packed),metrics);
     tail=remaining;read=at+remove;
   }
   return wrap(join(result,tail,metrics),typed);
@@ -454,9 +508,139 @@ function traverseNativeSequenceBlocks(values,seed,{empty,block,combine,read,writ
   // Flat immutable arrays are a single leaf with their own identity.
   return isNativePersistentStorage(values)?visit(roots.get(values),0,seed):visit(values,0,seed,true);
 }
-export function* nativeSequenceValues(values,start=0,end=values.length){
-  if(isNativePersistentStorage(values))yield* visit(roots.get(values),start,end);
+function* visitReverse(node,start,end){
+  if(!node||start>=end)return;
+  if(node.height===1){const values=node.packed&&packedLeaves.get(node)||node.values;
+    if(values instanceof Int32Array||values instanceof Uint32Array)for(let i=end-1;i>=start;i--)yield BigInt(values[i]);
+    else for(let i=end-1;i>=start;i--)yield values[i];return;}
+  const split=node.left.length;
+  if(end>split)yield* visitReverse(node.right,Math.max(0,start-split),end-split);
+  if(start<split)yield* visitReverse(node.left,start,Math.min(split,end));
+}
+export function* nativeSequenceValues(values,start=0,end=values.length,reverse=false){
+  if(isNativePersistentStorage(values))yield* (reverse?visitReverse:visit)(roots.get(values),start,end);
+  else if(reverse)for(let i=end-1;i>=start;i--)yield values[i];
   else for(let i=start;i<end;i++)yield values[i];
+}
+// All packed and durable sources use the same exact machine word
+// admission. A rejected narrowing may have touched only the caller's
+// private destination; no result can escape before success.
+function machineWordBounds(target){
+  if(target instanceof Int32Array)return [S32_MIN,S32_MAX];
+  if(target instanceof Uint32Array)return [0n,4294967295n];
+  if(target instanceof BigInt64Array)return [-SAFE,SAFE];
+  fail("invalid machine word destination");
+}
+function wordSpan(source,target,start,count,offset,proved=false){
+  const [lo,hi]=machineWordBounds(target);
+  if(!Number.isSafeInteger(start)||!Number.isSafeInteger(count)||!Number.isSafeInteger(offset)||
+    start<0||count<0||offset<0||start>source.length-count||offset>target.length-count)fail("invalid machine word range");
+  // The only internal BigInt64Array sources are admitted exact safe
+  // words. Same-representation copies need no scalar materialization.
+  if(source.constructor===target.constructor&&
+    (source instanceof Int32Array||source instanceof Uint32Array||proved&&source instanceof BigInt64Array)){
+    target.set(source.subarray(start,start+count),offset);return true;
+  }
+  const wide=target instanceof BigInt64Array;
+  for(let i=0;i<count;i++){
+    const raw=source[start+i],v=typeof raw==="bigint"?raw:typeof raw==="number"&&Number.isSafeInteger(raw)?BigInt(raw):undefined;
+    if(v===undefined||v<lo||v>hi)return false;
+    target[offset+i]=wide?v:Number(v);
+  }
+  return true;
+}
+// A bounded verified integer page. Canonical decimal cells are decoded
+// once; safe words are packed in the same representations as resident
+// leaves. Arbitrarily wide GS integers retain their exact values.
+export function createNativeIntegerPage(values){
+  let lo=0n,hi=0n;
+  const cells=Array.from(values,v=>{
+    if(typeof v!=="bigint"&&typeof v!=="string")fail("invalid integer page cell");
+    const n=typeof v==="bigint"?v:BigInt(v);
+    if(n<lo)lo=n;if(n>hi)hi=n;return n;
+  });
+  const data=lo>=S32_MIN&&hi<=S32_MAX?Int32Array.from(cells,Number):
+    lo>=0n&&hi<=4294967295n?Uint32Array.from(cells,Number):
+    lo>=-SAFE&&hi<=SAFE?BigInt64Array.from(cells):Object.freeze(cells);
+  const bytes=Array.isArray(data)?96+data.reduce((n,v)=>n+8+wideBytes(v),0):96+data.byteLength;
+  const at=i=>typeof data[i]==="number"?BigInt(data[i]):data[i];
+  return Object.freeze({length:data.length,bytes,at,
+    copy(target,start,count,offset){return wordSpan(data,target,start,count,offset,true);}});
+}
+export function copyNativeSequenceWords(values,target){
+  machineWordBounds(target);
+  if(!isNativeSequence(values)||values.length!==target.length)fail("invalid machine sequence geometry");
+  function copy(node,offset){
+    if(!node)return true;
+    const source=lazyWordSources.get(node);
+    if(source)return source.copy(target,offset);
+    if(node.height===1){
+      const data=packedLeaves.get(node);
+      return wordSpan(data??node.values,target,0,node.length,offset,!!data);
+    }
+    return copy(node.left,offset)&&copy(node.right,offset+node.left.length);
+  }
+  return isNativePersistentSequence(values)?copy(roots.get(values),0):
+    wordSpan(values,target,0,values.length,0);
+}
+// Seal the result of a private machine region into the same persistent
+// storage tree used by ordinary GS values. The source may be reused by
+// the workspace immediately afterwards. Compare bounded leaves against
+// the exact prior version and copy only those whose contents changed.
+export function persistNativeSequenceWords(words,prior){
+  machineWordBounds(words);
+  const Type=words instanceof Int32Array?Int32Array:words instanceof Uint32Array?Uint32Array:BigInt64Array;
+  const scratch=new Type(BLOCK);
+  let copiedCells=0,copiedBytes=0,reusedCells=0;
+  function seal(node,start,n){
+    if(!n)return null;
+    if(n<=BLOCK&&(!node||node.height===1)){
+      let same=false;
+      if(node){
+        const source=lazyWordSources.get(node),data=packedLeaves.get(node);
+        const old=scratch.subarray(0,n);
+        if(source?source.copy(old,0):wordSpan(data??node.values,old,0,n,0,!!data)){
+          same=true;
+          for(let i=0;i<n;i++)if(old[i]!==words[start+i]){same=false;break;}
+        }
+      }
+      if(same){reusedCells+=n;return node;}
+      const next=new Type(words.subarray(start,start+n));
+      if(Type===BigInt64Array&&next.some(v=>v< -SAFE||v>SAFE))fail("inexact machine output");
+      copiedCells+=n;copiedBytes+=next.byteLength;
+      return wordLeaf(next);
+    }
+    const leftSize=node?node.left.length:Math.floor(n/2);
+    const left=seal(node?.left,start,leftSize),right=seal(node?.right,start+leftSize,n-leftSize);
+    return node&&left===node.left&&right===node.right?node:branch(left,right);
+  }
+  const old=isNativePersistentSequence(prior)&&prior.length===words.length?roots.get(prior):undefined;
+  const root=seal(old,0,words.length);
+  return {value:old&&old===root?prior:wrap(root),copiedCells,copiedBytes,reusedCells};
+}
+// Canonical publication can encode packed words without constructing
+// a parallel array of boxed mathematical integers.
+export function* nativeSequenceDecimalValues(values,start=0,end=values.length){
+  function* decimal(node,lo,hi){
+    if(!node||lo>=hi)return;
+    if(node.height===1){
+      const data=packedLeaves.get(node)??node.values;
+      for(let i=lo;i<hi;i++){
+        const v=data[i];
+        if(typeof v!=="bigint"&&typeof v!=="number")fail("invalid integer storage");
+        yield v.toString();
+      }
+      return;
+    }
+    const split=node.left.length;
+    if(lo<split)yield* decimal(node.left,lo,Math.min(split,hi));
+    if(hi>split)yield* decimal(node.right,Math.max(0,lo-split),hi-split);
+  }
+  if(isNativePersistentSequence(values))yield* decimal(roots.get(values),start,end);
+  else for(let i=start;i<end;i++){
+    if(typeof values[i]!=="bigint")fail("invalid integer storage");
+    yield values[i].toString();
+  }
 }
 // A resident leaf reference is an exact immutable identity, not a
 // second allocation of its values. Index consumers may retain identities
@@ -483,7 +667,7 @@ export function encodeNativePersistentSequence(values){
       if(!node)return;
       if(node.height===1){
         let strings=encodedLeaves.get(node);
-        if(!strings){strings=Object.freeze(node.values.map(v=>v.toString()));encodedLeaves.set(node,strings);}
+        if(!strings){strings=Object.freeze(Array.from(packedLeaves.get(node)??node.values,v=>v.toString()));encodedLeaves.set(node,strings);}
         for(const value of strings)result[i++]=value;
       }else{write(node.left);write(node.right);}
     }
@@ -515,9 +699,12 @@ export function nativeSequenceCommonEdge(a,b,reverse=false,limit=Math.min(a.leng
         if(r.height!==1&&(l.height===1||r.length>=l.length))expand(y,r);
         continue;
       }
-      const n=Math.min(l.length-xo,r.length-yo,limit-matched),lv=l.values,rv=r.values;
+      const n=Math.min(l.length-xo,r.length-yo,limit-matched),
+        lv=packedLeaves.get(l)??l.values,rv=packedLeaves.get(r)??r.values;
       for(let i=0;i<n;i++){
-        if(!equal(lv[reverse?l.length-xo-i-1:xo+i],rv[reverse?r.length-yo-i-1:yo+i]))return matched+i;
+        const a=lv[reverse?l.length-xo-i-1:xo+i],b=rv[reverse?r.length-yo-i-1:yo+i];
+        if(!equal(typeof a==="number"&&packedLeaves.has(l)?BigInt(a):a,
+          typeof b==="number"&&packedLeaves.has(r)?BigInt(b):b))return matched+i;
       }
       matched+=n;xo+=n;yo+=n;
     }
@@ -593,13 +780,98 @@ function compareRange(a,b,start,end,equal,otherStart,visit){
         else expand(y);
         continue;
       }
-      const lv=l.node.values,rv=r.node.values;
-      for(let i=0;i<n;i++)if(!equal(lv[l.lo+i],rv[r.lo+i])){
-        if(!visit||visit(ordinal+i,lv[l.lo+i],rv[r.lo+i])===false)return false;
+      const lp=packedLeaves.get(l.node),rp=packedLeaves.get(r.node),lv=lp??l.node.values,rv=rp??r.node.values;
+      for(let i=0;i<n;i++){
+        const a=lv[l.lo+i],b=rv[r.lo+i],
+          x=lp&&typeof a==="number"?BigInt(a):a,y=rp&&typeof b==="number"?BigInt(b):b;
+        if(!equal(x,y)&&(!visit||visit(ordinal+i,x,y)===false))return false;
       }
     }
     ordinal+=n;l.lo+=n;r.lo+=n;
     if(l.lo===l.hi)x.pop();if(r.lo===r.hi)y.pop();
   }
   return !x.length&&!y.length;
+}
+
+
+// Ordered integer index storage is a physical projection of the same
+// persistent sequence, not another mutable tree or another value type.
+// Small buckets remain flat; larger buckets use packed exact pages.
+export function persistentNativeOrderedSequence(values){
+  if(isNativePersistentSequence(values)&&roots.get(values)?.packed)return values;
+  if(!isNativeSequence(values))fail("expected ordered integer sequence");
+  const array=Array.isArray(values)?values:Array.from(values);
+  if(array.some(v=>typeof v!=="bigint"))fail("invalid ordered integer");
+  if(array.length<PACKED_THRESHOLD)return Object.freeze(array);
+  return wrap(build(array,undefined,false,true));
+}
+export function nativeOrderedSequenceSplice(values,at,remove,insert,metrics){
+  return nativeOrderedSequenceSplices(values,[{at,remove,insert}],metrics);
+}
+export function nativeOrderedSequenceSplices(values,edits,metrics){
+  const result=spliceStorage(values,edits,metrics,false,true);
+  return result.length>=PACKED_THRESHOLD?persistentNativeOrderedSequence(result):result;
+}
+// The ordered lane begins at global coordinate 0. For interleaved
+// value/count pairs (stride=2), a physical page need not begin at a
+// record boundary. Descend using the last aligned coordinate of each
+// child; this searches one path, not a binary search over tree accesses.
+export function nativeSequenceOrderedBound(values,needle,{stride=1,upper=false,pageBound,metrics}={}){
+  if(!isNativeSequence(values)||typeof needle!=="bigint"||!Number.isSafeInteger(stride)||stride<1)
+    fail("invalid ordered bound");
+  const passes=v=>v<needle||upper&&v===needle;
+  const n=values.length,root=roots.get(values);
+  if(!root?.packed||stride>2){
+    let lo=0,hi=Math.ceil(n/stride);
+    while(lo<hi){
+      const mid=Math.floor((lo+hi)/2);
+      if(metrics)metrics.comparisons=(metrics.comparisons??0)+1;
+      if(passes(nativeSequenceAt(values,mid*stride)))lo=mid+1;else hi=mid;
+    }
+    return Math.min(n,lo*stride);
+  }
+  let node=root,offset=0;
+  while(node.height!==1){
+    if(metrics)metrics.treeNodes=(metrics.treeNodes??0)+1;
+    const end=offset+node.left.length,aligned=end-1-(end-1)%stride;
+    if(aligned<offset||passes(aligned===end-1?node.left.last:node.left.previous)){
+      offset=end;node=node.right;
+    }else node=node.left;
+  }
+  const start=(stride-offset%stride)%stride,count=Math.max(0,Math.ceil((node.length-start)/stride));
+  let lo=0,hi=count;
+  const data=packedLeaves.get(node);
+  if(pageBound&&data&&count){
+    // A physical consumer receives a bounded read capability, never the
+    // private mutable buffer of the committed immutable leaf.
+    const narrow=data instanceof Int32Array;
+    const rank=pageBound({length:data.length,kind:narrow?"s32":"safe64",copyTo(target){
+      if(!ArrayBuffer.isView(target)||target.length<data.length)fail("invalid packed page destination");
+      if(narrow&&target instanceof Int32Array)Int32Array.prototype.set.call(target,data);
+      else if(target instanceof BigInt64Array){
+        if(data instanceof BigInt64Array)BigInt64Array.prototype.set.call(target,data);
+        else for(let i=0;i<data.length;i++)target[i]=BigInt(data[i]);
+      }else fail("invalid packed page representation");
+    }},needle,start,stride,count,upper);
+    if(rank!==undefined){
+      if(!Number.isSafeInteger(rank)||rank<0||rank>count)fail("invalid physical ordered bound");
+      if(metrics)metrics.machinePages=(metrics.machinePages??0)+1;
+      return Math.min(n,offset+start+stride*rank);
+    }
+  }
+  while(lo<hi){
+    const mid=Math.floor((lo+hi)/2);
+    if(metrics)metrics.comparisons=(metrics.comparisons??0)+1;
+    if(passes(leafAt(node,start+stride*mid)))lo=mid+1;else hi=mid;
+  }
+  return Math.min(n,offset+start+stride*lo);
+}
+// Only packedBytes is a measured backing-buffer size. estimatedBytes
+// includes a deterministic model for the immutable tree/BigInt overhead;
+// it is not a claim about process RSS or the JavaScript allocator.
+export function nativeOrderedStorageStats(values){
+  const root=roots.get(values);
+  if(root?.packed)return {...root.info};
+  return {packedBytes:0,packedCells:0,wideCells:values.length,
+    estimatedBytes:96+Array.from(values).reduce((n,v)=>n+wideBytes(v),0),leaves:values.length?1:0,nodes:values.length?1:0};
 }

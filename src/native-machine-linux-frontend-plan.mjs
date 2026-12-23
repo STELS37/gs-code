@@ -4,12 +4,12 @@ import {compileNative,validateNativeProgram,runNativeProgram} from "./native-lan
 import {createLinearAlgebra} from "./native-linear.mjs";
 import {compileNativeRecordBuffer} from "./native-record-buffer.mjs";
 import {nativeExpressionGrammarTable} from "./native-parser-graph.mjs";
-import {selfhostModules,readSelfhostSource} from "./selfhost/modules.mjs";
+import {selfhostModules,readSelfhostSource,nativeSourceCompilerModule,nativeSourceCommandModule} from "./selfhost/modules.mjs";
 
 const fail=m=>{throw new Error("GS Linux frontend: "+m);};
-const targets=Object.freeze({expression:"selfhost/frontend.gs",module:"selfhost/symbols.gs",compiler:"selfhost/source-link.gs","compiler-observe":"selfhost/source-link.gs","compiler-region":"selfhost/source-link.gs"});
+const targets=Object.freeze({expression:"selfhost/frontend.gs",module:"selfhost/symbols.gs",compiler:"selfhost/source-link.gs","compiler-observe":"selfhost/source-link.gs","compiler-region":"selfhost/source-link.gs","compiler-unified":nativeSourceCompilerModule.source,"compiler-command":nativeSourceCommandModule.source});
 export function nativeFrontendProgram(mode="expression"){
-  const target=selfhostModules.find(m=>m.source===targets[mode]);
+  const target=mode==="compiler-command"?nativeSourceCommandModule:mode==="compiler-unified"?nativeSourceCompilerModule:selfhostModules.find(m=>m.source===targets[mode]);
   if(!target)fail("unknown frontend mode "+mode);
   return compileNative(readSelfhostSource(target));
 }
@@ -20,6 +20,9 @@ const compilerFrame=Object.freeze({...frontendFrame,bytes:880,selectionBase:304,
   ordinal:328,bodyStart:336,bodyEnd:344,bodyCount:352,codeBytes:360,
   parseBase:368,inventoryBase:376,expansionBase:384,parseVector:392,initVector:440,
   selectionVector:512,lowerVector:616,collectVector:712,expansionVector:768,codeVector:808,observation:872});
+const unifiedFrame=Object.freeze({...compilerFrame,bytes:1056,encoding:880,utf8Base:888,utf8Vector:896,linkVector:944});
+const commandFrame=Object.freeze({...unifiedFrame,bytes:1248,inputFd:1056,inputMap:1064,inputCount:1072,
+  namePointer:1080,nameBytes:1088,nameBase:1096,nameVector:1104,selectVector:1144,inputOwned:1232});
 const equal=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
 const add=(a,b)=>a.map((x,i)=>x+b[i]),scale=(a,n)=>a.map(x=>x*n);
 
@@ -70,7 +73,7 @@ export function linuxFrontendPlan(input,{registerAllocation=true,mode="expressio
     !equal(graphBase,add(tokenBase,tokenWords))||!equal(total,add(graphBase,graphWords))||
     !equal(nodeWords,[5n,0n])||!equal(nodeStart,[10n,23n])||
     !equal(graphWords,add(nodeStart,scale(nodeWords,2n))))fail("inconsistent region geometry");
-  const compilerMode=mode==="compiler"||mode==="compiler-observe"||mode==="compiler-region",moduleMode=mode!=="expression",extra={};
+  const commandMode=mode==="compiler-command",unifiedMode=mode==="compiler-unified"||commandMode,compilerMode=mode==="compiler"||mode==="compiler-observe"||mode==="compiler-region"||unifiedMode,moduleMode=mode!=="expression",extra={};
   let arena=total;
   if(moduleMode){
     const symbolBase=affine("frontend_symbol_base"),symbolWords=affine("si_capacity",[n,n]),
@@ -98,15 +101,35 @@ export function linuxFrontendPlan(input,{registerAllocation=true,mode="expressio
       fail("inconsistent compiler arena geometry");
     arena=totalCompiler;
     Object.assign(extra,{selectionBase:scale(selectionBase,4n),selectionWords,arithmeticBase:scale(arithmeticBase,4n),
-      parseBase:scale(parseBase,4n),inventoryBase:scale(inventoryBase,4n),expansionBase:scale(expansionBase,4n),
+      parseBase:scale(parseBase,4n),inventoryExportWords:add(arithmeticWords,graphWords),inventoryBase:scale(inventoryBase,4n),expansionBase:scale(expansionBase,4n),
       codeBase:scale(codeBase,4n),arithmeticWords,inventoryWords,expansionWords,codeWords,codeBytes:scale(codeWords,4n)});
   }
-  const toBytes=a=>scale(a,4n),totalBytes=toBytes(arena),limit=0xffffffffn;
+  const toBytes=a=>scale(a,4n);
+  let prefix=[0n,0n];
+  if(unifiedMode){
+    prefix=affine("ci_header_words",[]);
+    const work=affine("ci_work_words"),packed=affine("ci_packed_base"),totalInput=affine("ci_total_words");
+    if(!equal(prefix,[0n,6n])||!equal(work,add(sourceWords,prefix))||
+      !equal(packed,add(arena,prefix))||!equal(totalInput,add(packed,sourceWords)))fail("inconsistent UTF-8 source geometry");
+    for(const key of ["symbolBase","lookupBase","selectionBase","arithmeticBase","parseBase","inventoryBase","expansionBase","codeBase"])
+      extra[key]=add(extra[key],toBytes(prefix));
+    const linkWords=affine("ci_link_words",[]);
+    if(!equal(linkWords,[0n,69642n])||linkWords[1]>extra.expansionWords[1])fail("inconsistent retired link workspace");
+    Object.assign(extra,{sourceBase:toBytes(prefix),utf8Base:toBytes(packed),utf8WorkWords:work,linkWords,linkBytes:toBytes(linkWords)});
+    arena=totalInput;
+    if(commandMode){
+      const nameBase=affine("cc_name_base"),nameWords=affine("cc_name_words"),commandTotal=affine("cc_total_words");
+      if(!equal(nameBase,arena)||!equal(nameWords,work)||!equal(commandTotal,add(arena,nameWords)))
+        fail("inconsistent command entry workspace");
+      Object.assign(extra,{nameBase:toBytes(nameBase),nameWords});arena=commandTotal;
+    }
+  }
+  const totalBytes=toBytes(arena),limit=0xffffffffn;
   if(totalBytes[0]<=0n||totalBytes[1]>limit)fail("invalid arena extent");
   const maximum=(limit-totalBytes[1])/totalBytes[0];
   if(maximum<0n||maximum>0x7fffffffn)fail("unsupported source count");
-  const pairs={sourceBytes:toBytes(sourceWords),grammarBase:toBytes(sourceWords),tokenBase:toBytes(tokenBase),
-    graphBase:toBytes(graphBase),tokenWords,graphWords,totalBytes,tokenBytes:toBytes(tokenWords),
+  const pairs={sourceBytes:toBytes(sourceWords),grammarBase:toBytes(add(sourceWords,prefix)),tokenBase:toBytes(add(tokenBase,prefix)),
+    graphBase:toBytes(add(graphBase,prefix)),tokenWords,graphWords,totalBytes,tokenBytes:toBytes(tokenWords),
     nodeStart:toBytes(nodeStart),nodeBytes:toBytes(nodeWords),...extra};
   const geometry=Object.fromEntries(Object.entries(pairs).map(([key,v])=>{
     if(v.some(x=>x<0n||x>0x7fffffffn)||v[0]*maximum+v[1]>limit)fail("invalid affine coordinate "+key);
@@ -116,28 +139,29 @@ export function linuxFrontendPlan(input,{registerAllocation=true,mode="expressio
   const entry=moduleMode?"dm_index":"pg_parse",
     entries=["frontend_tokens",entry,...(moduleMode?["si_index","si_declarations"]:[]),
       ...(compilerMode?["sl_init","sl_select","pg_parse_window","sa_lower_template","sl_collect",
-        "sl_expand_init","sl_expand_chunk","xc_build_scalar_window"]:[])],
+        "sl_expand_init","sl_expand_chunk","xc_build_scalar_window"]:[]),...(unifiedMode?["ci_decode","ci_link"]:[]),...(commandMode?["cc_select"]:unifiedMode?["sl_inventory_export"]:[])],
     expected=[["work","units","grammar"],moduleMode?["work","tokens","units"]:["work","tokens"],
       ["work","tokens","units"],["work","module","symbols","n"],
       ["work","module","symbols","n","ordinal","observation"],
       ["work","inventory","module","tokens","units","symbols","n"],["work","tokens","start","end"],
       ["work","parsed","tokens","units","symbols","selection"],["work","template","selection","n"],
-      ["work","inventory","n"],["work","inventory","n"],["work","graph","n","origin","offset","root"]];
+      ["work","inventory","n"],["work","inventory","n"],["work","graph","n","origin","offset","root"],["work","input","n"],["work","code","inventory","module","tokens","units","n","isolate"],commandMode?["work","module","tokens","units","name"]:["work","inventory","n"]];
   const scalarNames=new Set(["n","ordinal","observation","start","end","origin","offset","root"]);
   entries.forEach((name,i)=>{
     const f=byName.get(name);
     if(!f||f.resultType!=="ints"||f.requires.length||f.parameters.length!==expected[i].length||
-      f.parameters.some((p,j)=>p.type!==(scalarNames.has(expected[i][j])?"int":"ints")||p.name!==expected[i][j]))fail("incompatible frontend entry "+name);
+      f.parameters.some((p,j)=>p.type!==(expected[i][j]==="isolate"?"bool":scalarNames.has(expected[i][j])?"int":"ints")||p.name!==expected[i][j]))fail("incompatible frontend entry "+name);
   });
   const kernel=compileNativeRecordBuffer(program,{fields:[{base:0,stride:4,offset:0,kind:"s32"}],
     entries,relocatable:true,multiRegion:true,target:"x86_64-sysv",registerAllocation,
     ...(moduleMode?{entryDomains:{si_declarations:{n:[0,Number(maximum)]},
-      ...(compilerMode?{sl_init:{n:[0,Number(maximum)],ordinal:[0,Number(maximum)],observation:[-2,Number(maximum)]},
+      ...(compilerMode?{sl_init:{n:[0,Number(maximum)],ordinal:[0,Number(maximum)],observation:[unifiedMode&&!commandMode?-3:-2,Number(maximum)]},
         sl_select:{n:[0,Number(maximum)]},sl_collect:{n:[0,Number(maximum)]},
         sl_expand_init:{n:[0,Number(maximum)]},sl_expand_chunk:{n:[0,Number(maximum)]},
         pg_parse_window:{start:[0,Number(maximum)],end:[0,Number(maximum)]},
-        xc_build_scalar_window:{n:[1,65536],origin:[35,196640],offset:[64,64],root:[1,65536]}}:{})}}:{})});
+        xc_build_scalar_window:{n:[1,65536],origin:[35,196640],offset:[64,64],root:[1,65536]},
+        ...(unifiedMode?{ci_decode:{n:[0,Number(maximum)]},ci_link:{n:[0,Number(maximum)]},...(!commandMode?{sl_inventory_export:{n:[0,Number(maximum)]}}:{})}:{})}:{})}}:{})});
   const table=Buffer.alloc(grammarTable.length*4);
   grammarTable.forEach((v,i)=>table.writeInt32LE(v,4*i));
-  return {program,kernel,table,grammarWords:grammarTable.length,geometry,maximum:Number(maximum),registerAllocation,mode,entry,frame:compilerMode?compilerFrame:frontendFrame};
+  return {program,kernel,table,grammarWords:grammarTable.length,geometry,maximum:Number(maximum),registerAllocation,mode,entry,frame:commandMode?commandFrame:unifiedMode?unifiedFrame:compilerMode?compilerFrame:frontendFrame};
 }

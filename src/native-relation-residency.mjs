@@ -15,7 +15,7 @@ export function createRelationMemo(options={}, {adaptive=true}={}){
   const idleOperations=enabled?integer(options.idleOperations??4096,"idleOperations",1):1;
   const minWork=enabled?integer(options.minWork??12,"minWork"):0;
   const probationLimit=Math.floor(maxBytes/8);
-  const resident=new Map(),probation=new Map(),subscriptions=new Map(),managedGroups=new Map(),maintenance=new Map();
+  const resident=new Map(),probation=new Map(),subscriptions=new Map(),managedGroups=new Map(),managedProjections=new Map(),maintenance=new Map();
   let clock=0,bytes=0,probationBytes=0;
   const counters={hits:0,misses:0,admissions:0,invalidations:0,evictions:0,expired:0,rejected:0,incrementalUpdates:0,incrementalFallbacks:0,adaptiveSuspensions:0,adaptiveSkippedRoots:0,maintenanceWork:0,resourceEvictions:0};
   const chargeKey=key=>typeof key==="string"?2*key.length:0;
@@ -25,7 +25,7 @@ export function createRelationMemo(options={}, {adaptive=true}={}){
     resident.delete(key);bytes-=record.bytes;
     if(record.managed){
       const group=managedGroups.get(record.relation);
-      group.delete(record.id);
+      group.delete(record.id);managedProjections.delete(record.relation);
       if(!group.size){managedGroups.delete(record.relation);maintenance.delete(record.relation);}
     }
     for(const [owner,keys] of record.dependencies){
@@ -121,7 +121,9 @@ export function createRelationMemo(options={}, {adaptive=true}={}){
       else if(typeof value==="bigint")bytes+=Math.ceil(value.toString(2).length/8);
     }
     if(typeof entry.members==="bigint")bytes+=Math.ceil(entry.members.toString(2).length/8);
-    return bytes;
+    // Extrema retain ordered multiplicities, not just their visible scalar.
+    // Charge their complete logical size even when immutable blocks share.
+    return bytes+(entry.extremaBytes??0);
   }
   function finish(ticket,value,work){
     if(!ticket||ticket.hit)return;
@@ -142,7 +144,7 @@ export function createRelationMemo(options={}, {adaptive=true}={}){
       maintenance:state,benefit:Math.max(32,avoided)});bytes+=size;
     if(managed){
       if(!managedGroups.has(relation))managedGroups.set(relation,new Map());
-      managedGroups.get(relation).set(id,key);
+      managedGroups.get(relation).set(id,key);managedProjections.delete(relation);
     }
     for(const [owner,keys] of dependencies){
       if(!subscriptions.has(owner))subscriptions.set(owner,new Map());
@@ -153,6 +155,21 @@ export function createRelationMemo(options={}, {adaptive=true}={}){
       }
     }
     counters.admissions++;
+  }
+  // A shared equality holds over the entire current demand set. Cache only
+  // this compact projection, not a second set of group identities. Dropping
+  // or admitting any managed key invalidates the projection immediately.
+  function managedProjection(relation){
+    if(managedProjections.has(relation))return managedProjections.get(relation);
+    let first,positions;
+    for(const id of managedGroups.get(relation)?.keys()??[]){
+      const values=JSON.parse(id);
+      if(!first){first=values;positions=values.map((_,i)=>i);}
+      else positions=positions.filter(i=>first[i]===values[i]);
+      if(!positions.length)break;
+    }
+    const result=positions?.length?{positions,values:positions.map(i=>first[i])}:null;
+    managedProjections.set(relation,result);return result;
   }
   function managedEntry(relation,id){
     const key=managedGroups.get(relation)?.get(id);
@@ -209,7 +226,7 @@ export function createRelationMemo(options={}, {adaptive=true}={}){
     for(const key of probation.keys())if(key.startsWith(prefix))forgetProbation(key);
   }
   return Object.freeze({advance,begin,finish,collect,invalidate,discardRelation,estimatedBytes,reclaim,
-    hasManaged:()=>managedGroups.size>0,managedRelations:()=>managedGroups.keys(),managedEntry,stageManagedFallback,publishManaged,maintenanceCredit,
+    hasManaged:()=>managedGroups.size>0,managedRelations:()=>managedGroups.keys(),managedProjection,managedEntry,stageManagedFallback,publishManaged,maintenanceCredit,
     watches:owner=>subscriptions.has(owner),
     stats:()=>({enabled:!!(maxEntries&&maxBytes),entries:resident.size,estimatedBytes:bytes,probation:probation.size,
       probationEstimatedBytes:probationBytes,managedGroups:managedGroups.size,managedEntries:[...managedGroups.values()].reduce((n,g)=>n+g.size,0),adaptive,maintenanceCredit:[...maintenance.values()].reduce((n,m)=>n+m.credit,0),maxEntries,maxBytes,idleOperations,minWork,...counters})});

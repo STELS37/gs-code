@@ -5,7 +5,7 @@ import {pathSegmentArity,pathCoordinateKey,nativePathTopology} from "./native-pa
 import {nativeCompositionBindings} from "./native-visual-composition.mjs";
 import {canonical,hashObject} from "./snapshot.mjs";
 import {nativeFunctions as typeKernel} from "./generated/native-types.mjs";
-import {nativeTypes,isNativeType,isNativeRecordType,nativeRecordFields,nativeRecordType,nativeSequenceType,nativeSequenceElementType,isNativeGenericSequenceType,nativeGenericSequenceType,nativeSequenceValue,persistentNativeSequenceValue,nativeChoiceType,nativeChoiceCases,nativeCaseType,isNativeChoiceType,nativeVariantType,variant,nativeFieldName,nativeFieldType,nativeRecordValueObject,nativeTypeCode as typeCode,nativeTypeName,nativeValueType,nativePrimitives,iterationPrimitives,isNativeInvocation,isNativeIteration,invocationSignature,encodeNativeValue} from "./native-values.mjs";
+import {nativeTypes,isNativeType,isNativeRecordType,nativeRecordFields,nativeRecordType,nativeSequenceType,nativeSequenceElementType,isNativeGenericSequenceType,nativeGenericSequenceType,nativeSequenceValue,persistentNativeSequenceValue,nativeChoiceType,nativeChoiceCases,nativeCaseType,isNativeChoiceType,nativeVariantType,variant,nativeFieldName,nativeFieldType,nativeRecordValueObject,nativeTypeCode as typeCode,nativeTypeName,nativeValueType,nativePrimitives,nativeWordPrimitives,iterationPrimitives,isNativeInvocation,isNativeIteration,invocationSignature,encodeNativeValue} from "./native-values.mjs";
 import {countedRecurrence,countedFoldRecurrence,executeStateRecurrence} from "./native-recurrence-state.mjs";
 import {nativePolynomialDemandPlan,createNativePolynomialAdmission,admitNativePolynomialOperand,executeNativePolynomialDemand} from "./native-polynomial-demand.mjs";
 import {recurrencePolynomialTerms,termExpression} from "./native-recurrence.mjs";
@@ -14,8 +14,9 @@ import {nativeConstructiveResults,nativeDefaultExpression,nativePointwiseEquatio
 import {nativeSequenceBuilderPlan,executeNativeAppend} from "./native-append.mjs";
 
 import {tryNativeOwnedRegion} from "./native-owned-sequence.mjs";
-import {lexNative} from "./native-lexer.mjs";
+import {lexNative,lexNativeRevision} from "./native-lexer.mjs";
 import {createNativeExpressionParser} from "./native-parser.mjs";
+import {createNativeBindingTrace} from "./native-binding-trace.mjs";
 import {nativeLazyOperators,nativeStrictOperators} from "./native-semantics.mjs";
 import {nativeRuntimePrimitives,nativeRuntimeIterationPrimitives,nativeEqual} from "./native-values.mjs";
 import {isNativePersistentSequence,persistentNativeSequence,knownNativeSequence,isNativePersistentStorage} from "./native-persistent-sequence.mjs";
@@ -38,7 +39,10 @@ const operatorRules=Object.freeze({
   lt:typeKernel.type_order,lte:typeKernel.type_order,gt:typeKernel.type_order,gte:typeKernel.type_order,
   text_len:typeKernel.type_text_len,text_at:typeKernel.type_text_at,
   text_slice:typeKernel.type_text_slice,text_concat:typeKernel.type_text_concat,
-  ints_len:typeKernel.type_ints_len,ints_get:typeKernel.type_ints_get,ints_concat:typeKernel.type_ints_concat,ints_set:typeKernel.type_ints_set
+  ints_len:typeKernel.type_ints_len,ints_get:typeKernel.type_ints_get,ints_concat:typeKernel.type_ints_concat,ints_set:typeKernel.type_ints_set,
+  ...Object.fromEntries(Object.entries(nativeWordPrimitives).map(([op,fn])=>[op,fn.length===1?typeKernel.type_neg:
+    fn.length===2?typeKernel.type_arithmetic:
+    (a,b,c)=>typeKernel.type_arithmetic(typeKernel.type_arithmetic(a,b),c)]))
 });
 function checked(op,args,pos){
   if(op==="variant"){
@@ -143,11 +147,54 @@ function checkedInvocation(op,callee,args,signature,pos){
     fail("argument types do not match "+callee,pos);
   return {op,type:shape.resultType??signature.resultType,callee,args};
 }
-function nativeParser(source,variableName,inlineStep,{tokens,signatures=new Map(),deferReturns=false}={}){
+// Model expressions share the actual function parser. Record external
+// environment reads, including absent dotted names and grammar probes.
+const modelExpressionRevision=Symbol("GS model expression revision");
+const modelSourceExpressions=new WeakSet(),modelValidatedExpressions=new WeakMap();
+function observedModelScope(values,reads,shadowed=new Set()){
+  function observe(name){
+    if(!shadowed.has(name)&&!reads.has(name))
+      reads.set(name,{present:values.has(name),value:values.get(name)});
+  }
+  return {
+    has(name){observe(name);return values.has(name);},
+    get(name){observe(name);return values.get(name);},
+    set(name,value){shadowed.add(name);values.set(name,value);},
+    cloneObservedScope(){return observedModelScope(new Map(values),reads,new Set(shadowed));}
+  };
+}
+function modelReadsMatch(reads,env){
+  for(const [name,{present,value}] of reads)
+    if(env.has(name)!==present||!Object.is(env.get(name),value))return false;
+  return true;
+}
+function matchingModelReceipt(revision,ts,i,env,min,depth,allowCalls){
+  const prior=revision.prior;if(!prior||i>=ts.length)return;
+  const start=ts[i].pos,delta=revision.lexical.source.length-prior.lexical.source.length;
+  for(const pos of delta?[start,start-delta]:[start]){
+    const old=prior.entries.get(pos);
+    if(!old||old.min!==min||old.depth!==depth||old.allowCalls!==allowCalls)continue;
+    const previous=prior.lexical.tokens,extent=old.observed-old.startToken;
+    if(i+extent>=ts.length)continue;
+    // Compare all observed tokens and coordinates, including lookahead.
+    let same=true;
+    for(let j=0;j<=extent;j++){
+      const a=previous[old.startToken+j],b=ts[i+j];
+      if(a.s!==b.s||a.pos-pos!==b.pos-start){same=false;break;}
+    }
+    if(same&&modelReadsMatch(old.reads,env))return old;
+  }
+}
+function nativeParser(source,variableName,inlineStep,{tokens,signatures=new Map(),deferReturns=false,bindingTrace,[modelExpressionRevision]:revision}={}){
   if(typeof source!=="string")fail("expected source text");
-  const ts=tokens??lexNative(source);let i=0,usedBinding=false;
-  const peek=(offset=0)=>ts[Math.min(i+offset,ts.length-1)].s;
-  const take=()=>ts[Math.min(i++,ts.length-1)];
+  const ts=tokens??revision?.lexical.tokens??lexNative(source);let i=0,usedBinding=false,observation;
+  function observedToken(index){
+    const at=Math.min(index,ts.length-1);
+    if(observation&&at>observation.observed)observation.observed=at;
+    return ts[at];
+  }
+  const peek=revision?(offset=0)=>observedToken(i+offset).s:(offset=0)=>ts[Math.min(i+offset,ts.length-1)].s;
+  const take=revision?()=>observedToken(i++):()=>ts[Math.min(i++,ts.length-1)];
   const match=s=>peek()===s?(take(),true):false;
   const need=s=>{const t=take();if(t.s!==s)fail("expected "+JSON.stringify(s)+", got "+JSON.stringify(t.s),t.pos);};
   const ident=(allowReserved=false)=>{const t=take();if(!/^[A-Za-z_][A-Za-z_0-9]*$/.test(t.s)||(!allowReserved&&reserved.has(t.s)))fail("expected identifier",t.pos);return t.s;};
@@ -155,29 +202,156 @@ function nativeParser(source,variableName,inlineStep,{tokens,signatures=new Map(
     const t=take();
     if(t.s==="seq"){need("(");const element=type();need(")");return nativeSequenceType(element);}
     if(t.s==="record"||t.s==="choice"){
-      need("(");const fields=[],names=new Set();
+      need("(");const fields=[],names=new Set(),positions=bindingTrace?[]:undefined;
       if(peek()!==")")do{
         const name=ident(true);
+        if(positions)positions.push(ts[i-1].pos);
         if(names.has(name))fail("duplicate record type field "+name,t.pos);
         names.add(name);need(":");fields.push({name,type:type()});
       }while(match(","));
       need(")");
       if(t.s==="choice"&&!fields.length)fail("expected inhabited choice type",t.pos);
-      return t.s==="choice"?nativeChoiceType(fields):nativeRecordType(fields);
+      const ownerType=t.s==="choice"?nativeChoiceType(fields):nativeRecordType(fields);
+      if(positions)for(const [j,f] of fields.entries())bindingTrace.member?.(ownerType,f.name,t.s==="choice"?"choice-case":"record-field",f.type,positions[j]);
+      return ownerType;
     }
     if(!types.has(t.s))fail("expected native type",t.pos);
     return t.s;
   }
-  const expr=createNativeExpressionParser({peek,take,match,need,ident,type,signatures,variableName,inlineStep,deferReturns,
-    peekPosition:()=>ts[Math.min(i,ts.length-1)].pos,checked,checkedInvocation,int,bool,text,fail,
-    noteBinding:()=>{usedBinding=true;}});
+  const parseExpression=createNativeExpressionParser({peek,take,match,need,ident,type,signatures,variableName,inlineStep,deferReturns,bindingTrace,
+    peekPosition:revision?()=>observedToken(i).pos:()=>ts[Math.min(i,ts.length-1)].pos,checked,checkedInvocation,int,bool,text,fail,
+    noteBinding:()=>{usedBinding=true;if(observation)observation.usedBinding=true;}});
+  const expr=revision?function(env,min=0,depth=0,allowCalls=false){
+    const startToken=i,start=ts[Math.min(i,ts.length-1)].pos;
+    const old=matchingModelReceipt(revision,ts,i,env,min,depth,allowCalls);
+    if(old){
+      bindingTrace?.replayExpression(old.trace,env,start);
+      i+=old.endToken-old.startToken;usedBinding||=old.usedBinding;
+      revision.entries.set(start,{...old,startToken,endToken:i,observed:startToken+old.observed-old.startToken});
+      revision.reused++;return old.node;
+    }
+    const reads=new Map(),scope=observedModelScope(env,reads);
+    bindingTrace?.clone(env,scope);bindingTrace?.beginExpression(scope,start);
+    observation={observed:startToken,usedBinding:false};
+    const node=parseExpression(scope,min,depth,allowCalls);
+    const trace=bindingTrace?.finishExpression(),{observed,usedBinding:bound}=observation;observation=undefined;
+    // The ordinary model compiler still validates this exact tree.
+    freezeTree(node);modelSourceExpressions.add(node);
+    revision.entries.set(start,{startToken,endToken:i,observed,reads,trace,node,min,depth,allowCalls,usedBinding:bound});
+    revision.parsed++;return node;
+  }:parseExpression;
   return {peek,take,match,need,ident,type,expr,signatures,mark:()=>i,restore:offset=>{i=offset;usedBinding=false;},reset:()=>{i=0;usedBinding=false;},bindingUsed:()=>usedBinding,position:()=>ts[Math.max(0,Math.min(i-1,ts.length-1))].pos,
+    nextPosition:()=>ts[Math.min(i,ts.length-1)].pos,
     sourceSpan:(start,end)=>({sourceStart:ts[start].pos,sourceEnd:ts[end-1].pos+ts[end-1].s.length}),
     fork:(step,deferReturns=false)=>nativeParser(source,variableName,step,{tokens:ts,signatures,deferReturns})};
 }
 // An agent can state a result directly against the baseline signature. Parse
 // one GS expression in contract scope, then use the ordinary task compiler.
+function resultGoal(name,fn,value,when,forward){
+  if(when&&when.type!=="bool")fail("goal guard must be bool");
+  if(value.type!==fn.resultType)fail("goal type differs from result type of "+name);
+  return {function:name,...(when?{when}:{}),
+    ensures:[{op:"eq",args:[{op:"var",name:"after.result"},value]}],
+    ...(forward?{forward:true}:{})};
+}
+// Parse a single expression in a caller-supplied typed lexical scope.
+// The ordinary expression compiler remains the only language frontend.
+export function parseNativeExpression(source,scope){
+  const {expr,match,need}=nativeParser(source);
+  const value=expr(scope);match(";");need("");return value;
+}
+// Application linking captures module sources at the file boundary and
+// parses all author-written expressions through the ordinary typed frontend.
+export function parseNativeCompositionSource(source,{resolve,describe}){
+  const {peek,take,need,match,ident,type,expr,mark,restore}=nativeParser(source);
+  need("compose");need(";");
+  const components=Object.create(null),share=Object.create(null),initial=[];
+  while(match("use")){
+    const name=ident(true),file=take();
+    if(Object.hasOwn(components,name)||typeof file.value!=="string")fail("invalid component import",file.pos);
+    need(";");components[name]=resolve(file.value);
+  }
+  while(match("share")){
+    const name=ident(true),members=[];
+    if(Object.hasOwn(share,name))fail("duplicate shared field "+name);
+    need("=");do{members.push(take().s);}while(match(","));
+    need(";");share[name]=members;
+  }
+  while(match("initial")){
+    const field=ident(true);need("=");initial.push({field,expression:expr(new Map())});need(";");
+  }
+  const base={schema:"gs-code/native-application-composition-v3",components,share,initial};
+  const linked=describe(base),before=new Map(linked.fields.map(f=>["before."+f.name,f.type]));
+  const invariants=[],views=[],workflows=[];
+  while(match("invariant")){invariants.push(expr(before));need(";");}
+  const viewScope=new Map([...linked.fields.map(f=>["state."+f.name,f.type]),...linked.views.map(v=>["view."+v.name,v.type])]),start=mark();
+  while(match("view")){
+    const name=ident(true);need(":");const t=type();need("=");
+    if(viewScope.has("view."+name))fail("duplicate view "+name);
+    viewScope.set("view."+name,t);
+    while(peek()!==";"&&peek()!=="")take();
+    need(";");
+  }
+  restore(start);
+  while(match("view")){
+    const name=ident(true);need(":");const t=type();need("=");
+    views.push({name,type:t,expression:expr(viewScope)});need(";");
+  }
+  while(match("flow")){
+    const name=ident(true),parameters=[],scope=new Map(before),steps=[],ensures=[];
+    need("(");
+    if(peek()!==")")do{
+      const arg=ident(true);need(":");const t=type();
+      if(scope.has("arg."+arg))fail("duplicate flow parameter "+arg);
+      parameters.push({name:arg,type:t});scope.set("arg."+arg,t);
+    }while(match(","));
+    need(")");
+    while(match("call")){
+      const operation=take().s,step={operation};
+      if(match("(")){
+        step.arguments=[];
+        if(peek()!==")")do{step.arguments.push(expr(scope));}while(match(","));
+        need(")");
+      }
+      if(match("repeat"))step.repeat=expr(scope);
+      steps.push(step);
+    }
+    const output=new Map([...scope,...linked.fields.map(f=>["after."+f.name,f.type])]);
+    while(match("ensures"))ensures.push(expr(output));
+    need(";");workflows.push({name,parameters,steps,ensures});
+  }
+  // A linked application can author the same unrestricted presentation
+  // tree as a standalone one. Reuse the screen parser and validate its
+  // bindings against the final linked interface, not synthetic stubs.
+  if(peek()==="screen"){
+    const start=take().pos,{presentation}=parseNativeStateSource(source.slice(start),{withViews:true});
+    return {...base,invariants,views,workflows,presentation};
+  }
+  need("");
+  return {...base,invariants,views,workflows};
+}
 export function parseNativeGoal(source,functions){
+  // Target-bound observations are projections of the same typed relations,
+  // not generated source fragments. Each expression has its own scope and EOF.
+  if(typeof source!=="string"){
+    if(!source||typeof source!=="object"||Array.isArray(source)||
+      !Object.hasOwn(source,"function")||!Object.hasOwn(source,"result")||
+      Object.keys(source).some(key=>!["function","result","when","forward"].includes(key))||
+      typeof source.function!=="string"||!functions.has(source.function)||
+      typeof source.result!=="string"||!source.result.trim()||
+      source.when!==undefined&&(typeof source.when!=="string"||!source.when.trim())||
+      source.forward!==undefined&&typeof source.forward!=="boolean")
+      fail("invalid target-bound result goal");
+    const name=source.function,fn=functions.get(name);
+    const inputs=new Map(fn.parameters.map(p=>[p.name,p.type]));
+    function expression(text,scope){
+      const {expr,match,need}=nativeParser(text,s=>s==="before.result"?s:"arg."+s);
+      const value=expr(scope);match(";");need("");return value;
+    }
+    const when=Object.hasOwn(source,"when")&&source.when!==undefined?expression(source.when,inputs):undefined;
+    const value=expression(source.result,new Map([...inputs,["before.result",fn.resultType]]));
+    return resultGoal(name,fn,value,when,Object.hasOwn(source,"forward")&&source.forward);
+  }
   let relational=false;
   const {ident,need,match,expr}=nativeParser(source,s=>s==="before.result"?s:
     relational&&(s==="result"||s==="after.result")?"after.result":"arg."+s);
@@ -187,7 +361,8 @@ export function parseNativeGoal(source,functions){
   const when=match("when")?expr(inputs):undefined;
   if(when&&when.type!=="bool")fail("goal guard must be bool");
   relational=match(":");
-  if(when&&!relational)fail("expected relational goal after guard");
+  // Guarded result notation is another projection of the existing typed
+  // relation; it does not introduce a new goal representation or evaluator.
   if(relational){
     const scope=new Map([...inputs,["result",fn.resultType],["after.result",fn.resultType],["before.result",fn.resultType]]);
     const predicate=expr(scope);match(";");need("");
@@ -199,9 +374,7 @@ export function parseNativeGoal(source,functions){
   inputs.set("before.result",fn.resultType);
   const value=expr(inputs);
   match(";");need("");
-  if(value.type!==fn.resultType)fail("goal type differs from result type of "+name);
-  return {function:name,ensures:[{op:"eq",args:[{op:"var",name:"after.result"},value]}],
-    ...(forward?{forward:true}:{})};
+  return resultGoal(name,fn,value,when,forward);
 }
 // Divide an integer polynomial at construction time. A non-arithmetic
 // input expression is a single opaque atom, so its value and definedness
@@ -432,7 +605,7 @@ function exactResultExpressions(e,resultName){
 }
 // Deterministically select a constructively specified result. The
 // ordinary verifier must still establish all other contract clauses.
-export function nativeConstructiveBody(ensures,resultType,iteration){
+export function nativeConstructiveBody(ensures,resultType,iteration,requires){
   for(const predicate of ensures){
     const value=exactResultExpressions(predicate,"result")[0];
     if(value)return value;
@@ -460,14 +633,15 @@ export function nativeConstructiveBody(ensures,resultType,iteration){
   const baseline=nativeDefaultExpression(resultType);
   if(!baseline)return;
   return nativeConstructiveResults({baseline,rows:[{guard:{op:"literal",type:"bool",value:true},predicates:ensures}],
-    resultName:"result",isolate:nativeIntegerResultBound,force:true}).next().value;
+    assumptions:Array.isArray(requires)?requires:undefined,
+    resultName:"result",isolate:nativeIntegerResultBound,force:true,syntheticBaseline:true}).next().value;
 }
 export function compileNative(source,{schema:version=schema}={}){
   return compileNativeDeclarations(source,version);
 }
 // Source coordinates are observations of the authoritative parse, never IR.
 export function compileNativeWithSourceLayout(source,{schema:version=schema}={}){
-  const layout=new Map(),program=compileNativeDeclarations(source,version,undefined,layout);
+  const layout=new Map(),program=compileNativeDeclarations(source,version,undefined,undefined,undefined,layout);
   return {program,declarations:[...layout.values()]};
 }
 // The source delta is another projection of the same canonical language.
@@ -482,9 +656,150 @@ export function compileNativeDelta(input,source){
 export function nativeInlineStepName(parameters,resultType,bodyHash){
   return "gs_step_"+hashObject([parameters,resultType,bodyHash]).slice(0,24);
 }
-function compileNativeDeclarations(source,version,baseline,sourceLayout){
+// Observe the same binding decisions made by the authoritative parser.
+// Nothing from this view enters the canonical program or its hashes.
+// Both complete compilation and authenticated source fragments observe
+// the same function header and typed contract grammar.
+function readNativeFunctionHeader(cursor,bindingTrace,checkName){
+  const {peek,need,ident,match,type,position}=cursor;
+  need("fn");const name=ident();need("(");checkName?.(name);
+  const parameters=[],parameterTypes=[],env=new Map(),parameterPositions=bindingTrace?[]:undefined;
+  let duplicate;
+  if(peek()!==")")do{
+    const name=ident();if(parameterPositions)parameterPositions.push(position());need(":");const t=type();
+    if(env.has(name)&&!duplicate)duplicate={name,pos:position()};
+    env.set(name,t);parameters.push({name,type:t});parameterTypes.push(t);
+  }while(match(","));
+  need(")");const resultType=match("->")?type():undefined;
+  return {name,parameters,parameterTypes,resultType,env,duplicate,parameterPositions};
+}
+function readNativeFunctionClause(take,expr,env,postEnv,requires,ensures,bindingTrace){
+  const kind=take();
+  bindingTrace?.section(kind.s+"_"+(kind.s==="requires"?requires.length:ensures.length));
+  const x=expr(kind.s==="requires"?env:postEnv,0,0,kind.s==="ensures");
+  if(x.type!=="bool")fail(kind.s+" must be bool",kind.pos);
+  (kind.s==="requires"?requires:ensures).push(x);
+}
+// Observe a source fragment rendered from a committed descriptor. The
+// caller supplies its exact signature and lazily resolves actual calls.
+// No body is synthesized for a signature or a contract-only fragment.
+export function traceNativeContextDeclaration(source,descriptor,resolve){
+  const trace=createNativeBindingTrace({legacyIds:false}),known=new Map();
+  function signature(name){
+    if(!known.has(name)){
+      const f=name===descriptor.name?descriptor:resolve(name);
+      known.set(name,f?{parameterTypes:f.parameters.map(p=>p.type),resultType:f.resultType}:undefined);
+    }
+    return known.get(name);
+  }
+  const cursor=nativeParser(source,undefined,undefined,{bindingTrace:trace,
+    signatures:{get:signature,has:name=>signature(name)!==undefined}});
+  const {peek,take,match,need,expr}=cursor;
+  const {name,parameters,resultType:explicitType,env,duplicate,parameterPositions}=readNativeFunctionHeader(cursor,trace);
+  const resultType=descriptor.resultType;
+  if(duplicate)fail("duplicate parameter "+duplicate.name,duplicate.pos);
+  if(name!==descriptor.name||explicitType!==undefined&&explicitType!==resultType||
+     parameters.length!==descriptor.parameters.length||
+     parameters.some((p,i)=>p.name!==descriptor.parameters[i].name||p.type!==descriptor.parameters[i].type))
+    fail("context declaration differs from committed signature "+name);
+  trace.begin(name,env,parameters,parameterPositions);
+  const postEnv=new Map(env);trace.clone(env,postEnv);postEnv.set("result",resultType);
+  const requires=[],ensures=[];
+  const clause=()=>readNativeFunctionClause(take,expr,env,postEnv,requires,ensures,trace);
+  if(descriptor.mode!=="signatures"){
+    while(peek()==="requires"||peek()==="ensures")clause();
+    if(descriptor.mode==="implementation"){
+      if(match("=")){
+        trace.section("body");
+        const body=expr(env,0,0,true);
+        if(body.type!==resultType)fail("context implementation type differs from result type of "+name);
+        while(peek()==="ensures")clause();
+      }
+      need(";");
+    }
+    if(requires.length!==descriptor.requires.length||ensures.length!==descriptor.ensures.length)
+      fail("context declaration contract count differs "+name);
+  }
+  need("");
+  return {bindings:trace.records(source)};
+}
+// Observe the actual signature reads, including negative name lookups
+// that influence primitive/iteration selection. A function's existing call
+// summary alone cannot establish that its source still parses identically.
+function signatureStamp(signature){
+  return signature===undefined?undefined:JSON.stringify([signature.parameterTypes,signature.resultType]);
+}
+class ObservedSourceSignatures extends Map {
+  reads;
+  observe(name){
+    if(this.reads&&!this.reads.has(name))this.reads.set(name,signatureStamp(super.get(name)));
+  }
+  get(name){this.observe(name);return super.get(name);}
+  has(name){this.observe(name);return super.has(name);}
+  matches(reads,staged){
+    for(const [name,stamp] of reads){
+      const actual=staged?.get(name);
+      if(signatureStamp(actual?sourceFunctionSignature(actual):super.get(name))!==stamp)return false;
+    }
+    return true;
+  }
+}
+function sourceFunctionSignature(fn){
+  return {parameterTypes:fn.parameters.map(p=>p.type),resultType:fn.resultType};
+}
+// One compiler-owned analysis session retains a single complete generation.
+// Failed parses cannot replace it. No caller-supplied receipt is accepted.
+const sourceAnalysisSessions=new WeakMap();
+export function createNativeSourceAnalysis({schema:version=schema}={}){
   if(version!==schema&&version!==nativeGraphSchema)fail("unknown native program schema");
-  const {peek,take,match,need,ident,type,expr,signatures,mark,restore,position,bindingUsed,fork,sourceSpan}=nativeParser(source,undefined,declareInlineStep);
+  const session=Object.freeze({
+    analyze:source=>traceNativeSourceBindings(source,{schema:version,analysis:session}),
+    stats(){
+      const state=sourceAnalysisSessions.get(session);
+      return state.generation?nativeValidationStats(state.generation.program):undefined;
+    }
+  });
+  sourceAnalysisSessions.set(session,{version,generation:undefined});
+  return session;
+}
+export function traceNativeSourceBindings(source,{baseline,schema:version=schema,analysis}={}){
+  const trace=createNativeBindingTrace();
+  const prior=baseline===undefined?undefined:validateNativeProgram(baseline);
+  const state=prior===undefined?sourceAnalysisSessions.get(analysis):undefined;
+  if(state&&state.version===version){
+    const old=state.generation;
+    if(old&&old.source===source)return {program:old.program,bindings:structuredClone(old.bindings)};
+    const incremental={prior:old,next:new Map(),inference:new Map(),generated:new Map()};
+    const program=compileNativeDeclarations(source,version,undefined,trace,incremental);
+    const bindings=trace.records(source);
+    state.generation={source,program,bindings,entries:incremental.next,inference:incremental.inference,
+      generated:incremental.generated,lexical:incremental.lexical};
+    return {program,bindings:structuredClone(bindings)};
+  }
+  const program=compileNativeDeclarations(source,prior?.schema??version,prior,trace);
+  return {program,bindings:trace.records(source)};
+}
+// Addition-only delta: share the parser/type checker while declining the
+// edit shorthand even for a no-op rewrite of an already-owned declaration.
+export function compileNativeAdditions(input,source){
+  const baseline=validateNativeProgram(input);
+  return compileNativeDeclarations(source,baseline.schema,baseline,undefined,undefined,undefined,true);
+}
+// Cohort diagnostics observe the same parser that admits the program. The
+// trace is ephemeral provenance; it is never part of semantic identity.
+export function compileNativeCohortTrace(source,{baseline,schema:version=schema}={}){
+  const layout=new Map(),steps=new Map();
+  if(baseline){baseline=validateNativeProgram(baseline);version=baseline.schema;}
+  const program=compileNativeDeclarations(source,version,baseline,undefined,undefined,layout,!!baseline,steps);
+  return {program,declarations:[...layout.values()],steps};
+}
+function compileNativeDeclarations(source,version,baseline,bindingTrace,incremental,sourceLayout,additionOnly=false,stepTrace){
+  if(version!==schema&&version!==nativeGraphSchema)fail("unknown native program schema");
+  if(typeof source!=="string")fail("expected source text");
+  if(incremental)incremental.lexical=lexNativeRevision(source,incremental.prior?.lexical);
+  const cursor=nativeParser(source,undefined,declareInlineStep,{bindingTrace,
+    ...(incremental?{signatures:new ObservedSourceSignatures(),tokens:incremental.lexical.tokens}:{})});
+  const {peek,take,match,need,ident,expr,signatures,mark,restore,position,nextPosition,bindingUsed,fork,sourceSpan}=cursor;
   const existing=new Map((baseline?.functions??[]).map(f=>[f.name,f])),changed=new Set(),generated=new Map();
   for(const f of existing.values())signatures.set(f.name,{parameterTypes:f.parameters.map(p=>p.type),resultType:f.resultType});
   // Discover each signature once. Body offsets retain forward references
@@ -492,6 +807,7 @@ function compileNativeDeclarations(source,version,baseline,sourceLayout){
   const declarations=[];
   while(peek()!==""){
     if(baseline&&peek()!=="fn"){
+      if(additionOnly)fail("module admission requires new function declarations",position());
       const name=ident(),fn=existing.get(name);
       if(!fn)fail("Unknown delta function "+name);
       if(changed.has(name))fail("duplicate delta function "+name);
@@ -501,24 +817,19 @@ function compileNativeDeclarations(source,version,baseline,sourceLayout){
       need(";");continue;
     }
     const layoutStart=sourceLayout?mark():undefined;
-    need("fn");const name=ident();need("(");
-    if(signatures.has(name))fail("duplicate function "+name);
-    const parameters=[],parameterTypes=[],env=new Map();
-    let duplicate;
-    if(peek()!==")")do{
-      const name=ident();need(":");const t=type();
-      // As in the former signature-discovery pass, postpone this semantic
-      // diagnostic until the body pass, preserving error ordering.
-      if(env.has(name)&&!duplicate)duplicate={name,pos:position()};
-      env.set(name,t);parameters.push({name,type:t});parameterTypes.push(t);
-    }while(match(","));
-    need(")");const resultType=match("->")?type():undefined;
+    const start=incremental?nextPosition():undefined;
+    const header=readNativeFunctionHeader(cursor,bindingTrace,name=>{
+      if(signatures.has(name))fail("duplicate function "+name);
+    });
+    const {name,parameterTypes,resultType}=header;
     if(resultType===undefined&&!(["=","requires","ensures"].includes(peek())))
       fail("expected a result type or a body of "+name,position());
     signatures.set(name,{parameterTypes,resultType});
-    declarations.push({name,parameters,resultType,env,duplicate,bodyStart:mark()});
+    const declaration={...header,bodyStart:mark()};
+    declarations.push(declaration);
     while(peek()!==";"&&peek()!=="")take();
     need(";");
+    if(incremental){declaration.start=start;declaration.end=position()+1;}
     if(sourceLayout)sourceLayout.set(name,{name,...sourceSpan(layoutStart,mark()),clauses:[]});
   }
   // Infer only omitted result types, using the ordinary typed expression
@@ -526,6 +837,8 @@ function compileNativeDeclarations(source,version,baseline,sourceLayout){
   // real dependency, rather than guessing from identifier spellings. The
   // work stack handles forward references without recursive parser calls.
   const inferred=new Map(declarations.filter(d=>!d.fn&&d.resultType===undefined).map(d=>[d.name,d]));
+  let sourceInferenceBodiesParsed=0,sourceInferenceBodiesReused=0,sourceInferenceResumptions=0;
+  const unchanged=(old,start,end)=>old&&source.slice(start,end)===incremental.prior.source.slice(old.start,old.end);
   if(inferred.size){
     // Closure conversion does not need to allocate declarations in a
     // type-discovery pass. Implicit captures extend both ABI lists equally.
@@ -602,16 +915,31 @@ function compileNativeDeclarations(source,version,baseline,sourceLayout){
       const stack=[{d:start}],active=new Set([start.name]);
       while(stack.length){
         const frame=stack.at(-1),d=frame.d,{types,bodyStart}=header(d);
-        let body;
+        let body,inferenceReads;
         if(frame.resume){
+          if(incremental)sourceInferenceResumptions++;
           body=frame.resume();
         }else{
+          // Reuse a previously completed, uninterrupted inference
+          // observation only after ordinary contract/header discovery.
+          // Unknown dependencies retain the original continuation path.
+          if(incremental){
+            const old=incremental.prior?.inference?.get(d.name),offset=bodyStart-d.bodyStart,typesStamp=JSON.stringify(types??null);
+            if(unchanged(old,d.start,d.end)&&old.offset===offset&&old.typesStamp===typesStamp&&signatures.matches(old.reads)){
+              signatures.get(d.name).resultType=old.resultType;
+              incremental.inference.set(d.name,{...old,start:d.start,end:d.end});
+              sourceInferenceBodiesReused++;
+              active.delete(d.name);stack.pop();continue;
+            }
+            signatures.reads=new Map();sourceInferenceBodiesParsed++;
+          }
           const cursor=fork(stepType,true);cursor.restore(bodyStart);
           if(!cursor.match("=")){
             if(cursor.peek()===";")fail("ambiguous result type of "+d.name+": "+(types??nativeTypes).join(", "));
             cursor.need("=");
           }
           body=cursor.expr(d.env,0,0,true);
+          if(incremental){inferenceReads=signatures.reads;signatures.reads=undefined;}
         }
         if(body.dependency!==undefined){
           const name=body.dependency,dependency=inferred.get(name);
@@ -621,13 +949,136 @@ function compileNativeDeclarations(source,version,baseline,sourceLayout){
         }
         if(types&&!types.includes(body.type))fail("body type conflicts with result contract of "+d.name);
         signatures.get(d.name).resultType=body.type;
+        if(incremental&&inferenceReads)
+          incremental.inference.set(d.name,{start:d.start,end:d.end,offset:bodyStart-d.bodyStart,
+            typesStamp:JSON.stringify(types??null),resultType:body.type,reads:inferenceReads});
         active.delete(d.name);stack.pop();
       }
     }
   }
   const functions=[],replacements=new Map();
-  function admitBindings(roots){
-    if(!bindingUsed())return;
+  let sourceDeclarationsReused=0,sourceDeclarationsParsed=0,sourceConstructiveReused=0,sourceConstructiveParsed=0;
+  let bodyEffects;
+  const completed=new Map(),reusedGenerated=incremental?new Set():undefined;
+  const unfinished=new Set(declarations.map(d=>d.name)),waiting=new Map(),ready=[];
+  let sourceConstructiveDeferred=0,sourceConstructiveSyntaxReused=0,sourceConstructiveResynthesized=0;
+  // A constructive result may demand a forward body. Keep the typed
+  // clauses, and resume on publication of that actual dependency.
+  class ConstructiveDemand {
+    constructor(name){this.name=name;}
+  }
+  function complete(name,fn){
+    completed.set(name,fn);unfinished.delete(name);
+    const tasks=waiting.get(name);
+    if(tasks){waiting.delete(name);ready.push(...tasks);}
+  }
+  function finishSyntax(start){
+    if(!incremental)return;
+    const syntax={reads:signatures.reads,effects:bodyEffects,trace:bindingTrace.receipt(start)};
+    signatures.reads=undefined;bodyEffects=undefined;
+    return syntax;
+  }
+  function construct(task){
+    const {descriptor,usedBinding,slot,prior}=task;
+    const {name,resultType,requires,ensures}=descriptor;
+    let result,reused=false;
+    if(incremental&&prior&&reuseEffects(prior)){
+      result=prior;reused=true;
+    }else{
+      if(incremental){bodyEffects=[];signatures.reads=new Map();}
+      try{
+        const body=nativeConstructiveBody(ensures,resultType,{
+          resolve:callee=>{
+            const found=resolveCompleted("constructive",callee);
+            if(!found&&unfinished.has(callee))throw new ConstructiveDemand(callee);
+            return observeCompleted("constructive",callee,found);
+          },
+          declare:(op,locals,body,args,pos)=>declareInlineStep(op,locals,body,args,pos,usedBinding)
+        },requires);
+        if(!body)fail("expected a body or a constructive result of "+name);
+        if(body.type!==resultType)fail("body type differs from result type of "+name);
+        admitBindings([body,...requires,...ensures],usedBinding);
+        const fn=baseline?{...descriptor,body}:canonicalFunction({...descriptor,body},version);
+        result={fn,reads:signatures.reads,effects:bodyEffects};
+      }catch(error){
+        if(!(error instanceof ConstructiveDemand))throw error;
+        if(!task.deferred){task.deferred=true;sourceConstructiveDeferred++;}
+        const tasks=waiting.get(error.name);
+        if(tasks)tasks.push(task);else waiting.set(error.name,[task]);
+        return;
+      }finally{
+        if(incremental){signatures.reads=undefined;bodyEffects=undefined;}
+      }
+    }
+    functions[slot]=result.fn;
+    if(incremental){
+      if(reused){
+        sourceConstructiveReused++;
+        if(task.reusedSyntax)sourceDeclarationsReused++;
+      }else{
+        sourceConstructiveParsed++;
+        if(task.reusedSyntax)sourceConstructiveResynthesized++;
+      }
+      incremental.next.set(name,{...task.syntax,start:task.start,end:task.end,fn:result.fn,
+        constructive:true,descriptor,usedBinding,synthesis:result});
+    }
+    complete(name,result.fn);
+  }
+  function drainConstructive(){
+    // A newly completed result can awaken several dependants. Iterate
+    // the actual readiness queue, not every suspended declaration.
+    for(let i=0;i<ready.length;i++)construct(ready[i]);
+    ready.length=0;
+  }
+  // Generated symbols enter the signature environment in source order.
+  // A receipt is a sequence of read epochs separated by those writes,
+  // not a snapshot of the final environment. Synthesis also observes
+  // exact completed function bodies (and missing ones).
+  function observeEffect(effect){
+    if(!bodyEffects)return;
+    if(signatures.reads.size)bodyEffects.push({kind:"reads",reads:signatures.reads});
+    signatures.reads=new Map();
+    bodyEffects.push(effect);
+  }
+  function resolveCompleted(kind,name,staged){
+    const value=staged?.get(name)??generated.get(name);
+    if(value)return value;
+    if(kind==="constructive"){
+      const ready=completed.get(name);
+      if(ready)return ready;
+    }
+    return !changed.has(name)?existing.get(name):undefined;
+  }
+  function observeCompleted(kind,name,value=resolveCompleted(kind,name)){
+    if(bodyEffects)observeEffect({kind:"resolve",lookup:kind,name,hash:value?.semanticHash});
+    return value;
+  }
+  function publishGenerated(fn,signature,reused=false){
+    signatures.set(fn.name,signature);
+    generated.set(fn.name,fn);
+    if(incremental&&reused)reusedGenerated.add(fn.name);
+  }
+  function reuseEffects(receipt){
+    // Replay is speculative until every observed read agrees. A late
+    // mismatch cannot leave a generated symbol in the real environment.
+    let staged;
+    for(const effect of receipt.effects){
+      if(effect.kind==="reads"){
+        if(!signatures.matches(effect.reads,staged))return false;
+      }else if(effect.kind==="resolve"){
+        if(resolveCompleted(effect.lookup,effect.name,staged)?.semanticHash!==effect.hash)return false;
+      }else{
+        const fn=effect.fn;
+        if(staged?.has(fn.name)||signatures.has(fn.name))return false;
+        (staged??=new Map()).set(fn.name,fn);
+      }
+    }
+    if(!signatures.matches(receipt.reads,staged))return false;
+    if(staged)for(const fn of staged.values())publishGenerated(fn,sourceFunctionSignature(fn),true);
+    return true;
+  }
+  function admitBindings(roots,usedBinding=bindingUsed()){
+    if(!usedBinding)return;
     // Native-v0 hashes an expanded legacy tree; do not expand a compact
     // source graph beyond the existing repair materialization envelope.
     if(version===schema&&nativeExpressionReferenceStats(roots).occurrences>262144)
@@ -639,7 +1090,8 @@ function compileNativeDeclarations(source,version,baseline,sourceLayout){
   // Closure conversion uses the existing typed declarations and invocation
   // ABI. Only free variables are captured; computations named by lexical
   // aliases remain expressions in the step and retain their demand semantics.
-  function declareInlineStep(op,locals,body,args,pos){
+  let traceOwner;
+  function declareInlineStep(op,locals,body,args,pos,usedBinding=bindingUsed()){
     const variables=locals.slice(),slots=new Map(locals.map((v,i)=>[v.name,i])),captures=[],callees=new Set();
     mapNativeExpressionGraph([body],e=>{
       if(isNativeInvocation(e))callees.add(e.callee);
@@ -655,7 +1107,7 @@ function compileNativeDeclarations(source,version,baseline,sourceLayout){
     const [normalized]=mapNativeExpressionGraph([body],(e,children)=>
       e.op==="var"?{...e,name:parameters[slots.get(e.name)].name}:
       children===undefined?e:{...e,args:children});
-    admitBindings([normalized]);
+    admitBindings([normalized],usedBinding);
     const signature={parameterTypes:parameters.map(p=>p.type),resultType:normalized.type};
     const bodyHash=nativeExpressionObjectHash(normalized);
     let name=nativeInlineStepName(parameters,normalized.type,bodyHash);
@@ -663,54 +1115,91 @@ function compileNativeDeclarations(source,version,baseline,sourceLayout){
       f.ensures.length===1&&f.ensures[0].op==="literal"&&f.ensures[0].value===true&&
       f.parameters.length===parameters.length&&f.parameters.every((p,i)=>
         p.name===parameters[i].name&&p.type===parameters[i].type)&&nativeExpressionObjectHash(f.body)===bodyHash;
-    while(signatures.has(name)&&!same(generated.get(name)??(!changed.has(name)&&existing.get(name))))name+="_";
+    while(signatures.has(name)&&!same(observeCompleted("generated",name)))name+="_";
     const invocation=checkedInvocation(op,name,[...args,...captures],signature,pos);
+    if(stepTrace&&traceOwner){
+      if(!stepTrace.has(traceOwner))stepTrace.set(traceOwner,new Set());
+      stepTrace.get(traceOwner).add(name);
+    }
     if(!signatures.has(name)){
-      signatures.set(name,signature);
-      generated.set(name,canonicalFunction({name,parameters,resultType:normalized.type,
-        requires:[],ensures:[bool(true)],body:normalized},version));
+      const prior=incremental?.prior?.generated.get(name),reused=same(prior);
+      const fn=reused?prior:canonicalFunction({name,parameters,resultType:normalized.type,
+        requires:[],ensures:[bool(true)],body:normalized},version);
+      observeEffect({kind:"generate",fn});
+      publishGenerated(fn,signature,reused);
     }
     return invocation;
   }
-  for(const {name,fn,parameters,env,duplicate,bodyStart} of declarations){
+  for(const {name,fn,parameters,env,duplicate,parameterPositions,bodyStart,start,end} of declarations){
+    if(stepTrace)traceOwner=name;
     if(fn){
       restore(bodyStart);
-      const body=expr(new Map(fn.parameters.map(p=>[p.name,p.type])),0,0,true);need(";");
+      const scope=new Map(fn.parameters.map(p=>[p.name,p.type]));
+      bindingTrace?.begin(name,scope,fn.parameters);
+      const body=expr(scope,0,0,true);need(";");
       if(body.type!==fn.resultType)fail("body type differs from result type of "+name);
       admitBindings([body]);
       const {semanticHash,...descriptor}=fn;
-      replacements.set(name,{...descriptor,body});continue;
+      const replacement={...descriptor,body};
+      replacements.set(name,replacement);complete(name,replacement);drainConstructive();continue;
     }
     const layout=sourceLayout?.get(name);
     if(duplicate)fail("duplicate parameter "+duplicate.name,duplicate.pos);
     restore(bodyStart);
     const resultType=signatures.get(name).resultType;
-    const postEnv=new Map(env);postEnv.set("result",resultType);
-    const requires=[],ensures=[];
-    function clause(){
-      const start=layout?mark():undefined,kind=take(),x=expr(kind.s==="requires"?env:postEnv,0,0,kind.s==="ensures");
-      if(layout)layout.clauses.push({kind:kind.s,...sourceSpan(start+1,mark())});
-      if(x.type!=="bool")fail(kind.s+" must be bool",kind.pos);
-      (kind.s==="requires"?requires:ensures).push(x);
+    if(incremental){
+      const old=incremental.prior?.entries.get(name);
+      if(unchanged(old,start,end)&&old.fn.resultType===resultType&&reuseEffects(old)){
+        bindingTrace.replay(old.trace,start);
+        if(old.constructive){
+          sourceConstructiveSyntaxReused++;
+          const slot=functions.length;functions.push(undefined);
+          construct({descriptor:old.descriptor,usedBinding:old.usedBinding,slot,prior:old.synthesis,
+            syntax:{reads:old.reads,effects:old.effects,trace:old.trace},start,end,reusedSyntax:true});
+        }else{
+          functions.push(old.fn);complete(name,old.fn);
+          incremental.next.set(name,{...old,start,end});sourceDeclarationsReused++;
+        }
+        drainConstructive();continue;
+      }
+      sourceDeclarationsParsed++;bodyEffects=[];
+      signatures.reads=new Map();bindingTrace.checkpoint();
     }
+    bindingTrace?.begin(name,env,parameters,parameterPositions);
+    const postEnv=new Map(env);bindingTrace?.clone(env,postEnv);postEnv.set("result",resultType);
+    const requires=[],ensures=[];
+    const clause=()=>{
+      const start=layout?mark():undefined,kind=peek();
+      readNativeFunctionClause(take,expr,env,postEnv,requires,ensures,bindingTrace);
+      if(layout)layout.clauses.push({kind,...sourceSpan(start+1,mark())});
+    };
     while(peek()==="requires"||peek()==="ensures")clause();
     let body;
+    bindingTrace?.section("body");
     if(match("=")){
       const start=layout?mark():undefined;
       body=expr(env,0,0,true);
       if(layout)layout.clauses.push({kind:"body",...sourceSpan(start,mark())});
     }
     else if(peek()===";"){
-      body=nativeConstructiveBody(ensures,resultType,{resolve:callee=>generated.get(callee)??functions.find(f=>f.name===callee)??(!changed.has(callee)?existing.get(callee):undefined),declare:declareInlineStep});
-      if(!body)fail("expected a body or a constructive result of "+name);
+      need(";");
+      const slot=functions.length;functions.push(undefined);
+      construct({descriptor:{name,parameters,resultType,requires,ensures},usedBinding:bindingUsed(),
+        slot,syntax:finishSyntax(start),start,end});
+      drainConstructive();continue;
     }else need("=");
     while(peek()==="ensures")clause();
     need(";");
     if(body.type!==resultType)fail("body type differs from result type of "+name);
     admitBindings([body,...requires,...ensures]);
     const declaration={name,parameters,resultType,requires,ensures,body};
-    functions.push(baseline?declaration:canonicalFunction(declaration,version));
+    const canonical=baseline?declaration:canonicalFunction(declaration,version);
+    functions.push(canonical);
+    if(incremental)incremental.next.set(name,{...finishSyntax(start),start,end,fn:canonical,constructive:false});
+    complete(name,canonical);drainConstructive();
   }
+  if(unfinished.size)fail("recursive constructive dependency not implemented: "+unfinished.values().next().value);
+  let sourceGeneratedReused=0,sourceGeneratedCreated=0;
   if(generated.size){
     // An unused lexical expression cannot introduce a live declaration.
     // Include only steps reachable from the explicit declarations/deltas.
@@ -723,27 +1212,57 @@ function compileNativeDeclarations(source,version,baseline,sourceLayout){
       if(needed.has(name)||!generated.has(name))continue;
       needed.add(name);pending.push(...nativeDependencies(generated.get(name)));
     }
-    for(const [name,fn] of generated)if(needed.has(name))functions.push(fn);
+    for(const [name,fn] of generated)if(needed.has(name)){
+      functions.push(fn);
+      if(incremental){if(reusedGenerated.has(name))sourceGeneratedReused++;else sourceGeneratedCreated++;}
+    }
   }
+  if(incremental)incremental.generated=generated;
   if(baseline){
     if(!declarations.length)fail("empty native delta");
     return validateNativeProgram({schema:version,functions:[
       ...baseline.functions.map(f=>replacements.get(f.name)??f),...functions
     ]},{prior:baseline});
   }
-  return finalizeNative(functions,undefined,version);
+  const stats=incremental?{mode:"incremental-source",functionsValidated:functions.length-sourceDeclarationsReused-sourceGeneratedReused,
+    functionsReused:sourceDeclarationsReused+sourceGeneratedReused,expressionsValidated:null,expressionSubtreesReused:0,
+    sourceDeclarationsParsed,sourceDeclarationsReused,sourceDeclarationsUncached:0,
+    sourceConstructiveParsed,sourceConstructiveReused,sourceConstructiveDeferred,sourceConstructiveSyntaxReused,
+    sourceConstructiveResynthesized,sourceGeneratedReused,sourceGeneratedCreated,
+    sourceInferredSignatures:inferred.size,sourceInferenceBodiesParsed,sourceInferenceBodiesReused,sourceInferenceResumptions,
+    sourceLexicalUnitsScanned:incremental.lexical.scannedUnits,
+    sourceLexicalTokensReused:incremental.lexical.reusedTokens,
+    sourceLexicalFallback:incremental.lexical.fallback}:undefined;
+  return finalizeNative(functions,stats,version,incremental?.prior?.program);
 }
 // State declarations are another frontend of the same expression parser.
-export function parseNativeStateSource(source,{withViews=false}={}){
-  const {peek,take,match,need,ident,type,expr,mark,restore}=nativeParser(source);
-  const fields=[],invariants=[],operations=[];
+export function parseNativeStateSource(source,{withViews=false,modelTrace,[modelExpressionRevision]:revision}={}){
+  const {peek,take,match,need,ident,type,expr,mark,restore,position}=nativeParser(source,undefined,undefined,{bindingTrace:modelTrace,[modelExpressionRevision]:revision});
+  const fieldId=name=>"state:field:"+name,viewId=name=>"application:view:"+name,operationId=name=>"state:operation:"+name;
+  const parameterId=(operation,name)=>operationId(operation)+":parameter:"+name;
+  const nodeId=id=>"application:node:"+id;
+  const presentationReference=(name,pos)=>{
+    const [scope,value]=name.split(".");
+    if(scope==="state"||scope==="view")modelTrace?.reference((scope==="state"?fieldId:viewId)(value),pos+scope.length+1);
+  };
+  const fields=[],invariants=[],operations=[],initial=[];
   const fieldEnv=new Map();
   while(match("state")){
-    const name=ident(true);need(":");const t=type();need(";");
+    const name=ident(true),pos=position();need(":");const t=type();
     if(fieldEnv.has("before."+name))fail("duplicate state field "+name);
     fields.push({name,type:t});fieldEnv.set("before."+name,t);
+    modelTrace?.add(fieldId(name),name,"state-field",t,pos);
+    modelTrace?.bind(fieldEnv,"before."+name,fieldId(name),7);
+    if(match("=")){
+      modelTrace?.context(fieldId(name));
+      const expression=expr(new Map());
+      if(expression.type!==t)fail("initial value type differs from "+name);
+      initial.push({field:name,expression});
+    }
+    need(";");
   }
   while(match("invariant")){
+    modelTrace?.context("state:invariant:"+invariants.length);
     invariants.push(expr(fieldEnv));need(";");
   }
   const views=[];
@@ -751,38 +1270,55 @@ export function parseNativeStateSource(source,{withViews=false}={}){
     // Discover view types first; their dependency graph, not source order,
     // determines evaluation order.
     const env=new Map(fields.map(f=>["state."+f.name,f.type])),start=mark();
+    if(modelTrace)for(const field of fields)modelTrace.bind(env,"state."+field.name,fieldId(field.name),6);
     while(match("view")){
-      const name=ident(true);need(":");const t=type();need("=");
+      const name=ident(true),pos=position();need(":");const t=type();need("=");
       if(env.has("view."+name))fail("duplicate view "+name);
       env.set("view."+name,t);
+      modelTrace?.add(viewId(name),name,"application-view",t,pos);
+      modelTrace?.bind(env,"view."+name,viewId(name),5);
       while(peek()!==";"&&peek()!=="")take();
       need(";");
     }
     restore(start);
     while(match("view")){
       const name=ident(true);need(":");const t=type();need("=");
+      modelTrace?.context(viewId(name));
       const expression=expr(env);need(";");
       if(expression.type!==t)fail("view type differs from "+name);
       views.push({name,type:t,expression});
     }
   }
   while(peek()!==""&&!(withViews&&peek()==="screen")){
-    need("op");const name=ident(true);need("(");
+    need("op");const name=ident(true),opPos=position();need("(");
+    modelTrace?.add(operationId(name),name,"state-operation","operation",opPos);
+    modelTrace?.context(operationId(name));
     const parameters=[],inputEnv=new Map(fieldEnv);
+    modelTrace?.clone(fieldEnv,inputEnv);
     if(peek()!==")")do{
-      const name=ident(true);need(":");const t=type();
-      if(inputEnv.has("arg."+name))fail("duplicate state parameter "+name);
-      parameters.push({name,type:t});inputEnv.set("arg."+name,t);
+      const arg=ident(true),pos=position();need(":");const t=type();
+      if(inputEnv.has("arg."+arg))fail("duplicate state parameter "+arg);
+      parameters.push({name:arg,type:t});inputEnv.set("arg."+arg,t);
+      modelTrace?.add(parameterId(name,arg),arg,"operation-parameter",t,pos,{owner:operationId(name)});
+      modelTrace?.bind(inputEnv,"arg."+arg,parameterId(name,arg),4);
     }while(match(","));
     need(")");
     const outputEnv=new Map(inputEnv);
-    for(const field of fields)outputEnv.set("after."+field.name,field.type);
+    modelTrace?.clone(inputEnv,outputEnv);
+    for(const field of fields){
+      outputEnv.set("after."+field.name,field.type);
+      modelTrace?.bind(outputEnv,"after."+field.name,fieldId(field.name),6);
+    }
     const requires=[],updates=[],ensures=[];
     while(["requires","set","ensures"].includes(peek())){
       const clause=take().s;
       if(clause==="set"){
-        const field=ident(true);
-        updates.push(match("=")?{field,expression:expr(inputEnv)}:{field});
+        if(match("*"))updates.push({field:"*"});
+        else{
+          const field=ident(true);
+          modelTrace?.reference(fieldId(field),position());
+          updates.push(match("=")?{field,expression:expr(inputEnv)}:{field});
+        }
       }else (clause==="requires"?requires:ensures).push(expr(clause==="requires"?inputEnv:outputEnv));
     }
     need(";");
@@ -791,18 +1327,20 @@ export function parseNativeStateSource(source,{withViews=false}={}){
   let presentation;
   if(withViews&&match("screen")){
     const literal=()=>{const t=take();if(!t.s.startsWith('"'))fail("expected presentation text",t.pos);return t.value;};
-    const binding=()=>take().s;
+    const binding=()=>{const t=take();presentationReference(t.s,t.pos);return t.s;};
     const natural=label=>{const t=take();if(!/^\d+$/.test(t.s))fail("expected "+label,t.pos);return Number(t.s);};
     const coordinate=()=>{
       const negative=match("-"),token=take();
       if(/^\d+$/.test(token.s))return {literal:String(BigInt((negative?"-":"")+token.s))};
       if(negative||!(/^(state|view)\.[A-Za-z_][A-Za-z_0-9]*$/.test(token.s)||token.s==="item.key"))fail("expected vector coordinate",token.pos);
+      presentationReference(token.s,token.pos);
       return {binding:token.s};
     };
     const shapes=()=>{
       const children=[];
       while(peek()!=="end"){
         const kind=ident(true),id=ident(true);
+        modelTrace?.add(nodeId(id),id,"presentation-node",kind,position());
         if(!["rect","ellipse","line","bezier","path"].includes(kind))fail("unknown vector shape "+kind);
         const keys=kind==="path"?[]:kind==="bezier"?["x1","y1","cx1","cy1","cx2","cy2","x2","y2"]:["x1","y1","x2","y2"];
         const coordinates=Object.fromEntries(keys.map(key=>[key,coordinate()]));
@@ -836,19 +1374,20 @@ export function parseNativeStateSource(source,{withViews=false}={}){
       if(depth>128)fail("presentation nesting exceeds 128");
       const children=[];
       while(peek()!=="end"&&!(composing&&peek()==="arrange")){
-        const kind=ident(true),id=ident(true),label=literal();
+        const kind=ident(true),id=ident(true),pos=position(),label=literal();
+        modelTrace?.add(nodeId(id),id,"presentation-node",kind,pos);
         const item={kind,id,label};
         if(kind==="grid"){
           item.columns=natural("grid column count");
         }else if(kind==="scene"){item.width=natural("scene width");item.height=natural("scene height");}
         else if(kind==="value"||kind==="repeat")item.binding=binding();
-        else if(kind==="action")item.operation=ident(true);
+        else if(kind==="action"){item.operation=ident(true);modelTrace?.reference(operationId(item.operation),position());}
         else if(kind!=="section"&&kind!=="text"&&kind!=="compose")fail("unknown presentation node "+kind);
         while(["when","tone","min","gap","span","layer","bind","viewport","estimate"].includes(peek())){
           const clause=take().s,key=clause==="min"?"minWidth":clause;
           if(clause==="bind"){
             if(kind!=="action")fail("only actions bind parameters");
-            const parameter=ident(true);item.bound??=Object.create(null);
+            const parameter=ident(true);modelTrace?.reference(parameterId(item.operation,parameter),position());item.bound??=Object.create(null);
             if(Object.hasOwn(item.bound,parameter))fail("duplicate bound parameter "+parameter);
             item.bound[parameter]=binding();continue;
           }
@@ -860,6 +1399,8 @@ export function parseNativeStateSource(source,{withViews=false}={}){
         else if(kind==="compose"){
           item.children=nodes(depth+1,true);item.arrangements=[];
           const env=nativeCompositionBindings(item.children);
+          if(modelTrace)for(const key of env.keys())modelTrace.bind(env,key,nodeId(key.split(".")[0]),0);
+          modelTrace?.context(nodeId(id));
           while(match("arrange")){
             const minWidth=natural("arrangement minimum width"),relations=[],preferences=[];let searchBudget;need(";");
             while(peek()!=="end"){
@@ -892,39 +1433,75 @@ export function parseNativeStateSource(source,{withViews=false}={}){
     presentation.children=nodes();need("end");need(";");
     if(peek()!=="")fail("unexpected declaration after screen");
   }
-  return {schema:"gs-code/native-state-v1",fields,invariants,operations,...(withViews?{views}:{}),...(presentation?{presentation}:{})};
+  return {schema:"gs-code/native-state-v1",fields,invariants,operations,...(initial.length?{initial}:{}),...(withViews?{views}:{}),...(presentation?{presentation}:{})};
+}
+// One private lexical/expression generation per model inspection.
+// Publication is transactional with the ordinary model compiler and trace
+// validation. No externally constructed receipt enters nativeParser.
+export function createNativeModelExpressionAnalysis(){
+  let generation,stats;
+  return Object.freeze({
+    analyze(source,kind,modelTrace,admit){
+      if(typeof admit!=="function"||!modelTrace?.beginExpression)fail("expected model expression admission");
+      const prior=generation?.kind===kind?generation:undefined;
+      const revision={prior,lexical:lexNativeRevision(source,prior?.lexical),entries:new Map(),parsed:0,reused:0};
+      const options={modelTrace,[modelExpressionRevision]:revision};
+      const parsed=kind==="state"?parseNativeStateSource(source,{...options,withViews:true}):
+        kind==="relations"?parseNativeRelationsSource(source,options):
+        kind==="physical"?parseNativePhysicalSource(source,options):fail("unknown model expression family");
+      // Parsed model data is owned by this compiler invocation. Freeze
+      // once so the ordinary model compilers can retain exact receipts.
+      freezeTree(parsed);
+      const value=admit(parsed);
+      generation={kind,lexical:revision.lexical,entries:revision.entries};
+      stats={family:kind,expressionsParsed:revision.parsed,expressionsReused:revision.reused,
+        lexicalUnitsScanned:revision.lexical.scannedUnits,lexicalTokensReused:revision.lexical.reusedTokens};
+      return value;
+    },
+    stats:()=>stats?{...stats}:undefined
+  });
 }
 // Physical word/effect declarations reuse the native expression parser.
 // Word32 is explicit at this ABI boundary; exact mathematical fn semantics
 // remain unchanged. Load bindings and lets are immutable SSA values.
-export function parseNativePhysicalSource(source){
-  const {peek,take,match,need,ident,expr}=nativeParser(source);
+export function parseNativePhysicalSource(source,{modelTrace,[modelExpressionRevision]:revision}={}){
+  const {peek,take,match,need,ident,expr,position}=nativeParser(source,undefined,undefined,{bindingTrace:modelTrace,[modelExpressionRevision]:revision});
+  const cellId=name=>"physical:cell:"+name,bindingId=name=>"physical:binding:"+name;
+  modelTrace?.context("physical");
   const cells=[],locals=[],steps=[],env=new Map();let indexed=false,arena;
   const natural=()=>{const token=take();if(!/^\d+$/.test(token.s))fail("expected natural number",token.pos);return Number(token.s);};
   for(;;){
     if(match("cell")){
-      const name=ident(true);need(":");const mode=ident(true);need("=");
+      const name=ident(true),pos=position();need(":");const mode=ident(true);need("=");
       const token=take(),address=/^\d+$/.test(token.s)?Number(token.s):token.s;
       const cell={name,mode,address};
       if(match("count")){cell.count=natural();indexed=true;}
       need(";");cells.push(cell);
+      modelTrace?.add(cellId(name),name,"physical-cell","word32",pos,{mode,address,count:cell.count??1});
     }else if(match("arena")){
       if(arena)fail("duplicate physical arena");
       need("=");const address=natural();need("count");const count=natural();need(";");arena={address,count};
     }else if(match("local")){
-      const name=ident(true);need("count");const count=natural();need(";");locals.push({name,count});
+      const name=ident(true),pos=position();need("count");const count=natural();need(";");locals.push({name,count});
+      modelTrace?.add(cellId(name),name,"physical-local","word32",pos,{count});
     }else break;
   }
-  need("physical");const name=ident(true);need("(");const parameters=[];
+  need("physical");const name=ident(true);
+  modelTrace?.add("physical:program:"+name,name,"physical-program","word32",position());
+  modelTrace?.context("physical:program:"+name);
+  need("(");const parameters=[];
   if(peek()!==")")do{
     const p=ident(true);if(env.has(p))fail("duplicate physical parameter "+p);
     env.set(p,"int");
+    modelTrace?.add(bindingId(p),p,"physical-parameter","word32",position());
+    modelTrace?.bind(env,p,bindingId(p),0);
     if(match(":")){need("index");need("(");const limit=natural();need(")");parameters.push({name:p,limit});indexed=true;}
     else parameters.push(p);
   }while(match(","));
   need(")");need("->");need("word32");
   function location(){
     const cell=ident(true);
+    modelTrace?.reference(cellId(cell),position());
     if(!match("("))return {cell};
     indexed=true;const index=expr(env);need(")");return {cell,index};
   }
@@ -933,9 +1510,11 @@ export function parseNativePhysicalSource(source){
     if(kind==="store"){
       const at=location();need("=");steps.push({op:"store",...at,value:expr(env)});need(";");
     }else if(kind==="load"||kind==="let"){
-      const bind=ident(true);if(env.has(bind))fail("duplicate physical binding "+bind);
+      const bind=ident(true),pos=position();if(env.has(bind))fail("duplicate physical binding "+bind);
       need("=");const step=kind==="load"?{op:kind,bind,...location()}:{op:kind,bind,value:expr(env)};
       need(";");steps.push(step);env.set(bind,"int");
+      modelTrace?.add(bindingId(bind),bind,"physical-value","word32",pos,{operation:kind});
+      modelTrace?.bind(env,bind,bindingId(bind),0);
     }else fail("expected physical load, let, store or return");
   }
   need("return");const result=expr(env);need(";");need("");
@@ -944,11 +1523,26 @@ export function parseNativePhysicalSource(source){
 }
 // Declarative relations use the same typed expression frontend. Discover
 // relation names first, then parse dependent declarations in graph order.
-export function parseNativeRelationsSource(source){
-  const {peek,take,match,need,ident,type,expr,mark,restore}=nativeParser(source);
-  const declarations=new Map(),relations=[],views=[],resolved=new Map(),visiting=new Set();
+export function parseNativeRelationsSource(source,{modelTrace,[modelExpressionRevision]:revision}={}){
+  const {peek,take,match,need,ident,type,expr,mark,restore,position}=nativeParser(source,undefined,undefined,{bindingTrace:modelTrace,[modelExpressionRevision]:revision});
+  const relationId=name=>"relation:"+name,fieldId=(table,name)=>relationId(table)+":field:"+name;
+  const actionId=name=>"relation-action:"+name,parameterId=(action,name)=>actionId(action)+":parameter:"+name;
+  let fieldOwner;
+  const referenceName=(identity,owner)=>{const name=ident(true);modelTrace?.reference(identity(owner,name),position());return name;};
+  const relationName=()=>{const name=ident(true);modelTrace?.reference(relationId(name),position());return name;};
+  function bindColumns(env,table,prefix){
+    if(!modelTrace)return;
+    for(const f of table.fields){
+      const id=fieldId(table.name,f.name);
+      if(!modelTrace.has(id))modelTrace.add(id,f.name,"relation-field",f.type,undefined,{owner:relationId(table.name)});
+      modelTrace.bind(env,prefix+f.name,id,prefix.length);
+    }
+  }
+  const declarations=new Map(),relations=[],views=[],constraints=[],actionDecls=[],operations=[],resolved=new Map(),visiting=new Set();
   function field(){
-    const name=ident(true);need(":");return {name,type:type()};
+    const name=ident(true),pos=position();need(":");const t=type();
+    if(fieldOwner)modelTrace?.add(fieldOwner+":field:"+name,name,"relation-field",t,pos,{owner:fieldOwner});
+    return {name,type:t};
   }
   function list(read,closing){
     const items=[];
@@ -956,22 +1550,57 @@ export function parseNativeRelationsSource(source){
     return items;
   }
   while(peek()!==""){
-    const kind=take().s,name=ident(true);
+    const kind=take().s;
+    if(kind==="action"){
+      const name=ident(true);modelTrace?.add(actionId(name),name,"relation-action","action",position());need("(");
+      const parameters=list(()=>{
+        const arg=ident(true),pos=position();need(":");
+        if(!match("rows")){
+          const t=type();modelTrace?.add(parameterId(name,arg),arg,"relation-parameter",t,pos,{owner:actionId(name)});
+          return {name:arg,type:t};
+        }
+        modelTrace?.add(parameterId(name,arg),arg,"relation-parameter","rows",pos,{owner:actionId(name)});
+        fieldOwner=parameterId(name,arg);
+        need("(");const fields=list(field,")");need(")");
+        let key;
+        if(match("key")){need("(");key=list(()=>referenceName((owner,n)=>owner+":field:"+n,fieldOwner),")");need(")");}
+        return {name:arg,type:"rows",fields,...(key?{key}:{})};
+      },")");need(")");
+      const start=mark();
+      while(peek()!=="end"){
+        while(peek()!==";"&&peek()!=="")take();
+        need(";");
+      }
+      const end=mark();need("end");need(";");
+      actionDecls.push({name,parameters,start,end});continue;
+    }
+    if(kind==="assert"){
+      need("empty");const relation=relationName();need(";");
+      constraints.push({kind:"empty",relation});continue;
+    }
+    if(kind==="reference"){
+      const source=relationName();need("(");const fields=list(()=>referenceName(fieldId,source),")");need(")");
+      need("to");const target=relationName();need("(");const key=list(()=>referenceName(fieldId,target),")");need(")");need(";");
+      constraints.push({kind:"reference",source,fields,target,key});continue;
+    }
+    const name=ident(true);
+    modelTrace?.add(relationId(name),name,"relation-"+kind,"relation",position());
+    fieldOwner=relationId(name);
     if(declarations.has(name))fail("duplicate relation "+name);
     if(kind==="relation"){
       need("(");const fields=list(field,")");need(")");need("key");need("(");
-      const key=list(()=>ident(true),")");need(")");need(";");
+      const key=list(()=>referenceName(fieldId,name),")");need(")");need(";");
       const declaration={name,fields,key};
       declarations.set(name,{kind});relations.push(declaration);resolved.set(name,declaration);
     }else if(kind==="derive"||kind==="group"||kind==="join"){
-      need("from");const from=ident(true);
+      need("from");const from=relationName();
       let right;
-      if(kind==="join"){need(",");right=ident(true);}
+      if(kind==="join"){need(",");right=relationName();}
       const start=mark();
       while(peek()!==";"&&peek()!=="")take();
       const end=mark();need(";");
       declarations.set(name,{kind,source:from,right,start,end});
-    }else fail("expected relation, derive, group or join declaration");
+    }else fail("expected relation, derive, group, join, reference or assert declaration");
   }
   function resolve(name){
     if(resolved.has(name))return resolved.get(name);
@@ -983,6 +1612,9 @@ export function parseNativeRelationsSource(source){
     const leftEnv=new Map(source.fields.map(f=>[(right?"left.":"row.")+f.name,f.type]));
     const rightEnv=right?new Map(right.fields.map(f=>["right."+f.name,f.type])):undefined;
     const env=right?new Map([...leftEnv,...rightEnv]):leftEnv;
+    bindColumns(leftEnv,source,right?"left.":"row.");
+    if(right){bindColumns(rightEnv,right,"right.");bindColumns(env,source,"left.");bindColumns(env,right,"right.");}
+    fieldOwner=relationId(name);modelTrace?.context(fieldOwner);
     restore(d.start);
     let on;
     if(right){
@@ -1007,9 +1639,10 @@ export function parseNativeRelationsSource(source){
     }else{
       const by=match("by")?list(item,"aggregate"):[];
       need("aggregate");const aggregates=list(()=>{
-        const name=ident(true);need("=");const op=take().s;need("(");
+        const column=ident(true),pos=position();need("=");const op=take().s;need("(");
         const expression=op==="count"?undefined:expr(env);need(")");
-        return {name,op,...(expression?{expression}:{})};
+        modelTrace?.add(fieldId(name,column),column,"relation-aggregate","int",pos,{owner:relationId(name),operation:op});
+        return {name:column,op,...(expression?{expression}:{})};
       },";");
       declaration={kind:"group",name,source:d.source,by,aggregates};
       output={name,fields:[...by.map(({name,type})=>({name,type})),...aggregates.map(a=>({name:a.name,type:"int"}))],key:by.map(f=>f.name)};
@@ -1019,7 +1652,245 @@ export function parseNativeRelationsSource(source){
     views.push(declaration);resolved.set(name,output);visiting.delete(name);return output;
   }
   for(const name of declarations.keys())resolve(name);
-  return {relations,views};
+  // Resolve reusable read-only actions on demand. Declaration order is
+  // irrelevant; recursive observation is rejected before execution.
+  const actionSources=new Map(),parsedActions=new Map(),activeActions=new Set();
+  for(const declaration of actionDecls){
+    if(actionSources.has(declaration.name))fail("duplicate relation action "+declaration.name);
+    actionSources.set(declaration.name,declaration);
+  }
+  function resolveAction(actionName){
+    if(parsedActions.has(actionName))return parsedActions.get(actionName);
+    const declaration=actionSources.get(actionName);
+    if(!declaration)fail("unknown observed action "+actionName);
+    if(activeActions.has(actionName))fail("cyclic action observation "+actionName);
+    activeActions.add(actionName);
+    const resume=mark();
+    const {name,parameters,start,end}=declaration;
+    const env=new Map(parameters.filter(p=>p.type!=="rows").map(p=>["arg."+p.name,p.type])),aliases=new Set(),steps=[],aliasInfo=new Map(),ordinals=new Map();
+    const owner=actionId(name),returnId=field=>owner+":result:"+field;
+    const rowInputs=new Map(parameters.filter(p=>p.type==="rows").map(p=>[p.name,nativeRecordType(p.fields)]));
+    modelTrace?.context(owner);
+    for(const p of parameters){
+      const key="arg."+p.name+(p.type==="rows"?".count":"");
+      if(p.type==="rows")env.set(key,"int");
+      modelTrace?.bind(env,key,parameterId(name,p.name),4);
+    }
+    function localId(kind,spelling,pos,type){
+      if(!modelTrace)return;
+      const key=kind+":"+spelling,index=ordinals.get(key)??0;
+      ordinals.set(key,index+1);
+      return modelTrace.add(owner+":"+key+":"+index,spelling,kind,type,pos,{owner});
+    }
+    function local(spelling,pos,type){
+      const id=localId("action-local",spelling,pos,type);
+      if(id)modelTrace.bind(env,"local."+spelling,id,6);
+    }
+    function scopeSnapshot(){
+      const priorEnv=new Map(env),priorAliases=new Set(aliases),priorInfo=new Map(aliasInfo);
+      modelTrace?.clone(env,priorEnv);
+      return ()=>{
+        env.clear();for(const pair of priorEnv)env.set(...pair);
+        aliases.clear();for(const alias of priorAliases)aliases.add(alias);
+        aliasInfo.clear();for(const pair of priorInfo)aliasInfo.set(...pair);
+        modelTrace?.clone(priorEnv,env);
+      };
+    }
+    function aliasName(){
+      const alias=ident(true);modelTrace?.reference(aliasInfo.get(alias)?.id,position());return alias;
+    }
+    function bindings(conditional=false,keyIdentity,returnFields=false){
+      need("(");
+      const items=list(()=>{
+        const name=ident(true),pos=position();need("=");const expression=expr(env);
+        const when=conditional&&match("when")?expr(env):undefined;
+        if(returnFields)modelTrace?.add(returnId(name),name,"action-result",expression.type,pos,{owner});
+        else if(keyIdentity)modelTrace?.reference(keyIdentity(name),pos);
+        return {name,expression,...(when?{when}:{})};
+      },")");
+      need(")");return items;
+    }
+    function declareRead(alias,table,pos,identity){
+      if(aliases.has(alias)||["arg","present","local"].includes(alias))fail("duplicate or reserved action read "+alias);
+      aliases.add(alias);env.set("present."+alias,"bool");
+      const id=localId("action-read",alias,pos,"row"),fieldIdentity=identity??(field=>fieldId(table.name,field));
+      aliasInfo.set(alias,{id,fieldIdentity});
+      modelTrace?.bind(env,"present."+alias,id,8);
+      for(const f of table.fields){
+        const key=alias+"."+f.name;env.set(key,f.type);
+        if(modelTrace){
+          modelTrace.bind(env,key,id,0);
+          const field=fieldIdentity(f.name);
+          if(!modelTrace.has(field))modelTrace.add(field,f.name,"relation-field",f.type,undefined,{owner:relationId(table.name)});
+          modelTrace.bind(env,key,field,alias.length+1);
+        }
+      }
+    }
+    function readStep(allowAfter=true){
+      const alias=ident(true),pos=position();need("from");const relation=relationName(),table=resolve(relation),key=bindings(false,field=>fieldId(relation,field));
+      const after=allowAfter&&match("after");
+      declareRead(alias,table,pos);
+      return {kind:"read",alias,relation,key,...(after?{after:true}:{})};
+    }
+    function observeStep(){
+      const alias=ident(true),pos=position();need("from");const action=ident(true);
+      modelTrace?.reference(actionId(action),position());
+      const args=bindings(false,field=>parameterId(action,field));
+      const when=match("when")?expr(env):undefined;
+      const callee=resolveAction(action);
+      modelTrace?.context(owner);
+      if(callee.steps.some(s=>s.kind==="set"||s.kind==="delete"||s.kind==="each"||s.after))
+        fail("observed action must be read-only "+action);
+      const result=callee.steps.at(-1);
+      if(result?.kind!=="return")fail("observed action requires a result");
+      declareRead(alias,{name:action,fields:result.fields.map(f=>({name:f.name,type:f.expression.type}))},pos,field=>actionId(action)+":result:"+field);
+      return {kind:"observe",alias,action,args,...(when?{when}:{})};
+    }
+    function letStep(){
+      const name=ident(true),pos=position();need("=");const expression=expr(env);
+      if(env.has("local."+name))fail("duplicate action local "+name);
+      env.set("local."+name,expression.type);local(name,pos,expression.type);
+      return {kind:"let",name,expression};
+    }
+    // A lexical mutation comprehension consumes typed input values, not
+    // temporary persisted request relations. Its aliases remain local.
+    function eachStep(){
+      const name=ident(true),pos=position(),fromRows=match("from");
+      let input,values;
+      if(fromRows){input=ident(true);modelTrace?.reference(parameterId(declaration.name,input),position());if(!rowInputs.has(input))fail("unknown action row input "+input);}
+      else {need("in");values=expr(env);}
+      const distinct=!fromRows&&match("distinct"),excluded=!fromRows&&match("except")?expr(env):undefined,indexed=match("indexed")?ident(true):undefined,indexedPos=indexed===undefined?undefined:position(),when=match("when")?expr(env):undefined;
+      need(";");
+      const restoreScope=scopeSnapshot();
+      if(env.has("local."+name))fail("duplicate action local "+name);
+      const t=fromRows?rowInputs.get(input):"int";
+      env.set("local."+name,t);local(name,pos,t);
+      if(indexed){
+        if(env.has("local."+indexed))fail("duplicate action local "+indexed);
+        env.set("local."+indexed,"int");local(indexed,indexedPos,"int");
+      }
+      const body=[];
+      while(peek()!=="endeach"){
+        const kind=take().s;
+        if(kind==="read")body.push(readStep(false));
+        else if(kind==="observe")body.push(observeStep());
+        else if(kind==="let")body.push(letStep());
+        else if(kind==="each")body.push(eachStep());
+        else if(kind==="require"){
+          const expression=expr(env);need("else");const message=expr(env);
+          body.push(message.op==="literal"&&message.type==="text"?{kind,expression,code:message.value}:{kind,expression,message});
+        }else if(kind==="set"||kind==="delete"){
+          const alias=aliasName(),fields=kind==="set"?bindings(false,aliasInfo.get(alias)?.fieldIdentity):undefined;
+          const when=match("when")?expr(env):undefined;
+          body.push({kind,alias,...(fields?{fields}:{}),...(when?{when}:{})});
+        }else fail("invalid mutation comprehension step "+kind);
+        need(";");
+      }
+      need("endeach");
+      restoreScope();
+      return {kind:"each",name,...(fromRows?{input}:{values}),steps:body,...(distinct?{distinct:true}:{}),...(excluded?{excluded}:{}),...(indexed?{indexed}:{}),...(when?{when}:{})};
+    }
+    function collectStep(){
+      const name=ident(true),pos=position();need("from");const relation=relationName(),table=resolve(relation);
+      function partition(){
+        need("(");
+        const items=list(()=>{
+          const name=referenceName(fieldId,relation),many=match("in");
+          if(!many)need("=");
+          const expression=expr(env),when=match("when")?expr(env):undefined;
+          return {name,expression,...(many?{many:true}:{}),...(when?{when}:{})};
+        },")");
+        need(")");return items;
+      }
+      const by=partition(),alternatives=[];
+      while(match("or"))alternatives.push(partition());
+      need("as");const alias=ident(true),aliasPos=position();need(";");
+      const restoreScope=scopeSnapshot();
+      if(env.has("local."+name))fail("duplicate action local "+name);
+      declareRead(alias,table,aliasPos);
+      const observations=[];
+      while(peek()==="read"||peek()==="let"||peek()==="observe"){
+        const kind=take().s;
+        observations.push(kind==="read"?readStep(false):kind==="observe"?observeStep():letStep());need(";");
+      }
+      const matches=[];
+      while(match("match")){
+        const sources=list(()=>expr(env),"contains");need("contains");
+        const needle=expr(env),folded=match("folded");need(";");
+        matches.push({sources,needle,...(folded?{folded:true}:{})});
+      }
+      let search;
+      if(match("search")){
+        const body=expr(env);need("names");const names=expr(env);need("for");const query=expr(env);
+        const mode=match("mode")?expr(env):undefined;need(";");
+        search={body,names,query,...(mode?{mode}:{})};
+      }
+      need("where");const where=expr(env);need(";");
+      need("select");const expression=expr(env);need(";");
+      const order=match("order")?list(()=>{
+        const expression=expr(env),direction=take().s;
+        if(direction!=="asc"&&direction!=="desc")fail("expected asc or desc");
+        return {expression,direction};
+      },";"):undefined;
+      if(order)need(";");
+      restoreScope();
+      function option(key){if(!match(key))return;const value=expr(env);need(";");return value;}
+      const descending=option("descending"),lower=option("lower"),upper=option("upper"),limit=option("limit");
+      need("endcollect");env.set("local."+name,"ints");local(name,pos,"ints");
+      return {kind:"collect",name,alias,relation,by,observations,where,expression,
+        ...(matches.length?{matches}:{}),...(search?{search}:{}),...(alternatives.length?{alternatives}:{}),...(order?{order}:{}),...(descending?{descending}:{}),...(lower?{lower}:{}),...(upper?{upper}:{}),...(limit?{limit}:{})};
+    }
+    restore(start);
+    while(mark()<end){
+      const kind=take().s;
+      if(kind==="read"){
+        steps.push(readStep());
+      }else if(kind==="observe"){
+        steps.push(observeStep());
+      }else if(kind==="let"){
+        steps.push(letStep());
+      }else if(kind==="each"){
+        steps.push(eachStep());
+      }else if(kind==="collect"){
+        steps.push(collectStep());
+      }else if(kind==="choose"){
+        const alias=ident(true),pos=position();need("from");const relation=relationName(),table=resolve(relation),by=bindings(true,field=>fieldId(relation,field));
+        declareRead(alias,table,pos);need(";");
+        const observations=[];
+        while(peek()==="read"||peek()==="let"||peek()==="observe"){
+          const kind=take().s;
+          observations.push(kind==="read"?readStep(false):kind==="observe"?observeStep():letStep());need(";");
+        }
+        need("where");const where=expr(env);need(";");
+        need("order");const order=list(()=>{
+          const expression=expr(env),direction=take().s;
+          if(direction!=="asc"&&direction!=="desc")fail("expected asc or desc");
+          return {expression,direction};
+        },";");
+        need(";");need("endchoose");
+        steps.push({kind,alias,relation,by,observations,where,order});
+      }else if(kind==="require"){
+        const expression=expr(env);need("else");
+        const message=expr(env);
+        steps.push(message.op==="literal"&&message.type==="text"?
+          {kind,expression,code:message.value}:{kind,expression,message});
+      }else if(kind==="set"||kind==="delete"){
+        const alias=aliasName();
+        const fields=kind==="set"?bindings(false,aliasInfo.get(alias)?.fieldIdentity):undefined;
+        const when=match("when")?expr(env):undefined;
+        steps.push({kind,alias,...(fields?{fields}:{}),...(when?{when}:{})});
+      }else if(kind==="return"){
+        steps.push({kind,fields:bindings(false,undefined,true)});
+      }else fail("unknown relation action step "+kind);
+      need(";");
+    }
+    if(mark()!==end)fail("invalid action boundary");
+    const operation={name,parameters,steps};
+    parsedActions.set(name,operation);activeActions.delete(name);operations.push(operation);
+    restore(resume);return operation;
+  }
+  for(const declaration of actionDecls)resolveAction(declaration.name);
+  return {relations,views,...(constraints.length?{constraints}:{}),...(operations.length?{operations}:{})};
 }
 // Immutable compiler-owned values carry private validation provenance.
 // A caller-supplied hash or a caller-frozen object is not provenance.
@@ -1144,7 +2015,6 @@ function matchingCalls(info,signatures){
   return true;
 }
 function finalizeNative(functions,stats={mode:"source",functionsValidated:functions.length,functionsReused:0,expressionsValidated:null,expressionSubtreesReused:0},version=schema,prior){
-  if(!functions.length)fail("expected at least one function");
   // The graph walk uses validated call summaries, not every unchanged AST.
   const byName=new Map(functions.map(f=>[f.name,f])),visiting=new Set(),total=new Map();
   for(const f of functions)registerFunction(f,undefined,version);
@@ -1207,7 +2077,7 @@ function matchHash(input,output){
 function checkExpression(e,env,signatures,allowCalls,stats,depth=0,validated=new WeakMap()){
   if(depth>128)fail("expression nesting exceeds 128");
   if(!e||typeof e!=="object"||Array.isArray(e))fail("invalid native IR expression");
-  const known=validated.get(e)??e,cached=expressionInfo.get(known);
+  const known=validated.get(e)??modelValidatedExpressions.get(e)??e,cached=expressionInfo.get(known);
   if(cached&&depth+cached.height<=128&&(allowCalls||!cached.calls.size)&&
     [...cached.variables].every(([name,type])=>env.get(name)===type)&&
     [...cached.calls.keys()].every(name=>!env.has(name))&&matchingCalls(cached,signatures)){
@@ -1225,8 +2095,17 @@ function checkExpression(e,env,signatures,allowCalls,stats,depth=0,validated=new
     else fail("invalid native IR literal");
   }else if(e.op==="var"){
     shape(e,["op","name"],["type"]);
-    if(!env.has(e.name))fail("unknown expression or variable "+e.name);
-    out={op:"var",type:env.get(e.name),name:e.name};
+    if(env.has(e.name))out={op:"var",type:env.get(e.name),name:e.name};
+    else if(!Object.hasOwn(e,"type")&&typeof e.name==="string"&&e.name.includes(".")){
+      // Untyped syntax-graph references use the same longest admitted
+      // binding as the source parser. Typed portable IR stays explicit.
+      const parts=e.name.split(".");let count=parts.length-1;
+      while(count>0&&!env.has(parts.slice(0,count).join(".")))count--;
+      if(!count)fail("unknown expression or variable "+e.name);
+      const name=parts.slice(0,count).join(".");
+      out={op:"var",type:env.get(name),name};
+      for(const field of parts.slice(count))out=checked("field",[out,text(field)]);
+    }else fail("unknown expression or variable "+e.name);
   }else if(isNativeInvocation(e)){
     shape(e,["op","callee","args"],["type"]);
     if(!allowCalls)fail("function calls in contracts are not implemented in this fragment");
@@ -1250,13 +2129,17 @@ function checkExpression(e,env,signatures,allowCalls,stats,depth=0,validated=new
   return out;
 }
 // Shared typed, total expression frontend for read-only semantic projections.
-export function validateNativeExpression(expression,bindings,resultType){
+export function validateNativeExpression(expression,bindings,resultType,{functions}={}){
   if(resultType!==undefined&&!types.has(resultType))fail("invalid expression result type");
   const stats={expressionsValidated:0,expressionSubtreesReused:0};
-  const checked=checkExpression(expression,bindings,new Map(),false,stats);
+  const checked=checkExpression(expression,bindings,functions??new Map(),functions!==undefined,stats);
   const [typed]=shareNativeExpressionRoots([checked],{occurrences:true});
   if(resultType!==undefined&&typed.type!==resultType)fail("expression type differs from declared result type");
-  registerExpression(typed);
+  const info=registerExpression(typed);
+  // Only a parser-owned immutable expression can retain the result of
+  // ordinary canonical validation across model compilations. The same
+  // binding/type checks in checkExpression still govern every reuse.
+  if(modelSourceExpressions.has(expression)&&!info.calls.size)modelValidatedExpressions.set(expression,typed);
   return typed;
 }
 export function nativeProgramIdentityIndex(program){
@@ -1395,11 +2278,18 @@ export function evaluateNative(e,env,functions=new Map(),memo=new Map(),childEva
     // Other invocation forms may inspect their complete input, including
     // optimized iteration paths that do not visit every primitive.
     if(e.op!=="call")memo.observe?.(e.op,values,fn);
+    // Ordinary iteration needs a memo for shared calls within each
+    // step, not an unbounded history of every prior state. A resident
+    // computation scope continues to own its own retention policy.
+    const stepMemo=e.op==="iterate"&&memo.constructor===Map&&
+      !memo.invoke&&!memo.observe&&!memo.project&&!memo.fold&&!memo.moment&&
+      functionInfo.get(fn)?.calls.size?new Map():memo;
     const invoke=(...args)=>{
+      if(stepMemo!==memo)stepMemo.clear();
       const local=new Map(fn.parameters.map(({name},i)=>[name,args[i]]));
-      if(!evaluateNativePreconditions(fn,local,functions,memo))
+      if(!evaluateNativePreconditions(fn,local,functions,stepMemo))
         throw new NativePreconditionError(e.callee,local);
-      return evaluateNativeFunctionBody(fn,local,functions,memo);
+      return evaluateNativeFunctionBody(fn,local,functions,stepMemo);
     };
     if((e.op==="map"||e.op==="map_ints"||e.op==="filter")&&typeof memo.project==="function"){
       const projected=memo.project(e.op,e.type,fn,values,invoke);
@@ -1422,6 +2312,20 @@ export function evaluateNative(e,env,functions=new Map(),memo=new Map(),childEva
       const recurrence=fold?countedFoldRecurrence(fn):countedRecurrence(fn);
       if(recurrence)return evaluateNativeCountedRecurrence(count,seed,captures,recurrence,
         fold?(a,i,...cs)=>invoke(a,0n,i,...cs):invoke);
+    }
+    // An index-independent pure step that returns the identical seed
+    // has reached an exact fixed point. This is also how an absorbing
+    // rejected state transition stops without enumerating the remainder.
+    if(e.op==="iterate"&&fn.requires.length===0&&functionInfo.has(fn)&&
+      !expressionInfo.get(fn.body).variables.has(fn.parameters[1].name)){
+      const [count,seed,...captures]=values;
+      let result=seed;
+      for(let i=0n;i<count;i++){
+        const next=invoke(result,i,...captures);
+        if(next===result)return result;
+        result=next;
+      }
+      return result;
     }
     if(isNativeIteration(e))return nativeRuntimeIterationPrimitives[e.op](invoke,...(e.op==="map"?[e.type]:[]),...values);
     return nativeMemoInvoke(memo,e.callee,values,invoke);
@@ -1510,6 +2414,9 @@ export function nativeArguments(fn,args,{persistentSequences=false,sequenceWitne
         fields.some(f=>!Object.hasOwn(v,f.name)))argumentError("invalid record argument "+name);
       return Object.freeze(Object.fromEntries(fields.map(f=>[f.name,admit(f.type,v[f.name],name+"."+f.name)])));
     }
+    // Compiler-owned immutable sequence capabilities are already typed.
+    // JSON callers cannot manufacture a resident storage identity.
+    if(type==="ints"&&isNativePersistentSequence(v))return v;
     if(type==="ints"&&Array.isArray(v)){
       if(persistentSequences){
         const retained=knownNativeSequence(v);if(retained)return retained;

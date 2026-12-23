@@ -49,7 +49,8 @@ function unlink(file){try{unlinkSync(file);}catch(error){if(!missing(error))thro
 // roots. The previous manifest remains a valid superset during a refresh:
 // newly observed roots originate in a retained root or a newer commit.
 // Decimal-only reader markers remain valid conservative cursor pins.
-const readerSchema="gs-code/native-state-reader-v1";
+const readerSchema="gs-code/native-state-reader-v1",
+  detachedReaderSchema="gs-code/native-state-reader-detached-v1";
 const revisionValid=n=>Number.isSafeInteger(n)&&n>=0;
 function pinnedReader(file){
   try{
@@ -61,10 +62,10 @@ function pinnedReader(file){
     }
     let value;
     try{value=JSON.parse(text);}catch{return {invalid:true};}
-    if(!value||value.schema!==readerSchema||!revisionValid(value.revision)||
+    if(!value||![readerSchema,detachedReaderSchema].includes(value.schema)||!revisionValid(value.revision)||
       !Array.isArray(value.roots)||value.roots.some(ref=>!ref||typeof ref!=="object"||
         typeof ref.hash!=="string"||!/^[a-f0-9]{64}$/.test(ref.hash)))return {invalid:true};
-    return {revision:value.revision,roots:value.roots};
+    return {revision:value.revision,roots:value.roots,detached:value.schema===detachedReaderSchema};
   }catch(error){if(missing(error))return null;throw error;}
 }
 export function acquireNativeStateIntent(directory,kind){
@@ -76,7 +77,7 @@ export function acquireNativeStateIntent(directory,kind){
   let retained=false,reaped=0;
   try{
     const active={writers:0,collectors:0,readers:0,pruners:0,pendingReaders:0};
-    let oldestReader,invalidReaders=0;
+    let oldestReader,invalidReaders=0,detachedReaders=0;
     const readerRoots=new Map();
     for(const entry of readdirSync(directory)){
       if(entry===name)continue;
@@ -98,7 +99,8 @@ export function acquireNativeStateIntent(directory,kind){
         if(pin.pending)active.pendingReaders++;
         else if(pin.invalid)invalidReaders++;
         else{
-          oldestReader=Math.min(oldestReader??pin.revision,pin.revision);
+          if(pin.detached)detachedReaders++;
+          else oldestReader=Math.min(oldestReader??pin.revision,pin.revision);
           for(const ref of pin.roots){
             const existing=readerRoots.get(ref.hash);
             if(existing&&hashObject(existing)!==hashObject(ref))invalidReaders++;
@@ -114,17 +116,17 @@ export function acquireNativeStateIntent(directory,kind){
       kind==="writer"&&active.collectors||
       kind==="collector"&&(active.collectors||active.writers||invalidReaders)||
       kind==="pruner"&&(active.collectors||active.writers||active.pendingReaders||invalidReaders);
-    const report={...active,...(oldestReader===undefined?{}:{oldestReader}),
+    const report={...active,detachedReaders,...(oldestReader===undefined?{}:{oldestReader}),
       ...(invalidReaders?{invalidReaders}:{}),reaped};
     if(busy)return {status:"busy",...report};
     retained=true;
-    let released=false,pinned=false,lastRevision=-1,lastManifest;
+    let released=false,pinned=false,parked=false,resuming=false,lastRevision=-1,lastManifest;
     const stage=path.join(directory,".stage-pin-"+name);
-    function publish(revision,roots){
+    function publish(revision,roots,detached=false){
       if(released||!revisionValid(revision)||revision<lastRevision)
         throw new Error("Invalid native state reader pin");
       const text=roots===undefined?String(revision)+"\n":
-        JSON.stringify({schema:readerSchema,revision,roots})+"\n";
+        JSON.stringify({schema:detached?detachedReaderSchema:readerSchema,revision,roots})+"\n";
       if(text===lastManifest)return false;
       // Ephemeral process ownership, not a second durable business log.
       // A reader changing its manifest is either alive or reaped by the
@@ -133,7 +135,7 @@ export function acquireNativeStateIntent(directory,kind){
         writeFileSync(stage,text,{flag:"wx",mode:0o600});
         renameSync(stage,file);
       }finally{unlink(stage);}
-      lastRevision=revision;lastManifest=text;pinned=true;
+      lastRevision=revision;lastManifest=text;pinned=true;parked=detached;
       return true;
     }
     return {status:"acquired",...report,
@@ -144,8 +146,31 @@ export function acquireNativeStateIntent(directory,kind){
           return publish(revision);
         },
         update(revision,roots){
-          if(!Array.isArray(roots))throw new Error("Invalid native state reader roots");
+          if(parked||!Array.isArray(roots))throw new Error("Invalid active native state reader roots");
           return publish(revision,roots);
+        },
+        detach(revision,roots){
+          if(!pinned||resuming||!Array.isArray(roots))throw new Error("Invalid detached native state reader");
+          return publish(revision,roots,true);
+        },
+        // Preserve the existing root manifest while a second, pending
+        // intent rendezvouses with pruners. Its unknown cursor prevents
+        // history retirement until the original marker is active again.
+        resume(){
+          if(released||!parked||resuming)throw new Error("Invalid native state reader resumption");
+          const guard=acquireNativeStateIntent(directory,"reader");
+          if(guard.status!=="acquired")return guard;
+          resuming=true;
+          let ended=false,activated=false;
+          return {status:"acquired",
+            activate(revision,roots){
+              if(ended||activated||!Array.isArray(roots))throw new Error("Invalid native state reader activation");
+              const changed=publish(revision,roots);
+              activated=true;return changed;
+            },
+            release(){
+              if(!ended){ended=true;resuming=false;guard.release();}
+            }};
         }
       }:{}),release(){if(!released){released=true;unlink(file);unlink(stage);}}};
   }finally{if(!retained)unlink(file);}

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {compileNative} from "../src/native-language.mjs";
 import {createNativeVerifier} from "../src/native-proof.mjs";
 import {createNativeEditSession} from "../src/native-edit-session.mjs";
-import {Client} from "@modelcontextprotocol/client";
+import {Client} from "../src/zero-dep-mcp-client.mjs";
 import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
 import {fileURLToPath} from "node:url";
 import {mkdtempSync,writeFileSync,rmSync} from "node:fs";
@@ -80,7 +80,7 @@ test("old undefined inputs are excluded and an empty defined domain is not calle
   }finally{await v.close();}
 });
 
-test("boolean changes and undecidable native nonlinear comparisons are distinguished",async()=>{
+test("boolean changes and concrete native nonlinear counterexamples are distinguished",async()=>{
   const v=await createNativeVerifier({solver:"native"});
   try{
     const a=compileNative("fn f(b:bool) -> bool = b; fn n(x:int,y:int) -> int = x*y;");
@@ -88,8 +88,10 @@ test("boolean changes and undecidable native nonlinear comparisons are distingui
     const r=await v.compareBehavior(a,b);
     assert.equal(r.functions[0].status,"changed");
     assert.notEqual(r.functions[0].counterexample.before.value,r.functions[0].counterexample.after.value);
-    assert.equal(r.functions[1].status,"unknown");
-    assert.equal(r.unresolved,1);
+    assert.equal(r.functions[1].status,"changed");
+    assert.equal(r.functions[1].method,"generated-counterexample");
+    assert.notEqual(r.functions[1].counterexample.before.value,r.functions[1].counterexample.after.value);
+    assert.equal(r.unresolved,0);
     assert.equal(r.externalChecked,0);
   }finally{await v.close();}
 });

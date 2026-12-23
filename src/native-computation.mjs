@@ -8,6 +8,7 @@ import {createNativeSequenceObservations,visitNativeValueObjects,equalNativeObse
 import {countedFoldRecurrence} from "./native-recurrence-state.mjs";
 import {evaluateNativeOwnedBatch} from "./native-owned-sequence.mjs";
 import {nativeResources,nativeResourceClient,reserveNativeWorkspace,quoteNativeWorkspace} from "./native-resources.mjs";
+import {createStorageOwnership} from "./native-storage-lifetime.mjs";
 import {isNativeArithmeticRegion,createNativeIntegerBasis} from "./native-polynomial.mjs";
 import {createNativeDecisionGraph} from "./native-decision.mjs";
 import {nativeFunctions as costModel} from "./generated/native-optimization.mjs";
@@ -359,8 +360,9 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
     revisionStats={crossEpochReuses:0,exactEpochReuses:0,observationalReuses:0,
       observationChecks:0,invalidatedInvocations:0,wholeSequenceDependencies:0,collapsedObservations:0,
       structuredArgumentBindings:0,structuredResultRebindings:0,boundedArgumentBypasses:0};
-  const storageOwners=new Map(),evidenceOwners=new Map(),evidenceBuckets=new Map();
-  let sharedEvidenceBytes=0,sharedEvidenceHits=0;
+  const evidenceBuckets=new Map();
+  let ownershipGraph,ownershipRegionBytes=0,sharedStorageNodes=0,sharedEvidenceNodes=0,
+    sharedEvidenceBytes=0,sharedEvidenceHits=0;
   // The index is an ownership index, not an additional cache. A
   // candidate is shared only after byte-exact equality, and the last
   // retained owner removes its index entry and its accounted bytes.
@@ -371,22 +373,50 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
     }
     return candidate;
   }
-  function retainEvidence(payload){
-    const prior=evidenceOwners.get(payload);
-    if(prior){prior.refs++;return;}
-    let bucket=evidenceBuckets.get(payload.digest);
-    if(!bucket){bucket=new Set();evidenceBuckets.set(payload.digest,bucket);}
-    bucket.add(payload);
-    const size=payload.bytes+128;
-    evidenceOwners.set(payload,{refs:1,size});bytes+=size;summaryBytes+=size;sharedEvidenceBytes+=size;
+  // The same machine-owned graph pins projection blocks and exact
+  // evidence. The digest buckets are lookup indexes only: they neither
+  // maintain a second owner count nor keep an evicted payload alive.
+  function graph(){
+    return ownershipGraph??=createStorageOwnership({onChange(delta,key,value){
+      const size=delta*value.size;
+      bytes+=size;summaryBytes+=size;
+      if(value.kind==="storage"){
+        sharedStorageNodes+=delta;sharedStorageBytes+=size;
+      }else{
+        sharedEvidenceNodes+=delta;sharedEvidenceBytes+=size;
+        let bucket=evidenceBuckets.get(key.digest);
+        if(delta>0){
+          if(!bucket)evidenceBuckets.set(key.digest,bucket=new Set());
+          bucket.add(key);
+        }else{
+          bucket.delete(key);if(!bucket.size)evidenceBuckets.delete(key.digest);
+        }
+      }
+    }});
   }
-  function releaseEvidence(payload){
-    const entry=evidenceOwners.get(payload);
-    if(--entry.refs)return;
-    evidenceOwners.delete(payload);
-    const bucket=evidenceBuckets.get(payload.digest);bucket.delete(payload);
-    if(!bucket.size)evidenceBuckets.delete(payload.digest);
-    bytes-=entry.size;summaryBytes-=entry.size;sharedEvidenceBytes-=entry.size;
+  function accountOwnershipRegion(){
+    const current=ownershipGraph?.storageMetrics().regionBytes??0,delta=current-ownershipRegionBytes;
+    bytes+=delta;summaryBytes+=delta;ownershipRegionBytes=current;
+  }
+  function retainOwnership(storage,evidence){
+    const leases=[];
+    try{
+      if(storage)leases.push(graph().acquireGraph(storage,node=>{
+        const {bytes:size,children}=nativeProjectionNodeOwnership(node,valueBytes);
+        return {value:{kind:"storage",size},children};
+      }));
+      for(const payload of evidence??[])leases.push(graph().acquireGraph(payload,key=>({
+        value:{kind:"evidence",size:key.bytes+128}
+      })));
+      return leases;
+    }catch(error){
+      for(const lease of leases)lease.close();
+      throw error;
+    }finally{accountOwnershipRegion();}
+  }
+  function releaseOwnership(leases){
+    for(const lease of leases??[])lease.close();
+    accountOwnershipRegion();
   }
   let sharedStorageBytes=0,bytes=0,tupleBytes=0,nextTuple=0,summaryBytes=0,sources=new Map(),sourceIds=new Map(),
     arrayTuples=new WeakMap(),epoch=0,epochToken,trace;
@@ -495,32 +525,11 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
     for(const [id,entry] of target.facts)entry.token=sources.get(id).token;
     return true;
   }
-  // Projection trees share exact physical nodes. Count each reachable
-  // node once in the same retention budget, including nodes whose
-  // independent summary has been evicted but whose parent is retained.
-  function retainStorage(node){
-    if(!node)return;
-    const prior=storageOwners.get(node);
-    if(prior){prior.refs++;return;}
-    const entry={...nativeProjectionNodeOwnership(node,valueBytes),refs:1};
-    storageOwners.set(node,entry);
-    bytes+=entry.bytes;summaryBytes+=entry.bytes;sharedStorageBytes+=entry.bytes;
-    for(const child of entry.children)retainStorage(child);
-  }
-  function releaseStorage(node){
-    if(!node)return;
-    const entry=storageOwners.get(node);
-    if(--entry.refs)return;
-    storageOwners.delete(node);
-    bytes-=entry.bytes;summaryBytes-=entry.bytes;sharedStorageBytes-=entry.bytes;
-    for(const child of entry.children)releaseStorage(child);
-  }
   function remove(entry,eviction=true){
     if(!entries.delete(entry))return;
     bytes-=entry.bytes;if(eviction)stats.evictions++;
     if(entry.summary){
-      summaries.delete(entry.key);summaryBytes-=entry.bytes;releaseStorage(entry.storage);
-      for(const payload of entry.evidence??[])releaseEvidence(payload);
+      summaries.delete(entry.key);summaryBytes-=entry.bytes;releaseOwnership(entry.ownership);
       return;
     }
     resultEntries.delete(entry);
@@ -749,22 +758,24 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
     },
     internEvidence,
     put(key,value,payloadBytes,ownership){
-      const prior=summaries.get(key);if(prior)remove(prior,false);
+      const prior=summaries.get(key);
       const evidence=ownership?.evidence?[...new Set(ownership.evidence)]:undefined,
         size=128+2*key.length+payloadBytes+(evidence?32+8*evidence.length:0),
         evidenceBytes=evidence?.reduce((n,p)=>n+p.bytes+128,0)??0;
-      if(size+(ownership?.upperBytes??0)+evidenceBytes>budget){client.update(bytes);return false;}
-      const storage=ownership?.root;
-      // Reserve the new owner's edges before eviction. Releasing another
-      // summary cannot reclaim a descendant still owned by this result.
-      retainStorage(storage);
-      for(const payload of evidence??[])retainEvidence(payload);
+      if(size+(ownership?.upperBytes??0)+evidenceBytes>budget){
+        if(prior)remove(prior,false);client.update(bytes);return false;
+      }
+      // Acquire new edges BEFORE replacing the same key or evicting an
+      // old summary. Unchanged descendants are never retired/recreated
+      // just because the new owner replaces the last old owner.
+      const leases=retainOwnership(ownership?.root,evidence);
+      if(prior)remove(prior,false);
       while(bytes+size>budget&&entries.size)remove(entries.values().next().value);
       if(bytes+size>budget){
-        releaseStorage(storage);for(const payload of evidence??[])releaseEvidence(payload);
+        releaseOwnership(leases);
         client.update(bytes);return false;
       }
-      const entry={summary:true,key,value,bytes:size,storage,evidence};
+      const entry={summary:true,key,value,bytes:size,ownership:leases};
       summaries.set(key,entry);entries.add(entry);bytes+=size;summaryBytes+=size;
       client.update(bytes);stats.peakMemoBytes=Math.max(stats.peakMemoBytes,bytes);
       return summaries.has(key);
@@ -838,15 +849,18 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
       return {schema:"gs-code/native-demand-scope-v1",semanticHash:programHash,
         requests,...stats,...(track?revisionStats:{}),...(revisionReuse?{...codeStats,scopeRequests:requestEpoch}:{}),retainedEntries:entries.size-summaries.size,retainedArgumentTuples:tuples.size,argumentTupleBytes:tupleBytes,
         ...(summaries.size?{retainedSummaries:summaries.size,summaryBytes}:{}),
-        ...(storageOwners.size?{sharedStorageNodes:storageOwners.size,sharedStorageBytes}:{}),
-        ...(evidenceOwners.size?{sharedEvidenceNodes:evidenceOwners.size,sharedEvidenceBytes,sharedEvidenceHits}:{}),
+        ...(sharedStorageNodes?{sharedStorageNodes,sharedStorageBytes}:{}),
+        ...(sharedEvidenceNodes?{sharedEvidenceNodes,sharedEvidenceBytes,sharedEvidenceHits}:{}),
+        ...(ownershipGraph?{ownershipRegionBytes,ownershipMachine:ownershipGraph.storageMetrics()}:{}),
         retainedBytes:bytes,memoBudgetBytes:budget,wallNs:Number(process.hrtime.bigint()-start),
         scope:revisionReuse?"Session-local exact computation/declaration identities and typed values across accepted programs. Measured invocation times are inclusive; memory accounting is estimated, not physical RSS.":
           "Exact same-program demand; measured invocation times are inclusive and may overlap. Memory accounting is estimated, not physical RSS."};
     },
     close(){
       if(closed)return;
-      closed=true;entries.clear();resultEntries.clear();tuples.clear();liveTuples.clear();summaries.clear();storageOwners.clear();evidenceOwners.clear();evidenceBuckets.clear();
+      closed=true;ownershipGraph?.close();accountOwnershipRegion();
+      entries.clear();resultEntries.clear();tuples.clear();liveTuples.clear();summaries.clear();evidenceBuckets.clear();
+      bytes=summaryBytes=tupleBytes=0;
       sources.clear();sourceIds.clear();program=undefined;plan=undefined;computationIndex=undefined;componentIndex=undefined;
       identities.clear();arrayTuples=new WeakMap();client.close();
     }

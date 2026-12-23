@@ -5,9 +5,10 @@ import {tmpdir} from "node:os";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {DatabaseSync} from "node:sqlite";
-import {Client} from "@modelcontextprotocol/client";
+import {Client} from "../src/zero-dep-mcp-client.mjs";
 import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
-import {compileNative,runNativeProgram} from "../src/native-language.mjs";
+import {compileNative,compileNativeDelta,runNativeProgram} from "../src/native-language.mjs";
+import {nativeGraphSchema,exportNativeProgramGraph,importNativeProgramGraph} from "../src/native-program-codec.mjs";
 import {openNativeStore} from "../src/native-store.mjs";
 import {createNativeEditSession} from "../src/native-edit-session.mjs";
 
@@ -19,6 +20,38 @@ const fixture=t=>{
   t.after(()=>rmSync(dir,{recursive:true,force:true}));
   return path.join(dir,"program.sqlite");
 };
+
+test("empty GS programs have canonical authenticated roots and preserve genesis across both storage adapters",t=>{
+  const base=path.dirname(fixture(t));
+  for(const schema of ["gs-code/native-v0",nativeGraphSchema]){
+    const empty=compileNative("",{schema});
+    assert.deepEqual(compileNative("// no declarations yet\\n",{schema}),empty);
+    assert.throws(()=>compileNativeDelta(empty,""),/empty native delta/);
+    const graph=exportNativeProgramGraph(empty);
+    assert.equal(graph.objects.length,2);
+    assert.deepEqual(importNativeProgramGraph(graph),empty);
+    const missing={...graph,objects:graph.objects.filter(([,value])=>value.kind!=="function-index")};
+    assert.throws(()=>importNativeProgramGraph(missing),/Missing native object/);
+    const first=compileNativeDelta(empty,"fn f(x:int)->int ensures result==x+1;");
+    for(const backend of ["native","sqlite"]){
+      const location=path.join(base,schema.endsWith("v0")?"v0-"+backend:"v1-"+backend)+(backend==="sqlite"?".sqlite":"");
+      const store=openNativeStore(location,{backend});
+      try{
+        assert.equal(store.initialize(empty).revision,0);
+        assert.deepEqual(store.head().program,empty);
+        assert.throws(()=>store.initialize(empty),/already initialized/);
+        assert.equal(store.commit(0,first).revision,1);
+        assert.deepEqual(store.checkout(0).program,empty);
+      }finally{store.close();}
+      const reopened=openNativeStore(location,{backend});
+      try{
+        assert.equal(reopened.head().revision,1);
+        assert.deepEqual(reopened.checkout(0).program,empty);
+        assert.equal(runNativeProgram(reopened.head().program,"f",{x:7}),8n);
+      }finally{reopened.close();}
+    }
+  }
+});
 
 test("native store shares immutable expression objects and preserves exact historical programs",t=>{
   const file=fixture(t),a=openNativeStore(file),b=openNativeStore(file);

@@ -491,8 +491,6 @@ export function openNativeGGUFQwen4(path,options={}){
       if(!geometry.classifierBytes||(!qsa&&recurrentPrefixLength!==layerCount))fail("incomplete language geometry");
       return makePrefix(layerCount,undefined,0,true);
     }
-    function defaultStops(vocabSize){return [meta["tokenizer.ggml.eos_token_id"],meta["tokenizer.ggml.bos_token_id"]]
-      .filter(id=>Number.isSafeInteger(id)&&id>=0&&id<vocabSize);}
     // The full hybrid context is a union of component buffer identities,
     // not the sum of per-handle state descriptions.
     function describeLanguageSessions(list){
@@ -529,6 +527,8 @@ export function openNativeGGUFQwen4(path,options={}){
           JSON.stringify([source.fileRevision,backend,groupTokens,tileColumns,process.env.GS_CODE_TENSOR_THREADS??null,
             process.env.GS_CODE_TENSOR_DISPATCH_PROFILE??null])});
     }
+    function defaultStops(vocabSize){return [meta["tokenizer.ggml.eos_token_id"],meta["tokenizer.ggml.bos_token_id"]]
+      .filter(id=>Number.isSafeInteger(id)&&id>=0&&id<vocabSize);}
     function createDispatcher(options){
       const {vocabSize}=requireWide().describe(),d=createNativeLanguageDispatcher({openSession:languageSession,stepBatch,
         config:{vocabSize,maxSequenceLength},stopTokens:defaultStops(vocabSize),checkpointCache:getCheckpointCache()},

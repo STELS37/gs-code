@@ -5,7 +5,7 @@ import {mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {fileURLToPath} from "node:url";
 import {spawnSync} from "node:child_process";
-import {Client} from "@modelcontextprotocol/client";
+import {Client} from "../src/zero-dep-mcp-client.mjs";
 import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
 import {nativeGraphSchema,exportNativeProgramGraph} from "../src/native-program-codec.mjs";

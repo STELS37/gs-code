@@ -1,6 +1,6 @@
 // Lossless semantic source projection. Comments and whitespace are not part
 // of canonical IR; parenthesize expressions so reparsing preserves the tree.
-import {validateNativeProgram,compileNative,compileNativeWithSourceLayout,nativeDependencies,nativeConstructiveBody,nativeInlineStepName,nativeContractResultTypes} from "./native-language.mjs";
+import {validateNativeProgram,compileNative,compileNativeAdditions,compileNativeWithSourceLayout,nativeDependencies,nativeConstructiveBody,nativeInlineStepName,nativeContractResultTypes} from "./native-language.mjs";
 import {nativePrimitives,isNativeIteration,nativeTypeName,nativeIterationRule} from "./native-values.mjs";
 import {nativeSignaturePlans,nativeReductionPlans,nativeReductionSeed,nativeReductionBody} from "./native-semantics.mjs";
 import {nativeOperatorSyntax} from "./native-syntax.mjs";
@@ -94,7 +94,7 @@ function expressions(roots,maxCharacters=Infinity,bindings=false,stepSource){
 export function renderNativeDeclaration(f,{mode="implementation",compact=false,maxCharacters=Infinity,bindings=compact,stepSource,inferReturn=compact}={}){
   const signature="fn "+f.name+"("+f.parameters.map(p=>p.name+":"+p.type).join(", ")+")";
   if(mode==="signatures")return signature+" -> "+f.resultType;
-  const exact=mode==="implementation"&&compact?nativeConstructiveBody(f.ensures,["if","ints","record"].includes(f.body.op)?f.resultType:undefined):undefined;
+  const exact=mode==="implementation"&&compact?nativeConstructiveBody(f.ensures,f.resultType,undefined,f.requires):undefined;
   const omitBody=exact&&nativeExpressionObjectHash(exact)===nativeExpressionObjectHash(f.body);
   const inferred=mode==="implementation"&&inferReturn&&
     (!omitBody||!f.resultType.startsWith("record(")&&nativeContractResultTypes(f.ensures).length===1);
@@ -232,7 +232,7 @@ export function renderNativeSource(input){
 }
 
 const moduleLayoutError=message=>{throw new Error("GS module projection: "+message);};
-function partitionNativeModules(modules,rows){
+export function partitionNativeModules(modules,rows){
   let offset=0,cursor=0;
   const result=modules.map(m=>{
     const end=offset+m.source.length,declarations=[];
@@ -286,6 +286,152 @@ export function compileNativeModules(input,options={}){
   modules.at(-1).declarations.push(...program.functions.filter(f=>!named.has(f.name)).map(f=>f.name));
   const moduleLayout=validateNativeModuleLayout({schema:nativeModuleLayoutSchema,semanticHash:program.semanticHash,modules},program);
   return {program,moduleLayout};
+}
+// Module files are logical coordinates, never read or written as paths here.
+export function admissionPath(path){
+  return typeof path==="string"&&path.length>0&&!/[\\\x00-\x1f]/.test(path)&&
+    !/^[A-Za-z]:/.test(path)&&path.split("/").every(s=>s&&s!=="."&&s!=="..");
+}
+// Keep extant old owners even after ordinary declaration edits. Unowned
+// legacy additions are ambiguous, so require explicit resolution instead of
+// silently assigning them to the last old module.
+export function carriedModuleOwners(layout,current){
+  const present=new Set(current.functions.map(f=>f.name));
+  const modules=layout.modules.map(m=>({path:m.path,declarations:m.declarations.filter(n=>present.has(n))}));
+  const named=new Set(modules.flatMap(m=>m.declarations)),unowned=current.functions.filter(f=>!named.has(f.name));
+  if(unowned.length)moduleLayoutError("ownership differs: explicitly adopt unowned declarations before admission: "+
+    unowned.slice(0,8).map(f=>f.name).join(", ")+(unowned.length>8?" ...":""));
+  validateNativeModuleLayout({...layout,semanticHash:current.semanticHash,modules},current);
+  return modules;
+}
+// No-op graphs may publish exactly one useful metadata change: explicit
+// ownership of declarations a legacy ordinary commit left unassigned.
+// Preserve all old coordinates, every already-owned live name, program
+// order, and the exact program identity. No default owner or rewrite.
+function validateOwnershipAdoption(previous,current,layout){
+  validateNativeModuleLayout(layout,current);
+  if(layout.modules.length<previous.modules.length||
+    previous.modules.some((m,i)=>layout.modules[i].path!==m.path))
+    moduleLayoutError("ownership adoption must preserve existing module coordinates");
+  const prior=new Map(previous.modules.flatMap(m=>m.declarations.map(n=>[n,m.path])));
+  let adopted=0;
+  for(const [i,m] of layout.modules.entries()){
+    if(i>=previous.modules.length&&(!admissionPath(m.path)||!m.declarations.length))
+      moduleLayoutError("invalid new module path or empty module");
+    for(const n of m.declarations){
+      if(prior.has(n)){if(prior.get(n)!==m.path)moduleLayoutError("cannot reassign owned declaration "+n);}
+      else adopted++;
+    }
+  }
+  if(!adopted)moduleLayoutError("no unowned declarations to adopt");
+  return layout;
+}
+export function adoptNativeModuleOwnership(previous,currentInput,assignments){
+  if(!previous)moduleLayoutError("ownership adoption requires a stored module layout");
+  const current=validateNativeProgram(currentInput),byName=new Set(current.functions.map(f=>f.name));
+  const owners=new Map(),paths=new Map(previous.modules.map(m=>[m.path,[]])),seenPaths=new Set();
+  for(const m of previous.modules)
+    for(const n of m.declarations)if(byName.has(n))owners.set(n,m.path);
+  if(!Array.isArray(assignments)||!assignments.length)moduleLayoutError("expected explicit ownership assignments");
+  for(const m of assignments){
+    if(!m||typeof m.path!=="string"||(!paths.has(m.path)&&!admissionPath(m.path))||
+      !Array.isArray(m.declarations)||!m.declarations.length||seenPaths.has(m.path)||
+      Object.keys(m).some(k=>k!=="path"&&k!=="declarations"))moduleLayoutError("invalid ownership assignment");
+    seenPaths.add(m.path);if(!paths.has(m.path))paths.set(m.path,[]);
+    for(const n of m.declarations){
+      if(!byName.has(n))moduleLayoutError("unknown declaration "+String(n));
+      if(owners.has(n))moduleLayoutError("already owned or assigned declaration "+n);
+      owners.set(n,m.path);
+    }
+  }
+  let last=-1;
+  const position=new Map([...paths.keys()].map((p,i)=>[p,i]));
+  for(const f of current.functions){
+    const path=owners.get(f.name);
+    if(path===undefined)moduleLayoutError("missing explicit owner for "+f.name);
+    const i=position.get(path);
+    if(i<last)moduleLayoutError("ownership assignments violate canonical module order at "+f.name);
+    paths.get(path).push(f.name);last=i;
+  }
+  return validateOwnershipAdoption(previous,current,{schema:previous.schema,semanticHash:current.semanticHash,
+    modules:[...paths].map(([path,declarations])=>({path,declarations}))});
+}
+export function validateNativeModuleAdmission(previous,currentInput,nextInput,layout){
+  const current=validateNativeProgram(currentInput),next=validateNativeProgram(nextInput);
+  if(!previous)moduleLayoutError("module admission requires a stored module layout");
+  if(current.semanticHash===next.semanticHash&&current.schema===next.schema)
+    return validateOwnershipAdoption(previous,current,layout);
+  const carried=carriedModuleOwners(previous,current);
+  validateNativeModuleLayout(layout,next);
+  if(next.schema!==current.schema||next.functions.length<=current.functions.length||
+    current.functions.some((f,i)=>next.functions[i]?.semanticHash!==f.semanticHash)||
+    layout.modules.length<=carried.length||carried.some((m,i)=>{
+      const n=layout.modules[i];return n.path!==m.path||n.declarations.length!==m.declarations.length||
+        m.declarations.some((name,j)=>n.declarations[j]!==name);
+    }))moduleLayoutError("admission must preserve every previous declaration and module owner");
+  for(const m of layout.modules.slice(carried.length))
+    if(!admissionPath(m.path)||!m.declarations.length)moduleLayoutError("invalid new module path or empty module");
+  return layout;
+}
+// Each module can call the current program, preceding modules in this batch,
+// and forward declarations within itself. Only its own source is parsed.
+// The ordered new suffix includes any generated, actually reachable steps.
+export function admitNativeSourceModules(previous,currentInput,input){
+  if(!previous)moduleLayoutError("module admission requires a stored module layout");
+  if(!Array.isArray(input)||!input.length)moduleLayoutError("expected nonempty new modules");
+  const current=validateNativeProgram(currentInput),modules=carriedModuleOwners(previous,current),
+    paths=new Set(modules.map(m=>m.path));
+  let program=current;
+  for(const m of input){
+    if(!m||!admissionPath(m.path)||typeof m.source!=="string"||
+      Object.keys(m).some(k=>k!=="path"&&k!=="source"))moduleLayoutError("invalid new source module");
+    if(paths.has(m.path))moduleLayoutError("module path already owned: "+m.path);
+    const count=program.functions.length;
+    program=compileNativeAdditions(program,m.source);
+    modules.push({path:m.path,declarations:program.functions.slice(count).map(f=>f.name)});
+    paths.add(m.path);
+  }
+  const moduleLayout=validateNativeModuleAdmission(previous,current,program,
+    {schema:previous.schema,semanticHash:program.semanticHash,modules});
+  return {program,moduleLayout};
+}
+// Reconcile a complete authored closure with an existing owned graph.
+// Keep previously admitted modules outside that closure and retain their
+// declarations exactly. This is a pure proposal, not a journal publication.
+export function prepareNativeModuleReconciliation(previous,currentInput,input){
+  if(!previous)moduleLayoutError("module reconciliation requires stored ownership");
+  const current=validateNativeProgram(currentInput),carried=carriedModuleOwners(previous,current),
+    incoming=compileNativeModules(input,{schema:current.schema}),
+    prior=new Map(carried.map(m=>[m.path,m.declarations])),
+    replacements=new Map(incoming.moduleLayout.modules.map(m=>[m.path,m.declarations])),
+    oldOwner=new Map(carried.flatMap(m=>m.declarations.map(name=>[name,m.path]))),
+    oldFns=new Map(current.functions.map(f=>[f.name,f])),
+    newFns=new Map(incoming.program.functions.map(f=>[f.name,f])),
+    paths=[...prior.keys(),...Array.from(replacements.keys()).filter(path=>!prior.has(path))],
+    modules=[],functions=[],added=[],changed=[],preservedModules=[];
+  for(const path of paths){
+    if(!admissionPath(path))moduleLayoutError("invalid module path "+path);
+    const replacing=replacements.has(path),names=replacing?replacements.get(path):prior.get(path),
+      available=new Set(names);
+    for(const name of prior.get(path)??[])
+      if(!available.has(name))moduleLayoutError("source reconciliation omitted owned declaration "+path+": "+name);
+    if(!replacing)preservedModules.push(path);
+    for(const name of names){
+      const owner=oldOwner.get(name),before=oldFns.get(name),
+        after=(replacing?newFns:oldFns).get(name);
+      if(owner!==undefined&&owner!==path)moduleLayoutError("source reconciliation moved owned declaration "+name+" from "+owner+" to "+path);
+      if(!after)moduleLayoutError("missing reconciliation declaration "+name);
+      if(!before)added.push({path,name,semanticHash:after.semanticHash});
+      else if(before.semanticHash!==after.semanticHash)
+        changed.push({path,name,before:before.semanticHash,after:after.semanticHash});
+      functions.push(after);
+    }
+    modules.push({path,declarations:[...names]});
+  }
+  const program=validateNativeProgram({schema:current.schema,functions},{prior:current}),
+    moduleLayout=validateNativeModuleLayout({schema:previous.schema,semanticHash:program.semanticHash,modules},program);
+  return {program,moduleLayout,plan:{baseline:current.semanticHash,candidate:program.semanticHash,
+    added,changed,preservedModules}};
 }
 // Select a closed typed subprogram from a shared compiler revision.
 // Registry dependencies select the public module surface. Additional calls

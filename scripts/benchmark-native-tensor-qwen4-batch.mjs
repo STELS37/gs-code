@@ -182,7 +182,7 @@ if(modeFlag==="--transition-graph"){
   }finally{cache.close();await model.close();}
 }else if(modeFlag==="--dispatch"){
   const {mkdtempSync,rmSync}=await import("node:fs"),{tmpdir}=await import("node:os"),{join}=await import("node:path"),
-    {fileURLToPath}=await import("node:url"),{Client}=await import("@modelcontextprotocol/client"),
+    {fileURLToPath}=await import("node:url"),{Client}=await import("../src/zero-dep-mcp-client.mjs"),
     {StdioClientTransport}=await import("./stdio-fixture.mjs"),{openSharedGGUFLanguage}=await import("../src/native-language-model-mcp.mjs");
   const dir=mkdtempSync(join(tmpdir(),"gs-batch-")),runs=[],options={backend,maxNewTokens:3,stopTokens:[]};
   let reference;

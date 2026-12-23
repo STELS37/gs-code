@@ -1,6 +1,7 @@
 // A single application boundary derived from the compiler-owned state model.
 // Transport adapters do not define business rules or repeat argument typing.
-import {compileVerifiedNativeState,describeNativeState,NativeStateConflictError} from "./native-state.mjs";
+import {compileVerifiedNativeState,describeNativeState,compileNativeStateAuthority,projectNativeStateReceipt,nativeStateInitial,NativeStateConflictError} from "./native-state.mjs";
+import {NativeEffectAuthorityError} from "./native-effect-schedule.mjs";
 import {NativeArgumentError} from "./native-language.mjs";
 import {openNativeStateStore} from "./native-state-store.mjs";
 import {hashObject} from "./snapshot.mjs";
@@ -33,22 +34,43 @@ function exact(value,required,optional=[]){
     Object.keys(value).some(k=>!required.includes(k)&&!optional.includes(k)))
     invalid("Invalid application request envelope");
 }
-export async function createNativeApplication({model,storePath,initialState,solver,proofCacheDir,proofSpace=proofCacheDir===undefined,resources,maxObservationBytes,startupCheckpoint,stateBackend,treeLayout}){
+// Preparation may perform expensive proof work while another application
+// remains live. Opening a prepared model is synchronous and carries only
+// the actual compiler-owned verification capability.
+export async function prepareNativeApplication({model,solver,proofCacheDir,proofSpace=proofCacheDir===undefined}){
   const compiled=compileNativeApplicationModel(model);
   const execution=await compileVerifiedNativeState(compiled.state,{solver,proofCacheDir,proofSpace});
+  return Object.freeze({state:compiled.state,open:options=>openPreparedNativeApplication(model,compiled,execution,options)});
+}
+export async function createNativeApplication(options){
+  const prepared=await prepareNativeApplication(options);
+  return prepared.open(options);
+}
+function openPreparedNativeApplication(model,compiled,execution,{storePath,initialState,resources,maxObservationBytes,startupCheckpoint,stateBackend,treeLayout}){
   const descriptor=describeNativeState(execution);
   const hasSequences=[...descriptor.fields,...compiled.graph.views].some(p=>nativeSequenceElementType(p.type));
   const hasSequenceRanges=hasSequences;
   const hasValueDeltas=[...descriptor.fields,...compiled.graph.views].some(p=>nativeRecursiveDeltaType(p.type));
-  const hasWindows=nativePresentationDemandPlan({presentation:compiled.presentation,fields:descriptor.fields,views:compiled.graph.views}).remote.size>0;
+  const presentationPlan=nativePresentationDemandPlan({presentation:compiled.presentation,fields:descriptor.fields,views:compiled.graph.views});
+  const hasWindows=presentationPlan.remote.size>0;
   const store=openNativeStateStore(storePath,execution,{backend:stateBackend,treeLayout});
   let stateIdentity;
-  try{if(stateBackend==="tree")stateIdentity=store.stateIdentity();}
-  catch(error){store.close();throw error;}
+  try{
+    if(startupCheckpoint!==undefined){
+      if(stateBackend==="tree")invalid("Tree state does not use a legacy checkpoint token");
+      if(initialState!==undefined)invalid("An initial state and a startup checkpoint are distinct sources");
+    }else{
+      const seed=nativeStateInitial(compiled.state,initialState);
+      if(initialState!==undefined)store.initialize(seed);
+      else if(seed!==undefined)store.ensureInitialized(seed);
+    }
+    if(stateBackend==="tree")stateIdentity=store.stateIdentity();
+  }catch(error){store.close();throw error;}
   const semanticContract={
     schema:"gs-code/native-application-v1",modelHash:descriptor.modelHash,
     fields:descriptor.fields,views:compiled.graph.views,operations:descriptor.operations,invariantCount:descriptor.invariantCount,
     presentation:compiled.presentation,
+    ...(compiled.composition?{composition:compiled.composition}:{}),
     encoding:{int:"decimal-string",bool:"boolean",
       ...([...descriptor.fields,...compiled.graph.views,...descriptor.operations.flatMap(o=>o.parameters)].some(p=>p.type==="ints")?{ints:"decimal-string-array"}:{}),
       ...([...descriptor.fields,...compiled.graph.views,...descriptor.operations.flatMap(o=>o.parameters)].some(p=>p.type==="text")?{text:"string"}:{})},
@@ -70,14 +92,11 @@ export async function createNativeApplication({model,storePath,initialState,solv
   }
   try{
     if(stateBackend==="tree"){
-      if(startupCheckpoint!==undefined)invalid("Tree state does not use a legacy checkpoint token");
-      if(initialState!==undefined)store.initialize(initialState);
       tree=createNativeTreeApplicationState({store,contract,graph:compiled.graph,invalid});
     }else if(startupCheckpoint!==undefined){
-      if(initialState!==undefined)invalid("An initial state and a startup checkpoint are distinct sources");
       cold=openNativeCheckpointQuery({model,directory:storePath,token:startupCheckpoint});
       if(!cold.current()){cold.close();cold=undefined;}
-    }else if(initialState!==undefined)store.initialize(initialState);
+    }
     if(!cold&&!tree)ensureResident();
   }catch(error){tree?.close();cold?.close();store.close();throw error;}
   const demand=tree?.planner??createNativeApplicationDemand(contract,binding=>{
@@ -151,9 +170,54 @@ export async function createNativeApplication({model,storePath,initialState,solv
     }
     return {...revision,...step({operation:value.operation,arguments:value.arguments})};
   }
-  return Object.freeze({
+  function bindAuthority(grant){
+    const authority=compileNativeStateAuthority(execution,grant);
+    const fullRead=authority.descriptor.fullRead,readableViews=new Set();
+    const readable=binding=>binding.startsWith("state.")?authority.canRead(binding.slice(6)):readableViews.has(binding.slice(5));
+    // The projection compiler supplies topological order and all direct dependencies.
+    // A view is observable only when its entire transitive input is observable.
+    for(const view of compiled.graph.views)if(view.dependencies.every(readable))readableViews.add(view.name);
+    const access=Object.freeze({...authority.descriptor,views:Object.freeze([...readableViews])});
+    const select=(value,allowed)=>Object.fromEntries(Object.entries(value).filter(([name])=>allowed(name)));
+    const fields=value=>select(value,authority.canRead),views=value=>select(value,name=>readableViews.has(name));
+    const receipt=result=>projectNativeStateReceipt(authority,result,{canReadView:name=>readableViews.has(name)});
+    const deny=()=>{throw new NativeEffectAuthorityError();};
+    return Object.freeze({
+      contract,access,proof:fullRead?execution.proof:undefined,
+      snapshot(){
+        const result=app.snapshot();
+        return fullRead?result:{contractHash:contract.contractHash,modelHash:contract.modelHash,revision:result.revision,
+          state:fields(result.state),views:views(result.views??{})};
+      },
+      demand(input){
+        const value=structuredClone(input);
+        if(fullRead)return app.demand(value);
+        exact(value,["contractHash"],["expectedRevision","presentation","windows","ranges"]);
+        if(own(value,"expectedRevision")&&(!Number.isSafeInteger(value.expectedRevision)||value.expectedRevision<0))
+          invalid("Invalid scoped demand revision");
+        if(own(value,"presentation")&&typeof value.presentation!=="boolean")invalid("Invalid presentation demand");
+        const windows=value.windows??[],ranges=value.ranges??[];
+        demand.validateWindows(windows);demand.validateRanges(ranges);
+        if(value.presentation&&([...presentationPlan.fields.state.keys()].some(name=>!authority.canRead(name))||
+          [...presentationPlan.fields.view.keys()].some(name=>!readableViews.has(name))||
+          [...presentationPlan.remote.values()].some(spec=>!readable(spec.binding))))deny();
+        if(windows.some(w=>!readable(presentationPlan.remote.get(w.id).binding))||
+          ranges.some(r=>!readable(r.binding)))deny();
+        const {expectedRevision,...query}=value,result=app.demand(query);
+        if(expectedRevision!==undefined&&expectedRevision!==result.revision)
+          throw new NativeStateConflictError("Stale native application demand");
+        const {stateHash,...visible}=result;return visible;
+      },
+      invoke(mode,input){
+        const result=app.invoke(mode,structuredClone(input),authority);
+        return fullRead?result:{contractHash:contract.contractHash,modelHash:contract.modelHash,...receipt(result)};
+      }
+    });
+  }
+  const app=Object.freeze({
     contract,
     proof:execution.proof,
+    bindAuthority,
     demand(value){
       exact(value,["contractHash"],["expectedRevision","expectedStateHash","presentation","windows","ranges"]);
       if(value.contractHash!==contract.contractHash)throw new NativeApplicationRequestError("contract-changed","Application contract has changed");
@@ -174,14 +238,24 @@ export async function createNativeApplication({model,storePath,initialState,solv
       return demand.snapshot(identity(),value);
     },
     storageMetrics(){if(tree)return tree.metrics();return cold?{mode:"checkpoint",...cold.metrics()}:{mode:"resident"};},
+    publicationIdentity(){
+      if(!tree)throw new Error("Application publication identity requires tree storage");
+      const identity=store.currentIdentity();
+      return {...identity,contractHash:contract.contractHash,genesisHash:store.genesisHash()};
+    },
     snapshot(){
       if(tree)return tree.snapshot();
       ensureResident();reconcile(store.residentSnapshot());
       return {...head,contractHash:contract.contractHash,...(projection?{views:projection.snapshot()}:{})};
     },
-    invoke(mode,value){
+    invoke(mode,value,authority){
       if(mode!=="preview"&&mode!=="apply")invalid("Unknown invocation mode");
       const req=request(value);
+      if(authority){
+        authority.admit((req.steps??[req]).map(step=>step.operation));
+        if(!authority.descriptor.fullRead&&(own(value,"expectedStateHash")||own(value,"response")&&value.response!=="full"))
+          invalid("Scoped receipts use a revision rather than a whole-state fingerprint");
+      }
       const response=value.response??"full";
       if(!["full","delta","sequence-delta","value-delta","presentation"].includes(response)||own(value,"response")&&value.response!==response||
         response==="sequence-delta"&&!hasSequences||response==="value-delta"&&!hasValueDeltas||response==="presentation"&&!hasWindows||
@@ -215,9 +289,11 @@ export async function createNativeApplication({model,storePath,initialState,solv
     },
     close(){try{tree?.close();cold?.close();projection?.close();}finally{store.close();}}
   });
+  return app;
 }
 export function classifyNativeApplicationError(error){
-  if(error instanceof NativeApplicationRequestError)return {status:error.code==="contract-changed"?409:400,code:error.code,message:error.message};
+  if(error instanceof NativeEffectAuthorityError)return {status:403,code:error.code,message:error.message};
+  if(error instanceof NativeApplicationRequestError)return {status:error.code==="contract-changed"?409:error.code==="request-too-large"?413:400,code:error.code,message:error.message};
   if(error instanceof NativeStateConflictError)return {status:409,code:"stale-state",message:error.message};
   if(error instanceof NativeArgumentError)return {status:400,code:"invalid-arguments",message:error.message};
   return {status:500,code:"internal-error",message:"Application execution failed"};

@@ -20,7 +20,7 @@ export function withNativeImageDescriptor(image,invoke){
 // Bootstrap images have an exact build-time identity. Open that inode,
 // check the actual bytes, and execute the same descriptor. Unlike
 // arbitrary deployment images, this does not create a private ELF copy.
-function withCheckedNativeImageFile(file,expected,bytes,invoke){
+export function withCheckedNativeImageFile(file,expected,bytes,invoke){
   if(process.platform!=="linux"||process.arch!=="x64")fail("native deployment launcher requires Linux x86-64");
   const fd=openSync(file,constants.O_RDONLY|constants.O_NOFOLLOW);
   try{

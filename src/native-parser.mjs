@@ -3,7 +3,7 @@
 // No host recursion is needed for groups, operator operands or call arguments.
 import {nativeFunctions as kernel} from "./generated/native-parser.mjs";
 import {nativePrefix,nativeFollowing} from "./native-syntax.mjs";
-import {nativePrimitives,iterationPrimitives,invocationSignature,nativeTypeName,nativeChoiceCases,nativeCaseType} from "./native-values.mjs";
+import {nativePrimitives,iterationPrimitives,invocationSignature,nativeTypeName,nativeChoiceCases,nativeCaseType,nativeFieldType} from "./native-values.mjs";
 import {nativeDefaultExpression} from "./native-constructive.mjs";
 import {nativeReductionPlans,nativeReductionSeed,nativeReductionBody} from "./native-semantics.mjs";
 const reduction=(name,scope,signatures)=>!scope.has(name)&&!signatures.has(name)&&nativeReductionPlans[name];
@@ -61,26 +61,30 @@ function startProduction(f,rule,left,operatorPos){
   f.operatorPos=operatorPos;f.pc=0;
 }
 export function createNativeExpressionParser({peek,take,match,need,ident,type,peekPosition,signatures,variableName,
-  checked,checkedInvocation,int,bool,text,fail,noteBinding,inlineStep,deferReturns=false}){
+  checked,checkedInvocation,int,bool,text,fail,noteBinding,inlineStep,deferReturns=false,bindingTrace}){
   // Frames belong to this source cursor and are recycled at each depth.
   // Returned nodes are owned by the semantic tree, not retained by the pool.
   const frames=[];let parameterSerial=0;
+  const cloneScope=scope=>{
+    const next=scope.cloneObservedScope?scope.cloneObservedScope():new Map(scope);
+    return bindingTrace?bindingTrace.clone(scope,next):next;
+  };
   function enter(level,minimum,scope){
     const f=frames[level]??(frames[level]={minimum:0,tail:null,origin:undefined,left:undefined,
       rule:null,call:null,args:null,operatorPos:0,pc:0,state:0,op:null,callee:null,signature:null});
     f.minimum=minimum;f.tail=tails[0][minimum];f.origin=undefined;f.scope=scope;f.binding=null;
-    f.chainRight=undefined;f.chainPrefix=undefined;f.inline=undefined;f.trailing=undefined;f.reduction=undefined;f.choiceMatch=undefined;
+    f.chainRight=undefined;f.chainPrefix=undefined;f.inline=undefined;f.trailing=undefined;f.reduction=undefined;f.choiceMatch=undefined;f.memberPositions=undefined;
     return f;
   }
   function clearProduction(f){
-    f.rule=null;f.call=null;f.args=null;f.op=null;f.callee=null;f.signature=null;f.binding=null;f.inline=undefined;f.trailing=undefined;f.reduction=undefined;f.choiceMatch=undefined;
+    f.rule=null;f.call=null;f.args=null;f.op=null;f.callee=null;f.signature=null;f.binding=null;f.inline=undefined;f.trailing=undefined;f.reduction=undefined;f.choiceMatch=undefined;f.memberPositions=undefined;
   }
   function readInline(f,env,expected){
     if(!inlineStep)fail("inline iteration step requires a function declaration context",f.operatorPos);
     take();need("(");
-    const scope=new Map(env),parameters=[],names=new Set();
+    const scope=cloneScope(env),parameters=[],names=new Set();
     if(peek()!==")")do{
-      const name=ident(),index=parameters.length;
+      const pos=peekPosition(),name=ident(),index=parameters.length;
       const t=match(":")?type():expected?.[index];
       if(!t)fail("expected inline parameter type",peekPosition());
       if(expected&&t!==expected[index])fail("inline parameter type differs from operand type",peekPosition());
@@ -89,7 +93,7 @@ export function createNativeExpressionParser({peek,take,match,need,ident,type,pe
       // Temporary lexical identities prevent capture of an outer variable
       // referenced through an alias with the same user-visible name.
       const variable={op:"var",name:"$inline_"+parameterSerial++,type:t};
-      parameters.push(variable);scope.set(name,variable);
+      parameters.push(variable);scope.set(name,variable);bindingTrace?.declare(scope,name,pos,"inline",t);
     }while(match(","));
     need(")");need("=>");
     if(expected)while(parameters.length<expected.length){
@@ -137,6 +141,7 @@ export function createNativeExpressionParser({peek,take,match,need,ident,type,pe
     f.args=[];f.state=plan.initial;f.operatorPos=token.pos;
     if(f.op==="seq"||f.op==="variant"){f.args.push(text(type()));f.state=1;}
     if(f.op==="match")f.choiceMatch=[];
+    if(bindingTrace&&f.op==="record")f.memberPositions=[];
   }
   function reductionArgs(form,args){
     return args.length?[args[0],nativeReductionSeed(form),...args.slice(1)]:[];
@@ -174,10 +179,11 @@ export function createNativeExpressionParser({peek,take,match,need,ident,type,pe
           case 7:case 8:case 9:beginCall(current,mode,token,current.scope,allowCalls);break;
           case 10:
             noteBinding?.();
-            current.binding={name:ident(),scope:new Map(current.scope),body:false};need("=");current.args=[];break;
+            current.binding={pos:peekPosition(),name:ident(),scope:cloneScope(current.scope),body:false};need("=");current.args=[];break;
           default:
             if(current.scope.has(s)){
               const value=current.scope.get(s);
+              bindingTrace?.use(current.scope,s,token.pos);
               current.left=typeof value==="string"?{op:"var",type:value,name:variableName?variableName(s):s}:value;
             }
             else if(s.includes(".")){
@@ -188,8 +194,15 @@ export function createNativeExpressionParser({peek,take,match,need,ident,type,pe
               while(count>0&&!current.scope.has(parts.slice(0,count).join(".")))count--;
               if(!count)fail("unknown expression or variable "+JSON.stringify(s),token.pos);
               const name=parts.slice(0,count).join("."),value=current.scope.get(name);
+              bindingTrace?.use(current.scope,name,token.pos);
               let result=typeof value==="string"?{op:"var",type:value,name:variableName?variableName(name):name}:value;
-              for(const field of parts.slice(count))result=checked("field",[result,text(field)],token.pos);
+              let offset=token.pos+name.length+1;
+              for(const field of parts.slice(count)){
+                const ownerType=result.type;
+                result=checked("field",[result,text(field)],token.pos);
+                bindingTrace?.member?.(ownerType,field,"record-field",result.type,offset);
+                offset+=field.length+1;
+              }
               current.left=result;
             }
             else fail("unknown expression or variable "+JSON.stringify(s),token.pos);
@@ -201,8 +214,9 @@ export function createNativeExpressionParser({peek,take,match,need,ident,type,pe
           const definition=current.binding;scope=definition.scope;
           if(!current.args.length)binding=groupBinding;
           else if(!definition.body){
-            definition.scope.set(definition.name,current.args.pop());
-            if(match(",")){definition.name=ident();need("=");}
+            const value=current.args.pop();definition.scope.set(definition.name,value);
+            bindingTrace?.declare(definition.scope,definition.name,definition.pos,"let",value.type);
+            if(match(",")){definition.pos=peekPosition();definition.name=ident();need("=");}
             else {need("in");definition.body=true;}
             binding=groupBinding;
           }else{
@@ -223,14 +237,17 @@ export function createNativeExpressionParser({peek,take,match,need,ident,type,pe
               if(action===2)need(",");
               current.state=1;binding=current.call.binding;
               if(current.op==="record"){
-                const label=ident(true);need(":");current.args.push(text(label));
+                const pos=peekPosition(),label=ident(true);need(":");current.args.push(text(label));
+                current.memberPositions?.push({name:label,pos});
               }
               if(current.choiceMatch&&current.args.length){
-                const subject=current.args[0],tag=ident(true),payload=nativeCaseType(subject.type,tag);
+                const subject=current.args[0],posTag=peekPosition(),tag=ident(true),payload=nativeCaseType(subject.type,tag);
                 if(!payload||current.choiceMatch.includes(tag))fail("invalid or duplicate match case "+tag,current.operatorPos);
-                need("(");const name=ident();need(")");need(":");
-                current.choiceMatch.push(tag);scope=new Map(current.scope);
+                bindingTrace?.member?.(subject.type,tag,"choice-case",payload,posTag);
+                need("(");const pos=peekPosition(),name=ident();need(")");need(":");
+                current.choiceMatch.push(tag);scope=cloneScope(current.scope);
                 scope.set(name,checked("case_get",[subject,text(tag),nativeDefaultExpression(payload)],current.operatorPos));
+                bindingTrace?.declare(scope,name,pos,"case",payload);
                 noteBinding?.();
               }
               if(current.trailing&&peek()==="fn"){
@@ -266,6 +283,10 @@ export function createNativeExpressionParser({peek,take,match,need,ident,type,pe
               }else current.left=inline?inlineStep(current.op,inline.parameters,inline.body,current.args,current.operatorPos):
                 current.signature?checkedInvocation(current.op,current.callee,current.args,current.signature,current.operatorPos):
                 checked(current.op,current.args,current.operatorPos);
+              if(current.memberPositions){
+                const ownerType=current.left.type;
+                for(const {name,pos} of current.memberPositions)bindingTrace.member?.(ownerType,name,"record-field",nativeFieldType(ownerType,name),pos);
+              }
             }
           }
         }else{

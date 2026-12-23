@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {createNativeEditSession} from "../src/native-edit-session.mjs";
 import {compileNative} from "../src/native-language.mjs";
 import {createNativeVerifier,compileNativeTask} from "../src/native-proof.mjs";
-import {Client} from "@modelcontextprotocol/client";
+import {Client} from "../src/zero-dep-mcp-client.mjs";
 import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
 import {fileURLToPath} from "node:url";
 import {mkdtempSync,writeFileSync,rmSync} from "node:fs";

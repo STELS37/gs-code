@@ -4,7 +4,7 @@ import {mkdtempSync,rmSync} from "node:fs";
 import path from "node:path";
 import {tmpdir} from "node:os";
 import {fileURLToPath} from "node:url";
-import {Client} from "@modelcontextprotocol/client";
+import {Client} from "../src/zero-dep-mcp-client.mjs";
 import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
 import {compileNative,validateNativeProgram} from "../src/native-language.mjs";
 import {nativeGraphSchema,exportNativeProgramGraph,createNativeObjectReader} from "../src/native-program-codec.mjs";
@@ -189,7 +189,8 @@ test("ordinal and name queries are sparse, page-bounded and paginated without de
     assert.deepEqual(ordinal.functions,named.functions);
     assert.deepEqual(ordinal.graph,named.graph);
     for(const result of [ordinal,named]){
-      assert.ok(result.storageRead.programPageReads>0&&result.storageRead.programPageReads<16,JSON.stringify(result.storageRead));
+      assert.ok(result.storageRead.programPageReads>=0&&result.storageRead.programPageReads<16,JSON.stringify(result.storageRead));
+      assert.ok(result.storageRead.programPageReads+result.storageRead.programPageHits>0);
       assert.equal(result.storageRead.programReads,undefined);
       assert.ok(result.selection.expressionObjects<full.objects.length/40);
       assert.ok(Buffer.byteLength(JSON.stringify(result))<Buffer.byteLength(JSON.stringify(full))/50);

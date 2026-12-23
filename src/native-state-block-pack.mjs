@@ -234,8 +234,12 @@ export function maintainNativeStateBlockFiles(root,reachable,{pack=true,reclaim=
     // Repacking must preserve even nonreachable names when reclamation
     // is disabled. Group by actual inode ownership after link recovery.
     const ownership=physicalGroups(root,reclaim?retained:names);
-    const candidates=ownership.filter(g=>g.names.some(n=>reachable.has(n.slice(0,-5)))&&
-      (!g.frames||g.frames.length!==g.names.length));
+    // Cross-generation hard links are actual physical sharing. Repacking
+    // only the locally owned names would create a second inode while the
+    // other generation still references the original. Reclaim names
+    // normally, but defer that physical rewrite until ownership is local.
+    const candidates=ownership.filter(g=>g.stat.nlink===BigInt(g.names.length)&&
+      g.names.some(n=>reachable.has(n.slice(0,-5)))&&(!g.frames||g.frames.length!==g.names.length));
     // Cohorts are deterministic and never split a source inode. Reuse
     // the original compressed payload of surviving packed frames.
     candidates.sort((a,b)=>b.names.length-a.names.length||(a.names[0]<b.names[0]?-1:1));

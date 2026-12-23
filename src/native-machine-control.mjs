@@ -3,7 +3,6 @@
 // Decisions compare original signed ABI inputs, never truncated intermediates.
 import {machineTarget,machinePolynomial,polynomialIdentity,machineResultRange,machineResultFits,machineDomain,MachineLoweringUnsupported} from "./native-machine-domain.mjs";
 import {isNativeArithmeticRegion} from "./native-polynomial.mjs";
-import {createNativeDecisionGraph,nativeDecisionSide as withSide} from "./native-decision.mjs";
 import {mapNativeExpressionGraph,shareNativeExpressionRoots} from "./native-expression-graph.mjs";
 import {termExpression} from "./native-recurrence.mjs";
 import {machineResidueImage} from "./native-machine-quotient.mjs";
@@ -14,6 +13,7 @@ const min=(a,b)=>a<b?a:b,max=(a,b)=>a>b?a:b;
 const floor=(n,d)=>{const q=n/d;return n<0n&&n%d!==0n?q-1n:q;};
 const ceil=(n,d)=>-floor(-n,d);
 const compareKey=g=>[g.op,g.left,g.right.kind==="parameter"?"p"+g.right.index:g.op==="residue"?"m"+g.right.modulus+"r"+g.right.value:"c"+g.right.value].join(":");
+const withSide=(n,g,yes)=>n.kind==="branch"&&n.guard.key===g.key?(yes?n.yes:n.no):n;
 function copyDomain(domain){return {box:new Map(domain.box),extracted:domain.extracted};}
 function hull(a,b){
   if(!a)return b;if(!b)return a;
@@ -58,14 +58,16 @@ function topological(root){
   visit(root);return out.reverse();
 }
 export function machineControlPlan(fn,target,{thresholdEquality=false}={}){
-  const domain=machineDomain(fn,target),leaves=new Map(),memo=new WeakMap(),combinations=new Map();
+  const domain=machineDomain(fn,target),leaves=new Map(),branches=new Map(),memo=new WeakMap(),combinations=new Map();
   let serial=0,work=0;
   const guards=new Map(),discovered=new WeakMap(),priority=new Map();
   const earlier=(a,b)=>{
     const i=priority.get(a.key),j=priority.get(b.key);
     if(i!==undefined||j!==undefined)return (i??Infinity)<(j??Infinity);
+    if(!!a.computed!==!!b.computed)return !a.computed;
     return a.key<b.key;
   };
+  const ordered=nodes=>nodes.reduce((g,n)=>n.kind==="branch"&&(!g||earlier(n.guard,g))?n.guard:g,undefined);
   const tick=()=>{if(++work>100000)fail("decision graph work exhausted");};
   const yes={kind:"boolean",value:true,id:++serial},no={kind:"boolean",value:false,id:++serial};
   function leaf(root){
@@ -73,7 +75,26 @@ export function machineControlPlan(fn,target,{thresholdEquality=false}={}){
     if(!leaves.has(key))leaves.set(key,{kind:"leaf",root,terms,id:++serial});
     return leaves.get(key);
   }
-  const {branch,ite,ordered}=createNativeDecisionGraph({yes,no,tick,earlier,allocate:n=>({...n,id:++serial})});
+  function branch(guard,a,b){
+    if(a===b)return a;
+    const key=guard.key+"|"+a.id+"|"+b.id;
+    if(!branches.has(key))branches.set(key,{kind:"branch",guard,yes:a,no:b,id:++serial});
+    return branches.get(key);
+  }
+  // A reduced ordered decision graph. Restrict repeated guards before
+  // combining paths; identical leaves and identical decisions are shared.
+  function ite(c,a,b){
+    if(c.kind==="boolean")return c.value?a:b;
+    if(a===b)return a;
+    if(a===yes&&b===no)return c;
+    const key="if:"+c.id+":"+a.id+":"+b.id;
+    if(combinations.has(key))return combinations.get(key);
+    tick();
+    const g=ordered([c,a,b]);
+    const out=branch(g,ite(withSide(c,g,true),withSide(a,g,true),withSide(b,g,true)),
+      ite(withSide(c,g,false),withSide(a,g,false),withSide(b,g,false)));
+    combinations.set(key,out);return out;
+  }
   function atom(op,left,right){
     if(right.kind==="parameter"&&left===right.index)return op==="eq"?yes:no;
     if(op==="eq"&&right.kind==="parameter"&&left>right.index)[left,right]=[right.index,{kind:"parameter",index:left}];
@@ -84,14 +105,14 @@ export function machineControlPlan(fn,target,{thresholdEquality=false}={}){
     return branch(guard,yes,no);
   }
   const constant=value=>({kind:"constant",value:String(value)}),parameter=index=>({kind:"parameter",index});
-  function predicate(op,a,b){
+  function predicate(op,a,b,curDomain=domain){
     // Reduce comparison to a canonical exact difference. Constant sign
     // and single-variable affine thresholds can be established without
     // executing an overflowing machine subtraction.
-    if(op==="gt"||op==="lte")return op==="gt"?predicate("lt",b,a):ite(predicate("lt",b,a),no,yes);
-    if(op==="gte"||op==="ne")return ite(predicate(op==="gte"?"lt":"eq",a,b),no,yes);
+    if(op==="gt"||op==="lte")return op==="gt"?predicate("lt",b,a,curDomain):ite(predicate("lt",b,a,curDomain),no,yes);
+    if(op==="gte"||op==="ne")return ite(predicate(op==="gte"?"lt":"eq",a,b,curDomain),no,yes);
     const [terms]=machinePolynomial(fn,[operation("sub",[a.root,b.root])]),
-      [lo,hi]=machineResultRange(fn,domain,terms);
+      [lo,hi]=machineResultRange(fn,curDomain,terms);
     if(op==="lt"){if(hi<0n)return yes;if(lo>=0n)return no;}
     else if(op==="eq"){if(lo===0n&&hi===0n)return yes;if(lo>0n||hi<0n)return no;}
     else fail("unknown comparison "+op);
@@ -120,7 +141,7 @@ export function machineControlPlan(fn,target,{thresholdEquality=false}={}){
     const gcd=(a,b)=>{a=a<0n?-a:a;b=b<0n?-b:b;while(b)[a,b]=[b,a%b];return a;},
       divisor=terms.reduce((d,t)=>gcd(d,t.coefficient),0n),
       reduced=terms.map(t=>({...t,coefficient:t.coefficient/divisor}));
-    if(!machineResultFits(machineResultRange(fn,domain,reduced),machineTarget(target).abiWidth,"signed"))
+    if(!machineResultFits(machineResultRange(fn,curDomain,reduced),machineTarget(target).abiWidth,"signed"))
       fail("computed comparison does not fit the signed machine word");
     const key=op+":computed:"+polynomialIdentity(reduced);
     if(!guards.has(key))guards.set(key,{op,computed:true,key,terms:reduced,
@@ -142,7 +163,10 @@ export function machineControlPlan(fn,target,{thresholdEquality=false}={}){
     }
     pending.push(...(e.args??[]));
   }
-  const keys=[...guards.keys()].sort(),groups=new Map();
+  const keys=[...guards.keys()].sort((a,b)=>{
+    const ca=!!guards.get(a).computed,cb=!!guards.get(b).computed;
+    return ca!==cb?(ca?1:-1):(a<b?-1:a>b?1:0);
+  }),groups=new Map();
   keys.forEach((key,i)=>{
     const g=guards.get(key);
     if(g.op==="lt"&&g.right?.kind==="constant"){
@@ -163,22 +187,47 @@ export function machineControlPlan(fn,target,{thresholdEquality=false}={}){
   }
   keys.forEach((key,i)=>priority.set(key,i));
 
-  function combine(op,args,comparison=false){
-    const key=op+":"+args.map(n=>n.id).join(":");
-    if(combinations.has(key))return combinations.get(key);
+  function branchDomain(rootNode,targetBool,startDomain){
+    const targetNode=targetBool?yes:no;
+    if(rootNode===targetNode)return startDomain;
+    if(rootNode.kind==="boolean")return undefined;
+    const order=topological(rootNode),doms=new Map([[rootNode,startDomain]]);
+    for(const n of order){
+      const d=doms.get(n);if(!d||n.kind!=="branch")continue;
+      const a=refine(fn,d,n.guard,true),b=refine(fn,d,n.guard,false);
+      if(a)doms.set(n.yes,hull(doms.get(n.yes),a));
+      if(b)doms.set(n.no,hull(doms.get(n.no),b));
+    }
+    return doms.get(targetNode);
+  }
+  const scopedMemo=new WeakMap();
+  function domainCache(curDomain){
+    if(curDomain===domain)return memo;
+    let map=scopedMemo.get(curDomain);
+    if(!map){map=new WeakMap();scopedMemo.set(curDomain,map);}
+    return map;
+  }
+  function combine(op,args,comparison=false,curDomain=domain){
+    const useCache=curDomain===domain;
+    const key=useCache?op+":"+args.map(n=>n.id).join(":"):null;
+    if(useCache&&combinations.has(key))return combinations.get(key);
     tick();
     const g=ordered(args);
     let out;
     if(g){
-      const a=combine(op,args.map(n=>withSide(n,g,true)),comparison),
-        b=combine(op,args.map(n=>withSide(n,g,false)),comparison);
-      // A comparison may introduce a new guard ordered before g.
-      out=comparison?ite(branch(g,yes,no),a,b):branch(g,a,b);
-    }else out=comparison?predicate(op,...args):leaf(operation(op,args.map(n=>n.root)));
-    combinations.set(key,out);return out;
+      const dTrue=refine(fn,curDomain,g,true),dFalse=refine(fn,curDomain,g,false);
+      const a=dTrue?combine(op,args.map(n=>withSide(n,g,true)),comparison,dTrue):undefined;
+      const b=dFalse?combine(op,args.map(n=>withSide(n,g,false)),comparison,dFalse):undefined;
+      if(!a)out=b;
+      else if(!b)out=a;
+      else out=comparison?ite(branch(g,yes,no),a,b):branch(g,a,b);
+    }else out=comparison?predicate(op,args[0],args[1],curDomain):leaf(operation(op,args.map(n=>n.root)));
+    if(useCache)combinations.set(key,out);
+    return out;
   }
-  function expression(e){
-    if(memo.has(e))return memo.get(e);
+  function expression(e,curDomain=domain){
+    const cache=domainCache(curDomain);
+    if(cache.has(e))return cache.get(e);
     tick();
     let result;
     if(e.op==="residue_eq"){
@@ -189,31 +238,50 @@ export function machineControlPlan(fn,target,{thresholdEquality=false}={}){
       if(modulus<2n||modulus>=(1n<<BigInt(machineTarget(target).abiWidth))||
         residue<0n||residue>=modulus||modulus%2n===0n&&(modulus&(modulus-1n))!==0n)fail("invalid residue class");
       result=atom("residue",i,{kind:"residue",modulus:String(modulus),value:String(residue)});
-    }else if(discovered.has(e))result=discovered.get(e);
+    }else if(curDomain===domain&&discovered.has(e))result=discovered.get(e);
     else if(e.type==="int"&&isNativeArithmeticRegion(e))result=leaf(e);
     else if(e.op==="literal"&&e.type==="bool")result=e.value?yes:no;
     else if(e.op==="if"){
-      const c=expression(e.args[0]);
-      result=c.kind==="boolean"?expression(e.args[c.value?1:2]):ite(c,expression(e.args[1]),expression(e.args[2]));
+      const c=expression(e.args[0],curDomain);
+      if(c.kind==="boolean")result=expression(e.args[c.value?1:2],curDomain);
+      else{
+        const dYes=branchDomain(c,true,curDomain),dNo=branchDomain(c,false,curDomain);
+        if(!dYes)result=expression(e.args[2],dNo??curDomain);
+        else if(!dNo)result=expression(e.args[1],dYes);
+        else result=ite(c,expression(e.args[1],dYes),expression(e.args[2],dNo));
+      }
     }else if(e.op==="and"||e.op==="or"){
-      const c=expression(e.args[0]);
-      result=c.kind==="boolean"&&(e.op==="and"?!c.value:c.value)?c:
-        e.op==="and"?ite(c,expression(e.args[1]),no):ite(c,yes,expression(e.args[1]));
+      const c=expression(e.args[0],curDomain);
+      if(c.kind==="boolean"&&(e.op==="and"?!c.value:c.value))result=c;
+      else if(e.op==="and"){
+        const dYes=branchDomain(c,true,curDomain);
+        result=dYes?ite(c,expression(e.args[1],dYes),no):no;
+      }else{
+        const dNo=branchDomain(c,false,curDomain);
+        result=dNo?ite(c,yes,expression(e.args[1],dNo)):yes;
+      }
     }else{
-      const args=(e.args??[]).map(expression);
+      const args=(e.args??[]).map(a=>expression(a,curDomain));
       if(e.op==="not")result=ite(args[0],no,yes);
-      else if(["add","sub","mul","neg"].includes(e.op))result=combine(e.op,args);
-      else if(["lt","lte","gt","gte","eq","ne"].includes(e.op)&&e.args[0].type==="int")result=combine(e.op,args,true);
+      else if(["add","sub","mul","neg"].includes(e.op))result=combine(e.op,args,false,curDomain);
+      else if(["lt","lte","gt","gte","eq","ne"].includes(e.op)&&e.args[0].type==="int")result=combine(e.op,args,true,curDomain);
       else if(["eq","ne"].includes(e.op)&&e.args[0].type==="bool")
         result=e.op==="eq"?ite(args[0],args[1],ite(args[1],no,yes)):ite(args[0],ite(args[1],no,yes),args[1]);
       else fail("unsupported decision expression "+e.op);
     }
-    memo.set(e,result);return result;
+    cache.set(e,result);return result;
   }
-  const original=expression(fn.body),order=topological(original),
+  const original=expression(fn.body,domain),order=topological(original),
     {root,reachable,domains}=pruneControlGraph(fn,original,domain),
     decisions=reachable.filter(n=>n.kind==="branch"),results=reachable.filter(n=>n.kind==="leaf");
   if(!results.length||reachable.length!==decisions.length+results.length)fail("noninteger control result");
+  // Soundness check: every reachable computed comparison in the final ordered
+  // decision DAG must fit the signed machine word under its own reachable hull.
+  const abiWidth=machineTarget(target).abiWidth;
+  for(const n of decisions){
+    if(n.guard.computed&&!machineResultFits(machineResultRange(fn,domains.get(n),n.guard.terms),abiWidth,"signed"))
+      fail("computed comparison does not fit the signed machine word");
+  }
   const ranges=results.map(n=>machineResultRange(fn,domains.get(n),n.terms)),
     range=ranges.reduce(([l,h],[a,b])=>[min(l,a),max(h,b)]);
   return {root,decisions,leaves:results,order:[...decisions,...results],domains,domain,range,work,
@@ -246,8 +314,14 @@ function pruneControlGraph(fn,original,domain){
     }
     pruned.set(n,out);return out;
   }
-  const root=resolve(original);
-  return {root,reachable:topological(root),domains};
+  const root=resolve(original),reachable=topological(root),finalDomains=new Map([[root,domain]]);
+  for(const n of reachable){
+    const d=finalDomains.get(n);if(!d||n.kind!=="branch")continue;
+    const a=refine(fn,d,n.guard,true),b=refine(fn,d,n.guard,false);
+    if(a)finalDomains.set(n.yes,hull(finalDomains.get(n.yes),a));
+    if(b)finalDomains.set(n.no,hull(finalDomains.get(n.no),b));
+  }
+  return {root,reachable,domains:finalDomains};
 }
 
 // Extract repeated polynomial observations from the *proved* comparison

@@ -1,37 +1,19 @@
 // Build a source-owned region kernel and its total admission guard in
 // the same freestanding compiler. The host links checked entry fragments;
 // neither the computation nor the guard is emitted by the record backend.
-import {mkdtempSync,writeFileSync,rmSync} from "node:fs";
-import {tmpdir} from "node:os";
-import {join} from "node:path";
-import {spawnSync} from "node:child_process";
-import {compileNative,validateNativeProgram} from "./native-language.mjs";
-import {renderNativeSource,renderNativeDeclaration} from "./native-source.mjs";
-import {indexNativeModule} from "./native-module-index.mjs";
-import {compileNativeLinuxFrontend} from "./native-machine-linux-frontend.mjs";
-import {verifyNativeLinuxFrontend} from "./native-machine-linux-frontend-verify.mjs";
+import {compileNative} from "./native-language.mjs";
+import {renderNativeDeclaration} from "./native-source.mjs";
+import {nativeSourceTransport,withNativeSourceCompiler} from "./native-machine-linux-source.mjs";
 import {linuxBorrowedRegionPlan} from "./native-machine-linux-borrowed-domain.mjs";
 import {linkLinuxRegionPlan} from "./native-machine-linux-regions.mjs";
 import {checkLinuxRegionImage} from "./native-machine-linux-regions-verify.mjs";
 
 const fail=message=>{throw new Error("GS source Linux region: "+message);};
-let compiler;
-function sourceRequest(source,ordinal,maximum){
-  if(source.length>maximum||!Number.isSafeInteger(ordinal)||ordinal<0||ordinal>maximum)
-    fail("source exceeds compiler geometry");
-  const input=Buffer.alloc(16+4*source.length);
-  input.writeBigUInt64LE(BigInt(source.length));input.writeBigUInt64LE(BigInt(ordinal),8);
-  for(let i=0;i<source.length;i++)input.writeInt32LE(source.charCodeAt(i),16+4*i);
-  return input;
-}
 export function compileNativeLinuxBorrowed(input,name,{isolate=false,compilerImage,source:originalSource,enableSpans=true}={}){
   if(typeof isolate!=="boolean")fail("invalid isolation option");
-  const original=typeof input==="string"?compileNative(input):validateNativeProgram(input),
-    source=originalSource??(typeof input==="string"?input:renderNativeSource(original));
-  if(typeof source!=="string"||compileNative(source,{schema:original.schema}).semanticHash!==original.semanticHash)
-    fail("source transport differs from the original program");
+  const {program:original,source,index}=nativeSourceTransport(input,originalSource);
   const plan=linuxBorrowedRegionPlan(original,name,{enableSpans}),
-    {program,fn,guardName,borrowed}=plan,index=indexNativeModule(source),
+    {program,fn,guardName,borrowed}=plan,
     ordinal=index.declarations.findIndex(d=>d.name===name);
   if(ordinal<0)fail("missing source declaration");
   let guardSource;
@@ -78,21 +60,7 @@ export function compileNativeLinuxBorrowed(input,name,{isolate=false,compilerIma
     if(declarations.some(f=>actual.functions.find(g=>g.name===f.name)?.semanticHash!==f.semanticHash))
       fail("output demand source differs from canonical projection");
   }
-  let artifact;
-  if(compilerImage!==undefined){
-    const image=Buffer.from(compilerImage),manifest=verifyNativeLinuxFrontend(undefined,image,{mode:"compiler-region"});
-    artifact={image,manifest};
-  }else artifact=compiler??=compileNativeLinuxFrontend(undefined,{mode:"compiler-region"});
-  const dir=mkdtempSync(join(tmpdir(),"gs-source-region-"));
-  try{
-    const file=join(dir,"compiler");writeFileSync(file,artifact.image,{mode:0o700});
-    const run=(text,ordinal)=>{
-      const result=spawnSync(file,[],{input:sourceRequest(text,ordinal,artifact.manifest.input.maximumUnits),
-        env:{PATH:""},timeout:30000,maxBuffer:65536});
-      if(result.error||result.status!==0)fail("native compiler rejected declaration "+ordinal+
-        " (status "+result.status+", "+(result.error?.message??result.signal??"no diagnostic")+")");
-      return result.stdout;
-    };
+  return withNativeSourceCompiler("compiler-region",compilerImage,run=>{
     const admission=guardName?run(guardSource,index.declarations.length):Buffer.alloc(0),
       parts=[admission],entrypoints={...(guardName?{[guardName]:0}:{})};
     let at=admission.length;
@@ -107,5 +75,5 @@ export function compileNativeLinuxBorrowed(input,name,{isolate=false,compilerIma
     const manifest=checkLinuxRegionImage(plan,image,{isolate});
     if(isolate&&!manifest.runtime.isolation)fail("requested effect boundary was not established");
     return {image,manifest};
-  }finally{rmSync(dir,{recursive:true,force:true});}
+  });
 }

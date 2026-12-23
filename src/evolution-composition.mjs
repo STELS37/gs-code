@@ -170,10 +170,14 @@ export function* composePortableRecipes(goal,fn,available,{step=()=>true,maxIter
 // ordinary native declaration-closure linker, so shared dependencies and
 // already present components retain their canonical identities. No
 // synthetic helper wrapper or duplicate source program is needed.
-export function materializePortableComponents(program,fragments,readRecipe){
+export function materializePortableComponents(program,fragments,readRecipe,reservedCallers=[]){
   const selected=fragments.filter(f=>f.componentRecipe);
   if(!selected.length)return fragments.map(f=>f.operation);
-  const callers=fragments.map(f=>f.operation.target.function),functions=new Map(program.functions.map(f=>[f.name,f]));
+  // A partial composition may subsequently synthesize the remaining
+  // receiving bodies. Do not link a learned helper to such a mutable
+  // declaration merely because its current computation matches.
+  const callers=[...new Set([...fragments.map(f=>f.operation.target.function),...reservedCallers])],
+    functions=new Map(program.functions.map(f=>[f.name,f]));
   const ids=[...new Set(selected.flatMap(f=>f.componentRecipe.components))].sort(compare),
     symbols=new Map(),additions=[];
   let draft=program;

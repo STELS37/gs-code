@@ -44,12 +44,12 @@ function evolveBase(previous,next,base,defaults){
   if(Object.keys(defaults).some(name=>!next.relations.some(r=>r.name===name)))throw new Error("Unknown relation evolution default");
   return {initial,defaults:normalized};
 }
-export function openNativeRelationsStore(directory,input,{initial,residency,resources,lineage,publisher}={}){
+export function openNativeRelationsStore(directory,input,{initial,residency,resources,lineage,publisher,computation="exact"}={}){
   const model=compileNativeRelations(input),evolving=lineage!==undefined;
   if(evolving&&(typeof lineage!=="string"||!lineage))throw new Error("Native relation lineage required");
   const identity=evolving?hashObject({schema:envelopeSchema,lineage}):model.modelHash;
   const envelope=(m,base)=>evolving?{schema:envelopeSchema,model:m,base}:base;
-  const seed=initial===undefined?undefined:createNativeRelations(model,{initial,residency,resources});
+  const seed=initial===undefined?undefined:createNativeRelations(model,{initial,residency,resources,computation});
   const journal=openNativeJournal(directory,{kind:"relations",identity,publisher,
     initial:seed?envelope(model,seed.exportBase()):undefined});
   let checkpoint=journal.latestCheckpoint(),genesisPayload=journal.takeGenesisPayload();
@@ -58,7 +58,7 @@ export function openNativeRelationsStore(directory,input,{initial,residency,reso
   if(evolving&&payload?.schema!==envelopeSchema)throw new Error("Invalid relation lineage baseline");
   let activeModel=evolving?compileNativeRelations(payload.model):model;
   let engine=!evolving&&!checkpoint&&seed?seed:createNativeRelations(activeModel,{
-    initial:evolving?payload.base:payload,initialRevision:head.revision,residency,resources});
+    initial:evolving?payload.base:payload,initialRevision:head.revision,residency,resources,computation});
   checkpoint=undefined;genesisPayload=undefined;
   let poisoned=false;
   function refresh(){
@@ -74,7 +74,7 @@ export function openNativeRelationsStore(directory,input,{initial,residency,reso
           const candidate=evolveBase(activeModel,next,engine.exportBase(),upgrade.defaults);
           if(hashObject(candidate.defaults)!==hashObject(upgrade.defaults))
             throw new Error("Noncanonical relation evolution defaults");
-          engine=createNativeRelations(next,{initial:candidate.initial,initialRevision:entry.revision,residency,resources});
+          engine=createNativeRelations(next,{initial:candidate.initial,initialRevision:entry.revision,residency,resources,computation});
           activeModel=next;
         }else{
           const result=engine.apply({...entry.payload,limit:0});
@@ -100,6 +100,11 @@ export function openNativeRelationsStore(directory,input,{initial,residency,reso
     query(request){const replayed=refresh();return attach(engine.query(request),replayed);},
     storageStats(){const replayed=refresh();return attach(engine.storageStats(),replayed);},
     residencyStats(){const replayed=refresh();return attach(engine.residencyStats(),replayed);},
+    primaryStorageStats(){refresh();return engine.primaryStorageStats();},
+    primaryMemoryStats(){refresh();return engine.primaryMemoryStats();},
+    primaryPlacementStats(){refresh();return engine.primaryPlacementStats();},
+    primaryRootStats(){refresh();return engine.primaryRootStats();},
+    computationStats(){refresh();return engine.computationStats();},
     preview(request){const replayed=refresh();return attach(engine.preview(request),replayed);},
     apply(request){
       let replayed=refresh(),rebases=0;
@@ -135,7 +140,7 @@ export function openNativeRelationsStore(directory,input,{initial,residency,reso
       const next=compileNativeRelations(input),previous=activeModel.modelHash;
       const transformed=evolveBase(activeModel,next,engine.exportBase(),defaults);
       if(next.modelHash===previous)return {changed:false,revision:head.revision,modelHash:previous,headHash:head.recordHash};
-      const candidate=createNativeRelations(next,{initial:transformed.initial,initialRevision:head.revision+1,residency,resources});
+      const candidate=createNativeRelations(next,{initial:transformed.initial,initialRevision:head.revision+1,residency,resources,computation});
       let published;
       try{
         published=journal.append(head,{expectedRevision:head.revision,modelUpgrade:{schema:upgradeSchema,

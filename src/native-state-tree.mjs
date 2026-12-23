@@ -3,18 +3,20 @@
 // immutable blocks. There is no mutable pointer or second business log.
 import {statSync} from "node:fs";
 import path from "node:path";
-import {compileNativeState,establishNativeState,establishNativeTypedState,prepareNativeTypedStateRequest,nativeStateExecutionInfo,NativeStateConflictError} from "./native-state.mjs";
-import {encodeNativeValue} from "./native-values.mjs";
+import {compileNativeState,establishNativeState,establishNativeTypedState,prepareNativeTypedStateRequest,nativeStateExecutionInfo,validateNativeStateEvolutionOrigin,nativeStateEvolutionOrigin,evaluateNativeTypedStateEvolution,isNativeAdmittedTypedState,NativeStateConflictError} from "./native-state.mjs";
+import {encodeNativeValue,nativeEqual} from "./native-values.mjs";
 import {nativeArguments} from "./native-language.mjs";
 import {hashObject} from "./snapshot.mjs";
 import {openNativeJournal,NativeJournalConflict} from "./native-journal.mjs";
 import {openNativeStateBlocks,nativeStateTreeIdentity,nativeStateAnchoredIdentity,validNativeStateValueRef,nativeStateContainsCollection} from "./native-state-blocks.mjs";
 import {acquireNativeStateIntent} from "./native-state-intent.mjs";
 import {createStorageOwnership} from "./native-storage-lifetime.mjs";
+import {createApplicationGenerationGate} from "./native-application-publication.mjs";
 import {maintainNativeStateBlockFiles,nativeStateBlockStorage} from "./native-state-block-pack.mjs";
 import {nativeFunctions as geometry} from "./generated/native-state-directory.mjs";
 
 const kind="runtime-state-tree",retentionSchema="gs-code/native-state-tree-retention-v1";
+const evolutionReusePlans=new WeakMap();
 const valid=n=>Number.isSafeInteger(n)&&n>=0;
 const object=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
 const hash=/^[a-f0-9]{64}$/;
@@ -38,8 +40,10 @@ export function openNativeStateTree(directory,input,options={}){
   const root=path.resolve(directory),model=compileNativeState(input),execution=nativeStateExecutionInfo(input)?input:model;
   const blocks=openNativeStateBlocks(path.join(root,"state-blocks"),{...options,onRootReleased:scheduleReaderUpdate}),fields=new Map(model.fields.map(f=>[f.name,f]));
   const blockDirectory=path.join(root,"state-blocks"),intents=path.join(root,"state-intents");
-  let journal,head,state,refs,stateHash,reader,readerPinned=false,origin=0,closed=false,poisoned=false;
-  let readerRevision=-1,readerGeneration=-1,readerUpdateQueued=false,readerPinError,readerUpdates=0;
+  const assertGenerationWritable=createApplicationGenerationGate(root);
+  let journal,head,state,refs,stateHash,reader,readerPinned=false,origin=0,evolutionOrigin,closed=false,poisoned=false;
+  let readerRevision=-1,readerGeneration=-1,readerUpdateQueued=false,readerPinError,readerUpdates=0,
+    readerParked=false,typedEscaped=false,readerResumes=0,readerRebases=0,residentReleases=0;
   let ownership;
   const scopes=new Map(),finishedScopeMetrics=Object.create(null);
   function readerRoots(hosted=blocks.liveRoots()){
@@ -58,35 +62,45 @@ export function openNativeStateTree(directory,input,options={}){
     if(intent.status!=="acquired")throw new NativeStateConflictError("Native state history maintenance in progress");
     reader=intent;
   }
-  function publishReaderPins(force=false){
+  function publishReaderPins(force=false,detached=readerParked,activation){
     if(!reader||!head||closed||poisoned)return;
-    if(!force&&readerPinned&&readerRevision===head.revision&&readerGeneration===blocks.rootGeneration())return;
+    if(!force&&readerPinned&&readerParked===detached&&readerRevision===head.revision&&readerGeneration===blocks.rootGeneration())return;
     try{
-      const roots=readerRoots();
-      if(reader.update(head.revision,roots))readerUpdates++;
+      const hosted=blocks.liveRoots(),release=detached&&!typedEscaped&&hosted.length>0;
+      const roots=readerRoots(release?[]:hosted);
+      const changed=activation?activation.activate(head.revision,roots):
+        detached?reader.detach(head.revision,roots):reader.update(head.revision,roots);
+      if(changed)readerUpdates++;
+      readerParked=detached;
+      // Encoded wire receipts do not expose hosted lazy values. The
+      // independent owned scopes retain their own exact roots. Release
+      // the unescaped resident graph without waiting for host GC.
+      if(release){
+        state=undefined;blocks.releaseReaderRoots();residentReleases++;
+      }
       readerPinned=true;readerRevision=head.revision;readerGeneration=blocks.rootGeneration();
       readerPinError=undefined;
     }catch(error){
-      // An already-published manifest and cursor cover the roots
-      // observed since that publication. Failed updates leave the old
-      // manifest intact and only defer reclamation.
-      if(!readerPinned)throw error;
+      // An active cursor and old manifest are conservative on failure.
+      // A detached cursor cannot cover new observations during resume.
+      if(!readerPinned||activation)throw error;
       readerPinError=String(error.message??error);
     }
   }
   function pinReader(force=false){
-    // A first observation must register before it escapes the handle.
-    // Later publications can coalesce: the older cursor protects its
-    // retained suffix and the previous manifest protects older roots.
     if(force||!readerPinned)publishReaderPins(force);
-    else if(head&&(readerRevision!==head.revision||readerGeneration!==blocks.rootGeneration()))scheduleReaderUpdate();
+    scheduleReaderUpdate();
+  }
+  function parkReader(){
+    if(readerPinned&&!closed&&!poisoned)publishReaderPins(false,true);
+    return readerParked;
   }
   function scheduleReaderUpdate(){
     if(readerUpdateQueued||closed||poisoned)return;
     readerUpdateQueued=true;
     queueMicrotask(()=>{
       readerUpdateQueued=false;
-      if(readerPinned&&!closed&&!poisoned)publishReaderPins();
+      parkReader();
     });
   }
   function releasePendingReader(){
@@ -94,8 +108,8 @@ export function openNativeStateTree(directory,input,options={}){
   }
   // Existing state commits already carry a complete immutable directory.
   // They can serve as a retention base without appending a fake mutation.
-  function openJournal(initial){
-    return openNativeJournal(root,{kind,identity:model.modelHash,
+  function openJournal(initial,ifAbsent=false,initialOrigin){
+    return openNativeJournal(root,{kind,identity:model.modelHash,publisher:options.publisher,adoptExistingInitial:ifAbsent,initialOrigin,
       retainedPrefixSchema:retentionSchema,separateRetention:true,
       retentionBase:entry=>entry.revision>0&&exact(entry.payload,["beforeHash","snapshot"])&&
         hash.test(entry.payload.beforeHash)&&object(entry.payload.snapshot),
@@ -104,6 +118,8 @@ export function openNativeStateTree(directory,input,options={}){
   function writer(){
     const intent=acquireNativeStateIntent(intents,"writer");
     if(intent.status!=="acquired")throw new NativeStateConflictError("Native state maintenance in progress");
+    try{assertGenerationWritable(journal?.genesis.recordHash);}
+    catch(error){intent.release();throw error;}
     return intent;
   }
   const revision=()=>origin+head.revision;
@@ -145,6 +161,8 @@ export function openNativeStateTree(directory,input,options={}){
     if(![nativeStateTreeIdentity,nativeStateAnchoredIdentity].includes(genesis.schema))fail("unknown durable tree identity");
     schema=genesis.schema;
     const initial=checked(genesis);origin=initial.revision;head=journal.genesis;
+    evolutionOrigin=journal.genesisOrigin?validateNativeStateEvolutionOrigin(journal.genesisOrigin(),model.modelHash,origin,
+      undefined,{stateIdentity:schema,stateHash:initial.stateHash}):undefined;
     let payload=initial;
     const retained=journal.takeRetentionAnchor();
     if(retained){
@@ -187,10 +205,25 @@ export function openNativeStateTree(directory,input,options={}){
       if(!exists(path.join(root,"commits","0000000000000000.json")))return;
       acquireReader();
     }
+    // A parked reader owns only immutable roots. Rejoin the active
+    // cursor protocol before reading a journal that may have retired
+    // its old prefix. The old manifest remains valid during resumption.
+    let activation;
+    if(readerParked){
+      activation=reader.resume();
+      if(activation.status!=="acquired")throw new NativeStateConflictError("Native state history maintenance in progress");
+    }
     try{
-      recover(journal?undefined:attach(openJournal()),directoryOnly);
+      if(!journal)recover(attach(openJournal()),directoryOnly);
+      else if(activation&&journal.checkpointRevision()>head.revision){
+        const reopened=openJournal();
+        if(reopened.genesis.recordHash!==journal.genesis.recordHash)fail("reader journal lineage changed");
+        recover(attach(reopened),directoryOnly);readerRebases++;
+      }else recover(undefined,directoryOnly);
+      if(activation){publishReaderPins(true,false,activation);readerResumes++;}
       pinReader();
     }catch(error){releasePendingReader();poisoned=true;throw error;}
+    finally{activation?.release();}
   }
   function requireHead(directoryOnly=false){refresh(directoryOnly);if(!head)fail("not initialized");}
   const metadata=()=>({modelHash:model.modelHash,revision:revision(),stateHash,stateIdentity:schema});
@@ -284,13 +317,15 @@ export function openNativeStateTree(directory,input,options={}){
     const sources=new Set(scopes.values());
     for(const storage of sources)for(const [key,value] of Object.entries(storage.metrics()))
       metrics[key]=(metrics[key]??0)+value;
-    return {...metrics,readerUpdates,readerRevision,
+    return {...metrics,readerUpdates,readerRevision,readerParked,readerResumes,
+      readerRebases,residentReleases,typedEscaped,
       ...(ownership?{ownedSnapshots:scopes.size,ownedSources:sources.size,ownership:ownership.metrics()}:{}),
       ...(readerPinError===undefined?{}:{readerPinError})};
   }
-  function makePayload(next,rev,changed){
+  function makePayload(next,rev,changed,reused){
     const names=changed?new Set(changed.map(c=>c.field)):undefined;
     const directory=Object.fromEntries(model.fields.map(f=>{
+      if(reused?.has(f.name))return [f.name,reused.get(f.name)];
       if(names&&!names.has(f.name))return [f.name,refs[f.name]];
       const value=next[f.name];
       const old=refs?.[f.name];
@@ -302,19 +337,98 @@ export function openNativeStateTree(directory,input,options={}){
     }));
     return {schema,modelHash:model.modelHash,revision:rev,stateHash:digest(directory),fields:directory};
   }
-  function initialize(initial,rev=0){
-    refresh();if(journal)fail("already initialized");
+  function evolutionSelection(plan,source){
+    const selected=new Map();
+    for(const update of plan.updates){
+      const expression=update.expression;
+      if(expression.op!=="var"||!/^s[0-9]+$/.test(expression.name))continue;
+      const sourceField=model.fields[Number(expression.name.slice(1))];
+      if(!sourceField||sourceField.type!==expression.type||!nativeStateContainsCollection(sourceField.type)||
+        Object.hasOwn(refs[sourceField.name],"value"))continue;
+      selected.set(update.field,{type:sourceField.type,ref:refs[sourceField.name],value:source[sourceField.name]});
+    }
+    return selected;
+  }
+  function reuseEvidence(plan,pin,selected){
+    return {modelHash:model.modelHash,revision:pin.revision,stateHash:pin.stateHash,
+      targetModel:plan.targetModel,planHash:plan.planHash,layout:layout(),directory:blockDirectory,intents,selected};
+  }
+  function prepareEvolutionReuse(plan,pin){
+    typedEscaped=true;requireHead();
+    if(plan.sourceModel!==model.modelHash||pin.revision!==revision()||pin.stateHash!==stateHash)
+      throw new NativeStateConflictError("Stale native state evolution reuse source");
+    const token=Object.freeze({});
+    evolutionReusePlans.set(token,reuseEvidence(plan,pin,evolutionSelection(plan,state)));
+    return token;
+  }
+  function prepareTypedEvolution(plan,{expectedRevision,expectedStateHash}={}){
+    const lease=leaseSnapshot();
+    try{
+      const {state:source,...pin}=lease.snapshot;
+      if(plan.sourceModel!==model.modelHash)fail("state evolution source model mismatch");
+      if(expectedRevision!==undefined&&expectedRevision!==pin.revision)
+        throw new NativeStateConflictError("Stale native state evolution revision; current="+pin.revision);
+      if(expectedStateHash!==undefined&&expectedStateHash!==pin.stateHash)
+        throw new NativeStateConflictError("Stale native state evolution fingerprint");
+      const next=evaluateNativeTypedStateEvolution(plan,source),selected=evolutionSelection(plan,source),
+        token=Object.freeze({pin:Object.freeze(pin),close(){
+          if(evolutionReusePlans.delete(token))lease.close();
+        }});
+      evolutionReusePlans.set(token,{...reuseEvidence(plan,pin,selected),plan,pin,
+        assertLive:()=>{if(lease.snapshot.state!==source)fail("typed evolution source lease changed");},
+        admitted:next.state,execution:next.metrics});
+      return token;
+    }catch(error){lease.close();throw error;}
+  }
+  function importEvolutionReuse(token,initialOrigin,admitted){
+    const donor=evolutionReusePlans.get(token),reused=new Map();
+    if(!donor||donor.modelHash!==initialOrigin.source.modelHash||donor.revision!==initialOrigin.source.revision||
+      donor.stateHash!==initialOrigin.source.stateHash||donor.targetModel!==model.modelHash||donor.planHash!==initialOrigin.planHash)
+      fail("invalid state evolution reuse provenance");
+    // The source reader pins history, while this intent keeps the physical
+    // inode names stable against simultaneous packing and reclamation.
+    const sourceIntent=acquireNativeStateIntent(donor.intents,"writer");
+    if(sourceIntent.status!=="acquired")throw new NativeStateConflictError("Native evolution source maintenance in progress");
+    try{
+      if(donor.layout===layout()){
+        for(const [name,item] of donor.selected){
+          const field=fields.get(name);
+          if(!field||field.type!==item.type||!nativeEqual(admitted[name],item.value))
+            fail("state evolution reused value differs");
+          // Validate the entire addressed DAG using the source namespace.
+          reused.set(name,item.ref);
+        }
+      }
+      const entries=[...reused].map(([name,ref])=>({type:fields.get(name).type,ref})),
+        transferred=blocks.importValues(donor.directory,entries,layout());
+      return {reused,metrics:{fields:reused.size,...transferred.metrics},validation:transferred.validation};
+    }finally{sourceIntent.release();}
+  }
+  function initialize(initial,rev=0,ifAbsent=false,initialOrigin,reuseToken,prepared){
+    refresh(Boolean(prepared));if(journal){
+      if(ifAbsent)return metadata();
+      fail("already initialized");
+    }
     if(!valid(rev))fail("invalid initial revision");
-    const admitted=establishNativeTypedState(execution,initial);
+    const admitted=prepared?prepared.admitted:establishNativeTypedState(execution,initial);
+    if(prepared&&!isNativeAdmittedTypedState(execution,admitted))fail("invalid typed evolution destination");
     acquireReader();
-    let intent;
+    let intent,transfer;
     try{intent=writer();}catch(error){releasePendingReader();throw error;}
     try{
-      const payload=makePayload(admitted,rev);
-      recover(attach(openJournal(payload)));pinReader();
+      if(reuseToken!==undefined)transfer=importEvolutionReuse(reuseToken,prepared?
+        {source:prepared.pin,target:{modelHash:model.modelHash},planHash:prepared.planHash}:initialOrigin,admitted);
+      const payload=makePayload(admitted,rev,undefined,transfer?.reused);
+      if(prepared)initialOrigin=nativeStateEvolutionOrigin(prepared.plan,prepared.pin,
+        {modelHash:model.modelHash,revision:rev,stateHash:payload.stateHash,stateIdentity:schema});
+      recover(attach(openJournal(payload,ifAbsent,initialOrigin)),Boolean(prepared));pinReader();
     }catch(error){releasePendingReader();poisoned=true;throw error;}
     finally{intent.release();}
-    return {...metadata(),state:wire(state)};
+    if(ifAbsent){refresh();return metadata();}
+    if(prepared)return {...metadata(),origin:initialOrigin,
+      execution:{...prepared.execution,flatSnapshotMaterializations:0,
+        ...(transfer?{transferValidation:transfer.validation}:{})},...(transfer?{reuse:transfer.metrics}:{})};
+    return {...metadata(),state:wire(state),...(transfer?{reuse:transfer.metrics}:{})};
   }
   function prepare(request){
     requireHead();
@@ -324,6 +438,7 @@ export function openNativeStateTree(directory,input,options={}){
     return prepareNativeTypedStateRequest(execution,state,request);
   }
   function apply(request,typed=false){
+    if(typed)typedEscaped=true;
     const result=prepare(request);
     if(result.status!=="ok"){
       const rejected={...metadata(),...result,writtenFields:0};
@@ -394,7 +509,7 @@ export function openNativeStateTree(directory,input,options={}){
       const report={...metadata(),historyRecords:retainedRecords,scannedHistoryRecords:records,
         retainedFrom:origin+nextFloor,retiredRevisions:nextFloor-floor,reachableBlocks:reachable.size,
         historyBlocks,liveReaderRoots:intent.readerRoots?.length??0,readerOnlyBlocks:reachable.size-historyBlocks,
-        reapedIntents:intent.reaped};
+        reapedIntents:intent.reaped,detachedReaders:intent.detachedReaders};
       // Separate logical retention publication from physical compaction.
       // Once the anchor is durable, a failed sweep cannot roll it back.
       if(nextFloor>floor)journal.checkpoint(base,{schema:retentionSchema,snapshot:base.recordHash});
@@ -427,8 +542,56 @@ export function openNativeStateTree(directory,input,options={}){
     return {...result,status:result.status==="maintained"?"pruned":result.status,requestedRevision:beforeRevision,
       ...(intent.oldestReader===undefined?{}:{oldestReaderRevision:origin+intent.oldestReader})};
   }
+  // A repeated preparation is not allowed to trust a surviving origin
+  // alone. Recheck the actual immutable graph and its admitted value,
+  // without falling back to a full wire snapshot.
+  function auditCurrent(expected){
+    requireHead(true);
+    const fresh=openNativeStateBlocks(blockDirectory,options);
+    try{
+      const reachable=new Map();
+      for(const [name,field] of fields)fresh.traceValue(field.type,refs[name],reachable,layout());
+      const admitted=restore({fields:refs},undefined,undefined,fresh);
+      if(expected&&[...fields.keys()].some(name=>!nativeEqual(admitted[name],expected[name])))
+        fail("Destination state evolution differs from source");
+      const {readNodes,decodedCells}=fresh.metrics();
+      return {...metadata(),status:"verified",readNodes,decodedCells};
+    }finally{fresh.close();}
+  }
   return Object.freeze({
-    initialize,
+    initialize:initial=>initialize(initial),
+    ensureInitialized:initial=>initialize(initial,0,true),
+    prepareEvolutionReuse,prepareTypedEvolution,
+    initializePreparedEvolution(token){
+      const donor=evolutionReusePlans.get(token);
+      if(!donor?.plan||donor.targetModel!==model.modelHash||
+        !isNativeAdmittedTypedState(execution,donor.admitted))
+        fail("invalid prepared typed evolution");
+      donor.assertLive();
+      const rev=donor.pin.revision+1;
+      refresh(true);
+      if(donor.layout!==layout())fail("invalid prepared typed evolution layout");
+      if(journal){
+        const o=evolutionOrigin;
+        if(!o||o.schema!=="gs-code/native-state-evolution-origin-v2"||o.planHash!==donor.planHash||
+          hashObject(o.source)!==hashObject(donor.pin)||revision()!==rev||o.target.stateHash!==stateHash)
+          fail("Destination state evolution differs from source");
+        const audit=auditCurrent(donor.admitted);
+        if(audit.revision!==rev||audit.stateHash!==o.target.stateHash)fail("Destination state evolution differs from source");
+        return {...metadata(),origin:o,execution:{...donor.execution,flatSnapshotMaterializations:0,
+          repeatedAdmission:{readNodes:audit.readNodes,decodedCells:audit.decodedCells}}};
+      }
+      return initialize(undefined,rev,false,undefined,token,donor);
+    },
+    initializeEvolution(snapshot,origin,reuseToken){
+      if(snapshot?.modelHash!==model.modelHash||hashObject([model.modelHash,snapshot.state])!==snapshot.stateHash)
+        fail("evolution snapshot identity mismatch");
+      const checked=establishNativeState(execution,snapshot.state);
+      if(checked.stateHash!==snapshot.stateHash)fail("noncanonical evolution snapshot");
+      return initialize(checked.state,snapshot.revision,false,
+        validateNativeStateEvolutionOrigin(origin,model.modelHash,snapshot.revision,snapshot.stateHash),reuseToken);
+    },
+    evolutionOrigin(){requireHead(true);return evolutionOrigin;},
     initializeSnapshot(snapshot){
       if(snapshot?.modelHash!==model.modelHash||hashObject([model.modelHash,snapshot.state])!==snapshot.stateHash)
         fail("legacy source snapshot identity mismatch");
@@ -436,12 +599,16 @@ export function openNativeStateTree(directory,input,options={}){
       if(checked.stateHash!==snapshot.stateHash)fail("noncanonical legacy source snapshot");
       return initialize(checked.state,snapshot.revision);
     },
-    stateIdentity(){refresh();return schema;},
-    typedSnapshot(){requireHead();return typedSnapshot();},
+    stateIdentity(){refresh(true);return schema;},
+    genesisHash(){requireHead(true);return journal.genesis.recordHash;},
+    currentIdentity(){requireHead(true);return metadata();},
+    typedSnapshot(){typedEscaped=true;requireHead();return typedSnapshot();},
+    park(){assertOpen();return parkReader();},
     leaseSnapshot,
     residentSnapshot(){return flatSnapshot(false);},
     snapshot(){return flatSnapshot(true);},
     preview(request,{typed=false}={}){
+      if(typed)typedEscaped=true;
       const result=prepare(request),receipt={...metadata(),...result};
       return typed?receipt:encodeNativeTreeReceipt(receipt);
     },
@@ -459,22 +626,7 @@ export function openNativeStateTree(directory,input,options={}){
     maintain,prune,blockStorage:()=>nativeStateBlockStorage(blockDirectory),
     orderOf:blocks.orderOf,keyLocator:blocks.keyLocator,indexedMembership:blocks.indexedMembership,
     storageMetrics,
-    audit(){
-      requireHead();
-      // Audit uses an independent cold reader, not cached node bodies or
-      // previously serialized values. It verifies every reachable block.
-      const fresh=openNativeStateBlocks(path.join(root,"state-blocks"),options);
-      try{
-        const reachable=new Map(),shared=new Map();
-        for(const [name,field] of fields)fresh.traceValue(field.type,refs[name],reachable,layout());
-        establishNativeTypedState(execution,refs,{readValue:(field,ref)=>
-          Object.hasOwn(ref,"value")&&nativeStateContainsCollection(field.type)?
-            nativeArguments({parameters:[field]},{[field.name]:ref.value},{persistentSequences:true}).get(field.name):
-            fresh.restoreValue(field.type,ref,undefined,undefined,shared)});
-        const {readNodes,decodedCells}=fresh.metrics();
-        return {...metadata(),status:"verified",readNodes,decodedCells};
-      }finally{fresh.close();}
-    },
+    audit:()=>auditCurrent(),
     close(){if(!closed){closed=true;try{
       for(const scope of scopes.keys())scope.close();
       ownership?.close();blocks.close();state=refs=head=journal=undefined;

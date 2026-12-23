@@ -2,14 +2,14 @@
 // AVL shape, edit history, file locations and checkpoint compression.
 // Ordinal and content-anchored leaves share the same immutable radix directory.
 // All records use the existing native immutable publication primitive.
-import {statSync} from "node:fs";
+import {statSync,linkSync} from "node:fs";
 import path from "node:path";
 import {hashObject,digest} from "./snapshot.mjs";
 import {readNativeStateBlockFile} from "./native-state-block-pack.mjs";
 import {nativeFunctions as directoryGeometry} from "./generated/native-state-directory.mjs";
 import {createNativeChunkMembership} from "./native-chunk-membership.mjs";
-import {ensureDirectory,publishFile,syncDirectory} from "./native-journal.mjs";
-import {lazyNativeSequence,lazyNativeTypedStorage,nativeSequenceCommonEdge,nativeSequenceEqualRange,nativeSequenceValues,isNativeSequence} from "./native-persistent-sequence.mjs";
+import {ensureDirectory,publishFile,publishCanonicalBytes,syncDirectory} from "./native-journal.mjs";
+import {lazyNativeSequence,lazyNativeTypedStorage,nativeSequenceCommonEdge,nativeSequenceEqualRange,nativeSequenceValues,isNativeSequence,createNativeIntegerPage,nativeSequenceDecimalValues} from "./native-persistent-sequence.mjs";
 import {nativeRecordFields,nativeChoiceCases,nativeCaseType,nativeSequenceElementType,nativeGenericSequenceType,nativeCollectionStorage,persistentNativeSequenceValue,encodeNativeValue,decodeNativeValue,variant,nativeEqual} from "./native-values.mjs";
 import {validNativeWireValue} from "./native-sequence-delta.mjs";
 export const nativeStateTreeIdentity="gs-code/native-state-tree-v1";
@@ -73,6 +73,15 @@ function freezeNode(node){
   }
   return node;
 }
+// Canonical decimal strings have exact sign/length/lexical order.
+// Checking a durable leaf's order therefore needs no temporary BigInts.
+function compareDecimal(a,b){
+  if(a===b)return 0;
+  const negative=a[0]==="-",other=b[0]==="-";
+  if(negative!==other)return negative?-1:1;
+  const magnitude=a.length===b.length?(a<b?-1:1):(a.length<b.length?-1:1);
+  return negative?-magnitude:magnitude;
+}
 function summary(node){
   let first=null,last=null,asc=true,desc=true;
   const cells=node.values??node.children;
@@ -81,8 +90,8 @@ function summary(node){
     if(first===null)first=value.first;
     if(value.length>1){asc&&=value.order==="ascending";desc&&=value.order==="descending";}
     if(last!==null){
-      const a=BigInt(last),b=BigInt(value.first);
-      if(a>=b)asc=false;if(a<=b)desc=false;
+      const order=compareDecimal(last,value.first);
+      if(order>=0)asc=false;if(order<=0)desc=false;
     }
     last=value.last;
   }
@@ -117,10 +126,11 @@ function validate(ref,node){
   }
   return freezeNode(node);
 }
-export function openNativeStateBlocks(directory,{cacheNodes=128,cacheBytes=2*1024*1024,onRootReleased}={}){
+export function openNativeStateBlocks(directory,{cacheNodes=128,cacheBytes=2*1024*1024,publisher,onRootReleased}={}){
   if(!natural(cacheNodes)||!natural(cacheBytes))fail("invalid cache geometry");
-  const root=path.resolve(directory),cache=new Map(),roots=new WeakMap(),restored=new WeakMap(),distinct=new WeakMap(),anchorAudits=new WeakMap(),membershipIndexes=new WeakSet();
-  let bytes=0,closed=false;
+  const root=path.resolve(directory),cache=new Map();
+  let roots=new WeakMap(),restored=new WeakMap(),distinct=new WeakMap(),anchorAudits=new WeakMap(),membershipIndexes=new WeakSet();
+  let bytes=0,integerPageBytes=0,closed=false;
   // The descriptor is the lifetime capability, shared by lazy loaders,
   // derived persistent subtrees and identity-based lookup closures.
   // A weak registry observes it without keeping historical data alive.
@@ -140,7 +150,7 @@ export function openNativeStateBlocks(directory,{cacheNodes=128,cacheBytes=2*102
     }
     const stable=Object.freeze({...ref}),weak=new WeakRef(stable);
     live.set(ref.hash,weak);rootGeneration++;
-    finalizer.register(stable,{hash:ref.hash,weak});
+    finalizer.register(stable,{hash:ref.hash,weak},weak);
     return stable;
   }
   function liveRoots(){
@@ -153,16 +163,57 @@ export function openNativeStateBlocks(directory,{cacheNodes=128,cacheBytes=2*102
     refs.sort((a,b)=>a.hash<b.hash?-1:a.hash>b.hash?1:0);
     return refs;
   }
-  const counters={readNodes:0,readBytes:0,decodedCells:0,cacheHits:0,writtenNodes:0,writtenBytes:0,reusedNodes:0,hashedCells:0,reusedChunks:0,reusedDirectories:0,builtDirectories:0,packedReads:0,distinctProofs:0,distinctProofFallbacks:0,distinctProofCells:0,membershipUpdates:0,membershipLoadedBlocks:0,membershipLoadedCells:0,membershipAffectedKeys:0,membershipRebuiltChunks:0,membershipRetainedChunks:0};
+  // Only a store that has not exposed typed values may discard its entire
+  // hosted value graph. Immutable disk node caches have separate ownership.
+  function releaseReaderRoots(){
+    if(!live)fail("reader ownership is not tracked");
+    for(const weak of live.values())finalizer.unregister(weak);
+    live.clear();rootGeneration++;
+    roots=new WeakMap();restored=new WeakMap();distinct=new WeakMap();
+    anchorAudits=new WeakMap();membershipIndexes=new WeakSet();
+  }
+  const counters={readNodes:0,readBytes:0,decodedCells:0,cacheHits:0,writtenNodes:0,writtenBytes:0,reusedNodes:0,hashedCells:0,reusedChunks:0,reusedDirectories:0,builtDirectories:0,packedReads:0,integerPageBuilds:0,integerPageHits:0,integerConversions:0,wordCopyCalls:0,wordCopiedCells:0,scalarReads:0,distinctProofs:0,distinctProofFallbacks:0,distinctProofCells:0,membershipUpdates:0,membershipLoadedBlocks:0,membershipLoadedCells:0,membershipAffectedKeys:0,membershipRebuiltChunks:0,membershipRetainedChunks:0};
   function assertOpen(){if(closed)fail("store closed");}
   function file(ref){if(!refValid(ref))fail("invalid node reference");return path.join(root,ref.hash+".json");}
+  function evict(key){
+    const old=cache.get(key);if(!old)return;
+    cache.delete(key);bytes-=old.weight;integerPageBytes-=old.integers?.bytes??0;
+  }
   function cacheNode(ref,node,weight){
     if(!cacheNodes||weight>cacheBytes)return;
-    if(cache.has(ref.hash)){bytes-=cache.get(ref.hash).weight;cache.delete(ref.hash);}
-    while(cache.size&&(cache.size>=cacheNodes||bytes+weight>cacheBytes)){
-      const [key,old]=cache.entries().next().value;cache.delete(key);bytes-=old.weight;
-    }
+    evict(ref.hash);
+    while(cache.size&&(cache.size>=cacheNodes||bytes+weight>cacheBytes))evict(cache.keys().next().value);
     cache.set(ref.hash,{node,ref:Object.freeze({...ref}),weight});bytes+=weight;
+  }
+  // Decoded words belong to the verified block's existing LRU entry,
+  // never an independent unbounded cache or an escaping mutable view.
+  function integerPage(ref,node,demand,bulk=false){
+    const entry=cache.get(ref.hash);
+    if(entry?.integers){counters.integerPageHits++;return entry.integers;}
+    if(!bulk){
+      if(!entry||entry.integerUncacheable||entry.weight+96+4*ref.length>cacheBytes)return;
+      // Sparse reads pay only for the requested cells. Promote a page
+      // once accumulated demand covers its length; bulk machine copies
+      // can use the packed representation immediately.
+      entry.integerDemand=(entry.integerDemand??0)+demand;
+      if(entry.integerDemand<ref.length)return;
+    }
+    const page=createNativeIntegerPage(node.values);
+    counters.integerPageBuilds++;counters.integerConversions+=page.length;
+    if(entry&&entry.node===node&&entry.weight+page.bytes<=cacheBytes){
+      while(cache.size>1&&bytes+page.bytes>cacheBytes){
+        const key=cache.keys().next().value;
+        if(key===ref.hash)break;
+        evict(key);
+      }
+      if(bytes+page.bytes<=cacheBytes){
+        entry.integers=page;entry.weight+=page.bytes;
+        bytes+=page.bytes;integerPageBytes+=page.bytes;
+        return page;
+      }
+    }
+    if(entry)entry.integerUncacheable=true;
+    return page;
   }
   function read(ref){
     assertOpen();const location=file(ref),cached=cache.get(ref.hash);
@@ -179,7 +230,12 @@ export function openNativeStateBlocks(directory,{cacheNodes=128,cacheBytes=2*102
   }
   function put(length,node){
     assertOpen();
-    const ref=Object.freeze({hash:hashObject(node),length,...(node.type?{type:node.type}:summary(node)),
+    // The integer leaf's canonical object keys are schema, values;
+    // its cells are canonical signed decimal strings. Hash the exact
+    // serialized bytes (excluding the final newline) that will be
+    // published, rather than walking and encoding the leaf twice.
+    const encoded=node.schema===leafSchema?Buffer.from(JSON.stringify({schema:leafSchema,values:node.values})+"\n","utf8"):undefined;
+    const ref=Object.freeze({hash:encoded?digest(encoded.subarray(0,-1)):hashObject(node),length,...(node.type?{type:node.type}:summary(node)),
       ...(node.schema===anchorBranchSchema?{chunks:node.children.reduce((n,r)=>n+chunkCount(r),0)}:{})});
     const location=file(ref),existing=cache.get(ref.hash);
     if(existing&&!sameRef(existing.ref,ref))fail("inconsistent node reference");
@@ -193,7 +249,7 @@ export function openNativeStateBlocks(directory,{cacheNodes=128,cacheBytes=2*102
     // The directory is content-addressed, so failed competing publications
     // cannot replace a block. A later writer can reuse an identical block.
     ensureDirectory(root);
-    const created=publishFile(root,location,node);
+    const created=encoded?publishCanonicalBytes(root,location,encoded,publisher):publishFile(root,location,node,undefined,publisher);
     if(created){
       const size=statSync(location).size;
       counters.writtenNodes++;counters.writtenBytes+=size;
@@ -203,27 +259,54 @@ export function openNativeStateBlocks(directory,{cacheNodes=128,cacheBytes=2*102
     }
     return ref;
   }
-  function range(ref,start,count){
+  function visitRange(ref,start,count,leaf){
     assertOpen();
     if(!natural(start)||!natural(count)||!refValid(ref)||start>ref.length||count>ref.length-start)fail("range exceeds sequence");
-    const values=[],shared=new Map();
     function visit(r,at,n){
-      if(!n)return;
+      if(!n)return true;
       const node=read(r);
-      if(node.values){
-        const type=refType(r),element=nativeSequenceElementType(type);
-        for(let i=at;i<at+n;i++)values.push(type==="ints"?BigInt(node.values[i]):restoreValue(element,node.values[i],undefined,undefined,shared));
-        return;
-      }
+      if(node.values)return leaf(r,node,at,n)!==false;
       const end=at+n;let base=0;
       for(const child of node.children){
         const next=base+child.length;
-        if(next>at&&base<end)visit(child,Math.max(0,at-base),Math.min(next,end)-Math.max(base,at));
+        if(next>at&&base<end&&!visit(child,Math.max(0,at-base),Math.min(next,end)-Math.max(base,at)))return false;
         if(next>=end)break;
         base=next;
       }
+      return true;
     }
-    visit(ref,start,count);return values;
+    return visit(ref,start,count);
+  }
+  function range(ref,start,count){
+    const values=[],shared=new Map();
+    visitRange(ref,start,count,(r,node,at,n)=>{
+      const type=refType(r),element=nativeSequenceElementType(type),page=type==="ints"?integerPage(r,node,n):undefined;
+      for(let i=at;i<at+n;i++){
+        if(type!=="ints")values.push(restoreValue(element,node.values[i],undefined,undefined,shared));
+        else if(page)values.push(page.at(i));
+        else{values.push(BigInt(node.values[i]));counters.integerConversions++;}
+      }
+    });
+    return values;
+  }
+  function integerAt(ref,index){
+    let value;
+    counters.scalarReads++;
+    visitRange(ref,index,1,(r,node,at)=>{
+      const page=integerPage(r,node,1);
+      if(page)value=page.at(at);
+      else{value=BigInt(node.values[at]);counters.integerConversions++;}
+    });
+    return value;
+  }
+  function copyWords(ref,start,count,target,offset){
+    if(refType(ref)!=="ints"||!natural(offset)||offset>target.length-count)fail("invalid word destination");
+    counters.wordCopyCalls++;
+    let cursor=offset;
+    return visitRange(ref,start,count,(r,node,at,n)=>{
+      if(!integerPage(r,node,n,true).copy(target,at,n,cursor))return false;
+      cursor+=n;counters.wordCopiedCells+=n;return true;
+    });
   }
   function locate(ref,key){
     assertOpen();
@@ -337,7 +420,9 @@ export function openNativeStateBlocks(directory,{cacheNodes=128,cacheBytes=2*102
   function open(ref){
     if(!refValid(ref))fail("invalid sequence reference");
     const stable=rootCapability(ref),load=(start,count)=>range(stable,start,count),type=refType(ref),
-      value=type==="ints"?lazyNativeSequence(ref.length,load):persistentNativeSequenceValue(type,lazyNativeTypedStorage(ref.length,load));
+      value=type==="ints"?lazyNativeSequence(ref.length,load,{
+        at:index=>integerAt(stable,index),copy:(start,count,target,offset)=>copyWords(stable,start,count,target,offset)
+      }):persistentNativeSequenceValue(type,lazyNativeTypedStorage(ref.length,load));
     roots.set(value,stable);return value;
   }
   // The old canonical directory has exact ordinal ranges. Reuse a node
@@ -448,9 +533,10 @@ export function openNativeStateBlocks(directory,{cacheNodes=128,cacheBytes=2*102
       const retained=reusableAt(oldAt(position));
       if(retained){append(retained,true);position+=retained.length;continue;}
       const values=[];
-      for(const value of nativeSequenceValues(storage,position,Math.min(storage.length,position+leafSize))){
+      const end=Math.min(storage.length,position+leafSize);
+      for(const value of typed?nativeSequenceValues(storage,position,end):nativeSequenceDecimalValues(storage,position,end)){
         const previous=descriptor(position+values.length);
-        const cell=typed?persistValue(element,value,previous===undefined?undefined:restoreValue(element,previous),previous,"anchored"):value.toString();
+        const cell=typed?persistValue(element,value,previous===undefined?undefined:restoreValue(element,previous),previous,"anchored"):value;
         values.push(cell);
         if(anchor(cell,values.length))break;
       }
@@ -522,9 +608,7 @@ export function openNativeStateBlocks(directory,{cacheNodes=128,cacheBytes=2*102
       }
       if(length<=leafSize){
         counters.hashedCells+=length;
-        if(!typed)return put(length,{schema:leafSchema,values:Array.from(nativeSequenceValues(storage,start,start+length),v=>{
-          if(typeof v!=="bigint")fail("invalid typed integer");return v.toString();
-        })});
+        if(!typed)return put(length,{schema:leafSchema,values:Array.from(nativeSequenceDecimalValues(storage,start,start+length))});
         const oldCells=retained?read(retained).values:undefined;
         return put(length,{schema:typedLeafSchema,type,values:Array.from(nativeSequenceValues(storage,start,start+length),(v,i)=>{
           const descriptor=oldCells?.[i],previous=descriptor===undefined?undefined:restoreValue(element,descriptor);
@@ -548,14 +632,14 @@ export function openNativeStateBlocks(directory,{cacheNodes=128,cacheBytes=2*102
     else if(ref.fields)for(const f of nativeRecordFields(type))rememberValue(f.type,value[f.name],ref.fields[f.name]);
     else if(ref.choice)rememberValue(nativeCaseType(type,ref.choice.tag),value.value,ref.choice.value);
   }
-  function trace(ref,seen){
+  function trace(ref,seen,load=read){
     if(!refValid(ref))fail("invalid reachable sequence reference");
     const prior=seen.get(ref.hash);
     if(prior){if(!sameRef(prior,ref))fail("inconsistent reachable reference");return;}
-    const node=read(ref);
+    const node=load(ref);
     seen.set(ref.hash,ref);
-    for(const child of node.children??[])trace(child,seen);
-    if(ref.type&&node.values)for(const value of node.values)traceValue(nativeSequenceElementType(ref.type),value,seen);
+    for(const child of node.children??[])trace(child,seen,load);
+    if(ref.type&&node.values)for(const value of node.values)traceValue(nativeSequenceElementType(ref.type),value,seen,undefined,load);
   }
   // A directory's anchor certificate composes from its children.
   // Every nonterminal child must end at a real content boundary; only
@@ -563,16 +647,16 @@ export function openNativeStateBlocks(directory,{cacheNodes=128,cacheBytes=2*102
   // verified content identity, not by its position in a historical root.
   // This makes tracing a history DAG proportional to distinct blocks
   // and edges, rather than repeatedly enumerating every root's leaves.
-  function traceAnchored(ref,seen,verified){
+  function traceAnchored(ref,seen,verified,load=read){
     if(!refValid(ref)||!anchored(ref)&&ref.length>leafSize)fail("ordinal root in anchored state");
     const prior=seen.get(ref.hash);
     if(prior&&!sameRef(prior,ref))fail("inconsistent reachable reference");
     if(verified.has(ref.hash))return verified.get(ref.hash);
-    const node=read(ref);seen.set(ref.hash,ref);
+    const node=load(ref);seen.set(ref.hash,ref);
     let boundary=false;
     if(node.children){
       for(let i=0;i<node.children.length;i++){
-        boundary=traceAnchored(node.children[i],seen,verified);
+        boundary=traceAnchored(node.children[i],seen,verified,load);
         if(!boundary&&i+1<node.children.length)fail("noncanonical anchored boundary");
       }
     }else{
@@ -580,24 +664,65 @@ export function openNativeStateBlocks(directory,{cacheNodes=128,cacheBytes=2*102
         boundary=anchor(node.values[i],i+1);
         if(boundary&&i+1<node.values.length)fail("noncanonical anchored boundary");
       }
-      if(ref.type)for(const value of node.values)traceValue(nativeSequenceElementType(ref.type),value,seen,"anchored");
+      if(ref.type)for(const value of node.values)traceValue(nativeSequenceElementType(ref.type),value,seen,"anchored",load);
     }
     verified.set(ref.hash,boundary);
     return boundary;
   }
-  function traceValue(type,ref,seen,layout){
+  function traceValue(type,ref,seen,layout,load=read){
     if(!validNativeStateValueRef(type,ref,{legacyInline:true}))fail("invalid reachable typed value");
     if(ref.sequence){
       if(layout==="anchored"){
         let verified=anchorAudits.get(seen);
         if(!verified){verified=new Map();anchorAudits.set(seen,verified);}
-        traceAnchored(ref.sequence,seen,verified);
-      }else trace(ref.sequence,seen);
-    }else if(ref.fields)for(const f of nativeRecordFields(type))traceValue(f.type,ref.fields[f.name],seen,layout);
-    else if(ref.choice)traceValue(nativeCaseType(type,ref.choice.tag),ref.choice.value,seen,layout);
+        traceAnchored(ref.sequence,seen,verified,load);
+      }else trace(ref.sequence,seen,load);
+    }else if(ref.fields)for(const f of nativeRecordFields(type))traceValue(f.type,ref.fields[f.name],seen,layout,load);
+    else if(ref.choice)traceValue(nativeCaseType(type,ref.choice.tag),ref.choice.value,seen,layout,load);
   }
-  return Object.freeze({open,persist,remember,trace,restoreValue,persistValue,rememberValue,traceValue,range,orderOf:value=>roots.get(value)?.order,
-    keyLocator,indexedMembership,auditSequence(ref){read(ref);return range(ref,0,ref.length);},metrics:()=>({...counters,cachedNodes:cache.size,cacheBytes:bytes}),
-    liveRoots,rootGeneration:()=>rootGeneration,
-    close(){closed=true;cache.clear();live?.clear();bytes=0;}});
+  // Each destination owns its durable names independently. The actual
+  // immutable inode can be shared across generations (including packs).
+  // A later pack replacement or unlink in either directory cannot remove
+  // the other generation's names.
+  function importValues(sourceDirectory,entries,layout){
+    let linked=0,copied=0,reused=0,additionalSourceChecks=0,initialized=false;
+    const seen=new Map(),startNodes=counters.readNodes,startCells=counters.decodedCells;
+    function load(ref){
+      if(!initialized){ensureDirectory(root);initialized=true;}
+      const source=path.join(sourceDirectory,ref.hash+".json"),destination=file(ref);
+      const verifySource=()=>{
+        const {raw}=readNativeStateBlockFile(source,ref.hash);
+        additionalSourceChecks++;
+        return validate(ref,JSON.parse(raw.toString("utf8")));
+      };
+      try{linkSync(source,destination);linked++;}
+      catch(error){
+        if(error.code==="EEXIST"){
+          const a=statSync(source,{bigint:true}),b=statSync(destination,{bigint:true});
+          // A different inode requires both validations. The same inode
+          // is observed once, through its new durable name.
+          if(a.dev!==b.dev||a.ino!==b.ino)verifySource();
+          reused++;
+        }else if(error.code==="EXDEV"){
+          const node=verifySource();
+          if(publishFile(root,destination,node,undefined,publisher))copied++;else reused++;
+        }else throw error;
+      }
+      // No old cache entry can certify a newly imported physical name.
+      evict(ref.hash);
+      return read(ref);
+    }
+    // Link and verify each reachable node once through the destination.
+    // The ordinary trace still checks descriptor consistency and exact
+    // anchored boundaries, including recursively stored collections.
+    // The caller holds the source intent until all names are durable.
+    for(const {type,ref} of entries)traceValue(type,ref,seen,layout,load);
+    if(initialized)syncDirectory(root);
+    return {metrics:{linked,copied,reused},validation:{
+      verifiedBlocks:counters.readNodes-startNodes,decodedCells:counters.decodedCells-startCells,additionalSourceChecks}};
+  }
+  return Object.freeze({open,persist,remember,trace,restoreValue,persistValue,rememberValue,traceValue,importValues,range,orderOf:value=>roots.get(value)?.order,
+    keyLocator,indexedMembership,auditSequence(ref){read(ref);return range(ref,0,ref.length);},metrics:()=>({...counters,cachedNodes:cache.size,cacheBytes:bytes,integerPageBytes}),
+    liveRoots,releaseReaderRoots,rootGeneration:()=>rootGeneration,
+    close(){closed=true;cache.clear();live?.clear();bytes=integerPageBytes=0;}});
 }

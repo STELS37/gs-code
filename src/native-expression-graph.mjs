@@ -3,7 +3,7 @@
 // language. Types and execution remain owned by the native frontend.
 import {validateNativeExpression,evaluateNative,evaluateNativePolynomialPlan} from "./native-language.mjs";
 import {nativePolynomialDemandPlan,createNativePolynomialAdmission,admitNativePolynomialOperand} from "./native-polynomial-demand.mjs";
-import {canonical,hashObject} from "./snapshot.mjs";
+import {canonical,hashObject,isCanonicalFragmentCache} from "./snapshot.mjs";
 import {isNativeInvocation} from "./native-values.mjs";
 
 import {nativeLazyOperators} from "./native-semantics.mjs";
@@ -74,6 +74,26 @@ export function shareNativeExpressionRoots(roots,{occurrences=false}={}){
     return intern(node,args);
   },reuse);
 }
+// Proof-local congruence, deliberately separate from semantic identities.
+// Only mathematical integer + and * may swap their two typed operands.
+// Conditional children are opaque shared vertices: no path enumeration,
+// distributive expansion, interval approximation or digest-based equality.
+// Local exact keys make the decision independent of process-wide IDs.
+export function nativeIntegerCommutativeCongruence(roots){
+  const classes=new Map();let visited=0;
+  const ids=mapNativeExpressionGraph(roots,(node,args)=>{
+    visited++;
+    const commutes=node.type==="int"&&(node.op==="add"||node.op==="mul")&&args?.length===2&&
+      node.args.every(child=>child.type==="int");
+    const children=commutes&&args[0]>args[1]?[args[1],args[0]]:args;
+    const key=JSON.stringify(canonical(nativeExpressionObject(node,children)));
+    let id=classes.get(key);
+    if(id===undefined){id=classes.size;classes.set(key,id);}
+    return id;
+  });
+  return Object.freeze({equivalent:ids.length>0&&ids.every(id=>id===ids[0]),vertices:classes.size,visited});
+}
+
 const objectHashes=new WeakMap();
 export function nativeExpressionObject(node,children){
   const {args,...fields}=node;
@@ -112,16 +132,41 @@ export function nativeExpressionReferenceStats(roots){
   return {uniqueNodes:counts.size,occurrences:totals.reduce((sum,n)=>Math.min(Number.MAX_SAFE_INTEGER,sum+n),0)};
 }
 
-export function encodeNativeExpressionGraph(roots){
-  const nodes=[],byKey=new Map();
+// Keep optional wire receipts beside their owning graph. The source
+// node keys are weak: graph lifetime does not retain a second source DAG.
+const expressionGraphEncodings=new WeakMap();
+export function nativeExpressionGraphEncodingStats(graph){
+  const receipt=expressionGraphEncodings.get(graph);
+  return receipt?{...receipt.stats}:undefined;
+}
+export function encodeNativeExpressionGraph(roots,{prior,fragmentCache}={}){
+  if(fragmentCache!==undefined&&!isCanonicalFragmentCache(fragmentCache))invalid();
+  const nodes=[],byKey=new Map(),old=fragmentCache?expressionGraphEncodings.get(prior):undefined,
+    records=fragmentCache?new WeakMap():undefined;
+  let encoded=0,reused=0;
   const indices=mapNativeExpressionGraph(roots,(node,args)=>{
-    const {args:children,...fields}=node;
-    const value=Object.freeze({...fields,...(args===undefined?{}:{args:Object.freeze(args)})});
-    const key=JSON.stringify(canonical(value));
-    if(byKey.has(key))return byKey.get(key);
-    const id=nodes.length;nodes.push(value);byKey.set(key,id);return id;
+    const cached=old?.records.get(node),previous=cached?.value.args;
+    let value,key,immutable;
+    if(cached&&(previous===undefined?args===undefined:
+        args!==undefined&&previous.length===args.length&&previous.every((v,i)=>v===args[i]))){
+      value=cached.value;key=cached.key;immutable=true;reused++;
+      fragmentCache.remember(value);
+    }else{
+      const {args:children,...fields}=node;
+      value=Object.freeze({...fields,...(args===undefined?{}:{args:Object.freeze(args)})});
+      // The same compact canonical JSON acts as both the exact dedup
+      // key and a retained input to the unchanged SHA-256 fingerprint.
+      key=fragmentCache?.remember(value)??JSON.stringify(canonical(value));encoded++;
+      immutable=fragmentCache?.immutable(node);
+    }
+    let id=byKey.get(key);
+    if(id===undefined){id=nodes.length;nodes.push(value);byKey.set(key,id);}
+    if(immutable)records.set(node,{key,value});
+    return id;
   });
-  return nativeExpressionGraphEnvelope(nodes,indices);
+  const graph=nativeExpressionGraphEnvelope(nodes,indices);
+  if(records)expressionGraphEncodings.set(graph,{records,stats:{wireRecordsEncoded:encoded,wireRecordsReused:reused}});
+  return graph;
 }
 // Shared wire envelope for topologically ordered canonical projections.
 export function nativeExpressionGraphEnvelope(nodes,roots){
@@ -145,7 +190,19 @@ export function nativeExpressionGraphStats(graph){
     expandedBytes:sum(sizes,graph.roots.length+1),
     graphBytes:Buffer.byteLength(JSON.stringify(graph))};
 }
+// Wire graph identities differ from the recursive object hash and must
+// retain their historical encoding. Most predicate requests hash one
+// canonical root. Its immutable lifetime already owns the result, so
+// avoid re-encoding the same DAG for every consumer. External mutable
+// roots and multi-root ordering continue through the ordinary encoder.
+const singleGraphHashes=new WeakMap();
 export function nativeExpressionGraphHash(roots){
+  if(roots.length===1&&identities.has(roots[0])){
+    const root=roots[0],known=singleGraphHashes.get(root);
+    if(known!==undefined)return known;
+    const hash=hashObject(encodeNativeExpressionGraph(roots));
+    singleGraphHashes.set(root,hash);return hash;
+  }
   return hashObject(encodeNativeExpressionGraph(roots));
 }
 // The compiler's own encoder already establishes the reference order and
@@ -280,10 +337,82 @@ export function prepareNativeExpressionGraph(roots,{budget=Infinity,maxNodes=Inf
   });
 }
 
+// An inexpensive direct expression is useful when every local dependency
+// is demanded on every branch. Reuse the language's lazy operator table
+// to establish this fact; conditional-only dependencies stay on the
+// ordinary demand stack. This plan is disposable execution metadata.
+const bindingDemandPlans=new WeakMap();
+function bindingDemandPlan(bindings){
+  if(bindingDemandPlans.has(bindings))return bindingDemandPlans.get(bindings);
+  const entries=[...bindings],direct=new Map(),intervals=new Map(),
+    indices=new Map(entries.map(([name],i)=>[name,i])),variables=new Map(entries.map(([name,e])=>
+      [name,Object.freeze({op:"var",type:e.type,name})]));
+  const summaries=mapNativeExpressionGraph(entries.map(([,e])=>e),(node,children)=>{
+    if(node.op==="var"&&variables.has(node.name)){
+      const refs=new Set([node.name]);return {all:refs,must:refs,size:1};
+    }
+    if(!children?.length)return {all:new Set(),must:new Set(),size:1};
+    const all=new Set(),must=new Set(),selection=nativeLazyOperators[node.op];
+    let size=1;
+    for(const child of children){size=Math.min(65,size+child.size);for(const name of child.all)all.add(name);}
+    if(selection){
+      for(const name of children[0].must)must.add(name);
+      const left=children[selection[0]],right=children[selection[1]];
+      for(const name of left.must)if(right.must.has(name))must.add(name);
+    }else for(const child of children)for(const name of child.must)must.add(name);
+    return {all,must,size};
+  });
+  entries.forEach(([name],i)=>{
+    const {all,must,size}=summaries[i];
+    if(size>64||all.size!==must.size)return;
+    const dependencies=[...all];
+    direct.set(name,dependencies.map(n=>variables.get(n)));
+    // A contiguous topological interval can replace the individual
+    // demand frames only if its entire coverage follows from required
+    // dependencies. Unrelated intervening definitions are never forced.
+    const ranges=dependencies.map(n=>intervals.get(n));
+    if(ranges.some(r=>r===undefined))return;
+    ranges.push([i,i]);ranges.sort((a,b)=>a[0]-b[0]);
+    let end=ranges[0][1];
+    for(let j=1;j<ranges.length;j++){
+      if(ranges[j][0]>end+1)return;
+      end=Math.max(end,ranges[j][1]);
+    }
+    intervals.set(name,[ranges[0][0],end]);
+  });
+  const plan={entries,direct,intervals,indices};
+  bindingDemandPlans.set(bindings,plan);return plan;
+}
 // Demand-driven and memoized for the current immutable binding environment.
 // The canonical evaluator still owns all operators and lazy branch semantics.
-function graphEvaluator(env,functions,calls,metrics){
-  const values=new Map();
+function graphEvaluator(env,functions,calls,metrics,bindings){
+  const values=new Map(),localValues=bindings?new Map():undefined,
+    bindingPlan=bindings?bindingDemandPlan(bindings):undefined;
+  const localEnv=bindings?{get:name=>localValues.has(name)?localValues.get(name):env.get(name)}:undefined;
+  let pending;
+  if(bindingPlan?.intervals.size){
+    pending=new Uint32Array(bindingPlan.entries.length+1);
+    for(let i=0;i<pending.length;i++)pending[i]=i;
+  }
+  // Successor links skip already evaluated coordinates across overlapping
+  // demanded intervals, without rescanning an established prefix.
+  function missing(i){
+    let root=i;while(pending[root]!==root)root=pending[root];
+    while(pending[i]!==i){const next=pending[i];pending[i]=root;i=next;}
+    return root;
+  }
+  function rememberLocal(name,value){
+    localValues.set(name,value);
+    if(pending){const index=bindingPlan.indices.get(name);pending[index]=missing(index+1);}
+    if(metrics)metrics.bindingEvaluations=(metrics.bindingEvaluations??0)+1;
+  }
+  function evaluateInterval([start,end]){
+    for(let i=missing(start);i<=end;i=missing(i)){
+      const [name,definition]=bindingPlan.entries[i];
+      if(!values.has(definition))values.set(definition,evaluateNative(definition,localEnv,functions,calls));
+      rememberLocal(name,values.get(definition));
+    }
+  }
   const resolve=node=>{
     if(!values.has(node))throw new Error("GS missing evaluated graph child");
     return values.get(node);
@@ -295,6 +424,26 @@ function graphEvaluator(env,functions,calls,metrics){
     while(stack.length){
       const frame=stack.at(-1),{node}=frame,args=node.args??[];
       if(values.has(node)){stack.pop();continue;}
+      // Compiler-owned local coordinates are definitions in this same
+      // pure graph. Demand them with the existing stack, not a recursive
+      // environment callback. Multiple observations share the value.
+      const definition=node.op==="var"?bindings?.get(node.name):undefined;
+      if(definition){
+        if(!localValues.has(node.name)){
+          const interval=bindingPlan.intervals.get(node.name);
+          if(interval){evaluateInterval(interval);values.set(node,localValues.get(node.name));stack.pop();continue;}
+          if(!values.has(definition)){
+            const dependencies=bindingPlan.direct.get(node.name);
+            if(dependencies){
+              while(frame.next<dependencies.length&&localValues.has(dependencies[frame.next].name))frame.next++;
+              if(frame.next<dependencies.length){stack.push({node:dependencies[frame.next],next:0});continue;}
+              values.set(definition,evaluateNative(definition,localEnv,functions,calls));
+            }else{stack.push({node:definition,next:0});continue;}
+          }
+          rememberLocal(node.name,resolve(definition));
+        }
+        values.set(node,localValues.get(node.name));stack.pop();continue;
+      }
       if(frame.next===0&&!frame.plan){
         const plan=nativePolynomialDemandPlan(node,functions);
         if(plan){frame.plan=plan;frame.admission=createNativePolynomialAdmission();}
@@ -375,6 +524,9 @@ function hotGraphResult(root,env,functions,calls){
     }
   }else entry.uses=-128;
   return [value];
+}
+export function createNativeBoundGraphEvaluator(env,bindings,metrics,functions=new Map()){
+  return graphEvaluator(env,functions,new Map(),metrics,bindings);
 }
 export function evaluateNativeGraph(roots,env,functions=new Map(),calls=new Map(),completed){
   if(roots.length===1&&!completed){

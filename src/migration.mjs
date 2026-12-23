@@ -1,7 +1,9 @@
 // Read-only migration orchestration over the shared compiler and captured
 // source graph. Language-specific lexical and expression semantics live in
 // the adapter; canonical validation, interpretation and emission are shared.
-import ts from "typescript";
+import {inspectPythonMigration,previewPythonMigration,isMigrationPythonFile,pythonMigrationVersion} from "./adapters/python-migration.mjs";
+import {compileMigratedToLinuxElf} from "./migration-native-elf.mjs";
+export {inspectPythonMigration,previewPythonMigration,compileMigratedToLinuxElf};
 import {runInNewContext} from "node:vm";
 import {digest,hashObject,assertSnapshot} from "./snapshot.mjs";
 import {runNativeProgram} from "./native-language.mjs";
@@ -10,10 +12,11 @@ import {renderNativeSource} from "./native-source.mjs";
 import {compileNativeModule} from "./native-codegen.mjs";
 import {nativeComputationIndex} from "./native-computation.mjs";
 import {proveTypeScriptSourceReference} from "./adapters/typescript-migration-proof.mjs";
-import {typescriptMigrationVersion as version,isMigrationTypeScriptFile as tsSource,
+import {typescriptMigrationVersion as version,typeScriptVersion,isMigrationTypeScriptFile as tsSource,
   UnsupportedTypeScriptMigration,migrationLocation as location,migrationDeclaration as declarationInfo,
   parseTypeScriptMigration as parse,typeScriptMigrationFunctions as topLevelFunctions,
-  lowerTypeScriptClosure,renderTypeScriptClosure,createTypeScriptMigrationWorkspace,migrationFileName} from "./adapters/typescript-migration.mjs";
+  lowerTypeScriptClosure,renderTypeScriptClosure,transpileTypeScriptClosure,
+  createTypeScriptMigrationWorkspace,migrationFileName} from "./adapters/typescript-migration.mjs";
 
 function preview(sf,fn,{includeProgram=false,projection=true}={}){
   const declaration=declarationInfo(sf,fn);
@@ -56,17 +59,19 @@ function inspectSourceFile(sf,{name,projection=true}={}){
 }
 export function inspectTypeScriptMigration(source,{file="source.ts",name,projection=true}={}){
   const sf=parse(source,file);
-  return receipt({schema:"gs-code/migration-file-v1",translator:version,typescript:ts.version,
+  return receipt({schema:"gs-code/migration-file-v1",translator:version,typescript:typeScriptVersion,
     file,sourceHash:digest(source),functions:inspectSourceFile(sf,{name,projection})});
 }
 // Use the existing pinned graph and source capture, not a parallel repository index.
 export function createMigrationWorkspace({graph,sources}){
   assertSnapshot(graph);
   const inputs=new Map(graph.inputs.filter(i=>i.kind==="source").map(i=>[i.file,i.hash]));
-  const captured=new Map();
-  for(const [file,source] of sources)
-    if(tsSource(file)&&typeof source==="string"&&inputs.get(file)===digest(source))
-      captured.set(file,source);
+  const captured=new Map(),pythonSources=new Map();
+  for(const [file,source] of sources){
+    if(typeof source!=="string"||inputs.get(file)!==digest(source))continue;
+    if(tsSource(file))captured.set(file,source);
+    else if(isMigrationPythonFile(file))pythonSources.set(file,source);
+  }
   const fileNodes=new Map(graph.nodes.filter(n=>n.kind==="SourceFile"&&captured.has(n.file))
     .map(n=>[n.id,n.file]));
   const resolutions=[];
@@ -76,28 +81,37 @@ export function createMigrationWorkspace({graph,sources}){
     for(const at of e.evidence)if(at.file===from)resolutions.push({from,to,start:at.start,end:at.end});
   }
   const workspace=createTypeScriptMigrationWorkspace(captured,{resolutions});
-  return {snapshot:graph.snapshotHash,workspace};
+  return {snapshot:graph.snapshotHash,workspace,pythonSources};
 }
 export function planMigration({graph,sources},{file,migrationWorkspace}={}){
   const captured=migrationWorkspace??createMigrationWorkspace({graph,sources});
   if(captured.snapshot!==graph.snapshotHash)throw new Error("Migration workspace snapshot mismatch");
   const inputs=new Map(graph.inputs.filter(i=>i.kind==="source").map(i=>[i.file,i.hash]));
-  const nodes=new Map(graph.nodes.filter(n=>n.kind==="FunctionDeclaration")
+  const nodes=new Map(graph.nodes.filter(n=>["FunctionDeclaration","FunctionDef","AsyncFunctionDef"].includes(n.kind))
     .map(n=>[JSON.stringify([n.file,n.start,n.end]),n]));
   const files=[...inputs.keys()].filter(f=>file===undefined||f===file).sort();
   if(file!==undefined&&!files.length)throw new Error("Source file absent from snapshot: "+file);
   const entries=[],unavailable=[];
   for(const f of files){
-    if(!tsSource(f)){
+    if(!tsSource(f)&&!isMigrationPythonFile(f)){
       unavailable.push({file:f,reason:"translation-provider-not-implemented"});continue;
     }
     const source=sources.get(f);
     if(typeof source!=="string"||digest(source)!==inputs.get(f)){
       unavailable.push({file:f,reason:"pinned-source-unavailable"});continue;
     }
-    const sf=captured.workspace.files.get(f);
-    if(!sf||sf.text!==source)throw new Error("Captured migration source mismatch: "+f);
-    for(const candidate of inspectSourceFile(sf,{projection:false})){
+    let candidates;
+    if(isMigrationPythonFile(f)){
+      if(captured.pythonSources?.get(f)!==source)throw new Error("Captured Python migration source mismatch: "+f);
+      const report=inspectPythonMigration(source,{file:f,projection:false});
+      if(report.diagnostic){unavailable.push({file:f,reason:report.diagnostic.reason});continue;}
+      candidates=report.functions;
+    }else{
+      const sf=captured.workspace.files.get(f);
+      if(!sf||sf.text!==source)throw new Error("Captured migration source mismatch: "+f);
+      candidates=inspectSourceFile(sf,{projection:false});
+    }
+    for(const candidate of candidates){
       const node=nodes.get(JSON.stringify([f,candidate.declaration.start,candidate.declaration.end]));
       const {nativeSource,...summary}=candidate;
       entries.push({file:f,sourceHash:inputs.get(f),nodeId:node?.id,...summary,
@@ -121,18 +135,26 @@ export function planMigration({graph,sources},{file,migrationWorkspace}={}){
     uniqueComputations:computations.size,sharedComputations:candidates.length-computations.size};
   const capabilityGaps=[...gaps].map(([reason,count])=>({reason,count}))
     .sort((a,b)=>b.count-a.count||(a.reason<b.reason?-1:a.reason>b.reason?1:0));
-  return receipt({schema:"gs-code/migration-plan-v1",translator:version,typescript:ts.version,
-    snapshot:graph.snapshotHash,scope:"top-level TypeScript function declarations and pinned exact dependency closures",counts,capabilityGaps,entries,unavailable});
+  return receipt({schema:"gs-code/migration-plan-v1",translator:version,typescript:typeScriptVersion,
+    ...(files.some(isMigrationPythonFile)?{pythonTranslator:pythonMigrationVersion}:{}),
+    snapshot:graph.snapshotHash,scope:files.some(isMigrationPythonFile)?"top-level Python/TypeScript function declarations and pinned exact dependency closures":"top-level TypeScript function declarations and pinned exact dependency closures",counts,capabilityGaps,entries,unavailable});
 }
 // Select the exact declaration identified by the existing semantic index.
 // The caller must supply the captured text, never reread a mutable source file.
 export function previewPinnedMigration({node,source,sourceHash,snapshot,migrationWorkspace},{cases}={}){
-  if(node?.kind!=="FunctionDeclaration"||!tsSource(node.file))
-    throw new Error("Migration currently supports top-level TypeScript functions");
+  const python=isMigrationPythonFile(node?.file);
+  if(!(python?["FunctionDef","AsyncFunctionDef"].includes(node?.kind):node?.kind==="FunctionDeclaration"&&tsSource(node.file)))
+    throw new Error("Migration currently supports top-level TypeScript and Python functions");
   if(typeof source!=="string"||digest(source)!==sourceHash)
     throw new Error("Pinned migration source hash mismatch");
   if(migrationWorkspace&&migrationWorkspace.snapshot!==snapshot)
     throw new Error("Migration workspace snapshot mismatch");
+  if(python){
+    if(migrationWorkspace&&migrationWorkspace.pythonSources?.get(node.file)!==source)
+      throw new Error("Pinned Python migration workspace source mismatch");
+    const evidence=previewPythonMigration(source,{file:node.file,span:{start:node.start,end:node.end},cases});
+    return receipt({schema:"gs-code/pinned-migration-v1",snapshot,nodeId:node.id,file:node.file,sourceHash,evidence});
+  }
   const sf=migrationWorkspace?migrationWorkspace.workspace.files.get(node.file):parse(source,node.file);
   if(!sf||sf.text!==source)throw new Error("Pinned migration workspace source mismatch");
   const fn=topLevelFunctions(sf).all.find(f=>f.getStart(sf)===node.start&&f.getEnd()===node.end);
@@ -154,24 +176,23 @@ export async function verifyTypeScriptMigration(source,{file="source.ts",name,ca
 async function verifyAcceptedMigration(sf,fn,candidate,cases,{verifier}={}){
   const file=migrationFileName(sf),source=sf.text;
   if(candidate.status!=="candidate")return receipt({schema:"gs-code/migration-verification-v1",
-    translator:version,typescript:ts.version,file,sourceHash:digest(source),...candidate});
+    translator:version,typescript:typeScriptVersion,file,sourceHash:digest(source),...candidate});
   if(!Array.isArray(cases)||!cases.length)throw new Error("Expected nonempty independent test cases");
   const {program,parameters,declarations,inputParameters}=candidate;
   const closure=renderTypeScriptClosure(sf,fn,declarations);
-  const js=ts.transpileModule(closure.source,{compilerOptions:{target:ts.ScriptTarget.ES2022,
-    module:ts.ModuleKind.None,alwaysStrict:true},reportDiagnostics:true});
-  if(js.diagnostics?.some(d=>d.category===ts.DiagnosticCategory.Error))throw new Error("Original closure transpilation failed");
-  const original=runInNewContext("(()=>{\n"+js.outputText+"\nreturn ("+closure.entry+");\n})()",Object.create(null),
+  const jsOutput=transpileTypeScriptClosure(closure.source,"Original closure transpilation failed");
+  const original=runInNewContext("(()=>{\n"+jsOutput+"\nreturn ("+closure.entry+");\n})()",Object.create(null),
     {timeout:1000,contextCodeGeneration:{strings:false,wasm:false}});
   const generated=compileNativeModule(program).source;
   // Adapt only the generated module envelope to CommonJS so repeated
   // verifications in a long-lived agent do not accumulate ESM modules in
   // the process-wide import cache. Execute the compiler's actual JS body.
-  const executable=ts.transpileModule(generated,{fileName:"generated.js",
-    compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,allowJs:true},reportDiagnostics:true});
-  if(executable.diagnostics?.some(d=>d.category===ts.DiagnosticCategory.Error))throw new Error("Generated module transpilation failed");
+  const executableSource=generated
+    .replace(/^export const /gm,"const ")
+    .replace(/^export class /gm,"class ")
+    +"\nexports.nativeFunctions=nativeFunctions;\nexports.nativeFunctions.entry";
   const exports=Object.create(null);
-  const emitted=runInNewContext(executable.outputText+"\nexports.nativeFunctions.entry",{exports},
+  const emitted=runInNewContext(executableSource,{exports},
     {timeout:1000,contextCodeGeneration:{strings:false,wasm:false}});
   const encode=x=>typeof x==="bigint"?x.toString():Array.isArray(x)?Array.from(x,encode):x;
   function argument(x,p){
@@ -247,7 +268,7 @@ async function verifyAcceptedMigration(sf,fn,candidate,cases,{verifier}={}){
   const sourceProof=await proveTypeScriptSourceReference({source:closure.source,entryName:closure.entry,
     parameterTypes:parameters.map(p=>p.type),inputParameters},program,{verifier});
   const differentialStatus=observations.every(o=>o.passed)?"passed":"failed";
-  return receipt({schema:"gs-code/migration-verification-v1",translator:version,typescript:ts.version,
+  return receipt({schema:"gs-code/migration-verification-v1",translator:version,typescript:typeScriptVersion,
     file,sourceHash:digest(source),declaration:candidate.declaration,semanticHash:program.semanticHash,
     ...(inputParameters?{inputParameters,inputLayoutHash:candidate.inputLayoutHash}:{}),
     computationHash:candidate.computationHash,sourceDependencies:candidate.sourceDependencies,closureHash:candidate.closureHash,

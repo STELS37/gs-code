@@ -16,9 +16,9 @@ const require=createRequire(import.meta.url);
 // Existing SQLite files retain their adapter. A new directory store uses
 // native immutable revision packs, with the same public program API.
 export function openNativeStore(path,options={}){
-  const {backend,reuseFunctions=true,autoCompact=true,indexCheckpoints,indexCheckpointMinRecords,indexCheckpointMaxRatio,shareProgramExpressions,objectPages,compactLocations,sharedIndexMinObjects,authenticatedIndexPages,authenticatedSourceMinBytes}=options;
+  const {backend,reuseFunctions=true,autoCompact=true,indexCheckpoints,indexCheckpointMinRecords,indexCheckpointMaxRatio,shareProgramExpressions,objectPages,compactLocations,sharedIndexMinObjects,authenticatedIndexPages,authenticatedSourceMinBytes,programCacheBytes,resources}=options;
   const selected=selectNativeStorageBackend(path,backend);
-  if(selected==="native")return openNativeProgramJournal(path,{reuseFunctions,autoCompact,indexCheckpoints,indexCheckpointMinRecords,indexCheckpointMaxRatio,shareProgramExpressions,objectPages,compactLocations,sharedIndexMinObjects,authenticatedIndexPages,authenticatedSourceMinBytes});
+  if(selected==="native")return openNativeProgramJournal(path,{reuseFunctions,autoCompact,indexCheckpoints,indexCheckpointMinRecords,indexCheckpointMaxRatio,shareProgramExpressions,objectPages,compactLocations,sharedIndexMinObjects,authenticatedIndexPages,authenticatedSourceMinBytes,programCacheBytes,resources});
   const {DatabaseSync}=require("node:sqlite");
   const db=new DatabaseSync(path);
   let closed=false;
@@ -123,22 +123,34 @@ export function migrateNativeStore(source,destination){
     to=openNativeStore(destinationPath,{backend:"native"});
     const destinationHead=to.stats().headRevision??-1;
     if(destinationHead>sourceHead)throw new Error("Destination history differs from source");
-    const moduleLayout=from.moduleLayout?.();
-    if(destinationHead>=0&&hashObject(to.moduleLayout?.()??null)!==hashObject(moduleLayout??null))
-      throw new Error("Destination module layout differs from source");
+    // Layout is historical metadata, independent of a revision's graph root.
+    // Compare or copy only the new anchor, not the inherited full layout,
+    // on each revision. Legacy SQLite stores do not contain module ownership.
+    const transition=(store,revision)=>store.moduleLayoutRevision
+      ? (store.moduleLayoutRevision(revision)===revision?store.moduleLayout(revision):undefined)
+      : (revision===0?store.moduleLayout?.():undefined);
+    const sameLayout=(a,b)=>a===b||(a!==undefined&&b!==undefined&&hashObject(a)===hashObject(b));
     let reusedRevisions=0,migratedRevisions=0;
     for(let revision=0;revision<=sourceHead;revision++){
       const original=from.checkout(revision),receipt=from.revisionReceipt?.(revision);
+      const moduleLayout=transition(from,revision);
       if(revision<=destinationHead){
+        if(!sameLayout(transition(to,revision),moduleLayout))
+          throw new Error("Destination module layout differs from source at revision "+revision);
         const existing=to.checkout(revision);
         if(existing.root!==original.root||existing.program.semanticHash!==original.program.semanticHash||
           hashObject(to.revisionReceipt(revision)??null)!==hashObject(receipt??null))
           throw new Error("Destination history differs at revision "+revision);
         reusedRevisions++;
       }else{
-        const result=revision===0?to.initialize(original.program,{moduleLayout}):to.commit(revision-1,original.program,receipt);
+        if(revision>0&&moduleLayout!==undefined&&!to.moduleLayoutRevision)
+          throw new Error("Destination does not support revisioned module ownership");
+        const result=revision===0?to.initialize(original.program,{moduleLayout}):
+          to.commit(revision-1,original.program,receipt,moduleLayout===undefined?undefined:{moduleLayout});
         if(result.root!==original.root||result.semanticHash!==original.program.semanticHash||result.revision!==revision)
           throw new Error("Native migration fingerprint mismatch at revision "+revision);
+        if(!sameLayout(transition(to,revision),moduleLayout))
+          throw new Error("Native migration module layout mismatch at revision "+revision);
         migratedRevisions++;
       }
     }

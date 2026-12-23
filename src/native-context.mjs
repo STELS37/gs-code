@@ -5,12 +5,16 @@
 import {createNativeObjectReader,createNativeFunctionDirectory,isNativeObjectHash} from "./native-program-codec.mjs";
 import {isNativeInvocation} from "./native-values.mjs";
 import {renderNativeDeclaration,NativeSourceProjectionOverflow} from "./native-source.mjs";
+import {projectNativeSourcePieces,nativeSourceViewProfile,nativeSourceViewNeedsTrace} from "./native-source-view.mjs";
+import {traceNativeContextDeclaration} from "./native-language.mjs";
+import {nativeContextMembershipSchema} from "./native-context-membership.mjs";
 
 const natural=n=>Number.isSafeInteger(n)&&n>=0;
 const text=s=>typeof s==="string"&&s.length>0;
 const fail=s=>{throw new Error("Native context "+s);};
 const modes=["signatures","contracts","implementation"];
 const schema="gs-code/native-context-v1";
+const sourceViewDefault=options=>options.sourceView===undefined?"dag":"source";
 
 export function createNativeContextQuery({nameOf,activeGoals}={}){
   // Only one immutable root's ordered name directory is retained. Neither
@@ -18,14 +22,15 @@ export function createNativeContextQuery({nameOf,activeGoals}={}){
   let catalog;
   function read(row,options={},loadObject){
     const {names,indices,query,offset=0,limit=32,mode=names||indices?"implementation":"signatures",
-      dependencyDepth=0,dependencyMode="contracts",knownObjects=[],transport=knownObjects?.length?"objects":"dag",includeActiveGoals=false}=options;
+      dependencyDepth=0,dependencyMode="contracts",knownObjects=[],transport=knownObjects?.length?"objects":sourceViewDefault(options),includeActiveGoals=false,includeMembership=false,sourceView}=options;
     if(!natural(offset)||!natural(limit)||!natural(dependencyDepth)||!modes.includes(mode)||!modes.includes(dependencyMode)||
-      typeof includeActiveGoals!=="boolean"||names!==undefined&&(!Array.isArray(names)||!names.every(text))||
+      typeof includeActiveGoals!=="boolean"||typeof includeMembership!=="boolean"||names!==undefined&&(!Array.isArray(names)||!names.every(text))||
       indices!==undefined&&(!Array.isArray(indices)||!indices.every(natural))||
       query!==undefined&&typeof query!=="string"||
       [names,indices,query].filter(x=>x!==undefined).length>1||
       !Array.isArray(knownObjects)||!knownObjects.every(isNativeObjectHash)||
-      !["dag","objects","source"].includes(transport)||transport!=="objects"&&knownObjects.length)
+      !["dag","objects","source"].includes(transport)||transport!=="objects"&&knownObjects.length||
+      sourceView!==undefined&&transport!=="source")
       fail("invalid selection");
     const known=new Set(knownObjects),objects=new Map(),reader=createNativeObjectReader(loadObject);
     const get=(key,kind)=>reader.get(key,kind);
@@ -155,13 +160,28 @@ export function createNativeContextQuery({nameOf,activeGoals}={}){
     }
     const selectedNames=new Set(functions.map(f=>f.name)),rootHashes=[...emittedRoots];
     const graph=transport!=="objects"?reader.expressionGraph(rootHashes):undefined;
-    let projection=graph?{graph,rootHashes}:{objects:[...objects]},actualTransport=transport,sourceCharacters;
+    let projection=graph?{graph,rootHashes}:{objects:[...objects]},actualTransport=transport,sourceCharacters,sourceWireBytes,sourceGraphBytes,sourceSignatureReads;
     if(transport==="source"){
       // The expression DAG is the lossless fallback. Bound rendering by
       // its wire size so highly shared graphs are never expanded just
       // to present a textual view to the model.
-      const budget=Buffer.byteLength(JSON.stringify(projection)),pieces=[];
-      let used=0;
+      const graphBytes=Buffer.byteLength(JSON.stringify(projection)),pieces=[];
+      // Signature-only selections have no expression graph to pay for a
+      // human-readable header. Account for the authenticated signatures
+      // already present in the response when source localization is asked.
+      // The bound applies to canonical rendering, before explicit aliases.
+      const signatureBytes=sourceView===undefined?0:Buffer.byteLength(JSON.stringify(functions.map(({name,parameters,resultType})=>({name,parameters,resultType}))));
+      const budget=graphBytes+signatureBytes;
+      const typed=sourceView!==undefined&&nativeSourceViewNeedsTrace(sourceView),traces=[],resolved=new Map(functions.map(f=>[f.name,f]));
+      let used=0,signatureReads=0;
+      function resolveSignature(name){
+        if(!resolved.has(name)){
+          const entry=directory().byName.get(name);
+          resolved.set(name,entry?get(entry.key,"function"):undefined);
+          if(entry)signatureReads++;
+        }
+        return resolved.get(name);
+      }
       try{
         for(const fn of functions){
           const f={name:fn.name,parameters:fn.parameters,resultType:fn.resultType,
@@ -172,23 +192,47 @@ export function createNativeContextQuery({nameOf,activeGoals}={}){
           used+=piece.length+(pieces.length?2:0);
           if(used>budget)throw new NativeSourceProjectionOverflow();
           pieces.push(piece);
+          if(typed)traces.push(traceNativeContextDeclaration(piece,fn,resolveSignature));
         }
-        const source=pieces.join("\n\n");
-        if(Buffer.byteLength(JSON.stringify({source}))<budget){
-          projection={source};sourceCharacters=source.length;
+        const view=sourceView===undefined?undefined:projectNativeSourcePieces(pieces,{...sourceView,includeSpans:sourceView.includeSpans===true},{
+          names:functions.map(f=>f.name),schema:root.schema,...(typed?{traces}:{})});
+        const source=view?.source??pieces.join("\n\n");
+        if(sourceView!==undefined||Buffer.byteLength(JSON.stringify({source}))<budget){
+          projection={source,...(view?{sourceView:nativeSourceViewProfile(view),sourceViewScope:view.profileScope??"selection",
+            ...(sourceView.includeSpans?{sourceSpans:view.spans}:{}),
+            ...(view.bindingLabelsProjected!==undefined?{bindingLabelsProjected:view.bindingLabelsProjected}:{}),
+            ...(view.modelLabelsProjected!==undefined?{modelLabelsProjected:view.modelLabelsProjected}:{})}:{})};
+          sourceCharacters=source.length;sourceWireBytes=Buffer.byteLength(JSON.stringify(projection));sourceGraphBytes=graphBytes;
+          if(typed)sourceSignatureReads=signatureReads;
         }else actualTransport="dag";
       }catch(error){
         if(!(error instanceof NativeSourceProjectionOverflow))throw error;
         actualTransport="dag";
       }
     }
+    let membership;
+    if(includeMembership){
+      // Revisit only selected ordinal paths, not the name-directory scan.
+      // Shared index objects occur once; canonical identities never change.
+      const nodes=new Map(),directory=createNativeFunctionDirectory(row,{
+        get(key,kind){const value=get(key,kind);if(kind==="function-index")nodes.set(key,value);return value;},
+        prefetch:reader.prefetch
+      });
+      for(const fn of functions){
+        const pair=directory.range(fn.ordinal,fn.ordinal+1).next().value;
+        if(!pair||pair[1]!==fn.functionHash)fail("membership path mismatch");
+      }
+      membership=structuredClone({schema:nativeContextMembershipSchema,program:root,index:[...nodes].filter(([key])=>!known.has(key))});
+    }
     return {schema,revision:row.revision,semanticHash:row.semanticHash,root:row.root,programSchema:root.schema,transport:actualTransport,
+      ...(membership?{membership}:{}),
       functionCount:count,total,offset,remaining:Math.max(0,total-offset-selected.length),
       selected: selected.length,functions,...projection,
       unexpandedDependencies:[...deferred].filter(n=>!selectedNames.has(n)).sort(),
       ...(includeActiveGoals?{goalEvidence:activeGoals?.(selectedNames,row)??{status:"unavailable"}}:{}),
       selection:{expressionObjects,expressionVisits,reusedScans,reusedObjects,emittedObjects:actualTransport==="source"?0:graph?.nodes.length??objects.size,
-        ...(sourceCharacters!==undefined?{sourceCharacters}:{})}};
+        ...(sourceCharacters!==undefined?{sourceCharacters,sourceWireBytes,sourceGraphBytes}:{})},
+      ...(sourceSignatureReads!==undefined?{sourceSignatureReads}:{})};
   }
   return Object.freeze({read,clear(){catalog=undefined;}});
 }

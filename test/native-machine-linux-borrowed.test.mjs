@@ -96,7 +96,7 @@ test("standard CLI selects and independently checks the native source region bac
 }));
 
 test("MCP export uses the native source region executable without changing the canonical revision",{skip:!linux},async()=>{
-  const {Client}=await import("@modelcontextprotocol/client");
+  const {Client}=await import("../src/zero-dep-mcp-client.mjs");
   const {StdioClientTransport}=await import("../scripts/stdio-fixture.mjs");
   const dir=mkdtempSync(join(tmpdir(),"gs-borrowed-export-"));
   const client=new Client({name:"gs-borrowed-export-test",version:"1"});

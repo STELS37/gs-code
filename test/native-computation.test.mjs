@@ -9,7 +9,7 @@ import {compileNative,runNativeProgram,validateNativeProgram} from "../src/nativ
 import {compileNativeModule,describeNativeOptimization} from "../src/native-codegen.mjs";
 import {nativeComputationIndex,nativeImplementationPlan,runNativeBatch,createNativeRevisionDemand} from "../src/native-computation.mjs";
 import {createNativeResourcePool} from "../src/native-resources.mjs";
-import {Client} from "@modelcontextprotocol/client";
+import {Client} from "../src/zero-dep-mcp-client.mjs";
 import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
 import {createNativeVerifier,verifyNativeRelationCertificate} from "../src/native-proof.mjs";
 import {createNativeEditSession} from "../src/native-edit-session.mjs";

@@ -4,9 +4,9 @@
 // to f32 but is not asserted to be bit-identical across different math libraries.
 import {createHash} from "node:crypto";
 import {endianness} from "node:os";
-import {lexNative} from "./native-lexer.mjs";
-import {encodeNativeExpressionGraph,nativeExpressionGraphStats} from "./native-expression-graph.mjs";
-import {hashObject} from "./snapshot.mjs";
+import {lexNative,lexNativeRevision} from "./native-lexer.mjs";
+import {encodeNativeExpressionGraph,nativeExpressionGraphStats,nativeExpressionGraphEncodingStats} from "./native-expression-graph.mjs";
+import {hashObject,createCanonicalFragmentCache} from "./snapshot.mjs";
 import {createTensorBackend,tensorBackendCapabilities,selectTensorExecutionBackend,isTensorLinearBackend,nativeTensorThreadBudget} from "./native-tensor-backend.mjs";
 import {planNativeTensorSimdArena} from "./native-tensor-simd.mjs";
 import {compileNativeTensorWasmProgram} from "./native-tensor-wasm-program.mjs";
@@ -103,10 +103,18 @@ function operation(op,args){
   }else fail("unknown operation "+op);
   return Object.freeze({op,type:"f32",shape,args:Object.freeze(args)});
 }
-function parse(source){
+function parse(source,modelTrace,revision){
   if(typeof source!=="string")fail("expected tensor source");
-  const tokens=lexNative(source),bindings=new Map(),inputs=new Map(),outputs=new Map();
-  let i=0;
+  if(revision)revision.lexical=lexNativeRevision(source,revision.prior?.lexical);
+  const tokens=revision?.lexical.tokens??lexNative(source),bindings=new Map(),inputs=new Map(),outputs=new Map();
+  let i=0,observation;
+  function observe(name,pos,node){
+    modelTrace?.reference("tensor:value:"+name,pos);
+    if(observation){
+      observation.reads.set(name,node);
+      observation.references.push({name,offset:pos-observation.start});
+    }
+  }
   const peek=()=>tokens[i].s;
   const take=s=>{if(peek()!==s)fail("expected "+s+" at offset "+tokens[i].pos);i++;};
   const name=()=>{const n=peek();if(!namePattern.test(n))fail("expected name at offset "+tokens[i].pos);i++;return n;};
@@ -120,41 +128,92 @@ function parse(source){
     take(")");return shapeOf(dims);
   };
   function expression(){
-    const n=name();
+    const pos=tokens[i].pos,n=name();
     if(peek()!=="("){
       if(!bindings.has(n))fail("unknown value "+n);
-      return bindings.get(n);
+      const node=bindings.get(n);observe(n,pos,node);
+      return node;
     }
     i++;const args=[];
     if(peek()!==")")for(;;){args.push(expression());if(peek()!==",")break;i++;}
     take(")");return operation(n,args);
   }
   while(peek()){
-    const kind=peek();i++;
+    const startToken=i,start=tokens[i].pos,kind=peek();i++;
     if(!["input","let","output"].includes(kind))fail("expected input, let or output");
-    const n=name();
+    const pos=tokens[i].pos,n=name();
     if(bindings.has(n))fail("duplicate value "+n);
-    let node;
-    if(kind==="input"){
-      take(":");take("f32");
-      node=Object.freeze({op:"tensor-input",type:"f32",name:n,shape:parseShape()});
-      inputs.set(n,node);
-    }else{take("=");node=expression();if(kind==="output")outputs.set(n,node);}
-    take(";");bindings.set(n,node);
+    let node,reused=false;
+    const old=revision?.prior?.entries.get(n);
+    if(old&&old.kind===kind){
+      const last=tokens[startToken+old.tokenCount-1],end=last?.pos+1;
+      if(last?.s===";"&&source.slice(start,end)===revision.prior.source.slice(old.start,old.end)&&
+        [...old.reads].every(([key,value])=>bindings.get(key)===value)){
+        // The actual upstream nodes, not only their shapes, establish
+        // equality of a typed tensor computation.
+        node=old.node;i=startToken+old.tokenCount;
+        for(const ref of old.references)modelTrace?.reference("tensor:value:"+ref.name,start+ref.offset);
+        revision.entries.set(n,{...old,start,end});revision.reused++;reused=true;
+      }
+    }
+    if(!reused){
+      if(revision){observation={start,reads:new Map(),references:[]};revision.parsed++;}
+      if(kind==="input"){
+        take(":");take("f32");
+        node=Object.freeze({op:"tensor-input",type:"f32",name:n,shape:parseShape()});
+      }else{take("=");node=expression();}
+      take(";");
+      if(revision){
+        revision.entries.set(n,{...observation,end:tokens[i-1].pos+1,tokenCount:i-startToken,kind,node});
+        observation=undefined;
+      }
+    }
+    if(kind==="input")inputs.set(n,node);
+    else if(kind==="output")outputs.set(n,node);
+    bindings.set(n,node);
+    modelTrace?.add("tensor:value:"+n,n,"tensor-"+kind,"f32",pos,{shape:node.shape});
   }
   if(!outputs.size)fail("at least one output is required");
   return {inputs,outputs};
 }
 const sortedEntries=map=>[...map].sort(([a],[b])=>a<b?-1:a>b?1:0);
-export function compileNativeTensor(source){
+const tensorSourceAnalyses=new WeakMap();
+export function createNativeTensorSourceAnalysis(){
+  const state={generation:undefined,fragments:createCanonicalFragmentCache()},analysis=Object.freeze({
+    compile:(source,options={})=>compileNativeTensor(source,{...options,analysis}),
+    stats:()=>state.generation?{...state.generation.stats}:undefined
+  });
+  tensorSourceAnalyses.set(analysis,state);return analysis;
+}
+function sameTensorBindings(a,b){
+  return a.size===b.size&&[...a].every(([name,node])=>b.get(name)===node);
+}
+export function compileNativeTensor(source,{modelTrace,analysis}={}){
   if(owned.has(source))return source;
-  const {inputs,outputs}=parse(source),entries=sortedEntries(outputs);
-  const graph=encodeNativeExpressionGraph(entries.map(([,node])=>node));
-  const body=Object.freeze({schema,numericPolicy,
-    inputs:Object.freeze(sortedEntries(inputs).map(([name,node])=>Object.freeze({name,type:node.type,shape:node.shape}))),
-    outputs:Object.freeze(entries.map(([name],i)=>Object.freeze({name,node:graph.roots[i]}))),graph});
-  const model=Object.freeze({...body,semanticHash:hashObject(body)});
-  owned.add(model);return model;
+  const state=tensorSourceAnalyses.get(analysis),prior=state?.generation,
+    revision=state?{prior,entries:new Map(),parsed:0,reused:0}:undefined;
+  const {inputs,outputs}=parse(source,modelTrace,revision);
+  let model;
+  if(prior&&sameTensorBindings(inputs,prior.inputs)&&sameTensorBindings(outputs,prior.outputs)){
+    model=prior.model;
+  }else{
+    const entries=sortedEntries(outputs),graph=encodeNativeExpressionGraph(entries.map(([,node])=>node),
+      {prior:prior?.model.graph,fragmentCache:state?.fragments});
+    const oldInputs=new Map(prior?.model.inputs.map(v=>[v.name,v])),oldOutputs=new Map(prior?.model.outputs.map(v=>[v.name,v]));
+    const inputRecords=sortedEntries(inputs).map(([name,node])=>prior?.inputs.get(name)===node?oldInputs.get(name):
+      Object.freeze({name,type:node.type,shape:node.shape}));
+    const outputRecords=entries.map(([name],i)=>oldOutputs.get(name)?.node===graph.roots[i]?oldOutputs.get(name):
+      Object.freeze({name,node:graph.roots[i]}));
+    const body=Object.freeze({schema,numericPolicy,inputs:Object.freeze(inputRecords),outputs:Object.freeze(outputRecords),graph});
+    if(state)for(const value of [...inputRecords,...outputRecords])state.fragments.remember(value);
+    model=Object.freeze({...body,semanticHash:hashObject(body,{fragmentCache:state?.fragments})});owned.add(model);
+  }
+  if(state)state.generation={source,model,inputs,outputs,entries:revision.entries,lexical:revision.lexical,
+    stats:{declarationsParsed:revision.parsed,declarationsReused:revision.reused,
+      lexicalUnitsScanned:revision.lexical.scannedUnits,lexicalTokensReused:revision.lexical.reusedTokens,
+      graphReused:model===prior?.model,
+      ...(model===prior?.model?{wireRecordsEncoded:0,wireRecordsReused:model.graph.nodes.length}:nativeExpressionGraphEncodingStats(model.graph))}};
+  return model;
 }
 export function describeNativeTensor(source,{optimize=true,includeGraph=true,outputs}={}){
   const model=compileNativeTensor(source),plan=choosePlan(model,outputs??model.outputs.map(o=>o.name),Boolean(optimize),optimize?"auto":false);

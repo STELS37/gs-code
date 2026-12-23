@@ -80,7 +80,7 @@ export function runNativePhysicalBatchNative(input,calls,{initial={},workers="au
   if(options.target!==undefined&&options.target!=="x86_64-sysv")fail("hosted target differs from x86-64");
   const batch=preparePhysicalBatch(input,calls,{...options,target:"x86_64-sysv"});
   if(batch.invocations.some(c=>c.source.observable||c.machine.observable))fail("hosted RAM runner does not model live observable device operations; use the explicit reference inputs");
-  const state=physicalBatchState(batch,initial),dispatch=chooseDispatch(batch,workers,strategy),requested=dispatch.workers;
+  const state=physicalBatchState(batch,initial),dispatch=chooseDispatch(batch,workers,strategy),requested=dispatch.workers,n=batch.invocations.length;
   const dir=mkdtempSync(join(tmpdir(),"gs-native-batch-"));
   try{
     const source=join(dir,"batch.c"),asm=join(dir,"kernel.s"),exe=join(dir,"batch");
@@ -89,11 +89,11 @@ export function runNativePhysicalBatchNative(input,calls,{initial={},workers="au
     const begin=process.hrtime.bigint();
     execFileSync("gcc",["-std=c11","-O2","-fopenmp",source,asm,"-o",exe],{timeout:60000,maxBuffer:1024*1024,stdio:["ignore","pipe","pipe"]});
     const buildSeconds=Number(process.hrtime.bigint()-begin)/1e9;
-    const output=execFileSync(exe,[],{timeout:60000,maxBuffer:1024*1024+16*(calls.length+state.final.length),encoding:"utf8"}).trim().split("\n"),
+    const output=execFileSync(exe,[],{timeout:60000,maxBuffer:1024*1024+16*(n+state.final.length),encoding:"utf8"}).trim().split("\n"),
       [teamText,timeText]=output.shift().split(" "),team=Number(teamText),kernelSeconds=Number(timeText);
     if(!Number.isSafeInteger(team)||team<1||team>requested||!Number.isFinite(kernelSeconds)||kernelSeconds<0||
-      output.length!==calls.length+state.final.length||output.some(v=>!/^\d+$/.test(v)||BigInt(v)>4294967295n))fail("invalid native batch response");
-    return {results:output.slice(0,calls.length),state:Object.fromEntries(state.final.map((a,i)=>[a,output[calls.length+i]])),trace:[],
+      output.length!==n+state.final.length||output.some(v=>!/^\d+$/.test(v)||BigInt(v)>4294967295n))fail("invalid native batch response");
+    return {results:output.slice(0,n),state:Object.fromEntries(state.final.map((a,i)=>[a,output[n+i]])),trace:[],
       plan:batch.plan,execution:{backend:"native-x86-openmp",strategy:dispatch.strategy,workers:team,requestedWorkers:requested,buildSeconds,kernelSeconds,
         synchronizationPhases:dispatch.strategy==="serial"?0:dispatch.strategy==="components"?1:dispatch.groups.length,
         estimatedInstructionWork:dispatch.estimatedInstructionWork,...(dispatch.estimatedUnitSlots?{estimatedUnitSlots:dispatch.estimatedUnitSlots}:{}),

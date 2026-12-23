@@ -233,7 +233,34 @@ export function variant(type,tag,value){
 }
 function is_case(value,tag){return value.tag===tag;}
 function case_get(value,tag,fallback){return value.tag===tag?value.value:fallback;}
-export const nativePrimitives=Object.freeze({...textPrimitives,...collectionPrimitives,record,field,variant,is_case,case_get});
+// Total fixed-width projections of mathematical integers. Counts are
+// taken modulo 32, including negative and arbitrarily large integers.
+function u32(a){return BigInt.asUintN(32,a);}
+function u32_add(a,b){return BigInt.asUintN(32,BigInt.asUintN(32,a)+BigInt.asUintN(32,b));}
+function u32_sub(a,b){return BigInt.asUintN(32,BigInt.asUintN(32,a)-BigInt.asUintN(32,b));}
+function u32_mul(a,b){return BigInt.asUintN(32,BigInt.asUintN(32,a)*BigInt.asUintN(32,b));}
+function u32_mul_hi(a,b){return (BigInt.asUintN(32,a)*BigInt.asUintN(32,b))>>32n;}
+function u32_and(a,b){return BigInt.asUintN(32,a)&BigInt.asUintN(32,b);}
+function u32_or(a,b){return BigInt.asUintN(32,a)|BigInt.asUintN(32,b);}
+function u32_xor(a,b){return BigInt.asUintN(32,a)^BigInt.asUintN(32,b);}
+function u32_shl(a,b){return BigInt.asUintN(32,BigInt.asUintN(32,a)<<(b&31n));}
+function u32_shr(a,b){return BigInt.asUintN(32,a)>>(b&31n);}
+function u32_rotl(a,b){const x=BigInt.asUintN(32,a),n=b&31n;return BigInt.asUintN(32,(x<<n)|(x>>(32n-n)));}
+function u32_rotr(a,b){const x=BigInt.asUintN(32,a),n=b&31n;return BigInt.asUintN(32,(x>>n)|(x<<(32n-n)));}
+// Low word of a rotate over two unsigned 32-bit words. The companion
+// high word uses the same operation with its arguments exchanged.
+function u32_rotl_pair(lo,hi,count){
+  const x=BigInt.asUintN(32,lo)|(BigInt.asUintN(32,hi)<<32n),n=count&63n;
+  return BigInt.asUintN(32,(x<<n)|(x>>(64n-n)));
+}
+function int_div(a,b){return b===0n?0n:a/b;}
+function int_rem(a,b){return b===0n?0n:a%b;}
+function int_min(a,b){return a<=b?a:b;}
+function int_max(a,b){return a>=b?a:b;}
+function int_abs(a){return a<0n?-a:a;}
+function int_clamp(x,lo,hi){return lo>hi?lo:x<lo?lo:x>hi?hi:x;}
+export const nativeWordPrimitives=Object.freeze({u32,u32_add,u32_sub,u32_mul,u32_mul_hi,u32_and,u32_or,u32_xor,u32_shl,u32_shr,u32_rotl,u32_rotr,u32_rotl_pair,int_div,int_rem,int_min,int_max,int_abs,int_clamp});
+export const nativePrimitives=Object.freeze({...textPrimitives,...collectionPrimitives,...nativeWordPrimitives,record,field,variant,is_case,case_get});
 // The standalone emitter retains its flat ABI. The interpreter additionally
 // accepts compiler-owned persistent values for state and projection.
 export const nativeRuntimePrimitives=Object.freeze({...nativePrimitives,

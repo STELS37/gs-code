@@ -3,7 +3,7 @@
 // of d preserves ordering. All expressions remain ordinary typed GS DAGs.
 import {reduceRecurrenceScale,termExpression,recurrencePolynomialTerms} from "./native-recurrence.mjs";
 import {polynomialStateRecurrence} from "./native-recurrence-state.mjs";
-import {mapNativeExpressionGraph,nativeExpressionObjectHash} from "./native-expression-graph.mjs";
+import {mapNativeExpressionGraph,nativeExpressionObjectHash,encodeNativeExpressionGraph,nativeExpressionGraphStats} from "./native-expression-graph.mjs";
 import {eventPhaseCertificate} from "./native-recurrence-event.mjs";
 const lit=n=>({op:"literal",type:"int",value:String(n)});
 const make=(op,args,type="int")=>({op,type,args});
@@ -251,6 +251,50 @@ function projectResidues(value,period,parameters,project,tick=()=>true){
     memo.set(node,result);return result;
   }
   return emit(partition);
+}
+// The existing recurrence certificate establishes equality of complete
+// operator powers, including capture coefficients and the constant
+// coordinate. Thus the actual count can be replaced by a finite
+// transient plus a residue, not by a cycle found in sampled values.
+// Only clock-independent rows are rendered here; other representations
+// retain their existing interpreter and proof paths.
+function scaledPeriodicStateRecurrence(plan,args,parameters,nonnegative){
+  if(plan.period===undefined||plan.degree!==0||
+    plan.observables?.some(p=>p.some((v,i)=>i%2===0&&v===plan.width)))return;
+  const [count,seed,...captures]=args,period=BigInt(plan.period),transient=BigInt(plan.transient);
+  if(period<1n||transient<0n)return;
+  const prefix=[seed],zero=plain(lit(0)),arithmetic=(op,a,b)=>combine(op,[a,b],"int");
+  let work=0;
+  const tick=()=>++work<=4096;
+  function at(n){
+    // Rendering work is bounded independently of the runtime count.
+    // Large periods still work when the proven residue is inexpensive.
+    if(n<0n||n>4096n)return;
+    while(BigInt(prefix.length)<=n){
+      if(!tick())return;
+      const next=scaledStateStep(plan,prefix.at(-1),captures,zero,parameters);
+      if(!next)return;
+      const roots=(next.items??[next]).map(v=>v.root);
+      if(roots.some(r=>!r))return;
+      const size=nativeExpressionGraphStats(encodeNativeExpressionGraph(roots));
+      if(size.depth>96||size.expandedBytes>131072||(work+=size.nodes)>4096)return;
+      prefix.push(next);
+    }
+    return prefix[Number(n)];
+  }
+  const offset=transient?arithmetic("sub",count,plain(lit(transient))):count;
+  let result=projectResidues(offset,period,parameters,r=>at(transient+r),tick);
+  if(!result)return;
+  // The transient part is exact for every integer count below the
+  // entrance to the periodic region. Negative counts return the seed.
+  for(let i=transient-1n;i>=0n;i--){
+    if(!tick())return;
+    const value=at(i);
+    if(!value)return;
+    result=selectState(combine("lt",[count,plain(lit(i+1n))],"bool"),value,result);
+    if(!result)return;
+  }
+  return nonnegative||transient>0n?result:selectState(combine("gte",[count,zero],"bool"),result,seed);
 }
 function controlValue(packed,env,names){
   return substituteScaled(termExpression(packed.map(([c,powers])=>({coefficient:BigInt(c),powers})),names),env);
@@ -548,7 +592,8 @@ export function lowerScaledRecurrences(root,parameters,resolve){
       if(!recurrence)return;
       return recurrence.events?scaledEventRecurrence(recurrence,args,parameters):
         recurrence.schema==="gs-code/affine-state-recurrence-v1"?
-          scaledStateRecurrence(recurrence,args,parameters):scaledRecurrenceExpression(recurrence,args,parameters);
+          (scaledStateRecurrence(recurrence,args,parameters)??scaledPeriodicStateRecurrence(recurrence,args,parameters,false)):
+          scaledRecurrenceExpression(recurrence,args,parameters);
     }
     const r=combine(e.op,args,e.type);
     if(r&&args.every((a,i)=>a.scale===1n&&a.root===e.args[i]))return plain(e);

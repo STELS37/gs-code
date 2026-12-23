@@ -129,6 +129,9 @@ function physicalTarget(model,memory,target){
   return abi;
 }
 export function verifyNativePhysicalCode(input,bytes,{memory=mps2An385.memory,target=defaultTarget,placement,includeAccesses=false}={}){
+  // A proof describes a private byte snapshot, not a mutable view.
+  if(!(bytes instanceof Uint8Array)||!bytes.length||bytes.length>65536)throw new Error("Invalid physical machine byte stream");
+  bytes=Buffer.from(bytes);
   const model=compileNativePhysical(input,{memory,placement});
   physicalTarget(model,memory,target);
   const state=symbolicPhysicalState(model),accesses=[],fn={parameters:model.parameters.map(name=>({name}))};

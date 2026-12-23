@@ -118,7 +118,7 @@ test("existing CLI builds self-hosted machine and ELF artifacts",{skip:!native},
 }));
 
 test("the actual MCP executable export selects native GS emission without changing revision",{skip:!native},async()=>{
-  const {Client}=await import("@modelcontextprotocol/client");
+  const {Client}=await import("../src/zero-dep-mcp-client.mjs");
   const {StdioClientTransport}=await import("../scripts/stdio-fixture.mjs");
   const dir=mkdtempSync(join(tmpdir(),"gs-selfhost-export-"));
   const client=new Client({name:"gs-selfhost-export-test",version:"1"});

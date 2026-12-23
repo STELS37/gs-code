@@ -29,11 +29,14 @@ function borrowedSpans(program,fn,regions,enableSpans){
       return region<0?undefined:[{region,start:zero,length:term(lengthOp,"int",e),whole:true}];
     }
     if(e.op==="ints"&&!e.args.length||e.op==="literal"&&e.type==="text"&&e.value==="")return [];
+    if(e.op==="literal"&&e.type==="text"&&e.value.length>0)
+      return enableSpans?[{region:-1,literal:e.value,start:zero,length:{op:"literal",type:"int",value:String(e.value.length)},whole:true}]:undefined;
     if((e.op==="text_concat"||e.op==="ints_concat")&&children.every(c=>c!==undefined)&&
       children[0].length+children[1].length<=maximumInlineSpans)return [...children[0],...children[1]];
     if(!enableSpans)return undefined;
     if(e.op==="if"&&children[1]&&children[2]){
       const [a,b]=[children[1],children[2]],c=e.args[0];
+      if(a.some(s=>s.region<0)||b.some(s=>s.region<0))return undefined;
       if(a.length===1&&b.length===1&&a[0].region===b[0].region)
         return [{region:a[0].region,start:pick(c,a[0].start,b[0].start),length:pick(c,a[0].length,b[0].length)}];
       if(a.length+b.length>maximumInlineSpans)return undefined;
@@ -41,7 +44,9 @@ function borrowedSpans(program,fn,regions,enableSpans){
         ...b.map(s=>({region:s.region,start:pick(c,zero,s.start),length:pick(c,zero,s.length)}))];
     }
     if(e.op==="text_slice"&&children[0]){
-      const base=children[0],total=base.reduce((n,s)=>add(n,s.length),zero),
+      const base=children[0];
+      if(base.some(s=>s.region<0))return undefined;
+      const total=base.reduce((n,s)=>add(n,s.length),zero),
         from=clamp(e.args[1],total),to=clamp(e.args[2],total);
       let prefix=zero;
       return base.map(s=>{
@@ -93,10 +98,21 @@ export function linuxBorrowedRegionPlan(input,name,{enableSpans=true}={}){
     let indexName="gs_region_output_index";
     while(fn.parameters.some(p=>p.name===indexName))indexName+="_";
     const width=fn.resultType==="ints"?8:2,view=borrowedSpans(program,fn,regions,enableSpans),
-      segments=view?.every(s=>s.whole)?view.map(s=>s.region):undefined,
-      direct=segments?.length===1?segments[0]:-1,
-      ranges=segments===undefined?view:undefined,
+      segments=view?.every(s=>s.whole)?view.map(s=>s.region>=0?s.region:{literal:s.literal,bytes:Buffer.from(s.literal,"utf16le")}):undefined,
+      direct=segments?.length===1&&typeof segments[0]==="number"?segments[0]:-1,
+      ranges=segments===undefined&&view?.every(s=>s.region>=0)?view:undefined,
       kind=direct>=0?"borrowed":segments?"segments":ranges?"spans":"stream";
+    let literals;
+    if(kind==="segments"&&segments.some(s=>typeof s!=="number")){
+      const byHex=new Map();literals=[];
+      for(const seg of segments){
+        if(typeof seg==="number")continue;
+        const hex=seg.bytes.toString("hex");
+        let entry=byHex.get(hex);
+        if(!entry){entry={label:"rodata_lit_"+literals.length,bytes:seg.bytes,literal:seg.literal};byHex.set(hex,entry);literals.push(entry);}
+        seg.label=entry.label;
+      }
+    }
     const lengthOp=width===8?"ints_len":"text_len",elementOp=width===8?"ints_get":"text_at";
     const length={name:lengthName,parameters:fn.parameters,resultType:"int",requires:fn.requires,ensures:[],
       body:{op:lengthOp,type:"int",args:[fn.body]}};
@@ -123,7 +139,7 @@ export function linuxBorrowedRegionPlan(input,name,{enableSpans=true}={}){
     // Only computed elements reserve a page. Borrowed spans reserve
     // two checked coordinates per physical transfer, not result cells.
     frameBytes=kind==="stream"?bufferOffset+bufferBytes:bufferOffset+16*(spans?.length??0);
-    output={kind,width,direct,segments,spans,lengthName,elementName,indexName,
+    output={kind,width,direct,segments,spans,...(literals?{literals}:{}),lengthName,elementName,indexName,
       demandNames:[lengthName,...(kind==="stream"?[elementName]:spanFunctions.map(f=>f.name))],
       program:projectionProgram,countOffset,indexOffset,usedOffset,bufferOffset,bufferBytes,
       indexRegister:machineArguments[lanes.length]};

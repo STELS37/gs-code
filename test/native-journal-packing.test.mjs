@@ -8,7 +8,7 @@ import {execFile} from "node:child_process";
 import {promisify} from "node:util";
 import {performance} from "node:perf_hooks";
 import {fileURLToPath} from "node:url";
-import {Client} from "@modelcontextprotocol/client";
+import {Client} from "../src/zero-dep-mcp-client.mjs";
 import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
 import {openNativeJournal,NativeJournalConflict} from "../src/native-journal.mjs";
 import {nativeJournalPackSize as size,createNativeJournalFingerprintCache} from "../src/native-journal-pack.mjs";

@@ -63,32 +63,50 @@ export function publishStagedFile(directory,file,temporary){
     throw error;
   }
 }
-export function publishFile(directory,file,value,encoded){
+function publishBytes(directory,file,data,verify){
   const temporary=path.join(directory,".stage-"+randomUUID());
   let fd;
   try{
     fd=openSync(temporary,"wx",0o600);
-    writeFileSync(fd,encoded??JSON.stringify(canonical(value))+"\n","utf8");
+    writeFileSync(fd,data,"utf8");
     fsyncSync(fd);closeSync(fd);fd=undefined;
-    // A new physical layout must decode to the original immutable record
-    // before it can win publication. The ordinary JSON path is unchanged.
-    if(encoded&&readRecord(temporary,value.revision)?.recordHash!==value.recordHash)
-      throw new Error("Native journal object page publication mismatch");
+    verify?.(temporary);
     return publishStagedFile(directory,file,temporary);
   }finally{
     if(fd!==undefined)closeSync(fd);
     try{unlinkSync(temporary);}catch(error){if(!missing(error))throw error;}
   }
 }
+// Content-addressed callers that have just encoded canonical bytes
+// can hash and publish the same buffer at this immutable boundary.
+export function publishCanonicalBytes(directory,file,bytes,publisher){
+  if(!Buffer.isBuffer(bytes))throw new Error("Expected canonical publication bytes");
+  return publisher?publisher.publish(directory,file,bytes):publishBytes(directory,file,bytes);
+}
+export function publishFile(directory,file,value,encoded,publisher){
+  // Canonical JSON needs no staged physical-layout decoder. Encoded
+  // journal pages retain their existing prepublication verification.
+  if(encoded===undefined){
+    const json=JSON.stringify(canonical(value))+"\n";
+    return publisher?publishCanonicalBytes(directory,file,Buffer.from(json,"utf8"),publisher):
+      publishBytes(directory,file,json);
+  }
+  return publishBytes(directory,file,encoded,temporary=>{
+    if(readRecord(temporary,value.revision)?.recordHash!==value.recordHash)
+      throw new Error("Native journal object page publication mismatch");
+  });
+}
 
-export function openNativeJournal(directory,{kind,identity,initial,autoCompact=false,objectPages=false,retainedPrefixSchema,separateRetention=false,streamRetention=false,retentionBase}){
+export function openNativeJournal(directory,{kind,identity,initial,autoCompact=false,objectPages=false,retainedPrefixSchema,separateRetention=false,streamRetention=false,publisher,retentionBase,adoptExistingInitial=false,initialOrigin}){
   if(retainedPrefixSchema!==undefined&&(typeof retainedPrefixSchema!=="string"||!retainedPrefixSchema))
     throw new Error("Invalid native journal retention schema");
   if(typeof kind!=="string"||!kind||!hash(identity))throw new Error("Invalid journal identity");
   const root=path.resolve(directory),commits=path.join(root,"commits"),checkpoints=path.join(root,"checkpoints");
+  const publish=(directory,file,value,encoded)=>publishFile(directory,file,value,encoded,publisher);
   const retention=separateRetention?path.join(root,"retention"):checkpoints;
   if(separateRetention&&!retainedPrefixSchema)throw new Error("Separate retention requires a snapshot schema");
   const isRetentionBase=retentionBase??(entry=>entry?.payload?.schema===retainedPrefixSchema);
+
   if(streamRetention&&(!retainedPrefixSchema||kind!=="agent-memory"||!objectPages))
     throw new Error("Streamed retention requires an agent-memory object journal");
   const first=path.join(commits,fileName(0)),issued=new WeakSet();
@@ -156,15 +174,19 @@ export function openNativeJournal(directory,{kind,identity,initial,autoCompact=f
       genesis=read(0);
       if(!genesis)throw new Error("Native journal history gap at revision 0");
     }else{
-      const candidate=record({schema,kind,identity,revision:0,previous:null,payload:initial});
-      publishFile(commits,first,candidate,kind==="runtime-state"?encodeNativeStatePages(candidate):
+      const candidate=record({schema,kind,identity,revision:0,previous:null,payload:initial,
+        ...(initialOrigin===undefined?{}:{origin:initialOrigin})});
+      publish(commits,first,candidate,kind==="runtime-state"?encodeNativeStatePages(candidate):
         objectPages?encodeNativeObjectRecord(candidate):undefined);
       genesis=read(0);
     }
     if(!genesis)throw new Error("Native journal initialization outcome uncertain");
   }
-  if(initial!==undefined&&hashObject(initial)!==hashObject(genesis.payload))
+  if(initial!==undefined&&!adoptExistingInitial&&hashObject(initial)!==hashObject(genesis.payload))
     throw new Error("Initial facts differ from the existing journal");
+  if(initialOrigin!==undefined&&(genesis.origin===undefined||hashObject(initialOrigin)!==hashObject(genesis.origin)))
+    throw new Error("Initial origin differs from the existing journal");
+  const genesisOrigin=genesis.origin===undefined?undefined:structuredClone(genesis.origin);
   // The durable cursor does not retain an entire snapshot or transaction.
   // Transfer the initial payload to its consumer once and release it.
   let genesisPayload=genesis.payload;
@@ -287,7 +309,7 @@ export function openNativeJournal(directory,{kind,identity,initial,autoCompact=f
   function append(head,payload){
     const revision=appendRevision(head);
     const entry=record({schema,kind,identity,revision,previous:head.recordHash,payload});
-    if(!publishFile(commits,path.join(commits,fileName(revision)),entry,objectPages?encodeNativeObjectRecord(entry):undefined))
+    if(!publish(commits,path.join(commits,fileName(revision)),entry,objectPages?encodeNativeObjectRecord(entry):undefined))
       throw new NativeJournalConflict();
     Object.freeze(entry);issued.add(entry);
     if(!retainedPrefixSchema||payload?.schema!==retainedPrefixSchema)maybeCompact(revision);
@@ -373,7 +395,7 @@ export function openNativeJournal(directory,{kind,identity,initial,autoCompact=f
     const directory=retaining?retention:checkpoints;
     ensureDirectory(directory);
     const file=path.join(directory,fileName(head.revision));
-    const created=publishFile(directory,file,value,kind==="runtime-state"?encodeNativeStatePages(value):undefined);
+    const created=publish(directory,file,value,kind==="runtime-state"?encodeNativeStatePages(value):undefined);
     if(!created){
       const existing=readRecord(file);
       if(!existing){
@@ -460,7 +482,7 @@ export function openNativeJournal(directory,{kind,identity,initial,autoCompact=f
           const temporary=path.join(commits,".stage-retained-"+randomUUID());
           try{
             const encoded=kind==="runtime-state"?encodeNativeStatePages(entry):objectPages?encodeNativeObjectRecord(entry):undefined;
-            if(!publishFile(commits,temporary,entry,encoded)||readRecord(temporary,n)?.recordHash!==entry.recordHash)
+            if(!publish(commits,temporary,entry,encoded)||readRecord(temporary,n)?.recordHash!==entry.recordHash)
               throw new Error("Native retained slot fingerprint mismatch");
             if(checkpointRevision()<=n){renameSync(temporary,file);detached++;}
           }finally{try{unlinkSync(temporary);}catch(error){if(!missing(error))throw error;}}
@@ -477,7 +499,7 @@ export function openNativeJournal(directory,{kind,identity,initial,autoCompact=f
     // The filenames remain occupied even across crashes and stale writers.
     const sentinel=path.join(commits,".retired-prefix");
     const tombstone=record({schema:retiredSchema,kind,identity});
-    publishFile(commits,sentinel,tombstone);
+    publish(commits,sentinel,tombstone);
     if(readRecord(sentinel)?.recordHash!==tombstone.recordHash)throw new Error("Invalid native journal retired sentinel");
     const shared=statSync(sentinel,{bigint:true});
     for(const name of readdirSync(commits)){
@@ -514,6 +536,7 @@ export function openNativeJournal(directory,{kind,identity,initial,autoCompact=f
     return removed;
   }
   return Object.freeze({genesis,takeGenesisPayload,cursor,read,next,append,latestCheckpoint,checkpoint,
+    ...(genesisOrigin===undefined?{}:{genesisOrigin:()=>structuredClone(genesisOrigin)}),
     ...(retainedPrefixSchema?{checkpointRevision,retirePrefix,latestRetention}:{}),
     ...(streamRetention?{appendRetainedRecords}:{}),
     ...(separateRetention?{takeRetentionAnchor(){
@@ -533,6 +556,14 @@ export function openNativeJournal(directory,{kind,identity,initial,autoCompact=f
       }};
     },
     sourceVerification:()=>sourceReader?.stats(),
+    // A physical lifetime fence, not a content proof. Consumers still admit
+    // canonical hashes and revision membership, and recheck after a demand.
+    sourceIdentity(revision){
+      if(!validRevision(revision))throw new Error("Invalid native journal revision");
+      const s=statSync(path.join(commits,fileName(revision)),{bigint:true});
+      if(!s.isFile())throw new Error("Invalid native journal source file");
+      return [s.dev,s.ino,s.size,s.mtimeNs,s.ctimeNs].join(":");
+    },
     readObjectPage(revision,ordinal,count){
       if(!["program-objects","evolution","agent-memory"].includes(kind)||!validRevision(revision)||!validRevision(ordinal)||!validRevision(count))
         throw new Error("Invalid native journal object query");

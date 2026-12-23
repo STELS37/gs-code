@@ -5,11 +5,13 @@ import {nativeFunctions as gs} from "./generated/native-elf-record.mjs";
 import {nativeFunctions as elf} from "./generated/native-elf.mjs";
 import {buildNativeLinuxElf,createLinuxTemplateLinker} from "./native-machine-linux-container.mjs";
 import {linuxFrontendPlan,nativeFrontendProgram} from "./native-machine-linux-frontend-plan.mjs";
+import {linuxFrontendCommandEmitter} from "./native-machine-linux-frontend-command.mjs";
 import {checkLinuxFrontendImage} from "./native-machine-linux-frontend-verify.mjs";
 
 export function compileNativeLinuxFrontend(input,options={}){
   const plan=linuxFrontendPlan(input??nativeFrontendProgram(options.mode),options),{geometry:g,kernel,maximum,table,grammarWords,mode,entry,frame:f}=plan;
-  const observeMode=mode==="compiler-observe",regionMode=mode==="compiler-region",compilerMode=mode==="compiler"||observeMode||regionMode,moduleMode=mode!=="expression";
+  const commandMode=mode==="compiler-command",unifiedMode=mode==="compiler-unified"||commandMode,observeMode=mode==="compiler-observe"||unifiedMode,regionMode=mode==="compiler-region",compilerMode=mode==="compiler"||observeMode||regionMode,moduleMode=mode!=="expression";
+  if(commandMode&&options.isolate===true)throw new Error("GS command frontend uses the native file I/O boundary");
   const link=createLinuxTemplateLinker(),{emit,mark}=link;
   const io="io",reject="reject",allocation="allocation",success="success",lexical="lexical",noNodes="noNodes",output="output",noSymbols="noSymbols",skipSymbolOutput="skipSymbolOutput";
   function transfer(fd,dynamic){
@@ -29,6 +31,7 @@ export function compileNativeLinuxFrontend(input,options={}){
   function writeView(base,length){emit(gs.record_view(),base,length);transfer(1,true);}
   function writeHeader(base){emit(gs.record_view_fixed(),base,32);transfer(1,false);}
   function call(vector,name){emit(gs.record_call(),vector,name,reject);}
+  const command=commandMode?linuxFrontendCommandEmitter(plan,link,{load,save,copy,constant,affine,call},{io,reject,allocation}):null;
   function compileSource(){
     const v=f.graphVector,s=f.symbolVector,a=f.selectionVector,l=f.lowerVector,c=f.codeVector,
       q=f.initVector,p=f.parseVector,k=f.collectVector,e=f.expansionVector;
@@ -40,7 +43,7 @@ export function compileNativeLinuxFrontend(input,options={}){
     emit(gs.record_word(),f.inventoryBase,0);emit(gs.record_bool(),reject);
     affine(f.n,g.selectionWords,a);copy(f.selectionBase,a+8);copy(q,a+16);copy(f.inventoryBase,a+24);
     copy(v,a+32);copy(f.graphBase,a+40);copy(v+16,a+48);copy(f.tokenBase,a+56);
-    copy(f.n,a+64);constant(0,a+72);copy(s,a+80);copy(f.symbolBase,a+88);copy(f.n,a+96);
+    copy(f.n,a+64);constant(unifiedMode?g.sourceBase[1]:0,a+72);copy(s,a+80);copy(f.symbolBase,a+88);copy(f.n,a+96);
     mark(collect);call(a,"sl_select");
     emit(gs.record_word(),f.selectionBase,0);emit(gs.record_not_one(),reject);
     emit(gs.record_word(),f.selectionBase,16);emit(gs.record_slot_limit(),f.tokenCount,reject);save(f.bodyStart);
@@ -51,12 +54,28 @@ export function compileNativeLinuxFrontend(input,options={}){
     call(p,"pg_parse_window");emit(gs.record_word(),f.parseBase,0);emit(gs.record_not_one(),reject);
     affine(f.n,g.arithmeticWords,l);copy(f.arithmeticBase,l+8);
     copy(p,l+16);copy(f.parseBase,l+24);copy(v+16,l+32);copy(f.tokenBase,l+40);
-    copy(f.n,l+48);constant(0,l+56);copy(s,l+64);copy(f.symbolBase,l+72);
+    copy(f.n,l+48);constant(unifiedMode?g.sourceBase[1]:0,l+56);copy(s,l+64);copy(f.symbolBase,l+72);
     affine(f.n,g.selectionWords,l+80);copy(f.selectionBase,l+88);call(l,"sa_lower_template");
     emit(gs.record_word(),f.arithmeticBase,0);emit(gs.record_not_one(),reject);
     copy(q,k);copy(f.inventoryBase,k+8);copy(l,k+16);copy(f.arithmeticBase,k+24);
     affine(f.n,g.selectionWords,k+32);copy(f.selectionBase,k+40);copy(f.n,k+48);call(k,"sl_collect");
     emit(gs.record_word(),f.inventoryBase,0);emit(gs.record_bool(),reject);emit(gs.record_admit(),collect);
+
+    // The framed compiler can hand the next compilation stage the native
+    // unprojected declaration inventory, in its existing arena. No
+    // scalar specialization, byte emission or host typed input is needed.
+    const inventoryDone=unifiedMode&&!commandMode?Symbol():null;
+    if(inventoryDone){
+      const inventory=Symbol(),regular=Symbol();
+      load(f.encoding);emit(gs.record_limit(),5,inventory);emit(gs.record_jump(),regular);
+      mark(inventory);affine(f.n,g.inventoryExportWords,l);copy(f.arithmeticBase,l+8);
+      copy(q,l+16);copy(f.inventoryBase,l+24);copy(f.n,l+32);call(l,"sl_inventory_export");
+      emit(gs.record_word(),f.arithmeticBase,4);emit(gs.record_not_one(),reject);
+      emit(gs.record_word(),f.arithmeticBase,20);emit(gs.record_positive(),reject);
+      emit(gs.record_slot_limit(),l,reject);save(f.nodeCount);
+      affine(f.nodeCount,[4,0],f.codeBytes);writeView(f.arithmeticBase,f.codeBytes);
+      emit(gs.record_jump(),inventoryDone);mark(regular);
+    }
 
     // Specialization advances in bounded native chunks until the actual
     // reachable graph is complete. No host graph materialization is needed.
@@ -73,22 +92,58 @@ export function compileNativeLinuxFrontend(input,options={}){
     emit(gs.record_word(),f.expansionBase,16);save(c+56);call(c,"xc_build_scalar_window");
     emit(gs.record_word(),f.codeBase,36);emit(gs.record_positive(),reject);emit(gs.record_limit(),65536,reject);
     affine(f.n,g.codeBytes,f.codeBytes);
+    if(unifiedMode){
+      const linked=Symbol(),output=Symbol(),isolated=Symbol(),ready=Symbol(),w=f.linkVector;
+      load(f.encoding);emit(gs.record_limit(),1,linked);emit(gs.record_jump(),output);
+      mark(linked);constant(g.linkWords[1],w);copy(f.expansionBase,w+8);
+      copy(c,w+16);copy(f.codeBase,w+24);copy(q,w+32);copy(f.inventoryBase,w+40);
+      copy(v,w+48);copy(f.graphBase,w+56);copy(v+16,w+64);copy(f.tokenBase,w+72);
+      copy(f.n,w+80);constant(g.sourceBase[1],w+88);copy(f.n,w+96);
+      load(f.encoding);emit(gs.record_limit(),3,isolated);constant(0,w+104);emit(gs.record_jump(),ready);
+      mark(isolated);constant(1,w+104);mark(ready);call(w,"ci_link");
+      emit(gs.record_word(),f.expansionBase,0);emit(gs.record_not_one(),reject);
+      copy(f.expansionBase,f.codeBase);constant(g.linkBytes[1],f.codeBytes);
+      mark(output);
+    }
     emit(gs.record_select_region(),f.codeBase,f.codeBytes);
     const loop=Symbol(),done=Symbol();
     emit(gs.record_slice_bounds(),40,reject,0,1,reject,32,36,reject,reject,done);
     mark(loop);emit(gs.record_slice_byte(),reject,loop);mark(done);emit(gs.record_slice_end());
-    transfer(1,true);
+    transfer(1,true);if(inventoryDone)mark(inventoryDone);
   }
   const stages=[
     ()=>{
-      emit(gs.record_frame(),f.bytes);emit(gs.record_header(),observeMode?24:compilerMode?16:8);transfer(0,false);
+      emit(gs.record_frame(),f.bytes);
+      if(commandMode)command.input();
+      else{
+      emit(gs.record_header(),unifiedMode?32:observeMode?24:compilerMode?16:8);transfer(0,false);
       if(compilerMode){copy(f.sourceBytes,f.ordinal);load(f.ordinal);emit(gs.record_limit(),maximum,reject);
-        if(observeMode){copy(f.grammarBase,f.observation);load(f.observation);emit(gs.record_limit(),maximum,reject);}
-        else constant(regionMode?0xfffffffe:0xffffffff,f.observation);}
+        if(observeMode){
+          copy(f.grammarBase,f.observation);load(f.observation);
+          if(unifiedMode){
+            // The two existing GS selectors are signed -1 (scalar) and
+            // -2 (region); all other admitted selectors are coordinates.
+            const special=Symbol(),accepted=Symbol();
+            emit(gs.record_limit(),maximum,special);emit(gs.record_jump(),accepted);
+            mark(special);emit(gs.record_limit(),0xfffffffd,accepted);emit(gs.record_jump(),reject);
+            mark(accepted);
+          }else emit(gs.record_limit(),maximum,reject);
+        }
+        else constant(regionMode?0xfffffffe:0xffffffff,f.observation);
+        if(unifiedMode){
+          copy(f.tokenBase,f.encoding);load(f.encoding);emit(gs.record_limit(),7,reject);
+          const inventory=Symbol(),valid=Symbol(),done=Symbol();
+          emit(gs.record_limit(),5,inventory);emit(gs.record_jump(),done);
+          mark(inventory);load(f.observation);emit(gs.record_limit(),0xfffffffe,valid);
+          emit(gs.record_jump(),reject);mark(valid);constant(0xfffffffd,f.observation);mark(done);
+        }
+      }
+      }
       load(f.n);emit(gs.record_limit(),maximum,reject);
     },
     ()=>{
-      affine(f.n,g.sourceBytes,f.sourceBytes);copy(f.sourceBytes,f.grammarBase);
+      affine(f.n,g.sourceBytes,f.sourceBytes);
+      if(unifiedMode)affine(f.n,g.grammarBase,f.grammarBase);else copy(f.sourceBytes,f.grammarBase);
       affine(f.n,g.tokenBase,f.tokenBase);affine(f.n,g.graphBase,f.graphBase);
       if(moduleMode){
         affine(f.n,g.symbolBase,f.symbolBase);affine(f.n,g.lookupBase,f.lookupBase);
@@ -98,14 +153,29 @@ export function compileNativeLinuxFrontend(input,options={}){
         affine(f.n,g.parseBase,f.parseBase);affine(f.n,g.inventoryBase,f.inventoryBase);
         affine(f.n,g.expansionBase,f.expansionBase);affine(f.n,g.codeBase,f.codeBase);
       }
+      if(unifiedMode)affine(f.n,g.utf8Base,f.utf8Base);
+      if(commandMode)command.geometry();
       affine(f.n,g.totalBytes);emit(gs.record_total());
       const v=f.tokenVector;
       affine(f.n,g.tokenWords,v);copy(f.tokenBase,v+8);copy(f.n,v+16);
-      constant(0,v+24);constant(grammarWords,v+32);copy(f.grammarBase,v+40);
+      constant(unifiedMode?g.sourceBase[1]:0,v+24);constant(grammarWords,v+32);copy(f.grammarBase,v+40);
     },
     ()=>{
       emit(gs.record_map(),allocation);
-      emit(gs.record_view(),f.tokenVector+24,f.sourceBytes);transfer(0,true);
+      if(unifiedMode){
+        const utf16=Symbol(),done=Symbol(),u=f.utf8Vector,v=f.tokenVector;
+        load(f.encoding);emit(gs.record_low_bit());emit(gs.record_admit(),utf16);
+        // Borrow raw bytes in the packed tail and decode directly into
+        // the source region consumed by the existing GS lexical kernel.
+        if(commandMode)command.source();
+        else{emit(gs.record_view(),f.utf8Base,f.n);transfer(0,true);}
+        affine(f.n,g.utf8WorkWords,u);constant(0,u+8);
+        copy(f.n,u+16);copy(f.utf8Base,u+24);copy(f.n,u+32);call(u,"ci_decode");
+        emit(gs.record_word(),u+8,0);emit(gs.record_not_one(),reject);
+        emit(gs.record_word(),u+8,8);emit(gs.record_slot_limit(),f.n,reject);save(f.n);
+        affine(f.n,g.tokenWords,v);copy(f.n,v+16);emit(gs.record_jump(),done);
+        mark(utf16);emit(gs.record_view(),v+24,f.sourceBytes);transfer(0,true);mark(done);
+      }else{emit(gs.record_view(),f.tokenVector+24,f.sourceBytes);transfer(0,true);}
     },
     ()=>emit(gs.record_embed(),"grammar",f.grammarBase,grammarWords),
     ()=>{
@@ -117,13 +187,13 @@ export function compileNativeLinuxFrontend(input,options={}){
       const v=f.graphVector;
       affine(f.tokenCount,g.graphWords,v);copy(f.graphBase,v+8);
       affine(f.tokenCount,g.tokenWords,v+16);copy(f.tokenBase,v+24);
-      if(moduleMode){copy(f.n,v+32);constant(0,v+40);}
+      if(moduleMode){copy(f.n,v+32);constant(unifiedMode?g.sourceBase[1]:0,v+40);}
       affine(f.tokenCount,g.tokenBytes,f.tokenBytes);call(v,entry);
       if(moduleMode){
         emit(gs.record_word(),f.graphBase,0);emit(gs.record_not_one(),compilerMode?reject:noSymbols);
         const s=f.symbolVector,d=f.lookupVector;
         affine(f.n,g.symbolWords,s);copy(f.symbolBase,s+8);
-        copy(v+16,s+16);copy(f.tokenBase,s+24);copy(f.n,s+32);constant(0,s+40);
+        copy(v+16,s+16);copy(f.tokenBase,s+24);copy(f.n,s+32);constant(unifiedMode?g.sourceBase[1]:0,s+40);
         call(s,"si_index");emit(gs.record_word(),f.symbolBase,0);emit(gs.record_not_one(),reject);
         affine(f.n,g.lookupWords,d);copy(f.lookupBase,d+8);copy(v,d+16);copy(f.graphBase,d+24);
         copy(s,d+32);copy(f.symbolBase,d+40);copy(f.tokenCount,d+48);
@@ -131,6 +201,7 @@ export function compileNativeLinuxFrontend(input,options={}){
         if(compilerMode){emit(gs.record_word(),f.lookupBase,0);emit(gs.record_not_one(),reject);}
         else{affine(f.tokenCount,g.symbolBytes,f.symbolBytes);mark(noSymbols);}
       }
+      if(commandMode)command.select();
     },
     ()=>{
       if(compilerMode){compileSource();return;}
@@ -156,18 +227,20 @@ export function compileNativeLinuxFrontend(input,options={}){
     },
     ()=>{if(!compilerMode){mark(lexical);writeHeader(f.tokenBase);}mark(success);},
     ()=>{
+      if(commandMode){command.exits();return;}
       emit(elf.elf_exit(0n));mark(io);emit(elf.elf_exit(2n));
       mark(reject);emit(elf.elf_exit(3n));mark(allocation);emit(elf.elf_exit(4n));
     },
     ()=>{
       for(const name of kernel.entries)mark(name,kernel.entrypoints[name]);
       link.append(kernel.bytes);mark("grammar");link.append(table);
+      if(commandMode)command.data();
     }
   ];
   for(const op of gs.record_frontend_plan()){
     const stage=stages[Number(op)];if(!stage)throw new Error("Unknown GS frontend entry operation");
     stage();
   }
-  const image=buildNativeLinuxElf(link.finish());
-  return {image,manifest:checkLinuxFrontendImage(plan,image)};
+  const image=buildNativeLinuxElf(link.finish(),{isolate:options.isolate,memory:true});
+  return {image,manifest:checkLinuxFrontendImage(plan,image,{isolate:options.isolate})};
 }

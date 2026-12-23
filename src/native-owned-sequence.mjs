@@ -7,6 +7,7 @@ import {compileNativeRecordBuffer,nativeOwnedScalarCut} from "./native-record-bu
 import {nativeSequenceBuilderPlan} from "./native-append.mjs";
 import {nativeResources,nativeResourceClient,reserveNativeWorkspace} from "./native-resources.mjs";
 import {planStorageTransfers,storageBranchRequirement} from "./native-storage-lifetime.mjs";
+import {isNativePersistentSequence,copyNativeSequenceWords,persistNativeSequenceWords} from "./native-persistent-sequence.mjs";
 import {nativeMultiRegionCandidate,prepareNativeMultiGraph,nativeMultiGraphEvents} from "./native-owned-graph.mjs";
 
 import {nativePointwiseCandidate,executeNativePointwiseGraph} from "./native-pointwise-graph.mjs";
@@ -199,7 +200,11 @@ const workspaceStats=()=>({allocations:0,growths:0,reuses:0,instances:0,peakByte
 // publishes neither a collection nor a scalar, and the next attempt
 // initializes every record before entering the compiled module.
 function withPhysicalRegion(program,plan,input,work,projection,resources,execute,sharedWorkspace,knownFormat){
-  const narrow=knownFormat??sequenceFormat(input);
+  const resident=isNativePersistentSequence(input);
+  // A verified resident source supplies machine words directly. Do not
+  // pre-scan all of its cells or build an intermediate admitted array.
+  // A failed narrowing stays inside this private workspace.
+  const narrow=knownFormat??(resident?"s32":sequenceFormat(input));
   if(!narrow)return;
   const workspace=sharedWorkspace??regionWorkspace(resources,workspaceStats());
   try{
@@ -212,15 +217,21 @@ function withPhysicalRegion(program,plan,input,work,projection,resources,execute
         const variant=getVariant(program,cacheFor(plan,resources),kind,projection,resources);
         if(variant.unsupported)continue;
         const view=new format.Array(memory.buffer,0,input.length);
-        if(kind==="safe64")for(let i=0;i<input.length;i++)view[i]=input[i];
+        if(resident){
+          if(!copyNativeSequenceWords(input,view))continue;
+        }else if(kind==="safe64")for(let i=0;i<input.length;i++)view[i]=input[i];
         else for(let i=0;i<input.length;i++)view[i]=Number(input[i]);
         const exports=workspace.exports(variant.module);
         const result=execute(exports,variant.signatures,view);
         return {value:result.value,execution:{
           schema:"gs-code/native-owned-region-v1",backend:"wasm",format:kind,
           records:input.length,bytes,materializedElements:result.materializedElements,
+          ...(resident?{residentInputCells:input.length,materializedInputElements:0}:{}),
+          ...(result.residentOutput??{}),
           iterations:work.iterations.toString(),estimatedCopiedElements:work.copies.toString(),
           hostCalls:result.hostCalls,compiledBytes:variant.bytes,
+          ...(result.captureUses?{capturedOldScalars:result.captureCalls,captureUses:result.captureUses}:
+            plan.cut?.captures.length?{capturedOldScalars:plan.cut.captures.length}:{}),
           cached:variant.cached,compileNs:variant.cached?0:variant.compileNs,
           ...(result.consumers===undefined?{}:{producerExecutions:1,consumers:result.consumers})
         }};
@@ -375,12 +386,12 @@ function tryMultiGraph(program,requests,resources,admitted=false,pointwiseDemand
         fn.parameters.some(p=>!["ints","int","bool"].includes(p.type)))return;
       let env=admitted?request.env:undefined;
       if(!env){
-        let rawInputs=[];
-        try{env=nativeArguments(fn,request.arguments,{sequenceWitness:raw=>{
-          rawInputs.push(raw);return rawWitnesses.get(raw);
-        }});}catch(error){if(error instanceof NativeArgumentError)return;throw error;}
-        let i=0;
-        for(const p of fn.parameters)if(p.type==="ints")rawWitnesses.set(rawInputs[i++],env.get(p.name));
+        try{env=nativeArguments(fn,request.arguments,{sequenceWitness:raw=>rawWitnesses.get(raw)});}
+        catch(error){if(error instanceof NativeArgumentError)return;throw error;}
+        // Resident immutable capabilities do not need array admission or
+        // a witness callback. Register only actual external arrays.
+        for(const p of fn.parameters)if(p.type==="ints"&&Array.isArray(request.arguments[p.name]))
+          rawWitnesses.set(request.arguments[p.name],env.get(p.name));
       }
       rows.push({fn,env});
     }
@@ -557,7 +568,7 @@ export function tryNativeOwnedRegion(program,fn,env,functions,{resources=nativeR
   const plan=regionPlan(program,fn,functions);
   if(!plan)return;
   const input=env.get(plan.array);
-  if(!Array.isArray(input)||!input.length)return;
+  if((!Array.isArray(input)&&!isNativePersistentSequence(input))||!input.length)return;
   const work=workFor(plan,env,input.length);
   if(!force&&!work.worthwhile)return;
   const admitted=argumentsFor(fn,env);if(!admitted)return;
@@ -567,6 +578,13 @@ export function tryNativeOwnedRegion(program,fn,env,functions,{resources=nativeR
   return withPhysicalRegion(program,plan,input,work,projection,resources,(exports,signatures,view)=>{
     const result=callWords(exports,signatures,fn.name,input.length,args);
     const collection=fn.resultType==="ints";
+    if(collection&&isNativePersistentSequence(input)){
+      const sealed=persistNativeSequenceWords(view,input);
+      return {value:sealed.value,hostCalls:1,materializedElements:0,residentOutput:{
+        residentOutputCells:input.length,outputCopiedCells:sealed.copiedCells,
+        outputCopiedBytes:sealed.copiedBytes,outputReusedCells:sealed.reusedCells
+      }};
+    }
     return {value:collection?Object.freeze(Array.from(view,BigInt)):
       scalarValue(result,fn.resultType,signatures[fn.name]),
       hostCalls:1,materializedElements:collection?input.length:0};
@@ -582,10 +600,58 @@ function sameSequence(a,b){
 function inputBucket(a){
   return a.length+":"+a[0]+":"+a[Math.floor(a.length/2)]+":"+a[a.length-1];
 }
-function producerKey(row,env){
-  return row.plan.batchCut.bindings.filter(name=>name!==row.plan.array).map(name=>{
+function expressionBindingKey(bindings,array,env){
+  return bindings.filter(name=>name!==array).map(name=>{
     const v=env.get(name);return typeof v==="boolean"?(v?"t":"f"):"i"+v;
   }).join(";");
+}
+function producerKey(row,env){
+  return expressionBindingKey(row.plan.batchCut.bindings,row.plan.array,env);
+}
+// Capture on the original immutable region, before any version can
+// reuse its bytes. Equal expressions with equal actual scalar bindings
+// share one exact machine result. The snapshot identity is established
+// by the caller, so this index never compares unrelated arrays.
+function captureBatch(rows,exports,signatures,length,base){
+  const values=new Map(),argumentsByRow=new Map();
+  let captureCalls=0,captureUses=0;
+  for(const row of rows){
+    const captures=row.plan.cut?.captures;
+    if(!captures?.length)continue;
+    const args=captures.map((capture,i)=>{
+      let bindings=values.get(capture.shape);
+      if(!bindings){bindings=new Map();values.set(capture.shape,bindings);}
+      const key=expressionBindingKey(capture.bindings,row.plan.array,row.env);
+      captureUses++;
+      if(bindings.has(key))return bindings.get(key);
+      const name=row.fn.name+"$capture$"+i;
+      const value=scalarValue(callWords(exports,signatures,name,length,row.args,base),
+        capture.variable.type,signatures[name]);
+      bindings.set(key,value);captureCalls++;
+      return value;
+    });
+    argumentsByRow.set(row,[...row.args,...args]);
+  }
+  // Only pending consumers own captured scalars after this point.
+  values.clear();
+  return {argumentsFor(row){
+    const args=argumentsByRow.get(row);
+    if(args)argumentsByRow.delete(row);
+    return args??row.args;
+  },captureCalls,captureUses};
+}
+function withCaptureWorkspace(rows,resources,run){
+  let bytes=0;
+  for(const row of rows){
+    const count=row.plan.cut?.captures.length??0;
+    if(count)bytes+=64+8*row.args.length+64*count;
+  }
+  if(!bytes)return run();
+  if(!Number.isSafeInteger(bytes))return;
+  // Estimated host metadata and exact scalar words, not process RSS.
+  const reservation=reserveNativeWorkspace(resources,"native-owned-old-scalars",bytes);
+  if(reservation.status!=="reserved")return;
+  try{return run();}finally{reservation.release();}
 }
 function executeGroup(program,group,resources,workspace){
   const {rows,snapshot,work}=group,input=snapshot.input,
@@ -608,16 +674,18 @@ function executeGroup(program,group,resources,workspace){
     entryDomains[name]=domains;
   }
   const producer=rows.find(row=>row.fn.name===entries[0]);
-  return withPhysicalRegion(program,producer.plan,input,work,{
+  return withCaptureWorkspace(rows,resources,()=>withPhysicalRegion(program,producer.plan,input,work,{
     entries,entryDomains,ownedScalarEntries:"parts"
   },resources,(exports,signatures)=>{
+    const captures=captureBatch(rows,exports,signatures,input.length);
     callWords(exports,signatures,producer.fn.name+"$prepare",input.length,producer.args);
-    const values=rows.map(({fn,args})=>{
-      const name=fn.name+"$consume",result=callWords(exports,signatures,name,input.length,args);
-      return scalarValue(result,fn.resultType,signatures[name]);
+    const values=rows.map(row=>{
+      const name=row.fn.name+"$consume",result=callWords(exports,signatures,name,input.length,captures.argumentsFor(row));
+      return scalarValue(result,row.fn.resultType,signatures[name]);
     });
-    return {value:values,hostCalls:rows.length+1,materializedElements:0,consumers:rows.length};
-  },workspace,snapshot.format);
+    return {value:values,hostCalls:rows.length+1+captures.captureCalls,materializedElements:0,consumers:rows.length,
+      captureCalls:captures.captureCalls,captureUses:captures.captureUses};
+  },workspace,snapshot.format));
 }
 // Discover closed single-input transition chains. Scalar bindings are
 // actual admitted values, not expression hashes. A chain may branch at
@@ -781,7 +849,12 @@ function versionGraphs(program,rows,functions){
 }
 function executeVersionGraph(program,graph,resources,workspace){
   const {snapshot,events,groups,projection}=graph,input=snapshot.input,
-    cachePlan=groups.map(g=>g.rows[0]).sort((a,b)=>a.fn.name.localeCompare(b.fn.name))[0].plan;
+    cachePlan=groups.map(g=>g.rows[0]).sort((a,b)=>a.fn.name.localeCompare(b.fn.name))[0].plan,
+    rows=groups.flatMap(g=>g.rows);
+  return withCaptureWorkspace(rows,resources,()=>executeCapturedVersionGraph(program,graph,resources,workspace,cachePlan,rows));
+}
+function executeCapturedVersionGraph(program,graph,resources,workspace,cachePlan,rows){
+  const {snapshot,events,groups,projection}=graph,input=snapshot.input;
   for(const kind of snapshot.format==="safe64"?["safe64"]:[snapshot.format,"safe64"]){
     const format=formats[kind],bytes=input.length*format.bytes;
     if(!Number.isSafeInteger(bytes)||bytes>4294967296)continue;
@@ -810,6 +883,7 @@ function executeVersionGraph(program,graph,resources,workspace){
         exports=workspace.exports(variant.module),signatures=variant.signatures;
       if(kind==="safe64")for(let i=0;i<input.length;i++)initial[i]=input[i];
       else for(let i=0;i<input.length;i++)initial[i]=Number(input[i]);
+      const captures=captureBatch(rows,exports,signatures,input.length,offsets[0]);
       const values=new Map(),materialized=new Map();
       let forkCopies=0,consumers=0,scalarConsumers=0,materializedElements=0,collectionOutputs=0;
       for(const event of events.slice(1)){
@@ -821,7 +895,8 @@ function executeVersionGraph(program,graph,resources,workspace){
           }
           callWords(exports,signatures,event.node.fn.name,input.length,event.node.args,target);
         }else{
-          values.set(event.group,event.group.rows.map(({fn,args})=>{
+          values.set(event.group,event.group.rows.map(row=>{
+            const {fn}=row;
             if(fn.resultType==="ints"){
               let result=materialized.get(event.read);
               if(!result){
@@ -831,7 +906,7 @@ function executeVersionGraph(program,graph,resources,workspace){
               collectionOutputs++;return result;
             }
             scalarConsumers++;
-            const value=callWords(exports,signatures,fn.name,input.length,args,source);
+            const value=callWords(exports,signatures,fn.name,input.length,captures.argumentsFor(row),source);
             return scalarValue(value,fn.resultType,signatures[fn.name]);
           }));
           consumers+=event.group.rows.length;
@@ -839,7 +914,8 @@ function executeVersionGraph(program,graph,resources,workspace){
       }
       return {values,execution:{
         groups:groups.length,backend:"wasm",format:kind,consumers,
-        hostCalls:graph.stages+scalarConsumers,materializedElements,collectionOutputs,
+        hostCalls:graph.stages+scalarConsumers+captures.captureCalls,materializedElements,collectionOutputs,
+        ...(captures.captureUses?{capturedOldScalars:captures.captureCalls,captureUses:captures.captureUses}:{}),
         iterations:String(graph.iterations),estimatedCopiedElements:String(graph.copies),
         cached:variant.cached,compileNs:variant.cached?0:variant.compileNs,compiledBytes:variant.bytes,
         versionGraph:{components:1,stages:graph.stages,avoidedStages:graph.avoidedStages,
@@ -859,6 +935,8 @@ function recordRegion(stats,execution){
   stats.consumers+=execution.consumers;stats.hostCalls+=execution.hostCalls;
   stats.materializedElements+=execution.materializedElements;
   stats.collectionOutputs+=execution.collectionOutputs??0;
+  stats.capturedOldScalars+=execution.capturedOldScalars??0;
+  stats.captureUses+=execution.captureUses??0;
   stats.iterations+=BigInt(execution.iterations);
   stats.copies+=BigInt(execution.estimatedCopiedElements);
   stats.cached&&=execution.cached;
@@ -991,7 +1069,7 @@ export function evaluateNativeOwnedBatch(program,requests,memo,{resources=native
   }
   const values=[],
     stats={groups:0,consumers:0,hostCalls:0,iterations:0n,copies:0n,cached:true,compileNs:0,materializedElements:0,collectionOutputs:0,
-      snapshots:0,peakSnapshotBytes:0,formats:Object.create(null),workspace:workspaceStats(),
+      snapshots:0,peakSnapshotBytes:0,capturedOldScalars:0,captureUses:0,formats:Object.create(null),workspace:workspaceStats(),
       graph:{components:0,stages:0,avoidedStages:0,avoidedIterations:0n,transfers:0,
         forkCopies:0,copiedBytes:0,requiredBytes:0,separateVersionBytes:0,peakLiveBytes:0,verifiedPlacements:0}};
   let rows=[],ordinary=[];
@@ -1016,6 +1094,7 @@ export function evaluateNativeOwnedBatch(program,requests,memo,{resources=native
   const common={groups:stats.groups,producerExecutions:stats.groups,consumers:stats.consumers,
     fallbackRequests:requests.length-stats.consumers,hostCalls:stats.hostCalls,materializedElements:stats.materializedElements,
     collectionOutputs:stats.collectionOutputs,intermediateMaterializedElements:0,
+    ...(stats.captureUses?{capturedOldScalars:stats.capturedOldScalars,captureUses:stats.captureUses}:{}),
     iterations:stats.iterations.toString(),estimatedCopiedElements:stats.copies.toString(),
     cached:stats.cached,compileNs:stats.compileNs,formats:stats.formats,
     snapshots:stats.snapshots,peakSnapshotBytes:stats.peakSnapshotBytes,workspace:stats.workspace,

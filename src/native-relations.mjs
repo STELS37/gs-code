@@ -3,7 +3,14 @@
 // the runtime maintains their exact deltas rather than rerunning queries.
 import {validateNativeExpression,nativeArguments,evaluateNative,parseNativeRelationsSource} from "./native-language.mjs";
 import {nativeScalarTypes,encodeNativeValue} from "./native-values.mjs";
+import {lexicalDocument,lexicalQuery,lexicalKeys,lexicalKey,lexicalFrequency,lexicalFrequencies,lexicalAccepts,lexicalWeights,lexicalRank} from "./native-search.mjs";
+import {nativeSequenceAt,nativeSequenceValues,nativeOrderedSequenceSplice,nativeOrderedSequenceSplices,persistentNativeOrderedSequence,nativeSequenceOrderedBound,nativeOrderedStorageStats} from "./native-persistent-sequence.mjs";
+import {nativeOrderedPageBound} from "./native-ordered-page.mjs";
+import {createNativeRowTable,publishNativeRowTables,nativeRowRootStats} from "./native-row-table.mjs";
+import {createStorageMemory} from "./native-storage-lifetime.mjs";
+import {nativeRelationReduction} from "./native-relation-reduce.mjs";
 import {hashObject} from "./snapshot.mjs";
+import {createNativeRelationEvaluator} from "./native-relation-compute.mjs";
 import {createDataflowQueue} from "./native-dataflow.mjs";
 import {createRelationMemo,wholeRelation} from "./native-relation-residency.mjs";
 import {nativeResourceClient,nativeResources} from "./native-resources.mjs";
@@ -21,20 +28,27 @@ function freeze(o){
   return o;
 }
 const obj=entries=>Object.fromEntries(entries);
-function fieldsOf(fields){
+function fieldsOf(fields,parameters=false){
   if(!Array.isArray(fields))fail("expected fields");
   const seen=new Set();
   return fields.map(f=>{
-    exact(f,["name","type"]);
-    if(!validName(f.name)||!nativeScalarTypes.includes(f.type)||seen.has(f.name))fail("invalid or duplicate field "+f.name);
-    seen.add(f.name);return {name:f.name,type:f.type};
+    const rows=parameters&&f?.type==="rows";
+    exact(f,["name","type"],rows?["fields","key"]:[]);
+    if(!validName(f.name)||!(nativeScalarTypes.includes(f.type)||parameters&&f.type==="ints"||rows)||seen.has(f.name))fail("invalid or duplicate field "+f.name);
+    seen.add(f.name);
+    if(rows){
+      const fields=fieldsOf(f.fields).sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0);
+      if(!fields.length)fail("empty action row input");
+      if(own(f,"key")&&(!Array.isArray(f.key)||!f.key.length||new Set(f.key).size!==f.key.length||
+        f.key.some(k=>!fields.some(field=>field.name===k))))fail("invalid action row input key");
+      return {name:f.name,type:"rows",fields,...(own(f,"key")?{key:f.key.slice()}:{})};
+    }
+    return {name:f.name,type:f.type};
   });
 }
 function keyOf(row,key){return JSON.stringify(key.map(k=>encodeNativeValue(row[k])));}
 const encodeRow=row=>obj(Object.entries(row).map(([k,v])=>[k,encodeNativeValue(v)]));
 const sameRow=(a,b,fields)=>a===b||!!a&&!!b&&fields.every(f=>a[f.name]===b[f.name]);
-const rowEnv=row=>({get:name=>row[name.slice(4)]});
-const evaluate=(expression,row)=>evaluateNative(expression,rowEnv(row));
 const scalarBindings=(fields,prefix="row.")=>new Map(fields.map(f=>[prefix+f.name,f.type]));
 function references(expression,out,prefix="row."){
   if(expression.op==="var"&&expression.name.startsWith(prefix))out.add(expression.name.slice(prefix.length));
@@ -52,7 +66,7 @@ function toRowExpression(e,prefix){
 export function compileNativeRelations(input){
   if(plans.has(input))return input;
   if(typeof input==="string")input=input.trimStart().startsWith("{")?JSON.parse(input):parseNativeRelationsSource(input);
-  exact(input,["relations","views"],["schema","modelHash"]);
+  exact(input,["relations","views"],["schema","modelHash","constraints","operations"]);
   if(input.schema!==undefined&&input.schema!==schema)fail("unknown model schema");
   if(!Array.isArray(input.relations)||!Array.isArray(input.views)||!input.relations.length)fail("expected base relations and views");
   const nodes=new Map(),raw=new Map(),visiting=new Set(),ordered=[];
@@ -105,11 +119,19 @@ export function compileNativeRelations(input){
       const aggregates=view.aggregates.map(a=>{
         if(a?.op==="count"){exact(a,["name","op"]);return {name:a.name,op:a.op};}
         exact(a,["name","op","expression"]);
-        if(a.op!=="sum")fail("unknown aggregate "+a.op);
+        if(!["sum","min","max"].includes(a.op))fail("unknown aggregate "+a.op);
         return {name:a.name,op:a.op,expression:validateNativeExpression(a.expression,env,"int")};
       });
       const fields=fieldsOf([...by.map(({name,type})=>({name,type})),...aggregates.map(a=>({name:a.name,type:"int"}))]);
-      node={kind:view.kind,name,source:left.name,key:by.map(f=>f.name),fields,where,by,aggregates};
+      // Min and max of the same expression share one exact ordered
+      // multiplicity state. It is execution metadata, not model identity.
+      const extrema=[],slots=new Map(),extremumSlots=aggregates.map(a=>{
+        if(a.op!=="min"&&a.op!=="max")return -1;
+        const identity=hashObject(a.expression);
+        if(!slots.has(identity)){slots.set(identity,extrema.length);extrema.push(a.expression);}
+        return slots.get(identity);
+      });
+      node={kind:view.kind,name,source:left.name,key:by.map(f=>f.name),fields,where,by,aggregates,extrema,extremumSlots};
     }else{
       exact(view,["kind","name","left","right","on","fields"],["where"]);
       if(!Array.isArray(view.on)||!view.on.length)fail("expected join equalities");
@@ -146,6 +168,270 @@ export function compileNativeRelations(input){
     {kind:n.kind,name:n.name,source:n.source,where:n.where,fields:n.selected}:n.kind==="join"?
     {kind:n.kind,name:n.name,left:n.left,right:n.right,on:n.on,where:n.where,fields:n.selected}:
     {kind:n.kind,name:n.name,source:n.source,where:n.where,by:n.by,aggregates:n.aggregates})};
+  // Integrity constraints are part of the canonical model, not callbacks
+  // supplied by individual clients. A reference targets a complete base key;
+  // the normalized column order shares ordinary join/index access paths.
+  if(input.constraints!==undefined&&!Array.isArray(input.constraints))fail("expected relation constraints");
+  const constraints=[],constraintKeys=new Set();
+  for(const constraint of input.constraints??[]){
+    let normalized;
+    if(constraint?.kind==="empty"){
+      exact(constraint,["kind","relation"]);
+      if(!nodes.has(constraint.relation))fail("unknown assertion relation "+constraint.relation);
+      normalized={kind:"empty",relation:constraint.relation};
+    }else if(constraint?.kind==="reference"){
+      exact(constraint,["kind","source","fields","target","key"]);
+      const source=nodes.get(constraint.source),target=nodes.get(constraint.target);
+      if(source?.kind!=="base"||target?.kind!=="base")fail("reference requires base relations");
+      const {fields,key}=constraint;
+      if(!Array.isArray(fields)||!Array.isArray(key)||fields.length!==target.key.length||
+        key.length!==target.key.length||new Set(key).size!==key.length||
+        !target.key.every(k=>key.includes(k))||new Set(fields).size!==fields.length)
+        fail("reference requires the complete target key");
+      const columns=target.key.map(k=>fields[key.indexOf(k)]);
+      for(let i=0;i<columns.length;i++){
+        const field=source.fields.find(f=>f.name===columns[i]);
+        const targetField=target.fields.find(f=>f.name===target.key[i]);
+        if(!field||field.type!==targetField.type)fail("incompatible reference field "+columns[i]);
+      }
+      normalized={kind:"reference",source:source.name,fields:columns,target:target.name,key:target.key.slice()};
+    }else fail("unknown relation constraint");
+    const identity=hashObject(normalized);
+    if(constraintKeys.has(identity))fail("duplicate relation constraint");
+    constraintKeys.add(identity);constraints.push(normalized);
+  }
+  constraints.sort((a,b)=>{const x=hashObject(a),y=hashObject(b);return x<y?-1:x>y?1:0;});
+  // Existing unconstrained model identities and journal compatibility survive.
+  if(constraints.length)body.constraints=constraints;
+  if(input.operations!==undefined&&!Array.isArray(input.operations))fail("expected relation operations");
+  const operations=new Map(),operationSources=new Map(),compilingOperations=new Set();
+  for(const operation of input.operations??[]){
+    exact(operation,["name","parameters","steps"]);
+    if(!validName(operation.name)||operationSources.has(operation.name))fail("invalid or duplicate action "+operation.name);
+    operationSources.set(operation.name,operation);
+  }
+  function compileOperation(name){
+    if(operations.has(name))return operations.get(name);
+    const operation=operationSources.get(name);
+    if(!operation)fail("unknown observed action "+name);
+    if(compilingOperations.has(name))fail("cyclic action observation "+name);
+    compilingOperations.add(name);
+    const parameters=fieldsOf(operation.parameters,true),env=scalarBindings(parameters.filter(p=>p.type!=="rows"),"arg."),aliases=new Map(),steps=[];
+    const rowInputs=new Map(parameters.filter(p=>p.type==="rows").map(p=>[p.name,p.fields]));
+    for(const name of rowInputs.keys())env.set("arg."+name+".count","int");
+    if(!Array.isArray(operation.steps)||!operation.steps.length||operation.steps.at(-1)?.kind!=="return")
+      fail("action must end with a return");
+    function bind(items,fields,complete,conditional=false,collection=false){
+      if(!Array.isArray(items))fail("expected action bindings");
+      const names=new Set(),values=[];
+      for(const item of items){
+        exact(item,["name","expression"],[...(conditional?["when"]:[]),...(collection?["many"]:[])]);
+        if(!validName(item.name)||names.has(item.name))fail("invalid or duplicate action binding "+item.name);
+        const target=fields?.find(f=>f.name===item.name);
+        if(fields&&!target)fail("unknown action binding "+item.name);
+        const many=own(item,"many");
+        if(many&&(item.many!==true||target?.type!=="int"))fail("collection partition requires integer column");
+        const expression=validateNativeExpression(item.expression,env,many?"ints":target?.type);
+        if(!nativeScalarTypes.includes(expression.type)&&!((many||fields===undefined||target?.type==="ints")&&expression.type==="ints"))fail("invalid action binding type");
+        const when=own(item,"when")?validateNativeExpression(item.when,env,"bool"):undefined;
+        names.add(item.name);values.push({name:item.name,expression,...(many?{many:true}:{}),...(when?{when}:{})});
+      }
+      if(complete&&names.size!==fields.length)fail("action read requires complete key");
+      return fields?fields.filter(f=>names.has(f.name)).map(f=>values.find(v=>v.name===f.name)):values.sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0);
+    }
+    function declareRead(alias,node){
+      if(!node||!validName(alias)||["arg","present","local"].includes(alias)||aliases.has(alias))
+        fail("invalid action read "+alias);
+      aliases.set(alias,node);
+      env.set("present."+alias,"bool");
+      for(const f of node.fields)env.set(alias+"."+f.name,f.type);
+    }
+    function compileRead(step,allowAfter=true){
+      exact(step,["kind","alias","relation","key"],allowAfter?["after"]:[]);
+      if(own(step,"after")&&step.after!==true)fail("invalid post-state read");
+      const node=nodes.get(step.relation);
+      if(!node)fail("unknown action read relation "+step.relation);
+      const key=bind(step.key,node.key.map(k=>node.fields.find(f=>f.name===k)),true);
+      declareRead(step.alias,node);
+      return {kind:"read",alias:step.alias,relation:node.name,key,...(step.after?{after:true}:{})};
+    }
+    function compileObserve(step){
+      exact(step,["kind","alias","action","args"],["when"]);
+      const callee=compileOperation(step.action);
+      if(callee.parameters.some(p=>p.type==="rows")||
+        callee.steps.some(s=>s.kind==="set"||s.kind==="delete"||s.kind==="each"||s.after))
+        fail("observed action must be read-only with scalar or integer sequence arguments");
+      const args=bind(step.args,callee.parameters,true);
+      const when=step.when===undefined?undefined:validateNativeExpression(step.when,env,"bool");
+      const fields=callee.steps.at(-1).fields.map(f=>({name:f.name,type:f.expression.type}));
+      declareRead(step.alias,{kind:"observation",fields});
+      return {kind:"observe",alias:step.alias,action:step.action,args,...(when?{when}:{})};
+    }
+    function compileLet(step){
+      exact(step,["kind","name","expression"]);
+      if(!validName(step.name)||env.has("local."+step.name))fail("invalid or duplicate action local "+step.name);
+      const expression=validateNativeExpression(step.expression,env);
+      if(!nativeScalarTypes.includes(expression.type)&&expression.type!=="ints")fail("invalid action local type");
+      env.set("local."+step.name,expression.type);
+      return {kind:"let",name:step.name,expression};
+    }
+    function compileRequirement(step){
+      exact(step,["kind","expression"],["code","message"]);
+      if(own(step,"code")===own(step,"message"))fail("invalid action rejection");
+      if(own(step,"code")&&(typeof step.code!=="string"||!step.code))fail("invalid action rejection");
+      return {kind:"require",expression:validateNativeExpression(step.expression,env,"bool"),
+        ...(own(step,"code")?{code:step.code}:{message:validateNativeExpression(step.message,env,"text")})};
+    }
+    function compileMutation(step){
+      const write=step.kind==="set";
+      exact(step,write?["kind","alias","fields"]:["kind","alias"],["when"]);
+      const node=aliases.get(step.alias);
+      if(node?.kind!=="base")fail("action mutation requires base read");
+      const fields=write?bind(step.fields,node.fields.filter(f=>!node.key.includes(f.name)),false):undefined;
+      if(write&&!fields.length&&node.fields.length!==node.key.length)fail("empty action set");
+      return {kind:step.kind,alias:step.alias,...(write?{fields}:{}),
+        ...(step.when!==undefined?{when:validateNativeExpression(step.when,env,"bool")}:{})};
+    }
+    function compileEach(step){
+      const fromRows=own(step,"input");
+      exact(step,["kind","name",fromRows?"input":"values","steps"],fromRows?["indexed","when"]:["distinct","excluded","indexed","when"]);
+      if(!validName(step.name)||env.has("local."+step.name)||!Array.isArray(step.steps)||!step.steps.length||
+        own(step,"distinct")&&step.distinct!==true)fail("invalid mutation comprehension");
+      if(fromRows&&!rowInputs.has(step.input))fail("unknown action row input "+step.input);
+      const values=fromRows?undefined:validateNativeExpression(step.values,env,"ints");
+      const excluded=step.excluded===undefined?undefined:validateNativeExpression(step.excluded,env,"ints");
+      const when=step.when===undefined?undefined:validateNativeExpression(step.when,env,"bool");
+      const priorEnv=new Map(env),priorAliases=new Map(aliases);
+      const itemType=fromRows?"record("+rowInputs.get(step.input).map(f=>f.name+":"+f.type).join(",")+")":"int";
+      env.set("local."+step.name,itemType);
+      if(own(step,"indexed")){
+        if(!validName(step.indexed)||env.has("local."+step.indexed))fail("invalid action collection index");
+        env.set("local."+step.indexed,"int");
+      }
+      const steps=step.steps.map(s=>{
+        if(s?.kind==="read")return compileRead(s,false);
+        if(s?.kind==="observe")return compileObserve(s);
+        if(s?.kind==="let")return compileLet(s);
+        if(s?.kind==="require")return compileRequirement(s);
+        if(s?.kind==="set"||s?.kind==="delete")return compileMutation(s);
+        if(s?.kind==="each")return compileEach(s);
+        fail("invalid mutation comprehension step");
+      });
+      env.clear();for(const pair of priorEnv)env.set(...pair);
+      aliases.clear();for(const pair of priorAliases)aliases.set(...pair);
+      return {kind:"each",name:step.name,...(fromRows?{input:step.input}:{values}),steps,...(step.distinct?{distinct:true}:{}),...(excluded?{excluded}:{}),...(step.indexed?{indexed:step.indexed}:{}),...(when?{when}:{})};
+    }
+    function compileCollect(step){
+      exact(step,["kind","name","alias","relation","by","observations","where","expression"],["descending","lower","upper","limit","alternatives","order","matches","search"]);
+      if(!validName(step.name)||env.has("local."+step.name)||!Array.isArray(step.observations))fail("invalid action collection");
+      const node=nodes.get(step.relation);
+      if(!node)fail("unknown action collection relation "+step.relation);
+      if(own(step,"alternatives")&&!Array.isArray(step.alternatives))fail("invalid collection alternatives");
+      const partitions=[step.by,...(step.alternatives??[])].map(p=>bind(p,node.fields,false,true,true));
+      // A collection is a set union of source rows. Canonicalize the
+      // alternatives independently of declaration order or repetition.
+      const unique=new Map(partitions.map(p=>[hashObject(p),p]));
+      const [by,...alternatives]=[...unique.keys()].sort().map(k=>unique.get(k));
+      const options=obj(["descending","lower","upper","limit"].filter(k=>own(step,k)).map(k=>[k,validateNativeExpression(step[k],env,k==="descending"?"bool":"int")]));
+      const priorEnv=new Map(env),priorAliases=new Map(aliases);
+      declareRead(step.alias,node);
+      const observations=step.observations.map(s=>{
+        if(s?.kind==="read")return compileRead(s,false);
+        if(s?.kind==="observe")return compileObserve(s);
+        if(s?.kind==="let")return compileLet(s);
+        fail("action collection observation must be read, observe or let");
+      });
+      const where=validateNativeExpression(step.where,env,"bool"),expression=validateNativeExpression(step.expression,env,"int");
+      let matches;
+      if(own(step,"matches")){
+        if(!Array.isArray(step.matches)||!step.matches.length)fail("invalid collection match");
+        const rowScope=scalarBindings(node.fields,step.alias+".");
+        const canonical=items=>[...new Map(items.map(x=>[hashObject(x),x])).entries()].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([,x])=>x);
+        matches=canonical(step.matches.map(item=>{
+          exact(item,["sources","needle"],["folded"]);
+          if(!Array.isArray(item.sources)||!item.sources.length||own(item,"folded")&&item.folded!==true)fail("invalid collection match");
+          return {sources:canonical(item.sources.map(e=>validateNativeExpression(e,rowScope,"text"))),
+            needle:validateNativeExpression(item.needle,priorEnv,"text"),...(item.folded?{folded:true}:{})};
+        }));
+      }
+      let search;
+      if(own(step,"search")){
+        const spec=step.search;
+        exact(spec,["body","names","query"],["mode"]);
+        const rowScope=scalarBindings(node.fields,step.alias+".");
+        search={body:validateNativeExpression(spec.body,rowScope,"text"),names:validateNativeExpression(spec.names,rowScope,"text"),
+          query:validateNativeExpression(spec.query,priorEnv,"text"),
+          ...(own(spec,"mode")?{mode:validateNativeExpression(spec.mode,priorEnv,"text")}:{})};
+      }
+      let order;
+      if(own(step,"order")){
+        if(!Array.isArray(step.order)||!step.order.length)fail("invalid collection ordering");
+        order=step.order.map(item=>{
+          exact(item,["expression","direction"]);
+          const expression=validateNativeExpression(item.expression,env);
+          if(!nativeScalarTypes.includes(expression.type)||!["asc","desc"].includes(item.direction))fail("invalid collection ordering");
+          return {expression,direction:item.direction};
+        });
+      }
+      env.clear();for(const pair of priorEnv)env.set(...pair);
+      aliases.clear();for(const pair of priorAliases)aliases.set(...pair);
+      env.set("local."+step.name,"ints");
+      return {kind:"collect",name:step.name,alias:step.alias,relation:node.name,by,observations,where,expression,
+        ...(matches?{matches}:{}),...(search?{search}:{}),...(alternatives.length?{alternatives}:{}),...(order?{order}:{}),...options};
+    }
+    let postPhase=false;
+    for(const [index,step] of operation.steps.entries()){
+      if(step?.kind==="read"){
+        if(step.after)postPhase=true;
+        else if(postPhase)fail("pre-state read after post-state phase");
+        steps.push(compileRead(step));
+      }else if(step?.kind==="observe"){
+        steps.push(compileObserve(step));
+      }else if(step?.kind==="let"){
+        steps.push(compileLet(step));
+      }else if(step?.kind==="each"){
+        if(postPhase)fail("mutation comprehension after post-state read");
+        steps.push(compileEach(step));
+      }else if(step?.kind==="collect"){
+        steps.push(compileCollect(step));
+      }else if(step?.kind==="choose"){
+        exact(step,["kind","alias","relation","by","observations","where","order"]);
+        const node=nodes.get(step.relation);
+        if(!node)fail("unknown action choice relation "+step.relation);
+        const by=bind(step.by,node.fields,false,true);
+        declareRead(step.alias,node);
+        if(!Array.isArray(step.observations)||!Array.isArray(step.order))fail("invalid action choice");
+        const observations=step.observations.map(observation=>{
+          if(observation?.kind==="read")return compileRead(observation,false);
+          if(observation?.kind==="observe")return compileObserve(observation);
+          if(observation?.kind==="let")return compileLet(observation);
+          fail("action choice observation must be read, observe or let");
+        });
+        const where=validateNativeExpression(step.where,env,"bool");
+        const order=step.order.map(item=>{
+          exact(item,["expression","direction"]);
+          const expression=validateNativeExpression(item.expression,env);
+          if(!nativeScalarTypes.includes(expression.type)||!["asc","desc"].includes(item.direction))
+            fail("invalid action choice ordering");
+          return {expression,direction:item.direction};
+        });
+        steps.push({kind:"choose",alias:step.alias,relation:node.name,by,observations,where,order});
+      }else if(step?.kind==="require"){
+        steps.push(compileRequirement(step));
+      }else if(step?.kind==="set"||step?.kind==="delete"){
+        if(postPhase)fail("mutation after post-state read");
+        steps.push(compileMutation(step));
+      }else if(step?.kind==="return"){
+        exact(step,["kind","fields"]);
+        if(index!==operation.steps.length-1)fail("action return must be final");
+        steps.push({kind:"return",fields:bind(step.fields,undefined,false)});
+      }else fail("unknown relation action step");
+    }
+    const compiled={name:operation.name,parameters,steps};
+    operations.set(operation.name,compiled);compilingOperations.delete(name);return compiled;
+  }
+  for(const name of operationSources.keys())compileOperation(name);
+  if(operations.size)body.operations=[...operations.values()].sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0);
   const modelHash=hashObject(body);
   if(input.modelHash!==undefined&&input.modelHash!==modelHash)fail("model fingerprint mismatch");
   const model=freeze({...body,modelHash});
@@ -155,15 +441,21 @@ export function compileNativeRelations(input){
     consumers.get(source).push(node.name);
   }
   for(const node of nodes.values())freeze(node);
-  plans.set(model,{nodes,ordered,consumers,rank});return model;
+  plans.set(model,{nodes,ordered,consumers,rank,operations});return model;
 }
 
-export function createNativeRelations(input,{initial={},initialRevision=0,residency={},resources=nativeResources}={}){
-  const model=compileNativeRelations(input),{nodes,ordered,consumers,rank}=plans.get(model);
+export function createNativeRelations(input,{initial={},initialRevision=0,residency={},resources=nativeResources,computation="exact"}={}){
+  const model=compileNativeRelations(input),{nodes,ordered,consumers,rank,operations}=plans.get(model);
+  if(!["exact","machine"].includes(computation))fail("unknown computation projection");
+  const physical=computation==="machine"?createNativeRelationEvaluator(model):undefined;
+  const compute=(e,env)=>physical?physical.evaluate(e,env):evaluateNative(e,env);
+  const evaluate=(expression,row)=>compute(expression,{get:name=>row[name.slice(4)],has:name=>own(row,name.slice(4))});
+  const assertions=(model.constraints??[]).filter(c=>c.kind==="empty");
+  const referencePlans=[];
   if(!initial||typeof initial!=="object"||Array.isArray(initial))fail("expected initial relation data");
   // Each entry is {row, members?}. Group multiplicity is internal even
   // when a count is not selected. It must survive zero-sum changes.
-  const tables=new Map(),active=new Set(),indexes=new Map(),indexesBySource=new Map(),accesses=new Map(),joinIndexes=new Map(),groupAccesses=new WeakMap(),sideAccesses=new WeakMap();
+  const tables=new Map(),active=new Set(),indexes=new Map(),indexesBySource=new Map(),accesses=new Map(),joinIndexes=new Map(),groupAccesses=new WeakMap(),sideAccesses=new WeakMap(),primaryMemory=createStorageMemory();
   if(!residency||typeof residency!=="object"||Array.isArray(residency))fail("invalid residency options");
   const incremental=residency.incremental??true,adaptive=residency.adaptive??true,deltaBudget=residency.deltaWork??20000;
   const memo=createRelationMemo(residency.pointMemo,{adaptive});
@@ -193,6 +485,8 @@ export function createNativeRelations(input,{initial={},initialRevision=0,reside
     const set=indexesBySource.get(index.source);set.delete(index);
     if(!set.size)indexesBySource.delete(index.source);
     index.buckets=undefined;index.entries=0;index.bytes=0;
+    index.coveredKey=undefined;index.coveredGram=undefined;
+    index.lexicalCoverage=undefined;index.lexicalStats=undefined;
     if(expired)indexExpirations++;else indexEvictions++;
   }
   function trimIndexes(){
@@ -215,7 +509,7 @@ export function createNativeRelations(input,{initial={},initialRevision=0,reside
   function resourceOperation(run){
     return pointResource.run(()=>indexResource.run(()=>{
       try{return run();}
-      finally{pointResource.update(memo.estimatedBytes());indexResource.update(demandBytes);}
+      finally{trimIndexes();pointResource.update(memo.estimatedBytes());indexResource.update(demandBytes);}
     }));
   }
   if(!Number.isSafeInteger(initialRevision)||initialRevision<0)fail("invalid initial revision");
@@ -228,38 +522,119 @@ export function createNativeRelations(input,{initial={},initialRevision=0,reside
     return keyOf(obj(nativeArguments({parameters:node.key.map(k=>node.fields.find(f=>f.name===k))},raw)),node.key);
   }
   for(const {name} of model.relations){
-    const node=nodeFor(name),table=new Map(),rows=own(initial,name)?initial[name]:[];
+    const node=nodeFor(name),rows=own(initial,name)?initial[name]:[];
     if(!Array.isArray(rows))fail("expected initial rows for "+name);
-    for(const raw of rows){
-      const row=typedRow(node,raw),key=keyOf(row,node.key);
-      if(table.has(key))fail("duplicate initial key in "+name);
-      table.set(key,{row});
+    function* entries(){
+      for(const raw of rows){
+        const row=typedRow(node,raw);
+        yield [keyOf(row,node.key),{row}];
+      }
     }
-    tables.set(name,table);
+    tables.set(name,createNativeRowTable(node.fields,entries(),{
+      mode:residency.primaryStorage??"auto",expectedRows:rows.length,name,key:node.key,memory:primaryMemory}));
   }
   for(const name of Object.keys(initial))if(nodeFor(name).kind!=="base")fail("initial data must target base relations");
   const project=(node,row)=>row&&evaluate(node.where,row)?{row:obj([
     ...node.key.map(k=>[k,row[k]]),...node.selected.map(f=>[f.name,evaluate(f.expression,row)])])}:null;
   const groupKey=(node,row)=>obj(node.by.map(f=>[f.name,evaluate(f.expression,row)]));
   function zeroGroup(node,key){return {row:obj([...Object.entries(key),...node.aggregates.map(a=>[a.name,0n])]),members:0n};}
+  const emptyExtremum=Object.freeze([]);
+  const pageBound=computation==="machine"?nativeOrderedPageBound:undefined;
+  const boundOrdered=(values,value,stride=1,upper=false)=>nativeSequenceOrderedBound(values,value,{stride,upper,pageBound});
+  function changeExtremum(previous,value,sign){
+    // Ordered value/count pairs reuse GS's existing immutable block
+    // sequence. Updates share unchanged blocks and cannot corrupt the
+    // committed group during preview or failed durable publication.
+    let values=previous?.values??emptyExtremum;
+    const at=boundOrdered(values,value,2),found=nativeSequenceAt(values,at)===value;
+    const prior=found?nativeSequenceAt(values,at+1):0n,next=prior+sign;
+    if(next<0n)throw new Error("Negative extremum multiplicity");
+    if(!next)values=nativeOrderedSequenceSplice(values,at,2,[]);
+    else if(found)values=nativeOrderedSequenceSplice(values,at+1,1,[next]);
+    else values=nativeOrderedSequenceSplice(values,at,0,[value,next]);
+    return {values,bytes:nativeOrderedStorageStats(values).estimatedBytes};
+  }
   function contribute(node,row,sign,get,set){
     if(!row||!evaluate(node.where,row))return false;
     const key=groupKey(node,row),id=keyOf(key,node.key),old=get(id)??zeroGroup(node,key);
     const members=old.members+sign;
     if(members<0n)throw new Error("Negative relation multiplicity");
-    if(members===0n&&node.key.length){set(id,null);return true;}
-    const fields=node.aggregates.map(a=>[a.name,old.row[a.name]+sign*(a.op==="count"?1n:evaluate(a.expression,row))]);
-    set(id,{row:obj([...Object.entries(key),...fields]),members});return true;
+    // An extremum has no scalar identity on an empty set. A group with
+    // extrema is absent when empty, including a keyless global group.
+    if(members===0n&&(node.key.length||node.extrema.length)){set(id,null);return true;}
+    const extrema=node.extrema.map((e,i)=>changeExtremum(old.extrema?.[i],evaluate(e,row),sign));
+    const fields=node.aggregates.map((a,i)=>{
+      const slot=node.extremumSlots[i];
+      if(slot<0)return [a.name,old.row[a.name]+sign*(a.op==="count"?1n:evaluate(a.expression,row))];
+      const values=extrema[slot].values;
+      return [a.name,nativeSequenceAt(values,a.op==="min"?0:values.length-2)];
+    });
+    set(id,{row:obj([...Object.entries(key),...fields]),members,
+      ...(extrema.length?{extrema,extremaBytes:extrema.reduce((n,e)=>n+e.bytes+128,0)}:{})});return true;
   }
   const expressionKey=(expressions,row)=>JSON.stringify(expressions.map(e=>encodeNativeValue(evaluate(e,row))));
   const indexKey=(index,row)=>index.columns?keyOf(row,index.columns):expressionKey(index.expressions,row);
+  // Literal search semantics are exact UTF-16 substring matching. Folded
+  // mode uses NFC + default Unicode lowercasing, not locale-specific or
+  // morphological equivalence. Trigrams are only a necessary condition.
+  const normalizeMatch=(text,folded)=>folded?text.normalize("NFC").toLowerCase().normalize("NFC"):text;
+  function gramKeys(text){
+    const keys=new Set();
+    for(let i=0;i+3<=text.length;i++)keys.add(JSON.stringify([text.slice(i,i+3)]));
+    return keys;
+  }
+  function analyzeLexical(index,row){
+    return lexicalDocument(evaluate(index.expressions[0],row),evaluate(index.expressions[1],row));
+  }
+  function indexKeys(index,row){
+    if(!index.grams)return [indexKey(index,row)];
+    if(index.grams==="lexical")return lexicalKeys(analyzeLexical(index,row),index.lexicalCoverage);
+    if(index.coveredKey!==undefined)return new Set(index.expressions.some(e=>normalizeMatch(evaluate(e,row),index.grams==="folded").includes(index.coveredGram))?[index.coveredKey]:[]);
+    const keys=new Set();
+    for(const e of index.expressions)
+      for(const key of gramKeys(normalizeMatch(evaluate(e,row),index.grams==="folded")))keys.add(key);
+    return keys;
+  }
   // A singleton bucket is its row key, not a separately allocated Set.
   // Promote only when actual multiplicity requires it, and demote again
   // after deletions. Both states implement exactly the same membership.
-  const bucketHas=(bucket,key)=>typeof bucket==="string"?bucket===key:bucket?.has(key)??false;
+  // One secondary membership representation supplies both equality
+  // lookup and ordered endpoints; there is no second aggregate cache.
+  const scalarId=key=>BigInt(JSON.parse(key)[0]);
+  const scalarKey=value=>JSON.stringify([value.toString()]);
+  const orderedPosition=(values,value,upper=false)=>boundOrdered(values,value,1,upper);
+  const orderedBucket=values=>({ordered:true,values,size:values.length});
+  const orderedBytes=(key,bucket)=>!bucket?0:typeof bucket==="string"?membershipBytes(key,bucket):
+    64+2*key.length+nativeOrderedStorageStats(bucket.values).estimatedBytes;
+  function bucketHas(bucket,key){
+    if(typeof bucket==="string")return bucket===key;
+    if(!bucket)return false;
+    if(!bucket.ordered)return bucket.has(key);
+    const value=scalarId(key),i=orderedPosition(bucket.values,value);
+    return nativeSequenceAt(bucket.values,i)===value;
+  }
   function* bucketKeys(bucket){
     if(typeof bucket==="string")yield bucket;
+    else if(bucket?.ordered)for(const value of bucket.values)yield scalarKey(value);
     else if(bucket)yield* bucket;
+  }
+  function orderedChanges(bucket,changes){
+    const values=!bucket?emptyExtremum:typeof bucket==="string"?Object.freeze([scalarId(bucket)]):bucket.values;
+    const sorted=[...changes].map(([key,present])=>[scalarId(key),present]).sort(([a],[b])=>a<b?-1:a>b?1:0);
+    const edits=[];
+    for(const [value,present] of sorted){
+      const at=orderedPosition(values,value),found=nativeSequenceAt(values,at)===value;
+      if(found===present)continue;
+      const last=edits.at(-1);
+      // All offsets name the same committed root. Several inserted
+      // keys can precede one removed key at the same original ordinal.
+      if(last?.at===at){
+        if(present)last.insert.push(value);else last.remove=1;
+      }else edits.push({at,remove:found?1:0,insert:present?[value]:[]});
+    }
+    if(!edits.length)return bucket;
+    const next=nativeOrderedSequenceSplices(values,edits);
+    return next.length===0?undefined:next.length===1?scalarKey(nativeSequenceAt(next,0)):orderedBucket(next);
   }
   function addBucket(buckets,id,key){
     const old=buckets.get(id);
@@ -279,13 +654,14 @@ export function createNativeRelations(input,{initial={},initialRevision=0,reside
   // A primary table is already an exact index. Reuse it even when the join
   // lists the key columns in another order. Only non-key access paths need
   // an additional bucket structure.
-  function accessFor(source,expressions){
-    const id=hashObject([source,expressions]);
+  function accessFor(source,expressions,grams){
+    const id=hashObject(grams?[source,expressions,{grams}]:[source,expressions]);
     if(accesses.has(id))return accesses.get(id);
     const node=nodeFor(source),columns=expressions.map(e=>e.op==="var"?e.name.slice(4):undefined);
-    const primary=columns.length===node.key.length&&node.key.every(k=>columns.includes(k));
+    const primary=!grams&&columns.length===node.key.length&&node.key.every(k=>columns.includes(k));
     const permutation=primary?node.key.map(k=>columns.indexOf(k)):undefined;
-    const access={id,source,expressions,primary,permutation,
+    const access={id,source,expressions,primary,permutation,...(grams?{grams}:{}),
+      expressionIds:expressions.map(e=>hashObject(e)),
       columns:columns.every(c=>c!==undefined)?columns:undefined,
       reads:[...new Set(expressions.flatMap(e=>[...references(e,new Set())]))],
       identity:primary&&permutation.every((n,i)=>n===i)};
@@ -307,18 +683,167 @@ export function createNativeRelations(input,{initial={},initialRevision=0,reside
     if(!groupAccesses.has(node))groupAccesses.set(node,accessFor(node.source,node.by.map(f=>f.expression)));
     return groupAccesses.get(node);
   }
-  function ensureIndex(side,pin=false){
-    const index=accessForSide(side);
+  // Select representation from the model, independently of read order.
+  const endpointGroups=new Map();
+  for(const node of ordered){
+    if(node.kind!=="group"||!node.key.length||!node.extrema.length||
+      node.where.op!=="literal"||node.where.value!==true)continue;
+    const source=nodeFor(node.source);
+    if(source.kind!=="base"||source.key.length!==1||source.fields.find(f=>f.name===source.key[0]).type!=="int")continue;
+    if(!node.aggregates.every(a=>a.op==="count"||
+      (a.op==="min"||a.op==="max")&&a.expression.op==="var"&&a.expression.name==="row."+source.key[0]))continue;
+    const access=accessForGroup(node);
+    if(!access.primary){access.ordered=true;endpointGroups.set(node.name,access);}
+  }
+  function orderBuckets(buckets){
+    for(const [key,bucket] of buckets){
+      if(typeof bucket==="string"||bucket.ordered)continue;
+      const values=[...bucket].map(scalarId).sort((a,b)=>a<b?-1:a>b?1:0);
+      buckets.set(key,orderedBucket(persistentNativeOrderedSequence(values)));
+    }
+  }
+  // Ordered access is also discovered from a typed collection demand.
+  // Upgrade a resident equality index in place, preserving its identity
+  // and accounting rather than allocating a second physical index.
+  function prepareOrderedAccess(access,candidate){
+    if(access.primary||access.grams)return false;
+    const node=nodeFor(access.source);
+    if(node.kind!=="base"||node.key.length!==1||node.fields.find(f=>f.name===node.key[0]).type!=="int")return false;
+    if(candidate)return !!access.ordered&&indexes.has(access.id);
+    if(!access.ordered){
+      const index=indexes.get(access.id);
+      if(index){
+        const ordered=new Map(index.buckets);
+        orderBuckets(ordered);
+        const bytes=[...ordered].reduce((n,[key,bucket])=>n+orderedBytes(key,bucket),0);
+        if(!index.pinned)demandBytes+=bytes-index.bytes;
+        index.buckets=ordered;index.bytes=bytes;
+      }
+      access.ordered=true;
+    }
+    return true;
+  }
+  const projectedEntries=(table,names)=>table.projectedEntries?.(names)??table;
+  const projectedGet=(table,key,names)=>names&&table.getProjected?table.getProjected(key,names):table.get(key);
+  function ensureIndex(side,pin=false,work){
+    const index=accesses.get(side.id)===side?side:accessForSide(side);
     if(index.primary)return index;
     if(indexes.has(index.id)){touchIndex(index,pin);return index;}
-    const table=materialize(index.source),buckets=new Map();let bytes=0;
-    for(const [key,entry] of table){
-      const bucket=indexKey(index,entry.row);
-      addBucket(buckets,bucket,key);bytes+=membershipBytes(bucket,key);
+    if(index.grams&&index.oversizeRevision===revision)return;
+    const table=materialize(index.source),buckets=new Map();let bytes=0,entries=0;
+    const lexical=index.grams==="lexical"?{count:0,length:0}:undefined;
+    const direct=!index.grams&&index.columns&&table.packed&&table.keyEntries;
+    const entriesSource=direct?table.keyEntries(index.columns):projectedEntries(table,index.reads);
+    for(const [key,entry] of entriesSource){
+      if(work)work.indexedRows++;
+      let keys;
+      if(direct)keys=[entry];
+      else if(lexical){
+        const doc=analyzeLexical(index,entry.row);lexical.count++;lexical.length+=doc.length;keys=lexicalKeys(doc);
+      }else keys=indexKeys(index,entry.row);
+      for(const bucket of keys){
+        if(index.grams&&entries>=maxDemandIndexEntries){
+          // No oversized search index is admitted. The exact scan remains
+          // available; repeated reads of this revision need not retry it.
+          index.oversizeRevision=revision;index.overflowRows=table.size;
+          if(work)work.postingBuildAborts=(work.postingBuildAborts??0)+1;
+          return;
+        }
+        addBucket(buckets,bucket,key);bytes+=membershipBytes(bucket,key);entries++;
+      }
     }
-    index.buckets=buckets;index.entries=table.size;index.bytes=bytes;indexes.set(index.id,index);touchIndex(index,pin);
+    if(index.ordered){
+      orderBuckets(buckets);
+      bytes=0;for(const [key,bucket] of buckets)bytes+=orderedBytes(key,bucket);
+    }
+    index.buckets=buckets;index.entries=entries;index.bytes=bytes;
+    if(lexical){index.lexicalStats=lexical;index.bytes+=64;}
+    indexes.set(index.id,index);touchIndex(index,pin);
     if(!indexesBySource.has(index.source))indexesBySource.set(index.source,new Set());
     indexesBySource.get(index.source).add(index);
+    return index;
+  }
+  // If the whole corpus does not fit, retain one demanded posting
+  // under the SAME access identity. Uncovered keys are unknown, never
+  // empty. Replacement is local until its exact membership is complete.
+  function ensurePosting(index,keys,work){
+    const resident=indexes.has(index.id);
+    if(resident&&(index.coveredKey===undefined||keys.has(index.coveredKey))){
+      touchIndex(index);return index;
+    }
+    const table=tables.get(index.source);
+    if(!resident&&(index.overflowRows===undefined||table.size<index.overflowRows/2)){
+      work.indexBuilds++;
+      const full=ensureIndex(index,false,work);
+      if(full)return full;
+    }
+    if(maxDemandIndexEntries===0)return;
+    const requested=[...keys].sort(),sampled=[];
+    const stride=Math.max(1,Math.ceil(requested.length/16));
+    for(let i=0;i<requested.length;i+=stride)sampled.push({key:requested[i],gram:JSON.parse(requested[i])[0],count:0});
+    let sampledRows=0;
+    const texts=row=>index.expressions.map(e=>normalizeMatch(evaluate(e,row),index.grams==="folded"));
+    if(sampled.length>1)for(const [,entry] of projectedEntries(table,index.reads)){
+      const values=texts(entry.row);
+      for(const item of sampled)if(values.some(v=>v.includes(item.gram)))item.count++;
+      if(++sampledRows===64)break;
+    }
+    work.postingSampleRows=(work.postingSampleRows??0)+sampledRows;
+    const best=sampled.reduce((a,b)=>a.count<=b.count?a:b);
+    if(index.failedPosting?.key===best.key&&index.failedPosting.revision===revision)return;
+    const buckets=new Map();let entries=0,bytes=membershipBytes(best.key,"");
+    work.indexBuilds++;
+    for(const [id,entry] of projectedEntries(table,index.reads)){
+      work.indexedRows++;
+      if(!texts(entry.row).some(v=>v.includes(best.gram)))continue;
+      if(entries>=maxDemandIndexEntries){
+        index.failedPosting={key:best.key,revision};
+        work.postingBuildAborts=(work.postingBuildAborts??0)+1;return;
+      }
+      addBucket(buckets,best.key,id);entries++;bytes+=membershipBytes(best.key,id);
+    }
+    if(resident)dropIndex(index,false);
+    index.coveredKey=best.key;index.coveredGram=best.gram;
+    index.buckets=buckets;index.entries=entries;index.bytes=bytes;
+    indexes.set(index.id,index);touchIndex(index);
+    if(!indexesBySource.has(index.source))indexesBySource.set(index.source,new Set());
+    indexesBySource.get(index.source).add(index);
+    work.postingPartialBuilds=(work.postingPartialBuilds??0)+1;
+    return index;
+  }
+  function ensureLexical(index,keys,work){
+    const resident=indexes.has(index.id);
+    const covers=()=>index.lexicalCoverage===undefined||[...keys].every(k=>index.lexicalCoverage.has(k));
+    if(resident&&covers()){touchIndex(index);return index;}
+    const table=tables.get(index.source);
+    if(!resident&&(index.overflowRows===undefined||table.size<index.overflowRows/2)){
+      work.indexBuilds++;
+      const full=ensureIndex(index,false,work);if(full)return full;
+    }
+    if(maxDemandIndexEntries===0)return;
+    const identity=JSON.stringify([...keys].sort());
+    if(index.failedPosting?.key===identity&&index.failedPosting.revision===revision)return;
+    const buckets=new Map(),stats={count:0,length:0};
+    let entries=0,bytes=64;
+    for(const key of keys)bytes+=membershipBytes(key,"");
+    work.indexBuilds++;
+    for(const [id,entry] of projectedEntries(table,index.reads)){
+      work.indexedRows++;
+      const doc=analyzeLexical(index,entry.row);stats.count++;stats.length+=doc.length;
+      for(const key of lexicalKeys(doc,keys)){
+        if(entries>=maxDemandIndexEntries){
+          index.failedPosting={key:identity,revision};work.postingBuildAborts=(work.postingBuildAborts??0)+1;return;
+        }
+        addBucket(buckets,key,id);entries++;bytes+=membershipBytes(key,id);
+      }
+    }
+    if(resident)dropIndex(index,false);
+    index.lexicalCoverage=new Set(keys);index.lexicalStats=stats;
+    index.buckets=buckets;index.entries=entries;index.bytes=bytes;
+    indexes.set(index.id,index);touchIndex(index);
+    if(!indexesBySource.has(index.source))indexesBySource.set(index.source,new Set());
+    indexesBySource.get(index.source).add(index);
+    work.postingPartialBuilds=(work.postingPartialBuilds??0)+1;
     return index;
   }
   function* storedKeys(index,bucket){
@@ -329,12 +854,13 @@ export function createNativeRelations(input,{initial={},initialRevision=0,reside
   }
   function joined(node,left,right){
     if(!left||!right)return null;
-    const env={get:name=>name.startsWith("left.")?left[name.slice(5)]:right[name.slice(6)]};
-    if(!evaluateNative(node.where,env))return null;
+    const side=name=>name.startsWith("left.")?[left,name.slice(5)]:[right,name.slice(6)];
+    const env={get:name=>{const [row,key]=side(name);return row[key];},has:name=>{const [row,key]=side(name);return own(row,key);}};
+    if(!compute(node.where,env))return null;
     return {row:obj([
       ...node.sides[0].key.map(k=>["left_"+k,left[k]]),
       ...node.sides[1].key.map(k=>["right_"+k,right[k]]),
-      ...node.selected.map(f=>[f.name,evaluateNative(f.expression,env)])
+      ...node.selected.map(f=>[f.name,compute(f.expression,env)])
     ])};
   }
   const joinRowKey=(left,right)=>JSON.stringify([...JSON.parse(left),...JSON.parse(right)]);
@@ -346,25 +872,25 @@ export function createNativeRelations(input,{initial={},initialRevision=0,reside
     if(node.kind==="join"){
       const left=materialize(node.left),right=materialize(node.right);
       const [l,r]=node.sides.map(side=>ensureIndex(side,true));
-      for(const [key,entry] of left)for(const other of storedKeys(r,indexKey(l,entry.row))){
-        const result=joined(node,entry.row,right.get(other).row);
+      for(const [key,entry] of projectedEntries(left,node.sides[0].reads))for(const other of storedKeys(r,indexKey(l,entry.row))){
+        const result=joined(node,entry.row,projectedGet(right,other,node.sides[1].reads).row);
         if(result)table.set(joinRowKey(key,other),result);
       }
       joinIndexes.set(name,[l,r]);
     }else if(node.kind==="select"){
       const source=materialize(node.source);
-      for(const [key,entry] of source){const next=project(node,entry.row);if(next)table.set(key,next);}
+      for(const [key,entry] of projectedEntries(source,[...new Set([...node.key,...node.reads])])){const next=project(node,entry.row);if(next)table.set(key,next);}
     }else{
       const source=materialize(node.source);
-      if(!node.key.length)table.set("[]",zeroGroup(node,{}));
+      if(!node.key.length&&!node.extrema.length)table.set("[]",zeroGroup(node,{}));
       const set=(key,entry)=>entry?table.set(key,entry):table.delete(key);
-      for(const entry of source.values())contribute(node,entry.row,1n,key=>table.get(key),set);
+      for(const [,entry] of projectedEntries(source,node.reads))contribute(node,entry.row,1n,key=>table.get(key),set);
     }
     tables.set(name,table);active.add(name);memo.discardRelation(name);return table;
   }
-  // Compile key restrictions through pure projections. In a join a
+  // Push restrictions through projections and grouping keys. In a join a
   // restriction that depends on one input can be pushed to that input.
-  // A mixed-side expression falls back to an ordinary materialization.
+  // Aggregate-value or mixed-side restrictions use ordinary materialization.
   const matchPlans=new Map();
   function substitute(e,bindings){
     if(e.op==="var")return bindings.get(e.name.slice(4));
@@ -380,31 +906,133 @@ export function createNativeRelations(input,{initial={},initialRevision=0,reside
       for(const f of node.selected)bindings.set(f.name,f.expression);
       const expressions=access.expressions.map(e=>substitute(e,bindings));
       if(expressions.every(Boolean))result={kind:"select",source:accessFor(node.source,expressions)};
+    }else if(node.kind==="group"&&node.key.length&&access.expressions.length){
+      // A predicate on grouping keys is constant within each group. Its
+      // pullback selects complete groups, including filtered/zero-sum ones;
+      // it never depends on the aggregate result or on partial membership.
+      const bindings=new Map(node.by.map(f=>[f.name,f.expression]));
+      const expressions=access.expressions.map(e=>substitute(e,bindings));
+      if(expressions.every(Boolean))result={kind:"group",source:accessFor(node.source,expressions)};
     }else if(node.kind==="join"&&access.expressions.length){
-      const candidates=[];
-      for(let side=0;side<2;side++){
-        const prefix=side===0?"left":"right",source=nodeFor(node.sides[side].source);
+      const sides=node.sides.map((side,i)=>{
+        const prefix=i===0?"left":"right",source=nodeFor(side.source);
         const bindings=new Map(source.key.map(k=>[prefix+"_"+k,
           {op:"var",type:source.fields.find(f=>f.name===k).type,name:"row."+k}]));
         for(const f of node.selected){
-          const other=side===0?"right.":"left.";
+          const other=i===0?"right.":"left.";
           if(!references(f.expression,new Set(),other).size)bindings.set(f.name,toRowExpression(f.expression,prefix+"."));
         }
         const expressions=access.expressions.map(e=>substitute(e,bindings));
-        if(expressions.every(Boolean))candidates.push({kind:"join",side,source:accessFor(source.name,expressions)});
-      }
-      // Prefer an exact primary lookup to a bucket lookup. Either valid
-      // restriction gives the same finite relation; result order is not
-      // observable in a single grouped row.
-      candidates.sort((a,b)=>Number(b.source.primary)-Number(a.source.primary));
+        const positions=expressions.flatMap((e,i)=>e?[i]:[]);
+        return {source,expressions,positions};
+      });
+      const candidates=sides.flatMap(({source,expressions,positions},side)=>positions.length?[{
+        kind:"join",side,positions,source:accessFor(source.name,positions.map(i=>expressions[i]))
+      }]:[]);
+      // Push every separable equality, even if some depend on the other
+      // input. Prefer primary access, then a larger bound subset. Residual
+      // expressions are checked on the original joined row.
+      candidates.sort((a,b)=>Number(b.source.primary)-Number(a.source.primary)||b.positions.length-a.positions.length);
       result=candidates[0];
+      if(result){
+        // Join equality is a semantic dependency, not just an index hint.
+        // Transfer every known bound expression to its equal expression on
+        // the opposite input, including chains of repeated equalities. This
+        // is important when a requested user key is selected from only one
+        // side but both subgraphs must be restricted to that same user.
+        const inputs=sides.map(({expressions,positions})=>positions.map(position=>({
+          position,expression:expressions[position],id:hashObject(expressions[position])
+        })));
+        const joinKeys=node.sides.map(side=>side.expressions.map(expression=>({expression,id:hashObject(expression)})));
+        let changed=true;
+        while(changed){
+          changed=false;
+          for(let i=0;i<2;i++)for(let j=0;j<joinKeys[i].length;j++){
+            const own=joinKeys[i][j],other=joinKeys[1-i][j];
+            for(const fact of inputs[i])if(fact.id===own.id&&!inputs[1-i].some(f=>f.id===other.id&&f.position===fact.position)){
+              inputs[1-i].push({...other,position:fact.position});changed=true;
+            }
+          }
+        }
+        result.inputs=inputs.map((facts,i)=>facts.length?{
+          access:accessFor(sides[i].source.name,facts.map(f=>f.expression)),positions:facts.map(f=>f.position)
+        }:undefined);
+      }
+      if(result&&result.positions.length!==access.expressions.length){
+        const other=1-result.side,opposite=sides[other];
+        const positions=opposite.positions.filter(i=>!result.positions.includes(i));
+        // Fuse the opposite-side constraints with its ordinary join key.
+        // Expressions that already occur in that key share one lookup slot.
+        const expressions=[...node.sides[other].expressions],slots=expressions.map(e=>hashObject(e)),checks=[];
+        for(const i of positions){
+          const e=opposite.expressions[i],identity=hashObject(e);
+          let slot=slots.indexOf(identity);
+          if(slot<0){slot=slots.length;slots.push(identity);expressions.push(e);}
+          checks.push({position:i,slot});
+        }
+        if(checks.length){result.opposite=accessFor(opposite.source.name,expressions);result.checks=checks;}
+        result.residual=true;
+      }
     }
     matchPlans.set(access.id,result);return result;
+  }
+  const directCardinality=node=>node.kind==="group"&&node.where.op==="literal"&&node.where.value===true&&node.aggregates.every(a=>a.op==="count");
+  const cardinalityRoots=new WeakSet();
+  function packedGroup(node,id,work,trace,candidate){
+    const table=tables.get(node.source);
+    if(!physical||!table?.packed||node.extrema.length)return;
+    const access=accessForGroup(node);
+    if(access.primary)return;
+    const countOnly=directCardinality(node);
+    let size,keys;
+    if(!access.expressions.length){
+      size=table.size;trace?.observe(nodeFor(node.source),wholeRelation);
+    }else{
+      const existing=indexes.has(access.id);
+      if(candidate&&!existing)return;
+      const index=candidate?access:ensureIndex(access);
+      if(!existing){work.indexBuilds++;work.indexedRows+=table.size;}
+      trace?.observe(access,id);
+      if(candidate)candidate.usedIndexes.add(index);
+      const bucket=index.buckets.get(id);
+      size=typeof bucket==="string"?1:bucket?.size??0;
+      keys=()=>table.numericDirectory&&bucket?.ordered?bucket.values:bucketKeys(bucket);
+    }
+    if(!countOnly&&size<32)return;
+    const result=countOnly?{members:BigInt(size),values:node.aggregates.map(()=>BigInt(size)),rows:0}:
+      nativeRelationReduction(node,table,keys?.(),work);
+    if(!result)return;
+    if(access.expressions.length)work.bucketLookups++;
+    work.groupRows+=result.rows;
+    if(countOnly)work.cardinalityReductions=(work.cardinalityReductions??0)+1;
+    if(candidate){
+      // The committed reduction and a sparse exact derivative together
+      // denote the candidate group. Never copy or modify base pages, build
+      // an index, or publish cached future values during a post-state read.
+      for(const {before,after} of candidate.baseChanges(node.source)){
+        if(sameReadSet(before,after,node.reads))continue;
+        for(const [row,sign] of [[before,-1n],[after,1n]]){
+          if(!row||access.expressions.length&&indexKey(access,row)!==id||!evaluate(node.where,row))continue;
+          result.members+=sign;
+          for(let i=0;i<node.aggregates.length;i++){
+            const a=node.aggregates[i];
+            result.values[i]+=sign*(a.op==="count"?1n:evaluate(a.expression,row));
+          }
+          work.packedReductionDeltaRows=(work.packedReductionDeltaRows??0)+1;
+        }
+      }
+      if(result.members<0n)throw Error("Negative relation multiplicity");
+    }
+    if(!result.members&&node.key.length)return {entry:undefined};
+    const parts=JSON.parse(id),key=obj(node.by.map((f,i)=>[f.name,f.type==="int"?BigInt(parts[i]):parts[i]]));
+    return {entry:{row:obj([...Object.entries(key),...node.aggregates.map((a,i)=>[a.name,result.values[i]])]),members:result.members}};
   }
   function point(name,id,work,trace,readOnly){
     readOnly?.tick();
     const node=nodeFor(name);
-    if(tables.has(name)){trace?.observe(node,id);work.primaryLookups++;return tables.get(name).get(id);}
+    if(tables.has(name)){trace?.observe(node,id);work.primaryLookups++;return readOnly?.candidate?readOnly.get(name,id):tables.get(name).get(id);}
+    const staged=readOnly?.candidate?readOnly.managed(name,id):undefined;
+    if(staged){work.memoHits=(work.memoHits??0)+1;return staged.value;}
     work.derivedLookups++;
     if(node.kind==="select"){
       const entry=point(node.source,id,work,trace,readOnly);
@@ -418,15 +1046,17 @@ export function createNativeRelations(input,{initial={},initialRevision=0,reside
       if(!right||indexKey(accessForSide(node.sides[0]),left)!==indexKey(accessForSide(node.sides[1]),right))return;
       work.joinPairs++;return joined(node,left,right)??undefined;
     }
-    let entry=node.key.length?undefined:zeroGroup(node,{});
+    const reduced=(!readOnly||readOnly.candidate)&&packedGroup(node,id,work,trace,readOnly);
+    if(reduced)return reduced.entry;
+    let entry=node.key.length||node.extrema.length?undefined:zeroGroup(node,{});
     const access=accessForGroup(node);
-    for(const [,source] of matching(access,id,work,trace,readOnly)){
+    for(const [,source] of matching(access,id,work,trace,readOnly,node.reads)){
       work.groupRows++;
       contribute(node,source.row,1n,()=>entry,(_,next)=>{entry=next;});
     }
     return entry;
   }
-  function* matching(access,bucket,work,trace,readOnly){
+  function* matching(access,bucket,work,trace,readOnly,projection){
     readOnly?.tick();
     const node=nodeFor(access.source);
     if(access.primary){
@@ -443,19 +1073,68 @@ export function createNativeRelations(input,{initial={},initialRevision=0,reside
         }
         return;
       }
+      if(plan?.kind==="group"){
+        // Only this demanded bucket is reduced; no intermediate relation
+        // or second persistent index is created. The source observations
+        // also cover future insertions into a previously absent group.
+        const groups=new Map();
+        for(const [,entry] of matching(plan.source,bucket,work,trace,readOnly)){
+          readOnly?.tick();work.groupRows++;
+          contribute(node,entry.row,1n,id=>groups.get(id),(id,next)=>{if(next)groups.set(id,next);else groups.delete(id);});
+        }
+        for(const pair of groups){readOnly?.tick();yield pair;}
+        return;
+      }
       if(plan?.kind==="join"){
         const side=plan.side,other=node.sides[1-side],ownSide=node.sides[side];
-        const opposite=accessForSide(other),ownAccess=accessForSide(ownSide);
-        for(const [id,entry] of matching(plan.source,bucket,work,trace,readOnly)){
-          const joinKey=indexKey(ownAccess,entry.row);
+        const opposite=plan.opposite??accessForSide(other),ownAccess=accessForSide(ownSide);
+        const values=plan.residual?JSON.parse(bucket):undefined;
+        const ownBucket=values?JSON.stringify(plan.positions.map(i=>values[i])):bucket;
+        for(const [id,entry] of matching(plan.source,ownBucket,work,trace,readOnly)){
+          let joinKey=indexKey(ownAccess,entry.row);
+          if(plan.checks){
+            const keys=JSON.parse(joinKey);let admitted=true;
+            for(const {position,slot} of plan.checks){
+              if(slot<keys.length&&keys[slot]!==values[position]){admitted=false;break;}
+              keys[slot]=values[position];
+            }
+            if(!admitted)continue;
+            joinKey=JSON.stringify(keys);
+          }
           for(const [otherId,otherEntry] of matching(opposite,joinKey,work,trace,readOnly)){
             const pair=side===0?[entry,otherEntry]:[otherEntry,entry];
             const keys=side===0?[id,otherId]:[otherId,id];
             work.joinPairs++;
             const row=joined(node,pair[0].row,pair[1].row);
-            if(row)yield [joinRowKey(...keys),row];
+            if(row&&(!plan.residual||indexKey(access,row.row)===bucket))yield [joinRowKey(...keys),row];
           }
         }
+        return;
+      }
+      if(readOnly?.candidate){
+        // A post-state observation may need a mixed-side predicate or
+        // an aggregate value, but must never materialize a committed view
+        // while candidate overlays are being validated. Evaluate the same
+        // pure operators locally, then apply the residual restriction.
+        const accepts=entry=>!access.expressions.length||indexKey(access,entry.row)===bucket;
+        if(node.kind==="join"){
+          const [left,right]=node.sides.map(accessForSide);
+          for(const [id,entry] of matching(accessFor(node.left,[]),"[]",work,trace,readOnly)){
+            for(const [other,neighbor] of matching(right,indexKey(left,entry.row),work,trace,readOnly)){
+              work.joinPairs++;
+              const result=joined(node,entry.row,neighbor.row);
+              if(result&&accepts(result))yield [joinRowKey(id,other),result];
+            }
+          }
+        }else if(node.kind==="group"){
+          const groups=new Map();
+          if(!node.key.length&&!node.extrema.length)groups.set("[]",zeroGroup(node,{}));
+          for(const [,entry] of matching(accessFor(node.source,[]),"[]",work,trace,readOnly)){
+            work.groupRows++;
+            contribute(node,entry.row,1n,id=>groups.get(id),(id,next)=>{if(next)groups.set(id,next);else groups.delete(id);});
+          }
+          for(const pair of groups)if(accepts(pair[1]))yield pair;
+        }else throw new Error("Unexpected dormant candidate access");
         return;
       }
       if(readOnly)throw new DeltaBudget("dormant unrestricted source");
@@ -464,7 +1143,8 @@ export function createNativeRelations(input,{initial={},initialRevision=0,reside
     // The empty restriction is a full scan; it needs no extra index.
     if(!access.expressions.length){
       trace?.observe(node,wholeRelation);
-      for(const pair of tables.get(access.source)){readOnly?.tick();yield pair;}
+      const table=tables.get(access.source);
+      for(const pair of readOnly?.candidate?readOnly.entries(access.source):projection?projectedEntries(table,projection):table){readOnly?.tick();yield pair;}
       return;
     }
     // Watch the entire bucket contents, including non-key fields and
@@ -473,9 +1153,38 @@ export function createNativeRelations(input,{initial={},initialRevision=0,reside
     trace?.observe(access,bucket);
     const existing=indexes.has(access.id);
     if(readOnly&&!existing){
-      // Never create or activate a view inside a transaction. A small
-      // unindexed source can still be scanned within the same work budget.
-      for(const [id,entry] of tables.get(access.source)){
+      // An exact composite index is not necessary to obtain an exact
+      // answer. Reuse the smallest already resident subset bucket and
+      // check the remaining equalities on its rows. A complete primary
+      // key is also a valid subset. Never allocate an index or activate
+      // a view while staging an atomic transaction.
+      const table=tables.get(access.source),values=JSON.parse(bucket);
+      const primarySlots=node.key.map(k=>access.expressions.findIndex(e=>e.op==="var"&&e.name==="row."+k));
+      if(primarySlots.every(i=>i>=0)){
+        readOnly.tick();work.primaryLookups++;
+        const id=JSON.stringify(primarySlots.map(i=>values[i])),entry=readOnly.candidate?readOnly.get(access.source,id):table.get(id);
+        if(entry&&indexKey(access,entry.row)===bucket)yield [id,entry];
+        return;
+      }
+      const positions=new Map(access.expressionIds.map((id,i)=>[id,i]));
+      let best;
+      for(const index of indexesBySource.get(access.source)??[]){
+        readOnly.tick();
+        if(index.grams)continue; // A posting bucket is not an equality bucket.
+        const slots=index.expressionIds.map(id=>positions.get(id));
+        if(slots.some(i=>i===undefined))continue;
+        const key=JSON.stringify(slots.map(i=>values[i])),contents=index.buckets.get(key);
+        const size=typeof contents==="string"?1:contents?.size??0;
+        if(!best||size<best.size)best={index,key,size};
+        if(size===0)break;
+      }
+      if(best){
+        work.bucketLookups++;readOnly.usedIndexes.add(best.index);
+        for(const id of readOnly.candidate?readOnly.keys(best.index,best.key):storedKeys(best.index,best.key)){
+          readOnly.tick();const entry=readOnly.candidate?readOnly.get(access.source,id):table.get(id);
+          if(entry&&indexKey(access,entry.row)===bucket)yield [id,entry];
+        }
+      }else for(const [id,entry] of readOnly.candidate?readOnly.entries(access.source):table){
         readOnly.tick();
         if(indexKey(access,entry.row)===bucket)yield [id,entry];
       }
@@ -485,8 +1194,10 @@ export function createNativeRelations(input,{initial={},initialRevision=0,reside
     if(readOnly)readOnly.usedIndexes.add(index);
     if(!existing){work.indexBuilds++;work.indexedRows+=tables.get(access.source).size;}
     work.bucketLookups++;
-    for(const id of storedKeys(index,bucket)){
-      readOnly?.tick();yield [id,tables.get(access.source).get(id)];
+    for(const id of readOnly?.candidate?readOnly.keys(index,bucket):storedKeys(index,bucket)){
+      readOnly?.tick();
+      const entry=readOnly?.candidate?readOnly.get(access.source,id):projectedGet(tables.get(access.source),id,projection);
+      if(entry)yield [id,entry];
     }
   }
   // Sparse differentiation of dormant views. Materialized tables are a
@@ -544,26 +1255,78 @@ export function createNativeRelations(input,{initial={},initialRevision=0,reside
       return out;
     }
     function indexedChanges(access,changes){
-      if(changedBuckets.has(access.id))return changedBuckets.get(access.id);
+      // The same physical access may be used by different demand slices.
+      // Index the actual delta identity as well as its access expression.
+      if(!changedBuckets.has(changes))changedBuckets.set(changes,new Map());
+      const byAccess=changedBuckets.get(changes);
+      if(byAccess.has(access.id))return byAccess.get(access.id);
       const buckets=new Map();
       for(const [id,{after}] of changes){
         tick();
         if(after)addBucket(buckets,indexKey(access,after),id);
       }
-      changedBuckets.set(access.id,buckets);return buckets;
+      byAccess.set(access.id,buckets);return buckets;
     }
-    function sourceDelta(name){
-      if(tables.has(name))return deltas.get(name)??empty;
-      if(evaluated.has(name))return evaluated.get(name);
+    const admits=(demand,row)=>!!row&&(!demand||indexKey(demand.access,row)===demand.bucket);
+    function slice(node,changes,demand){
+      if(!demand||!changes.size)return changes;
+      const out=new Map();
+      for(const [id,{before,after}] of changes){
+        tick();addDelta(out,node,id,admits(demand,before)?before:undefined,admits(demand,after)?after:undefined);
+      }
+      return out;
+    }
+    // Fuse a constant demand on either input with its ordinary join key.
+    // Repeated equalities are checked, not overwritten. These are lookup
+    // plans only; staged reads still reuse resident indexes or bounded scans.
+    function joinBinding(access,demand){
+      if(!demand)return {access,bucket:key=>key};
+      const expressions=[...access.expressions],ids=[...access.expressionIds],slots=[];
+      for(const e of demand.access.expressions){
+        const identity=hashObject(e);let i=ids.indexOf(identity);
+        if(i<0){i=ids.length;ids.push(identity);expressions.push(e);}
+        slots.push(i);
+      }
+      const values=JSON.parse(demand.bucket),combined=accessFor(access.source,expressions);
+      return {access:combined,bucket(key){
+        const bound=JSON.parse(key);
+        for(let j=0;j<slots.length;j++){
+          const i=slots[j];if(i<bound.length&&bound[i]!==values[j])return;
+          bound[i]=values[j];
+        }
+        return JSON.stringify(bound);
+      }};
+    }
+    function sourceDelta(name,demand){
+      const identity=demand?JSON.stringify([name,demand.access.id,demand.bucket]):name;
+      if(evaluated.has(identity))return evaluated.get(identity);
+      const node=nodeFor(name);
+      if(tables.has(name)){
+        const result=slice(node,deltas.get(name)??empty,demand);
+        evaluated.set(identity,result);return result;
+      }
       tick();
-      const node=nodeFor(name),out=new Map();
+      const plan=demand?restrictionPlan(node,demand.access):undefined;
+      // If an equality depends on an aggregate value or inseparable mixed
+      // expression, compute the ordinary derivative and restrict its rows.
+      // Never use a partial group as its original aggregate state.
+      if(demand&&!plan){
+        const result=slice(node,sourceDelta(name),demand);
+        evaluated.set(identity,result);return result;
+      }
+      const out=new Map();
       if(node.kind==="join"){
-        const accesses=node.sides.map(accessForSide);
-        const changes=accesses.map(a=>sourceDelta(a.source));
+        const accesses=node.sides.map(accessForSide),values=demand?JSON.parse(demand.bucket):undefined;
+        const demands=accesses.map((_,i)=>{
+          const input=plan?.inputs[i];
+          return input?{access:input.access,bucket:JSON.stringify(input.positions.map(j=>values[j]))}:undefined;
+        });
+        const bindings=accesses.map((access,i)=>joinBinding(access,demands[i]));
+        const changes=accesses.map((a,i)=>sourceDelta(a.source,demands[i]));
         const pairs=new Map();
         for(let side=0;side<2;side++){
           if(!changes[side].size)continue;
-          const own=accesses[side],opposite=accesses[1-side];
+          const own=accesses[side],opposite=accesses[1-side],bound=bindings[1-side];
           const additions=indexedChanges(opposite,changes[1-side]);
           for(const [id,{before,after}] of changes[side]){
             tick();
@@ -571,13 +1334,13 @@ export function createNativeRelations(input,{initial={},initialRevision=0,reside
             const keys=new Set([before,after].filter(Boolean).map(row=>indexKey(own,row)));
             for(const bucket of keys){
               const add=other=>{
-                tick();
-                const pair=side===0?[id,other]:[other,id];
+                tick();const pair=side===0?[id,other]:[other,id];
                 pairs.set(joinRowKey(...pair),pair);
               };
-              // The union of old neighbors and changed new neighbors
-              // covers both removals and additions, including self-joins.
-              for(const [other] of matching(opposite,bucket,queryWork,undefined,readOnly))add(other);
+              // Old neighbors and changed new neighbors must both obey the
+              // input demand; together they cover movement into/out of it.
+              const requested=bound.bucket(bucket);
+              if(requested!==undefined)for(const [other] of matching(bound.access,requested,queryWork,undefined,readOnly))add(other);
               for(const other of bucketKeys(additions.get(bucket)))add(other);
             }
           }
@@ -586,12 +1349,13 @@ export function createNativeRelations(input,{initial={},initialRevision=0,reside
           tick();joinPairs++;
           const before=pair.map((key,i)=>changes[i].has(key)?changes[i].get(key).before:oldEntry(accesses[i].source,key)?.row);
           const after=pair.map((key,i)=>changes[i].has(key)?changes[i].get(key).after:before[i]);
-          const result=rows=>rows.every(Boolean)&&indexKey(accesses[0],rows[0])===indexKey(accesses[1],rows[1])?
+          const result=rows=>rows.every((row,i)=>admits(demands[i],row))&&indexKey(accesses[0],rows[0])===indexKey(accesses[1],rows[1])?
             joined(node,...rows)?.row:undefined;
           addDelta(out,node,id,result(before),result(after));
         }
       }else{
-        const changes=sourceDelta(node.source);
+        const input=plan?{access:plan.source,bucket:demand.bucket}:undefined;
+        const changes=sourceDelta(node.source,input);
         if(node.kind==="select"){
           for(const [id,{before,after}] of changes){
             tick();
@@ -603,7 +1367,9 @@ export function createNativeRelations(input,{initial={},initialRevision=0,reside
           for(const [id,entry] of rows)addDelta(out,node,id,oldEntry(name,id)?.row,entry?.row);
         }
       }
-      evaluated.set(name,out);return out;
+      // The output predicate also covers nonseparable residual conditions.
+      const result=slice(node,out,demand);
+      evaluated.set(identity,result);return result;
     }
     for(const name of memo.managedRelations()){
       const node=nodeFor(name);
@@ -613,7 +1379,10 @@ export function createNativeRelations(input,{initial={},initialRevision=0,reside
       rootStart=work;rootCredit=memo.maintenanceCredit(name);
       try{
         if(rootCredit<=0)throw new AdaptiveBudget("no recent reuse credit");
-        const changes=sourceDelta(node.source);
+        const projection=memo.managedProjection(name);
+        const demand=projection?{access:accessFor(node.source,projection.positions.map(i=>node.by[i].expression)),
+          bucket:JSON.stringify(projection.values)}:undefined;
+        const changes=sourceDelta(node.source,demand);
         const rows=groupDelta(node,changes,id=>memo.managedEntry(name,id).value,id=>!!memo.managedEntry(name,id));
         for(const [id,value] of rows)patches.set(memo.managedEntry(name,id).key,value??undefined);
       }catch(error){
@@ -626,11 +1395,563 @@ export function createNativeRelations(input,{initial={},initialRevision=0,reside
     }
     return {patches,fallbacks,work,contributions,joinPairs,usedIndexes:readOnly.usedIndexes,policy};
   }
-  function transact(request,commit,beforeCommit){
+  // All public keyed reads use one demand identity, including reads made
+  // by declarative actions. This preserves incremental aggregate residency
+  // across API queries and operation invocations without a second cache.
+  function endpointRead(node,id,work,candidate){
+    const access=endpointGroups.get(node.name);
+    if(!access||tables.has(node.name))return;
+    const existing=indexes.has(access.id);
+    if(candidate&&!existing)return;
+    const index=candidate?access:ensureIndex(access);
+    if(!existing){work.indexBuilds++;work.indexedRows+=tables.get(access.source).size;}
+    work.bucketLookups++;work.endpointReads=(work.endpointReads??0)+1;
+    const bucket=candidate?candidate.orderedBucket(index,id):index.buckets.get(id);
+    if(!bucket)return {entry:undefined};
+    const values=typeof bucket==="string"?undefined:bucket.values;
+    const size=values?.length??1;
+    const min=values?nativeSequenceAt(values,0):scalarId(bucket);
+    const max=values?nativeSequenceAt(values,size-1):min;
+    // Observational row only. Internal derivatives needing full aggregate
+    // state continue through point/contribute.
+    const keys=JSON.parse(id);
+    const key=obj(node.by.map((f,i)=>[f.name,f.type==="int"?BigInt(keys[i]):keys[i]]));
+    return {entry:{row:obj([...Object.entries(key),...node.aggregates.map(a=>[a.name,a.op==="count"?BigInt(size):a.op==="min"?min:max])]),members:BigInt(size)}};
+  }
+  function readPoint(node,id){
+    const work={primaryLookups:0,derivedLookups:0,bucketLookups:0,indexBuilds:0,indexedRows:0,groupRows:0,joinPairs:0,materializedFallbacks:0,memoHits:0};
+    const endpoint=endpointRead(node,id,work);
+    if(endpoint)return {entry:endpoint.entry,work};
+    // A direct count is already an observation of the existing primary
+    // directory or shared index. Do not retain another managed value,
+    // even if the caller configured an unusually low memo threshold.
+    if(physical&&directCardinality(node)&&!tables.has(node.name)&&tables.get(node.source)?.packed&&!accessForGroup(node).primary){
+      if(!cardinalityRoots.has(node)){memo.discardRelation(node.name);cardinalityRoots.add(node);}
+      const result=packedGroup(node,id,work);
+      if(result){work.derivedLookups++;return {entry:result.entry,work};}
+    }
+    const ticket=tables.has(node.name)?undefined:memo.begin(node.name,id,incremental&&node.kind==="group");
+    let entry;
+    if(ticket?.hit){work.memoHits=1;entry=ticket.value;}
+    else{
+      entry=point(node.name,id,work,ticket?.trace);
+      memo.finish(ticket,entry,work);
+    }
+    return {entry,work};
+  }
+  // A declarative action observes and transforms one resident revision.
+  // All decisions, key reads and staged writes share this synchronous
+  // transaction; only the canonical net base delta reaches the journal.
+  function invoke(request,commit,beforeCommit){
+    if(committing)fail("reentrant action");
+    exact(request,["operation","arguments"],["expectedRevision","offset","limit"]);
+    if(own(request,"expectedRevision")&&request.expectedRevision!==revision)fail("revision conflict");
+    const action=operations.get(request.operation);
+    if(!action)fail("unknown relation action "+request.operation);
+    const args=request.arguments,scalarParameters=action.parameters.filter(p=>p.type!=="rows");
+    exact(args,action.parameters.map(p=>p.name));
+    const env=new Map([...nativeArguments({parameters:scalarParameters},obj(scalarParameters.map(p=>[p.name,args[p.name]])))].map(([k,v])=>["arg."+k,v]));
+    // Row inputs are typed transient request data. Admit the complete
+    // request before planning any writes; never materialize input tables.
+    const inputRows=new Map();
+    for(const p of action.parameters)if(p.type==="rows"){
+      if(!Array.isArray(args[p.name]))fail("expected action row input "+p.name);
+      const rows=args[p.name].map(row=>Object.freeze(obj(nativeArguments({parameters:p.fields},row))));
+      if(p.key){
+        const keys=new Set();
+        for(const row of rows){const key=keyOf(row,p.key);if(keys.has(key))fail("duplicate action row input key "+p.name);keys.add(key);}
+      }
+      inputRows.set(p.name,Object.freeze(rows));
+      env.set("arg."+p.name+".count",BigInt(rows.length));
+    }
+    const aliases=new Map(),writes=new Map(),changes=[];
+    const missing=name=>fail("action reads absent field "+name);
+    const value=(e,scope=env)=>compute(e,{has:name=>scope.has(name),get(name){return scope.has(name)?scope.get(name):missing(name);}});
+    const fields=(items,scope=env)=>obj(items.map(f=>[f.name,value(f.expression,scope)]));
+    let result;
+    const readWork={},postReadWork={};
+    let observationDepth=0;
+    advanceResidency();
+    function addWork(work,candidate){
+      const metrics=candidate?postReadWork:readWork;
+      for(const [metric,n] of Object.entries(work)){
+        const name=observationDepth&&["choiceCandidates","choiceEligible","collectionCandidates","collectionEligible"].includes(metric)?
+          "observed"+metric[0].toUpperCase()+metric.slice(1):metric;
+        metrics[name]=(metrics[name]??0)+n;
+      }
+    }
+    const emptyWork=()=>({primaryLookups:0,derivedLookups:0,bucketLookups:0,indexBuilds:0,indexedRows:0,groupRows:0,joinPairs:0,materializedFallbacks:0,memoHits:0});
+    function bindRow(alias,node,key,id,row,scope,bindings){
+      bindings.set(alias,{node,key,id,row});
+      scope.set("present."+alias,!!row);
+      if(row)for(const f of node.fields)scope.set(alias+"."+f.name,row[f.name]);
+    }
+    function read(step,scope,bindings,candidate){
+      const node=nodeFor(step.relation),key=fields(step.key,scope),id=typedKey(node,key);
+      let entry,work;
+      if(candidate){
+        work=emptyWork();
+        const endpoint=endpointRead(node,id,work,candidate);
+        entry=endpoint?endpoint.entry:point(node.name,id,work,undefined,candidate);
+      }else ({entry,work}=readPoint(node,id));
+      addWork(work,candidate);
+      bindRow(step.alias,node,key,id,entry?.row,scope,bindings);
+    }
+    // Rank only the demanded bucket. Correlated reads use the same point
+    // engine and the winning bindings are reused for subsequent mutations.
+    // The ordered minimum is streamed; no persisted queue or sort buffer.
+    const preObservations=new Map(),postObservations=new Map();
+    function observe(step,scope,candidate){
+      if(step.when&&!value(step.when,scope)){scope.set("present."+step.alias,false);return;}
+      const callee=operations.get(step.action),args=fields(step.args,scope);
+      const identity=JSON.stringify([callee.name,callee.parameters.map(p=>encodeNativeValue(args[p.name]))]);
+      const memo=candidate?postObservations:preObservations;
+      let output=memo.get(identity);
+      if(output===undefined){
+        const nested=new Map(Object.entries(args).map(([name,v])=>["arg."+name,v]));
+        observationDepth++;
+        try{output=runSteps(callee.steps,candidate,nested,new Map());}
+        finally{observationDepth--;}
+        memo.set(identity,output);
+        addWork({observationCalls:1},candidate);
+      }else addWork({observationMemoHits:1},candidate);
+      scope.set("present."+step.alias,true);
+      for(const [name,v] of Object.entries(output))scope.set(step.alias+"."+name,v);
+    }
+    function choose(step,candidate,parent=env,parentBindings=aliases){
+      const node=nodeFor(step.relation),by=step.by.filter(f=>!f.when||value(f.when,parent));
+      const expressions=by.map(f=>({op:"var",type:node.fields.find(x=>x.name===f.name).type,name:"row."+f.name}));
+      const access=accessFor(node.name,expressions);
+      const bucket=JSON.stringify(by.map(f=>encodeNativeValue(value(f.expression,parent))));
+      const work=emptyWork();
+      let best,visited=0,eligible=0;
+      function precedes(rank,id){
+        if(!best)return true;
+        for(let i=0;i<rank.length;i++){
+          if(rank[i]===best.rank[i])continue;
+          return step.order[i].direction==="asc"?rank[i]<best.rank[i]:rank[i]>best.rank[i];
+        }
+        return id<best.id;
+      }
+      for(const [id,entry] of matching(access,bucket,work,undefined,candidate)){
+        visited++;
+        const scope=lexicalScope(parent),bindings=new Map(),row=entry.row;
+        const key=obj(node.key.map(name=>[name,row[name]]));
+        bindRow(step.alias,node,key,id,row,scope,bindings);
+        for(const observation of step.observations){
+          if(observation.kind==="read")read(observation,scope,bindings,candidate);
+          else if(observation.kind==="observe")observe(observation,scope,candidate);
+          else scope.set("local."+observation.name,value(observation.expression,scope));
+        }
+        if(!value(step.where,scope))continue;
+        eligible++;
+        const rank=step.order.map(item=>value(item.expression,scope));
+        if(precedes(rank,id))best={id,rank,scope,bindings};
+      }
+      addWork({...work,choiceCandidates:visited,choiceEligible:eligible},candidate);
+      if(best){
+        for(const [name,v] of best.scope.locals)parent.set(name,v);
+        for(const [alias,binding] of best.bindings)parentBindings.set(alias,binding);
+      }else{
+        parent.set("present."+step.alias,false);
+        parentBindings.set(step.alias,{node});
+        for(const observation of step.observations)if(observation.kind==="read"){
+          parent.set("present."+observation.alias,false);
+          parentBindings.set(observation.alias,{node:nodeFor(observation.relation)});
+        }else if(observation.kind==="observe")parent.set("present."+observation.alias,false);
+      }
+      if(!candidate)trimIndexes();
+    }
+    function lexicalScope(parent){
+      const locals=new Map();
+      return {locals,has:key=>locals.has(key)||parent.has(key),
+        get:key=>locals.has(key)?locals.get(key):parent.get(key),
+        set:(key,value)=>locals.set(key,value)};
+    }
+    // Collect a deterministic typed result, with the same point reads
+    // and index access as joins. A primary-key ordered bucket can seek
+    // directly to either exclusive bound and stop at the visible limit.
+    function collect(step,candidate,scope){
+      const node=nodeFor(step.relation),partitions=new Map();
+      for(const definition of [step.by,...(step.alternatives??[])]){
+        const by=definition.filter(f=>!f.when||value(f.when,scope));
+        const expressions=by.map(f=>({op:"var",type:node.fields.find(x=>x.name===f.name).type,name:"row."+f.name}));
+        const access=accessFor(node.name,expressions);
+        const values=by.map(f=>f.many?[...new Set(value(f.expression,scope))].map(encodeNativeValue):[encodeNativeValue(value(f.expression,scope))]);
+        function expand(i,key){
+          if(i===values.length){
+            const bucket=JSON.stringify(key),identity=JSON.stringify([access.id,bucket]);
+            if(!partitions.has(identity))partitions.set(identity,{access,bucket});
+            return;
+          }
+          for(const v of values[i]){key.push(v);expand(i+1,key);key.pop();}
+        }
+        expand(0,[]);
+      }
+      const parts=[...partitions.values()];
+      const work=emptyWork(),descending=step.descending?value(step.descending,scope):false;
+      const lower=step.lower?value(step.lower,scope):undefined,upper=step.upper?value(step.upper,scope):undefined;
+      const bound=step.limit?value(step.limit,scope):undefined;
+      if(bound!==undefined&&(bound<0n||bound>BigInt(Number.MAX_SAFE_INTEGER)))fail("invalid collection limit");
+      const limit=bound===undefined?Infinity:Number(bound),out=[];
+      let visited=0,eligible=0;
+      const matches=(step.matches??[]).map(m=>({sources:m.sources.map(e=>toRowExpression(e,step.alias+"."))
+        .map(e=>[hashObject(e),e]).sort(([a],[b])=>a<b?-1:a>b?1:0).map(([,e])=>e),
+        needle:normalizeMatch(value(m.needle,scope),m.folded),folded:m.folded===true}));
+      let lexical,lexicalPosting;
+      if(step.search){
+        const mode=step.search.mode?value(step.search.mode,scope):"words",raw=value(step.search.query,scope);
+        if(mode!=="literal"&&mode!=="words")fail("unknown search mode "+mode);
+        const sources=[step.search.body,step.search.names].map(e=>toRowExpression(e,step.alias+"."));
+        if(mode==="literal"&&raw){
+          const canonical=[...new Map(sources.map(e=>[hashObject(e),e])).entries()].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([,e])=>e);
+          matches.push({sources:canonical,needle:normalizeMatch(raw,true),folded:true});
+        }else if(mode==="words"&&raw.trim()){
+          lexical={query:lexicalQuery(raw),sources};
+        }
+      }
+      let posting;
+      const partitionsByAccess=new Map();
+      for(const {access,bucket} of matches.length||lexical?parts:[]){
+        if(!partitionsByAccess.has(access.id))partitionsByAccess.set(access.id,{access,buckets:new Set()});
+        partitionsByAccess.get(access.id).buckets.add(bucket);
+      }
+      // A small resident equality restriction is cheaper than building or
+      // scanning a corpus-wide posting. Use an upper bound on its size.
+      const rowCount=tables.get(node.name)?.size??Infinity;
+      let equalitySize=0;
+      for(const {access,bucket} of matches.length||lexical?parts:[]){
+        if(access.primary)equalitySize++;
+        else if(indexes.has(access.id)){
+          const contents=access.buckets.get(bucket);
+          equalitySize+=typeof contents==="string"?1:contents?.size??0;
+        }else {equalitySize=rowCount;break;}
+      }
+      // A match is conjunction across clauses and disjunction across
+      // each clause's source expressions. One shared union posting
+      // index per expression set is sufficient; select its rarest gram.
+      // Candidate states may reuse a resident index but never build one.
+      if(limit&&parts.length&&tables.has(node.name)&&!(lower!==undefined&&upper!==undefined&&lower>=upper)){
+        for(const m of matches){
+          if(m.needle.length<3)continue;
+          const access=accessFor(node.name,m.sources,m.folded?"folded":"literal"),existing=indexes.has(access.id),keys=gramKeys(m.needle);
+          if(candidate&&!existing)continue;
+          if(!existing&&equalitySize<=32)continue;
+          // A previously selected necessary posting for this conjunction
+          // must not be replaced while planning another clause.
+          if(posting?.index===access&&access.coveredKey!==undefined&&!keys.has(access.coveredKey))continue;
+          const index=candidate?access:ensurePosting(access,keys,work);
+          if(!index)continue;
+          for(const bucket of keys){
+            if(index.coveredKey!==undefined&&index.coveredKey!==bucket)continue;
+            const contents=index.buckets.get(bucket),size=typeof contents==="string"?1:contents?.size??0;
+            work.bucketLookups++;
+            if(!posting||size<posting.size)posting={index,bucket,size};
+          }
+          if(!candidate&&posting?.size===0)break;
+        }
+      }
+      // Candidate overlays can change the sizes; both routes remain exact.
+      if(posting&&posting.size>equalitySize)posting=undefined;
+      if(posting&&candidate)candidate.usedIndexes.add(posting.index);
+      function partitionAccepts(row){
+        for(const {access,buckets} of partitionsByAccess.values())
+          if(buckets.has(indexKey(access,row)))return true;
+        return false;
+      }
+      // BM25 is over the relation's complete corpus, including rows
+      // outside the requested partition. The current visibility filter
+      // is applied before result admission, not to the corpus statistics.
+      if(lexical&&limit&&parts.length&&lexical.query.clauses.length&&!(lower!==undefined&&upper!==undefined&&lower>=upper)){
+        const {query,sources}=lexical,access=accessFor(node.name,sources,"lexical");
+        const documents=new Map(); // bounded scratch for repeated phrase inspections
+        const docOf=row=>lexicalDocument(evaluate(sources[0],row),evaluate(sources[1],row));
+        lexical.document=docOf;
+        let index;
+        if(tables.has(node.name)){
+          if(candidate){
+            if(indexes.has(access.id)&&(!access.lexicalCoverage||[...query.keys].every(k=>access.lexicalCoverage.has(k))))index=access;
+          }else index=ensureLexical(access,query.keys,work);
+        }
+        const dfs=query.phrases.map(()=>0);let stats;
+        if(index){
+          if(candidate)candidate.usedIndexes.add(index);
+          stats=candidate?candidate.lexicalStats(index):index.lexicalStats;
+          const size=key=>{
+            if(candidate){let n=0;for(const _ of candidate.keys(index,key))n++;return n;}
+            const b=index.buckets.get(key);return typeof b==="string"?1:b?.size??0;
+          };
+          const sizes=new Map();
+          for(const key of query.keys){sizes.set(key,size(key));work.bucketLookups++;}
+          const keysFor=phrase=>phrase.words.map(w=>lexicalKey(phrase.column,w));
+          const keysOf=query.phrases.map(p=>keysFor(p).reduce((a,b)=>sizes.get(a)<=sizes.get(b)?a:b));
+          function* keysAt(key){yield* candidate?candidate.keys(index,key):storedKeys(index,key);}
+          const get=id=>candidate?candidate.get(node.name,id):tables.get(node.name).get(id);
+          for(let i=0;i<query.phrases.length;i++){
+            const p=query.phrases[i],key=keysOf[i];
+            if(p.words.length===1){dfs[i]=sizes.get(key);continue;}
+            for(const id of keysAt(key)){
+              const row=get(id)?.row;if(!row)continue;
+              let doc=documents.get(id);
+              if(!doc){doc=docOf(row);if(documents.size<64)documents.set(id,doc);work.lexicalStatisticRows=(work.lexicalStatisticRows??0)+1;}
+              if(lexicalFrequency(doc,p))dfs[i]++;
+            }
+          }
+          let best;
+          for(const clause of query.clauses){
+            const keys=[...new Set(clause.map(i=>keysOf[i]))],cost=keys.reduce((n,k)=>n+sizes.get(k),0);
+            if(!best||cost<best.cost)best={keys,cost};
+          }
+          if(best.cost<=equalitySize||!tables.has(node.name))lexicalPosting={index,keys:best.keys,cost:best.cost};
+        }else {
+          stats={count:0,length:0};
+          // Exact fallback for unresident/oversize indices. No duplicate
+          // document or query result storage is required to compute IDF.
+          const all=accessFor(node.name,[]),bucket="[]";
+          const corpus=tables.has(node.name)?(candidate?candidate.entries(node.name):tables.get(node.name)):matching(all,bucket,work,undefined,candidate);
+          for(const [,entry] of corpus){
+            const doc=docOf(entry.row);stats.count++;stats.length+=doc.length;
+            const fs=lexicalFrequencies(doc,query);
+            for(let i=0;i<fs.length;i++)if(fs[i])dfs[i]++;
+            work.lexicalStatisticRows=(work.lexicalStatisticRows??0)+1;
+          }
+        }
+        lexical.weights=lexicalWeights(stats.count,dfs);
+        lexical.average=stats.count?stats.length/stats.count:0;
+        lexical.cachedDocuments=documents;
+      }
+      const ranked=!!step.order||!!lexical;
+      const ordered=!posting&&!lexicalPosting&&!ranked&&node.kind==="base"&&node.key.length===1&&node.fields.find(f=>f.name===node.key[0]).type==="int"&&
+        step.expression.op==="var"&&step.expression.name===step.alias+"."+node.key[0]&&parts.every(({access})=>access.primary||prepareOrderedAccess(access,candidate));
+      function* orderedRows({access,bucket}){
+        if(access.primary){
+          const id=primaryKey(access,bucket),v=scalarId(id);
+          if((lower===undefined||v>lower)&&(upper===undefined||v<upper)){
+            const entry=point(node.name,id,work,undefined,candidate);
+            if(entry)yield [id,entry];
+          }
+          return;
+        }
+        const existing=indexes.has(access.id),index=candidate?access:ensureIndex(access);
+        if(!existing){work.indexBuilds++;work.indexedRows+=tables.get(node.name).size;}
+        work.bucketLookups++;
+        const b=candidate?candidate.orderedBucket(index,bucket):index.buckets.get(bucket);
+        if(!b)return;
+        if(typeof b==="string"){
+          const id=scalarId(b);
+          if((lower===undefined||id>lower)&&(upper===undefined||id<upper))yield [b,candidate?candidate.get(node.name,b):tables.get(node.name).get(b)];
+          return;
+        }
+        const values=b.values;
+        const start=lower===undefined?0:orderedPosition(values,lower,true),end=upper===undefined?values.length:orderedPosition(values,upper);
+        for(const value of nativeSequenceValues(values,start,end,descending)){
+          const id=scalarKey(value);
+          yield [id,candidate?candidate.get(node.name,id):tables.get(node.name).get(id)];
+        }
+      }
+      const better=(a,b)=>descending?a>b:a<b;
+      // Merge sorted index ranges lazily. A repeated row key is adjacent
+      // across all streams, so union deduplication needs one previous key,
+      // not a second result set or global sort.
+      function* orderedUnion(){
+        if(parts.length===1){yield* orderedRows(parts[0]);return;}
+        const heap=[],ahead=(a,b)=>better(a.key,b.key);
+        function push(item){
+          let i=heap.length;heap.push(item);
+          while(i){const p=Math.floor((i-1)/2);if(!ahead(heap[i],heap[p]))break;[heap[i],heap[p]]=[heap[p],heap[i]];i=p;}
+        }
+        function sink(){
+          let i=0;
+          for(;;){let j=i*2+1;if(j>=heap.length)break;
+            if(j+1<heap.length&&ahead(heap[j+1],heap[j]))j++;
+            if(!ahead(heap[j],heap[i]))break;[heap[i],heap[j]]=[heap[j],heap[i]];i=j;}
+        }
+        for(const part of parts){
+          const iter=orderedRows(part),next=iter.next();
+          if(!next.done)push({iter,pair:next.value,key:scalarId(next.value[0])});
+        }
+        let last;
+        while(heap.length){
+          const current=heap[0],id=current.pair[0];
+          if(id!==last){last=id;yield current.pair;}
+          const next=current.iter.next();
+          if(next.done){const tail=heap.pop();if(heap.length)heap[0]=tail;}
+          else {current.pair=next.value;current.key=scalarId(next.value[0]);}
+          if(heap.length)sink();
+        }
+      }
+      function* genericUnion(){
+        if(lexicalPosting&&(!posting||lexicalPosting.cost<=posting.size)){
+          const {index,keys}=lexicalPosting,seen=keys.length>1?new Set():undefined;
+          for(const bucket of keys)for(const id of candidate?candidate.keys(index,bucket):storedKeys(index,bucket)){
+            if(seen?.has(id))continue;seen?.add(id);
+            const entry=candidate?candidate.get(node.name,id):tables.get(node.name).get(id);
+            if(!entry)continue;
+            work.lexicalCandidates=(work.lexicalCandidates??0)+1;
+            if(partitionAccepts(entry.row))yield [id,entry];
+          }
+          return;
+        }
+        if(posting){
+          const {index,bucket}=posting;
+          for(const id of candidate?candidate.keys(index,bucket):storedKeys(index,bucket)){
+            const entry=candidate?candidate.get(node.name,id):tables.get(node.name).get(id);
+            if(!entry)continue;
+            work.postingCandidates=(work.postingCandidates??0)+1;
+            for(const {access,buckets} of partitionsByAccess.values()){
+              if(buckets.has(indexKey(access,entry.row))){yield [id,entry];break;}
+            }
+          }
+          return;
+        }
+        // Distinct buckets of one exact access cannot overlap. Only
+        // genuinely different access shapes require a visited-key set.
+        const seen=new Set(parts.map(p=>p.access.id)).size>1?new Set():undefined;
+        for(const {access,bucket} of parts)for(const pair of matching(access,bucket,work,undefined,candidate)){
+          if(seen?.has(pair[0]))continue;
+          seen?.add(pair[0]);yield pair;
+        }
+      }
+      // Keep only the best K values in the generic path. The heap root
+      // is the worst currently selected value, independent of scan order.
+      function precedes(a,b){
+        if(!ranked)return better(a,b);
+        if(lexical&&a.relevance!==b.relevance)return a.relevance>b.relevance;
+        if(!step.order&&a.value!==b.value)return better(a.value,b.value);
+        for(let i=0;i<a.rank.length;i++){
+          if(a.rank[i]===b.rank[i])continue;
+          return step.order[i].direction==="asc"?a.rank[i]<b.rank[i]:a.rank[i]>b.rank[i];
+        }
+        return a.id<b.id;
+      }
+      function admit(v){
+        if(limit===Infinity){out.push(v);return;}
+        if(out.length<limit){
+          let i=out.length;out.push(v);
+          while(i){const p=Math.floor((i-1)/2);if(!precedes(out[p],out[i]))break;[out[p],out[i]]=[out[i],out[p]];i=p;}
+        }else if(precedes(v,out[0])){
+          out[0]=v;let i=0;
+          for(;;){let j=i*2+1;if(j>=out.length)break;
+            if(j+1<out.length&&precedes(out[j],out[j+1]))j++;
+            if(!precedes(out[i],out[j]))break;[out[i],out[j]]=[out[j],out[i]];i=j;}
+        }
+      }
+      if(limit&&(!lexical||lexical.query.clauses.length)&&!(lower!==undefined&&upper!==undefined&&lower>=upper)){
+        for(const [id,entry] of ordered?orderedUnion():genericUnion()){
+          if(!entry)continue;
+          visited++;
+          const row=entry.row;
+          if(!matches.every(m=>m.sources.some(e=>normalizeMatch(evaluate(e,row),m.folded).includes(m.needle))))continue;
+          let relevance;
+          if(lexical){
+            const doc=lexical.cachedDocuments.get(id)??lexical.document(row),frequencies=lexicalFrequencies(doc,lexical.query);
+            if(!lexicalAccepts(lexical.query,frequencies))continue;
+            relevance=lexicalRank(doc,frequencies,lexical.weights,lexical.average);
+          }
+          const nested=lexicalScope(scope),bindings=new Map();
+          bindRow(step.alias,node,obj(node.key.map(name=>[name,row[name]])),id,row,nested,bindings);
+          // Bounds are evaluated before correlated reads when the selected
+          // expression is the source key; otherwise evaluate after them.
+          const direct=step.expression.op==="var"&&step.expression.name.startsWith(step.alias+".");
+          let v=direct?value(step.expression,nested):undefined;
+          if(direct&&((lower!==undefined&&v<=lower)||(upper!==undefined&&v>=upper)))continue;
+          for(const observation of step.observations){
+            if(observation.kind==="read")read(observation,nested,bindings,candidate);
+            else if(observation.kind==="observe")observe(observation,nested,candidate);
+            else nested.set("local."+observation.name,value(observation.expression,nested));
+          }
+          if(!value(step.where,nested))continue;
+          if(!direct)v=value(step.expression,nested);
+          if((lower!==undefined&&v<=lower)||(upper!==undefined&&v>=upper))continue;
+          eligible++;
+          if(ordered){out.push(v);if(out.length===limit)break;}
+          else admit(ranked?{value:v,rank:step.order?.map(o=>value(o.expression,nested))??[],id,relevance}:v);
+        }
+      }
+      if(!ordered)out.sort((a,b)=>precedes(a,b)?-1:precedes(b,a)?1:0);
+      scope.set("local."+step.name,Object.freeze(ranked?out.map(r=>r.value):out));
+      addWork({...work,collectionCandidates:visited,collectionEligible:eligible,collectionPartitions:parts.length,...(ordered?{orderedCollections:1}:{})},candidate);
+      if(!candidate)trimIndexes();
+    }
+    function runSteps(steps,candidate,scope=env,bindings=aliases){
+    let fused;
+    for(let index=0;index<steps.length;index++){
+      const step=steps[index];
+      if(!fused||index>=fused.end)fused=physical?.block(steps,index,scope);
+      const computed=fused?.result[index-fused.start];
+      if(step.kind==="read"){
+        read(step,scope,bindings,candidate);
+        if(!candidate)trimIndexes();
+      }else if(step.kind==="observe"){
+        observe(step,scope,candidate);
+      }else if(step.kind==="choose"){
+        choose(step,candidate,scope,bindings);
+      }else if(step.kind==="collect"){
+        collect(step,candidate,scope);
+      }else if(step.kind==="each"){
+        if(step.when&&!value(step.when,scope))continue;
+        const sequence=step.input?inputRows.get(step.input):value(step.values,scope),seen=step.distinct?new Set():undefined;
+        const excluded=step.excluded?new Set(value(step.excluded,scope)):undefined;
+        let position=0n;
+        for(const item of sequence){
+          if(excluded?.has(item)||seen?.has(item))continue;
+          seen?.add(item);
+          const nested=lexicalScope(scope),localBindings=lexicalScope(bindings);
+          nested.set("local."+step.name,item);
+          if(step.indexed)nested.set("local."+step.indexed,position++);
+          runSteps(step.steps,undefined,nested,localBindings);
+        }
+      }else if(step.kind==="let"){
+        scope.set("local."+step.name,computed?computed.value:value(step.expression,scope));
+      }else if(step.kind==="require"){
+        if(!computed&&!value(step.expression,scope))fail("action rejected: "+(own(step,"code")?step.code:value(step.message,scope)));
+      }else if(step.kind==="set"||step.kind==="delete"){
+        if(computed?!computed.enabled:step.when&&!value(step.when,scope))continue;
+        const {node,key,id,row}=bindings.get(step.alias);
+        if(id===undefined)fail("action mutation requires selected row");
+        const identity=JSON.stringify([node.name,id]);
+        if(writes.has(identity))fail("multiple action writes to the same key");
+        writes.set(identity,true);
+        if(step.kind==="delete")changes.push({relation:node.name,op:"delete",key});
+        else changes.push({relation:node.name,op:"upsert",row:{...key,...row,...(computed?computed.fields:fields(step.fields,scope))}});
+      }else return computed?computed.fields:fields(step.fields,scope);
+    }
+    }
+    const post=action.steps.findIndex(step=>step.kind==="read"&&step.after);
+    const initialResult=runSteps(post<0?action.steps:action.steps.slice(0,post));
+    if(post<0)result=encodeRow(initialResult);
+    const transaction=transact({expectedRevision:revision,changes,
+      ...(own(request,"offset")?{offset:request.offset}:{}),...(own(request,"limit")?{limit:request.limit}:{})},commit,beforeCommit,
+      post<0?undefined:candidate=>{result=encodeRow(runSteps(action.steps.slice(post),candidate));});
+    return {...transaction,operation:action.name,result,readWork,...(post<0?{}:{postReadWork})};
+  }
+  function transact(request,commit,beforeCommit,observeCandidate){
     if(committing)fail("reentrant transaction");
-    exact(request,["expectedRevision","changes"],["offset","limit"]);
-    if(request.expectedRevision!==revision)fail("revision conflict");
+    exact(request,["changes"],["expectedRevision","guards","offset","limit"]);
+    const guarded=own(request,"guards");
+    if(guarded===own(request,"expectedRevision"))fail("choose revision or row guards");
+    if(!guarded&&request.expectedRevision!==revision)fail("revision conflict");
     if(!Array.isArray(request.changes))fail("expected change array");
+    // A guarded batch is a conditional transformation of named observations,
+    // not of the global revision. Guard every written key, including absence,
+    // plus the exact derived/base read values used to decide the mutation.
+    const guardedKeys=new Map();
+    if(guarded){
+      if(!Array.isArray(request.guards))fail("expected row guards");
+      for(const guard of request.guards){
+        exact(guard,["relation","key","row"]);
+        const node=nodeFor(guard.relation),id=typedKey(node,guard.key);
+        if(!guardedKeys.has(node.name))guardedKeys.set(node.name,new Set());
+        const keys=guardedKeys.get(node.name);
+        if(keys.has(id))fail("duplicate row guard");
+        keys.add(id);
+        const expected=guard.row===null?undefined:typedRow(node,guard.row);
+        if(expected&&keyOf(expected,node.key)!==id)fail("row guard key mismatch");
+        const work={primaryLookups:0,derivedLookups:0,bucketLookups:0,indexBuilds:0,indexedRows:0,groupRows:0,joinPairs:0,materializedFallbacks:0};
+        const actual=point(node.name,id,work)?.row;
+        if(!sameRow(actual,expected,node.fields))fail("row guard conflict: "+node.name);
+      }
+    }
     const offset=request.offset??0,limit=request.limit??100;
     if(!Number.isSafeInteger(offset)||offset<0||!Number.isSafeInteger(limit)||limit<0)fail("invalid change page");
     // Sparse overlays make validation, preview and commit atomic without
@@ -656,14 +1977,15 @@ export function createNativeRelations(input,{initial={},initialRevision=0,reside
       else fail("unknown row mutation");
       const node=nodeFor(change.relation);
       if(node.kind!=="base")fail("derived relation is computed from its source");
-      if(change.op==="upsert"){
-        const row=typedRow(node,change.row);overlay(node.name).set(keyOf(row,node.key),{row});
-      }else overlay(node.name).set(typedKey(node,change.key),null);
+      const row=change.op==="upsert"?typedRow(node,change.row):undefined;
+      const id=row?keyOf(row,node.key):typedKey(node,change.key);
+      if(guarded&&!guardedKeys.get(node.name)?.has(id))fail("missing row guard: "+node.name);
+      overlay(node.name).set(id,row?{row}:null);
     }
     for(const name of overlays.keys())changesOf(nodeFor(name));
     const baseChanged=deltas.size>0;
     let evaluated=0,contributions=0,viewsUpdated=0,skipped=0,joinPairs=0,indexUpdates=0;
-    const indexPatches=new Map(),queue=createDataflowQueue(rank);
+    const indexPatches=new Map(),orderedPatches=new Map(),lexicalPatches=new Map(),queue=createDataflowQueue(rank);
     function enqueue(source){
       for(const name of consumers.get(source)??[])if(active.has(name))queue.add(name);
     }
@@ -673,19 +1995,44 @@ export function createNativeRelations(input,{initial={},initialRevision=0,reside
     function stageIndex(index){
       if(index.primary)return undefined;
       if(indexPatches.has(index.id))return indexPatches.get(index.id);
-      const patch=new Map();
+      const patch=new Map(),lexical=index.lexicalStats?{...index.lexicalStats}:undefined;
       function change(bucket,key,present){
         if(!patch.has(bucket))patch.set(bucket,new Map());
         patch.get(bucket).set(key,present);indexUpdates++;
       }
       for(const [key,{before,after}] of deltas.get(index.source)??[]){
         if(sameReadSet(before,after,index.reads))continue;
-        const old=before?indexKey(index,before):undefined,next=after?indexKey(index,after):undefined;
-        if(old===next)continue;
-        if(old!==undefined)change(old,key,false);
-        if(next!==undefined)change(next,key,true);
+        if(index.grams){
+          let old,next;
+          if(lexical){
+            const b=before?analyzeLexical(index,before):undefined,a=after?analyzeLexical(index,after):undefined;
+            lexical.count+=(a?1:0)-(b?1:0);lexical.length+=(a?.length??0)-(b?.length??0);
+            old=b?lexicalKeys(b,index.lexicalCoverage):new Set();next=a?lexicalKeys(a,index.lexicalCoverage):new Set();
+          }else {old=before?indexKeys(index,before):new Set();next=after?indexKeys(index,after):new Set();}
+          for(const bucket of old)if(!next.has(bucket))change(bucket,key,false);
+          for(const bucket of next)if(!old.has(bucket))change(bucket,key,true);
+        }else{
+          const old=before?indexKey(index,before):undefined,next=after?indexKey(index,after):undefined;
+          if(old===next)continue;
+          if(old!==undefined)change(old,key,false);
+          if(next!==undefined)change(next,key,true);
+        }
       }
-      indexPatches.set(index.id,patch);return patch;
+      indexPatches.set(index.id,patch);
+      if(lexical)lexicalPatches.set(index.id,lexical);
+      if(index.ordered){
+        const next=new Map();
+        for(const [bucket,changes] of patch){
+          next.set(bucket,orderedChanges(index.buckets.get(bucket),changes));
+        }
+        orderedPatches.set(index.id,next);
+      }
+      return patch;
+    }
+    function candidateBucket(index,bucket){
+      stageIndex(index);
+      const patch=orderedPatches.get(index.id);
+      return patch?.has(bucket)?patch.get(bucket):index.buckets.get(bucket);
     }
     function* lookup(index,bucket,after){
       if(index.primary){
@@ -694,6 +2041,7 @@ export function createNativeRelations(input,{initial={},initialRevision=0,reside
         if(entry)yield key;
         return;
       }
+      if(index.ordered&&after){yield* bucketKeys(candidateBucket(index,bucket));return;}
       const existing=index.buckets.get(bucket),patch=after?stageIndex(index).get(bucket):undefined;
       for(const key of bucketKeys(existing))if(patch?.get(key)!==false)yield key;
       for(const [key,present] of patch??[])if(present&&!bucketHas(existing,key))yield key;
@@ -736,6 +2084,32 @@ export function createNativeRelations(input,{initial={},initialRevision=0,reside
       }
       if(changesOf(node).size)enqueue(node.name);
     }
+    // Validate the net candidate, never the order of writes in a batch.
+    // Assertion roots start empty; only changed keys can violate them.
+    // Referential checks touch changed children and buckets of deleted
+    // parents, including simultaneous repairs, cycles and self references.
+    let constraintChecks=0;
+    for(const assertion of assertions){
+      for(const entry of overlays.get(assertion.relation)?.values()??[]){
+        constraintChecks++;
+        if(entry)fail("assert empty violated: "+assertion.relation);
+      }
+    }
+    for(const {constraint:c,index} of referencePlans){
+      for(const {after} of deltas.get(c.source)?.values()??[]){
+        if(!after)continue;
+        constraintChecks++;
+        if(!current(c.target,indexKey(index,after)))
+          fail("reference violated: "+c.source+" -> "+c.target);
+      }
+      for(const [key,{after}] of deltas.get(c.target)??[]){
+        if(after)continue;
+        constraintChecks++;
+        for(const child of lookup(index,key,true)){
+          if(current(c.source,child))fail("reference violated: "+c.source+" -> "+c.target);
+        }
+      }
+    }
     // Demand-built indexes are maintained even when no fully materialized
     // join subscribes to them. Each changed source stages its buckets once.
     for(const name of deltas.keys())for(const index of indexesBySource.get(name)??[])stageIndex(index);
@@ -753,12 +2127,38 @@ export function createNativeRelations(input,{initial={},initialRevision=0,reside
         }
         for(const access of accessesBySource.get(name)??[])if(memo.watches(access)){
           for(const {before,after} of changes.values()){
-            if(before)memo.collect(access,indexKey(access,before),invalidations);
+            if(before)for(const key of indexKeys(access,before))memo.collect(access,key,invalidations);
             if(after&&!sameReadSet(before,after,access.reads))
-              memo.collect(access,indexKey(access,after),invalidations);
+              for(const key of indexKeys(access,after))memo.collect(access,key,invalidations);
           }
         }
       }
+    }
+    if(observeCandidate){
+      // The observation uses the same sparse overlays and staged indexes
+      // as constraint validation. It cannot publish rows, populate a
+      // committed cache with future values, or allocate a new view.
+      // All fallible return expressions and postconditions run before the
+      // durable callback, so a failure aborts the complete transaction.
+      observeCandidate({candidate:true,tick(){},usedIndexes:new Set(),get:current,
+        baseChanges:name=>deltas.get(name)?.values()??[],
+        keys:(index,bucket)=>lookup(index,bucket,true),orderedBucket:candidateBucket,
+        lexicalStats(index){stageIndex(index);return lexicalPatches.get(index.id)??index.lexicalStats;},
+        *entries(name){
+          const table=tables.get(name);
+          for(const key of table.keys()){
+            const entry=current(name,key);if(entry)yield [key,entry];
+          }
+          for(const [key,entry] of overlays.get(name)??[])if(entry&&!table.has(key))yield [key,entry];
+        },
+        managed(name,id){
+          const prior=memo.managedEntry(name,id);
+          if(!prior)return;
+          if(!baseChanged)return {value:prior.value};
+          if(!incrementalDelta||incrementalDelta.fallbacks.has(prior.key)||incrementalDelta.policy.suspended.has(name))return;
+          return {value:incrementalDelta.patches.has(prior.key)?incrementalDelta.patches.get(prior.key):prior.value};
+        }
+      });
     }
     // Visible deltas are independent of hidden aggregate multiplicities.
     // Apply the latter as well, even when visible row values did not change.
@@ -779,33 +2179,59 @@ export function createNativeRelations(input,{initial={},initialRevision=0,reside
     }
     if(commit&&baseChanged){
       if(revision===Number.MAX_SAFE_INTEGER)fail("revision capacity exhausted");
-      if(beforeCommit){
-        // The persistence boundary receives only net canonical base changes,
-        // never derived rows, repeated writes, or transport page arguments.
-        const mutations=[];
+      // Prepare all base page replacements before the durable boundary.
+      // The candidate maps above still decide the transaction semantics.
+      const primaryPublications=[];
+      try{
         for(const [name,changes] of deltas){
-          const node=nodeFor(name);
-          if(node.kind!=="base")continue;
-          for(const {before,after} of changes.values()){
-            if(after)mutations.push({relation:name,op:"upsert",row:encodeRow(after)});
-            else mutations.push({relation:name,op:"delete",key:obj(node.key.map(k=>[k,encodeNativeValue(before[k])]))});
+          if(nodeFor(name).kind!=="base")continue;
+          const candidate=overlays.get(name);
+          // The net delta already owns membership and iteration order.
+          const entries={has:key=>changes.has(key),get:key=>changes.has(key)?candidate.get(key):undefined,
+            *[Symbol.iterator](){for(const key of changes.keys())yield [key,candidate.get(key)];}};
+          primaryPublications.push(tables.get(name).prepare(entries));
+        }
+        let durable;
+        if(beforeCommit){
+          // Only canonical net changes cross the persistence boundary.
+          const mutations=[];
+          for(const [name,changes] of deltas){
+            const node=nodeFor(name);
+            if(node.kind!=="base")continue;
+            for(const {before,after} of changes.values()){
+              if(after)mutations.push({relation:name,op:"upsert",row:encodeRow(after)});
+              else mutations.push({relation:name,op:"delete",key:obj(node.key.map(k=>[k,encodeNativeValue(before[k])]))});
+            }
           }
+          const payload={expectedRevision:revision,changes:mutations};
+          durable=()=>beforeCommit(payload);
         }
         committing=true;
-        try{beforeCommit({expectedRevision:revision,changes:mutations});}
+        try{publishNativeRowTables(primaryPublications,durable);}
         finally{committing=false;}
+      }finally{for(const publish of primaryPublications)publish.discard();}
+      for(const [name,changes] of overlays){
+        if(nodeFor(name).kind==="base")continue;
+        for(const [key,entry] of changes)
+          if(entry)tables.get(name).set(key,entry);else tables.get(name).delete(key);
       }
-      for(const [name,changes] of overlays)for(const [key,entry] of changes)
-        if(entry)tables.get(name).set(key,entry);else tables.get(name).delete(key);
       for(const [id,patch] of indexPatches){
         const index=indexes.get(id);
+        if(lexicalPatches.has(id))index.lexicalStats=lexicalPatches.get(id);
         for(const [key,changes] of patch){
+          if(index.ordered){
+            const next=orderedPatches.get(id).get(key),bytes=orderedBytes(key,next)-orderedBytes(key,index.buckets.get(key));
+            index.bytes+=bytes;if(!index.pinned)demandBytes+=bytes;
+            if(next)index.buckets.set(key,next);else index.buckets.delete(key);
+          }
           for(const [row,present] of changes){
-            if(present)addBucket(index.buckets,key,row);
-            else removeBucket(index.buckets,key,row);
+            if(!index.ordered){
+              if(present)addBucket(index.buckets,key,row);
+              else removeBucket(index.buckets,key,row);
+            }
             const delta=present?1:-1;
             index.entries+=delta;
-            const bytes=delta*membershipBytes(key,row);index.bytes+=bytes;
+            const bytes=index.ordered?0:delta*membershipBytes(key,row);index.bytes+=bytes;
             if(!index.pinned){demandEntries+=delta;demandBytes+=bytes;}
           }
         }
@@ -821,7 +2247,7 @@ export function createNativeRelations(input,{initial={},initialRevision=0,reside
     return {schema:"gs-code/native-relation-delta-v1",modelHash:model.modelHash,
       status:commit?"applied":"preview",revision,changed:baseChanged,counts:obj(counts),changes:details,
       total,offset,remaining:Math.max(0,total-offset-details.length),
-      work:{evaluated,contributions,viewsUpdated,skipped,joinPairs,indexUpdates,materialized:active.size,dormant:ordered.length-active.size,
+      work:{evaluated,contributions,viewsUpdated,skipped,joinPairs,indexUpdates,...(model.constraints?{constraintChecks}:{}),materialized:active.size,dormant:ordered.length-active.size,
         incrementalWork:incrementalDelta?.work??0,incrementalContributions:incrementalDelta?.contributions??0,
         incrementalJoinPairs:incrementalDelta?.joinPairs??0,incrementalPatches:incrementalDelta?.patches.size??0,
         incrementalFallbacks:incrementalDelta?.fallbacks.size??0,adaptiveSuspensions:incrementalDelta?.policy.suspended.size??0,adaptiveSkippedRoots:incrementalDelta?.policy.skipped??0}};
@@ -838,17 +2264,56 @@ export function createNativeRelations(input,{initial={},initialRevision=0,reside
       }
       return {revision,baseRows,derivedRows,indexes:indexes.size,indexEntries,singletonBuckets,multipleBuckets};
   }
+  function primaryStorageStats(){
+    const relations=obj(model.relations.map(({name})=>[name,tables.get(name).storage()]));
+    const total={objectRows:0,packedRows:0,pages:0,slots:0,packedBytes:0,s32Cells:0,s64Cells:0,booleanBits:0,wideCells:0,textSlots:0,textPayloadBytes:0,widePayloadBytes:0,wideDescriptorBytes:0,
+      publishedBatches:0,copiedPages:0,copiedColumns:0,allocatedPages:0,releasedPages:0,promotions:0,slotClaims:0,slotReleases:0,
+      compactions:0,compactedRows:0,pageCatalogBytes:0,pageCatalogBlocks:0,pageDescriptorBytes:0,directoryBytes:0,directoryDensePages:0,directoryDenseKeys:0,
+      directorySparseKeys:0,directoryWideKeys:0,directoryOrderPages:0,
+      densePromotions:0,denseDemotions:0,patchedBlocks:0,patchedOrderBlocks:0,machineBlockPatches:0,
+      directoryTupleKeys:0,directoryTuplePartitions:0,directoryTupleBuckets:0,directoryFingerprintCollisions:0,
+      tupleRepartitions:0,tuplePatchedPartitions:0,tupleRepartitionRows:0,
+      tupleMachineSorts:0,tupleMachineSortRows:0,tupleSortedInputRows:0,tupleMergeRows:0,tupleBranchCopies:0,
+      directoryTupleBranches:0,directoryBranchBytes:0,directoryLeafHeaderBytes:0,initialPageMasks:0,claimMachineCalls:0,releaseMachineCalls:0,combinedOwnershipCalls:0,bitMachineCalls:0,bitPatchCells:0,scalarPatchCells:0,discardedPageEdits:0,orderRunPages:0,orderRunSlots:0,orderRuns:0,orderExplicitPages:0,orderBufferBytes:0,orderRunBufferBytes:0,orderRootBytes:0,
+      orderAppendRanges:0,orderExpandedPages:0,orderNativeExpansions:0,orderShapeChecks:0,orderNativeShapes:0,orderRecompressedPages:0,orderShapeElisions:0};
+    for(const stat of Object.values(relations)){
+      total[stat.mode==="packed"?"packedRows":"objectRows"]+=stat.rows;
+      for(const key of Object.keys(total))if(own(stat,key))total[key]+=stat[key];
+    }
+    return {total,relations};
+  }
   function residencyStats(){
-    return {pointMemo:memo.stats(),resourceBytes:resourceBytes(),...(resources===false?{}:{resources:resources.stats()}),incremental:{enabled:incremental,adaptive,deltaWork:deltaBudget},demandIndexes:{indexes:demandIndexes.size,entries:demandEntries,
+    return {pointMemo:memo.stats(),primaryStorage:primaryStorageStats(),resourceBytes:resourceBytes(),...(resources===false?{}:{resources:resources.stats()}),incremental:{enabled:incremental,adaptive,deltaWork:deltaBudget},demandIndexes:{indexes:demandIndexes.size,entries:demandEntries,
       maxEntries:maxDemandIndexEntries,idleOperations:indexIdleOperations,evictions:indexEvictions,expired:indexExpirations,
       pinnedIndexes:indexes.size-demandIndexes.size,estimatedBytes:demandBytes,resourceEvictions:resourceIndexEvictions}};
+  }
+  // A native durable store re-enters this same path on genesis and
+  // checkpoint recovery. No invalid model state can be opened or published.
+  for(const c of model.constraints??[]){
+    if(c.kind==="empty"){
+      if(materialize(c.relation).size)fail("assert empty violated: "+c.relation);
+    }else{
+      const source=nodeFor(c.source);
+      const side={source:c.source,expressions:c.fields.map(name=>({
+        op:"var",type:source.fields.find(f=>f.name===name).type,name:"row."+name
+      }))};
+      const index=ensureIndex(side,true);
+      for(const {row} of tables.get(c.source).values())
+        if(!tables.get(c.target).has(indexKey(index,row)))
+          fail("reference violated: "+c.source+" -> "+c.target);
+      referencePlans.push({constraint:c,index});
+    }
   }
   return Object.freeze({
     model,
     describe({includeModel=true,includeStorage=false}={}){return {modelHash:model.modelHash,...(includeModel?{model}:{}),revision,relations:[...nodes.values()].map(n=>({name:n.name,kind:n.kind,fields:n.fields,key:n.key,
       materialized:tables.has(n.name),...(tables.has(n.name)?{rows:tables.get(n.name).size}:{})})),
-      ...(includeStorage?{resident:storageStats(),residency:residencyStats()}:{}),indexes:indexes.size,primaryAccesses:[...accesses.values()].filter(a=>a.primary).length,execution:"keyed demand; primary access reuse; shared secondary indexes; keyed delta propagation; exact signed integer sum/count"};},
-    storageStats,residencyStats,
+      ...(includeStorage?{resident:storageStats(),residency:residencyStats()}:{}),indexes:indexes.size,primaryAccesses:[...accesses.values()].filter(a=>a.primary).length,execution:"keyed demand; primary access reuse; shared secondary indexes; keyed delta propagation; exact integer sum/count/min/max"};},
+    storageStats,residencyStats,primaryStorageStats,primaryMemoryStats:()=>primaryMemory.metrics(),
+    primaryPlacementStats:()=>primaryMemory.placementMetrics(),
+    primaryRootStats:()=>({...nativeRowRootStats(primaryMemory),
+      roots:obj(model.relations.map(({name})=>[name,tables.get(name).rootVersion()]))}),
+    computationStats:()=>physical?physical.stats():{backend:"exact"},
     query({relation,key,offset=0,limit=100,materialize:activate=false,expectedRevision}){
       return resourceOperation(()=>{
       if(committing)fail("reentrant query during commit");
@@ -860,26 +2325,19 @@ export function createNativeRelations(input,{initial={},initialRevision=0,reside
       advanceResidency();
       if(id!==undefined){
         if(activate)materialize(relation);
-        const work={primaryLookups:0,derivedLookups:0,bucketLookups:0,indexBuilds:0,indexedRows:0,groupRows:0,joinPairs:0,materializedFallbacks:0,memoHits:0};
-        const ticket=tables.has(relation)?undefined:memo.begin(relation,id,incremental&&node.kind==="group");
-        let entry;
-        if(ticket?.hit){work.memoHits=1;entry=ticket.value;}
-        else{
-          entry=point(relation,id,work,ticket?.trace);
-          memo.finish(ticket,entry,work);
-        }
+        const {entry,work}=readPoint(node,id);
         trimIndexes();
         return {revision,relation,row:entry?encodeRow(entry.row):null,work};
       }
       const table=materialize(relation);trimIndexes();
       const rows=[];let i=0;
-      if(limit)for(const entry of table.values()){if(i++<offset)continue;rows.push(encodeRow(entry.row));if(rows.length===limit)break;}
+      if(limit)for(const key of table.keys()){if(i++<offset)continue;rows.push(encodeRow(table.get(key).row));if(rows.length===limit)break;}
       return {revision,relation,rows,total:table.size,offset,remaining:Math.max(0,table.size-offset-rows.length)};
       });
     },
     // Snapshot only base facts, preserving key insertion order for replay.
     exportBase(){return obj(model.relations.map(({name})=>[name,[...tables.get(name).values()].map(e=>encodeRow(e.row))]));},
-    preview:request=>resourceOperation(()=>transact(request,false)),
-    apply:(request,beforeCommit)=>resourceOperation(()=>transact(request,true,beforeCommit))
+    preview:request=>resourceOperation(()=>own(request,"operation")?invoke(request,false):transact(request,false)),
+    apply:(request,beforeCommit)=>resourceOperation(()=>own(request,"operation")?invoke(request,true,beforeCommit):transact(request,true,beforeCommit))
   });
 }

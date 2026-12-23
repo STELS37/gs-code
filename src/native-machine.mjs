@@ -253,9 +253,21 @@ export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",
       result=learned?{...learned,observed:true}:ordinary;
     cache.set(key,result);return result;
   }
+  function domainSignature(domain){
+    return [...domain.box].map(([p,[lo,hi]])=>[p,String(lo),String(hi)]);
+  }
+  function domainHull(a,b){
+    if(!a)return b;if(!b)return a;
+    const box=new Map();
+    for(const [p,[lo,hi]] of a.box){
+      const r=b.box.get(p);
+      box.set(p,r?[lo<r[0]?lo:r[0],hi>r[1]?hi:r[1]]:[lo,hi]);
+    }
+    return {box};
+  }
   function sharedPreservedKernel(body,terms,domain,register,modular=false,reservedRegisters=[]){
     const key=JSON.stringify([body.parameters.map(p=>p.name),register,modular,reservedRegisters,
-      terms.map(t=>[String(t.coefficient),t.powers])]);
+      domainSignature(domain),terms.map(t=>[String(t.coefficient),t.powers])]);
     if(!preservedKernels.has(key))preservedKernels.set(key,preservedKernel(body,terms,domain,register,modular,reservedRegisters));
     return preservedKernels.get(key);
   }
@@ -383,18 +395,20 @@ export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",
         if(!k)break;observationKernels.push(k);
       }
       if(observationKernels.length!==(plan.observations?.length??0))continue;
-      const guardKernels=new Map(),computed=plan.decisions.filter(n=>n.guard.computed);
+      const guardKernels=new Map(),computed=plan.decisions.filter(n=>n.guard.computed),guardDomains=new Map();
+      for(const n of computed)guardDomains.set(n.guard.key,domainHull(guardDomains.get(n.guard.key),plan.domains.get(n)??plan.domain));
       for(const n of computed){
-        const guard=n.guard,body={...fn,parameters:plan.controlParameters??fn.parameters,body:guard.root},width=abi.abiWidth;
+        const guard=n.guard,body={...fn,parameters:plan.controlParameters??fn.parameters,body:guard.root},width=abi.abiWidth,
+          guardDomain=guardDomains.get(guard.key)??plan.domain;
         if(guardKernels.has(guard.key))continue;
         const reg=target==="x86_64-sysv"?0:target==="armv7m-thumb"?12:31,
-          preserved=optimize||storage==="registers"?sharedPreservedKernel(body,guard.terms,plan.domain,reg):undefined;
+          preserved=optimize||storage==="registers"?sharedPreservedKernel(body,guard.terms,guardDomain,reg):undefined;
         if(preserved){guardKernels.set(guard.key,preserved);continue;}
         if(!stack){failures.push("Computed decision requires a private stack frame");break;}
-        const key=JSON.stringify([guard.key,body.parameters.map(p=>p.name),stack]);
+        const key=JSON.stringify([guard.key,body.parameters.map(p=>p.name),stack,domainSignature(guardDomain)]);
         if(!framedKernels.has(key)){
           const result=localKernel(body,width,"signed",stack,c=>
-            !!verifyMachineLeaf(body,c.bytes,{target,width,interpretation:"signed",domain:plan.domain,terms:guard.terms}),1n);
+            !!verifyMachineLeaf(body,c.bytes,{target,width,interpretation:"signed",domain:guardDomain,terms:guard.terms}),1n);
           framedKernels.set(key,result);
         }
         const framed=framedKernels.get(key);

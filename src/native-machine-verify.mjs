@@ -7,6 +7,7 @@ import {createHash} from "node:crypto";
 import {openNativeProofCache} from "./native-proof-cache.mjs";
 import {createNativeCertificate,verifyNativeCertificate} from "./native-proof.mjs";
 import {nativeGraphSchema} from "./native-program-codec.mjs";
+import {shareNativeExpressionRoots,nativeExpressionObjectHash,nativeIntegerCommutativeCongruence} from "./native-expression-graph.mjs";
 import {isNativeArithmeticRegion} from "./native-polynomial.mjs";
 import {machineControlPlan,machineControlPlanAlternatives} from "./native-machine-control.mjs";
 import {expandMachineObservations,machineObservationScope} from "./native-machine-observation.mjs";
@@ -47,27 +48,52 @@ export function decodeNativeMachine(bytes,fn,width,interpretation,{physical,guar
   // read. The incoming pointer and its extent are checked together by
   // the region-domain authority; other addressing modes stay private.
   const takeExact=(...expected)=>{for(const x of expected)if(take()!==x)invalid("region read encoding");};
-  function regionLoadRax(){
+  function regionLoad(register=0){
     const rex=take(),opcode=take(),m=take();
-    if((rex===0x48||rex===0x4c)&&opcode===0x89&&m>>>6===3&&(m&7)===0)
+    if((rex===0x48||rex===0x4c)&&opcode===0x89&&m>>>6===3&&(m&7)===register)
       return get(((m>>>3)&7)+(rex&4?8:0));
-    if(rex===0x48&&opcode===0x8b&&[0x04,0x44,0x84].includes(m)){
+    if(rex===0x48&&opcode===0x8b&&[0x04,0x44,0x84].includes(m-8*register)){
       takeExact(0x24);
-      return stack.read(m===0x04?0:Number(immediate(m===0x44?1:4,true)));
+      return stack.read(m-8*register===0x04?0:Number(immediate(m-8*register===0x44?1:4,true)));
     }
     invalid("region scratch load");
   }
   while(i<bytes.length){
+    // Independently decode the entire counted equality unit. CMP/JNE
+    // eliminates unequal extents. Equal zero extents preserve CMP's ZF
+    // through MOV/CLD and the zero-count REP; no memory read occurs.
+    // For nonzero extents, induction on RCX establishes that ZF is true
+    // exactly when all compared immutable elements are equal. The loop
+    // decreases RCX and never visits an index outside [0,count).
+    if(regionAccess&&bytes[i]===0x4c&&bytes[i+1]===0x39&&bytes[i+2]===0xd0&&bytes[i+3]===0x75){
+      if(typeof regionAccess.equal!=="function")invalid("region equality authority");
+      stack.beginBody();
+      const leftCount=get(0),rightCount=get(10);
+      takeExact(0x4c,0x39,0xd0,0x75);const skip=take(),end=i+skip;
+      takeExact(0x48,0x89,0xc1);set(1,leftCount);
+      const left=regionLoad(6);set(6,left);
+      const right=regionLoad(7);set(7,right);
+      takeExact(0xfc,0xf3);const widthPrefix=take();
+      if(widthPrefix!==0x48&&widthPrefix!==0x66)invalid("region equality width");
+      takeExact(0xa7);
+      if(i!==end)invalid("region equality branch target");
+      takeExact(0x0f,0x94,0xc0,0x0f,0xb6,0xc0);
+      set(0,regionAccess.equal({left,leftCount,right,rightCount,kind:widthPrefix===0x48?"i64":"u16"}));
+      // Actual CMPS changes these registers. Reject a later use unless
+      // the machine bytes explicitly reload it, even after zero extents.
+      for(const r of [1,6,7])regs.delete(r);
+      instructions+=9;controlInstructions++;flags=undefined;continue;
+    }
     if(regionAccess&&bytes[i]===0x49&&bytes[i+1]===0x39&&bytes[i+2]===0xc2&&bytes[i+3]===0x73){
       stack.beginBody();
       const index=get(10),count=get(0);takeExact(0x49,0x39,0xc2,0x73);
-      const skip=take(),fallbackAt=i+skip,pointer=regionLoadRax();
+      const skip=take(),fallbackAt=i+skip,pointer=regionLoad();
       let kind;
       if(bytes[i]===0x4a&&bytes[i+1]===0x8b){takeExact(0x4a,0x8b,0x04,0xd0);kind="i64";}
       else {takeExact(0x4a,0x0f,0xb7,0x04,0x50);kind="u16";}
       takeExact(0xeb);const doneOffset=take(),done=i+doneOffset;
       if(i!==fallbackAt)invalid("region bounds branch target");
-      const fallback=regionLoadRax();
+      const fallback=regionLoad();
       if(i!==done)invalid("region fallback branch target");
       set(0,regionAccess.read({pointer,count,index,fallback,kind}));
       instructions+=6;controlInstructions++;flags=undefined;continue;
@@ -236,6 +262,8 @@ export function verifyNativeMachine(input,name,bytes,{width,interpretation,proof
   const abi=machineTarget(target),{program,fn,iterations,executionHash,scale,callComposition,fixedProjection}=machineFunction(input,name,target,{observation});
   if(![32,64].includes(width)||width>abi.abiWidth||!["signed","unsigned"].includes(interpretation)||width===64&&interpretation!=="signed")invalid("representation");
   if(!(bytes instanceof Uint8Array)||!bytes.length||bytes.length>65536)invalid("byte stream");
+  // Hash and decode the same private snapshot, including shared-memory input.
+  bytes=Buffer.from(bytes);
   const codeHash=createHash("sha256").update(bytes).digest("hex"),functionHash=fn.semanticHash;
   const key=createHash("sha256").update(JSON.stringify(["gs-code/machine-refinement-v1",target,functionHash,executionHash??null,iterations?.map(r=>r.stepHash)??null,codeHash,width,interpretation])).digest("hex");
   let memo,cacheStatus="miss";
@@ -380,10 +408,213 @@ function verifyStraightLineControl(fn,bytes,domain,target,sourcePlan){
 // Shared exact refinement of an independently decoded scalar graph.
 // The region decoder supplies additional abstract input coordinates
 // only after proving their bounded memory-access semantics.
+// Constant-length string equality lowers to an AND of len==N with
+// bounds-guarded reads if(0<=k && k<len, char_k, fallback). The fallback
+// value is unreachable under len==N when 0<=k<N, yet two independently
+// lowered/decoded copies may carry different dead fallback constants or
+// swapped eq/ne operand orders. Simplifying guarded reads under the
+// enclosing AND's exact variable==literal equalities is sound and O(N).
+function guardedControlEquivalent(left,right){
+  const isIntLit=n=>n&&n.op==="literal"&&n.type==="int";
+  const isBoolLit=n=>n&&n.op==="literal"&&n.type==="bool";
+  const boolLit=v=>({op:"literal",type:"bool",value:!!v});
+  const cmp=(op,a,b)=>op==="eq"?a===b:op==="ne"?a!==b:op==="lt"?a<b:op==="lte"?a<=b:op==="gt"?a>b:op==="gte"?a>=b:undefined;
+  const flip={lt:"gt",gt:"lt",lte:"gte",gte:"lte"};
+  const isCmp=op=>op==="eq"||op==="ne"||op==="lt"||op==="lte"||op==="gt"||op==="gte";
+  const evalInt=(n,env)=>{
+    if(isIntLit(n))return BigInt(n.value);
+    if(n&&n.op==="var"&&n.type==="int"&&env.has(n.name))return env.get(n.name);
+    return undefined;
+  };
+  const simplify=(n,env,memo)=>{
+    if(!n||typeof n!=="object")return n;
+    const hit=memo.get(n);if(hit)return hit;
+    let out=n;
+    if(n.op==="and"&&n.type==="bool"){
+      const next=new Map(env);
+      const flat=[];
+      const collect=x=>{
+        if(x&&x.op==="and"&&x.type==="bool"){for(const c of x.args)collect(c);}
+        else flat.push(x);
+      };
+      collect(n);
+      for(const c of flat){
+        if(c&&c.op==="eq"&&c.args.length===2){
+          const [a,b]=c.args;
+          if(a.op==="var"&&a.type==="int"&&isIntLit(b)){
+            const v=BigInt(b.value);
+            if(next.has(a.name)&&next.get(a.name)!==v){const f=boolLit(false);memo.set(n,f);return f;}
+            next.set(a.name,v);
+          }else if(b.op==="var"&&b.type==="int"&&isIntLit(a)){
+            const v=BigInt(a.value);
+            if(next.has(b.name)&&next.get(b.name)!==v){const f=boolLit(false);memo.set(n,f);return f;}
+            next.set(b.name,v);
+          }
+        }
+      }
+      const subMemo=next===env?memo:new Map();
+      const args=[];
+      for(const c of flat){
+        const sc=simplify(c,next,subMemo);
+        if(isBoolLit(sc)){
+          if(!sc.value){const f=boolLit(false);memo.set(n,f);return f;}
+          continue;
+        }
+        args.push(sc);
+      }
+      out=args.length===0?boolLit(true):args.length===1?args[0]:{op:"and",type:"bool",args};
+    }else if(n.op==="or"&&n.type==="bool"){
+      const args=[];
+      for(const c of n.args){
+        const sc=simplify(c,env,memo);
+        if(isBoolLit(sc)){
+          if(sc.value){const t=boolLit(true);memo.set(n,t);return t;}
+          continue;
+        }
+        args.push(sc);
+      }
+      out=args.length===0?boolLit(false):args.length===1?args[0]:{op:"or",type:"bool",args};
+    }else if(n.op==="not"&&n.type==="bool"){
+      const a=simplify(n.args[0],env,memo);
+      out=isBoolLit(a)?boolLit(!a.value):{op:"not",type:"bool",args:[a]};
+    }else if(n.op==="if"){
+      const c=simplify(n.args[0],env,memo);
+      if(isBoolLit(c))out=simplify(c.value?n.args[1]:n.args[2],env,memo);
+      else{
+        const t=simplify(n.args[1],env,memo),e=simplify(n.args[2],env,memo);
+        out=t===e?t:{op:"if",type:n.type,args:[c,t,e]};
+      }
+    }else if(isCmp(n.op)&&n.args.length===2){
+      const a=simplify(n.args[0],env,memo),b=simplify(n.args[1],env,memo);
+      const av=evalInt(a,env),bv=evalInt(b,env);
+      if(av!==undefined&&bv!==undefined)out=boolLit(cmp(n.op,av,bv));
+      else out={op:n.op,type:n.type,args:[a,b]};
+    }else if(Array.isArray(n.args)){
+      out={...n,args:n.args.map(a=>simplify(a,env,memo))};
+    }
+    memo.set(n,out);return out;
+  };
+  // Constant-string text_at chains may coalesce consecutive equal characters
+  // (e.g. a run of '0's in a genesis hash) into a range test lo<=i && i<=hi
+  // instead of individual i==k checks. Convert both chains into exact finite
+  // lookup tables (variable -> (fallback, {k: val})) with first-match-wins
+  // precedence; bounded to 1024 entries to keep verification O(L).
+  const intLookup=(node)=>{
+    let cur=node,variable,entries=[];
+    const range=(cond)=>{
+      if(!cond||cond.type!=="bool")return;
+      if(cond.op==="eq"&&cond.args.length===2){
+        const [a,b]=cond.args;
+        if(a.op==="var"&&a.type==="int"&&isIntLit(b))return {v:a.name,lo:BigInt(b.value),hi:BigInt(b.value)};
+        if(b.op==="var"&&b.type==="int"&&isIntLit(a))return {v:b.name,lo:BigInt(a.value),hi:BigInt(a.value)};
+      }
+      if(cond.op==="and"&&cond.args.length===2){
+        let v,lo,hi;
+        for(const c of cond.args){
+          if(!c||c.args?.length!==2)return;
+          const [a,b]=c.args;
+          let cv,cl,op;
+          if(a.op==="var"&&a.type==="int"&&isIntLit(b)){cv=a.name;cl=BigInt(b.value);op=c.op;}
+          else if(b.op==="var"&&b.type==="int"&&isIntLit(a)){cv=b.name;cl=BigInt(a.value);op=flip[c.op];}
+          else return;
+          if(!op)return;
+          if(v!==undefined&&v!==cv)return;
+          v=cv;
+          if(op==="gte")lo=cl;
+          else if(op==="gt")lo=cl+1n;
+          else if(op==="lte")hi=cl;
+          else if(op==="lt")hi=cl-1n;
+          else return;
+        }
+        if(v!==undefined&&lo!==undefined&&hi!==undefined&&lo<=hi)return {v,lo,hi};
+      }
+    };
+    let count=0;
+    while(cur&&cur.op==="if"&&cur.type==="int"&&isIntLit(cur.args[1])){
+      const r=range(cur.args[0]);
+      if(!r||r.hi-r.lo>1024n)return;
+      if(variable===undefined)variable=r.v;
+      else if(variable!==r.v)return;
+      count+=Number(r.hi-r.lo+1n);
+      if(count>1024)return;
+      entries.push({lo:r.lo,hi:r.hi,val:BigInt(cur.args[1].value)});
+      cur=cur.args[2];
+    }
+    if(entries.length<2||!isIntLit(cur))return;
+    const def=BigInt(cur.value),map=new Map();
+    for(const e of entries){
+      for(let k=e.lo;k<=e.hi;k++){
+        if(!map.has(k))map.set(k,e.val);
+      }
+    }
+    for(const [k,v] of map)if(v===def)map.delete(k);
+    return {variable,def,map};
+  };
+  const sameLookup=(a,b)=>{
+    const la=intLookup(a),lb=intLookup(b);
+    if(!la||!lb||la.variable!==lb.variable||la.def!==lb.def||la.map.size!==lb.map.size)return false;
+    for(const [k,v] of la.map)if(lb.map.get(k)!==v)return false;
+    return true;
+  };
+  const equal=(a,b,seen)=>{
+    if(a===b)return true;
+    if(!a||!b||typeof a!=="object"||typeof b!=="object"||a.type!==b.type)return false;
+    let row=seen.get(a);
+    if(row&&row.has(b))return row.get(b);
+    let ok=false;
+    if(a.op==="if"&&b.op==="if"&&a.type==="int"&&sameLookup(a,b))ok=true;
+    else if(a.op==="literal"&&b.op==="literal")ok=String(a.value)===String(b.value);
+    else if(a.op==="var"&&b.op==="var")ok=a.name===b.name;
+    else if(a.op===b.op&&Array.isArray(a.args)&&Array.isArray(b.args)&&a.args.length===b.args.length){
+      ok=a.args.every((x,i)=>equal(x,b.args[i],seen));
+      if(!ok&&a.args.length===2&&(a.op==="eq"||a.op==="ne"||a.op==="add"||a.op==="mul")){
+        ok=equal(a.args[0],b.args[1],seen)&&equal(a.args[1],b.args[0],seen);
+      }
+    }else if(flip[a.op]===b.op&&Array.isArray(a.args)&&Array.isArray(b.args)&&a.args.length===2&&b.args.length===2){
+      ok=equal(a.args[0],b.args[1],seen)&&equal(a.args[1],b.args[0],seen);
+    }
+    if(!row){row=new WeakMap();seen.set(a,row);}
+    row.set(b,ok);return ok;
+  };
+  const nl=simplify(left,new Map(),new WeakMap()),nr=simplify(right,new Map(),new WeakMap());
+  return equal(nl,nr,new WeakMap());
+}
 export function verifyScalarControlRefinement(fn,decoded,root,domain,target="x86_64-sysv",sourcePlan){
   const operation=(name,args,type="int")=>({op:name,type,args});
   const number=value=>({op:"literal",type:"int",value:String(value)});
-  const difference=operation("sub",[fn.body,root]);
+  // Independently decoded bytes may reconstruct exactly the same typed
+  // DAG as the mathematical source. Interning uses complete structural
+  // keys, not a digest comparison. Identity is already a constructive
+  // equality witness; enumerating both copies of its decisions can
+  // introduce exponentially many spurious interval paths.
+  const [expected,actual]=shareNativeExpressionRoots([fn.body,root]);
+  if(expected===actual){
+    const plan=sourcePlan??machineControlPlan(fn,target);
+    return {...decoded,straightLineControl:true,range:plan.range,decisions:plan.decisions.length,
+      leaves:plan.leaves.length,maxPathInstructions:decoded.instructions,
+      semanticRefutation:Object.freeze({method:"exact-typed-control-graph-identity-v1",graphHash:nativeExpressionObjectHash(expected)})};
+  }
+  // Register allocation may reverse the operands of integer ADD/IMUL.
+  // Their congruence is a local algebraic witness even when operands are
+  // large conditional observation graphs. Do not rediscover it by
+  // enumerating all combinations of the source and decoded decisions.
+  const congruence=nativeIntegerCommutativeCongruence([expected,actual]);
+  if(congruence.equivalent){
+    const plan=sourcePlan??machineControlPlan(fn,target);
+    return {...decoded,straightLineControl:true,range:plan.range,decisions:plan.decisions.length,
+      leaves:plan.leaves.length,maxPathInstructions:decoded.instructions,
+      semanticRefutation:Object.freeze({method:"exact-integer-commutative-congruence-v1",
+        sourceGraphHash:nativeExpressionObjectHash(expected),decodedGraphHash:nativeExpressionObjectHash(actual),
+        vertices:congruence.vertices})};
+  }
+  if(guardedControlEquivalent(expected,actual)){
+    const plan=sourcePlan??machineControlPlan(fn,target);
+    return {...decoded,straightLineControl:true,range:plan.range,decisions:plan.decisions.length,
+      leaves:plan.leaves.length,maxPathInstructions:decoded.instructions,
+      semanticRefutation:Object.freeze({method:"exact-guarded-control-equivalence-v1",
+        sourceGraphHash:nativeExpressionObjectHash(expected),decodedGraphHash:nativeExpressionObjectHash(actual)})};
+  }
+  const difference=operation("sub",[expected,actual]);
   let comparison;
   try{comparison=machineControlPlan({...fn,body:difference},target,{thresholdEquality:true});}catch(error){
     if(!(error instanceof MachineLoweringUnsupported))throw error;
@@ -431,7 +662,7 @@ function verifyMachineFresh(program,fn,bytes,{width,interpretation,codeHash,func
           verifyMachineLeaf({...fn,parameters:candidate.controlParameters??fn.parameters,body:n.root},raw,
             {width,interpretation,target,domain:candidate.domains.get(n),terms:n.terms,scale,sourceFn:fn,...machineObservationScope(candidate,n,live)}),
           verifyGuard:(g,raw,observationRegister,n,live)=>verifyMachineLeaf({...fn,parameters:candidate.controlParameters??fn.parameters,body:g.root},raw,
-            {width:abi.abiWidth,interpretation:"signed",target,domain:candidate.domain,terms:g.terms,
+            {width:abi.abiWidth,interpretation:"signed",target,domain:candidate.domains.get(n)??candidate.domain,terms:g.terms,
               guardPrefix:observationRegister===undefined,observationRegister,
               uninitializedRegisters:machineObservationScope(candidate,n,live).uninitializedRegisters}),
           verifyObservation:(o,raw)=>verifyMachineLeaf({...fn,parameters:candidate.observationAt?fn.parameters:o.parameters,body:o.root},raw,
