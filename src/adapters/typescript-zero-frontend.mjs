@@ -596,7 +596,25 @@ class ZeroTsParser{
     }
     if(this.at("new")){
       this.next();
-      const callee=this.parsePostfix();
+      let callee=this.parsePrimary();
+      if(this.at("<"))this.skipBalanced("<",">");
+      while(true){
+        if(this.at(".")||this.at("?.")){
+          const optional=this.next().value==="?.";
+          const prop=this.next().value;
+          callee={kind:"member",object:callee,prop,optional,start:callee.start};
+        }else if(this.at("(")){
+          this.next();
+          const args=[];
+          while(!this.at(")")&&this.peek().type!=="eof"){
+            if(this.eat("..."))args.push({kind:"spread",expr:this.parseExpr(),start:this.peek().start});
+            else args.push(this.parseExpr());
+            if(!this.eat(","))break;
+          }
+          this.expect(")");
+          callee={kind:"call",callee,args,start:callee.start};
+        }else break;
+      }
       return {kind:"new",callee,start:t.start};
     }
     return this.parsePostfix();
@@ -797,7 +815,8 @@ class ZeroTsParser{
             try{
               const init=this.parseExpr();
               this.eat(";");
-              if(declKind==="const")constants.push({name,exported,type,init,start});
+              const end=this.tokens[this.i-1]?.end??start;
+              if(declKind==="const")constants.push({name,exported,type,init,start,end,text:this.source.slice(start,end)});
             }catch{
               this.skipTopLevelStmt();
             }
@@ -955,6 +974,146 @@ function evalConstExpr(node,constMap,safeInt){
   return null;
 }
 
+function parseSimpleAnchoredRegex(raw){
+  if(typeof raw!=="string"||!raw.startsWith("/^"))return null;
+  const lastSlash=raw.lastIndexOf("/");
+  if(lastSlash<=2)return null;
+  const flags=raw.slice(lastSlash+1);
+  if(!/^(?:u|i|ui|iu)?$/.test(flags))return null;
+  const ignoreCase=flags.includes("i");
+  const unicodeMode=flags.includes("u");
+  const body=raw.slice(2,lastSlash);
+  if(!body.endsWith("$"))return null;
+  const pat=body.slice(0,-1);
+  const segs=[];
+  let i=0;
+  const addRange=(ranges,lo,hi)=>{ranges.push([lo,hi]);};
+  while(i<pat.length){
+    const ranges=[];
+    const ch=pat[i];
+    if(ch==="["){
+      i++;
+      if(i>=pat.length||pat[i]==="^")return null;
+      while(i<pat.length&&pat[i]!=="]"){
+        let lo;
+        if(pat[i]==="\\"){
+          i++;
+          if(i>=pat.length)return null;
+          const esc=pat[i++];
+          if(esc==="d"){addRange(ranges,48,57);continue;}
+          if(esc==="w"){addRange(ranges,48,57);addRange(ranges,65,90);addRange(ranges,97,122);addRange(ranges,95,95);continue;}
+          if(esc==="s"){addRange(ranges,32,32);addRange(ranges,9,13);continue;}
+          lo=esc.charCodeAt(0);
+        }else{
+          lo=pat[i++].charCodeAt(0);
+        }
+        if(i+1<pat.length&&pat[i]==="-"&&pat[i+1]!=="]"){
+          i++;
+          let hi;
+          if(pat[i]==="\\"){i++;if(i>=pat.length)return null;hi=pat[i++].charCodeAt(0);}
+          else hi=pat[i++].charCodeAt(0);
+          if(hi<lo)return null;
+          addRange(ranges,lo,hi);
+        }else{
+          addRange(ranges,lo,lo);
+        }
+      }
+      if(i>=pat.length||pat[i]!=="]")return null;
+      i++;
+    }else if(ch==="\\"){
+      i++;
+      if(i>=pat.length)return null;
+      const esc=pat[i++];
+      if(esc==="d")addRange(ranges,48,57);
+      else if(esc==="w"){addRange(ranges,48,57);addRange(ranges,65,90);addRange(ranges,97,122);addRange(ranges,95,95);}
+      else if(esc==="s"){addRange(ranges,32,32);addRange(ranges,9,13);}
+      else if("^$.*+?()[]{}|\\/-_:,.".includes(esc))addRange(ranges,esc.charCodeAt(0),esc.charCodeAt(0));
+      else return null;
+    }else if("^$.*+?()[]{}|".includes(ch)){
+      return null;
+    }else{
+      addRange(ranges,ch.charCodeAt(0),ch.charCodeAt(0));
+      i++;
+    }
+    let min=1,max=1;
+    if(pat[i]==="{"){
+      const close=pat.indexOf("}",i+1);
+      if(close===-1)return null;
+      const spec=pat.slice(i+1,close);
+      const m=/^(\d+)(?:,(\d+))?$/.exec(spec);
+      if(!m)return null;
+      min=Number(m[1]);
+      max=m[2]!==undefined?Number(m[2]):min;
+      if(!Number.isSafeInteger(min)||!Number.isSafeInteger(max)||max<min)return null;
+      i=close+1;
+    }else if(pat[i]==="?"){
+      min=0;max=1;i++;
+    }
+    segs.push({ranges,min,max});
+  }
+  if(!segs.length)return null;
+  if(ignoreCase||unicodeMode){
+    for(const s of segs){
+      const extra=[];
+      for(const [lo,hi] of s.ranges){
+        if(hi>127)return null;
+        if(ignoreCase){
+          const aLo=Math.max(lo,65),aHi=Math.min(hi,90);
+          if(aLo<=aHi)extra.push([aLo+32,aHi+32]);
+          const lLo=Math.max(lo,97),lHi=Math.min(hi,122);
+          if(lLo<=lHi)extra.push([lLo-32,lHi-32]);
+        }
+      }
+      if(extra.length)s.ranges.push(...extra);
+    }
+  }
+  let totalMin=0,totalMax=0;
+  for(const s of segs){totalMin+=s.min;totalMax+=s.max;}
+  if(totalMax>20)return null;
+  if(segs.some((s,idx)=>s.min!==s.max&&idx!==segs.length-1))return null;
+  return {segs,totalMin,totalMax};
+}
+
+function andBalancedZero(items,pos){
+  if(!items.length)return boolLit(true);
+  if(items.length===1)return items[0];
+  const mid=items.length>>1;
+  return makeOp("and",[andBalancedZero(items.slice(0,mid),pos),andBalancedZero(items.slice(mid),pos)],pos);
+}
+
+function charInRangesZero(chExpr,ranges,pos){
+  const parts=ranges.map(([lo,hi])=>lo===hi
+    ?makeOp("eq",[chExpr,intLit(BigInt(lo))],pos)
+    :makeOp("and",[makeOp("gte",[chExpr,intLit(BigInt(lo))],pos),makeOp("lte",[chExpr,intLit(BigInt(hi))],pos)],pos));
+  let acc=parts[0];
+  for(let i=1;i<parts.length;i++)acc=makeOp("or",[acc,parts[i]],pos);
+  return acc;
+}
+
+function lowerSimpleRegexTestZero(parsed,textExpr,pos){
+  const tLen=makeOp("text_len",[textExpr],pos);
+  const lenCond=parsed.totalMin===parsed.totalMax
+    ?makeOp("eq",[tLen,intLit(BigInt(parsed.totalMin))],pos)
+    :makeOp("and",[makeOp("gte",[tLen,intLit(BigInt(parsed.totalMin))],pos),makeOp("lte",[tLen,intLit(BigInt(parsed.totalMax))],pos)],pos);
+  const checks=[lenCond];
+  let idx=0;
+  for(const seg of parsed.segs){
+    for(let k=0;k<seg.max;k++,idx++){
+      const inBounds=makeOp("gt",[tLen,intLit(BigInt(idx))],pos);
+      const ch=makeOp("text_at",[textExpr,intLit(BigInt(idx))],pos);
+      const match={op:"if",type:"bool",args:[inBounds,charInRangesZero(ch,seg.ranges,pos),boolLit(true)]};
+      checks.push(match);
+    }
+  }
+  return andBalancedZero(checks,pos);
+}
+
+function unwrapZeroNode(n){
+  let cur=n;
+  while(cur&&(cur.kind==="paren"||cur.kind==="as"||cur.kind==="satisfies"))cur=cur.expr;
+  return cur;
+}
+
 export function lowerZeroTsFunction(parsed,fnName,{safeNumberAsInt=false}={}){
   const matches=parsed.functions.filter(f=>f.name===fnName);
   if(matches.length!==1)reject(`expected-one-function:${fnName}`);
@@ -965,7 +1124,9 @@ export function lowerZeroTsFunction(parsed,fnName,{safeNumberAsInt=false}={}){
   }
   // Pre-evaluate pure module-level constants
   const constMap=new Map();
+  const constDeclMap=new Map();
   for(const c of parsed.constants){
+    constDeclMap.set(c.name,c);
     const val=evalConstExpr(c.init,constMap,safeNumberAsInt);
     if(val)constMap.set(c.name,val);
   }
@@ -973,6 +1134,13 @@ export function lowerZeroTsFunction(parsed,fnName,{safeNumberAsInt=false}={}){
   const loweredHelpers=new Map();
   const activeSet=new Set();
   const usedDecls=[];
+  const usedAuxDecls=[];
+  const usedAuxNames=new Set();
+  const recordAuxDecl=(d)=>{
+    if(!d||!d.text||usedAuxNames.has(d.name))return;
+    usedAuxNames.add(d.name);
+    usedAuxDecls.push(d);
+  };
 
   function lowerDecl(decl,isEntry){
     if(decl.isAsync)reject("async-function-not-supported",decl.start);
@@ -1082,7 +1250,10 @@ export function lowerZeroTsFunction(parsed,fnName,{safeNumberAsInt=false}={}){
         }
         case "id":{
           if(scope.has(node.name))return scope.get(node.name);
-          if(constMap.has(node.name))return constMap.get(node.name);
+          if(constMap.has(node.name)){
+            recordAuxDecl(constDeclMap.get(node.name));
+            return constMap.get(node.name);
+          }
           reject("unresolved-identifier:"+node.name,node.start);
         }
         case "member":{
@@ -1188,6 +1359,113 @@ export function lowerZeroTsFunction(parsed,fnName,{safeNumberAsInt=false}={}){
               return {op:"call",callee:helper.fn.name,type:helper.fn.resultType,args};
             }
           }
+          // Member method calls: regex.test, Set.has, Array.includes, string startsWith/endsWith/slice
+          if(node.callee.kind==="member"&&!node.callee.optional){
+            const method=node.callee.prop;
+            if(method==="test"&&node.args.length===1){
+              let reNode=unwrapZeroNode(node.callee.object);
+              let reDecl=null;
+              if(reNode?.kind==="id"&&!scope.has(reNode.name)&&constDeclMap.has(reNode.name)){
+                reDecl=constDeclMap.get(reNode.name);
+                reNode=unwrapZeroNode(reDecl.init);
+              }
+              if(reNode?.kind==="regex"){
+                const parsedRe=parseSimpleAnchoredRegex(reNode.value);
+                if(parsedRe){
+                  const arg=lowerExpr(node.args[0],scope);
+                  if(arg.type==="text"){
+                    if(reDecl)recordAuxDecl(reDecl);
+                    return lowerSimpleRegexTestZero(parsedRe,arg,node.start);
+                  }
+                }
+              }
+            }
+            if(method==="has"&&node.args.length===1){
+              let setNode=unwrapZeroNode(node.callee.object);
+              let setDecl=null;
+              if(setNode?.kind==="id"&&!scope.has(setNode.name)&&constDeclMap.has(setNode.name)){
+                setDecl=constDeclMap.get(setNode.name);
+                setNode=unwrapZeroNode(setDecl.init);
+              }
+              if(setNode?.kind==="new"&&setNode.callee?.kind==="call"&&
+                 setNode.callee.callee?.kind==="id"&&setNode.callee.callee.name==="Set"&&
+                 setNode.callee.args.length===1){
+                const arrNode=unwrapZeroNode(setNode.callee.args[0]);
+                if(arrNode?.kind==="array"&&!arrNode.elements.some(e=>e.kind==="spread")){
+                  const arg=lowerExpr(node.args[0],scope);
+                  if(arg.type==="text"||arg.type==="int"||arg.type==="bool"){
+                    if(setDecl)recordAuxDecl(setDecl);
+                    if(arrNode.elements.length===0)return boolLit(false);
+                    const elVals=arrNode.elements.map(e=>lowerExpr(e,scope));
+                    if(elVals.every(v=>v.type===arg.type)){
+                      let acc=makeOp("eq",[arg,elVals[0]],node.start);
+                      for(let i=1;i<elVals.length;i++)acc=makeOp("or",[acc,makeOp("eq",[arg,elVals[i]],node.start)],node.start);
+                      return acc;
+                    }
+                  }
+                }
+              }
+            }
+            if(method==="includes"&&node.args.length===1){
+              let arrNode=unwrapZeroNode(node.callee.object);
+              let arrDecl=null;
+              if(arrNode?.kind==="id"&&!scope.has(arrNode.name)&&constDeclMap.has(arrNode.name)){
+                arrDecl=constDeclMap.get(arrNode.name);
+                arrNode=unwrapZeroNode(arrDecl.init);
+              }
+              if(arrNode?.kind==="call"&&arrNode.callee?.kind==="member"&&
+                 arrNode.callee.object?.kind==="id"&&arrNode.callee.object.name==="Object"&&
+                 arrNode.callee.prop==="freeze"&&arrNode.args.length===1){
+                arrNode=unwrapZeroNode(arrNode.args[0]);
+              }
+              if(arrNode?.kind==="array"&&!arrNode.elements.some(e=>e.kind==="spread")){
+                const arg=lowerExpr(node.args[0],scope);
+                if(arg.type==="text"||arg.type==="int"||arg.type==="bool"){
+                  if(arrDecl)recordAuxDecl(arrDecl);
+                  if(arrNode.elements.length===0)return boolLit(false);
+                  const elVals=arrNode.elements.map(e=>lowerExpr(e,scope));
+                  if(elVals.every(v=>v.type===arg.type)){
+                    let acc=makeOp("eq",[arg,elVals[0]],node.start);
+                    for(let i=1;i<elVals.length;i++)acc=makeOp("or",[acc,makeOp("eq",[arg,elVals[i]],node.start)],node.start);
+                    return acc;
+                  }
+                }
+              }
+            }
+            if((method==="startsWith"||method==="endsWith")&&node.args.length===1){
+              const recv=lowerExpr(node.callee.object,scope);
+              const arg=lowerExpr(node.args[0],scope);
+              if(recv.type==="text"&&arg.type==="text"){
+                const rLen=makeOp("text_len",[recv],node.start);
+                const aLen=makeOp("text_len",[arg],node.start);
+                const fits=makeOp("gte",[rLen,aLen],node.start);
+                const sl=method==="startsWith"
+                  ?makeOp("text_slice",[recv,intLit(0n),aLen],node.start)
+                  :makeOp("text_slice",[recv,makeOp("sub",[rLen,aLen],node.start),rLen],node.start);
+                return {op:"if",type:"bool",args:[fits,makeOp("eq",[sl,arg],node.start),boolLit(false)]};
+              }
+            }
+            if(method==="slice"&&node.args.length>=1&&node.args.length<=2){
+              const recv=lowerExpr(node.callee.object,scope);
+              if(recv.type==="text"){
+                const a0=lowerExpr(node.args[0],scope);
+                const a1=node.args.length===2?lowerExpr(node.args[1],scope):null;
+                if(a0.type==="int"&&(!a1||a1.type==="int")){
+                  const rLen=makeOp("text_len",[recv],node.start);
+                  const zero=intLit(0n);
+                  const normIdx=(e)=>{
+                    const negAdj={op:"if",type:"int",args:[makeOp("lt",[e,zero],node.start),makeOp("add",[rLen,e],node.start),e]};
+                    const clLo={op:"if",type:"int",args:[makeOp("lt",[negAdj,zero],node.start),zero,negAdj]};
+                    return {op:"if",type:"int",args:[makeOp("gt",[clLo,rLen],node.start),rLen,clLo]};
+                  };
+                  const sIdx=normIdx(a0);
+                  const eRaw=a1?normIdx(a1):rLen;
+                  const eIdx={op:"if",type:"int",args:[makeOp("lt",[eRaw,sIdx],node.start),sIdx,eRaw]};
+                  return makeOp("text_slice",[recv,sIdx,eIdx],node.start);
+                }
+              }
+            }
+          }
           reject("unsupported-call",node.start);
         }
         default:
@@ -1195,11 +1473,92 @@ export function lowerZeroTsFunction(parsed,fnName,{safeNumberAsInt=false}={}){
       }
     }
 
+    function isNeverHelperCall(expr,depth=0){
+      if(depth>4||!expr||expr.kind!=="call"||expr.callee?.kind!=="id")return false;
+      const target=fnByName.get(expr.callee.name);
+      if(!target||!target.body||target.body.kind!=="block")return false;
+      const stmts=target.body.statements.filter(s=>s.kind!=="empty");
+      if(stmts.length===1){
+        const st=stmts[0];
+        if(st.kind==="throw"||(st.kind==="expr"&&isNeverHelperCall(st.expr,depth+1))){
+          recordAuxDecl(target);
+          return true;
+        }
+      }
+      if(target.returnType?.kind==="ref"&&target.returnType.name==="never"&&stmts.length>0){
+        const last=stmts[stmts.length-1];
+        if(last.kind==="throw"||(last.kind==="expr"&&isNeverHelperCall(last.expr,depth+1))){
+          recordAuxDecl(target);
+          return true;
+        }
+      }
+      return false;
+    }
+
     function isPureThrowBranch(stmt){
       if(!stmt)return false;
       if(stmt.kind==="throw")return true;
-      if(stmt.kind==="block"&&stmt.statements.length===1&&stmt.statements[0].kind==="throw")return true;
+      if(stmt.kind==="expr"&&isNeverHelperCall(stmt.expr))return true;
+      if(stmt.kind==="block"&&stmt.statements.length===1){
+        const st=stmt.statements[0];
+        if(st.kind==="throw"||(st.kind==="expr"&&isNeverHelperCall(st.expr)))return true;
+      }
       return false;
+    }
+
+    function extractGuardHelperReqs(callExpr,callerScope,requiresList,depth=0){
+      if(depth>4||!callExpr||callExpr.kind!=="call"||callExpr.callee?.kind!=="id")return false;
+      const target=fnByName.get(callExpr.callee.name);
+      if(!target||target.isAsync||target.hasGenerics||!target.body||target.body.kind!=="block")return false;
+      if(callExpr.args.length>target.params.length)return false;
+      const childScope=new Map();
+      for(let i=0;i<target.params.length;i++){
+        const p=target.params[i];
+        if(p.rest||p.destructured)return false;
+        if(i<callExpr.args.length){
+          childScope.set(p.name,lowerExpr(callExpr.args[i],callerScope));
+        }else if(p.defaultExpr){
+          const cv=evalConstExpr(p.defaultExpr,constMap,safeNumberAsInt);
+          if(!cv)return false;
+          childScope.set(p.name,cv);
+        }else{
+          return false;
+        }
+      }
+      const extracted=[];
+      const walkGuardStmts=(gStmts,gScope)=>{
+        for(const gs of gStmts){
+          if(gs.kind==="empty")continue;
+          if(gs.kind==="return"){if(gs.expr)return false;continue;}
+          if(gs.kind==="var"){
+            for(const d of gs.decls){
+              if(d.kind==="id"&&d.init){gScope.set(d.name,lowerExpr(d.init,gScope));}
+              else return false;
+            }
+            continue;
+          }
+          if(gs.kind==="if"&&!gs.elseBranch&&isPureThrowBranch(gs.thenBranch)){
+            const cond=lowerExpr(gs.cond,gScope);
+            if(cond.type!=="bool")return false;
+            extracted.push(makeOp("not",[cond],gs.start));
+            continue;
+          }
+          if(gs.kind==="expr"&&gs.expr.kind==="call"){
+            if(!extractGuardHelperReqs(gs.expr,gScope,extracted,depth+1))return false;
+            continue;
+          }
+          return false;
+        }
+        return true;
+      };
+      try{
+        if(!walkGuardStmts(target.body.statements,childScope))return false;
+      }catch{
+        return false;
+      }
+      recordAuxDecl(target);
+      for(const r of extracted)requiresList.push(r);
+      return true;
     }
 
     function lowerStmts(stmts,idx,scope,requiresList,allowLeadingGuard){
@@ -1252,6 +1611,9 @@ export function lowerZeroTsFunction(parsed,fnName,{safeNumberAsInt=false}={}){
           nextScope.set(e.arg.name,makeOp(e.op==="++"?"add":"sub",[cur,intLit(1)],st.start));
           return lowerStmts(stmts,idx+1,nextScope,requiresList,false);
         }
+        if(allowLeadingGuard&&e.kind==="call"&&extractGuardHelperReqs(e,scope,requiresList)){
+          return lowerStmts(stmts,idx+1,scope,requiresList,true);
+        }
         reject("unsupported-expression-statement",st.start);
       }
       if(st.kind==="if"){
@@ -1261,6 +1623,17 @@ export function lowerZeroTsFunction(parsed,fnName,{safeNumberAsInt=false}={}){
           if(cond.type!=="bool")reject("guard-cond-not-bool",st.start);
           requiresList.push(makeOp("not",[cond],st.start));
           return lowerStmts(stmts,idx+1,scope,requiresList,true);
+        }
+        // Leading positive guard followed by unconditional throw: `if (okCond) return x; throw ...;` -> requires okCond
+        if(allowLeadingGuard&&!st.elseBranch){
+          const rest=stmts.slice(idx+1).filter(s=>s.kind!=="empty");
+          if(rest.length===1&&isPureThrowBranch(rest[0])){
+            const cond=lowerExpr(st.cond,scope);
+            if(cond.type!=="bool")reject("guard-cond-not-bool",st.start);
+            requiresList.push(cond);
+            const thenStmts=st.thenBranch.kind==="block"?st.thenBranch.statements:[st.thenBranch];
+            return lowerStmts(thenStmts,0,new Map(scope),requiresList,false);
+          }
         }
         const cond=lowerExpr(st.cond,scope);
         if(cond.type!=="bool")reject("if-cond-not-bool",st.start);
@@ -1323,20 +1696,27 @@ export function lowerZeroTsFunction(parsed,fnName,{safeNumberAsInt=false}={}){
   const program=compileNative(sourceText);
   const loc=posToLineCol(parsed.lineStarts,entryDecl.start);
 
+  const allClosureDecls=[];
+  const seenClosureNames=new Set();
+  for(const d of [...usedAuxDecls,...usedDecls]){
+    if(seenClosureNames.has(d.name))continue;
+    seenClosureNames.add(d.name);
+    allClosureDecls.push(d);
+  }
   return {
     program,
     parameters:entryRes.parameters,
     inputParameters:entryRes.inputParameters,
     resultType:entryRes.resultType,
     resultJsNumber:entryRes.resultJsNumber,
-    sourceDependencies:usedDecls.map(d=>({
+    sourceDependencies:allClosureDecls.map(d=>({
       file:parsed.fileName,
       name:d.name,
       start:d.start,
       end:d.end,
       declarationHash:digest(d.text)
     })),
-    declarations:usedDecls,
+    declarations:allClosureDecls,
     declaration:{
       name:entryDecl.name,
       start:entryDecl.start,
@@ -1345,7 +1725,7 @@ export function lowerZeroTsFunction(parsed,fnName,{safeNumberAsInt=false}={}){
       column:loc.column,
       declarationHash:digest(entryDecl.text)
     },
-    closureSource:usedDecls.map(d=>d.text).join("\n"),
+    closureSource:allClosureDecls.map(d=>d.text).join("\n"),
     frontend:zeroTsFrontendVersion
   };
 }

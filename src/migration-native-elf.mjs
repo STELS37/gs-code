@@ -23,7 +23,8 @@ import {auditZeroDependencyElf,compileGsWithPureNativeElf} from "./migration-pur
 import {isMigrationPythonFile,lowerPythonMigration} from "./adapters/python-migration.mjs";
 import {isMigrationTypeScriptFile,parseTypeScriptMigration,typeScriptMigrationFunctions,
   createTypeScriptMigrationWorkspace,lowerTypeScriptClosure,renderTypeScriptClosure,
-  transpileTypeScriptClosure} from "./adapters/typescript-migration.mjs";
+  transpileTypeScriptClosure,typeScriptVersion} from "./adapters/typescript-migration.mjs";
+import {lowerZeroTsFunction,parseZeroTs,transpileZeroTs} from "./adapters/typescript-zero-frontend.mjs";
 
 const SUPPORTED_ABI_TYPES=new Set(["int","bool","text","ints"]);
 function isRegionType(type){return type==="text"||type==="ints";}
@@ -230,6 +231,7 @@ export async function compileMigratedToLinuxElf(source,{
   typeHints,
   resident=false,
   verifyOnCpu=true,
+  tsFrontend=process.env.GS_TS_FRONTEND||"auto",
   tsSourceFile=null,
   tsFunctionNode=null,
   tsLowered=null
@@ -270,14 +272,20 @@ export async function compileMigratedToLinuxElf(source,{
     inferredSignature=Boolean(lowered.candidate.inferredSignature);
   }else{
     language="typescript";
+    const effectiveTsFrontend=(tsFrontend==="zero"||(tsFrontend==="auto"&&typeScriptVersion==="unavailable"))?"zero":"tsc";
     let sf=tsSourceFile,fn=tsFunctionNode,lowered=tsLowered;
     if(!lowered){
-      sf=parseTypeScriptMigration(source,file);
-      if(safeNumberAsInt)createTypeScriptMigrationWorkspace(new Map([[file,sf]]),{safeNumberAsInt:true});
-      const matches=typeScriptMigrationFunctions(sf).names.get(name)??[];
-      if(matches.length!==1)throw new Error("Expected one top-level TypeScript function named "+name);
-      fn=matches[0];
-      lowered=lowerTypeScriptClosure(sf,fn);
+      if(effectiveTsFrontend==="zero"){
+        const parsed=parseZeroTs(source,file);
+        lowered=lowerZeroTsFunction(parsed,name,{safeNumberAsInt});
+      }else{
+        sf=parseTypeScriptMigration(source,file);
+        if(safeNumberAsInt)createTypeScriptMigrationWorkspace(new Map([[file,sf]]),{safeNumberAsInt:true});
+        const matches=typeScriptMigrationFunctions(sf).names.get(name)??[];
+        if(matches.length!==1)throw new Error("Expected one top-level TypeScript function named "+name);
+        fn=matches[0];
+        lowered=lowerTypeScriptClosure(sf,fn);
+      }
     }
     loweredProgram=lowered.program;
     inputParameters=lowered.inputParameters??null;
@@ -285,11 +293,17 @@ export async function compileMigratedToLinuxElf(source,{
     resultType=lowered.resultType;
     resultJsNumber=Boolean(lowered.resultJsNumber);
     sourceDependencies=lowered.sourceDependencies;
-    if(verifyOnCpu&&cases.length>0&&sf&&fn){
-      const closure=renderTypeScriptClosure(sf,fn,lowered.declarations);
-      const jsOutput=transpileTypeScriptClosure(closure.source,"Original TypeScript closure transpilation failed");
-      originalRunner=runInNewContext("(()=>{\n"+jsOutput+"\nreturn ("+closure.entry+");\n})()",Object.create(null),
-        {timeout:1000,contextCodeGeneration:{strings:false,wasm:false}});
+    if(verifyOnCpu&&cases.length>0){
+      if(sf&&fn){
+        const closure=renderTypeScriptClosure(sf,fn,lowered.declarations);
+        const jsOutput=transpileTypeScriptClosure(closure.source,"Original TypeScript closure transpilation failed");
+        originalRunner=runInNewContext("(()=>{\n"+jsOutput+"\nreturn ("+closure.entry+");\n})()",Object.create(null),
+          {timeout:1000,contextCodeGeneration:{strings:false,wasm:false}});
+      }else if(lowered?.closureSource){
+        const jsOutput=transpileZeroTs(lowered.closureSource);
+        originalRunner=runInNewContext("(()=>{\n"+jsOutput+"\nreturn ("+name+");\n})()",Object.create(null),
+          {timeout:1000,contextCodeGeneration:{strings:false,wasm:false}});
+      }
     }
   }
 
