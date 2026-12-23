@@ -387,14 +387,13 @@ fn crypto_gcm_record_identity()->text ensures result=="64d822cf47c1620342a8fe517
 // an i32; unsigned comparisons reject any negative signed input. A wide
 // slot must pass the same full-width check before conversion.
 fn crypto_sha_range_guard(wideStart:bool,wideBlocks:bool)->ints ensures result==
-    ints_concat(ints_concat(ints_concat(ints_concat(
-      ints(139,2,131,248,96,15,130,-2,139,74,8,
-        76,141,4,129,73,57,240,15,135,-2,
-        65,186,255,255,255,255,77,57,208,15,135,-2),
-      wideStart?ints(76,139,74,16):ints(68,139,74,16)),
-      ints(73,131,249,96,15,130,-2,73,57,193,15,135,-2,76,41,200,72,193,232,4)),
-      wideBlocks?ints(76,139,66,24):ints(68,139,66,24)),
-      ints(77,133,192,15,132,-2,73,57,192,15,135,-2));
+    ints(139,2,131,248,96,15,130,-2,139,74,8,
+      76,141,4,129,73,57,240,15,135,-2,
+      65,186,255,255,255,255,77,57,208,15,135,-2,
+      wideStart?76:68,139,74,16,
+      73,131,249,96,15,130,-2,73,57,193,15,135,-2,76,41,200,72,193,232,4,
+      wideBlocks?76:68,139,66,24,
+      77,133,192,15,132,-2,73,57,192,15,135,-2);
 fn crypto_sha_range_setup()->ints
   ensures ints_len(result)==66
   = ints(
