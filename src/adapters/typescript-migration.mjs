@@ -2511,9 +2511,12 @@ function context(sf){
           let arrDecl=null;
           while(ts.isParenthesizedExpression(arrNode))arrNode=arrNode.expression;
           if(ts.isAsExpression(arrNode)||ts.isSatisfiesExpression(arrNode))arrNode=arrNode.expression;
+          let arrIsLocal=false;
           if(ts.isIdentifier(arrNode)){
             const d=declaration(arrNode);
-            if(d&&ts.isVariableDeclaration(d)&&captured(d)&&d.initializer&&!env.has(d)){
+            if(d&&scope.localConstArrayDecls?.has(d)){
+              arrDecl=d;arrIsLocal=true;arrNode=scope.localConstArrayDecls.get(d);
+            }else if(d&&ts.isVariableDeclaration(d)&&captured(d)&&d.initializer&&!env.has(d)){
               const list=d.parent;
               if(ts.isVariableDeclarationList(list)&&(list.flags&ts.NodeFlags.BlockScoped)===ts.NodeFlags.Const){
                 arrDecl=d;arrNode=d.initializer;
@@ -2528,7 +2531,7 @@ function context(sf){
             arrNode=arrNode.arguments[0];
           }
           if(ts.isArrayLiteralExpression(arrNode)&&!arrNode.elements.some(ts.isSpreadElement)){
-            if(arrDecl)scope.dependencies.add(arrDecl);
+            if(arrDecl&&!arrIsLocal)scope.dependencies.add(arrDecl);
             const arg=next(n.arguments[0]);
             if(["text","int","bool"].includes(arg.type)){
               if(arrNode.elements.length===0)return boolean(false);
@@ -3917,7 +3920,7 @@ function context(sf){
   }
   function scopeFor(initializer){
     let steps=0;
-    return {initializer,dependencies:new Set(),projections:new Map(),recordPaths:new Map(),jsNumberSlots:new Set(),lowerAliases:new Map(),decimalTextDecls:new Set(),asciiTextDecls:new Set(),execCaptureDecls:new Map(),upperTrimDecls:new Map(),work(node){
+    return {initializer,dependencies:new Set(),projections:new Map(),recordPaths:new Map(),jsNumberSlots:new Set(),lowerAliases:new Map(),decimalTextDecls:new Set(),asciiTextDecls:new Set(),execCaptureDecls:new Map(),upperTrimDecls:new Map(),localConstArrayDecls:new Map(),work(node){
       if(++steps>10000)reject("translation-work-budget",node);
     }};
   }
@@ -4434,6 +4437,46 @@ function context(sf){
                         continue;
                       }
                     }
+                  }
+                }
+              }
+              // Wave 38: local const string/number/bool literal array used only via .includes(x).
+              if(isConst&&ts.isIdentifier(d.name)){
+                let arrLit=d.initializer;
+                while(ts.isParenthesizedExpression(arrLit)||ts.isAsExpression(arrLit)||ts.isSatisfiesExpression(arrLit))arrLit=arrLit.expression;
+                if(ts.isCallExpression(arrLit)&&ts.isPropertyAccessExpression(arrLit.expression)&&
+                   ts.isIdentifier(arrLit.expression.expression)&&arrLit.expression.expression.text==="Object"&&
+                   arrLit.expression.name.text==="freeze"&&arrLit.arguments.length===1){
+                  arrLit=arrLit.arguments[0];
+                  while(ts.isParenthesizedExpression(arrLit)||ts.isAsExpression(arrLit)||ts.isSatisfiesExpression(arrLit))arrLit=arrLit.expression;
+                }
+                const isScalarLit=el=>{
+                  let u=el;
+                  while(ts.isParenthesizedExpression(u)||ts.isAsExpression(u)||ts.isSatisfiesExpression(u))u=u.expression;
+                  return ts.isStringLiteral(u)||ts.isNoSubstitutionTemplateLiteral(u)||ts.isNumericLiteral(u)||
+                         u.kind===ts.SyntaxKind.TrueKeyword||u.kind===ts.SyntaxKind.FalseKeyword;
+                };
+                if(ts.isArrayLiteralExpression(arrLit)&&!arrLit.elements.some(ts.isSpreadElement)&&arrLit.elements.every(isScalarLit)){
+                  const arrName=d.name.text;
+                  let usesOk=true;
+                  const visitRef=node=>{
+                    if(!usesOk)return;
+                    if(ts.isIdentifier(node)&&node.text===arrName&&declaration(node,scope)===d){
+                      let p=node.parent;
+                      while(p&&(ts.isParenthesizedExpression(p)||ts.isAsExpression(p)||ts.isSatisfiesExpression(p)))p=p.parent;
+                      if(p&&ts.isPropertyAccessExpression(p)&&!p.questionDotToken&&p.name.text==="includes"&&
+                         ts.isCallExpression(p.parent)&&p.parent.expression===p&&!p.parent.questionDotToken&&p.parent.arguments.length===1){
+                        return;
+                      }
+                      usesOk=false;
+                      return;
+                    }
+                    ts.forEachChild(node,visitRef);
+                  };
+                  for(let k=stmtIdx+1;k<statements.length&&usesOk;k++)visitRef(statements[k]);
+                  if(usesOk){
+                    scope.localConstArrayDecls.set(d,arrLit);
+                    continue;
                   }
                 }
               }
