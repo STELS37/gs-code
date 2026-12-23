@@ -5,8 +5,11 @@ fn dc_bad(s:ints) -> ints = ints_set(s,5,0);
 fn dc_type(t:int) -> int = t==4 ? 3 : t==1||t==2||t==5||t==6 ? t : 0;
 fn dc_name(g:ints,p:int,k:int) -> int = k+1;
 fn dc_form(g:ints,p:int,k:int) -> int =
- let w=dc_g(g,p+9+(k<6?k:k-6)),hi=w>=32?4:w>=16?2:w>=8?1:0 in
- dc_type(k<6?w-8*hi:hi);
+ let w=dc_g(g,p+9+(k<6?k:k<12?k-6:k-12)),
+     q2=w>=384?6:w>=320?5:w>=256?4:w>=128?2:w>=64?1:0,
+     w1=w-64*q2,
+     hi=w1>=48?6:w1>=40?5:w1>=32?4:w1>=16?2:w1>=8?1:0 in
+ dc_type(k<6?w1-8*hi:k<12?hi:q2);
 fn dc_op(t:int) -> int = t==1 ? 1 : t==2||t==17||t==18||t==40 ? 2 : t==19 ? 3 : t==61 ? 4 : t==16 ? 5 : t==25 ? 6 : t==26 ? 7 : t==23 ? 8 : t==27 ? 22 : t==28 ? 28 : t==29 ? 29 : t==30 ? 30 : t==31 ? 36 : t==32 ? 37 : t==35 ? 31 : t==36 ? 32 : t==37 ? 33 : t==38 ? 34 : t==39 ? 35 : t==41 ? 41 : t==42||t==43 ? 42 : t>=3&&t<=6 ? t+6 : t>=7&&t<=10 ? t+8 : t>=11&&t<=12 ? t+2 : t>=13&&t<=15 ? t+6 : 0;
 fn dc_argc(op:int) -> int = op==5||op==7||op==8||op==29||op==37 ? 3 : op==6||op==12||op==21||op==30||op==31||op==36 ? 1 : op>=9&&op<=20||op==22||op==28||op>=32&&op<=35 ? 2 : 0;
 fn dc_head(n:int) -> int = 2057+26*(n-1);
