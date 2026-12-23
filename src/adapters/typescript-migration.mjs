@@ -4376,6 +4376,87 @@ function context(sf){
             const isLet=scoped===ts.NodeFlags.Let;
             if(n.modifiers?.length||(!isConst&&!isLet))
               reject("unsupported-local-variable",n);
+            // Wave 42: uninitialized `let x: T;` immediately followed by exhaustive `if / else [if]`
+            // assigning only `x = <expr>` on every branch (with optional `const` + `if (bad) throw` guard in branch).
+            if(isLet&&n.declarationList.declarations.length===1){
+              const ld=n.declarationList.declarations[0];
+              if(!ld.initializer&&ts.isIdentifier(ld.name)&&stmtIdx+1<statements.length&&ts.isIfStatement(statements[stmtIdx+1])){
+                const targetName=ld.name.text;
+                const lowerBranch=(br,brEnv,priorConds)=>{
+                  const stmts=ts.isBlock(br)?[...br.statements]:[br];
+                  if(stmts.length===0)return null;
+                  const localEnv=new Map(brEnv);
+                  const branchReqs=[];
+                  let assigned=null;
+                  for(let bi=0;bi<stmts.length;bi++){
+                    const st=stmts[bi];
+                    if(bi<stmts.length-1&&ts.isVariableStatement(st)&&
+                       (st.declarationList.flags&ts.NodeFlags.BlockScoped)===ts.NodeFlags.Const){
+                      for(const cd of st.declarationList.declarations){
+                        if(!ts.isIdentifier(cd.name)||!cd.initializer)return null;
+                        localEnv.set(cd,expression(cd.initializer,localEnv,scope));
+                      }
+                      continue;
+                    }
+                    if(bi<stmts.length-1&&ts.isIfStatement(st)&&!st.elseStatement&&isSingleThrow(st.thenStatement,localEnv)){
+                      const rc=expression(st.expression,localEnv,scope);
+                      const cc=rc.type==="text"?operation("ne",[operation("text_len",[rc],st.expression),integer(0n)],st.expression)
+                        :rc.type==="int"?operation("ne",[rc,integer(0n)],st.expression):rc;
+                      if(cc.type!=="bool")return null;
+                      branchReqs.push(operation("not",[cc],st));
+                      continue;
+                    }
+                    if(bi===stmts.length-1&&ts.isExpressionStatement(st)&&ts.isBinaryExpression(st.expression)&&
+                       st.expression.operatorToken.kind===ts.SyntaxKind.EqualsToken&&
+                       ts.isIdentifier(st.expression.left)&&st.expression.left.text===targetName){
+                      assigned=expression(st.expression.right,localEnv,scope);
+                      continue;
+                    }
+                    return null;
+                  }
+                  if(!assigned)return null;
+                  return {expr:assigned,reqs:branchReqs};
+                };
+                const lowerIfChain=(ifNode,curEnv,priorConds)=>{
+                  if(!ifNode.elseStatement)return null;
+                  const rawC=expression(ifNode.expression,curEnv,scope);
+                  const c=rawC.type==="text"?operation("ne",[operation("text_len",[rawC],ifNode.expression),integer(0n)],ifNode.expression)
+                    :rawC.type==="int"?operation("ne",[rawC,integer(0n)],ifNode.expression):rawC;
+                  if(c.type!=="bool")return null;
+                  const yesB=lowerBranch(ifNode.thenStatement,curEnv,[...priorConds,c]);
+                  if(!yesB)return null;
+                  const notC=operation("not",[c],ifNode);
+                  const noB=ts.isIfStatement(ifNode.elseStatement)
+                    ?lowerIfChain(ifNode.elseStatement,curEnv,[...priorConds,notC])
+                    :lowerBranch(ifNode.elseStatement,curEnv,[...priorConds,notC]);
+                  if(!noB)return null;
+                  if(yesB.expr.type!==noB.expr.type)return null;
+                  const reqs=[];
+                  for(const rq of yesB.reqs)reqs.push(operation("if",[c,rq,boolean(true)],ifNode));
+                  for(const rq of noB.reqs)reqs.push(operation("if",[c,boolean(true),rq],ifNode));
+                  return {expr:operation("if",[c,yesB.expr,noB.expr],ifNode),reqs};
+                };
+                try{
+                  const chained=lowerIfChain(statements[stmtIdx+1],env,[]);
+                  if(chained&&(!ld.type||scalarCategory(bindings().getTypeFromTypeNode(ld.type))===chained.expr.type)){
+                    if(depth===0&&chained.reqs.length>0){
+                      if(records.length===0){
+                        for(const rq of chained.reqs)guardReqs.push(rq);
+                      }else if(records.every(r=>r.kind==="if"&&r.no.length===0&&returns(r.yes,null)!==null)){
+                        let prior=records[0].condition;
+                        for(let k=1;k<records.length;k++)prior=operation("or",[prior,records[k].condition],n);
+                        for(const rq of chained.reqs)guardReqs.push(operation("if",[prior,boolean(true),rq],n));
+                      }
+                    }else if(chained.reqs.length>0){
+                      throw new Error("nested-guard");
+                    }
+                    env.set(ld,chained.expr);
+                    stmtIdx+=1;
+                    continue;
+                  }
+                }catch{}
+              }
+            }
             for(const d of n.declarationList.declarations){
               scope.work(d);
               if(!d.initializer)reject("unsupported-local-binding",d);
