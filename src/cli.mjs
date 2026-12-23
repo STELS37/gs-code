@@ -1,16 +1,25 @@
+#!/usr/bin/env node
 import {nativeValueType,encodeNativeValue} from "./native-values.mjs";
 import {readFileSync,writeFileSync} from "node:fs";
-const [command,input,...args]=process.argv.slice(2);
-const usage="Usage: gs-code native-relations-ir <model.gs-or-json> | native-relations-init <model.gs-or-json> <directory> <initial.json> | native-relations-checkpoint <model.gs-or-json> <directory> | native-app-ir <model.gs-or-json> | native-app-terminal <model.gs-or-json> <database> [--solver name] | native-app-desktop <model.gs-or-json> <database> [--solver name] | native-app-raster <model.gs-or-json> <database> <scene-id> <output.png> [--width N] [--height N] [--background RGB(A)] | native-app-checkpoint <model.gs-or-json> <directory> [--state-backend tree] | native-app-checkpoint-query <model.gs-or-json> <directory> <request.json> | native-app-init <model.gs-or-json> <database> <state.json> [--state-backend tree] [--proof-cache private-directory] [--solver auto|native|z3] | native-app-serve <model.gs-or-json> <database> <port> [--state-backend tree] [--checkpoint-token token.json] [--proof-cache private-directory] [--solver auto|native|z3] | native-state-check <model.gs-or-json> [--proof-cache private-directory] [--solver auto|native|z3] | native-state-run <model.gs-or-json> <state.json> <operation> <arguments.json> | native-state-init <model.gs-or-json> <directory-or-database> <state.json> [--state-backend tree] | native-state-migrate <model.gs-or-json> <source-store> <destination-directory> [--state-backend tree] | native-state-checkpoint <model.gs-or-json> <directory> [--state-backend tree] | native-state-prune <model.gs-or-json> <directory> <first-retained-revision> | native-state-status <model.gs-or-json> <database> [--state-backend tree] | native-state-preview <model.gs-or-json> <database> <request.json> [--state-backend tree] | native-state-apply <model.gs-or-json> <database> <request.json> [--state-backend tree] | native-store-init <directory-or-database> <source.gs-or-json> [--graph|--ir] | native-store-init <native-directory> --selfhost | native-store-migrate <source-store> <destination-directory> | native-store-export <database> [revision] | native-store-export <database> --modules [source.gs [revision [base-revision]]] (or --modules [revision]) | native-store-stats <database> | native-store-storage <directory> | native-store-compact <directory> | native-ir <source.gs> [--graph] | native-certificate <source.gs> <function> | native-certificate-check <source.gs> <function> <certificate.json> | native-relation-certificate-check <before.gs> <after.gs> <bundle.json> | native-render <program.json> | native-physical-batch-plan <model.gs-or-json> <request.json> | native-physical-batch-check <model.gs-or-json> <request.json> | native-physical-batch-run <model.gs-or-json> <request.json> | native-physical-ir <model.gs-or-json> [--memory map.json] | native-physical <model.gs-or-json> [--baseline] [--target target] [--memory map.json] | native-physical-emit <model.gs-or-json> <raw.bin> [--baseline] [--target target] [--memory map.json] | native-physical-check <model.gs-or-json> <raw.bin> [--target target] [--memory map.json] | native-physical-run <model.gs-or-json> <request.json> [--memory map.json] | native-machine <source.gs> <function> [--target x86_64-sysv|armv7m-thumb] [--proof-cache private-directory] | native-emit-thumb <source.gs> <function> [--proof-cache private-directory] | native-emit-x86 <source.gs> <function> [--proof-cache private-directory] | native-machine-region-check <source.gs> <function> <raw.bin> | native-machine-check <source.gs> <function> <raw.bin> <32|64> <signed|unsigned> [--target x86_64-sysv|armv7m-thumb] [--proof-cache private-directory] | native-linux <source.gs> <function> <executable> [--proof-cache private-directory] | native-linux-check <source.gs> <function> <executable> [--selfhost] [--proof-cache private-directory] | native-linux-frontend <executable> [--module|--compiler|--observe|--region] | native-linux-frontend-check <executable> [--module|--compiler|--observe|--region] | native-firmware <source.gs> <invocations.json> <image.bin> [--test-exit] [--proof-cache private-directory] | native-firmware-check <source.gs> <invocations.json> <image.bin> <manifest.json> [--proof-cache private-directory] | native-emit-js <source.gs> [other.gs ...] | native-optimization <source.gs> [other.gs ...] | native-check-ir <program.json> [--proof-cache private-directory] [--solver auto|native|z3] | native-check <source.gs> [--proof-cache private-directory] [--solver auto|native|z3] | native-run <source.gs> <function> <arguments.json> [--workers auto|N] | providers | analyze <manifest-or-tsconfig> | impact <manifest-or-tsconfig> <file> [...] | context <manifest-or-tsconfig> <file> [line] [column] | flow <manifest-or-tsconfig> <file> <symbol> | trace-flow <manifest-or-tsconfig> <port-id> [forward|backward] | compare <before.json> <after.json> | test-catalog <snapshot.json> <coverage.json> | test-plan <before.json> <after.json> <catalog.json> [baseline-catalog.json] | plan <contract.json> | request <contract.json> | assess-contract <before.json> <after.json> <contract.json> <baseline-observations.json> <candidate-observations.json> <before-bindings.json> [after-bindings.json] | verify-contract <before.json> <after.json> <contract.json> <baseline-observations.json> <candidate-observations.json> | verify <before.json> <after.json> <oracle.json> <baseline-observations.json> <candidate-observations.json>";
+const [operation,input,...args]=process.argv.slice(2);
+const command=operation==="init"?"native-store-init":operation;
+const usage="Usage: gs-code native-submit <native-directory> <request.json|-> [--solver auto|native|z3] [--evolution-store directory] [--catalog directory] | native-converge <native-directory> [request.json|->] [--solver auto|native|z3] [--evolution-store directory] [--catalog directory] | native-http-linux <handler.gs> <entry> <executable> [--options <options.json>] | native-http-linux-check <handler.gs> <entry> <executable> [--options <options.json>] | native-relations-ir <model.gs-or-json> | native-relations-init <model.gs-or-json> <directory> <initial.json> | native-relations-checkpoint <model.gs-or-json> <directory> | native-app-ir <model.gs-or-json> | native-app-terminal <model.gs-or-json> <database> [--solver name] | native-app-desktop <model.gs-or-json> <database> [--solver name] | native-app-raster <model.gs-or-json> <database> <scene-id> <output.png> [--width N] [--height N] [--background RGB(A)] | native-app-checkpoint <model.gs-or-json> <directory> [--state-backend tree] | native-app-checkpoint-query <model.gs-or-json> <directory> <request.json> | native-app-init <model.gs-or-json> <database> [<state.json>] [--state-backend tree] [--proof-cache private-directory] [--solver auto|native|z3] | native-app-serve <model.gs-or-json> <database> <port> [--versioned] [--evolution-mapping mapping.json] [--state-backend tree] [--checkpoint-token token.json] [--proof-cache private-directory] [--solver auto|native|z3] | native-state-check <model.gs-or-json> [--proof-cache private-directory] [--solver auto|native|z3] | native-state-run <model.gs-or-json> <state.json> <operation> <arguments.json> | native-state-init <model.gs-or-json> <directory-or-database> [<state.json>] [--state-backend tree] | native-state-evolve <target-model> <source-model> <source-store> <destination> [--mapping mapping.json] [--preview] [--source-state-backend tree] [--state-backend tree|native] [--expected-revision n] [--expected-state-hash hash] [--solver auto|native|z3] | native-state-migrate <model.gs-or-json> <source-store> <destination-directory> [--state-backend tree] | native-state-checkpoint <model.gs-or-json> <directory> [--state-backend tree] | native-state-prune <model.gs-or-json> <directory> <first-retained-revision> | native-state-status <model.gs-or-json> <database> [--state-backend tree] | native-state-preview <model.gs-or-json> <database> <request.json> [--state-backend tree] | native-state-apply <model.gs-or-json> <database> <request.json> [--state-backend tree] | native-store-init <directory-or-database> [<source.gs-or-json> [--graph|--ir]] | native-store-init <native-directory> --selfhost | native-store-migrate <source-store> <destination-directory> | native-store-export <database> [revision] | native-store-export <database> --modules [source.gs [revision [base-revision]]] (or --modules [revision]) | native-store-stats <database> | native-store-storage <directory> | native-store-compact <directory> | native-ir <source.gs> [--graph] | native-certificate <source.gs> <function> | native-certificate-check <source.gs> <function> <certificate.json> [--refutation-kernel host|gs-wasm] | native-relation-certificate-check <before.gs> <after.gs> <bundle.json> [--refutation-kernel host|gs-wasm] | native-source-view <source.gs> [profile.json] | native-source-import <localized.gs> [profile.json] | native-source-switch <localized.gs> <current-profile.json> <next-profile.json> | native-source-translation <source.gs> <profile.json> [response.json] | native-source-knowledge [request.json] | native-render <program.json> | native-physical-batch-plan <model.gs-or-json> <request.json> | native-physical-batch-check <model.gs-or-json> <request.json> | native-physical-batch-run <model.gs-or-json> <request.json> | native-physical-ir <model.gs-or-json> [--memory map.json] | native-physical <model.gs-or-json> [--baseline] [--target target] [--memory map.json] | native-physical-emit <model.gs-or-json> <raw.bin> [--baseline] [--target target] [--memory map.json] | native-physical-check <model.gs-or-json> <raw.bin> [--target target] [--memory map.json] | native-physical-run <model.gs-or-json> <request.json> [--memory map.json] | native-machine <source.gs> <function> [--target x86_64-sysv|armv7m-thumb] [--proof-cache private-directory] | native-emit-thumb <source.gs> <function> [--proof-cache private-directory] | native-emit-x86 <source.gs> <function> [--proof-cache private-directory] | native-machine-region-check <source.gs> <function> <raw.bin> | native-machine-check <source.gs> <function> <raw.bin> <32|64> <signed|unsigned> [--target x86_64-sysv|armv7m-thumb] [--proof-cache private-directory] | native-linux <source.gs> <function> <executable> [--isolate] [--proof-cache private-directory] | native-linux-check <source.gs> <function> <executable> [--isolate] [--proof-cache private-directory] | native-deployment <directory> <trust.json> <status|check|activate|recover|recover-last|run> [request.json] | native-linux-sign <source.gs> <function> <executable> <signing.json> <envelope.json> | native-linux-signature-check <source.gs> <function> <executable> <envelope.json> <trust.json> | native-linux-frontend <executable> [--module|--compiler|--observe|--region|--unified|--command] [--isolate] | native-linux-frontend-check <executable> [--module|--compiler|--observe|--region|--unified|--command] [--isolate] | native-firmware <source.gs> <invocations.json> <image.bin> [--test-exit] [--proof-cache private-directory] | native-firmware-check <source.gs> <invocations.json> <image.bin> <manifest.json> [--proof-cache private-directory] | native-emit-js <source.gs> [other.gs ...] | native-optimization <source.gs> [other.gs ...] | native-check-ir <program.json> [--proof-cache private-directory] [--solver auto|native|z3] | native-check <source.gs> [--proof-cache private-directory] [--solver auto|native|z3] | native-repair <source.gs|-> <goal>... [--source | --output <new.gs>] [--evolution-store <directory>] | native-diagnose <source.gs|-> [--cursor N] [--autofix] [--verify] [--repair] [--first-error] [--with dep.gs ...] [--solver auto|native|z3] | native-outline <source.gs|-> [--with dep.gs ...] | native-slice <source.gs|-> --target <fn> [--depth N] [--no-callers] [--with dep.gs ...] | native-run <source.gs> <function> <arguments.json> [--workers auto|N] | providers | analyze <manifest-or-tsconfig> | impact <manifest-or-tsconfig> <file> [...] | context <manifest-or-tsconfig> <file> [line] [column] | flow <manifest-or-tsconfig> <file> <symbol> | trace-flow <manifest-or-tsconfig> <port-id> [forward|backward] | compare <before.json> <after.json> | test-catalog <snapshot.json> <coverage.json> | test-plan <before.json> <after.json> <catalog.json> [baseline-catalog.json] | plan <contract.json> | request <contract.json> | assess-contract <before.json> <after.json> <contract.json> <baseline-observations.json> <candidate-observations.json> <before-bindings.json> [after-bindings.json] | verify-contract <before.json> <after.json> <contract.json> <baseline-observations.json> <candidate-observations.json> | verify <before.json> <after.json> <oracle.json> <baseline-observations.json> <candidate-observations.json>";
 try {
-  if(command==="--help"||command==="help"){console.log(usage+"\n       guide [topic]\n       guide selfhost [request JSON or file]\n       evolution <store> <operation> (see evolution --help)\n       native-tensor-ir <model.gs> [--baseline] [--graph] [--placement-profile profile.json]\n       native-tensor-placement-profile <model.gs> <inputs.json> [--samples N] [--linear-capacity-bytes N]\n       native-tensor-batch <model.gs> <request.json> [--evolution-store directory]\n       native-tensor-run <model.gs> <inputs.json> [--baseline] [--backend name] [--no-row-reuse] [--placement-profile profile.json] [--workspace-capacity-bytes N]\n       native-tensor-compare <model.gs> <inputs.json> [--backend name] [--no-row-reuse]\n       native-tensor-pack <model.gs> <inputs.json> <binding> <format> <output.json> [--group-size N] [--budget budget.json]\n       native-tensor-calibrate <model.gs> <calibration.json> [--output packed-binding.json]\n       native-tensor-decoder <model.json> <steps.json>\n       native-gguf-qwen4-prefix <model.gguf> <request.json>\n       native-gguf-recurrent <model.gguf> <request.json>\n       native-gguf-moe <model.gguf> <request.json>\n       native-gguf-info <model.gguf> [--tensors]\n       native-gguf-project <model.gguf> <request.json>\n       native-gguf-generate <model.gguf> <request.json>\n       native-llama2c <checkpoint.bin> <tokenizer.bin> <prompt> [--tokens N] [--backend name] [--execution prepared|prepared-host|prepared-resident|dynamic] [--memory-budget BYTES] [--weight-format name] [--group-size N]\n       migration-plan <manifest> [file]\n       migration-file <source.ts> [function]\n       migration-verify <source.ts> <function> <cases.json>");process.exit(0);}
+  if(command==="--help"||command==="help"){console.log(usage+"\n       init <project-directory> [<source.gs> [--graph|--ir]]\n       guide [topic]\n       guide connect <project-directory>\n       guide selfhost [request JSON or file]\n       evolution <store> <operation> (see evolution --help)\n       native-tensor-ir <model.gs> [--baseline] [--graph] [--placement-profile profile.json]\n       native-tensor-placement-profile <model.gs> <inputs.json> [--samples N] [--linear-capacity-bytes N]\n       native-tensor-batch <model.gs> <request.json> [--evolution-store directory]\n       native-tensor-run <model.gs> <inputs.json> [--baseline] [--backend name] [--no-row-reuse] [--placement-profile profile.json] [--workspace-capacity-bytes N]\n       native-tensor-compare <model.gs> <inputs.json> [--backend name] [--no-row-reuse]\n       native-tensor-pack <model.gs> <inputs.json> <binding> <format> <output.json> [--group-size N] [--budget budget.json]\n       native-tensor-calibrate <model.gs> <calibration.json> [--output packed-binding.json]\n       native-tensor-decoder <model.json> <steps.json>\n       native-gguf-qwen4-prefix <model.gguf> <request.json>\n       native-gguf-recurrent <model.gguf> <request.json>\n       native-gguf-moe <model.gguf> <request.json>\n       native-gguf-info <model.gguf> [--tensors]\n       native-gguf-project <model.gguf> <request.json>\n       native-gguf-generate <model.gguf> <request.json>\n       native-llama2c <checkpoint.bin> <tokenizer.bin> <prompt> [--tokens N] [--backend name] [--execution prepared|prepared-host|prepared-resident|dynamic] [--memory-budget BYTES] [--weight-format name] [--group-size N]\n       migration-plan <manifest> [file]\n       migration-file <source.ts> [function]\n       migration-verify <source.ts> <function> <cases.json>");process.exit(0);}
+  if((operation==="--version"||operation==="version")&&!input){console.log(JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8")).version);process.exit(0);}
+  if(operation==="init"&&!input)throw new Error("Expected init <project-directory>");
+  if(command==="guide"&&input==="connect"){
+    if(args.length!==1)throw new Error("Expected guide connect <project-directory>");
+    const {nativeAgentConnection}=await import("./agent-guide.mjs");
+    console.log(JSON.stringify(nativeAgentConnection(args[0]),null,2));process.exit(0);
+  }
   if(command==="guide"&&input==="selfhost"){
     if(args.length>1)throw new Error("Expected optional self-host selection JSON or file");
     const {describeSelfhost}=await import("./selfhost/describe.mjs");
     const selection=args.length?JSON.parse(args[0].trimStart().startsWith("{")?args[0]:readFileSync(args[0],"utf8")):{};
     let intentContext;
     if(selection.includeIntent===true){
-      const {openConfiguredEvolution}=await import("./evolution-mcp.mjs");
+      const {openConfiguredEvolution}=await import("./evolution-config.mjs");
       intentContext=(await openConfiguredEvolution())?.intentContext;
     }
     console.log(JSON.stringify(await describeSelfhost(selection,{intentContext}),null,2));process.exit(0);
@@ -152,17 +161,20 @@ try {
     result=command==="native-relations-init"?store.describe({includeModel:false}):store.checkpoint();
   }else if(command==="native-app-ir"&&args.length===0){
     const {compileNativeApplicationModel}=await import("./native-projection.mjs");
-    const {state,graph,presentation}=compileNativeApplicationModel(readFileSync(input,"utf8"));
-    result={schema:"gs-code/native-application-ir-v1",state,projection:graph,presentation};
+    const {nativeStateInitial}=await import("./native-state.mjs");
+    const {state,graph,presentation,composition}=compileNativeApplicationModel(await applicationSource(input));
+    const initialState=nativeStateInitial(state);
+    result={schema:"gs-code/native-application-ir-v1",state,projection:graph,presentation,
+      ...(composition?{composition}:{}),...(initialState===undefined?{}:{initialState})};
   }else if(command==="native-app-terminal"&&args.length>=1){
     const {createNativeApplication}=await import("./native-application.mjs");
     const {runNativeTerminal}=await import("./native-app-terminal.mjs");
-    const app=await createNativeApplication({model:readFileSync(input,"utf8"),storePath:args[0],...proofOptions(args.slice(1))});
+    const app=await createNativeApplication({model:await applicationSource(input),storePath:args[0],...proofOptions(args.slice(1))});
     try{await runNativeTerminal(app);result={status:"closed",revision:app.snapshot().revision};}finally{app.close();}
   }else if(command==="native-app-desktop"&&args.length>=1){
     const {createNativeApplication}=await import("./native-application.mjs");
     const {runNativeDesktop}=await import("./native-app-desktop.mjs");
-    const app=await createNativeApplication({model:readFileSync(input,"utf8"),storePath:args[0],...proofOptions(args.slice(1))});
+    const app=await createNativeApplication({model:await applicationSource(input),storePath:args[0],...proofOptions(args.slice(1))});
     try{result=await runNativeDesktop(app);}finally{app.close();}
   }else if(command==="native-app-raster"&&args.length>=3){
     const {createNativeApplication}=await import("./native-application.mjs");
@@ -178,7 +190,7 @@ try {
         options[key]=key==="background"?value:Number(value);
       }else proof.push(flag,value);
     }
-    const app=await createNativeApplication({model:readFileSync(input,"utf8"),storePath:args[0],...proofOptions(proof)});
+    const app=await createNativeApplication({model:await applicationSource(input),storePath:args[0],...proofOptions(proof)});
     try{
       const session=createNativeLocalAppSession(app);
       const {renderer,visible}=createNativeRasterPresentation(app.contract.presentation,args[1],session.value,options);
@@ -190,7 +202,7 @@ try {
   }else if(command==="native-app-checkpoint"&&(args.length===1||args.length===3&&args[1]==="--state-backend")){
     const {compileNativeApplicationModel}=await import("./native-projection.mjs");
     const {openNativeStateStore}=await import("./native-state-store.mjs");
-    const compiled=compileNativeApplicationModel(readFileSync(input,"utf8"));
+    const compiled=compileNativeApplicationModel(await applicationSource(input));
     const store=openNativeStateStore(args[0],compiled.state,{backend:args[2]??"native"});
     try{result=store.checkpoint();}finally{store.close();}
   }else if(command==="native-app-checkpoint-query"&&args.length===2){
@@ -229,7 +241,7 @@ try {
       const token=json(options[checkpointIndex+1]);startupCheckpoint=token.pageSnapshot??token;
       options.splice(checkpointIndex,2);
     }
-    const app=await createNativeHttpServer({model:readFileSync(input,"utf8"),storePath:args[0],...proofOptions(options),startupCheckpoint,stateBackend,
+    const app=await createNativeHttpServer({model:await applicationSource(input),storePath:args[0],...proofOptions(options),startupCheckpoint,stateBackend,versioned,
       onError:error=>console.error(error.message)});
     try{
       await new Promise((resolve,reject)=>{app.server.once("error",reject);app.server.listen(port,"127.0.0.1",resolve);});
@@ -280,27 +292,62 @@ try {
   } else if(command==="native-state-prune"&&args.length===2){
     const {openNativeStateStore}=await import("./native-state-store.mjs");
     if(!/^(0|[1-9][0-9]*)$/.test(args[1]))throw new Error("Expected an exact nonnegative retention revision");
-    const store=openNativeStateStore(args[0],readFileSync(input,"utf8"),{backend:"tree"});
+    const store=openNativeStateStore(args[0],await stateModel(input),{backend:"tree"});
     try{result=store.prune(Number(args[1]));}finally{store.close();}
   } else if(command==="native-state-checkpoint"&&(args.length===1||args.length===3&&args[1]==="--state-backend")){
     const {openNativeStateStore}=await import("./native-state-store.mjs");
-    const store=openNativeStateStore(args[0],readFileSync(input,"utf8"),{backend:args[2]??"native"});
+    const store=openNativeStateStore(args[0],await stateModel(input),{backend:args[2]??"native"});
     try{result=store.checkpoint();}finally{store.close();}
   } else if(["native-state-init","native-state-preview","native-state-apply","native-state-status"].includes(command)){
-    const count=command==="native-state-status"?1:2;
+    const init=command==="native-state-init";
+    const count=command==="native-state-status"||init&&(args[1]===undefined||args[1]==="--state-backend")?1:2;
     if(args.length!==count&&(args.length!==count+2||args[count]!=="--state-backend"))throw new Error(usage);
     const {openNativeStateStore}=await import("./native-state-store.mjs");
-    const store=openNativeStateStore(args[0],readFileSync(input,"utf8"),{backend:args[count+1]});
+    const {nativeStateInitial}=await import("./native-state.mjs");
+    const model=await stateModel(input);
+    const store=openNativeStateStore(args[0],model,{backend:args[count+1]});
     try{
-      result=command==="native-state-init"?store.initialize(json(args[1])):
+      result=init?store.initialize(nativeStateInitial(model,count===2?json(args[1]):undefined)):
         command==="native-state-status"?store.snapshot():
         command==="native-state-preview"?store.preview(json(args[1])):store.apply(json(args[1]));
       if(result.status==="rejected")process.exitCode=3;
     }finally{store.close();}
+  } else if(command==="native-submit"||command==="native-converge"){
+    const positional=[];let solver;const researchOptions={};
+    for(let i=0;i<args.length;i++){
+      if(args[i]==="--solver"){
+        if(solver!==undefined||!["auto","native","z3"].includes(args[i+1]))throw new Error("Expected --solver auto|native|z3");
+        solver=args[++i];
+      }else if(args[i]==="--evolution-store"||args[i]==="--catalog"){
+        const key=args[i]==="--catalog"?"catalog":"evolutionStore";
+        if(researchOptions[key]!==undefined||!args[i+1]||args[i+1].startsWith("--"))throw new Error("Invalid or repeated native collaboration option "+args[i]);
+        researchOptions[key]=args[++i];
+      }else if(args[i].startsWith("--"))throw new Error("Unknown native collaboration option "+args[i]);
+      else positional.push(args[i]);
+    }
+    if(positional.length>1||command==="native-submit"&&!positional.length)
+      throw new Error("Expected "+command+" <native-directory> "+(command==="native-submit"?"<request.json|->":"[request.json|->]")+" [--solver auto|native|z3]");
+    const request=positional.length?JSON.parse(readFileSync(positional[0]==="-"?0:positional[0],"utf8")):{};
+    const [{openNativeStore},{createNativeEditSession}]=await Promise.all([import("./native-store.mjs"),import("./native-edit-session.mjs")]);
+    const store=openNativeStore(input);let session;
+    try{
+      if(typeof store.agentMemory!=="function")throw new Error("Automatic collaboration requires a native directory store");
+      const {openConfiguredEvolution}=await import("./evolution-config.mjs");
+      const research=await openConfiguredEvolution(researchOptions);
+      session=await createNativeEditSession({store,solver,research});
+      result=await (command==="native-submit"?session.submit(request):session.converge(request));
+      if(!["composed","already-integrated","already-achieved","idle","composition-preview"].includes(result.status))process.exitCode=3;
+    }catch(error){
+      if(error.handoffId)error.message+="; recover with handoffId="+error.handoffId;
+      throw error;
+    }finally{if(session)await session.close();else store.close();}
+  } else if(command==="native-store-admit"||command==="native-store-export"&&args[0]==="--module"){
+    const {runNativeModuleCli}=await import("./native-store-module-cli.mjs");
+    result=await runNativeModuleCli(command,input,args);
   } else if(command==="native-store-migrate"&&args.length===1){
     const {migrateNativeStore}=await import("./native-store.mjs");
     result=migrateNativeStore(input,args[0]);
-  } else if((command==="native-store-init"&&(args.length===1||args.length===2&&["--graph","--ir"].includes(args[1])))||(command==="native-store-export"&&(args.length<=1||args[0]==="--modules"&&args.length>=2&&args.length<=4))||(["native-store-stats","native-store-storage","native-store-compact"].includes(command)&&args.length===0)){
+  } else if((command==="native-store-init"&&(args.length<=1||args.length===2&&["--graph","--ir"].includes(args[1])))||(command==="native-store-export"&&(args.length<=1||args[0]==="--modules"&&args.length>=2&&args.length<=4))||(["native-store-stats","native-store-storage","native-store-compact"].includes(command)&&args.length===0)){
     const {openNativeStore}=await import("./native-store.mjs");
     const physical=command==="native-store-storage"||command==="native-store-compact";
     const store=openNativeStore(input,{autoCompact:!physical});
@@ -309,7 +356,8 @@ try {
         const {compileNative,validateNativeProgram}=await import("./native-language.mjs");
         const {nativeGraphSchema}=await import("./native-program-codec.mjs");
         const options=args[1]==="--graph"?{schema:nativeGraphSchema}:undefined;
-        if(args[1]==="--ir")result=store.initialize(validateNativeProgram(json(args[0])));
+        if(!args.length)result=store.initialize(compileNative("",{schema:nativeGraphSchema}));
+        else if(args[1]==="--ir")result=store.initialize(validateNativeProgram(json(args[0])));
         else{
           const {readRegisteredNativeModules,readSelfhostProjectModules}=await import("./selfhost/modules.mjs");
           const selfhost=args[0]==="--selfhost";
@@ -319,6 +367,10 @@ try {
           const {program,moduleLayout}=compileNativeModules(selfhost?readSelfhostProjectModules():readRegisteredNativeModules(args[0]),
             selfhost?{schema:nativeGraphSchema}:options);
           result=store.initialize(program,store.moduleLayout?{moduleLayout}:undefined);
+        }
+        if(operation==="init"){
+          const {nativeAgentConnection}=await import("./agent-guide.mjs");
+          result=nativeAgentConnection(input);
         }
       }else if(command==="native-store-stats")result=store.stats();
       else if(physical){
