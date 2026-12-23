@@ -375,6 +375,29 @@ function parseUnanchoredCharClassRegex(raw){
   }
   return {ranges:merged,negated};
 }
+function parseGlobalSingleCharRegex(raw,allowPlus){
+  if(typeof raw!=="string"||!raw.startsWith("/"))return null;
+  const lastSlash=raw.lastIndexOf("/");
+  if(lastSlash<=1)return null;
+  const flags=raw.slice(lastSlash+1);
+  if(!flags.includes("g")||!/^[gui]+$/.test(flags))return null;
+  const nonGlobalFlags=flags.replaceAll("g","");
+  let body=raw.slice(1,lastSlash);
+  if(body.startsWith("[")&&body.endsWith("]+")&&allowPlus){
+    body=body.slice(0,-1);
+  }
+  if(body.startsWith("[")&&body.endsWith("]")){
+    return parseUnanchoredCharClassRegex("/"+body+"/"+nonGlobalFlags);
+  }
+  // Single literal character (or escaped single char) e.g. /&/g, /'/g, /-/g, /\r/g
+  if(body.length===1&&!"^$.*+?()[]{}|\\".includes(body)){
+    return parseUnanchoredCharClassRegex("/["+body+"]/"+nonGlobalFlags);
+  }
+  if(body.length===2&&body[0]==="\\"){
+    return parseUnanchoredCharClassRegex("/["+body+"]/"+nonGlobalFlags);
+  }
+  return null;
+}
 
 export const typescriptMigrationVersion="typescript-pinned-module-v4";
 export const typeScriptVersion=(()=>{try{return _loadTs().version;}catch{return "zero-dep";}})();
@@ -1445,6 +1468,87 @@ function context(sf){
                     }
                   }
                 }
+              }
+            }
+          }
+        }
+        if(method==="trim"&&n.arguments.length===0){
+          const target=next(n.expression.expression);
+          if(target.type==="text"){
+            const wsRanges=[[0x0009,0x000d],[0x0020,0x0020],[0x00a0,0x00a0],[0x1680,0x1680],[0x2000,0x200a],[0x2028,0x2029],[0x202f,0x202f],[0x205f,0x205f],[0x3000,0x3000],[0xfeff,0xfeff]];
+            const ensureTrimHelper=(id,isLeft)=>{
+              if(!byId.has(id)){
+                const keyObj={synthetic:true,id};
+                const pAcc=variable("p0","int"),pIdx=variable("p1","int"),pStr=variable("p2","text");
+                const isWs=charInRangesExpr(operation("text_at",[pStr,pIdx],n),wsRanges,n);
+                const nextIdx=operation("add",[pIdx,integer(1n)],n);
+                const body=isLeft
+                  ?operation("if",[operation("lt",[pAcc,pIdx],n),pAcc,operation("if",[isWs,nextIdx,pAcc],n)],n)
+                  :operation("if",[isWs,pAcc,nextIdx],n);
+                byId.set(id,keyObj);
+                templates.set(keyObj,{
+                  inputs:[],
+                  parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text"}],
+                  recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set(),
+                });
+              }
+            };
+            const leftId="syn_ws_left",rightId="syn_ws_right";
+            ensureTrimHelper(leftId,true);
+            ensureTrimHelper(rightId,false);
+            const tLen=operation("text_len",[target],n);
+            const left={op:"iterate",type:"int",callee:leftId,args:[tLen,integer(0n),target]};
+            const right={op:"iterate",type:"int",callee:rightId,args:[tLen,integer(0n),target]};
+            const end=operation("if",[operation("lt",[right,left],n),left,right],n);
+            return operation("text_slice",[target,left,end],n);
+          }
+        }
+        if((method==="replace"||method==="replaceAll")&&n.arguments.length===2){
+          let repArg=n.arguments[1];
+          while(ts.isParenthesizedExpression(repArg))repArg=repArg.expression;
+          if(ts.isStringLiteral(repArg)||ts.isNoSubstitutionTemplateLiteral(repArg)){
+            const repText=repArg.text;
+            let patArg=n.arguments[0],patDecl=null;
+            while(ts.isParenthesizedExpression(patArg))patArg=patArg.expression;
+            if(ts.isIdentifier(patArg)){
+              const d=declaration(patArg);
+              if(d&&ts.isVariableDeclaration(d)&&captured(d)&&d.initializer&&!env.has(d)){
+                const list=d.parent;
+                if(ts.isVariableDeclarationList(list)&&(list.flags&ts.NodeFlags.BlockScoped)===ts.NodeFlags.Const){
+                  patDecl=d;patArg=d.initializer;
+                  while(ts.isParenthesizedExpression(patArg))patArg=patArg.expression;
+                }
+              }
+            }
+            let charClass=null;
+            if(ts.isRegularExpressionLiteral(patArg)&&!repText.includes("$")){
+              charClass=parseGlobalSingleCharRegex(patArg.text,repText==="");
+            }else if(method==="replaceAll"&&(ts.isStringLiteral(patArg)||ts.isNoSubstitutionTemplateLiteral(patArg))&&patArg.text.length===1){
+              const cp=patArg.text.charCodeAt(0);
+              charClass={ranges:[[cp,cp]],negated:false};
+            }
+            if(charClass){
+              const target=next(n.expression.expression);
+              if(target.type==="text"){
+                if(patDecl)scope.dependencies.add(patDecl);
+                const synKey=JSON.stringify({charClass,repText});
+                const synId="syn_rep_"+digest(synKey).slice(0,12);
+                if(!byId.has(synId)){
+                  const keyObj={synthetic:true,id:synId};
+                  const pAcc=variable("p0","text"),pIdx=variable("p1","int"),pStr=variable("p2","text");
+                  const inRanges=charInRangesExpr(operation("text_at",[pStr,pIdx],n),charClass.ranges,n);
+                  const hit=charClass.negated?operation("not",[inRanges],n):inRanges;
+                  const chSlice=operation("text_slice",[pStr,pIdx,operation("add",[pIdx,integer(1n)],n)],n);
+                  const piece=operation("if",[hit,text(repText),chSlice],n);
+                  const stepBody=operation("text_concat",[pAcc,piece],n);
+                  byId.set(synId,keyObj);
+                  templates.set(keyObj,{
+                    inputs:[],
+                    parameters:[{source:"acc",native:"p0",type:"text"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text"}],
+                    recordPaths:[],resultType:"text",resultJsNumber:false,body:stepBody,dependencies:new Set(),
+                  });
+                }
+                return {op:"iterate",type:"text",callee:synId,args:[operation("text_len",[target],n),text(""),target]};
               }
             }
           }
