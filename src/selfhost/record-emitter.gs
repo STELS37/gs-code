@@ -65,5 +65,5 @@ fn gs_lower_record_ops_native(s:ints,g:ints) -> ints
   ensures ints_len(result)==ints_len(s)
   = let count=rs_get(g,1),entry=rs_get(g,2),n=rs_get(g,3)
     in ints_len(s)!=524288 || ints_len(g)>262144 || rs_get(g,0)!=91001 || count<1 || count>48000 ||
-    entry<0 || entry>=count || n<1 || n>128 || rs_base(g)+1232>ints_len(g) ? s :
+    entry<0 || entry>=count || n<1 || n>256 || rs_base(g)+1232>ints_len(g) ? s :
     rs_publish(iterate(rs_write,count,iterate(rs_span,count,ints_set(ints_set(ints_set(s,0,1),1,0),3,0),g),g),entry);
