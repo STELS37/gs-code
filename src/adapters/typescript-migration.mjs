@@ -4218,8 +4218,22 @@ function context(sf){
         const args=callee.parameters.map(p=>accessPath(values[p.sourceIndex],p.path??[],scope,callNode));
         if(args.some((a,i)=>a.type!==callee.parameters[i].type))return false;
         const paramMap=new Map(callee.parameters.map((p,i)=>[p.native,args[i]]));
+        const inlinePureCall=node=>mapNativeExpressionGraph([node],(e,ch)=>{
+          if(e.op==="call"&&byId.has(e.callee)){
+            const tpl=templates.get(byId.get(e.callee));
+            if(tpl&&!tpl.requires?.length&&tpl.body&&ch?.length===tpl.parameters.length){
+              let ok=true;
+              mapNativeExpressionGraph([tpl.body],sub=>{if(sub.op==="call"||sub.op==="iterate")ok=false;return sub;});
+              if(ok){
+                const pm=new Map(tpl.parameters.map((p,i)=>[p.native,ch[i]]));
+                return mapNativeExpressionGraph([tpl.body],(sub,sch)=>sub.op==="var"?(pm.get(sub.name)??sub):sch?{...sub,args:sch}:sub)[0];
+              }
+            }
+          }
+          return ch?{...e,args:ch}:e;
+        })[0];
         const substReqs=mapNativeExpressionGraph(callee.requires,(e,ch)=>
-          e.op==="var"?(paramMap.get(e.name)??e):ch?{...e,args:ch}:e);
+          e.op==="var"?(paramMap.get(e.name)??e):ch?{...e,args:ch}:e).map(inlinePureCall);
         if(substReqs.some(r=>{
           let hasCall=false;
           mapNativeExpressionGraph([r],e=>{if(e.op==="call")hasCall=true;return e;});
