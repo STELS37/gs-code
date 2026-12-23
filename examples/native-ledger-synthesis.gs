@@ -1,8 +1,8 @@
 // One semantic composition and freely combined visual preferences.
-// No manually specified viewport breakpoints.
-state balance:int;
-state savings:int;
-state frozen:bool;
+// Transitions are constructed from their guarantees; the compiler derives writes.
+state balance:int = 120000;
+state savings:int = 80000;
+state frozen:bool = false;
 invariant before.balance >= 0;
 invariant before.savings >= 0;
 view total:int = state.balance + state.savings;
@@ -11,10 +11,10 @@ view available:bool = !state.frozen;
 op transfer(amount:int)
   requires !before.frozen
   requires arg.amount >= 0 && arg.amount <= before.balance
-  set balance = before.balance - arg.amount
-  set savings = before.savings + arg.amount
+  set *
+  ensures after.balance + arg.amount == before.balance
   ensures after.balance + after.savings == before.balance + before.savings;
-op set_frozen(value:bool) set frozen = arg.value;
+op set_frozen(value:bool) set * ensures after.frozen == arg.value;
 
 screen "Ledger · Synthesis";
 description "Two stores of value joined by a live transfer route.";
