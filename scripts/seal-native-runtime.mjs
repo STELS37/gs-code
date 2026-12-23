@@ -8,6 +8,7 @@ import {isBuiltin,createRequire} from "node:module";
 import {createHash} from "node:crypto";
 import {execFileSync} from "node:child_process";
 import assert from "node:assert/strict";
+import {scanModuleSource} from "../src/native-module-identity.mjs";
 
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),"..");
@@ -88,7 +89,6 @@ function makeTree(entries){
 const defaultEntries=["src/native-language.mjs","src/native-relations.mjs","src/native-relations-store.mjs",
   "src/native-journal.mjs","src/snapshot.mjs"];
 export async function sealNativeRuntime(entrypoints=defaultEntries){
-  const {default:ts}=await import("typescript");
   const source=new Map(),externals=new Set(),directories=new Set(),src=join(root,"src");
   function visit(path){
     path=resolve(path);
@@ -96,33 +96,24 @@ export async function sealNativeRuntime(entrypoints=defaultEntries){
     if(!within(src,path))throw Error("Source outside native module graph "+path);
     const bytes=regular(path);source.set(path,bytes);
     if(!/\.[cm]?js$/.test(path))return;
-    const ast=ts.createSourceFile(path,bytes.toString("utf8"),ts.ScriptTarget.Latest,true,ts.ScriptKind.JS);
-    if(ast.parseDiagnostics.length)throw Error("Unparseable release module "+relative(root,path));
-    function dependency(node){
-      if(!node||!ts.isStringLiteralLike(node))throw Error("Dynamic module dependency in "+relative(root,path));
-      const spec=node.text;
-      if(isBuiltin(spec))return;
-      if(spec.startsWith(".")){visit(resolve(dirname(path),spec));return;}
+    let found;
+    try{found=scanModuleSource(bytes.toString("utf8"),relative(root,path));}
+    catch{throw Error("Unparseable release module "+relative(root,path));}
+    if(found.opaque)throw Error("Dynamic module dependency in "+relative(root,path));
+    for(const spec of found.imports)visit(resolve(dirname(path),spec));
+    for(const spec of found.packages){
+      if(isBuiltin(spec))continue;
       if(spec.startsWith("/")||spec.includes(":"))throw Error("Nonlocal module dependency "+spec);
       const parts=spec.split("/");
       externals.add(parts.slice(0,spec.startsWith("@")?2:1).join("/"));
     }
-    function walk(n){
-      if(ts.isImportDeclaration(n)||ts.isExportDeclaration(n)){
-        if(n.moduleSpecifier)dependency(n.moduleSpecifier);
-      }else if(ts.isCallExpression(n)&&n.expression.kind===ts.SyntaxKind.ImportKeyword)dependency(n.arguments[0]);
-      else if(ts.isNewExpression(n)&&n.expression.getText(ast)==="URL"&&n.arguments?.length===2&&
-        n.arguments[1].getText(ast)==="import.meta.url"&&ts.isStringLiteralLike(n.arguments[0])&&
-        n.arguments[0].text.startsWith(".")){
-        const asset=resolve(dirname(path),n.arguments[0].text);
-        if(!within(src,asset))throw Error("Runtime asset outside native module graph");
-        const st=lstatSync(asset);
-        if(st.isDirectory())directories.add(asset);
-        else visit(asset);
-      }
-      ts.forEachChild(n,walk);
+    for(const spec of found.assets){
+      const asset=resolve(dirname(path),spec);
+      if(!within(src,asset))throw Error("Runtime asset outside native module graph");
+      const st=lstatSync(asset);
+      if(st.isDirectory())directories.add(asset);
+      else visit(asset);
     }
-    walk(ast);
   }
   const entries=[...new Set(entrypoints)].sort(order);
   for(const entry of entries)visit(resolve(root,entry));
