@@ -1302,6 +1302,15 @@ function context(sf){
     }
     if(ts.isBinaryExpression(n)){
       if(n.operatorToken.kind===ts.SyntaxKind.QuestionQuestionToken){
+        // Wave 23: exact values[i] ?? fallback on integer sequences via ints_get.
+        if(ts.isElementAccessExpression(n.left)&&!n.left.questionDotToken){
+          let arr=null,idx=null;
+          try{arr=next(n.left.expression);idx=next(n.left.argumentExpression);}catch{}
+          if(arr?.type==="ints"&&idx?.type==="int"){
+            const rhs=next(n.right);
+            if(rhs.type==="int")return operation("ints_get",[arr,idx,rhs],n);
+          }
+        }
         const lhs=next(n.left),rhs=next(n.right);
         if(lhs.type===rhs.type&&["int","bool","text","ints"].includes(lhs.type))return lhs;
         reject("unsupported-binary-operator",n.operatorToken);
@@ -1321,6 +1330,26 @@ function context(sf){
           if(n.operatorToken.kind===ts.SyntaxKind.AsteriskAsteriskToken&&rv<=64n){
             const out=lv**rv;
             if(out>=-(1n<<256n)&&out<=(1n<<256n))return integer(out);
+          }
+        }
+        // Wave 23: exact 10n ** dynExp / 2n ** dynExp via iterate (for non-negative int exponents).
+        if(n.operatorToken.kind===ts.SyntaxKind.AsteriskAsteriskToken&&(lv===10n||lv===2n)&&rv===null){
+          const expExpr=next(n.right);
+          if(expExpr.type==="int"){
+            const synId="syn_pow_"+lv.toString();
+            if(!byId.has(synId)){
+              const keyObj={synthetic:true,id:synId};
+              const pAcc=variable("p0","int");
+              byId.set(synId,keyObj);
+              templates.set(keyObj,{
+                inputs:[],
+                parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"}],
+                recordPaths:[],resultType:"int",resultJsNumber:false,
+                body:operation("mul",[pAcc,integer(lv)],n),
+                dependencies:new Set(),
+              });
+            }
+            return {op:"iterate",type:"int",callee:synId,args:[expExpr,integer(1n)]};
           }
         }
         reject("unsupported-binary-operator",n.operatorToken);
