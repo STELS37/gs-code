@@ -1,0 +1,48 @@
+{
+  "schema": "gs-code/evolution-report-v1",
+  "id": "wave19-zero-dep-ts-frontend-wave3-2026-12-23",
+  "date": "2026-12-23",
+  "title": "Zero-Dependency TS Frontend Wave 3: Cross-file relative imports, literal/typeof/predicate types, BigInt shift/pow, multi-branch guarded-return chains (174 -> 212 verified zero-dep ELFs on GreenChat with 0 node_modules)",
+  "filesChanged": [
+    "src/adapters/typescript-zero-frontend.mjs",
+    "src/migration-elf-scanner.mjs"
+  ],
+  "verifiedMetrics": {
+    "greenchatZeroDepBefore": {
+      "verifiedElf": 174,
+      "residentElfs": 78,
+      "pureGsElfs": 22,
+      "proofFailed": 0,
+      "elfCoveragePct": 6.1
+    },
+    "greenchatZeroDepAfter": {
+      "verifiedElf": 212,
+      "residentElfs": 98,
+      "pureGsElfs": 24,
+      "zeroDependencyElfs": 212,
+      "proofFailed": 0,
+      "elfCoveragePct": 7.2,
+      "totalElfBytes": 477106,
+      "isolatedNoNodeModulesVerified": true
+    },
+    "greenchatTscComparison": {
+      "tscVerifiedElf": 219,
+      "tscResidentElfs": 94,
+      "tscProofFailed": 3,
+      "zeroParityPct": 96.8,
+      "zeroOnlyElfs": 5,
+      "tscOnlyRemaining": 12
+    },
+    "srcZeroDepAudit": {
+      "totalMjsFiles": 473,
+      "staticExternalImports": 0,
+      "strictZeroDepFiles": 464,
+      "strictZeroDepPct": 98.1,
+      "remainingOptionalFallbacks": {
+        "z3-solver": 1,
+        "typescript": 8
+      }
+    },
+    "testsPassed": "24/24 (test/zero-dep-ts-frontend.test.mjs, test/migration.test.mjs, test/migration-text-region-elf.test.mjs) + scripts/verify-zero-dependency-pipeline.mjs (6/6 zero-dep compiler ELFs)"
+  }
+}

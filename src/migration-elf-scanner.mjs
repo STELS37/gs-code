@@ -291,7 +291,7 @@ export async function scanRepositoryForZeroRewrite(rootDir,{
       let lowered;
       try{
         lowered=effectiveTsFrontend==="zero"
-          ?lowerZeroTsFunction(sf,name,{safeNumberAsInt})
+          ?lowerZeroTsFunction(sf,name,{safeNumberAsInt,resolveFromFile:absFile})
           :lowerTypeScriptClosure(sf,node);
       }catch(err){
         const reason=normalizeReason("ts-retained:"+(err.message??err));
