@@ -147,6 +147,7 @@ fn tf_expr(s:ints,g:ints,id:int) -> ints
    op==8 && ty==3 ? tf_node(tf_node(tf_node(tf_job(s,5,0,0,0,0),a),c),b) :
    op==12 && n==1 ? tf_node(tf_put(tf_tok(s,66,0,0,0),125,0,0,0),a) :
    op==21 && n==1 ? tf_node(tf_put(s,69,0,0,0),a) :
+   op==42 && ty==3 && tf_g(g,4)==-1 ? s :
    let k=tf_mach(op,tf_n(g,a,1)) in k==0 || n!=2 ? ints_set(s,0,0) :
      tf_node(tf_node(tf_put(s,k,0,0,0),b),a);
 fn tf_dispatch(s:ints,g:ints,p:int) -> ints
