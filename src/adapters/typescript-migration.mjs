@@ -1524,6 +1524,20 @@ function context(sf){
             return {op:"iterate",type:"int",callee:synId,args:[expExpr,integer(1n)]};
           }
         }
+        // Wave 36: exact BigInt dynLhs << constShift (0..256) via mul by (1n << constShift)
+        if(n.operatorToken.kind===ts.SyntaxKind.LessThanLessThanToken&&lv===null&&rv!==null&&rv>=0n&&rv<=256n){
+          const lhsExpr=next(n.left);
+          const isExplicitBigInt=node=>{
+            let cur=node;
+            while(cur&&ts.isParenthesizedExpression(cur))cur=cur.expression;
+            if(ts.isBigIntLiteral(cur))return true;
+            if(ts.isCallExpression(cur)&&ts.isIdentifier(cur.expression)&&cur.expression.text==="BigInt")return true;
+            try{const t=bindings().getTypeAtLocation(cur);return Boolean(t&&(t.flags&ts.TypeFlags.BigIntLike));}catch{return false;}
+          };
+          if(lhsExpr.type==="int"&&(isExplicitBigInt(n.left)||isExplicitBigInt(n.right))){
+            return operation("mul",[lhsExpr,integer(1n<<rv)],n);
+          }
+        }
         // Wave 35: exact BigInt lhs << rhs for dynamic non-negative shifts via syn_pow_2
         if(n.operatorToken.kind===ts.SyntaxKind.LessThanLessThanToken&&rv===null){
           const lhsExpr=next(n.left),shiftExpr=next(n.right);
@@ -1569,6 +1583,36 @@ function context(sf){
           if(opKind===ts.SyntaxKind.AmpersandToken)return integer(lv&rv);
           if(opKind===ts.SyntaxKind.BarToken)return integer(lv|rv);
           if(opKind===ts.SyntaxKind.CaretToken)return integer(lv^rv);
+        }
+        // Wave 36: exact disjoint-bit BigInt (aligned >= 2^53) | non-negative safe-int -> add
+        if(opKind===ts.SyntaxKind.BarToken&&lhs.type==="int"&&rhs.type==="int"){
+          const POW53=1n<<53n;
+          const isAlignedPow53=e=>{
+            if(!e)return false;
+            const c=constBig(e);
+            if(c!==null)return c>=0n&&c%POW53===0n;
+            if(e.op==="mul"&&e.args?.length===2)return isAlignedPow53(e.args[0])||isAlignedPow53(e.args[1]);
+            if(e.op==="if"&&e.args?.length===3)return isAlignedPow53(e.args[1])&&isAlignedPow53(e.args[2]);
+            return false;
+          };
+          const isSafeIntBigInt=node=>{
+            let cur=node;
+            while(cur&&ts.isParenthesizedExpression(cur))cur=cur.expression;
+            if(ts.isCallExpression(cur)&&ts.isIdentifier(cur.expression)&&cur.expression.text==="BigInt"&&cur.arguments.length===1){
+              const arg=cur.arguments[0];
+              if(ts.isIdentifier(arg)){
+                const d=declaration(arg,scope);
+                if(d&&scope.jsNumberSlots?.has(rhs.name))return true;
+              }
+            }
+            return false;
+          };
+          if(isAlignedPow53(lhs)&&isSafeIntBigInt(n.right)){
+            return operation("add",[lhs,rhs],n);
+          }
+          if(isAlignedPow53(rhs)&&isSafeIntBigInt(n.left)){
+            return operation("add",[lhs,rhs],n);
+          }
         }
         reject("unsupported-binary-operator",n.operatorToken);
       }
