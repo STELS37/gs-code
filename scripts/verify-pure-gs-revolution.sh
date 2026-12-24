@@ -1,10 +1,12 @@
 #!/bin/sh
-# 100% Zero-Dependency Pure-GS Direct-to-Main Verifier v4
-# (0 Python, 0 Node, 0 awk, 0 perl, 0 libc, 0 /tmp scratch)
-# - 3 Native Zero-Libc Pure-GS Control-Plane ELF64 Binaries:
+# 100% Zero-Dependency Pure-GS Direct-to-Main Verifier v5
+# (0 Python, 0 Node, 0 awk, 0 perl, 0 ruby, 0 libc, 0 /tmp scratch)
+# - 5 Native Zero-Libc Pure-GS Control-Plane ELF64 Binaries:
 #     1. gs_elf64_guard.elf  (12q) — static zero-libc ELF64 header/phdr validator (1-fork od)
 #     2. gs_app_policy.elf   (12q) — per-app ABI/determinism/runtime/CAS certifier (codes 301..312)
-#     3. gs_system_gate.elf  (10q) — system-wide fail-closed release gate (codes 101..109)
+#     3. gs_abi_guard.elf    (10q) — compiler ABI/flag invariant guard (codes 401..408)
+#     4. gs_cas_guard.elf    (8q)  — CAS integrity & LRU eviction engine (codes 501..506)
+#     5. gs_system_gate.elf  (10q) — system-wide fail-closed release gate (codes 101..109)
 # - Self-Healing CAS (.gs-cache/) with automatic corrupt-header repair + LRU pruning
 # - Pure-POSIX SHA256 & ABI scalar detection + parallel 2x determinism + 5/5 fixpoint
 set -eu
@@ -21,6 +23,10 @@ GUARD_SRC="$SRC_DIR/gs-elf64-guard.gs"
 GUARD_ELF="$PURE_DIR/bin/gs_elf64_guard.elf"
 POLICY_SRC="$SRC_DIR/gs-app-policy.gs"
 POLICY_ELF="$PURE_DIR/bin/gs_app_policy.elf"
+ABI_SRC="$SRC_DIR/gs-abi-guard.gs"
+ABI_ELF="$PURE_DIR/bin/gs_abi_guard.elf"
+CAS_SRC="$SRC_DIR/gs-cas-guard.gs"
+CAS_ELF="$PURE_DIR/bin/gs_cas_guard.elf"
 CACHE_DIR="$ROOT/.gs-cache"
 
 USE_CAS=1
@@ -85,7 +91,7 @@ check_zero_libc_elf64() {
   [ -f "$f" ] && [ -x "$GUARD_ELF" ] || return 1
   set -- $(od -An -v -tu2 -N236 "$f" 2>/dev/null)
   [ $# -ge 118 ] || return 1
-  hdr="$TMP_DIR/hdr_$$_$(basename "$f").bin"
+  hdr=$(mktemp "$TMP_DIR/hdr.XXXXXX")
   pack_i64 \
     "$(( $1 + ($2 << 16) ))" \
     "$(( $3 + (($4 & 255) << 16) ))" \
@@ -132,15 +138,18 @@ prune_cas() {
   ls -1t "$CACHE_DIR"/sh_gate_*.elf 2>/dev/null | sed -n '9,$p' | xargs -r rm -f 2>/dev/null || true
   ls -1t "$CACHE_DIR"/sh_guard_*.elf 2>/dev/null | sed -n '9,$p' | xargs -r rm -f 2>/dev/null || true
   ls -1t "$CACHE_DIR"/sh_policy_*.elf 2>/dev/null | sed -n '9,$p' | xargs -r rm -f 2>/dev/null || true
+  ls -1t "$CACHE_DIR"/sh_abi_guard_*.elf 2>/dev/null | sed -n '9,$p' | xargs -r rm -f 2>/dev/null || true
+  ls -1t "$CACHE_DIR"/sh_cas_guard_*.elf 2>/dev/null | sed -n '9,$p' | xargs -r rm -f 2>/dev/null || true
   ls -1t "$CACHE_DIR"/sh_fixpoint_*.ok 2>/dev/null | sed -n '9,$p' | xargs -r rm -f 2>/dev/null || true
 }
 
-# 1. Zero forbidden files (.py/.js/.ts/.mcpbackup.*) & zero forbidden interpreters in Pure-GS scripts
+# 1. Zero forbidden files (.py/.js/.ts/.mcpbackup.*) & zero forbidden interpreters in ALL Pure-GS scripts
 FORBIDDEN=$(find "$PURE_DIR" "$APPS_DIR" -type f \( -name '*.py' -o -name '*.pyc' -o -name '*.js' -o -name '*.mjs' -o -name '*.cjs' -o -name '*.ts' -o -name '*.mcpbackup.*' \) | wc -l | tr -d ' ')
 FORBIDDEN_TOOLS=$(grep -hE -v '^[[:space:]]*#' \
   "$ROOT/scripts/verify-pure-gs-revolution.sh" \
   "$ROOT/scripts/gs-run.sh" \
   "$ROOT/scripts/gs-land.sh" \
+  "$ROOT/scripts/gs-self-test.sh" \
   "$ROOT/scripts/build-pure-gs.sh" \
   "$ROOT/.githooks/pre-commit" 2>/dev/null \
   | grep -cE '(^|[|;&([:space:]])([a]wk|[g]awk|[m]awk|[p]ython|[p]ython3|[n]ode|[p]erl|[r]uby)([[:space:]]|$)' || true)
@@ -207,10 +216,12 @@ ensure_native_bin() {
   fi
 }
 
-# 3. Compile & verify all 3 native Pure-GS control-plane binaries (guard, gate, app-policy)
+# 3. Compile & verify all 5 native Pure-GS control-plane binaries
 ensure_native_bin "PURE_GS_ELF64_GUARD" "$GUARD_SRC" "$GUARD_ELF" 12 "sh_guard"
 ensure_native_bin "PURE_GS_SYSTEM_GATE" "$GATE_SRC" "$GATE_ELF" 10 "sh_gate"
 ensure_native_bin "PURE_GS_APP_POLICY" "$POLICY_SRC" "$POLICY_ELF" 12 "sh_policy"
+ensure_native_bin "PURE_GS_ABI_GUARD" "$ABI_SRC" "$ABI_ELF" 10 "sh_abi_guard"
+ensure_native_bin "PURE_GS_CAS_GUARD" "$CAS_SRC" "$CAS_ELF" 8 "sh_cas_guard"
 
 # 4. STRICT fail-closed 5/5 Self-hosting fixed-point (parallel)
 SRC_FP=$(sha256sum "$SRC_DIR/source-inventory-builder.gs" "$SRC_DIR/source-inventory-resolver.gs" "$SRC_DIR/record-projector.gs" "$SRC_DIR/record-emitter.gs" "$SRC_DIR/record-elf-linker.gs" | sha256_stdin)
@@ -256,7 +267,7 @@ else
 fi
 
 # 5. TRUE lock-free parallel verification of canonical apps/pure-gs/<app>/main.gs
-#    Certified per-app by compiled zero-libc Pure-GS gs_app_policy.elf (12q)
+#    Certified per-app by compiled zero-libc Pure-GS gs_abi_guard.elf + gs_app_policy.elf
 APPS_VERIFIED=0
 APPS_FAILED=0
 DET_OK=1
@@ -288,6 +299,12 @@ for app_dir in "$APPS_DIR"/*; do
         printf '%s\n' "$scalars" > "$abi_cache.tmp.$$" && mv -f "$abi_cache.tmp.$$" "$abi_cache"
       fi
     fi
+    # Native Pure-GS ABI guard check before compile/exec
+    abi_in="$TMP_DIR/$app_name.abi.in"
+    pack_i64 0 0 "$scalars" 0 1 0 0 0 0 0 > "$abi_in"
+    abi_rc=$(env -i PATH="" "$ABI_ELF" < "$abi_in" | unpack_i64)
+    [ "$abi_rc" = "0" ] || { echo "ERR: $app_name gs_abi_guard.elf FAIL rc=$abi_rc" >&2; exit 1; }
+
     cas_key=$(printf '%s|%s|%s' "$TC_FP" "$src_h" "$scalars" | sha256_stdin)
     cas_elf="$CACHE_DIR/sh_app_$cas_key.elf"
     cas_ok=0
