@@ -3257,7 +3257,7 @@ fn gc91_v91_wrap(prev:int, lt:int, rt:int, ns:int, ext6_fl:int) -> int =
   (gc91_v91_dock_skew_err(e6_dk_sk, lt, rt) == 1 ? 90356 :
     prev)));
 
-fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int) -> int =
+fn gc91_prev_core_v91(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int) -> int =
   let h1 = ext6_flags >= 134217728 ? ext6_flags - 134217728 : ext6_flags in
   let h2 = h1 >= 67108864 ? h1 - 67108864 : h1 in
   let h3 = h2 >= 33554432 ? h2 - 33554432 : h2 in
@@ -3265,3 +3265,42 @@ fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext
   let prev = gc90_prev_core_v90(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, h4) in
   ext6_flags < 16777216 || (prev >= 90001 && prev <= 90352) ? prev :
   gc91_v91_wrap(prev, lt, rt, ns, ext6_flags);
+
+// GC-RELEASE-V92: ext6_flags bits 28..31 (codes 90357..90360; sign bits ext3/ext4/ext5/ext6 bit 63 untouched)
+//   bit 28 (268435456):  ext6_dock_model_denied (e6_dm_dn) -> 90357 (fail-closed)
+//   bit 29 (536870912):  ext6_dock_model_expired (e6_dm_ex) -> 90358 (fail-closed)
+//   bit 30 (1073741824): gc92_v92_dock_model_age_err (e6_dm_ag) -> 90359 (ns - max(lt, rt) > 2097152000000)
+//   bit 31 (2147483648): gc92_v92_dock_model_skew_err (e6_dm_sk) -> 90360 (abs(lt - rt) > 3774873600)
+
+fn gc92_v92_dock_model_age_err(e6_dm_ag:int, lt:int, rt:int, ns:int) -> int
+  ensures result >= 0 && result <= 1
+  = let wts = lt >= rt ? lt : rt in
+    e6_dm_ag == 1 && (ns - wts) > 2097152000000 ? 1 : 0;
+
+fn gc92_v92_dock_model_skew_err(e6_dm_sk:int, lt:int, rt:int) -> int
+  ensures result >= 0 && result <= 1
+  = let diff = lt >= rt ? lt - rt : rt - lt in
+    e6_dm_sk == 1 && diff > 3774873600 ? 1 : 0;
+
+fn gc92_v92_wrap(prev:int, lt:int, rt:int, ns:int, ext6_fl:int) -> int =
+  let e6_dm_sk = ext6_fl >= 2147483648 ? 1 : 0 in
+  let h1 = e6_dm_sk == 1 ? ext6_fl - 2147483648 : ext6_fl in
+  let e6_dm_ag = h1 >= 1073741824 ? 1 : 0 in
+  let h2 = e6_dm_ag == 1 ? h1 - 1073741824 : h1 in
+  let e6_dm_ex = h2 >= 536870912 ? 1 : 0 in
+  let h3 = e6_dm_ex == 1 ? h2 - 536870912 : h2 in
+  let e6_dm_dn = h3 >= 268435456 ? 1 : 0 in
+  e6_dm_dn == 1 ? 90357 :
+  (e6_dm_ex == 1 ? 90358 :
+  (gc92_v92_dock_model_age_err(e6_dm_ag, lt, rt, ns) == 1 ? 90359 :
+  (gc92_v92_dock_model_skew_err(e6_dm_sk, lt, rt) == 1 ? 90360 :
+    prev)));
+
+fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int) -> int =
+  let h1 = ext6_flags >= 2147483648 ? ext6_flags - 2147483648 : ext6_flags in
+  let h2 = h1 >= 1073741824 ? h1 - 1073741824 : h1 in
+  let h3 = h2 >= 536870912 ? h2 - 536870912 : h2 in
+  let h4 = h3 >= 268435456 ? h3 - 268435456 : h3 in
+  let prev = gc91_prev_core_v91(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, h4) in
+  ext6_flags < 268435456 || (prev >= 90001 && prev <= 90356) ? prev :
+  gc92_v92_wrap(prev, lt, rt, ns, ext6_flags);
