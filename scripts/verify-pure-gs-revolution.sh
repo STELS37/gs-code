@@ -231,12 +231,14 @@ for app_dir in "$APPS_DIR"/*; do
   fi
   [ -n "$gs_file" ] || continue
   (
-    src_h=$(sha256sum "$gs_file" | awk '{print $1}')
+    snap_gs="$TMP_DIR/$app_name.snap.gs"
+    cp -f "$gs_file" "$snap_gs"
+    src_h=$(sha256sum "$snap_gs" | awk '{print $1}')
     abi_cache="$CACHE_DIR/sh_abi_$src_h.txt"
     if [ "$USE_CAS" = "1" ] && [ -f "$abi_cache" ]; then
       scalars=$(cat "$abi_cache")
     else
-      scalars=$(detect_scalars "$gs_file")
+      scalars=$(detect_scalars "$snap_gs")
       if [ "$USE_CAS" = "1" ]; then
         mkdir -p "$CACHE_DIR"
         printf '%s\n' "$scalars" > "$abi_cache.tmp.$$" && mv -f "$abi_cache.tmp.$$" "$abi_cache"
@@ -261,8 +263,10 @@ for app_dir in "$APPS_DIR"/*; do
     else
       e1="$TMP_DIR/$app_name.1.elf"
       e2="$TMP_DIR/$app_name.2.elf"
-      env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$gs_file" "$e1" --ordinal -1 --regions 0 --scalars "$scalars" --bool-mask 0 --scalar-result
-      env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$gs_file" "$e2" --ordinal -1 --regions 0 --scalars "$scalars" --bool-mask 0 --scalar-result
+      env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$snap_gs" "$e1" --ordinal -1 --regions 0 --scalars "$scalars" --bool-mask 0 --scalar-result & pe1=$!
+      env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$snap_gs" "$e2" --ordinal -1 --regions 0 --scalars "$scalars" --bool-mask 0 --scalar-result & pe2=$!
+      wait "$pe1" || { echo "ERR: $app_name compile pass 1 failed" >&2; exit 1; }
+      wait "$pe2" || { echo "ERR: $app_name compile pass 2 failed" >&2; exit 1; }
       h1=$(sha256sum "$e1" | awk '{print $1}')
       h2=$(sha256sum "$e2" | awk '{print $1}')
       [ "$h1" = "$h2" ] || { echo "ERR: $app_name non-deterministic" >&2; exit 1; }

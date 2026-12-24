@@ -9,6 +9,7 @@ on:
       - "scripts/build-pure-gs.sh"
       - "scripts/verify-pure-gs-revolution.sh"
       - "scripts/gs-land.sh"
+      - "scripts/gs-run.sh"
       - ".githooks/**"
       - ".github/workflows/pure-gs-revolution.yml"
   pull_request:
