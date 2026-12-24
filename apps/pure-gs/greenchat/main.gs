@@ -4672,7 +4672,7 @@ fn gc128_v128_wrap(prev:int, lt:int, rt:int, ns:int, ext8_fl:int) -> int =
   (gc128_v128_poll_gate_skew_err(e8_pl_sk, lt, rt) == 1 ? 90502 :
     prev)));
 
-fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int) -> int =
+fn gc128_prev_core_v128(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int) -> int =
   let h1 = ext8_flags >= 140737488355328 ? ext8_flags - 140737488355328 : ext8_flags in
   let h2 = h1 >= 70368744177664 ? h1 - 70368744177664 : h1 in
   let h3 = h2 >= 35184372088832 ? h2 - 35184372088832 : h2 in
@@ -4680,3 +4680,42 @@ fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext
   let prev = gc127_prev_core_v127(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, ext7_flags, h4) in
   ext8_flags < 17592186044416 || (prev >= 90001 && prev <= 90498) ? prev :
   gc128_v128_wrap(prev, lt, rt, ns, ext8_flags);
+
+// GC-RELEASE-V129 (ext8_flags bits 48..51, codes 90503..90506)
+//   bit 48 (281474976710656): ext8_call_gate_denied (e8_cl_dn) -> 90503
+//   bit 49 (562949953421312): ext8_call_gate_expired (e8_cl_ex) -> 90504
+//   bit 50 (1125899906842624): gc129_v129_call_gate_age_err (e8_cl_ag) -> 90505 (ns - max(lt, rt) > 60000)
+//   bit 51 (2251799813685248): gc129_v129_call_gate_skew_err (e8_cl_sk) -> 90506 (abs(lt - rt) > 3774873600)
+
+fn gc129_v129_call_gate_age_err(e8_cl_ag:int, lt:int, rt:int, ns:int) -> int
+  ensures result >= 0 && result <= 1
+  = let wts = lt >= rt ? lt : rt in
+    e8_cl_ag == 1 && (ns - wts) > 60000 ? 1 : 0;
+
+fn gc129_v129_call_gate_skew_err(e8_cl_sk:int, lt:int, rt:int) -> int
+  ensures result >= 0 && result <= 1
+  = let diff = lt >= rt ? lt - rt : rt - lt in
+    e8_cl_sk == 1 && diff > 3774873600 ? 1 : 0;
+
+fn gc129_v129_wrap(prev:int, lt:int, rt:int, ns:int, ext8_fl:int) -> int =
+  let e8_cl_sk = ext8_fl >= 2251799813685248 ? 1 : 0 in
+  let h1 = e8_cl_sk == 1 ? ext8_fl - 2251799813685248 : ext8_fl in
+  let e8_cl_ag = h1 >= 1125899906842624 ? 1 : 0 in
+  let h2 = e8_cl_ag == 1 ? h1 - 1125899906842624 : h1 in
+  let e8_cl_ex = h2 >= 562949953421312 ? 1 : 0 in
+  let h3 = e8_cl_ex == 1 ? h2 - 562949953421312 : h2 in
+  let e8_cl_dn = h3 >= 281474976710656 ? 1 : 0 in
+  e8_cl_dn == 1 ? 90503 :
+  (e8_cl_ex == 1 ? 90504 :
+  (gc129_v129_call_gate_age_err(e8_cl_ag, lt, rt, ns) == 1 ? 90505 :
+  (gc129_v129_call_gate_skew_err(e8_cl_sk, lt, rt) == 1 ? 90506 :
+    prev)));
+
+fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int) -> int =
+  let h1 = ext8_flags >= 2251799813685248 ? ext8_flags - 2251799813685248 : ext8_flags in
+  let h2 = h1 >= 1125899906842624 ? h1 - 1125899906842624 : h1 in
+  let h3 = h2 >= 562949953421312 ? h2 - 562949953421312 : h2 in
+  let h4 = h3 >= 281474976710656 ? h3 - 281474976710656 : h3 in
+  let prev = gc128_prev_core_v128(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, ext7_flags, h4) in
+  ext8_flags < 281474976710656 || (prev >= 90001 && prev <= 90502) ? prev :
+  gc129_v129_wrap(prev, lt, rt, ns, ext8_flags);
