@@ -4711,7 +4711,7 @@ fn gc129_v129_wrap(prev:int, lt:int, rt:int, ns:int, ext8_fl:int) -> int =
   (gc129_v129_call_gate_skew_err(e8_cl_sk, lt, rt) == 1 ? 90506 :
     prev)));
 
-fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int) -> int =
+fn gc129_prev_core_v129(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int) -> int =
   let h1 = ext8_flags >= 2251799813685248 ? ext8_flags - 2251799813685248 : ext8_flags in
   let h2 = h1 >= 1125899906842624 ? h1 - 1125899906842624 : h1 in
   let h3 = h2 >= 562949953421312 ? h2 - 562949953421312 : h2 in
@@ -4719,3 +4719,42 @@ fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext
   let prev = gc128_prev_core_v128(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, ext7_flags, h4) in
   ext8_flags < 281474976710656 || (prev >= 90001 && prev <= 90502) ? prev :
   gc129_v129_wrap(prev, lt, rt, ns, ext8_flags);
+
+// GC-RELEASE-V130 (ext8_flags bits 52..55, codes 90507..90510)
+//   bit 52 (4503599627370496): ext8_voip_gate_denied (e8_vp_dn) -> 90507
+//   bit 53 (9007199254740992): ext8_voip_gate_expired (e8_vp_ex) -> 90508
+//   bit 54 (18014398509481984): gc130_v130_voip_gate_age_err (e8_vp_ag) -> 90509 (ns - max(lt, rt) > 60000)
+//   bit 55 (36028797018963968): gc130_v130_voip_gate_skew_err (e8_vp_sk) -> 90510 (abs(lt - rt) > 3774873600)
+
+fn gc130_v130_voip_gate_age_err(e8_vp_ag:int, lt:int, rt:int, ns:int) -> int
+  ensures result >= 0 && result <= 1
+  = let wts = lt >= rt ? lt : rt in
+    e8_vp_ag == 1 && (ns - wts) > 60000 ? 1 : 0;
+
+fn gc130_v130_voip_gate_skew_err(e8_vp_sk:int, lt:int, rt:int) -> int
+  ensures result >= 0 && result <= 1
+  = let diff = lt >= rt ? lt - rt : rt - lt in
+    e8_vp_sk == 1 && diff > 3774873600 ? 1 : 0;
+
+fn gc130_v130_wrap(prev:int, lt:int, rt:int, ns:int, ext8_fl:int) -> int =
+  let e8_vp_sk = ext8_fl >= 36028797018963968 ? 1 : 0 in
+  let h1 = e8_vp_sk == 1 ? ext8_fl - 36028797018963968 : ext8_fl in
+  let e8_vp_ag = h1 >= 18014398509481984 ? 1 : 0 in
+  let h2 = e8_vp_ag == 1 ? h1 - 18014398509481984 : h1 in
+  let e8_vp_ex = h2 >= 9007199254740992 ? 1 : 0 in
+  let h3 = e8_vp_ex == 1 ? h2 - 9007199254740992 : h2 in
+  let e8_vp_dn = h3 >= 4503599627370496 ? 1 : 0 in
+  e8_vp_dn == 1 ? 90507 :
+  (e8_vp_ex == 1 ? 90508 :
+  (gc130_v130_voip_gate_age_err(e8_vp_ag, lt, rt, ns) == 1 ? 90509 :
+  (gc130_v130_voip_gate_skew_err(e8_vp_sk, lt, rt) == 1 ? 90510 :
+    prev)));
+
+fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int) -> int =
+  let h1 = ext8_flags >= 36028797018963968 ? ext8_flags - 36028797018963968 : ext8_flags in
+  let h2 = h1 >= 18014398509481984 ? h1 - 18014398509481984 : h1 in
+  let h3 = h2 >= 9007199254740992 ? h2 - 9007199254740992 : h2 in
+  let h4 = h3 >= 4503599627370496 ? h3 - 4503599627370496 : h3 in
+  let prev = gc129_prev_core_v129(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, ext7_flags, h4) in
+  ext8_flags < 4503599627370496 || (prev >= 90001 && prev <= 90506) ? prev :
+  gc130_v130_wrap(prev, lt, rt, ns, ext8_flags);
