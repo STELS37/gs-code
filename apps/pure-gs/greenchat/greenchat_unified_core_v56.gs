@@ -1714,7 +1714,127 @@ fn gc53_v53_wrap(prev:int, lt:int, rt:int, ns:int, ext4_fl:int) -> int =
   (gc53_v53_federation_skew_err(fd_sk, lt, rt) == 1 ? 90206 :
     prev)));
 
-fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int) -> int =
+fn gc53_prev_core_v53(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int) -> int =
   let prev = gc52_prev_core_v52(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags) in
   ext4_flags <= 0 || (prev >= 90001 && prev <= 90202) ? prev :
   gc53_v53_wrap(prev, lt, rt, ns, ext4_flags);
+
+// GreenChat Unified Core v54 (GC-RELEASE-V53)
+// Expands ext4_flags (10th scalar, --scalars 10) with bits 4..7 (error codes 90207..90210); ext3_flags bit 63 sign untouched:
+//   bit 4 (16): federation_route_revoked (fr_rv) -> 90207 (fail-closed)
+//   bit 5 (32): bridge_attest_expired (ba_ex) -> 90208 (fail-closed)
+//   bit 6 (64): gc54_v54_mesh_epoch_age_err (me_ag) -> 90209 (ns - max(lt, rt) > 41561539529932800)
+//   bit 7 (128): gc54_v54_bridge_skew_err (br_sk) -> 90210 (abs(lt - rt) > 172800)
+
+fn gc54_v54_mesh_epoch_age_err(me_ag:int, lt:int, rt:int, ns:int) -> int
+  ensures result >= 0 && result <= 1
+  = let wts = lt >= rt ? lt : rt in
+    me_ag == 1 && (ns - wts) > 41561539529932800 ? 1 : 0;
+
+fn gc54_v54_bridge_skew_err(br_sk:int, lt:int, rt:int) -> int
+  ensures result >= 0 && result <= 1
+  = let diff = lt >= rt ? lt - rt : rt - lt in
+    br_sk == 1 && diff > 172800 ? 1 : 0;
+
+fn gc54_v54_wrap(prev:int, lt:int, rt:int, ns:int, ext4_fl:int) -> int =
+  let br_sk = ext4_fl >= 128 ? 1 : 0 in
+  let h1 = br_sk == 1 ? ext4_fl - 128 : ext4_fl in
+  let me_ag = h1 >= 64 ? 1 : 0 in
+  let h2 = me_ag == 1 ? h1 - 64 : h1 in
+  let ba_ex = h2 >= 32 ? 1 : 0 in
+  let h3 = ba_ex == 1 ? h2 - 32 : h2 in
+  let fr_rv = h3 >= 16 ? 1 : 0 in
+  fr_rv == 1 ? 90207 :
+  (ba_ex == 1 ? 90208 :
+  (gc54_v54_mesh_epoch_age_err(me_ag, lt, rt, ns) == 1 ? 90209 :
+  (gc54_v54_bridge_skew_err(br_sk, lt, rt) == 1 ? 90210 :
+    prev)));
+
+fn gc54_prev_core_v54(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int) -> int =
+  let h1 = ext4_flags >= 128 ? ext4_flags - 128 : ext4_flags in
+  let h2 = h1 >= 64 ? h1 - 64 : h1 in
+  let h3 = h2 >= 32 ? h2 - 32 : h2 in
+  let h4 = h3 >= 16 ? h3 - 16 : h3 in
+  let prev = gc53_prev_core_v53(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, h4) in
+  ext4_flags < 16 || (prev >= 90001 && prev <= 90206) ? prev :
+  gc54_v54_wrap(prev, lt, rt, ns, ext4_flags);
+
+// GreenChat Unified Core v55 (GC-RELEASE-V54)
+// Expands ext4_flags (10th scalar, --scalars 10) with bits 8..11 (error codes 90211..90214); ext3_flags bit 63 sign untouched:
+//   bit 8 (256): mesh_relay_denied (mr_dn) -> 90211 (fail-closed)
+//   bit 9 (512): cross_realm_key_expired (cr_ex) -> 90212 (fail-closed)
+//   bit 10 (1024): gc55_v55_federation_epoch_age_err (fe_ag) -> 90213 (ns - max(lt, rt) > 83123079059865600)
+//   bit 11 (2048): gc55_v55_realm_skew_err (rl_sk) -> 90214 (abs(lt - rt) > 345600)
+
+fn gc55_v55_federation_epoch_age_err(fe_ag:int, lt:int, rt:int, ns:int) -> int
+  ensures result >= 0 && result <= 1
+  = let wts = lt >= rt ? lt : rt in
+    fe_ag == 1 && (ns - wts) > 83123079059865600 ? 1 : 0;
+
+fn gc55_v55_realm_skew_err(rl_sk:int, lt:int, rt:int) -> int
+  ensures result >= 0 && result <= 1
+  = let diff = lt >= rt ? lt - rt : rt - lt in
+    rl_sk == 1 && diff > 345600 ? 1 : 0;
+
+fn gc55_v55_wrap(prev:int, lt:int, rt:int, ns:int, ext4_fl:int) -> int =
+  let rl_sk = ext4_fl >= 2048 ? 1 : 0 in
+  let h1 = rl_sk == 1 ? ext4_fl - 2048 : ext4_fl in
+  let fe_ag = h1 >= 1024 ? 1 : 0 in
+  let h2 = fe_ag == 1 ? h1 - 1024 : h1 in
+  let cr_ex = h2 >= 512 ? 1 : 0 in
+  let h3 = cr_ex == 1 ? h2 - 512 : h2 in
+  let mr_dn = h3 >= 256 ? 1 : 0 in
+  mr_dn == 1 ? 90211 :
+  (cr_ex == 1 ? 90212 :
+  (gc55_v55_federation_epoch_age_err(fe_ag, lt, rt, ns) == 1 ? 90213 :
+  (gc55_v55_realm_skew_err(rl_sk, lt, rt) == 1 ? 90214 :
+    prev)));
+
+fn gc55_prev_core_v55(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int) -> int =
+  let h1 = ext4_flags >= 2048 ? ext4_flags - 2048 : ext4_flags in
+  let h2 = h1 >= 1024 ? h1 - 1024 : h1 in
+  let h3 = h2 >= 512 ? h2 - 512 : h2 in
+  let h4 = h3 >= 256 ? h3 - 256 : h3 in
+  let prev = gc54_prev_core_v54(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, h4) in
+  ext4_flags < 256 || (prev >= 90001 && prev <= 90210) ? prev :
+  gc55_v55_wrap(prev, lt, rt, ns, ext4_flags);
+
+// GreenChat Unified Core v56 (GC-RELEASE-V55)
+// Expands ext4_flags (10th scalar, --scalars 10) with bits 12..15 (error codes 90215..90218); ext3_flags bit 63 sign untouched:
+//   bit 12 (4096): shard_consensus_denied (sc_dn) -> 90215 (fail-closed)
+//   bit 13 (8192): gateway_token_expired (gt_ex) -> 90216 (fail-closed)
+//   bit 14 (16384): gc56_v56_global_epoch_age_err (ge_ag) -> 90217 (ns - max(lt, rt) > 166246158119731200)
+//   bit 15 (32768): gc56_v56_shard_skew_err (sh_sk) -> 90218 (abs(lt - rt) > 691200)
+
+fn gc56_v56_global_epoch_age_err(ge_ag:int, lt:int, rt:int, ns:int) -> int
+  ensures result >= 0 && result <= 1
+  = let wts = lt >= rt ? lt : rt in
+    ge_ag == 1 && (ns - wts) > 166246158119731200 ? 1 : 0;
+
+fn gc56_v56_shard_skew_err(sh_sk:int, lt:int, rt:int) -> int
+  ensures result >= 0 && result <= 1
+  = let diff = lt >= rt ? lt - rt : rt - lt in
+    sh_sk == 1 && diff > 691200 ? 1 : 0;
+
+fn gc56_v56_wrap(prev:int, lt:int, rt:int, ns:int, ext4_fl:int) -> int =
+  let sh_sk = ext4_fl >= 32768 ? 1 : 0 in
+  let h1 = sh_sk == 1 ? ext4_fl - 32768 : ext4_fl in
+  let ge_ag = h1 >= 16384 ? 1 : 0 in
+  let h2 = ge_ag == 1 ? h1 - 16384 : h1 in
+  let gt_ex = h2 >= 8192 ? 1 : 0 in
+  let h3 = gt_ex == 1 ? h2 - 8192 : h2 in
+  let sc_dn = h3 >= 4096 ? 1 : 0 in
+  sc_dn == 1 ? 90215 :
+  (gt_ex == 1 ? 90216 :
+  (gc56_v56_global_epoch_age_err(ge_ag, lt, rt, ns) == 1 ? 90217 :
+  (gc56_v56_shard_skew_err(sh_sk, lt, rt) == 1 ? 90218 :
+    prev)));
+
+fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int) -> int =
+  let h1 = ext4_flags >= 32768 ? ext4_flags - 32768 : ext4_flags in
+  let h2 = h1 >= 16384 ? h1 - 16384 : h1 in
+  let h3 = h2 >= 8192 ? h2 - 8192 : h2 in
+  let h4 = h3 >= 4096 ? h3 - 4096 : h3 in
+  let prev = gc55_prev_core_v55(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, h4) in
+  ext4_flags < 4096 || (prev >= 90001 && prev <= 90214) ? prev :
+  gc56_v56_wrap(prev, lt, rt, ns, ext4_flags);

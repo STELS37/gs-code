@@ -1,22 +1,27 @@
-# Canonical Pure-GS Zero-Dependency Applications (`apps/pure-gs/`)
+# Canonical Pure-GS Zero-Dependency System (`apps/pure-gs/`)
 
-All applications compile directly from pure `.gs` source to static zero-libc Linux ELF64 binaries using `selfhost-pure-gs/` (`stack60`, 259,206 B S1–S5, 5/5 self-hosting fixed-point) under `env -i PATH=""` with **0 `.js`/`.mjs` files, 0 Node.js, and 0 `/tmp` dependencies**.
+Event-driven, content-addressed, auto-ABI Pure-GS system (`stack64`, 253,542 B S1–S5, 5/5 self-hosting fixed-point under `env -i PATH=""`, **0 `.js`/`.mjs`, 0 Node.js, 0 libc, 0 polling timers**).
 
-| App | Source | ABI | Scope |
+Any new app placed under `apps/pure-gs/<name>/<app>.gs` is automatically discovered, ABI-introspected from its `.gs` source, compiled 2× deterministically with CAS caching (`.gs-cache/`), and verified.
+
+| App | Source | Auto-ABI | Scope |
 |---|---|---|---|
-| **GreenChat v53** | `greenchat/greenchat_unified_core_v53.gs` | 9-scalar raw i64 | Unified messaging & governance core (9-scalar raw i64) |
-| **Office Managers OS v86** | `office-managers-os/om_gs_governance_v86.gs` | 8-scalar raw i64 | Multi-domain governance engine (8-scalar raw i64) |
-| **MyVPN v90** | `myvpn/mvpn_unified_migration_v90.gs` | 15-scalar raw i64 | VPN routing, 63-bit relay_mask & QUIC/HTTP3 guards (15-scalar raw i64) |
-| **Slteshka v73** | `slteshka/slteshka_security_engine_v73.gs` | 15-scalar raw i64 | Multi-domain security & quorum policy engine (15-scalar raw i64) |
-| **AI Collective Ledger v179** | `ledger/ledger_gs_verifier_v179.gs` | 15-scalar raw i64 | Ledger/DAG invariant & protocol verifier (15-scalar raw i64) |
-| **Tender Specialist v130** | `tender/tender_validation_engine_v130.gs` | 6-scalar raw i64 | Extended-category tender validation engine (6-scalar raw i64) |
+| **GreenChat v56** | `greenchat/greenchat_unified_core_v56.gs` | 10-scalar (`gc26_unified_core_step`) | Unified messaging & governance core (auto-ABI raw i64) |
+| **Office Managers OS v94** | `office-managers-os/om_gs_governance_v94.gs` | 8-scalar (`om_gs_governance_v94`) | Multi-domain governance engine (auto-ABI raw i64) |
+| **MyVPN v97** | `myvpn/mvpn_unified_migration_v97.gs` | 15-scalar (`mvpn_unified_migration_v97_decide`) | VPN routing, relay_mask & QUIC/HTTP3 guards (auto-ABI raw i64) |
+| **Slteshka v78** | `slteshka/slteshka_security_engine_v78.gs` | 15-scalar (`slteshka_security_engine_v78`) | Multi-domain security & quorum policy engine (auto-ABI raw i64) |
+| **AI Collective Ledger v196** | `ledger/ledger_gs_verifier_v196.gs` | 15-scalar (`verify_ledger_record_v74`) | Ledger/DAG invariant & protocol verifier (auto-ABI raw i64) |
+| **Tender Specialist v141** | `tender/tender_validation_engine_v141.gs` | 6-scalar (`ts_engine_v28`) | Extended-category tender validation engine (auto-ABI raw i64) |
 
-## One-Command Zero-Waste Automation
+## System Commands
 
 ```bash
-# Fast parallel verification (~8s): 5/5 S1-S5 fixpoint + all 6 apps 2x deterministic + runtime
+# Instant CAS-accelerated parallel verification (zero wasted rebuilds)
 python3 scripts/verify-pure-gs-revolution.py
 
-# Auto-promote newest verified stack & all 6 apps directly onto main and push
+# Full cold verification (bypass CAS)
+python3 scripts/verify-pure-gs-revolution.py --no-cas
+
+# Event-driven promotion (also triggered automatically by Linux inotify systemd.path)
 python3 scripts/promote-pure-gs-revolution.py --commit --push
 ```

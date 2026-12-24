@@ -1,16 +1,21 @@
 #!/usr/bin/env python3
-"""Zero-waste autonomous promoter for the Pure-GS Revolution on main.
+"""Event-driven, zero-waste Pure-GS Revolution promoter (Auto-ABI + CAS + flock).
 
-Automatically discovers the newest verified (SHA256SUMS OK) pure-GS compiler stack
-(stack*-rc) and all 6 verified pure-GS apps in /tmp/gs-revolution/, syncs only
-changed artifacts into /srv/projects/gs-code/{selfhost-pure-gs,apps/pure-gs},
-updates apps/pure-gs/manifest.json + README.md, runs the parallel zero-dependency
-verifier (~8s), and optionally commits + pushes straight to origin/main without
-touching any unrelated working-tree files.
+Designed to be triggered directly by Linux kernel inotify (systemd.path) with
+ZERO polling timers and ZERO idle CPU. Safe under concurrent agent bursts via
+non-blocking/serialized flock:
+  1. Auto-discovers newest verified (SHA256SUMS OK) stack*-rc and all pure-GS
+     apps in /tmp/gs-revolution/.
+  2. Auto-detects each app's exact scalar ABI directly from its `.gs` source
+     (supports seamless ABI evolution e.g. 9-scalar -> 10-scalar).
+  3. Syncs ONLY changed files into selfhost-pure-gs/ and apps/pure-gs/.
+  4. Runs CAS-accelerated parallel verification (unchanged apps verify in <2ms).
+  5. Commits ONLY canonical pure-GS paths onto main and pushes to origin/main.
 """
 from __future__ import annotations
 
 import argparse
+import fcntl
 import hashlib
 import json
 import os
@@ -21,11 +26,16 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "selfhost-pure-gs"))
+
+from gs_system import detect_entry_abi, verify_all  # noqa: E402
+
 REV_ROOT = Path("/tmp/gs-revolution")
 PURE_DIR = ROOT / "selfhost-pure-gs"
 APPS_DIR = ROOT / "apps" / "pure-gs"
 MANIFEST_PATH = APPS_DIR / "manifest.json"
 README_PATH = APPS_DIR / "README.md"
+LOCK_PATH = Path("/tmp/gs-revolution-autopromote.lock")
 
 STAGE_SOURCES = [
     "source-inventory-builder.gs",
@@ -51,48 +61,42 @@ APP_SPECS = [
         "title": "GreenChat",
         "dir_glob": "gc-release-pack-v*",
         "gs_glob": "greenchat_unified_core_v*.gs",
-        "scalars": 9,
-        "scope": "Unified messaging & governance core (9-scalar raw i64)",
+        "scope": "Unified messaging & governance core (auto-ABI raw i64)",
     },
     {
         "name": "office-managers-os",
         "title": "Office Managers OS",
         "dir_glob": "om-gs-migration-v*",
         "gs_glob": "om_gs_governance_v*.gs",
-        "scalars": 8,
-        "scope": "Multi-domain governance engine (8-scalar raw i64)",
+        "scope": "Multi-domain governance engine (auto-ABI raw i64)",
     },
     {
         "name": "myvpn",
         "title": "MyVPN",
         "dir_glob": "myvpn-gs-migration-v*",
         "gs_glob": "mvpn_unified_migration_v*.gs",
-        "scalars": 15,
-        "scope": "VPN routing, 63-bit relay_mask & QUIC/HTTP3 guards (15-scalar raw i64)",
+        "scope": "VPN routing, relay_mask & QUIC/HTTP3 guards (auto-ABI raw i64)",
     },
     {
         "name": "slteshka",
         "title": "Slteshka",
         "dir_glob": "slteshka-gs-migration-v*",
         "gs_glob": "slteshka_security_engine_v*.gs",
-        "scalars": 15,
-        "scope": "Multi-domain security & quorum policy engine (15-scalar raw i64)",
+        "scope": "Multi-domain security & quorum policy engine (auto-ABI raw i64)",
     },
     {
         "name": "ledger",
         "title": "AI Collective Ledger",
         "dir_glob": "ledger-v*",
         "gs_glob": "ledger_gs_verifier_v*.gs",
-        "scalars": 15,
-        "scope": "Ledger/DAG invariant & protocol verifier (15-scalar raw i64)",
+        "scope": "Ledger/DAG invariant & protocol verifier (auto-ABI raw i64)",
     },
     {
         "name": "tender",
         "title": "Tender Specialist",
         "dir_glob": "tender-gs-engine-v*",
         "gs_glob": "tender_validation_engine_v*.gs",
-        "scalars": 6,
-        "scope": "Extended-category tender validation engine (6-scalar raw i64)",
+        "scope": "Extended-category tender validation engine (auto-ABI raw i64)",
     },
 ]
 
@@ -157,13 +161,7 @@ def find_latest_verified_app(spec: dict) -> tuple[Path, Path, str]:
     raise RuntimeError(f"No verified release found for {spec['name']}")
 
 
-def main() -> int:
-    ap = argparse.ArgumentParser(description="Autonomous zero-waste Pure-GS Revolution promoter")
-    ap.add_argument("--commit", action="store_true", help="Commit promoted pure-GS files directly onto main")
-    ap.add_argument("--push", action="store_true", help="Push main to origin after commit")
-    ap.add_argument("--dry-run", action="store_true", help="Discover latest verified artifacts without writing")
-    args = ap.parse_args()
-
+def run_promote(args: argparse.Namespace) -> int:
     stack_dir = find_latest_verified_stack()
     stack_name = stack_dir.name.replace("-rc", "")
     s1_s5_bytes = sum((stack_dir / "gen4" / b).stat().st_size for b in STAGE_BINS if b.endswith(".elf"))
@@ -171,17 +169,17 @@ def main() -> int:
     discovered_apps = []
     for spec in APP_SPECS:
         app_dir, gs_file, ver = find_latest_verified_app(spec)
-        discovered_apps.append((spec, app_dir, gs_file, ver))
+        entry_fn, scalars = detect_entry_abi(gs_file)
+        discovered_apps.append((spec, app_dir, gs_file, ver, entry_fn, scalars))
 
-    print(f"DISCOVERED_STACK={stack_name} s1_s5={s1_s5_bytes}B src={stack_dir}")
-    for spec, app_dir, gs_file, ver in discovered_apps:
-        print(f"DISCOVERED_APP={spec['name']} ver={ver} bytes={gs_file.stat().st_size} src={gs_file}")
+    print(f"DISCOVERED_STACK={stack_name} s1_s5={s1_s5_bytes}B")
+    for spec, _, gs_file, ver, entry_fn, scalars in discovered_apps:
+        print(f"DISCOVERED_APP={spec['name']} ver={ver} abi={scalars}q entry={entry_fn} bytes={gs_file.stat().st_size}")
 
     if args.dry_run:
         return 0
 
     changed = False
-    # 1. Sync stack
     changed |= copy_if_changed(stack_dir / "bin" / "gs_launcher_p2.elf", PURE_DIR / "bin" / "gs_launcher_p2.elf", 0o755)
     for b in STAGE_BINS:
         mode = 0o755 if b.endswith(".elf") else 0o644
@@ -189,9 +187,8 @@ def main() -> int:
     for s in STAGE_SOURCES:
         changed |= copy_if_changed(stack_dir / "repo" / "src" / "selfhost" / s, PURE_DIR / "src" / s, 0o644)
 
-    # 2. Sync all 6 apps (replace old .gs with latest verified .gs)
     manifest_apps = []
-    for spec, _, gs_file, ver in discovered_apps:
+    for spec, _, gs_file, ver, entry_fn, scalars in discovered_apps:
         dst_dir = APPS_DIR / spec["name"]
         dst_dir.mkdir(parents=True, exist_ok=True)
         dst_gs = dst_dir / gs_file.name
@@ -212,16 +209,17 @@ def main() -> int:
             "name": spec["name"],
             "title": spec["title"],
             "version": ver,
+            "entry_fn": entry_fn,
+            "scalars": scalars,
             "source": f"{spec['name']}/{gs_file.name}",
-            "scalars": spec["scalars"],
             "source_bytes": dst_gs.stat().st_size,
             "source_sha256": sha256_file(dst_gs),
             "scope": spec["scope"],
         })
 
-    # 3. Write manifest.json and README.md deterministically
     manifest_obj = {
-        "schemaVersion": "pure-gs-revolution-v1",
+        "schemaVersion": "pure-gs-revolution-v2",
+        "eventDriven": "systemd.path(inotify)+CAS+auto-ABI",
         "stack": stack_name,
         "s1_s5_bytes": s1_s5_bytes,
         "launcher_bytes": (PURE_DIR / "bin" / "gs_launcher_p2.elf").stat().st_size,
@@ -233,24 +231,29 @@ def main() -> int:
         changed = True
 
     rows = "\n".join(
-        f"| **{a['title']} {a['version']}** | `{a['source']}` | {a['scalars']}-scalar raw i64 | {a['scope']} |"
+        f"| **{a['title']} {a['version']}** | `{a['source']}` | {a['scalars']}-scalar (`{a['entry_fn']}`) | {a['scope']} |"
         for a in manifest_apps
     )
-    readme_text = f"""# Canonical Pure-GS Zero-Dependency Applications (`apps/pure-gs/`)
+    readme_text = f"""# Canonical Pure-GS Zero-Dependency System (`apps/pure-gs/`)
 
-All applications compile directly from pure `.gs` source to static zero-libc Linux ELF64 binaries using `selfhost-pure-gs/` (`{stack_name}`, {s1_s5_bytes:,} B S1–S5, 5/5 self-hosting fixed-point) under `env -i PATH=""` with **0 `.js`/`.mjs` files, 0 Node.js, and 0 `/tmp` dependencies**.
+Event-driven, content-addressed, auto-ABI Pure-GS system (`{stack_name}`, {s1_s5_bytes:,} B S1–S5, 5/5 self-hosting fixed-point under `env -i PATH=""`, **0 `.js`/`.mjs`, 0 Node.js, 0 libc, 0 polling timers**).
 
-| App | Source | ABI | Scope |
+Any new app placed under `apps/pure-gs/<name>/<app>.gs` is automatically discovered, ABI-introspected from its `.gs` source, compiled 2× deterministically with CAS caching (`.gs-cache/`), and verified.
+
+| App | Source | Auto-ABI | Scope |
 |---|---|---|---|
 {rows}
 
-## One-Command Zero-Waste Automation
+## System Commands
 
 ```bash
-# Fast parallel verification (~8s): 5/5 S1-S5 fixpoint + all 6 apps 2x deterministic + runtime
+# Instant CAS-accelerated parallel verification (zero wasted rebuilds)
 python3 scripts/verify-pure-gs-revolution.py
 
-# Auto-promote newest verified stack & all 6 apps directly onto main and push
+# Full cold verification (bypass CAS)
+python3 scripts/verify-pure-gs-revolution.py --no-cas
+
+# Event-driven promotion (also triggered automatically by Linux inotify systemd.path)
 python3 scripts/promote-pure-gs-revolution.py --commit --push
 ```
 """
@@ -258,34 +261,59 @@ python3 scripts/promote-pure-gs-revolution.py --commit --push
         README_PATH.write_text(readme_text, encoding="utf-8")
         changed = True
 
-    # 4. Run parallel in-repo verifier
-    subprocess.run([sys.executable, "-u", str(ROOT / "scripts" / "verify-pure-gs-revolution.py")], check=True)
+    # Fast exit if nothing changed and no uncommitted pure-GS infra files
+    canonical_paths = [
+        "selfhost-pure-gs",
+        "apps/pure-gs",
+        "scripts/verify-pure-gs-revolution.py",
+        "scripts/promote-pure-gs-revolution.py",
+        ".github/workflows/pure-gs-revolution.yml",
+        ".gitignore",
+    ]
+    existing = [p for p in canonical_paths if (ROOT / p).exists()]
+    if not changed and not args.force:
+        st = subprocess.check_output(["git", "status", "--porcelain", "--", *existing], cwd=ROOT, text=True).strip()
+        if not st:
+            print("NOOP_ALREADY_CURRENT=true")
+            return 0
 
-    # 5. Optional commit & push (scoped strictly to canonical pure-GS paths)
+    # Verify with CAS (instant for unchanged apps, full 2x deterministic for changed)
+    verify_all(use_cas=not args.no_cas)
+
     if args.commit or args.push:
-        paths = [
-            "selfhost-pure-gs",
-            "apps/pure-gs",
-            "scripts/verify-pure-gs-revolution.py",
-            "scripts/promote-pure-gs-revolution.py",
-            ".github/workflows/pure-gs-revolution.yml",
-        ]
-        existing = [p for p in paths if (ROOT / p).exists()]
         subprocess.run(["git", "add", "-A", *existing], cwd=ROOT, check=True)
         diff_rc = subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=ROOT).returncode
         if diff_rc == 0:
             print("NOOP_ALREADY_CURRENT=true")
             return 0
-        summary = ", ".join(f"{a['name']}={a['version']}" for a in manifest_apps)
-        msg = f"feat(pure-gs): auto-promote {stack_name} ({s1_s5_bytes}B, 5/5 fixpoint) + 6 apps ({summary})"
+        summary = ", ".join(f"{a['name']}={a['version']}({a['scalars']}q)" for a in manifest_apps)
+        msg = f"feat(pure-gs): event-driven promote {stack_name} ({s1_s5_bytes}B) + {len(manifest_apps)} apps ({summary})"
         subprocess.run(["git", "commit", "-m", msg], cwd=ROOT, check=True)
         head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
         print(f"PROMOTED_COMMIT={head}")
         if args.push:
             subprocess.run(["git", "push", "origin", "main"], cwd=ROOT, check=True)
             print("PROMOTED_PUSH=origin/main_OK")
-
     return 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Event-driven zero-waste Pure-GS promoter")
+    ap.add_argument("--commit", action="store_true")
+    ap.add_argument("--push", action="store_true")
+    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--force", action="store_true")
+    ap.add_argument("--no-cas", action="store_true")
+    args = ap.parse_args()
+
+    LOCK_PATH.parent.mkdir(parents=True, exist_ok=True)
+    with LOCK_PATH.open("w") as lf:
+        try:
+            fcntl.flock(lf.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            print("PROMOTE_LOCKED_BY_ACTIVE_RUN=skip")
+            return 0
+        return run_promote(args)
 
 
 if __name__ == "__main__":

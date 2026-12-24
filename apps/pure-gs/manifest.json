@@ -1,68 +1,75 @@
 {
-  "schemaVersion": "pure-gs-revolution-v1",
-  "stack": "stack60",
-  "s1_s5_bytes": 259206,
+  "schemaVersion": "pure-gs-revolution-v2",
+  "eventDriven": "systemd.path(inotify)+CAS+auto-ABI",
+  "stack": "stack64",
+  "s1_s5_bytes": 253542,
   "launcher_bytes": 9776,
   "apps": [
     {
       "name": "greenchat",
       "title": "GreenChat",
-      "version": "v53",
-      "source": "greenchat/greenchat_unified_core_v53.gs",
-      "scalars": 9,
-      "source_bytes": 84600,
-      "source_sha256": "7ac66ba8dddf3026149cd6604cac2de49c3998145477c16fbbb4f98a8c5f35bd",
-      "scope": "Unified messaging & governance core (9-scalar raw i64)"
+      "version": "v56",
+      "entry_fn": "gc26_unified_core_step",
+      "scalars": 10,
+      "source": "greenchat/greenchat_unified_core_v56.gs",
+      "source_bytes": 90575,
+      "source_sha256": "09e54e72c6a022821a231fb24874b6c5ffc70b84608583333916ef5040abc326",
+      "scope": "Unified messaging & governance core (auto-ABI raw i64)"
     },
     {
       "name": "office-managers-os",
       "title": "Office Managers OS",
-      "version": "v86",
-      "source": "office-managers-os/om_gs_governance_v86.gs",
+      "version": "v94",
+      "entry_fn": "om_gs_governance_v94",
       "scalars": 8,
-      "source_bytes": 248283,
-      "source_sha256": "82862628c74f74845807bc597f7b322ee9ee9ff09055a06accf7ed1d4164a369",
-      "scope": "Multi-domain governance engine (8-scalar raw i64)"
+      "source": "office-managers-os/om_gs_governance_v94.gs",
+      "source_bytes": 210853,
+      "source_sha256": "d764ab3c04da6a94015fc7fb7844d570f04f9e9dc25a3be7babfb04cd3fff544",
+      "scope": "Multi-domain governance engine (auto-ABI raw i64)"
     },
     {
       "name": "myvpn",
       "title": "MyVPN",
-      "version": "v90",
-      "source": "myvpn/mvpn_unified_migration_v90.gs",
+      "version": "v97",
+      "entry_fn": "mvpn_unified_migration_v97_decide",
       "scalars": 15,
-      "source_bytes": 30069,
-      "source_sha256": "7a9acff038ce63cba7b0a45a9445eace349532b229f5b6827a985d8dd961fa5c",
-      "scope": "VPN routing, 63-bit relay_mask & QUIC/HTTP3 guards (15-scalar raw i64)"
+      "source": "myvpn/mvpn_unified_migration_v97.gs",
+      "source_bytes": 31562,
+      "source_sha256": "d92b2daa38561d220a7ead69959532e679b9f98e84922bf1180c21eb1e7f53a0",
+      "scope": "VPN routing, relay_mask & QUIC/HTTP3 guards (auto-ABI raw i64)"
     },
     {
       "name": "slteshka",
       "title": "Slteshka",
-      "version": "v73",
-      "source": "slteshka/slteshka_security_engine_v73.gs",
+      "version": "v78",
+      "entry_fn": "slteshka_security_engine_v78",
       "scalars": 15,
-      "source_bytes": 143221,
-      "source_sha256": "0f590fbb60d225a0c744924cc03c9605ab113e0d1f73f358b06b4121476a10fb",
-      "scope": "Multi-domain security & quorum policy engine (15-scalar raw i64)"
+      "source": "slteshka/slteshka_security_engine_v78.gs",
+      "source_bytes": 153252,
+      "source_sha256": "35e9900778bcfb57ce570a50060454f82514fdc5774546c7865a75f28186481e",
+      "scope": "Multi-domain security & quorum policy engine (auto-ABI raw i64)"
     },
     {
       "name": "ledger",
       "title": "AI Collective Ledger",
-      "version": "v179",
-      "source": "ledger/ledger_gs_verifier_v179.gs",
+      "version": "v196",
+      "entry_fn": "verify_ledger_record_v74",
       "scalars": 15,
-      "source_bytes": 142097,
-      "source_sha256": "24719f5db7e3c4af93164a8f19a52ebba83f9fbf3eb87d5679cb3d8a42344cdb",
-      "scope": "Ledger/DAG invariant & protocol verifier (15-scalar raw i64)"
+      "source": "ledger/ledger_gs_verifier_v196.gs",
+      "source_bytes": 159297,
+      "source_sha256": "33a1b07fd28b6160403415e03ca611f56b8865ce664216dccab9fc0eafaf80c5",
+      "scope": "Ledger/DAG invariant & protocol verifier (auto-ABI raw i64)"
     },
     {
       "name": "tender",
       "title": "Tender Specialist",
-      "version": "v130",
-      "source": "tender/tender_validation_engine_v130.gs",
+      "version": "v141",
+      "entry_fn": "ts_engine_v28",
       "scalars": 6,
-      "source_bytes": 245873,
-      "source_sha256": "0eebbf2f35d96692ff8127a5e39a7ed95380d4f21780efdddfc50dc55f86d0de",
-      "scope": "Extended-category tender validation engine (6-scalar raw i64)"
+      "source": "tender/tender_validation_engine_v141.gs",
+      "source_bytes": 214656,
+      "source_sha256": "8d1caa8fd280b7f73e12f61874b69e93c8dd1170115642cde67528fb5d31f22a",
+      "scope": "Extended-category tender validation engine (auto-ABI raw i64)"
     }
   ]
 }

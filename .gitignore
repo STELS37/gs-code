@@ -5,3 +5,5 @@ coverage/
 .venv/
 /build/native-postgres/
 /build/native-scram/
+
+.gs-cache/

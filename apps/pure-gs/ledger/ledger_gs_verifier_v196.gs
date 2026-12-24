@@ -138,11 +138,11 @@ fn flag_comp_signer_revoked(f:int) -> int = f_has(f, 4611686018427387904);
 
 // ensures: result == 1 iff record_type in [0..24] (33=slashing_insurance_claim in proto-v76)
 fn record_type_valid(record_type:int) -> int =
-  record_type >= 0 && record_type <= 118 ? 1 : 0;
+  record_type >= 0 && record_type <= 135 ? 1 : 0;
 
 // ensures: result == 1 iff status in [0..22] (31=CLAIM_PAID in proto-v76)
 fn status_valid(status:int) -> int =
-  status >= 0 && status <= 116 ? 1 : 0;
+  status >= 0 && status <= 133 ? 1 : 0;
 
 fn inv_live_repo_ok(flags:int) -> int = flag_live_repo(flags) == 0 ? 1 : 0;
 fn inv_sha256_ok(flags:int) -> int = flag_sha256_bad(flags) == 0 ? 1 : 0;
@@ -1687,6 +1687,176 @@ fn proto154_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:i
     (st != 116 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 593 :
     (p7 < 10 || p8 < 1 || p8 > p7 || p9 < 80 || p9 > 100 || p8 * 100 < p9 * p7 || p10 < 1 || p10 > 365 ? 594 : 0)) :
   (st == 116 ? 593 : 0);
+fn proto155_flag_hi_code(rt:int, p14:int) -> int =
+  rt != 119 || p14 < 9210000000000000000 ? 0 :
+  (f_has(f_strip(f_strip(p14 - 9210000000000000000, 4000000000000), 2000000000000), 1000000000000) == 1 ? 595 :
+  (f_has(f_strip(p14 - 9210000000000000000, 4000000000000), 2000000000000) == 1 ? 596 :
+  (f_has(p14 - 9210000000000000000, 4000000000000) == 1 ? 597 : 0)));
+fn proto155_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
+  rt == 119 ?
+    (st != 117 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 598 :
+    (p7 < 10 || p8 < 1 || p8 > p7 || p9 < 80 || p9 > 100 || p8 * 100 < p9 * p7 || p10 < 1 || p10 > 365 ? 599 : 0)) :
+  (st == 117 ? 598 : 0);
+fn proto156_flag_hi_code(rt:int, p14:int) -> int =
+  rt != 120 || p14 < 9210000000000000000 ? 0 :
+  (f_has(f_strip(f_strip(p14 - 9210000000000000000, 32000000000000), 16000000000000), 8000000000000) == 1 ? 600 :
+  (f_has(f_strip(p14 - 9210000000000000000, 32000000000000), 16000000000000) == 1 ? 601 :
+  (f_has(p14 - 9210000000000000000, 32000000000000) == 1 ? 602 : 0)));
+fn proto156_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
+  rt == 120 ?
+    (st != 118 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 603 :
+    (p7 < 10 || p8 < 1 || p8 > p7 || p9 < 80 || p9 > 100 || p8 * 100 < p9 * p7 || p10 < 1 || p10 > 365 ? 604 : 0)) :
+  (st == 118 ? 603 : 0);
+fn proto157_flag_hi_code(rt:int, p14:int) -> int =
+  rt != 121 || p14 < 9210000000000000000 ? 0 :
+  (f_has(f_strip(f_strip(p14 - 9210000000000000000, 256000000000000), 128000000000000), 64000000000000) == 1 ? 605 :
+  (f_has(f_strip(p14 - 9210000000000000000, 256000000000000), 128000000000000) == 1 ? 606 :
+  (f_has(p14 - 9210000000000000000, 256000000000000) == 1 ? 607 : 0)));
+fn proto157_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
+  rt == 121 ?
+    (st != 119 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 608 :
+    (p7 < 10 || p8 < 1 || p8 > p7 || p9 < 80 || p9 > 100 || p8 * 100 < p9 * p7 || p10 < 1 || p10 > 365 ? 609 : 0)) :
+  (st == 119 ? 608 : 0);
+fn proto158_flag_hi_code(rt:int, p14:int) -> int =
+  rt != 122 || p14 < 9210000000000000000 ? 0 :
+  (f_has(f_strip(f_strip(p14 - 9210000000000000000, 2048000000000000), 1024000000000000), 512000000000000) == 1 ? 610 :
+  (f_has(f_strip(p14 - 9210000000000000000, 2048000000000000), 1024000000000000) == 1 ? 611 :
+  (f_has(p14 - 9210000000000000000, 2048000000000000) == 1 ? 612 : 0)));
+fn proto158_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
+  rt == 122 ?
+    (st != 120 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 613 :
+    (p7 < 10 || p8 < 1 || p8 > p7 || p9 < 80 || p9 > 100 || p8 * 100 < p9 * p7 || p10 < 1 || p10 > 365 ? 614 : 0)) :
+  (st == 120 ? 613 : 0);
+fn proto159_flag_hi_code(rt:int, p14:int) -> int =
+  rt != 123 || p14 < 9215000000000000000 ? 0 :
+  (f_has(f_strip(f_strip(p14 - 9215000000000000000, 4000000000000), 2000000000000), 1000000000000) == 1 ? 615 :
+  (f_has(f_strip(p14 - 9215000000000000000, 4000000000000), 2000000000000) == 1 ? 616 :
+  (f_has(p14 - 9215000000000000000, 4000000000000) == 1 ? 617 : 0)));
+fn proto159_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
+  rt == 123 ?
+    (st != 121 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 618 :
+    (p7 < 10 || p8 < 1 || p8 > p7 || p9 < 80 || p9 > 100 || p8 * 100 < p9 * p7 || p10 < 1 || p10 > 365 ? 619 : 0)) :
+  (st == 121 ? 618 : 0);
+fn proto160_flag_hi_code(rt:int, p14:int) -> int =
+  rt != 124 || p14 < 9215000000000000000 ? 0 :
+  (f_has(f_strip(f_strip(p14 - 9215000000000000000, 32000000000000), 16000000000000), 8000000000000) == 1 ? 620 :
+  (f_has(f_strip(p14 - 9215000000000000000, 32000000000000), 16000000000000) == 1 ? 621 :
+  (f_has(p14 - 9215000000000000000, 32000000000000) == 1 ? 622 : 0)));
+fn proto160_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
+  rt == 124 ?
+    (st != 122 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 623 :
+    (p7 < 10 || p8 < 1 || p8 > p7 || p9 < 80 || p9 > 100 || p8 * 100 < p9 * p7 || p10 < 1 || p10 > 365 ? 624 : 0)) :
+  (st == 122 ? 623 : 0);
+fn proto161_flag_hi_code(rt:int, p14:int) -> int =
+  rt != 125 || p14 < 9215000000000000000 ? 0 :
+  (f_has(f_strip(f_strip(p14 - 9215000000000000000, 256000000000000), 128000000000000), 64000000000000) == 1 ? 625 :
+  (f_has(f_strip(p14 - 9215000000000000000, 256000000000000), 128000000000000) == 1 ? 626 :
+  (f_has(p14 - 9215000000000000000, 256000000000000) == 1 ? 627 : 0)));
+fn proto161_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
+  rt == 125 ?
+    (st != 123 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 628 :
+    (p7 < 10 || p8 < 1 || p8 > p7 || p9 < 80 || p9 > 100 || p8 * 100 < p9 * p7 || p10 < 1 || p10 > 365 ? 629 : 0)) :
+  (st == 123 ? 628 : 0);
+fn proto162_flag_hi_code(rt:int, p14:int) -> int =
+  rt != 126 || p14 < 9215000000000000000 ? 0 :
+  (f_has(f_strip(f_strip(p14 - 9215000000000000000, 2048000000000000), 1024000000000000), 512000000000000) == 1 ? 630 :
+  (f_has(f_strip(p14 - 9215000000000000000, 2048000000000000), 1024000000000000) == 1 ? 631 :
+  (f_has(p14 - 9215000000000000000, 2048000000000000) == 1 ? 632 : 0)));
+fn proto162_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
+  rt == 126 ?
+    (st != 124 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 633 :
+    (p7 < 10 || p8 < 1 || p8 > p7 || p9 < 80 || p9 > 100 || p8 * 100 < p9 * p7 || p10 < 1 || p10 > 365 ? 634 : 0)) :
+  (st == 124 ? 633 : 0);
+fn proto163_flag_hi_code(rt:int, p14:int) -> int =
+  rt != 127 || p14 < 9219000000000000000 ? 0 :
+  (f_has(f_strip(f_strip(p14 - 9219000000000000000, 4000000000000), 2000000000000), 1000000000000) == 1 ? 635 :
+  (f_has(f_strip(p14 - 9219000000000000000, 4000000000000), 2000000000000) == 1 ? 636 :
+  (f_has(p14 - 9219000000000000000, 4000000000000) == 1 ? 637 : 0)));
+fn proto163_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
+  rt == 127 ?
+    (st != 125 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 638 :
+    (p7 < 10 || p8 < 1 || p8 > p7 || p9 < 80 || p9 > 100 || p8 * 100 < p9 * p7 || p10 < 1 || p10 > 365 ? 639 : 0)) :
+  (st == 125 ? 638 : 0);
+fn proto164_flag_hi_code(rt:int, p14:int) -> int =
+  rt != 128 || p14 < 9219000000000000000 ? 0 :
+  (f_has(f_strip(f_strip(p14 - 9219000000000000000, 32000000000000), 16000000000000), 8000000000000) == 1 ? 640 :
+  (f_has(f_strip(p14 - 9219000000000000000, 32000000000000), 16000000000000) == 1 ? 641 :
+  (f_has(p14 - 9219000000000000000, 32000000000000) == 1 ? 642 : 0)));
+fn proto164_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
+  rt == 128 ?
+    (st != 126 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 643 :
+    (p7 < 10 || p8 < 1 || p8 > p7 || p9 < 80 || p9 > 100 || p8 * 100 < p9 * p7 || p10 < 1 || p10 > 365 ? 644 : 0)) :
+  (st == 126 ? 643 : 0);
+fn proto165_flag_hi_code(rt:int, p14:int) -> int =
+  rt != 129 || p14 < 9219000000000000000 ? 0 :
+  (f_has(f_strip(f_strip(p14 - 9219000000000000000, 256000000000000), 128000000000000), 64000000000000) == 1 ? 645 :
+  (f_has(f_strip(p14 - 9219000000000000000, 256000000000000), 128000000000000) == 1 ? 646 :
+  (f_has(p14 - 9219000000000000000, 256000000000000) == 1 ? 647 : 0)));
+fn proto165_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
+  rt == 129 ?
+    (st != 127 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 648 :
+    (p7 < 10 || p8 < 1 || p8 > p7 || p9 < 80 || p9 > 100 || p8 * 100 < p9 * p7 || p10 < 1 || p10 > 365 ? 649 : 0)) :
+  (st == 127 ? 648 : 0);
+fn proto166_flag_hi_code(rt:int, p14:int) -> int =
+  rt != 130 || p14 < 9219000000000000000 ? 0 :
+  (f_has(f_strip(f_strip(p14 - 9219000000000000000, 2048000000000000), 1024000000000000), 512000000000000) == 1 ? 650 :
+  (f_has(f_strip(p14 - 9219000000000000000, 2048000000000000), 1024000000000000) == 1 ? 651 :
+  (f_has(p14 - 9219000000000000000, 2048000000000000) == 1 ? 652 : 0)));
+fn proto166_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
+  rt == 130 ?
+    (st != 128 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 653 :
+    (p7 < 10 || p8 < 1 || p8 > p7 || p9 < 80 || p9 > 100 || p8 * 100 < p9 * p7 || p10 < 1 || p10 > 365 ? 654 : 0)) :
+  (st == 128 ? 653 : 0);
+fn proto167_flag_hi_code(rt:int, p14:int) -> int =
+  rt != 131 || p14 < 1000000000000000000 ? 0 :
+  (f_has(f_strip(f_strip(p14 - 1000000000000000000, 4000000000000), 2000000000000), 1000000000000) == 1 ? 655 :
+  (f_has(f_strip(p14 - 1000000000000000000, 4000000000000), 2000000000000) == 1 ? 656 :
+  (f_has(p14 - 1000000000000000000, 4000000000000) == 1 ? 657 : 0)));
+fn proto167_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
+  rt == 131 ?
+    (st != 129 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 658 :
+    (p7 < 10 || p8 < 1 || p8 > p7 || p9 < 80 || p9 > 100 || p8 * 100 < p9 * p7 || p10 < 1 || p10 > 365 ? 659 : 0)) :
+  (st == 129 ? 658 : 0);
+fn proto168_flag_hi_code(rt:int, p14:int) -> int =
+  rt != 132 || p14 < 1000000000000000000 ? 0 :
+  (f_has(f_strip(f_strip(p14 - 1000000000000000000, 32000000000000), 16000000000000), 8000000000000) == 1 ? 660 :
+  (f_has(f_strip(p14 - 1000000000000000000, 32000000000000), 16000000000000) == 1 ? 661 :
+  (f_has(p14 - 1000000000000000000, 32000000000000) == 1 ? 662 : 0)));
+fn proto168_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
+  rt == 132 ?
+    (st != 130 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 663 :
+    (p7 < 10 || p8 < 1 || p8 > p7 || p9 < 80 || p9 > 100 || p8 * 100 < p9 * p7 || p10 < 1 || p10 > 365 ? 664 : 0)) :
+  (st == 130 ? 663 : 0);
+fn proto169_flag_hi_code(rt:int, p14:int) -> int =
+  rt != 133 || p14 < 1000000000000000000 ? 0 :
+  (f_has(f_strip(f_strip(p14 - 1000000000000000000, 256000000000000), 128000000000000), 64000000000000) == 1 ? 665 :
+  (f_has(f_strip(p14 - 1000000000000000000, 256000000000000), 128000000000000) == 1 ? 666 :
+  (f_has(p14 - 1000000000000000000, 256000000000000) == 1 ? 667 : 0)));
+fn proto169_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
+  rt == 133 ?
+    (st != 131 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 668 :
+    (p7 < 10 || p8 < 1 || p8 > p7 || p9 < 80 || p9 > 100 || p8 * 100 < p9 * p7 || p10 < 1 || p10 > 365 ? 669 : 0)) :
+  (st == 131 ? 668 : 0);
+fn proto170_flag_hi_code(rt:int, p14:int) -> int =
+  rt != 134 || p14 < 1000000000000000000 ? 0 :
+  (f_has(f_strip(f_strip(p14 - 1000000000000000000, 2048000000000000), 1024000000000000), 512000000000000) == 1 ? 670 :
+  (f_has(f_strip(p14 - 1000000000000000000, 2048000000000000), 1024000000000000) == 1 ? 671 :
+  (f_has(p14 - 1000000000000000000, 2048000000000000) == 1 ? 672 : 0)));
+fn proto170_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
+  rt == 134 ?
+    (st != 132 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 673 :
+    (p7 < 10 || p8 < 1 || p8 > p7 || p9 < 80 || p9 > 100 || p8 * 100 < p9 * p7 || p10 < 1 || p10 > 365 ? 674 : 0)) :
+  (st == 132 ? 673 : 0);
+fn proto171_flag_hi_code(rt:int, p14:int) -> int =
+  rt != 135 || p14 < 1004000000000000000 ? 0 :
+  (f_has(f_strip(f_strip(p14 - 1004000000000000000, 4000000000000), 2000000000000), 1000000000000) == 1 ? 675 :
+  (f_has(f_strip(p14 - 1004000000000000000, 4000000000000), 2000000000000) == 1 ? 676 :
+  (f_has(p14 - 1004000000000000000, 4000000000000) == 1 ? 677 : 0)));
+fn proto171_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
+  rt == 135 ?
+    (st != 133 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 678 :
+    (p7 < 10 || p8 < 1 || p8 > p7 || p9 < 80 || p9 > 100 || p8 * 100 < p9 * p7 || p10 < 1 || p10 > 365 ? 679 : 0)) :
+  (st == 133 ? 678 : 0);
 fn verify_tail_69_72(record_type:int, status:int, proof_failed:int, elf_flags:int, ancestor_count:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
   claim_contract_bad(record_type, status, proof_failed, elf_flags, ancestor_count, seq) == 1 ? 168 :
   (claim_coverage_and_days_bad(record_type, p7, p8, p9, p10) == 1 ? 169 :
@@ -1718,7 +1888,7 @@ fn verify_tail_69_72(record_type:int, status:int, proof_failed:int, elf_flags:in
   (proto93_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto93_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) :
   (proto94_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto94_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) :
   (proto95_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto95_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) :
-  proto96_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto96_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto97_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto97_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto98_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto98_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto99_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto99_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto100_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto100_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto101_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto101_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto102_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto102_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto103_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto103_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto104_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto104_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto105_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto105_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto106_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto106_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto107_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto107_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto108_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto108_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto109_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto109_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto110_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto110_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto111_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto111_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto112_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto112_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto113_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto113_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto114_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto114_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto115_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto115_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto116_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto116_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto117_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto117_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto118_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto118_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto119_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto119_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto120_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto120_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto121_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto121_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto122_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto122_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto123_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto123_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto124_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto124_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto125_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto125_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto126_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto126_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto127_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto127_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto128_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto128_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto129_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto129_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto130_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto130_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto131_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto131_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto132_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto132_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto133_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto133_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto134_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto134_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto135_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto135_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto136_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto136_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto137_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto137_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto138_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto138_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto139_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto139_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto140_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto140_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto141_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto141_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto142_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto142_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto143_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto143_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : (proto144_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto144_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : (proto145_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto145_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : (proto146_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto146_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : (proto147_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto147_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : (proto148_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto148_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : (proto149_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto149_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : (proto150_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto150_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : (proto151_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto151_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : (proto152_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto152_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : (proto153_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto153_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto154_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10))))))))))))))))))))))))))))))))))))))));
+  proto96_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto96_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto97_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto97_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto98_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto98_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto99_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto99_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto100_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto100_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto101_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto101_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto102_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto102_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto103_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto103_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto104_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto104_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto105_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto105_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto106_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto106_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto107_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto107_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto108_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto108_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto109_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto109_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto110_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto110_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto111_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto111_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto112_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto112_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto113_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto113_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto114_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto114_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto115_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto115_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto116_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto116_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto117_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto117_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto118_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto118_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto119_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto119_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto120_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto120_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto121_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto121_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto122_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto122_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto123_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto123_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto124_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto124_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto125_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto125_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto126_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto126_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto127_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto127_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto128_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto128_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto129_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto129_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto130_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto130_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto131_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto131_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto132_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto132_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto133_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto133_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto134_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto134_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto135_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto135_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto136_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto136_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto137_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto137_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto138_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto138_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto139_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto139_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto140_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto140_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto141_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto141_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto142_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto142_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto143_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto143_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : (proto144_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto144_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : (proto145_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto145_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : (proto146_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto146_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : (proto147_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto147_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : (proto148_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto148_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : (proto149_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto149_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : (proto150_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto150_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : (proto151_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto151_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : (proto152_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto152_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : (proto153_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto153_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : (proto154_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto154_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : (proto155_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto155_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : (proto156_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto156_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : (proto157_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto157_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : (proto158_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto158_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : (proto159_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto159_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : (proto160_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto160_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : (proto161_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto161_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : (proto162_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto162_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : (proto163_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto163_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : (proto164_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto164_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : (proto165_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto165_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : (proto166_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto166_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : (proto167_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto167_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : (proto168_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto168_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : (proto169_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto169_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : (proto170_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) != 0 ? proto170_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) : proto171_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10)))))))))))))))))))))))))))))))))))))))))))))))))))))))));
 
 fn verify_ledger_record_v74(
   record_type:int,
@@ -1857,6 +2027,23 @@ fn verify_ledger_record_v74(
   (proto152_flag_hi_code(record_type, p14) != 0 ? proto152_flag_hi_code(record_type, p14) :
   (proto153_flag_hi_code(record_type, p14) != 0 ? proto153_flag_hi_code(record_type, p14) :
   (proto154_flag_hi_code(record_type, p14) != 0 ? proto154_flag_hi_code(record_type, p14) :
+  (proto155_flag_hi_code(record_type, p14) != 0 ? proto155_flag_hi_code(record_type, p14) :
+  (proto156_flag_hi_code(record_type, p14) != 0 ? proto156_flag_hi_code(record_type, p14) :
+  (proto157_flag_hi_code(record_type, p14) != 0 ? proto157_flag_hi_code(record_type, p14) :
+  (proto158_flag_hi_code(record_type, p14) != 0 ? proto158_flag_hi_code(record_type, p14) :
+  (proto159_flag_hi_code(record_type, p14) != 0 ? proto159_flag_hi_code(record_type, p14) :
+  (proto160_flag_hi_code(record_type, p14) != 0 ? proto160_flag_hi_code(record_type, p14) :
+  (proto161_flag_hi_code(record_type, p14) != 0 ? proto161_flag_hi_code(record_type, p14) :
+  (proto162_flag_hi_code(record_type, p14) != 0 ? proto162_flag_hi_code(record_type, p14) :
+  (proto163_flag_hi_code(record_type, p14) != 0 ? proto163_flag_hi_code(record_type, p14) :
+  (proto164_flag_hi_code(record_type, p14) != 0 ? proto164_flag_hi_code(record_type, p14) :
+  (proto165_flag_hi_code(record_type, p14) != 0 ? proto165_flag_hi_code(record_type, p14) :
+  (proto166_flag_hi_code(record_type, p14) != 0 ? proto166_flag_hi_code(record_type, p14) :
+  (proto167_flag_hi_code(record_type, p14) != 0 ? proto167_flag_hi_code(record_type, p14) :
+  (proto168_flag_hi_code(record_type, p14) != 0 ? proto168_flag_hi_code(record_type, p14) :
+  (proto169_flag_hi_code(record_type, p14) != 0 ? proto169_flag_hi_code(record_type, p14) :
+  (proto170_flag_hi_code(record_type, p14) != 0 ? proto170_flag_hi_code(record_type, p14) :
+  (proto171_flag_hi_code(record_type, p14) != 0 ? proto171_flag_hi_code(record_type, p14) :
   (genesis_invalid(record_type, seq, parent_seq) == 1 ? 19 :
   (seq_non_monotonic(record_type, seq, parent_seq) == 1 ? 20 :
   (elf_tampered(elf_flags) == 1 ? 21 :
@@ -1922,4 +2109,4 @@ fn verify_ledger_record_v74(
   (rent_amount_and_epochs_bad(record_type, p7, p8, p9, p10) == 1 ? 159 :
   (feeburn_contract_bad(record_type, status, proof_failed, elf_flags, ancestor_count, seq) == 1 ? 163 :
   (feeburn_ratio_and_epochs_bad(record_type, p7, p8, p9, p10) == 1 ? 164 :
-  verify_tail_69_72(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
+  verify_tail_69_72(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));

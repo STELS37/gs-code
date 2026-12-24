@@ -3017,6 +3017,80 @@ fn slt_eval_d143_d146_after(p:int, v10:int, v12:int, v14:int, v16:int) -> int
       (v14 >= 4611686018427387904 ? 1570100 :
         (v16 >= 4611686018427387904 ? 1580100 : 0))));
 
+// Slteshka Migration v74 (148 Domains) — Module 77: Compact Flat FIDO2-Attest & SPIFFE-SVID Guard
+// Zero-collision expansion on bit 62 (4611686018427387904) of v18_word (idx=10) & v20_word (idx=11)
+// Keeps 120-byte --scalars 15 ABI; ALL 6,188/6,188 v73 tests stay 100% unchanged
+// Negative signed i64 (bit 63) and existing boundary bits stay fail-closed -> 99000
+// Domain 147 (1590100): v18_word bit 62 = fido2_attest_fail (1 -> 1590100, 0 -> OK)
+// Domain 148 (1600100): v20_word bit 62 = spiffe_svid_fail (1 -> 1600100, 0 -> OK)
+
+fn slt_v74_v18_bad(w:int) -> int =
+  w < 0 ? 1 : slt_v67_v18_bad(slt_v70_u61(w));
+
+fn slt_v74_v18_lo25(w:int) -> int =
+  slt_v67_v18_lo25(slt_v70_u61(w));
+
+fn slt_v74_v18_u32(w:int) -> int =
+  slt_v67_v18_u32(slt_v70_u61(w));
+
+fn slt_v74_v20_u32(w:int) -> int =
+  slt_v68_v20_u32(slt_v70_u61(w));
+
+fn slt_v74_hi_bad(v20:int, v22:int, v24:int, v26:int) -> int =
+  v20 < 0 ? 1 : slt_v69_hi_bad(slt_v70_u61(v20), v22, v24, v26);
+
+fn slt_v74_d133_d134(p:int, v16:int, v18:int) -> int =
+  slt_eval_d133_d134_after(p, slt_v70_u61(v16), slt_v70_u61(v18));
+
+fn slt_v74_d135_d136(p:int, v20:int, v22:int) -> int =
+  slt_eval_d135_d136_after(p, slt_v70_u61(v20), v22);
+
+fn slt_eval_d143_d148_after(p:int, v10:int, v12:int, v14:int, v16:int, v18:int, v20:int) -> int
+  ensures result >= 0 && result <= 1600100
+  =
+  p != 0 ? p :
+  (v10 >= 4611686018427387904 ? 1550100 :
+    (v12 >= 4611686018427387904 ? 1560100 :
+      (v14 >= 4611686018427387904 ? 1570100 :
+        (v16 >= 4611686018427387904 ? 1580100 :
+          (v18 >= 4611686018427387904 ? 1590100 :
+            (v20 >= 4611686018427387904 ? 1600100 : 0))))));
+
+// Slteshka Migration v75 (150 Domains!) — Module 78: Compact Flat ZKP-Proof & Enclave-Seal Guard
+// Zero-collision expansion on bit 62 (4611686018427387904) of v22_word (idx=12) & v24_word (idx=13)
+// Keeps 120-byte --scalars 15 ABI; ALL 6,224/6,224 v74 tests stay 100% unchanged
+// Negative signed i64 (bit 63) and existing boundary bits stay fail-closed -> 99000
+// Domain 149 (1610100): v22_word bit 62 = zkp_proof_fail (1 -> 1610100, 0 -> OK)
+// Domain 150 (1620100): v24_word bit 62 = enclave_seal_fail (1 -> 1620100, 0 -> OK)
+
+fn slt_v75_hi_bad(v20:int, v22:int, v24:int, v26:int) -> int =
+  v22 < 0 || v24 < 0 ? 1 : slt_v74_hi_bad(v20, slt_v70_u61(v22), slt_v70_u61(v24), v26);
+
+fn slt_v75_v22_u48(w:int) -> int =
+  slt_v68_v22_u48(slt_v70_u61(w));
+
+fn slt_v75_u48(w:int) -> int =
+  slt_v69_u48(slt_v70_u61(w));
+
+fn slt_v75_d135_d136(p:int, v20:int, v22:int) -> int =
+  slt_eval_d135_d136_after(p, slt_v70_u61(v20), slt_v70_u61(v22));
+
+fn slt_v75_d137_d138(p:int, v24:int, v26:int) -> int =
+  slt_eval_d137_d138_after(p, slt_v70_u61(v24), v26);
+
+fn slt_eval_d143_d150_after(p:int, v10:int, v12:int, v14:int, v16:int, v18:int, v20:int, v22:int, v24:int) -> int
+  ensures result >= 0 && result <= 1620100
+  =
+  p != 0 ? p :
+  (v10 >= 4611686018427387904 ? 1550100 :
+    (v12 >= 4611686018427387904 ? 1560100 :
+      (v14 >= 4611686018427387904 ? 1570100 :
+        (v16 >= 4611686018427387904 ? 1580100 :
+          (v18 >= 4611686018427387904 ? 1590100 :
+            (v20 >= 4611686018427387904 ? 1600100 :
+              (v22 >= 4611686018427387904 ? 1610100 :
+                (v24 >= 4611686018427387904 ? 1620100 : 0))))))));
+
 
 fn slteshka_security_engine_v57(
   rbac_word:int,
@@ -3035,7 +3109,7 @@ fn slteshka_security_engine_v57(
   v24_word:int,
   v26_word:int
 ) -> int =
-  rbac_word < 0 || rbac_word > 4294967295 || (rbac_word >= 16777216 && rbac_word < 33554432) || quota_webhook_word < 0 || quota_webhook_word > 4294967295 || (quota_webhook_word >= 16777216 && quota_webhook_word < 33554432) || slt_v71_qm_bad(quorum_word) == 1 || slt_v70_g1_bad(g1_4) == 1 || slt_v70_g5_bad(g5_8) == 1 || slt_v71_g9_bad(g9_12) == 1 || slt_v72_v10_bad(v10_word) == 1 || slt_v72_v12_bad(v12_word) == 1 || slt_v73_v14_bad(v14_word) == 1 || slt_v73_v16_bad(v16_word) == 1 || slt_v67_v18_bad(v18_word) == 1 || slt_v69_hi_bad(v20_word, v22_word, v24_word, v26_word) == 1 ? 99000 :
+  rbac_word < 0 || rbac_word > 4294967295 || (rbac_word >= 16777216 && rbac_word < 33554432) || quota_webhook_word < 0 || quota_webhook_word > 4294967295 || (quota_webhook_word >= 16777216 && quota_webhook_word < 33554432) || slt_v71_qm_bad(quorum_word) == 1 || slt_v70_g1_bad(g1_4) == 1 || slt_v70_g5_bad(g5_8) == 1 || slt_v71_g9_bad(g9_12) == 1 || slt_v72_v10_bad(v10_word) == 1 || slt_v72_v12_bad(v12_word) == 1 || slt_v73_v14_bad(v14_word) == 1 || slt_v73_v16_bad(v16_word) == 1 || slt_v74_v18_bad(v18_word) == 1 || slt_v75_hi_bad(v20_word, v22_word, v24_word, v26_word) == 1 ? 99000 :
     let v26_u48 = slt_v69_u48(v26_word) in
     v26_u48 > 281474976710655 || (v26_u48 >= 1099511627776 && v26_u48 < 2199023255552) ? 99000 :
     let v26_u40 = v26_u48 >= 2199023255552 ? slt_mask_lo41(v26_u48) : v26_u48 in
@@ -3046,14 +3120,14 @@ fn slteshka_security_engine_v57(
       let v12_lo = slt_v66_v12_lo25(slt_v70_u61(v12_word)) in
       let v14_lo = slt_v66_v14_lo25(slt_v70_u61(v14_word)) in
       let v16_lo = slt_v67_v16_lo25(slt_v70_u61(v16_word)) in
-      let v18_lo = slt_v67_v18_lo25(v18_word) in
-      let v20_u32 = slt_v68_v20_u32(v20_word) in
+      let v18_lo = slt_v74_v18_lo25(v18_word) in
+      let v20_u32 = slt_v74_v20_u32(v20_word) in
       let v20_lo = v20_u32 >= 33554432 ? slt_mask_lo25_u32(v20_u32) : v20_u32 in
-      let v22_u48 = slt_v68_v22_u48(v22_word) in
+      let v22_u48 = slt_v75_v22_u48(v22_word) in
       let v22_u40 = v22_u48 >= 2199023255552 ? slt_mask_lo41(v22_u48) : v22_u48 in
       let v22_u32 = v22_u40 >= 8589934592 ? slt_mask_lo33(v22_u40) : v22_u40 in
       let v22_lo = v22_u32 >= 33554432 ? slt_mask_lo25_u32(v22_u32) : v22_u32 in
-      let v24_u48 = slt_v69_u48(v24_word) in
+      let v24_u48 = slt_v75_u48(v24_word) in
       v24_u48 > 281474976710655 || (v24_u48 >= 1099511627776 && v24_u48 < 2199023255552) ? 99000 :
       let v24_u40 = v24_u48 >= 2199023255552 ? slt_mask_lo41(v24_u48) : v24_u48 in
       v24_u40 > 1099511627775 || (v24_u40 >= 4294967296 && v24_u40 < 8589934592) ? 99000 :
@@ -3090,9 +3164,9 @@ fn slteshka_security_engine_v57(
               let p1112 = p910 != 0 ? p910 : (v6_on == 1 ? slt_eval_v6_hi(slt_v70_u61(quorum_word)) : 0) in
               let p1318 = p1112 != 0 ? p1112 : slt_eval_d13_d18(rbac_word, quota_webhook_word, g1_u32, slt_v64_g5_u32(slt_v70_u61(g5_8)), slt_v65_g9_u32(slt_v70_u61(g9_12))) in
               let p1930 = p1318 != 0 ? p1318 : slt_eval_v10_v15(slt_v65_v10_u32(slt_v70_u61(v10_word)), v10_lo, slt_v66_v12_u32(slt_v70_u61(v12_word)), v12_lo, slt_v66_v14_u32(slt_v70_u61(v14_word)), v14_lo) in
-              let p_c33 = p1930 != 0 ? p1930 : slt_eval_v16_v37(slt_v67_v16_u32(slt_v70_u61(v16_word)), v16_lo, slt_v67_v18_u32(v18_word), v18_lo, v20_u32, v20_lo, v22_u32, v22_lo, slt_v65_u56(v24_word), v24_u48, v24_u40, v24_u32, v24_lo, slt_v65_u56(v26_word), v26_u48, v26_u40, v26_u32, v26_lo) in
-              let p_c54 = p_c33 != 0 ? p_c33 : (slt_v73_u56(v10_word) >= 8589934592 || slt_v73_u56(v12_word) >= 8589934592 || slt_v73_u56(v14_word) >= 8589934592 || slt_v73_u56(v16_word) >= 8589934592 || slt_v65_u56(v18_word) >= 8589934592 || v20_word >= 8589934592 || v22_word >= 8589934592 ? slt_eval_v54_v22(slt_v73_u56(v10_word), slt_v73_u56(v12_word), slt_v73_u56(v14_word), slt_v73_u56(v16_word), slt_v65_u56(v18_word), slt_v65_u56(v20_word), slt_v65_u56(v22_word)) : 0) in
-              let p_c = p_c54 != 0 ? p_c54 : slt_eval_d143_d146_after(slt_eval_d141_d142_after(slt_eval_d139_d140_after(slt_eval_d137_d138_after(slt_eval_d135_d136_after(slt_v73_d133_d134(g1_4 >= 8589934592 || g5_8 >= 8589934592 || g9_12 >= 8589934592 || v10_word >= 144115188075855872 || v12_word >= 144115188075855872 || v14_word >= 144115188075855872 ? slt_eval_d109_d132_g159v101214(slt_v70_u61(g1_4), slt_v70_u61(g5_8), slt_v70_u61(g9_12), slt_v70_u61(v10_word), slt_v70_u61(v12_word), slt_v70_u61(v14_word)) : 0, v16_word, v18_word), v20_word, v22_word), v24_word, v26_word), g1_4, g5_8), quorum_word, g9_12), v10_word, v12_word, v14_word, v16_word) in
+              let p_c33 = p1930 != 0 ? p1930 : slt_eval_v16_v37(slt_v67_v16_u32(slt_v70_u61(v16_word)), v16_lo, slt_v74_v18_u32(v18_word), v18_lo, v20_u32, v20_lo, v22_u32, v22_lo, slt_v73_u56(v24_word), v24_u48, v24_u40, v24_u32, v24_lo, slt_v65_u56(v26_word), v26_u48, v26_u40, v26_u32, v26_lo) in
+              let p_c54 = p_c33 != 0 ? p_c33 : (slt_v73_u56(v10_word) >= 8589934592 || slt_v73_u56(v12_word) >= 8589934592 || slt_v73_u56(v14_word) >= 8589934592 || slt_v73_u56(v16_word) >= 8589934592 || slt_v73_u56(v18_word) >= 8589934592 || v20_word >= 8589934592 || v22_word >= 8589934592 ? slt_eval_v54_v22(slt_v73_u56(v10_word), slt_v73_u56(v12_word), slt_v73_u56(v14_word), slt_v73_u56(v16_word), slt_v73_u56(v18_word), slt_v73_u56(v20_word), slt_v73_u56(v22_word)) : 0) in
+              let p_c = p_c54 != 0 ? p_c54 : slt_eval_d143_d150_after(slt_eval_d141_d142_after(slt_eval_d139_d140_after(slt_v75_d137_d138(slt_v75_d135_d136(slt_v74_d133_d134(g1_4 >= 8589934592 || g5_8 >= 8589934592 || g9_12 >= 8589934592 || v10_word >= 144115188075855872 || v12_word >= 144115188075855872 || v14_word >= 144115188075855872 ? slt_eval_d109_d132_g159v101214(slt_v70_u61(g1_4), slt_v70_u61(g5_8), slt_v70_u61(g9_12), slt_v70_u61(v10_word), slt_v70_u61(v12_word), slt_v70_u61(v14_word)) : 0, v16_word, v18_word), v20_word, v22_word), v24_word, v26_word), g1_4, g5_8), quorum_word, g9_12), v10_word, v12_word, v14_word, v16_word, v18_word, v20_word, v22_word, v24_word) in
               let d1 = slt_quad_step_v3(p_c, 1, g1_v7, req) in
               let d2 = slt_quad_step_v3(d1, 5, g5_v7, req) in
               let d3 = slt_quad_step_v3(d2, 9, g9_v8, req) in
@@ -3100,3 +3174,223 @@ fn slteshka_security_engine_v57(
               let a2 = slt_quad_step_v3(a1, 5, g5_v7, 5) in
               let a3 = slt_quad_step_v3(a2, 9, g9_v8, 5) in
               slt_finalize_v3(d3, a3, enforce);
+
+// Slteshka Migration v76 (152 Domains!) — Module 79: Compact Flat mTLS-Pin & Dual-Attest Guard
+// Closes the FINAL bit 62 slot on v26_word (idx=14) AND opens zero-collision (bit62=1, bit61=1) dual-attest slot on v26_word!
+// Keeps 120-byte --scalars 15 ABI; ALL 6,260/6,260 v75 tests (including bit62=0,bit61=1 -> 99000) stay 100% unchanged
+// Negative signed i64 (bit 63) and existing boundary bits stay fail-closed -> 99000
+// Domain 151 (1630100): v26_word bit62=1, bit61=0 = mtls_pin_fail (1 -> 1630100, 0 -> OK)
+// Domain 152 (1640100): v26_word bit62=1, bit61=1 = mtls_dual_attest_fail (1 -> 1640100, 0 -> OK)
+
+fn slt_v76_enforce(qm:int) -> int =
+  let qm_u61 = slt_v70_u61(qm) in
+  let qm_v5 = qm_u61 >= 1125899906842624 ? slt_mask_lo50(qm_u61) : qm_u61 in
+  let qm_v4 = qm_v5 >= 34359738368 ? slt_mask_lo35(qm_v5) : qm_v5 in
+  let qm_raw = qm_v4 >= 262144 ? slt_mask_lo19(qm_v4) - 262144 : qm_v4 in
+  let qm_a = qm_raw >= 65536 ? qm_raw - 65536 : qm_raw in
+  qm_a >= 32768 ? 1 : 0;
+
+fn slt_v76_strip_v26(w:int) -> int =
+  w >= 4611686018427387904 ? slt_sub_if(slt_v70_u61(w), 2305843009213693952) : w;
+
+fn slt_v76_post(r:int, v26_word:int, quorum_word:int) -> int =
+  r != 3000051 ? r :
+    (v26_word >= 4611686018427387904 ?
+      (slt_v70_u61(v26_word) >= 2305843009213693952 ?
+        (slt_v76_enforce(quorum_word) == 1 ? 4640100 : 4640101) :
+        (slt_v76_enforce(quorum_word) == 1 ? 4630100 : 4630101)) :
+      3000051);
+
+fn slteshka_security_engine_v76(
+  rbac_word:int,
+  quota_webhook_word:int,
+  quorum_word:int,
+  g1_4:int,
+  g5_8:int,
+  g9_12:int,
+  v10_word:int,
+  v12_word:int,
+  v14_word:int,
+  v16_word:int,
+  v18_word:int,
+  v20_word:int,
+  v22_word:int,
+  v24_word:int,
+  v26_word:int
+) -> int =
+  v26_word < 0 ? 99000 :
+    slt_v76_post(
+      slteshka_security_engine_v57(
+        rbac_word,
+        quota_webhook_word,
+        quorum_word,
+        g1_4,
+        g5_8,
+        g9_12,
+        v10_word,
+        v12_word,
+        v14_word,
+        v16_word,
+        v18_word,
+        v20_word,
+        v22_word,
+        v24_word,
+        slt_v76_strip_v26(v26_word)
+      ),
+      v26_word,
+      quorum_word
+    );
+
+// Slteshka Migration v77 (154 Domains!) — Module 80: Compact Flat mTLS SAN-Pin & OCSP-Staple Guard
+// Reuses unused v26_word bits 23..24 when bit62=1 via clean wrapper over untouched v57/v76
+// Keeps 120-byte --scalars 15 ABI; ALL 6,296/6,296 v76 tests (including b62=0,b23/b24=1 -> 99000) stay 100% unchanged
+// Domain 153 (1650100): v26_word bit62=1, bit24=0, bit23=1 = mtls_san_pin_fail (1 -> 1650100, 0 -> OK)
+// Domain 154 (1660100): v26_word bit62=1, bit24=1 = mtls_ocsp_staple_fail (1 -> 1660100, 0 -> OK)
+
+fn slt_v77_lo25(w:int) -> int =
+  let u56 = slt_v73_u56(w) in
+  let u48 = slt_v69_u48(u56) in
+  let u41 = slt_mask_lo41(u48) in
+  let u40 = slt_sub_if(u41, 1099511627776) in
+  let u33 = slt_mask_lo33(u40) in
+  let u32 = slt_sub_if(u33, 4294967296) in
+  slt_mask_lo25_u32(u32);
+
+fn slt_v77_b24_b23(w:int) -> int =
+  let lo = slt_v77_lo25(w) in
+  let b24 = lo >= 16777216 ? 1 : 0 in
+  let lo1 = b24 == 1 ? lo - 16777216 : lo in
+  let b23 = lo1 >= 8388608 ? 1 : 0 in
+  b24 * 2 + b23;
+
+fn slt_v77_strip_v26(w:int) -> int =
+  w < 4611686018427387904 ? w :
+    let u = slt_sub_if(slt_v70_u61(w), 2305843009213693952) in
+    let b = slt_v77_b24_b23(w) in
+    let u1 = b >= 2 ? u - 16777216 : u in
+    let u2 = (b == 1 || b == 3) ? u1 - 8388608 : u1 in
+    u2;
+
+fn slt_v77_post(r:int, v26_word:int, quorum_word:int) -> int =
+  r != 3000051 ? r :
+    (v26_word >= 4611686018427387904 ?
+      let b = slt_v77_b24_b23(v26_word) in
+      let e = slt_v76_enforce(quorum_word) in
+      (b >= 2 ? (e == 1 ? 4660100 : 4660101) :
+        (b == 1 ? (e == 1 ? 4650100 : 4650101) :
+          (slt_v70_u61(v26_word) >= 2305843009213693952 ?
+            (e == 1 ? 4640100 : 4640101) :
+            (e == 1 ? 4630100 : 4630101)))) :
+      3000051);
+
+fn slteshka_security_engine_v77(
+  rbac_word:int,
+  quota_webhook_word:int,
+  quorum_word:int,
+  g1_4:int,
+  g5_8:int,
+  g9_12:int,
+  v10_word:int,
+  v12_word:int,
+  v14_word:int,
+  v16_word:int,
+  v18_word:int,
+  v20_word:int,
+  v22_word:int,
+  v24_word:int,
+  v26_word:int
+) -> int =
+  v26_word < 0 ? 99000 :
+    slt_v77_post(
+      slteshka_security_engine_v57(
+        rbac_word,
+        quota_webhook_word,
+        quorum_word,
+        g1_4,
+        g5_8,
+        g9_12,
+        v10_word,
+        v12_word,
+        v14_word,
+        v16_word,
+        v18_word,
+        v20_word,
+        v22_word,
+        v24_word,
+        slt_v77_strip_v26(v26_word)
+      ),
+      v26_word,
+      quorum_word
+    );
+
+// Slteshka Migration v78 (156 Domains!) — Module 81: Compact Flat mTLS CT-SCT & CRL-Delta Guard
+// Reuses unused v26_word bits 21..22 when bit62=1 via clean wrapper over untouched v57/v76/v77
+// Keeps 120-byte --scalars 15 ABI; ALL 6,332/6,332 v77 tests (including b62=0,b21..24=1 -> 99000) stay 100% unchanged
+// Domain 155 (1670100): v26_word bit62=1, bit22=0, bit21=1 = mtls_ct_sct_fail (1 -> 1670100, 0 -> OK)
+// Domain 156 (1680100): v26_word bit62=1, bit22=1 = mtls_crl_delta_fail (1 -> 1680100, 0 -> OK)
+
+fn slt_v78_b22_b21(w:int) -> int =
+  let lo = slt_v77_lo25(w) in
+  let lo1 = slt_sub_if(lo, 16777216) in
+  let lo2 = slt_sub_if(lo1, 8388608) in
+  let b22 = lo2 >= 4194304 ? 1 : 0 in
+  let lo3 = b22 == 1 ? lo2 - 4194304 : lo2 in
+  let b21 = lo3 >= 2097152 ? 1 : 0 in
+  b22 * 2 + b21;
+
+fn slt_v78_strip_v26(w:int) -> int =
+  w < 4611686018427387904 ? w :
+    let u = slt_v77_strip_v26(w) in
+    let b = slt_v78_b22_b21(w) in
+    let u1 = b >= 2 ? u - 4194304 : u in
+    (b == 1 || b == 3) ? u1 - 2097152 : u1;
+
+fn slt_v78_post(r:int, v26_word:int, quorum_word:int) -> int =
+  r != 3000051 ? r :
+    (v26_word >= 4611686018427387904 ?
+      let b2221 = slt_v78_b22_b21(v26_word) in
+      let e = slt_v76_enforce(quorum_word) in
+      (b2221 >= 2 ? (e == 1 ? 4680100 : 4680101) :
+        (b2221 == 1 ? (e == 1 ? 4670100 : 4670101) :
+          slt_v77_post(r, v26_word, quorum_word))) :
+      3000051);
+
+fn slteshka_security_engine_v78(
+  rbac_word:int,
+  quota_webhook_word:int,
+  quorum_word:int,
+  g1_4:int,
+  g5_8:int,
+  g9_12:int,
+  v10_word:int,
+  v12_word:int,
+  v14_word:int,
+  v16_word:int,
+  v18_word:int,
+  v20_word:int,
+  v22_word:int,
+  v24_word:int,
+  v26_word:int
+) -> int =
+  v26_word < 0 ? 99000 :
+    slt_v78_post(
+      slteshka_security_engine_v57(
+        rbac_word,
+        quota_webhook_word,
+        quorum_word,
+        g1_4,
+        g5_8,
+        g9_12,
+        v10_word,
+        v12_word,
+        v14_word,
+        v16_word,
+        v18_word,
+        v20_word,
+        v22_word,
+        v24_word,
+        slt_v78_strip_v26(v26_word)
+      ),
+      v26_word,
+      quorum_word
+    );
