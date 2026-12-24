@@ -1,0 +1,158 @@
+#!/bin/sh
+# Pure-GS Zero-Dependency Project Doctor & Agent Handoff Discovery CLI
+# (0 Python, 0 Node, 0 awk, 0 perl, 0 ruby, 0 libc, 0 /tmp scratch)
+# Instant orientation for any agent joining /srv/projects/gs-code:
+#   - Reports git HEAD, zero-dep compliance, 5 native ELF64 control-plane guards
+#   - Detects strictly newer verified compiler stacks & apps in /tmp/gs-revolution/
+#   - Prints concrete, prioritized NEXT_ACTION lines for immediate execution
+set -eu
+
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+cd "$ROOT"
+PURE_DIR="$ROOT/selfhost-pure-gs"
+APPS_DIR="$ROOT/apps/pure-gs"
+GEN_DIR="$PURE_DIR/gen"
+BIN_DIR="$PURE_DIR/bin"
+CACHE_DIR="$ROOT/.gs-cache"
+REV_ROOT="/tmp/gs-revolution"
+
+sha256_file() {
+  set -- $(sha256sum "$1")
+  printf '%s\n' "$1"
+}
+
+file_size() {
+  stat -c%s "$1" 2>/dev/null || wc -c < "$1" | tr -d ' \n'
+}
+
+sum_sizes() {
+  total=0
+  for f in "$@"; do
+    sz=$(file_size "$f")
+    total=$((total + sz))
+  done
+  printf '%s\n' "$total"
+}
+
+HEAD_SHA=$(git rev-parse --short HEAD 2>/dev/null || echo "unknown")
+HEAD_SUBJ=$(git log -1 --pretty=%s 2>/dev/null || echo "unknown")
+BRANCH=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "unknown")
+echo "=== GS-DOCTOR ($BRANCH @ $HEAD_SHA) ==="
+echo "HEAD_SUBJECT=$HEAD_SUBJ"
+
+# 1. Zero-dependency compliance
+FORBIDDEN_FILES=$(find "$PURE_DIR" "$APPS_DIR" -type f \( -name '*.py' -o -name '*.pyc' -o -name '*.js' -o -name '*.mjs' -o -name '*.cjs' -o -name '*.ts' -o -name '*.mcpbackup.*' \) | wc -l | tr -d ' ')
+FORBIDDEN_TOOLS=$(grep -hE -v '^[[:space:]]*#' \
+  scripts/verify-pure-gs-revolution.sh \
+  scripts/gs-run.sh \
+  scripts/gs-land.sh \
+  scripts/gs-self-test.sh \
+  scripts/gs-doctor.sh \
+  scripts/build-pure-gs.sh \
+  .githooks/pre-commit 2>/dev/null \
+  | grep -cE '(^|[|;&([:space:]])([a]wk|[g]awk|[m]awk|[p]ython|[p]ython3|[n]ode|[p]erl|[r]uby)([[:space:]]|$)' || true)
+TRACKED_BACKUP=$(git ls-files '*.mcpbackup.*' 2>/dev/null | wc -l | tr -d ' ')
+TMP_RESIDUE=$(ls -d "$CACHE_DIR"/.verify.* "$CACHE_DIR"/.run.* "$CACHE_DIR"/.selftest.* 2>/dev/null | wc -l | tr -d ' ')
+echo "ZERO_DEP_STATUS forbidden_files=$FORBIDDEN_FILES forbidden_tools=$FORBIDDEN_TOOLS tracked_mcpbackup=$TRACKED_BACKUP tmp_residue=$TMP_RESIDUE"
+
+# 2. Native control-plane binaries (5 guards + launcher)
+GUARD_OK=0
+GUARD_MISSING=0
+for b in gs_launcher_p2.elf gs_elf64_guard.elf gs_system_gate.elf gs_app_policy.elf gs_abi_guard.elf gs_cas_guard.elf; do
+  if [ -x "$BIN_DIR/$b" ]; then
+    sz=$(file_size "$BIN_DIR/$b")
+    printf 'BIN %-22s OK   %sB\n' "$b" "$sz"
+    GUARD_OK=$((GUARD_OK + 1))
+  else
+    printf 'BIN %-22s MISS\n' "$b"
+    GUARD_MISSING=$((GUARD_MISSING + 1))
+  fi
+done
+
+# 3. Compiler stack status vs /tmp/gs-revolution/stack*-rc
+S1_S5_CUR=$(sum_sizes \
+  "$GEN_DIR/native-source-inventory-builder-linux.elf" \
+  "$GEN_DIR/native-source-inventory-resolver-linux.elf" \
+  "$GEN_DIR/native-record-projector-linux.elf" \
+  "$GEN_DIR/native-record-emitter-linux.elf" \
+  "$GEN_DIR/native-record-elf-linker-linux.elf")
+echo "STACK_CURRENT s1_s5=${S1_S5_CUR}B"
+NEW_STACK_ACTION=""
+for d in $(ls -d "$REV_ROOT"/stack*-rc 2>/dev/null | sort -V -r 2>/dev/null | sed -n '1,6p'); do
+  name=$(basename "$d")
+  if [ -f "$d/SHA256SUMS" ] && [ -f "$d/gen4/native-source-inventory-builder-linux.elf" ]; then
+    cand_sz=$(sum_sizes \
+      "$d"/gen4/native-source-inventory-builder-linux.elf \
+      "$d"/gen4/native-source-inventory-resolver-linux.elf \
+      "$d"/gen4/native-record-projector-linux.elf \
+      "$d"/gen4/native-record-emitter-linux.elf \
+      "$d"/gen4/native-record-elf-linker-linux.elf)
+    if [ "$cand_sz" -lt "$S1_S5_CUR" ]; then
+      echo "STACK_CANDIDATE $name s1_s5=${cand_sz}B (smaller by $((S1_S5_CUR - cand_sz))B!)"
+      NEW_STACK_ACTION="sh scripts/gs-land.sh --sync -m 'feat(pure-gs): promote $name ($cand_sz B)'"
+      break
+    fi
+  elif [ -d "$d/gen4" ]; then
+    echo "STACK_UNVERIFIED $name (missing SHA256SUMS)"
+  fi
+done
+
+# 4. Canonical 6 apps vs newer verified candidates
+UPGRADES=0
+check_app_gap() {
+  name="$1"; dpat="$2"; fpat="$3"
+  dst="$APPS_DIR/$name/main.gs"
+  cur_sz=0
+  [ -f "$dst" ] && cur_sz=$(file_size "$dst")
+  best_dir=""; best_file=""
+  for d in $(ls -d "$REV_ROOT"/$dpat 2>/dev/null | sort -V -r 2>/dev/null | sed -n '1,8p'); do
+    f=$(find "$d" -maxdepth 2 -type f -name "$fpat" 2>/dev/null | sort -V | tail -n 1 || true)
+    [ -n "$f" ] || continue
+    if [ -f "$d/SHA256SUMS" ] && ! (cd "$d" && sha256sum -c --quiet SHA256SUMS >/dev/null 2>&1); then
+      continue
+    fi
+    best_dir=$(basename "$d")
+    best_file="$f"
+    break
+  done
+  if [ -n "$best_file" ] && [ -f "$dst" ] && [ "$best_file" -nt "$dst" ]; then
+    h1=$(sha256_file "$best_file")
+    h2=$(sha256_file "$dst")
+    if [ "$h1" != "$h2" ]; then
+      printf 'APP %-20s UPGRADE_AVAILABLE main=%sB <- %s (%s)\n' "$name" "$cur_sz" "$best_dir" "$(basename "$best_file")"
+      UPGRADES=$((UPGRADES + 1))
+      return 0
+    fi
+  fi
+  printf 'APP %-20s UP_TO_DATE main=%sB latest_verified=%s\n' "$name" "$cur_sz" "${best_dir:-none}"
+}
+check_app_gap greenchat "gc-release-pack-v*" "greenchat_unified_core_v*.gs"
+check_app_gap office-managers-os "om-gs-migration-v*" "om_gs_governance_v*.gs"
+check_app_gap myvpn "myvpn-gs-migration-v*" "mvpn_unified_migration_v*.gs"
+check_app_gap slteshka "slteshka-gs-migration-v*" "slteshka_security_engine_v*.gs"
+check_app_gap ledger "ledger-v*" "ledger_gs_verifier_v*.gs"
+check_app_gap tender "tender-gs-engine-v*" "tender_validation_engine_v*.gs"
+
+# 5. Prioritized actionable handoff cues
+echo "=== NEXT_ACTIONS ==="
+IDX=1
+if [ "$FORBIDDEN_FILES" -gt 0 ] || [ "$FORBIDDEN_TOOLS" -gt 0 ] || [ "$TRACKED_BACKUP" -gt 0 ]; then
+  echo "$IDX. [P0] Remove forbidden files/interpreters (files=$FORBIDDEN_FILES tools=$FORBIDDEN_TOOLS backups=$TRACKED_BACKUP)"
+  IDX=$((IDX + 1))
+fi
+if [ "$GUARD_MISSING" -gt 0 ]; then
+  echo "$IDX. [P0] Rebuild missing native control-plane ELF64 binaries: sh scripts/verify-pure-gs-revolution.sh"
+  IDX=$((IDX + 1))
+fi
+if [ -n "$NEW_STACK_ACTION" ]; then
+  echo "$IDX. [P1] Promote smaller verified compiler stack: $NEW_STACK_ACTION"
+  IDX=$((IDX + 1))
+fi
+if [ "$UPGRADES" -gt 0 ]; then
+  echo "$IDX. [P1] Sync $UPGRADES newer verified app(s): sh scripts/gs-land.sh --sync"
+  IDX=$((IDX + 1))
+fi
+echo "$IDX. [P2] Optimize slteshka runtime (~1.35s/op vs ~2ms/op on other 5 apps); see AGENTS.md section 4."
+IDX=$((IDX + 1))
+echo "$IDX. [P2] Move detect_scalars() ABI parser to zero-libc Pure-GS; add corrupt-CAS HEALED test to gs-self-test.sh."
+echo "=== READ AGENTS.md FOR FULL CONTEXT & SAFETY FENCES ==="

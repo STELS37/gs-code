@@ -3,7 +3,7 @@
 set -eu
 [ "${GS_LAND_ACTIVE:-0}" = "1" ] && exit 0
 ROOT=$(git rev-parse --show-toplevel)
-CHANGED=$(git diff --cached --name-only -- selfhost-pure-gs apps/pure-gs scripts/verify-pure-gs-revolution.sh scripts/gs-run.sh scripts/gs-land.sh scripts/gs-self-test.sh scripts/build-pure-gs.sh .githooks/pre-commit || true)
+CHANGED=$(git diff --cached --name-only -- AGENTS.md selfhost-pure-gs apps/pure-gs scripts/verify-pure-gs-revolution.sh scripts/gs-run.sh scripts/gs-land.sh scripts/gs-self-test.sh scripts/gs-doctor.sh scripts/build-pure-gs.sh .githooks/pre-commit || true)
 [ -n "$CHANGED" ] || exit 0
 # Fast single-app path when ONLY one apps/pure-gs/<app>/main.gs is staged
 NON_APP=$(printf '%s\n' "$CHANGED" | grep -vE '^apps/pure-gs/[^/]+/main\.gs$' || true)
