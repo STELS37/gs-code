@@ -58,7 +58,7 @@ check_zero_libc_elf64() {
   [ -f "$1" ] && [ -x "$GUARD_ELF" ] || return 1
   set -- $(od -An -v -tu2 -N236 "$1" 2>/dev/null)
   [ $# -ge 118 ] || return 1
-  hdr="$TMP_DIR/hdr_$$.bin"
+  hdr=$(mktemp "$TMP_DIR/hdr.XXXXXX")
   pack_i64 \
     "$(( $1 + ($2 << 16) ))" \
     "$(( $3 + (($4 & 255) << 16) ))" \
@@ -99,7 +99,7 @@ detect_scalars() {
 
 resolve_app_elf() {
   gs_src="$1"
-  snap="$TMP_DIR/snap_$$.gs"
+  snap=$(mktemp "$TMP_DIR/snap.XXXXXX")
   cp -f "$gs_src" "$snap"
   src_h=$(sha256_file "$snap")
   abi_cache="$CACHE_DIR/sh_abi_$src_h.txt"
@@ -107,16 +107,18 @@ resolve_app_elf() {
     RES_SCALARS=$(cat "$abi_cache")
   else
     RES_SCALARS=$(detect_scalars "$snap")
-    printf '%s\n' "$RES_SCALARS" > "$abi_cache.tmp.$$" && mv -f "$abi_cache.tmp.$$" "$abi_cache"
+    tmp_abi=$(mktemp "$TMP_DIR/abi.XXXXXX")
+    printf '%s\n' "$RES_SCALARS" > "$tmp_abi" && mv -f "$tmp_abi" "$abi_cache"
   fi
   cas_key=$(printf '%s|%s|%s' "$TC_FP" "$src_h" "$RES_SCALARS" | sha256_stdin)
   RES_ELF="$CACHE_DIR/sh_app_$cas_key.elf"
   if [ ! -x "$RES_ELF" ] || ! check_zero_libc_elf64 "$RES_ELF"; then
     rm -f "$RES_ELF"
-    env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$snap" "$RES_ELF.tmp.$$" --ordinal -1 --regions 0 --scalars "$RES_SCALARS" --bool-mask 0 --scalar-result
-    check_zero_libc_elf64 "$RES_ELF.tmp.$$" || { rm -f "$RES_ELF.tmp.$$"; echo "ERR: invalid ELF64" >&2; return 1; }
-    chmod 755 "$RES_ELF.tmp.$$"
-    mv -f "$RES_ELF.tmp.$$" "$RES_ELF"
+    tmp_elf=$(mktemp "$TMP_DIR/elf.XXXXXX")
+    env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$snap" "$tmp_elf" --ordinal -1 --regions 0 --scalars "$RES_SCALARS" --bool-mask 0 --scalar-result
+    check_zero_libc_elf64 "$tmp_elf" || { rm -f "$tmp_elf" "$snap"; echo "ERR: invalid ELF64" >&2; return 1; }
+    chmod 755 "$tmp_elf"
+    mv -f "$tmp_elf" "$RES_ELF"
   fi
   rm -f "$snap"
 }
