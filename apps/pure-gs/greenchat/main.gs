@@ -2972,10 +2972,48 @@ fn gc84_v84_wrap(prev:int, lt:int, rt:int, ns:int, ext5_fl:int) -> int =
   (gc84_v84_final_age_err(e5_fn_ag, lt, rt, ns) == 1 ? 90328 :
     prev));
 
-fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int) -> int =
+fn gc84_prev_core_v84(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int) -> int =
   let h1 = ext5_flags >= 4611686018427387904 ? ext5_flags - 4611686018427387904 : ext5_flags in
   let h2 = h1 >= 2305843009213693952 ? h1 - 2305843009213693952 : h1 in
   let h3 = h2 >= 1152921504606846976 ? h2 - 1152921504606846976 : h2 in
   let prev = gc83_prev_core_v83(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, h3) in
   ext5_flags < 1152921504606846976 || (prev >= 90001 && prev <= 90325) ? prev :
   gc84_v84_wrap(prev, lt, rt, ns, ext5_flags);
+
+// GreenChat Unified Core v85 (GC-RELEASE-V84)
+// Based on GC-RELEASE-V83 (v84.gs) compiled on record clean stack94-rc/gen4 (231,622 B)
+// Opens ext6_flags (12th scalar, --scalars 12) bits 0..3 (error codes 90329..90332);
+// sign bits ext3_flags, ext4_flags, ext5_flags, and ext6_flags bit 63 remain strictly untouched:
+//   bit 0 (1): ext6_layer_denied (e6_ly_dn) -> 90329 (fail-closed)
+//   bit 1 (2): ext6_epoch_expired (e6_ep_ex) -> 90330 (fail-closed)
+//   bit 2 (4): gc85_v85_layer_age_err (e6_ly_ag) -> 90331 (ns - max(lt, rt) > 65536000000)
+//   bit 3 (8): gc85_v85_epoch_skew_err (e6_ep_sk) -> 90332 (abs(lt - rt) > 117964800)
+
+fn gc85_v85_layer_age_err(e6_ly_ag:int, lt:int, rt:int, ns:int) -> int
+  ensures result >= 0 && result <= 1
+  = let wts = lt >= rt ? lt : rt in
+    e6_ly_ag == 1 && (ns - wts) > 65536000000 ? 1 : 0;
+
+fn gc85_v85_epoch_skew_err(e6_ep_sk:int, lt:int, rt:int) -> int
+  ensures result >= 0 && result <= 1
+  = let diff = lt >= rt ? lt - rt : rt - lt in
+    e6_ep_sk == 1 && diff > 117964800 ? 1 : 0;
+
+fn gc85_v85_wrap(prev:int, lt:int, rt:int, ns:int, ext6_fl:int) -> int =
+  let e6_ep_sk = ext6_fl >= 8 ? 1 : 0 in
+  let h1 = e6_ep_sk == 1 ? ext6_fl - 8 : ext6_fl in
+  let e6_ly_ag = h1 >= 4 ? 1 : 0 in
+  let h2 = e6_ly_ag == 1 ? h1 - 4 : h1 in
+  let e6_ep_ex = h2 >= 2 ? 1 : 0 in
+  let h3 = e6_ep_ex == 1 ? h2 - 2 : h2 in
+  let e6_ly_dn = h3 >= 1 ? 1 : 0 in
+  e6_ly_dn == 1 ? 90329 :
+  (e6_ep_ex == 1 ? 90330 :
+  (gc85_v85_layer_age_err(e6_ly_ag, lt, rt, ns) == 1 ? 90331 :
+  (gc85_v85_epoch_skew_err(e6_ep_sk, lt, rt) == 1 ? 90332 :
+    prev)));
+
+fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int) -> int =
+  let prev = gc84_prev_core_v84(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags) in
+  ext6_flags < 1 || (prev >= 90001 && prev <= 90328) ? prev :
+  gc85_v85_wrap(prev, lt, rt, ns, ext6_flags);
