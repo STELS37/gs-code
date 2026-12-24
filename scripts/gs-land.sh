@@ -93,17 +93,16 @@ if [ "$DO_SYNC" = "1" ]; then
   sync_app() {
     name="$1"; dpat="$2"; fpat="$3"
     for d in $(ls -d "$REV_ROOT"/$dpat 2>/dev/null | sort -V -r | head -n 12); do
+      [ -f "$d/SHA256SUMS" ] || continue
+      (cd "$d" && sha256sum -c --quiet SHA256SUMS >/dev/null 2>&1) || continue
       f=$(find "$d" -maxdepth 2 -type f -name "$fpat" 2>/dev/null | sort -V | tail -n 1 || true)
       [ -n "$f" ] || continue
-      if [ -f "$d/SHA256SUMS" ] && ! (cd "$d" && sha256sum -c --quiet SHA256SUMS >/dev/null 2>&1); then
-        continue
-      fi
       copy_if_changed "$f" "apps/pure-gs/$name/main.gs" 644
-      echo "SYNC_APP $name <- $(basename "$f")"
+      echo "SYNC_APP $name <- $(basename "$d")/$(basename "$f")"
       return 0
     done
   }
-  sync_app greenchat "gc-release-pack-v*" "greenchat_unified_core_v*.gs"
+  sync_app greenchat "gc-release-v*" "greenchat_unified_core_v*.gs"
   sync_app office-managers-os "om-gs-migration-v*" "om_gs_governance_v*.gs"
   sync_app myvpn "myvpn-gs-migration-v*" "mvpn_unified_migration_v*.gs"
   sync_app slteshka "slteshka-gs-migration-v*" "slteshka_security_engine_v*.gs"
@@ -131,7 +130,7 @@ if [ "$DO_COMMIT" = "1" ]; then
   fi
   if [ -z "$MSG" ]; then
     S1_S5=$(stat -c%s selfhost-pure-gs/gen/native-source-inventory-builder-linux.elf selfhost-pure-gs/gen/native-source-inventory-resolver-linux.elf selfhost-pure-gs/gen/native-record-projector-linux.elf selfhost-pure-gs/gen/native-record-emitter-linux.elf selfhost-pure-gs/gen/native-record-elf-linker-linux.elf | awk '{s+=$1} END{print s}')
-    MSG="feat(pure-gs): direct-to-main land ${STACK_TAG:-local} (S1-S5=B, gate=PASS)"
+    MSG="feat(pure-gs): direct-to-main land ${STACK_TAG:-local} (S1-S5=${S1_S5}B, gate=PASS)"
   fi
   GS_LAND_ACTIVE=1 git commit -m "$MSG"
   COMMIT_SHA=$(git rev-parse --short HEAD)

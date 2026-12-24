@@ -59,11 +59,9 @@ fn el_rel(s:ints,lbl:int) -> ints =
  ints_set(ints_set(ints_set(ints_set(s,16+2*r,p),17+2*r,lbl),5,r+1),4,p+4);
 fn el_mark(s:ints,lbl:int) -> ints = ints_set(s,6+lbl,el_g(s,4));
 
-fn el_header_b(s:ints) -> ints =
- ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s,116,64),118,56),120,2),128,1),132,5),146,64),154,64),177,16),184,81),185,229),186,116),187,100),188,6),232,16);
 
 fn el_header(s:ints) -> ints =
- ints_set(el_header_b(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s,64,127),65,69),66,76),67,70),68,2),69,1),70,1),80,2),82,62),84,1),88,176),90,64),96,64)),4,176);
+ ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s,64,127),65,69),66,76),67,70),68,2),69,1),70,1),80,2),82,62),84,1),88,176),90,64),96,64),116,64),118,56),120,2),128,1),132,5),146,64),154,64),177,16),184,81),185,229),186,116),187,100),188,6),232,16),4,176);
 fn el_exit(s:ints,code:int) -> ints =
  el_b4(el_b5(el_b5(s,191,code,0,0,0),184,60,0,0,0),15,5,15,11);
 
@@ -75,16 +73,8 @@ fn el_bpf_check(s:ints,off:int,val:int) -> ints =
 fn el_bpf_check_neg1(s:ints,off:int) -> ints =
  el_bpf_ret(el_b4(el_b4(el_bpf(s,32,0,0,off),21,0,1,0),255,255,255,255),0);
 
-fn el_sc_setup_b(s:ints) -> ints =
- el_exit(el_u32(el_b5(el_u32(el_b2(el_b5(el_b5(el_b5(el_b5(el_b5(s,72,137,68,36,8),184,61,1,0,0),191,1,0,0,0),49,246,72,137,226),15,5,72,133,192),15,133),9),72,131,196,16,233),454),5);
 
-fn el_seccomp_setup(s:ints) -> ints =
- el_sc_setup_b(el_u32(el_b3(el_b5(el_b5(el_u32(el_b5(el_b5(el_b5(el_b5(el_b5(el_b5(s,184,157,0,0,0),191,38,0,0,0),190,1,0,0,0),49,210,69,49,210),69,49,192,15,5),72,133,192,15,133),57),72,131,236,16,102),199,4,36,55,0),72,141,5),54));
-fn el_sc_flt_b(s:ints) -> ints =
- el_bpf_ret(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf_check(el_bpf_check(el_bpf_check_neg1(el_bpf_check_neg1(el_bpf_check(el_bpf_check(el_bpf_check(el_bpf_check(el_bpf_check(el_bpf_check(el_bpf(s,21,0,31,9),16,0),20,0),32,3),36,0),40,34),44,0),48),52),56,0),60,0),1),21,0,1,60),1),0);
 
-fn el_seccomp_filter(s:ints) -> ints =
- el_sc_flt_b(el_bpf_ret(el_bpf_check(el_bpf_check(el_bpf(el_bpf_ret(el_bpf_check(el_bpf_check(el_bpf(el_bpf(el_bpf_ret(el_b4(el_b4(el_bpf(s,32,0,0,4),21,0,1,0),62,0,0,192),0),32,0,0,0),21,0,7,0),16,0),20,0),1),21,0,7,1),16,1),20,0),1));
 
 fn el_transfer(s:ints,fd:int,dyn:int) -> ints =
  let s1=dyn==1?el_u32(el_b5(s,72,133,210,15,132),43):s,
@@ -144,7 +134,7 @@ fn el_emit_head_b(s:ints,g:ints,reg:int,sca:int,hdr:int,frm:int) -> ints =
 fn el_emit_head(s:ints,g:ints,iso:int) -> ints =
  let reg=el_g(g,3),sca=el_g(g,4),
      hdr=(reg+sca)*8,frm=hdr+(reg*2+sca)*8+(reg==1||reg==3||reg==5||reg==7?8:0) in
- el_emit_head_b(iso==1?el_seccomp_filter(el_seccomp_setup(el_header(s))):el_header(s),g,reg,sca,hdr,frm);
+ el_emit_head_b(iso==1?el_bpf_ret(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf_check(el_bpf_check(el_bpf_check_neg1(el_bpf_check_neg1(el_bpf_check(el_bpf_check(el_bpf_check(el_bpf_check(el_bpf_check(el_bpf_check(el_bpf(el_bpf_ret(el_bpf_check(el_bpf_check(el_bpf(el_bpf_ret(el_bpf_check(el_bpf_check(el_bpf(el_bpf(el_bpf_ret(el_b4(el_b4(el_bpf(el_exit(el_u32(el_b5(el_u32(el_b2(el_b5(el_b5(el_b5(el_b5(el_b5(el_u32(el_b3(el_b5(el_b5(el_u32(el_b5(el_b5(el_b5(el_b5(el_b5(el_b5(el_header(s),184,157,0,0,0),191,38,0,0,0),190,1,0,0,0),49,210,69,49,210),69,49,192,15,5),72,133,192,15,133),57),72,131,236,16,102),199,4,36,55,0),72,141,5),54),72,137,68,36,8),184,61,1,0,0),191,1,0,0,0),49,246,72,137,226),15,5,72,133,192),15,133),9),72,131,196,16,233),454),5),32,0,0,4),21,0,1,0),62,0,0,192),0),32,0,0,0),21,0,7,0),16,0),20,0),1),21,0,7,1),16,1),20,0),1),21,0,31,9),16,0),20,0),32,3),36,0),40,34),44,0),48),52),56,0),60,0),1),21,0,1,60),1),0):el_header(s),g,reg,sca,hdr,frm);
 
 fn el_emit_mid3(s:ints,resSca:int) -> ints =
  el_exit(el_mark(el_exit(el_mark(el_exit(el_mark(el_exit(el_transfer(resSca==1?el_u32(el_b4(el_b4(s,72,137,4,36),72,137,230,186),8):el_b3(el_b3(s,76,137,238),76,137,242),1,resSca==1?0:1),0),0),2),1),3),2),4);

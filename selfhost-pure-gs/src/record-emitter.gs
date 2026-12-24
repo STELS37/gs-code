@@ -265,14 +265,10 @@ fn rs_emit_arr_tail(s:ints,o:int,t:int,is_st:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let s2=rs_put_i32(rs_w1b(rs_put_i32(s,o,71339340),o+4,267401545,135),o+9,t) in
     is_st==1 ? rs_s3(s2,o+13,137,12,7) : rs_put_i32(s2,o+13,1342637195);
-fn rs_4054_hdr(s:ints,o:int,a:int,is_st:int) -> ints
-  ensures ints_len(result)==ints_len(s)
-  = is_st==0 ? (a==0 ? rs_put_i32(s,o,12618072) : a>=1 && a<=127 ? rs_w2(s,o,1220577624,49283+a*65536) : rs_put_i32(rs_w1b(s,o,1220577624,5),o+5,a)) :
-               (a==0 ? rs_b2(s,o,89,88) : a>=1 && a<=127 ? rs_w2(s,o,-1064740775,12616520+a*16777216) : rs_put_i32(rs_b2(rs_put_i32(s,o,-1064740775),o+4,72,5),o+6,a));
 fn rs_emit_4054(s:ints,p:int,a:int,t:int,is54:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let o=262144+p,off=a==0?(is54==1?2:3):a>=1&&a<=127?7+is54:9+is54,dt=a==0?(is54==1?8:6):a>=1&&a<=127?2:0 in
-    rs_emit_arr_tail(rs_4054_hdr(s,o,a,is54),o+off,t+dt,is54);
+    rs_emit_arr_tail((is54==0 ? (a==0 ? rs_put_i32(s,o,12618072) : a>=1 && a<=127 ? rs_w2(s,o,1220577624,49283+a*65536) : rs_put_i32(rs_w1b(s,o,1220577624,5),o+5,a)) : (a==0 ? rs_b2(s,o,89,88) : a>=1 && a<=127 ? rs_w2(s,o,-1064740775,12616520+a*16777216) : rs_put_i32(rs_b2(rs_put_i32(s,o,-1064740775),o+4,72,5),o+6,a))),o+off,t+dt,is54);
 fn rs_303_tail(s3:ints,o:int,p:int,t:int,k:int,is_t0:int,is_t1:int,stub_save:int,sh:int) -> ints ensures ints_len(result)==ints_len(s3) = (is_t0==1 || is_t1==1) ? ints_set(rs_b1w(s3,o+17,232,(is_t0==1?stub_save+42:stub_save+70)-(p+22)),o+22,80) : sh==1 ? rs_s3(rs_b1w(s3,o+k,232,(stub_save+22)-(p+k+5)),o+k+5,117,t<0?256+t:t,80) : ints_set(rs_put_i32(rs_put_i32(rs_b1w(s3,o+k,232,(stub_save+22)-(p+k+5)),o+k+5,34063),o+k+7,t),o+k+11,80);
 fn rs_emit_303_go(s2:ints,o:int,p:int,x:int,a:int,t:int,is_t0:int,is_t1:int,sp:int,stub_save:int,sh:int) -> ints
   ensures ints_len(result)==ints_len(s2)
@@ -308,10 +304,6 @@ fn rs_write_op_as2(s:ints,i:int,g:ints,op:int,p:int,n:int,sk:int,f814:int) -> in
     op==303 ? rs_emit_303(s,p,rs_get(s,8),rs_get(s,6),rs_get(s,9),rs_get(s,10),rs_tok(g,i,2),rs_get(s,12),rs_f124(rs_rw(s,i))>0?1:0) :
     iterate(rs_fill,n,s,g);
 
-fn rs_write_op_as(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int) -> ints
-  ensures ints_len(result)==ints_len(s)
-  = op>=124&&op<=125 ? rs_1245(s,i,g,op,raw,rs_get(s,5),sk,dr,rs_is_l12(s,g,i,op),rs_p66as(s,i)) :
-    rs_write_op_as2(s,i,g,op,rs_get(s,5),n,sk,rs_f25(raw));
 
 fn rs_emit_4(s:ints,o:int,j:int,jb:int,p814:int,sh:int,jcc:int) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -326,22 +318,18 @@ fn rs_emit_i32e(s:ints,o:int,j:int,jb:int,sh:int) -> ints
   = let s1=rs_put_i32(s,o,-933017512) in
     sh==1 ? rs_w1b(s1,o+4,1976056136,jb) :
             rs_put_i32(rs_w1b(s1,o+4,264780104,133),o+9,j);
-fn rs_write_op_hi2(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int,p:int,o:int,j:int,jb:int,sh:int) -> ints
-  ensures ints_len(result)==ints_len(s)
-  = rs_is_i32e(s,g,i,op)==1 ? rs_emit_i32e(s,o,j,jb,sh) :
-    op==83 && rs_no25(raw)<16777216 ? rs_emit_8183(s,p,-1063514168) :
-    op==126 ? (rs_p66as(s,i)==1 ? rs_dr_set(rs_w1b(s,262144+p,-524203944,2),262144+p,dr,0,5,80) : rs_s3(rs_put_i32(s,262144+p,256399449),262148+p,175,193,80)) :
-    op==167 ? rs_put_i32(s,o,1354795352) :
-    op==172 ? rs_w1b(s,o,-1067235240,80) :
-    rs_write_op_as(s,i,g,op,raw,n,sk,dr);
-
 fn rs_write_op_hi_go(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int,p:int,o:int,j:int,jb:int,f66as:int,sh:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let p814=rs_p814(s,g,i,op),pop=p814==1 ? rs_tok(g,rs_pi(g,i,op),0) : 0,jcc=p814==1 ? (op==13 ? rs_jcc_dir(pop) : rs_jcc_inv(pop)) : 5 in
     f66as==1 && (op==83 || op==126 || op==167) ? s :
     op==4 || (op==13 && p814==1) ? rs_emit_4(s,o,j,jb,p814,sh,jcc) :
     op==5 || op==12 ? rs_emit_5(s,g,i,op,o,j,jb,f66as,sh) :
-    rs_write_op_hi2(s,i,g,op,raw,n,sk,dr,p,o,j,jb,sh);
+    rs_is_i32e(s,g,i,op)==1 ? rs_emit_i32e(s,o,j,jb,sh) :
+    op==83 && rs_no25(raw)<16777216 ? rs_emit_8183(s,p,-1063514168) :
+    op==126 ? (rs_p66as(s,i)==1 ? rs_dr_set(rs_w1b(s,262144+p,-524203944,2),262144+p,dr,0,5,80) : rs_s3(rs_put_i32(s,262144+p,256399449),262148+p,175,193,80)) :
+    op==167 ? rs_put_i32(s,o,1354795352) :
+    op==172 ? rs_w1b(s,o,-1067235240,80) :
+    (op>=124&&op<=125 ? rs_1245(s,i,g,op,raw,rs_get(s,5),sk,dr,rs_is_l12(s,g,i,op),rs_p66as(s,i)) : rs_write_op_as2(s,i,g,op,rs_get(s,5),n,sk,rs_f25(raw)));
 
 fn rs_write_op_hi(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int) -> ints
   ensures ints_len(result)==ints_len(s)

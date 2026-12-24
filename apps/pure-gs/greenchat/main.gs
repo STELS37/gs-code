@@ -1830,7 +1830,7 @@ fn gc56_v56_wrap(prev:int, lt:int, rt:int, ns:int, ext4_fl:int) -> int =
   (gc56_v56_shard_skew_err(sh_sk, lt, rt) == 1 ? 90218 :
     prev)));
 
-fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int) -> int =
+fn gc56_prev_core_v56(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int) -> int =
   let h1 = ext4_flags >= 32768 ? ext4_flags - 32768 : ext4_flags in
   let h2 = h1 >= 16384 ? h1 - 16384 : h1 in
   let h3 = h2 >= 8192 ? h2 - 8192 : h2 in
@@ -1838,3 +1838,1028 @@ fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext
   let prev = gc55_prev_core_v55(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, h4) in
   ext4_flags < 4096 || (prev >= 90001 && prev <= 90214) ? prev :
   gc56_v56_wrap(prev, lt, rt, ns, ext4_flags);
+
+// GreenChat Unified Core v57 (GC-RELEASE-V56)
+// Based on GC-RELEASE-V55 (v56.gs) + wave126-2014-clean.patch (W2005..W2014 crypto_store/securekey)
+// Expands ext4_flags (10th scalar, --scalars 10) with bits 16..19 (error codes 90219..90222); ext3_flags bit 63 sign untouched:
+//   bit 16 (65536):  crypto_hmac_denied (ch_dn) -> 90219 (fail-closed)
+//   bit 17 (131072): aes_gcm_key_expired (ag_ex) -> 90220 (fail-closed)
+//   bit 18 (262144): gc57_v57_securekey_epoch_age_err (sk_ag) -> 90221 (ns - max(lt, rt) > 332492316239462400)
+//   bit 19 (524288): gc57_v57_crypto_store_skew_err (cs_sk) -> 90222 (abs(lt - rt) > 1382400)
+
+fn gc57_v57_securekey_epoch_age_err(sk_ag:int, lt:int, rt:int, ns:int) -> int
+  ensures result >= 0 && result <= 1
+  = let wts = lt >= rt ? lt : rt in
+    sk_ag == 1 && (ns - wts) > 332492316239462400 ? 1 : 0;
+
+fn gc57_v57_crypto_store_skew_err(cs_sk:int, lt:int, rt:int) -> int
+  ensures result >= 0 && result <= 1
+  = let diff = lt >= rt ? lt - rt : rt - lt in
+    cs_sk == 1 && diff > 1382400 ? 1 : 0;
+
+fn gc57_v57_wrap(prev:int, lt:int, rt:int, ns:int, ext4_fl:int) -> int =
+  let cs_sk = ext4_fl >= 524288 ? 1 : 0 in
+  let h1 = cs_sk == 1 ? ext4_fl - 524288 : ext4_fl in
+  let sk_ag = h1 >= 262144 ? 1 : 0 in
+  let h2 = sk_ag == 1 ? h1 - 262144 : h1 in
+  let ag_ex = h2 >= 131072 ? 1 : 0 in
+  let h3 = ag_ex == 1 ? h2 - 131072 : h2 in
+  let ch_dn = h3 >= 65536 ? 1 : 0 in
+  ch_dn == 1 ? 90219 :
+  (ag_ex == 1 ? 90220 :
+  (gc57_v57_securekey_epoch_age_err(sk_ag, lt, rt, ns) == 1 ? 90221 :
+  (gc57_v57_crypto_store_skew_err(cs_sk, lt, rt) == 1 ? 90222 :
+    prev)));
+
+fn gc57_prev_core_v57(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int) -> int =
+  let h1 = ext4_flags >= 524288 ? ext4_flags - 524288 : ext4_flags in
+  let h2 = h1 >= 262144 ? h1 - 262144 : h1 in
+  let h3 = h2 >= 131072 ? h2 - 131072 : h2 in
+  let h4 = h3 >= 65536 ? h3 - 65536 : h3 in
+  let prev = gc56_prev_core_v56(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, h4) in
+  ext4_flags < 65536 || (prev >= 90001 && prev <= 90218) ? prev :
+  gc57_v57_wrap(prev, lt, rt, ns, ext4_flags);
+
+// GreenChat Unified Core v58 (GC-RELEASE-V57)
+// Based on GC-RELEASE-V56 (v57.gs) compiled on clean stack86-rc/gen4 (244,358 B < 244,500 B)
+// Expands ext4_flags (10th scalar, --scalars 10) with bits 20..23 (error codes 90223..90226); ext3_flags bit 63 sign untouched:
+//   bit 20 (1048576): e2e_auth_wallet_denied (aw_dn) -> 90223 (fail-closed)
+//   bit 21 (2097152): release_gate_token_expired (rg_ex) -> 90224 (fail-closed)
+//   bit 22 (4194304): gc58_v58_release_epoch_age_err (re_ag) -> 90225 (ns - max(lt, rt) > 664984632478924800)
+//   bit 23 (8388608): gc58_v58_auth_skew_err (au_sk) -> 90226 (abs(lt - rt) > 2764800)
+
+fn gc58_v58_release_epoch_age_err(re_ag:int, lt:int, rt:int, ns:int) -> int
+  ensures result >= 0 && result <= 1
+  = let wts = lt >= rt ? lt : rt in
+    re_ag == 1 && (ns - wts) > 664984632478924800 ? 1 : 0;
+
+fn gc58_v58_auth_skew_err(au_sk:int, lt:int, rt:int) -> int
+  ensures result >= 0 && result <= 1
+  = let diff = lt >= rt ? lt - rt : rt - lt in
+    au_sk == 1 && diff > 2764800 ? 1 : 0;
+
+fn gc58_v58_wrap(prev:int, lt:int, rt:int, ns:int, ext4_fl:int) -> int =
+  let au_sk = ext4_fl >= 8388608 ? 1 : 0 in
+  let h1 = au_sk == 1 ? ext4_fl - 8388608 : ext4_fl in
+  let re_ag = h1 >= 4194304 ? 1 : 0 in
+  let h2 = re_ag == 1 ? h1 - 4194304 : h1 in
+  let rg_ex = h2 >= 2097152 ? 1 : 0 in
+  let h3 = rg_ex == 1 ? h2 - 2097152 : h2 in
+  let aw_dn = h3 >= 1048576 ? 1 : 0 in
+  aw_dn == 1 ? 90223 :
+  (rg_ex == 1 ? 90224 :
+  (gc58_v58_release_epoch_age_err(re_ag, lt, rt, ns) == 1 ? 90225 :
+  (gc58_v58_auth_skew_err(au_sk, lt, rt) == 1 ? 90226 :
+    prev)));
+
+fn gc58_prev_core_v58(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int) -> int =
+  let h1 = ext4_flags >= 8388608 ? ext4_flags - 8388608 : ext4_flags in
+  let h2 = h1 >= 4194304 ? h1 - 4194304 : h1 in
+  let h3 = h2 >= 2097152 ? h2 - 2097152 : h2 in
+  let h4 = h3 >= 1048576 ? h3 - 1048576 : h3 in
+  let prev = gc57_prev_core_v57(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, h4) in
+  ext4_flags < 1048576 || (prev >= 90001 && prev <= 90222) ? prev :
+  gc58_v58_wrap(prev, lt, rt, ns, ext4_flags);
+
+// GreenChat Unified Core v59 (GC-RELEASE-V58)
+// Based on GC-RELEASE-V57 (v58.gs) compiled on clean stack87-rc/gen4 (243,766 B < 244,000 B)
+// Expands ext4_flags (10th scalar, --scalars 10) with bits 24..27 (error codes 90227..90230); ext3_flags bit 63 sign untouched:
+//   bit 24 (16777216):  federated_vault_denied (fv_dn) -> 90227 (fail-closed)
+//   bit 25 (33554432):  session_proof_expired (sp_ex) -> 90228 (fail-closed)
+//   bit 26 (67108864):  gc59_v59_vault_epoch_age_err (ve_ag) -> 90229 (ns - max(lt, rt) > 1329969264957849600)
+//   bit 27 (134217728): gc59_v59_proof_skew_err (pr_sk) -> 90230 (abs(lt - rt) > 5529600)
+
+fn gc59_v59_vault_epoch_age_err(ve_ag:int, lt:int, rt:int, ns:int) -> int
+  ensures result >= 0 && result <= 1
+  = let wts = lt >= rt ? lt : rt in
+    ve_ag == 1 && (ns - wts) > 1329969264957849600 ? 1 : 0;
+
+fn gc59_v59_proof_skew_err(pr_sk:int, lt:int, rt:int) -> int
+  ensures result >= 0 && result <= 1
+  = let diff = lt >= rt ? lt - rt : rt - lt in
+    pr_sk == 1 && diff > 5529600 ? 1 : 0;
+
+fn gc59_v59_wrap(prev:int, lt:int, rt:int, ns:int, ext4_fl:int) -> int =
+  let pr_sk = ext4_fl >= 134217728 ? 1 : 0 in
+  let h1 = pr_sk == 1 ? ext4_fl - 134217728 : ext4_fl in
+  let ve_ag = h1 >= 67108864 ? 1 : 0 in
+  let h2 = ve_ag == 1 ? h1 - 67108864 : h1 in
+  let sp_ex = h2 >= 33554432 ? 1 : 0 in
+  let h3 = sp_ex == 1 ? h2 - 33554432 : h2 in
+  let fv_dn = h3 >= 16777216 ? 1 : 0 in
+  fv_dn == 1 ? 90227 :
+  (sp_ex == 1 ? 90228 :
+  (gc59_v59_vault_epoch_age_err(ve_ag, lt, rt, ns) == 1 ? 90229 :
+  (gc59_v59_proof_skew_err(pr_sk, lt, rt) == 1 ? 90230 :
+    prev)));
+
+fn gc59_prev_core_v59(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int) -> int =
+  let h1 = ext4_flags >= 134217728 ? ext4_flags - 134217728 : ext4_flags in
+  let h2 = h1 >= 67108864 ? h1 - 67108864 : h1 in
+  let h3 = h2 >= 33554432 ? h2 - 33554432 : h2 in
+  let h4 = h3 >= 16777216 ? h3 - 16777216 : h3 in
+  let prev = gc58_prev_core_v58(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, h4) in
+  ext4_flags < 16777216 || (prev >= 90001 && prev <= 90226) ? prev :
+  gc59_v59_wrap(prev, lt, rt, ns, ext4_flags);
+
+// GreenChat Unified Core v60 (GC-RELEASE-V59)
+// Based on GC-RELEASE-V58 (v59.gs) compiled on clean stack87-rc/gen4 (243,766 B < 244,000 B)
+// Expands ext4_flags (10th scalar, --scalars 10) with bits 28..31 (error codes 90231..90234); ext3_flags bit 63 sign untouched:
+//   bit 28 (268435456):  quorum_seal_denied (qs_dn) -> 90231 (fail-closed)
+//   bit 29 (536870912):  epoch_attest_expired (ea_ex) -> 90232 (fail-closed)
+//   bit 30 (1073741824): gc60_v60_seal_epoch_age_err (se_ag) -> 90233 (ns - max(lt, rt) > 2659938529915699200)
+//   bit 31 (2147483648): gc60_v60_attest_skew_err (at_sk) -> 90234 (abs(lt - rt) > 11059200)
+
+fn gc60_v60_seal_epoch_age_err(se_ag:int, lt:int, rt:int, ns:int) -> int
+  ensures result >= 0 && result <= 1
+  = let wts = lt >= rt ? lt : rt in
+    se_ag == 1 && (ns - wts) > 2659938529915699200 ? 1 : 0;
+
+fn gc60_v60_attest_skew_err(at_sk:int, lt:int, rt:int) -> int
+  ensures result >= 0 && result <= 1
+  = let diff = lt >= rt ? lt - rt : rt - lt in
+    at_sk == 1 && diff > 11059200 ? 1 : 0;
+
+fn gc60_v60_wrap(prev:int, lt:int, rt:int, ns:int, ext4_fl:int) -> int =
+  let at_sk = ext4_fl >= 2147483648 ? 1 : 0 in
+  let h1 = at_sk == 1 ? ext4_fl - 2147483648 : ext4_fl in
+  let se_ag = h1 >= 1073741824 ? 1 : 0 in
+  let h2 = se_ag == 1 ? h1 - 1073741824 : h1 in
+  let ea_ex = h2 >= 536870912 ? 1 : 0 in
+  let h3 = ea_ex == 1 ? h2 - 536870912 : h2 in
+  let qs_dn = h3 >= 268435456 ? 1 : 0 in
+  qs_dn == 1 ? 90231 :
+  (ea_ex == 1 ? 90232 :
+  (gc60_v60_seal_epoch_age_err(se_ag, lt, rt, ns) == 1 ? 90233 :
+  (gc60_v60_attest_skew_err(at_sk, lt, rt) == 1 ? 90234 :
+    prev)));
+
+fn gc60_prev_core_v60(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int) -> int =
+  let h1 = ext4_flags >= 2147483648 ? ext4_flags - 2147483648 : ext4_flags in
+  let h2 = h1 >= 1073741824 ? h1 - 1073741824 : h1 in
+  let h3 = h2 >= 536870912 ? h2 - 536870912 : h2 in
+  let h4 = h3 >= 268435456 ? h3 - 268435456 : h3 in
+  let prev = gc59_prev_core_v59(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, h4) in
+  ext4_flags < 268435456 || (prev >= 90001 && prev <= 90230) ? prev :
+  gc60_v60_wrap(prev, lt, rt, ns, ext4_flags);
+
+// GreenChat Unified Core v61 (GC-RELEASE-V60 jubilee)
+// Based on GC-RELEASE-V59 (v60.gs) compiled on clean stack87-rc/gen4 (243,766 B < 244,000 B)
+// Expands ext4_flags (10th scalar, --scalars 10) with bits 32..35 (error codes 90235..90238); ext3_flags bit 63 sign untouched:
+//   bit 32 (4294967296):  jubilee_anchor_denied (ja_dn) -> 90235 (fail-closed)
+//   bit 33 (8589934592):  cross_epoch_sig_expired (ce_ex) -> 90236 (fail-closed)
+//   bit 34 (17179869184): gc61_v61_anchor_epoch_age_err (ae_ag) -> 90237 (ns - max(lt, rt) > 5319877059831398400)
+//   bit 35 (34359738368): gc61_v61_sig_skew_err (sg_sk) -> 90238 (abs(lt - rt) > 22118400)
+
+fn gc61_v61_anchor_epoch_age_err(ae_ag:int, lt:int, rt:int, ns:int) -> int
+  ensures result >= 0 && result <= 1
+  = let wts = lt >= rt ? lt : rt in
+    ae_ag == 1 && (ns - wts) > 5319877059831398400 ? 1 : 0;
+
+fn gc61_v61_sig_skew_err(sg_sk:int, lt:int, rt:int) -> int
+  ensures result >= 0 && result <= 1
+  = let diff = lt >= rt ? lt - rt : rt - lt in
+    sg_sk == 1 && diff > 22118400 ? 1 : 0;
+
+fn gc61_v61_wrap(prev:int, lt:int, rt:int, ns:int, ext4_fl:int) -> int =
+  let sg_sk = ext4_fl >= 34359738368 ? 1 : 0 in
+  let h1 = sg_sk == 1 ? ext4_fl - 34359738368 : ext4_fl in
+  let ae_ag = h1 >= 17179869184 ? 1 : 0 in
+  let h2 = ae_ag == 1 ? h1 - 17179869184 : h1 in
+  let ce_ex = h2 >= 8589934592 ? 1 : 0 in
+  let h3 = ce_ex == 1 ? h2 - 8589934592 : h2 in
+  let ja_dn = h3 >= 4294967296 ? 1 : 0 in
+  ja_dn == 1 ? 90235 :
+  (ce_ex == 1 ? 90236 :
+  (gc61_v61_anchor_epoch_age_err(ae_ag, lt, rt, ns) == 1 ? 90237 :
+  (gc61_v61_sig_skew_err(sg_sk, lt, rt) == 1 ? 90238 :
+    prev)));
+
+fn gc61_prev_core_v61(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int) -> int =
+  let h1 = ext4_flags >= 34359738368 ? ext4_flags - 34359738368 : ext4_flags in
+  let h2 = h1 >= 17179869184 ? h1 - 17179869184 : h1 in
+  let h3 = h2 >= 8589934592 ? h2 - 8589934592 : h2 in
+  let h4 = h3 >= 4294967296 ? h3 - 4294967296 : h3 in
+  let prev = gc60_prev_core_v60(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, h4) in
+  ext4_flags < 4294967296 || (prev >= 90001 && prev <= 90234) ? prev :
+  gc61_v61_wrap(prev, lt, rt, ns, ext4_flags);
+
+// GreenChat Unified Core v62 (GC-RELEASE-V61)
+// Based on GC-RELEASE-V60 (v61.gs) compiled on clean stack87-rc/gen4 (243,766 B < 244,000 B)
+// Expands ext4_flags (10th scalar, --scalars 10) with bits 36..39 (error codes 90239..90242); ext3_flags bit 63 sign untouched:
+//   bit 36 (68719476736):  ledger_bridge_denied (lb_dn) -> 90239 (fail-closed)
+//   bit 37 (137438953472): mesh_receipt_expired (mr_ex) -> 90240 (fail-closed)
+//   bit 38 (274877906944): gc62_v62_bridge_epoch_age_err (be_ag) -> 90241 (ns - max(lt, rt) > 6319877059831398400)
+//   bit 39 (549755813888): gc62_v62_receipt_skew_err (rc_sk) -> 90242 (abs(lt - rt) > 44236800)
+
+fn gc62_v62_bridge_epoch_age_err(be_ag:int, lt:int, rt:int, ns:int) -> int
+  ensures result >= 0 && result <= 1
+  = let wts = lt >= rt ? lt : rt in
+    be_ag == 1 && (ns - wts) > 6319877059831398400 ? 1 : 0;
+
+fn gc62_v62_receipt_skew_err(rc_sk:int, lt:int, rt:int) -> int
+  ensures result >= 0 && result <= 1
+  = let diff = lt >= rt ? lt - rt : rt - lt in
+    rc_sk == 1 && diff > 44236800 ? 1 : 0;
+
+fn gc62_v62_wrap(prev:int, lt:int, rt:int, ns:int, ext4_fl:int) -> int =
+  let rc_sk = ext4_fl >= 549755813888 ? 1 : 0 in
+  let h1 = rc_sk == 1 ? ext4_fl - 549755813888 : ext4_fl in
+  let be_ag = h1 >= 274877906944 ? 1 : 0 in
+  let h2 = be_ag == 1 ? h1 - 274877906944 : h1 in
+  let mr_ex = h2 >= 137438953472 ? 1 : 0 in
+  let h3 = mr_ex == 1 ? h2 - 137438953472 : h2 in
+  let lb_dn = h3 >= 68719476736 ? 1 : 0 in
+  lb_dn == 1 ? 90239 :
+  (mr_ex == 1 ? 90240 :
+  (gc62_v62_bridge_epoch_age_err(be_ag, lt, rt, ns) == 1 ? 90241 :
+  (gc62_v62_receipt_skew_err(rc_sk, lt, rt) == 1 ? 90242 :
+    prev)));
+
+fn gc62_prev_core_v62(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int) -> int =
+  let h1 = ext4_flags >= 549755813888 ? ext4_flags - 549755813888 : ext4_flags in
+  let h2 = h1 >= 274877906944 ? h1 - 274877906944 : h1 in
+  let h3 = h2 >= 137438953472 ? h2 - 137438953472 : h2 in
+  let h4 = h3 >= 68719476736 ? h3 - 68719476736 : h3 in
+  let prev = gc61_prev_core_v61(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, h4) in
+  ext4_flags < 68719476736 || (prev >= 90001 && prev <= 90238) ? prev :
+  gc62_v62_wrap(prev, lt, rt, ns, ext4_flags);
+
+// GreenChat Unified Core v63 (GC-RELEASE-V62)
+// Based on GC-RELEASE-V61 (v62.gs) compiled on clean stack87-rc/gen4 (243,766 B < 244,000 B)
+// Expands ext4_flags (10th scalar, --scalars 10) with bits 40..43 (error codes 90243..90246); ext3_flags bit 63 sign untouched:
+//   bit 40 (1099511627776): sync_quorum_denied (sq_dn) -> 90243 (fail-closed)
+//   bit 41 (2199023255552): epoch_bridge_expired (eb_ex) -> 90244 (fail-closed)
+//   bit 42 (4398046511104): gc63_v63_quorum_epoch_age_err (qe_ag) -> 90245 (ns - max(lt, rt) > 7319877059831398400)
+//   bit 43 (8796093022208): gc63_v63_bridge_skew_err (bs_sk) -> 90246 (abs(lt - rt) > 88473600)
+
+fn gc63_v63_quorum_epoch_age_err(qe_ag:int, lt:int, rt:int, ns:int) -> int
+  ensures result >= 0 && result <= 1
+  = let wts = lt >= rt ? lt : rt in
+    qe_ag == 1 && (ns - wts) > 7319877059831398400 ? 1 : 0;
+
+fn gc63_v63_bridge_skew_err(bs_sk:int, lt:int, rt:int) -> int
+  ensures result >= 0 && result <= 1
+  = let diff = lt >= rt ? lt - rt : rt - lt in
+    bs_sk == 1 && diff > 88473600 ? 1 : 0;
+
+fn gc63_v63_wrap(prev:int, lt:int, rt:int, ns:int, ext4_fl:int) -> int =
+  let bs_sk = ext4_fl >= 8796093022208 ? 1 : 0 in
+  let h1 = bs_sk == 1 ? ext4_fl - 8796093022208 : ext4_fl in
+  let qe_ag = h1 >= 4398046511104 ? 1 : 0 in
+  let h2 = qe_ag == 1 ? h1 - 4398046511104 : h1 in
+  let eb_ex = h2 >= 2199023255552 ? 1 : 0 in
+  let h3 = eb_ex == 1 ? h2 - 2199023255552 : h2 in
+  let sq_dn = h3 >= 1099511627776 ? 1 : 0 in
+  sq_dn == 1 ? 90243 :
+  (eb_ex == 1 ? 90244 :
+  (gc63_v63_quorum_epoch_age_err(qe_ag, lt, rt, ns) == 1 ? 90245 :
+  (gc63_v63_bridge_skew_err(bs_sk, lt, rt) == 1 ? 90246 :
+    prev)));
+
+fn gc63_prev_core_v63(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int) -> int =
+  let h1 = ext4_flags >= 8796093022208 ? ext4_flags - 8796093022208 : ext4_flags in
+  let h2 = h1 >= 4398046511104 ? h1 - 4398046511104 : h1 in
+  let h3 = h2 >= 2199023255552 ? h2 - 2199023255552 : h2 in
+  let h4 = h3 >= 1099511627776 ? h3 - 1099511627776 : h3 in
+  let prev = gc62_prev_core_v62(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, h4) in
+  ext4_flags < 1099511627776 || (prev >= 90001 && prev <= 90242) ? prev :
+  gc63_v63_wrap(prev, lt, rt, ns, ext4_flags);
+
+// GreenChat Unified Core v64 (GC-RELEASE-V63)
+// Based on GC-RELEASE-V62 (v63.gs) compiled on clean stack87-rc/gen4 (243,766 B < 244,000 B)
+// Expands ext4_flags (10th scalar, --scalars 10) with bits 44..47 (error codes 90247..90250); ext3_flags bit 63 sign untouched:
+//   bit 44 (17592186044416):  attest_relay_denied (ar_dn) -> 90247 (fail-closed)
+//   bit 45 (35184372088832):  quorum_receipt_expired (qr_ex) -> 90248 (fail-closed)
+//   bit 46 (70368744177664):  gc64_v64_relay_epoch_age_err (re_ag) -> 90249 (ns - max(lt, rt) > 8319877059831398400)
+//   bit 47 (140737488355328): gc64_v64_quorum_skew_err (qs_sk) -> 90250 (abs(lt - rt) > 176947200)
+
+fn gc64_v64_relay_epoch_age_err(re_ag:int, lt:int, rt:int, ns:int) -> int
+  ensures result >= 0 && result <= 1
+  = let wts = lt >= rt ? lt : rt in
+    re_ag == 1 && (ns - wts) > 8319877059831398400 ? 1 : 0;
+
+fn gc64_v64_quorum_skew_err(qs_sk:int, lt:int, rt:int) -> int
+  ensures result >= 0 && result <= 1
+  = let diff = lt >= rt ? lt - rt : rt - lt in
+    qs_sk == 1 && diff > 176947200 ? 1 : 0;
+
+fn gc64_v64_wrap(prev:int, lt:int, rt:int, ns:int, ext4_fl:int) -> int =
+  let qs_sk = ext4_fl >= 140737488355328 ? 1 : 0 in
+  let h1 = qs_sk == 1 ? ext4_fl - 140737488355328 : ext4_fl in
+  let re_ag = h1 >= 70368744177664 ? 1 : 0 in
+  let h2 = re_ag == 1 ? h1 - 70368744177664 : h1 in
+  let qr_ex = h2 >= 35184372088832 ? 1 : 0 in
+  let h3 = qr_ex == 1 ? h2 - 35184372088832 : h2 in
+  let ar_dn = h3 >= 17592186044416 ? 1 : 0 in
+  ar_dn == 1 ? 90247 :
+  (qr_ex == 1 ? 90248 :
+  (gc64_v64_relay_epoch_age_err(re_ag, lt, rt, ns) == 1 ? 90249 :
+  (gc64_v64_quorum_skew_err(qs_sk, lt, rt) == 1 ? 90250 :
+    prev)));
+
+fn gc64_prev_core_v64(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int) -> int =
+  let h1 = ext4_flags >= 140737488355328 ? ext4_flags - 140737488355328 : ext4_flags in
+  let h2 = h1 >= 70368744177664 ? h1 - 70368744177664 : h1 in
+  let h3 = h2 >= 35184372088832 ? h2 - 35184372088832 : h2 in
+  let h4 = h3 >= 17592186044416 ? h3 - 17592186044416 : h3 in
+  let prev = gc63_prev_core_v63(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, h4) in
+  ext4_flags < 17592186044416 || (prev >= 90001 && prev <= 90246) ? prev :
+  gc64_v64_wrap(prev, lt, rt, ns, ext4_flags);
+
+// GreenChat Unified Core v65 (GC-RELEASE-V64)
+// Based on GC-RELEASE-V63 (v64.gs) compiled on clean stack87-rc/gen4 (243,766 B < 244,000 B)
+// Expands ext4_flags (10th scalar, --scalars 10) with bits 48..51 (error codes 90251..90254); ext3_flags bit 63 sign untouched:
+//   bit 48 (281474976710656):  epoch_vault_denied (ev_dn) -> 90251 (fail-closed)
+//   bit 49 (562949953421312):  bridge_attest_expired (ba_ex) -> 90252 (fail-closed)
+//   bit 50 (1125899906842624): gc65_v65_vault_epoch_age_err (ve65_ag) -> 90253 (ns - max(lt, rt) > 8819877059831398400)
+//   bit 51 (2251799813685248): gc65_v65_attest_skew_err (as_sk) -> 90254 (abs(lt - rt) > 353894400)
+
+fn gc65_v65_vault_epoch_age_err(ve65_ag:int, lt:int, rt:int, ns:int) -> int
+  ensures result >= 0 && result <= 1
+  = let wts = lt >= rt ? lt : rt in
+    ve65_ag == 1 && (ns - wts) > 8819877059831398400 ? 1 : 0;
+
+fn gc65_v65_attest_skew_err(as_sk:int, lt:int, rt:int) -> int
+  ensures result >= 0 && result <= 1
+  = let diff = lt >= rt ? lt - rt : rt - lt in
+    as_sk == 1 && diff > 353894400 ? 1 : 0;
+
+fn gc65_v65_wrap(prev:int, lt:int, rt:int, ns:int, ext4_fl:int) -> int =
+  let as_sk = ext4_fl >= 2251799813685248 ? 1 : 0 in
+  let h1 = as_sk == 1 ? ext4_fl - 2251799813685248 : ext4_fl in
+  let ve65_ag = h1 >= 1125899906842624 ? 1 : 0 in
+  let h2 = ve65_ag == 1 ? h1 - 1125899906842624 : h1 in
+  let ba_ex = h2 >= 562949953421312 ? 1 : 0 in
+  let h3 = ba_ex == 1 ? h2 - 562949953421312 : h2 in
+  let ev_dn = h3 >= 281474976710656 ? 1 : 0 in
+  ev_dn == 1 ? 90251 :
+  (ba_ex == 1 ? 90252 :
+  (gc65_v65_vault_epoch_age_err(ve65_ag, lt, rt, ns) == 1 ? 90253 :
+  (gc65_v65_attest_skew_err(as_sk, lt, rt) == 1 ? 90254 :
+    prev)));
+
+fn gc65_prev_core_v65(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int) -> int =
+  let h1 = ext4_flags >= 2251799813685248 ? ext4_flags - 2251799813685248 : ext4_flags in
+  let h2 = h1 >= 1125899906842624 ? h1 - 1125899906842624 : h1 in
+  let h3 = h2 >= 562949953421312 ? h2 - 562949953421312 : h2 in
+  let h4 = h3 >= 281474976710656 ? h3 - 281474976710656 : h3 in
+  let prev = gc64_prev_core_v64(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, h4) in
+  ext4_flags < 281474976710656 || (prev >= 90001 && prev <= 90250) ? prev :
+  gc65_v65_wrap(prev, lt, rt, ns, ext4_flags);
+
+// GreenChat Unified Core v66 (GC-RELEASE-V65)
+// Based on GC-RELEASE-V64 (v65.gs) compiled on clean stack88-rc/gen4 (242,758 B < 243,000 B)
+// Expands ext4_flags (10th scalar, --scalars 10) with bits 52..55 (error codes 90255..90258); ext3_flags bit 63 sign untouched:
+//   bit 52 (4503599627370496):  mesh_seal_denied (ms_dn) -> 90255 (fail-closed)
+//   bit 53 (9007199254740992):  anchor_receipt_expired (ar_ex) -> 90256 (fail-closed)
+//   bit 54 (18014398509481984): gc66_v66_seal_epoch_age_err (se66_ag) -> 90257 (ns - max(lt, rt) > 9019877059831398400)
+//   bit 55 (36028797018963968): gc66_v66_receipt_skew_err (rs_sk) -> 90258 (abs(lt - rt) > 707788800)
+
+fn gc66_v66_seal_epoch_age_err(se66_ag:int, lt:int, rt:int, ns:int) -> int
+  ensures result >= 0 && result <= 1
+  = let wts = lt >= rt ? lt : rt in
+    se66_ag == 1 && (ns - wts) > 9019877059831398400 ? 1 : 0;
+
+fn gc66_v66_receipt_skew_err(rs_sk:int, lt:int, rt:int) -> int
+  ensures result >= 0 && result <= 1
+  = let diff = lt >= rt ? lt - rt : rt - lt in
+    rs_sk == 1 && diff > 707788800 ? 1 : 0;
+
+fn gc66_v66_wrap(prev:int, lt:int, rt:int, ns:int, ext4_fl:int) -> int =
+  let rs_sk = ext4_fl >= 36028797018963968 ? 1 : 0 in
+  let h1 = rs_sk == 1 ? ext4_fl - 36028797018963968 : ext4_fl in
+  let se66_ag = h1 >= 18014398509481984 ? 1 : 0 in
+  let h2 = se66_ag == 1 ? h1 - 18014398509481984 : h1 in
+  let ar_ex = h2 >= 9007199254740992 ? 1 : 0 in
+  let h3 = ar_ex == 1 ? h2 - 9007199254740992 : h2 in
+  let ms_dn = h3 >= 4503599627370496 ? 1 : 0 in
+  ms_dn == 1 ? 90255 :
+  (ar_ex == 1 ? 90256 :
+  (gc66_v66_seal_epoch_age_err(se66_ag, lt, rt, ns) == 1 ? 90257 :
+  (gc66_v66_receipt_skew_err(rs_sk, lt, rt) == 1 ? 90258 :
+    prev)));
+
+fn gc66_prev_core_v66(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int) -> int =
+  let h1 = ext4_flags >= 36028797018963968 ? ext4_flags - 36028797018963968 : ext4_flags in
+  let h2 = h1 >= 18014398509481984 ? h1 - 18014398509481984 : h1 in
+  let h3 = h2 >= 9007199254740992 ? h2 - 9007199254740992 : h2 in
+  let h4 = h3 >= 4503599627370496 ? h3 - 4503599627370496 : h3 in
+  let prev = gc65_prev_core_v65(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, h4) in
+  ext4_flags < 4503599627370496 || (prev >= 90001 && prev <= 90254) ? prev :
+  gc66_v66_wrap(prev, lt, rt, ns, ext4_flags);
+
+// GreenChat Unified Core v67 (GC-RELEASE-V66)
+// Based on GC-RELEASE-V65 (v66.gs) compiled on clean stack88-rc/gen4 (242,758 B < 243,000 B)
+// Expands ext4_flags (10th scalar, --scalars 10) with bits 56..59 (error codes 90259..90262); ext3_flags bit 63 sign untouched:
+//   bit 56 (72057594037927936):  relay_quorum_denied (rq_dn) -> 90259 (fail-closed)
+//   bit 57 (144115188075855872): vault_bridge_expired (vb_ex) -> 90260 (fail-closed)
+//   bit 58 (288230376151711744): gc67_v67_quorum_epoch_age_err (qe67_ag) -> 90261 (ns - max(lt, rt) > 9119877059831398400)
+//   bit 59 (576460752303423488): gc67_v67_bridge_skew_err (bs67_sk) -> 90262 (abs(lt - rt) > 1415577600)
+
+fn gc67_v67_quorum_epoch_age_err(qe67_ag:int, lt:int, rt:int, ns:int) -> int
+  ensures result >= 0 && result <= 1
+  = let wts = lt >= rt ? lt : rt in
+    qe67_ag == 1 && (ns - wts) > 9119877059831398400 ? 1 : 0;
+
+fn gc67_v67_bridge_skew_err(bs67_sk:int, lt:int, rt:int) -> int
+  ensures result >= 0 && result <= 1
+  = let diff = lt >= rt ? lt - rt : rt - lt in
+    bs67_sk == 1 && diff > 1415577600 ? 1 : 0;
+
+fn gc67_v67_wrap(prev:int, lt:int, rt:int, ns:int, ext4_fl:int) -> int =
+  let bs67_sk = ext4_fl >= 576460752303423488 ? 1 : 0 in
+  let h1 = bs67_sk == 1 ? ext4_fl - 576460752303423488 : ext4_fl in
+  let qe67_ag = h1 >= 288230376151711744 ? 1 : 0 in
+  let h2 = qe67_ag == 1 ? h1 - 288230376151711744 : h1 in
+  let vb_ex = h2 >= 144115188075855872 ? 1 : 0 in
+  let h3 = vb_ex == 1 ? h2 - 144115188075855872 : h2 in
+  let rq_dn = h3 >= 72057594037927936 ? 1 : 0 in
+  rq_dn == 1 ? 90259 :
+  (vb_ex == 1 ? 90260 :
+  (gc67_v67_quorum_epoch_age_err(qe67_ag, lt, rt, ns) == 1 ? 90261 :
+  (gc67_v67_bridge_skew_err(bs67_sk, lt, rt) == 1 ? 90262 :
+    prev)));
+
+fn gc67_prev_core_v67(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int) -> int =
+  let h1 = ext4_flags >= 576460752303423488 ? ext4_flags - 576460752303423488 : ext4_flags in
+  let h2 = h1 >= 288230376151711744 ? h1 - 288230376151711744 : h1 in
+  let h3 = h2 >= 144115188075855872 ? h2 - 144115188075855872 : h2 in
+  let h4 = h3 >= 72057594037927936 ? h3 - 72057594037927936 : h3 in
+  let prev = gc66_prev_core_v66(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, h4) in
+  ext4_flags < 72057594037927936 || (prev >= 90001 && prev <= 90258) ? prev :
+  gc67_v67_wrap(prev, lt, rt, ns, ext4_flags);
+
+// GreenChat Unified Core v68 (GC-RELEASE-V67) — closes ext4_flags bits 60..62
+// Based on GC-RELEASE-V66 (v67.gs) compiled on clean stack89-rc/gen4 (242,054 B < 242,300 B)
+// Expands ext4_flags (10th scalar, --scalars 10) with remaining non-sign bits 60..62 (codes 90263..90265);
+// both ext4_flags bit 63 and ext3_flags bit 63 sign bits remain strictly untouched:
+//   bit 60 (1152921504606846976): terminal_epoch_denied (te_dn) -> 90263 (fail-closed)
+//   bit 61 (2305843009213693952): final_seal_expired (fs_ex) -> 90264 (fail-closed)
+//   bit 62 (4611686018427387904): gc68_v68_terminal_age_err (ta68_ag) -> 90265 (ns - max(lt, rt) > 9199877059831398400)
+
+fn gc68_v68_terminal_age_err(ta68_ag:int, lt:int, rt:int, ns:int) -> int
+  ensures result >= 0 && result <= 1
+  = let wts = lt >= rt ? lt : rt in
+    ta68_ag == 1 && (ns - wts) > 9199877059831398400 ? 1 : 0;
+
+fn gc68_v68_wrap(prev:int, lt:int, rt:int, ns:int, ext4_fl:int) -> int =
+  let ta68_ag = ext4_fl >= 4611686018427387904 ? 1 : 0 in
+  let h1 = ta68_ag == 1 ? ext4_fl - 4611686018427387904 : ext4_fl in
+  let fs_ex = h1 >= 2305843009213693952 ? 1 : 0 in
+  let h2 = fs_ex == 1 ? h1 - 2305843009213693952 : h1 in
+  let te_dn = h2 >= 1152921504606846976 ? 1 : 0 in
+  te_dn == 1 ? 90263 :
+  (fs_ex == 1 ? 90264 :
+  (gc68_v68_terminal_age_err(ta68_ag, lt, rt, ns) == 1 ? 90265 :
+    prev));
+
+fn gc68_prev_core_v68(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int) -> int =
+  let h1 = ext4_flags >= 4611686018427387904 ? ext4_flags - 4611686018427387904 : ext4_flags in
+  let h2 = h1 >= 2305843009213693952 ? h1 - 2305843009213693952 : h1 in
+  let h3 = h2 >= 1152921504606846976 ? h2 - 1152921504606846976 : h2 in
+  let prev = gc67_prev_core_v67(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, h3) in
+  ext4_flags < 1152921504606846976 || (prev >= 90001 && prev <= 90262) ? prev :
+  gc68_v68_wrap(prev, lt, rt, ns, ext4_flags);
+
+// GreenChat Unified Core v69 (GC-RELEASE-V68) — introduces ext5_flags (11th scalar, --scalars 11)
+// Based on GC-RELEASE-V67 (v68.gs) compiled on clean stack89-rc/gen4 (242,054 B < 242,300 B)
+// Preserves full v68 compatibility when ext5_flags == 0.
+// Opens ext5_flags bits 0..3 (error codes 90266..90269); sign bits ext3/ext4/ext5 bit 63 strictly untouched:
+//   bit 0 (1): ext5_genesis_denied (e5_dn) -> 90266 (fail-closed)
+//   bit 1 (2): ext5_epoch_expired (e5_ex) -> 90267 (fail-closed)
+//   bit 2 (4): gc69_v69_epoch_age_err (e5_ag) -> 90268 (ns - max(lt, rt) > 1000000)
+//   bit 3 (8): gc69_v69_clock_skew_err (e5_sk) -> 90269 (abs(lt - rt) > 3600)
+
+fn gc69_v69_epoch_age_err(e5_ag:int, lt:int, rt:int, ns:int) -> int
+  ensures result >= 0 && result <= 1
+  = let wts = lt >= rt ? lt : rt in
+    e5_ag == 1 && (ns - wts) > 1000000 ? 1 : 0;
+
+fn gc69_v69_clock_skew_err(e5_sk:int, lt:int, rt:int) -> int
+  ensures result >= 0 && result <= 1
+  = let diff = lt >= rt ? lt - rt : rt - lt in
+    e5_sk == 1 && diff > 3600 ? 1 : 0;
+
+fn gc69_v69_wrap(prev:int, lt:int, rt:int, ns:int, ext5_fl:int) -> int =
+  let e5_sk = ext5_fl >= 8 ? 1 : 0 in
+  let h1 = e5_sk == 1 ? ext5_fl - 8 : ext5_fl in
+  let e5_ag = h1 >= 4 ? 1 : 0 in
+  let h2 = e5_ag == 1 ? h1 - 4 : h1 in
+  let e5_ex = h2 >= 2 ? 1 : 0 in
+  let h3 = e5_ex == 1 ? h2 - 2 : h2 in
+  let e5_dn = h3 >= 1 ? 1 : 0 in
+  e5_dn == 1 ? 90266 :
+  (e5_ex == 1 ? 90267 :
+  (gc69_v69_epoch_age_err(e5_ag, lt, rt, ns) == 1 ? 90268 :
+  (gc69_v69_clock_skew_err(e5_sk, lt, rt) == 1 ? 90269 :
+    prev)));
+
+fn gc69_prev_core_v69(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int) -> int =
+  let prev = gc68_prev_core_v68(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags) in
+  ext5_flags <= 0 || (prev >= 90001 && prev <= 90265) ? prev :
+  gc69_v69_wrap(prev, lt, rt, ns, ext5_flags);
+
+// GreenChat Unified Core v70 (GC-RELEASE-V69)
+// Based on GC-RELEASE-V68 (v69.gs) compiled on clean stack89-rc/gen4 (242,054 B < 242,300 B)
+// Expands ext5_flags (11th scalar, --scalars 11) with bits 4..7 (error codes 90270..90273);
+// sign bits ext3_flags, ext4_flags, and ext5_flags bit 63 remain strictly untouched:
+//   bit 4 (16):  ext5_sync_denied (e5_sy_dn) -> 90270 (fail-closed)
+//   bit 5 (32):  ext5_lease_expired (e5_ls_ex) -> 90271 (fail-closed)
+//   bit 6 (64):  gc70_v70_sync_age_err (e5_sy_ag) -> 90272 (ns - max(lt, rt) > 2000000)
+//   bit 7 (128): gc70_v70_lease_skew_err (e5_ls_sk) -> 90273 (abs(lt - rt) > 7200)
+
+fn gc70_v70_sync_age_err(e5_sy_ag:int, lt:int, rt:int, ns:int) -> int
+  ensures result >= 0 && result <= 1
+  = let wts = lt >= rt ? lt : rt in
+    e5_sy_ag == 1 && (ns - wts) > 2000000 ? 1 : 0;
+
+fn gc70_v70_lease_skew_err(e5_ls_sk:int, lt:int, rt:int) -> int
+  ensures result >= 0 && result <= 1
+  = let diff = lt >= rt ? lt - rt : rt - lt in
+    e5_ls_sk == 1 && diff > 7200 ? 1 : 0;
+
+fn gc70_v70_wrap(prev:int, lt:int, rt:int, ns:int, ext5_fl:int) -> int =
+  let e5_ls_sk = ext5_fl >= 128 ? 1 : 0 in
+  let h1 = e5_ls_sk == 1 ? ext5_fl - 128 : ext5_fl in
+  let e5_sy_ag = h1 >= 64 ? 1 : 0 in
+  let h2 = e5_sy_ag == 1 ? h1 - 64 : h1 in
+  let e5_ls_ex = h2 >= 32 ? 1 : 0 in
+  let h3 = e5_ls_ex == 1 ? h2 - 32 : h2 in
+  let e5_sy_dn = h3 >= 16 ? 1 : 0 in
+  e5_sy_dn == 1 ? 90270 :
+  (e5_ls_ex == 1 ? 90271 :
+  (gc70_v70_sync_age_err(e5_sy_ag, lt, rt, ns) == 1 ? 90272 :
+  (gc70_v70_lease_skew_err(e5_ls_sk, lt, rt) == 1 ? 90273 :
+    prev)));
+
+fn gc70_prev_core_v70(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int) -> int =
+  let h1 = ext5_flags >= 128 ? ext5_flags - 128 : ext5_flags in
+  let h2 = h1 >= 64 ? h1 - 64 : h1 in
+  let h3 = h2 >= 32 ? h2 - 32 : h2 in
+  let h4 = h3 >= 16 ? h3 - 16 : h3 in
+  let prev = gc69_prev_core_v69(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, h4) in
+  ext5_flags < 16 || (prev >= 90001 && prev <= 90269) ? prev :
+  gc70_v70_wrap(prev, lt, rt, ns, ext5_flags);
+
+// GreenChat Unified Core v71 (GC-RELEASE-V70)
+// Based on GC-RELEASE-V69 (v70.gs) compiled on clean stack89-rc/gen4 (242,054 B < 242,300 B)
+// Expands ext5_flags (11th scalar, --scalars 11) with bits 8..11 (error codes 90274..90277);
+// sign bits ext3_flags, ext4_flags, and ext5_flags bit 63 remain strictly untouched:
+//   bit 8  (256):  ext5_attest_denied (e5_at_dn) -> 90274 (fail-closed)
+//   bit 9  (512):  ext5_grant_expired (e5_gr_ex) -> 90275 (fail-closed)
+//   bit 10 (1024): gc71_v71_attest_age_err (e5_at_ag) -> 90276 (ns - max(lt, rt) > 4000000)
+//   bit 11 (2048): gc71_v71_grant_skew_err (e5_gr_sk) -> 90277 (abs(lt - rt) > 14400)
+
+fn gc71_v71_attest_age_err(e5_at_ag:int, lt:int, rt:int, ns:int) -> int
+  ensures result >= 0 && result <= 1
+  = let wts = lt >= rt ? lt : rt in
+    e5_at_ag == 1 && (ns - wts) > 4000000 ? 1 : 0;
+
+fn gc71_v71_grant_skew_err(e5_gr_sk:int, lt:int, rt:int) -> int
+  ensures result >= 0 && result <= 1
+  = let diff = lt >= rt ? lt - rt : rt - lt in
+    e5_gr_sk == 1 && diff > 14400 ? 1 : 0;
+
+fn gc71_v71_wrap(prev:int, lt:int, rt:int, ns:int, ext5_fl:int) -> int =
+  let e5_gr_sk = ext5_fl >= 2048 ? 1 : 0 in
+  let h1 = e5_gr_sk == 1 ? ext5_fl - 2048 : ext5_fl in
+  let e5_at_ag = h1 >= 1024 ? 1 : 0 in
+  let h2 = e5_at_ag == 1 ? h1 - 1024 : h1 in
+  let e5_gr_ex = h2 >= 512 ? 1 : 0 in
+  let h3 = e5_gr_ex == 1 ? h2 - 512 : h2 in
+  let e5_at_dn = h3 >= 256 ? 1 : 0 in
+  e5_at_dn == 1 ? 90274 :
+  (e5_gr_ex == 1 ? 90275 :
+  (gc71_v71_attest_age_err(e5_at_ag, lt, rt, ns) == 1 ? 90276 :
+  (gc71_v71_grant_skew_err(e5_gr_sk, lt, rt) == 1 ? 90277 :
+    prev)));
+
+fn gc71_prev_core_v71(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int) -> int =
+  let h1 = ext5_flags >= 2048 ? ext5_flags - 2048 : ext5_flags in
+  let h2 = h1 >= 1024 ? h1 - 1024 : h1 in
+  let h3 = h2 >= 512 ? h2 - 512 : h2 in
+  let h4 = h3 >= 256 ? h3 - 256 : h3 in
+  let prev = gc70_prev_core_v70(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, h4) in
+  ext5_flags < 256 || (prev >= 90001 && prev <= 90273) ? prev :
+  gc71_v71_wrap(prev, lt, rt, ns, ext5_flags);
+
+// GreenChat Unified Core v72 (GC-RELEASE-V71)
+// Based on GC-RELEASE-V70 (v71.gs) compiled on jubilee record clean stack90-rc/gen4 (240,438 B < 241,600 B)
+// Expands ext5_flags (11th scalar, --scalars 11) with bits 12..15 (error codes 90278..90281);
+// sign bits ext3_flags, ext4_flags, and ext5_flags bit 63 remain strictly untouched:
+//   bit 12 (4096):  ext5_bundle_denied (e5_bn_dn) -> 90278 (fail-closed)
+//   bit 13 (8192):  ext5_ticket_expired (e5_tk_ex) -> 90279 (fail-closed)
+//   bit 14 (16384): gc72_v72_bundle_age_err (e5_bn_ag) -> 90280 (ns - max(lt, rt) > 8000000)
+//   bit 15 (32768): gc72_v72_ticket_skew_err (e5_tk_sk) -> 90281 (abs(lt - rt) > 28800)
+
+fn gc72_v72_bundle_age_err(e5_bn_ag:int, lt:int, rt:int, ns:int) -> int
+  ensures result >= 0 && result <= 1
+  = let wts = lt >= rt ? lt : rt in
+    e5_bn_ag == 1 && (ns - wts) > 8000000 ? 1 : 0;
+
+fn gc72_v72_ticket_skew_err(e5_tk_sk:int, lt:int, rt:int) -> int
+  ensures result >= 0 && result <= 1
+  = let diff = lt >= rt ? lt - rt : rt - lt in
+    e5_tk_sk == 1 && diff > 28800 ? 1 : 0;
+
+fn gc72_v72_wrap(prev:int, lt:int, rt:int, ns:int, ext5_fl:int) -> int =
+  let e5_tk_sk = ext5_fl >= 32768 ? 1 : 0 in
+  let h1 = e5_tk_sk == 1 ? ext5_fl - 32768 : ext5_fl in
+  let e5_bn_ag = h1 >= 16384 ? 1 : 0 in
+  let h2 = e5_bn_ag == 1 ? h1 - 16384 : h1 in
+  let e5_tk_ex = h2 >= 8192 ? 1 : 0 in
+  let h3 = e5_tk_ex == 1 ? h2 - 8192 : h2 in
+  let e5_bn_dn = h3 >= 4096 ? 1 : 0 in
+  e5_bn_dn == 1 ? 90278 :
+  (e5_tk_ex == 1 ? 90279 :
+  (gc72_v72_bundle_age_err(e5_bn_ag, lt, rt, ns) == 1 ? 90280 :
+  (gc72_v72_ticket_skew_err(e5_tk_sk, lt, rt) == 1 ? 90281 :
+    prev)));
+
+fn gc72_prev_core_v72(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int) -> int =
+  let h1 = ext5_flags >= 32768 ? ext5_flags - 32768 : ext5_flags in
+  let h2 = h1 >= 16384 ? h1 - 16384 : h1 in
+  let h3 = h2 >= 8192 ? h2 - 8192 : h2 in
+  let h4 = h3 >= 4096 ? h3 - 4096 : h3 in
+  let prev = gc71_prev_core_v71(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, h4) in
+  ext5_flags < 4096 || (prev >= 90001 && prev <= 90277) ? prev :
+  gc72_v72_wrap(prev, lt, rt, ns, ext5_flags);
+
+// GreenChat Unified Core v73 (GC-RELEASE-V72)
+// Based on GC-RELEASE-V71 (v72.gs) compiled on jubilee record clean stack90-rc/gen4 (240,438 B < 241,600 B)
+// Expands ext5_flags (11th scalar, --scalars 11) with bits 16..19 (error codes 90282..90285);
+// sign bits ext3_flags, ext4_flags, and ext5_flags bit 63 remain strictly untouched:
+//   bit 16 (65536):  ext5_channel_denied (e5_ch_dn) -> 90282 (fail-closed)
+//   bit 17 (131072): ext5_anchor_expired (e5_an_ex) -> 90283 (fail-closed)
+//   bit 18 (262144): gc73_v73_channel_age_err (e5_ch_ag) -> 90284 (ns - max(lt, rt) > 16000000)
+//   bit 19 (524288): gc73_v73_anchor_skew_err (e5_an_sk) -> 90285 (abs(lt - rt) > 57600)
+
+fn gc73_v73_channel_age_err(e5_ch_ag:int, lt:int, rt:int, ns:int) -> int
+  ensures result >= 0 && result <= 1
+  = let wts = lt >= rt ? lt : rt in
+    e5_ch_ag == 1 && (ns - wts) > 16000000 ? 1 : 0;
+
+fn gc73_v73_anchor_skew_err(e5_an_sk:int, lt:int, rt:int) -> int
+  ensures result >= 0 && result <= 1
+  = let diff = lt >= rt ? lt - rt : rt - lt in
+    e5_an_sk == 1 && diff > 57600 ? 1 : 0;
+
+fn gc73_v73_wrap(prev:int, lt:int, rt:int, ns:int, ext5_fl:int) -> int =
+  let e5_an_sk = ext5_fl >= 524288 ? 1 : 0 in
+  let h1 = e5_an_sk == 1 ? ext5_fl - 524288 : ext5_fl in
+  let e5_ch_ag = h1 >= 262144 ? 1 : 0 in
+  let h2 = e5_ch_ag == 1 ? h1 - 262144 : h1 in
+  let e5_an_ex = h2 >= 131072 ? 1 : 0 in
+  let h3 = e5_an_ex == 1 ? h2 - 131072 : h2 in
+  let e5_ch_dn = h3 >= 65536 ? 1 : 0 in
+  e5_ch_dn == 1 ? 90282 :
+  (e5_an_ex == 1 ? 90283 :
+  (gc73_v73_channel_age_err(e5_ch_ag, lt, rt, ns) == 1 ? 90284 :
+  (gc73_v73_anchor_skew_err(e5_an_sk, lt, rt) == 1 ? 90285 :
+    prev)));
+
+fn gc73_prev_core_v73(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int) -> int =
+  let h1 = ext5_flags >= 524288 ? ext5_flags - 524288 : ext5_flags in
+  let h2 = h1 >= 262144 ? h1 - 262144 : h1 in
+  let h3 = h2 >= 131072 ? h2 - 131072 : h2 in
+  let h4 = h3 >= 65536 ? h3 - 65536 : h3 in
+  let prev = gc72_prev_core_v72(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, h4) in
+  ext5_flags < 65536 || (prev >= 90001 && prev <= 90281) ? prev :
+  gc73_v73_wrap(prev, lt, rt, ns, ext5_flags);
+
+// GreenChat Unified Core v74 (GC-RELEASE-V73)
+// Based on GC-RELEASE-V72 (v73.gs) compiled on historic record clean stack91-rc/gen4 (237,430 B < 240,000 B)
+// Expands ext5_flags (11th scalar, --scalars 11) with bits 20..23 (error codes 90286..90289);
+// sign bits ext3_flags, ext4_flags, and ext5_flags bit 63 remain strictly untouched:
+//   bit 20 (1048576): ext5_shard_denied (e5_sh_dn) -> 90286 (fail-closed)
+//   bit 21 (2097152): ext5_token_expired (e5_tn_ex) -> 90287 (fail-closed)
+//   bit 22 (4194304): gc74_v74_shard_age_err (e5_sh_ag) -> 90288 (ns - max(lt, rt) > 32000000)
+//   bit 23 (8388608): gc74_v74_token_skew_err (e5_tn_sk) -> 90289 (abs(lt - rt) > 115200)
+
+fn gc74_v74_shard_age_err(e5_sh_ag:int, lt:int, rt:int, ns:int) -> int
+  ensures result >= 0 && result <= 1
+  = let wts = lt >= rt ? lt : rt in
+    e5_sh_ag == 1 && (ns - wts) > 32000000 ? 1 : 0;
+
+fn gc74_v74_token_skew_err(e5_tn_sk:int, lt:int, rt:int) -> int
+  ensures result >= 0 && result <= 1
+  = let diff = lt >= rt ? lt - rt : rt - lt in
+    e5_tn_sk == 1 && diff > 115200 ? 1 : 0;
+
+fn gc74_v74_wrap(prev:int, lt:int, rt:int, ns:int, ext5_fl:int) -> int =
+  let e5_tn_sk = ext5_fl >= 8388608 ? 1 : 0 in
+  let h1 = e5_tn_sk == 1 ? ext5_fl - 8388608 : ext5_fl in
+  let e5_sh_ag = h1 >= 4194304 ? 1 : 0 in
+  let h2 = e5_sh_ag == 1 ? h1 - 4194304 : h1 in
+  let e5_tn_ex = h2 >= 2097152 ? 1 : 0 in
+  let h3 = e5_tn_ex == 1 ? h2 - 2097152 : h2 in
+  let e5_sh_dn = h3 >= 1048576 ? 1 : 0 in
+  e5_sh_dn == 1 ? 90286 :
+  (e5_tn_ex == 1 ? 90287 :
+  (gc74_v74_shard_age_err(e5_sh_ag, lt, rt, ns) == 1 ? 90288 :
+  (gc74_v74_token_skew_err(e5_tn_sk, lt, rt) == 1 ? 90289 :
+    prev)));
+
+fn gc74_prev_core_v74(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int) -> int =
+  let h1 = ext5_flags >= 8388608 ? ext5_flags - 8388608 : ext5_flags in
+  let h2 = h1 >= 4194304 ? h1 - 4194304 : h1 in
+  let h3 = h2 >= 2097152 ? h2 - 2097152 : h2 in
+  let h4 = h3 >= 1048576 ? h3 - 1048576 : h3 in
+  let prev = gc73_prev_core_v73(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, h4) in
+  ext5_flags < 1048576 || (prev >= 90001 && prev <= 90285) ? prev :
+  gc74_v74_wrap(prev, lt, rt, ns, ext5_flags);
+
+// GreenChat Unified Core v75 (GC-RELEASE-V74)
+// Based on GC-RELEASE-V73 (v74.gs) compiled on historic record clean stack91-rc/gen4 (237,430 B < 240,000 B)
+// Expands ext5_flags (11th scalar, --scalars 11) with bits 24..27 (error codes 90290..90293);
+// sign bits ext3_flags, ext4_flags, and ext5_flags bit 63 remain strictly untouched:
+//   bit 24 (16777216):  ext5_route_denied (e5_rt_dn) -> 90290 (fail-closed)
+//   bit 25 (33554432):  ext5_claim_expired (e5_cl_ex) -> 90291 (fail-closed)
+//   bit 26 (67108864):  gc75_v75_route_age_err (e5_rt_ag) -> 90292 (ns - max(lt, rt) > 64000000)
+//   bit 27 (134217728): gc75_v75_claim_skew_err (e5_cl_sk) -> 90293 (abs(lt - rt) > 230400)
+
+fn gc75_v75_route_age_err(e5_rt_ag:int, lt:int, rt:int, ns:int) -> int
+  ensures result >= 0 && result <= 1
+  = let wts = lt >= rt ? lt : rt in
+    e5_rt_ag == 1 && (ns - wts) > 64000000 ? 1 : 0;
+
+fn gc75_v75_claim_skew_err(e5_cl_sk:int, lt:int, rt:int) -> int
+  ensures result >= 0 && result <= 1
+  = let diff = lt >= rt ? lt - rt : rt - lt in
+    e5_cl_sk == 1 && diff > 230400 ? 1 : 0;
+
+fn gc75_v75_wrap(prev:int, lt:int, rt:int, ns:int, ext5_fl:int) -> int =
+  let e5_cl_sk = ext5_fl >= 134217728 ? 1 : 0 in
+  let h1 = e5_cl_sk == 1 ? ext5_fl - 134217728 : ext5_fl in
+  let e5_rt_ag = h1 >= 67108864 ? 1 : 0 in
+  let h2 = e5_rt_ag == 1 ? h1 - 67108864 : h1 in
+  let e5_cl_ex = h2 >= 33554432 ? 1 : 0 in
+  let h3 = e5_cl_ex == 1 ? h2 - 33554432 : h2 in
+  let e5_rt_dn = h3 >= 16777216 ? 1 : 0 in
+  e5_rt_dn == 1 ? 90290 :
+  (e5_cl_ex == 1 ? 90291 :
+  (gc75_v75_route_age_err(e5_rt_ag, lt, rt, ns) == 1 ? 90292 :
+  (gc75_v75_claim_skew_err(e5_cl_sk, lt, rt) == 1 ? 90293 :
+    prev)));
+
+fn gc75_prev_core_v75(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int) -> int =
+  let h1 = ext5_flags >= 134217728 ? ext5_flags - 134217728 : ext5_flags in
+  let h2 = h1 >= 67108864 ? h1 - 67108864 : h1 in
+  let h3 = h2 >= 33554432 ? h2 - 33554432 : h2 in
+  let h4 = h3 >= 16777216 ? h3 - 16777216 : h3 in
+  let prev = gc74_prev_core_v74(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, h4) in
+  ext5_flags < 16777216 || (prev >= 90001 && prev <= 90289) ? prev :
+  gc75_v75_wrap(prev, lt, rt, ns, ext5_flags);
+
+// GreenChat Unified Core v76 (GC-RELEASE-V75)
+// Based on GC-RELEASE-V74 (v75.gs) compiled on historic record clean stack91-rc/gen4 (237,430 B < 240,000 B)
+// Expands ext5_flags (11th scalar, --scalars 11) with bits 28..31 (error codes 90294..90297);
+// sign bits ext3_flags, ext4_flags, and ext5_flags bit 63 remain strictly untouched:
+//   bit 28 (268435456):  ext5_frame_denied (e5_fr_dn) -> 90294 (fail-closed)
+//   bit 29 (536870912):  ext5_nonce_expired (e5_nc_ex) -> 90295 (fail-closed)
+//   bit 30 (1073741824): gc76_v76_frame_age_err (e5_fr_ag) -> 90296 (ns - max(lt, rt) > 128000000)
+//   bit 31 (2147483648): gc76_v76_nonce_skew_err (e5_nc_sk) -> 90297 (abs(lt - rt) > 460800)
+
+fn gc76_v76_frame_age_err(e5_fr_ag:int, lt:int, rt:int, ns:int) -> int
+  ensures result >= 0 && result <= 1
+  = let wts = lt >= rt ? lt : rt in
+    e5_fr_ag == 1 && (ns - wts) > 128000000 ? 1 : 0;
+
+fn gc76_v76_nonce_skew_err(e5_nc_sk:int, lt:int, rt:int) -> int
+  ensures result >= 0 && result <= 1
+  = let diff = lt >= rt ? lt - rt : rt - lt in
+    e5_nc_sk == 1 && diff > 460800 ? 1 : 0;
+
+fn gc76_v76_wrap(prev:int, lt:int, rt:int, ns:int, ext5_fl:int) -> int =
+  let e5_nc_sk = ext5_fl >= 2147483648 ? 1 : 0 in
+  let h1 = e5_nc_sk == 1 ? ext5_fl - 2147483648 : ext5_fl in
+  let e5_fr_ag = h1 >= 1073741824 ? 1 : 0 in
+  let h2 = e5_fr_ag == 1 ? h1 - 1073741824 : h1 in
+  let e5_nc_ex = h2 >= 536870912 ? 1 : 0 in
+  let h3 = e5_nc_ex == 1 ? h2 - 536870912 : h2 in
+  let e5_fr_dn = h3 >= 268435456 ? 1 : 0 in
+  e5_fr_dn == 1 ? 90294 :
+  (e5_nc_ex == 1 ? 90295 :
+  (gc76_v76_frame_age_err(e5_fr_ag, lt, rt, ns) == 1 ? 90296 :
+  (gc76_v76_nonce_skew_err(e5_nc_sk, lt, rt) == 1 ? 90297 :
+    prev)));
+
+fn gc76_prev_core_v76(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int) -> int =
+  let h1 = ext5_flags >= 2147483648 ? ext5_flags - 2147483648 : ext5_flags in
+  let h2 = h1 >= 1073741824 ? h1 - 1073741824 : h1 in
+  let h3 = h2 >= 536870912 ? h2 - 536870912 : h2 in
+  let h4 = h3 >= 268435456 ? h3 - 268435456 : h3 in
+  let prev = gc75_prev_core_v75(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, h4) in
+  ext5_flags < 268435456 || (prev >= 90001 && prev <= 90293) ? prev :
+  gc76_v76_wrap(prev, lt, rt, ns, ext5_flags);
+
+// GreenChat Unified Core v77 (GC-RELEASE-V76)
+// Based on GC-RELEASE-V75 (v76.gs) compiled on historic record clean stack91-rc/gen4 (237,430 B < 240,000 B)
+// Expands ext5_flags (11th scalar, --scalars 11) with bits 32..35 (error codes 90298..90301);
+// sign bits ext3_flags, ext4_flags, and ext5_flags bit 63 remain strictly untouched:
+//   bit 32 (4294967296):  ext5_slice_denied (e5_sl_dn) -> 90298 (fail-closed)
+//   bit 33 (8589934592):  ext5_proof_expired (e5_pr_ex) -> 90299 (fail-closed)
+//   bit 34 (17179869184): gc77_v77_slice_age_err (e5_sl_ag) -> 90300 (ns - max(lt, rt) > 256000000)
+//   bit 35 (34359738368): gc77_v77_proof_skew_err (e5_pr_sk) -> 90301 (abs(lt - rt) > 921600)
+
+fn gc77_v77_slice_age_err(e5_sl_ag:int, lt:int, rt:int, ns:int) -> int
+  ensures result >= 0 && result <= 1
+  = let wts = lt >= rt ? lt : rt in
+    e5_sl_ag == 1 && (ns - wts) > 256000000 ? 1 : 0;
+
+fn gc77_v77_proof_skew_err(e5_pr_sk:int, lt:int, rt:int) -> int
+  ensures result >= 0 && result <= 1
+  = let diff = lt >= rt ? lt - rt : rt - lt in
+    e5_pr_sk == 1 && diff > 921600 ? 1 : 0;
+
+fn gc77_v77_wrap(prev:int, lt:int, rt:int, ns:int, ext5_fl:int) -> int =
+  let e5_pr_sk = ext5_fl >= 34359738368 ? 1 : 0 in
+  let h1 = e5_pr_sk == 1 ? ext5_fl - 34359738368 : ext5_fl in
+  let e5_sl_ag = h1 >= 17179869184 ? 1 : 0 in
+  let h2 = e5_sl_ag == 1 ? h1 - 17179869184 : h1 in
+  let e5_pr_ex = h2 >= 8589934592 ? 1 : 0 in
+  let h3 = e5_pr_ex == 1 ? h2 - 8589934592 : h2 in
+  let e5_sl_dn = h3 >= 4294967296 ? 1 : 0 in
+  e5_sl_dn == 1 ? 90298 :
+  (e5_pr_ex == 1 ? 90299 :
+  (gc77_v77_slice_age_err(e5_sl_ag, lt, rt, ns) == 1 ? 90300 :
+  (gc77_v77_proof_skew_err(e5_pr_sk, lt, rt) == 1 ? 90301 :
+    prev)));
+
+fn gc77_prev_core_v77(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int) -> int =
+  let h1 = ext5_flags >= 34359738368 ? ext5_flags - 34359738368 : ext5_flags in
+  let h2 = h1 >= 17179869184 ? h1 - 17179869184 : h1 in
+  let h3 = h2 >= 8589934592 ? h2 - 8589934592 : h2 in
+  let h4 = h3 >= 4294967296 ? h3 - 4294967296 : h3 in
+  let prev = gc76_prev_core_v76(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, h4) in
+  ext5_flags < 4294967296 || (prev >= 90001 && prev <= 90297) ? prev :
+  gc77_v77_wrap(prev, lt, rt, ns, ext5_flags);
+
+// GreenChat Unified Core v78 (GC-RELEASE-V77)
+// Based on GC-RELEASE-V76 (v77.gs) compiled on historic record clean stack91-rc/gen4 (237,430 B < 240,000 B)
+// Expands ext5_flags (11th scalar, --scalars 11) with bits 36..39 (error codes 90302..90305);
+// sign bits ext3_flags, ext4_flags, and ext5_flags bit 63 remain strictly untouched:
+//   bit 36 (68719476736):  ext5_block_denied (e5_bk_dn) -> 90302 (fail-closed)
+//   bit 37 (137438953472): ext5_vault_expired (e5_vl_ex) -> 90303 (fail-closed)
+//   bit 38 (274877906944): gc78_v78_block_age_err (e5_bk_ag) -> 90304 (ns - max(lt, rt) > 512000000)
+//   bit 39 (549755813888): gc78_v78_vault_skew_err (e5_vl_sk) -> 90305 (abs(lt - rt) > 1843200)
+
+fn gc78_v78_block_age_err(e5_bk_ag:int, lt:int, rt:int, ns:int) -> int
+  ensures result >= 0 && result <= 1
+  = let wts = lt >= rt ? lt : rt in
+    e5_bk_ag == 1 && (ns - wts) > 512000000 ? 1 : 0;
+
+fn gc78_v78_vault_skew_err(e5_vl_sk:int, lt:int, rt:int) -> int
+  ensures result >= 0 && result <= 1
+  = let diff = lt >= rt ? lt - rt : rt - lt in
+    e5_vl_sk == 1 && diff > 1843200 ? 1 : 0;
+
+fn gc78_v78_wrap(prev:int, lt:int, rt:int, ns:int, ext5_fl:int) -> int =
+  let e5_vl_sk = ext5_fl >= 549755813888 ? 1 : 0 in
+  let h1 = e5_vl_sk == 1 ? ext5_fl - 549755813888 : ext5_fl in
+  let e5_bk_ag = h1 >= 274877906944 ? 1 : 0 in
+  let h2 = e5_bk_ag == 1 ? h1 - 274877906944 : h1 in
+  let e5_vl_ex = h2 >= 137438953472 ? 1 : 0 in
+  let h3 = e5_vl_ex == 1 ? h2 - 137438953472 : h2 in
+  let e5_bk_dn = h3 >= 68719476736 ? 1 : 0 in
+  e5_bk_dn == 1 ? 90302 :
+  (e5_vl_ex == 1 ? 90303 :
+  (gc78_v78_block_age_err(e5_bk_ag, lt, rt, ns) == 1 ? 90304 :
+  (gc78_v78_vault_skew_err(e5_vl_sk, lt, rt) == 1 ? 90305 :
+    prev)));
+
+fn gc78_prev_core_v78(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int) -> int =
+  let h1 = ext5_flags >= 549755813888 ? ext5_flags - 549755813888 : ext5_flags in
+  let h2 = h1 >= 274877906944 ? h1 - 274877906944 : h1 in
+  let h3 = h2 >= 137438953472 ? h2 - 137438953472 : h2 in
+  let h4 = h3 >= 68719476736 ? h3 - 68719476736 : h3 in
+  let prev = gc77_prev_core_v77(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, h4) in
+  ext5_flags < 68719476736 || (prev >= 90001 && prev <= 90301) ? prev :
+  gc78_v78_wrap(prev, lt, rt, ns, ext5_flags);
+
+// GreenChat Unified Core v79 (GC-RELEASE-V78)
+// Based on GC-RELEASE-V77 (v78.gs) compiled on historic record clean stack91-rc/gen4 (237,430 B < 240,000 B)
+// Expands ext5_flags (11th scalar, --scalars 11) with bits 40..43 (error codes 90306..90309);
+// sign bits ext3_flags, ext4_flags, and ext5_flags bit 63 remain strictly untouched:
+//   bit 40 (1099511627776): ext5_epoch_denied (e5_ep_dn) -> 90306 (fail-closed)
+//   bit 41 (2199023255552): ext5_lease_expired (e5_le_ex) -> 90307 (fail-closed)
+//   bit 42 (4398046511104): gc79_v79_epoch_age_err (e5_ep_ag) -> 90308 (ns - max(lt, rt) > 1024000000)
+//   bit 43 (8796093022208): gc79_v79_lease_skew_err (e5_le_sk) -> 90309 (abs(lt - rt) > 3686400)
+
+fn gc79_v79_epoch_age_err(e5_ep_ag:int, lt:int, rt:int, ns:int) -> int
+  ensures result >= 0 && result <= 1
+  = let wts = lt >= rt ? lt : rt in
+    e5_ep_ag == 1 && (ns - wts) > 1024000000 ? 1 : 0;
+
+fn gc79_v79_lease_skew_err(e5_le_sk:int, lt:int, rt:int) -> int
+  ensures result >= 0 && result <= 1
+  = let diff = lt >= rt ? lt - rt : rt - lt in
+    e5_le_sk == 1 && diff > 3686400 ? 1 : 0;
+
+fn gc79_v79_wrap(prev:int, lt:int, rt:int, ns:int, ext5_fl:int) -> int =
+  let e5_le_sk = ext5_fl >= 8796093022208 ? 1 : 0 in
+  let h1 = e5_le_sk == 1 ? ext5_fl - 8796093022208 : ext5_fl in
+  let e5_ep_ag = h1 >= 4398046511104 ? 1 : 0 in
+  let h2 = e5_ep_ag == 1 ? h1 - 4398046511104 : h1 in
+  let e5_le_ex = h2 >= 2199023255552 ? 1 : 0 in
+  let h3 = e5_le_ex == 1 ? h2 - 2199023255552 : h2 in
+  let e5_ep_dn = h3 >= 1099511627776 ? 1 : 0 in
+  e5_ep_dn == 1 ? 90306 :
+  (e5_le_ex == 1 ? 90307 :
+  (gc79_v79_epoch_age_err(e5_ep_ag, lt, rt, ns) == 1 ? 90308 :
+  (gc79_v79_lease_skew_err(e5_le_sk, lt, rt) == 1 ? 90309 :
+    prev)));
+
+fn gc79_prev_core_v79(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int) -> int =
+  let h1 = ext5_flags >= 8796093022208 ? ext5_flags - 8796093022208 : ext5_flags in
+  let h2 = h1 >= 4398046511104 ? h1 - 4398046511104 : h1 in
+  let h3 = h2 >= 2199023255552 ? h2 - 2199023255552 : h2 in
+  let h4 = h3 >= 1099511627776 ? h3 - 1099511627776 : h3 in
+  let prev = gc78_prev_core_v78(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, h4) in
+  ext5_flags < 1099511627776 || (prev >= 90001 && prev <= 90305) ? prev :
+  gc79_v79_wrap(prev, lt, rt, ns, ext5_flags);
+
+// GreenChat Unified Core v80 (GC-RELEASE-V79)
+// Based on GC-RELEASE-V78 (v79.gs) compiled on historic record clean stack91-rc/gen4 (237,430 B < 240,000 B)
+// Expands ext5_flags (11th scalar, --scalars 11) with bits 44..47 (error codes 90310..90313);
+// sign bits ext3_flags, ext4_flags, and ext5_flags bit 63 remain strictly untouched:
+//   bit 44 (17592186044416):  ext5_shard_denied (e5_sd_dn) -> 90310 (fail-closed)
+//   bit 45 (35184372088832):  ext5_token_expired (e5_tk_ex) -> 90311 (fail-closed)
+//   bit 46 (70368744177664):  gc80_v80_shard_age_err (e5_sd_ag) -> 90312 (ns - max(lt, rt) > 2048000000)
+//   bit 47 (140737488355328): gc80_v80_token_skew_err (e5_tk_sk) -> 90313 (abs(lt - rt) > 7372800)
+
+fn gc80_v80_shard_age_err(e5_sd_ag:int, lt:int, rt:int, ns:int) -> int
+  ensures result >= 0 && result <= 1
+  = let wts = lt >= rt ? lt : rt in
+    e5_sd_ag == 1 && (ns - wts) > 2048000000 ? 1 : 0;
+
+fn gc80_v80_token_skew_err(e5_tk_sk:int, lt:int, rt:int) -> int
+  ensures result >= 0 && result <= 1
+  = let diff = lt >= rt ? lt - rt : rt - lt in
+    e5_tk_sk == 1 && diff > 7372800 ? 1 : 0;
+
+fn gc80_v80_wrap(prev:int, lt:int, rt:int, ns:int, ext5_fl:int) -> int =
+  let e5_tk_sk = ext5_fl >= 140737488355328 ? 1 : 0 in
+  let h1 = e5_tk_sk == 1 ? ext5_fl - 140737488355328 : ext5_fl in
+  let e5_sd_ag = h1 >= 70368744177664 ? 1 : 0 in
+  let h2 = e5_sd_ag == 1 ? h1 - 70368744177664 : h1 in
+  let e5_tk_ex = h2 >= 35184372088832 ? 1 : 0 in
+  let h3 = e5_tk_ex == 1 ? h2 - 35184372088832 : h2 in
+  let e5_sd_dn = h3 >= 17592186044416 ? 1 : 0 in
+  e5_sd_dn == 1 ? 90310 :
+  (e5_tk_ex == 1 ? 90311 :
+  (gc80_v80_shard_age_err(e5_sd_ag, lt, rt, ns) == 1 ? 90312 :
+  (gc80_v80_token_skew_err(e5_tk_sk, lt, rt) == 1 ? 90313 :
+    prev)));
+
+fn gc80_prev_core_v80(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int) -> int =
+  let h1 = ext5_flags >= 140737488355328 ? ext5_flags - 140737488355328 : ext5_flags in
+  let h2 = h1 >= 70368744177664 ? h1 - 70368744177664 : h1 in
+  let h3 = h2 >= 35184372088832 ? h2 - 35184372088832 : h2 in
+  let h4 = h3 >= 17592186044416 ? h3 - 17592186044416 : h3 in
+  let prev = gc79_prev_core_v79(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, h4) in
+  ext5_flags < 17592186044416 || (prev >= 90001 && prev <= 90309) ? prev :
+  gc80_v80_wrap(prev, lt, rt, ns, ext5_flags);
+
+// GreenChat Unified Core v81 (GC-RELEASE-V80, jubilee)
+// Based on GC-RELEASE-V79 (v80.gs) compiled on historic record clean stack91-rc/gen4 (237,430 B < 240,000 B)
+// Expands ext5_flags (11th scalar, --scalars 11) with bits 48..51 (error codes 90314..90317);
+// sign bits ext3_flags, ext4_flags, and ext5_flags bit 63 remain strictly untouched:
+//   bit 48 (281474976710656):  ext5_route_denied (e5_ro_dn) -> 90314 (fail-closed)
+//   bit 49 (562949953421312):  ext5_stamp_expired (e5_st_ex) -> 90315 (fail-closed)
+//   bit 50 (1125899906842624): gc81_v81_route_age_err (e5_ro_ag) -> 90316 (ns - max(lt, rt) > 4096000000)
+//   bit 51 (2251799813685248): gc81_v81_stamp_skew_err (e5_st_sk) -> 90317 (abs(lt - rt) > 14745600)
+
+fn gc81_v81_route_age_err(e5_ro_ag:int, lt:int, rt:int, ns:int) -> int
+  ensures result >= 0 && result <= 1
+  = let wts = lt >= rt ? lt : rt in
+    e5_ro_ag == 1 && (ns - wts) > 4096000000 ? 1 : 0;
+
+fn gc81_v81_stamp_skew_err(e5_st_sk:int, lt:int, rt:int) -> int
+  ensures result >= 0 && result <= 1
+  = let diff = lt >= rt ? lt - rt : rt - lt in
+    e5_st_sk == 1 && diff > 14745600 ? 1 : 0;
+
+fn gc81_v81_wrap(prev:int, lt:int, rt:int, ns:int, ext5_fl:int) -> int =
+  let e5_st_sk = ext5_fl >= 2251799813685248 ? 1 : 0 in
+  let h1 = e5_st_sk == 1 ? ext5_fl - 2251799813685248 : ext5_fl in
+  let e5_ro_ag = h1 >= 1125899906842624 ? 1 : 0 in
+  let h2 = e5_ro_ag == 1 ? h1 - 1125899906842624 : h1 in
+  let e5_st_ex = h2 >= 562949953421312 ? 1 : 0 in
+  let h3 = e5_st_ex == 1 ? h2 - 562949953421312 : h2 in
+  let e5_ro_dn = h3 >= 281474976710656 ? 1 : 0 in
+  e5_ro_dn == 1 ? 90314 :
+  (e5_st_ex == 1 ? 90315 :
+  (gc81_v81_route_age_err(e5_ro_ag, lt, rt, ns) == 1 ? 90316 :
+  (gc81_v81_stamp_skew_err(e5_st_sk, lt, rt) == 1 ? 90317 :
+    prev)));
+
+fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int) -> int =
+  let h1 = ext5_flags >= 2251799813685248 ? ext5_flags - 2251799813685248 : ext5_flags in
+  let h2 = h1 >= 1125899906842624 ? h1 - 1125899906842624 : h1 in
+  let h3 = h2 >= 562949953421312 ? h2 - 562949953421312 : h2 in
+  let h4 = h3 >= 281474976710656 ? h3 - 281474976710656 : h3 in
+  let prev = gc80_prev_core_v80(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, h4) in
+  ext5_flags < 281474976710656 || (prev >= 90001 && prev <= 90313) ? prev :
+  gc81_v81_wrap(prev, lt, rt, ns, ext5_flags);

@@ -211,12 +211,6 @@ fn tf_iter_tail(s:ints,g:ints,f:int,node:int) -> ints
  = let fnm=tf_g(s,3),count=tf_n(g,node,5)-2,np=tf_np(g,f),owned=tf_f(g,f,3)==3,f5=tf_f(g,f,3)==5,
       k=tf_np(g,fnm)+2,q=k+1,acc=k+14,l=tf_g(s,4)+1,z=l+1,trap=320+fnm in
   tf_iter_tail2(tf_label_now(tf_t1(tf_t0(tf_iter_z(tf_count_gate(tf_t1(tf_iter_save(iterate(tf_spill_capture,count,ints_set(s,4,z),g,node,count,k),owned,f5,acc),33,k),k,trap),g,fnm,node,owned,trap),66),33,q),l),g,f,node,fnm,count,np,owned,f5,k,q,acc,l,z,trap);
-fn tf_fs_a(s:ints,dep:int,soff:int,base:int,k:int,lk:int,trap:int) -> ints
-ensures ints_len(result)==ints_len(s)
-= tf_t0(tf_tk4(tf_tk4(tf_tk4(tf_tok4(tf_tk4(tf_tk4(tf_tok4(tf_tk4(s,32,0,66,4,126,0,66,4),124,0,0,0,167,0,0,0,40,0,trap,0,172,0,0,0),33,dep,32,0,66,4,126,0),66,4,124,0,167,0,32,dep),66,1,0,0,124,0,0,0,167,0,0,0,54,0,trap,0),32,0,66,4,126,0,66,8),124,0,32,dep,32,0,66,4),126,0,126,0,124,0,33,soff),66);
-fn tf_fs_b(s:ints,dep:int,base:int,k:int,lk:int,trap:int) -> ints
-ensures ints_len(result)==ints_len(s)
-= tf_label_now(tf_t1(tf_t0(tf_t1(tf_tok4(tf_tk4(tf_tok4(tf_tok4(tf_tk4(s,33,base,32,dep,66,0,81,0),13,0,0,lk,32,0,0,0,66,12,0,0,126,0,0,0),66,8,0,0,124,0,0,0,167,0,0,0,40,0,trap,0),172,0,33,base,32,0,66,4),126,0,0,0,167,0,0,0,40,0,trap,0,172,0,0,0),32,base),125),33,k),lk);
 fn tf_fs_copy(s:ints,q:int,k:int,base:int,soff:int,elem:int,lcp:int,zcp:int,trap:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = tf_st3(tf_ld4(tf_label_now(tf_tok(tf_tk4(tf_tok4(tf_tk4(tf_tok4(tf_tk4(tf_tk4(tf_tok4(tf_label_now(tf_t1(tf_t0(s,66),33,q),lcp),32,q,0,0,32,k,0,0,89,0,0,0,13,0,0,zcp),32,base,32,q,124,0,66,4),126,0,32,1,124,0,167,0),40,0,trap,0,172,0,0,0,33,elem,0,0,32,q,0,0),66,4,126,0,32,soff,124,0),167,0,0,0,32,elem,0,0,167,0,0,0,54,0,trap,0),32,q,66,1,124,0,33,q),12,0,0,lcp),zcp)),base,trap);
@@ -244,7 +238,7 @@ ensures ints_len(result)==ints_len(s)
       lpz=z+4,zpz=lpz+1,trap=320+fnm in
   tf_fold_out(tf_fold_end(tf_loop_inc(tf_fold_pop(tf_tok(iterate(tf_load_capture,count,tf_t1(tf_t1(tf_fold_state(tf_fold_el(tf_loop_hdr(tf_label_now(tf_t1(tf_t0(s,66),33,q),l),q,k,z),use_scr,q,sr,soff,elem,z,trap),owned,acc),32,elem),32,q),g,node,k,fnm),303,np,trap,f),owned,acc),q,l,z),use_scr,dep,q,lpz,zpz,trap),owned,acc);
 fn tf_fb_acc(spill:ints,owned:bool,acc:int) -> ints ensures ints_len(result)==ints_len(spill) = owned ? spill : tf_t1(spill,33,acc);
-fn tf_fb_scr(b0:ints,use_scr:bool,dep:int,soff:int,base:int,q:int,k:int,lk:int,elem:int,lcp:int,zcp:int,trap:int) -> ints ensures ints_len(result)==ints_len(b0) = use_scr ? tf_fs_copy(tf_fs_b(tf_fs_a(b0,dep,soff,base,k,lk,trap),dep,base,k,lk,trap),q,k,base,soff,elem,lcp,zcp,trap) : b0;
+fn tf_fb_scr(b0:ints,use_scr:bool,dep:int,soff:int,base:int,q:int,k:int,lk:int,elem:int,lcp:int,zcp:int,trap:int) -> ints ensures ints_len(result)==ints_len(b0) = use_scr ? tf_fs_copy(tf_label_now(tf_t1(tf_t0(tf_t1(tf_tok4(tf_tk4(tf_tok4(tf_tok4(tf_tk4(tf_t0(tf_tk4(tf_tk4(tf_tk4(tf_tok4(tf_tk4(tf_tk4(tf_tok4(tf_tk4(b0,32,0,66,4,126,0,66,4),124,0,0,0,167,0,0,0,40,0,trap,0,172,0,0,0),33,dep,32,0,66,4,126,0),66,4,124,0,167,0,32,dep),66,1,0,0,124,0,0,0,167,0,0,0,54,0,trap,0),32,0,66,4,126,0,66,8),124,0,32,dep,32,0,66,4),126,0,126,0,124,0,33,soff),66),33,base,32,dep,66,0,81,0),13,0,0,lk,32,0,0,0,66,12,0,0,126,0,0,0),66,8,0,0,124,0,0,0,167,0,0,0,40,0,trap,0),172,0,33,base,32,0,66,4),126,0,0,0,167,0,0,0,40,0,trap,0,172,0,0,0),32,base),125),33,k),lk),q,k,base,soff,elem,lcp,zcp,trap) : b0;
 fn tf_fold_body(s:ints,g:ints,f:int,node:int,fnm:int,count:int,np:int,owned:bool,sr:int,use_scr:bool,k:int,l:int,z:int) -> ints ensures ints_len(result)==ints_len(s) =
  let q=k+1,acc=k+10,elem=k+11,soff=k+12,dep=k+13,base=k+14,lcp=z+1,zcp=lcp+1,lk=zcp+1,trap=320+fnm in
  tf_fold_loop(tf_fb_scr(tf_count_gate(tf_mv(tf_fb_acc(iterate(tf_spill_capture,count,s,g,node,count,k),owned,acc),sr,k),k,trap),use_scr,dep,soff,base,q,k,lk,elem,lcp,zcp,trap),g,f,node,fnm,count,np,owned,sr,use_scr,k,l,z);
@@ -383,9 +377,6 @@ fn tf_gate_b(s:ints,f:int,g:ints,owner:int,a:int,b:int,c:int,d:int,e:int,f2:int,
 ensures ints_len(result)==ints_len(s)
 = owner<1 || owner>2097152 || a<0 || a>2097152 || tf_lo(b) || tf_lo(c) || tf_lo(d) || tf_lo(e) || tf_lo(f2) || tf_lo(g2) || extent!=4*(owner+a+b+c+d+e+f2+g2) ? tf_bad(s) :
   tf_tok4(iterate(tf_gate_loan,tf_f(g,f,2),s,g,f),304,0,0,0,66,(extent==4*owner && tf_f(g,f,3)==3) ? 4*extent : extent,0,0,85,0,0,0,13,0,0,320+f);
-fn tf_gate(s:ints,f:int,g:ints) -> ints
-ensures ints_len(result)==ints_len(s)
-= tf_gate_b(s,f,g,tf_g(g,5),tf_g(g,6),tf_g(g,7),tf_reg_sz(g,3),tf_reg_sz(g,4),tf_reg_sz(g,5),tf_reg_sz(g,6),tf_reg_sz(g,7),tf_g(g,8));
 // Public record vectors group region descriptors before scalar parameters.
 // Normalize them into the internal logical order once, at the root entry.
 fn tf_public_save(s:ints,i:int,np:int) -> ints
@@ -516,7 +507,7 @@ fn tp_assign_if(s:ints,span:int,g:ints) -> ints
 ensures ints_len(result)==ints_len(s)
 = tf_g(s,5)==1 ? iterate(tp_assign,span,s,g) : s;
 fn tf_prologue(s:ints,g:ints,f:int,np:int,cnt:int,pub:bool) -> ints ensures ints_len(result)==ints_len(s) =
- pub ? tf_public_normalize(tf_gate(tf_tok(s,307,np,cnt,0),f,g),g,f,np) : tf_tok(s,302,np,cnt,0);
+ pub ? tf_public_normalize(tf_gate_b(tf_tok(s,307,np,cnt,0),f,g,tf_g(g,5),tf_g(g,6),tf_g(g,7),tf_reg_sz(g,3),tf_reg_sz(g,4),tf_reg_sz(g,5),tf_reg_sz(g,6),tf_reg_sz(g,7),tf_g(g,8)),g,f,np) : tf_tok(s,302,np,cnt,0);
 fn tf_body_go(s:ints,g:ints,f:int,root:int,np:int,pub:bool,own:bool,forced:bool,ok:bool,cnt:int,dag:bool) -> ints ensures ints_len(result)==ints_len(s) =
  forced && !ok ? tf_bad(s) :
  tf_done(dag ? tp_root(tf_prologue(s,g,f,np,cnt,pub),g,root,np) : iterate(tf_tick,131072,tf_node(tf_prologue(s,g,f,np,20,pub),root),g),own,f);
