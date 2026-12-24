@@ -7,27 +7,25 @@ on:
       - "selfhost-pure-gs/**"
       - "apps/pure-gs/**"
       - "scripts/build-pure-gs.sh"
-      - "scripts/verify-pure-gs-revolution.py"
-      - "scripts/promote-pure-gs-revolution.py"
+      - "scripts/verify-pure-gs-revolution.sh"
       - ".github/workflows/pure-gs-revolution.yml"
   pull_request:
     paths:
       - "selfhost-pure-gs/**"
       - "apps/pure-gs/**"
       - "scripts/build-pure-gs.sh"
-      - "scripts/verify-pure-gs-revolution.py"
-      - "scripts/promote-pure-gs-revolution.py"
+      - "scripts/verify-pure-gs-revolution.sh"
       - ".github/workflows/pure-gs-revolution.yml"
   workflow_dispatch:
 
 jobs:
   verify-pure-gs:
-    name: Zero-Libc Pure-GS 5/5 Fixpoint & 6 Apps
+    name: Zero-Python Zero-Node Zero-Libc Pure-GS 5/5 Fixpoint & Apps
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Verify pure-GS S1-S5 fixpoint & all 6 apps (zero Node.js, zero libc)
-        run: python3 -u scripts/verify-pure-gs-revolution.py
+      - name: Verify Pure-GS S1-S5 fixpoint, all apps, and gs_system_gate.elf (0 Python, 0 Node, 0 libc)
+        run: sh scripts/verify-pure-gs-revolution.sh --no-cas

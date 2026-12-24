@@ -117,20 +117,16 @@ fn rs_span_end_ne_go(s:ints,g:ints,i:int,op:int,h:int,ne0:int,f_66_as:int,f_rcx:
         pl12=rs_prev_l12(s,g,i,op)==1 && f_prev==1 && f_66_as==0 ? 1 : 0,
         mode=rs_is_i32e(s,g,i,op)==1 ? 1 : rs_is_l12(s,g,i,op)==1 ? 2 : fold124==1 ? 3 : 0
     in rs_span_end_wr(s,i,h,dead==1 ? 0 : rs_ne_val(g,i,op,ne0,f_66_as,f_rcx,f_81_4,f_drop,p_66_as,f_prev,praw,rs_p814(s,g,i,op),mode,sum124)-2*pl12,sk_out,f_drop,f_rcx,(f_81_4==1||dead==1)?1:0,f_66_as,fcode,fold124==1?sum124:(op==66 && f_66_as==1?rs_get(s,15):0));
-fn rs_span_end_ne(s:ints,g:ints,i:int,op:int,h:int,count:int,ne0:int,f_66_as:int,f_rcx:int,f_81_4:int,f_drop:int,p_66_as:int,sk_out:int,fcode:int) -> ints
-  ensures ints_len(result)==ints_len(s)
-  = let l12=rs_is_l12(s,g,i,op),
-        sum124=(op==124 && p_66_as==1 && l12==0 ? rs_get(s,15) : 0)+(p_66_as==1 && l12==0 ? rs_tok(g,i-1,1) : 0),
-        fold124=op==124 && p_66_as==1 && l12==0 ? rs_can_fold124(s,g,i,count,sum124) : 0
-    in rs_span_end_ne_go(s,g,i,op,h,ne0,f_66_as,f_rcx,f_81_4,f_drop,p_66_as,sk_out,fcode,fold124,sum124,rs_is_jt65(g,i,op,count)==1||rs_is_and_dead(g,i,op,rs_tok(g,i,3),count)==1 ? 1 : 0);
-
 fn rs_span_end_b(s:ints,g:ints,i:int,op:int,h:int,count:int,ne0:int,f_66_as:int,f_rcx:int,f_81_4:int,f_drop:int,p_66_as:int,praw:int,f_prev:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let l12=rs_is_l12(s,g,i,op),
-        acc=op==124 && p_66_as==1 && l12==0 ? rs_get(s,15) : 0,
-        sum124=acc+(p_66_as==1 && l12==0 ? rs_tok(g,i-1,1) : 0),
-        fold124=op==124 && p_66_as==1 && l12==0 ? rs_can_fold124(s,g,i,count,sum124) : 0
-    in rs_span_end_ne(s,g,i,op,h,count,ne0,f_66_as,f_rcx,f_81_4,f_drop,p_66_as,rs_is_i32e(s,g,i,op)==1 ? 0 : fold124==1 ? (p_66_as==1 ? rs_is_skip(praw) : 0) : (op==66 && f_66_as==1 && i>0 && rs_tok(g,i-1,0)==124 && rs_is_skip(praw)==1 && rs_f124(praw)==1 ? 1 : f_prev),fold124==1 ? 1 : (acc>0 ? sum124+1 : 0));
+  = let p124=p_66_as==1 && rs_is_l12(s,g,i,op)==0,
+        acc=op==124 && p124 ? rs_get(s,15) : 0,
+        sum124=acc+(p124 ? rs_tok(g,i-1,1) : 0),
+        fold124=op==124 && p124 ? rs_can_fold124(s,g,i,count,sum124) : 0,
+        sk_out=rs_is_i32e(s,g,i,op)==1 ? 0 : fold124==1 ? (p_66_as==1 ? rs_is_skip(praw) : 0) : (op==66 && f_66_as==1 && i>0 && rs_tok(g,i-1,0)==124 && rs_is_skip(praw)==1 && rs_f124(praw)==1 ? 1 : f_prev),
+        fcode=fold124==1 ? 1 : (acc>0 ? sum124+1 : 0),
+        jtdead=rs_is_jt65(g,i,op,count)==1||rs_is_and_dead(g,i,op,rs_tok(g,i,3),count)==1 ? 1 : 0
+    in rs_span_end_ne_go(s,g,i,op,h,ne0,f_66_as,f_rcx,f_81_4,f_drop,p_66_as,sk_out,fcode,fold124,sum124,jtdead);
 fn rs_span_end(s:ints,g:ints,i:int,op:int,h:int,count:int,ne0:int,f_66_as:int,f_rcx:int,f_81_4:int,f_drop:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let praw=i>0 ? rs_rw(s,i-1) : 0 in

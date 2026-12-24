@@ -161,7 +161,7 @@ fn dc_publish_go(s:ints,g:ints,f:int,n:int,p:int,a:int,regions:int,mode:int,owne
   dc_type(dc_g(g,p+8))==0||ln>760000||
   owner<1||owner>2097152||loanA<0||loanA>2097152||
   dc_lo(loanB,loanA)||dc_lo(loanC,loanB)||dc_lo(loanD,loanC)||dc_lo(loanE,loanD)||dc_lo(loanF,loanE)||dc_lo(loanG,loanF) ? dc_bad(s) :
-  dc_s2(dc_s4(dc_s5(iterate(dc_copy_pool,pl,(regions>3 ? dc_s5(iterate(dc_copy,44*f,s,2057+26*n),eb,loanC,loanD,loanE,loanF,loanG) : iterate(dc_copy,44*f,s,2057+26*n)),g,psrc,eb+ext),2048,61101,n,f,f,dc_mode_tag(mode,a,g,p,regions)),2053,owner,loanA,loanB,4*(owner+loanA+loanB+loanC+loanD+loanE+loanF+loanG)),0,1,tot);
+  let c0=iterate(dc_copy,44*f,s,2057+26*n) in dc_s2(dc_s4(dc_s5(iterate(dc_copy_pool,pl,(regions>3 ? dc_s5(c0,eb,loanC,loanD,loanE,loanF,loanG) : c0),g,psrc,eb+ext),2048,61101,n,f,f,dc_mode_tag(mode,a,g,p,regions)),2053,owner,loanA,loanB,4*(owner+loanA+loanB+loanC+loanD+loanE+loanF+loanG)),0,1,tot);
 fn dc_publish(s:ints,g:ints,owner:int,loanA:int,loanB:int,loanC:int,loanD:int,loanE:int,loanF:int,loanG:int) -> ints =
   let f=dc_g(g,2),p=dc_g(s,950000+dc_g(s,951024+f-1)),a=dc_g(g,p+7),regions=iterate(dc_region_count,a,0,g,p),
   nreg=1+(loanA>0?1:0)+(loanB>0?1:0)+(loanC>0?1:0)+(loanD>0?1:0)+(loanE>0?1:0)+(loanF>0?1:0)+(loanG>0?1:0) in

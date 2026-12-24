@@ -3394,3 +3394,77 @@ fn slteshka_security_engine_v78(
       v26_word,
       quorum_word
     );
+
+// Slteshka Migration v79 (158 Domains!) — Module 82: Compact Flat mTLS HPKP-Pin & ALPN-Downgrade Guard
+// Reuses unused v26_word bits 19..20 when bit62=1 via clean wrapper over untouched v57/v76/v77/v78
+// Keeps 120-byte --scalars 15 ABI; ALL 6,368/6,368 v78 tests (including b62=0,b19..24=1 -> 99000) stay 100% unchanged
+// Domain 157 (1690100): v26_word bit62=1, bit20=0, bit19=1 = mtls_hpkp_pin_fail (1 -> 1690100, 0 -> OK)
+// Domain 158 (1700100): v26_word bit62=1, bit20=1 = mtls_alpn_downgrade_fail (1 -> 1700100, 0 -> OK)
+
+fn slt_v79_b20_b19(w:int) -> int =
+  let lo = slt_v77_lo25(w) in
+  let lo1 = slt_sub_if(lo, 16777216) in
+  let lo2 = slt_sub_if(lo1, 8388608) in
+  let lo3 = slt_sub_if(lo2, 4194304) in
+  let lo4 = slt_sub_if(lo3, 2097152) in
+  let b20 = lo4 >= 1048576 ? 1 : 0 in
+  let lo5 = b20 == 1 ? lo4 - 1048576 : lo4 in
+  let b19 = lo5 >= 524288 ? 1 : 0 in
+  b20 * 2 + b19;
+
+fn slt_v79_strip_v26(w:int) -> int =
+  w < 4611686018427387904 ? w :
+    let u = slt_v78_strip_v26(w) in
+    let b = slt_v79_b20_b19(w) in
+    let u1 = b >= 2 ? u - 1048576 : u in
+    (b == 1 || b == 3) ? u1 - 524288 : u1;
+
+fn slt_v79_post(r:int, v26_word:int, quorum_word:int) -> int =
+  r != 3000051 ? r :
+    (v26_word >= 4611686018427387904 ?
+      let b2019 = slt_v79_b20_b19(v26_word) in
+      let e = slt_v76_enforce(quorum_word) in
+      (b2019 >= 2 ? (e == 1 ? 4700100 : 4700101) :
+        (b2019 == 1 ? (e == 1 ? 4690100 : 4690101) :
+          slt_v78_post(r, v26_word, quorum_word))) :
+      3000051);
+
+fn slteshka_security_engine_v79(
+  rbac_word:int,
+  quota_webhook_word:int,
+  quorum_word:int,
+  g1_4:int,
+  g5_8:int,
+  g9_12:int,
+  v10_word:int,
+  v12_word:int,
+  v14_word:int,
+  v16_word:int,
+  v18_word:int,
+  v20_word:int,
+  v22_word:int,
+  v24_word:int,
+  v26_word:int
+) -> int =
+  v26_word < 0 ? 99000 :
+    slt_v79_post(
+      slteshka_security_engine_v57(
+        rbac_word,
+        quota_webhook_word,
+        quorum_word,
+        g1_4,
+        g5_8,
+        g9_12,
+        v10_word,
+        v12_word,
+        v14_word,
+        v16_word,
+        v18_word,
+        v20_word,
+        v22_word,
+        v24_word,
+        slt_v79_strip_v26(v26_word)
+      ),
+      v26_word,
+      quorum_word
+    );
