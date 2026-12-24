@@ -134,7 +134,7 @@ queue_depth < 0 || max_depth <= 0 || role_in_flight < 0 || role_cap <= 0 || om_i
 fn om_audit_tier_lo(dom_eff:int) -> int =
 (dom_eff == 2 || dom_eff == 13 || dom_eff == 14 ? 1 : (dom_eff == 1 || dom_eff == 5 || dom_eff == 6 ? 2 : (dom_eff >= 15 && dom_eff <= 20 ? 4 : (dom_eff >= 21 && dom_eff <= 24 ? 5 : (dom_eff >= 25 && dom_eff <= 28 ? 6 : (dom_eff >= 29 && dom_eff <= 32 ? 7 : (dom_eff >= 33 && dom_eff <= 36 ? 8 : (dom_eff >= 37 && dom_eff <= 40 ? 9 : (dom_eff >= 41 && dom_eff <= 44 ? 10 : (dom_eff >= 45 && dom_eff <= 48 ? 11 : (dom_eff >= 49 && dom_eff <= 52 ? 12 : (dom_eff >= 53 && dom_eff <= 56 ? 13 : (dom_eff >= 57 && dom_eff <= 60 ? 14 : (dom_eff >= 61 && dom_eff <= 64 ? 15 : (dom_eff >= 65 && dom_eff <= 68 ? 16 : (dom_eff >= 69 && dom_eff <= 72 ? 17 : (dom_eff >= 73 && dom_eff <= 76 ? 18 : (dom_eff >= 77 && dom_eff <= 80 ? 19 : (dom_eff >= 81 && dom_eff <= 84 ? 20 : (dom_eff >= 85 && dom_eff <= 88 ? 21 : (dom_eff >= 89 && dom_eff <= 92 ? 22 : (dom_eff >= 93 && dom_eff <= 96 ? 23 : (dom_eff >= 97 && dom_eff <= 100 ? 24 : 3)))))))))))))))))))))));
 fn om_audit_tier(dom_eff:int) -> int =
-(dom_eff <= 100 ? om_audit_tier_lo(dom_eff) : (dom_eff >= 101 && dom_eff <= 104 ? 25 : (dom_eff >= 105 && dom_eff <= 108 ? 26 : (dom_eff >= 109 && dom_eff <= 112 ? 27 : (dom_eff >= 113 && dom_eff <= 116 ? 28 : (dom_eff >= 117 && dom_eff <= 120 ? 29 : (dom_eff >= 121 && dom_eff <= 124 ? 30 : (dom_eff >= 125 && dom_eff <= 128 ? 31 : (dom_eff >= 129 && dom_eff <= 132 ? 32 : (dom_eff >= 133 && dom_eff <= 136 ? 33 : (dom_eff >= 137 && dom_eff <= 140 ? 34 : (dom_eff >= 141 && dom_eff <= 144 ? 35 : (dom_eff >= 145 && dom_eff <= 148 ? 36 : (dom_eff >= 149 && dom_eff <= 152 ? 37 : (dom_eff >= 153 && dom_eff <= 156 ? 38 : (dom_eff >= 157 && dom_eff <= 160 ? 39 : (dom_eff >= 161 && dom_eff <= 164 ? 40 : (dom_eff >= 165 && dom_eff <= 168 ? 41 : (dom_eff >= 169 && dom_eff <= 172 ? 42 : (dom_eff >= 173 && dom_eff <= 176 ? 43 : (dom_eff >= 177 && dom_eff <= 180 ? 44 : (dom_eff >= 181 && dom_eff <= 184 ? 45 : (dom_eff >= 185 && dom_eff <= 188 ? 46 : (dom_eff >= 189 && dom_eff <= 192 ? 47 : (dom_eff >= 193 && dom_eff <= 196 ? 48 : (dom_eff >= 197 && dom_eff <= 200 ? 49 : (dom_eff >= 201 && dom_eff <= 204 ? 50 : (dom_eff >= 205 && dom_eff <= 208 ? 51 : (dom_eff >= 209 && dom_eff <= 212 ? 52 : (dom_eff >= 213 && dom_eff <= 216 ? 53 : (dom_eff >= 217 && dom_eff <= 220 ? 54 : (dom_eff >= 221 && dom_eff <= 224 ? 55 : (dom_eff >= 225 && dom_eff <= 228 ? 56 : (dom_eff >= 229 && dom_eff <= 232 ? 57 : (dom_eff >= 233 && dom_eff <= 236 ? 58 : (dom_eff >= 237 && dom_eff <= 240 ? 59 : (dom_eff >= 241 && dom_eff <= 244 ? 60 : (dom_eff >= 245 && dom_eff <= 248 ? 61 : (dom_eff >= 249 && dom_eff <= 252 ? 62 : (dom_eff >= 253 && dom_eff <= 256 ? 63 : (dom_eff >= 257 && dom_eff <= 260 ? 64 : (dom_eff >= 261 && dom_eff <= 264 ? 65 : (dom_eff >= 265 && dom_eff <= 268 ? 66 : (dom_eff >= 269 && dom_eff <= 272 ? 67 : (dom_eff >= 273 && dom_eff <= 276 ? 68 : (dom_eff >= 277 && dom_eff <= 280 ? 69 : (dom_eff >= 281 && dom_eff <= 284 ? 70 : (dom_eff >= 285 && dom_eff <= 288 ? 71 : (dom_eff >= 289 && dom_eff <= 292 ? 72 : (dom_eff >= 293 && dom_eff <= 296 ? 73 : (dom_eff >= 297 && dom_eff <= 300 ? 74 : (dom_eff >= 301 && dom_eff <= 304 ? 75 : (dom_eff >= 305 && dom_eff <= 308 ? 76 : (dom_eff >= 309 && dom_eff <= 312 ? 77 : (dom_eff >= 313 && dom_eff <= 316 ? 78 : (dom_eff >= 317 && dom_eff <= 320 ? 79 : (dom_eff >= 321 && dom_eff <= 324 ? 80 : (dom_eff >= 325 && dom_eff <= 328 ? 81 : (dom_eff >= 329 && dom_eff <= 332 ? 82 : (dom_eff >= 333 && dom_eff <= 336 ? 83 : (dom_eff >= 337 && dom_eff <= 340 ? 84 : (dom_eff >= 341 && dom_eff <= 344 ? 85 : (dom_eff >= 345 && dom_eff <= 348 ? 86 : (dom_eff >= 349 && dom_eff <= 352 ? 87 : (dom_eff >= 353 && dom_eff <= 356 ? 88 : (dom_eff >= 357 && dom_eff <= 360 ? 89 : (dom_eff >= 361 && dom_eff <= 364 ? 90 : (dom_eff >= 365 && dom_eff <= 368 ? 91 : (dom_eff >= 369 && dom_eff <= 372 ? 92 : (dom_eff >= 373 && dom_eff <= 376 ? 93 : (dom_eff >= 377 && dom_eff <= 380 ? 94 : (dom_eff >= 381 && dom_eff <= 384 ? 95 : (dom_eff >= 385 && dom_eff <= 388 ? 96 : (dom_eff >= 389 && dom_eff <= 392 ? 97 : (dom_eff >= 393 && dom_eff <= 396 ? 98 : (dom_eff >= 397 && dom_eff <= 400 ? 99 : (dom_eff >= 401 && dom_eff <= 404 ? 100 : (dom_eff >= 405 && dom_eff <= 408 ? 101 : (dom_eff >= 409 && dom_eff <= 412 ? 102 : 3)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
+(dom_eff <= 100 ? om_audit_tier_lo(dom_eff) : (dom_eff >= 101 && dom_eff <= 104 ? 25 : (dom_eff >= 105 && dom_eff <= 108 ? 26 : (dom_eff >= 109 && dom_eff <= 112 ? 27 : (dom_eff >= 113 && dom_eff <= 116 ? 28 : (dom_eff >= 117 && dom_eff <= 120 ? 29 : (dom_eff >= 121 && dom_eff <= 124 ? 30 : (dom_eff >= 125 && dom_eff <= 128 ? 31 : (dom_eff >= 129 && dom_eff <= 132 ? 32 : (dom_eff >= 133 && dom_eff <= 136 ? 33 : (dom_eff >= 137 && dom_eff <= 140 ? 34 : (dom_eff >= 141 && dom_eff <= 144 ? 35 : (dom_eff >= 145 && dom_eff <= 148 ? 36 : (dom_eff >= 149 && dom_eff <= 152 ? 37 : (dom_eff >= 153 && dom_eff <= 156 ? 38 : (dom_eff >= 157 && dom_eff <= 160 ? 39 : (dom_eff >= 161 && dom_eff <= 164 ? 40 : (dom_eff >= 165 && dom_eff <= 168 ? 41 : (dom_eff >= 169 && dom_eff <= 172 ? 42 : (dom_eff >= 173 && dom_eff <= 176 ? 43 : (dom_eff >= 177 && dom_eff <= 180 ? 44 : (dom_eff >= 181 && dom_eff <= 184 ? 45 : (dom_eff >= 185 && dom_eff <= 188 ? 46 : (dom_eff >= 189 && dom_eff <= 192 ? 47 : (dom_eff >= 193 && dom_eff <= 196 ? 48 : (dom_eff >= 197 && dom_eff <= 200 ? 49 : (dom_eff >= 201 && dom_eff <= 204 ? 50 : (dom_eff >= 205 && dom_eff <= 208 ? 51 : (dom_eff >= 209 && dom_eff <= 212 ? 52 : (dom_eff >= 213 && dom_eff <= 216 ? 53 : (dom_eff >= 217 && dom_eff <= 220 ? 54 : (dom_eff >= 221 && dom_eff <= 224 ? 55 : (dom_eff >= 225 && dom_eff <= 228 ? 56 : (dom_eff >= 229 && dom_eff <= 232 ? 57 : (dom_eff >= 233 && dom_eff <= 236 ? 58 : (dom_eff >= 237 && dom_eff <= 240 ? 59 : (dom_eff >= 241 && dom_eff <= 244 ? 60 : (dom_eff >= 245 && dom_eff <= 248 ? 61 : (dom_eff >= 249 && dom_eff <= 252 ? 62 : (dom_eff >= 253 && dom_eff <= 256 ? 63 : (dom_eff >= 257 && dom_eff <= 260 ? 64 : (dom_eff >= 261 && dom_eff <= 264 ? 65 : (dom_eff >= 265 && dom_eff <= 268 ? 66 : (dom_eff >= 269 && dom_eff <= 272 ? 67 : (dom_eff >= 273 && dom_eff <= 276 ? 68 : (dom_eff >= 277 && dom_eff <= 280 ? 69 : (dom_eff >= 281 && dom_eff <= 284 ? 70 : (dom_eff >= 285 && dom_eff <= 288 ? 71 : (dom_eff >= 289 && dom_eff <= 292 ? 72 : (dom_eff >= 293 && dom_eff <= 296 ? 73 : (dom_eff >= 297 && dom_eff <= 300 ? 74 : (dom_eff >= 301 && dom_eff <= 304 ? 75 : (dom_eff >= 305 && dom_eff <= 308 ? 76 : (dom_eff >= 309 && dom_eff <= 312 ? 77 : (dom_eff >= 313 && dom_eff <= 316 ? 78 : (dom_eff >= 317 && dom_eff <= 320 ? 79 : (dom_eff >= 321 && dom_eff <= 324 ? 80 : (dom_eff >= 325 && dom_eff <= 328 ? 81 : (dom_eff >= 329 && dom_eff <= 332 ? 82 : (dom_eff >= 333 && dom_eff <= 336 ? 83 : (dom_eff >= 337 && dom_eff <= 340 ? 84 : (dom_eff >= 341 && dom_eff <= 344 ? 85 : (dom_eff >= 345 && dom_eff <= 348 ? 86 : (dom_eff >= 349 && dom_eff <= 352 ? 87 : (dom_eff >= 353 && dom_eff <= 356 ? 88 : (dom_eff >= 357 && dom_eff <= 360 ? 89 : (dom_eff >= 361 && dom_eff <= 364 ? 90 : (dom_eff >= 365 && dom_eff <= 368 ? 91 : (dom_eff >= 369 && dom_eff <= 372 ? 92 : (dom_eff >= 373 && dom_eff <= 376 ? 93 : (dom_eff >= 377 && dom_eff <= 380 ? 94 : (dom_eff >= 381 && dom_eff <= 384 ? 95 : (dom_eff >= 385 && dom_eff <= 388 ? 96 : (dom_eff >= 389 && dom_eff <= 392 ? 97 : (dom_eff >= 393 && dom_eff <= 396 ? 98 : (dom_eff >= 397 && dom_eff <= 400 ? 99 : (dom_eff >= 401 && dom_eff <= 404 ? 100 : (dom_eff >= 405 && dom_eff <= 408 ? 101 : (dom_eff >= 409 && dom_eff <= 412 ? 102 : (dom_eff >= 413 && dom_eff <= 416 ? 103 : 3))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
 fn om_audit_seal(dom_eff:int, raw_code:int) -> int =
 raw_code < 0 ? -1 :
 om_audit_tier(dom_eff) * 100000 + dom_eff * 1000 + raw_code * 10 + (raw_code == 4 ? 1 : 0);
@@ -2418,6 +2418,14 @@ fn om_gov_iceberg_puffin_v102_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:i
 om_gov_eval(a0,a1,a2,a3,a4,a5,94,89,64,80,34,52,12,58);
 fn om_gov_governance_milestone_412_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
 om_gov_eval(a0,a1,a2,a3,a4,a5,90,85,60,75,30,45,10,35);
+fn om_gov_tls_ocsp_strict_v103_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
+om_gov_eval(a0,a1,a2,a3,a4,a5,95,90,64,80,34,52,11,41);
+fn om_gov_bgp_rpki_rov_v2_v103_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
+om_gov_eval(a0,a1,a2,a3,a4,a5,93,87,59,77,33,51,10,41);
+fn om_gov_delta_liquid_v103_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
+om_gov_eval(a0,a1,a2,a3,a4,a5,96,91,66,82,36,54,12,59);
+fn om_gov_governance_milestone_416_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
+om_gov_eval(a0,a1,a2,a3,a4,a5,90,85,60,75,30,45,10,35);
 fn om_gov_dispatch_v6(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
 dom_eff == 1 ? om_gov_role_auth(a0, a1, a2, a3, a4, a5) :
 (dom_eff == 2 ? om_gov_host_placement(a0, a1, a2, a3, a4, a5) :
@@ -2718,7 +2726,7 @@ dom_eff == 129 ? om_gov_slo_burn_rate_alert_gate(a0, a1, a2, a3, a4, a5) :
 (dom_eff == 258 ? om_gov_saml_assertion_skew_gate(a0, a1, a2, a3, a4, a5) :
 (dom_eff == 259 ? om_gov_tidb_region_split_guard(a0, a1, a2, a3, a4, a5) :
 (dom_eff == 260 ? om_gov_governance_milestone_260_gate(a0, a1, a2, a3, a4, a5) : om_gov_dispatch_v25_30(dom_eff, a0, a1, a2, a3, a4, a5))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
-fn om_gov_dispatch_v31_102(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
+fn om_gov_dispatch_v31_103(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
 (dom_eff <= 260 ? om_gov_dispatch_v31_62(dom_eff, a0, a1, a2, a3, a4, a5) :
 (dom_eff == 261 ? om_gov_http3_qpack_table_guard(a0, a1, a2, a3, a4, a5) :
 (dom_eff == 262 ? om_gov_webauthn_uv_flag_gate(a0, a1, a2, a3, a4, a5) :
@@ -2872,33 +2880,37 @@ fn om_gov_dispatch_v31_102(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int, 
 (dom_eff == 410 ? om_gov_bgp_rpki_aspa_v102_gate(a0, a1, a2, a3, a4, a5) :
 (dom_eff == 411 ? om_gov_iceberg_puffin_v102_guard(a0, a1, a2, a3, a4, a5) :
 (dom_eff == 412 ? om_gov_governance_milestone_412_gate(a0, a1, a2, a3, a4, a5) :
-om_gov_dispatch_v25_30(dom_eff, a0, a1, a2, a3, a4, a5))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
-fn om_gov_encode_v102(dom_eff:int, audit_mode:int, raw_code:int) -> int =
+(dom_eff == 413 ? om_gov_tls_ocsp_strict_v103_guard(a0, a1, a2, a3, a4, a5) :
+(dom_eff == 414 ? om_gov_bgp_rpki_rov_v2_v103_gate(a0, a1, a2, a3, a4, a5) :
+(dom_eff == 415 ? om_gov_delta_liquid_v103_guard(a0, a1, a2, a3, a4, a5) :
+(dom_eff == 416 ? om_gov_governance_milestone_416_gate(a0, a1, a2, a3, a4, a5) :
+om_gov_dispatch_v25_30(dom_eff, a0, a1, a2, a3, a4, a5))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
+fn om_gov_encode_v103(dom_eff:int, audit_mode:int, raw_code:int) -> int =
 raw_code < 0 ? -1 :
 (audit_mode == 1 ? om_audit_seal(dom_eff, raw_code) : dom_eff * 100 + raw_code);
-fn om_gs_governance_v102(domain_id:int, global_emergency:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
+fn om_gs_governance_v103(domain_id:int, global_emergency:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
 om_is_bool(global_emergency) == 0 ? -1 :
 (domain_id >= 1 && domain_id <= 100 ?
 (global_emergency == 1 ? 9000 + domain_id :
-om_gov_encode_v102(domain_id, 0, om_gov_dispatch_v31_102(domain_id, a0, a1, a2, a3, a4, a5))) :
+om_gov_encode_v103(domain_id, 0, om_gov_dispatch_v31_103(domain_id, a0, a1, a2, a3, a4, a5))) :
 (domain_id >= 101 && domain_id <= 300 ?
 (global_emergency == 1 ? om_audit_emergency_seal(domain_id - 100) :
-om_gov_encode_v102(domain_id - 100, 1, om_gov_dispatch_v31_102(domain_id - 100, a0, a1, a2, a3, a4, a5))) :
+om_gov_encode_v103(domain_id - 100, 1, om_gov_dispatch_v31_103(domain_id - 100, a0, a1, a2, a3, a4, a5))) :
 (domain_id >= 301 && domain_id <= 500 ?
 (global_emergency == 1 ? 9000 + (domain_id - 200) :
-om_gov_encode_v102(domain_id - 200, 0, om_gov_dispatch_v31_102(domain_id - 200, a0, a1, a2, a3, a4, a5))) :
+om_gov_encode_v103(domain_id - 200, 0, om_gov_dispatch_v31_103(domain_id - 200, a0, a1, a2, a3, a4, a5))) :
 (domain_id >= 501 && domain_id <= 600 ?
 (global_emergency == 1 ? om_audit_emergency_seal(domain_id - 300) :
-om_gov_encode_v102(domain_id - 300, 1, om_gov_dispatch_v31_102(domain_id - 300, a0, a1, a2, a3, a4, a5))) :
+om_gov_encode_v103(domain_id - 300, 1, om_gov_dispatch_v31_103(domain_id - 300, a0, a1, a2, a3, a4, a5))) :
 (domain_id >= 601 && domain_id <= 700 ?
 (global_emergency == 1 ? 9000 + (domain_id - 300) :
-om_gov_encode_v102(domain_id - 300, 0, om_gov_dispatch_v31_102(domain_id - 300, a0, a1, a2, a3, a4, a5))) :
+om_gov_encode_v103(domain_id - 300, 0, om_gov_dispatch_v31_103(domain_id - 300, a0, a1, a2, a3, a4, a5))) :
 (domain_id >= 701 && domain_id <= 800 ?
 (global_emergency == 1 ? om_audit_emergency_seal(domain_id - 400) :
-om_gov_encode_v102(domain_id - 400, 1, om_gov_dispatch_v31_102(domain_id - 400, a0, a1, a2, a3, a4, a5))) :
-(domain_id >= 801 && domain_id <= 812 ?
+om_gov_encode_v103(domain_id - 400, 1, om_gov_dispatch_v31_103(domain_id - 400, a0, a1, a2, a3, a4, a5))) :
+(domain_id >= 801 && domain_id <= 816 ?
 (global_emergency == 1 ? 9000 + (domain_id - 400) :
-om_gov_encode_v102(domain_id - 400, 0, om_gov_dispatch_v31_102(domain_id - 400, a0, a1, a2, a3, a4, a5))) :
-(domain_id >= 901 && domain_id <= 912 ?
+om_gov_encode_v103(domain_id - 400, 0, om_gov_dispatch_v31_103(domain_id - 400, a0, a1, a2, a3, a4, a5))) :
+(domain_id >= 901 && domain_id <= 916 ?
 (global_emergency == 1 ? om_audit_emergency_seal(domain_id - 500) :
-om_gov_encode_v102(domain_id - 500, 1, om_gov_dispatch_v31_102(domain_id - 500, a0, a1, a2, a3, a4, a5))) : -1))))))));
+om_gov_encode_v103(domain_id - 500, 1, om_gov_dispatch_v31_103(domain_id - 500, a0, a1, a2, a3, a4, a5))) : -1))))))));
