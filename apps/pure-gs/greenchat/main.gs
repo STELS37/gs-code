@@ -2897,7 +2897,7 @@ fn gc82_v82_wrap(prev:int, lt:int, rt:int, ns:int, ext5_fl:int) -> int =
   (gc82_v82_nonce2_skew_err(e5_n2_sk, lt, rt) == 1 ? 90321 :
     prev)));
 
-fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int) -> int =
+fn gc82_prev_core_v82(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int) -> int =
   let h1 = ext5_flags >= 36028797018963968 ? ext5_flags - 36028797018963968 : ext5_flags in
   let h2 = h1 >= 18014398509481984 ? h1 - 18014398509481984 : h1 in
   let h3 = h2 >= 9007199254740992 ? h2 - 9007199254740992 : h2 in
@@ -2905,3 +2905,45 @@ fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext
   let prev = gc81_prev_core_v81(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, h4) in
   ext5_flags < 4503599627370496 || (prev >= 90001 && prev <= 90317) ? prev :
   gc82_v82_wrap(prev, lt, rt, ns, ext5_flags);
+
+// GreenChat Unified Core v83 (GC-RELEASE-V82)
+// Based on GC-RELEASE-V81 (v82.gs) compiled on record clean stack93-rc/gen4 (234,374 B < 234,500 B)
+// Expands ext5_flags (11th scalar, --scalars 11) with bits 56..59 (error codes 90322..90325);
+// sign bits ext3_flags, ext4_flags, and ext5_flags bit 63 remain strictly untouched:
+//   bit 56 (72057594037927936):  ext5_chain_denied (e5_ch_dn) -> 90322 (fail-closed)
+//   bit 57 (144115188075855872): ext5_seal2_expired (e5_s2_ex) -> 90323 (fail-closed)
+//   bit 58 (288230376151711744): gc83_v83_chain_age_err (e5_ch_ag) -> 90324 (ns - max(lt, rt) > 16384000000)
+//   bit 59 (576460752303423488): gc83_v83_seal2_skew_err (e5_s2_sk) -> 90325 (abs(lt - rt) > 58982400)
+
+fn gc83_v83_chain_age_err(e5_ch_ag:int, lt:int, rt:int, ns:int) -> int
+  ensures result >= 0 && result <= 1
+  = let wts = lt >= rt ? lt : rt in
+    e5_ch_ag == 1 && (ns - wts) > 16384000000 ? 1 : 0;
+
+fn gc83_v83_seal2_skew_err(e5_s2_sk:int, lt:int, rt:int) -> int
+  ensures result >= 0 && result <= 1
+  = let diff = lt >= rt ? lt - rt : rt - lt in
+    e5_s2_sk == 1 && diff > 58982400 ? 1 : 0;
+
+fn gc83_v83_wrap(prev:int, lt:int, rt:int, ns:int, ext5_fl:int) -> int =
+  let e5_s2_sk = ext5_fl >= 576460752303423488 ? 1 : 0 in
+  let h1 = e5_s2_sk == 1 ? ext5_fl - 576460752303423488 : ext5_fl in
+  let e5_ch_ag = h1 >= 288230376151711744 ? 1 : 0 in
+  let h2 = e5_ch_ag == 1 ? h1 - 288230376151711744 : h1 in
+  let e5_s2_ex = h2 >= 144115188075855872 ? 1 : 0 in
+  let h3 = e5_s2_ex == 1 ? h2 - 144115188075855872 : h2 in
+  let e5_ch_dn = h3 >= 72057594037927936 ? 1 : 0 in
+  e5_ch_dn == 1 ? 90322 :
+  (e5_s2_ex == 1 ? 90323 :
+  (gc83_v83_chain_age_err(e5_ch_ag, lt, rt, ns) == 1 ? 90324 :
+  (gc83_v83_seal2_skew_err(e5_s2_sk, lt, rt) == 1 ? 90325 :
+    prev)));
+
+fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int) -> int =
+  let h1 = ext5_flags >= 576460752303423488 ? ext5_flags - 576460752303423488 : ext5_flags in
+  let h2 = h1 >= 288230376151711744 ? h1 - 288230376151711744 : h1 in
+  let h3 = h2 >= 144115188075855872 ? h2 - 144115188075855872 : h2 in
+  let h4 = h3 >= 72057594037927936 ? h3 - 72057594037927936 : h3 in
+  let prev = gc82_prev_core_v82(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, h4) in
+  ext5_flags < 72057594037927936 || (prev >= 90001 && prev <= 90321) ? prev :
+  gc83_v83_wrap(prev, lt, rt, ns, ext5_flags);

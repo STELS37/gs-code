@@ -59,9 +59,6 @@ fn dc_regular_prep(s:ints,g:ints,row:int,loc:int,op:int,n:int,id:int,cq:int,cp:i
  let ar=call==1?dc_g(g,row+2):(op==5||op==7||op==8||op==29||op==37||op==45 ? 3 : op==6||op==12||op==21||op==30||op==31||op==36||op==44 ? 1 : op>=9&&op<=20||op==22||op==28||op>=32&&op<=35 ? 2 : 0),rt=call==1?dc_type(dc_g(g,cp+8)):op==8?3:op==28||op==29?5:op==30?6:op>=13&&op<=21?2:1 in
  dc_regular_go(s,g,row,loc,op,n,dc_head(n),call,id,cq,cp,ar,rt);
 
-fn dc_regular(s:ints,g:ints,row:int,loc:int,op:int,n:int) -> ints =
- let call=op>=3&&op<=4||op==46,id=dc_g(g,row+1),cq=dc_find(s,g,id),cp=cq>=0&&cq<512?dc_g(s,950000+cq):0 in
- dc_regular_prep(s,g,row,loc,op,n,id,cq,cp,call?1:0);
 fn dc_closed_step(old:int,i:int,s:ints,id:int) -> int = old>=0 ? old : (let at=920000+44*i in dc_g(s,at)==id ? at : -1);
 fn dc_ints_len_call(s:ints,hd:int) -> int =
  let at=iterate(dc_closed_step,dc_g(s,3),-1,s,dc_g(s,hd+4)) in
@@ -78,9 +75,6 @@ fn dc_s4(s:ints,o:int,a:int,b:int,c:int,d:int) -> ints = ints_set(dc_s3(s,o,a,b,
 fn dc_s5(s:ints,o:int,a:int,b:int,c:int,d:int,e:int) -> ints = ints_set(dc_s4(s,o,a,b,c,d),o+4,e);
 fn dc_r42_s(s:ints,i:int,g:ints,row:int,out:int) -> ints = let v=dc_g(g,row+2+i) in (v>0 ? ints_set(s,out+7+i,dc_g(s,880000+v)) : s);
 fn dc_r42_tail(b:ints,g:ints,row:int,out:int,ec:int) -> ints = ec<=4 ? iterate(dc_r42_s,ec,b,g,row,out) : b;
-fn dc_row_42(s:ints,g:ints,row:int,loc:int,n:int,out:int) -> ints =
- let ec=dc_g(g,row+1) in ec<0||ec>4096 ? dc_bad(s) :
- dc_r42_tail(dc_b42(s,loc,n,out,ec),g,row,out,ec);
 fn dc_r43_s(s:ints,i:int,hb:int,out:int) -> ints = ints_set(s,out+9+i,dc_g(s,hb+8+i));
 fn dc_row_43_cap(s:ints,loc:int,n:int,out:int,na:int,hb:int,lb:int) -> ints =
  iterate(dc_r43_s,lb-1,ints_set(dc_s2(dc_b42(s,loc,n,out,lb),out+7,na,dc_g(s,hb+7)),out+12,1),hb,out);
@@ -96,24 +90,20 @@ fn dc_row_43_go(s:ints,loc:int,n:int,out:int,na:int,nb:int,ha:int,hb:int,la:int,
    dc_s2(dc_s2(dc_base(s,loc,n,out,47,3),out+3,0,loc),out+6,na,nb) :
  dc_bad(s);
 
-fn dc_row_43(s:ints,g:ints,row:int,loc:int,n:int,out:int) -> ints =
- let r1=dc_g(g,row+1),r2=dc_g(g,row+2),na=dc_g(s,880000+r1),nb=dc_g(s,880000+r2),ha=na>0?dc_head(na):0,hb=nb>0?dc_head(nb):0,la=dc_ints_len(s,r1),lb=dc_ints_len(s,r2) in
- dc_row_43_go(s,loc,n,out,na,nb,ha,hb,la,lb);
-fn dc_row_hi2(s:ints,g:ints,row:int,loc:int,n:int,out:int,t:int,op:int) -> ints =
- t==30 ? (let r1=dc_g(g,row+1) in r1<0||r1>4096 ? dc_bad(s):dc_s2(dc_base(s,loc,n,out,30,6),out+3,r1,loc)) :
- t==42 ? dc_row_42(s,g,row,loc,n,out) :
- t==43 ? dc_row_43(s,g,row,loc,n,out) :
- t==17||t==18 ? ints_set(dc_base(s,loc,n,out,op,2),out+3,t==18?1:0):
- dc_regular(s,g,row,loc,op,n);
 
-fn dc_row_hi(s:ints,g:ints,row:int,loc:int,n:int,out:int,t:int,op:int) -> ints =
- t==40 ? (let r1=dc_g(g,row+1),r2=dc_g(g,row+2) in r1<0||r2<0||r1+r2>dc_g(g,7) ? dc_bad(s):dc_b2(s,loc,n,out,op,5,r1,r2)) :
- t==41 ? (let r1=dc_g(g,row+1),t4=dc_type(dc_g(g,row+4)),ty=t4!=0?t4:dc_type(r1) in ty==0 ? dc_bad(s):ints_set(dc_base(s,loc,n,out,op,ty),out+3,r1)) :
- dc_row_hi2(s,g,row,loc,n,out,t,op);
 fn dc_row_mid(s:ints,g:ints,p:int,row:int,loc:int,n:int,out:int,t:int,op:int,slot:int) -> ints =
  op==1 ? (slot<0||slot>=dc_g(g,p+7)||dc_form(g,p,slot)==0||dc_form(g,p,slot)!=dc_type(dc_g(g,row+4)) ? dc_bad(s):ints_set(dc_base(s,loc,n,out,op,dc_form(g,p,slot)),out+2,dc_name(g,p,slot))) :
  t==2 ? (!dc_bytes(g,row+3)||!dc_bytes(g,row+7) ? dc_bad(s):dc_b2(s,loc,n,out,op,1,dc_i32(g,row+3),dc_i32(g,row+7))) :
- dc_row_hi(s,g,row,loc,n,out,t,op);
+ (t==40 ? (let r1=dc_g(g,row+1),r2=dc_g(g,row+2) in r1<0||r2<0||r1+r2>dc_g(g,7) ? dc_bad(s):dc_b2(s,loc,n,out,op,5,r1,r2)) :
+ t==41 ? (let r1=dc_g(g,row+1),t4=dc_type(dc_g(g,row+4)),ty=t4!=0?t4:dc_type(r1) in ty==0 ? dc_bad(s):ints_set(dc_base(s,loc,n,out,op,ty),out+3,r1)) :
+ (t==30 ? (let r1=dc_g(g,row+1) in r1<0||r1>4096 ? dc_bad(s):dc_s2(dc_base(s,loc,n,out,30,6),out+3,r1,loc)) :
+ t==42 ? (let ec=dc_g(g,row+1) in ec<0||ec>4096 ? dc_bad(s) :
+ dc_r42_tail(dc_b42(s,loc,n,out,ec),g,row,out,ec)) :
+ t==43 ? (let r1=dc_g(g,row+1),r2=dc_g(g,row+2),na=dc_g(s,880000+r1),nb=dc_g(s,880000+r2),ha=na>0?dc_head(na):0,hb=nb>0?dc_head(nb):0,la=dc_ints_len(s,r1),lb=dc_ints_len(s,r2) in
+ dc_row_43_go(s,loc,n,out,na,nb,ha,hb,la,lb)) :
+ t==17||t==18 ? ints_set(dc_base(s,loc,n,out,op,2),out+3,t==18?1:0):
+ (let call=op>=3&&op<=4||op==46,id=dc_g(g,row+1),cq=dc_find(s,g,id),cp=cq>=0&&cq<512?dc_g(s,950000+cq):0 in
+ dc_regular_prep(s,g,row,loc,op,n,id,cq,cp,call?1:0))));
 
 fn dc_row_go(s:ints,g:ints,p:int,row:int,loc:int,t:int,op:int,n:int) -> ints =
  t==0 ? ints_set(s,880000+loc,0) : op==0||n>28500 ? dc_bad(s):

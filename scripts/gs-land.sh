@@ -126,6 +126,10 @@ if [ "$DO_SYNC" = "1" ]; then
       (cd "$d" && sha256sum -c --quiet SHA256SUMS >/dev/null 2>&1) || continue
       f=$(find "$d" -maxdepth 2 -type f -name "$fpat" 2>/dev/null | sort -V | tail -n 1 || true)
       [ -n "$f" ] || continue
+      if [ "$f" -nt "$d/SHA256SUMS" ]; then
+        echo "SKIP_APP_INFLIGHT=$name dir=$(basename "$d") reason=stale_sums"
+        continue
+      fi
       copy_if_changed "$f" "apps/pure-gs/$name/main.gs" 644
       echo "SYNC_APP $name <- $(basename "$d")/$(basename "$f")"
       return 0
