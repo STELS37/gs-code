@@ -37,11 +37,10 @@ fn dc_byte(x:int) -> bool = x>=0&&x<=255;
 fn dc_i32(g:ints,p:int) -> int =
  let a=dc_g(g,p),b=dc_g(g,p+1),c=dc_g(g,p+2),d=dc_g(g,p+3) in a+256*b+65536*c+16777216*(d>=128 ? d-256 : d);
 fn dc_bytes(g:ints,p:int) -> bool = dc_byte(dc_g(g,p))&&dc_byte(dc_g(g,p+1))&&dc_byte(dc_g(g,p+2))&&dc_byte(dc_g(g,p+3));
-fn dc_expected(op:int,k:int) -> int = op==5 ? (k==0?2:0) : op>=6&&op<=8 ? (k==0?3:1) : op==28||op==44 ? 5 : op==29||op==45 ? (k==0?5:1) : op==30||op==13||op==14 ? 0 : op==36 ? 6 : op==37 ? (k==0?6:k==1?1:0) : op>=19&&op<=21 ? 2 : 1;
 fn dc_td(s:ints,i:int) -> int = dc_typeof(s,dc_g(s,i));
 fn dc_arg_go(s:ints,g:ints,k:int,loc:int,op:int,callee:int,out:int,ix:int) -> ints =
  let n=dc_g(s,880000+ix),ty=dc_typeof(s,n),call=op>=3&&op<=4||op==46,
- wanted=call?(op==3?dc_form(g,callee,k):k==0?(op==4?1:3):dc_form(g,callee,k==1?0:op==4?k:k+1)):dc_expected(op,k) in
+ wanted=call?(op==3?dc_form(g,callee,k):k==0?(op==4?1:3):dc_form(g,callee,k==1?0:op==4?k:k+1)):(op==5 ? (k==0?2:0) : op>=6&&op<=8 ? (k==0?3:1) : op==28||op==44 ? 5 : op==29||op==45 ? (k==0?5:1) : op==30||op==13||op==14 ? 0 : op==36 ? 6 : op==37 ? (k==0?6:k==1?1:0) : op>=19&&op<=21 ? 2 : 1) in
  ix<1||ix>=loc||n==0||ty==0||(wanted!=0&&ty!=wanted)||(op==5&&k==2&&ty!=dc_td(s,out+7))||(op>=13&&op<=14&&k==1&&ty!=dc_td(s,out+6)) ? dc_bad(s):ints_set(s,out+6+k,n);
 
 fn dc_arg(s:ints,k:int,g:ints,row:int,loc:int) -> ints = dc_g(s,5)!=1 ? s :

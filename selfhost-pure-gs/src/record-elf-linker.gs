@@ -169,15 +169,10 @@ fn el_emit_body(s:ints,g:ints) -> ints =
  let flags=el_g(g,6),iso=flags>=4?1:0,f2=flags-4*iso,resSca=f2>=2?1:0 in
  (el_emit_tail(el_emit_mid(el_emit_head(s,g,iso),(el_g(g,3)+el_g(g,4))*8,(f2-2*resSca),resSca),g,el_g(g,1),el_g(g,2)));
 
-fn el_92002_site(i:int) -> int =
- i==0?1747:i==1?1986:i==2?2228:i==3?2390:i==4?2569:
- i==5?2780:i==6?3054:i==7?3326:i==8?3597:i==9?3776:
- i==10?3957:i==11?4256:i==12?4310:i==13?4588:4968;
-
 
 
 fn el_patch_92002_one(s:ints,i:int,g:ints,slen:int,klen:int) -> ints =
- let site=el_92002_site(i),eoff=el_g(g,6+i) in
+ let site=(i==0?1747:i==1?1986:i==2?2228:i==3?2390:i==4?2569:i==5?2780:i==6?3054:i==7?3326:i==8?3597:i==9?3776:i==10?3957:i==11?4256:i==12?4310:i==13?4588:4968),eoff=el_g(g,6+i) in
  el_g(s,0)!=1?s:
  el_g(s,64+site)!=232||eoff<0||eoff>=klen?ints_set(s,0,0):
  el_w32_at(s,site+1,slen+eoff-site-5);

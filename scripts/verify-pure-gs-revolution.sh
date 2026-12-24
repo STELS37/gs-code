@@ -1,6 +1,8 @@
 #!/bin/sh
 # 100% Python-free, Node-free, zero-libc Pure-GS Direct-to-Main Verifier
-# Strictly fail-closed: counts real fixpoint matches (0..5) and passes them to gs_system_gate.elf.
+# - Pure POSIX octal pack_i64 (zero awk subprocesses, zero Broken pipe)
+# - True parallel cold builds across all apps + 5/5 parallel selfhost fixpoint
+# - Strict fail-closed 8-scalar Pure-GS ELF64 gate (gs_system_gate.elf, codes 101..107)
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
@@ -16,13 +18,13 @@ CACHE_DIR="$ROOT/.gs-cache"
 USE_CAS=1
 TARGET_APP=""
 PREV_S1_S5=0
-SKIP_FIXPOINT=0
+FORCE_COLD_FP=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --no-cas) USE_CAS=0; shift ;;
+    --cold-fp) FORCE_COLD_FP=1; shift ;;
     --app) TARGET_APP="$2"; shift 2 ;;
     --prev-s1-s5) PREV_S1_S5="$2"; shift 2 ;;
-    --skip-fixpoint) SKIP_FIXPOINT=1; shift ;;
     *) shift ;;
   esac
 done
@@ -30,16 +32,25 @@ done
 TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/gs-verify.XXXXXX")
 trap 'rm -rf "$TMP_DIR"' EXIT
 
+# Pure POSIX sh little-endian i64 binary packer (zero awk, zero Broken pipe)
 pack_i64() {
   for v in "$@"; do
-    awk -v n="$v" 'BEGIN {
-      if (n < 0) n = n + 18446744073709551616
-      for (i = 0; i < 8; i++) {
-        b = int(n % 256)
-        printf "%c", b
-        n = (n - b) / 256
-      }
-    }'
+    n="$v"
+    if [ "$n" -lt 0 ]; then
+      # Two's complement for small negative ints (e.g. -1)
+      b0=$(( (n + 256) & 255 ))
+      printf "\\$(printf '%03o' "$b0")\\377\\377\\377\\377\\377\\377\\377"
+    else
+      b0=$(( n & 255 )); n=$(( n >> 8 ))
+      b1=$(( n & 255 )); n=$(( n >> 8 ))
+      b2=$(( n & 255 )); n=$(( n >> 8 ))
+      b3=$(( n & 255 )); n=$(( n >> 8 ))
+      b4=$(( n & 255 )); n=$(( n >> 8 ))
+      b5=$(( n & 255 )); n=$(( n >> 8 ))
+      b6=$(( n & 255 )); n=$(( n >> 8 ))
+      b7=$(( n & 255 ))
+      printf "\\$(printf '%03o' "$b0")\\$(printf '%03o' "$b1")\\$(printf '%03o' "$b2")\\$(printf '%03o' "$b3")\\$(printf '%03o' "$b4")\\$(printf '%03o' "$b5")\\$(printf '%03o' "$b6")\\$(printf '%03o' "$b7")"
+    fi
   done
 }
 
@@ -105,7 +116,7 @@ for b in \
   S1_S5_TOTAL=$((S1_S5_TOTAL + sz))
 done
 TC_FP=$(sha256sum "$LAUNCHER" "$GEN_DIR"/*.elf "$GEN_DIR"/native-record-instruction-atlas.s32 | sha256sum | awk '{print $1}')
-echo "ZERO_LIBC_ELF64=PASS launcher=B s1_s5_total=B tc=$(printf '%.12s' "$TC_FP")"
+printf 'ZERO_LIBC_ELF64=PASS launcher=%sB s1_s5_total=%sB tc=%.12s\n' "$LAUNCHER_SZ" "$S1_S5_TOTAL" "$TC_FP"
 
 # 3. Compile & verify 8-scalar pure-GS system gate (2x deterministic, zero-libc)
 env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$GATE_SRC" "$TMP_DIR/gate1.elf" --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result
@@ -117,18 +128,15 @@ check_zero_libc_elf64 "$TMP_DIR/gate1.elf"
 cp -f "$TMP_DIR/gate1.elf" "$GATE_ELF"
 chmod 755 "$GATE_ELF"
 GATE_SZ=$(file_size "$GATE_ELF")
-echo "PURE_GS_SYSTEM_GATE=PASS elf=B det=true sha256=$(printf '%.16s' "$H_G1")"
+printf 'PURE_GS_SYSTEM_GATE=PASS elf=%sB det=true sha256=%.16s\n' "$GATE_SZ" "$H_G1"
 
-# 4. STRICT fail-closed 5/5 Self-hosting fixed-point (counts every stage individually!)
+# 4. STRICT fail-closed 5/5 Self-hosting fixed-point (parallel)
 SRC_FP=$(sha256sum "$SRC_DIR/source-inventory-builder.gs" "$SRC_DIR/source-inventory-resolver.gs" "$SRC_DIR/record-projector.gs" "$SRC_DIR/record-emitter.gs" "$SRC_DIR/record-elf-linker.gs" | sha256sum | awk '{print $1}')
 FP_MARK="$CACHE_DIR/sh_fixpoint__.ok"
 FP_MATCHES=0
-if [ "$SKIP_FIXPOINT" = "1" ]; then
+if [ "$USE_CAS" = "1" ] && [ "$FORCE_COLD_FP" = "0" ] && [ -f "$FP_MARK" ]; then
   FP_MATCHES=5
-  echo "SELFHOST_FIXED_POINT=SKIPPED_BY_FLAG"
-elif [ "$USE_CAS" = "1" ] && [ -f "$FP_MARK" ]; then
-  FP_MATCHES=5
-  echo "SELFHOST_FIXED_POINT=5/5_PASS cas=HIT total_s1_s5=B"
+  printf 'SELFHOST_FIXED_POINT=5/5_PASS cas=HIT total_s1_s5=%sB\n' "$S1_S5_TOTAL"
 else
   run_stage() {
     src="$1"; bin="$2"; shift 2
@@ -136,10 +144,10 @@ else
     h1=$(sha256sum "$TMP_DIR/$bin" | awk '{print $1}')
     h2=$(sha256sum "$GEN_DIR/$bin" | awk '{print $1}')
     if [ "$h1" = "$h2" ]; then
-      echo "OK" > "$TMP_DIR/fp_.res"
+      echo "OK $bin" > "$TMP_DIR/fp_.res"
       return 0
     else
-      echo "MISMATCH got=$(printf '%.12s' "$h1") want=$(printf '%.12s' "$h2")" > "$TMP_DIR/fp_.res"
+      echo "MISMATCH $bin got=$(printf '%.12s' "$h1") want=$(printf '%.12s' "$h2")" > "$TMP_DIR/fp_.res"
       return 1
     fi
   }
@@ -158,14 +166,14 @@ else
       mkdir -p "$CACHE_DIR"
       : > "$FP_MARK"
     fi
-    echo "SELFHOST_FIXED_POINT=5/5_PASS cas=MISS total_s1_s5=B"
+    printf 'SELFHOST_FIXED_POINT=5/5_PASS cas=MISS total_s1_s5=%sB\n' "$S1_S5_TOTAL"
   else
-    echo "SELFHOST_FIXED_POINT=/5_FAIL total_s1_s5=B"
-    head -n 20 "$TMP_DIR"/fp_*.res >&2 || true
+    printf 'SELFHOST_FIXED_POINT=%s/5_FAIL total_s1_s5=%sB\n' "$FP_MATCHES" "$S1_S5_TOTAL"
+    cat "$TMP_DIR"/fp_*.res >&2 || true
   fi
 fi
 
-# 5. Parallel verification of canonical apps/pure-gs/<app>/main.gs
+# 5. True parallel verification of canonical apps/pure-gs/<app>/main.gs
 APPS_VERIFIED=0
 APPS_FAILED=0
 DET_OK=1
@@ -193,11 +201,8 @@ for app_dir in "$APPS_DIR"/*; do
     else
       e1="$TMP_DIR/_1.elf"
       e2="$TMP_DIR/_2.elf"
-      (
-        flock 8
-        env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$gs_file" "$e1" --ordinal -1 --regions 0 --scalars "$scalars" --bool-mask 0 --scalar-result
-        env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$gs_file" "$e2" --ordinal -1 --regions 0 --scalars "$scalars" --bool-mask 0 --scalar-result
-      ) 8>"$TMP_DIR/launcher.lock"
+      env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$gs_file" "$e1" --ordinal -1 --regions 0 --scalars "$scalars" --bool-mask 0 --scalar-result
+      env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$gs_file" "$e2" --ordinal -1 --regions 0 --scalars "$scalars" --bool-mask 0 --scalar-result
       h1=$(sha256sum "$e1" | awk '{print $1}')
       h2=$(sha256sum "$e2" | awk '{print $1}')
       [ "$h1" = "$h2" ] || { echo "ERR: $app_name non-deterministic" >&2; exit 1; }
@@ -227,7 +232,7 @@ for app_dir in "$APPS_DIR"/*; do
     done
     sz=$(file_size "$elf")
     eh=$(sha256sum "$elf" | awk '{print $1}')
-    echo "APP_=PASS abi=q elf=B cas= det=true zero_out= sha256=$(printf '%.16s' "$eh")" > "$TMP_DIR/.res"
+    printf 'APP_%s=PASS abi=%sq elf=%sB cas=%s det=true zero_out=%s sha256=%.16s\n' "$app_name" "$scalars" "$sz" "$cas_lbl" "$ref" "$eh" > "$TMP_DIR/.res"
   ) &
   PIDS="$PIDS $!"
   APPS_VERIFIED=$((APPS_VERIFIED + 1))
@@ -238,10 +243,14 @@ for pid in $PIDS; do
     APPS_FAILED=$((APPS_FAILED + 1))
   fi
 done
-cat "$TMP_DIR"/*.res 2>/dev/null || true
+for r in "$TMP_DIR"/*.res; do
+  [ -f "$r" ] || continue
+  case "$(basename "$r")" in fp_*) continue ;; esac
+  cat "$r"
+done
 
 # 6. Final certification by PURE-GS 8-SCALAR COMPILED ELF64 GATE (zero Python!)
 GATE_RC=$(pack_i64 "$FORBIDDEN" "$S1_S5_TOTAL" "$PREV_S1_S5" "$FP_MATCHES" 1 "$APPS_VERIFIED" "$APPS_FAILED" "$DET_OK" | env -i PATH="" "$GATE_ELF" | unpack_i64)
-echo "GS_SYSTEM_GATE_RESULT=$GATE_RC (apps=$APPS_VERIFIED failed=$APPS_FAILED fp=$FP_MATCHES/5 forbidden_py_js=$FORBIDDEN prev_s1_s5=$PREV_S1_S5 cur_s1_s5=$S1_S5_TOTAL)"
+printf 'GS_SYSTEM_GATE_RESULT=%s (apps=%s failed=%s fp=%s/5 forbidden_py_js=%s prev_s1_s5=%s cur_s1_s5=%s)\n' "$GATE_RC" "$APPS_VERIFIED" "$APPS_FAILED" "$FP_MATCHES" "$FORBIDDEN" "$PREV_S1_S5" "$S1_S5_TOTAL"
 [ "$GATE_RC" = "0" ] || exit 1
 echo "PURE_GS_ZERO_PYTHON_ZERO_NODE_VERIFY=PASS"

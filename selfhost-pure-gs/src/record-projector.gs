@@ -275,9 +275,6 @@ fn tf_concat_elem(s:ints,i:int,g:ints,id:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = let argc=tf_n(g,id,3),k=argc-1-i,v=tf_n(g,id,8+k),b=tf_n(g,id,7),trap=320+tf_g(s,3) in
    tf_node(tf_ce_idx(tf_node(tf_job(tf_ce_s0(s,i,argc,trap),5,0,0,0,0),v),k,trap),b);
-fn tf_save_base(s:ints,trap:int) -> ints
-ensures ints_len(result)==ints_len(s)
-= tf_p0(tf_p1(tf_put4(tf_hdr_idx(tf_p0(tf_put(s,54,0,trap,0),167),trap),167,0,0,0,124,0,0,0,66,8,0,0,126,0,0,0),66,12),32);
 fn tf_bin(s:ints,op:int,a:int,b:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = tf_node(tf_node(tf_p0(s,op),b),a);
@@ -329,7 +326,7 @@ fn tf_expr_tail(s:ints,g:ints,id:int,op:int,ty:int,a:int,b:int,c:int) -> ints
    op==8 && ty==3 ? tf_node(tf_node(tf_node(tf_job(s,5,0,0,0,0),a),c),b) :
    (op==12 || op==21) && n==1 ? tf_node(op==12?tf_p0(tf_t0(s,66),125):tf_p0(s,69),a) :
    tf_expr_hi(s,g,id,op,ty,a,b,c);
-fn tf_46_end(z:ints,g:ints,f46:int,fnm:int,f:int) -> ints ensures ints_len(result)==ints_len(z) = f46==1 && tf_f(g,fnm,3)==3 && tf_f(g,f,3)==3 ? tf_save_base(z,320+fnm) : z;
+fn tf_46_end(z:ints,g:ints,f46:int,fnm:int,f:int) -> ints ensures ints_len(result)==ints_len(z) = f46==1 && tf_f(g,fnm,3)==3 && tf_f(g,f,3)==3 ? tf_p0(tf_p1(tf_put4(tf_hdr_idx(tf_p0(tf_put(z,54,0,320+fnm,0),167),320+fnm),167,0,0,0,124,0,0,0,66,8,0,0,126,0,0,0),66,12),32) : z;
 fn tf_46_stage(s:ints,g:ints,id:int,f:int,n:int,f46:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = f46==1 ? iterate(tf_stage_fold_capture,n-2,tf_job(s,7,f,id,0,0),g,id,n-2,f) :
@@ -410,11 +407,10 @@ fn tf_public_param(s:ints,i:int,g:ints,f:int,np:int) -> ints
 fn tf_public_normalize(s:ints,g:ints,f:int,np:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = iterate(tf_public_param,tf_f(g,f,2),iterate(tf_public_save,np,s,np),g,f,np);
-fn tf_done_a(s:ints,own:bool) -> ints ensures ints_len(result)==ints_len(s) = own ? tf_t1(s,65,1) : s;
 fn tf_done(s:ints,own:bool,f:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = tf_g(s,0)!=1 || tf_g(s,1)!=0 ? tf_bad(s) :
-   tf_t0(tf_label_now(tf_t0(tf_done_a(s,own),305),320+f),306);
+   tf_t0(tf_label_now(tf_t0((own ? tf_t1(s,65,1) : s),305),320+f),306);
 // Optional proof-bound pure-scalar DAG lowering. Supports pure scalar ops,
 // short-circuit bool ops, and calls to earlier scalar helpers. Mark backward
 // in a 512-node window [lo,root], assign compact frame slots in s[16..527],

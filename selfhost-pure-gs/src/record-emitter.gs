@@ -33,11 +33,6 @@ fn rs_no23(v:int) -> int = let u=rs_no24(v),a=u>=8388608?u-8388608:u in a>=41943
 fn rs_off(v:int) -> int = let b=rs_no23(v) in b>=2097152?b-2097152:b;
 fn rs_is_skip(v:int) -> int = rs_no23(v)>=2097152?1:0;
 fn rs_is_drop(v:int) -> int = let u=rs_no24(v) in u>=8388608?2:u>=4194304?1:0;
-fn rs_ends_50(op:int,x:int) -> int =
-  rs_is_pin_op(op,x)==1 ? 0 :
-  (op==27 || op==29 || op==34 || op==40 || op==66 || op==69 ||
-   (op>=70 && op<=90 && op!=80) || (op>=106 && op<=108) || op>=113 && op<=114 ||
-   (op>=124 && op<=132) || op==167 || op>=172 && op<=173 || op==303 ? 1 : 0);
 fn rs_is_and5(g:ints,i:int,op:int,ref:int,count:int) -> int =
   let b=4+5*i in
   op==5 && ref==i+2 && i+2<count && rs_get(g,b+5)==65 && rs_get(g,b+6)==0 && rs_get(g,b+10)==4 ? 1 : 0;
@@ -68,12 +63,6 @@ fn rs_set_if(s:ints,c:bool,idx:int,v:int) -> ints ensures ints_len(result)==ints
 fn rs_mark_tgt(s:ints,i:int,g:ints) -> ints ensures ints_len(result)==ints_len(s) =
  let op=rs_tok(g,i,0),count=rs_get(g,1),ref=rs_tok(g,i,3),trap=rs_tok(g,i,2),tref=rs_tref(g,i,op,ref,count),ok=op>=0 && op<=307 && op!=29 && op!=27 && op!=28 in
  rs_set_if(rs_set_if(s,ok && rs_is_and5(g,i,op,ref,count)==0 && rs_tbl(g,op,2)>=0 && op!=300 && op!=301 && tref>=0 && tref<count,262144+tref,1),ok && (rs_tbl(g,op,3)>=0 || op==303) && trap>=0 && trap<count,262144+trap,1);
-fn rs_eff_len(op:int,x:int,y:int,n:int) -> int =
-  op==28 ? 95 : op==29 ? 38 : op==27 ? 8 :
-  op==65 ? 2 : op==66 ? rs_len_66(x,y) :
-  op==302 || op==307 ? n+5 : op==303 ? (x<=15 ? 26 : 29) :
-  rs_is_pin_op(op,x)==1 ? (op>=32&&op<=33 ? (x==0 ? 1 : 2) : 4) :
-  op>=32&&op<=33 && x>=4 && x<=15 ? 3 : n;
 fn rs_is_66_as_pair(s:ints,g:ints,i:int,count:int) -> int =
   i+2<count && rs_tg(s,i+1)==0 && rs_tg(s,i+2)==0 &&
   rs_tok(g,i+1,0)==66 && rs_tok(g,i+1,2)==0 &&
@@ -126,7 +115,7 @@ fn rs_span_go2(s:ints,i:int,g:ints,op:int,h:int,count:int,ne0:int,f_66_as:int,ca
   (nop>=106 && nop<=108) || nop>=113&&nop<=114 ||
   (nop>=124 && nop<=132) ? 1 : 0)==1 ? 1 : 0,
         f_81_4=rs_is_cmp8x(op)==1 && ((nop==4 || nop==13) || (i+3<count && rs_tg(s,i+3)==0 && rs_is_and5(g,i+1,nop,rs_tok(g,i+1,3),count)==1)) ? 1 : 0,
-        f_drop=f_66_as==0 && f_81_4==0 && f_rcx==0 && can_nxt==1 && rs_ends_50(op,x)==1 && (((rs_is_pin_op(nop,rs_tok(g,i+1,1))==1 ? 0 : (nop==4 || nop==13 || nop==26 || nop==34 || nop==40 || nop==69 || nop==80 || nop==167 || nop>=172 && nop<=173 || nop==305 ? 1 : 0))==1 && (nop!=26 || i+2<count)) || (op!=124 && op!=125 && (nop==124 || rs_is_66_as_pair(s,g,i,count)==1))) ? 1 : 0
+        f_drop=f_66_as==0 && f_81_4==0 && f_rcx==0 && can_nxt==1 && (rs_is_pin_op(op,x)==1 ? 0 : (op==27 || op==29 || op==34 || op==40 || op==66 || op==69 || (op>=70 && op<=90 && op!=80) || (op>=106 && op<=108) || op>=113 && op<=114 || (op>=124 && op<=132) || op==167 || op>=172 && op<=173 || op==303 ? 1 : 0))==1 && (((rs_is_pin_op(nop,rs_tok(g,i+1,1))==1 ? 0 : (nop==4 || nop==13 || nop==26 || nop==34 || nop==40 || nop==69 || nop==80 || nop==167 || nop>=172 && nop<=173 || nop==305 ? 1 : 0))==1 && (nop!=26 || i+2<count)) || (op!=124 && op!=125 && (nop==124 || rs_is_66_as_pair(s,g,i,count)==1))) ? 1 : 0
     in rs_span_end(s,g,i,op,h,count,ne0,f_66_as,f_rcx,f_81_4,f_drop);
 
 fn rs_f66as_calc(s:ints,i:int,g:ints,op:int,count:int,ref:int,trap:int,x:int,can_nxt:int,nop:int) -> int =
@@ -143,7 +132,7 @@ fn rs_span_chk(s:ints,i:int,g:ints,op:int,at:int,n:int,j:int,t:int,h:int,count:i
   ensures ints_len(result)==ints_len(s)
   = let nt=op!=29 && op!=27 && op!=28 ? 1 : 0,
         f302=op==302 || op==307 ? 1 : 0,
-        el=rs_eff_len(op,x,trap,n),
+        el=(op==28 ? 95 : op==29 ? 38 : op==27 ? 8 : op==65 ? 2 : op==66 ? rs_len_66(x,trap) : op==302 || op==307 ? n+5 : op==303 ? (x<=15 ? 26 : 29) : rs_is_pin_op(op,x)==1 ? (op>=32&&op<=33 ? (x==0 ? 1 : 2) : 4) : op>=32&&op<=33 && x>=4 && x<=15 ? 3 : n),
         ne0=op==303 && (trap==rs_get(s,13) || trap==rs_get(s,14)) ? (x>=1 && x<=15 ? 16 : 23) : el
     in op<0 || op>307 || h<0 || h+el>=1835008 ||
        ((f302==1 || op==303) && (x<1 || x>24)) ||
