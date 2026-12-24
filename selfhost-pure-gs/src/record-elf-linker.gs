@@ -44,14 +44,14 @@ fn el_q4(r:int,s:int) -> int =
      d=r3>=256*s?1:0 in
  a+b+c+d;
 
-fn el_w32_at(s:ints,pos:int,v:int) -> ints =
- let u=v<0?v+16777216:v,
-     n5=el_q4(u,4096),r5=u-1048576*n5,
+fn el_w32_b(s:ints,pos:int,u:int,b3:int) -> ints =
+ let n5=el_q4(u,4096),r5=u-1048576*n5,
      n4=el_q4(r5,256),r4=r5-65536*n4,
      n3=el_q4(r4,16),r3=r4-4096*n3,
-     n2=el_q4(r3,1),b0=r3-256*n2,
-     b1=16*n3+n2,b2=16*n5+n4,b3=v<0?255:0 in
- ints_set(ints_set(ints_set(ints_set(s,64+pos,b0),65+pos,b1),66+pos,b2),67+pos,b3);
+     n2=el_q4(r3,1) in
+ ints_set(ints_set(ints_set(ints_set(s,64+pos,r3-256*n2),65+pos,16*n3+n2),66+pos,16*n5+n4),67+pos,b3);
+fn el_w32_at(s:ints,pos:int,v:int) -> ints =
+ v<0?el_w32_b(s,pos,v+16777216,255):el_w32_b(s,pos,v,0);
 
 fn el_u32(s:ints,v:int) -> ints = let p=el_g(s,4) in ints_set(el_w32_at(s,p,v),4,p+4);
 fn el_rel(s:ints,lbl:int) -> ints =
@@ -59,13 +59,11 @@ fn el_rel(s:ints,lbl:int) -> ints =
  ints_set(ints_set(ints_set(ints_set(s,16+2*r,p),17+2*r,lbl),5,r+1),4,p+4);
 fn el_mark(s:ints,lbl:int) -> ints = ints_set(s,6+lbl,el_g(s,4));
 
-fn el_header(s:ints) -> ints =
- let s1=ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s,64,127),65,69),66,76),67,70),68,2),69,1),70,1),
-     s2=ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s1,80,2),82,62),84,1),88,176),90,64),96,64),
-     s3=ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s2,116,64),118,56),120,2),128,1),132,5),146,64),
-     s4=ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s3,154,64),177,16),184,81),185,229),186,116),187,100),188,6) in
- ints_set(ints_set(s4,232,16),4,176);
+fn el_header_b(s:ints) -> ints =
+ ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s,116,64),118,56),120,2),128,1),132,5),146,64),154,64),177,16),184,81),185,229),186,116),187,100),188,6),232,16);
 
+fn el_header(s:ints) -> ints =
+ ints_set(el_header_b(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s,64,127),65,69),66,76),67,70),68,2),69,1),70,1),80,2),82,62),84,1),88,176),90,64),96,64)),4,176);
 fn el_exit(s:ints,code:int) -> ints =
  el_b4(el_b5(el_b5(s,191,code,0,0,0),184,60,0,0,0),15,5,15,11);
 
@@ -78,27 +76,16 @@ fn el_bpf_check(s:ints,off:int,val:int) -> ints =
 fn el_bpf_check_neg1(s:ints,off:int) -> ints =
  el_bpf_kill(el_b4(el_b4(el_bpf(s,32,0,0,off),21,0,1,0),255,255,255,255));
 
+fn el_sc_setup_b(s:ints) -> ints =
+ el_exit(el_u32(el_b5(el_u32(el_b2(el_b5(el_b5(el_b5(el_b5(el_b5(s,72,137,68,36,8),184,61,1,0,0),191,1,0,0,0),49,246,72,137,226),15,5,72,133,192),15,133),9),72,131,196,16,233),454),5);
+
 fn el_seccomp_setup(s:ints) -> ints =
- let s1=el_b5(el_b5(el_b5(s,184,157,0,0,0),191,38,0,0,0),190,1,0,0,0),
-     s2=el_b5(el_b5(s1,49,210,69,49,210),69,49,192,15,5),
-     s3=el_u32(el_b5(s2,72,133,192,15,133),57),
-     s4=el_b5(el_b5(s3,72,131,236,16,102),199,4,36,55,0),
-     s5=el_u32(el_b3(s4,72,141,5),54),
-     s6=el_b5(el_b5(el_b5(s5,72,137,68,36,8),184,61,1,0,0),191,1,0,0,0),
-     s7=el_b5(el_b5(s6,49,246,72,137,226),15,5,72,133,192),
-     s8=el_u32(el_b2(s7,15,133),9),
-     s9=el_u32(el_b5(s8,72,131,196,16,233),454) in
- el_exit(s9,5);
+ el_sc_setup_b(el_u32(el_b3(el_b5(el_b5(el_u32(el_b5(el_b5(el_b5(el_b5(el_b5(el_b5(s,184,157,0,0,0),191,38,0,0,0),190,1,0,0,0),49,210,69,49,210),69,49,192,15,5),72,133,192,15,133),57),72,131,236,16,102),199,4,36,55,0),72,141,5),54));
+fn el_sc_flt_b(s:ints) -> ints =
+ el_bpf_kill(el_bpf_allow(el_bpf(el_bpf_allow(el_bpf_check(el_bpf_check(el_bpf_check_neg1(el_bpf_check_neg1(el_bpf_check(el_bpf_check(el_bpf_check(el_bpf_check(el_bpf_check(el_bpf_check(el_bpf(s,21,0,31,9),16,0),20,0),32,3),36,0),40,34),44,0),48),52),56,0),60,0)),21,0,1,60)));
 
 fn el_seccomp_filter(s:ints) -> ints =
- let s1=el_bpf(el_bpf_kill(el_b4(el_b4(el_bpf(s,32,0,0,4),21,0,1,0),62,0,0,192)),32,0,0,0),
-     s2=el_bpf_allow(el_bpf_check(el_bpf_check(el_bpf(s1,21,0,7,0),16,0),20,0)),
-     s3=el_bpf_allow(el_bpf_check(el_bpf_check(el_bpf(s2,21,0,7,1),16,1),20,0)),
-     s4=el_bpf_check(el_bpf_check(el_bpf_check(el_bpf_check(el_bpf(s3,21,0,31,9),16,0),20,0),32,3),36,0),
-     s5=el_bpf_check_neg1(el_bpf_check_neg1(el_bpf_check(el_bpf_check(s4,40,34),44,0),48),52),
-     s6=el_bpf_allow(el_bpf_check(el_bpf_check(s5,56,0),60,0)) in
- el_bpf_kill(el_bpf_allow(el_bpf(s6,21,0,1,60)));
-
+ el_sc_flt_b(el_bpf_allow(el_bpf_check(el_bpf_check(el_bpf(el_bpf_allow(el_bpf_check(el_bpf_check(el_bpf(el_bpf(el_bpf_kill(el_b4(el_b4(el_bpf(s,32,0,0,4),21,0,1,0),62,0,0,192)),32,0,0,0),21,0,7,0),16,0),20,0)),21,0,7,1),16,1),20,0)));
 fn el_seccomp(s:ints) -> ints = el_seccomp_filter(el_seccomp_setup(s));
 
 fn el_transfer(s:ints,fd:int,dyn:int) -> ints =
@@ -110,22 +97,24 @@ fn el_transfer(s:ints,fd:int,dyn:int) -> ints =
      s6=el_b5(el_b3(s5,72,1,198),72,41,194,15,133) in
  el_u32(s6,-38);
 
-fn el_region_one(s:ints,i:int,hdr:int) -> ints =
- let s1=el_u32(el_b4(s,72,139,132,36),i*8),
-     s2=el_rel(el_b5(s1,72,57,200,15,135),1),
-     s3=el_u32(el_b4(s2,72,137,132,36),hdr+i*16),
-     s4=el_u32(el_b4(s3,76,137,164,36),hdr+i*16+8),
-     s5=el_rel(el_b5(el_b4(el_b3(s4,72,193,224),2,73,1,196),73,57,204,15,135),1) in
+fn el_region_one_b(s:ints,i:int,hdr:int) -> ints =
+ let s5=el_rel(el_b5(el_b4(el_b3(el_u32(el_b4(s,76,137,164,36),hdr+i*16+8),72,193,224),2,73,1,196),73,57,204,15,135),1) in
  i==0?el_b3(s5,77,137,230):s5;
 
-fn el_bit4(m:int,i:int) -> int =
- let b3=m>=8?1:0,m2=m-8*b3,b2=m2>=4?1:0,m1=m2-4*b2,b1=m1>=2?1:0,b0=m1-2*b1 in
+fn el_region_one(s:ints,i:int,hdr:int) -> ints =
+ el_region_one_b(el_u32(el_b4(el_rel(el_b5(el_u32(el_b4(s,72,139,132,36),i*8),72,57,200,15,135),1),72,137,132,36),hdr+i*16),i,hdr);
+fn el_bit4_go(i:int,b3:int,b2:int,b1:int,b0:int) -> int =
  i==0?b0:i==1?b1:i==2?b2:b3;
 
-fn el_bit(m:int,i:int) -> int =
- let n3=el_q4(m,16),r12=m-4096*n3,hi=el_q4(r12,1),r8=r12-256*hi,mid=el_q4(16*r8,1),lo=r8-16*mid in
+fn el_bit4(m:int,i:int) -> int =
+ let b3=m>=8?1:0,m2=m-8*b3,b2=m2>=4?1:0,m1=m2-4*b2,b1=m1>=2?1:0 in
+ el_bit4_go(i,b3,b2,b1,m1-2*b1);
+fn el_bit_go(i:int,n3:int,hi:int,mid:int,lo:int) -> int =
  i<4?el_bit4(lo,i):i<8?el_bit4(mid,i-4):i<12?el_bit4(hi,i-8):el_bit4(n3,i-12);
 
+fn el_bit(m:int,i:int) -> int =
+ let n3=el_q4(m,16),r12=m-4096*n3,hi=el_q4(r12,1),r8=r12-256*hi,mid=el_q4(16*r8,1) in
+ el_bit_go(i,n3,hi,mid,r8-16*mid);
 fn el_scalar_one(s:ints,i:int,g:ints) -> ints =
  let reg=el_g(g,3),sca=el_g(g,4),bmask=el_g(g,5),hdr=(reg+sca)*8,
      s1=el_u32(el_b4(s,72,139,132,36),(reg+i)*8),
@@ -150,57 +139,40 @@ fn el_patch_one(s:ints,i:int) -> ints =
  let pos=el_g(s,16+2*i),lbl=el_g(s,17+2*i),target=el_g(s,6+lbl) in
  el_w32_at(s,pos,target-pos-4);
 
+fn el_emit_head_b(s:ints,g:ints,reg:int,sca:int,hdr:int,frm:int) -> ints =
+ iterate(el_scalar_one,sca,
+  iterate(el_region_one,reg,
+   el_b3(el_b4(el_b4(el_transfer(el_u32(el_b4(el_u32(el_b3(s,72,129,236),frm),72,137,230,186),hdr),0,0),69,49,228,69),49,246,185,255),255,255,255),
+   hdr),
+  g);
 fn el_emit_head(s:ints,g:ints,iso:int) -> ints =
  let reg=el_g(g,3),sca=el_g(g,4),
-     hdr=(reg+sca)*8,vec=(reg*2+sca)*8,frm=hdr+vec+(reg==1||reg==3||reg==5||reg==7?8:0),
-     s0=el_header(s),
-     s1=iso==1?el_seccomp(s0):s0,
-     s2=el_u32(el_b3(s1,72,129,236),frm),
-     s3=el_u32(el_b4(s2,72,137,230,186),hdr),
-     s4=el_transfer(s3,0,0),
-     s5=el_b3(el_b4(el_b4(s4,69,49,228,69),49,246,185,255),255,255,255),
-     s6=iterate(el_region_one,reg,s5,hdr) in
- iterate(el_scalar_one,sca,s6,g);
+     hdr=(reg+sca)*8,frm=hdr+(reg*2+sca)*8+(reg==1||reg==3||reg==5||reg==7?8:0) in
+ el_emit_head_b(iso==1?el_seccomp(el_header(s)):el_header(s),g,reg,sca,hdr,frm);
+
+fn el_emit_mid3(s:ints,resSca:int) -> ints =
+ el_exit(el_mark(el_exit(el_mark(el_exit(el_mark(el_exit(el_transfer(resSca==1?el_u32(el_b4(el_b4(s,72,137,4,36),72,137,230,186),8):el_b3(el_b3(s,76,137,238),76,137,242),1,resSca==1?0:1),0),0),2),1),3),2),4);
+
+fn el_emit_mid2(s:ints,hdr:int,resSca:int) -> ints =
+ el_emit_mid3(el_rel(el_b5(el_b4(el_b3(el_rel(el_b1(el_u32(el_b5(el_b5(el_b4(el_b3(el_transfer(s,0,1),83,65,84),65,85,65,86),76,137,239,76,137),230,72,141,148,36),hdr+32),232),3),65,94,65),93,65,92,91),72,133,210,15,133),1),resSca);
 
 fn el_emit_mid(s:ints,hdr:int,zo:int,resSca:int) -> ints =
- let s7=zo==0&&resSca==0?el_b3(el_b3(el_b3(s,77,1,244),77,1,244),77,1,244):s,
-     s8=el_map(s7),
-     s9=zo==1?el_b4(el_b4(el_b4(s8,76,137,238,76),1,246,76,137),226,76,41,242):
-              el_b3(el_b3(s8,76,137,238),76,137,resSca==0?242:226),
-     s10=el_transfer(s9,0,1),
-     s10p=el_b4(el_b3(s10,83,65,84),65,85,65,86),
-     s11=el_rel(el_b5(el_b4(el_b3(el_rel(el_b1(el_u32(el_b5(el_b5(s10p,76,137,239,76,137),230,72,141,148,36),hdr+32),232),3),65,94,65),93,65,92,91),72,133,210,15,133),1),
-     s12=resSca==1?el_u32(el_b4(el_b4(s11,72,137,4,36),72,137,230,186),8):
-                   el_b3(el_b3(s11,76,137,238),76,137,242),
-     s13=el_transfer(s12,1,resSca==1?0:1),
-     s14=el_exit(s13,0),
-     s15=el_exit(el_mark(s14,0),2),
-     s16=el_exit(el_mark(s15,1),3) in
- el_exit(el_mark(s16,2),4);
+ let s8=el_map(zo==0&&resSca==0?el_b3(el_b3(el_b3(s,77,1,244),77,1,244),77,1,244):s) in
+ el_emit_mid2(zo==1?el_b4(el_b4(el_b4(s8,76,137,238,76),1,246,76,137),226,76,41,242):
+                    el_b3(el_b3(s8,76,137,238),76,137,resSca==0?242:226),hdr,resSca);
+fn el_emit_tail3(s:ints,koff:int,tot:int) -> ints =
+ ints_set(ints_set(ints_set(ints_set(el_w32_at(el_w32_at(iterate(el_patch_one,el_g(s,5),ints_set(s,4,tot)),96,tot),104,tot),3,koff),2,koff-176),1,tot),0,1);
 
+fn el_emit_tail2(s:ints,g:ints,nb:int,koff:int,tot:int) -> ints =
+ el_emit_tail3(el_copy_seg(el_copy_seg(el_copy_seg(el_copy_seg(el_copy_seg(el_copy_seg(el_copy_seg(s,g,64+koff,nb,0),g,64+koff,nb,262144),g,64+koff,nb,524288),g,64+koff,nb,786432),g,64+koff,nb,1048576),g,64+koff,nb,1310720),g,64+koff,nb,1572864),koff,tot);
 fn el_emit_tail(s:ints,g:ints,nb:int,eoff:int) -> ints =
- let koff=el_g(s,4),
-     s18=ints_set(s,9,koff+eoff),
-     s19a=el_copy_seg(s18,g,64+koff,nb,0),
-     s19b=el_copy_seg(s19a,g,64+koff,nb,262144),
-     s19c=el_copy_seg(s19b,g,64+koff,nb,524288),
-     s19d=el_copy_seg(s19c,g,64+koff,nb,786432),
-     s19e=el_copy_seg(s19d,g,64+koff,nb,1048576),
-     s19f=el_copy_seg(s19e,g,64+koff,nb,1310720),
-     s19=el_copy_seg(s19f,g,64+koff,nb,1572864),
-     tot=koff+nb,
-     s20=ints_set(s19,4,tot),
-     s21=iterate(el_patch_one,el_g(s,5),s20),
-     s22=el_w32_at(el_w32_at(s21,96,tot),104,tot) in
- ints_set(ints_set(ints_set(ints_set(s22,3,koff),2,koff-176),1,tot),0,1);
-
+ let koff=el_g(s,4) in
+ el_emit_tail2(ints_set(s,9,koff+eoff),g,nb,koff,koff+nb);
+fn el_emit_body_b(s:ints,g:ints,iso:int,resSca:int,zo:int) -> ints =
+ el_emit_tail(el_emit_mid(el_emit_head(s,g,iso),(el_g(g,3)+el_g(g,4))*8,zo,resSca),g,el_g(g,1),el_g(g,2));
 fn el_emit_body(s:ints,g:ints) -> ints =
- let nb=el_g(g,1),eoff=el_g(g,2),reg=el_g(g,3),sca=el_g(g,4),
-     flags=el_g(g,6),
-     iso=flags>=4?1:0,f2=flags-4*iso,resSca=f2>=2?1:0,zo=f2-2*resSca,
-     s1=el_emit_head(s,g,iso),
-     s2=el_emit_mid(s1,(reg+sca)*8,zo,resSca) in
- el_emit_tail(s2,g,nb,eoff);
+ let flags=el_g(g,6),iso=flags>=4?1:0,f2=flags-4*iso,resSca=f2>=2?1:0 in
+ el_emit_body_b(s,g,iso,resSca,f2-2*resSca);
 
 fn el_92002_site(i:int) -> int =
  i==0?1747:i==1?1986:i==2?2228:i==3?2390:i==4?2569:
@@ -219,31 +191,24 @@ fn el_patch_92002_one(s:ints,i:int,g:ints,slen:int,klen:int) -> ints =
  el_g(s,64+site)!=232||eoff<0||eoff>=klen?ints_set(s,0,0):
  el_w32_at(s,site+1,slen+eoff-site-5);
 
-fn el_emit_92002(s:ints,g:ints) -> ints =
- let klen=el_g(g,1),ecnt=el_g(g,2),slen=el_g(g,3),glen=el_g(g,4),tlen=el_g(g,5),
-     tot=slen+klen+glen+tlen in
+fn el_92002_fin(s:ints,slen:int,klen:int,ecnt:int,tot:int) -> ints =
+ el_g(s,0)!=1||el_g(s,64+1946)!=72||el_g(s,64+1947)!=141||el_g(s,64+1948)!=53?
+ ints_set(s,0,0):
+ ints_set(ints_set(ints_set(el_w32_at(el_w32_at(el_w32_at(s,1949,slen+klen-1953),96,tot),104,tot),3,slen),2,ecnt),1,tot);
+fn el_92002_go(s:ints,g:ints,klen:int,ecnt:int,slen:int,glen:int,tlen:int,tot:int) -> ints =
  ecnt!=15||klen<1||slen<5289||glen<0||tlen<0||tot>1834995||21+tot>ints_len(g)?ints_set(s,0,0):
- let s0=ints_set(s,0,1),
-     s1a=el_copy_seg_92002(s0,g,tot,0),
-     s1b=el_copy_seg_92002(s1a,g,tot,262144),
-     s1c=el_copy_seg_92002(s1b,g,tot,524288),
-     s1d=el_copy_seg_92002(s1c,g,tot,786432),
-     s1e=el_copy_seg_92002(s1d,g,tot,1048576),
-     s1f=el_copy_seg_92002(s1e,g,tot,1310720),
-     s1=el_copy_seg_92002(s1f,g,tot,1572864),
-     s2=iterate(el_patch_92002_one,15,s1,g,slen,klen) in
- el_g(s2,0)!=1||el_g(s2,64+1946)!=72||el_g(s2,64+1947)!=141||el_g(s2,64+1948)!=53?
- ints_set(s2,0,0):
- let s3=el_w32_at(s2,1949,slen+klen-1953),
-     s4=el_w32_at(el_w32_at(s3,96,tot),104,tot) in
- ints_set(ints_set(ints_set(s4,3,slen),2,ecnt),1,tot);
+ el_92002_fin(iterate(el_patch_92002_one,15,el_copy_seg_92002(el_copy_seg_92002(el_copy_seg_92002(el_copy_seg_92002(el_copy_seg_92002(el_copy_seg_92002(el_copy_seg_92002(ints_set(s,0,1),g,tot,0),g,tot,262144),g,tot,524288),g,tot,786432),g,tot,1048576),g,tot,1310720),g,tot,1572864),g,slen,klen),slen,klen,ecnt,tot);
 
-fn gs_link_record_elf(s:ints,g:ints) -> ints =
- let m=el_g(g,0),nb=el_g(g,1),eoff=el_g(g,2),reg=el_g(g,3),sca=el_g(g,4),
-     bmask=el_g(g,5),flags=el_g(g,6) in
+fn el_emit_92002(s:ints,g:ints) -> ints =
+ let klen=el_g(g,1),ecnt=el_g(g,2),slen=el_g(g,3),glen=el_g(g,4),tlen=el_g(g,5) in
+ el_92002_go(s,g,klen,ecnt,slen,glen,tlen,slen+klen+glen+tlen);
+fn el_link_go(s:ints,g:ints,m:int,nb:int,eoff:int,reg:int,sca:int,bmask:int,flags:int) -> ints =
  ints_len(s)!=2097152||ints_len(g)<9||ints_len(g)>1835016?ints_set(s,0,0):
  m==92002?el_emit_92002(s,g):
  m!=92001||nb<1||8+nb>ints_len(g)||nb>1835008||
  eoff<0||eoff>=nb||reg<0||reg>8||sca<0||sca>15||
  bmask<0||bmask>32767||flags<0||flags>7||el_g(g,7)!=0 ?
  ints_set(s,0,0) : el_emit_body(s,g);
+
+fn gs_link_record_elf(s:ints,g:ints) -> ints =
+ el_link_go(s,g,el_g(g,0),el_g(g,1),el_g(g,2),el_g(g,3),el_g(g,4),el_g(g,5),el_g(g,6));

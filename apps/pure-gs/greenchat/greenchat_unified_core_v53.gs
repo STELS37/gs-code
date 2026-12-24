@@ -1644,7 +1644,7 @@ fn gc51_v51_wrap(prev:int, lt:int, rt:int, ns:int, ext3_fl:int) -> int =
   (gc51_v51_genesis_anchor_age_err(ga_ag, lt, rt, ns) == 1 ? 90199 :
     prev)));
 
-fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int) -> int =
+fn gc51_prev_core_v51(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int) -> int =
   let f1 = ext3_flags >= 576460752303423488 ? ext3_flags - 576460752303423488 : ext3_flags in
   let f2 = f1 >= 288230376151711744 ? f1 - 288230376151711744 : f1 in
   let f3 = f2 >= 144115188075855872 ? f2 - 144115188075855872 : f2 in
@@ -1652,3 +1652,69 @@ fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext
   let prev = gc50_prev_core_v50(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, f4) in
   ext3_flags < 72057594037927936 || (prev >= 90001 && prev <= 90195) ? prev :
   gc51_v51_wrap(prev, lt, rt, ns, ext3_flags);
+
+// GreenChat Unified Core v52 (GC-RELEASE-V51)
+// Closes safe non-negative bits 60..62 of gc15_ext_flags (ext3_flags, 9th scalar, --scalars 9; bit 63 sign untouched):
+//   bit 60 (1152921504606846976): anchor_seal_revoked (as_rv) -> 90200 (fail-closed)
+//   bit 61 (2305843009213693952): quorum_cert_expired (qc_ex) -> 90201 (fail-closed)
+//   bit 62 (4611686018427387904): gc52_v52_master_root_age_err (mr_ag) -> 90202 (ns - max(lt, rt) > 10390384882483200)
+
+fn gc52_v52_master_root_age_err(mr_ag:int, lt:int, rt:int, ns:int) -> int
+  ensures result >= 0 && result <= 1
+  = let wts = lt >= rt ? lt : rt in
+    mr_ag == 1 && (ns - wts) > 10390384882483200 ? 1 : 0;
+
+fn gc52_v52_wrap(prev:int, lt:int, rt:int, ns:int, ext3_fl:int) -> int =
+  let mr_ag = ext3_fl >= 4611686018427387904 ? 1 : 0 in
+  let g1 = mr_ag == 1 ? ext3_fl - 4611686018427387904 : ext3_fl in
+  let qc_ex = g1 >= 2305843009213693952 ? 1 : 0 in
+  let g2 = qc_ex == 1 ? g1 - 2305843009213693952 : g1 in
+  let as_rv = g2 >= 1152921504606846976 ? 1 : 0 in
+  as_rv == 1 ? 90200 :
+  (qc_ex == 1 ? 90201 :
+  (gc52_v52_master_root_age_err(mr_ag, lt, rt, ns) == 1 ? 90202 :
+    prev));
+
+fn gc52_prev_core_v52(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int) -> int =
+  let g1 = ext3_flags >= 4611686018427387904 ? ext3_flags - 4611686018427387904 : ext3_flags in
+  let g2 = g1 >= 2305843009213693952 ? g1 - 2305843009213693952 : g1 in
+  let g3 = g2 >= 1152921504606846976 ? g2 - 1152921504606846976 : g2 in
+  let prev = gc51_prev_core_v51(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, g3) in
+  ext3_flags < 1152921504606846976 || (prev >= 90001 && prev <= 90199) ? prev :
+  gc52_v52_wrap(prev, lt, rt, ns, ext3_flags);
+
+// GreenChat Unified Core v53 (GC-RELEASE-V52)
+// Opens ext4_flags (10th scalar, --scalars 10) with bits 0..3 (error codes 90203..90206); ext3_flags bit 63 sign untouched:
+//   bit 0 (1): federation_seal_denied (fs_dn) -> 90203 (fail-closed)
+//   bit 1 (2): bridge_key_rejected (bk_rj) -> 90204 (fail-closed)
+//   bit 2 (4): gc53_v53_epoch_quorum_age_err (eq_ag) -> 90205 (ns - max(lt, rt) > 20780769764966400)
+//   bit 3 (8): gc53_v53_federation_skew_err (fd_sk) -> 90206 (abs(lt - rt) > 86400)
+
+fn gc53_v53_epoch_quorum_age_err(eq_ag:int, lt:int, rt:int, ns:int) -> int
+  ensures result >= 0 && result <= 1
+  = let wts = lt >= rt ? lt : rt in
+    eq_ag == 1 && (ns - wts) > 20780769764966400 ? 1 : 0;
+
+fn gc53_v53_federation_skew_err(fd_sk:int, lt:int, rt:int) -> int
+  ensures result >= 0 && result <= 1
+  = let diff = lt >= rt ? lt - rt : rt - lt in
+    fd_sk == 1 && diff > 86400 ? 1 : 0;
+
+fn gc53_v53_wrap(prev:int, lt:int, rt:int, ns:int, ext4_fl:int) -> int =
+  let fd_sk = ext4_fl >= 8 ? 1 : 0 in
+  let h1 = fd_sk == 1 ? ext4_fl - 8 : ext4_fl in
+  let eq_ag = h1 >= 4 ? 1 : 0 in
+  let h2 = eq_ag == 1 ? h1 - 4 : h1 in
+  let bk_rj = h2 >= 2 ? 1 : 0 in
+  let h3 = bk_rj == 1 ? h2 - 2 : h2 in
+  let fs_dn = h3 >= 1 ? 1 : 0 in
+  fs_dn == 1 ? 90203 :
+  (bk_rj == 1 ? 90204 :
+  (gc53_v53_epoch_quorum_age_err(eq_ag, lt, rt, ns) == 1 ? 90205 :
+  (gc53_v53_federation_skew_err(fd_sk, lt, rt) == 1 ? 90206 :
+    prev)));
+
+fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int) -> int =
+  let prev = gc52_prev_core_v52(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags) in
+  ext4_flags <= 0 || (prev >= 90001 && prev <= 90202) ? prev :
+  gc53_v53_wrap(prev, lt, rt, ns, ext4_flags);
