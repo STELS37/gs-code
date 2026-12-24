@@ -94,10 +94,6 @@ fn tf_lit(s:ints,g:ints,id:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = let v=tf_n(g,id,3),t=tf_n(g,id,1) in
    t==2 ? tf_t1(s,65,v) : t==1 ? tf_tok(s,66,v,tf_n(g,id,6),0) : t==5 ? tf_t1(tf_t1(s,27,v),66,tf_n(g,id,6)) : tf_bad(s);
-fn tf_mach(op:int,t:int) -> int =
-   op>=9 && op<=11 ? op+115 :
-   op>=13 && op<=14 ? op+(t==2?57:68) : op==15 ? 83 :
-   op==16 ? 87 : op==17 ? 85 : op==18 ? 89 : op==22 ? 130 : op>=32 && op<=34 ? op+95 : 0;
 fn tf_tk4(s:ints,o0:int,a0:int,o1:int,a1:int,o2:int,a2:int,o3:int,a3:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = tf_tok4(s,o0,a0,0,0,o1,a1,0,0,o2,a2,0,0,o3,a3,0,0);
@@ -278,7 +274,9 @@ fn tf_expr_mach(s:ints,g:ints,id:int,op:int,ty:int,a:int,b:int,c:int,n:int) -> i
  ensures ints_len(result)==ints_len(s)
  = op==42 && ty==3 && ((tf_n(g,id,3)>=0-1 && tf_n(g,id,3)<=4) || tf_g(g,4)==-1) ? tf_op42(s,g,id,b,c) :
    op==47 && ty==3 ? s :
-   let k=tf_mach(op,tf_n(g,a,1)) in k==0 || n!=2 ? tf_bad(s) : tf_bin(s,k,a,b);
+   let k=(op>=9 && op<=11 ? op+115 :
+   op>=13 && op<=14 ? op+((tf_n(g,a,1))==2?57:68) : op==15 ? 83 :
+   op==16 ? 87 : op==17 ? 85 : op==18 ? 89 : op==22 ? 130 : op>=32 && op<=34 ? op+95 : 0) in k==0 || n!=2 ? tf_bad(s) : tf_bin(s,k,a,b);
 
 fn tf_expr_hi(s:ints,g:ints,id:int,op:int,ty:int,a:int,b:int,c:int) -> ints
  ensures ints_len(result)==ints_len(s)
@@ -370,10 +368,9 @@ ensures ints_len(result)==ints_len(s)
 fn tf_gate_loan(s:ints,i:int,g:ints,f:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = tf_gate_loan_go(s,g,i,f,tf_rr(g,f,i),320+f);
-fn tf_lo(x:int) -> bool = x<0 || x>524288;
 fn tf_gate_b(s:ints,f:int,g:ints,owner:int,a:int,b:int,c:int,d:int,e:int,f2:int,g2:int,extent:int) -> ints
 ensures ints_len(result)==ints_len(s)
-= owner<1 || owner>2097152 || a<0 || a>2097152 || tf_lo(b) || tf_lo(c) || tf_lo(d) || tf_lo(e) || tf_lo(f2) || tf_lo(g2) || extent!=4*(owner+a+b+c+d+e+f2+g2) ? tf_bad(s) :
+= owner<1 || owner>2097152 || a<0 || a>2097152 || (b<0 || b>524288) || (c<0 || c>524288) || (d<0 || d>524288) || (e<0 || e>524288) || (f2<0 || f2>524288) || (g2<0 || g2>524288) || extent!=4*(owner+a+b+c+d+e+f2+g2) ? tf_bad(s) :
   tf_tok4(iterate(tf_gate_loan,tf_f(g,f,2),s,g,f),304,0,0,0,66,(extent==4*owner && tf_f(g,f,3)==3) ? 4*extent : extent,0,0,85,0,0,0,13,0,0,320+f);
 // Public record vectors group region descriptors before scalar parameters.
 // Normalize them into the internal logical order once, at the root entry.
@@ -471,7 +468,9 @@ ensures ints_len(result)==ints_len(s)
   k==37 || k==45 || k==30 ? tf_t1(s,k==30?66:32,k==30?tf_n(g,id,3):c) :
   k==12 ? tf_t0(tf_t1(tf_t0(s,66),32,a),125) :
   k==3 ? tp_op_call(s,g,id,np) :
-  let op=tf_mach(k,tf_n(g,tf_n(g,id,6),1)) in op==0 ? tf_bad(s) :
+  let op=(k>=9 && k<=11 ? k+115 :
+   k>=13 && k<=14 ? k+((tf_n(g,tf_n(g,id,6),1))==2?57:68) : k==15 ? 83 :
+   k==16 ? 87 : k==17 ? 85 : k==18 ? 89 : k==22 ? 130 : k>=32 && k<=34 ? k+95 : 0) in op==0 ? tf_bad(s) :
   tf_t0(tf_t1(tf_t1(s,32,a),32,b),op);
 fn tp_tk4_end(z:ints,k:int) -> ints
  ensures ints_len(result)==ints_len(z)
