@@ -3176,7 +3176,7 @@ fn gc89_v89_wrap(prev:int, lt:int, rt:int, ns:int, ext6_fl:int) -> int =
   (gc89_v89_token_skew_err(e6_tk_sk, lt, rt) == 1 ? 90348 :
     prev)));
 
-fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int) -> int =
+fn gc89_prev_core_v89(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int) -> int =
   let h1 = ext6_flags >= 524288 ? ext6_flags - 524288 : ext6_flags in
   let h2 = h1 >= 262144 ? h1 - 262144 : h1 in
   let h3 = h2 >= 131072 ? h2 - 131072 : h2 in
@@ -3184,3 +3184,45 @@ fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext
   let prev = gc88_prev_core_v88(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, h4) in
   ext6_flags < 65536 || (prev >= 90001 && prev <= 90344) ? prev :
   gc89_v89_wrap(prev, lt, rt, ns, ext6_flags);
+
+// GreenChat Unified Core v90 (GC-RELEASE-V90, jubilee)
+// Based on v89.gs (228,416 B) on record stack98-rc/gen4 (226,006 B), 12-scalar ABI
+// Ref: wave126-2965-clean.patch (sha256 83c12db7...)
+// Extends ext6_flags with bits 20..23 (error codes 90349..90352):
+//   bit 20 (1048576): ext6_seal_denied (e6_sl_dn) -> 90349
+//   bit 21 (2097152): ext6_nonce_expired (e6_nc_ex) -> 90350
+//   bit 22 (4194304): gc90_v90_seal_age_err (e6_sl_ag) -> 90351 (ns - max(lt, rt) > 2097152000000)
+//   bit 23 (8388608): gc90_v90_nonce_skew_err (e6_nc_sk) -> 90352 (abs(lt - rt) > 3774873600)
+
+fn gc90_v90_seal_age_err(e6_sl_ag:int, lt:int, rt:int, ns:int) -> int
+  ensures result >= 0 && result <= 1
+  = let wts = lt >= rt ? lt : rt in
+    e6_sl_ag == 1 && (ns - wts) > 2097152000000 ? 1 : 0;
+
+fn gc90_v90_nonce_skew_err(e6_nc_sk:int, lt:int, rt:int) -> int
+  ensures result >= 0 && result <= 1
+  = let diff = lt >= rt ? lt - rt : rt - lt in
+    e6_nc_sk == 1 && diff > 3774873600 ? 1 : 0;
+
+fn gc90_v90_wrap(prev:int, lt:int, rt:int, ns:int, ext6_fl:int) -> int =
+  let e6_nc_sk = ext6_fl >= 8388608 ? 1 : 0 in
+  let h1 = e6_nc_sk == 1 ? ext6_fl - 8388608 : ext6_fl in
+  let e6_sl_ag = h1 >= 4194304 ? 1 : 0 in
+  let h2 = e6_sl_ag == 1 ? h1 - 4194304 : h1 in
+  let e6_nc_ex = h2 >= 2097152 ? 1 : 0 in
+  let h3 = e6_nc_ex == 1 ? h2 - 2097152 : h2 in
+  let e6_sl_dn = h3 >= 1048576 ? 1 : 0 in
+  e6_sl_dn == 1 ? 90349 :
+  (e6_nc_ex == 1 ? 90350 :
+  (gc90_v90_seal_age_err(e6_sl_ag, lt, rt, ns) == 1 ? 90351 :
+  (gc90_v90_nonce_skew_err(e6_nc_sk, lt, rt) == 1 ? 90352 :
+    prev)));
+
+fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int) -> int =
+  let h1 = ext6_flags >= 8388608 ? ext6_flags - 8388608 : ext6_flags in
+  let h2 = h1 >= 4194304 ? h1 - 4194304 : h1 in
+  let h3 = h2 >= 2097152 ? h2 - 2097152 : h2 in
+  let h4 = h3 >= 1048576 ? h3 - 1048576 : h3 in
+  let prev = gc89_prev_core_v89(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, h4) in
+  ext6_flags < 1048576 || (prev >= 90001 && prev <= 90348) ? prev :
+  gc90_v90_wrap(prev, lt, rt, ns, ext6_flags);
