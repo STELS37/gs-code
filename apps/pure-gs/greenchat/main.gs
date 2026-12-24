@@ -4324,7 +4324,7 @@ fn gc135_v135_wrap(prev:int, lt:int, rt:int, ns:int, ext9_fl:int) -> int =
   (gc135_v135_feed_gate_skew_err(e9_fd_sk, lt, rt) == 1 ? 90529 :
     prev)));
 
-fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int, ext9_flags:int) -> int =
+fn gc135_prev_core_v135(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int, ext9_flags:int) -> int =
   let h1 = ext9_flags >= 2048 ? ext9_flags - 2048 : ext9_flags in
   let h2 = h1 >= 1024 ? h1 - 1024 : h1 in
   let h3 = h2 >= 512 ? h2 - 512 : h2 in
@@ -4332,3 +4332,42 @@ fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext
   let prev = gc134_prev_core_v134(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, ext7_flags, ext8_flags, h4) in
   ext9_flags < 256 || (prev >= 90001 && prev <= 90525) ? prev :
   gc135_v135_wrap(prev, lt, rt, ns, ext9_flags);
+
+// GC-RELEASE-V136 (ext9_flags bits 12..15, codes 90530..90533; sign bit 63 in ext3..ext9 STRICTLY untouched)
+//   bit 12 (4096): ext9_reel_gate_denied (e9_rl_dn) -> 90530
+//   bit 13 (8192): ext9_reel_gate_expired (e9_rl_ex) -> 90531
+//   bit 14 (16384): gc136_v136_reel_gate_age_err (e9_rl_ag) -> 90532 (ns - max(lt, rt) > 60000)
+//   bit 15 (32768): gc136_v136_reel_gate_skew_err (e9_rl_sk) -> 90533 (abs(lt - rt) > 3774873600)
+
+fn gc136_v136_reel_gate_age_err(e9_rl_ag:int, lt:int, rt:int, ns:int) -> int
+  ensures result >= 0 && result <= 1
+  = let wts = lt >= rt ? lt : rt in
+    e9_rl_ag == 1 && (ns - wts) > 60000 ? 1 : 0;
+
+fn gc136_v136_reel_gate_skew_err(e9_rl_sk:int, lt:int, rt:int) -> int
+  ensures result >= 0 && result <= 1
+  = let diff = lt >= rt ? lt - rt : rt - lt in
+    e9_rl_sk == 1 && diff > 3774873600 ? 1 : 0;
+
+fn gc136_v136_wrap(prev:int, lt:int, rt:int, ns:int, ext9_fl:int) -> int =
+  let e9_rl_sk = ext9_fl >= 32768 ? 1 : 0 in
+  let h1 = e9_rl_sk == 1 ? ext9_fl - 32768 : ext9_fl in
+  let e9_rl_ag = h1 >= 16384 ? 1 : 0 in
+  let h2 = e9_rl_ag == 1 ? h1 - 16384 : h1 in
+  let e9_rl_ex = h2 >= 8192 ? 1 : 0 in
+  let h3 = e9_rl_ex == 1 ? h2 - 8192 : h2 in
+  let e9_rl_dn = h3 >= 4096 ? 1 : 0 in
+  e9_rl_dn == 1 ? 90530 :
+  (e9_rl_ex == 1 ? 90531 :
+  (gc136_v136_reel_gate_age_err(e9_rl_ag, lt, rt, ns) == 1 ? 90532 :
+  (gc136_v136_reel_gate_skew_err(e9_rl_sk, lt, rt) == 1 ? 90533 :
+    prev)));
+
+fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int, ext9_flags:int) -> int =
+  let h1 = ext9_flags >= 32768 ? ext9_flags - 32768 : ext9_flags in
+  let h2 = h1 >= 16384 ? h1 - 16384 : h1 in
+  let h3 = h2 >= 8192 ? h2 - 8192 : h2 in
+  let h4 = h3 >= 4096 ? h3 - 4096 : h3 in
+  let prev = gc135_prev_core_v135(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, ext7_flags, ext8_flags, h4) in
+  ext9_flags < 4096 || (prev >= 90001 && prev <= 90529) ? prev :
+  gc136_v136_wrap(prev, lt, rt, ns, ext9_flags);
