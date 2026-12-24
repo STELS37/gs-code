@@ -4480,7 +4480,7 @@ fn gc139_v139_wrap(prev:int, lt:int, rt:int, ns:int, ext9_fl:int) -> int =
   (gc139_v139_rprt_gate_skew_err(e9_rt_sk, lt, rt) == 1 ? 90545 :
     prev)));
 
-fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int, ext9_flags:int) -> int =
+fn gc139_prev_core_v139(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int, ext9_flags:int) -> int =
   let h1 = ext9_flags >= 134217728 ? ext9_flags - 134217728 : ext9_flags in
   let h2 = h1 >= 67108864 ? h1 - 67108864 : h1 in
   let h3 = h2 >= 33554432 ? h2 - 33554432 : h2 in
@@ -4488,3 +4488,28 @@ fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext
   let prev = gc138_prev_core_v138(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, ext7_flags, ext8_flags, h4) in
   ext9_flags < 16777216 || (prev >= 90001 && prev <= 90541) ? prev :
   gc139_v139_wrap(prev, lt, rt, ns, ext9_flags);
+
+// GC-RELEASE-V140 (ext9_flags bits 28..31, codes 90546..90549; sign bit 63 in ext3..ext9 STRICTLY untouched)
+//   bit 28 (268435456): ext9_rprv_gate_denied (e9_rv_dn) -> 90546
+//   bit 29 (536870912): ext9_rprv_gate_expired (e9_rv_ex) -> 90547
+//   bit 30 (1073741824): gc140_v140_rprv_gate_age_err (e9_rv_ag) -> 90548 (ns - max(lt, rt) > 60000)
+//   bit 31 (2147483648): gc140_v140_rprv_gate_skew_err (e9_rv_sk) -> 90549 (abs(lt - rt) > 3774873600)
+
+fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int, ext9_flags:int) -> int =
+  let e9_rv_sk = ext9_flags >= 2147483648 ? 1 : 0 in
+  let h1 = e9_rv_sk == 1 ? ext9_flags - 2147483648 : ext9_flags in
+  let e9_rv_ag = h1 >= 1073741824 ? 1 : 0 in
+  let h2 = e9_rv_ag == 1 ? h1 - 1073741824 : h1 in
+  let e9_rv_ex = h2 >= 536870912 ? 1 : 0 in
+  let h3 = e9_rv_ex == 1 ? h2 - 536870912 : h2 in
+  let e9_rv_dn = h3 >= 268435456 ? 1 : 0 in
+  let h4 = e9_rv_dn == 1 ? h3 - 268435456 : h3 in
+  let prev = gc139_prev_core_v139(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, ext7_flags, ext8_flags, h4) in
+  ext9_flags < 268435456 || (prev >= 90001 && prev <= 90545) ? prev :
+  (e9_rv_dn == 1 ? 90546 :
+  (e9_rv_ex == 1 ? 90547 :
+  let wts = lt >= rt ? lt : rt in
+  (e9_rv_ag == 1 && (ns - wts) > 60000 ? 90548 :
+  let diff = lt >= rt ? lt - rt : rt - lt in
+  (e9_rv_sk == 1 && diff > 3774873600 ? 90549 :
+    prev))));
