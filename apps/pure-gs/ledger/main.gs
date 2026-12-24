@@ -128,9 +128,9 @@ fn flag_comp_evidence_stale(f:int) -> int = f_has(rem_after_2305843009213693952(
 fn flag_comp_control_failed(f:int) -> int = f_has(rem_after_4611686018427387904(f), 2305843009213693952);
 fn flag_comp_signer_revoked(f:int) -> int = f_has(f, 4611686018427387904);
 fn record_type_valid(record_type:int) -> int =
-record_type >= 0 && record_type <= 284 ? 1 : 0;
+record_type >= 0 && record_type <= 285 ? 1 : 0;
 fn status_valid(status:int) -> int =
-status >= 0 && status <= 282 ? 1 : 0;
+status >= 0 && status <= 283 ? 1 : 0;
 fn inv_live_repo_ok(flags:int) -> int = flag_live_repo(flags) == 0 ? 1 : 0;
 fn inv_sha256_ok(flags:int) -> int = flag_sha256_bad(flags) == 0 ? 1 : 0;
 fn dup_or_equivoc_code(flags:int) -> int =
@@ -1639,6 +1639,10 @@ rt == 145 ?
 (rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 729 : 0)) :
 (st == 143 ? 728 : 0);
 fn proto182_flag_hi_code(rt:int, p14:int) -> int =
+(rt == 285 && p14 >= 1152000000000000000 ?
+(f_has(f_strip(f_strip(p14 - 1152000000000000000, 256000000000000), 128000000000000), 64000000000000) == 1 ? 1425 :
+(f_has(f_strip(p14 - 1152000000000000000, 256000000000000), 128000000000000) == 1 ? 1426 :
+(f_has(p14 - 1152000000000000000, 256000000000000) == 1 ? 1427 : 0))) :
 (rt == 284 && p14 >= 1152000000000000000 ?
 (f_has(f_strip(f_strip(p14 - 1152000000000000000, 32000000000000), 16000000000000), 8000000000000) == 1 ? 1420 :
 (f_has(f_strip(p14 - 1152000000000000000, 32000000000000), 16000000000000) == 1 ? 1421 :
@@ -1726,7 +1730,7 @@ fn proto182_flag_hi_code(rt:int, p14:int) -> int =
 (rt != 146 || p14 < 1012000000000000000 ? 0 :
 (f_has(f_strip(f_strip(p14 - 1012000000000000000, 2048000000000000), 1024000000000000), 512000000000000) == 1 ? 730 :
 (f_has(f_strip(p14 - 1012000000000000000, 2048000000000000), 1024000000000000) == 1 ? 731 :
-(f_has(p14 - 1012000000000000000, 2048000000000000) == 1 ? 732 : 0)))))))))))))))))))))))));
+(f_has(p14 - 1012000000000000000, 2048000000000000) == 1 ? 732 : 0))))))))))))))))))))))))));
 fn proto182_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
 rt == 146 ?
 (st != 144 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 733 :
@@ -2203,8 +2207,8 @@ p14 < 1016000000000000000 ? 0 :
 (f_has(f_strip(p14 - 1132000000000000000, 4000000000000), 2000000000000) == 1 ? 1316 :
 (f_has(p14 - 1132000000000000000, 4000000000000) == 1 ? 1317 : 0))) : 0)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
 fn proto183_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-(st >= 145 && st <= 282 && (rt < 147 || rt > 284 || st < rt - 2)) ? st * 5 + 13 :
-(rt >= 147 && rt <= 284 ?
+(st >= 145 && st <= 283 && (rt < 147 || rt > 285 || st < rt - 2)) ? st * 5 + 13 :
+(rt >= 147 && rt <= 285 ?
 (st != rt - 2 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? (rt - 2) * 5 + 13 :
 (rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? (rt - 2) * 5 + 14 : 0)) : 0);
 fn verify_tail_69_72(record_type:int, status:int, proof_failed:int, elf_flags:int, ancestor_count:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
