@@ -207,12 +207,7 @@ fn rs_align16(v:int) -> int =
 fn rs_copy_pool(s:ints,i:int,g:ints,from:int,to:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = ints_set(s,262144+to+i,rs_get(g,from+i));
-fn rs_emit_concat(s:ints,p:int) -> ints
-  ensures ints_len(result)==ints_len(s)
-  = let o=262144+p,
-        s1=rs_w4(rs_w4(rs_w4(s,o,1480677697,1465276505,1293388620,74830469),o+16,139955532,924618060,2010790221,-752267977),o+32,2010724684,-886486737,2010724685,-745976537),
-        s2=rs_w4(rs_w4(s1,o+48,1222084940,-1991719287,-1527513910,1288079692),o+64,-1527527031,1610254665,394873950,1103757644) in
-    rs_s3(rs_w3(s2,o+80,199971411,-1070506401,442),o+92,0,201,195);
+
 fn rs_put_i32(s:ints,b:int,x:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let y=(x<(-2147483648) || x>2147483647 ? 0 : x), v=y<0 ? 4294967296+y : y,
@@ -309,7 +304,10 @@ fn rs_write_op_mid(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int,p:int,
     rs_write_op_hi_go(s,i,g,op,raw,n,sk,dr,p__97063,o,j,jb,f66as,sh));
 fn rs_write_op_go(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int,p:int,a:int,b:int,x:int,t:int,f66as:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = op==28 ? rs_emit_concat(s,p) :
+  = op==28 ? (let o__98099=262144+p,
+        s1=rs_w4(rs_w4(rs_w4(s,o__98099,1480677697,1465276505,1293388620,74830469),o__98099+16,139955532,924618060,2010790221,-752267977),o__98099+32,2010724684,-886486737,2010724685,-745976537),
+        s2=rs_w4(rs_w4(s1,o__98099+48,1222084940,-1991719287,-1527513910,1288079692),o__98099+64,-1527527031,1610254665,394873950,1103757644) in
+    rs_s3(rs_w3(s2,o__98099+80,199971411,-1070506401,442),o__98099+92,0,201,195)) :
     op==29 ? (let o__97067=262144+p in rs_b2(rs_put_i32(rs_w4(rs_w4(s,o__97067,1480677697,1465276505,1976121676,-964081647),o__97067+16,-54032052,-1810913549,-1061810240,-1070529813),o__97067+32,131+240*256+x*65536+95*16777216),o__97067+36,94,80)) :
     op==27 ? rs_emit_rodata_lea(s,p,x,rs_get(s,11)) :
     rs_is_pin_op(op,x)==1 ? (op>=32&&op<=33 ? (x==0 ? ints_set(s,262144+p,op==32?83:91) : rs_b2(s,262144+p,65,(op==32?83:91)+x)) : rs_put_i32(s,262144+p,(x==0?72:76)+35584+(28+8*x)*65536+603979776)) :
