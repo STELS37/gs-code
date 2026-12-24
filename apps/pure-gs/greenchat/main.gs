@@ -4209,10 +4209,45 @@ fn gc116_v116_wrap(prev:int, lt:int, rt:int, ns:int, ext7_fl:int) -> int =
   (gc116_v116_final_gate_age_err(e7_fn_ag, lt, rt, ns) == 1 ? 90454 :
     prev));
 
-fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int) -> int =
+fn gc116_prev_core_v116(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int) -> int =
   let h1 = ext7_flags >= 4611686018427387904 ? ext7_flags - 4611686018427387904 : ext7_flags in
   let h2 = h1 >= 2305843009213693952 ? h1 - 2305843009213693952 : h1 in
   let h3 = h2 >= 1152921504606846976 ? h2 - 1152921504606846976 : h2 in
   let prev = gc115_prev_core_v115(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, h3) in
   ext7_flags < 1152921504606846976 || (prev >= 90001 && prev <= 90451) ? prev :
   gc116_v116_wrap(prev, lt, rt, ns, ext7_flags);
+
+// GC-RELEASE-V117 (ABI expanded to --scalars 14; ext8_flags bits 0..3, codes 90455..90458)
+//   bit 0 (1): ext8_qr_gate_denied (e8_qr_dn) -> 90455
+//   bit 1 (2): ext8_qr_gate_expired (e8_qr_ex) -> 90456
+//   bit 2 (4): gc117_v117_qr_gate_age_err (e8_qr_ag) -> 90457 (ns - max(lt, rt) > 60000)
+//   bit 3 (8): gc117_v117_qr_gate_skew_err (e8_qr_sk) -> 90458 (abs(lt - rt) > 3774873600)
+
+fn gc117_v117_qr_gate_age_err(e8_qr_ag:int, lt:int, rt:int, ns:int) -> int
+  ensures result >= 0 && result <= 1
+  = let wts = lt >= rt ? lt : rt in
+    e8_qr_ag == 1 && (ns - wts) > 60000 ? 1 : 0;
+
+fn gc117_v117_qr_gate_skew_err(e8_qr_sk:int, lt:int, rt:int) -> int
+  ensures result >= 0 && result <= 1
+  = let diff = lt >= rt ? lt - rt : rt - lt in
+    e8_qr_sk == 1 && diff > 3774873600 ? 1 : 0;
+
+fn gc117_v117_wrap(prev:int, lt:int, rt:int, ns:int, ext8_fl:int) -> int =
+  let e8_qr_sk = ext8_fl >= 8 ? 1 : 0 in
+  let h1 = e8_qr_sk == 1 ? ext8_fl - 8 : ext8_fl in
+  let e8_qr_ag = h1 >= 4 ? 1 : 0 in
+  let h2 = e8_qr_ag == 1 ? h1 - 4 : h1 in
+  let e8_qr_ex = h2 >= 2 ? 1 : 0 in
+  let h3 = e8_qr_ex == 1 ? h2 - 2 : h2 in
+  let e8_qr_dn = h3 >= 1 ? 1 : 0 in
+  e8_qr_dn == 1 ? 90455 :
+  (e8_qr_ex == 1 ? 90456 :
+  (gc117_v117_qr_gate_age_err(e8_qr_ag, lt, rt, ns) == 1 ? 90457 :
+  (gc117_v117_qr_gate_skew_err(e8_qr_sk, lt, rt) == 1 ? 90458 :
+    prev)));
+
+fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int) -> int =
+  let prev = gc116_prev_core_v116(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, ext7_flags) in
+  ext8_flags < 1 || (prev >= 90001 && prev <= 90454) ? prev :
+  gc117_v117_wrap(prev, lt, rt, ns, ext8_flags);
