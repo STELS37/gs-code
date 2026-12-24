@@ -1574,7 +1574,7 @@ fn gc49_v49_wrap(prev:int, lt:int, rt:int, ns:int, ext3_fl:int) -> int =
   (gc49_v49_cluster_anchor_age_err(ca_ag, lt, rt, ns) == 1 ? 90191 :
     prev)));
 
-fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int) -> int =
+fn gc49_prev_core_v49(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int) -> int =
   let c1 = ext3_flags >= 2251799813685248 ? ext3_flags - 2251799813685248 : ext3_flags in
   let c2 = c1 >= 1125899906842624 ? c1 - 1125899906842624 : c1 in
   let c3 = c2 >= 562949953421312 ? c2 - 562949953421312 : c2 in
@@ -1582,3 +1582,73 @@ fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext
   let prev = gc48_prev_core_v48(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, c4) in
   ext3_flags < 281474976710656 || (prev >= 90001 && prev <= 90187) ? prev :
   gc49_v49_wrap(prev, lt, rt, ns, ext3_flags);
+
+// GreenChat Unified Core v50 (GC-RELEASE-V49)
+// Extends gc15_ext_flags (ext3_flags, 9th scalar, --scalars 9) with bits 52..55 (error codes 90192..90195):
+//   bit 52 (4503599627370496): shard_seal_revoked (ss_rv) -> 90192 (fail-closed)
+//   bit 53 (9007199254740992): beacon_key_expired (bk_ex) -> 90193 (fail-closed)
+//   bit 54 (18014398509481984): sync_root_mismatch (sr_mm) -> 90194 (fail-closed)
+//   bit 55 (36028797018963968): gc50_v50_epoch_anchor_age_err (ea_ag) -> 90195 (ns - max(lt, rt) > 2597596220620800)
+
+fn gc50_v50_epoch_anchor_age_err(ea_ag:int, lt:int, rt:int, ns:int) -> int
+  ensures result >= 0 && result <= 1
+  = let wts = lt >= rt ? lt : rt in
+    ea_ag == 1 && (ns - wts) > 2597596220620800 ? 1 : 0;
+
+fn gc50_v50_wrap(prev:int, lt:int, rt:int, ns:int, ext3_fl:int) -> int =
+  let ea_ag = ext3_fl >= 36028797018963968 ? 1 : 0 in
+  let e1 = ea_ag == 1 ? ext3_fl - 36028797018963968 : ext3_fl in
+  let sr_mm = e1 >= 18014398509481984 ? 1 : 0 in
+  let e2 = sr_mm == 1 ? e1 - 18014398509481984 : e1 in
+  let bk_ex = e2 >= 9007199254740992 ? 1 : 0 in
+  let e3 = bk_ex == 1 ? e2 - 9007199254740992 : e2 in
+  let ss_rv = e3 >= 4503599627370496 ? 1 : 0 in
+  ss_rv == 1 ? 90192 :
+  (bk_ex == 1 ? 90193 :
+  (sr_mm == 1 ? 90194 :
+  (gc50_v50_epoch_anchor_age_err(ea_ag, lt, rt, ns) == 1 ? 90195 :
+    prev)));
+
+fn gc50_prev_core_v50(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int) -> int =
+  let e1 = ext3_flags >= 36028797018963968 ? ext3_flags - 36028797018963968 : ext3_flags in
+  let e2 = e1 >= 18014398509481984 ? e1 - 18014398509481984 : e1 in
+  let e3 = e2 >= 9007199254740992 ? e2 - 9007199254740992 : e2 in
+  let e4 = e3 >= 4503599627370496 ? e3 - 4503599627370496 : e3 in
+  let prev = gc49_prev_core_v49(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, e4) in
+  ext3_flags < 4503599627370496 || (prev >= 90001 && prev <= 90191) ? prev :
+  gc50_v50_wrap(prev, lt, rt, ns, ext3_flags);
+
+// GreenChat Unified Core v51 (GC-RELEASE-V50)
+// Extends gc15_ext_flags (ext3_flags, 9th scalar, --scalars 9) with bits 56..59 (error codes 90196..90199):
+//   bit 56 (72057594037927936): ledger_seal_revoked (ls_rv) -> 90196 (fail-closed)
+//   bit 57 (144115188075855872): relay_cert_expired (rc_ex) -> 90197 (fail-closed)
+//   bit 58 (288230376151711744): quorum_root_mismatch (qr_mm) -> 90198 (fail-closed)
+//   bit 59 (576460752303423488): gc51_v51_genesis_anchor_age_err (ga_ag) -> 90199 (ns - max(lt, rt) > 5195192441241600)
+
+fn gc51_v51_genesis_anchor_age_err(ga_ag:int, lt:int, rt:int, ns:int) -> int
+  ensures result >= 0 && result <= 1
+  = let wts = lt >= rt ? lt : rt in
+    ga_ag == 1 && (ns - wts) > 5195192441241600 ? 1 : 0;
+
+fn gc51_v51_wrap(prev:int, lt:int, rt:int, ns:int, ext3_fl:int) -> int =
+  let ga_ag = ext3_fl >= 576460752303423488 ? 1 : 0 in
+  let f1 = ga_ag == 1 ? ext3_fl - 576460752303423488 : ext3_fl in
+  let qr_mm = f1 >= 288230376151711744 ? 1 : 0 in
+  let f2 = qr_mm == 1 ? f1 - 288230376151711744 : f1 in
+  let rc_ex = f2 >= 144115188075855872 ? 1 : 0 in
+  let f3 = rc_ex == 1 ? f2 - 144115188075855872 : f2 in
+  let ls_rv = f3 >= 72057594037927936 ? 1 : 0 in
+  ls_rv == 1 ? 90196 :
+  (rc_ex == 1 ? 90197 :
+  (qr_mm == 1 ? 90198 :
+  (gc51_v51_genesis_anchor_age_err(ga_ag, lt, rt, ns) == 1 ? 90199 :
+    prev)));
+
+fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int) -> int =
+  let f1 = ext3_flags >= 576460752303423488 ? ext3_flags - 576460752303423488 : ext3_flags in
+  let f2 = f1 >= 288230376151711744 ? f1 - 288230376151711744 : f1 in
+  let f3 = f2 >= 144115188075855872 ? f2 - 144115188075855872 : f2 in
+  let f4 = f3 >= 72057594037927936 ? f3 - 72057594037927936 : f3 in
+  let prev = gc50_prev_core_v50(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, f4) in
+  ext3_flags < 72057594037927936 || (prev >= 90001 && prev <= 90195) ? prev :
+  gc51_v51_wrap(prev, lt, rt, ns, ext3_flags);
