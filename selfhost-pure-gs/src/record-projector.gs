@@ -21,14 +21,12 @@ fn tf_find(old:int,i:int,g:ints,name:int) -> int =
   tf_f(g,i+1,0)==name ? (old==0 ? i+1 : -1) : old;
 fn tf_dyn_s(old:int,i:int,g:ints) -> int =
  let op=tf_n(g,i+1,0) in old==1 || op==46 || (op==42 && tf_n(g,i+1,12)==1) ? 1 : 0;
-fn tf_row(i:int) -> int = 11008+5*i;
-fn tf_label(i:int) -> int = 1011008+i;
 fn tf_label_now(s:ints,id:int) -> ints
  ensures ints_len(result)==ints_len(s)
- = id<1 || id>29000 ? tf_bad(s) : ints_set(s,tf_label(id),tf_g(s,2));
+ = id<1 || id>29000 ? tf_bad(s) : ints_set(s,(1011008+id),tf_g(s,2));
 fn tf_tok(s:ints,op:int,a:int,b:int,c:int) -> ints
  ensures ints_len(result)==ints_len(s)
- = let i=tf_g(s,2),p=tf_row(i),f=tf_g(s,3) in
+ = let i=tf_g(s,2),p=(11008+5*i),f=tf_g(s,3) in
    i<0 || i>=200000 || f<1 || f>512 ? tf_bad(s) :
    ints_set(tf_s5(s,p,op,a,b,c,f-1),2,i+1);
 fn tf_set2(s:ints,a:int,b:int,c:int,d:int) -> ints
@@ -531,13 +529,13 @@ ensures ints_len(result)==ints_len(s)
   tf_function_go(s,g,f,tf_f(g,f,1),tf_np(g,f),f==tf_g(g,3),tf_f(g,f,3)==3,f==tf_g(g,4));
 fn tf_fix_b(s:ints,p:int,op:int,b:int,c:int) -> ints
  ensures ints_len(result)==ints_len(s)
- = tf_set2(s,p+2,(op==0 || op==40 || op==54 || op==303) ? tf_g(s,tf_label(b)) : b,p+3,(op>=4 && op<=5 || op>=12 && op<=13 || op==303) ? tf_g(s,tf_label(c)) : c);
+ = tf_set2(s,p+2,(op==0 || op==40 || op==54 || op==303) ? tf_g(s,(1011008+b)) : b,p+3,(op>=4 && op<=5 || op>=12 && op<=13 || op==303) ? tf_g(s,(1011008+c)) : c);
 fn tf_fix(s:ints,i:int) -> ints
  ensures ints_len(result)==ints_len(s)
- = let p=tf_row(i) in tf_fix_b(s,p,tf_g(s,p),tf_g(s,p+2),tf_g(s,p+3));
+ = let p=(11008+5*i) in tf_fix_b(s,p,tf_g(s,p),tf_g(s,p+2),tf_g(s,p+3));
 fn tf_finish(s:ints,entry:int,n:int) -> ints
  ensures ints_len(result)==ints_len(s)
- = let count=tf_g(s,2),start=tf_g(s,tf_label(entry)) in
+ = let count=tf_g(s,2),start=tf_g(s,(1011008+entry)) in
    tf_g(s,0)!=1 || count<1 || start<0 || start>=count ? s :
    tf_set2(tf_set2(iterate(tf_fix,count,s),11004,91001,11005,count),11006,start,11007,n);
 fn gs_lower_owned_layout_source(s:ints,g:ints) -> ints

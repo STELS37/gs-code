@@ -2,7 +2,8 @@
 # 100% Python-free, Node-free, zero-libc Pure-GS Direct-to-Main Verifier
 # - Pure POSIX octal pack_i64 + file-backed I/O (zero awk pipes, zero stderr)
 # - True lock-free parallel cold compilation across all apps + 5/5 parallel selfhost fixpoint
-# - Content-addressed CAS (.gs-cache/) for fixpoint, gs_system_gate.elf, and all apps
+# - Multi-vector runtime determinism (all-zeros 5x + non-zero 1..N 2x)
+# - Content-addressed CAS (.gs-cache/) with automatic LRU pruning (24 apps / 8 gates)
 # - Strict fail-closed 8-scalar Pure-GS ELF64 gate (gs_system_gate.elf, codes 101..107)
 set -eu
 
@@ -97,6 +98,14 @@ detect_scalars() {
   }'
 }
 
+prune_cas() {
+  [ -d "$CACHE_DIR" ] || return 0
+  # Keep 24 most recently used app ELFs, 8 gate ELFs, 8 fixpoint markers
+  ls -1t "$CACHE_DIR"/sh_app_*.elf 2>/dev/null | sed -n '25,$p' | xargs -r rm -f 2>/dev/null || true
+  ls -1t "$CACHE_DIR"/sh_gate_*.elf 2>/dev/null | sed -n '9,$p' | xargs -r rm -f 2>/dev/null || true
+  ls -1t "$CACHE_DIR"/sh_fixpoint_*.ok 2>/dev/null | sed -n '9,$p' | xargs -r rm -f 2>/dev/null || true
+}
+
 # 1. Zero .py / .js / .mjs / .cjs / .ts in selfhost-pure-gs/ & apps/pure-gs/
 FORBIDDEN=$(find "$PURE_DIR" "$APPS_DIR" -type f \( -name '*.py' -o -name '*.pyc' -o -name '*.js' -o -name '*.mjs' -o -name '*.cjs' -o -name '*.ts' \) | wc -l | tr -d ' ')
 echo "FORBIDDEN_PY_JS_COUNT=$FORBIDDEN"
@@ -123,6 +132,7 @@ GATE_SRC_H=$(sha256sum "$GATE_SRC" | awk '{print $1}')
 GATE_CAS_KEY=$(printf '%s|%s' "$TC_FP" "$GATE_SRC_H" | sha256sum | awk '{print $1}')
 GATE_CAS_ELF="$CACHE_DIR/sh_gate_$GATE_CAS_KEY.elf"
 if [ "$USE_CAS" = "1" ] && [ -x "$GATE_CAS_ELF" ]; then
+  touch "$GATE_CAS_ELF" 2>/dev/null || true
   H_G1=$(sha256sum "$GATE_CAS_ELF" | awk '{print $1}')
   if [ ! -f "$GATE_ELF" ] || [ "$(sha256sum "$GATE_ELF" | awk '{print $1}')" != "$H_G1" ]; then
     cp -f "$GATE_CAS_ELF" "$GATE_ELF"
@@ -141,7 +151,7 @@ else
   chmod 755 "$GATE_ELF"
   if [ "$USE_CAS" = "1" ]; then
     mkdir -p "$CACHE_DIR"
-    cp -f "$GATE_ELF" "$GATE_CAS_ELF.tmp" && chmod 755 "$GATE_CAS_ELF.tmp" && mv -f "$GATE_CAS_ELF.tmp" "$GATE_CAS_ELF"
+    cp -f "$GATE_ELF" "$GATE_CAS_ELF.tmp.$$" && chmod 755 "$GATE_CAS_ELF.tmp.$$" && mv -f "$GATE_CAS_ELF.tmp.$$" "$GATE_CAS_ELF"
   fi
   GATE_SZ=$(file_size "$GATE_ELF")
   printf 'PURE_GS_SYSTEM_GATE=PASS elf=%sB cas=MISS det=true sha256=%.16s\n' "$GATE_SZ" "$H_G1"
@@ -152,6 +162,7 @@ SRC_FP=$(sha256sum "$SRC_DIR/source-inventory-builder.gs" "$SRC_DIR/source-inven
 FP_MARK="$CACHE_DIR/sh_fixpoint_${TC_FP}_${SRC_FP}.ok"
 FP_MATCHES=0
 if [ "$USE_CAS" = "1" ] && [ "$FORCE_COLD_FP" = "0" ] && [ -f "$FP_MARK" ]; then
+  touch "$FP_MARK" 2>/dev/null || true
   FP_MATCHES=5
   printf 'SELFHOST_FIXED_POINT=5/5_PASS cas=HIT total_s1_s5=%sB\n' "$S1_S5_TOTAL"
 else
@@ -213,6 +224,7 @@ for app_dir in "$APPS_DIR"/*; do
     cas_key=$(printf '%s|%s|%s' "$TC_FP" "$src_h" "$scalars" | sha256sum | awk '{print $1}')
     cas_elf="$CACHE_DIR/sh_app_$cas_key.elf"
     if [ "$USE_CAS" = "1" ] && [ -x "$cas_elf" ]; then
+      touch "$cas_elf" 2>/dev/null || true
       elf="$cas_elf"
       cas_lbl="HIT"
     else
@@ -235,19 +247,30 @@ for app_dir in "$APPS_DIR"/*; do
       fi
       cas_lbl="MISS"
     fi
-    in_bin="$TMP_DIR/$app_name.in"
-    dd if=/dev/zero bs=8 count="$scalars" of="$in_bin" 2>/dev/null
-    ref=$(env -i PATH="" "$elf" < "$in_bin" | unpack_i64)
-    [ -n "$ref" ] || { echo "ERR: $app_name empty runtime output" >&2; exit 1; }
+    # Vector 1: all-zeros (5x deterministic runtime check)
+    in_zero="$TMP_DIR/$app_name.zero.in"
+    dd if=/dev/zero bs=8 count="$scalars" of="$in_zero" 2>/dev/null
+    ref=$(env -i PATH="" "$elf" < "$in_zero" | unpack_i64)
+    [ -n "$ref" ] || { echo "ERR: $app_name empty zero runtime output" >&2; exit 1; }
     k=0
     while [ "$k" -lt 5 ]; do
-      got=$(env -i PATH="" "$elf" < "$in_bin" | unpack_i64)
-      [ "$got" = "$ref" ] || { echo "ERR: $app_name nondeterministic runtime" >&2; exit 1; }
+      got=$(env -i PATH="" "$elf" < "$in_zero" | unpack_i64)
+      [ "$got" = "$ref" ] || { echo "ERR: $app_name nondeterministic zero runtime" >&2; exit 1; }
       k=$((k + 1))
     done
+    # Vector 2: non-zero probe 1..N (2x deterministic runtime check)
+    in_nz="$TMP_DIR/$app_name.nz.in"
+    nz_args=""
+    i=1
+    while [ "$i" -le "$scalars" ]; do nz_args="$nz_args $i"; i=$((i + 1)); done
+    # shellcheck disable=SC2086
+    pack_i64 $nz_args > "$in_nz"
+    nz1=$(env -i PATH="" "$elf" < "$in_nz" | unpack_i64)
+    nz2=$(env -i PATH="" "$elf" < "$in_nz" | unpack_i64)
+    [ -n "$nz1" ] && [ "$nz1" = "$nz2" ] || { echo "ERR: $app_name nondeterministic nonzero runtime" >&2; exit 1; }
     sz=$(file_size "$elf")
     eh=$(sha256sum "$elf" | awk '{print $1}')
-    printf 'APP_%s=PASS abi=%sq elf=%sB cas=%s det=true zero_out=%s sha256=%.16s\n' "$app_name" "$scalars" "$sz" "$cas_lbl" "$ref" "$eh" > "$TMP_DIR/app_$app_name.res"
+    printf 'APP_%s=PASS abi=%sq elf=%sB cas=%s det=true zero_out=%s nz_out=%s sha256=%.16s\n' "$app_name" "$scalars" "$sz" "$cas_lbl" "$ref" "$nz1" "$eh" > "$TMP_DIR/app_$app_name.res"
   ) &
   PIDS="$PIDS $!"
   APPS_VERIFIED=$((APPS_VERIFIED + 1))
@@ -267,4 +290,5 @@ pack_i64 "$FORBIDDEN" "$S1_S5_TOTAL" "$PREV_S1_S5" "$FP_MATCHES" 1 "$APPS_VERIFI
 GATE_RC=$(env -i PATH="" "$GATE_ELF" < "$TMP_DIR/gate.in" | unpack_i64)
 printf 'GS_SYSTEM_GATE_RESULT=%s (apps=%s failed=%s fp=%s/5 forbidden_py_js=%s prev_s1_s5=%s cur_s1_s5=%s)\n' "$GATE_RC" "$APPS_VERIFIED" "$APPS_FAILED" "$FP_MATCHES" "$FORBIDDEN" "$PREV_S1_S5" "$S1_S5_TOTAL"
 [ "$GATE_RC" = "0" ] || exit 1
+[ "$USE_CAS" = "1" ] && prune_cas
 echo "PURE_GS_ZERO_PYTHON_ZERO_NODE_VERIFY=PASS"

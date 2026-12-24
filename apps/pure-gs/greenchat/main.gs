@@ -3013,7 +3013,48 @@ fn gc85_v85_wrap(prev:int, lt:int, rt:int, ns:int, ext6_fl:int) -> int =
   (gc85_v85_epoch_skew_err(e6_ep_sk, lt, rt) == 1 ? 90332 :
     prev)));
 
-fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int) -> int =
+fn gc85_prev_core_v85(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int) -> int =
   let prev = gc84_prev_core_v84(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags) in
   ext6_flags < 1 || (prev >= 90001 && prev <= 90328) ? prev :
   gc85_v85_wrap(prev, lt, rt, ns, ext6_flags);
+
+// GreenChat Unified Core v86 (GC-RELEASE-V85)
+// Based on GC-RELEASE-V84 (v85.gs) on stack94-rc/gen4 (231,622 B), 12-scalar ABI
+// Extends ext6_flags with bits 4..7 (error codes 90333..90336):
+//   bit 4 (16):  ext6_vault_denied (e6_vl_dn) -> 90333
+//   bit 5 (32):  ext6_proof_expired (e6_pr_ex) -> 90334
+//   bit 6 (64):  gc86_v86_vault_age_err (e6_vl_ag) -> 90335 (ns - max(lt, rt) > 131072000000)
+//   bit 7 (128): gc86_v86_proof_skew_err (e6_pr_sk) -> 90336 (abs(lt - rt) > 235929600)
+
+fn gc86_v86_vault_age_err(e6_vl_ag:int, lt:int, rt:int, ns:int) -> int
+  ensures result >= 0 && result <= 1
+  = let wts = lt >= rt ? lt : rt in
+    e6_vl_ag == 1 && (ns - wts) > 131072000000 ? 1 : 0;
+
+fn gc86_v86_proof_skew_err(e6_pr_sk:int, lt:int, rt:int) -> int
+  ensures result >= 0 && result <= 1
+  = let diff = lt >= rt ? lt - rt : rt - lt in
+    e6_pr_sk == 1 && diff > 235929600 ? 1 : 0;
+
+fn gc86_v86_wrap(prev:int, lt:int, rt:int, ns:int, ext6_fl:int) -> int =
+  let e6_pr_sk = ext6_fl >= 128 ? 1 : 0 in
+  let h1 = e6_pr_sk == 1 ? ext6_fl - 128 : ext6_fl in
+  let e6_vl_ag = h1 >= 64 ? 1 : 0 in
+  let h2 = e6_vl_ag == 1 ? h1 - 64 : h1 in
+  let e6_pr_ex = h2 >= 32 ? 1 : 0 in
+  let h3 = e6_pr_ex == 1 ? h2 - 32 : h2 in
+  let e6_vl_dn = h3 >= 16 ? 1 : 0 in
+  e6_vl_dn == 1 ? 90333 :
+  (e6_pr_ex == 1 ? 90334 :
+  (gc86_v86_vault_age_err(e6_vl_ag, lt, rt, ns) == 1 ? 90335 :
+  (gc86_v86_proof_skew_err(e6_pr_sk, lt, rt) == 1 ? 90336 :
+    prev)));
+
+fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int) -> int =
+  let h1 = ext6_flags >= 128 ? ext6_flags - 128 : ext6_flags in
+  let h2 = h1 >= 64 ? h1 - 64 : h1 in
+  let h3 = h2 >= 32 ? h2 - 32 : h2 in
+  let h4 = h3 >= 16 ? h3 - 16 : h3 in
+  let prev = gc85_prev_core_v85(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, h4) in
+  ext6_flags < 16 || (prev >= 90001 && prev <= 90332) ? prev :
+  gc86_v86_wrap(prev, lt, rt, ns, ext6_flags);

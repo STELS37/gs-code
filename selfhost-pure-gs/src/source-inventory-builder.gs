@@ -17,10 +17,6 @@ fn ib_kw_go(src:ints,p:int,l:int,a:int,a2:int) -> int =
   l==8&&a==1864434&&ib_p3(src,p+3)==1881333&&ib_p2(src,p+6)==14821 ? 18 :
   l==7&&a==1898341&&ib_p3(src,p+3)==1669493&&ib_c(src,p+6)==115 ? 19 : 1;
 
-fn ib_kw(src:ints,p:int,l:int) -> int =
-  ib_kw_go(src,p,l,ib_p3(src,p),ib_p2(src,p));
-fn ib_is_text(src:ints,p:int,l:int) -> bool =
-  l==4&&ib_p3(src,p)==1979124&&ib_c(src,p+3)==116;
 fn ib_builtin(src:ints,p:int,l:int) -> int =
   let a=ib_p3(src,p) in
   a==1914729&&ib_p2(src,p+3)==12275 ?
@@ -60,12 +56,11 @@ fn ib_vp(s:ints,v:int,k:int) -> ints = ints_set(s,14,v-k);
 fn ib_opop(s:ints,o:int) -> ints = ints_set(s,15,o-1);
 fn ib_st(s:ints,v:int) -> ints = ints_set(s,20,v);
 fn ib_set2(s:ints,a:int,b:int,c:int,d:int) -> ints = ints_set(ints_set(s,a,b),c,d);
-fn ib_ls(s:ints,k:int,v:int) -> ints = ib_set2(s,4,k,19,v);
 fn ib_lex_start(s:ints,i:int,c:int) -> ints =
   c==32||c==9||c==10||c==13 ? ints_set(s,4,0) :
-  ((c>=65&&c<=90)||(c>=97&&c<=122)||c==95)||(c>=48&&c<=57) ? ib_ls(s,c>=48&&c<=57?2:1,i) :
+  ((c>=65&&c<=90)||(c>=97&&c<=122)||c==95)||(c>=48&&c<=57) ? (ib_set2(s,4,(c>=48&&c<=57?2:1),19,i)) :
   c==47 ? ints_set(s,4,4) :
-  c==34||c==45||c>=60&&c<=62||c==33||c==124||c==38 ? ib_ls(s,c==34?6:5,c==34?i:c) :
+  c==34||c==45||c>=60&&c<=62||c==33||c==124||c==38 ? (ib_set2(s,4,(c==34?6:5),19,(c==34?i:c))) :
   let op=c>=40&&c<=41 ? c-20 : c==44 ? 22 : c>=58&&c<=59 ? c-35 : c==63 ? 27 : c==43 ? 36 : c==42 ? 38 : 0 in
   op>0 ? ib_tok0(s,op,i,1) : ib_fail(s);
 fn ib_lex_flush_op(s:ints,i:int,c:int,prev:int) -> ints =
@@ -79,7 +74,7 @@ fn ib_lex_byte_go(s:ints,src:ints,i:int,st:int,c:int,p:int) -> ints =
   st==6 ? (c==92 ? ints_set(s,4,7) : c==34 ? ib_tok0(s,3,p,i-p+1) : s) :
   st==7 ? ints_set(s,4,6) :
   st>=1&&st<=2 ? ((st==1 ? ((c>=65&&c<=90)||(c>=97&&c<=122)||c==95||(c>=48&&c<=57)) : c>=48&&c<=57) ? s :
-  ib_lex_start(ib_tok0(s,st==1 ? ib_kw(src,p,i-p) : 2,p,i-p),i,c)) :
+  ib_lex_start(ib_tok0(s,st==1 ? (ib_kw_go(src,p,(i-p),ib_p3(src,p),ib_p2(src,p))) : 2,p,i-p),i,c)) :
   st==5 ? ib_lex_flush_op(s,i,c,p) :
   ib_lex_start(s,i,c);
 
@@ -88,11 +83,11 @@ fn ib_lex_byte(s:ints,i:int,src:ints) -> ints =
   ib_lex_byte_go(s,src,i,ib_g(s,4),ints_get(src,i,0),ib_g(s,19));
 fn ib_lex_end_go(s:ints,src:ints,n:int,st:int,p:int) -> ints =
   st==0||st==3 ? s :
-  st>=1&&st<=2 ? ib_tok0(s,st==1?ib_kw(src,p,n-p):2,p,n-p) :
+  st>=1&&st<=2 ? ib_tok0(s,st==1?(ib_kw_go(src,p,(n-p),ib_p3(src,p),ib_p2(src,p))):2,p,n-p) :
   st==5 ? ib_lex_flush_op(s,n,32,p) : ib_fail(s);
 
 fn ib_type_code_src(src:ints,tk:int,tp:int,tl:int) -> int =
-  tk==1 ? (ib_is_text(src,tp,tl) ? 5 : tl==3&&ib_p3(src,tp)==1864435 ? 6 : 0) : (tk==15 ? 1 : tk==16 ? 2 : tk==17 ? 4 : 0);
+  tk==1 ? ((tl==4&&ib_p3(src,tp)==1979124&&ib_c(src,tp+3)==116) ? 5 : tl==3&&ib_p3(src,tp)==1864435 ? 6 : 0) : (tk==15 ? 1 : tk==16 ? 2 : tk==17 ? 4 : 0);
 
 fn ib_pf_at(fi:int,k:int,m:int) -> int = k<12 ? 342008+48*fi+12*m+k : 314988+3072*m+6*fi+k;
 fn ib_scan_st9_go(s:ints,tk:int,ti:int,fb:int,fc:int,pd:int,ld:int) -> ints =
@@ -365,7 +360,7 @@ fn ib_parse_ident_go(s:ints,src:ints,ti:int,tp:int,tl:int) -> ints =
   cfi<0 ? ib_fail(s) : ib_adv(ib_opush(ib_queue_fn(s,cfi),4,1,cfi,0),ti+2,0)) : (let er=ib_find_env_go(s,src) in
   er>0 ? ib_adv(ib_vpush(s,er),ti+1,1) :
   let osp=ib_g(s,15),at=335000+4*(osp-1) in
-  osp>0&&ib_g(s,at)==4&&ib_g(s,at+1)==15&&ib_g(s,at+3)==0&&ib_is_text(src,tp,tl) ?
+  osp>0&&ib_g(s,at)==4&&ib_g(s,at+1)==15&&ib_g(s,at+3)==0&&(tl==4&&ib_p3(src,tp)==1979124&&ib_c(src,tp+3)==116) ?
     ib_adv(ib_ra2(s,41,5,0),ti+1,1) :
   let pi=ib_find_param_go(s,src),pr=pi>=0 ? ib_g(s,30+pi) : 0 in
   pi<0 ? ib_fail(s) :

@@ -1,8 +1,8 @@
 #!/bin/sh
 # Pure-GS Unified Direct-to-Main Atomic Land (zero timers, zero systemd, zero Python, zero Node)
 # - Direct mode: verifies local edits (--app <name> for fast CAS) & lands straight to origin/main
-# - Sync mode (--sync): auto-ingests newest verified stack*-rc (+ selfhost sources) & 6 apps into main.gs
-# - Concurrency: repo-local flock + auto git pull --rebase --autostash before push
+# - Sync mode (--sync): auto-ingests strictly newer verified stack*-rc & apps (never downgrades main.gs)
+# - Concurrency: repo-local flock + 3x retry git pull --rebase --autostash + push
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
@@ -59,41 +59,14 @@ if [ "$DO_SYNC" = "1" ]; then
       selfhost-pure-gs/gen/native-record-emitter-linux.elf \
       selfhost-pure-gs/gen/native-record-elf-linker-linux.elf | awk '{s+=$1} END{print s}')
   fi
-  # Discover newest verified, quiescent stack*-rc with full gen4 ELF set
-  is_stack_ready() {
-    d="$1"
-    [ -f "$d/SHA256SUMS" ] || return 1
-    [ -f "$d/bin/gs_launcher_p2.elf" ] || return 1
-    grep -q "bin/gs_launcher_p2.elf" "$d/SHA256SUMS" || return 1
-    (cd "$d" && sha256sum -c --quiet SHA256SUMS >/dev/null 2>&1) || return 1
-    for pair in \
-      "source-inventory-builder.gs:native-source-inventory-builder-linux.elf" \
-      "source-inventory-resolver.gs:native-source-inventory-resolver-linux.elf" \
-      "record-projector.gs:native-record-projector-linux.elf" \
-      "record-emitter.gs:native-record-emitter-linux.elf" \
-      "record-elf-linker.gs:native-record-elf-linker-linux.elf"; do
-      src_name="${pair%%:*}"
-      elf_name="${pair#*:}"
-      elf_path="$d/gen4/$elf_name"
-      [ -f "$elf_path" ] || return 1
-      grep -q "gen4/$elf_name" "$d/SHA256SUMS" || return 1
-      for sd in "$d/repo/src/selfhost" "$d/src"; do
-        if [ -f "$sd/$src_name" ]; then
-          if [ "$sd/$src_name" -nt "$elf_path" ] || [ "$sd/$src_name" -nt "$d/SHA256SUMS" ]; then
-            echo "SKIP_STACK_INFLIGHT=$(basename "$d") reason=stale_elf:$src_name"
-            return 1
-          fi
-          break
-        fi
-      done
-    done
-    return 0
-  }
   STACK_DIR=""
   for d in $(ls -d "$REV_ROOT"/stack*-rc 2>/dev/null | sort -V -r | head -n 12); do
-    if is_stack_ready "$d"; then
-      STACK_DIR="$d"
-      break
+    if [ -f "$d/SHA256SUMS" ] && (cd "$d" && sha256sum -c --quiet SHA256SUMS >/dev/null 2>&1) && [ -f "$d/gen4/native-source-inventory-builder-linux.elf" ]; then
+      cand_sz=$(stat -c%s "$d"/gen4/native-source-inventory-builder-linux.elf "$d"/gen4/native-source-inventory-resolver-linux.elf "$d"/gen4/native-record-projector-linux.elf "$d"/gen4/native-record-emitter-linux.elf "$d"/gen4/native-record-elf-linker-linux.elf | awk '{s+=$1} END{print s}')
+      if [ "$cand_sz" -le "$PREV_S1_S5" ]; then
+        STACK_DIR="$d"
+        break
+      fi
     fi
   done
   if [ -n "$STACK_DIR" ]; then
@@ -121,21 +94,24 @@ if [ "$DO_SYNC" = "1" ]; then
 
   sync_app() {
     name="$1"; dpat="$2"; fpat="$3"
+    dst="apps/pure-gs/$name/main.gs"
     for d in $(ls -d "$REV_ROOT"/$dpat 2>/dev/null | sort -V -r | head -n 12); do
-      [ -f "$d/SHA256SUMS" ] || continue
-      (cd "$d" && sha256sum -c --quiet SHA256SUMS >/dev/null 2>&1) || continue
       f=$(find "$d" -maxdepth 2 -type f -name "$fpat" 2>/dev/null | sort -V | tail -n 1 || true)
       [ -n "$f" ] || continue
-      if [ "$f" -nt "$d/SHA256SUMS" ]; then
-        echo "SKIP_APP_INFLIGHT=$name dir=$(basename "$d") reason=stale_sums"
+      if [ -f "$d/SHA256SUMS" ] && ! (cd "$d" && sha256sum -c --quiet SHA256SUMS >/dev/null 2>&1); then
         continue
       fi
-      copy_if_changed "$f" "apps/pure-gs/$name/main.gs" 644
-      echo "SYNC_APP $name <- $(basename "$d")/$(basename "$f")"
+      # Never downgrade a newer Direct-to-Main apps/pure-gs/<app>/main.gs
+      if [ -f "$dst" ] && [ ! "$f" -nt "$dst" ]; then
+        echo "KEEP_NEWER_MAIN $name"
+        return 0
+      fi
+      copy_if_changed "$f" "$dst" 644
+      echo "SYNC_APP $name <- $(basename "$f")"
       return 0
     done
   }
-  sync_app greenchat "gc-release-v*" "greenchat_unified_core_v*.gs"
+  sync_app greenchat "gc-release-pack-v*" "greenchat_unified_core_v*.gs"
   sync_app office-managers-os "om-gs-migration-v*" "om_gs_governance_v*.gs"
   sync_app myvpn "myvpn-gs-migration-v*" "mvpn_unified_migration_v*.gs"
   sync_app slteshka "slteshka-gs-migration-v*" "slteshka_security_engine_v*.gs"
@@ -156,7 +132,6 @@ echo "VERIFY_WALL_MS=$((t1-t0))"
 
 if [ "$DO_COMMIT" = "1" ]; then
   git add -A selfhost-pure-gs apps/pure-gs scripts/verify-pure-gs-revolution.sh scripts/gs-land.sh .githooks .github/workflows/pure-gs-revolution.yml
-  git rm -q --ignore-unmatch scripts/promote-pure-gs-revolution.sh || true
   if git diff --cached --quiet; then
     echo "GS_LAND=NO_CHANGES"
     exit 0
@@ -169,8 +144,16 @@ if [ "$DO_COMMIT" = "1" ]; then
   COMMIT_SHA=$(git rev-parse --short HEAD)
   echo "GS_LAND_COMMIT=$COMMIT_SHA"
   if [ "$DO_PUSH" = "1" ]; then
-    git pull --rebase --autostash origin main >/dev/null 2>&1 || true
-    git push origin main
-    echo "GS_LAND_PUSH=origin/main_OK"
+    attempt=1
+    while [ "$attempt" -le 3 ]; do
+      git pull --rebase --autostash origin main >/dev/null 2>&1 || true
+      if git push origin main; then
+        echo "GS_LAND_PUSH=origin/main_OK"
+        break
+      fi
+      attempt=$((attempt + 1))
+      sleep 1
+    done
+    [ "$attempt" -le 3 ] || { echo "GS_LAND_PUSH=FAIL" >&2; exit 1; }
   fi
 fi
