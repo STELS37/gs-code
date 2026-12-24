@@ -1327,6 +1327,181 @@ function constructCollectionProof(p,fn,prepared,established){
     ...(!p.ensures.length?{reason:"No declared postcondition"}:{}),proofMethod:"collection-construction",
     obligationHash:p.proofHash,proofBackend:backend};
 }
+function substituteVar(expr,varName,replacement){
+  return mapNativeExpressionGraph([expr],(e,args)=>{
+    if(e.op==="var"&&e.name===varName)return replacement;
+    return args===undefined?e:{...e,args};
+  })[0];
+}
+function exprMentionsVar(expr,varName){
+  return anyExpression(expr,e=>e.op==="var"&&e.name===varName);
+}
+function termKey(x){return JSON.stringify(x,(k,v)=>k==="id"?undefined:typeof v==="bigint"?`${v}n`:v);}
+function makeBranchAlgebra(params,assumptions,recordedKeys){
+  const inner=recordLinearAlgebra(params,{maxWork:250000});
+  const branchGuards=[];
+  const origSelect=inner.select;
+  function wrappedSelect(c,a,b){
+    if(c&&c.kind!=="bool"){
+      const k=termKey(c);
+      if(recordedKeys&&!recordedKeys.includes(k)&&recordedKeys.length<5)recordedKeys.push(k);
+      if(assumptions&&assumptions.has(k)){
+        const tv=assumptions.get(k);
+        branchGuards.push(tv?c:inner.not(c));
+        return tv?a:b;
+      }
+    }
+    return origSelect(c,a,b);
+  }
+  return {...inner,select:wrappedSelect,
+    solve(formula,...rest){
+      const q=branchGuards.length?inner.and(...branchGuards,formula):formula;
+      return inner.solve(q,...rest);
+    }};
+}
+function solveWithFreshBranchSplit(params,runAttempt,maxSplits=4){
+  const keys=[];
+  try{return runAttempt(makeBranchAlgebra(params,null,keys));}
+  catch(error){if(!(error instanceof LinearUndecided)||!keys.length)throw error;}
+  const splitKeys=keys.slice(0,maxSplits);
+  function branch(depth,assumptions){
+    try{return runAttempt(makeBranchAlgebra(params,assumptions,null));}
+    catch(error){
+      if(!(error instanceof LinearUndecided)||depth>=splitKeys.length)throw error;
+      const k=splitKeys[depth];
+      const a1=new Map(assumptions);a1.set(k,true);
+      const r1=branch(depth+1,a1);
+      if(r1.status!=="unsat")return r1;
+      const a0=new Map(assumptions);a0.set(k,false);
+      return branch(depth+1,a0);
+    }
+  }
+  return branch(0,new Map());
+}
+function constructFoldInductionProof(p,functions){
+  const body=p.execution.body;
+  if(!body||body.op!=="fold"||!p.ensures.length)return;
+  const stepFn=functions.get(body.callee);
+  if(!stepFn||stepFn.parameters.length!==3||stepFn.requires.length)return;
+  const initExpr=body.args[1];
+  if(!initExpr||initExpr.op!=="var")return;
+  const initName=initExpr.name,accName=stepFn.parameters[0].name;
+  if(stepFn.parameters[0].type!==initExpr.type)return;
+  try{
+    for(const ensure of p.ensures){
+      // Case A: Conservation / Frame invariant E(result) == E(init)
+      let proved=false;
+      if(ensure.op==="eq"){
+        const [lhs,rhs]=ensure.args;
+        if(exprMentionsVar(lhs,"result")&&!exprMentionsVar(lhs,initName)&&!exprMentionsVar(rhs,"result")){
+          const expectedRhs=substituteVar(lhs,"result",{op:"var",type:initExpr.type,name:initName});
+          if(JSON.stringify(rhs)===JSON.stringify(expectedRhs)){
+            const check=solveWithFreshBranchSplit(stepFn.parameters,alg=>{
+              const env=new Map(stepFn.parameters.map(x=>[x.name,alg.variable(x.type,x.name)])),memo=new Map();
+              const stepRes=lower(alg,stepFn.body,env,functions,memo);
+              if(stepRes.safe!==null)return {status:"unknown"};
+              const envAfter=new Map([...env,["result",stepRes.value]]);
+              const envBefore=new Map([...env,["result",env.get(accName)]]);
+              const eAfter=lower(alg,lhs,envAfter,functions,new Map());
+              const eBefore=lower(alg,lhs,envBefore,functions,new Map());
+              if(eAfter.safe!==null||eBefore.safe!==null)return {status:"unknown"};
+              return alg.solve(alg.not(alg.binary("eq",eAfter.value,eBefore.value)));
+            });
+            if(check.status==="unsat")proved=true;
+          }
+        }
+      }
+      // Case B: Preserved-Predicate Induction P(result)
+      if(!proved&&exprMentionsVar(ensure,"result")&&!exprMentionsVar(ensure,initName)){
+        const baseCheck=solveWithFreshBranchSplit(p.execution.parameters,baseAlg=>{
+          const baseEnv=new Map(p.execution.parameters.map(x=>[x.name,baseAlg.variable(x.type,x.name)])),baseMemo=new Map();
+          const preTerms=p.execution.requires.map(r=>lower(baseAlg,r,baseEnv,functions,baseMemo));
+          const baseP=lower(baseAlg,ensure,new Map([...baseEnv,["result",baseEnv.get(initName)]]),functions,new Map());
+          if(baseP.safe!==null||!preTerms.every(x=>x.safe===null))return {status:"unknown"};
+          const baseQuery=preTerms.length?baseAlg.and(...preTerms.map(x=>x.value),baseAlg.not(baseP.value)):baseAlg.not(baseP.value);
+          return baseAlg.solve(baseQuery);
+        });
+        if(baseCheck.status==="unsat"){
+          const stepCheck=solveWithFreshBranchSplit(stepFn.parameters,stepAlg=>{
+            const stepEnv=new Map(stepFn.parameters.map(x=>[x.name,stepAlg.variable(x.type,x.name)])),stepMemo=new Map();
+            const stepRes=lower(stepAlg,stepFn.body,stepEnv,functions,stepMemo);
+            const pBefore=lower(stepAlg,ensure,new Map([...stepEnv,["result",stepEnv.get(accName)]]),functions,new Map());
+            const pAfter=lower(stepAlg,ensure,new Map([...stepEnv,["result",stepRes.value]]),functions,new Map());
+            if(stepRes.safe!==null||pBefore.safe!==null||pAfter.safe!==null)return {status:"unknown"};
+            return stepAlg.solve(stepAlg.and(pBefore.value,stepAlg.not(pAfter.value)));
+          });
+          if(stepCheck.status==="unsat")proved=true;
+        }
+      }
+      if(!proved)return;
+    }
+    return {postconditions:p.ensures.length,status:"proven",callSafety:"proven",
+      proofMethod:"fold-induction",obligationHash:p.proofHash,proofBackend:"native"};
+  }catch(error){
+    if(error instanceof LinearUndecided||error instanceof NativeTheoryUndecided)return;
+    throw error;
+  }
+}
+function constructExtensionalEqualityProof(p,functions){
+  if(p.execution.body.type!=="ints"||!p.ensures.length)return;
+  if(!p.ensures.every(e=>e.op==="eq"&&((e.args[0].op==="var"&&e.args[0].name==="result")||(e.args[1].op==="var"&&e.args[1].name==="result"))))return;
+  const unwrap=x=>{
+    const writes=[];let cur=x;
+    while(cur?.meta?.write){writes.push(cur.meta.write.idx);cur=cur.meta.write.base;}
+    return cur?.meta?.derived?null:{root:cur,writes};
+  };
+  const flattenKey=(k,out)=>{
+    if(k?.kind==="choice"){flattenKey(k.yes,out);flattenKey(k.no,out);}
+    else out.push(k);
+  };
+  try{
+    for(const ensure of p.ensures){
+      const otherExpr=ensure.args[0].op==="var"&&ensure.args[0].name==="result"?ensure.args[1]:ensure.args[0];
+      // First discover all write indices and check shared root
+      const probeAlg=recordLinearAlgebra(p.execution.parameters,{maxWork:250000});
+      const probeEnv=new Map(p.execution.parameters.map(x=>[x.name,probeAlg.variable(x.type,x.name)])),probeMemo=new Map();
+      const probeBody=lower(probeAlg,p.execution.body,probeEnv,functions,probeMemo);
+      const probeOther=lower(probeAlg,otherExpr,probeEnv,functions,probeMemo);
+      if(probeBody.safe!==null||probeOther.safe!==null)return;
+      const wa=unwrap(probeBody.value),wb=unwrap(probeOther.value);
+      if(!wa||!wb||wa.root!==wb.root)return;
+      const rawKeys=[];
+      for(const k of [...wa.writes,...wb.writes])flattenKey(k,rawKeys);
+      const seen=new Set(),keyCount=[];
+      for(let i=0;i<rawKeys.length;i++){
+        const id=termKey(rawKeys[i]);
+        if(!seen.has(id)){seen.add(id);keyCount.push(i);}
+      }
+      for(const keyIdx of keyCount){
+        const check=solveWithFreshBranchSplit(p.execution.parameters,alg=>{
+          const env=new Map(p.execution.parameters.map(x=>[x.name,alg.variable(x.type,x.name)])),memo=new Map();
+          const preTerms=p.execution.requires.map(r=>lower(alg,r,env,functions,memo));
+          if(preTerms.some(x=>x.safe!==null))return {status:"unknown"};
+          const bodyRes=lower(alg,p.execution.body,env,functions,memo);
+          const otherRes=lower(alg,otherExpr,env,functions,memo);
+          if(bodyRes.safe!==null||otherRes.safe!==null)return {status:"unknown"};
+          const ua=unwrap(bodyRes.value),ub=unwrap(otherRes.value);
+          if(!ua||!ub||ua.root!==ub.root)return {status:"unknown"};
+          const rk=[];for(const k of [...ua.writes,...ub.writes])flattenKey(k,rk);
+          const k=rk[keyIdx];
+          if(!k)return {status:"unknown"};
+          const zero=alg.constant("int",0n);
+          const aGet=alg.collectionOperation("ints_get",[bodyRes.value,k,zero]);
+          const bGet=alg.collectionOperation("ints_get",[otherRes.value,k,zero]);
+          const neq=alg.not(alg.binary("eq",aGet,bGet));
+          const q=preTerms.length?alg.and(...preTerms.map(x=>x.value),neq):neq;
+          return alg.solve(q);
+        });
+        if(check.status!=="unsat")return;
+      }
+    }
+    return {postconditions:p.ensures.length,status:"proven",callSafety:"proven",
+      proofMethod:"extensional-collection-equality",obligationHash:p.proofHash,proofBackend:"native"};
+  }catch(error){
+    if(error instanceof LinearUndecided||error instanceof NativeTheoryUndecided)return;
+    throw error;
+  }
+}
 // A theorem establishes the caller with exactly these sufficient premises.
 // The family identifies the typed call partition and caller observation,
 // not the complete current specifications of its dependencies.
@@ -1591,7 +1766,15 @@ function proofParameterLayout(parameters){
     // Equality over an infinite opaque domain is exactly representable
     // by integer class labels. Labels never enter source arithmetic.
     if(isNativeGenericSequenceType(type)||type==="text"||type==="ints"){
-      flat.push({name,type:"int"});return {type,name,opaque:true};
+      flat.push({name,type:"int"});
+      if(type==="ints"||type==="text"){
+        const lenName=name+".$len";
+        flat.push({name:lenName,type:"int"});
+        const getSlots=type==="ints"?Array.from({length:8},(_,i)=>name+".$get"+i):[];
+        for(const slot of getSlots)flat.push({name:slot,type:"int"});
+        return {type,name,opaque:true,lenName,getSlots};
+      }
+      return {type,name,opaque:true};
     }
     requireNumericTheory(type);flat.push({name,type});return {type,name};
   }
@@ -1600,8 +1783,10 @@ function proofParameterLayout(parameters){
 }
 function recordProofAlgebra(base,layout){
   const product=entries=>({[proofProduct]:true,fields:new Map(entries)}),
-    opaque=(type,term)=>({[proofOpaque]:true,type,term}),
+    opaque=(type,term,meta=null)=>({[proofOpaque]:true,type,term,meta}),
     choice=entries=>({[proofChoice]:true,cases:new Map(entries)});
+  const collectionAxioms=[],opaqueLengths=[],opaqueReads=[];
+  let derivedOpaqueId=0n;
   const isProduct=v=>v?.[proofProduct]===true,isOpaque=v=>v?.[proofOpaque]===true,isChoice=v=>v?.[proofChoice]===true;
   const truth=b=>base.constant("bool",b),all=terms=>terms.length?base.and(...terms):truth(true);
   // Distinct literal values get distinct labels, in lowering order.
@@ -1618,7 +1803,8 @@ function recordProofAlgebra(base,layout){
       const label=BigInt(d.byValue.size);
       d.byValue.set(key,label);d.byLabel.set(label,value);
     }
-    return opaque(type,base.constant("int",d.byValue.get(key)));
+    const meta=(type==="ints"||type==="text")?{len:base.constant("int",BigInt(value.length)),literal:value}:null;
+    return opaque(type,base.constant("int",d.byValue.get(key)),meta);
   }
   let realizations;
   function concreteClass(type,label){
@@ -1646,7 +1832,50 @@ function recordProofAlgebra(base,layout){
       }));
     }
     if(node.fields)return product(node.fields.map(([name,child])=>[name,fromLayout(child)]));
-    return node.opaque?opaque(node.type,base.variable("int",node.name)):base.variable(node.type,node.name);
+    if(node.opaque){
+      const term=base.variable("int",node.name);
+      if(node.lenName){
+        const len=base.variable("int",node.lenName);
+        collectionAxioms.push(base.binary("gte",len,base.constant("int",0n)));
+        for(const other of opaqueLengths){
+          if(other.type===node.type)collectionAxioms.push(base.implies(base.binary("eq",term,other.term),base.binary("eq",len,other.len)));
+        }
+        opaqueLengths.push({type:node.type,term,len});
+        return opaque(node.type,term,{len,getSlots:node.getSlots??[],nextSlot:0,reads:new Map()});
+      }
+      return opaque(node.type,term);
+    }
+    return base.variable(node.type,node.name);
+  }
+  const intParamNames=layout.parameters.filter(p=>p.type==="int").map(p=>p.name);
+  function evalLinear(term,values){
+    if(!term||term.kind!=="affine")return undefined;
+    let sum=term.constant;
+    for(let i=0;i<term.coeff.length;i++){
+      if(term.coeff[i]!==0n)sum+=term.coeff[i]*(values.get(intParamNames[i])??0n);
+    }
+    return sum;
+  }
+  function concreteCollection(node,values){
+    const label=values.get(node.name);
+    if(node.lenName&&values.has(node.lenName)){
+      const len=values.get(node.lenName);
+      if(len>=0n&&len<=4096n){
+        if(node.type==="text")return "a".repeat(Number(len));
+        if(node.type==="ints"){
+          const arr=Array(Number(len)).fill(0n);
+          for(const r of opaqueReads){
+            const rLabel=evalLinear(r.term,values);
+            if(rLabel!==label)continue;
+            const idx=evalLinear(r.idx,values);
+            const val=evalLinear(r.val,values);
+            if(idx!==undefined&&val!==undefined&&idx>=0n&&idx<len)arr[Number(idx)]=val;
+          }
+          return Object.freeze(arr);
+        }
+      }
+    }
+    return concreteClass(node.type,label);
   }
   function unpack(node,values){
     if(node.cases){
@@ -1655,7 +1884,7 @@ function recordProofAlgebra(base,layout){
       return variant(node.type,tag,unpack(child,values));
     }
     if(node.fields)return Object.freeze(Object.fromEntries(node.fields.map(([name,child])=>[name,unpack(child,values)])));
-    return node.opaque?concreteClass(node.type,values.get(node.name)):values.get(node.name);
+    return node.opaque?concreteCollection(node,values):values.get(node.name);
   }
   function constructChoice(type,tag,value){
     return choice(nativeChoiceCases(type).map(f=>[f.name,{active:truth(f.name===tag),
@@ -1682,7 +1911,28 @@ function recordProofAlgebra(base,layout){
       return all([...a.fields].map(([k,v])=>equal(v,b.fields.get(k))));
     }
     if(isOpaque(a)||isOpaque(b)){
-      if(isOpaque(a)&&isOpaque(b)&&a.type===b.type)return base.binary("eq",a.term,b.term);
+      if(isOpaque(a)&&isOpaque(b)&&a.type===b.type){
+        if(a.meta?.derived||b.meta?.derived){
+          if(a.type==="ints"){
+            const unwrap=x=>{
+              const writes=[];let cur=x;
+              while(cur?.meta?.write){writes.push(cur.meta.write.idx);cur=cur.meta.write.base;}
+              return cur?.meta?.derived?null:{root:cur,writes};
+            };
+            const wa=unwrap(a),wb=unwrap(b);
+            if(wa&&wb&&wa.root===wb.root){
+              const zero=base.constant("int",0n),seen=new Set(),keys=[];
+              for(const k of [...wa.writes,...wb.writes]){
+                const id=JSON.stringify(base.identity(k));
+                if(!seen.has(id)){seen.add(id);keys.push(k);}
+              }
+              return all(keys.map(k=>base.binary("eq",resolveIntsGet(a,k,zero),resolveIntsGet(b,k,zero))));
+            }
+          }
+          throw new NativeTheoryUndecided("Symbolic equality over derived collection");
+        }
+        return base.binary("eq",a.term,b.term);
+      }
       throw new NativeTheoryUndecided("Symbolic equality over incompatible structural fields");
     }
     return base.binary("eq",a,b);
@@ -1698,7 +1948,10 @@ function recordProofAlgebra(base,layout){
       return product([...a.fields].map(([k,v])=>[k,select(condition,v,b.fields.get(k))]));
     }
     if(isOpaque(a)||isOpaque(b)){
-      if(isOpaque(a)&&isOpaque(b)&&a.type===b.type)return opaque(a.type,base.select(condition,a.term,b.term));
+      if(isOpaque(a)&&isOpaque(b)&&a.type===b.type){
+        const meta=(a.meta?.len&&b.meta?.len)?{len:base.select(condition,a.meta.len,b.meta.len),branch:{condition,yes:a,no:b},derived:!!(a.meta.derived||b.meta.derived)}:null;
+        return opaque(a.type,base.select(condition,a.term,b.term),meta);
+      }
       throw new NativeTheoryUndecided("Symbolic conditional over opaque record fields");
     }
     return base.select(condition,a,b);
@@ -1735,7 +1988,71 @@ function recordProofAlgebra(base,layout){
     }
     return select(all([base.binary("gte",index,integer(0)),base.binary("lt",index,integer(n))]),pick(0,n),item);
   }
-  return {...base,proofParameters:layout.parameters,record:product,sequence,sequenceOperation,constructChoice,
+  function resolveIntsGet(source,idx,fb){
+    const zero=base.constant("int",0n);
+    if(!isOpaque(source)||source.type!=="ints"||!source.meta)throw new NativeTheoryUndecided("Symbolic operator ints_get over structural value");
+    if(idx?.kind==="choice")return base.select(idx.condition,resolveIntsGet(source,idx.yes,fb),resolveIntsGet(source,idx.no,fb));
+    if(source.meta.literal){
+      const arr=source.meta.literal,n=arr.length;
+      if(!n)return fb;
+      function pick(lo,hi){
+        if(hi-lo===1)return base.constant("int",BigInt(arr[lo]));
+        const mid=lo+Math.floor((hi-lo)/2);
+        return base.select(base.binary("lt",idx,base.constant("int",BigInt(mid))),pick(lo,mid),pick(mid,hi));
+      }
+      return base.select(all([base.binary("gte",idx,zero),base.binary("lt",idx,base.constant("int",BigInt(n)))]),pick(0,n),fb);
+    }
+    if(source.meta.branch){
+      const {condition,yes,no}=source.meta.branch;
+      return base.select(condition,resolveIntsGet(yes,idx,fb),resolveIntsGet(no,idx,fb));
+    }
+    if(source.meta.write){
+      const {base:prev,idx:wIdx,val:wVal}=source.meta.write;
+      const checkWrite=wi=>{
+        const eq=base.binary("eq",idx,wi);
+        if(eq.kind==="bool"&&!eq.value)return resolveIntsGet(prev,idx,fb);
+        const inBounds=all([base.binary("gte",wi,zero),base.binary("lt",wi,prev.meta.len)]);
+        return base.select(base.and(inBounds,eq),wVal,resolveIntsGet(prev,idx,fb));
+      };
+      if(wIdx?.kind==="choice")return base.select(wIdx.condition,checkWrite(wIdx.yes),checkWrite(wIdx.no));
+      return checkWrite(wIdx);
+    }
+    if(!source.meta.getSlots)throw new NativeTheoryUndecided("Symbolic operator ints_get over structural value");
+    const key=JSON.stringify([base.identity(source.term),base.identity(idx),base.identity(fb)]);
+    if(source.meta.reads.has(key))return source.meta.reads.get(key);
+    if(source.meta.nextSlot>=source.meta.getSlots.length)throw new NativeTheoryUndecided("Symbolic ints_get read budget exceeded");
+    const v=base.variable("int",source.meta.getSlots[source.meta.nextSlot++]);
+    const oob=base.or(base.binary("lt",idx,zero),base.binary("gte",idx,source.meta.len));
+    collectionAxioms.push(base.implies(oob,base.binary("eq",v,fb)));
+    for(const r of opaqueReads){
+      const eqT=base.binary("eq",source.term,r.term),eqI=base.binary("eq",idx,r.idx),eqF=base.binary("eq",fb,r.fb);
+      if((eqT.kind==="bool"&&!eqT.value)||(eqI.kind==="bool"&&!eqI.value)||(eqF.kind==="bool"&&!eqF.value))continue;
+      collectionAxioms.push(base.implies(all([eqT,eqI,eqF]),base.binary("eq",v,r.val)));
+    }
+    source.meta.reads.set(key,v);
+    opaqueReads.push({term:source.term,idx,fb,val:v});
+    return v;
+  }
+  function collectionOperation(op,args){
+    const [source,a1,a2]=args;
+    if(op==="ints_len"||op==="text_len"){
+      if(isOpaque(source)&&source.meta?.len!==undefined)return source.meta.len;
+      throw new NativeTheoryUndecided("Symbolic operator "+op+" over structural value");
+    }
+    if(op==="ints_get")return resolveIntsGet(source,a1,a2);
+    if(op==="ints_set"){
+      if(!isOpaque(source)||source.type!=="ints"||!source.meta?.len)throw new NativeTheoryUndecided("Symbolic operator ints_set over structural value");
+      derivedOpaqueId++;
+      return opaque("ints",base.constant("int",-1000000n-derivedOpaqueId),{len:source.meta.len,write:{base:source,idx:a1,val:a2},derived:true});
+    }
+    if(op==="ints_concat"){
+      if(!isOpaque(source)||!isOpaque(a1)||source.type!=="ints"||a1.type!=="ints"||!source.meta?.len||!a1.meta?.len)throw new NativeTheoryUndecided("Symbolic operator ints_concat over structural value");
+      derivedOpaqueId++;
+      return opaque("ints",base.constant("int",-1000000n-derivedOpaqueId),{len:base.binary("add",source.meta.len,a1.meta.len),derived:true});
+    }
+    throw new NativeTheoryUndecided("Symbolic operator "+op+" over structural value");
+  }
+  return {...base,proofParameters:layout.parameters,record:product,sequence,sequenceOperation,collectionOperation,constructChoice,
     choiceTest(value,tag){return value.cases.get(tag).active;},
     choiceGet(value,tag,fallback){const x=value.cases.get(tag);return select(x.active,x.value,fallback);},
     field(value,name){
@@ -1750,8 +2067,9 @@ function recordProofAlgebra(base,layout){
       }
       return base.binary(op,a,b);
     },
-    solve(...args){
-      const result=base.solve(...args);
+    solve(formula,...rest){
+      const guarded=collectionAxioms.length?base.and(...collectionAxioms,formula):formula;
+      const result=base.solve(guarded,...rest);
       return result?.then?result.then(restore):restore(result);
     }};
 }
@@ -1806,7 +2124,7 @@ function lowerNode(algebra,e,env,functions,memo){
     return {value:algebra.field(base.value,e.args[1].value),safe:base.safe};
   }
   if(!isNativeRecordType(e.type)&&!isNativeGenericSequenceType(e.type)&&!isNativeChoiceType(e.type)&&
-    !(["var","if"].includes(e.op)&&(e.type==="text"||e.type==="ints")))requireNumericTheory(e.type);
+    !(["var","if","call","ints_set","ints_concat"].includes(e.op)&&(e.type==="text"||e.type==="ints")))requireNumericTheory(e.type);
   // Resolve an exact finite component before asking the scalar algebra
   // to represent its entire collection. Contract abstraction and explicit
   // synthesis holes must retain their own symbolic bindings.
@@ -1827,6 +2145,11 @@ function lowerNode(algebra,e,env,functions,memo){
       if(!algebra.exactDivide)throw new NativeTheoryUndecided("Rational polynomial recurrence needs integer quotient reasoning");
       return {value:algebra.exactDivide(exact.value,projected.scale),safe:exact.safe};
     }
+  }
+  if(["ints_len","text_len","ints_get","ints_set","ints_concat"].includes(e.op)&&algebra.collectionOperation){
+    const terms=e.args.map(x=>lower(algebra,x,env,functions,memo));
+    const values=terms.map(x=>x.value),safety=terms.map(x=>x.safe).filter(x=>x!==null);
+    return {value:algebra.collectionOperation(e.op,values),safe:safety.length?algebra.and(...safety):null};
   }
   if(isNativeIteration(e)&&e.op!=="iterate")throw new NativeTheoryUndecided("Symbolic iteration theory not implemented");
   const truth=()=>algebra.constant("bool",true);
@@ -4589,6 +4912,8 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
       let result=constructFiniteMembershipProof(p)??constructPureProof(p)??
         constructTotalObservationProof(p,prepared.byExecution)??
         constructCollectionProof(p,fn,prepared,established)??
+        constructFoldInductionProof(p,prepared.byExecution)??
+        constructExtensionalEqualityProof(p,prepared.byExecution)??
         constructClosedValueProof(p,prepared.byExecution)??constructCategoricalProof(p,prepared.byExecution);
       const constructed=!!result;
       const calleesUnconditional=root=>{
