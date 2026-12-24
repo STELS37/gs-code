@@ -1,15 +1,3 @@
-// GreenChat Unified Core v16 (GC-RELEASE-V15)
-// Pure GS, zero-libc ELF64, 7 scalars (--scalars 7), flat fn, ensures, no / or %.
-// Toolchain: stack32-rc/gen4.
-// Base: greenchat_unified_core_v15.gs (1,236/1,236 PASS).
-// Extends scalar gc13_ext_flags with bits 12..15 (error codes 90056..90059):
-//   bit 12 (4096):  attachment_scan_failed -> 90056 (fail-closed)
-//   bit 13 (8192):  sso_token_revoked      -> 90057 (fail-closed)
-//   bit 14 (16384): group_member_cap       -> 90058 (fail-closed)
-//   bit 15 (32768): gc26_v16_retention_err -> 90059 (ns - wts > 172800)
-// Overflow-free signed int64 packing when ext_flags >= 4096:
-//   prev >= 0 ? (prev + 1000000000000000) : (prev - 1000000000000000)
-//   (|out| <= 9.221e18 < INT64_MAX 9.223372e18, 100% sign-preserving & reversible)
 
 fn gc26_conflict_winner(local_ts:int, remote_ts:int) -> int
   ensures result >= 1 && result <= 2
@@ -1129,13 +1117,6 @@ fn gc36_prev_core_v36(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   let prev = gc35_prev_core_v35(lt, rt, ns, ma, pc, flags, ext_flags, j3) in
   ext2_flags < 1152921504606846976 || (prev >= 90001 && prev <= 90135) ? prev : gc36_v36_wrap(prev, lt, rt, ns, ext2_flags);
 
-// GreenChat Unified Core v37 (GC-RELEASE-V36)
-// Extends ABI to 9 scalars (--scalars 9) introducing gc15_ext_flags (ext3_flags)
-// bits 0..3 (error codes 90140..90143), flat fn, zero / or %, zero int64 overflow:
-//   bit 0 (1): shard_route_denied (sr_dn) -> 90140 (fail-closed)
-//   bit 1 (2): key_wrap_rejected (kw_rj) -> 90141 (fail-closed)
-//   bit 2 (4): gc37_v37_ledger_anchor_age_err (la_ag) -> 90142 (ns - max(lt, rt) > 317089382400)
-//   bit 3 (8): gc37_v37_quorum_skew_err (qs_sk) -> 90143 (|lt - rt| > 43200)
 
 fn gc37_v37_ledger_anchor_age_err(la_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -1165,12 +1146,6 @@ fn gc37_prev_core_v37(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   let prev = gc36_prev_core_v36(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags) in
   ext3_flags <= 0 || (prev >= 90001 && prev <= 90139) ? prev : gc37_v37_wrap(prev, lt, rt, ns, ext3_flags);
 
-// GreenChat Unified Core v38 (GC-RELEASE-V37)
-// Extends gc15_ext_flags (ext3_flags, 9th scalar, --scalars 9) with bits 4..7 (error codes 90144..90147):
-//   bit 4 (16):  route_attest_denied (ra_dn) -> 90144 (fail-closed)
-//   bit 5 (32):  cipher_epoch_stale (ce_st) -> 90145 (fail-closed)
-//   bit 6 (64):  presence_proof_revoked (pp_rv) -> 90146 (fail-closed)
-//   bit 7 (128): gc38_v38_receipt_anchor_age_err (rc_ag) -> 90147 (ns - max(lt, rt) > 634178764800)
 
 fn gc38_v38_receipt_anchor_age_err(rc_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -1199,12 +1174,6 @@ fn gc38_prev_core_v38(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   let prev = gc37_prev_core_v37(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, g4) in
   ext3_flags < 16 || (prev >= 90001 && prev <= 90143) ? prev : gc38_v38_wrap(prev, lt, rt, ns, ext3_flags);
 
-// GreenChat Unified Core v39 (GC-RELEASE-V38)
-// Extends gc15_ext_flags (ext3_flags, 9th scalar, --scalars 9) with bits 8..11 (error codes 90148..90151):
-//   bit 8  (256):  sync_quorum_revoked (sq_rv) -> 90148 (fail-closed)
-//   bit 9  (512):  media_key_expired (mk_ex) -> 90149 (fail-closed)
-//   bit 10 (1024): relay_pin_mismatch (rp_mm) -> 90150 (fail-closed)
-//   bit 11 (2048): gc39_v39_attest_anchor_age_err (aa_ag) -> 90151 (ns - max(lt, rt) > 1268357529600)
 
 fn gc39_v39_attest_anchor_age_err(aa_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -1233,12 +1202,6 @@ fn gc39_prev_core_v39(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   let prev = gc38_prev_core_v38(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, f4) in
   ext3_flags < 256 || (prev >= 90001 && prev <= 90147) ? prev : gc39_v39_wrap(prev, lt, rt, ns, ext3_flags);
 
-// GreenChat Unified Core v40 (GC-RELEASE-V39)
-// Extends gc15_ext_flags (ext3_flags, 9th scalar, --scalars 9) with bits 12..15 (error codes 90152..90155):
-//   bit 12 (4096):  group_key_revoked (gk_rv) -> 90152 (fail-closed)
-//   bit 13 (8192):  sender_cert_expired (sc_ex) -> 90153 (fail-closed)
-//   bit 14 (16384): device_attest_mismatch (da_mm) -> 90154 (fail-closed)
-//   bit 15 (32768): gc40_v40_quorum_anchor_age_err (qa_ag) -> 90155 (ns - max(lt, rt) > 2536715059200)
 
 fn gc40_v40_quorum_anchor_age_err(qa_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -1268,12 +1231,6 @@ fn gc40_prev_core_v40(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext3_flags < 4096 || (prev >= 90001 && prev <= 90147) ? prev :
   (prev >= 90148 && prev <= 90151 ? prev : gc40_v40_wrap(prev, lt, rt, ns, ext3_flags));
 
-// GreenChat Unified Core v41 (GC-RELEASE-V40)
-// Extends gc15_ext_flags (ext3_flags, 9th scalar, --scalars 9) with bits 16..19 (error codes 90156..90159):
-//   bit 16 (65536):  audit_chain_revoked (ac_rv) -> 90156 (fail-closed)
-//   bit 17 (131072): backup_key_expired (bk_ex) -> 90157 (fail-closed)
-//   bit 18 (262144): federation_pin_mismatch (fp_mm) -> 90158 (fail-closed)
-//   bit 19 (524288): gc41_v41_session_anchor_age_err (sa_ag) -> 90159 (ns - max(lt, rt) > 5073430118400)
 
 fn gc41_v41_session_anchor_age_err(sa_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -1303,12 +1260,6 @@ fn gc41_prev_core_v41(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext3_flags < 65536 || (prev >= 90001 && prev <= 90155) ? prev :
   gc41_v41_wrap(prev, lt, rt, ns, ext3_flags);
 
-// GreenChat Unified Core v42 (GC-RELEASE-V41)
-// Extends gc15_ext_flags (ext3_flags, 9th scalar, --scalars 9) with bits 20..23 (error codes 90160..90163):
-//   bit 20 (1048576): sync_bridge_revoked (sb_rv) -> 90160 (fail-closed)
-//   bit 21 (2097152): ratchet_root_expired (rr_ex) -> 90161 (fail-closed)
-//   bit 22 (4194304): mesh_seal_mismatch (ms_mm) -> 90162 (fail-closed)
-//   bit 23 (8388608): gc42_v42_bridge_anchor_age_err (ba_ag) -> 90163 (ns - max(lt, rt) > 10146860236800)
 
 fn gc42_v42_bridge_anchor_age_err(ba_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -1338,12 +1289,6 @@ fn gc42_prev_core_v42(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext3_flags < 1048576 || (prev >= 90001 && prev <= 90159) ? prev :
   gc42_v42_wrap(prev, lt, rt, ns, ext3_flags);
 
-// GreenChat Unified Core v43 (GC-RELEASE-V42)
-// Extends gc15_ext_flags (ext3_flags, 9th scalar, --scalars 9) with bits 24..27 (error codes 90164..90167):
-//   bit 24 (16777216): key_wrap_revoked (kw_rv) -> 90164 (fail-closed)
-//   bit 25 (33554432): transport_epoch_expired (te_ex) -> 90165 (fail-closed)
-//   bit 26 (67108864): quorum_hash_mismatch (qh_mm) -> 90166 (fail-closed)
-//   bit 27 (134217728): gc43_v43_relay_anchor_age_err (rl_ag) -> 90167 (ns - max(lt, rt) > 20293720473600)
 
 fn gc43_v43_relay_anchor_age_err(rl_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -1373,12 +1318,6 @@ fn gc43_prev_core_v43(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext3_flags < 16777216 || (prev >= 90001 && prev <= 90163) ? prev :
   gc43_v43_wrap(prev, lt, rt, ns, ext3_flags);
 
-// GreenChat Unified Core v44 (GC-RELEASE-V43)
-// Extends gc15_ext_flags (ext3_flags, 9th scalar, --scalars 9) with bits 28..31 (error codes 90168..90171):
-//   bit 28 (268435456): session_cert_revoked (sc_rv) -> 90168 (fail-closed)
-//   bit 29 (536870912): media_key_expired (mk_ex) -> 90169 (fail-closed)
-//   bit 30 (1073741824): channel_seal_mismatch (cs_mm) -> 90170 (fail-closed)
-//   bit 31 (2147483648): gc44_v44_federation_anchor_age_err (fa_ag) -> 90171 (ns - max(lt, rt) > 40587440947200)
 
 fn gc44_v44_federation_anchor_age_err(fa_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -1408,12 +1347,6 @@ fn gc44_prev_core_v44(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext3_flags < 268435456 || (prev >= 90001 && prev <= 90167) ? prev :
   gc44_v44_wrap(prev, lt, rt, ns, ext3_flags);
 
-// GreenChat Unified Core v45 (GC-RELEASE-V44)
-// Extends gc15_ext_flags (ext3_flags, 9th scalar, --scalars 9) with bits 32..35 (error codes 90172..90175):
-//   bit 32 (4294967296): relay_pin_revoked (rp_rv) -> 90172 (fail-closed)
-//   bit 33 (8589934592): anchor_cert_expired (ac_ex) -> 90173 (fail-closed)
-//   bit 34 (17179869184): sync_digest_mismatch (sd_mm) -> 90174 (fail-closed)
-//   bit 35 (34359738368): gc45_v45_mesh_anchor_age_err (ma_ag) -> 90175 (ns - max(lt, rt) > 81174881894400)
 
 fn gc45_v45_mesh_anchor_age_err(ma_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -1443,12 +1376,6 @@ fn gc45_prev_core_v45(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext3_flags < 4294967296 || (prev >= 90001 && prev <= 90171) ? prev :
   gc45_v45_wrap(prev, lt, rt, ns, ext3_flags);
 
-// GreenChat Unified Core v46 (GC-RELEASE-V45)
-// Extends gc15_ext_flags (ext3_flags, 9th scalar, --scalars 9) with bits 36..39 (error codes 90176..90179):
-//   bit 36 (68719476736): audit_seal_revoked (as_rv) -> 90176 (fail-closed)
-//   bit 37 (137438953472): bridge_key_expired (bk_ex) -> 90177 (fail-closed)
-//   bit 38 (274877906944): route_pin_mismatch (rp_mm) -> 90178 (fail-closed)
-//   bit 39 (549755813888): gc46_v46_quorum_anchor_age_err (qa_ag) -> 90179 (ns - max(lt, rt) > 162349763788800)
 
 fn gc46_v46_quorum_anchor_age_err(qa_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -1478,12 +1405,6 @@ fn gc46_prev_core_v46(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext3_flags < 68719476736 || (prev >= 90001 && prev <= 90175) ? prev :
   gc46_v46_wrap(prev, lt, rt, ns, ext3_flags);
 
-// GreenChat Unified Core v47 (GC-RELEASE-V46)
-// Extends gc15_ext_flags (ext3_flags, 9th scalar, --scalars 9) with bits 40..43 (error codes 90180..90183):
-//   bit 40 (1099511627776): peer_cert_revoked (pc_rv) -> 90180 (fail-closed)
-//   bit 41 (2199023255552): session_nonce_expired (sn_ex) -> 90181 (fail-closed)
-//   bit 42 (4398046511104): mesh_epoch_mismatch (me_mm) -> 90182 (fail-closed)
-//   bit 43 (8796093022208): gc47_v47_ledger_anchor_age_err (la_ag) -> 90183 (ns - max(lt, rt) > 324699527577600)
 
 fn gc47_v47_ledger_anchor_age_err(la_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -1513,12 +1434,6 @@ fn gc47_prev_core_v47(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext3_flags < 1099511627776 || (prev >= 90001 && prev <= 90179) ? prev :
   gc47_v47_wrap(prev, lt, rt, ns, ext3_flags);
 
-// GreenChat Unified Core v48 (GC-RELEASE-V47)
-// Extends gc15_ext_flags (ext3_flags, 9th scalar, --scalars 9) with bits 44..47 (error codes 90184..90187):
-//   bit 44 (17592186044416): key_rotation_revoked (kr_rv) -> 90184 (fail-closed)
-//   bit 45 (35184372088832): channel_lease_expired (cl_ex) -> 90185 (fail-closed)
-//   bit 46 (70368744177664): federation_sig_mismatch (fs_mm) -> 90186 (fail-closed)
-//   bit 47 (140737488355328): gc48_v48_state_anchor_age_err (sa_ag) -> 90187 (ns - max(lt, rt) > 649399055155200)
 
 fn gc48_v48_state_anchor_age_err(sa_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -1548,12 +1463,6 @@ fn gc48_prev_core_v48(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext3_flags < 17592186044416 || (prev >= 90001 && prev <= 90183) ? prev :
   gc48_v48_wrap(prev, lt, rt, ns, ext3_flags);
 
-// GreenChat Unified Core v49 (GC-RELEASE-V48)
-// Extends gc15_ext_flags (ext3_flags, 9th scalar, --scalars 9) with bits 48..51 (error codes 90188..90191):
-//   bit 48 (281474976710656): route_epoch_revoked (re_rv) -> 90188 (fail-closed)
-//   bit 49 (562949953421312): audit_token_expired (at_ex) -> 90189 (fail-closed)
-//   bit 50 (1125899906842624): gateway_pin_mismatch (gp_mm) -> 90190 (fail-closed)
-//   bit 51 (2251799813685248): gc49_v49_cluster_anchor_age_err (ca_ag) -> 90191 (ns - max(lt, rt) > 1298798110310400)
 
 fn gc49_v49_cluster_anchor_age_err(ca_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -1583,12 +1492,6 @@ fn gc49_prev_core_v49(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext3_flags < 281474976710656 || (prev >= 90001 && prev <= 90187) ? prev :
   gc49_v49_wrap(prev, lt, rt, ns, ext3_flags);
 
-// GreenChat Unified Core v50 (GC-RELEASE-V49)
-// Extends gc15_ext_flags (ext3_flags, 9th scalar, --scalars 9) with bits 52..55 (error codes 90192..90195):
-//   bit 52 (4503599627370496): shard_seal_revoked (ss_rv) -> 90192 (fail-closed)
-//   bit 53 (9007199254740992): beacon_key_expired (bk_ex) -> 90193 (fail-closed)
-//   bit 54 (18014398509481984): sync_root_mismatch (sr_mm) -> 90194 (fail-closed)
-//   bit 55 (36028797018963968): gc50_v50_epoch_anchor_age_err (ea_ag) -> 90195 (ns - max(lt, rt) > 2597596220620800)
 
 fn gc50_v50_epoch_anchor_age_err(ea_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -1618,12 +1521,6 @@ fn gc50_prev_core_v50(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext3_flags < 4503599627370496 || (prev >= 90001 && prev <= 90191) ? prev :
   gc50_v50_wrap(prev, lt, rt, ns, ext3_flags);
 
-// GreenChat Unified Core v51 (GC-RELEASE-V50)
-// Extends gc15_ext_flags (ext3_flags, 9th scalar, --scalars 9) with bits 56..59 (error codes 90196..90199):
-//   bit 56 (72057594037927936): ledger_seal_revoked (ls_rv) -> 90196 (fail-closed)
-//   bit 57 (144115188075855872): relay_cert_expired (rc_ex) -> 90197 (fail-closed)
-//   bit 58 (288230376151711744): quorum_root_mismatch (qr_mm) -> 90198 (fail-closed)
-//   bit 59 (576460752303423488): gc51_v51_genesis_anchor_age_err (ga_ag) -> 90199 (ns - max(lt, rt) > 5195192441241600)
 
 fn gc51_v51_genesis_anchor_age_err(ga_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -1653,11 +1550,6 @@ fn gc51_prev_core_v51(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext3_flags < 72057594037927936 || (prev >= 90001 && prev <= 90195) ? prev :
   gc51_v51_wrap(prev, lt, rt, ns, ext3_flags);
 
-// GreenChat Unified Core v52 (GC-RELEASE-V51)
-// Closes safe non-negative bits 60..62 of gc15_ext_flags (ext3_flags, 9th scalar, --scalars 9; bit 63 sign untouched):
-//   bit 60 (1152921504606846976): anchor_seal_revoked (as_rv) -> 90200 (fail-closed)
-//   bit 61 (2305843009213693952): quorum_cert_expired (qc_ex) -> 90201 (fail-closed)
-//   bit 62 (4611686018427387904): gc52_v52_master_root_age_err (mr_ag) -> 90202 (ns - max(lt, rt) > 10390384882483200)
 
 fn gc52_v52_master_root_age_err(mr_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -1683,12 +1575,6 @@ fn gc52_prev_core_v52(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext3_flags < 1152921504606846976 || (prev >= 90001 && prev <= 90199) ? prev :
   gc52_v52_wrap(prev, lt, rt, ns, ext3_flags);
 
-// GreenChat Unified Core v53 (GC-RELEASE-V52)
-// Opens ext4_flags (10th scalar, --scalars 10) with bits 0..3 (error codes 90203..90206); ext3_flags bit 63 sign untouched:
-//   bit 0 (1): federation_seal_denied (fs_dn) -> 90203 (fail-closed)
-//   bit 1 (2): bridge_key_rejected (bk_rj) -> 90204 (fail-closed)
-//   bit 2 (4): gc53_v53_epoch_quorum_age_err (eq_ag) -> 90205 (ns - max(lt, rt) > 20780769764966400)
-//   bit 3 (8): gc53_v53_federation_skew_err (fd_sk) -> 90206 (abs(lt - rt) > 86400)
 
 fn gc53_v53_epoch_quorum_age_err(eq_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -1719,12 +1605,6 @@ fn gc53_prev_core_v53(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext4_flags <= 0 || (prev >= 90001 && prev <= 90202) ? prev :
   gc53_v53_wrap(prev, lt, rt, ns, ext4_flags);
 
-// GreenChat Unified Core v54 (GC-RELEASE-V53)
-// Expands ext4_flags (10th scalar, --scalars 10) with bits 4..7 (error codes 90207..90210); ext3_flags bit 63 sign untouched:
-//   bit 4 (16): federation_route_revoked (fr_rv) -> 90207 (fail-closed)
-//   bit 5 (32): bridge_attest_expired (ba_ex) -> 90208 (fail-closed)
-//   bit 6 (64): gc54_v54_mesh_epoch_age_err (me_ag) -> 90209 (ns - max(lt, rt) > 41561539529932800)
-//   bit 7 (128): gc54_v54_bridge_skew_err (br_sk) -> 90210 (abs(lt - rt) > 172800)
 
 fn gc54_v54_mesh_epoch_age_err(me_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -1759,12 +1639,6 @@ fn gc54_prev_core_v54(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext4_flags < 16 || (prev >= 90001 && prev <= 90206) ? prev :
   gc54_v54_wrap(prev, lt, rt, ns, ext4_flags);
 
-// GreenChat Unified Core v55 (GC-RELEASE-V54)
-// Expands ext4_flags (10th scalar, --scalars 10) with bits 8..11 (error codes 90211..90214); ext3_flags bit 63 sign untouched:
-//   bit 8 (256): mesh_relay_denied (mr_dn) -> 90211 (fail-closed)
-//   bit 9 (512): cross_realm_key_expired (cr_ex) -> 90212 (fail-closed)
-//   bit 10 (1024): gc55_v55_federation_epoch_age_err (fe_ag) -> 90213 (ns - max(lt, rt) > 83123079059865600)
-//   bit 11 (2048): gc55_v55_realm_skew_err (rl_sk) -> 90214 (abs(lt - rt) > 345600)
 
 fn gc55_v55_federation_epoch_age_err(fe_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -1799,12 +1673,6 @@ fn gc55_prev_core_v55(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext4_flags < 256 || (prev >= 90001 && prev <= 90210) ? prev :
   gc55_v55_wrap(prev, lt, rt, ns, ext4_flags);
 
-// GreenChat Unified Core v56 (GC-RELEASE-V55)
-// Expands ext4_flags (10th scalar, --scalars 10) with bits 12..15 (error codes 90215..90218); ext3_flags bit 63 sign untouched:
-//   bit 12 (4096): shard_consensus_denied (sc_dn) -> 90215 (fail-closed)
-//   bit 13 (8192): gateway_token_expired (gt_ex) -> 90216 (fail-closed)
-//   bit 14 (16384): gc56_v56_global_epoch_age_err (ge_ag) -> 90217 (ns - max(lt, rt) > 166246158119731200)
-//   bit 15 (32768): gc56_v56_shard_skew_err (sh_sk) -> 90218 (abs(lt - rt) > 691200)
 
 fn gc56_v56_global_epoch_age_err(ge_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -1839,13 +1707,6 @@ fn gc56_prev_core_v56(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext4_flags < 4096 || (prev >= 90001 && prev <= 90214) ? prev :
   gc56_v56_wrap(prev, lt, rt, ns, ext4_flags);
 
-// GreenChat Unified Core v57 (GC-RELEASE-V56)
-// Based on GC-RELEASE-V55 (v56.gs) + wave126-2014-clean.patch (W2005..W2014 crypto_store/securekey)
-// Expands ext4_flags (10th scalar, --scalars 10) with bits 16..19 (error codes 90219..90222); ext3_flags bit 63 sign untouched:
-//   bit 16 (65536):  crypto_hmac_denied (ch_dn) -> 90219 (fail-closed)
-//   bit 17 (131072): aes_gcm_key_expired (ag_ex) -> 90220 (fail-closed)
-//   bit 18 (262144): gc57_v57_securekey_epoch_age_err (sk_ag) -> 90221 (ns - max(lt, rt) > 332492316239462400)
-//   bit 19 (524288): gc57_v57_crypto_store_skew_err (cs_sk) -> 90222 (abs(lt - rt) > 1382400)
 
 fn gc57_v57_securekey_epoch_age_err(sk_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -1880,13 +1741,6 @@ fn gc57_prev_core_v57(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext4_flags < 65536 || (prev >= 90001 && prev <= 90218) ? prev :
   gc57_v57_wrap(prev, lt, rt, ns, ext4_flags);
 
-// GreenChat Unified Core v58 (GC-RELEASE-V57)
-// Based on GC-RELEASE-V56 (v57.gs) compiled on clean stack86-rc/gen4 (244,358 B < 244,500 B)
-// Expands ext4_flags (10th scalar, --scalars 10) with bits 20..23 (error codes 90223..90226); ext3_flags bit 63 sign untouched:
-//   bit 20 (1048576): e2e_auth_wallet_denied (aw_dn) -> 90223 (fail-closed)
-//   bit 21 (2097152): release_gate_token_expired (rg_ex) -> 90224 (fail-closed)
-//   bit 22 (4194304): gc58_v58_release_epoch_age_err (re_ag) -> 90225 (ns - max(lt, rt) > 664984632478924800)
-//   bit 23 (8388608): gc58_v58_auth_skew_err (au_sk) -> 90226 (abs(lt - rt) > 2764800)
 
 fn gc58_v58_release_epoch_age_err(re_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -1921,13 +1775,6 @@ fn gc58_prev_core_v58(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext4_flags < 1048576 || (prev >= 90001 && prev <= 90222) ? prev :
   gc58_v58_wrap(prev, lt, rt, ns, ext4_flags);
 
-// GreenChat Unified Core v59 (GC-RELEASE-V58)
-// Based on GC-RELEASE-V57 (v58.gs) compiled on clean stack87-rc/gen4 (243,766 B < 244,000 B)
-// Expands ext4_flags (10th scalar, --scalars 10) with bits 24..27 (error codes 90227..90230); ext3_flags bit 63 sign untouched:
-//   bit 24 (16777216):  federated_vault_denied (fv_dn) -> 90227 (fail-closed)
-//   bit 25 (33554432):  session_proof_expired (sp_ex) -> 90228 (fail-closed)
-//   bit 26 (67108864):  gc59_v59_vault_epoch_age_err (ve_ag) -> 90229 (ns - max(lt, rt) > 1329969264957849600)
-//   bit 27 (134217728): gc59_v59_proof_skew_err (pr_sk) -> 90230 (abs(lt - rt) > 5529600)
 
 fn gc59_v59_vault_epoch_age_err(ve_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -1962,13 +1809,6 @@ fn gc59_prev_core_v59(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext4_flags < 16777216 || (prev >= 90001 && prev <= 90226) ? prev :
   gc59_v59_wrap(prev, lt, rt, ns, ext4_flags);
 
-// GreenChat Unified Core v60 (GC-RELEASE-V59)
-// Based on GC-RELEASE-V58 (v59.gs) compiled on clean stack87-rc/gen4 (243,766 B < 244,000 B)
-// Expands ext4_flags (10th scalar, --scalars 10) with bits 28..31 (error codes 90231..90234); ext3_flags bit 63 sign untouched:
-//   bit 28 (268435456):  quorum_seal_denied (qs_dn) -> 90231 (fail-closed)
-//   bit 29 (536870912):  epoch_attest_expired (ea_ex) -> 90232 (fail-closed)
-//   bit 30 (1073741824): gc60_v60_seal_epoch_age_err (se_ag) -> 90233 (ns - max(lt, rt) > 2659938529915699200)
-//   bit 31 (2147483648): gc60_v60_attest_skew_err (at_sk) -> 90234 (abs(lt - rt) > 11059200)
 
 fn gc60_v60_seal_epoch_age_err(se_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -2003,13 +1843,6 @@ fn gc60_prev_core_v60(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext4_flags < 268435456 || (prev >= 90001 && prev <= 90230) ? prev :
   gc60_v60_wrap(prev, lt, rt, ns, ext4_flags);
 
-// GreenChat Unified Core v61 (GC-RELEASE-V60 jubilee)
-// Based on GC-RELEASE-V59 (v60.gs) compiled on clean stack87-rc/gen4 (243,766 B < 244,000 B)
-// Expands ext4_flags (10th scalar, --scalars 10) with bits 32..35 (error codes 90235..90238); ext3_flags bit 63 sign untouched:
-//   bit 32 (4294967296):  jubilee_anchor_denied (ja_dn) -> 90235 (fail-closed)
-//   bit 33 (8589934592):  cross_epoch_sig_expired (ce_ex) -> 90236 (fail-closed)
-//   bit 34 (17179869184): gc61_v61_anchor_epoch_age_err (ae_ag) -> 90237 (ns - max(lt, rt) > 5319877059831398400)
-//   bit 35 (34359738368): gc61_v61_sig_skew_err (sg_sk) -> 90238 (abs(lt - rt) > 22118400)
 
 fn gc61_v61_anchor_epoch_age_err(ae_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -2044,13 +1877,6 @@ fn gc61_prev_core_v61(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext4_flags < 4294967296 || (prev >= 90001 && prev <= 90234) ? prev :
   gc61_v61_wrap(prev, lt, rt, ns, ext4_flags);
 
-// GreenChat Unified Core v62 (GC-RELEASE-V61)
-// Based on GC-RELEASE-V60 (v61.gs) compiled on clean stack87-rc/gen4 (243,766 B < 244,000 B)
-// Expands ext4_flags (10th scalar, --scalars 10) with bits 36..39 (error codes 90239..90242); ext3_flags bit 63 sign untouched:
-//   bit 36 (68719476736):  ledger_bridge_denied (lb_dn) -> 90239 (fail-closed)
-//   bit 37 (137438953472): mesh_receipt_expired (mr_ex) -> 90240 (fail-closed)
-//   bit 38 (274877906944): gc62_v62_bridge_epoch_age_err (be_ag) -> 90241 (ns - max(lt, rt) > 6319877059831398400)
-//   bit 39 (549755813888): gc62_v62_receipt_skew_err (rc_sk) -> 90242 (abs(lt - rt) > 44236800)
 
 fn gc62_v62_bridge_epoch_age_err(be_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -2085,13 +1911,6 @@ fn gc62_prev_core_v62(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext4_flags < 68719476736 || (prev >= 90001 && prev <= 90238) ? prev :
   gc62_v62_wrap(prev, lt, rt, ns, ext4_flags);
 
-// GreenChat Unified Core v63 (GC-RELEASE-V62)
-// Based on GC-RELEASE-V61 (v62.gs) compiled on clean stack87-rc/gen4 (243,766 B < 244,000 B)
-// Expands ext4_flags (10th scalar, --scalars 10) with bits 40..43 (error codes 90243..90246); ext3_flags bit 63 sign untouched:
-//   bit 40 (1099511627776): sync_quorum_denied (sq_dn) -> 90243 (fail-closed)
-//   bit 41 (2199023255552): epoch_bridge_expired (eb_ex) -> 90244 (fail-closed)
-//   bit 42 (4398046511104): gc63_v63_quorum_epoch_age_err (qe_ag) -> 90245 (ns - max(lt, rt) > 7319877059831398400)
-//   bit 43 (8796093022208): gc63_v63_bridge_skew_err (bs_sk) -> 90246 (abs(lt - rt) > 88473600)
 
 fn gc63_v63_quorum_epoch_age_err(qe_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -2126,13 +1945,6 @@ fn gc63_prev_core_v63(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext4_flags < 1099511627776 || (prev >= 90001 && prev <= 90242) ? prev :
   gc63_v63_wrap(prev, lt, rt, ns, ext4_flags);
 
-// GreenChat Unified Core v64 (GC-RELEASE-V63)
-// Based on GC-RELEASE-V62 (v63.gs) compiled on clean stack87-rc/gen4 (243,766 B < 244,000 B)
-// Expands ext4_flags (10th scalar, --scalars 10) with bits 44..47 (error codes 90247..90250); ext3_flags bit 63 sign untouched:
-//   bit 44 (17592186044416):  attest_relay_denied (ar_dn) -> 90247 (fail-closed)
-//   bit 45 (35184372088832):  quorum_receipt_expired (qr_ex) -> 90248 (fail-closed)
-//   bit 46 (70368744177664):  gc64_v64_relay_epoch_age_err (re_ag) -> 90249 (ns - max(lt, rt) > 8319877059831398400)
-//   bit 47 (140737488355328): gc64_v64_quorum_skew_err (qs_sk) -> 90250 (abs(lt - rt) > 176947200)
 
 fn gc64_v64_relay_epoch_age_err(re_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -2167,13 +1979,6 @@ fn gc64_prev_core_v64(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext4_flags < 17592186044416 || (prev >= 90001 && prev <= 90246) ? prev :
   gc64_v64_wrap(prev, lt, rt, ns, ext4_flags);
 
-// GreenChat Unified Core v65 (GC-RELEASE-V64)
-// Based on GC-RELEASE-V63 (v64.gs) compiled on clean stack87-rc/gen4 (243,766 B < 244,000 B)
-// Expands ext4_flags (10th scalar, --scalars 10) with bits 48..51 (error codes 90251..90254); ext3_flags bit 63 sign untouched:
-//   bit 48 (281474976710656):  epoch_vault_denied (ev_dn) -> 90251 (fail-closed)
-//   bit 49 (562949953421312):  bridge_attest_expired (ba_ex) -> 90252 (fail-closed)
-//   bit 50 (1125899906842624): gc65_v65_vault_epoch_age_err (ve65_ag) -> 90253 (ns - max(lt, rt) > 8819877059831398400)
-//   bit 51 (2251799813685248): gc65_v65_attest_skew_err (as_sk) -> 90254 (abs(lt - rt) > 353894400)
 
 fn gc65_v65_vault_epoch_age_err(ve65_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -2208,13 +2013,6 @@ fn gc65_prev_core_v65(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext4_flags < 281474976710656 || (prev >= 90001 && prev <= 90250) ? prev :
   gc65_v65_wrap(prev, lt, rt, ns, ext4_flags);
 
-// GreenChat Unified Core v66 (GC-RELEASE-V65)
-// Based on GC-RELEASE-V64 (v65.gs) compiled on clean stack88-rc/gen4 (242,758 B < 243,000 B)
-// Expands ext4_flags (10th scalar, --scalars 10) with bits 52..55 (error codes 90255..90258); ext3_flags bit 63 sign untouched:
-//   bit 52 (4503599627370496):  mesh_seal_denied (ms_dn) -> 90255 (fail-closed)
-//   bit 53 (9007199254740992):  anchor_receipt_expired (ar_ex) -> 90256 (fail-closed)
-//   bit 54 (18014398509481984): gc66_v66_seal_epoch_age_err (se66_ag) -> 90257 (ns - max(lt, rt) > 9019877059831398400)
-//   bit 55 (36028797018963968): gc66_v66_receipt_skew_err (rs_sk) -> 90258 (abs(lt - rt) > 707788800)
 
 fn gc66_v66_seal_epoch_age_err(se66_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -2249,13 +2047,6 @@ fn gc66_prev_core_v66(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext4_flags < 4503599627370496 || (prev >= 90001 && prev <= 90254) ? prev :
   gc66_v66_wrap(prev, lt, rt, ns, ext4_flags);
 
-// GreenChat Unified Core v67 (GC-RELEASE-V66)
-// Based on GC-RELEASE-V65 (v66.gs) compiled on clean stack88-rc/gen4 (242,758 B < 243,000 B)
-// Expands ext4_flags (10th scalar, --scalars 10) with bits 56..59 (error codes 90259..90262); ext3_flags bit 63 sign untouched:
-//   bit 56 (72057594037927936):  relay_quorum_denied (rq_dn) -> 90259 (fail-closed)
-//   bit 57 (144115188075855872): vault_bridge_expired (vb_ex) -> 90260 (fail-closed)
-//   bit 58 (288230376151711744): gc67_v67_quorum_epoch_age_err (qe67_ag) -> 90261 (ns - max(lt, rt) > 9119877059831398400)
-//   bit 59 (576460752303423488): gc67_v67_bridge_skew_err (bs67_sk) -> 90262 (abs(lt - rt) > 1415577600)
 
 fn gc67_v67_quorum_epoch_age_err(qe67_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -2290,13 +2081,6 @@ fn gc67_prev_core_v67(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext4_flags < 72057594037927936 || (prev >= 90001 && prev <= 90258) ? prev :
   gc67_v67_wrap(prev, lt, rt, ns, ext4_flags);
 
-// GreenChat Unified Core v68 (GC-RELEASE-V67) — closes ext4_flags bits 60..62
-// Based on GC-RELEASE-V66 (v67.gs) compiled on clean stack89-rc/gen4 (242,054 B < 242,300 B)
-// Expands ext4_flags (10th scalar, --scalars 10) with remaining non-sign bits 60..62 (codes 90263..90265);
-// both ext4_flags bit 63 and ext3_flags bit 63 sign bits remain strictly untouched:
-//   bit 60 (1152921504606846976): terminal_epoch_denied (te_dn) -> 90263 (fail-closed)
-//   bit 61 (2305843009213693952): final_seal_expired (fs_ex) -> 90264 (fail-closed)
-//   bit 62 (4611686018427387904): gc68_v68_terminal_age_err (ta68_ag) -> 90265 (ns - max(lt, rt) > 9199877059831398400)
 
 fn gc68_v68_terminal_age_err(ta68_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -2322,14 +2106,6 @@ fn gc68_prev_core_v68(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext4_flags < 1152921504606846976 || (prev >= 90001 && prev <= 90262) ? prev :
   gc68_v68_wrap(prev, lt, rt, ns, ext4_flags);
 
-// GreenChat Unified Core v69 (GC-RELEASE-V68) — introduces ext5_flags (11th scalar, --scalars 11)
-// Based on GC-RELEASE-V67 (v68.gs) compiled on clean stack89-rc/gen4 (242,054 B < 242,300 B)
-// Preserves full v68 compatibility when ext5_flags == 0.
-// Opens ext5_flags bits 0..3 (error codes 90266..90269); sign bits ext3/ext4/ext5 bit 63 strictly untouched:
-//   bit 0 (1): ext5_genesis_denied (e5_dn) -> 90266 (fail-closed)
-//   bit 1 (2): ext5_epoch_expired (e5_ex) -> 90267 (fail-closed)
-//   bit 2 (4): gc69_v69_epoch_age_err (e5_ag) -> 90268 (ns - max(lt, rt) > 1000000)
-//   bit 3 (8): gc69_v69_clock_skew_err (e5_sk) -> 90269 (abs(lt - rt) > 3600)
 
 fn gc69_v69_epoch_age_err(e5_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -2360,14 +2136,6 @@ fn gc69_prev_core_v69(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext5_flags <= 0 || (prev >= 90001 && prev <= 90265) ? prev :
   gc69_v69_wrap(prev, lt, rt, ns, ext5_flags);
 
-// GreenChat Unified Core v70 (GC-RELEASE-V69)
-// Based on GC-RELEASE-V68 (v69.gs) compiled on clean stack89-rc/gen4 (242,054 B < 242,300 B)
-// Expands ext5_flags (11th scalar, --scalars 11) with bits 4..7 (error codes 90270..90273);
-// sign bits ext3_flags, ext4_flags, and ext5_flags bit 63 remain strictly untouched:
-//   bit 4 (16):  ext5_sync_denied (e5_sy_dn) -> 90270 (fail-closed)
-//   bit 5 (32):  ext5_lease_expired (e5_ls_ex) -> 90271 (fail-closed)
-//   bit 6 (64):  gc70_v70_sync_age_err (e5_sy_ag) -> 90272 (ns - max(lt, rt) > 2000000)
-//   bit 7 (128): gc70_v70_lease_skew_err (e5_ls_sk) -> 90273 (abs(lt - rt) > 7200)
 
 fn gc70_v70_sync_age_err(e5_sy_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -2402,14 +2170,6 @@ fn gc70_prev_core_v70(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext5_flags < 16 || (prev >= 90001 && prev <= 90269) ? prev :
   gc70_v70_wrap(prev, lt, rt, ns, ext5_flags);
 
-// GreenChat Unified Core v71 (GC-RELEASE-V70)
-// Based on GC-RELEASE-V69 (v70.gs) compiled on clean stack89-rc/gen4 (242,054 B < 242,300 B)
-// Expands ext5_flags (11th scalar, --scalars 11) with bits 8..11 (error codes 90274..90277);
-// sign bits ext3_flags, ext4_flags, and ext5_flags bit 63 remain strictly untouched:
-//   bit 8  (256):  ext5_attest_denied (e5_at_dn) -> 90274 (fail-closed)
-//   bit 9  (512):  ext5_grant_expired (e5_gr_ex) -> 90275 (fail-closed)
-//   bit 10 (1024): gc71_v71_attest_age_err (e5_at_ag) -> 90276 (ns - max(lt, rt) > 4000000)
-//   bit 11 (2048): gc71_v71_grant_skew_err (e5_gr_sk) -> 90277 (abs(lt - rt) > 14400)
 
 fn gc71_v71_attest_age_err(e5_at_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -2444,14 +2204,6 @@ fn gc71_prev_core_v71(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext5_flags < 256 || (prev >= 90001 && prev <= 90273) ? prev :
   gc71_v71_wrap(prev, lt, rt, ns, ext5_flags);
 
-// GreenChat Unified Core v72 (GC-RELEASE-V71)
-// Based on GC-RELEASE-V70 (v71.gs) compiled on jubilee record clean stack90-rc/gen4 (240,438 B < 241,600 B)
-// Expands ext5_flags (11th scalar, --scalars 11) with bits 12..15 (error codes 90278..90281);
-// sign bits ext3_flags, ext4_flags, and ext5_flags bit 63 remain strictly untouched:
-//   bit 12 (4096):  ext5_bundle_denied (e5_bn_dn) -> 90278 (fail-closed)
-//   bit 13 (8192):  ext5_ticket_expired (e5_tk_ex) -> 90279 (fail-closed)
-//   bit 14 (16384): gc72_v72_bundle_age_err (e5_bn_ag) -> 90280 (ns - max(lt, rt) > 8000000)
-//   bit 15 (32768): gc72_v72_ticket_skew_err (e5_tk_sk) -> 90281 (abs(lt - rt) > 28800)
 
 fn gc72_v72_bundle_age_err(e5_bn_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -2486,14 +2238,6 @@ fn gc72_prev_core_v72(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext5_flags < 4096 || (prev >= 90001 && prev <= 90277) ? prev :
   gc72_v72_wrap(prev, lt, rt, ns, ext5_flags);
 
-// GreenChat Unified Core v73 (GC-RELEASE-V72)
-// Based on GC-RELEASE-V71 (v72.gs) compiled on jubilee record clean stack90-rc/gen4 (240,438 B < 241,600 B)
-// Expands ext5_flags (11th scalar, --scalars 11) with bits 16..19 (error codes 90282..90285);
-// sign bits ext3_flags, ext4_flags, and ext5_flags bit 63 remain strictly untouched:
-//   bit 16 (65536):  ext5_channel_denied (e5_ch_dn) -> 90282 (fail-closed)
-//   bit 17 (131072): ext5_anchor_expired (e5_an_ex) -> 90283 (fail-closed)
-//   bit 18 (262144): gc73_v73_channel_age_err (e5_ch_ag) -> 90284 (ns - max(lt, rt) > 16000000)
-//   bit 19 (524288): gc73_v73_anchor_skew_err (e5_an_sk) -> 90285 (abs(lt - rt) > 57600)
 
 fn gc73_v73_channel_age_err(e5_ch_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -2528,14 +2272,6 @@ fn gc73_prev_core_v73(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext5_flags < 65536 || (prev >= 90001 && prev <= 90281) ? prev :
   gc73_v73_wrap(prev, lt, rt, ns, ext5_flags);
 
-// GreenChat Unified Core v74 (GC-RELEASE-V73)
-// Based on GC-RELEASE-V72 (v73.gs) compiled on historic record clean stack91-rc/gen4 (237,430 B < 240,000 B)
-// Expands ext5_flags (11th scalar, --scalars 11) with bits 20..23 (error codes 90286..90289);
-// sign bits ext3_flags, ext4_flags, and ext5_flags bit 63 remain strictly untouched:
-//   bit 20 (1048576): ext5_shard_denied (e5_sh_dn) -> 90286 (fail-closed)
-//   bit 21 (2097152): ext5_token_expired (e5_tn_ex) -> 90287 (fail-closed)
-//   bit 22 (4194304): gc74_v74_shard_age_err (e5_sh_ag) -> 90288 (ns - max(lt, rt) > 32000000)
-//   bit 23 (8388608): gc74_v74_token_skew_err (e5_tn_sk) -> 90289 (abs(lt - rt) > 115200)
 
 fn gc74_v74_shard_age_err(e5_sh_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -2570,14 +2306,6 @@ fn gc74_prev_core_v74(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext5_flags < 1048576 || (prev >= 90001 && prev <= 90285) ? prev :
   gc74_v74_wrap(prev, lt, rt, ns, ext5_flags);
 
-// GreenChat Unified Core v75 (GC-RELEASE-V74)
-// Based on GC-RELEASE-V73 (v74.gs) compiled on historic record clean stack91-rc/gen4 (237,430 B < 240,000 B)
-// Expands ext5_flags (11th scalar, --scalars 11) with bits 24..27 (error codes 90290..90293);
-// sign bits ext3_flags, ext4_flags, and ext5_flags bit 63 remain strictly untouched:
-//   bit 24 (16777216):  ext5_route_denied (e5_rt_dn) -> 90290 (fail-closed)
-//   bit 25 (33554432):  ext5_claim_expired (e5_cl_ex) -> 90291 (fail-closed)
-//   bit 26 (67108864):  gc75_v75_route_age_err (e5_rt_ag) -> 90292 (ns - max(lt, rt) > 64000000)
-//   bit 27 (134217728): gc75_v75_claim_skew_err (e5_cl_sk) -> 90293 (abs(lt - rt) > 230400)
 
 fn gc75_v75_route_age_err(e5_rt_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -2612,14 +2340,6 @@ fn gc75_prev_core_v75(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext5_flags < 16777216 || (prev >= 90001 && prev <= 90289) ? prev :
   gc75_v75_wrap(prev, lt, rt, ns, ext5_flags);
 
-// GreenChat Unified Core v76 (GC-RELEASE-V75)
-// Based on GC-RELEASE-V74 (v75.gs) compiled on historic record clean stack91-rc/gen4 (237,430 B < 240,000 B)
-// Expands ext5_flags (11th scalar, --scalars 11) with bits 28..31 (error codes 90294..90297);
-// sign bits ext3_flags, ext4_flags, and ext5_flags bit 63 remain strictly untouched:
-//   bit 28 (268435456):  ext5_frame_denied (e5_fr_dn) -> 90294 (fail-closed)
-//   bit 29 (536870912):  ext5_nonce_expired (e5_nc_ex) -> 90295 (fail-closed)
-//   bit 30 (1073741824): gc76_v76_frame_age_err (e5_fr_ag) -> 90296 (ns - max(lt, rt) > 128000000)
-//   bit 31 (2147483648): gc76_v76_nonce_skew_err (e5_nc_sk) -> 90297 (abs(lt - rt) > 460800)
 
 fn gc76_v76_frame_age_err(e5_fr_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -2654,14 +2374,6 @@ fn gc76_prev_core_v76(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext5_flags < 268435456 || (prev >= 90001 && prev <= 90293) ? prev :
   gc76_v76_wrap(prev, lt, rt, ns, ext5_flags);
 
-// GreenChat Unified Core v77 (GC-RELEASE-V76)
-// Based on GC-RELEASE-V75 (v76.gs) compiled on historic record clean stack91-rc/gen4 (237,430 B < 240,000 B)
-// Expands ext5_flags (11th scalar, --scalars 11) with bits 32..35 (error codes 90298..90301);
-// sign bits ext3_flags, ext4_flags, and ext5_flags bit 63 remain strictly untouched:
-//   bit 32 (4294967296):  ext5_slice_denied (e5_sl_dn) -> 90298 (fail-closed)
-//   bit 33 (8589934592):  ext5_proof_expired (e5_pr_ex) -> 90299 (fail-closed)
-//   bit 34 (17179869184): gc77_v77_slice_age_err (e5_sl_ag) -> 90300 (ns - max(lt, rt) > 256000000)
-//   bit 35 (34359738368): gc77_v77_proof_skew_err (e5_pr_sk) -> 90301 (abs(lt - rt) > 921600)
 
 fn gc77_v77_slice_age_err(e5_sl_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -2696,14 +2408,6 @@ fn gc77_prev_core_v77(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext5_flags < 4294967296 || (prev >= 90001 && prev <= 90297) ? prev :
   gc77_v77_wrap(prev, lt, rt, ns, ext5_flags);
 
-// GreenChat Unified Core v78 (GC-RELEASE-V77)
-// Based on GC-RELEASE-V76 (v77.gs) compiled on historic record clean stack91-rc/gen4 (237,430 B < 240,000 B)
-// Expands ext5_flags (11th scalar, --scalars 11) with bits 36..39 (error codes 90302..90305);
-// sign bits ext3_flags, ext4_flags, and ext5_flags bit 63 remain strictly untouched:
-//   bit 36 (68719476736):  ext5_block_denied (e5_bk_dn) -> 90302 (fail-closed)
-//   bit 37 (137438953472): ext5_vault_expired (e5_vl_ex) -> 90303 (fail-closed)
-//   bit 38 (274877906944): gc78_v78_block_age_err (e5_bk_ag) -> 90304 (ns - max(lt, rt) > 512000000)
-//   bit 39 (549755813888): gc78_v78_vault_skew_err (e5_vl_sk) -> 90305 (abs(lt - rt) > 1843200)
 
 fn gc78_v78_block_age_err(e5_bk_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -2738,14 +2442,6 @@ fn gc78_prev_core_v78(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext5_flags < 68719476736 || (prev >= 90001 && prev <= 90301) ? prev :
   gc78_v78_wrap(prev, lt, rt, ns, ext5_flags);
 
-// GreenChat Unified Core v79 (GC-RELEASE-V78)
-// Based on GC-RELEASE-V77 (v78.gs) compiled on historic record clean stack91-rc/gen4 (237,430 B < 240,000 B)
-// Expands ext5_flags (11th scalar, --scalars 11) with bits 40..43 (error codes 90306..90309);
-// sign bits ext3_flags, ext4_flags, and ext5_flags bit 63 remain strictly untouched:
-//   bit 40 (1099511627776): ext5_epoch_denied (e5_ep_dn) -> 90306 (fail-closed)
-//   bit 41 (2199023255552): ext5_lease_expired (e5_le_ex) -> 90307 (fail-closed)
-//   bit 42 (4398046511104): gc79_v79_epoch_age_err (e5_ep_ag) -> 90308 (ns - max(lt, rt) > 1024000000)
-//   bit 43 (8796093022208): gc79_v79_lease_skew_err (e5_le_sk) -> 90309 (abs(lt - rt) > 3686400)
 
 fn gc79_v79_epoch_age_err(e5_ep_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -2780,14 +2476,6 @@ fn gc79_prev_core_v79(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext5_flags < 1099511627776 || (prev >= 90001 && prev <= 90305) ? prev :
   gc79_v79_wrap(prev, lt, rt, ns, ext5_flags);
 
-// GreenChat Unified Core v80 (GC-RELEASE-V79)
-// Based on GC-RELEASE-V78 (v79.gs) compiled on historic record clean stack91-rc/gen4 (237,430 B < 240,000 B)
-// Expands ext5_flags (11th scalar, --scalars 11) with bits 44..47 (error codes 90310..90313);
-// sign bits ext3_flags, ext4_flags, and ext5_flags bit 63 remain strictly untouched:
-//   bit 44 (17592186044416):  ext5_shard_denied (e5_sd_dn) -> 90310 (fail-closed)
-//   bit 45 (35184372088832):  ext5_token_expired (e5_tk_ex) -> 90311 (fail-closed)
-//   bit 46 (70368744177664):  gc80_v80_shard_age_err (e5_sd_ag) -> 90312 (ns - max(lt, rt) > 2048000000)
-//   bit 47 (140737488355328): gc80_v80_token_skew_err (e5_tk_sk) -> 90313 (abs(lt - rt) > 7372800)
 
 fn gc80_v80_shard_age_err(e5_sd_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -2822,14 +2510,6 @@ fn gc80_prev_core_v80(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext5_flags < 17592186044416 || (prev >= 90001 && prev <= 90309) ? prev :
   gc80_v80_wrap(prev, lt, rt, ns, ext5_flags);
 
-// GreenChat Unified Core v81 (GC-RELEASE-V80, jubilee)
-// Based on GC-RELEASE-V79 (v80.gs) compiled on historic record clean stack91-rc/gen4 (237,430 B < 240,000 B)
-// Expands ext5_flags (11th scalar, --scalars 11) with bits 48..51 (error codes 90314..90317);
-// sign bits ext3_flags, ext4_flags, and ext5_flags bit 63 remain strictly untouched:
-//   bit 48 (281474976710656):  ext5_route_denied (e5_ro_dn) -> 90314 (fail-closed)
-//   bit 49 (562949953421312):  ext5_stamp_expired (e5_st_ex) -> 90315 (fail-closed)
-//   bit 50 (1125899906842624): gc81_v81_route_age_err (e5_ro_ag) -> 90316 (ns - max(lt, rt) > 4096000000)
-//   bit 51 (2251799813685248): gc81_v81_stamp_skew_err (e5_st_sk) -> 90317 (abs(lt - rt) > 14745600)
 
 fn gc81_v81_route_age_err(e5_ro_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -2864,14 +2544,6 @@ fn gc81_prev_core_v81(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext5_flags < 281474976710656 || (prev >= 90001 && prev <= 90313) ? prev :
   gc81_v81_wrap(prev, lt, rt, ns, ext5_flags);
 
-// GreenChat Unified Core v82 (GC-RELEASE-V81)
-// Based on GC-RELEASE-V80 (v81.gs) compiled on historic record clean stack93-rc/gen4 (234,374 B < 234,500 B)
-// Expands ext5_flags (11th scalar, --scalars 11) with bits 52..55 (error codes 90318..90321);
-// sign bits ext3_flags, ext4_flags, and ext5_flags bit 63 remain strictly untouched:
-//   bit 52 (4503599627370496):  ext5_grant_denied (e5_gr_dn) -> 90318 (fail-closed)
-//   bit 53 (9007199254740992):  ext5_nonce2_expired (e5_n2_ex) -> 90319 (fail-closed)
-//   bit 54 (18014398509481984): gc82_v82_grant_age_err (e5_gr_ag) -> 90320 (ns - max(lt, rt) > 8192000000)
-//   bit 55 (36028797018963968): gc82_v82_nonce2_skew_err (e5_n2_sk) -> 90321 (abs(lt - rt) > 29491200)
 
 fn gc82_v82_grant_age_err(e5_gr_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -2906,14 +2578,6 @@ fn gc82_prev_core_v82(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext5_flags < 4503599627370496 || (prev >= 90001 && prev <= 90317) ? prev :
   gc82_v82_wrap(prev, lt, rt, ns, ext5_flags);
 
-// GreenChat Unified Core v83 (GC-RELEASE-V82)
-// Based on GC-RELEASE-V81 (v82.gs) compiled on record clean stack93-rc/gen4 (234,374 B < 234,500 B)
-// Expands ext5_flags (11th scalar, --scalars 11) with bits 56..59 (error codes 90322..90325);
-// sign bits ext3_flags, ext4_flags, and ext5_flags bit 63 remain strictly untouched:
-//   bit 56 (72057594037927936):  ext5_chain_denied (e5_ch_dn) -> 90322 (fail-closed)
-//   bit 57 (144115188075855872): ext5_seal2_expired (e5_s2_ex) -> 90323 (fail-closed)
-//   bit 58 (288230376151711744): gc83_v83_chain_age_err (e5_ch_ag) -> 90324 (ns - max(lt, rt) > 16384000000)
-//   bit 59 (576460752303423488): gc83_v83_seal2_skew_err (e5_s2_sk) -> 90325 (abs(lt - rt) > 58982400)
 
 fn gc83_v83_chain_age_err(e5_ch_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -2948,13 +2612,6 @@ fn gc83_prev_core_v83(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext5_flags < 72057594037927936 || (prev >= 90001 && prev <= 90321) ? prev :
   gc83_v83_wrap(prev, lt, rt, ns, ext5_flags);
 
-// GreenChat Unified Core v84 (GC-RELEASE-V83)
-// Based on GC-RELEASE-V82 (v83.gs) compiled on record clean stack93-rc/gen4 (234,374 B < 234,500 B)
-// Closes remaining non-sign bits of ext5_flags (11th scalar, --scalars 11): bits 60..62 (error codes 90326..90328);
-// sign bits ext3_flags, ext4_flags, and ext5_flags bit 63 remain strictly untouched:
-//   bit 60 (1152921504606846976): ext5_final_denied (e5_fn_dn) -> 90326 (fail-closed)
-//   bit 61 (2305843009213693952): ext5_crown_expired (e5_cr_ex) -> 90327 (fail-closed)
-//   bit 62 (4611686018427387904): gc84_v84_final_age_err (e5_fn_ag) -> 90328 (ns - max(lt, rt) > 32768000000)
 
 fn gc84_v84_final_age_err(e5_fn_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -2980,14 +2637,6 @@ fn gc84_prev_core_v84(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext5_flags < 1152921504606846976 || (prev >= 90001 && prev <= 90325) ? prev :
   gc84_v84_wrap(prev, lt, rt, ns, ext5_flags);
 
-// GreenChat Unified Core v85 (GC-RELEASE-V84)
-// Based on GC-RELEASE-V83 (v84.gs) compiled on record clean stack94-rc/gen4 (231,622 B)
-// Opens ext6_flags (12th scalar, --scalars 12) bits 0..3 (error codes 90329..90332);
-// sign bits ext3_flags, ext4_flags, ext5_flags, and ext6_flags bit 63 remain strictly untouched:
-//   bit 0 (1): ext6_layer_denied (e6_ly_dn) -> 90329 (fail-closed)
-//   bit 1 (2): ext6_epoch_expired (e6_ep_ex) -> 90330 (fail-closed)
-//   bit 2 (4): gc85_v85_layer_age_err (e6_ly_ag) -> 90331 (ns - max(lt, rt) > 65536000000)
-//   bit 3 (8): gc85_v85_epoch_skew_err (e6_ep_sk) -> 90332 (abs(lt - rt) > 117964800)
 
 fn gc85_v85_layer_age_err(e6_ly_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -3018,13 +2667,6 @@ fn gc85_prev_core_v85(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext6_flags < 1 || (prev >= 90001 && prev <= 90328) ? prev :
   gc85_v85_wrap(prev, lt, rt, ns, ext6_flags);
 
-// GreenChat Unified Core v86 (GC-RELEASE-V85)
-// Based on GC-RELEASE-V84 (v85.gs) on stack94-rc/gen4 (231,622 B), 12-scalar ABI
-// Extends ext6_flags with bits 4..7 (error codes 90333..90336):
-//   bit 4 (16):  ext6_vault_denied (e6_vl_dn) -> 90333
-//   bit 5 (32):  ext6_proof_expired (e6_pr_ex) -> 90334
-//   bit 6 (64):  gc86_v86_vault_age_err (e6_vl_ag) -> 90335 (ns - max(lt, rt) > 131072000000)
-//   bit 7 (128): gc86_v86_proof_skew_err (e6_pr_sk) -> 90336 (abs(lt - rt) > 235929600)
 
 fn gc86_v86_vault_age_err(e6_vl_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -3059,14 +2701,6 @@ fn gc86_prev_core_v86(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext6_flags < 16 || (prev >= 90001 && prev <= 90332) ? prev :
   gc86_v86_wrap(prev, lt, rt, ns, ext6_flags);
 
-// GreenChat Unified Core v87 (GC-RELEASE-V87)
-// Based on v86.gs (220,480 B) on record stack98-rc/gen4 (226,006 B), 12-scalar ABI
-// Ref: wave126-2925-clean.patch (sha256 16939fcb3c38ec487334ac22a163b7ca9e548c4f70c7a78d98be610768a72873)
-// Extends ext6_flags with bits 8..11 (error codes 90337..90340):
-//   bit 8  (256):  ext6_quorum_denied (e6_qm_dn) -> 90337
-//   bit 9  (512):  ext6_lease_expired (e6_ls_ex) -> 90338
-//   bit 10 (1024): gc87_v87_quorum_age_err (e6_qm_ag) -> 90339 (ns - max(lt, rt) > 262144000000)
-//   bit 11 (2048): gc87_v87_lease_skew_err (e6_ls_sk) -> 90340 (abs(lt - rt) > 471859200)
 
 fn gc87_v87_quorum_age_err(e6_qm_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -3101,14 +2735,6 @@ fn gc87_prev_core_v87(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext6_flags < 256 || (prev >= 90001 && prev <= 90336) ? prev :
   gc87_v87_wrap(prev, lt, rt, ns, ext6_flags);
 
-// GreenChat Unified Core v88 (GC-RELEASE-V88)
-// Based on v87.gs (223,136 B) on record stack98-rc/gen4 (226,006 B), 12-scalar ABI
-// Ref: wave126-2945-clean.patch (sha256 06ee8a9e...)
-// Extends ext6_flags with bits 12..15 (error codes 90341..90344):
-//   bit 12 (4096):  ext6_fence_denied (e6_fn_dn) -> 90341
-//   bit 13 (8192):  ext6_grant_expired (e6_gr_ex) -> 90342
-//   bit 14 (16384): gc88_v88_fence_age_err (e6_fn_ag) -> 90343 (ns - max(lt, rt) > 524288000000)
-//   bit 15 (32768): gc88_v88_grant_skew_err (e6_gr_sk) -> 90344 (abs(lt - rt) > 943718400)
 
 fn gc88_v88_fence_age_err(e6_fn_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -3143,14 +2769,6 @@ fn gc88_prev_core_v88(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext6_flags < 4096 || (prev >= 90001 && prev <= 90340) ? prev :
   gc88_v88_wrap(prev, lt, rt, ns, ext6_flags);
 
-// GreenChat Unified Core v89 (GC-RELEASE-V89)
-// Based on v88.gs (225,776 B) on record stack98-rc/gen4 (226,006 B), 12-scalar ABI
-// Ref: wave126-2955-clean.patch (sha256 07d12eb1...)
-// Extends ext6_flags with bits 16..19 (error codes 90345..90348):
-//   bit 16 (65536):  ext6_attest_denied (e6_at_dn) -> 90345
-//   bit 17 (131072): ext6_token_expired (e6_tk_ex) -> 90346
-//   bit 18 (262144): gc89_v89_attest_age_err (e6_at_ag) -> 90347 (ns - max(lt, rt) > 1048576000000)
-//   bit 19 (524288): gc89_v89_token_skew_err (e6_tk_sk) -> 90348 (abs(lt - rt) > 1887436800)
 
 fn gc89_v89_attest_age_err(e6_at_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -3185,14 +2803,6 @@ fn gc89_prev_core_v89(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext6_flags < 65536 || (prev >= 90001 && prev <= 90344) ? prev :
   gc89_v89_wrap(prev, lt, rt, ns, ext6_flags);
 
-// GreenChat Unified Core v90 (GC-RELEASE-V90, jubilee)
-// Based on v89.gs (228,416 B) on record stack98-rc/gen4 (226,006 B), 12-scalar ABI
-// Ref: wave126-2965-clean.patch (sha256 83c12db7...)
-// Extends ext6_flags with bits 20..23 (error codes 90349..90352):
-//   bit 20 (1048576): ext6_seal_denied (e6_sl_dn) -> 90349
-//   bit 21 (2097152): ext6_nonce_expired (e6_nc_ex) -> 90350
-//   bit 22 (4194304): gc90_v90_seal_age_err (e6_sl_ag) -> 90351 (ns - max(lt, rt) > 2097152000000)
-//   bit 23 (8388608): gc90_v90_nonce_skew_err (e6_nc_sk) -> 90352 (abs(lt - rt) > 3774873600)
 
 fn gc90_v90_seal_age_err(e6_sl_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -3227,11 +2837,6 @@ fn gc90_prev_core_v90(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext6_flags < 1048576 || (prev >= 90001 && prev <= 90348) ? prev :
   gc90_v90_wrap(prev, lt, rt, ns, ext6_flags);
 
-// GC-RELEASE-V91: ext6_flags bits 24..27 (codes 90353..90356; sign bits ext3/ext4/ext5/ext6 bit 63 untouched)
-//   bit 24 (16777216):  ext6_dock_denied (e6_dk_dn) -> 90353 (fail-closed)
-//   bit 25 (33554432):  ext6_dock_expired (e6_dk_ex) -> 90354 (fail-closed)
-//   bit 26 (67108864):  gc91_v91_dock_age_err (e6_dk_ag) -> 90355 (ns - max(lt, rt) > 2097152000000)
-//   bit 27 (134217728): gc91_v91_dock_skew_err (e6_dk_sk) -> 90356 (abs(lt - rt) > 3774873600)
 
 fn gc91_v91_dock_age_err(e6_dk_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -3266,11 +2871,6 @@ fn gc91_prev_core_v91(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext6_flags < 16777216 || (prev >= 90001 && prev <= 90352) ? prev :
   gc91_v91_wrap(prev, lt, rt, ns, ext6_flags);
 
-// GC-RELEASE-V92: ext6_flags bits 28..31 (codes 90357..90360; sign bits ext3/ext4/ext5/ext6 bit 63 untouched)
-//   bit 28 (268435456):  ext6_dock_model_denied (e6_dm_dn) -> 90357 (fail-closed)
-//   bit 29 (536870912):  ext6_dock_model_expired (e6_dm_ex) -> 90358 (fail-closed)
-//   bit 30 (1073741824): gc92_v92_dock_model_age_err (e6_dm_ag) -> 90359 (ns - max(lt, rt) > 2097152000000)
-//   bit 31 (2147483648): gc92_v92_dock_model_skew_err (e6_dm_sk) -> 90360 (abs(lt - rt) > 3774873600)
 
 fn gc92_v92_dock_model_age_err(e6_dm_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -3305,11 +2905,6 @@ fn gc92_prev_core_v92(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext6_flags < 268435456 || (prev >= 90001 && prev <= 90356) ? prev :
   gc92_v92_wrap(prev, lt, rt, ns, ext6_flags);
 
-// GC-RELEASE-V93: ext6_flags bits 32..35 (codes 90361..90364; sign bits ext3/ext4/ext5/ext6 bit 63 untouched)
-//   bit 32 (4294967296):  ext6_dock_pos_denied (e6_dp_dn) -> 90361 (fail-closed)
-//   bit 33 (8589934592):  ext6_dock_pos_expired (e6_dp_ex) -> 90362 (fail-closed)
-//   bit 34 (17179869184): gc93_v93_dock_pos_age_err (e6_dp_ag) -> 90363 (ns - max(lt, rt) > 2097152000000)
-//   bit 35 (34359738368): gc93_v93_dock_pos_skew_err (e6_dp_sk) -> 90364 (abs(lt - rt) > 3774873600)
 
 fn gc93_v93_dock_pos_age_err(e6_dp_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -3344,11 +2939,6 @@ fn gc93_prev_core_v93(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext6_flags < 4294967296 || (prev >= 90001 && prev <= 90360) ? prev :
   gc93_v93_wrap(prev, lt, rt, ns, ext6_flags);
 
-// GC-RELEASE-V94: ext6_flags bits 36..39 (codes 90365..90368; sign bits ext3/ext4/ext5/ext6 bit 63 untouched)
-//   bit 36 (68719476736):  ext6_dock_press_denied (e6_pr_dn) -> 90365 (fail-closed)
-//   bit 37 (137438953472): ext6_dock_press_expired (e6_pr_ex) -> 90366 (fail-closed)
-//   bit 38 (274877906944): gc94_v94_dock_press_age_err (e6_pr_ag) -> 90367 (ns - max(lt, rt) > 2097152000000)
-//   bit 39 (549755813888): gc94_v94_dock_press_skew_err (e6_pr_sk) -> 90368 (abs(lt - rt) > 3774873600)
 
 fn gc94_v94_dock_press_age_err(e6_pr_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -3383,11 +2973,6 @@ fn gc94_prev_core_v94(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext6_flags < 68719476736 || (prev >= 90001 && prev <= 90364) ? prev :
   gc94_v94_wrap(prev, lt, rt, ns, ext6_flags);
 
-// GC-RELEASE-V95: ext6_flags bits 40..43 (codes 90369..90372; sign bits ext3/ext4/ext5/ext6 bit 63 untouched)
-//   bit 40 (1099511627776): ext6_upd_check_denied (e6_uc_dn) -> 90369 (fail-closed)
-//   bit 41 (2199023255552): ext6_upd_check_expired (e6_uc_ex) -> 90370 (fail-closed)
-//   bit 42 (4398046511104): gc95_v95_upd_check_age_err (e6_uc_ag) -> 90371 (ns - max(lt, rt) > 2097152000000)
-//   bit 43 (8796093022208): gc95_v95_upd_check_skew_err (e6_uc_sk) -> 90372 (abs(lt - rt) > 3774873600)
 
 fn gc95_v95_upd_check_age_err(e6_uc_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -3422,11 +3007,6 @@ fn gc95_prev_core_v95(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext6_flags < 1099511627776 || (prev >= 90001 && prev <= 90368) ? prev :
   gc95_v95_wrap(prev, lt, rt, ns, ext6_flags);
 
-// GC-RELEASE-V96: ext6_flags bits 44..47 (codes 90373..90376; sign bits ext3/ext4/ext5/ext6 bit 63 untouched)
-//   bit 44 (17592186044416):  ext6_ban_screen_denied (e6_bs_dn) -> 90373 (fail-closed)
-//   bit 45 (35184372088832):  ext6_ban_screen_expired (e6_bs_ex) -> 90374 (fail-closed)
-//   bit 46 (70368744177664):  gc96_v96_ban_screen_age_err (e6_bs_ag) -> 90375 (ns - max(lt, rt) > 2097152000000)
-//   bit 47 (140737488355328): gc96_v96_ban_screen_skew_err (e6_bs_sk) -> 90376 (abs(lt - rt) > 3774873600)
 
 fn gc96_v96_ban_screen_age_err(e6_bs_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -3461,11 +3041,6 @@ fn gc96_prev_core_v96(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext6_flags < 17592186044416 || (prev >= 90001 && prev <= 90372) ? prev :
   gc96_v96_wrap(prev, lt, rt, ns, ext6_flags);
 
-// GC-RELEASE-V97: ext6_flags bits 48..51 (codes 90377..90380; sign bits ext3/ext4/ext5/ext6 bit 63 untouched)
-//   bit 48 (281474976710656):  ext6_scr_gate_denied (e6_sg_dn) -> 90377 (fail-closed)
-//   bit 49 (562949953421312):  ext6_scr_gate_expired (e6_sg_ex) -> 90378 (fail-closed)
-//   bit 50 (1125899906842624): gc97_v97_scr_gate_age_err (e6_sg_ag) -> 90379 (ns - max(lt, rt) > 2097152000000)
-//   bit 51 (2251799813685248): gc97_v97_scr_gate_skew_err (e6_sg_sk) -> 90380 (abs(lt - rt) > 3774873600)
 
 fn gc97_v97_scr_gate_age_err(e6_sg_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -3500,11 +3075,6 @@ fn gc97_prev_core_v97(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext6_flags < 281474976710656 || (prev >= 90001 && prev <= 90376) ? prev :
   gc97_v97_wrap(prev, lt, rt, ns, ext6_flags);
 
-// GC-RELEASE-V98: ext6_flags bits 52..55 (codes 90381..90384; sign bits ext3/ext4/ext5/ext6 bit 63 untouched)
-//   bit 52 (4503599627370496):  ext6_notif_gate_denied (e6_ng_dn) -> 90381 (fail-closed)
-//   bit 53 (9007199254740992):  ext6_notif_gate_expired (e6_ng_ex) -> 90382 (fail-closed)
-//   bit 54 (18014398509481984): gc98_v98_notif_gate_age_err (e6_ng_ag) -> 90383 (ns - max(lt, rt) > 2097152000000)
-//   bit 55 (36028797018963968): gc98_v98_notif_gate_skew_err (e6_ng_sk) -> 90384 (abs(lt - rt) > 3774873600)
 
 fn gc98_v98_notif_gate_age_err(e6_ng_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -3539,11 +3109,6 @@ fn gc98_prev_core_v98(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext6_flags < 4503599627370496 || (prev >= 90001 && prev <= 90380) ? prev :
   gc98_v98_wrap(prev, lt, rt, ns, ext6_flags);
 
-// GC-RELEASE-V99: ext6_flags bits 56..59 (codes 90385..90388; sign bits ext3/ext4/ext5/ext6 bit 63 untouched)
-//   bit 56 (72057594037927936):  ext6_attach_gate_denied (e6_ag_dn) -> 90385 (fail-closed)
-//   bit 57 (144115188075855872): ext6_attach_gate_expired (e6_ag_ex) -> 90386 (fail-closed)
-//   bit 58 (288230376151711744): gc99_v99_attach_gate_age_err (e6_ag_ag) -> 90387 (ns - max(lt, rt) > 2097152000000)
-//   bit 59 (576460752303423488): gc99_v99_attach_gate_skew_err (e6_ag_sk) -> 90388 (abs(lt - rt) > 3774873600)
 
 fn gc99_v99_attach_gate_age_err(e6_ag_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -3578,10 +3143,6 @@ fn gc99_prev_core_v99(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext6_flags < 72057594037927936 || (prev >= 90001 && prev <= 90384) ? prev :
   gc99_v99_wrap(prev, lt, rt, ns, ext6_flags);
 
-// GC-RELEASE-V100 (JUBILEE): ext6_flags bits 60..62 ONLY (codes 90389..90391; sign bits ext3/ext4/ext5/ext6 bit 63 STRICTLY untouched)
-//   bit 60 (1152921504606846976): ext6_jubilee_gate_denied (e6_jb_dn) -> 90389 (fail-closed)
-//   bit 61 (2305843009213693952): ext6_jubilee_gate_expired (e6_jb_ex) -> 90390 (fail-closed)
-//   bit 62 (4611686018427387904): gc100_v100_jubilee_gate_skew_err (e6_jb_sk) -> 90391 (abs(lt - rt) > 3774873600)
 
 fn gc100_v100_jubilee_gate_skew_err(e6_jb_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
@@ -3607,11 +3168,6 @@ fn gc100_prev_core_v100(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
   ext6_flags < 1152921504606846976 || (prev >= 90001 && prev <= 90388) ? prev :
   gc100_v100_wrap(prev, lt, rt, ext6_flags);
 
-// GC-RELEASE-V101: ext7_flags bits 0..3 (13-scalar ABI; codes 90392..90395; sign bits ext3/ext4/ext5/ext6 bit 63 STRICTLY untouched)
-//   bit 0 (1): ext7_boot_gate_denied (e7_bg_dn) -> 90392 (fail-closed)
-//   bit 1 (2): ext7_boot_gate_expired (e7_bg_ex) -> 90393 (fail-closed)
-//   bit 2 (4): gc101_v101_boot_gate_age_err (e7_bg_ag) -> 90394 (ns - max(lt, rt) > 2097152000000)
-//   bit 3 (8): gc101_v101_boot_gate_skew_err (e7_bg_sk) -> 90395 (abs(lt - rt) > 3774873600)
 
 fn gc101_v101_boot_gate_age_err(e7_bg_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -3642,11 +3198,6 @@ fn gc101_prev_core_v101(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
   ext7_flags < 1 || (prev >= 90001 && prev <= 90391) ? prev :
   gc101_v101_wrap(prev, lt, rt, ns, ext7_flags);
 
-// GC-RELEASE-V102: ext7_flags bits 4..7 (13-scalar ABI; codes 90396..90399; sign bits ext3/ext4/ext5/ext6 bit 63 STRICTLY untouched)
-//   bit 4 (16):  ext7_avatar_gate_denied (e7_av_dn) -> 90396 (fail-closed)
-//   bit 5 (32):  ext7_avatar_gate_expired (e7_av_ex) -> 90397 (fail-closed)
-//   bit 6 (64):  gc102_v102_avatar_gate_age_err (e7_av_ag) -> 90398 (ns - max(lt, rt) > 60000)
-//   bit 7 (128): gc102_v102_avatar_gate_skew_err (e7_av_sk) -> 90399 (abs(lt - rt) > 3774873600)
 
 fn gc102_v102_avatar_gate_age_err(e7_av_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -3681,11 +3232,6 @@ fn gc102_prev_core_v102(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
   ext7_flags < 16 || (prev >= 90001 && prev <= 90395) ? prev :
   gc102_v102_wrap(prev, lt, rt, ns, ext7_flags);
 
-// GC-RELEASE-V103: ext7_flags bits 8..11 (13-scalar ABI; codes 90400..90403; sign bits ext3/ext4/ext5/ext6 bit 63 STRICTLY untouched)
-//   bit 8 (256):   ext7_media_gate_denied (e7_md_dn) -> 90400 (fail-closed)
-//   bit 9 (512):   ext7_media_gate_expired (e7_md_ex) -> 90401 (fail-closed)
-//   bit 10 (1024): gc103_v103_media_gate_age_err (e7_md_ag) -> 90402 (ns - max(lt, rt) > 60000)
-//   bit 11 (2048): gc103_v103_media_gate_skew_err (e7_md_sk) -> 90403 (abs(lt - rt) > 3774873600)
 
 fn gc103_v103_media_gate_age_err(e7_md_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -3720,11 +3266,6 @@ fn gc103_prev_core_v103(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
   ext7_flags < 256 || (prev >= 90001 && prev <= 90399) ? prev :
   gc103_v103_wrap(prev, lt, rt, ns, ext7_flags);
 
-// GC-RELEASE-V104: ext7_flags bits 12..15 (13-scalar ABI; codes 90404..90407; sign bits ext3/ext4/ext5/ext6 bit 63 STRICTLY untouched)
-//   bit 12 (4096):  ext7_presence_gate_denied (e7_pr_dn) -> 90404 (fail-closed)
-//   bit 13 (8192):  ext7_presence_gate_expired (e7_pr_ex) -> 90405 (fail-closed)
-//   bit 14 (16384): gc104_v104_presence_gate_age_err (e7_pr_ag) -> 90406 (ns - max(lt, rt) > 60000)
-//   bit 15 (32768): gc104_v104_presence_gate_skew_err (e7_pr_sk) -> 90407 (abs(lt - rt) > 3774873600)
 
 fn gc104_v104_presence_gate_age_err(e7_pr_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -3759,11 +3300,6 @@ fn gc104_prev_core_v104(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
   ext7_flags < 4096 || (prev >= 90001 && prev <= 90403) ? prev :
   gc104_v104_wrap(prev, lt, rt, ns, ext7_flags);
 
-// GC-RELEASE-V105: ext7_flags bits 16..19 (13-scalar ABI; codes 90408..90411; sign bits ext3/ext4/ext5/ext6 bit 63 STRICTLY untouched)
-//   bit 16 (65536):  ext7_typing_gate_denied (e7_ty_dn) -> 90408 (fail-closed)
-//   bit 17 (131072): ext7_typing_gate_expired (e7_ty_ex) -> 90409 (fail-closed)
-//   bit 18 (262144): gc105_v105_typing_gate_age_err (e7_ty_ag) -> 90410 (ns - max(lt, rt) > 60000)
-//   bit 19 (524288): gc105_v105_typing_gate_skew_err (e7_ty_sk) -> 90411 (abs(lt - rt) > 3774873600)
 
 fn gc105_v105_typing_gate_age_err(e7_ty_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -3798,11 +3334,6 @@ fn gc105_prev_core_v105(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
   ext7_flags < 65536 || (prev >= 90001 && prev <= 90407) ? prev :
   gc105_v105_wrap(prev, lt, rt, ns, ext7_flags);
 
-// GC-RELEASE-V106: ext7_flags bits 20..23 (13-scalar ABI; codes 90412..90415; sign bits ext3/ext4/ext5/ext6 bit 63 STRICTLY untouched)
-//   bit 20 (1048576): ext7_reaction_gate_denied (e7_rc_dn) -> 90412 (fail-closed)
-//   bit 21 (2097152): ext7_reaction_gate_expired (e7_rc_ex) -> 90413 (fail-closed)
-//   bit 22 (4194304): gc106_v106_reaction_gate_age_err (e7_rc_ag) -> 90414 (ns - max(lt, rt) > 60000)
-//   bit 23 (8388608): gc106_v106_reaction_gate_skew_err (e7_rc_sk) -> 90415 (abs(lt - rt) > 3774873600)
 
 fn gc106_v106_reaction_gate_age_err(e7_rc_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -3837,11 +3368,6 @@ fn gc106_prev_core_v106(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
   ext7_flags < 1048576 || (prev >= 90001 && prev <= 90411) ? prev :
   gc106_v106_wrap(prev, lt, rt, ns, ext7_flags);
 
-// GC-RELEASE-V107: ext7_flags bits 24..27 (13-scalar ABI; codes 90416..90419; sign bits ext3/ext4/ext5/ext6 bit 63 STRICTLY untouched)
-//   bit 24 (16777216):  ext7_receipt_gate_denied (e7_rp_dn) -> 90416 (fail-closed)
-//   bit 25 (33554432):  ext7_receipt_gate_expired (e7_rp_ex) -> 90417 (fail-closed)
-//   bit 26 (67108864):  gc107_v107_receipt_gate_age_err (e7_rp_ag) -> 90418 (ns - max(lt, rt) > 60000)
-//   bit 27 (134217728): gc107_v107_receipt_gate_skew_err (e7_rp_sk) -> 90419 (abs(lt - rt) > 3774873600)
 
 fn gc107_v107_receipt_gate_age_err(e7_rp_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -3876,11 +3402,6 @@ fn gc107_prev_core_v107(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
   ext7_flags < 16777216 || (prev >= 90001 && prev <= 90415) ? prev :
   gc107_v107_wrap(prev, lt, rt, ns, ext7_flags);
 
-// GC-RELEASE-V108: ext7_flags bits 28..31 (13-scalar ABI; codes 90420..90423; sign bits ext3/ext4/ext5/ext6 bit 63 STRICTLY untouched)
-//   bit 28 (268435456):  ext7_draft_gate_denied (e7_dr_dn) -> 90420 (fail-closed)
-//   bit 29 (536870912):  ext7_draft_gate_expired (e7_dr_ex) -> 90421 (fail-closed)
-//   bit 30 (1073741824): gc108_v108_draft_gate_age_err (e7_dr_ag) -> 90422 (ns - max(lt, rt) > 60000)
-//   bit 31 (2147483648): gc108_v108_draft_gate_skew_err (e7_dr_sk) -> 90423 (abs(lt - rt) > 3774873600)
 
 fn gc108_v108_draft_gate_age_err(e7_dr_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -3915,11 +3436,6 @@ fn gc108_prev_core_v108(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
   ext7_flags < 268435456 || (prev >= 90001 && prev <= 90419) ? prev :
   gc108_v108_wrap(prev, lt, rt, ns, ext7_flags);
 
-// GC-RELEASE-V109: ext7_flags bits 32..35 (13-scalar ABI; codes 90424..90427; sign bits ext3/ext4/ext5/ext6 bit 63 STRICTLY untouched)
-//   bit 32 (4294967296):  ext7_pin_gate_denied (e7_pn_dn) -> 90424 (fail-closed)
-//   bit 33 (8589934592):  ext7_pin_gate_expired (e7_pn_ex) -> 90425 (fail-closed)
-//   bit 34 (17179869184): gc109_v109_pin_gate_age_err (e7_pn_ag) -> 90426 (ns - max(lt, rt) > 60000)
-//   bit 35 (34359738368): gc109_v109_pin_gate_skew_err (e7_pn_sk) -> 90427 (abs(lt - rt) > 3774873600)
 
 fn gc109_v109_pin_gate_age_err(e7_pn_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -3954,11 +3470,6 @@ fn gc109_prev_core_v109(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
   ext7_flags < 4294967296 || (prev >= 90001 && prev <= 90423) ? prev :
   gc109_v109_wrap(prev, lt, rt, ns, ext7_flags);
 
-// GC-RELEASE-V110: ext7_flags bits 36..39 (13-scalar ABI; codes 90428..90431; sign bits ext3/ext4/ext5/ext6 bit 63 STRICTLY untouched)
-//   bit 36 (68719476736):  ext7_snap_gate_denied (e7_sn_dn) -> 90428 (fail-closed)
-//   bit 37 (137438953472): ext7_snap_gate_expired (e7_sn_ex) -> 90429 (fail-closed)
-//   bit 38 (274877906944): gc110_v110_snap_gate_age_err (e7_sn_ag) -> 90430 (ns - max(lt, rt) > 60000)
-//   bit 39 (549755813888): gc110_v110_snap_gate_skew_err (e7_sn_sk) -> 90431 (abs(lt - rt) > 3774873600)
 
 fn gc110_v110_snap_gate_age_err(e7_sn_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -3993,11 +3504,6 @@ fn gc110_prev_core_v110(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
   ext7_flags < 68719476736 || (prev >= 90001 && prev <= 90427) ? prev :
   gc110_v110_wrap(prev, lt, rt, ns, ext7_flags);
 
-// GC-RELEASE-V111: ext7_flags bits 40..43 (13-scalar ABI; codes 90432..90435; sign bits ext3/ext4/ext5/ext6 bit 63 STRICTLY untouched)
-//   bit 40 (1099511627776): ext7_info_gate_denied (e7_in_dn) -> 90432 (fail-closed)
-//   bit 41 (2199023255552): ext7_info_gate_expired (e7_in_ex) -> 90433 (fail-closed)
-//   bit 42 (4398046511104): gc111_v111_info_gate_age_err (e7_in_ag) -> 90434 (ns - max(lt, rt) > 60000)
-//   bit 43 (8796093022208): gc111_v111_info_gate_skew_err (e7_in_sk) -> 90435 (abs(lt - rt) > 3774873600)
 
 fn gc111_v111_info_gate_age_err(e7_in_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -4032,11 +3538,6 @@ fn gc111_prev_core_v111(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
   ext7_flags < 1099511627776 || (prev >= 90001 && prev <= 90431) ? prev :
   gc111_v111_wrap(prev, lt, rt, ns, ext7_flags);
 
-// GC-RELEASE-V112: ext7_flags bits 44..47 (13-scalar ABI; codes 90436..90439; sign bits ext3/ext4/ext5/ext6 bit 63 STRICTLY untouched)
-//   bit 44 (17592186044416):  ext7_list_gate_denied (e7_ls_dn) -> 90436 (fail-closed)
-//   bit 45 (35184372088832):  ext7_list_gate_expired (e7_ls_ex) -> 90437 (fail-closed)
-//   bit 46 (70368744177664):  gc112_v112_list_gate_age_err (e7_ls_ag) -> 90438 (ns - max(lt, rt) > 60000)
-//   bit 47 (140737488355328): gc112_v112_list_gate_skew_err (e7_ls_sk) -> 90439 (abs(lt - rt) > 3774873600)
 
 fn gc112_v112_list_gate_age_err(e7_ls_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -4071,11 +3572,6 @@ fn gc112_prev_core_v112(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
   ext7_flags < 17592186044416 || (prev >= 90001 && prev <= 90435) ? prev :
   gc112_v112_wrap(prev, lt, rt, ns, ext7_flags);
 
-// GC-RELEASE-V113: ext7_flags bits 48..51 (13-scalar ABI; codes 90440..90443; sign bits ext3/ext4/ext5/ext6 bit 63 STRICTLY untouched)
-//   bit 48 (281474976710656):  ext7_chat_gate_denied (e7_ch_dn) -> 90440 (fail-closed)
-//   bit 49 (562949953421312):  ext7_chat_gate_expired (e7_ch_ex) -> 90441 (fail-closed)
-//   bit 50 (1125899906842624): gc113_v113_chat_gate_age_err (e7_ch_ag) -> 90442 (ns - max(lt, rt) > 60000)
-//   bit 51 (2251799813685248): gc113_v113_chat_gate_skew_err (e7_ch_sk) -> 90443 (abs(lt - rt) > 3774873600)
 
 fn gc113_v113_chat_gate_age_err(e7_ch_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -4110,11 +3606,6 @@ fn gc113_prev_core_v113(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
   ext7_flags < 281474976710656 || (prev >= 90001 && prev <= 90439) ? prev :
   gc113_v113_wrap(prev, lt, rt, ns, ext7_flags);
 
-// GC-RELEASE-V114: ext7_flags bits 52..55 (13-scalar ABI; codes 90444..90447; sign bits ext3/ext4/ext5/ext6 bit 63 STRICTLY untouched)
-//   bit 52 (4503599627370496):  ext7_mute_gate_denied (e7_mt_dn) -> 90444 (fail-closed)
-//   bit 53 (9007199254740992):  ext7_mute_gate_expired (e7_mt_ex) -> 90445 (fail-closed)
-//   bit 54 (18014398509481984): gc114_v114_mute_gate_age_err (e7_mt_ag) -> 90446 (ns - max(lt, rt) > 60000)
-//   bit 55 (36028797018963968): gc114_v114_mute_gate_skew_err (e7_mt_sk) -> 90447 (abs(lt - rt) > 3774873600)
 
 fn gc114_v114_mute_gate_age_err(e7_mt_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -4149,11 +3640,6 @@ fn gc114_prev_core_v114(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
   ext7_flags < 4503599627370496 || (prev >= 90001 && prev <= 90443) ? prev :
   gc114_v114_wrap(prev, lt, rt, ns, ext7_flags);
 
-// GC-RELEASE-V115: ext7_flags bits 56..59 (13-scalar ABI; codes 90448..90451; sign bits ext3/ext4/ext5/ext6 bit 63 STRICTLY untouched)
-//   bit 56 (72057594037927936):  ext7_sort_gate_denied (e7_sr_dn) -> 90448 (fail-closed)
-//   bit 57 (144115188075855872): ext7_sort_gate_expired (e7_sr_ex) -> 90449 (fail-closed)
-//   bit 58 (288230376151711744): gc115_v115_sort_gate_age_err (e7_sr_ag) -> 90450 (ns - max(lt, rt) > 60000)
-//   bit 59 (576460752303423488): gc115_v115_sort_gate_skew_err (e7_sr_sk) -> 90451 (abs(lt - rt) > 3774873600)
 
 fn gc115_v115_sort_gate_age_err(e7_sr_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -4188,10 +3674,6 @@ fn gc115_prev_core_v115(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
   ext7_flags < 72057594037927936 || (prev >= 90001 && prev <= 90447) ? prev :
   gc115_v115_wrap(prev, lt, rt, ns, ext7_flags);
 
-// GC-RELEASE-V116 (ext7_flags bits 60..62, codes 90452..90454; closing all non-sign bits of ext7_flags)
-//   bit 60 (1152921504606846976): ext7_final_gate_denied (e7_fn_dn) -> 90452
-//   bit 61 (2305843009213693952): ext7_final_gate_expired (e7_fn_ex) -> 90453
-//   bit 62 (4611686018427387904): gc116_v116_final_gate_age_err (e7_fn_ag) -> 90454 (ns - max(lt, rt) > 60000)
 
 fn gc116_v116_final_gate_age_err(e7_fn_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -4217,11 +3699,6 @@ fn gc116_prev_core_v116(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
   ext7_flags < 1152921504606846976 || (prev >= 90001 && prev <= 90451) ? prev :
   gc116_v116_wrap(prev, lt, rt, ns, ext7_flags);
 
-// GC-RELEASE-V117 (ABI expanded to --scalars 14; ext8_flags bits 0..3, codes 90455..90458)
-//   bit 0 (1): ext8_qr_gate_denied (e8_qr_dn) -> 90455
-//   bit 1 (2): ext8_qr_gate_expired (e8_qr_ex) -> 90456
-//   bit 2 (4): gc117_v117_qr_gate_age_err (e8_qr_ag) -> 90457 (ns - max(lt, rt) > 60000)
-//   bit 3 (8): gc117_v117_qr_gate_skew_err (e8_qr_sk) -> 90458 (abs(lt - rt) > 3774873600)
 
 fn gc117_v117_qr_gate_age_err(e8_qr_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -4252,11 +3729,6 @@ fn gc117_prev_core_v117(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
   ext8_flags < 1 || (prev >= 90001 && prev <= 90454) ? prev :
   gc117_v117_wrap(prev, lt, rt, ns, ext8_flags);
 
-// GC-RELEASE-V118 (ext8_flags bits 4..7, codes 90459..90462)
-//   bit 4 (16):  ext8_board_gate_denied (e8_bd_dn) -> 90459
-//   bit 5 (32):  ext8_board_gate_expired (e8_bd_ex) -> 90460
-//   bit 6 (64):  gc118_v118_board_gate_age_err (e8_bd_ag) -> 90461 (ns - max(lt, rt) > 60000)
-//   bit 7 (128): gc118_v118_board_gate_skew_err (e8_bd_sk) -> 90462 (abs(lt - rt) > 3774873600)
 
 fn gc118_v118_board_gate_age_err(e8_bd_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -4291,11 +3763,6 @@ fn gc118_prev_core_v118(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
   ext8_flags < 16 || (prev >= 90001 && prev <= 90458) ? prev :
   gc118_v118_wrap(prev, lt, rt, ns, ext8_flags);
 
-// GC-RELEASE-V119 (ext8_flags bits 8..11, codes 90463..90466)
-//   bit 8 (256):   ext8_sched_gate_denied (e8_sc_dn) -> 90463
-//   bit 9 (512):   ext8_sched_gate_expired (e8_sc_ex) -> 90464
-//   bit 10 (1024): gc119_v119_sched_gate_age_err (e8_sc_ag) -> 90465 (ns - max(lt, rt) > 60000)
-//   bit 11 (2048): gc119_v119_sched_gate_skew_err (e8_sc_sk) -> 90466 (abs(lt - rt) > 3774873600)
 
 fn gc119_v119_sched_gate_age_err(e8_sc_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -4330,11 +3797,6 @@ fn gc119_prev_core_v119(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
   ext8_flags < 256 || (prev >= 90001 && prev <= 90462) ? prev :
   gc119_v119_wrap(prev, lt, rt, ns, ext8_flags);
 
-// GC-RELEASE-V120 Jubilee (ext8_flags bits 12..15, codes 90467..90470)
-//   bit 12 (4096):  ext8_jubilee_gate_denied (e8_jb_dn) -> 90467
-//   bit 13 (8192):  ext8_jubilee_gate_expired (e8_jb_ex) -> 90468
-//   bit 14 (16384): gc120_v120_jubilee_gate_age_err (e8_jb_ag) -> 90469 (ns - max(lt, rt) > 60000)
-//   bit 15 (32768): gc120_v120_jubilee_gate_skew_err (e8_jb_sk) -> 90470 (abs(lt - rt) > 3774873600)
 
 fn gc120_v120_jubilee_gate_age_err(e8_jb_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -4369,11 +3831,6 @@ fn gc120_prev_core_v120(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
   ext8_flags < 4096 || (prev >= 90001 && prev <= 90466) ? prev :
   gc120_v120_wrap(prev, lt, rt, ns, ext8_flags);
 
-// GC-RELEASE-V121 (ext8_flags bits 16..19, codes 90471..90474)
-//   bit 16 (65536):  ext8_status_gate_denied (e8_st_dn) -> 90471
-//   bit 17 (131072): ext8_status_gate_expired (e8_st_ex) -> 90472
-//   bit 18 (262144): gc121_v121_status_gate_age_err (e8_st_ag) -> 90473 (ns - max(lt, rt) > 60000)
-//   bit 19 (524288): gc121_v121_status_gate_skew_err (e8_st_sk) -> 90474 (abs(lt - rt) > 3774873600)
 
 fn gc121_v121_status_gate_age_err(e8_st_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -4408,11 +3865,6 @@ fn gc121_prev_core_v121(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
   ext8_flags < 65536 || (prev >= 90001 && prev <= 90470) ? prev :
   gc121_v121_wrap(prev, lt, rt, ns, ext8_flags);
 
-// GC-RELEASE-V122 (ext8_flags bits 20..23, codes 90475..90478)
-//   bit 20 (1048576): ext8_deal_gate_denied (e8_dl_dn) -> 90475
-//   bit 21 (2097152): ext8_deal_gate_expired (e8_dl_ex) -> 90476
-//   bit 22 (4194304): gc122_v122_deal_gate_age_err (e8_dl_ag) -> 90477 (ns - max(lt, rt) > 60000)
-//   bit 23 (8388608): gc122_v122_deal_gate_skew_err (e8_dl_sk) -> 90478 (abs(lt - rt) > 3774873600)
 
 fn gc122_v122_deal_gate_age_err(e8_dl_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -4447,11 +3899,6 @@ fn gc122_prev_core_v122(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
   ext8_flags < 1048576 || (prev >= 90001 && prev <= 90474) ? prev :
   gc122_v122_wrap(prev, lt, rt, ns, ext8_flags);
 
-// GC-RELEASE-V123 (ext8_flags bits 24..27, codes 90479..90482)
-//   bit 24 (16777216):  ext8_market_gate_denied (e8_mk_dn) -> 90479
-//   bit 25 (33554432):  ext8_market_gate_expired (e8_mk_ex) -> 90480
-//   bit 26 (67108864):  gc123_v123_market_gate_age_err (e8_mk_ag) -> 90481 (ns - max(lt, rt) > 60000)
-//   bit 27 (134217728): gc123_v123_market_gate_skew_err (e8_mk_sk) -> 90482 (abs(lt - rt) > 3774873600)
 
 fn gc123_v123_market_gate_age_err(e8_mk_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -4486,11 +3933,6 @@ fn gc123_prev_core_v123(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
   ext8_flags < 16777216 || (prev >= 90001 && prev <= 90478) ? prev :
   gc123_v123_wrap(prev, lt, rt, ns, ext8_flags);
 
-// GC-RELEASE-V124 (ext8_flags bits 28..31, codes 90483..90486)
-//   bit 28 (268435456):  ext8_offer_gate_denied (e8_of_dn) -> 90483
-//   bit 29 (536870912):  ext8_offer_gate_expired (e8_of_ex) -> 90484
-//   bit 30 (1073741824): gc124_v124_offer_gate_age_err (e8_of_ag) -> 90485 (ns - max(lt, rt) > 60000)
-//   bit 31 (2147483648): gc124_v124_offer_gate_skew_err (e8_of_sk) -> 90486 (abs(lt - rt) > 3774873600)
 
 fn gc124_v124_offer_gate_age_err(e8_of_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -4525,11 +3967,6 @@ fn gc124_prev_core_v124(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
   ext8_flags < 268435456 || (prev >= 90001 && prev <= 90482) ? prev :
   gc124_v124_wrap(prev, lt, rt, ns, ext8_flags);
 
-// GC-RELEASE-V125 Jubilee (ext8_flags bits 32..35, codes 90487..90490)
-//   bit 32 (4294967296):  ext8_jubilee125_gate_denied (e8_j125_dn) -> 90487
-//   bit 33 (8589934592):  ext8_jubilee125_gate_expired (e8_j125_ex) -> 90488
-//   bit 34 (17179869184): gc125_v125_jubilee125_gate_age_err (e8_j125_ag) -> 90489 (ns - max(lt, rt) > 60000)
-//   bit 35 (34359738368): gc125_v125_jubilee125_gate_skew_err (e8_j125_sk) -> 90490 (abs(lt - rt) > 3774873600)
 
 fn gc125_v125_jubilee125_gate_age_err(e8_j125_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -4564,11 +4001,6 @@ fn gc125_prev_core_v125(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
   ext8_flags < 4294967296 || (prev >= 90001 && prev <= 90486) ? prev :
   gc125_v125_wrap(prev, lt, rt, ns, ext8_flags);
 
-// GC-RELEASE-V126 (ext8_flags bits 36..39, codes 90491..90494)
-//   bit 36 (68719476736):  ext8_drawing_gate_denied (e8_dr_dn) -> 90491
-//   bit 37 (137438953472): ext8_drawing_gate_expired (e8_dr_ex) -> 90492
-//   bit 38 (274877906944): gc126_v126_drawing_gate_age_err (e8_dr_ag) -> 90493 (ns - max(lt, rt) > 60000)
-//   bit 39 (549755813888): gc126_v126_drawing_gate_skew_err (e8_dr_sk) -> 90494 (abs(lt - rt) > 3774873600)
 
 fn gc126_v126_drawing_gate_age_err(e8_dr_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -4603,11 +4035,6 @@ fn gc126_prev_core_v126(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
   ext8_flags < 68719476736 || (prev >= 90001 && prev <= 90490) ? prev :
   gc126_v126_wrap(prev, lt, rt, ns, ext8_flags);
 
-// GC-RELEASE-V127 (ext8_flags bits 40..43, codes 90495..90498)
-//   bit 40 (1099511627776): ext8_media_gate_denied (e8_md_dn) -> 90495
-//   bit 41 (2199023255552): ext8_media_gate_expired (e8_md_ex) -> 90496
-//   bit 42 (4398046511104): gc127_v127_media_gate_age_err (e8_md_ag) -> 90497 (ns - max(lt, rt) > 60000)
-//   bit 43 (8796093022208): gc127_v127_media_gate_skew_err (e8_md_sk) -> 90498 (abs(lt - rt) > 3774873600)
 
 fn gc127_v127_media_gate_age_err(e8_md_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -4642,11 +4069,6 @@ fn gc127_prev_core_v127(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
   ext8_flags < 1099511627776 || (prev >= 90001 && prev <= 90494) ? prev :
   gc127_v127_wrap(prev, lt, rt, ns, ext8_flags);
 
-// GC-RELEASE-V128 (ext8_flags bits 44..47, codes 90499..90502)
-//   bit 44 (17592186044416): ext8_poll_gate_denied (e8_pl_dn) -> 90499
-//   bit 45 (35184372088832): ext8_poll_gate_expired (e8_pl_ex) -> 90500
-//   bit 46 (70368744177664): gc128_v128_poll_gate_age_err (e8_pl_ag) -> 90501 (ns - max(lt, rt) > 60000)
-//   bit 47 (140737488355328): gc128_v128_poll_gate_skew_err (e8_pl_sk) -> 90502 (abs(lt - rt) > 3774873600)
 
 fn gc128_v128_poll_gate_age_err(e8_pl_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -4681,11 +4103,6 @@ fn gc128_prev_core_v128(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
   ext8_flags < 17592186044416 || (prev >= 90001 && prev <= 90498) ? prev :
   gc128_v128_wrap(prev, lt, rt, ns, ext8_flags);
 
-// GC-RELEASE-V129 (ext8_flags bits 48..51, codes 90503..90506)
-//   bit 48 (281474976710656): ext8_call_gate_denied (e8_cl_dn) -> 90503
-//   bit 49 (562949953421312): ext8_call_gate_expired (e8_cl_ex) -> 90504
-//   bit 50 (1125899906842624): gc129_v129_call_gate_age_err (e8_cl_ag) -> 90505 (ns - max(lt, rt) > 60000)
-//   bit 51 (2251799813685248): gc129_v129_call_gate_skew_err (e8_cl_sk) -> 90506 (abs(lt - rt) > 3774873600)
 
 fn gc129_v129_call_gate_age_err(e8_cl_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -4720,11 +4137,6 @@ fn gc129_prev_core_v129(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
   ext8_flags < 281474976710656 || (prev >= 90001 && prev <= 90502) ? prev :
   gc129_v129_wrap(prev, lt, rt, ns, ext8_flags);
 
-// GC-RELEASE-V130 (ext8_flags bits 52..55, codes 90507..90510)
-//   bit 52 (4503599627370496): ext8_voip_gate_denied (e8_vp_dn) -> 90507
-//   bit 53 (9007199254740992): ext8_voip_gate_expired (e8_vp_ex) -> 90508
-//   bit 54 (18014398509481984): gc130_v130_voip_gate_age_err (e8_vp_ag) -> 90509 (ns - max(lt, rt) > 60000)
-//   bit 55 (36028797018963968): gc130_v130_voip_gate_skew_err (e8_vp_sk) -> 90510 (abs(lt - rt) > 3774873600)
 
 fn gc130_v130_voip_gate_age_err(e8_vp_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -4759,11 +4171,6 @@ fn gc130_prev_core_v130(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
   ext8_flags < 4503599627370496 || (prev >= 90001 && prev <= 90506) ? prev :
   gc130_v130_wrap(prev, lt, rt, ns, ext8_flags);
 
-// GC-RELEASE-V131 (ext8_flags bits 56..59, codes 90511..90514)
-//   bit 56 (72057594037927936): ext8_call_ui_gate_denied (e8_cu_dn) -> 90511
-//   bit 57 (144115188075855872): ext8_call_ui_gate_expired (e8_cu_ex) -> 90512
-//   bit 58 (288230376151711744): gc131_v131_call_ui_gate_age_err (e8_cu_ag) -> 90513 (ns - max(lt, rt) > 60000)
-//   bit 59 (576460752303423488): gc131_v131_call_ui_gate_skew_err (e8_cu_sk) -> 90514 (abs(lt - rt) > 3774873600)
 
 fn gc131_v131_call_ui_gate_age_err(e8_cu_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -4798,10 +4205,6 @@ fn gc131_prev_core_v131(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
   ext8_flags < 72057594037927936 || (prev >= 90001 && prev <= 90510) ? prev :
   gc131_v131_wrap(prev, lt, rt, ns, ext8_flags);
 
-// GC-RELEASE-V132 (ext8_flags FINAL safe bits 60..62, codes 90515..90517; sign bit 63 STRICTLY untouched)
-//   bit 60 (1152921504606846976): ext8_final_gate_denied (e8_fn_dn) -> 90515
-//   bit 61 (2305843009213693952): ext8_final_gate_expired (e8_fn_ex) -> 90516
-//   bit 62 (4611686018427387904): gc132_v132_final_gate_age_err (e8_fn_ag) -> 90517 (ns - max(lt, rt) > 60000)
 
 fn gc132_v132_final_gate_age_err(e8_fn_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -4827,11 +4230,6 @@ fn gc132_prev_core_v132(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
   ext8_flags < 1152921504606846976 || (prev >= 90001 && prev <= 90514) ? prev :
   gc132_v132_wrap(prev, lt, rt, ns, ext8_flags);
 
-// GC-RELEASE-V133 (15-scalar ABI expansion: ext9_flags bits 0..3, codes 90518..90521; sign bit 63 in ext3..ext9 STRICTLY untouched)
-//   bit 0 (1): ext9_init_gate_denied (e9_in_dn) -> 90518
-//   bit 1 (2): ext9_init_gate_expired (e9_in_ex) -> 90519
-//   bit 2 (4): gc133_v133_init_gate_age_err (e9_in_ag) -> 90520 (ns - max(lt, rt) > 60000)
-//   bit 3 (8): gc133_v133_init_gate_skew_err (e9_in_sk) -> 90521 (abs(lt - rt) > 3774873600)
 
 fn gc133_v133_init_gate_age_err(e9_in_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -4862,11 +4260,6 @@ fn gc133_prev_core_v133(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
   ext9_flags < 1 || (prev >= 90001 && prev <= 90517) ? prev :
   gc133_v133_wrap(prev, lt, rt, ns, ext9_flags);
 
-// GC-RELEASE-V134 (ext9_flags bits 4..7, codes 90522..90525; sign bit 63 in ext3..ext9 STRICTLY untouched)
-//   bit 4 (16): ext9_dock_gate_denied (e9_dk_dn) -> 90522
-//   bit 5 (32): ext9_dock_gate_expired (e9_dk_ex) -> 90523
-//   bit 6 (64): gc134_v134_dock_gate_age_err (e9_dk_ag) -> 90524 (ns - max(lt, rt) > 60000)
-//   bit 7 (128): gc134_v134_dock_gate_skew_err (e9_dk_sk) -> 90525 (abs(lt - rt) > 3774873600)
 
 fn gc134_v134_dock_gate_age_err(e9_dk_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
@@ -4892,7 +4285,7 @@ fn gc134_v134_wrap(prev:int, lt:int, rt:int, ns:int, ext9_fl:int) -> int =
   (gc134_v134_dock_gate_skew_err(e9_dk_sk, lt, rt) == 1 ? 90525 :
     prev)));
 
-fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int, ext9_flags:int) -> int =
+fn gc134_prev_core_v134(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int, ext9_flags:int) -> int =
   let h1 = ext9_flags >= 128 ? ext9_flags - 128 : ext9_flags in
   let h2 = h1 >= 64 ? h1 - 64 : h1 in
   let h3 = h2 >= 32 ? h2 - 32 : h2 in
@@ -4900,3 +4293,42 @@ fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext
   let prev = gc133_prev_core_v133(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, ext7_flags, ext8_flags, h4) in
   ext9_flags < 16 || (prev >= 90001 && prev <= 90521) ? prev :
   gc134_v134_wrap(prev, lt, rt, ns, ext9_flags);
+
+// GC-RELEASE-V135 (ext9_flags bits 8..11, codes 90526..90529; sign bit 63 in ext3..ext9 STRICTLY untouched)
+//   bit 8 (256): ext9_feed_gate_denied (e9_fd_dn) -> 90526
+//   bit 9 (512): ext9_feed_gate_expired (e9_fd_ex) -> 90527
+//   bit 10 (1024): gc135_v135_feed_gate_age_err (e9_fd_ag) -> 90528 (ns - max(lt, rt) > 60000)
+//   bit 11 (2048): gc135_v135_feed_gate_skew_err (e9_fd_sk) -> 90529 (abs(lt - rt) > 3774873600)
+
+fn gc135_v135_feed_gate_age_err(e9_fd_ag:int, lt:int, rt:int, ns:int) -> int
+  ensures result >= 0 && result <= 1
+  = let wts = lt >= rt ? lt : rt in
+    e9_fd_ag == 1 && (ns - wts) > 60000 ? 1 : 0;
+
+fn gc135_v135_feed_gate_skew_err(e9_fd_sk:int, lt:int, rt:int) -> int
+  ensures result >= 0 && result <= 1
+  = let diff = lt >= rt ? lt - rt : rt - lt in
+    e9_fd_sk == 1 && diff > 3774873600 ? 1 : 0;
+
+fn gc135_v135_wrap(prev:int, lt:int, rt:int, ns:int, ext9_fl:int) -> int =
+  let e9_fd_sk = ext9_fl >= 2048 ? 1 : 0 in
+  let h1 = e9_fd_sk == 1 ? ext9_fl - 2048 : ext9_fl in
+  let e9_fd_ag = h1 >= 1024 ? 1 : 0 in
+  let h2 = e9_fd_ag == 1 ? h1 - 1024 : h1 in
+  let e9_fd_ex = h2 >= 512 ? 1 : 0 in
+  let h3 = e9_fd_ex == 1 ? h2 - 512 : h2 in
+  let e9_fd_dn = h3 >= 256 ? 1 : 0 in
+  e9_fd_dn == 1 ? 90526 :
+  (e9_fd_ex == 1 ? 90527 :
+  (gc135_v135_feed_gate_age_err(e9_fd_ag, lt, rt, ns) == 1 ? 90528 :
+  (gc135_v135_feed_gate_skew_err(e9_fd_sk, lt, rt) == 1 ? 90529 :
+    prev)));
+
+fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int, ext9_flags:int) -> int =
+  let h1 = ext9_flags >= 2048 ? ext9_flags - 2048 : ext9_flags in
+  let h2 = h1 >= 1024 ? h1 - 1024 : h1 in
+  let h3 = h2 >= 512 ? h2 - 512 : h2 in
+  let h4 = h3 >= 256 ? h3 - 256 : h3 in
+  let prev = gc134_prev_core_v134(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, ext7_flags, ext8_flags, h4) in
+  ext9_flags < 256 || (prev >= 90001 && prev <= 90525) ? prev :
+  gc135_v135_wrap(prev, lt, rt, ns, ext9_flags);
