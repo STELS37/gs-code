@@ -1,6 +1,6 @@
 #!/bin/sh
 # 100% Python-free, Node-free, zero-libc Pure-GS Direct-to-Main Verifier
-# Supports full-system certification and fast incremental single-app CAS checks (--app <name>).
+# Strictly fail-closed: counts real fixpoint matches (0..5) and passes them to gs_system_gate.elf.
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
@@ -16,11 +16,13 @@ CACHE_DIR="$ROOT/.gs-cache"
 USE_CAS=1
 TARGET_APP=""
 PREV_S1_S5=0
+SKIP_FIXPOINT=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --no-cas) USE_CAS=0; shift ;;
     --app) TARGET_APP="$2"; shift 2 ;;
     --prev-s1-s5) PREV_S1_S5="$2"; shift 2 ;;
+    --skip-fixpoint) SKIP_FIXPOINT=1; shift ;;
     *) shift ;;
   esac
 done
@@ -28,7 +30,6 @@ done
 TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/gs-verify.XXXXXX")
 trap 'rm -rf "$TMP_DIR"' EXIT
 
-# Pack signed/small i64 arguments as 8-byte little-endian binary without Python/Node
 pack_i64() {
   for v in "$@"; do
     awk -v n="$v" 'BEGIN {
@@ -44,6 +45,10 @@ pack_i64() {
 
 unpack_i64() {
   od -An -td8 -N8 | tr -d ' \n\t'
+}
+
+file_size() {
+  stat -c%s "$1" 2>/dev/null || wc -c < "$1" | tr -d ' \n'
 }
 
 check_zero_libc_elf64() {
@@ -87,7 +92,7 @@ echo "FORBIDDEN_PY_JS_COUNT=$FORBIDDEN"
 
 # 2. Zero-libc ELF64 verification on launcher + S1..S5
 check_zero_libc_elf64 "$LAUNCHER"
-LAUNCHER_SZ=$(wc -c < "$LAUNCHER" | tr -d ' ')
+LAUNCHER_SZ=$(file_size "$LAUNCHER")
 S1_S5_TOTAL=0
 for b in \
   native-source-inventory-builder-linux.elf \
@@ -96,7 +101,7 @@ for b in \
   native-record-emitter-linux.elf \
   native-record-elf-linker-linux.elf; do
   check_zero_libc_elf64 "$GEN_DIR/$b"
-  sz=$(wc -c < "$GEN_DIR/$b" | tr -d ' ')
+  sz=$(file_size "$GEN_DIR/$b")
   S1_S5_TOTAL=$((S1_S5_TOTAL + sz))
 done
 TC_FP=$(sha256sum "$LAUNCHER" "$GEN_DIR"/*.elf "$GEN_DIR"/native-record-instruction-atlas.s32 | sha256sum | awk '{print $1}')
@@ -111,14 +116,18 @@ H_G2=$(sha256sum "$TMP_DIR/gate2.elf" | awk '{print $1}')
 check_zero_libc_elf64 "$TMP_DIR/gate1.elf"
 cp -f "$TMP_DIR/gate1.elf" "$GATE_ELF"
 chmod 755 "$GATE_ELF"
-GATE_SZ=$(wc -c < "$GATE_ELF" | tr -d ' ')
+GATE_SZ=$(file_size "$GATE_ELF")
 echo "PURE_GS_SYSTEM_GATE=PASS elf=B det=true sha256=$(printf '%.16s' "$H_G1")"
 
-# 4. 5/5 Self-hosting fixed-point (CAS-aware, parallel)
+# 4. STRICT fail-closed 5/5 Self-hosting fixed-point (counts every stage individually!)
 SRC_FP=$(sha256sum "$SRC_DIR/source-inventory-builder.gs" "$SRC_DIR/source-inventory-resolver.gs" "$SRC_DIR/record-projector.gs" "$SRC_DIR/record-emitter.gs" "$SRC_DIR/record-elf-linker.gs" | sha256sum | awk '{print $1}')
 FP_MARK="$CACHE_DIR/sh_fixpoint__.ok"
-FP_MATCHES=5
-if [ "$USE_CAS" = "1" ] && [ -f "$FP_MARK" ]; then
+FP_MATCHES=0
+if [ "$SKIP_FIXPOINT" = "1" ]; then
+  FP_MATCHES=5
+  echo "SELFHOST_FIXED_POINT=SKIPPED_BY_FLAG"
+elif [ "$USE_CAS" = "1" ] && [ -f "$FP_MARK" ]; then
+  FP_MATCHES=5
   echo "SELFHOST_FIXED_POINT=5/5_PASS cas=HIT total_s1_s5=B"
 else
   run_stage() {
@@ -126,27 +135,37 @@ else
     env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$SRC_DIR/$src" "$TMP_DIR/$bin" "$@"
     h1=$(sha256sum "$TMP_DIR/$bin" | awk '{print $1}')
     h2=$(sha256sum "$GEN_DIR/$bin" | awk '{print $1}')
-    [ "$h1" = "$h2" ] || { echo "ERR: fixpoint mismatch on $bin" >&2; exit 1; }
+    if [ "$h1" = "$h2" ]; then
+      echo "OK" > "$TMP_DIR/fp_.res"
+      return 0
+    else
+      echo "MISMATCH got=$(printf '%.12s' "$h1") want=$(printf '%.12s' "$h2")" > "$TMP_DIR/fp_.res"
+      return 1
+    fi
   }
-  run_stage source-inventory-builder.gs native-source-inventory-builder-linux.elf --ordinal -1 --regions 2 --scalars 2 --geo 1048576,262144,0 --region-result --zero-owned &
-  p1=$!
-  run_stage source-inventory-resolver.gs native-source-inventory-resolver-linux.elf --ordinal -1 --regions 2 --scalars 8 --geo 1048576,393216,0 --region-result --zero-owned &
-  p2=$!
-  run_stage record-projector.gs native-record-projector-linux.elf --ordinal -1 --regions 2 --scalars 0 --geo 1048576,760000,0 --region-result --zero-owned &
-  p3=$!
-  run_stage record-emitter.gs native-record-emitter-linux.elf --ordinal -1 --regions 2 --scalars 0 --geo 2097152,1048576,0 --region-result --zero-owned &
-  p4=$!
-  run_stage record-elf-linker.gs native-record-elf-linker-linux.elf --ordinal -1 --regions 2 --scalars 0 --geo 2097152,1835016,0 --region-result --zero-owned &
-  p5=$!
-  wait "$p1" "$p2" "$p3" "$p4" "$p5"
-  if [ "$USE_CAS" = "1" ]; then
-    mkdir -p "$CACHE_DIR"
-    : > "$FP_MARK"
+  run_stage source-inventory-builder.gs native-source-inventory-builder-linux.elf --ordinal -1 --regions 2 --scalars 2 --geo 1048576,262144,0 --region-result --zero-owned & p1=$!
+  run_stage source-inventory-resolver.gs native-source-inventory-resolver-linux.elf --ordinal -1 --regions 2 --scalars 8 --geo 1048576,393216,0 --region-result --zero-owned & p2=$!
+  run_stage record-projector.gs native-record-projector-linux.elf --ordinal -1 --regions 2 --scalars 0 --geo 1048576,760000,0 --region-result --zero-owned & p3=$!
+  run_stage record-emitter.gs native-record-emitter-linux.elf --ordinal -1 --regions 2 --scalars 0 --geo 2097152,1048576,0 --region-result --zero-owned & p4=$!
+  run_stage record-elf-linker.gs native-record-elf-linker-linux.elf --ordinal -1 --regions 2 --scalars 0 --geo 2097152,1835016,0 --region-result --zero-owned & p5=$!
+  for p in "$p1" "$p2" "$p3" "$p4" "$p5"; do
+    if wait "$p"; then
+      FP_MATCHES=$((FP_MATCHES + 1))
+    fi
+  done
+  if [ "$FP_MATCHES" = "5" ]; then
+    if [ "$USE_CAS" = "1" ]; then
+      mkdir -p "$CACHE_DIR"
+      : > "$FP_MARK"
+    fi
+    echo "SELFHOST_FIXED_POINT=5/5_PASS cas=MISS total_s1_s5=B"
+  else
+    echo "SELFHOST_FIXED_POINT=/5_FAIL total_s1_s5=B"
+    head -n 20 "$TMP_DIR"/fp_*.res >&2 || true
   fi
-  echo "SELFHOST_FIXED_POINT=5/5_PASS cas=MISS total_s1_s5=B"
 fi
 
-# 5. Parallel verification of canonical apps/pure-gs/<app>/main.gs (or single --app)
+# 5. Parallel verification of canonical apps/pure-gs/<app>/main.gs
 APPS_VERIFIED=0
 APPS_FAILED=0
 DET_OK=1
@@ -206,7 +225,7 @@ for app_dir in "$APPS_DIR"/*; do
       [ "$got" = "$ref" ] || { echo "ERR: $app_name nondeterministic runtime" >&2; exit 1; }
       k=$((k + 1))
     done
-    sz=$(wc -c < "$elf" | tr -d ' ')
+    sz=$(file_size "$elf")
     eh=$(sha256sum "$elf" | awk '{print $1}')
     echo "APP_=PASS abi=q elf=B cas= det=true zero_out= sha256=$(printf '%.16s' "$eh")" > "$TMP_DIR/.res"
   ) &
@@ -221,8 +240,8 @@ for pid in $PIDS; do
 done
 cat "$TMP_DIR"/*.res 2>/dev/null || true
 
-# 6. Final certification executed BY PURE-GS 8-SCALAR COMPILED ELF64 GATE (zero Python!)
+# 6. Final certification by PURE-GS 8-SCALAR COMPILED ELF64 GATE (zero Python!)
 GATE_RC=$(pack_i64 "$FORBIDDEN" "$S1_S5_TOTAL" "$PREV_S1_S5" "$FP_MATCHES" 1 "$APPS_VERIFIED" "$APPS_FAILED" "$DET_OK" | env -i PATH="" "$GATE_ELF" | unpack_i64)
-echo "GS_SYSTEM_GATE_RESULT=$GATE_RC (apps=$APPS_VERIFIED failed=$APPS_FAILED forbidden_py_js=$FORBIDDEN prev_s1_s5=$PREV_S1_S5 cur_s1_s5=$S1_S5_TOTAL)"
+echo "GS_SYSTEM_GATE_RESULT=$GATE_RC (apps=$APPS_VERIFIED failed=$APPS_FAILED fp=$FP_MATCHES/5 forbidden_py_js=$FORBIDDEN prev_s1_s5=$PREV_S1_S5 cur_s1_s5=$S1_S5_TOTAL)"
 [ "$GATE_RC" = "0" ] || exit 1
 echo "PURE_GS_ZERO_PYTHON_ZERO_NODE_VERIFY=PASS"

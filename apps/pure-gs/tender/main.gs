@@ -1,3 +1,27 @@
+fn ts_proc_ext_telecom_126fz_v166(m:int,t:int,s:int,f0:int,f1:int,f2:int,f3:int,f4:int,q:int)->int
+ensures result>=93360&&result<=103362
+=m>2||t>120||s>10000?93360:(t<1||t>60?93361:((m==1&&s<9978)||(m!=1&&s<9578)?93362:(f0==0?93363:(f1==0?93364:(f2==0?93365:(f3==0||f4==0?93366:(q==0?93367:(m==2?103362:(m==1?103361:103360)))))))));
+fn ts_proc_ext_info_149fz_v166(m:int,t:int,s:int,f0:int,f1:int,f2:int,f3:int,f4:int,q:int)->int
+ensures result>=93370&&result<=103372
+=m>2||t>120||s>10000?93370:(t<1||t>60?93371:((m==0&&s<9996)||(m!=0&&s<9596)?93372:(f0==0?93373:(f1==0?93374:(f2==0?93375:(f3==0||f4==0?93376:(q==0?93377:(m==2?103372:(m==1?103371:103370)))))))));
+fn ts_proc_ext_gas_69fz_v165(m:int,t:int,s:int,f0:int,f1:int,f2:int,f3:int,f4:int,q:int)->int
+ensures result>=93340&&result<=103342
+=m>2||t>120||s>10000?93340:(t<1||t>60?93341:((m==0&&s<9980)||(m!=0&&s<9580)?93342:(f0==0?93343:(f1==0?93344:(f2==0?93345:(f3==0||f4==0?93346:(q==0?93347:(m==2?103342:(m==1?103341:103340)))))))));
+fn ts_proc_ext_power_35fz_v165(m:int,t:int,s:int,f0:int,f1:int,f2:int,f3:int,f4:int,q:int)->int
+ensures result>=93350&&result<=103352
+=m>2||t>120||s>10000?93350:(t<1||t>60?93351:((m==2&&s<9992)||(m!=2&&s<9592)?93352:(f0==0?93353:(f1==0?93354:(f2==0?93355:(f3==0||f4==0?93356:(q==0?93357:(m==2?103352:(m==1?103351:103350)))))))));
+fn ts_proc_ext_water_416fz_v164(m:int,t:int,s:int,f0:int,f1:int,f2:int,f3:int,f4:int,q:int)->int
+ensures result>=93320&&result<=103322
+=m>2||t>120||s>10000?93320:(t<1||t>60?93321:((m==2&&s<9975)||(m!=2&&s<9575)?93322:(f0==0?93323:(f1==0?93324:(f2==0?93325:(f3==0||f4==0?93326:(q==0?93327:(m==2?103322:(m==1?103321:103320)))))))));
+fn ts_proc_ext_waste_89fz_v164(m:int,t:int,s:int,f0:int,f1:int,f2:int,f3:int,f4:int,q:int)->int
+ensures result>=93330&&result<=103332
+=m>2||t>120||s>10000?93330:(t<1||t>60?93331:((m==1&&s<9990)||(m!=1&&s<9590)?93332:(f0==0?93333:(f1==0?93334:(f2==0?93335:(f3==0||f4==0?93336:(q==0?93337:(m==2?103332:(m==1?103331:103330)))))))));
+fn ts_proc_ext_energy_261fz_v163(m:int,t:int,s:int,f0:int,f1:int,f2:int,f3:int,f4:int,q:int)->int
+ensures result>=93300&&result<=103302
+=m>2||t>120||s>10000?93300:(t<1||t>60?93301:((m==1&&s<9965)||(m!=1&&s<9565)?93302:(f0==0?93303:(f1==0?93304:(f2==0?93305:(f3==0||f4==0?93306:(q==0?93307:(m==2?103302:(m==1?103301:103300)))))))));
+fn ts_proc_ext_heat_190fz_v163(m:int,t:int,s:int,f0:int,f1:int,f2:int,f3:int,f4:int,q:int)->int
+ensures result>=93310&&result<=103312
+=m>2||t>120||s>10000?93310:(t<1||t>60?93311:((m==0&&s<9985)||(m!=0&&s<9585)?93312:(f0==0?93313:(f1==0?93314:(f2==0?93315:(f3==0||f4==0?93316:(q==0?93317:(m==2?103312:(m==1?103311:103310)))))))));
 fn ts_acceptance_docs(
 doc_type:int,
 days_since_submit:int,
@@ -6199,7 +6223,7 @@ ensures result>=90230&&result<=100233
 (extended_warranty_3y==1&&spare_parts_in_stock==1&&deposit_coverage_bps>=12000?100233:
 (swap_fund_available==1?100232:
 (spare_parts_in_stock==1&&service_center_local==1?100231:100230))))))));
-fn ts_dispatch_hi_v162(
+fn ts_dispatch_hi_v166(
 category:int,
 a:int,
 b:int,
@@ -6765,7 +6789,7 @@ ts_proc_ext_rail_17fz_v154(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_lea
 (category==326?ts_proc_ext_metrology_102fz_v161(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
 (category==327?ts_proc_ext_standard_162fz_v161(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
 (category==328?ts_proc_ext_accredit_412fz_v162(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
-(category==329?ts_proc_ext_techreg_184fz_v162(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):90099))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
+(category==329?ts_proc_ext_techreg_184fz_v162(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==330?ts_proc_ext_energy_261fz_v163(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==331?ts_proc_ext_heat_190fz_v163(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==332?ts_proc_ext_water_416fz_v164(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==333?ts_proc_ext_waste_89fz_v164(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==334?ts_proc_ext_gas_69fz_v165(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==335?ts_proc_ext_power_35fz_v165(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==336?ts_proc_ext_telecom_126fz_v166(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==337?ts_proc_ext_info_149fz_v166(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):90099))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
 fn ts_engine_v28(
 category:int,
 a:int,
@@ -6891,4 +6915,4 @@ ts_nat_regime_priority_art14(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_l
 (category==38?
 ts_indep_guarantee_1005(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
 (category==39?
-ts_amendment_thresholds_art95(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):ts_dispatch_hi_v162(category,a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty)))))))))))))))))))))))))))))))))))))));
+ts_amendment_thresholds_art95(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):ts_dispatch_hi_v166(category,a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty)))))))))))))))))))))))))))))))))))))));
