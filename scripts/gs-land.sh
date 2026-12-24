@@ -59,10 +59,39 @@ if [ "$DO_SYNC" = "1" ]; then
       selfhost-pure-gs/gen/native-record-emitter-linux.elf \
       selfhost-pure-gs/gen/native-record-elf-linker-linux.elf | awk '{s+=$1} END{print s}')
   fi
-  # Discover newest verified stack*-rc with full gen4 ELF set
+  # Discover newest verified, quiescent stack*-rc with full gen4 ELF set
+  is_stack_ready() {
+    d="$1"
+    [ -f "$d/SHA256SUMS" ] || return 1
+    [ -f "$d/bin/gs_launcher_p2.elf" ] || return 1
+    grep -q "bin/gs_launcher_p2.elf" "$d/SHA256SUMS" || return 1
+    (cd "$d" && sha256sum -c --quiet SHA256SUMS >/dev/null 2>&1) || return 1
+    for pair in \
+      "source-inventory-builder.gs:native-source-inventory-builder-linux.elf" \
+      "source-inventory-resolver.gs:native-source-inventory-resolver-linux.elf" \
+      "record-projector.gs:native-record-projector-linux.elf" \
+      "record-emitter.gs:native-record-emitter-linux.elf" \
+      "record-elf-linker.gs:native-record-elf-linker-linux.elf"; do
+      src_name="${pair%%:*}"
+      elf_name="${pair#*:}"
+      elf_path="$d/gen4/$elf_name"
+      [ -f "$elf_path" ] || return 1
+      grep -q "gen4/$elf_name" "$d/SHA256SUMS" || return 1
+      for sd in "$d/repo/src/selfhost" "$d/src"; do
+        if [ -f "$sd/$src_name" ]; then
+          if [ "$sd/$src_name" -nt "$elf_path" ] || [ "$sd/$src_name" -nt "$d/SHA256SUMS" ]; then
+            echo "SKIP_STACK_INFLIGHT=$(basename "$d") reason=stale_elf:$src_name"
+            return 1
+          fi
+          break
+        fi
+      done
+    done
+    return 0
+  }
   STACK_DIR=""
   for d in $(ls -d "$REV_ROOT"/stack*-rc 2>/dev/null | sort -V -r | head -n 12); do
-    if [ -f "$d/SHA256SUMS" ] && (cd "$d" && sha256sum -c --quiet SHA256SUMS >/dev/null 2>&1) && [ -f "$d/gen4/native-source-inventory-builder-linux.elf" ]; then
+    if is_stack_ready "$d"; then
       STACK_DIR="$d"
       break
     fi
