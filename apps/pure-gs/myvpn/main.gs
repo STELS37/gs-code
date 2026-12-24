@@ -1,30 +1,30 @@
-// MyVPN GS Migration v108 (stack87-rc/gen4) ensures: v103 compat (12,120/12,120) + relay_mask_ext in cooldown_rem_s[45:44] (action=213/214) + st4 compaction
-fn mvpn_v108_st(x:int, b:int) -> int = x >= b ? x - b : x;
-fn mvpn_v108_st4(x:int, b:int) -> int =
+// MyVPN GS Migration v109 (stack87-rc/gen4) ensures: v103 compat (12,120/12,120) + relay_mask_ext in cooldown_rem_s[45:44] (action=213/214) + st4 compaction
+fn mvpn_v109_st(x:int, b:int) -> int = x >= b ? x - b : x;
+fn mvpn_v109_st4(x:int, b:int) -> int =
 let b2 = b + b in
 let b4 = b2 + b2 in
 let b8 = b4 + b4 in
-mvpn_v108_st(mvpn_v108_st(mvpn_v108_st(mvpn_v108_st(x, b8), b4), b2), b);
-fn mvpn_v108_hi33(x:int) -> int = mvpn_v108_st(mvpn_v108_st(mvpn_v108_st4(mvpn_v108_st4(mvpn_v108_st4(mvpn_v108_st4(mvpn_v108_st4(mvpn_v108_st4(mvpn_v108_st4(x, 576460752303423488), 36028797018963968), 2251799813685248), 140737488355328), 8796093022208), 549755813888), 34359738368), 17179869184), 8589934592);
-fn mvpn_v108_dpd_s(d:int) -> int =
+mvpn_v109_st(mvpn_v109_st(mvpn_v109_st(mvpn_v109_st(x, b8), b4), b2), b);
+fn mvpn_v109_hi33(x:int) -> int = mvpn_v109_st(mvpn_v109_st(mvpn_v109_st4(mvpn_v109_st4(mvpn_v109_st4(mvpn_v109_st4(mvpn_v109_st4(mvpn_v109_st4(mvpn_v109_st4(x, 576460752303423488), 36028797018963968), 2251799813685248), 140737488355328), 8796093022208), 549755813888), 34359738368), 17179869184), 8589934592);
+fn mvpn_v109_dpd_s(d:int) -> int =
 d == 0 ? 0 : (d == 1 ? 5 : (d == 2 ? 15 : (d == 3 ? 30 : 60)));
-fn mvpn_v108_dns_s(d:int) -> int =
+fn mvpn_v109_dns_s(d:int) -> int =
 d == 0 ? 0 : (d == 1 ? 2 : (d == 2 ? 6 : (d == 3 ? 15 : (d == 4 ? 30 : 60))));
-fn mvpn_v108_cd_s(cd:int) -> int =
+fn mvpn_v109_cd_s(cd:int) -> int =
 cd > 60 ? 60 : (cd > 0 ? cd : 30);
-fn mvpn_v108_strip256(x:int) -> int =
+fn mvpn_v109_strip256(x:int) -> int =
 let a = x >= 512 ? x - 512 : x in
 a >= 256 ? a - 256 : a;
-fn mvpn_v108_strip64(x:int) -> int =
+fn mvpn_v109_strip64(x:int) -> int =
 let a = x >= 128 ? x - 128 : x in
 a >= 64 ? a - 64 : a;
-fn mvpn_v108_b256(x:int) -> int =
+fn mvpn_v109_b256(x:int) -> int =
 let a = x >= 512 ? x - 512 : x in
 a >= 256 ? 1 : 0;
-fn mvpn_v108_b64(x:int) -> int =
+fn mvpn_v109_b64(x:int) -> int =
 let a = x >= 128 ? x - 128 : x in
 a >= 64 ? 1 : 0;
-fn mvpn_v108_pick(
+fn mvpn_v109_pick(
 rtt_a:int,
 load_a:int,
 rtt_b:int,
@@ -50,11 +50,11 @@ a_ok == 0 && b_ok == 0 ? 0 :
 (drain_b == 1 && drain_a == 0 ? 1 :
 (sb + hm < sa ? 2 :
 (sa < sb || load_a <= load_b ? 1 : 2))))));
-fn mvpn_v108_transport(pick:int, rtt_a:int, rtt_b:int, quic_ok:int, loss_pct:int) -> int =
+fn mvpn_v109_transport(pick:int, rtt_a:int, rtt_b:int, quic_ok:int, loss_pct:int) -> int =
 let rtt = pick == 2 ? rtt_b : rtt_a in
 quic_ok == 1 && loss_pct <= 5 && rtt <= 200 ? 2 :
 (quic_ok == 0 || loss_pct >= 15 ? 3 : 1);
-fn mvpn_v108_stage1(
+fn mvpn_v109_stage1(
 sec_ok:int,
 phys_if_valid:int,
 egress_is_tun:int,
@@ -80,7 +80,7 @@ sec_ok == 0 || phys_if_valid == 0 ? (60000 + (dpd_missed > 0 ? dpd_s * 10 : 50))
 (pick == 0 || dpd_missed >= 3 ? (50000 + pick * 1000 + (dpd_s > 0 ? dpd_s : 30) * 10) :
 (rot_any == 1 ? (100000 + pick * 1000 + (peer_reset_ev == 1 ? 20 : 100) + 1) :
 (rekey_any == 1 ? (40000 + pick * 1000 + 101) : 0))))))));
-fn mvpn_v108_stage2_hi(
+fn mvpn_v109_stage2_hi(
 mtu_blackhole:int,
 sticky_lease_hold:int,
 quorum_lost:int,
@@ -96,7 +96,7 @@ quorum_lost == 1 ? (170000 + pick * 1000 + (dpd_s > 0 ? dpd_s : 10) * 10) :
 (drain_any == 1 ? (160000 + pick * 1000 + 50 + mode) :
 (rebalance_ev == 1 ? (150000 + pick * 1000 + dpd_s * 10 + mode) :
 (sticky_lease_hold == 1 ? (200000 + pick * 1000 + cd_s * 10 + 1) : 0))));
-fn mvpn_v108_stage2_lo(
+fn mvpn_v109_stage2_lo(
 ecn_congested:int,
 split_bypass_ok:int,
 multihop_degraded:int,
@@ -120,7 +120,7 @@ ecn_congested == 1 ? (210000 + pick * 1000 + (dpd_s > 0 ? dpd_s : 5) * 10 + 3) :
 (roam_ev == 1 ? (10000 + pick * 1000 + (dpd_missed == 1 ? 4 : 1)) :
 (loss_pct >= 15 || quic_ok == 0 ? (30000 + pick * 1000 + dpd_s * 10 + 3) :
 (pick == 2 ? (22000 + dpd_s * 10 + mode) : (1000 + dpd_s * 10 + mode))))))));
-fn mvpn_v108_tail(
+fn mvpn_v109_tail(
 cf_v10:int,
 gf_v10:int,
 multihop_degraded:int,
@@ -136,14 +136,14 @@ cd_s:int,
 pick:int,
 mode:int
 ) -> int =
-let cf_v9 = mvpn_v108_st(cf_v10, 16384) in
-let gf_v9 = mvpn_v108_st(gf_v10, 8192) in
-let cf_v8 = mvpn_v108_st(cf_v9, 8192) in
-let gf_v8 = mvpn_v108_st(gf_v9, 4096) in
+let cf_v9 = mvpn_v109_st(cf_v10, 16384) in
+let gf_v9 = mvpn_v109_st(gf_v10, 8192) in
+let cf_v8 = mvpn_v109_st(cf_v9, 8192) in
+let gf_v8 = mvpn_v109_st(gf_v9, 4096) in
 gf_v10 >= 8192 ? (260000 + pick * 1000 + (dpd_s > 0 ? dpd_s : 5) * 10 + mode) :
 (cf_v9 >= 8192 ? (230000 + pick * 1000 + (dpd_s > 0 ? dpd_s : 5) * 10 + mode) :
-mvpn_v108_stage2_lo(cf_v8 >= 4096 ? 1 : 0, gf_v8 >= 2048 ? 1 : 0, multihop_degraded, telemetry_spike, roam_ev, flap_count, cooldown_rem_s, loss_pct, quic_ok, dpd_missed, dpd_s, cd_s, pick, mode));
-fn mvpn_v108_mid(
+mvpn_v109_stage2_lo(cf_v8 >= 4096 ? 1 : 0, gf_v8 >= 2048 ? 1 : 0, multihop_degraded, telemetry_spike, roam_ev, flap_count, cooldown_rem_s, loss_pct, quic_ok, dpd_missed, dpd_s, cd_s, pick, mode));
+fn mvpn_v109_mid(
 cf_v15:int,
 gf_v15:int,
 s2:int,
@@ -163,16 +163,16 @@ mode:int
 let dc = pick * 1000 + (dpd_s > 0 ? dpd_s : 10) * 10 in
 let dg = pick * 1000 + (dpd_s > 0 ? dpd_s : 5) * 10 + mode in
 let dm = pick * 1000 + cd_s * 10 + 1 in
-let cf_v14 = mvpn_v108_st(cf_v15, 524288) in
-let gf_v14 = mvpn_v108_st(gf_v15, 262144) in
-let cf_v13 = mvpn_v108_st(cf_v14, 262144) in
-let gf_v13 = mvpn_v108_st(gf_v14, 131072) in
-let cf_v12 = mvpn_v108_st(cf_v13, 131072) in
-let gf_v12 = mvpn_v108_st(gf_v13, 65536) in
-let cf_v11 = mvpn_v108_st(cf_v12, 65536) in
-let gf_v11 = mvpn_v108_st(gf_v12, 32768) in
-let cf_v10 = mvpn_v108_st(cf_v11, 32768) in
-let gf_v10 = mvpn_v108_st(gf_v11, 16384) in
+let cf_v14 = mvpn_v109_st(cf_v15, 524288) in
+let gf_v14 = mvpn_v109_st(gf_v15, 262144) in
+let cf_v13 = mvpn_v109_st(cf_v14, 262144) in
+let gf_v13 = mvpn_v109_st(gf_v14, 131072) in
+let cf_v12 = mvpn_v109_st(cf_v13, 131072) in
+let gf_v12 = mvpn_v109_st(gf_v13, 65536) in
+let cf_v11 = mvpn_v109_st(cf_v12, 65536) in
+let gf_v11 = mvpn_v109_st(gf_v12, 32768) in
+let cf_v10 = mvpn_v109_st(cf_v11, 32768) in
+let gf_v10 = mvpn_v109_st(gf_v11, 16384) in
 cf_v15 >= 524288 ? (350000 + dc) :
 (gf_v15 >= 262144 ? (360000 + dm) :
 (cf_v14 >= 262144 ? (330000 + dc) :
@@ -182,25 +182,25 @@ cf_v15 >= 524288 ? (350000 + dc) :
 (cf_v12 >= 65536 ? (290000 + dc) :
 (gf_v12 >= 32768 ? (300000 + dg) :
 (cf_v10 >= 16384 ? (250000 + dc) :
-(mvpn_v108_st(gf_v10, 8192) >= 4096 ? (240000 + dc) :
+(mvpn_v109_st(gf_v10, 8192) >= 4096 ? (240000 + dc) :
 (s2 > 0 ? s2 :
 (cf_v11 >= 32768 ? (270000 + dm) :
 (gf_v11 >= 16384 ? (280000 + dg) :
-mvpn_v108_tail(cf_v10, gf_v10, multihop_degraded, telemetry_spike, roam_ev, flap_count, cooldown_rem_s, loss_pct, quic_ok, dpd_missed, dpd_s, cd_s, pick, mode)))))))))))));
-fn mvpn_v108_hi(cf_v21:int, gf_v21:int, pick:int, dpd_s:int, cd_s:int, mode:int) -> int =
+mvpn_v109_tail(cf_v10, gf_v10, multihop_degraded, telemetry_spike, roam_ev, flap_count, cooldown_rem_s, loss_pct, quic_ok, dpd_missed, dpd_s, cd_s, pick, mode)))))))))))));
+fn mvpn_v109_hi(cf_v21:int, gf_v21:int, pick:int, dpd_s:int, cd_s:int, mode:int) -> int =
 let dc = pick * 1000 + (dpd_s > 0 ? dpd_s : 10) * 10 in
 let dg = pick * 1000 + (dpd_s > 0 ? dpd_s : 5) * 10 + mode in
 let dm = pick * 1000 + cd_s * 10 + 1 in
-let cf_v20 = mvpn_v108_st(cf_v21, 33554432) in
-let gf_v20 = mvpn_v108_st(gf_v21, 16777216) in
-let cf_v19 = mvpn_v108_st(cf_v20, 16777216) in
-let gf_v19 = mvpn_v108_st(gf_v20, 8388608) in
-let cf_v18 = mvpn_v108_st(cf_v19, 8388608) in
-let gf_v18 = mvpn_v108_st(gf_v19, 4194304) in
-let cf_v17 = mvpn_v108_st(cf_v18, 4194304) in
-let gf_v17 = mvpn_v108_st(gf_v18, 2097152) in
-let cf_v16 = mvpn_v108_st(cf_v17, 2097152) in
-let gf_v16 = mvpn_v108_st(gf_v17, 1048576) in
+let cf_v20 = mvpn_v109_st(cf_v21, 33554432) in
+let gf_v20 = mvpn_v109_st(gf_v21, 16777216) in
+let cf_v19 = mvpn_v109_st(cf_v20, 16777216) in
+let gf_v19 = mvpn_v109_st(gf_v20, 8388608) in
+let cf_v18 = mvpn_v109_st(cf_v19, 8388608) in
+let gf_v18 = mvpn_v109_st(gf_v19, 4194304) in
+let cf_v17 = mvpn_v109_st(cf_v18, 4194304) in
+let gf_v17 = mvpn_v109_st(gf_v18, 2097152) in
+let cf_v16 = mvpn_v109_st(cf_v17, 2097152) in
+let gf_v16 = mvpn_v109_st(gf_v17, 1048576) in
 cf_v21 >= 33554432 ? (470000 + dc) :
 (gf_v21 >= 16777216 ? (480000 + dg) :
 (cf_v20 >= 16777216 ? (450000 + dc) :
@@ -213,21 +213,21 @@ cf_v21 >= 33554432 ? (470000 + dc) :
 (gf_v17 >= 1048576 ? (400000 + dm) :
 (cf_v16 >= 1048576 ? (370000 + dc) :
 (gf_v16 >= 524288 ? (380000 + dg) : 0)))))))))));
-fn mvpn_v108_hi2(ctrl_flags:int, guard_flags:int, pick:int, dpd_s:int, mode:int) -> int =
+fn mvpn_v109_hi2(ctrl_flags:int, guard_flags:int, pick:int, dpd_s:int, mode:int) -> int =
 let dc = pick * 1000 + (dpd_s > 0 ? dpd_s : 10) * 10 in
 let dg = pick * 1000 + (dpd_s > 0 ? dpd_s : 5) * 10 + mode in
-let cf_v27 = mvpn_v108_st(ctrl_flags, 4294967296) in
-let cf_v26 = mvpn_v108_st(cf_v27, 2147483648) in
-let cf_v25 = mvpn_v108_st(cf_v26, 1073741824) in
-let cf_v24 = mvpn_v108_st(cf_v25, 536870912) in
-let cf_v23 = mvpn_v108_st(cf_v24, 268435456) in
-let cf_v22 = mvpn_v108_st(cf_v23, 134217728) in
-let gf_v27 = mvpn_v108_st(guard_flags, 2147483648) in
-let gf_v26 = mvpn_v108_st(gf_v27, 1073741824) in
-let gf_v25 = mvpn_v108_st(gf_v26, 536870912) in
-let gf_v24 = mvpn_v108_st(gf_v25, 268435456) in
-let gf_v23 = mvpn_v108_st(gf_v24, 134217728) in
-let gf_v22 = mvpn_v108_st(gf_v23, 67108864) in
+let cf_v27 = mvpn_v109_st(ctrl_flags, 4294967296) in
+let cf_v26 = mvpn_v109_st(cf_v27, 2147483648) in
+let cf_v25 = mvpn_v109_st(cf_v26, 1073741824) in
+let cf_v24 = mvpn_v109_st(cf_v25, 536870912) in
+let cf_v23 = mvpn_v109_st(cf_v24, 268435456) in
+let cf_v22 = mvpn_v109_st(cf_v23, 134217728) in
+let gf_v27 = mvpn_v109_st(guard_flags, 2147483648) in
+let gf_v26 = mvpn_v109_st(gf_v27, 1073741824) in
+let gf_v25 = mvpn_v109_st(gf_v26, 536870912) in
+let gf_v24 = mvpn_v109_st(gf_v25, 268435456) in
+let gf_v23 = mvpn_v109_st(gf_v24, 134217728) in
+let gf_v22 = mvpn_v109_st(gf_v23, 67108864) in
 ctrl_flags >= 4294967296 ? (610000 + dc) :
 (guard_flags >= 2147483648 ? (620000 + dg) :
 (cf_v27 >= 2147483648 ? (590000 + dc) :
@@ -242,67 +242,67 @@ ctrl_flags >= 4294967296 ? (610000 + dc) :
 (gf_v23 >= 67108864 ? (520000 + dg) :
 (cf_v22 >= 67108864 ? (490000 + dc) :
 (gf_v22 >= 33554432 ? (500000 + dg) : 0)))))))))))));
-fn mvpn_v108_hi3(ctrl_flags:int, guard_flags:int, pick:int, dpd_s:int, mode:int) -> int =
+fn mvpn_v109_hi3(ctrl_flags:int, guard_flags:int, pick:int, dpd_s:int, mode:int) -> int =
 let dc = pick * 1000 + (dpd_s > 0 ? dpd_s : 10) * 10 in
 let dg = pick * 1000 + (dpd_s > 0 ? dpd_s : 5) * 10 + mode in
-let cf_v57 = mvpn_v108_st(ctrl_flags, 4611686018427387904) in
-let gf_v57 = mvpn_v108_st(guard_flags, 2305843009213693952) in
-let cf_v56 = mvpn_v108_st(cf_v57, 2305843009213693952) in
-let gf_v56 = mvpn_v108_st(gf_v57, 1152921504606846976) in
-let cf_v55 = mvpn_v108_st(cf_v56, 1152921504606846976) in
-let gf_v55 = mvpn_v108_st(gf_v56, 576460752303423488) in
-let cf_v54 = mvpn_v108_st(cf_v55, 576460752303423488) in
-let gf_v54 = mvpn_v108_st(gf_v55, 288230376151711744) in
-let cf_v53 = mvpn_v108_st(cf_v54, 288230376151711744) in
-let gf_v53 = mvpn_v108_st(gf_v54, 144115188075855872) in
-let cf_v52 = mvpn_v108_st(cf_v53, 144115188075855872) in
-let gf_v52 = mvpn_v108_st(gf_v53, 72057594037927936) in
-let cf_v51 = mvpn_v108_st(cf_v52, 72057594037927936) in
-let gf_v51 = mvpn_v108_st(gf_v52, 36028797018963968) in
-let cf_v50 = mvpn_v108_st(cf_v51, 36028797018963968) in
-let gf_v50 = mvpn_v108_st(gf_v51, 18014398509481984) in
-let cf_v49 = mvpn_v108_st(cf_v50, 18014398509481984) in
-let gf_v49 = mvpn_v108_st(gf_v50, 9007199254740992) in
-let cf_v48 = mvpn_v108_st(cf_v49, 9007199254740992) in
-let gf_v48 = mvpn_v108_st(gf_v49, 4503599627370496) in
-let cf_v47 = mvpn_v108_st(cf_v48, 4503599627370496) in
-let gf_v47 = mvpn_v108_st(gf_v48, 2251799813685248) in
-let cf_v46 = mvpn_v108_st(cf_v47, 2251799813685248) in
-let gf_v46 = mvpn_v108_st(gf_v47, 1125899906842624) in
-let cf_v45 = mvpn_v108_st(cf_v46, 1125899906842624) in
-let gf_v45 = mvpn_v108_st(gf_v46, 562949953421312) in
-let cf_v44 = mvpn_v108_st(cf_v45, 562949953421312) in
-let gf_v44 = mvpn_v108_st(gf_v45, 281474976710656) in
-let cf_v43 = mvpn_v108_st(cf_v44, 281474976710656) in
-let gf_v43 = mvpn_v108_st(gf_v44, 140737488355328) in
-let cf_v42 = mvpn_v108_st(cf_v43, 140737488355328) in
-let gf_v42 = mvpn_v108_st(gf_v43, 70368744177664) in
-let cf_v41 = mvpn_v108_st(cf_v42, 70368744177664) in
-let gf_v41 = mvpn_v108_st(gf_v42, 35184372088832) in
-let cf_v40 = mvpn_v108_st(cf_v41, 35184372088832) in
-let gf_v40 = mvpn_v108_st(gf_v41, 17592186044416) in
-let cf_v39 = mvpn_v108_st(cf_v40, 17592186044416) in
-let gf_v39 = mvpn_v108_st(gf_v40, 8796093022208) in
-let cf_v38 = mvpn_v108_st(cf_v39, 8796093022208) in
-let gf_v38 = mvpn_v108_st(gf_v39, 4398046511104) in
-let cf_v37 = mvpn_v108_st(cf_v38, 4398046511104) in
-let gf_v37 = mvpn_v108_st(gf_v38, 2199023255552) in
-let cf_v36 = mvpn_v108_st(cf_v37, 2199023255552) in
-let gf_v36 = mvpn_v108_st(gf_v37, 1099511627776) in
-let cf_v35 = mvpn_v108_st(cf_v36, 1099511627776) in
-let gf_v35 = mvpn_v108_st(gf_v36, 549755813888) in
-let cf_v34 = mvpn_v108_st(cf_v35, 549755813888) in
-let gf_v34 = mvpn_v108_st(gf_v35, 274877906944) in
-let cf_v33 = mvpn_v108_st(cf_v34, 274877906944) in
-let gf_v33 = mvpn_v108_st(gf_v34, 137438953472) in
-let cf_v32 = mvpn_v108_st(cf_v33, 137438953472) in
-let gf_v32 = mvpn_v108_st(gf_v33, 68719476736) in
-let cf_v31 = mvpn_v108_st(cf_v32, 68719476736) in
-let gf_v31 = mvpn_v108_st(gf_v32, 34359738368) in
-let cf_v30 = mvpn_v108_st(cf_v31, 34359738368) in
-let gf_v30 = mvpn_v108_st(gf_v31, 17179869184) in
-let cf_v29 = mvpn_v108_st(cf_v30, 17179869184) in
-let gf_v29 = mvpn_v108_st(gf_v30, 8589934592) in
+let cf_v57 = mvpn_v109_st(ctrl_flags, 4611686018427387904) in
+let gf_v57 = mvpn_v109_st(guard_flags, 2305843009213693952) in
+let cf_v56 = mvpn_v109_st(cf_v57, 2305843009213693952) in
+let gf_v56 = mvpn_v109_st(gf_v57, 1152921504606846976) in
+let cf_v55 = mvpn_v109_st(cf_v56, 1152921504606846976) in
+let gf_v55 = mvpn_v109_st(gf_v56, 576460752303423488) in
+let cf_v54 = mvpn_v109_st(cf_v55, 576460752303423488) in
+let gf_v54 = mvpn_v109_st(gf_v55, 288230376151711744) in
+let cf_v53 = mvpn_v109_st(cf_v54, 288230376151711744) in
+let gf_v53 = mvpn_v109_st(gf_v54, 144115188075855872) in
+let cf_v52 = mvpn_v109_st(cf_v53, 144115188075855872) in
+let gf_v52 = mvpn_v109_st(gf_v53, 72057594037927936) in
+let cf_v51 = mvpn_v109_st(cf_v52, 72057594037927936) in
+let gf_v51 = mvpn_v109_st(gf_v52, 36028797018963968) in
+let cf_v50 = mvpn_v109_st(cf_v51, 36028797018963968) in
+let gf_v50 = mvpn_v109_st(gf_v51, 18014398509481984) in
+let cf_v49 = mvpn_v109_st(cf_v50, 18014398509481984) in
+let gf_v49 = mvpn_v109_st(gf_v50, 9007199254740992) in
+let cf_v48 = mvpn_v109_st(cf_v49, 9007199254740992) in
+let gf_v48 = mvpn_v109_st(gf_v49, 4503599627370496) in
+let cf_v47 = mvpn_v109_st(cf_v48, 4503599627370496) in
+let gf_v47 = mvpn_v109_st(gf_v48, 2251799813685248) in
+let cf_v46 = mvpn_v109_st(cf_v47, 2251799813685248) in
+let gf_v46 = mvpn_v109_st(gf_v47, 1125899906842624) in
+let cf_v45 = mvpn_v109_st(cf_v46, 1125899906842624) in
+let gf_v45 = mvpn_v109_st(gf_v46, 562949953421312) in
+let cf_v44 = mvpn_v109_st(cf_v45, 562949953421312) in
+let gf_v44 = mvpn_v109_st(gf_v45, 281474976710656) in
+let cf_v43 = mvpn_v109_st(cf_v44, 281474976710656) in
+let gf_v43 = mvpn_v109_st(gf_v44, 140737488355328) in
+let cf_v42 = mvpn_v109_st(cf_v43, 140737488355328) in
+let gf_v42 = mvpn_v109_st(gf_v43, 70368744177664) in
+let cf_v41 = mvpn_v109_st(cf_v42, 70368744177664) in
+let gf_v41 = mvpn_v109_st(gf_v42, 35184372088832) in
+let cf_v40 = mvpn_v109_st(cf_v41, 35184372088832) in
+let gf_v40 = mvpn_v109_st(gf_v41, 17592186044416) in
+let cf_v39 = mvpn_v109_st(cf_v40, 17592186044416) in
+let gf_v39 = mvpn_v109_st(gf_v40, 8796093022208) in
+let cf_v38 = mvpn_v109_st(cf_v39, 8796093022208) in
+let gf_v38 = mvpn_v109_st(gf_v39, 4398046511104) in
+let cf_v37 = mvpn_v109_st(cf_v38, 4398046511104) in
+let gf_v37 = mvpn_v109_st(gf_v38, 2199023255552) in
+let cf_v36 = mvpn_v109_st(cf_v37, 2199023255552) in
+let gf_v36 = mvpn_v109_st(gf_v37, 1099511627776) in
+let cf_v35 = mvpn_v109_st(cf_v36, 1099511627776) in
+let gf_v35 = mvpn_v109_st(gf_v36, 549755813888) in
+let cf_v34 = mvpn_v109_st(cf_v35, 549755813888) in
+let gf_v34 = mvpn_v109_st(gf_v35, 274877906944) in
+let cf_v33 = mvpn_v109_st(cf_v34, 274877906944) in
+let gf_v33 = mvpn_v109_st(gf_v34, 137438953472) in
+let cf_v32 = mvpn_v109_st(cf_v33, 137438953472) in
+let gf_v32 = mvpn_v109_st(gf_v33, 68719476736) in
+let cf_v31 = mvpn_v109_st(cf_v32, 68719476736) in
+let gf_v31 = mvpn_v109_st(gf_v32, 34359738368) in
+let cf_v30 = mvpn_v109_st(cf_v31, 34359738368) in
+let gf_v30 = mvpn_v109_st(gf_v31, 17179869184) in
+let cf_v29 = mvpn_v109_st(cf_v30, 17179869184) in
+let gf_v29 = mvpn_v109_st(gf_v30, 8589934592) in
 ctrl_flags >= 4611686018427387904 ? 1210000 + dc :
 (guard_flags >= 2305843009213693952 ? 1220000 + dg :
 (cf_v57 >= 2305843009213693952 ? 1190000 + dc :
@@ -363,62 +363,51 @@ ctrl_flags >= 4611686018427387904 ? 1210000 + dc :
 (gf_v30 >= 8589934592 ? 660000 + dg :
 (cf_v29 >= 8589934592 ? 630000 + dc :
 (gf_v29 >= 4294967296 ? 640000 + dg : 0)))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
-fn mvpn_v108_rm_strip_hi(x:int) -> int =
-let x06 = mvpn_v108_st(mvpn_v108_st(x, 4611686018427387904), 2305843009213693952) in
-let x05 = mvpn_v108_st(mvpn_v108_st(x06, 1152921504606846976), 576460752303423488) in
-let x04 = mvpn_v108_st(mvpn_v108_st(x05, 288230376151711744), 144115188075855872) in
-let x03 = mvpn_v108_st(mvpn_v108_st(x04, 72057594037927936), 36028797018963968) in
-let x02 = mvpn_v108_st(mvpn_v108_st(x03, 18014398509481984), 9007199254740992) in
-let x01 = mvpn_v108_st(mvpn_v108_st(x02, 4503599627370496), 2251799813685248) in
-let x00 = mvpn_v108_st(mvpn_v108_st(x01, 1125899906842624), 562949953421312) in
-let x0 = mvpn_v108_st(mvpn_v108_st(x00, 281474976710656), 140737488355328) in
-let x1 = mvpn_v108_st(mvpn_v108_st(mvpn_v108_st(mvpn_v108_st(mvpn_v108_st(mvpn_v108_st(mvpn_v108_st(mvpn_v108_st(x0, 70368744177664), 35184372088832), 17592186044416), 8796093022208), 4398046511104), 2199023255552), 1099511627776), 549755813888) in
-let a = mvpn_v108_st(mvpn_v108_st(mvpn_v108_st(mvpn_v108_st(mvpn_v108_st(mvpn_v108_st(mvpn_v108_st(mvpn_v108_st(x1, 274877906944), 137438953472), 68719476736), 34359738368), 17179869184), 8589934592), 4294967296), 2147483648) in
-mvpn_v108_st(mvpn_v108_st(mvpn_v108_st(mvpn_v108_st(mvpn_v108_st(mvpn_v108_st(mvpn_v108_st(mvpn_v108_st(a, 1073741824), 536870912), 268435456), 134217728), 67108864), 33554432), 16777216), 8388608);
-fn mvpn_v108_rm_strip_lo(x:int) -> int =
-let a = mvpn_v108_st(mvpn_v108_st(mvpn_v108_st(mvpn_v108_st(mvpn_v108_st(mvpn_v108_st(mvpn_v108_st(mvpn_v108_st(x, 4194304), 2097152), 1048576), 524288), 262144), 131072), 65536), 32768) in
-let b = mvpn_v108_st(mvpn_v108_st(mvpn_v108_st(mvpn_v108_st(mvpn_v108_st(mvpn_v108_st(mvpn_v108_st(mvpn_v108_st(a, 16384), 8192), 4096), 2048), 1024), 512), 256), 128) in
-mvpn_v108_st(mvpn_v108_st(mvpn_v108_st(mvpn_v108_st(mvpn_v108_st(b, 64), 32), 16), 8), 4);
-fn mvpn_v108_rm_hi(relay_mask:int, dc:int, dg:int) -> int =
-let no4611686018427387904 = mvpn_v108_st(relay_mask, 4611686018427387904) in
-let no2305843009213693952 = mvpn_v108_st(no4611686018427387904, 2305843009213693952) in
-let no1152921504606846976 = mvpn_v108_st(no2305843009213693952, 1152921504606846976) in
-let no576460752303423488 = mvpn_v108_st(no1152921504606846976, 576460752303423488) in
-let no288230376151711744 = mvpn_v108_st(no576460752303423488, 288230376151711744) in
-let no144115188075855872 = mvpn_v108_st(no288230376151711744, 144115188075855872) in
-let no72057594037927936 = mvpn_v108_st(no144115188075855872, 72057594037927936) in
-let no36028797018963968 = mvpn_v108_st(no72057594037927936, 36028797018963968) in
-let no18014398509481984 = mvpn_v108_st(no36028797018963968, 18014398509481984) in
-let no9007199254740992 = mvpn_v108_st(no18014398509481984, 9007199254740992) in
-let no4503599627370496 = mvpn_v108_st(no9007199254740992, 4503599627370496) in
-let no2251799813685248 = mvpn_v108_st(no4503599627370496, 2251799813685248) in
-let no1125899906842624 = mvpn_v108_st(no2251799813685248, 1125899906842624) in
-let no562949953421312 = mvpn_v108_st(no1125899906842624, 562949953421312) in
-let no281474976710656 = mvpn_v108_st(no562949953421312, 281474976710656) in
-let no140737488355328 = mvpn_v108_st(no281474976710656, 140737488355328) in
-let no70368744177664 = mvpn_v108_st(no140737488355328, 70368744177664) in
-let no35184372088832 = mvpn_v108_st(no70368744177664, 35184372088832) in
-let no17592186044416 = mvpn_v108_st(no35184372088832, 17592186044416) in
-let no8796093022208 = mvpn_v108_st(no17592186044416, 8796093022208) in
-let no4398046511104 = mvpn_v108_st(no8796093022208, 4398046511104) in
-let no2199023255552 = mvpn_v108_st(no4398046511104, 2199023255552) in
-let no1099511627776 = mvpn_v108_st(no2199023255552, 1099511627776) in
-let no549755813888 = mvpn_v108_st(no1099511627776, 549755813888) in
-let no274877906944 = mvpn_v108_st(no549755813888, 274877906944) in
-let no137438953472 = mvpn_v108_st(no274877906944, 137438953472) in
-let no68719476736 = mvpn_v108_st(no137438953472, 68719476736) in
-let no34359738368 = mvpn_v108_st(no68719476736, 34359738368) in
-let no17179869184 = mvpn_v108_st(no34359738368, 17179869184) in
-let no8589934592 = mvpn_v108_st(no17179869184, 8589934592) in
-let no4294967296 = mvpn_v108_st(no8589934592, 4294967296) in
-let no2147483648 = mvpn_v108_st(no4294967296, 2147483648) in
-let no1073741824 = mvpn_v108_st(no2147483648, 1073741824) in
-let no536870912 = mvpn_v108_st(no1073741824, 536870912) in
-let no268435456 = mvpn_v108_st(no536870912, 268435456) in
-let no134217728 = mvpn_v108_st(no268435456, 134217728) in
-let no67108864 = mvpn_v108_st(no134217728, 67108864) in
-let no33554432 = mvpn_v108_st(no67108864, 33554432) in
-let no16777216 = mvpn_v108_st(no33554432, 16777216) in
+fn mvpn_v109_rm_strip_hi(x:int) -> int =
+let a = mvpn_v109_st4(mvpn_v109_st4(mvpn_v109_st4(mvpn_v109_st4(mvpn_v109_st4(x, 576460752303423488), 36028797018963968), 2251799813685248), 140737488355328), 8796093022208) in
+mvpn_v109_st4(mvpn_v109_st4(mvpn_v109_st4(mvpn_v109_st4(mvpn_v109_st4(a, 549755813888), 34359738368), 2147483648), 134217728), 8388608);
+fn mvpn_v109_rm_strip_lo(x:int) -> int =
+mvpn_v109_st(mvpn_v109_st4(mvpn_v109_st4(mvpn_v109_st4(mvpn_v109_st4(mvpn_v109_st4(x, 524288), 32768), 2048), 128), 8), 4);
+fn mvpn_v109_rm_hi(relay_mask:int, dc:int, dg:int) -> int =
+let no4611686018427387904 = mvpn_v109_st(relay_mask, 4611686018427387904) in
+let no2305843009213693952 = mvpn_v109_st(no4611686018427387904, 2305843009213693952) in
+let no1152921504606846976 = mvpn_v109_st(no2305843009213693952, 1152921504606846976) in
+let no576460752303423488 = mvpn_v109_st(no1152921504606846976, 576460752303423488) in
+let no288230376151711744 = mvpn_v109_st(no576460752303423488, 288230376151711744) in
+let no144115188075855872 = mvpn_v109_st(no288230376151711744, 144115188075855872) in
+let no72057594037927936 = mvpn_v109_st(no144115188075855872, 72057594037927936) in
+let no36028797018963968 = mvpn_v109_st(no72057594037927936, 36028797018963968) in
+let no18014398509481984 = mvpn_v109_st(no36028797018963968, 18014398509481984) in
+let no9007199254740992 = mvpn_v109_st(no18014398509481984, 9007199254740992) in
+let no4503599627370496 = mvpn_v109_st(no9007199254740992, 4503599627370496) in
+let no2251799813685248 = mvpn_v109_st(no4503599627370496, 2251799813685248) in
+let no1125899906842624 = mvpn_v109_st(no2251799813685248, 1125899906842624) in
+let no562949953421312 = mvpn_v109_st(no1125899906842624, 562949953421312) in
+let no281474976710656 = mvpn_v109_st(no562949953421312, 281474976710656) in
+let no140737488355328 = mvpn_v109_st(no281474976710656, 140737488355328) in
+let no70368744177664 = mvpn_v109_st(no140737488355328, 70368744177664) in
+let no35184372088832 = mvpn_v109_st(no70368744177664, 35184372088832) in
+let no17592186044416 = mvpn_v109_st(no35184372088832, 17592186044416) in
+let no8796093022208 = mvpn_v109_st(no17592186044416, 8796093022208) in
+let no4398046511104 = mvpn_v109_st(no8796093022208, 4398046511104) in
+let no2199023255552 = mvpn_v109_st(no4398046511104, 2199023255552) in
+let no1099511627776 = mvpn_v109_st(no2199023255552, 1099511627776) in
+let no549755813888 = mvpn_v109_st(no1099511627776, 549755813888) in
+let no274877906944 = mvpn_v109_st(no549755813888, 274877906944) in
+let no137438953472 = mvpn_v109_st(no274877906944, 137438953472) in
+let no68719476736 = mvpn_v109_st(no137438953472, 68719476736) in
+let no34359738368 = mvpn_v109_st(no68719476736, 34359738368) in
+let no17179869184 = mvpn_v109_st(no34359738368, 17179869184) in
+let no8589934592 = mvpn_v109_st(no17179869184, 8589934592) in
+let no4294967296 = mvpn_v109_st(no8589934592, 4294967296) in
+let no2147483648 = mvpn_v109_st(no4294967296, 2147483648) in
+let no1073741824 = mvpn_v109_st(no2147483648, 1073741824) in
+let no536870912 = mvpn_v109_st(no1073741824, 536870912) in
+let no268435456 = mvpn_v109_st(no536870912, 268435456) in
+let no134217728 = mvpn_v109_st(no268435456, 134217728) in
+let no67108864 = mvpn_v109_st(no134217728, 67108864) in
+let no33554432 = mvpn_v109_st(no67108864, 33554432) in
+let no16777216 = mvpn_v109_st(no33554432, 16777216) in
 no4611686018427387904 >= 2305843009213693952 ? 1830000 + dc :
 (relay_mask >= 4611686018427387904 ? 1840000 + dg :
 (no1152921504606846976 >= 576460752303423488 ? 1810000 + dc :
@@ -459,27 +448,27 @@ no4611686018427387904 >= 2305843009213693952 ? 1830000 + dc :
 (no134217728 >= 67108864 ? 1480000 + dg :
 (no16777216 >= 8388608 ? 1450000 + dc :
 (no33554432 >= 16777216 ? 1460000 + dg : 0)))))))))))))))))))))))))))))))))))))));
-fn mvpn_v108_rm_lo(relay_mask:int, guard_flags:int, dc:int, dg:int) -> int =
-let no4194304 = mvpn_v108_st(relay_mask, 4194304) in
-let no2097152 = mvpn_v108_st(no4194304, 2097152) in
-let no1048576 = mvpn_v108_st(no2097152, 1048576) in
-let no524288 = mvpn_v108_st(no1048576, 524288) in
-let no262144 = mvpn_v108_st(no524288, 262144) in
-let no131072 = mvpn_v108_st(no262144, 131072) in
-let no65536 = mvpn_v108_st(no131072, 65536) in
-let no32768 = mvpn_v108_st(no65536, 32768) in
-let no16384 = mvpn_v108_st(no32768, 16384) in
-let no8192 = mvpn_v108_st(no16384, 8192) in
-let no4096 = mvpn_v108_st(no8192, 4096) in
-let no2048 = mvpn_v108_st(no4096, 2048) in
-let no1024 = mvpn_v108_st(no2048, 1024) in
-let no512 = mvpn_v108_st(no1024, 512) in
-let no256 = mvpn_v108_st(no512, 256) in
-let no128 = mvpn_v108_st(no256, 128) in
-let no64 = mvpn_v108_st(no128, 64) in
-let no32 = mvpn_v108_st(no64, 32) in
-let no16 = mvpn_v108_st(no32, 16) in
-let no8 = mvpn_v108_st(no16, 8) in
+fn mvpn_v109_rm_lo(relay_mask:int, guard_flags:int, dc:int, dg:int) -> int =
+let no4194304 = mvpn_v109_st(relay_mask, 4194304) in
+let no2097152 = mvpn_v109_st(no4194304, 2097152) in
+let no1048576 = mvpn_v109_st(no2097152, 1048576) in
+let no524288 = mvpn_v109_st(no1048576, 524288) in
+let no262144 = mvpn_v109_st(no524288, 262144) in
+let no131072 = mvpn_v109_st(no262144, 131072) in
+let no65536 = mvpn_v109_st(no131072, 65536) in
+let no32768 = mvpn_v109_st(no65536, 32768) in
+let no16384 = mvpn_v109_st(no32768, 16384) in
+let no8192 = mvpn_v109_st(no16384, 8192) in
+let no4096 = mvpn_v109_st(no8192, 4096) in
+let no2048 = mvpn_v109_st(no4096, 2048) in
+let no1024 = mvpn_v109_st(no2048, 1024) in
+let no512 = mvpn_v109_st(no1024, 512) in
+let no256 = mvpn_v109_st(no512, 256) in
+let no128 = mvpn_v109_st(no256, 128) in
+let no64 = mvpn_v109_st(no128, 64) in
+let no32 = mvpn_v109_st(no64, 32) in
+let no16 = mvpn_v109_st(no32, 16) in
+let no8 = mvpn_v109_st(no16, 8) in
 no4194304 >= 2097152 ? 1430000 + dc :
 (relay_mask >= 4194304 ? 1440000 + dg :
 (no1048576 >= 524288 ? 1410000 + dc :
@@ -502,46 +491,50 @@ no4194304 >= 2097152 ? 1430000 + dc :
 (no32 >= 16 ? 1260000 + dg :
 (guard_flags >= 4611686018427387904 ? 1230000 + dc :
 (no8 >= 4 ? 1240000 + dg : 0)))))))))))))))))))));
-fn mvpn_v108_ext_disp(cd_raw:int, dc:int, dg:int) -> int =
-let no9007 = mvpn_v108_st(cd_raw, 9007199254740992) in
-let no4503 = mvpn_v108_st(no9007, 4503599627370496) in
-let no2251 = mvpn_v108_st(no4503, 2251799813685248) in
-let no1125 = mvpn_v108_st(no2251, 1125899906842624) in
-let no5629 = mvpn_v108_st(no1125, 562949953421312) in
-let no2814 = mvpn_v108_st(no5629, 281474976710656) in
-let no1407 = mvpn_v108_st(no2814, 140737488355328) in
-let no7036 = mvpn_v108_st(no1407, 70368744177664) in
-let no3518 = mvpn_v108_st(no7036, 35184372088832) in
-let no1759 = mvpn_v108_st(no3518, 17592186044416) in
-let no8796 = mvpn_v108_st(no1759, 8796093022208) in
-let no4398 = mvpn_v108_st(no8796, 4398046511104) in
-let no2199 = mvpn_v108_st(no4398, 2199023255552) in
-let no1099 = mvpn_v108_st(no2199, 1099511627776) in
-let no5497 = mvpn_v108_st(no1099, 549755813888) in
-let no2748 = mvpn_v108_st(no5497, 274877906944) in
-let no1374 = mvpn_v108_st(no2748, 137438953472) in
-let no6871 = mvpn_v108_st(no1374, 68719476736) in
-let no3435 = mvpn_v108_st(no6871, 34359738368) in
-let no1717 = mvpn_v108_st(no3435, 17179869184) in
-let no8589 = mvpn_v108_st(no1717, 8589934592) in
-let no4294 = mvpn_v108_st(no8589, 4294967296) in
-let no2147 = mvpn_v108_st(no4294, 2147483648) in
-let no1073 = mvpn_v108_st(no2147, 1073741824) in
-let no5368 = mvpn_v108_st(no1073, 536870912) in
-let no2684 = mvpn_v108_st(no5368, 268435456) in
-let no1342 = mvpn_v108_st(no2684, 134217728) in
-let no6710 = mvpn_v108_st(no1342, 67108864) in
-let no3355 = mvpn_v108_st(no6710, 33554432) in
-let no1677 = mvpn_v108_st(no3355, 16777216) in
-let no8388 = mvpn_v108_st(no1677, 8388608) in
-let no4194 = mvpn_v108_st(no8388, 4194304) in
-let no2097 = mvpn_v108_st(no4194, 2097152) in
-let no1048 = mvpn_v108_st(no2097, 1048576) in
-let no524 = mvpn_v108_st(no1048, 524288) in
-let no262 = mvpn_v108_st(no524, 262144) in
-let no131 = mvpn_v108_st(no262, 131072) in
-no9007 >= 4503599627370496 ? 2210000 + dc :
-(cd_raw >= 9007199254740992 ? 2220000 + dg :
+fn mvpn_v109_ext_disp(cd_raw:int, dc:int, dg:int) -> int =
+let no3602 = mvpn_v109_st(cd_raw, 36028797018963968) in
+let no1801 = mvpn_v109_st(no3602, 18014398509481984) in
+let no9007 = mvpn_v109_st(no1801, 9007199254740992) in
+let no4503 = mvpn_v109_st(no9007, 4503599627370496) in
+let no2251 = mvpn_v109_st(no4503, 2251799813685248) in
+let no1125 = mvpn_v109_st(no2251, 1125899906842624) in
+let no5629 = mvpn_v109_st(no1125, 562949953421312) in
+let no2814 = mvpn_v109_st(no5629, 281474976710656) in
+let no1407 = mvpn_v109_st(no2814, 140737488355328) in
+let no7036 = mvpn_v109_st(no1407, 70368744177664) in
+let no3518 = mvpn_v109_st(no7036, 35184372088832) in
+let no1759 = mvpn_v109_st(no3518, 17592186044416) in
+let no8796 = mvpn_v109_st(no1759, 8796093022208) in
+let no4398 = mvpn_v109_st(no8796, 4398046511104) in
+let no2199 = mvpn_v109_st(no4398, 2199023255552) in
+let no1099 = mvpn_v109_st(no2199, 1099511627776) in
+let no5497 = mvpn_v109_st(no1099, 549755813888) in
+let no2748 = mvpn_v109_st(no5497, 274877906944) in
+let no1374 = mvpn_v109_st(no2748, 137438953472) in
+let no6871 = mvpn_v109_st(no1374, 68719476736) in
+let no3435 = mvpn_v109_st(no6871, 34359738368) in
+let no1717 = mvpn_v109_st(no3435, 17179869184) in
+let no8589 = mvpn_v109_st(no1717, 8589934592) in
+let no4294 = mvpn_v109_st(no8589, 4294967296) in
+let no2147 = mvpn_v109_st(no4294, 2147483648) in
+let no1073 = mvpn_v109_st(no2147, 1073741824) in
+let no5368 = mvpn_v109_st(no1073, 536870912) in
+let no2684 = mvpn_v109_st(no5368, 268435456) in
+let no1342 = mvpn_v109_st(no2684, 134217728) in
+let no6710 = mvpn_v109_st(no1342, 67108864) in
+let no3355 = mvpn_v109_st(no6710, 33554432) in
+let no1677 = mvpn_v109_st(no3355, 16777216) in
+let no8388 = mvpn_v109_st(no1677, 8388608) in
+let no4194 = mvpn_v109_st(no8388, 4194304) in
+let no2097 = mvpn_v109_st(no4194, 2097152) in
+let no1048 = mvpn_v109_st(no2097, 1048576) in
+let no524 = mvpn_v109_st(no1048, 524288) in
+let no262 = mvpn_v109_st(no524, 262144) in
+let no131 = mvpn_v109_st(no262, 131072) in
+no3602 >= 18014398509481984 ? 2230000 + dc :
+(cd_raw >= 36028797018963968 ? 2240000 + dg :
+(no9007 >= 4503599627370496 ? 2210000 + dc :
+(no1801 >= 9007199254740992 ? 2220000 + dg :
 (no2251 >= 1125899906842624 ? 2190000 + dc :
 (no4503 >= 2251799813685248 ? 2200000 + dg :
 (no5629 >= 281474976710656 ? 2170000 + dc :
@@ -577,11 +570,11 @@ no9007 >= 4503599627370496 ? 2210000 + dc :
 (no524 >= 262144 ? 1870000 + dc :
 (no1048 >= 524288 ? 1880000 + dg :
 (no131 >= 65536 ? 1850000 + dc :
-(no262 >= 131072 ? 1860000 + dg : 0)))))))))))))))))))))))))))))))))))));
-fn mvpn_v108_rm_disp(relay_mask:int, guard_flags:int, dc:int, dg:int) -> int =
-let hi = mvpn_v108_rm_hi(relay_mask, dc, dg) in
-hi > 0 ? hi : mvpn_v108_rm_lo(relay_mask, guard_flags, dc, dg);
-fn mvpn_unified_migration_v108_decide(
+(no262 >= 131072 ? 1860000 + dg : 0)))))))))))))))))))))))))))))))))))))));
+fn mvpn_v109_rm_disp(relay_mask:int, guard_flags:int, dc:int, dg:int) -> int =
+let hi = mvpn_v109_rm_hi(relay_mask, dc, dg) in
+hi > 0 ? hi : mvpn_v109_rm_lo(relay_mask, guard_flags, dc, dg);
+fn mvpn_unified_migration_v109_decide(
 rtt_a:int,
 load_a:int,
 rtt_b:int,
@@ -598,21 +591,21 @@ relay_mask:int,
 ctrl_flags:int,
 guard_flags:int
 ) -> int =
-let cf_v28 = mvpn_v108_hi33(ctrl_flags) in
-let gf_v28 = mvpn_v108_st(mvpn_v108_hi33(guard_flags), 4294967296) in
-let cf_v21 = mvpn_v108_st(mvpn_v108_st(mvpn_v108_st(mvpn_v108_st4(cf_v28, 536870912), 268435456), 134217728), 67108864) in
-let cf_v15 = mvpn_v108_st(mvpn_v108_st(mvpn_v108_st4(cf_v21, 4194304), 2097152), 1048576) in
-let cf_v7 = mvpn_v108_st4(mvpn_v108_st4(cf_v15, 65536), 4096) in
+let cf_v28 = mvpn_v109_hi33(ctrl_flags) in
+let gf_v28 = mvpn_v109_st(mvpn_v109_hi33(guard_flags), 4294967296) in
+let cf_v21 = mvpn_v109_st(mvpn_v109_st(mvpn_v109_st(mvpn_v109_st4(cf_v28, 536870912), 268435456), 134217728), 67108864) in
+let cf_v15 = mvpn_v109_st(mvpn_v109_st(mvpn_v109_st4(cf_v21, 4194304), 2097152), 1048576) in
+let cf_v7 = mvpn_v109_st4(mvpn_v109_st4(cf_v15, 65536), 4096) in
 let mtu_blackhole = cf_v7 >= 2048 ? 1 : 0 in
-let cf_v6 = mvpn_v108_st(cf_v7, 2048) in
+let cf_v6 = mvpn_v109_st(cf_v7, 2048) in
 let quorum_lost = cf_v6 >= 1024 ? 1 : 0 in
-let cf_v5 = mvpn_v108_st(cf_v6, 1024) in
+let cf_v5 = mvpn_v109_st(cf_v6, 1024) in
 let drain_b = cf_v5 >= 512 ? 1 : 0 in
-let drain_a = mvpn_v108_b256(cf_v5) in
-let cf_v4 = mvpn_v108_strip256(cf_v5) in
+let drain_a = mvpn_v109_b256(cf_v5) in
+let cf_v4 = mvpn_v109_strip256(cf_v5) in
 let cb_b_open = cf_v4 >= 128 ? 1 : 0 in
-let cb_a_open = mvpn_v108_b64(cf_v4) in
-let cf_lo = mvpn_v108_strip64(cf_v4) in
+let cb_a_open = mvpn_v109_b64(cf_v4) in
+let cf_lo = mvpn_v109_strip64(cf_v4) in
 let peer_reset_ev = cf_lo >= 32 ? 1 : 0 in
 let cf1 = peer_reset_ev == 1 ? cf_lo - 32 : cf_lo in
 let rot_any = cf1 >= 8 ? 1 : 0 in
@@ -622,18 +615,18 @@ let quic_ok = cf3 >= 4 ? 1 : 0 in
 let cf4 = quic_ok == 1 ? cf3 - 4 : cf3 in
 let rekey_due = cf4 >= 2 ? 1 : 0 in
 let roam_ev = rekey_due == 1 ? cf4 - 2 : cf4 in
-let gf_v21 = mvpn_v108_st(mvpn_v108_st(mvpn_v108_st(mvpn_v108_st4(gf_v28, 268435456), 134217728), 67108864), 33554432) in
-let gf_v15 = mvpn_v108_st(mvpn_v108_st(mvpn_v108_st4(gf_v21, 2097152), 1048576), 524288) in
-let gf_v7 = mvpn_v108_st4(mvpn_v108_st4(gf_v15, 32768), 2048) in
+let gf_v21 = mvpn_v109_st(mvpn_v109_st(mvpn_v109_st(mvpn_v109_st4(gf_v28, 268435456), 134217728), 67108864), 33554432) in
+let gf_v15 = mvpn_v109_st(mvpn_v109_st(mvpn_v109_st4(gf_v21, 2097152), 1048576), 524288) in
+let gf_v7 = mvpn_v109_st4(mvpn_v109_st4(gf_v15, 32768), 2048) in
 let sticky_lease_hold = gf_v7 >= 1024 ? 1 : 0 in
-let gf_v6 = mvpn_v108_st(gf_v7, 1024) in
+let gf_v6 = mvpn_v109_st(gf_v7, 1024) in
 let probe_alert = gf_v6 >= 512 ? 1 : 0 in
-let gf_v5 = mvpn_v108_st(gf_v6, 512) in
+let gf_v5 = mvpn_v109_st(gf_v6, 512) in
 let rebalance_ev = gf_v5 >= 256 ? 1 : 0 in
 let gf_v4 = rebalance_ev == 1 ? gf_v5 - 256 : gf_v5 in
 let telemetry_spike = gf_v4 >= 128 ? 1 : 0 in
-let multihop_degraded = mvpn_v108_b64(gf_v4) in
-let gf_lo = mvpn_v108_strip64(gf_v4) in
+let multihop_degraded = mvpn_v109_b64(gf_v4) in
+let gf_lo = mvpn_v109_strip64(gf_v4) in
 let net_change_ev = gf_lo >= 32 ? 1 : 0 in
 let gf1 = net_change_ev == 1 ? gf_lo - 32 : gf_lo in
 let cache_valid_swr = gf1 >= 16 ? 1 : 0 in
@@ -644,27 +637,27 @@ let phys_if_valid = gf3 >= 4 ? 1 : 0 in
 let gf4 = phys_if_valid == 1 ? gf3 - 4 : gf3 in
 let egress_is_tun = gf4 >= 2 ? 1 : 0 in
 let origin_ok = egress_is_tun == 1 ? gf4 - 2 : gf4 in
-let rm_base = mvpn_v108_rm_strip_lo(mvpn_v108_rm_strip_hi(relay_mask)) in
-let pick = mvpn_v108_pick(rtt_a, load_a, rtt_b, load_b, quota_a, quota_b, rm_base, drain_a, drain_b, cb_a_open, cb_b_open, flap_count) in
-let dpd_s = mvpn_v108_dpd_s(dpd_missed) in
-let dns_s = mvpn_v108_dns_s(dns_fails) in
-let cd_lo = mvpn_v108_st4(mvpn_v108_st4(mvpn_v108_st4(mvpn_v108_st4(mvpn_v108_st4(mvpn_v108_st4(mvpn_v108_st4(mvpn_v108_st4(mvpn_v108_st4(mvpn_v108_st(mvpn_v108_st(cooldown_rem_s, 9007199254740992), 4503599627370496), 281474976710656), 17592186044416), 1099511627776), 68719476736), 4294967296), 268435456), 16777216), 1048576), 65536) in
-let cd_s = mvpn_v108_cd_s(cd_lo) in
-let mode = mvpn_v108_transport(pick, rtt_a, rtt_b, quic_ok, loss_pct) in
-let s1 = mvpn_v108_stage1(sec_ok, phys_if_valid, egress_is_tun, probe_alert, net_change_ev, origin_ok, cache_valid_swr, dns_fails, dpd_missed, dpd_s, dns_s, pick, peer_reset_ev, rot_any, rekey_due == 1 || wg_idle_s >= 180 ? 1 : 0) in
-let s2 = mvpn_v108_stage2_hi(mtu_blackhole, sticky_lease_hold, quorum_lost, drain_a == 1 || drain_b == 1 ? 1 : 0, rebalance_ev, dpd_s, cd_s, pick, mode) in
-let hi = mvpn_v108_hi(cf_v21, gf_v21, pick, dpd_s, cd_s, mode) in
-let hi2 = mvpn_v108_hi2(cf_v28, gf_v28, pick, dpd_s, mode) in
-let gf_v58_hi = mvpn_v108_st(guard_flags, 4611686018427387904) in
-let hi3 = mvpn_v108_hi3(ctrl_flags, gf_v58_hi, pick, dpd_s, mode) in
-let v108_dc = pick * 1000 + (dpd_s > 0 ? dpd_s : 10) * 10 in
-let v108_dg = pick * 1000 + (dpd_s > 0 ? dpd_s : 5) * 10 + mode in
-let v108_e = mvpn_v108_ext_disp(cooldown_rem_s, v108_dc, v108_dg) in
-let v108_d = mvpn_v108_rm_disp(relay_mask, guard_flags, v108_dc, v108_dg) in
+let rm_base = mvpn_v109_rm_strip_lo(mvpn_v109_rm_strip_hi(relay_mask)) in
+let pick = mvpn_v109_pick(rtt_a, load_a, rtt_b, load_b, quota_a, quota_b, rm_base, drain_a, drain_b, cb_a_open, cb_b_open, flap_count) in
+let dpd_s = mvpn_v109_dpd_s(dpd_missed) in
+let dns_s = mvpn_v109_dns_s(dns_fails) in
+let cd_lo = mvpn_v109_st4(mvpn_v109_st4(mvpn_v109_st4(mvpn_v109_st4(mvpn_v109_st4(mvpn_v109_st4(mvpn_v109_st4(mvpn_v109_st4(mvpn_v109_st4(mvpn_v109_st4(cooldown_rem_s, 4503599627370496), 281474976710656), 17592186044416), 1099511627776), 68719476736), 4294967296), 268435456), 16777216), 1048576), 65536) in
+let cd_s = mvpn_v109_cd_s(cd_lo) in
+let mode = mvpn_v109_transport(pick, rtt_a, rtt_b, quic_ok, loss_pct) in
+let s1 = mvpn_v109_stage1(sec_ok, phys_if_valid, egress_is_tun, probe_alert, net_change_ev, origin_ok, cache_valid_swr, dns_fails, dpd_missed, dpd_s, dns_s, pick, peer_reset_ev, rot_any, rekey_due == 1 || wg_idle_s >= 180 ? 1 : 0) in
+let s2 = mvpn_v109_stage2_hi(mtu_blackhole, sticky_lease_hold, quorum_lost, drain_a == 1 || drain_b == 1 ? 1 : 0, rebalance_ev, dpd_s, cd_s, pick, mode) in
+let hi = mvpn_v109_hi(cf_v21, gf_v21, pick, dpd_s, cd_s, mode) in
+let hi2 = mvpn_v109_hi2(cf_v28, gf_v28, pick, dpd_s, mode) in
+let gf_v58_hi = mvpn_v109_st(guard_flags, 4611686018427387904) in
+let hi3 = mvpn_v109_hi3(ctrl_flags, gf_v58_hi, pick, dpd_s, mode) in
+let v109_dc = pick * 1000 + (dpd_s > 0 ? dpd_s : 10) * 10 in
+let v109_dg = pick * 1000 + (dpd_s > 0 ? dpd_s : 5) * 10 + mode in
+let v109_e = mvpn_v109_ext_disp(cooldown_rem_s, v109_dc, v109_dg) in
+let v109_d = mvpn_v109_rm_disp(relay_mask, guard_flags, v109_dc, v109_dg) in
 s1 > 0 ? s1 :
-(v108_e > 0 ? v108_e :
-(v108_d > 0 ? v108_d :
+(v109_e > 0 ? v109_e :
+(v109_d > 0 ? v109_d :
 (hi3 > 0 ? hi3 :
 (hi2 > 0 ? hi2 :
 (hi > 0 ? hi :
-mvpn_v108_mid(cf_v15, gf_v15, s2, multihop_degraded, telemetry_spike, roam_ev, flap_count, cd_lo, loss_pct, quic_ok, dpd_missed, dpd_s, cd_s, pick, mode))))));
+mvpn_v109_mid(cf_v15, gf_v15, s2, multihop_degraded, telemetry_spike, roam_ev, flap_count, cd_lo, loss_pct, quic_ok, dpd_missed, dpd_s, cd_s, pick, mode))))));
