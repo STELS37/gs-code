@@ -133,13 +133,35 @@ detect_scalars() {
 
 prune_cas() {
   [ -d "$CACHE_DIR" ] || return 0
-  ls -1t "$CACHE_DIR"/sh_app_*.elf 2>/dev/null | sed -n '25,$p' | xargs -r rm -f 2>/dev/null || true
+  # Native Pure-GS CAS eviction engine (gs_cas_guard.elf): 0=KEEP, 1=EVICT, 504=PURGE_CORRUPT
+  prune_group() {
+    pat="$1"; max_keep="$2"; max_bytes="$3"
+    rank=0
+    total_bytes=0
+    total_entries=$(ls -1t $CACHE_DIR/$pat 2>/dev/null | wc -l | tr -d ' ')
+    for f in $(ls -1t $CACHE_DIR/$pat 2>/dev/null || true); do
+      rank=$((rank + 1))
+      sz=$(file_size "$f")
+      total_bytes=$((total_bytes + sz))
+      if [ -x "$CAS_ELF" ]; then
+        cas_in="$TMP_DIR/cas_prune.in"
+        pack_i64 "$rank" "$max_keep" "$sz" 0 1 "$total_entries" "$total_bytes" "$max_bytes" > "$cas_in"
+        dec=$(env -i PATH="" "$CAS_ELF" < "$cas_in" | unpack_i64)
+        if [ "$dec" != "0" ]; then
+          rm -f "$f" 2>/dev/null || true
+        fi
+      elif [ "$rank" -gt "$max_keep" ]; then
+        rm -f "$f" 2>/dev/null || true
+      fi
+    done
+  }
+  prune_group "sh_app_*.elf" 24 67108864
+  prune_group "sh_gate_*.elf" 8 4194304
+  prune_group "sh_guard_*.elf" 8 4194304
+  prune_group "sh_policy_*.elf" 8 4194304
+  prune_group "sh_abi_guard_*.elf" 8 4194304
+  prune_group "sh_cas_guard_*.elf" 8 4194304
   ls -1t "$CACHE_DIR"/sh_abi_*.txt 2>/dev/null | sed -n '49,$p' | xargs -r rm -f 2>/dev/null || true
-  ls -1t "$CACHE_DIR"/sh_gate_*.elf 2>/dev/null | sed -n '9,$p' | xargs -r rm -f 2>/dev/null || true
-  ls -1t "$CACHE_DIR"/sh_guard_*.elf 2>/dev/null | sed -n '9,$p' | xargs -r rm -f 2>/dev/null || true
-  ls -1t "$CACHE_DIR"/sh_policy_*.elf 2>/dev/null | sed -n '9,$p' | xargs -r rm -f 2>/dev/null || true
-  ls -1t "$CACHE_DIR"/sh_abi_guard_*.elf 2>/dev/null | sed -n '9,$p' | xargs -r rm -f 2>/dev/null || true
-  ls -1t "$CACHE_DIR"/sh_cas_guard_*.elf 2>/dev/null | sed -n '9,$p' | xargs -r rm -f 2>/dev/null || true
   ls -1t "$CACHE_DIR"/sh_fixpoint_*.ok 2>/dev/null | sed -n '9,$p' | xargs -r rm -f 2>/dev/null || true
 }
 
@@ -150,6 +172,7 @@ FORBIDDEN_TOOLS=$(grep -hE -v '^[[:space:]]*#' \
   "$ROOT/scripts/gs-run.sh" \
   "$ROOT/scripts/gs-land.sh" \
   "$ROOT/scripts/gs-self-test.sh" \
+  "$ROOT/scripts/gs-doctor.sh" \
   "$ROOT/scripts/build-pure-gs.sh" \
   "$ROOT/.githooks/pre-commit" 2>/dev/null \
   | grep -cE '(^|[|;&([:space:]])([a]wk|[g]awk|[m]awk|[p]ython|[p]ython3|[n]ode|[p]erl|[r]uby)([[:space:]]|$)' || true)

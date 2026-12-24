@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
     paths:
+      - "AGENTS.md"
       - "selfhost-pure-gs/**"
       - "apps/pure-gs/**"
       - "scripts/build-pure-gs.sh"
@@ -11,10 +12,12 @@ on:
       - "scripts/gs-land.sh"
       - "scripts/gs-run.sh"
       - "scripts/gs-self-test.sh"
+      - "scripts/gs-doctor.sh"
       - ".githooks/**"
       - ".github/workflows/pure-gs-revolution.yml"
   pull_request:
     paths:
+      - "AGENTS.md"
       - "selfhost-pure-gs/**"
       - "apps/pure-gs/**"
       - "scripts/build-pure-gs.sh"
@@ -22,13 +25,14 @@ on:
       - "scripts/gs-land.sh"
       - "scripts/gs-run.sh"
       - "scripts/gs-self-test.sh"
+      - "scripts/gs-doctor.sh"
       - ".githooks/**"
       - ".github/workflows/pure-gs-revolution.yml"
   workflow_dispatch:
 
 jobs:
   verify-pure-gs:
-    name: Zero-Dependency Pure-GS 5/5 Fixpoint, 5 Native Guards & 47-Test Matrix
+    name: Zero-Dependency Pure-GS 5/5 Fixpoint, 5 Native Guards, 49-Test Matrix & Doctor
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -38,8 +42,11 @@ jobs:
       - name: Verify Pure-GS S1-S5 fixpoint, 5 native ELF64 guards, and all apps (0 Python, 0 Node, 0 awk, 0 libc)
         run: sh scripts/verify-pure-gs-revolution.sh --no-cas
 
-      - name: Exhaustive 47-test fail-closed native control-plane matrix
+      - name: Exhaustive 49-test fail-closed native control-plane matrix
         run: sh scripts/gs-self-test.sh
 
       - name: Live Pure-GS zero-dependency runner smoke suite
         run: sh scripts/gs-run.sh --smoke
+
+      - name: Agent handoff doctor report
+        run: sh scripts/gs-doctor.sh

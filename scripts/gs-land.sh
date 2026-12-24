@@ -150,7 +150,7 @@ t1=$(date +%s%3N)
 echo "VERIFY_WALL_MS=$((t1-t0))"
 
 if [ "$DO_COMMIT" = "1" ]; then
-  git add -A selfhost-pure-gs apps/pure-gs scripts/verify-pure-gs-revolution.sh scripts/gs-land.sh scripts/gs-run.sh scripts/gs-self-test.sh .githooks .github/workflows/pure-gs-revolution.yml
+  git add -A AGENTS.md selfhost-pure-gs apps/pure-gs scripts/verify-pure-gs-revolution.sh scripts/gs-land.sh scripts/gs-run.sh scripts/gs-self-test.sh scripts/gs-doctor.sh .githooks .github/workflows/pure-gs-revolution.yml
   if git diff --cached --quiet; then
     echo "GS_LAND=NO_CHANGES"
     exit 0
