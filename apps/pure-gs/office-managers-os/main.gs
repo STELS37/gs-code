@@ -1,4 +1,11 @@
 fn om_is_bool(x:int) -> int = x == 0 || x == 1 ? 1 : 0;
+fn om_gov_bad6(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
+(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? 1 : 0;
+fn om_gov_eval(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int, e0:int, e3:int, d0:int, d1:int, r0:int, r1:int, r2:int, r3:int) -> int =
+om_gov_bad6(a0, a1, a2, a3, a4, a5) == 1 ? -1 :
+(a5 == 1 || a0 >= e0 || a3 >= e3 ? 4 :
+(a0 >= d0 || a1 >= d1 ? 2 :
+(a0 >= r0 || a1 >= r1 || a2 >= r2 || a3 >= r3 || a4 == 0 ? 1 : 0)));
 fn om_in_range(x:int, lo:int, hi:int) -> int = x >= lo && x <= hi ? 1 : 0;
 fn om_host_is_de3(host_code:int) -> int = host_code == 1 ? 1 : 0;
 fn om_role_can_act(role_id:int, required_level:int) -> int = role_id >= required_level ? 1 : 0;
@@ -132,7 +139,7 @@ queue_depth < 0 || max_depth <= 0 || role_in_flight < 0 || role_cap <= 0 || om_i
 fn om_audit_tier_lo(dom_eff:int) -> int =
 (dom_eff == 2 || dom_eff == 13 || dom_eff == 14 ? 1 : (dom_eff == 1 || dom_eff == 5 || dom_eff == 6 ? 2 : (dom_eff >= 15 && dom_eff <= 20 ? 4 : (dom_eff >= 21 && dom_eff <= 24 ? 5 : (dom_eff >= 25 && dom_eff <= 28 ? 6 : (dom_eff >= 29 && dom_eff <= 32 ? 7 : (dom_eff >= 33 && dom_eff <= 36 ? 8 : (dom_eff >= 37 && dom_eff <= 40 ? 9 : (dom_eff >= 41 && dom_eff <= 44 ? 10 : (dom_eff >= 45 && dom_eff <= 48 ? 11 : (dom_eff >= 49 && dom_eff <= 52 ? 12 : (dom_eff >= 53 && dom_eff <= 56 ? 13 : (dom_eff >= 57 && dom_eff <= 60 ? 14 : (dom_eff >= 61 && dom_eff <= 64 ? 15 : (dom_eff >= 65 && dom_eff <= 68 ? 16 : (dom_eff >= 69 && dom_eff <= 72 ? 17 : (dom_eff >= 73 && dom_eff <= 76 ? 18 : (dom_eff >= 77 && dom_eff <= 80 ? 19 : (dom_eff >= 81 && dom_eff <= 84 ? 20 : (dom_eff >= 85 && dom_eff <= 88 ? 21 : (dom_eff >= 89 && dom_eff <= 92 ? 22 : (dom_eff >= 93 && dom_eff <= 96 ? 23 : (dom_eff >= 97 && dom_eff <= 100 ? 24 : 3)))))))))))))))))))))));
 fn om_audit_tier(dom_eff:int) -> int =
-(dom_eff <= 100 ? om_audit_tier_lo(dom_eff) : (dom_eff >= 101 && dom_eff <= 104 ? 25 : (dom_eff >= 105 && dom_eff <= 108 ? 26 : (dom_eff >= 109 && dom_eff <= 112 ? 27 : (dom_eff >= 113 && dom_eff <= 116 ? 28 : (dom_eff >= 117 && dom_eff <= 120 ? 29 : (dom_eff >= 121 && dom_eff <= 124 ? 30 : (dom_eff >= 125 && dom_eff <= 128 ? 31 : (dom_eff >= 129 && dom_eff <= 132 ? 32 : (dom_eff >= 133 && dom_eff <= 136 ? 33 : (dom_eff >= 137 && dom_eff <= 140 ? 34 : (dom_eff >= 141 && dom_eff <= 144 ? 35 : (dom_eff >= 145 && dom_eff <= 148 ? 36 : (dom_eff >= 149 && dom_eff <= 152 ? 37 : (dom_eff >= 153 && dom_eff <= 156 ? 38 : (dom_eff >= 157 && dom_eff <= 160 ? 39 : (dom_eff >= 161 && dom_eff <= 164 ? 40 : (dom_eff >= 165 && dom_eff <= 168 ? 41 : (dom_eff >= 169 && dom_eff <= 172 ? 42 : (dom_eff >= 173 && dom_eff <= 176 ? 43 : (dom_eff >= 177 && dom_eff <= 180 ? 44 : (dom_eff >= 181 && dom_eff <= 184 ? 45 : (dom_eff >= 185 && dom_eff <= 188 ? 46 : (dom_eff >= 189 && dom_eff <= 192 ? 47 : (dom_eff >= 193 && dom_eff <= 196 ? 48 : (dom_eff >= 197 && dom_eff <= 200 ? 49 : (dom_eff >= 201 && dom_eff <= 204 ? 50 : (dom_eff >= 205 && dom_eff <= 208 ? 51 : (dom_eff >= 209 && dom_eff <= 212 ? 52 : (dom_eff >= 213 && dom_eff <= 216 ? 53 : (dom_eff >= 217 && dom_eff <= 220 ? 54 : (dom_eff >= 221 && dom_eff <= 224 ? 55 : (dom_eff >= 225 && dom_eff <= 228 ? 56 : (dom_eff >= 229 && dom_eff <= 232 ? 57 : (dom_eff >= 233 && dom_eff <= 236 ? 58 : (dom_eff >= 237 && dom_eff <= 240 ? 59 : (dom_eff >= 241 && dom_eff <= 244 ? 60 : (dom_eff >= 245 && dom_eff <= 248 ? 61 : (dom_eff >= 249 && dom_eff <= 252 ? 62 : (dom_eff >= 253 && dom_eff <= 256 ? 63 : (dom_eff >= 257 && dom_eff <= 260 ? 64 : (dom_eff >= 261 && dom_eff <= 264 ? 65 : (dom_eff >= 265 && dom_eff <= 268 ? 66 : (dom_eff >= 269 && dom_eff <= 272 ? 67 : (dom_eff >= 273 && dom_eff <= 276 ? 68 : (dom_eff >= 277 && dom_eff <= 280 ? 69 : (dom_eff >= 281 && dom_eff <= 284 ? 70 : (dom_eff >= 285 && dom_eff <= 288 ? 71 : (dom_eff >= 289 && dom_eff <= 292 ? 72 : (dom_eff >= 293 && dom_eff <= 296 ? 73 : (dom_eff >= 297 && dom_eff <= 300 ? 74 : (dom_eff >= 301 && dom_eff <= 304 ? 75 : (dom_eff >= 305 && dom_eff <= 308 ? 76 : (dom_eff >= 309 && dom_eff <= 312 ? 77 : (dom_eff >= 313 && dom_eff <= 316 ? 78 : (dom_eff >= 317 && dom_eff <= 320 ? 79 : (dom_eff >= 321 && dom_eff <= 324 ? 80 : (dom_eff >= 325 && dom_eff <= 328 ? 81 : (dom_eff >= 329 && dom_eff <= 332 ? 82 : (dom_eff >= 333 && dom_eff <= 336 ? 83 : (dom_eff >= 337 && dom_eff <= 340 ? 84 : (dom_eff >= 341 && dom_eff <= 344 ? 85 : (dom_eff >= 345 && dom_eff <= 348 ? 86 : (dom_eff >= 349 && dom_eff <= 352 ? 87 : (dom_eff >= 353 && dom_eff <= 356 ? 88 : (dom_eff >= 357 && dom_eff <= 360 ? 89 : (dom_eff >= 361 && dom_eff <= 364 ? 90 : (dom_eff >= 365 && dom_eff <= 368 ? 91 : (dom_eff >= 369 && dom_eff <= 372 ? 92 : (dom_eff >= 373 && dom_eff <= 376 ? 93 : (dom_eff >= 377 && dom_eff <= 380 ? 94 : (dom_eff >= 381 && dom_eff <= 384 ? 95 : (dom_eff >= 385 && dom_eff <= 388 ? 96 : 3)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
+(dom_eff <= 100 ? om_audit_tier_lo(dom_eff) : (dom_eff >= 101 && dom_eff <= 104 ? 25 : (dom_eff >= 105 && dom_eff <= 108 ? 26 : (dom_eff >= 109 && dom_eff <= 112 ? 27 : (dom_eff >= 113 && dom_eff <= 116 ? 28 : (dom_eff >= 117 && dom_eff <= 120 ? 29 : (dom_eff >= 121 && dom_eff <= 124 ? 30 : (dom_eff >= 125 && dom_eff <= 128 ? 31 : (dom_eff >= 129 && dom_eff <= 132 ? 32 : (dom_eff >= 133 && dom_eff <= 136 ? 33 : (dom_eff >= 137 && dom_eff <= 140 ? 34 : (dom_eff >= 141 && dom_eff <= 144 ? 35 : (dom_eff >= 145 && dom_eff <= 148 ? 36 : (dom_eff >= 149 && dom_eff <= 152 ? 37 : (dom_eff >= 153 && dom_eff <= 156 ? 38 : (dom_eff >= 157 && dom_eff <= 160 ? 39 : (dom_eff >= 161 && dom_eff <= 164 ? 40 : (dom_eff >= 165 && dom_eff <= 168 ? 41 : (dom_eff >= 169 && dom_eff <= 172 ? 42 : (dom_eff >= 173 && dom_eff <= 176 ? 43 : (dom_eff >= 177 && dom_eff <= 180 ? 44 : (dom_eff >= 181 && dom_eff <= 184 ? 45 : (dom_eff >= 185 && dom_eff <= 188 ? 46 : (dom_eff >= 189 && dom_eff <= 192 ? 47 : (dom_eff >= 193 && dom_eff <= 196 ? 48 : (dom_eff >= 197 && dom_eff <= 200 ? 49 : (dom_eff >= 201 && dom_eff <= 204 ? 50 : (dom_eff >= 205 && dom_eff <= 208 ? 51 : (dom_eff >= 209 && dom_eff <= 212 ? 52 : (dom_eff >= 213 && dom_eff <= 216 ? 53 : (dom_eff >= 217 && dom_eff <= 220 ? 54 : (dom_eff >= 221 && dom_eff <= 224 ? 55 : (dom_eff >= 225 && dom_eff <= 228 ? 56 : (dom_eff >= 229 && dom_eff <= 232 ? 57 : (dom_eff >= 233 && dom_eff <= 236 ? 58 : (dom_eff >= 237 && dom_eff <= 240 ? 59 : (dom_eff >= 241 && dom_eff <= 244 ? 60 : (dom_eff >= 245 && dom_eff <= 248 ? 61 : (dom_eff >= 249 && dom_eff <= 252 ? 62 : (dom_eff >= 253 && dom_eff <= 256 ? 63 : (dom_eff >= 257 && dom_eff <= 260 ? 64 : (dom_eff >= 261 && dom_eff <= 264 ? 65 : (dom_eff >= 265 && dom_eff <= 268 ? 66 : (dom_eff >= 269 && dom_eff <= 272 ? 67 : (dom_eff >= 273 && dom_eff <= 276 ? 68 : (dom_eff >= 277 && dom_eff <= 280 ? 69 : (dom_eff >= 281 && dom_eff <= 284 ? 70 : (dom_eff >= 285 && dom_eff <= 288 ? 71 : (dom_eff >= 289 && dom_eff <= 292 ? 72 : (dom_eff >= 293 && dom_eff <= 296 ? 73 : (dom_eff >= 297 && dom_eff <= 300 ? 74 : (dom_eff >= 301 && dom_eff <= 304 ? 75 : (dom_eff >= 305 && dom_eff <= 308 ? 76 : (dom_eff >= 309 && dom_eff <= 312 ? 77 : (dom_eff >= 313 && dom_eff <= 316 ? 78 : (dom_eff >= 317 && dom_eff <= 320 ? 79 : (dom_eff >= 321 && dom_eff <= 324 ? 80 : (dom_eff >= 325 && dom_eff <= 328 ? 81 : (dom_eff >= 329 && dom_eff <= 332 ? 82 : (dom_eff >= 333 && dom_eff <= 336 ? 83 : (dom_eff >= 337 && dom_eff <= 340 ? 84 : (dom_eff >= 341 && dom_eff <= 344 ? 85 : (dom_eff >= 345 && dom_eff <= 348 ? 86 : (dom_eff >= 349 && dom_eff <= 352 ? 87 : (dom_eff >= 353 && dom_eff <= 356 ? 88 : (dom_eff >= 357 && dom_eff <= 360 ? 89 : (dom_eff >= 361 && dom_eff <= 364 ? 90 : (dom_eff >= 365 && dom_eff <= 368 ? 91 : (dom_eff >= 369 && dom_eff <= 372 ? 92 : (dom_eff >= 373 && dom_eff <= 376 ? 93 : (dom_eff >= 377 && dom_eff <= 380 ? 94 : (dom_eff >= 381 && dom_eff <= 384 ? 95 : (dom_eff >= 385 && dom_eff <= 388 ? 96 : (dom_eff >= 389 && dom_eff <= 392 ? 97 : (dom_eff >= 393 && dom_eff <= 396 ? 98 : (dom_eff >= 397 && dom_eff <= 400 ? 99 : (dom_eff >= 401 && dom_eff <= 404 ? 100 : 3)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
 fn om_audit_seal(dom_eff:int, raw_code:int) -> int =
 raw_code < 0 ? -1 :
 om_audit_tier(dom_eff) * 100000 + dom_eff * 1000 + raw_code * 10 + (raw_code == 4 ? 1 : 0);
@@ -2065,765 +2072,341 @@ om_is_bool(quorum_ok) == 0 || om_is_bool(seal_ok) == 0 || om_is_bool(canary_mode
 (canary_mode == 1 ? 2 :
 (err_cnt > 0 ? 3 : 4))));
 fn om_gov_http2_rapid_reset_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 90 || a3 >= 85 ? 4 :
-(a0 >= 60 || a1 >= 80 ? 2 :
-(a0 >= 35 || a1 >= 55 || a2 >= 12 || a3 >= 40 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,90,85,60,80,35,55,12,40);
 fn om_gov_oidc_nonce_replay_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 85 || a3 >= 80 ? 4 :
-(a0 >= 50 || a1 >= 70 ? 2 :
-(a0 >= 25 || a1 >= 45 || a2 >= 10 || a3 >= 35 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,85,80,50,70,25,45,10,35);
 fn om_gov_clickhouse_part_merge_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 95 || a3 >= 90 ? 4 :
-(a0 >= 65 || a1 >= 80 ? 2 :
-(a0 >= 35 || a1 >= 50 || a2 >= 8 || a3 >= 60 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,95,90,65,80,35,50,8,60);
 fn om_gov_governance_milestone_240_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 90 || a3 >= 85 ? 4 :
-(a0 >= 60 || a1 >= 75 ? 2 :
-(a0 >= 30 || a1 >= 45 || a2 >= 10 || a3 >= 35 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,90,85,60,75,30,45,10,35);
 fn om_gov_quic_amp_limit_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 92 || a3 >= 88 ? 4 :
-(a0 >= 62 || a1 >= 78 ? 2 :
-(a0 >= 32 || a1 >= 52 || a2 >= 11 || a3 >= 38 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,92,88,62,78,32,52,11,38);
 fn om_gov_kms_envelope_ttl_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 88 || a3 >= 82 ? 4 :
-(a0 >= 55 || a1 >= 72 ? 2 :
-(a0 >= 28 || a1 >= 46 || a2 >= 9 || a3 >= 36 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,88,82,55,72,28,46,9,36);
 fn om_gov_rocksdb_write_stall_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 94 || a3 >= 90 ? 4 :
-(a0 >= 64 || a1 >= 80 ? 2 :
-(a0 >= 34 || a1 >= 48 || a2 >= 10 || a3 >= 55 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,94,90,64,80,34,48,10,55);
 fn om_gov_governance_milestone_244_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 90 || a3 >= 85 ? 4 :
-(a0 >= 60 || a1 >= 75 ? 2 :
-(a0 >= 30 || a1 >= 45 || a2 >= 10 || a3 >= 35 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,90,85,60,75,30,45,10,35);
 fn om_gov_tls_ech_downgrade_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 90 || a3 >= 86 ? 4 :
-(a0 >= 60 || a1 >= 76 ? 2 :
-(a0 >= 30 || a1 >= 50 || a2 >= 10 || a3 >= 36 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,90,86,60,76,30,50,10,36);
 fn om_gov_jwt_jti_replay_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 86 || a3 >= 80 ? 4 :
-(a0 >= 52 || a1 >= 70 ? 2 :
-(a0 >= 26 || a1 >= 44 || a2 >= 9 || a3 >= 34 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,86,80,52,70,26,44,9,34);
 fn om_gov_clickhouse_zk_lag_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 95 || a3 >= 90 ? 4 :
-(a0 >= 65 || a1 >= 82 ? 2 :
-(a0 >= 35 || a1 >= 52 || a2 >= 11 || a3 >= 58 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,95,90,65,82,35,52,11,58);
 fn om_gov_governance_milestone_248_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 90 || a3 >= 85 ? 4 :
-(a0 >= 60 || a1 >= 75 ? 2 :
-(a0 >= 30 || a1 >= 45 || a2 >= 10 || a3 >= 35 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,90,85,60,75,30,45,10,35);
 fn om_gov_grpc_keepalive_storm_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 92 || a3 >= 88 ? 4 :
-(a0 >= 62 || a1 >= 78 ? 2 :
-(a0 >= 32 || a1 >= 52 || a2 >= 10 || a3 >= 38 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,92,88,62,78,32,52,10,38);
 fn om_gov_spiffe_svid_skew_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 88 || a3 >= 82 ? 4 :
-(a0 >= 54 || a1 >= 72 ? 2 :
-(a0 >= 28 || a1 >= 46 || a2 >= 9 || a3 >= 36 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,88,82,54,72,28,46,9,36);
 fn om_gov_scylladb_tombstone_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 94 || a3 >= 90 ? 4 :
-(a0 >= 64 || a1 >= 80 ? 2 :
-(a0 >= 34 || a1 >= 50 || a2 >= 11 || a3 >= 56 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,94,90,64,80,34,50,11,56);
 fn om_gov_governance_milestone_252_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 90 || a3 >= 85 ? 4 :
-(a0 >= 60 || a1 >= 75 ? 2 :
-(a0 >= 30 || a1 >= 45 || a2 >= 10 || a3 >= 35 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,90,85,60,75,30,45,10,35);
 fn om_gov_bgp_rpki_aspa_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 93 || a3 >= 89 ? 4 :
-(a0 >= 63 || a1 >= 79 ? 2 :
-(a0 >= 33 || a1 >= 53 || a2 >= 10 || a3 >= 39 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,93,89,63,79,33,53,10,39);
 fn om_gov_oauth_dpop_replay_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 89 || a3 >= 83 ? 4 :
-(a0 >= 55 || a1 >= 73 ? 2 :
-(a0 >= 29 || a1 >= 47 || a2 >= 9 || a3 >= 37 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,89,83,55,73,29,47,9,37);
 fn om_gov_cockroachdb_intent_lag_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 95 || a3 >= 91 ? 4 :
-(a0 >= 65 || a1 >= 81 ? 2 :
-(a0 >= 35 || a1 >= 51 || a2 >= 11 || a3 >= 57 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,95,91,65,81,35,51,11,57);
 fn om_gov_governance_milestone_256_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 90 || a3 >= 85 ? 4 :
-(a0 >= 60 || a1 >= 75 ? 2 :
-(a0 >= 30 || a1 >= 45 || a2 >= 10 || a3 >= 35 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,90,85,60,75,30,45,10,35);
 fn om_gov_dnssec_nsec3_iter_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 91 || a3 >= 87 ? 4 :
-(a0 >= 61 || a1 >= 77 ? 2 :
-(a0 >= 31 || a1 >= 51 || a2 >= 10 || a3 >= 37 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,91,87,61,77,31,51,10,37);
 fn om_gov_saml_assertion_skew_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 87 || a3 >= 81 ? 4 :
-(a0 >= 53 || a1 >= 71 ? 2 :
-(a0 >= 27 || a1 >= 45 || a2 >= 9 || a3 >= 35 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,87,81,53,71,27,45,9,35);
 fn om_gov_tidb_region_split_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 96 || a3 >= 92 ? 4 :
-(a0 >= 66 || a1 >= 82 ? 2 :
-(a0 >= 36 || a1 >= 52 || a2 >= 11 || a3 >= 58 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,96,92,66,82,36,52,11,58);
 fn om_gov_governance_milestone_260_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 90 || a3 >= 85 ? 4 :
-(a0 >= 60 || a1 >= 75 ? 2 :
-(a0 >= 30 || a1 >= 45 || a2 >= 10 || a3 >= 35 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,90,85,60,75,30,45,10,35);
 fn om_gov_http3_qpack_table_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 92 || a3 >= 88 ? 4 :
-(a0 >= 62 || a1 >= 78 ? 2 :
-(a0 >= 32 || a1 >= 52 || a2 >= 10 || a3 >= 38 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,92,88,62,78,32,52,10,38);
 fn om_gov_webauthn_uv_flag_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 88 || a3 >= 82 ? 4 :
-(a0 >= 54 || a1 >= 72 ? 2 :
-(a0 >= 28 || a1 >= 46 || a2 >= 9 || a3 >= 36 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,88,82,54,72,28,46,9,36);
 fn om_gov_cassandra_hint_backlog_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 95 || a3 >= 91 ? 4 :
-(a0 >= 65 || a1 >= 81 ? 2 :
-(a0 >= 35 || a1 >= 51 || a2 >= 11 || a3 >= 57 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,95,91,65,81,35,51,11,57);
 fn om_gov_governance_milestone_264_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 90 || a3 >= 85 ? 4 :
-(a0 >= 60 || a1 >= 75 ? 2 :
-(a0 >= 30 || a1 >= 45 || a2 >= 10 || a3 >= 35 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,90,85,60,75,30,45,10,35);
 fn om_gov_wireguard_rekey_age_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 91 || a3 >= 87 ? 4 :
-(a0 >= 61 || a1 >= 77 ? 2 :
-(a0 >= 31 || a1 >= 51 || a2 >= 10 || a3 >= 37 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,91,87,61,77,31,51,10,37);
 fn om_gov_kerberos_pac_sig_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 87 || a3 >= 81 ? 4 :
-(a0 >= 53 || a1 >= 71 ? 2 :
-(a0 >= 27 || a1 >= 45 || a2 >= 9 || a3 >= 35 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,87,81,53,71,27,45,9,35);
 fn om_gov_vitess_vttablet_lag_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 96 || a3 >= 92 ? 4 :
-(a0 >= 66 || a1 >= 82 ? 2 :
-(a0 >= 36 || a1 >= 52 || a2 >= 11 || a3 >= 58 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,96,92,66,82,36,52,11,58);
 fn om_gov_governance_milestone_268_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 90 || a3 >= 85 ? 4 :
-(a0 >= 60 || a1 >= 75 ? 2 :
-(a0 >= 30 || a1 >= 45 || a2 >= 10 || a3 >= 35 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,90,85,60,75,30,45,10,35);
 fn om_gov_quic_retry_token_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 92 || a3 >= 88 ? 4 :
-(a0 >= 62 || a1 >= 78 ? 2 :
-(a0 >= 32 || a1 >= 50 || a2 >= 10 || a3 >= 38 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,92,88,62,78,32,50,10,38);
 fn om_gov_macaroon_caveat_depth_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 88 || a3 >= 82 ? 4 :
-(a0 >= 54 || a1 >= 72 ? 2 :
-(a0 >= 28 || a1 >= 46 || a2 >= 9 || a3 >= 36 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,88,82,54,72,28,46,9,36);
 fn om_gov_foundationdb_tlog_lag_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 95 || a3 >= 91 ? 4 :
-(a0 >= 65 || a1 >= 81 ? 2 :
-(a0 >= 35 || a1 >= 51 || a2 >= 11 || a3 >= 57 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,95,91,65,81,35,51,11,57);
 fn om_gov_governance_milestone_272_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 90 || a3 >= 85 ? 4 :
-(a0 >= 60 || a1 >= 75 ? 2 :
-(a0 >= 30 || a1 >= 45 || a2 >= 10 || a3 >= 35 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,90,85,60,75,30,45,10,35);
 fn om_gov_dtls_cookie_replay_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 93 || a3 >= 89 ? 4 :
-(a0 >= 63 || a1 >= 79 ? 2 :
-(a0 >= 33 || a1 >= 51 || a2 >= 10 || a3 >= 39 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,93,89,63,79,33,51,10,39);
 fn om_gov_paseto_footer_kid_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 89 || a3 >= 83 ? 4 :
-(a0 >= 55 || a1 >= 73 ? 2 :
-(a0 >= 29 || a1 >= 47 || a2 >= 9 || a3 >= 37 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,89,83,55,73,29,47,9,37);
 fn om_gov_yugabyte_tablet_lag_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 94 || a3 >= 90 ? 4 :
-(a0 >= 64 || a1 >= 80 ? 2 :
-(a0 >= 34 || a1 >= 50 || a2 >= 11 || a3 >= 56 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,94,90,64,80,34,50,11,56);
 fn om_gov_governance_milestone_276_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 90 || a3 >= 85 ? 4 :
-(a0 >= 60 || a1 >= 75 ? 2 :
-(a0 >= 30 || a1 >= 45 || a2 >= 10 || a3 >= 35 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,90,85,60,75,30,45,10,35);
 fn om_gov_scep_csr_nonce_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 92 || a3 >= 88 ? 4 :
-(a0 >= 62 || a1 >= 78 ? 2 :
-(a0 >= 32 || a1 >= 50 || a2 >= 10 || a3 >= 38 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,92,88,62,78,32,50,10,38);
 fn om_gov_oidc_acr_downgrade_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 88 || a3 >= 82 ? 4 :
-(a0 >= 54 || a1 >= 72 ? 2 :
-(a0 >= 28 || a1 >= 46 || a2 >= 9 || a3 >= 36 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,88,82,54,72,28,46,9,36);
 fn om_gov_spanner_split_queue_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 95 || a3 >= 91 ? 4 :
-(a0 >= 65 || a1 >= 81 ? 2 :
-(a0 >= 35 || a1 >= 51 || a2 >= 11 || a3 >= 57 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,95,91,65,81,35,51,11,57);
 fn om_gov_governance_milestone_280_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 90 || a3 >= 85 ? 4 :
-(a0 >= 60 || a1 >= 75 ? 2 :
-(a0 >= 30 || a1 >= 45 || a2 >= 10 || a3 >= 35 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,90,85,60,75,30,45,10,35);
 fn om_gov_tls_keyshare_group_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 93 || a3 >= 89 ? 4 :
-(a0 >= 63 || a1 >= 79 ? 2 :
-(a0 >= 33 || a1 >= 51 || a2 >= 10 || a3 >= 39 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,93,89,63,79,33,51,10,39);
 fn om_gov_jwt_crit_header_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 89 || a3 >= 83 ? 4 :
-(a0 >= 55 || a1 >= 73 ? 2 :
-(a0 >= 29 || a1 >= 47 || a2 >= 9 || a3 >= 37 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,89,83,55,73,29,47,9,37);
 fn om_gov_etcd_mvcc_compact_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 94 || a3 >= 90 ? 4 :
-(a0 >= 64 || a1 >= 80 ? 2 :
-(a0 >= 34 || a1 >= 50 || a2 >= 11 || a3 >= 56 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,94,90,64,80,34,50,11,56);
 fn om_gov_governance_milestone_284_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 90 || a3 >= 85 ? 4 :
-(a0 >= 60 || a1 >= 75 ? 2 :
-(a0 >= 30 || a1 >= 45 || a2 >= 10 || a3 >= 35 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,90,85,60,75,30,45,10,35);
 fn om_gov_tls_session_ticket_skew_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 92 || a3 >= 88 ? 4 :
-(a0 >= 62 || a1 >= 78 ? 2 :
-(a0 >= 32 || a1 >= 50 || a2 >= 10 || a3 >= 38 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,92,88,62,78,32,50,10,38);
 fn om_gov_hsts_preload_maxage_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 88 || a3 >= 82 ? 4 :
-(a0 >= 54 || a1 >= 72 ? 2 :
-(a0 >= 28 || a1 >= 46 || a2 >= 9 || a3 >= 36 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,88,82,54,72,28,46,9,36);
 fn om_gov_clickhouse_mergetree_part_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 95 || a3 >= 91 ? 4 :
-(a0 >= 65 || a1 >= 81 ? 2 :
-(a0 >= 35 || a1 >= 51 || a2 >= 11 || a3 >= 57 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,95,91,65,81,35,51,11,57);
 fn om_gov_governance_milestone_288_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 90 || a3 >= 85 ? 4 :
-(a0 >= 60 || a1 >= 75 ? 2 :
-(a0 >= 30 || a1 >= 45 || a2 >= 10 || a3 >= 35 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,90,85,60,75,30,45,10,35);
 fn om_gov_tls_early_data_replay_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 91 || a3 >= 87 ? 4 :
-(a0 >= 61 || a1 >= 77 ? 2 :
-(a0 >= 31 || a1 >= 49 || a2 >= 10 || a3 >= 37 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,91,87,61,77,31,49,10,37);
 fn om_gov_coop_coep_isolation_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 87 || a3 >= 81 ? 4 :
-(a0 >= 53 || a1 >= 71 ? 2 :
-(a0 >= 27 || a1 >= 45 || a2 >= 9 || a3 >= 35 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,87,81,53,71,27,45,9,35);
 fn om_gov_kafka_unclean_leader_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 94 || a3 >= 90 ? 4 :
-(a0 >= 64 || a1 >= 80 ? 2 :
-(a0 >= 34 || a1 >= 50 || a2 >= 11 || a3 >= 56 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,94,90,64,80,34,50,11,56);
 fn om_gov_governance_milestone_292_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 90 || a3 >= 85 ? 4 :
-(a0 >= 60 || a1 >= 75 ? 2 :
-(a0 >= 30 || a1 >= 45 || a2 >= 10 || a3 >= 35 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,90,85,60,75,30,45,10,35);
 fn om_gov_tls_ocsp_staple_ttl_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 92 || a3 >= 88 ? 4 :
-(a0 >= 62 || a1 >= 78 ? 2 :
-(a0 >= 32 || a1 >= 50 || a2 >= 10 || a3 >= 38 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,92,88,62,78,32,50,10,38);
 fn om_gov_csp_trusted_types_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 88 || a3 >= 82 ? 4 :
-(a0 >= 54 || a1 >= 72 ? 2 :
-(a0 >= 28 || a1 >= 46 || a2 >= 9 || a3 >= 36 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,88,82,54,72,28,46,9,36);
 fn om_gov_cockroach_intent_age_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 95 || a3 >= 91 ? 4 :
-(a0 >= 65 || a1 >= 81 ? 2 :
-(a0 >= 35 || a1 >= 51 || a2 >= 11 || a3 >= 57 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,95,91,65,81,35,51,11,57);
 fn om_gov_governance_milestone_296_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 90 || a3 >= 85 ? 4 :
-(a0 >= 60 || a1 >= 75 ? 2 :
-(a0 >= 30 || a1 >= 45 || a2 >= 10 || a3 >= 35 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,90,85,60,75,30,45,10,35);
 fn om_gov_tls_cipher_preference_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 91 || a3 >= 87 ? 4 :
-(a0 >= 61 || a1 >= 77 ? 2 :
-(a0 >= 31 || a1 >= 49 || a2 >= 10 || a3 >= 37 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,91,87,61,77,31,49,10,37);
 fn om_gov_permissions_policy_header_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 87 || a3 >= 81 ? 4 :
-(a0 >= 53 || a1 >= 71 ? 2 :
-(a0 >= 27 || a1 >= 45 || a2 >= 9 || a3 >= 35 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,87,81,53,71,27,45,9,35);
 fn om_gov_scylladb_tombstone_warn_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 94 || a3 >= 90 ? 4 :
-(a0 >= 64 || a1 >= 80 ? 2 :
-(a0 >= 34 || a1 >= 50 || a2 >= 11 || a3 >= 56 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,94,90,64,80,34,50,11,56);
 fn om_gov_governance_milestone_300_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 90 || a3 >= 85 ? 4 :
-(a0 >= 60 || a1 >= 75 ? 2 :
-(a0 >= 30 || a1 >= 45 || a2 >= 10 || a3 >= 35 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,90,85,60,75,30,45,10,35);
 fn om_gov_tls_session_resumption_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 92 || a3 >= 88 ? 4 :
-(a0 >= 62 || a1 >= 78 ? 2 :
-(a0 >= 32 || a1 >= 50 || a2 >= 10 || a3 >= 38 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,92,88,62,78,32,50,10,38);
 fn om_gov_corp_header_policy_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 88 || a3 >= 82 ? 4 :
-(a0 >= 54 || a1 >= 72 ? 2 :
-(a0 >= 28 || a1 >= 46 || a2 >= 9 || a3 >= 36 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,88,82,54,72,28,46,9,36);
 fn om_gov_tidb_pd_schedule_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 95 || a3 >= 91 ? 4 :
-(a0 >= 65 || a1 >= 81 ? 2 :
-(a0 >= 35 || a1 >= 51 || a2 >= 11 || a3 >= 57 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,95,91,65,81,35,51,11,57);
 fn om_gov_governance_milestone_304_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 90 || a3 >= 85 ? 4 :
-(a0 >= 60 || a1 >= 75 ? 2 :
-(a0 >= 30 || a1 >= 45 || a2 >= 10 || a3 >= 35 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,90,85,60,75,30,45,10,35);
 fn om_gov_tls_alpn_strict_v75_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 91 || a3 >= 87 ? 4 :
-(a0 >= 61 || a1 >= 77 ? 2 :
-(a0 >= 31 || a1 >= 49 || a2 >= 10 || a3 >= 37 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,91,87,61,77,31,49,10,37);
 fn om_gov_referrer_policy_v75_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 87 || a3 >= 81 ? 4 :
-(a0 >= 53 || a1 >= 71 ? 2 :
-(a0 >= 27 || a1 >= 45 || a2 >= 9 || a3 >= 35 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,87,81,53,71,27,45,9,35);
 fn om_gov_neo4j_tx_heap_v75_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 94 || a3 >= 90 ? 4 :
-(a0 >= 64 || a1 >= 80 ? 2 :
-(a0 >= 34 || a1 >= 50 || a2 >= 11 || a3 >= 56 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,94,90,64,80,34,50,11,56);
 fn om_gov_governance_milestone_308_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 90 || a3 >= 85 ? 4 :
-(a0 >= 60 || a1 >= 75 ? 2 :
-(a0 >= 30 || a1 >= 45 || a2 >= 10 || a3 >= 35 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,90,85,60,75,30,45,10,35);
 fn om_gov_tls_ocsp_stapling_v76_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 92 || a3 >= 88 ? 4 :
-(a0 >= 62 || a1 >= 78 ? 2 :
-(a0 >= 32 || a1 >= 50 || a2 >= 10 || a3 >= 38 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,92,88,62,78,32,50,10,38);
 fn om_gov_coep_corp_isolation_v76_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 88 || a3 >= 82 ? 4 :
-(a0 >= 54 || a1 >= 72 ? 2 :
-(a0 >= 28 || a1 >= 46 || a2 >= 9 || a3 >= 36 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,88,82,54,72,28,46,9,36);
 fn om_gov_clickhouse_merge_mem_v76_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 95 || a3 >= 91 ? 4 :
-(a0 >= 65 || a1 >= 81 ? 2 :
-(a0 >= 35 || a1 >= 51 || a2 >= 11 || a3 >= 57 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,95,91,65,81,35,51,11,57);
 fn om_gov_governance_milestone_312_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 90 || a3 >= 85 ? 4 :
-(a0 >= 60 || a1 >= 75 ? 2 :
-(a0 >= 30 || a1 >= 45 || a2 >= 10 || a3 >= 35 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,90,85,60,75,30,45,10,35);
 fn om_gov_tls_sct_verify_v77_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 91 || a3 >= 87 ? 4 :
-(a0 >= 61 || a1 >= 77 ? 2 :
-(a0 >= 31 || a1 >= 49 || a2 >= 10 || a3 >= 37 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,91,87,61,77,31,49,10,37);
 fn om_gov_cross_origin_opener_v77_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 87 || a3 >= 81 ? 4 :
-(a0 >= 53 || a1 >= 71 ? 2 :
-(a0 >= 27 || a1 >= 45 || a2 >= 9 || a3 >= 35 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,87,81,53,71,27,45,9,35);
 fn om_gov_duckdb_spill_limit_v77_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 94 || a3 >= 90 ? 4 :
-(a0 >= 64 || a1 >= 80 ? 2 :
-(a0 >= 34 || a1 >= 50 || a2 >= 11 || a3 >= 56 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,94,90,64,80,34,50,11,56);
 fn om_gov_governance_milestone_316_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 90 || a3 >= 85 ? 4 :
-(a0 >= 60 || a1 >= 75 ? 2 :
-(a0 >= 30 || a1 >= 45 || a2 >= 10 || a3 >= 35 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,90,85,60,75,30,45,10,35);
 fn om_gov_tls_cert_pinning_v78_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 92 || a3 >= 88 ? 4 :
-(a0 >= 62 || a1 >= 78 ? 2 :
-(a0 >= 32 || a1 >= 50 || a2 >= 10 || a3 >= 38 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,92,88,62,78,32,50,10,38);
 fn om_gov_sec_fetch_policy_v78_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 88 || a3 >= 82 ? 4 :
-(a0 >= 54 || a1 >= 72 ? 2 :
-(a0 >= 28 || a1 >= 46 || a2 >= 9 || a3 >= 36 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,88,82,54,72,28,46,9,36);
 fn om_gov_polars_chunk_budget_v78_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 95 || a3 >= 91 ? 4 :
-(a0 >= 65 || a1 >= 81 ? 2 :
-(a0 >= 35 || a1 >= 51 || a2 >= 11 || a3 >= 57 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,95,91,65,81,35,51,11,57);
 fn om_gov_governance_milestone_320_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 90 || a3 >= 85 ? 4 :
-(a0 >= 60 || a1 >= 75 ? 2 :
-(a0 >= 30 || a1 >= 45 || a2 >= 10 || a3 >= 35 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,90,85,60,75,30,45,10,35);
 fn om_gov_tls_early_data_v79_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 91 || a3 >= 87 ? 4 :
-(a0 >= 61 || a1 >= 77 ? 2 :
-(a0 >= 31 || a1 >= 49 || a2 >= 10 || a3 >= 37 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,91,87,61,77,31,49,10,37);
 fn om_gov_dns_caa_enforce_v79_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 87 || a3 >= 81 ? 4 :
-(a0 >= 53 || a1 >= 71 ? 2 :
-(a0 >= 27 || a1 >= 45 || a2 >= 9 || a3 >= 35 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,87,81,53,71,27,45,9,35);
 fn om_gov_arrow_ipc_cap_v79_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 94 || a3 >= 90 ? 4 :
-(a0 >= 64 || a1 >= 80 ? 2 :
-(a0 >= 34 || a1 >= 50 || a2 >= 11 || a3 >= 56 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,94,90,64,80,34,50,11,56);
 fn om_gov_governance_milestone_324_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 90 || a3 >= 85 ? 4 :
-(a0 >= 60 || a1 >= 75 ? 2 :
-(a0 >= 30 || a1 >= 45 || a2 >= 10 || a3 >= 35 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,90,85,60,75,30,45,10,35);
 fn om_gov_tls_key_update_v80_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 92 || a3 >= 88 ? 4 :
-(a0 >= 62 || a1 >= 78 ? 2 :
-(a0 >= 32 || a1 >= 50 || a2 >= 10 || a3 >= 38 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,92,88,62,78,32,50,10,38);
 fn om_gov_dnssec_strict_v80_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 88 || a3 >= 82 ? 4 :
-(a0 >= 54 || a1 >= 72 ? 2 :
-(a0 >= 28 || a1 >= 46 || a2 >= 9 || a3 >= 36 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,88,82,54,72,28,46,9,36);
 fn om_gov_parquet_rowgroup_v80_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 95 || a3 >= 91 ? 4 :
-(a0 >= 65 || a1 >= 81 ? 2 :
-(a0 >= 35 || a1 >= 51 || a2 >= 11 || a3 >= 57 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,95,91,65,81,35,51,11,57);
 fn om_gov_governance_milestone_328_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 90 || a3 >= 85 ? 4 :
-(a0 >= 60 || a1 >= 75 ? 2 :
-(a0 >= 30 || a1 >= 45 || a2 >= 10 || a3 >= 35 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,90,85,60,75,30,45,10,35);
 fn om_gov_tls_grease_strict_v81_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 91 || a3 >= 87 ? 4 :
-(a0 >= 61 || a1 >= 77 ? 2 :
-(a0 >= 31 || a1 >= 49 || a2 >= 10 || a3 >= 37 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,91,87,61,77,31,49,10,37);
 fn om_gov_rpki_rov_enforce_v81_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 87 || a3 >= 81 ? 4 :
-(a0 >= 53 || a1 >= 71 ? 2 :
-(a0 >= 27 || a1 >= 45 || a2 >= 9 || a3 >= 35 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,87,81,53,71,27,45,9,35);
 fn om_gov_iceberg_manifest_v81_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 94 || a3 >= 90 ? 4 :
-(a0 >= 64 || a1 >= 80 ? 2 :
-(a0 >= 34 || a1 >= 50 || a2 >= 11 || a3 >= 56 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,94,90,64,80,34,50,11,56);
 fn om_gov_governance_milestone_332_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 90 || a3 >= 85 ? 4 :
-(a0 >= 60 || a1 >= 75 ? 2 :
-(a0 >= 30 || a1 >= 45 || a2 >= 10 || a3 >= 35 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,90,85,60,75,30,45,10,35);
 fn om_gov_tls_ech_config_v82_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 92 || a3 >= 88 ? 4 :
-(a0 >= 62 || a1 >= 78 ? 2 :
-(a0 >= 32 || a1 >= 50 || a2 >= 10 || a3 >= 38 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,92,88,62,78,32,50,10,38);
 fn om_gov_bgp_path_sec_v82_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 88 || a3 >= 82 ? 4 :
-(a0 >= 54 || a1 >= 72 ? 2 :
-(a0 >= 28 || a1 >= 46 || a2 >= 9 || a3 >= 36 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,88,82,54,72,28,46,9,36);
 fn om_gov_delta_vacuum_cap_v82_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 95 || a3 >= 91 ? 4 :
-(a0 >= 65 || a1 >= 81 ? 2 :
-(a0 >= 35 || a1 >= 51 || a2 >= 11 || a3 >= 57 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,95,91,65,81,35,51,11,57);
 fn om_gov_governance_milestone_336_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 90 || a3 >= 85 ? 4 :
-(a0 >= 60 || a1 >= 75 ? 2 :
-(a0 >= 30 || a1 >= 45 || a2 >= 10 || a3 >= 35 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,90,85,60,75,30,45,10,35);
 fn om_gov_tls_pqc_hybrid_v83_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 93 || a3 >= 89 ? 4 :
-(a0 >= 63 || a1 >= 79 ? 2 :
-(a0 >= 33 || a1 >= 51 || a2 >= 11 || a3 >= 39 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,93,89,63,79,33,51,11,39);
 fn om_gov_bgp_aspa_verify_v83_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 89 || a3 >= 83 ? 4 :
-(a0 >= 55 || a1 >= 73 ? 2 :
-(a0 >= 29 || a1 >= 47 || a2 >= 10 || a3 >= 37 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,89,83,55,73,29,47,10,37);
 fn om_gov_hudi_cleaner_cap_v83_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 96 || a3 >= 92 ? 4 :
-(a0 >= 66 || a1 >= 82 ? 2 :
-(a0 >= 36 || a1 >= 52 || a2 >= 12 || a3 >= 58 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,96,92,66,82,36,52,12,58);
 fn om_gov_governance_milestone_340_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 90 || a3 >= 85 ? 4 :
-(a0 >= 60 || a1 >= 75 ? 2 :
-(a0 >= 30 || a1 >= 45 || a2 >= 10 || a3 >= 35 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,90,85,60,75,30,45,10,35);
 fn om_gov_tls_mtls_pin_v84_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 94 || a3 >= 90 ? 4 :
-(a0 >= 64 || a1 >= 80 ? 2 :
-(a0 >= 34 || a1 >= 52 || a2 >= 11 || a3 >= 40 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,94,90,64,80,34,52,11,40);
 fn om_gov_bgp_rpki_ttl_v84_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 90 || a3 >= 84 ? 4 :
-(a0 >= 56 || a1 >= 74 ? 2 :
-(a0 >= 30 || a1 >= 48 || a2 >= 10 || a3 >= 38 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,90,84,56,74,30,48,10,38);
 fn om_gov_paimon_comp_cap_v84_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 96 || a3 >= 92 ? 4 :
-(a0 >= 67 || a1 >= 83 ? 2 :
-(a0 >= 37 || a1 >= 53 || a2 >= 12 || a3 >= 59 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,96,92,67,83,37,53,12,59);
 fn om_gov_governance_milestone_344_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 90 || a3 >= 85 ? 4 :
-(a0 >= 60 || a1 >= 75 ? 2 :
-(a0 >= 30 || a1 >= 45 || a2 >= 10 || a3 >= 35 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,90,85,60,75,30,45,10,35);
 fn om_gov_tls_ocsp_must_v85_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 95 || a3 >= 91 ? 4 :
-(a0 >= 65 || a1 >= 81 ? 2 :
-(a0 >= 35 || a1 >= 53 || a2 >= 11 || a3 >= 41 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,95,91,65,81,35,53,11,41);
 fn om_gov_bgp_route_leak_v85_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 91 || a3 >= 85 ? 4 :
-(a0 >= 57 || a1 >= 75 ? 2 :
-(a0 >= 31 || a1 >= 49 || a2 >= 10 || a3 >= 39 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,91,85,57,75,31,49,10,39);
 fn om_gov_lance_comp_cap_v85_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 97 || a3 >= 93 ? 4 :
-(a0 >= 68 || a1 >= 84 ? 2 :
-(a0 >= 38 || a1 >= 54 || a2 >= 12 || a3 >= 60 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,97,93,68,84,38,54,12,60);
 fn om_gov_governance_milestone_348_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 90 || a3 >= 85 ? 4 :
-(a0 >= 60 || a1 >= 75 ? 2 :
-(a0 >= 30 || a1 >= 45 || a2 >= 10 || a3 >= 35 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,90,85,60,75,30,45,10,35);
 fn om_gov_tls_ct_scts_v86_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 95 || a3 >= 91 ? 4 :
-(a0 >= 65 || a1 >= 81 ? 2 :
-(a0 >= 35 || a1 >= 53 || a2 >= 11 || a3 >= 41 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,95,91,65,81,35,53,11,41);
 fn om_gov_bgp_graceful_v86_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 91 || a3 >= 85 ? 4 :
-(a0 >= 57 || a1 >= 75 ? 2 :
-(a0 >= 31 || a1 >= 49 || a2 >= 10 || a3 >= 39 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,91,85,57,75,31,49,10,39);
 fn om_gov_vortex_comp_cap_v86_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 97 || a3 >= 93 ? 4 :
-(a0 >= 68 || a1 >= 84 ? 2 :
-(a0 >= 38 || a1 >= 54 || a2 >= 12 || a3 >= 60 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,97,93,68,84,38,54,12,60);
 fn om_gov_governance_milestone_352_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 90 || a3 >= 85 ? 4 :
-(a0 >= 60 || a1 >= 75 ? 2 :
-(a0 >= 30 || a1 >= 45 || a2 >= 10 || a3 >= 35 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,90,85,60,75,30,45,10,35);
 fn om_gov_tls_alps_strict_v87_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 95 || a3 >= 91 ? 4 :
-(a0 >= 65 || a1 >= 81 ? 2 :
-(a0 >= 35 || a1 >= 53 || a2 >= 11 || a3 >= 41 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,95,91,65,81,35,53,11,41);
 fn om_gov_bgp_flowspec_v87_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 91 || a3 >= 85 ? 4 :
-(a0 >= 57 || a1 >= 75 ? 2 :
-(a0 >= 31 || a1 >= 49 || a2 >= 10 || a3 >= 39 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,91,85,57,75,31,49,10,39);
 fn om_gov_parquet_zstd_cap_v87_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 97 || a3 >= 93 ? 4 :
-(a0 >= 68 || a1 >= 84 ? 2 :
-(a0 >= 38 || a1 >= 54 || a2 >= 12 || a3 >= 60 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,97,93,68,84,38,54,12,60);
 fn om_gov_governance_milestone_356_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 90 || a3 >= 85 ? 4 :
-(a0 >= 60 || a1 >= 75 ? 2 :
-(a0 >= 30 || a1 >= 45 || a2 >= 10 || a3 >= 35 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,90,85,60,75,30,45,10,35);
 fn om_gov_tls_resump_psk_v88_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 95 || a3 >= 91 ? 4 :
-(a0 >= 65 || a1 >= 81 ? 2 :
-(a0 >= 35 || a1 >= 53 || a2 >= 11 || a3 >= 41 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,95,91,65,81,35,53,11,41);
 fn om_gov_bgp_bmp_strict_v88_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 91 || a3 >= 85 ? 4 :
-(a0 >= 57 || a1 >= 75 ? 2 :
-(a0 >= 31 || a1 >= 49 || a2 >= 10 || a3 >= 39 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,91,85,57,75,31,49,10,39);
 fn om_gov_arrow_flight_cap_v88_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 97 || a3 >= 93 ? 4 :
-(a0 >= 68 || a1 >= 84 ? 2 :
-(a0 >= 38 || a1 >= 54 || a2 >= 12 || a3 >= 60 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,97,93,68,84,38,54,12,60);
 fn om_gov_governance_milestone_360_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 90 || a3 >= 85 ? 4 :
-(a0 >= 60 || a1 >= 75 ? 2 :
-(a0 >= 30 || a1 >= 45 || a2 >= 10 || a3 >= 35 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,90,85,60,75,30,45,10,35);
 fn om_gov_tls_ech_strict_v89_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 95 || a3 >= 91 ? 4 :
-(a0 >= 65 || a1 >= 81 ? 2 :
-(a0 >= 35 || a1 >= 53 || a2 >= 11 || a3 >= 41 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,95,91,65,81,35,53,11,41);
 fn om_gov_bgp_origin_strict_v89_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 91 || a3 >= 85 ? 4 :
-(a0 >= 57 || a1 >= 75 ? 2 :
-(a0 >= 31 || a1 >= 49 || a2 >= 10 || a3 >= 39 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,91,85,57,75,31,49,10,39);
 fn om_gov_iceberg_rest_cap_v89_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 97 || a3 >= 93 ? 4 :
-(a0 >= 68 || a1 >= 84 ? 2 :
-(a0 >= 38 || a1 >= 54 || a2 >= 12 || a3 >= 60 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,97,93,68,84,38,54,12,60);
 fn om_gov_governance_milestone_364_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 90 || a3 >= 85 ? 4 :
-(a0 >= 60 || a1 >= 75 ? 2 :
-(a0 >= 30 || a1 >= 45 || a2 >= 10 || a3 >= 35 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,90,85,60,75,30,45,10,35);
 fn om_gov_tls_pqc_mlkem_v90_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 95 || a3 >= 91 ? 4 :
-(a0 >= 65 || a1 >= 81 ? 2 :
-(a0 >= 35 || a1 >= 53 || a2 >= 11 || a3 >= 41 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,95,91,65,81,35,53,11,41);
 fn om_gov_bgp_rpki_v90_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 91 || a3 >= 85 ? 4 :
-(a0 >= 57 || a1 >= 75 ? 2 :
-(a0 >= 31 || a1 >= 49 || a2 >= 10 || a3 >= 39 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,91,85,57,75,31,49,10,39);
 fn om_gov_delta_cdf_cap_v90_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 97 || a3 >= 93 ? 4 :
-(a0 >= 68 || a1 >= 84 ? 2 :
-(a0 >= 38 || a1 >= 54 || a2 >= 12 || a3 >= 60 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,97,93,68,84,38,54,12,60);
 fn om_gov_governance_milestone_368_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 90 || a3 >= 85 ? 4 :
-(a0 >= 60 || a1 >= 75 ? 2 :
-(a0 >= 30 || a1 >= 45 || a2 >= 10 || a3 >= 35 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,90,85,60,75,30,45,10,35);
 fn om_gov_tls_spiffe_svid_v91_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 95 || a3 >= 91 ? 4 :
-(a0 >= 65 || a1 >= 81 ? 2 :
-(a0 >= 35 || a1 >= 53 || a2 >= 11 || a3 >= 41 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,95,91,65,81,35,53,11,41);
 fn om_gov_bgp_flowspec_v91_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 91 || a3 >= 85 ? 4 :
-(a0 >= 57 || a1 >= 75 ? 2 :
-(a0 >= 31 || a1 >= 49 || a2 >= 10 || a3 >= 39 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,91,85,57,75,31,49,10,39);
 fn om_gov_duckdb_parquet_v91_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 97 || a3 >= 93 ? 4 :
-(a0 >= 68 || a1 >= 84 ? 2 :
-(a0 >= 38 || a1 >= 54 || a2 >= 12 || a3 >= 60 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,97,93,68,84,38,54,12,60);
 fn om_gov_governance_milestone_372_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 90 || a3 >= 85 ? 4 :
-(a0 >= 60 || a1 >= 75 ? 2 :
-(a0 >= 30 || a1 >= 45 || a2 >= 10 || a3 >= 35 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,90,85,60,75,30,45,10,35);
 fn om_gov_tls_mtls_crl_v92_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 95 || a3 >= 91 ? 4 :
-(a0 >= 65 || a1 >= 81 ? 2 :
-(a0 >= 35 || a1 >= 53 || a2 >= 11 || a3 >= 41 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,95,91,65,81,35,53,11,41);
 fn om_gov_bgp_rtc_strict_v92_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 91 || a3 >= 85 ? 4 :
-(a0 >= 57 || a1 >= 75 ? 2 :
-(a0 >= 31 || a1 >= 49 || a2 >= 10 || a3 >= 39 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,91,85,57,75,31,49,10,39);
 fn om_gov_clickhouse_cap_v92_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 97 || a3 >= 93 ? 4 :
-(a0 >= 68 || a1 >= 84 ? 2 :
-(a0 >= 38 || a1 >= 54 || a2 >= 12 || a3 >= 60 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,97,93,68,84,38,54,12,60);
 fn om_gov_governance_milestone_376_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 90 || a3 >= 85 ? 4 :
-(a0 >= 60 || a1 >= 75 ? 2 :
-(a0 >= 30 || a1 >= 45 || a2 >= 10 || a3 >= 35 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,90,85,60,75,30,45,10,35);
 fn om_gov_tls_ocsp_staple_v93_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 95 || a3 >= 91 ? 4 :
-(a0 >= 65 || a1 >= 81 ? 2 :
-(a0 >= 35 || a1 >= 53 || a2 >= 11 || a3 >= 41 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,95,91,65,81,35,53,11,41);
 fn om_gov_bgp_evpn_strict_v93_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 91 || a3 >= 85 ? 4 :
-(a0 >= 57 || a1 >= 75 ? 2 :
-(a0 >= 31 || a1 >= 49 || a2 >= 10 || a3 >= 39 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,91,85,57,75,31,49,10,39);
 fn om_gov_trino_spill_cap_v93_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 97 || a3 >= 93 ? 4 :
-(a0 >= 68 || a1 >= 84 ? 2 :
-(a0 >= 38 || a1 >= 54 || a2 >= 12 || a3 >= 60 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,97,93,68,84,38,54,12,60);
 fn om_gov_governance_milestone_380_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 90 || a3 >= 85 ? 4 :
-(a0 >= 60 || a1 >= 75 ? 2 :
-(a0 >= 30 || a1 >= 45 || a2 >= 10 || a3 >= 35 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,90,85,60,75,30,45,10,35);
 fn om_gov_tls_dane_tlsa_v94_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 95 || a3 >= 91 ? 4 :
-(a0 >= 65 || a1 >= 81 ? 2 :
-(a0 >= 35 || a1 >= 53 || a2 >= 11 || a3 >= 41 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,95,91,65,81,35,53,11,41);
 fn om_gov_bgp_ls_strict_v94_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 91 || a3 >= 85 ? 4 :
-(a0 >= 57 || a1 >= 75 ? 2 :
-(a0 >= 31 || a1 >= 49 || a2 >= 10 || a3 >= 39 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,91,85,57,75,31,49,10,39);
 fn om_gov_spark_shuffle_cap_v94_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 97 || a3 >= 93 ? 4 :
-(a0 >= 68 || a1 >= 84 ? 2 :
-(a0 >= 38 || a1 >= 54 || a2 >= 12 || a3 >= 60 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,97,93,68,84,38,54,12,60);
 fn om_gov_governance_milestone_384_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 90 || a3 >= 85 ? 4 :
-(a0 >= 60 || a1 >= 75 ? 2 :
-(a0 >= 30 || a1 >= 45 || a2 >= 10 || a3 >= 35 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,90,85,60,75,30,45,10,35);
 fn om_gov_tls_ech_config_v95_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 95 || a3 >= 91 ? 4 :
-(a0 >= 65 || a1 >= 81 ? 2 :
-(a0 >= 35 || a1 >= 53 || a2 >= 11 || a3 >= 41 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,95,91,65,81,35,53,11,41);
 fn om_gov_bgp_srv6_strict_v95_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 91 || a3 >= 85 ? 4 :
-(a0 >= 57 || a1 >= 75 ? 2 :
-(a0 >= 31 || a1 >= 49 || a2 >= 10 || a3 >= 39 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,91,85,57,75,31,49,10,39);
 fn om_gov_flink_ckpt_cap_v95_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 97 || a3 >= 93 ? 4 :
-(a0 >= 68 || a1 >= 84 ? 2 :
-(a0 >= 38 || a1 >= 54 || a2 >= 12 || a3 >= 60 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,97,93,68,84,38,54,12,60);
 fn om_gov_governance_milestone_388_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-(a0 < 0 || a0 > 120 || a1 < 0 || a1 > 100 || a2 < 0 || a2 > 30 || a3 < 0 || a3 > 100 || om_is_bool(a4) == 0 || om_is_bool(a5) == 0) ? -1 :
-(a5 == 1 || a0 >= 90 || a3 >= 85 ? 4 :
-(a0 >= 60 || a1 >= 75 ? 2 :
-(a0 >= 30 || a1 >= 45 || a2 >= 10 || a3 >= 35 || a4 == 0 ? 1 : 0)));
+om_gov_eval(a0,a1,a2,a3,a4,a5,90,85,60,75,30,45,10,35);
+fn om_gov_tls_mtls_pin_v96_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
+om_gov_eval(a0,a1,a2,a3,a4,a5,95,91,65,81,35,53,11,41);
+fn om_gov_bgp_rtc_full_v96_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
+om_gov_eval(a0,a1,a2,a3,a4,a5,91,85,57,75,31,49,10,39);
+fn om_gov_kafka_tier_cap_v96_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
+om_gov_eval(a0,a1,a2,a3,a4,a5,97,93,68,84,38,54,12,60);
+fn om_gov_governance_milestone_392_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
+om_gov_eval(a0,a1,a2,a3,a4,a5,90,85,60,75,30,45,10,35);
+fn om_gov_tls_ticket_rot_v97_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
+om_gov_eval(a0,a1,a2,a3,a4,a5,95,91,65,81,35,53,11,41);
+fn om_gov_bgp_evpn_strict_v97_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
+om_gov_eval(a0,a1,a2,a3,a4,a5,91,85,57,75,31,49,10,39);
+fn om_gov_pulsar_backlog_cap_v97_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
+om_gov_eval(a0,a1,a2,a3,a4,a5,97,93,68,84,38,54,12,60);
+fn om_gov_governance_milestone_396_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
+om_gov_eval(a0,a1,a2,a3,a4,a5,90,85,60,75,30,45,10,35);
+fn om_gov_tls_pqc_hybrid_v98_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
+om_gov_eval(a0,a1,a2,a3,a4,a5,95,91,65,81,35,53,11,41);
+fn om_gov_bgp_rpki_rov_v98_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
+om_gov_eval(a0,a1,a2,a3,a4,a5,91,85,57,75,31,49,10,39);
+fn om_gov_iceberg_comp_cap_v98_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
+om_gov_eval(a0,a1,a2,a3,a4,a5,97,93,68,84,38,54,12,60);
+fn om_gov_governance_milestone_400_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
+om_gov_eval(a0,a1,a2,a3,a4,a5,90,85,60,75,30,45,10,35);
+fn om_gov_tls_spiffe_fed_v100_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
+om_gov_eval(a0,a1,a2,a3,a4,a5,95,91,65,81,35,53,11,41);
+fn om_gov_bgp_flowspec_v2_v100_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
+om_gov_eval(a0,a1,a2,a3,a4,a5,91,85,57,75,31,49,10,39);
+fn om_gov_clickhouse_tier_v100_guard(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
+om_gov_eval(a0,a1,a2,a3,a4,a5,97,93,68,84,38,54,12,60);
+fn om_gov_governance_milestone_404_gate(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
+om_gov_eval(a0,a1,a2,a3,a4,a5,90,85,60,75,30,45,10,35);
 fn om_gov_dispatch_v6(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
 dom_eff == 1 ? om_gov_role_auth(a0, a1, a2, a3, a4, a5) :
 (dom_eff == 2 ? om_gov_host_placement(a0, a1, a2, a3, a4, a5) :
@@ -2991,7 +2574,7 @@ dom_eff == 105 ? om_gov_audit_ledger_anchor(a0, a1, a2, a3, a4, a5) :
 (dom_eff == 127 ? om_gov_event_bus_schema_compat_gate(a0, a1, a2, a3, a4, a5) :
 (dom_eff == 128 ? om_gov_governance_milestone_128_gate(a0, a1, a2, a3, a4, a5) :
 om_gov_dispatch_v24(dom_eff, a0, a1, a2, a3, a4, a5))))))))))))))))))))))));
-fn om_gov_dispatch_v31_95(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
+fn om_gov_dispatch_v31_62(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
 dom_eff == 129 ? om_gov_slo_burn_rate_alert_gate(a0, a1, a2, a3, a4, a5) :
 (dom_eff == 130 ? om_gov_cold_start_warmup_gate(a0, a1, a2, a3, a4, a5) :
 (dom_eff == 131 ? om_gov_rbac_abac_conflict_guard(a0, a1, a2, a3, a4, a5) :
@@ -3123,7 +2706,9 @@ dom_eff == 129 ? om_gov_slo_burn_rate_alert_gate(a0, a1, a2, a3, a4, a5) :
 (dom_eff == 257 ? om_gov_dnssec_nsec3_iter_guard(a0, a1, a2, a3, a4, a5) :
 (dom_eff == 258 ? om_gov_saml_assertion_skew_gate(a0, a1, a2, a3, a4, a5) :
 (dom_eff == 259 ? om_gov_tidb_region_split_guard(a0, a1, a2, a3, a4, a5) :
-(dom_eff == 260 ? om_gov_governance_milestone_260_gate(a0, a1, a2, a3, a4, a5) :
+(dom_eff == 260 ? om_gov_governance_milestone_260_gate(a0, a1, a2, a3, a4, a5) : om_gov_dispatch_v25_30(dom_eff, a0, a1, a2, a3, a4, a5))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
+fn om_gov_dispatch_v31_100(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
+(dom_eff <= 260 ? om_gov_dispatch_v31_62(dom_eff, a0, a1, a2, a3, a4, a5) :
 (dom_eff == 261 ? om_gov_http3_qpack_table_guard(a0, a1, a2, a3, a4, a5) :
 (dom_eff == 262 ? om_gov_webauthn_uv_flag_gate(a0, a1, a2, a3, a4, a5) :
 (dom_eff == 263 ? om_gov_cassandra_hint_backlog_guard(a0, a1, a2, a3, a4, a5) :
@@ -3252,27 +2837,49 @@ dom_eff == 129 ? om_gov_slo_burn_rate_alert_gate(a0, a1, a2, a3, a4, a5) :
 (dom_eff == 386 ? om_gov_bgp_srv6_strict_v95_gate(a0, a1, a2, a3, a4, a5) :
 (dom_eff == 387 ? om_gov_flink_ckpt_cap_v95_guard(a0, a1, a2, a3, a4, a5) :
 (dom_eff == 388 ? om_gov_governance_milestone_388_gate(a0, a1, a2, a3, a4, a5) :
-om_gov_dispatch_v25_30(dom_eff, a0, a1, a2, a3, a4, a5))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
-fn om_gov_encode_v95(dom_eff:int, audit_mode:int, raw_code:int) -> int =
+(dom_eff == 389 ? om_gov_tls_mtls_pin_v96_guard(a0, a1, a2, a3, a4, a5) :
+(dom_eff == 390 ? om_gov_bgp_rtc_full_v96_gate(a0, a1, a2, a3, a4, a5) :
+(dom_eff == 391 ? om_gov_kafka_tier_cap_v96_guard(a0, a1, a2, a3, a4, a5) :
+(dom_eff == 392 ? om_gov_governance_milestone_392_gate(a0, a1, a2, a3, a4, a5) :
+(dom_eff == 393 ? om_gov_tls_ticket_rot_v97_guard(a0, a1, a2, a3, a4, a5) :
+(dom_eff == 394 ? om_gov_bgp_evpn_strict_v97_gate(a0, a1, a2, a3, a4, a5) :
+(dom_eff == 395 ? om_gov_pulsar_backlog_cap_v97_guard(a0, a1, a2, a3, a4, a5) :
+(dom_eff == 396 ? om_gov_governance_milestone_396_gate(a0, a1, a2, a3, a4, a5) :
+(dom_eff == 397 ? om_gov_tls_pqc_hybrid_v98_guard(a0, a1, a2, a3, a4, a5) :
+(dom_eff == 398 ? om_gov_bgp_rpki_rov_v98_gate(a0, a1, a2, a3, a4, a5) :
+(dom_eff == 399 ? om_gov_iceberg_comp_cap_v98_guard(a0, a1, a2, a3, a4, a5) :
+(dom_eff == 400 ? om_gov_governance_milestone_400_gate(a0, a1, a2, a3, a4, a5) :
+(dom_eff == 401 ? om_gov_tls_spiffe_fed_v100_guard(a0, a1, a2, a3, a4, a5) :
+(dom_eff == 402 ? om_gov_bgp_flowspec_v2_v100_gate(a0, a1, a2, a3, a4, a5) :
+(dom_eff == 403 ? om_gov_clickhouse_tier_v100_guard(a0, a1, a2, a3, a4, a5) :
+(dom_eff == 404 ? om_gov_governance_milestone_404_gate(a0, a1, a2, a3, a4, a5) :
+om_gov_dispatch_v25_30(dom_eff, a0, a1, a2, a3, a4, a5))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
+fn om_gov_encode_v100(dom_eff:int, audit_mode:int, raw_code:int) -> int =
 raw_code < 0 ? -1 :
 (audit_mode == 1 ? om_audit_seal(dom_eff, raw_code) : dom_eff * 100 + raw_code);
-fn om_gs_governance_v95(domain_id:int, global_emergency:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
+fn om_gs_governance_v100(domain_id:int, global_emergency:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
 om_is_bool(global_emergency) == 0 ? -1 :
 (domain_id >= 1 && domain_id <= 100 ?
 (global_emergency == 1 ? 9000 + domain_id :
-om_gov_encode_v95(domain_id, 0, om_gov_dispatch_v31_95(domain_id, a0, a1, a2, a3, a4, a5))) :
+om_gov_encode_v100(domain_id, 0, om_gov_dispatch_v31_100(domain_id, a0, a1, a2, a3, a4, a5))) :
 (domain_id >= 101 && domain_id <= 300 ?
 (global_emergency == 1 ? om_audit_emergency_seal(domain_id - 100) :
-om_gov_encode_v95(domain_id - 100, 1, om_gov_dispatch_v31_95(domain_id - 100, a0, a1, a2, a3, a4, a5))) :
+om_gov_encode_v100(domain_id - 100, 1, om_gov_dispatch_v31_100(domain_id - 100, a0, a1, a2, a3, a4, a5))) :
 (domain_id >= 301 && domain_id <= 500 ?
 (global_emergency == 1 ? 9000 + (domain_id - 200) :
-om_gov_encode_v95(domain_id - 200, 0, om_gov_dispatch_v31_95(domain_id - 200, a0, a1, a2, a3, a4, a5))) :
+om_gov_encode_v100(domain_id - 200, 0, om_gov_dispatch_v31_100(domain_id - 200, a0, a1, a2, a3, a4, a5))) :
 (domain_id >= 501 && domain_id <= 600 ?
 (global_emergency == 1 ? om_audit_emergency_seal(domain_id - 300) :
-om_gov_encode_v95(domain_id - 300, 1, om_gov_dispatch_v31_95(domain_id - 300, a0, a1, a2, a3, a4, a5))) :
-(domain_id >= 601 && domain_id <= 688 ?
+om_gov_encode_v100(domain_id - 300, 1, om_gov_dispatch_v31_100(domain_id - 300, a0, a1, a2, a3, a4, a5))) :
+(domain_id >= 601 && domain_id <= 700 ?
 (global_emergency == 1 ? 9000 + (domain_id - 300) :
-om_gov_encode_v95(domain_id - 300, 0, om_gov_dispatch_v31_95(domain_id - 300, a0, a1, a2, a3, a4, a5))) :
-(domain_id >= 701 && domain_id <= 788 ?
+om_gov_encode_v100(domain_id - 300, 0, om_gov_dispatch_v31_100(domain_id - 300, a0, a1, a2, a3, a4, a5))) :
+(domain_id >= 701 && domain_id <= 800 ?
 (global_emergency == 1 ? om_audit_emergency_seal(domain_id - 400) :
-om_gov_encode_v95(domain_id - 400, 1, om_gov_dispatch_v31_95(domain_id - 400, a0, a1, a2, a3, a4, a5))) : -1))))));
+om_gov_encode_v100(domain_id - 400, 1, om_gov_dispatch_v31_100(domain_id - 400, a0, a1, a2, a3, a4, a5))) :
+(domain_id >= 801 && domain_id <= 804 ?
+(global_emergency == 1 ? 9000 + (domain_id - 400) :
+om_gov_encode_v100(domain_id - 400, 0, om_gov_dispatch_v31_100(domain_id - 400, a0, a1, a2, a3, a4, a5))) :
+(domain_id >= 901 && domain_id <= 904 ?
+(global_emergency == 1 ? om_audit_emergency_seal(domain_id - 500) :
+om_gov_encode_v100(domain_id - 500, 1, om_gov_dispatch_v31_100(domain_id - 500, a0, a1, a2, a3, a4, a5))) : -1))))))));

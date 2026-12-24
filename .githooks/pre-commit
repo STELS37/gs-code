@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+[ "${GS_LAND_ACTIVE:-0}" = "1" ] && exit 0
+ROOT=$(git rev-parse --show-toplevel)
+CHANGED=$(git diff --cached --name-only -- selfhost-pure-gs apps/pure-gs || true)
+[ -n "$CHANGED" ] || exit 0
+sh "$ROOT/scripts/verify-pure-gs-revolution.sh"

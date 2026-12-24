@@ -1,44 +1,51 @@
 #!/bin/sh
-# Pure-GS Zero-Dependency Revolution Verifier
-# ZERO Python, ZERO Node.js, ZERO .js/.mjs/.py, ZERO libc, ZERO /tmp deps.
-# Uses ONLY selfhost-pure-gs/ static zero-libc ELF64 binaries + POSIX shell.
+# 100% Python-free, Node-free, zero-libc Pure-GS Direct-to-Main Verifier
+# Supports full-system certification and fast incremental single-app CAS checks (--app <name>).
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 PURE_DIR="$ROOT/selfhost-pure-gs"
-LAUNCHER="$PURE_DIR/bin/gs_launcher_p2.elf"
-GATE_SRC="$PURE_DIR/src/gs-system-gate.gs"
-GATE_ELF="$PURE_DIR/bin/gs_system_gate.elf"
+APPS_DIR="$ROOT/apps/pure-gs"
 GEN_DIR="$PURE_DIR/gen"
 SRC_DIR="$PURE_DIR/src"
-APPS_DIR="$ROOT/apps/pure-gs"
+LAUNCHER="$PURE_DIR/bin/gs_launcher_p2.elf"
+GATE_SRC="$SRC_DIR/gs-system-gate.gs"
+GATE_ELF="$PURE_DIR/bin/gs_system_gate.elf"
 CACHE_DIR="$ROOT/.gs-cache"
-USE_CAS=1
-[ "${1:-}" = "--no-cas" ] && USE_CAS=0
 
-TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/gs_pure_sh.XXXXXX")
+USE_CAS=1
+TARGET_APP=""
+PREV_S1_S5=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --no-cas) USE_CAS=0; shift ;;
+    --app) TARGET_APP="$2"; shift 2 ;;
+    --prev-s1-s5) PREV_S1_S5="$2"; shift 2 ;;
+    *) shift ;;
+  esac
+done
+
+TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/gs-verify.XXXXXX")
 trap 'rm -rf "$TMP_DIR"' EXIT
 
-# Helper: pack N signed 64-bit little-endian integers to stdout using pure POSIX printf
+# Pack signed/small i64 arguments as 8-byte little-endian binary without Python/Node
 pack_i64() {
-  for val in "$@"; do
-    awk -v v="$val" 'BEGIN {
-      if (v < 0) v = v + 18446744073709551616.0;
+  for v in "$@"; do
+    awk -v n="$v" 'BEGIN {
+      if (n < 0) n = n + 18446744073709551616
       for (i = 0; i < 8; i++) {
-        b = int(v % 256);
-        v = int((v - b) / 256);
-        printf "%c", b;
+        b = int(n % 256)
+        printf "%c", b
+        n = (n - b) / 256
       }
     }'
   done
 }
 
-# Helper: unpack first 8 bytes (little-endian unsigned/signed small i64) from stdin
 unpack_i64() {
   od -An -td8 -N8 | tr -d ' \n\t'
 }
 
-# Helper: check ELF64 LE and zero PT_DYNAMIC(2) / PT_INTERP(3) using od
 check_zero_libc_elf64() {
   f="$1"
   magic=$(od -An -tx1 -N6 "$f" | tr -d ' \n')
@@ -58,7 +65,6 @@ check_zero_libc_elf64() {
   done
 }
 
-# Helper: auto-detect scalar count from last top-level `fn <name>(...) -> int` (handles both multi-line & compacted single-line .gs)
 detect_scalars() {
   tr '\n' ' ' < "$1" | awk '{
     s = $0
@@ -75,11 +81,11 @@ detect_scalars() {
   }'
 }
 
-# 1. Verify ZERO .py / .js / .mjs / .cjs / .ts files in selfhost-pure-gs/ & apps/pure-gs/
+# 1. Zero .py / .js / .mjs / .cjs / .ts in selfhost-pure-gs/ & apps/pure-gs/
 FORBIDDEN=$(find "$PURE_DIR" "$APPS_DIR" -type f \( -name '*.py' -o -name '*.pyc' -o -name '*.js' -o -name '*.mjs' -o -name '*.cjs' -o -name '*.ts' \) | wc -l | tr -d ' ')
 echo "FORBIDDEN_PY_JS_COUNT=$FORBIDDEN"
 
-# 2. Verify zero-libc static ELF64 on launcher + S1..S5
+# 2. Zero-libc ELF64 verification on launcher + S1..S5
 check_zero_libc_elf64 "$LAUNCHER"
 LAUNCHER_SZ=$(wc -c < "$LAUNCHER" | tr -d ' ')
 S1_S5_TOTAL=0
@@ -94,11 +100,11 @@ for b in \
   S1_S5_TOTAL=$((S1_S5_TOTAL + sz))
 done
 TC_FP=$(sha256sum "$LAUNCHER" "$GEN_DIR"/*.elf "$GEN_DIR"/native-record-instruction-atlas.s32 | sha256sum | awk '{print $1}')
-echo "ZERO_LIBC_ELF64=PASS launcher=${LAUNCHER_SZ}B s1_s5_total=${S1_S5_TOTAL}B tc=$(printf '%.12s' "$TC_FP")"
+echo "ZERO_LIBC_ELF64=PASS launcher=B s1_s5_total=B tc=$(printf '%.12s' "$TC_FP")"
 
-# 3. Compile & verify pure-GS system gate itself (2x deterministic, zero-libc)
-env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$GATE_SRC" "$TMP_DIR/gate1.elf" --ordinal -1 --regions 0 --scalars 7 --bool-mask 0 --scalar-result
-env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$GATE_SRC" "$TMP_DIR/gate2.elf" --ordinal -1 --regions 0 --scalars 7 --bool-mask 0 --scalar-result
+# 3. Compile & verify 8-scalar pure-GS system gate (2x deterministic, zero-libc)
+env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$GATE_SRC" "$TMP_DIR/gate1.elf" --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result
+env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$GATE_SRC" "$TMP_DIR/gate2.elf" --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result
 H_G1=$(sha256sum "$TMP_DIR/gate1.elf" | awk '{print $1}')
 H_G2=$(sha256sum "$TMP_DIR/gate2.elf" | awk '{print $1}')
 [ "$H_G1" = "$H_G2" ] || { echo "ERR: gs-system-gate non-deterministic" >&2; exit 1; }
@@ -106,14 +112,14 @@ check_zero_libc_elf64 "$TMP_DIR/gate1.elf"
 cp -f "$TMP_DIR/gate1.elf" "$GATE_ELF"
 chmod 755 "$GATE_ELF"
 GATE_SZ=$(wc -c < "$GATE_ELF" | tr -d ' ')
-echo "PURE_GS_SYSTEM_GATE=PASS elf=${GATE_SZ}B det=true sha256=$(printf '%.16s' "$H_G1")"
+echo "PURE_GS_SYSTEM_GATE=PASS elf=B det=true sha256=$(printf '%.16s' "$H_G1")"
 
 # 4. 5/5 Self-hosting fixed-point (CAS-aware, parallel)
 SRC_FP=$(sha256sum "$SRC_DIR/source-inventory-builder.gs" "$SRC_DIR/source-inventory-resolver.gs" "$SRC_DIR/record-projector.gs" "$SRC_DIR/record-emitter.gs" "$SRC_DIR/record-elf-linker.gs" | sha256sum | awk '{print $1}')
-FP_MARK="$CACHE_DIR/sh_fixpoint_${TC_FP}_${SRC_FP}.ok"
+FP_MARK="$CACHE_DIR/sh_fixpoint__.ok"
 FP_MATCHES=5
 if [ "$USE_CAS" = "1" ] && [ -f "$FP_MARK" ]; then
-  echo "SELFHOST_FIXED_POINT=5/5_PASS cas=HIT total_s1_s5=${S1_S5_TOTAL}B"
+  echo "SELFHOST_FIXED_POINT=5/5_PASS cas=HIT total_s1_s5=B"
 else
   run_stage() {
     src="$1"; bin="$2"; shift 2
@@ -137,10 +143,10 @@ else
     mkdir -p "$CACHE_DIR"
     : > "$FP_MARK"
   fi
-  echo "SELFHOST_FIXED_POINT=5/5_PASS cas=MISS total_s1_s5=${S1_S5_TOTAL}B"
+  echo "SELFHOST_FIXED_POINT=5/5_PASS cas=MISS total_s1_s5=B"
 fi
 
-# 5. Zero-config parallel verification of ALL apps in apps/pure-gs/<app>/*.gs (Auto-ABI + CAS)
+# 5. Parallel verification of canonical apps/pure-gs/<app>/main.gs (or single --app)
 APPS_VERIFIED=0
 APPS_FAILED=0
 DET_OK=1
@@ -148,19 +154,26 @@ PIDS=""
 for app_dir in "$APPS_DIR"/*; do
   [ -d "$app_dir" ] || continue
   app_name=$(basename "$app_dir")
-  gs_file=$(ls "$app_dir"/*.gs 2>/dev/null | sort | tail -n 1 || true)
+  if [ -n "$TARGET_APP" ] && [ "$app_name" != "$TARGET_APP" ]; then
+    continue
+  fi
+  if [ -f "$app_dir/main.gs" ]; then
+    gs_file="$app_dir/main.gs"
+  else
+    gs_file=$(ls "$app_dir"/*.gs 2>/dev/null | sort | tail -n 1 || true)
+  fi
   [ -n "$gs_file" ] || continue
   (
     scalars=$(detect_scalars "$gs_file")
     src_h=$(sha256sum "$gs_file" | awk '{print $1}')
     cas_key=$(printf '%s|%s|%s' "$TC_FP" "$src_h" "$scalars" | sha256sum | awk '{print $1}')
-    cas_elf="$CACHE_DIR/sh_app_${cas_key}.elf"
+    cas_elf="$CACHE_DIR/sh_app_.elf"
     if [ "$USE_CAS" = "1" ] && [ -x "$cas_elf" ]; then
       elf="$cas_elf"
       cas_lbl="HIT"
     else
-      e1="$TMP_DIR/${app_name}_1.elf"
-      e2="$TMP_DIR/${app_name}_2.elf"
+      e1="$TMP_DIR/_1.elf"
+      e2="$TMP_DIR/_2.elf"
       (
         flock 8
         env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$gs_file" "$e1" --ordinal -1 --regions 0 --scalars "$scalars" --bool-mask 0 --scalar-result
@@ -181,7 +194,6 @@ for app_dir in "$APPS_DIR"/*; do
       fi
       cas_lbl="MISS"
     fi
-    # Runtime execution & 5x determinism check (zero Python!)
     zeros=""
     i=0
     while [ "$i" -lt "$scalars" ]; do zeros="$zeros 0"; i=$((i + 1)); done
@@ -196,7 +208,7 @@ for app_dir in "$APPS_DIR"/*; do
     done
     sz=$(wc -c < "$elf" | tr -d ' ')
     eh=$(sha256sum "$elf" | awk '{print $1}')
-    echo "APP_${app_name}=PASS abi=${scalars}q elf=${sz}B cas=${cas_lbl} det=true zero_out=${ref} sha256=$(printf '%.16s' "$eh")" > "$TMP_DIR/${app_name}.res"
+    echo "APP_=PASS abi=q elf=B cas= det=true zero_out= sha256=$(printf '%.16s' "$eh")" > "$TMP_DIR/.res"
   ) &
   PIDS="$PIDS $!"
   APPS_VERIFIED=$((APPS_VERIFIED + 1))
@@ -209,8 +221,8 @@ for pid in $PIDS; do
 done
 cat "$TMP_DIR"/*.res 2>/dev/null || true
 
-# 6. Final certification executed BY PURE-GS COMPILED ELF64 GATE (zero Python!)
-GATE_RC=$(pack_i64 "$FORBIDDEN" "$S1_S5_TOTAL" "$FP_MATCHES" 1 "$APPS_VERIFIED" "$APPS_FAILED" "$DET_OK" | env -i PATH="" "$GATE_ELF" | unpack_i64)
-echo "GS_SYSTEM_GATE_RESULT=$GATE_RC (apps=$APPS_VERIFIED failed=$APPS_FAILED forbidden_py_js=$FORBIDDEN)"
+# 6. Final certification executed BY PURE-GS 8-SCALAR COMPILED ELF64 GATE (zero Python!)
+GATE_RC=$(pack_i64 "$FORBIDDEN" "$S1_S5_TOTAL" "$PREV_S1_S5" "$FP_MATCHES" 1 "$APPS_VERIFIED" "$APPS_FAILED" "$DET_OK" | env -i PATH="" "$GATE_ELF" | unpack_i64)
+echo "GS_SYSTEM_GATE_RESULT=$GATE_RC (apps=$APPS_VERIFIED failed=$APPS_FAILED forbidden_py_js=$FORBIDDEN prev_s1_s5=$PREV_S1_S5 cur_s1_s5=$S1_S5_TOTAL)"
 [ "$GATE_RC" = "0" ] || exit 1
 echo "PURE_GS_ZERO_PYTHON_ZERO_NODE_VERIFY=PASS"
