@@ -3569,7 +3569,7 @@ fn gc99_v99_wrap(prev:int, lt:int, rt:int, ns:int, ext6_fl:int) -> int =
   (gc99_v99_attach_gate_skew_err(e6_ag_sk, lt, rt) == 1 ? 90388 :
     prev)));
 
-fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int) -> int =
+fn gc99_prev_core_v99(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int) -> int =
   let h1 = ext6_flags >= 576460752303423488 ? ext6_flags - 576460752303423488 : ext6_flags in
   let h2 = h1 >= 288230376151711744 ? h1 - 288230376151711744 : h1 in
   let h3 = h2 >= 144115188075855872 ? h2 - 144115188075855872 : h2 in
@@ -3577,3 +3577,32 @@ fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext
   let prev = gc98_prev_core_v98(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, h4) in
   ext6_flags < 72057594037927936 || (prev >= 90001 && prev <= 90384) ? prev :
   gc99_v99_wrap(prev, lt, rt, ns, ext6_flags);
+
+// GC-RELEASE-V100 (JUBILEE): ext6_flags bits 60..62 ONLY (codes 90389..90391; sign bits ext3/ext4/ext5/ext6 bit 63 STRICTLY untouched)
+//   bit 60 (1152921504606846976): ext6_jubilee_gate_denied (e6_jb_dn) -> 90389 (fail-closed)
+//   bit 61 (2305843009213693952): ext6_jubilee_gate_expired (e6_jb_ex) -> 90390 (fail-closed)
+//   bit 62 (4611686018427387904): gc100_v100_jubilee_gate_skew_err (e6_jb_sk) -> 90391 (abs(lt - rt) > 3774873600)
+
+fn gc100_v100_jubilee_gate_skew_err(e6_jb_sk:int, lt:int, rt:int) -> int
+  ensures result >= 0 && result <= 1
+  = let diff = lt >= rt ? lt - rt : rt - lt in
+    e6_jb_sk == 1 && diff > 3774873600 ? 1 : 0;
+
+fn gc100_v100_wrap(prev:int, lt:int, rt:int, ext6_fl:int) -> int =
+  let e6_jb_sk = ext6_fl >= 4611686018427387904 ? 1 : 0 in
+  let h1 = e6_jb_sk == 1 ? ext6_fl - 4611686018427387904 : ext6_fl in
+  let e6_jb_ex = h1 >= 2305843009213693952 ? 1 : 0 in
+  let h2 = e6_jb_ex == 1 ? h1 - 2305843009213693952 : h1 in
+  let e6_jb_dn = h2 >= 1152921504606846976 ? 1 : 0 in
+  e6_jb_dn == 1 ? 90389 :
+  (e6_jb_ex == 1 ? 90390 :
+  (gc100_v100_jubilee_gate_skew_err(e6_jb_sk, lt, rt) == 1 ? 90391 :
+    prev));
+
+fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int) -> int =
+  let h1 = ext6_flags >= 4611686018427387904 ? ext6_flags - 4611686018427387904 : ext6_flags in
+  let h2 = h1 >= 2305843009213693952 ? h1 - 2305843009213693952 : h1 in
+  let h3 = h2 >= 1152921504606846976 ? h2 - 1152921504606846976 : h2 in
+  let prev = gc99_prev_core_v99(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, h3) in
+  ext6_flags < 1152921504606846976 || (prev >= 90001 && prev <= 90388) ? prev :
+  gc100_v100_wrap(prev, lt, rt, ext6_flags);
