@@ -1,7 +1,10 @@
 #!/bin/sh
-# Pure-GS Zero-Dependency App Runner (0 Python, 0 Node, 0 awk, 0 libc, 0 /tmp scratch)
+# Pure-GS Zero-Dependency Universal App Runner & Benchmark CLI v2
+# (0 Python, 0 Node, 0 awk, 0 libc, 0 /tmp scratch, 1-fork ELF64 guard)
 # Usage:
 #   sh scripts/gs-run.sh --list
+#   sh scripts/gs-run.sh --smoke
+#   sh scripts/gs-run.sh --bench [iterations]
 #   sh scripts/gs-run.sh <app> [i64_arg1 i64_arg2 ...]
 set -eu
 
@@ -27,22 +30,49 @@ sha256_stdin() {
   printf '%s\n' "$1"
 }
 
+pack_i64() {
+  for v in "$@"; do
+    n="$v"
+    if [ "$n" -lt 0 ]; then
+      b0=$(( (n + 256) & 255 ))
+      printf "\\$(printf '%03o' "$b0")\\377\\377\\377\\377\\377\\377\\377"
+    else
+      b0=$(( n & 255 )); n=$(( n >> 8 ))
+      b1=$(( n & 255 )); n=$(( n >> 8 ))
+      b2=$(( n & 255 )); n=$(( n >> 8 ))
+      b3=$(( n & 255 )); n=$(( n >> 8 ))
+      b4=$(( n & 255 )); n=$(( n >> 8 ))
+      b5=$(( n & 255 )); n=$(( n >> 8 ))
+      b6=$(( n & 255 )); n=$(( n >> 8 ))
+      b7=$(( n & 255 ))
+      printf "\\$(printf '%03o' "$b0")\\$(printf '%03o' "$b1")\\$(printf '%03o' "$b2")\\$(printf '%03o' "$b3")\\$(printf '%03o' "$b4")\\$(printf '%03o' "$b5")\\$(printf '%03o' "$b6")\\$(printf '%03o' "$b7")"
+    fi
+  done
+}
+
+unpack_i64() {
+  od -An -td8 -N8 | tr -d ' \n\t'
+}
+
 check_zero_libc_elf64() {
   [ -f "$1" ] && [ -x "$GUARD_ELF" ] || return 1
+  set -- $(od -An -v -tu2 -N236 "$1" 2>/dev/null)
+  [ $# -ge 118 ] || return 1
   hdr="$TMP_DIR/hdr_$$.bin"
-  (dd if="$1" bs=4 count=1 2>/dev/null; printf '\0\0\0\0'; \
-   dd if="$1" bs=1 skip=4 count=3 2>/dev/null; printf '\0\0\0\0\0'; \
-   dd if="$1" bs=4 skip=4 count=1 2>/dev/null; printf '\0\0\0\0'; \
-   dd if="$1" bs=4 skip=5 count=1 2>/dev/null; printf '\0\0\0\0'; \
-   dd if="$1" bs=4 skip=6 count=1 2>/dev/null; printf '\0\0\0\0'; \
-   dd if="$1" bs=4 skip=8 count=1 2>/dev/null; printf '\0\0\0\0'; \
-   dd if="$1" bs=4 skip=13 count=1 2>/dev/null; printf '\0\0\0\0'; \
-   dd if="$1" bs=2 skip=28 count=1 2>/dev/null; printf '\0\0\0\0\0\0'; \
-   dd if="$1" bs=4 skip=16 count=1 2>/dev/null; printf '\0\0\0\0'; \
-   dd if="$1" bs=4 skip=30 count=1 2>/dev/null; printf '\0\0\0\0'; \
-   dd if="$1" bs=4 skip=44 count=1 2>/dev/null; printf '\0\0\0\0'; \
-   dd if="$1" bs=4 skip=58 count=1 2>/dev/null; printf '\0\0\0\0') > "$hdr"
-  g_rc=$(env -i PATH="" "$GUARD_ELF" < "$hdr" | od -An -td8 -N8 | tr -d ' \n\t')
+  pack_i64 \
+    "$(( $1 + ($2 << 16) ))" \
+    "$(( $3 + (($4 & 255) << 16) ))" \
+    "$(( ${9} + (${10} << 16) ))" \
+    "$(( ${11} + (${12} << 16) ))" \
+    "$(( ${13} + (${14} << 16) ))" \
+    "$(( ${17} + (${18} << 16) ))" \
+    "$(( ${27} + (${28} << 16) ))" \
+    "${29}" \
+    "$(( ${33} + (${34} << 16) ))" \
+    "$(( ${61} + (${62} << 16) ))" \
+    "$(( ${89} + (${90} << 16) ))" \
+    "$(( ${117} + (${118} << 16) ))" > "$hdr"
+  g_rc=$(env -i PATH="" "$GUARD_ELF" < "$hdr" | unpack_i64)
   rm -f "$hdr"
   [ "$g_rc" = "0" ] && return 0 || return 1
 }
@@ -67,28 +97,32 @@ detect_scalars() {
   printf '%s\n' "$n"
 }
 
-pack_i64() {
-  for v in "$@"; do
-    n="$v"
-    if [ "$n" -lt 0 ]; then
-      b0=$(( (n + 256) & 255 ))
-      printf "\\$(printf '%03o' "$b0")\\377\\377\\377\\377\\377\\377\\377"
-    else
-      b0=$(( n & 255 )); n=$(( n >> 8 ))
-      b1=$(( n & 255 )); n=$(( n >> 8 ))
-      b2=$(( n & 255 )); n=$(( n >> 8 ))
-      b3=$(( n & 255 )); n=$(( n >> 8 ))
-      b4=$(( n & 255 )); n=$(( n >> 8 ))
-      b5=$(( n & 255 )); n=$(( n >> 8 ))
-      b6=$(( n & 255 )); n=$(( n >> 8 ))
-      b7=$(( n & 255 ))
-      printf "\\$(printf '%03o' "$b0")\\$(printf '%03o' "$b1")\\$(printf '%03o' "$b2")\\$(printf '%03o' "$b3")\\$(printf '%03o' "$b4")\\$(printf '%03o' "$b5")\\$(printf '%03o' "$b6")\\$(printf '%03o' "$b7")"
-    fi
-  done
+resolve_app_elf() {
+  gs_src="$1"
+  snap="$TMP_DIR/snap_$$.gs"
+  cp -f "$gs_src" "$snap"
+  src_h=$(sha256_file "$snap")
+  abi_cache="$CACHE_DIR/sh_abi_$src_h.txt"
+  if [ -f "$abi_cache" ]; then
+    RES_SCALARS=$(cat "$abi_cache")
+  else
+    RES_SCALARS=$(detect_scalars "$snap")
+    printf '%s\n' "$RES_SCALARS" > "$abi_cache.tmp.$$" && mv -f "$abi_cache.tmp.$$" "$abi_cache"
+  fi
+  cas_key=$(printf '%s|%s|%s' "$TC_FP" "$src_h" "$RES_SCALARS" | sha256_stdin)
+  RES_ELF="$CACHE_DIR/sh_app_$cas_key.elf"
+  if [ ! -x "$RES_ELF" ] || ! check_zero_libc_elf64 "$RES_ELF"; then
+    rm -f "$RES_ELF"
+    env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$snap" "$RES_ELF.tmp.$$" --ordinal -1 --regions 0 --scalars "$RES_SCALARS" --bool-mask 0 --scalar-result
+    check_zero_libc_elf64 "$RES_ELF.tmp.$$" || { rm -f "$RES_ELF.tmp.$$"; echo "ERR: invalid ELF64" >&2; return 1; }
+    chmod 755 "$RES_ELF.tmp.$$"
+    mv -f "$RES_ELF.tmp.$$" "$RES_ELF"
+  fi
+  rm -f "$snap"
 }
 
 if [ $# -lt 1 ]; then
-  echo "Usage: $0 --list | $0 <app> [i64_args...]" >&2
+  echo "Usage: $0 --list | --smoke | --bench [N] | <app> [i64_args...]" >&2
   exit 2
 fi
 
@@ -117,40 +151,78 @@ if [ "$1" = "--list" ]; then
   exit 0
 fi
 
+if [ "$1" = "--smoke" ]; then
+  PIDS=""
+  FAILS=0
+  for d in "$APPS_DIR"/*; do
+    [ -f "$d/main.gs" ] || continue
+    app=$(basename "$d")
+    (
+      resolve_app_elf "$d/main.gs"
+      z_in="$TMP_DIR/smoke_z_$app.in"
+      dd if=/dev/zero bs=8 count="$RES_SCALARS" of="$z_in" 2>/dev/null
+      z1=$(env -i PATH="" "$RES_ELF" < "$z_in" | unpack_i64)
+      z2=$(env -i PATH="" "$RES_ELF" < "$z_in" | unpack_i64)
+      [ -n "$z1" ] && [ "$z1" = "$z2" ] || exit 1
+      nz_args=""; i=1
+      while [ "$i" -le "$RES_SCALARS" ]; do nz_args="$nz_args $i"; i=$((i + 1)); done
+      nz_in="$TMP_DIR/smoke_nz_$app.in"
+      # shellcheck disable=SC2086
+      pack_i64 $nz_args > "$nz_in"
+      n1=$(env -i PATH="" "$RES_ELF" < "$nz_in" | unpack_i64)
+      n2=$(env -i PATH="" "$RES_ELF" < "$nz_in" | unpack_i64)
+      [ -n "$n1" ] && [ "$n1" = "$n2" ] || exit 1
+      printf 'SMOKE_%s=PASS abi=%sq zero=%s nz=%s\n' "$app" "$RES_SCALARS" "$z1" "$n1" > "$TMP_DIR/smoke_$app.out"
+    ) &
+    PIDS="$PIDS $!"
+  done
+  for p in $PIDS; do
+    wait "$p" || FAILS=$((FAILS + 1))
+  done
+  for o in "$TMP_DIR"/smoke_*.out; do [ -f "$o" ] && cat "$o"; done
+  [ "$FAILS" = "0" ] || { echo "GS_RUN_SMOKE=FAIL ($FAILS)" >&2; exit 1; }
+  echo "GS_RUN_SMOKE=PASS"
+  exit 0
+fi
+
+if [ "$1" = "--bench" ]; then
+  ITERS="${2:-50}"
+  for d in "$APPS_DIR"/*; do
+    [ -f "$d/main.gs" ] || continue
+    app=$(basename "$d")
+    resolve_app_elf "$d/main.gs"
+    z_in="$TMP_DIR/bench_$app.in"
+    dd if=/dev/zero bs=8 count="$RES_SCALARS" of="$z_in" 2>/dev/null
+    t0=$(date +%s%3N)
+    i=0
+    while [ "$i" -lt "$ITERS" ]; do
+      env -i PATH="" "$RES_ELF" < "$z_in" >/dev/null
+      i=$((i + 1))
+    done
+    t1=$(date +%s%3N)
+    dt=$((t1 - t0))
+    [ "$dt" -le 0 ] && dt=1
+    ops=$(( (ITERS * 1000) / dt ))
+    printf 'BENCH_%s\titers=%s\twall=%sms\tops_per_sec=%s\n' "$app" "$ITERS" "$dt" "$ops"
+  done
+  exit 0
+fi
+
 APP="$1"
 shift
 GS_FILE="$APPS_DIR/$APP/main.gs"
 [ -f "$GS_FILE" ] || { echo "ERR: app not found: $APP ($GS_FILE)" >&2; exit 2; }
 
-SNAP_GS="$TMP_DIR/app.snap.gs"
-cp -f "$GS_FILE" "$SNAP_GS"
-SRC_H=$(sha256_file "$SNAP_GS")
-ABI_CACHE="$CACHE_DIR/sh_abi_$SRC_H.txt"
-if [ -f "$ABI_CACHE" ]; then
-  SCALARS=$(cat "$ABI_CACHE")
-else
-  SCALARS=$(detect_scalars "$SNAP_GS")
-  printf '%s\n' "$SCALARS" > "$ABI_CACHE.tmp.$$" && mv -f "$ABI_CACHE.tmp.$$" "$ABI_CACHE"
-fi
-
-CAS_KEY=$(printf '%s|%s|%s' "$TC_FP" "$SRC_H" "$SCALARS" | sha256_stdin)
-CAS_ELF="$CACHE_DIR/sh_app_$CAS_KEY.elf"
-if [ ! -x "$CAS_ELF" ] || ! check_zero_libc_elf64 "$CAS_ELF"; then
-  rm -f "$CAS_ELF"
-  env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$SNAP_GS" "$CAS_ELF.tmp.$$" --ordinal -1 --regions 0 --scalars "$SCALARS" --bool-mask 0 --scalar-result
-  check_zero_libc_elf64 "$CAS_ELF.tmp.$$" || { rm -f "$CAS_ELF.tmp.$$"; echo "ERR: invalid ELF64" >&2; exit 1; }
-  chmod 755 "$CAS_ELF.tmp.$$"
-  mv -f "$CAS_ELF.tmp.$$" "$CAS_ELF"
-fi
+resolve_app_elf "$GS_FILE"
 
 ARGS=""
 COUNT=0
 for a in "$@"; do
-  [ "$COUNT" -lt "$SCALARS" ] || break
+  [ "$COUNT" -lt "$RES_SCALARS" ] || break
   ARGS="$ARGS $a"
   COUNT=$((COUNT + 1))
 done
-while [ "$COUNT" -lt "$SCALARS" ]; do
+while [ "$COUNT" -lt "$RES_SCALARS" ]; do
   ARGS="$ARGS 0"
   COUNT=$((COUNT + 1))
 done
@@ -158,5 +230,5 @@ done
 TMP_IN="$TMP_DIR/in.bin"
 # shellcheck disable=SC2086
 pack_i64 $ARGS > "$TMP_IN"
-env -i PATH="" "$CAS_ELF" < "$TMP_IN" | od -An -td8 -N8 | tr -d ' \n\t'
+env -i PATH="" "$RES_ELF" < "$TMP_IN" | unpack_i64
 printf '\n'

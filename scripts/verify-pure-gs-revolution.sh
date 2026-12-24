@@ -1,11 +1,12 @@
 #!/bin/sh
-# 100% Zero-Dependency Pure-GS Direct-to-Main Verifier v3
+# 100% Zero-Dependency Pure-GS Direct-to-Main Verifier v4
 # (0 Python, 0 Node, 0 awk, 0 perl, 0 libc, 0 /tmp scratch)
-# - Pure-GS Native ELF64 Binary Guard (gs_elf64_guard.elf, 12q, zero-libc)
+# - 3 Native Zero-Libc Pure-GS Control-Plane ELF64 Binaries:
+#     1. gs_elf64_guard.elf  (12q) — static zero-libc ELF64 header/phdr validator (1-fork od)
+#     2. gs_app_policy.elf   (12q) — per-app ABI/determinism/runtime/CAS certifier (codes 301..312)
+#     3. gs_system_gate.elf  (10q) — system-wide fail-closed release gate (codes 101..109)
 # - Self-Healing CAS (.gs-cache/) with automatic corrupt-header repair + LRU pruning
 # - Pure-POSIX SHA256 & ABI scalar detection + parallel 2x determinism + 5/5 fixpoint
-# - Multi-vector runtime determinism (all-zeros 5x + non-zero 1..N 2x)
-# - Strict fail-closed 10-scalar Pure-GS ELF64 gate (gs_system_gate.elf, codes 101..109)
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
@@ -18,6 +19,8 @@ GATE_SRC="$SRC_DIR/gs-system-gate.gs"
 GATE_ELF="$PURE_DIR/bin/gs_system_gate.elf"
 GUARD_SRC="$SRC_DIR/gs-elf64-guard.gs"
 GUARD_ELF="$PURE_DIR/bin/gs_elf64_guard.elf"
+POLICY_SRC="$SRC_DIR/gs-app-policy.gs"
+POLICY_ELF="$PURE_DIR/bin/gs_app_policy.elf"
 CACHE_DIR="$ROOT/.gs-cache"
 
 USE_CAS=1
@@ -76,29 +79,29 @@ file_size() {
   stat -c%s "$1" 2>/dev/null || wc -c < "$1" | tr -d ' \n'
 }
 
-# Pure-GS Native Zero-Libc ELF64 Validator (gs_elf64_guard.elf, zero external tools)
+# Single-fork Pure-GS Native Zero-Libc ELF64 Validator (1 od read + gs_elf64_guard.elf)
 check_zero_libc_elf64() {
   f="$1"
-  [ -f "$f" ] || return 1
-  if [ -x "$GUARD_ELF" ]; then
-    hdr="$TMP_DIR/hdr_$$_$(basename "$f").bin"
-    (dd if="$f" bs=4 count=1 2>/dev/null; printf '\0\0\0\0'; \
-     dd if="$f" bs=1 skip=4 count=3 2>/dev/null; printf '\0\0\0\0\0'; \
-     dd if="$f" bs=4 skip=4 count=1 2>/dev/null; printf '\0\0\0\0'; \
-     dd if="$f" bs=4 skip=5 count=1 2>/dev/null; printf '\0\0\0\0'; \
-     dd if="$f" bs=4 skip=6 count=1 2>/dev/null; printf '\0\0\0\0'; \
-     dd if="$f" bs=4 skip=8 count=1 2>/dev/null; printf '\0\0\0\0'; \
-     dd if="$f" bs=4 skip=13 count=1 2>/dev/null; printf '\0\0\0\0'; \
-     dd if="$f" bs=2 skip=28 count=1 2>/dev/null; printf '\0\0\0\0\0\0'; \
-     dd if="$f" bs=4 skip=16 count=1 2>/dev/null; printf '\0\0\0\0'; \
-     dd if="$f" bs=4 skip=30 count=1 2>/dev/null; printf '\0\0\0\0'; \
-     dd if="$f" bs=4 skip=44 count=1 2>/dev/null; printf '\0\0\0\0'; \
-     dd if="$f" bs=4 skip=58 count=1 2>/dev/null; printf '\0\0\0\0') > "$hdr"
-    g_rc=$(env -i PATH="" "$GUARD_ELF" < "$hdr" | unpack_i64)
-    rm -f "$hdr"
-    [ "$g_rc" = "0" ] && return 0 || return 1
-  fi
-  return 1
+  [ -f "$f" ] && [ -x "$GUARD_ELF" ] || return 1
+  set -- $(od -An -v -tu2 -N236 "$f" 2>/dev/null)
+  [ $# -ge 118 ] || return 1
+  hdr="$TMP_DIR/hdr_$$_$(basename "$f").bin"
+  pack_i64 \
+    "$(( $1 + ($2 << 16) ))" \
+    "$(( $3 + (($4 & 255) << 16) ))" \
+    "$(( ${9} + (${10} << 16) ))" \
+    "$(( ${11} + (${12} << 16) ))" \
+    "$(( ${13} + (${14} << 16) ))" \
+    "$(( ${17} + (${18} << 16) ))" \
+    "$(( ${27} + (${28} << 16) ))" \
+    "${29}" \
+    "$(( ${33} + (${34} << 16) ))" \
+    "$(( ${61} + (${62} << 16) ))" \
+    "$(( ${89} + (${90} << 16) ))" \
+    "$(( ${117} + (${118} << 16) ))" > "$hdr"
+  g_rc=$(env -i PATH="" "$GUARD_ELF" < "$hdr" | unpack_i64)
+  rm -f "$hdr"
+  [ "$g_rc" = "0" ] && return 0 || return 1
 }
 
 # Pure-POSIX scalar ABI detector (zero external interpreters)
@@ -128,6 +131,7 @@ prune_cas() {
   ls -1t "$CACHE_DIR"/sh_abi_*.txt 2>/dev/null | sed -n '49,$p' | xargs -r rm -f 2>/dev/null || true
   ls -1t "$CACHE_DIR"/sh_gate_*.elf 2>/dev/null | sed -n '9,$p' | xargs -r rm -f 2>/dev/null || true
   ls -1t "$CACHE_DIR"/sh_guard_*.elf 2>/dev/null | sed -n '9,$p' | xargs -r rm -f 2>/dev/null || true
+  ls -1t "$CACHE_DIR"/sh_policy_*.elf 2>/dev/null | sed -n '9,$p' | xargs -r rm -f 2>/dev/null || true
   ls -1t "$CACHE_DIR"/sh_fixpoint_*.ok 2>/dev/null | sed -n '9,$p' | xargs -r rm -f 2>/dev/null || true
 }
 
@@ -161,83 +165,52 @@ done
 TC_FP=$(sha256sum "$LAUNCHER" "$GEN_DIR"/*.elf "$GEN_DIR"/native-record-instruction-atlas.s32 | sha256_stdin)
 printf 'ZERO_LIBC_ELF64=PASS launcher=%sB s1_s5_total=%sB tc=%.12s\n' "$LAUNCHER_SZ" "$S1_S5_TOTAL" "$TC_FP"
 
-# 3. Compile & verify 10-scalar pure-GS system gate (Self-Healing CAS, 2x parallel deterministic, zero-libc)
-GATE_SRC_H=$(sha256_file "$GATE_SRC")
-GATE_CAS_KEY=$(printf '%s|%s|10' "$TC_FP" "$GATE_SRC_H" | sha256_stdin)
-GATE_CAS_ELF="$CACHE_DIR/sh_gate_$GATE_CAS_KEY.elf"
-GATE_CAS_OK=0
-if [ "$USE_CAS" = "1" ] && [ -x "$GATE_CAS_ELF" ]; then
-  if check_zero_libc_elf64 "$GATE_CAS_ELF"; then
-    GATE_CAS_OK=1
+# Helper: build/verify/CAS a native Pure-GS control-plane binary (2x parallel deterministic)
+ensure_native_bin() {
+  label="$1"; src="$2"; dst="$3"; scalars="$4"; cas_prefix="$5"
+  src_h=$(sha256_file "$src")
+  cas_key=$(printf '%s|%s|%s' "$TC_FP" "$src_h" "$scalars" | sha256_stdin)
+  cas_elf="$CACHE_DIR/${cas_prefix}_${cas_key}.elf"
+  cas_ok=0
+  if [ "$USE_CAS" = "1" ] && [ -x "$cas_elf" ]; then
+    if check_zero_libc_elf64 "$cas_elf"; then
+      cas_ok=1
+    else
+      rm -f "$cas_elf"
+    fi
+  fi
+  if [ "$cas_ok" = "1" ]; then
+    touch "$cas_elf" 2>/dev/null || true
+    h1=$(sha256_file "$cas_elf")
+    if [ ! -f "$dst" ] || [ "$(sha256_file "$dst")" != "$h1" ]; then
+      cp -f "$cas_elf" "$dst"
+      chmod 755 "$dst"
+    fi
+    sz=$(file_size "$dst")
+    printf '%s=PASS elf=%sB cas=HIT det=true sha256=%.16s\n' "$label" "$sz" "$h1"
   else
-    rm -f "$GATE_CAS_ELF"
+    env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$src" "$TMP_DIR/${cas_prefix}1.elf" --ordinal -1 --regions 0 --scalars "$scalars" --bool-mask 0 --scalar-result & pb1=$!
+    env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$src" "$TMP_DIR/${cas_prefix}2.elf" --ordinal -1 --regions 0 --scalars "$scalars" --bool-mask 0 --scalar-result & pb2=$!
+    wait "$pb1" || { echo "ERR: $label compile 1 failed" >&2; exit 1; }
+    wait "$pb2" || { echo "ERR: $label compile 2 failed" >&2; exit 1; }
+    h1=$(sha256_file "$TMP_DIR/${cas_prefix}1.elf")
+    h2=$(sha256_file "$TMP_DIR/${cas_prefix}2.elf")
+    [ "$h1" = "$h2" ] || { echo "ERR: $label non-deterministic" >&2; exit 1; }
+    cp -f "$TMP_DIR/${cas_prefix}1.elf" "$dst"
+    chmod 755 "$dst"
+    check_zero_libc_elf64 "$dst" || { echo "ERR: $label invalid ELF64" >&2; exit 1; }
+    if [ "$USE_CAS" = "1" ]; then
+      cp -f "$dst" "$cas_elf.tmp.$$" && chmod 755 "$cas_elf.tmp.$$" && mv -f "$cas_elf.tmp.$$" "$cas_elf"
+    fi
+    sz=$(file_size "$dst")
+    printf '%s=PASS elf=%sB cas=MISS det=true sha256=%.16s\n' "$label" "$sz" "$h1"
   fi
-fi
-if [ "$GATE_CAS_OK" = "1" ]; then
-  touch "$GATE_CAS_ELF" 2>/dev/null || true
-  H_G1=$(sha256_file "$GATE_CAS_ELF")
-  if [ ! -f "$GATE_ELF" ] || [ "$(sha256_file "$GATE_ELF")" != "$H_G1" ]; then
-    cp -f "$GATE_CAS_ELF" "$GATE_ELF"
-    chmod 755 "$GATE_ELF"
-  fi
-  GATE_SZ=$(file_size "$GATE_ELF")
-  printf 'PURE_GS_SYSTEM_GATE=PASS elf=%sB cas=HIT det=true sha256=%.16s\n' "$GATE_SZ" "$H_G1"
-else
-  env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$GATE_SRC" "$TMP_DIR/gate1.elf" --ordinal -1 --regions 0 --scalars 10 --bool-mask 0 --scalar-result & pt1=$!
-  env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$GATE_SRC" "$TMP_DIR/gate2.elf" --ordinal -1 --regions 0 --scalars 10 --bool-mask 0 --scalar-result & pt2=$!
-  wait "$pt1" || { echo "ERR: gs-system-gate compile 1 failed" >&2; exit 1; }
-  wait "$pt2" || { echo "ERR: gs-system-gate compile 2 failed" >&2; exit 1; }
-  H_G1=$(sha256_file "$TMP_DIR/gate1.elf")
-  H_G2=$(sha256_file "$TMP_DIR/gate2.elf")
-  [ "$H_G1" = "$H_G2" ] || { echo "ERR: gs-system-gate non-deterministic" >&2; exit 1; }
-  check_zero_libc_elf64 "$TMP_DIR/gate1.elf" || { echo "ERR: gs-system-gate invalid ELF64" >&2; exit 1; }
-  cp -f "$TMP_DIR/gate1.elf" "$GATE_ELF"
-  chmod 755 "$GATE_ELF"
-  if [ "$USE_CAS" = "1" ]; then
-    cp -f "$GATE_ELF" "$GATE_CAS_ELF.tmp.$$" && chmod 755 "$GATE_CAS_ELF.tmp.$$" && mv -f "$GATE_CAS_ELF.tmp.$$" "$GATE_CAS_ELF"
-  fi
-  GATE_SZ=$(file_size "$GATE_ELF")
-  printf 'PURE_GS_SYSTEM_GATE=PASS elf=%sB cas=MISS det=true sha256=%.16s\n' "$GATE_SZ" "$H_G1"
-fi
+}
 
-# 3b. Compile & verify 12-scalar pure-GS ELF64 binary guard (Self-Healing CAS, 2x parallel deterministic, self-verified)
-GUARD_SRC_H=$(sha256_file "$GUARD_SRC")
-GUARD_CAS_KEY=$(printf '%s|%s|12' "$TC_FP" "$GUARD_SRC_H" | sha256_stdin)
-GUARD_CAS_ELF="$CACHE_DIR/sh_guard_$GUARD_CAS_KEY.elf"
-GUARD_CAS_OK=0
-if [ "$USE_CAS" = "1" ] && [ -x "$GUARD_CAS_ELF" ]; then
-  if check_zero_libc_elf64 "$GUARD_CAS_ELF"; then
-    GUARD_CAS_OK=1
-  else
-    rm -f "$GUARD_CAS_ELF"
-  fi
-fi
-if [ "$GUARD_CAS_OK" = "1" ]; then
-  touch "$GUARD_CAS_ELF" 2>/dev/null || true
-  H_E1=$(sha256_file "$GUARD_CAS_ELF")
-  if [ ! -f "$GUARD_ELF" ] || [ "$(sha256_file "$GUARD_ELF")" != "$H_E1" ]; then
-    cp -f "$GUARD_CAS_ELF" "$GUARD_ELF"
-    chmod 755 "$GUARD_ELF"
-  fi
-  GUARD_SZ=$(file_size "$GUARD_ELF")
-  printf 'PURE_GS_ELF64_GUARD=PASS elf=%sB cas=HIT det=true sha256=%.16s\n' "$GUARD_SZ" "$H_E1"
-else
-  env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$GUARD_SRC" "$TMP_DIR/guard1.elf" --ordinal -1 --regions 0 --scalars 12 --bool-mask 0 --scalar-result & pg1=$!
-  env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$GUARD_SRC" "$TMP_DIR/guard2.elf" --ordinal -1 --regions 0 --scalars 12 --bool-mask 0 --scalar-result & pg2=$!
-  wait "$pg1" || { echo "ERR: gs-elf64-guard compile 1 failed" >&2; exit 1; }
-  wait "$pg2" || { echo "ERR: gs-elf64-guard compile 2 failed" >&2; exit 1; }
-  H_E1=$(sha256_file "$TMP_DIR/guard1.elf")
-  H_E2=$(sha256_file "$TMP_DIR/guard2.elf")
-  [ "$H_E1" = "$H_E2" ] || { echo "ERR: gs-elf64-guard non-deterministic" >&2; exit 1; }
-  cp -f "$TMP_DIR/guard1.elf" "$GUARD_ELF"
-  chmod 755 "$GUARD_ELF"
-  check_zero_libc_elf64 "$GUARD_ELF" || { echo "ERR: gs-elf64-guard self-check failed" >&2; exit 1; }
-  if [ "$USE_CAS" = "1" ]; then
-    cp -f "$GUARD_ELF" "$GUARD_CAS_ELF.tmp.$$" && chmod 755 "$GUARD_CAS_ELF.tmp.$$" && mv -f "$GUARD_CAS_ELF.tmp.$$" "$GUARD_CAS_ELF"
-  fi
-  GUARD_SZ=$(file_size "$GUARD_ELF")
-  printf 'PURE_GS_ELF64_GUARD=PASS elf=%sB cas=MISS det=true sha256=%.16s\n' "$GUARD_SZ" "$H_E1"
-fi
+# 3. Compile & verify all 3 native Pure-GS control-plane binaries (guard, gate, app-policy)
+ensure_native_bin "PURE_GS_ELF64_GUARD" "$GUARD_SRC" "$GUARD_ELF" 12 "sh_guard"
+ensure_native_bin "PURE_GS_SYSTEM_GATE" "$GATE_SRC" "$GATE_ELF" 10 "sh_gate"
+ensure_native_bin "PURE_GS_APP_POLICY" "$POLICY_SRC" "$POLICY_ELF" 12 "sh_policy"
 
 # 4. STRICT fail-closed 5/5 Self-hosting fixed-point (parallel)
 SRC_FP=$(sha256sum "$SRC_DIR/source-inventory-builder.gs" "$SRC_DIR/source-inventory-resolver.gs" "$SRC_DIR/record-projector.gs" "$SRC_DIR/record-emitter.gs" "$SRC_DIR/record-elf-linker.gs" | sha256_stdin)
@@ -282,7 +255,8 @@ else
   fi
 fi
 
-# 5. TRUE lock-free parallel verification of canonical apps/pure-gs/<app>/main.gs (Self-Healing CAS + ABI cache)
+# 5. TRUE lock-free parallel verification of canonical apps/pure-gs/<app>/main.gs
+#    Certified per-app by compiled zero-libc Pure-GS gs_app_policy.elf (12q)
 APPS_VERIFIED=0
 APPS_FAILED=0
 DET_OK=1
@@ -303,6 +277,7 @@ for app_dir in "$APPS_DIR"/*; do
   (
     snap_gs="$TMP_DIR/$app_name.snap.gs"
     cp -f "$gs_file" "$snap_gs"
+    snap_sz=$(file_size "$snap_gs")
     src_h=$(sha256_file "$snap_gs")
     abi_cache="$CACHE_DIR/sh_abi_$src_h.txt"
     if [ "$USE_CAS" = "1" ] && [ -f "$abi_cache" ]; then
@@ -317,6 +292,8 @@ for app_dir in "$APPS_DIR"/*; do
     cas_elf="$CACHE_DIR/sh_app_$cas_key.elf"
     cas_ok=0
     cas_healed=0
+    det_eq=1
+    guard_ok=0
     if [ "$USE_CAS" = "1" ] && [ -x "$cas_elf" ]; then
       if check_zero_libc_elf64 "$cas_elf"; then
         cas_ok=1
@@ -338,9 +315,9 @@ for app_dir in "$APPS_DIR"/*; do
       wait "$pe2" || { echo "ERR: $app_name compile pass 2 failed" >&2; exit 1; }
       h1=$(sha256_file "$e1")
       h2=$(sha256_file "$e2")
-      [ "$h1" = "$h2" ] || { echo "ERR: $app_name non-deterministic" >&2; exit 1; }
-      check_zero_libc_elf64 "$e1" || { echo "ERR: $app_name invalid ELF64" >&2; exit 1; }
-      if [ "$USE_CAS" = "1" ]; then
+      [ "$h1" = "$h2" ] || det_eq=0
+      check_zero_libc_elf64 "$e1" || guard_ok=1
+      if [ "$USE_CAS" = "1" ] && [ "$det_eq" = "1" ] && [ "$guard_ok" = "0" ]; then
         cp -f "$e1" "$cas_elf.tmp.$$"
         chmod 755 "$cas_elf.tmp.$$"
         mv -f "$cas_elf.tmp.$$" "$cas_elf"
@@ -354,11 +331,13 @@ for app_dir in "$APPS_DIR"/*; do
     in_zero="$TMP_DIR/$app_name.zero.in"
     dd if=/dev/zero bs=8 count="$scalars" of="$in_zero" 2>/dev/null
     ref=$(env -i PATH="" "$elf" < "$in_zero" | unpack_i64)
-    [ -n "$ref" ] || { echo "ERR: $app_name empty zero runtime output" >&2; exit 1; }
+    z_nonempty=0
+    [ -n "$ref" ] && z_nonempty=1
+    z_ok=0
     k=0
     while [ "$k" -lt 5 ]; do
       got=$(env -i PATH="" "$elf" < "$in_zero" | unpack_i64)
-      [ "$got" = "$ref" ] || { echo "ERR: $app_name nondeterministic zero runtime" >&2; exit 1; }
+      [ "$got" = "$ref" ] && z_ok=$((z_ok + 1))
       k=$((k + 1))
     done
     # Vector 2: non-zero probe 1..N (2x deterministic runtime check)
@@ -370,11 +349,22 @@ for app_dir in "$APPS_DIR"/*; do
     pack_i64 $nz_args > "$in_nz"
     nz1=$(env -i PATH="" "$elf" < "$in_nz" | unpack_i64)
     nz2=$(env -i PATH="" "$elf" < "$in_nz" | unpack_i64)
-    [ -n "$nz1" ] && [ "$nz1" = "$nz2" ] || { echo "ERR: $app_name nondeterministic nonzero runtime" >&2; exit 1; }
+    nz_nonempty=0
+    nz_ok=0
+    [ -n "$nz1" ] && nz_nonempty=1
+    [ -n "$nz1" ] && [ "$nz1" = "$nz2" ] && nz_ok=2
     sz=$(file_size "$elf")
+    # Per-app native Pure-GS 12-scalar certification (gs_app_policy.elf)
+    pol_in="$TMP_DIR/$app_name.pol.in"
+    pack_i64 "$scalars" "$sz" "$guard_ok" "$det_eq" "$z_ok" "$nz_ok" "$z_nonempty" "$nz_nonempty" "$cas_healed" "$snap_sz" 0 1 > "$pol_in"
+    pol_rc=$(env -i PATH="" "$POLICY_ELF" < "$pol_in" | unpack_i64)
+    if [ "$pol_rc" != "0" ]; then
+      echo "ERR: $app_name gs_app_policy.elf FAIL rc=$pol_rc" >&2
+      exit 1
+    fi
     eh=$(sha256_file "$elf")
     printf '%s\n' "$sz" > "$TMP_DIR/sz_$app_name.txt"
-    printf 'APP_%s=PASS abi=%sq elf=%sB cas=%s det=true zero_out=%s nz_out=%s sha256=%.16s\n' "$app_name" "$scalars" "$sz" "$cas_lbl" "$ref" "$nz1" "$eh" > "$TMP_DIR/app_$app_name.res"
+    printf 'APP_%s=PASS abi=%sq elf=%sB cas=%s pol=0 det=true zero_out=%s nz_out=%s sha256=%.16s\n' "$app_name" "$scalars" "$sz" "$cas_lbl" "$ref" "$nz1" "$eh" > "$TMP_DIR/app_$app_name.res"
   ) &
   PIDS="$PIDS $!"
   APPS_VERIFIED=$((APPS_VERIFIED + 1))
