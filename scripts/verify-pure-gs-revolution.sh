@@ -118,17 +118,34 @@ done
 TC_FP=$(sha256sum "$LAUNCHER" "$GEN_DIR"/*.elf "$GEN_DIR"/native-record-instruction-atlas.s32 | sha256sum | awk '{print $1}')
 printf 'ZERO_LIBC_ELF64=PASS launcher=%sB s1_s5_total=%sB tc=%.12s\n' "$LAUNCHER_SZ" "$S1_S5_TOTAL" "$TC_FP"
 
-# 3. Compile & verify 8-scalar pure-GS system gate (2x deterministic, zero-libc)
-env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$GATE_SRC" "$TMP_DIR/gate1.elf" --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result
-env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$GATE_SRC" "$TMP_DIR/gate2.elf" --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result
-H_G1=$(sha256sum "$TMP_DIR/gate1.elf" | awk '{print $1}')
-H_G2=$(sha256sum "$TMP_DIR/gate2.elf" | awk '{print $1}')
-[ "$H_G1" = "$H_G2" ] || { echo "ERR: gs-system-gate non-deterministic" >&2; exit 1; }
-check_zero_libc_elf64 "$TMP_DIR/gate1.elf"
-cp -f "$TMP_DIR/gate1.elf" "$GATE_ELF"
-chmod 755 "$GATE_ELF"
-GATE_SZ=$(file_size "$GATE_ELF")
-printf 'PURE_GS_SYSTEM_GATE=PASS elf=%sB det=true sha256=%.16s\n' "$GATE_SZ" "$H_G1"
+# 3. Compile & verify 8-scalar pure-GS system gate (CAS-cached, 2x deterministic, zero-libc)
+GATE_SRC_H=$(sha256sum "$GATE_SRC" | awk '{print $1}')
+GATE_CAS_KEY=$(printf '%s|%s' "$TC_FP" "$GATE_SRC_H" | sha256sum | awk '{print $1}')
+GATE_CAS_ELF="$CACHE_DIR/sh_gate_.elf"
+if [ "$USE_CAS" = "1" ] && [ -x "$GATE_CAS_ELF" ]; then
+  H_G1=$(sha256sum "$GATE_CAS_ELF" | awk '{print $1}')
+  if [ ! -f "$GATE_ELF" ] || [ "$(sha256sum "$GATE_ELF" | awk '{print $1}')" != "$H_G1" ]; then
+    cp -f "$GATE_CAS_ELF" "$GATE_ELF"
+    chmod 755 "$GATE_ELF"
+  fi
+  GATE_SZ=$(file_size "$GATE_ELF")
+  printf 'PURE_GS_SYSTEM_GATE=PASS elf=%sB cas=HIT det=true sha256=%.16s\n' "$GATE_SZ" "$H_G1"
+else
+  env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$GATE_SRC" "$TMP_DIR/gate1.elf" --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result
+  env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$GATE_SRC" "$TMP_DIR/gate2.elf" --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result
+  H_G1=$(sha256sum "$TMP_DIR/gate1.elf" | awk '{print $1}')
+  H_G2=$(sha256sum "$TMP_DIR/gate2.elf" | awk '{print $1}')
+  [ "$H_G1" = "$H_G2" ] || { echo "ERR: gs-system-gate non-deterministic" >&2; exit 1; }
+  check_zero_libc_elf64 "$TMP_DIR/gate1.elf"
+  cp -f "$TMP_DIR/gate1.elf" "$GATE_ELF"
+  chmod 755 "$GATE_ELF"
+  if [ "$USE_CAS" = "1" ]; then
+    mkdir -p "$CACHE_DIR"
+    cp -f "$GATE_ELF" "$GATE_CAS_ELF.tmp" && chmod 755 "$GATE_CAS_ELF.tmp" && mv -f "$GATE_CAS_ELF.tmp" "$GATE_CAS_ELF"
+  fi
+  GATE_SZ=$(file_size "$GATE_ELF")
+  printf 'PURE_GS_SYSTEM_GATE=PASS elf=%sB cas=MISS det=true sha256=%.16s\n' "$GATE_SZ" "$H_G1"
+fi
 
 # 4. STRICT fail-closed 5/5 Self-hosting fixed-point (parallel)
 SRC_FP=$(sha256sum "$SRC_DIR/source-inventory-builder.gs" "$SRC_DIR/source-inventory-resolver.gs" "$SRC_DIR/record-projector.gs" "$SRC_DIR/record-emitter.gs" "$SRC_DIR/record-elf-linker.gs" | sha256sum | awk '{print $1}')
@@ -201,8 +218,11 @@ for app_dir in "$APPS_DIR"/*; do
     else
       e1="$TMP_DIR/_1.elf"
       e2="$TMP_DIR/_2.elf"
-      env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$gs_file" "$e1" --ordinal -1 --regions 0 --scalars "$scalars" --bool-mask 0 --scalar-result
-      env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$gs_file" "$e2" --ordinal -1 --regions 0 --scalars "$scalars" --bool-mask 0 --scalar-result
+      (
+        flock 8
+        env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$gs_file" "$e1" --ordinal -1 --regions 0 --scalars "$scalars" --bool-mask 0 --scalar-result
+        env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$gs_file" "$e2" --ordinal -1 --regions 0 --scalars "$scalars" --bool-mask 0 --scalar-result
+      ) 8>"$TMP_DIR/launcher.lock"
       h1=$(sha256sum "$e1" | awk '{print $1}')
       h2=$(sha256sum "$e2" | awk '{print $1}')
       [ "$h1" = "$h2" ] || { echo "ERR: $app_name non-deterministic" >&2; exit 1; }
@@ -218,15 +238,13 @@ for app_dir in "$APPS_DIR"/*; do
       fi
       cas_lbl="MISS"
     fi
-    zeros=""
-    i=0
-    while [ "$i" -lt "$scalars" ]; do zeros="$zeros 0"; i=$((i + 1)); done
-    # shellcheck disable=SC2086
-    ref=$(pack_i64 $zeros | env -i PATH="" "$elf" | unpack_i64)
+    in_bin="$TMP_DIR/.in"
+    dd if=/dev/zero bs=8 count="$scalars" of="$in_bin" 2>/dev/null
+    ref=$(env -i PATH="" "$elf" < "$in_bin" | unpack_i64)
+    [ -n "$ref" ] || { echo "ERR: $app_name empty runtime output" >&2; exit 1; }
     k=0
     while [ "$k" -lt 5 ]; do
-      # shellcheck disable=SC2086
-      got=$(pack_i64 $zeros | env -i PATH="" "$elf" | unpack_i64)
+      got=$(env -i PATH="" "$elf" < "$in_bin" | unpack_i64)
       [ "$got" = "$ref" ] || { echo "ERR: $app_name nondeterministic runtime" >&2; exit 1; }
       k=$((k + 1))
     done
@@ -250,7 +268,8 @@ for r in "$TMP_DIR"/*.res; do
 done
 
 # 6. Final certification by PURE-GS 8-SCALAR COMPILED ELF64 GATE (zero Python!)
-GATE_RC=$(pack_i64 "$FORBIDDEN" "$S1_S5_TOTAL" "$PREV_S1_S5" "$FP_MATCHES" 1 "$APPS_VERIFIED" "$APPS_FAILED" "$DET_OK" | env -i PATH="" "$GATE_ELF" | unpack_i64)
+pack_i64 "$FORBIDDEN" "$S1_S5_TOTAL" "$PREV_S1_S5" "$FP_MATCHES" 1 "$APPS_VERIFIED" "$APPS_FAILED" "$DET_OK" > "$TMP_DIR/gate.in"
+GATE_RC=$(env -i PATH="" "$GATE_ELF" < "$TMP_DIR/gate.in" | unpack_i64)
 printf 'GS_SYSTEM_GATE_RESULT=%s (apps=%s failed=%s fp=%s/5 forbidden_py_js=%s prev_s1_s5=%s cur_s1_s5=%s)\n' "$GATE_RC" "$APPS_VERIFIED" "$APPS_FAILED" "$FP_MATCHES" "$FORBIDDEN" "$PREV_S1_S5" "$S1_S5_TOTAL"
 [ "$GATE_RC" = "0" ] || exit 1
 echo "PURE_GS_ZERO_PYTHON_ZERO_NODE_VERIFY=PASS"
