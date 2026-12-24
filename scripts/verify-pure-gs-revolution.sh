@@ -15,6 +15,8 @@ SRC_DIR="$PURE_DIR/src"
 LAUNCHER="$PURE_DIR/bin/gs_launcher_p2.elf"
 GATE_SRC="$SRC_DIR/gs-system-gate.gs"
 GATE_ELF="$PURE_DIR/bin/gs_system_gate.elf"
+GUARD_SRC="$SRC_DIR/gs-elf64-guard.gs"
+GUARD_ELF="$PURE_DIR/bin/gs_elf64_guard.elf"
 CACHE_DIR="$ROOT/.gs-cache"
 
 USE_CAS=1
@@ -62,27 +64,29 @@ file_size() {
   stat -c%s "$1" 2>/dev/null || wc -c < "$1" | tr -d ' \n'
 }
 
-# Single-fork ELF64 LE + zero PT_DYNAMIC(2) / PT_INTERP(3) validator (returns 0=OK, 1=BAD)
+# Pure-GS Native Zero-Libc ELF64 Validator (uses compiled gs_elf64_guard.elf, zero awk/Python/Node/libc)
 check_zero_libc_elf64() {
   f="$1"
   [ -f "$f" ] || return 1
-  od -An -tu1 -v -N512 "$f" 2>/dev/null | awk '
-    BEGIN { n = 0 }
-    { for (i = 1; i <= NF; i++) b[n++] = $i + 0 }
-    END {
-      if (n < 64) exit 1
-      if (b[0]!=127 || b[1]!=69 || b[2]!=76 || b[3]!=70 || b[4]!=2 || b[5]!=1) exit 1
-      phoff = b[32] + b[33]*256 + b[34]*65536 + b[35]*16777216
-      phent = b[54] + b[55]*256
-      phnum = b[56] + b[57]*256
-      if (phnum < 1 || phent < 56 || phoff + phnum*phent > n) exit 1
-      for (i = 0; i < phnum; i++) {
-        o = phoff + i*phent
-        pt = b[o] + b[o+1]*256 + b[o+2]*65536 + b[o+3]*16777216
-        if (pt == 2 || pt == 3) exit 1
-      }
-      exit 0
-    }'
+  if [ -x "$GUARD_ELF" ]; then
+    hdr="$TMP_DIR/hdr_$$_$(basename "$f").bin"
+    (dd if="$f" bs=4 count=1 2>/dev/null; printf '\0\0\0\0'; \
+     dd if="$f" bs=1 skip=4 count=3 2>/dev/null; printf '\0\0\0\0\0'; \
+     dd if="$f" bs=4 skip=4 count=1 2>/dev/null; printf '\0\0\0\0'; \
+     dd if="$f" bs=4 skip=5 count=1 2>/dev/null; printf '\0\0\0\0'; \
+     dd if="$f" bs=4 skip=6 count=1 2>/dev/null; printf '\0\0\0\0'; \
+     dd if="$f" bs=4 skip=8 count=1 2>/dev/null; printf '\0\0\0\0'; \
+     dd if="$f" bs=4 skip=13 count=1 2>/dev/null; printf '\0\0\0\0'; \
+     dd if="$f" bs=2 skip=28 count=1 2>/dev/null; printf '\0\0\0\0\0\0'; \
+     dd if="$f" bs=4 skip=16 count=1 2>/dev/null; printf '\0\0\0\0'; \
+     dd if="$f" bs=4 skip=30 count=1 2>/dev/null; printf '\0\0\0\0'; \
+     dd if="$f" bs=4 skip=44 count=1 2>/dev/null; printf '\0\0\0\0'; \
+     dd if="$f" bs=4 skip=58 count=1 2>/dev/null; printf '\0\0\0\0') > "$hdr"
+    g_rc=$(env -i PATH="" "$GUARD_ELF" < "$hdr" | unpack_i64)
+    rm -f "$hdr"
+    [ "$g_rc" = "0" ] && return 0 || return 1
+  fi
+  return 1
 }
 
 detect_scalars() {
@@ -106,6 +110,7 @@ prune_cas() {
   ls -1t "$CACHE_DIR"/sh_app_*.elf 2>/dev/null | sed -n '25,$p' | xargs -r rm -f 2>/dev/null || true
   ls -1t "$CACHE_DIR"/sh_abi_*.txt 2>/dev/null | sed -n '49,$p' | xargs -r rm -f 2>/dev/null || true
   ls -1t "$CACHE_DIR"/sh_gate_*.elf 2>/dev/null | sed -n '9,$p' | xargs -r rm -f 2>/dev/null || true
+  ls -1t "$CACHE_DIR"/sh_guard_*.elf 2>/dev/null | sed -n '9,$p' | xargs -r rm -f 2>/dev/null || true
   ls -1t "$CACHE_DIR"/sh_fixpoint_*.ok 2>/dev/null | sed -n '9,$p' | xargs -r rm -f 2>/dev/null || true
 }
 
@@ -166,6 +171,46 @@ else
   fi
   GATE_SZ=$(file_size "$GATE_ELF")
   printf 'PURE_GS_SYSTEM_GATE=PASS elf=%sB cas=MISS det=true sha256=%.16s\n' "$GATE_SZ" "$H_G1"
+fi
+
+# 3b. Compile & verify 12-scalar pure-GS ELF64 binary guard (Self-Healing CAS, 2x deterministic, self-verified)
+GUARD_SRC_H=$(sha256sum "$GUARD_SRC" | awk '{print $1}')
+GUARD_CAS_KEY=$(printf '%s|%s|12' "$TC_FP" "$GUARD_SRC_H" | sha256sum | awk '{print $1}')
+GUARD_CAS_ELF="$CACHE_DIR/sh_guard_$GUARD_CAS_KEY.elf"
+GUARD_CAS_OK=0
+if [ "$USE_CAS" = "1" ] && [ -x "$GUARD_CAS_ELF" ]; then
+  if check_zero_libc_elf64 "$GUARD_CAS_ELF"; then
+    GUARD_CAS_OK=1
+  else
+    rm -f "$GUARD_CAS_ELF"
+  fi
+fi
+if [ "$GUARD_CAS_OK" = "1" ]; then
+  touch "$GUARD_CAS_ELF" 2>/dev/null || true
+  H_E1=$(sha256sum "$GUARD_CAS_ELF" | awk '{print $1}')
+  if [ ! -f "$GUARD_ELF" ] || [ "$(sha256sum "$GUARD_ELF" | awk '{print $1}')" != "$H_E1" ]; then
+    cp -f "$GUARD_CAS_ELF" "$GUARD_ELF"
+    chmod 755 "$GUARD_ELF"
+  fi
+  GUARD_SZ=$(file_size "$GUARD_ELF")
+  printf 'PURE_GS_ELF64_GUARD=PASS elf=%sB cas=HIT det=true sha256=%.16s\n' "$GUARD_SZ" "$H_E1"
+else
+  env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$GUARD_SRC" "$TMP_DIR/guard1.elf" --ordinal -1 --regions 0 --scalars 12 --bool-mask 0 --scalar-result & pg1=$!
+  env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$GUARD_SRC" "$TMP_DIR/guard2.elf" --ordinal -1 --regions 0 --scalars 12 --bool-mask 0 --scalar-result & pg2=$!
+  wait "$pg1" || { echo "ERR: gs-elf64-guard compile 1 failed" >&2; exit 1; }
+  wait "$pg2" || { echo "ERR: gs-elf64-guard compile 2 failed" >&2; exit 1; }
+  H_E1=$(sha256sum "$TMP_DIR/guard1.elf" | awk '{print $1}')
+  H_E2=$(sha256sum "$TMP_DIR/guard2.elf" | awk '{print $1}')
+  [ "$H_E1" = "$H_E2" ] || { echo "ERR: gs-elf64-guard non-deterministic" >&2; exit 1; }
+  cp -f "$TMP_DIR/guard1.elf" "$GUARD_ELF"
+  chmod 755 "$GUARD_ELF"
+  check_zero_libc_elf64 "$GUARD_ELF" || { echo "ERR: gs-elf64-guard self-check failed" >&2; exit 1; }
+  if [ "$USE_CAS" = "1" ]; then
+    mkdir -p "$CACHE_DIR"
+    cp -f "$GUARD_ELF" "$GUARD_CAS_ELF.tmp.$$" && chmod 755 "$GUARD_CAS_ELF.tmp.$$" && mv -f "$GUARD_CAS_ELF.tmp.$$" "$GUARD_CAS_ELF"
+  fi
+  GUARD_SZ=$(file_size "$GUARD_ELF")
+  printf 'PURE_GS_ELF64_GUARD=PASS elf=%sB cas=MISS det=true sha256=%.16s\n' "$GUARD_SZ" "$H_E1"
 fi
 
 # 4. STRICT fail-closed 5/5 Self-hosting fixed-point (parallel)

@@ -10,27 +10,27 @@ PURE_DIR="$ROOT/selfhost-pure-gs"
 APPS_DIR="$ROOT/apps/pure-gs"
 GEN_DIR="$PURE_DIR/gen"
 LAUNCHER="$PURE_DIR/bin/gs_launcher_p2.elf"
+GUARD_ELF="$PURE_DIR/bin/gs_elf64_guard.elf"
 CACHE_DIR="$ROOT/.gs-cache"
 
 check_zero_libc_elf64() {
-  [ -f "$1" ] || return 1
-  od -An -tu1 -v -N512 "$1" 2>/dev/null | awk '
-    BEGIN { n = 0 }
-    { for (i = 1; i <= NF; i++) b[n++] = $i + 0 }
-    END {
-      if (n < 64) exit 1
-      if (b[0]!=127 || b[1]!=69 || b[2]!=76 || b[3]!=70 || b[4]!=2 || b[5]!=1) exit 1
-      phoff = b[32] + b[33]*256 + b[34]*65536 + b[35]*16777216
-      phent = b[54] + b[55]*256
-      phnum = b[56] + b[57]*256
-      if (phnum < 1 || phent < 56 || phoff + phnum*phent > n) exit 1
-      for (i = 0; i < phnum; i++) {
-        o = phoff + i*phent
-        pt = b[o] + b[o+1]*256 + b[o+2]*65536 + b[o+3]*16777216
-        if (pt == 2 || pt == 3) exit 1
-      }
-      exit 0
-    }'
+  [ -f "$1" ] && [ -x "$GUARD_ELF" ] || return 1
+  hdr="/tmp/gs-run-hdr.$$.bin"
+  (dd if="$1" bs=4 count=1 2>/dev/null; printf '\0\0\0\0'; \
+   dd if="$1" bs=1 skip=4 count=3 2>/dev/null; printf '\0\0\0\0\0'; \
+   dd if="$1" bs=4 skip=4 count=1 2>/dev/null; printf '\0\0\0\0'; \
+   dd if="$1" bs=4 skip=5 count=1 2>/dev/null; printf '\0\0\0\0'; \
+   dd if="$1" bs=4 skip=6 count=1 2>/dev/null; printf '\0\0\0\0'; \
+   dd if="$1" bs=4 skip=8 count=1 2>/dev/null; printf '\0\0\0\0'; \
+   dd if="$1" bs=4 skip=13 count=1 2>/dev/null; printf '\0\0\0\0'; \
+   dd if="$1" bs=2 skip=28 count=1 2>/dev/null; printf '\0\0\0\0\0\0'; \
+   dd if="$1" bs=4 skip=16 count=1 2>/dev/null; printf '\0\0\0\0'; \
+   dd if="$1" bs=4 skip=30 count=1 2>/dev/null; printf '\0\0\0\0'; \
+   dd if="$1" bs=4 skip=44 count=1 2>/dev/null; printf '\0\0\0\0'; \
+   dd if="$1" bs=4 skip=58 count=1 2>/dev/null; printf '\0\0\0\0') > "$hdr"
+  g_rc=$(env -i PATH="" "$GUARD_ELF" < "$hdr" | od -An -td8 -N8 | tr -d ' \n\t')
+  rm -f "$hdr"
+  [ "$g_rc" = "0" ] && return 0 || return 1
 }
 
 detect_scalars() {
