@@ -1,5 +1,5 @@
 #!/bin/sh
-# Pure-GS Unified Direct-to-Main Atomic Land (zero timers, zero systemd, zero Python, zero Node)
+# Pure-GS Unified Direct-to-Main Atomic Land (0 timers, 0 systemd, 0 Python, 0 Node, 0 awk)
 # - Direct mode: verifies local edits (--app <name> for fast CAS) & lands straight to origin/main
 # - Sync mode (--sync): auto-ingests strictly newer verified stack*-rc & apps (never downgrades main.gs)
 # - Concurrency: repo-local flock + 3x retry git pull --rebase --autostash + push
@@ -36,13 +36,27 @@ if ! flock -w 90 9; then
   exit 1
 fi
 
+sha256_file() {
+  set -- $(sha256sum "$1")
+  printf '%s\n' "$1"
+}
+
+sum_sizes() {
+  total=0
+  for f in "$@"; do
+    sz=$(stat -c%s "$f" 2>/dev/null || wc -c < "$f" | tr -d ' \n')
+    total=$((total + sz))
+  done
+  printf '%s\n' "$total"
+}
+
 copy_if_changed() {
   src="$1"; dst="$2"; mode="$3"
   [ -f "$src" ] || return 0
   mkdir -p "$(dirname "$dst")"
   if [ -f "$dst" ]; then
-    h1=$(sha256sum "$src" | awk '{print $1}')
-    h2=$(sha256sum "$dst" | awk '{print $1}')
+    h1=$(sha256_file "$src")
+    h2=$(sha256_file "$dst")
     [ "$h1" = "$h2" ] && return 0
   fi
   cp -f "$src" "$dst"
@@ -52,17 +66,22 @@ copy_if_changed() {
 STACK_TAG=""
 if [ "$DO_SYNC" = "1" ]; then
   if [ "$PREV_S1_S5" = "0" ]; then
-    PREV_S1_S5=$(stat -c%s \
+    PREV_S1_S5=$(sum_sizes \
       selfhost-pure-gs/gen/native-source-inventory-builder-linux.elf \
       selfhost-pure-gs/gen/native-source-inventory-resolver-linux.elf \
       selfhost-pure-gs/gen/native-record-projector-linux.elf \
       selfhost-pure-gs/gen/native-record-emitter-linux.elf \
-      selfhost-pure-gs/gen/native-record-elf-linker-linux.elf | awk '{s+=$1} END{print s}')
+      selfhost-pure-gs/gen/native-record-elf-linker-linux.elf)
   fi
   STACK_DIR=""
   for d in $(ls -d "$REV_ROOT"/stack*-rc 2>/dev/null | sort -V -r 2>/dev/null | sed -n '1,12p'); do
     if [ -f "$d/SHA256SUMS" ] && (cd "$d" && sha256sum -c --quiet SHA256SUMS >/dev/null 2>&1) && [ -f "$d/gen4/native-source-inventory-builder-linux.elf" ]; then
-      cand_sz=$(stat -c%s "$d"/gen4/native-source-inventory-builder-linux.elf "$d"/gen4/native-source-inventory-resolver-linux.elf "$d"/gen4/native-record-projector-linux.elf "$d"/gen4/native-record-emitter-linux.elf "$d"/gen4/native-record-elf-linker-linux.elf | awk '{s+=$1} END{print s}')
+      cand_sz=$(sum_sizes \
+        "$d"/gen4/native-source-inventory-builder-linux.elf \
+        "$d"/gen4/native-source-inventory-resolver-linux.elf \
+        "$d"/gen4/native-record-projector-linux.elf \
+        "$d"/gen4/native-record-emitter-linux.elf \
+        "$d"/gen4/native-record-elf-linker-linux.elf)
       if [ "$cand_sz" -le "$PREV_S1_S5" ]; then
         STACK_DIR="$d"
         break
@@ -137,7 +156,12 @@ if [ "$DO_COMMIT" = "1" ]; then
     exit 0
   fi
   if [ -z "$MSG" ]; then
-    S1_S5=$(stat -c%s selfhost-pure-gs/gen/native-source-inventory-builder-linux.elf selfhost-pure-gs/gen/native-source-inventory-resolver-linux.elf selfhost-pure-gs/gen/native-record-projector-linux.elf selfhost-pure-gs/gen/native-record-emitter-linux.elf selfhost-pure-gs/gen/native-record-elf-linker-linux.elf | awk '{s+=$1} END{print s}')
+    S1_S5=$(sum_sizes \
+      selfhost-pure-gs/gen/native-source-inventory-builder-linux.elf \
+      selfhost-pure-gs/gen/native-source-inventory-resolver-linux.elf \
+      selfhost-pure-gs/gen/native-record-projector-linux.elf \
+      selfhost-pure-gs/gen/native-record-emitter-linux.elf \
+      selfhost-pure-gs/gen/native-record-elf-linker-linux.elf)
     MSG="feat(pure-gs): direct-to-main land ${STACK_TAG:-local} (S1-S5=${S1_S5}B, gate=PASS)"
   fi
   GS_LAND_ACTIVE=1 git commit -m "$MSG"

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Pure-GS Zero-Dependency App Runner (zero Python, zero Node, zero libc, zero /tmp/ releases)
+# Pure-GS Zero-Dependency App Runner (0 Python, 0 Node, 0 awk, 0 libc, 0 /tmp scratch)
 # Usage:
 #   sh scripts/gs-run.sh --list
 #   sh scripts/gs-run.sh <app> [i64_arg1 i64_arg2 ...]
@@ -13,9 +13,23 @@ LAUNCHER="$PURE_DIR/bin/gs_launcher_p2.elf"
 GUARD_ELF="$PURE_DIR/bin/gs_elf64_guard.elf"
 CACHE_DIR="$ROOT/.gs-cache"
 
+mkdir -p "$CACHE_DIR"
+TMP_DIR=$(mktemp -d "$CACHE_DIR/.run.XXXXXX")
+trap 'rm -rf "$TMP_DIR"' EXIT
+
+sha256_file() {
+  set -- $(sha256sum "$1")
+  printf '%s\n' "$1"
+}
+
+sha256_stdin() {
+  set -- $(sha256sum)
+  printf '%s\n' "$1"
+}
+
 check_zero_libc_elf64() {
   [ -f "$1" ] && [ -x "$GUARD_ELF" ] || return 1
-  hdr="/tmp/gs-run-hdr.$$.bin"
+  hdr="$TMP_DIR/hdr_$$.bin"
   (dd if="$1" bs=4 count=1 2>/dev/null; printf '\0\0\0\0'; \
    dd if="$1" bs=1 skip=4 count=3 2>/dev/null; printf '\0\0\0\0\0'; \
    dd if="$1" bs=4 skip=4 count=1 2>/dev/null; printf '\0\0\0\0'; \
@@ -34,19 +48,23 @@ check_zero_libc_elf64() {
 }
 
 detect_scalars() {
-  tr '\n' ' ' < "$1" | awk '{
-    s = $0
-    last = ""
-    while (match(s, /(^|[; \t])fn[ \t]+[A-Za-z0-9_]+[ \t]*\([^)]*\)[ \t]*->/)) {
-      last = substr(s, RSTART, RLENGTH)
-      s = substr(s, RSTART + RLENGTH)
-    }
-    sub(/^[^(]*\(/, "", last)
-    sub(/\)[ \t]*->$/, "", last)
-    gsub(/^[ \t]+|[ \t]+$/, "", last)
-    if (last == "") { print 0; exit }
-    print split(last, arr, ",")
-  }'
+  sig=$(tr '\n' ' ' < "$1" | grep -oE '(^|[;[:space:]])fn[[:space:]]+[A-Za-z0-9_]+[[:space:]]*\([^)]*\)[[:space:]]*->' | tail -n 1 || true)
+  params="${sig#*(}"
+  params="${params%)*}"
+  params=$(printf '%s' "$params" | tr -d ' \t\r\n')
+  if [ -z "$params" ]; then
+    printf '0\n'
+    return 0
+  fi
+  n=1
+  rest="$params"
+  while :; do
+    case "$rest" in
+      *,*) n=$((n + 1)); rest="${rest#*,}" ;;
+      *) break ;;
+    esac
+  done
+  printf '%s\n' "$n"
 }
 
 pack_i64() {
@@ -74,20 +92,20 @@ if [ $# -lt 1 ]; then
   exit 2
 fi
 
-TC_FP=$(sha256sum "$LAUNCHER" "$GEN_DIR"/*.elf "$GEN_DIR"/native-record-instruction-atlas.s32 | sha256sum | awk '{print $1}')
+TC_FP=$(sha256sum "$LAUNCHER" "$GEN_DIR"/*.elf "$GEN_DIR"/native-record-instruction-atlas.s32 | sha256_stdin)
 
 if [ "$1" = "--list" ]; then
   for d in "$APPS_DIR"/*; do
     [ -f "$d/main.gs" ] || continue
     app=$(basename "$d")
-    src_h=$(sha256sum "$d/main.gs" | awk '{print $1}')
+    src_h=$(sha256_file "$d/main.gs")
     abi_cache="$CACHE_DIR/sh_abi_$src_h.txt"
     if [ -f "$abi_cache" ]; then
       sc=$(cat "$abi_cache")
     else
       sc=$(detect_scalars "$d/main.gs")
     fi
-    cas_key=$(printf '%s|%s|%s' "$TC_FP" "$src_h" "$sc" | sha256sum | awk '{print $1}')
+    cas_key=$(printf '%s|%s|%s' "$TC_FP" "$src_h" "$sc" | sha256_stdin)
     cas_elf="$CACHE_DIR/sh_app_$cas_key.elf"
     if [ -x "$cas_elf" ] && check_zero_libc_elf64 "$cas_elf"; then
       sz=$(stat -c%s "$cas_elf" 2>/dev/null || wc -c < "$cas_elf" | tr -d ' \n')
@@ -104,25 +122,22 @@ shift
 GS_FILE="$APPS_DIR/$APP/main.gs"
 [ -f "$GS_FILE" ] || { echo "ERR: app not found: $APP ($GS_FILE)" >&2; exit 2; }
 
-TMP_IN=$(mktemp "/tmp/gs-run.XXXXXX")
-trap 'rm -f "$TMP_IN" "$TMP_IN.gs"' EXIT
-cp -f "$GS_FILE" "$TMP_IN.gs"
-SRC_H=$(sha256sum "$TMP_IN.gs" | awk '{print $1}')
+SNAP_GS="$TMP_DIR/app.snap.gs"
+cp -f "$GS_FILE" "$SNAP_GS"
+SRC_H=$(sha256_file "$SNAP_GS")
 ABI_CACHE="$CACHE_DIR/sh_abi_$SRC_H.txt"
 if [ -f "$ABI_CACHE" ]; then
   SCALARS=$(cat "$ABI_CACHE")
 else
-  SCALARS=$(detect_scalars "$TMP_IN.gs")
-  mkdir -p "$CACHE_DIR"
+  SCALARS=$(detect_scalars "$SNAP_GS")
   printf '%s\n' "$SCALARS" > "$ABI_CACHE.tmp.$$" && mv -f "$ABI_CACHE.tmp.$$" "$ABI_CACHE"
 fi
 
-CAS_KEY=$(printf '%s|%s|%s' "$TC_FP" "$SRC_H" "$SCALARS" | sha256sum | awk '{print $1}')
+CAS_KEY=$(printf '%s|%s|%s' "$TC_FP" "$SRC_H" "$SCALARS" | sha256_stdin)
 CAS_ELF="$CACHE_DIR/sh_app_$CAS_KEY.elf"
 if [ ! -x "$CAS_ELF" ] || ! check_zero_libc_elf64 "$CAS_ELF"; then
-  mkdir -p "$CACHE_DIR"
   rm -f "$CAS_ELF"
-  env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$TMP_IN.gs" "$CAS_ELF.tmp.$$" --ordinal -1 --regions 0 --scalars "$SCALARS" --bool-mask 0 --scalar-result
+  env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$SNAP_GS" "$CAS_ELF.tmp.$$" --ordinal -1 --regions 0 --scalars "$SCALARS" --bool-mask 0 --scalar-result
   check_zero_libc_elf64 "$CAS_ELF.tmp.$$" || { rm -f "$CAS_ELF.tmp.$$"; echo "ERR: invalid ELF64" >&2; exit 1; }
   chmod 755 "$CAS_ELF.tmp.$$"
   mv -f "$CAS_ELF.tmp.$$" "$CAS_ELF"
@@ -140,6 +155,7 @@ while [ "$COUNT" -lt "$SCALARS" ]; do
   COUNT=$((COUNT + 1))
 done
 
+TMP_IN="$TMP_DIR/in.bin"
 # shellcheck disable=SC2086
 pack_i64 $ARGS > "$TMP_IN"
 env -i PATH="" "$CAS_ELF" < "$TMP_IN" | od -An -td8 -N8 | tr -d ' \n\t'

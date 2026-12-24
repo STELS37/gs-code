@@ -1,8 +1,9 @@
 #!/bin/sh
-# 100% Python-free, Node-free, zero-libc Pure-GS Direct-to-Main Verifier v2
-# - Single-fork ELF64 zero-libc header validator (10x fewer subprocesses)
+# 100% Zero-Dependency Pure-GS Direct-to-Main Verifier v3
+# (0 Python, 0 Node, 0 awk, 0 perl, 0 libc, 0 /tmp scratch)
+# - Pure-GS Native ELF64 Binary Guard (gs_elf64_guard.elf, 12q, zero-libc)
 # - Self-Healing CAS (.gs-cache/) with automatic corrupt-header repair + LRU pruning
-# - ABI scalar caching + true lock-free parallel cold compilation + 5/5 fixpoint
+# - Pure-POSIX SHA256 & ABI scalar detection + parallel 2x determinism + 5/5 fixpoint
 # - Multi-vector runtime determinism (all-zeros 5x + non-zero 1..N 2x)
 # - Strict fail-closed 10-scalar Pure-GS ELF64 gate (gs_system_gate.elf, codes 101..109)
 set -eu
@@ -33,8 +34,19 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-TMP_DIR=$(mktemp -d "/tmp/gs-verify.XXXXXX")
+mkdir -p "$CACHE_DIR"
+TMP_DIR=$(mktemp -d "$CACHE_DIR/.verify.XXXXXX")
 trap 'rm -rf "$TMP_DIR"' EXIT
+
+sha256_file() {
+  set -- $(sha256sum "$1")
+  printf '%s\n' "$1"
+}
+
+sha256_stdin() {
+  set -- $(sha256sum)
+  printf '%s\n' "$1"
+}
 
 pack_i64() {
   for v in "$@"; do
@@ -64,7 +76,7 @@ file_size() {
   stat -c%s "$1" 2>/dev/null || wc -c < "$1" | tr -d ' \n'
 }
 
-# Pure-GS Native Zero-Libc ELF64 Validator (uses compiled gs_elf64_guard.elf, zero awk/Python/Node/libc)
+# Pure-GS Native Zero-Libc ELF64 Validator (gs_elf64_guard.elf, zero external tools)
 check_zero_libc_elf64() {
   f="$1"
   [ -f "$f" ] || return 1
@@ -89,20 +101,25 @@ check_zero_libc_elf64() {
   return 1
 }
 
+# Pure-POSIX scalar ABI detector (zero external interpreters)
 detect_scalars() {
-  tr '\n' ' ' < "$1" | awk '{
-    s = $0
-    last = ""
-    while (match(s, /(^|[; \t])fn[ \t]+[A-Za-z0-9_]+[ \t]*\([^)]*\)[ \t]*->/)) {
-      last = substr(s, RSTART, RLENGTH)
-      s = substr(s, RSTART + RLENGTH)
-    }
-    sub(/^[^(]*\(/, "", last)
-    sub(/\)[ \t]*->$/, "", last)
-    gsub(/^[ \t]+|[ \t]+$/, "", last)
-    if (last == "") { print 0; exit }
-    print split(last, arr, ",")
-  }'
+  sig=$(tr '\n' ' ' < "$1" | grep -oE '(^|[;[:space:]])fn[[:space:]]+[A-Za-z0-9_]+[[:space:]]*\([^)]*\)[[:space:]]*->' | tail -n 1 || true)
+  params="${sig#*(}"
+  params="${params%)*}"
+  params=$(printf '%s' "$params" | tr -d ' \t\r\n')
+  if [ -z "$params" ]; then
+    printf '0\n'
+    return 0
+  fi
+  n=1
+  rest="$params"
+  while :; do
+    case "$rest" in
+      *,*) n=$((n + 1)); rest="${rest#*,}" ;;
+      *) break ;;
+    esac
+  done
+  printf '%s\n' "$n"
 }
 
 prune_cas() {
@@ -114,9 +131,18 @@ prune_cas() {
   ls -1t "$CACHE_DIR"/sh_fixpoint_*.ok 2>/dev/null | sed -n '9,$p' | xargs -r rm -f 2>/dev/null || true
 }
 
-# 1. Zero .py / .js / .mjs / .cjs / .ts / .mcpbackup.* in selfhost-pure-gs/ & apps/pure-gs/
+# 1. Zero forbidden files (.py/.js/.ts/.mcpbackup.*) & zero forbidden interpreters in Pure-GS scripts
 FORBIDDEN=$(find "$PURE_DIR" "$APPS_DIR" -type f \( -name '*.py' -o -name '*.pyc' -o -name '*.js' -o -name '*.mjs' -o -name '*.cjs' -o -name '*.ts' -o -name '*.mcpbackup.*' \) | wc -l | tr -d ' ')
+FORBIDDEN_TOOLS=$(grep -hE -v '^[[:space:]]*#' \
+  "$ROOT/scripts/verify-pure-gs-revolution.sh" \
+  "$ROOT/scripts/gs-run.sh" \
+  "$ROOT/scripts/gs-land.sh" \
+  "$ROOT/scripts/build-pure-gs.sh" \
+  "$ROOT/.githooks/pre-commit" 2>/dev/null \
+  | grep -cE '(^|[|;&([:space:]])([a]wk|[g]awk|[m]awk|[p]ython|[p]ython3|[n]ode|[p]erl|[r]uby)([[:space:]]|$)' || true)
+FORBIDDEN_TOTAL=$((FORBIDDEN + FORBIDDEN_TOOLS))
 echo "FORBIDDEN_PY_JS_COUNT=$FORBIDDEN"
+echo "FORBIDDEN_SCRIPT_TOOLS_COUNT=$FORBIDDEN_TOOLS"
 
 # 2. Zero-libc ELF64 verification on launcher + S1..S5
 check_zero_libc_elf64 "$LAUNCHER" || { echo "ERR: launcher invalid ELF64" >&2; exit 1; }
@@ -132,12 +158,12 @@ for b in \
   sz=$(file_size "$GEN_DIR/$b")
   S1_S5_TOTAL=$((S1_S5_TOTAL + sz))
 done
-TC_FP=$(sha256sum "$LAUNCHER" "$GEN_DIR"/*.elf "$GEN_DIR"/native-record-instruction-atlas.s32 | sha256sum | awk '{print $1}')
+TC_FP=$(sha256sum "$LAUNCHER" "$GEN_DIR"/*.elf "$GEN_DIR"/native-record-instruction-atlas.s32 | sha256_stdin)
 printf 'ZERO_LIBC_ELF64=PASS launcher=%sB s1_s5_total=%sB tc=%.12s\n' "$LAUNCHER_SZ" "$S1_S5_TOTAL" "$TC_FP"
 
-# 3. Compile & verify 10-scalar pure-GS system gate (Self-Healing CAS, 2x deterministic, zero-libc)
-GATE_SRC_H=$(sha256sum "$GATE_SRC" | awk '{print $1}')
-GATE_CAS_KEY=$(printf '%s|%s|10' "$TC_FP" "$GATE_SRC_H" | sha256sum | awk '{print $1}')
+# 3. Compile & verify 10-scalar pure-GS system gate (Self-Healing CAS, 2x parallel deterministic, zero-libc)
+GATE_SRC_H=$(sha256_file "$GATE_SRC")
+GATE_CAS_KEY=$(printf '%s|%s|10' "$TC_FP" "$GATE_SRC_H" | sha256_stdin)
 GATE_CAS_ELF="$CACHE_DIR/sh_gate_$GATE_CAS_KEY.elf"
 GATE_CAS_OK=0
 if [ "$USE_CAS" = "1" ] && [ -x "$GATE_CAS_ELF" ]; then
@@ -149,33 +175,34 @@ if [ "$USE_CAS" = "1" ] && [ -x "$GATE_CAS_ELF" ]; then
 fi
 if [ "$GATE_CAS_OK" = "1" ]; then
   touch "$GATE_CAS_ELF" 2>/dev/null || true
-  H_G1=$(sha256sum "$GATE_CAS_ELF" | awk '{print $1}')
-  if [ ! -f "$GATE_ELF" ] || [ "$(sha256sum "$GATE_ELF" | awk '{print $1}')" != "$H_G1" ]; then
+  H_G1=$(sha256_file "$GATE_CAS_ELF")
+  if [ ! -f "$GATE_ELF" ] || [ "$(sha256_file "$GATE_ELF")" != "$H_G1" ]; then
     cp -f "$GATE_CAS_ELF" "$GATE_ELF"
     chmod 755 "$GATE_ELF"
   fi
   GATE_SZ=$(file_size "$GATE_ELF")
   printf 'PURE_GS_SYSTEM_GATE=PASS elf=%sB cas=HIT det=true sha256=%.16s\n' "$GATE_SZ" "$H_G1"
 else
-  env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$GATE_SRC" "$TMP_DIR/gate1.elf" --ordinal -1 --regions 0 --scalars 10 --bool-mask 0 --scalar-result
-  env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$GATE_SRC" "$TMP_DIR/gate2.elf" --ordinal -1 --regions 0 --scalars 10 --bool-mask 0 --scalar-result
-  H_G1=$(sha256sum "$TMP_DIR/gate1.elf" | awk '{print $1}')
-  H_G2=$(sha256sum "$TMP_DIR/gate2.elf" | awk '{print $1}')
+  env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$GATE_SRC" "$TMP_DIR/gate1.elf" --ordinal -1 --regions 0 --scalars 10 --bool-mask 0 --scalar-result & pt1=$!
+  env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$GATE_SRC" "$TMP_DIR/gate2.elf" --ordinal -1 --regions 0 --scalars 10 --bool-mask 0 --scalar-result & pt2=$!
+  wait "$pt1" || { echo "ERR: gs-system-gate compile 1 failed" >&2; exit 1; }
+  wait "$pt2" || { echo "ERR: gs-system-gate compile 2 failed" >&2; exit 1; }
+  H_G1=$(sha256_file "$TMP_DIR/gate1.elf")
+  H_G2=$(sha256_file "$TMP_DIR/gate2.elf")
   [ "$H_G1" = "$H_G2" ] || { echo "ERR: gs-system-gate non-deterministic" >&2; exit 1; }
   check_zero_libc_elf64 "$TMP_DIR/gate1.elf" || { echo "ERR: gs-system-gate invalid ELF64" >&2; exit 1; }
   cp -f "$TMP_DIR/gate1.elf" "$GATE_ELF"
   chmod 755 "$GATE_ELF"
   if [ "$USE_CAS" = "1" ]; then
-    mkdir -p "$CACHE_DIR"
     cp -f "$GATE_ELF" "$GATE_CAS_ELF.tmp.$$" && chmod 755 "$GATE_CAS_ELF.tmp.$$" && mv -f "$GATE_CAS_ELF.tmp.$$" "$GATE_CAS_ELF"
   fi
   GATE_SZ=$(file_size "$GATE_ELF")
   printf 'PURE_GS_SYSTEM_GATE=PASS elf=%sB cas=MISS det=true sha256=%.16s\n' "$GATE_SZ" "$H_G1"
 fi
 
-# 3b. Compile & verify 12-scalar pure-GS ELF64 binary guard (Self-Healing CAS, 2x deterministic, self-verified)
-GUARD_SRC_H=$(sha256sum "$GUARD_SRC" | awk '{print $1}')
-GUARD_CAS_KEY=$(printf '%s|%s|12' "$TC_FP" "$GUARD_SRC_H" | sha256sum | awk '{print $1}')
+# 3b. Compile & verify 12-scalar pure-GS ELF64 binary guard (Self-Healing CAS, 2x parallel deterministic, self-verified)
+GUARD_SRC_H=$(sha256_file "$GUARD_SRC")
+GUARD_CAS_KEY=$(printf '%s|%s|12' "$TC_FP" "$GUARD_SRC_H" | sha256_stdin)
 GUARD_CAS_ELF="$CACHE_DIR/sh_guard_$GUARD_CAS_KEY.elf"
 GUARD_CAS_OK=0
 if [ "$USE_CAS" = "1" ] && [ -x "$GUARD_CAS_ELF" ]; then
@@ -187,8 +214,8 @@ if [ "$USE_CAS" = "1" ] && [ -x "$GUARD_CAS_ELF" ]; then
 fi
 if [ "$GUARD_CAS_OK" = "1" ]; then
   touch "$GUARD_CAS_ELF" 2>/dev/null || true
-  H_E1=$(sha256sum "$GUARD_CAS_ELF" | awk '{print $1}')
-  if [ ! -f "$GUARD_ELF" ] || [ "$(sha256sum "$GUARD_ELF" | awk '{print $1}')" != "$H_E1" ]; then
+  H_E1=$(sha256_file "$GUARD_CAS_ELF")
+  if [ ! -f "$GUARD_ELF" ] || [ "$(sha256_file "$GUARD_ELF")" != "$H_E1" ]; then
     cp -f "$GUARD_CAS_ELF" "$GUARD_ELF"
     chmod 755 "$GUARD_ELF"
   fi
@@ -199,14 +226,13 @@ else
   env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$GUARD_SRC" "$TMP_DIR/guard2.elf" --ordinal -1 --regions 0 --scalars 12 --bool-mask 0 --scalar-result & pg2=$!
   wait "$pg1" || { echo "ERR: gs-elf64-guard compile 1 failed" >&2; exit 1; }
   wait "$pg2" || { echo "ERR: gs-elf64-guard compile 2 failed" >&2; exit 1; }
-  H_E1=$(sha256sum "$TMP_DIR/guard1.elf" | awk '{print $1}')
-  H_E2=$(sha256sum "$TMP_DIR/guard2.elf" | awk '{print $1}')
+  H_E1=$(sha256_file "$TMP_DIR/guard1.elf")
+  H_E2=$(sha256_file "$TMP_DIR/guard2.elf")
   [ "$H_E1" = "$H_E2" ] || { echo "ERR: gs-elf64-guard non-deterministic" >&2; exit 1; }
   cp -f "$TMP_DIR/guard1.elf" "$GUARD_ELF"
   chmod 755 "$GUARD_ELF"
   check_zero_libc_elf64 "$GUARD_ELF" || { echo "ERR: gs-elf64-guard self-check failed" >&2; exit 1; }
   if [ "$USE_CAS" = "1" ]; then
-    mkdir -p "$CACHE_DIR"
     cp -f "$GUARD_ELF" "$GUARD_CAS_ELF.tmp.$$" && chmod 755 "$GUARD_CAS_ELF.tmp.$$" && mv -f "$GUARD_CAS_ELF.tmp.$$" "$GUARD_CAS_ELF"
   fi
   GUARD_SZ=$(file_size "$GUARD_ELF")
@@ -214,7 +240,7 @@ else
 fi
 
 # 4. STRICT fail-closed 5/5 Self-hosting fixed-point (parallel)
-SRC_FP=$(sha256sum "$SRC_DIR/source-inventory-builder.gs" "$SRC_DIR/source-inventory-resolver.gs" "$SRC_DIR/record-projector.gs" "$SRC_DIR/record-emitter.gs" "$SRC_DIR/record-elf-linker.gs" | sha256sum | awk '{print $1}')
+SRC_FP=$(sha256sum "$SRC_DIR/source-inventory-builder.gs" "$SRC_DIR/source-inventory-resolver.gs" "$SRC_DIR/record-projector.gs" "$SRC_DIR/record-emitter.gs" "$SRC_DIR/record-elf-linker.gs" | sha256_stdin)
 FP_MARK="$CACHE_DIR/sh_fixpoint_${TC_FP}_${SRC_FP}.ok"
 FP_MATCHES=0
 if [ "$USE_CAS" = "1" ] && [ "$FORCE_COLD_FP" = "0" ] && [ -f "$FP_MARK" ]; then
@@ -225,8 +251,8 @@ else
   run_stage() {
     src="$1"; bin="$2"; shift 2
     env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$SRC_DIR/$src" "$TMP_DIR/$bin" "$@"
-    h1=$(sha256sum "$TMP_DIR/$bin" | awk '{print $1}')
-    h2=$(sha256sum "$GEN_DIR/$bin" | awk '{print $1}')
+    h1=$(sha256_file "$TMP_DIR/$bin")
+    h2=$(sha256_file "$GEN_DIR/$bin")
     if [ "$h1" = "$h2" ]; then
       echo "OK $bin" > "$TMP_DIR/fp_$bin.res"
       return 0
@@ -247,7 +273,6 @@ else
   done
   if [ "$FP_MATCHES" = "5" ]; then
     if [ "$USE_CAS" = "1" ]; then
-      mkdir -p "$CACHE_DIR"
       : > "$FP_MARK"
     fi
     printf 'SELFHOST_FIXED_POINT=5/5_PASS cas=MISS total_s1_s5=%sB\n' "$S1_S5_TOTAL"
@@ -278,18 +303,17 @@ for app_dir in "$APPS_DIR"/*; do
   (
     snap_gs="$TMP_DIR/$app_name.snap.gs"
     cp -f "$gs_file" "$snap_gs"
-    src_h=$(sha256sum "$snap_gs" | awk '{print $1}')
+    src_h=$(sha256_file "$snap_gs")
     abi_cache="$CACHE_DIR/sh_abi_$src_h.txt"
     if [ "$USE_CAS" = "1" ] && [ -f "$abi_cache" ]; then
       scalars=$(cat "$abi_cache")
     else
       scalars=$(detect_scalars "$snap_gs")
       if [ "$USE_CAS" = "1" ]; then
-        mkdir -p "$CACHE_DIR"
         printf '%s\n' "$scalars" > "$abi_cache.tmp.$$" && mv -f "$abi_cache.tmp.$$" "$abi_cache"
       fi
     fi
-    cas_key=$(printf '%s|%s|%s' "$TC_FP" "$src_h" "$scalars" | sha256sum | awk '{print $1}')
+    cas_key=$(printf '%s|%s|%s' "$TC_FP" "$src_h" "$scalars" | sha256_stdin)
     cas_elf="$CACHE_DIR/sh_app_$cas_key.elf"
     cas_ok=0
     cas_healed=0
@@ -312,12 +336,11 @@ for app_dir in "$APPS_DIR"/*; do
       env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$snap_gs" "$e2" --ordinal -1 --regions 0 --scalars "$scalars" --bool-mask 0 --scalar-result & pe2=$!
       wait "$pe1" || { echo "ERR: $app_name compile pass 1 failed" >&2; exit 1; }
       wait "$pe2" || { echo "ERR: $app_name compile pass 2 failed" >&2; exit 1; }
-      h1=$(sha256sum "$e1" | awk '{print $1}')
-      h2=$(sha256sum "$e2" | awk '{print $1}')
+      h1=$(sha256_file "$e1")
+      h2=$(sha256_file "$e2")
       [ "$h1" = "$h2" ] || { echo "ERR: $app_name non-deterministic" >&2; exit 1; }
       check_zero_libc_elf64 "$e1" || { echo "ERR: $app_name invalid ELF64" >&2; exit 1; }
       if [ "$USE_CAS" = "1" ]; then
-        mkdir -p "$CACHE_DIR"
         cp -f "$e1" "$cas_elf.tmp.$$"
         chmod 755 "$cas_elf.tmp.$$"
         mv -f "$cas_elf.tmp.$$" "$cas_elf"
@@ -349,7 +372,7 @@ for app_dir in "$APPS_DIR"/*; do
     nz2=$(env -i PATH="" "$elf" < "$in_nz" | unpack_i64)
     [ -n "$nz1" ] && [ "$nz1" = "$nz2" ] || { echo "ERR: $app_name nondeterministic nonzero runtime" >&2; exit 1; }
     sz=$(file_size "$elf")
-    eh=$(sha256sum "$elf" | awk '{print $1}')
+    eh=$(sha256_file "$elf")
     printf '%s\n' "$sz" > "$TMP_DIR/sz_$app_name.txt"
     printf 'APP_%s=PASS abi=%sq elf=%sB cas=%s det=true zero_out=%s nz_out=%s sha256=%.16s\n' "$app_name" "$scalars" "$sz" "$cas_lbl" "$ref" "$nz1" "$eh" > "$TMP_DIR/app_$app_name.res"
   ) &
@@ -372,10 +395,10 @@ for r in "$TMP_DIR"/app_*.res; do
   [ -f "$r" ] && cat "$r"
 done
 
-# 6. Final certification by PURE-GS 10-SCALAR COMPILED ELF64 GATE (zero Python!)
-pack_i64 "$FORBIDDEN" "$S1_S5_TOTAL" "$PREV_S1_S5" "$FP_MATCHES" 1 "$APPS_VERIFIED" "$APPS_FAILED" "$DET_OK" "$NZ_OK" "$MAX_APP_ELF" > "$TMP_DIR/gate.in"
+# 6. Final certification by PURE-GS 10-SCALAR COMPILED ELF64 GATE (zero Python, zero Node, zero awk!)
+pack_i64 "$FORBIDDEN_TOTAL" "$S1_S5_TOTAL" "$PREV_S1_S5" "$FP_MATCHES" 1 "$APPS_VERIFIED" "$APPS_FAILED" "$DET_OK" "$NZ_OK" "$MAX_APP_ELF" > "$TMP_DIR/gate.in"
 GATE_RC=$(env -i PATH="" "$GATE_ELF" < "$TMP_DIR/gate.in" | unpack_i64)
-printf 'GS_SYSTEM_GATE_RESULT=%s (apps=%s failed=%s fp=%s/5 forbidden=%s max_app=%sB prev_s1_s5=%s cur_s1_s5=%s)\n' "$GATE_RC" "$APPS_VERIFIED" "$APPS_FAILED" "$FP_MATCHES" "$FORBIDDEN" "$MAX_APP_ELF" "$PREV_S1_S5" "$S1_S5_TOTAL"
+printf 'GS_SYSTEM_GATE_RESULT=%s (apps=%s failed=%s fp=%s/5 forbidden=%s tools=%s max_app=%sB prev_s1_s5=%s cur_s1_s5=%s)\n' "$GATE_RC" "$APPS_VERIFIED" "$APPS_FAILED" "$FP_MATCHES" "$FORBIDDEN" "$FORBIDDEN_TOOLS" "$MAX_APP_ELF" "$PREV_S1_S5" "$S1_S5_TOTAL"
 [ "$GATE_RC" = "0" ] || exit 1
 [ "$USE_CAS" = "1" ] && prune_cas
-echo "PURE_GS_ZERO_PYTHON_ZERO_NODE_VERIFY=PASS"
+echo "PURE_GS_ZERO_DEPENDENCY_VERIFY=PASS"
