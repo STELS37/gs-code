@@ -3672,7 +3672,7 @@ fn gc102_v102_wrap(prev:int, lt:int, rt:int, ns:int, ext7_fl:int) -> int =
   (gc102_v102_avatar_gate_skew_err(e7_av_sk, lt, rt) == 1 ? 90399 :
     prev)));
 
-fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int) -> int =
+fn gc102_prev_core_v102(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int) -> int =
   let h1 = ext7_flags >= 128 ? ext7_flags - 128 : ext7_flags in
   let h2 = h1 >= 64 ? h1 - 64 : h1 in
   let h3 = h2 >= 32 ? h2 - 32 : h2 in
@@ -3680,3 +3680,42 @@ fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext
   let prev = gc101_prev_core_v101(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, h4) in
   ext7_flags < 16 || (prev >= 90001 && prev <= 90395) ? prev :
   gc102_v102_wrap(prev, lt, rt, ns, ext7_flags);
+
+// GC-RELEASE-V103: ext7_flags bits 8..11 (13-scalar ABI; codes 90400..90403; sign bits ext3/ext4/ext5/ext6 bit 63 STRICTLY untouched)
+//   bit 8 (256):   ext7_media_gate_denied (e7_md_dn) -> 90400 (fail-closed)
+//   bit 9 (512):   ext7_media_gate_expired (e7_md_ex) -> 90401 (fail-closed)
+//   bit 10 (1024): gc103_v103_media_gate_age_err (e7_md_ag) -> 90402 (ns - max(lt, rt) > 60000)
+//   bit 11 (2048): gc103_v103_media_gate_skew_err (e7_md_sk) -> 90403 (abs(lt - rt) > 3774873600)
+
+fn gc103_v103_media_gate_age_err(e7_md_ag:int, lt:int, rt:int, ns:int) -> int
+  ensures result >= 0 && result <= 1
+  = let wts = lt >= rt ? lt : rt in
+    e7_md_ag == 1 && (ns - wts) > 60000 ? 1 : 0;
+
+fn gc103_v103_media_gate_skew_err(e7_md_sk:int, lt:int, rt:int) -> int
+  ensures result >= 0 && result <= 1
+  = let diff = lt >= rt ? lt - rt : rt - lt in
+    e7_md_sk == 1 && diff > 3774873600 ? 1 : 0;
+
+fn gc103_v103_wrap(prev:int, lt:int, rt:int, ns:int, ext7_fl:int) -> int =
+  let e7_md_sk = ext7_fl >= 2048 ? 1 : 0 in
+  let h1 = e7_md_sk == 1 ? ext7_fl - 2048 : ext7_fl in
+  let e7_md_ag = h1 >= 1024 ? 1 : 0 in
+  let h2 = e7_md_ag == 1 ? h1 - 1024 : h1 in
+  let e7_md_ex = h2 >= 512 ? 1 : 0 in
+  let h3 = e7_md_ex == 1 ? h2 - 512 : h2 in
+  let e7_md_dn = h3 >= 256 ? 1 : 0 in
+  e7_md_dn == 1 ? 90400 :
+  (e7_md_ex == 1 ? 90401 :
+  (gc103_v103_media_gate_age_err(e7_md_ag, lt, rt, ns) == 1 ? 90402 :
+  (gc103_v103_media_gate_skew_err(e7_md_sk, lt, rt) == 1 ? 90403 :
+    prev)));
+
+fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int) -> int =
+  let h1 = ext7_flags >= 2048 ? ext7_flags - 2048 : ext7_flags in
+  let h2 = h1 >= 1024 ? h1 - 1024 : h1 in
+  let h3 = h2 >= 512 ? h2 - 512 : h2 in
+  let h4 = h3 >= 256 ? h3 - 256 : h3 in
+  let prev = gc102_prev_core_v102(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, h4) in
+  ext7_flags < 256 || (prev >= 90001 && prev <= 90399) ? prev :
+  gc103_v103_wrap(prev, lt, rt, ns, ext7_flags);
