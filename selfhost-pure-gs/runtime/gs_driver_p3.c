@@ -1626,6 +1626,853 @@ static void cmd_list_deps(int argc, char **argv, char **envp) {
     gs_sys_exit_group(0);
 }
 
+
+/* ==========================================================================
+ * Zero-cost compile-time `record` / `view` / bitfield lowering over Region ABI
+ * Lowers named fields (`hdr.op`, `kv[i].val`) and packed bitfields directly
+ * to fixed-offset `ints_get`/`ints_set` + native bitwise shifts/masks before
+ * S1–S5 compilation (+0 B extra metadata in ELF64, fail-closed diagnostics).
+ * ========================================================================== */
+
+#define RV_MAX_RECS   64
+#define RV_MAX_FIELDS 64
+#define RV_MAX_VIEWS  64
+#define RV_NAME_MAX   48
+
+typedef struct {
+    char name[RV_NAME_MAX];
+    u64  word_off;
+    u8   is_bf;     /* 0 = whole word field, 1 = packed bitfield */
+    u8   bf_off;    /* 0..63 */
+    u8   bf_width;  /* 1..64 */
+} RvField;
+
+typedef struct {
+    char    name[RV_NAME_MAX];
+    u64     stride;
+    int     stride_explicit;
+    u64     max_word;
+    int     has_word;
+    u64     word_seen[8]; /* bitset for word offsets 0..511 */
+    u64     bf_masks[RV_MAX_FIELDS]; /* union mask per word slot indexed by wf_idx */
+    u64     wf_off[RV_MAX_FIELDS];
+    int     wf_cnt;
+    RvField fields[RV_MAX_FIELDS];
+    int     field_cnt;
+} RvRecord;
+
+typedef struct {
+    char name[RV_NAME_MAX];
+    char region[RV_NAME_MAX];
+    int  rec_idx;
+    int  is_array;
+    u64  base_off;
+} RvView;
+
+static RvRecord g_rv_recs[RV_MAX_RECS];
+static int      g_rv_rec_cnt = 0;
+static RvView   g_rv_views[RV_MAX_VIEWS];
+static int      g_rv_view_cnt = 0;
+static u8       g_rv_out_buf[IMP_BUNDLE_CAP];
+static u64      g_rv_tmp_seq = 0;
+
+static int rv_is_alpha(u8 c) {
+    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_';
+}
+static int rv_is_digit(u8 c) {
+    return (c >= '0' && c <= '9');
+}
+static int rv_is_ident_ch(u8 c) {
+    return rv_is_alpha(c) || rv_is_digit(c);
+}
+static int rv_is_ws(u8 c) {
+    return c == ' ' || c == '\t' || c == '\r' || c == '\n';
+}
+
+static int rv_slice_eq_cstr(const u8 *s, u64 slen, const char *lit) {
+    u64 i = 0;
+    while (lit[i] && i < slen) {
+        if (s[i] != (u8)lit[i]) return 0;
+        i++;
+    }
+    return lit[i] == 0 && i == slen;
+}
+
+static void rv_zero(u8 *p, u64 n) { for (u64 i = 0; i < n; i++) p[i] = 0; }
+static void rv_copy_name(char dst[RV_NAME_MAX], const u8 *s, u64 n) {
+    if (n >= RV_NAME_MAX) n = RV_NAME_MAX - 1;
+    gs_mem_copy((u8 *)dst, s, n);
+    dst[n] = 0;
+}
+
+static void rv_err(const char *code, const char *src_path, int is_bundled, u64 line, u64 col, const char *hint) {
+    const char *rep_file = src_path;
+    u64 rep_line = line;
+    if (is_bundled) map_bundle_line(line, &rep_file, &rep_line, src_path);
+    emit_gs_err(code, rep_file, rep_line, col, hint);
+}
+
+static void rv_skip_ws_comments(const u8 *buf, u64 len, u64 *pos, u64 *line, u64 *col) {
+    while (*pos < len) {
+        u8 c = buf[*pos];
+        if (c == '\n') {
+            (*pos)++; (*line)++; *col = 1;
+        } else if (c == ' ' || c == '\t' || c == '\r') {
+            (*pos)++; (*col)++;
+        } else if (c == '/' && *pos + 1 < len && buf[*pos + 1] == '/') {
+            *pos += 2; *col += 2;
+            while (*pos < len && buf[*pos] != '\n') { (*pos)++; (*col)++; }
+        } else if (c == '/' && *pos + 1 < len && buf[*pos + 1] == '*') {
+            *pos += 2; *col += 2;
+            while (*pos + 1 < len && !(buf[*pos] == '*' && buf[*pos + 1] == '/')) {
+                if (buf[*pos] == '\n') { (*pos)++; (*line)++; *col = 1; }
+                else { (*pos)++; (*col)++; }
+            }
+            if (*pos + 1 < len) { *pos += 2; *col += 2; }
+        } else {
+            break;
+        }
+    }
+}
+
+static int rv_read_ident(const u8 *buf, u64 len, u64 *pos, u64 *line, u64 *col, const u8 **out_p, u64 *out_l) {
+    rv_skip_ws_comments(buf, len, pos, line, col);
+    if (*pos >= len || !rv_is_alpha(buf[*pos])) return -1;
+    u64 st = *pos;
+    while (*pos < len && rv_is_ident_ch(buf[*pos])) { (*pos)++; (*col)++; }
+    *out_p = buf + st;
+    *out_l = *pos - st;
+    return 0;
+}
+
+static int rv_read_u64(const u8 *buf, u64 len, u64 *pos, u64 *line, u64 *col, u64 *out_v, int *out_neg) {
+    rv_skip_ws_comments(buf, len, pos, line, col);
+    *out_neg = 0;
+    if (*pos < len && buf[*pos] == '-') {
+        *out_neg = 1;
+        (*pos)++; (*col)++;
+    }
+    if (*pos >= len || !rv_is_digit(buf[*pos])) return -1;
+    u64 v = 0;
+    while (*pos < len && rv_is_digit(buf[*pos])) {
+        u64 d = (u64)(buf[*pos] - '0');
+        if (v > (0xffffffffffffffffULL - d) / 10ULL) return -1;
+        v = v * 10ULL + d;
+        (*pos)++; (*col)++;
+    }
+    *out_v = v;
+    return 0;
+}
+
+static int rv_find_rec(const char *name) {
+    for (int i = 0; i < g_rv_rec_cnt; i++) {
+        if (str_eq(g_rv_recs[i].name, name)) return i;
+    }
+    return -1;
+}
+
+static int rv_find_view(const char *name) {
+    for (int i = 0; i < g_rv_view_cnt; i++) {
+        if (str_eq(g_rv_views[i].name, name)) return i;
+    }
+    return -1;
+}
+
+static int rv_find_field(const RvRecord *rec, const char *name) {
+    for (int i = 0; i < rec->field_cnt; i++) {
+        if (str_eq(rec->fields[i].name, name)) return i;
+    }
+    return -1;
+}
+
+static int rv_has_keyword(const u8 *buf, u64 len) {
+    u64 i = 0;
+    while (i < len) {
+        u8 c = buf[i];
+        if (c == '/' && i + 1 < len && buf[i + 1] == '/') {
+            i += 2;
+            while (i < len && buf[i] != '\n') i++;
+            continue;
+        }
+        if (c == '/' && i + 1 < len && buf[i + 1] == '*') {
+            i += 2;
+            while (i + 1 < len && !(buf[i] == '*' && buf[i + 1] == '/')) i++;
+            if (i + 1 < len) i += 2;
+            continue;
+        }
+        if (c == '"') {
+            i++;
+            while (i < len && buf[i] != '"') {
+                if (buf[i] == '\\' && i + 1 < len) i += 2;
+                else i++;
+            }
+            if (i < len) i++;
+            continue;
+        }
+        if (rv_is_alpha(c)) {
+            u64 st = i;
+            while (i < len && rv_is_ident_ch(buf[i])) i++;
+            u64 l = i - st;
+            if ((l == 6 && rv_slice_eq_cstr(buf + st, l, "record")) ||
+                (l == 4 && rv_slice_eq_cstr(buf + st, l, "view"))) {
+                return 1;
+            }
+            continue;
+        }
+        i++;
+    }
+    return 0;
+}
+
+static int rv_emit_u64(Arena *out, u64 v) {
+    u8 tmp[24];
+    int n = 0;
+    if (v == 0) return (gs_arena_append_u8(out, '0') == 0) ? 0 : -1;
+    while (v > 0) {
+        tmp[n++] = (u8)('0' + (v % 10ULL));
+        v /= 10ULL;
+    }
+    while (n > 0) {
+        if (gs_arena_append_u8(out, tmp[--n]) != 0) return -1;
+    }
+    return 0;
+}
+
+static int rv_emit_cstr(Arena *out, const char *s) {
+    return (gs_arena_append_cstr(out, s) == 0) ? 0 : -1;
+}
+
+static int rv_emit_bytes(Arena *out, const u8 *s, u64 n) {
+    if (out->pos + n > out->cap) return -1;
+    gs_mem_copy(out->base + out->pos, s, n);
+    out->pos += n;
+    return 0;
+}
+
+static int rv_emit_newlines(Arena *out, u64 cnt) {
+    for (u64 i = 0; i < cnt; i++) {
+        if (gs_arena_append_u8(out, '\n') != 0) return -1;
+    }
+    return 0;
+}
+
+static int rv_parse_record_decl(const u8 *buf, u64 len, u64 *pos, u64 *line, u64 *col,
+                                const char *src_path, int is_bundled) {
+    if (g_rv_rec_cnt >= RV_MAX_RECS) {
+        rv_err("E_RECORD_SYNTAX", src_path, is_bundled, *line, *col, "max_64_records_exceeded");
+        return -1;
+    }
+    const u8 *np = 0; u64 nl = 0;
+    if (rv_read_ident(buf, len, pos, line, col, &np, &nl) != 0) {
+        rv_err("E_RECORD_SYNTAX", src_path, is_bundled, *line, *col, "expected_record_name");
+        return -1;
+    }
+    if (nl >= RV_NAME_MAX) {
+        rv_err("E_RECORD_SYNTAX", src_path, is_bundled, *line, *col, "record_name_too_long");
+        return -1;
+    }
+    RvRecord *rec = &g_rv_recs[g_rv_rec_cnt];
+    rv_zero((u8 *)rec, sizeof(*rec));
+    rv_copy_name(rec->name, np, nl);
+    if (rv_find_rec(rec->name) >= 0) {
+        rv_err("E_RECORD_DUP_NAME", src_path, is_bundled, *line, *col, "duplicate_record_name");
+        return -1;
+    }
+
+    rv_skip_ws_comments(buf, len, pos, line, col);
+    /* Optional `stride <N>` */
+    if (*pos < len && rv_is_alpha(buf[*pos])) {
+        const u8 *kp = 0; u64 kl = 0;
+        u64 sln = *line, sco = *col;
+        rv_read_ident(buf, len, pos, line, col, &kp, &kl);
+        if (!rv_slice_eq_cstr(kp, kl, "stride")) {
+            rv_err("E_RECORD_SYNTAX", src_path, is_bundled, sln, sco, "expected_stride_or_lbrace");
+            return -1;
+        }
+        u64 sv = 0; int neg = 0;
+        if (rv_read_u64(buf, len, pos, line, col, &sv, &neg) != 0 || neg || sv == 0) {
+            rv_err("E_RECORD_ALIGN", src_path, is_bundled, *line, *col, "stride_must_be_positive_int");
+            return -1;
+        }
+        rec->stride = sv;
+        rec->stride_explicit = 1;
+    }
+
+    rv_skip_ws_comments(buf, len, pos, line, col);
+    if (*pos >= len || buf[*pos] != '{') {
+        rv_err("E_RECORD_SYNTAX", src_path, is_bundled, *line, *col, "expected_lbrace_in_record");
+        return -1;
+    }
+    (*pos)++; (*col)++;
+
+    for (;;) {
+        rv_skip_ws_comments(buf, len, pos, line, col);
+        if (*pos >= len) {
+            rv_err("E_RECORD_SYNTAX", src_path, is_bundled, *line, *col, "unclosed_record_brace");
+            return -1;
+        }
+        if (buf[*pos] == ',' || buf[*pos] == ';') {
+            (*pos)++; (*col)++;
+            continue;
+        }
+        if (buf[*pos] == '}') {
+            (*pos)++; (*col)++;
+            break;
+        }
+        const u8 *fp = 0; u64 fl = 0;
+        u64 fln = *line, fco = *col;
+        if (rv_read_ident(buf, len, pos, line, col, &fp, &fl) != 0 || fl >= RV_NAME_MAX) {
+            rv_err("E_RECORD_SYNTAX", src_path, is_bundled, fln, fco, "expected_field_name");
+            return -1;
+        }
+        char fname[RV_NAME_MAX];
+        rv_copy_name(fname, fp, fl);
+        if (rv_find_field(rec, fname) >= 0) {
+            rv_err("E_RECORD_DUP_FIELD", src_path, is_bundled, fln, fco, "duplicate_field_name");
+            return -1;
+        }
+        rv_skip_ws_comments(buf, len, pos, line, col);
+        if (*pos >= len || buf[*pos] != ':') {
+            rv_err("E_RECORD_SYNTAX", src_path, is_bundled, *line, *col, "expected_colon_after_field");
+            return -1;
+        }
+        (*pos)++; (*col)++;
+        u64 woff = 0; int wneg = 0;
+        u64 oln = *line, oco = *col;
+        if (rv_read_u64(buf, len, pos, line, col, &woff, &wneg) != 0 || wneg) {
+            rv_err("E_RECORD_ALIGN", src_path, is_bundled, oln, oco, "word_offset_must_be_nonneg_int");
+            return -1;
+        }
+        if (woff < 512) {
+            if ((rec->word_seen[woff >> 6] & (1ULL << (woff & 63ULL))) != 0ULL) {
+                rv_err("E_RECORD_ALIGN", src_path, is_bundled, oln, oco, "duplicate_word_offset");
+                return -1;
+            }
+            rec->word_seen[woff >> 6] |= (1ULL << (woff & 63ULL));
+        }
+        if (!rec->has_word || woff > rec->max_word) {
+            rec->has_word = 1;
+            rec->max_word = woff;
+        }
+        if (rec->field_cnt >= RV_MAX_FIELDS) {
+            rv_err("E_RECORD_SYNTAX", src_path, is_bundled, fln, fco, "max_64_fields_exceeded");
+            return -1;
+        }
+        RvField *fld = &rec->fields[rec->field_cnt++];
+        rv_copy_name(fld->name, (const u8 *)fname, gs_cstr_len(fname));
+        fld->word_off = woff;
+        fld->is_bf = 0;
+        fld->bf_off = 0;
+        fld->bf_width = 64;
+
+        rv_skip_ws_comments(buf, len, pos, line, col);
+        if (*pos < len && buf[*pos] == '{') {
+            (*pos)++; (*col)++;
+            u64 bf_union = 0ULL;
+            for (;;) {
+                rv_skip_ws_comments(buf, len, pos, line, col);
+                if (*pos >= len) {
+                    rv_err("E_RECORD_SYNTAX", src_path, is_bundled, *line, *col, "unclosed_bitfield_brace");
+                    return -1;
+                }
+                if (buf[*pos] == ',' || buf[*pos] == ';') {
+                    (*pos)++; (*col)++;
+                    continue;
+                }
+                if (buf[*pos] == '}') {
+                    (*pos)++; (*col)++;
+                    break;
+                }
+                const u8 *bp = 0; u64 bl = 0;
+                u64 bln = *line, bco = *col;
+                if (rv_read_ident(buf, len, pos, line, col, &bp, &bl) != 0 || bl >= RV_NAME_MAX) {
+                    rv_err("E_RECORD_SYNTAX", src_path, is_bundled, bln, bco, "expected_bitfield_name");
+                    return -1;
+                }
+                char bname[RV_NAME_MAX];
+                rv_copy_name(bname, bp, bl);
+                if (rv_find_field(rec, bname) >= 0) {
+                    rv_err("E_RECORD_DUP_FIELD", src_path, is_bundled, bln, bco, "duplicate_bitfield_name");
+                    return -1;
+                }
+                rv_skip_ws_comments(buf, len, pos, line, col);
+                if (*pos >= len || buf[*pos] != ':') {
+                    rv_err("E_RECORD_SYNTAX", src_path, is_bundled, *line, *col, "expected_colon_after_bitfield");
+                    return -1;
+                }
+                (*pos)++; (*col)++;
+                u64 boff = 0, bw = 0; int bneg = 0;
+                u64 rln = *line, rco = *col;
+                if (rv_read_u64(buf, len, pos, line, col, &boff, &bneg) != 0 || bneg || boff >= 64ULL) {
+                    rv_err("E_RECORD_BITFIELD_RANGE", src_path, is_bundled, rln, rco, "bit_offset_must_be_0_to_63");
+                    return -1;
+                }
+                rv_skip_ws_comments(buf, len, pos, line, col);
+                if (*pos >= len || buf[*pos] != ':') {
+                    rv_err("E_RECORD_SYNTAX", src_path, is_bundled, *line, *col, "expected_colon_before_bit_width");
+                    return -1;
+                }
+                (*pos)++; (*col)++;
+                if (rv_read_u64(buf, len, pos, line, col, &bw, &bneg) != 0 || bneg || bw == 0ULL || bw > 64ULL || (boff + bw) > 64ULL) {
+                    rv_err("E_RECORD_BITFIELD_RANGE", src_path, is_bundled, rln, rco, "bit_width_out_of_range");
+                    return -1;
+                }
+                u64 mask = (bw == 64ULL) ? 0xffffffffffffffffULL : (((1ULL << bw) - 1ULL) << boff);
+                if ((bf_union & mask) != 0ULL) {
+                    rv_err("E_RECORD_BITFIELD_OVERLAP", src_path, is_bundled, bln, bco, "overlapping_bitfield_bits");
+                    return -1;
+                }
+                bf_union |= mask;
+                if (rec->field_cnt >= RV_MAX_FIELDS) {
+                    rv_err("E_RECORD_SYNTAX", src_path, is_bundled, bln, bco, "max_64_fields_exceeded");
+                    return -1;
+                }
+                RvField *bf = &rec->fields[rec->field_cnt++];
+                rv_copy_name(bf->name, (const u8 *)bname, gs_cstr_len(bname));
+                bf->word_off = woff;
+                bf->is_bf = 1;
+                bf->bf_off = (u8)boff;
+                bf->bf_width = (u8)bw;
+            }
+        }
+    }
+
+    if (!rec->has_word) {
+        rv_err("E_RECORD_SYNTAX", src_path, is_bundled, *line, *col, "empty_record_body");
+        return -1;
+    }
+    u64 min_stride = rec->max_word + 1ULL;
+    if (rec->stride_explicit) {
+        if (rec->stride < min_stride) {
+            rv_err("E_RECORD_ALIGN", src_path, is_bundled, *line, *col, "stride_smaller_than_record_layout");
+            return -1;
+        }
+    } else {
+        rec->stride = min_stride;
+    }
+    rv_skip_ws_comments(buf, len, pos, line, col);
+    if (*pos < len && buf[*pos] == ';') { (*pos)++; (*col)++; }
+    g_rv_rec_cnt++;
+    return 0;
+}
+
+static int rv_parse_view_decl(const u8 *buf, u64 len, u64 *pos, u64 *line, u64 *col,
+                              const char *src_path, int is_bundled) {
+    if (g_rv_view_cnt >= RV_MAX_VIEWS) {
+        rv_err("E_RECORD_SYNTAX", src_path, is_bundled, *line, *col, "max_64_views_exceeded");
+        return -1;
+    }
+    const u8 *vp = 0; u64 vl = 0;
+    u64 vln = *line, vco = *col;
+    if (rv_read_ident(buf, len, pos, line, col, &vp, &vl) != 0 || vl >= RV_NAME_MAX) {
+        rv_err("E_RECORD_SYNTAX", src_path, is_bundled, vln, vco, "expected_view_name");
+        return -1;
+    }
+    RvView *vw = &g_rv_views[g_rv_view_cnt];
+    rv_zero((u8 *)vw, sizeof(*vw));
+    rv_copy_name(vw->name, vp, vl);
+    if (rv_find_view(vw->name) >= 0) {
+        rv_err("E_RECORD_DUP_VIEW", src_path, is_bundled, vln, vco, "duplicate_view_name");
+        return -1;
+    }
+    rv_skip_ws_comments(buf, len, pos, line, col);
+    if (*pos >= len || buf[*pos] != ':') {
+        rv_err("E_RECORD_SYNTAX", src_path, is_bundled, *line, *col, "expected_colon_after_view_name");
+        return -1;
+    }
+    (*pos)++; (*col)++;
+    const u8 *tp = 0; u64 tl = 0;
+    u64 tln = *line, tco = *col;
+    if (rv_read_ident(buf, len, pos, line, col, &tp, &tl) != 0 || tl >= RV_NAME_MAX) {
+        rv_err("E_RECORD_SYNTAX", src_path, is_bundled, tln, tco, "expected_record_type_in_view");
+        return -1;
+    }
+    char tname[RV_NAME_MAX];
+    rv_copy_name(tname, tp, tl);
+    int ridx = rv_find_rec(tname);
+    if (ridx < 0) {
+        rv_err("E_RECORD_UNKNOWN_TYPE", src_path, is_bundled, tln, tco, "undefined_record_type");
+        return -1;
+    }
+    vw->rec_idx = ridx;
+    rv_skip_ws_comments(buf, len, pos, line, col);
+    if (*pos < len && buf[*pos] == '[') {
+        (*pos)++; (*col)++;
+        rv_skip_ws_comments(buf, len, pos, line, col);
+        if (*pos >= len || buf[*pos] != ']') {
+            rv_err("E_RECORD_SYNTAX", src_path, is_bundled, *line, *col, "expected_rbracket_in_array_view");
+            return -1;
+        }
+        (*pos)++; (*col)++;
+        vw->is_array = 1;
+    }
+    rv_skip_ws_comments(buf, len, pos, line, col);
+    if (*pos >= len || buf[*pos] != '=') {
+        rv_err("E_RECORD_SYNTAX", src_path, is_bundled, *line, *col, "expected_eq_in_view");
+        return -1;
+    }
+    (*pos)++; (*col)++;
+    const u8 *rp = 0; u64 rl = 0;
+    u64 rln = *line, rco = *col;
+    if (rv_read_ident(buf, len, pos, line, col, &rp, &rl) != 0 || rl >= RV_NAME_MAX) {
+        rv_err("E_RECORD_SYNTAX", src_path, is_bundled, rln, rco, "expected_region_ident_in_view");
+        return -1;
+    }
+    rv_copy_name(vw->region, rp, rl);
+    rv_skip_ws_comments(buf, len, pos, line, col);
+    if (*pos < len && buf[*pos] == '@') {
+        (*pos)++; (*col)++;
+        u64 bv = 0; int bneg = 0;
+        u64 bln = *line, bco = *col;
+        if (rv_read_u64(buf, len, pos, line, col, &bv, &bneg) != 0 || bneg) {
+            rv_err("E_RECORD_ALIGN", src_path, is_bundled, bln, bco, "view_base_offset_must_be_nonneg_int");
+            return -1;
+        }
+        vw->base_off = bv;
+    }
+    rv_skip_ws_comments(buf, len, pos, line, col);
+    if (*pos >= len || buf[*pos] != ';') {
+        rv_err("E_RECORD_SYNTAX", src_path, is_bundled, *line, *col, "expected_semicolon_after_view");
+        return -1;
+    }
+    (*pos)++; (*col)++;
+    g_rv_view_cnt++;
+    return 0;
+}
+
+static int rv_emit_index_expr(Arena *out, const RvView *vw, const RvField *fld,
+                              const u8 *idx_buf, u64 idx_len) {
+    u64 total_off = vw->base_off + fld->word_off;
+    if (!vw->is_array) {
+        return rv_emit_u64(out, total_off);
+    }
+    /* Trim whitespace from idx_buf */
+    while (idx_len > 0 && rv_is_ws(idx_buf[0])) { idx_buf++; idx_len--; }
+    while (idx_len > 0 && rv_is_ws(idx_buf[idx_len - 1])) { idx_len--; }
+    /* Constant-fold pure decimal index */
+    int all_dig = (idx_len > 0);
+    for (u64 k = 0; k < idx_len; k++) {
+        if (!rv_is_digit(idx_buf[k])) { all_dig = 0; break; }
+    }
+    u64 stride = g_rv_recs[vw->rec_idx].stride;
+    if (all_dig) {
+        u64 iv = 0;
+        for (u64 k = 0; k < idx_len; k++) iv = iv * 10ULL + (u64)(idx_buf[k] - '0');
+        return rv_emit_u64(out, iv * stride + total_off);
+    }
+    int simple_id = (idx_len > 0 && rv_is_alpha(idx_buf[0]));
+    for (u64 k = 1; simple_id && k < idx_len; k++) {
+        if (!rv_is_ident_ch(idx_buf[k])) simple_id = 0;
+    }
+    if (!simple_id) { if (gs_arena_append_u8(out, '(') != 0) return -1; }
+    if (rv_emit_bytes(out, idx_buf, idx_len) != 0) return -1;
+    if (!simple_id) { if (gs_arena_append_u8(out, ')') != 0) return -1; }
+    if (stride != 1ULL) {
+        if (gs_arena_append_u8(out, '*') != 0) return -1;
+        if (rv_emit_u64(out, stride) != 0) return -1;
+    }
+    if (total_off != 0ULL) {
+        if (gs_arena_append_u8(out, '+') != 0) return -1;
+        if (rv_emit_u64(out, total_off) != 0) return -1;
+    }
+    return 0;
+}
+
+static int rv_emit_ints_get(Arena *out, const RvView *vw, const RvField *fld,
+                            const u8 *idx_buf, u64 idx_len) {
+    if (rv_emit_cstr(out, "ints_get(") != 0) return -1;
+    if (rv_emit_cstr(out, vw->region) != 0) return -1;
+    if (rv_emit_cstr(out, ", ") != 0) return -1;
+    if (rv_emit_index_expr(out, vw, fld, idx_buf, idx_len) != 0) return -1;
+    if (rv_emit_cstr(out, ", 0)") != 0) return -1;
+    return 0;
+}
+
+static int rv_lower_expr_range(const u8 *buf, u64 len, u64 *pos, u64 *line, u64 *col,
+                               Arena *out, int stop_on_rhs, const char *src_path, int is_bundled);
+
+static int rv_lower_view_access(const u8 *buf, u64 len, u64 *pos, u64 *line, u64 *col,
+                                int vidx, Arena *out, const char *src_path, int is_bundled) {
+    const RvView *vw = &g_rv_views[vidx];
+    const RvRecord *rec = &g_rv_recs[vw->rec_idx];
+    u64 save_p = *pos, save_ln = *line, save_co = *col;
+    rv_skip_ws_comments(buf, len, pos, line, col);
+
+    u8 idx_local[1024];
+    Arena ia;
+    gs_arena_init(&ia, idx_local, sizeof(idx_local));
+
+    if (*pos < len && buf[*pos] == '[') {
+        if (!vw->is_array) {
+            rv_err("E_RECORD_INDEX_KIND", src_path, is_bundled, *line, *col, "non_array_view_cannot_be_indexed");
+            return -1;
+        }
+        (*pos)++; (*col)++;
+        int bdepth = 1;
+        while (*pos < len && bdepth > 0) {
+            if (buf[*pos] == '[') { bdepth++; if (gs_arena_append_u8(&ia, '[') != 0) return -1; (*pos)++; (*col)++; continue; }
+            if (buf[*pos] == ']') {
+                bdepth--;
+                if (bdepth == 0) { (*pos)++; (*col)++; break; }
+                if (gs_arena_append_u8(&ia, ']') != 0) return -1;
+                (*pos)++; (*col)++;
+                continue;
+            }
+            if (buf[*pos] == '\n') { if (gs_arena_append_u8(&ia, '\n') != 0) return -1; (*pos)++; (*line)++; *col = 1; continue; }
+            if (rv_is_alpha(buf[*pos])) {
+                u64 ist = *pos, iln = *line, ico = *col;
+                while (*pos < len && rv_is_ident_ch(buf[*pos])) { (*pos)++; (*col)++; }
+                u64 ilen = *pos - ist;
+                if (ilen < RV_NAME_MAX) {
+                    char idn[RV_NAME_MAX];
+                    rv_copy_name(idn, buf + ist, ilen);
+                    int iv2 = rv_find_view(idn);
+                    if (iv2 >= 0) {
+                        u64 sp = *pos;
+                        u64 sln = *line, sco = *col;
+                        rv_skip_ws_comments(buf, len, &sp, &sln, &sco);
+                        if (sp < len && (buf[sp] == '.' || buf[sp] == '[')) {
+                            if (rv_lower_view_access(buf, len, pos, line, col, iv2, &ia, src_path, is_bundled) != 0) return -1;
+                            continue;
+                        }
+                    }
+                }
+                (void)iln; (void)ico;
+                if (rv_emit_bytes(&ia, buf + ist, ilen) != 0) return -1;
+                continue;
+            }
+            if (gs_arena_append_u8(&ia, buf[*pos]) != 0) return -1;
+            (*pos)++; (*col)++;
+        }
+        rv_skip_ws_comments(buf, len, pos, line, col);
+        if (*pos >= len || buf[*pos] != '.') {
+            rv_err("E_RECORD_SYNTAX", src_path, is_bundled, *line, *col, "expected_dot_field_after_index");
+            return -1;
+        }
+        (*pos)++; (*col)++;
+    } else if (*pos < len && buf[*pos] == '.') {
+        if (vw->is_array) {
+            rv_err("E_RECORD_INDEX_KIND", src_path, is_bundled, *line, *col, "array_view_requires_index");
+            return -1;
+        }
+        (*pos)++; (*col)++;
+    } else {
+        *pos = save_p; *line = save_ln; *col = save_co;
+        return rv_emit_cstr(out, vw->name);
+    }
+
+    const u8 *fp = 0; u64 fl = 0;
+    u64 fln = *line, fco = *col;
+    if (rv_read_ident(buf, len, pos, line, col, &fp, &fl) != 0 || fl >= RV_NAME_MAX) {
+        rv_err("E_RECORD_SYNTAX", src_path, is_bundled, fln, fco, "expected_field_name_after_dot");
+        return -1;
+    }
+    char fname[RV_NAME_MAX];
+    rv_copy_name(fname, fp, fl);
+    int fidx = rv_find_field(rec, fname);
+    if (fidx < 0) {
+        rv_err("E_RECORD_UNKNOWN_FIELD", src_path, is_bundled, fln, fco, "unknown_field_on_record_view");
+        return -1;
+    }
+    const RvField *fld = &rec->fields[fidx];
+
+    /* Check if followed by assignment `=` (not `==`) */
+    u64 ap = *pos, aln = *line, aco = *col;
+    rv_skip_ws_comments(buf, len, &ap, &aln, &aco);
+    int is_write = 0;
+    if (ap < len && buf[ap] == '=' && !(ap + 1 < len && (buf[ap + 1] == '=' || buf[ap + 1] == '>'))) {
+        is_write = 1;
+        *pos = ap + 1;
+        *line = aln;
+        *col = aco + 1;
+    }
+
+    if (!is_write) {
+        if (!fld->is_bf || (fld->bf_off == 0 && fld->bf_width == 64)) {
+            return rv_emit_ints_get(out, vw, fld, ia.base, ia.pos);
+        }
+        u64 mask = (1ULL << fld->bf_width) - 1ULL;
+        if (fld->bf_off == 0) {
+            if (rv_emit_cstr(out, "(") != 0) return -1;
+            if (rv_emit_ints_get(out, vw, fld, ia.base, ia.pos) != 0) return -1;
+            if (rv_emit_cstr(out, " & ") != 0) return -1;
+            if (rv_emit_u64(out, mask) != 0) return -1;
+            return rv_emit_cstr(out, ")");
+        }
+        if ((u64)fld->bf_off + (u64)fld->bf_width == 64ULL) {
+            if (rv_emit_cstr(out, "(") != 0) return -1;
+            if (rv_emit_ints_get(out, vw, fld, ia.base, ia.pos) != 0) return -1;
+            if (rv_emit_cstr(out, " >> ") != 0) return -1;
+            if (rv_emit_u64(out, (u64)fld->bf_off) != 0) return -1;
+            return rv_emit_cstr(out, ")");
+        }
+        if (rv_emit_cstr(out, "((") != 0) return -1;
+        if (rv_emit_ints_get(out, vw, fld, ia.base, ia.pos) != 0) return -1;
+        if (rv_emit_cstr(out, " >> ") != 0) return -1;
+        if (rv_emit_u64(out, (u64)fld->bf_off) != 0) return -1;
+        if (rv_emit_cstr(out, ") & ") != 0) return -1;
+        if (rv_emit_u64(out, mask) != 0) return -1;
+        return rv_emit_cstr(out, ")");
+    }
+
+    /* Parse RHS expression for write */
+    u8 rhs_buf[2048];
+    Arena ra;
+    gs_arena_init(&ra, rhs_buf, sizeof(rhs_buf));
+    if (rv_lower_expr_range(buf, len, pos, line, col, &ra, 1, src_path, is_bundled) != 0) return -1;
+    /* Trim trailing whitespace from rhs */
+    while (ra.pos > 0 && rv_is_ws(ra.base[ra.pos - 1])) ra.pos--;
+
+    if (!fld->is_bf || (fld->bf_off == 0 && fld->bf_width == 64)) {
+        if (rv_emit_cstr(out, "ints_set(") != 0) return -1;
+        if (rv_emit_cstr(out, vw->region) != 0) return -1;
+        if (rv_emit_cstr(out, ", ") != 0) return -1;
+        if (rv_emit_index_expr(out, vw, fld, ia.base, ia.pos) != 0) return -1;
+        if (rv_emit_cstr(out, ", ") != 0) return -1;
+        if (rv_emit_bytes(out, ra.base, ra.pos) != 0) return -1;
+        return rv_emit_cstr(out, ")");
+    }
+    u64 mask = (1ULL << fld->bf_width) - 1ULL;
+    u64 smask = mask << fld->bf_off;
+    u64 tid = g_rv_tmp_seq++;
+    if (rv_emit_cstr(out, "(let _gsbf") != 0) return -1;
+    if (rv_emit_u64(out, tid) != 0) return -1;
+    if (rv_emit_cstr(out, " = ") != 0) return -1;
+    if (rv_emit_ints_get(out, vw, fld, ia.base, ia.pos) != 0) return -1;
+    if (rv_emit_cstr(out, " in ints_set(") != 0) return -1;
+    if (rv_emit_cstr(out, vw->region) != 0) return -1;
+    if (rv_emit_cstr(out, ", ") != 0) return -1;
+    if (rv_emit_index_expr(out, vw, fld, ia.base, ia.pos) != 0) return -1;
+    if (rv_emit_cstr(out, ", (_gsbf") != 0) return -1;
+    if (rv_emit_u64(out, tid) != 0) return -1;
+    if (rv_emit_cstr(out, " ^ (_gsbf") != 0) return -1;
+    if (rv_emit_u64(out, tid) != 0) return -1;
+    if (rv_emit_cstr(out, " & ") != 0) return -1;
+    if (rv_emit_u64(out, smask) != 0) return -1;
+    if (rv_emit_cstr(out, ")) | (((") != 0) return -1;
+    if (rv_emit_bytes(out, ra.base, ra.pos) != 0) return -1;
+    if (rv_emit_cstr(out, ") & ") != 0) return -1;
+    if (rv_emit_u64(out, mask) != 0) return -1;
+    if (fld->bf_off > 0) {
+        if (rv_emit_cstr(out, ") << ") != 0) return -1;
+        if (rv_emit_u64(out, (u64)fld->bf_off) != 0) return -1;
+        return rv_emit_cstr(out, ")))");
+    }
+    return rv_emit_cstr(out, ")))");
+}
+
+static int rv_lower_expr_range(const u8 *buf, u64 len, u64 *pos, u64 *line, u64 *col,
+                               Arena *out, int stop_on_rhs, const char *src_path, int is_bundled) {
+    int pdepth = 0;
+    while (*pos < len) {
+        u8 c = buf[*pos];
+        if (c == '/' && *pos + 1 < len && buf[*pos + 1] == '/') {
+            while (*pos < len && buf[*pos] != '\n') {
+                if (gs_arena_append_u8(out, buf[*pos]) != 0) return -1;
+                (*pos)++; (*col)++;
+            }
+            continue;
+        }
+        if (c == '/' && *pos + 1 < len && buf[*pos + 1] == '*') {
+            if (rv_emit_cstr(out, "/*") != 0) return -1;
+            *pos += 2; *col += 2;
+            while (*pos + 1 < len && !(buf[*pos] == '*' && buf[*pos + 1] == '/')) {
+                if (buf[*pos] == '\n') { (*line)++; *col = 1; } else { (*col)++; }
+                if (gs_arena_append_u8(out, buf[*pos]) != 0) return -1;
+                (*pos)++;
+            }
+            if (*pos + 1 < len) {
+                if (rv_emit_cstr(out, "*/") != 0) return -1;
+                *pos += 2; *col += 2;
+            }
+            continue;
+        }
+        if (c == '"') {
+            if (gs_arena_append_u8(out, c) != 0) return -1;
+            (*pos)++; (*col)++;
+            while (*pos < len) {
+                u8 sc = buf[*pos];
+                if (gs_arena_append_u8(out, sc) != 0) return -1;
+                if (sc == '\n') { (*line)++; *col = 1; } else { (*col)++; }
+                (*pos)++;
+                if (sc == '\\' && *pos < len) {
+                    if (gs_arena_append_u8(out, buf[*pos]) != 0) return -1;
+                    (*pos)++; (*col)++;
+                    continue;
+                }
+                if (sc == '"') break;
+            }
+            continue;
+        }
+        if (stop_on_rhs && pdepth == 0 && (c == ',' || c == ';' || c == ')' || c == ']' || c == '}')) {
+            return 0;
+        }
+        if (c == '(' || c == '[') pdepth++;
+        else if ((c == ')' || c == ']') && pdepth > 0) pdepth--;
+
+        if (c == '\n') {
+            if (gs_arena_append_u8(out, '\n') != 0) return -1;
+            (*pos)++; (*line)++; *col = 1;
+            continue;
+        }
+        if (rv_is_alpha(c)) {
+            u64 ist = *pos, iln = *line, ico = *col;
+            while (*pos < len && rv_is_ident_ch(buf[*pos])) { (*pos)++; (*col)++; }
+            u64 ilen = *pos - ist;
+            if (!stop_on_rhs && pdepth == 0 && ilen == 6 && rv_slice_eq_cstr(buf + ist, ilen, "record")) {
+                u64 dln0 = iln;
+                if (rv_parse_record_decl(buf, len, pos, line, col, src_path, is_bundled) != 0) return -1;
+                if (rv_emit_newlines(out, *line - dln0) != 0) return -1;
+                continue;
+            }
+            if (!stop_on_rhs && pdepth == 0 && ilen == 4 && rv_slice_eq_cstr(buf + ist, ilen, "view")) {
+                u64 dln0 = iln;
+                if (rv_parse_view_decl(buf, len, pos, line, col, src_path, is_bundled) != 0) return -1;
+                if (rv_emit_newlines(out, *line - dln0) != 0) return -1;
+                continue;
+            }
+            if (stop_on_rhs && pdepth == 0 && ilen == 2 && rv_slice_eq_cstr(buf + ist, ilen, "in")) {
+                *pos = ist; *line = iln; *col = ico;
+                return 0;
+            }
+            if (ilen < RV_NAME_MAX) {
+                char idn[RV_NAME_MAX];
+                rv_copy_name(idn, buf + ist, ilen);
+                int vidx = rv_find_view(idn);
+                if (vidx >= 0) {
+                    u64 sp = *pos, sln = *line, sco = *col;
+                    rv_skip_ws_comments(buf, len, &sp, &sln, &sco);
+                    if (sp < len && (buf[sp] == '.' || buf[sp] == '[')) {
+                        if (rv_lower_view_access(buf, len, pos, line, col, vidx, out, src_path, is_bundled) != 0) return -1;
+                        continue;
+                    }
+                }
+            }
+            if (rv_emit_bytes(out, buf + ist, ilen) != 0) return -1;
+            continue;
+        }
+        if (gs_arena_append_u8(out, c) != 0) return -1;
+        (*pos)++; (*col)++;
+    }
+    return 0;
+}
+
+/* Returns: 0 = unchanged (no record/view), 1 = lowered into g_rv_out_buf (*out_len set), -1 = fail-closed error already emitted */
+static int rv_lower_source(const u8 *buf, u64 len, u64 *out_len, const char *src_path, int is_bundled) {
+    if (!rv_has_keyword(buf, len)) return 0;
+    g_rv_rec_cnt = 0;
+    g_rv_view_cnt = 0;
+    g_rv_tmp_seq = 0;
+    Arena out;
+    gs_arena_init(&out, g_rv_out_buf, sizeof(g_rv_out_buf));
+    u64 pos = 0, line = 1, col = 1;
+    if (rv_lower_expr_range(buf, len, &pos, &line, &col, &out, 0, src_path, is_bundled) != 0) {
+        return -1;
+    }
+    *out_len = out.pos;
+    return 1;
+}
+
 static void cmd_compile(int argc, char **argv, char **envp) {
     if (argc < 4) {
         static const char u[] = "Usage: gs_driver_p3.elf --compile <src.gs> <out.elf> [flags...]\n";
@@ -1753,6 +2600,59 @@ static void cmd_compile(int argc, char **argv, char **envp) {
         }
         compile_src = bundle_path;
         has_temp = 1;
+    }
+
+    /* Zero-cost compile-time lowering for `record` / `view` / bitfields */
+    {
+        const u8 *rv_in = 0;
+        u64 rv_in_len = 0;
+        if (has_temp) {
+            rv_in = g_bundle_buf;
+            rv_in_len = g_bundle_len;
+        } else if (read_file_raw(src, g_bundle_buf, IMP_BUNDLE_CAP, &rv_in_len) == 0) {
+            rv_in = g_bundle_buf;
+        }
+        if (rv_in && rv_in_len > 0) {
+            u64 rv_out_len = 0;
+            int rv_rc = rv_lower_source(rv_in, rv_in_len, &rv_out_len, src, has_temp);
+            if (rv_rc < 0) {
+                if (has_temp) gs_sys_unlink(bundle_path);
+                gs_sys_exit_group(1);
+            }
+            if (rv_rc == 1) {
+                if (!has_temp) {
+                    i64 pid = gs_sys_getpid();
+                    Arena pa;
+                    gs_arena_init(&pa, (u8 *)bundle_path, sizeof(bundle_path) - 1);
+                    i64 mk = gs_sys_mkdir(CACHE_DIR, 0700);
+                    if (mk == 0 || mk == -17) {
+                        gs_arena_append_cstr(&pa, ".gs-cache/.driver_rv_");
+                    } else {
+                        gs_arena_append_cstr(&pa, "/tmp/.gs_driver_rv_");
+                    }
+                    gs_arena_append_i64_dec(&pa, pid);
+                    gs_arena_append_cstr(&pa, ".gs");
+                    bundle_path[pa.pos] = 0;
+                }
+                gs_sys_unlink(bundle_path);
+                i64 bfd = gs_sys_openat_safe_create(AT_FDCWD, bundle_path, 0600);
+                if (bfd < 0) {
+                    emit_gs_err("E_IO_WRITE", bundle_path, 1, 1, "check_cache_dir_permissions");
+                    gs_sys_exit_group(1);
+                }
+                i64 wr = gs_sys_write_all(bfd, g_rv_out_buf, rv_out_len);
+                gs_sys_close(bfd);
+                if (wr < 0) {
+                    gs_sys_unlink(bundle_path);
+                    emit_gs_err("E_IO_WRITE", bundle_path, 1, 1, "check_disk_space");
+                    gs_sys_exit_group(1);
+                }
+                gs_mem_copy(g_bundle_buf, g_rv_out_buf, rv_out_len);
+                g_bundle_len = rv_out_len;
+                compile_src = bundle_path;
+                has_temp = 1;
+            }
+        }
     }
 
     char *av[20];
