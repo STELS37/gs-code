@@ -69,14 +69,16 @@ fn ib_lex_flush_op(s:ints,i:int,c:int,prev:int) -> ints =
   let k=prev>=60&&prev<=62?(prev==61?26:prev-28):prev==45?37:prev==33?39:prev==38?40:prev==124?44:0 in
   k==0 ? ib_fail(s) : ib_lex_start(ib_tok0(s,k,i-1,1),i,c);
 fn ib_lex_byte_go(s:ints,src:ints,i:int,st:int,c:int,p:int) -> ints =
+  st==1 ? (((c>=97&&c<=122)||c==95||(c>=48&&c<=57)||(c>=65&&c<=90)) ? s :
+    let l=i-p in
+    ib_lex_start(ib_tok0(s,(l>=2&&l<=8 ? ib_kw_go(src,p,l,ib_p3(src,p),ib_p2(src,p)) : 1),p,l),i,c)) :
+  st==0 ? (c==32||c==10||c==13||c==9 ? s : ib_lex_start(s,i,c)) :
+  st==2 ? (c>=48&&c<=57 ? s : ib_lex_start(ib_tok0(s,2,p,i-p),i,c)) :
   st==3 ? (c==10 ? ints_set(s,4,0) : s) :
   st==4 ? (c==47 ? ints_set(s,4,3) : ib_lex_start(ib_tok0(s,42,i-1,1),i,c)) :
   st==6 ? (c==92 ? ints_set(s,4,7) : c==34 ? ib_tok0(s,3,p,i-p+1) : s) :
   st==7 ? ints_set(s,4,6) :
-  st>=1&&st<=2 ? ((st==1 ? ((c>=97&&c<=122)||(c>=65&&c<=90)||c==95||(c>=48&&c<=57)) : c>=48&&c<=57) ? s :
-  ib_lex_start(ib_tok0(s,st==1 ? (ib_kw_go(src,p,(i-p),ib_p3(src,p),ib_p2(src,p))) : 2,p,i-p),i,c)) :
-  st==5 ? ib_lex_flush_op(s,i,c,p) :
-  ib_lex_start(s,i,c);
+  ib_lex_flush_op(s,i,c,p);
 
 fn ib_lex_byte(s:ints,i:int,src:ints) -> ints =
   ib_g(s,0)!=1 ? s :
