@@ -568,10 +568,101 @@ ensures ints_len(result)==ints_len(s)
   iterate(tp_uc_inc,k==3?ar:(ar<3?ar:3),s,g,id,lo);
 fn tp_is_sh_br(a:int,i:int,g:ints,lo:int,s:ints) -> int
 = a==1 ? 1 : (tf_g(s,1040+i)==1 && tp_is_br(tf_n(g,lo+i,0))==1 && tf_g(s,7184+i)>1 ? 1 : 0);
+fn tp_sh_clr_h(s:ints,i:int) -> ints
+ensures ints_len(result)==ints_len(s)
+= ints_set(s,8208+i,-1);
+fn tp_sh_lca_step(a:int,i:int,s:ints) -> int =
+  let b1=(a/4096)-1,b2=(a%4096)-1 in
+  b1==b2 || b1==-1 || b2==-1 ? a :
+  b1<b2 ? (tf_g(s,6160+((b1/2)-1))+1)*4096+(b2+1) :
+  (b1+1)*4096+(tf_g(s,6160+((b2/2)-1))+1);
+fn tp_sh_lca(s:ints,b1:int,b2:int) -> int =
+  b1==0 ? b2 : b2==0 ? b1 : b1==b2 ? b1 : b1==-1 || b2==-1 ? -1 :
+  let res=iterate(tp_sh_lca_step,256,(b1+1)*4096+(b2+1),s) in
+  let r1=(res/4096)-1,r2=(res%4096)-1 in
+  r1==r2 ? r1 : -1;
+fn tp_sh_merge(s:ints,x:int,lo:int,id:int,blk:int) -> ints
+ensures ints_len(result)==ints_len(s)
+= x<lo || x>=id || tf_g(s,1040+(x-lo))!=1 ? s :
+  let xi=x-lo,old=tf_g(s,6160+xi) in
+  old==blk ? s : ints_set(s,6160+xi,tp_sh_lca(s,old,blk));
+fn tp_sh_merge_j(s:ints,j:int,g:ints,id:int,lo:int,blk:int) -> ints
+ensures ints_len(result)==ints_len(s)
+= tp_sh_merge(s,tf_n(g,id,6+j),lo,id,blk);
+fn tp_sh_dom_one(s:ints,i:int,g:ints,lo:int,root:int) -> ints
+ensures ints_len(result)==ints_len(s)
+= let idx=(root-lo)-i,id=lo+idx,d=tf_g(s,6160+idx) in
+  tf_g(s,1040+idx)!=1 || d==0 ? s :
+  let k=tf_n(g,id,0),ar=tf_n(g,id,5),base=2*(idx+1) in
+  k==5 ? tp_sh_merge(tp_sh_merge(tp_sh_merge(s,tf_n(g,id,6),lo,id,d),tf_n(g,id,7),lo,id,base),tf_n(g,id,8),lo,id,base+1) :
+  k==19 ? tp_sh_merge(tp_sh_merge(s,tf_n(g,id,6),lo,id,d),tf_n(g,id,7),lo,id,base) :
+  k==20 ? tp_sh_merge(tp_sh_merge(s,tf_n(g,id,6),lo,id,d),tf_n(g,id,7),lo,id,base+1) :
+  iterate(tp_sh_merge_j,k==3?ar:(ar<3?ar:3),s,g,id,lo,d);
+fn tp_sh_link_one(s:ints,i:int,span:int) -> ints
+ensures ints_len(result)==ints_len(s)
+= let idx=(span-1)-i,d=tf_g(s,6160+idx) in
+  tf_g(s,1040+idx)!=1 || d==0 ? s :
+  d==-1 ? tf_set2(s,7184+idx,tf_g(s,10),10,idx) :
+  let slot=8208+(d-2) in
+  tf_set2(s,7184+idx,tf_g(s,slot),slot,idx);
+fn tp_sh_push(s:ints,kind:int,arg:int) -> ints
+ensures ints_len(result)==ints_len(s)
+= let sp=tf_g(s,9) in
+  tf_g(s,0)!=1 || sp<0 || sp>=740 ? tf_bad(s) :
+  tf_set2(s,10256+sp,4*arg+kind,9,sp+1);
+fn tp_sh_push_opt(s:ints,idx:int) -> ints
+ensures ints_len(result)==ints_len(s)
+= idx<0 ? s : tp_sh_push(s,0,idx);
+fn tp_sh_push_arm(s:ints,idx:int,arm:int) -> ints
+ensures ints_len(result)==ints_len(s)
+= tp_sh_push_opt(s,tf_g(s,8208+2*idx+arm));
+fn tp_sh_push_nxt(s:ints,idx:int) -> ints
+ensures ints_len(result)==ints_len(s)
+= tp_sh_push_opt(s,tf_g(s,7184+idx));
+fn tp_sh_br_push(s:ints,idx:int) -> ints
+ensures ints_len(result)==ints_len(s)
+= tp_sh_push_arm(tp_sh_push(tp_sh_push(tp_sh_push_arm(tp_sh_push(tp_sh_push_nxt(s,idx),3,idx),idx,1),2,idx),1,idx),idx,0);
+fn tp_sh_emit_br(s:ints,g:ints,lo:int,np:int,idx:int) -> ints
+ensures ints_len(result)==ints_len(s)
+= let id=lo+idx,a=tf_n(g,id,6),sa=np+tf_g(s,16+(a-lo)),l=tf_g(s,4)+1,z=l+1 in
+  tp_sh_br_push(tf_tok(tf_t1(tf_set2(s,4,z,6160+idx,l),32,sa),4,0,0,l),idx);
+fn tp_sh_arm_end(s:ints,g:ints,lo:int,np:int,idx:int,arm:int) -> ints
+ensures ints_len(result)==ints_len(s)
+= let id=lo+idx,k=tf_n(g,id,0),l=tf_g(s,6160+idx),z=l+1,sid=np+tf_g(s,16+idx) in
+  arm==0 ?
+    tf_tok(k==20 ? tf_t1(tf_t1(s,65,1),33,sid) : tp_le_copy(s,g,lo,np,tf_n(g,id,7),id),5,0,0,z) :
+    tf_label_now(k==19 ? tf_t1(tf_t0(s,65),33,sid) : tp_le_copy(s,g,lo,np,tf_n(g,id,k==5?8:7),id),z);
+fn tp_sh_emit_node(s:ints,g:ints,lo:int,np:int,idx:int) -> ints
+ensures ints_len(result)==ints_len(s)
+= let id=lo+idx,k=tf_n(g,id,0),slot=np+tf_g(s,16+idx) in
+  tp_is_br(k)==1 ? tp_sh_emit_br(s,g,lo,np,idx) :
+  tp_sh_push_nxt(tp_row_st(tp_op(s,g,id,np),tf_n(g,id,1),slot),idx);
+fn tp_sh_exec(s:ints,g:ints,lo:int,np:int,kind:int,arg:int) -> ints
+ensures ints_len(result)==ints_len(s)
+= kind==0 ? tp_sh_emit_node(s,g,lo,np,arg) :
+  kind==1 ? tp_sh_arm_end(s,g,lo,np,arg,0) :
+  kind==2 ? tf_label_now(s,tf_g(s,6160+arg)) :
+  kind==3 ? tp_sh_arm_end(s,g,lo,np,arg,1) :
+  tf_bad(s);
+fn tp_sh_step(s:ints,i:int,g:ints,lo:int,np:int) -> ints
+ensures ints_len(result)==ints_len(s)
+= let sp=tf_g(s,9) in
+  tf_g(s,0)!=1 || sp<=0 ? s :
+  let fr=tf_g(s,10256+(sp-1)) in
+  tp_sh_exec(ints_set(s,9,sp-1),g,lo,np,fr%4,fr/4);
+fn tp_shbr_end(s1:ints,g:ints,root:int,lo:int,np:int) -> ints
+ensures ints_len(result)==ints_len(s1)
+= tf_g(s1,9)!=0 ? tf_bad(s1) : tp_ld_root(s1,g,root,np+tf_g(s1,16+(root-lo)));
+fn tp_shbr_run(s1:ints,g:ints,root:int,lo:int,np:int) -> ints
+ensures ints_len(result)==ints_len(s1)
+= tp_shbr_end(iterate(tp_sh_step,5120,tp_sh_push_opt(ints_set(s1,9,0),tf_g(s1,10)),g,lo,np),g,root,lo,np);
+fn tp_shbr_root(s:ints,g:ints,root:int,lo:int,span:int,np:int) -> ints
+ensures ints_len(result)==ints_len(s)
+= tp_shbr_run(iterate(tp_sh_link_one,span,ints_set(iterate(tp_sh_clr_h,2*span,iterate(tp_sh_dom_one,span,ints_set(iterate(tp_em_clr,span,s),6160+(root-lo),-1),g,lo,root)),10,-1),span),g,root,lo,np);
 fn tp_root_pick(s:ints,g:ints,root:int,lo:int,span:int,np:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = iterate(tp_is_sh_br,span,0,g,lo,s)==0 ? tp_lazy_root(s,g,root,lo,span,np) :
-  tp_ld_root(iterate(tp_row,span,s,g,lo),g,root,np+tf_g(s,16+(root-lo)));
+  tp_shbr_root(s,g,root,lo,span,np);
 fn tp_root(s:ints,g:ints,root:int,np:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = let lo=tf_g(s,6),span=root-lo+1 in
