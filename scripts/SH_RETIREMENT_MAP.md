@@ -50,8 +50,16 @@ None of the 6 scripts without repo-internal callers are dead/abandoned:
 3. **`sys_flock`**: unlocks `gs-land.sh` (direct pure-GS isolated-index landing wrapper).
 4. **Immediate thin-shim deletions once callers flip to ELFs**: `gs-zero-node-doctor.sh` (`5 LOC`), `gs-selfhost-bootstrap.sh` (`5 LOC`), `build-pure-gs.sh` (`20 LOC`).
 
+## Pure-GS Ratchet Gate (`selfhost-pure-gs/gates/sh-retired/`)
+
+- `selfhost-pure-gs/gates/sh-retired/sh_retirement_gate.gs` (`1,320 B`, `sha256=e51823508db91620eb817d5fa16e1cf44b96afb3b7b71b46029076702cec4070`)
+- `selfhost-pure-gs/gates/sh-retired/sh_retirement_gate.elf` (`3,363 B`, `sha256=b0ad27a8c33ba95cc40b27c6f0ca161b9a82cff7f721613d72ac92be325a0486`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, `env -i PATH=""`)
+- Scalar ABI `(total_sh, zero_caller, thin_shims, retirable_now)` -> `0` (`PASS`), `11` (`total_sh` > 68 or < 0), `12` (`zero_caller` > 6 or < 0), `13` (`retirable_now != 0`), `14` (`thin_shims` > 4 or < 0), `10` (selftest fail).
+- `SH_RETIREMENT_GATE_PARITY=6/6 PASS` (`(68,6,4,0)->0`, `(62,0,3,0)->0`, `(69,6,4,0)->11`, `(68,7,4,0)->12`, `(68,6,4,1)->13`, `(68,6,5,0)->14`).
+- `selfhost-pure-gs/gates/sh-retired/SHA256SUMS` -> `2/2 OK`.
+
 ## Verification
 
 - `GS_ZERO_LIBC_SEC_GATE=PASS files=399 violations=0 sock_fail=0 wx_fail=0 openat_fail=0 o_nofollow=0400000 env=empty`
 - `sha256sum -c selfhost-pure-gs/provenance/RECEIPTS_SHA256SUMS` -> **9/9 OK**
-- Zero `.sh` modified/patched, zero new `.c` files, zero `.bak*`/`.mcpbackup*` clutter.
+- Re-verified `scripts/*.sh`: **`68 -> 68`** (`0` obsolete deleted, `6` zero-caller active, `4` thin shims still called). Zero `.sh` modified/patched, zero new `.c` files, zero `.bak*`/`.mcpbackup*` clutter.
