@@ -25,6 +25,7 @@ Commands:
   init         Scaffold a pure-GS zero-libc project (scripts/gs-init.sh)
   build        Build a pure-GS project with std/ & imports (scripts/gs-build.sh)
   new-service  Scaffold & build a thin service over service-kit.gs (scripts/gs-new-service.sh)
+  contracts    Verify SHA256SUMS + all 10 zero-libc contract gates (scripts/gs-contracts.sh)
 EOF
 }
 
@@ -80,6 +81,9 @@ case "$CMD" in
     ;;
   new-service)
     exec_target "$SCRIPTS_DIR/gs-new-service.sh" "$@"
+    ;;
+  contracts)
+    exec_target "$SCRIPTS_DIR/gs-contracts.sh" "$@"
     ;;
   init)
     if [ -x "$SCRIPTS_DIR/gs-init.sh" ]; then

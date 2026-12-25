@@ -1413,8 +1413,8 @@ fi
 if [ -x "$ROOT/scripts/gs" ]; then
   _cli_help="$("$ROOT/scripts/gs" help 2>/dev/null || true)"
   case "$_cli_help" in
-    *"verify-deps"*"bootstrap"*"compile"*"parity"*"apps"*"init"*"build"*"new-service"*)
-      echo "GS_UNIFIED_CLI=PASS (entrypoint=scripts/gs commands=13)"
+    *"verify-deps"*"bootstrap"*"compile"*"parity"*"apps"*"init"*"build"*"new-service"*"contracts"*)
+      echo "GS_UNIFIED_CLI=PASS (entrypoint=scripts/gs commands=14)"
       ;;
     *)
       echo "GS_UNIFIED_CLI=FAIL (incomplete help output)"
