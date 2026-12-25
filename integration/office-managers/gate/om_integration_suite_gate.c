@@ -38,6 +38,8 @@ extern i64  gs_json_emit_kv_i64(Arena *a, const u8 *k, u64 klen, i64 val);
 extern void gs_sha256(const u8 *data, u64 len, u8 out[32]);
 extern void gs_hex_encode(const u8 *src, u64 len, u8 *dst);
 
+#include "../../../selfhost-pure-gs/gates/gs_manifest_check.h"
+
 #define AT_FDCWD   (-100)
 #define O_RDONLY   0
 #define O_NOFOLLOW 0400000
@@ -47,27 +49,26 @@ extern void gs_hex_encode(const u8 *src, u64 len, u8 *dst);
 
 typedef struct {
     const char *rel;
-    u64 size;
-    const char *sha256;
 } Target;
 
 static const Target g_targets[NUM_TARGETS] = {
-    { "zero-libc/om_policy_gate.elf", 18256UL, "93bd398a6ae4fa68082ffa8e6bd658c657983c248a0ae7b9cb013db1e128b2af" },
-    { "zero-libc/batch2/om_batch2_policy_gate.elf", 9472UL, "7c4c6119e869830b862c926dd924ac3b9fb8e6b85bf49832267907c13957273d" },
-    { "zero-libc/batch3/om_batch3_policy_gate.elf", 9648UL, "d2af39ab1a03539becc4fa71975f532af9530ed4f1f38d9991d564f1e2ec24d3" },
-    { "zero-libc/batch4/om_batch4_policy_gate.elf", 9512UL, "493893a93b1de9708ce3f331003c790e32a74cd9d9b8902f516380cc75103603" },
-    { "zero-libc/batch5/om_batch5_policy_gate.elf", 9424UL, "d06190216f739e999666367ddc26e8212348ae764f5b3a4a791e8a233ed0c5bb" },
-    { "zero-libc/batch6/om_batch6_policy_gate.elf", 9528UL, "b11fe97581441b744b269d70a55622da0d5cee731b177d31430eb4f7380c2511" },
-    { "zero-libc/batch7/om_batch7_policy_gate.elf", 9416UL, "6cc4a7e45494ff04949eb4834da467022e130308e15268884eb4ba5619f32220" },
-    { "zero-libc/batch8/om_batch8_policy_gate.elf", 9536UL, "374cd472caf519ac80eef6aaf7134a572ec0b5bc9d93485b3e1fc64dd808babc" },
-    { "zero-libc/batch9/om_batch9_policy_gate.elf", 9640UL, "33b690b9f67037b82520450f2733a3ffe95d2f5720316ea434e7795b6aeafc07" },
-    { "zero-libc/batch10/om_batch10_policy_gate.elf", 9752UL, "282e7af1f6ec678e2cf7849d6b38a3922cb680f681e3366db61132ea7562914c" },
-    { "zero-libc/batch11/om_batch11_policy_gate.elf", 9752UL, "dcffc1bb895e66d66646a3eca24f975bd9ab3f9c41198a9c87e27060bff4967f" },
-    { "zero-libc/batch12/om_batch12_policy_gate.elf", 9888UL, "cb4e4e627d784ee1b491e864b9c12e02f3b1f6bf0a03188d06f3ccab1e927859" },
-    { "zero-libc/batch13/om_batch13_policy_gate.elf", 14448UL, "ae4a62ee9782496fd79e6bf484704ed0a835e0aa1a9edade24d145a94faf9a8e" }
+    { "zero-libc/om_policy_gate.elf" },
+    { "zero-libc/batch2/om_batch2_policy_gate.elf" },
+    { "zero-libc/batch3/om_batch3_policy_gate.elf" },
+    { "zero-libc/batch4/om_batch4_policy_gate.elf" },
+    { "zero-libc/batch5/om_batch5_policy_gate.elf" },
+    { "zero-libc/batch6/om_batch6_policy_gate.elf" },
+    { "zero-libc/batch7/om_batch7_policy_gate.elf" },
+    { "zero-libc/batch8/om_batch8_policy_gate.elf" },
+    { "zero-libc/batch9/om_batch9_policy_gate.elf" },
+    { "zero-libc/batch10/om_batch10_policy_gate.elf" },
+    { "zero-libc/batch11/om_batch11_policy_gate.elf" },
+    { "zero-libc/batch12/om_batch12_policy_gate.elf" },
+    { "zero-libc/batch13/om_batch13_policy_gate.elf" }
 };
 
 static u8 g_file_buf[MAX_ELF_SZ];
+static u8 g_mbuf[16384];
 static u8 g_out_buf[4096];
 static u8 g_jscratch_buf[1024];
 static char g_path_buf[512];
@@ -156,6 +157,9 @@ static int verify_one(const char *full_path, u64 exp_size, const char *exp_sha) 
         gs_hex_encode(digest, 32, hex);
         hex[64] = 0;
         if (!gs_mem_eq(hex, (const u8 *)exp_sha, 64)) return -20;
+    } else if (exp_size == 0) {
+        int mrc = gs_manifest_verify_file(full_path, g_file_buf, got, g_mbuf, sizeof(g_mbuf));
+        if (mrc != 0) return mrc;
     }
     return 0;
 }
@@ -230,7 +234,7 @@ i64 gs_main(i64 argc, char **argv) {
     const char *first_fail = "";
     for (int i = 0; i < NUM_TARGETS; i++) {
         build_path(root, g_targets[i].rel);
-        int rc = verify_one(g_path_buf, g_targets[i].size, g_targets[i].sha256);
+        int rc = verify_one(g_path_buf, 0, 0);
         if (rc == 0) passed++;
         else {
             failed++;

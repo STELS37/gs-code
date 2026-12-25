@@ -45,70 +45,71 @@ extern void gs_hex_encode(const u8 *src, u64 len, u8 *dst);
 #define MAX_ELF_SZ 65536UL
 #define DEFAULT_ROOT "/srv/projects/gs-code/integration/office-managers-zero-libc"
 
+#include "../../../selfhost-pure-gs/gates/gs_manifest_check.h"
+static u8 g_mbuf[16384];
+
 typedef struct {
     const char *rel;
-    u64 size;
-    const char *sha256;
 } Target;
 
 static const Target g_targets[57] = {
-    {"verify_tender_offer_authority.elf", 24344, "c2a869b8981e22b05301630be10c844897a60bd9e54075be803ac1fe4c41bc54"},
-    {"batch2/verify_contract_semantics.elf", 23832, "d96f89720cff5ea2d71a174dcc274bcc183f0004920c73b637dc03296542bd71"},
-    {"batch2/verify_tax_fx_basis.elf", 21032, "d817cabd1d9a049a6d720723e8d816b7c95d6619bd73a8c40e25eb7465b09f12"},
-    {"batch3/verify_manager_role_registry.elf", 21472, "64dfe1fe483ee736f66bf5618f32336c6ab5aec5e20e18453ccc3f1017f40db4"},
-    {"batch3/verify_resource_price_snapshot.elf", 22120, "c387bfe21f079ed55077b8d5fef97e3f694916e88c85b7b1768878ebc7226ee9"},
-    {"batch3/verify_tender_price_guard.elf", 20776, "db107cd0f79f30ad53bacbc69a3fca3a57fee31189a1a8675097bfd1a96bb880"},
-    {"batch4/verify_bank_economic_policy.elf", 21184, "f6fe812908f172c00aeb30bd6acb3b8f648e9f1ee8683a23399470fec098b87c"},
-    {"batch4/verify_execution_order_contract.elf", 20368, "9d22534a95fb1912772ee14185c237d861ab9ebd0beaa9fea759c52eb4545164"},
-    {"batch4/verify_quote_basis.elf", 19744, "4a4f217e58074c4625b504225e4edc7e86fe14f8ccbcd8752b8499e27ff3e965"},
-    {"batch5/verify_downward_gate.elf", 18888, "8cfffa9e8dc8828bd7f510b8aec896a06f31966dcc84df8d58384d0125826c45"},
-    {"batch5/verify_tender_hourly_service.elf", 19816, "1fbf5aeb7edbf60da61b2c66c8c7f1106ed55b6756dd84d87df509e6efe917e7"},
-    {"batch5/verify_tender_item_reconciliation.elf", 21456, "9c74ccc37127aa60c84aeaf31df020ea1293470c53261c06958e10dac5767b65"},
-    {"batch6/verify_contract_indexation.elf", 19176, "3b8419016b3c9d0f4a2c35dad540c6ca7ab63f48a57ba1952640b48f7a09164b"},
-    {"batch6/verify_customer_qualification.elf", 20504, "f0e659caed18e9ddc22d30bc0c805749347a52586130009ffb82cbcc1b5fc929"},
-    {"batch6/verify_manager_outreach_guard.elf", 19200, "aa663a8a233cf25bddc1eecc467399e205e914d33ff2a63709d9fd62296605ea"},
-    {"batch7/verify_decision_effort.elf", 17960, "9a6624b8eeac20f0b9ccdf4e198f433260a614a607596b309e462ecd1e8f9b7c"},
-    {"batch7/verify_tender_quote_unit.elf", 17952, "33734df3dd10a6f988216a423be0bae7ea09eb2a022f3c4191af7760f0428ba7"},
-    {"batch7/verify_tender_workload.elf", 19072, "9ea589ab4b2158ca3b6e6231d83bf35c3ffd6f55eea44c11c38645925cfa7f98"},
-    {"batch8/verify_carrier_memory_resolution.elf", 13736, "4fe2efc9a5d0657d655b878f692128dc34100a48356481071177f74a8f58fa5d"},
-    {"batch8/verify_commercial_financing.elf", 18440, "f8b6149de6aaf8a50715e35d5cbb6e0ddf2bba18e7f7886090e7ce21a0d240b3"},
-    {"batch8/verify_sales_unit_normalization.elf", 19792, "4753ba0d39d0c75823965c5d743bc86fdbc9fc4f6e01a57325c483da35b0bae5"},
-    {"batch9/verify_ati_publication_lifecycle.elf", 13736, "0d11a9841cca8a73558966138d1778771d116629286d4e617313e57622c403f6"},
-    {"batch9/verify_email_semantic_fence.elf", 13712, "6997eb73cd940b0e89224b6ceaceb3e98351ff1963d6ceb7954c4b1f6d220524"},
-    {"batch9/verify_tender_provider_reachability.elf", 13760, "7dac44ca8c991ff40548698af21f7733691cb6dafc000fe215a7d5044cd556fc"},
-    {"batch10/verify_discussion_role_policy.elf", 13864, "ec0ef915aa65a44721d6cda40945960708dfc87d22c26a2cd260a1a1b9053ee7"},
-    {"batch10/verify_logistics_dialogue_state.elf", 13736, "a30c0da6cf8c5bcf8b87a20dc0756ea758572cc3006e7c18d4c40cf5233c3d0b"},
-    {"batch10/verify_tender_etp_pin_audit.elf", 13728, "b588f2d6488ba08673a60885f9ab168d6fbae95be7e9ab80155ccc9c13d60e4f"},
-    {"batch11/verify_email_pool_capacity.elf", 18048, "1846270e3598261fed91b2a6ddcebefa9407c547f51149b3ed03337a0fa705bc"},
-    {"batch11/verify_tender_tariff_revenue.elf", 13728, "129523fa5fe5af9f9cba0b7e17743ff98c4a8991d5a48b44889f35e95d5ad3d1"},
-    {"batch11/verify_work_priority_policy.elf", 13728, "274e73a9ac8a7ec41352824ba4403ce4be79e3d5192760a94c9bcd8373f4da48"},
-    {"batch12/verify_execution_lineage_health.elf", 19256, "506720b0de730bc29f2e5d9cb4cd40f8919451eb1e1ba8a467cc0a4862ff8ccb"},
-    {"batch12/verify_opportunity_policy.elf", 13752, "540a2ec3ba6ff8cca2f04f0d968f331cd7b3eace86050212c4136aa590b88b2a"},
-    {"batch12/verify_tender_session_alert.elf", 13872, "fbdf8a6bd0c4f89a8c977b38e15ea03ab62aa1fcfe946632b1f8de26d14ef2a8"},
-    {"batch13/verify_inbound_policy.elf", 14184, "9cfc5b0a198e26305e44f6cdc2d0bc0c6cacc04e755c27b9315739d34804da43"},
-    {"batch13/verify_manager_host_policy.elf", 13896, "daa70933bdf616233287fa3a9774dfd040734ccbcb53cb12795b087e2241a7e5"},
-    {"batch13/verify_provider_ref_policy.elf", 14552, "a45ecad8bb3c4110f3212125b297ec7b1bdbb35f6a77350383bab7c12602d3d4"},
-    {"batch14/verify_carrier_dialogue_policy.elf", 19824, "85866f4d3e3b23323585724221bbfa4dd42b7845daa770d0d572ab2dd1363f23"},
-    {"batch14/verify_carrier_payment_policy.elf", 14600, "2fd045c2f64f87331d34a787641f3e25ebaef322dd2dfe407cc984d377ae4991"},
-    {"batch14/verify_client_request_capacity.elf", 14880, "b50f026ce0683ce74ea750424c1b73bdf439a2285454190e8e413ebe7ddd2de2"},
-    {"batch15/verify_commercial_cargo_risk.elf", 19888, "6e5435d671c43cedaa45d51b963cacf1ab7e3dadf1f68d30d4b8005e3e8108c7"},
-    {"batch15/verify_commercial_guard.elf", 17816, "5fe0ac8aeaf71ec462529b9dc4a640581876e735ecb7c4d841581780e1a57284"},
-    {"batch15/verify_commercial_hold_revalidation.elf", 20936, "fe8c78b30286ce743a0e278181620813d710bd40c585d4c49fa918aa4488012a"},
-    {"batch16/verify_customer_counteroffer_policy.elf", 19088, "23b1d40cee41e32218a65523eed39c1ebc16da5ab2f65092c77c0d65d8699b1b"},
-    {"batch16/verify_international_quote_currency.elf", 15272, "40199bc73bf87a4489eb5574d2c0039bf466755f721c1bd7f1f41cde7870d6dc"},
-    {"batch16/verify_manager_case_policy.elf", 21256, "fbc8fb480330b03102ced78381998744e4ad4659158ef8f6e78dbc628654bed3"},
-    {"batch17/verify_messenger_identity_policy.elf", 13848, "891b8e4bc92eff7850f5892bc7b04be7d11cd4275dd49cc69d0db090f4ffb633"},
-    {"batch17/verify_mining_project_pricing.elf", 18568, "71b1be66a5c3878aab9985208e30ded61ba7c05d8d639fc9961898141ec87d24"},
-    {"batch17/verify_opportunity_freshness.elf", 21464, "9ac01718ea08a64bef3c2bb1bcb6ac05d3039bf80d3a89e002af0aa6ae6c4733"},
-    {"batch18/verify_outreach_copy_audit.elf", 19496, "3b1ae28d11eccbc54454fd6879e4b1ea1a4510a422e5b689d1c3ba7af3fbee72"},
-    {"batch18/verify_rail_pricing.elf", 18504, "bd572b32bd92d6f6a6862855f356b571ddc6731ce3674afe9dd920b83464de0f"},
-    {"batch18/verify_resource_index.elf", 18248, "b3b136f01b9ba807d09246b62be923d0b143cbce4cb0fcb0c7fbd1212b332810"},
-    {"batch19/verify_shadow_policy.elf", 20904, "1faeac2ea522c7fd1ee109e4fefb7a3f50181535f0845fd244a136a66ca67638"},
-    {"batch19/verify_stage_guard.elf", 21128, "e84f24cc82a63397cfb26056afd1fcc295c179b9a7eecd4873273f918ffc9149"},
-    {"batch19/verify_tender_deadline_watchdog.elf", 19304, "e3633e103f5e3cad7f052221aa64dc949a382296b864c32a6c2ea1ac1940b654"},
-    {"batch20/verify_tender_demand_qualification.elf", 18848, "9b45a428d2dc85e627d07b3fc2c36a8bd85034129d34116caad6fb5d448005b1"},
-    {"batch20/verify_transport_mode_router.elf", 19368, "075965b4cfbadbc73f974be08bf2c11f42b37c1b2469b2580fe3a3502351d8df"},
-    {"batch20/verify_workstream_control_policy.elf", 20240, "aae7206e9dd121f3e32ad662052c974e74303a91f474c2a52d48041fa94d0c93"},
+    {"verify_tender_offer_authority.elf"},
+    {"batch2/verify_contract_semantics.elf"},
+    {"batch2/verify_tax_fx_basis.elf"},
+    {"batch3/verify_manager_role_registry.elf"},
+    {"batch3/verify_resource_price_snapshot.elf"},
+    {"batch3/verify_tender_price_guard.elf"},
+    {"batch4/verify_bank_economic_policy.elf"},
+    {"batch4/verify_execution_order_contract.elf"},
+    {"batch4/verify_quote_basis.elf"},
+    {"batch5/verify_downward_gate.elf"},
+    {"batch5/verify_tender_hourly_service.elf"},
+    {"batch5/verify_tender_item_reconciliation.elf"},
+    {"batch6/verify_contract_indexation.elf"},
+    {"batch6/verify_customer_qualification.elf"},
+    {"batch6/verify_manager_outreach_guard.elf"},
+    {"batch7/verify_decision_effort.elf"},
+    {"batch7/verify_tender_quote_unit.elf"},
+    {"batch7/verify_tender_workload.elf"},
+    {"batch8/verify_carrier_memory_resolution.elf"},
+    {"batch8/verify_commercial_financing.elf"},
+    {"batch8/verify_sales_unit_normalization.elf"},
+    {"batch9/verify_ati_publication_lifecycle.elf"},
+    {"batch9/verify_email_semantic_fence.elf"},
+    {"batch9/verify_tender_provider_reachability.elf"},
+    {"batch10/verify_discussion_role_policy.elf"},
+    {"batch10/verify_logistics_dialogue_state.elf"},
+    {"batch10/verify_tender_etp_pin_audit.elf"},
+    {"batch11/verify_email_pool_capacity.elf"},
+    {"batch11/verify_tender_tariff_revenue.elf"},
+    {"batch11/verify_work_priority_policy.elf"},
+    {"batch12/verify_execution_lineage_health.elf"},
+    {"batch12/verify_opportunity_policy.elf"},
+    {"batch12/verify_tender_session_alert.elf"},
+    {"batch13/verify_inbound_policy.elf"},
+    {"batch13/verify_manager_host_policy.elf"},
+    {"batch13/verify_provider_ref_policy.elf"},
+    {"batch14/verify_carrier_dialogue_policy.elf"},
+    {"batch14/verify_carrier_payment_policy.elf"},
+    {"batch14/verify_client_request_capacity.elf"},
+    {"batch15/verify_commercial_cargo_risk.elf"},
+    {"batch15/verify_commercial_guard.elf"},
+    {"batch15/verify_commercial_hold_revalidation.elf"},
+    {"batch16/verify_customer_counteroffer_policy.elf"},
+    {"batch16/verify_international_quote_currency.elf"},
+    {"batch16/verify_manager_case_policy.elf"},
+    {"batch17/verify_messenger_identity_policy.elf"},
+    {"batch17/verify_mining_project_pricing.elf"},
+    {"batch17/verify_opportunity_freshness.elf"},
+    {"batch18/verify_outreach_copy_audit.elf"},
+    {"batch18/verify_rail_pricing.elf"},
+    {"batch18/verify_resource_index.elf"},
+    {"batch19/verify_shadow_policy.elf"},
+    {"batch19/verify_stage_guard.elf"},
+    {"batch19/verify_tender_deadline_watchdog.elf"},
+    {"batch20/verify_tender_demand_qualification.elf"},
+    {"batch20/verify_transport_mode_router.elf"},
+    {"batch20/verify_workstream_control_policy.elf"},
 };
 
 static u8 g_file_buf[MAX_ELF_SZ];
@@ -223,6 +224,9 @@ static int verify_one(const char *full_path, u64 exp_size, const char *exp_sha, 
         gs_hex_encode(digest, 32, hex);
         hex[64] = 0;
         if (!gs_mem_eq(hex, (const u8 *)exp_sha, 64)) return -20;
+    } else if (exp_size == 0) {
+        int mrc = gs_manifest_verify_file(full_path, g_file_buf, got, g_mbuf, sizeof(g_mbuf));
+        if (mrc != 0) return mrc;
     }
     if (exec_check) {
         int rc = run_child_empty_env(full_path);
@@ -312,7 +316,7 @@ i64 gs_main(i64 argc, char **argv) {
     const char *first_fail = "";
     for (int i = 0; i < 57; i++) {
         build_path(root, g_targets[i].rel);
-        int rc = verify_one(g_path_buf, g_targets[i].size, g_targets[i].sha256, 1);
+        int rc = verify_one(g_path_buf, 0, 0, 1);
         if (rc == 0) passed++;
         else {
             failed++;
