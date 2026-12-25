@@ -56,15 +56,15 @@ def main():
     rc, out, err = run_gate("--selftest")
     check(rc == 0 and out == '{"selftest_pass":4,"selftest_total":4}', f"selftest rc={rc} out={out} err={err}")
 
-    # 2. Full 47/47 live gate verification
+    # 2. Full 50/50 live gate verification
     rc, out, err = run_gate("--verify")
     data = json.loads(out) if out.startswith("{") else {}
     check(
         rc == 0
         and data.get("status") == "PASS"
-        and data.get("passed") == 47
-        and data.get("total") == 47
-        and data.get("sha_entries") == 188
+        and data.get("passed") == 50
+        and data.get("total") == 50
+        and data.get("sha_entries") == 200
         and data.get("interp") == 0
         and data.get("dyn_sec") == 0,
         f"verify live rc={rc} out={out} err={err}",
