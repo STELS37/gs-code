@@ -11,13 +11,8 @@ Compiled with `selfhost-pure-gs/bin/gs_launcher_p2.elf` + `selfhost-pure-gs/gen`
 | `x86-codegen` | `src/selfhost/x86-codegen.gs` (`19,780 B`, 74 fns) | `59,158 B` | `a1d965e31691b933dd4ace5fd1148b39270aeec1ca0f569d77c9e0eb5ac0d4c9` | **VERIFIED** (`16/16` parity, `happy=14`, `p50=3.63ms`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`) |
 | `x86-control` | `x86-codegen.gs` + `x86-control.gs` (`30,384 B`, 110 fns) | `94,037 B` | `2d274ca9b0bc6178354eb8c64c7931f1e2daac1ca297129ba63c7e1a34dfb1e0` | **VERIFIED** (`10/10` parity, `happy=8`, `p50=3.38ms`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`) |
 | `source-link` | `source-link.gs` (`frontend_link_total` 25-fn closure, `2,442 B`) | `5,511 B` | `9af9798366b89671a171392cbb3ad6c2fd8eaa1536b5af291f76602305274bc2` | **VERIFIED** (`24/24` parity, `p50=2.85ms`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`; full 588-fn bundle still hits `ERR S1`) |
-
-## Packaged Deterministically (Negative Guards Verified; Full Happy-Path KAT Parity Open)
-
-| Subsystem | Source | ELF64 Size | SHA-256 | Note |
-|---|---|---:|---|---|
-| `mlkem-protocol` | `{keccak,pq-packed,mlkem-polynomial,mlkem-protocol}.gs` (`29,985 B`, 150 fns) | `103,368 B` | `f31acf23818ff3147a59c0468750e0420de03c4e294b66ed7285fe45577e9f81` | `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, neg guards `rc=0` (`p50=3.30ms`); WASM KAT **12/12 PASS** (`1.1–3.4ms`); ELF64 seeded keygen/encap/decap **BLOCKED (0/3)** on `gs_launcher_p2.elf` `iterate(pq_tail)` `rc=3` trap |
-| `mldsa-protocol` | `{keccak,pq-packed,mldsa-polynomial,mldsa-protocol}.gs` (`38,380 B`, 204 fns) | `129,935 B` | `465660e5bb7c4de15949ba55f1e9330222dbf9d9b9cc021d3a51904f2f4f44f1` | `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, neg guards `rc=0` (`p50=3.98ms`); WASM KAT **12/12 PASS** (`3.1–10.0ms`); ELF64 seeded keygen/sign/verify **BLOCKED (0/3)** on shared `iterate(pq_tail)` `rc=3` trap |
+| `mlkem-protocol` | `{keccak,pq-packed,mlkem-polynomial,mlkem-protocol}.gs` (`29,985 B`, 150 fns + `pq_i32`) | `103,983 B` | `c8b702a897a52f67cac2a2a8ce3ed61876fcd0569ff4b6a850c0713e7379231b` | **VERIFIED** (**12/12** FIPS 203 ELF64 KAT vs WASM bit-exact, `p50=52.70ms`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`) |
+| `mldsa-protocol` | `{keccak,pq-packed,mldsa-polynomial,mldsa-protocol}.gs` (`38,380 B`, 204 fns + `pq_i32`) | `130,525 B` | `f2403c57e68c72874a4c707dcb7da6fa6548ed76426d55e29460c04950cfbdca` | **VERIFIED** (**12/12** FIPS 204 ELF64 KAT vs WASM bit-exact, `p50=190.24ms`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`) |
 
 ## Compiled Deterministically (Pending Harness / Entrypoint Selection)
 
