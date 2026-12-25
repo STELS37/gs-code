@@ -108,6 +108,30 @@ fn p5_ui_check(w:int, h:int, tap_px:int, overlap:int) -> int =
     tap_px < 44 ? -802 :
     overlap != 0 ? -803 : 0;
 
+// Suite 9: Deterministic machine replay transition verifier
+// m=0: MyVpnSession (0=Idle,1=Connecting,2=Connected,3=Closed[term]; ev 0..4)
+// m=1: BillingOrder (0=Draft,1=Pending,2=Paid,3=Refunded[term],4=Cancelled[term]; ev 0..4)
+fn p5_replay_step(m:int, st:int, ev:int) -> int =
+    m == 0 ? (
+        (st == 0 && ev == 0) ? 1 :
+        (st == 0 && ev == 3) ? 3 :
+        (st == 1 && ev == 1) ? 2 :
+        (st == 1 && ev == 2) ? 0 :
+        (st == 1 && ev == 3) ? 3 :
+        (st == 1 && ev == 4) ? 0 :
+        (st == 2 && ev == 2) ? 1 :
+        (st == 2 && ev == 3) ? 3 :
+        (st == 2 && ev == 4) ? 1 : -1
+    ) :
+    m == 1 ? (
+        (st == 0 && ev == 0) ? 1 :
+        (st == 0 && ev == 4) ? 4 :
+        (st == 1 && ev == 1) ? 2 :
+        (st == 1 && ev == 2) ? 0 :
+        (st == 1 && ev == 4) ? 4 :
+        (st == 2 && ev == 3) ? 3 : -1
+    ) : -1;
+
 // Full deterministic selftest (mode=0): returns 0 iff ALL embedded assertions pass
 fn p5_selftest() -> int =
     // 1. enum/match
@@ -157,6 +181,15 @@ fn p5_selftest() -> int =
     p5_ui_check(0, 844, 48, 0) != -801 ? -802 :
     p5_ui_check(390, 844, 32, 0) != -802 ? -803 :
     p5_ui_check(390, 844, 48, 1) != -803 ? -804 :
+    // 9. Deterministic machine replay (MyVpnSession & BillingOrder incl. forbid_double_refund)
+    p5_replay_step(0, 0, 0) != 1 ? -901 :
+    p5_replay_step(0, 1, 1) != 2 ? -902 :
+    p5_replay_step(0, 2, 3) != 3 ? -903 :
+    p5_replay_step(0, 3, 0) != -1 ? -904 :
+    p5_replay_step(1, 0, 0) != 1 ? -905 :
+    p5_replay_step(1, 1, 1) != 2 ? -906 :
+    p5_replay_step(1, 2, 3) != 3 ? -907 :
+    p5_replay_step(1, 3, 3) != -1 ? -908 :
     0;
 
 fn main(mode:int, a1:int, a2:int, a3:int, a4:int, a5:int, a6:int, a7:int) -> int =
@@ -169,4 +202,5 @@ fn main(mode:int, a1:int, a2:int, a3:int, a4:int, a5:int, a6:int, a7:int) -> int
     mode == 6 ? p5_myvpn_hi3_check(a1, a2, a3) :
     mode == 7 ? p5_ecs_check(a1, a2, a3, a4) :
     mode == 8 ? p5_ui_check(a1, a2, a3, a4) :
+    mode == 9 ? p5_replay_step(a1, a2, a3) :
     -999;

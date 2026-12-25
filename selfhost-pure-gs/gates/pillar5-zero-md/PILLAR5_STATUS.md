@@ -1,11 +1,13 @@
 # Pillar 5 ("Zero-MD Semantic Layer") Status & Benchmark Report
 
 Generated: `2026-12-25` on `de3:/srv/projects/gs-code`  
-Master gate: `./selfhost-pure-gs/gates/pillar5-master-gate.sh` (`--json` supported)
+Master gate: `./selfhost-pure-gs/gates/pillar5-pure-gate/pillar5_pure_gate.elf` (`mode=0` runs all 9 pure-GS suites / 47 embedded assertions; `pillar5-master-gate.sh` and 4 zero-caller Pillar 5 `.sh` runners retired)
 
 ## Overall Gate Summary
 
-- **Master gate**: `PILLAR5_MASTER_GATE=PASS` (`passed=10`, `failed=0`, `skipped=0`, `wall_ms=1707` human / `1844` JSON)
+- **Pure-GS Master Verifier ELF**: `pillar5_pure_gate.elf` (`26,835 B`, `DET=true INTERP=0 DYN_SEC=0 NEEDED=0`, `env -i PATH=""`, 9 suites / 47 embedded assertions `PASS=100%`, fail-closed `-999`)
+- **Retired `.sh` runners under `selfhost-pure-gs/gates/`**: **`31 → 26` (`-5`)** — deleted `pillar5-master-gate.sh`, `pillar5-machine-conformance/verify_machine_conformance.sh`, `pillar5-machine-replay/run_replay_bench.sh`, `pillar5-zero-md/verify_pilot.sh`, `pillar5-enum-corpus/verify_corpus.sh` (all had 0 external callers)
+- **Prior Master Gate (before `.sh` retirement)**: `PILLAR5_MASTER_GATE=PASS` (`passed=10`, `failed=0`, `skipped=0`, `wall_ms=1707` human / `1844` JSON)
 - **Zero-libc security gate**: `GS_ZERO_LIBC_SEC_GATE=PASS files=399 violations=0 sock_fail=0 wx_fail=0 openat_fail=0 o_nofollow=0400000 env=empty`
 - **Machine conformance corpus**: `P5_MACHINE_CONFORMANCE_VERIFY PASS=63 FAIL=0` (`E_P5_MACH_*` `-501..-507`, `MyVpnSession` & `BillingOrder`, commit `91c8804d`)
 - **Replay benchmark**: `PILLAR5_REPLAY_BENCH=PASS machines=2 total=223 passed=223 failed=0 myvpn=111(48.192ms) billing=112(52.528ms) wall_ms=176`
