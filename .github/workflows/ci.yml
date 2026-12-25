@@ -8,34 +8,39 @@ permissions:
   contents: read
 jobs:
   verify:
+    name: Zero-Node Pure-GS Verify
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
-        with:
-          node-version: '22'
-          cache: npm
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
-        with:
-          python-version: '3.13'
-      - run: npm ci
-      - run: python -m pip install --no-cache-dir -r integration/http/requirements.txt
-      - run: npm test
-      - run: npm run bootstrap:check
-      - run: sh scripts/gs bench
-      - run: node src/cli.mjs evolution - catalog-check evolution/catalog
-      - run: npm run test:http
-      - run: npm run demo
-      - run: npm run docs
-      - run: |
+      - name: Run pure-GS package CLI test suite
+        run: env -i PATH="" ./integration/pkg-cli-gs/gs_pkg_cli.elf test
+      - name: Run pure-GS bootstrap check
+        run: env -i PATH="" ./integration/pkg-cli-gs/gs_pkg_cli.elf bootstrap:check
+      - name: Run pure-GS benchmark gate
+        run: sh scripts/gs bench
+      - name: Run pure-GS evolution unified gate (6/6)
+        run: (cd integration/evolution-core && env -i PATH="" ./gs_evolution_unified_gate.elf)
+      - name: Run pure-GS HTTP test suite
+        run: env -i PATH="" ./integration/pkg-cli-gs/gs_pkg_cli.elf test:http
+      - name: Run pure-GS demo
+        run: env -i PATH="" ./integration/pkg-cli-gs/gs_pkg_cli.elf demo
+      - name: Run pure-GS docs generation
+        run: env -i PATH="" ./integration/pkg-cli-gs/gs_pkg_cli.elf docs
+      - name: Verify deterministic docs regeneration
+        run: |
           cp -a docs/generated "$RUNNER_TEMP/gs-code-docs"
           cp gs-agent.json "$RUNNER_TEMP/gs-agent.json"
           cp docs/VISION.md "$RUNNER_TEMP/gs-code-vision.md"
-          npm run docs
+          env -i PATH="" ./integration/pkg-cli-gs/gs_pkg_cli.elf docs
           diff -r docs/generated "$RUNNER_TEMP/gs-code-docs"
           cmp gs-agent.json "$RUNNER_TEMP/gs-agent.json"
           cmp docs/VISION.md "$RUNNER_TEMP/gs-code-vision.md"
-  onboarding:
+      - name: Run zero-Node hermetic end-to-end proof (18/18)
+        run: env -i PATH="" ./integration/zero-node-hermetic-proof/gs_hermetic_proof.elf --run
+      - name: Run zero-Node pure-GS all-trees CI gate
+        run: env -i PATH="" ./integration/all-trees-master-gate/gs_all_trees_ci_gate.elf .
+  legacy-node-compat:
+    name: Legacy Node Compatibility (agent-ecosystem onboarding)
     strategy:
       fail-fast: false
       matrix:
@@ -50,6 +55,7 @@ jobs:
       - run: npm ci
       - run: node --test --test-name-pattern="independent clients onboard" test/agent-ecosystem.test.mjs
   docs:
+    name: Zero-Node Pure-GS Docs Sync
     needs: verify
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
@@ -62,17 +68,12 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           ref: main
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
-        with:
-          node-version: '22'
-          cache: npm
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
-        with:
-          python-version: '3.13'
-      - run: npm ci
-      - run: npm test
-      - run: npm run demo
-      - run: npm run docs
+      - name: Run pure-GS package CLI test suite
+        run: env -i PATH="" ./integration/pkg-cli-gs/gs_pkg_cli.elf test
+      - name: Run pure-GS demo
+        run: env -i PATH="" ./integration/pkg-cli-gs/gs_pkg_cli.elf demo
+      - name: Run pure-GS docs generation
+        run: env -i PATH="" ./integration/pkg-cli-gs/gs_pkg_cli.elf docs
       - name: Commit regenerated semantic documentation
         run: |
           git add -A -- docs/generated docs/VISION.md gs-agent.json
