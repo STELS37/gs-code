@@ -136,4 +136,19 @@ RC_W17_BAD=$?
 set -e
 [ "$RC_W17_BAD" -ne 0 ]
 
-echo "ABI_V2_LIVE_E2E=PASS checks=13/13 cli_b=$SZ_CLI fsdir_delta=16B crypto_delta=0B s8=[1,2,3,4] w1_out=HELLO w1_err=ERR w2_b=$W2_SZ w2_fips=2/2 w15_b=$W15_SZ w15_failclosed=rc$RC_W15_BAD w16_b=$W16_SZ w16_sym_eloop=rc$RC_SYM w16_failclosed=rc$RC_W16_BAD w17_b=$W17_SZ w17_det=true w17_failclosed=rc$RC_W17_BAD env=empty"
+# 14. W18 sys_mmap_rw + buf_byte/buf_set_byte + sys_read(file->buf) + sys_getdents64(dir->buf) + DET + zero-libc + fail-closed
+"$C" "$DIR/w18_buf_read_getdents64.gs" "$T/w18_a.elf" --cli --sys-fs-dir --regions 0 --scalars 1 --scalar-result
+"$C" "$DIR/w18_buf_read_getdents64.gs" "$T/w18_b.elf" --cli --sys-fs-dir --regions 0 --scalars 1 --scalar-result
+cmp -s "$T/w18_a.elf" "$T/w18_b.elf"
+W18_OUT="$(env -i PATH="" "$T/w18_a.elf" "$T/f" "$T" < /dev/null)"
+[ "$W18_OUT" = "0" ]
+W18_SZ=$(stat -c%s "$T/w18_a.elf")
+readelf -l "$T/w18_a.elf" | grep -q INTERP && exit 1 || true
+readelf -d "$T/w18_a.elf" | grep -q NEEDED && exit 1 || true
+set +e
+"$C" "$DIR/w18_mmap_no_effect_fail.gs" "$T/w18_bad.elf" --cli --regions 0 --scalars 1 --scalar-result 2>"$T/w18_bad.err"
+RC_W18_BAD=$?
+set -e
+[ "$RC_W18_BAD" -ne 0 ]
+
+echo "ABI_V2_LIVE_E2E=PASS checks=14/14 cli_b=$SZ_CLI fsdir_delta=16B crypto_delta=0B s8=[1,2,3,4] w1_out=HELLO w1_err=ERR w2_b=$W2_SZ w2_fips=2/2 w15_b=$W15_SZ w15_failclosed=rc$RC_W15_BAD w16_b=$W16_SZ w16_sym_eloop=rc$RC_SYM w16_failclosed=rc$RC_W16_BAD w17_b=$W17_SZ w17_det=true w17_failclosed=rc$RC_W17_BAD w18_b=$W18_SZ w18_det=true w18_failclosed=rc$RC_W18_BAD env=empty"
