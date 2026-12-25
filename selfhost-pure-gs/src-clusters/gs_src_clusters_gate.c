@@ -109,11 +109,14 @@ typedef struct {
     int required;
 } cluster_entry_t;
 
-static const cluster_entry_t k_clusters[4] = {
-    {"compiler-codegen",   "selfhost-pure-gs/src-clusters/compiler-codegen/gs_compiler_codegen.elf",   "selftest",   1},
-    {"tensor-visual",      "selfhost-pure-gs/src-clusters/tensor-visual/gs_tensor_visual_core.elf",    "--selftest", 1},
-    {"lang-proof-records", "selfhost-pure-gs/src-clusters/lang-proof-records/gs_lang_proof_records.elf", "selftest",   1},
-    {"runtime-io-journal", "selfhost-pure-gs/src-clusters/runtime-io-journal/gs_runtime_io_journal.elf", "selftest",   1}
+static const cluster_entry_t k_clusters[7] = {
+    {"compiler-codegen",      "selfhost-pure-gs/src-clusters/compiler-codegen/gs_compiler_codegen.elf",           "selftest",   1},
+    {"tensor-visual",         "selfhost-pure-gs/src-clusters/tensor-visual/gs_tensor_visual_core.elf",            "--selftest", 1},
+    {"lang-proof-records",    "selfhost-pure-gs/src-clusters/lang-proof-records/gs_lang_proof_records.elf",       "selftest",   1},
+    {"runtime-io-journal",    "selfhost-pure-gs/src-clusters/runtime-io-journal/gs_runtime_io_journal.elf",       "selftest",   1},
+    {"migration-elf-scanner", "selfhost-pure-gs/src-clusters/migration-elf-scanner/gs_migration_elf_scanner.elf", "selftest",   1},
+    {"raster-png-decode",     "selfhost-pure-gs/src-clusters/raster-png-decode/gs_raster_png_decode.elf",         "selftest",   1},
+    {"doc-generator",         "selfhost-pure-gs/src-clusters/doc-generator/gs_doc_generator.elf",                 "selftest",   1}
 };
 
 static int join_path(const char *root, const char *rel, char out[512]) {
@@ -140,7 +143,7 @@ int gs_main(int argc, char **argv) {
     }
 
     u64 present = 0, passed = 0, failed = 0, sha_ok = 0, elf_ok = 0, st_ok = 0;
-    for (u64 i = 0; i < 4; i++) {
+    for (u64 i = 0; i < 7; i++) {
         char full[512];
         if (!join_path(root, k_clusters[i].rel_path, full)) {
             failed++;
@@ -216,7 +219,7 @@ int gs_main(int argc, char **argv) {
     }
 
     out_str("GS_SRC_CLUSTERS_GATE=");
-    out_str((failed == 0 && passed >= 3) ? "PASS" : "FAIL");
+    out_str((failed == 0 && passed == 7) ? "PASS" : "FAIL");
     out_str(" clusters=");
     out_u64(passed);
     out_str("/");
@@ -234,5 +237,5 @@ int gs_main(int argc, char **argv) {
     out_str("/");
     out_u64(present);
     out_str(" O_NOFOLLOW=0400000 env=empty\n");
-    return (failed == 0 && passed >= 3) ? 0 : 1;
+    return (failed == 0 && passed == 7) ? 0 : 1;
 }

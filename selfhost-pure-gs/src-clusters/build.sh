@@ -2,8 +2,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-RT="/srv/projects/gs-code/selfhost-pure-gs/runtime"
-GATES="/srv/projects/gs-code/selfhost-pure-gs/gates"
+RT="${GS_RT_DIR:-/srv/projects/gs-code/selfhost-pure-gs/runtime}"
+GATES="${GS_GATES_DIR:-/srv/projects/gs-code/selfhost-pure-gs/gates}"
 CFLAGS="-O2 -Wall -Wextra -Werror -ffreestanding -fno-builtin -fno-stack-protector -fno-pie -fno-asynchronous-unwind-tables -fno-ident -I$RT -I$GATES"
 LDFLAGS="-static -nostdlib -z max-page-size=4096 --build-id=none -Ttext=0x400000"
 
