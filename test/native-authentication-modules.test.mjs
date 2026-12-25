@@ -26,14 +26,14 @@ test("authentication sources use one canonical dependency graph without duplicat
   assert.deepEqual(selfhostSourcePaths(nativeScramExampleModule),[...full,"../examples/native-scram.gs"]);
   for(const module of authenticationSourceModules){
     assert.equal(readRegisteredNativeSource(fileURLToPath(new URL(module.source,root))),readSelfhostSource(module));
-    const p=compileNative(readSelfhostSource(module));assert.equal(new Set(p.functions.map(f=>f.name)).size,p.functions.length);
+    const p=compileNative(readSelfhostSource(module).replace(/^import\s+std\/[^\n]*\n?/gm,""));assert.equal(new Set(p.functions.map(f=>f.name)).size,p.functions.length);
   }
   assert.equal(readScramProgram().semanticHash,compileNative(readSelfhostSource(scramModule)).semanticHash);
   assert.equal(readPostgresScramProgram().semanticHash,compileNative(readSelfhostSource(postgresScramModule)).semanticHash);
-  assert.equal(readScramExampleProgram().semanticHash,compileNative(readSelfhostSource(nativeScramExampleModule)).semanticHash);
+  assert.equal(readScramExampleProgram().semanticHash,compileNative(readSelfhostSource(nativeScramExampleModule).replace(/^import\s+std\/[^\n]*\n?/gm,"")).semanticHash);
 });
 test("registry-backed source composition preserves previous GS identities and portable machine code",()=>{
-  const raw=full.map(path=>readFileSync(new URL(path,root),"utf8")).join("\n"),example=readFileSync(new URL("../examples/native-scram.gs",root),"utf8");
+  const raw=full.map(path=>readFileSync(new URL(path,root),"utf8")).join("\n"),example=readFileSync(new URL("../examples/native-scram.gs",root),"utf8").replace(/^import\s+std\/[^\n]*\n?/gm,"");
   assert.deepEqual(readPostgresScramProgram(),compileNative(raw));
   assert.deepEqual(readScramExampleProgram(),compileNative(raw+"\n"+example));
   assert.deepEqual(compileScramWasm(readScramExampleProgram()),compileScramWasm(compileNative(raw+"\n"+example)));

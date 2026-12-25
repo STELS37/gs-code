@@ -9,7 +9,7 @@ import {readSelfhostSource} from '../src/selfhost/modules.mjs';
 import {compileNativeLinuxExecutable} from '../src/native-machine-linux.mjs';
 import {verifyNativeLinuxExecutable} from '../src/native-machine-linux-verify.mjs';
 import {createNativeVerifier} from '../src/native-proof.mjs';
-const program=compileNative(readSelfhostSource({source:'../examples/native-json/sum.gs',dependencies:['selfhost/json-integer.gs']}));
+const program=compileNative(readSelfhostSource({source:'../examples/native-json/sum.gs',dependencies:['selfhost/json-integer.gs']}).replace(/^import\s+std\/[^\n]*\n?/gm,''));
 function packed(raw){const data=Buffer.alloc(Math.ceil(raw.length/4)*4);raw.copy(data);return Array.from({length:data.length/4},(_,i)=>data.readInt32LE(4*i));}
 function model(source,capacity=16+10*(Buffer.byteLength(source)+1),fill=0){const raw=Buffer.from(source);return runNativeProgram(program,'json_sum',{s:Array(capacity).fill(BigInt(fill)),input:packed(raw),n:raw.length}).map(Number);}
 const output=result=>Buffer.from(result.slice(result[1],result[1]+result[2])).toString('ascii');

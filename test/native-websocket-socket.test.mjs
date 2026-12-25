@@ -12,7 +12,7 @@ import {compileNative,runNativeProgram} from "../src/native-language.mjs";
 import {compileNativeLinuxWebSocket,verifyNativeLinuxWebSocket,nativeWebSocketRuntimeSource} from "../src/native-machine-linux-websocket.mjs";
 const example=readFileSync(new URL("../examples/native-websocket.gs",import.meta.url),"utf8"),
   activation="/usr/bin/systemd-socket-activate",linux=process.platform==="linux"&&process.arch==="x64",
-  socketAvailable=linux&&existsSync(activation),program=compileNative(nativeWebSocketRuntimeSource()+"\n"+example),
+  socketAvailable=linux&&existsSync(activation),program=compileNative(nativeWebSocketRuntimeSource()+"\n"+example.replace(/^import\s+std\/[^\n]*\n?/gm,"")),
   key="dGhlIHNhbXBsZSBub25jZQ==",accept=createHash("sha1").update(key+"258EAFA5-E914-47DA-95CA-C5AB0DC85B11").digest("base64");
 const packed=data=>{const b=Buffer.alloc(Math.ceil(data.length/4)*4);Buffer.from(data).copy(b);return Array.from({length:b.length/4},(_,i)=>b.readUInt32LE(4*i));};
 const byteBuffer=values=>{const b=Buffer.alloc(4*values.length);values.forEach((v,i)=>b.writeUInt32LE(Number(v),4*i));return b;};

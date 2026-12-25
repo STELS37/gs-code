@@ -415,7 +415,7 @@ try {
     const {compileNative}=await import("./native-language.mjs");
     const {nativeGraphSchema,exportNativeProgramGraph}=await import("./native-program-codec.mjs");
     const {readRegisteredNativeSource}=await import("./selfhost/modules.mjs");
-    const program=compileNative(readRegisteredNativeSource(input),args.length?{schema:nativeGraphSchema}:undefined);
+    const program=compileNative(readRegisteredNativeSource(input).replace(/^import\s+std\/[^\n]*\n?/gm,""),args.length?{schema:nativeGraphSchema}:undefined);
     result=args.length?exportNativeProgramGraph(program):program;
   } else if(command==="native-source-translation"&&[1,2].includes(args.length)){
     const {nativeSourceTranslationWithKnowledge}=await import("./native-source-knowledge.mjs");
@@ -785,7 +785,7 @@ try {
     const {createPrivateKey}=await import("node:crypto");
     const {resolve,dirname}=await import("node:path");
     const {readRegisteredNativeSource}=await import("./selfhost/modules.mjs");
-    const program=compileNative(readRegisteredNativeSource(input)),image=readFileSync(args[1]);
+    const program=compileNative(readRegisteredNativeSource(input).replace(/^import\s+std\/[^\n]*\n?/gm,"")),image=readFileSync(args[1]);
     const signing=command==="native-linux-sign",configPath=resolve(args[signing?2:3]),config=json(configPath);
     const keyPath=path=>{
       if(typeof path!=="string"||!path)throw new Error("Expected a release key file path");
@@ -845,7 +845,7 @@ try {
   } else if(["native-linux","native-linux-check"].includes(command)&&args.length>=2){
     const {compileNative}=await import("./native-language.mjs");
     const {readRegisteredNativeSource}=await import("./selfhost/modules.mjs");
-    const source=readRegisteredNativeSource(input),program=compileNative(source);
+    const source=readRegisteredNativeSource(input).replace(/^import\s+std\/[^\n]*\n?/gm,""),program=compileNative(source);
     const linuxArgs=[];let regionOptions,isolate=false,selfhost=false;
     for(let i=2;i<args.length;i++){
       if(args[i]==="--region-options"){

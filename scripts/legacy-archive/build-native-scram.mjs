@@ -29,7 +29,7 @@ export const scramDomains=Object.freeze({
   native_scram_login:{base:word,n:[0,2147483647],userBytes:word,passwordBytes:word,nonceBytes:word,bindingBytes:word,
     maxIterations:[1,4294967295],bindingMode:[0,2]}
 });
-function readProgram(module){return compileNative(readSelfhostSource(module));}
+function readProgram(module){return compileNative(readSelfhostSource(module).replace(/^import\s+std\/[^\n]*\n?/gm,""));}
 export function readScramProgram(){return readProgram(scramModule);}
 export function readPostgresScramProgram(){return readProgram(postgresScramModule);}
 export function readScramExampleProgram(){return readProgram(nativeScramExampleModule);}

@@ -34,7 +34,7 @@ function configuration(options){
 }
 function prepare(input,name,options){
   if(typeof input!=="string")throw new Error("Native WebSocket compilation expects GS source");
-  const settings=configuration(options),text=nativeWebSocketRuntimeSource()+"\n"+input,program=compileNative(text),
+  const settings=configuration(options),text=nativeWebSocketRuntimeSource()+"\n"+input.replace(/^import\s+std\/[^\n]*\n?/gm,""),program=compileNative(text),
     fn=program.functions.find(f=>f.name===name);
   if(!fn||fn.resultType!=="ints"||fn.parameters.length!==2||fn.parameters.some(p=>p.type!=="ints"))
     throw new Error("Native WebSocket handler needs (output:ints,event:ints)->ints");
