@@ -786,6 +786,137 @@ static int http1_parse_chunk_size(const char *s, uint64_t *out) {
   return 1;
 }
 
+/* ==== 7. std/utf8 (RFC 3629) ==== */
+static int utf8_validate_decode(const uint8_t *buf, size_t len, uint32_t *out_cp, size_t *out_count) {
+  size_t i = 0, count = 0;
+  uint32_t last = 0;
+  while (i < len) {
+    uint8_t b0 = buf[i];
+    if (b0 <= 0x7F) {
+      last = b0;
+      i += 1;
+    } else if (b0 >= 0xC2 && b0 <= 0xDF) {
+      if (i + 1 >= len) return 0;
+      uint8_t b1 = buf[i + 1];
+      if ((b1 & 0xC0) != 0x80) return 0;
+      last = ((uint32_t)(b0 & 0x1F) << 6) | (uint32_t)(b1 & 0x3F);
+      i += 2;
+    } else if (b0 >= 0xE0 && b0 <= 0xEF) {
+      if (i + 2 >= len) return 0;
+      uint8_t b1 = buf[i + 1], b2 = buf[i + 2];
+      if ((b1 & 0xC0) != 0x80 || (b2 & 0xC0) != 0x80) return 0;
+      uint32_t cp = ((uint32_t)(b0 & 0x0F) << 12) | ((uint32_t)(b1 & 0x3F) << 6) | (uint32_t)(b2 & 0x3F);
+      if (cp < 0x800) return 0; /* overlong */
+      if (cp >= 0xD800 && cp <= 0xDFFF) return 0; /* surrogate */
+      last = cp;
+      i += 3;
+    } else if (b0 >= 0xF0 && b0 <= 0xF4) {
+      if (i + 3 >= len) return 0;
+      uint8_t b1 = buf[i + 1], b2 = buf[i + 2], b3 = buf[i + 3];
+      if ((b1 & 0xC0) != 0x80 || (b2 & 0xC0) != 0x80 || (b3 & 0xC0) != 0x80) return 0;
+      uint32_t cp = ((uint32_t)(b0 & 0x07) << 18) | ((uint32_t)(b1 & 0x3F) << 12) |
+                    ((uint32_t)(b2 & 0x3F) << 6) | (uint32_t)(b3 & 0x3F);
+      if (cp < 0x10000 || cp > 0x10FFFF) return 0; /* overlong or > U+10FFFF */
+      last = cp;
+      i += 4;
+    } else {
+      return 0; /* C0/C1/F5..FF or lone continuation */
+    }
+    count++;
+  }
+  if (out_cp) *out_cp = last;
+  if (out_count) *out_count = count;
+  return 1;
+}
+
+/* ==== 8. std/base64 (RFC 4648 std + url-safe, strict canonical) ==== */
+static int b64_sextet(char c, int url_safe) {
+  if (c >= 'A' && c <= 'Z') return c - 'A';
+  if (c >= 'a' && c <= 'z') return c - 'a' + 26;
+  if (c >= '0' && c <= '9') return c - '0' + 52;
+  if (url_safe) { if (c == '-') return 62; if (c == '_') return 63; }
+  else { if (c == '+') return 62; if (c == '/') return 63; }
+  return -1;
+}
+static size_t b64_encode(const uint8_t *in, size_t len, int url_safe, int pad, char *out) {
+  static const char std_tab[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  static const char url_tab[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+  const char *tab = url_safe ? url_tab : std_tab;
+  size_t i = 0, o = 0;
+  while (i < len) {
+    uint32_t a = in[i++];
+    int has_b = (i < len); uint32_t b = has_b ? in[i++] : 0;
+    int has_c = (i < len); uint32_t c = has_c ? in[i++] : 0;
+    uint32_t t = (a << 16) | (b << 8) | c;
+    out[o++] = tab[(t >> 18) & 0x3F];
+    out[o++] = tab[(t >> 12) & 0x3F];
+    if (has_b) out[o++] = tab[(t >> 6) & 0x3F];
+    else if (pad) out[o++] = '=';
+    if (has_c) out[o++] = tab[t & 0x3F];
+    else if (pad) out[o++] = '=';
+  }
+  out[o] = '\0';
+  return o;
+}
+static int b64_decode_strict(const char *s, int url_safe, uint8_t *out, size_t out_cap, size_t *out_len) {
+  size_t len = gs_strlen(s);
+  if (len == 0) { if (out_len) *out_len = 0; return 1; }
+  if ((len % 4) != 0) return 0;
+  size_t o = 0;
+  for (size_t i = 0; i < len; i += 4) {
+    char c0 = s[i], c1 = s[i + 1], c2 = s[i + 2], c3 = s[i + 3];
+    int s0 = b64_sextet(c0, url_safe), s1 = b64_sextet(c1, url_safe);
+    if (s0 < 0 || s1 < 0) return 0;
+    int p2 = (c2 == '='), p3 = (c3 == '=');
+    if (p2 && !p3) return 0;
+    if ((p2 || p3) && i + 4 != len) return 0;
+    int s2 = p2 ? 0 : b64_sextet(c2, url_safe);
+    int s3 = p3 ? 0 : b64_sextet(c3, url_safe);
+    if (s2 < 0 || s3 < 0) return 0;
+    if (p2 && (s1 & 0x0F) != 0) return 0; /* non-canonical trailing bits */
+    if (p3 && !p2 && (s2 & 0x03) != 0) return 0; /* non-canonical trailing bits */
+    uint32_t t = ((uint32_t)s0 << 18) | ((uint32_t)s1 << 12) | ((uint32_t)s2 << 6) | (uint32_t)s3;
+    if (o >= out_cap) return 0;
+    out[o++] = (uint8_t)((t >> 16) & 0xFF);
+    if (!p2) { if (o >= out_cap) return 0; out[o++] = (uint8_t)((t >> 8) & 0xFF); }
+    if (!p3) { if (o >= out_cap) return 0; out[o++] = (uint8_t)(t & 0xFF); }
+  }
+  if (out_len) *out_len = o;
+  return 1;
+}
+
+/* ==== 9. std/cli (zero-alloc strict flag parser) ==== */
+static int cli_parse_args(int argc, const char **argv, int *out_verbose, const char **out_mode, int *out_pos_cnt) {
+  if (argc < 0 || argc > 128) return 3; /* overflow */
+  uint64_t seen = 0;
+  int end_opts = 0, pos_cnt = 0;
+  if (out_verbose) *out_verbose = 0;
+  if (out_mode) *out_mode = "";
+  for (int i = 0; i < argc; i++) {
+    const char *a = argv[i];
+    if (gs_strlen(a) > 4096) return 3;
+    if (!end_opts && gs_streq(a, "--")) { end_opts = 1; continue; }
+    if (!end_opts && a[0] == '-' && a[1] == '-') {
+      if (gs_streq(a, "--verbose")) {
+        if (seen & 1ULL) return 2; /* duplicate */
+        seen |= 1ULL;
+        if (out_verbose) *out_verbose = 1;
+      } else if (a[2] == 'm' && a[3] == 'o' && a[4] == 'd' && a[5] == 'e' && a[6] == '=') {
+        if (seen & 2ULL) return 2; /* duplicate */
+        if (a[7] == '\0') return 4; /* missing value */
+        seen |= 2ULL;
+        if (out_mode) *out_mode = a + 7;
+      } else {
+        return 1; /* unknown flag */
+      }
+    } else {
+      pos_cnt++;
+    }
+  }
+  if (out_pos_cnt) *out_pos_cnt = pos_cnt;
+  return 0;
+}
+
 static void run_selftest(void) {
   /* 1. std/fmt checks */
   check(std_fmt_hex_nibble(0) == '0', "fmt_hex_nibble_0");
@@ -890,6 +1021,81 @@ static void run_selftest(void) {
   check(http1_parse_chunk_size("1aF\r\n", &csz) && csz == 0x1aF, "http1_chunk_hex");
   check(http1_parse_chunk_size("10;ext=1\r\n", &csz) && csz == 16, "http1_chunk_ext");
   check(!http1_parse_chunk_size("FFFFFFFFFFFF\r\n", &csz), "http1_chunk_overflow");
+
+  /* 7. std/utf8 (RFC 3629) positive + adversarial negative */
+  uint32_t ucp = 0;
+  size_t ucnt = 0;
+  const uint8_t utf8_ascii[] = "Hello";
+  check(utf8_validate_decode(utf8_ascii, 5, &ucp, &ucnt) == 1 && ucnt == 5 && ucp == 'o', "utf8_valid_ascii");
+  const uint8_t utf8_2b[] = {0xC3, 0xA9}; /* U+00E9 */
+  check(utf8_validate_decode(utf8_2b, 2, &ucp, &ucnt) == 1 && ucnt == 1 && ucp == 0xE9, "utf8_valid_2b");
+  const uint8_t utf8_3b[] = {0xE2, 0x82, 0xAC}; /* U+20AC */
+  check(utf8_validate_decode(utf8_3b, 3, &ucp, &ucnt) == 1 && ucnt == 1 && ucp == 0x20AC, "utf8_valid_3b");
+  const uint8_t utf8_4b[] = {0xF0, 0x9F, 0x98, 0x80}; /* U+1F600 */
+  check(utf8_validate_decode(utf8_4b, 4, &ucp, &ucnt) == 1 && ucnt == 1 && ucp == 0x1F600, "utf8_valid_4b");
+  const uint8_t utf8_ov2[] = {0xC0, 0xAF};
+  check(utf8_validate_decode(utf8_ov2, 2, NULL, NULL) == 0, "utf8_reject_overlong_2b");
+  const uint8_t utf8_ov3[] = {0xE0, 0x80, 0xAF};
+  check(utf8_validate_decode(utf8_ov3, 3, NULL, NULL) == 0, "utf8_reject_overlong_3b");
+  const uint8_t utf8_ov4[] = {0xF0, 0x80, 0x80, 0xAF};
+  check(utf8_validate_decode(utf8_ov4, 4, NULL, NULL) == 0, "utf8_reject_overlong_4b");
+  const uint8_t utf8_sur[] = {0xED, 0xA0, 0x80}; /* U+D800 */
+  check(utf8_validate_decode(utf8_sur, 3, NULL, NULL) == 0, "utf8_reject_surrogate");
+  const uint8_t utf8_hi[] = {0xF4, 0x90, 0x80, 0x80}; /* U+110000 */
+  check(utf8_validate_decode(utf8_hi, 4, NULL, NULL) == 0, "utf8_reject_gt_10ffff");
+  const uint8_t utf8_tr2[] = {0xC3};
+  check(utf8_validate_decode(utf8_tr2, 1, NULL, NULL) == 0, "utf8_reject_trunc_2b");
+  const uint8_t utf8_tr3[] = {0xE2, 0x82};
+  check(utf8_validate_decode(utf8_tr3, 2, NULL, NULL) == 0, "utf8_reject_trunc_3b");
+  const uint8_t utf8_tr4[] = {0xF0, 0x9F, 0x98};
+  check(utf8_validate_decode(utf8_tr4, 3, NULL, NULL) == 0, "utf8_reject_trunc_4b");
+  const uint8_t utf8_cont[] = {0x80};
+  check(utf8_validate_decode(utf8_cont, 1, NULL, NULL) == 0, "utf8_reject_lone_cont");
+
+  /* 8. std/base64 (RFC 4648 std + url-safe, strict canonical) */
+  char b64_out[64];
+  uint8_t b64_dec[64];
+  size_t b64_len = 0, b64_dlen = 0;
+  const uint8_t b64_in1[] = {0xFB, 0xEF, 0xBE, 0x01};
+  b64_len = b64_encode(b64_in1, 4, 0, 1, b64_out);
+  check(b64_len == 8 && gs_streq(b64_out, "++++AQ=="), "b64_enc_std_pad");
+  /* verify std alphabet uses + and /; encode 0xFB,0xFF,0xFE */
+  const uint8_t b64_in2[] = {0xFB, 0xFF, 0xFE};
+  b64_len = b64_encode(b64_in2, 3, 0, 1, b64_out);
+  check(b64_len == 4 && gs_streq(b64_out, "+//+"), "b64_enc_std_plus_slash");
+  b64_len = b64_encode(b64_in2, 3, 1, 1, b64_out);
+  check(b64_len == 4 && gs_streq(b64_out, "-__-"), "b64_enc_url_dash_under");
+  check(b64_decode_strict("+//+", 0, b64_dec, sizeof(b64_dec), &b64_dlen) == 1 &&
+        b64_dlen == 3 && gs_memcmp(b64_dec, b64_in2, 3) == 0, "b64_dec_std_rt");
+  check(b64_decode_strict("-__-", 1, b64_dec, sizeof(b64_dec), &b64_dlen) == 1 &&
+        b64_dlen == 3 && gs_memcmp(b64_dec, b64_in2, 3) == 0, "b64_dec_url_rt");
+  b64_len = b64_encode((const uint8_t *)"fo", 2, 0, 0, b64_out);
+  check(b64_len == 3 && gs_streq(b64_out, "Zm8"), "b64_enc_unpadded_len");
+  b64_len = b64_encode((const uint8_t *)"f", 1, 0, 1, b64_out);
+  check(b64_len == 4 && gs_streq(b64_out, "Zg=="), "b64_enc_pad2");
+  check(b64_decode_strict("Zg==", 0, b64_dec, sizeof(b64_dec), &b64_dlen) == 1 &&
+        b64_dlen == 1 && b64_dec[0] == 'f', "b64_dec_pad2_ok");
+  check(b64_decode_strict("AB==", 0, b64_dec, sizeof(b64_dec), &b64_dlen) == 0, "b64_reject_noncanon_pad2");
+  check(b64_decode_strict("AAA=", 0, b64_dec, sizeof(b64_dec), &b64_dlen) == 1 && b64_dlen == 2, "b64_dec_pad1_canon_ok");
+  check(b64_decode_strict("AAB=", 0, b64_dec, sizeof(b64_dec), &b64_dlen) == 0, "b64_reject_noncanon_pad1");
+  check(b64_decode_strict("A=AA", 0, b64_dec, sizeof(b64_dec), &b64_dlen) == 0, "b64_reject_bad_pad_pos");
+  check(b64_decode_strict("AB$D", 0, b64_dec, sizeof(b64_dec), &b64_dlen) == 0, "b64_reject_bad_char");
+  check(b64_decode_strict("ABC", 0, b64_dec, sizeof(b64_dec), &b64_dlen) == 0, "b64_reject_non_mult4");
+  check(b64_decode_strict("", 0, b64_dec, sizeof(b64_dec), &b64_dlen) == 1 && b64_dlen == 0, "b64_dec_empty");
+
+  /* 9. std/cli (zero-alloc strict flag parser) positive + adversarial negative */
+  int cli_v = 0, cli_pos = 0;
+  const char *cli_mode = NULL;
+  const char *argv_ok[] = {"--verbose", "--mode=fast", "--", "-notflag", "pos2"};
+  check(cli_parse_args(5, argv_ok, &cli_v, &cli_mode, &cli_pos) == 0 &&
+        cli_v == 1 && gs_streq(cli_mode, "fast") && cli_pos == 2, "cli_valid_args_terminator");
+  const char *argv_unk[] = {"--bogus"};
+  check(cli_parse_args(1, argv_unk, &cli_v, &cli_mode, &cli_pos) == 1, "cli_reject_unknown_flag");
+  const char *argv_dup[] = {"--verbose", "--verbose"};
+  check(cli_parse_args(2, argv_dup, &cli_v, &cli_mode, &cli_pos) == 2, "cli_reject_dup_flag");
+  const char *argv_miss[] = {"--mode="};
+  check(cli_parse_args(1, argv_miss, &cli_v, &cli_mode, &cli_pos) == 4, "cli_reject_missing_val");
+  check(cli_parse_args(129, argv_ok, &cli_v, &cli_mode, &cli_pos) == 3, "cli_reject_argc_overflow");
 
   /* Verify O_NOFOLLOW constant */
   check(GS_O_NOFOLLOW == 0400000, "o_nofollow_flag");

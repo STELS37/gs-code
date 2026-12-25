@@ -2,7 +2,9 @@
 std/math	std/math.gs	core	1	-	Pure scalar integer helpers (abs, min, max, clamp, mix_hash)
 std/checksum	std/checksum.gs	core	1	std/math	Deterministic scalar checksum helper built on std/math
 std/binary	std/binary.gs	encoding	1	std/math	Canonical binary object geometry facade (backing: src/selfhost/binary.gs)
-std/utf8	std/utf8.gs	encoding	1	std/math	Strict UTF-8 scalar contract facade (backing: src/selfhost/utf8.gs)
+std/utf8	std/utf8.gs	encoding	1	std/math	Strict RFC 3629 UTF-8 validation, sequence-length, overlong & surrogate rejection primitives (backing: src/selfhost/utf8.gs)
+std/base64	std/base64.gs	encoding	1	std/binary	RFC 4648 standard & URL-safe Base64 encoding/decoding with strict canonical padding checks
+std/cli	std/cli.gs	core	1	std/math	Zero-alloc deterministic CLI flag/option/arg parsing contracts (--key=val, --flag, -- terminator, dup/unknown/overflow)
 std/unicode	std/unicode.gs	encoding	1	std/utf8	Unicode scalar classification facade (backing: src/selfhost/unicode.gs)
 std/unicode-nfc	std/unicode-nfc.gs	encoding	1	std/unicode	Unicode NFC normalization
 std/json	std/json.gs	data	1	std/utf8	Strict RFC 8259 JSON lexer/validation contract facade (depth cap, escapes, surrogates; backing: src/selfhost/json.gs)
