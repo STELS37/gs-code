@@ -307,5 +307,41 @@ assert_bin "pyhttpw6_1106" "$PYHTTP_W6_ELF" 1106 1 1 8 1 1 0 0 0 0 0 1 0 0 4 12 
 assert_bin "pyhttpw6_1107" "$PYHTTP_W6_ELF" 1107 1 1 8 1 1 0 0 0 0 0 0 1 0 4 12 1
 assert_bin "pyhttpw6_1108" "$PYHTTP_W6_ELF" 1108 1 1 8 1 1 0 0 0 0 0 0 0 0 4 12 0
 
+# 18. gs_py_wallet_gate_w7.elf (16q: 9 tests, 0 + 1121..1128)
+PYWAL_W7_ELF="$BIN_DIR/gs_py_wallet_gate_w7.elf"
+assert_bin "pywalw7_pass" "$PYWAL_W7_ELF" 0    1 1 100 30 70 70 1 0 2 2 0 0 1 1 1 1
+assert_bin "pywalw7_1121" "$PYWAL_W7_ELF" 1121 0 1 100 30 70 70 1 0 2 2 0 0 1 1 1 1
+assert_bin "pywalw7_1122" "$PYWAL_W7_ELF" 1122 1 3 100 30 70 70 1 0 2 2 0 0 1 1 1 1
+assert_bin "pywalw7_1123" "$PYWAL_W7_ELF" 1123 1 1 -1  30 70 70 1 0 2 2 0 0 1 1 1 1
+assert_bin "pywalw7_1124" "$PYWAL_W7_ELF" 1124 1 1 100 101 70 70 1 0 2 2 0 0 1 1 1 1
+assert_bin "pywalw7_1125" "$PYWAL_W7_ELF" 1125 1 1 100 30 69 70 1 0 2 2 0 0 1 1 1 1
+assert_bin "pywalw7_1126" "$PYWAL_W7_ELF" 1126 1 1 100 30 70 69 1 0 2 2 0 0 1 1 1 1
+assert_bin "pywalw7_1127" "$PYWAL_W7_ELF" 1127 1 1 100 30 70 70 1 1 2 2 0 0 1 1 1 1
+assert_bin "pywalw7_1128" "$PYWAL_W7_ELF" 1128 1 1 100 30 70 70 1 0 2 1 0 0 1 1 1 1
+
+# 19. gs_http_wallet_gate_w7.elf (16q: 9 tests, 0 + 1141..1148)
+HTTPWAL_W7_ELF="$BIN_DIR/gs_http_wallet_gate_w7.elf"
+assert_bin "httpwalw7_pass" "$HTTPWAL_W7_ELF" 0    1 8080 64 1 1 100 30 70 70 1 1 1 1 200 1 1
+assert_bin "httpwalw7_1141" "$HTTPWAL_W7_ELF" 1141 0 8080 64 1 1 100 30 70 70 1 1 1 1 200 1 1
+assert_bin "httpwalw7_1142" "$HTTPWAL_W7_ELF" 1142 1 80   64 1 1 100 30 70 70 1 1 1 1 200 1 1
+assert_bin "httpwalw7_1143" "$HTTPWAL_W7_ELF" 1143 1 8080 0  1 1 100 30 70 70 1 1 1 1 200 1 1
+assert_bin "httpwalw7_1144" "$HTTPWAL_W7_ELF" 1144 1 8080 64 0 1 100 30 70 70 1 1 1 1 200 1 1
+assert_bin "httpwalw7_1145" "$HTTPWAL_W7_ELF" 1145 1 8080 64 1 0 100 30 70 70 1 1 1 1 200 1 1
+assert_bin "httpwalw7_1146" "$HTTPWAL_W7_ELF" 1146 1 8080 64 1 1 100 30 70 69 1 1 1 1 200 1 1
+assert_bin "httpwalw7_1147" "$HTTPWAL_W7_ELF" 1147 1 8080 64 1 1 100 30 70 70 0 1 1 1 200 1 1
+assert_bin "httpwalw7_1148" "$HTTPWAL_W7_ELF" 1148 1 8080 64 1 1 100 30 70 70 1 1 1 1 500 1 1
+
+# 20. gs_integ_desktop_gate_w7.elf (16q: 9 tests, 0 + 1161..1168)
+DESK_W7_ELF="$BIN_DIR/gs_integ_desktop_gate_w7.elf"
+assert_bin "deskw7_pass" "$DESK_W7_ELF" 0    1 1 4 0 24 120 52 8 1 1 1 1 3 3 0 1
+assert_bin "deskw7_1161" "$DESK_W7_ELF" 1161 0 1 4 0 24 120 52 8 1 1 1 1 3 3 0 1
+assert_bin "deskw7_1162" "$DESK_W7_ELF" 1162 1 0 4 0 24 120 52 8 1 1 1 1 3 3 0 1
+assert_bin "deskw7_1163" "$DESK_W7_ELF" 1163 1 1 3 0 24 120 52 8 1 1 1 1 3 3 0 1
+assert_bin "deskw7_1164" "$DESK_W7_ELF" 1164 1 1 4 0 24 121 52 8 1 1 1 1 3 3 0 1
+assert_bin "deskw7_1165" "$DESK_W7_ELF" 1165 1 1 4 0 24 120 52 0 1 1 1 1 3 3 0 1
+assert_bin "deskw7_1166" "$DESK_W7_ELF" 1166 1 1 4 0 24 120 52 8 1 1 1 0 3 3 0 1
+assert_bin "deskw7_1167" "$DESK_W7_ELF" 1167 1 1 4 0 24 120 52 8 1 1 1 1 2 3 0 1
+assert_bin "deskw7_1168" "$DESK_W7_ELF" 1168 1 1 4 0 24 120 52 8 1 1 1 1 3 3 1 1
+
 printf 'GS_NATIVE_SELF_TEST=%s/%s_PASS (fail=%s)\n' "$PASS" "$((PASS + FAIL))" "$FAIL"
 [ "$FAIL" = "0" ] || exit 1
