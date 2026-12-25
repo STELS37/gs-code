@@ -32,8 +32,22 @@ for f in "$GS" "$SVC_SRC" "$SVC_MANIFEST" "$PROBE_SRC" "$POLICY_SRC" "$ENV_EXEC"
   [ -f "$f" ] || { echo "GS_CAPABILITY_IO_E2E=FAIL missing=$f" >&2; exit 1; }
 done
 
-# 1. Build pure-GS HTTP/1.1 + mmap-KV service core via scripts/gs build --incremental
-sh "$GS" build --incremental "$SVC_SRC" "$WORK/cap-io-service.elf" --cache-dir "$CACHE" --regions 0 --scalars 3 --scalar-result
+# 1. Build pure-GS HTTP/1.1 + mmap-KV service core via scripts/gs build --incremental --manifest
+sh "$GS" build --incremental "$SVC_SRC" "$WORK/cap-io-service.elf" --cache-dir "$CACHE" --manifest "$SVC_MANIFEST" --regions 0 --scalars 3 --scalar-result
+
+# 1b. Negative manifest test: forbidden capability cap:exec must fail closed (rc != 0) without creating ELF
+BAD_MANIFEST="$WORK/bad-manifest.json"
+cat > "$BAD_MANIFEST" << 'EOF'
+{"name":"bad-svc","caps":["cap:http1","cap:exec"]}
+EOF
+if sh "$GS" build --incremental "$SVC_SRC" "$WORK/bad-svc.elf" --cache-dir "$CACHE" --manifest "$BAD_MANIFEST" --regions 0 --scalars 3 --scalar-result >/dev/null 2>&1; then
+  echo "GS_CAPABILITY_IO_E2E=FAIL reason=bad_manifest_allowed" >&2
+  exit 1
+fi
+if [ -e "$WORK/bad-svc.elf" ]; then
+  echo "GS_CAPABILITY_IO_E2E=FAIL reason=bad_manifest_emitted_elf" >&2
+  exit 1
+fi
 SVC_BYTES="$(wc -c < "$WORK/cap-io-service.elf" | awk '{print $1}')"
 if readelf -l "$WORK/cap-io-service.elf" | grep -qE 'INTERP|DYNAMIC'; then
   echo "GS_CAPABILITY_IO_E2E=FAIL reason=svc_not_zero_libc" >&2

@@ -87,6 +87,9 @@ FORCE_COLD=0
 NO_CACHE=0
 SHOW_METRICS=0
 RESOLVE_IMPORTS=0
+MANIFEST_PATH=""
+CAP_MASK=0
+CAP_LIST=""
 NL="
 "
 
@@ -97,6 +100,7 @@ while [ "$#" -gt 0 ]; do
     --no-cache) NO_CACHE=1; shift ;;
     --metrics) SHOW_METRICS=1; shift ;;
     --resolve-imports) RESOLVE_IMPORTS=1; shift ;;
+    --manifest) MANIFEST_PATH="$2"; shift 2 ;;
     --ordinal) ORDINAL="$2"; shift 2 ;;
     --regions) REGIONS="$2"; shift 2 ;;
     --scalars) SCALARS="$2"; shift 2 ;;
@@ -184,6 +188,77 @@ WORK="$("$MKTEMP" -d "${TMPDIR:-/tmp}/gs-inc-XXXXXX")"
 trap '"$FS_OPS" rm -rf "$WORK"' EXIT
 
 T_TOTAL_START="$(now_ms)"
+
+# Optional fail-closed manifest capability gate (`--manifest <path>`)
+if [ -n "$MANIFEST_PATH" ]; then
+  if [ ! -f "$MANIFEST_PATH" ]; then
+    echo "GS_CAP_MANIFEST_GATE=FAIL reason=missing_manifest path=$MANIFEST_PATH" >&2
+    exit 1
+  fi
+  CAP_LIST="$(awk '
+    /"caps"[[:space:]]*:/ { in_caps=1 }
+    in_caps {
+      rest=$0
+      while (match(rest, /"[^"]+"/)) {
+        tok=substr(rest, RSTART+1, RLENGTH-2)
+        if (tok != "caps") print tok
+        rest=substr(rest, RSTART+RLENGTH)
+      }
+      if ($0 ~ /\]/) { exit }
+    }
+  ' "$MANIFEST_PATH")"
+  if [ -z "$CAP_LIST" ]; then
+    echo "GS_CAP_MANIFEST_GATE=FAIL reason=empty_or_missing_caps manifest=$MANIFEST_PATH" >&2
+    exit 1
+  fi
+  CAP_MASK=0
+  for _cap in $CAP_LIST; do
+    case "$_cap" in
+      cap:pure) ;;
+      cap:event-loop) CAP_MASK=$(( CAP_MASK | 1 )) ;;
+      cap:net-tcp)    CAP_MASK=$(( CAP_MASK | 2 )) ;;
+      cap:net-unix)   CAP_MASK=$(( CAP_MASK | 4 )) ;;
+      cap:mmap-kv)    CAP_MASK=$(( CAP_MASK | 8 )) ;;
+      cap:http1)      CAP_MASK=$(( CAP_MASK | 16 )) ;;
+      *)
+        echo "GS_CAP_MANIFEST_GATE=FAIL reason=forbidden_or_unknown_cap cap=$_cap manifest=$MANIFEST_PATH" >&2
+        exit 1
+        ;;
+    esac
+  done
+  POLICY_GS="$ROOT_DIR/src/selfhost/cap-io-policy.gs"
+  if [ ! -f "$POLICY_GS" ]; then
+    echo "GS_CAP_MANIFEST_GATE=FAIL reason=missing_policy_source path=$POLICY_GS" >&2
+    exit 1
+  fi
+  POL_SHA="$(sha256_file "$POLICY_GS")"
+  POL_ELF="$CACHE_DIR/policy_${POL_SHA}.elf"
+  if [ "$NO_CACHE" -eq 1 ] || [ ! -x "$POL_ELF" ]; then
+    _pol_tmp="$WORK/cap-io-policy.elf"
+    sh "$SCRIPT_DIR/gs-selfhost-compile.sh" "$POLICY_GS" "$_pol_tmp" --regions 0 --scalars 3 --scalar-result
+    if [ "$NO_CACHE" -eq 0 ]; then
+      "$FS_OPS" cp -f "$_pol_tmp" "${POL_ELF}.tmp.$$"
+      "$FS_OPS" mv -f "${POL_ELF}.tmp.$$" "$POL_ELF"
+      "$FS_OPS" chmod 700 "$POL_ELF"
+    else
+      POL_ELF="$_pol_tmp"
+    fi
+  fi
+  # Enforce hard-deny invariants via zero-libc cap-io-policy.elf BEFORE emitting $OUT
+  for _nr_arg in "59:0" "322:0" "101:0" "321:0" "165:0" "246:0" "425:0" "9:7"; do
+    _nr="${_nr_arg%%:*}"
+    _fl="${_nr_arg##*:}"
+    { "$PACK_LE" u64 "$CAP_MASK"; "$PACK_LE" u64 "$_nr"; "$PACK_LE" u64 "$_fl"; } | "$ENV_EXEC" "$POL_ELF" > "$WORK/cap_pol.out"
+    _allow="$("$OD_READ" i64 < "$WORK/cap_pol.out" | awk '{print $1}')"
+    if [ "$_allow" != "0" ]; then
+      echo "GS_CAP_MANIFEST_GATE=FAIL reason=policy_violation mask=$CAP_MASK nr=$_nr flags=$_fl" >&2
+      exit 1
+    fi
+  done
+  if [ "$SHOW_METRICS" -eq 1 ]; then
+    echo "GS_CAP_MANIFEST_GATE=PASS mask=$CAP_MASK caps=$(printf '%s' "$CAP_LIST" | tr '\n' ',' | sed 's/,$//')" >&2
+  fi
+fi
 
 # Build effective source bundle (optional import resolution + explicit --dep)
 S1_SRC="$SRC"
@@ -415,7 +490,7 @@ T_S4_MS=$(( $(now_ms) - T_S4_0 ))
 
 # ---------------- Stage 5: Record ELF Linker ----------------
 T_S5_0="$(now_ms)"
-K5="$(printf 's5|%s|%s|%s|%s|%s|%s|%s\n' "$H_S5_BIN" "$K4" "$S4_LEN" "$S4_OFF" "$REGIONS" "$SCALARS" "$BOOL_MASK:$FLAGS" | sha256_stdin)"
+K5="$(printf 's5|%s|%s|%s|%s|%s|%s|%s|cap=%s\n' "$H_S5_BIN" "$K4" "$S4_LEN" "$S4_OFF" "$REGIONS" "$SCALARS" "$BOOL_MASK:$FLAGS" "$CAP_MASK" | sha256_stdin)"
 S5_CACHE_ELF="$CACHE_DIR/s5/${K5}.elf"
 if [ "$NO_CACHE" -eq 0 ] && [ "$FORCE_COLD" -eq 0 ] && [ -f "$S5_CACHE_ELF" ]; then
   S5_STATE="HIT"
