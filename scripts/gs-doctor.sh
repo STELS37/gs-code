@@ -1081,6 +1081,27 @@ if [ -x "$ZLG_DIR/gs_verify_agentic_arena.elf" ]; then
     echo "GS_AGENTIC_ARENA=FAIL"
   fi
 fi
+if [ -x "$ZLG_DIR/gs_verify_native_bench.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_native_bench.elf" --root "$ROOT" >/dev/null 2>&1; then
+    echo "GS_NATIVE_BENCH=PASS"
+  else
+    echo "GS_NATIVE_BENCH=FAIL"
+  fi
+fi
+if [ -x "$ZLG_DIR/gs_verify_gso_cache.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_gso_cache.elf" --root "$ROOT" >/dev/null 2>&1; then
+    echo "GS_GSO_CACHE=PASS"
+  else
+    echo "GS_GSO_CACHE=FAIL"
+  fi
+fi
+if [ -x "$ZLG_DIR/gs_verify_all_trees_master.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_all_trees_master.elf" --root "$ROOT" >/dev/null 2>&1; then
+    echo "GS_ALL_TREES_MASTER=PASS"
+  else
+    echo "GS_ALL_TREES_MASTER=FAIL"
+  fi
+fi
 
 # 4. Zero-libc native-* contract gates (SHA256SUMS + direct ELF64 exec, 0 runtime interpreters)
 NC_FAIL=0
