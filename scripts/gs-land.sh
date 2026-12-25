@@ -120,8 +120,15 @@ if [ "$DO_SYNC" = "1" ]; then
     _li=0
     for d in $(ls -d "$REV_ROOT"/$dpat 2>/dev/null | sort -V -r 2>/dev/null); do
       _li=$((_li + 1)); [ "$_li" -gt 12 ] && break
-      f=''
-      for _cf in $(find "$d" -maxdepth 2 -type f -name "$fpat" 2>/dev/null | sort -V); do f="$_cf"; done
+      f=''; _fn=-1
+      for _cf in "$d"/$fpat "$d"/*/$fpat; do
+        [ -f "$_cf" ] || continue
+        _cb="${_cf##*/}"; _cb="${_cb%.*}"; _cb="${_cb##*[!0-9]}"
+        case "$_cb" in ''|*[!0-9]*) _cv=0 ;; *) _cv=$((_cb)) ;; esac
+        if [ -z "$f" ] || [ "$_cv" -gt "$_fn" ] || { [ "$_cv" -eq "$_fn" ] && [ "$_cf" \> "$f" ]; }; then
+          f="$_cf"; _fn="$_cv"
+        fi
+      done
       [ -n "$f" ] || continue
       if [ -f "$d/SHA256SUMS" ] && ! (cd "$d" && sha256sum -c --quiet SHA256SUMS >/dev/null 2>&1); then
         continue
