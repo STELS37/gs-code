@@ -380,7 +380,13 @@ static int wait_exit_ok(i64 pid) {
     return (st == 0);
 }
 
-static void cmd_fixed_point(int json_mode) {
+static const char *bundle_stage_source(const char *src,
+                                       const char *const *deps, int dep_cnt,
+                                       int resolve_imports, const char *gen_dir,
+                                       char **envp, char *bundle_path, u64 bundle_cap,
+                                       int *has_temp_out, int bundle_tag);
+
+static void cmd_fixed_point(int json_mode, char **envp) {
     i64 t0 = now_ms();
     i64 mk1 = gs_sys_mkdir(CACHE_DIR, 0700);
     if (mk1 < 0 && mk1 != -17) {
@@ -394,13 +400,18 @@ static void cmd_fixed_point(int json_mode) {
     }
 
     char out_paths[5][256];
+    char bpaths[5][512];
+    int btemps[5] = {0, 0, 0, 0, 0};
     i64 pids[5];
     for (int i = 0; i < 5; i++) {
         join_path(out_paths[i], sizeof(out_paths[i]), FP_TMP_DIR, STAGES[i].bin);
         gs_sys_unlink(out_paths[i]);
+        const char *compile_src = bundle_stage_source(STAGES[i].src, 0, 0, 1,
+                                                      GEN_DIR, envp, bpaths[i],
+                                                      sizeof(bpaths[i]), &btemps[i], i);
         char *argv[15];
         argv[0]  = (char *)LAUNCHER_PATH;
-        argv[1]  = (char *)STAGES[i].src;
+        argv[1]  = (char *)compile_src;
         argv[2]  = out_paths[i];
         argv[3]  = (char *)"--ordinal";
         argv[4]  = (char *)"-1";
@@ -426,6 +437,7 @@ static void cmd_fixed_point(int json_mode) {
 
     for (int i = 0; i < 5; i++) {
         int rc_ok = wait_exit_ok(pids[i]);
+        if (btemps[i]) gs_sys_unlink(bpaths[i]);
         join_path(ref_path, sizeof(ref_path), GEN_DIR, STAGES[i].bin);
         if (rc_ok &&
             read_file_and_hash(out_paths[i], g_file_buf, MAX_FILE_BYTES, &s1, d1, h1) == 0 &&
@@ -480,7 +492,11 @@ static void cmd_fixed_point(int json_mode) {
     }
 }
 
-static void cmd_det_compile(int argc, char **argv) {
+static const char *env_find(char **envp, const char *key);
+static int file_exists_nofollow(const char *path);
+static void emit_gs_err(const char *code, const char *file, u64 line, u64 col, const char *hint);
+
+static void cmd_det_compile(int argc, char **argv, char **envp) {
     if (argc < 4) {
         static const char u[] = "Usage: gs_driver_p3.elf --det-compile <src.gs> <out.elf> [flags...]\n";
         gs_sys_write_all(2, u, sizeof(u) - 1);
@@ -488,10 +504,43 @@ static void cmd_det_compile(int argc, char **argv) {
     }
     const char *src = argv[2];
     const char *out = argv[3];
+    const char *deps[256];
+    int dep_cnt = 0;
+    int resolve_imports = 1;
+    const char *gen_dir = env_find(envp, "GS_SELFHOST_GEN_DIR");
+    if (!gen_dir || !gen_dir[0]) gen_dir = GEN_DIR;
+    for (int i = 4; i < argc; i++) {
+        if (str_eq(argv[i], "--no-imports")) { resolve_imports = 0; }
+        else if (str_eq(argv[i], "--gen-dir") && i + 1 < argc) { gen_dir = argv[++i]; }
+        else if (str_eq(argv[i], "--legacy-gen")) { gen_dir = "src/generated"; }
+        else if (str_eq(argv[i], "--dep") && i + 1 < argc) {
+            if (dep_cnt >= 256) {
+                emit_gs_err("E_DEP_LIMIT", argv[i + 1], 1, 1, "max_256_explicit_deps");
+                gs_sys_exit_group(1);
+            }
+            deps[dep_cnt++] = argv[++i];
+        }
+    }
+    if (!file_exists_nofollow(src)) {
+        emit_gs_err("E_MISSING_FILE", src, 1, 1, "check_source_file_path");
+        gs_sys_exit_group(1);
+    }
+    for (int i = 0; i < dep_cnt; i++) {
+        if (!file_exists_nofollow(deps[i])) {
+            emit_gs_err("E_MISSING_DEP", deps[i], 1, 1, "verify_dep_path_or_gs_build");
+            gs_sys_exit_group(1);
+        }
+    }
+    char bundle_path[512];
+    int has_temp = 0;
+    const char *compile_src = bundle_stage_source(src, deps, dep_cnt, resolve_imports,
+                                                  gen_dir, envp, bundle_path,
+                                                  sizeof(bundle_path), &has_temp, -1);
     char r1[512], r2[512];
     append_suffix(r1, sizeof(r1), out, ".det_r1");
     append_suffix(r2, sizeof(r2), out, ".det_r2");
     if (r1[0] == 0 || r2[0] == 0) {
+        if (has_temp) gs_sys_unlink(bundle_path);
         report_io_err("det-compile", out, -22);
         gs_sys_exit_group(2);
     }
@@ -501,9 +550,11 @@ static void cmd_det_compile(int argc, char **argv) {
     char *av1[32], *av2[32];
     int n = 0;
     av1[n] = (char *)LAUNCHER_PATH; av2[n] = (char *)LAUNCHER_PATH; n++;
-    av1[n] = (char *)src;           av2[n] = (char *)src;           n++;
+    av1[n] = (char *)compile_src;   av2[n] = (char *)compile_src;   n++;
     av1[n] = r1;                    av2[n] = r2;                    n++;
     for (int i = 4; i < argc && n < 31; i++) {
+        if (str_eq(argv[i], "--no-imports") || str_eq(argv[i], "--legacy-gen")) continue;
+        if ((str_eq(argv[i], "--gen-dir") || str_eq(argv[i], "--dep")) && i + 1 < argc) { i++; continue; }
         av1[n] = argv[i]; av2[n] = argv[i]; n++;
     }
     av1[n] = 0; av2[n] = 0;
@@ -514,6 +565,7 @@ static void cmd_det_compile(int argc, char **argv) {
     int ok1 = wait_exit_ok(p1);
     int ok2 = wait_exit_ok(p2);
     i64 elapsed = now_ms() - t0;
+    if (has_temp) gs_sys_unlink(bundle_path);
 
     u64 s1 = 0, s2 = 0;
     u8 d1[32], d2[32];
@@ -788,7 +840,7 @@ static i64 spawn_launcher_env(const char *gen_dir, char *const argv[]) {
     return pid;
 }
 
-static int build_gen_parallel(const char *in_gen_dir, const char *out_gen_dir, const char *label) {
+static int build_gen_parallel(const char *in_gen_dir, const char *out_gen_dir, const char *label, char **envp) {
     i64 mk = gs_sys_mkdir(out_gen_dir, 0700);
     if (mk < 0 && mk != -17) return 0;
 
@@ -798,13 +850,18 @@ static int build_gen_parallel(const char *in_gen_dir, const char *out_gen_dir, c
     if (copy_file_nofollow(src_atlas, dst_atlas, 0600) < 0) return 0;
 
     char out_paths[5][256];
+    char bpaths[5][512];
+    int btemps[5] = {0, 0, 0, 0, 0};
     i64 pids[5];
     for (int i = 0; i < 5; i++) {
         join_path(out_paths[i], sizeof(out_paths[i]), out_gen_dir, STAGES[i].bin);
         gs_sys_unlink(out_paths[i]);
+        const char *compile_src = bundle_stage_source(STAGES[i].src, 0, 0, 1,
+                                                      in_gen_dir, envp, bpaths[i],
+                                                      sizeof(bpaths[i]), &btemps[i], i);
         char *argv[14];
         argv[0]  = (char *)LAUNCHER_PATH;
-        argv[1]  = (char *)STAGES[i].src;
+        argv[1]  = (char *)compile_src;
         argv[2]  = out_paths[i];
         argv[3]  = (char *)"--ordinal";
         argv[4]  = (char *)"-1";
@@ -822,6 +879,7 @@ static int build_gen_parallel(const char *in_gen_dir, const char *out_gen_dir, c
     int ok = 1;
     for (int i = 0; i < 5; i++) {
         if (!wait_exit_ok(pids[i])) ok = 0;
+        if (btemps[i]) gs_sys_unlink(bpaths[i]);
     }
     if (ok) {
         gs_arena_init(&g_out, g_out_buf, sizeof(g_out_buf));
@@ -844,7 +902,7 @@ static void cleanup_gen_dir(const char *dir) {
     sys_rmdir(dir);
 }
 
-static void cmd_bootstrap(const char *seed_dir) {
+static void cmd_bootstrap(const char *seed_dir, char **envp) {
     u8 work_b[128];
     Arena wa;
     gs_arena_init(&wa, work_b, sizeof(work_b));
@@ -863,8 +921,8 @@ static void cmd_bootstrap(const char *seed_dir) {
         gs_sys_exit_group(1);
     }
 
-    int ok = build_gen_parallel(seed_dir, gen1, "gen1");
-    if (ok) ok = build_gen_parallel(gen1, gen2, "gen2");
+    int ok = build_gen_parallel(seed_dir, gen1, "gen1", envp);
+    if (ok) ok = build_gen_parallel(gen1, gen2, "gen2", envp);
 
     if (ok) {
         char p1[256], p2[256];
@@ -2885,6 +2943,136 @@ static int ef_check_and_lower_source(const u8 *in, u64 in_len, u64 *out_len,
     return 0;
 }
 
+static i64 g_bundle_pre_fn_cnt = 0;
+
+static i64 count_top_fn_decls(const u8 *buf, u64 len) {
+    i64 cnt = 0;
+    u64 pos = 0;
+    while (pos < len) {
+        u64 ls = pos;
+        while (pos < len && buf[pos] != '\n') pos++;
+        u64 le = pos;
+        if (pos < len) pos++;
+        while (ls < le && (buf[ls] == ' ' || buf[ls] == '\t')) ls++;
+        if (le - ls >= 3 && buf[ls] == 'f' && buf[ls + 1] == 'n' &&
+            (buf[ls + 2] == ' ' || buf[ls + 2] == '\t')) {
+            cnt++;
+        }
+    }
+    return cnt;
+}
+
+static i64 parse_i64_dec(const char *s, int *ok_out) {
+    *ok_out = 0;
+    if (!s || !s[0]) return 0;
+    int neg = 0;
+    u64 i = 0;
+    if (s[0] == '-') { neg = 1; i = 1; }
+    if (!s[i]) return 0;
+    i64 v = 0;
+    while (s[i]) {
+        if (s[i] < '0' || s[i] > '9') return 0;
+        v = v * 10 + (s[i] - '0');
+        i++;
+    }
+    *ok_out = 1;
+    return neg ? -v : v;
+}
+
+static const char *bundle_stage_source(const char *src,
+                                       const char *const *deps, int dep_cnt,
+                                       int resolve_imports, const char *gen_dir,
+                                       char **envp, char *bundle_path, u64 bundle_cap,
+                                       int *has_temp_out, int bundle_tag) {
+    /* Resolve direct `import std/<mod>` and local `import "./path.gs"` across deps and entry */
+    g_mod_cnt = 0;
+    g_order_cnt = 0;
+    g_entry_had_imports = 0;
+    g_bundle_len = 0;
+    g_lmap_cnt = 0;
+    g_bundle_pre_fn_cnt = 0;
+    int need_bundle = (dep_cnt > 0);
+    if (resolve_imports) {
+        for (int i = 0; i < dep_cnt; i++) {
+            if (resolve_visit(deps[i], "", deps[i], 1, 1, 0, 0, gen_dir, envp) != 0) {
+                gs_sys_exit_group(1);
+            }
+        }
+        if (resolve_visit(src, "", src, 1, 1, 1, 0, gen_dir, envp) != 0) {
+            gs_sys_exit_group(1);
+        }
+        if (g_order_cnt > 1 || g_entry_had_imports) need_bundle = 1;
+    }
+
+    const char *compile_src = src;
+    int has_temp = 0;
+    if (need_bundle) {
+        u64 bline = 0;
+        if (resolve_imports && g_order_cnt > 0) {
+            char src_norm[IMP_MAX_PATH];
+            cstr_norm_path(src_norm, sizeof(src_norm), src);
+            for (int i = 0; i < g_order_cnt; i++) {
+                const char *mp = g_mod_tab[g_order[i]].path;
+                u64 prev_len = g_bundle_len;
+                if (append_file_stripped(mp, 1, &bline) != 0) {
+                    emit_gs_err("E_BUNDLE_OVERFLOW", mp, 1, 1, "reduce_bundle_size");
+                    gs_sys_exit_group(1);
+                }
+                if (str_eq(mp, src_norm) || str_eq(mp, src)) {
+                    g_bundle_pre_fn_cnt = count_top_fn_decls(g_bundle_buf, prev_len);
+                }
+            }
+        } else {
+            for (int i = 0; i < dep_cnt; i++) {
+                if (append_file_stripped(deps[i], resolve_imports, &bline) != 0) {
+                    emit_gs_err("E_BUNDLE_OVERFLOW", deps[i], 1, 1, "reduce_bundle_size");
+                    gs_sys_exit_group(1);
+                }
+            }
+            g_bundle_pre_fn_cnt = count_top_fn_decls(g_bundle_buf, g_bundle_len);
+            if (append_file_stripped(src, 0, &bline) != 0) {
+                emit_gs_err("E_BUNDLE_OVERFLOW", src, 1, 1, "reduce_bundle_size");
+                gs_sys_exit_group(1);
+            }
+        }
+
+        i64 pid = gs_sys_getpid();
+        Arena pa;
+        gs_arena_init(&pa, (u8 *)bundle_path, bundle_cap - 1);
+        i64 mk = gs_sys_mkdir(CACHE_DIR, 0700);
+        if (mk == 0 || mk == -17) {
+            gs_arena_append_cstr(&pa, ".gs-cache/.driver_bundle_");
+        } else {
+            gs_arena_append_cstr(&pa, "/tmp/.gs_driver_bundle_");
+        }
+        gs_arena_append_i64_dec(&pa, pid);
+        if (bundle_tag >= 0) {
+            gs_arena_append_u8(&pa, '_');
+            gs_arena_append_i64_dec(&pa, (i64)bundle_tag);
+        }
+        gs_arena_append_cstr(&pa, ".gs");
+        bundle_path[pa.pos] = 0;
+
+        gs_sys_unlink(bundle_path);
+        i64 bfd = gs_sys_openat_safe_create(AT_FDCWD, bundle_path, 0600);
+        if (bfd < 0) {
+            emit_gs_err("E_IO_WRITE", bundle_path, 1, 1, "check_cache_dir_permissions");
+            gs_sys_exit_group(1);
+        }
+        i64 wr = gs_sys_write_all(bfd, g_bundle_buf, g_bundle_len);
+        gs_sys_close(bfd);
+        if (wr < 0) {
+            gs_sys_unlink(bundle_path);
+            emit_gs_err("E_IO_WRITE", bundle_path, 1, 1, "check_disk_space");
+            gs_sys_exit_group(1);
+        }
+        compile_src = bundle_path;
+        has_temp = 1;
+    }
+    *has_temp_out = has_temp;
+    return compile_src;
+}
+
 static void cmd_compile(int argc, char **argv, char **envp) {
     if (argc < 4) {
         static const char u[] = "Usage: gs_driver_p3.elf --compile <src.gs> <out.elf> [flags...]\n";
@@ -2955,75 +3143,11 @@ static void cmd_compile(int argc, char **argv, char **envp) {
         }
     }
 
-    /* Resolve direct `import std/<mod>` and local `import "./path.gs"` when enabled */
-    g_mod_cnt = 0;
-    g_order_cnt = 0;
-    g_entry_had_imports = 0;
-    g_bundle_len = 0;
-    g_lmap_cnt = 0;
-    int need_bundle = (dep_cnt > 0);
-    if (resolve_imports) {
-        if (resolve_visit(src, "", src, 1, 1, 1, 0, gen_dir, envp) != 0) {
-            gs_sys_exit_group(1);
-        }
-        if (g_order_cnt > 1 || g_entry_had_imports) need_bundle = 1;
-    }
-
     char bundle_path[IMP_MAX_PATH];
-    const char *compile_src = src;
     int has_temp = 0;
-    if (need_bundle) {
-        u64 bline = 0;
-        for (int i = 0; i < dep_cnt; i++) {
-            if (append_file_stripped(deps[i], resolve_imports, &bline) != 0) {
-                emit_gs_err("E_BUNDLE_OVERFLOW", deps[i], 1, 1, "reduce_bundle_size");
-                gs_sys_exit_group(1);
-            }
-        }
-        if (resolve_imports && g_order_cnt > 0) {
-            for (int i = 0; i < g_order_cnt; i++) {
-                const char *mp = g_mod_tab[g_order[i]].path;
-                if (append_file_stripped(mp, 1, &bline) != 0) {
-                    emit_gs_err("E_BUNDLE_OVERFLOW", mp, 1, 1, "reduce_bundle_size");
-                    gs_sys_exit_group(1);
-                }
-            }
-        } else {
-            if (append_file_stripped(src, 0, &bline) != 0) {
-                emit_gs_err("E_BUNDLE_OVERFLOW", src, 1, 1, "reduce_bundle_size");
-                gs_sys_exit_group(1);
-            }
-        }
-
-        i64 pid = gs_sys_getpid();
-        Arena pa;
-        gs_arena_init(&pa, (u8 *)bundle_path, sizeof(bundle_path) - 1);
-        i64 mk = gs_sys_mkdir(CACHE_DIR, 0700);
-        if (mk == 0 || mk == -17) {
-            gs_arena_append_cstr(&pa, ".gs-cache/.driver_bundle_");
-        } else {
-            gs_arena_append_cstr(&pa, "/tmp/.gs_driver_bundle_");
-        }
-        gs_arena_append_i64_dec(&pa, pid);
-        gs_arena_append_cstr(&pa, ".gs");
-        bundle_path[pa.pos] = 0;
-
-        gs_sys_unlink(bundle_path);
-        i64 bfd = gs_sys_openat_safe_create(AT_FDCWD, bundle_path, 0600);
-        if (bfd < 0) {
-            emit_gs_err("E_IO_WRITE", bundle_path, 1, 1, "check_cache_dir_permissions");
-            gs_sys_exit_group(1);
-        }
-        i64 wr = gs_sys_write_all(bfd, g_bundle_buf, g_bundle_len);
-        gs_sys_close(bfd);
-        if (wr < 0) {
-            gs_sys_unlink(bundle_path);
-            emit_gs_err("E_IO_WRITE", bundle_path, 1, 1, "check_disk_space");
-            gs_sys_exit_group(1);
-        }
-        compile_src = bundle_path;
-        has_temp = 1;
-    }
+    const char *compile_src = bundle_stage_source(src, deps, dep_cnt, resolve_imports,
+                                                  gen_dir, envp, bundle_path,
+                                                  sizeof(bundle_path), &has_temp, -1);
 
     /* Zero-cost compile-time lowering for `record` / `view` / bitfields */
     {
@@ -3136,6 +3260,19 @@ static void cmd_compile(int argc, char **argv, char **envp) {
         gs_arena_init(&ma, (u8 *)effect_mask_str, sizeof(effect_mask_str) - 1);
         gs_arena_append_i64_dec(&ma, (i64)effect_mask);
         effect_mask_str[ma.pos] = 0;
+    }
+
+    char ordinal_buf[32];
+    if (has_temp && g_bundle_pre_fn_cnt > 0) {
+        int ok_ord = 0;
+        i64 ord_val = parse_i64_dec(ordinal, &ok_ord);
+        if (ok_ord && ord_val >= 0) {
+            Arena oa;
+            gs_arena_init(&oa, (u8 *)ordinal_buf, sizeof(ordinal_buf) - 1);
+            gs_arena_append_i64_dec(&oa, ord_val + g_bundle_pre_fn_cnt);
+            ordinal_buf[oa.pos] = 0;
+            ordinal = ordinal_buf;
+        }
     }
 
     char *av[24];
@@ -3679,19 +3816,19 @@ void gs_driver_main(int argc, char **argv, char **envp) {
     if (argc < 2 || str_eq(argv[1], "--verify-stack") || str_eq(argv[1], "--json")) {
         cmd_verify_stack(json_mode);
     } else if (str_eq(argv[1], "--fixed-point")) {
-        cmd_fixed_point(json_mode);
+        cmd_fixed_point(json_mode, envp);
     } else if (str_eq(argv[1], "--doctor")) {
         const char *root = (argc >= 3) ? argv[2] : ".";
         cmd_doctor(root, envp);
     } else if (str_eq(argv[1], "--bootstrap")) {
         const char *seed = (argc >= 3) ? argv[2] : GEN_DIR;
-        cmd_bootstrap(seed);
+        cmd_bootstrap(seed, envp);
     } else if (str_eq(argv[1], "--list-deps")) {
         cmd_list_deps(argc, argv, envp);
     } else if (str_eq(argv[1], "--compile")) {
         cmd_compile(argc, argv, envp);
     } else if (str_eq(argv[1], "--det-compile")) {
-        cmd_det_compile(argc, argv);
+        cmd_det_compile(argc, argv, envp);
     } else if (str_eq(argv[1], "build")) {
         cmd_gs_build(argc, argv, envp);
     } else if (str_eq(argv[1], "run")) {
