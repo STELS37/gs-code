@@ -19,9 +19,12 @@ SUITES=(
   "p145_native_application_demand:gs_p145_native_application_demand"
   "p146_native_arithmetic_cost:gs_p146_native_arithmetic_cost"
   "p147_native_arithmetic_economy:gs_p147_native_arithmetic_economy"
-  "p148_evolution_component:gs_p148_evolution_component"
-  "p149_evolution_generalize:gs_p149_evolution_generalize"
-  "p150_evolution_knowledge_exchange:gs_p150_evolution_knowledge_exchange"
+)
+
+GS_SUITES=(
+  "p148_evolution_component:p148_evolution_component_kernel:gs_p148_evolution_component_kernel"
+  "p149_evolution_generalize:p149_evolution_generalize_kernel:gs_p149_evolution_generalize_kernel"
+  "p150_evolution_knowledge_exchange:p150_evolution_knowledge_exchange_kernel:gs_p150_evolution_knowledge_exchange_kernel"
 )
 
 for item in "${SUITES[@]}"; do
@@ -40,6 +43,25 @@ for item in "${SUITES[@]}"; do
   NEEDED="$(readelf -d "$DIR/$NAME.elf" 2>/dev/null | grep -c NEEDED || true)"
   SZ="$(stat -c %s "$DIR/$NAME.elf")"
   echo "BUILT $SUB $NAME.elf bytes=$SZ sha8=${H1:0:8} DET=true INTERP=$INTERP DYN_SEC=$DYN NEEDED=$NEEDED"
+done
+
+for item in "${GS_SUITES[@]}"; do
+  SUB="${item%%:*}"
+  REST="${item#*:}"
+  GS="${REST%%:*}"
+  NAME="${REST#*:}"
+  DIR="$ROOT/$SUB"
+  "$ROOT/../../scripts/gs-build.sh" "$DIR/$GS.gs" "$DIR/$NAME.elf" --regions 0 --scalars 3 --scalar-result
+  "$ROOT/../../scripts/gs-build.sh" "$DIR/$GS.gs" "$BUILD_DIR/${NAME}_repro.elf" --regions 0 --scalars 3 --scalar-result
+  H1="$(sha256sum "$DIR/$NAME.elf" | awk '{print $1}')"
+  H2="$(sha256sum "$BUILD_DIR/${NAME}_repro.elf" | awk '{print $1}')"
+  if [[ "$H1" != "$H2" ]]; then echo "DET=false $SUB" >&2; exit 1; fi
+  chmod 755 "$DIR/$NAME.elf"
+  INTERP="$(readelf -l "$DIR/$NAME.elf" | grep -c INTERP || true)"
+  DYN="$(readelf -S "$DIR/$NAME.elf" | grep -c DYNAMIC || true)"
+  NEEDED="$(readelf -d "$DIR/$NAME.elf" 2>/dev/null | grep -c NEEDED || true)"
+  SZ="$(stat -c %s "$DIR/$NAME.elf")"
+  echo "BUILT_GS $SUB $NAME.elf bytes=$SZ sha8=${H1:0:8} DET=true INTERP=$INTERP DYN_SEC=$DYN NEEDED=$NEEDED"
 done
 
 GATE_DIR="$ROOT/gate"
