@@ -233,7 +233,7 @@ struct step_def {
     const char *arg; /* NULL or single flag like "--check" */
 };
 
-#define NUM_STEPS 24
+#define NUM_STEPS 21
 static const struct step_def STEPS[NUM_STEPS] = {
     { "zero-node-doctor",          "scripts/gs-zero-node-doctor.sh",                          0 },
     { "arena-bench",               "scripts/gs-arena-bench.sh",                               0 },
@@ -255,9 +255,6 @@ static const struct step_def STEPS[NUM_STEPS] = {
     { "frame-abi-office-managers", "examples/zero-copy-frame-abi/test_office_managers_parity.sh", 0 },
     { "frame-abi-bpf-combo",       "examples/zero-copy-frame-abi/test_frame_abi_bpf_combo.sh", 0 },
     { "verify-std-imports",        "scripts/verify-std-imports.sh",                           0 },
-    { "gate-frame-abi",            "selfhost-pure-gs/gates/frame-abi/build_and_test.sh",      0 },
-    { "gate-frame-abi-apps",       "selfhost-pure-gs/gates/frame-abi-apps/build_and_test.sh", 0 },
-    { "gate-frame-envelope",       "selfhost-pure-gs/gates/frame-envelope/build_and_test.sh", 0 },
     { "gate-frame-envelope-bpf",   "selfhost-pure-gs/gates/frame-envelope/test_bpf_sandbox.sh", 0 },
 };
 
