@@ -4403,6 +4403,78 @@ static int64_t mqtt_validate(int64_t b0, int64_t rem_len, int64_t avail) {
   return 0;
 }
 
+
+/* 153. std/coap_hdr.gs */
+static int64_t coap_validate(int64_t b0, int64_t code, int64_t avail) {
+  int64_t ver = (b0 >> 6) & 3;
+  int64_t tkl = b0 & 15;
+  if (ver != 1) return -2;
+  if (tkl > 8) return -3;
+  if (code < 0 || code > 255) return -4;
+  if (avail < 4 + tkl) return -1;
+  return 0;
+}
+
+/* 154. std/amqp_frame_hdr.gs */
+static int64_t amqp_validate(int64_t ftype, int64_t ch, int64_t sz, int64_t fend, int64_t avail) {
+  if (ftype != 1 && ftype != 2 && ftype != 3 && ftype != 8) return -1;
+  if (ftype == 8 && (ch != 0 || sz != 0)) return -4;
+  if (sz < 0 || avail < 8 + sz) return -2;
+  if (fend != 206) return -3;
+  return 0;
+}
+
+/* 155. std/kafka_api_hdr.gs */
+static int64_t kafka_validate(int64_t msz, int64_t key, int64_t ver, int64_t avail) {
+  if (msz < 8 || msz > 104857600 || avail < 4 + msz) return -1;
+  if (key < 0 || key > 80) return -2;
+  if (ver < 0) return -3;
+  return 0;
+}
+
+/* 156. std/grpc_frame_hdr.gs */
+static int64_t grpc_validate(int64_t comp, int64_t mlen, int64_t avail) {
+  if (comp != 0 && comp != 1) return -1;
+  if (mlen < 0 || mlen > 4194304 || avail < 5 + mlen) return -2;
+  return 0;
+}
+
+/* 157. std/quic_short_hdr.gs */
+static int64_t quic_short_validate(int64_t b0, int64_t dcid_len, int64_t avail) {
+  int64_t pn_len = (b0 & 3) + 1;
+  if (((b0 >> 7) & 1) != 0) return -1;
+  if (((b0 >> 6) & 1) != 1) return -2;
+  if (dcid_len < 0 || dcid_len > 20) return -3;
+  if (avail < 1 + dcid_len + pn_len) return -5;
+  return 0;
+}
+
+/* 158. std/tls_record_hdr.gs */
+static int64_t tls_record_validate(int64_t ctype, int64_t lver, int64_t rlen, int64_t avail) {
+  if (ctype < 20 || ctype > 23) return -1;
+  if (lver < 769 || lver > 771) return -2;
+  if (rlen < 0 || rlen > 16640 || avail < 5 + rlen) return -3;
+  return 0;
+}
+
+/* 159. std/asn1_tlv_scan.gs */
+static int64_t asn1_tlv_validate(int64_t tag, int64_t lb, int64_t dlen, int64_t avail) {
+  if (tag <= 0 || tag > 254) return -1;
+  if (lb == 128 || lb == 255) return -2;
+  int64_t hdr = (lb < 128) ? 2 : 2 + (lb & 127);
+  if (lb >= 128 && (lb & 127) > 4) return -2;
+  if (dlen < 0 || avail < hdr + dlen) return -3;
+  return 0;
+}
+
+/* 160. std/protobuf_varint_hdr.gs */
+static int64_t pb_varint_validate(int64_t fnum, int64_t wt, int64_t vbytes) {
+  if (wt != 0 && wt != 1 && wt != 2 && wt != 5) return -1;
+  if (fnum < 1 || fnum > 536870911 || (fnum >= 19000 && fnum <= 19999)) return -2;
+  if (vbytes < 1 || vbytes > 10) return -3;
+  return 0;
+}
+
 static void run_selftest(void) {
   /* 1. std/fmt checks */
   check(std_fmt_hex_nibble(0) == '0', "fmt_hex_nibble_0");
@@ -6410,6 +6482,103 @@ static void run_selftest(void) {
   check(mqtt_validate(0x60, 2, 4) == -2, "mqtt_pubrel_bad_flags");
   check(mqtt_validate(0xC1, 0, 2) == -2, "mqtt_pingreq_bad_flags");
   check(mqtt_validate(0x10, 10, 11) == -3, "mqtt_short");
+
+
+  /* 153. std/coap_hdr.gs */
+  check(coap_validate(0x40, 1, 4) == 0, "coap_get_ok");
+  check(coap_validate(0x48, 2, 12) == 0, "coap_tkl8_ok");
+  check(coap_validate(0x52, 69, 6) == 0, "coap_non_205_ok");
+  check(coap_validate(0x00, 1, 8) == -2, "coap_ver0_bad");
+  check(coap_validate(0x80, 1, 8) == -2, "coap_ver2_bad");
+  check(coap_validate(0x49, 1, 16) == -3, "coap_tkl9_bad");
+  check(coap_validate(0x40, -1, 4) == -4, "coap_code_neg");
+  check(coap_validate(0x40, 256, 4) == -4, "coap_code_high");
+  check(coap_validate(0x40, 1, 3) == -1, "coap_short_base");
+  check(coap_validate(0x44, 1, 7) == -1, "coap_short_tkl");
+
+  /* 154. std/amqp_frame_hdr.gs */
+  check(amqp_validate(1, 1, 12, 0xCE, 20) == 0, "amqp_method_ok");
+  check(amqp_validate(2, 1, 14, 0xCE, 22) == 0, "amqp_header_ok");
+  check(amqp_validate(3, 1, 64, 0xCE, 72) == 0, "amqp_body_ok");
+  check(amqp_validate(8, 0, 0, 0xCE, 8) == 0, "amqp_hb_ok");
+  check(amqp_validate(4, 1, 0, 0xCE, 8) == -1, "amqp_bad_type");
+  check(amqp_validate(8, 1, 0, 0xCE, 8) == -4, "amqp_hb_bad_ch");
+  check(amqp_validate(8, 0, 1, 0xCE, 9) == -4, "amqp_hb_bad_sz");
+  check(amqp_validate(1, 1, -1, 0xCE, 8) == -2, "amqp_neg_sz");
+  check(amqp_validate(1, 1, 10, 0xCE, 17) == -2, "amqp_short");
+  check(amqp_validate(1, 1, 0, 0xCF, 8) == -3, "amqp_bad_end");
+
+  /* 155. std/kafka_api_hdr.gs */
+  check(kafka_validate(8, 0, 0, 12) == 0, "kafka_produce_min_ok");
+  check(kafka_validate(64, 3, 2, 68) == 0, "kafka_metadata_ok");
+  check(kafka_validate(104857600, 1, 12, 104857604) == 0, "kafka_max_ok");
+  check(kafka_validate(7, 0, 0, 64) == -1, "kafka_too_small");
+  check(kafka_validate(104857601, 0, 0, 104857605) == -1, "kafka_too_big");
+  check(kafka_validate(12, 0, 0, 15) == -1, "kafka_short");
+  check(kafka_validate(12, -1, 0, 16) == -2, "kafka_key_neg");
+  check(kafka_validate(12, 81, 0, 16) == -2, "kafka_key_high");
+  check(kafka_validate(12, 0, -1, 16) == -3, "kafka_ver_neg");
+  check(kafka_validate(12, 80, 0, 16) == 0, "kafka_key80_ok");
+
+  /* 156. std/grpc_frame_hdr.gs */
+  check(grpc_validate(0, 0, 5) == 0, "grpc_empty_ok");
+  check(grpc_validate(1, 100, 105) == 0, "grpc_compressed_ok");
+  check(grpc_validate(0, 4194304, 4194309) == 0, "grpc_max4m_ok");
+  check(grpc_validate(2, 0, 5) == -1, "grpc_flag_2_bad");
+  check(grpc_validate(-1, 0, 5) == -1, "grpc_flag_neg");
+  check(grpc_validate(0, -1, 5) == -2, "grpc_len_neg");
+  check(grpc_validate(0, 4194305, 4194310) == -2, "grpc_len_gt4m");
+  check(grpc_validate(0, 0, 4) == -2, "grpc_short_hdr");
+  check(grpc_validate(0, 10, 14) == -2, "grpc_short_body");
+  check(grpc_validate(1, 1, 6) == 0, "grpc_min_comp_ok");
+
+  /* 157. std/quic_short_hdr.gs */
+  check(quic_short_validate(0x40, 8, 10) == 0, "quic_short_pn1_ok");
+  check(quic_short_validate(0x43, 20, 25) == 0, "quic_short_pn4_dcid20_ok");
+  check(quic_short_validate(0x41, 0, 3) == 0, "quic_short_dcid0_ok");
+  check(quic_short_validate(0xC0, 8, 16) == -1, "quic_long_form_bad");
+  check(quic_short_validate(0x00, 8, 16) == -2, "quic_fixed_zero_bad");
+  check(quic_short_validate(0x40, -1, 16) == -3, "quic_dcid_neg");
+  check(quic_short_validate(0x40, 21, 30) == -3, "quic_dcid_21_bad");
+  check(quic_short_validate(0x40, 8, 9) == -5, "quic_short_pn1");
+  check(quic_short_validate(0x43, 8, 12) == -5, "quic_short_pn4");
+  check(quic_short_validate(0x42, 4, 8) == 0, "quic_short_pn3_ok");
+
+  /* 158. std/tls_record_hdr.gs */
+  check(tls_record_validate(20, 0x0303, 1, 6) == 0, "tls_ccs_ok");
+  check(tls_record_validate(21, 0x0303, 2, 7) == 0, "tls_alert_ok");
+  check(tls_record_validate(22, 0x0301, 512, 517) == 0, "tls_hs_10_ok");
+  check(tls_record_validate(23, 0x0303, 16640, 16645) == 0, "tls_app_max_ok");
+  check(tls_record_validate(19, 0x0303, 1, 6) == -1, "tls_ctype_19_bad");
+  check(tls_record_validate(24, 0x0303, 1, 6) == -1, "tls_ctype_24_bad");
+  check(tls_record_validate(22, 0x0300, 1, 6) == -2, "tls_ssl3_bad");
+  check(tls_record_validate(22, 0x0304, 1, 6) == -2, "tls_ver_304_bad");
+  check(tls_record_validate(23, 0x0303, 16641, 16646) == -3, "tls_len_overflow");
+  check(tls_record_validate(22, 0x0303, 10, 14) == -3, "tls_short");
+
+  /* 159. std/asn1_tlv_scan.gs */
+  check(asn1_tlv_validate(0x30, 10, 10, 12) == 0, "asn1_seq_short_ok");
+  check(asn1_tlv_validate(0x04, 0x81, 200, 203) == 0, "asn1_oct_long1_ok");
+  check(asn1_tlv_validate(0x30, 0x82, 512, 516) == 0, "asn1_seq_long2_ok");
+  check(asn1_tlv_validate(0x00, 0, 0, 2) == -1, "asn1_tag_zero");
+  check(asn1_tlv_validate(0xFF, 0, 0, 2) == -1, "asn1_tag_ff");
+  check(asn1_tlv_validate(0x30, 0x80, 0, 8) == -2, "asn1_indef_len");
+  check(asn1_tlv_validate(0x30, 0xFF, 0, 8) == -2, "asn1_rsv_len");
+  check(asn1_tlv_validate(0x30, 0x85, 1, 16) == -2, "asn1_len_oct5_bad");
+  check(asn1_tlv_validate(0x30, 10, 10, 11) == -3, "asn1_short_body");
+  check(asn1_tlv_validate(0x30, 0x82, 10, 13) == -3, "asn1_short_long");
+
+  /* 160. std/protobuf_varint_hdr.gs */
+  check(pb_varint_validate(1, 0, 1) == 0, "pb_f1_varint_ok");
+  check(pb_varint_validate(15, 2, 1) == 0, "pb_f15_len_ok");
+  check(pb_varint_validate(536870911, 5, 5) == 0, "pb_max_field_ok");
+  check(pb_varint_validate(1, 1, 10) == 0, "pb_vlen10_ok");
+  check(pb_varint_validate(1, 3, 1) == -1, "pb_deprecated_sgroup");
+  check(pb_varint_validate(1, 6, 1) == -1, "pb_bad_wire6");
+  check(pb_varint_validate(0, 0, 1) == -2, "pb_field0_bad");
+  check(pb_varint_validate(19000, 0, 3) == -2, "pb_rsv_19000_bad");
+  check(pb_varint_validate(19999, 0, 3) == -2, "pb_rsv_19999_bad");
+  check(pb_varint_validate(1, 0, 11) == -3, "pb_vlen11_bad");
 
   /* Verify O_NOFOLLOW constant */
   check(GS_O_NOFOLLOW == 0400000, "o_nofollow_flag");
