@@ -857,4 +857,11 @@ if [ -x "$ZLG_DIR/gs_verify_visual_semantics.elf" ]; then
     echo "GS_VISUAL_SEMANTICS=FAIL"
   fi
 fi
+if [ -x "$ZLG_DIR/gs_verify_bundles_110.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_bundles_110.elf" --root "$ROOT" >/dev/null 2>&1; then
+    echo "GS_BUNDLES_110=PASS"
+  else
+    echo "GS_BUNDLES_110=FAIL"
+  fi
+fi
 echo "=== READ AGENTS.md FOR FULL CONTEXT & SAFETY FENCES ==="
