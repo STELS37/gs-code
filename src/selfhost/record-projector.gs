@@ -579,5 +579,5 @@ fn gs_lower_owned_layout_source(s:ints,g:ints) -> ints
  ensures ints_len(result)==ints_len(s)
  = let n=tf_g(g,1),f=tf_g(g,2),e=tf_g(g,3) in
    ints_len(s)!=1048576 || tf_g(g,0)!=61101 || n<1 || n>28500 || f<1 || f>1024 || e!=f ||
-   ints_len(g)!=760000 || 9+26*n+44*f>ints_len(g) ? s :
+   ints_len(g)<9 || ints_len(g)>760000 || 9+26*n+44*f>ints_len(g) ? s :
    tf_finish(iterate(tf_function,f,iterate(tf_idx_fn_step,f,iterate(tp_fill,4096,ints_set(tf_s5(s,0,1,0,0,0,1000),8,iterate(tf_dyn_s,n,0,g)),2064,0),g),g),e,f);

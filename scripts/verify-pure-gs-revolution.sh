@@ -36,10 +36,12 @@ USE_CAS=1
 TARGET_APP=""
 PREV_S1_S5=0
 FORCE_COLD_FP=0
+TMP_BINS="${GS_VERIFY_TMP_BINS:-0}"
 while [ $# -gt 0 ]; do
   case "$1" in
     --no-cas) USE_CAS=0; shift ;;
     --cold-fp) FORCE_COLD_FP=1; shift ;;
+    --tmp-bins) TMP_BINS=1; shift ;;
     --app) TARGET_APP="$2"; shift 2 ;;
     --prev-s1-s5) PREV_S1_S5="$2"; shift 2 ;;
     *) shift ;;
@@ -52,6 +54,13 @@ CORE_UTIL="$ROOT/selfhost-pure-gs/bin/gs_core_util.elf"
 "$FS_OPS" mkdir -p "$CACHE_DIR"
 TMP_DIR=$("$MKTEMP" -d "$CACHE_DIR/.verify.XXXXXX")
 trap '"$FS_OPS" rm -rf "$TMP_DIR"' EXIT
+if [ "$TMP_BINS" = "1" ]; then
+  GATE_ELF="$TMP_DIR/gs_system_gate.elf"
+  GUARD_ELF="$TMP_DIR/gs_elf64_guard.elf"
+  POLICY_ELF="$TMP_DIR/gs_app_policy.elf"
+  ABI_ELF="$TMP_DIR/gs_abi_guard.elf"
+  CAS_ELF="$TMP_DIR/gs_cas_guard.elf"
+fi
 
 sha256_file() {
   set -- $("$ROOT/selfhost-pure-gs/bin/gs_sha256.elf" "$1")

@@ -365,11 +365,11 @@ i32 gs_main(i32 argc, char **argv, char **envp) {
     }
 
     /* Stage 3 */
-    u64 s3_in_len = 0x2e6310UL;
+    u64 s3_in_len = 16UL + (u64)s2_words * 4UL;
     u8 *s3_in = (u8 *)x_mmap(s3_in_len + 4096UL);
     u8 *s3_out = (u8 *)x_mmap(S3_OUT_CAP);
     w_u64(s3_in + 0, 0x100000UL);
-    w_u64(s3_in + 8, 0xb98c0UL);
+    w_u64(s3_in + 8, (u64)s2_words);
     m_copy(s3_in + 16, s2_out + 0x2000, (u64)s2_words * 4UL);
 
     i64 s3_out_len = run_stage(p_s3, s3_in, s3_in_len, s3_out, S3_OUT_CAP);
