@@ -15,6 +15,26 @@ enum TransportMode {
   DpiObfuscated = 3
 }
 
+machine MyVpnSessionFsm {
+  state Disconnected, Probing, Active, Degraded, GuardKillswitch, Shutdown;
+  initial Disconnected;
+  terminal Shutdown;
+  transition Disconnected -> Probing on Connect;
+  transition Disconnected -> Shutdown on Stop;
+  transition Probing -> Active on HandshakeOk;
+  transition Probing -> Degraded on LossOrRtt;
+  transition Probing -> GuardKillswitch on GuardTrip;
+  transition Active -> Degraded on DpiOrLoss;
+  transition Active -> GuardKillswitch on GuardTrip;
+  transition Active -> Shutdown on Stop;
+  transition Degraded -> Probing on Reprobe;
+  transition Degraded -> Active on Recover;
+  transition Degraded -> GuardKillswitch on GuardTrip;
+  transition Degraded -> Shutdown on Stop;
+  transition GuardKillswitch -> Probing on GuardClear;
+  transition GuardKillswitch -> Shutdown on Stop;
+}
+
 topology MyVpnCore {
   node Ingress;
   node RelaySelect;

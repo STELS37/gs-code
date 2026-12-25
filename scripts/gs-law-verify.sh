@@ -9,11 +9,32 @@
 #
 # Usage:
 #   scripts/gs-law-verify.sh <entry.gs>
+#   scripts/gs-law-verify.sh --dir <directory>
 set -eu
 
 if [ "$#" -lt 1 ]; then
-  echo "Usage: $0 <entry.gs>" >&2
+  echo "Usage: $0 <entry.gs> | --dir <directory>" >&2
   exit 2
+fi
+
+if [ "$1" = "--dir" ]; then
+  [ "$#" -ge 2 ] || { echo "GS_LAW_ERROR: --dir requires <directory>" >&2; exit 2; }
+  DIR_TARGET="$2"
+  [ -d "$DIR_TARGET" ] || { echo "GS_LAW_ERROR: missing directory: $DIR_TARGET" >&2; exit 1; }
+  _files=0; _passed=0; _laws=0; _wits=0
+  for _f in $(find "$DIR_TARGET" -maxdepth 3 -type f -name '*.gs' | LC_ALL=C sort); do
+    grep -qE '^[[:space:]]*law[[:space:]]+[A-Za-z_]' "$_f" || continue
+    _files=$((_files + 1))
+    _out=$("$0" "$_f") || exit $?
+    printf '%s\n' "$_out"
+    _passed=$((_passed + 1))
+    _fl=$(printf '%s\n' "$_out" | awk '{for(i=1;i<=NF;i++) if($i~/^laws=/){sub(/^laws=/,"",$i); print $i; exit}}')
+    _fw=$(printf '%s\n' "$_out" | awk '{for(i=1;i<=NF;i++) if($i~/^witnesses=/){sub(/^witnesses=/,"",$i); print $i; exit}}')
+    _laws=$((_laws + ${_fl:-0}))
+    _wits=$((_wits + ${_fw:-0}))
+  done
+  echo "GS_LAW_VERIFY_DIR=PASS files=$_passed/$_files laws=$_laws witnesses=$_wits dir=$DIR_TARGET"
+  exit 0
 fi
 
 ENTRY="$1"

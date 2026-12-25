@@ -208,7 +208,12 @@ function parse_file(path,    raw, clean, bkind, bname, body, pnode, peff, cur_fn
       }
       cur_fn = fn_name
       fn_sig[cur_fn] = clean
-      sub(/[ \t]*=.*$/, "", fn_sig[cur_fn])
+      if (index(clean, "=") > 0) {
+        sub(/[ \t]*=.*$/, "", fn_sig[cur_fn])
+        in_fnsig = 0
+      } else {
+        in_fnsig = 1
+      }
       if (pnode != "") { fn_node[cur_fn] = pnode; pnode = "" }
       if (peff != "") { fn_eff[cur_fn] = peff; peff = "" }
       fn_body[cur_fn] = clean
@@ -216,6 +221,13 @@ function parse_file(path,    raw, clean, bkind, bname, body, pnode, peff, cur_fn
     }
 
     if (cur_fn != "") {
+      if (in_fnsig) {
+        fn_sig[cur_fn] = fn_sig[cur_fn] " " clean
+        if (index(clean, "=") > 0) {
+          sub(/[ \t]*=.*$/, "", fn_sig[cur_fn])
+          in_fnsig = 0
+        }
+      }
       fn_body[cur_fn] = fn_body[cur_fn] " " clean
     }
   }

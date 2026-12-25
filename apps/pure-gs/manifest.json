@@ -34,8 +34,8 @@
       "entry_fn": "mvpn_unified_migration_v326_decide",
       "scalars": 15,
       "source": "myvpn/main.gs",
-      "source_bytes": 21078,
-      "source_sha256": "15e48d34165932830c55ded9416c46b826aafb0609e5d4e4b07e5767047837a8",
+      "source_bytes": 21904,
+      "source_sha256": "feee710ab7acf0f2f240cc2d64a4baf89d501f54ba478d39b81d96014bee0ab1",
       "scope": "VPN routing, relay_mask & QUIC/HTTP3 guards (auto-ABI raw i64, Pillar 5 Zero-MD)"
     },
     {
