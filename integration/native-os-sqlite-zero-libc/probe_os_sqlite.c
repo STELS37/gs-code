@@ -266,7 +266,7 @@ void c_main(int argc, char **argv) {
   /* 3. flock(LOCK_EX|LOCK_NB) + LOCK_UN */
   assert_eq("flock_op_ex_nb", call_gs(gate, 1, LOCK_EX | LOCK_NB, 0, 0, 0, 0, 0, 0), 1);
   assert_eq("flock_op_bad", call_gs(gate, 1, 99, 0, 0, 0, 0, 0, 0), 0);
-  long fd_lk = sys4(SYS_openat, AT_FDCWD, (long)lck, O_RDONLY, 0);
+  long fd_lk = sys4(SYS_openat, AT_FDCWD, (long)lck, O_RDONLY | O_NOFOLLOW, 0);
   if (fd_lk < 0) fail("open lock");
   if (sys2(SYS_flock, fd_lk, LOCK_EX | LOCK_NB) != 0) fail("flock ex");
   if (sys2(SYS_flock, fd_lk, LOCK_UN) != 0) fail("flock un");
@@ -280,7 +280,7 @@ void c_main(int argc, char **argv) {
   passed++;
 
   /* 5. getdents64 + d_reclen validation */
-  long fd_d = sys4(SYS_openat, AT_FDCWD, (long)dir, O_RDONLY | O_DIRECTORY, 0);
+  long fd_d = sys4(SYS_openat, AT_FDCWD, (long)dir, O_RDONLY | O_DIRECTORY | O_NOFOLLOW, 0);
   if (fd_d < 0) fail("open dir");
   uint8_t dbuf[4096];
   long dn = sys3(SYS_getdents64, fd_d, (long)dbuf, sizeof(dbuf));
