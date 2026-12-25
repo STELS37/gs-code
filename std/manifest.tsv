@@ -230,3 +230,5 @@ std/gpt_hdr_check	std/gpt_hdr_check.gs	io	1	-	UEFI GPT header signature, revisio
 std/verify_stdlib_p4_gate	std/verify_stdlib_p4_gate.gs	core	1	-	Pure-GS zero-libc gate for std/ sections 170-185 (16 modules, 99 checks, gs_driver_p3.elf --det-compile)
 std/verify_stdlib_p3_gate	std/verify_stdlib_p3_gate.gs	core	1	-	Pure-GS zero-libc gate for std/ sections 162-169 (8 modules, 56 checks, gs_driver_p3.elf --det-compile)
 std/hdr_status	std/hdr_status.gs	core	1	-	Canonical status/error code helpers shared by pure-GS header validators
+std/sha1	std/sha1.gs	crypto	1	-	FIPS 180-4 SHA-1 multi-block byte-stream digest engine (block=64, digest=20, rounds=80)
+std/hmac_sha1	std/hmac_sha1.gs	crypto	1	std/sha1	RFC 2104 / RFC 2202 HMAC-SHA1 byte-stream engine reusing std/sha1 (block=64, digest=20)

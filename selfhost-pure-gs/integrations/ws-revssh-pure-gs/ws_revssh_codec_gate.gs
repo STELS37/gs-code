@@ -26,6 +26,7 @@
 //   s[8181]       : aux2 (WS close code: 1002 protocol, 1003 unsupported data, 1009 message too big, or decoded close code)
 
 import std/base64
+import std/sha1
 
 // ---- Constants & ABI helpers ----
 
@@ -64,122 +65,6 @@ fn wsr_eq_ci_step(acc:int, i:int, s:ints, a:int, b:int) -> int =
 fn wsr_eq_ci(s:ints, a:int, b:int, n:int) -> int =
   n < 0 ? 0 : (n == 0 ? 1 : iterate(wsr_eq_ci_step, n, 1, s, a, b));
 
-// ---- Pure-GS FIPS 180-4 SHA-1 (for messages up to 119 bytes / 2 blocks) ----
-// Scratch layout: s[0..4]=H0..H4, s[5..9]=a..e, s[16..31]=W[0..15],
-//                 s[32..51]=20-byte BE digest, s[64..191]=128-byte padded message.
-
-fn sha1_i32(x:int) -> int =
-  let v = u32(x) in v >= 2147483648 ? v - 4294967296 : v;
-
-fn sha1_get(s:ints, i:int) -> int = u32(ints_get(s, i, 0));
-
-fn sha1_rotl(x:int, n:int) -> int =
-  u32_or(u32_shl(x, n), u32_shr(x, 32 - n));
-
-fn sha1_not(x:int) -> int =
-  u32_xor(x, 4294967295);
-
-fn sha1_init_iv(s:ints) -> ints =
-  ints_set(
-    ints_set(
-      ints_set(
-        ints_set(
-          ints_set(s, 0, sha1_i32(1732584193)),
-          1, sha1_i32(4023233417)),
-        2, sha1_i32(2562383102)),
-      3, sha1_i32(271733878)),
-    4, sha1_i32(3285377520));
-
-fn sha1_zero_pad_step(s:ints, i:int) -> ints =
-  ints_set(s, 64 + i, 0);
-
-fn sha1_load_word(s:ints, i:int, blk_off:int) -> ints =
-  let p = blk_off + i * 4 in
-  let b0 = u32_and(ints_get(s, p, 0), 255) in
-  let b1 = u32_and(ints_get(s, p + 1, 0), 255) in
-  let b2 = u32_and(ints_get(s, p + 2, 0), 255) in
-  let b3 = u32_and(ints_get(s, p + 3, 0), 255) in
-  let w = u32_or(u32_or(u32_shl(b0, 24), u32_shl(b1, 16)), u32_or(u32_shl(b2, 8), b3)) in
-  ints_set(s, 16 + i, sha1_i32(w));
-
-fn sha1_begin_work(s:ints, i:int) -> ints =
-  ints_set(s, 5 + i, sha1_i32(sha1_get(s, i)));
-
-fn sha1_round(s:ints, i:int) -> ints =
-  let a = sha1_get(s, 5) in
-  let b = sha1_get(s, 6) in
-  let c = sha1_get(s, 7) in
-  let d = sha1_get(s, 8) in
-  let e = sha1_get(s, 9) in
-  let j = u32_and(i, 15) in
-  let w = i < 16 ? sha1_get(s, 16 + j) :
-    sha1_rotl(
-      u32_xor(
-        u32_xor(sha1_get(s, 16 + u32_and(i - 3, 15)), sha1_get(s, 16 + u32_and(i - 8, 15))),
-        u32_xor(sha1_get(s, 16 + u32_and(i - 14, 15)), sha1_get(s, 16 + j))),
-      1) in
-  let f = i < 20 ? u32_or(u32_and(b, c), u32_and(sha1_not(b), d)) :
-          (i < 40 ? u32_xor(u32_xor(b, c), d) :
-          (i < 60 ? u32_or(u32_or(u32_and(b, c), u32_and(b, d)), u32_and(c, d)) :
-                    u32_xor(u32_xor(b, c), d))) in
-  let k = i < 20 ? 1518500249 :
-          (i < 40 ? 1859775393 :
-          (i < 60 ? 2400959708 : 3395469782)) in
-  let temp = u32_add(u32_add(u32_add(sha1_rotl(a, 5), f), u32_add(e, k)), w) in
-  ints_set(
-    ints_set(
-      ints_set(
-        ints_set(
-          ints_set(
-            ints_set(s, 16 + j, sha1_i32(w)),
-            5, sha1_i32(temp)),
-          6, sha1_i32(a)),
-        7, sha1_i32(sha1_rotl(b, 30))),
-      8, sha1_i32(c)),
-    9, sha1_i32(d));
-
-fn sha1_accum(s:ints, i:int) -> ints =
-  ints_set(s, i, sha1_i32(u32_add(sha1_get(s, i), sha1_get(s, 5 + i))));
-
-fn sha1_compress_block(s:ints, blk_off:int) -> ints =
-  let s0 = iterate(sha1_load_word, 16, s, blk_off) in
-  let s1 = iterate(sha1_begin_work, 5, s0) in
-  let s2 = iterate(sha1_round, 80, s1) in
-  iterate(sha1_accum, 5, s2);
-
-fn sha1_store_word(s:ints, i:int) -> ints =
-  let w = sha1_get(s, i) in
-  let p = 32 + i * 4 in
-  ints_set(
-    ints_set(
-      ints_set(
-        ints_set(s, p, u32_and(u32_shr(w, 24), 255)),
-        p + 1, u32_and(u32_shr(w, 16), 255)),
-      p + 2, u32_and(u32_shr(w, 8), 255)),
-    p + 3, u32_and(w, 255));
-
-// Computes SHA-1 of s[msg_off..msg_off+msg_len-1] (0 <= msg_len <= 119).
-// Writes 20-byte digest to s[32..51].
-fn sha1_run(s:ints, msg_off:int, msg_len:int) -> ints =
-  let nblk = msg_len <= 55 ? 1 : 2 in
-  let total = nblk * 64 in
-  let s0 = iterate(sha1_zero_pad_step, 128, s) in
-  let s1 = iterate(wsr_copy_step, msg_len, s0, msg_off, 64) in
-  let s2 = ints_set(s1, 64 + msg_len, 128) in
-  let bit_len = msg_len * 8 in
-  let len_pos = 64 + total - 4 in
-  let s3 = ints_set(
-    ints_set(
-      ints_set(
-        ints_set(s2, len_pos, u32_and(u32_shr(bit_len, 24), 255)),
-        len_pos + 1, u32_and(u32_shr(bit_len, 16), 255)),
-      len_pos + 2, u32_and(u32_shr(bit_len, 8), 255)),
-    len_pos + 3, u32_and(bit_len, 255)) in
-  let s4 = sha1_init_iv(s3) in
-  let s5 = sha1_compress_block(s4, 64) in
-  let s6 = nblk == 2 ? sha1_compress_block(s5, 128) : s5 in
-  iterate(sha1_store_word, 5, s6);
-
 // ---- RFC 6455 GUID & Sec-WebSocket-Accept ----
 // "258EAFA5-E914-47DA-95CA-C5AB0DC85B11" (36 bytes)
 
@@ -200,7 +85,7 @@ fn wsr_compute_accept(s:ints, key_off:int, key_len:int) -> ints =
   (key_len < 1 || key_len > 64) ? wsr_fail(s, 15, 0) :
   let s0 = iterate(wsr_copy_step, key_len, s, key_off, 256) in
   let s1 = wsr_put_guid(s0, 256 + key_len) in
-  let s2 = sha1_run(s1, 256, key_len + 36) in
+  let s2 = std_sha1_run(s1, 256, key_len + 36) in
   let s3 = iterate(wsr_copy_step, 20, s2, 32, 0) in
   let s4 = std_base64_run(s3, 0, 20, 0) in
   ints_get(s4, 2040, 0) != 1 ? wsr_fail(s4, 15, 0) :
