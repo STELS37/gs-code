@@ -59,3 +59,49 @@ fn std_sqlite_change_counter_match(change_counter:int, version_valid_for:int) ->
 // om-mail-queue-status exit-2 policy predicate
 fn std_sqlite_queue_alert_code(expired_submitting:int) -> int =
   std_max(0, expired_submitting) > 0 ? 2 : 0;
+
+// --- B-tree table walk primitives (varint, serial types, cell pointers) ---
+
+fn std_sqlite_varint_is_cont(byte:int) -> int =
+  (byte & 128) != 0 ? 1 : 0;
+
+fn std_sqlite_varint_step(acc:int, byte:int) -> int =
+  (acc << 7) | (byte & 127);
+
+fn std_sqlite_varint_step9(acc:int, byte:int) -> int =
+  (acc << 8) | (byte & 255);
+
+// SQLite3 record serial type byte length (spec §2.1 Record Format)
+fn std_sqlite_serial_type_bytes(st:int) -> int =
+  st == 0 ? 0 :
+  st == 1 ? 1 :
+  st == 2 ? 2 :
+  st == 3 ? 3 :
+  st == 4 ? 4 :
+  st == 5 ? 6 :
+  st == 6 ? 8 :
+  st == 7 ? 8 :
+  st == 8 ? 0 :
+  st == 9 ? 0 :
+  (st >= 12 && (st & 1) == 0) ? ((st - 12) / 2) :
+  (st >= 13 && (st & 1) == 1) ? ((st - 13) / 2) : -1;
+
+// Serial type kind: 0=NULL, 1=INT, 2=FLOAT, 3=CONST_ZERO, 4=CONST_ONE, 5=BLOB, 6=TEXT, -1=RESERVED
+fn std_sqlite_serial_type_kind(st:int) -> int =
+  st == 0 ? 0 :
+  (st >= 1 && st <= 6) ? 1 :
+  st == 7 ? 2 :
+  st == 8 ? 3 :
+  st == 9 ? 4 :
+  (st >= 12 && (st & 1) == 0) ? 5 :
+  (st >= 13 && (st & 1) == 1) ? 6 : -1;
+
+// Byte offset of the 2-byte big-endian cell pointer on a B-tree page (page_num is 1-based)
+fn std_sqlite_cell_ptr_offset(page_num:int, hdr_bytes:int, cell_idx:int) -> int =
+  (page_num == 1 ? 100 : 0) + hdr_bytes + cell_idx * 2;
+
+fn std_sqlite_leaf_table_cell_ok(cell_off:int, page_size:int) -> int =
+  (cell_off >= 8 && cell_off < page_size) ? 1 : 0;
+
+fn std_sqlite_interior_child_ok(child_page:int, db_size_pages:int) -> int =
+  (child_page >= 1 && child_page <= db_size_pages) ? 1 : 0;

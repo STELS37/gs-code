@@ -34,4 +34,14 @@ fn main(mode:int, a1:int, a2:int, a3:int, a4:int, a5:int, a6:int, a7:int) -> int
     std_osfs_mode_is_reg(a1) == 1 ? 1 :
     std_osfs_mode_is_dir(a1) == 1 ? 2 :
     std_osfs_mode_is_symlink(a1) == 1 ? 3 : 0
-  ) : -99;
+  ) :
+  // mode 11: varint continuation bit
+  mode == 11 ? std_sqlite_varint_is_cont(a1) :
+  // mode 12: varint step (acc, byte)
+  mode == 12 ? std_sqlite_varint_step(a1, a2) :
+  // mode 13: serial type byte length
+  mode == 13 ? std_sqlite_serial_type_bytes(a1) :
+  // mode 14: serial type kind
+  mode == 14 ? std_sqlite_serial_type_kind(a1) :
+  // mode 15: cell pointer byte offset (page_num, hdr_bytes, cell_idx)
+  mode == 15 ? std_sqlite_cell_ptr_offset(a1, a2, a3) : -99;

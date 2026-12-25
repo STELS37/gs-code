@@ -150,6 +150,88 @@ static void check_sqlite_file(const char *gate, const char *path, int expect_val
   }
 }
 
+static int64_t read_varint_gs(const char *gate, const uint8_t *buf, long *pos, long limit) {
+  int64_t acc = 0;
+  for (int i = 0; i < 8 && *pos < limit; i++) {
+    uint8_t b = buf[(*pos)++];
+    acc = call_gs(gate, 12, acc, b, 0, 0, 0, 0, 0);
+    if (call_gs(gate, 11, b, 0, 0, 0, 0, 0, 0) == 0) return acc;
+  }
+  if (*pos < limit) {
+    uint8_t b = buf[(*pos)++];
+    acc = (acc << 8) | b;
+  }
+  return acc;
+}
+
+static int str_eq_n(const char *a, const uint8_t *b, long n) {
+  for (long i = 0; i < n; i++) if ((uint8_t)a[i] != b[i]) return 0;
+  return a[n] == '\0';
+}
+
+static void walk_sqlite_btree(const char *gate, const char *path, int64_t page_size) {
+  long fd = sys4(SYS_openat, AT_FDCWD, (long)path, O_RDONLY | O_NOFOLLOW, 0);
+  if (fd < 0) fail("open btree");
+  uint8_t page[65536];
+  if (page_size > 65536) fail("page too big");
+  long n = sys3(SYS_read, fd, (long)page, page_size);
+  if (n != page_size) fail("read page 1");
+
+  /* Page 1: sqlite_master (leaf table B-tree at offset 100) */
+  if (page[100] != 13) fail("master not leaf table");
+  uint16_t ncells = be16(page + 100 + 3);
+  if (ncells < 1) fail("master empty");
+  int64_t ptr_off = call_gs(gate, 15, 1, 8, 0, 0, 0, 0, 0);
+  uint16_t cell_off = be16(page + ptr_off);
+  long pos = cell_off;
+  int64_t plen = read_varint_gs(gate, page, &pos, page_size);
+  (void)read_varint_gs(gate, page, &pos, page_size); /* rowid */
+  long rec_start = pos;
+  int64_t hdr_len = read_varint_gs(gate, page, &pos, rec_start + plen);
+  long hdr_end = rec_start + hdr_len;
+  int64_t st[5] = {0};
+  int64_t blen[5] = {0};
+  for (int i = 0; i < 5 && pos < hdr_end; i++) {
+    st[i] = read_varint_gs(gate, page, &pos, hdr_end);
+    blen[i] = call_gs(gate, 13, st[i], 0, 0, 0, 0, 0, 0);
+    if (blen[i] < 0) fail("bad serial type");
+  }
+  long data_pos = hdr_end + blen[0] + blen[1]; /* skip type, name */
+  if (call_gs(gate, 14, st[2], 0, 0, 0, 0, 0, 0) != 6) fail("tbl_name not text");
+  if (!str_eq_n("q", page + data_pos, blen[2])) fail("tbl_name != q");
+  data_pos += blen[2];
+  if (call_gs(gate, 14, st[3], 0, 0, 0, 0, 0, 0) != 1) fail("rootpage not int");
+  int64_t rootpage = 0;
+  for (int64_t i = 0; i < blen[3]; i++) rootpage = (rootpage << 8) | page[data_pos + i];
+  if (rootpage != 2) fail("rootpage != 2");
+
+  /* Read rootpage (page 2) of user table q without libsqlite3 */
+  long p2n = sys3(SYS_read, fd, (long)page, page_size);
+  sys1(SYS_close, fd);
+  if (p2n != page_size) fail("read page 2");
+  if (page[0] != 13) fail("table q not leaf");
+  uint16_t qcells = be16(page + 3);
+  if (qcells != 2) fail("q row count != 2");
+  const char *expect_state[2] = { "pending", "submitted" };
+  for (uint16_t c = 0; c < qcells; c++) {
+    int64_t qptr = call_gs(gate, 15, 2, 8, c, 0, 0, 0, 0);
+    uint16_t qoff = be16(page + qptr);
+    long qp = qoff;
+    int64_t qplen = read_varint_gs(gate, page, &qp, page_size);
+    int64_t rowid = read_varint_gs(gate, page, &qp, page_size);
+    if (rowid != (int64_t)(c + 1)) fail("q rowid mismatch");
+    long qrs = qp;
+    int64_t qhl = read_varint_gs(gate, page, &qp, qrs + qplen);
+    long qhe = qrs + qhl;
+    int64_t qst0 = read_varint_gs(gate, page, &qp, qhe);
+    int64_t qst1 = read_varint_gs(gate, page, &qp, qhe);
+    int64_t qlen0 = call_gs(gate, 13, qst0, 0, 0, 0, 0, 0, 0);
+    int64_t qlen1 = call_gs(gate, 13, qst1, 0, 0, 0, 0, 0, 0);
+    if (call_gs(gate, 14, qst1, 0, 0, 0, 0, 0, 0) != 6) fail("state not text");
+    if (!str_eq_n(expect_state[c], page + qhe + qlen0, qlen1)) fail("state mismatch");
+  }
+  w_str("BTREE_WALK_OK master=q rootpage=2 rows=2/2 [1:pending,2:submitted]\n");
+}
 void c_main(int argc, char **argv) {
   if (argc < 9) fail("argc");
   const char *gate = argv[1];
@@ -217,6 +299,7 @@ void c_main(int argc, char **argv) {
   /* 6. Real SQLite3 v3 read-only header + B-tree page check + queue alert predicate */
   check_sqlite_file(gate, good_db, 1); passed++;
   check_sqlite_file(gate, bad_db, 0); passed++;
+  walk_sqlite_btree(gate, good_db, 4096); passed++;
   assert_eq("queue_ok", call_gs(gate, 9, 0, 0, 0, 0, 0, 0, 0), 0);
   assert_eq("queue_alert", call_gs(gate, 9, 3, 0, 0, 0, 0, 0, 0), 2);
   passed += 2;
@@ -227,7 +310,7 @@ void c_main(int argc, char **argv) {
   passed += 2;
 
   (void)passed;
-  w_str("PROBE_OK checks=16/16 syscalls=lstat,ioctl,flock,readlinkat,getdents64,sqlite3_ro_hdr\n");
+  w_str("PROBE_OK checks=17/17 syscalls=lstat,ioctl,flock,readlinkat,getdents64,sqlite3_ro_hdr,sqlite3_btree_walk\n");
   sys1(SYS_exit, 0);
 }
 

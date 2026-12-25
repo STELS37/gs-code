@@ -42,7 +42,7 @@ ln -s "$TMP/ro.txt" "$TMP/ro.link"
 : > "$TMP/lock.file"
 
 # Synthetic valid SQLite3 v3 DB (only fixture creation uses sqlite3; probe reads raw bytes)
-sqlite3 "$TMP/test.sqlite3" "CREATE TABLE q(id INTEGER PRIMARY KEY, state TEXT); INSERT INTO q VALUES (1,'pending');"
+sqlite3 "$TMP/test.sqlite3" "CREATE TABLE q(id INTEGER PRIMARY KEY, state TEXT); INSERT INTO q VALUES (1,'pending'),(2,'submitted');"
 printf 'NOT-A-SQLITE-DB-012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789' > "$TMP/bad.sqlite3"
 
 "$PROBE" "$GATE" "$TMP/ro.txt" "$TMP/rw.txt" "$TMP/ro.link" "$TMP/lock.file" "$TMP" "$TMP/test.sqlite3" "$TMP/bad.sqlite3"
