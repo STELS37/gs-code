@@ -1,0 +1,40 @@
+name: GS Verify-All & Release Seal
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "selfhost-pure-gs/**"
+      - "apps/pure-gs/**"
+      - "std/**"
+      - "integration/native-*/**"
+      - "scripts/gs"
+      - "scripts/gs-*.sh"
+      - "scripts/verify-std-imports.sh"
+      - ".github/workflows/gs-verify-all.yml"
+  pull_request:
+    paths:
+      - "selfhost-pure-gs/**"
+      - "apps/pure-gs/**"
+      - "std/**"
+      - "integration/native-*/**"
+      - "scripts/gs"
+      - "scripts/gs-*.sh"
+      - "scripts/verify-std-imports.sh"
+      - ".github/workflows/gs-verify-all.yml"
+  workflow_dispatch:
+
+jobs:
+  verify-all-and-seal:
+    name: Zero-Dependency gs verify-all (7/7) & Release Seal
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run unified pure-POSIX verification pipeline (0 Node, 0 Python)
+        run: sh scripts/gs verify-all
+
+      - name: Verify aggregate release checksum seal (S1-S5, benches, contracts, subsystems)
+        run: sh scripts/gs-release-check.sh
