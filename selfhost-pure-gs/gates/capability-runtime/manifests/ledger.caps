@@ -1,0 +1,6 @@
+# Least-privilege capability manifest for AI Collective Ledger zero-libc core
+version=1
+app=ledger
+allow=fs.read,fs.write,clock.now,crypto.rand
+deny=proc.exec,env.read,net.connect,net.listen
+max_mask=0xff

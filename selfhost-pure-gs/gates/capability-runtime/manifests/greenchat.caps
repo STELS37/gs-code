@@ -1,0 +1,6 @@
+# Least-privilege capability manifest for GreenChat zero-libc core service
+version=1
+app=greenchat
+allow=fs.read,fs.write,net.connect,net.listen,clock.now
+deny=proc.exec,env.read
+max_mask=0xff

@@ -1,0 +1,6 @@
+# Least-privilege capability manifest for MyVPN zero-libc status/gateway service
+version=1
+app=myvpn
+allow=fs.read,net.listen,clock.now
+deny=proc.exec,env.read
+max_mask=0xff
