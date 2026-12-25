@@ -20,6 +20,8 @@
 .global gs_json_emit_str
 .global gs_json_emit_kv_str
 .global gs_json_emit_kv_i64
+.global gs_json_parse_i64
+.global gs_json_unescape_str
 .global gs_json_emit_kv_bool
 .global gs_json_emit_kv_null
 
@@ -641,6 +643,211 @@ gs_json_emit_kv_i64:
 .jekvi_out:
     pop r13
     pop r12
+    ret
+
+# int64_t gs_json_parse_i64(const uint8_t *buf, uint64_t len, int64_t *out)
+# Strict RFC 8259 signed 64-bit integer parser (no leading zero, no overflow, no trailing chars).
+# Returns 0 on success, -1 on syntax/range error.
+gs_json_parse_i64:
+    push rbx
+    test rsi, rsi
+    jz .jpi_bad
+    xor r8d, r8d            # neg = 0
+    xor ecx, ecx            # idx = 0
+    cmp byte ptr [rdi], 0x2D # '-'
+    jne .jpi_first
+    mov r8d, 1
+    inc rcx
+    cmp rcx, rsi
+    jge .jpi_bad
+.jpi_first:
+    movzx eax, byte ptr [rdi + rcx]
+    cmp al, 0x30            # '0'
+    je .jpi_zero
+    sub eax, 0x30
+    cmp eax, 9
+    ja .jpi_bad
+    mov rbx, rax            # acc (unsigned magnitude)
+    inc rcx
+    jmp .jpi_digits
+.jpi_zero:
+    xor ebx, ebx
+    inc rcx
+    cmp rcx, rsi
+    jne .jpi_bad            # leading zero forbidden (e.g. 01, -01)
+    jmp .jpi_sign
+.jpi_digits:
+    cmp rcx, rsi
+    jge .jpi_sign
+    movzx eax, byte ptr [rdi + rcx]
+    sub eax, 0x30
+    cmp eax, 9
+    ja .jpi_bad
+    # check overflow before rbx*10 + eax
+    mov r9, 922337203685477580 # INT64_MAX / 10
+    cmp rbx, r9
+    ja .jpi_bad
+    jb .jpi_mul
+    # rbx == INT64_MAX / 10: max last digit is 7 (pos) or 8 (neg)
+    test r8d, r8d
+    jz .jpi_chk_pos
+    cmp eax, 8
+    ja .jpi_bad
+    jmp .jpi_mul
+.jpi_chk_pos:
+    cmp eax, 7
+    ja .jpi_bad
+.jpi_mul:
+    imul rbx, rbx, 10
+    add rbx, rax
+    inc rcx
+    jmp .jpi_digits
+.jpi_sign:
+    test r8d, r8d
+    jz .jpi_store
+    neg rbx
+.jpi_store:
+    mov [rdx], rbx
+    xor eax, eax
+    pop rbx
+    ret
+.jpi_bad:
+    mov rax, -1
+    pop rbx
+    ret
+
+# int64_t gs_json_unescape_str(const uint8_t *src, uint64_t src_len, Arena *out)
+# Unescapes raw RFC 8259 JSON string content (without outer quotes) into bounded Arena *out.
+# Supports \", \\, \/, \b, \f, \n, \r, \t and ASCII \u00XX.
+# Returns 0 on success, -4 on invalid escape/control/non-ASCII \uXXXX, -6 on arena overflow.
+gs_json_unescape_str:
+    push rbx
+    push r12
+    push r13
+    push r14
+    mov r12, rdi            # src
+    mov r13, rsi            # src_len
+    mov r14, rdx            # Arena *out
+    xor ebx, ebx            # idx = 0
+.jus_loop:
+    cmp rbx, r13
+    jge .jus_ok
+    movzx eax, byte ptr [r12 + rbx]
+    cmp al, 0x20
+    jb .jus_bad             # unescaped control char
+    cmp al, 0x5C            # '\\'
+    je .jus_esc
+    mov rdi, r14
+    mov sil, al
+    call gs_arena_append_u8
+    test rax, rax
+    js .jus_oom
+    inc rbx
+    jmp .jus_loop
+.jus_esc:
+    inc rbx
+    cmp rbx, r13
+    jge .jus_bad
+    movzx eax, byte ptr [r12 + rbx]
+    cmp al, 0x22            # \"
+    je .jus_emit
+    cmp al, 0x5C            # \\
+    je .jus_emit
+    cmp al, 0x2F            # \/
+    je .jus_emit
+    cmp al, 0x62            # \b
+    jne .jus_c_f
+    mov al, 0x08
+    jmp .jus_emit
+.jus_c_f:
+    cmp al, 0x66            # \f
+    jne .jus_c_n
+    mov al, 0x0C
+    jmp .jus_emit
+.jus_c_n:
+    cmp al, 0x6E            # \n
+    jne .jus_c_r
+    mov al, 0x0A
+    jmp .jus_emit
+.jus_c_r:
+    cmp al, 0x72            # \r
+    jne .jus_c_t
+    mov al, 0x0D
+    jmp .jus_emit
+.jus_c_t:
+    cmp al, 0x74            # \t
+    jne .jus_c_u
+    mov al, 0x09
+    jmp .jus_emit
+.jus_c_u:
+    cmp al, 0x75            # \u00XX
+    jne .jus_bad
+    mov rax, r13
+    sub rax, rbx
+    cmp rax, 5
+    jl .jus_bad
+    cmp byte ptr [r12 + rbx + 1], 0x30 # '0'
+    jne .jus_bad
+    cmp byte ptr [r12 + rbx + 2], 0x30 # '0'
+    jne .jus_bad
+    movzx eax, byte ptr [r12 + rbx + 3]
+    call .jus_hex_nib
+    test ecx, ecx
+    js .jus_bad
+    shl ecx, 4
+    mov r8d, ecx
+    movzx eax, byte ptr [r12 + rbx + 4]
+    call .jus_hex_nib
+    test ecx, ecx
+    js .jus_bad
+    or r8d, ecx
+    cmp r8d, 0x7F
+    ja .jus_bad             # ASCII only
+    add rbx, 4
+    mov eax, r8d
+.jus_emit:
+    mov rdi, r14
+    mov sil, al
+    call gs_arena_append_u8
+    test rax, rax
+    js .jus_oom
+    inc rbx
+    jmp .jus_loop
+.jus_ok:
+    xor eax, eax
+    jmp .jus_out
+.jus_bad:
+    mov rax, -4
+    jmp .jus_out
+.jus_oom:
+    mov rax, -6
+.jus_out:
+    pop r14
+    pop r13
+    pop r12
+    pop rbx
+    ret
+
+# helper: convert ASCII hex byte in al to nibble in ecx (or -1)
+.jus_hex_nib:
+    cmp al, 0x30
+    jb .jhn_bad
+    cmp al, 0x39
+    jbe .jhn_09
+    or al, 0x20
+    cmp al, 0x61
+    jb .jhn_bad
+    cmp al, 0x66
+    ja .jhn_bad
+    movzx ecx, al
+    sub ecx, 87
+    ret
+.jhn_09:
+    movzx ecx, al
+    sub ecx, 48
+    ret
+.jhn_bad:
+    mov ecx, -1
     ret
 
 .text

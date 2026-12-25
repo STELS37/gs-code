@@ -21,6 +21,7 @@
 .global gs_http_build_get
 .global gs_http_find_header
 .global gs_http_parse_response
+.global gs_http_decode_chunked
 .global gs_http_get_ipv4
 
 .extern gs_sys_socket
@@ -476,3 +477,140 @@ h_ver_host: .asciz " HTTP/1.1\r\nHost: "
 h_tail:     .asciz "\r\nConnection: close\r\nUser-Agent: gs-zero-libc/1.0\r\n\r\n"
 hn_te:      .asciz "Transfer-Encoding"
 hn_cl:      .asciz "Content-Length"
+
+.text
+
+# int64_t gs_http_decode_chunked(const uint8_t *src, uint64_t src_len, Arena *out)
+# RFC 9112 chunked transfer-encoding decoder.
+# Appends decoded body bytes into bounded Arena *out (caller resets if desired).
+# Returns 0 on success, -1 on malformed/truncated framing, -5 on arena overflow.
+gs_http_decode_chunked:
+    push rbx
+    push r12
+    push r13
+    push r14
+    push r15
+    mov r12, rdi            # src
+    mov r13, rsi            # src_len
+    mov r14, rdx            # Arena *out
+    xor r15d, r15d          # pos = 0
+
+.hdc_chunk:
+    # parse 1+ hex digits for chunk size
+    xor rbx, rbx            # chunk_size = 0
+    xor ecx, ecx            # digit_count = 0
+.hdc_hex:
+    cmp r15, r13
+    jge .hdc_bad
+    movzx eax, byte ptr [r12 + r15]
+    cmp al, 48              # '0'
+    jb .hdc_hex_end
+    cmp al, 57              # '9'
+    jbe .hdc_dig09
+    mov edx, eax
+    or edx, 32              # ASCII tolower
+    cmp dl, 97              # 'a'
+    jb .hdc_hex_end
+    cmp dl, 102             # 'f'
+    ja .hdc_hex_end
+    sub dl, 87              # 'a'->10..'f'->15
+    mov eax, edx
+    jmp .hdc_dig_acc
+.hdc_dig09:
+    sub eax, 48
+.hdc_dig_acc:
+    # guard overflow: reject if rbx >= 2^56
+    mov rdx, rbx
+    shr rdx, 56
+    test rdx, rdx
+    jnz .hdc_bad
+    shl rbx, 4
+    or rbx, rax
+    inc rcx
+    inc r15
+    jmp .hdc_hex
+
+.hdc_hex_end:
+    test rcx, rcx
+    jz .hdc_bad             # must have >= 1 hex digit
+    # skip optional chunk-ext (;...) up to CR LF
+    cmp byte ptr [r12 + r15], 59 # ';'
+    jne .hdc_sz_crlf
+.hdc_ext_skip:
+    inc r15
+    cmp r15, r13
+    jge .hdc_bad
+    cmp byte ptr [r12 + r15], 13
+    jne .hdc_ext_skip
+.hdc_sz_crlf:
+    lea rax, [r15 + 1]
+    cmp rax, r13
+    jge .hdc_bad
+    cmp byte ptr [r12 + r15], 13
+    jne .hdc_bad
+    cmp byte ptr [r12 + r15 + 1], 10
+    jne .hdc_bad
+    add r15, 2
+
+    test rbx, rbx
+    jz .hdc_last_chunk
+
+    # ensure src has chunk_size + 2 bytes remaining (overflow-safe)
+    mov rax, r13
+    sub rax, r15
+    cmp rax, rbx
+    jb .hdc_bad
+    sub rax, rbx
+    cmp rax, 2
+    jb .hdc_bad
+
+    # append chunk payload into bounded Arena
+    mov rdi, r14
+    lea rsi, [r12 + r15]
+    mov rdx, rbx
+    call gs_arena_append_bytes
+    test rax, rax
+    js .hdc_oom
+    add r15, rbx
+
+    # require trailing CRLF after chunk payload
+    cmp byte ptr [r12 + r15], 13
+    jne .hdc_bad
+    cmp byte ptr [r12 + r15 + 1], 10
+    jne .hdc_bad
+    add r15, 2
+    jmp .hdc_chunk
+
+.hdc_last_chunk:
+    # optional trailer lines followed by blank CRLF
+.hdc_trailer_line:
+    lea rax, [r15 + 1]
+    cmp rax, r13
+    jge .hdc_bad
+    cmp byte ptr [r12 + r15], 13
+    jne .hdc_trailer_skip
+    cmp byte ptr [r12 + r15 + 1], 10
+    jne .hdc_bad
+    xor eax, eax
+    jmp .hdc_out
+.hdc_trailer_skip:
+    inc r15
+    cmp r15, r13
+    jge .hdc_bad
+    cmp byte ptr [r12 + r15], 10
+    jne .hdc_trailer_skip
+    inc r15
+    jmp .hdc_trailer_line
+
+.hdc_oom:
+    mov rax, -5
+    jmp .hdc_out
+.hdc_bad:
+    mov rax, -1
+.hdc_out:
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    pop rbx
+    ret
