@@ -1144,6 +1144,20 @@ for _gmb in 01 02 03 04 05 06 07 08 09 10 11 12 13 14; do
   fi
 done
 
+_int_all_pass=0
+_int_all_fail=0
+for _wid in greenchat_mjs_batch15 greenchat_mjs_batch16 greenchat_mjs_batch17 greenchat_mjs_batch18 greenchat_mjs_batch19 greenchat_mjs_batch20 greenchat_mjs_batch21 greenchat_mjs_batch22 greenchat_mjs_batch23 greenchat_mjs_batch24 greenchat_mjs_batch25 greenchat_mjs_batch26 greenchat_mjs_batch27 greenchat_mjs_batch28 greenchat_mjs_batch29 greenchat_mjs_batch30 greenchat_mjs_batch31 greenchat_mjs_batch32 greenchat_mjs_batch33 greenchat_mjs_batch34 greenchat_mjs_batch35 greenchat_mjs_batch36 greenchat_mjs_batch37 greenchat_mjs_batch38 greenchat_mjs_batch39 greenchat_mjs_batch40 greenchat_mjs_batch41 greenchat_mjs_batch42 greenchat_mjs_batch43 greenchat_mjs_batch44 greenchat_mjs_batch45 greenchat_mjs_batch46 greenchat_mjs_batch47 greenchat_mjs_batch48 greenchat_mjs_batch49 greenchat_mjs_batch50 greenchat_mjs_batch51 greenchat_mjs_batch52 greenchat_mjs_batch53 greenchat_mjs_batch54 greenchat_mjs_batch55 greenchat_zl_batch10 greenchat_zl_batch11 greenchat_zl_batch12 greenchat_zl_batch13 greenchat_zl_batch14 greenchat_zl_batch15 greenchat_zl_batch16 greenchat_zl_batch17 greenchat_zl_batch18 greenchat_zl_batch19 greenchat_zl_batch2 greenchat_zl_batch20 greenchat_zl_batch21 greenchat_zl_batch22 greenchat_zl_batch23 greenchat_zl_batch24 greenchat_zl_batch25 greenchat_zl_batch26 greenchat_zl_batch27 greenchat_zl_batch28 greenchat_zl_batch29 greenchat_zl_batch3 greenchat_zl_batch30 greenchat_zl_batch31 greenchat_zl_batch32 greenchat_zl_batch33 greenchat_zl_batch34 greenchat_zl_batch35 greenchat_zl_batch36 greenchat_zl_batch37 greenchat_zl_batch38 greenchat_zl_batch39 greenchat_zl_batch4 greenchat_zl_batch40 greenchat_zl_batch41 greenchat_zl_batch42 greenchat_zl_batch43 greenchat_zl_batch44 greenchat_zl_batch45 greenchat_zl_batch46 greenchat_zl_batch47 greenchat_zl_batch48 greenchat_zl_batch49 greenchat_zl_batch5 greenchat_zl_batch50 greenchat_zl_batch51 greenchat_zl_batch52 greenchat_zl_batch53 greenchat_zl_batch54 greenchat_zl_batch55 greenchat_zl_batch56 greenchat_zl_batch57 greenchat_zl_batch6 greenchat_zl_batch7 greenchat_zl_batch8 greenchat_zl_batch9 http_zl_batch10 http_zl_batch11 http_zl_batch12 http_zl_batch13 http_zl_batch14 http_zl_batch15 http_zl_batch16 http_zl_batch4 http_zl_batch5 http_zl_batch6 http_zl_batch7 http_zl_batch8 http_zl_batch9 myvpn_gate native_extra_batch10 native_extra_batch11 native_extra_batch12 native_extra_batch13 native_extra_batch14 native_extra_batch15 native_extra_batch16 native_extra_batch17 native_extra_batch18 native_extra_batch19 native_extra_batch2 native_extra_batch20 native_extra_batch21 native_extra_batch22 native_extra_batch23 native_extra_batch24 native_extra_batch25 native_extra_batch26 native_extra_batch27 native_extra_batch28 native_extra_batch29 native_extra_batch3 native_extra_batch30 native_extra_batch31 native_extra_batch32 native_extra_batch33 native_extra_batch4 native_extra_batch5 native_extra_batch6 native_extra_batch7 native_extra_batch8 native_extra_batch9 native_http1_zl native_json_zl om_gate; do
+  if [ -x "$ZLG_DIR/gs_verify_${_wid}.elf" ]; then
+    if "$ENV_EXEC" "$ZLG_DIR/gs_verify_${_wid}.elf" --root "$ROOT" >/dev/null 2>&1; then
+      _int_all_pass=$((_int_all_pass + 1))
+    else
+      _int_all_fail=$((_int_all_fail + 1))
+      echo "GS_INT_VERIFIER_${_wid}=FAIL"
+    fi
+  fi
+done
+echo "GS_ALL_INT_VERIFIERS=${_int_all_pass}/146_PASS (fail=${_int_all_fail})"
+
 # 4. Zero-libc native-* contract gates (SHA256SUMS + direct ELF64 exec, 0 runtime interpreters)
 NC_FAIL=0
 NC_CHECKED=0

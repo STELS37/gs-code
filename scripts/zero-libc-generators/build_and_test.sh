@@ -158,6 +158,152 @@ build_one gs_verify_greenchat_mjs_batch11
 build_one gs_verify_greenchat_mjs_batch12
 build_one gs_verify_greenchat_mjs_batch13
 build_one gs_verify_greenchat_mjs_batch14
+build_one gs_verify_greenchat_mjs_batch15
+build_one gs_verify_greenchat_mjs_batch16
+build_one gs_verify_greenchat_mjs_batch17
+build_one gs_verify_greenchat_mjs_batch18
+build_one gs_verify_greenchat_mjs_batch19
+build_one gs_verify_greenchat_mjs_batch20
+build_one gs_verify_greenchat_mjs_batch21
+build_one gs_verify_greenchat_mjs_batch22
+build_one gs_verify_greenchat_mjs_batch23
+build_one gs_verify_greenchat_mjs_batch24
+build_one gs_verify_greenchat_mjs_batch25
+build_one gs_verify_greenchat_mjs_batch26
+build_one gs_verify_greenchat_mjs_batch27
+build_one gs_verify_greenchat_mjs_batch28
+build_one gs_verify_greenchat_mjs_batch29
+build_one gs_verify_greenchat_mjs_batch30
+build_one gs_verify_greenchat_mjs_batch31
+build_one gs_verify_greenchat_mjs_batch32
+build_one gs_verify_greenchat_mjs_batch33
+build_one gs_verify_greenchat_mjs_batch34
+build_one gs_verify_greenchat_mjs_batch35
+build_one gs_verify_greenchat_mjs_batch36
+build_one gs_verify_greenchat_mjs_batch37
+build_one gs_verify_greenchat_mjs_batch38
+build_one gs_verify_greenchat_mjs_batch39
+build_one gs_verify_greenchat_mjs_batch40
+build_one gs_verify_greenchat_mjs_batch41
+build_one gs_verify_greenchat_mjs_batch42
+build_one gs_verify_greenchat_mjs_batch43
+build_one gs_verify_greenchat_mjs_batch44
+build_one gs_verify_greenchat_mjs_batch45
+build_one gs_verify_greenchat_mjs_batch46
+build_one gs_verify_greenchat_mjs_batch47
+build_one gs_verify_greenchat_mjs_batch48
+build_one gs_verify_greenchat_mjs_batch49
+build_one gs_verify_greenchat_mjs_batch50
+build_one gs_verify_greenchat_mjs_batch51
+build_one gs_verify_greenchat_mjs_batch52
+build_one gs_verify_greenchat_mjs_batch53
+build_one gs_verify_greenchat_mjs_batch54
+build_one gs_verify_greenchat_mjs_batch55
+build_one gs_verify_greenchat_zl_batch10
+build_one gs_verify_greenchat_zl_batch11
+build_one gs_verify_greenchat_zl_batch12
+build_one gs_verify_greenchat_zl_batch13
+build_one gs_verify_greenchat_zl_batch14
+build_one gs_verify_greenchat_zl_batch15
+build_one gs_verify_greenchat_zl_batch16
+build_one gs_verify_greenchat_zl_batch17
+build_one gs_verify_greenchat_zl_batch18
+build_one gs_verify_greenchat_zl_batch19
+build_one gs_verify_greenchat_zl_batch2
+build_one gs_verify_greenchat_zl_batch20
+build_one gs_verify_greenchat_zl_batch21
+build_one gs_verify_greenchat_zl_batch22
+build_one gs_verify_greenchat_zl_batch23
+build_one gs_verify_greenchat_zl_batch24
+build_one gs_verify_greenchat_zl_batch25
+build_one gs_verify_greenchat_zl_batch26
+build_one gs_verify_greenchat_zl_batch27
+build_one gs_verify_greenchat_zl_batch28
+build_one gs_verify_greenchat_zl_batch29
+build_one gs_verify_greenchat_zl_batch3
+build_one gs_verify_greenchat_zl_batch30
+build_one gs_verify_greenchat_zl_batch31
+build_one gs_verify_greenchat_zl_batch32
+build_one gs_verify_greenchat_zl_batch33
+build_one gs_verify_greenchat_zl_batch34
+build_one gs_verify_greenchat_zl_batch35
+build_one gs_verify_greenchat_zl_batch36
+build_one gs_verify_greenchat_zl_batch37
+build_one gs_verify_greenchat_zl_batch38
+build_one gs_verify_greenchat_zl_batch39
+build_one gs_verify_greenchat_zl_batch4
+build_one gs_verify_greenchat_zl_batch40
+build_one gs_verify_greenchat_zl_batch41
+build_one gs_verify_greenchat_zl_batch42
+build_one gs_verify_greenchat_zl_batch43
+build_one gs_verify_greenchat_zl_batch44
+build_one gs_verify_greenchat_zl_batch45
+build_one gs_verify_greenchat_zl_batch46
+build_one gs_verify_greenchat_zl_batch47
+build_one gs_verify_greenchat_zl_batch48
+build_one gs_verify_greenchat_zl_batch49
+build_one gs_verify_greenchat_zl_batch5
+build_one gs_verify_greenchat_zl_batch50
+build_one gs_verify_greenchat_zl_batch51
+build_one gs_verify_greenchat_zl_batch52
+build_one gs_verify_greenchat_zl_batch53
+build_one gs_verify_greenchat_zl_batch54
+build_one gs_verify_greenchat_zl_batch55
+build_one gs_verify_greenchat_zl_batch56
+build_one gs_verify_greenchat_zl_batch57
+build_one gs_verify_greenchat_zl_batch6
+build_one gs_verify_greenchat_zl_batch7
+build_one gs_verify_greenchat_zl_batch8
+build_one gs_verify_greenchat_zl_batch9
+build_one gs_verify_http_zl_batch10
+build_one gs_verify_http_zl_batch11
+build_one gs_verify_http_zl_batch12
+build_one gs_verify_http_zl_batch13
+build_one gs_verify_http_zl_batch14
+build_one gs_verify_http_zl_batch15
+build_one gs_verify_http_zl_batch16
+build_one gs_verify_http_zl_batch4
+build_one gs_verify_http_zl_batch5
+build_one gs_verify_http_zl_batch6
+build_one gs_verify_http_zl_batch7
+build_one gs_verify_http_zl_batch8
+build_one gs_verify_http_zl_batch9
+build_one gs_verify_myvpn_gate
+build_one gs_verify_native_extra_batch10
+build_one gs_verify_native_extra_batch11
+build_one gs_verify_native_extra_batch12
+build_one gs_verify_native_extra_batch13
+build_one gs_verify_native_extra_batch14
+build_one gs_verify_native_extra_batch15
+build_one gs_verify_native_extra_batch16
+build_one gs_verify_native_extra_batch17
+build_one gs_verify_native_extra_batch18
+build_one gs_verify_native_extra_batch19
+build_one gs_verify_native_extra_batch2
+build_one gs_verify_native_extra_batch20
+build_one gs_verify_native_extra_batch21
+build_one gs_verify_native_extra_batch22
+build_one gs_verify_native_extra_batch23
+build_one gs_verify_native_extra_batch24
+build_one gs_verify_native_extra_batch25
+build_one gs_verify_native_extra_batch26
+build_one gs_verify_native_extra_batch27
+build_one gs_verify_native_extra_batch28
+build_one gs_verify_native_extra_batch29
+build_one gs_verify_native_extra_batch3
+build_one gs_verify_native_extra_batch30
+build_one gs_verify_native_extra_batch31
+build_one gs_verify_native_extra_batch32
+build_one gs_verify_native_extra_batch33
+build_one gs_verify_native_extra_batch4
+build_one gs_verify_native_extra_batch5
+build_one gs_verify_native_extra_batch6
+build_one gs_verify_native_extra_batch7
+build_one gs_verify_native_extra_batch8
+build_one gs_verify_native_extra_batch9
+build_one gs_verify_native_http1_zl
+build_one gs_verify_native_json_zl
+build_one gs_verify_om_gate
 
 env -i PATH="" "$DIR/gs_audit_zero_deps.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_zero_deps.elf" --root "$REPO_ROOT"
@@ -270,6 +416,152 @@ env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch11.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch12.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch13.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch14.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch15.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch16.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch17.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch18.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch19.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch20.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch21.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch22.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch23.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch24.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch25.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch26.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch27.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch28.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch29.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch30.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch31.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch32.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch33.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch34.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch35.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch36.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch37.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch38.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch39.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch40.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch41.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch42.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch43.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch44.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch45.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch46.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch47.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch48.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch49.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch50.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch51.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch52.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch53.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch54.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch55.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch10.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch11.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch12.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch13.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch14.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch15.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch16.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch17.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch18.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch19.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch2.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch20.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch21.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch22.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch23.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch24.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch25.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch26.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch27.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch28.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch29.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch3.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch30.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch31.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch32.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch33.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch34.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch35.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch36.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch37.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch38.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch39.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch4.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch40.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch41.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch42.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch43.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch44.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch45.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch46.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch47.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch48.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch49.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch5.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch50.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch51.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch52.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch53.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch54.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch55.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch56.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch57.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch6.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch7.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch8.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch9.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_http_zl_batch10.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_http_zl_batch11.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_http_zl_batch12.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_http_zl_batch13.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_http_zl_batch14.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_http_zl_batch15.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_http_zl_batch16.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_http_zl_batch4.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_http_zl_batch5.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_http_zl_batch6.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_http_zl_batch7.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_http_zl_batch8.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_http_zl_batch9.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_myvpn_gate.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_native_extra_batch10.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_native_extra_batch11.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_native_extra_batch12.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_native_extra_batch13.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_native_extra_batch14.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_native_extra_batch15.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_native_extra_batch16.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_native_extra_batch17.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_native_extra_batch18.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_native_extra_batch19.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_native_extra_batch2.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_native_extra_batch20.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_native_extra_batch21.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_native_extra_batch22.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_native_extra_batch23.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_native_extra_batch24.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_native_extra_batch25.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_native_extra_batch26.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_native_extra_batch27.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_native_extra_batch28.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_native_extra_batch29.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_native_extra_batch3.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_native_extra_batch30.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_native_extra_batch31.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_native_extra_batch32.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_native_extra_batch33.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_native_extra_batch4.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_native_extra_batch5.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_native_extra_batch6.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_native_extra_batch7.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_native_extra_batch8.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_native_extra_batch9.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_native_http1_zl.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_native_json_zl.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_om_gate.elf" --root "$REPO_ROOT"
 
 # Positive test for gs_pure_compile.elf
 printf 'fn add1(x:int)->int = x+1;\n' > "$WORK/add1.gs"
@@ -1646,7 +1938,153 @@ for _spec in \
   "greenchat_mjs_batch11:integration/greenchat-mjs-zero-libc/batch11:gs_greenchat_mjs_yield_policy" \
   "greenchat_mjs_batch12:integration/greenchat-mjs-zero-libc/batch12:gs_greenchat_mjs_yield_reward_shadow" \
   "greenchat_mjs_batch13:integration/greenchat-mjs-zero-libc/batch13:gs_greenchat_mjs_evm_fee_components" \
-  "greenchat_mjs_batch14:integration/greenchat-mjs-zero-libc/batch14:gs_greenchat_mjs_privacy_policy"; do
+  "greenchat_mjs_batch14:integration/greenchat-mjs-zero-libc/batch14:gs_greenchat_mjs_privacy_policy" \
+  "greenchat_mjs_batch15:integration/greenchat-mjs-zero-libc/batch15:gs_greenchat_mjs_gusd_risk" \
+  "greenchat_mjs_batch16:integration/greenchat-mjs-zero-libc/batch16:gs_greenchat_mjs_economic_policy" \
+  "greenchat_mjs_batch17:integration/greenchat-mjs-zero-libc/batch17:gs_greenchat_mjs_yield_eligibility" \
+  "greenchat_mjs_batch18:integration/greenchat-mjs-zero-libc/batch18:gs_greenchat_mjs_chain_destination" \
+  "greenchat_mjs_batch19:integration/greenchat-mjs-zero-libc/batch19:gs_greenchat_mjs_conference_auth" \
+  "greenchat_mjs_batch20:integration/greenchat-mjs-zero-libc/batch20:gs_greenchat_mjs_util_text" \
+  "greenchat_mjs_batch21:integration/greenchat-mjs-zero-libc/batch21:gs_greenchat_mjs_pow" \
+  "greenchat_mjs_batch22:integration/greenchat-mjs-zero-libc/batch22:gs_greenchat_mjs_bot_scopes" \
+  "greenchat_mjs_batch23:integration/greenchat-mjs-zero-libc/batch23:gs_greenchat_mjs_social_content" \
+  "greenchat_mjs_batch24:integration/greenchat-mjs-zero-libc/batch24:gs_greenchat_mjs_offgrid_keys" \
+  "greenchat_mjs_batch25:integration/greenchat-mjs-zero-libc/batch25:gs_greenchat_mjs_reaction_policy" \
+  "greenchat_mjs_batch26:integration/greenchat-mjs-zero-libc/batch26:gs_greenchat_mjs_message_contract" \
+  "greenchat_mjs_batch27:integration/greenchat-mjs-zero-libc/batch27:gs_greenchat_mjs_wallet_settlement" \
+  "greenchat_mjs_batch28:integration/greenchat-mjs-zero-libc/batch28:gs_greenchat_mjs_geo_region" \
+  "greenchat_mjs_batch29:integration/greenchat-mjs-zero-libc/batch29:gs_greenchat_mjs_imagesize" \
+  "greenchat_mjs_batch30:integration/greenchat-mjs-zero-libc/batch30:gs_greenchat_mjs_exact_amount" \
+  "greenchat_mjs_batch31:integration/greenchat-mjs-zero-libc/batch31:gs_greenchat_mjs_fee_policy" \
+  "greenchat_mjs_batch32:integration/greenchat-mjs-zero-libc/batch32:gs_greenchat_mjs_p2p_merchant_schedule" \
+  "greenchat_mjs_batch33:integration/greenchat-mjs-zero-libc/batch33:gs_greenchat_mjs_green_assets" \
+  "greenchat_mjs_batch34:integration/greenchat-mjs-zero-libc/batch34:gs_greenchat_mjs_asset_network" \
+  "greenchat_mjs_batch35:integration/greenchat-mjs-zero-libc/batch35:gs_greenchat_mjs_client_op_id" \
+  "greenchat_mjs_batch36:integration/greenchat-mjs-zero-libc/batch36:gs_greenchat_mjs_call_id" \
+  "greenchat_mjs_batch37:integration/greenchat-mjs-zero-libc/batch37:gs_greenchat_mjs_dispute_http_errors" \
+  "greenchat_mjs_batch38:integration/greenchat-mjs-zero-libc/batch38:gs_greenchat_mjs_ledger_bounds" \
+  "greenchat_mjs_batch39:integration/greenchat-mjs-zero-libc/batch39:gs_greenchat_mjs_telegram_compat" \
+  "greenchat_mjs_batch40:integration/greenchat-mjs-zero-libc/batch40:gs_greenchat_mjs_qr_login_link" \
+  "greenchat_mjs_batch41:integration/greenchat-mjs-zero-libc/batch41:gs_greenchat_mjs_notify_render" \
+  "greenchat_mjs_batch42:integration/greenchat-mjs-zero-libc/batch42:gs_greenchat_mjs_sticker_cutout" \
+  "greenchat_mjs_batch43:integration/greenchat-mjs-zero-libc/batch43:gs_greenchat_mjs_message_request_contract" \
+  "greenchat_mjs_batch44:integration/greenchat-mjs-zero-libc/batch44:gs_greenchat_mjs_utxo" \
+  "greenchat_mjs_batch45:integration/greenchat-mjs-zero-libc/batch45:gs_greenchat_mjs_external_market_quote_policy" \
+  "greenchat_mjs_batch46:integration/greenchat-mjs-zero-libc/batch46:gs_greenchat_mjs_account_suspension" \
+  "greenchat_mjs_batch47:integration/greenchat-mjs-zero-libc/batch47:gs_greenchat_mjs_device_label" \
+  "greenchat_mjs_batch48:integration/greenchat-mjs-zero-libc/batch48:gs_greenchat_mjs_netguard" \
+  "greenchat_mjs_batch49:integration/greenchat-mjs-zero-libc/batch49:gs_greenchat_mjs_diag_redact" \
+  "greenchat_mjs_batch50:integration/greenchat-mjs-zero-libc/batch50:gs_greenchat_mjs_solvency_merkle_sum" \
+  "greenchat_mjs_batch51:integration/greenchat-mjs-zero-libc/batch51:gs_greenchat_mjs_crypto_stream" \
+  "greenchat_mjs_batch52:integration/greenchat-mjs-zero-libc/batch52:gs_greenchat_mjs_http_service" \
+  "greenchat_mjs_batch53:integration/greenchat-mjs-zero-libc/batch53:gs_greenchat_mjs_totp" \
+  "greenchat_mjs_batch54:integration/greenchat-mjs-zero-libc/batch54:gs_greenchat_mjs_guard_hub" \
+  "greenchat_mjs_batch55:integration/greenchat-mjs-zero-libc/batch55:gs_greenchat_mjs_unread" \
+  "greenchat_zl_batch10:integration/greenchat-zero-libc/batch10:gs_greenchat_solvency_merkle_sum" \
+  "greenchat_zl_batch11:integration/greenchat-zero-libc/batch11:gs_greenchat_totp" \
+  "greenchat_zl_batch12:integration/greenchat-zero-libc/batch12:gs_greenchat_crypto_stream" \
+  "greenchat_zl_batch13:integration/greenchat-zero-libc/batch13:gs_greenchat_guard_hub_laws" \
+  "greenchat_zl_batch14:integration/greenchat-zero-libc/batch14:gs_greenchat_http_service" \
+  "greenchat_zl_batch15:integration/greenchat-zero-libc/batch15:gs_greenchat_resident_rpc" \
+  "greenchat_zl_batch16:integration/greenchat-zero-libc/batch16:gs_greenchat_geo_region" \
+  "greenchat_zl_batch17:integration/greenchat-zero-libc/batch17:gs_greenchat_exact_amount" \
+  "greenchat_zl_batch18:integration/greenchat-zero-libc/batch18:gs_greenchat_diag_redact" \
+  "greenchat_zl_batch19:integration/greenchat-zero-libc/batch19:gs_greenchat_bot_scopes" \
+  "greenchat_zl_batch2:integration/greenchat-zero-libc/batch2:gs_greenchat_purchase_router" \
+  "greenchat_zl_batch20:integration/greenchat-zero-libc/batch20:gs_greenchat_netguard" \
+  "greenchat_zl_batch21:integration/greenchat-zero-libc/batch21:gs_greenchat_message_contract" \
+  "greenchat_zl_batch22:integration/greenchat-zero-libc/batch22:gs_greenchat_reaction_policy" \
+  "greenchat_zl_batch23:integration/greenchat-zero-libc/batch23:gs_greenchat_p2p_merchant_schedule" \
+  "greenchat_zl_batch24:integration/greenchat-zero-libc/batch24:gs_greenchat_wallet_settlement" \
+  "greenchat_zl_batch25:integration/greenchat-zero-libc/batch25:gs_greenchat_qr_login_link" \
+  "greenchat_zl_batch26:integration/greenchat-zero-libc/batch26:gs_greenchat_device_label" \
+  "greenchat_zl_batch27:integration/greenchat-zero-libc/batch27:gs_greenchat_fee_policy" \
+  "greenchat_zl_batch28:integration/greenchat-zero-libc/batch28:gs_greenchat_pow" \
+  "greenchat_zl_batch29:integration/greenchat-zero-libc/batch29:gs_greenchat_yield_margin_retention" \
+  "greenchat_zl_batch3:integration/greenchat-zero-libc/batch3:gs_greenchat_gusd_risk" \
+  "greenchat_zl_batch30:integration/greenchat-zero-libc/batch30:gs_greenchat_yield_policy" \
+  "greenchat_zl_batch31:integration/greenchat-zero-libc/batch31:gs_greenchat_social_content" \
+  "greenchat_zl_batch32:integration/greenchat-zero-libc/batch32:gs_greenchat_chain_destination" \
+  "greenchat_zl_batch33:integration/greenchat-zero-libc/batch33:gs_greenchat_reaction_policy_json" \
+  "greenchat_zl_batch34:integration/greenchat-zero-libc/batch34:gs_greenchat_conference_auth" \
+  "greenchat_zl_batch35:integration/greenchat-zero-libc/batch35:gs_greenchat_imagesize" \
+  "greenchat_zl_batch36:integration/greenchat-zero-libc/batch36:gs_greenchat_offgrid_keys" \
+  "greenchat_zl_batch37:integration/greenchat-zero-libc/batch37:gs_greenchat_util_text" \
+  "greenchat_zl_batch38:integration/greenchat-zero-libc/batch38:gs_greenchat_evm_fee_components" \
+  "greenchat_zl_batch39:integration/greenchat-zero-libc/batch39:gs_greenchat_economic_policy" \
+  "greenchat_zl_batch4:integration/greenchat-zero-libc/batch4:gs_greenchat_capital_risk_gates" \
+  "greenchat_zl_batch40:integration/greenchat-zero-libc/batch40:gs_greenchat_yield_benchmark_shadow" \
+  "greenchat_zl_batch41:integration/greenchat-zero-libc/batch41:gs_greenchat_finance_technical_preflight" \
+  "greenchat_zl_batch42:integration/greenchat-zero-libc/batch42:gs_greenchat_external_market_quote_policy" \
+  "greenchat_zl_batch43:integration/greenchat-zero-libc/batch43:gs_greenchat_notify_render" \
+  "greenchat_zl_batch44:integration/greenchat-zero-libc/batch44:gs_greenchat_utxo" \
+  "greenchat_zl_batch45:integration/greenchat-zero-libc/batch45:gs_greenchat_message_request_contract" \
+  "greenchat_zl_batch46:integration/greenchat-zero-libc/batch46:gs_greenchat_yield_reward_shadow" \
+  "greenchat_zl_batch47:integration/greenchat-zero-libc/batch47:gs_greenchat_dispute_http_errors" \
+  "greenchat_zl_batch48:integration/greenchat-zero-libc/batch48:gs_greenchat_privacy_policy" \
+  "greenchat_zl_batch49:integration/greenchat-zero-libc/batch49:gs_greenchat_yield_eligibility" \
+  "greenchat_zl_batch5:integration/greenchat-zero-libc/batch5:gs_greenchat_capital_liquidity_stress" \
+  "greenchat_zl_batch50:integration/greenchat-zero-libc/batch50:gs_greenchat_sticker_cutout" \
+  "greenchat_zl_batch51:integration/greenchat-zero-libc/batch51:gs_greenchat_account_suspension" \
+  "greenchat_zl_batch52:integration/greenchat-zero-libc/batch52:gs_greenchat_asset_network" \
+  "greenchat_zl_batch53:integration/greenchat-zero-libc/batch53:gs_greenchat_call_id" \
+  "greenchat_zl_batch54:integration/greenchat-zero-libc/batch54:gs_greenchat_telegram_compat" \
+  "greenchat_zl_batch55:integration/greenchat-zero-libc/batch55:gs_greenchat_client_op_id" \
+  "greenchat_zl_batch56:integration/greenchat-zero-libc/batch56:gs_greenchat_green_assets" \
+  "greenchat_zl_batch57:integration/greenchat-zero-libc/batch57:gs_greenchat_ledger_bounds" \
+  "greenchat_zl_batch6:integration/greenchat-zero-libc/batch6:gs_greenchat_dispute_rules" \
+  "greenchat_zl_batch7:integration/greenchat-zero-libc/batch7:gs_greenchat_external_market_exposure_policy" \
+  "greenchat_zl_batch8:integration/greenchat-zero-libc/batch8:gs_greenchat_dex_spot_economics" \
+  "greenchat_zl_batch9:integration/greenchat-zero-libc/batch9:gs_greenchat_dex_spot_costs" \
+  "http_zl_batch10:integration/http-zero-libc/batch10:gs_gc_batch10_validators" \
+  "http_zl_batch11:integration/http-zero-libc/batch11:gs_gc_batch11_validators" \
+  "http_zl_batch12:integration/http-zero-libc/batch12:gs_gc_batch12_validators" \
+  "http_zl_batch13:integration/http-zero-libc/batch13:gs_gc_batch13_validators" \
+  "http_zl_batch14:integration/http-zero-libc/batch14:gs_gc_batch14_validators" \
+  "http_zl_batch15:integration/http-zero-libc/batch15:gs_gc_batch15_validators" \
+  "http_zl_batch16:integration/http-zero-libc/batch16:gs_gc_batch16_validators" \
+  "http_zl_batch4:integration/http-zero-libc/batch4:gs_gc_batch4_validators" \
+  "http_zl_batch5:integration/http-zero-libc/batch5:gs_gc_batch5_validators" \
+  "http_zl_batch6:integration/http-zero-libc/batch6:gs_gc_batch6_validators" \
+  "http_zl_batch7:integration/http-zero-libc/batch7:gs_gc_batch7_validators" \
+  "http_zl_batch8:integration/http-zero-libc/batch8:gs_gc_batch8_validators" \
+  "http_zl_batch9:integration/http-zero-libc/batch9:gs_gc_batch9_validators" \
+  "myvpn_gate:integration/myvpn/gate:myvpn_integration_suite_gate" \
+  "native_extra_batch10:integration/native-extra-zero-libc/batch10:native_sequence_write_laws_gate" \
+  "native_extra_batch11:integration/native-extra-zero-libc/batch11:native_object_ownership_gate" \
+  "native_extra_batch12:integration/native-extra-zero-libc/batch12:native_constructive_affine_gate" \
+  "native_extra_batch13:integration/native-extra-zero-libc/batch13:native_formula_cases_gate" \
+  "native_extra_batch14:integration/native-extra-zero-libc/batch14:native_paired_median_gate" \
+  "native_extra_batch15:integration/native-extra-zero-libc/batch15:native_formula_wire_gate" \
+  "native_extra_batch16:integration/native-extra-zero-libc/batch16:native_choice_route_gate" \
+  "native_extra_batch17:integration/native-extra-zero-libc/batch17:native_linear_cases_gate" \
+  "native_extra_batch18:integration/native-extra-zero-libc/batch18:native_order3_gate" \
+  "native_extra_batch19:integration/native-extra-zero-libc/batch19:native_classify3_gate" \
+  "native_extra_batch2:integration/native-extra-zero-libc/batch2:native_context_membership_gate" \
+  "native_extra_batch20:integration/native-extra-zero-libc/batch20:native_split_distinct_gate" \
+  "native_extra_batch21:integration/native-extra-zero-libc/batch21:native_fee_tier_gate" \
+  "native_extra_batch22:integration/native-extra-zero-libc/batch22:native_settle_fee_gate" \
+  "native_extra_batch23:integration/native-extra-zero-libc/batch23:native_settle_exact_gate" \
+  "native_extra_batch24:integration/native-extra-zero-libc/batch24:native_tier_disjunction_gate" \
+  "native_extra_batch25:integration/native-extra-zero-libc/batch25:native_fee_partition_gate" \
+  "native_extra_batch26:integration/native-extra-zero-libc/batch26:native_affine_div_gate" \
+  "native_extra_batch27:integration/native-extra-zero-libc/batch27:native_dioph2_gate" \
+  "native_extra_batch28:integration/native-extra-zero-libc/batch28:native_band3_gate" \
+  "native_extra_batch29:integration/native-extra-zero-libc/batch29:native_pack2_gate" \
+  "native_extra_batch3:integration/native-extra-zero-libc/batch3:native_collection_lemma_gate" \
+  "native_extra_batch30:integration/native-extra-zero-libc/batch30:native_range2_gate" \
+  "native_extra_batch31:integration/native-extra-zero-libc/batch31:native_band2_gate" \
+  "native_extra_batch32:integration/native-extra-zero-libc/batch32:native_split_cap_gate" \
+  "native_extra_batch33:integration/native-extra-zero-libc/batch33:native_balance_dioph_gate" \
+  "native_extra_batch4:integration/native-extra-zero-libc/batch4:native_formula_laws_gate" \
+  "native_extra_batch5:integration/native-extra-zero-libc/batch5:native_linear_boundary_gate" \
+  "native_extra_batch6:integration/native-extra-zero-libc/batch6:native_ascii_lower_gate" \
+  "native_extra_batch7:integration/native-extra-zero-libc/batch7:native_gc_formula_contracts_gate" \
+  "native_extra_batch8:integration/native-extra-zero-libc/batch8:native_source_context_example_gate" \
+  "native_extra_batch9:integration/native-extra-zero-libc/batch9:native_diophantine_bezout_gate" \
+  "native_http1_zl:integration/native-http1/zero-libc:gs_http1_contract_gate" \
+  "native_json_zl:integration/native-json/zero-libc:gs_json_runtime_codec" \
+  "om_gate:integration/office-managers/gate:om_integration_suite_gate"; do
   _id="${_spec%%:*}"
   _rest="${_spec#*:}"
   _rel="${_rest%%:*}"
@@ -1691,6 +2129,6 @@ for _spec in \
   echo "NEG_W3_${_id}_FAIL_CLOSED=4/4_PASS"
 done
 
-(cd "$DIR" && sha256sum gs_audit_zero_deps.c gs_verify_zero_deps.c gs_verify_release_gate.c gs_verify_selfhost_smoke.c gs_verify_unicode_nfc.c gs_pure_compile.c gs_audit_all_bins.c gs_verify_all_sha256sums.c gs_verify_git_hygiene.c gs_verify_examples_manifests.c gs_verify_pkg_agent_sync.c gs_verify_fixed_point_dirs.c gs_verify_selfhost_src_parity.c gs_verify_apps_manifest.c gs_verify_runtime_integrity.c gs_verify_hooks_and_scripts.c gs_verify_control_plane_bins.c gs_verify_gen_stack.c gs_verify_provenance.c gs_verify_gates_dir.c gs_verify_visual_semantics.c gs_verify_bundles_110.c gs_verify_src_zero_ts_gate.c gs_verify_native_subsystems_gate.c gs_verify_office_managers_gate.c gs_verify_http_suite_gate.c gs_verify_vscode_suite_gate.c gs_verify_master_suites_gate.c gs_verify_subsystems_gate.c gs_verify_src_adapters_gate.c gs_verify_greenchat_suite_gate.c gs_verify_native_extra_gate.c gs_verify_apps_zero_libc.c gs_verify_native_checkers.c gs_verify_core_tests_gate.c gs_verify_myvpn_integration.c gs_verify_vscode_zero_libc.c gs_verify_src_adapters_root.c gs_verify_slteshka.c gs_verify_http_wire.c gs_verify_native_json.c gs_verify_http_wallet.c gs_verify_om_policy.c gs_verify_greenchat_standalone.c gs_verify_greenchat_mjs_gate.c gs_verify_native_json_stream.c gs_verify_src_adapters_phase2.c gs_verify_src_adapters_phase3.c gs_verify_src_adapters_phase4.c gs_verify_src_adapters_phase5.c gs_verify_http_gc_batch2.c gs_verify_http_gc_batch3.c gs_verify_agentic_arena.c gs_verify_native_bench.c gs_verify_gso_cache.c gs_verify_all_trees_master.c gs_verify_nak_v2_gate.c gs_verify_om_batch3.c gs_verify_om_batch4.c gs_verify_om_batch5.c gs_verify_om_batch6.c gs_verify_om_batch7.c gs_verify_om_batch8.c gs_verify_om_batch9.c gs_verify_om_batch10.c gs_verify_om_batch11.c gs_verify_om_batch12.c gs_verify_om_batch13.c gs_verify_om_batch14.c gs_verify_om_batch15.c gs_verify_om_batch16.c gs_verify_om_batch17.c gs_verify_om_batch2.c gs_verify_om_batch18.c gs_verify_om_batch19.c gs_verify_om_batch20.c gs_verify_native_app_zero_libc.c gs_verify_native_subsys_batch2.c gs_verify_native_subsys_batch3.c gs_verify_native_subsys_batch4.c gs_verify_native_subsys_batch5.c gs_verify_native_subsys_batch6.c gs_verify_native_subsys_batch7.c gs_verify_native_subsys_batch8.c gs_verify_native_subsys_batch9.c gs_verify_native_subsys_batch10.c gs_verify_native_subsys_batch11.c gs_verify_native_subsys_batch12.c gs_verify_native_subsys_batch13.c gs_verify_native_subsys_batch14.c gs_verify_native_subsys_batch15.c gs_verify_native_subsys_batch16.c gs_verify_native_subsys_batch17.c gs_verify_native_subsys_batch18.c gs_verify_native_subsys_batch19.c gs_verify_native_subsys_batch20.c gs_verify_native_subsys_batch21.c gs_verify_native_subsys_batch22.c gs_verify_greenchat_mjs_batch01.c gs_verify_greenchat_mjs_batch02.c gs_verify_greenchat_mjs_batch03.c gs_verify_greenchat_mjs_batch04.c gs_verify_greenchat_mjs_batch05.c gs_verify_greenchat_mjs_batch06.c gs_verify_greenchat_mjs_batch07.c gs_verify_greenchat_mjs_batch08.c gs_verify_greenchat_mjs_batch09.c gs_verify_greenchat_mjs_batch10.c gs_verify_greenchat_mjs_batch11.c gs_verify_greenchat_mjs_batch12.c gs_verify_greenchat_mjs_batch13.c gs_verify_greenchat_mjs_batch14.c build_and_test.sh MANIFEST.md gs_audit_zero_deps.elf gs_verify_zero_deps.elf gs_verify_release_gate.elf gs_verify_selfhost_smoke.elf gs_verify_unicode_nfc.elf gs_pure_compile.elf gs_audit_all_bins.elf gs_verify_all_sha256sums.elf gs_verify_git_hygiene.elf gs_verify_examples_manifests.elf gs_verify_pkg_agent_sync.elf gs_verify_fixed_point_dirs.elf gs_verify_selfhost_src_parity.elf gs_verify_apps_manifest.elf gs_verify_runtime_integrity.elf gs_verify_hooks_and_scripts.elf gs_verify_control_plane_bins.elf gs_verify_gen_stack.elf gs_verify_provenance.elf gs_verify_gates_dir.elf gs_verify_visual_semantics.elf gs_verify_bundles_110.elf gs_verify_src_zero_ts_gate.elf gs_verify_native_subsystems_gate.elf gs_verify_office_managers_gate.elf gs_verify_http_suite_gate.elf gs_verify_vscode_suite_gate.elf gs_verify_master_suites_gate.elf gs_verify_subsystems_gate.elf gs_verify_src_adapters_gate.elf gs_verify_greenchat_suite_gate.elf gs_verify_native_extra_gate.elf gs_verify_apps_zero_libc.elf gs_verify_native_checkers.elf gs_verify_core_tests_gate.elf gs_verify_myvpn_integration.elf gs_verify_vscode_zero_libc.elf gs_verify_src_adapters_root.elf gs_verify_slteshka.elf gs_verify_http_wire.elf gs_verify_native_json.elf gs_verify_http_wallet.elf gs_verify_om_policy.elf gs_verify_greenchat_standalone.elf gs_verify_greenchat_mjs_gate.elf gs_verify_native_json_stream.elf gs_verify_src_adapters_phase2.elf gs_verify_src_adapters_phase3.elf gs_verify_src_adapters_phase4.elf gs_verify_src_adapters_phase5.elf gs_verify_http_gc_batch2.elf gs_verify_http_gc_batch3.elf gs_verify_agentic_arena.elf gs_verify_native_bench.elf gs_verify_gso_cache.elf gs_verify_all_trees_master.elf gs_verify_nak_v2_gate.elf gs_verify_om_batch3.elf gs_verify_om_batch4.elf gs_verify_om_batch5.elf gs_verify_om_batch6.elf gs_verify_om_batch7.elf gs_verify_om_batch8.elf gs_verify_om_batch9.elf gs_verify_om_batch10.elf gs_verify_om_batch11.elf gs_verify_om_batch12.elf gs_verify_om_batch13.elf gs_verify_om_batch14.elf gs_verify_om_batch15.elf gs_verify_om_batch16.elf gs_verify_om_batch17.elf gs_verify_om_batch2.elf gs_verify_om_batch18.elf gs_verify_om_batch19.elf gs_verify_om_batch20.elf gs_verify_native_app_zero_libc.elf gs_verify_native_subsys_batch2.elf gs_verify_native_subsys_batch3.elf gs_verify_native_subsys_batch4.elf gs_verify_native_subsys_batch5.elf gs_verify_native_subsys_batch6.elf gs_verify_native_subsys_batch7.elf gs_verify_native_subsys_batch8.elf gs_verify_native_subsys_batch9.elf gs_verify_native_subsys_batch10.elf gs_verify_native_subsys_batch11.elf gs_verify_native_subsys_batch12.elf gs_verify_native_subsys_batch13.elf gs_verify_native_subsys_batch14.elf gs_verify_native_subsys_batch15.elf gs_verify_native_subsys_batch16.elf gs_verify_native_subsys_batch17.elf gs_verify_native_subsys_batch18.elf gs_verify_native_subsys_batch19.elf gs_verify_native_subsys_batch20.elf gs_verify_native_subsys_batch21.elf gs_verify_native_subsys_batch22.elf gs_verify_greenchat_mjs_batch01.elf gs_verify_greenchat_mjs_batch02.elf gs_verify_greenchat_mjs_batch03.elf gs_verify_greenchat_mjs_batch04.elf gs_verify_greenchat_mjs_batch05.elf gs_verify_greenchat_mjs_batch06.elf gs_verify_greenchat_mjs_batch07.elf gs_verify_greenchat_mjs_batch08.elf gs_verify_greenchat_mjs_batch09.elf gs_verify_greenchat_mjs_batch10.elf gs_verify_greenchat_mjs_batch11.elf gs_verify_greenchat_mjs_batch12.elf gs_verify_greenchat_mjs_batch13.elf gs_verify_greenchat_mjs_batch14.elf > SHA256SUMS && chmod 0644 SHA256SUMS && sha256sum -c SHA256SUMS)
+(cd "$DIR" && sha256sum gs_audit_zero_deps.c gs_verify_zero_deps.c gs_verify_release_gate.c gs_verify_selfhost_smoke.c gs_verify_unicode_nfc.c gs_pure_compile.c gs_audit_all_bins.c gs_verify_all_sha256sums.c gs_verify_git_hygiene.c gs_verify_examples_manifests.c gs_verify_pkg_agent_sync.c gs_verify_fixed_point_dirs.c gs_verify_selfhost_src_parity.c gs_verify_apps_manifest.c gs_verify_runtime_integrity.c gs_verify_hooks_and_scripts.c gs_verify_control_plane_bins.c gs_verify_gen_stack.c gs_verify_provenance.c gs_verify_gates_dir.c gs_verify_visual_semantics.c gs_verify_bundles_110.c gs_verify_src_zero_ts_gate.c gs_verify_native_subsystems_gate.c gs_verify_office_managers_gate.c gs_verify_http_suite_gate.c gs_verify_vscode_suite_gate.c gs_verify_master_suites_gate.c gs_verify_subsystems_gate.c gs_verify_src_adapters_gate.c gs_verify_greenchat_suite_gate.c gs_verify_native_extra_gate.c gs_verify_apps_zero_libc.c gs_verify_native_checkers.c gs_verify_core_tests_gate.c gs_verify_myvpn_integration.c gs_verify_vscode_zero_libc.c gs_verify_src_adapters_root.c gs_verify_slteshka.c gs_verify_http_wire.c gs_verify_native_json.c gs_verify_http_wallet.c gs_verify_om_policy.c gs_verify_greenchat_standalone.c gs_verify_greenchat_mjs_gate.c gs_verify_native_json_stream.c gs_verify_src_adapters_phase2.c gs_verify_src_adapters_phase3.c gs_verify_src_adapters_phase4.c gs_verify_src_adapters_phase5.c gs_verify_http_gc_batch2.c gs_verify_http_gc_batch3.c gs_verify_agentic_arena.c gs_verify_native_bench.c gs_verify_gso_cache.c gs_verify_all_trees_master.c gs_verify_nak_v2_gate.c gs_verify_om_batch3.c gs_verify_om_batch4.c gs_verify_om_batch5.c gs_verify_om_batch6.c gs_verify_om_batch7.c gs_verify_om_batch8.c gs_verify_om_batch9.c gs_verify_om_batch10.c gs_verify_om_batch11.c gs_verify_om_batch12.c gs_verify_om_batch13.c gs_verify_om_batch14.c gs_verify_om_batch15.c gs_verify_om_batch16.c gs_verify_om_batch17.c gs_verify_om_batch2.c gs_verify_om_batch18.c gs_verify_om_batch19.c gs_verify_om_batch20.c gs_verify_native_app_zero_libc.c gs_verify_native_subsys_batch2.c gs_verify_native_subsys_batch3.c gs_verify_native_subsys_batch4.c gs_verify_native_subsys_batch5.c gs_verify_native_subsys_batch6.c gs_verify_native_subsys_batch7.c gs_verify_native_subsys_batch8.c gs_verify_native_subsys_batch9.c gs_verify_native_subsys_batch10.c gs_verify_native_subsys_batch11.c gs_verify_native_subsys_batch12.c gs_verify_native_subsys_batch13.c gs_verify_native_subsys_batch14.c gs_verify_native_subsys_batch15.c gs_verify_native_subsys_batch16.c gs_verify_native_subsys_batch17.c gs_verify_native_subsys_batch18.c gs_verify_native_subsys_batch19.c gs_verify_native_subsys_batch20.c gs_verify_native_subsys_batch21.c gs_verify_native_subsys_batch22.c gs_verify_greenchat_mjs_batch01.c gs_verify_greenchat_mjs_batch02.c gs_verify_greenchat_mjs_batch03.c gs_verify_greenchat_mjs_batch04.c gs_verify_greenchat_mjs_batch05.c gs_verify_greenchat_mjs_batch06.c gs_verify_greenchat_mjs_batch07.c gs_verify_greenchat_mjs_batch08.c gs_verify_greenchat_mjs_batch09.c gs_verify_greenchat_mjs_batch10.c gs_verify_greenchat_mjs_batch11.c gs_verify_greenchat_mjs_batch12.c gs_verify_greenchat_mjs_batch13.c gs_verify_greenchat_mjs_batch14.c gs_verify_greenchat_mjs_batch15.c gs_verify_greenchat_mjs_batch16.c gs_verify_greenchat_mjs_batch17.c gs_verify_greenchat_mjs_batch18.c gs_verify_greenchat_mjs_batch19.c gs_verify_greenchat_mjs_batch20.c gs_verify_greenchat_mjs_batch21.c gs_verify_greenchat_mjs_batch22.c gs_verify_greenchat_mjs_batch23.c gs_verify_greenchat_mjs_batch24.c gs_verify_greenchat_mjs_batch25.c gs_verify_greenchat_mjs_batch26.c gs_verify_greenchat_mjs_batch27.c gs_verify_greenchat_mjs_batch28.c gs_verify_greenchat_mjs_batch29.c gs_verify_greenchat_mjs_batch30.c gs_verify_greenchat_mjs_batch31.c gs_verify_greenchat_mjs_batch32.c gs_verify_greenchat_mjs_batch33.c gs_verify_greenchat_mjs_batch34.c gs_verify_greenchat_mjs_batch35.c gs_verify_greenchat_mjs_batch36.c gs_verify_greenchat_mjs_batch37.c gs_verify_greenchat_mjs_batch38.c gs_verify_greenchat_mjs_batch39.c gs_verify_greenchat_mjs_batch40.c gs_verify_greenchat_mjs_batch41.c gs_verify_greenchat_mjs_batch42.c gs_verify_greenchat_mjs_batch43.c gs_verify_greenchat_mjs_batch44.c gs_verify_greenchat_mjs_batch45.c gs_verify_greenchat_mjs_batch46.c gs_verify_greenchat_mjs_batch47.c gs_verify_greenchat_mjs_batch48.c gs_verify_greenchat_mjs_batch49.c gs_verify_greenchat_mjs_batch50.c gs_verify_greenchat_mjs_batch51.c gs_verify_greenchat_mjs_batch52.c gs_verify_greenchat_mjs_batch53.c gs_verify_greenchat_mjs_batch54.c gs_verify_greenchat_mjs_batch55.c gs_verify_greenchat_zl_batch10.c gs_verify_greenchat_zl_batch11.c gs_verify_greenchat_zl_batch12.c gs_verify_greenchat_zl_batch13.c gs_verify_greenchat_zl_batch14.c gs_verify_greenchat_zl_batch15.c gs_verify_greenchat_zl_batch16.c gs_verify_greenchat_zl_batch17.c gs_verify_greenchat_zl_batch18.c gs_verify_greenchat_zl_batch19.c gs_verify_greenchat_zl_batch2.c gs_verify_greenchat_zl_batch20.c gs_verify_greenchat_zl_batch21.c gs_verify_greenchat_zl_batch22.c gs_verify_greenchat_zl_batch23.c gs_verify_greenchat_zl_batch24.c gs_verify_greenchat_zl_batch25.c gs_verify_greenchat_zl_batch26.c gs_verify_greenchat_zl_batch27.c gs_verify_greenchat_zl_batch28.c gs_verify_greenchat_zl_batch29.c gs_verify_greenchat_zl_batch3.c gs_verify_greenchat_zl_batch30.c gs_verify_greenchat_zl_batch31.c gs_verify_greenchat_zl_batch32.c gs_verify_greenchat_zl_batch33.c gs_verify_greenchat_zl_batch34.c gs_verify_greenchat_zl_batch35.c gs_verify_greenchat_zl_batch36.c gs_verify_greenchat_zl_batch37.c gs_verify_greenchat_zl_batch38.c gs_verify_greenchat_zl_batch39.c gs_verify_greenchat_zl_batch4.c gs_verify_greenchat_zl_batch40.c gs_verify_greenchat_zl_batch41.c gs_verify_greenchat_zl_batch42.c gs_verify_greenchat_zl_batch43.c gs_verify_greenchat_zl_batch44.c gs_verify_greenchat_zl_batch45.c gs_verify_greenchat_zl_batch46.c gs_verify_greenchat_zl_batch47.c gs_verify_greenchat_zl_batch48.c gs_verify_greenchat_zl_batch49.c gs_verify_greenchat_zl_batch5.c gs_verify_greenchat_zl_batch50.c gs_verify_greenchat_zl_batch51.c gs_verify_greenchat_zl_batch52.c gs_verify_greenchat_zl_batch53.c gs_verify_greenchat_zl_batch54.c gs_verify_greenchat_zl_batch55.c gs_verify_greenchat_zl_batch56.c gs_verify_greenchat_zl_batch57.c gs_verify_greenchat_zl_batch6.c gs_verify_greenchat_zl_batch7.c gs_verify_greenchat_zl_batch8.c gs_verify_greenchat_zl_batch9.c gs_verify_http_zl_batch10.c gs_verify_http_zl_batch11.c gs_verify_http_zl_batch12.c gs_verify_http_zl_batch13.c gs_verify_http_zl_batch14.c gs_verify_http_zl_batch15.c gs_verify_http_zl_batch16.c gs_verify_http_zl_batch4.c gs_verify_http_zl_batch5.c gs_verify_http_zl_batch6.c gs_verify_http_zl_batch7.c gs_verify_http_zl_batch8.c gs_verify_http_zl_batch9.c gs_verify_myvpn_gate.c gs_verify_native_extra_batch10.c gs_verify_native_extra_batch11.c gs_verify_native_extra_batch12.c gs_verify_native_extra_batch13.c gs_verify_native_extra_batch14.c gs_verify_native_extra_batch15.c gs_verify_native_extra_batch16.c gs_verify_native_extra_batch17.c gs_verify_native_extra_batch18.c gs_verify_native_extra_batch19.c gs_verify_native_extra_batch2.c gs_verify_native_extra_batch20.c gs_verify_native_extra_batch21.c gs_verify_native_extra_batch22.c gs_verify_native_extra_batch23.c gs_verify_native_extra_batch24.c gs_verify_native_extra_batch25.c gs_verify_native_extra_batch26.c gs_verify_native_extra_batch27.c gs_verify_native_extra_batch28.c gs_verify_native_extra_batch29.c gs_verify_native_extra_batch3.c gs_verify_native_extra_batch30.c gs_verify_native_extra_batch31.c gs_verify_native_extra_batch32.c gs_verify_native_extra_batch33.c gs_verify_native_extra_batch4.c gs_verify_native_extra_batch5.c gs_verify_native_extra_batch6.c gs_verify_native_extra_batch7.c gs_verify_native_extra_batch8.c gs_verify_native_extra_batch9.c gs_verify_native_http1_zl.c gs_verify_native_json_zl.c gs_verify_om_gate.c build_and_test.sh MANIFEST.md gs_audit_zero_deps.elf gs_verify_zero_deps.elf gs_verify_release_gate.elf gs_verify_selfhost_smoke.elf gs_verify_unicode_nfc.elf gs_pure_compile.elf gs_audit_all_bins.elf gs_verify_all_sha256sums.elf gs_verify_git_hygiene.elf gs_verify_examples_manifests.elf gs_verify_pkg_agent_sync.elf gs_verify_fixed_point_dirs.elf gs_verify_selfhost_src_parity.elf gs_verify_apps_manifest.elf gs_verify_runtime_integrity.elf gs_verify_hooks_and_scripts.elf gs_verify_control_plane_bins.elf gs_verify_gen_stack.elf gs_verify_provenance.elf gs_verify_gates_dir.elf gs_verify_visual_semantics.elf gs_verify_bundles_110.elf gs_verify_src_zero_ts_gate.elf gs_verify_native_subsystems_gate.elf gs_verify_office_managers_gate.elf gs_verify_http_suite_gate.elf gs_verify_vscode_suite_gate.elf gs_verify_master_suites_gate.elf gs_verify_subsystems_gate.elf gs_verify_src_adapters_gate.elf gs_verify_greenchat_suite_gate.elf gs_verify_native_extra_gate.elf gs_verify_apps_zero_libc.elf gs_verify_native_checkers.elf gs_verify_core_tests_gate.elf gs_verify_myvpn_integration.elf gs_verify_vscode_zero_libc.elf gs_verify_src_adapters_root.elf gs_verify_slteshka.elf gs_verify_http_wire.elf gs_verify_native_json.elf gs_verify_http_wallet.elf gs_verify_om_policy.elf gs_verify_greenchat_standalone.elf gs_verify_greenchat_mjs_gate.elf gs_verify_native_json_stream.elf gs_verify_src_adapters_phase2.elf gs_verify_src_adapters_phase3.elf gs_verify_src_adapters_phase4.elf gs_verify_src_adapters_phase5.elf gs_verify_http_gc_batch2.elf gs_verify_http_gc_batch3.elf gs_verify_agentic_arena.elf gs_verify_native_bench.elf gs_verify_gso_cache.elf gs_verify_all_trees_master.elf gs_verify_nak_v2_gate.elf gs_verify_om_batch3.elf gs_verify_om_batch4.elf gs_verify_om_batch5.elf gs_verify_om_batch6.elf gs_verify_om_batch7.elf gs_verify_om_batch8.elf gs_verify_om_batch9.elf gs_verify_om_batch10.elf gs_verify_om_batch11.elf gs_verify_om_batch12.elf gs_verify_om_batch13.elf gs_verify_om_batch14.elf gs_verify_om_batch15.elf gs_verify_om_batch16.elf gs_verify_om_batch17.elf gs_verify_om_batch2.elf gs_verify_om_batch18.elf gs_verify_om_batch19.elf gs_verify_om_batch20.elf gs_verify_native_app_zero_libc.elf gs_verify_native_subsys_batch2.elf gs_verify_native_subsys_batch3.elf gs_verify_native_subsys_batch4.elf gs_verify_native_subsys_batch5.elf gs_verify_native_subsys_batch6.elf gs_verify_native_subsys_batch7.elf gs_verify_native_subsys_batch8.elf gs_verify_native_subsys_batch9.elf gs_verify_native_subsys_batch10.elf gs_verify_native_subsys_batch11.elf gs_verify_native_subsys_batch12.elf gs_verify_native_subsys_batch13.elf gs_verify_native_subsys_batch14.elf gs_verify_native_subsys_batch15.elf gs_verify_native_subsys_batch16.elf gs_verify_native_subsys_batch17.elf gs_verify_native_subsys_batch18.elf gs_verify_native_subsys_batch19.elf gs_verify_native_subsys_batch20.elf gs_verify_native_subsys_batch21.elf gs_verify_native_subsys_batch22.elf gs_verify_greenchat_mjs_batch01.elf gs_verify_greenchat_mjs_batch02.elf gs_verify_greenchat_mjs_batch03.elf gs_verify_greenchat_mjs_batch04.elf gs_verify_greenchat_mjs_batch05.elf gs_verify_greenchat_mjs_batch06.elf gs_verify_greenchat_mjs_batch07.elf gs_verify_greenchat_mjs_batch08.elf gs_verify_greenchat_mjs_batch09.elf gs_verify_greenchat_mjs_batch10.elf gs_verify_greenchat_mjs_batch11.elf gs_verify_greenchat_mjs_batch12.elf gs_verify_greenchat_mjs_batch13.elf gs_verify_greenchat_mjs_batch14.elf gs_verify_greenchat_mjs_batch15.elf gs_verify_greenchat_mjs_batch16.elf gs_verify_greenchat_mjs_batch17.elf gs_verify_greenchat_mjs_batch18.elf gs_verify_greenchat_mjs_batch19.elf gs_verify_greenchat_mjs_batch20.elf gs_verify_greenchat_mjs_batch21.elf gs_verify_greenchat_mjs_batch22.elf gs_verify_greenchat_mjs_batch23.elf gs_verify_greenchat_mjs_batch24.elf gs_verify_greenchat_mjs_batch25.elf gs_verify_greenchat_mjs_batch26.elf gs_verify_greenchat_mjs_batch27.elf gs_verify_greenchat_mjs_batch28.elf gs_verify_greenchat_mjs_batch29.elf gs_verify_greenchat_mjs_batch30.elf gs_verify_greenchat_mjs_batch31.elf gs_verify_greenchat_mjs_batch32.elf gs_verify_greenchat_mjs_batch33.elf gs_verify_greenchat_mjs_batch34.elf gs_verify_greenchat_mjs_batch35.elf gs_verify_greenchat_mjs_batch36.elf gs_verify_greenchat_mjs_batch37.elf gs_verify_greenchat_mjs_batch38.elf gs_verify_greenchat_mjs_batch39.elf gs_verify_greenchat_mjs_batch40.elf gs_verify_greenchat_mjs_batch41.elf gs_verify_greenchat_mjs_batch42.elf gs_verify_greenchat_mjs_batch43.elf gs_verify_greenchat_mjs_batch44.elf gs_verify_greenchat_mjs_batch45.elf gs_verify_greenchat_mjs_batch46.elf gs_verify_greenchat_mjs_batch47.elf gs_verify_greenchat_mjs_batch48.elf gs_verify_greenchat_mjs_batch49.elf gs_verify_greenchat_mjs_batch50.elf gs_verify_greenchat_mjs_batch51.elf gs_verify_greenchat_mjs_batch52.elf gs_verify_greenchat_mjs_batch53.elf gs_verify_greenchat_mjs_batch54.elf gs_verify_greenchat_mjs_batch55.elf gs_verify_greenchat_zl_batch10.elf gs_verify_greenchat_zl_batch11.elf gs_verify_greenchat_zl_batch12.elf gs_verify_greenchat_zl_batch13.elf gs_verify_greenchat_zl_batch14.elf gs_verify_greenchat_zl_batch15.elf gs_verify_greenchat_zl_batch16.elf gs_verify_greenchat_zl_batch17.elf gs_verify_greenchat_zl_batch18.elf gs_verify_greenchat_zl_batch19.elf gs_verify_greenchat_zl_batch2.elf gs_verify_greenchat_zl_batch20.elf gs_verify_greenchat_zl_batch21.elf gs_verify_greenchat_zl_batch22.elf gs_verify_greenchat_zl_batch23.elf gs_verify_greenchat_zl_batch24.elf gs_verify_greenchat_zl_batch25.elf gs_verify_greenchat_zl_batch26.elf gs_verify_greenchat_zl_batch27.elf gs_verify_greenchat_zl_batch28.elf gs_verify_greenchat_zl_batch29.elf gs_verify_greenchat_zl_batch3.elf gs_verify_greenchat_zl_batch30.elf gs_verify_greenchat_zl_batch31.elf gs_verify_greenchat_zl_batch32.elf gs_verify_greenchat_zl_batch33.elf gs_verify_greenchat_zl_batch34.elf gs_verify_greenchat_zl_batch35.elf gs_verify_greenchat_zl_batch36.elf gs_verify_greenchat_zl_batch37.elf gs_verify_greenchat_zl_batch38.elf gs_verify_greenchat_zl_batch39.elf gs_verify_greenchat_zl_batch4.elf gs_verify_greenchat_zl_batch40.elf gs_verify_greenchat_zl_batch41.elf gs_verify_greenchat_zl_batch42.elf gs_verify_greenchat_zl_batch43.elf gs_verify_greenchat_zl_batch44.elf gs_verify_greenchat_zl_batch45.elf gs_verify_greenchat_zl_batch46.elf gs_verify_greenchat_zl_batch47.elf gs_verify_greenchat_zl_batch48.elf gs_verify_greenchat_zl_batch49.elf gs_verify_greenchat_zl_batch5.elf gs_verify_greenchat_zl_batch50.elf gs_verify_greenchat_zl_batch51.elf gs_verify_greenchat_zl_batch52.elf gs_verify_greenchat_zl_batch53.elf gs_verify_greenchat_zl_batch54.elf gs_verify_greenchat_zl_batch55.elf gs_verify_greenchat_zl_batch56.elf gs_verify_greenchat_zl_batch57.elf gs_verify_greenchat_zl_batch6.elf gs_verify_greenchat_zl_batch7.elf gs_verify_greenchat_zl_batch8.elf gs_verify_greenchat_zl_batch9.elf gs_verify_http_zl_batch10.elf gs_verify_http_zl_batch11.elf gs_verify_http_zl_batch12.elf gs_verify_http_zl_batch13.elf gs_verify_http_zl_batch14.elf gs_verify_http_zl_batch15.elf gs_verify_http_zl_batch16.elf gs_verify_http_zl_batch4.elf gs_verify_http_zl_batch5.elf gs_verify_http_zl_batch6.elf gs_verify_http_zl_batch7.elf gs_verify_http_zl_batch8.elf gs_verify_http_zl_batch9.elf gs_verify_myvpn_gate.elf gs_verify_native_extra_batch10.elf gs_verify_native_extra_batch11.elf gs_verify_native_extra_batch12.elf gs_verify_native_extra_batch13.elf gs_verify_native_extra_batch14.elf gs_verify_native_extra_batch15.elf gs_verify_native_extra_batch16.elf gs_verify_native_extra_batch17.elf gs_verify_native_extra_batch18.elf gs_verify_native_extra_batch19.elf gs_verify_native_extra_batch2.elf gs_verify_native_extra_batch20.elf gs_verify_native_extra_batch21.elf gs_verify_native_extra_batch22.elf gs_verify_native_extra_batch23.elf gs_verify_native_extra_batch24.elf gs_verify_native_extra_batch25.elf gs_verify_native_extra_batch26.elf gs_verify_native_extra_batch27.elf gs_verify_native_extra_batch28.elf gs_verify_native_extra_batch29.elf gs_verify_native_extra_batch3.elf gs_verify_native_extra_batch30.elf gs_verify_native_extra_batch31.elf gs_verify_native_extra_batch32.elf gs_verify_native_extra_batch33.elf gs_verify_native_extra_batch4.elf gs_verify_native_extra_batch5.elf gs_verify_native_extra_batch6.elf gs_verify_native_extra_batch7.elf gs_verify_native_extra_batch8.elf gs_verify_native_extra_batch9.elf gs_verify_native_http1_zl.elf gs_verify_native_json_zl.elf gs_verify_om_gate.elf > SHA256SUMS && chmod 0644 SHA256SUMS && sha256sum -c SHA256SUMS)
 env -i PATH="" "$DIR/gs_verify_all_sha256sums.elf" --dir "$DIR"
 echo "GS_ZERO_LIBC_GENERATORS_BUILD_AND_TEST=PASS"
