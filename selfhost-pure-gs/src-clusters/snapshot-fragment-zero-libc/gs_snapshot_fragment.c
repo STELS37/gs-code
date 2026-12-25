@@ -156,6 +156,26 @@ static int verify_nofollow_file(const char *path) {
     return n >= 0;
 }
 
+/* R3: Repair trial budget validation matching src/evolution-trial.mjs */
+static int validate_trial_budget(unsigned long max_candidates, unsigned long max_sites,
+                                 unsigned long max_iters, unsigned long max_topo) {
+    if (max_candidates < 1 || max_sites < 1 || max_topo < 1) return 0;
+    if (max_iters < 1 || max_iters > 64) return 0;
+    return 1;
+}
+
+/* R3: Exchange peer port validation matching src/evolution-cli.mjs */
+static int validate_port(unsigned long port) {
+    return port <= 65535UL;
+}
+
+/* R3: Contract assessment verdict matching src/assessment.mjs */
+static const char *assessment_status_of(const char *verif_status, unsigned long unresolved) {
+    if (c_streq(verif_status, "failed")) return "failed";
+    if (c_streq(verif_status, "incomplete") || unresolved > 0) return "incomplete";
+    return "passed";
+}
+
 static void out_i64(long v) {
     if (v < 0) {
         out_str("-");
@@ -223,6 +243,23 @@ static int run_selftest(void) {
     CHK(review_policy_decide(600, 1000, 700, &target) == 2 && target == 400);
     CHK(review_policy_decide(1000, 1000, 1, &target) == 2 && target == 0);
     CHK(review_policy_decide(1000, 1000, 0, &target) == 1);
+
+    /* R3: trial-budget (evolution-trial.mjs) */
+    CHK(validate_trial_budget(128, 1, 12, 16384) == 1);
+    CHK(validate_trial_budget(0, 1, 12, 16384) == 0);
+    CHK(validate_trial_budget(128, 1, 65, 16384) == 0);
+    CHK(validate_trial_budget(128, 2, 64, 1) == 1);
+
+    /* R3: check-port (evolution-cli.mjs) */
+    CHK(validate_port(0) == 1);
+    CHK(validate_port(8765) == 1);
+    CHK(validate_port(65535) == 1);
+    CHK(validate_port(65536) == 0);
+
+    /* R3: assessment-status (assessment.mjs) */
+    CHK(c_streq(assessment_status_of("failed", 0), "failed"));
+    CHK(c_streq(assessment_status_of("passed", 1), "incomplete"));
+    CHK(c_streq(assessment_status_of("passed", 0), "passed"));
 
     #undef CHK
 
@@ -303,6 +340,28 @@ long gs_main(long argc, char **argv) {
     if (c_streq(cmd, "verify-file") && argc == 3) {
         if (!verify_nofollow_file(argv[2])) { out_str("REJECTED\n"); return 1; }
         out_str("OK\n");
+        return 0;
+    }
+    if (c_streq(cmd, "trial-budget") && argc == 6) {
+        unsigned long mc, ms, mi, mt;
+        if (!parse_u64_ok(argv[2], &mc) || !parse_u64_ok(argv[3], &ms) ||
+            !parse_u64_ok(argv[4], &mi) || !parse_u64_ok(argv[5], &mt)) return 2;
+        if (!validate_trial_budget(mc, ms, mi, mt)) { out_str("INVALID\n"); return 1; }
+        out_str("OK\n");
+        return 0;
+    }
+    if (c_streq(cmd, "check-port") && argc == 3) {
+        unsigned long port;
+        if (!parse_u64_ok(argv[2], &port)) return 2;
+        if (!validate_port(port)) { out_str("INVALID\n"); return 1; }
+        out_str("OK\n");
+        return 0;
+    }
+    if (c_streq(cmd, "assessment-status") && argc == 4) {
+        unsigned long unres;
+        if (!parse_u64_ok(argv[3], &unres)) return 2;
+        out_str(assessment_status_of(argv[2], unres));
+        out_str("\n");
         return 0;
     }
 

@@ -15,12 +15,15 @@ import {evaluatorIdentity,evaluatorScope} from "./evolution-evaluator-identity.m
 import {verificationTimingSchema,verificationTimingBody,isVerificationTiming,verificationMeasurement,verificationTimer,verificationCostKey,
   evidenceBytes,verificationPortfolio} from "./evolution-economy.mjs";
 import {createEvolutionAnalysis} from "./evolution-analysis.mjs";
-import {createEvolutionRepairLookup} from "./evolution-reuse.mjs";
+import {execFileSync} from "node:child_process";
+import {fileURLToPath} from "node:url";
+import {createEvolutionRepairLookup,proofLead} from "./evolution-reuse.mjs";
+import {certifyNativeRewrite,createNativeRewriteSet} from "./native-rewrite.mjs";
+import {createNativeEditSession} from "./native-edit-session.mjs";
 import {acceptedTransitionAlternatives} from "./evolution-parametric.mjs";
 import {algorithmSchema,acceptedAlgorithmAlternatives,verifyAlgorithmRecipe,restorationSchema,acceptedRestorationTargets,restorationAlternatives,verifyRestorationRecipe,restorationClauseKeys,matchesAcceptedRestoration,restorationCoordinateIndex,restorationSemanticIndex} from "./evolution-algorithm.mjs";
 import {componentRecipeSchema,acceptedComponentAlternatives,verifyComponentRecipe} from "./evolution-component.mjs";
 import {portablePatternRoot} from "./evolution-composition.mjs";
-import {createEvolutionRewriteLookup} from "./evolution-rewrite.mjs";
 import {arithmeticTimingBody,arithmeticTimingContext,prepareArithmeticTiming,benchmarkArithmetic,reusableArithmeticTiming} from "./native-arithmetic-feedback.mjs";
 import {machineTimingBody,machineTimingContextFor,benchmarkMachine,applyMachineTimingFeedback,createMachineEconomyIndex} from "./native-machine-feedback.mjs";
 import {machineFunction} from "./native-machine-domain.mjs";
@@ -28,11 +31,116 @@ import {createArithmeticEconomyIndex,forecastArithmeticTuning,selectOptimization
 import {normalizeArithmeticProfile} from "./native-arithmetic-cost.mjs";
 import {buildCommunityAssessment,selectCommunityAgenda,advanceFields,researchAreas} from "./evolution-agenda.mjs";
 import {observationMeasurement,nativeMeasurementScope,nativeMetricValues,selectKnowledgeQuality} from "./evolution-quality.mjs";
-import {repairStrategies,runRepairTrial} from "./evolution-trial.mjs";
-import {frictionEvent,frictionBody,frictionIdentity,researchDescription,summarizeResearch} from "./evolution-friction.mjs";
+import {frictionEvent,frictionBody,frictionIdentity,researchDescription,summarizeResearch,researchCase} from "./evolution-friction.mjs";
 import {readFileSync,readdirSync} from "node:fs";
 import path from "node:path";
 import {z} from "./zero-dep-schema.mjs";
+
+const evZeroLibcElf=fileURLToPath(new URL("../selfhost-pure-gs/src-clusters/snapshot-fragment-zero-libc/gs_snapshot_fragment.elf",import.meta.url));
+export function createEvolutionRewriteLookup({experiments,summary,read,readProgram,evidenceFor,evaluatorIdentity}){
+  const eligible=[],cache=new Map(),noRules=Object.freeze([]);
+  let position=0,version=-1,selected;
+  function derive(ex){
+    if(cache.has(ex.id))return cache.get(ex.id);
+    const batches=new Map(),before=readProgram(read(ex.baseline,batches)),after=readProgram(read(ex.candidate,batches));
+    const byName=new Map(after.functions.map(fn=>[fn.name,fn])),rules=[];
+    for(const fn of before.functions){
+      const next=byName.get(fn.name);
+      if(!next||fn.semanticHash===next.semanticHash)continue;
+      const rule=certifyNativeRewrite(fn,next);
+      if(rule)rules.push(rule);
+    }
+    const value=rules.length?Object.freeze(rules):noRules;
+    cache.set(ex.id,value);return value;
+  }
+  return Object.freeze({snapshot(revision){
+    if(revision===version)return selected;
+    while(position<experiments.length){
+      const key=experiments[position++],ex=summary(key);
+      if(!ex.goals?.length)eligible.push(key);
+    }
+    const entries=[];let evaluator;
+    for(const key of eligible){
+      const ex=summary(key),lead=proofLead(evidenceFor(key),evaluator??=evaluatorIdentity());
+      if(!lead)continue;
+      for(const rule of derive(ex))entries.push({rule,experiment:key,evidence:lead.evidence});
+    }
+    const next=createNativeRewriteSet(entries);
+    if(next?.identity!==selected?.identity)selected=next;
+    version=revision;return selected;
+  }});
+}
+const trialPositive=z.number().int().min(1).max(Number.MAX_SAFE_INTEGER);
+const evTrialFields={maxCandidates:trialPositive,maxSites:trialPositive,maxIterations:trialPositive.max(64),maxTopologySteps:trialPositive,constructiveSites:trialPositive.optional()};
+const repairBudgetInput=z.strictObject(Object.fromEntries(Object.entries(evTrialFields).map(([k,v])=>[k,v.optional()])));
+const trialFullBudget=z.strictObject(evTrialFields);
+const repairStrategies=z.array(repairBudgetInput).min(1);
+function normalizeRepairBudget(input={}){
+  const b=repairBudgetInput.parse(input),maxCandidates=b.maxCandidates??128;
+  const out=trialFullBudget.parse({maxCandidates,maxSites:b.maxSites??1,maxIterations:b.maxIterations??12,
+    maxTopologySteps:b.maxTopologySteps??maxCandidates*128,
+    ...(b.constructiveSites===undefined?{}:{constructiveSites:b.constructiveSites})});
+  if(execFileSync(evZeroLibcElf,["trial-budget",String(out.maxCandidates),String(out.maxSites),String(out.maxIterations),String(out.maxTopologySteps)],{encoding:"utf8",env:{PATH:""}}).trim()!=="OK")
+    throw new Error("Invalid repair budget");
+  return out;
+}
+const trialDoubled=n=>Math.min(Number.MAX_SAFE_INTEGER,n*2);
+function trialBudgets(signal,requested){
+  if(!signal)return [...new Map((requested??[{}, {maxSites:2}]).map(normalizeRepairBudget).map(b=>[hashObject(b),b])).values()];
+  if(signal.stage!=="repair")throw new Error("A repair trial requires a repair-stage signal");
+  const f=signal.facts;
+  if(["candidateBudget","siteBudget","iterationBudget","topologyBudget"].some(k=>f[k]===undefined))
+    throw new Error("Signal does not contain a complete repair budget");
+  const first=normalizeRepairBudget({maxCandidates:f.candidateBudget,maxSites:f.siteBudget,
+    maxIterations:f.iterationBudget,maxTopologySteps:f.topologyBudget,
+    ...(f.constructiveSiteBudget===undefined?{}:{constructiveSites:f.constructiveSiteBudget})});
+  let alternative={...first};
+  if(signal.code==="topology-budget")alternative.maxTopologySteps=Math.max(trialDoubled(first.maxTopologySteps),Math.min(Number.MAX_SAFE_INTEGER,first.maxCandidates*128));
+  else if(signal.code==="candidate-budget")alternative.maxCandidates=trialDoubled(first.maxCandidates);
+  else if(signal.code==="repair-space-miss"||signal.code==="occurrence-deferred"||signal.code==="goal-body-deferred")
+    alternative.maxSites=Math.min(Number.MAX_SAFE_INTEGER,first.maxSites+1);
+  else{alternative.maxSites=Math.max(first.maxSites,2);alternative.maxIterations=Math.min(64,first.maxIterations*2);}
+  if(alternative.constructiveSites!==undefined)alternative.constructiveSites=Math.max(alternative.constructiveSites,alternative.maxSites);
+  return [...new Map([first,...(requested??[alternative]).map(normalizeRepairBudget)].map(b=>[hashObject(b),b])).values()];
+}
+const trialMetricKeys=["solved","candidates","verified","screened","nativeChecks","externalChecks","topologySteps","samples"];
+const trialSummarize=r=>({status:r.status,candidates:r.candidatesTried,verified:r.verified,screened:r.screened,
+  nativeChecks:r.nativeChecked,externalChecks:r.externalChecked,topologySteps:r.joint?.topologySteps??0,samples:r.sampleCount});
+async function runRepairTrial({store,program,task,proposal,signal,strategies,evaluator}){
+  if(signal&&researchCase({baseline:program.semanticHash,goals:task})!==signal.body.caseHash)
+    throw new Error("Repair signal does not match the canonical baseline and task");
+  const budgets=trialBudgets(signal?.body,strategies);
+  const wire=program.schema===nativeGraphSchema?exportNativeProgramGraph(program):program;
+  const anchor=await store.contribute({proposal,baseline:wire,candidate:wire,goals:task.goals});
+  const definition={schema:"gs-code/repair-trial-v1",experiment:anchor.experiment,strategies:budgets,solver:"native"};
+  const trial=hashObject([definition,evaluator]),context="GS native repair trial "+trial+" evaluator "+evaluator,
+    reproduction=JSON.stringify(canonical(definition)),runs=[];
+  for(const budget of budgets){
+    const session=await createNativeEditSession({program,solver:"native",proofSpace:false});
+    try{
+      const result=await session.repair({expectedRevision:0,goals:task.goals,...budget,limit:0});
+      const report=trialSummarize(result);
+      let contribution=anchor;
+      if(result.status==="solution"){
+        const {program:candidate}=await session.export({expectedRevision:0,id:result.preview.id,format:"ir"});
+        contribution=await store.contribute({proposal:anchor.proposal,baseline:wire,candidate,goals:task.goals});
+      }
+      const solved=Number(["solution","already-achieved"].includes(result.status)&&contribution.status==="positive");
+      runs.push({budget,...report,solved,experiment:contribution.experiment,evidence:contribution.evidence,semanticVerdict:contribution.status});
+    }finally{await session.close();}
+  }
+  const first=runs[0];
+  for(const run of runs){
+    const outcome=run.solved?"positive":run.status==="conflicting-goals"||["solution","already-achieved"].includes(run.status)&&run.semanticVerdict==="negative"?"negative":"inconclusive";
+    const observation=store.observe({proposal:anchor.proposal,experiment:run.experiment,contributor:"gs-code/native-repair-trial",outcome,context,reproduction,
+      metrics:trialMetricKeys.map(k=>({name:"repair-"+k,unit:k==="solved"?"boolean":"count",baseline:first[k],candidate:run[k]})),
+      notes:JSON.stringify(canonical({budget:run.budget,status:run.status,semanticVerdict:run.semanticVerdict}))});
+    run.observation=observation.record.id;
+  }
+  return {schema:"gs-code/repair-trial-result-v1",trial,proposal:anchor.proposal,experiment:anchor.experiment,evaluator,
+    ...(signal?{signal:signal.id,sourceEvaluator:signal.body.evaluator}:{}),definition,runs,
+    scope:"Actual fresh native-only repair sessions on one typed task. Budgets are different search configurations, not new repair algorithms. Candidate proof is independent; work counters are locally measured observations. Portable peers can rerun the definition."};
+}
 
 export const recordSchema="gs-code/evolution-record-v1",bundleSchema="gs-code/evolution-bundle-v1";
 const identity=hashObject(["gs-code/evolution-journal-v1"]);

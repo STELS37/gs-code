@@ -30,8 +30,74 @@ try {
     console.log(JSON.stringify(ecosystemGuide({topic:input??"all"}),null,2));process.exit(0);
   }
   if(command==="evolution"){
-    const {runEvolutionCli,evolutionUsage}=await import("./evolution-cli.mjs");
+    const {mkdtempSync,rmSync}=await import("node:fs");
+    const {tmpdir}=await import("node:os");
+    const pathMod=await import("node:path");
+    const {execFileSync}=await import("node:child_process");
+    const {fileURLToPath}=await import("node:url");
+    const {openEvolutionStore,readEvolutionCatalog,writeEvolutionCatalog}=await import("./evolution.mjs");
+    const {createEvolutionPeerServer}=await import("./evolution-exchange.mjs");
+    const evolutionUsage="evolution <store> contribute <request.json> | trial <request.json> | propose <request.json> | experiment <request.json> | verify <experiment-id> [--fresh] | observe <request.json> | intent <request.json> | review <request.json> | retain [--apply] | context <request.json> | find [query.json] | research [query.json] | agenda [query.json] | quality [query.json] | advance [query.json] | related <request.json> | compare <request.json> | get <id> | export <proposal-id> | import <bundle.json> [--recall <record-id> ...] | catalog-import <directory> | catalog-export <record-id> <directory> | knowledge-publish <directory> | catalog-check <directory> | sync <peer-directory-or-url> [--knowledge] [--mirror directory] | peer-serve <catalog-directory> [port] [host]";
     if(input==="--help"||!input){console.log(evolutionUsage);process.exit(0);}
+    const sfElf=fileURLToPath(new URL("../selfhost-pure-gs/src-clusters/snapshot-fragment-zero-libc/gs_snapshot_fragment.elf",import.meta.url));
+    const runEvolutionCli=async(directory,evArgs)=>{
+      const [evCmd,...rest]=evArgs;
+      const evJson=file=>JSON.parse(readFileSync(file,"utf8"));
+      if(evCmd==="catalog-check"&&rest.length===1){
+        const temporary=mkdtempSync(pathMod.default.join(tmpdir(),"gs-evolution-check-"));
+        try{return await openEvolutionStore(temporary).importBundle(readEvolutionCatalog(rest[0]));}
+        finally{rmSync(temporary,{recursive:true,force:true});}
+      }
+      if(evCmd==="peer-serve"&&rest.length>=1&&rest.length<=3){
+        const port=Number(rest[1]??8765),host=rest[2]??"127.0.0.1";
+        if(!Number.isInteger(port)||execFileSync(sfElf,["check-port",String(port)],{encoding:"utf8",env:{PATH:""}}).trim()!=="OK")
+          throw new Error("Invalid GS exchange port");
+        const server=createEvolutionPeerServer(rest[0]);
+        await new Promise((resolve,reject)=>{server.once("error",reject);server.listen(port,host,()=>{server.off("error",reject);resolve();});});
+        console.log(JSON.stringify({schema:"gs-code/evolution-peer-v1",listening:server.address()}));
+        await new Promise((resolve,reject)=>{server.once("close",resolve);server.once("error",reject);});
+        return {status:"closed"};
+      }
+      if(evCmd==="sync"&&rest.length){
+        const [peer,...options]=rest,request={peer};
+        for(let i=0;i<options.length;i++){
+          if(options[i]==="--knowledge"&&request.scope===undefined)request.scope="knowledge";
+          else if(options[i]==="--mirror"&&request.mirror===undefined&&options[i+1]&&!options[i+1].startsWith("--"))request.mirror=options[++i];
+          else throw new Error(evolutionUsage);
+        }
+        return openEvolutionStore(directory).sync(request);
+      }
+      const valid=evCmd==="import"&&rest.length>=3&&rest[1]==="--recall"||evCmd==="retain"&&(rest.length===0||rest.length===1&&rest[0]==="--apply")||(["contribute","trial","propose","experiment","observe","intent","review","context","related","compare","get","export","import","catalog-import","knowledge-publish"].includes(evCmd)&&rest.length===1)||
+        ["find","research","agenda","quality","advance"].includes(evCmd)&&rest.length<=1||evCmd==="verify"&&(rest.length===1||rest.length===2&&rest[1]==="--fresh")||
+        evCmd==="catalog-export"&&rest.length===2;
+      if(!valid)throw new Error(evolutionUsage);
+      const store=openEvolutionStore(directory);
+      switch(evCmd){
+        case "contribute":return store.contribute(evJson(rest[0]));
+        case "trial":return store.trial(evJson(rest[0]));
+        case "propose":return store.propose(evJson(rest[0]));
+        case "experiment":return store.experiment(evJson(rest[0]));
+        case "observe":return store.observe(evJson(rest[0]));
+        case "intent":return store.recordIntent(evJson(rest[0]));
+        case "review":return store.reviewKnowledge(evJson(rest[0]));
+        case "retain":return store.retainKnowledge({apply:rest[0]==="--apply"});
+        case "context":return store.intentContext(evJson(rest[0]));
+        case "verify":return store.verify(rest[0],{fresh:rest[1]==="--fresh"});
+        case "find":return store.find(rest.length?evJson(rest[0]):{});
+        case "research":return store.research(rest.length?evJson(rest[0]):{});
+        case "agenda":return store.agenda(rest.length?evJson(rest[0]):{});
+        case "quality":return store.quality(rest.length?evJson(rest[0]):{});
+        case "advance":return store.advance(rest.length?evJson(rest[0]):{});
+        case "related":return store.related(evJson(rest[0]));
+        case "compare":return store.compare(evJson(rest[0]));
+        case "get":return store.get(rest[0]);
+        case "export":return store.exportBundle(rest[0]);
+        case "import":return store.importBundle(evJson(rest[0]),{recall:rest.slice(2)});
+        case "catalog-import":return store.importBundle(readEvolutionCatalog(rest[0]));
+        case "catalog-export":return writeEvolutionCatalog(rest[1],store.exportBundle(rest[0]));
+        case "knowledge-publish":return store.publishKnowledge({directory:rest[0]});
+      }
+    };
     console.log(JSON.stringify(await runEvolutionCli(input,args),null,2));process.exit(0);
   }
   if(command==="providers"&&!input){const {engine}=await import("./graph.mjs");console.log(JSON.stringify(engine.listProviders(),null,2));process.exit(0);}
@@ -1021,7 +1087,7 @@ try {
     const plan=compileContract(json(input));
     result=command==="plan"?plan:contractRequest(plan);
   } else if(command==="assess-contract"&&(args.length===5||args.length===6)) {
-    const {assessContractChange}=await import("./assessment.mjs");
+    const {assessContractChange}=await import("./contracts.mjs");
     result=assessContractChange(json(input),...args.map(json));
     if(result.status!=="passed") process.exitCode=3;
   } else if(command==="verify-contract"&&args.length===4) {

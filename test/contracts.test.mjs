@@ -4,10 +4,9 @@ import {cpSync,mkdtempSync,readFileSync,writeFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
-import {compileContract,contractRequest,contractReceipt,verifyContract} from "../src/contracts.mjs";
+import {compileContract,contractRequest,contractReceipt,verifyContract,assessContractChange,resolveBindings} from "../src/contracts.mjs";
 import {observeContractWallet} from "../examples/contracts/observe.mjs";
 import {compare} from "../src/change.mjs";
-import {assessContractChange,resolveBindings} from "../src/assessment.mjs";
 
 const examples=fileURLToPath(new URL("../examples/",import.meta.url));
 const wallet=JSON.parse(readFileSync(path.join(examples,"contracts/wallet.json"),"utf8"));

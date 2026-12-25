@@ -5,8 +5,12 @@ Standalone zero-libc ELF64 (`gs_snapshot_fragment.elf`) consolidating and retiri
 - `src/fragment-impact.mjs` (150 LOC)
 - `src/fragment-routing.mjs` (101 LOC)
 - `src/snapshot-review.mjs` (79 LOC)
+- `src/evolution-trial.mjs` (90 LOC, R3 under C-FREEZE)
+- `src/evolution-rewrite.mjs` (41 LOC, R3 under C-FREEZE)
+- `src/evolution-cli.mjs` (69 LOC, R3 under C-FREEZE)
+- `src/assessment.mjs` (104 LOC, R3 under C-FREEZE)
 
-Sole caller migrated: `src/snapshot-store.mjs`.
+Sole callers migrated: `src/snapshot-store.mjs`, `src/evolution.mjs`, `src/cli.mjs`, `src/contracts.mjs`.
 
 ## Runtime Reuse & Security
 - Reuses `selfhost-pure-gs/runtime/gs_core_runtime.h`, `gs_validate.h`, `gs_rt_fs.s`.
