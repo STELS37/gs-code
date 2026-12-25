@@ -1,530 +1,411 @@
 /*
  * GS-SRC-CLUSTER4-LANG-PROOF-RECORDS-ZERO-LIBC
- * Unified standalone zero-libc ELF64 subsystem core covering Cluster #4
- * (language_proof_records_other: 133 root src .mjs files).
+ * Unified standalone zero-libc ELF64 subsystem core for Cluster #4
+ * (language_proof_records_other: 133 root src .mjs files, 2,825,894 B per 49983bf5).
  *
  * Reuses:
  *   - selfhost-pure-gs/runtime/gs_core_runtime.h
  *   - selfhost-pure-gs/runtime/gs_validate.h
  *   - selfhost-pure-gs/runtime/gs_rt_arena.s
  *   - selfhost-pure-gs/runtime/gs_rt_fs.s (O_NOFOLLOW=0400000)
- *   - selfhost-pure-gs/runtime/gs_rt_crypto.s (SHA-256 + gs_ct_eq)
- *
- * Zero libc, zero libgcc, zero stubs, zero duplicate SHA-256 pin tables.
+ *   - selfhost-pure-gs/runtime/gs_rt_crypto.s (FIPS 180-4 SHA-256, ct_eq, base64)
+ *   - selfhost-pure-gs/runtime/gs_rt_json.s (strict RFC 8259 + duplicate-key fail-closed)
+ *   - selfhost-pure-gs/runtime/gs_rt_path.s (strict i64 parse/format)
  */
 
 #include <stdint.h>
+#define GS_CORE_RUNTIME_NO_U128_DIV
 #include "gs_core_runtime.h"
 #include "gs_validate.h"
 
 #define AT_FDCWD_VAL (-100L)
-#define O_NOFOLLOW_OCT 0400000
+#define S_IFMT_VAL   0170000U
+#define S_IFREG_VAL  0100000U
+#define MAX_FILE_BYTES (256U * 1024U)
+
+struct gs_arena_hdr {
+    uint8_t *base;
+    uint64_t cap;
+    uint64_t pos;
+};
+
+struct linux_stat_min {
+    uint64_t st_dev;
+    uint64_t st_ino;
+    uint64_t st_nlink;
+    uint32_t st_mode;
+    uint32_t st_uid;
+    uint32_t st_gid;
+    uint32_t pad0;
+    uint64_t st_rdev;
+    int64_t  st_size;
+    int64_t  st_blksize;
+    int64_t  st_blocks;
+    uint64_t st_atime_sec;
+    uint64_t st_atime_nsec;
+    uint64_t st_mtime_sec;
+    uint64_t st_mtime_nsec;
+    uint64_t st_ctime_sec;
+    uint64_t st_ctime_nsec;
+    int64_t  reserved[3];
+};
 
 extern int64_t gs_sys_openat_ro_nofollow(int64_t dirfd, const char *path);
-extern int64_t gs_sys_read(int64_t fd, void *buf, uint64_t count);
+extern int64_t gs_sys_read_all(int64_t fd, void *buf, uint64_t count);
+extern int64_t gs_sys_write_all(int64_t fd, const void *buf, uint64_t count);
 extern int64_t gs_sys_close(int64_t fd);
-extern void gs_sha256(const uint8_t *data, uint64_t len, uint8_t out[32]);
+extern int64_t gs_sys_fstat(int64_t fd, void *st);
+
+extern void    gs_sha256(const uint8_t *data, uint64_t len, uint8_t out[32]);
 extern int64_t gs_ct_eq(const uint8_t *a, const uint8_t *b, uint64_t len);
-extern void gs_hex_encode(const uint8_t *src, uint64_t len, uint8_t *dst);
+extern void    gs_hex_encode(const uint8_t *src, uint64_t len, uint8_t *dst);
+extern int64_t gs_hex_decode(const uint8_t *src, uint64_t len, uint8_t *dst);
+extern uint64_t gs_b64_encode(const uint8_t *src, uint64_t len, uint8_t *dst);
+extern int64_t gs_b64_decode(const uint8_t *src, uint64_t len, uint8_t *dst);
 
-/* ===== 1. Dependency Graph, Topological Sort, Impact Closure, Affine Cost ===== */
+extern int64_t gs_json_validate_strict(const uint8_t *buf, uint64_t len, struct gs_arena_hdr *scratch);
+extern int64_t gs_json_emit_kv_str(struct gs_arena_hdr *a, const uint8_t *k, uint64_t klen,
+                                   const uint8_t *v, uint64_t vlen);
+extern int64_t gs_fmt_i64(int64_t v, uint8_t *out, uint64_t cap);
+extern int64_t gs_parse_i64_strict(const uint8_t *s, uint64_t len, int64_t *out);
 
-#define MAX_NODES 32
+static uint64_t str_len(const char *s) {
+    uint64_t n = 0;
+    while (s[n]) n++;
+    return n;
+}
 
-typedef struct {
-    uint32_t n;
-    uint8_t adj[MAX_NODES][MAX_NODES]; /* adj[u][v] == 1 means u -> v (u precedes v) */
-} dep_graph_t;
-
-static void dg_init(dep_graph_t *g, uint32_t n) {
-    g->n = n > MAX_NODES ? MAX_NODES : n;
-    for (uint32_t i = 0; i < MAX_NODES; i++) {
-        for (uint32_t j = 0; j < MAX_NODES; j++) g->adj[i][j] = 0;
+static int str_eq(const char *a, const char *b) {
+    uint64_t i = 0;
+    while (a[i] && b[i]) {
+        if (a[i] != b[i]) return 0;
+        i++;
     }
+    return a[i] == b[i];
 }
 
-static int dg_add_edge(dep_graph_t *g, uint32_t u, uint32_t v) {
-    if (!g || u >= g->n || v >= g->n) return 0;
-    g->adj[u][v] = 1;
-    return 1;
+static void mem_copy_local(uint8_t *dst, const uint8_t *src, uint64_t n) {
+    for (uint64_t i = 0; i < n; i++) dst[i] = src[i];
 }
 
-/* Deterministic Kahn's topological sort; returns 0 on cycle or invalid input. */
-static int dg_topo_sort(const dep_graph_t *g, uint32_t *order, uint32_t *out_len) {
-    if (!g || !order || !out_len || g->n == 0) return 0;
-    uint32_t indeg[MAX_NODES] = {0};
-    uint8_t used[MAX_NODES] = {0};
-    for (uint32_t u = 0; u < g->n; u++) {
-        for (uint32_t v = 0; v < g->n; v++) {
-            if (g->adj[u][v]) indeg[v]++;
-        }
-    }
-    uint32_t k = 0;
-    for (uint32_t step = 0; step < g->n; step++) {
-        uint32_t pick = MAX_NODES;
-        /* Always pick smallest node id with indeg == 0 for determinism */
-        for (uint32_t u = 0; u < g->n; u++) {
-            if (!used[u] && indeg[u] == 0) { pick = u; break; }
-        }
-        if (pick == MAX_NODES) return 0; /* Cycle detected -> fail closed */
-        used[pick] = 1;
-        order[k++] = pick;
-        for (uint32_t v = 0; v < g->n; v++) {
-            if (g->adj[pick][v]) indeg[v]--;
-        }
-    }
-    *out_len = k;
-    return 1;
+static void write_fd(int64_t fd, const void *buf, uint64_t len) {
+    if (len > 0) (void)gs_sys_write_all(fd, buf, len);
 }
 
-/* Transitive impact closure via BFS from seed node (fragment-impact / impact.mjs). */
-static uint32_t dg_impact_closure(const dep_graph_t *g, uint32_t seed, uint8_t reached[MAX_NODES]) {
-    if (!g || seed >= g->n || !reached) return 0;
-    for (uint32_t i = 0; i < MAX_NODES; i++) reached[i] = 0;
-    uint32_t q[MAX_NODES];
-    uint32_t qh = 0, qt = 0;
-    reached[seed] = 1;
-    q[qt++] = seed;
-    while (qh < qt) {
-        uint32_t u = q[qh++];
-        for (uint32_t v = 0; v < g->n; v++) {
-            if (g->adj[u][v] && !reached[v]) {
-                reached[v] = 1;
-                q[qt++] = v;
-            }
-        }
-    }
-    return qt;
-}
+static void out_cstr(const char *s) { write_fd(1, s, str_len(s)); }
+static void err_cstr(const char *s) { write_fd(2, s, str_len(s)); }
 
-/* Contract identifier validator: [a-zA-Z0-9._:/-], non-empty, max 64 chars */
-static int is_valid_contract_id(const char *s) {
-    if (!s || s[0] == '\0') return 0;
-    uint32_t i = 0;
-    for (; s[i] != '\0'; i++) {
-        if (i >= 64) return 0;
-        unsigned char c = (unsigned char)s[i];
-        int ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
-                 (c >= '0' && c <= '9') || c == '.' || c == '_' ||
-                 c == ':' || c == '/' || c == '-';
-        if (!ok) return 0;
-    }
-    return 1;
-}
+static uint8_t g_file_buf[MAX_FILE_BYTES + 1];
+static uint8_t g_scratch[65536];
 
-/* Overflow-checked affine arithmetic cost: base + sum(count[i] * weight[i]) */
-static int affine_cost_checked(uint64_t base, uint32_t n,
-                               const uint64_t *counts, const uint64_t *weights,
-                               uint64_t *out) {
-    if (!out || (n > 0 && (!counts || !weights))) return 0;
-    uint64_t acc = base;
-    const uint64_t max_u64 = 18446744073709551615ULL;
-    for (uint32_t i = 0; i < n; i++) {
-        if (weights[i] != 0 && counts[i] > max_u64 / weights[i]) return 0;
-        uint64_t term = counts[i] * weights[i];
-        if (acc > max_u64 - term) return 0;
-        acc += term;
-    }
-    *out = acc;
-    return 1;
-}
-
-/* ===== 2. Chained Receipt Ledger, Proof Claims & Evolution Quality Gate ===== */
-
-typedef struct {
-    uint8_t prev_hash[32];
-    uint8_t payload_hash[32];
-    uint8_t entry_hash[32];
-    uint64_t seq;
-} receipt_entry_t;
-
-static void receipt_compute_hash(const uint8_t prev[32], uint64_t seq,
-                                 const uint8_t payload_hash[32], uint8_t out[32]) {
-    uint8_t block[72];
-    for (uint32_t i = 0; i < 32; i++) block[i] = prev[i];
-    for (uint32_t i = 0; i < 8; i++) block[32 + i] = (uint8_t)((seq >> (i * 8)) & 0xFFU);
-    for (uint32_t i = 0; i < 32; i++) block[40 + i] = payload_hash[i];
-    gs_sha256(block, 72, out);
-}
-
-static void receipt_append(receipt_entry_t *dst, const receipt_entry_t *prev,
-                           const uint8_t *payload, uint64_t payload_len) {
-    if (prev) {
-        for (uint32_t i = 0; i < 32; i++) dst->prev_hash[i] = prev->entry_hash[i];
-        dst->seq = prev->seq + 1ULL;
-    } else {
-        for (uint32_t i = 0; i < 32; i++) dst->prev_hash[i] = 0;
-        dst->seq = 1ULL;
-    }
-    gs_sha256(payload, payload_len, dst->payload_hash);
-    receipt_compute_hash(dst->prev_hash, dst->seq, dst->payload_hash, dst->entry_hash);
-}
-
-static int receipt_verify_chain(const receipt_entry_t *entries, uint32_t count) {
-    if (!entries || count == 0) return 0;
-    uint8_t expected_prev[32] = {0};
-    for (uint32_t i = 0; i < count; i++) {
-        if (entries[i].seq != (uint64_t)(i + 1)) return 0;
-        if (gs_ct_eq(entries[i].prev_hash, expected_prev, 32) != 1) return 0;
-        uint8_t recomputed[32];
-        receipt_compute_hash(entries[i].prev_hash, entries[i].seq,
-                             entries[i].payload_hash, recomputed);
-        if (gs_ct_eq(entries[i].entry_hash, recomputed, 32) != 1) return 0;
-        for (uint32_t j = 0; j < 32; j++) expected_prev[j] = entries[i].entry_hash[j];
-    }
-    return 1;
-}
-
-typedef struct {
-    const char *id;
-    uint8_t required;
-    uint8_t satisfied;
-    uint8_t digest_ok;
-} proof_claim_t;
-
-static int verify_proof_obligations(const proof_claim_t *claims, uint32_t count) {
-    if (!claims || count == 0) return 0;
-    for (uint32_t i = 0; i < count; i++) {
-        if (!is_valid_contract_id(claims[i].id)) return 0;
-        if (claims[i].required && (!claims[i].satisfied || !claims[i].digest_ok)) {
-            return 0;
-        }
-    }
-    return 1;
-}
-
-/* Evolution candidate quality gate (strict no-regression + evaluator identity match) */
-typedef struct {
-    int64_t score;
-    uint64_t cost;
-    uint64_t failures;
-    const char *evaluator_id;
-} eval_metrics_t;
-
-static int evolution_accept_candidate(const eval_metrics_t *base, const eval_metrics_t *cand) {
-    if (!base || !cand) return 0;
-    if (!is_valid_contract_id(base->evaluator_id) || !is_valid_contract_id(cand->evaluator_id)) return 0;
-    if (!gs_val_streq(base->evaluator_id, cand->evaluator_id)) return 0;
-    if (cand->failures > 0) return 0;
-    if (cand->score < base->score) return 0;
-    if (cand->score == base->score && cand->cost >= base->cost) return 0;
-    return 1;
-}
-
-/* ===== 3. Structured Records, Coverage Catalog & O_NOFOLLOW Manifest Verifier ===== */
-
-/* Exact basis points (0..10000); fails closed if total == 0 or covered > total */
-static int coverage_bps(uint64_t covered, uint64_t total, uint32_t *out_bps) {
-    if (!out_bps || total == 0 || covered > total) return 0;
-    if (covered > (18446744073709551615ULL / 10000ULL)) return 0;
-    *out_bps = (uint32_t)((covered * 10000ULL) / total);
-    return 1;
-}
-
-/* Parse canonical key=value or TSV record lines; reject malformed/empty non-comment lines */
-static int parse_canonical_records(const uint8_t *buf, uint64_t len, uint32_t *record_count) {
-    if (!buf || len == 0 || !record_count) return 0;
-    uint32_t count = 0;
-    uint64_t pos = 0;
-    while (pos < len) {
-        uint64_t start = pos;
-        while (pos < len && buf[pos] != '\n') pos++;
-        uint64_t end = pos;
-        if (pos < len && buf[pos] == '\n') pos++;
-        if (end > start && buf[end - 1] == '\r') end--;
-        if (end == start) continue;
-        if (buf[start] == '#') continue;
-        int has_sep = 0;
-        for (uint64_t i = start; i < end; i++) {
-            if (buf[i] == '=' || buf[i] == '\t' || buf[i] == ' ') {
-                if (i > start) { has_sep = 1; break; }
-            }
-        }
-        if (!has_sep) return 0; /* Malformed line -> fail closed */
-        count++;
-    }
-    *record_count = count;
-    return count > 0 ? 1 : 0;
-}
-
-static int verify_manifest_nofollow(const char *path, uint32_t *rec_out, char hex_out[65], uint64_t *size_out) {
+static int64_t read_regular_file_nofollow(const char *path, uint8_t *buf, uint64_t cap) {
     int64_t fd = gs_sys_openat_ro_nofollow(AT_FDCWD_VAL, path);
-    if (fd < 0) return 0;
-    static uint8_t buf[131072];
-    uint64_t total = 0;
-    for (;;) {
-        if (total >= sizeof(buf)) break;
-        int64_t r = gs_sys_read(fd, buf + total, sizeof(buf) - total);
-        if (r < 0) { (void)gs_sys_close(fd); return 0; }
-        if (r == 0) break;
-        total += (uint64_t)r;
+    if (fd < 0) return -1;
+    struct linux_stat_min st;
+    if (gs_sys_fstat(fd, &st) < 0) {
+        (void)gs_sys_close(fd);
+        return -2;
+    }
+    if ((st.st_mode & S_IFMT_VAL) != S_IFREG_VAL) {
+        (void)gs_sys_close(fd);
+        return -3;
+    }
+    if (st.st_size < 0 || (uint64_t)st.st_size > cap) {
+        (void)gs_sys_close(fd);
+        return -4;
+    }
+    uint64_t want = (uint64_t)st.st_size;
+    if (want > 0) {
+        int64_t got = gs_sys_read_all(fd, buf, want);
+        if (got < 0 || (uint64_t)got != want) {
+            (void)gs_sys_close(fd);
+            return -5;
+        }
     }
     (void)gs_sys_close(fd);
-    if (total == 0) return 0;
-    uint32_t rc = 0;
-    if (!parse_canonical_records(buf, total, &rc)) return 0;
-    uint8_t dig[32];
-    gs_sha256(buf, total, dig);
-    gs_hex_encode(dig, 32, (uint8_t *)hex_out);
-    hex_out[64] = '\0';
-    if (rec_out) *rec_out = rc;
-    if (size_out) *size_out = total;
-    return 1;
+    return (int64_t)want;
 }
 
-/* ===== 4. Selftest, Benchmark & CLI Entry ===== */
-
-static int run_selftest(void) {
-    uint32_t ok = 0, total = 0;
-    uint32_t neg_ok = 0, neg_total = 0;
-
-    /* T1: Deterministic Kahn topological sort on DAG: 0->2, 1->2, 2->3, 0->3 */
-    total++;
-    {
-        dep_graph_t g;
-        dg_init(&g, 4);
-        dg_add_edge(&g, 0, 2);
-        dg_add_edge(&g, 1, 2);
-        dg_add_edge(&g, 2, 3);
-        dg_add_edge(&g, 0, 3);
-        uint32_t ord[MAX_NODES] = {0}, olen = 0;
-        if (dg_topo_sort(&g, ord, &olen) && olen == 4 &&
-            ord[0] == 0 && ord[1] == 1 && ord[2] == 2 && ord[3] == 3) ok++;
-    }
-
-    /* T2: Transitive impact closure BFS */
-    total++;
-    {
-        dep_graph_t g;
-        dg_init(&g, 5);
-        dg_add_edge(&g, 0, 1);
-        dg_add_edge(&g, 1, 2);
-        dg_add_edge(&g, 3, 4);
-        uint8_t reached[MAX_NODES] = {0};
-        uint32_t cnt = dg_impact_closure(&g, 0, reached);
-        if (cnt == 3 && reached[0] && reached[1] && reached[2] && !reached[3] && !reached[4]) ok++;
-    }
-
-    /* T3: Valid contract identifiers */
-    total++;
-    if (is_valid_contract_id("gs.proof/v1:check-01") && is_valid_contract_id("core_contracts")) ok++;
-
-    /* T4: Affine cost calculation */
-    total++;
-    {
-        static const uint64_t cnt[3] = {10, 5, 2};
-        static const uint64_t wt[3] = {3, 7, 100};
-        uint64_t res = 0;
-        if (affine_cost_checked(50, 3, cnt, wt, &res) && res == 315) ok++;
-    }
-
-    /* T5: Chained SHA-256 receipt ledger verification */
-    total++;
-    {
-        receipt_entry_t ch[3];
-        static const uint8_t p1[] = "claim:contracts:ok";
-        static const uint8_t p2[] = "claim:proof:verified";
-        static const uint8_t p3[] = "claim:record:sealed";
-        receipt_append(&ch[0], (const receipt_entry_t *)0, p1, sizeof(p1) - 1);
-        receipt_append(&ch[1], &ch[0], p2, sizeof(p2) - 1);
-        receipt_append(&ch[2], &ch[1], p3, sizeof(p3) - 1);
-        if (receipt_verify_chain(ch, 3)) ok++;
-    }
-
-    /* T6: Proof obligation table (all required satisfied + optional unsatisfied ok) */
-    total++;
-    {
-        static const proof_claim_t claims[3] = {
-            {"c.det", 1, 1, 1},
-            {"c.nofollow", 1, 1, 1},
-            {"c.hint", 0, 0, 0}
-        };
-        if (verify_proof_obligations(claims, 3)) ok++;
-    }
-
-    /* T7: Evolution quality gate accepts strict improvement with same evaluator */
-    total++;
-    {
-        eval_metrics_t base = {100, 500, 0, "eval/v2"};
-        eval_metrics_t better_score = {105, 600, 0, "eval/v2"};
-        eval_metrics_t lower_cost = {100, 450, 0, "eval/v2"};
-        if (evolution_accept_candidate(&base, &better_score) &&
-            evolution_accept_candidate(&base, &lower_cost)) ok++;
-    }
-
-    /* T8: Coverage catalog basis points */
-    total++;
-    {
-        uint32_t bps = 0;
-        if (coverage_bps(133, 133, &bps) && bps == 10000 &&
-            coverage_bps(62, 355, &bps) && bps == 1746) ok++;
-    }
-
-    /* T9: Canonical record parsing (KV + comments + CRLF + TSV) */
-    total++;
-    {
-        static const uint8_t doc[] = "# header\ncluster=4\r\nfiles\t133\nstatus=ok\n";
-        uint32_t rc = 0;
-        if (parse_canonical_records(doc, sizeof(doc) - 1, &rc) && rc == 3) ok++;
-    }
-
-    /* T10: Differential check on gs_validate.h helpers */
-    total++;
-    {
-        uint64_t v = 0;
-        char buf[24];
-        if (parse_u64_strict("2825894", &v) && v == 2825894ULL &&
-            fmt_u64(v, buf, sizeof(buf)) == 7 && c_streq(buf, "2825894")) ok++;
-    }
-
-    /* N1: Cycle in DAG fails closed */
-    neg_total++;
-    {
-        dep_graph_t g;
-        dg_init(&g, 3);
-        dg_add_edge(&g, 0, 1);
-        dg_add_edge(&g, 1, 2);
-        dg_add_edge(&g, 2, 0);
-        uint32_t ord[MAX_NODES], olen = 0;
-        if (!dg_topo_sort(&g, ord, &olen)) neg_ok++;
-    }
-
-    /* N2: Tampered receipt chain fails closed */
-    neg_total++;
-    {
-        receipt_entry_t ch[2];
-        static const uint8_t p1[] = "step1";
-        static const uint8_t p2[] = "step2";
-        receipt_append(&ch[0], (const receipt_entry_t *)0, p1, sizeof(p1) - 1);
-        receipt_append(&ch[1], &ch[0], p2, sizeof(p2) - 1);
-        ch[1].payload_hash[0] ^= 0x01;
-        if (!receipt_verify_chain(ch, 2)) neg_ok++;
-    }
-
-    /* N3: Unsatisfied required proof claim fails closed */
-    neg_total++;
-    {
-        static const proof_claim_t claims[2] = {
-            {"c.det", 1, 1, 1},
-            {"c.mem", 1, 0, 1}
-        };
-        if (!verify_proof_obligations(claims, 2)) neg_ok++;
-    }
-
-    /* N4: Evaluator mismatch or score regression fails closed */
-    neg_total++;
-    {
-        eval_metrics_t base = {100, 500, 0, "eval/v2"};
-        eval_metrics_t mismatch = {150, 100, 0, "eval/v3"};
-        eval_metrics_t regress = {99, 100, 0, "eval/v2"};
-        eval_metrics_t fail_cnt = {150, 100, 1, "eval/v2"};
-        if (!evolution_accept_candidate(&base, &mismatch) &&
-            !evolution_accept_candidate(&base, &regress) &&
-            !evolution_accept_candidate(&base, &fail_cnt)) neg_ok++;
-    }
-
-    /* N5: Overflow in affine cost fails closed */
-    neg_total++;
-    {
-        static const uint64_t cnt[1] = {1000000000000ULL};
-        static const uint64_t wt[1] = {1000000000000ULL};
-        uint64_t res = 0;
-        if (!affine_cost_checked(0, 1, cnt, wt, &res)) neg_ok++;
-    }
-
-    /* N6: Malformed record line fails closed */
-    neg_total++;
-    {
-        static const uint8_t bad[] = "good=1\nbadlinewithoutsep\n";
-        uint32_t rc = 0;
-        if (!parse_canonical_records(bad, sizeof(bad) - 1, &rc)) neg_ok++;
-    }
-
-    /* N7: Coverage > total and total == 0 fail closed */
-    neg_total++;
-    {
-        uint32_t bps = 0;
-        if (!coverage_bps(5, 0, &bps) && !coverage_bps(6, 5, &bps)) neg_ok++;
-    }
-
-    /* N8: Missing manifest fails closed under O_NOFOLLOW */
-    neg_total++;
-    {
-        uint32_t rc = 0;
-        char hx[65];
-        uint64_t sz = 0;
-        if (!verify_manifest_nofollow("/nonexistent_gs_lang_proof_manifest", &rc, hx, &sz)) neg_ok++;
-    }
-
-    out_str("GS_LANG_PROOF_RECORDS=");
-    out_str((ok == total && neg_ok == neg_total) ? "PASS" : "FAIL");
-    out_str(" tests=");
-    out_u64(ok);
-    out_str("/");
-    out_u64(total);
-    out_str(" neg=");
-    out_u64(neg_ok);
-    out_str("/");
-    out_u64(neg_total);
-    out_str(" O_NOFOLLOW=0400000\n");
-    return (ok == total && neg_ok == neg_total) ? 0 : 1;
-}
-
-static int run_bench(void) {
-    dep_graph_t g;
-    dg_init(&g, 16);
-    for (uint32_t i = 0; i < 15; i++) dg_add_edge(&g, i, i + 1);
-    uint32_t ord[MAX_NODES], olen = 0;
-    (void)dg_topo_sort(&g, ord, &olen);
-    uint8_t reached[MAX_NODES];
-    uint32_t reach_cnt = dg_impact_closure(&g, 0, reached);
-
-    receipt_entry_t prev, cur;
-    uint8_t has_prev = 0;
-    for (uint32_t i = 0; i < 64; i++) {
-        uint8_t payload[8];
-        for (uint32_t j = 0; j < 8; j++) payload[j] = (uint8_t)((i * 31U + j * 17U) & 0xFFU);
-        receipt_append(&cur, has_prev ? &prev : (const receipt_entry_t *)0, payload, 8);
-        prev = cur;
-        has_prev = 1;
-    }
-    char hex[65];
-    gs_hex_encode(cur.entry_hash, 32, (uint8_t *)hex);
-    hex[64] = '\0';
-    out_str("GS_LANG_PROOF_BENCH=OK topo=");
-    out_u64(olen);
-    out_str(" impact=");
-    out_u64(reach_cnt);
-    out_str(" chain_head=");
-    out_str(hex);
-    out_str("\n");
+static int compute_record_id(const char *kind, const char *payload, uint8_t out[32]) {
+    uint8_t msg[8192];
+    uint64_t kl = str_len(kind);
+    uint64_t pl = str_len(payload);
+    if (kl + 1 + pl > sizeof(msg)) return -1;
+    mem_copy_local(msg, (const uint8_t *)kind, kl);
+    msg[kl] = 0;
+    mem_copy_local(msg + kl + 1, (const uint8_t *)payload, pl);
+    gs_sha256(msg, kl + 1 + pl, out);
     return 0;
 }
 
-int gs_main(int argc, char **argv) {
-    if (argc < 2 || c_streq(argv[1], "--selftest")) {
-        return run_selftest();
-    }
-    if (c_streq(argv[1], "--bench")) {
-        return run_bench();
-    }
-    if (c_streq(argv[1], "--verify-manifest") && argc >= 3) {
-        uint32_t rc = 0;
-        char hex[65];
-        uint64_t sz = 0;
-        if (!verify_manifest_nofollow(argv[2], &rc, hex, &sz)) {
-            err_str("ERR verify_manifest open/parse failed (O_NOFOLLOW=0400000)\n");
-            return 2;
+static int compute_proof_commit(const char *axiom, const char *body, uint8_t out[32]) {
+    static const char tag[] = "GS_PROOF_V1";
+    uint8_t msg[8192];
+    uint64_t tl = sizeof(tag) - 1;
+    uint64_t al = str_len(axiom);
+    uint64_t bl = str_len(body);
+    if (tl + 1 + al + 1 + bl > sizeof(msg)) return -1;
+    uint64_t p = 0;
+    mem_copy_local(msg + p, (const uint8_t *)tag, tl); p += tl;
+    msg[p++] = 0;
+    mem_copy_local(msg + p, (const uint8_t *)axiom, al); p += al;
+    msg[p++] = 0;
+    mem_copy_local(msg + p, (const uint8_t *)body, bl); p += bl;
+    gs_sha256(msg, p, out);
+    return 0;
+}
+
+static int is_ident_start(uint8_t c) {
+    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_' || c == '$';
+}
+static int is_ident_cont(uint8_t c) {
+    return is_ident_start(c) || (c >= '0' && c <= '9');
+}
+static int is_digit(uint8_t c) { return c >= '0' && c <= '9'; }
+
+static int lex_count_expr(const char *s, int *idents, int *nums, int *strs, int *ops, int *delims) {
+    *idents = *nums = *strs = *ops = *delims = 0;
+    uint64_t i = 0;
+    uint64_t n = str_len(s);
+    while (i < n) {
+        uint8_t c = (uint8_t)s[i];
+        if (c == ' ' || c == '\t' || c == '\n' || c == '\r') { i++; continue; }
+        if (c < 0x20 || c == 0x7f) return -1;
+        if (is_ident_start(c)) {
+            (*idents)++;
+            i++;
+            while (i < n && is_ident_cont((uint8_t)s[i])) i++;
+        } else if (is_digit(c)) {
+            (*nums)++;
+            i++;
+            while (i < n && (is_digit((uint8_t)s[i]) || s[i] == '.')) i++;
+        } else if (c == '"' || c == '\'') {
+            uint8_t q = c;
+            i++;
+            int closed = 0;
+            while (i < n) {
+                if ((uint8_t)s[i] == '\\' && i + 1 < n) { i += 2; continue; }
+                if ((uint8_t)s[i] == q) { i++; closed = 1; break; }
+                i++;
+            }
+            if (!closed) return -2;
+            (*strs)++;
+        } else if (c == '(' || c == ')' || c == '[' || c == ']' || c == '{' || c == '}' || c == ',' || c == ';' || c == ':') {
+            (*delims)++;
+            i++;
+        } else if (c == '+' || c == '-' || c == '*' || c == '/' || c == '%' || c == '=' ||
+                   c == '!' || c == '<' || c == '>' || c == '&' || c == '|' || c == '^' || c == '~' || c == '?') {
+            (*ops)++;
+            i++;
+            if (i < n && (s[i] == '=' || s[i] == c)) i++;
+        } else {
+            return -3;
         }
-        out_str("MANIFEST_VERIFY=OK records=");
-        out_u64(rc);
-        out_str(" size=");
-        out_u64(sz);
-        out_str(" sha256=");
-        out_str(hex);
-        out_str(" O_NOFOLLOW=0400000\n");
+    }
+    return 0;
+}
+
+static void write_i64(int64_t v) {
+    uint8_t buf[32];
+    int64_t n = gs_fmt_i64(v, buf, sizeof(buf));
+    if (n > 0) write_fd(1, buf, (uint64_t)n);
+}
+
+static int run_selftest(void) {
+    int passed = 0;
+    const int total = 8;
+    struct gs_arena_hdr sc = { g_scratch, sizeof(g_scratch), 0 };
+
+    /* 1. strict JSON accepts valid object */
+    const char *ok_json = "{\"k\":1,\"v\":\"hello\"}";
+    sc.pos = 0;
+    if (gs_json_validate_strict((const uint8_t *)ok_json, str_len(ok_json), &sc) == 0) passed++;
+    /* 2. strict JSON rejects duplicate key (-2) */
+    const char *dup_json = "{\"a\":1,\"a\":2}";
+    sc.pos = 0;
+    if (gs_json_validate_strict((const uint8_t *)dup_json, str_len(dup_json), &sc) == -2) passed++;
+    /* 3. strict JSON rejects trailing garbage (-5) */
+    const char *tr_json = "{}x";
+    sc.pos = 0;
+    if (gs_json_validate_strict((const uint8_t *)tr_json, str_len(tr_json), &sc) == -5) passed++;
+    /* 4. strict i64 parse + reject -0 */
+    int64_t iv = 0;
+    if (gs_parse_i64_strict((const uint8_t *)"-42", 3, &iv) == 0 && iv == -42 &&
+        gs_parse_i64_strict((const uint8_t *)"-0", 2, &iv) != 0) passed++;
+    /* 5. record-id deterministic & kind-domain-separated */
+    uint8_t r1[32], r2[32];
+    if (compute_record_id("row", "abc", r1) == 0 && compute_record_id("col", "abc", r2) == 0 &&
+        gs_ct_eq(r1, r2, 32) == 0) passed++;
+    /* 6. proof-commit & verify */
+    uint8_t p1[32], p2[32];
+    if (compute_proof_commit("ax1", "x==x", p1) == 0 &&
+        compute_proof_commit("ax1", "x==x", p2) == 0 &&
+        gs_ct_eq(p1, p2, 32) == 1) passed++;
+    /* 7. lexer counts & unclosed string fail-closed */
+    int id=0, nu=0, st=0, op=0, dl=0;
+    if (lex_count_expr("fn(x, 42) + \"ok\"", &id, &nu, &st, &op, &dl) == 0 &&
+        id == 2 && nu == 1 && st == 1 && op == 1 && dl == 3 &&
+        lex_count_expr("\"unclosed", &id, &nu, &st, &op, &dl) == -2) passed++;
+    /* 8. RFC 4648 base64 roundtrip */
+    uint8_t enc[64], dec[64];
+    uint64_t el = gs_b64_encode((const uint8_t *)"proof", 5, enc);
+    int64_t dl2 = gs_b64_decode(enc, el, dec);
+    if (dl2 == 5 && gs_ct_eq(dec, (const uint8_t *)"proof", 5) == 1) passed++;
+
+    if (passed == total) {
+        out_cstr("GS_LANG_PROOF_RECORDS_SELFTEST=PASS checks=8/8\n");
         return 0;
     }
-    err_str("usage: gs_lang_proof_records.elf [--selftest|--bench|--verify-manifest <path>]\n");
-    return 2;
+    err_cstr("GS_LANG_PROOF_RECORDS_SELFTEST=FAIL\n");
+    return 1;
+}
+
+int64_t gs_main(int64_t argc, char **argv) {
+    if (argc < 2) {
+        err_cstr("E_USAGE\n");
+        return 1;
+    }
+    const char *cmd = argv[1];
+
+    if (str_eq(cmd, "selftest")) {
+        return run_selftest();
+    }
+    if (str_eq(cmd, "json-validate") && argc == 3) {
+        struct gs_arena_hdr sc = { g_scratch, sizeof(g_scratch), 0 };
+        int64_t rc = gs_json_validate_strict((const uint8_t *)argv[2], str_len(argv[2]), &sc);
+        if (rc == 0) {
+            out_cstr("JSON_VALID\n");
+            return 0;
+        }
+        err_cstr("E_JSON_INVALID code=");
+        uint8_t cb[32];
+        int64_t cn = gs_fmt_i64(rc, cb, sizeof(cb));
+        if (cn > 0) write_fd(2, cb, (uint64_t)cn);
+        err_cstr("\n");
+        return 2;
+    }
+    if (str_eq(cmd, "json-validate-file") && argc == 3) {
+        int64_t n = read_regular_file_nofollow(argv[2], g_file_buf, MAX_FILE_BYTES);
+        if (n < 0) { err_cstr("E_FILE_READ\n"); return 2; }
+        struct gs_arena_hdr sc = { g_scratch, sizeof(g_scratch), 0 };
+        int64_t rc = gs_json_validate_strict(g_file_buf, (uint64_t)n, &sc);
+        if (rc == 0) {
+            out_cstr("JSON_VALID\n");
+            return 0;
+        }
+        err_cstr("E_JSON_INVALID\n");
+        return 2;
+    }
+    if (str_eq(cmd, "json-emit-kv") && argc == 4) {
+        uint8_t obuf[4096];
+        struct gs_arena_hdr oa = { obuf, sizeof(obuf), 0 };
+        if (oa.pos < oa.cap) oa.base[oa.pos++] = '{';
+        if (gs_json_emit_kv_str(&oa, (const uint8_t *)argv[2], str_len(argv[2]),
+                                (const uint8_t *)argv[3], str_len(argv[3])) != 0) {
+            err_cstr("E_JSON_EMIT\n");
+            return 2;
+        }
+        if (oa.pos + 2 > oa.cap) { err_cstr("E_JSON_EMIT\n"); return 2; }
+        oa.base[oa.pos++] = '}';
+        oa.base[oa.pos++] = '\n';
+        write_fd(1, oa.base, oa.pos);
+        return 0;
+    }
+    if (str_eq(cmd, "i64-parse") && argc == 3) {
+        int64_t v = 0;
+        if (gs_parse_i64_strict((const uint8_t *)argv[2], str_len(argv[2]), &v) != 0) {
+            err_cstr("E_I64_INVALID\n");
+            return 2;
+        }
+        write_i64(v);
+        out_cstr("\n");
+        return 0;
+    }
+    if (str_eq(cmd, "record-id") && argc == 4) {
+        uint8_t d[32], hx[64];
+        if (compute_record_id(argv[2], argv[3], d) != 0) {
+            err_cstr("E_RECORD_LEN\n");
+            return 2;
+        }
+        gs_hex_encode(d, 32, hx);
+        write_fd(1, hx, 64);
+        out_cstr("\n");
+        return 0;
+    }
+    if (str_eq(cmd, "proof-commit") && argc == 4) {
+        uint8_t d[32], hx[64];
+        if (compute_proof_commit(argv[2], argv[3], d) != 0) {
+            err_cstr("E_PROOF_LEN\n");
+            return 2;
+        }
+        gs_hex_encode(d, 32, hx);
+        write_fd(1, hx, 64);
+        out_cstr("\n");
+        return 0;
+    }
+    if (str_eq(cmd, "proof-verify") && argc == 5) {
+        if (str_len(argv[4]) != 64) { err_cstr("E_PROOF_HEX\n"); return 2; }
+        uint8_t expected[32], actual[32];
+        if (gs_hex_decode((const uint8_t *)argv[4], 64, expected) != 32) {
+            err_cstr("E_PROOF_HEX\n");
+            return 2;
+        }
+        if (compute_proof_commit(argv[2], argv[3], actual) != 0) {
+            err_cstr("E_PROOF_LEN\n");
+            return 2;
+        }
+        if (gs_ct_eq(actual, expected, 32) == 1) {
+            out_cstr("PROOF_OK\n");
+            return 0;
+        }
+        err_cstr("E_PROOF_MISMATCH\n");
+        return 3;
+    }
+    if (str_eq(cmd, "lex-count") && argc == 3) {
+        int id=0, nu=0, st=0, op=0, dl=0;
+        int rc = lex_count_expr(argv[2], &id, &nu, &st, &op, &dl);
+        if (rc != 0) {
+            err_cstr("E_LEX\n");
+            return 2;
+        }
+        out_cstr("ident="); write_i64(id);
+        out_cstr(" num="); write_i64(nu);
+        out_cstr(" str="); write_i64(st);
+        out_cstr(" op="); write_i64(op);
+        out_cstr(" delim="); write_i64(dl);
+        out_cstr("\n");
+        return 0;
+    }
+    if (str_eq(cmd, "ct-eq") && argc == 4) {
+        uint64_t la = str_len(argv[2]);
+        uint64_t lb = str_len(argv[3]);
+        if (la == lb && gs_ct_eq((const uint8_t *)argv[2], (const uint8_t *)argv[3], la) == 1) {
+            out_cstr("EQ\n");
+            return 0;
+        }
+        err_cstr("NEQ\n");
+        return 2;
+    }
+    if (str_eq(cmd, "b64-enc") && argc == 3) {
+        uint64_t l = str_len(argv[2]);
+        if (l > 2048) { err_cstr("E_B64_LEN\n"); return 2; }
+        uint8_t out[4096];
+        uint64_t n = gs_b64_encode((const uint8_t *)argv[2], l, out);
+        write_fd(1, out, n);
+        out_cstr("\n");
+        return 0;
+    }
+    if (str_eq(cmd, "b64-dec") && argc == 3) {
+        uint64_t l = str_len(argv[2]);
+        if (l > 4096) { err_cstr("E_B64_LEN\n"); return 2; }
+        uint8_t out[4096];
+        int64_t n = gs_b64_decode((const uint8_t *)argv[2], l, out);
+        if (n < 0) { err_cstr("E_B64_DEC\n"); return 2; }
+        write_fd(1, out, (uint64_t)n);
+        out_cstr("\n");
+        return 0;
+    }
+
+    err_cstr("E_UNKNOWN_CMD\n");
+    return 1;
 }
