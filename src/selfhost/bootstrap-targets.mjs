@@ -4,7 +4,6 @@ import {selfhostModules,mlkemProtocolModule,mldsaProtocolModule,storageOwnership
 import {createHash} from "node:crypto";
 import {compileNativeLinuxFrontend} from "../native-machine-linux-frontend.mjs";
 import {emitNativeModule} from "../native-codegen.mjs";
-import {emitNativePythonScalarModule} from "../native-python-codegen.mjs";
 
 import {compileNativeRecordBuffer} from "../native-record-buffer.mjs";
 import {compileNativeLinuxExecutable} from "../native-machine-linux.mjs";
@@ -119,13 +118,9 @@ export const bootstrapTargets=Object.freeze([
     recordEntries:["gcm_header_words","gcm_record_bytes","aes256_expand","aes256_block","aes256_gcm_seal","aes256_gcm_open"],recordKind:"u32",recordMinimumRecords:104,
     recordDomains:{ab:[0,4096],db:[0,4096],an:[0,65536],dn:[0,65536]}},
   {"source":"selfhost/layout.gs","output":"../scripts/legacy-archive/generated/native-layout.mjs","target":"javascript"},
-  {"source":"selfhost/layout.gs","output":"generated/native_layout.py","target":"python"},
   {"source":"selfhost/vector.gs","output":"../scripts/legacy-archive/generated/native-vector.mjs","target":"javascript"},
-  {"source":"selfhost/vector.gs","output":"generated/native_vector.py","target":"python"},
   {"source":"selfhost/motion.gs","output":"../scripts/legacy-archive/generated/native-motion.mjs","target":"javascript"},
-  {"source":"selfhost/motion.gs","output":"generated/native_motion.py","target":"python"},
   {"source":"selfhost/affine.gs","output":"../scripts/legacy-archive/generated/native-affine.mjs","target":"javascript"},
-  {"source":"selfhost/affine.gs","output":"generated/native_affine.py","target":"python"},
   {"source":"selfhost/raster.gs","output":"../scripts/legacy-archive/generated/native-raster.mjs","target":"javascript"},
   {source:"selfhost/raster-pixels.gs",output:"../scripts/legacy-archive/generated/native-raster-pixels.mjs",target:"record-buffer",
     recordEntries:["rp_fill","rp_tables","rp_gradient","rp_threshold","rp_resolve","rp_program","rp_tile","rp_phase_row","rp_ramp"],recordKind:"u32",recordWordABI:true,
@@ -206,7 +201,7 @@ function emitStorageTree(program){
 }
 export function emitBootstrapTarget(program,target,{source}={}){
   if(target.target==="javascript")return emitNativeModule(program);
-  if(target.target==="python")return emitNativePythonScalarModule(program);
+  if(target.target==="python")throw new Error("Legacy Python target retired; use pure-GS selfhost-pure-gs/subsystems ELF64 binaries");
 
   if(target.target==="word-table"){
     const words=Array.from(runNativeProgram(program,target.tableEntry,{}));
