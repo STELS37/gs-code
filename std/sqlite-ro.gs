@@ -105,3 +105,39 @@ fn std_sqlite_leaf_table_cell_ok(cell_off:int, page_size:int) -> int =
 
 fn std_sqlite_interior_child_ok(child_page:int, db_size_pages:int) -> int =
   (child_page >= 1 && child_page <= db_size_pages) ? 1 : 0;
+
+// --- Interior B-tree, overflow payload & multi-table/index primitives ---
+
+fn std_sqlite_usable_page_size(page_size:int, reserved:int) -> int =
+  (page_size >= 512 && reserved >= 0 && reserved < page_size - 480) ? (page_size - reserved) : 0;
+
+// SQLite3 §1.6: max local payload on a leaf table B-tree page (ptype=13)
+fn std_sqlite_leaf_table_max_local(usable_size:int) -> int =
+  usable_size >= 480 ? (usable_size - 35) : 0;
+
+// SQLite3 §1.6: min local payload on a leaf table B-tree page (ptype=13)
+fn std_sqlite_leaf_table_min_local(usable_size:int) -> int =
+  usable_size >= 480 ? (((usable_size - 12) * 32) / 255 - 23) : 0;
+
+fn std_sqlite_has_overflow(payload_len:int, usable_size:int) -> int =
+  payload_len > std_sqlite_leaf_table_max_local(usable_size) ? 1 : 0;
+
+// Exact local payload bytes stored inside the leaf table cell before the 4-byte overflow pointer
+fn std_sqlite_local_payload_len(payload_len:int, usable_size:int) -> int =
+  let x = std_sqlite_leaf_table_max_local(usable_size) in
+  let m = std_sqlite_leaf_table_min_local(usable_size) in
+  payload_len <= x ? payload_len :
+  (let k = m + ((payload_len - m) % (usable_size - 4)) in
+   k <= x ? k : m);
+
+fn std_sqlite_overflow_next_page_ok(next_page:int, db_size_pages:int) -> int =
+  (next_page == 0 || (next_page >= 1 && next_page <= db_size_pages)) ? 1 : 0;
+
+fn std_sqlite_interior_right_child_offset(page_num:int) -> int =
+  (page_num == 1 ? 100 : 0) + 8;
+
+fn std_sqlite_is_table_page(ptype:int) -> int =
+  (ptype == 5 || ptype == 13) ? 1 : 0;
+
+fn std_sqlite_is_index_page(ptype:int) -> int =
+  (ptype == 2 || ptype == 10) ? 1 : 0;
