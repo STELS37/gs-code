@@ -4501,9 +4501,23 @@ fn gc139_prev_core_v139(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
 //   bit 34 (17179869184): gc141_v141_rpub_gate_age_err (e9_pb_ag) -> 90552 (ns - max(lt, rt) > 60000)
 //   bit 35 (34359738368): gc141_v141_rpub_gate_skew_err (e9_pb_sk) -> 90553 (abs(lt - rt) > 3774873600)
 
+// GC-RELEASE-V142 (ext9_flags bits 36..39, codes 90554..90557; sign bit 63 in ext3..ext9 STRICTLY untouched; inlined in gc26_unified_core_step, 510 fn <= 512)
+//   bit 36 (68719476736): ext9_rrl_gate_denied (e9_rl_dn) -> 90554
+//   bit 37 (137438953472): ext9_rrl_gate_expired (e9_rl_ex) -> 90555
+//   bit 38 (274877906944): gc142_v142_rrl_gate_age_err (e9_rl_ag) -> 90556 (ns - max(lt, rt) > 60000)
+//   bit 39 (549755813888): gc142_v142_rrl_gate_skew_err (e9_rl_sk) -> 90557 (abs(lt - rt) > 3774873600)
+
 fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int, ext9_flags:int) -> int =
-  let e9_pb_sk = ext9_flags >= 34359738368 ? 1 : 0 in
-  let p1 = e9_pb_sk == 1 ? ext9_flags - 34359738368 : ext9_flags in
+  let e9_rl_sk = ext9_flags >= 549755813888 ? 1 : 0 in
+  let q1 = e9_rl_sk == 1 ? ext9_flags - 549755813888 : ext9_flags in
+  let e9_rl_ag = q1 >= 274877906944 ? 1 : 0 in
+  let q2 = e9_rl_ag == 1 ? q1 - 274877906944 : q1 in
+  let e9_rl_ex = q2 >= 137438953472 ? 1 : 0 in
+  let q3 = e9_rl_ex == 1 ? q2 - 137438953472 : q2 in
+  let e9_rl_dn = q3 >= 68719476736 ? 1 : 0 in
+  let q4 = e9_rl_dn == 1 ? q3 - 68719476736 : q3 in
+  let e9_pb_sk = q4 >= 34359738368 ? 1 : 0 in
+  let p1 = e9_pb_sk == 1 ? q4 - 34359738368 : q4 in
   let e9_pb_ag = p1 >= 17179869184 ? 1 : 0 in
   let p2 = e9_pb_ag == 1 ? p1 - 17179869184 : p1 in
   let e9_pb_ex = p2 >= 8589934592 ? 1 : 0 in
@@ -4527,9 +4541,15 @@ fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext
     (e9_rv_ag == 1 && (ns - wts) > 60000 ? 90548 :
     (e9_rv_sk == 1 && diff > 3774873600 ? 90549 :
       prev)))) in
-  ext9_flags < 4294967296 || (p140 >= 90001 && p140 <= 90549) ? p140 :
-  (e9_pb_dn == 1 ? 90550 :
-  (e9_pb_ex == 1 ? 90551 :
-  (e9_pb_ag == 1 && (ns - wts) > 60000 ? 90552 :
-  (e9_pb_sk == 1 && diff > 3774873600 ? 90553 :
-    p140))));
+  let p141 = q4 < 4294967296 || (p140 >= 90001 && p140 <= 90549) ? p140 :
+    (e9_pb_dn == 1 ? 90550 :
+    (e9_pb_ex == 1 ? 90551 :
+    (e9_pb_ag == 1 && (ns - wts) > 60000 ? 90552 :
+    (e9_pb_sk == 1 && diff > 3774873600 ? 90553 :
+      p140)))) in
+  ext9_flags < 68719476736 || (p141 >= 90001 && p141 <= 90553) ? p141 :
+  (e9_rl_dn == 1 ? 90554 :
+  (e9_rl_ex == 1 ? 90555 :
+  (e9_rl_ag == 1 && (ns - wts) > 60000 ? 90556 :
+  (e9_rl_sk == 1 && diff > 3774873600 ? 90557 :
+    p141))));
