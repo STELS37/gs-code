@@ -206,3 +206,4 @@ std/quic_short_hdr	std/quic_short_hdr.gs	net	1	-	RFC 9000 QUIC 1-RTT short heade
 std/tls_record_hdr	std/tls_record_hdr.gs	crypto	1	-	RFC 5246/8446 TLS 5-byte record header content type, version & length validator
 std/asn1_tlv_scan	std/asn1_tlv_scan.gs	encoding	1	-	ITU-T X.690 ASN.1 DER TLV tag, definite-length & bounds validator
 std/protobuf_varint_hdr	std/protobuf_varint_hdr.gs	encoding	1	-	Protobuf LEB128 varint tag wire type, field number (excl. 19000..19999) & length guard
+std/char-class	std/char-class.gs	encoding	1	-	Shared pure-integer ASCII character-class and byte predicates (zero-libc)

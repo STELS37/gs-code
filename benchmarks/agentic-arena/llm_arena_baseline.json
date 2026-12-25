@@ -1,4 +1,54 @@
 {
+  "arena52_native": {
+    "cache_hit_ms": {
+      "max": 14,
+      "median": 1,
+      "min": 0,
+      "p95": 5,
+      "sum": 75
+    },
+    "cold_compile_ms": {
+      "max": 85,
+      "median": 32,
+      "min": 11,
+      "p95": 52,
+      "sum": 1643
+    },
+    "driver": "selfhost-pure-gs/bin/gs_driver_p3.elf",
+    "elf_bytes": {
+      "max": 3587,
+      "median": 2259,
+      "min": 1907,
+      "sum": 121740
+    },
+    "empirical_tsv": "benchmarks/agentic-arena/arena52_native_empirical.tsv",
+    "patch_roundtrip": "PASS",
+    "peak_rss_kb_measured_subprocess": 0,
+    "query_token_savings": {
+      "approx_ctx_tokens_sum": 21057,
+      "approx_file_tokens_sum": 2375,
+      "approx_query_tokens_sum": 1904,
+      "direct_ctx_bytes_sum": 84136,
+      "full_ctx_median_saved_pct": 81,
+      "full_ctx_ratio": 11.15,
+      "full_ctx_total_saved_pct": 91.03,
+      "query_bytes_sum": 7545,
+      "single_file_median_saved_pct": 13,
+      "single_file_total_saved_pct": 19.92,
+      "source_file_bytes_sum": 9422,
+      "token_metric_note": "approx tokens = ceil(bytes/4); NOT an external LLM billing count"
+    },
+    "runner": "benchmarks/agentic-arena/run-arena52-native.sh",
+    "runtime_latency_us": {
+      "max": 21106,
+      "median": 7306,
+      "min": 2599,
+      "p95": 20481
+    },
+    "tasks_failed": 0,
+    "tasks_passed": 52,
+    "tasks_total": 52
+  },
   "baseline_tasks_count": 30,
   "bench_iters": 1000,
   "extended_tasks_v2_count": 52,
@@ -54,6 +104,6 @@
     "note": "No external LLM API keys detected; live API scores intentionally left null (no fabrication).",
     "total_tokens_including_retries": null
   },
-  "schema": "gs-llm-arena-baseline-v1",
+  "schema": "gs-llm-arena-baseline-v2",
   "token_metric_note": "approx_source_tokens_heuristic = ceil(chars/4); NOT an external LLM billing count"
 }
