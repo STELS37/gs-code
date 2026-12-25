@@ -490,7 +490,8 @@ fn tf_body(s:ints,g:ints,f:int,root:int,np:int,pub:bool,own:bool,forced:bool) ->
  tf_done((forced || (!own && ok && np+cnt<=1024)) ? tp_root(tf_prologue(s,g,f,np,cnt,pub),g,root,np) : iterate(tf_tick_blk,2048,tf_node(tf_prologue(s,g,f,np,20,pub),root),g),own,f));
 fn tf_prep(s:ints,g:ints,f:int,root:int,np:int,pub:bool,own:bool,forced:bool) -> ints
 ensures ints_len(result)==ints_len(s)
-= let lo=root>1024 ? root-1023 : 1,span=root-lo+1 in
+= own && !forced ? tf_body(s,g,f,root,np,pub,own,forced) :
+  let lo=root>1024 ? root-1023 : 1,span=root-lo+1 in
   tf_body(tp_assign_if(iterate(tp_mark,span,tf_set2(tf_set2(iterate(tp_clr,span,s),5,1,6,lo),7,0,1040+(root-lo),1),g,root),span,g),g,f,root,np,pub,own,forced);
 fn tf_function_go(s:ints,g:ints,f:int,root:int,np:int,pub:bool,own:bool,forced:bool) -> ints
 ensures ints_len(result)==ints_len(s)
@@ -504,7 +505,10 @@ ensures ints_len(result)==ints_len(s)
   tf_function_go(s,g,f,tf_f(g,f,1),tf_np(g,f),f==tf_g(g,3),tf_f(g,f,3)==3,f==tf_g(g,4));
 fn tf_fix_b(s:ints,p:int,op:int,b:int,c:int) -> ints
  ensures ints_len(result)==ints_len(s)
- = tf_set2(s,p+2,(op==0 || op==40 || op==54 || op==303) ? tf_g(s,(1011008+b)) : b,p+3,(op>=4 && op<=5 || op>=12 && op<=13 || op==303) ? tf_g(s,(1011008+c)) : c);
+ = (op==0 || op==40 || op==54 || op==303) ?
+     ints_set(op>=4 && op<=5 || op>=12 && op<=13 || op==303 ? ints_set(s,p+3,tf_g(s,1011008+c)) : s,p+2,tf_g(s,1011008+b)) :
+   (op>=4 && op<=5 || op>=12 && op<=13) ?
+     ints_set(s,p+3,tf_g(s,1011008+c)) : s;
 fn tf_fix(s:ints,i:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = let p=(11008+5*i) in tf_fix_b(s,p,tf_g(s,p),tf_g(s,p+2),tf_g(s,p+3));
