@@ -291,7 +291,7 @@ fn row_radix_bound(s:ints,fingerprint:int)->int
   = let tag=ints_get(s,0,0) in
     let population=ints_get(s,1,0) in
     let start=4+population*(tag==2?2:1) in
-    tag<1 || tag>2 || ints_get(s,2,0)!=0 || start+population>ints_len(s)?0:
+    tag<1 || tag>2 || population<0 || population>ints_len(s) || ints_get(s,2,0)!=0 || start+population>ints_len(s)?0:
     row_radix_lower(s,fingerprint,start,population);
 
 // Segment-local traversal. The first eight words are the arena's
@@ -302,7 +302,7 @@ fn row_radix_bound(s:ints,fingerprint:int)->int
 fn row_radix_walk_leaf(s:ints,h:int,at:int,tag:int,length:int)->ints
   = let count=ints_get(s,at+1,0) in
     let start=at+4+count*(tag==2?2:1) in
-    ints_get(s,at+2,0)!=0 || start+count!=at+length?ints_set(s,0,4):
+    count<0 || count>length || ints_get(s,at+2,0)!=0 || start+count!=at+length?ints_set(s,0,4):
     let lo=row_radix_lower(s,h,start,count) in
     lo>=count || ints_get(s,start+lo,0)!=h?ints_set(s,0,2):
     ints_set(ints_set(s,4,lo),0,1);
@@ -366,7 +366,7 @@ fn row_variable_population(s:ints)->int
     row_page_popcount(ints_get(s,2,0))+row_page_popcount(ints_get(s,3,0));
 fn row_variable_sum(total:int,i:int,s:ints,limit:int)->int
   = let size=ints_get(s,5+i,0) in
-    total>limit || size>limit-total?4294967295:u32_add(total,size);
+    total>limit || size<0 || size>limit-total?4294967295:u32_add(total,size);
 fn row_variable_offsets(s:ints,i:int,count:int)->ints
   = let total=ints_get(s,5+count,0) in
     let size=ints_get(s,5+i,0) in
@@ -417,14 +417,25 @@ fn row_span_dir_shift_left_step(s:ints,i:int,base:int,at:int)->ints
     ints_set(ints_set(ints_set(ints_set(ints_set(s,to,ints_get(s,from,0)),
       to+1,ints_get(s,from+1,0)),to+2,ints_get(s,from+2,0)),
       to+3,ints_get(s,from+3,0)),to+4,ints_get(s,from+4,0));
+fn row_span_dir_mul_step(acc:int,i:int,count:int,stride:int,limit:int)->int
+  = acc<0?acc:
+    u32_and(count,u32_shl(1,i))==0?acc:
+    stride>u32_shr(limit,i)?-1:
+    let k=u32_shl(stride,i) in
+    k>limit-acc?-1:u32_add(acc,k);
+fn row_span_dir_fits(count:int,stride:int,limit:int)->bool
+  = count<=0?true:
+    stride<0 || limit<0?false:
+    count<=128 && iterate(row_span_dir_mul_step,8,0,count,stride,limit)>=0;
 fn row_span_directory_insert(s:ints,base:int,capacity:int,start:int,stride:int,slots:int,segment:int,header:int)->ints
   = let count=ints_get(s,base,0) in
     let at=row_span_dir_lower(s,base,count,start) in
+    let bytesLimit=u32_mul(ints_len(s),4) in
     let valid=base>=8 && capacity>0 && base+1+5*capacity<=ints_len(s) &&
-      count<=capacity && start==header+32 && header>=32 &&
+      count>=0 && count<=capacity && start==header+32 && header>=32 &&
       u32_and(header,7)==0 && stride>=8 && u32_and(stride,7)==0 &&
       slots>=1 && slots<=128 && segment>0 &&
-      start+u32_mul(stride,slots)<=ints_len(s)*4 in
+      start<=bytesLimit && row_span_dir_fits(slots,stride,bytesLimit-start) in
     !valid || count>=capacity ||
       (at<count && row_span_dir_start(s,base,at)==start)?ints_set(s,0,2):
     let shifted=iterate(row_span_dir_shift_right_step,count-at,s,base,count,at) in
@@ -433,9 +444,10 @@ fn row_span_directory_insert(s:ints,base:int,capacity:int,start:int,stride:int,s
       p+2,slots),p+3,segment),p+4,header),base,count+1) in ints_set(updated,0,1);
 fn row_span_directory_remove(s:ints,base:int,start:int,segment:int,header:int)->ints
   = let count=ints_get(s,base,0) in
+    base<8 || count<=0 || base+1+5*count>ints_len(s)?ints_set(s,0,2):
     let at=row_span_dir_lower(s,base,count,start) in
     let p=base+1+5*at in
-    count==0 || at>=count || row_span_dir_start(s,base,at)!=start ||
+    at>=count || row_span_dir_start(s,base,at)!=start ||
       ints_get(s,p+3,0)!=segment || ints_get(s,p+4,0)!=header?ints_set(s,0,2):
     let shifted=iterate(row_span_dir_shift_left_step,count-at-1,s,base,at) in
     let last=base+1+5*(count-1) in
@@ -443,11 +455,12 @@ fn row_span_directory_remove(s:ints,base:int,start:int,segment:int,header:int)->
       last+2,0),last+3,0),last+4,0),base,count-1) in ints_set(updated,0,1);
 fn row_span_dir_slot_step(lo:int,i:int,delta:int,stride:int,slots:int)->int
   = let next=u32_add(lo,u32_shl(1,6-i)) in
-    next<=slots && u32_mul(next,stride)<=delta?next:lo;
+    next<=slots && row_span_dir_fits(next,stride,delta)?next:lo;
 fn row_span_dir_slot(delta:int,stride:int,slots:int)->int
   = iterate(row_span_dir_slot_step,7,0,delta,stride,slots);
 fn row_span_directory_lookup(s:ints,base:int,capacity:int,offset:int,bytes:int)->ints
   = let count=ints_get(s,base,0) in
+    base<8 || capacity<=0 || count<0?ints_set(s,0,4):
     count==0?ints_set(s,0,2):
     count>capacity || base+1+5*count>ints_len(s) || bytes<=0 || offset<32?ints_set(s,0,4):
     let upper=row_span_dir_upper(s,base,count,offset) in
@@ -458,16 +471,20 @@ fn row_span_directory_lookup(s:ints,base:int,capacity:int,offset:int,bytes:int)-
     let slots=ints_get(s,p+2,0) in
     let segment=ints_get(s,p+3,0) in
     let header=ints_get(s,p+4,0) in
-    let spanEnd=start+u32_mul(stride,slots) in
+    let bytesLimit=u32_mul(ints_len(s),4) in
+    let shapeOk=segment!=0 && stride>=8 && u32_and(stride,7)==0 &&
+      slots>=1 && slots<=128 && header>=32 && u32_and(header,7)==0 &&
+      start<=bytesLimit && offset>=start && row_span_dir_fits(slots,stride,bytesLimit-start) in
+    !shapeOk?ints_set(s,0,4):
+    let spanBytes=u32_mul(stride,slots) in
+    let spanEnd=start+spanBytes in
     let delta=u32_sub(offset,start) in
     let slot=row_span_dir_slot(delta,stride,slots) in
     let headerWord=u32_shr(header,2)+u32_shr(slot,5) in
     let bit=u32_shl(1,u32_and(slot,31)) in
     let live=u32_and(ints_get(s,headerWord,0),bit)!=0 in
-    let valid=segment!=0 && stride>=8 && u32_and(stride,7)==0 &&
-      slots>=1 && slots<=128 && header>=32 && u32_and(header,7)==0 &&
-      headerWord<ints_len(s) && slot<slots && u32_mul(slot,stride)==delta &&
-      bytes<=stride && offset+bytes<=start+u32_mul(stride,slots) && live in
+    let valid=headerWord<ints_len(s) && slot<slots && u32_mul(slot,stride)==delta &&
+      bytes<=stride && delta<=spanBytes-bytes && live in
     offset>=spanEnd?ints_set(s,0,2):
     valid?ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s,0,1),1,segment),
       2,header),3,slot),4,stride),5,slots):ints_set(s,0,4);

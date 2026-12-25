@@ -1329,3 +1329,73 @@ test("resident text and wide integer payloads share exact lifetime through compa
 });
 
 
+
+test("row-page rejects wraparound strides, negative counts, and corrupted directory shapes",()=>{
+  const p=compileNative(source);
+  const base=8,capacity=4,arenaWords=64;
+  // row_span_directory_insert: stride=33554432 * slots=128 wraps u32_mul to 0
+  const wrapInsert=Array(arenaWords).fill(0);
+  const insWrap=runNativeProgram(p,"row_span_directory_insert",{
+    s:wrapInsert,base,capacity,start:64,stride:33554432,slots:128,segment:1,header:32
+  });
+  assert.equal(Number(insWrap[0]),2,"wraparound stride*slots must be rejected");
+  // row_span_directory_insert: negative count
+  const negCountIns=Array(arenaWords).fill(0);negCountIns[base]=-1;
+  const insNeg=runNativeProgram(p,"row_span_directory_insert",{
+    s:negCountIns,base,capacity,start:64,stride:8,slots:1,segment:1,header:32
+  });
+  assert.equal(Number(insNeg[0]),2,"negative directory count must be rejected");
+  // row_span_directory_remove: base<8, count<0, out-of-bounds count
+  const remBadBase=runNativeProgram(p,"row_span_directory_remove",{
+    s:Array(arenaWords).fill(0),base:4,start:64,segment:1,header:32
+  });
+  assert.equal(Number(remBadBase[0]),2,"remove with base<8 must be rejected");
+  const remNegArr=Array(arenaWords).fill(0);remNegArr[base]=-1;
+  assert.equal(Number(runNativeProgram(p,"row_span_directory_remove",{
+    s:remNegArr,base,start:64,segment:1,header:32
+  })[0]),2,"remove with negative count must be rejected");
+  const remOobArr=Array(arenaWords).fill(0);remOobArr[base]=100;
+  assert.equal(Number(runNativeProgram(p,"row_span_directory_remove",{
+    s:remOobArr,base,start:64,segment:1,header:32
+  })[0]),2,"remove with out-of-bounds count must be rejected");
+  // row_span_directory_lookup: base<8, capacity<=0, count<0
+  assert.equal(Number(runNativeProgram(p,"row_span_directory_lookup",{
+    s:Array(arenaWords).fill(0),base:4,capacity,offset:64,bytes:8
+  })[0]),4,"lookup with base<8 must fail closed");
+  assert.equal(Number(runNativeProgram(p,"row_span_directory_lookup",{
+    s:Array(arenaWords).fill(0),base,capacity:0,offset:64,bytes:8
+  })[0]),4,"lookup with capacity<=0 must fail closed");
+  const lkNeg=Array(arenaWords).fill(0);lkNeg[base]=-1;
+  assert.equal(Number(runNativeProgram(p,"row_span_directory_lookup",{
+    s:lkNeg,base,capacity,offset:64,bytes:8
+  })[0]),4,"lookup with negative count must fail closed");
+  // row_span_directory_lookup: corrupted entry with overflowing stride*slots
+  const lkWrap=Array(arenaWords).fill(0);
+  lkWrap[base]=1;
+  lkWrap[base+1]=64;lkWrap[base+2]=33554432;lkWrap[base+3]=128;lkWrap[base+4]=1;lkWrap[base+5]=32;
+  lkWrap[8]=1;
+  assert.equal(Number(runNativeProgram(p,"row_span_directory_lookup",{
+    s:lkWrap,base,capacity,offset:64,bytes:8
+  })[0]),4,"lookup with overflowing stride*slots must fail closed");
+  // row_span_directory_lookup: corrupted unsorted entry start > offset
+  const lkUnsorted=Array(arenaWords).fill(0);
+  lkUnsorted[base]=2;
+  lkUnsorted[base+1]=96;lkUnsorted[base+2]=8;lkUnsorted[base+3]=2;lkUnsorted[base+4]=1;lkUnsorted[base+5]=64;
+  lkUnsorted[base+6]=32;lkUnsorted[base+7]=8;lkUnsorted[base+8]=2;lkUnsorted[base+9]=1;lkUnsorted[base+10]=0;
+  assert.equal(Number(runNativeProgram(p,"row_span_directory_lookup",{
+    s:lkUnsorted,base,capacity,offset:64,bytes:8
+  })[0]),4,"lookup with unsorted start>offset must fail closed");
+  // row_variable_build: negative slot length (-1) must be rejected
+  const varNeg=[1,0,0,0,1,0xffffffff,0,0,0,0];
+  const varOut=runNativeProgram(p,"row_variable_build",{s:varNeg});
+  assert.deepEqual(Array.from(varOut,Number),varNeg,"row_variable_build must leave input unchanged for negative slot length");
+  // row_radix_bound & row_radix_traverse: negative leaf population/count rejected
+  assert.equal(Number(runNativeProgram(p,"row_radix_bound",{
+    s:[1,-1,0,0,0,0,0,0],fingerprint:7
+  })),0,"row_radix_bound must reject negative population");
+  const radTrav=Array(64).fill(0);
+  radTrav.splice(32,4,1,-1,0,0);
+  assert.equal(Number(runNativeProgram(p,"row_radix_traverse",{
+    s:radTrav,segment:1,nodeOffset:32,fingerprint:7,depth:0
+  })[0]),4,"row_radix_traverse must reject negative leaf count");
+});
