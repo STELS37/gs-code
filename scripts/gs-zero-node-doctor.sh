@@ -96,6 +96,26 @@ if [ "${GS_SKIP_NOFOLLOW_AUDIT:-0}" != "1" ] && [ -x "$ROOT/integration/nofollow
   fi
 fi
 
+if [ "${GS_SKIP_ZERO_LIBC_SEC_GATE:-0}" != "1" ] && [ -x "$ROOT/integration/security-audit-gate/gs_zero_libc_sec_gate.elf" ]; then
+  if SEC_OUT="$(env -i PATH="" "$ROOT/integration/security-audit-gate/gs_zero_libc_sec_gate.elf" "$ROOT")"; then
+    printf '%s\n' "$SEC_OUT" | tail -n 1
+  else
+    printf '%s\n' "$SEC_OUT" | tail -n 5 >&2
+    echo "GS_ZERO_LIBC_SEC_GATE=FAIL" >&2
+    exit 1
+  fi
+fi
+
+if [ "${GS_SKIP_DOCS_PARITY_GATE:-0}" != "1" ] && [ -x "$ROOT/integration/docs-parity-gate/gs_docs_parity_gate.elf" ]; then
+  if DPG_OUT="$(env -i PATH="" "$ROOT/integration/docs-parity-gate/gs_docs_parity_gate.elf" "$ROOT")"; then
+    printf '%s\n' "$DPG_OUT" | tail -n 1
+  else
+    printf '%s\n' "$DPG_OUT" | tail -n 5 >&2
+    echo "GS_DOCS_PARITY_GATE=FAIL" >&2
+    exit 1
+  fi
+fi
+
 if [ "${GS_SKIP_TEST_MJS_CORE_GATE:-0}" != "1" ] && [ -x "$ROOT/integration/test-mjs-core-gate/gs_test_mjs_core_gate.elf" ]; then
   if MCG_OUT="$(env -i PATH="" "$ROOT/integration/test-mjs-core-gate/gs_test_mjs_core_gate.elf" verify-all "$ROOT")"; then
     printf '%s\n' "$MCG_OUT" | tail -n 1

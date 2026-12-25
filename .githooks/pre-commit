@@ -15,4 +15,10 @@ if [ -z "$NON_APP" ]; then
   fi
 fi
 sh "$ROOT/scripts/verify-pure-gs-revolution.sh"
+if [ -x "$ROOT/integration/security-audit-gate/gs_zero_libc_sec_gate.elf" ]; then
+  env -i PATH="" "$ROOT/integration/security-audit-gate/gs_zero_libc_sec_gate.elf" "$ROOT"
+fi
+if [ -x "$ROOT/integration/docs-parity-gate/gs_docs_parity_gate.elf" ]; then
+  env -i PATH="" "$ROOT/integration/docs-parity-gate/gs_docs_parity_gate.elf" "$ROOT"
+fi
 exec sh "$ROOT/scripts/gs-self-test.sh"

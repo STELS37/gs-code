@@ -30,6 +30,7 @@ typedef long i64;
 
 #define AF_INET     2
 #define SOCK_STREAM 1
+#define SOCK_CLOEXEC 02000000
 
 struct sockaddr_in_min {
     u16 sin_family;
@@ -95,7 +96,7 @@ static void wnum(int fd, u64 v) {
 }
 
 static int get_free_port(void) {
-    i64 fd = sc3(SYS_socket, AF_INET, SOCK_STREAM, 0);
+    i64 fd = sc3(SYS_socket, AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0);
     if (fd < 0) return -1;
     struct sockaddr_in_min sa;
     sa.sin_family = AF_INET;
