@@ -2588,7 +2588,7 @@ static int ef_span_eq(const u8 *buf, u64 pos, u64 len, const char *lit) {
 }
 
 static i32 ef_name_to_bit(const u8 *buf, u64 pos, u64 len) {
-    if (ef_span_eq(buf, pos, len, "time") || ef_span_eq(buf, pos, len, "clock") || ef_span_eq(buf, pos, len, "clock_gettime") || ef_span_eq(buf, pos, len, "nanosleep") || ef_span_eq(buf, pos, len, "clock_nanosleep")) return EF_TIME;
+    if (ef_span_eq(buf, pos, len, "time") || ef_span_eq(buf, pos, len, "clock") || ef_span_eq(buf, pos, len, "clock_gettime") || ef_span_eq(buf, pos, len, "nanosleep") || ef_span_eq(buf, pos, len, "clock_nanosleep") || ef_span_eq(buf, pos, len, "getrandom")) return EF_TIME;
     if (ef_span_eq(buf, pos, len, "fs_ro") || ef_span_eq(buf, pos, len, "fs_read") || ef_span_eq(buf, pos, len, "stdin") || ef_span_eq(buf, pos, len, "read") || ef_span_eq(buf, pos, len, "close") || ef_span_eq(buf, pos, len, "fstat") || ef_span_eq(buf, pos, len, "lstat") || ef_span_eq(buf, pos, len, "newfstatat") || ef_span_eq(buf, pos, len, "lseek") || ef_span_eq(buf, pos, len, "flock") || ef_span_eq(buf, pos, len, "readlink") || ef_span_eq(buf, pos, len, "readlinkat") || ef_span_eq(buf, pos, len, "getcwd") || ef_span_eq(buf, pos, len, "fcntl") || ef_span_eq(buf, pos, len, "statx") || ef_span_eq(buf, pos, len, "openat2") || ef_span_eq(buf, pos, len, "pread64") || ef_span_eq(buf, pos, len, "fstatfs") || ef_span_eq(buf, pos, len, "getdents64")) return EF_FS_RO;
     if (ef_span_eq(buf, pos, len, "fs_rw") || ef_span_eq(buf, pos, len, "fs_write") || ef_span_eq(buf, pos, len, "openat") || ef_span_eq(buf, pos, len, "write") || ef_span_eq(buf, pos, len, "pwrite64") || ef_span_eq(buf, pos, len, "stdout") || ef_span_eq(buf, pos, len, "fsync") || ef_span_eq(buf, pos, len, "fdatasync") || ef_span_eq(buf, pos, len, "mkdir") || ef_span_eq(buf, pos, len, "unlink") || ef_span_eq(buf, pos, len, "rename") || ef_span_eq(buf, pos, len, "chmod") || ef_span_eq(buf, pos, len, "fchmod") || ef_span_eq(buf, pos, len, "fchmodat") || ef_span_eq(buf, pos, len, "chown") || ef_span_eq(buf, pos, len, "fchown") || ef_span_eq(buf, pos, len, "utimensat") || ef_span_eq(buf, pos, len, "ftruncate") || ef_span_eq(buf, pos, len, "symlink") || ef_span_eq(buf, pos, len, "mkdirat") || ef_span_eq(buf, pos, len, "unlinkat") || ef_span_eq(buf, pos, len, "renameat2")) return EF_FS_RW;
     if (ef_span_eq(buf, pos, len, "net_tcp") || ef_span_eq(buf, pos, len, "net_unix") || ef_span_eq(buf, pos, len, "socket") || ef_span_eq(buf, pos, len, "connect") || ef_span_eq(buf, pos, len, "bind") || ef_span_eq(buf, pos, len, "listen") || ef_span_eq(buf, pos, len, "accept4") || ef_span_eq(buf, pos, len, "setsockopt") || ef_span_eq(buf, pos, len, "epoll_ctl") || ef_span_eq(buf, pos, len, "epoll_create1") || ef_span_eq(buf, pos, len, "sendto") || ef_span_eq(buf, pos, len, "recvfrom")) return EF_NET_TCP;
@@ -2613,6 +2613,7 @@ static i32 ef_intrinsic_req(const u8 *buf, u64 pos, u64 len) {
     if (ef_span_eq(buf, pos, len, "sys_clock_gettime")) return EF_TIME;
     if (ef_span_eq(buf, pos, len, "sys_nanosleep"))     return EF_TIME;
     if (ef_span_eq(buf, pos, len, "sys_clock_nanosleep")) return EF_TIME;
+    if (ef_span_eq(buf, pos, len, "sys_getrandom"))     return EF_TIME;
     if (ef_span_eq(buf, pos, len, "sys_openat_ro"))     return EF_FS_RO | EF_FS_RW;
     if (ef_span_eq(buf, pos, len, "sys_openat2"))       return EF_FS_RO | EF_FS_RW;
     if (ef_span_eq(buf, pos, len, "sys_fcntl"))         return EF_FS_RO | EF_FS_RW;
@@ -2698,7 +2699,7 @@ static int ef_bpf_insns_for_mask(i32 mask) {
     int any_rd = (ro || rw || nt) ? 1 : 0;
     int any_wr = (rw || nt) ? 1 : 0;
     int any_fs = (ro || rw) ? 1 : 0;
-    return 57 + 2 * any_rd - 3 * any_wr + 13 * t + 32 * any_fs + 34 * rw + 26 * nt + 4 * mm + 32 * pr;
+    return 57 + 2 * any_rd - 3 * any_wr + 15 * t + 32 * any_fs + 34 * rw + 26 * nt + 4 * mm + 32 * pr;
 }
 
 static void ef_emit_bpf_info(i32 mask) {
