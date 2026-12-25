@@ -25,7 +25,11 @@ Legacy `.mjs` files in `http`, `native-http1`, and `native-json` remain untouche
 - `integration/http/zero-libc/gs_http_frontend_observer.elf` — `9,752 B`, SHA-256 `383ef27b702460214a5aaac7613e22a2bcbd4de116d62f1d34ccbedb1fc061d4` (covers `frontend.mjs` + `verify.mjs` observation loop: baseline + 4 seeded mutations).
 - `integration/native-http1/zero-libc/gs_http1_contract_gate.elf` — `13,848 B`, SHA-256 `3052b617014bca123333d13648d01a8a8f0ffb1777691b2b174bd560cba15af7` (covers `build.mjs` `gs-code/native-http1-packed-u32-v1` 9-target registry + bundle/zero-libc gate).
 - `integration/native-json/zero-libc/gs_json_runtime_codec.elf` — `13,696 B`, SHA-256 `6402b2ecdadb755d9ff4dc0ec89b5a8333dc8f5f3a35a57874705ae1072346ee` (covers `build-stream.mjs` `stateWords` + `runtime.mjs` `jsonEntries`/`packedBytes` + RFC 8259 validator).
-- Remaining unported legacy JS-only directory: `integration/native-app/` (`9` `.mjs`).
+- `integration/native-app/zero-libc/` (`GSR-INTEGRATION-NATIVE-APP-ZERO-LIBC-CLOSE`, `15/15` parity + negative tests PASS, `JS_MJS_COUNT=0`, `MCPBACKUP_COUNT=0`):
+  - `native_app_visual_assess.elf` — `9,240 B`, SHA-256 `09b0b4ded723f1a5d8834fbabeb5e63194dbe549b3069b67843ad96bd31373ad` (`visual-observation.mjs` + `visual-review.mjs` pure geometry, `round64`, clipping & 5-point obscured-hit witness checks).
+  - `native_app_keyed_order.elf` — `13,184 B`, SHA-256 `02df5bc60f3ed779420557759fe28a7a8809e892ed595cc570dd2e01549f29fb` (`keyed.mjs` exact huge-key dedup & lifetime retained/retired/inserted diff).
+  - `native_app_manifest_gate.elf` — `13,248 B`, SHA-256 `fc66c8af49275beb9be824e352149ccf493a4def5807eac6a1c636362997539b` (in-process `gs_sha256` + zero-libc ELF64 + hygiene gate for `native-app/zero-libc/`).
+- Legacy `.mjs` files in all 4 dirs remain read-only for compatibility with Chromium/desktop harnesses and `test/`/`package.json` (`test:http`).
 
 ## Verified Results
 - Fail-closed negative & sanity suite on `integration_master_gate.elf`: `10/10 PASS` (`argc0=2`, `argc2=2`, `empty_arg=2`, `missing_root=3`, `fixture_ok=0`, `tampered_byte=9`, `missing_file=7`, `symlink=4`, `forbidden_mjs=5`, `forbidden_bak=5`).
