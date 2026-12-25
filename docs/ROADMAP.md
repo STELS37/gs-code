@@ -21,23 +21,19 @@
 | **Step 4** | `gs query/patch` + `dedup --autofix` | Unified `scripts/gs` CLI (`query`, `patch`, `dedup`, `record-lower`, `effect-check`, `effect-bpf`), transactional `gs-patch.sh` with byte-exact `.gs-cache/` rollback on `--dedup-strict`/`--effect-check`/`--rebuild`, `evolution/std-semantic-index.tsv` freshness gate (`1,398` rows), `selfhost-pure-gs/gates/agent-loop-e2e/` (`3,018 B` ELF, `80 B` BPF, `DET=true`, 4/4 runtime, 3/3 fail-closed rollbacks), 12-step `scripts/gs-verify-all.sh` | **Closed (2026-12-25)** |
 | **Step 5** | `std/frame-envelope` + LLM Arena | Pure-GS `std/frame-envelope` bindings E2E (`19/19 PASS`, `bf3ca632`) + pure-GS zero-libc `gse4_bindgen_emit.elf` (`a0c51406`) + expanded Agentic Arena (`68/68 PASS`, `155,868 B` ELF64, `37ab43fd`) + honest 4-way empirical 68/68 Arena (`run-multilang-empirical.sh`, `SCORECARD_MULTILANG_68.md`: Pure-GS `1150.4 us` p50 / `2235 B` / `NEEDED=0` vs C `gcc -Os -s` `920.5 us` / `14480 B` / `NEEDED=1` vs Python 3.13 `17658.4 us` (**15.3x faster**) vs Node.js v22 `51704.4 us` (**44.9x faster**), `68/68` exact parity, 0 new `.c`) + refreshed `evolution/std-semantic-index.tsv` (`1,688` rows) | **Closed (2026-12-25)** |
 
+### Pillar 5: Zero-MD Semantic Layer (Approved 2026-12-25 22:21 MSK)
+
+Canonical specification: [`docs/PILLAR5_ZERO_MD_SPEC.md`](PILLAR5_ZERO_MD_SPEC.md). Pilot on live `apps/pure-gs/myvpn/main.gs` (read-only) lives in `selfhost-pure-gs/gates/pillar5-zero-md/`.
+
+| Task | Scope | Key Deliverables / DoD | Status |
+|---|---|---|---|
+| **GS-P5-ENUM-EXHAUSTIVE-MATCH-S1** | `enum` + exhaustive `match` | S1 lowering to `+0 B` `int` + `ERR_NON_EXHAUSTIVE_MATCH` compile check | **Planned** |
+| **GS-P5-LAW-WITNESS-QUERY-PATCH** | First-class `law` + `witness` | Auto-attached in `gs query`; counterexample rollback in `gs patch` | **Planned** |
+| **GS-P5-TOPOLOGY-MAP-IMPACT** | `topology` + `gs map` + `gs impact` | Forbidden-edge enforcement + bidirectional callers/callees/laws/effects graph | **Planned** |
+| **GS-P5-MACHINE-PROTOCOL-FSM** | `machine` / `protocol` FSM | Compile-time reachability and deadlock checks | **Planned** |
+| **GS-P5-DETERMINISTIC-REPLAY** | Deterministic `gs replay` | Trace store integrated into transactional `gs patch` (`env -i PATH=""`) | **Planned** |
+
 > Note on frozen C binaries: `tools/gs-std-dedup/gs_std_dedup.elf` parses `fn name(...) -> ret = body;` modules (currently covering all compatible modules out of  `std/*.gs` files; `use`/`const`-dialect contracts are tracked separately without modifying C). Similarly, `integration/final-zero-legacy/gs_agentic_arena.elf` embeds `ALL_IDS[30]`, so `benchmarks/agentic-arena/tasks.tsv` remains the 30-task baseline while `tasks-v2.tsv` and `validate-arena.sh` cover all 52 tasks until Step 5 replaces the runner natively.
-
----
-
-## Live Metrics & Arena Sync Snapshot (2026-12-25, base `74ceb63`)
-
-- **Repository footprint:** `src/*.mjs` root **260** / total **277** (repo-wide `.mjs` **732**), `.c` **793**, `.py` **16**, `.js` **0**, `.sh` **674**, `src/selfhost/*.gs` **97**, `std/*.gs` **227** (`std/` total files **234**, `std/manifest.tsv` **232** rows).
-- **Zero-dependency audit (`gs_native_zero_cli.elf dep-audit`):** `totalMjsFiles=277`, `zeroDepFiles=277` (**100%**), `externalDepFiles=0`, `strictZeroDepFiles=268` (**96.8%**); 9 non-strict (`typescript` adapters: 7, `z3-solver` dynamic: 1, `data:text` worker URI: 1).
-- **Semantic dedup (`gs_std_dedup.elf --alpha-dups --skip-const --skip-trivial`):** `files=227 fns=439 dup_groups=0 dup_count=0 const_skipped=1037 trivial_skipped=200 zero_libc=1` (raw without skips: `fns=1676 dup_groups=65 dup_count=877`).
-- **`std/SHA256SUMS`:** **220/233 OK**, **13 FAILED** (`elf-http.gs`, `hkdf.gs`, `hmac.gs`, `ini.gs`, `kv.gs`, `pbkdf2.gs`, `regex.gs`, `sqlite-ro.gs`, `toml_lite.gs`, `url.gs`, `utf8.gs`, `uuid.gs`, `validate.gs`).
-- **Agentic Arena (`tasks.tsv` = 30, `tasks-v2.tsv` = 84):**
-  - `validate-arena.sh`: `AGENTIC_ARENA_ALL_PASS passed=30/30 o_nofollow=true`, `AGENTIC_ARENA_V2_VALIDATE=PASS total=84 baseline=30 extended=54 legacy_virtual_imports=2`.
-  - `run-arena52-native.sh --limit 52`: **45/52 PASS** (`7 BUILD_ERR`, `patch_roundtrip=PASS`, `cold_ms` median `20`, `cache_ms` median `0`, `run_us` median `6302`, `elf_bytes` sum `104519`).
-  - `run-arena52-native.sh --limit 68`: **61/68 PASS** (`7 BUILD_ERR`, `patch_roundtrip=PASS`, `cold_ms` median `26`, `cache_ms` median `1`, `run_us` median `9320`, `elf_bytes` sum `138647`).
-  - `run-arena52-native.sh --all` (84): **77/84 PASS** (`7 BUILD_ERR`, `patch_roundtrip=PASS`, `cold_ms` median `24`, `cache_ms` median `0`, `run_us` median `10808`, `elf_bytes` sum `186471`).
-  - **Root cause of all 7 `BUILD_ERR`:** `std/char-class` is missing from `std/manifest.tsv`, causing `E_IMPORT_UNKNOWN` in `std/utf8.gs:5:1` (6 tasks: `17`, `21`, `24`, `25`, `28`, `37`) and `std/regex.gs:7:1` (1 task: `32`).
-  - **External LLM API scores:** `null` (`UNCONFIGURED_NO_API_KEY`; zero fabricated scores).
 
 ---
 

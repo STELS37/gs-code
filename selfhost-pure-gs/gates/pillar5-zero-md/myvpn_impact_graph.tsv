@@ -1,0 +1,16 @@
+symbol	layer	callers	callees	laws	effects
+mvpn_v326_pick	Decision	mvpn_unified_migration_v326_decide	-	-	pure
+mvpn_v326_transport	Decision	mvpn_unified_migration_v326_decide	-	ru_dpi_bypass_mandatory	pure
+mvpn_v326_mid	Decision	mvpn_unified_migration_v326_decide	-	-	pure
+mvpn_v326_hi	Decision	mvpn_unified_migration_v326_decide	-	-	pure
+mvpn_v326_hi2	Decision	mvpn_unified_migration_v326_decide	-	-	pure
+mvpn_v326_hi3	Decision	mvpn_unified_migration_v326_decide	-	-	pure
+mvpn_v326_rm_hi	Decision	mvpn_v326_rm_disp	-	-	pure
+mvpn_v326_fc_q	Decision	mvpn_v326_fc_q8,mvpn_v326_ext_lo,mvpn_v326_fc_disp,mvpn_v326_lp_disp,mvpn_unified_migration_v326_decide	-	-	pure
+mvpn_v326_fc_q8	Decision	mvpn_v326_fc_q16,mvpn_v326_ext_lo,mvpn_v326_fc_disp,mvpn_v326_lp_disp,mvpn_unified_migration_v326_decide	mvpn_v326_fc_q	-	pure
+mvpn_v326_fc_q16	Decision	mvpn_v326_ext_lo,mvpn_v326_fc_disp,mvpn_v326_lp_disp,mvpn_v326_rm_disp,mvpn_unified_migration_v326_decide	mvpn_v326_fc_q8	-	pure
+mvpn_v326_ext_lo	Decision	mvpn_unified_migration_v326_decide	mvpn_v326_fc_q,mvpn_v326_fc_q8,mvpn_v326_fc_q16	-	pure
+mvpn_v326_fc_disp	Decision	mvpn_unified_migration_v326_decide	mvpn_v326_fc_q,mvpn_v326_fc_q8,mvpn_v326_fc_q16	-	pure
+mvpn_v326_lp_disp	Decision	mvpn_unified_migration_v326_decide	mvpn_v326_fc_q,mvpn_v326_fc_q8,mvpn_v326_fc_q16	-	pure
+mvpn_v326_rm_disp	Decision	mvpn_unified_migration_v326_decide	mvpn_v326_rm_hi,mvpn_v326_fc_q16	-	pure
+mvpn_unified_migration_v326_decide	Ingress	-	mvpn_v326_pick,mvpn_v326_transport,mvpn_v326_mid,mvpn_v326_hi,mvpn_v326_hi2,mvpn_v326_hi3,mvpn_v326_fc_q,mvpn_v326_fc_q8,mvpn_v326_fc_q16,mvpn_v326_ext_lo,mvpn_v326_fc_disp,mvpn_v326_lp_disp,mvpn_v326_rm_disp	ru_dpi_bypass_mandatory	pure
