@@ -420,7 +420,7 @@ i32 gs_main(i32 argc, char **argv, char **envp) {
     u8 *elf_buf = (u8 *)x_mmap((u64)elf_len);
     for (i32 i = 0; i < elf_len; i++) elf_buf[i] = s5_out[0x100 + (u64)i * 4UL];
 
-    i64 fd = sc4(SYS_openat, AT_FDCWD, (i64)out_path, O_WRONLY | O_CREAT | O_TRUNC, 0700);
+    i64 fd = sc4(SYS_openat, AT_FDCWD, (i64)out_path, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW, 0700);
     if (fd < 0) die("ERR open out", 1);
     u64 woff = 0;
     while (woff < (u64)elf_len) {
