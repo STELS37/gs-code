@@ -46,6 +46,18 @@ test('rodata string pool is forwarded from S1->S2->S4->S5 into emitter.gs js_add
   }
 });
 
+test('chained text_concat (8 ops) succeeds inside default zero-libc arena', () => {
+  const src = [
+    'fn main() -> int = text_len(',
+    '  text_concat("a", text_concat("bb", text_concat("ccc", text_concat("d",',
+    '    text_concat("ee", text_concat("fff", text_concat("g", text_concat("hh", "ii"))))))))',
+    ');',
+  ].join('\n');
+  const { out } = compileAndRun(src, { regions: 0, scalars: 0, scalarResult: true });
+  assert.equal(out.length, 8);
+  assert.equal(out.readBigInt64LE(0), 17n);
+});
+
 test('text_len returns literal byte length', () => {
   const { out } = compileAndRun('fn main() -> int = text_len("hello world");');
   assert.equal(out.length, 8);
