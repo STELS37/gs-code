@@ -365,10 +365,42 @@ gs_json_validate_strict:
     inc r15                 # consume '{'
     push rbp
     mov rbp, rsp
-    sub rsp, 16
+    sub rsp, 32
     mov rax, [r14 + 16]     # save scratch arena pos
     mov [rbp - 8], rax      # base_pos of key table for this object
     mov qword ptr [rbp - 16], 0 # key_count = 0
+
+    # O(n) open-addressing hash index in static .bss (per nesting depth 0..31)
+    # Each depth slice has 8192 qword slots: low32=generation, high32=key_idx (0..4095)
+    mov eax, ebx
+    dec eax                 # depth_idx = depth - 1 (0..31)
+    lea rdx, [rip + g_json_ht_gen]
+    mov ecx, [rdx + rax*4]
+    inc ecx
+    jnz .jpo_gen_ok
+    # Generation wrapped to 0: clear this depth's 8192-slot table and set gen=1
+    mov ecx, 1
+    mov [rdx + rax*4], ecx
+    mov rdx, rax
+    shl rdx, 16             # depth_idx * 65536 bytes
+    lea rdi, [rip + g_json_ht]
+    add rdi, rdx
+    push rcx
+    push rax
+    xor eax, eax
+    mov ecx, 8192
+    rep stosq
+    pop rax
+    pop rcx
+    jmp .jpo_ht_ready
+.jpo_gen_ok:
+    mov [rdx + rax*4], ecx
+.jpo_ht_ready:
+    mov [rbp - 32], rcx     # cur_gen (zero-extended 32-bit)
+    shl rax, 16             # depth_idx * 65536 bytes
+    lea rdx, [rip + g_json_ht]
+    add rdx, rax
+    mov [rbp - 24], rdx     # ht_base for this depth
 
     call .j_skip_ws
     cmp r15, r13
@@ -385,34 +417,53 @@ gs_json_validate_strict:
     add r8, rcx             # key_ptr
     mov r9, rdx             # key_len
 
-    # Duplicate check against [rbp-16] existing keys in scratch arena starting at [rbp-8]
-    mov r10, [rbp - 16]     # count
+    # Compute 64-bit FNV-1a hash of (r8, r9) -> slot in edi (0..8191)
+    mov rax, 0xcbf29ce484222325
+    mov rcx, 0x00000100000001b3
+    xor esi, esi
+.jpo_hash_loop:
+    cmp rsi, r9
+    jge .jpo_hash_done
+    movzx edx, byte ptr [r8 + rsi]
+    xor rax, rdx
+    imul rax, rcx
+    inc rsi
+    jmp .jpo_hash_loop
+.jpo_hash_done:
+    mov edi, eax
+    and edi, 0x1FFF         # initial slot
+
+    mov r10, [rbp - 16]     # key_count
     mov r11, [r14]
-    add r11, [rbp - 8]      # key_table base
-    xor edi, edi
-.jpo_dup_loop:
-    cmp rdi, r10
-    jge .jpo_key_ok
-    push rdi
-    push r8
-    push r9
-    push r10
-    push r11
-    shl rdi, 4
-    mov rdx, [r11 + rdi]    # prev_ptr
-    mov rcx, [r11 + rdi + 8] # prev_len
-    mov rdi, r8
-    mov rsi, r9
-    call gs_slice_eq
-    pop r11
-    pop r10
-    pop r9
-    pop r8
-    pop rdi
-    test rax, rax
-    jnz .jpo_dup
-    inc rdi
-    jmp .jpo_dup_loop
+    add r11, [rbp - 8]      # key_table base in scratch arena
+    mov rsi, [rbp - 32]     # cur_gen (low 32 bits)
+    mov rdx, [rbp - 24]     # ht_base
+
+.jpo_probe_loop:
+    mov rax, [rdx + rdi*8]  # slot entry: low32=gen, high32=key_idx
+    cmp eax, esi
+    jne .jpo_key_ok         # empty slot -> edi holds insertion slot
+    shr rax, 32             # prev_idx
+    shl rax, 4              # *16 bytes per {ptr, len}
+    cmp r9, [r11 + rax + 8] # fast length check
+    jne .jpo_probe_next
+    # byte-for-byte equality check against existing key
+    mov rcx, [r11 + rax]    # prev_ptr
+    xor eax, eax
+.jpo_eq_loop:
+    cmp rax, r9
+    jge .jpo_dup
+    push rdx
+    mov dl, byte ptr [r8 + rax]
+    cmp dl, byte ptr [rcx + rax]
+    pop rdx
+    jne .jpo_probe_next
+    inc rax
+    jmp .jpo_eq_loop
+.jpo_probe_next:
+    inc edi
+    and edi, 0x1FFF
+    jmp .jpo_probe_loop
 
 .jpo_key_ok:
     cmp r10, 4096
@@ -426,6 +477,11 @@ gs_json_validate_strict:
     mov r11, [r14]
     mov [r11 + rax], r8
     mov [r11 + rax + 8], r9
+    # insert (key_idx << 32) | cur_gen into hash slot edi
+    mov rax, r10
+    shl rax, 32
+    or rax, rsi
+    mov [rdx + rdi*8], rax
     inc qword ptr [rbp - 16]
 
     call .j_skip_ws
@@ -470,7 +526,7 @@ gs_json_validate_strict:
 .jpo_ret:
     mov rcx, [rbp - 8]
     mov [r14 + 16], rcx     # restore scratch arena pos (pop key table)
-    add rsp, 16
+    add rsp, 32
     pop rbp
     dec ebx
     ret
@@ -1353,4 +1409,10 @@ gs_json_emit_kv_null:
 j_lit_true:  .ascii "true"
 j_lit_false: .ascii "false"
 j_lit_null:  .ascii "null"
+
+.bss
+.balign 64
+g_json_ht_gen: .space 128        # 32 * uint32_t generation counters (one per nesting depth)
+.balign 64
+g_json_ht:     .space 2097152    # 32 * 8192 * 8 bytes (open-addressing hash index, load <= 0.5)
 .text

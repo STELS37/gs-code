@@ -76,6 +76,9 @@ awk 'BEGIN{printf "{";for(i=0;i<1000;i++){if(i>0)printf ",";printf "\"k%d\":%d",
 check_valid_file "keys_1000" "$TMP/pos_keys_1000"
 awk 'BEGIN{printf "{\"schema\":\"release-manifest\",\"files\":{";for(i=0;i<950;i++){if(i>0)printf ",";printf "\"opt/service/releases/0123456789abcdef/subdir/file_%04d.txt\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"",i}printf "}}"}' > "$TMP/pos_manifest_135k"
 check_valid_file "manifest_135k" "$TMP/pos_manifest_135k"
+awk 'BEGIN{printf "{";for(i=0;i<4096;i++){if(i>0)printf ",";printf "\"k%d\":%d",i,i}printf "}"}' > "$TMP/pos_keys_4096"
+check_valid_file "keys_4096" "$TMP/pos_keys_4096"
+check_valid "nested_same_key" '{"a":{"a":{"a":1}},"b":{"a":2}}'
 
 check_neg() {
   name="$1"
@@ -110,6 +113,10 @@ awk 'BEGIN{printf "{";for(i=0;i<80;i++){if(i>0)printf ",";printf "\"k%d\":%d",i,
 check_neg "duplicate_key_after_64" 2 "$TMP/neg_dup_gt64"
 awk 'BEGIN{printf "{";for(i=0;i<600;i++){if(i>0)printf ",";printf "\"k%d\":%d",i,i}printf ",\"k17\":999}"}' > "$TMP/neg_dup_gt500"
 check_neg "duplicate_key_after_500" 2 "$TMP/neg_dup_gt500"
+awk 'BEGIN{printf "{";for(i=0;i<4095;i++){if(i>0)printf ",";printf "\"k%d\":%d",i,i}printf ",\"k0\":999}"}' > "$TMP/neg_dup_4096"
+check_neg "duplicate_key_4096_first" 2 "$TMP/neg_dup_4096"
+awk 'BEGIN{printf "{";for(i=0;i<4095;i++){if(i>0)printf ",";printf "\"k%d\":%d",i,i}printf ",\"k4094\":999}"}' > "$TMP/neg_dup_4096_last"
+check_neg "duplicate_key_4096_last" 2 "$TMP/neg_dup_4096_last"
 awk 'BEGIN{printf "{";for(i=0;i<4097;i++){if(i>0)printf ",";printf "\"k%d\":%d",i,i}printf "}"}' > "$TMP/neg_keys"
 check_neg "max_keys_exceeded" 7 "$TMP/neg_keys"
 
@@ -164,4 +171,4 @@ for f in "$HERE"/*; do
   esac
 done
 
-echo "POS_OK=${pos_ok}/13 NEG_OK=${neg_ok}/13 NDJSON_OK=${nd_ok}/3 GS_PARITY=${gs_status} FORBIDDEN_FILES=0"
+echo "POS_OK=${pos_ok}/15 NEG_OK=${neg_ok}/15 NDJSON_OK=${nd_ok}/3 GS_PARITY=${gs_status} FORBIDDEN_FILES=0"
