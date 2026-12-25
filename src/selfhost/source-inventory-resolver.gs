@@ -7,7 +7,11 @@ fn dc_form(g:ints,p:int,k:int) -> int =
  let w=dc_g(g,p+9+(k%6)),sh=3*(k/6) in
  w<0?0:dc_type((w>>sh)&7);
 fn dc_typeof(s:ints,n:int) -> int = n>0&&n<=dc_g(s,4) ? dc_g(s,(2057+26*(n-1))+1) : 0;
-fn dc_zero(s:ints,i:int) -> ints = dc_set2(dc_set2(s,i,0,i+262144,0),i+524288,0,i+786432,0);
+fn dc_zero_flag(s:ints,i:int) -> ints = ints_set(s,971024+i,0);
+fn dc_zero_id(s:ints,i:int) -> ints = ints_set(s,973072+i,0);
+fn dc_init(s:ints,g:ints,f:int) -> ints =
+ let mx=dc_g(g,6)+2,id_lim=mx<65536 ? mx : 65536 in
+ iterate(dc_zero_id,id_lim,iterate(dc_zero_flag,f,ints_set(dc_s5(s,2,8,0,0,1,0),7,0)));
 fn dc_find_step(old:int,i:int,s:ints,g:ints,id:int) -> int =
  dc_g(g,dc_g(s,970000+i))==id ? i+1 : old;
 fn dc_find(s:ints,g:ints,id:int) -> int =
@@ -147,4 +151,4 @@ fn gs_source_inventory_typed(s:ints,g:ints,owner:int,loanA:int,loanB:int,loanC:i
  dc_g(g,0)!=61423||dc_g(g,1)!=1||dc_g(g,5)!=ints_len(g)||dc_g(g,6)<1||
  pl<0||pl>131072||f<1||f>1024||n<1||n>28500||8+15*f+11*n+pl!=ints_len(g)?
  ints_set(s,0,0):
- dc_schedule(iterate(dc_index,f,dc_set2(iterate(dc_zero,262144,s),2,8,5,1),g),g,owner,loanA,loanB,loanC,loanD,loanE,loanF,loanG);
+ dc_schedule(iterate(dc_index,f,dc_init(s,g,f),g),g,owner,loanA,loanB,loanC,loanD,loanE,loanF,loanG);

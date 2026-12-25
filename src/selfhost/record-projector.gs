@@ -443,10 +443,10 @@ ensures ints_len(result)==ints_len(s)
   tp_op_go(s,g,id,np,k,np+tf_g(s,912000+(tf_n(g,id,6)-lo)),np+tf_g(s,912000+(tf_n(g,id,7)-lo)),np+tf_g(s,912000+(tf_n(g,id,8)-lo)));
 
 fn tp_row_st(v:ints,ty:int,slot:int) -> ints ensures ints_len(result)==ints_len(v) = ty==5 ? tf_st2(v,slot) : tf_t1(v,33,slot);
-fn tp_row(s:ints,i:int,g:ints,lo:int) -> ints
+fn tp_row(s:ints,i:int,g:ints,lo:int,np:int) -> ints
 ensures ints_len(result)==ints_len(s)
-= let id=lo+i,np=tf_np(g,tf_g(s,3)),slot=np+tf_g(s,912000+i) in
-  tf_g(s,0)!=1 || tf_g(s,914048+i)!=1 ? s :
+= tf_g(s,0)!=1 || tf_g(s,914048+i)!=1 ? s :
+  let id=lo+i,slot=np+tf_g(s,912000+i) in
   tp_row_st(tp_op(s,g,id,np),tf_n(g,id,1),slot);
 fn tp_is_br(k:int) -> int = (k==5 || k==19 || k==20) ? 1 : 0;
 fn tp_has_br_s(a:int,i:int,g:ints,lo:int,s:ints) -> int = a==1 ? 1 : (tf_g(s,914048+i)==1 && tp_is_br(tf_n(g,lo+i,0))==1 ? 1 : 0);
@@ -543,7 +543,7 @@ fn tp_root(s:ints,g:ints,root:int,np:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = let lo=tf_g(s,6),span=root-lo+1 in
   iterate(tp_has_br_s,span,0,g,lo,s)==1 ? tp_shbr_root(s,g,root,lo,span,np) :
-  tp_ld_root(iterate(tp_row,span,s,g,lo),g,root,np+tf_g(s,912000+(root-lo)));
+  tp_ld_root(iterate(tp_row,span,s,g,lo,np),g,root,np+tf_g(s,912000+(root-lo)));
 fn tp_assign_if(s:ints,span:int,g:ints) -> ints
 ensures ints_len(result)==ints_len(s)
 = tf_g(s,5)==1 ? iterate(tp_assign,span,s,g) : s;
