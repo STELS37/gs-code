@@ -1,0 +1,459 @@
+#!/bin/sh
+# Content-addressed incremental build driver for GS Code's 5-stage compiler (S1..S5).
+# Pure POSIX sh; uses zero-libc Pure-GS utilities (gs_sha256.elf, gs_env_exec.elf,
+# gs_u8_to_i32le.elf, gs_u32le_to_u8.elf, gs_od_read.elf, gs_pack_le.elf, gs_fs_ops.elf,
+# gs_mktemp.elf, gs_core_util.elf) with automatic sha256sum fallback for hashing.
+#
+# Caches every stage artifact by chained SHA-256 content key:
+#   S1 (builder)   -> inv.s32
+#   S2 (resolver)  -> s2.out
+#   S3 (projector) -> ir.s32
+#   S4 (emitter)   -> machine.s32 + (len, off)
+#   S5 (linker)    -> final zero-libc ELF64 binary
+#
+# Usage:
+#   scripts/gs-incremental-build.sh <source.gs> <output.elf> [options]
+# Options:
+#   --cache-dir <dir>    CAS root directory (default: ${GS_CACHE_DIR:-/tmp/gs-inc-cache})
+#   --force-cold         Ignore cached reads, still populate cache entries
+#   --no-cache           Disable cache reads and writes
+#   --metrics            Print per-stage HIT/MISS and timing summary to stderr
+#   --resolve-imports    Resolve `import std/<name>` / local imports via scripts/gs-build.sh --list-deps
+#   --ordinal <n>        0-based function ordinal (-1 = last function, default: -1)
+#   --regions <n>        Number of region inputs (default: 1)
+#   --scalars <n>        Number of scalar inputs (default: 0)
+#   --bool-mask <n>      Bitmask of boolean scalar inputs (default: 0)
+#   --geo <g0..g7>       Resolver region geometry words (default: 32,0,0)
+#   --scalar-result      Entry returns scalar i64 (default: enabled)
+#   --region-result      Entry returns region buffer
+#   --zero-owned         Zero-initialize owned output region
+#   --no-isolate         Disable seccomp-BPF isolation
+#   --dep <file.gs>      Prepend dependency module before <source.gs> (repeatable)
+#   --gen-dir <dir>      Override compiler stage directory (default: selfhost-pure-gs/gen)
+#   --legacy-gen         Use legacy src/generated/ stages
+
+set -eu
+
+parse_geo() {
+  old_ifs="$IFS"
+  IFS=','
+  set -- $1
+  IFS="$old_ifs"
+  GEO0="${1:-32}"; GEO1="${2:-0}"; GEO2="${3:-0}"; GEO3="${4:-0}"
+  GEO4="${5:-0}"; GEO5="${6:-0}"; GEO6="${7:-0}"; GEO7="${8:-0}"
+}
+
+now_ms() {
+  _t="$(date +%s%3N 2>/dev/null || true)"
+  case "$_t" in
+    ''|*[!0-9]*)
+      _s="$(date +%s)"
+      printf '%s000\n' "$_s"
+      ;;
+    *)
+      printf '%s\n' "$_t"
+      ;;
+  esac
+}
+
+if [ "$#" -lt 2 ]; then
+  echo "Usage: $0 <source.gs> <output.elf> [--cache-dir <dir>] [--metrics] [--resolve-imports] [compiler opts...]" >&2
+  exit 2
+fi
+
+SRC="$1"
+OUT="$2"
+shift 2
+
+ORDINAL=-1
+REGIONS=1
+SCALARS=0
+BOOL_MASK=0
+GEO0=32
+GEO1=0
+GEO2=0
+GEO3=0
+GEO4=0
+GEO5=0
+GEO6=0
+GEO7=0
+RESULT_SCALAR=1
+ZERO_OWNED=0
+ISOLATE=1
+GEN_DIR_ARG=""
+DEPS=""
+CACHE_DIR="${GS_CACHE_DIR:-/tmp/gs-inc-cache}"
+FORCE_COLD=0
+NO_CACHE=0
+SHOW_METRICS=0
+RESOLVE_IMPORTS=0
+NL="
+"
+
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --cache-dir) CACHE_DIR="$2"; shift 2 ;;
+    --force-cold) FORCE_COLD=1; shift ;;
+    --no-cache) NO_CACHE=1; shift ;;
+    --metrics) SHOW_METRICS=1; shift ;;
+    --resolve-imports) RESOLVE_IMPORTS=1; shift ;;
+    --ordinal) ORDINAL="$2"; shift 2 ;;
+    --regions) REGIONS="$2"; shift 2 ;;
+    --scalars) SCALARS="$2"; shift 2 ;;
+    --bool-mask) BOOL_MASK="$2"; shift 2 ;;
+    --geo) parse_geo "$2"; shift 2 ;;
+    --scalar-result) RESULT_SCALAR=1; shift ;;
+    --region-result) RESULT_SCALAR=0; shift ;;
+    --zero-owned) ZERO_OWNED=1; shift ;;
+    --no-isolate) ISOLATE=0; shift ;;
+    --dep)
+      if [ -n "$DEPS" ]; then
+        DEPS="${DEPS}${NL}$2"
+      else
+        DEPS="$2"
+      fi
+      shift 2
+      ;;
+    --gen-dir) GEN_DIR_ARG="$2"; shift 2 ;;
+    --legacy-gen) GEN_DIR_ARG="__LEGACY__"; shift ;;
+    *) echo "Unknown option: $1" >&2; exit 2 ;;
+  esac
+done
+
+case "$0" in */*) _sd=${0%/*};; *) _sd=.;; esac
+SCRIPT_DIR="$(cd "$_sd" && pwd)"
+ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+if [ "$GEN_DIR_ARG" = "__LEGACY__" ]; then
+  GEN_DIR="$ROOT_DIR/src/generated"
+elif [ -n "$GEN_DIR_ARG" ]; then
+  GEN_DIR="$GEN_DIR_ARG"
+else
+  GEN_DIR="${GS_SELFHOST_GEN_DIR:-$ROOT_DIR/selfhost-pure-gs/gen}"
+fi
+
+BUILDER="$GEN_DIR/native-source-inventory-builder-linux.elf"
+RESOLVER="$GEN_DIR/native-source-inventory-resolver-linux.elf"
+PROJECTOR="$GEN_DIR/native-record-projector-linux.elf"
+EMITTER="$GEN_DIR/native-record-emitter-linux.elf"
+LINKER="$GEN_DIR/native-record-elf-linker-linux.elf"
+ATLAS="$GEN_DIR/native-record-instruction-atlas.s32"
+
+BIN_DIR="$ROOT_DIR/selfhost-pure-gs/bin"
+U8_TO_I32="$BIN_DIR/gs_u8_to_i32le.elf"
+U32_TO_U8="$BIN_DIR/gs_u32le_to_u8.elf"
+OD_READ="$BIN_DIR/gs_od_read.elf"
+PACK_LE="$BIN_DIR/gs_pack_le.elf"
+ENV_EXEC="$BIN_DIR/gs_env_exec.elf"
+FS_OPS="$BIN_DIR/gs_fs_ops.elf"
+MKTEMP="$BIN_DIR/gs_mktemp.elf"
+CORE_UTIL="$BIN_DIR/gs_core_util.elf"
+GS_SHA256="$BIN_DIR/gs_sha256.elf"
+
+for f in "$BUILDER" "$RESOLVER" "$PROJECTOR" "$EMITTER" "$LINKER" "$ATLAS" "$U8_TO_I32" "$U32_TO_U8" "$OD_READ" "$PACK_LE" "$ENV_EXEC" "$FS_OPS" "$MKTEMP" "$CORE_UTIL" "$SRC"; do
+  if [ ! -f "$f" ]; then
+    echo "Missing required file: $f" >&2
+    exit 1
+  fi
+done
+
+if [ -x "$GS_SHA256" ]; then
+  HASH_BACKEND="gs_sha256.elf"
+  sha256_file() { "$ENV_EXEC" "$GS_SHA256" "$1" | awk '{print $1}'; }
+  sha256_stdin() { "$ENV_EXEC" "$GS_SHA256" | awk '{print $1}'; }
+else
+  HASH_BACKEND="sha256sum"
+  sha256_file() { sha256sum "$1" | awk '{print $1}'; }
+  sha256_stdin() { sha256sum | awk '{print $1}'; }
+fi
+
+u64le() { "$PACK_LE" u64 "$1"; }
+i32le() { "$PACK_LE" i32 "$1"; }
+file_size() { printf '%s\n' "$("$CORE_UTIL" size "$1")"; }
+read_i32() {
+  _f="$1"
+  _w="$2"
+  set -- $("$OD_READ" i32 "$_f" "$(( _w * 4 ))")
+  printf '%s' "$1"
+}
+
+if [ "$NO_CACHE" -eq 0 ]; then
+  mkdir -p "$CACHE_DIR/s1" "$CACHE_DIR/s2" "$CACHE_DIR/s3" "$CACHE_DIR/s4" "$CACHE_DIR/s5"
+fi
+
+WORK="$("$MKTEMP" -d "${TMPDIR:-/tmp}/gs-inc-XXXXXX")"
+trap '"$FS_OPS" rm -rf "$WORK"' EXIT
+
+T_TOTAL_START="$(now_ms)"
+
+# Build effective source bundle (optional import resolution + explicit --dep)
+S1_SRC="$SRC"
+if [ "$RESOLVE_IMPORTS" -eq 1 ]; then
+  GS_BUILD="$SCRIPT_DIR/gs-build.sh"
+  if [ ! -x "$GS_BUILD" ]; then
+    echo "Missing executable scripts/gs-build.sh for --resolve-imports" >&2
+    exit 1
+  fi
+  ORDER_FILE="$WORK/import_order.txt"
+  "$GS_BUILD" --list-deps "$SRC" > "$ORDER_FILE"
+  S1_SRC="$WORK/bundle.gs"
+  : > "$S1_SRC"
+  if [ -n "$DEPS" ]; then
+    old_ifs="$IFS"
+    IFS="$NL"
+    for dep in $DEPS; do
+      [ -f "$dep" ] || { IFS="$old_ifs"; echo "Missing dep: $dep" >&2; exit 1; }
+      grep -vE '^[[:space:]]*import[[:space:]]' "$dep" >> "$S1_SRC" || true
+      printf '\n' >> "$S1_SRC"
+    done
+    IFS="$old_ifs"
+  fi
+  while IFS= read -r mod_path; do
+    [ -n "$mod_path" ] || continue
+    [ -f "$mod_path" ] || { echo "Missing imported module: $mod_path" >&2; exit 1; }
+    grep -vE '^[[:space:]]*import[[:space:]]' "$mod_path" >> "$S1_SRC" || true
+    printf '\n' >> "$S1_SRC"
+  done < "$ORDER_FILE"
+  grep -vE '^[[:space:]]*import[[:space:]]' "$SRC" >> "$S1_SRC" || true
+  printf '\n' >> "$S1_SRC"
+elif [ -n "$DEPS" ]; then
+  S1_SRC="$WORK/bundle.gs"
+  : > "$S1_SRC"
+  old_ifs="$IFS"
+  IFS="$NL"
+  for dep in $DEPS; do
+    [ -f "$dep" ] || { IFS="$old_ifs"; echo "Missing dep: $dep" >&2; exit 1; }
+    "$CORE_UTIL" cat "$dep" >> "$S1_SRC"
+    printf '\n' >> "$S1_SRC"
+  done
+  IFS="$old_ifs"
+  "$CORE_UTIL" cat "$SRC" >> "$S1_SRC"
+fi
+
+# Atomic cache store helper
+cas_store() {
+  _src="$1"
+  _dst="$2"
+  _tmp="${_dst}.tmp.$$"
+  "$FS_OPS" cp -f "$_src" "$_tmp"
+  "$FS_OPS" mv -f "$_tmp" "$_dst"
+}
+
+# Stage tool hashes (content-addressed compiler identity)
+H_SRC="$(sha256_file "$S1_SRC")"
+H_S1_BIN="$(sha256_file "$BUILDER")"
+H_S2_BIN="$(sha256_file "$RESOLVER")"
+H_S3_BIN="$(sha256_file "$PROJECTOR")"
+H_S4_BIN="$(sha256_file "$EMITTER")"
+H_S5_BIN="$(sha256_file "$LINKER")"
+H_ATLAS="$(sha256_file "$ATLAS")"
+
+GEO_SIG="${GEO0},${GEO1},${GEO2},${GEO3},${GEO4},${GEO5},${GEO6},${GEO7}"
+FLAGS=$(( (ZERO_OWNED * 1) + (RESULT_SCALAR * 2) + (ISOLATE * 4) ))
+
+# ---------------- Stage 1: Inventory Builder ----------------
+T_S1_0="$(now_ms)"
+K1="$(printf 's1|%s|%s|%s\n' "$H_S1_BIN" "$H_SRC" "$ORDINAL" | sha256_stdin)"
+S1_CACHE_INV="$CACHE_DIR/s1/${K1}.inv.s32"
+S1_CACHE_LEN="$CACHE_DIR/s1/${K1}.len"
+if [ "$NO_CACHE" -eq 0 ] && [ "$FORCE_COLD" -eq 0 ] && [ -f "$S1_CACHE_INV" ] && [ -f "$S1_CACHE_LEN" ]; then
+  S1_STATE="HIT"
+  IFS= read -r S1_LEN < "$S1_CACHE_LEN"
+  INV_PATH="$S1_CACHE_INV"
+else
+  S1_STATE="MISS"
+  SRC_LEN="$(file_size "$S1_SRC")"
+  {
+    u64le 1048576
+    u64le "$SRC_LEN"
+    u64le "$SRC_LEN"
+    u64le "$ORDINAL"
+    "$ENV_EXEC" "$U8_TO_I32" < "$S1_SRC"
+  } > "$WORK/s1.in"
+  "$ENV_EXEC" "$BUILDER" < "$WORK/s1.in" > "$WORK/s1.out"
+  S1_STATUS="$(read_i32 "$WORK/s1.out" 0)"
+  S1_LEN="$(read_i32 "$WORK/s1.out" 1)"
+  if [ "$S1_STATUS" != "1" ] || [ "$S1_LEN" -le 0 ]; then
+    echo "Stage 1 (builder) failed: status=$S1_STATUS len=$S1_LEN" >&2
+    exit 1
+  fi
+  "$CORE_UTIL" dd if="$WORK/s1.out" of="$WORK/inv.s32" bs=4 skip=2048 count="$S1_LEN" status=none
+  INV_PATH="$WORK/inv.s32"
+  if [ "$NO_CACHE" -eq 0 ]; then
+    cas_store "$INV_PATH" "$S1_CACHE_INV"
+    printf '%s\n' "$S1_LEN" > "$S1_CACHE_LEN.tmp.$$"
+    "$FS_OPS" mv -f "$S1_CACHE_LEN.tmp.$$" "$S1_CACHE_LEN"
+  fi
+fi
+T_S1_MS=$(( $(now_ms) - T_S1_0 ))
+
+# ---------------- Stage 2: Inventory Resolver ----------------
+T_S2_0="$(now_ms)"
+K2="$(printf 's2|%s|%s|%s|%s\n' "$H_S2_BIN" "$K1" "$S1_LEN" "$GEO_SIG" | sha256_stdin)"
+S2_CACHE_OUT="$CACHE_DIR/s2/${K2}.s2.out"
+S2_CACHE_LEN="$CACHE_DIR/s2/${K2}.len"
+if [ "$NO_CACHE" -eq 0 ] && [ "$FORCE_COLD" -eq 0 ] && [ -f "$S2_CACHE_OUT" ] && [ -f "$S2_CACHE_LEN" ]; then
+  S2_STATE="HIT"
+  IFS= read -r S2_LEN < "$S2_CACHE_LEN"
+  S2_OUT_PATH="$S2_CACHE_OUT"
+else
+  S2_STATE="MISS"
+  {
+    u64le 1048576
+    u64le "$S1_LEN"
+    u64le "$GEO0"
+    u64le "$GEO1"
+    u64le "$GEO2"
+    u64le "$GEO3"
+    u64le "$GEO4"
+    u64le "$GEO5"
+    u64le "$GEO6"
+    u64le "$GEO7"
+    "$CORE_UTIL" cat "$INV_PATH"
+  } > "$WORK/s2.in"
+  "$ENV_EXEC" "$RESOLVER" < "$WORK/s2.in" > "$WORK/s2.out"
+  S2_STATUS="$(read_i32 "$WORK/s2.out" 0)"
+  S2_LEN="$(read_i32 "$WORK/s2.out" 1)"
+  if [ "$S2_STATUS" != "1" ] || [ "$S2_LEN" -le 0 ] || [ "$S2_LEN" -gt 760000 ]; then
+    echo "Stage 2 (resolver) failed: status=$S2_STATUS len=$S2_LEN" >&2
+    exit 1
+  fi
+  S2_OUT_PATH="$WORK/s2.out"
+  if [ "$NO_CACHE" -eq 0 ]; then
+    cas_store "$S2_OUT_PATH" "$S2_CACHE_OUT"
+    printf '%s\n' "$S2_LEN" > "$S2_CACHE_LEN.tmp.$$"
+    "$FS_OPS" mv -f "$S2_CACHE_LEN.tmp.$$" "$S2_CACHE_LEN"
+  fi
+fi
+T_S2_MS=$(( $(now_ms) - T_S2_0 ))
+
+# ---------------- Stage 3: Record Projector ----------------
+T_S3_0="$(now_ms)"
+K3="$(printf 's3|%s|%s|%s\n' "$H_S3_BIN" "$K2" "$S2_LEN" | sha256_stdin)"
+S3_CACHE_IR="$CACHE_DIR/s3/${K3}.ir.s32"
+S3_CACHE_N="$CACHE_DIR/s3/${K3}.n"
+if [ "$NO_CACHE" -eq 0 ] && [ "$FORCE_COLD" -eq 0 ] && [ -f "$S3_CACHE_IR" ] && [ -f "$S3_CACHE_N" ]; then
+  S3_STATE="HIT"
+  IFS= read -r S3_N < "$S3_CACHE_N"
+  IR_PATH="$S3_CACHE_IR"
+else
+  S3_STATE="MISS"
+  {
+    u64le 1048576
+    u64le 760000
+    "$CORE_UTIL" dd if="$S2_OUT_PATH" bs=4 skip=2048 count="$S2_LEN" status=none
+    "$CORE_UTIL" dd if=/dev/zero bs=4 count=$(( 760000 - S2_LEN )) status=none
+  } > "$WORK/s3.in"
+  "$ENV_EXEC" "$PROJECTOR" < "$WORK/s3.in" > "$WORK/s3.out"
+  S3_MAGIC="$(read_i32 "$WORK/s3.out" 11004)"
+  S3_N="$(read_i32 "$WORK/s3.out" 11005)"
+  if [ "$S3_MAGIC" != "91001" ] || [ "$S3_N" -le 0 ]; then
+    echo "Stage 3 (projector) failed: magic=$S3_MAGIC n=$S3_N" >&2
+    exit 1
+  fi
+  IR_WORDS=$(( 4 + 5 * S3_N ))
+  "$CORE_UTIL" dd if="$WORK/s3.out" of="$WORK/ir.s32" bs=4 skip=11004 count="$IR_WORDS" status=none
+  IR_PATH="$WORK/ir.s32"
+  if [ "$NO_CACHE" -eq 0 ]; then
+    cas_store "$IR_PATH" "$S3_CACHE_IR"
+    printf '%s\n' "$S3_N" > "$S3_CACHE_N.tmp.$$"
+    "$FS_OPS" mv -f "$S3_CACHE_N.tmp.$$" "$S3_CACHE_N"
+  fi
+fi
+T_S3_MS=$(( $(now_ms) - T_S3_0 ))
+
+# ---------------- Stage 4: Record Emitter ----------------
+T_S4_0="$(now_ms)"
+K4="$(printf 's4|%s|%s|%s|%s\n' "$H_S4_BIN" "$H_ATLAS" "$K2" "$K3" | sha256_stdin)"
+S4_CACHE_MACH="$CACHE_DIR/s4/${K4}.machine.s32"
+S4_CACHE_META="$CACHE_DIR/s4/${K4}.meta"
+if [ "$NO_CACHE" -eq 0 ] && [ "$FORCE_COLD" -eq 0 ] && [ -f "$S4_CACHE_MACH" ] && [ -f "$S4_CACHE_META" ]; then
+  S4_STATE="HIT"
+  read -r S4_LEN S4_OFF < "$S4_CACHE_META"
+  MACH_PATH="$S4_CACHE_MACH"
+else
+  S4_STATE="MISS"
+  S2_N="$(read_i32 "$S2_OUT_PATH" 2049)"
+  S2_F="$(read_i32 "$S2_OUT_PATH" 2050)"
+  S2_MODE="$(read_i32 "$S2_OUT_PATH" 2052)"
+  S2_EXT=0
+  if [ "$S2_MODE" -lt -3 ] && [ "$S2_MODE" -gt -1000 ]; then
+    S2_EXT=5
+  fi
+  S2_LN=$(( 9 + 26 * S2_N + 44 * S2_F + S2_EXT ))
+  S2_PL=$(( S2_LEN - S2_LN ))
+  if [ "$S2_PL" -gt 0 ]; then
+    "$CORE_UTIL" dd if="$S2_OUT_PATH" of="$WORK/pool.s32" bs=4 skip=$(( 2048 + S2_LN )) count="$S2_PL" status=none
+    "$CORE_UTIL" cat "$IR_PATH" "$ATLAS" "$WORK/pool.s32" > "$WORK/loan.s32"
+  else
+    "$CORE_UTIL" cat "$IR_PATH" "$ATLAS" > "$WORK/loan.s32"
+  fi
+  LOAN_BYTES="$(file_size "$WORK/loan.s32")"
+  LOAN_WORDS=$(( LOAN_BYTES / 4 ))
+  {
+    u64le 2097152
+    u64le "$LOAN_WORDS"
+    "$CORE_UTIL" cat "$WORK/loan.s32"
+  } > "$WORK/s4.in"
+  "$ENV_EXEC" "$EMITTER" < "$WORK/s4.in" > "$WORK/s4.out"
+  S4_STATUS="$(read_i32 "$WORK/s4.out" 0)"
+  S4_LEN="$(read_i32 "$WORK/s4.out" 1)"
+  S4_OFF="$(read_i32 "$WORK/s4.out" 2)"
+  S4_OK="$(read_i32 "$WORK/s4.out" 3)"
+  if [ "$S4_STATUS" != "1" ] || [ "$S4_OK" != "1" ] || [ "$S4_LEN" -le 0 ]; then
+    echo "Stage 4 (emitter) failed: status=$S4_STATUS ok=$S4_OK len=$S4_LEN" >&2
+    exit 1
+  fi
+  "$CORE_UTIL" dd if="$WORK/s4.out" of="$WORK/machine.s32" bs=4 skip=262144 count="$S4_LEN" status=none
+  MACH_PATH="$WORK/machine.s32"
+  if [ "$NO_CACHE" -eq 0 ]; then
+    cas_store "$MACH_PATH" "$S4_CACHE_MACH"
+    printf '%s %s\n' "$S4_LEN" "$S4_OFF" > "$S4_CACHE_META.tmp.$$"
+    "$FS_OPS" mv -f "$S4_CACHE_META.tmp.$$" "$S4_CACHE_META"
+  fi
+fi
+T_S4_MS=$(( $(now_ms) - T_S4_0 ))
+
+# ---------------- Stage 5: Record ELF Linker ----------------
+T_S5_0="$(now_ms)"
+K5="$(printf 's5|%s|%s|%s|%s|%s|%s|%s\n' "$H_S5_BIN" "$K4" "$S4_LEN" "$S4_OFF" "$REGIONS" "$SCALARS" "$BOOL_MASK:$FLAGS" | sha256_stdin)"
+S5_CACHE_ELF="$CACHE_DIR/s5/${K5}.elf"
+if [ "$NO_CACHE" -eq 0 ] && [ "$FORCE_COLD" -eq 0 ] && [ -f "$S5_CACHE_ELF" ]; then
+  S5_STATE="HIT"
+  "$FS_OPS" cp -f "$S5_CACHE_ELF" "$OUT"
+else
+  S5_STATE="MISS"
+  PAYLOAD_WORDS=$(( 8 + S4_LEN ))
+  {
+    u64le 2097152
+    u64le "$PAYLOAD_WORDS"
+    i32le 92001
+    i32le "$S4_LEN"
+    i32le "$S4_OFF"
+    i32le "$REGIONS"
+    i32le "$SCALARS"
+    i32le "$BOOL_MASK"
+    i32le "$FLAGS"
+    i32le 0
+    "$CORE_UTIL" cat "$MACH_PATH"
+  } > "$WORK/s5.in"
+  "$ENV_EXEC" "$LINKER" < "$WORK/s5.in" > "$WORK/s5.out"
+  S5_STATUS="$(read_i32 "$WORK/s5.out" 0)"
+  S5_ELFLEN="$(read_i32 "$WORK/s5.out" 1)"
+  if [ "$S5_STATUS" != "1" ] || [ "$S5_ELFLEN" -le 176 ]; then
+    echo "Stage 5 (linker) failed: status=$S5_STATUS elfLen=$S5_ELFLEN" >&2
+    exit 1
+  fi
+  "$CORE_UTIL" dd if="$WORK/s5.out" bs=1 skip=256 count=$(( S5_ELFLEN * 4 )) status=none \
+    | "$ENV_EXEC" "$U32_TO_U8" > "$OUT"
+  if [ "$NO_CACHE" -eq 0 ]; then
+    cas_store "$OUT" "$S5_CACHE_ELF"
+  fi
+fi
+"$FS_OPS" chmod 700 "$OUT"
+T_S5_MS=$(( $(now_ms) - T_S5_0 ))
+T_TOTAL_MS=$(( $(now_ms) - T_TOTAL_START ))
+
+if [ "$SHOW_METRICS" -eq 1 ]; then
+  OUT_BYTES="$(file_size "$OUT")"
+  echo "GS_INC_METRICS hash=$HASH_BACKEND total_ms=$T_TOTAL_MS bytes=$OUT_BYTES s1=$S1_STATE:${T_S1_MS}ms s2=$S2_STATE:${T_S2_MS}ms s3=$S3_STATE:${T_S3_MS}ms s4=$S4_STATE:${T_S4_MS}ms s5=$S5_STATE:${T_S5_MS}ms" >&2
+fi
