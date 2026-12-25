@@ -57,9 +57,12 @@ build_generation "gen2" "$WORK/gen1" "$WORK/gen2"
 STAGES="native-source-inventory-builder-linux.elf native-source-inventory-resolver-linux.elf native-record-projector-linux.elf native-record-emitter-linux.elf native-record-elf-linker-linux.elf"
 
 for bin in $STAGES; do
-  h1="$(sha256sum "$WORK/gen1/$bin" | awk '{print $1}')"
-  h2="$(sha256sum "$WORK/gen2/$bin" | awk '{print $1}')"
-  sz="$(wc -c < "$WORK/gen2/$bin" | tr -d ' ')"
+  h1="$(sha256sum "$WORK/gen1/$bin")"
+  h1="${h1%% *}"
+  h2="$(sha256sum "$WORK/gen2/$bin")"
+  h2="${h2%% *}"
+  sz="$(wc -c < "$WORK/gen2/$bin")"
+  sz="${sz##* }"
   if [ "$h1" != "$h2" ]; then
     echo "FIXED-POINT MISMATCH for $bin: gen1=$h1 gen2=$h2" >&2
     exit 1
