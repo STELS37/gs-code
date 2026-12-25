@@ -24,6 +24,7 @@ Commands:
   apps         Verify 6/6 canonical apps/pure-gs/* (scripts/verify-pure-gs-revolution.sh)
   init         Scaffold a pure-GS zero-libc project (scripts/gs-init.sh)
   build        Build a pure-GS project with std/ & imports (scripts/gs-build.sh)
+  new-service  Scaffold & build a thin service over service-kit.gs (scripts/gs-new-service.sh)
 EOF
 }
 
@@ -76,6 +77,9 @@ case "$CMD" in
     ;;
   apps)
     exec_target "$SCRIPTS_DIR/verify-pure-gs-revolution.sh" "$@"
+    ;;
+  new-service)
+    exec_target "$SCRIPTS_DIR/gs-new-service.sh" "$@"
     ;;
   init)
     if [ -x "$SCRIPTS_DIR/gs-init.sh" ]; then
