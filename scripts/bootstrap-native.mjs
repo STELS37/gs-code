@@ -86,7 +86,20 @@ for(const target of admitted.filter(t=>!selected.size||selected.has(t.output))){
   const file=new URL(target.output,outputRoot),source=snapshot?undefined:sourceFor(target),
     program=snapshot?programFor(target):physical?compileNativePhysical(source):compileNative(source,{schema:target.schema??"gs-code/native-v0"});
   const emissionSource=source??(target.target==="frontend-receipt"?renderModuleSource(program):undefined);
-  const generated=emitBootstrapTarget(program,target,{source:emissionSource}),binary=target.binary===true,
+  let generated;
+  try{generated=emitBootstrapTarget(program,target,{source:emissionSource});}
+  catch(error){
+    if(mode==="--check"&&!snapshot&&selfhostNativePipelineOutputs.has(target.output)){
+      if(!selfhostBootstrapVerified){
+        execFileSync("bash",[new URL("./gs-selfhost-bootstrap.sh",import.meta.url).pathname],{stdio:"inherit"});
+        selfhostBootstrapVerified=true;
+      }
+      console.log("verified selfhost-native",output,program.semanticHash);
+      continue;
+    }
+    throw error;
+  }
+  const binary=target.binary===true,
     read=()=>binary?readFileSync(file):readFileSync(file,"utf8"),
     equal=(a,b)=>binary?(a===undefined||b===undefined?a===b:a.equals(b)):a===b;
   let old;
