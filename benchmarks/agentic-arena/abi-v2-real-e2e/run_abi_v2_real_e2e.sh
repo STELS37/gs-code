@@ -1,0 +1,118 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+DIR="$(cd "$(dirname "$0")" && pwd)"
+ROOT="$(cd "$DIR/../../.." && pwd)"
+C="$ROOT/scripts/gs-selfhost-compile.sh"
+WORK="$(mktemp -d /tmp/abiv2-real-e2e.XXXXXX)"
+trap 'rm -rf "$WORK"' EXIT
+
+echo "hello-abiv2-real-e2e" > "$WORK/regular.txt"
+ln -sf "$WORK/regular.txt" "$WORK/symlink.txt"
+
+check_det_and_zero_libc() {
+  local src="$1"
+  local name="$2"
+  shift 2
+  local elf1="$WORK/${name}.1.elf"
+  local elf2="$WORK/${name}.2.elf"
+  "$C" "$src" "$elf1" "$@"
+  "$C" "$src" "$elf2" "$@"
+  local h1 h2 sz interp dyn needed
+  h1="$(sha256sum "$elf1" | awk '{print $1}')"
+  h2="$(sha256sum "$elf2" | awk '{print $1}')"
+  if [ "$h1" != "$h2" ]; then
+    echo "DET_FAIL $name h1=$h1 h2=$h2" >&2
+    exit 1
+  fi
+  sz="$(stat -c%s "$elf1")"
+  interp="$(readelf -l "$elf1" | grep -c 'INTERP' || true)"
+  dyn="$(readelf -S "$elf1" | grep -cE 'DYNAMIC|DYNSYM' || true)"
+  needed="$(readelf -d "$elf1" 2>/dev/null | grep -c 'NEEDED' || true)"
+  if [ "$interp" -ne 0 ] || [ "$dyn" -ne 0 ] || [ "$needed" -ne 0 ]; then
+    echo "ZERO_LIBC_FAIL $name interp=$interp dyn=$dyn needed=$needed" >&2
+    exit 1
+  fi
+  cp "$elf1" "$WORK/${name}.elf"
+  echo "BIN=$name DET=true sha256=${h1:0:16} size=$sz INTERP=$interp DYN_SEC=$dyn NEEDED=$needed"
+}
+
+# 1. Build & audit all 3 positive probes (double-compile DET=true + zero-libc ELF)
+check_det_and_zero_libc "$DIR/abiv2_openat_fstat_probe.gs" "openat_fstat" --cli --regions 0 --scalars 1 --scalar-result
+check_det_and_zero_libc "$DIR/abiv2_write_byte_i64_probe.gs" "write_byte_i64" --cli --regions 0 --scalars 1 --scalar-result
+check_det_and_zero_libc "$DIR/abiv2_seccomp_allowlist_probe.gs" "seccomp_allowlist" --cli --regions 0 --scalars 1 --scalar-result
+
+# 2. Verify O_NOFOLLOW|O_CLOEXEC (0xA0000) instruction bytes in openat_fstat.elf
+python3 - "$WORK/openat_fstat.elf" << 'PY'
+import sys
+b = open(sys.argv[1], "rb").read()
+pat = bytes([0x48, 0x81, 0xca, 0x00, 0x00, 0x0a, 0x00])
+assert pat in b, "missing enforced O_NOFOLLOW|O_CLOEXEC (0xA0000) machine bytes"
+print("O_NOFOLLOW_CLOEXEC_BYTES=PASS pat=4881ca00000a00")
+PY
+
+# 3. Runtime tests for sys_openat (O_NOFOLLOW|O_CLOEXEC) + sys_fstat + sys_read + sys_close under env -i PATH=""
+OUT_REG="$(env -i PATH="" "$WORK/openat_fstat.elf" "$WORK/regular.txt" < /dev/null)"
+[ "$OUT_REG" = "0" ] || { echo "OPENAT_REG_FAIL out=$OUT_REG" >&2; exit 1; }
+
+set +e
+OUT_SYM="$(env -i PATH="" "$WORK/openat_fstat.elf" "$WORK/symlink.txt" < /dev/null)"
+RC_SYM=$?
+set -e
+[ "$RC_SYM" -eq 40 ] && [ "$OUT_SYM" = "-40" ] || { echo "OPENAT_SYM_FAIL rc=$RC_SYM out=$OUT_SYM" >&2; exit 1; }
+
+set +e
+OUT_MISS="$(env -i PATH="" "$WORK/openat_fstat.elf" "$WORK/does_not_exist.txt" < /dev/null)"
+RC_MISS=$?
+set -e
+[ "$RC_MISS" -eq 2 ] && [ "$OUT_MISS" = "-2" ] || { echo "OPENAT_MISS_FAIL rc=$RC_MISS out=$OUT_MISS" >&2; exit 1; }
+
+set +e
+OUT_NOARG="$(env -i PATH="" "$WORK/openat_fstat.elf" < /dev/null)"
+RC_NOARG=$?
+set -e
+[ "$RC_NOARG" -eq 22 ] && [ "$OUT_NOARG" = "-22" ] || { echo "OPENAT_NOARG_FAIL rc=$RC_NOARG out=$OUT_NOARG" >&2; exit 1; }
+echo "OPENAT_FSTAT_RUNTIME=PASS reg=0 sym_eloop=rc$RC_SYM miss_enoent=rc$RC_MISS noarg_einval=rc$RC_NOARG"
+
+# 4. Runtime tests for sys_write_byte + sys_write_i64 under env -i PATH=""
+EXP_WRITE="$(printf 'ABC\n0\n42\n-7\n123456789012345\n9223372036854775807\n-9223372036854775808')"
+OUT_WRITE="$(env -i PATH="" "$WORK/write_byte_i64.elf" < /dev/null)"
+[ "$OUT_WRITE" = "$EXP_WRITE" ] || { echo "WRITE_BYTE_I64_FAIL got=[$OUT_WRITE]" >&2; exit 1; }
+echo "WRITE_BYTE_I64_RUNTIME=PASS lines=7 exact=true"
+
+# 5. Seccomp-BPF runtime verification via strace + env -i PATH=""
+OUT_SEC="$(env -i PATH="" "$WORK/seccomp_allowlist.elf" < /dev/null)"
+[ "$OUT_SEC" = "OK" ] || { echo "SECCOMP_OUT_FAIL out=$OUT_SEC" >&2; exit 1; }
+strace -f -o "$WORK/seccomp.strace" env -i PATH="" "$WORK/seccomp_allowlist.elf" < /dev/null >/dev/null
+grep -q "PR_SET_NO_NEW_PRIVS" "$WORK/seccomp.strace" || { echo "SECCOMP_NO_PRCTL" >&2; exit 1; }
+grep -q "seccomp(" "$WORK/seccomp.strace" || { echo "SECCOMP_NO_SYSCALL" >&2; exit 1; }
+if sed -n '/^seccomp(/,$ { /^seccomp(/d; p; }' "$WORK/seccomp.strace" | grep -qE '^(open|openat|socket|execve|execveat|ptrace|bpf|mount|kexec_load|io_uring_setup)\('; then
+  echo "SECCOMP_FORBIDDEN_AFTER_INSTALL" >&2
+  exit 1
+fi
+echo "SECCOMP_BPF_RUNTIME=PASS pr_set_no_new_privs=1 seccomp_installed=1 forbidden_after=0"
+
+# 6. Negative fail-closed compile-time tests (effect / allowlist gating)
+set +e
+"$C" "$DIR/abiv2_neg_no_openat_effect.gs" "$WORK/n1.elf" --cli --regions 0 --scalars 1 --scalar-result 2>"$WORK/n1.err"
+RC_N1=$?
+"$C" "$DIR/abiv2_neg_no_fstat_effect.gs" "$WORK/n2.elf" --cli --regions 0 --scalars 1 --scalar-result 2>"$WORK/n2.err"
+RC_N2=$?
+"$C" "$DIR/abiv2_neg_no_write_effect.gs" "$WORK/n3.elf" --cli --regions 0 --scalars 1 --scalar-result 2>"$WORK/n3.err"
+RC_N3=$?
+"$C" "$DIR/abiv2_neg_fsdir_no_effect.gs" "$WORK/n4.elf" --cli --sys-fs-dir --regions 0 --scalars 1 --scalar-result 2>"$WORK/n4.err"
+RC_N4=$?
+set -e
+[ "$RC_N1" -ne 0 ] && [ "$RC_N2" -ne 0 ] && [ "$RC_N3" -ne 0 ] && [ "$RC_N4" -eq 51 ] || {
+  echo "NEG_FAIL n1=$RC_N1 n2=$RC_N2 n3=$RC_N3 n4=$RC_N4" >&2
+  exit 1
+}
+echo "FAIL_CLOSED_EFFECT_GATES=PASS openat=rc$RC_N1 fstat=rc$RC_N2 write_i64=rc$RC_N3 fsdir=rc$RC_N4"
+
+# 7. Verify SHA256SUMS if present
+if [ -f "$DIR/SHA256SUMS" ]; then
+  (cd "$DIR" && sha256sum -c SHA256SUMS)
+  echo "SHA256SUMS_CHECK=PASS"
+fi
+
+echo "ABI_V2_REAL_E2E=PASS bins=3/3 det=true zero_libc=true openat_eloop=rc$RC_SYM fstat_ok=true write_exact=true seccomp=true neg_gates=4/4 env=empty"
