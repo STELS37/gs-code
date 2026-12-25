@@ -1,5 +1,5 @@
 #!/bin/sh
-# Standalone zero-libc TLS 1.3 + HTTP/1.1 + DNS A-record + X.509 SAN/expiry gate.
+# Standalone zero-libc Unified HTTPS Fetcher + TLS 1.3 + DNS A-record + X.509 CA-bundle gate.
 # Pure-POSIX driver; zero Python/Node/OpenSSL in runtime execution.
 set -eu
 
@@ -7,7 +7,9 @@ DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 ROOT=$(CDPATH= cd -- "$DIR/../.." && pwd)
 BIN="$DIR/gs_https_client.elf"
 DNS_X509="$DIR/gs_dns_x509.elf"
+FETCH="$DIR/gs_https_fetch.elf"
 X25519="$ROOT/selfhost-pure-gs/subsystems/x25519/bin/x25519_protocol.elf"
+SYS_CA="/etc/ssl/certs/ca-certificates.crt"
 
 # 1. Build standalone binaries if missing
 if [ ! -x "$BIN" ]; then
@@ -16,9 +18,12 @@ fi
 if [ ! -x "$DNS_X509" ]; then
   gcc -nostdlib -ffreestanding -O2 -static -fno-stack-protector -o "$DNS_X509" "$DIR/gs_dns_x509.c"
 fi
+if [ ! -x "$FETCH" ]; then
+  gcc -nostdlib -ffreestanding -O2 -static -fno-stack-protector -o "$FETCH" "$DIR/gs_https_fetch.c"
+fi
 
 # 2. Verify zero-libc ELF64 invariants on all binaries
-for b in "$BIN" "$DNS_X509" "$X25519"; do
+for b in "$BIN" "$DNS_X509" "$FETCH" "$X25519"; do
   [ -x "$b" ] || { echo "MISSING_ELF=$b" >&2; exit 2; }
   i=$(readelf -l "$b" | grep -c 'INTERP' || true)
   d=$(readelf -l "$b" | grep -c 'DYNAMIC' || true)
@@ -43,7 +48,15 @@ env -i PATH="" "$BIN" --loopback-selftest "$X25519"
 # 5. Run live UDP loopback DNS A-record + DER/X.509 SAN/expiry selftest
 env -i PATH="" "$DNS_X509" --selftest
 
-# 6. Fail-closed negative check: connect to closed port returns ERR_CONNECT (rc=4)
+# 6. Run unified zero-libc HTTPS fetcher (DNS + TLS 1.3 + CA bundle + chain/SAN/expiry + HTTP/1.1) selftest
+if [ -r "$SYS_CA" ]; then
+  env -i PATH="" "$FETCH" --verify-bundle "$SYS_CA"
+  env -i PATH="" "$FETCH" --loopback-selftest "$X25519" "$SYS_CA"
+else
+  env -i PATH="" "$FETCH" --loopback-selftest "$X25519"
+fi
+
+# 7. Fail-closed negative check: connect to closed port returns ERR_CONNECT (rc=4)
 if env -i PATH="" "$BIN" --connect 127.0.0.1 1 localhost /health "$X25519" >/dev/null 2>&1; then
   echo "NEG_CONN_REFUSED_FAIL" >&2
   exit 1
