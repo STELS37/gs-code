@@ -14,6 +14,22 @@ topology OmGovernanceCore {
   forbid DomainRouter -> GovernanceIngress;
 }
 
+machine OmGovernanceFsm {
+  state Pending, RangeCheck, QuorumGate, Canary, Approved, Escalated, FailClosed;
+  initial Pending;
+  terminal Approved, Escalated, FailClosed;
+  transition Pending -> RangeCheck on Dispatch;
+  transition Pending -> FailClosed on InvalidDomain;
+  transition RangeCheck -> QuorumGate on InBounds;
+  transition RangeCheck -> FailClosed on OutOfRange;
+  transition QuorumGate -> Canary on CanaryMode;
+  transition QuorumGate -> Approved on QuorumOk;
+  transition QuorumGate -> Escalated on EmergencyFloor;
+  transition QuorumGate -> FailClosed on QuorumFail;
+  transition Canary -> Approved on CanaryPass;
+  transition Canary -> FailClosed on CanaryRollback;
+}
+
 node(DomainRouter)
 fn om_gov_eval(a0:int,a1:int,a2:int,a3:int,a4:int,a5:int,e0:int,e3:int,d0:int,d1:int,r0:int,r1:int,r2:int,r3:int)->int=((a0<0||a0>120||a1<0||a1>100||a2<0||a2>30||a3<0||a3>100||((a4 | a5) & -2) != 0)?1:0)==1?-1:(a5==1||a0>=e0||a3>=e3?4:(a0>=d0||a1>=d1?2:(a0>=r0||a1>=r1||a2>=r2||a3>=r3||a4==0?1:0)));
 fn om_gov_governance_milestone_120_gate(tiers_ok:int, err_cnt:int, max_err:int, quorum_ok:int, rollback_ok:int, canary_mode:int) -> int

@@ -540,6 +540,11 @@ for r in "$TMP_DIR"/app_*.res; do
   [ -f "$r" ] && while IFS= read -r _r_l || [ -n "$_r_l" ]; do printf '%s\n' "$_r_l"; done < "$r"
 done
 
+# 5b. Pillar 5 fleet-wide executable law & witness verification (fail-closed)
+if [ -f "$ROOT/scripts/gs-law-verify.sh" ]; then
+  sh "$ROOT/scripts/gs-law-verify.sh" --dir "$APPS_DIR" || { echo "ERR: Pillar 5 fleet law-verify failed" >&2; exit 1; }
+fi
+
 # 6. Final certification by PURE-GS 10-SCALAR COMPILED ELF64 GATE (zero Python, zero Node, zero awk!)
 pack_i64 "$FORBIDDEN_TOTAL" "$S1_S5_TOTAL" "$PREV_S1_S5" "$FP_MATCHES" 1 "$APPS_VERIFIED" "$APPS_FAILED" "$DET_OK" "$NZ_OK" "$MAX_APP_ELF" > "$TMP_DIR/gate.in"
 GATE_RC=$("$ENV_EXEC" "$GATE_ELF" < "$TMP_DIR/gate.in" | unpack_i64)

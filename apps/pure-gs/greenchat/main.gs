@@ -16,6 +16,22 @@ topology GreenChatCore {
   forbid GuardPipeline -> Ingress;
 }
 
+machine GreenChatMessageFsm {
+  state Received, Validating, Accepted, Rejected, Quarantined, Settled;
+  initial Received;
+  terminal Settled;
+  transition Received -> Validating on ParseOk;
+  transition Received -> Rejected on InvalidFrame;
+  transition Validating -> Accepted on GuardsPass;
+  transition Validating -> Quarantined on SkewOrAgeWarn;
+  transition Validating -> Rejected on GuardFail;
+  transition Quarantined -> Validating on Recheck;
+  transition Quarantined -> Accepted on OverrideOk;
+  transition Quarantined -> Rejected on Expire;
+  transition Accepted -> Settled on Commit;
+  transition Rejected -> Settled on EmitErr;
+}
+
 node(GuardPipeline)
 fn gc_r6_wrap4(prev:int, lt:int, rt:int, ns:int, fl:int, p0:int, age_lim:int, skew_lim:int, base:int) -> int =
   let q = fl >= p0 * 16 ? 15 : (fl < 0 ? 0 : fl / p0) in

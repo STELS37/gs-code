@@ -12,8 +12,8 @@
       "entry_fn": "gc26_unified_core_step",
       "scalars": 16,
       "source": "greenchat/main.gs",
-      "source_bytes": 64188,
-      "source_sha256": "101396db74fdd6f697feceea8fd55bb65da5f3e7cc81ed231fb5cab18f0a27ab",
+      "source_bytes": 64830,
+      "source_sha256": "21fcfbc4e947c6d0988e3996e1e178152d11d77876fd7887984093d1b25a28b4",
       "scope": "Unified messaging & governance core (auto-ABI raw i64, Pillar 5 Zero-MD)"
     },
     {
@@ -23,8 +23,8 @@
       "entry_fn": "om_gs_governance_v113",
       "scalars": 8,
       "source": "office-managers-os/main.gs",
-      "source_bytes": 60256,
-      "source_sha256": "1246f5a552c709287f57f3b3349918be8ba473d984d58ac5e232c188b5e26c68",
+      "source_bytes": 60942,
+      "source_sha256": "af1c5117f7582ccf16f5cdf7664d24a2039a696af71c74d02b93dbf92b7237fe",
       "scope": "Multi-domain governance engine (auto-ABI raw i64, Pillar 5 Zero-MD)"
     },
     {
@@ -45,8 +45,8 @@
       "entry_fn": "slteshka_security_engine_v102",
       "scalars": 15,
       "source": "slteshka/main.gs",
-      "source_bytes": 142033,
-      "source_sha256": "6b652a46e7dc8fd688619140180425f950aa92710bbccd79c026d4b4bee85e23",
+      "source_bytes": 142650,
+      "source_sha256": "ddcbbce3dd8c1bdc2ffdb54135ce23b392777ab781425fc107a6f6199e6fa248",
       "scope": "Multi-domain security & quorum policy engine (auto-ABI raw i64, Pillar 5 Zero-MD)"
     },
     {
@@ -56,8 +56,8 @@
       "entry_fn": "verify_ledger_record_v74",
       "scalars": 15,
       "source": "ledger/main.gs",
-      "source_bytes": 38556,
-      "source_sha256": "f8a550e74ddaa888d1a2111a2de4217f401b489449f2748162a5c20ad1f1bc37",
+      "source_bytes": 39151,
+      "source_sha256": "c6c9fa9f1adcbafa062d12046d33fbd5b67581f11d7d89e58373b9342d0912b9",
       "scope": "Ledger/DAG invariant & protocol verifier (auto-ABI raw i64, Pillar 5 Zero-MD)"
     },
     {
@@ -67,8 +67,8 @@
       "entry_fn": "ts_engine_v28",
       "scalars": 6,
       "source": "tender/main.gs",
-      "source_bytes": 106349,
-      "source_sha256": "3c86cd141d6feca08dd5546a4c5726294b53ab472f3f1e715a063710632ed41e",
+      "source_bytes": 107001,
+      "source_sha256": "3d5c7c74e9bc382ff8a5510b1cd7985905bc88ba874aef608838331153887c7f",
       "scope": "Extended-category tender validation engine (auto-ABI raw i64, Pillar 5 Zero-MD)"
     }
   ]

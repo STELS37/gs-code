@@ -13,6 +13,20 @@ topology TenderCore {
   forbid CategoryDispatch -> TenderIngress;
 }
 
+machine TenderLifecycleFsm {
+  state Submitted, BoundsCheck, ExpertiseGate, AcceptanceCheck, Approved, Refused, OobRejected;
+  initial Submitted;
+  terminal Approved, Refused, OobRejected;
+  transition Submitted -> BoundsCheck on DecodeCategory;
+  transition Submitted -> OobRejected on OobCategory;
+  transition BoundsCheck -> ExpertiseGate on TermsValid;
+  transition BoundsCheck -> OobRejected on OutOfRange;
+  transition ExpertiseGate -> AcceptanceCheck on ExpertiseOk;
+  transition ExpertiseGate -> Refused on MissingExpertise;
+  transition AcceptanceCheck -> Approved on EisSigned;
+  transition AcceptanceCheck -> Refused on MotivatedRefusal;
+}
+
 node(CategoryDispatch)
 fn ts_r4_tail3(a0:int, a3:int, a4:int, a5:int, a6:int, a7:int, a8:int, base:int) -> int = a3==0?base+3:ts_r4_tail4(a0,a4,a5,a6,a7,a8,base);
 fn ts_r4_tail4(a0:int, a4:int, a5:int, a6:int, a7:int, a8:int, base:int) -> int = a4==0?base+4:(a5==0?base+5:(a6==0||a7==0?base+6:(a8==0?base+7:(a0==2?base+10002:(a0==1?base+10001:base+10000)))));

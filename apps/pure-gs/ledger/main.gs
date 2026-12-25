@@ -24,6 +24,20 @@ topology LedgerCore {
   forbid IntegrityGuards -> ProtocolChecks;
 }
 
+machine LedgerVerifyFsm {
+  state Ingested, HeaderCheck, DagCheck, ProtocolCheck, Verified, Rejected;
+  initial Ingested;
+  terminal Verified, Rejected;
+  transition Ingested -> HeaderCheck on DecodeOk;
+  transition Ingested -> Rejected on BadGenesisOrElf;
+  transition HeaderCheck -> DagCheck on TypeAndStatusOk;
+  transition HeaderCheck -> Rejected on BadHeader;
+  transition DagCheck -> ProtocolCheck on ParentAndCycleOk;
+  transition DagCheck -> Rejected on DupOrEquivocation;
+  transition ProtocolCheck -> Verified on RulesPass;
+  transition ProtocolCheck -> Rejected on ProtoViolation;
+}
+
 fn f_hi3(x:int, s:int, c1:int, c2:int, c3:int) -> int =
   let d = x / s in
   x < 0 ? 0 : (x >= s * 7 ? c1 : ((d & 1) != 0 ? c1 : ((d & 2) != 0 ? c2 : ((d & 4) != 0 ? c3 : 0))));

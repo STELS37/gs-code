@@ -14,6 +14,21 @@ topology SlteshkaCore {
   forbid PolicyEvaluators -> SecurityIngress;
 }
 
+machine SlteshkaSecurityFsm {
+  state RequestIn, TenantRbac, MfaStepUp, QuotaCheck, Allowed, Denied;
+  initial RequestIn;
+  terminal Allowed, Denied;
+  transition RequestIn -> TenantRbac on ValidWord;
+  transition RequestIn -> Denied on NegWordReject;
+  transition TenantRbac -> MfaStepUp on WriteHighRole;
+  transition TenantRbac -> QuotaCheck on ReadOrLowRole;
+  transition TenantRbac -> Denied on RbacDeny;
+  transition MfaStepUp -> QuotaCheck on MfaVerified;
+  transition MfaStepUp -> Denied on MfaMissing;
+  transition QuotaCheck -> Allowed on WithinQuota;
+  transition QuotaCheck -> Denied on QuotaExceeded;
+}
+
 // Slteshka Migration v4 — Module 1: Compact Flat Bitfield Codec Helpers
 // Pure zero-libc GS (no /, no %, no libc, zero dead helpers)
 
