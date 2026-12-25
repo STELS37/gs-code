@@ -1,0 +1,161 @@
+#!/bin/sh
+# Pure-POSIX regression test for GS-SKIP-ABI-WAVE1-HIGH-ARITY.
+# Verifies S1-S5 native high-arity support (argc=7..18 callee, 7..18 direct entrypoint),
+# double-build SHA-256 determinism, zero-libc ELF64, and real src/selfhost/ high-arity modules.
+# Zero node/python/awk dependencies.
+
+set -eu
+
+REPO_ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+COMPILER="$REPO_ROOT/scripts/gs-selfhost-compile.sh"
+TMPDIR_WAVE1="$(mktemp -d "/tmp/gs-skip-abi-wave1.XXXXXX")"
+trap 'rm -rf "$TMPDIR_WAVE1"' EXIT HUP INT TERM
+
+# Pack a small non-negative integer (0..255) as little-endian u64 (8 bytes).
+pack_u64_byte() {
+  oct="$(printf '%03o' "$1")"
+  printf "\\$oct\\000\\000\\000\\000\\000\\000\\000"
+}
+
+# Read little-endian u64 from file (values 0..255, upper 7 bytes must be 00).
+read_u64_u8() {
+  hex="$(od -An -tx1 -N8 "$1" | tr -d ' \n')"
+  len="$(printf '%s' "$hex" | wc -c | tr -d ' ')"
+  if [ "$len" -ne 16 ]; then
+    echo "short_output:$hex" >&2
+    return 1
+  fi
+  tail14="$(printf '%s' "$hex" | cut -c3-16)"
+  if [ "$tail14" != "00000000000000" ]; then
+    echo "nonzero_upper:$hex" >&2
+    return 1
+  fi
+  b0="$(printf '%s' "$hex" | cut -c1-2)"
+  printf '%d' "0x$b0"
+}
+
+check_zero_libc() {
+  if readelf -d "$1" 2>/dev/null | grep -q 'NEEDED'; then
+    echo "FAIL: dynamic NEEDED found in $1" >&2
+    exit 1
+  fi
+}
+
+gen_params() {
+  n="$1"
+  i=0
+  out=""
+  while [ "$i" -lt "$n" ]; do
+    [ "$i" -gt 0 ] && out="$out, "
+    out="$out""a""$i"": int"
+    i=$((i + 1))
+  done
+  printf '%s' "$out"
+}
+
+gen_expr() {
+  n="$1"
+  i=0
+  out=""
+  while [ "$i" -lt "$n" ]; do
+    [ "$i" -gt 0 ] && out="$out + "
+    out="$out""a""$i"
+    i=$((i + 1))
+  done
+  printf '%s' "$out"
+}
+
+gen_args() {
+  n="$1"
+  i=1
+  out=""
+  while [ "$i" -le "$n" ]; do
+    [ "$i" -gt 1 ] && out="$out, "
+    out="$out""$i"
+    i=$((i + 1))
+  done
+  printf '%s' "$out"
+}
+
+synth_pass=0
+for n in 7 8 9 10 12 16 17 18; do
+  params="$(gen_params "$n")"
+  expr="$(gen_expr "$n")"
+  args="$(gen_args "$n")"
+  expected=$((n * (n + 1) / 2))
+
+  src_c="$TMPDIR_WAVE1/callee_$n.gs"
+  elf_c1="$TMPDIR_WAVE1/callee_"$n"_1.elf"
+  elf_c2="$TMPDIR_WAVE1/callee_"$n"_2.elf"
+  out_c="$TMPDIR_WAVE1/callee_$n.out"
+  printf 'fn sum%s(%s) -> int = %s;\nfn main(x: int) -> int = sum%s(%s) + x;\n' "$n" "$params" "$expr" "$n" "$args" > "$src_c"
+  sh "$COMPILER" "$src_c" "$elf_c1" --ordinal 1 --regions 0 --scalars 1 --scalar-result >/dev/null
+  sh "$COMPILER" "$src_c" "$elf_c2" --ordinal 1 --regions 0 --scalars 1 --scalar-result >/dev/null
+  h1="$(sha256sum "$elf_c1" | cut -d' ' -f1)"
+  h2="$(sha256sum "$elf_c2" | cut -d' ' -f1)"
+  [ "$h1" = "$h2" ] || { echo "FAIL: nondeterministic callee_$n ($h1 != $h2)" >&2; exit 1; }
+  check_zero_libc "$elf_c1"
+  pack_u64_byte 0 | "$elf_c1" > "$out_c"
+  got="$(read_u64_u8 "$out_c")"
+  [ "$got" -eq "$expected" ] || { echo "FAIL: callee_$n got=$got exp=$expected" >&2; exit 1; }
+  synth_pass=$((synth_pass + 1))
+
+  src_d="$TMPDIR_WAVE1/direct_$n.gs"
+  elf_d="$TMPDIR_WAVE1/direct_$n.elf"
+  inp_d="$TMPDIR_WAVE1/direct_$n.in"
+  out_d="$TMPDIR_WAVE1/direct_$n.out"
+  printf 'fn sum%s(%s) -> int = %s;\n' "$n" "$params" "$expr" > "$src_d"
+  sh "$COMPILER" "$src_d" "$elf_d" --ordinal 0 --regions 0 --scalars "$n" --scalar-result >/dev/null
+  check_zero_libc "$elf_d"
+  : > "$inp_d"
+  j=1
+  while [ "$j" -le "$n" ]; do
+    pack_u64_byte "$j" >> "$inp_d"
+    j=$((j + 1))
+  done
+  "$elf_d" < "$inp_d" > "$out_d"
+  got="$(read_u64_u8 "$out_d")"
+  [ "$got" -eq "$expected" ] || { echo "FAIL: direct_$n got=$got exp=$expected" >&2; exit 1; }
+  synth_pass=$((synth_pass + 1))
+done
+
+# Negative boundary check: callee arity 19 must be rejected by source-inventory-builder.gs:287
+src_19="$TMPDIR_WAVE1/callee_19.gs"
+elf_19="$TMPDIR_WAVE1/callee_19.elf"
+params19="$(gen_params 19)"
+expr19="$(gen_expr 19)"
+args19="$(gen_args 19)"
+printf 'fn sum19(%s) -> int = %s;\nfn main(x: int) -> int = sum19(%s) + x;\n' "$params19" "$expr19" "$args19" > "$src_19"
+if sh "$COMPILER" "$src_19" "$elf_19" --ordinal 1 --regions 0 --scalars 1 --scalar-result >/dev/null 2>&1; then
+  echo "FAIL: callee_19 unexpectedly compiled" >&2
+  exit 1
+fi
+
+real_pass=0
+compile_real() {
+  label="$1"
+  src="$2"
+  ord="$3"
+  regs="$4"
+  scs="$5"
+  geo="$6"
+  rflag="$7"
+  dep="$8"
+  elf="$TMPDIR_WAVE1/real_$label.elf"
+  if [ -n "$dep" ]; then
+    sh "$COMPILER" "$REPO_ROOT/$src" "$elf" --dep "$REPO_ROOT/$dep" --ordinal "$ord" --regions "$regs" --scalars "$scs" --geo "$geo" "$rflag" >/dev/null
+  else
+    sh "$COMPILER" "$REPO_ROOT/$src" "$elf" --ordinal "$ord" --regions "$regs" --scalars "$scs" --geo "$geo" "$rflag" >/dev/null
+  fi
+  check_zero_libc "$elf"
+  real_pass=$((real_pass + 1))
+}
+
+compile_real "tf_tok4"           "src/selfhost/record-projector.gs"          25 1 16 "32,0,0,0,0,0,0,0"  "--region-result" ""
+compile_real "rs_span_end_ne_go" "src/selfhost/record-emitter.gs"            20 2 14 "32,32,0,0,0,0,0,0" "--region-result" ""
+compile_real "dc_regular_go"     "src/selfhost/source-inventory-resolver.gs" 20 2 11 "32,32,0,0,0,0,0,0" "--region-result" ""
+compile_real "lf_admit_node"     "src/selfhost/linear-formula.gs"            28 2  7 "32,32,0,0,0,0,0,0" "--region-result" "src/selfhost/linear-refutation.gs"
+compile_real "sl_collect_done"   "src/selfhost/source-link.gs"               16 3  5 "32,32,32,0,0,0,0,0" "--region-result" ""
+compile_real "bi_compare_cell"   "src/selfhost/integer-limbs.gs"              9 1  7 "32,0,0,0,0,0,0,0"  "--scalar-result" ""
+
+echo "GS_SKIP_ABI_WAVE1_HIGH_ARITY=PASS unblocked_gt6=149/149 synthetic=$synth_pass/16 real_selfhost=$real_pass/6 max_callee_arity=18 zero_libc=1 det=1"

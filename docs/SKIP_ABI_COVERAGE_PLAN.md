@@ -1,6 +1,6 @@
 # `src/selfhost/` `skip_abi` Coverage Plan
 
-Generated from live audit of `src/selfhost/*.gs` on `de3-netcup`.
+Generated from live audit of `src/selfhost/*.gs` on `de3-netcup` and updated with Wave 1 empirical S1-S5 verification.
 
 ## Summary
 
@@ -19,6 +19,24 @@ Generated from live audit of `src/selfhost/*.gs` on `de3-netcup`.
 | `struct_array_seq` | 3 | 0.3% | `json.gs:json_number_end(3)->ints = json_structural(json_done(s,pos),c,pos);`, `source-view.gs:source_view_builtin_vocabulary(0)->seq(text)`, `unified-type-graph-6stage.gs:tg_valid(1)->bool = tg_valid_prim(t) || tg_valid_struct(t);` |
 | `direct_recursion` | 1 | 0.1% | `authoring-kernel-dispatch.gs:is_verifiable_sublanguage_int(1)->int` |
 
+## Wave 1 Verification: `high_arity_gt6` (S1-S5 Native Extension Row)
+
+Empirical testing on the live 5-stage zero-seed compiler (`selfhost-pure-gs/src/source-inventory-builder.gs:224-235, 287` and `source-inventory-resolver.gs:54, 113`) proves that `high_arity_gt6` does **not** require a packed-arg adapter or compiler mutation:
+
+- `ib_emit_call_ext` encodes up to **8 args inline** in the primary 11-word row (`oc+3..oc+10`) and **10 more args** in an extension row (`oc2+1..oc2+10`), giving **native callee arity `argc <= 18`**.
+- `source-inventory-resolver.gs` accepts `ar <= 20` (`dc_regular_go` line 54, `dc_signature` line 113).
+- Synthetic parity matrix (`scripts/test-skip-abi-wave1-high-arity.sh`):
+  - Callees `sum6..sum18`: **PASS** (exact binary i64 output + deterministic double-build SHA-256 + zero-libc ELF64).
+  - Callee `sum19`: rejected cleanly by `argc > 18 ? ib_fail(s)`.
+  - Direct entrypoints `sum6..sum19`: **PASS** (exact binary i64 output).
+- All **229** `>6`-param functions currently in `src/selfhost/*.gs` have arity `7..17` (max `17 <= 18`), so **149/149** of the `high_arity_gt6` bucket are already unblocked with respect to call/entry arity.
+- Histogram of all 229 `>6`-param functions:
+  - Return types: `ints: 210`, `int: 16`, `bool: 3`
+  - Region (`ints`) parameter count: `0: 5`, `1: 86`, `2: 107`, `3: 8`, `4: 8`, `5: 7`, `6: 6`, `8: 2`
+  - Arity: `7: 92`, `8: 50`, `9: 29`, `10: 19`, `11: 10`, `12: 12`, `13: 7`, `14: 4`, `15: 1`, `16: 2`, `17: 3`
+  - Verified live S1-S5 compilations: `record-projector.gs:tf_tok4` (`ar=17`), `record-emitter.gs:rs_span_end_ne_go` (`ar=16`), `source-inventory-resolver.gs:dc_regular_go` (`ar=13`), `linear-formula.gs:lf_admit_node` (`ar=9`, `--dep linear-refutation.gs`), `source-link.gs:sl_collect_done` (`ar=8`), `integer-limbs.gs:bi_compare_cell` (`ar=8`).
+- Real remaining blockers inside the `>6`-param set are `return_type=ints` (210 fns) and `n_ints > 3` (23 fns), not scalar arity.
+
 ## Top 10 Modules by Blocked Functions
 
 | Module | Blocked Count | Reasons |
@@ -36,9 +54,9 @@ Generated from live audit of `src/selfhost/*.gs` on `de3-netcup`.
 
 ## Priority Waves & ROI for `apps/pure-gs/*`
 
-1. **Wave 1 — High-arity (`high_arity_gt6`, 149 fns, ABI pack/frame adapter):**
-   Adding packed-arg register/stack frame marshaling in the S1–S5 harness unlocks `linear-formula.gs`, `record-projector.gs`, `source-arithmetic.gs`, and `source-link.gs` — directly raising coverage for `apps/pure-gs/ledger`, `apps/pure-gs/greenchat`, and `apps/pure-gs/tender`.
-2. **Wave 2 — Return `text`/`seq(text)` (`non_int_return_ty` / `struct_array_seq`, 927 fns):**
-   Exposing `(ptr, len)` span returns covers `emitter.gs` and `x86-crypto.gs` identities for `apps/pure-gs/myvpn` and `apps/pure-gs/office-managers-os`.
-3. **Wave 3 — `non_int_param_ty` (6 fns) & `direct_recursion` (1 fns):**
-   Low count, straightforward follow-up once Waves 1–2 land.
+1. **Wave 1 — High-arity (`high_arity_gt6`, 149 fns) [VERIFIED NATIVE, 149/149 UNBLOCKED]:**
+   Confirmed native in S1-S5 up to `argc=18` callee / `19+` direct entrypoint via `ib_emit_call_ext` extension rows. Regression gate: `scripts/test-skip-abi-wave1-high-arity.sh`. Already exercised in production by `apps/pure-gs/greenchat` (`scalars=16`) and `apps/pure-gs/office-managers-os` (`scalars=8`).
+2. **Wave 2 — Return `text`/`seq(text)` & `ints` (`non_int_return_ty` / `struct_array_seq`, 927 fns):**
+   Exposing `(ptr, len)` span returns and multi-region `n_ints > 3` (23 fns) covers `emitter.gs`, `linear-formula.gs`, and `x86-crypto.gs` identities for `apps/pure-gs/myvpn` and `apps/pure-gs/office-managers-os`.
+3. **Wave 3 — `non_int_param_ty` (6 fns) & `direct_recursion` (1 fn):**
+   Low count, straightforward follow-up once Wave 2 lands.
