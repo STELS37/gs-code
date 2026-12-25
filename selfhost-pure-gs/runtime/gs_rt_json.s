@@ -18,6 +18,7 @@
 
 .global gs_json_validate_strict
 .global gs_json_emit_str
+.global gs_json_escape_str
 .global gs_json_emit_kv_str
 .global gs_json_emit_kv_i64
 .global gs_json_parse_i64
@@ -1185,6 +1186,114 @@ gs_json_skip_value:
 .jsv_depth:
     mov rax, -3
     ret
+
+# int64_t gs_json_escape_str(Arena *a, const uint8_t *s, uint64_t len)
+# Appends RFC 8259 escaped JSON string CONTENT (without outer quotes) into bounded Arena *a.
+# Escapes: " -> \", \ -> \\, \b, \f, \n, \r, \t, and remaining control chars (< 0x20) as \u00xx.
+# Returns 0 on success, -6 on arena overflow.
+gs_json_escape_str:
+    push rbx
+    push r12
+    push r13
+    push r14
+    mov r12, rdi            # Arena *a
+    mov r13, rsi            # s
+    mov r14, rdx            # len
+    xor ebx, ebx            # idx = 0
+.jec_loop:
+    cmp rbx, r14
+    jge .jec_ok
+    movzx eax, byte ptr [r13 + rbx]
+    cmp al, 0x22            # '"'
+    je .jec_e2_q
+    cmp al, 0x5C            # '\\'
+    je .jec_e2_bs
+    cmp al, 0x08            # '\b'
+    je .jec_e2_b
+    cmp al, 0x0C            # '\f'
+    je .jec_e2_f
+    cmp al, 0x0A            # '\n'
+    je .jec_e2_n
+    cmp al, 0x0D            # '\r'
+    je .jec_e2_r
+    cmp al, 0x09            # '\t'
+    je .jec_e2_t
+    cmp al, 0x20            # other control char -> \u00xx
+    jb .jec_u00xx
+    mov rdi, r12
+    mov sil, al
+    call gs_arena_append_u8
+    test rax, rax
+    js .jec_oom
+    inc rbx
+    jmp .jec_loop
+.jec_e2_q:
+    mov edx, 0x225C         # \"
+    jmp .jec_emit2
+.jec_e2_bs:
+    mov edx, 0x5C5C         # \\
+    jmp .jec_emit2
+.jec_e2_b:
+    mov edx, 0x625C         # \b
+    jmp .jec_emit2
+.jec_e2_f:
+    mov edx, 0x665C         # \f
+    jmp .jec_emit2
+.jec_e2_n:
+    mov edx, 0x6E5C         # \n
+    jmp .jec_emit2
+.jec_e2_r:
+    mov edx, 0x725C         # \r
+    jmp .jec_emit2
+.jec_e2_t:
+    mov edx, 0x745C         # \t
+.jec_emit2:
+    sub rsp, 8
+    mov [rsp], dx
+    mov rdi, r12
+    mov rsi, rsp
+    mov edx, 2
+    call gs_arena_append_bytes
+    add rsp, 8
+    test rax, rax
+    js .jec_oom
+    inc rbx
+    jmp .jec_loop
+.jec_u00xx:
+    sub rsp, 8
+    mov dword ptr [rsp], 0x3030755C # "\u00"
+    lea rdx, [rip + jec_hex]
+    mov ecx, eax
+    shr ecx, 4
+    mov cl, [rdx + rcx]
+    mov [rsp + 4], cl
+    and eax, 15
+    mov al, [rdx + rax]
+    mov [rsp + 5], al
+    mov rdi, r12
+    mov rsi, rsp
+    mov edx, 6
+    call gs_arena_append_bytes
+    add rsp, 8
+    test rax, rax
+    js .jec_oom
+    inc rbx
+    jmp .jec_loop
+.jec_ok:
+    xor eax, eax
+    jmp .jec_out
+.jec_oom:
+    mov rax, -6
+.jec_out:
+    pop r14
+    pop r13
+    pop r12
+    pop rbx
+    ret
+
+.section .rodata
+jec_hex: .ascii "0123456789abcdef"
+.text
 
 .text
 

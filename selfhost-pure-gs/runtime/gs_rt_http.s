@@ -19,6 +19,7 @@
 #  -5  = Arena overflow
 
 .global gs_http_build_get
+.global gs_http_build_request
 .global gs_http_find_header
 .global gs_http_parse_response
 .global gs_http_decode_chunked
@@ -852,4 +853,128 @@ gs_http_parse_query_param:
 
 .section .rodata
 ue_hex: .ascii "0123456789ABCDEF"
+h_cl_hdr: .asciz "\r\nContent-Length: "
+h_req_sp: .asciz " "
+h_req_end: .asciz "\r\nConnection: close\r\nUser-Agent: gs-zero-libc/1.0\r\n\r\n"
 .text
+
+.extern gs_arena_append_u64_dec
+
+# helper: check NUL-terminated string contains no control chars (< 0x20 or 0x7F) -> rejects CRLF injection
+.hbr_chk_safe:
+    xor ecx, ecx
+.hbr_cs_l:
+    movzx eax, byte ptr [rdi + rcx]
+    test al, al
+    jz .hbr_cs_ok
+    cmp al, 32
+    jb .hbr_cs_bad
+    cmp al, 127
+    je .hbr_cs_bad
+    inc rcx
+    jmp .hbr_cs_l
+.hbr_cs_ok:
+    xor eax, eax
+    ret
+.hbr_cs_bad:
+    mov rax, -1
+    ret
+
+# int64_t gs_http_build_request(Arena *req, const char *method, const char *host,
+#                               const char *path, int64_t content_len)
+# Builds bounded HTTP/1.1 request with optional Content-Length (when content_len >= 0).
+# Rejects empty method/host/path or CRLF/control-char injection with -1, arena overflow with -5.
+gs_http_build_request:
+    push r12
+    push r13
+    push r14
+    push r15
+    push rbx
+    mov r12, rdi            # Arena *req
+    mov r13, rsi            # method
+    mov r14, rdx            # host
+    mov r15, rcx            # path
+    mov rbx, r8             # content_len
+
+    # reject empty or control-char/CRLF-injected inputs
+    cmp byte ptr [r13], 0
+    je .hbr_bad
+    cmp byte ptr [r14], 0
+    je .hbr_bad
+    cmp byte ptr [r15], 0
+    je .hbr_bad
+    mov rdi, r13
+    call .hbr_chk_safe
+    test rax, rax
+    js .hbr_bad
+    mov rdi, r14
+    call .hbr_chk_safe
+    test rax, rax
+    js .hbr_bad
+    mov rdi, r15
+    call .hbr_chk_safe
+    test rax, rax
+    js .hbr_bad
+
+    mov rdi, r12
+    call gs_arena_reset
+
+    mov rdi, r12
+    mov rsi, r13
+    call gs_arena_append_cstr
+    test rax, rax
+    js .hbr_oom
+    mov rdi, r12
+    lea rsi, [rip + h_req_sp]
+    call gs_arena_append_cstr
+    test rax, rax
+    js .hbr_oom
+    mov rdi, r12
+    mov rsi, r15
+    call gs_arena_append_cstr
+    test rax, rax
+    js .hbr_oom
+    mov rdi, r12
+    lea rsi, [rip + h_ver_host]
+    call gs_arena_append_cstr
+    test rax, rax
+    js .hbr_oom
+    mov rdi, r12
+    mov rsi, r14
+    call gs_arena_append_cstr
+    test rax, rax
+    js .hbr_oom
+
+    test rbx, rbx
+    js .hbr_tail
+    mov rdi, r12
+    lea rsi, [rip + h_cl_hdr]
+    call gs_arena_append_cstr
+    test rax, rax
+    js .hbr_oom
+    mov rdi, r12
+    mov rsi, rbx
+    call gs_arena_append_u64_dec
+    test rax, rax
+    js .hbr_oom
+
+.hbr_tail:
+    mov rdi, r12
+    lea rsi, [rip + h_req_end]
+    call gs_arena_append_cstr
+    test rax, rax
+    js .hbr_oom
+    xor eax, eax
+    jmp .hbr_out
+.hbr_bad:
+    mov rax, -1
+    jmp .hbr_out
+.hbr_oom:
+    mov rax, -5
+.hbr_out:
+    pop rbx
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    ret
