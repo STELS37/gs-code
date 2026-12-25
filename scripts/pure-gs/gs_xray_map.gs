@@ -1,0 +1,1219 @@
+// Pure-GS zero-libc whole-program X-Ray & impact analyzer for gs-xray.sh (zero recursion).
+// Usage: gs_xray_map.elf <map|impact> <0|1> <entry_display> <target_fn> <file1> [file2 ...]
+
+fn rd_u16(b:int, off:int) -> int =
+  buf_byte(b, off) + buf_byte(b, off + 1) * 256;
+
+fn wr_u16(b:int, off:int, v:int) -> int =
+  let w0 = buf_set_byte(b, off, v % 256) in
+  let w1 = buf_set_byte(b, off + 1, (v / 256) % 256) in
+  w0 + w1;
+
+fn rd_u32(b:int, off:int) -> int =
+  buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
+
+fn rd_u64(b:int, off:int) -> int =
+  rd_u32(b, off) + rd_u32(b, off + 4) * 4294967296;
+
+fn wr_u32(b:int, off:int, v:int) -> int =
+  let w0 = buf_set_byte(b, off, v % 256) in
+  let w1 = buf_set_byte(b, off + 1, (v / 256) % 256) in
+  let w2 = buf_set_byte(b, off + 2, (v / 65536) % 256) in
+  let w3 = buf_set_byte(b, off + 3, (v / 16777216) % 256) in
+  w0 + w1 + w2 + w3;
+
+fn is_ws(c:int) -> int =
+  (c == 32 || c == 9 || c == 13) ? 1 : 0;
+
+fn is_alpha(c:int) -> int =
+  ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95) ? 1 : 0;
+
+fn is_alnum(c:int) -> int =
+  (is_alpha(c) == 1 || (c >= 48 && c <= 57)) ? 1 : 0;
+
+fn pow2_8(e:int) -> int =
+  e == 0 ? 1 : e == 1 ? 2 : e == 2 ? 4 : e == 3 ? 8 :
+  e == 4 ? 16 : e == 5 ? 32 : e == 6 ? 64 : 128;
+
+fn cstr_len_step(acc:int, k:int, p:int) -> int =
+  let done = acc / 65536 in
+  let n = acc % 65536 in
+  done == 1 ? acc :
+  buf_byte(p, n) == 0 ? (65536 + n) : (n + 1);
+
+fn cstr_len(p:int) -> int =
+  (iterate(cstr_len_step, 4096, 0, p)) % 65536;
+
+fn copy_bb_step(acc:int, k:int, b:int) -> int =
+  let dst = rd_u32(b, 296) in
+  let src = rd_u32(b, 300) in
+  buf_set_byte(b, dst + k, buf_byte(b, src + k));
+
+fn copy_bb(b:int, dst:int, src:int, len:int) -> int =
+  len <= 0 ? 0 :
+  let u0 = wr_u32(b, 296, dst) in
+  let u1 = wr_u32(b, 300, src) in
+  iterate(copy_bb_step, len + (u0 + u1) * 0, 0, b);
+
+fn copy_pb_step(acc:int, k:int, b:int) -> int =
+  let dst = rd_u32(b, 296) in
+  let ptr = rd_u32(b, 300) + rd_u32(b, 304) * 4294967296 in
+  buf_set_byte(b, dst + k, buf_byte(ptr, k));
+
+fn copy_ptr_to_b(b:int, dst:int, ptr:int, len:int) -> int =
+  len <= 0 ? 0 :
+  let u0 = wr_u32(b, 296, dst) in
+  let u1 = wr_u32(b, 300, ptr % 4294967296) in
+  let u2 = wr_u32(b, 304, ptr / 4294967296) in
+  iterate(copy_pb_step, len + (u0 + u1 + u2) * 0, 0, b);
+
+fn eq_bb_step(acc:int, k:int, b:int) -> int =
+  acc == 0 ? 0 :
+  let a = rd_u32(b, 296) in
+  let c = rd_u32(b, 300) in
+  buf_byte(b, a + k) == buf_byte(b, c + k) ? 1 : 0;
+
+fn eq_bb(b:int, a:int, alen:int, c:int, clen:int) -> int =
+  alen != clen ? 0 :
+  alen == 0 ? 1 :
+  let u0 = wr_u32(b, 296, a) in
+  let u1 = wr_u32(b, 300, c) in
+  iterate(eq_bb_step, alen + (u0 + u1) * 0, 1, b);
+
+// Output helpers
+effect(write)
+fn wr_slice(fd:int, b:int, off:int, len:int) -> int =
+  len <= 0 ? 0 : sys_write(fd, b + off, len);
+
+effect(write)
+fn wr_cstr(fd:int, p:int) -> int =
+  let n = cstr_len(p) in
+  n <= 0 ? 0 : sys_write(fd, p, n);
+
+fn fmt_u_step(acc:int, k:int, b:int) -> int =
+  let v = rd_u32(b, 412) in
+  v == 0 ? acc :
+  let w = buf_set_byte(b, 1024 + acc, 48 + (v % 10)) in
+  let uv = wr_u32(b, 412, v / 10) in
+  acc + 1 + (w + uv) * 0;
+
+fn fmt_u_rev_step(acc:int, k:int, b:int) -> int =
+  let n = rd_u32(b, 416) in
+  buf_set_byte(b, 1056 + k, buf_byte(b, 1024 + (n - 1 - k)));
+
+effect(write)
+fn wr_uint(fd:int, b:int, v:int) -> int =
+  v == 0 ? sys_write(fd, "0", 1) :
+  let u0 = wr_u32(b, 412, v) in
+  let n = iterate(fmt_u_step, 16 + u0 * 0, 0, b) in
+  let u1 = wr_u32(b, 416, n) in
+  let r = iterate(fmt_u_rev_step, n + u1 * 0, 0, b) in
+  sys_write(fd, b + 1056 + r * 0, n);
+
+effect(write)
+fn wr_jesc_step(acc:int, k:int, b:int) -> int =
+  let off = rd_u32(b, 440) in
+  let fd = rd_u32(b, 444) in
+  let c = buf_byte(b, off + k) in
+  c == 92 ? (let s0 = buf_set_byte(b, 1088, 92) in let s1 = buf_set_byte(b, 1089, 92) in let w = sys_write(fd, b + 1088 + (s0 + s1) * 0, 2) in acc + w) :
+  c == 34 ? (let s0 = buf_set_byte(b, 1088, 92) in let s1 = buf_set_byte(b, 1089, 34) in let w = sys_write(fd, b + 1088 + (s0 + s1) * 0, 2) in acc + w) :
+  c == 9 ? (let w = sys_write(fd, " ", 1) in acc + w) :
+  (let w = sys_write(fd, b + off + k, 1) in acc + w);
+
+effect(write)
+fn wr_jesc(fd:int, b:int, off:int, len:int) -> int =
+  len <= 0 ? 0 :
+  let u0 = wr_u32(b, 440, off) in
+  let u1 = wr_u32(b, 444, fd) in
+  iterate(wr_jesc_step, len + (u0 + u1) * 0, 0, b);
+
+// Pool allocators
+// str_pool: 524288..1572863 (1 MB), cursor @ 268
+// body_pool: 1572864..3670015 (2 MB), cursor @ 272
+fn str_intern(b:int, src:int, len:int) -> int =
+  let pos = rd_u32(b, 268) in
+  let dst = 524288 + pos in
+  let c = copy_bb(b, dst, src, len) in
+  let z = buf_set_byte(b, dst + len, 0) in
+  let u = wr_u32(b, 268, pos + len + 1 + (c + z) * 0) in
+  dst + u * 0;
+
+fn body_append_sp(b:int, cur_off:int, cur_len:int, src:int, add_len:int) -> int =
+  add_len <= 0 ? cur_off :
+  let dst = cur_len == 0 ? (1572864 + rd_u32(b, 272)) : cur_off in
+  let s = buf_set_byte(b, dst + cur_len, 32) in
+  let c = copy_bb(b, dst + cur_len + 1, src, add_len) in
+  let new_len = cur_len + 1 + add_len in
+  let u = wr_u32(b, 272, (dst - 1572864) + new_len + (s + c) * 0) in
+  dst + u * 0;
+
+// Arena scalars:
+//   256: mode (0=map, 1=impact)
+//   260: want_json
+//   264: cur_sz
+//   268: str_pos
+//   272: body_pos
+//   276: fn_cnt
+//   280..292: bcount[0..4] (topology=0, enum=1, record=2, machine=3, law=4)
+//   296..308: scratch copy/eq
+//   312: edge_cnt
+//   316: in_bkind (0xFFFFFFFF=none, 0..4)
+//   320: in_bidx
+//   324: cur_fn (0xFFFFFFFF=none)
+//   328: in_fnsig
+//   332: pnode_off, 336: pnode_len
+//   340: peff_off, 344: peff_len
+//   348: cur_fn_idx
+//   352: cur_line_s, 356: cur_line_e
+//   360: bidx, 364: lidx, 368: tmp_off, 372: tmp_len
+//   376: up_cnt, 380: dn_cnt, 384: q_head, 388: q_tail
+//   392: target_off, 396: target_len, 400: entry_off, 404: entry_len
+//   408: cur_node_off, 412: fmt_v, 416: fmt_n, 420: cur_node_len
+//   424: comma_flag, 428: cur_fn_scan, 432: cur_body_end
+//   436: match_pos, 440..448: scratch
+//   452: bcount[4] (law)
+//   Note: bcount[k] is at 280 + k*4 for k=0..4 -> 280,284,288,292,296! Collision!
+//   Fix: move bcount[0..4] to 460..476!
+
+fn bcount_get(b:int, k:int) -> int = rd_u32(b, 460 + k * 4);
+fn bcount_set(b:int, k:int, v:int) -> int = wr_u32(b, 460 + k * 4, v);
+
+// Block table @ 4096: 5 kinds * 64 blocks * 16 B
+//   +0 name_off, +4 name_len, +8 body_off, +12 body_len
+fn blk_addr(kind:int, idx:int) -> int = 4096 + (kind * 64 + idx) * 16;
+
+// Law meta @ 12288: 64 * 40 B
+//   +0 binds_off, +4 binds_len, +8 when_off, +12 when_len,
+//   +16 must_off, +20 must_len, +24 forb_off, +28 forb_len, +32 wcount
+fn law_addr(idx:int) -> int = 12288 + idx * 40;
+
+// Fn table @ 16384: 512 * 64 B = 32768 B (16384..49151)
+//   +0 name_off, +4 name_len
+//   +8 sig_off, +12 sig_len
+//   +16 node_off, +20 node_len
+//   +24 eff_off, +28 eff_len
+//   +32 body_off, +36 body_len
+//   +40 laws_off, +44 laws_len
+//   +48 inf_off, +52 inf_len, +56 inf_flag (0=none,1=inferred,2=Shared)
+fn fn_addr(idx:int) -> int = 16384 + idx * 64;
+
+// Flat body buffer append helper for blocks & fns (uses separate staging in 2048..4095? No, append in place via body_pool!).
+// Wait: if we append multiple blocks interleaved, body_pool can't grow in place unless we use fixed slots OR copy-on-grow!
+// Using copy-on-grow is trivial: if cur_off+cur_len != 1572864+body_pos, copy cur_off..cur_len to new tail first!
+fn pool_append_str(b:int, cur_off:int, cur_len:int, src:int, add_len:int, add_sep:int) -> int =
+  add_len <= 0 ? cur_off :
+  let tail = 1572864 + rd_u32(b, 272) in
+  let need_copy = (cur_len > 0 && cur_off + cur_len != tail) ? 1 : 0 in
+  let base = cur_len == 0 ? tail : (need_copy == 1 ? tail : cur_off) in
+  let cp = need_copy == 1 ? copy_bb(b, base, cur_off, cur_len) : 0 in
+  let s = add_sep == 0 ? 0 : buf_set_byte(b, base + cur_len, add_sep) in
+  let sep_n = add_sep == 0 ? 0 : 1 in
+  let c = copy_bb(b, base + cur_len + sep_n, src, add_len) in
+  let new_len = cur_len + sep_n + add_len in
+  let u = wr_u32(b, 272, (base - 1572864) + new_len + (cp + s + c) * 0) in
+  base + u * 0;
+
+// Trim whitespace helpers on absolute arena range [s, e)
+fn trim_s_step(acc:int, k:int, b:int) -> int =
+  let done = acc / 4194304 in
+  let p = acc % 4194304 in
+  done == 1 ? acc :
+  let e = rd_u32(b, 448) in
+  (p < e && is_ws(buf_byte(b, p)) == 1) ? (p + 1) : (4194304 + p);
+
+fn trim_s(b:int, s:int, e:int) -> int =
+  let u = wr_u32(b, 448, e) in
+  (iterate(trim_s_step, (e > s ? e - s : 0) + u * 0, s, b)) % 4194304;
+
+fn trim_e_step(acc:int, k:int, b:int) -> int =
+  let done = acc / 4194304 in
+  let e = acc % 4194304 in
+  done == 1 ? acc :
+  let s = rd_u32(b, 448) in
+  (e > s && is_ws(buf_byte(b, e - 1)) == 1) ? (e - 1) : (4194304 + e);
+
+fn trim_e(b:int, s:int, e:int) -> int =
+  let u = wr_u32(b, 448, s) in
+  (iterate(trim_e_step, (e > s ? e - s : 0) + u * 0, e, b)) % 4194304;
+
+fn find_ch_step(acc:int, k:int, b:int) -> int =
+  acc != 4194304 ? acc :
+  let s = rd_u32(b, 448) in
+  let ch = rd_u32(b, 452) in
+  buf_byte(b, s + k) == ch ? (s + k) : acc;
+
+fn find_ch(b:int, s:int, e:int, ch:int) -> int =
+  e <= s ? (0 - 1) :
+  let u0 = wr_u32(b, 448, s) in
+  let u1 = wr_u32(b, 452, ch) in
+  let r = iterate(find_ch_step, (e - s) + (u0 + u1) * 0, 4194304, b) in
+  r == 4194304 ? (0 - 1) : r;
+
+fn strip_comment_step(acc:int, k:int, b:int) -> int =
+  acc != 4194304 ? acc :
+  let s = rd_u32(b, 448) in
+  (buf_byte(b, s + k) == 47 && buf_byte(b, s + k + 1) == 47) ? (s + k) : acc;
+
+fn strip_comment_end(b:int, s:int, e:int) -> int =
+  e - s < 2 ? e :
+  let u = wr_u32(b, 448, s) in
+  let r = iterate(strip_comment_step, (e - s - 1) + u * 0, 4194304, b) in
+  r == 4194304 ? e : r;
+
+fn skip_ident_step(acc:int, k:int, b:int) -> int =
+  let done = acc / 4194304 in
+  let p = acc % 4194304 in
+  done == 1 ? acc :
+  let e = rd_u32(b, 448) in
+  (p < e && is_alnum(buf_byte(b, p)) == 1) ? (p + 1) : (4194304 + p);
+
+fn skip_ident(b:int, s:int, e:int) -> int =
+  let u = wr_u32(b, 448, e) in
+  (iterate(skip_ident_step, (e > s ? e - s : 0) + u * 0, s, b)) % 4194304;
+
+// Match keyword at s..e (flat helpers to avoid S2 deep ternary)
+fn kw_match(b:int, s:int, e:int, a:int, klen:int) -> int =
+  e - s < klen ? 0 :
+  a == 1 ? (buf_byte(b, s)==101 && buf_byte(b, s+1)==110 && buf_byte(b, s+2)==117 && buf_byte(b, s+3)==109 ? 1 : 0) :
+  a == 2 ? (buf_byte(b, s)==114 && buf_byte(b, s+1)==101 && buf_byte(b, s+2)==99 && buf_byte(b, s+3)==111 && buf_byte(b, s+4)==114 && buf_byte(b, s+5)==100 ? 1 : 0) :
+  a == 3 ? (buf_byte(b, s)==118 && buf_byte(b, s+1)==105 && buf_byte(b, s+2)==101 && buf_byte(b, s+3)==119 ? 1 : 0) :
+  a == 4 ? (buf_byte(b, s)==109 && buf_byte(b, s+1)==97 && buf_byte(b, s+2)==99 && buf_byte(b, s+3)==104 && buf_byte(b, s+4)==105 && buf_byte(b, s+5)==110 && buf_byte(b, s+6)==101 ? 1 : 0) :
+  a == 5 ? (buf_byte(b, s)==116 && buf_byte(b, s+1)==111 && buf_byte(b, s+2)==112 && buf_byte(b, s+3)==111 && buf_byte(b, s+4)==108 && buf_byte(b, s+5)==111 && buf_byte(b, s+6)==103 && buf_byte(b, s+7)==121 ? 1 : 0) :
+  a == 6 ? (buf_byte(b, s)==108 && buf_byte(b, s+1)==97 && buf_byte(b, s+2)==119 ? 1 : 0) :
+  a == 7 ? (buf_byte(b, s)==110 && buf_byte(b, s+1)==111 && buf_byte(b, s+2)==100 && buf_byte(b, s+3)==101 ? 1 : 0) :
+  0;
+
+fn kw_match2(b:int, s:int, e:int, a:int, klen:int) -> int =
+  e - s < klen ? 0 :
+  a == 8 ? (buf_byte(b, s)==101 && buf_byte(b, s+1)==102 && buf_byte(b, s+2)==102 && buf_byte(b, s+3)==101 && buf_byte(b, s+4)==99 && buf_byte(b, s+5)==116 ? 1 : 0) :
+  a == 9 ? (buf_byte(b, s)==102 && buf_byte(b, s+1)==110 ? 1 : 0) :
+  a == 10 ? (buf_byte(b, s)==98 && buf_byte(b, s+1)==105 && buf_byte(b, s+2)==110 && buf_byte(b, s+3)==100 && buf_byte(b, s+4)==115 ? 1 : 0) :
+  a == 11 ? (buf_byte(b, s)==119 && buf_byte(b, s+1)==104 && buf_byte(b, s+2)==101 && buf_byte(b, s+3)==110 ? 1 : 0) :
+  a == 12 ? (buf_byte(b, s)==109 && buf_byte(b, s+1)==117 && buf_byte(b, s+2)==115 && buf_byte(b, s+3)==116 ? 1 : 0) :
+  a == 13 ? (buf_byte(b, s)==102 && buf_byte(b, s+1)==111 && buf_byte(b, s+2)==114 && buf_byte(b, s+3)==98 && buf_byte(b, s+4)==105 && buf_byte(b, s+5)==100 ? 1 : 0) :
+  a == 14 ? (buf_byte(b, s)==119 && buf_byte(b, s+1)==105 && buf_byte(b, s+2)==116 && buf_byte(b, s+3)==110 && buf_byte(b, s+4)==101 && buf_byte(b, s+5)==115 && buf_byte(b, s+6)==115 ? 1 : 0) :
+  0;
+
+fn kw_at(b:int, s:int, e:int, a:int, klen:int) -> int =
+  a <= 7 ? kw_match(b, s, e, a, klen) : kw_match2(b, s, e, a, klen);
+
+// Lookup/insert block
+fn find_blk_step(acc:int, k:int, b:int) -> int =
+  acc != 9999 ? acc :
+  let kind = rd_u32(b, 480) in
+  let no = rd_u32(b, 484) in
+  let nl = rd_u32(b, 488) in
+  let a = blk_addr(kind, k) in
+  eq_bb(b, rd_u32(b, a), rd_u32(b, a + 4), no, nl) == 1 ? k : acc;
+
+fn find_or_add_blk(b:int, kind:int, no:int, nl:int) -> int =
+  let cnt = bcount_get(b, kind) in
+  let u0 = wr_u32(b, 480, kind) in
+  let u1 = wr_u32(b, 484, no) in
+  let u2 = wr_u32(b, 488, nl) in
+  let f = iterate(find_blk_step, cnt + (u0 + u1 + u2) * 0, 9999, b) in
+  f != 9999 ? f :
+  cnt >= 64 ? 63 :
+  let io = str_intern(b, no, nl) in
+  let a = blk_addr(kind, cnt) in
+  let w0 = wr_u32(b, a, io) in
+  let w1 = wr_u32(b, a + 4, nl) in
+  let w2 = wr_u32(b, a + 8, 0) in
+  let w3 = wr_u32(b, a + 12, 0) in
+  let uc = bcount_set(b, kind, cnt + 1 + (w0 + w1 + w2 + w3) * 0) in
+  cnt + uc * 0;
+
+fn blk_append_body(b:int, kind:int, idx:int, src:int, len:int) -> int =
+  len <= 0 ? 0 :
+  let a = blk_addr(kind, idx) in
+  let bo = rd_u32(b, a + 8) in
+  let bl = rd_u32(b, a + 12) in
+  let nb = pool_append_str(b, bo, bl, src, len, bl == 0 ? 0 : 32) in
+  let w0 = wr_u32(b, a + 8, nb) in
+  let w1 = wr_u32(b, a + 12, bl == 0 ? len : (bl + 1 + len)) in
+  w0 + w1;
+
+// Lookup/insert fn
+fn find_fn_step(acc:int, k:int, b:int) -> int =
+  acc != 9999 ? acc :
+  let no = rd_u32(b, 484) in
+  let nl = rd_u32(b, 488) in
+  let a = fn_addr(k) in
+  eq_bb(b, rd_u32(b, a), rd_u32(b, a + 4), no, nl) == 1 ? k : acc;
+
+fn find_fn(b:int, no:int, nl:int) -> int =
+  let cnt = rd_u32(b, 276) in
+  let u1 = wr_u32(b, 484, no) in
+  let u2 = wr_u32(b, 488, nl) in
+  let f = iterate(find_fn_step, cnt + (u1 + u2) * 0, 9999, b) in
+  f == 9999 ? (0 - 1) : f;
+
+fn find_or_add_fn(b:int, no:int, nl:int) -> int =
+  let f = find_fn(b, no, nl) in
+  f >= 0 ? f :
+  let cnt = rd_u32(b, 276) in
+  cnt >= 512 ? 511 :
+  let io = str_intern(b, no, nl) in
+  let a = fn_addr(cnt) in
+  let w0 = wr_u32(b, a, io) in
+  let w1 = wr_u32(b, a + 4, nl) in
+  let uc = wr_u32(b, 276, cnt + 1 + (w0 + w1) * 0) in
+  cnt + uc * 0;
+
+// find_body_eq(b, s, e): first '=' where prev not in {'<','>','=','!'} and next != '='
+fn find_eq_step(acc:int, k:int, b:int) -> int =
+  acc != 4194304 ? acc :
+  let s = rd_u32(b, 448) in
+  let e = rd_u32(b, 452) in
+  let p = s + k in
+  buf_byte(b, p) != 61 ? acc :
+  let prev = p > s ? buf_byte(b, p - 1) : 0 in
+  let nextc = p + 1 < e ? buf_byte(b, p + 1) : 0 in
+  (prev != 60 && prev != 62 && prev != 61 && prev != 33 && nextc != 61) ? p : acc;
+
+fn find_body_eq(b:int, s:int, e:int) -> int =
+  e <= s ? (0 - 1) :
+  let u0 = wr_u32(b, 448, s) in
+  let u1 = wr_u32(b, 452, e) in
+  let r = iterate(find_eq_step, (e - s) + (u0 + u1) * 0, 4194304, b) in
+  r == 4194304 ? (0 - 1) : r;
+
+// Block header check: ^(enum|record|view|machine|topology|law)[ \t]+IDENT[ \t]*{
+// Returns kind (0..4) or -1
+fn parse_blk_kind(b:int, s:int, e:int) -> int =
+  (kw_at(b, s, e, 5, 8) == 1 && is_ws(buf_byte(b, s + 8)) == 1) ? 0 :
+  (kw_at(b, s, e, 1, 4) == 1 && is_ws(buf_byte(b, s + 4)) == 1) ? 1 :
+  (kw_at(b, s, e, 2, 6) == 1 && is_ws(buf_byte(b, s + 6)) == 1) ? 2 :
+  (kw_at(b, s, e, 3, 4) == 1 && is_ws(buf_byte(b, s + 4)) == 1) ? 2 :
+  (kw_at(b, s, e, 4, 7) == 1 && is_ws(buf_byte(b, s + 7)) == 1) ? 3 :
+  (kw_at(b, s, e, 6, 3) == 1 && is_ws(buf_byte(b, s + 3)) == 1) ? 4 :
+  (0 - 1);
+
+fn parse_blk_kw_len(b:int, s:int, e:int) -> int =
+  kw_at(b, s, e, 5, 8) == 1 ? 8 :
+  kw_at(b, s, e, 1, 4) == 1 ? 4 :
+  kw_at(b, s, e, 2, 6) == 1 ? 6 :
+  kw_at(b, s, e, 3, 4) == 1 ? 4 :
+  kw_at(b, s, e, 4, 7) == 1 ? 7 :
+  kw_at(b, s, e, 6, 3) == 1 ? 3 : 0;
+
+// Handle one trimmed line [s, e) in parse_file
+fn handle_line_in_blk(b:int, s:int, e:int) -> int =
+  let bk = rd_u32(b, 316) in
+  let bi = rd_u32(b, 320) in
+  let cl = find_ch(b, s, e, 125) in
+  cl >= 0 ? (
+    let te = trim_e(b, s, cl) in
+    let ap = te > s ? blk_append_body(b, bk, bi, s, te - s) : 0 in
+    let c0 = wr_u32(b, 316, 4294967295) in
+    ap + c0
+  ) : blk_append_body(b, bk, bi, s, e - s);
+
+fn try_start_blk(b:int, s:int, e:int) -> int =
+  let bk = parse_blk_kind(b, s, e) in
+  bk < 0 ? 0 :
+  let kl = parse_blk_kw_len(b, s, e) in
+  let ns = trim_s(b, s + kl, e) in
+  (ns >= e || is_alpha(buf_byte(b, ns)) == 0) ? 0 :
+  let ne = skip_ident(b, ns, e) in
+  let bs = trim_s(b, ne, e) in
+  (bs >= e || buf_byte(b, bs) != 123) ? 0 :
+  let bi = find_or_add_blk(b, bk, ns, ne - ns) in
+  let after = bs + 1 in
+  let cl = find_ch(b, after, e, 125) in
+  cl >= 0 ? (
+    let ts = trim_s(b, after, cl) in
+    let te = trim_e(b, ts, cl) in
+    let ap = te > ts ? blk_append_body(b, bk, bi, ts, te - ts) : 0 in
+    1 + ap * 0
+  ) : (
+    let ts = trim_s(b, after, e) in
+    let ap = ts < e ? blk_append_body(b, bk, bi, ts, e - ts) : 0 in
+    let u0 = wr_u32(b, 316, bk) in
+    let u1 = wr_u32(b, 320, bi) in
+    1 + (ap + u0 + u1) * 0
+  );
+
+fn try_node_line(b:int, s:int, e:int) -> int =
+  kw_at(b, s, e, 7, 4) == 0 ? 0 :
+  let p = trim_s(b, s + 4, e) in
+  (p >= e || buf_byte(b, p) != 40) ? 0 :
+  let ns = trim_s(b, p + 1, e) in
+  (ns >= e || is_alpha(buf_byte(b, ns)) == 0) ? 0 :
+  let ne = skip_ident(b, ns, e) in
+  let rp = trim_s(b, ne, e) in
+  (rp >= e || buf_byte(b, rp) != 41) ? 0 :
+  let io = str_intern(b, ns, ne - ns) in
+  let u0 = wr_u32(b, 332, io) in
+  let u1 = wr_u32(b, 336, ne - ns) in
+  let after = trim_s(b, rp + 1, e) in
+  after >= e ? (1 + (u0 + u1) * 0) :
+  // inline node(...) <rest>: update line start and return 2
+  (let u2 = wr_u32(b, 352, after) in 2 + (u0 + u1 + u2) * 0);
+
+fn try_eff_line(b:int, s:int, e:int) -> int =
+  kw_at(b, s, e, 8, 6) == 0 ? 0 :
+  let p = trim_s(b, s + 6, e) in
+  (p >= e || buf_byte(b, p) != 40) ? 0 :
+  let rp = find_ch(b, p + 1, e, 41) in
+  rp < 0 ? 0 :
+  let after = trim_s(b, rp + 1, e) in
+  after >= e ? (
+    let io = str_intern(b, p + 1, rp - (p + 1)) in
+    let u0 = wr_u32(b, 340, io) in
+    let u1 = wr_u32(b, 344, rp - (p + 1)) in
+    1 + (u0 + u1) * 0
+  ) :
+  (kw_at(b, after, e, 9, 2) == 1 && is_ws(buf_byte(b, after + 2)) == 1) ? (
+    let io = str_intern(b, p + 1, rp - (p + 1)) in
+    let u0 = wr_u32(b, 340, io) in
+    let u1 = wr_u32(b, 344, rp - (p + 1)) in
+    let u2 = wr_u32(b, 352, after) in
+    2 + (u0 + u1 + u2) * 0
+  ) : 0;
+
+fn handle_fn_decl(b:int, s:int, e:int) -> int =
+  let ns = trim_s(b, s + 2, e) in
+  (ns >= e || is_alpha(buf_byte(b, ns)) == 0) ? 0 :
+  let ne = skip_ident(b, ns, e) in
+  let lp = trim_s(b, ne, e) in
+  (lp >= e || buf_byte(b, lp) != 40) ? 0 :
+  let fi = find_or_add_fn(b, ns, ne - ns) in
+  let a = fn_addr(fi) in
+  let ucf = wr_u32(b, 324, fi) in
+  let eqp = find_body_eq(b, s, e) in
+  let s_res = eqp >= 0 ? (
+    let te = trim_e(b, s, eqp) in
+    let so = str_intern(b, s, te - s) in
+    let w0 = wr_u32(b, a + 8, so) in
+    let w1 = wr_u32(b, a + 12, te - s) in
+    let w2 = wr_u32(b, 328, 0) in
+    w0 + w1 + w2
+  ) : (
+    let so = str_intern(b, s, e - s) in
+    let w0 = wr_u32(b, a + 8, so) in
+    let w1 = wr_u32(b, a + 12, e - s) in
+    let w2 = wr_u32(b, 328, 1) in
+    w0 + w1 + w2
+  ) in
+  let pnl = rd_u32(b, 336) in
+  let pn_res = pnl > 0 ? (
+    let w0 = wr_u32(b, a + 16, rd_u32(b, 332)) in
+    let w1 = wr_u32(b, a + 20, pnl) in
+    let w2 = wr_u32(b, 336, 0) in
+    w0 + w1 + w2
+  ) : 0 in
+  let pel = rd_u32(b, 344) in
+  let pe_res = pel > 0 ? (
+    let w0 = wr_u32(b, a + 24, rd_u32(b, 340)) in
+    let w1 = wr_u32(b, a + 28, pel) in
+    let w2 = wr_u32(b, 344, 0) in
+    w0 + w1 + w2
+  ) : 0 in
+  let bo = pool_append_str(b, 0, 0, s, e - s, 0) in
+  let bw0 = wr_u32(b, a + 32, bo) in
+  let bw1 = wr_u32(b, a + 36, e - s) in
+  1 + (ucf + s_res + pn_res + pe_res + bw0 + bw1) * 0;
+
+fn handle_fn_cont(b:int, s:int, e:int) -> int =
+  let fi = rd_u32(b, 324) in
+  fi == 4294967295 ? 0 :
+  let a = fn_addr(fi) in
+  let ins = rd_u32(b, 328) in
+  let s_res = ins == 1 ? (
+    let so = rd_u32(b, a + 8) in
+    let sl = rd_u32(b, a + 12) in
+    let nso = pool_append_str(b, so, sl, s, e - s, 32) in
+    let nsl = sl + 1 + (e - s) in
+    let eqp = find_body_eq(b, s, e) in
+    eqp >= 0 ? (
+      let feq = find_body_eq(b, nso, nso + nsl) in
+      let te = feq >= 0 ? trim_e(b, nso, feq) : (nso + nsl) in
+      let w0 = wr_u32(b, a + 8, nso) in
+      let w1 = wr_u32(b, a + 12, te - nso) in
+      let w2 = wr_u32(b, 328, 0) in
+      w0 + w1 + w2
+    ) : (
+      let w0 = wr_u32(b, a + 8, nso) in
+      let w1 = wr_u32(b, a + 12, nsl) in
+      w0 + w1
+    )
+  ) : 0 in
+  let bo = rd_u32(b, a + 32) in
+  let bl = rd_u32(b, a + 36) in
+  let nbo = pool_append_str(b, bo, bl, s, e - s, 32) in
+  let bw0 = wr_u32(b, a + 32, nbo) in
+  let bw1 = wr_u32(b, a + 36, bl + 1 + (e - s)) in
+  s_res + bw0 + bw1;
+
+fn process_line(b:int, raw_s:int, raw_e:int) -> int =
+  let ce = strip_comment_end(b, raw_s, raw_e) in
+  let s0 = trim_s(b, raw_s, ce) in
+  let e = trim_e(b, s0, ce) in
+  s0 >= e ? 0 :
+  rd_u32(b, 316) != 4294967295 ? handle_line_in_blk(b, s0, e) :
+  try_start_blk(b, s0, e) == 1 ? 0 :
+  let u = wr_u32(b, 352, s0) in
+  let nr = try_node_line(b, s0, e) in
+  nr == 1 ? (u * 0) :
+  let s1 = nr == 2 ? rd_u32(b, 352) : s0 in
+  let er = try_eff_line(b, s1, e) in
+  er == 1 ? (u * 0) :
+  let s2 = er == 2 ? rd_u32(b, 352) : s1 in
+  (kw_at(b, s2, e, 9, 2) == 1 && is_ws(buf_byte(b, s2 + 2)) == 1) ?
+    handle_fn_decl(b, s2, e) :
+    handle_fn_cont(b, s2, e);
+
+fn parse_file_step(acc:int, k:int, b:int) -> int =
+  let sz = rd_u32(b, 264) in
+  let base = 262144 in
+  let done = acc / 4194304 in
+  let pos = acc % 4194304 in
+  done == 1 ? acc :
+  pos >= sz ? (4194304 + pos) :
+  let nl = find_ch(b, base + pos, base + sz, 10) in
+  let le = nl < 0 ? (base + sz) : nl in
+  let pr = process_line(b, base + pos, le) in
+  let nxt = nl < 0 ? sz : (nl - base + 1) in
+  nxt + pr * 0;
+
+effect(openat, read, close)
+fn parse_file(b:int, fp:int) -> int =
+  let fd = sys_openat(0 - 100, fp, 0, 0) in
+  fd < 0 ? 0 :
+  let n = sys_read(fd, b + 262144, 262140) in
+  let cl = sys_close(fd) in
+  n <= 0 ? (cl * 0) :
+  let u0 = wr_u32(b, 264, n) in
+  let u1 = wr_u32(b, 316, 4294967295) in
+  let u2 = wr_u32(b, 324, 4294967295) in
+  let u3 = wr_u32(b, 328, 0) in
+  let u4 = wr_u32(b, 336, 0) in
+  let u5 = wr_u32(b, 344, 0) in
+  let r = iterate(parse_file_step, 16384 + (cl + u0 + u1 + u2 + u3 + u4 + u5) * 0, 0, b) in
+  r * 0;
+
+// Parse laws (kind=4)
+fn parse_law_stmt(b:int, lidx:int, s:int, e:int) -> int =
+  let ts = trim_s(b, s, e) in
+  let te = trim_e(b, ts, e) in
+  ts >= te ? 0 :
+  let la = law_addr(lidx) in
+  (kw_at(b, ts, te, 10, 5) == 1) ? (
+    let cp = find_ch(b, ts + 5, te, 58) in
+    cp < 0 ? 0 :
+    let vs = trim_s(b, cp + 1, te) in
+    let io = str_intern(b, vs, te - vs) in
+    wr_u32(b, la, io) + wr_u32(b, la + 4, te - vs)
+  ) : (kw_at(b, ts, te, 11, 4) == 1) ? (
+    let cp = find_ch(b, ts + 4, te, 58) in
+    cp < 0 ? 0 :
+    let vs = trim_s(b, cp + 1, te) in
+    let io = str_intern(b, vs, te - vs) in
+    wr_u32(b, la + 8, io) + wr_u32(b, la + 12, te - vs)
+  ) : (kw_at(b, ts, te, 12, 4) == 1) ? (
+    let cp = find_ch(b, ts + 4, te, 58) in
+    cp < 0 ? 0 :
+    let vs = trim_s(b, cp + 1, te) in
+    let io = str_intern(b, vs, te - vs) in
+    wr_u32(b, la + 16, io) + wr_u32(b, la + 20, te - vs)
+  ) : (kw_at(b, ts, te, 13, 6) == 1) ? (
+    let cp = find_ch(b, ts + 6, te, 58) in
+    cp < 0 ? 0 :
+    let vs = trim_s(b, cp + 1, te) in
+    let io = str_intern(b, vs, te - vs) in
+    wr_u32(b, la + 24, io) + wr_u32(b, la + 28, te - vs)
+  ) : (kw_at(b, ts, te, 14, 7) == 1) ? (
+    let cp = find_ch(b, ts + 7, te, 58) in
+    cp < 0 ? 0 :
+    wr_u32(b, la + 32, rd_u32(b, la + 32) + 1)
+  ) : 0;
+
+fn parse_law_stmts_step(acc:int, k:int, b:int) -> int =
+  let done = acc / 4194304 in
+  let pos = acc % 4194304 in
+  let endp = rd_u32(b, 432) in
+  done == 1 ? acc :
+  pos >= endp ? (4194304 + pos) :
+  let sc = find_ch(b, pos, endp, 59) in
+  let se = sc < 0 ? endp : sc in
+  let lidx = rd_u32(b, 364) in
+  let r = parse_law_stmt(b, lidx, pos, se) in
+  (sc < 0 ? endp : sc + 1) + r * 0;
+
+fn parse_law_one(acc:int, lidx:int, b:int) -> int =
+  let ba = blk_addr(4, lidx) in
+  let bo = rd_u32(b, ba + 8) in
+  let bl = rd_u32(b, ba + 12) in
+  let u0 = wr_u32(b, 364, lidx) in
+  let u1 = wr_u32(b, 432, bo + bl) in
+  let r = iterate(parse_law_stmts_step, 128 + (u0 + u1) * 0, bo, b) in
+  let la = law_addr(lidx) in
+  let bno = rd_u32(b, la) in
+  let bnl = rd_u32(b, la + 4) in
+  let fi = bnl > 0 ? find_fn(b, bno, bnl) : (0 - 1) in
+  fi < 0 ? (r * 0) :
+  let fa = fn_addr(fi) in
+  let lo = rd_u32(b, fa + 40) in
+  let ll = rd_u32(b, fa + 44) in
+  let lno = rd_u32(b, ba) in
+  let lnl = rd_u32(b, ba + 4) in
+  let nlo = pool_append_str(b, lo, ll, lno, lnl, ll == 0 ? 0 : 44) in
+  let nll = ll == 0 ? lnl : (ll + 1 + lnl) in
+  let w0 = wr_u32(b, fa + 40, nlo) in
+  let w1 = wr_u32(b, fa + 44, nll) in
+  (r + w0 + w1) * 0;
+
+fn parse_laws(b:int) -> int =
+  iterate(parse_law_one, bcount_get(b, 4), 0, b);
+
+// Edge helpers (dedup via adj_bits @ 65536, 512 * 64 B)
+// Flat edge list @ 131072 (from u16 * 8192) and 147456 (to u16 * 8192)
+fn adj_get(b:int, u:int, v:int) -> int =
+  let bi = 65536 + u * 64 + (v / 8) in
+  let bit = pow2_8(v % 8) in
+  ((buf_byte(b, bi) / bit) % 2);
+
+fn add_edge(b:int, u:int, v:int) -> int =
+  u == v ? 0 :
+  adj_get(b, u, v) == 1 ? 0 :
+  let bi = 65536 + u * 64 + (v / 8) in
+  let bit = pow2_8(v % 8) in
+  let w0 = buf_set_byte(b, bi, buf_byte(b, bi) + bit) in
+  let ec = rd_u32(b, 312) in
+  ec >= 8192 ? (w0 * 0) :
+  let w1 = wr_u16(b, 131072 + ec * 2, u) in
+  let w2 = wr_u16(b, 147456 + ec * 2, v) in
+  let w3 = wr_u32(b, 312, ec + 1) in
+  (w0 + w1 + w2 + w3) * 0;
+
+fn is_hof_kw(b:int, s:int, e:int) -> int =
+  let n = e - s in
+  (n == 7 && buf_byte(b,s)==105 && buf_byte(b,s+1)==116 && buf_byte(b,s+2)==101 && buf_byte(b,s+3)==114 && buf_byte(b,s+4)==97 && buf_byte(b,s+5)==116 && buf_byte(b,s+6)==101) ? 1 :
+  (n == 4 && buf_byte(b,s)==102 && buf_byte(b,s+1)==111 && buf_byte(b,s+2)==108 && buf_byte(b,s+3)==100) ? 1 :
+  (n == 3 && buf_byte(b,s)==109 && buf_byte(b,s+1)==97 && buf_byte(b,s+2)==112) ? 1 :
+  (n == 6 && buf_byte(b,s)==102 && buf_byte(b,s+1)==105 && buf_byte(b,s+2)==108 && buf_byte(b,s+3)==116 && buf_byte(b,s+4)==101 && buf_byte(b,s+5)==114) ? 1 :
+  (n == 6 && buf_byte(b,s)==114 && buf_byte(b,s+1)==101 && buf_byte(b,s+2)==100 && buf_byte(b,s+3)==117 && buf_byte(b,s+4)==99 && buf_byte(b,s+5)==101) ? 1 : 0;
+
+fn scan_calls_p1_step(acc:int, k:int, b:int) -> int =
+  let done = acc / 4194304 in
+  let pos = acc % 4194304 in
+  let endp = rd_u32(b, 432) in
+  done == 1 ? acc :
+  pos >= endp ? (4194304 + pos) :
+  is_alpha(buf_byte(b, pos)) == 0 ? (pos + 1) :
+  let ie = skip_ident(b, pos, endp) in
+  let ws = trim_s(b, ie, endp) in
+  (ws < endp && buf_byte(b, ws) == 40) ? (
+    let tgt = find_fn(b, pos, ie - pos) in
+    let src = rd_u32(b, 428) in
+    let ae = tgt >= 0 ? add_edge(b, src, tgt) : 0 in
+    (ws + 1) + ae * 0
+  ) : ie;
+
+fn scan_calls_p2_step(acc:int, k:int, b:int) -> int =
+  let done = acc / 4194304 in
+  let pos = acc % 4194304 in
+  let endp = rd_u32(b, 432) in
+  done == 1 ? acc :
+  pos >= endp ? (4194304 + pos) :
+  is_alpha(buf_byte(b, pos)) == 0 ? (pos + 1) :
+  let ie = skip_ident(b, pos, endp) in
+  is_hof_kw(b, pos, ie) == 0 ? ie :
+  let ws = trim_s(b, ie, endp) in
+  (ws >= endp || buf_byte(b, ws) != 40) ? ie :
+  let cs = trim_s(b, ws + 1, endp) in
+  (cs >= endp || is_alpha(buf_byte(b, cs)) == 0) ? (ws + 1) :
+  let ce = skip_ident(b, cs, endp) in
+  let cm = trim_s(b, ce, endp) in
+  (cm < endp && buf_byte(b, cm) == 44) ? (
+    let tgt = find_fn(b, cs, ce - cs) in
+    let src = rd_u32(b, 428) in
+    let ae = tgt >= 0 ? add_edge(b, src, tgt) : 0 in
+    (cm + 1) + ae * 0
+  ) : ce;
+
+fn build_cg_one(acc:int, fi:int, b:int) -> int =
+  let fa = fn_addr(fi) in
+  let bo = rd_u32(b, fa + 32) in
+  let bl = rd_u32(b, fa + 36) in
+  let eqp = find_body_eq(b, bo, bo + bl) in
+  eqp < 0 ? 0 :
+  let u0 = wr_u32(b, 428, fi) in
+  let u1 = wr_u32(b, 432, bo + bl) in
+  let r1 = iterate(scan_calls_p1_step, bl + (u0 + u1) * 0, eqp + 1, b) in
+  let r2 = iterate(scan_calls_p2_step, bl + r1 * 0, eqp + 1, b) in
+  r2 * 0;
+
+// Propagate inferred topology nodes via BFS
+fn clear_vis_step(acc:int, k:int, b:int) -> int =
+  buf_set_byte(b, rd_u32(b, 440) + k, 0);
+
+fn bfs_inf_push_step(acc:int, e:int, b:int) -> int =
+  let cur = rd_u32(b, 436) in
+  rd_u16(b, 131072 + e * 2) != cur ? acc :
+  let nxt = rd_u16(b, 147456 + e * 2) in
+  buf_byte(b, 198656 + nxt) == 1 ? acc :
+  let qt = rd_u32(b, 388) in
+  let w0 = buf_set_byte(b, 198656 + nxt, 1) in
+  let w1 = wr_u32(b, 196608 + qt * 4, nxt) in
+  let w2 = wr_u32(b, 388, qt + 1) in
+  acc + (w0 + w1 + w2) * 0;
+
+fn bfs_inf_pop_step(acc:int, k:int, b:int) -> int =
+  let qh = rd_u32(b, 384) in
+  let qt = rd_u32(b, 388) in
+  qh >= qt ? acc :
+  let cur = rd_u32(b, 196608 + qh * 4) in
+  let u0 = wr_u32(b, 384, qh + 1) in
+  let ca = fn_addr(cur) in
+  rd_u32(b, ca + 20) > 0 ? (acc + u0 * 0) :
+  let n1o = rd_u32(b, 408) in
+  let n1l = rd_u32(b, 420) in
+  let ifl = rd_u32(b, ca + 56) in
+  let upd = ifl == 0 ? (
+    wr_u32(b, ca + 48, n1o) + wr_u32(b, ca + 52, n1l) + wr_u32(b, ca + 56, 1)
+  ) : (ifl == 1 && eq_bb(b, rd_u32(b, ca + 48), rd_u32(b, ca + 52), n1o, n1l) == 0) ? (
+    wr_u32(b, ca + 56, 2)
+  ) : 0 in
+  let u1 = wr_u32(b, 436, cur) in
+  let r = iterate(bfs_inf_push_step, rd_u32(b, 312) + (u0 + upd + u1) * 0, 0, b) in
+  acc + r * 0;
+
+fn inf_one_fn(acc:int, fi:int, b:int) -> int =
+  let fa = fn_addr(fi) in
+  let nl = rd_u32(b, fa + 20) in
+  nl == 0 ? 0 :
+  let cv = wr_u32(b, 440, 198656) in
+  let z = iterate(clear_vis_step, 512 + cv * 0, 0, b) in
+  let w0 = buf_set_byte(b, 198656 + fi, 1) in
+  let w1 = wr_u32(b, 408, rd_u32(b, fa + 16)) in
+  let w2 = wr_u32(b, 420, nl) in
+  let w3 = wr_u32(b, 384, 0) in
+  let w4 = wr_u32(b, 388, 0) in
+  let w5 = wr_u32(b, 436, fi) in
+  let p0 = iterate(bfs_inf_push_step, rd_u32(b, 312) + (z + w0 + w1 + w2 + w3 + w4 + w5) * 0, 0, b) in
+  let r = iterate(bfs_inf_pop_step, 512 + p0 * 0, 0, b) in
+  r * 0;
+
+fn build_call_graph(b:int) -> int =
+  let n = rd_u32(b, 276) in
+  let r1 = iterate(build_cg_one, n, 0, b) in
+  let r2 = iterate(inf_one_fn, n + r1 * 0, 0, b) in
+  r2 * 0;
+
+// Impact BFS (upstream callers / downstream callees)
+fn bfs_up_push(acc:int, e:int, b:int) -> int =
+  let cur = rd_u32(b, 436) in
+  rd_u16(b, 147456 + e * 2) != cur ? acc :
+  let c = rd_u16(b, 131072 + e * 2) in
+  buf_byte(b, 199168 + c) == 1 ? acc :
+  let qt = rd_u32(b, 388) in
+  let uc = rd_u32(b, 376) in
+  let w0 = buf_set_byte(b, 199168 + c, 1) in
+  let w1 = wr_u32(b, 196608 + qt * 4, c) in
+  let w2 = wr_u32(b, 388, qt + 1) in
+  let w3 = wr_u32(b, 200704 + uc * 4, c) in
+  let w4 = wr_u32(b, 376, uc + 1) in
+  acc + (w0 + w1 + w2 + w3 + w4) * 0;
+
+fn bfs_up_pop(acc:int, k:int, b:int) -> int =
+  let qh = rd_u32(b, 384) in
+  let qt = rd_u32(b, 388) in
+  qh >= qt ? acc :
+  let cur = rd_u32(b, 196608 + qh * 4) in
+  let u0 = wr_u32(b, 384, qh + 1) in
+  let u1 = wr_u32(b, 436, cur) in
+  iterate(bfs_up_push, rd_u32(b, 312) + (u0 + u1) * 0, 0, b);
+
+fn bfs_dn_push(acc:int, e:int, b:int) -> int =
+  let cur = rd_u32(b, 436) in
+  rd_u16(b, 131072 + e * 2) != cur ? acc :
+  let c = rd_u16(b, 147456 + e * 2) in
+  buf_byte(b, 199680 + c) == 1 ? acc :
+  let qt = rd_u32(b, 388) in
+  let dc = rd_u32(b, 380) in
+  let w0 = buf_set_byte(b, 199680 + c, 1) in
+  let w1 = wr_u32(b, 196608 + qt * 4, c) in
+  let w2 = wr_u32(b, 388, qt + 1) in
+  let w3 = wr_u32(b, 202752 + dc * 4, c) in
+  let w4 = wr_u32(b, 380, dc + 1) in
+  acc + (w0 + w1 + w2 + w3 + w4) * 0;
+
+fn bfs_dn_pop(acc:int, k:int, b:int) -> int =
+  let qh = rd_u32(b, 384) in
+  let qt = rd_u32(b, 388) in
+  qh >= qt ? acc :
+  let cur = rd_u32(b, 196608 + qh * 4) in
+  let u0 = wr_u32(b, 384, qh + 1) in
+  let u1 = wr_u32(b, 436, cur) in
+  iterate(bfs_dn_push, rd_u32(b, 312) + (u0 + u1) * 0, 0, b);
+
+// Output helpers for callers/callees/csv
+effect(write)
+fn emit_callers_step(acc:int, e:int, b:int) -> int =
+  let fi = rd_u32(b, 428) in
+  rd_u16(b, 147456 + e * 2) != fi ? acc :
+  let c = rd_u16(b, 131072 + e * 2) in
+  let ca = fn_addr(c) in
+  let sep = acc > 0 ? sys_write(1, ",", 1) : 0 in
+  let w = wr_slice(1, b, rd_u32(b, ca), rd_u32(b, ca + 4)) in
+  acc + 1 + (sep + w) * 0;
+
+effect(write)
+fn emit_callees_step(acc:int, e:int, b:int) -> int =
+  let fi = rd_u32(b, 428) in
+  rd_u16(b, 131072 + e * 2) != fi ? acc :
+  let c = rd_u16(b, 147456 + e * 2) in
+  let ca = fn_addr(c) in
+  let sep = acc > 0 ? sys_write(1, ",", 1) : 0 in
+  let w = wr_slice(1, b, rd_u32(b, ca), rd_u32(b, ca + 4)) in
+  acc + 1 + (sep + w) * 0;
+
+effect(write)
+fn emit_jcallers_step(acc:int, e:int, b:int) -> int =
+  let fi = rd_u32(b, 428) in
+  rd_u16(b, 147456 + e * 2) != fi ? acc :
+  let c = rd_u16(b, 131072 + e * 2) in
+  let ca = fn_addr(c) in
+  let sep = acc > 0 ? sys_write(1, ",", 1) : 0 in
+  let q0 = sys_write(1, "\"", 1) in
+  let w = wr_jesc(1, b, rd_u32(b, ca), rd_u32(b, ca + 4)) in
+  let q1 = sys_write(1, "\"", 1) in
+  acc + 1 + (sep + q0 + w + q1) * 0;
+
+effect(write)
+fn emit_jcallees_step(acc:int, e:int, b:int) -> int =
+  let fi = rd_u32(b, 428) in
+  rd_u16(b, 131072 + e * 2) != fi ? acc :
+  let c = rd_u16(b, 147456 + e * 2) in
+  let ca = fn_addr(c) in
+  let sep = acc > 0 ? sys_write(1, ",", 1) : 0 in
+  let q0 = sys_write(1, "\"", 1) in
+  let w = wr_jesc(1, b, rd_u32(b, ca), rd_u32(b, ca + 4)) in
+  let q1 = sys_write(1, "\"", 1) in
+  acc + 1 + (sep + q0 + w + q1) * 0;
+
+effect(write)
+fn emit_jcsv_step(acc:int, k:int, b:int) -> int =
+  let done = acc / 4194304 in
+  let pos = acc % 4194304 in
+  let endp = rd_u32(b, 432) in
+  done == 1 ? acc :
+  pos >= endp ? (4194304 + pos) :
+  let cm = find_ch(b, pos, endp, 44) in
+  let se = cm < 0 ? endp : cm in
+  let sep = rd_u32(b, 424) > 0 ? sys_write(1, ",", 1) : 0 in
+  let u0 = wr_u32(b, 424, 1) in
+  let q0 = sys_write(1, "\"", 1) in
+  let w = wr_jesc(1, b, pos, se - pos) in
+  let q1 = sys_write(1, "\"", 1) in
+  (cm < 0 ? endp : cm + 1) + (sep + u0 + q0 + w + q1) * 0;
+
+effect(write)
+fn emit_jcsv(b:int, off:int, len:int) -> int =
+  let o = sys_write(1, "[", 1) in
+  let u0 = wr_u32(b, 424, 0) in
+  let u1 = wr_u32(b, 432, off + len) in
+  let m = len > 0 ? iterate(emit_jcsv_step, 128 + (u0 + u1) * 0, off, b) : 0 in
+  let c = sys_write(1, "]", 1) in
+  o + m * 0 + c;
+
+effect(write)
+fn emit_jorder_step(acc:int, i:int, b:int) -> int =
+  let arr_base = rd_u32(b, 448) in
+  let fi = rd_u32(b, arr_base + i * 4) in
+  let fa = fn_addr(fi) in
+  let sep = i > 0 ? sys_write(1, ",", 1) : 0 in
+  let q0 = sys_write(1, "\"", 1) in
+  let w = wr_jesc(1, b, rd_u32(b, fa), rd_u32(b, fa + 4)) in
+  let q1 = sys_write(1, "\"", 1) in
+  acc + sep + q0 + w + q1;
+
+effect(write)
+fn emit_order_step(acc:int, i:int, b:int) -> int =
+  let arr_base = rd_u32(b, 448) in
+  let fi = rd_u32(b, arr_base + i * 4) in
+  let fa = fn_addr(fi) in
+  let sep = i > 0 ? sys_write(1, ",", 1) : 0 in
+  let w = wr_slice(1, b, rd_u32(b, fa), rd_u32(b, fa + 4)) in
+  acc + sep + w;
+
+// Map text emitters
+effect(write)
+fn emit_map_blk_step(acc:int, i:int, b:int) -> int =
+  let kind = rd_u32(b, 480) in
+  let ba = blk_addr(kind, i) in
+  let s0 = sys_write(1, "  ", 2) in
+  let w0 = wr_slice(1, b, rd_u32(b, ba), rd_u32(b, ba + 4)) in
+  let s1 = kind == 0 ? sys_write(1, ": ", 2) : sys_write(1, " { ", 3) in
+  let w1 = wr_slice(1, b, rd_u32(b, ba + 8), rd_u32(b, ba + 12)) in
+  let s2 = kind == 0 ? sys_write(1, "\n", 1) : sys_write(1, " }\n", 3) in
+  acc + s0 + w0 + s1 + w1 + s2;
+
+effect(write)
+fn emit_map_law_txt_step(acc:int, i:int, b:int) -> int =
+  let ba = blk_addr(4, i) in
+  let la = law_addr(i) in
+  let p0 = sys_write(1, "  law ", 6) in
+  let p1 = wr_slice(1, b, rd_u32(b, ba), rd_u32(b, ba + 4)) in
+  let p2 = sys_write(1, " -> binds ", 10) in
+  let p3 = wr_slice(1, b, rd_u32(b, la), rd_u32(b, la + 4)) in
+  let p4 = sys_write(1, " (witnesses=", 12) in
+  let p5 = wr_uint(1, b, rd_u32(b, la + 32)) in
+  let p6 = sys_write(1, ")\n", 2) in
+  let wl = rd_u32(b, la + 12) in
+  let p7 = wl > 0 ? (sys_write(1, "    when:   ", 12) + wr_slice(1, b, rd_u32(b, la + 8), wl) + sys_write(1, "\n", 1)) : 0 in
+  let ml = rd_u32(b, la + 20) in
+  let p8 = ml > 0 ? (sys_write(1, "    must:   ", 12) + wr_slice(1, b, rd_u32(b, la + 16), ml) + sys_write(1, "\n", 1)) : 0 in
+  let fl = rd_u32(b, la + 28) in
+  let p9 = fl > 0 ? (sys_write(1, "    forbid: ", 12) + wr_slice(1, b, rd_u32(b, la + 24), fl) + sys_write(1, "\n", 1)) : 0 in
+  acc + p0 + p1 + p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9;
+
+fn count_callers_step(acc:int, e:int, b:int) -> int =
+  rd_u16(b, 147456 + e * 2) == rd_u32(b, 428) ? (acc + 1) : acc;
+
+fn count_callees_step(acc:int, e:int, b:int) -> int =
+  rd_u16(b, 131072 + e * 2) == rd_u32(b, 428) ? (acc + 1) : acc;
+
+effect(write)
+fn emit_map_fn_txt_step(acc:int, i:int, b:int) -> int =
+  let fa = fn_addr(i) in
+  let p0 = sys_write(1, "  fn ", 5) in
+  let p1 = wr_slice(1, b, rd_u32(b, fa), rd_u32(b, fa + 4)) in
+  let nl = rd_u32(b, fa + 20) in
+  let p2 = nl > 0 ? (sys_write(1, " [node:", 7) + wr_slice(1, b, rd_u32(b, fa + 16), nl) + sys_write(1, "]", 1)) : 0 in
+  let el = rd_u32(b, fa + 28) in
+  let p3 = el > 0 ? (sys_write(1, " [effect:", 9) + wr_slice(1, b, rd_u32(b, fa + 24), el) + sys_write(1, "]", 1)) : 0 in
+  let ll = rd_u32(b, fa + 44) in
+  let p4 = ll > 0 ? (sys_write(1, " [LAWS:", 7) + wr_slice(1, b, rd_u32(b, fa + 40), ll) + sys_write(1, "]", 1)) : 0 in
+  let p5 = sys_write(1, "\n", 1) in
+  let u = wr_u32(b, 428, i) in
+  let has_cr = iterate(count_callers_step, rd_u32(b, 312) + u * 0, 0, b) in
+  let p6 = has_cr > 0 ? (sys_write(1, "    <- callers: ", 16) + iterate(emit_callers_step, rd_u32(b, 312), 0, b) + sys_write(1, "\n", 1)) : 0 in
+  let has_ce = iterate(count_callees_step, rd_u32(b, 312), 0, b) in
+  let p7 = has_ce > 0 ? (sys_write(1, "    -> callees: ", 16) + iterate(emit_callees_step, rd_u32(b, 312), 0, b) + sys_write(1, "\n", 1)) : 0 in
+  acc + p0 + p1 + p2 + p3 + p4 + p5 + p6 + p7;
+
+// Map JSON emitters
+effect(write)
+fn emit_jblk_step(acc:int, i:int, b:int) -> int =
+  let kind = rd_u32(b, 480) in
+  let ba = blk_addr(kind, i) in
+  let sep = i > 0 ? sys_write(1, ",", 1) : 0 in
+  let p0 = sys_write(1, "{\"name\":\"", 9) in
+  let p1 = wr_jesc(1, b, rd_u32(b, ba), rd_u32(b, ba + 4)) in
+  let p2 = sys_write(1, "\",\"body\":\"", 10) in
+  let p3 = wr_jesc(1, b, rd_u32(b, ba + 8), rd_u32(b, ba + 12)) in
+  let p4 = sys_write(1, "\"}", 2) in
+  acc + sep + p0 + p1 + p2 + p3 + p4;
+
+effect(write)
+fn emit_jlaw_step(acc:int, i:int, b:int) -> int =
+  let ba = blk_addr(4, i) in
+  let la = law_addr(i) in
+  let sep = i > 0 ? sys_write(1, ",", 1) : 0 in
+  let p0 = sys_write(1, "{\"name\":\"", 9) + wr_jesc(1, b, rd_u32(b, ba), rd_u32(b, ba + 4)) in
+  let p1 = sys_write(1, "\",\"binds\":\"", 11) + wr_jesc(1, b, rd_u32(b, la), rd_u32(b, la + 4)) in
+  let p2 = sys_write(1, "\",\"when\":\"", 10) + wr_jesc(1, b, rd_u32(b, la + 8), rd_u32(b, la + 12)) in
+  let p3 = sys_write(1, "\",\"must\":\"", 10) + wr_jesc(1, b, rd_u32(b, la + 16), rd_u32(b, la + 20)) in
+  let p4 = sys_write(1, "\",\"forbid\":\"", 12) + wr_jesc(1, b, rd_u32(b, la + 24), rd_u32(b, la + 28)) in
+  let p5 = sys_write(1, "\",\"witnesses\":", 14) + wr_uint(1, b, rd_u32(b, la + 32)) + sys_write(1, "}", 1) in
+  acc + sep + p0 + p1 + p2 + p3 + p4 + p5;
+
+effect(write)
+fn emit_jfn_step(acc:int, i:int, b:int) -> int =
+  let fa = fn_addr(i) in
+  let u = wr_u32(b, 428, i) in
+  let sep = i > 0 ? sys_write(1, ",", 1) : 0 in
+  let p0 = sys_write(1, "{\"name\":\"", 9) + wr_jesc(1, b, rd_u32(b, fa), rd_u32(b, fa + 4)) in
+  let p1 = sys_write(1, "\",\"node\":\"", 10) + wr_jesc(1, b, rd_u32(b, fa + 16), rd_u32(b, fa + 20)) in
+  let p2 = sys_write(1, "\",\"effect\":\"", 12) + wr_jesc(1, b, rd_u32(b, fa + 24), rd_u32(b, fa + 28)) in
+  let p3 = sys_write(1, "\",\"callers\":[", 13) + iterate(emit_jcallers_step, rd_u32(b, 312) + u * 0, 0, b) + sys_write(1, "]", 1) in
+  let p4 = sys_write(1, ",\"callees\":[", 12) + iterate(emit_jcallees_step, rd_u32(b, 312), 0, b) + sys_write(1, "]", 1) in
+  let p5 = sys_write(1, ",\"laws\":", 8) + emit_jcsv(b, rd_u32(b, fa + 40), rd_u32(b, fa + 44)) + sys_write(1, "}", 1) in
+  acc + sep + p0 + p1 + p2 + p3 + p4 + p5;
+
+// Impact law collector (checks if binds fn is in bfs_vis_up @ 199168)
+effect(write)
+fn emit_imp_law_txt_step(acc:int, i:int, b:int) -> int =
+  let la = law_addr(i) in
+  let bno = rd_u32(b, la) in
+  let bnl = rd_u32(b, la + 4) in
+  let fi = bnl > 0 ? find_fn(b, bno, bnl) : (0 - 1) in
+  (fi < 0 || buf_byte(b, 199168 + fi) == 0) ? acc :
+  let ba = blk_addr(4, i) in
+  let p0 = sys_write(1, "    [LAW ", 9) + wr_slice(1, b, rd_u32(b, ba), rd_u32(b, ba + 4)) in
+  let p1 = sys_write(1, "] binds=", 8) + wr_slice(1, b, bno, bnl) in
+  let wl = rd_u32(b, la + 12) in
+  let p2 = wl > 0 ? (sys_write(1, " | when: ", 9) + wr_slice(1, b, rd_u32(b, la + 8), wl)) : 0 in
+  let ml = rd_u32(b, la + 20) in
+  let p3 = ml > 0 ? (sys_write(1, " | must: ", 9) + wr_slice(1, b, rd_u32(b, la + 16), ml)) : 0 in
+  let fl = rd_u32(b, la + 28) in
+  let p4 = fl > 0 ? (sys_write(1, " | forbid: ", 11) + wr_slice(1, b, rd_u32(b, la + 24), fl)) : 0 in
+  let p5 = sys_write(1, " (witnesses=", 12) + wr_uint(1, b, rd_u32(b, la + 32)) + sys_write(1, ")\n", 2) in
+  acc + p0 + p1 + p2 + p3 + p4 + p5;
+
+effect(write)
+fn emit_imp_law_csv_step(acc:int, i:int, b:int) -> int =
+  let la = law_addr(i) in
+  let bno = rd_u32(b, la) in
+  let bnl = rd_u32(b, la + 4) in
+  let fi = bnl > 0 ? find_fn(b, bno, bnl) : (0 - 1) in
+  (fi < 0 || buf_byte(b, 199168 + fi) == 0) ? acc :
+  let ba = blk_addr(4, i) in
+  let sep = acc > 0 ? sys_write(1, ",", 1) : 0 in
+  let j = rd_u32(b, 260) in
+  let w = j == 1 ?
+    (sys_write(1, "\"", 1) + wr_jesc(1, b, rd_u32(b, ba), rd_u32(b, ba + 4)) + sys_write(1, "\"", 1)) :
+    wr_slice(1, b, rd_u32(b, ba), rd_u32(b, ba + 4)) in
+  acc + 1 + (sep + w) * 0;
+
+fn count_imp_laws_step(acc:int, i:int, b:int) -> int =
+  let la = law_addr(i) in
+  let bno = rd_u32(b, la) in
+  let bnl = rd_u32(b, la + 4) in
+  let fi = bnl > 0 ? find_fn(b, bno, bnl) : (0 - 1) in
+  (fi >= 0 && buf_byte(b, 199168 + fi) == 1) ? (acc + 1) : acc;
+
+effect(write, exit_group)
+fn emit_impact(b:int) -> int =
+  let to = rd_u32(b, 392) in
+  let tl = rd_u32(b, 396) in
+  let fi = find_fn(b, to, tl) in
+  fi < 0 ? (
+    let e0 = sys_write(2, "GS_XRAY_ERROR: symbol not found: ", 33) in
+    let e1 = wr_slice(2, b, to, tl) in
+    let e2 = sys_write(2, "\n", 1) in
+    sys_exit(1 + (e0 + e1 + e2) * 0)
+  ) :
+  let w0 = buf_set_byte(b, 199168 + fi, 1) in
+  let w1 = wr_u32(b, 384, 0) in
+  let w2 = wr_u32(b, 388, 0) in
+  let w3 = wr_u32(b, 376, 0) in
+  let w4 = wr_u32(b, 436, fi) in
+  let p0 = iterate(bfs_up_push, rd_u32(b, 312) + (w0 + w1 + w2 + w3 + w4) * 0, 0, b) in
+  let r0 = iterate(bfs_up_pop, 512 + p0 * 0, 0, b) in
+  let d0 = buf_set_byte(b, 199680 + fi, 1) in
+  let d1 = wr_u32(b, 384, 0) in
+  let d2 = wr_u32(b, 388, 0) in
+  let d3 = wr_u32(b, 380, 0) in
+  let d4 = wr_u32(b, 436, fi) in
+  let q0 = iterate(bfs_dn_push, rd_u32(b, 312) + (r0 + d0 + d1 + d2 + d3 + d4) * 0, 0, b) in
+  let r1 = iterate(bfs_dn_pop, 512 + q0 * 0, 0, b) in
+  let b1 = b + r1 * 0 in
+  let fa = fn_addr(fi) in
+  let en = rd_u32(b1, 400) in
+  let el = rd_u32(b1, 404) in
+  let no = rd_u32(b1, fa + 16) in
+  let nl = rd_u32(b1, fa + 20) in
+  let ifl = rd_u32(b1, fa + 56) in
+  let j = rd_u32(b1, 260) in
+  let uc = rd_u32(b1, 376) in
+  let dc = rd_u32(b1, 380) in
+  let lc = iterate(count_imp_laws_step, bcount_get(b1, 4), 0, b1) in
+  let ufi = wr_u32(b1, 428, fi) in
+  j == 1 ? (
+    let o0 = sys_write(1, "{\"ok\":true,\"mode\":\"impact\",\"entry\":\"", 36) in
+    let o0b = wr_jesc(1, b1, en, el) in
+    let o1 = sys_write(1, "\",\"symbol\":\"", 12) + wr_jesc(1, b1, to, tl) in
+    let o2 = sys_write(1, "\",\"signature\":\"", 15) + wr_jesc(1, b1, rd_u32(b1, fa + 8), rd_u32(b1, fa + 12)) in
+    let o3 = sys_write(1, "\",\"node\":\"", 10) + (nl > 0 ? wr_jesc(1, b1, no, nl) : ifl == 1 ? wr_jesc(1, b1, rd_u32(b1, fa + 48), rd_u32(b1, fa + 52)) : ifl == 2 ? sys_write(1, "Shared", 6) : 0) in
+    let o4 = sys_write(1, "\",\"node_source\":\"", 17) + (nl > 0 ? sys_write(1, "explicit", 8) : ifl > 0 ? sys_write(1, "inferred", 8) : sys_write(1, "unassigned", 10)) in
+    let o5 = sys_write(1, "\",\"effect\":\"", 12) + wr_jesc(1, b1, rd_u32(b1, fa + 24), rd_u32(b1, fa + 28)) in
+    let o6 = sys_write(1, "\",\"direct_callers\":[", 20) + iterate(emit_jcallers_step, rd_u32(b1, 312) + (ufi + o0 + o0b + o1 + o2 + o3 + o4 + o5) * 0, 0, b1) + sys_write(1, "]", 1) in
+    let o7a = wr_u32(b1, 448, 200704) in
+    let o7 = sys_write(1, ",\"transitive_callers\":[", 23) + iterate(emit_jorder_step, uc + (o6 + o7a) * 0, 0, b1) + sys_write(1, "]", 1) in
+    let o8 = sys_write(1, ",\"direct_callees\":[", 19) + iterate(emit_jcallees_step, rd_u32(b1, 312) + o7 * 0, 0, b1) + sys_write(1, "]", 1) in
+    let o9a = wr_u32(b1, 448, 202752) in
+    let o9 = sys_write(1, ",\"transitive_callees\":[", 23) + iterate(emit_jorder_step, dc + (o8 + o9a) * 0, 0, b1) + sys_write(1, "]", 1) in
+    let oa = sys_write(1, ",\"direct_laws\":", 15) + emit_jcsv(b1 + o9 * 0, rd_u32(b1, fa + 40), rd_u32(b1, fa + 44)) in
+    let ob = sys_write(1, ",\"impacted_laws\":[", 18) + iterate(emit_imp_law_csv_step, bcount_get(b1, 4) + oa * 0, 0, b1) + sys_write(1, "]}\n", 3) in
+    sys_exit((o0 + o0b + o1 + o2 + o3 + o4 + o5 + o6 + o7 + o8 + o9 + oa + ob) * 0)
+  ) : (
+    let o0 = sys_write(1, "=== GS IMPACT: ", 15) + wr_slice(1, b1, to, tl) + sys_write(1, " (", 2) + wr_slice(1, b1, en, el) + sys_write(1, ") ===\n", 6) in
+    let o1 = sys_write(1, "  signature:          ", 22) + wr_slice(1, b1, rd_u32(b1, fa + 8), rd_u32(b1, fa + 12)) + sys_write(1, "\n", 1) in
+    let o2 = sys_write(1, "  topology_node:      ", 22) + (nl > 0 ? (wr_slice(1, b1, no, nl) + sys_write(1, " (explicit)\n", 12)) : ifl == 1 ? (wr_slice(1, b1, rd_u32(b1, fa + 48), rd_u32(b1, fa + 52)) + sys_write(1, " (inferred)\n", 12)) : ifl == 2 ? sys_write(1, "Shared (inferred)\n", 18) : sys_write(1, "(unassigned)\n", 13)) in
+    let o3 = sys_write(1, "  effect:             ", 22) + (rd_u32(b1, fa + 28) > 0 ? wr_slice(1, b1, rd_u32(b1, fa + 24), rd_u32(b1, fa + 28)) : sys_write(1, "(pure/default)", 14)) + sys_write(1, "\n", 1) in
+    let has_cr = iterate(count_callers_step, rd_u32(b1, 312) + (ufi + o0 + o1 + o2 + o3) * 0, 0, b1) in
+    let o4 = sys_write(1, "  direct_callers:     ", 22) + (has_cr > 0 ? iterate(emit_callers_step, rd_u32(b1, 312), 0, b1) : sys_write(1, "(none)", 6)) + sys_write(1, "\n", 1) in
+    let o5a = wr_u32(b1, 448, 200704) in
+    let o5 = sys_write(1, "  transitive_callers: ", 22) + (uc > 0 ? iterate(emit_order_step, uc + (o4 + o5a) * 0, 0, b1) : sys_write(1, "(none)", 6)) + sys_write(1, "\n", 1) in
+    let has_ce = iterate(count_callees_step, rd_u32(b1, 312) + o5 * 0, 0, b1) in
+    let o6 = sys_write(1, "  direct_callees:     ", 22) + (has_ce > 0 ? iterate(emit_callees_step, rd_u32(b1, 312), 0, b1) : sys_write(1, "(none)", 6)) + sys_write(1, "\n", 1) in
+    let o7a = wr_u32(b1, 448, 202752) in
+    let o7 = sys_write(1, "  transitive_callees: ", 22) + (dc > 0 ? iterate(emit_order_step, dc + (o6 + o7a) * 0, 0, b1) : sys_write(1, "(none)", 6)) + sys_write(1, "\n", 1) in
+    let o8 = sys_write(1, "  impacted_laws:      ", 22) + (lc > 0 ? iterate(emit_imp_law_csv_step, bcount_get(b1, 4) + o7 * 0, 0, b1) : sys_write(1, "(none)", 6)) + sys_write(1, "\n", 1) in
+    let o9 = lc > 0 ? iterate(emit_imp_law_txt_step, bcount_get(b1, 4) + o8 * 0, 0, b1) : 0 in
+    sys_exit((o0 + o1 + o2 + o3 + o4 + o5 + o6 + o7 + o8 + o9) * 0)
+  );
+
+effect(write, exit_group)
+fn emit_map(b:int) -> int =
+  let j = rd_u32(b, 260) in
+  let en = rd_u32(b, 400) in
+  let el = rd_u32(b, 404) in
+  let ct = bcount_get(b, 0) in
+  let ce = bcount_get(b, 1) in
+  let cr = bcount_get(b, 2) in
+  let cm = bcount_get(b, 3) in
+  let cl = bcount_get(b, 4) in
+  let cf = rd_u32(b, 276) in
+  j == 1 ? (
+    let o0 = sys_write(1, "{\"ok\":true,\"mode\":\"xray\",\"entry\":\"", 34) + wr_jesc(1, b, en, el) in
+    let o1 = sys_write(1, "\",\"counts\":{\"topologies\":", 25) + wr_uint(1, b, ct) + sys_write(1, ",\"enums\":", 9) + wr_uint(1, b, ce) + sys_write(1, ",\"records\":", 11) + wr_uint(1, b, cr) + sys_write(1, ",\"machines\":", 12) + wr_uint(1, b, cm) + sys_write(1, ",\"laws\":", 8) + wr_uint(1, b, cl) + sys_write(1, ",\"functions\":", 13) + wr_uint(1, b, cf) + sys_write(1, "},", 2) in
+    let o2 = sys_write(1, "\"enums\":[", 9) + (wr_u32(b, 480, 1) * 0 + iterate(emit_jblk_step, ce, 0, b)) + sys_write(1, "]", 1) in
+    let o3 = sys_write(1, ",\"machines\":[", 13) + (wr_u32(b, 480, 3) * 0 + iterate(emit_jblk_step, cm, 0, b)) + sys_write(1, "]", 1) in
+    let o4 = sys_write(1, ",\"topologies\":[", 15) + (wr_u32(b, 480, 0) * 0 + iterate(emit_jblk_step, ct, 0, b)) + sys_write(1, "]", 1) in
+    let o5 = sys_write(1, ",\"laws\":[", 9) + iterate(emit_jlaw_step, cl, 0, b) + sys_write(1, "]", 1) in
+    let o6 = sys_write(1, ",\"functions\":[", 14) + iterate(emit_jfn_step, cf, 0, b) + sys_write(1, "]}\n", 3) in
+    sys_exit((o0 + o1 + o2 + o3 + o4 + o5 + o6) * 0)
+  ) : (
+    let o0 = sys_write(1, "=== GS ZERO-MD PROGRAM X-RAY: ", 30) + wr_slice(1, b, en, el) + sys_write(1, " ===\n", 5) in
+    let o1 = sys_write(1, "Summary: topologies=", 20) + wr_uint(1, b, ct) + sys_write(1, " enums=", 7) + wr_uint(1, b, ce) + sys_write(1, " records=", 9) + wr_uint(1, b, cr) + sys_write(1, " machines=", 10) + wr_uint(1, b, cm) + sys_write(1, " laws=", 6) + wr_uint(1, b, cl) + sys_write(1, " functions=", 11) + wr_uint(1, b, cf) + sys_write(1, "\n", 1) in
+    let o2 = ct > 0 ? (sys_write(1, "\n[TOPOLOGY]\n", 12) + (wr_u32(b, 480, 0) * 0 + iterate(emit_map_blk_step, ct, 0, b))) : 0 in
+    let o3 = ce > 0 ? (sys_write(1, "\n[ENUMS]\n", 9) + (wr_u32(b, 480, 1) * 0 + iterate(emit_map_blk_step, ce, 0, b))) : 0 in
+    let o4 = cr > 0 ? (sys_write(1, "\n[RECORDS]\n", 11) + (wr_u32(b, 480, 2) * 0 + iterate(emit_map_blk_step, cr, 0, b))) : 0 in
+    let o5 = cm > 0 ? (sys_write(1, "\n[STATE MACHINES]\n", 18) + (wr_u32(b, 480, 3) * 0 + iterate(emit_map_blk_step, cm, 0, b))) : 0 in
+    let o6 = cl > 0 ? (sys_write(1, "\n[DOMAIN LAWS (INVARIANTS)]\n", 28) + iterate(emit_map_law_txt_step, cl, 0, b)) : 0 in
+    let o7 = sys_write(1, "\n[FUNCTIONS & CALL GRAPH]\n", 26) + iterate(emit_map_fn_txt_step, cf, 0, b) in
+    sys_exit((o0 + o1 + o2 + o3 + o4 + o5 + o6 + o7) * 0)
+  );
+
+effect(openat, read, close)
+fn parse_files_step(acc:int, k:int, b:int) -> int =
+  let fp = cli_argv_ptr(5 + k) in
+  parse_file(b, fp);
+
+effect(openat, read, write, close, mmap, exit_group)
+fn run_xray(b:int, argc:int, is_imp:int) -> int =
+  let pf = iterate(parse_files_step, argc - 5, 0, b) in
+  let pl = parse_laws(b + pf * 0) in
+  let cg = build_call_graph(b + pl * 0) in
+  is_imp == 1 ? emit_impact(b + cg * 0) : emit_map(b + cg * 0);
+
+effect(openat, read, write, close, mmap, exit_group)
+fn main(x:int) -> int =
+  let argc = cli_argc() + x * 0 in
+  argc < 6 ? (let e = sys_write(2, "GS_XRAY_ERROR: bad args\n", 24) in sys_exit(2 + e * 0)) :
+  let b = sys_mmap_rw(4194304) in
+  let mp = cli_argv_ptr(1) in
+  let is_imp = buf_byte(mp, 0) == 105 ? 1 : 0 in
+  let jp = cli_argv_ptr(2) in
+  let want_j = buf_byte(jp, 0) == 49 ? 1 : 0 in
+  let ep = cli_argv_ptr(3) in
+  let el = cstr_len(ep) in
+  let eo = 524288 in
+  let ce = copy_ptr_to_b(b, eo, ep, el) in
+  let tp = cli_argv_ptr(4) in
+  let tl = cstr_len(tp) in
+  let to_off = 524288 + el + 1 in
+  let ct = copy_ptr_to_b(b, to_off, tp, tl) in
+  let u0 = wr_u32(b, 256, is_imp) in
+  let u1 = wr_u32(b, 260, want_j) in
+  let u2 = wr_u32(b, 268, el + tl + 2) in
+  let u3 = wr_u32(b, 400, eo) in
+  let u4 = wr_u32(b, 404, el) in
+  let u5 = wr_u32(b, 392, to_off) in
+  let u6 = wr_u32(b, 396, tl) in
+  run_xray(b + (ce + ct + u0 + u1 + u2 + u3 + u4 + u5 + u6) * 0, argc, is_imp);
