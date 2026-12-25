@@ -15,6 +15,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT_DIR="$(dirname "$SCRIPT_DIR")"
 MANIFEST="$ROOT_DIR/std/manifest.tsv"
 COMPILER="$SCRIPT_DIR/gs-selfhost-compile.sh"
+RECORD_LOWER="$SCRIPT_DIR/gs-record-lower.sh"
 
 if [ ! -f "$MANIFEST" ]; then
   echo "GS_BUILD_ERROR: missing stdlib manifest: $MANIFEST" >&2
@@ -62,8 +63,11 @@ if [ ! -f "$ENTRY" ]; then
   exit 1
 fi
 
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/gs-build-XXXXXX")"
-trap 'rm -rf "$WORK"' EXIT
+mkdir -p "$ROOT_DIR/.gs-cache"
+WORK="$ROOT_DIR/.gs-cache/.gs-build-$$"
+rm -rf "$WORK"
+mkdir -p "$WORK"
+trap 'rm -rf "$WORK"' EXIT HUP INT TERM
 
 canon_path() {
   _cp="$1"
@@ -212,7 +216,8 @@ if [ "$MODE" = "list-deps" ]; then
   exit 0
 fi
 
-# Strip `import ...` lines into clean temp files preserving topo order
+# Strip `import ...` lines into clean temp files preserving topo order,
+# then run zero-cost `record`/`view`/`bitfield` lowering when present.
 strip_imports() {
   awk '
     {
@@ -225,19 +230,54 @@ strip_imports() {
   ' "$1" > "$2"
 }
 
+lower_records() {
+  _src="$1"
+  _dst="$2"
+  _schema_list="$3"
+  if [ ! -f "$RECORD_LOWER" ]; then
+    cp "$_src" "$_dst"
+    return 0
+  fi
+  if [ ! -s "$_schema_list" ] && ! grep -qE '^[[:space:]]*(record|view)[[:space:]]+[A-Za-z_][A-Za-z0-9_]*[[:space:]]*\{|::' "$_src"; then
+    cp "$_src" "$_dst"
+    return 0
+  fi
+  _lcmd="$WORK/run_lower.sh"
+  {
+    printf '#!/bin/sh\nset -eu\nexec sh "$1" "$2" "$3"'
+    while IFS= read -r _s; do
+      [ -n "$_s" ] || continue
+      _sesc="$(printf '%s' "$_s" | sed "s/'/'\\\\''/g")"
+      printf " --schema '%s'" "$_sesc"
+    done < "$_schema_list"
+    printf '\n'
+  } > "$_lcmd"
+  chmod +x "$_lcmd"
+  sh "$_lcmd" "$RECORD_LOWER" "$_src" "$_dst"
+}
+
 DEP_IDX=0
 _dep_args="$WORK/dep_args.txt"
+_schema_deps="$WORK/schema_deps.txt"
 : > "$_dep_args"
+: > "$_schema_deps"
 while IFS= read -r _p; do
   [ "$_p" = "$ENTRY_CANON" ] && continue
   DEP_IDX=$((DEP_IDX + 1))
+  _raw="$WORK/dep_${DEP_IDX}.raw.gs"
   _clean="$WORK/dep_${DEP_IDX}.gs"
-  strip_imports "$_p" "$_clean"
+  strip_imports "$_p" "$_raw"
+  lower_records "$_raw" "$_clean" "$_schema_deps"
+  if grep -qE '^[[:space:]]*(record|view)[[:space:]]+[A-Za-z_][A-Za-z0-9_]*[[:space:]]*\{' "$_raw"; then
+    printf '%s\n' "$_raw" >> "$_schema_deps"
+  fi
   printf '%s\n' "$_clean" >> "$_dep_args"
 done < "$ORDER_FILE"
 
+ENTRY_RAW="$WORK/entry.raw.gs"
 ENTRY_CLEAN="$WORK/entry.gs"
-strip_imports "$ENTRY_CANON" "$ENTRY_CLEAN"
+strip_imports "$ENTRY_CANON" "$ENTRY_RAW"
+lower_records "$ENTRY_RAW" "$ENTRY_CLEAN" "$_schema_deps"
 
 # Build compiler invocation with --dep for every resolved dependency
 _cmd_file="$WORK/run_compile.sh"
