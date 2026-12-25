@@ -1,0 +1,17 @@
+--- a/server/dist/core/evm_rpc.js
++++ b/server/dist/core/evm_rpc.js
+@@ -154,12 +154,12 @@
+             throw configError("expectedChainId must be positive");
+         this.maxHeadLag = nonNegativeInteger(options.maxHeadLag, 3, "maxHeadLag");
+         const timeoutMs = positiveInteger(options.timeoutMs, 5_000, "timeoutMs");
+-        const retryDelays = options.transientRetryDelaysMs ?? [150, 400, 900];
++        const retryDelays = options.transientRetryDelaysMs ?? [1000, 2000, 4000];
+         if (retryDelays.length > 8 || retryDelays.some((delay) => !Number.isSafeInteger(delay) || delay < 0 || delay > 5_000)) {
+             throw configError("transientRetryDelaysMs is invalid");
+         }
+         this.transientRetryDelaysMs = [...retryDelays];
+-        this.readFailureCooldownMs = positiveInteger(options.readFailureCooldownMs, 30_000, "read failure cooldown ms");
++        this.readFailureCooldownMs = positiveInteger(options.readFailureCooldownMs, 180_000, "read failure cooldown ms");
+         if (this.readFailureCooldownMs > 300_000)
+             throw configError("read failure cooldown ms exceeds bounded maximum");
+         const receiptLogRpcUrls = (options.receiptLogRpcUrls ?? []).map(normalizeUrl);
