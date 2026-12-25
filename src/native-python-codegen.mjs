@@ -2,7 +2,7 @@
 // out of executable identifiers. Python ints preserve mathematical integers.
 import {validateNativeProgram} from "./native-language.mjs";
 import {nativeFunctions as emitter} from "../scripts/legacy-archive/generated/native-emitter.mjs";
-import {nativeOperatorSyntax} from "./native-syntax.mjs";
+import {nativeOperatorSyntax} from "./native-semantics.mjs";
 const operators=Object.freeze(Object.assign(Object.create(null),Object.fromEntries(Object.keys(nativeOperatorSyntax).map(op=>[op,emitter["py_"+op]]))));
 const scalar=type=>type==="int"||type==="bool"||type==="text";
 const pythonType=type=>type==="text"?"str":type;

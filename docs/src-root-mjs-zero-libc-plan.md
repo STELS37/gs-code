@@ -1,6 +1,6 @@
 # `src/*.mjs` Complete Zero-Libc Replacement & Atomic Retirement Plan
 
-- Scope: **37 remaining** `.mjs` files under `src/` (`36` root `src/*.mjs` + `0` `src/stdlib/*.mjs` + `1` `src/adapters/*.mjs`, down from `374` after retiring **all 5/5** `src/stdlib/*.mjs`, `src/documentation.mjs`, R2–R15, and R16 (13/14 `src/adapters/*.mjs` collapsed into `src/adapters/typescript.mjs` (+8), `src/cli.mjs` (+4), and `src/graph.mjs` (+1); 11 broken legacy relative imports fixed; 0 broken imports across all 37 files)), excluding `src/selfhost/`.
+- Scope: **34 remaining** `.mjs` files under `src/` (`33` root `src/*.mjs` + `0` `src/stdlib/*.mjs` + `1` `src/adapters/*.mjs`, down from `374` after retiring **all 5/5** `src/stdlib/*.mjs`, `src/documentation.mjs`, R2–R16, and R17 (retired all 3 remaining zero-`test/*.mjs` root files: `native-type-graph.mjs`, `native-source-dictionary.mjs` → `native-source-view.mjs`, `native-syntax.mjs` → `native-semantics.mjs`; `BROKEN_IMPORTS=0`)), excluding `src/selfhost/`.
 - Machine-verifiable map: `selfhost-pure-gs/src-clusters/cutover-verifier/src_mjs_cutover_map.tsv`
 - Standalone zero-libc verifier: `selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf` (`15,608 B`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, `O_NOFOLLOW=0400000`, `env -i PATH=""`, direct `getdents64` orphan check).
 
@@ -76,3 +76,15 @@ Deep whole-repo `git grep` verification (excluding `.md`, `.tsv`, `docs/`, `evol
     - 3 direct imports in `describe.mjs`: `native-proof.mjs`, `snapshot.mjs`, `zero-dep-schema.mjs`.
     - 14 metadata refs in `bootstrap-targets.mjs`: `native-affine.mjs`, `native-curve.mjs`, `native-index-search.mjs`, `native-layout.mjs`, `native-material.mjs`, `native-motion.mjs`, `native-ordered-page.mjs`, `native-path.mjs`, `native-primary-directory.mjs`, `native-raster-geometry.mjs`, `native-raster-pixels.mjs`, `native-raster.mjs`, `native-source-dictionary.mjs`, `native-vector.mjs`.
     - 9 metadata refs in `modules.mjs`: `graph.mjs`, `native-linear.mjs`, `native-module-index.mjs`, `native-parser-graph.mjs`, `native-parser.mjs`, `native-semantics.mjs`, `native-source-view.mjs`, `native-syntax.mjs`, `native-type-graph.mjs`.
+
+## R17 Zero-Test Retirement & True Blocker Audit (`37 -> 34`)
+- **Retired all 3 remaining zero-`test/*.mjs` root files** (`NODE_CHECK_ALL=34 FAILS=0`, `BROKEN_IMPORTS=0`, 5/5 gates PASS, `1270/1270_PASS`):
+  - `src/native-type-graph.mjs` (deleted — 0 code callers anywhere; `src/selfhost/modules.mjs:35` is only a `scripts/legacy-archive/generated/` metadata string).
+  - `src/native-source-dictionary.mjs` (merged into sole caller `src/native-source-view.mjs` and deleted).
+  - `src/native-syntax.mjs` (merged into `src/native-semantics.mjs`, 5 callers updated: `evolution.mjs`, `native-codegen.mjs`, `native-parser-graph.mjs`, `native-parser.mjs`, `native-python-codegen.mjs`, and deleted).
+- **Root-cause clarification:** the 23 metadata `output: "../scripts/legacy-archive/generated/native-*.mjs"` strings in `src/selfhost/{bootstrap-targets,modules}.mjs` are **not** `src/*.mjs` imports. Every single one of the **30 remaining non-hub root `src/*.mjs` files** has active **`test/*.mjs` callers** (`1` to `137` test files each; fenced by `c_ca188e3d2c37aa33`):
+  - **20 files:** blocked **only** by `test/*.mjs` (0 `src/selfhost/` imports!).
+  - **10 files:** blocked by `test/*.mjs` + direct `IMP`s in `src/selfhost/{bootstrap-targets,describe}.mjs` (`native-codegen`, `native-language`, `native-machine-linux-frontend`, `native-machine-linux`, `native-physical-buffer`, `native-python-codegen`, `native-record-buffer`, `native-proof`, `snapshot`, `zero-dep-schema`).
+  - **3 free hubs:** `src/cli.mjs`, `src/mcp-stdio.mjs`, `src/evolution.mjs`.
+  - **1 unified adapter:** `src/adapters/typescript.mjs`.
+- **Unlock requirement to hit `<=4`:** once `c_ca188e3d2c37aa33` migrates or updates the `test/*.mjs` imports onto the 3 hubs / zero-libc gates, all 30 non-hub root files can be folded into `cli.mjs`/`mcp-stdio.mjs`/`evolution.mjs` (along with updating the 10 direct `IMP`s in `src/selfhost/{bootstrap-targets,describe}.mjs`).

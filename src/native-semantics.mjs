@@ -1,3 +1,4 @@
+import {nativeFunctions as syn__nativeFunctions} from "../scripts/legacy-archive/generated/native-syntax.mjs";
 // The host ABI materializes compiler-owned GS rules once. No operator
 // arithmetic, signature policy or conditional selection is reimplemented here.
 import {nativeFunctions} from "../scripts/legacy-archive/generated/native-semantics.mjs";
@@ -156,3 +157,32 @@ export function nativeReductionBody(form,a,element,value,node,index){
     default:throw Error("Unknown GS reduction plan");
   }
 }
+
+// === MERGED FROM src/native-syntax.mjs ===
+// Both source frontends derive their operator grammar from the same GS module.
+// The host adapts exact code units and binding powers into immutable lookup tables.
+
+const syn__infix=Object.create(null),syn__prefix=Object.create(null),syn__byName=Object.create(null);
+let syn__conditional;
+for(const [name,rule] of Object.entries(syn__nativeFunctions)){
+  const [kind,op]=name.split("_");
+  const [a,b,left,right,chain=0]=rule().map(Number);
+  const first=String.fromCharCode(a),second=b<0?"":String.fromCharCode(b);
+  const token=kind==="conditional"?first:first+second;
+  const construction=nativeConstructionPlans[kind];
+  if(!construction)throw new Error("Missing native construction plan "+kind);
+  const record=Object.freeze({kind,op,token,left,right,construction,...(chain?{chain:true}:{}),...(kind==="conditional"?{delimiter:second}:{})});
+  if(Object.hasOwn(syn__byName,op))throw new Error("Duplicate native syntax operation "+op);
+  syn__byName[op]=record;
+  const table=kind==="infix"?syn__infix:kind==="prefix"?syn__prefix:null;
+  if(table){
+    if(Object.hasOwn(table,token))throw new Error("Duplicate native syntax token "+token);
+    table[token]=record;
+  }else if(kind==="conditional"&&!syn__conditional)syn__conditional=record;
+  else throw new Error("Unknown or duplicate native syntax rule "+name);
+}
+if(!syn__conditional)throw new Error("Missing native syn__conditional syntax");
+export const nativeInfix=Object.freeze(syn__infix),nativePrefix=Object.freeze(syn__prefix),
+  nativeOperatorSyntax=Object.freeze(syn__byName),nativeConditional=syn__conditional;
+
+export const nativeFollowing=Object.freeze(Object.assign(Object.create(null),syn__infix,{[syn__conditional.token]:syn__conditional}));

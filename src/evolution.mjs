@@ -31,7 +31,7 @@ import { nativeOrderedPageBound } from "./native-ordered-page.mjs";
 import { kernelHex } from "../scripts/legacy-archive/generated/native-search-kernel.mjs";
 import { createNativeIntegerDirectory, createNativeTupleDirectory } from "./native-primary-directory.mjs";
 import { nativeFunctions as geometry } from "../scripts/legacy-archive/generated/native-state-directory.mjs";
-import { nativeOperatorSyntax } from "./native-syntax.mjs";
+import { nativeOperatorSyntax } from "./native-semantics.mjs";
 
 // A portable evidence graph for collaborative research. Immutable facts share
 // content identities; native experiments are re-derived, not trusted receipts.

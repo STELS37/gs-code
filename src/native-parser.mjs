@@ -2,7 +2,7 @@
 // The host supplies lexical facts, cursor operations and typed node allocation.
 // No host recursion is needed for groups, operator operands or call arguments.
 import {nativeFunctions as kernel} from "../scripts/legacy-archive/generated/native-parser.mjs";
-import {nativePrefix,nativeFollowing} from "./native-syntax.mjs";
+import {nativePrefix,nativeFollowing} from "./native-semantics.mjs";
 import {nativePrimitives,iterationPrimitives,invocationSignature,nativeTypeName,nativeChoiceCases,nativeCaseType,nativeFieldType} from "./evolution.mjs";
 import {nativeDefaultExpression} from "./evolution.mjs";
 import {nativeReductionPlans,nativeReductionSeed,nativeReductionBody} from "./native-semantics.mjs";

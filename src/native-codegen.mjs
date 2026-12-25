@@ -7,7 +7,7 @@ import { nativeProgramArithmeticPlans, nativeFunctionArithmeticPlan, renderNativ
 import { nativePrimitives, iterationPrimitives, isNativeInvocation, isNativeIteration, isNativeRecordType, isNativeGenericSequenceType, nativeSequenceElementType, nativeRecordFields, nativeSequenceValue, nativeChoiceCases, isNativeChoiceType, NativeTheoryUndecided } from "./evolution.mjs";
 import { nativeFlatEqual as nativeEqual, nativeStructuralFlatEqual } from "./cli.mjs";
 import { nativeFunctions as emitter } from "../scripts/legacy-archive/generated/native-emitter.mjs";
-import { nativeOperatorSyntax } from "./native-syntax.mjs";
+import { nativeOperatorSyntax } from "./native-semantics.mjs";
 import { mapNativeExpressionGraph, shareNativeExpressionRoots, nativeExpressionObjectHash } from "./evolution.mjs";
 import { nativeGraphSchema } from "./evolution.mjs";
 import { hashObject } from "./snapshot.mjs";

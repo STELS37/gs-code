@@ -1,5 +1,5 @@
 import { nativeFunctions as gs } from '../scripts/legacy-archive/generated/native-parser-graph.mjs';
-import { nativePrefix, nativeFollowing, nativeConditional } from './native-syntax.mjs';
+import { nativePrefix, nativeFollowing, nativeConditional } from './native-semantics.mjs';
 import { nativePrimitives, iterationPrimitives, nativeTypes, nativeRecordType, nativeChoiceType, nativeSequenceType } from './evolution.mjs';
 import { nativeFunctions as kernel } from '../scripts/legacy-archive/generated/native-lexical.mjs';
 import { nativeFunctions as unicodeKernel } from '../scripts/legacy-archive/generated/native-unicode.mjs';
