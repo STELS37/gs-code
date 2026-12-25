@@ -16,6 +16,7 @@ ROOT_DIR="$(dirname "$SCRIPT_DIR")"
 MANIFEST="$ROOT_DIR/std/manifest.tsv"
 COMPILER="$SCRIPT_DIR/gs-selfhost-compile.sh"
 RECORD_LOWER="$SCRIPT_DIR/gs-record-lower.sh"
+EFFECT_BPF="$SCRIPT_DIR/gs-effect-bpf.sh"
 
 if [ ! -f "$MANIFEST" ]; then
   echo "GS_BUILD_ERROR: missing stdlib manifest: $MANIFEST" >&2
@@ -275,9 +276,16 @@ while IFS= read -r _p; do
 done < "$ORDER_FILE"
 
 ENTRY_RAW="$WORK/entry.raw.gs"
+ENTRY_REC="$WORK/entry.rec.gs"
 ENTRY_CLEAN="$WORK/entry.gs"
 strip_imports "$ENTRY_CANON" "$ENTRY_RAW"
-lower_records "$ENTRY_RAW" "$ENTRY_CLEAN" "$_schema_deps"
+lower_records "$ENTRY_RAW" "$ENTRY_REC" "$_schema_deps"
+if [ -f "$EFFECT_BPF" ] && grep -qE '^[[:space:]]*effect[[:space:]]*\(' "$ENTRY_REC"; then
+  sh "$EFFECT_BPF" --check "$ENTRY_REC" >/dev/null
+  sh "$EFFECT_BPF" --strip "$ENTRY_REC" "$ENTRY_CLEAN"
+else
+  cp "$ENTRY_REC" "$ENTRY_CLEAN"
+fi
 
 # Build compiler invocation with --dep for every resolved dependency
 _cmd_file="$WORK/run_compile.sh"
