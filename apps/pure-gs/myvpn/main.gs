@@ -495,10 +495,6 @@ no4194304 >= 2097152 ? 1430000 + dc :
 (no32 >= 16 ? 1260000 + dg :
 (guard_flags >= 4611686018427387904 ? 1230000 + dc :
 (no8 >= 4 ? 1240000 + dg : 0)))))))))))))))))))));
-fn mvpn_v326_ed4(x:int, b0:int, a0:int, dc:int, dg:int) -> int =
-let b1 = b0 + b0 in let b2 = b1 + b1 in let b3 = b2 + b2 in
-let n3 = mvpn_v326_st(x, b3) in let n2 = mvpn_v326_st(n3, b2) in let n1 = mvpn_v326_st(n2, b1) in
-n3 >= b2 ? (a0 + 2) * 10000 + dc : (x >= b3 ? (a0 + 3) * 10000 + dg : (n1 >= b0 ? a0 * 10000 + dc : (n2 >= b1 ? (a0 + 1) * 10000 + dg : 0)));
 fn mvpn_v326_ext_lo(x:int, dc:int, dg:int) -> int =
 let r10 = mvpn_v326_fc_q(x, 72057594037927936, 2250000, dc, dg) in
 let x8 = mvpn_v326_st4(x, 72057594037927936) in
