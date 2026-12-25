@@ -2,7 +2,7 @@
 
 **GlobalSystem Code** is an AI-native programming language and semantic engineering platform. Its long-term goal is to let AI agents design, implement, verify, execute and evolve entire software systems with less context, less computation and fewer regressions. The public reference implementation is experimental and source-available.
 
-Official upstream: [STELS37/gs-code](https://github.com/STELS37/gs-code). See the [original source and publication record](docs/ORIGIN.md) and [citation information](CITATION.cff).
+Official upstream: [STELS37/gs-code](https://github.com/STELS37/gs-code). See the [zero-Node & zero-libc status](docs/ZERO_NODE_STATUS.md), [original source and publication record](docs/ORIGIN.md), and [citation information](CITATION.cff).
 
 GS Code is a standalone language and compiler for programs authored by AI agents, humans or other programs. Existing AI clients and development tools consume GS Code through its portable source, semantic graph and standard interfaces. The language is the primary product; the interfaces expose the same semantics independently of any model or editor.
 
