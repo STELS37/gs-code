@@ -423,6 +423,14 @@ elif [ -n "$DEPS" ]; then
   "$CORE_UTIL" cat "$SRC" >> "$S1_SRC"
 fi
 
+# Lower Pillar 5 Zero-MD semantic annotations (enum/machine/topology/law/node/match)
+# to match scripts/gs-build.sh and scripts/gs-selfhost-compile.sh before S1 hashing & build.
+SEMANTIC_LOWER="$SCRIPT_DIR/gs-semantic-lower.sh"
+if [ -x "$SEMANTIC_LOWER" ] && [ -f "$S1_SRC" ] && grep -qE '^[[:space:]]*(enum|machine|topology|law|node\()[[:space:]]*|[[:space:]]match[[:space:]]*\(|::can_transition\(' "$S1_SRC"; then
+  S1_SEM_SRC="$WORK/s1_lowered.gs"
+  sh "$SEMANTIC_LOWER" "$S1_SRC" "$S1_SEM_SRC"
+  S1_SRC="$S1_SEM_SRC"
+fi
 # Atomic cache store helper
 cas_store() {
   _src="$1"
