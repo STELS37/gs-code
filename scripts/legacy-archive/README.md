@@ -25,4 +25,7 @@ Active scripts with live references (`live_ref_keep`, `napi_addon_or_tensor`, an
 - Updated internal relative paths (`../` -> `../../`) inside the 5 archived `.mjs` libraries and updated all 15 live imports across 13 `test/*.test.mjs` files to point to `../scripts/legacy-archive/` so 100% of JS/WASM test exports remain intact while clearing `scripts/`.
 - Note: pure-POSIX `scripts/build-native-*.sh` wrappers handle ELF64 CLI builds (`scripts/gs build`) and do not expose JS/WASM in-memory compiler APIs required by those unit tests.
 
-Remaining non-benchmark `scripts/*.mjs` (8): `build-native-tensor-cpu.mjs` (`napi_addon_or_tensor`), 5 `live_ref_keep`, and 2 visual helpers (`review-native-visual.mjs`, `revise-native-visual.mjs`).
+## Wave 5 (`GS-LEGACY-MJS-RETIRE-WAVE5-BENCH-ARCHIVE`)
+- Archived **75** unreferenced `benchmark-native-*.mjs` scripts into `scripts/legacy-archive/` (`91/91` benchmarks remain 100% covered by `96` pure-GS zero-libc ELF64 harnesses in `integration/native-bench-zero-libc/`).
+- Retained **12** `benchmark-native-*.mjs` files in `scripts/` that still have live references in `.github/workflows/ci.yml` (`benchmark-native-agent-edit.mjs`) or `src/agent-guide.mjs` (11 entries).
+- Also retained all 8 non-benchmark `scripts/*.mjs`: `build-native-tensor-cpu.mjs` (`napi_addon_or_tensor`), 5 `live_ref_keep`, and 2 visual helpers (`review-native-visual.mjs`, `revise-native-visual.mjs`).
