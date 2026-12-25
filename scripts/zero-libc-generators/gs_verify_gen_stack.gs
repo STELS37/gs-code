@@ -131,9 +131,31 @@ fn dispatch_root(root_fd:int, buf:int) -> int =
   direct >= 0 ? close_and_run(direct, root_fd, buf) :
   dispatch_sub(root_fd, buf);
 
+fn is_eq_root(p:int) -> int =
+  buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 114 &&
+  buf_byte(p, 3) == 111 && buf_byte(p, 4) == 111 && buf_byte(p, 5) == 116 &&
+  buf_byte(p, 6) == 0 ? 1 : 0;
+
+fn is_eq_gen_dir(p:int) -> int =
+  buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 103 &&
+  buf_byte(p, 3) == 101 && buf_byte(p, 4) == 110 && buf_byte(p, 5) == 45 &&
+  buf_byte(p, 6) == 100 && buf_byte(p, 7) == 105 && buf_byte(p, 8) == 114 &&
+  buf_byte(p, 9) == 0 ? 1 : 0;
+
+effect(openat, read, write, close, mmap, exit_group)
+fn dispatch_pair(buf:int) -> int =
+  let ok_rg = (is_eq_root(cli_argv_ptr(1)) == 1 && is_eq_gen_dir(cli_argv_ptr(3)) == 1) ? 1 : 0 in
+  let ok_gr = (is_eq_gen_dir(cli_argv_ptr(1)) == 1 && is_eq_root(cli_argv_ptr(3)) == 1) ? 1 : 0 in
+  (ok_rg == 0 && ok_gr == 0) ? bad_args(0) :
+  let gptr = ok_rg == 1 ? cli_argv_ptr(4) : cli_argv_ptr(2) in
+  let fd = sys_openat(0 - 100, gptr, 65536, 0) in
+  fd == 0 - 20 ? bad_args(0) :
+  dispatch_root(fd, buf);
+
 effect(openat, read, write, close, mmap, exit_group)
 fn dispatch_cli(ac:int, buf:int) -> int =
   ac == 1 ? dispatch_root(0 - 100, buf) :
+  ac == 5 ? dispatch_pair(buf) :
   ac != 3 ? bad_args(0) :
   let fd = sys_openat(0 - 100, cli_argv_ptr(2), 65536, 0) in
   fd == 0 - 20 ? do_check_one(cli_argv_ptr(2), buf) :
