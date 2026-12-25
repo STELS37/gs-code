@@ -61,25 +61,9 @@ sha256_stdin() {
   printf '%s\n' "$1"
 }
 
-pack_i64() {
-  for v in "$@"; do
-    n="$v"
-    if [ "$n" -lt 0 ]; then
-      b0=$(( (n + 256) & 255 ))
-      printf "\\$(printf '%03o' "$b0")\\377\\377\\377\\377\\377\\377\\377"
-    else
-      b0=$(( n & 255 )); n=$(( n >> 8 ))
-      b1=$(( n & 255 )); n=$(( n >> 8 ))
-      b2=$(( n & 255 )); n=$(( n >> 8 ))
-      b3=$(( n & 255 )); n=$(( n >> 8 ))
-      b4=$(( n & 255 )); n=$(( n >> 8 ))
-      b5=$(( n & 255 )); n=$(( n >> 8 ))
-      b6=$(( n & 255 )); n=$(( n >> 8 ))
-      b7=$(( n & 255 ))
-      printf "\\$(printf '%03o' "$b0")\\$(printf '%03o' "$b1")\\$(printf '%03o' "$b2")\\$(printf '%03o' "$b3")\\$(printf '%03o' "$b4")\\$(printf '%03o' "$b5")\\$(printf '%03o' "$b6")\\$(printf '%03o' "$b7")"
-    fi
-  done
-}
+PACK_LE="$PURE_DIR/bin/gs_pack_le.elf"
+ENV_EXEC="$PURE_DIR/bin/gs_env_exec.elf"
+pack_i64() { "$PACK_LE" u64 "$@"; }
 
 OD_READ_ELF="$PURE_DIR/bin/gs_od_read.elf"
 
@@ -111,7 +95,7 @@ check_zero_libc_elf64() {
     "$(( ${61} + (${62} << 16) ))" \
     "$(( ${89} + (${90} << 16) ))" \
     "$(( ${117} + (${118} << 16) ))" > "$hdr"
-  g_rc=$(env -i PATH="" "$GUARD_ELF" < "$hdr" | unpack_i64)
+  g_rc=$("$ENV_EXEC" "$GUARD_ELF" < "$hdr" | unpack_i64)
   "$FS_OPS" rm -f "$hdr"
   [ "$g_rc" = "0" ] && return 0 || return 1
 }
@@ -154,7 +138,7 @@ detect_scalars() {
   if [ -x "$ABI_DETECT_ELF" ]; then
     abid_in=$("$MKTEMP" "$TMP_DIR/abid.XXXXXX")
     pack_i64 "$has_sig" "$empty" "$commas" "$pbytes" "$hcol" "$has_sig" 0 0 0 0 16 0 "$src_sz" 0 0 1 > "$abid_in"
-    sc_out=$(env -i PATH="" "$ABI_DETECT_ELF" < "$abid_in" | unpack_i64)
+    sc_out=$("$ENV_EXEC" "$ABI_DETECT_ELF" < "$abid_in" | unpack_i64)
     "$FS_OPS" rm -f "$abid_in"
     printf '%s\n' "$sc_out"
     return 0
@@ -200,7 +184,7 @@ $_ln_best"
       if [ -x "$CAS_ELF" ]; then
         cas_in="$TMP_DIR/cas_prune.in"
         pack_i64 "$rank" "$max_keep" "$sz" 0 1 "$total_entries" "$total_bytes" "$max_bytes" > "$cas_in"
-        dec=$(env -i PATH="" "$CAS_ELF" < "$cas_in" | unpack_i64)
+        dec=$("$ENV_EXEC" "$CAS_ELF" < "$cas_in" | unpack_i64)
         if [ "$dec" != "0" ]; then
           "$FS_OPS" rm -f "$f" 2>/dev/null || true
         fi
@@ -305,8 +289,8 @@ ensure_native_bin() {
     sz=$(file_size "$dst")
     printf '%s=PASS elf=%sB cas=HIT det=true sha256=%.16s\n' "$label" "$sz" "$h1"
   else
-    env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$src" "$TMP_DIR/${cas_prefix}1.elf" --ordinal -1 --regions 0 --scalars "$scalars" --bool-mask 0 --scalar-result & pb1=$!
-    env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$src" "$TMP_DIR/${cas_prefix}2.elf" --ordinal -1 --regions 0 --scalars "$scalars" --bool-mask 0 --scalar-result & pb2=$!
+    "$ENV_EXEC" -e GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$src" "$TMP_DIR/${cas_prefix}1.elf" --ordinal -1 --regions 0 --scalars "$scalars" --bool-mask 0 --scalar-result & pb1=$!
+    "$ENV_EXEC" -e GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$src" "$TMP_DIR/${cas_prefix}2.elf" --ordinal -1 --regions 0 --scalars "$scalars" --bool-mask 0 --scalar-result & pb2=$!
     wait "$pb1" || { echo "ERR: $label compile 1 failed" >&2; exit 1; }
     wait "$pb2" || { echo "ERR: $label compile 2 failed" >&2; exit 1; }
     h1=$(sha256_file "$TMP_DIR/${cas_prefix}1.elf")
@@ -316,7 +300,8 @@ ensure_native_bin() {
     "$FS_OPS" chmod 755 "$dst"
     check_zero_libc_elf64 "$dst" || { echo "ERR: $label invalid ELF64" >&2; exit 1; }
     if [ "$USE_CAS" = "1" ]; then
-      "$FS_OPS" cp -f "$dst" "$cas_elf.tmp.$" && "$FS_OPS" chmod 755 "$cas_elf.tmp.$" && "$FS_OPS" mv -f "$cas_elf.tmp.$" "$cas_elf"
+      _cas_tmp=$("$MKTEMP" "$CACHE_DIR/.cas.tmp.XXXXXX")
+      "$FS_OPS" cp -f "$dst" "$_cas_tmp" && "$FS_OPS" chmod 755 "$_cas_tmp" && "$FS_OPS" mv -f "$_cas_tmp" "$cas_elf"
     fi
     sz=$(file_size "$dst")
     printf '%s=PASS elf=%sB cas=MISS det=true sha256=%.16s\n' "$label" "$sz" "$h1"
@@ -341,7 +326,7 @@ if [ "$USE_CAS" = "1" ] && [ "$FORCE_COLD_FP" = "0" ] && [ -f "$FP_MARK" ]; then
 else
   run_stage() {
     src="$1"; bin="$2"; shift 2
-    env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$SRC_DIR/$src" "$TMP_DIR/$bin" "$@"
+    "$ENV_EXEC" -e GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$SRC_DIR/$src" "$TMP_DIR/$bin" "$@"
     h1=$(sha256_file "$TMP_DIR/$bin")
     h2=$(sha256_file "$GEN_DIR/$bin")
     if [ "$h1" = "$h2" ]; then
@@ -407,13 +392,14 @@ for app_dir in "$APPS_DIR"/*; do
     else
       scalars=$(detect_scalars "$snap_gs")
       if [ "$USE_CAS" = "1" ]; then
-        printf '%s\n' "$scalars" > "$abi_cache.tmp.$$" && "$FS_OPS" mv -f "$abi_cache.tmp.$$" "$abi_cache"
+        _abi_tmp=$("$MKTEMP" "$CACHE_DIR/.abi.tmp.XXXXXX")
+        printf '%s\n' "$scalars" > "$_abi_tmp" && "$FS_OPS" mv -f "$_abi_tmp" "$abi_cache"
       fi
     fi
     # Native Pure-GS ABI guard check before compile/exec
     abi_in="$TMP_DIR/$app_name.abi.in"
     pack_i64 0 0 "$scalars" 0 1 0 0 0 0 0 > "$abi_in"
-    abi_rc=$(env -i PATH="" "$ABI_ELF" < "$abi_in" | unpack_i64)
+    abi_rc=$("$ENV_EXEC" "$ABI_ELF" < "$abi_in" | unpack_i64)
     [ "$abi_rc" = "0" ] || { echo "ERR: $app_name gs_abi_guard.elf FAIL rc=$abi_rc" >&2; exit 1; }
 
     cas_key=$(printf '%s|%s|%s' "$TC_FP" "$src_h" "$scalars" | sha256_stdin)
@@ -437,8 +423,8 @@ for app_dir in "$APPS_DIR"/*; do
     else
       e1="$TMP_DIR/$app_name.1.elf"
       e2="$TMP_DIR/$app_name.2.elf"
-      env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$snap_gs" "$e1" --ordinal -1 --regions 0 --scalars "$scalars" --bool-mask 0 --scalar-result & pe1=$!
-      env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$snap_gs" "$e2" --ordinal -1 --regions 0 --scalars "$scalars" --bool-mask 0 --scalar-result & pe2=$!
+      "$ENV_EXEC" -e GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$snap_gs" "$e1" --ordinal -1 --regions 0 --scalars "$scalars" --bool-mask 0 --scalar-result & pe1=$!
+      "$ENV_EXEC" -e GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$snap_gs" "$e2" --ordinal -1 --regions 0 --scalars "$scalars" --bool-mask 0 --scalar-result & pe2=$!
       wait "$pe1" || { echo "ERR: $app_name compile pass 1 failed" >&2; exit 1; }
       wait "$pe2" || { echo "ERR: $app_name compile pass 2 failed" >&2; exit 1; }
       h1=$(sha256_file "$e1")
@@ -446,9 +432,10 @@ for app_dir in "$APPS_DIR"/*; do
       [ "$h1" = "$h2" ] || det_eq=0
       check_zero_libc_elf64 "$e1" || guard_ok=1
       if [ "$USE_CAS" = "1" ] && [ "$det_eq" = "1" ] && [ "$guard_ok" = "0" ]; then
-        "$FS_OPS" cp -f "$e1" "$cas_elf.tmp.$"
-        "$FS_OPS" chmod 755 "$cas_elf.tmp.$"
-        "$FS_OPS" mv -f "$cas_elf.tmp.$" "$cas_elf"
+        _cas_tmp=$("$MKTEMP" "$CACHE_DIR/.cas.tmp.XXXXXX")
+        "$FS_OPS" cp -f "$e1" "$_cas_tmp"
+        "$FS_OPS" chmod 755 "$_cas_tmp"
+        "$FS_OPS" mv -f "$_cas_tmp" "$cas_elf"
         elf="$cas_elf"
       else
         elf="$e1"
@@ -458,13 +445,13 @@ for app_dir in "$APPS_DIR"/*; do
     # Vector 1: all-zeros (5x deterministic runtime check)
     in_zero="$TMP_DIR/$app_name.zero.in"
     "$CORE_UTIL" dd if=/dev/zero bs=8 count="$scalars" of="$in_zero" 2>/dev/null
-    ref=$(env -i PATH="" "$elf" < "$in_zero" | unpack_i64)
+    ref=$("$ENV_EXEC" "$elf" < "$in_zero" | unpack_i64)
     z_nonempty=0
     [ -n "$ref" ] && z_nonempty=1
     z_ok=0
     k=0
     while [ "$k" -lt 5 ]; do
-      got=$(env -i PATH="" "$elf" < "$in_zero" | unpack_i64)
+      got=$("$ENV_EXEC" "$elf" < "$in_zero" | unpack_i64)
       [ "$got" = "$ref" ] && z_ok=$((z_ok + 1))
       k=$((k + 1))
     done
@@ -475,8 +462,8 @@ for app_dir in "$APPS_DIR"/*; do
     while [ "$i" -le "$scalars" ]; do nz_args="$nz_args $i"; i=$((i + 1)); done
     # shellcheck disable=SC2086
     pack_i64 $nz_args > "$in_nz"
-    nz1=$(env -i PATH="" "$elf" < "$in_nz" | unpack_i64)
-    nz2=$(env -i PATH="" "$elf" < "$in_nz" | unpack_i64)
+    nz1=$("$ENV_EXEC" "$elf" < "$in_nz" | unpack_i64)
+    nz2=$("$ENV_EXEC" "$elf" < "$in_nz" | unpack_i64)
     nz_nonempty=0
     nz_ok=0
     [ -n "$nz1" ] && nz_nonempty=1
@@ -485,7 +472,7 @@ for app_dir in "$APPS_DIR"/*; do
     # Per-app native Pure-GS 12-scalar certification (gs_app_policy.elf)
     pol_in="$TMP_DIR/$app_name.pol.in"
     pack_i64 "$scalars" "$sz" "$guard_ok" "$det_eq" "$z_ok" "$nz_ok" "$z_nonempty" "$nz_nonempty" "$cas_healed" "$snap_sz" 0 1 > "$pol_in"
-    pol_rc=$(env -i PATH="" "$POLICY_ELF" < "$pol_in" | unpack_i64)
+    pol_rc=$("$ENV_EXEC" "$POLICY_ELF" < "$pol_in" | unpack_i64)
     if [ "$pol_rc" != "0" ]; then
       echo "ERR: $app_name gs_app_policy.elf FAIL rc=$pol_rc" >&2
       exit 1
@@ -515,7 +502,7 @@ done
 
 # 6. Final certification by PURE-GS 10-SCALAR COMPILED ELF64 GATE (zero Python, zero Node, zero awk!)
 pack_i64 "$FORBIDDEN_TOTAL" "$S1_S5_TOTAL" "$PREV_S1_S5" "$FP_MATCHES" 1 "$APPS_VERIFIED" "$APPS_FAILED" "$DET_OK" "$NZ_OK" "$MAX_APP_ELF" > "$TMP_DIR/gate.in"
-GATE_RC=$(env -i PATH="" "$GATE_ELF" < "$TMP_DIR/gate.in" | unpack_i64)
+GATE_RC=$("$ENV_EXEC" "$GATE_ELF" < "$TMP_DIR/gate.in" | unpack_i64)
 printf 'GS_SYSTEM_GATE_RESULT=%s (apps=%s failed=%s fp=%s/5 forbidden=%s tools=%s max_app=%sB prev_s1_s5=%s cur_s1_s5=%s)\n' "$GATE_RC" "$APPS_VERIFIED" "$APPS_FAILED" "$FP_MATCHES" "$FORBIDDEN" "$FORBIDDEN_TOOLS" "$MAX_APP_ELF" "$PREV_S1_S5" "$S1_S5_TOTAL"
 [ "$GATE_RC" = "0" ] || exit 1
 [ "$USE_CAS" = "1" ] && prune_cas

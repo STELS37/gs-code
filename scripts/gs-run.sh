@@ -34,25 +34,9 @@ sha256_stdin() {
   printf '%s\n' "$1"
 }
 
-pack_i64() {
-  for v in "$@"; do
-    n="$v"
-    if [ "$n" -lt 0 ]; then
-      b0=$(( (n + 256) & 255 ))
-      printf "\\$(printf '%03o' "$b0")\\377\\377\\377\\377\\377\\377\\377"
-    else
-      b0=$(( n & 255 )); n=$(( n >> 8 ))
-      b1=$(( n & 255 )); n=$(( n >> 8 ))
-      b2=$(( n & 255 )); n=$(( n >> 8 ))
-      b3=$(( n & 255 )); n=$(( n >> 8 ))
-      b4=$(( n & 255 )); n=$(( n >> 8 ))
-      b5=$(( n & 255 )); n=$(( n >> 8 ))
-      b6=$(( n & 255 )); n=$(( n >> 8 ))
-      b7=$(( n & 255 ))
-      printf "\\$(printf '%03o' "$b0")\\$(printf '%03o' "$b1")\\$(printf '%03o' "$b2")\\$(printf '%03o' "$b3")\\$(printf '%03o' "$b4")\\$(printf '%03o' "$b5")\\$(printf '%03o' "$b6")\\$(printf '%03o' "$b7")"
-    fi
-  done
-}
+PACK_LE="$PURE_DIR/bin/gs_pack_le.elf"
+ENV_EXEC="$PURE_DIR/bin/gs_env_exec.elf"
+pack_i64() { "$PACK_LE" u64 "$@"; }
 
 OD_READ_ELF="$PURE_DIR/bin/gs_od_read.elf"
 
@@ -78,7 +62,7 @@ check_zero_libc_elf64() {
     "$(( ${61} + (${62} << 16) ))" \
     "$(( ${89} + (${90} << 16) ))" \
     "$(( ${117} + (${118} << 16) ))" > "$hdr"
-  g_rc=$(env -i PATH="" "$GUARD_ELF" < "$hdr" | unpack_i64)
+  g_rc=$("$ENV_EXEC" "$GUARD_ELF" < "$hdr" | unpack_i64)
   "$FS_OPS" rm -f "$hdr"
   [ "$g_rc" = "0" ] && return 0 || return 1
 }
@@ -136,7 +120,7 @@ resolve_app_elf() {
   if [ ! -x "$RES_ELF" ] || ! check_zero_libc_elf64 "$RES_ELF"; then
     "$FS_OPS" rm -f "$RES_ELF"
     tmp_elf=$("$MKTEMP" "$TMP_DIR/elf.XXXXXX")
-    env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$snap" "$tmp_elf" --ordinal -1 --regions 0 --scalars "$RES_SCALARS" --bool-mask 0 --scalar-result
+    "$ENV_EXEC" -e GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$snap" "$tmp_elf" --ordinal -1 --regions 0 --scalars "$RES_SCALARS" --bool-mask 0 --scalar-result
     check_zero_libc_elf64 "$tmp_elf" || { "$FS_OPS" rm -f "$tmp_elf" "$snap"; echo "ERR: invalid ELF64" >&2; return 1; }
     "$FS_OPS" chmod 755 "$tmp_elf"
     "$FS_OPS" mv -f "$tmp_elf" "$RES_ELF"
@@ -184,16 +168,16 @@ if [ "$1" = "--smoke" ]; then
       resolve_app_elf "$d/main.gs"
       z_in="$TMP_DIR/smoke_z_$app.in"
       "$CORE_UTIL" dd if=/dev/zero bs=8 count="$RES_SCALARS" of="$z_in" 2>/dev/null
-      z1=$(env -i PATH="" "$RES_ELF" < "$z_in" | unpack_i64)
-      z2=$(env -i PATH="" "$RES_ELF" < "$z_in" | unpack_i64)
+      z1=$("$ENV_EXEC" "$RES_ELF" < "$z_in" | unpack_i64)
+      z2=$("$ENV_EXEC" "$RES_ELF" < "$z_in" | unpack_i64)
       [ -n "$z1" ] && [ "$z1" = "$z2" ] || exit 1
       nz_args=""; i=1
       while [ "$i" -le "$RES_SCALARS" ]; do nz_args="$nz_args $i"; i=$((i + 1)); done
       nz_in="$TMP_DIR/smoke_nz_$app.in"
       # shellcheck disable=SC2086
       pack_i64 $nz_args > "$nz_in"
-      n1=$(env -i PATH="" "$RES_ELF" < "$nz_in" | unpack_i64)
-      n2=$(env -i PATH="" "$RES_ELF" < "$nz_in" | unpack_i64)
+      n1=$("$ENV_EXEC" "$RES_ELF" < "$nz_in" | unpack_i64)
+      n2=$("$ENV_EXEC" "$RES_ELF" < "$nz_in" | unpack_i64)
       [ -n "$n1" ] && [ "$n1" = "$n2" ] || exit 1
       printf 'SMOKE_%s=PASS abi=%sq zero=%s nz=%s\n' "$app" "$RES_SCALARS" "$z1" "$n1" > "$TMP_DIR/smoke_$app.out"
     ) &
@@ -224,7 +208,7 @@ if [ "$1" = "--bench" ]; then
     fi
     i=0
     while [ "$i" -lt "$ITERS" ]; do
-      env -i PATH="" "$RES_ELF" < "$z_in" >/dev/null
+      "$ENV_EXEC" "$RES_ELF" < "$z_in" >/dev/null
       i=$((i + 1))
     done
     if [ -x "$CLOCK_MS_ELF" ]; then
@@ -262,5 +246,5 @@ done
 TMP_IN="$TMP_DIR/in.bin"
 # shellcheck disable=SC2086
 pack_i64 $ARGS > "$TMP_IN"
-env -i PATH="" "$RES_ELF" < "$TMP_IN" | unpack_i64
+"$ENV_EXEC" "$RES_ELF" < "$TMP_IN" | unpack_i64
 printf '\n'

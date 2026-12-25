@@ -24,25 +24,9 @@ mkdir -p "$CACHE_DIR"
 TMP_DIR=$(mktemp -d "$CACHE_DIR/.selftest.XXXXXX")
 trap 'rm -rf "$TMP_DIR"' EXIT
 
-pack_i64() {
-  for v in "$@"; do
-    n="$v"
-    if [ "$n" -lt 0 ]; then
-      b0=$(( (n + 256) & 255 ))
-      printf "\\$(printf '%03o' "$b0")\\377\\377\\377\\377\\377\\377\\377"
-    else
-      b0=$(( n & 255 )); n=$(( n >> 8 ))
-      b1=$(( n & 255 )); n=$(( n >> 8 ))
-      b2=$(( n & 255 )); n=$(( n >> 8 ))
-      b3=$(( n & 255 )); n=$(( n >> 8 ))
-      b4=$(( n & 255 )); n=$(( n >> 8 ))
-      b5=$(( n & 255 )); n=$(( n >> 8 ))
-      b6=$(( n & 255 )); n=$(( n >> 8 ))
-      b7=$(( n & 255 ))
-      printf "\\$(printf '%03o' "$b0")\\$(printf '%03o' "$b1")\\$(printf '%03o' "$b2")\\$(printf '%03o' "$b3")\\$(printf '%03o' "$b4")\\$(printf '%03o' "$b5")\\$(printf '%03o' "$b6")\\$(printf '%03o' "$b7")"
-    fi
-  done
-}
+PACK_LE="$BIN_DIR/gs_pack_le.elf"
+ENV_EXEC="$BIN_DIR/gs_env_exec.elf"
+pack_i64() { "$PACK_LE" u64 "$@"; }
 
 OD_READ_ELF="$BIN_DIR/gs_od_read.elf"
 
@@ -56,7 +40,7 @@ assert_bin() {
   label="$1"; elf="$2"; want="$3"; shift 3
   in_f="$TMP_DIR/t.in"
   pack_i64 "$@" > "$in_f"
-  got=$(env -i PATH="" "$elf" < "$in_f" | unpack_i64)
+  got=$("$ENV_EXEC" "$elf" < "$in_f" | unpack_i64)
   if [ "$got" = "$want" ]; then
     PASS=$((PASS + 1))
   else
@@ -67,7 +51,7 @@ assert_bin() {
 
 elf_guard_file() {
   f="$1"
-  set -- $(env -i PATH="" "$OD_READ_ELF" u2 "$f" 236 2>/dev/null)
+  set -- $("$ENV_EXEC" "$OD_READ_ELF" u2 "$f" 236 2>/dev/null)
   [ $# -ge 118 ] || { printf '201\n'; return 0; }
   hdr="$TMP_DIR/h.in"
   pack_i64 \
@@ -83,7 +67,7 @@ elf_guard_file() {
     "$(( ${61} + (${62} << 16) ))" \
     "$(( ${89} + (${90} << 16) ))" \
     "$(( ${117} + (${118} << 16) ))" > "$hdr"
-  env -i PATH="" "$GUARD_ELF" < "$hdr" | unpack_i64
+  "$ENV_EXEC" "$GUARD_ELF" < "$hdr" | unpack_i64
 }
 
 # 1. gs_system_gate.elf (10q: 10 tests)

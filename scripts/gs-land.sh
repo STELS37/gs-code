@@ -66,25 +66,9 @@ sum_sizes() {
   printf '%s\n' "$total"
 }
 
-pack_i64() {
-  for v in "$@"; do
-    n="$v"
-    if [ "$n" -lt 0 ]; then
-      b0=$(( (n + 256) & 255 ))
-      printf "\\$(printf '%03o' "$b0")\\377\\377\\377\\377\\377\\377\\377"
-    else
-      b0=$(( n & 255 )); n=$(( n >> 8 ))
-      b1=$(( n & 255 )); n=$(( n >> 8 ))
-      b2=$(( n & 255 )); n=$(( n >> 8 ))
-      b3=$(( n & 255 )); n=$(( n >> 8 ))
-      b4=$(( n & 255 )); n=$(( n >> 8 ))
-      b5=$(( n & 255 )); n=$(( n >> 8 ))
-      b6=$(( n & 255 )); n=$(( n >> 8 ))
-      b7=$(( n & 255 ))
-      printf "\\$(printf '%03o' "$b0")\\$(printf '%03o' "$b1")\\$(printf '%03o' "$b2")\\$(printf '%03o' "$b3")\\$(printf '%03o' "$b4")\\$(printf '%03o' "$b5")\\$(printf '%03o' "$b6")\\$(printf '%03o' "$b7")"
-    fi
-  done
-}
+PACK_LE="$ROOT/selfhost-pure-gs/bin/gs_pack_le.elf"
+ENV_EXEC="$ROOT/selfhost-pure-gs/bin/gs_env_exec.elf"
+pack_i64() { "$PACK_LE" u64 "$@"; }
 
 unpack_i64() {
   set -- $("$OD_READ_ELF" i64)
@@ -93,7 +77,7 @@ unpack_i64() {
 
 run_gs_8q() {
   _elf="$1"; shift
-  pack_i64 "$1" "$2" "$3" "$4" "$5" "$6" "$7" "$8" | env -i PATH="" "$_elf" | unpack_i64
+  pack_i64 "$1" "$2" "$3" "$4" "$5" "$6" "$7" "$8" | "$ENV_EXEC" "$_elf" | unpack_i64
 }
 
 check_zero_libc_elf64() {
@@ -113,7 +97,7 @@ check_zero_libc_elf64() {
     "$(( ${33} + (${34} << 16) ))" \
     "$(( ${61} + (${62} << 16) ))" \
     "$(( ${89} + (${90} << 16) ))" \
-    "$(( ${117} + (${118} << 16) ))" | env -i PATH="" "$GUARD_ELF" | unpack_i64)
+    "$(( ${117} + (${118} << 16) ))" | "$ENV_EXEC" "$GUARD_ELF" | unpack_i64)
   [ "$_g_rc" = "0" ] && return 0 || return 1
 }
 
@@ -156,7 +140,7 @@ run_bundle_gate() {
         _hard_ok=0
       fi
       _smoke_rc=0
-      _smoke_bytes=$("$CORE_UTIL" dd if=/dev/zero bs=8 count=16 2>/dev/null | env -i PATH="" "$_elf" | wc -c | tr -d ' ') || _smoke_rc=$?
+      _smoke_bytes=$("$CORE_UTIL" dd if=/dev/zero bs=8 count=16 2>/dev/null | "$ENV_EXEC" "$_elf" | wc -c | tr -d ' ') || _smoke_rc=$?
       if [ "$_smoke_rc" = "0" ] && [ "$_smoke_bytes" = "8" ]; then
         _ok_cnt=$((_ok_cnt + 1))
       else
