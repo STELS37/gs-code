@@ -22,6 +22,9 @@
 .global gs_http_find_header
 .global gs_http_parse_response
 .global gs_http_decode_chunked
+.global gs_url_encode
+.global gs_url_decode
+.global gs_http_parse_query_param
 .global gs_http_get_ipv4
 
 .extern gs_sys_socket
@@ -614,3 +617,239 @@ gs_http_decode_chunked:
     pop r12
     pop rbx
     ret
+
+# int64_t gs_url_encode(const uint8_t *src, uint64_t src_len, Arena *out)
+# RFC 3986 percent-encoding: keeps A-Z a-z 0-9 - . _ ~ literal, encodes others as %XX (uppercase).
+# Returns 0 on success, -5 on arena overflow.
+gs_url_encode:
+    push rbx
+    push r12
+    push r13
+    push r14
+    mov r12, rdi            # src
+    mov r13, rsi            # src_len
+    mov r14, rdx            # Arena *out
+    xor ebx, ebx            # idx = 0
+.ue_loop:
+    cmp rbx, r13
+    jge .ue_ok
+    movzx eax, byte ptr [r12 + rbx]
+    # unreserved: 'A'..'Z', 'a'..'z', '0'..'9', '-', '.', '_', '~'
+    cmp al, 45              # '-'
+    je .ue_lit
+    cmp al, 46              # '.'
+    je .ue_lit
+    cmp al, 95              # '_'
+    je .ue_lit
+    cmp al, 126             # '~'
+    je .ue_lit
+    cmp al, 48
+    jb .ue_pct
+    cmp al, 57
+    jbe .ue_lit
+    cmp al, 65
+    jb .ue_pct
+    cmp al, 90
+    jbe .ue_lit
+    cmp al, 97
+    jb .ue_pct
+    cmp al, 122
+    jbe .ue_lit
+.ue_pct:
+    sub rsp, 8
+    mov byte ptr [rsp], 37  # '%'
+    mov ecx, eax
+    shr ecx, 4
+    lea rdx, [rip + ue_hex]
+    mov cl, [rdx + rcx]
+    mov [rsp + 1], cl
+    and eax, 15
+    mov al, [rdx + rax]
+    mov [rsp + 2], al
+    mov rdi, r14
+    mov rsi, rsp
+    mov edx, 3
+    call gs_arena_append_bytes
+    add rsp, 8
+    test rax, rax
+    js .ue_oom
+    inc rbx
+    jmp .ue_loop
+.ue_lit:
+    mov rdi, r14
+    mov sil, al
+    call gs_arena_append_u8
+    test rax, rax
+    js .ue_oom
+    inc rbx
+    jmp .ue_loop
+.ue_ok:
+    xor eax, eax
+    jmp .ue_out
+.ue_oom:
+    mov rax, -5
+.ue_out:
+    pop r14
+    pop r13
+    pop r12
+    pop rbx
+    ret
+
+# int64_t gs_url_decode(const uint8_t *src, uint64_t src_len, Arena *out)
+# RFC 3986 percent-decoding (%XX case-insensitive hex).
+# Returns 0 on success, -1 on truncated/invalid % escape, -5 on arena overflow.
+gs_url_decode:
+    push rbx
+    push r12
+    push r13
+    push r14
+    mov r12, rdi            # src
+    mov r13, rsi            # src_len
+    mov r14, rdx            # Arena *out
+    xor ebx, ebx            # idx = 0
+.ud_loop:
+    cmp rbx, r13
+    jge .ud_ok
+    movzx eax, byte ptr [r12 + rbx]
+    cmp al, 37              # '%'
+    jne .ud_emit
+    lea rcx, [rbx + 2]
+    cmp rcx, r13
+    jge .ud_bad
+    movzx eax, byte ptr [r12 + rbx + 1]
+    call .ud_hex_nib
+    test ecx, ecx
+    js .ud_bad
+    shl ecx, 4
+    mov edx, ecx
+    movzx eax, byte ptr [r12 + rbx + 2]
+    call .ud_hex_nib
+    test ecx, ecx
+    js .ud_bad
+    or edx, ecx
+    mov eax, edx
+    add rbx, 2
+.ud_emit:
+    mov rdi, r14
+    mov sil, al
+    call gs_arena_append_u8
+    test rax, rax
+    js .ud_oom
+    inc rbx
+    jmp .ud_loop
+.ud_ok:
+    xor eax, eax
+    jmp .ud_out
+.ud_bad:
+    mov rax, -1
+    jmp .ud_out
+.ud_oom:
+    mov rax, -5
+.ud_out:
+    pop r14
+    pop r13
+    pop r12
+    pop rbx
+    ret
+
+.ud_hex_nib:
+    cmp al, 48
+    jb .udh_bad
+    cmp al, 57
+    jbe .udh_09
+    or al, 32
+    cmp al, 97
+    jb .udh_bad
+    cmp al, 102
+    ja .udh_bad
+    movzx ecx, al
+    sub ecx, 87
+    ret
+.udh_09:
+    movzx ecx, al
+    sub ecx, 48
+    ret
+.udh_bad:
+    mov ecx, -1
+    ret
+
+# int64_t gs_http_parse_query_param(const uint8_t *q, uint64_t qlen, const char *key,
+#                                   const uint8_t **val_out, uint64_t *vlen_out)
+# Exact match on '&'-separated query string key=val (no leading '?').
+# Returns 1 if found, 0 if not found.
+gs_http_parse_query_param:
+    push rbx
+    push r12
+    push r13
+    push r14
+    push r15
+    mov r12, rdi            # q
+    mov r13, rsi            # qlen
+    mov r14, rdx            # key (NUL-terminated)
+    push rcx                # val_out
+    push r8                 # vlen_out
+    xor ebx, ebx            # pos = 0
+.qp_pair:
+    cmp rbx, r13
+    jge .qp_miss
+    mov r15, rbx            # scan
+    xor ecx, ecx            # key idx
+.qp_kcmp:
+    movzx eax, byte ptr [r14 + rcx]
+    test al, al
+    jz .qp_kend
+    cmp r15, r13
+    jge .qp_miss
+    cmp [r12 + r15], al
+    jne .qp_next_pair
+    inc r15
+    inc rcx
+    jmp .qp_kcmp
+.qp_kend:
+    cmp r15, r13
+    jge .qp_miss
+    cmp byte ptr [r12 + r15], 61 # '='
+    jne .qp_next_pair
+    inc r15
+    mov r9, r15             # val start
+.qp_vscan:
+    cmp r15, r13
+    jge .qp_vend
+    cmp byte ptr [r12 + r15], 38 # '&'
+    je .qp_vend
+    inc r15
+    jmp .qp_vscan
+.qp_vend:
+    sub r15, r9             # val len
+    lea rax, [r12 + r9]     # val ptr
+    pop r8
+    pop rcx
+    mov [rcx], rax
+    mov [r8], r15
+    mov eax, 1
+    jmp .qp_out
+.qp_next_pair:
+    cmp rbx, r13
+    jge .qp_miss
+    cmp byte ptr [r12 + rbx], 38 # '&'
+    je .qp_after_amp
+    inc rbx
+    jmp .qp_next_pair
+.qp_after_amp:
+    inc rbx
+    jmp .qp_pair
+.qp_miss:
+    pop r8
+    pop rcx
+    xor eax, eax
+.qp_out:
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    pop rbx
+    ret
+
+.section .rodata
+ue_hex: .ascii "0123456789ABCDEF"
+.text

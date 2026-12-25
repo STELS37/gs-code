@@ -22,6 +22,7 @@
 .global gs_json_emit_kv_i64
 .global gs_json_parse_i64
 .global gs_json_unescape_str
+.global gs_json_skip_value
 .global gs_json_emit_kv_bool
 .global gs_json_emit_kv_null
 
@@ -848,6 +849,341 @@ gs_json_unescape_str:
     ret
 .jhn_bad:
     mov ecx, -1
+    ret
+
+# int64_t gs_json_skip_value(const uint8_t *buf, uint64_t len, uint64_t *pos_io)
+# Streaming RFC 8259 value skipper with zero heap/arena allocation (depth cap 32).
+# Advances *pos_io past one complete JSON value (with optional leading whitespace).
+# Returns 0 on success, -1 on syntax/EOF, -3 on depth > 32, -4 on control/bad escape.
+gs_json_skip_value:
+    push rbx
+    push r12
+    push r13
+    push r14
+    push r15
+    mov r12, rdi            # buf
+    mov r13, rsi            # len
+    mov r14, rdx            # pos_io*
+    mov r15, [r14]          # pos
+    xor ebx, ebx            # depth = 0
+    call .jsv_ws
+    call .jsv_val
+    test rax, rax
+    jnz .jsv_ret
+    mov [r14], r15
+    xor eax, eax
+.jsv_ret:
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    pop rbx
+    ret
+
+.jsv_ws:
+    cmp r15, r13
+    jge .jsv_ws_done
+    movzx eax, byte ptr [r12 + r15]
+    cmp al, 0x20
+    je .jsv_ws_inc
+    cmp al, 0x09
+    je .jsv_ws_inc
+    cmp al, 0x0A
+    je .jsv_ws_inc
+    cmp al, 0x0D
+    je .jsv_ws_inc
+.jsv_ws_done:
+    ret
+.jsv_ws_inc:
+    inc r15
+    jmp .jsv_ws
+
+.jsv_val:
+    cmp r15, r13
+    jge .jsv_eof
+    movzx eax, byte ptr [r12 + r15]
+    cmp al, 0x7B            # '{'
+    je .jsv_obj
+    cmp al, 0x5B            # '['
+    je .jsv_arr
+    cmp al, 0x22            # '"'
+    je .jsv_str
+    cmp al, 0x74            # 't'
+    je .jsv_true
+    cmp al, 0x66            # 'f'
+    je .jsv_false
+    cmp al, 0x6E            # 'n'
+    je .jsv_null
+    cmp al, 0x2D            # '-'
+    je .jsv_num
+    sub al, 0x30
+    cmp al, 9
+    jbe .jsv_num
+.jsv_eof:
+    mov rax, -1
+    ret
+
+.jsv_true:
+    mov rax, r13
+    sub rax, r15
+    cmp rax, 4
+    jl .jsv_eof
+    cmp dword ptr [r12 + r15], 0x65757274
+    jne .jsv_eof
+    add r15, 4
+    xor eax, eax
+    ret
+
+.jsv_false:
+    mov rax, r13
+    sub rax, r15
+    cmp rax, 5
+    jl .jsv_eof
+    cmp dword ptr [r12 + r15], 0x736C6166
+    jne .jsv_eof
+    cmp byte ptr [r12 + r15 + 4], 0x65
+    jne .jsv_eof
+    add r15, 5
+    xor eax, eax
+    ret
+
+.jsv_null:
+    mov rax, r13
+    sub rax, r15
+    cmp rax, 4
+    jl .jsv_eof
+    cmp dword ptr [r12 + r15], 0x6C6C756E
+    jne .jsv_eof
+    add r15, 4
+    xor eax, eax
+    ret
+
+.jsv_num:
+    cmp byte ptr [r12 + r15], 0x2D
+    jne .jsv_num_i
+    inc r15
+    cmp r15, r13
+    jge .jsv_eof
+.jsv_num_i:
+    movzx eax, byte ptr [r12 + r15]
+    cmp al, 0x30
+    je .jsv_num_z
+    sub al, 0x31
+    cmp al, 8
+    ja .jsv_eof
+    inc r15
+.jsv_num_d:
+    cmp r15, r13
+    jge .jsv_ok
+    movzx eax, byte ptr [r12 + r15]
+    sub al, 0x30
+    cmp al, 9
+    ja .jsv_num_f
+    inc r15
+    jmp .jsv_num_d
+.jsv_num_z:
+    inc r15
+.jsv_num_f:
+    cmp r15, r13
+    jge .jsv_ok
+    cmp byte ptr [r12 + r15], 0x2E
+    jne .jsv_num_e
+    inc r15
+    cmp r15, r13
+    jge .jsv_eof
+    movzx eax, byte ptr [r12 + r15]
+    sub al, 0x30
+    cmp al, 9
+    ja .jsv_eof
+.jsv_num_fd:
+    inc r15
+    cmp r15, r13
+    jge .jsv_ok
+    movzx eax, byte ptr [r12 + r15]
+    sub al, 0x30
+    cmp al, 9
+    jbe .jsv_num_fd
+.jsv_num_e:
+    cmp r15, r13
+    jge .jsv_ok
+    movzx eax, byte ptr [r12 + r15]
+    cmp al, 0x65
+    je .jsv_num_eg
+    cmp al, 0x45
+    jne .jsv_ok
+.jsv_num_eg:
+    inc r15
+    cmp r15, r13
+    jge .jsv_eof
+    movzx eax, byte ptr [r12 + r15]
+    cmp al, 0x2B
+    je .jsv_num_es
+    cmp al, 0x2D
+    jne .jsv_num_ed0
+.jsv_num_es:
+    inc r15
+    cmp r15, r13
+    jge .jsv_eof
+.jsv_num_ed0:
+    movzx eax, byte ptr [r12 + r15]
+    sub al, 0x30
+    cmp al, 9
+    ja .jsv_eof
+.jsv_num_ed:
+    inc r15
+    cmp r15, r13
+    jge .jsv_ok
+    movzx eax, byte ptr [r12 + r15]
+    sub al, 0x30
+    cmp al, 9
+    jbe .jsv_num_ed
+.jsv_ok:
+    xor eax, eax
+    ret
+
+.jsv_str:
+    cmp r15, r13
+    jge .jsv_eof
+    cmp byte ptr [r12 + r15], 0x22
+    jne .jsv_eof
+    inc r15
+.jsv_sl:
+    cmp r15, r13
+    jge .jsv_eof
+    movzx eax, byte ptr [r12 + r15]
+    cmp al, 0x22
+    je .jsv_s_end
+    cmp al, 0x20
+    jb .jsv_ctrl
+    cmp al, 0x5C
+    jne .jsv_s_next
+    inc r15
+    cmp r15, r13
+    jge .jsv_eof
+    movzx eax, byte ptr [r12 + r15]
+    cmp al, 0x22
+    je .jsv_s_next
+    cmp al, 0x5C
+    je .jsv_s_next
+    cmp al, 0x2F
+    je .jsv_s_next
+    cmp al, 0x62
+    je .jsv_s_next
+    cmp al, 0x66
+    je .jsv_s_next
+    cmp al, 0x6E
+    je .jsv_s_next
+    cmp al, 0x72
+    je .jsv_s_next
+    cmp al, 0x74
+    je .jsv_s_next
+    cmp al, 0x75
+    jne .jsv_ctrl
+    mov rax, r13
+    sub rax, r15
+    cmp rax, 5
+    jl .jsv_ctrl
+    add r15, 4
+.jsv_s_next:
+    inc r15
+    jmp .jsv_sl
+.jsv_s_end:
+    inc r15
+    xor eax, eax
+    ret
+.jsv_ctrl:
+    mov rax, -4
+    ret
+
+.jsv_arr:
+    cmp ebx, 32
+    jge .jsv_depth
+    inc ebx
+    inc r15
+    call .jsv_ws
+    cmp r15, r13
+    jge .jsv_a_eof
+    cmp byte ptr [r12 + r15], 0x5D
+    je .jsv_a_end
+.jsv_a_el:
+    call .jsv_val
+    test rax, rax
+    jnz .jsv_a_out
+    call .jsv_ws
+    cmp r15, r13
+    jge .jsv_a_eof
+    movzx eax, byte ptr [r12 + r15]
+    cmp al, 0x2C
+    je .jsv_a_cm
+    cmp al, 0x5D
+    je .jsv_a_end
+    mov rax, -1
+    jmp .jsv_a_out
+.jsv_a_cm:
+    inc r15
+    call .jsv_ws
+    jmp .jsv_a_el
+.jsv_a_end:
+    inc r15
+    xor eax, eax
+.jsv_a_out:
+    dec ebx
+    ret
+.jsv_a_eof:
+    mov rax, -1
+    dec ebx
+    ret
+
+.jsv_obj:
+    cmp ebx, 32
+    jge .jsv_depth
+    inc ebx
+    inc r15
+    call .jsv_ws
+    cmp r15, r13
+    jge .jsv_o_eof
+    cmp byte ptr [r12 + r15], 0x7D
+    je .jsv_o_end
+.jsv_o_kv:
+    call .jsv_str
+    test rax, rax
+    jnz .jsv_o_out
+    call .jsv_ws
+    cmp r15, r13
+    jge .jsv_o_eof
+    cmp byte ptr [r12 + r15], 0x3A
+    jne .jsv_o_eof
+    inc r15
+    call .jsv_ws
+    call .jsv_val
+    test rax, rax
+    jnz .jsv_o_out
+    call .jsv_ws
+    cmp r15, r13
+    jge .jsv_o_eof
+    movzx eax, byte ptr [r12 + r15]
+    cmp al, 0x2C
+    je .jsv_o_cm
+    cmp al, 0x7D
+    je .jsv_o_end
+    mov rax, -1
+    jmp .jsv_o_out
+.jsv_o_cm:
+    inc r15
+    call .jsv_ws
+    jmp .jsv_o_kv
+.jsv_o_end:
+    inc r15
+    xor eax, eax
+.jsv_o_out:
+    dec ebx
+    ret
+.jsv_o_eof:
+    mov rax, -1
+    dec ebx
+    ret
+.jsv_depth:
+    mov rax, -3
     ret
 
 .text
