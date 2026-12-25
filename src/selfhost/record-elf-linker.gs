@@ -66,6 +66,8 @@ fn el_bpf_any_fd(s:ints,nr:int) -> ints =
 fn el_bpf_fixed_fd(s:ints,nr:int,fd:int) -> ints =
  el_bpf_ret(el_bpf_check(el_bpf_check(el_bpf(s,21,0,7,nr),16,fd),20,0),1);
 
+fn el_bpf_rw_mut(s:ints,allow_fs_rw:int) -> ints =
+ allow_fs_rw==1?el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(s,21,0,1,258),1),21,0,1,263),1),21,0,1,316),1):s;
 fn el_seccomp_filter_caps(s:ints,allow_time:int,allow_fs_ro:int,allow_fs_rw:int,allow_net_tcp:int,allow_mem:int,allow_fs_dir:int) -> ints =
  let any_rd=(allow_fs_ro==1||allow_fs_rw==1||allow_net_tcp==1)?1:0,
      any_wr=(allow_fs_rw==1||allow_net_tcp==1)?1:0,
@@ -93,7 +95,7 @@ fn el_seccomp_filter_caps(s:ints,allow_time:int,allow_fs_ro:int,allow_fs_rw:int,
      s12=allow_fs_dir==1?
        el_bpf_ret(el_bpf(s11,21,0,1,217),1):
        s11 in
- el_bpf_ret(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(s12,21,0,1,60),1),21,0,1,231),1),0);
+ el_bpf_ret(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_rw_mut(s12,allow_fs_rw),21,0,1,60),1),21,0,1,231),1),0);
 
 
 
@@ -190,7 +192,7 @@ fn el_link_go(s:ints,g:ints,m:int,nb:int,eoff:int,reg:int,sca:int,bmask:int,flag
  ints_set(s,0,0) :
  el_emit_tail((let __eff=arena_get(g,7), __cli=((flags >> 8) & 1), __iso=((((flags >> 2) & 1)==1||__eff>0)?1:0), __ia_t=((((flags >> 3) & 1)==1||((__eff >> 7) & 1)==1)?1:0), __ia_rw=((((flags >> 5) & 1)==1||((__eff >> 2) & 1)==1)?1:0), __ia_ro=((((flags >> 4) & 1)==1||(((__eff & 3)!=0||((__eff >> 3) & 1)==1)&&__ia_rw==0))?1:0), __ia_nt=((((flags >> 6) & 1)==1||((__eff >> 4) & 1)==1||((__eff >> 5) & 1)==1)?1:0), __ia_mm=((((flags >> 7) & 1)==1||((__eff >> 6) & 1)==1)?1:0), __any_rd=((__ia_ro==1||__ia_rw==1||__ia_nt==1)?1:0), __any_wr=((__ia_rw==1||__ia_nt==1)?1:0), __any_fs=((__ia_ro==1||__ia_rw==1)?1:0), __ia_dir=((((flags >> 10) & 1)==1&&__any_fs==1)?1:0) in let __lv1004_0=arena_get(g,3),__lv1004_1=arena_get(g,4),
      __lv1004_2=(__lv1004_0+__lv1004_1)*8,__lv1004_3=__lv1004_2+(__lv1004_0*2+__lv1004_1)*8+((__lv1004_0 & 1)*8) in
- ((((flags >> 10) & 1)==1&&__any_fs==0)?ints_set(s,0,0):(let __s_hdr=(__iso==1?(el_seccomp_filter_caps((let __lv1004_4=57+2*__any_rd-3*__any_wr+9*__ia_t+8*__any_fs+8*__ia_nt+2*__ia_mm+2*__ia_dir,
+ ((((flags >> 10) & 1)==1&&__any_fs==0)?ints_set(s,0,0):(let __s_hdr=(__iso==1?(el_seccomp_filter_caps((let __lv1004_4=57+2*__any_rd-3*__any_wr+9*__ia_t+8*__any_fs+6*__ia_rw+8*__ia_nt+2*__ia_mm+2*__ia_dir,
      __lv1004_5=14+__lv1004_4*8,
      __lv1004_6=el_b5(el_b5(el_b5((((__eff>0||__cli==1)?el_b3(el_header(s),73,137,231):el_header(s))),184,157,0,0,0),191,38,0,0,0),190,1,0,0,0),
      __lv1004_7=el_b5(el_b5(__lv1004_6,49,210,69,49,210),69,49,192,15,5),

@@ -151,4 +151,20 @@ RC_W18_BAD=$?
 set -e
 [ "$RC_W18_BAD" -ne 0 ]
 
-echo "ABI_V2_LIVE_E2E=PASS checks=14/14 cli_b=$SZ_CLI fsdir_delta=16B crypto_delta=0B s8=[1,2,3,4] w1_out=HELLO w1_err=ERR w2_b=$W2_SZ w2_fips=2/2 w15_b=$W15_SZ w15_failclosed=rc$RC_W15_BAD w16_b=$W16_SZ w16_sym_eloop=rc$RC_SYM w16_failclosed=rc$RC_W16_BAD w17_b=$W17_SZ w17_det=true w17_failclosed=rc$RC_W17_BAD w18_b=$W18_SZ w18_det=true w18_failclosed=rc$RC_W18_BAD env=empty"
+# 15. W20 sys_mkdirat + sys_openat(O_CREAT) + sys_renameat2 + sys_unlinkat (file & AT_REMOVEDIR) + DET + zero-libc + fail-closed
+"$C" "$DIR/w20_fs_mutate.gs" "$T/w20_a.elf" --cli --regions 0 --scalars 1 --scalar-result
+"$C" "$DIR/w20_fs_mutate.gs" "$T/w20_b.elf" --cli --regions 0 --scalars 1 --scalar-result
+cmp -s "$T/w20_a.elf" "$T/w20_b.elf"
+W20_OUT="$(env -i PATH="" "$T/w20_a.elf" "$T/w20_dir" "$T/w20_dir/a" "$T/w20_dir/b" < /dev/null)"
+[ "$W20_OUT" = "0" ]
+[ ! -e "$T/w20_dir" ]
+W20_SZ=$(stat -c%s "$T/w20_a.elf")
+readelf -l "$T/w20_a.elf" | grep -q INTERP && exit 1 || true
+readelf -d "$T/w20_a.elf" | grep -q NEEDED && exit 1 || true
+set +e
+"$C" "$DIR/w20_mutate_no_effect_fail.gs" "$T/w20_bad.elf" --cli --regions 0 --scalars 1 --scalar-result 2>"$T/w20_bad.err"
+RC_W20_BAD=$?
+set -e
+[ "$RC_W20_BAD" -ne 0 ]
+
+echo "ABI_V2_LIVE_E2E=PASS checks=15/15 cli_b=$SZ_CLI fsdir_delta=16B crypto_delta=0B s8=[1,2,3,4] w1_out=HELLO w1_err=ERR w2_b=$W2_SZ w2_fips=2/2 w15_b=$W15_SZ w15_failclosed=rc$RC_W15_BAD w16_b=$W16_SZ w16_sym_eloop=rc$RC_SYM w16_failclosed=rc$RC_W16_BAD w17_b=$W17_SZ w17_det=true w17_failclosed=rc$RC_W17_BAD w18_b=$W18_SZ w18_det=true w18_failclosed=rc$RC_W18_BAD w20_b=$W20_SZ w20_det=true w20_failclosed=rc$RC_W20_BAD env=empty"
