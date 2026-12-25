@@ -23,8 +23,8 @@
       "entry_fn": "om_gs_governance_v113",
       "scalars": 8,
       "source": "office-managers-os/main.gs",
-      "source_bytes": 142819,
-      "source_sha256": "9864a304f8754cf62997394d9e9c1f7eb9378072f02ad6fa55de68099421eede",
+      "source_bytes": 112359,
+      "source_sha256": "9ed0efa1fd4b055a76176479af378773550cbbe1d46a1bbdcaaf0314c6e15061",
       "scope": "Multi-domain governance engine (auto-ABI raw i64)"
     },
     {
@@ -67,8 +67,8 @@
       "entry_fn": "ts_engine_v28",
       "scalars": 6,
       "source": "tender/main.gs",
-      "source_bytes": 193032,
-      "source_sha256": "10bba634232a38762a3296599cf340f25e04c8ef4b4c0260ce1f862b0a721b42",
+      "source_bytes": 172646,
+      "source_sha256": "3ef89a064957e4dc56ffc1f8dad54e049703f291a4dd0a4d2e0b9099ab87cd11",
       "scope": "Extended-category tender validation engine (auto-ABI raw i64)"
     }
   ]
