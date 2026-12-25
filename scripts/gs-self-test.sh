@@ -852,5 +852,17 @@ assert_bin "cuelw45_2006" "$CUEL_W45_ELF" 2006 5 6 2 0 8 1 0 0 0 0 0 0 63 568 0 
 assert_bin "cuelw45_2007" "$CUEL_W45_ELF" 2007 5 6 2 0 8 0 0 1 0 0 0 0 63 568 0 0
 assert_bin "cuelw45_2008" "$CUEL_W45_ELF" 2008 5 6 2 0 8 0 0 0 0 0 0 0 62 568 0 0
 
+# 63. gs_coreutils_elim_w46.elf (16q: 9 tests, 0 + 2021..2028; 64-ELF / 586-test, section 63)
+CUEL_W46_ELF="$BIN_DIR/gs_coreutils_elim_w46.elf"
+assert_bin "cuelw46_pass" "$CUEL_W46_ELF" 0    5 6 2 0 8 0 0 0 0 0 0 0 64 577 0 0
+assert_bin "cuelw46_2021" "$CUEL_W46_ELF" 2021 6 6 2 0 8 0 0 0 0 0 0 0 64 577 0 0
+assert_bin "cuelw46_2022" "$CUEL_W46_ELF" 2022 5 7 2 0 8 0 0 0 0 0 0 0 64 577 0 0
+assert_bin "cuelw46_2023" "$CUEL_W46_ELF" 2023 5 6 3 0 8 0 0 0 0 0 0 0 64 577 0 0
+assert_bin "cuelw46_2024" "$CUEL_W46_ELF" 2024 5 6 2 1 8 0 0 0 0 0 0 0 64 577 0 0
+assert_bin "cuelw46_2025" "$CUEL_W46_ELF" 2025 5 6 2 0 7 0 0 0 0 0 0 0 64 577 0 0
+assert_bin "cuelw46_2026" "$CUEL_W46_ELF" 2026 5 6 2 0 8 1 0 0 0 0 0 0 64 577 0 0
+assert_bin "cuelw46_2027" "$CUEL_W46_ELF" 2027 5 6 2 0 8 0 0 1 0 0 0 0 64 577 0 0
+assert_bin "cuelw46_2028" "$CUEL_W46_ELF" 2028 5 6 2 0 8 0 0 0 0 0 0 0 63 577 0 0
+
 printf 'GS_NATIVE_SELF_TEST=%s/%s_PASS (fail=%s)\n' "$PASS" "$((PASS + FAIL))" "$FAIL"
 [ "$FAIL" = "0" ] || exit 1
