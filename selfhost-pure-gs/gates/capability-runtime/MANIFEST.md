@@ -1,17 +1,17 @@
 # capability-runtime — MANIFEST
 
-**Task:** `GSR-CAPABILITY-IO-EFFECT-RUNTIME` (Phases 1–4 **DONE**)
+**Task:** `GSR-CAPABILITY-IO-EFFECT-RUNTIME` (Phases 1–4 **DONE**) + `GS-SELFHOST-PURE-GS-NEXT-C-CLUSTER-PORT3` (**DONE**)
 **Host:** `de3`
 **Path:** `selfhost-pure-gs/gates/capability-runtime/`
 **Spec:** `docs/CAPABILITY_IO_EFFECT_RUNTIME_SPEC.md` (`3,905 B`, sha256 `c0658aa6077b9c2a829cd622644709c0b0a87457f4426da0d2866232b26dcefb`)
 
-## Binaries (`DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, `lstat`+`O_NOFOLLOW`, in-process `gs_sha256`)
+## Binaries (`DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, `O_RDONLY|O_NOFOLLOW|O_NONBLOCK` + `fstat`, in-process FIPS 180-4 SHA-256)
 
 | Phase | Binary | Bytes | SHA-256 | Source |
 |---:|---|---:|---|---|
-| P1 | `gs_cap_effect_gate.elf` | `18,384` | `9ad0eb391e2b354c5ac54af1132f465a7c751c97a327f635bd392de3f6e38477` | `gs_cap_effect_gate.c` (`10,497 B`) |
-| P2 | `gs_cap_seccomp_plan.elf` | `20,112` | `8129c618a8e9b0c6ea0344cd7b2b19c504ec3badf85120bf873e363502036ba7` | `gs_cap_seccomp_plan.c` (`15,772 B`) |
-| P3 | `gs_cap_seccomp_launch.elf` | `18,416` | `6a124a980b1f55ce27bfca0f3edfd12198f9ead801e0a9a9067dbb00952e4751` | `gs_cap_seccomp_launch.c` (`9,046 B`) |
+| P1 | `gs_cap_effect_gate.elf` | `79,462` | `aa87e60ae937f1db5955d39a9ba26d84a7518316a2888cfd4d73e9f0cce27354` | `gs_cap_effect_gate_pure.gs` (pure-GS zero-libc; self-sandboxed via compiler-emitted `prctl`+`seccomp` filter `len=74`) |
+| P2 | `gs_cap_seccomp_plan.elf` | `107,408` | `563fae43247b42201faf2ffd428bb38d6ec0f1d2cfc307ceb300acde92cc3b48` | `gs_cap_seccomp_plan_pure.gs` (pure-GS zero-libc; self-sandboxed via compiler-emitted `prctl`+`seccomp` filter) |
+| P3 | `gs_cap_seccomp_launch.elf` | `18,416` | `e69e1c34dbaf9f61be23ea1ebd60afdae90894bb5fd3184f616cb495930587d9` | `gs_cap_seccomp_launch.c` (`8,375 B`) |
 
 ## Phase 4: Fleet Adoption Manifests (`manifests/`)
 
@@ -21,9 +21,10 @@
 | `greenchat` | `manifests/greenchat.caps` | `0x4f` | `fs.read,fs.write,net.connect,net.listen,clock.now` | `proc.exec,env.read` |
 | `ledger` | `manifests/ledger.caps` | `0xc3` | `fs.read,fs.write,clock.now,crypto.rand` | `proc.exec,env.read,net.connect,net.listen` |
 
-### Phase 4 Verification Receipts (`env -i PATH=""`)
+### Pure-GS Cutover Verification Receipts (`env -i PATH=""`)
 
-- `CAP_SUITE_GATE=PASS pinned=2/2 kernel_bpf=ENFORCED`
-- `EXEC_STRICT_RC=0`: `gs_cap_effect_gate.elf selftest` inside strict baseline deny-all seccomp-bpf sandbox (`empty envp`) → `CAP_EFFECT_SELFTEST=PASS checks=5`
-- `MYVPN_ALLOW_RC=0` (`0x49`), `GREENCHAT_ALLOW_RC=0` (`0x4f`), `LEDGER_ALLOW_RC=0` (`0xc3`), `LEDGER_DENY_RC=10` (`["net.connect","proc.exec"]`)
-- `PLAN_MYVPN_RC=0` (`note_present=false`, deny-all fallback: `5` baseline / `28` denied syscalls)
+- `PARITY_RESULT ok=32 fail=0 total=32` (100% byte-for-byte CLI parity + fail-closed negative cases against retired C baselines `gs_cap_effect_gate.c` `8,992 B` + `gs_cap_seccomp_plan.c` `14,230 B` = `-23,222 B` C removed)
+- Determinism: 2x `--det-compile --regions 0 --scalars 0 --zero-owned` identical SHA-256 on both ELFs
+- Zero-libc: `INTERP=0 DYN=0 NEEDED=0` on both ELFs
+- `CAP_SECCOMP_LAUNCH_SELFTEST=PASS kernel_bpf=ENFORCED blocked_syscall=getrandom errno=EPERM`
+- Note: pure-GS `gs_cap_effect_gate.elf` / `gs_cap_seccomp_plan.elf` install their own compiler-emitted `prctl(PR_SET_NO_NEW_PRIVS)` + `seccomp(SECCOMP_SET_MODE_FILTER)` sandbox at process start derived from `effect(...)`, so running them nested under `gs_cap_seccomp_launch.elf exec-strict` (whose 7-syscall baseline omits `prctl`/`seccomp`) returns `EPERM` from the nested filter installation (exit code 5).
