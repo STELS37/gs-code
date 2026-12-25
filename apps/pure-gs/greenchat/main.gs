@@ -4520,8 +4520,16 @@ fn gc139_prev_core_v139(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
 //   bit 47 (140737488355328): gc144_v144_rsc_gate_skew_err (e9_sc_sk) -> 90565 (abs(lt - rt) > 3774873600)
 
 fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int, ext9_flags:int) -> int =
-  let e9_sc_sk = ext9_flags >= 140737488355328 ? 1 : 0 in
-  let s1 = e9_sc_sk == 1 ? ext9_flags - 140737488355328 : ext9_flags in
+  let e9_sh_sk = ext9_flags >= 2251799813685248 ? 1 : 0 in
+  let h1 = e9_sh_sk == 1 ? ext9_flags - 2251799813685248 : ext9_flags in
+  let e9_sh_ag = h1 >= 1125899906842624 ? 1 : 0 in
+  let h2 = e9_sh_ag == 1 ? h1 - 1125899906842624 : h1 in
+  let e9_sh_ex = h2 >= 562949953421312 ? 1 : 0 in
+  let h3 = e9_sh_ex == 1 ? h2 - 562949953421312 : h2 in
+  let e9_sh_dn = h3 >= 281474976710656 ? 1 : 0 in
+  let h4 = e9_sh_dn == 1 ? h3 - 281474976710656 : h3 in
+  let e9_sc_sk = h4 >= 140737488355328 ? 1 : 0 in
+  let s1 = e9_sc_sk == 1 ? h4 - 140737488355328 : h4 in
   let e9_sc_ag = s1 >= 70368744177664 ? 1 : 0 in
   let s2 = e9_sc_ag == 1 ? s1 - 70368744177664 : s1 in
   let e9_sc_ex = s2 >= 35184372088832 ? 1 : 0 in
@@ -4587,9 +4595,15 @@ fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext
     (e9_rr_ag == 1 && (ns - wts) > 60000 ? 90560 :
     (e9_rr_sk == 1 && diff > 3774873600 ? 90561 :
       p142)))) in
-  ext9_flags < 17592186044416 || (p143 >= 90001 && p143 <= 90561) ? p143 :
-  (e9_sc_dn == 1 ? 90562 :
-  (e9_sc_ex == 1 ? 90563 :
-  (e9_sc_ag == 1 && (ns - wts) > 60000 ? 90564 :
-  (e9_sc_sk == 1 && diff > 3774873600 ? 90565 :
-    p143))));
+  let p144 = h4 < 17592186044416 || (p143 >= 90001 && p143 <= 90561) ? p143 :
+    (e9_sc_dn == 1 ? 90562 :
+    (e9_sc_ex == 1 ? 90563 :
+    (e9_sc_ag == 1 && (ns - wts) > 60000 ? 90564 :
+    (e9_sc_sk == 1 && diff > 3774873600 ? 90565 :
+      p143)))) in
+  ext9_flags < 281474976710656 || (p144 >= 90001 && p144 <= 90565) ? p144 :
+  (e9_sh_dn == 1 ? 90566 :
+  (e9_sh_ex == 1 ? 90567 :
+  (e9_sh_ag == 1 && (ns - wts) > 60000 ? 90568 :
+  (e9_sh_sk == 1 && diff > 3774873600 ? 90569 :
+    p144))));
