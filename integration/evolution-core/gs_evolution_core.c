@@ -257,8 +257,10 @@ static int gc_main(int argc, char **argv) {
             char ev[128], ver[32];
             u64 el = (u64)(col - p), vl = (u64)(c - (col + 1));
             if (el >= sizeof(ev) || vl >= sizeof(ver)) return 1;
-            for (u64 i = 0; i < el; i++) ev[i] = p[i]; ev[el] = '\0';
-            for (u64 i = 0; i < vl; i++) ver[i] = col[1 + i]; ver[vl] = '\0';
+            for (u64 i = 0; i < el; i++) ev[i] = p[i];
+            ev[el] = '\0';
+            for (u64 i = 0; i < vl; i++) ver[i] = col[1 + i];
+            ver[vl] = '\0';
             if (gc_streq(ev, target_eval)) {
                 cur_total++;
                 if (gc_streq(ver, "positive")) cur_pos++;
@@ -278,8 +280,10 @@ static int gc_main(int argc, char **argv) {
                 const char *col = p; while (col < c && *col != ':') col++;
                 char ev[128], ver[32];
                 u64 el = (u64)(col - p), vl = (u64)(c - (col + 1));
-                for (u64 i = 0; i < el; i++) ev[i] = p[i]; ev[el] = '\0';
-                for (u64 i = 0; i < vl; i++) ver[i] = col[1 + i]; ver[vl] = '\0';
+                for (u64 i = 0; i < el; i++) ev[i] = p[i];
+                ev[el] = '\0';
+                for (u64 i = 0; i < vl; i++) ver[i] = col[1 + i];
+                ver[vl] = '\0';
                 if (!gc_streq(ev, target_eval) && !gc_streq(ver, "inconclusive") && !gc_streq(ver, status)) {
                     divergent++;
                 }
