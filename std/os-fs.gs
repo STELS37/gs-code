@@ -69,3 +69,14 @@ fn std_osfs_dirent_valid(reclen:int, buf_rem:int) -> int =
 fn std_osfs_release_entry_ok(mode:int, fs_flags:int, require_imm:int) -> int =
   std_osfs_mode_is_writable_any(mode) == 1 ? -30 :
   (require_imm == 1 && std_osfs_is_immutable(fs_flags) == 0 ? -31 : 1);
+
+// Hardened fs_ro openat(2) BPF contract synced with origin/main 4f712df7
+// Mask 0x20643 (132675) = O_NOFOLLOW | O_ACCMODE | O_CREAT | O_TRUNC | O_APPEND
+fn std_o_creat() -> int = 64;
+fn std_o_trunc() -> int = 512;
+fn std_o_append() -> int = 1024;
+fn std_o_nofollow() -> int = 131072;
+fn std_fs_ro_openat_mask() -> int = 132675;
+
+fn std_osfs_fs_ro_openat_allowed(flags:int) -> int =
+  (flags & std_fs_ro_openat_mask()) == std_o_nofollow() ? 1 : 0;

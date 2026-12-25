@@ -76,7 +76,7 @@ fn audit_flag(mask: int, nr: int, a2: int) -> int =
   let nt_on = has_bit(mask, 64) in
   let ro_gap = (has_bit(a2, 64) == 1 || has_bit(a2, 512) == 1 || has_bit(a2, 1024) == 1) ? 1 : 0 in
   ((nr == 257 && ro_on == 1 && rw_on == 0 && ro_gap == 1) ? 1
-  : ((nr == 41 && nt_on == 1 && a2 == 2) ? 2 : 0));
+  : ((nr == 41 && nt_on == 1 && (a2 % 256) != 1) ? 2 : 0));
 
 fn check_layout(buf: ints, mask: int, obs_i: int, obs_b: int) -> ints =
   let ei = exp_insns(mask) in
