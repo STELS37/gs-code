@@ -1,34 +1,31 @@
-# `src/*.mjs` Root Reachability Audit & Zero-Libc Replacement Plan
+# `src/*.mjs` Complete Zero-Libc Replacement & Atomic Retirement Plan
 
-- Base commit: `98238258` (`origin/main`)
-- Scope: All **355** root-level `src/*.mjs` files (`6,446,456 B`), excluding `src/selfhost/`, `src/stdlib/`, and `src/adapters/`.
+- Scope: **All 374** `.mjs` files under `src/` (`355` root `src/*.mjs` + `5` `src/stdlib/*.mjs` + `14` `src/adapters/*.mjs`), excluding `src/selfhost/`.
+- Machine-verifiable map: `selfhost-pure-gs/src-clusters/cutover-verifier/src_mjs_cutover_map.tsv`
+- Standalone zero-libc verifier: `selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf` (`15,608 B`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, `O_NOFOLLOW=0400000`, `env -i PATH=""`, direct `getdents64` orphan check).
 
-## Reachability Verdict
-| Category | Files | Bytes | Action |
-| --- | ---: | ---: | --- |
-| Live non-test reachable (`src/*`, `scripts/*`, `integration/*`, `selfhost-pure-gs/*`) | 348 | 6,309,746 | Keep until subsystem ELF64 port lands |
-| Gate-table pinned (`gs_nr_table.h`, `gs_closure_table.h`, manifests) | 7 | 136,710 | Keep until owning sibling unpins table |
-| Strictly dead (zero code, zero gate, zero test refs) | **0** | **0** | Nothing deleted (zero safe deletions) |
+## Landed Zero-Libc Replacement Matrix (6/6 Engines Built & Verified)
 
-Top referencing surfaces (from `git grep -n -I -F ".mjs"`):
-- `test/`: 1,853 refs
-- `integration/`: 343 refs (`gs_nr_table.h`: 296, `gs_closure_table.h`: 221, `native-bench-zero-libc/manifest.tsv`: 96)
-- `selfhost-pure-gs/`: 214 refs
-- `src/` subdirs: 67 refs (`src/selfhost/bootstrap-targets.mjs`: 51, `src/selfhost/modules.mjs`: 34)
-- `scripts/`: 34 refs
+| Cluster | Files | Landed Zero-Libc Replacement ELF |
+| --- | ---: | --- |
+| `compiler_codegen_machine` | 56 | `selfhost-pure-gs/src-clusters/compiler-codegen/gs_compiler_codegen.elf` |
+| `tensor_math_raster_visual` | 49 | `selfhost-pure-gs/src-clusters/tensor-visual/gs_tensor_visual_core.elf` |
+| `state_journal_memory_fs` | 126 | `selfhost-pure-gs/src-clusters/state-journal-io/gs_runtime_io_journal.elf` |
+| `language_proof_records_other` | 124 | `selfhost-pure-gs/src-clusters/lang-proof-records/gs_lang_proof_records.elf` |
+| `stdlib_targets_5` | 5 | `integration/src-adapters-stdlib-zero-libc/stdlib_targets_gate.elf` |
+| `adapters_pure_logic_14` | 14 | `integration/src-adapters-stdlib-zero-libc/adapters_pure_logic_gate.elf` |
+| **Total** | **374** | **6/6 standalone zero-libc ELF64 engines on `origin/main`** |
 
-## 4 Whole-Subsystem Zero-Libc Replacement Clusters
+## Remaining Blocking Reference Surfaces
+Across the 374 mapped files (files can appear in multiple surfaces):
+- `test/*.test.mjs`: **294** files
+- `integration/native-runtime-closure/src/gs_nr_table.h`: **290** files
+- `src/selfhost/bootstrap-targets.mjs`: **25** files
+- `src/selfhost/modules.mjs`: **14** files
+- `none` (0 hits in the 4 blocker surfaces above): **27** files (347 blocked)
 
-| # | Cluster | Files | Bytes | `node:*` Builtin Files | Target Zero-Libc Architecture |
-| --- | --- | ---: | ---: | ---: | --- |
-| 1 | `compiler_codegen_machine` | 53 | 713,619 | 20 | `gs_compiler_codegen.elf` (`gs_rt_arena.s`, `gs_rt_fs.s`, `gs_core_runtime.h`) replacing machine/ELF/ARM/x86 emitters |
-| 2 | `tensor_math_raster_visual` | 62 | 852,433 | 12 | `gs_tensor_visual_core.elf` reusing `unified_visual_semantics_core` + freestanding fixed-point/IEEE helpers |
-| 3 | `state_journal_memory_fs` | 107 | 2,054,510 | 51 | `gs_runtime_io_journal.elf` (`gs_rt_fs.s`, `gs_rt_net.s`, `gs_rt_http.s`, `gs_rt_crypto.s`, `O_NOFOLLOW=0400000`) |
-| 4 | `language_proof_records_other` | 133 | 2,825,894 | 45 | `gs_lang_proof_records.elf` (`gs_rt_json.s`, `gs_rt_kv.s`, `gs_rt_crypto.s`, `gs_validate.h`) |
-| **Total** | | **355** | **6,446,456** | **128** | 4 cohesive standalone zero-libc ELF64 binaries |
-
-## Recommended Cutover Order
-1. Unpin the 7 gate-table-only files in `integration/native-runtime-closure` and `integration/core-tests-final-closure`, then delete them.
-2. Port **Cluster 2** (`tensor_math_raster_visual`, lowest `node:*` ratio: 12/62) first.
-3. Port **Cluster 1** (`compiler_codegen_machine`, 53 files) next, retiring `src/selfhost/bootstrap-targets.mjs` refs.
-4. Port **Cluster 4** (`language_proof_records_other`, 133 files) and **Cluster 3** (`state_journal_memory_fs`, 107 files, highest `node:*` density: 51/107) last, retiring `src/*.mjs` completely.
+## Atomic Cutover Sequence
+1. **Unpin gate tables:** Update `integration/native-runtime-closure/src/gs_nr_table.h` (290 refs) and `integration/core-tests-final-closure/src/gs_closure_table.h` once owning integration siblings complete parity switchover.
+2. **Retire selfhost build-graph refs:** Switch `src/selfhost/bootstrap-targets.mjs` (25 refs) and `src/selfhost/modules.mjs` (14 refs) to pure-GS/ELF targets (owned by `src/selfhost/` sibling).
+3. **Retire legacy test imports:** Migrate or archive the 294 `test/*.test.mjs` references onto their zero-libc suite gates.
+4. **Verify & delete:** Run `env -i PATH="" ./selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf --verify . selfhost-pure-gs/src-clusters/cutover-verifier/src_mjs_cutover_map.tsv`, confirm `blocked=0`, then delete all 374 `.mjs` files atomically in one commit (GitHub is the backup).
