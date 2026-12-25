@@ -14,7 +14,7 @@
 #define GS_RX_MAX_CLASSES     64
 #define GS_RX_MAX_GROUPS      8
 #define GS_RX_MAX_SLOTS       (GS_RX_MAX_GROUPS * 2)
-#define GS_RX_MAX_REPEAT      128
+#define GS_RX_MAX_REPEAT      256
 #define GS_RX_MAX_DEPTH       32
 #define GS_RX_MAX_INPUT       65536
 #define GS_RX_MAX_STEP_BUDGET 16777216

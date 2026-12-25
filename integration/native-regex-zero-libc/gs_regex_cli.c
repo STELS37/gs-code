@@ -156,6 +156,23 @@ static int run_selftest(void) {
   check_match("om_email_bad_at", re_email, "ops.globalsystem.ru", 1, 0);
   check_match("om_email_bad_sp", re_email, "ops alerts@globalsystem.ru", 1, 0);
 
+  /* Native {0,251} RFC 5321 logistics email pattern */
+  {
+    const char *re_log_email = "^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$";
+    check_match("log_email_rfc_ok", re_log_email, "Ops.Alerts@GlobalSystem.ru", 1, 1);
+    check_match("log_email_rfc_bad_hyph", re_log_email, "dispatch@-bad", 1, 0);
+    static char d253[256];
+    static char d254[257];
+    d253[0] = 'a'; d253[1] = '@';
+    d254[0] = 'a'; d254[1] = '@';
+    for (int i = 0; i < 253; i++) d253[2 + i] = 'b';
+    d253[255] = '\0';
+    for (int i = 0; i < 254; i++) d254[2 + i] = 'b';
+    d254[256] = '\0';
+    check_match("log_email_rfc_253_ok", re_log_email, d253, 1, 1);
+    check_match("log_email_rfc_254_no", re_log_email, d254, 1, 0);
+  }
+
   const char *re_dns_label = "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$";
   check_match("om_dns_label_ok", re_dns_label, "mx2-de3", 1, 1);
   check_match("om_dns_label_1", re_dns_label, "a", 1, 1);

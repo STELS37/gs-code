@@ -11,7 +11,7 @@ fn std_regex_max_input() -> int = 65536;
 fn std_regex_max_step_budget() -> int = 16777216;
 fn std_regex_max_groups() -> int = 8;
 fn std_regex_pike_max_slots() -> int = 16;
-fn std_regex_max_repeat() -> int = 128;
+fn std_regex_max_repeat() -> int = 256;
 fn std_regex_pike_max_states() -> int = 2048;
 
 // Thompson NFA / PikeVM bytecode opcode constants
