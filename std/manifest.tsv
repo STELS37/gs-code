@@ -150,3 +150,11 @@ std/socks5_handshake	std/socks5_handshake.gs	net	1	-	RFC 1928 SOCKS5 greeting & 
 std/ntp_packet	std/ntp_packet.gs	net	1	-	RFC 5905 NTPv4 48-byte packet header, LI/VN/Mode & stratum bounds contract
 std/mqtt_fixed_hdr	std/mqtt_fixed_hdr.gs	net	1	-	MQTT v3.1.1/v5 fixed header packet type, flags, QoS & remaining-length varint validator
 std/icmpv6_header	std/icmpv6_header.gs	net	1	-	RFC 4443/4861 ICMPv6 header, Packet Too Big MTU>=1280 & NDP hop_limit==255 validator
+std/elf64_shdr	std/elf64_shdr.gs	compiler	1	std/elf	ELF64 64-byte section header geometry, alignment, link & NOBITS bounds validator
+std/tar_ustar_hdr	std/tar_ustar_hdr.gs	storage	1	std/tar	POSIX ustar 512-byte header typeflag, path-escape & checksum validator
+std/gzip_header	std/gzip_header.gs	encoding	1	std/crc32_ieee	RFC 1952 gzip 10-byte member header magic, DEFLATE method & reserved flags validator
+std/zip_lfh_hdr	std/zip_lfh_hdr.gs	storage	1	std/crc32_ieee	PKZIP local file header (30-byte) signature, method & zip-slip path validator
+std/csv_field_scan	std/csv_field_scan.gs	data	1	std/csv	RFC 4180 bounded CSV record length, quote-balance & column-count parity validator
+std/redis_resp2	std/redis_resp2.gs	net	1	-	Redis RESP2 wire type prefix (+ - : $ *), bulk-string & array arity validator
+std/wireguard_msg_hdr	std/wireguard_msg_hdr.gs	security	1	-	WireGuard message type (1..4), reserved==0, size & replay-window counter validator
+std/cidr_v6_match	std/cidr_v6_match.gs	net	1	std/ip	IPv6 CIDR prefix bounds (0..128) & split hi/lo 64-bit subnet containment matcher

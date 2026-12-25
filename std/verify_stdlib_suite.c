@@ -3894,6 +3894,91 @@ static int gs_icmp6_validate(int64_t it, int64_t code, int64_t plen, int64_t hop
   return 0;
 }
 
+
+/* 104. std/elf64_shdr.gs */
+static int gs_shdr_validate(int64_t st, int64_t off, int64_t sz, int64_t link,
+                            int64_t align, int64_t esz, int64_t fsz, int64_t shnum) {
+  if (!(align == 0 || (align > 0 && (align & (align - 1)) == 0))) return -3;
+  if (link < 0 || link >= shnum) return -4;
+  if (off < 0 || sz < 0) return -2;
+  if (st != 8 && (off > fsz || sz > fsz - off)) return -2;
+  if (esz > 0 && (sz % esz) != 0) return -1;
+  return 0;
+}
+
+/* 105. std/tar_ustar_hdr.gs */
+static int gs_ustar_validate(int64_t nlen, int abs_p, int dotdot, int64_t esz,
+                             int64_t tf, int64_t csum, int64_t hcsum, int64_t maxsz) {
+  if (nlen <= 0 || nlen > 100 || abs_p || dotdot) return -1;
+  if (esz < 0 || esz > maxsz) return -2;
+  if (tf != 0 && tf != 48 && tf != 53 && tf != 50 && tf != 49) return -3;
+  if (csum != hcsum) return -4;
+  return 0;
+}
+
+/* 106. std/gzip_header.gs */
+static int gs_gz_validate(int64_t id1, int64_t id2, int64_t cm, int64_t flg, int64_t avail) {
+  if (avail < 10) return -4;
+  if (id1 != 31 || id2 != 139) return -1;
+  if (cm != 8) return -2;
+  if ((flg & 224) != 0) return -3;
+  return 0;
+}
+
+/* 107. std/zip_lfh_hdr.gs */
+static int gs_zip_validate(int64_t sig, int64_t meth, int64_t fnlen, int64_t exlen,
+                           int64_t csz, int64_t avail, int dotdot, int abs_p) {
+  if (sig != 67324752) return -1;
+  if (meth != 0 && meth != 8) return -2;
+  if (fnlen <= 0 || fnlen > 4096 || dotdot || abs_p) return -3;
+  if (exlen < 0 || csz < 0 || avail < 30 + fnlen + exlen) return -4;
+  return 0;
+}
+
+/* 108. std/csv_field_scan.gs */
+static int gs_csvs_validate(int64_t rlen, int64_t maxl, int64_t cols, int64_t exp_cols, int in_q) {
+  if (rlen < 0 || rlen > maxl) return -3;
+  if (in_q) return -1;
+  if (cols < 1 || (exp_cols > 0 && cols != exp_cols)) return -2;
+  return 0;
+}
+
+/* 109. std/redis_resp2.gs */
+static int gs_resp2_prefix(int64_t ch) {
+  return (ch == '+' || ch == '-' || ch == ':' || ch == '$' || ch == '*') ? 0 : -1;
+}
+static int gs_resp2_bulk(int64_t len) {
+  return (len < -1 || len > 536870912LL) ? -2 : 0;
+}
+static int gs_resp2_array(int64_t len) {
+  return (len < -1 || len > 1048576LL) ? -3 : 0;
+}
+
+/* 110. std/wireguard_msg_hdr.gs */
+static int gs_wg_validate(int64_t mt, int64_t rsv, int64_t plen) {
+  if (rsv != 0) return -2;
+  if (mt == 1) return plen == 148 ? 0 : -3;
+  if (mt == 2) return plen == 92 ? 0 : -3;
+  if (mt == 3) return plen == 64 ? 0 : -3;
+  if (mt == 4) return (plen >= 32 && ((plen - 32) % 16) == 0) ? 0 : -3;
+  return -1;
+}
+static int gs_wg_replay(int64_t ctr, int64_t maxs, int64_t win) {
+  if (ctr < 0) return -4;
+  if (ctr > maxs) return 0;
+  return (maxs - ctr >= win) ? -4 : 0;
+}
+
+/* 111. std/cidr_v6_match.gs */
+static int gs_cidr6_contains(uint64_t nhi, uint64_t nlo, uint64_t ahi, uint64_t alo, int plen) {
+  if (plen < 0 || plen > 128) return -1;
+  if (plen == 0) return 1;
+  if (plen == 64) return nhi == ahi ? 1 : 0;
+  if (plen == 128) return (nhi == ahi && nlo == alo) ? 1 : 0;
+  if (plen < 64) return ((nhi >> (64 - plen)) == (ahi >> (64 - plen))) ? 1 : 0;
+  return (nhi == ahi && ((nlo >> (128 - plen)) == (alo >> (128 - plen)))) ? 1 : 0;
+}
+
 static void run_selftest(void) {
   /* 1. std/fmt checks */
   check(std_fmt_hex_nibble(0) == '0', "fmt_hex_nibble_0");
@@ -5334,6 +5419,81 @@ static void run_selftest(void) {
   check(gs_icmp6_validate(135, 0, 24, 64, 0) == -3, "icmp6_reject_ndp_hop");
   check(gs_icmp6_validate(2, 0, 48, 64, 1279) == -2, "icmp6_reject_ptb_mtu");
   check(gs_icmp6_validate(128, 1, 64, 64, 0) == -4, "icmp6_reject_echo_code");
+
+
+  /* 104. std/elf64_shdr.gs */
+  check(gs_shdr_validate(1, 4096, 128, 0, 16, 0, 8192, 10) == 0, "shdr_valid_progbits");
+  check(gs_shdr_validate(8, 4096, 65536, 0, 16, 0, 8192, 10) == 0, "shdr_valid_nobits");
+  check(gs_shdr_validate(1, 4096, 128, 0, 3, 0, 8192, 10) == -3, "shdr_reject_bad_align");
+  check(gs_shdr_validate(1, 4096, 128, 10, 16, 0, 8192, 10) == -4, "shdr_reject_oob_link");
+  check(gs_shdr_validate(1, 8000, 500, 0, 16, 0, 8192, 10) == -2, "shdr_reject_file_oob");
+  check(gs_shdr_validate(2, 4096, 50, 0, 8, 24, 8192, 10) == -1, "shdr_reject_entsize_mod");
+
+  /* 105. std/tar_ustar_hdr.gs */
+  check(gs_ustar_validate(10, 0, 0, 1024, 48, 5000, 5000, 65536) == 0, "ustar_valid_reg");
+  check(gs_ustar_validate(10, 1, 0, 1024, 48, 5000, 5000, 65536) == -1, "ustar_reject_abs");
+  check(gs_ustar_validate(10, 0, 1, 1024, 48, 5000, 5000, 65536) == -1, "ustar_reject_dotdot");
+  check(gs_ustar_validate(10, 0, 0, 65537, 48, 5000, 5000, 65536) == -2, "ustar_reject_size");
+  check(gs_ustar_validate(10, 0, 0, 1024, 55, 5000, 5000, 65536) == -3, "ustar_reject_typeflag");
+  check(gs_ustar_validate(10, 0, 0, 1024, 48, 5000, 5001, 65536) == -4, "ustar_reject_csum");
+
+  /* 106. std/gzip_header.gs */
+  check(gs_gz_validate(0x1f, 0x8b, 8, 0, 10) == 0, "gz_valid_min");
+  check(gs_gz_validate(0x1f, 0x8b, 8, 0, 9) == -4, "gz_reject_short");
+  check(gs_gz_validate(0x1f, 0x8c, 8, 0, 10) == -1, "gz_reject_magic");
+  check(gs_gz_validate(0x1f, 0x8b, 9, 0, 10) == -2, "gz_reject_method");
+  check(gs_gz_validate(0x1f, 0x8b, 8, 0x20, 10) == -3, "gz_reject_reserved_flg");
+
+  /* 107. std/zip_lfh_hdr.gs */
+  check(gs_zip_validate(0x04034b50, 8, 8, 0, 100, 38, 0, 0) == 0, "zip_valid_deflate");
+  check(gs_zip_validate(0x04034b50, 0, 8, 0, 100, 38, 0, 0) == 0, "zip_valid_store");
+  check(gs_zip_validate(0x02014b50, 8, 8, 0, 100, 38, 0, 0) == -1, "zip_reject_sig");
+  check(gs_zip_validate(0x04034b50, 12, 8, 0, 100, 38, 0, 0) == -2, "zip_reject_method");
+  check(gs_zip_validate(0x04034b50, 8, 8, 0, 100, 38, 1, 0) == -3, "zip_reject_dotdot");
+  check(gs_zip_validate(0x04034b50, 8, 8, 0, 100, 37, 0, 0) == -4, "zip_reject_trunc");
+
+  /* 108. std/csv_field_scan.gs */
+  check(gs_csvs_validate(120, 4096, 5, 5, 0) == 0, "csvs_valid_row");
+  check(gs_csvs_validate(4097, 4096, 5, 5, 0) == -3, "csvs_reject_long");
+  check(gs_csvs_validate(120, 4096, 5, 5, 1) == -1, "csvs_reject_unclosed_quote");
+  check(gs_csvs_validate(120, 4096, 4, 5, 0) == -2, "csvs_reject_col_mismatch");
+
+  /* 109. std/redis_resp2.gs */
+  check(gs_resp2_prefix('+') == 0, "resp2_simple_ok");
+  check(gs_resp2_prefix('-') == 0, "resp2_err_ok");
+  check(gs_resp2_prefix(':') == 0, "resp2_int_ok");
+  check(gs_resp2_prefix('$') == 0, "resp2_bulk_ok");
+  check(gs_resp2_prefix('*') == 0, "resp2_arr_ok");
+  check(gs_resp2_prefix('%') == -1, "resp2_reject_resp3");
+  check(gs_resp2_bulk(-1) == 0, "resp2_bulk_null_ok");
+  check(gs_resp2_bulk(536870913LL) == -2, "resp2_bulk_reject_oob");
+  check(gs_resp2_array(10) == 0, "resp2_arr_ok_10");
+  check(gs_resp2_array(1048577LL) == -3, "resp2_arr_reject_oob");
+
+  /* 110. std/wireguard_msg_hdr.gs */
+  check(gs_wg_validate(1, 0, 148) == 0, "wg_valid_init");
+  check(gs_wg_validate(2, 0, 92) == 0, "wg_valid_resp");
+  check(gs_wg_validate(3, 0, 64) == 0, "wg_valid_cookie");
+  check(gs_wg_validate(4, 0, 64) == 0, "wg_valid_data_aligned");
+  check(gs_wg_validate(4, 1, 64) == -2, "wg_reject_reserved");
+  check(gs_wg_validate(1, 0, 147) == -3, "wg_reject_init_len");
+  check(gs_wg_validate(4, 0, 65) == -3, "wg_reject_data_unaligned");
+  check(gs_wg_validate(5, 0, 64) == -1, "wg_reject_type5");
+  check(gs_wg_replay(101, 100, 64) == 0, "wg_replay_advance_ok");
+  check(gs_wg_replay(50, 100, 64) == 0, "wg_replay_in_window_ok");
+  check(gs_wg_replay(36, 100, 64) == -4, "wg_replay_reject_old");
+  check(gs_wg_replay(-1, 100, 64) == -4, "wg_replay_reject_neg");
+
+  /* 111. std/cidr_v6_match.gs */
+  check(gs_cidr6_contains(0x20010db800000000ULL, 0, 0x20010db8deadbeefULL, 1, 32) == 1, "cidr6_v32_match");
+  check(gs_cidr6_contains(0x20010db800000000ULL, 0, 0x20010db900000000ULL, 1, 32) == 0, "cidr6_v32_miss");
+  check(gs_cidr6_contains(0xfe80000000000000ULL, 0, 0xfe80000000000000ULL, 99, 64) == 1, "cidr6_v64_match");
+  check(gs_cidr6_contains(0xfe80000000000000ULL, 1, 0xfe80000000000000ULL, 1, 128) == 1, "cidr6_v128_match");
+  check(gs_cidr6_contains(0xfe80000000000000ULL, 1, 0xfe80000000000000ULL, 2, 128) == 0, "cidr6_v128_miss");
+  check(gs_cidr6_contains(0, 0, 0x20010db800000000ULL, 1, 0) == 1, "cidr6_v0_match_all");
+  check(gs_cidr6_contains(0x20010db800000000ULL, 0, 0x20010db800000000ULL, 0xff, 120) == 1, "cidr6_v120_match");
+  check(gs_cidr6_contains(0x20010db800000000ULL, 0, 0x20010db800000000ULL, 0x100, 120) == 0, "cidr6_v120_miss");
+  check(gs_cidr6_contains(0, 0, 0, 0, 129) == -1, "cidr6_reject_plen_129");
 
   /* Verify O_NOFOLLOW constant */
   check(GS_O_NOFOLLOW == 0400000, "o_nofollow_flag");
