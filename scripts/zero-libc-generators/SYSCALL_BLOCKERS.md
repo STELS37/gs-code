@@ -15,24 +15,26 @@ Audit date: 2026-12-25 (C-FREEZE active: zero new `.c` files created; zero unsaf
   - `gs_verify_gen_stack.gs` -> `.elf` (`15,757 B`, deleted `.c`, `NEG=4/4 PASS`).
 - **This commit (`GS-ZLG-GROUP-C-W21-PROC-UNBLOCK-PHASE3`):** audited `W21` (`af097f06` `effect(proc)`) and all remaining 20 `.c` files. Ported the 3rd non-`gs_sha256` Group A verifier to standalone deterministic pure-GS ELF64 (`DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, `env -i PATH=""`, exact byte-for-byte parity vs C):
   - `gs_verify_hooks_and_scripts.gs` -> `.elf` (`27,569 B`, deleted `.c`, `-298 C LOC`, `NEG=3/3 PASS`, scans `271,820 B` across all 7 gate scripts).
-- **This commit (`GS-ZLG-RETIRE-8-UNBLOCKED-C-FILES-PHASE4`):** retired 2 more already-unblocked Group A verifiers (dead `--sha256` only, `0` repo callers) as standalone deterministic pure-GS ABI v2 ELF64 (`DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, `env -i PATH=""`, exact byte-for-byte JSON parity vs C):
+- **Commit `1134832d` (`GS-ZLG-RETIRE-8-UNBLOCKED-C-FILES-PHASE4`):** retired 2 more already-unblocked Group A verifiers (dead `--sha256` only, `0` repo callers) as standalone deterministic pure-GS ABI v2 ELF64 (`DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, `env -i PATH=""`, exact byte-for-byte JSON parity vs C):
   - `gs_verify_release_gate.gs` -> `.elf` (`25,862 B`, deleted `.c`, `-324 C LOC`, `NEG=3/3 PASS`).
   - `gs_verify_unicode_nfc.gs` -> `.elf` (`32,765 B`, deleted `.c`, `-306 C LOC`, `NEG=4/4 PASS`, `rd_u64` exact matcher chunks keeping ELF under 64 KiB seccomp emitter window).
-- **Remaining in `scripts/zero-libc-generators/`:** **17 `.c` files** (+ **17 C-built `.elf`**) and **5 standalone pure-GS CLI `.gs` files** (+ **5 pure-GS `.elf`**) — all freestanding zero-libc (`INTERP=0 DYN_SEC=0 NEEDED=0`).
+- **This commit (`GS-ZLG-RETIRE-REMAINING-6-UNBLOCKED-C-FILES-PHASE5`):** retired the largest remaining unblocked Group A verifier as standalone deterministic pure-GS ABI v2 ELF64 (`DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, `env -i PATH=""`, exact byte-for-byte JSON parity vs C) and verified live ABI v2 blockers for the other 5 candidates:
+  - `gs_verify_pkg_agent_sync.gs` -> `.elf` (`47,851 B`, deleted `.c`, `-530 C LOC`, `10/10 PASS` incl. version mismatch, non-empty deps, missing bin/doc, bad schema, dynamic ELF, bad args, default cwd).
+  - Empirical blocker verification: `effect(openat, getdents64, ...)` fails `GS_ERR|E_S1_PARSE` and runtime `sys_getdents64` hits `SIGSYS (-31)` under S5 ABI v2 seccomp filter (`gs_audit_all_bins.c`, `gs_verify_git_hygiene.c`, `gs_verify_apps_manifest.c`, `gs_verify_examples_manifests.c` genuinely blocked on `getdents64`). `gs_generate_docs.c` emits live `visionSha256` over `docs/VISION.md` (needs streaming FIPS 180-4 SHA-256).
+- **Remaining in `scripts/zero-libc-generators/`:** **16 `.c` files** (+ **16 C-built `.elf`**) and **6 standalone pure-GS CLI `.gs` files** (+ **6 pure-GS `.elf`**) — all freestanding zero-libc (`INTERP=0 DYN_SEC=0 NEEDED=0`).
 
-## Remaining 17 `.c` Files Breakdown (Exact Pillar 1 Blockers)
+## Remaining 16 `.c` Files Breakdown (Exact Pillar 1 Blockers)
 
-### Group A — Basic FS (6 files: `2` already unblocked w/ dead `--sha256`, `4` blocked on streaming `gs_sha256`)
+### Group A — Basic FS (5 files: ALL blocked on streaming `gs_sha256`)
 - `gs_verify_all_trees_master.c` (315 LOC) — canonical unified runner for all 239 `zlg_targets.tsv` targets.
 - `gs_verify_fixed_point_dirs.c` (271 LOC)
 - `gs_verify_provenance.c` (286 LOC)
 - `gs_verify_selfhost_src_parity.c` (291 LOC)
-- `gs_generate_docs.c` (486 LOC) — unblocked (dead `--sha256` only)
-- `gs_verify_pkg_agent_sync.c` (530 LOC) — unblocked (dead `--sha256` only)
+- `gs_generate_docs.c` (486 LOC) — emits live `visionSha256` over `docs/VISION.md`
 
-*(6 files total in Group A; `4` blocked on streaming FIPS 180-4 SHA-256 over arbitrary file lengths in ABI v2 / `gs_driver_p3.elf`.)*
+*(5 files total in Group A; ALL `5` blocked on streaming FIPS 180-4 SHA-256 over arbitrary file lengths in ABI v2 / `gs_driver_p3.elf`.)*
 
-### Group B — Directory Walking / Symlink Checks (8 files: `+getdents64`, `+lstat`, `gs_json`)
+### Group B — Directory Walking / Symlink Checks (8 files: `+getdents64` fails `E_S1_PARSE` / `SIGSYS -31`, `+lstat`, `gs_json`)
 - `gs_audit_all_bins.c` (324 LOC, `+getdents64`)
 - `gs_verify_git_hygiene.c` (337 LOC, `+getdents64`)
 - `gs_verify_runtime_integrity.c` (354 LOC, `+getdents64`)

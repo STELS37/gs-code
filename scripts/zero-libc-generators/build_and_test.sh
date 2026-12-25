@@ -56,7 +56,7 @@ build_one gs_audit_all_bins
 build_one gs_verify_all_sha256sums
 build_one gs_verify_git_hygiene
 build_one gs_verify_examples_manifests
-build_one gs_verify_pkg_agent_sync
+"$REPO_ROOT/scripts/gs-selfhost-compile.sh" "$DIR/gs_verify_pkg_agent_sync.gs" "$DIR/gs_verify_pkg_agent_sync.elf" --cli --regions 0 --scalars 1 --scalar-result
 build_one gs_verify_fixed_point_dirs
 build_one gs_verify_selfhost_src_parity
 build_one gs_verify_apps_manifest
