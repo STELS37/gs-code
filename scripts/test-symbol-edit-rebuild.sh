@@ -35,10 +35,10 @@ WARM_MS=$((T3 - T2))
 
 # 3. Symbol-level edit-rebuild loop: gs-query -> edit -> gs-patch -> gs build --incremental
 T4="$(now_ms)"
-Q_STATS="$("$GS_CLI" query "$WORK" mvpn_v326_cd_s --stats)"
-"$GS_CLI" query "$WORK" mvpn_v326_cd_s --raw > "$REPL"
-sed 's/: 30);/: 45);/' "$REPL" > "$REPL_MOD"
-"$GS_CLI" patch "$WORK" mvpn_v326_cd_s "$REPL_MOD" >/dev/null
+Q_STATS="$("$GS_CLI" query "$WORK" mvpn_v326_hi --stats)"
+"$GS_CLI" query "$WORK" mvpn_v326_hi --raw > "$REPL"
+sed 's/: 10)/: 15)/' "$REPL" > "$REPL_MOD"
+"$GS_CLI" patch "$WORK" mvpn_v326_hi "$REPL_MOD" >/dev/null
 T5="$(now_ms)"
 EDIT_MS=$((T5 - T4))
 
@@ -49,7 +49,7 @@ REBUILD_MS=$((T7 - T6))
 TOTAL_EDIT_REBUILD_MS=$((T7 - T4))
 
 # 4. Restore original via gs-patch -> warm cache hit again
-"$GS_CLI" patch "$WORK" mvpn_v326_cd_s "$REPL" >/dev/null
+"$GS_CLI" patch "$WORK" mvpn_v326_hi "$REPL" >/dev/null
 T8="$(now_ms)"
 GS_INCREMENTAL_CACHE_DIR="$CACHE_DIR" "$GS_CLI" build --incremental "$WORK" "$OUT_ELF" >/dev/null
 T9="$(now_ms)"

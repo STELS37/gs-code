@@ -67,8 +67,9 @@ fi
 GS_TMP_INDEX=""
 GS_HEAD_DIR=""
 gs_land_cleanup() {
-  [ -n "$GS_TMP_INDEX" ] && rm -f "$GS_TMP_INDEX" "${GS_TMP_INDEX}.lock"
-  [ -n "$GS_HEAD_DIR" ] && rm -rf "$GS_HEAD_DIR"
+  if [ -n "$GS_TMP_INDEX" ]; then rm -f "$GS_TMP_INDEX" "${GS_TMP_INDEX}.lock"; fi
+  if [ -n "$GS_HEAD_DIR" ]; then rm -rf "$GS_HEAD_DIR"; fi
+  return 0
 }
 trap gs_land_cleanup EXIT INT TERM
 
