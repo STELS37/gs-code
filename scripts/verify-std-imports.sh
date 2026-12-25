@@ -1,10 +1,10 @@
 #!/bin/sh
-# Zero-libc smoke gate for canonical std/ contracts and transitive imports (Waves 1–4).
+# Zero-libc smoke gate for canonical std/ contracts and transitive imports (Waves 1–5, 45/45).
 # Verifies:
 #   1. All paths listed in std/manifest.tsv exist on disk.
-#   2. Wave 1–4 facades (30 transitive modules) resolve via scripts/gs-build.sh
-#      in deterministic topological order.
-#   3. A consumer importing all Wave 1–4 modules compiles to zero-libc ELF64
+#   2. All 45/45 modules in std/manifest.tsv (incl. std/checksum & std/service-kit)
+#      resolve via scripts/gs-build.sh in deterministic topological order.
+#   3. A consumer importing all 45/45 modules compiles to zero-libc ELF64
 #      (rc=0) and produces the exact expected i64 result.
 #   4. Cycle detection rejects cyclic local imports with IMPORT_CYCLE.
 
@@ -36,10 +36,21 @@ while IFS="$(printf '\t')" read -r mod rel _rest; do
 done < "$MANIFEST"
 [ "$MISSING" -eq 0 ] || exit 1
 
-# 2. Build consumer importing Wave 1–4 facades (30 transitive modules incl. std/math)
+# 2. Build consumer importing ALL 45/45 canonical std/ modules (via direct + transitive edges)
 cat > "$WORK/consumer.gs" << 'GSEOF'
-import std/json
-import std/storage
+import std/checksum
+import std/unicode-nfc
+import std/json-integer
+import std/json-query
+import std/storage-rotate
+import std/elf-http
+import std/elf-websocket
+import std/http-response
+import std/http-server
+import std/png
+import std/png-decode
+import std/raster-image
+import std/service-kit
 import std/dns
 import std/net-address
 import std/aes-gcm
@@ -54,13 +65,10 @@ import std/sha256-protocol
 import std/path
 import std/keccak
 import std/pbkdf2
-import std/compression
 import std/timezone
 import std/ordered-page
 import std/storage-ownership
 import std/storage-tree
-import std/elf
-import std/unicode
 
 fn app_main(payload_bytes:int, codepoint:int) -> int =
   let min_obj = std_storage_min_object_bytes(payload_bytes) in
@@ -93,35 +101,54 @@ fn app_main(payload_bytes:int, codepoint:int) -> int =
   let avl_w = std_avl_arena_words(5) in
   let elf_sz = std_elf64_total_size(payload_bytes) in
   let uni_ok = std_unicode_is_bmp(codepoint) in
+  let nfc_ok = std_nfc_is_hangul_syllable(44032) in
+  let jint_ok = std_jint_fits_i64(18) in
+  let jq_ok = std_jquery_valid_depth(4) in
+  let srot_n = std_srot_next_segment(1, 3) in
+  let eh_b = std_elf_http_frame_bytes(payload_bytes) in
+  let es_b = std_elf_stream_buffer_bytes(2) in
+  let ew_b = std_elf_ws_frame_bytes(payload_bytes) in
+  let h1_ka = std_http1_is_keepalive(1, 0) in
+  let hr_ok = std_http_resp_is_success(200) in
+  let hs_ok = std_http_srv_valid_route_id(5) in
+  let png_s = std_png_row_stride(16, 4) in
+  let png_w = std_png_dec_workspace_words(64) in
+  let rast_b = std_raster_buffer_bytes(4, 4) in
+  let sk_ok = sk_http_gate(0, 1, 0, 0, 1024) in
+  let cks = std_checksum_pair(1, 2) in
   min_obj + arena + valid_cp + cap + hex_a + lo +
   dns_w + port_ok + sha_pad + gcm_len + ws_w + pg_w +
   rp_cnt + scram_ok + x_ok + b64_len + dq_words + sp_key +
   p_even + k_row + pbk_w + w_pad + c_ok + dt_leap +
-  tz_w + op_idx + ow_rel + avl_w + elf_sz + uni_ok;
+  tz_w + op_idx + ow_rel + avl_w + elf_sz + uni_ok +
+  nfc_ok + jint_ok + jq_ok + srot_n + eh_b + es_b +
+  ew_b + h1_ka + hr_ok + hs_ok + png_s + png_w +
+  rast_b + sk_ok + cks;
 GSEOF
 
 DEPS="$("$BUILD" --list-deps "$WORK/consumer.gs")"
 DEP_COUNT="$(printf '%s\n' "$DEPS" | grep -c . || true)"
-if [ "$DEP_COUNT" -lt 30 ]; then
-  echo "GS_STDLIB_IMPORTS_GATE=FAIL expected>=30_deps got=$DEP_COUNT" >&2
+if [ "$DEP_COUNT" -lt "$COUNT" ]; then
+  echo "GS_STDLIB_IMPORTS_GATE=FAIL expected>=$COUNT_deps got=$DEP_COUNT" >&2
   exit 1
 fi
 
 "$BUILD" "$WORK/consumer.gs" "$WORK/consumer.elf" --regions 0 --scalars 2 --scalar-result
 
 # Expected for payload_bytes=100, codepoint=65 ('A'):
-#   Wave 1-3: 68308
-#   Wave 4: p_even=1, k_row=10, pbk_w=224+4+4+8=240, w_pad=8+25=33, c_ok=1,
-#           dt_leap=1, tz_w=4, op_idx=10+6=16, ow_rel=1, avl_w=66+30=96,
-#           elf_sz=120+100=220, uni_ok=1 -> 624
-#   Total:  68308 + 624 = 68932
+#   Wave 1-4 (30): 68932
+#   Wave 5 (13) + service-kit (1):
+#     nfc_ok=1, jint_ok=1, jq_ok=1, srot_n=2, eh_b=220, es_b=8192, ew_b=114,
+#     h1_ka=1, hr_ok=1, hs_ok=1, png_s=65, png_w=2112, rast_b=64, sk_ok=200 -> 10975
+#   std/checksum (1): cks=122504
+#   Total (45/45): 68932 + 10975 + 122504 = 202411
 {
   "$PACK" u64 100
   "$PACK" u64 65
 } | "$ENV_EXEC" "$WORK/consumer.elf" > "$WORK/out.bin"
 
 RES="$("$OD" i64 < "$WORK/out.bin" | awk '{print $1}')"
-EXPECTED=68932
+EXPECTED=202411
 if [ "$RES" != "$EXPECTED" ]; then
   echo "GS_STDLIB_IMPORTS_GATE=FAIL got=$RES expected=$EXPECTED" >&2
   exit 1

@@ -4,10 +4,10 @@ std/checksum	std/checksum.gs	core	1	std/math	Deterministic scalar checksum helpe
 std/binary	std/binary.gs	encoding	1	std/math	Canonical binary object geometry facade (backing: src/selfhost/binary.gs)
 std/utf8	std/utf8.gs	encoding	1	std/math	Strict UTF-8 scalar contract facade (backing: src/selfhost/utf8.gs)
 std/unicode	std/unicode.gs	encoding	1	std/utf8	Unicode scalar classification facade (backing: src/selfhost/unicode.gs)
-std/unicode-nfc	src/selfhost/unicode-nfc.gs	encoding	1	std/unicode	Unicode NFC normalization
+std/unicode-nfc	std/unicode-nfc.gs	encoding	1	std/unicode	Unicode NFC normalization
 std/json	std/json.gs	data	1	std/utf8	Canonical JSON arena/lexer contract facade (backing: src/selfhost/json.gs)
-std/json-integer	src/selfhost/json-integer.gs	data	1	std/json	Exact integer handling for JSON
-std/json-query	src/selfhost/json-query.gs	data	1	std/json	JSON path query helpers
+std/json-integer	std/json-integer.gs	data	1	std/json	Exact integer handling for JSON
+std/json-query	std/json-query.gs	data	1	std/json	JSON path query helpers
 std/path	std/path.gs	core	1	std/math	Path crossing contract facade (backing: src/selfhost/path.gs)
 std/sha256	std/sha256.gs	crypto	1	std/binary	FIPS 180-4 SHA-256 contract facade (backing: src/selfhost/sha256.gs)
 std/keccak	std/keccak.gs	crypto	1	std/sha256	Keccak state contract facade (backing: src/selfhost/keccak.gs)
@@ -16,18 +16,18 @@ std/row-page	std/row-page.gs	storage	1	std/storage	Fixed-layout row page contrac
 std/ordered-page	std/ordered-page.gs	storage	1	std/row-page	Ordered page search facade (backing: src/selfhost/ordered-page.gs)
 std/storage	std/storage.gs	storage	1	std/binary	Storage interval/object geometry facade (backing: src/selfhost/storage.gs)
 std/storage-ownership	std/storage-ownership.gs	storage	1	std/storage	Storage ownership refcount facade (backing: src/selfhost/storage-ownership.gs)
-std/storage-rotate	src/selfhost/storage-rotate.gs	storage	1	std/storage	Storage key and segment rotation
+std/storage-rotate	std/storage-rotate.gs	storage	1	std/storage	Storage key and segment rotation
 std/storage-tree	std/storage-tree.gs	storage	1	std/storage	AVL storage tree contract facade (backing: src/selfhost/storage-tree.gs)
 std/elf	std/elf.gs	compiler	1	std/binary	ELF64 header/geometry facade (backing: src/selfhost/elf.gs)
-std/elf-http	src/selfhost/elf-http.gs	http	1	std/elf	Zero-libc Linux HTTP daemon helpers
-std/elf-stream	src/selfhost/elf-stream.gs	net	1	std/elf	Zero-libc Linux stream transport helpers
-std/elf-websocket	src/selfhost/elf-websocket.gs	net	1	std/elf-stream	Zero-libc WebSocket frame helpers
+std/elf-http	std/elf-http.gs	http	1	std/elf	Zero-libc Linux HTTP daemon helpers
+std/elf-stream	std/elf-stream.gs	net	1	std/elf	Zero-libc Linux stream transport helpers
+std/elf-websocket	std/elf-websocket.gs	net	1	std/elf-stream	Zero-libc WebSocket frame helpers
 std/dns	std/dns.gs	net	1	std/binary	DNS wire packet contract facade (backing: src/stdlib/dns.gs)
 std/net-address	std/net-address.gs	net	1	std/math	IPv4/IPv6 address contract facade (backing: src/stdlib/net-address.gs)
 std/http	std/http.gs	http	1	std/utf8	HTTP/1 framing contract facade (backing: src/stdlib/http.gs)
-std/http1	src/stdlib/http1.gs	http	1	std/http	HTTP/1.1 wire codec
-std/http-response	src/stdlib/http-response.gs	http	1	std/http	HTTP response builders
-std/http-server	src/stdlib/http-server.gs	http	1	std/http1	HTTP/1.1 server routing helpers
+std/http1	std/http1.gs	http	1	std/http	HTTP/1.1 wire codec
+std/http-response	std/http-response.gs	http	1	std/http	HTTP response builders
+std/http-server	std/http-server.gs	http	1	std/http1	HTTP/1.1 server routing helpers
 std/compression	std/compression.gs	encoding	1	std/wire	Compression workspace contract facade (backing: src/stdlib/compression.gs)
 std/datetime	std/datetime.gs	time	1	std/math	Datetime calendar contract facade (backing: src/stdlib/datetime.gs)
 std/timezone	std/timezone.gs	time	1	std/datetime	Timezone TZif contract facade (backing: src/stdlib/timezone.gs)
@@ -36,9 +36,9 @@ std/scram	std/scram.gs	crypto	1	std/sha256	SCRAM-SHA-256 protocol contract facad
 std/postgres	std/postgres.gs	data	1	std/binary	PostgreSQL v3 wire contract facade (backing: src/stdlib/postgres.gs)
 std/websocket	std/websocket.gs	net	1	std/http	RFC 6455 WebSocket framing facade (backing: src/stdlib/websocket.gs)
 std/wire	std/wire.gs	encoding	1	std/binary	Binary wire contract facade (backing: src/stdlib/wire.gs)
-std/png	src/stdlib/png.gs	image	1	-	PNG encoder helpers
-std/png-decode	src/stdlib/png-decode.gs	image	1	std/compression	PNG decoder helpers
-std/raster-image	src/stdlib/raster-image.gs	image	1	-	Raster image buffer operations
+std/png	std/png.gs	image	1	std/binary	PNG encoder helpers
+std/png-decode	std/png-decode.gs	image	1	std/compression	PNG decoder helpers
+std/raster-image	std/raster-image.gs	image	1	std/binary	Raster image buffer operations
 std/service-kit	src/stdlib/service-kit.gs	service	1	-	Universal thin-service kit (HTTP gate, backoff, overlay route, chunking)
 std/x25519	std/x25519.gs	crypto	1	std/sha256	RFC 7748 Curve25519 ECDH facade (backing: selfhost-pure-gs/subsystems/x25519/x25519_protocol.gs)
 std/base64-url	std/base64-url.gs	encoding	1	std/binary	RFC 4648 Base64/Base64URL facade (backing: selfhost-pure-gs/subsystems/base64-url/base64_url.gs)
