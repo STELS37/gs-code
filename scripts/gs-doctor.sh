@@ -1454,4 +1454,25 @@ if [ -x "$ROOT/scripts/verify-std-imports.sh" ]; then
     exit 1
   fi
 fi
+if [ -x "$ROOT/examples/smoke-std-examples.sh" ]; then
+  if _ex_out="$("$ROOT/examples/smoke-std-examples.sh" 2>&1)"; then
+    case "$_ex_out" in
+      *"EXAMPLES_STD_SMOKE=PASS"*)
+        echo "GS_EXAMPLES_STD_SMOKE=PASS"
+        ;;
+      *)
+        echo "$_ex_out"
+        echo "GS_EXAMPLES_STD_SMOKE=FAIL"
+        exit 1
+        ;;
+    esac
+  else
+    echo "$_ex_out"
+    echo "GS_EXAMPLES_STD_SMOKE=FAIL"
+    exit 1
+  fi
+else
+  echo "GS_EXAMPLES_STD_SMOKE=FAIL (missing examples/smoke-std-examples.sh)"
+  exit 1
+fi
 echo "=== READ AGENTS.md FOR FULL CONTEXT & SAFETY FENCES ==="
