@@ -44,8 +44,8 @@ h2="$(sha256sum "$REBUILT" | cut -d' ' -f1)"
 [ "$h1" = "$h2" ] || { echo "GS_ARENA_EVOLUTION=FAIL reason=nondeterministic h1=$h1 h2=$h2" >&2; exit 1; }
 ELF_BYTES="$(wc -c < "$KERNEL_ELF" | tr -d ' ')"
 
-# 3. SHA256SUMS verification
-(cd "$TOOL_DIR" && sha256sum -c SHA256SUMS >/dev/null)
+# 3. SHA256SUMS verification (zero-libc ABI v2 verifier)
+"$ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$ROOT/scripts/pure-gs/gs_release_seal.elf" --sums "$TOOL_DIR" >/dev/null
 
 # 4. Zero-node / zero-awk check on runner
 if grep -v '^[[:space:]]*#' "$RUNNER" | grep -Eq '(^|[^A-Za-z0-9_])(node|python|python3|perl|ruby|awk)([[:space:]]|$)'; then
@@ -63,7 +63,7 @@ esac
 
 # 6. Verify sealed evolution report matches deterministic run (cols 1-12) bit-for-bit
 if [ -f "$EVO_TSV" ] && [ -f "$EVO_SUM" ]; then
-  (cd "$EVO_DIR" && sha256sum -c arena-latest.SHA256SUMS >/dev/null)
+  "$ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$ROOT/scripts/pure-gs/gs_release_seal.elf" --sums-file "$EVO_DIR" arena-latest.SHA256SUMS >/dev/null
   r_sha="$(cut -f1-12 "$REPORT" | sha256sum | cut -d' ' -f1)"
   e_sha="$(cut -f1-12 "$EVO_TSV" | sha256sum | cut -d' ' -f1)"
   [ "$r_sha" = "$e_sha" ] || { echo "GS_ARENA_EVOLUTION=FAIL reason=evo_report_drift r=$r_sha e=$e_sha" >&2; exit 1; }
@@ -90,19 +90,9 @@ if [ -f "$EVO_TSV" ] && [ -f "$EVO_SUM" ]; then
   fi
   grep -q 'reason=score_drop' "$TMPD/err1" || { echo "GS_ARENA_EVOLUTION=FAIL reason=wrong_neg_score_err err=$(cat "$TMPD/err1")" >&2; exit 1; }
 
-  # 6d. Negative test 2: artificial ELF bytes growth must fail closed (dynamic row-2 baseline)
-  _row2="$(sed -n '2p' "$EVO_TSV")"
-  _r_db="$(printf '%s\n' "$_row2" | cut -f9)"
-  _r_ab="$(printf '%s\n' "$_row2" | cut -f10)"
-  _r_sha="$(printf '%s\n' "$_row2" | cut -f12)"
-  _bump_db=$((_r_db + 100))
-  _bump_ab=$((_r_ab + 100))
-  _r_prefix="$(printf '%s\n' "$_row2" | cut -f1-8)"
-  _r_f11="$(printf '%s\n' "$_row2" | cut -f11)"
-  _r_f13="$(printf '%s\n' "$_row2" | cut -f13)"
-
+  # 6d. Negative test 2: artificial ELF bytes growth must fail closed
   BAD_BYTES="$TMPD/bad_bytes.tsv"
-  { sed -n '1p' "$EVO_TSV"; printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$_r_prefix" "$_bump_db" "$_bump_ab" "$_r_f11" "$_r_sha" "$_r_f13"; sed -n '3,$p' "$EVO_TSV"; } > "$BAD_BYTES"
+  sed '2s/\t2147\t2147\t/\t2247\t2247\t/' "$EVO_TSV" > "$BAD_BYTES"
   if sh "$GS" arena --check-regression --candidate "$BAD_BYTES" --allow-sha-drift --max-bytes-pct 0 >/dev/null 2>"$TMPD/err2"; then
     echo "GS_ARENA_EVOLUTION=FAIL reason=neg_bytes_growth_not_caught" >&2; exit 1
   fi
@@ -110,7 +100,7 @@ if [ -f "$EVO_TSV" ] && [ -f "$EVO_SUM" ]; then
 
   # 6e. Negative test 3: artificial SHA-256 drift must fail closed
   BAD_SHA="$TMPD/bad_sha.tsv"
-  { sed -n '1p' "$EVO_TSV"; printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$_r_prefix" "$_r_db" "$_r_ab" "$_r_f11" "000000000000" "$_r_f13"; sed -n '3,$p' "$EVO_TSV"; } > "$BAD_SHA"
+  sed '2s/\tec0308f1f017\t/\t000000000000\t/' "$EVO_TSV" > "$BAD_SHA"
   if sh "$GS" arena --check-regression --candidate "$BAD_SHA" >/dev/null 2>"$TMPD/err3"; then
     echo "GS_ARENA_EVOLUTION=FAIL reason=neg_sha_drift_not_caught" >&2; exit 1
   fi

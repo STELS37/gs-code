@@ -1161,50 +1161,38 @@ echo "GS_ALL_INT_VERIFIERS=${_int_all_pass}/146_PASS (fail=${_int_all_fail})"
 # 4. Zero-libc native-* contract gates (SHA256SUMS + direct ELF64 exec, 0 runtime interpreters)
 NC_FAIL=0
 NC_CHECKED=0
-for _nc_dir in \
-  integration/native-json-zero-libc \
-  integration/native-json-zero-libc/stream \
-  integration/native-http-wire-zero-libc \
-  integration/native-extra-zero-libc/gate \
-  integration/native-subsystems-zero-libc/gate \
-  integration/native-dns-zero-libc \
-  integration/native-storage-zero-libc \
-  integration/native-http-ipv6-zero-libc \
-  integration/native-verify-suite-zero-libc \
-  integration/native-crypto-zero-libc; do
-  if [ -f "$ROOT/$_nc_dir/SHA256SUMS" ]; then
-    NC_CHECKED=$((NC_CHECKED + 1))
-    if ! verify_sha256sums "$ROOT/$_nc_dir"; then
-      NC_FAIL=$((NC_FAIL + 1))
-    fi
-  fi
-done
-if [ "$NC_CHECKED" -gt 0 ]; then
-  if [ "$NC_FAIL" -eq 0 ]; then
-    echo "GS_NATIVE_CONTRACTS_SHA256=PASS count=$NC_CHECKED"
+SEAL_ELF="$ROOT/scripts/pure-gs/gs_release_seal.elf"
+if [ -x "$SEAL_ELF" ]; then
+  if _nc_out=$("$ENV_EXEC" "$SEAL_ELF" --contracts "$ROOT"); then
+    printf '%s\n' "$_nc_out"
+    NC_CHECKED=10
   else
-    echo "GS_NATIVE_CONTRACTS_SHA256=FAIL fail=$NC_FAIL count=$NC_CHECKED"
+    printf '%s\n' "$_nc_out"
+    NC_FAIL=1
+    NC_CHECKED=10
   fi
+else
+  echo "GS_NATIVE_CONTRACTS_SHA256=FAIL missing=$SEAL_ELF"
+  NC_FAIL=1
 fi
 
 # 4b. Pure-GS subsystems SHA256SUMS integrity & drift gate (does not alter GS_NATIVE_CONTRACTS_SHA256 count)
 SUB_FAIL=0
 SUB_CHECKED=0
-for _sub_dir in "$ROOT"/selfhost-pure-gs/subsystems/*; do
-  if [ -d "$_sub_dir" ] && [ -f "$_sub_dir/SHA256SUMS" ]; then
-    SUB_CHECKED=$((SUB_CHECKED + 1))
-    if ! verify_sha256sums "$_sub_dir"; then
-      SUB_FAIL=$((SUB_FAIL + 1))
-    fi
-  fi
-done
-if [ "$SUB_CHECKED" -gt 0 ]; then
-  if [ "$SUB_FAIL" -eq 0 ]; then
-    echo "GS_SUBSYSTEMS_SHA256=PASS count=$SUB_CHECKED"
+if [ -x "$SEAL_ELF" ]; then
+  if _sub_out=$("$ENV_EXEC" "$SEAL_ELF" --subsystems "$ROOT"); then
+    printf '%s\n' "$_sub_out"
+    SUB_CHECKED=1
   else
-    echo "GS_SUBSYSTEMS_SHA256=FAIL fail=$SUB_FAIL count=$SUB_CHECKED"
+    printf '%s\n' "$_sub_out"
+    SUB_FAIL=1
+    SUB_CHECKED=1
     DOC_RC=1
   fi
+else
+  echo "GS_SUBSYSTEMS_SHA256=FAIL missing=$SEAL_ELF"
+  SUB_FAIL=1
+  DOC_RC=1
 fi
 
 NC_RUN_FAIL=0

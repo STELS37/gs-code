@@ -734,12 +734,13 @@ fn run_subsystems(b3:int, p:int) -> int =
      let _vs = nsub > 0 ? iterate(verify_sub_one_step, nsub, 0, b3 + (_sr & 0)) : 0 in
      (_cl + _sr + _vs) & 0) in
   let b4 = b3 + (_sc & 0) in
-  let _wu1 = sys_write(1, "GS_RELEASE_SEAL_SUBSYSTEMS=checked:", 35) in
-  let _wu2 = sys_write_i64(1, rd_u64_le(b4, 8544)) in
-  let _wu3 = sys_write(1, "/", 1) in
-  let _wu4 = sys_write_i64(1, rd_u64_le(b4, 8552)) in
-  let _wu5 = sys_write(1, "\n", 1) in
-  (_wu1+_wu2+_wu3+_wu4+_wu5) & 0;
+  rd_u64_le(b4, 8608) == 1 ? 0 :
+    (let _wu1 = sys_write(1, "GS_RELEASE_SEAL_SUBSYSTEMS=checked:", 35) in
+     let _wu2 = sys_write_i64(1, rd_u64_le(b4, 8544)) in
+     let _wu3 = sys_write(1, "/", 1) in
+     let _wu4 = sys_write_i64(1, rd_u64_le(b4, 8552)) in
+     let _wu5 = sys_write(1, "\n", 1) in
+     (_wu1+_wu2+_wu3+_wu4+_wu5) & 0);
 
 effect(openat, getdents64, read, write, close, mmap, exit_group)
 fn run_release_seal(b:int, root:int) -> int =
@@ -922,6 +923,37 @@ fn run_contracts_only(b:int, root:int) -> int =
      let _4 = sys_write(1, "\n", 1) in
      sys_exit(((_0+_1+_2+_3+_4) & 0) + 1));
 
+effect(openat, getdents64, read, write, close, mmap, exit_group)
+fn run_subsystems_only(b:int, root:int) -> int =
+  let lr = cstr_len(root) in
+  let _cp = copy_bytes(b + 8720, root, lr) in
+  let _zr = buf_set_byte(b + 8720, lr, 0) in
+  let _wq = wr_u64_le(b + ((_cp + _zr) & 0), 8608, 1) in
+  let b0 = b + ((_cp + _zr + _wq) & 0) in
+  let _rs = run_subsystems(b0, b0 + 11792) in
+  let b1 = b0 + (_rs & 0) in
+  let fail = rd_u64_le(b1, 8472) in
+  let sok = rd_u64_le(b1, 8544) in
+  let stot = rd_u64_le(b1, 8552) in
+  (stot > 0 && fail == 0 && sok == stot) ?
+    (let _0 = sys_write(1, "GS_SUBSYSTEMS_SHA256=PASS count=", 32) in
+     let _1 = sys_write_i64(1, sok) in
+     let _2 = sys_write(1, "\n", 1) in
+     sys_exit((_0+_1+_2) >= 0 ? 0 : 1)) :
+    (let _0 = sys_write(1, "GS_SUBSYSTEMS_SHA256=FAIL fail=", 31) in
+     let _1 = sys_write_i64(1, fail) in
+     let _2 = sys_write(1, " count=", 7) in
+     let _3 = sys_write_i64(1, stot) in
+     let _4 = sys_write(1, "\n", 1) in
+     sys_exit(((_0+_1+_2+_3+_4) & 0) + 1));
+
+fn eq_subsystems_flag(a:int) -> int =
+  (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 115 &&
+   buf_byte(a, 3) == 117 && buf_byte(a, 4) == 98 && buf_byte(a, 5) == 115 &&
+   buf_byte(a, 6) == 121 && buf_byte(a, 7) == 115 && buf_byte(a, 8) == 116 &&
+   buf_byte(a, 9) == 101 && buf_byte(a, 10) == 109 && buf_byte(a, 11) == 115 &&
+   buf_byte(a, 12) == 0) ? 1 : 0;
+
 effect(openat, read, write, close, mmap, exit_group)
 fn run_sums_file(b:int, dir:int, sname:int) -> int =
   let ld = cstr_len(dir) in
@@ -981,6 +1013,8 @@ fn main(x:int) -> int =
     run_release_seal(b, cli_argv_ptr(2)) :
   (ac == 3 && eq_contracts_flag(cli_argv_ptr(1)) == 1) ?
     run_contracts_only(b, cli_argv_ptr(2)) :
+  (ac == 3 && eq_subsystems_flag(cli_argv_ptr(1)) == 1) ?
+    run_subsystems_only(b, cli_argv_ptr(2)) :
   (ac == 3 && eq_gen_seal_flag(cli_argv_ptr(1)) == 1) ?
     run_gen_seal(b, cli_argv_ptr(2), 0) :
   (ac == 5 && eq_gen_seal_flag(cli_argv_ptr(1)) == 1 && eq_out_flag(cli_argv_ptr(3)) == 1) ?

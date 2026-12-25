@@ -112,12 +112,14 @@ CORE_ELF="$REPO_ROOT/tools/gs-symbol-store/gs_symbol_store_core.elf"
 [ -x "$CORE_ELF" ] || { echo "GS_REBUILD_KERNELS=FAIL missing=$CORE_ELF" >&2; exit 1; }
 check_zero_libc "$CORE_ELF"
 
+ENV_EXEC="$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf"
+SEAL_ELF="$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf"
 for _d in \
   "$REPO_ROOT/tools/gs-native-authoring" \
   "$REPO_ROOT/tools/gs-symbol-store" \
   "$REPO_ROOT/tools/gs-cap-runtime" \
   "$REPO_ROOT/tools/gs-arena"; do
-  if ! (cd "$_d" && sha256sum -c SHA256SUMS >/dev/null 2>&1); then
+  if ! "$ENV_EXEC" "$SEAL_ELF" --sums "$_d" >/dev/null 2>&1; then
     echo "GS_REBUILD_KERNELS=FAIL sha256sums_failed=$_d" >&2
     exit 1
   fi

@@ -42,8 +42,8 @@ sh "$COMPILER" "$KERNEL_SRC" "$REBUILT" --ordinal 0 --regions 1 --scalars 0 --ge
 h1="$(sha256sum "$KERNEL_ELF" | cut -d' ' -f1)"
 h2="$(sha256sum "$REBUILT" | cut -d' ' -f1)"
 [ "$h1" = "$h2" ] || { echo "FAIL: kernel nondeterministic ($h1 != $h2)" >&2; exit 1; }
-(cd "$TOOL_DIR" && sha256sum -c SHA256SUMS >/dev/null) || { echo "FAIL: $TOOL_DIR/SHA256SUMS mismatch" >&2; exit 1; }
-(cd "$CORE_DIR" && sha256sum -c SHA256SUMS >/dev/null) || { echo "FAIL: $CORE_DIR/SHA256SUMS mismatch" >&2; exit 1; }
+"$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sums "$TOOL_DIR" >/dev/null || { echo "FAIL: $TOOL_DIR/SHA256SUMS mismatch" >&2; exit 1; }
+"$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sums "$CORE_DIR" >/dev/null || { echo "FAIL: $CORE_DIR/SHA256SUMS mismatch" >&2; exit 1; }
 
 # 3. Verify zero node/python/sed/awk/perl/ruby invoked in gs-autofix.sh (non-comment lines)
 if grep -v '^[[:space:]]*#' "$AUTOFIX" | grep -Eq '(^|[^A-Za-z0-9_])(node|python|python3|sed|awk|perl|ruby)([[:space:]]|$)'; then
