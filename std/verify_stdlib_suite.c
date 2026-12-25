@@ -4475,6 +4475,72 @@ static int64_t pb_varint_validate(int64_t fnum, int64_t wt, int64_t vbytes) {
   return 0;
 }
 
+/* 162. std/radius_hdr.gs */
+static int64_t radius_validate(int64_t code, int64_t plen, int64_t avail) {
+  int ok = (code >= 1 && code <= 5) || (code >= 11 && code <= 13);
+  if (!ok) return -1;
+  if (plen < 20 || plen > 4096 || plen > avail) return -2;
+  return 0;
+}
+
+/* 163. std/ldap_ber_hdr.gs */
+static int64_t ldap_validate(int64_t tag, int64_t mid, int64_t blen, int64_t avail) {
+  if (tag != 48) return -1;
+  if (mid < 0 || mid > 2147483647) return -2;
+  if (blen < 3 || avail < 2 + blen) return -3;
+  return 0;
+}
+
+/* 164. std/snmp_pdu_hdr.gs */
+static int64_t snmp_validate(int64_t ver, int64_t pdu, int64_t blen, int64_t avail) {
+  if (ver != 0 && ver != 1 && ver != 3) return -1;
+  if (pdu < 160 || pdu > 168) return -2;
+  if (blen < 4 || avail < 2 + blen) return -3;
+  return 0;
+}
+
+/* 165. std/stun_hdr.gs */
+static int64_t stun_validate(int64_t mtype, int64_t mlen, int64_t cookie, int64_t avail) {
+  if (mtype < 0 || (mtype & 49152) != 0) return -1;
+  if (cookie != 554869826) return -2;
+  if (mlen < 0 || (mlen & 3) != 0 || avail < 20 + mlen) return -3;
+  return 0;
+}
+
+/* 166. std/sip_req_line.gs */
+static int64_t sip_validate_req(int64_t mid, int64_t ver, int64_t ulen, int64_t avail) {
+  if (mid < 1 || mid > 6) return -1;
+  if (ver != 20) return -2;
+  if (ulen < 1 || ulen > 2048) return -3;
+  if (avail < ulen + 10) return -4;
+  return 0;
+}
+
+/* 167. std/rtsp_status.gs */
+static int64_t rtsp_status_validate(int64_t ver, int64_t code, int64_t cseq) {
+  if (ver != 10 && ver != 20) return -1;
+  if (code < 100 || code > 599) return -2;
+  if (cseq < 0) return -3;
+  return 0;
+}
+
+/* 168. std/smb2_hdr.gs */
+static int64_t smb2_validate(int64_t magic, int64_t ssz, int64_t cmd, int64_t avail) {
+  if (avail < 64) return -4;
+  if (magic != 4266872130LL) return -1;
+  if (ssz != 64) return -2;
+  if (cmd < 0 || cmd > 18) return -3;
+  return 0;
+}
+
+/* 169. std/nfs_rpc_hdr.gs */
+static int64_t nfs_rpc_validate(int64_t mtype, int64_t ver, int64_t avail) {
+  if (mtype != 0 && mtype != 1) return -1;
+  if (mtype == 0 && ver != 2) return -2;
+  if (avail < (mtype == 0 ? 24 : 16)) return -3;
+  return 0;
+}
+
 static void run_selftest(void) {
   /* 1. std/fmt checks */
   check(std_fmt_hex_nibble(0) == '0', "fmt_hex_nibble_0");
@@ -6662,6 +6728,110 @@ static void run_selftest(void) {
   check(asn1_tlv_validate(0x30, 0x84, 1024, 1030) == 0, "s161_asn1_long4_ok");
   check(pb_varint_validate(18999, 0, 3) == 0, "s161_pb_f18999_ok");
   check(pb_varint_validate(20000, 0, 3) == 0, "s161_pb_f20000_ok");
+
+  /* 162. std/radius_hdr.gs */
+  check(radius_validate(1, 20, 20) == 0, "rad_access_req_ok");
+  check(radius_validate(2, 64, 64) == 0, "rad_access_acc_ok");
+  check(radius_validate(3, 20, 40) == 0, "rad_access_rej_ok");
+  check(radius_validate(5, 4096, 4096) == 0, "rad_acct_resp_max_ok");
+  check(radius_validate(11, 20, 20) == 0, "rad_access_chal_ok");
+  check(radius_validate(13, 20, 20) == 0, "rad_status_client_ok");
+  check(radius_validate(0, 20, 20) == -1, "rad_code_0_bad");
+  check(radius_validate(6, 20, 20) == -1, "rad_code_6_bad");
+  check(radius_validate(14, 20, 20) == -1, "rad_code_14_bad");
+  check(radius_validate(1, 19, 20) == -2, "rad_len_19_bad");
+  check(radius_validate(1, 4097, 4097) == -2, "rad_len_4097_bad");
+
+  /* 163. std/ldap_ber_hdr.gs */
+  check(ldap_validate(0x30, 1, 3, 5) == 0, "ldap_min_ok");
+  check(ldap_validate(0x30, 0, 10, 12) == 0, "ldap_msgid0_ok");
+  check(ldap_validate(0x30, 2147483647, 10, 64) == 0, "ldap_max_msgid_ok");
+  check(ldap_validate(0x31, 1, 3, 10) == -1, "ldap_bad_tag_set");
+  check(ldap_validate(0x00, 1, 3, 10) == -1, "ldap_bad_tag_zero");
+  check(ldap_validate(0x30, -1, 3, 10) == -2, "ldap_msgid_neg");
+  check(ldap_validate(0x30, 2147483648LL, 3, 10) == -2, "ldap_msgid_overflow");
+  check(ldap_validate(0x30, 1, 2, 10) == -3, "ldap_body_too_small");
+  check(ldap_validate(0x30, 1, 10, 11) == -3, "ldap_short");
+  check(ldap_validate(0x30, 42, 64, 66) == 0, "ldap_bind_ok");
+  check(ldap_validate(0x30, 42, 64, 65) == -3, "ldap_bind_short_1");
+
+  /* 164. std/snmp_pdu_hdr.gs */
+  check(snmp_validate(0, 0xA0, 4, 6) == 0, "snmp_v1_get_ok");
+  check(snmp_validate(1, 0xA1, 16, 18) == 0, "snmp_v2c_getnext_ok");
+  check(snmp_validate(3, 0xA2, 32, 34) == 0, "snmp_v3_resp_ok");
+  check(snmp_validate(1, 0xA8, 4, 6) == 0, "snmp_v2c_report_ok");
+  check(snmp_validate(2, 0xA0, 4, 6) == -1, "snmp_ver2_bad");
+  check(snmp_validate(4, 0xA0, 4, 6) == -1, "snmp_ver4_bad");
+  check(snmp_validate(1, 0x9F, 4, 6) == -2, "snmp_pdu_low_bad");
+  check(snmp_validate(1, 0xA9, 4, 6) == -2, "snmp_pdu_high_bad");
+  check(snmp_validate(1, 0xA0, 3, 10) == -3, "snmp_body_too_small");
+  check(snmp_validate(1, 0xA0, 10, 11) == -3, "snmp_short");
+  check(snmp_validate(0, 0xA4, 8, 10) == 0, "snmp_v1_trap_ok");
+
+  /* 165. std/stun_hdr.gs */
+  check(stun_validate(0x0001, 0, 0x2112A442, 20) == 0, "stun_bind_req_ok");
+  check(stun_validate(0x0101, 12, 0x2112A442, 32) == 0, "stun_bind_resp_ok");
+  check(stun_validate(0x0011, 8, 0x2112A442, 64) == 0, "stun_ind_ok");
+  check(stun_validate(0x4000, 0, 0x2112A442, 20) == -1, "stun_top_bit14_bad");
+  check(stun_validate(0x8000, 0, 0x2112A442, 20) == -1, "stun_top_bit15_bad");
+  check(stun_validate(-1, 0, 0x2112A442, 20) == -1, "stun_neg_type");
+  check(stun_validate(0x0001, 0, 0x2112A443, 20) == -2, "stun_bad_cookie");
+  check(stun_validate(0x0001, 0, 0, 20) == -2, "stun_zero_cookie");
+  check(stun_validate(0x0001, 3, 0x2112A442, 32) == -3, "stun_unaligned_len");
+  check(stun_validate(0x0001, 12, 0x2112A442, 31) == -3, "stun_short");
+  check(stun_validate(0x0001, -4, 0x2112A442, 32) == -3, "stun_neg_len");
+
+  /* 166. std/sip_req_line.gs */
+  check(sip_validate_req(1, 20, 16, 26) == 0, "sip_invite_ok");
+  check(sip_validate_req(6, 20, 1, 11) == 0, "sip_register_min_ok");
+  check(sip_validate_req(3, 20, 2048, 2058) == 0, "sip_options_max_ok");
+  check(sip_validate_req(0, 20, 16, 32) == -1, "sip_method_0_bad");
+  check(sip_validate_req(7, 20, 16, 32) == -1, "sip_method_7_bad");
+  check(sip_validate_req(1, 10, 16, 32) == -2, "sip_ver_10_bad");
+  check(sip_validate_req(1, 21, 16, 32) == -2, "sip_ver_21_bad");
+  check(sip_validate_req(1, 20, 0, 32) == -3, "sip_uri_0_bad");
+  check(sip_validate_req(1, 20, 2049, 2060) == -3, "sip_uri_2049_bad");
+  check(sip_validate_req(1, 20, 16, 25) == -4, "sip_short");
+  check(sip_validate_req(4, 20, 20, 40) == 0, "sip_bye_ok");
+
+  /* 167. std/rtsp_status.gs */
+  check(rtsp_status_validate(10, 200, 1) == 0, "rtsp_10_200_ok");
+  check(rtsp_status_validate(20, 100, 0) == 0, "rtsp_20_100_ok");
+  check(rtsp_status_validate(20, 404, 10) == 0, "rtsp_20_404_ok");
+  check(rtsp_status_validate(10, 599, 999) == 0, "rtsp_10_599_ok");
+  check(rtsp_status_validate(11, 200, 1) == -1, "rtsp_ver_11_bad");
+  check(rtsp_status_validate(0, 200, 1) == -1, "rtsp_ver_0_bad");
+  check(rtsp_status_validate(10, 99, 1) == -2, "rtsp_code_99_bad");
+  check(rtsp_status_validate(10, 600, 1) == -2, "rtsp_code_600_bad");
+  check(rtsp_status_validate(10, 200, -1) == -3, "rtsp_cseq_neg");
+  check(rtsp_status_validate(20, 302, 5) == 0, "rtsp_20_302_ok");
+  check(rtsp_status_validate(20, 503, 0) == 0, "rtsp_20_503_ok");
+
+  /* 168. std/smb2_hdr.gs */
+  check(smb2_validate(0xFE534D42ULL, 64, 0, 64) == 0, "smb2_negotiate_ok");
+  check(smb2_validate(0xFE534D42ULL, 64, 5, 128) == 0, "smb2_create_ok");
+  check(smb2_validate(0xFE534D42ULL, 64, 18, 64) == 0, "smb2_oplock_ok");
+  check(smb2_validate(0xFE534D42ULL, 64, 0, 63) == -4, "smb2_short");
+  check(smb2_validate(0xFF534D42ULL, 64, 0, 64) == -1, "smb2_smb1_magic_bad");
+  check(smb2_validate(0, 64, 0, 64) == -1, "smb2_zero_magic");
+  check(smb2_validate(0xFE534D42ULL, 63, 0, 64) == -2, "smb2_struct_63_bad");
+  check(smb2_validate(0xFE534D42ULL, 65, 0, 64) == -2, "smb2_struct_65_bad");
+  check(smb2_validate(0xFE534D42ULL, 64, -1, 64) == -3, "smb2_cmd_neg");
+  check(smb2_validate(0xFE534D42ULL, 64, 19, 64) == -3, "smb2_cmd_19_bad");
+  check(smb2_validate(0xFE534D42ULL, 64, 9, 256) == 0, "smb2_write_ok");
+
+  /* 169. std/nfs_rpc_hdr.gs */
+  check(nfs_rpc_validate(0, 2, 24) == 0, "nfs_call_min_ok");
+  check(nfs_rpc_validate(0, 2, 128) == 0, "nfs_call_large_ok");
+  check(nfs_rpc_validate(1, 0, 16) == 0, "nfs_reply_min_ok");
+  check(nfs_rpc_validate(1, 99, 32) == 0, "nfs_reply_ignores_ver");
+  check(nfs_rpc_validate(-1, 2, 24) == -1, "nfs_type_neg");
+  check(nfs_rpc_validate(2, 2, 24) == -1, "nfs_type_2_bad");
+  check(nfs_rpc_validate(0, 1, 24) == -2, "nfs_call_ver1_bad");
+  check(nfs_rpc_validate(0, 3, 24) == -2, "nfs_call_ver3_bad");
+  check(nfs_rpc_validate(0, 2, 23) == -3, "nfs_call_short");
+  check(nfs_rpc_validate(1, 0, 15) == -3, "nfs_reply_short");
+  check(nfs_rpc_validate(0, 2, 0) == -3, "nfs_call_zero_avail");
 
   /* Verify O_NOFOLLOW constant */
   check(GS_O_NOFOLLOW == 0400000, "o_nofollow_flag");
