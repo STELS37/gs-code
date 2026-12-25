@@ -140,7 +140,10 @@ int main(int argc, char **argv) {
         size_t nl = pos; while (nl < mlen && mbuf[nl] != '\n') nl++;
         if (nl - pos >= 67 && mbuf[pos + 64] == ' ' && mbuf[pos + 65] == ' ') {
             char exp[65], got[65], name[256], full[512];
-            for (int i = 0; i < 64; i++) exp[i] = mbuf[pos + i]; exp[64] = 0;
+            for (int i = 0; i < 64; i++) {
+                exp[i] = mbuf[pos + i];
+            }
+            exp[64] = 0;
             size_t ni = 0; for (size_t k = pos + 66; k < nl && ni < 255; k++) name[ni++] = mbuf[k]; name[ni] = 0;
             join_path(full, dir, name);
             if (hash_file_nofollow(full, got) == 0 && s_eq(exp, got)) ok++;
