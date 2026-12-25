@@ -1808,6 +1808,45 @@ static int run_loopback_selftest(const char *x25519_elf, const char *sys_bundle)
     check(gs_tls13_verify_cv(TLS_SIG_RSA_PSS_SHA256, KAT_RSA_SPKI, sizeof(KAT_RSA_SPKI), KAT_CV_TH, 32, tsig, sizeof(KAT_RSA_PSS_CV_SIG)) == 0, "kat_rsa_pss_cv_tamper_neg");
     check(gs_tls13_verify_cv(TLS_SIG_RSA_PSS_SHA256, KAT_RSA_WRONG_SPKI, sizeof(KAT_RSA_WRONG_SPKI), KAT_CV_TH, 32, KAT_RSA_PSS_CV_SIG, sizeof(KAT_RSA_PSS_CV_SIG)) == 0, "kat_rsa_pss_cv_wrong_key_neg");
     check(gs_tls13_verify_cv(TLS_SIG_ED25519, KAT_RSA_SPKI, sizeof(KAT_RSA_SPKI), KAT_CV_TH, 32, KAT_RSA_PSS_CV_SIG, sizeof(KAT_RSA_PSS_CV_SIG)) == 0, "kat_rsa_pss_alg_mismatch_neg");
+
+    /* 7e. ECDSA P-384 / secp384r1 (OpenSSL-signed certs + TLS 1.3 CV + fail-closed negatives) */
+    check(p384_on_curve(&P384_GX, &P384_GY) == 1, "p384_on_curve_gen_pass");
+    {
+      u384 bad_y = P384_GY;
+      bad_y.d[0] ^= 1ULL;
+      check(p384_on_curve(&P384_GX, &bad_y) == 0, "p384_off_curve_neg");
+    }
+    check(x509_parse_der(KAT_P384_CERT, sizeof(KAT_P384_CERT), NULL, &ki) && x509_verify_cert_sig(&ki, &ki), "kat_ecdsa_p384_x509_pass");
+    check(x509_parse_der(KAT_P384_SHA256_CERT, sizeof(KAT_P384_SHA256_CERT), NULL, &ki) && x509_verify_cert_sig(&ki, &ki), "kat_ecdsa_p384_x509_sha256_pass");
+    {
+      uint8_t bad_p384[sizeof(KAT_P384_CERT)];
+      gs_memcpy(bad_p384, KAT_P384_CERT, sizeof(KAT_P384_CERT));
+      bad_p384[sizeof(bad_p384) - 1] ^= 0x01;
+      check(x509_parse_der(bad_p384, sizeof(bad_p384), NULL, &ki) && x509_verify_cert_sig(&ki, &ki) == 0, "kat_ecdsa_p384_x509_tamper_sig_neg");
+      gs_memcpy(bad_p384, KAT_P384_CERT, sizeof(KAT_P384_CERT));
+      /* Tamper TBS byte inside CN ("p384.test.gs" -> "q384.test.gs") */
+      size_t tbs_hit = 0;
+      for (size_t idx = 0; idx + 4 < sizeof(bad_p384); idx++) {
+        if (bad_p384[idx] == 'p' && bad_p384[idx+1] == '3' && bad_p384[idx+2] == '8' && bad_p384[idx+3] == '4') {
+          bad_p384[idx] = 'q'; tbs_hit = 1; break;
+        }
+      }
+      check(tbs_hit == 1 && x509_parse_der(bad_p384, sizeof(bad_p384), NULL, &ki) && x509_verify_cert_sig(&ki, &ki) == 0, "kat_ecdsa_p384_x509_tamper_tbs_neg");
+    }
+    check(gs_tls13_verify_cv(TLS_SIG_ECDSA_P384_SHA384, KAT_P384_SPKI, sizeof(KAT_P384_SPKI), KAT_CV_TH, 32, KAT_P384_CV_SIG, sizeof(KAT_P384_CV_SIG)) == 1, "kat_ecdsa_p384_cv_pass");
+    check(gs_tls13_verify_cv(TLS_SIG_ECDSA_P384_SHA384, KAT_P384_SPKI, sizeof(KAT_P384_SPKI), KAT_CV_TH48, 48, KAT_P384_CV48_SIG, sizeof(KAT_P384_CV48_SIG)) == 1, "kat_ecdsa_p384_cv48_pass");
+    gs_memcpy(tsig, KAT_P384_CV_SIG, sizeof(KAT_P384_CV_SIG)); tsig[sizeof(KAT_P384_CV_SIG) - 1] ^= 0x01;
+    check(gs_tls13_verify_cv(TLS_SIG_ECDSA_P384_SHA384, KAT_P384_SPKI, sizeof(KAT_P384_SPKI), KAT_CV_TH, 32, tsig, sizeof(KAT_P384_CV_SIG)) == 0, "kat_ecdsa_p384_cv_tamper_neg");
+    check(gs_tls13_verify_cv(TLS_SIG_ECDSA_P384_SHA384, KAT_P384_WRONG_SPKI, sizeof(KAT_P384_WRONG_SPKI), KAT_CV_TH, 32, KAT_P384_CV_SIG, sizeof(KAT_P384_CV_SIG)) == 0, "kat_ecdsa_p384_cv_wrong_key_neg");
+    check(gs_tls13_verify_cv(TLS_SIG_ECDSA_P256_SHA256, KAT_P384_SPKI, sizeof(KAT_P384_SPKI), KAT_CV_TH, 32, KAT_P384_CV_SIG, sizeof(KAT_P384_CV_SIG)) == 0, "kat_ecdsa_p384_curve_mismatch_p256_scheme_neg");
+    check(gs_tls13_verify_cv(TLS_SIG_ECDSA_P384_SHA384, KAT_EC_SPKI, sizeof(KAT_EC_SPKI), KAT_CV_TH, 32, KAT_EC_CV_SIG, sizeof(KAT_EC_CV_SIG)) == 0, "kat_ecdsa_p256_curve_mismatch_p384_scheme_neg");
+    check(gs_tls13_verify_cv(TLS_SIG_RSA_PSS_SHA384, KAT_P384_SPKI, sizeof(KAT_P384_SPKI), KAT_CV_TH, 32, KAT_P384_CV_SIG, sizeof(KAT_P384_CV_SIG)) == 0, "kat_ecdsa_p384_alg_mismatch_rsa_neg");
+    {
+      const uint8_t *rb = NULL, *sb = NULL; size_t rl = 0, sl = 0;
+      gs_memcpy(tsig, KAT_P384_CV_SIG, sizeof(KAT_P384_CV_SIG));
+      tsig[sizeof(KAT_P384_CV_SIG)] = 0x00;
+      check(gs_parse_der_ecdsa_sig_max(tsig, sizeof(KAT_P384_CV_SIG) + 1, 48, &rb, &rl, &sb, &sl) == 0, "kat_ecdsa_p384_der_trailing_neg");
+    }
   }
 
   write_str(1, "GS_HTTPS_FETCH_SELFTEST=");

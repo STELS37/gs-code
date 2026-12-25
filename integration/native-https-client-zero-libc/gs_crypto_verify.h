@@ -674,6 +674,269 @@ static int p256_ecdsa_verify_hash(const uint8_t pub_xy[64], const uint8_t *hash,
   return u256_cmp(&x, &r) == 0;
 }
 
+/* ---------- ECDSA P-384 (secp384r1, FIPS 186-4) ---------- */
+typedef struct { uint64_t d[6]; } u384;
+
+static const u384 P384_P = {{
+  0x00000000ffffffffULL, 0xffffffff00000000ULL, 0xfffffffffffffffeULL,
+  0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL
+}};
+static const u384 P384_N = {{
+  0xecec196accc52973ULL, 0x581a0db248b0a77aULL, 0xc7634d81f4372ddfULL,
+  0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL
+}};
+static const u384 P384_B = {{
+  0x2a85c8edd3ec2aefULL, 0xc656398d8a2ed19dULL, 0x0314088f5013875aULL,
+  0x181d9c6efe814112ULL, 0x988e056be3f82d19ULL, 0xb3312fa7e23ee7e4ULL
+}};
+static const u384 P384_GX = {{
+  0x3a545e3872760ab7ULL, 0x5502f25dbf55296cULL, 0x59f741e082542a38ULL,
+  0x6e1d3b628ba79b98ULL, 0x8eb1c71ef320ad74ULL, 0xaa87ca22be8b0537ULL
+}};
+static const u384 P384_GY = {{
+  0x7a431d7c90ea0e5fULL, 0x0a60b1ce1d7e819dULL, 0xe9da3113b5f0b8c0ULL,
+  0xf8f41dbd289a147cULL, 0x5d9e98bf9292dc29ULL, 0x3617de4a96262c6fULL
+}};
+
+static void u384_from_be(u384 *r, const uint8_t b[48]) {
+  for (int i = 0; i < 6; i++) {
+    uint64_t w = 0;
+    for (int j = 0; j < 8; j++) w = (w << 8) | b[(5 - i) * 8 + j];
+    r->d[i] = w;
+  }
+}
+
+static int u384_is_zero(const u384 *a) {
+  return (a->d[0] | a->d[1] | a->d[2] | a->d[3] | a->d[4] | a->d[5]) == 0;
+}
+
+static int u384_cmp(const u384 *a, const u384 *b) {
+  for (int i = 5; i >= 0; i--) {
+    if (a->d[i] < b->d[i]) return -1;
+    if (a->d[i] > b->d[i]) return 1;
+  }
+  return 0;
+}
+
+static uint64_t u384_add_raw(u384 *r, const u384 *a, const u384 *b) {
+  __uint128_t c = 0;
+  for (int i = 0; i < 6; i++) {
+    __uint128_t s = (__uint128_t)a->d[i] + b->d[i] + c;
+    r->d[i] = (uint64_t)s;
+    c = s >> 64;
+  }
+  return (uint64_t)c;
+}
+
+static uint64_t u384_sub_raw(u384 *r, const u384 *a, const u384 *b) {
+  __uint128_t br = 0;
+  for (int i = 0; i < 6; i++) {
+    __uint128_t d = (__uint128_t)a->d[i] - b->d[i] - br;
+    r->d[i] = (uint64_t)d;
+    br = (d >> 64) & 1;
+  }
+  return (uint64_t)br;
+}
+
+static void u384_mod_add(u384 *r, const u384 *a, const u384 *b, const u384 *m) {
+  u384 t;
+  uint64_t c = u384_add_raw(&t, a, b);
+  if (c || u384_cmp(&t, m) >= 0) u384_sub_raw(&t, &t, m);
+  *r = t;
+}
+
+static void u384_mod_sub(u384 *r, const u384 *a, const u384 *b, const u384 *m) {
+  u384 t;
+  if (u384_sub_raw(&t, a, b)) u384_add_raw(&t, &t, m);
+  *r = t;
+}
+
+static void u384_mod_mul(u384 *r, const u384 *a, const u384 *b, const u384 *m) {
+  uint64_t p[12] = {0};
+  for (int i = 0; i < 6; i++) {
+    __uint128_t c = 0;
+    for (int j = 0; j < 6; j++) {
+      __uint128_t t = (__uint128_t)a->d[i] * b->d[j] + p[i+j] + c;
+      p[i+j] = (uint64_t)t;
+      c = t >> 64;
+    }
+    p[i+6] = (uint64_t)c;
+  }
+  u384 acc = {{0,0,0,0,0,0}};
+  for (int bit = 767; bit >= 0; bit--) {
+    uint64_t c = u384_add_raw(&acc, &acc, &acc);
+    uint64_t bval = (p[bit/64] >> (bit & 63)) & 1;
+    if (bval) c += u384_add_raw(&acc, &acc, &(u384){{1,0,0,0,0,0}});
+    if (c || u384_cmp(&acc, m) >= 0) u384_sub_raw(&acc, &acc, m);
+  }
+  *r = acc;
+}
+
+static void u384_mod_sq(u384 *r, const u384 *a, const u384 *m) { u384_mod_mul(r, a, a, m); }
+
+static void u384_mod_pow(u384 *r, const u384 *a, const u384 *e, const u384 *m) {
+  u384 res = {{1,0,0,0,0,0}}, base = *a;
+  for (int bit = 0; bit < 384; bit++) {
+    if ((e->d[bit/64] >> (bit & 63)) & 1) u384_mod_mul(&res, &res, &base, m);
+    u384_mod_sq(&base, &base, m);
+  }
+  *r = res;
+}
+
+static void u384_mod_inv(u384 *r, const u384 *a, const u384 *m) {
+  u384 e = *m;
+  u384_sub_raw(&e, &e, &(u384){{2,0,0,0,0,0}});
+  u384_mod_pow(r, a, &e, m);
+}
+
+typedef struct { u384 x, y, z; } p384_jac;
+
+static int p384_on_curve(const u384 *x, const u384 *y) {
+  if (u384_cmp(x, &P384_P) >= 0 || u384_cmp(y, &P384_P) >= 0) return 0;
+  u384 lhs, rhs, t;
+  u384_mod_sq(&lhs, y, &P384_P);
+  u384_mod_sq(&rhs, x, &P384_P);
+  u384_mod_mul(&rhs, &rhs, x, &P384_P);
+  u384_mod_add(&t, x, x, &P384_P);
+  u384_mod_add(&t, &t, x, &P384_P);
+  u384_mod_sub(&rhs, &rhs, &t, &P384_P);
+  u384_mod_add(&rhs, &rhs, &P384_B, &P384_P);
+  return u384_cmp(&lhs, &rhs) == 0;
+}
+
+static void p384_jac_double(p384_jac *r, const p384_jac *p) {
+  if (u384_is_zero(&p->z) || u384_is_zero(&p->y)) {
+    gs_memset(r, 0, sizeof(*r)); return;
+  }
+  u384 delta, gamma, beta, alpha, t1, t2, x3, y3, z3;
+  u384_mod_sq(&delta, &p->z, &P384_P);
+  u384_mod_sq(&gamma, &p->y, &P384_P);
+  u384_mod_mul(&beta, &p->x, &gamma, &P384_P);
+  u384_mod_sub(&t1, &p->x, &delta, &P384_P);
+  u384_mod_add(&t2, &p->x, &delta, &P384_P);
+  u384_mod_mul(&alpha, &t1, &t2, &P384_P);
+  u384_mod_add(&t1, &alpha, &alpha, &P384_P);
+  u384_mod_add(&alpha, &t1, &alpha, &P384_P); /* 3*(x-z^2)*(x+z^2) */
+
+  u384_mod_sq(&x3, &alpha, &P384_P);
+  u384_mod_add(&t1, &beta, &beta, &P384_P);
+  u384_mod_add(&t1, &t1, &t1, &P384_P); /* 4*beta */
+  u384_mod_add(&t2, &t1, &t1, &P384_P); /* 8*beta */
+  u384_mod_sub(&x3, &x3, &t2, &P384_P);
+
+  u384_mod_add(&z3, &p->y, &p->z, &P384_P);
+  u384_mod_sq(&z3, &z3, &P384_P);
+  u384_mod_sub(&z3, &z3, &gamma, &P384_P);
+  u384_mod_sub(&z3, &z3, &delta, &P384_P);
+
+  u384_mod_sub(&y3, &t1, &x3, &P384_P);
+  u384_mod_mul(&y3, &alpha, &y3, &P384_P);
+  u384_mod_sq(&t2, &gamma, &P384_P);
+  u384_mod_add(&t2, &t2, &t2, &P384_P);
+  u384_mod_add(&t2, &t2, &t2, &P384_P);
+  u384_mod_add(&t2, &t2, &t2, &P384_P); /* 8*gamma^2 */
+  u384_mod_sub(&y3, &y3, &t2, &P384_P);
+
+  r->x = x3; r->y = y3; r->z = z3;
+}
+
+static void p384_jac_add(p384_jac *r, const p384_jac *p, const p384_jac *q) {
+  if (u384_is_zero(&p->z)) { *r = *q; return; }
+  if (u384_is_zero(&q->z)) { *r = *p; return; }
+  u384 z1z1, z2z2, u1, u2, s1, s2, h, i, j, rr, v, t;
+  u384_mod_sq(&z1z1, &p->z, &P384_P);
+  u384_mod_sq(&z2z2, &q->z, &P384_P);
+  u384_mod_mul(&u1, &p->x, &z2z2, &P384_P);
+  u384_mod_mul(&u2, &q->x, &z1z1, &P384_P);
+  u384_mod_mul(&t, &q->z, &z2z2, &P384_P);
+  u384_mod_mul(&s1, &p->y, &t, &P384_P);
+  u384_mod_mul(&t, &p->z, &z1z1, &P384_P);
+  u384_mod_mul(&s2, &q->y, &t, &P384_P);
+  if (u384_cmp(&u1, &u2) == 0) {
+    if (u384_cmp(&s1, &s2) == 0) { p384_jac_double(r, p); return; }
+    gs_memset(r, 0, sizeof(*r)); return;
+  }
+  u384_mod_sub(&h, &u2, &u1, &P384_P);
+  u384_mod_add(&i, &h, &h, &P384_P);
+  u384_mod_sq(&i, &i, &P384_P);
+  u384_mod_mul(&j, &h, &i, &P384_P);
+  u384_mod_sub(&rr, &s2, &s1, &P384_P);
+  u384_mod_add(&rr, &rr, &rr, &P384_P);
+  u384_mod_mul(&v, &u1, &i, &P384_P);
+
+  u384_mod_sq(&r->x, &rr, &P384_P);
+  u384_mod_sub(&r->x, &r->x, &j, &P384_P);
+  u384_mod_add(&t, &v, &v, &P384_P);
+  u384_mod_sub(&r->x, &r->x, &t, &P384_P);
+
+  u384_mod_sub(&t, &v, &r->x, &P384_P);
+  u384_mod_mul(&r->y, &rr, &t, &P384_P);
+  u384_mod_mul(&t, &s1, &j, &P384_P);
+  u384_mod_add(&t, &t, &t, &P384_P);
+  u384_mod_sub(&r->y, &r->y, &t, &P384_P);
+
+  u384_mod_add(&r->z, &p->z, &q->z, &P384_P);
+  u384_mod_sq(&r->z, &r->z, &P384_P);
+  u384_mod_sub(&r->z, &r->z, &z1z1, &P384_P);
+  u384_mod_sub(&r->z, &r->z, &z2z2, &P384_P);
+  u384_mod_mul(&r->z, &r->z, &h, &P384_P);
+}
+
+static void p384_jac_mul(p384_jac *r, const p384_jac *p, const u384 *k) {
+  p384_jac res; gs_memset(&res, 0, sizeof(res));
+  for (int bit = 383; bit >= 0; bit--) {
+    p384_jac_double(&res, &res);
+    if ((k->d[bit/64] >> (bit & 63)) & 1) p384_jac_add(&res, &res, p);
+  }
+  *r = res;
+}
+
+static int p384_ecdsa_verify_hash(const uint8_t pub_xy[96], const uint8_t *hash, size_t hlen,
+                                  const uint8_t *r_be, size_t rlen,
+                                  const uint8_t *s_be, size_t slen) {
+  if (rlen == 0 || rlen > 48 || slen == 0 || slen > 48 || hlen < 32) return 0;
+  uint8_t rb[48], sb[48], zb[48];
+  gs_memset(rb, 0, 48); gs_memset(sb, 0, 48); gs_memset(zb, 0, 48);
+  gs_memcpy(rb + (48 - rlen), r_be, rlen);
+  gs_memcpy(sb + (48 - slen), s_be, slen);
+  /* Per FIPS 186-4: leftmost 384 bits if hlen >= 48; else left-pad hash with zeros */
+  if (hlen >= 48) {
+    gs_memcpy(zb, hash, 48);
+  } else {
+    gs_memcpy(zb + (48 - hlen), hash, hlen);
+  }
+  u384 r, s, z, qx, qy;
+  u384_from_be(&r, rb);
+  u384_from_be(&s, sb);
+  u384_from_be(&z, zb);
+  if (u384_cmp(&z, &P384_N) >= 0) u384_sub_raw(&z, &z, &P384_N);
+  if (u384_is_zero(&r) || u384_cmp(&r, &P384_N) >= 0) return 0;
+  if (u384_is_zero(&s) || u384_cmp(&s, &P384_N) >= 0) return 0;
+  u384_from_be(&qx, pub_xy);
+  u384_from_be(&qy, pub_xy + 48);
+  if (!p384_on_curve(&qx, &qy)) return 0;
+
+  u384 w, u1, u2;
+  u384_mod_inv(&w, &s, &P384_N);
+  u384_mod_mul(&u1, &z, &w, &P384_N);
+  u384_mod_mul(&u2, &r, &w, &P384_N);
+
+  p384_jac g = { P384_GX, P384_GY, {{1,0,0,0,0,0}} };
+  p384_jac q = { qx, qy, {{1,0,0,0,0,0}} };
+  p384_jac p1, p2, pt;
+  p384_jac_mul(&p1, &g, &u1);
+  p384_jac_mul(&p2, &q, &u2);
+  p384_jac_add(&pt, &p1, &p2);
+  if (u384_is_zero(&pt.z)) return 0;
+
+  u384 zi, zi2, x;
+  u384_mod_inv(&zi, &pt.z, &P384_P);
+  u384_mod_sq(&zi2, &zi, &P384_P);
+  u384_mod_mul(&x, &pt.x, &zi2, &P384_P);
+  if (u384_cmp(&x, &P384_N) >= 0) u384_sub_raw(&x, &x, &P384_N);
+  return u384_cmp(&x, &r) == 0;
+}
+
 /* ---------- RSA BigUint (up to 4096-bit) + PSS & PKCS#1 v1.5 ---------- */
 #define RSA_MAX_BYTES 512
 #define RSA_MAX_WORDS 64
@@ -932,6 +1195,7 @@ static int rsa_pkcs1_v15_verify_hash(const uint8_t *n_be, size_t nlen,
 #define GS_PUB_ED25519    1
 #define GS_PUB_ECDSA_P256 2
 #define GS_PUB_RSA        3
+#define GS_PUB_ECDSA_P384 4
 
 #define GS_SIG_UNKNOWN          0
 #define GS_SIG_ED25519          1
@@ -943,9 +1207,12 @@ static int rsa_pkcs1_v15_verify_hash(const uint8_t *n_be, size_t nlen,
 #define GS_SIG_RSA_PKCS1_256    7
 #define GS_SIG_RSA_PKCS1_384    8
 #define GS_SIG_RSA_PKCS1_512    9
+#define GS_SIG_ECDSA_P384_384  10
+#define GS_SIG_TLS_ECDSA_P256  11
 
 /* TLS 1.3 SignatureScheme (RFC 8446 4.2.3) */
 #define TLS_SIG_ECDSA_P256_SHA256 0x0403u
+#define TLS_SIG_ECDSA_P384_SHA384 0x0503u
 #define TLS_SIG_RSA_PSS_SHA256    0x0804u
 #define TLS_SIG_RSA_PSS_SHA384    0x0805u
 #define TLS_SIG_RSA_PSS_SHA512    0x0806u
@@ -1028,6 +1295,7 @@ static int gs_parse_spki(const uint8_t *spki_der, size_t spki_len,
   static const uint8_t O_RSA[]     = {0x2a,0x86,0x48,0x86,0xf7,0x0d,0x01,0x01,0x01};
   static const uint8_t O_EC[]      = {0x2a,0x86,0x48,0xce,0x3d,0x02,0x01};
   static const uint8_t O_P256[]    = {0x2a,0x86,0x48,0xce,0x3d,0x03,0x01,0x07};
+  static const uint8_t O_P384[]    = {0x2b,0x81,0x04,0x00,0x22};
 
   const uint8_t *key_bytes = bs.val + 1;
   size_t key_len = bs.vlen - 1;
@@ -1042,11 +1310,19 @@ static int gs_parse_spki(const uint8_t *spki_der, size_t spki_len,
     struct der_tlv curve;
     if (!der_read_tlv(alg_seq.val + oid.total_len, alg_seq.vlen - oid.total_len, &curve) ||
         curve.tag != 0x06) return 0;
-    if (!gs_oid_eq(curve.val, curve.vlen, O_P256, sizeof(O_P256))) return 0;
-    if (key_len != 65 || key_bytes[0] != 0x04) return 0;
-    *out_alg = GS_PUB_ECDSA_P256;
-    *out_k1 = key_bytes + 1; *out_k1_len = 64;
-    return 1;
+    if (gs_oid_eq(curve.val, curve.vlen, O_P256, sizeof(O_P256))) {
+      if (key_len != 65 || key_bytes[0] != 0x04) return 0;
+      *out_alg = GS_PUB_ECDSA_P256;
+      *out_k1 = key_bytes + 1; *out_k1_len = 64;
+      return 1;
+    }
+    if (gs_oid_eq(curve.val, curve.vlen, O_P384, sizeof(O_P384))) {
+      if (key_len != 97 || key_bytes[0] != 0x04) return 0;
+      *out_alg = GS_PUB_ECDSA_P384;
+      *out_k1 = key_bytes + 1; *out_k1_len = 96;
+      return 1;
+    }
+    return 0;
   }
   if (gs_oid_eq(oid.val, oid.vlen, O_RSA, sizeof(O_RSA))) {
     struct der_tlv rseq, n_tlv, e_tlv;
@@ -1066,9 +1342,9 @@ static int gs_parse_spki(const uint8_t *spki_der, size_t spki_len,
   return 0;
 }
 
-static int gs_parse_der_ecdsa_sig(const uint8_t *sig, size_t slen,
-                                  const uint8_t **r_out, size_t *rlen_out,
-                                  const uint8_t **s_out, size_t *slen_out) {
+static int gs_parse_der_ecdsa_sig_max(const uint8_t *sig, size_t slen, size_t max_int_len,
+                                      const uint8_t **r_out, size_t *rlen_out,
+                                      const uint8_t **s_out, size_t *slen_out) {
   struct der_tlv seq, r, s;
   if (!der_read_tlv(sig, slen, &seq) || seq.tag != 0x30 || seq.total_len != slen) return 0;
   if (!der_read_tlv(seq.val, seq.vlen, &r) || r.tag != 0x02 || r.vlen == 0) return 0;
@@ -1080,10 +1356,16 @@ static int gs_parse_der_ecdsa_sig(const uint8_t *sig, size_t slen,
   const uint8_t *sb = s.val; size_t sl = s.vlen;
   if (rl > 1 && rb[0] == 0) { rb++; rl--; }
   if (sl > 1 && sb[0] == 0) { sb++; sl--; }
-  if (rl == 0 || rl > 32 || sl == 0 || sl > 32) return 0;
+  if (rl == 0 || rl > max_int_len || sl == 0 || sl > max_int_len) return 0;
   *r_out = rb; *rlen_out = rl;
   *s_out = sb; *slen_out = sl;
   return 1;
+}
+
+static int gs_parse_der_ecdsa_sig(const uint8_t *sig, size_t slen,
+                                  const uint8_t **r_out, size_t *rlen_out,
+                                  const uint8_t **s_out, size_t *slen_out) {
+  return gs_parse_der_ecdsa_sig_max(sig, slen, 32, r_out, rlen_out, s_out, slen_out);
 }
 
 /* Unified cryptographic verification of raw signature over message bytes.
@@ -1101,14 +1383,36 @@ static int gs_verify_sig_with_spki(int sig_alg,
     if (pub_alg != GS_PUB_ED25519 || slen != 64) return 0;
     return ed25519_verify(k1, sig, msg, mlen);
   }
-  if (sig_alg == GS_SIG_ECDSA_P256_256 || sig_alg == GS_SIG_ECDSA_P256_384) {
+  if (sig_alg == GS_SIG_TLS_ECDSA_P256) {
     if (pub_alg != GS_PUB_ECDSA_P256) return 0;
+    uint8_t digest[64];
+    if (!gs_hash_once(GS_HASH_SHA256, msg, mlen, digest)) return 0;
+    const uint8_t *rb = NULL, *sb = NULL; size_t rl = 0, sl = 0;
+    if (!gs_parse_der_ecdsa_sig_max(sig, slen, 32, &rb, &rl, &sb, &sl)) return 0;
+    return p256_ecdsa_verify_hash(k1, digest, gs_hash_len(GS_HASH_SHA256), rb, rl, sb, sl);
+  }
+  if (sig_alg == GS_SIG_ECDSA_P384_384) {
+    if (pub_alg != GS_PUB_ECDSA_P384) return 0;
+    uint8_t digest[64];
+    if (!gs_hash_once(GS_HASH_SHA384, msg, mlen, digest)) return 0;
+    const uint8_t *rb = NULL, *sb = NULL; size_t rl = 0, sl = 0;
+    if (!gs_parse_der_ecdsa_sig_max(sig, slen, 48, &rb, &rl, &sb, &sl)) return 0;
+    return p384_ecdsa_verify_hash(k1, digest, gs_hash_len(GS_HASH_SHA384), rb, rl, sb, sl);
+  }
+  if (sig_alg == GS_SIG_ECDSA_P256_256 || sig_alg == GS_SIG_ECDSA_P256_384) {
     int halg = (sig_alg == GS_SIG_ECDSA_P256_256) ? GS_HASH_SHA256 : GS_HASH_SHA384;
     uint8_t digest[64];
     if (!gs_hash_once(halg, msg, mlen, digest)) return 0;
     const uint8_t *rb = NULL, *sb = NULL; size_t rl = 0, sl = 0;
-    if (!gs_parse_der_ecdsa_sig(sig, slen, &rb, &rl, &sb, &sl)) return 0;
-    return p256_ecdsa_verify_hash(k1, digest, gs_hash_len(halg), rb, rl, sb, sl);
+    if (pub_alg == GS_PUB_ECDSA_P256) {
+      if (!gs_parse_der_ecdsa_sig_max(sig, slen, 32, &rb, &rl, &sb, &sl)) return 0;
+      return p256_ecdsa_verify_hash(k1, digest, gs_hash_len(halg), rb, rl, sb, sl);
+    }
+    if (pub_alg == GS_PUB_ECDSA_P384) {
+      if (!gs_parse_der_ecdsa_sig_max(sig, slen, 48, &rb, &rl, &sb, &sl)) return 0;
+      return p384_ecdsa_verify_hash(k1, digest, gs_hash_len(halg), rb, rl, sb, sl);
+    }
+    return 0;
   }
   if (sig_alg == GS_SIG_RSA_PSS_256 || sig_alg == GS_SIG_RSA_PSS_384 || sig_alg == GS_SIG_RSA_PSS_512) {
     if (pub_alg != GS_PUB_RSA) return 0;
@@ -1132,7 +1436,8 @@ static int gs_verify_sig_with_spki(int sig_alg,
 /* RFC 8446 4.4.3 TLS 1.3 CertificateVerify verification */
 static int gs_tls13_sig_scheme_to_alg(uint16_t scheme) {
   if (scheme == TLS_SIG_ED25519)           return GS_SIG_ED25519;
-  if (scheme == TLS_SIG_ECDSA_P256_SHA256) return GS_SIG_ECDSA_P256_256;
+  if (scheme == TLS_SIG_ECDSA_P256_SHA256) return GS_SIG_TLS_ECDSA_P256;
+  if (scheme == TLS_SIG_ECDSA_P384_SHA384) return GS_SIG_ECDSA_P384_384;
   if (scheme == TLS_SIG_RSA_PSS_SHA256)    return GS_SIG_RSA_PSS_256;
   if (scheme == TLS_SIG_RSA_PSS_SHA384)    return GS_SIG_RSA_PSS_384;
   if (scheme == TLS_SIG_RSA_PSS_SHA512)    return GS_SIG_RSA_PSS_512;
