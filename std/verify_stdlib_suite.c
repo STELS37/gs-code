@@ -2376,6 +2376,142 @@ static int bencode_validate_exact(const char *s, size_t len) {
   return pos == len ? 0 : 3;
 }
 
+/* 38. std/chacha20_poly1305 (RFC 8439 Sec 2.8 AEAD reusing cc20 + poly1305) */
+static void aead_build_mac_data(const uint8_t *aad, size_t aad_len,
+                                const uint8_t *ct, size_t ct_len,
+                                uint8_t *out, size_t *out_len) {
+  size_t p = 0;
+  for (size_t i = 0; i < aad_len; i++) out[p++] = aad[i];
+  while (p % 16 != 0) out[p++] = 0;
+  for (size_t i = 0; i < ct_len; i++) out[p++] = ct[i];
+  while (p % 16 != 0) out[p++] = 0;
+  for (int i = 0; i < 8; i++) out[p++] = (uint8_t)(((uint64_t)aad_len >> (i * 8)) & 0xffULL);
+  for (int i = 0; i < 8; i++) out[p++] = (uint8_t)(((uint64_t)ct_len >> (i * 8)) & 0xffULL);
+  *out_len = p;
+}
+static int aead_chacha20_poly1305_seal(const uint8_t *key, size_t klen,
+                                       const uint8_t *nonce, size_t nlen,
+                                       const uint8_t *aad, size_t aad_len,
+                                       const uint8_t *pt, size_t pt_len,
+                                       uint8_t *ct, uint8_t tag[16]) {
+  if (klen != 32 || nlen != 12 || aad_len > 128 || pt_len > 256) return 0;
+  uint8_t otk[64];
+  cc20_block(key, 0U, nonce, otk);
+  cc20_xor(key, 32, 1U, nonce, 12, pt, pt_len, ct);
+  uint8_t mac_buf[512]; size_t mac_len = 0;
+  aead_build_mac_data(aad, aad_len, ct, pt_len, mac_buf, &mac_len);
+  return poly1305_mac(otk, 32, mac_buf, mac_len, tag);
+}
+static int aead_chacha20_poly1305_open(const uint8_t *key, size_t klen,
+                                       const uint8_t *nonce, size_t nlen,
+                                       const uint8_t *aad, size_t aad_len,
+                                       const uint8_t *ct, size_t ct_len,
+                                       const uint8_t tag[16], uint8_t *pt) {
+  if (klen != 32 || nlen != 12 || aad_len > 128 || ct_len > 256) return 0;
+  uint8_t otk[64], exp_tag[16];
+  cc20_block(key, 0U, nonce, otk);
+  uint8_t mac_buf[512]; size_t mac_len = 0;
+  aead_build_mac_data(aad, aad_len, ct, ct_len, mac_buf, &mac_len);
+  if (!poly1305_mac(otk, 32, mac_buf, mac_len, exp_tag)) return 0;
+  uint8_t diff = 0;
+  for (int i = 0; i < 16; i++) diff |= (uint8_t)(tag[i] ^ exp_tag[i]);
+  if (diff != 0) return 0;
+  return cc20_xor(key, 32, 1U, nonce, 12, ct, ct_len, pt);
+}
+
+/* 39. std/crc64 (CRC-64/ECMA-182 XZ, reflected poly 0xC96C5795D7870F42) */
+static uint64_t crc64_xz_compute(const uint8_t *data, size_t len) {
+  uint64_t crc = ~0ULL;
+  for (size_t i = 0; i < len; i++) {
+    crc ^= (uint64_t)data[i];
+    for (int b = 0; b < 8; b++) {
+      if (crc & 1ULL) crc = (crc >> 1) ^ 0xC96C5795D7870F42ULL;
+      else crc >>= 1;
+    }
+  }
+  return ~crc;
+}
+
+/* 40. std/lz4 (bounded zero-heap LZ4 block decoder) */
+static int lz4_block_decompress(const uint8_t *src, size_t slen,
+                                uint8_t *dst, size_t dcap, size_t *out_len) {
+  size_t sp = 0, dp = 0;
+  while (sp < slen) {
+    uint8_t tok = src[sp++];
+    size_t lit_len = (size_t)(tok >> 4);
+    if (lit_len == 15) {
+      uint8_t x;
+      do { if (sp >= slen) return 1; x = src[sp++]; lit_len += x; } while (x == 255);
+    }
+    if (sp + lit_len > slen || dp + lit_len > dcap) return 2;
+    for (size_t i = 0; i < lit_len; i++) dst[dp++] = src[sp++];
+    if (sp == slen) break; /* last sequence ends with literals */
+    if (sp + 2 > slen) return 1;
+    size_t offset = (size_t)src[sp] | ((size_t)src[sp + 1] << 8);
+    sp += 2;
+    if (offset == 0 || offset > dp) return 3; /* invalid/OOB back-ref */
+    size_t mlen = (size_t)(tok & 0x0f) + 4;
+    if ((tok & 0x0f) == 15) {
+      uint8_t x;
+      do { if (sp >= slen) return 1; x = src[sp++]; mlen += x; } while (x == 255);
+    }
+    if (dp + mlen > dcap) return 2;
+    for (size_t i = 0; i < mlen; i++) {
+      uint8_t byte = dst[dp - offset];
+      dst[dp++] = byte;
+    }
+  }
+  if (out_len) *out_len = dp;
+  return 0;
+}
+
+/* 41. std/pem (RFC 7468 strict PEM armor header/footer validator) */
+static int pem_b64_char_ok(unsigned char c) {
+  return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
+         (c >= '0' && c <= '9') || c == '+' || c == '/' || c == '=' ||
+         c == '\r' || c == '\n';
+}
+static int pem_validate_strict(const char *buf, size_t len, size_t *out_body_chars) {
+  const char *bpref = "-----BEGIN ";
+  const char *epref = "-----END ";
+  const char *suf = "-----";
+  if (len < 30) return 1;
+  for (size_t i = 0; i < len; i++) if (buf[i] == 0) return 2; /* NUL reject */
+  for (size_t i = 0; i < 11; i++) if (buf[i] != bpref[i]) return 3;
+  size_t p = 11;
+  size_t lbl_start = p;
+  while (p < len && buf[p] != '-') p++;
+  size_t lbl_len = p - lbl_start;
+  if (lbl_len == 0 || lbl_len > 64) return 3;
+  if (p + 5 > len) return 3;
+  for (size_t i = 0; i < 5; i++) if (buf[p + i] != suf[i]) return 3;
+  p += 5;
+  if (p >= len || (buf[p] != '\n' && buf[p] != '\r')) return 3;
+  while (p < len && (buf[p] == '\n' || buf[p] == '\r')) p++;
+  /* find footer */
+  size_t body_start = p, body_end = 0;
+  int found_end = 0;
+  for (size_t i = p; i + 9 + lbl_len + 5 <= len; i++) {
+    int ok = 1;
+    for (size_t j = 0; j < 9; j++) if (buf[i + j] != epref[j]) { ok = 0; break; }
+    if (!ok) continue;
+    for (size_t j = 0; j < lbl_len; j++) if (buf[i + 9 + j] != buf[lbl_start + j]) { ok = 0; break; }
+    if (!ok) continue;
+    for (size_t j = 0; j < 5; j++) if (buf[i + 9 + lbl_len + j] != suf[j]) { ok = 0; break; }
+    if (ok) { body_end = i; found_end = 1; break; }
+  }
+  if (!found_end) return 4; /* missing or mismatched footer */
+  size_t b64_n = 0;
+  for (size_t i = body_start; i < body_end; i++) {
+    unsigned char c = (unsigned char)buf[i];
+    if (!pem_b64_char_ok(c)) return 5;
+    if (c != '\r' && c != '\n') b64_n++;
+  }
+  if (b64_n == 0 || (b64_n % 4) != 0) return 6;
+  if (out_body_chars) *out_body_chars = b64_n;
+  return 0;
+}
+
 static void run_selftest(void) {
   /* 1. std/fmt checks */
   check(std_fmt_hex_nibble(0) == '0', "fmt_hex_nibble_0");
@@ -2972,6 +3108,58 @@ static void run_selftest(void) {
   check(bencode_validate_exact("d1:ai1e1:ai2ee", 14) == 5, "bencode_reject_dup_key");
   check(bencode_validate_exact("i42e1:x", 7) == 3, "bencode_reject_trailing");
   check(bencode_validate_exact("4:ab", 4) == 1, "bencode_reject_truncated");
+
+  /* 38. std/chacha20_poly1305 (RFC 8439 Section 2.8.2 AEAD KAT) */
+  uint8_t ae_key[32];
+  for (int k = 0; k < 32; k++) ae_key[k] = (uint8_t)(0x80 + k);
+  const uint8_t ae_nonce[12] = {0x07,0x00,0x00,0x00, 0x40,0x41,0x42,0x43, 0x44,0x45,0x46,0x47};
+  const uint8_t ae_aad[12] = {0x50,0x51,0x52,0x53, 0xc0,0xc1,0xc2,0xc3, 0xc4,0xc5,0xc6,0xc7};
+  const char *ae_pt = "Ladies and Gentlemen of the class of '99: If I could offer you only one tip for the future, sunscreen would be it.";
+  uint8_t ae_ct[114], ae_dec[114], ae_tag[16];
+  const uint8_t ae_exp_tag[16] = {
+    0x1a,0xe1,0x0b,0x59,0x4f,0x09,0xe2,0x6a,0x7e,0x90,0x2e,0xcb,0xd0,0x60,0x06,0x91
+  };
+  check(aead_chacha20_poly1305_seal(ae_key, 32, ae_nonce, 12, ae_aad, 12, (const uint8_t *)ae_pt, 114, ae_ct, ae_tag) == 1, "aead_seal_ok");
+  check(gs_memcmp(ae_tag, ae_exp_tag, 16) == 0, "aead_rfc8439_282_tag_kat");
+  check(aead_chacha20_poly1305_open(ae_key, 32, ae_nonce, 12, ae_aad, 12, ae_ct, 114, ae_tag, ae_dec) == 1 &&
+        gs_memcmp(ae_dec, ae_pt, 114) == 0, "aead_open_roundtrip");
+  uint8_t ae_bad_tag[16]; gs_memcpy(ae_bad_tag, ae_tag, 16); ae_bad_tag[0] ^= 1;
+  check(aead_chacha20_poly1305_open(ae_key, 32, ae_nonce, 12, ae_aad, 12, ae_ct, 114, ae_bad_tag, ae_dec) == 0, "aead_reject_bad_tag");
+  check(aead_chacha20_poly1305_seal(ae_key, 16, ae_nonce, 12, ae_aad, 12, (const uint8_t *)ae_pt, 114, ae_ct, ae_tag) == 0, "aead_reject_bad_key_len");
+  check(aead_chacha20_poly1305_open(ae_key, 32, ae_nonce, 8, ae_aad, 12, ae_ct, 114, ae_tag, ae_dec) == 0, "aead_reject_bad_nonce_len");
+
+  /* 39. std/crc64 (CRC-64/ECMA-182 XZ KAT) */
+  check(crc64_xz_compute((const uint8_t *)"123456789", 9) == 0x995DC9BBDF1939FAULL, "crc64_xz_kat_123456789");
+  check(crc64_xz_compute((const uint8_t *)"", 0) == 0ULL, "crc64_xz_empty_zero");
+  check(crc64_xz_compute((const uint8_t *)"123456780", 9) != 0x995DC9BBDF1939FAULL, "crc64_xz_bitflip_diff");
+
+  /* 40. std/lz4 (bounded zero-heap LZ4 block decoder) */
+  const uint8_t lz4_lit[] = {0x50, 'h', 'e', 'l', 'l', 'o'}; /* 5 literals, no match */
+  uint8_t lz4_out[64]; size_t lz4_n = 0;
+  check(lz4_block_decompress(lz4_lit, sizeof(lz4_lit), lz4_out, sizeof(lz4_out), &lz4_n) == 0 &&
+        lz4_n == 5 && gs_memcmp(lz4_out, "hello", 5) == 0, "lz4_literals_only");
+  const uint8_t lz4_rep[] = {0x14, 'A', 0x01, 0x00, 0x10, 'B'}; /* 'A' + match(off=1,len=8) + 'B' = "AAAAAAAAAB" */
+  check(lz4_block_decompress(lz4_rep, sizeof(lz4_rep), lz4_out, sizeof(lz4_out), &lz4_n) == 0 &&
+        lz4_n == 10 && gs_memcmp(lz4_out, "AAAAAAAAAB", 10) == 0, "lz4_rle_overlap_match");
+  const uint8_t lz4_zero_off[] = {0x10, 'A', 0x00, 0x00};
+  check(lz4_block_decompress(lz4_zero_off, sizeof(lz4_zero_off), lz4_out, sizeof(lz4_out), &lz4_n) == 3, "lz4_reject_zero_offset");
+  const uint8_t lz4_oob_off[] = {0x10, 'A', 0x05, 0x00};
+  check(lz4_block_decompress(lz4_oob_off, sizeof(lz4_oob_off), lz4_out, sizeof(lz4_out), &lz4_n) == 3, "lz4_reject_oob_offset");
+  const uint8_t lz4_trunc[] = {0x50, 'h', 'i'};
+  check(lz4_block_decompress(lz4_trunc, sizeof(lz4_trunc), lz4_out, sizeof(lz4_out), &lz4_n) == 2, "lz4_reject_truncated");
+
+  /* 41. std/pem (RFC 7468 strict PEM armor validator) */
+  const char *pem_ok = "-----BEGIN CERTIFICATE-----\nQUJDREVGR0g=\n-----END CERTIFICATE-----\n";
+  size_t pem_bn = 0;
+  check(pem_validate_strict(pem_ok, 66, &pem_bn) == 0 && pem_bn == 12, "pem_valid_cert");
+  const char *pem_mismatch = "-----BEGIN CERTIFICATE-----\nQUJD\n-----END PRIVATE KEY-----\n";
+  check(pem_validate_strict(pem_mismatch, 59, &pem_bn) == 4, "pem_reject_label_mismatch");
+  const char *pem_bad_b64 = "-----BEGIN TEST-----\nQUJ$\n-----END TEST-----\n";
+  check(pem_validate_strict(pem_bad_b64, 45, &pem_bn) == 5, "pem_reject_bad_b64_char");
+  const char *pem_bad_pad = "-----BEGIN TEST-----\nQUJ\n-----END TEST-----\n";
+  check(pem_validate_strict(pem_bad_pad, 44, &pem_bn) == 6, "pem_reject_non_mult4");
+  const char pem_nul[] = "-----BEGIN TEST-----\nQU\0D\n-----END TEST-----\n";
+  check(pem_validate_strict(pem_nul, 45, &pem_bn) == 2, "pem_reject_nul");
 
   /* Verify O_NOFOLLOW constant */
   check(GS_O_NOFOLLOW == 0400000, "o_nofollow_flag");

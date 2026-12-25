@@ -84,3 +84,7 @@ std/msgpack	std/msgpack.gs	encoding	1	std/bits	MessagePack binary serialization 
 std/sha512	std/sha512.gs	crypto	1	std/bits	FIPS 180-4 SHA-512 64-bit hash contracts (block=128, digest=64, rounds=80)
 std/poly1305	std/poly1305.gs	crypto	1	std/bits	RFC 8439 Poly1305 one-time authenticator contracts (key=32, tag=16, block=16)
 std/bencode	std/bencode.gs	encoding	1	std/math	Deterministic canonical Bencode contracts (int/bstr/list/dict, strict key-order & no leading/negative zero)
+std/chacha20_poly1305	std/chacha20_poly1305.gs	crypto	1	std/chacha20,std/poly1305	RFC 8439 Sec 2.8 AEAD_CHACHA20_POLY1305 composing std/chacha20 + std/poly1305
+std/crc64	std/crc64.gs	crypto	1	std/bits	CRC-64/ECMA-182 XZ checksum contract (poly 0xC96C5795D7870F42, KAT "123456789" -> 0x995DC9BBDF1939FA)
+std/lz4	std/lz4.gs	encoding	1	std/bits	LZ4 block format bounded encoder/decoder contracts (offset>=1, zero-heap, OOB-safe)
+std/pem	std/pem.gs	encoding	1	std/base64	RFC 7468 strict PEM armor header/footer & Base64 body contracts (reuses std/base64)
