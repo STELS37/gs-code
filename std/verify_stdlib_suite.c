@@ -4615,6 +4615,95 @@ static int64_t dccp_validate(int64_t sp, int64_t dp, int64_t doff, int64_t ptype
   return 0;
 }
 
+/* 178. std/nvme_sqe_hdr.gs */
+static int64_t nvme_sqe_validate(int64_t op, int64_t fuse, int64_t psdt, int64_t cid, int64_t avail) {
+  if (avail < 64) return -1;
+  if (op < 0 || op > 255) return -2;
+  if (fuse < 0 || fuse > 2) return -3;
+  if (psdt < 0 || psdt > 2) return -4;
+  if (cid < 0 || cid > 65535) return -5;
+  return 0;
+}
+
+/* 179. std/scsi_cdb_hdr.gs */
+static int64_t scsi_cdb_len(int64_t op) {
+  if (op < 0 || op > 255) return -1;
+  int64_t g = op >> 5;
+  if (g == 0) return 6;
+  if (g == 1 || g == 2) return 10;
+  if (g == 4) return 16;
+  if (g == 5) return 12;
+  return -1;
+}
+static int64_t scsi_cdb_validate(int64_t op, int64_t avail) {
+  if (op < 0 || op > 255) return -1;
+  int64_t n = scsi_cdb_len(op);
+  if (n < 0) return -2;
+  if (avail < n) return -3;
+  return 0;
+}
+
+/* 180. std/ext4_sb_hdr.gs */
+static int64_t ext4_block_size(int64_t log_bs) {
+  if (log_bs < 0 || log_bs > 6) return -1;
+  return 1024LL << log_bs;
+}
+static int64_t ext4_sb_validate(int64_t magic, int64_t log_bs, int64_t avail) {
+  if (avail < 1024) return -1;
+  if (magic != 61267) return -2;
+  if (log_bs < 0 || log_bs > 6) return -3;
+  return 0;
+}
+
+/* 181. std/elf64_ehdr_check.gs */
+static int64_t elf64_ehdr_validate(int64_t magic, int64_t cls, int64_t data, int64_t ehsize, int64_t avail) {
+  if (avail < 64) return -1;
+  if (magic != 2135247942) return -2;
+  if (cls != 2) return -3;
+  if (data != 1 && data != 2) return -4;
+  if (ehsize != 64) return -5;
+  return 0;
+}
+
+/* 182. std/macho64_hdr.gs */
+static int64_t macho64_validate(int64_t magic, int64_t cpu, int64_t ftype, int64_t szcmds, int64_t avail) {
+  if (avail < 32) return -1;
+  if (magic != 4277009103LL) return -2;
+  if (cpu != 16777223 && cpu != 16777228) return -3;
+  if (ftype < 1 || ftype > 11) return -4;
+  if (szcmds < 0 || avail < 32 + szcmds) return -5;
+  return 0;
+}
+
+/* 183. std/btrfs_sb_hdr.gs */
+static int64_t btrfs_is_pow2(int64_t x) { return (x > 0 && (x & (x - 1)) == 0) ? 1 : 0; }
+static int64_t btrfs_sb_validate(int64_t mlo, int64_t mhi, int64_t ssz, int64_t nsz, int64_t avail) {
+  if (avail < 4096) return -1;
+  if (mlo != 1380467295 || mhi != 1298092902) return -2;
+  if (ssz < 4096 || ssz > 65536 || !btrfs_is_pow2(ssz)) return -3;
+  if (nsz < ssz || nsz > 65536 || !btrfs_is_pow2(nsz)) return -4;
+  return 0;
+}
+
+/* 184. std/zfs_uber_hdr.gs */
+static int64_t zfs_uber_validate(int64_t magic, int64_t ver, int64_t txg, int64_t avail) {
+  if (avail < 128) return -1;
+  if (magic != 12235020) return -2;
+  if (ver < 1 || ver > 5000) return -3;
+  if (txg < 1) return -4;
+  return 0;
+}
+
+/* 185. std/gpt_hdr_check.gs */
+static int64_t gpt_hdr_validate(int64_t slo, int64_t shi, int64_t rev, int64_t hsz, int64_t blk, int64_t avail) {
+  if (blk != 512 && blk != 4096) return -1;
+  if (avail < 92) return -2;
+  if (slo != 541673029 || shi != 1414676816) return -3;
+  if (rev != 65536) return -4;
+  if (hsz < 92 || hsz > blk) return -5;
+  return 0;
+}
+
 static void run_selftest(void) {
   /* 1. std/fmt checks */
   check(std_fmt_hex_nibble(0) == '0', "fmt_hex_nibble_0");
@@ -7010,6 +7099,110 @@ static void run_selftest(void) {
   check(dccp_validate(100, 200, 3, 10, 16) == -3, "dccp_type_10_bad");
   check(dccp_validate(100, 200, 3, 0, 11) == -4, "dccp_short_11");
   check(dccp_validate(100, 200, 5, 2, 20) == 0, "dccp_data_doff5_ok");
+
+  /* 178. std/nvme_sqe_hdr.gs */
+  check(nvme_sqe_validate(0x02, 0, 0, 1, 64) == 0, "nvme_sqe_read_ok");
+  check(nvme_sqe_validate(0x01, 2, 2, 65535, 64) == 0, "nvme_sqe_max_ok");
+  check(nvme_sqe_validate(0x00, 0, 0, 0, 64) == 0, "nvme_sqe_flush_min_ok");
+  check(nvme_sqe_validate(0x02, 0, 0, 1, 63) == -1, "nvme_sqe_short_63");
+  check(nvme_sqe_validate(-1, 0, 0, 1, 64) == -2, "nvme_sqe_op_neg");
+  check(nvme_sqe_validate(256, 0, 0, 1, 64) == -2, "nvme_sqe_op_256");
+  check(nvme_sqe_validate(0x02, -1, 0, 1, 64) == -3, "nvme_sqe_fuse_neg");
+  check(nvme_sqe_validate(0x02, 3, 0, 1, 64) == -3, "nvme_sqe_fuse_3");
+  check(nvme_sqe_validate(0x02, 0, 3, 1, 64) == -4, "nvme_sqe_psdt_3");
+  check(nvme_sqe_validate(0x02, 0, 0, -1, 64) == -5, "nvme_sqe_cid_neg");
+  check(nvme_sqe_validate(0x02, 0, 0, 65536, 64) == -5, "nvme_sqe_cid_hi");
+
+  /* 179. std/scsi_cdb_hdr.gs */
+  check(scsi_cdb_len(0x12) == 6, "scsi_len_inq_6");
+  check(scsi_cdb_len(0x28) == 10, "scsi_len_read10");
+  check(scsi_cdb_len(0x42) == 10, "scsi_len_grp2_10");
+  check(scsi_cdb_len(0x88) == 16, "scsi_len_read16");
+  check(scsi_cdb_len(0xA8) == 12, "scsi_len_read12");
+  check(scsi_cdb_len(0x60) == -1, "scsi_len_grp3_rsv");
+  check(scsi_cdb_validate(0x12, 6) == 0, "scsi_val_inq_ok");
+  check(scsi_cdb_validate(0x12, 5) == -3, "scsi_val_inq_short");
+  check(scsi_cdb_validate(0x88, 15) == -3, "scsi_val_r16_short");
+  check(scsi_cdb_validate(0xC0, 16) == -2, "scsi_val_grp6_bad");
+  check(scsi_cdb_validate(256, 16) == -1, "scsi_val_op_256");
+
+  /* 180. std/ext4_sb_hdr.gs */
+  check(ext4_block_size(0) == 1024, "ext4_bsize_1k");
+  check(ext4_block_size(2) == 4096, "ext4_bsize_4k");
+  check(ext4_block_size(6) == 65536, "ext4_bsize_64k");
+  check(ext4_block_size(-1) == -1, "ext4_bsize_neg");
+  check(ext4_block_size(7) == -1, "ext4_bsize_7");
+  check(ext4_sb_validate(0xEF53, 2, 1024) == 0, "ext4_sb_4k_ok");
+  check(ext4_sb_validate(0xEF53, 0, 2048) == 0, "ext4_sb_1k_ok");
+  check(ext4_sb_validate(0xEF53, 2, 1023) == -1, "ext4_sb_short");
+  check(ext4_sb_validate(0xEF52, 2, 1024) == -2, "ext4_sb_magic_bad");
+  check(ext4_sb_validate(0xEF53, -1, 1024) == -3, "ext4_sb_logbs_neg");
+  check(ext4_sb_validate(0xEF53, 7, 1024) == -3, "ext4_sb_logbs_7");
+
+  /* 181. std/elf64_ehdr_check.gs */
+  check(elf64_ehdr_validate(0x7F454C46, 2, 1, 64, 64) == 0, "elf64_le_ok");
+  check(elf64_ehdr_validate(0x7F454C46, 2, 2, 64, 128) == 0, "elf64_be_ok");
+  check(elf64_ehdr_validate(0x7F454C46, 2, 1, 64, 63) == -1, "elf64_short_63");
+  check(elf64_ehdr_validate(0x7F454C47, 2, 1, 64, 64) == -2, "elf64_magic_bad");
+  check(elf64_ehdr_validate(0x7F454C46, 1, 1, 64, 64) == -3, "elf64_cls32_bad");
+  check(elf64_ehdr_validate(0x7F454C46, 0, 1, 64, 64) == -3, "elf64_cls0_bad");
+  check(elf64_ehdr_validate(0x7F454C46, 2, 0, 64, 64) == -4, "elf64_data0_bad");
+  check(elf64_ehdr_validate(0x7F454C46, 2, 3, 64, 64) == -4, "elf64_data3_bad");
+  check(elf64_ehdr_validate(0x7F454C46, 2, 1, 52, 64) == -5, "elf64_ehsize52_bad");
+  check(elf64_ehdr_validate(0x7F454C46, 2, 1, 65, 64) == -5, "elf64_ehsize65_bad");
+  check(elf64_ehdr_validate(0, 2, 1, 64, 64) == -2, "elf64_magic0_bad");
+
+  /* 182. std/macho64_hdr.gs */
+  check(macho64_validate(0xFEEDFACFLL, 16777223, 2, 0, 32) == 0, "macho64_x64_ok");
+  check(macho64_validate(0xFEEDFACFLL, 16777228, 6, 100, 132) == 0, "macho64_arm64_ok");
+  check(macho64_validate(0xFEEDFACFLL, 16777223, 1, 0, 31) == -1, "macho64_short_31");
+  check(macho64_validate(0xFEEDFACELL, 16777223, 2, 0, 32) == -2, "macho64_32bit_magic");
+  check(macho64_validate(0xFEEDFACFLL, 7, 2, 0, 32) == -3, "macho64_cpu_bad");
+  check(macho64_validate(0xFEEDFACFLL, 16777223, 0, 0, 32) == -4, "macho64_ftype0");
+  check(macho64_validate(0xFEEDFACFLL, 16777223, 12, 0, 32) == -4, "macho64_ftype12");
+  check(macho64_validate(0xFEEDFACFLL, 16777223, 2, -1, 32) == -5, "macho64_cmds_neg");
+  check(macho64_validate(0xFEEDFACFLL, 16777223, 2, 101, 132) == -5, "macho64_cmds_oob");
+  check(macho64_validate(0xFEEDFACFLL, 16777228, 11, 32, 64) == 0, "macho64_ftype11_ok");
+  check(macho64_validate(0, 16777223, 2, 0, 32) == -2, "macho64_magic0");
+
+  /* 183. std/btrfs_sb_hdr.gs */
+  check(btrfs_is_pow2(4096) == 1, "btrfs_pow2_4k");
+  check(btrfs_is_pow2(65536) == 1, "btrfs_pow2_64k");
+  check(btrfs_is_pow2(6144) == 0, "btrfs_pow2_6k_no");
+  check(btrfs_is_pow2(0) == 0, "btrfs_pow2_0_no");
+  check(btrfs_sb_validate(1380467295, 1298092902, 4096, 16384, 4096) == 0, "btrfs_sb_ok");
+  check(btrfs_sb_validate(1380467295, 1298092902, 65536, 65536, 4096) == 0, "btrfs_sb_64k_ok");
+  check(btrfs_sb_validate(1380467295, 1298092902, 4096, 16384, 4095) == -1, "btrfs_sb_short");
+  check(btrfs_sb_validate(1380467294, 1298092902, 4096, 16384, 4096) == -2, "btrfs_sb_mlo_bad");
+  check(btrfs_sb_validate(1380467295, 1298092901, 4096, 16384, 4096) == -2, "btrfs_sb_mhi_bad");
+  check(btrfs_sb_validate(1380467295, 1298092902, 2048, 16384, 4096) == -3, "btrfs_sb_ssz_lo");
+  check(btrfs_sb_validate(1380467295, 1298092902, 8192, 4096, 4096) == -4, "btrfs_sb_nsz_lt_ssz");
+
+  /* 184. std/zfs_uber_hdr.gs */
+  check(zfs_uber_validate(0x00BAB10C, 5000, 1, 128) == 0, "zfs_ub_5000_ok");
+  check(zfs_uber_validate(0x00BAB10C, 28, 12345, 1024) == 0, "zfs_ub_v28_ok");
+  check(zfs_uber_validate(0x00BAB10C, 1, 1, 128) == 0, "zfs_ub_min_ok");
+  check(zfs_uber_validate(0x00BAB10C, 5000, 1, 127) == -1, "zfs_ub_short_127");
+  check(zfs_uber_validate(0x00BAB10D, 5000, 1, 128) == -2, "zfs_ub_magic_bad");
+  check(zfs_uber_validate(0, 5000, 1, 128) == -2, "zfs_ub_magic_0");
+  check(zfs_uber_validate(0x00BAB10C, 0, 1, 128) == -3, "zfs_ub_ver_0");
+  check(zfs_uber_validate(0x00BAB10C, 5001, 1, 128) == -3, "zfs_ub_ver_5001");
+  check(zfs_uber_validate(0x00BAB10C, 5000, 0, 128) == -4, "zfs_ub_txg_0");
+  check(zfs_uber_validate(0x00BAB10C, 5000, -5, 128) == -4, "zfs_ub_txg_neg");
+  check(zfs_uber_validate(0x00BAB10C, 28, 999999, 256) == 0, "zfs_ub_txg_hi_ok");
+
+  /* 185. std/gpt_hdr_check.gs */
+  check(gpt_hdr_validate(541673029, 1414676816, 65536, 92, 512, 92) == 0, "gpt_512_ok");
+  check(gpt_hdr_validate(541673029, 1414676816, 65536, 92, 4096, 512) == 0, "gpt_4096_ok");
+  check(gpt_hdr_validate(541673029, 1414676816, 65536, 512, 512, 512) == 0, "gpt_hsz_eq_blk_ok");
+  check(gpt_hdr_validate(541673029, 1414676816, 65536, 92, 1024, 512) == -1, "gpt_blk_1024_bad");
+  check(gpt_hdr_validate(541673029, 1414676816, 65536, 92, 512, 91) == -2, "gpt_short_91");
+  check(gpt_hdr_validate(541673028, 1414676816, 65536, 92, 512, 92) == -3, "gpt_slo_bad");
+  check(gpt_hdr_validate(541673029, 1414676815, 65536, 92, 512, 92) == -3, "gpt_shi_bad");
+  check(gpt_hdr_validate(541673029, 1414676816, 65535, 92, 512, 92) == -4, "gpt_rev_bad");
+  check(gpt_hdr_validate(541673029, 1414676816, 65536, 91, 512, 92) == -5, "gpt_hsz_91_bad");
+  check(gpt_hdr_validate(541673029, 1414676816, 65536, 513, 512, 512) == -5, "gpt_hsz_gt_blk");
+  check(gpt_hdr_validate(541673029, 1414676816, 0x00020000, 92, 512, 92) == -4, "gpt_rev_2_bad");
 
   /* Verify O_NOFOLLOW constant */
   check(GS_O_NOFOLLOW == 0400000, "o_nofollow_flag");
