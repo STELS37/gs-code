@@ -2492,47 +2492,33 @@ raw_code < 0 ? -1 :
 // CONTRACT: domain_id 1401..1772 (audit_mode=0, dom_eff=domain_id-700) intentionally
 // precedes 1501..1872 (audit_mode=1, dom_eff=domain_id-800) to preserve 17052/17052
 // bit-exact parity with om_gs_governance_v267; effective audit=1 range is 1773..1872.
+fn om_gov_dom_eff_v113(d:int) -> int =
+d < 1 || d > 1872 ? -1 :
+(d <= 100 ? d :
+(d <= 300 ? d - 100 :
+(d <= 500 ? d - 200 :
+(d <= 700 ? d - 300 :
+(d <= 900 ? d - 400 :
+(d <= 1100 ? d - 500 :
+(d <= 1300 ? d - 600 :
+(d <= 1772 ? d - 700 : d - 800))))))));
+fn om_gov_audit_mode_v113(d:int) -> int =
+d <= 100 ? 0 :
+(d <= 300 ? 1 :
+(d <= 500 ? 0 :
+(d <= 600 ? 1 :
+(d <= 700 ? 0 :
+(d <= 800 ? 1 :
+(d <= 900 ? 0 :
+(d <= 1000 ? 1 :
+(d <= 1100 ? 0 :
+(d <= 1200 ? 1 :
+(d <= 1300 ? 0 :
+(d <= 1400 ? 1 :
+(d <= 1772 ? 0 : 1))))))))))));
 fn om_gs_governance_v113(domain_id:int, global_emergency:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-om_is_bool(global_emergency) == 0 ? -1 :
-(domain_id >= 1 && domain_id <= 100 ?
-(global_emergency == 1 ? 9000 + domain_id :
-om_gov_encode_v108(domain_id, 0, om_gov_dispatch_v31_108(domain_id, a0, a1, a2, a3, a4, a5))) :
-(domain_id >= 101 && domain_id <= 300 ?
-(global_emergency == 1 ? om_audit_emergency_seal(domain_id - 100) :
-om_gov_encode_v108(domain_id - 100, 1, om_gov_dispatch_v31_108(domain_id - 100, a0, a1, a2, a3, a4, a5))) :
-(domain_id >= 301 && domain_id <= 500 ?
-(global_emergency == 1 ? 9000 + (domain_id - 200) :
-om_gov_encode_v108(domain_id - 200, 0, om_gov_dispatch_v31_108(domain_id - 200, a0, a1, a2, a3, a4, a5))) :
-(domain_id >= 501 && domain_id <= 600 ?
-(global_emergency == 1 ? om_audit_emergency_seal(domain_id - 300) :
-om_gov_encode_v108(domain_id - 300, 1, om_gov_dispatch_v31_108(domain_id - 300, a0, a1, a2, a3, a4, a5))) :
-(domain_id >= 601 && domain_id <= 700 ?
-(global_emergency == 1 ? 9000 + (domain_id - 300) :
-om_gov_encode_v108(domain_id - 300, 0, om_gov_dispatch_v31_108(domain_id - 300, a0, a1, a2, a3, a4, a5))) :
-(domain_id >= 701 && domain_id <= 800 ?
-(global_emergency == 1 ? om_audit_emergency_seal(domain_id - 400) :
-om_gov_encode_v108(domain_id - 400, 1, om_gov_dispatch_v31_108(domain_id - 400, a0, a1, a2, a3, a4, a5))) :
-(domain_id >= 801 && domain_id <= 900 ?
-(global_emergency == 1 ? 9000 + (domain_id - 400) :
-om_gov_encode_v108(domain_id - 400, 0, om_gov_dispatch_v31_108(domain_id - 400, a0, a1, a2, a3, a4, a5))) :
-(domain_id >= 901 && domain_id <= 1000 ?
-(global_emergency == 1 ? om_audit_emergency_seal(domain_id - 500) :
-om_gov_encode_v108(domain_id - 500, 1, om_gov_dispatch_v31_108(domain_id - 500, a0, a1, a2, a3, a4, a5))) :
-(domain_id >= 1001 && domain_id <= 1100 ?
-(global_emergency == 1 ? 9000 + (domain_id - 500) :
-om_gov_encode_v108(domain_id - 500, 0, om_gov_dispatch_v31_108(domain_id - 500, a0, a1, a2, a3, a4, a5))) :
-(domain_id >= 1101 && domain_id <= 1200 ?
-(global_emergency == 1 ? om_audit_emergency_seal(domain_id - 600) :
-om_gov_encode_v108(domain_id - 600, 1, om_gov_dispatch_v31_108(domain_id - 600, a0, a1, a2, a3, a4, a5))) :
-(domain_id >= 1201 && domain_id <= 1300 ?
-(global_emergency == 1 ? 9000 + (domain_id - 600) :
-om_gov_encode_v108(domain_id - 600, 0, om_gov_dispatch_v31_108(domain_id - 600, a0, a1, a2, a3, a4, a5))) :
-(domain_id >= 1301 && domain_id <= 1400 ?
-(global_emergency == 1 ? om_audit_emergency_seal(domain_id - 700) :
-om_gov_encode_v108(domain_id - 700, 1, om_gov_dispatch_v31_108(domain_id - 700, a0, a1, a2, a3, a4, a5))) :
-(domain_id >= 1401 && domain_id <= 1772 ?
-(global_emergency == 1 ? 9000 + (domain_id - 700) :
-om_gov_encode_v108(domain_id - 700, 0, om_gov_dispatch_v31_108(domain_id - 700, a0, a1, a2, a3, a4, a5))) :
-(domain_id >= 1501 && domain_id <= 1872 ?
-(global_emergency == 1 ? om_audit_emergency_seal(domain_id - 800) :
-om_gov_encode_v108(domain_id - 800, 1, om_gov_dispatch_v31_108(domain_id - 800, a0, a1, a2, a3, a4, a5))) : -1))))))))))))));
+om_is_bool(global_emergency) == 0 || domain_id < 1 || domain_id > 1872 ? -1 :
+(global_emergency == 1 ?
+(om_gov_audit_mode_v113(domain_id) == 1 ? om_audit_emergency_seal(om_gov_dom_eff_v113(domain_id)) : 9000 + om_gov_dom_eff_v113(domain_id)) :
+om_gov_encode_v108(om_gov_dom_eff_v113(domain_id), om_gov_audit_mode_v113(domain_id),
+om_gov_dispatch_v31_108(om_gov_dom_eff_v113(domain_id), a0, a1, a2, a3, a4, a5)));
