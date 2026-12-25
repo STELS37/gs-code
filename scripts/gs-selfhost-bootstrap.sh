@@ -63,7 +63,6 @@ for bin in $STAGES; do
   h2="$(sha256sum "$WORK/gen2/$bin")"
   h2="${h2%% *}"
   set -- $(ls -dn "$WORK/gen2/$bin"); sz="$5"
-  sz="${sz##* }"
   if [ "$h1" != "$h2" ]; then
     echo "FIXED-POINT MISMATCH for $bin: gen1=$h1 gen2=$h2" >&2
     exit 1
