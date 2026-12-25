@@ -4,14 +4,14 @@ Status baseline: `origin/main` at `13e588af` (rebased onto latest `origin/main` 
 All statuses are strictly factual (`DONE` / `IN_PROGRESS` / `PLANNED`) with zero aspirational inflation.
 
 ## 1. Bitwise / Frame ABI
-- **Status:** `IN_PROGRESS`
+- **Status:** `DONE`
 - **Goal:** Full 64-bit bitwise intrinsics, unboxed stack/frame record layouts, high-arity parameter lowering, and zero-copy `(ptr, len)` returns for `text` and `seq(text)`.
-- **Already landed in `origin/main`:**
+- **Landed & closed in `origin/main`:**
   - Skip-ABI Waves 1–3 (`scripts/test-skip-abi-wave1-high-arity.sh`, `wave2-nints`, `wave3-text-ret`), wired into `scripts/gs-doctor.sh`.
   - Record-projector shrink via `tp_z` and unified `tp_root` LCA-dominator emitter improvements.
-- **Remaining:**
-  - Native bitwise intrinsics (`and`, `or`, `xor`, `shl`, `shr`) lowered directly to single x86_64 instructions in S4.
-  - Unboxed multi-word frame ABI for hot inner loops without heap/region allocation.
+  - All 5 64-bit bitwise intrinsics (`&`, `|`, `^`, `<<`, `>>`) verified in S4 (`record-emitter.gs`) to emit single native x86_64 instructions: `and %rcx,%rax` (`48 21 c8`), `or %rcx,%rax` (`48 09 c8`), `xor %rcx,%rax` (`48 31 c8`), `shl %cl,%rax` (`48 d3 e0`), `shr %cl,%rax` (`48 d3 e8`).
+  - Unboxed multi-word scalar frame loops (`--regions 0`, zero heap/region allocation) verified with deterministic double-build SHA-256, differential parity (`mix_bits`, `hi_xor` `1<<40`, `hot_loop` `n=16` → `103784954`), and `n=100000` latency benchmark.
+  - Regression gate `scripts/test-shift1-bitwise-frame-abi.sh` (`GS_SHIFT1_BITWISE_FRAME_ABI=PASS`) wired into `scripts/gs-doctor.sh`.
 
 ## 2. Native Authoring Kernel v2 (`--autofix --repair --json`)
 - **Status:** `DONE`

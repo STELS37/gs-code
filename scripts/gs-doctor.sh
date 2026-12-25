@@ -1851,4 +1851,25 @@ else
   echo "GS_ARENA_EVOLUTION=FAIL (missing scripts/test-arena-evolution.sh)"
   exit 1
 fi
+if [ -x "$ROOT/scripts/test-shift1-bitwise-frame-abi.sh" ]; then
+  if _s1_out="$("$ROOT/scripts/test-shift1-bitwise-frame-abi.sh" 2>&1)"; then
+    case "$_s1_out" in
+      *"GS_SHIFT1_BITWISE_FRAME_ABI=PASS"*)
+        echo "$_s1_out" | tail -n 1
+        ;;
+      *)
+        echo "$_s1_out"
+        echo "GS_SHIFT1_BITWISE_FRAME_ABI=FAIL"
+        exit 1
+        ;;
+    esac
+  else
+    echo "$_s1_out"
+    echo "GS_SHIFT1_BITWISE_FRAME_ABI=FAIL"
+    exit 1
+  fi
+else
+  echo "GS_SHIFT1_BITWISE_FRAME_ABI=FAIL (missing scripts/test-shift1-bitwise-frame-abi.sh)"
+  exit 1
+fi
 echo "=== READ AGENTS.md FOR FULL CONTEXT & SAFETY FENCES ==="
