@@ -1993,6 +1993,157 @@ static int cbor_validate_exact(const uint8_t *buf, size_t len) {
   return 0;
 }
 
+static uint32_t cc20_rotl32(uint32_t v, int n) { return (v << n) | (v >> (32 - n)); }
+static uint32_t cc20_load_le32(const uint8_t *p) {
+  return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
+}
+static void cc20_store_le32(uint8_t *p, uint32_t v) {
+  p[0] = (uint8_t)(v & 0xffU); p[1] = (uint8_t)((v >> 8) & 0xffU);
+  p[2] = (uint8_t)((v >> 16) & 0xffU); p[3] = (uint8_t)((v >> 24) & 0xffU);
+}
+static void cc20_qr(uint32_t s[16], int a, int b, int c, int d) {
+  s[a] += s[b]; s[d] ^= s[a]; s[d] = cc20_rotl32(s[d], 16);
+  s[c] += s[d]; s[b] ^= s[c]; s[b] = cc20_rotl32(s[b], 12);
+  s[a] += s[b]; s[d] ^= s[a]; s[d] = cc20_rotl32(s[d], 8);
+  s[c] += s[d]; s[b] ^= s[c]; s[b] = cc20_rotl32(s[b], 7);
+}
+static void cc20_block(const uint8_t key[32], uint32_t counter, const uint8_t nonce[12], uint8_t out[64]) {
+  uint32_t st[16], w[16];
+  st[0] = 0x61707865U; st[1] = 0x3320646eU; st[2] = 0x79622d32U; st[3] = 0x6b206574U;
+  for (int i = 0; i < 8; i++) st[4 + i] = cc20_load_le32(key + i * 4);
+  st[12] = counter;
+  st[13] = cc20_load_le32(nonce);
+  st[14] = cc20_load_le32(nonce + 4);
+  st[15] = cc20_load_le32(nonce + 8);
+  for (int i = 0; i < 16; i++) w[i] = st[i];
+  for (int i = 0; i < 10; i++) {
+    cc20_qr(w, 0, 4, 8, 12); cc20_qr(w, 1, 5, 9, 13);
+    cc20_qr(w, 2, 6, 10, 14); cc20_qr(w, 3, 7, 11, 15);
+    cc20_qr(w, 0, 5, 10, 15); cc20_qr(w, 1, 6, 11, 12);
+    cc20_qr(w, 2, 7, 8, 13); cc20_qr(w, 3, 4, 9, 14);
+  }
+  for (int i = 0; i < 16; i++) cc20_store_le32(out + i * 4, w[i] + st[i]);
+}
+static int cc20_xor(const uint8_t *key, size_t klen, uint32_t counter,
+                    const uint8_t *nonce, size_t nlen,
+                    const uint8_t *in, size_t len, uint8_t *out) {
+  if (klen != 32 || nlen != 12) return 0;
+  uint8_t ks[64];
+  size_t off = 0;
+  while (off < len) {
+    cc20_block(key, counter, nonce, ks);
+    size_t chunk = len - off;
+    if (chunk > 64) chunk = 64;
+    for (size_t i = 0; i < chunk; i++) out[off + i] = (uint8_t)(in[off + i] ^ ks[i]);
+    off += chunk;
+    counter++;
+  }
+  return 1;
+}
+
+static int pbkdf2_hmac_sha256(const uint8_t *pw, size_t pw_len,
+                              const uint8_t *salt, size_t salt_len,
+                              uint32_t iters, uint8_t *out, size_t dk_len) {
+  if (iters == 0 || dk_len == 0 || dk_len > 1048576 || salt_len > 256) return 0;
+  uint8_t sb[260], u[32], t[32];
+  size_t blocks = (dk_len + 31) / 32;
+  for (uint32_t b = 1; b <= (uint32_t)blocks; b++) {
+    for (size_t i = 0; i < salt_len; i++) sb[i] = salt[i];
+    sb[salt_len] = (uint8_t)((b >> 24) & 0xffU);
+    sb[salt_len + 1] = (uint8_t)((b >> 16) & 0xffU);
+    sb[salt_len + 2] = (uint8_t)((b >> 8) & 0xffU);
+    sb[salt_len + 3] = (uint8_t)(b & 0xffU);
+    hmac_sha256(pw, pw_len, sb, salt_len + 4, u);
+    for (int j = 0; j < 32; j++) t[j] = u[j];
+    for (uint32_t c = 2; c <= iters; c++) {
+      uint8_t un[32];
+      hmac_sha256(pw, pw_len, u, 32, un);
+      for (int j = 0; j < 32; j++) { u[j] = un[j]; t[j] ^= un[j]; }
+    }
+    size_t off = (size_t)(b - 1) * 32;
+    size_t take = dk_len - off;
+    if (take > 32) take = 32;
+    for (size_t j = 0; j < take; j++) out[off + j] = t[j];
+  }
+  return 1;
+}
+
+static uint64_t diff_fnv1a(const char *s, size_t n) {
+  uint64_t h = 14695981039346656037ULL;
+  for (size_t i = 0; i < n; i++) { h ^= (unsigned char)s[i]; h *= 1099511628211ULL; }
+  return h;
+}
+static int diff_lcs_edit_distance(const char *a, size_t alen, const char *b, size_t blen,
+                                  int *out_lcs, int *out_dist) {
+  uint64_t ha[64], hb[64];
+  size_t na = 0, nb = 0;
+  size_t p = 0;
+  while (p < alen) {
+    size_t s = p; while (p < alen && a[p] != '\n') p++;
+    if (na >= 64) return 0;
+    ha[na++] = diff_fnv1a(a + s, p - s);
+    if (p < alen && a[p] == '\n') p++;
+  }
+  p = 0;
+  while (p < blen) {
+    size_t s = p; while (p < blen && b[p] != '\n') p++;
+    if (nb >= 64) return 0;
+    hb[nb++] = diff_fnv1a(b + s, p - s);
+    if (p < blen && b[p] == '\n') p++;
+  }
+  uint8_t dp[65][65];
+  gs_memset(dp, 0, sizeof(dp));
+  for (size_t i = 1; i <= na; i++) {
+    for (size_t j = 1; j <= nb; j++) {
+      if (ha[i - 1] == hb[j - 1]) dp[i][j] = (uint8_t)(dp[i - 1][j - 1] + 1);
+      else dp[i][j] = dp[i - 1][j] >= dp[i][j - 1] ? dp[i - 1][j] : dp[i][j - 1];
+    }
+  }
+  int lcs = (int)dp[na][nb];
+  if (out_lcs) *out_lcs = lcs;
+  if (out_dist) *out_dist = (int)(na + nb) - 2 * lcs;
+  return 1;
+}
+
+typedef struct {
+  uint8_t bits[128]; /* up to 1024 bits fixed stack memory */
+  uint32_t bit_count;
+  uint32_t hash_count;
+} GsBloom;
+static int bloom_init(GsBloom *bf, uint32_t bit_count, uint32_t hash_count) {
+  if (!bf || bit_count < 8 || bit_count > 1024 || (bit_count % 8) != 0) return 0;
+  if (hash_count < 1 || hash_count > 16) return 0;
+  gs_memset(bf->bits, 0, sizeof(bf->bits));
+  bf->bit_count = bit_count;
+  bf->hash_count = hash_count;
+  return 1;
+}
+static uint32_t bloom_hash1(const uint8_t *d, size_t n) {
+  uint32_t h = 2166136261U;
+  for (size_t i = 0; i < n; i++) { h ^= d[i]; h *= 16777619U; }
+  return h;
+}
+static uint32_t bloom_hash2(const uint8_t *d, size_t n) {
+  uint32_t h = 0x9e3779b9U;
+  for (size_t i = 0; i < n; i++) { h = ((h << 5) + h) ^ d[i]; }
+  return h | 1U;
+}
+static void bloom_add(GsBloom *bf, const uint8_t *d, size_t n) {
+  uint32_t h1 = bloom_hash1(d, n), h2 = bloom_hash2(d, n);
+  for (uint32_t i = 0; i < bf->hash_count; i++) {
+    uint32_t idx = (h1 + i * h2) % bf->bit_count;
+    bf->bits[idx >> 3] |= (uint8_t)(1U << (idx & 7U));
+  }
+}
+static int bloom_maybe_has(const GsBloom *bf, const uint8_t *d, size_t n) {
+  uint32_t h1 = bloom_hash1(d, n), h2 = bloom_hash2(d, n);
+  for (uint32_t i = 0; i < bf->hash_count; i++) {
+    uint32_t idx = (h1 + i * h2) % bf->bit_count;
+    if ((bf->bits[idx >> 3] & (uint8_t)(1U << (idx & 7U))) == 0) return 0;
+  }
+  return 1;
+}
+
 static void run_selftest(void) {
   /* 1. std/fmt checks */
   check(std_fmt_hex_nibble(0) == '0', "fmt_hex_nibble_0");
@@ -2466,6 +2617,65 @@ static void run_selftest(void) {
   check(cbor_validate_exact(cb_indef, 2) == 4, "cbor_reject_indefinite");
   const uint8_t cb_trunc[] = {0x63, 'a', 'b'};
   check(cbor_validate_exact(cb_trunc, 3) == 1, "cbor_reject_truncated");
+
+  /* 30. std/chacha20 (RFC 8439 Section 2.3.2 & 2.4.2 KAT) */
+  uint8_t cc_key[32], cc_nonce[12], cc_blk[64];
+  for (int k = 0; k < 32; k++) cc_key[k] = (uint8_t)k;
+  const uint8_t cc_n232[12] = {0,0,0,0x09, 0,0,0,0x4a, 0,0,0,0};
+  cc20_block(cc_key, 1U, cc_n232, cc_blk);
+  check(cc_blk[0] == 0x10 && cc_blk[1] == 0xf1 && cc_blk[2] == 0xe7 && cc_blk[3] == 0xe4, "chacha20_rfc8439_232_head");
+  check(cc_blk[60] == 0xa2 && cc_blk[61] == 0x50 && cc_blk[62] == 0x3c && cc_blk[63] == 0x4e, "chacha20_rfc8439_232_tail");
+  const uint8_t cc_n242[12] = {0,0,0,0, 0,0,0,0x4a, 0,0,0,0};
+  const char *cc_pt = "Ladies and Gentlemen of the class of '99: If I could offer you only one tip for the future, sunscreen would be it.";
+  size_t cc_pt_len = 114;
+  uint8_t cc_ct[114], cc_dec[114];
+  check(cc20_xor(cc_key, 32, 1U, cc_n242, 12, (const uint8_t *)cc_pt, cc_pt_len, cc_ct) == 1, "chacha20_enc_ok");
+  check(cc_ct[0] == 0x6e && cc_ct[1] == 0x2e && cc_ct[2] == 0x35 && cc_ct[3] == 0x9a &&
+        cc_ct[4] == 0x25 && cc_ct[5] == 0x68 && cc_ct[6] == 0xf9 && cc_ct[7] == 0x80, "chacha20_rfc8439_242_head");
+  check(cc20_xor(cc_key, 32, 1U, cc_n242, 12, cc_ct, cc_pt_len, cc_dec) == 1 &&
+        gs_memcmp(cc_dec, cc_pt, cc_pt_len) == 0, "chacha20_roundtrip");
+  gs_memset(cc_nonce, 0, 12);
+  check(cc20_xor(cc_key, 16, 1U, cc_nonce, 12, cc_ct, 8, cc_dec) == 0, "chacha20_reject_bad_key_len");
+  check(cc20_xor(cc_key, 32, 1U, cc_nonce, 8, cc_ct, 8, cc_dec) == 0, "chacha20_reject_bad_nonce_len");
+
+  /* 31. std/pbkdf2 (RFC 7914 / PBKDF2-HMAC-SHA256 KAT reusing std/hmac) */
+  uint8_t pk_dk[32], pk_exp[32];
+  check(pbkdf2_hmac_sha256((const uint8_t *)"password", 8, (const uint8_t *)"salt", 4, 1U, pk_dk, 32) == 1, "pbkdf2_c1_ok");
+  hex_decode32("120fb6cffcf8b32c43e7225256c4f837a86548c92ccc35480805987cb70be17b", pk_exp);
+  check(gs_memcmp(pk_dk, pk_exp, 32) == 0, "pbkdf2_sha256_kat_c1");
+  check(pbkdf2_hmac_sha256((const uint8_t *)"password", 8, (const uint8_t *)"salt", 4, 2U, pk_dk, 32) == 1, "pbkdf2_c2_ok");
+  hex_decode32("ae4d0c95af6b46d32d0adff928f06dd02a303f8ef3c251dfd6e2d85a95474c43", pk_exp);
+  check(gs_memcmp(pk_dk, pk_exp, 32) == 0, "pbkdf2_sha256_kat_c2");
+  check(pbkdf2_hmac_sha256((const uint8_t *)"password", 8, (const uint8_t *)"salt", 4, 0U, pk_dk, 32) == 0, "pbkdf2_reject_zero_iters");
+  check(pbkdf2_hmac_sha256((const uint8_t *)"password", 8, (const uint8_t *)"salt", 4, 1U, pk_dk, 0) == 0, "pbkdf2_reject_zero_len");
+  check(pbkdf2_hmac_sha256((const uint8_t *)"password", 8, (const uint8_t *)"salt", 4, 1U, pk_dk, 1048577) == 0, "pbkdf2_reject_huge_len");
+
+  /* 32. std/diff (deterministic bounded line-diff / LCS edit-distance) */
+  int dlcs = 0, ddist = 0;
+  check(diff_lcs_edit_distance("a\nb\nc\n", 6, "a\nb\nc\n", 6, &dlcs, &ddist) == 1 && dlcs == 3 && ddist == 0, "diff_identical");
+  check(diff_lcs_edit_distance("a\nb\nc\n", 6, "a\nx\nc\n", 6, &dlcs, &ddist) == 1 && dlcs == 2 && ddist == 2, "diff_single_replace");
+  check(diff_lcs_edit_distance("a\nc\n", 4, "a\nb\nc\n", 6, &dlcs, &ddist) == 1 && dlcs == 2 && ddist == 1, "diff_single_insert");
+  check(diff_lcs_edit_distance("a\nb\nc\n", 6, "c\n", 2, &dlcs, &ddist) == 1 && dlcs == 1 && ddist == 2, "diff_delete_two");
+  check(diff_lcs_edit_distance("", 0, "", 0, &dlcs, &ddist) == 1 && dlcs == 0 && ddist == 0, "diff_empty");
+  char diff_big[140];
+  for (int k = 0; k < 66; k++) { diff_big[k * 2] = 'x'; diff_big[k * 2 + 1] = '\n'; }
+  check(diff_lcs_edit_distance(diff_big, 132, "x\n", 2, &dlcs, &ddist) == 0, "diff_reject_over_bound");
+
+  /* 33. std/bloom (deterministic fixed-memory double-hashing Bloom filter) */
+  GsBloom bf;
+  check(bloom_init(&bf, 256, 4) == 1, "bloom_init_valid");
+  check(bloom_init(&bf, 255, 4) == 0, "bloom_reject_non_mult8");
+  check(bloom_init(&bf, 256, 0) == 0, "bloom_reject_zero_k");
+  check(bloom_init(&bf, 256, 17) == 0, "bloom_reject_huge_k");
+  check(bloom_init(&bf, 2048, 4) == 0, "bloom_reject_over_cap");
+  check(bloom_maybe_has(&bf, (const uint8_t *)"alpha", 5) == 0, "bloom_empty_absent");
+  bloom_add(&bf, (const uint8_t *)"alpha", 5);
+  bloom_add(&bf, (const uint8_t *)"beta", 4);
+  bloom_add(&bf, (const uint8_t *)"gamma", 5);
+  check(bloom_maybe_has(&bf, (const uint8_t *)"alpha", 5) == 1, "bloom_has_alpha");
+  check(bloom_maybe_has(&bf, (const uint8_t *)"beta", 4) == 1, "bloom_has_beta");
+  check(bloom_maybe_has(&bf, (const uint8_t *)"gamma", 5) == 1, "bloom_has_gamma");
+  check(bloom_maybe_has(&bf, (const uint8_t *)"delta_absent_key", 16) == 0, "bloom_absent_delta");
 
   /* Verify O_NOFOLLOW constant */
   check(GS_O_NOFOLLOW == 0400000, "o_nofollow_flag");
