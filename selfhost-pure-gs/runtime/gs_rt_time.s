@@ -8,6 +8,8 @@
 
 .global gs_fmt_rfc3339_utc
 .global gs_parse_rfc3339_utc
+.global gs_iso8601_format_utc
+.global gs_iso8601_parse_utc
 
 # int64_t gs_fmt_rfc3339_utc(int64_t epoch_sec, uint8_t *out, uint64_t cap)
 # Formats Unix epoch seconds as 20-byte "YYYY-MM-DDTHH:MM:SSZ" (no NUL).
@@ -485,3 +487,19 @@ gs_parse_rfc3339_utc:
 .pd_bad:
     mov rax, -1
     ret
+
+# int64_t gs_iso8601_format_utc(int64_t epoch_sec, uint8_t *out, uint64_t cap)
+# Fail-closed wrapper around gs_fmt_rfc3339_utc: rejects NULL out (-1), cap < 20 (-5).
+gs_iso8601_format_utc:
+    test rsi, rsi
+    jz .iso_fmt_null
+    jmp gs_fmt_rfc3339_utc
+.iso_fmt_null:
+    mov rax, -1
+    ret
+
+# int64_t gs_iso8601_parse_utc(const uint8_t *s, uint64_t len, int64_t *out_epoch_sec)
+# Strict ISO-8601 / RFC 3339 UTC parser ("YYYY-MM-DDTHH:MM:SSZ").
+# Returns 0 on success, -1 on any NULL/format/calendar/leap-year error.
+gs_iso8601_parse_utc:
+    jmp gs_parse_rfc3339_utc
