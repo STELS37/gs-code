@@ -379,38 +379,93 @@ function parse_file(path, is_primary,    raw, clean, block_kind, block_name, bod
   if (block_kind != "") die("unterminated " block_kind " block: " block_name " in " path)
 }
 
-# Verify topology cross-node call rules
-function verify_topology(    fn, body, rest, pos, ch, ident, endp, n1, n2, k) {
+# Verify topology cross-node call rules (direct + transitive through unannotated helpers)
+function verify_topology(    fn, body, pos, rest, ident, n1, n2, k, edge_cnt, callee_map, q, qh, qt, vis, parent, cur, ci, cn, carr, nxt, path_str, pf) {
   if (!topo_exists) return
   for (fn in fn_node) {
     n1 = fn_node[fn]
     if (!(n1 in topo_nodes)) die_topo("fn " fn " assigned to undeclared node " n1)
   }
+  # 1. Build full direct call graph across ALL defined functions (annotated + unannotated)
   for (fn in fn_defined) {
-    if (!(fn in fn_node)) continue
-    n1 = fn_node[fn]
     body = fn_body[fn]
-    # Remove signature up to "="
     pos = index(body, "=")
     if (pos == 0) continue
     rest = substr(body, pos + 1)
-    # Scan for identifier( call patterns
     while (match(rest, /[A-Za-z_][A-Za-z0-9_]*[ \t]*\(/)) {
       ident = substr(rest, RSTART, RLENGTH)
       sub(/[ \t]*\($/, "", ident)
-      if ((ident in fn_node) && ident != fn) {
-        n2 = fn_node[ident]
-        if (n1 != n2) {
-          k = n1 "->" n2
-          if (k in topo_forbid) {
-            die_topo("forbidden call from node " n1 " (fn " fn ") to node " n2 " (fn " ident ")")
-          }
-          if (!(k in topo_edge)) {
-            die_topo("undeclared cross-node call from node " n1 " (fn " fn ") to node " n2 " (fn " ident "); add edge " n1 " -> " n2)
-          }
+      if ((ident in fn_defined) && ident != fn) {
+        if (!((fn SUBSEP ident) in edge_cnt)) {
+          edge_cnt[fn SUBSEP ident] = 1
+          callee_map[fn] = (callee_map[fn] == "" ? ident : callee_map[fn] "," ident)
         }
       }
       rest = substr(rest, RSTART + RLENGTH)
+    }
+  }
+  # 2. For every explicit boundary node fn, BFS through unannotated helpers to enforce
+  #    both direct and transitive forbid / undeclared cross-node edges (zero boilerplate!).
+  for (fn in fn_node) {
+    n1 = fn_node[fn]
+    delete vis
+    delete parent
+    delete q
+    qh = 1; qt = 0
+    vis[fn] = 1
+    if (callee_map[fn] != "") {
+      cn = split(callee_map[fn], carr, ",")
+      for (ci = 1; ci <= cn; ci++) {
+        nxt = carr[ci]
+        if (!(nxt in vis)) {
+          vis[nxt] = 1
+          parent[nxt] = fn
+          q[++qt] = nxt
+        }
+      }
+    }
+    while (qh <= qt) {
+      cur = q[qh++]
+      if (cur in fn_node) {
+        n2 = fn_node[cur]
+        if (n1 != n2) {
+          k = n1 "->" n2
+          path_str = cur
+          pf = parent[cur]
+          while (pf != "" && pf != fn) {
+            path_str = pf "->" path_str
+            pf = parent[pf]
+          }
+          if (k in topo_forbid) {
+            if (parent[cur] == fn) {
+              die_topo("forbidden call from node " n1 " (fn " fn ") to node " n2 " (fn " cur ")")
+            } else {
+              die_topo("forbidden transitive call from node " n1 " (fn " fn ") to node " n2 " (fn " cur ") via " path_str)
+            }
+          }
+          if (!(k in topo_edge)) {
+            if (parent[cur] == fn) {
+              die_topo("undeclared cross-node call from node " n1 " (fn " fn ") to node " n2 " (fn " cur "); add edge " n1 " -> " n2)
+            } else {
+              die_topo("undeclared transitive cross-node call from node " n1 " (fn " fn ") to node " n2 " (fn " cur ") via " path_str "; add edge " n1 " -> " n2)
+            }
+          }
+        }
+        # Stop expanding at explicit boundary nodes (their own outgoing edges are checked separately)
+        continue
+      }
+      # Unannotated helper: propagate transitively
+      if (callee_map[cur] != "") {
+        cn = split(callee_map[cur], carr, ",")
+        for (ci = 1; ci <= cn; ci++) {
+          nxt = carr[ci]
+          if (!(nxt in vis)) {
+            vis[nxt] = 1
+            parent[nxt] = cur
+            q[++qt] = nxt
+          }
+        }
+      }
     }
   }
 }

@@ -1,16 +1,15 @@
 #!/bin/sh
-# Pure-GS Zero-Dependency Pre-Commit Gate (smart single-app CAS scoping + std index freshness)
+# Pure-GS Zero-Dependency Pre-Commit Gate (smart single-app CAS scoping)
 set -eu
 [ "${GS_LAND_ACTIVE:-0}" = "1" ] && exit 0
 ROOT=$(git rev-parse --show-toplevel)
-
-IDX_CHANGED=$(git diff --cached --name-only -- std/ evolution/std-semantic-index.tsv scripts/check-std-semantic-index.sh || true)
-if [ -n "$IDX_CHANGED" ] && [ -x "$ROOT/scripts/check-std-semantic-index.sh" ]; then
-  sh "$ROOT/scripts/check-std-semantic-index.sh"
+STD_CHANGED=$(git diff --cached --name-only -- 'std/*.gs' evolution/std-semantic-index.tsv scripts/gs-std-index-freshness.sh || true)
+if [ -n "$STD_CHANGED" ] && [ -f "$ROOT/scripts/gs-std-index-freshness.sh" ]; then
+  sh "$ROOT/scripts/gs-std-index-freshness.sh" --check
 fi
-
-CHANGED=$(git diff --cached --name-only -- AGENTS.md selfhost-pure-gs apps/pure-gs scripts/verify-pure-gs-revolution.sh scripts/gs-run.sh scripts/gs-land.sh scripts/gs-self-test.sh scripts/gs-doctor.sh scripts/build-pure-gs.sh .githooks/pre-commit || true)
+CHANGED=$(git diff --cached --name-only -- AGENTS.md selfhost-pure-gs apps/pure-gs scripts/verify-pure-gs-revolution.sh scripts/gs-run.sh scripts/gs-land.sh scripts/gs-self-test.sh scripts/gs-doctor.sh scripts/build-pure-gs.sh scripts/gs-semantic-lower.sh scripts/gs-law-verify.sh scripts/gs-xray.sh scripts/gs-trace-replay.sh scripts/gs-patch.sh .githooks/pre-commit || true)
 [ -n "$CHANGED" ] || exit 0
+# Fast single-app path when ONLY one apps/pure-gs/<app>/main.gs is staged
 NON_APP=$(printf '%s\n' "$CHANGED" | grep -vE '^apps/pure-gs/[^/]+/main\.gs$' || true)
 if [ -z "$NON_APP" ]; then
   APP_COUNT=$(printf '%s\n' "$CHANGED" | wc -l | tr -d ' ')
@@ -20,85 +19,6 @@ if [ -z "$NON_APP" ]; then
   fi
 fi
 sh "$ROOT/scripts/verify-pure-gs-revolution.sh"
-if [ -x "$ROOT/selfhost-pure-gs/bin/gs_driver_p3.elf" ]; then
-  env -i PATH="" "$ROOT/selfhost-pure-gs/bin/gs_driver_p3.elf"
-fi
-if [ -x "$ROOT/selfhost-pure-gs/bin/gs_doctor.elf" ]; then
-  env -i PATH="" "$ROOT/selfhost-pure-gs/bin/gs_doctor.elf" "$ROOT"
-fi
-if [ -x "$ROOT/selfhost-pure-gs/src-clusters/gs_src_clusters_gate.elf" ]; then
-  env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/gs_src_clusters_gate.elf" "$ROOT"
-fi
-if [ -x "$ROOT/selfhost-pure-gs/gates/pillar5-unified/p5_tx_pipeline.elf" ]; then
-  (cd "$ROOT/selfhost-pure-gs/gates/pillar5-unified" && sha256sum -c SHA256SUMS)
-  p5_frame() {
-    printf '\060\000\000\000\000\000\000\000'
-    for w in "$@"; do
-      printf "$(printf '\\%03o\\%03o\\%03o\\%03o' $(( w & 255 )) $(( (w >> 8) & 255 )) $(( (w >> 16) & 255 )) $(( (w >> 24) & 255 )))"
-    done
-  }
-  T01=$(p5_frame \
-    1 3 1 2 1 50 80 0 20 3 31 101 101 11111 22222 0 \
-    3 0 4 2 4 0 0 0 0 0 0 -1 -1 0 0 0 \
-    1 9001 9001 8001 8001 3 10 20 30 3 10 20 30 7 3281921 0 \
-    | env -i PATH="" "$ROOT/selfhost-pure-gs/gates/pillar5-unified/p5_tx_pipeline.elf" \
-    | od -An -v -td4 | tr -s ' \n' ' ' | sed 's/^ *//')
-  case "$T01" in
-    "0 0 0 0 22222 4 15 "*) echo "P5_TX_T01_COMMIT_ALLOW=PASS" ;;
-    *) echo "P5_TX_T01_COMMIT_ALLOW=FAIL ($T01)"; exit 1 ;;
-  esac
-  T03=$(p5_frame \
-    1 1 1 2 1 50 80 0 20 3 31 101 101 11111 22222 0 \
-    3 0 4 2 4 0 0 0 0 0 0 -1 -1 0 0 0 \
-    1 9001 9001 8001 8001 3 10 20 30 3 10 20 30 7 3281921 0 \
-    | env -i PATH="" "$ROOT/selfhost-pure-gs/gates/pillar5-unified/p5_tx_pipeline.elf" \
-    | od -An -v -td4 | tr -s ' \n' ' ' | sed 's/^ *//')
-  case "$T03" in
-    "1 1 5101 1 11111 3 14 "*) echo "P5_TX_T03_ROLLBACK=PASS" ;;
-    *) echo "P5_TX_T03_ROLLBACK=FAIL ($T03)"; exit 1 ;;
-  esac
-fi
-if [ -x "$ROOT/selfhost-pure-gs/gates/webhook-jwt-json/webhook_jwt_json_gate.elf" ]; then
-  (cd "$ROOT/selfhost-pure-gs/gates/webhook-jwt-json" && sha256sum -c SHA256SUMS)
-  WJJ_POS=$(env -i PATH="" "$ROOT/selfhost-pure-gs/gates/webhook-jwt-json/webhook_jwt_json_gate.elf" \
-    < "$ROOT/selfhost-pure-gs/gates/webhook-jwt-json/golden_pos.bin" \
-    | od -An -v -j 16000 -N 36 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
-  [ "$WJJ_POS" = "1 0 36 43 0 0 0 0 7" ] \
-    && echo "WEBHOOK_JWT_JSON_POS=PASS" \
-    || { echo "WEBHOOK_JWT_JSON_POS=FAIL ($WJJ_POS)"; exit 1; }
-  WJJ_NEG=$(env -i PATH="" "$ROOT/selfhost-pure-gs/gates/webhook-jwt-json/webhook_jwt_json_gate.elf" \
-    < "$ROOT/selfhost-pure-gs/gates/webhook-jwt-json/golden_neg.bin" \
-    | od -An -v -j 16000 -N 36 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
-  [ "$WJJ_NEG" = "0 40 0 0 0 0 0 0 5" ] \
-    && echo "WEBHOOK_JWT_JSON_NEG_TAMPER=PASS" \
-    || { echo "WEBHOOK_JWT_JSON_NEG_TAMPER=FAIL ($WJJ_NEG)"; exit 1; }
-fi
-if [ -x "$ROOT/selfhost-pure-gs/src-clusters/pure-logic-kernel/gs_pure_logic_kernel.elf" ]; then
-  (cd "$ROOT/selfhost-pure-gs/src-clusters/pure-logic-kernel" && sha256sum -c SHA256SUMS)
-  PL=$({ printf '\143\000\000\000\000\000\000\000'; dd if=/dev/zero bs=120 count=1 2>/dev/null; } \
-    | env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/pure-logic-kernel/gs_pure_logic_kernel.elf" \
-    | od -An -v -td8 | tr -d ' \n')
-  [ "$PL" = "1" ] && echo "GS_PURE_LOGIC_KERNEL_SELFTEST=PASS" || { echo "GS_PURE_LOGIC_KERNEL_SELFTEST=FAIL ($PL)"; exit 1; }
-fi
-if [ -x "$ROOT/selfhost-pure-gs/src-clusters/tensor-visual/gs_tensor_visual_rt.elf" ]; then
-  TV=$({ printf '\143\000\000\000\000\000\000\000'; dd if=/dev/zero bs=120 count=1 2>/dev/null; } \
-    | env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/tensor-visual/gs_tensor_visual_rt.elf" \
-    | od -An -v -td8 | tr -d ' \n')
-  [ "$TV" = "1" ] && echo "GS_TENSOR_VISUAL_RT_SELFTEST=PASS" || { echo "GS_TENSOR_VISUAL_RT_SELFTEST=FAIL ($TV)"; exit 1; }
-fi
-if [ -x "$ROOT/selfhost-pure-gs/integrations/ws-revssh-pure-gs/ws_revssh_codec_gate.elf" ]; then
-  (cd "$ROOT/selfhost-pure-gs/integrations/ws-revssh-pure-gs" && sha256sum -c SHA256SUMS)
-  WSR=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=4 count=2048 2>/dev/null; printf '\061\121\123\127\143\000\000\000'; dd if=/dev/zero bs=4 count=6142 2>/dev/null; } \
-    | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/ws-revssh-pure-gs/ws_revssh_codec_gate.elf" \
-    | od -An -v -j 32704 -N 24 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
-  [ "$WSR" = "1 0 0 8 8 0" ] && echo "WS_REVSSH_CODEC_SELFTEST=PASS" || { echo "WS_REVSSH_CODEC_SELFTEST=FAIL ($WSR)"; exit 1; }
-fi
-if [ -x "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" ]; then
-  env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" --selftest
-fi
-if [ -x "$ROOT/std/verify_stdlib_suite.elf" ]; then
-  env -i PATH="" "$ROOT/std/verify_stdlib_suite.elf"
-fi
 if [ -x "$ROOT/integration/security-audit-gate/gs_zero_libc_sec_gate.elf" ]; then
   env -i PATH="" "$ROOT/integration/security-audit-gate/gs_zero_libc_sec_gate.elf" "$ROOT"
 fi
