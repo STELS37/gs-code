@@ -241,8 +241,8 @@
       "zero_dep_files": 277
     },
     "validate_arena_v1": "AGENTIC_ARENA_ALL_PASS passed=30/30 o_nofollow=true",
-    "validate_arena_v2": "AGENTIC_ARENA_V2_VALIDATE=PASS total=148 baseline=30 extended=118 legacy_virtual_imports=2",
-    "verified_at_commit": "85f341e65f13c5f02a4283d151556a5e3f28817f",
+    "validate_arena_v2": "AGENTIC_ARENA_V2_VALIDATE=PASS total=212 baseline=30 extended=182 legacy_virtual_imports=2",
+    "verified_at_commit": "8a5acd69cb01cbc8602997dbc671274b2337d048",
     "std_manifest_gate_env_empty": "PASS (rc=0, gs_files=229, manifest_rows=230, missing=0, dup_ids=0, dup_paths=0, char_class=1, sha_mismatch=0)",
     "arena52_native": {
       "status": "PASS",
@@ -358,11 +358,148 @@
         "query_bytes": 13079
       }
     },
-    "tasks_total": 84,
-    "tasks_passed": 84,
-    "tasks_failed": 0,
-    "build_err": 0,
-    "patch_roundtrip": "PASS"
+    "tasks_total": 212,
+    "tasks_passed": 206,
+    "tasks_failed": 6,
+    "build_err": 6,
+    "patch_roundtrip": "PASS",
+    "arena_runner_contract": {
+      "elf_bytes": 3075,
+      "sha256": "a6152ae743e6f4f3bbd8c8c0d64ab54e2f5407372a75e9393801f3581ed4e324",
+      "passed": 6,
+      "total": 6,
+      "env_empty": true,
+      "status": "PASS"
+    },
+    "arena148_native": {
+      "status": "FAIL",
+      "passed": 147,
+      "total": 148,
+      "build_err": 1,
+      "fail": 1,
+      "patch_roundtrip": "PASS",
+      "cold_ms": {
+        "sum": 2219,
+        "median": 13,
+        "p95": 31
+      },
+      "cache_ms": {
+        "sum": 81,
+        "median": 0,
+        "p95": 1
+      },
+      "elf_bytes": {
+        "sum": 402617,
+        "median": 2803
+      },
+      "run_us": {
+        "median": 3629,
+        "p95": 13363
+      },
+      "query_file_saved": {
+        "total_pct": 29,
+        "median_pct": 29,
+        "file_bytes": 38976,
+        "query_bytes": 27367
+      },
+      "query_ctx_saved": {
+        "total_pct": 86,
+        "median_pct": 79,
+        "ctx_bytes": 201826,
+        "query_bytes": 27367
+      },
+      "failing_tasks": [
+        {
+          "id": "108_zip_lfh_hdr_guard",
+          "domain": "ZIP",
+          "expected": 46,
+          "got": "BUILD_ERR",
+          "error": "GS_ERR|E_S1_PARSE|std/math.gs:1:1|check_syntax_or_function_signature"
+        }
+      ]
+    },
+    "arena212_native": {
+      "status": "FAIL",
+      "passed": 206,
+      "total": 212,
+      "build_err": 6,
+      "fail": 6,
+      "patch_roundtrip": "PASS",
+      "cold_ms": {
+        "sum": 3870,
+        "median": 15,
+        "p95": 39
+      },
+      "cache_ms": {
+        "sum": 143,
+        "median": 1,
+        "p95": 1
+      },
+      "elf_bytes": {
+        "sum": 574026,
+        "median": 2739
+      },
+      "run_us": {
+        "median": 4642,
+        "p95": 14813
+      },
+      "query_file_saved": {
+        "total_pct": 29,
+        "median_pct": 29,
+        "file_bytes": 59946,
+        "query_bytes": 42507
+      },
+      "query_ctx_saved": {
+        "total_pct": 85,
+        "median_pct": 79,
+        "ctx_bytes": 286794,
+        "query_bytes": 42507
+      },
+      "failing_tasks": [
+        {
+          "id": "108_zip_lfh_hdr_guard",
+          "domain": "ZIP",
+          "expected": 46,
+          "got": "BUILD_ERR",
+          "error": "GS_ERR|E_S1_PARSE|std/math.gs:1:1|check_syntax_or_function_signature"
+        },
+        {
+          "id": "159_validate_u64_guard",
+          "domain": "VALU64",
+          "expected": 63,
+          "got": "BUILD_ERR",
+          "error": "GS_ERR|E_S1_PARSE|std/math.gs:1:1|check_syntax_or_function_signature"
+        },
+        {
+          "id": "160_uuid_guard",
+          "domain": "UUID",
+          "expected": 40,
+          "got": "BUILD_ERR",
+          "error": "GS_ERR|E_S1_PARSE|std/math.gs:1:1|check_syntax_or_function_signature"
+        },
+        {
+          "id": "190_elf_http_guard",
+          "domain": "ELFHTTP",
+          "expected": 220,
+          "got": "BUILD_ERR",
+          "error": "GS_ERR|E_S1_PARSE|std/math.gs:1:1|check_syntax_or_function_signature"
+        },
+        {
+          "id": "200_ini_guard",
+          "domain": "INI",
+          "expected": 100,
+          "got": "BUILD_ERR",
+          "error": "GS_ERR|E_S1_PARSE|std/math.gs:1:1|check_syntax_or_function_signature"
+        },
+        {
+          "id": "205_kv_guard",
+          "domain": "KV",
+          "expected": 113,
+          "got": "BUILD_ERR",
+          "error": "GS_ERR|E_S1_PARSE|std/math.gs:1:1|check_syntax_or_function_signature"
+        }
+      ]
+    }
   },
   "llm_evaluation": {
     "api_keys_present": [],
