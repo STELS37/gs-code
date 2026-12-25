@@ -9,9 +9,9 @@ std/json	std/json.gs	data	1	std/utf8	Canonical JSON arena/lexer contract facade 
 std/json-integer	src/selfhost/json-integer.gs	data	1	std/json	Exact integer handling for JSON
 std/json-query	src/selfhost/json-query.gs	data	1	std/json	JSON path query helpers
 std/path	src/selfhost/path.gs	core	1	-	Pure path normalization and segment helpers
-std/sha256	src/selfhost/sha256.gs	crypto	1	-	FIPS 180-4 SHA-256 compression core
+std/sha256	std/sha256.gs	crypto	1	std/binary	FIPS 180-4 SHA-256 contract facade (backing: src/selfhost/sha256.gs)
 std/keccak	src/selfhost/keccak.gs	crypto	1	-	Keccak / SHA-3 permutation core
-std/aes-gcm	src/selfhost/aes-gcm.gs	crypto	1	-	AES-GCM authenticated encryption core
+std/aes-gcm	std/aes-gcm.gs	crypto	1	std/sha256	AES-GCM authenticated encryption facade (backing: src/selfhost/aes-gcm.gs)
 std/row-page	src/selfhost/row-page.gs	storage	1	-	Fixed-layout row page storage helpers
 std/ordered-page	src/selfhost/ordered-page.gs	storage	1	-	Ordered page index helpers
 std/storage	std/storage.gs	storage	1	std/binary	Storage interval/object geometry facade (backing: src/selfhost/storage.gs)
@@ -22,8 +22,8 @@ std/elf	src/selfhost/elf.gs	compiler	1	-	Linux x86_64 ELF64 header and layout he
 std/elf-http	src/selfhost/elf-http.gs	http	1	std/elf	Zero-libc Linux HTTP daemon helpers
 std/elf-stream	src/selfhost/elf-stream.gs	net	1	std/elf	Zero-libc Linux stream transport helpers
 std/elf-websocket	src/selfhost/elf-websocket.gs	net	1	std/elf-stream	Zero-libc WebSocket frame helpers
-std/dns	src/stdlib/dns.gs	net	1	-	DNS wire packet encoder/decoder
-std/net-address	src/stdlib/net-address.gs	net	1	-	IPv4/IPv6 address parsing and validation
+std/dns	std/dns.gs	net	1	std/binary	DNS wire packet contract facade (backing: src/stdlib/dns.gs)
+std/net-address	std/net-address.gs	net	1	std/math	IPv4/IPv6 address contract facade (backing: src/stdlib/net-address.gs)
 std/http	std/http.gs	http	1	std/utf8	HTTP/1 framing contract facade (backing: src/stdlib/http.gs)
 std/http1	src/stdlib/http1.gs	http	1	std/http	HTTP/1.1 wire codec
 std/http-response	src/stdlib/http-response.gs	http	1	std/http	HTTP response builders
@@ -33,8 +33,8 @@ std/datetime	src/stdlib/datetime.gs	time	1	-	Calendar date/time calculations
 std/timezone	src/stdlib/timezone.gs	time	1	std/datetime	Timezone offset and transition helpers
 std/pbkdf2	src/stdlib/pbkdf2.gs	crypto	1	-	PBKDF2 key derivation helpers
 std/scram	src/stdlib/scram.gs	crypto	1	std/pbkdf2	SCRAM authentication protocol core
-std/postgres	src/stdlib/postgres.gs	data	1	std/scram	PostgreSQL v3 wire protocol client
-std/websocket	src/stdlib/websocket.gs	net	1	-	RFC 6455 WebSocket framing
+std/postgres	std/postgres.gs	data	1	std/binary	PostgreSQL v3 wire contract facade (backing: src/stdlib/postgres.gs)
+std/websocket	std/websocket.gs	net	1	std/http	RFC 6455 WebSocket framing facade (backing: src/stdlib/websocket.gs)
 std/wire	src/stdlib/wire.gs	encoding	1	-	Binary wire serialization helpers
 std/png	src/stdlib/png.gs	image	1	-	PNG encoder helpers
 std/png-decode	src/stdlib/png-decode.gs	image	1	std/compression	PNG decoder helpers
