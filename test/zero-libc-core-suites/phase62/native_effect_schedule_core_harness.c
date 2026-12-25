@@ -7,8 +7,9 @@
  */
 #include <stdint.h>
 
-extern void gs_sys_exit_group(int code);
-extern long gs_sys_write(int fd, const void *buf, uint64_t len);
+#define GS_CORE_RUNTIME_NO_U128_DIV
+#define GS_CORE_P44_HELPERS
+#include "../../../selfhost-pure-gs/runtime/gs_core_runtime.h"
 
 __asm__(
     ".text\n"
@@ -29,64 +30,6 @@ __asm__(
 #define MAX_TASKS 32
 #define MAX_SAFE_53 9007199254740991ULL
 
-static uint64_t str_len(const char *s) {
-    uint64_t n = 0;
-    while (s[n]) n++;
-    return n;
-}
-
-static int str_eq(const char *a, const char *b) {
-    while (*a && *b) {
-        if (*a != *b) return 0;
-        a++;
-        b++;
-    }
-    return *a == *b;
-}
-
-static void write_str(const char *s) {
-    (void)gs_sys_write(1, s, str_len(s));
-}
-
-static void write_u64(uint64_t v) {
-    char buf[32];
-    int i = 0;
-    if (v == 0) {
-        buf[i++] = '0';
-    } else {
-        char tmp[32];
-        int j = 0;
-        while (v > 0) {
-            tmp[j++] = (char)('0' + (v % 10ULL));
-            v /= 10ULL;
-        }
-        while (j > 0) buf[i++] = tmp[--j];
-    }
-    (void)gs_sys_write(1, buf, (uint64_t)i);
-}
-
-static void write_i64(int64_t v) {
-    if (v < 0) {
-        write_str("-");
-        uint64_t u = (uint64_t)(-(v + 1)) + 1ULL;
-        write_u64(u);
-    } else {
-        write_u64((uint64_t)v);
-    }
-}
-
-static int parse_u64(const char *s, uint64_t *out) {
-    if (!s || !*s) return 0;
-    uint64_t u = 0;
-    while (*s) {
-        if (*s < '0' || *s > '9') return 0;
-        u = u * 10ULL + (uint64_t)(*s - '0');
-        s++;
-    }
-    *out = u;
-    return 1;
-}
-
 static int parse_i64(const char *s, int64_t *out) {
     if (!s || !*s) return 0;
     int neg = 0;
@@ -95,7 +38,7 @@ static int parse_i64(const char *s, int64_t *out) {
         s++;
     }
     uint64_t u = 0;
-    if (!parse_u64(s, &u)) return 0;
+    if (!gs_p44_parse_u64_strict(s, &u)) return 0;
     *out = neg ? -(int64_t)u : (int64_t)u;
     return 1;
 }
@@ -389,7 +332,7 @@ int gs_main(int argc, char **argv) {
     if (str_eq(cmd, "mem")) {
         if (argc != 4) { write_str("ERR=bad_args\n"); return 2; }
         uint64_t base = 0, size = 0;
-        if (!parse_u64(argv[2], &base) || !parse_u64(argv[3], &size)) {
+        if (!gs_p44_parse_u64_strict(argv[2], &base) || !gs_p44_parse_u64_strict(argv[3], &size)) {
             write_str("ERR=bad_int\n"); return 2;
         }
         if (!check_mem_range(base, size)) {

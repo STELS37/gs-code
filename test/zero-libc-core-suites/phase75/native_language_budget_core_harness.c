@@ -7,8 +7,9 @@
  */
 #include <stdint.h>
 
-extern void gs_sys_exit_group(int code);
-extern long gs_sys_write(int fd, const void *buf, uint64_t len);
+#define GS_CORE_RUNTIME_NO_U128_DIV
+#define GS_CORE_P44_HELPERS
+#include "../../../selfhost-pure-gs/runtime/gs_core_runtime.h"
 
 __asm__(
     ".text\n"
@@ -25,56 +26,6 @@ __asm__(
     "  syscall\n"
     "  hlt\n"
 );
-
-static uint64_t str_len(const char *s) {
-    uint64_t n = 0;
-    while (s[n]) n++;
-    return n;
-}
-
-static int str_eq(const char *a, const char *b) {
-    while (*a && *b) {
-        if (*a != *b) return 0;
-        a++;
-        b++;
-    }
-    return *a == *b;
-}
-
-static void write_str(const char *s) {
-    (void)gs_sys_write(1, s, str_len(s));
-}
-
-static void write_u64(uint64_t v) {
-    char buf[32];
-    int i = 0;
-    if (v == 0) {
-        buf[i++] = '0';
-    } else {
-        char tmp[32];
-        int j = 0;
-        while (v > 0) {
-            tmp[j++] = (char)('0' + (v % 10ULL));
-            v /= 10ULL;
-        }
-        while (j > 0) buf[i++] = tmp[--j];
-    }
-    (void)gs_sys_write(1, buf, (uint64_t)i);
-}
-
-static int parse_u64(const char *s, uint64_t *out) {
-    if (!s || !*s) return 0;
-    uint64_t v = 0;
-    for (uint64_t i = 0; s[i]; i++) {
-        char c = s[i];
-        if (c < '0' || c > '9') return 0;
-        uint64_t d = (uint64_t)(c - '0');
-        if (v > (UINT64_MAX - d) / 10ULL) return 0;
-        v = v * 10ULL + d;
-    }
-    *out = v;
-    return 1;
-}
 
 static int mul_u64_checked(uint64_t a, uint64_t b, uint64_t *out) {
     if (a != 0 && b > UINT64_MAX / a) return 0;
@@ -139,9 +90,9 @@ int gs_main(int argc, char **argv) {
     if (str_eq(cmd, "kv_reserved_bytes")) {
         if (argc != 7) { write_str("ERR=bad_argc\n"); return 2; }
         uint64_t layers = 0, kv_heads = 0, head_w = 0, page_toks = 0, pages = 0, total = 0;
-        if (!parse_u64(argv[2], &layers) || !parse_u64(argv[3], &kv_heads) ||
-            !parse_u64(argv[4], &head_w) || !parse_u64(argv[5], &page_toks) ||
-            !parse_u64(argv[6], &pages)) {
+        if (!gs_p44_parse_u64_strict(argv[2], &layers) || !gs_p44_parse_u64_strict(argv[3], &kv_heads) ||
+            !gs_p44_parse_u64_strict(argv[4], &head_w) || !gs_p44_parse_u64_strict(argv[5], &page_toks) ||
+            !gs_p44_parse_u64_strict(argv[6], &pages)) {
             write_str("ERR=invalid_arg\n");
             return 1;
         }
@@ -158,7 +109,7 @@ int gs_main(int argc, char **argv) {
     if (str_eq(cmd, "kv_pages_needed")) {
         if (argc != 4) { write_str("ERR=bad_argc\n"); return 2; }
         uint64_t toks = 0, pt = 0;
-        if (!parse_u64(argv[2], &toks) || !parse_u64(argv[3], &pt) || pt == 0) {
+        if (!gs_p44_parse_u64_strict(argv[2], &toks) || !gs_p44_parse_u64_strict(argv[3], &pt) || pt == 0) {
             write_str("ERR=invalid_arg\n");
             return 1;
         }
@@ -172,7 +123,7 @@ int gs_main(int argc, char **argv) {
     if (str_eq(cmd, "shared_kv_budget")) {
         if (argc != 5) { write_str("ERR=bad_argc\n"); return 2; }
         uint64_t existing = 0, tail = 0, extra = 0;
-        if (!parse_u64(argv[2], &existing) || !parse_u64(argv[3], &tail) || !parse_u64(argv[4], &extra)) {
+        if (!gs_p44_parse_u64_strict(argv[2], &existing) || !gs_p44_parse_u64_strict(argv[3], &tail) || !gs_p44_parse_u64_strict(argv[4], &extra)) {
             write_str("ERR=invalid_arg\n");
             return 1;
         }
@@ -189,7 +140,7 @@ int gs_main(int argc, char **argv) {
     if (str_eq(cmd, "check_budget")) {
         if (argc != 4) { write_str("ERR=bad_argc\n"); return 2; }
         uint64_t peak = 0, budget = 0;
-        if (!parse_u64(argv[2], &peak) || !parse_u64(argv[3], &budget)) {
+        if (!gs_p44_parse_u64_strict(argv[2], &peak) || !gs_p44_parse_u64_strict(argv[3], &budget)) {
             write_str("ERR=invalid_arg\n");
             return 1;
         }
@@ -210,7 +161,7 @@ int gs_main(int argc, char **argv) {
     if (str_eq(cmd, "logits_bytes")) {
         if (argc != 5) { write_str("ERR=bad_argc\n"); return 2; }
         uint64_t toks = 0, vocab = 0, out = 0;
-        if (!parse_u64(argv[2], &toks) || !parse_u64(argv[3], &vocab)) {
+        if (!gs_p44_parse_u64_strict(argv[2], &toks) || !gs_p44_parse_u64_strict(argv[3], &vocab)) {
             write_str("ERR=invalid_arg\n");
             return 1;
         }
@@ -237,7 +188,7 @@ int gs_main(int argc, char **argv) {
     if (str_eq(cmd, "route_select")) {
         if (argc != 5) { write_str("ERR=bad_argc\n"); return 2; }
         uint64_t c0 = 0, c1 = 0, c2 = 0;
-        if (!parse_u64(argv[2], &c0) || !parse_u64(argv[3], &c1) || !parse_u64(argv[4], &c2)) {
+        if (!gs_p44_parse_u64_strict(argv[2], &c0) || !gs_p44_parse_u64_strict(argv[3], &c1) || !gs_p44_parse_u64_strict(argv[4], &c2)) {
             write_str("ERR=invalid_arg\n");
             return 1;
         }
@@ -255,7 +206,7 @@ int gs_main(int argc, char **argv) {
     if (str_eq(cmd, "check_binding")) {
         if (argc != 3) { write_str("ERR=bad_argc\n"); return 2; }
         uint64_t ok = 0;
-        if (!parse_u64(argv[2], &ok)) { write_str("ERR=invalid_arg\n"); return 1; }
+        if (!gs_p44_parse_u64_strict(argv[2], &ok)) { write_str("ERR=invalid_arg\n"); return 1; }
         if (ok == 0) {
             write_str("ERR=non_immutable_handle\n");
             return 1;

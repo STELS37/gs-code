@@ -7,8 +7,9 @@
  */
 #include <stdint.h>
 
-extern void gs_sys_exit_group(int code);
-extern long gs_sys_write(int fd, const void *buf, uint64_t len);
+#define GS_CORE_RUNTIME_NO_U128_DIV
+#define GS_CORE_P44_HELPERS
+#include "../../../selfhost-pure-gs/runtime/gs_core_runtime.h"
 
 __asm__(
     ".text\n"
@@ -25,52 +26,6 @@ __asm__(
     "  syscall\n"
     "  hlt\n"
 );
-
-static uint64_t str_len(const char *s) {
-    uint64_t n = 0;
-    while (s[n]) n++;
-    return n;
-}
-
-static int str_eq(const char *a, const char *b) {
-    while (*a && *b) {
-        if (*a != *b) return 0;
-        a++;
-        b++;
-    }
-    return *a == *b;
-}
-
-static void write_str(const char *s) {
-    (void)gs_sys_write(1, s, str_len(s));
-}
-
-static void write_u64(uint64_t v) {
-    char buf[32];
-    int i = 0;
-    if (v == 0) {
-        buf[i++] = '0';
-    } else {
-        char tmp[32];
-        int j = 0;
-        while (v > 0) {
-            tmp[j++] = (char)('0' + (v % 10ULL));
-            v /= 10ULL;
-        }
-        while (j > 0) buf[i++] = tmp[--j];
-    }
-    (void)gs_sys_write(1, buf, (uint64_t)i);
-}
-
-static void write_i64(int64_t v) {
-    if (v < 0) {
-        write_str("-");
-        uint64_t u = (uint64_t)(-(v + 1)) + 1ULL;
-        write_u64(u);
-    } else {
-        write_u64((uint64_t)v);
-    }
-}
 
 static void write_hex64(uint64_t v) {
     static const char hex[] = "0123456789abcdef";

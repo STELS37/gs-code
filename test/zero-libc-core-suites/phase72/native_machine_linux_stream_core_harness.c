@@ -7,8 +7,9 @@
  */
 #include <stdint.h>
 
-extern void gs_sys_exit_group(int code);
-extern long gs_sys_write(int fd, const void *buf, uint64_t len);
+#define GS_CORE_RUNTIME_NO_U128_DIV
+#define GS_CORE_P44_HELPERS
+#include "../../../selfhost-pure-gs/runtime/gs_core_runtime.h"
 
 __asm__(
     ".text\n"
@@ -25,67 +26,6 @@ __asm__(
     "  syscall\n"
     "  hlt\n"
 );
-
-static uint64_t str_len(const char *s) {
-    uint64_t n = 0;
-    while (s[n]) n++;
-    return n;
-}
-
-static int str_eq(const char *a, const char *b) {
-    while (*a && *b) {
-        if (*a != *b) return 0;
-        a++;
-        b++;
-    }
-    return *a == *b;
-}
-
-static void write_str(const char *s) {
-    (void)gs_sys_write(1, s, str_len(s));
-}
-
-static void write_u64(uint64_t v) {
-    char buf[32];
-    int i = 0;
-    if (v == 0) {
-        buf[i++] = '0';
-    } else {
-        char tmp[32];
-        int j = 0;
-        while (v > 0) {
-            tmp[j++] = (char)('0' + (v % 10ULL));
-            v /= 10ULL;
-        }
-        while (j > 0) buf[i++] = tmp[--j];
-    }
-    (void)gs_sys_write(1, buf, (uint64_t)i);
-}
-
-static void write_i64(int64_t v) {
-    if (v < 0) {
-        write_str("-");
-        /* Avoid UB on INT64_MIN */
-        uint64_t mag = (uint64_t)(-(v + 1)) + 1ULL;
-        write_u64(mag);
-    } else {
-        write_u64((uint64_t)v);
-    }
-}
-
-static int parse_u64(const char *s, uint64_t *out) {
-    if (!s || !*s) return 0;
-    uint64_t v = 0;
-    for (uint64_t i = 0; s[i]; i++) {
-        char c = s[i];
-        if (c < '0' || c > '9') return 0;
-        uint64_t d = (uint64_t)(c - '0');
-        if (v > (UINT64_MAX - d) / 10ULL) return 0;
-        v = v * 10ULL + d;
-    }
-    *out = v;
-    return 1;
-}
 
 static int parse_i64(const char *s, int64_t *out) {
     if (!s || !*s) return 0;
@@ -261,7 +201,7 @@ int gs_main(int argc, char **argv) {
         if (argc != 4) { write_str("ERR=bad_argc\n"); return 2; }
         uint64_t width = 0, count = 0, total = 0;
         if (!elem_width(argv[2], &width)) { write_str("ERR=invalid_type\n"); return 1; }
-        if (!parse_u64(argv[3], &count)) { write_str("ERR=invalid_count\n"); return 1; }
+        if (!gs_p44_parse_u64_strict(argv[3], &count)) { write_str("ERR=invalid_count\n"); return 1; }
         if (!compute_frame_size(width, count, &total)) { write_str("ERR=overflow\n"); return 1; }
         write_str("OK frame_size width=");
         write_u64(width);
@@ -296,8 +236,8 @@ int gs_main(int argc, char **argv) {
         if (argc != 5) { write_str("ERR=bad_argc\n"); return 2; }
         uint64_t width = 0, count = 0, buf_bytes = 0, per_page = 0, flushes = 0;
         if (!elem_width(argv[2], &width)) { write_str("ERR=invalid_type\n"); return 1; }
-        if (!parse_u64(argv[3], &count)) { write_str("ERR=invalid_count\n"); return 1; }
-        if (!parse_u64(argv[4], &buf_bytes)) { write_str("ERR=invalid_buffer\n"); return 1; }
+        if (!gs_p44_parse_u64_strict(argv[3], &count)) { write_str("ERR=invalid_count\n"); return 1; }
+        if (!gs_p44_parse_u64_strict(argv[4], &buf_bytes)) { write_str("ERR=invalid_buffer\n"); return 1; }
         if (!compute_page_flushes(width, count, buf_bytes, &per_page, &flushes)) {
             write_str("ERR=buffer_too_small\n");
             return 1;
@@ -359,8 +299,8 @@ int gs_main(int argc, char **argv) {
         if (argc != 6) { write_str("ERR=bad_argc\n"); return 2; }
         uint64_t declared = 0, actual = 0, width = 0, hdr = 0, total = 0;
         const char *err = 0;
-        if (!parse_u64(argv[2], &declared) || !parse_u64(argv[3], &actual) ||
-            !parse_u64(argv[4], &width) || !parse_u64(argv[5], &hdr)) {
+        if (!gs_p44_parse_u64_strict(argv[2], &declared) || !gs_p44_parse_u64_strict(argv[3], &actual) ||
+            !gs_p44_parse_u64_strict(argv[4], &width) || !gs_p44_parse_u64_strict(argv[5], &hdr)) {
             write_str("ERR=invalid_arg\n");
             return 1;
         }

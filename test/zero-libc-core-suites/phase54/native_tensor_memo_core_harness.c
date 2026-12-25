@@ -6,8 +6,9 @@
  */
 #include <stdint.h>
 
-extern void gs_sys_exit_group(int code);
-extern long gs_sys_write(int fd, const void *buf, uint64_t len);
+#define GS_CORE_RUNTIME_NO_U128_DIV
+#define GS_CORE_P44_HELPERS
+#include "../../../selfhost-pure-gs/runtime/gs_core_runtime.h"
 
 __asm__(
     ".text\n"
@@ -25,52 +26,6 @@ __asm__(
     "  hlt\n"
 );
 
-static uint64_t str_len(const char *s) {
-    uint64_t n = 0;
-    while (s[n]) n++;
-    return n;
-}
-
-static int str_eq(const char *a, const char *b) {
-    while (*a && *b) {
-        if (*a != *b) return 0;
-        a++;
-        b++;
-    }
-    return *a == *b;
-}
-
-static void write_str(const char *s) {
-    (void)gs_sys_write(1, s, str_len(s));
-}
-
-static void write_u64(uint64_t v) {
-    char buf[32];
-    int i = 0;
-    if (v == 0) {
-        buf[i++] = '0';
-    } else {
-        char tmp[32];
-        int j = 0;
-        while (v > 0) {
-            tmp[j++] = (char)('0' + (v % 10ULL));
-            v /= 10ULL;
-        }
-        while (j > 0) buf[i++] = tmp[--j];
-    }
-    (void)gs_sys_write(1, buf, (uint64_t)i);
-}
-
-static void write_i64(int64_t v) {
-    if (v < 0) {
-        write_str("-");
-        uint64_t u = (uint64_t)(-(v + 1)) + 1ULL;
-        write_u64(u);
-    } else {
-        write_u64((uint64_t)v);
-    }
-}
-
 static void write_hex64(uint64_t v) {
     static const char hex[] = "0123456789abcdef";
     char buf[16];
@@ -79,18 +34,6 @@ static void write_hex64(uint64_t v) {
         v >>= 4;
     }
     (void)gs_sys_write(1, buf, 16ULL);
-}
-
-static int parse_u64(const char *s, uint64_t *out) {
-    if (!s || !*s) return 0;
-    uint64_t u = 0;
-    while (*s) {
-        if (*s < '0' || *s > '9') return 0;
-        u = u * 10ULL + (uint64_t)(*s - '0');
-        s++;
-    }
-    *out = u;
-    return 1;
 }
 
 static uint64_t fnv1a_u32(uint64_t h, uint32_t v) {
@@ -289,7 +232,7 @@ int gs_main(int argc, char **argv) {
     }
     if (argc == 5 && str_eq(argv[1], "key")) {
         uint64_t op, a, b;
-        if (!parse_u64(argv[2], &op) || !parse_u64(argv[3], &a) || !parse_u64(argv[4], &b)) {
+        if (!gs_p44_parse_u64_strict(argv[2], &op) || !gs_p44_parse_u64_strict(argv[3], &a) || !gs_p44_parse_u64_strict(argv[4], &b)) {
             write_str("ERROR invalid args\n");
             return 2;
         }
@@ -302,7 +245,7 @@ int gs_main(int argc, char **argv) {
     }
     if (argc == 4 && str_eq(argv[1], "queue")) {
         uint64_t steps, seed;
-        if (!parse_u64(argv[2], &steps) || !parse_u64(argv[3], &seed)) {
+        if (!gs_p44_parse_u64_strict(argv[2], &steps) || !gs_p44_parse_u64_strict(argv[3], &seed)) {
             write_str("ERROR invalid args\n");
             return 2;
         }
@@ -318,9 +261,9 @@ int gs_main(int argc, char **argv) {
     }
     if (argc == 7 && str_eq(argv[1], "admit")) {
         uint64_t max_b, used_b, cand_b, cand_c, min_c;
-        if (!parse_u64(argv[2], &max_b) || !parse_u64(argv[3], &used_b) ||
-            !parse_u64(argv[4], &cand_b) || !parse_u64(argv[5], &cand_c) ||
-            !parse_u64(argv[6], &min_c)) {
+        if (!gs_p44_parse_u64_strict(argv[2], &max_b) || !gs_p44_parse_u64_strict(argv[3], &used_b) ||
+            !gs_p44_parse_u64_strict(argv[4], &cand_b) || !gs_p44_parse_u64_strict(argv[5], &cand_c) ||
+            !gs_p44_parse_u64_strict(argv[6], &min_c)) {
             write_str("ERROR invalid args\n");
             return 2;
         }

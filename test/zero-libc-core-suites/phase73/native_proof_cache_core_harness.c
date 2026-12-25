@@ -8,8 +8,9 @@
  */
 #include <stdint.h>
 
-extern void gs_sys_exit_group(int code);
-extern long gs_sys_write(int fd, const void *buf, uint64_t len);
+#define GS_CORE_RUNTIME_NO_U128_DIV
+#define GS_CORE_P44_HELPERS
+#include "../../../selfhost-pure-gs/runtime/gs_core_runtime.h"
 
 __asm__(
     ".text\n"
@@ -26,56 +27,6 @@ __asm__(
     "  syscall\n"
     "  hlt\n"
 );
-
-static uint64_t str_len(const char *s) {
-    uint64_t n = 0;
-    while (s[n]) n++;
-    return n;
-}
-
-static int str_eq(const char *a, const char *b) {
-    while (*a && *b) {
-        if (*a != *b) return 0;
-        a++;
-        b++;
-    }
-    return *a == *b;
-}
-
-static void write_str(const char *s) {
-    (void)gs_sys_write(1, s, str_len(s));
-}
-
-static void write_u64(uint64_t v) {
-    char buf[32];
-    int i = 0;
-    if (v == 0) {
-        buf[i++] = '0';
-    } else {
-        char tmp[32];
-        int j = 0;
-        while (v > 0) {
-            tmp[j++] = (char)('0' + (v % 10ULL));
-            v /= 10ULL;
-        }
-        while (j > 0) buf[i++] = tmp[--j];
-    }
-    (void)gs_sys_write(1, buf, (uint64_t)i);
-}
-
-static int parse_u64(const char *s, uint64_t *out) {
-    if (!s || !*s) return 0;
-    uint64_t v = 0;
-    for (uint64_t i = 0; s[i]; i++) {
-        char c = s[i];
-        if (c < '0' || c > '9') return 0;
-        uint64_t d = (uint64_t)(c - '0');
-        if (v > (UINT64_MAX - d) / 10ULL) return 0;
-        v = v * 10ULL + d;
-    }
-    *out = v;
-    return 1;
-}
 
 static int parse_octal(const char *s, uint64_t *out) {
     if (!s || !*s) return 0;
@@ -172,7 +123,7 @@ int gs_main(int argc, char **argv) {
     if (str_eq(cmd, "proof_mac")) {
         if (argc != 5) { write_str("ERR=bad_argc\n"); return 2; }
         uint64_t key_id = 0, sem_hash = 0, sc = 0;
-        if (!parse_u64(argv[2], &key_id) || !parse_u64(argv[3], &sem_hash)) {
+        if (!gs_p44_parse_u64_strict(argv[2], &key_id) || !gs_p44_parse_u64_strict(argv[3], &sem_hash)) {
             write_str("ERR=invalid_arg\n");
             return 1;
         }
@@ -189,8 +140,8 @@ int gs_main(int argc, char **argv) {
     if (str_eq(cmd, "verify_row")) {
         if (argc != 7) { write_str("ERR=bad_argc\n"); return 2; }
         uint64_t expected_key = 0, row_key = 0, sem_hash = 0, sc = 0, got_mac = 0;
-        if (!parse_u64(argv[2], &expected_key) || !parse_u64(argv[3], &row_key) ||
-            !parse_u64(argv[4], &sem_hash) || !parse_u64(argv[6], &got_mac)) {
+        if (!gs_p44_parse_u64_strict(argv[2], &expected_key) || !gs_p44_parse_u64_strict(argv[3], &row_key) ||
+            !gs_p44_parse_u64_strict(argv[4], &sem_hash) || !gs_p44_parse_u64_strict(argv[6], &got_mac)) {
             write_str("ERR=invalid_arg\n");
             return 1;
         }
@@ -239,7 +190,7 @@ int gs_main(int argc, char **argv) {
     if (str_eq(cmd, "fallback_status")) {
         if (argc != 4) { write_str("ERR=bad_argc\n"); return 2; }
         uint64_t cache_ok = 0, has_ensures = 0;
-        if (!parse_u64(argv[2], &cache_ok) || !parse_u64(argv[3], &has_ensures)) {
+        if (!gs_p44_parse_u64_strict(argv[2], &cache_ok) || !gs_p44_parse_u64_strict(argv[3], &has_ensures)) {
             write_str("ERR=invalid_arg\n");
             return 1;
         }
@@ -260,7 +211,7 @@ int gs_main(int argc, char **argv) {
     if (str_eq(cmd, "guard_check")) {
         if (argc != 4) { write_str("ERR=bad_argc\n"); return 2; }
         uint64_t guarded = 0, has_pre = 0;
-        if (!parse_u64(argv[2], &guarded) || !parse_u64(argv[3], &has_pre)) {
+        if (!gs_p44_parse_u64_strict(argv[2], &guarded) || !gs_p44_parse_u64_strict(argv[3], &has_pre)) {
             write_str("ERR=invalid_arg\n");
             return 1;
         }
@@ -275,7 +226,7 @@ int gs_main(int argc, char **argv) {
     if (str_eq(cmd, "dag_scale")) {
         if (argc != 3) { write_str("ERR=bad_argc\n"); return 2; }
         uint64_t depth = 0;
-        if (!parse_u64(argv[2], &depth)) { write_str("ERR=invalid_depth\n"); return 1; }
+        if (!gs_p44_parse_u64_strict(argv[2], &depth)) { write_str("ERR=invalid_depth\n"); return 1; }
         if (depth > 62ULL) { write_str("ERR=depth_overflow\n"); return 1; }
         write_str("OK dag_scale depth=");
         write_u64(depth);
