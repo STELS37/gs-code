@@ -141,6 +141,35 @@ fn p5_abi_bindings(t:int, magic:int, ver:int, req_len:int, auth_len:int, flags:i
     (req_len < 0 || req_len > 64 || auth_len < 5 || auth_len > 16) ? 3 :
     t * 100000 + 10644;
 
+// Suite 11: Effect -> seccomp-BPF Least-Privilege Binding Policy (returns BPF insn count 8/11/15/16 or -102/-501/-502)
+fn p5_bpol_check(req_mask:int, oflags:int, allow_mask:int, insns:int) -> int =
+    let denied = 255 - allow_mask in
+    (((req_mask & 12) != 0) && ((oflags & 131072) == 0)) ? -102 :
+    ((req_mask < 0) || (req_mask > 255) || ((req_mask & denied) != 0)) ? -502 :
+    insns;
+
+fn p5_eff_seccomp(tid:int, req_mask:int, oflags:int) -> int =
+    tid == 0 ? p5_bpol_check(req_mask, oflags, 195, 16) :
+    tid == 1 ? p5_bpol_check(req_mask, oflags, 67, 15) :
+    tid == 2 ? p5_bpol_check(req_mask, oflags, 32, 11) :
+    tid == 3 ? p5_bpol_check(req_mask, oflags, 0, 8) :
+    -501;
+
+// Suite 12: Stateful Capability Service Policy (op 1..6, returns 0 or fail-closed 5/6/7/8/10/11/12)
+fn p5_stateful_cap_check(op:int, granted:int, expired:int, auth_ok:int, state_ok:int, key_ok:int, q_empty:int) -> int =
+    let req_cap =
+        (op == 1 || op == 3) ? 2 :
+        (op == 2 || op == 6) ? 1 :
+        (op == 4 || op == 5) ? 4 : 0 in
+    state_ok == 0 ? 8 :
+    auth_ok == 0 ? 7 :
+    expired != 0 ? 6 :
+    req_cap == 0 ? 11 :
+    (granted & req_cap) == 0 ? 5 :
+    ((op == 1 || op == 2 || op == 3) && key_ok == 0) ? 12 :
+    (op == 5 && q_empty != 0) ? 10 :
+    0;
+
 // Full deterministic selftest (mode=0): returns 0 iff ALL embedded assertions pass
 fn p5_selftest() -> int =
     // 1. enum/match
@@ -212,6 +241,27 @@ fn p5_selftest() -> int =
     p5_abi_bindings(4, 1196639540, 1, 8, 4, 12) != 3 ? -1010 :
     p5_abi_bindings(1, 1196639540, 1, 8, 17, 12) != 3 ? -1011 :
     p5_abi_bindings(2, 1196639540, 1, 8, 5, 16) != -202 ? -1012 :
+    // 11. Effect -> seccomp-BPF Least-Privilege Binding Policy (4 targets + 6 negative fail-closed cases)
+    p5_eff_seccomp(0, 195, 0) != 16 ? -1101 :
+    p5_eff_seccomp(1, 67, 0) != 15 ? -1102 :
+    p5_eff_seccomp(2, 32, 0) != 11 ? -1103 :
+    p5_eff_seccomp(3, 0, 0) != 8 ? -1104 :
+    p5_eff_seccomp(4, 0, 0) != -501 ? -1105 :
+    p5_eff_seccomp(-1, 0, 0) != -501 ? -1106 :
+    p5_eff_seccomp(3, 1, 0) != -502 ? -1107 :
+    p5_eff_seccomp(1, 128, 0) != -502 ? -1108 :
+    p5_eff_seccomp(0, 4, 0) != -102 ? -1109 :
+    p5_eff_seccomp(0, 256, 0) != -502 ? -1110 :
+    // 12. Stateful Capability Service Policy (2 positive + 7 fail-closed cases)
+    p5_stateful_cap_check(1, 2, 0, 1, 1, 1, 0) != 0 ? -1201 :
+    p5_stateful_cap_check(5, 4, 0, 1, 1, 0, 0) != 0 ? -1202 :
+    p5_stateful_cap_check(1, 1, 0, 1, 1, 1, 0) != 5 ? -1203 :
+    p5_stateful_cap_check(1, 2, 1, 1, 1, 1, 0) != 6 ? -1204 :
+    p5_stateful_cap_check(1, 2, 0, 0, 1, 1, 0) != 7 ? -1205 :
+    p5_stateful_cap_check(1, 2, 0, 1, 0, 1, 0) != 8 ? -1206 :
+    p5_stateful_cap_check(5, 4, 0, 1, 1, 0, 1) != 10 ? -1207 :
+    p5_stateful_cap_check(9, 7, 0, 1, 1, 1, 0) != 11 ? -1208 :
+    p5_stateful_cap_check(2, 1, 0, 1, 1, 0, 0) != 12 ? -1209 :
     0;
 
 fn main(mode:int, a1:int, a2:int, a3:int, a4:int, a5:int, a6:int, a7:int) -> int =
@@ -226,4 +276,6 @@ fn main(mode:int, a1:int, a2:int, a3:int, a4:int, a5:int, a6:int, a7:int) -> int
     mode == 8 ? p5_ui_check(a1, a2, a3, a4) :
     mode == 9 ? p5_replay_step(a1, a2, a3) :
     mode == 10 ? p5_abi_bindings(a1, a2, a3, a4, a5, a6) :
+    mode == 11 ? p5_eff_seccomp(a1, a2, a3) :
+    mode == 12 ? p5_stateful_cap_check(a1, a2, a3, a4, a5, a6, a7) :
     -999;
