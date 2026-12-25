@@ -55,4 +55,35 @@ printf '%s\n' "$OUT_CLEAN" | grep -q 'GS_STD_DEDUP_CHECK=PASS checked=1 hints=0 
   echo "GS_STD_DEDUP_GATE=FAIL bad_summary_clean out=$OUT_CLEAN" >&2; exit 1
 }
 
-echo "GS_STD_DEDUP_GATE=PASS cases=3/3 dup_hits=3 strict_reject=OK clean_pass=OK zero_libc=1"
+# 4. --autofix --dry-run and live --autofix --strict on single-line duplicates
+cat > "$WORK/af.gs" <<'GSEOF'
+fn my_is_port(p:int) -> int = (p >= 1 && p <= 65535) ? 1 : 0;
+fn caller(p:int) -> int = my_is_port(p) + 1;
+GSEOF
+OUT_DRY="$(sh "$DEDUP" "$WORK/af.gs" --autofix --dry-run)"
+printf '%s\n' "$OUT_DRY" | grep -q 'GS_STD_DEDUP_AUTOFIX=PASS fixed=1 dry_run=1 ' || {
+  echo "GS_STD_DEDUP_GATE=FAIL bad_autofix_dry out=$OUT_DRY" >&2; exit 1
+}
+OUT_AF="$(sh "$DEDUP" "$WORK/af.gs" --autofix --strict)"
+printf '%s\n' "$OUT_AF" | grep -q 'GS_STD_DEDUP_AUTOFIX=PASS fixed=1 remaining=0 dry_run=0 ' || {
+  echo "GS_STD_DEDUP_GATE=FAIL bad_autofix_live out=$OUT_AF" >&2; exit 1
+}
+grep -q '^import std/net-address$' "$WORK/af.gs" || {
+  echo "GS_STD_DEDUP_GATE=FAIL autofix_missing_import" >&2; exit 1
+}
+grep -q 'std_net_is_port(p)' "$WORK/af.gs" || {
+  echo "GS_STD_DEDUP_GATE=FAIL autofix_call_not_rewritten" >&2; exit 1
+}
+
+# 5. Freshness gate: evolution/std-semantic-index.tsv must match live std/*.gs index
+NATIVE_DEDUP="$ROOT_DIR/tools/gs-std-dedup/gs_std_dedup.elf"
+if [ -x "$NATIVE_DEDUP" ]; then
+  (cd "$ROOT_DIR" && "$NATIVE_DEDUP" --emit-index std/*.gs) | LC_ALL=C sort > "$WORK/fresh-index.sorted.tsv"
+  LC_ALL=C sort "$ROOT_DIR/evolution/std-semantic-index.tsv" > "$WORK/cur-index.sorted.tsv"
+  if ! cmp -s "$WORK/cur-index.sorted.tsv" "$WORK/fresh-index.sorted.tsv"; then
+    echo "GS_STD_DEDUP_GATE=FAIL stale_std_semantic_index (run: tools/gs-std-dedup/gs_std_dedup.elf --emit-index std/*.gs > evolution/std-semantic-index.tsv)" >&2
+    exit 1
+  fi
+fi
+
+echo "GS_STD_DEDUP_GATE=PASS cases=5/5 dup_hits=3 strict_reject=OK clean_pass=OK autofix=OK index_fresh=OK zero_libc=1"

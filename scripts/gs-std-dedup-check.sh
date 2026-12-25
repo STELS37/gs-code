@@ -52,9 +52,13 @@ if [ "$AUTOFIX" -eq 1 ]; then
     echo "GS_STD_DEDUP_AUTOFIX=PASS fixed=0 dry_run=$DRY_RUN zero_libc=1"
     exit 0
   fi
-  _TMP_ORIG="$(mktemp "${TMPDIR:-/tmp}/gs-dedup-orig-XXXXXX")"
-  _TMP_WORK="$(mktemp "${TMPDIR:-/tmp}/gs-dedup-work-XXXXXX")"
-  trap 'rm -f "$_TMP_ORIG" "$_TMP_WORK"' EXIT HUP INT TERM
+  mkdir -p "$ROOT_DIR/.gs-cache"
+  _AF_DIR="$ROOT_DIR/.gs-cache/.gs-dedup-af-$$"
+  rm -rf "$_AF_DIR"
+  mkdir -p "$_AF_DIR"
+  _TMP_ORIG="$_AF_DIR/orig.gs"
+  _TMP_WORK="$_AF_DIR/work.gs"
+  trap 'rm -rf "$_AF_DIR"' EXIT HUP INT TERM
   cp "$AF_TARGET" "$_TMP_ORIG"
   cp "$AF_TARGET" "$_TMP_WORK"
   _FIXED=0
@@ -80,12 +84,12 @@ if [ "$AUTOFIX" -eq 1 ]; then
     fi
     # Add import if missing
     if ! grep -qE "^[[:space:]]*import[[:space:]]+${_mod}([[:space:];]|$)" "$_TMP_WORK"; then
-      _imp_tmp="$(mktemp "${TMPDIR:-/tmp}/gs-dedup-imp-XXXXXX")"
+      _imp_tmp="$_AF_DIR/imp.gs"
       { printf 'import %s\n' "$_mod"; cat "$_TMP_WORK"; } > "$_imp_tmp"
       mv -f "$_imp_tmp" "$_TMP_WORK"
     fi
     # Remove single-line duplicate fn definition and rewrite call sites if renamed
-    _ed_tmp="$(mktemp "${TMPDIR:-/tmp}/gs-dedup-ed-XXXXXX")"
+    _ed_tmp="$_AF_DIR/ed.gs"
     sed "/^[[:space:]]*fn[[:space:]]\+${_fn}[[:space:]]*(.*;[[:space:]]*$/d" "$_TMP_WORK" > "$_ed_tmp"
     if [ "$_fn" != "$_std_fn" ]; then
       sed "s/\b${_fn}(/${_std_fn}(/g" "$_ed_tmp" > "$_TMP_WORK"
