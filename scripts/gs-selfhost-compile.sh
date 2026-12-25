@@ -112,6 +112,11 @@ i32le() {
   printf "\\$(printf '%03o' $(( (v >> 24) & 255 )))"
 }
 
+file_size() {
+  set -- $(ls -dn "$1")
+  printf '%s' "$5"
+}
+
 read_i32() {
   file="$1"
   word_idx="$2"
@@ -120,8 +125,7 @@ read_i32() {
 }
 
 # Stage 1: native-source-inventory-builder-linux.elf
-set -- $(ls -dn "$SRC"); SRC_LEN="$5"
-SRC_LEN="${SRC_LEN##* }"
+SRC_LEN="$(file_size "$SRC")"
 {
   u64le 1048576
   u64le "$SRC_LEN"
@@ -182,8 +186,7 @@ dd if="$WORK/s3.out" of="$WORK/ir.s32" bs=4 skip=11004 count="$IR_WORDS" status=
 
 # Stage 4: native-record-emitter-linux.elf
 cat "$WORK/ir.s32" "$ATLAS" > "$WORK/loan.s32"
-set -- $(ls -dn "$WORK/loan.s32"); LOAN_BYTES="$5"
-LOAN_BYTES="${LOAN_BYTES##* }"
+LOAN_BYTES="$(file_size "$WORK/loan.s32")"
 LOAN_WORDS=$(( LOAN_BYTES / 4 ))
 {
   u64le 2097152
