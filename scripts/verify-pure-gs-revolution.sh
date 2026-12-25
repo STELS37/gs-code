@@ -83,7 +83,7 @@ unpack_i64() {
 }
 
 file_size() {
-  stat -c%s "$1" 2>/dev/null || { set -- $(ls -dn "$1"); printf '%s' "$5"; }
+  set -- $(ls -dn "$1"); printf '%s' "$5"
 }
 
 # Single-fork Pure-GS Native Zero-Libc ELF64 Validator (1 od read + gs_elf64_guard.elf)

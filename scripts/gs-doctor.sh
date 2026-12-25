@@ -23,7 +23,7 @@ sha256_file() {
 }
 
 file_size() {
-  stat -c%s "$1" 2>/dev/null || { set -- $(ls -dn "$1"); printf '%s' "$5"; }
+  set -- $(ls -dn "$1"); printf '%s' "$5"
 }
 
 sum_sizes() {

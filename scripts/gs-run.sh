@@ -148,7 +148,7 @@ if [ "$1" = "--list" ]; then
     cas_key=$(printf '%s|%s|%s' "$TC_FP" "$src_h" "$sc" | sha256_stdin)
     cas_elf="$CACHE_DIR/sh_app_$cas_key.elf"
     if [ -x "$cas_elf" ] && check_zero_libc_elf64 "$cas_elf"; then
-      sz=$(stat -c%s "$cas_elf" 2>/dev/null || { set -- $(ls -dn "$cas_elf"); printf '%s' "$5"; })
+      set -- $(ls -dn "$cas_elf"); sz="$5"
       printf '%s\tabi=%sq\tcas=HIT\telf=%sB\n' "$app" "$sc" "$sz"
     else
       printf '%s\tabi=%sq\tcas=MISS\n' "$app" "$sc"
