@@ -13,7 +13,7 @@ SHA256="$BIN_DIR/gs_sha256.elf"
 CORE_UTIL="$BIN_DIR/gs_core_util.elf"
 FS_OPS="$BIN_DIR/gs_fs_ops.elf"
 
-BENCHES="bench_machine bench_record_machine bench_storage bench_store bench_linear bench_proof bench_validation"
+BENCHES="bench_machine bench_record_machine bench_storage bench_store bench_linear bench_proof bench_validation bench_crypto bench_http bench_dns bench_json bench_utf8 bench_tensor bench_raster"
 
 cd "$DIR"
 : > "$DIR/SHA256SUMS"
@@ -39,4 +39,4 @@ for f in build.sh run.sh; do
   printf '%s  %s\n' "$sh_f" "$f" >> "$DIR/SHA256SUMS"
 done
 
-echo "BENCH_ZERO_LIBC_BUILD_OK benches=7"
+echo "BENCH_ZERO_LIBC_BUILD_OK benches=14"
