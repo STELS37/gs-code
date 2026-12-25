@@ -182,3 +182,11 @@ std/dhcpv4_hdr	std/dhcpv4_hdr.gs	net	1	-	RFC 2131 DHCPv4 240-byte fixed header &
 std/syslog_pri	std/syslog_pri.gs	core	1	-	RFC 5424 syslog PRI (0..191) facility/severity codec & bounds validator
 std/json_rpc2_hdr	std/json_rpc2_hdr.gs	encoding	1	-	JSON-RPC 2.0 request/response envelope mutual-exclusion & error-code validator
 std/bencode_scan	std/bencode_scan.gs	encoding	1	std/bencode	Strict canonical Bencode depth, integer representation & dict-order validator
+std/igmp_hdr	std/igmp_hdr.gs	net	1	-	RFC 2236/3376 IGMPv2/v3 header message type, max-resp & length validator
+std/gre_hdr	std/gre_hdr.gs	net	1	-	RFC 2784/2890 GRE header version, reserved bits & optional C/K/S length calculator
+std/sctp_chunk_hdr	std/sctp_chunk_hdr.gs	net	1	-	RFC 4960/9260 SCTP common header vtag, ports & 4-byte padded chunk validator
+std/vxlan_hdr	std/vxlan_hdr.gs	net	1	-	RFC 7348 VXLAN 8-byte header I-flag, reserved bits & 24-bit VNI validator
+std/gtpv1_hdr	std/gtpv1_hdr.gs	net	1	-	3GPP TS 29.281 GTPv1-U 8/12-byte header version, PT, ext flags & length validator
+std/geneve_hdr	std/geneve_hdr.gs	net	1	-	RFC 8926 Geneve header version, option length, reserved bits & 24-bit VNI validator
+std/ospf_hdr	std/ospf_hdr.gs	net	1	-	RFC 2328 OSPFv2 24-byte common header version, type (1..5), length & AuType validator
+std/bgp_msg_hdr	std/bgp_msg_hdr.gs	net	1	-	RFC 4271 BGP-4 19-byte marker, length (19..4096) & message type (1..4) validator

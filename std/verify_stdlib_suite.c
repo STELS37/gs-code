@@ -4216,6 +4216,90 @@ static int gs_bcs_int(int is_neg, int fdig, int cnt) {
 }
 static int gs_bcs_order(int lt) { return lt ? 0 : -3; }
 
+
+/* 136. std/igmp_hdr.gs */
+static int64_t igmp_validate(int64_t msg_type, int64_t max_resp, int64_t avail) {
+  int ok = (msg_type == 17 || msg_type == 18 || msg_type == 22 || msg_type == 23 || msg_type == 34);
+  if (!ok) return -2;
+  int64_t need = (msg_type == 34) ? 12 : 8;
+  if (avail < need) return -1;
+  if (msg_type == 23 && max_resp != 0) return -3;
+  return 0;
+}
+
+/* 137. std/gre_hdr.gs */
+static int64_t gre_hdr_len(int64_t flags_ver) {
+  int64_t n = 4;
+  if (flags_ver & 32768) n += 4;
+  if (flags_ver & 8192) n += 4;
+  if (flags_ver & 4096) n += 4;
+  return n;
+}
+static int64_t gre_validate(int64_t flags_ver, int64_t proto, int64_t avail) {
+  if ((flags_ver & 7) != 0) return -1;
+  if ((flags_ver & 4088) != 0) return -2;
+  if (proto == 0) return -4;
+  if (avail < gre_hdr_len(flags_ver)) return -3;
+  return 0;
+}
+
+/* 138. std/sctp_chunk_hdr.gs */
+static int64_t sctp_chunk_padded(int64_t clen) { return (clen + 3) & -4; }
+static int64_t sctp_validate(int64_t sp, int64_t dp, int64_t vtag, int64_t ctype, int64_t clen, int64_t avail) {
+  if (sp <= 0 || sp > 65535 || dp <= 0 || dp > 65535) return -2;
+  if (ctype != 1 && vtag == 0) return -3;
+  if (clen < 4 || avail < 12 + sctp_chunk_padded(clen)) return -1;
+  return 0;
+}
+
+/* 139. std/vxlan_hdr.gs */
+static int64_t vxlan_validate(int64_t flags, int64_t rsv1, int64_t vni, int64_t rsv2, int64_t avail) {
+  if (avail < 8) return -1;
+  if (flags != 8) return -2;
+  if (rsv1 != 0 || rsv2 != 0) return -3;
+  if (vni < 0 || vni > 16777215) return -4;
+  return 0;
+}
+
+/* 140. std/gtpv1_hdr.gs */
+static int64_t gtpv1_hdr_len(int64_t flags) { return (flags & 7) ? 12 : 8; }
+static int64_t gtpv1_validate(int64_t flags, int64_t msg_type, int64_t payload_len, int64_t avail) {
+  if (((flags >> 5) & 7) != 1) return -1;
+  if (((flags >> 4) & 1) != 1) return -2;
+  if (msg_type <= 0 || msg_type > 255) return -4;
+  if (payload_len < 0 || avail < gtpv1_hdr_len(flags) + payload_len) return -3;
+  return 0;
+}
+
+/* 141. std/geneve_hdr.gs */
+static int64_t geneve_hdr_len(int64_t ver_opt) { return 8 + ((ver_opt & 63) * 4); }
+static int64_t geneve_validate(int64_t ver_opt, int64_t flags, int64_t proto, int64_t vni, int64_t rsv2, int64_t avail) {
+  if (((ver_opt >> 6) & 3) != 0) return -1;
+  if ((flags & 63) != 0 || rsv2 != 0) return -2;
+  if (proto <= 0 || proto > 65535) return -3;
+  if (vni < 0 || vni > 16777215) return -4;
+  if (avail < geneve_hdr_len(ver_opt)) return -5;
+  return 0;
+}
+
+/* 142. std/ospf_hdr.gs */
+static int64_t ospf_validate(int64_t ver, int64_t msg_type, int64_t pkt_len, int64_t au_type, int64_t avail) {
+  if (ver != 2) return -1;
+  if (msg_type < 1 || msg_type > 5) return -2;
+  if (pkt_len < 24 || pkt_len > avail) return -3;
+  if (au_type < 0 || au_type > 2) return -4;
+  return 0;
+}
+
+/* 143. std/bgp_msg_hdr.gs */
+static int64_t bgp_validate(int64_t marker_all_ff, int64_t msg_len, int64_t msg_type, int64_t avail) {
+  if (marker_all_ff != 1) return -1;
+  if (msg_type < 1 || msg_type > 4) return -3;
+  if (msg_len < 19 || msg_len > 4096 || msg_len > avail) return -2;
+  if (msg_type == 4 && msg_len != 19) return -2;
+  return 0;
+}
+
 static void run_selftest(void) {
   /* 1. std/fmt checks */
   check(std_fmt_hex_nibble(0) == '0', "fmt_hex_nibble_0");
@@ -6014,6 +6098,103 @@ static void run_selftest(void) {
   check(gs_jrpc_resp(1, 1, 0, 1, -32000) == 0, "jrpc_resp_err_max");
   check(gs_jrpc_resp(1, 1, 0, 1, -32769) == -3, "jrpc_resp_err_below");
   check(gs_bcs_depth(-1) == -1, "bcs_depth_reject_neg");
+
+
+  /* 136. std/igmp_hdr.gs */
+  check(igmp_validate(0x11, 100, 8) == 0, "igmp_query_v2_ok");
+  check(igmp_validate(0x12, 0, 8) == 0, "igmp_v1_report_ok");
+  check(igmp_validate(0x16, 0, 8) == 0, "igmp_v2_report_ok");
+  check(igmp_validate(0x17, 0, 8) == 0, "igmp_leave_ok");
+  check(igmp_validate(0x22, 0, 12) == 0, "igmp_v3_report_ok");
+  check(igmp_validate(0x22, 0, 11) == -1, "igmp_v3_short");
+  check(igmp_validate(0x11, 10, 7) == -1, "igmp_v2_short");
+  check(igmp_validate(0x17, 5, 8) == -3, "igmp_leave_nonzero_resp");
+  check(igmp_validate(0x19, 0, 8) == -2, "igmp_bad_type");
+  check(igmp_validate(0x00, 0, 16) == -2, "igmp_zero_type");
+
+  /* 137. std/gre_hdr.gs */
+  check(gre_hdr_len(0x0000) == 4, "gre_len_base");
+  check(gre_hdr_len(0x8000) == 8, "gre_len_csum");
+  check(gre_hdr_len(0x2000) == 8, "gre_len_key");
+  check(gre_hdr_len(0xB000) == 16, "gre_len_cks");
+  check(gre_validate(0x0000, 0x0800, 4) == 0, "gre_base_ok");
+  check(gre_validate(0xB000, 0x86DD, 16) == 0, "gre_cks_ok");
+  check(gre_validate(0x0001, 0x0800, 16) == -1, "gre_bad_ver");
+  check(gre_validate(0x0008, 0x0800, 16) == -2, "gre_rsv_nonzero");
+  check(gre_validate(0x0000, 0x0000, 16) == -4, "gre_zero_proto");
+  check(gre_validate(0xB000, 0x0800, 15) == -3, "gre_short");
+
+  /* 138. std/sctp_chunk_hdr.gs */
+  check(sctp_chunk_padded(4) == 4, "sctp_pad_4");
+  check(sctp_chunk_padded(5) == 8, "sctp_pad_5");
+  check(sctp_chunk_padded(8) == 8, "sctp_pad_8");
+  check(sctp_validate(1000, 2000, 0, 1, 20, 32) == 0, "sctp_init_zero_vtag_ok");
+  check(sctp_validate(1000, 2000, 0x1234, 0, 5, 20) == 0, "sctp_data_padded_ok");
+  check(sctp_validate(0, 2000, 1, 0, 4, 20) == -2, "sctp_zero_sport");
+  check(sctp_validate(1000, 65536, 1, 0, 4, 20) == -2, "sctp_bad_dport");
+  check(sctp_validate(1000, 2000, 0, 0, 4, 20) == -3, "sctp_data_zero_vtag");
+  check(sctp_validate(1000, 2000, 1, 0, 3, 20) == -1, "sctp_chunk_too_small");
+  check(sctp_validate(1000, 2000, 1, 0, 5, 19) == -1, "sctp_trunc_pad");
+
+  /* 139. std/vxlan_hdr.gs */
+  check(vxlan_validate(8, 0, 0, 0, 8) == 0, "vxlan_vni_zero_ok");
+  check(vxlan_validate(8, 0, 16777215, 0, 8) == 0, "vxlan_vni_max_ok");
+  check(vxlan_validate(8, 0, 4096, 0, 64) == 0, "vxlan_vni_4096_ok");
+  check(vxlan_validate(8, 0, 1, 0, 7) == -1, "vxlan_short");
+  check(vxlan_validate(0, 0, 1, 0, 8) == -2, "vxlan_missing_i_flag");
+  check(vxlan_validate(9, 0, 1, 0, 8) == -2, "vxlan_extra_flag");
+  check(vxlan_validate(8, 1, 1, 0, 8) == -3, "vxlan_rsv1_nonzero");
+  check(vxlan_validate(8, 0, 1, 1, 8) == -3, "vxlan_rsv2_nonzero");
+  check(vxlan_validate(8, 0, -1, 0, 8) == -4, "vxlan_vni_neg");
+  check(vxlan_validate(8, 0, 16777216, 0, 8) == -4, "vxlan_vni_overflow");
+
+  /* 140. std/gtpv1_hdr.gs */
+  check(gtpv1_hdr_len(0x30) == 8, "gtpv1_len_base");
+  check(gtpv1_hdr_len(0x32) == 12, "gtpv1_len_seq");
+  check(gtpv1_hdr_len(0x34) == 12, "gtpv1_len_ext");
+  check(gtpv1_validate(0x30, 255, 40, 48) == 0, "gtpv1_tpdu_ok");
+  check(gtpv1_validate(0x32, 1, 0, 12) == 0, "gtpv1_echo_ext_ok");
+  check(gtpv1_validate(0x50, 255, 0, 16) == -1, "gtpv1_bad_ver");
+  check(gtpv1_validate(0x20, 255, 0, 16) == -2, "gtpv1_bad_pt");
+  check(gtpv1_validate(0x30, 0, 0, 16) == -4, "gtpv1_zero_msg");
+  check(gtpv1_validate(0x30, 256, 0, 16) == -4, "gtpv1_overflow_msg");
+  check(gtpv1_validate(0x32, 255, 10, 21) == -3, "gtpv1_short");
+
+  /* 141. std/geneve_hdr.gs */
+  check(geneve_hdr_len(0x00) == 8, "geneve_len_base");
+  check(geneve_hdr_len(0x03) == 20, "geneve_len_opts");
+  check(geneve_validate(0x00, 0x00, 0x6558, 100, 0, 8) == 0, "geneve_base_ok");
+  check(geneve_validate(0x02, 0xC0, 0x0800, 16777215, 0, 16) == 0, "geneve_flags_opts_ok");
+  check(geneve_validate(0x40, 0x00, 0x6558, 1, 0, 16) == -1, "geneve_bad_ver");
+  check(geneve_validate(0x00, 0x01, 0x6558, 1, 0, 16) == -2, "geneve_rsv_flag");
+  check(geneve_validate(0x00, 0x00, 0x6558, 1, 1, 16) == -2, "geneve_rsv2_nonzero");
+  check(geneve_validate(0x00, 0x00, 0, 1, 0, 16) == -3, "geneve_zero_proto");
+  check(geneve_validate(0x00, 0x00, 0x6558, 16777216, 0, 16) == -4, "geneve_vni_overflow");
+  check(geneve_validate(0x03, 0x00, 0x6558, 1, 0, 19) == -5, "geneve_short");
+
+  /* 142. std/ospf_hdr.gs */
+  check(ospf_validate(2, 1, 44, 0, 44) == 0, "ospf_hello_ok");
+  check(ospf_validate(2, 2, 32, 1, 64) == 0, "ospf_dbd_ok");
+  check(ospf_validate(2, 5, 24, 2, 24) == 0, "ospf_lsack_min_ok");
+  check(ospf_validate(3, 1, 44, 0, 44) == -1, "ospf_bad_ver");
+  check(ospf_validate(2, 0, 44, 0, 44) == -2, "ospf_type_zero");
+  check(ospf_validate(2, 6, 44, 0, 44) == -2, "ospf_type_six");
+  check(ospf_validate(2, 1, 23, 0, 64) == -3, "ospf_len_too_small");
+  check(ospf_validate(2, 1, 45, 0, 44) == -3, "ospf_len_gt_avail");
+  check(ospf_validate(2, 1, 44, -1, 44) == -4, "ospf_auth_neg");
+  check(ospf_validate(2, 1, 44, 3, 44) == -4, "ospf_auth_bad");
+
+  /* 143. std/bgp_msg_hdr.gs */
+  check(bgp_validate(1, 29, 1, 29) == 0, "bgp_open_ok");
+  check(bgp_validate(1, 23, 2, 64) == 0, "bgp_update_ok");
+  check(bgp_validate(1, 21, 3, 21) == 0, "bgp_notif_ok");
+  check(bgp_validate(1, 19, 4, 19) == 0, "bgp_keepalive_ok");
+  check(bgp_validate(0, 19, 4, 19) == -1, "bgp_bad_marker");
+  check(bgp_validate(1, 19, 0, 19) == -3, "bgp_type_zero");
+  check(bgp_validate(1, 19, 5, 19) == -3, "bgp_type_five");
+  check(bgp_validate(1, 18, 2, 64) == -2, "bgp_len_too_small");
+  check(bgp_validate(1, 4097, 2, 5000) == -2, "bgp_len_gt_max");
+  check(bgp_validate(1, 20, 4, 20) == -2, "bgp_keepalive_bad_len");
 
   /* Verify O_NOFOLLOW constant */
   check(GS_O_NOFOLLOW == 0400000, "o_nofollow_flag");
