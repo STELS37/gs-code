@@ -364,4 +364,16 @@ strace -e trace=seccomp,mmap,munmap "$T/w30_a.elf" < /dev/null >/dev/null 2>"$T/
 grep -q 'seccomp(SECCOMP_SET_MODE_FILTER, 0, .* = 0' "$T/w30.st"
 ! grep -q 'SIGSYS' "$T/w30.st"
 
-echo "ABI_V2_LIVE_E2E=PASS checks=25/25 cli_b=$SZ_CLI fsdir_delta=16B crypto_delta=0B s8=[1,2,3,4] w1_out=HELLO w1_err=ERR w2_b=$W2_SZ w2_fips=2/2 w15_b=$W15_SZ w15_failclosed=rc$RC_W15_BAD w16_b=$W16_SZ w16_sym_eloop=rc$RC_SYM w16_failclosed=rc$RC_W16_BAD w17_b=$W17_SZ w17_det=true w17_failclosed=rc$RC_W17_BAD w18_b=$W18_SZ w18_det=true w18_failclosed=rc$RC_W18_BAD w20_b=$W20_SZ w20_det=true w20_failclosed=rc$RC_W20_BAD w22_b=$W22_SZ w22_det=true w22_mmap=1 w22_openat=1 w22_read=1 w22_close=1 w22_failclosed=rc$RC_W22_BAD w23_b=$W23_SZ w23_det=true w23_ord=$W23_ORD w23_failclosed=rc${RC_W23_BAD1},rc${RC_W23_BAD2} w24_big_b=$W24_BIG_SZ w24_seccomp=0 w24_ord=$W24_ORD w25_b=$W25_SZ w25_det=true w25_fips=7/7 w26_b=$W26_SZ w26_det=true w26_seccomp=0 w27_b=$W27_SZ w27_det=true w27_seccomp=0 w28_b=$W28_SZ w28_det=true w28_seccomp=0 w28_bad=rc$RC_W28_BAD w29_b=$W29_SZ w29_det=true w29_seccomp=0 w29_failclosed=rc$RC_W29_BAD w30_b=$W30_SZ w30_det=true w30_seccomp=0 w30_s2_cap=524288 env=empty"
+# 26. W31 100% direct-syscall-name parity between gs_driver_p3.c ef_name_to_bit and S1 ib_eff_bit (brk, lseek, fsync) + DET + seccomp=0 + zero-libc
+"$C" "$DIR/w31_full_effect_parity.gs" "$T/w31_a.elf" --cli --regions 0 --scalars 1 --scalar-result
+"$C" "$DIR/w31_full_effect_parity.gs" "$T/w31_b.elf" --cli --regions 0 --scalars 1 --scalar-result
+cmp -s "$T/w31_a.elf" "$T/w31_b.elf"
+env -i PATH="" "$T/w31_a.elf" < /dev/null >/dev/null
+W31_SZ=$(stat -c%s "$T/w31_a.elf")
+readelf -l "$T/w31_a.elf" | grep -q INTERP && exit 1 || true
+readelf -d "$T/w31_a.elf" | grep -q NEEDED && exit 1 || true
+strace -e trace=seccomp,mmap "$T/w31_a.elf" < /dev/null >/dev/null 2>"$T/w31.st"
+grep -q 'seccomp(SECCOMP_SET_MODE_FILTER, 0, .* = 0' "$T/w31.st"
+! grep -q 'SIGSYS' "$T/w31.st"
+
+echo "ABI_V2_LIVE_E2E=PASS checks=26/26 cli_b=$SZ_CLI fsdir_delta=16B crypto_delta=0B s8=[1,2,3,4] w1_out=HELLO w1_err=ERR w2_b=$W2_SZ w2_fips=2/2 w15_b=$W15_SZ w15_failclosed=rc$RC_W15_BAD w16_b=$W16_SZ w16_sym_eloop=rc$RC_SYM w16_failclosed=rc$RC_W16_BAD w17_b=$W17_SZ w17_det=true w17_failclosed=rc$RC_W17_BAD w18_b=$W18_SZ w18_det=true w18_failclosed=rc$RC_W18_BAD w20_b=$W20_SZ w20_det=true w20_failclosed=rc$RC_W20_BAD w22_b=$W22_SZ w22_det=true w22_mmap=1 w22_openat=1 w22_read=1 w22_close=1 w22_failclosed=rc$RC_W22_BAD w23_b=$W23_SZ w23_det=true w23_ord=$W23_ORD w23_failclosed=rc${RC_W23_BAD1},rc${RC_W23_BAD2} w24_big_b=$W24_BIG_SZ w24_seccomp=0 w24_ord=$W24_ORD w25_b=$W25_SZ w25_det=true w25_fips=7/7 w26_b=$W26_SZ w26_det=true w26_seccomp=0 w27_b=$W27_SZ w27_det=true w27_seccomp=0 w28_b=$W28_SZ w28_det=true w28_seccomp=0 w28_bad=rc$RC_W28_BAD w29_b=$W29_SZ w29_det=true w29_seccomp=0 w29_failclosed=rc$RC_W29_BAD w30_b=$W30_SZ w30_det=true w30_seccomp=0 w30_s2_cap=524288 w31_b=$W31_SZ w31_det=true w31_seccomp=0 w31_parity=100pct env=empty"
