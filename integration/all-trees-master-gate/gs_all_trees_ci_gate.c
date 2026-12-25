@@ -201,13 +201,16 @@ struct stage {
     const char *cwd_rel;   /* NULL means repo root */
     const char *bin_rel;   /* relative to cwd_rel (or repo root) */
     const char *arg1;
+    const char *arg2;
 };
 
 static const struct stage STAGES[] = {
-    { "unified-master-gate-41x17", NULL,                                "integration/unified-master-gate/gs_unified_master_gate.elf", "." },
-    { "evolution-unified-gate-6x6", "integration/evolution-core",       "./gs_evolution_unified_gate.elf",                            NULL },
-    { "agentic-arena-16",           "integration/final-zero-legacy",    "./gs_agentic_arena.elf",                                     "--selftest" },
-    { "toolchain-fuzz-repro",       "integration/toolchain-fuzz-repro", "./gs_toolchain_fuzz_repro.elf",                              "--selftest" }
+    { "unified-master-gate-42x18", NULL,                                "integration/unified-master-gate/gs_unified_master_gate.elf", ".", NULL },
+    { "evolution-unified-gate-6x6", "integration/evolution-core",       "./gs_evolution_unified_gate.elf",                            NULL, NULL },
+    { "agentic-arena-16",           "integration/final-zero-legacy",    "./gs_agentic_arena.elf",                                     "--selftest", NULL },
+    { "toolchain-fuzz-repro",       "integration/toolchain-fuzz-repro", "./gs_toolchain_fuzz_repro.elf",                              "--selftest", NULL },
+    { "src-final-3-orch-3x3",       "integration/src-final-3-orch",     "./src_final_3_orch_gate.elf",                                NULL, NULL },
+    { "verify-py-closure-32",       NULL,                               "integration/verify-py-closure/gs_integration_verify_core.elf","verify-all", "." }
 };
 #define NUM_STAGES (sizeof(STAGES) / sizeof(STAGES[0]))
 
@@ -238,10 +241,11 @@ static int run_stage(const char *root, const struct stage *s, uint64_t *elapsed_
             (void)sc2(SYS_dup2, devnull, 2);
             (void)sc1(SYS_close, devnull);
         }
-        char *argv[3];
+        char *argv[4];
         argv[0] = (char *)s->bin_rel;
-        if (s->arg1) { argv[1] = (char *)s->arg1; argv[2] = NULL; }
-        else { argv[1] = NULL; argv[2] = NULL; }
+        if (s->arg1 && s->arg2) { argv[1] = (char *)s->arg1; argv[2] = (char *)s->arg2; argv[3] = NULL; }
+        else if (s->arg1) { argv[1] = (char *)s->arg1; argv[2] = NULL; argv[3] = NULL; }
+        else { argv[1] = NULL; argv[2] = NULL; argv[3] = NULL; }
         char *envp[1] = { NULL };
         (void)sc3(SYS_execve, (long)s->bin_rel, (long)argv, (long)envp);
         (void)sc1(SYS_exit, 124);
