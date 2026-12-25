@@ -42,7 +42,7 @@ fn sl_init(work:ints,module:ints,symbols:ints,n:int,ordinal:int,observation:int)
     observation< -3 || observation>n ||
     ints_get(module,0,0)!=1 || ints_get(symbols,0,0)!=1 ||
     ints_len(work)<sl_inventory_words(n) ? arena_set2(work,0,2,7,0) :
-    sl_index_done(iterate(sl_index_step,count,ints_set(iterate(xc_zero,sl_templates(n),work),7,observation),
+    sl_index_done(iterate(sl_index_step,count,ints_set(iterate(arena_zero,sl_templates(n),work),7,observation),
       module,symbols,n,ordinal),n,count);
 
 fn sl_current(s:ints,n:int) -> int
@@ -205,7 +205,7 @@ fn sl_expand_init(work:ints,inventory:ints,n:int) -> ints
     ints_get(inventory,0,0)!=1 || n<0 || ints_len(work)<sl_expansion_words(n) ||
     symbol<=1 || symbol>n+1 || arity<0 || arity>6 || type!=0 && type!=1 ?
       arena_set2(work,0,2,7,symbol) :
-    sl_push(iterate(sl_root_arg,arity,ints_set(ints_set(iterate(xc_zero,64,work),
+    sl_push(iterate(sl_root_arg,arity,ints_set(ints_set(iterate(arena_zero,64,work),
       3,64),6,sl_map_base(n)),inventory,at),inventory,n,symbol);
 
 fn sl_same_pending(s:ints,at:int) -> bool

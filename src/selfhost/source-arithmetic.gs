@@ -93,7 +93,7 @@ fn sa_select(work:ints,module:ints,tokens:ints,units:ints,symbols:ints,n:int,ord
     ints_get(module,0,0)!=1 || ints_get(tokens,0,0)!=1 ||
     ints_get(symbols,0,0)!=1 || ordinal<0 || ordinal>=ints_get(module,5,0) ?
       arena_set2(work,0,2,7,0) :
-    sa_selection_done(iterate(sa_select_step,count,iterate(xc_zero,24,work),
+    sa_selection_done(iterate(sa_select_step,count,iterate(arena_zero,24,work),
       module,tokens,units,symbols,n,ordinal),n);
 
 // A declaration window is already indexed by its module identity. Only
@@ -113,7 +113,7 @@ fn sa_select_template(work:ints,module:ints,tokens:ints,units:ints,symbols:ints,
     ints_get(symbols,0,0)!=1 || id<1 || end<id || end>count ||
     ints_get(module,pg_address(n,id),0)!=10 ? arena_set2(work,0,2,7,id) :
     sa_selection_done(iterate(sa_select_owned,end-id,
-      ints_set(ints_set(iterate(xc_zero,40,work),1,id),23,1),
+      ints_set(ints_set(iterate(arena_zero,40,work),1,id),23,1),
       module,tokens,units,symbols,n,id),n);
 
 // Scalar projection: status, syntax-node count, machine rows, row
@@ -912,7 +912,7 @@ fn sa_lower_core(work:ints,parsed:ints,tokens:ints,units:ints,symbols:ints,selec
     symbolCount<1 || symbolCount>ints_len(units)+1 ||
     q<1 || q>ints_len(units) || ints_len(work)<sa_symbol_base(q)+symbolCount+1 ? arena_set2(work,0,2,7,0) :
     sa_lower_done(iterate(sa_lower_step,count,
-      sa_root_prepare(ints_set(ints_set(ints_set(ints_set(iterate(sa_clear,symbolCount+1,iterate(xc_zero,sa_row_base(q),work),
+      sa_root_prepare(ints_set(ints_set(ints_set(ints_set(iterate(sa_clear,symbolCount+1,iterate(arena_zero,sa_row_base(q),work),
         sa_symbol_base(q)),1,count),3,sa_row_base(q)),8,template),10,q),
         tokens,units,symbols,selection,symbolCount),
       parsed,tokens,units,symbols,selection,n,start),root);
