@@ -4612,7 +4612,7 @@ fn gc148_prev_core_v148(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
   (ext9_flags >= 4611686018427387904 && (ns - wts) > 60000 ? 90580 :
     p147)));
 
-fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int, ext9_flags:int, ext10_flags:int) -> int =
+fn gc163_prev_v163(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int, ext9_flags:int, ext10_flags:int) -> int =
   let l14 = ext10_flags >= 576460752303423488 ? (ext10_flags >= 864691128455135232 ? ext10_flags - 864691128455135232 : ext10_flags - 576460752303423488) : (ext10_flags >= 288230376151711744 ? ext10_flags - 288230376151711744 : ext10_flags) in
   let h13 = l14 >= 144115188075855872 ? (l14 >= 216172782113783808 ? l14 - 216172782113783808 : l14 - 144115188075855872) : (l14 >= 72057594037927936 ? l14 - 72057594037927936 : l14) in
   let l13 = h13 >= 36028797018963968 ? (h13 >= 54043195528445952 ? h13 - 54043195528445952 : h13 - 36028797018963968) : (h13 >= 18014398509481984 ? h13 - 18014398509481984 : h13) in
@@ -4748,3 +4748,14 @@ fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext
   ((ext10_flags >= 864691128455135232 || (ext10_flags < 576460752303423488 && ext10_flags >= 288230376151711744)) && (ns - wts) > 60000 ? 90639 :
   (ext10_flags >= 576460752303423488 && diff > 3774873600 ? 90640 :
     p162))));
+
+fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int, ext9_flags:int, ext10_flags:int) -> int =
+  let h14 = ext10_flags >= 4611686018427387904 ? ext10_flags - 4611686018427387904 : ext10_flags in
+  let l15 = h14 >= 2305843009213693952 ? (h14 >= 3458764513820540928 ? h14 - 3458764513820540928 : h14 - 2305843009213693952) : (h14 >= 1152921504606846976 ? h14 - 1152921504606846976 : h14) in
+  let p163 = gc163_prev_v163(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, ext7_flags, ext8_flags, ext9_flags, l15) in
+  let wts = lt >= rt ? lt : rt in
+  ext10_flags < 1152921504606846976 || (p163 >= 90001 && p163 <= 90640) ? p163 :
+  (h14 >= 3458764513820540928 || (h14 < 2305843009213693952 && h14 >= 1152921504606846976) ? 90641 :
+  (h14 >= 2305843009213693952 ? 90642 :
+  (ext10_flags >= 4611686018427387904 && (ns - wts) > 60000 ? 90643 :
+    p163)));

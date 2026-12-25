@@ -343,5 +343,41 @@ assert_bin "deskw7_1166" "$DESK_W7_ELF" 1166 1 1 4 0 24 120 52 8 1 1 1 0 3 3 0 1
 assert_bin "deskw7_1167" "$DESK_W7_ELF" 1167 1 1 4 0 24 120 52 8 1 1 1 1 2 3 0 1
 assert_bin "deskw7_1168" "$DESK_W7_ELF" 1168 1 1 4 0 24 120 52 8 1 1 1 1 3 3 1 1
 
+# 21. gs_native_affine_layout_gate_w8.elf (16q: 9 tests, 0 + 1181..1188)
+AFLAY_W8_ELF="$BIN_DIR/gs_native_affine_layout_gate_w8.elf"
+assert_bin "aflayw8_pass" "$AFLAY_W8_ELF" 0    1024 1048576 1 6 1024 4 120 8 2 0 1 1 3 1 1 1
+assert_bin "aflayw8_1181" "$AFLAY_W8_ELF" 1181 512  1048576 1 6 1024 4 120 8 2 0 1 1 3 1 1 1
+assert_bin "aflayw8_1182" "$AFLAY_W8_ELF" 1182 1024 1048576 0 6 1024 4 120 8 2 0 1 1 3 1 1 1
+assert_bin "aflayw8_1183" "$AFLAY_W8_ELF" 1183 1024 1048576 1 6 0    4 120 8 2 0 1 1 3 1 1 1
+assert_bin "aflayw8_1184" "$AFLAY_W8_ELF" 1184 1024 1048576 1 6 1024 0 120 8 2 0 1 1 3 1 1 1
+assert_bin "aflayw8_1185" "$AFLAY_W8_ELF" 1185 1024 1048576 1 6 1024 4 120 -1 2 0 1 1 3 1 1 1
+assert_bin "aflayw8_1186" "$AFLAY_W8_ELF" 1186 1024 1048576 1 6 1024 4 120 8 5 0 1 1 3 1 1 1
+assert_bin "aflayw8_1187" "$AFLAY_W8_ELF" 1187 1024 1048576 1 6 1024 4 120 8 2 1 1 1 3 1 1 1
+assert_bin "aflayw8_1188" "$AFLAY_W8_ELF" 1188 1024 1048576 1 6 1024 4 120 8 2 0 0 1 3 1 1 1
+
+# 22. gs_native_motion_vector_gate_w8.elf (16q: 9 tests, 0 + 1201..1208)
+MOVEC_W8_ELF="$BIN_DIR/gs_native_motion_vector_gate_w8.elf"
+assert_bin "movecw8_pass" "$MOVEC_W8_ELF" 0    1024 300 1 0 0 100 1 4 800 600 120 800 1 1 1 1
+assert_bin "movecw8_1201" "$MOVEC_W8_ELF" 1201 512  300 1 0 0 100 1 4 800 600 120 800 1 1 1 1
+assert_bin "movecw8_1202" "$MOVEC_W8_ELF" 1202 1024 0   1 0 0 100 1 4 800 600 120 800 1 1 1 1
+assert_bin "movecw8_1203" "$MOVEC_W8_ELF" 1203 1024 300 3 0 0 100 1 4 800 600 120 800 1 1 1 1
+assert_bin "movecw8_1204" "$MOVEC_W8_ELF" 1204 1024 300 1 -2 0 100 1 4 800 600 120 800 1 1 1 1
+assert_bin "movecw8_1205" "$MOVEC_W8_ELF" 1205 1024 300 1 0 0 100 0 4 800 600 120 800 1 1 1 1
+assert_bin "movecw8_1206" "$MOVEC_W8_ELF" 1206 1024 300 1 0 0 100 1 4 0   600 120 800 1 1 1 1
+assert_bin "movecw8_1207" "$MOVEC_W8_ELF" 1207 1024 300 1 0 0 100 1 4 800 600 801 800 1 1 1 1
+assert_bin "movecw8_1208" "$MOVEC_W8_ELF" 1208 1024 300 1 0 0 100 1 4 800 600 120 800 0 1 1 1
+
+# 23. gs_native_visual_desktop_gate_w8.elf (16q: 9 tests, 0 + 1221..1228)
+VISD_W8_ELF="$BIN_DIR/gs_native_visual_desktop_gate_w8.elf"
+assert_bin "visdw8_pass" "$VISD_W8_ELF" 0    1024 0 0 0 1 1 1 1 1 1 1 2 1 0 1 1
+assert_bin "visdw8_1221" "$VISD_W8_ELF" 1221 0    0 0 0 1 1 1 1 1 1 1 2 1 0 1 1
+assert_bin "visdw8_1222" "$VISD_W8_ELF" 1222 1024 -1 0 0 1 1 1 1 1 1 1 2 1 0 1 1
+assert_bin "visdw8_1223" "$VISD_W8_ELF" 1223 1024 0 1 0 1 1 1 1 1 1 1 2 1 0 1 1
+assert_bin "visdw8_1224" "$VISD_W8_ELF" 1224 1024 0 0 1 1 1 1 1 1 1 1 2 1 0 1 1
+assert_bin "visdw8_1225" "$VISD_W8_ELF" 1225 1024 0 0 0 0 1 1 1 1 1 1 2 1 0 1 1
+assert_bin "visdw8_1226" "$VISD_W8_ELF" 1226 1024 0 0 0 1 0 1 1 1 1 1 2 1 0 1 1
+assert_bin "visdw8_1227" "$VISD_W8_ELF" 1227 1024 0 0 0 1 1 1 0 1 1 1 2 1 0 1 1
+assert_bin "visdw8_1228" "$VISD_W8_ELF" 1228 1024 0 0 0 1 1 1 1 1 1 1 2 1 1 1 1
+
 printf 'GS_NATIVE_SELF_TEST=%s/%s_PASS (fail=%s)\n' "$PASS" "$((PASS + FAIL))" "$FAIL"
 [ "$FAIL" = "0" ] || exit 1
