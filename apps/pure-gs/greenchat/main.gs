@@ -4613,7 +4613,11 @@ fn gc148_prev_core_v148(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
     p147)));
 
 fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int, ext9_flags:int, ext10_flags:int) -> int =
-  let aa1 = ext10_flags >= 549755813888 ? ext10_flags - 549755813888 : ext10_flags in
+  let ab1 = ext10_flags >= 8796093022208 ? ext10_flags - 8796093022208 : ext10_flags in
+  let ab2 = ab1 >= 4398046511104 ? ab1 - 4398046511104 : ab1 in
+  let ab3 = ab2 >= 2199023255552 ? ab2 - 2199023255552 : ab2 in
+  let ab4 = ab3 >= 1099511627776 ? ab3 - 1099511627776 : ab3 in
+  let aa1 = ab4 >= 549755813888 ? ab4 - 549755813888 : ab4 in
   let aa2 = aa1 >= 274877906944 ? aa1 - 274877906944 : aa1 in
   let aa3 = aa2 >= 137438953472 ? aa2 - 137438953472 : aa2 in
   let aa4 = aa3 >= 68719476736 ? aa3 - 68719476736 : aa3 in
@@ -4709,9 +4713,15 @@ fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext
     (z1 >= 17179869184 && (ns - wts) > 60000 ? 90615 :
     (aa4 >= 34359738368 && diff > 3774873600 ? 90616 :
       p156)))) in
-  ext10_flags < 68719476736 || (p157 >= 90001 && p157 <= 90616) ? p157 :
-  (aa3 >= 68719476736 ? 90617 :
-  (aa2 >= 137438953472 ? 90618 :
-  (aa1 >= 274877906944 && (ns - wts) > 60000 ? 90619 :
-  (ext10_flags >= 549755813888 && diff > 3774873600 ? 90620 :
-    p157))));
+  let p158 = ab4 < 68719476736 || (p157 >= 90001 && p157 <= 90616) ? p157 :
+    (aa3 >= 68719476736 ? 90617 :
+    (aa2 >= 137438953472 ? 90618 :
+    (aa1 >= 274877906944 && (ns - wts) > 60000 ? 90619 :
+    (ab4 >= 549755813888 && diff > 3774873600 ? 90620 :
+      p157)))) in
+  ext10_flags < 1099511627776 || (p158 >= 90001 && p158 <= 90620) ? p158 :
+  (ab3 >= 1099511627776 ? 90621 :
+  (ab2 >= 2199023255552 ? 90622 :
+  (ab1 >= 4398046511104 && (ns - wts) > 60000 ? 90623 :
+  (ext10_flags >= 8796093022208 && diff > 3774873600 ? 90624 :
+    p158))));
