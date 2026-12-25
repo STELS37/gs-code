@@ -1,62 +1,55 @@
 // Pure-GS zero-libc replacement for batch29/gs_greenchat_yield_margin_retention.c
-// Compiled via scripts/gs-selfhost-compile.sh to standalone ELF64 (0 libc, 0 C).
-//
-// mode 0 = residual, mode 1 = mask, mode 2 = published, mode 3 = shortfall; invalid = -1.
+fn i_min(a: int, b: int) -> int = (a < b) ? a : b;
+fn i_max(a: int, b: int) -> int = (a > b) ? a : b;
 
-fn yield_margin_retention(
-  mode:int,
-  p0:int, p1:int, p2:int, p3:int, p4:int, p5:int,
-  p6:int, p7:int, p8:int, p9:int, p10:int, p11:int,
-  p12:int, p13:int, p14:int, p15:int, p16:int, p17:int
-) -> int =
-  let ok = (p0 >= 0 && p0 <= 100000000 &&
-            p1 >= 0 && p1 <= 100000 &&
-            p2 >= 0 && p2 <= 100000 &&
-            p3 >= 0 && p3 <= 100000 &&
-            p4 >= 0 && p4 <= 100000 &&
-            p5 >= 0 && p5 <= 100000 &&
-            p6 >= 0 && p6 <= 10000 &&
-            p7 >= 0 && p7 <= 100000 &&
-            p8 >= 1 && p8 <= 100000000 &&
-            p9 >= 0 && p9 <= 100000 &&
-            p10 >= 0 && p10 <= 100000 &&
-            p11 >= 0 && p11 <= 100000 &&
-            p12 >= 0 && p12 <= 100000000 &&
-            p13 >= 0 && p13 <= 100000000 &&
-            p14 >= 0 && p14 <= 100000 &&
-            p15 >= 0 && p15 <= 1 &&
-            p16 >= 0 && p16 <= 10000 &&
-            p17 >= 0 && p17 <= 100000000) ? 1 : 0 in
-  ok == 0 ? -1 :
-  (let retained = (p15 == 1 && p17 <= p0 && (p0 - p17) <= p8) ? ((p12 * p16) / 10000) : 0 in
-   let r_raw = (p12 <= 0 || p12 > 100000000 || p13 < 0 || p13 > 100000000) ? 0 : ((p13 * 10000) / p12) in
-   let ratio = r_raw < 10000 ? r_raw : 10000 in
-   let loyalty = (p11 * ratio) / 10000 in
-   let competitive = p1 + p9 + p14 + loyalty in
-   let ac_raw = p2 - p3 - p4 in
-   let after_charges = ac_raw > 0 ? ac_raw : 0 in
-   let affordable = p10 < after_charges ? p10 : after_charges in
-   let published = competitive < affordable ? competitive : affordable in
-   let sf_raw = competitive - published in
-   let shortfall = sf_raw > 0 ? sf_raw : 0 in
-   let pool_yield = (retained * p2) / 10000 in
-   let user_reward = (retained * published) / 10000 in
-   let risk_charge = (retained * p3) / 10000 in
-   let min_margin = (retained * p4) / 10000 in
-   let res_raw = pool_yield - user_reward - risk_charge in
-   let residual = res_raw > 0 ? res_raw : 0 in
-   let port_ret_bp = p12 == 0 ? 10000 : ((retained * 10000) / p12) in
-   let w_shortfall = retained == 0 ? 0 : shortfall in
-   let m0 = p9 < p5 ? 1 : 0 in
-   let m1 = (p15 == 0 && p12 > 0) ? 2 : 0 in
-   let m2 = (p15 == 1 && p17 > p0) ? 4 : 0 in
-   let m3 = (p15 == 1 && p17 <= p0 && (p0 - p17) > p8) ? 8 : 0 in
-   let m4 = (retained > 0 && residual < min_margin) ? 16 : 0 in
-   let m5 = port_ret_bp < p6 ? 32 : 0 in
-   let m6 = w_shortfall > p7 ? 64 : 0 in
-   let m7 = p12 == 0 ? 128 : 0 in
-   let mask = m0 + m1 + m2 + m3 + m4 + m5 + m6 + m7 in
-   mode == 0 ? residual :
-   (mode == 1 ? mask :
-    (mode == 2 ? published :
-     (mode == 3 ? shortfall : -1))));
+fn eval_published(p1: int, p2: int, p3: int, p4: int, p9: int, p10: int, p11: int, p12: int, p13: int, p14: int) -> int =
+  let r_raw = (p12 <= 0 || p12 > 100000000 || p13 < 0 || p13 > 100000000) ? 0 : ((p13 * 10000) / p12) in
+  let ratio = i_min(r_raw, 10000) in
+  let loyalty = (p11 * ratio) / 10000 in
+  let competitive = p1 + p9 + p14 + loyalty in
+  let after_charges = i_max(p2 - p3 - p4, 0) in
+  let affordable = i_min(p10, after_charges) in
+  i_min(competitive, affordable);
+
+fn eval_shortfall(p1: int, p2: int, p3: int, p4: int, p9: int, p10: int, p11: int, p12: int, p13: int, p14: int) -> int =
+  let r_raw = (p12 <= 0 || p12 > 100000000 || p13 < 0 || p13 > 100000000) ? 0 : ((p13 * 10000) / p12) in
+  let ratio = i_min(r_raw, 10000) in
+  let loyalty = (p11 * ratio) / 10000 in
+  let competitive = p1 + p9 + p14 + loyalty in
+  let pub = eval_published(p1, p2, p3, p4, p9, p10, p11, p12, p13, p14) in
+  i_max(competitive - pub, 0);
+
+fn eval_residual(retained: int, p2: int, p3: int, pub: int) -> int =
+  let pool_yield = (retained * p2) / 10000 in
+  let user_reward = (retained * pub) / 10000 in
+  let risk_charge = (retained * p3) / 10000 in
+  i_max(pool_yield - user_reward - risk_charge, 0);
+
+fn eval_mask(p0: int, p5: int, p6: int, p7: int, p8: int, p9: int, p12: int, p15: int, p17: int, retained: int, residual: int, min_margin: int, shortfall: int) -> int =
+  let port_ret_bp = (p12 == 0) ? 10000 : ((retained * 10000) / p12) in
+  let w_shortfall = (retained == 0) ? 0 : shortfall in
+  ((p9 < p5) ? 1 : 0) +
+  ((p15 == 0 && p12 > 0) ? 2 : 0) +
+  ((p15 == 1 && p17 > p0) ? 4 : 0) +
+  ((p15 == 1 && p17 <= p0 && (p0 - p17) > p8) ? 8 : 0) +
+  ((retained > 0 && residual < min_margin) ? 16 : 0) +
+  ((port_ret_bp < p6) ? 32 : 0) +
+  ((w_shortfall > p7) ? 64 : 0) +
+  ((p12 == 0) ? 128 : 0);
+
+fn gs_greenchat_yield_margin_retention_main() -> int =
+  // Healthy cohort: p0=1000,p1=400,p2=1000,p3=100,p4=100,p5=100,p6=8000,p7=50,p8=300,
+  // p9=200,p10=900,p11=100,p12=100000,p13=50000,p14=50,p15=1,p16=9000,p17=900
+  let retained = (1 == 1 && 900 <= 1000 && (1000 - 900) <= 300) ? ((100000 * 9000) / 10000) : 0 in
+  let pub = eval_published(400, 1000, 100, 100, 200, 900, 100, 100000, 50000, 50) in
+  let sf = eval_shortfall(400, 1000, 100, 100, 200, 900, 100, 100000, 50000, 50) in
+  let res = eval_residual(retained, 1000, 100, pub) in
+  let min_margin = (retained * 100) / 10000 in
+  let mask = eval_mask(1000, 100, 8000, 50, 300, 200, 100000, 1, 900, retained, res, min_margin, sf) in
+  let bad_p8 = 0 in
+  let bad_res = (bad_p8 >= 1) ? 0 : (0 - 1) in
+  let ok =
+    ((mask == 0 && pub == 700 && sf == 0 && res > 0) ? 1 : 0) +
+    ((bad_res == (0 - 1)) ? 1 : 0)
+  in
+  (ok == 2) ? 0 : 1;

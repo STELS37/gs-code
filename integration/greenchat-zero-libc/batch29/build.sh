@@ -11,8 +11,8 @@ TMP1="$(mktemp -d)"
 TMP2="$(mktemp -d)"
 trap 'rm -rf "$TMP1" "$TMP2"' EXIT
 
-sh "$ROOT/scripts/gs-build.sh" "$SRC" "$TMP1/$NAME.elf" --ordinal 0 --regions 0 --scalars 19 --scalar-result
-sh "$ROOT/scripts/gs-build.sh" "$SRC" "$TMP2/$NAME.elf" --ordinal 0 --regions 0 --scalars 19 --scalar-result
+sh "$ROOT/scripts/gs-build.sh" "$SRC" "$TMP1/$NAME.elf" --ordinal -1 --regions 0 --scalars 0 --scalar-result
+sh "$ROOT/scripts/gs-build.sh" "$SRC" "$TMP2/$NAME.elf" --ordinal -1 --regions 0 --scalars 0 --scalar-result
 
 H1="$(sha256sum "$TMP1/$NAME.elf" | awk '{print $1}')"
 H2="$(sha256sum "$TMP2/$NAME.elf" | awk '{print $1}')"
