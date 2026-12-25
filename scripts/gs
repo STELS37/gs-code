@@ -33,7 +33,7 @@ Commands:
   query        Extract one symbol + direct dep signatures from .gs file (scripts/gs-query.sh)
   patch        Atomically patch one symbol in a monolithic .gs file (scripts/gs-patch.sh)
   cap          Capability manifest verify, static effect check & scoped token CLI (tools/gs-cap-runtime/gs-cap.sh)
-  arena        Agentic Arena 10-task benchmark & evolution recorder (tools/gs-arena/gs-arena.sh)
+  arena        Agentic Arena 16-task benchmark & evolution regression gate (tools/gs-arena/gs-arena.sh)
   run-sandboxed Run a zero-libc ELF64 under seccomp-BPF (gs_cap_bpf_run.elf)
 EOF
 }

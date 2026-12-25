@@ -3,10 +3,12 @@
 # Verifies:
 #   1. zero_libc=1 (no DT_NEEDED) and det=1 deterministic rebuild of gs_arena_score_kernel.elf
 #   2. tools/gs-arena/SHA256SUMS integrity
-#   3. zero_node=1 (no node/python/perl/ruby in gs-arena.sh)
+#   3. zero_node=1 (no node/python/perl/ruby/awk in gs-arena.sh)
 #   4. `scripts/gs arena` runs all 16 held-out paired tasks (direct vs autofix --json)
 #      with 16/16 pass, 16/16 deterministic SHA-256 parity
 #   5. evolution/reports/arena-shift6-latest.tsv matches its SHA256SUMS deterministically
+#   6. `scripts/gs arena --check-regression` positive pass + 4 fail-closed negative tests:
+#      (score_drop, elf_bytes_growth, sha_drift, baseline_sha256_mismatch)
 # Emits: GS_ARENA_EVOLUTION=PASS ...
 set -eu
 
@@ -18,6 +20,8 @@ RUNNER="$TOOL_DIR/gs-arena.sh"
 COMPILER="$REPO_ROOT/scripts/gs-selfhost-compile.sh"
 GS="$REPO_ROOT/scripts/gs"
 EVO_DIR="$REPO_ROOT/evolution/reports"
+EVO_TSV="$EVO_DIR/arena-shift6-latest.tsv"
+EVO_SUM="$EVO_DIR/arena-shift6-latest.SHA256SUMS"
 TMPD="$(mktemp -d "${TMPDIR:-/tmp}/gs-arena-smoke.XXXXXX")"
 trap 'rm -rf "$TMPD"' EXIT HUP INT TERM
 
@@ -43,8 +47,8 @@ ELF_BYTES="$(wc -c < "$KERNEL_ELF" | tr -d ' ')"
 # 3. SHA256SUMS verification
 (cd "$TOOL_DIR" && sha256sum -c SHA256SUMS >/dev/null)
 
-# 4. Zero-node check on runner
-if grep -v '^[[:space:]]*#' "$RUNNER" | grep -Eq '(^|[^A-Za-z0-9_])(node|python|python3|perl|ruby)([[:space:]]|$)'; then
+# 4. Zero-node / zero-awk check on runner
+if grep -v '^[[:space:]]*#' "$RUNNER" | grep -Eq '(^|[^A-Za-z0-9_])(node|python|python3|perl|ruby|awk)([[:space:]]|$)'; then
   echo "GS_ARENA_EVOLUTION=FAIL reason=disallowed_runtime_in_runner" >&2
   exit 1
 fi
@@ -58,11 +62,57 @@ case "$A_OUT" in
 esac
 
 # 6. Verify sealed evolution report matches deterministic run (cols 1-12) bit-for-bit
-if [ -f "$EVO_DIR/arena-shift6-latest.tsv" ] && [ -f "$EVO_DIR/arena-shift6-latest.SHA256SUMS" ]; then
+if [ -f "$EVO_TSV" ] && [ -f "$EVO_SUM" ]; then
   (cd "$EVO_DIR" && sha256sum -c arena-shift6-latest.SHA256SUMS >/dev/null)
   r_sha="$(cut -f1-12 "$REPORT" | sha256sum | cut -d' ' -f1)"
-  e_sha="$(cut -f1-12 "$EVO_DIR/arena-shift6-latest.tsv" | sha256sum | cut -d' ' -f1)"
+  e_sha="$(cut -f1-12 "$EVO_TSV" | sha256sum | cut -d' ' -f1)"
   [ "$r_sha" = "$e_sha" ] || { echo "GS_ARENA_EVOLUTION=FAIL reason=evo_report_drift r=$r_sha e=$e_sha" >&2; exit 1; }
+
+  # 6a. Positive regression check on fresh run (--max-score-drop 800 absorbs compile-latency +50ms jitter while catching any task drop >=1050)
+  REG_OUT="$(sh "$GS" arena --check-regression --candidate "$REPORT" --max-score-drop 800)"
+  case "$REG_OUT" in
+    *"GS_ARENA_REGRESSION=PASS"*"tasks=16/16"*"det_match=16/16"*"sha_match=1"*"baseline_sha256=OK"*) ;;
+    *) echo "GS_ARENA_EVOLUTION=FAIL reg_out=$REG_OUT" >&2; exit 1 ;;
+  esac
+
+  # 6b. Exact zero-tolerance self-check against sealed baseline
+  REG_EXACT="$(sh "$GS" arena --check-regression --candidate "$EVO_TSV" --max-score-drop 0 --max-bytes-pct 0)"
+  case "$REG_EXACT" in
+    *"GS_ARENA_REGRESSION=PASS"*"score_delta=0"*"bytes_delta=0"*"sha_match=1"*) ;;
+    *) echo "GS_ARENA_EVOLUTION=FAIL reg_exact=$REG_EXACT" >&2; exit 1 ;;
+  esac
+
+  # 6c. Negative test 1: artificial score drop must fail closed
+  BAD_SCORE="$TMPD/bad_score.tsv"
+  sed '2s/\t1150$/\t1000/' "$EVO_TSV" > "$BAD_SCORE"
+  if sh "$GS" arena --check-regression --candidate "$BAD_SCORE" --max-score-drop 0 >/dev/null 2>"$TMPD/err1"; then
+    echo "GS_ARENA_EVOLUTION=FAIL reason=neg_score_drop_not_caught" >&2; exit 1
+  fi
+  grep -q 'reason=score_drop' "$TMPD/err1" || { echo "GS_ARENA_EVOLUTION=FAIL reason=wrong_neg_score_err err=$(cat "$TMPD/err1")" >&2; exit 1; }
+
+  # 6d. Negative test 2: artificial ELF bytes growth must fail closed
+  BAD_BYTES="$TMPD/bad_bytes.tsv"
+  sed '2s/\t2147\t2147\t/\t2247\t2247\t/' "$EVO_TSV" > "$BAD_BYTES"
+  if sh "$GS" arena --check-regression --candidate "$BAD_BYTES" --allow-sha-drift --max-bytes-pct 0 >/dev/null 2>"$TMPD/err2"; then
+    echo "GS_ARENA_EVOLUTION=FAIL reason=neg_bytes_growth_not_caught" >&2; exit 1
+  fi
+  grep -q 'reason=elf_bytes_growth' "$TMPD/err2" || { echo "GS_ARENA_EVOLUTION=FAIL reason=wrong_neg_bytes_err err=$(cat "$TMPD/err2")" >&2; exit 1; }
+
+  # 6e. Negative test 3: artificial SHA-256 drift must fail closed
+  BAD_SHA="$TMPD/bad_sha.tsv"
+  sed '2s/\tec0308f1f017\t/\t000000000000\t/' "$EVO_TSV" > "$BAD_SHA"
+  if sh "$GS" arena --check-regression --candidate "$BAD_SHA" >/dev/null 2>"$TMPD/err3"; then
+    echo "GS_ARENA_EVOLUTION=FAIL reason=neg_sha_drift_not_caught" >&2; exit 1
+  fi
+  grep -q 'reason=sha_drift' "$TMPD/err3" || { echo "GS_ARENA_EVOLUTION=FAIL reason=wrong_neg_sha_err err=$(cat "$TMPD/err3")" >&2; exit 1; }
+
+  # 6f. Negative test 4: tampered baseline SHA256SUMS must fail closed
+  BAD_SUMS="$TMPD/bad.SHA256SUMS"
+  echo "0000000000000000000000000000000000000000000000000000000000000000  arena-shift6-latest.tsv" > "$BAD_SUMS"
+  if sh "$GS" arena --check-regression --baseline-sums "$BAD_SUMS" --candidate "$EVO_TSV" >/dev/null 2>"$TMPD/err4"; then
+    echo "GS_ARENA_EVOLUTION=FAIL reason=neg_bad_sums_not_caught" >&2; exit 1
+  fi
+  grep -q 'reason=baseline_sha256_mismatch' "$TMPD/err4" || { echo "GS_ARENA_EVOLUTION=FAIL reason=wrong_neg_sums_err err=$(cat "$TMPD/err4")" >&2; exit 1; }
 fi
 
-echo "GS_ARENA_EVOLUTION=PASS zero_libc=1 det=1 elf_bytes=$ELF_BYTES tasks=16/16 evo_sealed=1 zero_node=1"
+echo "GS_ARENA_EVOLUTION=PASS zero_libc=1 det=1 elf_bytes=$ELF_BYTES tasks=16/16 evo_sealed=1 reg_gate=PASS neg_tests=4/4 zero_node=1"
