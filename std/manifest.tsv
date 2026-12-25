@@ -118,3 +118,8 @@ std/hamming74	std/hamming74.gs	encoding	1	std/math	Hamming(7,4) single-error-cor
 std/quoted_printable	std/quoted_printable.gs	encoding	1	std/math	RFC 2045 Quoted-Printable strict validator & decoder (=XX hex, soft line break)
 std/ulid	std/ulid.gs	core	1	std/math,std/base32_crockford	ULID 128-bit sortable identifier contract (26-char Crockford Base32, overflow guard)
 std/dotenv_strict	std/dotenv_strict.gs	data	1	std/math	Strict .env key=value line parser/validator (POSIX keys, rejects control/unclosed quotes)
+std/frame_envelope_schema	std/frame_envelope_schema.gs	encoding	1	std/frame-envelope	Canonical machine-readable GSE4 schema descriptor, capability bits & wire-size contracts
+std/bindgen_http_json	std/bindgen_http_json.gs	net	1	std/frame_envelope_schema	Pure-GS HTTP/JSON thin binding contract for GSE4 envelopes (status map, Content-Length bounds)
+std/bindgen_unix_sock	std/bindgen_unix_sock.gs	net	1	std/frame_envelope_schema	Pure-GS AF_UNIX stream socket thin binding contract (sun_path<=107, O_NOFOLLOW=0400000)
+std/bindgen_c_ffi	std/bindgen_c_ffi.gs	core	1	std/frame_envelope_schema	Pure-GS zero-libc SysV64 C FFI thin binding contract (4x(ptr,cap), negative POSIX errno map)
+std/bindgen_wasm	std/bindgen_wasm.gs	core	1	std/frame_envelope_schema	Pure-GS WebAssembly linear-memory ABI binding contract (64KiB page-bounded GSE4 offsets)

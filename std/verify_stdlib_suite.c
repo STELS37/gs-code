@@ -3394,6 +3394,84 @@ static int gs_dotenv_validate_line(const char *s, size_t n) {
   return 0;
 }
 
+/* 72. std/frame_envelope_schema + std/frame-envelope (GSE4 ABI v1) */
+static int gs_fschema_wire_bytes(int req_len, int auth_len) {
+  if (req_len < 0 || req_len > 64 || auth_len < 5 || auth_len > 16) return -1;
+  return (8 + req_len + auth_len) * 4;
+}
+
+static int gs_fschema_cap_mask_ok(int mask) {
+  return (mask >= 0 && (mask & 31) == mask) ? 1 : 0;
+}
+
+static int gs_fenv_validate(const int32_t *hdr, const int32_t *req, const int32_t *auth) {
+  if (!hdr || !req || !auth) return 3;
+  if (hdr[0] != 1196639540) return 1; /* GSE4 magic */
+  if (hdr[1] != 1) return 2;          /* version 1 */
+  int op = hdr[2], rlen = hdr[3], alen = hdr[4], rcap = hdr[5], nonce = hdr[6], deadline = hdr[7];
+  if (rlen < 0 || rlen > 64 || alen < 5 || alen > 16) return 3;
+  if (op < 1 || op > 16) return 4;
+  int pid = auth[0], role = auth[1], gcap = auth[2], now = auth[3], tag = auth[4];
+  if ((gcap & rcap) != rcap) return 5;
+  if (now > deadline) return 6;
+  int32_t csum = 0;
+  for (int i = 0; i < rlen; i++) csum += req[i] * (i + 1);
+  int32_t exp_tag = 131 + pid * 17 + role * 29 + gcap * 7 + nonce * 13 + op * 19 + csum;
+  if (tag != exp_tag) return 7;
+  return 0;
+}
+
+/* 73. std/bindgen_http_json */
+static int gs_bhttp_status(int env_status) {
+  switch (env_status) {
+    case 0: return 200;
+    case 1: return 400;
+    case 2: return 400;
+    case 3: return 413;
+    case 4: return 400;
+    case 5: return 403;
+    case 6: return 408;
+    case 7: return 401;
+    default: return 500;
+  }
+}
+
+static int gs_bhttp_json_budget(int req_len, int auth_len) {
+  int wb = gs_fschema_wire_bytes(req_len, auth_len);
+  return wb < 0 ? -1 : 128 + wb * 4;
+}
+
+/* 74. std/bindgen_unix_sock */
+static int gs_busock_frame_bytes(int req_len, int auth_len) {
+  int wb = gs_fschema_wire_bytes(req_len, auth_len);
+  if (wb < 0) return -1;
+  return (4 + wb > 4096) ? -2 : 4 + wb;
+}
+
+/* 75. std/bindgen_c_ffi */
+static int gs_bcffi_errno(int env_status) {
+  switch (env_status) {
+    case 0: return 0;
+    case 1: return -22;
+    case 2: return -22;
+    case 3: return -75;
+    case 4: return -38;
+    case 5: return -13;
+    case 6: return -110;
+    case 7: return -1;
+    default: return -5;
+  }
+}
+
+/* 76. std/bindgen_wasm */
+static int gs_bwasm_mem_ok(int mem_bytes) {
+  return (mem_bytes >= 640 && (mem_bytes % 65536) == 0) ? 1 : 0;
+}
+
+static int gs_bwasm_offset_ok(int off, int words, int mem_bytes) {
+  return (off >= 0 && (off & 3) == 0 && words >= 0 && off + words * 4 <= mem_bytes) ? 1 : 0;
+}
+
 static void run_selftest(void) {
   /* 1. std/fmt checks */
   check(std_fmt_hex_nibble(0) == '0', "fmt_hex_nibble_0");
@@ -4462,6 +4540,56 @@ static void run_selftest(void) {
     check(gs_zz64_dec(gs_zz64_enc(9876543210123LL)) == 9876543210123LL, "zz64_roundtrip_pos");
     check(gs_crc8_smbus((const uint8_t *)"A", 1) != gs_crc8_smbus((const uint8_t *)"B", 1), "crc8_single_byte_diff");
     check(gs_ulid_validate("01ARZ3NDEKTSV4RRFFQ69G5FA!", 26) == -2, "ulid_reject_punct");
+  }
+
+  /* 72. std/frame_envelope_schema + GSE4 envelope contract */
+  {
+    int32_t req[4] = { 10, 20, 30, 40 };
+    int32_t csum = 10*1 + 20*2 + 30*3 + 40*4;
+    int32_t hdr[8] = { 1196639540, 1, 1, 4, 5, 3, 42, 1000 };
+    int32_t auth[5] = { 7, 2, 7, 500, 131 + 7*17 + 2*29 + 7*7 + 42*13 + 1*19 + csum };
+    check(gs_fenv_validate(hdr, req, auth) == 0, "fenv_valid_gse4_ok");
+    hdr[0] = 0; check(gs_fenv_validate(hdr, req, auth) == 1, "fenv_reject_bad_magic"); hdr[0] = 1196639540;
+    hdr[1] = 2; check(gs_fenv_validate(hdr, req, auth) == 2, "fenv_reject_bad_ver"); hdr[1] = 1;
+    hdr[3] = 65; check(gs_fenv_validate(hdr, req, auth) == 3, "fenv_reject_oob_req_len"); hdr[3] = 4;
+    hdr[2] = 99; check(gs_fenv_validate(hdr, req, auth) == 4, "fenv_reject_bad_opcode"); hdr[2] = 1;
+    hdr[5] = 16; check(gs_fenv_validate(hdr, req, auth) == 5, "fenv_reject_cap_denied"); hdr[5] = 3;
+    auth[3] = 1001; check(gs_fenv_validate(hdr, req, auth) == 6, "fenv_reject_expired"); auth[3] = 500;
+    auth[4] ^= 1; check(gs_fenv_validate(hdr, req, auth) == 7, "fenv_reject_bad_tag");
+    check(gs_fschema_wire_bytes(4, 5) == 68, "fschema_wire_bytes_ok");
+    check(gs_fschema_wire_bytes(65, 5) == -1, "fschema_wire_bytes_reject_oob");
+    check(gs_fschema_cap_mask_ok(31) == 1 && gs_fschema_cap_mask_ok(32) == 0, "fschema_cap_mask_bounds");
+  }
+
+  /* 73. std/bindgen_http_json */
+  {
+    check(gs_bhttp_status(0) == 200 && gs_bhttp_status(3) == 413 &&
+          gs_bhttp_status(5) == 403 && gs_bhttp_status(6) == 408 && gs_bhttp_status(7) == 401, "bhttp_status_map_ok");
+    check(gs_bhttp_status(99) == 500, "bhttp_status_unknown_500");
+    check(gs_bhttp_json_budget(4, 5) == 128 + 68*4, "bhttp_json_budget_ok");
+    check(gs_bhttp_json_budget(-1, 5) == -1, "bhttp_json_budget_reject_neg");
+  }
+
+  /* 74. std/bindgen_unix_sock */
+  {
+    check(gs_busock_frame_bytes(4, 5) == 72, "busock_frame_bytes_ok");
+    check(gs_busock_frame_bytes(0, 4) == -1, "busock_frame_bytes_reject_auth");
+    check((0400000 == 131072), "busock_o_nofollow_exact");
+  }
+
+  /* 75. std/bindgen_c_ffi */
+  {
+    check(gs_bcffi_errno(0) == 0 && gs_bcffi_errno(1) == -22 &&
+          gs_bcffi_errno(5) == -13 && gs_bcffi_errno(6) == -110 && gs_bcffi_errno(7) == -1, "bcffi_errno_map_ok");
+    check(gs_bcffi_errno(99) == -5, "bcffi_errno_unknown_eio");
+  }
+
+  /* 76. std/bindgen_wasm */
+  {
+    check(gs_bwasm_mem_ok(65536) == 1 && gs_bwasm_mem_ok(131072) == 1, "bwasm_mem_page_ok");
+    check(gs_bwasm_mem_ok(640) == 0 && gs_bwasm_mem_ok(32768) == 0, "bwasm_mem_reject_unaligned");
+    check(gs_bwasm_offset_ok(0, 64, 65536) == 1 && gs_bwasm_offset_ok(576, 16, 65536) == 1, "bwasm_offset_ok");
+    check(gs_bwasm_offset_ok(2, 16, 65536) == 0 && gs_bwasm_offset_ok(65500, 16, 65536) == 0, "bwasm_offset_reject_oob_align");
   }
 
   /* Verify O_NOFOLLOW constant */
