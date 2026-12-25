@@ -13,7 +13,8 @@
  *   gs_https_fetch.elf --loopback-selftest <x25519_protocol.elf> [system_ca_bundle]
  *   gs_https_fetch.elf --verify-bundle <ca_bundle_path>
  *   gs_https_fetch.elf --verify-chain-stdin <ca_bundle_path> <hostname> <unix_epoch>
- *   gs_https_fetch.elf --fetch <dns_ip> <dns_port> <host> <tls_port> <path> <ca_bundle> <unix_epoch> <x25519_elf>
+ *   gs_https_fetch.elf [--proxy <ip:port>] --fetch <dns_ip> <dns_port> <host> <tls_port> <path> <ca_bundle> <unix_epoch> <x25519_elf>
+ *   (Also honors HTTPS_PROXY / https_proxy environment variable for --fetch, --fetch-ip, --probe-cert-ip.)
  *
  * Build:
  *   gcc -nostdlib -ffreestanding -O2 -static -fno-stack-protector \
@@ -2268,6 +2269,146 @@ static int run_loopback_server_once(int lfd, const char *x25519_elf, const uint8
   return ok;
 }
 
+/* ---------- HTTP CONNECT proxy tunnel helpers ---------- */
+#define ERR_PROXY_CONNECT 7
+
+static const char *find_env_val(char **envp, const char *key) {
+  if (!envp || !key || !key[0]) return NULL;
+  size_t klen = gs_strlen(key);
+  for (int i = 0; envp[i]; i++) {
+    const char *e = envp[i];
+    size_t j = 0;
+    while (j < klen && e[j] == key[j]) j++;
+    if (j == klen && e[j] == '=') return e + klen + 1;
+  }
+  return NULL;
+}
+
+static int parse_proxy_spec(const char *spec, uint32_t *out_ip, uint16_t *out_port) {
+  if (!spec || !spec[0]) return 0;
+  const char *p = spec;
+  if (gs_memeq_prefix(p, 7, "http://")) p += 7;
+  else if (gs_memeq_prefix(p, 8, "https://")) p += 8;
+  char ipbuf[64]; size_t ilen = 0;
+  while (*p && *p != ':' && *p != '/') {
+    if (ilen + 1 >= sizeof(ipbuf)) return 0;
+    ipbuf[ilen++] = *p++;
+  }
+  ipbuf[ilen] = '\0';
+  if (ilen == 0 || *p != ':') return 0;
+  p++;
+  char pbuf[16]; size_t plen = 0;
+  while (*p && *p != '/') {
+    if (plen + 1 >= sizeof(pbuf)) return 0;
+    pbuf[plen++] = *p++;
+  }
+  pbuf[plen] = '\0';
+  if (plen == 0) return 0;
+  if (*p == '/') {
+    p++;
+    if (*p != '\0') return 0;
+  } else if (*p != '\0') {
+    return 0;
+  }
+  uint32_t ip = 0; uint16_t port = 0;
+  if (!parse_ipv4(ipbuf, &ip) || !parse_u16_str(pbuf, &port) || port == 0) return 0;
+  *out_ip = ip;
+  *out_port = port;
+  return 1;
+}
+
+static int resolve_env_proxy(char **envp, int *use_proxy, uint32_t *proxy_ip, uint16_t *proxy_port) {
+  if (*use_proxy) return 1;
+  const char *px = find_env_val(envp, "HTTPS_PROXY");
+  if (!px || !px[0]) px = find_env_val(envp, "https_proxy");
+  if (!px || !px[0]) return 1;
+  if (!parse_proxy_spec(px, proxy_ip, proxy_port)) return 0;
+  *use_proxy = 1;
+  return 1;
+}
+
+static int fmt_append_str(char *dst, size_t cap, size_t *pos, const char *lit) {
+  while (*lit) {
+    if (*pos + 1 >= cap) return 0;
+    dst[(*pos)++] = *lit++;
+  }
+  return 1;
+}
+
+static int fmt_append_u16(char *dst, size_t cap, size_t *pos, uint16_t v) {
+  char tmp[8]; size_t n = 0;
+  if (v == 0) tmp[n++] = '0';
+  else {
+    while (v > 0 && n < sizeof(tmp)) { tmp[n++] = (char)('0' + (v % 10)); v /= 10; }
+  }
+  while (n > 0) {
+    if (*pos + 1 >= cap) return 0;
+    dst[(*pos)++] = tmp[--n];
+  }
+  return 1;
+}
+
+static int gs_http_connect_tunnel(int fd, const char *host, uint16_t port) {
+  if (!host || !host[0] || port == 0) return -1;
+  for (size_t i = 0; host[i]; i++) {
+    char c = host[i];
+    if (c == '\r' || c == '\n' || c == ' ' || c == '\t' || c == ':') return -1;
+  }
+  char req[640]; size_t rlen = 0;
+  if (!fmt_append_str(req, sizeof(req), &rlen, "CONNECT ") ||
+      !fmt_append_str(req, sizeof(req), &rlen, host) ||
+      !fmt_append_str(req, sizeof(req), &rlen, ":") ||
+      !fmt_append_u16(req, sizeof(req), &rlen, port) ||
+      !fmt_append_str(req, sizeof(req), &rlen, " HTTP/1.1\r\nHost: ") ||
+      !fmt_append_str(req, sizeof(req), &rlen, host) ||
+      !fmt_append_str(req, sizeof(req), &rlen, ":") ||
+      !fmt_append_u16(req, sizeof(req), &rlen, port) ||
+      !fmt_append_str(req, sizeof(req), &rlen, "\r\n\r\n")) {
+    return -1;
+  }
+  if (!write_all(fd, (const uint8_t *)req, rlen)) return -1;
+  /* Read header bytes 1 at a time so we never consume TLS ServerHello bytes */
+  char resp[4096]; size_t n = 0; int done = 0;
+  while (n + 1 < sizeof(resp)) {
+    char ch = 0;
+    long r = sys3(SYS_READ, fd, (long)&ch, 1);
+    if (r <= 0) break;
+    resp[n++] = ch;
+    if (n >= 4 && resp[n - 4] == '\r' && resp[n - 3] == '\n' &&
+        resp[n - 2] == '\r' && resp[n - 1] == '\n') {
+      done = 1;
+      break;
+    }
+  }
+  if (!done || n < 13) return -1;
+  if (!gs_memeq_prefix(resp, n, "HTTP/1.")) return -1;
+  if (resp[7] != '0' && resp[7] != '1') return -1;
+  if (resp[8] != ' ' || resp[9] != '2' || resp[10] != '0' || resp[11] != '0') return -1;
+  if (resp[12] != ' ' && resp[12] != '\r' && resp[12] != '\n') return -1;
+  return 0;
+}
+
+static int tcp_connect_or_proxy(uint32_t dst_ip, uint16_t dst_port, const char *host,
+                                int use_proxy, uint32_t proxy_ip, uint16_t proxy_port,
+                                int *out_fd) {
+  int fd = (int)sys3(SYS_SOCKET, AF_INET, SOCK_STREAM, 0);
+  if (fd < 0) return 5;
+  struct gs_sockaddr_in sa; gs_memset(&sa, 0, sizeof(sa));
+  sa.sin_family = AF_INET;
+  sa.sin_port = htons16(use_proxy ? proxy_port : dst_port);
+  sa.sin_addr = use_proxy ? proxy_ip : dst_ip;
+  if (sys3(SYS_CONNECT, fd, (long)&sa, sizeof(sa)) != 0) {
+    sys1(SYS_CLOSE, fd);
+    return 6;
+  }
+  if (use_proxy && gs_http_connect_tunnel(fd, host, dst_port) != 0) {
+    sys1(SYS_CLOSE, fd);
+    return ERR_PROXY_CONNECT;
+  }
+  *out_fd = fd;
+  return 0;
+}
+
 static int run_loopback_selftest(const char *x25519_elf, const char *sys_bundle) {
   struct ca_bundle_stats bst;
 
@@ -2969,6 +3110,140 @@ static int run_loopback_selftest(const char *x25519_elf, const char *sys_bundle)
         check(crc == 29 && pr.parsed == 1 && pr.chain_ok == 1, "probe_cert_ip_bad_cv_rejected");
     }
 
+    /* 6g. HTTP CONNECT proxy tunnel loopback + negative regression tests (5 checks) */
+    for (int xmode = 0; xmode < 4; xmode++) {
+      int lfd = (int)sys3(SYS_SOCKET, AF_INET, SOCK_STREAM, 0);
+      int one = 1; sys5(SYS_SETSOCKOPT, lfd, SOL_SOCKET, SO_REUSEADDR, (long)&one, sizeof(one));
+      struct gs_sockaddr_in sa; gs_memset(&sa, 0, sizeof(sa));
+      sa.sin_family = AF_INET; sa.sin_addr = 0x0100007fu;
+      sys3(SYS_BIND, lfd, (long)&sa, sizeof(sa)); sys2(SYS_LISTEN, lfd, 4);
+      unsigned int salen = sizeof(sa); sys3(SYS_GETSOCKNAME, lfd, (long)&sa, (long)&salen);
+      uint16_t pport = (uint16_t)(((sa.sin_port & 0xffu) << 8) | ((sa.sin_port >> 8) & 0xffu));
+      long pid = sys1(SYS_FORK, 0);
+      if (pid == 0) {
+        int afd = (int)sys3(SYS_ACCEPT, lfd, 0, 0);
+        char reqbuf[512]; size_t rn = 0; int hdr_done = 0;
+        while (rn + 1 < sizeof(reqbuf)) {
+          char ch = 0;
+          long r = sys3(SYS_READ, afd, (long)&ch, 1);
+          if (r <= 0) break;
+          reqbuf[rn++] = ch;
+          if (rn >= 4 && reqbuf[rn - 4] == '\r' && reqbuf[rn - 3] == '\n' &&
+              reqbuf[rn - 2] == '\r' && reqbuf[rn - 1] == '\n') { hdr_done = 1; break; }
+        }
+        int ok = hdr_done && gs_memeq_prefix(reqbuf, rn,
+            "CONNECT api.globalsystem.cc:443 HTTP/1.1\r\nHost: api.globalsystem.cc:443\r\n\r\n");
+        if (xmode == 1) {
+          const char *r403 = "HTTP/1.1 403 Forbidden\r\n\r\n";
+          ok &= write_all(afd, (const uint8_t *)r403, gs_strlen(r403));
+          sys1(SYS_CLOSE, afd); sys1(SYS_CLOSE, lfd); sys1(SYS_EXIT, ok ? 0 : 1);
+        }
+        if (xmode == 2) {
+          const char *rtrunc = "HTTP/1.1 200";
+          ok &= write_all(afd, (const uint8_t *)rtrunc, gs_strlen(rtrunc));
+          sys1(SYS_CLOSE, afd); sys1(SYS_CLOSE, lfd); sys1(SYS_EXIT, ok ? 0 : 1);
+        }
+        if (xmode == 3) {
+          const char *r2000 = "HTTP/1.1 2000 Weird\r\n\r\n";
+          ok &= write_all(afd, (const uint8_t *)r2000, gs_strlen(r2000));
+          sys1(SYS_CLOSE, afd); sys1(SYS_CLOSE, lfd); sys1(SYS_EXIT, ok ? 0 : 1);
+        }
+        const char *r200 = "HTTP/1.1 200 Connection established\r\n\r\n";
+        ok &= write_all(afd, (const uint8_t *)r200, gs_strlen(r200));
+        uint8_t ch[512], sh[384], cp[32], sp[32], shd[32], ct = 0; size_t chl = 0;
+        ok &= tls13_recv_rec(afd, &ct, ch, sizeof(ch), &chl) && ct == 22 && parse_client_hello(ch, chl, cp);
+        ok &= gs_x25519_exec(x25519_elf, 1, s_priv, NULL, sp);
+        size_t shl = build_server_hello(sh, s_rand, 0x1302, sp);
+        ok &= tls13_send_rec(afd, 22, sh, shl);
+        ok &= gs_x25519_exec(x25519_elf, 0, s_priv, cp, shd);
+        struct gs_sha384_ctx tx; sha384_init(&tx); sha384_update(&tx, ch, chl); sha384_update(&tx, sh, shl);
+        uint8_t th[48], z48[48], eh[48], e[48], de[48], hs[48], shs[48], sk[32], siv[12], sfin[48];
+        gs_memset(z48, 0, 48); sha384_final(&tx, th); sha384_once((const uint8_t *)"", 0, eh);
+        hkdf_extract_384(NULL, 0, z48, 48, e);
+        hkdf_expand_label_384(e, "derived", eh, 48, de, 48);
+        hkdf_extract_384(de, 48, shd, 32, hs);
+        hkdf_expand_label_384(hs, "s hs traffic", th, 48, shs, 48);
+        hkdf_expand_label_384(shs, "key", NULL, 0, sk, 32);
+        hkdf_expand_label_384(shs, "iv",  NULL, 0, siv, 12);
+        hkdf_expand_label_384(shs, "finished", NULL, 0, sfin, 48);
+        uint64_t sseq = 0;
+        uint8_t ee[6] = { 8, 0, 0, 2, 0, 0 };
+        size_t rl = tls13_seal_record(sk, siv, sseq++, 22, ee, 6, g_tls_rec_buf, sizeof(g_tls_rec_buf));
+        ok &= rl > 0 && write_all(afd, g_tls_rec_buf, rl);
+        sha384_update(&tx, ee, 6);
+        uint8_t cm[1536];
+        size_t cml = tls13_build_cert_msg(cm, sizeof(cm), chain2, clens2, 2);
+        rl = tls13_seal_record(sk, siv, sseq++, 22, cm, cml, g_tls_rec_buf, sizeof(g_tls_rec_buf));
+        ok &= rl > 0 && write_all(afd, g_tls_rec_buf, rl);
+        sha384_update(&tx, cm, cml);
+        uint8_t th_cert[48]; sha384_final(&tx, th_cert);
+        uint8_t cv_c[160], cv_s[64], cv_m[128];
+        size_t cl = gs_tls13_build_cv_content(cv_c, th_cert, 48);
+        ed25519_sign(leaf_seed, leaf_pub, cv_c, cl, cv_s);
+        size_t cvml = tls13_build_cv_msg(cv_m, sizeof(cv_m), TLS_SIG_ED25519, cv_s, 64);
+        rl = tls13_seal_record(sk, siv, sseq++, 22, cv_m, cvml, g_tls_rec_buf, sizeof(g_tls_rec_buf));
+        ok &= rl > 0 && write_all(afd, g_tls_rec_buf, rl);
+        sha384_update(&tx, cv_m, cvml);
+        uint8_t th_cv[48]; sha384_final(&tx, th_cv);
+        uint8_t sf[52]; sf[0] = 20; put_u24(sf + 1, 48);
+        hmac_sha384(sfin, 48, th_cv, 48, sf + 4);
+        rl = tls13_seal_record(sk, siv, sseq++, 22, sf, 52, g_tls_rec_buf, sizeof(g_tls_rec_buf));
+        ok &= rl > 0 && write_all(afd, g_tls_rec_buf, rl);
+        sha384_update(&tx, sf, 52);
+        uint8_t th_sfin[48]; sha384_final(&tx, th_sfin);
+        uint8_t dhs[48], ms[48], cas[48], sas[48], ck[32], civ[12], sak[32], saiv[12];
+        hkdf_expand_label_384(hs, "derived", eh, 48, dhs, 48);
+        hkdf_extract_384(dhs, 48, z48, 48, ms);
+        hkdf_expand_label_384(ms, "c ap traffic", th_sfin, 48, cas, 48);
+        hkdf_expand_label_384(ms, "s ap traffic", th_sfin, 48, sas, 48);
+        hkdf_expand_label_384(cas, "key", NULL, 0, ck, 32);
+        hkdf_expand_label_384(cas, "iv",  NULL, 0, civ, 12);
+        hkdf_expand_label_384(sas, "key", NULL, 0, sak, 32);
+        hkdf_expand_label_384(sas, "iv",  NULL, 0, saiv, 12);
+        uint8_t cf[52]; uint8_t cct = 0; size_t cfl = 0;
+        uint8_t chs[48], chsk[32], chsiv[12];
+        hkdf_expand_label_384(hs, "c hs traffic", th, 48, chs, 48);
+        hkdf_expand_label_384(chs, "key", NULL, 0, chsk, 32);
+        hkdf_expand_label_384(chs, "iv",  NULL, 0, chsiv, 12);
+        {
+          uint8_t rct = 0; size_t rb = 0;
+          ok &= tls13_recv_rec_skip_ccs(afd, &rct, g_tls_rec_buf + 5, TLS13_MAX_CT, &rb) == 1 && rct == 23;
+          ok &= tls13_recv_rec_skip_ccs(afd, &rct, g_tls_rec_buf + 5, TLS13_MAX_CT, &rb) == 1 && rct == 23;
+        }
+        const char *hresp = "HTTP/1.1 200 OK\r\nContent-Length: 8\r\n\r\nPROXY_OK";
+        rl = tls13_seal_record(sak, saiv, 0, 23, (const uint8_t *)hresp, gs_strlen(hresp), g_tls_rec_buf, sizeof(g_tls_rec_buf));
+        ok &= rl > 0 && write_all(afd, g_tls_rec_buf, rl);
+        sys1(SYS_CLOSE, afd); sys1(SYS_CLOSE, lfd); sys1(SYS_EXIT, ok ? 0 : 1);
+      }
+      int cfd = -1;
+      int trc = tcp_connect_or_proxy(0, 443, "api.globalsystem.cc", 1, 0x0100007fu, pport, &cfd);
+      int crc = trc;
+      if (trc == 0) {
+        crc = run_tls13_rfc8446_on_fd(cfd, "api.globalsystem.cc", "/proxy-ok", now_2026,
+                                      x25519_elf, c_priv, c_rand, sid, -1, NULL, 0, NULL);
+        sys1(SYS_CLOSE, cfd);
+      }
+      sys1(SYS_CLOSE, lfd);
+      int wst = 0; sys4(SYS_WAIT4, pid, (long)&wst, 0, 0);
+      if (xmode == 0) check(crc == 0 && wst == 0, "http_connect_proxy_tls13_ok");
+      else if (xmode == 1) check(trc == ERR_PROXY_CONNECT && wst == 0, "http_connect_proxy_403_rejected");
+      else if (xmode == 2) check(trc == ERR_PROXY_CONNECT && wst == 0, "http_connect_proxy_truncated_rejected");
+      else check(trc == ERR_PROXY_CONNECT && wst == 0, "http_connect_proxy_2000_rejected");
+    }
+    {
+      uint32_t pip = 0; uint16_t pport = 0;
+      int ok = parse_proxy_spec("127.0.0.1:39095", &pip, &pport) && pip == 0x0100007fu && pport == 39095;
+      ok &= parse_proxy_spec("http://127.0.0.1:39095", &pip, &pport) && pip == 0x0100007fu && pport == 39095;
+      ok &= parse_proxy_spec("https://127.0.0.1:8443/", &pip, &pport) && pip == 0x0100007fu && pport == 8443;
+      ok &= !parse_proxy_spec("", &pip, &pport);
+      ok &= !parse_proxy_spec("127.0.0.1", &pip, &pport);
+      ok &= !parse_proxy_spec("127.0.0.1:0", &pip, &pport);
+      ok &= !parse_proxy_spec("127.0.0.1:70000", &pip, &pport);
+      ok &= !parse_proxy_spec("bad:3128", &pip, &pport);
+      ok &= !parse_proxy_spec("127.0.0.1:3128/extra", &pip, &pport);
+      check(ok, "http_connect_proxy_spec_parse");
+    }
+
   }
 
   write_str(1, "GS_HTTPS_FETCH_SELFTEST=");
@@ -2983,7 +3258,7 @@ static int run_loopback_selftest(const char *x25519_elf, const char *sys_bundle)
   return g_fails == 0 ? 0 : 1;
 }
 
-static int run_fetch_mode(int argc, char **argv) {
+static int run_fetch_mode(int argc, char **argv, int use_proxy, uint32_t proxy_ip, uint16_t proxy_port) {
   /* --fetch <dns_ip> <dns_port> <host> <tls_port> <path> <ca_bundle> <unix_epoch> <x25519_elf> */
   if (argc != 10) { write_str(2, "ERR_ARGS\n"); return 2; }
   uint32_t dns_ip = 0; uint16_t dns_port = 0, tls_port = 0; uint64_t now_unix = 0;
@@ -2994,16 +3269,20 @@ static int run_fetch_mode(int argc, char **argv) {
   struct ca_bundle_stats bst;
   if (!ca_bundle_load_file(argv[7], &bst)) { write_str(2, "ERR_CA_BUNDLE\n"); return 3; }
 
-  uint8_t ip4[4] = {0};
-  if (!dns_udp_query_a(dns_ip, dns_port, 0x7711, argv[4], ip4)) { write_str(2, "ERR_DNS\n"); return 4; }
-  uint32_t dst_ip = ((uint32_t)ip4[0]) | ((uint32_t)ip4[1] << 8) |
-                    ((uint32_t)ip4[2] << 16) | ((uint32_t)ip4[3] << 24);
-  int fd = (int)sys3(SYS_SOCKET, AF_INET, SOCK_STREAM, 0);
-  if (fd < 0) { write_str(2, "ERR_SOCKET\n"); return 5; }
-  struct gs_sockaddr_in sa; gs_memset(&sa, 0, sizeof(sa));
-  sa.sin_family = AF_INET; sa.sin_port = htons16(tls_port); sa.sin_addr = dst_ip;
-  if (sys3(SYS_CONNECT, fd, (long)&sa, sizeof(sa)) != 0) {
-    sys1(SYS_CLOSE, fd); write_str(2, "ERR_CONNECT\n"); return 6;
+  uint32_t dst_ip = 0;
+  if (!use_proxy) {
+    uint8_t ip4[4] = {0};
+    if (!dns_udp_query_a(dns_ip, dns_port, 0x7711, argv[4], ip4)) { write_str(2, "ERR_DNS\n"); return 4; }
+    dst_ip = ((uint32_t)ip4[0]) | ((uint32_t)ip4[1] << 8) |
+             ((uint32_t)ip4[2] << 16) | ((uint32_t)ip4[3] << 24);
+  }
+  int fd = -1;
+  int trc = tcp_connect_or_proxy(dst_ip, tls_port, argv[4], use_proxy, proxy_ip, proxy_port, &fd);
+  if (trc != 0) {
+    if (trc == 5) write_str(2, "ERR_SOCKET\n");
+    else if (trc == 6) write_str(2, "ERR_CONNECT\n");
+    else write_str(2, "ERR_PROXY_CONNECT\n");
+    return trc;
   }
   uint8_t priv[32], c_rand[32], sid[32];
   if (sys3(SYS_GETRANDOM, (long)priv, 32, 0) != 32 ||
@@ -3035,8 +3314,15 @@ static void ignore_sigpipe(void) {
   sys4(SYS_RT_SIGACTION, SIGPIPE, (long)&sa, 0, 8);
 }
 
-int gs_main(int argc, char **argv) {
+int gs_main(int argc, char **argv, char **envp) {
   ignore_sigpipe();
+  int use_proxy = 0; uint32_t proxy_ip = 0; uint16_t proxy_port = 0;
+  if (argc >= 3 && gs_streq(argv[1], "--proxy")) {
+    if (!parse_proxy_spec(argv[2], &proxy_ip, &proxy_port)) {
+      write_str(2, "ERR_BAD_PROXY\n"); return 2;
+    }
+    use_proxy = 1; argc -= 2; argv += 2;
+  }
   if (argc >= 3 && gs_streq(argv[1], "--loopback-selftest")) {
     return run_loopback_selftest(argv[2], argc >= 4 ? argv[3] : NULL);
   }
@@ -3078,7 +3364,12 @@ int gs_main(int argc, char **argv) {
     write_str(1, "\n");
     return 0;
   }
-  if (argc >= 2 && gs_streq(argv[1], "--fetch")) return run_fetch_mode(argc, argv);
+  if (argc >= 2 && gs_streq(argv[1], "--fetch")) {
+    if (!resolve_env_proxy(envp, &use_proxy, &proxy_ip, &proxy_port)) {
+      write_str(2, "ERR_BAD_PROXY\n"); return 2;
+    }
+    return run_fetch_mode(argc, argv, use_proxy, proxy_ip, proxy_port);
+  }
   if (argc == 9 && gs_streq(argv[1], "--fetch-ip")) {
     uint32_t dst_ip = 0; uint16_t tls_port = 0; uint64_t now_unix = 0;
     if (!parse_ipv4(argv[2], &dst_ip) || !parse_u16_str(argv[4], &tls_port) ||
@@ -3087,12 +3378,16 @@ int gs_main(int argc, char **argv) {
     }
     struct ca_bundle_stats bst;
     if (!ca_bundle_load_file(argv[6], &bst)) { write_str(2, "ERR_CA_BUNDLE\n"); return 3; }
-    int fd = (int)sys3(SYS_SOCKET, AF_INET, SOCK_STREAM, 0);
-    if (fd < 0) { write_str(2, "ERR_SOCKET\n"); return 5; }
-    struct gs_sockaddr_in sa; gs_memset(&sa, 0, sizeof(sa));
-    sa.sin_family = AF_INET; sa.sin_port = htons16(tls_port); sa.sin_addr = dst_ip;
-    if (sys3(SYS_CONNECT, fd, (long)&sa, sizeof(sa)) != 0) {
-      sys1(SYS_CLOSE, fd); write_str(2, "ERR_CONNECT\n"); return 6;
+    if (!resolve_env_proxy(envp, &use_proxy, &proxy_ip, &proxy_port)) {
+      write_str(2, "ERR_BAD_PROXY\n"); return 2;
+    }
+    int fd = -1;
+    int trc = tcp_connect_or_proxy(dst_ip, tls_port, argv[3], use_proxy, proxy_ip, proxy_port, &fd);
+    if (trc != 0) {
+      if (trc == 5) write_str(2, "ERR_SOCKET\n");
+      else if (trc == 6) write_str(2, "ERR_CONNECT\n");
+      else write_str(2, "ERR_PROXY_CONNECT\n");
+      return trc;
     }
     uint8_t priv[32], c_rand[32], sid[32];
     if (sys3(SYS_GETRANDOM, (long)priv, 32, 0) != 32 ||
@@ -3124,12 +3419,16 @@ int gs_main(int argc, char **argv) {
     }
     struct ca_bundle_stats bst;
     if (!ca_bundle_load_file(argv[5], &bst)) { write_str(2, "ERR_CA_BUNDLE\n"); return 3; }
-    int fd = (int)sys3(SYS_SOCKET, AF_INET, SOCK_STREAM, 0);
-    if (fd < 0) { write_str(2, "ERR_SOCKET\n"); return 5; }
-    struct gs_sockaddr_in sa; gs_memset(&sa, 0, sizeof(sa));
-    sa.sin_family = AF_INET; sa.sin_port = htons16(tls_port); sa.sin_addr = dst_ip;
-    if (sys3(SYS_CONNECT, fd, (long)&sa, sizeof(sa)) != 0) {
-      sys1(SYS_CLOSE, fd); write_str(2, "ERR_CONNECT\n"); return 6;
+    if (!resolve_env_proxy(envp, &use_proxy, &proxy_ip, &proxy_port)) {
+      write_str(2, "ERR_BAD_PROXY\n"); return 2;
+    }
+    int fd = -1;
+    int trc = tcp_connect_or_proxy(dst_ip, tls_port, argv[3], use_proxy, proxy_ip, proxy_port, &fd);
+    if (trc != 0) {
+      if (trc == 5) write_str(2, "ERR_SOCKET\n");
+      else if (trc == 6) write_str(2, "ERR_CONNECT\n");
+      else write_str(2, "ERR_PROXY_CONNECT\n");
+      return trc;
     }
     uint8_t priv[32], c_rand[32], sid[32];
     if (sys3(SYS_GETRANDOM, (long)priv, 32, 0) != 32 ||
@@ -3155,7 +3454,7 @@ int gs_main(int argc, char **argv) {
     }
     return 0;
   }
-  write_str(2, "USAGE: gs_https_fetch.elf --loopback-selftest <x25519_elf> [sys_ca_bundle] | --verify-bundle <path> | --verify-chain-stdin <ca_bundle> <host> <unix_epoch> | --fetch <dns_ip> <dns_port> <host> <tls_port> <path> <ca_bundle> <unix_epoch> <x25519_elf>\n");
+  write_str(2, "USAGE: gs_https_fetch.elf [--proxy <ip:port>] --loopback-selftest <x25519_elf> [sys_ca_bundle] | --verify-bundle <path> | --verify-chain-stdin <ca_bundle> <host> <unix_epoch> | --fetch <dns_ip> <dns_port> <host> <tls_port> <path> <ca_bundle> <unix_epoch> <x25519_elf> | --fetch-ip <ip> <host> <tls_port> <path> <ca_bundle> <unix_epoch> <x25519_elf> | --probe-cert-ip <ip> <host> <tls_port> <ca_bundle> <unix_epoch> <x25519_elf>\n");
   return 2;
 }
 
@@ -3164,6 +3463,7 @@ __attribute__((naked)) void _start(void) {
     "xor %rbp, %rbp\n"
     "mov (%rsp), %rdi\n"
     "lea 8(%rsp), %rsi\n"
+    "lea 16(%rsp, %rdi, 8), %rdx\n"
     "and $-16, %rsp\n"
     "call gs_main\n"
     "mov %rax, %rdi\n"
