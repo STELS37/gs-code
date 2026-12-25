@@ -111,9 +111,19 @@ fn ib_scan_lo(s:ints,src:ints,ti:int,st:int,tk:int,tp:int,tl:int,fc:int,fb:int,a
   st==10 ? (tk==24 ? ib_st(ib_set2(s,fb+5,ti,5,fc+1),0) : s) :
   ib_fail(s));
 
+fn ib_b7(v:int) -> int = v>=0&&v<128 ? v : 0;
+fn ib_mod_4k(v:int) -> int =
+  let a=v>=16384 ? v-16384 : v,
+      b=a>=8192 ? a-8192 : a in
+  b>=4096 ? b-4096 : b;
+fn ib_fn_slot(src:ints,p:int,l:int) -> int =
+  ib_mod_4k(ib_b7(ib_c(src,p))*31+ib_b7(ib_c(src,p+l-1))*17+ib_b7(ib_c(src,p+(l>=3?2:0)))*13+ib_b7(l)*7);
+fn ib_fn_reg(s:ints,src:ints,fc:int,fb:int,tp:int,tl:int) -> ints =
+  let sl=ib_fn_slot(src,tp,tl),s1=ints_set(ib_s2(s,fb,tp,tl),fb+7,fc+2) in
+  ib_st(sl>=0&&sl<4096 ? ints_set(s1,344000+sl,fc+1) : s1,2);
 fn ib_scan_tok_go(s:ints,src:ints,ti:int,st:int,tk:int,tp:int,tl:int,fc:int,fb:int) -> ints =
   st==0 ? (tk==10&&fc<1024 ? ib_st(ib_set2(s,fb+2,0,fb+6,0),1) : ib_fail(s)) :
-  st==1 ? (tk==1 ? ib_st(ints_set(ib_s2(s,fb,tp,tl),fb+7,fc+2),2) : ib_fail(s)) :
+  st==1 ? (tk==1 ? ib_fn_reg(s,src,fc,fb,tp,tl) : ib_fail(s)) :
   ib_scan_lo(s,src,ti,st,tk,tp,tl,fc,fb,ib_g(s,fb+2));
 
 fn ib_scan_tok(s:ints,ti:int,src:ints) -> ints =
@@ -124,8 +134,12 @@ fn ib_find_fn_step(found:int,fi:int,s:ints,src:ints) -> int =
   found>=0 ? found :
   let fb=380000+48*fi in
   ib_eq(src,ib_g(s,fb),ib_g(s,fb+1),ib_g(s,22),ib_g(s,23)) ? fi : -1;
-fn ib_find_fn_go(s:ints,src:ints) -> int =
+fn ib_fn_chk(s:ints,src:ints,c:int) -> int =
+  c>=0&&c<ib_g(s,5)&&ib_eq(src,ib_g(s,380000+48*c),ib_g(s,380000+48*c+1),ib_g(s,22),ib_g(s,23)) ? c :
   iterate(ib_find_fn_step,ib_g(s,5),-1,s,src);
+fn ib_find_fn_go(s:ints,src:ints) -> int =
+  let sl=ib_fn_slot(src,ib_g(s,22),ib_g(s,23)) in
+  sl>=0&&sl<4096 ? ib_fn_chk(s,src,ib_g(s,344000+sl)-1) : iterate(ib_find_fn_step,ib_g(s,5),-1,s,src);
 
 fn ib_find_param_step(found:int,k:int,s:ints,src:ints) -> int =
   found>=0 ? found :
