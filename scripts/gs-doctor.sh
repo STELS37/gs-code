@@ -829,4 +829,11 @@ if [ -x "$ZLG_DIR/gs_verify_control_plane_bins.elf" ]; then
     echo "GS_CONTROL_PLANE_BINS=FAIL"
   fi
 fi
+if [ -x "$ZLG_DIR/gs_verify_gen_stack.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_gen_stack.elf" --root "$ROOT" >/dev/null 2>&1; then
+    echo "GS_GEN_STACK=PASS"
+  else
+    echo "GS_GEN_STACK=FAIL"
+  fi
+fi
 echo "=== READ AGENTS.md FOR FULL CONTEXT & SAFETY FENCES ==="
