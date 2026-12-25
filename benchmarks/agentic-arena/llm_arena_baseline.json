@@ -241,7 +241,128 @@
       "zero_dep_files": 277
     },
     "validate_arena_v1": "AGENTIC_ARENA_ALL_PASS passed=30/30 o_nofollow=true",
-    "validate_arena_v2": "AGENTIC_ARENA_V2_VALIDATE=PASS total=84 baseline=30 extended=54 legacy_virtual_imports=2"
+    "validate_arena_v2": "AGENTIC_ARENA_V2_VALIDATE=PASS total=148 baseline=30 extended=118 legacy_virtual_imports=2",
+    "verified_at_commit": "85f341e65f13c5f02a4283d151556a5e3f28817f",
+    "std_manifest_gate_env_empty": "PASS (rc=0, gs_files=229, manifest_rows=230, missing=0, dup_ids=0, dup_paths=0, char_class=1, sha_mismatch=0)",
+    "arena52_native": {
+      "status": "PASS",
+      "passed": 52,
+      "total": 52,
+      "build_err": 0,
+      "fail": 0,
+      "patch_roundtrip": "PASS",
+      "cold_ms": {
+        "sum": 1212,
+        "median": 19,
+        "p95": 55
+      },
+      "cache_ms": {
+        "sum": 44,
+        "median": 1,
+        "p95": 1
+      },
+      "elf_bytes": {
+        "sum": 121740,
+        "median": 2259
+      },
+      "run_us": {
+        "median": 5902,
+        "p95": 18865
+      },
+      "query_file_saved": {
+        "total_pct": 19,
+        "median_pct": 13,
+        "file_bytes": 9422,
+        "query_bytes": 7545
+      },
+      "query_ctx_saved": {
+        "total_pct": 91,
+        "median_pct": 81,
+        "ctx_bytes": 93056,
+        "query_bytes": 7545
+      }
+    },
+    "arena68_native": {
+      "status": "PASS",
+      "passed": 68,
+      "total": 68,
+      "build_err": 0,
+      "fail": 0,
+      "patch_roundtrip": "PASS",
+      "cold_ms": {
+        "sum": 1764,
+        "median": 19,
+        "p95": 69
+      },
+      "cache_ms": {
+        "sum": 63,
+        "median": 1,
+        "p95": 4
+      },
+      "elf_bytes": {
+        "sum": 155868,
+        "median": 2227
+      },
+      "run_us": {
+        "median": 7611,
+        "p95": 31355
+      },
+      "query_file_saved": {
+        "total_pct": 27,
+        "median_pct": 15,
+        "file_bytes": 13441,
+        "query_bytes": 9746
+      },
+      "query_ctx_saved": {
+        "total_pct": 90,
+        "median_pct": 81,
+        "ctx_bytes": 104147,
+        "query_bytes": 9746
+      }
+    },
+    "arena84_native": {
+      "status": "PASS",
+      "passed": 84,
+      "total": 84,
+      "build_err": 0,
+      "fail": 0,
+      "patch_roundtrip": "PASS",
+      "cold_ms": {
+        "sum": 2137,
+        "median": 21,
+        "p95": 57
+      },
+      "cache_ms": {
+        "sum": 60,
+        "median": 0,
+        "p95": 2
+      },
+      "elf_bytes": {
+        "sum": 203692,
+        "median": 2291
+      },
+      "run_us": {
+        "median": 8790,
+        "p95": 37468
+      },
+      "query_file_saved": {
+        "total_pct": 28,
+        "median_pct": 17,
+        "file_bytes": 18380,
+        "query_bytes": 13079
+      },
+      "query_ctx_saved": {
+        "total_pct": 89,
+        "median_pct": 79,
+        "ctx_bytes": 119473,
+        "query_bytes": 13079
+      }
+    },
+    "tasks_total": 84,
+    "tasks_passed": 84,
+    "tasks_failed": 0,
+    "build_err": 0,
+    "patch_roundtrip": "PASS"
   },
   "llm_evaluation": {
     "api_keys_present": [],
