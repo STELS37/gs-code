@@ -68,39 +68,12 @@ if [ -d "$ROOT/node_modules" ]; then
   exit 1
 fi
 
-STAGES="native-source-inventory-builder-linux.elf native-source-inventory-resolver-linux.elf native-record-projector-linux.elf native-record-emitter-linux.elf native-record-elf-linker-linux.elf native-record-instruction-atlas.s32"
-
-MANIFEST_LINES=""
-TOTAL_BYTES=0
-COUNT=0
-for _f in $STAGES; do
-  _p="$GEN_DIR/$_f"
-  if [ ! -f "$_p" ]; then
-    echo "GS_SEAL_NATIVE_RUNTIME=FAIL (missing $_p)" >&2
-    exit 1
-  fi
-  _h="$("$SHA256" "$_p")"
-  _h="${_h%% *}"
-  _sz="$("$CORE_UTIL" size "$_p")"
-  TOTAL_BYTES=$((TOTAL_BYTES + _sz))
-  COUNT=$((COUNT + 1))
-  MANIFEST_LINES="${MANIFEST_LINES}${_h}  selfhost-pure-gs/gen/${_f}
-"
-done
-
+SEAL_ELF="$ROOT/scripts/pure-gs/gs_release_seal.elf"
+if [ ! -x "$SEAL_ELF" ]; then
+  echo "GS_SEAL_NATIVE_RUNTIME=FAIL (missing $SEAL_ELF)" >&2
+  exit 1
+fi
 if [ -n "$OUT_FILE" ]; then
-  printf '%s' "$MANIFEST_LINES" > "$OUT_FILE"
+  exec "$ENV_EXEC" "$SEAL_ELF" --gen-seal "$ROOT" --out "$OUT_FILE"
 fi
-
-# Composite seal digest over the ordered per-artifact manifest lines
-SEAL_DIGEST="$(printf '%s' "$MANIFEST_LINES" | "$SHA256" - 2>/dev/null || true)"
-SEAL_DIGEST="${SEAL_DIGEST%% *}"
-if [ -z "$SEAL_DIGEST" ]; then
-  _tmp="$("$BIN_DIR/gs_mktemp.elf" "${TMPDIR:-/tmp}/gs-seal-XXXXXX")"
-  printf '%s' "$MANIFEST_LINES" > "$_tmp"
-  SEAL_DIGEST="$("$SHA256" "$_tmp")"
-  SEAL_DIGEST="${SEAL_DIGEST%% *}"
-  "$BIN_DIR/gs_fs_ops.elf" rm -f "$_tmp"
-fi
-
-echo "GS_SEAL_NATIVE_RUNTIME=PASS (artifacts=$COUNT total_bytes=$TOTAL_BYTES zero_deps=1 release_ok=1 seal_sha256=${SEAL_DIGEST})"
+exec "$ENV_EXEC" "$SEAL_ELF" --gen-seal "$ROOT"

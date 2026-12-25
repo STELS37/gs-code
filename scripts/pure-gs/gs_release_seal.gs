@@ -445,16 +445,10 @@ fn sums_line_step(acc:int, i:int, b:int) -> int =
     wr_u64_le(b1 + (_dc & 0), 8496, rd_u64_le(b1 + (_dc & 0), 8496) + 1) : 0 in
   (_as + _dc + _de) & 0;
 
-// ---- Verify <root>/<cur_dir>/SHA256SUMS (or absolute <full_dir>/SHA256SUMS) ----
+// ---- Verify <full_dir>/<sums_name> ----
 effect(openat, read, close, write, mmap)
-fn verify_dir_sums_abs(b:int) -> int =
-  let _s0 = buf_set_byte(b + 11536, 0, 83) in let _s1 = buf_set_byte(b + 11536, 1, 72) in
-  let _s2 = buf_set_byte(b + 11536, 2, 65) in let _s3 = buf_set_byte(b + 11536, 3, 50) in
-  let _s4 = buf_set_byte(b + 11536, 4, 53) in let _s5 = buf_set_byte(b + 11536, 5, 54) in
-  let _s6 = buf_set_byte(b + 11536, 6, 83) in let _s7 = buf_set_byte(b + 11536, 7, 85) in
-  let _s8 = buf_set_byte(b + 11536, 8, 77) in let _s9 = buf_set_byte(b + 11536, 9, 83) in
-  let _sa = buf_set_byte(b + 11536, 10, 0) in
-  let _js = join_into(b + 10256, b + 9744, b + 11536 + ((_s0+_s1+_s2+_s3+_s4+_s5+_s6+_s7+_s8+_s9+_sa) & 0)) in
+fn verify_dir_sums_named(b:int, sname:int) -> int =
+  let _js = join_into(b + 10256, b + 9744, sname) in
   let sz = _js >= 0 ? read_sums_file(b, b + 10256) : (0 - 1) in
   sz < 0 ?
     (let _wf = wr_u64_le(b, 8472, rd_u64_le(b, 8472) + 1) in
@@ -472,6 +466,17 @@ fn verify_dir_sums_abs(b:int) -> int =
     (let _wf = wr_u64_le(b1, 8472, rd_u64_le(b1, 8472) + 1) in 0 + (_wf & 0)) :
   let _tf = wr_u64_le(b1, 8464, rd_u64_le(b1, 8464) + cnt) in
   1 + (_tf & 0);
+
+// ---- Verify <root>/<cur_dir>/SHA256SUMS (or absolute <full_dir>/SHA256SUMS) ----
+effect(openat, read, close, write, mmap)
+fn verify_dir_sums_abs(b:int) -> int =
+  let _s0 = buf_set_byte(b + 11536, 0, 83) in let _s1 = buf_set_byte(b + 11536, 1, 72) in
+  let _s2 = buf_set_byte(b + 11536, 2, 65) in let _s3 = buf_set_byte(b + 11536, 3, 50) in
+  let _s4 = buf_set_byte(b + 11536, 4, 53) in let _s5 = buf_set_byte(b + 11536, 5, 54) in
+  let _s6 = buf_set_byte(b + 11536, 6, 83) in let _s7 = buf_set_byte(b + 11536, 7, 85) in
+  let _s8 = buf_set_byte(b + 11536, 8, 77) in let _s9 = buf_set_byte(b + 11536, 9, 83) in
+  let _sa = buf_set_byte(b + 11536, 10, 0) in
+  verify_dir_sums_named(b + ((_s0+_s1+_s2+_s3+_s4+_s5+_s6+_s7+_s8+_s9+_sa) & 0), b + 11536);
 
 effect(openat, read, close, write, mmap)
 fn verify_rel_dir(b:int, rel:int) -> int =
@@ -703,12 +708,13 @@ fn run_contracts(b2:int, p:int) -> int =
   let _k9c = set_str_at(p, 35, 0, 0, 0, 0, 0, 0, 0, 0) in
   let _r9 = check_contract(b2 + ((_r8+_k9a+_k9b+_k9c) & 0), 0,0,0,0,0,0,0,0) in
   let b3 = b2 + (_r9 & 0) in
-  let _wc1 = sys_write(1, "GS_RELEASE_SEAL_CONTRACTS=checked:", 34) in
-  let _wc2 = sys_write_i64(1, rd_u64_le(b3, 8528)) in
-  let _wc3 = sys_write(1, "/", 1) in
-  let _wc4 = sys_write_i64(1, rd_u64_le(b3, 8536)) in
-  let _wc5 = sys_write(1, "\n", 1) in
-  (_wc1+_wc2+_wc3+_wc4+_wc5) & 0;
+  rd_u64_le(b3, 8608) == 1 ? 0 :
+    (let _wc1 = sys_write(1, "GS_RELEASE_SEAL_CONTRACTS=checked:", 34) in
+     let _wc2 = sys_write_i64(1, rd_u64_le(b3, 8528)) in
+     let _wc3 = sys_write(1, "/", 1) in
+     let _wc4 = sys_write_i64(1, rd_u64_le(b3, 8536)) in
+     let _wc5 = sys_write(1, "\n", 1) in
+     (_wc1+_wc2+_wc3+_wc4+_wc5) & 0);
 
 effect(openat, getdents64, read, write, close, mmap)
 fn run_subsystems(b3:int, p:int) -> int =
@@ -815,6 +821,147 @@ fn eq_sha_flag(a:int) -> int =
    buf_byte(a, 3) == 104 && buf_byte(a, 4) == 97 && buf_byte(a, 5) == 50 &&
    buf_byte(a, 6) == 53 && buf_byte(a, 7) == 54 && buf_byte(a, 8) == 0) ? 1 : 0;
 
+effect(openat, read, close, write, mmap)
+fn check_gen_one(b:int, name_off:int) -> int =
+  let _jd = join_into(b + 10256, b + 8720, name_off) in
+  _jd < 0 ? wr_u64_le(b, 8472, rd_u64_le(b, 8472) + 1) :
+  sha256_file_hex(b, b + 10256) == 0 ?
+    (let _wf = wr_u64_le(b, 8472, rd_u64_le(b, 8472) + 1) in
+     let _w0 = sys_write(2, "GS_SEAL_NATIVE_RUNTIME=FAIL (missing ", 37) in
+     let _w1 = sys_write(2, b + 10256, cstr_len(b + 10256)) in
+     let _w2 = sys_write(2, ")\n", 2) in (_wf+_w0+_w1+_w2) & 0) :
+  let sz = rd_u64_le(b, 4096 + 48) in
+  let _as = append_seal_line(b, name_off) in
+  let _tb = wr_u64_le(b + (_as & 0), 8600, rd_u64_le(b + (_as & 0), 8600) + sz) in
+  let _ok = wr_u64_le(b + (_tb & 0), 8504, rd_u64_le(b + (_tb & 0), 8504) + 1) in
+  _ok & 0;
+
+effect(openat, read, write, close, mmap, exit_group)
+fn run_gen_seal(b:int, root:int, out_path:int) -> int =
+  let lr = cstr_len(root) in
+  let _cp = copy_bytes(b + 8720, root, lr) in
+  let _zr = buf_set_byte(b + 8720, lr, 0) in
+  let _w0 = wr_u64_le(b + ((_cp + _zr) & 0), 8600, 0) in
+  let b0 = b + ((_cp + _zr + _w0) & 0) in
+  let p = b0 + 11792 in
+  let _gp = put_gen_pfx(p) in
+  let _s1a = set_str_at(p, 28, 115, 111, 117, 114, 99, 101, 45, 105) in
+  let _s1b = set_str_at(p, 36, 110, 118, 101, 110, 116, 111, 114, 121) in
+  let _s1c = set_str_at(p, 44, 45, 98, 117, 105, 108, 100, 101, 114) in
+  let _s1d = set_str_at(p, 52, 45, 108, 105, 110, 117, 120, 46, 101) in
+  let _s1e = set_str_at(p, 60, 108, 102, 0, 0, 0, 0, 0, 0) in
+  let _c1 = check_gen_one(b0 + ((_gp+_s1a+_s1b+_s1c+_s1d+_s1e) & 0), p) in
+  let _s2a = set_str_at(p, 44, 45, 114, 101, 115, 111, 108, 118, 101) in
+  let _s2b = set_str_at(p, 52, 114, 45, 108, 105, 110, 117, 120, 46) in
+  let _s2c = set_str_at(p, 60, 101, 108, 102, 0, 0, 0, 0, 0) in
+  let _c2 = check_gen_one(b0 + ((_c1+_s2a+_s2b+_s2c) & 0), p) in
+  let _s3a = set_str_at(p, 28, 114, 101, 99, 111, 114, 100, 45, 112) in
+  let _s3b = set_str_at(p, 36, 114, 111, 106, 101, 99, 116, 111, 114) in
+  let _s3c = set_str_at(p, 44, 45, 108, 105, 110, 117, 120, 46, 101) in
+  let _s3d = set_str_at(p, 52, 108, 102, 0, 0, 0, 0, 0, 0) in
+  let _c3 = check_gen_one(b0 + ((_c2+_s3a+_s3b+_s3c+_s3d) & 0), p) in
+  let _s4a = set_str_at(p, 35, 101, 109, 105, 116, 116, 101, 114, 45) in
+  let _s4b = set_str_at(p, 43, 108, 105, 110, 117, 120, 46, 101, 108) in
+  let _s4c = set_str_at(p, 51, 102, 0, 0, 0, 0, 0, 0, 0) in
+  let _c4 = check_gen_one(b0 + ((_c3+_s4a+_s4b+_s4c) & 0), p) in
+  let _s5a = set_str_at(p, 35, 101, 108, 102, 45, 108, 105, 110, 107) in
+  let _s5b = set_str_at(p, 43, 101, 114, 45, 108, 105, 110, 117, 120) in
+  let _s5c = set_str_at(p, 51, 46, 101, 108, 102, 0, 0, 0, 0) in
+  let _c5 = check_gen_one(b0 + ((_c4+_s5a+_s5b+_s5c) & 0), p) in
+  let _s6a = set_str_at(p, 35, 105, 110, 115, 116, 114, 117, 99, 116) in
+  let _s6b = set_str_at(p, 43, 105, 111, 110, 45, 97, 116, 108, 97) in
+  let _s6c = set_str_at(p, 51, 115, 46, 115, 51, 50, 0, 0, 0) in
+  let _c6 = check_gen_one(b0 + ((_c5+_s6a+_s6b+_s6c) & 0), p) in
+  let b1 = b0 + (_c6 & 0) in
+  let fail = rd_u64_le(b1, 8472) in
+  let cnt = rd_u64_le(b1, 8504) in
+  let tbytes = rd_u64_le(b1, 8600) in
+  let slen = rd_u64_le(b1, 8480) in
+  (fail != 0 || cnt != 6) ? sys_exit(1) :
+  let _wo = out_path == 0 ? 0 :
+    (let ofd = sys_openat(0 - 100, out_path, 577, 420) in
+     ofd < 0 ? sys_exit(1) :
+     let _wr = sys_write(ofd, b1 + 262144, slen) in
+     let _cl = sys_close(ofd + (_wr & 0)) in
+     (_wr == slen && _cl == 0) ? 0 : sys_exit(1)) in
+  let _si = s256_init(b1 + (_wo & 0)) in
+  let _su = s256_update(b1 + (_si & 0), b1 + 262144, slen) in
+  let _sx = s256_final_hex(b1 + ((_si + _su) & 0)) in
+  let b2 = b1 + ((_si + _su + _sx) & 0) in
+  let _p0 = sys_write(1, "GS_SEAL_NATIVE_RUNTIME=PASS (artifacts=", 39) in
+  let _p1 = sys_write_i64(1, cnt) in
+  let _p2 = sys_write(1, " total_bytes=", 13) in
+  let _p3 = sys_write_i64(1, tbytes) in
+  let _p4 = sys_write(1, " zero_deps=1 release_ok=1 seal_sha256=", 38) in
+  let _p5 = sys_write(1, b2 + 240, 64) in
+  let _p6 = sys_write(1, ")\n", 2) in
+  sys_exit((_p0+_p1+_p2+_p3+_p4+_p5+_p6) >= 0 ? 0 : 1);
+
+effect(openat, read, write, close, mmap, exit_group)
+fn run_contracts_only(b:int, root:int) -> int =
+  let lr = cstr_len(root) in
+  let _cp = copy_bytes(b + 8720, root, lr) in
+  let _zr = buf_set_byte(b + 8720, lr, 0) in
+  let _wq = wr_u64_le(b + ((_cp + _zr) & 0), 8608, 1) in
+  let b0 = b + ((_cp + _zr + _wq) & 0) in
+  let _ip = put_int_pfx(b0 + 11792) in
+  let _rc = run_contracts(b0 + (_ip & 0), b0 + 11792) in
+  let b1 = b0 + (_rc & 0) in
+  let fail = rd_u64_le(b1, 8472) in
+  let cok = rd_u64_le(b1, 8528) in
+  let ctot = rd_u64_le(b1, 8536) in
+  (ctot > 0 && fail == 0 && cok == ctot) ?
+    (let _0 = sys_write(1, "GS_NATIVE_CONTRACTS_SHA256=PASS count=", 38) in
+     let _1 = sys_write_i64(1, cok) in
+     let _2 = sys_write(1, "\n", 1) in
+     sys_exit((_0+_1+_2) >= 0 ? 0 : 1)) :
+    (let _0 = sys_write(1, "GS_NATIVE_CONTRACTS_SHA256=FAIL fail=", 37) in
+     let _1 = sys_write_i64(1, fail) in
+     let _2 = sys_write(1, " count=", 7) in
+     let _3 = sys_write_i64(1, cok) in
+     let _4 = sys_write(1, "\n", 1) in
+     sys_exit(((_0+_1+_2+_3+_4) & 0) + 1));
+
+effect(openat, read, write, close, mmap, exit_group)
+fn run_sums_file(b:int, dir:int, sname:int) -> int =
+  let ld = cstr_len(dir) in
+  let _cp = copy_bytes(b + 9744, dir, ld) in
+  let _zr = buf_set_byte(b + 9744, ld, 0) in
+  let ok = verify_dir_sums_named(b + ((_cp + _zr) & 0), sname) in
+  let fail = rd_u64_le(b, 8472) in
+  let cnt = rd_u64_le(b, 8488) in
+  (ok == 1 && fail == 0) ?
+    (let _0 = sys_write(1, "GS_SUMS_CHECK=PASS files=", 25) in
+     let _1 = sys_write_i64(1, cnt) in
+     let _2 = sys_write(1, "\n", 1) in
+     sys_exit((_0+_1+_2) >= 0 ? 0 : 1)) :
+    (let _0 = sys_write(1, "GS_SUMS_CHECK=FAIL fail=", 24) in
+     let _1 = sys_write_i64(1, fail) in
+     let _2 = sys_write(1, "\n", 1) in
+     sys_exit(((_0+_1+_2) & 0) + 1));
+
+fn eq_contracts_flag(a:int) -> int =
+  (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 99 &&
+   buf_byte(a, 3) == 111 && buf_byte(a, 4) == 110 && buf_byte(a, 5) == 116 &&
+   buf_byte(a, 6) == 114 && buf_byte(a, 7) == 97 && buf_byte(a, 8) == 99 &&
+   buf_byte(a, 9) == 116 && buf_byte(a, 10) == 115 && buf_byte(a, 11) == 0) ? 1 : 0;
+
+fn eq_gen_seal_flag(a:int) -> int =
+  (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 103 &&
+   buf_byte(a, 3) == 101 && buf_byte(a, 4) == 110 && buf_byte(a, 5) == 45 &&
+   buf_byte(a, 6) == 115 && buf_byte(a, 7) == 101 && buf_byte(a, 8) == 97 &&
+   buf_byte(a, 9) == 108 && buf_byte(a, 10) == 0) ? 1 : 0;
+
+fn eq_sums_file_flag(a:int) -> int =
+  (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 115 &&
+   buf_byte(a, 3) == 117 && buf_byte(a, 4) == 109 && buf_byte(a, 5) == 115 &&
+   buf_byte(a, 6) == 45 && buf_byte(a, 7) == 102 && buf_byte(a, 8) == 105 &&
+   buf_byte(a, 9) == 108 && buf_byte(a, 10) == 101 && buf_byte(a, 11) == 0) ? 1 : 0;
+
+fn eq_out_flag(a:int) -> int =
+  (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 111 &&
+   buf_byte(a, 3) == 117 && buf_byte(a, 4) == 116 && buf_byte(a, 5) == 0) ? 1 : 0;
+
 effect(openat, read, write, close, mmap, exit_group)
 fn run_sha_file(b:int, path:int) -> int =
   sha256_file_hex(b, path) == 0 ? sys_exit(1) :
@@ -832,8 +979,16 @@ fn main(x:int) -> int =
      run_release_seal(b + ((_0 + _1 + (x & 0)) & 0), b + 11536)) :
   (ac == 3 && eq_root_flag(cli_argv_ptr(1)) == 1) ?
     run_release_seal(b, cli_argv_ptr(2)) :
+  (ac == 3 && eq_contracts_flag(cli_argv_ptr(1)) == 1) ?
+    run_contracts_only(b, cli_argv_ptr(2)) :
+  (ac == 3 && eq_gen_seal_flag(cli_argv_ptr(1)) == 1) ?
+    run_gen_seal(b, cli_argv_ptr(2), 0) :
+  (ac == 5 && eq_gen_seal_flag(cli_argv_ptr(1)) == 1 && eq_out_flag(cli_argv_ptr(3)) == 1) ?
+    run_gen_seal(b, cli_argv_ptr(2), cli_argv_ptr(4)) :
   (ac == 3 && eq_sums_flag(cli_argv_ptr(1)) == 1) ?
     run_sums_dir(b, cli_argv_ptr(2)) :
+  (ac == 4 && eq_sums_file_flag(cli_argv_ptr(1)) == 1) ?
+    run_sums_file(b, cli_argv_ptr(2), cli_argv_ptr(3)) :
   (ac == 3 && eq_sha_flag(cli_argv_ptr(1)) == 1) ?
     run_sha_file(b, cli_argv_ptr(2)) :
   (let _w = sys_write(2, "GS_RELEASE_SEAL=FAIL bad_args\n", 30) in

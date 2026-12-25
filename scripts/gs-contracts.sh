@@ -81,33 +81,19 @@ NC_FAIL=0
 NC_CHECKED=0
 NC_RUN_FAIL=0
 
-for _nc_dir in \
-  integration/native-json-zero-libc \
-  integration/native-json-zero-libc/stream \
-  integration/native-http-wire-zero-libc \
-  integration/native-extra-zero-libc/gate \
-  integration/native-subsystems-zero-libc/gate \
-  integration/native-dns-zero-libc \
-  integration/native-storage-zero-libc \
-  integration/native-http-ipv6-zero-libc \
-  integration/native-verify-suite-zero-libc \
-  integration/native-crypto-zero-libc; do
-  if [ -f "$ROOT/$_nc_dir/SHA256SUMS" ]; then
-    NC_CHECKED=$((NC_CHECKED + 1))
-    if ! verify_sha256sums "$ROOT/$_nc_dir"; then
-      echo "GS_NATIVE_CONTRACTS_SHA256_DIR=FAIL dir=$_nc_dir"
-      NC_FAIL=$((NC_FAIL + 1))
-    fi
+SEAL_ELF="$ROOT/scripts/pure-gs/gs_release_seal.elf"
+if [ -x "$SEAL_ELF" ]; then
+  if _nc_out=$("$ENV_EXEC" "$SEAL_ELF" --contracts "$ROOT"); then
+    printf '%s\n' "$_nc_out"
+    NC_CHECKED=10
   else
-    echo "GS_NATIVE_CONTRACTS_SHA256_DIR=MISSING dir=$_nc_dir"
-    NC_FAIL=$((NC_FAIL + 1))
+    printf '%s\n' "$_nc_out"
+    NC_FAIL=1
+    NC_CHECKED=10
   fi
-done
-
-if [ "$NC_CHECKED" -gt 0 ] && [ "$NC_FAIL" -eq 0 ]; then
-  echo "GS_NATIVE_CONTRACTS_SHA256=PASS count=$NC_CHECKED"
 else
-  echo "GS_NATIVE_CONTRACTS_SHA256=FAIL fail=$NC_FAIL count=$NC_CHECKED"
+  echo "GS_NATIVE_CONTRACTS_SHA256=FAIL missing=$SEAL_ELF"
+  NC_FAIL=1
 fi
 
 # 1. JSON Stream Gate

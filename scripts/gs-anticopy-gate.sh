@@ -72,7 +72,9 @@ if [ -d selfhost-pure-gs/src ] && [ -d src/selfhost ]; then
   [ "$MIRROR_DRIFT" -eq 0 ] || exit 1
 fi
 
-# 5. Core SHA256SUMS integrity
+# 5. Core SHA256SUMS integrity (zero-libc ABI v2 verifier)
+ENV_EXEC="$ROOT/selfhost-pure-gs/bin/gs_env_exec.elf"
+SEAL_ELF="$ROOT/scripts/pure-gs/gs_release_seal.elf"
 SUMS_OK=0
 for pair in \
   "tools/gs-symbol-store:SHA256SUMS" \
@@ -86,9 +88,16 @@ do
     echo "GS_ANTICOPY_GATE=FAIL reason=missing_sums file=$d/$sf" >&2
     exit 1
   fi
-  if ! (cd "$d" && sha256sum -c "$sf" >/dev/null 2>&1); then
-    echo "GS_ANTICOPY_GATE=FAIL reason=sums_mismatch file=$d/$sf" >&2
-    exit 1
+  if [ "$sf" = "SHA256SUMS" ]; then
+    if ! "$ENV_EXEC" "$SEAL_ELF" --sums "$ROOT/$d" >/dev/null 2>&1; then
+      echo "GS_ANTICOPY_GATE=FAIL reason=sums_mismatch file=$d/$sf" >&2
+      exit 1
+    fi
+  else
+    if ! "$ENV_EXEC" "$SEAL_ELF" --sums-file "$ROOT/$d" "$sf" >/dev/null 2>&1; then
+      echo "GS_ANTICOPY_GATE=FAIL reason=sums_mismatch file=$d/$sf" >&2
+      exit 1
+    fi
   fi
   SUMS_OK=$((SUMS_OK + 1))
 done
