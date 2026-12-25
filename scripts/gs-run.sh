@@ -10,10 +10,12 @@ set -eu
 
 case "$0" in */*) _sd=${0%/*};; *) _sd=.;; esac
 ROOT=$(CDPATH= cd -- "$_sd/.." && pwd)
+cd "$ROOT"
 PURE_DIR="$ROOT/selfhost-pure-gs"
 APPS_DIR="$ROOT/apps/pure-gs"
 GEN_DIR="$PURE_DIR/gen"
 LAUNCHER="$PURE_DIR/bin/gs_launcher_p2.elf"
+DRIVER_ELF="$PURE_DIR/bin/gs_driver_p3.elf"
 GUARD_ELF="$PURE_DIR/bin/gs_elf64_guard.elf"
 CACHE_DIR="$ROOT/.gs-cache"
 
@@ -45,7 +47,11 @@ unpack_i64() {
 }
 
 check_zero_libc_elf64() {
-  [ -f "$1" ] && [ -x "$GUARD_ELF" ] || return 1
+  [ -f "$1" ] || return 1
+  if [ -x "$DRIVER_ELF" ]; then
+    "$ENV_EXEC" "$DRIVER_ELF" --check-elf64 "$1" >/dev/null 2>&1 && return 0 || return 1
+  fi
+  [ -x "$GUARD_ELF" ] || return 1
   set -- $("$OD_READ_ELF" u2 "$1" 236 2>/dev/null)
   [ $# -ge 118 ] || return 1
   hdr=$("$MKTEMP" "$TMP_DIR/hdr.XXXXXX")
@@ -120,8 +126,12 @@ resolve_app_elf() {
   if [ ! -x "$RES_ELF" ] || ! check_zero_libc_elf64 "$RES_ELF"; then
     "$FS_OPS" rm -f "$RES_ELF"
     tmp_elf=$("$MKTEMP" "$TMP_DIR/elf.XXXXXX")
-    "$ENV_EXEC" -e GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$snap" "$tmp_elf" --ordinal -1 --regions 0 --scalars "$RES_SCALARS" --bool-mask 0 --scalar-result
-    check_zero_libc_elf64 "$tmp_elf" || { "$FS_OPS" rm -f "$tmp_elf" "$snap"; echo "ERR: invalid ELF64" >&2; return 1; }
+    if [ -x "$DRIVER_ELF" ]; then
+      "$ENV_EXEC" "$DRIVER_ELF" --det-compile "$snap" "$tmp_elf" --ordinal -1 --regions 0 --scalars "$RES_SCALARS" --bool-mask 0 --scalar-result >/dev/null || { "$FS_OPS" rm -f "$tmp_elf" "$snap"; echo "ERR: gs_driver_p3.elf --det-compile failed" >&2; return 1; }
+    else
+      "$ENV_EXEC" -e GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$snap" "$tmp_elf" --ordinal -1 --regions 0 --scalars "$RES_SCALARS" --bool-mask 0 --scalar-result
+      check_zero_libc_elf64 "$tmp_elf" || { "$FS_OPS" rm -f "$tmp_elf" "$snap"; echo "ERR: invalid ELF64" >&2; return 1; }
+    fi
     "$FS_OPS" chmod 755 "$tmp_elf"
     "$FS_OPS" mv -f "$tmp_elf" "$RES_ELF"
   fi
