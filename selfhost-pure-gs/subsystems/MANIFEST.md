@@ -16,8 +16,8 @@ Compiled with `selfhost-pure-gs/bin/gs_launcher_p2.elf` + `selfhost-pure-gs/gen`
 
 | Subsystem | Source | ELF64 Size | SHA-256 | Note |
 |---|---|---:|---|---|
-| `mlkem-protocol` | `{keccak,pq-packed,mlkem-polynomial,mlkem-protocol}.gs` (`29,985 B`, 150 fns) | `103,368 B` | `f31acf23818ff3147a59c0468750e0420de03c4e294b66ed7285fe45577e9f81` | `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, neg guards `rc=0` (`p50=3.30ms`); keygen/encap/decap KAT parity OPEN (unseeded arena rejects in both ELF `rc=3` and WASM `rc=1`) |
-| `mldsa-protocol` | `{keccak,pq-packed,mldsa-polynomial,mldsa-protocol}.gs` (`38,380 B`, 204 fns) | `129,935 B` | `465660e5bb7c4de15949ba55f1e9330222dbf9d9b9cc021d3a51904f2f4f44f1` | `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, neg guards `rc=0` (`p50=3.98ms`); keygen/sign/verify KAT parity OPEN (unseeded arena rejects in both ELF `rc=3` and WASM `rc=1`) |
+| `mlkem-protocol` | `{keccak,pq-packed,mlkem-polynomial,mlkem-protocol}.gs` (`29,985 B`, 150 fns) | `103,368 B` | `f31acf23818ff3147a59c0468750e0420de03c4e294b66ed7285fe45577e9f81` | `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, neg guards `rc=0` (`p50=3.30ms`); WASM KAT **12/12 PASS** (`1.1–3.4ms`); ELF64 seeded keygen/encap/decap **BLOCKED (0/3)** on `gs_launcher_p2.elf` `iterate(pq_tail)` `rc=3` trap |
+| `mldsa-protocol` | `{keccak,pq-packed,mldsa-polynomial,mldsa-protocol}.gs` (`38,380 B`, 204 fns) | `129,935 B` | `465660e5bb7c4de15949ba55f1e9330222dbf9d9b9cc021d3a51904f2f4f44f1` | `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, neg guards `rc=0` (`p50=3.98ms`); WASM KAT **12/12 PASS** (`3.1–10.0ms`); ELF64 seeded keygen/sign/verify **BLOCKED (0/3)** on shared `iterate(pq_tail)` `rc=3` trap |
 
 ## Compiled Deterministically (Pending Harness / Entrypoint Selection)
 
@@ -35,4 +35,4 @@ Compiled with `selfhost-pure-gs/bin/gs_launcher_p2.elf` + `selfhost-pure-gs/gen`
 | Subsystem | Stage | Exact Diagnostic |
 |---|---|---|
 | `source-arithmetic` | S1 | `status=0 w2=33329`; first fail at `fn sa_scalar_type` (complex contract/body limit) |
-| `source-link` (full 8-file bundle) | S1 | `ERR S1` above `470` fns / `148,396 B` (`k=115` PASS, `k=116` FAIL; `frontend_link_total` 25-fn closure compiles & passes `24/24`) |
+| `source-link` (full 8-file bundle) | S1 | `ERR S1` above `470` fns / `148,396 B` (`k=115` PASS, `k=116` FAIL; `frontend_link_total` 25-fn closure compiles & passes `24/24`). Stage 1 caps in `selfhost-pure-gs/src/source-inventory-builder.gs`: `ib_row_alloc` / `ib_emit_call_ext` (`oc+11>315000`, `nr>=4096`), `ib_finish` (`tr>28200`, `oc+pl>340000`, `pl>32768`, `qc<=1024`), `ib_tok` (`tc>=176000`). |
