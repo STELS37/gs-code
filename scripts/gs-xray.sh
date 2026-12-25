@@ -289,8 +289,9 @@ function parse_file(path,    raw, clean, bkind, bname, body, pnode, peff, cur_fn
       }
       cur_fn = fn_name
       fn_sig[cur_fn] = clean
-      if (index(clean, "=") > 0) {
-        sub(/[ \t]*=.*$/, "", fn_sig[cur_fn])
+      eq_p = find_body_eq(clean)
+      if (eq_p > 0) {
+        fn_sig[cur_fn] = trim(substr(clean, 1, eq_p - 1))
         in_fnsig = 0
       } else {
         in_fnsig = 1
@@ -304,8 +305,9 @@ function parse_file(path,    raw, clean, bkind, bname, body, pnode, peff, cur_fn
     if (cur_fn != "") {
       if (in_fnsig) {
         fn_sig[cur_fn] = fn_sig[cur_fn] " " clean
-        if (index(clean, "=") > 0) {
-          sub(/[ \t]*=.*$/, "", fn_sig[cur_fn])
+        eq_p = find_body_eq(clean)
+        if (eq_p > 0) {
+          fn_sig[cur_fn] = trim(substr(fn_sig[cur_fn], 1, find_body_eq(fn_sig[cur_fn]) - 1))
           in_fnsig = 0
         }
       }
@@ -342,11 +344,22 @@ function parse_laws(    i, lname, body, parts, n, k, st, val) {
   }
 }
 
+function find_body_eq(s,    p, prev, nextc) {
+  for (p = 1; p <= length(s); p++) {
+    if (substr(s, p, 1) == "=") {
+      prev = (p > 1 ? substr(s, p - 1, 1) : "")
+      nextc = (p < length(s) ? substr(s, p + 1, 1) : "")
+      if (prev != "<" && prev != ">" && prev != "=" && prev != "!" && nextc != "=") return p
+    }
+  }
+  return 0
+}
+
 function build_call_graph(    i, fn, body, pos, rest, ident, n1, q, qh, qt, vis, c, cn, ca, ci) {
   for (i = 1; i <= fn_n; i++) {
     fn = fn_order[i]
     body = fn_body[fn]
-    pos = index(body, "=")
+    pos = find_body_eq(body)
     if (pos == 0) continue
     rest = substr(body, pos + 1)
     while (match(rest, /[A-Za-z_][A-Za-z0-9_]*[ \t]*\(/)) {

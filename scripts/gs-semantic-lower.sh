@@ -379,6 +379,17 @@ function parse_file(path, is_primary,    raw, clean, block_kind, block_name, bod
   if (block_kind != "") die("unterminated " block_kind " block: " block_name " in " path)
 }
 
+function find_body_eq(s,    p, prev, nextc) {
+  for (p = 1; p <= length(s); p++) {
+    if (substr(s, p, 1) == "=") {
+      prev = (p > 1 ? substr(s, p - 1, 1) : "")
+      nextc = (p < length(s) ? substr(s, p + 1, 1) : "")
+      if (prev != "<" && prev != ">" && prev != "=" && prev != "!" && nextc != "=") return p
+    }
+  }
+  return 0
+}
+
 # Verify topology cross-node call rules (direct + transitive through unannotated helpers)
 function verify_topology(    fn, body, pos, rest, ident, n1, n2, k, edge_cnt, callee_map, q, qh, qt, vis, parent, cur, ci, cn, carr, nxt, path_str, pf) {
   if (!topo_exists) return
@@ -389,7 +400,7 @@ function verify_topology(    fn, body, pos, rest, ident, n1, n2, k, edge_cnt, ca
   # 1. Build full direct call graph across ALL defined functions (annotated + unannotated)
   for (fn in fn_defined) {
     body = fn_body[fn]
-    pos = index(body, "=")
+    pos = find_body_eq(body)
     if (pos == 0) continue
     rest = substr(body, pos + 1)
     # 1a. Direct calls: ident(
