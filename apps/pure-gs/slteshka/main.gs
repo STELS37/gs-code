@@ -3974,14 +3974,13 @@ fn slt_v86_strip_v24(w:int) -> int =
       (b == 1 || b == 3) ? u1 - 8388608 : u1;
 
 fn slt_v86_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
+  let prev = slt_v85_post(r, v26_word, quorum_word) in
   r != 3000051 ? r :
-    (v24_word >= 4611686018427387904 ?
-      let b = slt_v86_v24_b24_b23(v24_word) in
-      (b != 0 ?
-        let e = slt_v76_enforce(quorum_word) in
-        (b >= 2 ? (e == 1 ? 4840100 : 4840101) : (e == 1 ? 4830100 : 4830101)) :
-        slt_v85_post(r, v26_word, quorum_word)) :
-      slt_v85_post(r, v26_word, quorum_word));
+    let b = (v24_word >= 4611686018427387904 ? slt_v86_v24_b24_b23(v24_word) : 0) in
+    b != 0 ?
+      let e = slt_v76_enforce(quorum_word) in
+      (b >= 2 ? (e == 1 ? 4840100 : 4840101) : (e == 1 ? 4830100 : 4830101)) :
+      prev;
 
 fn slteshka_security_engine_v86(
   rbac_word:int,
@@ -4045,14 +4044,13 @@ fn slt_v87_strip_v24(w:int) -> int =
       (b == 1 || b == 3) ? u3 - 2097152 : u3;
 
 fn slt_v87_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
+  let prev = slt_v86_post(r, v24_word, v26_word, quorum_word) in
   r != 3000051 ? r :
-    (v24_word >= 4611686018427387904 ?
-      let b = slt_v87_v24_b22_b21(v24_word) in
-      (b != 0 ?
-        let e = slt_v76_enforce(quorum_word) in
-        (b >= 2 ? (e == 1 ? 4860100 : 4860101) : (e == 1 ? 4850100 : 4850101)) :
-        slt_v86_post(r, v24_word, v26_word, quorum_word)) :
-      slt_v86_post(r, v24_word, v26_word, quorum_word));
+    let b = (v24_word >= 4611686018427387904 ? slt_v87_v24_b22_b21(v24_word) : 0) in
+    b != 0 ?
+      let e = slt_v76_enforce(quorum_word) in
+      (b >= 2 ? (e == 1 ? 4860100 : 4860101) : (e == 1 ? 4850100 : 4850101)) :
+      prev;
 
 fn slteshka_security_engine_v87(
   rbac_word:int,
@@ -4119,14 +4117,13 @@ fn slt_v88_strip_v24(w:int) -> int =
       (b == 1 || b == 3) ? u5 - 524288 : u5;
 
 fn slt_v88_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
+  let prev = slt_v87_post(r, v24_word, v26_word, quorum_word) in
   r != 3000051 ? r :
-    (v24_word >= 4611686018427387904 ?
-      let b = slt_v88_v24_b20_b19(v24_word) in
-      (b != 0 ?
-        let e = slt_v76_enforce(quorum_word) in
-        (b >= 2 ? (e == 1 ? 4880100 : 4880101) : (e == 1 ? 4870100 : 4870101)) :
-        slt_v87_post(r, v24_word, v26_word, quorum_word)) :
-      slt_v87_post(r, v24_word, v26_word, quorum_word));
+    let b = (v24_word >= 4611686018427387904 ? slt_v88_v24_b20_b19(v24_word) : 0) in
+    b != 0 ?
+      let e = slt_v76_enforce(quorum_word) in
+      (b >= 2 ? (e == 1 ? 4880100 : 4880101) : (e == 1 ? 4870100 : 4870101)) :
+      prev;
 
 fn slteshka_security_engine_v88(
   rbac_word:int,
@@ -4196,14 +4193,13 @@ fn slt_v89_strip_v24(w:int) -> int =
       (b == 1 || b == 3) ? u7 - 131072 : u7;
 
 fn slt_v89_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
+  let prev = slt_v88_post(r, v24_word, v26_word, quorum_word) in
   r != 3000051 ? r :
-    (v24_word >= 4611686018427387904 ?
-      let b = slt_v89_v24_b18_b17(v24_word) in
-      (b != 0 ?
-        let e = slt_v76_enforce(quorum_word) in
-        (b >= 2 ? (e == 1 ? 4900100 : 4900101) : (e == 1 ? 4890100 : 4890101)) :
-        slt_v88_post(r, v24_word, v26_word, quorum_word)) :
-      slt_v88_post(r, v24_word, v26_word, quorum_word));
+    let b = (v24_word >= 4611686018427387904 ? slt_v89_v24_b18_b17(v24_word) : 0) in
+    b != 0 ?
+      let e = slt_v76_enforce(quorum_word) in
+      (b >= 2 ? (e == 1 ? 4900100 : 4900101) : (e == 1 ? 4890100 : 4890101)) :
+      prev;
 
 fn slteshka_security_engine_v89(
   rbac_word:int,
@@ -4276,14 +4272,13 @@ fn slt_v90_strip_v24(w:int) -> int =
       (b == 1 || b == 3) ? u9 - 32768 : u9;
 
 fn slt_v90_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
+  let prev = slt_v89_post(r, v24_word, v26_word, quorum_word) in
   r != 3000051 ? r :
-    (v24_word >= 4611686018427387904 ?
-      let b = slt_v90_v24_b16_b15(v24_word) in
-      (b != 0 ?
-        let e = slt_v76_enforce(quorum_word) in
-        (b >= 2 ? (e == 1 ? 4920100 : 4920101) : (e == 1 ? 4910100 : 4910101)) :
-        slt_v89_post(r, v24_word, v26_word, quorum_word)) :
-      slt_v89_post(r, v24_word, v26_word, quorum_word));
+    let b = (v24_word >= 4611686018427387904 ? slt_v90_v24_b16_b15(v24_word) : 0) in
+    b != 0 ?
+      let e = slt_v76_enforce(quorum_word) in
+      (b >= 2 ? (e == 1 ? 4920100 : 4920101) : (e == 1 ? 4910100 : 4910101)) :
+      prev;
 
 fn slteshka_security_engine_v90(
   rbac_word:int,
@@ -4359,14 +4354,13 @@ fn slt_v91_strip_v24(w:int) -> int =
       (b == 1 || b == 3) ? u11 - 8192 : u11;
 
 fn slt_v91_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
+  let prev = slt_v90_post(r, v24_word, v26_word, quorum_word) in
   r != 3000051 ? r :
-    (v24_word >= 4611686018427387904 ?
-      let b = slt_v91_v24_b14_b13(v24_word) in
-      (b != 0 ?
-        let e = slt_v76_enforce(quorum_word) in
-        (b >= 2 ? (e == 1 ? 4940100 : 4940101) : (e == 1 ? 4930100 : 4930101)) :
-        slt_v90_post(r, v24_word, v26_word, quorum_word)) :
-      slt_v90_post(r, v24_word, v26_word, quorum_word));
+    let b = (v24_word >= 4611686018427387904 ? slt_v91_v24_b14_b13(v24_word) : 0) in
+    b != 0 ?
+      let e = slt_v76_enforce(quorum_word) in
+      (b >= 2 ? (e == 1 ? 4940100 : 4940101) : (e == 1 ? 4930100 : 4930101)) :
+      prev;
 
 fn slteshka_security_engine_v91(
   rbac_word:int,
@@ -4445,14 +4439,13 @@ fn slt_v92_strip_v24(w:int) -> int =
       (b == 1 || b == 3) ? u13 - 2048 : u13;
 
 fn slt_v92_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
+  let prev = slt_v91_post(r, v24_word, v26_word, quorum_word) in
   r != 3000051 ? r :
-    (v24_word >= 4611686018427387904 ?
-      let b = slt_v92_v24_b12_b11(v24_word) in
-      (b != 0 ?
-        let e = slt_v76_enforce(quorum_word) in
-        (b >= 2 ? (e == 1 ? 4960100 : 4960101) : (e == 1 ? 4950100 : 4950101)) :
-        slt_v91_post(r, v24_word, v26_word, quorum_word)) :
-      slt_v91_post(r, v24_word, v26_word, quorum_word));
+    let b = (v24_word >= 4611686018427387904 ? slt_v92_v24_b12_b11(v24_word) : 0) in
+    b != 0 ?
+      let e = slt_v76_enforce(quorum_word) in
+      (b >= 2 ? (e == 1 ? 4960100 : 4960101) : (e == 1 ? 4950100 : 4950101)) :
+      prev;
 
 fn slteshka_security_engine_v92(
   rbac_word:int,
@@ -4534,14 +4527,13 @@ fn slt_v93_strip_v24(w:int) -> int =
       (b == 1 || b == 3) ? u15 - 512 : u15;
 
 fn slt_v93_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
+  let prev = slt_v92_post(r, v24_word, v26_word, quorum_word) in
   r != 3000051 ? r :
-    (v24_word >= 4611686018427387904 ?
-      let b = slt_v93_v24_b10_b9(v24_word) in
-      (b != 0 ?
-        let e = slt_v76_enforce(quorum_word) in
-        (b >= 2 ? (e == 1 ? 4980100 : 4980101) : (e == 1 ? 4970100 : 4970101)) :
-        slt_v92_post(r, v24_word, v26_word, quorum_word)) :
-      slt_v92_post(r, v24_word, v26_word, quorum_word));
+    let b = (v24_word >= 4611686018427387904 ? slt_v93_v24_b10_b9(v24_word) : 0) in
+    b != 0 ?
+      let e = slt_v76_enforce(quorum_word) in
+      (b >= 2 ? (e == 1 ? 4980100 : 4980101) : (e == 1 ? 4970100 : 4970101)) :
+      prev;
 
 fn slteshka_security_engine_v93(
   rbac_word:int,
@@ -4626,14 +4618,13 @@ fn slt_v94_strip_v24(w:int) -> int =
       (b == 1 || b == 3) ? u17 - 128 : u17;
 
 fn slt_v94_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
+  let prev = slt_v93_post(r, v24_word, v26_word, quorum_word) in
   r != 3000051 ? r :
-    (v24_word >= 4611686018427387904 ?
-      let b = slt_v94_v24_b8_b7(v24_word) in
-      (b != 0 ?
-        let e = slt_v76_enforce(quorum_word) in
-        (b >= 2 ? (e == 1 ? 5000100 : 5000101) : (e == 1 ? 4990100 : 4990101)) :
-        slt_v93_post(r, v24_word, v26_word, quorum_word)) :
-      slt_v93_post(r, v24_word, v26_word, quorum_word));
+    let b = (v24_word >= 4611686018427387904 ? slt_v94_v24_b8_b7(v24_word) : 0) in
+    b != 0 ?
+      let e = slt_v76_enforce(quorum_word) in
+      (b >= 2 ? (e == 1 ? 5000100 : 5000101) : (e == 1 ? 4990100 : 4990101)) :
+      prev;
 
 fn slteshka_security_engine_v94(
   rbac_word:int,
@@ -4694,14 +4685,13 @@ fn slt_v95_strip_v22(w:int) -> int =
       (b == 1 || b == 3) ? u1 - 8388608 : u1;
 
 fn slt_v95_post(r:int, v22_word:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
+  let prev = slt_v94_post(r, v24_word, v26_word, quorum_word) in
   r != 3000051 ? r :
-    (v22_word >= 6917529027641081856 ?
-      let b = slt_v95_v22_b24_b23(v22_word) in
-      (b != 0 ?
-        let e = slt_v76_enforce(quorum_word) in
-        (b >= 2 ? (e == 1 ? 5020100 : 5020101) : (e == 1 ? 5010100 : 5010101)) :
-        slt_v94_post(r, v24_word, v26_word, quorum_word)) :
-      slt_v94_post(r, v24_word, v26_word, quorum_word));
+    let b = (v22_word >= 6917529027641081856 ? slt_v95_v22_b24_b23(v22_word) : 0) in
+    b != 0 ?
+      let e = slt_v76_enforce(quorum_word) in
+      (b >= 2 ? (e == 1 ? 5020100 : 5020101) : (e == 1 ? 5010100 : 5010101)) :
+      prev;
 
 fn slteshka_security_engine_v95(
   rbac_word:int,
@@ -4766,14 +4756,13 @@ fn slt_v96_strip_v22(w:int) -> int =
       (b == 1 || b == 3) ? u3 - 2097152 : u3;
 
 fn slt_v96_post(r:int, v22_word:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
+  let prev = slt_v95_post(r, v22_word, v24_word, v26_word, quorum_word) in
   r != 3000051 ? r :
-    (v22_word >= 6917529027641081856 ?
-      let b = slt_v96_v22_b22_b21(v22_word) in
-      (b != 0 ?
-        let e = slt_v76_enforce(quorum_word) in
-        (b >= 2 ? (e == 1 ? 5040100 : 5040101) : (e == 1 ? 5030100 : 5030101)) :
-        slt_v95_post(r, v22_word, v24_word, v26_word, quorum_word)) :
-      slt_v95_post(r, v22_word, v24_word, v26_word, quorum_word));
+    let b = (v22_word >= 6917529027641081856 ? slt_v96_v22_b22_b21(v22_word) : 0) in
+    b != 0 ?
+      let e = slt_v76_enforce(quorum_word) in
+      (b >= 2 ? (e == 1 ? 5040100 : 5040101) : (e == 1 ? 5030100 : 5030101)) :
+      prev;
 
 fn slteshka_security_engine_v96(
   rbac_word:int,
@@ -4841,14 +4830,13 @@ fn slt_v97_strip_v22(w:int) -> int =
       (b == 1 || b == 3) ? u5 - 524288 : u5;
 
 fn slt_v97_post(r:int, v22_word:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
+  let prev = slt_v96_post(r, v22_word, v24_word, v26_word, quorum_word) in
   r != 3000051 ? r :
-    (v22_word >= 6917529027641081856 ?
-      let b = slt_v97_v22_b20_b19(v22_word) in
-      (b != 0 ?
-        let e = slt_v76_enforce(quorum_word) in
-        (b >= 2 ? (e == 1 ? 5060100 : 5060101) : (e == 1 ? 5050100 : 5050101)) :
-        slt_v96_post(r, v22_word, v24_word, v26_word, quorum_word)) :
-      slt_v96_post(r, v22_word, v24_word, v26_word, quorum_word));
+    let b = (v22_word >= 6917529027641081856 ? slt_v97_v22_b20_b19(v22_word) : 0) in
+    b != 0 ?
+      let e = slt_v76_enforce(quorum_word) in
+      (b >= 2 ? (e == 1 ? 5060100 : 5060101) : (e == 1 ? 5050100 : 5050101)) :
+      prev;
 
 fn slteshka_security_engine_v97(
   rbac_word:int,
@@ -4919,14 +4907,13 @@ fn slt_v98_strip_v22(w:int) -> int =
       (b == 1 || b == 3) ? u7 - 131072 : u7;
 
 fn slt_v98_post(r:int, v22_word:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
+  let prev = slt_v97_post(r, v22_word, v24_word, v26_word, quorum_word) in
   r != 3000051 ? r :
-    (v22_word >= 6917529027641081856 ?
-      let b = slt_v98_v22_b18_b17(v22_word) in
-      (b != 0 ?
-        let e = slt_v76_enforce(quorum_word) in
-        (b >= 2 ? (e == 1 ? 5080100 : 5080101) : (e == 1 ? 5070100 : 5070101)) :
-        slt_v97_post(r, v22_word, v24_word, v26_word, quorum_word)) :
-      slt_v97_post(r, v22_word, v24_word, v26_word, quorum_word));
+    let b = (v22_word >= 6917529027641081856 ? slt_v98_v22_b18_b17(v22_word) : 0) in
+    b != 0 ?
+      let e = slt_v76_enforce(quorum_word) in
+      (b >= 2 ? (e == 1 ? 5080100 : 5080101) : (e == 1 ? 5070100 : 5070101)) :
+      prev;
 
 fn slteshka_security_engine_v98(
   rbac_word:int,
@@ -5000,14 +4987,13 @@ fn slt_v99_strip_v22(w:int) -> int =
       (b == 1 || b == 3) ? u9 - 32768 : u9;
 
 fn slt_v99_post(r:int, v22_word:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
+  let prev = slt_v98_post(r, v22_word, v24_word, v26_word, quorum_word) in
   r != 3000051 ? r :
-    (v22_word >= 6917529027641081856 ?
-      let b = slt_v99_v22_b16_b15(v22_word) in
-      (b != 0 ?
-        let e = slt_v76_enforce(quorum_word) in
-        (b >= 2 ? (e == 1 ? 5100100 : 5100101) : (e == 1 ? 5090100 : 5090101)) :
-        slt_v98_post(r, v22_word, v24_word, v26_word, quorum_word)) :
-      slt_v98_post(r, v22_word, v24_word, v26_word, quorum_word));
+    let b = (v22_word >= 6917529027641081856 ? slt_v99_v22_b16_b15(v22_word) : 0) in
+    b != 0 ?
+      let e = slt_v76_enforce(quorum_word) in
+      (b >= 2 ? (e == 1 ? 5100100 : 5100101) : (e == 1 ? 5090100 : 5090101)) :
+      prev;
 
 fn slteshka_security_engine_v99(
   rbac_word:int,
@@ -5084,14 +5070,13 @@ fn slt_v100_strip_v22(w:int) -> int =
       (b == 1 || b == 3) ? u11 - 8192 : u11;
 
 fn slt_v100_post(r:int, v22_word:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
+  let prev = slt_v99_post(r, v22_word, v24_word, v26_word, quorum_word) in
   r != 3000051 ? r :
-    (v22_word >= 6917529027641081856 ?
-      let b = slt_v100_v22_b14_b13(v22_word) in
-      (b != 0 ?
-        let e = slt_v76_enforce(quorum_word) in
-        (b >= 2 ? (e == 1 ? 5120100 : 5120101) : (e == 1 ? 5110100 : 5110101)) :
-        slt_v99_post(r, v22_word, v24_word, v26_word, quorum_word)) :
-      slt_v99_post(r, v22_word, v24_word, v26_word, quorum_word));
+    let b = (v22_word >= 6917529027641081856 ? slt_v100_v22_b14_b13(v22_word) : 0) in
+    b != 0 ?
+      let e = slt_v76_enforce(quorum_word) in
+      (b >= 2 ? (e == 1 ? 5120100 : 5120101) : (e == 1 ? 5110100 : 5110101)) :
+      prev;
 
 fn slteshka_security_engine_v100(
   rbac_word:int,
@@ -5171,14 +5156,13 @@ fn slt_v101_strip_v22(w:int) -> int =
       (b == 1 || b == 3) ? u13 - 2048 : u13;
 
 fn slt_v101_post(r:int, v22_word:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
+  let prev = slt_v100_post(r, v22_word, v24_word, v26_word, quorum_word) in
   r != 3000051 ? r :
-    (v22_word >= 6917529027641081856 ?
-      let b = slt_v101_v22_b12_b11(v22_word) in
-      (b != 0 ?
-        let e = slt_v76_enforce(quorum_word) in
-        (b >= 2 ? (e == 1 ? 5140100 : 5140101) : (e == 1 ? 5130100 : 5130101)) :
-        slt_v100_post(r, v22_word, v24_word, v26_word, quorum_word)) :
-      slt_v100_post(r, v22_word, v24_word, v26_word, quorum_word));
+    let b = (v22_word >= 6917529027641081856 ? slt_v101_v22_b12_b11(v22_word) : 0) in
+    b != 0 ?
+      let e = slt_v76_enforce(quorum_word) in
+      (b >= 2 ? (e == 1 ? 5140100 : 5140101) : (e == 1 ? 5130100 : 5130101)) :
+      prev;
 
 fn slteshka_security_engine_v101(
   rbac_word:int,
@@ -5261,14 +5245,13 @@ fn slt_v102_strip_v22(w:int) -> int =
       (b == 1 || b == 3) ? u15 - 512 : u15;
 
 fn slt_v102_post(r:int, v22_word:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
+  let prev = slt_v101_post(r, v22_word, v24_word, v26_word, quorum_word) in
   r != 3000051 ? r :
-    (v22_word >= 6917529027641081856 ?
-      let b = slt_v102_v22_b10_b9(v22_word) in
-      (b != 0 ?
-        let e = slt_v76_enforce(quorum_word) in
-        (b >= 2 ? (e == 1 ? 5160100 : 5160101) : (e == 1 ? 5150100 : 5150101)) :
-        slt_v101_post(r, v22_word, v24_word, v26_word, quorum_word)) :
-      slt_v101_post(r, v22_word, v24_word, v26_word, quorum_word));
+    let b = (v22_word >= 6917529027641081856 ? slt_v102_v22_b10_b9(v22_word) : 0) in
+    b != 0 ?
+      let e = slt_v76_enforce(quorum_word) in
+      (b >= 2 ? (e == 1 ? 5160100 : 5160101) : (e == 1 ? 5150100 : 5150101)) :
+      prev;
 
 fn slteshka_security_engine_v102(
   rbac_word:int,
