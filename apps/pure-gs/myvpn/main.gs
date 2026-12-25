@@ -1,3 +1,4 @@
+import std/bits
 // MyVPN GS v326: OPEN rb_disp [47:32] block2 [43:40] bit0 action=491 (rtt_b[40]=1099511627776 dc, block2>block1>block0, rb[47:32]>ra fc_q16 [31:16])
 // Phase 3 native bitwise migration: zero mvpn_v326_st cascades, direct x86-64 & / >> bit extraction.
 fn mvpn_v326_dpd_s(d:int) -> int =
@@ -385,13 +386,13 @@ ctrl_flags:int,
 guard_flags:int
 ) -> int =
 let cd_lo = cooldown_rem_s & 65535 in
-let pick = mvpn_v326_pick(rtt_a & 65535, load_a, rtt_b & 65535, load_b, quota_a, quota_b, relay_mask & 3, (ctrl_flags >> 8) & 1, (ctrl_flags >> 9) & 1, (ctrl_flags >> 6) & 1, (ctrl_flags >> 7) & 1, flap_count) in
+let pick = mvpn_v326_pick(rtt_a & 65535, load_a, rtt_b & 65535, load_b, quota_a, quota_b, relay_mask & 3, std_bit_get(ctrl_flags, 8), std_bit_get(ctrl_flags, 9), std_bit_get(ctrl_flags, 6), std_bit_get(ctrl_flags, 7), flap_count) in
 let dpd_s = mvpn_v326_dpd_s(dpd_missed & 65535) in
 let dns_s = mvpn_v326_dns_s(dns_fails & 65535) in
 let cd_s = mvpn_v326_cd_s(cd_lo) in
-let mode = mvpn_v326_transport(pick, rtt_a & 65535, rtt_b & 65535, (ctrl_flags >> 2) & 1, loss_pct) in
-let s1 = mvpn_v326_stage1((guard_flags >> 3) & 1, (guard_flags >> 2) & 1, (guard_flags >> 1) & 1, (guard_flags >> 9) & 1, (guard_flags >> 5) & 1, guard_flags & 1, (guard_flags >> 4) & 1, dns_fails & 65535, dpd_missed & 65535, dpd_s, dns_s, pick, (ctrl_flags >> 5) & 1, (ctrl_flags & 24) != 0 ? 1 : 0, ((ctrl_flags >> 1) & 1) == 1 || (wg_idle_s & 65535) >= 180 ? 1 : 0) in
-let s2 = mvpn_v326_stage2_hi((ctrl_flags >> 11) & 1, (guard_flags >> 10) & 1, (ctrl_flags >> 10) & 1, (ctrl_flags & 768) != 0 ? 1 : 0, (guard_flags >> 8) & 1, dpd_s, cd_s, pick, mode) in
+let mode = mvpn_v326_transport(pick, rtt_a & 65535, rtt_b & 65535, std_bit_get(ctrl_flags, 2), loss_pct) in
+let s1 = mvpn_v326_stage1(std_bit_get(guard_flags, 3), std_bit_get(guard_flags, 2), std_bit_get(guard_flags, 1), std_bit_get(guard_flags, 9), std_bit_get(guard_flags, 5), guard_flags & 1, std_bit_get(guard_flags, 4), dns_fails & 65535, dpd_missed & 65535, dpd_s, dns_s, pick, std_bit_get(ctrl_flags, 5), (ctrl_flags & 24) != 0 ? 1 : 0, (std_bit_get(ctrl_flags, 1)) == 1 || (wg_idle_s & 65535) >= 180 ? 1 : 0) in
+let s2 = mvpn_v326_stage2_hi(std_bit_get(ctrl_flags, 11), std_bit_get(guard_flags, 10), std_bit_get(ctrl_flags, 10), (ctrl_flags & 768) != 0 ? 1 : 0, std_bit_get(guard_flags, 8), dpd_s, cd_s, pick, mode) in
 let hi = mvpn_v326_hi(ctrl_flags, guard_flags, pick, dpd_s, cd_s, mode) in
 let hi2 = mvpn_v326_hi2(ctrl_flags, guard_flags, pick, dpd_s, mode) in
 let hi3 = mvpn_v326_hi3(ctrl_flags, guard_flags, pick, dpd_s, mode) in
@@ -410,4 +411,4 @@ v326_fc > 0 ? v326_fc : (v326_lp > 0 ? v326_lp : (v326_wg > 0 ? v326_wg : (v326_
 (hi3 > 0 ? hi3 :
 (hi2 > 0 ? hi2 :
 (hi > 0 ? hi :
-mvpn_v326_mid(ctrl_flags, guard_flags, s2, (guard_flags >> 6) & 1, (guard_flags >> 7) & 1, ctrl_flags & 1, flap_count, cd_lo, loss_pct, (ctrl_flags >> 2) & 1, dpd_missed & 65535, dpd_s, cd_s, pick, mode))))))))));
+mvpn_v326_mid(ctrl_flags, guard_flags, s2, std_bit_get(guard_flags, 6), std_bit_get(guard_flags, 7), ctrl_flags & 1, flap_count, cd_lo, loss_pct, std_bit_get(ctrl_flags, 2), dpd_missed & 65535, dpd_s, cd_s, pick, mode))))))))));
