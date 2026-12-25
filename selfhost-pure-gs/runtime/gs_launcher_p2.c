@@ -17,6 +17,7 @@ typedef unsigned char u8;
 #define SYS_munmap       11
 #define SYS_dup2         33
 #define SYS_fork         57
+#define SYS_vfork        58
 #define SYS_execve       59
 #define SYS_exit         60
 #define SYS_wait4        61
@@ -184,28 +185,21 @@ static i64 parse_i64(const char *s) {
 static i64 read_all_file(const char *path, u8 **out_buf) {
     i64 fd = sc4(SYS_openat, AT_FDCWD, (i64)path, O_RDONLY | O_NOFOLLOW, 0);
     if (fd < 0) return -1;
-    u64 cap = 0x100000UL;
-    u8 *buf = (u8 *)x_mmap(cap);
-    u64 off = 0;
-    for (;;) {
-        if (off + 65536UL > cap) {
-            u64 ncap = cap * 2UL;
-            u8 *nbuf = (u8 *)x_mmap(ncap);
-            m_copy(nbuf, buf, off);
-            buf = nbuf;
-            cap = ncap;
-        }
-        i64 r = sc3(SYS_read, fd, (i64)(buf + off), (i64)(cap - off));
-        if (r < 0) {
-            sc1(SYS_close, fd);
-            return -1;
-        }
-        if (r == 0) break;
-        off += (u64)r;
+    i64 sz = sc3(SYS_lseek, fd, 0, SEEK_END);
+    if (sz < 0) {
+        sc1(SYS_close, fd);
+        return -1;
     }
+    if (sz == 0) {
+        sc1(SYS_close, fd);
+        *out_buf = (u8 *)0;
+        return 0;
+    }
+    i64 p = sc6(SYS_mmap, 0, sz, PROT_READ, MAP_PRIVATE, fd, 0);
     sc1(SYS_close, fd);
-    *out_buf = buf;
-    return (i64)off;
+    if (p < 0 && p >= -4095L) return -1;
+    *out_buf = (u8 *)p;
+    return sz;
 }
 
 static i64 run_stage_memfd(const char *bin, i32 in_fd, u8 *in_buf, u64 in_len, u8 **out_buf) {
@@ -214,7 +208,7 @@ static i64 run_stage_memfd(const char *bin, i32 in_fd, u8 *in_buf, u64 in_len, u
         sc1(SYS_close, in_fd);
         return -1;
     }
-    i64 pid = sc1(SYS_fork, 0);
+    i64 pid = sc1(SYS_vfork, 0);
     if (pid < 0) {
         sc1(SYS_close, in_fd);
         sc1(SYS_close, out_fd);
@@ -348,7 +342,8 @@ i32 gs_main(i32 argc, char **argv, char **envp) {
     w_u64(s1_in + 8, (u64)src_len);
     w_u64(s1_in + 16, (u64)src_len);
     w_u64(s1_in + 24, (u64)ordinal);
-    for (i64 i = 0; i < src_len; i++) w_i32(s1_in + 32 + i * 4, (i32)src_buf[i]);
+    u32 *s1_src_w = (u32 *)(s1_in + 32);
+    for (i64 i = 0; i < src_len; i++) s1_src_w[i] = (u32)src_buf[i];
 
     i64 s1_out_len = run_stage_memfd(p_s1, s1_fd, s1_in, s1_in_len, &s1_out);
     if (s1_out_len < 0x2000 || r_i32(s1_out) != 1 || r_i32(s1_out + 4) <= 0) die("ERR S1", 1);
