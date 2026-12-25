@@ -16,6 +16,7 @@ RUN_DEDUP=0
 DEDUP_STRICT=0
 RUN_EFFECT=0
 RUN_LAW=0
+NO_LAW_CHECK=0
 LAW_MANIFEST=""
 REPLAY_ELF=""
 REPLAY_TSV=""
@@ -27,9 +28,16 @@ TARGET_FILE=""
 HAS_EXTRA=0
 for _a in "$@"; do
   case "$_a" in
-    --dedup|--dedup-strict|--effect-check|--law|--law-check|--replay|--topology-check|--semantic-check|--rebuild) HAS_EXTRA=1 ;;
+    --dedup|--dedup-strict|--effect-check|--law|--law-check|--no-law-check|--replay|--topology-check|--semantic-check|--rebuild) HAS_EXTRA=1 ;;
   esac
 done
+# Auto-enable transactional inline law+witness verification when target .gs contains `law <name> {`
+if [ "$HAS_EXTRA" -eq 0 ] && [ -n "${1:-}" ] && [ -f "$1" ]; then
+  if grep -qE '^[[:space:]]*law[[:space:]]+[A-Za-z_][A-Za-z0-9_]*[[:space:]]*\{' "$1"; then
+    RUN_LAW=1
+    HAS_EXTRA=1
+  fi
+fi
 if [ "$HAS_EXTRA" -eq 0 ]; then
   exec "$STORE" patch "$@"
 fi
@@ -59,6 +67,7 @@ while [ "$1" != "__GS_PATCH_END__" ]; do
       shift 3
       ;;
     --law-check) RUN_LAW=1; shift ;;
+    --no-law-check) NO_LAW_CHECK=1; RUN_LAW=0; shift ;;
     --topology-check) RUN_TOPO=1; shift ;;
     --semantic-check) RUN_SEM=1; shift ;;
     --rebuild)
@@ -104,7 +113,7 @@ rollback_and_fail() {
   if [ -n "$SNAP" ] && [ -f "$SNAP" ] && [ -n "$TARGET_FILE" ]; then
     cp "$SNAP" "$TARGET_FILE"
   fi
-  echo "GS_PATCH=ROLLBACK reason=$_reason file=$TARGET_FILE" >&2
+  echo "GS_PATCH=ROLLBACK reason=$_reason file=$TARGET_FILE rollback=BYTE_EXACT" >&2
   exit "$_rc"
 }
 
