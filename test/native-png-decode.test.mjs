@@ -13,7 +13,7 @@ import {createNativeVerifier} from "../src/native-proof.mjs";
 import {readSelfhostSource,selfhostSourcePaths} from "../src/selfhost/modules.mjs";
 import {bootstrapTargets,emitBootstrapTarget} from "../src/selfhost/bootstrap-targets.mjs";
 import {pngDecodeModule,pngDecodeBootstrapTargets,pngDecodeExecutableTargets} from "../src/selfhost/modules.mjs";
-import {decodeNativeRasterPNG,inspectNativeRasterPNG,NativePNGDecodeError,rasterPNGDecodeKernelHash} from "../src/native-raster-png-decode.mjs";
+import {decodeNativeRasterPNG,inspectNativeRasterPNG,NativePNGDecodeError,rasterPNGDecodeKernelHash} from "./helpers/raster-png-decode-elf.mjs";
 import {encodeNativeRasterPNG} from "../src/native-raster-bridge.mjs";
 
 const source=readSelfhostSource(pngDecodeModule);
@@ -270,7 +270,7 @@ test("GS PNG application adapter uses the same source for all formats and owns e
   for(const maximumMemoryBytes of [0,65535,Infinity,0x100000001])assert.throws(()=>decodeNativeRasterPNG(f.png,{maximumMemoryBytes}),RangeError);
   const large=fixture({w:128,h:128});assert.throws(()=>decodeNativeRasterPNG(large.png,{maximumMemoryBytes:65536}),RangeError);
   assert.deepEqual(Buffer.from(decodeNativeRasterPNG(f.png,{maximumMemoryBytes:65536}).rgba),f.expected());
-  const moduleURL=new URL("../src/native-raster-png-decode.mjs",import.meta.url).href;
+  const moduleURL=new URL("./helpers/raster-png-decode-elf.mjs",import.meta.url).href;
   const child=spawnSync(process.execPath,["--input-type=module","-e",`
     import {readFileSync} from 'node:fs';
     const bytes=new Uint8Array(readFileSync(0));delete globalThis.Buffer;
