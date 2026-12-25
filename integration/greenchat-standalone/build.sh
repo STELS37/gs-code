@@ -2,24 +2,18 @@
 set -eu
 
 DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-RT_DIR="$DIR/../../selfhost-pure-gs/runtime"
+ROOT=$(CDPATH= cd -- "$DIR/../.." && pwd)
 BUILD_DIR=$(mktemp -d /tmp/gc-standalone-build.XXXXXX)
 trap 'rm -rf "$BUILD_DIR"' EXIT
 
 cd "$DIR"
 
-# Assemble reusable pure-GS runtime modules (zero libc)
-as --64 "$RT_DIR/gs_rt_fs.s" -o "$BUILD_DIR/gs_rt_fs.o"
-as --64 "$RT_DIR/gs_rt_arena.s" -o "$BUILD_DIR/gs_rt_arena.o"
-
-# Compile freestanding gate & link static zero-libc ELF64
-gcc -c -ffreestanding -fno-builtin -fno-stack-protector -fno-pie -mno-red-zone \
-  -Os -Wall -Wextra -Werror \
-  gc_evm_recent_tip_proof_gate.c -o "$BUILD_DIR/gate.o"
-
-ld -static --no-dynamic-linker -s -nostdlib -e _start \
-  "$BUILD_DIR/gate.o" "$BUILD_DIR/gs_rt_fs.o" "$BUILD_DIR/gs_rt_arena.o" \
-  -o "$DIR/gc_evm_recent_tip_proof_gate.elf"
+# Compile pure-GS zero-libc static ELF64 directly (deterministic, C-free)
+"$ROOT/scripts/gs-selfhost-compile.sh" "$DIR/gc_evm_recent_tip_proof_gate.gs" "$DIR/gc_evm_recent_tip_proof_gate.elf" --cli --regions 0 --scalars 1 --scalar-result
+"$ROOT/scripts/gs-selfhost-compile.sh" "$DIR/gc_evm_recent_tip_proof_gate.gs" "$BUILD_DIR/repro.elf" --cli --regions 0 --scalars 1 --scalar-result
+H1=$(sha256sum "$DIR/gc_evm_recent_tip_proof_gate.elf" | awk '{print $1}')
+H2=$(sha256sum "$BUILD_DIR/repro.elf" | awk '{print $1}')
+test "$H1" = "$H2"
 chmod 0755 "$DIR/gc_evm_recent_tip_proof_gate.elf"
 
 # Zero-libc ELF64 invariant check
@@ -32,6 +26,5 @@ test "$INTERP_CNT" -eq 0
 test "$DYN_CNT" -eq 0
 test "$NEEDED_CNT" -eq 0
 
-# Generate SHA256SUMS
-sha256sum gc_evm_recent_tip_proof_gate.c gc_evm_recent_tip_proof_gate.elf build.sh verify_parity.py > "$DIR/SHA256SUMS"
+sha256sum gc_evm_recent_tip_proof_gate.gs gc_evm_recent_tip_proof_gate.elf build.sh > "$DIR/SHA256SUMS"
 echo "BUILD_OK"
