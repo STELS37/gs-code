@@ -919,3 +919,13 @@
 918_luhn_ospf_v2_combo	LHNOSP	16	57	99
 919_murmur3_pcap_v2_combo	MURPCA	256	512	262401
 920_math_clean_quad_v2_combo	MC920Q	32	64	100
+921_qp_siphash_v2_combo	QPSIPH	65	16	84
+922_tlv_ulid_v2_combo	TLVQUL	160	26	192
+923_urlq_xxh64_v2_combo	URLXXH	102	512	664
+924_pecoff_pptp_v2_combo	PECPPT	96	156	425
+925_radius_rtcp_v2_combo	RADRTC	128	40	197
+926_qp_urlq_v2_combo	QPURLQ	70	128	216
+927_siphash_xxh64_v2_combo	SIPXXH	16	1024	1083
+928_tlv_pecoff_v2_combo	TLVPEC	4	64	169
+929_ulid_radius_v2_combo	ULDRAD	26	55	110
+930_math_zero_quad_v2_combo	MZ930Q	26	64	109
