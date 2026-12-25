@@ -126,8 +126,14 @@ fn rs_span_chk(s:ints,i:int,g:ints,op:int,at:int,n:int,j:int,t:int,h:int,count:i
 fn rs_span(s:ints,i:int,g:ints) -> ints
   ensures ints_len(result)==ints_len(s)
   = rs_get(s,0)!=1 ? s :
-    let count=rs_get(g,1),ib=4+5*i,op=rs_get(g,ib),tb=(4+5*count)+4*op in
-    rs_span_chk(s,i,g,op,rs_get(g,tb),rs_get(g,tb+1),rs_get(g,tb+2),rs_get(g,tb+3),rs_get(s,1),count,rs_get(g,ib+3),rs_get(g,ib+2),rs_get(g,ib+1));
+    let count=rs_get(g,1),ib=4+5*i,op=rs_get(g,ib),h=rs_get(s,1) in
+    op>=22 && op<=31 && op!=26 && op!=27 && op!=29 && op!=30 ?
+      (let ne0=(op==28 ? 95 : op==24 ? 47 : op==31 ? 21 : op==25 ? 3 : op==23 ? 6 : 1) in
+       h<0 || h+ne0>=1835008 ? rs_bad(s) :
+       let fp=(i>0 && (rs_rw(s,i-1) & 16777215)>=4194304 ? 1 : 0) in
+       rs_span_end_ne_go(s,g,i,op,h,ne0,0,0,0,0,0,fp,0,0,0,2*fp)) :
+    let tb=(4+5*count)+4*op in
+    rs_span_chk(s,i,g,op,rs_get(g,tb),rs_get(g,tb+1),rs_get(g,tb+2),rs_get(g,tb+3),h,count,rs_get(g,ib+3),rs_get(g,ib+2),rs_get(g,ib+1));
 
 fn rs_byte(x:int,i:int) -> int =
   let y=(x<(-2147483648) || x>2147483647 ? 0 : x) in
