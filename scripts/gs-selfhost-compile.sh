@@ -100,12 +100,21 @@ fi
 
 LAUNCHER_P2="$SCRIPT_DIR/../selfhost-pure-gs/bin/gs_launcher_p2.elf"
 DRIVER_P3="$SCRIPT_DIR/../selfhost-pure-gs/bin/gs_driver_p3.elf"
-# Route scalar-result zero-dep compiles through zero-libc gs_driver_p3.elf --compile (direct SYS_execve, empty envp).
-if [ -z "$DEPS" ] && [ "$RESULT_SCALAR" = "1" ] && [ "${GS_NO_FAST_LAUNCHER:-0}" != "1" ] && [ -x "$DRIVER_P3" ]; then
+# Route compiles (including --dep, --region-result, and direct import std/*) through zero-libc gs_driver_p3.elf --compile.
+if [ "${GS_NO_FAST_LAUNCHER:-0}" != "1" ] && [ -x "$DRIVER_P3" ]; then
   set -- "$SRC" "$OUT" --ordinal "$ORDINAL" --regions "$REGIONS" --scalars "$SCALARS" \
-    --bool-mask "$BOOL_MASK" --geo "$GEO0,$GEO1,$GEO2,$GEO3,$GEO4,$GEO5,$GEO6,$GEO7" --scalar-result
+    --bool-mask "$BOOL_MASK" --geo "$GEO0,$GEO1,$GEO2,$GEO3,$GEO4,$GEO5,$GEO6,$GEO7"
+  if [ "$RESULT_SCALAR" = "1" ]; then set -- "$@" --scalar-result; else set -- "$@" --region-result; fi
   if [ "$ZERO_OWNED" = "1" ]; then set -- "$@" --zero-owned; fi
   if [ "$ISOLATE" = "0" ]; then set -- "$@" --no-isolate; fi
+  if [ -n "$DEPS" ]; then
+    old_ifs="$IFS"
+    IFS="$NL"
+    for _dep in $DEPS; do
+      set -- "$@" --dep "$_dep"
+    done
+    IFS="$old_ifs"
+  fi
   GS_SELFHOST_GEN_DIR="$GEN_DIR" exec "$DRIVER_P3" --compile "$@"
 fi
 if [ -z "$DEPS" ] && [ "$RESULT_SCALAR" = "1" ] && [ "${GS_NO_FAST_LAUNCHER:-0}" != "1" ] && [ -x "$LAUNCHER_P2" ]; then
@@ -199,7 +208,7 @@ SRC_LEN="$(file_size "$S1_SRC")"
 S1_STATUS="$(read_i32 "$WORK/s1.out" 0)"
 S1_LEN="$(read_i32 "$WORK/s1.out" 1)"
 if [ "$S1_STATUS" != "1" ] || [ "$S1_LEN" -le 0 ]; then
-  echo "GS_ERR|E_S1_PARSE|$SRC|check_syntax_or_strip_imports_via_gs_build" >&2
+  echo "GS_ERR|E_S1_PARSE|$SRC:1:1|check_syntax_or_strip_imports_via_gs_build" >&2
   echo "Stage 1 (builder) failed: status=$S1_STATUS len=$S1_LEN" >&2
   exit 1
 fi
@@ -224,7 +233,7 @@ fi
 S2_STATUS="$(read_i32 "$WORK/s2.out" 0)"
 S2_LEN="$(read_i32 "$WORK/s2.out" 1)"
 if [ "$S2_STATUS" != "1" ] || [ "$S2_LEN" -le 0 ] || [ "$S2_LEN" -gt 760000 ]; then
-  echo "GS_ERR|E_S2_RESOLVE|$SRC|check_undefined_symbols_or_geo_args" >&2
+  echo "GS_ERR|E_S2_RESOLVE|$SRC:1:1|check_undefined_symbols_or_geo_args" >&2
   echo "Stage 2 (resolver) failed: status=$S2_STATUS len=$S2_LEN" >&2
   exit 1
 fi
@@ -241,7 +250,7 @@ fi
 S3_MAGIC="$(read_i32 "$WORK/s3.out" 11004)"
 S3_N="$(read_i32 "$WORK/s3.out" 11005)"
 if [ "$S3_MAGIC" != "91001" ] || [ "$S3_N" -le 0 ]; then
-  echo "GS_ERR|E_S3_PROJECT|$SRC|check_ast_span_or_ir_capacity" >&2
+  echo "GS_ERR|E_S3_PROJECT|$SRC:1:1|check_ast_span_or_ir_capacity" >&2
   echo "Stage 3 (projector) failed: magic=$S3_MAGIC n=$S3_N" >&2
   exit 1
 fi
@@ -278,6 +287,7 @@ S4_LEN="$(read_i32 "$WORK/s4.out" 1)"
 S4_OFF="$(read_i32 "$WORK/s4.out" 2)"
 S4_OK="$(read_i32 "$WORK/s4.out" 3)"
 if [ "$S4_STATUS" != "1" ] || [ "$S4_OK" != "1" ] || [ "$S4_LEN" -le 0 ]; then
+  echo "GS_ERR|E_S4_EMIT|$SRC:1:1|check_emitter_constraints_or_opcode" >&2
   echo "Stage 4 (emitter) failed: status=$S4_STATUS ok=$S4_OK len=$S4_LEN" >&2
   exit 1
 fi
@@ -304,6 +314,7 @@ PAYLOAD_WORDS=$(( 8 + S4_LEN ))
 S5_STATUS="$(read_i32 "$WORK/s5.out" 0)"
 S5_ELFLEN="$(read_i32 "$WORK/s5.out" 1)"
 if [ "$S5_STATUS" != "1" ] || [ "$S5_ELFLEN" -le 176 ]; then
+  echo "GS_ERR|E_S5_LINK|$SRC:1:1|check_elf_layout_or_entry_flags" >&2
   echo "Stage 5 (linker) failed: status=$S5_STATUS elfLen=$S5_ELFLEN" >&2
   exit 1
 fi
