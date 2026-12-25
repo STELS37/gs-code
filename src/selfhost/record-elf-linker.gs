@@ -133,8 +133,8 @@ fn el_bit4(m:int,i:int) -> int =
  (let b0=m1-2*b1 in i==0?b0:i==1?b1:i==2?b2:b3);
 
 fn el_bit(m:int,i:int) -> int =
- let n3=el_q4(m,16),r12=m-4096*n3,hi=el_q4(r12,1),r8=r12-256*hi,mid=el_q4(16*r8,1) in
- (let lo=r8-16*mid in i<4?el_bit4(lo,i):i<8?el_bit4(mid,i-4):i<12?el_bit4(hi,i-8):el_bit4(n3,i-12));
+ let n4=el_q4(m,256),r16=m-65536*n4,n3=el_q4(r16,16),r12=r16-4096*n3,hi=el_q4(r12,1),r8=r12-256*hi,mid=el_q4(16*r8,1) in
+ (let lo=r8-16*mid in i<4?el_bit4(lo,i):i<8?el_bit4(mid,i-4):i<12?el_bit4(hi,i-8):i<16?el_bit4(n3,i-12):el_bit4(n4,i-16));
 fn el_scalar_one(s:ints,i:int,g:ints) -> ints =
  let reg=el_g(g,3),sca=el_g(g,4),bmask=el_g(g,5),hdr=(reg+sca)*8,
      s1=el_u32(el_b4(s,72,139,132,36),(reg+i)*8),
@@ -208,8 +208,8 @@ fn el_link_go(s:ints,g:ints,m:int,nb:int,eoff:int,reg:int,sca:int,bmask:int,flag
  m==92002?(let klen=el_g(g,1),ecnt=el_g(g,2),slen=el_g(g,3),glen=el_g(g,4),tlen=el_g(g,5) in
  el_92002_go(s,g,klen,ecnt,slen,glen,tlen,slen+klen+glen+tlen)):
  m!=92001||nb<1||8+nb>ints_len(g)||nb>1835008||
- eoff<0||eoff>=nb||reg<0||reg>8||sca<0||sca>16||
- bmask<0||bmask>65535||flags<0||flags>31||el_g(g,7)!=0 ?
+ eoff<0||eoff>=nb||reg<0||reg>8||sca<0||sca>20||
+ bmask<0||bmask>1048575||flags<0||flags>31||el_g(g,7)!=0 ?
  ints_set(s,0,0) : (let flags=el_g(g,6),allow_file_ro=flags>=16?1:0,f0=flags-16*allow_file_ro,allow_clock=f0>=8?1:0,f1=f0-8*allow_clock,iso=f1>=4?1:0,f2=f1-4*iso,resSca=f2>=2?1:0 in
  (el_emit_tail(el_emit_mid(el_emit_head(s,g,iso,allow_clock,allow_file_ro),(el_g(g,3)+el_g(g,4))*8,(f2-2*resSca),resSca),g,el_g(g,1),el_g(g,2))));
 

@@ -3,14 +3,10 @@
 fn dc_g(g:ints,i:int) -> int = ints_get(g,i,-1);
 fn dc_bad(s:ints) -> ints = ints_set(s,5,0);
 fn dc_type(t:int) -> int = t==4 ? 3 : (t>=1&&t<=2)||(t>=5&&t<=6) ? t : 0;
-fn dc_form_go(k:int,q2:int,w1:int,hi:int) -> int =
- dc_type(k<6?w1-8*hi:k<12?hi:q2);
-
 fn dc_form(g:ints,p:int,k:int) -> int =
- let w=dc_g(g,p+9+(k<6?k:k<12?k-6:k-12)),
-     q2=w>=384?6:w>=320?5:w>=256?4:w>=128?2:w>=64?1:0,
-     w1=w-64*q2 in
- dc_form_go(k,q2,w1,w1>=48?6:w1>=40?5:w1>=32?4:w1>=16?2:w1>=8?1:0);
+ let w=dc_g(g,p+9+(k<6?k:k<12?k-6:k<18?k-12:k-18)),
+     sh=k<6?0:k<12?3:k<18?6:9 in
+ w<0?0:dc_type(u32_and(u32_shr(w,sh),7));
 fn dc_typeof(s:ints,n:int) -> int = n>0&&n<=dc_g(s,4) ? dc_g(s,(2057+26*(n-1))+1) : 0;
 fn dc_zero(s:ints,i:int) -> ints = dc_set2(dc_set2(s,i,0,i+262144,0),i+524288,0,i+786432,0);
 fn dc_find_step(old:int,i:int,s:ints,g:ints,id:int) -> int =
