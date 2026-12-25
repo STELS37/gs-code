@@ -249,6 +249,7 @@ fi
 "$ENV_EXEC" "$PROJECTOR" < "$WORK/s3.in" > "$WORK/s3.out"
 S3_MAGIC="$(read_i32 "$WORK/s3.out" 11004)"
 S3_N="$(read_i32 "$WORK/s3.out" 11005)"
+S3_EFF=$(( $(read_i32 "$WORK/s3.out" 11007) >> 12 ))
 if [ "$S3_MAGIC" != "91001" ] || [ "$S3_N" -le 0 ]; then
   echo "GS_ERR|E_S3_PROJECT|$SRC:1:1|check_ast_span_or_ir_capacity" >&2
   echo "Stage 3 (projector) failed: magic=$S3_MAGIC n=$S3_N" >&2
@@ -306,7 +307,7 @@ PAYLOAD_WORDS=$(( 8 + S4_LEN ))
   i32le "$SCALARS"
   i32le "$BOOL_MASK"
   i32le "$FLAGS"
-  i32le 0
+  i32le "${S3_EFF:-0}"
   "$CORE_UTIL" cat "$WORK/machine.s32"
 } > "$WORK/s5.in"
 

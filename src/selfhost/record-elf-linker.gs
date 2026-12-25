@@ -180,13 +180,13 @@ fn el_link_go(s:ints,g:ints,m:int,nb:int,eoff:int,reg:int,sca:int,bmask:int,flag
  el_92002_go(s,g,klen,ecnt,slen,glen,tlen,slen+klen+glen+tlen)):
  m!=92001||nb<1||8+nb>ints_len(g)||nb>1835008||
  eoff<0||eoff>=nb||reg<0||reg>8||sca<0||sca>20||
- bmask<0||bmask>1048575||flags<0||flags>255||arena_get(g,7)!=0 ?
+ bmask<0||bmask>1048575||flags<0||flags>255||arena_get(g,7)<0||arena_get(g,7)>511 ?
  ints_set(s,0,0) :
- el_emit_tail(el_emit_mid((let __ia_t=((flags >> 3) & 1), __ia_ro=((flags >> 4) & 1), __ia_rw=((flags >> 5) & 1), __ia_nt=((flags >> 6) & 1), __ia_mm=((flags >> 7) & 1), __any_rd=((__ia_ro==1||__ia_rw==1||__ia_nt==1)?1:0), __any_wr=((__ia_rw==1||__ia_nt==1)?1:0), __any_fs=((__ia_ro==1||__ia_rw==1)?1:0) in let __lv1004_0=arena_get(g,3),__lv1004_1=arena_get(g,4),
+ el_emit_tail(el_emit_mid((let __eff=arena_get(g,7), __iso=((((flags >> 2) & 1)==1||__eff>0)?1:0), __ia_t=((((flags >> 3) & 1)==1||((__eff >> 7) & 1)==1)?1:0), __ia_rw=((((flags >> 5) & 1)==1||((__eff >> 2) & 1)==1)?1:0), __ia_ro=((((flags >> 4) & 1)==1||(((__eff & 3)!=0||((__eff >> 3) & 1)==1)&&__ia_rw==0))?1:0), __ia_nt=((((flags >> 6) & 1)==1||((__eff >> 4) & 1)==1||((__eff >> 5) & 1)==1)?1:0), __ia_mm=((((flags >> 7) & 1)==1||((__eff >> 6) & 1)==1)?1:0), __any_rd=((__ia_ro==1||__ia_rw==1||__ia_nt==1)?1:0), __any_wr=((__ia_rw==1||__ia_nt==1)?1:0), __any_fs=((__ia_ro==1||__ia_rw==1)?1:0) in let __lv1004_0=arena_get(g,3),__lv1004_1=arena_get(g,4),
      __lv1004_2=(__lv1004_0+__lv1004_1)*8,__lv1004_3=__lv1004_2+(__lv1004_0*2+__lv1004_1)*8+((__lv1004_0 & 1)*8) in
  (iterate(el_scalar_one,__lv1004_1,
   iterate(el_region_one,__lv1004_0,
-   el_b3(el_b4(el_b4(el_transfer(el_u32(el_b4(el_u32(el_b3(((((flags >> 2) & 1))==1?(el_seccomp_filter_caps((let __lv1004_4=57+2*__any_rd-3*__any_wr+9*__ia_t+6*__any_fs+8*__ia_nt+2*__ia_mm,
+   el_b3(el_b4(el_b4(el_transfer(el_u32(el_b4(el_u32(el_b3((__iso==1?(el_seccomp_filter_caps((let __lv1004_4=57+2*__any_rd-3*__any_wr+9*__ia_t+6*__any_fs+8*__ia_nt+2*__ia_mm,
      __lv1004_5=14+__lv1004_4*8,
      __lv1004_6=el_b5(el_b5(el_b5(((el_header(s))),184,157,0,0,0),191,38,0,0,0),190,1,0,0,0),
      __lv1004_7=el_b5(el_b5(__lv1004_6,49,210,69,49,210),69,49,192,15,5),

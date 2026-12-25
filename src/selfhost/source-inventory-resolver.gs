@@ -134,7 +134,7 @@ fn dc_publish_go(s:ints,g:ints,f:int,n:int,p:int,a:int,regions:int,mode:int,owne
   dc_type(arena_get_or_neg1(g,p+8))==0||ln>760000||
   owner<1||owner>2097152||loanA<0||loanA>2097152||
   (loanB<0||loanB>524288||(loanB>0&&loanA==0))||(loanC<0||loanC>524288||(loanC>0&&loanB==0))||(loanD<0||loanD>524288||(loanD>0&&loanC==0))||(loanE<0||loanE>524288||(loanE>0&&loanD==0))||(loanF<0||loanF>524288||(loanF>0&&loanE==0))||(loanG<0||loanG>524288||(loanG>0&&loanF==0)) ? dc_bad(s) :
-  let c0=iterate(dc_copy,44*f,s,2057+26*n) in dc_s2(dc_s4(dc_s5(iterate(dc_copy_pool,pl,(regions>3 ? dc_s5(c0,eb,loanC,loanD,loanE,loanF,loanG) : c0),g,psrc,eb+ext),2048,61101,n,f,f,(mode==1 ? 0-1 : mode==2 ? 0-2 :
+  let c0=iterate(dc_copy,44*f,s,2057+26*n) in dc_s2(dc_s4(dc_s5(iterate(dc_copy_pool,pl,(regions>3 ? dc_s5(c0,eb,loanC,loanD,loanE,loanF,loanG) : c0),g,psrc,eb+ext),2048,61101,n,f,f+((arena_get_or_neg1(g,1)>>8)<<12),(mode==1 ? 0-1 : mode==2 ? 0-2 :
   mode==3 ? 0-1000-iterate(dc_reg_mask,a<8?a:8,0,g,p) :
   regions>3 ? 0-regions : 0)),2053,owner,loanA,loanB,4*(owner+loanA+loanB+loanC+loanD+loanE+loanF+loanG)),0,1,tot);
 fn dc_publish(s:ints,g:ints,owner:int,loanA:int,loanB:int,loanC:int,loanD:int,loanE:int,loanF:int,loanG:int) -> ints =
@@ -148,7 +148,7 @@ fn dc_schedule(s:ints,g:ints,owner:int,loanA:int,loanB:int,loanC:int,loanD:int,l
 fn gs_source_inventory_typed(s:ints,g:ints,owner:int,loanA:int,loanB:int,loanC:int,loanD:int,loanE:int,loanF:int,loanG:int) -> ints =
  let f=arena_get_or_neg1(g,2),n=arena_get_or_neg1(g,3),pl=arena_get_or_neg1(g,7) in
  ints_len(s)!=1048576||ints_len(g)<34||ints_len(g)>393216||
- arena_get_or_neg1(g,0)!=61423||arena_get_or_neg1(g,1)!=1||arena_get_or_neg1(g,5)!=ints_len(g)||arena_get_or_neg1(g,6)<1||
+ arena_get_or_neg1(g,0)!=61423||(arena_get_or_neg1(g,1)&255)!=1||(arena_get_or_neg1(g,1)>>8)<0||(arena_get_or_neg1(g,1)>>8)>511||arena_get_or_neg1(g,5)!=ints_len(g)||arena_get_or_neg1(g,6)<1||
  pl<0||pl>131072||f<1||f>1024||n<1||n>28500||8+15*f+11*n+pl!=ints_len(g)?
  ints_set(s,0,0):
  dc_schedule(iterate(dc_index,f,dc_init(s,g,f),g),g,owner,loanA,loanB,loanC,loanD,loanE,loanF,loanG);

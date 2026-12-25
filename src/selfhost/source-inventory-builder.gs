@@ -616,7 +616,7 @@ fn ib_finish(s:ints) -> ints =
       tfi=ib_g(s,21),esym=ib_g(s,380000+48*tfi+7) in
   qc<1||tr<1||tr>28200||pl<0||pl>131072||8+15*qc+11*tr!=ln||oc+pl>340000 ? ib_fail(s) :
   let s1=iterate(ib_copy_pool_out,pl,s,oc) in
-  ints_set(ib_s4(ib_s4(s1,2048,61423,1,qc,tr),2052,esym,tot,ib_g(s,5)+2,pl),1,tot);
+  ints_set(ib_s4(ib_s4(s1,2048,61423,1+(ib_g(s,915010)<<8),qc,tr),2052,esym,tot,ib_g(s,5)+2,pl),1,tot);
 
 fn ib_build_after_scan(s:ints,src:ints,ordinal:int) -> ints =
   let fc=ib_g(s,5),tfi=ordinal<0 ? fc-1 : ordinal in

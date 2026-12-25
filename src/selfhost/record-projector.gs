@@ -591,7 +591,7 @@ fn tf_finish(s:ints,entry:int,n:int) -> ints
    arena_set2(arena_set2(iterate(tf_fix,count,s),11004,91001,11005,count),11006,start,11007,n);
 fn gs_lower_owned_layout_source(s:ints,g:ints) -> ints
  ensures ints_len(result)==ints_len(s)
- = let n=arena_get(g,1),f=arena_get(g,2),e=arena_get(g,3) in
-   ints_len(s)!=1048576 || arena_get(g,0)!=61101 || n<1 || n>28500 || f<1 || f>1024 || e!=f ||
+ = let n=arena_get(g,1),f=arena_get(g,2),e0=arena_get(g,3),e=e0&4095,eff=e0>>12 in
+   ints_len(s)!=1048576 || arena_get(g,0)!=61101 || n<1 || n>28500 || f<1 || f>1024 || e!=f || eff<0 || eff>511 ||
    ints_len(g)<9 || ints_len(g)>760000 || 9+26*n+44*f>ints_len(g) ? s :
-   tf_finish(iterate(tf_function,f,iterate(tf_idx_fn_step,f,iterate(tp_fill,4096,ints_set(tf_s5(s,0,1,0,0,0,1000),8,iterate(tf_dyn_s,n,0,g)),2064,0),g),g),e,f);
+   tf_finish(iterate(tf_function,f,iterate(tf_idx_fn_step,f,iterate(tp_fill,4096,ints_set(tf_s5(s,0,1,0,0,0,1000),8,iterate(tf_dyn_s,n,0,g)),2064,0),g),g),e,f+(eff<<12));

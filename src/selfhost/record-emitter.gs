@@ -417,8 +417,8 @@ fn rs_run_passes(s:ints,count:int,entry:int,g:ints) -> ints
 
 fn gs_lower_record_ops_native(s:ints,g:ints) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let count=rs_get(g,1),entry=rs_get(g,2),n=rs_get(g,3)
+  = let count=rs_get(g,1),entry=rs_get(g,2),n0=rs_get(g,3),n=n0&4095,eff=n0>>12
     in ints_len(s)!=2097152 || ints_len(g)>1048576 || rs_get(g,0)!=91001 || count<1 || count>200000 ||
-    entry<0 || entry>=count || n<1 || n>1024 || (4+5*count)+1232>ints_len(g) ? s :
-    rs_run_passes(s,count,entry,g);
+    entry<0 || entry>=count || n<1 || n>1024 || eff<0 || eff>511 || (4+5*count)+1232>ints_len(g) ? s :
+    ints_set(rs_run_passes(s,count,entry,g),4,eff);
 
