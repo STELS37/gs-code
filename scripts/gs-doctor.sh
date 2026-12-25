@@ -920,4 +920,105 @@ if [ -x "$ZLG_DIR/gs_verify_src_adapters_gate.elf" ]; then
     echo "GS_SRC_ADAPTERS_GATE=FAIL"
   fi
 fi
+
+# 4. Zero-libc native-* contract gates (SHA256SUMS + direct ELF64 exec, 0 runtime interpreters)
+NC_FAIL=0
+NC_CHECKED=0
+for _nc_dir in \
+  integration/native-json-zero-libc \
+  integration/native-json-zero-libc/stream \
+  integration/native-http-wire-zero-libc \
+  integration/native-extra-zero-libc/gate \
+  integration/native-subsystems-zero-libc/gate; do
+  if [ -f "$ROOT/$_nc_dir/SHA256SUMS" ]; then
+    NC_CHECKED=$((NC_CHECKED + 1))
+    if ! verify_sha256sums "$ROOT/$_nc_dir"; then
+      NC_FAIL=$((NC_FAIL + 1))
+    fi
+  fi
+done
+if [ "$NC_CHECKED" -gt 0 ]; then
+  if [ "$NC_FAIL" -eq 0 ]; then
+    echo "GS_NATIVE_CONTRACTS_SHA256=PASS count=$NC_CHECKED"
+  else
+    echo "GS_NATIVE_CONTRACTS_SHA256=FAIL fail=$NC_FAIL count=$NC_CHECKED"
+  fi
+fi
+
+NC_RUN_FAIL=0
+NC_JSON_STREAM="$ROOT/integration/native-json-zero-libc/stream/native_json_stream.elf"
+if [ -x "$NC_JSON_STREAM" ]; then
+  _njs_ok=1
+  _njs_out=$(printf '{"ok":true,"n":42}' | "$ENV_EXEC" "$NC_JSON_STREAM" 2>/dev/null) || _njs_ok=0
+  case "$_njs_out" in *'"ok":true'*) ;; *) _njs_ok=0 ;; esac
+  _njs_nd=$(printf '{"id":1}\n\n  {"id":2,"arr":[true,false,null]}\n"str"\n' | "$ENV_EXEC" "$NC_JSON_STREAM" --ndjson 2>/dev/null) || _njs_ok=0
+  case "$_njs_nd" in *'"lines":3'*) ;; *) _njs_ok=0 ;; esac
+  if printf '{"bad":' | "$ENV_EXEC" "$NC_JSON_STREAM" >/dev/null 2>&1; then _njs_ok=0; fi
+  if [ "$_njs_ok" -eq 1 ]; then
+    echo "GS_NATIVE_JSON_STREAM_GATE=PASS"
+  else
+    echo "GS_NATIVE_JSON_STREAM_GATE=FAIL"
+    NC_RUN_FAIL=$((NC_RUN_FAIL + 1))
+  fi
+fi
+
+NC_FORMULA_WIRE="$ROOT/integration/native-json-zero-libc/native_formula_wire_gate.elf"
+if [ -x "$NC_FORMULA_WIRE" ]; then
+  _nfw_ok=1
+  _nfw_out=$(printf '\001\0\0\0\0\0\0\0\001\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\350\003\0\0\0\0\0\0\0\0\0\0\001\0\0\0\0\0\0\0\0\0\0\0' | "$ENV_EXEC" "$NC_FORMULA_WIRE" 2>/dev/null) || _nfw_ok=0
+  case "$_nfw_out" in *'"ok":true'*'"words":16'*) ;; *) _nfw_ok=0 ;; esac
+  if printf '\001\0\0\0' | "$ENV_EXEC" "$NC_FORMULA_WIRE" >/dev/null 2>&1; then _nfw_ok=0; fi
+  if [ "$_nfw_ok" -eq 1 ]; then
+    echo "GS_NATIVE_FORMULA_WIRE_GATE=PASS"
+  else
+    echo "GS_NATIVE_FORMULA_WIRE_GATE=FAIL"
+    NC_RUN_FAIL=$((NC_RUN_FAIL + 1))
+  fi
+fi
+
+NC_HTTP1_WIRE="$ROOT/integration/native-http-wire-zero-libc/gs_http1_wire_codec.elf"
+if [ -x "$NC_HTTP1_WIRE" ]; then
+  _nhw_ok=1
+  _nhw_p=$(printf 'POST / HTTP/1.1\r\nHost: x\r\nContent-Length: 2\r\n\r\nhi' | "$ENV_EXEC" "$NC_HTTP1_WIRE" parse-http1 2>/dev/null) || _nhw_ok=0
+  case "$_nhw_p" in *'"status":"ok"'*'"body_b64url":"aGk"'*) ;; *) _nhw_ok=0 ;; esac
+  _nhw_e=$(printf 'GS' | "$ENV_EXEC" "$NC_HTTP1_WIRE" b64url-encode 2>/dev/null) || _nhw_ok=0
+  [ "$_nhw_e" = "R1M" ] || _nhw_ok=0
+  _nhw_d=$(printf 'R1M' | "$ENV_EXEC" "$NC_HTTP1_WIRE" b64url-decode 2>/dev/null) || _nhw_ok=0
+  [ "$_nhw_d" = "GS" ] || _nhw_ok=0
+  if printf 'AB' | "$ENV_EXEC" "$NC_HTTP1_WIRE" b64url-decode >/dev/null 2>&1; then _nhw_ok=0; fi
+  if [ "$_nhw_ok" -eq 1 ]; then
+    echo "GS_NATIVE_HTTP1_WIRE_GATE=PASS"
+  else
+    echo "GS_NATIVE_HTTP1_WIRE_GATE=FAIL"
+    NC_RUN_FAIL=$((NC_RUN_FAIL + 1))
+  fi
+fi
+
+NC_EXTRA_GATE="$ROOT/integration/native-extra-zero-libc/gate/native_extra_suite_gate.elf"
+if [ -x "$NC_EXTRA_GATE" ]; then
+  if "$ENV_EXEC" "$NC_EXTRA_GATE" --verify-all "$ROOT/integration/native-extra-zero-libc" >/dev/null 2>&1; then
+    echo "GS_NATIVE_EXTRA_SUITE_GATE=PASS"
+  else
+    echo "GS_NATIVE_EXTRA_SUITE_GATE=FAIL"
+    NC_RUN_FAIL=$((NC_RUN_FAIL + 1))
+  fi
+fi
+
+NC_SUB_GATE="$ROOT/integration/native-subsystems-zero-libc/gate/native_subsystems_suite_gate.elf"
+if [ -x "$NC_SUB_GATE" ]; then
+  if "$ENV_EXEC" "$NC_SUB_GATE" --selftest >/dev/null 2>&1; then
+    echo "GS_NATIVE_SUBSYSTEMS_SELFTEST=PASS"
+  else
+    echo "GS_NATIVE_SUBSYSTEMS_SELFTEST=FAIL"
+    NC_RUN_FAIL=$((NC_RUN_FAIL + 1))
+  fi
+fi
+
+if [ "$NC_CHECKED" -gt 0 ]; then
+  if [ "$NC_FAIL" -eq 0 ] && [ "$NC_RUN_FAIL" -eq 0 ]; then
+    echo "GS_NATIVE_CONTRACTS_ZERO_NODE=PASS"
+  else
+    echo "GS_NATIVE_CONTRACTS_ZERO_NODE=FAIL sha_fail=$NC_FAIL run_fail=$NC_RUN_FAIL"
+  fi
+fi
 echo "=== READ AGENTS.md FOR FULL CONTEXT & SAFETY FENCES ==="
