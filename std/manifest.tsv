@@ -142,4 +142,11 @@ std/grpc_length_prefix	std/grpc_length_prefix.gs	net	1	-	gRPC Length-Prefixed-Me
 std/jwt_compact	std/jwt_compact.gs	security	1	-	RFC 7519 compact JWS/JWT 3-segment layout, alg!=none & exp/nbf clock-skew validator
 std/ed25519_sig_layout	std/ed25519_sig_layout.gs	crypto	1	-	RFC 8032 Ed25519 32B pubkey, 64B signature & canonical S<L top-byte validator
 std/sqlite_ro_schema	std/sqlite_ro_schema.gs	storage	1	std/sqlite_ro_header,std/sqlite_ro_btree	SQLite3 read-only sqlite_schema 5-column row, type & rootpage bounds validator
-std/char-class	std/char-class.gs	core	1	-	Shared pure-integer ASCII character-class and byte predicates (zero-libc)
+std/protobuf_wire	std/protobuf_wire.gs	encoding	1	std/varint,std/zigzag	Protocol Buffers wire tag, field-number & reserved range (19000..19999) validator
+std/quic_varint_pkt	std/quic_varint_pkt.gs	net	1	-	RFC 9000 QUIC varint prefix length, minimal encoding & long-header CID/UDP bounds contract
+std/http3_frame	std/http3_frame.gs	net	1	std/quic_varint_pkt	RFC 9114 HTTP/3 frame type, stream placement & forbidden HTTP/2 frame-type guard
+std/x509_tbs_layout	std/x509_tbs_layout.gs	crypto	1	std/asn1_der	RFC 5280 X.509 TBSCertificate version, serial, validity & extensions bounds contract
+std/socks5_handshake	std/socks5_handshake.gs	net	1	-	RFC 1928 SOCKS5 greeting & request command/ATYP address-length validator
+std/ntp_packet	std/ntp_packet.gs	net	1	-	RFC 5905 NTPv4 48-byte packet header, LI/VN/Mode & stratum bounds contract
+std/mqtt_fixed_hdr	std/mqtt_fixed_hdr.gs	net	1	-	MQTT v3.1.1/v5 fixed header packet type, flags, QoS & remaining-length varint validator
+std/icmpv6_header	std/icmpv6_header.gs	net	1	-	RFC 4443/4861 ICMPv6 header, Packet Too Big MTU>=1280 & NDP hop_limit==255 validator

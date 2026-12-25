@@ -3784,6 +3784,116 @@ static int gs_sqls_validate(int64_t ncols, int64_t tcode, int64_t nlen, int64_t 
   return 0;
 }
 
+
+/* 96. std/protobuf_wire.gs */
+static int gs_pb_validate_tag(int64_t tag) {
+  if (tag <= 0) return -1;
+  int64_t wt = tag & 7, fn = tag >> 3;
+  if (wt != 0 && wt != 1 && wt != 2 && wt != 5) return -2;
+  if (fn < 1 || fn > 536870911LL) return -1;
+  if (fn >= 19000 && fn <= 19999) return -3;
+  return 0;
+}
+static int64_t gs_pb_encode_tag(int64_t fn, int64_t wt) {
+  if (fn < 1 || fn > 536870911LL) return -1;
+  if (wt != 0 && wt != 1 && wt != 2 && wt != 5) return -2;
+  return (fn << 3) | wt;
+}
+
+/* 97. std/quic_varint_pkt.gs */
+static int gs_quic_len_top2(int64_t t2) {
+  if (t2 == 0) return 1;
+  if (t2 == 1) return 2;
+  if (t2 == 2) return 4;
+  if (t2 == 3) return 8;
+  return -1;
+}
+static int gs_quic_min_bytes(int64_t v) {
+  if (v < 0) return -3;
+  if (v <= 63) return 1;
+  if (v <= 16383) return 2;
+  if (v <= 1073741823LL) return 4;
+  return 8;
+}
+static int gs_quic_validate_lh(int64_t fb, int64_t dlen, int64_t slen, int64_t pt, int64_t ulen) {
+  if ((fb & 0xC0) != 0xC0) return -4;
+  if (dlen < 0 || dlen > 20 || slen < 0 || slen > 20) return -2;
+  if (pt == 0 && ulen < 1200) return -3;
+  return 0;
+}
+
+/* 98. std/http3_frame.gs */
+static int gs_h3f_validate(int64_t ft, int64_t flen, int is_ctrl, int64_t maxl) {
+  if (ft == 2 || ft == 6 || ft == 8 || ft == 9) return -1;
+  if (flen < 0 || flen > maxl) return -2;
+  if ((ft == 4 || ft == 7 || ft == 3 || ft == 13) && !is_ctrl) return -3;
+  if ((ft == 0 || ft == 1 || ft == 5) && is_ctrl) return -3;
+  return 0;
+}
+
+/* 99. std/x509_tbs_layout.gs */
+static int gs_x509_validate(int64_t ver, int64_t slen, int64_t nb, int64_t na, int64_t spki, int has_ext) {
+  if (ver < 0 || ver > 2) return -1;
+  if (slen < 1 || slen > 20) return -2;
+  if (na <= nb) return -3;
+  if (spki <= 0 || spki > 16384) return -4;
+  if (has_ext && ver != 2) return -5;
+  return 0;
+}
+
+/* 100. std/socks5_handshake.gs */
+static int gs_socks5_greet(int64_t ver, int64_t nm, int64_t avail) {
+  if (ver != 5) return -1;
+  if (nm < 1 || nm > 255) return -5;
+  if (avail < 2 + nm) return -5;
+  return 0;
+}
+static int gs_socks5_req(int64_t ver, int64_t cmd, int64_t rsv, int64_t atyp, int64_t alen) {
+  if (ver != 5) return -1;
+  if (cmd < 1 || cmd > 3) return -2;
+  if (rsv != 0) return -3;
+  if (atyp == 1) return alen == 4 ? 0 : -5;
+  if (atyp == 4) return alen == 16 ? 0 : -5;
+  if (atyp == 3) return (alen >= 1 && alen <= 255) ? 0 : -5;
+  return -4;
+}
+
+/* 101. std/ntp_packet.gs */
+static int gs_ntp_validate(int64_t plen, int64_t li, int64_t vn, int64_t mode, int64_t strat) {
+  if (plen < 48) return -1;
+  if (li < 0 || li > 3) return -2;
+  if (vn != 3 && vn != 4) return -3;
+  if (mode < 1 || mode > 6) return -4;
+  if (strat < 0 || strat > 16) return -5;
+  return 0;
+}
+
+/* 102. std/mqtt_fixed_hdr.gs */
+static int gs_mqtt_validate(int64_t pt, int64_t fl, int64_t rlen) {
+  if (pt < 1 || pt > 14) return -1;
+  if (rlen < 0 || rlen > 268435455LL) return -4;
+  if (pt == 3) return (((fl >> 1) & 3) == 3) ? -3 : 0;
+  if (pt == 6 || pt == 8 || pt == 10) return fl == 2 ? 0 : -2;
+  return fl == 0 ? 0 : -2;
+}
+static int gs_mqtt_rlen_bytes(int64_t rlen) {
+  if (rlen < 0 || rlen > 268435455LL) return -4;
+  if (rlen <= 127) return 1;
+  if (rlen <= 16383) return 2;
+  if (rlen <= 2097151) return 3;
+  return 4;
+}
+
+/* 103. std/icmpv6_header.gs */
+static int gs_icmp6_validate(int64_t it, int64_t code, int64_t plen, int64_t hop, int64_t mtu) {
+  if (plen < 4) return -1;
+  if (code < 0 || code > 255) return -4;
+  if (it >= 133 && it <= 137 && (hop != 255 || code != 0)) return -3;
+  if (it == 2 && mtu < 1280) return -2;
+  if ((it == 128 || it == 129) && code != 0) return -4;
+  return 0;
+}
+
 static void run_selftest(void) {
   /* 1. std/fmt checks */
   check(std_fmt_hex_nibble(0) == '0', "fmt_hex_nibble_0");
@@ -5140,6 +5250,90 @@ static void run_selftest(void) {
   check(gs_sqls_validate(5, 1, 12, 0, 100) == -3, "sqls_reject_table_root0");
   check(gs_sqls_validate(5, 1, 12, 101, 100) == -3, "sqls_reject_table_oob");
   check(gs_sqls_validate(5, 3, 8, 2, 100) == -3, "sqls_reject_view_nonzero_root");
+
+
+  /* 96. std/protobuf_wire.gs */
+  check(gs_pb_validate_tag((1 << 3) | 0) == 0, "pb_valid_varint_tag");
+  check(gs_pb_validate_tag((2 << 3) | 2) == 0, "pb_valid_len_tag");
+  check(gs_pb_validate_tag((3 << 3) | 5) == 0, "pb_valid_i32_tag");
+  check(gs_pb_validate_tag(0) == -1, "pb_reject_zero_tag");
+  check(gs_pb_validate_tag((1 << 3) | 3) == -2, "pb_reject_sgroup");
+  check(gs_pb_validate_tag((1 << 3) | 4) == -2, "pb_reject_egroup");
+  check(gs_pb_validate_tag((19000 << 3) | 0) == -3, "pb_reject_reserved_19000");
+  check(gs_pb_encode_tag(15, 2) == 122, "pb_encode_tag_ok");
+
+  /* 97. std/quic_varint_pkt.gs */
+  check(gs_quic_len_top2(0) == 1, "quic_top2_1b");
+  check(gs_quic_len_top2(1) == 2, "quic_top2_2b");
+  check(gs_quic_len_top2(2) == 4, "quic_top2_4b");
+  check(gs_quic_len_top2(3) == 8, "quic_top2_8b");
+  check(gs_quic_min_bytes(63) == 1, "quic_min_63");
+  check(gs_quic_min_bytes(64) == 2, "quic_min_64");
+  check(gs_quic_min_bytes(16384) == 4, "quic_min_16384");
+  check(gs_quic_validate_lh(0xC0, 8, 8, 0, 1200) == 0, "quic_lh_initial_ok");
+  check(gs_quic_validate_lh(0x80, 8, 8, 0, 1200) == -4, "quic_lh_reject_fixed_bit");
+  check(gs_quic_validate_lh(0xC0, 21, 8, 0, 1200) == -2, "quic_lh_reject_cid_oob");
+  check(gs_quic_validate_lh(0xC0, 8, 8, 0, 1199) == -3, "quic_lh_reject_short_initial");
+
+  /* 98. std/http3_frame.gs */
+  check(gs_h3f_validate(0, 128, 0, 16384) == 0, "h3f_valid_data");
+  check(gs_h3f_validate(4, 32, 1, 16384) == 0, "h3f_valid_settings");
+  check(gs_h3f_validate(2, 10, 0, 16384) == -1, "h3f_reject_priority");
+  check(gs_h3f_validate(6, 8, 1, 16384) == -1, "h3f_reject_ping");
+  check(gs_h3f_validate(8, 4, 1, 16384) == -1, "h3f_reject_window_update");
+  check(gs_h3f_validate(4, 32, 0, 16384) == -3, "h3f_reject_settings_nonctrl");
+  check(gs_h3f_validate(0, 32, 1, 16384) == -3, "h3f_reject_data_ctrl");
+
+  /* 99. std/x509_tbs_layout.gs */
+  check(gs_x509_validate(2, 16, 1000, 2000, 64, 1) == 0, "x509_valid_v3_ext");
+  check(gs_x509_validate(0, 8, 1000, 2000, 64, 0) == 0, "x509_valid_v1");
+  check(gs_x509_validate(3, 16, 1000, 2000, 64, 0) == -1, "x509_reject_bad_ver");
+  check(gs_x509_validate(2, 21, 1000, 2000, 64, 0) == -2, "x509_reject_serial_21");
+  check(gs_x509_validate(2, 8, 2000, 2000, 64, 0) == -3, "x509_reject_empty_validity");
+  check(gs_x509_validate(2, 8, 1000, 2000, 0, 0) == -4, "x509_reject_empty_spki");
+  check(gs_x509_validate(1, 8, 1000, 2000, 64, 1) == -5, "x509_reject_v2_with_ext");
+
+  /* 100. std/socks5_handshake.gs */
+  check(gs_socks5_greet(5, 2, 4) == 0, "socks5_greet_ok");
+  check(gs_socks5_greet(4, 2, 4) == -1, "socks5_greet_reject_v4");
+  check(gs_socks5_greet(5, 2, 3) == -5, "socks5_greet_reject_trunc");
+  check(gs_socks5_req(5, 1, 0, 1, 4) == 0, "socks5_req_ipv4_ok");
+  check(gs_socks5_req(5, 1, 0, 4, 16) == 0, "socks5_req_ipv6_ok");
+  check(gs_socks5_req(5, 1, 0, 3, 11) == 0, "socks5_req_domain_ok");
+  check(gs_socks5_req(5, 4, 0, 1, 4) == -2, "socks5_req_reject_cmd");
+  check(gs_socks5_req(5, 1, 1, 1, 4) == -3, "socks5_req_reject_rsv");
+  check(gs_socks5_req(5, 1, 0, 2, 4) == -4, "socks5_req_reject_atyp");
+  check(gs_socks5_req(5, 1, 0, 1, 5) == -5, "socks5_req_reject_ipv4_len");
+
+  /* 101. std/ntp_packet.gs */
+  check(gs_ntp_validate(48, 0, 4, 3, 0) == 0, "ntp_valid_client");
+  check(gs_ntp_validate(48, 0, 4, 4, 2) == 0, "ntp_valid_server");
+  check(gs_ntp_validate(47, 0, 4, 3, 0) == -1, "ntp_reject_short");
+  check(gs_ntp_validate(48, 4, 4, 3, 0) == -2, "ntp_reject_li");
+  check(gs_ntp_validate(48, 0, 2, 3, 0) == -3, "ntp_reject_vn");
+  check(gs_ntp_validate(48, 0, 4, 7, 0) == -4, "ntp_reject_mode");
+  check(gs_ntp_validate(48, 0, 4, 4, 17) == -5, "ntp_reject_stratum");
+
+  /* 102. std/mqtt_fixed_hdr.gs */
+  check(gs_mqtt_validate(1, 0, 20) == 0, "mqtt_valid_connect");
+  check(gs_mqtt_validate(8, 2, 10) == 0, "mqtt_valid_subscribe");
+  check(gs_mqtt_validate(3, 4, 50) == 0, "mqtt_valid_publish_qos2");
+  check(gs_mqtt_validate(3, 6, 50) == -3, "mqtt_reject_qos3");
+  check(gs_mqtt_validate(8, 0, 10) == -2, "mqtt_reject_sub_flags");
+  check(gs_mqtt_validate(15, 0, 0) == -1, "mqtt_reject_type15");
+  check(gs_mqtt_validate(1, 0, 268435456LL) == -4, "mqtt_reject_rem_oob");
+  check(gs_mqtt_rlen_bytes(127) == 1, "mqtt_rlen_1b");
+  check(gs_mqtt_rlen_bytes(128) == 2, "mqtt_rlen_2b");
+  check(gs_mqtt_rlen_bytes(2097152) == 4, "mqtt_rlen_4b");
+
+  /* 103. std/icmpv6_header.gs */
+  check(gs_icmp6_validate(128, 0, 64, 64, 0) == 0, "icmp6_valid_echo_req");
+  check(gs_icmp6_validate(135, 0, 24, 255, 0) == 0, "icmp6_valid_ndp_ns");
+  check(gs_icmp6_validate(2, 0, 48, 64, 1280) == 0, "icmp6_valid_ptb_min");
+  check(gs_icmp6_validate(128, 0, 3, 64, 0) == -1, "icmp6_reject_short");
+  check(gs_icmp6_validate(135, 0, 24, 64, 0) == -3, "icmp6_reject_ndp_hop");
+  check(gs_icmp6_validate(2, 0, 48, 64, 1279) == -2, "icmp6_reject_ptb_mtu");
+  check(gs_icmp6_validate(128, 1, 64, 64, 0) == -4, "icmp6_reject_echo_code");
 
   /* Verify O_NOFOLLOW constant */
   check(GS_O_NOFOLLOW == 0400000, "o_nofollow_flag");
