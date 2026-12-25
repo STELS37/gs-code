@@ -257,6 +257,34 @@ if [ -x "$ROOT/selfhost-pure-gs/src-clusters/docs-bridge-zero-libc/gs_docs_bridg
   DBP=$({ _p64 4096; _z 8192; _p32 827474500 99; _z 8184; } | env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/docs-bridge-zero-libc/gs_docs_bridge_pure.elf" | od -An -v -j 15872 -N 24 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
   [ "$DBP" = "1 0 0 19 19 0" ] && echo "GS_DOCS_BRIDGE_PURE=PASS" || { echo "GS_DOCS_BRIDGE_PURE=FAIL ($DBP)"; exit 1; }
 fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/wss-client-pure-gs/wss_client_pure_gs_gate.elf" ]; then
+  (cd "$ROOT/selfhost-pure-gs/integrations/wss-client-pure-gs" && sha256sum -c SHA256SUMS)
+  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/wss-client-pure-gs/wss_client_pure_gs_gate.elf'],input=struct.pack('<Q', 16384) + bytes(65536),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<12i',p.stdout,40960)); print('WSS_CLIENT_PURE_GS_GATE=PASS' if v=='1 24 24 0 1 1 1 72 1 1 0 0' else f'WSS_CLIENT_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 24 24 0 1 1 1 72 1 1 0 0' else 1)"
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/tls13-pure-gs/record-aead/tls13_record_aead_gate.elf" ]; then
+  (cd "$ROOT/selfhost-pure-gs/integrations/tls13-pure-gs/record-aead" && sha256sum -c SHA256SUMS)
+  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/tls13-pure-gs/record-aead/tls13_record_aead_gate.elf'],input=struct.pack('<Q', 16384) + bytes(65536),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<4i',p.stdout,40960)); print('TLS13_RECORD_AEAD_GATE=PASS' if v=='1 26 26 0' else f'TLS13_RECORD_AEAD_GATE=FAIL ({v})'); sys.exit(0 if v=='1 26 26 0' else 1)"
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/mail-tls13-pure-gs/mail_tls13_unified_gate.elf" ]; then
+  (cd "$ROOT/selfhost-pure-gs/integrations/mail-tls13-pure-gs" && sha256sum -c SHA256SUMS)
+  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/mail-tls13-pure-gs/mail_tls13_unified_gate.elf'],input=struct.pack('<Q', 16384) + bytes(65536),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,40960)); print('MAIL_TLS13_UNIFIED_GATE=PASS' if v=='1 28 28 0 1 1 1 72' else f'MAIL_TLS13_UNIFIED_GATE=FAIL ({v})'); sys.exit(0 if v=='1 28 28 0 1 1 1 72' else 1)"
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/archive-codec-pure-gs/archive_codec_pure_gs_gate.elf" ]; then
+  (cd "$ROOT/selfhost-pure-gs/integrations/archive-codec-pure-gs" && sha256sum -c SHA256SUMS)
+  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/archive-codec-pure-gs/archive_codec_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('ARCHIVE_CODEC_PURE_GS_GATE=PASS' if v=='1 28 28 0 1 1 1 1095909978' else f'ARCHIVE_CODEC_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 28 28 0 1 1 1 1095909978' else 1)"
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/http-json-rest-pure-gs/http_json_rest_gate.elf" ]; then
+  (cd "$ROOT/selfhost-pure-gs/integrations/http-json-rest-pure-gs" && sha256sum -c SHA256SUMS)
+  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/http-json-rest-pure-gs/http_json_rest_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<4i',p.stdout,31744)); print('HTTP_JSON_REST_GATE=PASS' if v=='1 28 28 0' else f'HTTP_JSON_REST_GATE=FAIL ({v})'); sys.exit(0 if v=='1 28 28 0' else 1)"
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/tls13-pure-gs/tls13_pure_gs_gate.elf" ]; then
+  (cd "$ROOT/selfhost-pure-gs/integrations/tls13-pure-gs" && sha256sum -c SHA256SUMS)
+  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/tls13-pure-gs/tls13_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('TLS13_PURE_GS_GATE=PASS' if v=='1 22 22 0 1 1 1 1' else f'TLS13_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 22 22 0 1 1 1 1' else 1)"
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/myvpn-google-egress-pure-gs/myvpn_google_egress_pure_gate.elf" ]; then
+  (cd "$ROOT/selfhost-pure-gs/integrations/myvpn-google-egress-pure-gs" && sha256sum -c SHA256SUMS)
+  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/myvpn-google-egress-pure-gs/myvpn_google_egress_pure_gate.elf'],input=struct.pack('<Q', 16) + struct.pack('<16i', 1700000000, 1, 0, 1, 1, 0, 1, 1, 127, 0, 10, 0, 201, 49, 25, 0),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<16i',p.stdout,0)); print('MYVPN_GOOGLE_EGRESS_PURE_GATE=PASS' if v=='0 0 1 0 0 0 0 0 1000 0 0 0 0 0 20149 0' else f'MYVPN_GOOGLE_EGRESS_PURE_GATE=FAIL ({v})'); sys.exit(0 if v=='0 0 1 0 0 0 0 0 1000 0 0 0 0 0 20149 0' else 1)"
+fi
 if [ -x "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" ]; then
   env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" --selftest
 fi
