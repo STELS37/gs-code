@@ -24,6 +24,7 @@ Compiled with `selfhost-pure-gs/bin/gs_launcher_p2.elf` + `selfhost-pure-gs/gen`
 | `utf8` | `src/selfhost/utf8.gs` (`4,812 B`, 2 scalar cores) | `2,879 B` (2 ELFs) | `utf8_valid_scalar`: `149cfecfc1287780...` (see `utf8/SHA256SUMS`) | **VERIFIED** (`24/24` parity: `utf8_valid_scalar` + `utf8_tail` + neg `-1 -> rc=3` + 2/2 empty guards, `p50=0.462ms`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`) |
 | `unicode-nfc` | `src/selfhost/unicode-nfc.gs` (`118,248 B`, `nfc_compose`) | `206,539 B` | `c04f902d59384ac387ad92a3e31cb2e27ec5e8400128036ce3ed3c8263c1ccc6` | **VERIFIED** (`21/21` parity vs `unicodedata.normalize("NFC")` + empty guard, `p50=0.483ms`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`) |
 | `mlkem-polynomial` | `src/selfhost/mlkem-polynomial.gs` (`10,639 B`, 8 ELF64 ring cores) | `41,627 B` (8 ELFs) | `mlkem_multiply`: `85da2ab183a4c9ca...` (see `mlkem-polynomial/SHA256SUMS`) | **VERIFIED** (`27/27` algebraic/round-trip/schoolbook/dot-linearity + 8/8 DET + 8/8 neg `rc=2`, `p50=1.70ms`, `INTERP=0 DYN_SEC=0 NEEDED=0`) |
+| `utf8-gap` | `src/selfhost/utf8.gs` (`11,293 B` gap block #11, 3 ELF64 cores) | `32,340 B` (3 ELFs) | `utf8_source_frame`: `278360d0987e2072...` (see `utf8-gap/SHA256SUMS`) | **VERIFIED** (12/12 WASM parity + round-trip + 4/4 neg wire guards, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`) |
 
 ## Compiled Deterministically (Pending Harness / Entrypoint Selection)
 
