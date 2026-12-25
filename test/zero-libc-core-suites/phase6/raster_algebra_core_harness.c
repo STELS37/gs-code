@@ -1,42 +1,15 @@
 #include <stdint.h>
 
 /* Linked from /srv/projects/gs-code/selfhost-pure-gs/runtime/ */
-extern int64_t  gs_sys_read(int64_t fd, void *buf, uint64_t len);
-extern int64_t  gs_sys_write_all(int64_t fd, const void *buf, uint64_t len);
-extern void     gs_sys_exit_group(int64_t status);
-extern uint64_t gs_cstr_len(const char *s);
+#define GS_CORE_RUNTIME_NO_U128_DIV
+#define GS_CORE_HARNESS_HELPERS
+#include "../../../selfhost-pure-gs/runtime/gs_core_runtime.h"
 
 #define MAX_IN 128
 
 typedef __int128 i128;
 
 static uint8_t g_in[MAX_IN];
-
-static void print_fd(int fd, const char *s) {
-    uint64_t n = gs_cstr_len(s);
-    if (n > 0) gs_sys_write_all(fd, s, n);
-}
-
-static int str_eq(const char *a, const char *b) {
-    uint64_t i = 0;
-    while (a[i] && b[i]) {
-        if (a[i] != b[i]) return 0;
-        i++;
-    }
-    return a[i] == b[i];
-}
-
-static uint64_t read_all_stdin(void) {
-    uint64_t total = 0;
-    for (;;) {
-        if (total >= MAX_IN) gs_sys_exit_group(3);
-        int64_t r = gs_sys_read(0, g_in + total, MAX_IN - total);
-        if (r < 0) gs_sys_exit_group(2);
-        if (r == 0) break;
-        total += (uint64_t)r;
-    }
-    return total;
-}
 
 static int64_t load_i64_le(const uint8_t *p) {
     uint64_t v = 0;
@@ -179,7 +152,7 @@ int c_main(int64_t argc, char **argv) {
         return 2;
     }
     const char *op = argv[2];
-    uint64_t n = read_all_stdin();
+    uint64_t n = gs_rt_read_all_stdin(g_in, MAX_IN);
     int64_t out = 0;
 
     if (str_eq(op, "over")) {

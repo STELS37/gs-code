@@ -94,4 +94,48 @@ static inline int parse_u64(const char *s, unsigned long *out) {
     return 1;
 }
 
+#ifdef GS_CORE_HARNESS_HELPERS
+#include <stdint.h>
+
+extern int64_t  gs_sys_read(int64_t fd, void *buf, uint64_t len);
+extern void     gs_sys_exit_group(int64_t status);
+extern uint64_t gs_cstr_len(const char *s);
+
+static inline void print_fd(int fd, const char *s) {
+    uint64_t n = gs_cstr_len(s);
+    if (n > 0) gs_sys_write_all(fd, s, n);
+}
+
+static inline int str_eq(const char *a, const char *b) {
+    uint64_t i = 0;
+    while (a[i] && b[i]) {
+        if (a[i] != b[i]) return 0;
+        i++;
+    }
+    return a[i] == b[i];
+}
+
+static inline uint64_t gs_rt_read_all_stdin(uint8_t *buf, uint64_t max_in) {
+    uint64_t total = 0;
+    for (;;) {
+        if (total >= max_in) gs_sys_exit_group(3);
+        int64_t r = gs_sys_read(0, buf + total, max_in - total);
+        if (r < 0) gs_sys_exit_group(2);
+        if (r == 0) break;
+        total += (uint64_t)r;
+    }
+    return total;
+}
+
+static inline uint64_t load_u64_le(const uint8_t *p) {
+    uint64_t v = 0;
+    for (int i = 0; i < 8; i++) v |= ((uint64_t)p[i]) << (8 * i);
+    return v;
+}
+
+static inline void store_u64_le(uint8_t *p, uint64_t v) {
+    for (int i = 0; i < 8; i++) p[i] = (uint8_t)((v >> (8 * i)) & 0xffU);
+}
+#endif /* GS_CORE_HARNESS_HELPERS */
+
 #endif /* GS_CORE_RUNTIME_H */
