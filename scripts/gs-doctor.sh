@@ -1378,4 +1378,25 @@ else
   echo "GS_UNIFIED_CLI=FAIL (missing scripts/gs)"
   exit 1
 fi
+# Universal Pure-GS Platform Gate (NO-PER-PROJECT-KERNELS: shared subsystems + service-kit + scaffolder)
+UP_FAIL=0
+UP_SUBS=0
+for _up_sub in sha256-protocol base64-url x25519 durable-queue; do
+  _up_dir="$ROOT/selfhost-pure-gs/subsystems/$_up_sub"
+  if [ -f "$_up_dir/MANIFEST.md" ] && [ -f "$_up_dir/SHA256SUMS" ]; then
+    UP_SUBS=$((UP_SUBS + 1))
+  else
+    echo "UNIVERSAL_PLATFORM_DRIFT missing=$_up_sub"
+    UP_FAIL=$((UP_FAIL + 1))
+  fi
+done
+[ -f "$ROOT/src/stdlib/service-kit.gs" ] || UP_FAIL=$((UP_FAIL + 1))
+[ -x "$ROOT/scripts/gs-new-service.sh" ] || UP_FAIL=$((UP_FAIL + 1))
+[ -f "$ROOT/docs/UNIVERSAL_GS_PLATFORM.md" ] || UP_FAIL=$((UP_FAIL + 1))
+if [ "$UP_FAIL" -eq 0 ] && [ "$UP_SUBS" -eq 4 ]; then
+  echo "GS_UNIVERSAL_PLATFORM_GATE=PASS (subsystems=$UP_SUBS kit=1 scaffolder=1 guide=1)"
+else
+  echo "GS_UNIVERSAL_PLATFORM_GATE=FAIL (subsystems=$UP_SUBS fail=$UP_FAIL)"
+  exit 1
+fi
 echo "=== READ AGENTS.md FOR FULL CONTEXT & SAFETY FENCES ==="

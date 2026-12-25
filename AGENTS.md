@@ -11,6 +11,13 @@ If you are a new AI agent connecting to `/srv/projects/gs-code`, read this first
   - `0` polling timers, `0` `/etc/systemd/system/*.service` writes
 - **Direct-to-Main**: always verify and land via `sh scripts/gs-land.sh` (repo-local `flock`, 3× rebase/push retry, never touch unrelated dirty files owned by parallel agents).
 
+## 1.5 Universal Platform Law (`NO-PER-PROJECT-KERNELS`) — Read Before Building Anything New
+- **NEVER create a new monolithic per-project kernel under `apps/pure-gs/`**. `apps/pure-gs/` is closed to ad-hoc project kernels and holds only the 6 canonical showcase/reference apps (`GS_MANIFEST_ABI_SYNC`).
+- **Compose, don't duplicate**: every new project or service MUST compose shared platform primitives and compile as a thin domain handler (`30–150 LOC`) via multi-module `--dep`:
+  - **1-command scaffold + build + certify**: `sh scripts/gs-new-service.sh <name> <target-dir>` (uses `--dep src/stdlib/service-kit.gs`, `DET=true`, `ZERO_LIBC=true`, `< 1 s`).
+  - **Shared zero-libc subsystems (`selfhost-pure-gs/subsystems/`)**: `aes-gcm`, `sha256-protocol` (SHA-256/HMAC/HKDF), `x25519` (RFC 7748), `base64-url` (RFC 4648), `durable-queue` (idempotent lease/backoff queue), `storage`, `storage-tree`, `utf8`, `unicode`, `binary`, `png`, `keccak`, `mlkem-*`, `mldsa-*`.
+  - **Full catalog & ABI guide**: read `docs/UNIVERSAL_GS_PLATFORM.md` before writing any new crypto, queue, HTTP, or service code.
+
 ## 2. One-Command Orientation & Verification
 Run these in order when starting work:
 1. `sh scripts/gs-doctor.sh` — **instant gap finder**: shows toolchain status, all 5 native ELF64 guards, all 6 canonical apps vs newer verified releases in `/tmp/gs-revolution/`, zero-dep compliance, and prioritized `NEXT_ACTION` items.
