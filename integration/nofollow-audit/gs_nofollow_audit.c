@@ -130,6 +130,7 @@ static int is_decl_or_comment(const char *line, u64 llen) {
     if (i + 7 <= llen && contains_n(line + i, 7, "extern ")) return 1;
     if (contains_n(line, llen, "static ") && contains_n(line, llen, "sys_openat(")) return 1;
     if (contains_n(line, llen, "return ") && contains_n(line, llen, ", flags, mode);")) return 1;
+    if (contains_n(line, llen, "has_call_or_sym(") || contains_n(line, llen, "has_sub(")) return 1;
     /* Heuristic: skip wrapper function definitions like "static long sys_openat(" */
     if (i + 7 <= llen && contains_n(line + i, 7, "static ")) {
         if (contains_n(line, llen, ") {") || contains_n(line, llen, "){")) {

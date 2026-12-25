@@ -240,7 +240,20 @@ static const struct stage STAGES[] = {
     { "stdlib-targets-29",          "integration/src-adapters-stdlib-zero-libc", "./stdlib_targets_gate.elf",                       "--selftest", NULL },
     { "native-formula-wire-3",      "integration/native-json-zero-libc", "./native_formula_wire_gate.elf",                          "--selftest", NULL },
     { "arena-dedup-selftest",       "integration/agentic-arena",         "./gs_arena_dedup_gate.elf",                               "--selftest", NULL },
-    { "gso-cache-selftest",         "integration/gso-cache-zero-libc",   "./gs_gso_cache_gate.elf",                                 "--selftest", NULL }
+    { "gso-cache-selftest",         "integration/gso-cache-zero-libc",   "./gs_gso_cache_gate.elf",                                 "--selftest", NULL },
+    { "zero-libc-sec-gate-588",     NULL,                                "integration/security-audit-gate/gs_zero_libc_sec_gate.elf", ".", NULL },
+    { "mjs-diff-13",                "integration/test-mjs-core-gate",    "./gs_test_mjs_diff_vectors.elf",                          NULL, NULL },
+    { "om-integration-suite-13",    "integration/office-managers/gate",  "./om_integration_suite_gate.elf",                         NULL, NULL },
+    { "om-policy-verifiers-57",     "integration/office-managers-zero-libc/gate", "./om_policy_verifiers_suite_gate.elf",           NULL, NULL },
+    { "vscode-suite-4",             "integration/vscode-zero-libc/gate", "./vscode_suite_gate.elf",                                 NULL, NULL },
+    { "om-eval-all-347",            "integration/office-managers-zero-libc", "./gs_om_eval_gate.elf",                               "--all", "." },
+    { "nr-closure-selftest",        "integration/native-runtime-closure/gate", "./gs_native_runtime_closure_gate.elf",              "--selftest", NULL },
+    { "nr-engines-selftest",        "integration/native-runtime-engines/gate", "./gs_native_runtime_engines_gate.elf",              "--selftest", NULL },
+    { "nr-engines-15-selftest",     "integration/native-runtime-engines-other/gate", "./gs_native_runtime_all_15_gate.elf",         "--selftest", NULL },
+    { "nr-engines-9-selftest",      "integration/native-runtime-engines-part2/gate", "./gs_native_runtime_engines_9_gate.elf",      "--selftest", NULL },
+    { "native-extra-selftest",      "integration/native-extra-zero-libc/gate", "./native_extra_suite_gate.elf",                     "--selftest", NULL },
+    { "native-subsystems-selftest", "integration/native-subsystems-zero-libc/gate", "./native_subsystems_suite_gate.elf",           "--selftest", NULL },
+    { "src-adapters-selftest",      "integration/src-adapters-stdlib-zero-libc/gate", "./src_adapters_suite_gate.elf",              "--selftest", NULL }
 };
 #define NUM_STAGES (sizeof(STAGES) / sizeof(STAGES[0]))
 
