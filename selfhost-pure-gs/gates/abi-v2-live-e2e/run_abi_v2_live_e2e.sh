@@ -379,7 +379,7 @@ grep -q 'seccomp(SECCOMP_SET_MODE_FILTER, 0, .* = 0' "$T/w31.st"
 # 27. W32 S5 seccomp-BPF enforcement parity for brk (nr=12), lseek (nr=8), fsync (nr=74) + DET + seccomp=0 + zero-libc
 grep -q '21,0,1,8),1),21,0,1,74' "$ROOT/src/selfhost/record-elf-linker.gs"
 grep -q '21,0,1,11),1),21,0,1,12' "$ROOT/src/selfhost/record-elf-linker.gs"
-grep -q '18\*__any_fs+28\*__ia_rw+8\*__ia_nt+4\*__ia_mm' "$ROOT/src/selfhost/record-elf-linker.gs"
+grep -q '18\*__any_fs+28\*__ia_rw+26\*__ia_nt+4\*__ia_mm' "$ROOT/src/selfhost/record-elf-linker.gs"
 "$C" "$DIR/w32_seccomp_brk_lseek_fsync.gs" "$T/w32_a.elf" --cli --regions 0 --scalars 1 --scalar-result
 "$C" "$DIR/w32_seccomp_brk_lseek_fsync.gs" "$T/w32_b.elf" --cli --regions 0 --scalars 1 --scalar-result
 cmp -s "$T/w32_a.elf" "$T/w32_b.elf"
@@ -395,7 +395,7 @@ grep -q 'seccomp(SECCOMP_SET_MODE_FILTER, 0, .* = 0' "$T/w32.st"
 grep -q '21,0,1,74),1),21,0,1,73' "$ROOT/src/selfhost/record-elf-linker.gs"
 grep -q '21,0,1,8),1),21,0,1,73' "$ROOT/src/selfhost/record-elf-linker.gs"
 grep -q '21,0,1,61),1),21,0,1,57' "$ROOT/src/selfhost/record-elf-linker.gs"
-grep -q '18\*__any_fs+28\*__ia_rw+8\*__ia_nt+4\*__ia_mm+2\*__ia_dir+20\*__ia_pr' "$ROOT/src/selfhost/record-elf-linker.gs"
+grep -q '18\*__any_fs+28\*__ia_rw+26\*__ia_nt+4\*__ia_mm+2\*__ia_dir+20\*__ia_pr' "$ROOT/src/selfhost/record-elf-linker.gs"
 "$C" "$DIR/w33_flock_fork_full_parity.gs" "$T/w33_a.elf" --cli --regions 0 --scalars 1 --scalar-result
 "$C" "$DIR/w33_flock_fork_full_parity.gs" "$T/w33_b.elf" --cli --regions 0 --scalars 1 --scalar-result
 cmp -s "$T/w33_a.elf" "$T/w33_b.elf"
@@ -408,7 +408,7 @@ grep -q 'seccomp(SECCOMP_SET_MODE_FILTER, 0, .* = 0' "$T/w33.st"
 ! grep -q 'SIGSYS' "$T/w33.st"
 
 # 29. W34 gs_driver_p3.c ef_bpf_insns_for_mask parity with S5 + 8 new ef_intrinsic_req entries + DET + seccomp=0 + zero-libc
-grep -q '57 + 2 \* any_rd - 3 \* any_wr + 9 \* t + 18 \* any_fs + 28 \* rw + 8 \* nt + 4 \* mm + 20 \* pr;' "$ROOT/selfhost-pure-gs/runtime/gs_driver_p3.c"
+grep -q '57 + 2 \* any_rd - 3 \* any_wr + 9 \* t + 18 \* any_fs + 28 \* rw + 26 \* nt + 4 \* mm + 20 \* pr;' "$ROOT/selfhost-pure-gs/runtime/gs_driver_p3.c"
 for intr in sys_fsync sys_lseek sys_flock sys_brk sys_fork sys_dup2 sys_poll sys_chdir; do
   grep -q "\"${intr}\"" "$ROOT/selfhost-pure-gs/runtime/gs_driver_p3.c"
 done
@@ -473,4 +473,20 @@ strace -e trace=seccomp,mmap "$T/w37_a.elf" < /dev/null >/dev/null 2>"$T/w37.st"
 grep -q 'seccomp(SECCOMP_SET_MODE_FILTER, 0, .* = 0' "$T/w37.st"
 ! grep -q 'SIGSYS' "$T/w37.st"
 
-echo "ABI_V2_LIVE_E2E=PASS checks=32/32 cli_b=$SZ_CLI fsdir_delta=16B crypto_delta=0B s8=[1,2,3,4] w1_out=HELLO w1_err=ERR w2_b=$W2_SZ w2_fips=2/2 w15_b=$W15_SZ w15_failclosed=rc$RC_W15_BAD w16_b=$W16_SZ w16_sym_eloop=rc$RC_SYM w16_failclosed=rc$RC_W16_BAD w17_b=$W17_SZ w17_det=true w17_failclosed=rc$RC_W17_BAD w18_b=$W18_SZ w18_det=true w18_failclosed=rc$RC_W18_BAD w20_b=$W20_SZ w20_det=true w20_failclosed=rc$RC_W20_BAD w22_b=$W22_SZ w22_det=true w22_mmap=1 w22_openat=1 w22_read=1 w22_close=1 w22_failclosed=rc$RC_W22_BAD w23_b=$W23_SZ w23_det=true w23_ord=$W23_ORD w23_failclosed=rc${RC_W23_BAD1},rc${RC_W23_BAD2} w24_big_b=$W24_BIG_SZ w24_seccomp=0 w24_ord=$W24_ORD w25_b=$W25_SZ w25_det=true w25_fips=7/7 w26_b=$W26_SZ w26_det=true w26_seccomp=0 w27_b=$W27_SZ w27_det=true w27_seccomp=0 w28_b=$W28_SZ w28_det=true w28_seccomp=0 w28_bad=rc$RC_W28_BAD w29_b=$W29_SZ w29_det=true w29_seccomp=0 w29_failclosed=rc$RC_W29_BAD w30_b=$W30_SZ w30_det=true w30_seccomp=0 w30_s2_cap=524288 w31_b=$W31_SZ w31_det=true w31_seccomp=0 w31_parity=100pct w32_b=$W32_SZ w32_det=true w32_seccomp=0 w32_bpf=lseek,fsync,brk w33_b=$W33_SZ w33_det=true w33_seccomp=0 w33_bpf=flock,fork w34_b=$W34_SZ w34_det=true w34_seccomp=0 w34_intr=8 w35_b=$W35_SZ w35_det=true w35_seccomp=0 w35_bpf=rename,mkdir,unlink w36_b=$W36_SZ w36_det=true w36_seccomp=0 w36_bpf=chmod,ftruncate,symlink,readlink w37_b=$W37_SZ w37_det=true w37_seccomp=0 w37_bpf=fchmod,chown,fchown,utimensat,newfstatat env=empty"
+# 33. W38 net_tcp/epoll full parity: connect(42), sendto(44), recvfrom(45), bind(49), listen(50), setsockopt(54), accept4(288), epoll_create1(291), epoll_ctl(233)
+grep -q '21,0,1,42),1),21,0,1,44),1),21,0,1,45),1),21,0,1,49),1),21,0,1,50),1),21,0,1,54),1),21,0,1,288),1),21,0,1,291),1),21,0,1,233' "$ROOT/src/selfhost/record-elf-linker.gs"
+for intr in sys_connect sys_bind sys_listen sys_accept4 sys_setsockopt sys_sendto sys_recvfrom sys_epoll_create1 sys_epoll_ctl; do
+  grep -q "\"${intr}\"" "$ROOT/selfhost-pure-gs/runtime/gs_driver_p3.c"
+done
+"$C" "$DIR/w38_net_tcp_epoll_full_parity.gs" "$T/w38_a.elf" --cli --regions 0 --scalars 1 --scalar-result
+"$C" "$DIR/w38_net_tcp_epoll_full_parity.gs" "$T/w38_b.elf" --cli --regions 0 --scalars 1 --scalar-result
+cmp -s "$T/w38_a.elf" "$T/w38_b.elf"
+env -i PATH="" "$T/w38_a.elf" < /dev/null >/dev/null
+W38_SZ=$(stat -c%s "$T/w38_a.elf")
+readelf -l "$T/w38_a.elf" | grep -q INTERP && exit 1 || true
+readelf -d "$T/w38_a.elf" | grep -q NEEDED && exit 1 || true
+strace -e trace=seccomp,mmap "$T/w38_a.elf" < /dev/null >/dev/null 2>"$T/w38.st"
+grep -q 'seccomp(SECCOMP_SET_MODE_FILTER, 0, .* = 0' "$T/w38.st"
+! grep -q 'SIGSYS' "$T/w38.st"
+
+echo "ABI_V2_LIVE_E2E=PASS checks=33/33 cli_b=$SZ_CLI fsdir_delta=16B crypto_delta=0B s8=[1,2,3,4] w1_out=HELLO w1_err=ERR w2_b=$W2_SZ w2_fips=2/2 w15_b=$W15_SZ w15_failclosed=rc$RC_W15_BAD w16_b=$W16_SZ w16_sym_eloop=rc$RC_SYM w16_failclosed=rc$RC_W16_BAD w17_b=$W17_SZ w17_det=true w17_failclosed=rc$RC_W17_BAD w18_b=$W18_SZ w18_det=true w18_failclosed=rc$RC_W18_BAD w20_b=$W20_SZ w20_det=true w20_failclosed=rc$RC_W20_BAD w22_b=$W22_SZ w22_det=true w22_mmap=1 w22_openat=1 w22_read=1 w22_close=1 w22_failclosed=rc$RC_W22_BAD w23_b=$W23_SZ w23_det=true w23_ord=$W23_ORD w23_failclosed=rc${RC_W23_BAD1},rc${RC_W23_BAD2} w24_big_b=$W24_BIG_SZ w24_seccomp=0 w24_ord=$W24_ORD w25_b=$W25_SZ w25_det=true w25_fips=7/7 w26_b=$W26_SZ w26_det=true w26_seccomp=0 w27_b=$W27_SZ w27_det=true w27_seccomp=0 w28_b=$W28_SZ w28_det=true w28_seccomp=0 w28_bad=rc$RC_W28_BAD w29_b=$W29_SZ w29_det=true w29_seccomp=0 w29_failclosed=rc$RC_W29_BAD w30_b=$W30_SZ w30_det=true w30_seccomp=0 w30_s2_cap=524288 w31_b=$W31_SZ w31_det=true w31_seccomp=0 w31_parity=100pct w32_b=$W32_SZ w32_det=true w32_seccomp=0 w32_bpf=lseek,fsync,brk w33_b=$W33_SZ w33_det=true w33_seccomp=0 w33_bpf=flock,fork w34_b=$W34_SZ w34_det=true w34_seccomp=0 w34_intr=8 w35_b=$W35_SZ w35_det=true w35_seccomp=0 w35_bpf=rename,mkdir,unlink w36_b=$W36_SZ w36_det=true w36_seccomp=0 w36_bpf=chmod,ftruncate,symlink,readlink w37_b=$W37_SZ w37_det=true w37_seccomp=0 w37_bpf=fchmod,chown,fchown,utimensat,newfstatat w38_b=$W38_SZ w38_det=true w38_seccomp=0 w38_bpf=net_tcp_epoll_9 env=empty"
