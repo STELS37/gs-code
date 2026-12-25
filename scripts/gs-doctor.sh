@@ -1102,6 +1102,22 @@ if [ -x "$ZLG_DIR/gs_verify_all_trees_master.elf" ]; then
     echo "GS_ALL_TREES_MASTER=FAIL"
   fi
 fi
+if [ -x "$ZLG_DIR/gs_verify_nak_v2_gate.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_nak_v2_gate.elf" --root "$ROOT" >/dev/null 2>&1; then
+    echo "GS_NAK_V2_GATE=PASS"
+  else
+    echo "GS_NAK_V2_GATE=FAIL"
+  fi
+fi
+for _omb in 3 4 5 6 7; do
+  if [ -x "$ZLG_DIR/gs_verify_om_batch${_omb}.elf" ]; then
+    if "$ENV_EXEC" "$ZLG_DIR/gs_verify_om_batch${_omb}.elf" --root "$ROOT" >/dev/null 2>&1; then
+      echo "GS_OM_BATCH${_omb}=PASS"
+    else
+      echo "GS_OM_BATCH${_omb}=FAIL"
+    fi
+  fi
+done
 
 # 4. Zero-libc native-* contract gates (SHA256SUMS + direct ELF64 exec, 0 runtime interpreters)
 NC_FAIL=0
