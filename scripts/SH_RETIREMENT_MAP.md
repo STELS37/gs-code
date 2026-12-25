@@ -27,20 +27,20 @@ Directive: do **not** patch `.sh` wrappers — delete obsolete `.sh` and replace
 | `scripts/gs-selfhost-bootstrap.sh` | 5 | `test/native-zero-dependency-audit.test.mjs` (`c_ca188e3d2c37aa33`), `selfhost-pure-gs/bin/gs.elf` (`gs_cli.c:372`), `scripts/gs`, `scripts/gs-doctor.sh` |
 | `scripts/build-pure-gs.sh` | 20 | `scripts/zero-libc-generators/gs_verify_hooks_and_scripts.{c,elf}` & `build_and_test.sh` (`c_fa917fab16cf17e4`), `.githooks/pre-commit`, `.github/workflows/pure-gs-revolution.yml`, `scripts/gs-doctor.sh`, `scripts/verify-pure-gs-revolution.sh` |
 
-## Remaining Zero-Code-Caller Scripts (`5` — Untracked Active Sibling Work)
+## Remaining Zero-Code-Caller Scripts (`4` — Active Sibling Work)
 
-`gs-build-cli.sh` (272 LOC) is called by `gs-cli-sweep-check.sh` (191 LOC). All 4 remaining scripts without code callers are untracked in-flight sibling scripts:
+`gs-build-cli.sh` (272 LOC) is called by `gs-cli-sweep-check.sh` (191 LOC). All 4 remaining scripts without git-tracked code callers are active sibling scripts:
 
 | Script | LOC | State | Why Retained |
 |---|---:|---|---|
-| `scripts/gs-cli-sweep-check.sh` | 191 | untracked | Active Pillar 2 bulk parity driver (`f81e8930`) |
-| `scripts/gs-legacy-decouple-audit.sh` | 157 | untracked | In-flight sibling audit script |
-| `scripts/test-gs-patch-replay-rollback.sh` | 89 | untracked | In-flight sibling E2E test |
-| `scripts/test-gs-patch-law-rollback.sh` | 52 | untracked | Active Pillar 5 `--law` rollback E2E test (`2cfe41a5`) |
+| `scripts/gs-cli-sweep-check.sh` | 191 | active | Active Pillar 2 bulk parity driver (`f81e8930`) |
+| `scripts/gs-build-cli.sh` | 272 | active | Called by `gs-cli-sweep-check.sh` |
+| `scripts/test-gs-patch-replay-rollback.sh` | 89 | active | Active E2E replay rollback test |
+| `scripts/test-gs-patch-law-rollback.sh` | 52 | active | Active Pillar 5 `--law` rollback E2E test (`2cfe41a5`) |
 
 ## Pure-GS Zero-Libc Gates (`selfhost-pure-gs/gates/sh-retired/`)
 
-- `sh_retirement_gate.elf` (`3,363 B`, `sha256=3489c3fa20b0587f8a65b1c40d9aa1d0c27025f3a2aef1956271364fa3270ae5`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, `env -i PATH=""`): ratchets `(total_sh <= 66, zero_caller <= 5, thin_shims <= 3, retirable_now == 0)`.
+- `sh_retirement_gate.elf`: ratchets `(total_sh <= 65, zero_caller <= 4, thin_shims <= 3, retirable_now == 0)` (`DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`).
 - `symbol_edit_rebuild_gate.elf` (`3,859 B`, `sha256=2a78d91d9affa61bacefea28d51ef8444be2e8b3f0ede423f47054c25272217b`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, `env -i PATH=""`): enforces `query -> patch -> rebuild -> hash/run parity` contract replacing `scripts/test-symbol-edit-rebuild.sh`.
 - `check_std_semantic_index_gate.elf` (`3,875 B`, `sha256=3d0d97bbd5641df9b85a799b718ab446aca82bdf80fc7c55402cb472a6c44d90`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, `env -i PATH=""`): absorbs `scripts/check-std-semantic-index.sh` (`46 LOC`; live callers `.github/workflows/ci.yml`, `scripts/gs-verify-all.sh`).
 - `verify_zero_deps_gate.elf` (`3,363 B`, `sha256=070f6ad4a5a9db597d9d008d1ef4f78e5451955a9ea78d72df67b7e8870bd5cb`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, `env -i PATH=""`): absorbs `scripts/verify-zero-deps.sh` (`42 LOC`; live callers `scripts/gs`, `scripts/gs-doctor.sh`, `selfhost-pure-gs/bin/gs.elf`).
