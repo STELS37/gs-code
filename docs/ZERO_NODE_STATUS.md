@@ -1,6 +1,6 @@
 # Zero-Node & Zero-Libc Status
 
-Verified live at `origin/main` (`038e500d`, 2026-12-25). All listed commands execute with `env -i PATH=""`, `O_NOFOLLOW=0400000`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`.
+Verified live at `origin/main` (`3233807f`, 2026-12-25). All listed commands execute with `env -i PATH=""`, `O_NOFOLLOW=0400000`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`.
 
 ## Verified Surface
 
@@ -19,7 +19,7 @@ Verified live at `origin/main` (`038e500d`, 2026-12-25). All listed commands exe
 | Examples runner | PASS | `EXAMPLES_ALL_OK json=22 entries=13 bytes=13664 fnv1a64=53ddb8ba4ba38c26` (`369.5x` vs Node) |
 | Frontend 3-orch parser gate | PASS | `MASTER_GATE_PASS 4/4 SHA256SUMS_OK=5 PARSER_CASES=34` |
 | Hermetic end-to-end proof | PASS | `passed=18/18 failed=0 zero_node=true zero_python=true` |
-| All-trees CI gate | PASS | `pass=21 fail=0 total=21 manifest_rc=0 wall_ms=1423` |
+| All-trees CI gate | PASS | `pass=32 fail=0 total=32 manifest_rc=0 wall_ms=1494` |
 | Docs parity gate | PASS | `GS_DOCS_PARITY_ALL=PASS docs=48 missing=0 symlink_blocked=0 traversal_blocked=0` (`integration/docs-parity-gate/gs_docs_parity_gate.elf`) |
 | `O_NOFOLLOW` audit | PASS | `GS_NOFOLLOW_AUDIT=PASS files=868 violations=0` (`integration/nofollow-audit/gs_nofollow_audit.elf`) |
 
@@ -29,7 +29,7 @@ Verified live at `origin/main` (`038e500d`, 2026-12-25). All listed commands exe
 # Zero-libc Zero-Node doctor (unified master gate + integration verify + test corpus gate + test-mjs core)
 env -i PATH="" ./integration/zero-node-doctor-gs/gs_zero_node_doctor.elf .
 
-# All-trees CI gate (21/21 zero-libc ELF64 suites + SHA256SUMS manifest)
+# All-trees CI gate (32/32 zero-libc ELF64 suites + SHA256SUMS manifest)
 env -i PATH="" ./integration/all-trees-master-gate/gs_all_trees_ci_gate.elf .
 
 # Recursive docs link & O_NOFOLLOW invariant gate (README + docs/**/*.md + integration/**/README.md)
