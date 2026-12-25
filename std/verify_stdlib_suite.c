@@ -1795,6 +1795,204 @@ static int b32_decode_strict(const char *s, uint8_t *out, size_t out_cap, size_t
   return 1;
 }
 
+/* ==== 26. std/tar (POSIX ustar 512-byte header parser/validator) ==== */
+static uint32_t tar_header_checksum(const uint8_t hdr[512]) {
+  uint32_t sum = 0;
+  for (int i = 0; i < 512; i++) {
+    sum += (i >= 148 && i < 156) ? (uint32_t)' ' : (uint32_t)hdr[i];
+  }
+  return sum;
+}
+static int tar_parse_octal(const uint8_t *p, int n, uint64_t *out) {
+  int i = 0;
+  while (i < n && (p[i] == ' ' || p[i] == '\0')) i++;
+  uint64_t v = 0;
+  int saw = 0;
+  while (i < n && p[i] >= '0' && p[i] <= '7') {
+    v = (v << 3) | (uint64_t)(p[i] - '0');
+    saw = 1; i++;
+  }
+  while (i < n && (p[i] == ' ' || p[i] == '\0')) i++;
+  if (!saw || i != n) return 0;
+  *out = v;
+  return 1;
+}
+static int tar_has_traversal(const char *p, size_t maxn) {
+  size_t len = 0;
+  while (len < maxn && p[len] != '\0') len++;
+  size_t i = 0;
+  while (i < len) {
+    while (i < len && p[i] == '/') i++;
+    size_t s = i;
+    while (i < len && p[i] != '/') i++;
+    if (i - s == 2 && p[s] == '.' && p[s + 1] == '.') return 1;
+  }
+  return 0;
+}
+static int tar_validate_ustar(const uint8_t hdr[512], uint64_t *out_size) {
+  if (gs_memcmp(hdr + 257, "ustar", 5) != 0) return 1; /* bad magic */
+  uint64_t stored = 0;
+  if (!tar_parse_octal(hdr + 148, 8, &stored)) return 2;
+  if (stored != (uint64_t)tar_header_checksum(hdr)) return 2; /* checksum mismatch */
+  const char *name = (const char *)hdr;
+  if (name[0] == '/') return 3; /* absolute path */
+  if (tar_has_traversal(name, 100)) return 4; /* traversal */
+  uint8_t tf = hdr[156];
+  if (tf == '1' || tf == '2') { /* hardlink / symlink */
+    const char *lnk = (const char *)(hdr + 157);
+    if (lnk[0] == '/' || tar_has_traversal(lnk, 100)) return 5; /* symlink escape */
+  }
+  uint64_t sz = 0;
+  if (!tar_parse_octal(hdr + 124, 12, &sz)) return 2;
+  if (out_size) *out_size = sz;
+  return 0;
+}
+
+/* ==== 27. std/hkdf (RFC 5869 HKDF-SHA256 Expand reusing std/hmac) ==== */
+static int hkdf_sha256_expand(const uint8_t prk[32], const uint8_t *info, size_t ilen,
+                              uint8_t *okm, size_t olen) {
+  if (olen > 255 * 32 || ilen > 128) return 0;
+  uint8_t t[32];
+  size_t tlen = 0, pos = 0;
+  uint8_t counter = 1;
+  while (pos < olen) {
+    uint8_t msg[200];
+    size_t m = 0;
+    if (tlen > 0) { gs_memcpy(msg, t, tlen); m += tlen; }
+    if (ilen > 0) { gs_memcpy(msg + m, info, ilen); m += ilen; }
+    msg[m++] = counter++;
+    hmac_sha256(prk, 32, msg, m, t);
+    tlen = 32;
+    size_t take = (olen - pos < 32) ? (olen - pos) : 32;
+    gs_memcpy(okm + pos, t, take);
+    pos += take;
+  }
+  return 1;
+}
+
+/* ==== 28. std/uri (RFC 3986 strict URI parser, backslash/NUL/userinfo guards) ==== */
+static int uri_parse_strict(const char *s, size_t len, int *out_port) {
+  if (len == 0 || len > 2048) return 4;
+  for (size_t i = 0; i < len; i++) {
+    unsigned char c = (unsigned char)s[i];
+    if (c == 0 || c < 32 || c == 127 || c == ' ') return 1; /* ctrl / NUL / space */
+    if (c == '\\') return 2; /* backslash confusion */
+  }
+  size_t i = 0;
+  if (!url_is_alpha((unsigned char)s[i])) return 4;
+  while (i < len && url_is_scheme_char((unsigned char)s[i])) i++;
+  if (i + 3 > len || s[i] != ':' || s[i + 1] != '/' || s[i + 2] != '/') return 4;
+  i += 3;
+  size_t astart = i, aend = i;
+  while (aend < len && s[aend] != '/' && s[aend] != '?' && s[aend] != '#') aend++;
+  if (aend == astart) return 4;
+  for (size_t j = astart; j < aend; j++) {
+    if (s[j] == '@') return 3; /* userinfo confusion rejected */
+  }
+  size_t colon = aend;
+  for (size_t j = astart; j < aend; j++) {
+    if (s[j] == ':') { colon = j; break; }
+    if (!url_is_reg_name((unsigned char)s[j])) return 4;
+  }
+  if (colon == astart) return 4;
+  int port = 0;
+  if (colon < aend) {
+    if (colon + 1 >= aend) return 4;
+    for (size_t j = colon + 1; j < aend; j++) {
+      if (!url_is_digit((unsigned char)s[j])) return 4;
+      port = port * 10 + (s[j] - '0');
+      if (port > 65535) return 4;
+    }
+    if (port < 1) return 4;
+  }
+  if (out_port) *out_port = port;
+  return 0;
+}
+
+/* ==== 29. std/cbor (RFC 8949 deterministic CBOR core encoder/decoder) ==== */
+static size_t cbor_encode_head(uint8_t major, uint64_t val, uint8_t out[9]) {
+  uint8_t m = (uint8_t)((major & 7) << 5);
+  if (val < 24ULL) {
+    out[0] = (uint8_t)(m | (uint8_t)val);
+    return 1;
+  } else if (val <= 0xFFULL) {
+    out[0] = (uint8_t)(m | 24); out[1] = (uint8_t)val;
+    return 2;
+  } else if (val <= 0xFFFFULL) {
+    out[0] = (uint8_t)(m | 25);
+    out[1] = (uint8_t)(val >> 8); out[2] = (uint8_t)val;
+    return 3;
+  } else if (val <= 0xFFFFFFFFULL) {
+    out[0] = (uint8_t)(m | 26);
+    out[1] = (uint8_t)(val >> 24); out[2] = (uint8_t)(val >> 16);
+    out[3] = (uint8_t)(val >> 8); out[4] = (uint8_t)val;
+    return 5;
+  } else {
+    out[0] = (uint8_t)(m | 27);
+    for (int i = 0; i < 8; i++) out[1 + i] = (uint8_t)(val >> (56 - i * 8));
+    return 9;
+  }
+}
+static int cbor_decode_head_strict(const uint8_t *buf, size_t len, size_t *pos, uint8_t *out_maj, uint64_t *out_val) {
+  size_t i = *pos;
+  if (i >= len) return 1;
+  uint8_t b = buf[i++];
+  uint8_t maj = (uint8_t)((b >> 5) & 7);
+  uint8_t ai = (uint8_t)(b & 31);
+  uint64_t val = 0;
+  if (ai < 24) { val = ai; }
+  else if (ai == 24) { if (i + 1 > len) return 1; val = buf[i++]; if (val < 24) return 2; }
+  else if (ai == 25) { if (i + 2 > len) return 1; val = ((uint64_t)buf[i] << 8) | buf[i+1]; i += 2; if (val <= 0xFFULL) return 2; }
+  else if (ai == 26) { if (i + 4 > len) return 1; val = ((uint64_t)buf[i]<<24)|((uint64_t)buf[i+1]<<16)|((uint64_t)buf[i+2]<<8)|buf[i+3]; i += 4; if (val <= 0xFFFFULL) return 2; }
+  else if (ai == 27) { if (i + 8 > len) return 1; for (int k=0;k<8;k++) val = (val<<8)|buf[i+k]; i += 8; if (val <= 0xFFFFFFFFULL) return 2; }
+  else if (ai == 31) { return 4; } /* indefinite length forbidden */
+  else { return 2; }
+  *pos = i;
+  if (out_maj) *out_maj = maj;
+  if (out_val) *out_val = val;
+  return 0;
+}
+static int cbor_validate_item(const uint8_t *buf, size_t len, size_t *pos, int depth) {
+  if (depth > 32) return 2;
+  uint8_t maj = 0; uint64_t val = 0;
+  size_t p0 = *pos;
+  if (p0 >= len) return 1;
+  uint8_t b0 = buf[p0];
+  if (b0 == 0xF4 || b0 == 0xF5 || b0 == 0xF6) { (*pos)++; return 0; } /* false/true/null */
+  int rc = cbor_decode_head_strict(buf, len, pos, &maj, &val);
+  if (rc != 0) return rc;
+  if (maj == 0 || maj == 1) return 0;
+  if (maj == 2 || maj == 3) {
+    if (val > len - *pos) return 1;
+    *pos += (size_t)val;
+    return 0;
+  }
+  if (maj == 4) {
+    for (uint64_t k = 0; k < val; k++) {
+      rc = cbor_validate_item(buf, len, pos, depth + 1);
+      if (rc != 0) return rc;
+    }
+    return 0;
+  }
+  if (maj == 5) {
+    for (uint64_t k = 0; k < val; k++) {
+      rc = cbor_validate_item(buf, len, pos, depth + 1);
+      if (rc != 0) return rc;
+      rc = cbor_validate_item(buf, len, pos, depth + 1);
+      if (rc != 0) return rc;
+    }
+    return 0;
+  }
+  return 2;
+}
+static int cbor_validate_exact(const uint8_t *buf, size_t len) {
+  size_t pos = 0;
+  int rc = cbor_validate_item(buf, len, &pos, 0);
+  if (rc != 0) return rc;
+  if (pos != len) return 3; /* trailing garbage */
+  return 0;
+}
+
 static void run_selftest(void) {
   /* 1. std/fmt checks */
   check(std_fmt_hex_nibble(0) == '0', "fmt_hex_nibble_0");
@@ -2176,6 +2374,98 @@ static void run_selftest(void) {
   check(b32_decode_strict("MY0189==", b32_dec, sizeof(b32_dec), &b32_dn) == 0, "base32_reject_bad_alphabet");
   check(b32_decode_strict("M=======", b32_dec, sizeof(b32_dec), &b32_dn) == 0, "base32_reject_bad_pad7");
   check(b32_decode_strict("MY=A====", b32_dec, sizeof(b32_dec), &b32_dn) == 0, "base32_reject_data_after_pad");
+
+  /* 26. std/tar (POSIX ustar 512-byte header parser/validator) */
+  uint8_t tar_hdr[512]; uint64_t tar_sz = 0;
+  gs_memset(tar_hdr, 0, 512);
+  gs_memcpy(tar_hdr, "dir/file.gs", 11);
+  gs_memcpy(tar_hdr + 124, "00000000123", 11); /* octal 83 */
+  tar_hdr[156] = '0';
+  gs_memcpy(tar_hdr + 257, "ustar", 5);
+  uint32_t tcs = tar_header_checksum(tar_hdr);
+  /* write 6-digit octal checksum + NUL + space */
+  for (int k = 5; k >= 0; k--) { tar_hdr[148 + k] = (uint8_t)('0' + (tcs & 7)); tcs >>= 3; }
+  tar_hdr[154] = 0; tar_hdr[155] = ' ';
+  check(tar_validate_ustar(tar_hdr, &tar_sz) == 0 && tar_sz == 83ULL, "tar_valid_ustar");
+  tar_hdr[148] ^= 1;
+  check(tar_validate_ustar(tar_hdr, &tar_sz) == 2, "tar_reject_bad_checksum");
+  /* abs path */
+  gs_memset(tar_hdr, 0, 512);
+  gs_memcpy(tar_hdr, "/etc/shadow", 11);
+  gs_memcpy(tar_hdr + 124, "00000000000", 11);
+  tar_hdr[156] = '0'; gs_memcpy(tar_hdr + 257, "ustar", 5);
+  tcs = tar_header_checksum(tar_hdr);
+  for (int k = 5; k >= 0; k--) { tar_hdr[148 + k] = (uint8_t)('0' + (tcs & 7)); tcs >>= 3; }
+  tar_hdr[154] = 0; tar_hdr[155] = ' ';
+  check(tar_validate_ustar(tar_hdr, &tar_sz) == 3, "tar_reject_abs_path");
+  /* traversal .. */
+  gs_memset(tar_hdr, 0, 512);
+  gs_memcpy(tar_hdr, "a/../../b", 9);
+  gs_memcpy(tar_hdr + 124, "00000000000", 11);
+  tar_hdr[156] = '0'; gs_memcpy(tar_hdr + 257, "ustar", 5);
+  tcs = tar_header_checksum(tar_hdr);
+  for (int k = 5; k >= 0; k--) { tar_hdr[148 + k] = (uint8_t)('0' + (tcs & 7)); tcs >>= 3; }
+  tar_hdr[154] = 0; tar_hdr[155] = ' ';
+  check(tar_validate_ustar(tar_hdr, &tar_sz) == 4, "tar_reject_traversal");
+  /* symlink escape */
+  gs_memset(tar_hdr, 0, 512);
+  gs_memcpy(tar_hdr, "link", 4);
+  gs_memcpy(tar_hdr + 157, "../outside", 10);
+  gs_memcpy(tar_hdr + 124, "00000000000", 11);
+  tar_hdr[156] = '2'; gs_memcpy(tar_hdr + 257, "ustar", 5);
+  tcs = tar_header_checksum(tar_hdr);
+  for (int k = 5; k >= 0; k--) { tar_hdr[148 + k] = (uint8_t)('0' + (tcs & 7)); tcs >>= 3; }
+  tar_hdr[154] = 0; tar_hdr[155] = ' ';
+  check(tar_validate_ustar(tar_hdr, &tar_sz) == 5, "tar_reject_symlink_escape");
+
+  /* 27. std/hkdf (RFC 5869 Test Case 1 HKDF-SHA256 KAT) */
+  uint8_t hk_ikm[22], hk_salt[13], hk_info[10], hk_prk[32], hk_exp_prk[32], hk_okm[42], hk_exp_okm[42];
+  gs_memset(hk_ikm, 0x0b, 22);
+  for (int k = 0; k < 13; k++) hk_salt[k] = (uint8_t)k;
+  for (int k = 0; k < 10; k++) hk_info[k] = (uint8_t)(0xf0 + k);
+  hkdf_extract(hk_salt, 13, hk_ikm, 22, hk_prk);
+  hex_decode32("077709362c2e32df0ddc3f0dc47bba6390b6c73bb50f9c3122ec844ad7c2b3e5", hk_exp_prk);
+  check(gs_memcmp(hk_prk, hk_exp_prk, 32) == 0, "hkdf_rfc5869_tc1_prk");
+  check(hkdf_sha256_expand(hk_prk, hk_info, 10, hk_okm, 42) == 1, "hkdf_expand_ok");
+  hex_decode32("3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf", hk_exp_okm);
+  for (int k = 0; k < 10; k++) {
+    static const char tail_hex[] = "34007208d5b887185865";
+    hk_exp_okm[32 + k] = (uint8_t)((hex_val(tail_hex[k*2]) << 4) | hex_val(tail_hex[k*2+1]));
+  }
+  check(gs_memcmp(hk_okm, hk_exp_okm, 42) == 0, "hkdf_rfc5869_tc1_okm");
+
+  /* 28. std/uri (RFC 3986 strict URI parser) */
+  int u_port = 0;
+  check(uri_parse_strict("https://example.com:8443/v1?x=1#f", 32, &u_port) == 0 && u_port == 8443, "uri_valid_full");
+  check(uri_parse_strict("http://a.test/path", 18, &u_port) == 0 && u_port == 0, "uri_valid_default_port");
+  check(uri_parse_strict("https://evil.com\\path", 21, NULL) == 2, "uri_reject_backslash");
+  check(uri_parse_strict("https://user@evil.com/", 22, NULL) == 3, "uri_reject_userinfo");
+  const char uri_nul[] = {'h','t','t','p',':','/','/','a','\0','b'};
+  check(uri_parse_strict(uri_nul, 10, NULL) == 1, "uri_reject_nul");
+  check(uri_parse_strict("https://a.com:99999/", 20, NULL) == 4, "uri_reject_port_oob");
+
+  /* 29. std/cbor (RFC 8949 deterministic CBOR core) */
+  uint8_t cb[16];
+  size_t cbn = cbor_encode_head(0, 100ULL, cb);
+  check(cbn == 2 && cb[0] == 0x18 && cb[1] == 100 && cbor_validate_exact(cb, cbn) == 0, "cbor_enc_uint_100");
+  cbn = cbor_encode_head(0, 1000ULL, cb);
+  check(cbn == 3 && cb[0] == 0x19 && cbor_validate_exact(cb, cbn) == 0, "cbor_enc_uint_1000");
+  const uint8_t cb_bool[] = {0xF5};
+  check(cbor_validate_exact(cb_bool, 1) == 0, "cbor_valid_true");
+  const uint8_t cb_null[] = {0xF6};
+  check(cbor_validate_exact(cb_null, 1) == 0, "cbor_valid_null");
+  const uint8_t cb_map[] = {0xA1, 0x61, 'a', 0x01}; /* {"a": 1} */
+  check(cbor_validate_exact(cb_map, 4) == 0, "cbor_valid_map");
+  const uint8_t cb_arr[] = {0x82, 0x01, 0x20}; /* [1, -1] */
+  check(cbor_validate_exact(cb_arr, 3) == 0, "cbor_valid_array_nint");
+  const uint8_t cb_noncanon[] = {0x18, 0x05}; /* 5 encoded as uint8 */
+  check(cbor_validate_exact(cb_noncanon, 2) == 2, "cbor_reject_noncanonical");
+  const uint8_t cb_trail[] = {0x01, 0x02};
+  check(cbor_validate_exact(cb_trail, 2) == 3, "cbor_reject_trailing");
+  const uint8_t cb_indef[] = {0x9F, 0xFF};
+  check(cbor_validate_exact(cb_indef, 2) == 4, "cbor_reject_indefinite");
+  const uint8_t cb_trunc[] = {0x63, 'a', 'b'};
+  check(cbor_validate_exact(cb_trunc, 3) == 1, "cbor_reject_truncated");
 
   /* Verify O_NOFOLLOW constant */
   check(GS_O_NOFOLLOW == 0400000, "o_nofollow_flag");

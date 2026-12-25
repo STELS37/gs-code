@@ -73,3 +73,7 @@ std/toml_lite	std/toml_lite.gs	data	1	std/math	Strict TOML subset parser contrac
 std/xml_tok	std/xml_tok.gs	data	1	std/math	Linear-time streaming XML tokenizer contracts (rejects unclosed tags, NUL, entity bombs)
 std/hmac	std/hmac.gs	crypto	1	std/sha256	RFC 2104 HMAC-SHA256 contract facade (block=64, digest=32, ipad=0x36, opad=0x5c)
 std/base32	std/base32.gs	encoding	1	std/binary	RFC 4648 Base32 encode/decode contracts with strict padding & alphabet validation
+std/tar	std/tar.gs	storage	1	std/path	POSIX ustar 512-byte header parser/validator (checksum, traversal/abs/symlink-escape reject)
+std/hkdf	std/hkdf.gs	crypto	1	std/hmac	RFC 5869 HKDF-SHA256 Extract+Expand contract facade reusing std/hmac
+std/uri	std/uri.gs	net	1	std/math	RFC 3986 strict URI parser contracts (scheme/authority/host/port/path/query/fragment)
+std/cbor	std/cbor.gs	encoding	1	std/bits	RFC 8949 deterministic CBOR core contracts (uint/nint/bstr/tstr/array/map/bool/null)
