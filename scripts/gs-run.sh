@@ -81,7 +81,7 @@ check_zero_libc_elf64() {
 detect_scalars() {
   sig=''
   while IFS= read -r _sl; do [ -n "$_sl" ] && sig="$_sl"; done <<EOF_SIG
-$(paste -sd ' ' "$1" | grep -oE '(^|[;[:space:]])fn[[:space:]]+[A-Za-z0-9_]+[[:space:]]*\([^)]*\)[[:space:]]*->' || true)
+$({ while IFS= read -r _ln || [ -n "$_ln" ]; do printf '%s ' "$_ln"; done < "$1"; } | grep -oE '(^|[;[:space:]])fn[[:space:]]+[A-Za-z0-9_]+[[:space:]]*\([^)]*\)[[:space:]]*->' || true)
 EOF_SIG
   params="${sig#*(}"
   params="${params%%)*}"

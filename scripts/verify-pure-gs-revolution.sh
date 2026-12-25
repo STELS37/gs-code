@@ -116,7 +116,7 @@ ABI_DETECT_ELF="$PURE_DIR/bin/gs_abi_detect_w2.elf"
 detect_scalars() {
   sig=''
   while IFS= read -r _sl; do [ -n "$_sl" ] && sig="$_sl"; done <<EOF_SIG
-$(paste -sd ' ' "$1" | grep -oE '(^|[;[:space:]])fn[[:space:]]+[A-Za-z0-9_]+[[:space:]]*\([^)]*\)[[:space:]]*->' || true)
+$( (while IFS= read -r _ln || [ -n "$_ln" ]; do printf '%s ' "$_ln"; done < "$1") | grep -oE '(^|[;[:space:]])fn[[:space:]]+[A-Za-z0-9_]+[[:space:]]*\([^)]*\)[[:space:]]*->' || true)
 EOF_SIG
   has_sig=0; [ -n "$sig" ] && has_sig=1
   params="${sig#*(}"
