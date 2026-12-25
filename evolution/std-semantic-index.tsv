@@ -957,6 +957,12 @@ a21b49fc75ae910b	std/os-fs	std_osfs_mode_is_reg	int	-	os-fs.gs
 03c980020ddaad22	std/os-fs	std_osfs_flock_op_valid	int	-	os-fs.gs
 f9bf20ead0a1db42	std/os-fs	std_osfs_dirent_valid	int	-	os-fs.gs
 d28d214cde2bc054	std/os-fs	std_osfs_release_entry_ok	int	-	os-fs.gs
+d42d57cef92200fe	std/os-fs	std_o_creat	int	chacha20.gs:std_chacha20_block_len	os-fs.gs
+19e49b949b6f1ed2	std/os-fs	std_o_trunc	int	-	os-fs.gs
+3bff1ff7aaa63194	std/os-fs	std_o_append	int	base64-url.gs:std_b64_max_in_bytes	os-fs.gs
+d8c116c6caf2206c	std/os-fs	std_o_nofollow	int	bindgen_unix_sock.gs:busock_o_nofollow	os-fs.gs
+652e7d1b2204c504	std/os-fs	std_fs_ro_openat_mask	int	-	os-fs.gs
+d04f668041d92342	std/os-fs	std_osfs_fs_ro_openat_allowed	int	-	os-fs.gs
 d3df86120e044b0c	std/ospf_hdr	ospf_hdr_len	int	keccak.gs:std_keccak_rounds	ospf_hdr.gs
 205516158a1e9b24	std/ospf_hdr	ospf_ok	int	ah_hdr.gs:ah_ok	ospf_hdr.gs
 5e95b29547d9b9a3	std/ospf_hdr	ospf_err_ver	int	ah_hdr.gs:ah_err_rsv	ospf_hdr.gs
@@ -1058,6 +1064,10 @@ d712ceaa8cc7c929	std/proc	std_proc_valid_fd	int	-	proc.gs
 86d49ddb62ea098a	std/proc	std_proc_pipe2_flags_valid	int	-	proc.gs
 90bb5a94696be0f4	std/proc	std_proc_argv_env_valid	int	-	proc.gs
 44c56849f06e2cbb	std/proc	std_proc_is_kill_allowed	int	-	proc.gs
+e90daca77d9dde84	std/proc	std_ef_proc	int	bindgen_wasm.gs:bwasm_hdr_offset	proc.gs
+bee35be5d34fc577	std/proc	std_pipe2_flag_mask	int	-	proc.gs
+9499bc1bb1763d61	std/proc	std_proc_is_ef_proc_syscall	int	-	proc.gs
+7613d0f9c36e8eb0	std/proc	std_proc_ef_proc_allows	int	-	proc.gs
 dc38b8e50f769a5e	std/protobuf_varint_hdr	pb_max_field	int	-	protobuf_varint_hdr.gs
 205516158a1e9b24	std/protobuf_varint_hdr	pb_ok	int	ah_hdr.gs:ah_ok	protobuf_varint_hdr.gs
 5e95b29547d9b9a3	std/protobuf_varint_hdr	pb_err_wire	int	ah_hdr.gs:ah_err_rsv	protobuf_varint_hdr.gs
@@ -1310,7 +1320,7 @@ d42d57cef92200fe	std/smb2_hdr	smb2_hdr_len	int	chacha20.gs:std_chacha20_block_le
 d11adbb8df05dcbb	std/smb2_hdr	smb2_err_cmd	int	ah_hdr.gs:ah_err_len	smb2_hdr.gs
 dea127559c0e638e	std/smb2_hdr	smb2_err_len	int	amqp_frame_hdr.gs:amqp_err_hb	smb2_hdr.gs
 8c523a16fbe171df	std/smb2_hdr	smb2_validate	int	-	smb2_hdr.gs
-19e49b949b6f1ed2	std/smtp_line_parse	smtp_max_line	int	-	smtp_line_parse.gs
+19e49b949b6f1ed2	std/smtp_line_parse	smtp_max_line	int	os-fs.gs:std_o_trunc	smtp_line_parse.gs
 205516158a1e9b24	std/smtp_line_parse	smtp_ok	int	ah_hdr.gs:ah_ok	smtp_line_parse.gs
 5e95b29547d9b9a3	std/smtp_line_parse	smtp_err_len	int	ah_hdr.gs:ah_err_rsv	smtp_line_parse.gs
 5905e97151b4992d	std/smtp_line_parse	smtp_err_code	int	ah_hdr.gs:ah_err_spi	smtp_line_parse.gs
@@ -1432,7 +1442,7 @@ d11adbb8df05dcbb	std/stun_hdr	stun_err_len	int	ah_hdr.gs:ah_err_len	stun_hdr.gs
 27ca4516b07e9174	std/syslog_pri	slg_facility	int	-	syslog_pri.gs
 7b2364a756a7f9a9	std/syslog_pri	slg_severity	int	-	syslog_pri.gs
 659914d34a7ad170	std/syslog_pri	slg_encode_pri	int	-	syslog_pri.gs
-19e49b949b6f1ed2	std/tar	std_tar_block_size	int	smtp_line_parse.gs:smtp_max_line	tar.gs
+19e49b949b6f1ed2	std/tar	std_tar_block_size	int	os-fs.gs:std_o_trunc	tar.gs
 d7f822e701ea167b	std/tar	std_tar_is_safe_typeflag	int	-	tar.gs
 205516158a1e9b24	std/tar	std_tar_err_ok	int	ah_hdr.gs:ah_ok	tar.gs
 835258416bfeeb49	std/tar	std_tar_err_magic	int	adler32.gs:std_adler32_init	tar.gs
@@ -1440,7 +1450,7 @@ d7f822e701ea167b	std/tar	std_tar_is_safe_typeflag	int	-	tar.gs
 ee649ea2ceb1883a	std/tar	std_tar_err_abs_path	int	base64-url.gs:std_b64_mode_url_dec	tar.gs
 55803267140d1ad4	std/tar	std_tar_err_traversal	int	bindgen_c_ffi.gs:bcffi_word_align	tar.gs
 0fb7ad366dca2cf6	std/tar	std_tar_err_symlink_escape	int	dns.gs:std_dns_status_truncated	tar.gs
-19e49b949b6f1ed2	std/tar_ustar_hdr	tar_block_size	int	smtp_line_parse.gs:smtp_max_line	tar_ustar_hdr.gs
+19e49b949b6f1ed2	std/tar_ustar_hdr	tar_block_size	int	os-fs.gs:std_o_trunc	tar_ustar_hdr.gs
 205516158a1e9b24	std/tar_ustar_hdr	tar_ok	int	ah_hdr.gs:ah_ok	tar_ustar_hdr.gs
 5e95b29547d9b9a3	std/tar_ustar_hdr	tar_err_len	int	ah_hdr.gs:ah_err_rsv	tar_ustar_hdr.gs
 5905e97151b4992d	std/tar_ustar_hdr	tar_err_magic	int	ah_hdr.gs:ah_err_spi	tar_ustar_hdr.gs
@@ -1454,6 +1464,12 @@ c832baa1bae5cbfe	std/tar_ustar_hdr	tar_ustar_validate	int	-	tar_ustar_hdr.gs
 d11adbb8df05dcbb	std/tcp_hdr	tcp_err_flags	int	ah_hdr.gs:ah_err_len	tcp_hdr.gs
 dea127559c0e638e	std/tcp_hdr	tcp_err_trunc	int	amqp_frame_hdr.gs:amqp_err_hb	tcp_hdr.gs
 8c77d8de97c9a45b	std/tcp_hdr	tcp_validate_hdr	int	-	tcp_hdr.gs
+9b6d4defad30c1a9	std/tcp_hdr	tcp_af_inet	int	base64-url.gs:std_b64_mode_std_dec	tcp_hdr.gs
+bd05bf7d27281219	std/tcp_hdr	tcp_af_inet6	int	gzip_hdr_parse.gs:gzip_hdr_min_len	tcp_hdr.gs
+835258416bfeeb49	std/tcp_hdr	tcp_sock_stream	int	adler32.gs:std_adler32_init	tcp_hdr.gs
+9b6d4defad30c1a9	std/tcp_hdr	tcp_sock_dgram	int	base64-url.gs:std_b64_mode_std_dec	tcp_hdr.gs
+ee649ea2ceb1883a	std/tcp_hdr	tcp_sock_raw	int	base64-url.gs:std_b64_mode_url_dec	tcp_hdr.gs
+03bcbd7ab3507f29	std/tcp_hdr	tcp_socket_bpf_allowed	int	-	tcp_hdr.gs
 376474fa1edc56c8	std/time	std_time_days_in_month	int	-	time.gs
 e648982e0b477f13	std/time	std_time_is_valid_date	int	-	time.gs
 ec63feff78a31027	std/time	std_time_is_valid_hms	int	-	time.gs
