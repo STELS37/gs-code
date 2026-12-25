@@ -112,9 +112,8 @@ fn ib_scan_lo(s:ints,src:ints,ti:int,st:int,tk:int,tp:int,tl:int,fc:int,fb:int,a
   ib_fail(s));
 
 fn ib_b7(v:int) -> int = v>=0&&v<128 ? v : 0;
-fn ib_mod_4k(v:int) -> int = v & 4095;
 fn ib_fn_slot(src:ints,p:int,l:int) -> int =
-  ib_mod_4k(ib_b7(ib_c(src,p))*31+ib_b7(ib_c(src,p+l-1))*17+ib_b7(ib_c(src,p+(l>=3?2:0)))*13+ib_b7(l)*7);
+  (ib_b7(ib_c(src,p))*31+ib_b7(ib_c(src,p+l-1))*17+ib_b7(ib_c(src,p+(l>=3?2:0)))*13+ib_b7(l)*7) & 4095;
 fn ib_fn_reg(s:ints,src:ints,fc:int,fb:int,tp:int,tl:int) -> ints =
   let sl=ib_fn_slot(src,tp,tl),s1=ints_set(ib_s2(s,fb,tp,tl),fb+7,fc+2) in
   ib_st(sl>=0&&sl<4096 ? ints_set(s1,344000+sl,fc+1) : s1,2);

@@ -115,11 +115,10 @@ fn el_region_one_b(s:ints,i:int,hdr:int) -> ints =
 fn el_region_one(s:ints,i:int,hdr:int) -> ints =
  el_region_one_b(el_u32(el_b4(el_rel(el_b5(el_u32(el_b4(s,72,139,132,36),i*8),72,57,200,15,135),1),72,137,132,36),hdr+i*16),i,hdr);
 
-fn el_bit(m:int,i:int) -> int = (m >> i) & 1;
 fn el_scalar_one(s:ints,i:int,g:ints) -> ints =
  let reg=el_g(g,3),sca=el_g(g,4),bmask=el_g(g,5),hdr=(reg+sca)*8,
      s1=el_u32(el_b4(s,72,139,132,36),(reg+i)*8),
-     isb=el_bit(bmask,i),
+     isb=(bmask>>i)&1,
      s2=isb==1?el_rel(el_b4(el_b2(s1,72,131),248,1,15,135),1):s1 in
  el_u32(el_b4(s2,72,137,132,36),hdr+reg*16+i*8);
 
