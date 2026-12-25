@@ -307,7 +307,7 @@ NZ_OK=1
 PIDS=""
 for app_dir in "$APPS_DIR"/*; do
   [ -d "$app_dir" ] || continue
-  app_name=$(basename "$app_dir")
+  app_name=${app_dir##*/}
   if [ -n "$TARGET_APP" ] && [ "$app_name" != "$TARGET_APP" ]; then
     continue
   fi
@@ -324,7 +324,7 @@ for app_dir in "$APPS_DIR"/*; do
     src_h=$(sha256_file "$snap_gs")
     abi_cache="$CACHE_DIR/sh_abi_$src_h.txt"
     if [ "$USE_CAS" = "1" ] && [ -f "$abi_cache" ]; then
-      scalars=$(cat "$abi_cache")
+      IFS= read -r scalars < "$abi_cache"
     else
       scalars=$(detect_scalars "$snap_gs")
       if [ "$USE_CAS" = "1" ]; then
@@ -427,7 +427,7 @@ done
 MAX_APP_ELF=0
 for sf in "$TMP_DIR"/sz_*.txt; do
   [ -f "$sf" ] || continue
-  v=$(cat "$sf")
+  IFS= read -r v < "$sf"
   [ "$v" -gt "$MAX_APP_ELF" ] && MAX_APP_ELF="$v"
 done
 for r in "$TMP_DIR"/app_*.res; do
