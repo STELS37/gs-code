@@ -5,7 +5,8 @@ std/binary	std/binary.gs	encoding	1	std/math	Canonical binary object geometry fa
 std/utf8	std/utf8.gs	encoding	1	std/math	Strict UTF-8 scalar contract facade (backing: src/selfhost/utf8.gs)
 std/unicode	std/unicode.gs	encoding	1	std/utf8	Unicode scalar classification facade (backing: src/selfhost/unicode.gs)
 std/unicode-nfc	std/unicode-nfc.gs	encoding	1	std/unicode	Unicode NFC normalization
-std/json	std/json.gs	data	1	std/utf8	Canonical JSON arena/lexer contract facade (backing: src/selfhost/json.gs)
+std/json	std/json.gs	data	1	std/utf8	Strict RFC 8259 JSON lexer/validation contract facade (depth cap, escapes, surrogates; backing: src/selfhost/json.gs)
+std/url	std/url.gs	net	1	std/math	Strict RFC 3986 URL parsing, character classes, default port, and CRLF/userinfo safety primitives
 std/json-integer	std/json-integer.gs	data	1	std/json	Exact integer handling for JSON
 std/json-query	std/json-query.gs	data	1	std/json	JSON path query helpers
 std/path	std/path.gs	core	1	std/math	Path crossing contract facade (backing: src/selfhost/path.gs)

@@ -515,6 +515,277 @@ static int64_t std_tls13_hkdf_label_len(int64_t ll, int64_t cl) {
   return 2 + 1 + 6 + std_max(0, ll) + 1 + std_max(0, cl);
 }
 
+/* ==== 4. std/url (RFC 3986) ==== */
+static int url_is_alpha(int c) { return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z'); }
+static int url_is_digit(int c) { return c >= '0' && c <= '9'; }
+static int url_is_scheme_char(int c) { return url_is_alpha(c) || url_is_digit(c) || c == '+' || c == '-' || c == '.'; }
+static int url_is_ctrl(int c) { return c < 32 || c == 127; }
+static int url_is_unreserved(int c) { return url_is_alpha(c) || url_is_digit(c) || c == '-' || c == '.' || c == '_' || c == '~'; }
+static int url_is_sub_delim(int c) {
+  return c == '!' || c == '$' || c == '&' || c == '\'' || c == '(' || c == ')' ||
+         c == '*' || c == '+' || c == ',' || c == ';' || c == '=';
+}
+static int url_is_reg_name(int c) { return url_is_unreserved(c) || url_is_sub_delim(c) || c == '%'; }
+
+static int url_validate(const char *s, int allow_userinfo, int *out_port) {
+  size_t len = gs_strlen(s);
+  if (len == 0 || len > 2048) return 0;
+  for (size_t i = 0; i < len; i++) {
+    unsigned char c = (unsigned char)s[i];
+    if (url_is_ctrl(c) || c == ' ') return 0;
+  }
+  size_t i = 0;
+  if (!url_is_alpha((unsigned char)s[i])) return 0;
+  while (i < len && url_is_scheme_char((unsigned char)s[i])) i++;
+  if (i + 3 > len || s[i] != ':' || s[i + 1] != '/' || s[i + 2] != '/') return 0;
+  i += 3;
+  size_t auth_start = i;
+  size_t auth_end = i;
+  while (auth_end < len && s[auth_end] != '/' && s[auth_end] != '?' && s[auth_end] != '#') auth_end++;
+  if (auth_end == auth_start) return 0;
+  size_t host_start = auth_start;
+  for (size_t j = auth_start; j < auth_end; j++) {
+    if (s[j] == '@') {
+      if (!allow_userinfo) return 0;
+      host_start = j + 1;
+    }
+  }
+  if (host_start >= auth_end) return 0;
+  size_t colon = auth_end;
+  for (size_t j = host_start; j < auth_end; j++) {
+    if (s[j] == ':') { colon = j; break; }
+    if (!url_is_reg_name((unsigned char)s[j])) return 0;
+  }
+  if (colon == host_start) return 0;
+  int port = 0;
+  if (colon < auth_end) {
+    if (colon + 1 >= auth_end) return 0;
+    for (size_t j = colon + 1; j < auth_end; j++) {
+      if (!url_is_digit((unsigned char)s[j])) return 0;
+      port = port * 10 + (s[j] - '0');
+      if (port > 65535) return 0;
+    }
+    if (port < 1) return 0;
+  }
+  if (out_port) *out_port = port;
+  return 1;
+}
+
+/* ==== 5. std/json (RFC 8259) ==== */
+#define JSON_MAX_DEPTH 64
+static int json_ws(char c) { return c == ' ' || c == '\t' || c == '\n' || c == '\r'; }
+static int json_is_hex(char c) {
+  return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
+}
+static int json_hex4(const char *p) {
+  int v = 0;
+  for (int i = 0; i < 4; i++) {
+    char c = p[i];
+    if (!json_is_hex(c)) return -1;
+    int d = (c >= '0' && c <= '9') ? (c - '0') : ((c >= 'a' && c <= 'f') ? (c - 'a' + 10) : (c - 'A' + 10));
+    v = (v << 4) | d;
+  }
+  return v;
+}
+static int json_skip_string(const char *s, size_t len, size_t *pos) {
+  size_t i = *pos;
+  if (i >= len || s[i] != '"') return 0;
+  i++;
+  while (i < len) {
+    unsigned char c = (unsigned char)s[i++];
+    if (c == '"') { *pos = i; return 1; }
+    if (c < 32) return 0;
+    if (c == '\\') {
+      if (i >= len) return 0;
+      char e = s[i++];
+      if (e == '"' || e == '\\' || e == '/' || e == 'b' || e == 'f' || e == 'n' || e == 'r' || e == 't') continue;
+      if (e == 'u') {
+        if (i + 4 > len) return 0;
+        int cp = json_hex4(s + i);
+        if (cp < 0) return 0;
+        i += 4;
+        if (cp >= 0xD800 && cp <= 0xDBFF) {
+          if (i + 6 > len || s[i] != '\\' || s[i + 1] != 'u') return 0;
+          int lo = json_hex4(s + i + 2);
+          if (lo < 0xDC00 || lo > 0xDFFF) return 0;
+          i += 6;
+        } else if (cp >= 0xDC00 && cp <= 0xDFFF) {
+          return 0;
+        }
+        continue;
+      }
+      return 0;
+    }
+  }
+  return 0;
+}
+static int json_skip_number(const char *s, size_t len, size_t *pos) {
+  size_t i = *pos;
+  if (i < len && s[i] == '-') i++;
+  if (i >= len) return 0;
+  if (s[i] == '0') {
+    i++;
+    if (i < len && s[i] >= '0' && s[i] <= '9') return 0;
+  } else if (s[i] >= '1' && s[i] <= '9') {
+    while (i < len && s[i] >= '0' && s[i] <= '9') i++;
+  } else {
+    return 0;
+  }
+  if (i < len && s[i] == '.') {
+    i++;
+    if (i >= len || s[i] < '0' || s[i] > '9') return 0;
+    while (i < len && s[i] >= '0' && s[i] <= '9') i++;
+  }
+  if (i < len && (s[i] == 'e' || s[i] == 'E')) {
+    i++;
+    if (i < len && (s[i] == '+' || s[i] == '-')) i++;
+    if (i >= len || s[i] < '0' || s[i] > '9') return 0;
+    while (i < len && s[i] >= '0' && s[i] <= '9') i++;
+  }
+  *pos = i;
+  return 1;
+}
+static int json_match_lit(const char *s, size_t len, size_t *pos, const char *lit) {
+  size_t l = gs_strlen(lit);
+  if (*pos + l > len) return 0;
+  if (gs_memcmp(s + *pos, lit, l) != 0) return 0;
+  *pos += l;
+  return 1;
+}
+static int json_validate(const char *s) {
+  size_t len = gs_strlen(s);
+  size_t i = 0;
+  /* Iterative state stack: 0=arr_expect_val_or_end, 1=arr_expect_comma_or_end,
+   * 2=obj_expect_key_or_end, 3=obj_expect_colon, 4=obj_expect_val, 5=obj_expect_comma_or_end */
+  uint8_t stk[JSON_MAX_DEPTH];
+  int sp = 0;
+  int want_val = 1;
+  for (;;) {
+    while (i < len && json_ws(s[i])) i++;
+    if (want_val) {
+      if (i >= len) return 0;
+      char c = s[i];
+      if (c == '{') {
+        if (sp >= JSON_MAX_DEPTH) return 0;
+        stk[sp++] = 2; i++; want_val = 0; continue;
+      }
+      if (c == '[') {
+        if (sp >= JSON_MAX_DEPTH) return 0;
+        stk[sp++] = 0; i++; want_val = 0; continue;
+      }
+      if (c == '"') { if (!json_skip_string(s, len, &i)) return 0; }
+      else if (c == 't') { if (!json_match_lit(s, len, &i, "true")) return 0; }
+      else if (c == 'f') { if (!json_match_lit(s, len, &i, "false")) return 0; }
+      else if (c == 'n') { if (!json_match_lit(s, len, &i, "null")) return 0; }
+      else if (c == '-' || (c >= '0' && c <= '9')) { if (!json_skip_number(s, len, &i)) return 0; }
+      else return 0;
+      want_val = 0;
+      if (sp == 0) break;
+      if (stk[sp - 1] == 0) stk[sp - 1] = 1;
+      else if (stk[sp - 1] == 4) stk[sp - 1] = 5;
+      else return 0;
+    } else {
+      if (sp == 0) break;
+      uint8_t st = stk[sp - 1];
+      if (i >= len) return 0;
+      char c = s[i];
+      if (st == 0) {
+        if (c == ']') { sp--; i++; if (sp > 0) stk[sp - 1] = (stk[sp - 1] == 0) ? 1 : 5; }
+        else want_val = 1;
+      } else if (st == 1) {
+        if (c == ']') { sp--; i++; if (sp > 0) stk[sp - 1] = (stk[sp - 1] == 0) ? 1 : 5; }
+        else if (c == ',') { i++; stk[sp - 1] = 0; want_val = 1; }
+        else return 0;
+      } else if (st == 2) {
+        if (c == '}') { sp--; i++; if (sp > 0) stk[sp - 1] = (stk[sp - 1] == 0) ? 1 : 5; }
+        else if (c == '"') { if (!json_skip_string(s, len, &i)) return 0; stk[sp - 1] = 3; }
+        else return 0;
+      } else if (st == 3) {
+        if (c == ':') { i++; stk[sp - 1] = 4; want_val = 1; }
+        else return 0;
+      } else if (st == 5) {
+        if (c == '}') { sp--; i++; if (sp > 0) stk[sp - 1] = (stk[sp - 1] == 0) ? 1 : 5; }
+        else if (c == ',') { i++; stk[sp - 1] = 2; }
+        else return 0;
+      } else return 0;
+    }
+  }
+  while (i < len && json_ws(s[i])) i++;
+  return sp == 0 && i == len;
+}
+
+/* ==== 6. std/http1 (RFC 9112) ==== */
+static int http1_tchar(int c) {
+  return url_is_alpha(c) || url_is_digit(c) || c == '!' || c == '#' || c == '$' || c == '%' ||
+         c == '&' || c == '\'' || c == '*' || c == '+' || c == '-' || c == '.' ||
+         c == '^' || c == '_' || c == '`' || c == '|' || c == '~';
+}
+static int http1_ci_eq(const char *a, size_t alen, const char *b) {
+  size_t blen = gs_strlen(b);
+  if (alen != blen) return 0;
+  for (size_t i = 0; i < alen; i++) {
+    char x = a[i], y = b[i];
+    if (x >= 'A' && x <= 'Z') x = (char)(x + 32);
+    if (y >= 'A' && y <= 'Z') y = (char)(y + 32);
+    if (x != y) return 0;
+  }
+  return 1;
+}
+static int http1_validate_headers(const char *raw) {
+  size_t len = gs_strlen(raw);
+  size_t i = 0;
+  int has_cl = 0, cl_count = 0, has_te = 0, te_chunked = 0;
+  int hdrs = 0;
+  while (i < len) {
+    if (raw[i] == '\r' && i + 1 < len && raw[i + 1] == '\n') return !((has_cl && has_te) || cl_count > 1 || (has_te && !te_chunked));
+    size_t ns = i;
+    while (i < len && raw[i] != ':') {
+      if (!http1_tchar((unsigned char)raw[i])) return 0;
+      i++;
+    }
+    if (i == ns || i >= len || raw[i] != ':') return 0;
+    size_t nlen = i - ns;
+    i++;
+    while (i < len && (raw[i] == ' ' || raw[i] == '\t')) i++;
+    size_t vs = i;
+    while (i < len && raw[i] != '\r' && raw[i] != '\n') {
+      unsigned char c = (unsigned char)raw[i];
+      if (c < 32 && c != 9) return 0;
+      i++;
+    }
+    size_t vlen = i - vs;
+    while (vlen > 0 && (raw[vs + vlen - 1] == ' ' || raw[vs + vlen - 1] == '\t')) vlen--;
+    if (i + 1 >= len || raw[i] != '\r' || raw[i + 1] != '\n') return 0;
+    i += 2;
+    if (++hdrs > 128) return 0;
+    if (http1_ci_eq(raw + ns, nlen, "content-length")) {
+      has_cl = 1; cl_count++;
+      if (vlen == 0) return 0;
+      for (size_t k = 0; k < vlen; k++) if (!url_is_digit((unsigned char)raw[vs + k])) return 0;
+    } else if (http1_ci_eq(raw + ns, nlen, "transfer-encoding")) {
+      has_te = 1;
+      if (http1_ci_eq(raw + vs, vlen, "chunked")) te_chunked = 1;
+      else return 0;
+    }
+  }
+  return 0;
+}
+static int http1_parse_chunk_size(const char *s, uint64_t *out) {
+  if (!s || !s[0]) return 0;
+  uint64_t v = 0;
+  size_t i = 0;
+  while (s[i] && s[i] != ';' && s[i] != '\r') {
+    char c = s[i++];
+    if (!json_is_hex(c)) return 0;
+    uint64_t d = (uint64_t)((c >= '0' && c <= '9') ? (c - '0') : ((c >= 'a' && c <= 'f') ? (c - 'a' + 10) : (c - 'A' + 10)));
+    if (v > (0x4000000ULL - d) / 16ULL) return 0;
+    v = (v << 4) | d;
+  }
+  if (i == 0) return 0;
+  *out = v;
+  return 1;
+}
+
 static void run_selftest(void) {
   /* 1. std/fmt checks */
   check(std_fmt_hex_nibble(0) == '0', "fmt_hex_nibble_0");
@@ -580,6 +851,45 @@ static void run_selftest(void) {
   hkdf_expand_label(early_secret, "derived", empty_hash, 32, derived, 32);
   hex_decode32("6f2615a108c702c5678f54fc9dbab69716c076189c48250cebeac3576c3611ba", expected_derived);
   check(gs_memcmp(derived, expected_derived, 32) == 0, "tls13_rfc8448_derived_secret");
+
+  /* 4. std/url (RFC 3986) positive + adversarial negative */
+  int port = 0;
+  check(url_validate("https://example.com:8443/api/v1?a=1#frag", 0, &port) == 1 && port == 8443, "url_https_port");
+  check(url_validate("http://sub.domain.test/path", 0, &port) == 1 && port == 0, "url_http_default");
+  check(url_validate("https://evil.com\r\nX-Inject: 1", 0, NULL) == 0, "url_reject_crlf");
+  check(url_validate("https://admin@evil.com/", 0, NULL) == 0, "url_reject_userinfo");
+  check(url_validate("https://admin@ok.com/", 1, NULL) == 1, "url_allow_userinfo");
+  check(url_validate("https://example.com:0/", 0, NULL) == 0, "url_reject_port_0");
+  check(url_validate("https://example.com:70000/", 0, NULL) == 0, "url_reject_port_oob");
+  check(url_validate("1http://example.com/", 0, NULL) == 0, "url_reject_scheme_head");
+
+  /* 5. std/json (RFC 8259) positive + adversarial negative */
+  check(json_validate("{\"a\":1,\"b\":[true,false,null,\"\\uD83D\\uDE00\",-0.5e+2]}"), "json_valid_complex");
+  check(json_validate("[]") && json_validate("{}"), "json_valid_empty");
+  check(!json_validate("{\"a\":01}"), "json_reject_leading_zero");
+  check(!json_validate("{\"a\":1.}"), "json_reject_trailing_dot");
+  check(!json_validate("{\"a\":\"\\uD800\"}"), "json_reject_lone_high_surrogate");
+  check(!json_validate("{\"a\":\"\\uDC00\"}"), "json_reject_lone_low_surrogate");
+  check(!json_validate("{\"a\":\"raw\nnewline\"}"), "json_reject_raw_ctrl");
+  check(!json_validate("123 trailing"), "json_reject_trailing_garbage");
+  char json_bomb[140];
+  for (int bi = 0; bi < 65; bi++) json_bomb[bi] = '[';
+  for (int bi = 0; bi < 65; bi++) json_bomb[65 + bi] = ']';
+  json_bomb[130] = '\0';
+  check(!json_validate(json_bomb), "json_reject_depth_bomb_65");
+
+  /* 6. std/http1 (RFC 9112) positive + smuggling negative */
+  check(http1_validate_headers("Host: example.com\r\nContent-Length: 42\r\n\r\n"), "http1_valid_cl");
+  check(http1_validate_headers("Host: example.com\r\nTransfer-Encoding: chunked\r\n\r\n"), "http1_valid_te");
+  check(!http1_validate_headers("Host: a\r\nContent-Length: 5\r\nTransfer-Encoding: chunked\r\n\r\n"), "http1_reject_cl_te_smuggle");
+  check(!http1_validate_headers("Host: a\r\nContent-Length: 5\r\nContent-Length: 6\r\n\r\n"), "http1_reject_dup_cl");
+  check(!http1_validate_headers("Host: a\r\nTransfer-Encoding: gzip\r\n\r\n"), "http1_reject_te_nonchunked");
+  check(!http1_validate_headers("Bad Header: x\r\n\r\n"), "http1_reject_bad_tchar");
+  check(!http1_validate_headers("Host: a\nbad\r\n\r\n"), "http1_reject_bare_lf");
+  uint64_t csz = 0;
+  check(http1_parse_chunk_size("1aF\r\n", &csz) && csz == 0x1aF, "http1_chunk_hex");
+  check(http1_parse_chunk_size("10;ext=1\r\n", &csz) && csz == 16, "http1_chunk_ext");
+  check(!http1_parse_chunk_size("FFFFFFFFFFFF\r\n", &csz), "http1_chunk_overflow");
 
   /* Verify O_NOFOLLOW constant */
   check(GS_O_NOFOLLOW == 0400000, "o_nofollow_flag");

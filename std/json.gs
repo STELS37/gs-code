@@ -508,3 +508,24 @@ fn std_json_serialize(out:ints, tape:ints, input:ints, root:int) -> ints =
   let steps = 2 * std_json_count(tape) + 2 in
   let stop_parent = std_json_node_parent(tape, root) in
   iterate(std_json_cser_step, steps, std_json_cser_init(out, root), tape, input, stop_parent);
+
+// ============================================================================
+// 6. RFC 8259 Scalar Validation Helpers (depth, escape, UTF-16 surrogates)
+// ============================================================================
+fn std_json_depth_ok(depth:int) -> int =
+  (depth >= 0 && depth <= std_json_max_depth()) ? 1 : 0;
+
+fn std_json_is_valid_escape(c:int) -> int =
+  (c == 34 || c == 92 || c == 47 || c == 98 || c == 102 || c == 110 || c == 114 || c == 116 || c == 117) ? 1 : 0;
+
+fn std_json_is_high_surrogate(cp:int) -> int =
+  (cp >= 55296 && cp <= 56319) ? 1 : 0;
+
+fn std_json_is_low_surrogate(cp:int) -> int =
+  (cp >= 56320 && cp <= 57343) ? 1 : 0;
+
+fn std_json_surrogate_pair_ok(hi:int, lo:int) -> int =
+  (std_json_is_high_surrogate(hi) == 1 && std_json_is_low_surrogate(lo) == 1) ? 1 : 0;
+
+fn std_json_unescaped_char_ok(c:int) -> int =
+  (c >= 32 && c != 34 && c != 92) ? 1 : 0;
