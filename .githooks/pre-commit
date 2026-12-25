@@ -476,6 +476,46 @@ fi
 if [ -x "$ROOT/selfhost-pure-gs/integrations/ct-sct-pure-gs/ct_sct_pure_gs_gate.elf" ]; then
   python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/ct-sct-pure-gs/ct_sct_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('CT_SCT_PURE_GS_GATE=PASS' if v=='1 40 40 0 1 1 1 1129599811' else f'CT_SCT_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 40 40 0 1 1 1 1129599811' else 1)"
 fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/cookie-cors-pure-gs/cookie_cors_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/cookie-cors-pure-gs/cookie_cors_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 40 40 0 1 1 1 1129271635" ] && echo "COOKIE_CORS_PURE_GS_GATE=PASS" || { echo "COOKIE_CORS_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/csv-guard-pure-gs/csv_guard_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/csv-guard-pure-gs/csv_guard_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 42 42 0 1 1 1 1129534023" ] && echo "CSV_GUARD_PURE_GS_GATE=PASS" || { echo "CSV_GUARD_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/dkim-spf-pure-gs/dkim_spf_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/dkim-spf-pure-gs/dkim_spf_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "0 40 40 0 1 1 1 1145787216" ] && echo "DKIM_SPF_PURE_GS_GATE=PASS" || { echo "DKIM_SPF_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/graphql-guard-pure-gs/graphql_guard_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/graphql-guard-pure-gs/graphql_guard_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 44 44 0 1 1 1 1196577351" ] && echo "GRAPHQL_GUARD_PURE_GS_GATE=PASS" || { echo "GRAPHQL_GUARD_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/ical-rrule-pure-gs/ical_rrule_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\100\000\000\000\000\000\000'; dd if=/dev/zero bs=65536 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/ical-rrule-pure-gs/ical_rrule_pure_gs_gate.elf" | od -An -v -j 64000 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 42 42 0 1 1 1 1229144396" ] && echo "ICAL_RRULE_PURE_GS_GATE=PASS" || { echo "ICAL_RRULE_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/ip-cidr-acl-pure-gs/ip_cidr_acl_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/ip-cidr-acl-pure-gs/ip_cidr_acl_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "0 38 38 0 1 1 1 1229996876" ] && echo "IP_CIDR_ACL_PURE_GS_GATE=PASS" || { echo "IP_CIDR_ACL_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/ipsec-esp-pure-gs/ipsec_esp_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/ipsec-esp-pure-gs/ipsec_esp_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 40 40 0 1 1 1 1229996867" ] && echo "IPSEC_ESP_PURE_GS_GATE=PASS" || { echo "IPSEC_ESP_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/json-schema-pure-gs/json_schema_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/json-schema-pure-gs/json_schema_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "0 40 40 0 5 1 1246970696 1" ] && echo "JSON_SCHEMA_PURE_GS_GATE=PASS" || { echo "JSON_SCHEMA_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/ntpv4-guard-pure-gs/ntpv4_guard_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/ntpv4-guard-pure-gs/ntpv4_guard_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 40 40 0 1 1 1 1314148404" ] && echo "NTPV4_GUARD_PURE_GS_GATE=PASS" || { echo "NTPV4_GUARD_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/tracecontext-gcra-pure-gs/tracecontext_gcra_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/tracecontext-gcra-pure-gs/tracecontext_gcra_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 40 40 0 1 1 1 1413695043" ] && echo "TRACECONTEXT_GCRA_PURE_GS_GATE=PASS" || { echo "TRACECONTEXT_GCRA_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
 if [ -x "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" ]; then
   env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" --selftest
 fi
