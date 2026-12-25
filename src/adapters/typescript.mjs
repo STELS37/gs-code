@@ -32,7 +32,7 @@ import {performance} from "node:perf_hooks";
 import {installSyntaxCache,planSemanticReuse,exportTypeScriptDomain,restoreTypeScriptDomain} from "./typescript-cache.mjs";
 import {mergeOrderedRecordRuns} from "../engine.mjs";
 import {createTypeDisplayCache} from "./typescript-types.mjs";
-import {fragmentRecords,fragmentBindingHash,lexicalPort} from "../fragment-snapshot.mjs";
+import {fragmentRecords,fragmentBindingHash,lexicalPort} from "../snapshot.mjs";
 
 const io=["readFile","fileExists","directoryExists","getDirectories","readDirectory",
   "realpath","getCurrentDirectory","getEnvironmentVariable"];

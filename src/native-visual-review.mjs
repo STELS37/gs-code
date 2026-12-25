@@ -3,7 +3,7 @@
 import {parseNativeStateSource} from "./native-language.mjs";
 import {compileNativeApplicationModel} from "./native-projection.mjs";
 import {hashObject} from "./snapshot.mjs";
-import {nativeItemValue,nativeCollectionKeys,materializeNativeOccurrence} from "./native-keyed-presentation.mjs";
+import {nativeItemValue,nativeCollectionKeys,materializeNativeOccurrence} from "./native-app-client.mjs";
 
 const fail=m=>{throw new Error("GS visual review "+m);};
 const order=(a,b)=>a<b?-1:a>b?1:0;

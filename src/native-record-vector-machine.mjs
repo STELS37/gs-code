@@ -3,7 +3,7 @@
 // numerical replacement. Failure to establish any condition leaves the
 // ordinary scalar record body in place.
 import {createLinuxTemplateLinker} from "./native-machine-linux-container.mjs";
-import {x86Immediate as imm} from "./native-machine-x86.mjs";
+import {x86Immediate as imm} from "./native-machine-selfhost.mjs";
 import {nativeFunctions as gs} from "../scripts/legacy-archive/generated/native-x86-vector.mjs";
 import {machineParallelMoves} from "./native-machine-storage.mjs";
 import {wordAffineRecurrence,wordAffinePowerConstants,wordClockMoment,wordConstantAffineMatrix,wordAffineMatrixPower,

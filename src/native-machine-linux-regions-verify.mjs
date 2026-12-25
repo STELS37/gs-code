@@ -2,7 +2,7 @@
 // record body is compared with fresh canonical lowering, not represented
 // as having the independent machine-equivalence proof of scalar kernels.
 import {createHash} from "node:crypto";
-import {checkNativeLinuxElfHeader,checkNativeLinuxEffectBoundary} from "./native-machine-linux-header-verify.mjs";
+import {checkNativeLinuxElfHeader,checkNativeLinuxEffectBoundary} from "./native-machine-linux-verify.mjs";
 import {linuxRegionPlan} from "./native-machine-linux-regions-domain.mjs";
 import {verifyNativeRegionMachine} from "./native-machine-region-verify.mjs";
 import {linuxBorrowedRegionPlan} from "./native-machine-linux-borrowed-domain.mjs";

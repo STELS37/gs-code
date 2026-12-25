@@ -9,7 +9,7 @@ import {compileNative,validateNativeProgram,nativeArguments,evaluateNative,runNa
 import {compileNativeModule} from "./native-codegen.mjs";
 import {synthesizeAffineFold,affineFoldFactor,summarizeAffineFold,composeAffineTransfers,applyAffineTransfer,executeAffineFold} from "./native-fold-synthesis.mjs";
 import {synthesizeVectorFold,summarizeVectorFold,applyVectorFold,executeVectorFold} from "./native-vector-fold.mjs";
-import {exactMatrixRuntime,multiplyExactMatrices} from "./native-exact-matrix.mjs";
+import {exactMatrixRuntime,multiplyExactMatrices} from "./native-recurrence-state.mjs";
 
 const fail=message=>{throw new Error("GS affine fold: "+message);};
 const foldWork=createNativeWorkCoordinator();

@@ -1,4 +1,4 @@
-import {thumbConstant,thumbMove} from "./native-machine-thumb.mjs";
+import {thumbConstant,thumbMove} from "./native-machine-selfhost.mjs";
 // Native control transfer encodings. The plan contains only exact signed
 // input comparisons; argument registers survive every decision.
 const fail=reason=>{throw new Error("Machine control encoding: "+reason);};

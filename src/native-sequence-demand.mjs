@@ -10,7 +10,7 @@ import {specializeNativeMoments,specializeNativeOrdinalStream,addNativeMomentPoi
 import {tryNativeResidentAlgebraicGraph,nativeJointMomentCandidate} from "./native-dense-fusion.mjs";
 import {synthesizeAffineFold,synthesizeObservedAffineFold,synthesizeObservedAdditiveBasis,synthesizeObservedMomentSpan,observedMomentRowCost,synthesizeAffineIndexPlan,translateNativeMoments,translateAffinePolynomial,affineFoldFactor,summarizeAffineFold,composeAffineTransfers,applyAffineTransfer} from "./native-fold-synthesis.mjs";
 import {synthesizeVectorFold,summarizeVectorFold,applyVectorFold} from "./native-vector-fold.mjs";
-import {evaluateExactMatrixRows,identityExactMatrix,multiplyExactMatrices} from "./native-exact-matrix.mjs";
+import {evaluateExactMatrixRows,identityExactMatrix,multiplyExactMatrices} from "./native-recurrence-state.mjs";
 import {recordNativePhysicalCostFeedback,forecastNativePhysicalCostFeedback,nativePhysicalCostFeedbackBytes,chooseNativePhysicalCostFeedback} from "./native-physical-cost.mjs";
 import {mapNativeExpressionGraph,nativeExpressionObjectHash,evaluateNativeGraph,shareNativeExpressionRoots} from "./native-expression-graph.mjs";
 import {validateNativeSequenceDelta,validateNativeEditCoordinates,applyNativeValueDelta} from "./native-sequence-delta.mjs";

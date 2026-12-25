@@ -10,7 +10,7 @@ import { describeSelfhost, selfhostSelectionFields } from "./selfhost/describe.m
 import { createInterface } from "node:readline";
 import { createHash } from "node:crypto";
 import { diagnoseAnyNativeSource, summarizeAnyNativeSource, sliceNativeSource, verifyNativeProject } from "./native-unified.mjs";
-import { UnifiedProofCache } from "./native-unified-cache.mjs";
+import { UnifiedProofCache } from "./native-unified.mjs";
 import { auditZeroDependencyElf, compileGsWithPureNativeElf } from "./migration-native-elf.mjs";
 import { compileNativeLinuxHttp } from "./native-machine-linux-http.mjs";
 import { fileURLToPath } from "node:url";
@@ -23,8 +23,8 @@ import { createMachineMemory, compileMachineMemoryAuthority, mps2An385 } from ".
 import { machineTargets } from "./native-machine-domain.mjs";
 import { compileNativePhysical, describeNativePhysical, runNativePhysical } from "./native-physical.mjs";
 import { compileNativePhysicalCode, verifyNativePhysicalCode, checkNativePhysicalPlacement } from "./native-physical-codegen.mjs";
-import { planNativePhysicalBatch, verifyNativePhysicalBatch, runNativePhysicalBatch } from "./native-physical-batch.mjs";
-import { runNativePhysicalBatchNative } from "./native-physical-parallel.mjs";
+import { planNativePhysicalBatch, verifyNativePhysicalBatch, runNativePhysicalBatch } from "./native-physical-codegen.mjs";
+import { runNativePhysicalBatchNative } from "./native-physical-codegen.mjs";
 
 // Parse the project mode once. Shared research is a capability of every
 // engineering session, not a separate mandatory server or network service.
@@ -81,7 +81,7 @@ if(!input||!["--capture-pool","--capture-server","--capture-connect","--connect"
 }else if(mode==="--native-state"){
   const configured=options({...common,"--state-store":"storePath","--state-backend":"stateBackend","--proof-cache":"proofCacheDir"});
   if(!configured.storePath)throw new Error("Native state requires --state-store");
-  const {serveNativeState}=await import("./native-state-mcp.mjs");
+  const {serveNativeState}=await import("./native-state.mjs");
   await serveNativeState({modelPath:input,...configured});
 }else{
   const {serveNative}=await import("./native-mcp.mjs");

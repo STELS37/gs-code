@@ -13,7 +13,7 @@ import {isNativeArithmeticRegion,nativeFunctionArithmeticPlan,renderNativeArithm
 import {nativeArithmeticCostModel,normalizeArithmeticProfile} from "./native-arithmetic-cost.mjs";
 import {nativeIntegerBox} from "./native-arithmetic-cost.mjs";
 import {validateNativeProgram} from "./native-language.mjs";
-import {nativeRewriteIdentity} from "./native-rewrite.mjs";
+import {nativeRewriteIdentity} from "./native-arithmetic-opt.mjs";
 
 const id=z.string().regex(/^[a-f0-9]{64}$/),ps=z.number().int().min(1).max(Number.MAX_SAFE_INTEGER);
 const policy=z.enum(["raw","ordinary","learned","calibrated","calibrated-ordinary"]);

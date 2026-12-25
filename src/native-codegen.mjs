@@ -7,7 +7,7 @@ import {nativeDependencies,validateNativeProgram} from "./native-language.mjs";
 import {nativeConditionalProgram} from "./native-condition-opt.mjs";
 import {nativeCollectionPlans,renderNativeCollection} from "./native-collection-opt.mjs";
 import {affineFoldRuntime} from "./native-fold-synthesis.mjs";
-import {exactMatrixRuntime} from "./native-exact-matrix.mjs";
+import {exactMatrixRuntime} from "./native-recurrence-state.mjs";
 import {vectorFoldRuntime} from "./native-vector-fold.mjs";
 import {executeStateRecurrence} from "./native-recurrence-state.mjs";
 import {executeEventRecurrence,eventAffineFlip} from "./native-recurrence-event.mjs";

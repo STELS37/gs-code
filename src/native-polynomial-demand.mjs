@@ -6,7 +6,7 @@ import {isNativeArithmeticRegion} from "./native-polynomial.mjs";
 import {mapNativeExpressionGraph,shareNativeExpressionRoots,nativeExpressionObjectHash} from "./native-expression-graph.mjs";
 import {synthesizeAdditiveMomentPlan,synthesizeVectorAdditiveMomentPlan,synthesizeJointAdditiveMomentPlan,translateNativeMoments} from "./native-fold-synthesis.mjs";
 import {countedFoldRecurrence} from "./native-recurrence-state.mjs";
-import {evaluateExactMatrixRows} from "./native-exact-matrix.mjs";
+import {evaluateExactMatrixRows} from "./native-recurrence-state.mjs";
 import {isNativePersistentSequence,nativeSequenceAt,nativeSequenceValues,reduceNativeAlignedSequenceBlocks} from "./native-persistent-sequence.mjs";
 import {hashObject} from "./snapshot.mjs";
 import {nativeResourceClient,nativeResources} from "./native-resources.mjs";

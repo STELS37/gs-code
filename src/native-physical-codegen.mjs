@@ -1,20 +1,19 @@
-import { createHash } from "node:crypto";
-import { compileNativePhysical, executePhysical, createPhysicalState, physicalDependencies } from "./native-physical.mjs";
-import { addressExpression, physicalCellExtent, addressKey, addressRelation, addressDependencies, physicalAddressCell } from "./native-physical-address.mjs";
-import { planNativeArithmetic } from "./native-arithmetic-opt.mjs";
-import { machineTarget, MachineLoweringUnsupported, machinePolynomial, polynomialIdentity } from "./native-machine-domain.mjs";
-import { machineStorage } from "./native-machine-storage.mjs";
-import { thumbConstant, thumbMove, prepareThumbArithmetic, emitThumbArithmetic, emitThumbStackAccess, finishThumbFrame } from "./native-machine-thumb.mjs";
-import { createRiscvEmitter, prepareRiscvArithmetic } from "./native-machine-riscv.mjs";
-import { decodeRiscv } from "./native-machine-verify.mjs";
-import { machineAssembly } from "./native-machine-control-codegen.mjs";
-import { decodeThumb } from "./native-machine-thumb-verify.mjs";
-import { decodeNativeMachine } from "./native-machine-verify.mjs";
-import { createX86Emitter, prepareX86Arithmetic } from "./native-machine-x86.mjs";
-import { mps2An385 } from "./native-machine-memory.mjs";
-import {addressBounds, physicalValueKey, createPhysicalAddressResolver} from "./native-physical-address.mjs";
-import {physicalMemory} from "./native-physical.mjs";
-import {hashObject} from "./snapshot.mjs";
+import { createHash } from 'node:crypto';
+import { compileNativePhysical, executePhysical, createPhysicalState, physicalDependencies, physicalMemory, physicalArguments, physicalWord, runNativePhysical, physicalEffectsAuthorized } from './native-physical.mjs';
+import { addressExpression, physicalCellExtent, addressKey, addressRelation, addressDependencies, physicalAddressCell, addressBounds, physicalValueKey, createPhysicalAddressResolver, evaluateAddress } from './native-physical-address.mjs';
+import { planNativeArithmetic } from './native-arithmetic-opt.mjs';
+import { machineTarget, MachineLoweringUnsupported, machinePolynomial, polynomialIdentity } from './native-machine-domain.mjs';
+import { machineStorage } from './native-machine-storage.mjs';
+import { thumbConstant, thumbMove, prepareThumbArithmetic, emitThumbArithmetic, emitThumbStackAccess, finishThumbFrame, createRiscvEmitter, prepareRiscvArithmetic, createX86Emitter, prepareX86Arithmetic } from './native-machine-selfhost.mjs';
+import { decodeRiscv, decodeThumb, decodeNativeMachine } from './native-machine-verify.mjs';
+import { machineAssembly } from './native-machine-control-codegen.mjs';
+import { mps2An385, machineMemoryAuthorityHash, machineMemoryAuthorityCovers } from './native-machine-memory.mjs';
+import { hashObject } from './snapshot.mjs';
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { availableParallelism, tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { verifyEffectComponents, planEffectWaves, verifyEffectWaves, planEffectComponents, NativeEffectAuthorityError } from './native-effect-schedule.mjs';
 
 // Target extraction from the physical SSA graph. Hardware-specific encoders
 // share the same graph, liveness allocator and semantic effect checker.
@@ -407,4 +406,222 @@ export function verifyIndexedPhysicalObservation(model,expected,actual){
     symbolicWrites:expected.writes.length,symbolicAtoms:Math.max(expected.symbolicAtoms,actual.symbolicAtoms),
     observableEffects:expected.trace.length,sourceLoads:expected.loads,sourceStores:expected.stores,loads:actual.loads,stores:actual.stores,
     observations:pairs.length,...(model.allocation?{allocation:model.allocation.evidence}:{} )};
+}
+
+// --- Merged from src/native-physical-codegen.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R11) ---
+// Hosted native execution of a certified physical batch. The child
+// process uses anonymous RAM, never a live device mapping. The kernel
+// bytes are exactly those independently decoded by preparePhysicalBatch.
+const fail=reason=>{throw new Error("GS native physical batch: "+reason);};
+const cWord=x=>String(x)+"u";
+function chooseDispatch(batch,workers,strategy){
+  if(workers!=="auto"&&(!Number.isSafeInteger(workers)||workers<1))fail("invalid worker count");
+  if(!["auto","serial","waves","components"].includes(strategy))fail("invalid dispatch strategy");
+  const {plan,code}=batch,limit=Math.min(workers==="auto"?availableParallelism():workers,availableParallelism(),plan.evidence.maxWidth),
+    work=plan.evidence.invocations*code.evidence.instructions;
+  if(strategy==="serial"||limit===1||(strategy==="auto"&&workers==="auto"&&work<50000*limit))
+    return {strategy:"serial",workers:1,groups:[Array.from({length:plan.evidence.invocations},(_,i)=>i+1)],estimatedInstructionWork:work};
+  const lanes=Array.from({length:Math.min(limit,plan.components.length)},()=>[]);
+  for(const component of [...plan.components].sort((a,b)=>b.length-a.length||a[0]-b[0])){
+    const lane=lanes.reduce((a,b)=>a.length<=b.length?a:b);for(const id of component)lane.push(id);
+  }
+  lanes.forEach(lane=>lane.sort((a,b)=>a-b));
+  verifyEffectComponents(plan.effects,lanes);
+  const componentSlots=Math.max(...lanes.map(l=>l.length)),waveSlots=plan.waves.reduce((n,w)=>n+Math.ceil(w.length/limit),0);
+  const chosen=strategy==="auto"?(componentSlots<=waveSlots?"components":"waves"):strategy;
+  return {strategy:chosen,workers:chosen==="components"?lanes.length:limit,groups:chosen==="components"?lanes:plan.waves,
+    estimatedInstructionWork:work,estimatedUnitSlots:{components:componentSlots,waves:waveSlots}};
+}
+function driver(batch,state,dispatch){
+  const {model,invocations,plan}=batch,n=invocations.length,p=model.parameters.length;
+  const addresses=[...new Set([...Object.keys(state.initial).map(Number),...state.final,
+    ...invocations.flatMap(c=>[...c.source.accesses,...c.machine.accesses].map(a=>a.address))])].sort((a,b)=>a-b);
+  const initial=Object.entries(state.initial),ordered=dispatch.groups.flat().map(i=>i-1),bounds=[0];
+  for(const group of dispatch.groups)bounds.push(bounds.at(-1)+group.length);
+  const invoke="uint32_t k=order[i];results[k]=gs_batch_kernel("+Array.from({length:p},(_,i)=>"arguments[k]["+i+"]").join(",")+");";
+  const serial=["for(uint32_t i=0;i<"+n+"u;i++){"+invoke+"}"];
+  const components=[
+    "#pragma omp parallel num_threads("+dispatch.workers+")",
+    "{","#pragma omp single nowait","team=omp_get_num_threads();",
+    "#pragma omp for schedule(static,1) nowait",
+    "for(size_t w=0;w<"+dispatch.groups.length+"u;w++)for(uint32_t i=bounds[w];i<bounds[w+1];i++){"+invoke+"}",
+    "}"
+  ];
+  const waves=[
+    "#pragma omp parallel num_threads("+dispatch.workers+")",
+    "{","#pragma omp single nowait","team=omp_get_num_threads();",
+    "for(size_t w=0;w<"+dispatch.groups.length+"u;w++){",
+    "#pragma omp for schedule(static)",
+    "for(uint32_t i=bounds[w];i<bounds[w+1];i++){"+invoke+"}",
+    "}}"
+  ];
+  const array=(name,values,address=false)=>"static const "+(address?"uint64_t ":"uint32_t ")+name+"[]={"+(values.length?values.map(v=>address?"UINT64_C("+v+")":cWord(v)).join(","):"0u")+"};";
+  const args=invocations.map(c=>"{"+(p?c.words.map(cWord).join(","):"0u")+"}").join(",");
+  return [
+    "#define _GNU_SOURCE","#include <stdint.h>","#include <inttypes.h>","#include <stdio.h>","#include <unistd.h>","#include <sys/mman.h>","#include <omp.h>",
+    "extern uint32_t gs_batch_kernel("+ (p?Array(p).fill("uint32_t").join(","):"void")+");",
+    array("addresses",addresses,true),array("initial_addresses",initial.map(([a])=>a),true),array("initial_values",initial.map(([,v])=>v)),array("final_addresses",state.final,true),
+    array("order",ordered),array("bounds",bounds),
+    "static const uint32_t arguments["+n+"]["+Math.max(1,p)+"]={"+args+"};",
+    "static uint32_t results["+n+"];",
+    "static uint32_t *word(uint64_t a){return (uint32_t*)(uintptr_t)a;}",
+    "int main(void){",
+    "long page=sysconf(_SC_PAGESIZE);if(page<=0)return 2;uintptr_t last=UINTPTR_MAX;",
+    "for(size_t i=0;i<"+addresses.length+"u;i++){uintptr_t a=addresses[i],base=a-(a%(uintptr_t)page);if(base==last)continue;",
+    "void *q=mmap((void*)base,(size_t)page,PROT_READ|PROT_WRITE,MAP_PRIVATE|MAP_ANONYMOUS|MAP_FIXED_NOREPLACE,-1,0);if(q==MAP_FAILED){perror(\"mmap\");return 3;}last=base;}",
+    "for(size_t i=0;i<"+initial.length+"u;i++)*word(initial_addresses[i])=initial_values[i];",
+    "int team=1;omp_set_dynamic(0);double start=omp_get_wtime();",
+    ...(dispatch.strategy==="serial"?serial:dispatch.strategy==="components"?components:waves),
+    "double elapsed=omp_get_wtime()-start;",
+    "printf(\"%d %.9f\\n\",team,elapsed);",
+    "for(size_t i=0;i<"+n+"u;i++)printf(\"%\" PRIu32 \"\\n\",results[i]);",
+    "for(size_t i=0;i<"+state.final.length+"u;i++)printf(\"%\" PRIu32 \"\\n\",*word(final_addresses[i]));",
+    "return 0;}"
+  ].join("\n");
+}
+export function runNativePhysicalBatchNative(input,calls,{initial={},workers="auto",strategy="auto",...options}={}){
+  if(process.platform!=="linux"||process.arch!=="x64")fail("hosted native runner requires Linux x86-64");
+  if(options.target!==undefined&&options.target!=="x86_64-sysv")fail("hosted target differs from x86-64");
+  const batch=preparePhysicalBatch(input,calls,{...options,target:"x86_64-sysv"});
+  if(batch.invocations.some(c=>c.source.observable||c.machine.observable))fail("hosted RAM runner does not model live observable device operations; use the explicit reference inputs");
+  const state=physicalBatchState(batch,initial),dispatch=chooseDispatch(batch,workers,strategy),requested=dispatch.workers,n=batch.invocations.length;
+  const dir=mkdtempSync(join(tmpdir(),"gs-native-batch-"));
+  try{
+    const source=join(dir,"batch.c"),asm=join(dir,"kernel.s"),exe=join(dir,"batch");
+    writeFileSync(source,driver(batch,state,dispatch));
+    writeFileSync(asm,machineAssembly("x86_64-sysv","gs_batch_kernel",Buffer.from(batch.code.hex,"hex")));
+    const begin=process.hrtime.bigint();
+    execFileSync("gcc",["-std=c11","-O2","-fopenmp",source,asm,"-o",exe],{timeout:60000,maxBuffer:1024*1024,stdio:["ignore","pipe","pipe"]});
+    const buildSeconds=Number(process.hrtime.bigint()-begin)/1e9;
+    const output=execFileSync(exe,[],{timeout:60000,maxBuffer:1024*1024+16*(n+state.final.length),encoding:"utf8"}).trim().split("\n"),
+      [teamText,timeText]=output.shift().split(" "),team=Number(teamText),kernelSeconds=Number(timeText);
+    if(!Number.isSafeInteger(team)||team<1||team>requested||!Number.isFinite(kernelSeconds)||kernelSeconds<0||
+      output.length!==n+state.final.length||output.some(v=>!/^\d+$/.test(v)||BigInt(v)>4294967295n))fail("invalid native batch response");
+    return {results:output.slice(0,n),state:Object.fromEntries(state.final.map((a,i)=>[a,output[n+i]])),trace:[],
+      plan:batch.plan,execution:{backend:"native-x86-openmp",strategy:dispatch.strategy,workers:team,requestedWorkers:requested,buildSeconds,kernelSeconds,
+        synchronizationPhases:dispatch.strategy==="serial"?0:dispatch.strategy==="components"?1:dispatch.groups.length,
+        estimatedInstructionWork:dispatch.estimatedInstructionWork,...(dispatch.estimatedUnitSlots?{estimatedUnitSlots:dispatch.estimatedUnitSlots}:{}),
+        scope:"Anonymous RAM in a child process; one OpenMP team for verified groups or waves; time includes dispatch and synchronization but not compilation."}};
+  }finally{rmSync(dir,{recursive:true,force:true});}
+}
+
+// --- Merged from src/native-physical-codegen.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R11) ---
+// Batch invocations are a serial specification plus a verified execution
+// partial order. Concrete index admission specializes the same affine
+// addresses used by the machine-byte verifier. No array is enumerated.
+const _r11g2_fail=reason=>{throw new Error("GS physical batch: "+reason);};
+const wordKey=a=>"word:"+a,orderedIO="observable:ordered";
+function invocationEffects(model,steps,args){
+  const reads=new Set(),writes=new Set(),accesses=[];let observable=0;
+  for(const s of steps){
+    if(s.op==="let")continue;
+    const address=evaluateAddress(s.address,args),cell=physicalAddressCell(model,address);
+    if(s.op==="load")reads.add(wordKey(address));else writes.add(wordKey(address));
+    if(cell.mode==="observable"){writes.add(orderedIO);observable++;}
+    accesses.push({op:s.op,address,mode:cell.mode});
+  }
+  return {reads:[...reads],writes:[...writes],accesses,observable};
+}
+export function preparePhysicalBatch(input,calls,{memory=mps2An385.memory,placement,target="armv7m-thumb",optimize=true,report,waves,authority}={}){
+  const model=compileNativePhysical(input,{memory,placement});
+  if(!Array.isArray(calls)||!calls.length)_r11g2_fail("expected nonempty invocations");
+  // Capture the byte stream once. Do not verify one caller-supplied
+  // accessor value and later execute a different one.
+  const hex=(report??compileNativePhysicalCode(model,{memory,target,optimize})).hex;
+  if(typeof hex!=="string"||hex.length>131072||! /^(?:[a-fA-F0-9]{2})+$/.test(hex))_r11g2_fail("invalid machine bytes");
+  const bytes=Buffer.from(hex,"hex");
+  const evidence=verifyNativePhysicalCode(model,bytes,{memory,target,includeAccesses:true});
+  const authorityHash=authority===undefined?undefined:machineMemoryAuthorityHash(memory,authority);
+  const universal=authority===undefined||physicalEffectsAuthorized(model,model.steps,authority)&&
+    physicalEffectsAuthorized(model,evidence.accesses,authority);
+  const admitted=new Set();
+  function admit(accesses){
+    if(universal)return;
+    for(const a of accesses){
+      const key=a.op+":"+a.address;
+      if(admitted.has(key))continue;
+      if(!machineMemoryAuthorityCovers(memory,authority,a.address,4,a.op==="load"?"r":"w"))
+        throw new NativeEffectAuthorityError();
+      admitted.add(key);
+    }
+  }
+  const invocations=Array.from(calls,c=>{
+    if(!c||typeof c!=="object"||Array.isArray(c)||!Object.hasOwn(c,"arguments")||Object.keys(c).some(k=>k!=="arguments"&&k!=="reads"))_r11g2_fail("invalid invocation");
+    const args=physicalArguments(model,c.arguments),source=invocationEffects(model,model.steps,args),machine=invocationEffects(model,evidence.accesses,args);
+    admit(source.accesses);admit(machine.accesses);
+    const suppliedReads=c.reads,reads=suppliedReads===undefined?[]:suppliedReads;
+    if(!Array.isArray(reads))_r11g2_fail("invalid observable inputs");
+    return {arguments:Object.fromEntries(model.parameterNames.map((n,i)=>[n,args[i].toString()])),
+      words:args.map(String),reads:Array.from(reads,v=>physicalWord(v).toString()),source,machine,
+      effects:{reads:[...new Set([...source.reads,...machine.reads])].sort(),writes:[...new Set([...source.writes,...machine.writes])].sort()}};
+  });
+  const effects=invocations.map(c=>c.effects);
+  const claimed=waves===undefined?undefined:structuredClone(waves);
+  const schedule=claimed===undefined?planEffectWaves(effects):{waves:claimed,evidence:verifyEffectWaves(effects,claimed)};
+  const plan={schema:"gs-code/native-physical-batch-v1",semanticHash:model.semanticHash,memoryHash:model.memoryHash,target,
+    codeHash:evidence.codeHash,...(model.allocation?{layoutHash:model.allocation.evidence.layoutHash}:{}),
+    invocationHash:hashObject(invocations.map(c=>({words:c.words,reads:c.reads}))),effects,
+    waves:schedule.waves,evidence:schedule.evidence,...planEffectComponents(effects),
+    sourceAccesses:invocations.reduce((n,c)=>n+c.source.accesses.length,0),machineAccesses:invocations.reduce((n,c)=>n+c.machine.accesses.length,0),
+    ...(authorityHash?{authority:{authorityHash,mode:universal?"symbolic-range":"concrete",concreteAccessChecks:admitted.size}}:{}),
+    scope:"Concrete admitted arguments; union of source and independently decoded machine accesses; ordered observable operations share one resource; caller owns mapped memory and each worker has a disjoint private ABI stack."};
+  plan.batchHash=hashObject({semanticHash:plan.semanticHash,memoryHash:plan.memoryHash,target,codeHash:plan.codeHash,
+    layoutHash:plan.layoutHash??null,invocationHash:plan.invocationHash,scheduleHash:plan.evidence.scheduleHash,componentHash:plan.componentEvidence.componentHash,
+    ...(authorityHash?{authorityHash}:{})});
+  return {model,code:{hex:bytes.toString("hex"),evidence},invocations,plan};
+}
+export function planNativePhysicalBatch(input,calls,options={}){
+  return preparePhysicalBatch(input,calls,options).plan;
+}
+export function verifyNativePhysicalBatch(input,calls,waves,options={}){
+  if(!Array.isArray(waves))_r11g2_fail("expected claimed execution waves");
+  return preparePhysicalBatch(input,calls,{...options,waves}).plan;
+}
+// Determine the exact initial word obligations and the sparse output domain
+// in original program order. Scratch is private and initialized by source
+// operations; its bytes are not returned as externally visible state.
+export function physicalBatchState(batch,initial={}){
+  const {model,invocations}=batch;
+  if(!initial||typeof initial!=="object"||Array.isArray(initial))_r11g2_fail("invalid initial memory");
+  const state=new Map();
+  for(const [key,value] of Object.entries(initial)){
+    const address=Number(key);
+    if(!Number.isSafeInteger(address)||String(address)!==key||physicalAddressCell(model,address).mode!=="exclusive")_r11g2_fail("invalid initial memory word");
+    state.set(address,physicalWord(value).toString());
+  }
+  if(!model.parameterLimits)for(const c of model.cells)if(c.mode==="exclusive"&&!state.has(c.address))_r11g2_fail("missing initial physical word "+c.address);
+  const final=new Set(state.keys()),machineFinal=new Set(state.keys());
+  function checkAccesses(accesses,available,kind){
+    const scratch=new Set();let reads=0;
+    for(const a of accesses){
+      if(a.mode==="observable"){if(a.op==="load")reads++;continue;}
+      const initialized=a.mode==="scratch"?scratch:available;
+      if(a.op==="load"&&!initialized.has(a.address))
+        _r11g2_fail(a.mode==="scratch"?"uninitialized "+kind+" scratch word":"missing initial physical word "+a.address+" ("+kind+")");
+      if(a.op==="store")initialized.add(a.address);
+    }
+    return reads;
+  }
+  for(const c of invocations){
+    // Both traces must be executable on the actual supplied words. A
+    // dead machine read is still a memory effect, even if its result
+    // disappears from the polynomial equivalence proof.
+    if(checkAccesses(c.source.accesses,final,"source")!==c.reads.length||
+       checkAccesses(c.machine.accesses,machineFinal,"machine")!==c.reads.length)
+      _r11g2_fail("observable input count differs");
+  }
+  if(final.size!==machineFinal.size||[...final].some(a=>!machineFinal.has(a)))_r11g2_fail("machine final memory domain differs");
+  return {initial:Object.fromEntries(state),final:[...final].sort((a,b)=>a-b)};
+}
+export function runNativePhysicalBatch(input,calls,{initial={},...options}={}){
+  const batch=preparePhysicalBatch(input,calls,options),{model,invocations,plan}=batch;
+  let state=physicalBatchState(batch,initial).initial;
+  const results=Array(invocations.length),trace=[];
+  // This reference executes each admitted wave in order; it does not
+  // claim to launch worker threads. Results retain original call identity.
+  for(const wave of plan.waves)for(const id of wave){
+    const c=invocations[id-1],r=runNativePhysical(model,c.arguments,{memory:options.memory??mps2An385.memory,initial:state,reads:c.reads});
+    state=r.state;results[id-1]=r.result;trace.push(...r.trace.map(e=>({invocation:id,...e})));
+  }
+  return {results,state,trace,plan,execution:{backend:"reference",workers:1}};
 }

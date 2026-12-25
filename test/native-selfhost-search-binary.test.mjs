@@ -10,7 +10,7 @@ import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mj
 import {bootstrapTargets,emitBootstrapTarget} from "../src/selfhost/bootstrap-targets.mjs";
 import {kernelHex as stemHex} from "../scripts/legacy-archive/generated/native-search-kernel.mjs";
 import {kernelHex as binaryHex} from "../scripts/legacy-archive/generated/native-binary-geometry.mjs";
-import {stemWord,stemText} from "../src/native-search.mjs";
+import {stemWord,stemText} from "../src/native-relations.mjs";
 
 const read=file=>readFileSync(new URL("../src/"+file,import.meta.url),"utf8");
 const linux=process.platform==="linux"&&process.arch==="x64";

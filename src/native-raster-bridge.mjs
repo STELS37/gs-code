@@ -1,6 +1,12 @@
-import { createNativeRasterScene, needsNativeRasterScene } from "./native-raster-scene.mjs";
-import { kernelHex, semanticHash } from "../scripts/legacy-archive/generated/native-png.mjs";
-import {nativeFunctions as k} from "../scripts/legacy-archive/generated/native-raster.mjs";
+import { kernelHex, semanticHash } from '../scripts/legacy-archive/generated/native-png.mjs';
+import { nativeFunctions as k } from '../scripts/legacy-archive/generated/native-raster.mjs';
+import { createNativeRasterSurface, rasterKernelHash, nativeRasterFacts } from './native-raster.mjs';
+import { createNativeVectorShape, vectorKernelHash } from './native-vector.mjs';
+import { createNativeMotion, createNativeMotionIndex, motionKernelHash } from './native-motion.mjs';
+import { createNativeAffineShape, createNativeAffineMatrix, affineSlots, affineKernelHash } from './native-affine.mjs';
+import { curveKernelHash } from './native-curve.mjs';
+import { semanticHash as pathKernelHash } from '../scripts/legacy-archive/generated/native-path.mjs';
+import { createNativeMaterial, materialSlots, materialKernelHash, hasNativeMaterialScene } from './native-material.mjs';
 
 // Host-owned raster scenes for native window adapters. Only changed PNG
 // tiles cross the renderer boundary; all coverage and paint remain canonical.
@@ -162,4 +168,173 @@ export function planNativeRasterResolution({width,height,memoryBudget=interactiv
   }
   const [a,b]=dims(lo);
   return transpose?{width:Number(b),height:Number(a)}:{width:Number(a),height:Number(b)};
+}
+
+// --- Merged from src/native-raster-bridge.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R11) ---
+// Memory/ABI transport only. PNG parsing, checksums, allocation arithmetic,
+// DEFLATE, filters, Adam7 and sample conversion execute the generated GS kernel.
+// No node:zlib, image package, host pixel decoder or filesystem is involved.
+export const rasterPNGDecodeKernelHash=semanticHash;
+export const rasterPNGDecodeWorkspaceBytes=1280;
+const addressSpaceBytes=0x100000000,pageBytes=65536;
+let _r11g1_module;
+function machine(){
+  _r11g1_module??=new WebAssembly.Module(Uint8Array.from({length:kernelHex.length/2},(_,i)=>Number.parseInt(kernelHex.slice(2*i,2*i+2),16)));
+  return _r11g1_module;
+}
+export class NativePNGDecodeError extends Error {
+  constructor(stage,status){super(`GS PNG ${stage} rejected the image: ${status}`);this.name="NativePNGDecodeError";this.stage=stage;this.status=status;}
+}
+function inputBytes(input){
+  if(!(input instanceof Uint8Array))throw new TypeError("PNG input must be a Uint8Array");
+  if(input.byteLength>0xffffffff)throw new RangeError("PNG input exceeds its packed-region ABI");
+  return input;
+}
+function session(bytes,maximumMemoryBytes){
+  if(!Number.isSafeInteger(maximumMemoryBytes)||maximumMemoryBytes<pageBytes||maximumMemoryBytes>addressSpaceBytes)
+    throw new RangeError("Invalid PNG memory capacity");
+  const pagesFor=n=>{
+    if(!Number.isSafeInteger(n)||n<0||n>addressSpaceBytes)throw new RangeError("PNG regions exceed the physical address space");
+    const pages=Math.max(1,Math.ceil(n/pageBytes));
+    if(pages*pageBytes>maximumMemoryBytes)throw new RangeError("PNG regions exceed caller memory capacity");
+    return pages;
+  };
+  const memory=new WebAssembly.Memory({initial:pagesFor(bytes),maximum:Math.floor(maximumMemoryBytes/pageBytes)}),
+    functions=new WebAssembly.Instance(machine(),{env:{memory}}).exports;
+  const grow=n=>{const pages=pagesFor(n),current=memory.buffer.byteLength/pageBytes;if(pages>current)memory.grow(pages-current);};
+  const word=(offset,index)=>new DataView(memory.buffer).getUint32(offset+4*index,true);
+  const call=(name,args,offset,checkStatus=true)=>{
+    const accepted=functions[name+"$word"](...args);
+    if(accepted!==1)throw new NativePNGDecodeError(name,4);
+    const status=word(offset,0);if(checkStatus&&status!==1)throw new NativePNGDecodeError(name,status);
+    return status;
+  };
+  return {memory,grow,word,call};
+}
+function metadata(s){return Object.freeze({width:s.word(0,3),height:s.word(0,4),bitDepth:s.word(0,5),
+  colorType:s.word(0,6),interlaced:s.word(0,7)===1,compressedBytes:s.word(0,28),bytesRead:s.word(0,21)});}
+// CRC-valid framing inspection does not claim that the compressed pixels
+// are valid. decodeNativeRasterPNG additionally validates the full stream.
+export function inspectNativeRasterPNG(input,{maximumMemoryBytes=addressSpaceBytes}={}){
+  input=inputBytes(input);const inputWords=Math.ceil(input.length/4),inputOffset=1280,
+    s=session(inputOffset+4*inputWords,maximumMemoryBytes);
+  new Uint8Array(s.memory.buffer).set(input,inputOffset);
+  s.call("pngd_inspect",[320,0,inputWords,inputOffset,input.length],0);
+  return metadata(s);
+}
+export function decodeNativeRasterPNG(input,{outputDepth=8,maximumMemoryBytes=addressSpaceBytes}={}){
+  input=inputBytes(input);
+  if(outputDepth!==8&&outputDepth!==16)throw new RangeError("PNG RGBA output depth must be 8 or 16");
+  const inputWords=Math.ceil(input.length/4),extractWords=320+inputWords,inputOffset=4*extractWords,
+    planOffset=inputOffset+4*inputWords,s=session(planOffset+1280,maximumMemoryBytes);
+  new Uint8Array(s.memory.buffer).set(input,inputOffset);
+  s.call("pngd_extract",[extractWords,0,inputWords,inputOffset,input.length],0);
+  const source=metadata(s);
+  s.call("pngd_plan",[320,planOffset,320,0,outputDepth],planOffset);
+  const compressedBytes=s.word(planOffset,32),outputBytes=s.word(planOffset,34),
+    inflateWords=s.word(planOffset,35),pixelWords=s.word(planOffset,36),
+    compressedWords=Math.ceil(compressedBytes/4),inflateOffset=1280+4*compressedWords,
+    pixelOffset=inflateOffset+4*inflateWords;
+  // Parsed PNG input and plan storage are now dead. Their space is reused
+  // by the two output arenas; the extracted IDAT stays in place throughout.
+  s.grow(pixelOffset+4*pixelWords);
+  s.call("compression_inflate",[inflateWords,inflateOffset,compressedWords,1280,compressedBytes,1],inflateOffset,false);
+  s.call("pngd_finish",[pixelWords,pixelOffset,320,0,inflateWords,inflateOffset,outputDepth],pixelOffset);
+  if(s.word(pixelOffset,1)!==1280||s.word(pixelOffset,2)!==outputBytes)
+    throw new NativePNGDecodeError("output-span",4);
+  // The returned pixels own their bytes; a subsequent call cannot mutate
+  // them or retain a previous image's peak-sized WebAssembly allocation.
+  const rgba=new Uint8Array(s.memory.buffer,pixelOffset+1280,outputBytes).slice();
+  return {width:source.width,height:source.height,depth:outputDepth,channels:4,rgba,source};
+}
+
+// --- Merged from src/native-raster-bridge.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R11) ---
+// Shared headless/application scene target. The same retained scene consumes
+// canonical sparse renderer slots in Node or a browser; no painting toolkit.
+export {rasterKernelHash,curveKernelHash,pathKernelHash};
+export const needsNativeRasterScene=scene=>hasNativeMaterialScene(scene)||scene.children.some(shape=>shape.kind==="bezier"||shape.kind==="path");
+export function createNativeRasterScene(scene,read,{width=scene.width,height=scene.height,background="#00000000",memoryBudget,reduceMotion=false,sharedFacts=nativeRasterFacts}={}){
+  const makeSurface=(width,height)=>createNativeRasterSurface({width,height,logicalWidth:scene.width,logicalHeight:scene.height,background,memoryBudget,sharedFacts});
+  let surface=makeSurface(width,height);
+  const shapes=new Map(),active=createNativeMotionIndex();
+  function rasterCommand(item,command,material){
+    const spec=item.spec;
+    return {...command,kind:item.matrix?spec.kind:spec.transform&&spec.kind!=="line"?"polygon":spec.kind,...material,
+      ...(item.matrix?{transform:item.matrix.current()}:{}),
+      ...(spec.kind==="path"?{segments:spec.segments,fill:spec.fill}:{}),
+      ...(spec.kind==="line"?{stroke:spec.stroke}:{})};
+  }
+  function paint(item,command){
+    if(command)item.local=command;
+    if(item.affine){item.affine.resolve(item.local);command=item.affine.current();}
+    else command=item.local;
+    const spec=item.spec,material=item.material.current();
+    const matrix=item.matrix?.current();
+    if(item.paintedCommand===command&&item.paintedMaterial===material&&item.paintedMatrix===matrix)return;
+    surface.set(spec.id,rasterCommand(item,command,material));
+    item.paintedCommand=command;item.paintedMaterial=material;item.paintedMatrix=matrix;
+  }
+  for(const spec of scene.children){
+    const vector=createNativeVectorShape(scene,spec,read),initial=vector.resolve();
+    const item={spec,vector,local:initial,material:createNativeMaterial(scene,spec,read),
+      ...(spec.transform?(["bezier","ellipse","path"].includes(spec.kind)?{matrix:createNativeAffineMatrix(spec,read)}:{affine:createNativeAffineShape(scene,spec,read)}):{}),
+      ...(spec.motion?{motion:createNativeMotion(spec,initial,vector.enabled())}:{})};
+    shapes.set(spec.id,item);paint(item,initial);
+  }
+  function update(updates,now=0){
+    const changed=new Set();
+    for(const {id,slot,value} of updates){
+      const item=shapes.get(id);
+      if(!item)continue;
+      const model=materialSlots.includes(slot)?item.material:affineSlots.includes(slot)?item.matrix??item.affine:item.vector;
+      if(!model)throw new Error("Unknown raster scene slot "+slot);
+      if(model.set(slot,value))changed.add(item);
+    }
+    for(const item of changed){
+      let command=item.vector.resolve();
+      if(item.motion){
+        command=item.motion.retarget(item.vector.current(),item.vector.enabled(),now,reduceMotion);
+        active.track(item.spec.id,item.motion);
+      }
+      paint(item,command);
+    }
+    return changed.size;
+  }
+  function tick(now,reduced=reduceMotion){
+    reduceMotion=Boolean(reduced);
+    for(const {id,command} of active.tick(now,reduceMotion))paint(shapes.get(id),command);
+  }
+  function resize(width,height){
+    if(width===surface.width&&height===surface.height)return false;
+    // Construct and populate the new device projection before publishing it.
+    // Logical geometry, material identities and timeline clocks are retained.
+    const next=makeSurface(width,height);
+    for(const item of shapes.values()){
+      const spec=item.spec;
+      next.set(spec.id,rasterCommand(item,item.paintedCommand,item.paintedMaterial));
+    }
+    surface=next;return true;
+  }
+  return Object.freeze({get surface(){return surface;},resize,update,tick,
+    active:active.size,
+    setReducedMotion(value,now){reduceMotion=Boolean(value);if(reduceMotion)tick(now);}
+  });
+}
+export function createNativeRasterPresentation(presentation,sceneId,read,options){
+  if(presentation.vectorKernel!==vectorKernelHash||
+    presentation.motionKernel!==undefined&&presentation.motionKernel!==motionKernelHash||
+    presentation.affineKernel!==undefined&&presentation.affineKernel!==affineKernelHash||
+    presentation.materialKernel!==undefined&&presentation.materialKernel!==materialKernelHash||
+    presentation.curveKernel!==undefined&&presentation.curveKernel!==curveKernelHash||
+    presentation.pathKernel!==undefined&&presentation.pathKernel!==pathKernelHash)throw new Error("Incompatible raster presentation geometry");
+  let found,conditions=[];
+  function visit(node,parents){
+    const path=node.when===undefined?parents:[...parents,node.when];
+    if(node.kind==="scene"&&node.id===sceneId){found=node;conditions=path;return;}
+    for(const child of node.children??[])visit(child,path);
+  }
+  for(const node of presentation.children)visit(node,[]);
+  if(!found)throw new Error("Unknown raster scene "+sceneId);
+  return {scene:found,visible:conditions.every(b=>read(b)===true),
+    renderer:createNativeRasterScene({...found,children:conditions.every(b=>read(b)===true)?found.children:[]},read,options)};
 }

@@ -1,19 +1,21 @@
+import path from "node:path";
+import { compileVerifiedNativeState, describeNativeState, compileNativeStateAuthority, projectNativeStateReceipt, nativeStateInitial, NativeStateConflictError } from './native-state.mjs';
+import { NativeEffectAuthorityError } from './native-effect-schedule.mjs';
+import { NativeArgumentError, nativeArguments } from './native-language.mjs';
+import { openNativeStateStore } from './native-state-store.mjs';
+import { hashObject } from './snapshot.mjs';
+import { nativeEqual, nativePresentationDemandPlan, validNativeKey } from './native-app-client.mjs';
+import { planNativeSequenceDelta, planNativeValueDelta, nativeRecursiveDeltaType } from './native-sequence-delta.mjs';
+import { knownNativeSequence, isNativeSequence, nativeSequenceValues, nativeSequenceAt } from './native-persistent-sequence.mjs';
+import { nativeSequenceElementType, encodeNativeValue, nativeGenericSequenceType, nativeCollectionLength, nativeCollectionValues } from './native-values.mjs';
+import { compileNativeApplicationModel, createNativeProjection, createNativeProjectionReader } from './native-projection.mjs';
+import { encodeNativeTreeReceipt } from './native-state-tree.mjs';
+import { readdirSync, statSync } from 'node:fs';
+import { openNativeStateCheckpoint } from './native-state-journal.mjs';
+import { createNativeResidentMembership } from './native-chunk-membership.mjs';
+
 // A single application boundary derived from the compiler-owned state model.
 // Transport adapters do not define business rules or repeat argument typing.
-import {compileVerifiedNativeState,describeNativeState,compileNativeStateAuthority,projectNativeStateReceipt,nativeStateInitial,NativeStateConflictError} from "./native-state.mjs";
-import {NativeEffectAuthorityError} from "./native-effect-schedule.mjs";
-import {NativeArgumentError} from "./native-language.mjs";
-import {openNativeStateStore} from "./native-state-store.mjs";
-import {hashObject} from "./snapshot.mjs";
-import {nativeEqual} from "./native-app-client.mjs";
-import {planNativeSequenceDelta,planNativeValueDelta,nativeRecursiveDeltaType} from "./native-sequence-delta.mjs";
-import {nativePresentationDemandPlan} from "./native-keyed-presentation.mjs";
-import {knownNativeSequence} from "./native-persistent-sequence.mjs";
-import {createNativeApplicationDemand} from "./native-application-demand.mjs";
-import {openNativeCheckpointQuery} from "./native-checkpoint-query.mjs";
-import {createNativeTreeApplicationState} from "./native-tree-application.mjs";
-import {nativeSequenceElementType} from "./native-values.mjs";
-import {compileNativeApplicationModel,createNativeProjection} from "./native-projection.mjs";
 
 const own=(v,k)=>Object.hasOwn(v,k);
 const object=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
@@ -297,4 +299,336 @@ export function classifyNativeApplicationError(error){
   if(error instanceof NativeStateConflictError)return {status:409,code:"stale-state",message:error.message};
   if(error instanceof NativeArgumentError)return {status:400,code:"invalid-arguments",message:error.message};
   return {status:500,code:"internal-error",message:"Application execution failed"};
+}
+
+// --- Merged from src/native-application.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R11) ---
+// Application state adapter for the canonical durable tree. The public
+// application owns validation, authority, contracts and HTTP transport.
+// This adapter keeps typed immutable roots through the existing demand
+// planner and performs wire encoding only for the requested response.
+
+const wire=values=>Object.fromEntries(Object.entries(values).map(([k,v])=>[k,encodeNativeValue(v)]));
+export function createNativeTreeApplicationState({store,contract,graph,invalid}){
+  let head,projection;
+  const reader=state=>createNativeProjectionReader(graph,name=>state[name]);
+  function sync(snapshot=store.typedSnapshot()){
+    if(!head||snapshot.stateHash!==head.stateHash){
+      const next=reader(snapshot.state);projection?.close();projection=next;
+    }
+    head={revision:snapshot.revision,stateHash:snapshot.stateHash,state:snapshot.state};
+  }
+  sync();
+  const planner=createNativeApplicationDemand(contract,binding=>projection.typedValue(binding),invalid,
+    {orderOf:store.orderOf,keyLocator:store.keyLocator,indexedMembership:store.indexedMembership});
+  const identity=()=>({contractHash:contract.contractHash,modelHash:contract.modelHash,
+    revision:head.revision,stateHash:head.stateHash,stateIdentity:contract.transaction.stateIdentity});
+  function metrics(before,after){
+    return {mode:"demand",evaluated:after.evaluatedViews-before.evaluatedViews,
+      retained:before.evaluatedViews,deferred:contract.views.length-after.evaluatedViews};
+  }
+  function compareViews(before,after,{compact=false,recursive=false,names}={}){
+    const values={},sequences={},patches={};
+    for(const v of contract.views){
+      if(names&&!names.has(v.name))continue;
+      const binding="view."+v.name,a=before.typedValue(binding),b=after.typedValue(binding);
+      if(nativeEqual(a,b))continue;
+      const nested=recursive&&nativeRecursiveDeltaType(v.type),patch=nested?planNativeValueDelta(a,b,{type:v.type,typed:true}):null;
+      const sequence=!nested&&compact&&nativeSequenceElementType(v.type)?planNativeSequenceDelta(a,b,{type:v.type}):null;
+      if(patch)Object.defineProperty(patches,v.name,{value:patch,enumerable:true});
+      else if(sequence)Object.defineProperty(sequences,v.name,{value:sequence,enumerable:true});
+      else Object.defineProperty(values,v.name,{value:b,enumerable:true});
+    }
+    return {values,sequences,patches};
+  }
+  function allViews(p){
+    return Object.fromEntries(contract.views.map(v=>[v.name,encodeNativeValue(p.typedValue("view."+v.name))]));
+  }
+  return Object.freeze({
+    planner,
+    query(request,pinned){
+      sync();
+      if(pinned&&(request.expectedRevision!==head.revision||request.expectedStateHash!==head.stateHash))
+        throw new NativeStateConflictError("Stale native application demand");
+      return planner.snapshot(identity(),request);
+    },
+    snapshot(){
+      sync();return {...identity(),state:wire(head.state),...(contract.views.length?{views:allViews(projection)}:{})};
+    },
+    invoke(mode,request,response,windows=[]){
+      const result=store[mode](request,{typed:true});
+      if(mode==="preview"){
+        if(result.status!=="ok")return response==="presentation"?planner.receipt(result,{typed:true}):encodeNativeTreeReceipt(result);
+        const old=reader(result.before),next=reader(result.after);
+        try{
+          const change=compareViews(old,next,{names:response==="presentation"?planner.viewNames:undefined});
+          const receipt={...result,viewChanges:change.values,
+            projection:metrics({evaluatedViews:0},next.metrics())};
+          if(response==="presentation")return planner.receipt(receipt,{typed:true});
+          return {...encodeNativeTreeReceipt(result),viewChanges:wire(change.values),projection:receipt.projection};
+        }finally{old.close();next.close();}
+      }
+      if(result.status!=="applied")return response==="presentation"?planner.receipt(result,{typed:true}):encodeNativeTreeReceipt(result);
+      const baseState={...result.state,...Object.fromEntries(result.changed.map(c=>[c.field,c.before]))};
+      sync(result);
+      const extra={writtenFields:result.writtenFields,...(result.stepsApplied!==undefined?
+        {stepsApplied:result.stepsApplied,execution:result.execution}:{})};
+      const before=projection.metrics();
+      if(response==="presentation"){
+        const snapshot=planner.snapshot(identity(),{presentation:true,windows});
+        return {status:"applied",...identity(),baseRevision:request.expectedRevision,baseStateHash:result.baseStateHash,
+          ...extra,projection:metrics(before,projection.metrics()),snapshot};
+      }
+      const old=reader(baseState);
+      try{
+        const recursive=response==="value-delta",compact=response==="sequence-delta"||recursive,changes=compareViews(old,projection,{compact,recursive});
+        const viewChanges=wire(changes.values);
+        if(response==="full"){
+          const views=allViews(projection);
+          return {...encodeNativeTreeReceipt(result),...(contract.views.length?
+            {views,viewChanges,projection:metrics(before,projection.metrics())}:{})};
+        }
+        const state={},sequences={state:{},views:changes.sequences},values={state:{},views:changes.patches};
+        for(const c of result.changed){
+          const type=contract.fields.find(f=>f.name===c.field).type;
+          const nested=recursive&&nativeRecursiveDeltaType(type),patch=nested?planNativeValueDelta(c.before,c.after,{type,typed:true}):null;
+          const sequence=!nested&&compact&&nativeSequenceElementType(type)?planNativeSequenceDelta(c.before,c.after,{type}):null;
+          Object.defineProperty(patch?values.state:sequence?sequences.state:state,c.field,
+            {value:patch??sequence??encodeNativeValue(c.after),enumerable:true});
+        }
+        return {status:"applied",...identity(),baseRevision:request.expectedRevision,baseStateHash:result.baseStateHash,
+          delta:{state,views:viewChanges,...(Object.keys(sequences.state).length||Object.keys(sequences.views).length?{sequences}:{}),
+            ...(Object.keys(values.state).length||Object.keys(values.views).length?{values}:{})},
+          ...extra,projection:metrics(before,projection.metrics())};
+      }finally{old.close();}
+    },
+    metrics:()=>({mode:"tree",...store.storageMetrics()}),
+    close(){projection?.close();}
+  });
+}
+
+// --- Merged from src/native-application.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R11) ---
+// Cold read-only execution against an explicitly pinned, previously verified
+// native checkpoint. The normal state transaction API remains authoritative
+// for latest-state mutation and complete invariant/fingerprint validation.
+const fail=m=>{throw new Error("GS checkpoint query: "+m);};
+const natural=n=>Number.isSafeInteger(n)&&n>=0;
+const _r11g2_object=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
+const _r11g2_exact=(v,required,optional=[])=>_r11g2_object(v)&&required.every(k=>Object.hasOwn(v,k))&&
+  Object.keys(v).every(k=>required.includes(k)||optional.includes(k));
+export function openNativeCheckpointQuery({model,directory,token,cachePages,cacheBytes}){
+  const compiled=compileNativeApplicationModel(model),fields=new Map(compiled.state.fields.map(f=>[f.name,f])),
+    types=new Map([...fields.values()].map(f=>["state."+f.name,f.type]).concat(compiled.graph.views.map(v=>["view."+v.name,v.type])));
+  if(token?.modelHash!==compiled.state.modelHash)fail("checkpoint model mismatch");
+  const reader=openNativeStateCheckpoint(directory,token,{cachePages,cacheBytes});
+  try{
+    const names=reader.fieldNames();
+    if(names.length!==fields.size||names.some(k=>!fields.has(k))||
+      reader.identity.fields.some(f=>!["ints","seq(text)"].includes(fields.get(f.name)?.type)))fail("checkpoint field schema mismatch");
+    const projection=createNativeProjectionReader(compiled.graph,name=>{
+      const field=fields.get(name);
+      if(reader.hasPagedField(name)){
+        if(field.type==="ints")return reader.sequence(name);
+        // A sequence of decimal-looking text can use the same lossless
+        // physical pages, but its source type remains text, not integer.
+        const length=reader.identity.fields.find(f=>f.name===name).length;
+        return nativeArguments({parameters:[field]},{[name]:reader.range(name,0,length)}).get(name);
+      }
+      return nativeArguments({parameters:[field]},{[name]:reader.inlineValue(name)},{persistentSequences:true}).get(name);
+    });
+    let closed=false,demandPlan,demandContract;
+    function assertOpen(){if(closed)fail("reader closed");}
+    const commitName=n=>String(n).padStart(16,"0")+".json";
+    const commits=path.join(path.resolve(directory),"commits"),generation=reader.identity.journalRevision;
+    // An issued checkpoint is a trusted historical pin, not a new proof
+    // of the whole log. Only use it for live reads while its append slot
+    // has no successor. Verify the ordinary contiguous inventory once.
+    let inventoryChecked=false;
+    function current(){
+      assertOpen();
+      if(!inventoryChecked){
+        const names=readdirSync(commits).filter(n=>/^\d{16}\.json$/.test(n)).sort();
+        if(names.length!==generation+1||names.some((n,i)=>n!==commitName(i)))return false;
+        inventoryChecked=true;
+      }
+      try{
+        if(!statSync(path.join(commits,commitName(generation))).isFile())return false;
+      }catch(error){if(error.code==="ENOENT")return false;throw error;}
+      try{statSync(path.join(commits,commitName(generation+1)));return false;}
+      catch(error){if(error.code==="ENOENT")return true;throw error;}
+    }
+    function demand(contract,request,invalid){
+      assertOpen();
+      if(contract.modelHash!==reader.identity.modelHash||
+        contract.views.length!==compiled.graph.views.length||
+        contract.views.some((v,i)=>v.semanticHash!==compiled.graph.views[i].semanticHash||v.name!==compiled.graph.views[i].name))
+        fail("checkpoint demand contract mismatch");
+      if(!demandPlan||demandContract!==contract){
+        demandPlan=createNativeApplicationDemand(contract,projection.typedValue,invalid,{orderOf:reader.orderOf,keyLocator:reader.keyLocator});
+        demandContract=contract;
+      }
+      demandPlan.validateWindows(request.windows??[]);demandPlan.validateRanges(request.ranges??[]);
+      return demandPlan.snapshot({contractHash:contract.contractHash,modelHash:reader.identity.modelHash,
+        revision:reader.identity.revision,stateHash:reader.identity.stateHash},request);
+    }
+    function query(request){
+      if(closed)fail("reader closed");
+      if(!_r11g2_exact(request,[],["bindings","ranges"])||
+        Object.hasOwn(request,"bindings")&&!Array.isArray(request.bindings)||
+        Object.hasOwn(request,"ranges")&&!Array.isArray(request.ranges))fail("invalid request");
+      const bindings=request.bindings??[],ranges=request.ranges??[],seen=new Set();
+      for(const binding of bindings){
+        if(typeof binding!=="string"||!types.has(binding)||seen.has(binding))fail("invalid or duplicate binding");
+        seen.add(binding);
+      }
+      for(const r of ranges){
+        if(!_r11g2_exact(r,["binding","start","count"])||types.get(r.binding)!=="ints"||
+          !natural(r.start)||!natural(r.count))fail("invalid sequence range");
+      }
+      const before=reader.metrics(),prior=projection.metrics();
+      const evaluatedRanges=ranges.map(r=>{
+        const value=projection.typedValue(r.binding);
+        if(!isNativeSequence(value)||r.start>value.length||r.count>value.length-r.start)fail("range exceeds sequence");
+        return {...r,length:value.length,values:Array.from(nativeSequenceValues(value,r.start,r.start+r.count),String)};
+      });
+      const values=Object.fromEntries(bindings.map(binding=>[binding,encodeNativeValue(projection.typedValue(binding))]));
+      const after=reader.metrics(),next=projection.metrics();
+      return {schema:"gs-code/native-checkpoint-query-v1",modelHash:reader.identity.modelHash,
+        revision:reader.identity.revision,stateHash:reader.identity.stateHash,
+        checkpoint:{journalRevision:reader.identity.journalRevision,recordHash:reader.identity.recordHash,directoryHash:reader.identity.directoryHash},
+        bindings:values,ranges:evaluatedRanges,
+        metrics:{pages:after.pages-before.pages,readBytes:after.readBytes-before.readBytes,
+          decodedCells:after.decodedCells-before.decodedCells,cacheHits:after.cacheHits-before.cacheHits,
+          totalReadBytes:after.readBytes,cachedPages:after.cachedPages,cacheBytes:after.cacheBytes,
+          evaluatedViews:next.evaluatedViews-prior.evaluatedViews,admittedFields:next.admittedFields-prior.admittedFields}};
+    }
+    return Object.freeze({query,demand,current,identity:reader.identity,metrics:reader.metrics,
+      close(){if(!closed){closed=true;demandPlan=undefined;demandContract=undefined;projection.close();reader.close();}}});
+  }catch(error){reader.close();throw error;}
+}
+export function queryNativeCheckpoint({request,...options}){
+  const reader=openNativeCheckpointQuery(options);
+  try{return reader.query(request);}finally{reader.close();}
+}
+
+// --- Merged from src/native-application.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R11) ---
+// Read plane for native applications. No browser-owned state or durable
+// cursor is required. Each response belongs to a single exact application
+// revision. The full wire ABI remains available for non-demand clients.
+const _r11g3_object=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
+const _r11g3_natural=n=>Number.isSafeInteger(n)&&n>=0;
+const _r11g3_exact=(value,required,optional=[])=>_r11g3_object(value)&&required.every(k=>Object.hasOwn(value,k))&&
+  Object.keys(value).every(k=>required.includes(k)||optional.includes(k));
+export function createNativeApplicationDemand(contract,read,invalid,{orderOf=()=>undefined,keyLocator=()=>undefined,indexedMembership=()=>undefined}={}){
+  const plan=nativePresentationDemandPlan(contract);
+  const types=new Map([...contract.fields.map(f=>["state."+f.name,f.type]),...contract.views.map(v=>["view."+v.name,v.type])]);
+  const members=new Map(),current=new Map(),resident=createNativeResidentMembership();
+  function membership(binding){
+    const value=read(binding);
+    if(!isNativeSequence(value))invalid("Expected collection sequence");
+    const previous=current.get(binding);
+    if(previous===value)return members.get(value);
+    const old=previous===undefined?undefined:members.get(previous);
+    let index=members.get(value);
+    if(!index){
+      const order=orderOf(value)??resident.order(value);
+      // An established exclusive unordered index can update directly;
+      // repeating a speculative uniqueness proof would reread unrelated leaves.
+      const direct=old?.users===1&&old.chunkIndex&&order==="unordered"?undefined:keyLocator(value);
+      if(direct||order==="ascending"||order==="descending"){
+        // A verified distinct locator or strict ordering proves that the
+        // exact first-occurrence projection has the original ordinal space.
+        const locate=direct??(key=>{
+          const target=BigInt(key);let lo=0,hi=value.length;
+          while(lo<hi){
+            const mid=Math.floor((lo+hi)/2),v=BigInt(nativeSequenceAt(value,mid));
+            if(order==="ascending"?v<target:v>target)lo=mid+1;else hi=mid;
+          }
+          return lo<value.length&&BigInt(nativeSequenceAt(value,lo))===target?lo:undefined;
+        });
+        index={keys:{length:value.length,slice:(start,end)=>Array.from(nativeSequenceValues(value,start,end),String)},
+          positions:{get:locate},users:0};
+        members.set(value,index);
+      }else{
+        const prior=old?.users===1?old.chunkIndex:undefined,
+          chunkIndex=indexedMembership(value,prior)??resident.indexed(value,prior);
+        if(chunkIndex)index={keys:chunkIndex.keys,positions:chunkIndex.positions,chunkIndex,users:0};
+        else{
+          const keys=[],positions=new Map();
+          for(const v of nativeSequenceValues(value)){
+            const key=String(v);
+            if(!positions.has(key)){positions.set(key,keys.length);keys.push(key);}
+          }
+          index={keys,positions,users:0};
+        }
+        members.set(value,index);
+      }
+    }
+    if(old&&!--old.users)members.delete(previous);
+    index.users++;current.set(binding,value);return index;
+  }
+  function validateWindows(windows){
+    if(!Array.isArray(windows))invalid("Expected collection windows");
+    const seen=new Set();
+    for(const w of windows){
+      if(!_r11g3_exact(w,["id","start","count"],["anchor","track"])||!plan.remote.has(w.id)||seen.has(w.id)||
+        !_r11g3_natural(w.start)||!_r11g3_natural(w.count)||!w.count||
+        w.anchor!==undefined&&(!_r11g3_exact(w.anchor,["key","offset"])||!validNativeKey(w.anchor.key)||
+          !_r11g3_natural(w.anchor.offset)||w.anchor.offset>=w.count)||
+        w.track!==undefined&&(!Array.isArray(w.track)||w.track.some(k=>!validNativeKey(k))))
+        invalid("Invalid collection window");
+      seen.add(w.id);
+    }
+  }
+  function defaultWindow(spec){
+    return {id:spec.id,start:0,count:Math.max(1,Math.ceil(spec.viewport/(spec.estimate+spec.gap))*4+4)};
+  }
+  function window(w){
+    const {keys,positions}=membership(plan.remote.get(w.id).binding),length=keys.length;
+    const anchor=w.anchor===undefined?undefined:positions.get(w.anchor.key);
+    const start=Math.min(Math.max(0,anchor===undefined?w.start:anchor-w.anchor.offset),Math.max(0,length-1));
+    return {id:w.id,length,start,keys:keys.slice(start,start+Math.min(w.count,length-start)),
+      locations:[...new Set([...(w.track??[]),...(w.anchor?[w.anchor.key]:[])])].map(key=>[key,positions.get(key)??null])};
+  }
+  function range(r){
+    const value=read(r.binding);
+    if(!isNativeSequence(value)&&!nativeGenericSequenceType(value))invalid("Expected sequence value");
+    const length=nativeCollectionLength(value);
+    if(r.start>length||r.count>length-r.start)invalid("Sequence range exceeds value");
+    // Legacy resident state already contains wire arrays; the durable
+    // tree and projection readers return admitted typed collections.
+    const encode=nativeSequenceElementType(types.get(r.binding))!=="int"&&!nativeGenericSequenceType(value)?v=>v:encodeNativeValue;
+    return {binding:r.binding,length,start:r.start,values:Array.from(nativeCollectionValues(value,r.start,r.start+r.count),encode)};
+  }
+  function validateRanges(ranges){
+    if(!Array.isArray(ranges))invalid("Expected sequence ranges");
+    for(const r of ranges)if(!_r11g3_exact(r,["binding","start","count"])||!nativeSequenceElementType(types.get(r.binding))||
+      !_r11g3_natural(r.start)||!_r11g3_natural(r.count))invalid("Invalid sequence range");
+  }
+  function wire(binding){
+    const value=read(binding);
+    return encodeNativeValue(value);
+  }
+  function snapshot(identity,{presentation=false,windows=[],ranges=[]}={}){
+    const requested=new Map(windows.map(w=>[w.id,w]));
+    if(presentation)for(const spec of plan.remote.values())if(!requested.has(spec.id))requested.set(spec.id,defaultWindow(spec));
+    return {schema:"gs-code/native-application-demand-v1",...identity,
+      ...(presentation?{state:Object.fromEntries([...plan.fields.state.keys()].map(k=>[k,wire("state."+k)])),
+        views:Object.fromEntries([...plan.fields.view.keys()].map(k=>[k,wire("view."+k)]))}:{}),
+      windows:[...requested.values()].map(window),ranges:ranges.map(range)};
+  }
+  // A presentation receipt can omit unconsumed arrays, but must still
+  // describe the operation outcome and the actual changed field names.
+  function receipt(result,{typed=false}={}){
+    const wire=value=>typed?encodeNativeValue(value):value;
+    const selected=(state,scope)=>state?Object.fromEntries(Object.entries(state).filter(([name])=>plan.fields[scope].has(name)).map(([name,value])=>[name,wire(value)])):state;
+    const changes=result.changed?.map(c=>plan.fields.state.has(c.field)?{field:c.field,before:wire(c.before),after:wire(c.after)}:{
+      field:c.field,...(isNativeSequence(c.before)||nativeGenericSequenceType(c.before)?{beforeLength:nativeCollectionLength(c.before),afterLength:nativeCollectionLength(c.after)}:{omitted:true})});
+    const {state,before,after,proposed,changed,viewChanges,failedTransition,...rest}=result;
+    return {...rest,
+      ...(state?{state:selected(state,"state")}:{}),...(before?{before:selected(before,"state")}:{}),
+      ...(after?{after:selected(after,"state")}:{}),...(proposed?{proposed:selected(proposed,"state")}:{}),
+      ...(changes?{changed:changes}:{}),...(viewChanges?{viewChanges:selected(viewChanges,"view")}:{}),
+      ...(failedTransition?{failedTransition:receipt(failedTransition,{typed})}:{})};
+  }
+  return {validateWindows,validateRanges,snapshot,receipt,viewNames:new Set(plan.fields.view.keys()),available:plan.remote.size>0};
 }

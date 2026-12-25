@@ -4,7 +4,7 @@
 import {createHash} from "node:crypto";
 import {linearRefutationSchema,checkLinearRefutation,linearBranches} from "./native-linear-certificate.mjs";
 import {nativePatternAnchor,createNativePatternIndex,nativePatternEmbeddings} from "./native-theorem-pattern.mjs";
-import {canonicalNativeCore,canonicalNativeBranch,canonicalNativeEmbedding} from "./native-theorem-canonical.mjs";
+import {canonicalNativeCore,canonicalNativeBranch,canonicalNativeEmbedding} from "./native-proof-cache.mjs";
 
 export const nativeKnowledgeSchema="gs-code/native-formula-knowledge-v2";
 export const nativeTheoremSchema="gs-code/native-theorem-reference-v1";

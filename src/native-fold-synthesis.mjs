@@ -6,7 +6,7 @@ import {sameTerms,termExpression,additivePolynomialRecurrence} from "./native-re
 import {shareNativeExpressionRoots,nativeExpressionObjectHash,mapNativeExpressionGraph} from "./native-expression-graph.mjs";
 import {hashObject} from "./snapshot.mjs";
 import {synthesizeVectorFold} from "./native-vector-fold.mjs";
-import {exactIntegerRowBasis} from "./native-exact-matrix.mjs";
+import {exactIntegerRowBasis} from "./native-recurrence-state.mjs";
 
 const cache=new WeakMap();
 class FoldBudget extends Error {}

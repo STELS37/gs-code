@@ -13,7 +13,7 @@ import {machineFunction,machineDomain,machinePolynomial,polynomialIdentity,Machi
 import {isNativeArithmeticRegion} from "./native-polynomial.mjs";
 import {machineControlPlan} from "./native-machine-control.mjs";
 import {machineAssembly} from "./native-machine-control-codegen.mjs";
-import {nativeRewriteIdentity} from "./native-rewrite.mjs";
+import {nativeRewriteIdentity} from "./native-arithmetic-opt.mjs";
 import {verifyNativeMachine} from "./native-machine-verify.mjs";
 import {compileNativeMachine} from "./native-machine.mjs";
 import {selectMeasuredArithmetic} from "./native-arithmetic-feedback.mjs";

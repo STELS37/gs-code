@@ -5,9 +5,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import {digest,hashObject} from "../snapshot.mjs";
-import {createFlowBuilder,flowPortId} from "../flow-model.mjs";
+import {createFlowBuilder,flowPortId} from "../snapshot.mjs";
 import {interfaceFacts} from "../interfaces.mjs";
-import {fragmentRecords} from "../fragment-snapshot.mjs";
+import {fragmentRecords} from "../snapshot.mjs";
 
 const slash=p=>p.split(path.sep).join("/");
 const cmp=(a,b)=>a<b?-1:a>b?1:0;

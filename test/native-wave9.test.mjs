@@ -8,7 +8,7 @@ import {
   sliceNativeSource,
   verifyNativeProject
 } from "../src/native-unified.mjs";
-import {UnifiedProofCache} from "../src/native-unified-cache.mjs";
+import {UnifiedProofCache} from "../src/native-unified.mjs";
 import {repairNativeComposeSource} from "../src/native-compose-repair.mjs";
 
 const EXAMPLES=path.resolve(process.cwd(),"examples");

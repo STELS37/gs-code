@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {readFileSync,readdirSync,mkdtempSync,writeFileSync,rmSync} from "node:fs";
 import {join} from "node:path";
 import {tmpdir} from "node:os";
-import {inspectNativeModelSource} from "../src/native-model-source.mjs";
+import {inspectNativeModelSource} from "../src/native-source-view.mjs";
 import {projectNativeSource,canonicalizeNativeSourceView,nativeSourceViewProfile} from "../src/native-source-view.mjs";
 import {planNativeSourceTranslation,applyNativeSourceTranslation} from "../src/native-source-translation.mjs";
 import {openNativeSourceFile} from "../src/native-source-editor.mjs";
@@ -263,7 +263,7 @@ test("workspace translation memory reuses typed descriptors and preserves ambigu
 
 test("tensor source analysis retains independent computations and replays exact observations",async()=>{
   const {createNativeTensorSourceAnalysis,compileNativeTensor}=await import("../src/native-tensor.mjs");
-  const {createNativeModelSourceTrace}=await import("../src/native-model-source-trace.mjs");
+  const {createNativeModelSourceTrace}=await import("../src/native-language.mjs");
   const base="input a:f32(2,2); input b:f32(2,2); let x=add(a,b); let y=mul(a,b); output first=relu(x); output second=relu(y); let unused=sub(a,b);";
   const session=createNativeTensorSourceAnalysis();
   const compare=source=>{
@@ -297,7 +297,7 @@ test("tensor source analysis retains independent computations and replays exact 
   assert.throws(()=>session.compile(forward),/unknown value x/);
 });
 test("model inspection shares exact admitted analysis across localization and translation",async()=>{
-  const {createNativeModelSourceAnalysis}=await import("../src/native-model-source.mjs");
+  const {createNativeModelSourceAnalysis}=await import("../src/native-source-view.mjs");
   const {createNativeSourceDocument}=await import("../src/native-source-editor.mjs");
   const source="input a:f32(2); input b:f32(2); let x=add(a,b); output y=relu(x); output z=mul(a,b);";
   const session=createNativeModelSourceAnalysis(),first=session.inspect(source);
@@ -330,7 +330,7 @@ test("model inspection shares exact admitted analysis across localization and tr
 
 
 test("model expression receipts invalidate actual type reads and replay lexical ordinals in the current scope",async()=>{
-  const {createNativeModelSourceAnalysis}=await import("../src/native-model-source.mjs");
+  const {createNativeModelSourceAnalysis}=await import("../src/native-source-view.mjs");
   const session=createNativeModelSourceAnalysis(),compare=source=>{
     const actual=session.inspect(source);
     assert.deepEqual(actual,inspectNativeModelSource(source));return actual;
@@ -358,7 +358,7 @@ test("model expression receipts invalidate actual type reads and replay lexical 
 });
 
 test("model expression replay recomputes reference ownership when a relation alias changes its source",async()=>{
-  const {createNativeModelSourceAnalysis}=await import("../src/native-model-source.mjs");
+  const {createNativeModelSourceAnalysis}=await import("../src/native-source-view.mjs");
   const source="relation accounts(id:int,amount:int) key(id); relation expenses(id:int,amount:int) key(id); action inspect(id:int) read r from accounts(id=arg.id); return (amount=r.amount); end;";
   const session=createNativeModelSourceAnalysis(),first=session.inspect(source);
   const next=source.replace("from accounts(","from expenses("),result=session.inspect(next);
@@ -375,7 +375,7 @@ test("model expression replay recomputes reference ownership when a relation ali
 });
 
 test("physical and application revisions retain independent source expressions but readmit changed models",async()=>{
-  const {createNativeModelSourceAnalysis}=await import("../src/native-model-source.mjs");
+  const {createNativeModelSourceAnalysis}=await import("../src/native-source-view.mjs");
   const physical=readFileSync(new URL("../examples/native-physical-indexed.gs",import.meta.url),"utf8");
   const session=createNativeModelSourceAnalysis(),first=session.inspect(physical);
   const changed=physical.replace("x+1;","x+2;"),next=session.inspect(changed);
@@ -450,7 +450,7 @@ test("canonical state compilation reuses only admitted operations and isolates g
 });
 
 test("application compilation preserves independent canonical components across source edits",async()=>{
-  const {createNativeModelSourceAnalysis}=await import("../src/native-model-source.mjs");
+  const {createNativeModelSourceAnalysis}=await import("../src/native-source-view.mjs");
   const source=readFileSync(new URL("../examples/native-ledger-app.gs",import.meta.url),"utf8");
   const session=createNativeModelSourceAnalysis(),compare=s=>{
     const actual=session.inspect(s);assert.deepEqual(actual,inspectNativeModelSource(s));return actual;

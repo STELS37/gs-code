@@ -9,7 +9,7 @@ import {engine} from "../src/graph.mjs";
 import {openSnapshotStore} from "../src/snapshot-store.mjs";
 import {compare,compareAccess} from "../src/change.mjs";
 import {createSnapshot,digest,jsonChunks,snapshotRecordBlocks} from "../src/snapshot.mjs";
-import {partitionFragmentGraph,fragmentRecordKey} from "../src/fragment-snapshot.mjs";
+import {partitionFragmentGraph,fragmentRecordKey} from "../src/snapshot.mjs";
 
 function fixture(t,files){
   const dir=mkdtempSync(path.join(tmpdir(),"gs-fragment-pages-"));

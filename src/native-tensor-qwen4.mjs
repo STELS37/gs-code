@@ -1,19 +1,18 @@
-import { openNativeGGUF, createNativeGGUFMatrixCache } from "./native-tensor-gguf.mjs";
-import { bindNativeGGUFQwen4Wide } from "./native-tensor-qwen4-wide.mjs";
-import { bindNativeGGUFQwen4QSA } from "./native-tensor-qwen4-qsa.mjs";
-import { joinNativeTensorRows as joinRows } from "./native-language-model.mjs";
-import { createNativeLanguageDispatcher, planNativeLanguageSharedPrefixes } from "./native-language-dispatch.mjs";
-import { createNativeLanguageStateGraph } from "./native-language-state.mjs";
-import { tensorBackendCapabilities, nativeTensorThreadBudget } from "./native-tensor-backend.mjs";
-import { configuredTensorDispatchPolicy } from "./native-tensor-dispatch.mjs";
-import { generateNativeLanguageSessionTokens, generateNativeLanguageSessionTokensAsync } from "./native-language-model.mjs";
-import { createNativePipelineFeedback } from "./native-pipeline-feedback.mjs";
-import { configuredNativeExecutionKnowledge } from "./native-execution-knowledge.mjs";
-import { hashObject } from "./snapshot.mjs";
-import { createNativeWorkCoordinator } from "./native-work.mjs";
-import { compileNativeTensorRecurrent, createNativeTensorRecurrentSession, describeNativeTensorRecurrentSessions, stepNativeTensorRecurrentBatch, equalNativeTensorRecurrentStates } from "./native-tensor-recurrent.mjs";
-import { nativeResourceClient, nativeResources } from "./native-resources.mjs";
-import {compileNativeTensorMoE, runNativeTensorMoE, evaluateNativeTensorMoERouter} from "./native-tensor-moe.mjs";
+import { openNativeGGUF, createNativeGGUFMatrixCache } from './native-tensor-gguf.mjs';
+import { bindNativeGGUFQwen4Wide } from './native-tensor-qwen4-wide.mjs';
+import { joinNativeTensorRows as joinRows, generateNativeLanguageSessionTokens, generateNativeLanguageSessionTokensAsync } from './native-language-model.mjs';
+import { createNativeLanguageDispatcher, planNativeLanguageSharedPrefixes } from './native-language-dispatch.mjs';
+import { createNativeLanguageStateGraph } from './native-language-state.mjs';
+import { tensorBackendCapabilities, nativeTensorThreadBudget, withNativeTensorThreadBudget } from './native-tensor-backend.mjs';
+import { configuredTensorDispatchPolicy, createTensorExecutionFeedback, tensorDispatchHost } from './native-tensor-dispatch.mjs';
+import { configuredNativeExecutionKnowledge, nativeExecutionEnvironment } from './native-execution-knowledge.mjs';
+import { hashObject } from './snapshot.mjs';
+import { createNativeWorkCoordinator } from './native-work.mjs';
+import { compileNativeTensorRecurrent, createNativeTensorRecurrentSession, describeNativeTensorRecurrentSessions, stepNativeTensorRecurrentBatch, equalNativeTensorRecurrentStates } from './native-tensor-recurrent.mjs';
+import { nativeResourceClient, nativeResources } from './native-resources.mjs';
+import { compileNativeTensorMoE, runNativeTensorMoE, evaluateNativeTensorMoERouter } from './native-tensor-moe.mjs';
+import { compileNativeTensorQSA, createNativeTensorQSASession, describeNativeTensorQSASessions, stepNativeTensorQSABatch, equalNativeTensorQSAStates } from './native-tensor-qsa.mjs';
+import { availableParallelism } from 'node:os';
 
 // One file set and one content-addressed matrix cache for the Qwen4
 // components. Recurrent sessions own state, never resident model weights.
@@ -793,4 +792,221 @@ export function openNativeGGUFMoE(path,options={}){
     const adapter=bindNativeGGUFMoE(source,cache);
     return Object.freeze({...adapter,close(){adapter.close();cache.close();source.close();}});
   }catch(e){cache?.close();source.close();throw e;}
+}
+
+// --- Merged from src/native-tensor-qwen4.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R11) ---
+// Original Qwen4 parameter bindings for the shared compressed-attention
+// component. One source and one compact cache serve every hybrid layer.
+const _r11g1_fail=m=>{throw new Error("GS Qwen4 QSA: "+m);};
+const _r11g1_positive=n=>Number.isSafeInteger(n)&&n>0;
+const _r11g1_same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+export function bindNativeGGUFQwen4QSA(source,cache,{pageTokens=64}={}){
+  const get=k=>source.metadata["qwen4exp."+k],
+    layerCount=get("block_count"),hiddenSize=get("embedding_length"),maxLength=get("context_length"),
+    recurrent=get("attention.recurrent_layers"),ratios=get("attention.compress_ratios"),
+    queryHeads=get("attention.head_count"),kvHeads=get("attention.head_count_kv"),headWidth=get("attention.key_length"),
+    valueWidth=get("attention.value_length"),indexHeads=get("attention.indexer.head_count"),indexWidth=get("attention.indexer.key_length"),
+    topK=get("attention.indexer.top_k"),rotaryWidth=get("rope.dimension_count"),ropeTheta=get("rope.freq_base"),
+    epsilon=get("attention.layer_norm_rms_epsilon"),sections=get("rope.dimension_sections");
+  if(!_r11g1_positive(layerCount)||!_r11g1_positive(maxLength)||!Array.isArray(recurrent)||recurrent.length!==layerCount||
+    !Array.isArray(ratios)||ratios.length!==layerCount||ratios.some((r,i)=>recurrent[i]?r!==0:!_r11g1_positive(r))||
+    !Array.isArray(sections)||sections.length!==4||sections.some(n=>!Number.isSafeInteger(n)||n<0)||
+    sections.reduce((n,v)=>n+v,0)!==rotaryWidth/2)_r11g1_fail("incompatible QSA layer or rotary geometry");
+  const scale=get("attention.scale"),common={hiddenSize,queryHeads,kvHeads,headWidth,valueWidth,indexHeads,indexWidth,
+    topK,rotaryWidth,ropeTheta,epsilon,pageTokens,...(scale?{scale}:{})};
+  const descriptors=new Map(source.tensors.map(t=>[t.name,t])),models=new Map(),layers=new Map(),handles=new WeakMap();
+  const suffixes={qGate:"attn_q.weight",k:"attn_k.weight",v:"attn_v.weight",qNorm:"attn_q_norm.weight",kNorm:"attn_k_norm.weight",
+    indexQ:"indexer.q_proj.weight",indexK:"indexer.k_proj.weight",indexQNorm:"indexer.q_norm.weight",indexKNorm:"indexer.k_norm.weight",
+    out:"attn_output.weight"};
+  const name=(l,k)=>"blk."+l+"."+suffixes[k];
+  for(let layer=0;layer<layerCount;layer++){
+    if(recurrent[layer])continue;
+    const ratio=ratios[layer];
+    if(!models.has(ratio))models.set(ratio,compileNativeTensorQSA({...common,compressionRatio:ratio}));
+    const model=models.get(ratio);let parameterBytes=0;
+    for(const [key,shape] of Object.entries(model.parameterShapes)){
+      const t=descriptors.get(name(layer,key));
+      if(!t||t.bytes===null||!_r11g1_same(t.dimensions,shape))_r11g1_fail("missing or incompatible parameter "+name(layer,key));
+      parameterBytes+=t.bytes;
+    }
+    layers.set(layer,{model,parameterBytes});
+  }
+  function wrap(layer,session){
+    const describe=()=>({...session.describe(),layer});
+    const api=Object.freeze({
+      describe,
+      exportState(){source.assertUnchanged();return {...session.exportState(),layer};},
+      fork(options){source.assertUnchanged();return wrap(layer,session.fork(options));},
+      restore(other,options){
+        source.assertUnchanged();const saved=handles.get(other);
+        if(!saved||saved.layer!==layer)_r11g1_fail("incompatible QSA checkpoint");
+        session.restore(saved.session,options);return describe();
+      },
+      step(hidden,{backend="auto",expectedRevision}={}){
+        source.assertUnchanged();const prior=session.describe(),m=hidden?.length/hiddenSize;
+        if(!_r11g1_positive(m)||prior.length+m>maxLength)_r11g1_fail("invalid input or context length");
+        if(expectedRevision!==undefined&&expectedRevision!==prior.revision)_r11g1_fail("stale revision");
+        const before=cache.describe(),staged=session.fork(),
+          bindings=Object.fromEntries(Object.keys(suffixes).map(k=>[k,cache.get(name(layer,k))])),
+          result=staged.step(hidden,bindings,{backend});
+        source.assertUnchanged();const after=cache.describe(),now=session.restore(staged,{expectedRevision:prior.revision});
+        return {...result,layer,length:now.length,revision:now.revision,metrics:{...result.metrics,
+          placement:Object.fromEntries(["hits","misses","readBytes","evictions","bypasses"].map(k=>[k,after[k]-before[k]])),
+          residentParameterBytes:after.residentBytes,capacityBytes:after.capacityBytes}};
+      }
+    });handles.set(api,{layer,session});return api;
+  }
+  function stepBatch(layer,requests,{backend="auto"}={}){
+    source.assertUnchanged();if(!layers.has(layer)||!Array.isArray(requests)||!requests.length)_r11g1_fail("invalid QSA batch");
+    const seen=new Set(),staged=[];
+    for(const request of requests){
+      const handle=request?.session,saved=handles.get(handle);
+      if(!saved||saved.layer!==layer||seen.has(handle))_r11g1_fail("incompatible or duplicate QSA session");
+      seen.add(handle);const prior=saved.session.describe(),m=request.hidden?.length/hiddenSize,parent=request.parent??null;
+      if(parent!==null&&(!Number.isSafeInteger(parent)||parent<0||parent>=staged.length))_r11g1_fail("invalid QSA parent");
+      const endLength=(parent===null?prior.length:staged[parent].endLength)+m;
+      if(!_r11g1_positive(m)||endLength>maxLength)_r11g1_fail("invalid input or context length");
+      if(request.expectedRevision!==undefined&&request.expectedRevision!==prior.revision)_r11g1_fail("stale revision");
+      staged.push({session:saved.session,fork:saved.session.fork(),hidden:request.hidden,revision:prior.revision,parent,endLength});
+    }
+    const before=cache.describe(),bindings=Object.fromEntries(Object.keys(suffixes).map(k=>[k,cache.get(name(layer,k))])),
+      batch=stepNativeTensorQSABatch(staged.map(s=>({session:s.fork,hidden:s.hidden,parent:s.parent})),bindings,{backend});
+    source.assertUnchanged();const after=cache.describe();
+    for(const s of staged)if(s.session.describe().revision!==s.revision)_r11g1_fail("stale revision");
+    for(const [i,s] of staged.entries()){
+      const now=s.session.restore(s.fork,{expectedRevision:s.revision});
+      batch.results[i]={...batch.results[i],layer,length:now.length,revision:now.revision};
+    }
+    return {...batch,metrics:{...batch.metrics,placement:Object.fromEntries(["hits","misses","readBytes","evictions","bypasses"].map(k=>[k,after[k]-before[k]]))}};
+  }
+  return Object.freeze({
+    stepBatch,
+    describe:()=>({layers:[...layers.keys()],configs:[...models.values()].map(m=>m.config),
+      layerInfo:[...layers].map(([layer,{model,parameterBytes}])=>({layer,compressionRatio:model.config.compressionRatio,parameterBytes})),
+      totalParameterBytes:[...layers.values()].reduce((n,l)=>n+l.parameterBytes,0),
+      kvBytesPerToken:layers.size*kvHeads*(headWidth+valueWidth)*4,
+      pooledIndexBytesPerBlock:layers.size*indexWidth*4,
+      scope:"Causal single-sequence text positions, original projected K/V with a pooled block index"}),
+    staticMatrices(layer){if(!layers.has(layer))_r11g1_fail("not a QSA layer");return Object.keys(suffixes).map(k=>name(layer,k));},
+    session(layer){source.assertUnchanged();const found=layers.get(layer);if(!found)_r11g1_fail("not a QSA layer");return wrap(layer,createNativeTensorQSASession(found.model));},
+    equalStates(a,b){
+      source.assertUnchanged();const x=handles.get(a),y=handles.get(b);
+      if(!x||!y)_r11g1_fail("unknown QSA session");
+      return x.layer===y.layer&&equalNativeTensorQSAStates(x.session,y.session);
+    },
+    describeSessions(list){
+      source.assertUnchanged();if(!Array.isArray(list))_r11g1_fail("expected QSA session list");
+      return describeNativeTensorQSASessions(list.map(h=>{const s=handles.get(h);if(!s)_r11g1_fail("unknown QSA session");return s.session;}));
+    }
+  });
+}
+
+// --- Merged from src/native-tensor-qwen4.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R11) ---
+// One lifecycle cost selector for qualified exact routes. No replay of
+// production requests, no process-wide thread mutation and no approximation.
+const inferenceWork=createNativeWorkCoordinator();
+const _r11g2_fail=m=>{throw Error("GS pipeline feedback: "+m);};
+const size=n=>Number.isSafeInteger(n)&&n>=0;
+const _r11g2_positive=n=>size(n)&&n>0;
+const band=n=>n>0?Math.floor(Math.log2(n)):-1;
+const routeId=r=>JSON.stringify([r.prefetchBytes,r.prefetchDepth,r.prefetchRequests,r.threads]);
+function parallelBackend(backend,caps){
+  return caps.supported.some(b=>b.startsWith("cpu-"))&&["auto","cpu-scalar","cpu-avx2","cpu-avx512","wasm-hybrid"].includes(backend);
+}
+function requestedThreads(scope,route,caps){
+  if(!parallelBackend(scope.backend??"auto",caps))return 1;
+  const configured=process.env.GS_CODE_TENSOR_THREADS,ordinary=configured===undefined?(scope.tokens===1?2:4):Number(configured);
+  if(!_r11g2_positive(ordinary))_r11g2_fail("invalid tensor thread configuration");
+  return Math.min(availableParallelism(),ordinary,nativeTensorThreadBudget()??Infinity,route.threads??Infinity);
+}
+export function nativePipelineRoutes({maxBytes=64*1024*1024,maxDepth=2,maxRequests=32,maxThreads,objective="latency"}={},
+  {layerCount,tokens,backend="auto",caps=tensorBackendCapabilities(),resources=nativeResources}={}){
+  if(![maxBytes,maxDepth,maxRequests,layerCount].every(size)||maxThreads!==undefined&&!_r11g2_positive(maxThreads)||!["latency","cpu-time"].includes(objective))
+    _r11g2_fail("invalid route budget");
+  const env=process.env.GS_CODE_TENSOR_THREADS,configured=env===undefined?undefined:Number(env),outer=nativeTensorThreadBudget();
+  if(configured!==undefined&&!_r11g2_positive(configured))_r11g2_fail("invalid tensor thread configuration");
+  const ceiling=Math.min(availableParallelism(),configured??Infinity,outer??Infinity,maxThreads??Infinity);
+  // The baseline retains the ordinary shape-dependent kernel heuristic.
+  // Additional caps may reduce, but never increase, its parallelism.
+  const explicitCap=maxThreads===undefined?outer??null:ceiling,
+    canThread=parallelBackend(backend,caps),
+    economy=Math.max(1,Math.floor(Math.min(ceiling,configured??(tokens===1?2:4))/2)),
+    depth=Math.min(maxDepth,Math.max(0,layerCount-1)),
+    budget=resources===false?maxBytes:Math.min(maxBytes,Math.max(0,resources.budget()-resources.stats().estimatedBytes)),
+    routes=new Map();
+  function add(prefetchBytes,prefetchDepth,threads){
+    const r=Object.freeze({prefetchBytes,prefetchDepth,prefetchRequests:prefetchBytes?maxRequests:0,threads});
+    routes.set(routeId(r),r);
+  }
+  add(0,0,explicitCap);
+  if(canThread&&Math.min(ceiling,configured??(tokens===1?2:4))>economy)add(0,0,economy);
+  if(budget&&depth&&maxRequests){
+    add(Math.max(1,Math.floor(budget/2)),1,explicitCap);
+    add(budget,depth,explicitCap);
+    if(canThread&&Math.min(ceiling,configured??(tokens===1?2:4))>economy)add(budget,depth,economy);
+  }
+  return {routes:[...routes.values()],objective,budget,ceiling};
+}
+export function createNativePipelineFeedback({resources=nativeResources,feedbackOptions,work=inferenceWork,knowledge,modelRevision,layout}={}){
+  const feedback=createTensorExecutionFeedback({...feedbackOptions,...(knowledge&&modelRevision?{knowledge}:{})});
+  let serial=0,active=0,discarded=0;
+  // Mark other execution on this model while a measured request is suspended.
+  // Background contention outside the model remains part of the host cost.
+  function invalidate(){serial++;}
+  function enter(){const overlap=active>0;active++;return {serial:++serial,overlap};}
+  function leave(){active--;}
+  async function run(scope,policy,execute){
+    const caps=tensorBackendCapabilities(),{routes,objective}=nativePipelineRoutes(policy,{...scope,caps,resources}),
+      host=tensorDispatchHost(caps),pool=resources===false?null:resources.stats(),coordination=work.stats(),
+      regime={...(knowledge&&modelRevision?{environment:nativeExecutionEnvironment(),layout:layout??null}:{}),
+        coordination:{enabled:coordination.enabled,mode:coordination.mode,slots:coordination.maxConcurrent,
+          ioSlots:coordination.maxConcurrentIO,waitMs:coordination.waitBudgetMs},
+        layers:scope.layerCount,language:scope.language,
+        contextBand:band(scope.contextLength+1),backend:scope.backend,logits:scope.logits,
+        tileColumns:scope.tileColumns,groupTokens:scope.groupTokens,
+        host:host.identity,supported:caps.supported,profile:["auto","wasm-hybrid"].includes(scope.backend)?configuredTensorDispatchPolicy(caps)?.describe()??null:null,
+        environmentThreads:process.env.GS_CODE_TENSOR_THREADS??null,outerThreads:nativeTensorThreadBudget()??null,
+        resourceBudget:pool?.maxBytes??null,headroomBand:pool?band(Math.max(0,pool.maxBytes-pool.estimatedBytes)):null,
+        cacheCapacity:scope.cacheCapacity,cachePolicy:scope.cachePolicy,residentBand:band(scope.residentBytes),
+        resident:scope.residentBytes>0},
+      key=JSON.stringify({...regime,tokens:scope.tokens,...(knowledge&&modelRevision?{modelRevision}:{}),costGeometry:scope.costGeometry??null}),
+      affinity=knowledge&&modelRevision&&scope.costGeometry?{
+        family:hashObject(["gs-code/streaming-language-cost-v1",scope.costGeometry,regime,band(scope.tokens)]),
+        subject:modelRevision}:undefined;
+    const choices=routes.map(routeId),ticket=feedback.acquire(key,choices,objective,affinity),route=routes[choices.indexOf(ticket.route)],
+      requested=requestedThreads(scope,route,caps),activity=enter(),queued=performance.now();
+    try{
+      const attempt=await work.computeGroup(requested,async(granted,permit)=>{
+        const started=performance.now(),cpuStart=process.cpuUsage();
+        const headroom=resources===false?route.prefetchBytes:Math.max(0,resources.budget()-resources.stats().estimatedBytes);
+        const prefetchBytes=Math.min(route.prefetchBytes,headroom);
+        const actual=Object.freeze({...route,threads:Math.min(requested,granted),prefetchBytes,
+          ...(prefetchBytes?{}:{prefetchDepth:0,prefetchRequests:0})});
+        const result=await withNativeTensorThreadBudget(actual.threads,()=>execute(actual));
+        const cpu=process.cpuUsage(cpuStart),receipt={wallNs:Math.max(1,(performance.now()-started)*1e6),cpuNs:(cpu.user+cpu.system)*1000,work:scope.tokens};
+        const reason=activity.overlap||serial!==activity.serial?"overlapping-model-execution":
+          granted<requested||actual.prefetchBytes!==route.prefetchBytes?"resource-constrained-route":
+          !permit.coordinated&&work.stats().enabled?"cpu-admission-bypass":
+          result.metrics?.prefetch?.deferredReads>0?"storage-admission-deferred":undefined;
+        const measurement=reason?(discarded++,{...ticket,...receipt,discarded:reason}):feedback.observe(ticket,receipt);
+        return {...result,metrics:{...result.metrics,pipeline:{...measurement,configuration:actual,requestedConfiguration:route,
+          permit,admissionMs:started-queued,candidates:routes,
+          scope:"live whole-step cost; context and residency bands, not identical-input timing"}}};
+      },{kind:"tensor-inference"});
+      return attempt.value;
+    }finally{leave();}
+  }
+  // Explicit async read-ahead and adaptive execution share one CPU
+  // admission path. Required requests retain exact execution on fallback.
+  async function runExact(scope,execute){
+    const requested=requestedThreads(scope,{},tensorBackendCapabilities()),queued=performance.now();enter();
+    try{
+      return (await work.computeGroup(requested,async(granted,permit)=>{
+        const admissionMs=performance.now()-queued,threads=Math.min(requested,granted);
+        const result=await withNativeTensorThreadBudget(threads,execute);
+        return {...result,metrics:{...result.metrics,computeAdmission:{permit,threads,admissionMs}}};
+      },{kind:"tensor-inference"})).value;
+    }finally{leave();}
+  }
+  return Object.freeze({run,runExact,enter,leave,invalidate,describe:()=>({...feedback.describe(),discarded,active,coordination:work.stats()})});
 }

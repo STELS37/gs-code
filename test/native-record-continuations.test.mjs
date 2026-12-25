@@ -4,7 +4,7 @@ import {compileNative} from '../src/native-language.mjs';
 import {nativeGraphSchema} from '../src/native-program-codec.mjs';
 import {emitNativeModule} from '../src/native-codegen.mjs';
 import {compileNativeRecordBuffer} from '../src/native-record-buffer.mjs';
-import {specializeNativeRecordContinuations} from '../src/native-record-continuations.mjs';
+import {specializeNativeRecordContinuations} from '../src/native-record-buffer.mjs';
 const helpers=`fn advance(s:ints)->ints = ints_set(s,0,99);
 fn value(s:ints)->int = ints_get(s,0,0);
 fn write(s:ints,n:int)->ints = ints_set(s,1,n);`;

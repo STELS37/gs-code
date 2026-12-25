@@ -11,7 +11,7 @@ import {openNativeJournal,NativeJournalConflict} from "./native-journal.mjs";
 import {openNativeStateBlocks,nativeStateTreeIdentity,nativeStateAnchoredIdentity,validNativeStateValueRef,nativeStateContainsCollection} from "./native-state-blocks.mjs";
 import {acquireNativeStateIntent} from "./native-state-intent.mjs";
 import {createStorageOwnership} from "./native-storage-lifetime.mjs";
-import {createApplicationGenerationGate} from "./native-application-publication.mjs";
+import {createApplicationGenerationGate} from "./native-application-host.mjs";
 import {maintainNativeStateBlockFiles,nativeStateBlockStorage} from "./native-state-block-pack.mjs";
 import {nativeFunctions as geometry} from "../scripts/legacy-archive/generated/native-state-directory.mjs";
 

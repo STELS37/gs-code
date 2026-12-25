@@ -1,6 +1,6 @@
 # `src/*.mjs` Complete Zero-Libc Replacement & Atomic Retirement Plan
 
-- Scope: **277 remaining** `.mjs` files under `src/` (`263` root `src/*.mjs` + `0` `src/stdlib/*.mjs` + `14` `src/adapters/*.mjs`, down from `374` after retiring **all 5/5** `src/stdlib/*.mjs`, `src/documentation.mjs`, R2–R9, and R10 (19 files, 1,236 LOC: `native-machine-targets`, `native-integer-box`, `native-raster-resolution`, `native-machine-plan`, `native-value-coordinates`, `native-value-equality`, `native-machine-linux-clock`, `native-tensor-numeric`, `native-machine-riscv-verify`, `native-state-coordinates`, `native-tensor-moe-gguf`, `native-machine-quotient`, `native-tensor-causal-conv`, `snapshot-merkle`, `native-tensor-hyperconnection`, `native-tensor-row-reuse`, `native-call-admission`, `native-physical-array-proof`, `native-language-budget`)), excluding `src/selfhost/`.
+- Scope: **242 remaining** `.mjs` files under `src/` (`228` root `src/*.mjs` + `0` `src/stdlib/*.mjs` + `14` `src/adapters/*.mjs`, down from `374` after retiring **all 5/5** `src/stdlib/*.mjs`, `src/documentation.mjs`, R2–R10, and R11 (35 files, 3,904 LOC merged into 26 hosts, 101 callers updated)), excluding `src/selfhost/`.
 - Machine-verifiable map: `selfhost-pure-gs/src-clusters/cutover-verifier/src_mjs_cutover_map.tsv`
 - Standalone zero-libc verifier: `selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf` (`15,608 B`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, `O_NOFOLLOW=0400000`, `env -i PATH=""`, direct `getdents64` orphan check).
 

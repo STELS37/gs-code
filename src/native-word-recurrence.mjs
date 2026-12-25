@@ -3,7 +3,7 @@
 // round-independent word expressions are opaque coefficients, never
 // polynomialized across a comparison, high product, shift or bitwise law.
 import {additivePolynomialRecurrence,recurrencePolynomialTerms} from "./native-recurrence.mjs";
-import {multiplyExactMatrices,identityExactMatrix} from "./native-exact-matrix.mjs";
+import {multiplyExactMatrices,identityExactMatrix} from "./native-recurrence-state.mjs";
 import {affineStateRecurrence} from "./native-recurrence-state.mjs";
 import {mapNativeExpressionGraph} from "./native-expression-graph.mjs";
 import {hashObject} from "./snapshot.mjs";

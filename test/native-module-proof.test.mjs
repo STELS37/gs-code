@@ -4,14 +4,14 @@ import {mkdtempSync,rmSync,readFileSync,readdirSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {fileURLToPath} from "node:url";
-import {Client} from "./helpers/mcp-elf-client.mjs";
-import {StdioClientTransport} from "./helpers/mcp-elf-client.mjs";
+import {Client} from "../src/zero-dep-mcp-client.mjs";
+import {StdioClientTransport} from "../src/zero-dep-mcp-client.mjs";
 import {openNativeProgramJournal} from "../src/native-program-journal.mjs";
 import {createNativeEditSession} from "../src/native-edit-session.mjs";
 import {compileNativeModules} from "../src/native-source.mjs";
 import {nativeGraphSchema} from "../src/native-program-codec.mjs";
 import {prepareNativeModuleCohort} from "../src/native-module-cohort.mjs";
-import {verifyNativeModuleProofReceipt} from "../src/native-module-proof.mjs";
+import {verifyNativeModuleProofReceipt} from "../src/native-program-journal.mjs";
 import {migrateNativeStore} from "../src/native-store.mjs";
 import {hashObject} from "../src/snapshot.mjs";
 

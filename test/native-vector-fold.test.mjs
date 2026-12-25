@@ -7,7 +7,7 @@ import {nativeGraphSchema} from "../src/native-program-codec.mjs";
 import {compileNativeModule,describeNativeOptimization} from "../src/native-codegen.mjs";
 import {nativeCollectionPlans} from "../src/native-collection-opt.mjs";
 import {synthesizeVectorFold,verifyVectorFoldPlan,summarizeVectorFold,applyVectorFold,executeVectorFold} from "../src/native-vector-fold.mjs";
-import {applyExactMatrix,multiplyExactMatrices,identityExactMatrix,powerExactMatrix} from "../src/native-exact-matrix.mjs";
+import {applyExactMatrix,multiplyExactMatrices,identityExactMatrix,powerExactMatrix} from "../src/native-recurrence-state.mjs";
 import {runNativeAffineFold,describeNativeAffineFold} from "../src/native-fold-parallel.mjs";
 const source=readFileSync(new URL("../examples/native-vector-fold.gs",import.meta.url),"utf8"),program=compileNative(source);
 const fn=(n,p=program)=>p.functions.find(f=>f.name===n);
@@ -103,7 +103,7 @@ test("eager admission and shape-dependent prefix remain exact",async()=>{
 test("existing CLI and MCP execute vector fold workers with unchanged program identity",async()=>{
   const {mkdtempSync,writeFileSync,rmSync}=await import("node:fs"),{tmpdir}=await import("node:os"),
     {join}=await import("node:path"),{fileURLToPath}=await import("node:url"),{execFileSync}=await import("node:child_process"),
-    {Client}=await import("./helpers/mcp-elf-client.mjs"),{StdioClientTransport}=await import("./helpers/mcp-elf-client.mjs");
+    {Client}=await import("../src/zero-dep-mcp-client.mjs"),{StdioClientTransport}=await import("../scripts/dev-js-tests/stdio-fixture.mjs");
   const root=fileURLToPath(new URL("../",import.meta.url)),file=join(root,"examples/native-vector-fold.gs"),dir=mkdtempSync(join(tmpdir(),"gs-vector-api-")),args=join(dir,"args.json"),
     client=new Client({name:"gs-vector-test",version:"1.0.0"}),input={x:seeded(33).map(String),s:["3","5"],k:"2"};
   try{

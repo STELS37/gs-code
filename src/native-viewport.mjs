@@ -2,7 +2,7 @@
 // No occurrence is materialized by this index. Default row extent is an
 // estimate; exact measured deviations are kept in a bounded sparse Fenwick
 // tree, so a seek never walks the preceding items.
-import {nativeCollectionKeys,createNativeKeyedProjection,validNativeKey,nativePresentationDemandPlan} from "./native-keyed-presentation.mjs";
+import {nativeCollectionKeys,createNativeKeyedProjection,validNativeKey,nativePresentationDemandPlan} from "./native-app-client.mjs";
 const fail=m=>{throw new Error("GS viewport "+m);};
 const integer=n=>Number.isSafeInteger(n)&&n>=0;
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));

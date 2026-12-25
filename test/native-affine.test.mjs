@@ -10,7 +10,7 @@ import {createNativeVerifier} from "../src/native-proof.mjs";
 import {compileNativeApplicationModel} from "../src/native-projection.mjs";
 import {createNativeApplication} from "../src/native-application.mjs";
 import {createNativeRendererProtocol} from "../src/native-app-desktop.mjs";
-import {createNativeTerminalSession} from "../src/native-app-terminal.mjs";
+import {createNativeTerminalSession} from "../src/native-app-ui.mjs";
 import {createNativeMotion} from "../src/native-motion.mjs";
 import {createNativeAffineShape,affineSlots,affineKernelHash} from "../src/native-affine.mjs";
 import {nativeFunctions as k} from "../scripts/legacy-archive/generated/native-affine.mjs";

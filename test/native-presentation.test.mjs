@@ -8,7 +8,7 @@ import {parseNativeStateSource} from "../src/native-language.mjs";
 import {compileNativeApplicationModel} from "../src/native-projection.mjs";
 import {createNativeApplication} from "../src/native-application.mjs";
 import {createNativeAppReplica} from "../src/native-app-client.mjs";
-import {createNativeTerminalSession,runNativeTerminal} from "../src/native-app-terminal.mjs";
+import {createNativeTerminalSession,runNativeTerminal} from "../src/native-app-ui.mjs";
 const source=readFileSync(new URL("../examples/native-ledger-app.gs",import.meta.url),"utf8");
 const parsed=()=>parseNativeStateSource(source,{withViews:true});
 const initial={balance:"1000000000000000000000",savings:"25",frozen:false};

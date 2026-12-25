@@ -12,7 +12,7 @@ import {openNativeStore} from "../src/native-store.mjs";
 import {openNativeProofCache} from "../src/native-proof-cache.mjs";
 import {nativeProofSpaceDirectory} from "../src/native-proof.mjs";
 import {nativeFormulaKey,nativeFormulaIdentity,nativeFormulaEvidence,reuseNativeFormula,nativeCanonicalFormulaEvidence,reuseNativeCanonicalFormula,nativeTheoremCore,nativeTheoremAnchors,transferNativeTheorem,createNativeBranchCandidates,nativeKnowledgeSchema} from "../src/native-knowledge.mjs";
-import {canonicalNativeComponents,canonicalNativeEmbedding} from "../src/native-theorem-canonical.mjs";
+import {canonicalNativeComponents,canonicalNativeEmbedding} from "../src/native-proof-cache.mjs";
 import {createLinearAlgebra} from "../src/native-linear.mjs";
 import {linearRefutationSchema,checkLinearRefutation} from "../src/native-linear-certificate.mjs";
 

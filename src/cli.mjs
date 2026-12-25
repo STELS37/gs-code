@@ -251,7 +251,7 @@ try {
       ...(composition?{composition}:{}),...(initialState===undefined?{}:{initialState})};
   }else if(command==="native-app-terminal"&&args.length>=1){
     const {createNativeApplication}=await import("./native-application.mjs");
-    const {runNativeTerminal}=await import("./native-app-terminal.mjs");
+    const {runNativeTerminal}=await import("./native-app-ui.mjs");
     const app=await createNativeApplication({model:await applicationSource(input),storePath:args[0],...proofOptions(args.slice(1))});
     try{await runNativeTerminal(app);result={status:"closed",revision:app.snapshot().revision};}finally{app.close();}
   }else if(command==="native-app-desktop"&&args.length>=1){
@@ -262,7 +262,7 @@ try {
   }else if(command==="native-app-raster"&&args.length>=3){
     const {createNativeApplication}=await import("./native-application.mjs");
     const {createNativeLocalAppSession}=await import("./native-app-session.mjs");
-    const {createNativeRasterPresentation,rasterKernelHash}=await import("./native-raster-scene.mjs");
+    const {createNativeRasterPresentation,rasterKernelHash}=await import("./native-raster-bridge.mjs");
     const {encodeNativeRasterPNG}=await import("./native-raster-bridge.mjs");
     const options={},proof=[];
     for(let i=3;i<args.length;i+=2){
@@ -289,7 +289,7 @@ try {
     const store=openNativeStateStore(args[0],compiled.state,{backend:args[2]??"native"});
     try{result=store.checkpoint();}finally{store.close();}
   }else if(command==="native-app-checkpoint-query"&&args.length===2){
-    const {queryNativeCheckpoint}=await import("./native-checkpoint-query.mjs");
+    const {queryNativeCheckpoint}=await import("./native-application.mjs");
     const {token,...request}=json(args[1]);
     result=queryNativeCheckpoint({model:await applicationSource(input),directory:args[0],token,request});
   }else if(command==="native-app-init"&&args.length>=1){
@@ -511,7 +511,7 @@ try {
         try{result={...view,semanticHash:compileNative(view.source,{schema:options.schema}).semanticHash};}
         catch(error){throw remapNativeSourceError(error,view,source.length);}
       }else{
-        const {inspectNativeModelSource}=await import("./native-model-source.mjs");
+        const {inspectNativeModelSource}=await import("./native-source-view.mjs");
         const model=inspectNativeModelSource(view.source);
         result={...view,family,...(model?{modelKind:model.modelKind,semanticHash:model.semanticHash,...(model.components?{components:model.components}:{})}:{})};
       }
@@ -668,7 +668,7 @@ try {
       result={binding,output,weights};
     }else if(command==="native-tensor-calibrate"){
       if(!args[0]||args.length!==1&&(args.length!==3||args[1]!=="--output"||!args[2]))throw new Error("Expected calibration JSON and optional --output path");
-      const {calibrateNativeTensorWeights}=await import("./native-tensor-calibration.mjs");
+      const {calibrateNativeTensorWeights}=await import("./native-tensor-mcp.mjs");
       const {exportNativeTensorWeights}=await import("./native-tensor-packed.mjs");
       const {packed,...report}=calibrateNativeTensorWeights(model,json(args[0]));
       if(packed&&args[2])writeFileSync(args[2],JSON.stringify({[report.binding]:exportNativeTensorWeights(packed)})+"\n",{flag:"wx"});
@@ -711,12 +711,12 @@ try {
     if(args.length!==1)throw new Error(usage);
     const source=readFileSync(input,"utf8"),request=json(args[0]),{calls,target,placement,optimize,hex}=request;
     const {createMachineMemory}=await import("./native-machine-memory.mjs");
-    const {planNativePhysicalBatch,verifyNativePhysicalBatch,runNativePhysicalBatch}=await import("./native-physical-batch.mjs");
+    const {planNativePhysicalBatch,verifyNativePhysicalBatch,runNativePhysicalBatch}=await import("./native-physical-codegen.mjs");
     const options={target,placement,optimize,...(request.memory?{memory:createMachineMemory(request.memory)}:{}),...(hex!==undefined?{report:{hex}}:{})};
     if(command==="native-physical-batch-plan")result=planNativePhysicalBatch(source,calls,options);
     else if(command==="native-physical-batch-check")result=verifyNativePhysicalBatch(source,calls,request.waves,options);
     else if(request.backend==="native"){
-      const {runNativePhysicalBatchNative}=await import("./native-physical-parallel.mjs");
+      const {runNativePhysicalBatchNative}=await import("./native-physical-codegen.mjs");
       result=runNativePhysicalBatchNative(source,calls,{...options,initial:request.initial,workers:request.workers,strategy:request.strategy,waves:request.waves});
     }else{
       if(request.backend!==undefined&&request.backend!=="reference")throw new Error("Unknown batch backend");
@@ -946,7 +946,7 @@ try {
     }
   } else if(command==="native-firmware"&&args.length>=2){
     const {compileNative}=await import("./native-language.mjs");
-    const {compileNativeFirmware}=await import("./native-machine-firmware.mjs");
+    const {compileNativeFirmware}=await import("./native-machine-selfhost.mjs");
     const research=await compilationResearch(args.slice(2));
     const firmware=compileNativeFirmware(compileNative(readFileSync(input,"utf8")),json(args[0]),
       {...machineOptions(research.args,{allowTestExit:true}),...research.options});
@@ -1475,7 +1475,7 @@ const portability={
             docs:"docs/ARCHITECTURE.md#portable-visual-knowledge"}}},
       test:["node","--test","test/native-visual-composition.test.mjs"],benchmark:["sh","scripts/gs","bench"],
       docs:"docs/ARCHITECTURE.md#free-visual-composition"},
-    keyed:{source:"src/native-keyed-presentation.mjs",example:"examples/native-keyed-app.gs",
+    keyed:{source:"src/native-app-client.mjs",example:"examples/native-keyed-app.gs",
       initialState:"examples/native-keyed-app.initial.json",syntax:"repeat id label state-or-view.ints; ... item.key ... action id label operation bind parameter item.key; end;",
       targets:["browser","native-tk","terminal"],test:["node","--test","test/native-keyed-presentation.test.mjs"],
       integration:["xvfb-run","-a","node","integration/native-app/keyed.mjs"],docs:"docs/ARCHITECTURE.md#dynamic-keyed-presentation",
@@ -1491,11 +1491,11 @@ const portability={
         docs:"docs/ARCHITECTURE.md#persistent-sequence-values"},
       pagedState:{source:"src/native-state-pages.mjs",range:"readNativeStateCheckpointRange",
         test:["node","--test","test/native-state-pages.test.mjs"],docs:"docs/ARCHITECTURE.md#paged-runtime-snapshots"},
-      demand:{source:"src/native-application-demand.mjs",endpoint:"POST /api/demand",response:"presentation",
+      demand:{source:"src/native-application.mjs",endpoint:"POST /api/demand",response:"presentation",
         test:["node","--test","test/native-application-demand.test.mjs"],
         integration:["xvfb-run","-a","node","integration/native-app/viewport.mjs","--remote"],
         docs:"docs/ARCHITECTURE.md#revision-bound-application-demand"},
-      coldCheckpoint:{source:"src/native-checkpoint-query.mjs",
+      coldCheckpoint:{source:"src/native-application.mjs",
         checkpoint:["node","src/cli.mjs","native-app-checkpoint","model.gs","state-directory"],
         query:["node","src/cli.mjs","native-app-checkpoint-query","model.gs","state-directory","request.json"],
         startupOption:"--checkpoint-token checkpoint.json",

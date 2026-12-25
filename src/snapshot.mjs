@@ -1,10 +1,10 @@
-import {assertFlow} from "./flow-model.mjs";
-import {assertInterfaces} from "./interfaces.mjs";
-import {createHash} from "node:crypto";
-import {isDeepStrictEqual} from "node:util";
-import {isProxy} from "node:util/types";
-import {snapshotMerkleSchema,snapshotMerkleIdentity,snapshotMerkleDirectory,snapshotSemanticHeader} from "./engine.mjs";
-import {fragmentIdentity,snapshotFragmentRoot} from "./fragment-snapshot.mjs";
+import { assertInterfaces } from './interfaces.mjs';
+import { createHash } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
+import { isProxy } from 'node:util/types';
+import { snapshotMerkleSchema, snapshotMerkleIdentity, snapshotMerkleDirectory, snapshotSemanticHeader, mergeOrderedRecordRuns } from './engine.mjs';
+import { traverse } from './contracts.mjs';
+
 export const digest=value=>createHash("sha256").update(value).digest("hex");
 export const canonical=value=>{
   if(Array.isArray(value)) return value.map(canonical);
@@ -357,4 +357,234 @@ export function createSnapshot(body,{immutable=false,arena,identity}={}) {
     }
   }
   return graph;
+}
+
+// --- Merged from src/snapshot.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R11) ---
+// Language-neutral, source-provenanced candidate value/control dependence graph.
+// Direction is producer -> consumer (opposite of declaration dependency edges).
+export const flowPortId=(owner,kind,identity)=>"flow:"+createHash("sha256").update(JSON.stringify([owner,kind,identity])).digest("hex");
+const kinds=new Set(["parameter","return","storage","expression","call-result","throw"]);
+const edgeKinds=new Set(["value","argument","result","write","read","control","opaque"]);
+const cmp=(a,b)=>a<b?-1:a>b?1:0;
+const key=e=>JSON.stringify([e.from,e.kind,e.to]);
+const atValid=a=>a&&typeof a.file==="string"&&Number.isSafeInteger(a.start)&&a.start>=0&&
+  Number.isSafeInteger(a.end)&&a.end>=a.start&&Number.isSafeInteger(a.line)&&a.line>0&&
+  Number.isSafeInteger(a.column)&&a.column>0;
+export function createFlowBuilder() {
+  const ports=new Map(),edges=new Map(),boundaries=new Map();
+  return {
+    port(owner,kind,name,identity,at) {
+      const id=flowPortId(owner,kind,identity);
+      if(!ports.has(id))ports.set(id,{id,owner,kind,name,...at});
+      return id;
+    },
+    edge(from,to,kind,at) {
+      if(!from||!to||from===to)return;
+      const e={from,to,kind,certainty:"candidate",evidence:[]};
+      const k=key(e);
+      if(!edges.has(k))edges.set(k,e);
+      const list=edges.get(k).evidence;
+      if(!list.some(x=>x.file===at.file&&x.start===at.start&&x.end===at.end))list.push(at);
+    },
+    boundary(owner,kind,detail,at) {
+      const b={owner,kind,detail,...at};
+      boundaries.set(JSON.stringify(b),b);
+    },
+    finish() {
+      return {schema:"gs-code/flow-v1",ports:[...ports.values()].sort((a,b)=>cmp(a.id,b.id)),
+        edges:[...edges.keys()].sort(cmp).map(k=>edges.get(k)),
+        boundaries:[...boundaries.keys()].sort(cmp).map(k=>boundaries.get(k))};
+    }
+  };
+}
+export function assertFlow(flow,nodeIds,externalPorts) {
+  if(flow===undefined)return;
+  if(flow?.schema!=="gs-code/flow-v1"||!["ports","edges","boundaries"].every(k=>Array.isArray(flow[k])))
+    throw new Error("Expected gs-code/flow-v1");
+  const ports=new Set();
+  for(const p of flow.ports) {
+    if(typeof p.id!=="string"||ports.has(p.id)||!nodeIds.has(p.owner)||!kinds.has(p.kind)||
+       typeof p.name!=="string"||!atValid(p)||
+       (p.contentHash!==undefined&&(typeof p.contentHash!=="string"||!/^[a-f0-9]{64}$/.test(p.contentHash))))throw new Error("Invalid or duplicate value-flow port");
+    ports.add(p.id);
+  }
+  const seen=new Set();
+  for(const e of flow.edges) {
+    if(!(ports.has(e.from)||externalPorts?.has(e.from))||!(ports.has(e.to)||externalPorts?.has(e.to))||e.from===e.to||!edgeKinds.has(e.kind)||
+      e.certainty!=="candidate"||!Array.isArray(e.evidence)||!e.evidence.length||
+      !e.evidence.every(atValid)||seen.has(key(e)))throw new Error("Invalid value-flow edge");
+    seen.add(key(e));
+  }
+  if(flow.boundaries.some(b=>!nodeIds.has(b.owner)||typeof b.kind!=="string"||
+      typeof b.detail!=="string"||!atValid(b)))throw new Error("Invalid value-flow boundary");
+}
+export function flowImpact(flow,changedFiles) {
+  if(!flow)return {status:"unavailable"};
+  const files=new Set(changedFiles);
+  const seeds=flow.ports.filter(p=>files.has(p.file)).map(p=>p.id);
+  const reached=traverse(flow,seeds,"dependencies");
+  const affected=flow.ports.filter(p=>reached.has(p.id));
+  return {status:"observed",
+    affectedFiles:[...new Set(affected.map(p=>p.file))].sort(cmp),
+    affectedOwners:[...new Set(affected.map(p=>p.owner))].sort(cmp),
+    boundaryCount:flow.boundaries.length,
+    scope:"Candidate downstream dependencies in the modeled value-flow graph."};
+}
+export function flowChanges(before,after) {
+  if(!before||!after)return {status:"unavailable"};
+  return flowChangesFromRecords(before,after,(graph,ports,edges)=>{
+    const ids=new Set(graph.ports.map(p=>p.id));
+    const seeds=[...ports.map(p=>p.id),...edges.flatMap(e=>[e.from,e.to])].filter(id=>ids.has(id));
+    const reached=traverse(graph,seeds,"dependencies");
+    return graph.ports.filter(p=>reached.has(p.id));
+  },{before:before.boundaries.length,after:after.boundaries.length});
+}
+// The same change semantics apply to a complete graph and to an exact
+// difference of its immutable physical records. Reachability is supplied
+// by the consumer of the corresponding full snapshot, not the delta.
+export function flowChangesFromRecords(before,after,downstream,boundaryCounts) {
+  const a=new Map(before.edges.map(e=>[key(e),e])),b=new Map(after.edges.map(e=>[key(e),e]));
+  const oldPorts=new Map(before.ports.map(p=>[p.id,p])),newPorts=new Map(after.ports.map(p=>[p.id,p]));
+  const addedPorts=after.ports.filter(p=>!oldPorts.has(p.id));
+  const removedPorts=before.ports.filter(p=>!newPorts.has(p.id));
+  const modifiedPorts=after.ports.flatMap(p=>{
+    const old=oldPorts.get(p.id);
+    return old&&(old.name!==p.name||old.contentHash!==p.contentHash)?[{before:old,after:p}]:[];
+  });
+  const addedEdges=after.edges.filter(e=>!a.has(key(e)));
+  const removedEdges=before.edges.filter(e=>!b.has(key(e)));
+  const affected=[...downstream(before,[...removedPorts,...modifiedPorts.map(p=>p.before)],removedEdges),
+    ...downstream(after,[...addedPorts,...modifiedPorts.map(p=>p.after)],addedEdges)];
+  return {status:"observed",addedPorts,removedPorts,modifiedPorts,addedEdges,removedEdges,
+    affectedFiles:[...new Set(affected.map(p=>p.file))].sort(cmp),
+    affectedOwners:[...new Set(affected.map(p=>p.owner))].sort(cmp),
+    boundaryCounts,
+    scope:"Conservative candidate propagation in the modeled old and new value-flow graphs; not a complete behavioral delta."};
+}
+
+// --- Merged from src/snapshot.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R11) ---
+// Canonical file-owned semantic runs. Global ordering is a logical view,
+// not a constraint on physical block placement.
+export const fragmentIdentity="gs-code/snapshot-fragments-v1";
+export const fragmentDirectorySchema="gs-code/snapshot-fragment-directory-v1";
+export const fragmentCollections=Object.freeze(["nodes","edges","effects","boundaries","flow.ports","flow.edges","flow.boundaries"]);
+const hashRE=/^[a-f0-9]{64}$/;
+const _r11g2_cmp=(a,b)=>a<b?-1:a>b?1:0;
+const fail=m=>{throw Error("GS fragment snapshot: "+m);};
+const own=e=>({owner:e.owner,kind:e.kind,detail:e.detail,file:e.file,start:e.start,end:e.end,
+  line:e.line,column:e.column,endLine:e.endLine,endColumn:e.endColumn});
+export const lexicalPort=p=>["parameter","return","storage"].includes(p.kind);
+export function fragmentRecordKey(name,r){
+  return name==="nodes"||name==="flow.ports"?r.id:
+    name==="edges"||name==="flow.edges"?JSON.stringify([r.from,r.kind,r.to]):JSON.stringify(own(r));
+}
+const mergeEvidence=(a,b)=>{
+  const evidence=a.evidence.slice();
+  for(const at of b.evidence)if(!evidence.some(p=>p.file===at.file&&p.start===at.start&&p.end===at.end))evidence.push(at);
+  return {...a,evidence};
+};
+export function mergeFragmentRuns(name,runs){
+  return mergeOrderedRecordRuns(runs,r=>fragmentRecordKey(name,r),
+    name==="flow.edges"?mergeEvidence:name==="flow.boundaries"?(a)=>a:undefined);
+}
+export function fragmentBindingHash(nodes,ports){
+  return hashObject({nodes:[...nodes].sort(_r11g2_cmp),ports:[...ports].sort(_r11g2_cmp)});
+}
+export function fragmentRecords(fragment){
+  return {nodes:fragment.nodes,edges:fragment.edges,effects:fragment.effects,boundaries:fragment.boundaries,
+    "flow.ports":fragment.flow.ports,"flow.edges":fragment.flow.edges,"flow.boundaries":fragment.flow.boundaries};
+}
+// The reference boundary is derived from the actual local records. Only
+// lexical declarations and ports may be addressed by another fragment.
+export function fragmentBindings(records){
+  const nodes=records.nodes.map(n=>n.id),localNodes=new Set(nodes),
+    ports=records["flow.ports"].filter(lexicalPort).map(p=>p.id),
+    localPorts=new Set(records["flow.ports"].map(p=>p.id));
+  const outside=(edges,local)=>[...new Set(edges.flatMap(e=>[e.from,e.to]).filter(id=>!local.has(id)))].sort(_r11g2_cmp);
+  return {nodes,ports,bindingHash:fragmentBindingHash(nodes,ports),
+    externalNodes:outside(records.edges,localNodes),externalPorts:outside(records["flow.edges"],localPorts)};
+}
+export function fragmentDescriptor(file,records){
+  const collections={};
+  for(const name of fragmentCollections){
+    if(!Array.isArray(records[name]))fail("missing records "+name);
+    collections[name]=Array.from(snapshotRecordBlocks(records[name]),block=>({hash:hashObject(block),count:block.length}));
+  }
+  const {bindingHash,externalNodes,externalPorts}=fragmentBindings(records);
+  return {file,bindingHash,externalNodes,externalPorts,collections};
+}
+export function fragmentHeader(graph){
+  const {snapshotHash,nodes,edges,effects,boundaries,flow,...rest}=graph;
+  if(flow?.schema!=="gs-code/flow-v1")fail("expected flow observations");
+  const {ports:discardPorts,edges:discardEdges,boundaries:discardBoundaries,...flowHeader}=flow;
+  return {...rest,flow:flowHeader,snapshotIdentity:fragmentIdentity};
+}
+export function fragmentRoot(header,fragments){
+  if(header?.schema!=="gs-code/graph-v1"||header.snapshotIdentity!==fragmentIdentity||
+    header.producer?.id!=="typescript"||!Array.isArray(header.inputs)||!Array.isArray(header.diagnostics)||
+    header.flow?.schema!=="gs-code/flow-v1"||!Array.isArray(header.fragmentOrder))fail("invalid fragment header");
+  for(const name of fragmentCollections)if(name.split(".").reduce((v,k)=>v?.[k],header)!==undefined)
+    fail("inline fragment records "+name);
+  const sourceInputs=header.inputs.filter(i=>i.kind==="source"),sources=new Map(sourceInputs.map(i=>[i.file,i.hash]));
+  if(sources.size!==sourceInputs.length||sources.size!==fragments.length||
+    header.fragmentOrder.length!==fragments.length||new Set(header.fragmentOrder).size!==fragments.length)
+    fail("fragment source membership mismatch");
+  const manifest=fragments.map((fragment,i)=>{
+    if(fragment.file!==header.fragmentOrder[i]||!sources.has(fragment.file)||!hashRE.test(fragment.bindingHash))
+      fail("fragment source identity mismatch");
+    const collections={};
+    for(const name of fragmentCollections){
+      const refs=fragment.collections?.[name];
+      if(!Array.isArray(refs))fail("missing fragment collection "+name);
+      collections[name]=refs.map(ref=>{
+        if(!hashRE.test(ref.hash)||!Number.isSafeInteger(ref.count)||ref.count<1||ref.count>512)fail("invalid block reference");
+        return {hash:ref.hash,count:ref.count};
+      });
+    }
+    for(const name of ["externalNodes","externalPorts"]){
+      const ids=fragment[name];
+      if(!Array.isArray(ids)||ids.some((id,j)=>typeof id!=="string"||j>0&&id<=ids[j-1]))
+        fail("invalid fragment reference boundary");
+    }
+    return {file:fragment.file,bindingHash:fragment.bindingHash,externalNodes:fragment.externalNodes,
+      externalPorts:fragment.externalPorts,collections};
+  });
+  return hashObject({schema:fragmentIdentity,headerHash:hashObject(header),fragments:manifest});
+}
+export function partitionFragmentGraph(graph){
+  const header=fragmentHeader(graph);
+  if(!Array.isArray(header.fragmentOrder))fail("missing compiler source order");
+  const map=new Map(header.fragmentOrder.map(file=>[file,Object.fromEntries(fragmentCollections.map(name=>[name,[]]))]));
+  const add=(file,name,record)=>{
+    const records=map.get(file);if(!records)fail("record has no file owner "+file);
+    records[name].push(record);
+  };
+  const order=new Map(header.fragmentOrder.map((f,i)=>[f,i]));
+  for(const name of fragmentCollections){
+    const records=name.split(".").reduce((v,k)=>v?.[k],graph);
+    if(!Array.isArray(records))fail("missing graph collection "+name);
+    let previous;
+    for(const record of records){
+      const key=fragmentRecordKey(name,record);
+      if(previous!==undefined&&key<=previous)fail("noncanonical graph record order "+name);
+      previous=key;
+      if(name==="edges"||name==="flow.edges"){
+        const parts=new Map();let prior=-1;
+        for(const at of record.evidence){
+          const index=order.get(at.file);
+          if(index===undefined||index<prior)fail("noncanonical evidence order");
+          prior=index;
+          if(!parts.has(at.file))parts.set(at.file,[]);
+          parts.get(at.file).push(at);
+        }
+        if(!parts.size||name==="edges"&&parts.size!==1)fail("nonlocal declaration evidence");
+        for(const [file,evidence] of parts)add(file,name,parts.size===1?record:{...record,evidence});
+      }else add(record.file,name,record);
+    }
+  }
+  return {header,fragments:[...map].map(([file,records])=>({file,records}))};
+}
+export function snapshotFragmentRoot(graph){
+  const {header,fragments}=partitionFragmentGraph(graph);
+  return fragmentRoot(header,fragments.map(f=>fragmentDescriptor(f.file,f.records)));
 }

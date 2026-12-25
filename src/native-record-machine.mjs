@@ -2,7 +2,7 @@
 // No WASM module or external compiler is involved in instruction selection.
 // The private ABI is (region pointer, byte length, uint64 argument vector)
 // -> {uint64 value, uint64 status}, returned in RAX/RDX.
-import {x86Immediate as imm} from "./native-machine-x86.mjs";
+import {x86Immediate as imm} from "./native-machine-selfhost.mjs";
 import {machineControlStorage,machineParallelMoves} from "./native-machine-storage.mjs";
 import {nativeVectorContextProbe} from "./native-record-vector-machine.mjs";
 const I32=0x7f,I64=0x7e,F64=0x7c,VOID=0x40,SAFE=9007199254740991n;

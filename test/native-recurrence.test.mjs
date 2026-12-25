@@ -10,7 +10,7 @@ import {compileNativeMachine} from "../src/native-machine.mjs";
 import {verifyNativeMachine} from "../src/native-machine-verify.mjs";
 import {machineFunction,MachineLoweringUnsupported} from "../src/native-machine-domain.mjs";
 import {additivePolynomialRecurrence} from "../src/native-recurrence.mjs";
-import {compileNativeFirmware} from "../src/native-machine-firmware.mjs";
+import {compileNativeFirmware} from "../src/native-machine-selfhost.mjs";
 import {verifyNative} from "../src/native-proof.mjs";
 const source=readFileSync(new URL("../examples/native-recurrence.gs",import.meta.url),"utf8"),p=compileNative(source);
 const targets=["x86_64-sysv","armv7m-thumb","riscv32-ilp32"],raw=r=>Buffer.from(r.hex,"hex");

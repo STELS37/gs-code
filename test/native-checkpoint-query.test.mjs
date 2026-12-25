@@ -5,7 +5,7 @@ import path from "node:path";
 import {tmpdir} from "node:os";
 import {openNativeStateStore} from "../src/native-state-store.mjs";
 import {compileNativeApplicationModel,createNativeProjection} from "../src/native-projection.mjs";
-import {openNativeCheckpointQuery,queryNativeCheckpoint} from "../src/native-checkpoint-query.mjs";
+import {openNativeCheckpointQuery,queryNativeCheckpoint} from "../src/native-application.mjs";
 import {lazyNativeSequence,nativeSequenceAt,nativeSequenceSet,nativeSequenceConcat,nativeSequenceSplice,nativeSequenceCommonEdge,nativeSequenceValues} from "../src/native-persistent-sequence.mjs";
 const model=[
   "state keys:ints; state other:ints; state enabled:bool;",

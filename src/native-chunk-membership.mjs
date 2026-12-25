@@ -1,7 +1,7 @@
 // Exact first-occurrence index of immutable integer blocks. Block identity
 // is content identity; occurrence identity is local to this index because
 // a sequence can contain the same block more than once.
-import {planNativeKeyedChange,validNativeKey} from "./native-keyed-presentation.mjs";
+import {planNativeKeyedChange,validNativeKey} from "./native-app-client.mjs";
 import {nativeFunctions as geometry} from "../scripts/legacy-archive/generated/native-state-directory.mjs";
 import {knownNativeSequence,nativeSequenceLeafReferences,reduceNativeSequenceBlocks} from "./native-persistent-sequence.mjs";
 const fail=m=>{throw new Error("GS chunk membership: "+m);};

@@ -9,7 +9,7 @@ import {compileNativeModule} from "../src/native-codegen.mjs";
 import {countedRecurrence,executeStateRecurrence} from "../src/native-recurrence-state.mjs";
 import {compileNativeMachine} from "../src/native-machine.mjs";
 import {verifyNativeMachine} from "../src/native-machine-verify.mjs";
-import {compileNativeFirmware} from "../src/native-machine-firmware.mjs";
+import {compileNativeFirmware} from "../src/native-machine-selfhost.mjs";
 import {verifyNative} from "../src/native-proof.mjs";
 import {machineResidueClass,machineResidueImage} from "../src/native-machine-control-codegen.mjs";
 import {machineControlPlan,sharedMachineControlPlans} from "../src/native-machine-control.mjs";

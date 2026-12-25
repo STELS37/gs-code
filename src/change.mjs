@@ -2,7 +2,7 @@
 import path from "node:path";
 import {assertSnapshot} from "./snapshot.mjs";
 import {traverse,affectedNodes,createImpactIndex} from "./contracts.mjs";
-import {flowChanges,flowChangesFromRecords} from "./flow-model.mjs";
+import {flowChanges,flowChangesFromRecords} from "./snapshot.mjs";
 import {flowContext} from "./flow.mjs";
 import {interfaceContext,interfaceChanges} from "./interfaces.mjs";
 

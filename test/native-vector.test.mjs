@@ -10,7 +10,7 @@ import {createNativeVerifier} from "../src/native-proof.mjs";
 import {compileNativeApplicationModel} from "../src/native-projection.mjs";
 import {createNativeApplication} from "../src/native-application.mjs";
 import {createNativeRendererProtocol} from "../src/native-app-desktop.mjs";
-import {createNativeTerminalSession} from "../src/native-app-terminal.mjs";
+import {createNativeTerminalSession} from "../src/native-app-ui.mjs";
 import {createNativeVectorShape,boundedVectorCoordinate,vectorKernelHash,vectorCoordinates} from "../src/native-vector.mjs";
 
 const source=readFileSync(new URL("../examples/native-vector-app.gs",import.meta.url),"utf8");

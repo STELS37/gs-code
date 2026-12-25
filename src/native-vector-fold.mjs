@@ -5,7 +5,7 @@ import {normalizeStateCoordinates} from "./native-recurrence-state.mjs";
 import {isNativeArithmeticRegion} from "./native-polynomial.mjs";
 import {sameTerms} from "./native-recurrence.mjs";
 import {hashObject} from "./snapshot.mjs";
-import {evaluateExactMatrixRows,applyExactMatrix,multiplyExactMatrices,identityExactMatrix,powerExactMatrix} from "./native-exact-matrix.mjs";
+import {evaluateExactMatrixRows,applyExactMatrix,multiplyExactMatrices,identityExactMatrix,powerExactMatrix} from "./native-recurrence-state.mjs";
 
 const schema="gs-code/affine-vector-fold-v1",cache=new WeakMap();
 class VectorFoldBudget extends Error {}

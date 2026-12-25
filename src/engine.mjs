@@ -1,7 +1,7 @@
 import path from "node:path";
 import { readFileSync, realpathSync } from "node:fs";
 import { createSnapshot, createSnapshotArena, digest, hashObject } from "./snapshot.mjs";
-import { fragmentHeader } from "./fragment-snapshot.mjs";
+import { fragmentHeader } from "./snapshot.mjs";
 import { interfaceFacts, resolveHttpInterfaces, responseChecks } from "./interfaces.mjs";
 import {snapshotCollectionPaths, snapshotRecordBlocks} from "./snapshot.mjs";
 

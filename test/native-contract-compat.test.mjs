@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {createNativeEditSession} from "../src/native-edit-session.mjs";
 import {compileNative} from "../src/native-language.mjs";
 import {createNativeVerifier} from "../src/native-proof.mjs";
-import {compareNativeContracts} from "../src/native-contract-compat.mjs";
+import {compareNativeContracts} from "../src/native-edit-session.mjs";
 
 const source="fn f(x:int) -> int requires x >= 0 ensures result > x = x + 1;";
 const edit=async (s,section,operator,clause)=>{

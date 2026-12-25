@@ -2,7 +2,7 @@
 // Visibility is indexed from the compiler-owned tree; it is a UI property,
 // not a substitute for the runtime's operation contracts.
 import {createNativeAppReplica} from "./native-app-client.mjs";
-import {createNativeKeyedProjection,nativeBoundArguments,nativeOccurrenceSlots,nativePresentationDemandPlan} from "./native-keyed-presentation.mjs";
+import {createNativeKeyedProjection,nativeBoundArguments,nativeOccurrenceSlots,nativePresentationDemandPlan} from "./native-app-client.mjs";
 import {createNativeDemandProjection,checkedNativeDemandWindows} from "./native-viewport.mjs";
 import {nativeSequenceElementType,nativeRecordFields,nativeChoiceCases,nativeCaseType} from "./native-values.mjs";
 import {immutableNativeWire} from "./native-sequence-delta.mjs";

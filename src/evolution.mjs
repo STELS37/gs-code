@@ -17,7 +17,7 @@ import { nativeArithmeticTuningTarget, nativeArithmeticTuningTargets, compileNat
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { createEvolutionRepairLookup, proofLead } from "./evolution-reuse.mjs";
-import { certifyNativeRewrite, createNativeRewriteSet } from "./native-rewrite.mjs";
+import { certifyNativeRewrite, createNativeRewriteSet } from "./native-arithmetic-opt.mjs";
 import { createNativeEditSession } from "./native-edit-session.mjs";
 import { arithmeticTimingBody, arithmeticTimingContext, prepareArithmeticTiming, benchmarkArithmetic, reusableArithmeticTiming } from "./native-arithmetic-feedback.mjs";
 import { machineTimingBody, machineTimingContextFor, benchmarkMachine, applyMachineTimingFeedback, createMachineEconomyIndex } from "./native-machine-feedback.mjs";
