@@ -75,133 +75,278 @@ if [ ! -e "$TARGET" ]; then
   exit 1
 fi
 
+_trim() {
+  _t=$1
+  while :; do
+    case "$_t" in
+      ' '*|'	'*|''*) _t=${_t#?};;
+      *) break;;
+    esac
+  done
+  while :; do
+    case "$_t" in
+      *' '|*'	'|*'') _t=${_t%?};;
+      *) break;;
+    esac
+  done
+  printf '%s' "$_t"
+}
+
+_jesc() {
+  _s=$1
+  _out=""
+  while :; do
+    case "$_s" in
+      *'\'*) _out="$_out${_s%%\\*}\\\\"; _s=${_s#*\\};;
+      *) _out="$_out$_s"; break;;
+    esac
+  done
+  _s=$_out
+  _out=""
+  while :; do
+    case "$_s" in
+      *'"'*) _out="$_out${_s%%\"*}\\\""; _s=${_s#*\"};;
+      *) _out="$_out$_s"; break;;
+    esac
+  done
+  printf '%s' "$_out"
+}
+
 map_file() {
   _file="$1"
-  awk -v file="$_file" -v fmt="$FORMAT" '
-  function trim(s) {
-    sub(/^[ \t\r\n]+/, "", s)
-    sub(/[ \t\r\n]+$/, "", s)
-    return s
-  }
-  function jesc(s) {
-    gsub(/\\/, "\\\\", s)
-    gsub(/"/, "\\\"", s)
-    return s
-  }
-  function close_prev_fn(ln) {
-    if (cur_fn_idx > 0 && fn_end[cur_fn_idx] == 0) {
-      fn_end[cur_fn_idx] = ln
-    }
-  }
-  BEGIN {
-    imp_n = 0; type_n = 0; hook_n = 0; fn_n = 0
-    cur_fn_idx = 0; pending_eff = ""
-    last_nonempty = 0
-  }
-  {
-    raw = $0
-    sub(/\/\/.*$/, "", raw)
-    t = trim(raw)
-    if (t == "") next
-    last_nonempty = NR
+  _w="$(mktemp -d "${TMPDIR:-/tmp}/gs-map-f-XXXXXX")"
+  _imps="$_w/imps"
+  _types="$_w/types"
+  _hooks="$_w/hooks"
+  _fns="$_w/fns"
+  _bodies="$_w/bodies"
+  : > "$_imps"; : > "$_types"; : > "$_hooks"; : > "$_fns"; : > "$_bodies"
+  _imp_n=0; _type_n=0; _hook_n=0; _fn_n=0
+  _nr=0; _last_ne=0; _pending_eff=""
+  _cur_fn=""; _cur_start=0; _cur_eff=""; _cur_body=""
+  _fn_names=" "
 
-    if (t ~ /^import[ \t]+/) {
-      spec = t
-      sub(/^import[ \t]+/, "", spec)
-      sub(/[ \t]*;[ \t]*$/, "", spec)
-      gsub(/^["\x27]|["\x27]$/, "", spec)
-      if (spec != "") imp[++imp_n] = spec
-      next
-    }
-    if (t ~ /^(record|view|enum)[ \t]+[A-Za-z_][A-Za-z0-9_]*/) {
-      kind = t; sub(/[ \t]+.*$/, "", kind)
-      name = t; sub(/^(record|view|enum)[ \t]+/, "", name); sub(/[ \t{(:].*$/, "", name)
-      type_n++
-      type_kind[type_n] = kind; type_name[type_n] = name; type_line[type_n] = NR
-      next
-    }
-    if (t ~ /^(law|topology|machine)[ \t]+[A-Za-z_][A-Za-z0-9_]*/) {
-      kind = t; sub(/[ \t]+.*$/, "", kind)
-      name = t; sub(/^(law|topology|machine)[ \t]+/, "", name); sub(/[ \t{(:=].*$/, "", name)
-      hook_n++
-      hook_kind[hook_n] = kind; hook_name[hook_n] = name; hook_line[hook_n] = NR
-      next
-    }
-    if (t ~ /^effect[ \t]*\([^)]*\)[ \t]*$/) {
-      e = t; sub(/^effect[ \t]*\(/, "", e); sub(/\)[ \t]*$/, "", e)
-      gsub(/[ \t]+/, "", e)
-      pending_eff = e
-      next
-    }
-    if (t ~ /^effect[ \t]*\([^)]*\)[ \t]+fn[ \t]+[A-Za-z_][A-Za-z0-9_]*[ \t]*\(/) {
-      close_prev_fn(NR - 1)
-      e = t; sub(/^effect[ \t]*\(/, "", e); sub(/\)[ \t]+fn.*$/, "", e)
-      gsub(/[ \t]+/, "", e)
-      name = t; sub(/^effect[ \t]*\([^)]*\)[ \t]+fn[ \t]+/, "", name); sub(/[ \t]*\(.*$/, "", name)
-      fn_n++; fn_name[fn_n] = name; fn_start[fn_n] = NR; fn_end[fn_n] = 0
-      fn_eff[fn_n] = (e != "" ? e : "pure"); pending_eff = ""; cur_fn_idx = fn_n
-      fn_body[fn_n] = t
-      next
-    }
-    if (t ~ /^fn[ \t]+[A-Za-z_][A-Za-z0-9_]*[ \t]*\(/) {
-      close_prev_fn(NR - 1)
-      name = t; sub(/^fn[ \t]+/, "", name); sub(/[ \t]*\(.*$/, "", name)
-      fn_n++; fn_name[fn_n] = name; fn_start[fn_n] = NR; fn_end[fn_n] = 0
-      fn_eff[fn_n] = (pending_eff != "" ? pending_eff : "pure"); pending_eff = ""; cur_fn_idx = fn_n
-      fn_body[fn_n] = t
-      next
-    }
-    if (cur_fn_idx > 0) {
-      fn_body[cur_fn_idx] = fn_body[cur_fn_idx] " " t
-    }
+  _flush_fn() {
+    if [ -n "$_cur_fn" ]; then
+      printf '%s\t%d\t%d\t%s\n' "$_cur_fn" "$_cur_start" "$1" "$_cur_eff" >> "$_fns"
+      printf '%s\t%s\n' "$_cur_fn" "$_cur_body" >> "$_bodies"
+      _cur_fn=""
+      _cur_body=""
+    fi
   }
-  END {
-    close_prev_fn(last_nonempty > 0 ? last_nonempty : NR)
-    for (i = 1; i <= fn_n; i++) fn_def[fn_name[i]] = 1
-    for (i = 1; i <= fn_n; i++) {
-      rest = fn_body[i]
-      sub(/^[^=]*=/, "", rest)
-      cnt = 0
-      delete seen_c
-      while (match(rest, /[A-Za-z_][A-Za-z0-9_]*[ \t]*\(/)) {
-        tok = substr(rest, RSTART, RLENGTH)
-        sub(/[ \t]*\($/, "", tok)
-        if ((tok in fn_def) && tok != fn_name[i] && !(tok in seen_c)) {
-          seen_c[tok] = 1; cnt++
-        }
-        rest = substr(rest, RSTART + RLENGTH)
-      }
-      fn_calls[i] = cnt
-    }
-    if (fmt == "json") {
-      printf "{\"file\":\"%s\",\"lines\":%d,\"imports\":[", jesc(file), NR
-      for (i = 1; i <= imp_n; i++) printf "%s\"%s\"", (i > 1 ? "," : ""), jesc(imp[i])
-      printf "],\"types\":["
-      for (i = 1; i <= type_n; i++) {
-        printf "%s{\"kind\":\"%s\",\"name\":\"%s\",\"line\":%d}", (i > 1 ? "," : ""), jesc(type_kind[i]), jesc(type_name[i]), type_line[i]
-      }
-      printf "],\"hooks\":["
-      for (i = 1; i <= hook_n; i++) {
-        printf "%s{\"kind\":\"%s\",\"name\":\"%s\",\"line\":%d}", (i > 1 ? "," : ""), jesc(hook_kind[i]), jesc(hook_name[i]), hook_line[i]
-      }
-      printf "],\"functions\":["
-      for (i = 1; i <= fn_n; i++) {
-        printf "%s{\"name\":\"%s\",\"start\":%d,\"end\":%d,\"effects\":\"%s\",\"calls\":%d}", (i > 1 ? "," : ""), jesc(fn_name[i]), fn_start[i], fn_end[i], jesc(fn_eff[i]), fn_calls[i]
-      }
-      printf "]}\n"
-    } else {
-      printf "FILE %s (%d lines) imports=%d types=%d hooks=%d fns=%d\n", file, NR, imp_n, type_n, hook_n, fn_n
-      if (imp_n > 0) {
-        printf "  IMPORTS:"
-        for (i = 1; i <= imp_n; i++) printf " %s", imp[i]
-        printf "\n"
-      }
-      for (i = 1; i <= type_n; i++) printf "  TYPE %-6s %s L%d\n", type_kind[i], type_name[i], type_line[i]
-      for (i = 1; i <= hook_n; i++) printf "  HOOK %-8s %s L%d\n", hook_kind[i], hook_name[i], hook_line[i]
-      for (i = 1; i <= fn_n; i++) printf "  FN   %-32s L%d-%d eff=%s calls=%d\n", fn_name[i], fn_start[i], fn_end[i], fn_eff[i], fn_calls[i]
-    }
-  }
-  ' "$_file"
+
+  while IFS= read -r _raw || [ -n "$_raw" ]; do
+    _nr=$((_nr + 1))
+    _raw=${_raw%%//*}
+    _t=$(_trim "$_raw")
+    [ -n "$_t" ] || continue
+    _last_ne=$_nr
+
+    case "$_t" in
+      "import "*|"import	"*)
+        _spec=${_t#import}
+        _spec=$(_trim "$_spec")
+        _spec=${_spec%%;*}
+        _spec=$(_trim "$_spec")
+        case "$_spec" in '"'*'"') _spec=${_spec#\"}; _spec=${_spec%\"};; "'"*"'") _spec=${_spec#\'}; _spec=${_spec%\'};; esac
+        if [ -n "$_spec" ]; then
+          _imp_n=$((_imp_n + 1))
+          printf '%s\n' "$_spec" >> "$_imps"
+        fi
+        continue
+        ;;
+      "record "*|"record	"*|"view "*|"view	"*|"enum "*|"enum	"*)
+        _kind=${_t%%[ 	]*}
+        _name=${_t#"$_kind"}
+        _name=$(_trim "$_name")
+        _name=${_name%%[ 	\{(:]*}
+        case "$_name" in
+          [A-Za-z_]*)
+            case "$_name" in
+              *[!A-Za-z0-9_]*) ;;
+              *)
+                _type_n=$((_type_n + 1))
+                printf '%s\t%s\t%d\n' "$_kind" "$_name" "$_nr" >> "$_types"
+                continue
+                ;;
+            esac
+            ;;
+        esac
+        ;;
+      "law "*|"law	"*|"topology "*|"topology	"*|"machine "*|"machine	"*)
+        _kind=${_t%%[ 	]*}
+        _name=${_t#"$_kind"}
+        _name=$(_trim "$_name")
+        _name=${_name%%[ 	\{(:=]*}
+        case "$_name" in
+          [A-Za-z_]*)
+            case "$_name" in
+              *[!A-Za-z0-9_]*) ;;
+              *)
+                _hook_n=$((_hook_n + 1))
+                printf '%s\t%s\t%d\n' "$_kind" "$_name" "$_nr" >> "$_hooks"
+                continue
+                ;;
+            esac
+            ;;
+        esac
+        ;;
+      "effect("*|"effect "*|"effect	"*)
+        case "$_t" in
+          *')')
+            _e=${_t#effect}
+            _e=$(_trim "$_e")
+            _e=${_e#\(}
+            _e=${_e%\)}
+            _pending_eff=$(printf '%s' "$_e" | tr -d ' \t')
+            continue
+            ;;
+          *') fn '*|*') fn	'*|*')	fn '*|*')	fn	'*)
+            _e=${_t#effect}
+            _e=$(_trim "$_e")
+            _e=${_e#\(}
+            _e=${_e%%\)*}
+            _e=$(printf '%s' "$_e" | tr -d ' \t')
+            _rest=${_t#*\)}; _rest=$(_trim "$_rest")
+            _rest=${_rest#fn}; _rest=$(_trim "$_rest")
+            _name=${_rest%%[ 	\(]*}
+            case "$_name" in
+              [A-Za-z_]*)
+                case "$_name" in
+                  *[!A-Za-z0-9_]*) ;;
+                  *)
+                    _flush_fn $((_nr - 1))
+                    _fn_n=$((_fn_n + 1))
+                    _cur_fn="$_name"; _cur_start="$_nr"
+                    _cur_eff="${_e:-pure}"; _pending_eff=""
+                    _cur_body="$_t"
+                    _fn_names="$_fn_names$_name "
+                    continue
+                    ;;
+                esac
+                ;;
+            esac
+            ;;
+        esac
+        ;;
+      "fn "*|"fn	"*)
+        _rest=${_t#fn}; _rest=$(_trim "$_rest")
+        _name=${_rest%%[ 	\(]*}
+        case "$_name" in
+          [A-Za-z_]*)
+            case "$_name" in
+              *[!A-Za-z0-9_]*) ;;
+              *)
+                _flush_fn $((_nr - 1))
+                _fn_n=$((_fn_n + 1))
+                _cur_fn="$_name"; _cur_start="$_nr"
+                _cur_eff="${_pending_eff:-pure}"; _pending_eff=""
+                _cur_body="$_t"
+                _fn_names="$_fn_names$_name "
+                continue
+                ;;
+            esac
+            ;;
+        esac
+        ;;
+    esac
+
+    if [ -n "$_cur_fn" ]; then
+      _cur_body="$_cur_body $_t"
+    fi
+  done < "$_file"
+
+  if [ "$_last_ne" -gt 0 ]; then
+    _flush_fn "$_last_ne"
+  else
+    _flush_fn "$_nr"
+  fi
+
+  # Count distinct direct intra-file calls per function body
+  _calls_file="$_w/calls"
+  : > "$_calls_file"
+  while IFS='	' read -r _fn _body; do
+    case "$_body" in
+      *=*) _rest=${_body#*=};;
+      *) _rest=$_body;;
+    esac
+    _cnt=0
+    _seen=" "
+    _toks=$(printf '%s\n' "$_rest" | grep -oE '[A-Za-z_][A-Za-z0-9_]*[[:space:]]*\(' || true)
+    if [ -n "$_toks" ]; then
+      while IFS= read -r _tk; do
+        _tk=${_tk%\(}
+        _tk=$(_trim "$_tk")
+        [ "$_tk" = "$_fn" ] && continue
+        case "$_fn_names" in
+          *" $_tk "*)
+            case "$_seen" in
+              *" $_tk "*) ;;
+              *) _seen="$_seen$_tk "; _cnt=$((_cnt + 1));;
+            esac
+            ;;
+        esac
+      done <<EOF
+$_toks
+EOF
+    fi
+    printf '%d\n' "$_cnt" >> "$_calls_file"
+  done < "$_bodies"
+
+  if [ "$FORMAT" = "json" ]; then
+    printf '{"file":"%s","lines":%d,"imports":[' "$(_jesc "$_file")" "$_nr"
+    _i=0
+    while IFS= read -r _imp; do
+      [ "$_i" -gt 0 ] && printf ','
+      printf '"%s"' "$(_jesc "$_imp")"
+      _i=$((_i + 1))
+    done < "$_imps"
+    printf '],"types":['
+    _i=0
+    while IFS='	' read -r _k _nm _ln; do
+      [ "$_i" -gt 0 ] && printf ','
+      printf '{"kind":"%s","name":"%s","line":%d}' "$(_jesc "$_k")" "$(_jesc "$_nm")" "$_ln"
+      _i=$((_i + 1))
+    done < "$_types"
+    printf '],"hooks":['
+    _i=0
+    while IFS='	' read -r _k _nm _ln; do
+      [ "$_i" -gt 0 ] && printf ','
+      printf '{"kind":"%s","name":"%s","line":%d}' "$(_jesc "$_k")" "$(_jesc "$_nm")" "$_ln"
+      _i=$((_i + 1))
+    done < "$_hooks"
+    printf '],"functions":['
+    _i=0
+    exec 3<"$_calls_file"
+    while IFS='	' read -r _nm _st _en _ef; do
+      IFS= read -r _cc <&3 || _cc=0
+      [ "$_i" -gt 0 ] && printf ','
+      printf '{"name":"%s","start":%d,"end":%d,"effects":"%s","calls":%d}' "$(_jesc "$_nm")" "$_st" "$_en" "$(_jesc "$_ef")" "$_cc"
+      _i=$((_i + 1))
+    done < "$_fns"
+    exec 3<&-
+    printf ']}\n'
+  else
+    printf 'FILE %s (%d lines) imports=%d types=%d hooks=%d fns=%d\n' "$_file" "$_nr" "$_imp_n" "$_type_n" "$_hook_n" "$_fn_n"
+    if [ "$_imp_n" -gt 0 ]; then
+      printf '  IMPORTS:'
+      while IFS= read -r _imp; do printf ' %s' "$_imp"; done < "$_imps"
+      printf '\n'
+    fi
+    while IFS='	' read -r _k _nm _ln; do
+      printf '  TYPE %-6s %s L%d\n' "$_k" "$_nm" "$_ln"
+    done < "$_types"
+    while IFS='	' read -r _k _nm _ln; do
+      printf '  HOOK %-8s %s L%d\n' "$_k" "$_nm" "$_ln"
+    done < "$_hooks"
+    exec 3<"$_calls_file"
+    while IFS='	' read -r _nm _st _en _ef; do
+      IFS= read -r _cc <&3 || _cc=0
+      printf '  FN   %-32s L%d-%d eff=%s calls=%d\n' "$_nm" "$_st" "$_en" "$_ef" "$_cc"
+    done < "$_fns"
+    exec 3<&-
+  fi
+  rm -rf "$_w"
 }
 
 if [ -f "$TARGET" ]; then
