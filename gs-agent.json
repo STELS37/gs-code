@@ -1414,11 +1414,8 @@
           "docs": "docs/ARCHITECTURE.md#weighted-visual-synthesis",
           "review": {
             "command": [
-              "node",
-              "scripts/legacy-archive/review-native-visual.mjs",
-              "<model.gs>",
-              "<cases.json>",
-              "<composition-id>"
+              "retired",
+              "review-native-visual.mjs"
             ],
             "caseExample": {
               "id": "wide",
@@ -1442,11 +1439,8 @@
             "source": "src/native-visual-revision.mjs",
             "example": "examples/native-visual-repair.gs",
             "command": [
-              "node",
-              "scripts/legacy-archive/revise-native-visual.mjs",
-              "<model.gs>",
-              "<cases.json>",
-              "<composition-id>"
+              "retired",
+              "revise-native-visual.mjs"
             ],
             "proposalOption": [
               "--proposals",
