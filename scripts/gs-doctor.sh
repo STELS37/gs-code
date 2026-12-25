@@ -43,7 +43,26 @@ echo "HEAD_SUBJECT=$HEAD_SUBJ"
 
 # 1. Zero-dependency compliance
 FORBIDDEN_FILES=0
-for _ff in $(find "$PURE_DIR" "$APPS_DIR" -type f \( -name '*.py' -o -name '*.pyc' -o -name '*.js' -o -name '*.mjs' -o -name '*.cjs' -o -name '*.ts' -o -name '*.mcpbackup.*' \)); do FORBIDDEN_FILES=$((FORBIDDEN_FILES + 1)); done
+count_forbidden_dir() {
+  _cfd_dir="$1"
+  [ -d "$_cfd_dir" ] || return 0
+  for _cfd_e in "$_cfd_dir"/* "$_cfd_dir"/.*; do
+    [ -e "$_cfd_e" ] || continue
+    _cfd_b="${_cfd_e##*/}"
+    case "$_cfd_b" in .|..) continue ;; esac
+    if [ -d "$_cfd_e" ] && [ ! -L "$_cfd_e" ]; then
+      count_forbidden_dir "$_cfd_e"
+    elif [ -f "$_cfd_e" ]; then
+      case "$_cfd_b" in
+        *.py|*.pyc|*.js|*.mjs|*.cjs|*.ts|*.mcpbackup.*)
+          FORBIDDEN_FILES=$((FORBIDDEN_FILES + 1))
+          ;;
+      esac
+    fi
+  done
+}
+count_forbidden_dir "$PURE_DIR"
+count_forbidden_dir "$APPS_DIR"
 FORBIDDEN_TOOLS=0
 _ft_oifs=$IFS; IFS=$(printf ' \t|;&()'); set -f
 for _fs in scripts/verify-pure-gs-revolution.sh scripts/gs-run.sh scripts/gs-land.sh scripts/gs-self-test.sh scripts/gs-doctor.sh scripts/build-pure-gs.sh .githooks/pre-commit; do

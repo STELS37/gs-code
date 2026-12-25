@@ -201,7 +201,26 @@ prune_cas() {
 
 # 1. Zero forbidden files (.py/.js/.ts/.mcpbackup.*) & zero forbidden interpreters in ALL Pure-GS scripts
 FORBIDDEN=0
-for _ff in $(find "$PURE_DIR" "$APPS_DIR" -type f \( -name '*.py' -o -name '*.pyc' -o -name '*.js' -o -name '*.mjs' -o -name '*.cjs' -o -name '*.ts' -o -name '*.mcpbackup.*' \)); do FORBIDDEN=$((FORBIDDEN + 1)); done
+count_forbidden_dir() {
+  _cfd_dir="$1"
+  [ -d "$_cfd_dir" ] || return 0
+  for _cfd_e in "$_cfd_dir"/* "$_cfd_dir"/.*; do
+    [ -e "$_cfd_e" ] || continue
+    _cfd_b="${_cfd_e##*/}"
+    case "$_cfd_b" in .|..) continue ;; esac
+    if [ -d "$_cfd_e" ] && [ ! -L "$_cfd_e" ]; then
+      count_forbidden_dir "$_cfd_e"
+    elif [ -f "$_cfd_e" ]; then
+      case "$_cfd_b" in
+        *.py|*.pyc|*.js|*.mjs|*.cjs|*.ts|*.mcpbackup.*)
+          FORBIDDEN=$((FORBIDDEN + 1))
+          ;;
+      esac
+    fi
+  done
+}
+count_forbidden_dir "$PURE_DIR"
+count_forbidden_dir "$APPS_DIR"
 FORBIDDEN_TOOLS=0
 _ft_oifs=$IFS; IFS=$(printf ' \t|;&()'); set -f
 for _fs in "$ROOT/scripts/verify-pure-gs-revolution.sh" "$ROOT/scripts/gs-run.sh" "$ROOT/scripts/gs-land.sh" "$ROOT/scripts/gs-self-test.sh" "$ROOT/scripts/gs-doctor.sh" "$ROOT/scripts/build-pure-gs.sh" "$ROOT/.githooks/pre-commit"; do
@@ -348,7 +367,7 @@ for app_dir in "$APPS_DIR"/*; do
     gs_file="$app_dir/main.gs"
   else
     gs_file=''
-    for _gf in $(ls "$app_dir"/*.gs 2>/dev/null | sort); do gs_file="$_gf"; done
+    for _gf in "$app_dir"/*.gs; do [ -f "$_gf" ] && gs_file="$_gf"; done
   fi
   [ -n "$gs_file" ] || continue
   (
