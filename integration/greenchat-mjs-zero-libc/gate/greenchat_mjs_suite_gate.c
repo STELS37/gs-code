@@ -249,7 +249,7 @@ struct BatchSpec {
     const char *elf;
 };
 
-static const struct BatchSpec BATCHES[36] = {
+static const struct BatchSpec BATCHES[44] = {
     { "batch01", "batch01", "gs_greenchat_mjs_purchase_router.elf" },
     { "batch02", "batch02", "gs_greenchat_mjs_capital_risk_gates.elf" },
     { "batch03", "batch03", "gs_greenchat_mjs_dex_spot_costs.elf" },
@@ -286,6 +286,14 @@ static const struct BatchSpec BATCHES[36] = {
     { "batch34", "batch34", "gs_greenchat_mjs_asset_network.elf" },
     { "batch35", "batch35", "gs_greenchat_mjs_client_op_id.elf" },
     { "batch36", "batch36", "gs_greenchat_mjs_call_id.elf" },
+    { "batch37", "batch37", "gs_greenchat_mjs_dispute_http_errors.elf" },
+    { "batch38", "batch38", "gs_greenchat_mjs_ledger_bounds.elf" },
+    { "batch39", "batch39", "gs_greenchat_mjs_telegram_compat.elf" },
+    { "batch40", "batch40", "gs_greenchat_mjs_qr_login_link.elf" },
+    { "batch41", "batch41", "gs_greenchat_mjs_notify_render.elf" },
+    { "batch42", "batch42", "gs_greenchat_mjs_sticker_cutout.elf" },
+    { "batch43", "batch43", "gs_greenchat_mjs_message_request_contract.elf" },
+    { "batch44", "batch44", "gs_greenchat_mjs_utxo.elf" },
 };
 
 static const char *check_sha256sums(const char *dir, const char *elf_name, uint64_t *entries_out) {
@@ -419,7 +427,7 @@ static int verify_all(const char *root) {
     const char *first_fail_label = NULL;
     const char *first_fail_reason = NULL;
 
-    for (int i = 0; i < 36; i++) {
+    for (int i = 0; i < 44; i++) {
         char dir[512];
         char elf_path[512];
         if (!join_path(dir, sizeof(dir), root, BATCHES[i].subdir, NULL)) {
@@ -443,8 +451,8 @@ static int verify_all(const char *root) {
         }
     }
 
-    if (passed == 36) {
-        write_str(1, "{\"status\":\"PASS\",\"passed\":36,\"total\":36,\"sha_entries\":");
+    if (passed == 44) {
+        write_str(1, "{\"status\":\"PASS\",\"passed\":44,\"total\":44,\"sha_entries\":");
         write_u64(1, sha_entries);
         write_str(1, ",\"interp\":0,\"dyn_sec\":0}\n");
         return 0;
@@ -452,7 +460,7 @@ static int verify_all(const char *root) {
 
     write_str(1, "{\"status\":\"FAIL\",\"passed\":");
     write_u64(1, (uint64_t)passed);
-    write_str(1, ",\"total\":36,\"first_fail\":\"");
+    write_str(1, ",\"total\":44,\"first_fail\":\"");
     write_str(1, first_fail_label ? first_fail_label : "unknown");
     write_str(1, ":");
     write_str(1, first_fail_reason ? first_fail_reason : "unknown");
