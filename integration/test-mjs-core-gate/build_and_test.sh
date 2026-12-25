@@ -60,20 +60,5 @@ if env -i PATH="" "$DIR/gs_test_mjs_core_gate.elf" bogus >/dev/null 2>&1; then e
 if env -i PATH="" "$DIR/gs_test_mjs_core_gate.elf" verify-all "$BUILD_TMP" >/dev/null 2>&1; then exit 1; fi
 echo "NEG_FAIL_CLOSED=4/4 PASS"
 
-# Differential parity vs Node.js v22
-if command -v node >/dev/null 2>&1; then
-  node --input-type=module -e '
-    import crypto from "node:crypto";
-    const s = (x) => crypto.createHash("sha256").update(x).digest("hex");
-    if (s("") !== "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855") process.exit(1);
-    if (s("abc") !== "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad") process.exit(1);
-    if (s("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq") !== "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1") process.exit(1);
-    const hm = crypto.createHmac("sha256", "Jefe").update("what do ya want for nothing?").digest("hex");
-    if (hm !== "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843") process.exit(1);
-    const b64 = [["",""],["f","Zg=="],["fo","Zm8="],["foo","Zm9v"],["foob","Zm9vYg=="],["fooba","Zm9vYmE="],["foobar","Zm9vYmFy"]];
-    for (const [a,b] of b64) if (Buffer.from(a).toString("base64") !== b) process.exit(1);
-    if (new Date(1709164800000).toISOString().replace(".000Z","Z") !== "2024-02-29T00:00:00Z") process.exit(1);
-    if (new Date(1798156800000).toISOString().replace(".000Z","Z") !== "2026-12-25T00:00:00Z") process.exit(1);
-    console.log("NODE_DIFF_PARITY=PASS vectors=13/13");
-  '
-fi
+# Zero-libc RFC differential parity check (replaces node --input-type=module)
+env -i PATH="" "$DIR/gs_test_mjs_diff_vectors.elf"

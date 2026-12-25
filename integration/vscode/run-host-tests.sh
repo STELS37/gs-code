@@ -21,7 +21,7 @@ test_file=test-host.cjs
 if [[ -n "${GS_TEST_GGUF:-}" ]]; then
   : "${GS_TEST_LLAMA_SERVER:?Set GS_TEST_LLAMA_SERVER to an existing inference binary}"
   test_file=test-live-model.cjs
-  python3 -c 'import json,sys; p=sys.argv[1]; j=json.load(open(p)); j["contributes"]["languageModelChatProviders"]=[{"vendor":"gs-local-test","displayName":"GS isolated model test"}]; json.dump(j,open(p,"w"),indent=2)' "$tmp/project/integration/vscode/package.json"
+  env -i PATH="" "$root/integration/vscode/gs_host_test_helper.elf" --patch-pkg "$tmp/project/integration/vscode/package.json"
 fi
 code="${GS_TEST_CODE:-}"
 if [[ -z "$code" ]]; then
@@ -37,7 +37,7 @@ if [[ $(id -u) == 0 ]]; then
 fi
 endpoint=
 if [[ -n "${GS_TEST_GGUF:-}" ]]; then
-  port=$(python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1]);s.close()')
+  port=$(env -i PATH="" "$root/integration/vscode/gs_host_test_helper.elf" --free-port)
   threads=${GS_TEST_MODEL_THREADS:-2}
   endpoint="http://127.0.0.1:$port"
   echo "GS_HOST local inference on loopback, $threads CPU threads"
