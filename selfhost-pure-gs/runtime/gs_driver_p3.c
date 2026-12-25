@@ -896,8 +896,8 @@ static void cmd_bootstrap(const char *seed_dir) {
  * Zero-libc, zero-shell, freestanding static buffers only.
  * ========================================================================== */
 
-#define IMP_MAX_STD    128
-#define IMP_MAX_MODS   128
+#define IMP_MAX_STD    256
+#define IMP_MAX_MODS   256
 #define IMP_MAX_PATH   512
 #define IMP_MAX_SPEC   256
 #define IMP_MAX_DEPTH  32
@@ -1625,7 +1625,7 @@ static void cmd_compile(int argc, char **argv, char **envp) {
     int zero_owned = 0;
     int isolate = 1;
     int resolve_imports = 1;
-    const char *deps[32];
+    const char *deps[256];
     int dep_cnt = 0;
     const char *gen_dir = env_find(envp, "GS_SELFHOST_GEN_DIR");
     if (!gen_dir || !gen_dir[0]) gen_dir = GEN_DIR;
@@ -1644,8 +1644,8 @@ static void cmd_compile(int argc, char **argv, char **envp) {
         else if (str_eq(argv[i], "--gen-dir") && i + 1 < argc) { gen_dir = argv[++i]; }
         else if (str_eq(argv[i], "--legacy-gen")) { gen_dir = "src/generated"; }
         else if (str_eq(argv[i], "--dep") && i + 1 < argc) {
-            if (dep_cnt >= 32) {
-                emit_gs_err("E_DEP_LIMIT", argv[i + 1], 1, 1, "max_32_explicit_deps");
+            if (dep_cnt >= 256) {
+                emit_gs_err("E_DEP_LIMIT", argv[i + 1], 1, 1, "max_256_explicit_deps");
                 gs_sys_exit_group(1);
             }
             deps[dep_cnt++] = argv[++i];
