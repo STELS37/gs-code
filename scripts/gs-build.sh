@@ -16,6 +16,7 @@ ROOT_DIR="$(dirname "$SCRIPT_DIR")"
 MANIFEST="$ROOT_DIR/std/manifest.tsv"
 COMPILER="$SCRIPT_DIR/gs-selfhost-compile.sh"
 RECORD_LOWER="$SCRIPT_DIR/gs-record-lower.sh"
+SEMANTIC_LOWER="$SCRIPT_DIR/gs-semantic-lower.sh"
 EFFECT_BPF="$SCRIPT_DIR/gs-effect-bpf.sh"
 
 if [ ! -f "$MANIFEST" ]; then
@@ -257,29 +258,64 @@ lower_records() {
   sh "$_lcmd" "$RECORD_LOWER" "$_src" "$_dst"
 }
 
+lower_semantic() {
+  _src="$1"
+  _dst="$2"
+  _schema_list="$3"
+  if [ ! -f "$SEMANTIC_LOWER" ]; then
+    cp "$_src" "$_dst"
+    return 0
+  fi
+  if [ ! -s "$_schema_list" ] && ! grep -qE '^[[:space:]]*(enum|machine|topology|law|node\()[[:space:]]*|[[:space:]]match[[:space:]]*\(|::can_transition\(' "$_src"; then
+    cp "$_src" "$_dst"
+    return 0
+  fi
+  _scmd="$WORK/run_sem_lower.sh"
+  {
+    printf '#!/bin/sh\nset -eu\nexec sh "$1" "$2" "$3"'
+    while IFS= read -r _s; do
+      [ -n "$_s" ] || continue
+      _sesc="$(printf '%s' "$_s" | sed "s/'/'\\\\''/g")"
+      printf " --schema '%s'" "$_sesc"
+    done < "$_schema_list"
+    printf '\n'
+  } > "$_scmd"
+  chmod +x "$_scmd"
+  sh "$_scmd" "$SEMANTIC_LOWER" "$_src" "$_dst"
+}
+
 DEP_IDX=0
 _dep_args="$WORK/dep_args.txt"
 _schema_deps="$WORK/schema_deps.txt"
+_sem_deps="$WORK/sem_deps.txt"
 : > "$_dep_args"
 : > "$_schema_deps"
+: > "$_sem_deps"
 while IFS= read -r _p; do
   [ "$_p" = "$ENTRY_CANON" ] && continue
   DEP_IDX=$((DEP_IDX + 1))
   _raw="$WORK/dep_${DEP_IDX}.raw.gs"
+  _sem="$WORK/dep_${DEP_IDX}.sem.gs"
   _clean="$WORK/dep_${DEP_IDX}.gs"
   strip_imports "$_p" "$_raw"
-  lower_records "$_raw" "$_clean" "$_schema_deps"
-  if grep -qE '^[[:space:]]*(record|view)[[:space:]]+[A-Za-z_][A-Za-z0-9_]*[[:space:]]*\{' "$_raw"; then
-    printf '%s\n' "$_raw" >> "$_schema_deps"
+  lower_semantic "$_raw" "$_sem" "$_sem_deps"
+  lower_records "$_sem" "$_clean" "$_schema_deps"
+  if grep -qE '^[[:space:]]*(enum|machine|topology)[[:space:]]+[A-Za-z_][A-Za-z0-9_]*[[:space:]]*\{' "$_raw"; then
+    printf '%s\n' "$_raw" >> "$_sem_deps"
+  fi
+  if grep -qE '^[[:space:]]*(record|view)[[:space:]]+[A-Za-z_][A-Za-z0-9_]*[[:space:]]*\{' "$_sem"; then
+    printf '%s\n' "$_sem" >> "$_schema_deps"
   fi
   printf '%s\n' "$_clean" >> "$_dep_args"
 done < "$ORDER_FILE"
 
 ENTRY_RAW="$WORK/entry.raw.gs"
+ENTRY_SEM="$WORK/entry.sem.gs"
 ENTRY_REC="$WORK/entry.rec.gs"
 ENTRY_CLEAN="$WORK/entry.gs"
 strip_imports "$ENTRY_CANON" "$ENTRY_RAW"
-lower_records "$ENTRY_RAW" "$ENTRY_REC" "$_schema_deps"
+lower_semantic "$ENTRY_RAW" "$ENTRY_SEM" "$_sem_deps"
+lower_records "$ENTRY_SEM" "$ENTRY_REC" "$_schema_deps"
 if [ -f "$EFFECT_BPF" ] && grep -qE '^[[:space:]]*effect[[:space:]]*\(' "$ENTRY_REC"; then
   sh "$EFFECT_BPF" --check "$ENTRY_REC" >/dev/null
   sh "$EFFECT_BPF" --strip "$ENTRY_REC" "$ENTRY_CLEAN"

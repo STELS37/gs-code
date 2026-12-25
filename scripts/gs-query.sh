@@ -20,6 +20,12 @@ fi
 
 for _arg in "$@"; do
   case "$_arg" in
+    --context)
+      _f="$1"; _s="$2"
+      "$STORE" query "$_f" "$_s"
+      echo ""
+      exec "$SCRIPT_DIR/gs-xray.sh" impact "$_f" "$_s"
+      ;;
     --json|--sha256)
       exec "$STORE" query "$@"
       ;;

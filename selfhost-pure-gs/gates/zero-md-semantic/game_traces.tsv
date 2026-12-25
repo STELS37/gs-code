@@ -1,0 +1,8 @@
+# Deterministic Replay Traces for game_ecs_tick.elf (Region ABI, 9 words)
+# Input:  pos_x,vel_x,wall_x,state,atk_power,target_hp,0,0,0
+# Output: pos_x,vel_x,wall_x,state,atk_power,target_hp,out_pos_x,out_damage,out_target_hp
+10,5,100,0,25,100,0,0,0	10,5,100,0,25,100,15,25,75
+95,20,100,0,40,30,0,0,0	95,20,100,0,40,30,100,40,0
+50,10,100,1,50,100,0,0,0	50,10,100,1,50,100,60,0,100
+50,10,100,2,99,100,0,0,0	50,10,100,2,99,100,60,0,100
+5,-20,100,0,10,100,0,0,0	5,-20,100,0,10,100,0,10,90
