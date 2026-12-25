@@ -1583,6 +1583,218 @@ static int64_t zigzag_decode_i64(uint64_t u) {
   return (int64_t)((u >> 1) ^ (uint64_t)-(int64_t)(u & 1ULL));
 }
 
+/* ==== 22. std/toml_lite (strict TOML subset: [a.b], key = val, str/int/bool) ==== */
+static int toml_is_key_char(unsigned char c) {
+  return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '-';
+}
+static int toml_lite_parse_v2(const char *buf, size_t len, int *out_tables, int *out_keys) {
+  static char fullkeys[32][128];
+  size_t fullklens[32];
+  char cur_tbl[64];
+  size_t cur_tlen = 0;
+  int tbl_cnt = 0, key_cnt = 0;
+  size_t i = 0;
+  while (i < len) {
+    size_t lstart = i;
+    while (i < len && buf[i] != '\n' && buf[i] != '\r') {
+      unsigned char c = (unsigned char)buf[i];
+      if (c == 0 || (c < 32 && c != '\t') || c == 127) return 2;
+      i++;
+    }
+    size_t lend = i;
+    if (i < len && buf[i] == '\r' && i + 1 < len && buf[i + 1] == '\n') i += 2;
+    else if (i < len && buf[i] == '\n') i++;
+    while (lstart < lend && (buf[lstart] == ' ' || buf[lstart] == '\t')) lstart++;
+    while (lend > lstart && (buf[lend - 1] == ' ' || buf[lend - 1] == '\t')) lend--;
+    if (lstart == lend || buf[lstart] == '#') continue;
+    if (buf[lstart] == '[') {
+      size_t p = lstart + 1, tstart = p;
+      while (p < lend && buf[p] != ']') {
+        unsigned char c = (unsigned char)buf[p];
+        if (!toml_is_key_char(c) && c != '.') return 1;
+        p++;
+      }
+      if (p >= lend || p == tstart || p + 1 != lend) return 4;
+      cur_tlen = p - tstart;
+      if (cur_tlen >= sizeof(cur_tbl)) return 1;
+      gs_memcpy(cur_tbl, buf + tstart, cur_tlen);
+      tbl_cnt++;
+      continue;
+    }
+    size_t p = lstart;
+    if (!toml_is_key_char((unsigned char)buf[p])) return 1;
+    size_t kstart = p;
+    while (p < lend && toml_is_key_char((unsigned char)buf[p])) p++;
+    size_t klen = p - kstart;
+    while (p < lend && (buf[p] == ' ' || buf[p] == '\t')) p++;
+    if (p >= lend || buf[p] != '=') return 1;
+    p++;
+    while (p < lend && (buf[p] == ' ' || buf[p] == '\t')) p++;
+    if (p >= lend) return 1;
+    if (cur_tlen + 1 + klen >= 128) return 1;
+    char fk[128];
+    if (cur_tlen > 0) gs_memcpy(fk, cur_tbl, cur_tlen);
+    fk[cur_tlen] = '.';
+    gs_memcpy(fk + cur_tlen + 1, buf + kstart, klen);
+    size_t fkl = cur_tlen + 1 + klen;
+    for (int k = 0; k < key_cnt && k < 32; k++) {
+      if (fullklens[k] == fkl && gs_memcmp(fullkeys[k], fk, fkl) == 0) return 3;
+    }
+    if (key_cnt < 32) {
+      gs_memcpy(fullkeys[key_cnt], fk, fkl);
+      fullklens[key_cnt] = fkl;
+      key_cnt++;
+    }
+    if (buf[p] == '"') {
+      p++;
+      int closed = 0;
+      while (p < lend) {
+        if (buf[p] == '\\' && p + 1 < lend) { p += 2; continue; }
+        if (buf[p] == '"') { p++; closed = 1; break; }
+        p++;
+      }
+      if (!closed) return 4;
+      if (p != lend) return 1;
+    } else if ((lend - p == 4 && gs_memcmp(buf + p, "true", 4) == 0) ||
+               (lend - p == 5 && gs_memcmp(buf + p, "false", 5) == 0)) {
+    } else {
+      if (buf[p] == '-' || buf[p] == '+') p++;
+      if (p >= lend) return 1;
+      while (p < lend) { if (buf[p] < '0' || buf[p] > '9') return 1; p++; }
+    }
+  }
+  if (out_tables) *out_tables = tbl_cnt;
+  if (out_keys) *out_keys = key_cnt;
+  return 0;
+}
+
+/* ==== 23. std/xml_tok (linear-time streaming XML tokenizer, entity bomb guard) ==== */
+static int xml_is_name_char(unsigned char c) {
+  return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') ||
+         c == '_' || c == '-' || c == ':' || c == '.';
+}
+static int xml_tok_validate(const char *s, size_t len, int *out_tags) {
+  const char *stack[64];
+  size_t slens[64];
+  int depth = 0, tags = 0, ent_refs = 0;
+  for (size_t i = 0; i < len; ) {
+    if (s[i] == '\0') return 2;
+    if (s[i] == '&') {
+      ent_refs++;
+      if (ent_refs > 32) return 3; /* entity expansion bomb */
+      size_t e = i + 1;
+      while (e < len && s[e] != ';' && e - i < 16) e++;
+      if (e >= len || s[e] != ';') return 4;
+      i = e + 1;
+      continue;
+    }
+    if (s[i] == '<') {
+      i++;
+      if (i >= len) return 1;
+      if (s[i] == '!' && i + 7 <= len && gs_memcmp(s + i, "!ENTITY", 7) == 0) return 3;
+      if (s[i] == '/') {
+        i++;
+        size_t nstart = i;
+        while (i < len && xml_is_name_char((unsigned char)s[i])) i++;
+        size_t nlen = i - nstart;
+        if (nlen == 0 || i >= len || s[i] != '>') return 4;
+        i++;
+        if (depth <= 0 || slens[depth - 1] != nlen ||
+            gs_memcmp(stack[depth - 1], s + nstart, nlen) != 0) return 1;
+        depth--;
+        continue;
+      }
+      size_t nstart = i;
+      while (i < len && xml_is_name_char((unsigned char)s[i])) i++;
+      size_t nlen = i - nstart;
+      if (nlen == 0) return 4;
+      int self_close = 0;
+      while (i < len && s[i] != '>') {
+        if (s[i] == '\0') return 2;
+        if (s[i] == '/' && i + 1 < len && s[i + 1] == '>') { self_close = 1; i++; break; }
+        i++;
+      }
+      if (i >= len || s[i] != '>') return 1;
+      i++;
+      tags++;
+      if (!self_close) {
+        if (depth >= 64) return 4;
+        stack[depth] = s + nstart;
+        slens[depth] = nlen;
+        depth++;
+      }
+      continue;
+    }
+    i++;
+  }
+  if (depth != 0) return 1;
+  if (out_tags) *out_tags = tags;
+  return 0;
+}
+
+/* ==== 24. std/base32 (RFC 4648 strict alphabet & padding) ==== */
+static int b32_val(char c) {
+  if (c >= 'A' && c <= 'Z') return c - 'A';
+  if (c >= '2' && c <= '7') return c - '2' + 26;
+  return -1;
+}
+static size_t b32_encode(const uint8_t *in, size_t len, char *out) {
+  static const char tab[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  size_t i = 0, o = 0;
+  while (i < len) {
+    uint64_t buf = 0;
+    int cnt = 0;
+    for (int k = 0; k < 5 && i < len; k++, i++) {
+      buf = (buf << 8) | in[i];
+      cnt++;
+    }
+    buf <<= (5 - cnt) * 8;
+    int out_chars = (cnt * 8 + 4) / 5;
+    for (int k = 0; k < 8; k++) {
+      if (k < out_chars) out[o++] = tab[(buf >> (35 - k * 5)) & 0x1FU];
+      else out[o++] = '=';
+    }
+  }
+  out[o] = '\0';
+  return o;
+}
+static int b32_decode_strict(const char *s, uint8_t *out, size_t out_cap, size_t *out_len) {
+  size_t len = gs_strlen(s);
+  if (len == 0) { if (out_len) *out_len = 0; return 1; }
+  if ((len % 8) != 0) return 0;
+  size_t o = 0;
+  for (size_t i = 0; i < len; i += 8) {
+    int pad = 0;
+    uint64_t buf = 0;
+    for (int k = 0; k < 8; k++) {
+      char c = s[i + k];
+      if (c == '=') {
+        if (i + 8 != len) return 0; /* padding only in final block */
+        pad++;
+        buf <<= 5;
+      } else {
+        if (pad > 0) return 0; /* data after padding */
+        int v = b32_val(c);
+        if (v < 0) return 0;
+        buf = (buf << 5) | (uint64_t)v;
+      }
+    }
+    int emit = 0;
+    if (pad == 0) emit = 5;
+    else if (pad == 1) emit = 4;
+    else if (pad == 3) emit = 3;
+    else if (pad == 4) emit = 2;
+    else if (pad == 6) emit = 1;
+    else return 0;
+    for (int k = 0; k < emit; k++) {
+      if (o >= out_cap) return 0;
+      out[o++] = (uint8_t)((buf >> (32 - k * 8)) & 0xFFU);
+    }
+  }
+  if (out_len) *out_len = o;
+  return 1;
+}
+
 static void run_selftest(void) {
   /* 1. std/fmt checks */
   check(std_fmt_hex_nibble(0) == '0', "fmt_hex_nibble_0");
@@ -1914,6 +2126,56 @@ static void run_selftest(void) {
   check(varint_decode_u64_strict(v_ovf, 10, &vu, &vcons) == 2, "varint_reject_overflow");
   check(zigzag_encode_i64(-1) == 1ULL && zigzag_decode_i64(1ULL) == -1, "zigzag_neg1");
   check(zigzag_encode_i64(-2147483648LL) == 4294967295ULL && zigzag_decode_i64(4294967295ULL) == -2147483648LL, "zigzag_i32_min");
+
+  /* 22. std/toml_lite (strict TOML subset) */
+  int t_tbl = 0, t_key = 0;
+  const char *toml_ok = "[server.http]\nhost = \"127.0.0.1\"\nport = 8080\ntls = true\n";
+  check(toml_lite_parse_v2(toml_ok, gs_strlen(toml_ok), &t_tbl, &t_key) == 0 && t_tbl == 1 && t_key == 3, "toml_valid_doc");
+  const char *toml_dup = "[a]\nx = 1\nx = 2\n";
+  check(toml_lite_parse_v2(toml_dup, gs_strlen(toml_dup), &t_tbl, &t_key) == 3, "toml_reject_dup_key");
+  const char *toml_uncl_b = "[a.b\nx = 1\n";
+  check(toml_lite_parse_v2(toml_uncl_b, gs_strlen(toml_uncl_b), &t_tbl, &t_key) == 4, "toml_reject_unclosed_bracket");
+  const char *toml_uncl_q = "name = \"oops\n";
+  check(toml_lite_parse_v2(toml_uncl_q, gs_strlen(toml_uncl_q), &t_tbl, &t_key) == 4, "toml_reject_unclosed_quote");
+  const char toml_nul[] = {'k', '=', '1', '\0', '\n'};
+  check(toml_lite_parse_v2(toml_nul, 5, &t_tbl, &t_key) == 2, "toml_reject_nul");
+
+  /* 23. std/xml_tok (linear-time streaming XML tokenizer) */
+  int xtags = 0;
+  const char *xml_ok = "<root id=\"1\"><item/>hello &amp; world</root>";
+  check(xml_tok_validate(xml_ok, gs_strlen(xml_ok), &xtags) == 0 && xtags == 2, "xml_valid_stream");
+  const char *xml_uncl = "<root><item></root>";
+  check(xml_tok_validate(xml_uncl, gs_strlen(xml_uncl), &xtags) == 1, "xml_reject_unclosed_tag");
+  const char *xml_bomb = "<!ENTITY lol \"lol\">";
+  check(xml_tok_validate(xml_bomb, gs_strlen(xml_bomb), &xtags) == 3, "xml_reject_entity_bomb");
+  const char xml_nul[] = {'<', 'a', '\0', '/', '>'};
+  check(xml_tok_validate(xml_nul, 5, &xtags) == 2, "xml_reject_nul");
+
+  /* 24. std/hmac (RFC 2104 / RFC 4231 HMAC-SHA256 Test Case 1 & 2 KATs) */
+  uint8_t h_key1[20], h_mac[32], h_exp[32];
+  gs_memset(h_key1, 0x0b, 20);
+  hmac_sha256(h_key1, 20, (const uint8_t *)"Hi There", 8, h_mac);
+  hex_decode32("b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7", h_exp);
+  check(gs_memcmp(h_mac, h_exp, 32) == 0, "hmac_rfc4231_tc1");
+  hmac_sha256((const uint8_t *)"Jefe", 4, (const uint8_t *)"what do ya want for nothing?", 28, h_mac);
+  hex_decode32("5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843", h_exp);
+  check(gs_memcmp(h_mac, h_exp, 32) == 0, "hmac_rfc4231_tc2");
+
+  /* 25. std/base32 (RFC 4648 strict alphabet & padding) */
+  char b32_out[32]; uint8_t b32_dec[32]; size_t b32_n = 0, b32_dn = 0;
+  b32_n = b32_encode((const uint8_t *)"foobar", 6, b32_out);
+  check(b32_n == 16 && gs_streq(b32_out, "MZXW6YTBOI======"), "base32_enc_foobar");
+  check(b32_decode_strict("MZXW6YTBOI======", b32_dec, sizeof(b32_dec), &b32_dn) == 1 &&
+        b32_dn == 6 && gs_memcmp(b32_dec, "foobar", 6) == 0, "base32_dec_foobar_rt");
+  b32_n = b32_encode((const uint8_t *)"f", 1, b32_out);
+  check(b32_n == 8 && gs_streq(b32_out, "MY======"), "base32_enc_f_pad6");
+  check(b32_decode_strict("MY======", b32_dec, sizeof(b32_dec), &b32_dn) == 1 && b32_dn == 1 && b32_dec[0] == 'f', "base32_dec_f_rt");
+  check(b32_decode_strict("MZXW6===", b32_dec, sizeof(b32_dec), &b32_dn) == 1 && b32_dn == 3, "base32_dec_pad3_ok");
+  check(b32_decode_strict("MZXW6YT=", b32_dec, sizeof(b32_dec), &b32_dn) == 1 && b32_dn == 4, "base32_dec_pad1_ok");
+  check(b32_decode_strict("MY=====", b32_dec, sizeof(b32_dec), &b32_dn) == 0, "base32_reject_non_mult8");
+  check(b32_decode_strict("MY0189==", b32_dec, sizeof(b32_dec), &b32_dn) == 0, "base32_reject_bad_alphabet");
+  check(b32_decode_strict("M=======", b32_dec, sizeof(b32_dec), &b32_dn) == 0, "base32_reject_bad_pad7");
+  check(b32_decode_strict("MY=A====", b32_dec, sizeof(b32_dec), &b32_dn) == 0, "base32_reject_data_after_pad");
 
   /* Verify O_NOFOLLOW constant */
   check(GS_O_NOFOLLOW == 0400000, "o_nofollow_flag");
