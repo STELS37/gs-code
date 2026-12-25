@@ -410,30 +410,30 @@ Execute the following phases in priority order; every phase is gated by reproduc
 
 ### Live Milestone Sync — `test/*.test.mjs = 0`, S1–S5 Unification & Pure-GS Subsystems (`origin/main` `ce633000`, 2026-12-25)
 
-Live repository counts verified against `origin/main` `ce633000c714a5fab79b4a9cb02ac500826d989a` (zero `.sh`/`.py`/`.mjs`/`.c` added or modified in this sync):
+Live repository counts verified against `origin/main` `ca1efb32fde3866a3b36212e68cd1fffe8281d81` (zero `.sh`/`.py`/`.mjs`/`.c`/`.gs` added or modified in this sync):
 
 | Metric | Live Count | Notes |
 | --- | ---: | --- |
 | `test/*.test.mjs` / `test/*.mjs` / `test/*.py` | **0 / 0 / 0** | Fully retired to zero host test files |
-| `src/*.mjs` (root / total under `src/`) | **32 / 36** | Thin host adapters only |
+| `src/*.mjs` (root / total under `src/`) | **31 / 35** | Thin host adapters only |
 | `src/selfhost/*.gs` | **97** | Pure-GS self-hosting compiler sources |
-| `std/*.gs` / `std/` files | **233 / 242** | `std/manifest.tsv` `234` rows; `std/SHA256SUMS` `OK(233/233)`; `evolution/std-semantic-index.tsv` `1435` rows (`STD_INDEX_CHECK=PASS`) |
-| `benchmarks/agentic-arena/tasks-v2.tsv` | **859 tasks** | Header-excluded count; `arena148=148/148`, `arena212=212/212`, `arena350=350/350` (`build_err=0`) |
-| `*.c` / `*.py` / `*.sh` (repo-wide) | **343 / 16 / 672** | Live `find` counts on `ce633000` |
-| `.github/workflows/ci.yml` (`verify` job) | **101 steps** | `100` named + `actions/checkout` |
-| `selfhost-pure-gs/integrations/` | **15 dirs / 73 files** | All `15/15` `SHA256SUMS` `OK` |
-| `selfhost-pure-gs/gates/` | **49 dirs / 346 files** | `105` `.gs`, `99` `.elf`; `p5_law_witness_gate` + `ABI_MATRIX.tsv` (5 zero-libc ELF64 gates) |
-| `selfhost-pure-gs/gen/*.elf` (`S1–S5`) | **5 ELFs / 527,371 B** | Unified `EF_PROC` + `W1.5`–`W23` (`5ac6e6f`) |
+| `std/*.gs` / `std/` files | **233 / 242** | `std/manifest.tsv` `234` data rows (`235` lines incl. header); `std/SHA256SUMS` `OK(233/233)`; `gs_std_manifest_gate.elf` `RC=0`; `evolution/std-semantic-index.tsv` `1479` lines |
+| `benchmarks/agentic-arena/tasks-v2.tsv` | **1000 tasks** | Header-excluded count |
+| `*.c` / `*.py` / `*.sh` (repo-wide) | **189 / 16 / 678** | Live counts on `ca1efb32` |
+| `.github/workflows/ci.yml` (`verify` / `docs` jobs) | **101 / 5 steps** | `verify`: `100` named + `actions/checkout`; `docs`: `4` named + `actions/checkout` |
+| `selfhost-pure-gs/integrations/` | **58 dirs / 271 files** | Pure-GS zero-libc integration subsystems |
+| `selfhost-pure-gs/gates/` | **49 dirs / 379 files** | `151` `.gs`, `103` `.elf` |
+| `selfhost-pure-gs/gen/*.elf` (`S1–S5`) | **5 ELFs / 562,187 B** | `SELFHOST_FIXED_POINT=5/5_PASS` (`zero_libc=5/5`) on `ca1efb32` |
 
-#### `selfhost-pure-gs/gen/*.elf` Exact Live Hashes (`527,371 B` total)
+#### `selfhost-pure-gs/gen/*.elf` Exact Live Hashes (`562,187 B` total)
 
 | Binary | Bytes | SHA-256 |
 | --- | ---: | --- |
-| `selfhost-pure-gs/gen/native-record-elf-linker-linux.elf` | 268,431 | `1e8c002e26a93f2c91b16293f0cac1ab55ac709c8cf04cfce8ff91d6f9b49e80` |
-| `selfhost-pure-gs/gen/native-source-inventory-builder-linux.elf` | 78,271 | `ffe41a3128897993a2a3b13f72ba33810312c335d22d7248b2afd35f2c9bd723` |
-| `selfhost-pure-gs/gen/native-record-projector-linux.elf` | 77,215 | `bc6c016cac59eafe13632e4cdabb149d8f48b81f6dc254f6b8a5798d335c2b09` |
-| `selfhost-pure-gs/gen/native-record-emitter-linux.elf` | 70,207 | `7eb815d5ba6a4d47906eb1e25baf04b968382981769144f71593e169906e2716` |
-| `selfhost-pure-gs/gen/native-source-inventory-resolver-linux.elf` | 33,247 | `09c6f8d4a893a9edfd18ce87a4d536fda369c58df71ac8602fd42049344d3699` |
+| `selfhost-pure-gs/gen/native-record-elf-linker-linux.elf` | 280,671 | `5b1165383b1832de09f8f4e85605341d726eacb2d096896937dca4c8e68aa83e` |
+| `selfhost-pure-gs/gen/native-source-inventory-builder-linux.elf` | 92,735 | `b52d65d6b885ffbdcc9c2655a1799222779d7622475206d159c45fe71864083a` |
+| `selfhost-pure-gs/gen/native-record-projector-linux.elf` | 81,839 | `3d236efd2f266706318a8168ee88e228ba92c04ee3aba68002edfc06ec2b37fa` |
+| `selfhost-pure-gs/gen/native-record-emitter-linux.elf` | 73,423 | `e5a569eaf094469bfe841f9fcd4f470d1f5c523c8decd9347e81e21b2f47e1ad` |
+| `selfhost-pure-gs/gen/native-source-inventory-resolver-linux.elf` | 33,519 | `6c15883c813706797fcd17344bdcb9b821661ba01cb7a5ccbe93571738760380` |
 
 #### Verified Pure-GS Subsystems, Integrations & Gates (`SHA256SUMS OK`)
 
