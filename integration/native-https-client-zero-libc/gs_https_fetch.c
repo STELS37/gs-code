@@ -1617,11 +1617,226 @@ static size_t build_http_get_ext(char *out, size_t cap, const char *host, const 
   return p;
 }
 
-static int run_tls13_rfc8446_on_fd(int fd, const char *host, const char *path,
-                                   uint64_t now_unix, const char *x25519_elf,
-                                   const uint8_t priv[32], const uint8_t c_rand[32],
-                                   const uint8_t sid[32], int stream_fd,
-                                   uint8_t *resp_out, size_t resp_cap, size_t *resp_len) {
+struct cert_probe_out {
+  char subject[256];
+  char cn[128];
+  char san[512];
+  char issuer[256];
+  char serial_hex[128];
+  uint64_t not_before;
+  uint64_t not_after;
+  uint32_t chain_depth;
+  uint8_t parsed;
+  uint8_t chain_ok;
+};
+
+static void append_str(char *dst, size_t cap, size_t *pos, const char *s) {
+  while (*s && *pos + 1 < cap) dst[(*pos)++] = *s++;
+  dst[*pos] = '\0';
+}
+
+static void append_n(char *dst, size_t cap, size_t *pos, const char *s, size_t n) {
+  for (size_t i = 0; i < n && *pos + 1 < cap; i++) {
+    char c = s[i];
+    if (c < 0x20 || c > 0x7e) c = '?';
+    dst[(*pos)++] = c;
+  }
+  dst[*pos] = '\0';
+}
+
+static void x509_format_dn(const uint8_t *val, size_t vlen,
+                           char *dn_out, size_t dn_cap,
+                           char *cn_out, size_t cn_cap) {
+  size_t dp = 0, p = 0;
+  dn_out[0] = '\0';
+  if (cn_out && cn_cap > 0) cn_out[0] = '\0';
+  while (p < vlen) {
+    struct der_tlv rdn, atv, oid, sval;
+    if (!der_read_tlv(val + p, vlen - p, &rdn) || rdn.tag != 0x31) break;
+    p += rdn.total_len;
+    size_t rp = 0;
+    while (rp < rdn.vlen) {
+      if (!der_read_tlv(rdn.val + rp, rdn.vlen - rp, &atv) || atv.tag != 0x30) break;
+      rp += atv.total_len;
+      if (!der_read_tlv(atv.val, atv.vlen, &oid) || oid.tag != 0x06) continue;
+      if (oid.total_len >= atv.vlen) continue;
+      if (!der_read_tlv(atv.val + oid.total_len, atv.vlen - oid.total_len, &sval)) continue;
+      const char *k = NULL;
+      int is_cn = 0;
+      if (oid.vlen == 3 && oid.val[0] == 0x55 && oid.val[1] == 0x04) {
+        if (oid.val[2] == 0x03) { k = "CN"; is_cn = 1; }
+        else if (oid.val[2] == 0x06) k = "C";
+        else if (oid.val[2] == 0x07) k = "L";
+        else if (oid.val[2] == 0x08) k = "ST";
+        else if (oid.val[2] == 0x0a) k = "O";
+        else if (oid.val[2] == 0x0b) k = "OU";
+      }
+      if (!k) continue;
+      if (dp > 0) append_str(dn_out, dn_cap, &dp, ", ");
+      append_str(dn_out, dn_cap, &dp, k);
+      append_str(dn_out, dn_cap, &dp, "=");
+      append_n(dn_out, dn_cap, &dp, (const char *)sval.val, sval.vlen);
+      if (is_cn && cn_out && cn_cap > 0 && cn_out[0] == '\0') {
+        size_t cp = 0;
+        append_n(cn_out, cn_cap, &cp, (const char *)sval.val, sval.vlen);
+      }
+    }
+  }
+}
+
+static int x509_extract_probe_fields(const uint8_t *der, size_t der_len, struct cert_probe_out *p) {
+  gs_memset(p, 0, sizeof(*p));
+  struct der_tlv cert, tbs, field, issuer, validity, nb, na, subject, spki;
+  if (!der_read_tlv(der, der_len, &cert) || cert.tag != 0x30 || cert.total_len != der_len) return 0;
+  if (!der_read_tlv(cert.val, cert.vlen, &tbs) || tbs.tag != 0x30) return 0;
+  size_t off = 0;
+  if (!der_read_tlv(tbs.val + off, tbs.vlen - off, &field)) return 0;
+  if (field.tag == 0xa0) {
+    off += field.total_len;
+    if (!der_read_tlv(tbs.val + off, tbs.vlen - off, &field)) return 0;
+  }
+  if (field.tag != 0x02 || field.vlen == 0) return 0;
+  /* Serial hex (uppercase, matching openssl x509 -noout -serial) */
+  static const char HEX[] = "0123456789ABCDEF";
+  size_t si = 0, sl = field.vlen;
+  const uint8_t *sv = field.val;
+  if (sl > 1 && sv[0] == 0x00) { sv++; sl--; }
+  for (size_t i = 0; i < sl && si + 3 < sizeof(p->serial_hex); i++) {
+    p->serial_hex[si++] = HEX[(sv[i] >> 4) & 0x0f];
+    p->serial_hex[si++] = HEX[sv[i] & 0x0f];
+  }
+  p->serial_hex[si] = '\0';
+  off += field.total_len;
+
+  if (!der_read_tlv(tbs.val + off, tbs.vlen - off, &field) || field.tag != 0x30) return 0;
+  off += field.total_len;
+  if (!der_read_tlv(tbs.val + off, tbs.vlen - off, &issuer) || issuer.tag != 0x30) return 0;
+  off += issuer.total_len;
+  x509_format_dn(issuer.val, issuer.vlen, p->issuer, sizeof(p->issuer), NULL, 0);
+
+  if (!der_read_tlv(tbs.val + off, tbs.vlen - off, &validity) || validity.tag != 0x30) return 0;
+  off += validity.total_len;
+  if (!der_read_tlv(validity.val, validity.vlen, &nb)) return 0;
+  if (!der_read_tlv(validity.val + nb.total_len, validity.vlen - nb.total_len, &na)) return 0;
+  if (!der_parse_time(&nb, &p->not_before) || !der_parse_time(&na, &p->not_after)) return 0;
+
+  if (!der_read_tlv(tbs.val + off, tbs.vlen - off, &subject) || subject.tag != 0x30) return 0;
+  off += subject.total_len;
+  x509_format_dn(subject.val, subject.vlen, p->subject, sizeof(p->subject), p->cn, sizeof(p->cn));
+
+  if (!der_read_tlv(tbs.val + off, tbs.vlen - off, &spki) || spki.tag != 0x30) return 0;
+  off += spki.total_len;
+
+  size_t san_pos = 0;
+  while (off < tbs.vlen) {
+    struct der_tlv exts_wrap, exts, ext, oid, oct, next;
+    if (!der_read_tlv(tbs.val + off, tbs.vlen - off, &exts_wrap)) break;
+    off += exts_wrap.total_len;
+    if (exts_wrap.tag != 0xa3) continue;
+    if (!der_read_tlv(exts_wrap.val, exts_wrap.vlen, &exts) || exts.tag != 0x30) break;
+    size_t ep = 0;
+    while (ep < exts.vlen) {
+      if (!der_read_tlv(exts.val + ep, exts.vlen - ep, &ext) || ext.tag != 0x30) break;
+      ep += ext.total_len;
+      if (!der_read_tlv(ext.val, ext.vlen, &oid) || oid.tag != 0x06) continue;
+      if (oid.vlen != 3 || oid.val[0] != 0x55 || oid.val[1] != 0x1d || oid.val[2] != 0x11) continue;
+      size_t sp = oid.total_len;
+      if (!der_read_tlv(ext.val + sp, ext.vlen - sp, &next)) continue;
+      if (next.tag == 0x01) {
+        sp += next.total_len;
+        if (!der_read_tlv(ext.val + sp, ext.vlen - sp, &oct)) continue;
+      } else oct = next;
+      if (oct.tag != 0x04) continue;
+      struct der_tlv san_seq, gn;
+      if (!der_read_tlv(oct.val, oct.vlen, &san_seq) || san_seq.tag != 0x30) continue;
+      size_t gp = 0;
+      while (gp < san_seq.vlen) {
+        if (!der_read_tlv(san_seq.val + gp, san_seq.vlen - gp, &gn)) break;
+        gp += gn.total_len;
+        if (gn.tag == 0x82 && san_pos + gn.vlen + 2 < sizeof(p->san)) {
+          if (san_pos > 0) append_str(p->san, sizeof(p->san), &san_pos, ",");
+          append_n(p->san, sizeof(p->san), &san_pos, (const char *)gn.val, gn.vlen);
+        }
+      }
+    }
+  }
+  p->parsed = 1;
+  return 1;
+}
+
+static void format_iso8601_utc(uint64_t epoch, char out[24]) {
+  int64_t z = (int64_t)(epoch / 86400ULL) + 719468;
+  uint64_t sod = epoch % 86400ULL;
+  int64_t era = (z >= 0 ? z : z - 146096) / 146097;
+  uint64_t doe = (uint64_t)(z - era * 146097);
+  uint64_t yoe = (doe - doe/1460 + doe/36524 - doe/146096) / 365;
+  int64_t y = (int64_t)yoe + era * 400;
+  uint64_t doy = doe - (365*yoe + yoe/4 - yoe/100);
+  uint64_t mp = (5*doy + 2) / 153;
+  uint64_t d = doy - (153*mp + 2)/5 + 1;
+  uint64_t m = mp < 10 ? mp + 3 : mp - 9;
+  y += (m <= 2);
+  uint64_t hh = sod / 3600ULL;
+  uint64_t mm = (sod % 3600ULL) / 60ULL;
+  uint64_t ss = sod % 60ULL;
+  out[0]  = (char)('0' + (y / 1000) % 10);
+  out[1]  = (char)('0' + (y / 100) % 10);
+  out[2]  = (char)('0' + (y / 10) % 10);
+  out[3]  = (char)('0' + y % 10);
+  out[4]  = '-';
+  out[5]  = (char)('0' + (m / 10) % 10);
+  out[6]  = (char)('0' + m % 10);
+  out[7]  = '-';
+  out[8]  = (char)('0' + (d / 10) % 10);
+  out[9]  = (char)('0' + d % 10);
+  out[10] = 'T';
+  out[11] = (char)('0' + (hh / 10) % 10);
+  out[12] = (char)('0' + hh % 10);
+  out[13] = ':';
+  out[14] = (char)('0' + (mm / 10) % 10);
+  out[15] = (char)('0' + mm % 10);
+  out[16] = ':';
+  out[17] = (char)('0' + (ss / 10) % 10);
+  out[18] = (char)('0' + ss % 10);
+  out[19] = 'Z';
+  out[20] = '\0';
+}
+
+static void write_u64(int fd, uint64_t v) {
+  char buf[24]; size_t i = 0;
+  if (v == 0) buf[i++] = '0';
+  else {
+    char t[24]; size_t j = 0;
+    while (v > 0) { t[j++] = (char)('0' + (v % 10)); v /= 10; }
+    while (j > 0) buf[i++] = t[--j];
+  }
+  write_all(fd, buf, i);
+}
+
+static void print_probe_cert_out(int fd, const struct cert_probe_out *p, int ok) {
+  char iso_nb[24], iso_na[24];
+  format_iso8601_utc(p->not_before, iso_nb);
+  format_iso8601_utc(p->not_after, iso_na);
+  write_str(fd, "subject="); write_str(fd, p->subject); write_str(fd, "\n");
+  write_str(fd, "cn="); write_str(fd, p->cn); write_str(fd, "\n");
+  write_str(fd, "san="); write_str(fd, p->san); write_str(fd, "\n");
+  write_str(fd, "serial="); write_str(fd, p->serial_hex); write_str(fd, "\n");
+  write_str(fd, "notBefore_epoch="); write_u64(fd, p->not_before); write_str(fd, "\n");
+  write_str(fd, "notBefore_iso="); write_str(fd, iso_nb); write_str(fd, "\n");
+  write_str(fd, "notAfter_epoch="); write_u64(fd, p->not_after); write_str(fd, "\n");
+  write_str(fd, "notAfter_iso="); write_str(fd, iso_na); write_str(fd, "\n");
+  write_str(fd, "issuer="); write_str(fd, p->issuer); write_str(fd, "\n");
+  write_str(fd, "chain_depth="); write_u32(fd, p->chain_depth); write_str(fd, "\n");
+  write_str(fd, "chain_verify="); write_str(fd, p->chain_ok ? "PASS\n" : "FAIL\n");
+  write_str(fd, "probe_cert="); write_str(fd, ok ? "PASS\n" : "FAIL\n");
+}
+
+static int run_tls13_rfc8446_ex(int fd, const char *host, const char *path,
+                                uint64_t now_unix, const char *x25519_elf,
+                                const uint8_t priv[32], const uint8_t c_rand[32],
+                                const uint8_t sid[32], int stream_fd,
+                                uint8_t *resp_out, size_t resp_cap, size_t *resp_len,
+                                int probe_only, struct cert_probe_out *probe) {
   g_last_alert_level = 0;
   g_last_alert_desc = 0;
   if (resp_len) *resp_len = 0;
@@ -1698,7 +1913,12 @@ static int run_tls13_rfc8446_on_fd(int fd, const char *host, const char *path,
   const uint8_t *chain_ptrs[16]; size_t chain_lens[16], chain_cnt = 0;
   const uint8_t *leaf_spki = NULL; size_t leaf_spki_len = 0;
   if (!tls13_parse_cert_msg(msg, mlen, chain_ptrs, chain_lens, 16, &chain_cnt)) return 19;
+  if (probe) {
+    x509_extract_probe_fields(chain_ptrs[0], chain_lens[0], probe);
+    probe->chain_depth = (uint32_t)chain_cnt;
+  }
   if (!x509_verify_chain_ex(chain_ptrs, chain_lens, chain_cnt, host, now_unix, &leaf_spki, &leaf_spki_len)) return 20;
+  if (probe) probe->chain_ok = 1;
   sha384_update(&tx, msg, mlen);
   uint8_t th_cert[48];
   sha384_final(&tx, th_cert);
@@ -1724,6 +1944,8 @@ static int run_tls13_rfc8446_on_fd(int fd, const char *host, const char *path,
   sha384_update(&tx, msg, mlen);
   uint8_t th_sfin[48];
   sha384_final(&tx, th_sfin);
+
+  if (probe_only) return 0;
 
   /* Derive Application Traffic Secrets & Keys from Transcript-Hash(CH..ServerFinished) */
   uint8_t c_ap[48], s_ap[48], c_ap_key[32], c_ap_iv[12], s_ap_key[32], s_ap_iv[12];
@@ -1819,6 +2041,16 @@ static int run_tls13_rfc8446_on_fd(int fd, const char *host, const char *path,
     }
   }
   return got_total > 0 ? 0 : 25;
+}
+
+static int run_tls13_rfc8446_on_fd(int fd, const char *host, const char *path,
+                                   uint64_t now_unix, const char *x25519_elf,
+                                   const uint8_t priv[32], const uint8_t c_rand[32],
+                                   const uint8_t sid[32], int stream_fd,
+                                   uint8_t *resp_out, size_t resp_cap, size_t *resp_len) {
+  return run_tls13_rfc8446_ex(fd, host, path, now_unix, x25519_elf,
+                              priv, c_rand, sid, stream_fd, resp_out, resp_cap, resp_len,
+                              0, NULL);
 }
 
 /* ---------- Synthetic X.509 DER & PEM Builders for Deterministic Selftests ---------- */
@@ -2657,6 +2889,86 @@ static int run_loopback_selftest(const char *x25519_elf, const char *sys_bundle)
       else
         check(crc == 29 && wst == 0, "tls13_rfc8446_bad_cv_rejected");
     }
+
+    /* 6f. --probe-cert-ip loopback + negative regression tests (4 checks) */
+    for (int pmode = 0; pmode < 4; pmode++) {
+      int lfd = (int)sys3(SYS_SOCKET, AF_INET, SOCK_STREAM, 0);
+      int one = 1; sys5(SYS_SETSOCKOPT, lfd, SOL_SOCKET, SO_REUSEADDR, (long)&one, sizeof(one));
+      struct gs_sockaddr_in sa; gs_memset(&sa, 0, sizeof(sa));
+      sa.sin_family = AF_INET; sa.sin_addr = 0x0100007fu;
+      sys3(SYS_BIND, lfd, (long)&sa, sizeof(sa)); sys2(SYS_LISTEN, lfd, 4);
+      unsigned int salen = sizeof(sa); sys3(SYS_GETSOCKNAME, lfd, (long)&sa, (long)&salen);
+      long pid = sys1(SYS_FORK, 0);
+      if (pid == 0) {
+        int afd = (int)sys3(SYS_ACCEPT, lfd, 0, 0);
+        uint8_t ch[512], sh[384], cp[32], sp[32], shd[32], ct = 0; size_t chl = 0;
+        int ok = tls13_recv_rec(afd, &ct, ch, sizeof(ch), &chl) && ct == 22 && parse_client_hello(ch, chl, cp);
+        ok &= gs_x25519_exec(x25519_elf, 1, s_priv, NULL, sp);
+        size_t shl = build_server_hello(sh, s_rand, 0x1302, sp);
+        ok &= tls13_send_rec(afd, 22, sh, shl);
+        ok &= gs_x25519_exec(x25519_elf, 0, s_priv, cp, shd);
+        struct gs_sha384_ctx tx; sha384_init(&tx); sha384_update(&tx, ch, chl); sha384_update(&tx, sh, shl);
+        uint8_t th[48], z48[48], eh[48], e[48], de[48], hs[48], shs[48], sk[32], siv[12], sfin[48];
+        gs_memset(z48, 0, 48); sha384_final(&tx, th); sha384_once((const uint8_t *)"", 0, eh);
+        hkdf_extract_384(NULL, 0, z48, 48, e);
+        hkdf_expand_label_384(e, "derived", eh, 48, de, 48);
+        hkdf_extract_384(de, 48, shd, 32, hs);
+        hkdf_expand_label_384(hs, "s hs traffic", th, 48, shs, 48);
+        hkdf_expand_label_384(shs, "key", NULL, 0, sk, 32);
+        hkdf_expand_label_384(shs, "iv",  NULL, 0, siv, 12);
+        hkdf_expand_label_384(shs, "finished", NULL, 0, sfin, 48);
+        uint64_t sseq = 0;
+        uint8_t ee[6] = { 8, 0, 0, 2, 0, 0 };
+        size_t rl = tls13_seal_record(sk, siv, sseq++, 22, ee, 6, g_tls_rec_buf, sizeof(g_tls_rec_buf));
+        ok &= rl > 0 && write_all(afd, g_tls_rec_buf, rl);
+        sha384_update(&tx, ee, 6);
+        uint8_t cm[1536];
+        size_t cml = tls13_build_cert_msg(cm, sizeof(cm), chain2, clens2, 2);
+        rl = tls13_seal_record(sk, siv, sseq++, 22, cm, cml, g_tls_rec_buf, sizeof(g_tls_rec_buf));
+        ok &= rl > 0 && write_all(afd, g_tls_rec_buf, rl);
+        sha384_update(&tx, cm, cml);
+        uint8_t th_cert[48]; sha384_final(&tx, th_cert);
+        if (pmode == 1 || pmode == 2) {
+          sys1(SYS_CLOSE, afd); sys1(SYS_CLOSE, lfd); sys1(SYS_EXIT, ok ? 0 : 1);
+        }
+        uint8_t cv_c[160], cv_s[64], cv_m[128];
+        size_t cl = gs_tls13_build_cv_content(cv_c, th_cert, 48);
+        ed25519_sign(leaf_seed, leaf_pub, cv_c, cl, cv_s);
+        if (pmode == 3) cv_s[0] ^= 0xaa;
+        size_t cvml = tls13_build_cv_msg(cv_m, sizeof(cv_m), TLS_SIG_ED25519, cv_s, 64);
+        rl = tls13_seal_record(sk, siv, sseq++, 22, cv_m, cvml, g_tls_rec_buf, sizeof(g_tls_rec_buf));
+        ok &= rl > 0 && write_all(afd, g_tls_rec_buf, rl);
+        sha384_update(&tx, cv_m, cvml);
+        uint8_t th_cv[48]; sha384_final(&tx, th_cv);
+        uint8_t sf[52]; sf[0] = 20; put_u24(sf + 1, 48);
+        hmac_sha384(sfin, 48, th_cv, 48, sf + 4);
+        rl = tls13_seal_record(sk, siv, sseq++, 22, sf, 52, g_tls_rec_buf, sizeof(g_tls_rec_buf));
+        ok &= rl > 0 && write_all(afd, g_tls_rec_buf, rl);
+        sys1(SYS_CLOSE, afd); sys1(SYS_CLOSE, lfd); sys1(SYS_EXIT, ok ? 0 : 1);
+      }
+      int cfd = (int)sys3(SYS_SOCKET, AF_INET, SOCK_STREAM, 0);
+      sys3(SYS_CONNECT, cfd, (long)&sa, sizeof(sa));
+      struct cert_probe_out pr; gs_memset(&pr, 0, sizeof(pr));
+      const char *thost = (pmode == 1) ? "wrong.example.com" : "api.globalsystem.cc";
+      uint64_t tepoch = (pmode == 2) ? 2000000000ULL : now_2026;
+      int crc = run_tls13_rfc8446_ex(cfd, thost, "/", tepoch, x25519_elf,
+                                       c_priv, c_rand, sid, -1, NULL, 0, NULL, 1, &pr);
+      sys1(SYS_CLOSE, cfd); sys1(SYS_CLOSE, lfd);
+      int wst = 0; sys4(SYS_WAIT4, pid, (long)&wst, 0, 0);
+      char iso_na[24]; format_iso8601_utc(pr.not_after, iso_na);
+      if (pmode == 0)
+        check(crc == 0 && pr.parsed == 1 && pr.chain_ok == 1 && pr.chain_depth == 2 &&
+              pr.serial_hex[0] != '\0' && pr.not_before > 0 && pr.not_after > pr.not_before &&
+              iso_na[19] == 'Z' && pr.cn[0] != '\0' && pr.issuer[0] != '\0',
+              "probe_cert_ip_ok");
+      else if (pmode == 1)
+        check(crc == 20 && pr.parsed == 1 && pr.chain_ok == 0, "probe_cert_ip_bad_host_rejected");
+      else if (pmode == 2)
+        check(crc == 20 && pr.parsed == 1 && pr.chain_ok == 0, "probe_cert_ip_expired_rejected");
+      else
+        check(crc == 29 && pr.parsed == 1 && pr.chain_ok == 1, "probe_cert_ip_bad_cv_rejected");
+    }
+
   }
 
   write_str(1, "GS_HTTPS_FETCH_SELFTEST=");
@@ -2795,6 +3107,45 @@ int gs_main(int argc, char **argv) {
     sys1(SYS_CLOSE, fd);
     if (rc != 0) {
       write_str(2, "ERR_TLS_FETCH code="); write_u32(2, (uint32_t)rc);
+      if (rc == ERR_TLS_ALERT_ENC || rc == ERR_TLS_ALERT_PLAIN) {
+        write_str(2, " alert_level="); write_u32(2, (uint32_t)g_last_alert_level);
+        write_str(2, " alert_desc=");  write_u32(2, (uint32_t)g_last_alert_desc);
+      }
+      write_str(2, "\n");
+      return rc;
+    }
+    return 0;
+  }
+  if (argc == 8 && gs_streq(argv[1], "--probe-cert-ip")) {
+    uint32_t dst_ip = 0; uint16_t tls_port = 0; uint64_t now_unix = 0;
+    if (!parse_ipv4(argv[2], &dst_ip) || !parse_u16_str(argv[4], &tls_port) ||
+        !parse_u64_str(argv[6], &now_unix)) {
+      write_str(2, "ERR_BAD_PARAM\n"); return 2;
+    }
+    struct ca_bundle_stats bst;
+    if (!ca_bundle_load_file(argv[5], &bst)) { write_str(2, "ERR_CA_BUNDLE\n"); return 3; }
+    int fd = (int)sys3(SYS_SOCKET, AF_INET, SOCK_STREAM, 0);
+    if (fd < 0) { write_str(2, "ERR_SOCKET\n"); return 5; }
+    struct gs_sockaddr_in sa; gs_memset(&sa, 0, sizeof(sa));
+    sa.sin_family = AF_INET; sa.sin_port = htons16(tls_port); sa.sin_addr = dst_ip;
+    if (sys3(SYS_CONNECT, fd, (long)&sa, sizeof(sa)) != 0) {
+      sys1(SYS_CLOSE, fd); write_str(2, "ERR_CONNECT\n"); return 6;
+    }
+    uint8_t priv[32], c_rand[32], sid[32];
+    if (sys3(SYS_GETRANDOM, (long)priv, 32, 0) != 32 ||
+        sys3(SYS_GETRANDOM, (long)c_rand, 32, 0) != 32 ||
+        sys3(SYS_GETRANDOM, (long)sid, 32, 0) != 32) {
+      for (int i = 0; i < 32; i++) {
+        priv[i] = (uint8_t)(0x31 + i); c_rand[i] = (uint8_t)(0x71 + i); sid[i] = (uint8_t)(0x91 + i);
+      }
+    }
+    struct cert_probe_out pr; gs_memset(&pr, 0, sizeof(pr));
+    int rc = run_tls13_rfc8446_ex(fd, argv[3], "/", now_unix, argv[7],
+                                  priv, c_rand, sid, -1, NULL, 0, NULL, 1, &pr);
+    sys1(SYS_CLOSE, fd);
+    if (pr.parsed) print_probe_cert_out(1, &pr, rc == 0);
+    if (rc != 0) {
+      write_str(2, "ERR_TLS_PROBE code="); write_u32(2, (uint32_t)rc);
       if (rc == ERR_TLS_ALERT_ENC || rc == ERR_TLS_ALERT_PLAIN) {
         write_str(2, " alert_level="); write_u32(2, (uint32_t)g_last_alert_level);
         write_str(2, " alert_desc=");  write_u32(2, (uint32_t)g_last_alert_desc);
