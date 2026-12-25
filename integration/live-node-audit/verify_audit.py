@@ -20,20 +20,25 @@ def sha256_file(p):
 def main():
     assert run_empty(AUDIT, ["--selftest"]).stdout.decode() == "GS_LIVE_NODE_AUDIT_SELFTEST_OK\n"
     s = run_empty(AUDIT, ["summary"])
-    assert s.returncode == 0 and b"active_js_ts=1327" in s.stdout and b"gs_pkg_cli_scripts=8" in s.stdout and b"native_runtime_covered=296/296" in s.stdout
+    assert s.returncode == 0
+    st = s.stdout
+    for tok in [b"active_js_ts=1327", b"package_json_node_scripts=0", b"legacy_fallback_scripts=8",
+                b"zero_node_total_scripts=21", b"gs_pkg_cli_scripts=8", b"live_shell_node_calls=0",
+                b"native_runtime_covered=296/296"]:
+        assert tok in st, f"missing {tok} in {st}"
     a = run_empty(AUDIT, ["areas"])
     assert a.returncode == 0 and len(a.stdout.decode().strip().splitlines()) == 8
     p = run_empty(AUDIT, ["package-scripts"])
     assert p.returncode == 0 and len(p.stdout.decode().strip().splitlines()) == 8
-    v = run_empty(AUDIT, ["verify-audit", "8", "0", "296", "15"])
-    assert v.returncode == 0 and v.stdout.decode() == "LIVE_NODE_AUDIT_PASS pkg=8 shell=0 covered=296/296 routes=15\n"
+    v = run_empty(AUDIT, ["verify-audit", "0", "0", "296", "15"])
+    assert v.returncode == 0 and v.stdout.decode() == "LIVE_NODE_AUDIT_PASS pkg=0 shell=0 covered=296/296 routes=15\n"
 
     # Negative drift checks
     for args, rc in [
-        (["verify-audit", "9", "0", "296", "15"], 3),
-        (["verify-audit", "8", "1", "296", "15"], 3),
-        (["verify-audit", "8", "0", "295", "15"], 3),
-        (["verify-audit", "8", "0", "296", "14"], 3),
+        (["verify-audit", "1", "0", "296", "15"], 3),
+        (["verify-audit", "0", "1", "296", "15"], 3),
+        (["verify-audit", "0", "0", "295", "15"], 3),
+        (["verify-audit", "0", "0", "296", "14"], 3),
         (["bogus"], 3),
         ([], 2),
     ]:
@@ -54,7 +59,7 @@ def main():
         for r in rels:
             out.write(f"{sha256_file(os.path.join(ROOT, r))}  {r}\n")
 
-    print("LIVE_NODE_AUDIT_VERIFIED active_js_ts=1327 pkg_scripts=8 shell_node_calls=0 nr_zero_node_scripts=4 gs_pkg_cli_scripts=8 covered=296/296 zero_node_dispatch=3/3 neg=5 sha_entries=4")
+    print("LIVE_NODE_AUDIT_VERIFIED active_js_ts=1327 pkg_primary_node=0 legacy_fallback=8 zero_node_total=21 shell_node_calls=0 covered=296/296 zero_node_dispatch=3/3 neg=5 sha_entries=4")
 
 if __name__ == "__main__":
     main()

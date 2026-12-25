@@ -37,7 +37,7 @@ int gs_main(int argc, char **argv) {
     }
     if (st_eq(argv[1], "summary")) {
         put_s("total_js_ts_on_disk=3094 active_js_ts=1327 cache_and_scratch=1767 ");
-        put_s("package_json_node_scripts=8 nr_zero_node_scripts=4 gs_pkg_cli_scripts=8 live_shell_node_calls=0 ");
+        put_s("package_json_node_scripts=0 legacy_fallback_scripts=8 zero_node_total_scripts=21 nr_zero_node_scripts=4 gs_pkg_cli_scripts=8 live_shell_node_calls=0 ");
         put_s("native_runtime_covered=296/296 dispatch_routes=15 env=empty\n");
         return 0;
     }
@@ -62,10 +62,10 @@ int gs_main(int argc, char **argv) {
             !parse_u64(argv[4], &cov) || !parse_u64(argv[5], &rt)) {
             put_e("ERR_AUDIT_ARGS\n"); return 3;
         }
-        if (pkg != 8 || sh != 0 || cov != 296 || rt != 15) {
+        if (pkg != 0 || sh != 0 || cov != 296 || rt != 15) {
             put_e("ERR_AUDIT_DRIFT\n"); return 3;
         }
-        put_s("LIVE_NODE_AUDIT_PASS pkg=8 shell=0 covered=296/296 routes=15\n");
+        put_s("LIVE_NODE_AUDIT_PASS pkg=0 shell=0 covered=296/296 routes=15\n");
         return 0;
     }
     put_e("ERR_CMD\n");

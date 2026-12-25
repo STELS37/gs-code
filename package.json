@@ -9,14 +9,14 @@
     "gs-code-mcp": "src/mcp-stdio.mjs"
   },
   "scripts": {
-    "test": "node scripts/dev-js-tests/run-tests.mjs",
-    "docs": "node scripts/generate-docs.mjs",
-    "analyze": "node src/cli.mjs analyze",
-    "impact": "node src/cli.mjs impact",
-    "demo": "node examples/wallet/demo.mjs",
-    "test:http": "node integration/http/verify.mjs",
-    "bootstrap": "node scripts/bootstrap-native.mjs --build",
-    "bootstrap:check": "node scripts/bootstrap-native.mjs --check",
+    "test": "./integration/pkg-cli-gs/gs_pkg_cli.elf test --exec",
+    "docs": "./integration/pkg-cli-gs/gs_pkg_cli.elf docs examples",
+    "analyze": "./integration/pkg-cli-gs/gs_pkg_cli.elf analyze",
+    "impact": "./integration/pkg-cli-gs/gs_pkg_cli.elf impact",
+    "demo": "./integration/pkg-cli-gs/gs_pkg_cli.elf demo examples/wallet/ledger.ts",
+    "test:http": "./integration/pkg-cli-gs/gs_pkg_cli.elf test:http examples/http-wallet",
+    "bootstrap": "./integration/pkg-cli-gs/gs_pkg_cli.elf bootstrap",
+    "bootstrap:check": "./integration/pkg-cli-gs/gs_pkg_cli.elf bootstrap:check",
     "zero-deps:check": "./scripts/zero-libc-generators/gs_verify_zero_deps.elf",
     "nr:list": "./integration/native-runtime-dispatch/gs_nr_dispatch.elf --list",
     "nr:selftest": "./integration/native-runtime-dispatch/gs_nr_dispatch.elf --selftest",
@@ -29,7 +29,15 @@
     "gs:demo": "./integration/pkg-cli-gs/gs_pkg_cli.elf demo examples/wallet/ledger.ts",
     "gs:test:http": "./integration/pkg-cli-gs/gs_pkg_cli.elf test:http examples/http-wallet",
     "gs:bootstrap": "./integration/pkg-cli-gs/gs_pkg_cli.elf bootstrap",
-    "gs:bootstrap:check": "./integration/pkg-cli-gs/gs_pkg_cli.elf bootstrap:check"
+    "gs:bootstrap:check": "./integration/pkg-cli-gs/gs_pkg_cli.elf bootstrap:check",
+    "legacy:test": "node scripts/dev-js-tests/run-tests.mjs",
+    "legacy:docs": "node scripts/generate-docs.mjs",
+    "legacy:analyze": "node src/cli.mjs analyze",
+    "legacy:impact": "node src/cli.mjs impact",
+    "legacy:demo": "node examples/wallet/demo.mjs",
+    "legacy:test:http": "node integration/http/verify.mjs",
+    "legacy:bootstrap": "node scripts/bootstrap-native.mjs --build",
+    "legacy:bootstrap:check": "node scripts/bootstrap-native.mjs --check"
   },
   "engines": {
     "node": ">=22"
