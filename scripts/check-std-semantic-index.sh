@@ -29,7 +29,8 @@ if [ "${1:-}" = "--write" ]; then
   exit 0
 fi
 
-TMP_IDX="$(mktemp)"
+mkdir -p "$ROOT/.gs-cache"
+TMP_IDX="$ROOT/.gs-cache/.std-idx-$$.tsv"
 trap 'rm -f "$TMP_IDX"' EXIT HUP INT TERM
 
 emit_sorted > "$TMP_IDX"

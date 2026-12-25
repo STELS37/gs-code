@@ -1,6 +1,7 @@
 #!/bin/sh
 # Pure-POSIX One-Shot Unified Verification Pipeline (0 Node, 0 Python, 0 awk, 0 perl)
-# Runs: bootstrap (5/5) -> test (1270/1270) -> contracts (10/10) -> bench -> apps (6/6) -> verify-std-imports -> doctor
+# Runs: bootstrap (5/5) -> test (1270/1270) -> contracts (10/10) -> bench -> apps (6/6)
+#       -> verify-std-imports -> doctor -> std-index-freshness -> std-dedup -> record-views -> effect-seccomp
 set -eu
 
 case "$0" in */*) _sd=${0%/*};; *) _sd=.;; esac
@@ -10,7 +11,7 @@ GS_CLI="$SCRIPTS_DIR/gs"
 cd "$ROOT"
 
 STEPS=0
-TOTAL=8
+TOTAL=11
 
 run_step() {
   _name="$1"
@@ -26,13 +27,16 @@ run_step() {
   echo "[verify-all $STEPS/$TOTAL] $_name=PASS"
 }
 
-run_step bootstrap          "$GS_CLI" bootstrap
-run_step test               "$GS_CLI" test
-run_step contracts          "$GS_CLI" contracts
-run_step bench              "$GS_CLI" bench
-run_step apps               "$GS_CLI" apps
-run_step verify-std-imports "$SCRIPTS_DIR/verify-std-imports.sh"
-run_step doctor             "$GS_CLI" doctor
-run_step std-index-freshness "$SCRIPTS_DIR/check-std-semantic-index.sh"
+run_step bootstrap            "$GS_CLI" bootstrap
+run_step test                 "$GS_CLI" test
+run_step contracts            "$GS_CLI" contracts
+run_step bench                "$GS_CLI" bench
+run_step apps                 "$GS_CLI" apps
+run_step verify-std-imports   "$SCRIPTS_DIR/verify-std-imports.sh"
+run_step doctor               "$GS_CLI" doctor
+run_step std-index-freshness  "$SCRIPTS_DIR/check-std-semantic-index.sh"
+run_step std-dedup            "$SCRIPTS_DIR/test-gs-std-dedup.sh"
+run_step record-views         "$ROOT/selfhost-pure-gs/gates/record-views/build_and_test.sh"
+run_step effect-seccomp       "$ROOT/selfhost-pure-gs/gates/effect-seccomp/build_and_test.sh"
 
 echo "GS_VERIFY_ALL=PASS steps=$STEPS/$TOTAL"
