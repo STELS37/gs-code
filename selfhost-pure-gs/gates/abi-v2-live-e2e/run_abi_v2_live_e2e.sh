@@ -90,4 +90,16 @@ for msg, exp in [
     assert got == exp == hashlib.sha256(msg).hexdigest()
 EOF
 
-echo "ABI_V2_LIVE_E2E=PASS checks=10/10 cli_b=$SZ_CLI fsdir_delta=16B crypto_delta=0B s8=[1,2,3,4] w1_out=HELLO w1_err=ERR w2_b=$W2_SZ w2_fips=2/2 env=empty"
+# 11. W1.5 sys_write_byte + sys_write_i64 (0, 42, -7, INT64_MIN) + fail-closed without effect(write)
+"$C" "$DIR/w15_text_emit_e2e.gs" "$T/w15.elf" --cli --regions 0 --scalars 1 --scalar-result
+W15_OUT="$(env -i PATH="" "$T/w15.elf" < /dev/null)"
+W15_EXP="$(printf '0\n42\n-7\n-9223372036854775808')"
+[ "$W15_OUT" = "$W15_EXP" ]
+W15_SZ=$(stat -c%s "$T/w15.elf")
+set +e
+"$C" "$DIR/w15_no_effect_fail.gs" "$T/w15_bad.elf" --cli --regions 0 --scalars 1 --scalar-result 2>"$T/w15_bad.err"
+RC_W15_BAD=$?
+set -e
+[ "$RC_W15_BAD" -ne 0 ]
+
+echo "ABI_V2_LIVE_E2E=PASS checks=11/11 cli_b=$SZ_CLI fsdir_delta=16B crypto_delta=0B s8=[1,2,3,4] w1_out=HELLO w1_err=ERR w2_b=$W2_SZ w2_fips=2/2 w15_b=$W15_SZ w15_failclosed=rc$RC_W15_BAD env=empty"
