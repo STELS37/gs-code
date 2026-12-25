@@ -333,6 +333,18 @@ if [ -x "$ROOT/selfhost-pure-gs/integrations/telemetry-pure-gs/telemetry_pure_gs
   (cd "$ROOT/selfhost-pure-gs/integrations/telemetry-pure-gs" && sha256sum -c SHA256SUMS)
   python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/telemetry-pure-gs/telemetry_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('TELEMETRY_PURE_GS_GATE=PASS' if v=='1 32 32 0 1 1 1 1413827661' else f'TELEMETRY_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 32 32 0 1 1 1 1413827661' else 1)"
 fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/oci-manifest-pure-gs/oci_manifest_pure_gs_gate.elf" ]; then
+  (cd "$ROOT/selfhost-pure-gs/integrations/oci-manifest-pure-gs" && sha256sum -c SHA256SUMS)
+  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/oci-manifest-pure-gs/oci_manifest_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('OCI_MANIFEST_PURE_GS_GATE=PASS' if v=='1 34 34 0 1 1 1 1329809741' else f'OCI_MANIFEST_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 34 34 0 1 1 1 1329809741' else 1)"
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/http2-hpack-pure-gs/http2_hpack_pure_gs_gate.elf" ]; then
+  (cd "$ROOT/selfhost-pure-gs/integrations/http2-hpack-pure-gs" && sha256sum -c SHA256SUMS)
+  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/http2-hpack-pure-gs/http2_hpack_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('HTTP2_HPACK_PURE_GS_GATE=PASS' if v=='1 36 36 0 1 1 1 1211254864' else f'HTTP2_HPACK_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 36 36 0 1 1 1 1211254864' else 1)"
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/tar-gz-bundle-pure-gs/tar_gz_bundle_pure_gs_gate.elf" ]; then
+  (cd "$ROOT/selfhost-pure-gs/integrations/tar-gz-bundle-pure-gs" && sha256sum -c SHA256SUMS)
+  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/tar-gz-bundle-pure-gs/tar_gz_bundle_pure_gs_gate.elf'],input=struct.pack('<Q', 16384) + bytes(65536),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,64512)); print('TAR_GZ_BUNDLE_PURE_GS_GATE=PASS' if v=='1 36 36 0 1 1 1 1413962306' else f'TAR_GZ_BUNDLE_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 36 36 0 1 1 1 1413962306' else 1)"
+fi
 if [ -x "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" ]; then
   env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" --selftest
 fi
