@@ -44,7 +44,7 @@ export const bootstrapTargets=Object.freeze([
     recordEntries:["utf8_decode","utf8_encode","utf8_source_frame"],recordKind:"u32",
     recordDomains:{n:[0,4294967295],ordinal:[0,4294967295]}},
   {...utf8SourceImage,output:"generated/native-utf8-source-linux.elf",target:"linux-image",binary:true},
-  {...utf8SourceImage,output:"generated/native-utf8-source-linux.mjs",target:"linux-receipt"},
+  {...utf8SourceImage,output:"../scripts/legacy-archive/generated/native-utf8-source-linux.mjs",target:"linux-receipt"},
   ...selfhostModules.map(m=>({...m,target:"javascript"})),
   ...nativeRecordBootstrapModules.flatMap(m=>{
     const stem=m.source.replace("selfhost/","generated/native-").replace(/\.gs$/,"");
@@ -141,7 +141,7 @@ export const bootstrapTargets=Object.freeze([
   {source:"selfhost/raster-pixels.gs",linuxEntry:"rp_tile",linuxOptions:{kind:"u32",entryDomains:{n:[0,65536],w:[1,32],h:[1,32]}},
     output:"generated/native-raster-pixels-linux.elf",target:"linux-image",binary:true},
   {source:"selfhost/raster-pixels.gs",linuxEntry:"rp_tile",linuxOptions:{kind:"u32",entryDomains:{n:[0,65536],w:[1,32],h:[1,32]}},
-    output:"generated/native-raster-pixels-linux.mjs",target:"linux-receipt"},
+    output:"../scripts/legacy-archive/generated/native-raster-pixels-linux.mjs",target:"linux-receipt"},
 
   {source:"selfhost/raster-geometry.gs",output:"generated/native-raster-geometry.mjs",target:"record-buffer",
     recordEntries:["rg_mask_band"],recordKind:"u16",recordMinimumRecords:0,recordWordABI:true,
@@ -154,7 +154,7 @@ export const bootstrapTargets=Object.freeze([
   {source:"selfhost/raster-geometry.gs",linuxEntry:"rg_mask_band",
     linuxOptions:{kind:"u16",minimumRecords:0,entryDomains:{n:[0,512],sy:[0,65535],startX:[0,64512],rows:[0,64],segments:[1,16],
       left:[-8388608,8388607],right:[-8388608,8388607],top:[-8388608,8388607],bottom:[-8388608,8388607],enabled:[0,1],nonzero:[0,1]}},
-    output:"generated/native-raster-geometry-linux.mjs",target:"linux-receipt"},
+    output:"../scripts/legacy-archive/generated/native-raster-geometry-linux.mjs",target:"linux-receipt"},
   {"source":"selfhost/material.gs","output":"generated/native-material.mjs","target":"javascript"},
   {"source":"selfhost/curve.gs","output":"generated/native-curve.mjs","target":"javascript"},
   {"source":"selfhost/path.gs","output":"generated/native-path.mjs","target":"javascript"},

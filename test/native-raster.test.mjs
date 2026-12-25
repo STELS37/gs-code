@@ -1241,7 +1241,7 @@ test("GS pixel machine executes with and without optional raster fact budgets",a
 
 test("GS pixel program executes all operations in the same standalone Linux and WebAssembly kernel",async()=>{
   const {kernelHex,semanticHash}=await import("../src/generated/native-raster-pixels.mjs"),
-    {manifest}=await import("../src/generated/native-raster-pixels-linux.mjs"),
+    {manifest}=await import("../scripts/legacy-archive/generated/native-raster-pixels-linux.mjs"),
     {bootstrapTargets,emitBootstrapTarget}=await import("../src/selfhost/bootstrap-targets.mjs"),
     {readSelfhostSource}=await import("../src/selfhost/modules.mjs"),
     {verifyNativeLinuxExecutable}=await import("../src/native-machine-linux-verify.mjs"),

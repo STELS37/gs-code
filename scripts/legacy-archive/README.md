@@ -58,3 +58,5 @@ Active scripts with live references (`live_ref_keep`, `napi_addon_or_tensor`, an
 - Moved the **12** modules from `src/generated/` into `scripts/legacy-archive/generated/` (`src_generated_mjs`: `88` → `76`).
 
 - Wave 2 (`GS-ZERO-NODE-SRC-GEN-WAVE2-DECOUPLE`): archived 5 zero-reference receipt files (`native-record-{elf-linker,emitter,projector}-linux.mjs`, `native-source-inventory-{builder,resolver}-linux.mjs`) from `src/generated/` (`76 -> 71`). Corresponding `.elf` binaries in `selfhost-pure-gs/gen/` remain active and unchanged.
+
+- Wave 3 (`src/generated/*.mjs` `71 -> 67`): archived 4 test/gate-only `*-linux.mjs` receipt files (`native-png-linux.mjs`, `native-raster-geometry-linux.mjs`, `native-raster-pixels-linux.mjs`, `native-utf8-source-linux.mjs`) after repointing `stdlib_targets_gate.c` (0 remaining `generated/*.mjs` refs), `src/selfhost/bootstrap-targets.mjs`, and 4 `test/native-*.test.mjs` files; 5 single-ref `selfhostModules` entries remain live in `src/selfhost/modules.mjs`.

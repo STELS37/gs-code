@@ -11,7 +11,7 @@ import {bootstrapTargets,emitBootstrapTarget} from "../src/selfhost/bootstrap-ta
 import {compressionBootstrapTargets,pngModule,pngRegionOptions} from "../src/stdlib/compression-targets.mjs";
 import {encodeNativeRasterPNG,rasterPNGKernelHash,rasterPNGWorkspaceBytes} from "../src/native-raster-png.mjs";
 import {kernelHex} from "../src/generated/native-png.mjs";
-import {manifest} from "../src/generated/native-png-linux.mjs";
+import {manifest} from "../scripts/legacy-archive/generated/native-png-linux.mjs";
 const source=readSelfhostSource(pngModule),program=compileNative(source),linux=process.platform==="linux"&&process.arch==="x64";
 const nativePath=fileURLToPath(new URL("../src/generated/native-png-linux.elf",import.meta.url));
 function crc32(b){let crc=0xffffffff;for(const v of b){crc^=v;for(let i=0;i<8;i++)crc=crc&1?0xedb88320^(crc>>>1):crc>>>1;}return (crc^0xffffffff)>>>0;}
@@ -52,7 +52,7 @@ function image(width,height,kind){
 test("registered GS compression and PNG sources reproduce every selected bootstrap target",()=>{
   for(const target of compressionBootstrapTargets){
     assert.ok(bootstrapTargets.some(t=>t.output===target.output));
-    const p=compileNative(readSelfhostSource(target)),actual=readFileSync(new URL("../src/"+target.output,import.meta.url));
+    const p=compileNative(readSelfhostSource(target)),rel=target.target==="linux-receipt"?target.output.replace("generated/","../scripts/legacy-archive/generated/"):target.output,actual=readFileSync(new URL("../src/"+rel,import.meta.url));
     assert.deepEqual(actual,Buffer.from(emitBootstrapTarget(p,target)),target.output);
   }
   assert.equal(readRegisteredNativeSource(fileURLToPath(new URL("../src/stdlib/png.gs",import.meta.url))),source);

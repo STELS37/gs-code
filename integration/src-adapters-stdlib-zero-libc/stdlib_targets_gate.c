@@ -137,7 +137,7 @@ static const target_entry TARGETS[] = {
     { "compression-targets", "stdlib/compression.gs", "generated/native-compression-linux.elf",   "linux-image",   "compression_transform",  0,  1,  2,  1, 1 },
     { "compression-targets", "stdlib/compression.gs", "../scripts/legacy-archive/generated/native-compression-linux.mjs",   "linux-receipt", "compression_transform",  0,  1,  2,  1, 0 },
     { "compression-targets", "stdlib/png.gs",         "generated/native-png-linux.elf",           "linux-image",   "png_encode",             0,  1,  2,  1, 1 },
-    { "compression-targets", "stdlib/png.gs",         "generated/native-png-linux.mjs",           "linux-receipt", "png_encode",             0,  1,  2,  1, 0 },
+    { "compression-targets", "stdlib/png.gs",         "../scripts/legacy-archive/generated/native-png-linux.mjs",           "linux-receipt", "png_encode",             0,  1,  2,  1, 0 },
     /* png-decode-targets.mjs (9) */
     { "png-decode-targets",  "stdlib/png-decode.gs",  "generated/native-png-decode.mjs",          "record-buffer", "pngd_inspect",          -1, -1, -1, -1, 0 },
     { "png-decode-targets",  "stdlib/png-decode.gs",  "generated/native-png-inspect-linux.elf",   "linux-image",   "pngd_inspect",          -1, -1, -1, -1, 1 },

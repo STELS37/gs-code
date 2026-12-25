@@ -1,6 +1,6 @@
 # Zero-Node Wave D Audit: `src/generated/*.mjs` & Hot-Path Verification
 
-- Total `src/generated/*.mjs`: **71** (`used=71` active, **`17` decoupled & archived** to `scripts/legacy-archive/generated/` — Wave 1: 12 via `stdlib_targets_gate.c` repoint/rebuild (`37762254`), Wave 2: 5 zero-ref `*-linux.mjs` receipt files)
+- Total `src/generated/*.mjs`: **67** (`used=67` active, **`21` decoupled & archived** to `scripts/legacy-archive/generated/` — Wave 1: 12 via `stdlib_targets_gate.c` repoint/rebuild (`37762254`), Wave 2: 5 zero-ref `*-linux.mjs` receipt files (`43d9cc30`), Wave 3: 4 test/gate `*-linux.mjs` receipt files; `stdlib_targets_gate.c` now has 0 `generated/*.mjs` refs)
 - `src/legacy-bridge/*.mjs`: **0**
 - Hot-path `node` calls (`scripts/gs`, `scripts/gs-doctor.sh`, `scripts/gs-arena-bench.sh`, `scripts/verify-visual-zero-libc.sh`): **0**
 - Automated check: `sh scripts/gs-zero-node-doctor.sh`
@@ -66,17 +66,17 @@
 | `native-png-extract-linux.mjs` | 2578 | 0 | `-` | `archived_generated` |
 | `native-png-finish-linux.mjs` | 2819 | 0 | `-` | `archived_generated` |
 | `native-png-inspect-linux.mjs` | 2578 | 0 | `-` | `archived_generated` |
-| `native-png-linux.mjs` | 2875 | 1 | `png` | `keep_referenced` |
+| `native-png-linux.mjs` | 2875 | 1 | `png` | `archived_generated_w3` |
 | `native-png-plan-linux.mjs` | 2573 | 0 | `-` | `archived_generated` |
 | `native-png.mjs` | 32789 | 3 | `png` | `keep_referenced` |
 | `native-primary-directory-resident.mjs` | 1725 | 3 | `-` | `keep_referenced` |
 | `native-primary-directory.mjs` | 4303 | 5 | `-` | `keep_referenced` |
 | `native-primary-order.mjs` | 3699 | 3 | `-` | `keep_referenced` |
 | `native-primary-sort.mjs` | 2197 | 3 | `-` | `keep_referenced` |
-| `native-raster-geometry-linux.mjs` | 3504 | 2 | `-` | `keep_referenced` |
+| `native-raster-geometry-linux.mjs` | 3504 | 2 | `-` | `archived_generated_w3` |
 | `native-raster-geometry.mjs` | 11263 | 5 | `-` | `keep_referenced` |
 | `native-raster-image.mjs` | 20777 | 3 | `raster-image` | `keep_referenced` |
-| `native-raster-pixels-linux.mjs` | 2651 | 2 | `-` | `keep_referenced` |
+| `native-raster-pixels-linux.mjs` | 2651 | 2 | `-` | `archived_generated_w3` |
 | `native-raster-pixels.mjs` | 19903 | 7 | `-` | `keep_referenced` |
 | `native-raster.mjs` | 1040 | 10 | `-` | `keep_referenced` |
 | `native-record-elf-linker-linux.mjs` | 2501 | 0 | `-` | `archived_generated_w2` |
@@ -103,7 +103,7 @@
 | `native-types.mjs` | 1965 | 5 | `-` | `keep_referenced` |
 | `native-unicode-nfc.mjs` | 169227 | 2 | `unicode-nfc` | `keep_referenced` |
 | `native-unicode.mjs` | 48243 | 4 | `unicode` | `keep_referenced` |
-| `native-utf8-source-linux.mjs` | 2876 | 2 | `-` | `keep_referenced` |
+| `native-utf8-source-linux.mjs` | 2876 | 2 | `-` | `archived_generated_w3` |
 | `native-utf8.mjs` | 11293 | 1 | `utf8` | `keep_referenced` |
 | `native-vector.mjs` | 831 | 12 | `-` | `keep_referenced` |
 | `native-wire-linux.mjs` | 2945 | 0 | `wire` | `archived_generated` |

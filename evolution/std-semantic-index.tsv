@@ -16,6 +16,11 @@ fbfcf58497036027	std/binary	std_binary_tag_bytes	int	aes-gcm.gs:std_gcm_tag_byte
 061633d52aa35161	std/binary	std_binary_header_bytes	int	-	binary.gs
 9575ca7ea8367bf3	std/binary	std_binary_blocks	int	-	binary.gs
 7e6e9f0e93554a92	std/binary	std_binary_physical_bytes	int	-	binary.gs
+975cf6dbfe10af17	std/bits	std_bit_get	int	-	bits.gs
+c9b71316db15a125	std/bits	std_bit_extract	int	-	bits.gs
+aff7a6875c726c64	std/bits	std_bit_has_mask	int	-	bits.gs
+3e99cc243ab20f8f	std/bits	std_bit_set_if	int	-	bits.gs
+dee31bf3dab5b8a9	std/bits	std_bit_clear	int	-	bits.gs
 890a2c066915b097	std/checksum	std_checksum_pair	int	-	checksum.gs
 d14a261c5070a3a6	std/compression	std_compression_workspace_words	int	base64-url.gs:std_b64_region_words	compression.gs
 835258416bfeeb49	std/compression	std_compression_status_ok	int	base64-url.gs:std_b64_mode_url_enc	compression.gs
@@ -149,6 +154,12 @@ d167b789c88da93a	std/pbkdf2	std_pbkdf2_words	int	-	pbkdf2.gs
 526f5cf34d18c9c8	std/png	std_png_sig_bytes	int	-	png.gs
 6d7aa22ac90f7f09	std/png	std_png_ihdr_bytes	int	-	png.gs
 c201e45ff09bd4a7	std/png	std_png_row_stride	int	-	png.gs
+939502c4ef0d8870	std/policy-eval	std_is_bool	int	-	policy-eval.gs
+9d03e7eb7217190a	std/policy-eval	std_in_range	int	-	policy-eval.gs
+891de98b6df14100	std/policy-eval	std_role_ge	int	-	policy-eval.gs
+b85058ccade7700c	std/policy-eval	std_within_grace	int	-	policy-eval.gs
+b4f67713db32da3c	std/policy-eval	std_quorum_ok	int	-	policy-eval.gs
+b696fd268c44476f	std/policy-eval	std_bool_all3	int	-	policy-eval.gs
 f8195f090b459a65	std/postgres	std_pg_header_words	int	http.gs:std_http_header_words	postgres.gs
 bd05bf7d27281219	std/postgres	std_pg_descriptor_words	int	json.gs:std_json_node_words	postgres.gs
 c2564c2eb21a1116	std/postgres	std_pg_output_byte_start	int	durable-queue.gs:std_dq_max_slots	postgres.gs
