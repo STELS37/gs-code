@@ -48,7 +48,7 @@ fn rs_tref(g:ints,i:int,op:int,ref:int,count:int) -> int =
 fn rs_set_if(s:ints,c:bool,idx:int,v:int) -> ints ensures ints_len(result)==ints_len(s) = c ? ints_set(s,idx,v) : s;
 fn rs_mark_tgt(s:ints,i:int,g:ints) -> ints ensures ints_len(result)==ints_len(s) =
  let op=rs_tok(g,i,0),count=rs_get(g,1),ref=rs_tok(g,i,3),trap=rs_tok(g,i,2),tref=(op>=4 && op<=5 ? rs_tref(g,i,op,ref,count) : ref),ok=op>=0 && op<=307 && op!=29 && op!=27 && op!=28 in
- rs_set_if(rs_set_if(s,ok && rs_is_and5(g,i,op,ref,count)==0 && rs_tbl(g,op,2)>=0 && op!=300 && op!=301 && tref>=0 && tref<count,262144+tref,1),ok && (rs_tbl(g,op,3)>=0 || op==303) && trap>=0 && trap<count,262144+trap,1);
+ rs_set_if(rs_set_if(s,ok && (op!=5 || rs_is_and5(g,i,op,ref,count)==0) && rs_tbl(g,op,2)>=0 && op!=300 && op!=301 && tref>=0 && tref<count,262144+tref,1),ok && (rs_tbl(g,op,3)>=0 || op==303) && trap>=0 && trap<count,262144+trap,1);
 fn rs_is_66_as_pair(s:ints,g:ints,i:int,count:int) -> int =
   i+2<count && rs_tg(s,i+1)==0 && rs_tg(s,i+2)==0 &&
   rs_tok(g,i+1,0)==66 && rs_tok(g,i+1,2)==0 &&
@@ -81,7 +81,7 @@ fn rs_span_end_b(s:ints,g:ints,i:int,op:int,h:int,count:int,ne0:int,f_66_as:int,
         fold124=o124 ? (rs_is_66_as_pair(s,g,i,count)==1 && rs_tok(g,i+2,0)==124 && sum124+rs_tok(g,i+1,1)<=127 ? 1 : 0) : 0,
         sk_out=rs_is_i32e(s,g,i,op)==1 ? 0 : fold124==1 ? (p_66_as==1 ? (rs_no23(praw)>=2097152?1:0) : 0) : (op==66 && f_66_as==1 && i>0 && rs_tok(g,i-1,0)==124 && rs_no23(praw)>=2097152 && rs_f124(praw)==1 ? 1 : f_prev),
         fcode=fold124==1 ? 1 : (acc>0 ? sum124+1 : 0),
-        jtdead=let b=4+5*i in (op==65 && i>=1 && rs_get(g,b-5)==4 && rs_get(g,b+1)==1 && i+1<count && rs_tref(g,i+1,rs_get(g,b+5),rs_get(g,b+8),count)!=rs_get(g,b+8)) || rs_is_and5(g,i,op,rs_tok(g,i,3),count)==1 || (op==65 && rs_get(g,b+1)==0 && i>=1 && i+1<count && rs_get(g,b-5)==5 && rs_get(g,b-2)==i+1 && rs_get(g,b+5)==4) ? 1 : 0
+        jtdead=let b=4+5*i in (op==65 && i>=1 && rs_get(g,b-5)==4 && rs_get(g,b+1)==1 && i+1<count && rs_tref(g,i+1,rs_get(g,b+5),rs_get(g,b+8),count)!=rs_get(g,b+8)) || (op==5 && rs_is_and5(g,i,op,rs_tok(g,i,3),count)==1) || (op==65 && rs_get(g,b+1)==0 && i>=1 && i+1<count && rs_get(g,b-5)==5 && rs_get(g,b-2)==i+1 && rs_get(g,b+5)==4) ? 1 : 0
     in rs_span_end_ne_go(s,g,i,op,h,ne0,f_66_as,f_rcx,f_81_4,f_drop,p_66_as,sk_out,fcode,fold124,sum124,jtdead);
 
 fn rs_span_go2(s:ints,i:int,g:ints,op:int,h:int,count:int,ne0:int,f_66_as:int,can_nxt:int,nop:int,x:int) -> ints
@@ -93,6 +93,7 @@ fn rs_span_go2(s:ints,i:int,g:ints,op:int,h:int,count:int,ne0:int,f_66_as:int,ca
     rs_span_end_b(s,g,i,op,h,count,ne0,f_66_as,f_rcx,f_81_4,f_drop,op>=124 && op<=126 && rs_p66as(s,i)==1 ? 1 : 0,praw__97065,rs_no24(praw__97065)>=4194304 ? 1 : 0));
 
 fn rs_f66as_calc(s:ints,i:int,g:ints,op:int,count:int,ref:int,trap:int,x:int,can_nxt:int,nop:int) -> int =
+  op!=167 && op!=66 && op!=5 && op!=126 && op!=32 && op!=83 && op!=85 && op!=114 ? 0 :
   let p66=rs_p66as(s,i),pop=p66==1 ? rs_tok(g,i-1,0) : -1 in
   (op==167 && nop==54) || (op==66 && ((trap==0 && x>=0 && x<=127 && (nop>=124&&nop<=125 || (nop==126 && x==4))) || (let b=4+5*i in
   i+6<count && rs_get(g,b+1)==-2147483648 && rs_get(g,b+2)==-1 &&
@@ -142,17 +143,19 @@ fn rs_byte(x:int,i:int) -> int =
   let y=(x<(-2147483648) || x>2147483647 ? 0 : x),v=y<0 ? 4294967296+y : y,
       q0=rs_q(v),q1=rs_q(q0)
   ,q2=rs_q(q1) in i==0 ? v-256*q0 : i==1 ? q0-256*q1 : i==2 ? q1-256*q2 : q2;
-fn rs_piece(w:int,a:int,b:int,c:int,j:int,t:int) -> int =
-  w>=0 ? w : w< -20 ? -1 :
-  let val=(w>= -4 ? a : w>= -8 ? b : w>= -12 ? c : w>= -16 ? j : t),
-      idx=(w>= -4 ? -w-1 : w>= -8 ? -w-5 : w>= -12 ? -w-9 : w>= -16 ? -w-13 : -w-17) in
-  rs_byte(val,idx);
+fn rs_piece_s(s:ints,w:int) -> int =
+  w< -20 ? -1 :
+  w>= -4 ? rs_byte(rs_get(s,6),-w-1) :
+  w>= -8 ? rs_byte(rs_get(s,7),-w-5) :
+  w>= -12 ? rs_byte(rs_get(s,8),-w-9) :
+  w>= -16 ? rs_byte(rs_get(s,9),-w-13) :
+  rs_byte(rs_get(s,10),-w-17);
 
 fn rs_fill(s:ints,i:int,g:ints) -> ints
   ensures ints_len(result)==ints_len(s)
-  = (let w=rs_get(g,rs_get(s,4)+i),
-         v=(w>=0 ? w : rs_piece(w,rs_get(s,6),rs_get(s,7),rs_get(s,8),rs_get(s,9),rs_get(s,10)))
-     in v<0 || v>255 ? rs_bad(s) : ints_set(s,262144+rs_get(s,5)+i,v));
+  = (let w=rs_get(g,rs_get(s,4)+i) in
+     w>=0 ? (w>255 ? rs_bad(s) : ints_set(s,262144+rs_get(s,5)+i,w)) :
+     let v=rs_piece_s(s,w) in v<0 || v>255 ? rs_bad(s) : ints_set(s,262144+rs_get(s,5)+i,v));
 fn rs_emit_pin_ls(s:ints,i:int,p:int,ld:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = rs_put_i32(s,262144+p+i*4,(i==0?72:76)+(ld==1?139:137)*256+(93+8*i)*65536+(-8-8*i)*16777216);
@@ -301,7 +304,7 @@ fn rs_write_op_hi_go(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int,p:in
     op==126 ? (let q=262144+p in rs_p66as(s,i)==1 ? rs_dr_set(rs_w1b(s,q,-524203944,2),q,dr,0,5,80) : rs_s3(rs_put_i32(s,q,256399449),q+4,175,193,80)) :
     op==167 ? rs_put_i32(s,o,1354795352) :
     op==172 ? rs_w1b(s,o,-1067235240,80) :
-    (op>=124&&op<=125 ? rs_1245(s,i,g,op,raw,rs_get(s,5),sk,dr,rs_is_l12(s,g,i,op),rs_p66as(s,i)) : rs_write_op_as2(s,i,g,op,rs_get(s,5),n,sk,(rs_no25(raw)>=16777216?1:0)));
+    (op>=124&&op<=125 ? rs_1245(s,i,g,op,raw,p,sk,dr,rs_is_l12(s,g,i,op),rs_p66as(s,i)) : rs_write_op_as2(s,i,g,op,p,n,sk,(rs_no25(raw)>=16777216?1:0)));
 
 
 fn rs_write_op_mid(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int,p:int,a:int,b:int,t:int,f66as:int) -> ints
