@@ -30,6 +30,10 @@ on:
       - ".github/workflows/pure-gs-revolution.yml"
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   verify-pure-gs:
     name: Zero-Dependency Pure-GS 5/5 Fixpoint, 5 Native Guards, 49-Test Matrix & Doctor
