@@ -15,8 +15,8 @@
     "impact": "node src/cli.mjs impact",
     "demo": "node examples/wallet/demo.mjs",
     "test:http": "node integration/http/verify.mjs",
-    "bootstrap": "node scripts/bootstrap-native.mjs --build",
-    "bootstrap:check": "node scripts/bootstrap-native.mjs --check",
+    "bootstrap": "sh scripts/gs bootstrap",
+    "bootstrap:check": "sh scripts/gs doctor",
     "zero-deps:check": "./scripts/zero-libc-generators/gs_verify_zero_deps.elf"
   },
   "engines": {

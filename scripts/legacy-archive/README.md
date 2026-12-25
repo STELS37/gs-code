@@ -47,3 +47,9 @@ Active scripts with live references (`live_ref_keep`, `napi_addon_or_tensor`, an
 - `generate-docs.mjs` -> archived (internal `../` -> `../../` adjusted); `package.json` `docs` now invokes pure-POSIX `scripts/generate-docs.sh` backed by zero-libc `gs_verify_release_gate.elf` + `gs_verify_examples_manifests.elf` (`--check` is 100% zero-Node).
 - Added minimal zero-libc symbol-store test-index kernel: `integration/native-symbol-store-zero-libc/` (`symbol_store.gs`, `verify.sh`, `README.md`, `SYMBOL_STORE_ZERO_LIBC=PASS`).
 - **Milestone (after Wave B + Wave C):** `ACTIVE_MJS=3` (`bootstrap-native.mjs`, `run-tests.mjs`, `stdio-fixture.mjs`), `ARCHIVED_MJS=117`.
+
+## Wave D (`GS-ZERO-NODE-RETIRE-BOOTSTRAP-NATIVE`)
+- Archived `bootstrap-native.mjs` into `scripts/legacy-archive/` with internal relative paths updated (`../src/` -> `../../src/`, `./gs-selfhost-bootstrap.sh` -> `../gs-selfhost-bootstrap.sh`).
+- Repointed `package.json` `bootstrap` -> `sh scripts/gs bootstrap` and `bootstrap:check` -> `sh scripts/gs doctor`.
+- Repointed `test/native-bootstrap-module-admission.test.mjs` and `test/native-computation.test.mjs` to `../scripts/legacy-archive/bootstrap-native.mjs`.
+- **Milestone:** `ACTIVE_MJS=2` (only dev runners `run-tests.mjs` and `stdio-fixture.mjs`), `ARCHIVED_MJS=118`.

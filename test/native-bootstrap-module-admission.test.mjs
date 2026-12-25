@@ -11,7 +11,7 @@ import {nativeGraphSchema} from "../src/native-program-codec.mjs";
 
 const root=new URL("../src/",import.meta.url);
 const source=path=>({path,source:readFileSync(new URL(path,root),"utf8")});
-const bootstrap=fileURLToPath(new URL("../scripts/bootstrap-native.mjs",import.meta.url));
+const bootstrap=fileURLToPath(new URL("../scripts/legacy-archive/bootstrap-native.mjs",import.meta.url));
 test("bootstrap pins ownership when modules are admitted after genesis",()=>{
   const dir=mkdtempSync(join(tmpdir(),"gs-module-bootstrap-")),location=join(dir,"compiler.store");
   try{

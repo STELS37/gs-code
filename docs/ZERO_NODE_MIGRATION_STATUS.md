@@ -75,3 +75,10 @@ Audited after Wave 6 (`BENCH_LEFT=0`, `ACTIVE_MJS=8`, `ARCHIVED_MJS=112`):
 - Archived `build-native-tensor-cpu.mjs` (optional C N-API dev bridge, 0 callers), `benchmark-gs-multiregion-e2e.mjs` (test repointed to `scripts/legacy-archive/`), and `generate-docs.mjs` (wrapped by pure-POSIX `scripts/generate-docs.sh` with zero-Node `--check`).
 - Added minimal zero-libc semantic-graph / symbol-store index smoke kernel in `integration/native-symbol-store-zero-libc/` over `std/storage`.
 - Active `scripts/*.mjs` reduced by Wave C by 3 files (`benchmark-gs-multiregion-e2e.mjs`, `build-native-tensor-cpu.mjs`, `generate-docs.mjs`); combined with Wave B (`review-native-visual.mjs`, `revise-native-visual.mjs`), **`ACTIVE_MJS=3`** (`bootstrap-native.mjs`, `run-tests.mjs`, `stdio-fixture.mjs`) and **`ARCHIVED_MJS=117`**.
+
+### Wave D Update (`GS-ZERO-NODE-RETIRE-BOOTSTRAP-NATIVE`)
+
+- Archived `scripts/bootstrap-native.mjs` to `scripts/legacy-archive/bootstrap-native.mjs` (internal `../src/` -> `../../src/` and `./gs-selfhost-bootstrap.sh` -> `../gs-selfhost-bootstrap.sh`).
+- Switched `package.json` `"bootstrap"` -> `"sh scripts/gs bootstrap"` and `"bootstrap:check"` -> `"sh scripts/gs doctor"`.
+- Repointed `test/native-bootstrap-module-admission.test.mjs` and `test/native-computation.test.mjs` to `../scripts/legacy-archive/bootstrap-native.mjs`.
+- **`ACTIVE_MJS=2`** (`run-tests.mjs`, `stdio-fixture.mjs`), **`ARCHIVED_MJS=118`**.
