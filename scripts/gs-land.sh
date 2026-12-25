@@ -32,7 +32,7 @@ while [ $# -gt 0 ]; do
 done
 
 exec 9>"$LOCK_FILE"
-if ! flock -w 90 9; then
+if ! "$ROOT/selfhost-pure-gs/bin/gs_core_util.elf" flock -w 90 9; then
   echo "GS_LAND_LOCK_TIMEOUT=fail" >&2
   exit 1
 fi
@@ -45,7 +45,7 @@ sha256_file() {
 sum_sizes() {
   total=0
   for f in "$@"; do
-    set -- $(ls -dn "$f"); sz="$5"
+    sz="$("$ROOT/selfhost-pure-gs/bin/gs_core_util.elf" size "$f")"
     total=$((total + sz))
   done
   printf '%s\n' "$total"

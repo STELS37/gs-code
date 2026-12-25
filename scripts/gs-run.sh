@@ -19,6 +19,7 @@ CACHE_DIR="$ROOT/.gs-cache"
 
 FS_OPS="$ROOT/selfhost-pure-gs/bin/gs_fs_ops.elf"
 MKTEMP="$ROOT/selfhost-pure-gs/bin/gs_mktemp.elf"
+CORE_UTIL="$ROOT/selfhost-pure-gs/bin/gs_core_util.elf"
 "$FS_OPS" mkdir -p "$CACHE_DIR"
 TMP_DIR=$("$MKTEMP" -d "$CACHE_DIR/.run.XXXXXX")
 trap '"$FS_OPS" rm -rf "$TMP_DIR"' EXIT
@@ -164,7 +165,7 @@ if [ "$1" = "--list" ]; then
     cas_key=$(printf '%s|%s|%s' "$TC_FP" "$src_h" "$sc" | sha256_stdin)
     cas_elf="$CACHE_DIR/sh_app_$cas_key.elf"
     if [ -x "$cas_elf" ] && check_zero_libc_elf64 "$cas_elf"; then
-      set -- $(ls -dn "$cas_elf"); sz="$5"
+      sz=$("$CORE_UTIL" size "$cas_elf")
       printf '%s\tabi=%sq\tcas=HIT\telf=%sB\n' "$app" "$sc" "$sz"
     else
       printf '%s\tabi=%sq\tcas=MISS\n' "$app" "$sc"
@@ -182,7 +183,7 @@ if [ "$1" = "--smoke" ]; then
     (
       resolve_app_elf "$d/main.gs"
       z_in="$TMP_DIR/smoke_z_$app.in"
-      dd if=/dev/zero bs=8 count="$RES_SCALARS" of="$z_in" 2>/dev/null
+      "$CORE_UTIL" dd if=/dev/zero bs=8 count="$RES_SCALARS" of="$z_in" 2>/dev/null
       z1=$(env -i PATH="" "$RES_ELF" < "$z_in" | unpack_i64)
       z2=$(env -i PATH="" "$RES_ELF" < "$z_in" | unpack_i64)
       [ -n "$z1" ] && [ "$z1" = "$z2" ] || exit 1
@@ -214,7 +215,7 @@ if [ "$1" = "--bench" ]; then
     app=${d##*/}
     resolve_app_elf "$d/main.gs"
     z_in="$TMP_DIR/bench_$app.in"
-    dd if=/dev/zero bs=8 count="$RES_SCALARS" of="$z_in" 2>/dev/null
+    "$CORE_UTIL" dd if=/dev/zero bs=8 count="$RES_SCALARS" of="$z_in" 2>/dev/null
     CLOCK_MS_ELF="$ROOT/selfhost-pure-gs/bin/gs_clock_ms.elf"
     if [ -x "$CLOCK_MS_ELF" ]; then
       t0=$("$CLOCK_MS_ELF")

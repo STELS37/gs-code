@@ -64,7 +64,7 @@ for bin in $STAGES; do
   h1="${h1%% *}"
   h2="$("$ROOT_DIR/selfhost-pure-gs/bin/gs_sha256.elf" "$WORK/gen2/$bin")"
   h2="${h2%% *}"
-  set -- $(ls -dn "$WORK/gen2/$bin"); sz="$5"
+  sz="$("$ROOT_DIR/selfhost-pure-gs/bin/gs_core_util.elf" size "$WORK/gen2/$bin")"
   if [ "$h1" != "$h2" ]; then
     echo "FIXED-POINT MISMATCH for $bin: gen1=$h1 gen2=$h2" >&2
     exit 1

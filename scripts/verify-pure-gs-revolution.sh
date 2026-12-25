@@ -46,6 +46,7 @@ done
 
 FS_OPS="$ROOT/selfhost-pure-gs/bin/gs_fs_ops.elf"
 MKTEMP="$ROOT/selfhost-pure-gs/bin/gs_mktemp.elf"
+CORE_UTIL="$ROOT/selfhost-pure-gs/bin/gs_core_util.elf"
 "$FS_OPS" mkdir -p "$CACHE_DIR"
 TMP_DIR=$("$MKTEMP" -d "$CACHE_DIR/.verify.XXXXXX")
 trap '"$FS_OPS" rm -rf "$TMP_DIR"' EXIT
@@ -87,7 +88,7 @@ unpack_i64() {
 }
 
 file_size() {
-  set -- $(ls -dn "$1"); printf '%s' "$5"
+  "$CORE_UTIL" size "$1"
 }
 
 # Single-fork Pure-GS Native Zero-Libc ELF64 Validator (gs_od_read.elf u2 + gs_elf64_guard.elf)
@@ -295,7 +296,7 @@ ensure_native_bin() {
     fi
   fi
   if [ "$cas_ok" = "1" ]; then
-    touch "$cas_elf" 2>/dev/null || true
+    "$CORE_UTIL" touch "$cas_elf" 2>/dev/null || true
     h1=$(sha256_file "$cas_elf")
     if [ ! -f "$dst" ] || [ "$(sha256_file "$dst")" != "$h1" ]; then
       "$FS_OPS" cp -f "$cas_elf" "$dst"
@@ -334,7 +335,7 @@ SRC_FP=$("$ROOT/selfhost-pure-gs/bin/gs_sha256.elf" "$SRC_DIR/source-inventory-b
 FP_MARK="$CACHE_DIR/sh_fixpoint_${TC_FP}_${SRC_FP}.ok"
 FP_MATCHES=0
 if [ "$USE_CAS" = "1" ] && [ "$FORCE_COLD_FP" = "0" ] && [ -f "$FP_MARK" ]; then
-  touch "$FP_MARK" 2>/dev/null || true
+  "$CORE_UTIL" touch "$FP_MARK" 2>/dev/null || true
   FP_MATCHES=5
   printf 'SELFHOST_FIXED_POINT=5/5_PASS cas=HIT total_s1_s5=%sB\n' "$S1_S5_TOTAL"
 else
@@ -430,7 +431,7 @@ for app_dir in "$APPS_DIR"/*; do
       fi
     fi
     if [ "$cas_ok" = "1" ]; then
-      touch "$cas_elf" 2>/dev/null || true
+      "$CORE_UTIL" touch "$cas_elf" 2>/dev/null || true
       elf="$cas_elf"
       cas_lbl="HIT"
     else
@@ -456,7 +457,7 @@ for app_dir in "$APPS_DIR"/*; do
     fi
     # Vector 1: all-zeros (5x deterministic runtime check)
     in_zero="$TMP_DIR/$app_name.zero.in"
-    dd if=/dev/zero bs=8 count="$scalars" of="$in_zero" 2>/dev/null
+    "$CORE_UTIL" dd if=/dev/zero bs=8 count="$scalars" of="$in_zero" 2>/dev/null
     ref=$(env -i PATH="" "$elf" < "$in_zero" | unpack_i64)
     z_nonempty=0
     [ -n "$ref" ] && z_nonempty=1

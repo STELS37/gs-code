@@ -94,6 +94,7 @@ done
 
 FS_OPS="$SCRIPT_DIR/../selfhost-pure-gs/bin/gs_fs_ops.elf"
 MKTEMP="$SCRIPT_DIR/../selfhost-pure-gs/bin/gs_mktemp.elf"
+CORE_UTIL="$SCRIPT_DIR/../selfhost-pure-gs/bin/gs_core_util.elf"
 WORK="$("$MKTEMP" -d "${TMPDIR:-/tmp}/gs-selfhost-XXXXXX")"
 trap '"$FS_OPS" rm -rf "$WORK"' EXIT
 
@@ -118,7 +119,7 @@ i32le() {
 }
 
 file_size() {
-  set -- $(ls -dn "$1")
+  printf "%s\n" "$("$CORE_UTIL" size "$1")"; return 0
   printf '%s' "$5"
 }
 
@@ -146,7 +147,7 @@ if [ "$S1_STATUS" != "1" ] || [ "$S1_LEN" -le 0 ]; then
   echo "Stage 1 (builder) failed: status=$S1_STATUS len=$S1_LEN" >&2
   exit 1
 fi
-dd if="$WORK/s1.out" of="$WORK/inv.s32" bs=4 skip=2048 count="$S1_LEN" status=none
+"$CORE_UTIL" dd if="$WORK/s1.out" of="$WORK/inv.s32" bs=4 skip=2048 count="$S1_LEN" status=none
 
 # Stage 2: native-source-inventory-resolver-linux.elf
 {
@@ -160,7 +161,7 @@ dd if="$WORK/s1.out" of="$WORK/inv.s32" bs=4 skip=2048 count="$S1_LEN" status=no
   u64le "$GEO5"
   u64le "$GEO6"
   u64le "$GEO7"
-  cat "$WORK/inv.s32"
+  "$CORE_UTIL" cat "$WORK/inv.s32"
 } > "$WORK/s2.in"
 
 env -i "$RESOLVER" < "$WORK/s2.in" > "$WORK/s2.out"
@@ -175,8 +176,8 @@ fi
 {
   u64le 1048576
   u64le 760000
-  dd if="$WORK/s2.out" bs=4 skip=2048 count="$S2_LEN" status=none
-  dd if=/dev/zero bs=4 count=$(( 760000 - S2_LEN )) status=none
+  "$CORE_UTIL" dd if="$WORK/s2.out" bs=4 skip=2048 count="$S2_LEN" status=none
+  "$CORE_UTIL" dd if=/dev/zero bs=4 count=$(( 760000 - S2_LEN )) status=none
 } > "$WORK/s3.in"
 
 env -i "$PROJECTOR" < "$WORK/s3.in" > "$WORK/s3.out"
@@ -187,16 +188,16 @@ if [ "$S3_MAGIC" != "91001" ] || [ "$S3_N" -le 0 ]; then
   exit 1
 fi
 IR_WORDS=$(( 4 + 5 * S3_N ))
-dd if="$WORK/s3.out" of="$WORK/ir.s32" bs=4 skip=11004 count="$IR_WORDS" status=none
+"$CORE_UTIL" dd if="$WORK/s3.out" of="$WORK/ir.s32" bs=4 skip=11004 count="$IR_WORDS" status=none
 
 # Stage 4: native-record-emitter-linux.elf
-cat "$WORK/ir.s32" "$ATLAS" > "$WORK/loan.s32"
+"$CORE_UTIL" cat "$WORK/ir.s32" "$ATLAS" > "$WORK/loan.s32"
 LOAN_BYTES="$(file_size "$WORK/loan.s32")"
 LOAN_WORDS=$(( LOAN_BYTES / 4 ))
 {
   u64le 2097152
   u64le "$LOAN_WORDS"
-  cat "$WORK/loan.s32"
+  "$CORE_UTIL" cat "$WORK/loan.s32"
 } > "$WORK/s4.in"
 
 env -i "$EMITTER" < "$WORK/s4.in" > "$WORK/s4.out"
@@ -208,7 +209,7 @@ if [ "$S4_STATUS" != "1" ] || [ "$S4_OK" != "1" ] || [ "$S4_LEN" -le 0 ]; then
   echo "Stage 4 (emitter) failed: status=$S4_STATUS ok=$S4_OK len=$S4_LEN" >&2
   exit 1
 fi
-dd if="$WORK/s4.out" of="$WORK/machine.s32" bs=4 skip=262144 count="$S4_LEN" status=none
+"$CORE_UTIL" dd if="$WORK/s4.out" of="$WORK/machine.s32" bs=4 skip=262144 count="$S4_LEN" status=none
 
 # Stage 5: native-record-elf-linker-linux.elf
 FLAGS=$(( (ZERO_OWNED * 1) + (RESULT_SCALAR * 2) + (ISOLATE * 4) ))
@@ -224,7 +225,7 @@ PAYLOAD_WORDS=$(( 8 + S4_LEN ))
   i32le "$BOOL_MASK"
   i32le "$FLAGS"
   i32le 0
-  cat "$WORK/machine.s32"
+  "$CORE_UTIL" cat "$WORK/machine.s32"
 } > "$WORK/s5.in"
 
 env -i "$LINKER" < "$WORK/s5.in" > "$WORK/s5.out"
@@ -235,6 +236,6 @@ if [ "$S5_STATUS" != "1" ] || [ "$S5_ELFLEN" -le 176 ]; then
   exit 1
 fi
 
-dd if="$WORK/s5.out" bs=1 skip=256 count=$(( S5_ELFLEN * 4 )) status=none \
+"$CORE_UTIL" dd if="$WORK/s5.out" bs=1 skip=256 count=$(( S5_ELFLEN * 4 )) status=none \
   | env -i PATH="" "$U32_TO_U8" > "$OUT"
 "$FS_OPS" chmod 700 "$OUT"
