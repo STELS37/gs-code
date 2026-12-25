@@ -50,6 +50,33 @@ echo "TARGET=gs_symbol_store_kernel DET=true sha256=$K1 size=$KERN_SZ"
 
 (
   cd "$DIR"
-  sha256sum build.sh gs_symbol_store_core.elf gs_symbol_store_kernel.elf gs-symbol-store.sh symbol_store_core.c symbol_store_kernel.gs > SHA256SUMS
+  build_cas() {
+    _work="$1"
+    as --64 "$RT_DIR/gs_rt_fs.s" -o "$_work/gs_rt_fs.o"
+    as --64 "$RT_DIR/gs_rt_arena.s" -o "$_work/gs_rt_arena.o"
+    as --64 "$RT_DIR/gs_rt_crypto.s" -o "$_work/gs_rt_crypto.o"
+    gcc -c -ffreestanding -fno-builtin -fno-stack-protector -fno-pie -mno-red-zone -Os \
+      -Wall -Wextra -Werror \
+      "$DIR/gs_symstore_cas.c" -o "$_work/gs_symstore_cas.o"
+    ld -static --no-dynamic-linker -s -nostdlib -e _start \
+      "$_work/gs_symstore_cas.o" "$_work/gs_rt_fs.o" "$_work/gs_rt_arena.o" "$_work/gs_rt_crypto.o" \
+      -o "$_work/gs_symstore_cas.elf"
+  }
+  build_cas "$TMP1"
+  build_cas "$TMP2"
+  C1="$(sha256sum "$TMP1/gs_symstore_cas.elf" | cut -d' ' -f1)"
+  C2="$(sha256sum "$TMP2/gs_symstore_cas.elf" | cut -d' ' -f1)"
+  [ "$C1" = "$C2" ] || { echo "DET=false cas ($C1 != $C2)" >&2; exit 1; }
+  cp -f "$TMP1/gs_symstore_cas.elf" "$DIR/gs_symstore_cas.elf"
+  chmod 0755 "$DIR/gs_symstore_cas.elf"
+  INTERP_C="$(readelf -l "$DIR/gs_symstore_cas.elf" | grep -c 'INTERP' || true)"
+  DYN_C="$(readelf -l "$DIR/gs_symstore_cas.elf" | grep -c 'DYNAMIC' || true)"
+  NEEDED_C="$(readelf -d "$DIR/gs_symstore_cas.elf" | grep -c '(NEEDED)' || true)"
+  [ "$INTERP_C" = "0" ] && [ "$DYN_C" = "0" ] && [ "$NEEDED_C" = "0" ] || {
+    echo "FAIL: gs_symstore_cas.elf is not zero-libc static!" >&2; exit 1;
+  }
+  CAS_SZ="$(wc -c < "$DIR/gs_symstore_cas.elf" | tr -d ' ')"
+  echo "TARGET=gs_symstore_cas DET=true sha256=$C1 INTERP=$INTERP_C DYN_SEC=$DYN_C NEEDED=$NEEDED_C size=$CAS_SZ"
+  sha256sum build.sh gs_symbol_store_build.c gs_symbol_store_build.elf gs_symbol_store_core.elf gs_symbol_store_entry.c gs_symbol_store_entry.elf gs_symbol_store_kernel.elf gs_symstore_cas.c gs_symstore_cas.elf gs-symbol-store.sh symbol_store_core.c symbol_store_kernel.gs > SHA256SUMS
 )
-echo "BUILD_OK targets=2"
+echo "BUILD_OK targets=3"
