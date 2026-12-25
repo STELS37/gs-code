@@ -2,7 +2,7 @@
 # 100% Zero-Dependency Pure-GS Direct-to-Main Verifier v5
 # (0 Python, 0 Node, 0 awk, 0 perl, 0 ruby, 0 libc, 0 /tmp scratch)
 # - 5 Native Zero-Libc Pure-GS Control-Plane ELF64 Binaries:
-#     1. gs_elf64_guard.elf  (12q) — static zero-libc ELF64 header/phdr validator (1-fork od)
+#     1. gs_elf64_guard.elf  (12q) — static zero-libc ELF64 header/phdr validator (gs_od_read.elf)
 #     2. gs_app_policy.elf   (12q) — per-app ABI/determinism/runtime/CAS certifier (codes 301..312)
 #     3. gs_abi_guard.elf    (10q) — compiler ABI/flag invariant guard (codes 401..408)
 #     4. gs_cas_guard.elf    (8q)  — CAS integrity & LRU eviction engine (codes 501..506)
@@ -106,41 +106,14 @@ check_zero_libc_elf64() {
   [ "$g_rc" = "0" ] && return 0 || return 1
 }
 
-# Native Pure-GS scalar ABI detector (gs_abi_detect_w2.elf, zero external interpreters)
+# Native Zero-Libc ELF64 scalar ABI detector (gs_detect_scalars.elf + gs_abi_detect_w2.elf)
+DETECT_SCALARS_ELF="$PURE_DIR/bin/gs_detect_scalars.elf"
 ABI_DETECT_ELF="$PURE_DIR/bin/gs_abi_detect_w2.elf"
 detect_scalars() {
-  sig=''
-  _in_fn=0
-  _buf=''
-  while IFS= read -r _ln || [ -n "$_ln" ]; do
-    _t=${_ln#"${_ln%%[![:space:]]*}"}
-    case "$_t" in
-      '//'*|'') continue ;;
-      'fn '*|'fn	'*) _in_fn=1; _buf="$_t" ;;
-      *) [ "$_in_fn" = "1" ] && _buf="$_buf $_t" ;;
-    esac
-    if [ "$_in_fn" = "1" ]; then
-      case "$_buf" in
-        *'('*')'*'->'*) sig="$_buf"; _in_fn=0; _buf='' ;;
-      esac
-    fi
-  done < "$1"
-  has_sig=0; [ -n "$sig" ] && has_sig=1
-  params="${sig#*(}"
-  params="${params%%)*}"
-  _oifs=$IFS; IFS=$(printf ' \t\r\n'); set -f; _po=''; for _t in $params; do _po="$_po$_t"; done; set +f; IFS=$_oifs; params=$_po
-  empty=0; [ -z "$params" ] && empty=1
-  commas=0
-  rest="$params"
-  while :; do
-    case "$rest" in
-      *,*) commas=$((commas + 1)); rest="${rest#*,}" ;;
-      *) break ;;
-    esac
-  done
-  pbytes=${#params}
-  hcol=0; case "$params" in *:*) hcol=1 ;; esac
-  src_sz=$(file_size "$1")
+  [ -x "$DETECT_SCALARS_ELF" ] || { echo "ERR: missing $DETECT_SCALARS_ELF" >&2; return 1; }
+  set -- $("$DETECT_SCALARS_ELF" --meta "$1")
+  [ $# -ge 7 ] || { echo "ERR: gs_detect_scalars.elf invalid output" >&2; return 1; }
+  has_sig="$1"; empty="$2"; commas="$3"; pbytes="$4"; hcol="$5"; src_sz="$6"; sc_raw="$7"
   if [ -x "$ABI_DETECT_ELF" ]; then
     abid_in=$("$MKTEMP" "$TMP_DIR/abid.XXXXXX")
     pack_i64 "$has_sig" "$empty" "$commas" "$pbytes" "$hcol" "$has_sig" 0 0 0 0 16 0 "$src_sz" 0 0 1 > "$abid_in"
@@ -149,8 +122,7 @@ detect_scalars() {
     printf '%s\n' "$sc_out"
     return 0
   fi
-  [ "$empty" = "1" ] && { printf '0\n'; return 0; }
-  printf '%s\n' "$((commas + 1))"
+  printf '%s\n' "$sc_raw"
 }
 
 prune_cas() {

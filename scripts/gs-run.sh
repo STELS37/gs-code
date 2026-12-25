@@ -73,39 +73,10 @@ check_zero_libc_elf64() {
   [ "$g_rc" = "0" ] && return 0 || return 1
 }
 
+DETECT_SCALARS_ELF="$PURE_DIR/bin/gs_detect_scalars.elf"
 detect_scalars() {
-  sig=''
-  _in_fn=0
-  _buf=''
-  while IFS= read -r _ln || [ -n "$_ln" ]; do
-    _t=${_ln#"${_ln%%[![:space:]]*}"}
-    case "$_t" in
-      '//'*|'') continue ;;
-      'fn '*|'fn	'*) _in_fn=1; _buf="$_t" ;;
-      *) [ "$_in_fn" = "1" ] && _buf="$_buf $_t" ;;
-    esac
-    if [ "$_in_fn" = "1" ]; then
-      case "$_buf" in
-        *'('*')'*'->'*) sig="$_buf"; _in_fn=0; _buf='' ;;
-      esac
-    fi
-  done < "$1"
-  params="${sig#*(}"
-  params="${params%%)*}"
-  _oifs=$IFS; IFS=$(printf ' \t\r\n'); set -f; _po=''; for _t in $params; do _po="$_po$_t"; done; set +f; IFS=$_oifs; params=$_po
-  if [ -z "$params" ]; then
-    printf '0\n'
-    return 0
-  fi
-  n=1
-  rest="$params"
-  while :; do
-    case "$rest" in
-      *,*) n=$((n + 1)); rest="${rest#*,}" ;;
-      *) break ;;
-    esac
-  done
-  printf '%s\n' "$n"
+  [ -x "$DETECT_SCALARS_ELF" ] || { echo "ERR: missing $DETECT_SCALARS_ELF" >&2; return 1; }
+  "$DETECT_SCALARS_ELF" "$1"
 }
 
 resolve_app_elf() {
@@ -211,21 +182,14 @@ if [ "$1" = "--bench" ]; then
     z_in="$TMP_DIR/bench_$app.in"
     "$CORE_UTIL" dd if=/dev/zero bs=8 count="$RES_SCALARS" of="$z_in" 2>/dev/null
     CLOCK_MS_ELF="$ROOT/selfhost-pure-gs/bin/gs_clock_ms.elf"
-    if [ -x "$CLOCK_MS_ELF" ]; then
-      t0=$("$CLOCK_MS_ELF")
-    else
-      t0=$(date +%s%3N)
-    fi
+    [ -x "$CLOCK_MS_ELF" ] || { echo "ERR: missing $CLOCK_MS_ELF" >&2; exit 1; }
+    t0=$("$CLOCK_MS_ELF")
     i=0
     while [ "$i" -lt "$ITERS" ]; do
       "$ENV_EXEC" "$RES_ELF" < "$z_in" >/dev/null
       i=$((i + 1))
     done
-    if [ -x "$CLOCK_MS_ELF" ]; then
-      t1=$("$CLOCK_MS_ELF")
-    else
-      t1=$(date +%s%3N)
-    fi
+    t1=$("$CLOCK_MS_ELF")
     dt=$((t1 - t0))
     [ "$dt" -le 0 ] && dt=1
     ops=$(( (ITERS * 1000) / dt ))
