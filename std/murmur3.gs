@@ -1,8 +1,9 @@
-import std/math
-// std/murmur3.gs — MurmurHash3 x86-32 non-cryptographic hash contract
-// Pure GS module contract: zero heap, 4-byte blocks + fmix32 finalizer.
-// Constants: C1=0xcc9e2d51, C2=0x1b873593, M=0xe6546b64, MAX_LEN=16777216
-// KATs (seed=0x9747b28c): a=0x7FA09EA6, ab=0x74875592, abc=0xC84A62DD
+// std/murmur3.gs — MurmurHash3 x86-32 hash contract (S1-native pure GS)
+// c1=0xcc9e2d51 (3432918353), c2=0x1b873593 (461845907), max_len=16777216.
 
-fn murmur3_len_ok(n:int) -> int =
-  (n >= 0 && n <= 16777216) ? 1 : 0;
+fn murmur3_32_c1() -> int = 3432918353;
+fn murmur3_32_c2() -> int = 461845907;
+fn murmur3_max_len() -> int = 16777216;
+
+fn murmur3_len_ok(n: int) -> int =
+  (n >= 0 && n <= murmur3_max_len()) ? 1 : 0;

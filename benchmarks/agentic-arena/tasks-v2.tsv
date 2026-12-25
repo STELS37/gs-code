@@ -909,3 +909,13 @@
 908_b85_mqtt_v2_combo	B85MQT	122	32	156
 909_dotenv_msgpack_v2_combo	ENVMPK	95	144	243
 910_closure_quad_v2_combo	CL910Q	32	64	162
+911_fletcher32_fnv1a_v2_combo	FLTFNV	64	128	65729
+912_hamming_luhn_v2_combo	HAMLHN	12	53	69
+913_jpatch_murmur3_v2_combo	JPMUR3	1	256	262
+914_ntp_ospf_v2_combo	NTPOSP	48	24	144
+915_pcap_ntp_v2_combo	PCANTP	100	500	600
+916_fletcher_hamming_v2_combo	FLTHAM	15	127	145
+917_fnv1a_jpatch_v2_combo	FNVJPT	5	16	25
+918_luhn_ospf_v2_combo	LHNOSP	16	57	99
+919_murmur3_pcap_v2_combo	MURPCA	256	512	262401
+920_math_clean_quad_v2_combo	MC920Q	32	64	100
