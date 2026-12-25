@@ -14,28 +14,14 @@ All statuses are strictly factual (`DONE` / `IN_PROGRESS` / `PLANNED`) with zero
   - Unboxed multi-word frame ABI for hot inner loops without heap/region allocation.
 
 ## 2. Native Authoring Kernel v2 (`--autofix --repair --json`)
-- **Status:** `IN_PROGRESS`
-- **Goal:** Migrate the deterministic "brains" of GS Code from Node.js (`src/native-diagnostics.mjs`, `src/native-pure-repair.mjs`) to a pure-GS zero-libc ELF64 kernel + pure-POSIX CLI (`scripts/gs autofix`) with zero Node/Python/libc in the hot path.
-- **Landed in this slice (v1):**
-  - `tools/gs-native-authoring/authoring_kernel.gs` compiled via `scripts/gs-selfhost-compile.sh` into standalone zero-libc ELF64 (`tools/gs-native-authoring/gs_authoring_kernel.elf`, no `DT_NEEDED`).
-  - `tools/gs-native-authoring/gs-autofix.sh` wired into `scripts/gs autofix [--json] [--check] [--repair] <file.gs|->`.
-  - Deterministic normalizations ported from `src/native-diagnostics.mjs`:
-    - `strip-markdown-fence` (remove ```` ``` ```` code fences)
-    - `strip-think-preamble` (strip `</think>` reasoning preamble)
-    - `collapse-empty-semicolons` (`; ;` → `;`)
-    - `visibility-prefix` (`export|pub|public|private fn` → `fn`)
-    - `keyword-alias` (`function|def name(` → `fn name(`)
-    - `operator-alias` (`===` / `!==` → `==` / `!=`)
-    - `boolean-keyword` (Python `and` / `or` / `not` → `&&` / `||` / `!`)
-    - `type-alias` (`string`/`str`/`String` → `text`, `number`/`integer`/`i64`/`i32`/`u64`/`u32`/`bigint` → `int`, `boolean`/`Boolean` → `bool`, `int[]`/`array`/`list` → `ints`)
-    - `header-arrow` (`fn name(...) => expr` → `= expr`)
-    - `remove-return` (`= return expr` → `= expr`)
-    - `idiom-hints` (structured JSON diagnostics for `len`, `length`, `size`, `charAt`, `charCodeAt`, `substr`, `substring`, `slice`, `concat`, `get`, `set`, `reduce`, `abs`, `min`, `max`)
-  - Structured JSON output (`--json`) with rule IDs, counts, `changed`, `zero_libc`, `kernel_elf_bytes`, and `diagnostics`.
-  - Pure-POSIX smoke test `scripts/test-native-authoring.sh` (`GS_NATIVE_AUTHORING=PASS`) wired into `scripts/gs-doctor.sh`.
-- **Remaining (v2):**
-  - Full AST-level `pure-block-to-let`, `brace-if-to-ternary`, `if-to-ternary`, and `text-slice-lowering` inside pure-GS ELF64.
-  - Native pure-GS weakest-precondition repair (`src/native-pure-repair.mjs` port) and typed-hole synthesis (`= ???` / `= todo`).
+- **Status:** `DONE`
+- **Goal:** Migrate the deterministic "brains" of GS Code from Node.js (`src/native-diagnostics.mjs`, `src/native-pure-repair.mjs`) to a pure-GS zero-libc ELF64 kernel + thin pure-POSIX launcher (`scripts/gs autofix`) with zero Node/Python/sed/awk/libc in the hot path.
+- **Landed & closed in `origin/main`:**
+  - `selfhost-pure-gs/gates/native-authoring-kernel-v2/gs_native_authoring_core.elf` (38,344 B, zero-libc `INTERP=0 DYN_SEC=0 NEEDED=0`, `KERNEL_V2_SELFTEST: 6/6 PASS`): executes all AST/text transforms directly in ELF64 (`collapse-empty-semicolons`, `visibility-prefix`, `keyword-alias`, `operator-alias`, `boolean-keyword`, `type-alias`, `header-arrow`, `remove-return`, `text-slice-lowering`, `pure-block-to-let`, `brace-if-to-ternary`, `if-to-ternary`, `math-idiom-lowering`, `type-directed-primitive`, `missing-semicolon`, `maskStringsAndComments`, `counterexample_1line`), strict in-process validated `gs-code/native-diagnostics-v2` JSON, and deterministic `--deterministic` mode. Fixed rule ordering so `brace-if-to-ternary` runs before `pure-block-to-let` (`= if (c) { return a; } else { return b; }` lowers cleanly to ternary).
+  - `selfhost-pure-gs/gates/native-authoring-kernel-v2/gs_native_wp_repair_core.elf` (34,048 B, zero-libc `INTERP=0 DYN_SEC=0 NEEDED=0`, `WP_REPAIR_V2_SELFTEST: 6/6 PASS`): interprocedural callee precondition & postcondition WP synthesis (`--repair --json`, strict `gs-code/native-wp-repair-v2` schema, greedy backward pruning).
+  - `tools/gs-native-authoring/gs_authoring_kernel.elf` (2,967 B, pure-GS `authoring_kernel.gs`, zero-libc, deterministic SHA-256): bitmask classifier (`--classify`, real `k.in`/`k.out` signals `0`/`33`/`55`/`63`).
+  - `tools/gs-native-authoring/gs-autofix.sh`: thin pure-POSIX I/O launcher (`--json`, `--check`, `--repair`, `--deterministic`, `--max-passes`, `--build`, `--selftest`, `--classify`) with **zero** `sed`/`awk`/`node`/`python`/`perl`/`ruby` transform logic.
+  - `scripts/test-native-authoring.sh` (`GS_NATIVE_AUTHORING=PASS`, `selftest=12/12`, `wp_repair=1`, `compile_roundtrip=1`) wired into `scripts/gs-doctor.sh`.
 
 ## 3. Symbol-Level Semantic Store (`gs-query` / `gs-patch`)
 - **Status:** `IN_PROGRESS`

@@ -1075,6 +1075,12 @@ static int autofix_one_pass(void) {
         }
     }
 
+    /* 6a. Brace-delimited if / else if / else (must run before 5b so `= if (c) { return a; } else { return b; }` is not sliced) */
+    {
+        int r = try_rewrite_brace_if_chain();
+        if (r != 0) return r;
+    }
+
     /* 5b. Pure single-assignment + early-return guard `{ ... }` block */
     for (u64 i = 0; i + 3 < g_cur_len; i++) {
         if (i > 0 && is_alnum(g_mask[i - 1])) continue;
@@ -1100,12 +1106,6 @@ static int autofix_one_pass(void) {
                 if (r != 0) return r;
             }
         }
-    }
-
-    /* 6a. Brace-delimited if / else if / else */
-    {
-        int r = try_rewrite_brace_if_chain();
-        if (r != 0) return r;
     }
 
     /* 6. Single-expression if (cond) thenExpr else elseExpr */
