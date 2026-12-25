@@ -1010,7 +1010,8 @@ for _nc_dir in \
   integration/native-dns-zero-libc \
   integration/native-storage-zero-libc \
   integration/native-http-ipv6-zero-libc \
-  integration/native-verify-suite-zero-libc; do
+  integration/native-verify-suite-zero-libc \
+  integration/native-crypto-zero-libc; do
   if [ -f "$ROOT/$_nc_dir/SHA256SUMS" ]; then
     NC_CHECKED=$((NC_CHECKED + 1))
     if ! verify_sha256sums "$ROOT/$_nc_dir"; then
@@ -1189,6 +1190,24 @@ if [ -x "$NC_VS_GATE" ]; then
     echo "GS_NATIVE_VERIFY_SUITE_GATE=PASS"
   else
     echo "GS_NATIVE_VERIFY_SUITE_GATE=FAIL"
+    NC_RUN_FAIL=$((NC_RUN_FAIL + 1))
+  fi
+fi
+
+NC_CRYPTO_GATE="$ROOT/integration/native-crypto-zero-libc/native_crypto_contract_gate.elf"
+if [ -x "$NC_CRYPTO_GATE" ]; then
+  _ncry_ok=1
+  _ncry_st=$("$ENV_EXEC" "$NC_CRYPTO_GATE" --selftest 2>/dev/null) || _ncry_ok=0
+  case "$_ncry_st" in *'"ok":true'*'"failed":0'*) ;; *) _ncry_ok=0 ;; esac
+  _ncry_s256=$(printf 'abc' | "$ENV_EXEC" "$NC_CRYPTO_GATE" --sha256 2>/dev/null) || _ncry_ok=0
+  [ "$_ncry_s256" = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" ] || _ncry_ok=0
+  _ncry_s3=$(printf 'abc' | "$ENV_EXEC" "$NC_CRYPTO_GATE" --sha3-256 2>/dev/null) || _ncry_ok=0
+  [ "$_ncry_s3" = "3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe24511431532" ] || _ncry_ok=0
+  if "$ENV_EXEC" "$NC_CRYPTO_GATE" --invalid >/dev/null 2>&1; then _ncry_ok=0; fi
+  if [ "$_ncry_ok" -eq 1 ]; then
+    echo "GS_NATIVE_CRYPTO_CONTRACT_GATE=PASS"
+  else
+    echo "GS_NATIVE_CRYPTO_CONTRACT_GATE=FAIL"
     NC_RUN_FAIL=$((NC_RUN_FAIL + 1))
   fi
 fi
