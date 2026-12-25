@@ -379,7 +379,27 @@ for app_dir in "$APPS_DIR"/*; do
   [ -n "$gs_file" ] || continue
   (
     snap_gs="$TMP_DIR/$app_name.snap.gs"
-    "$FS_OPS" cp -f "$gs_file" "$snap_gs"
+    _has_imp=0
+    while IFS= read -r _il || [ -n "$_il" ]; do
+      _ilt=${_il#"${_il%%[![:space:]]*}"}
+      case "$_ilt" in 'import '*) _has_imp=1; break ;; esac
+    done < "$gs_file"
+    if [ "$_has_imp" = "1" ]; then
+      : > "$snap_gs"
+      _dep_file="$TMP_DIR/$app_name.deps.txt"
+      "$ROOT/scripts/gs-build.sh" --list-deps "$gs_file" > "$_dep_file" || { echo "ERR: $app_name import resolution failed" >&2; exit 1; }
+      printf '%s\n' "$gs_file" >> "$_dep_file"
+      while IFS= read -r _df || [ -n "$_df" ]; do
+        [ -n "$_df" ] || continue
+        while IFS= read -r _dl || [ -n "$_dl" ]; do
+          _dlt=${_dl#"${_dl%%[![:space:]]*}"}
+          case "$_dlt" in 'import '*) continue ;; esac
+          printf '%s\n' "$_dl" >> "$snap_gs"
+        done < "$_df"
+      done < "$_dep_file"
+    else
+      "$FS_OPS" cp -f "$gs_file" "$snap_gs"
+    fi
     snap_sz=$(file_size "$snap_gs")
     src_h=$(sha256_file "$snap_gs")
     abi_cache="$CACHE_DIR/sh_abi_$src_h.txt"
