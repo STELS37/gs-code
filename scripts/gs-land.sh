@@ -1,6 +1,7 @@
 #!/bin/sh
 # Pure-GS Unified Direct-to-Main Atomic Land (0 timers, 0 systemd, 0 Python, 0 Node, 0 awk)
-# - Direct mode: verifies local edits (--app <name> for fast CAS) & lands straight to origin/main
+# - Direct mode: diff-scoped fast-path via gs_verify_all_3.elf (mode=4) + pure-GS bundle gate
+#   (gs_bundle_gate.elf, gs_verify_all_3.elf, gs_selftest_runner.elf under env -i PATH="")
 # - Sync mode (--sync): auto-ingests strictly newer verified stack*-rc & apps (never downgrades main.gs)
 # - Concurrency: repo-local flock + 3x retry git pull --rebase --autostash + push
 set -eu
@@ -11,11 +12,22 @@ cd "$ROOT"
 REV_ROOT="/tmp/gs-revolution"
 LOCK_FILE="$ROOT/.git/gs-land.lock"
 
+BUNDLE_GATE_ELF="/tmp/gs-locks/gs_bundle_gate/bin/gs_bundle_gate.elf"
+VERIFY_ALL_3_ELF="/tmp/gs-locks/gs_verify_all_3/bin/gs_verify_all_3.elf"
+SELFTEST_RUNNER_ELF="/tmp/gs-locks/gs_selftest_runner/bin/gs_selftest_runner.elf"
+GUARD_ELF="$ROOT/selfhost-pure-gs/bin/gs_elf64_guard.elf"
+OD_READ_ELF="$ROOT/selfhost-pure-gs/bin/gs_od_read.elf"
+CORE_UTIL="$ROOT/selfhost-pure-gs/bin/gs_core_util.elf"
+FS_OPS="$ROOT/selfhost-pure-gs/bin/gs_fs_ops.elf"
+SHA256_ELF="$ROOT/selfhost-pure-gs/bin/gs_sha256.elf"
+
 DO_SYNC=0
 DO_COMMIT=1
 DO_PUSH=1
 FORCE_COLD_FP=0
+BUNDLE_GATE_ONLY=0
 TARGET_APP=""
+TARGET_BUNDLES=""
 PREV_S1_S5=0
 MSG=""
 while [ $# -gt 0 ]; do
@@ -24,6 +36,8 @@ while [ $# -gt 0 ]; do
     --no-commit) DO_COMMIT=0; DO_PUSH=0; shift ;;
     --no-push) DO_PUSH=0; shift ;;
     --cold-fp) FORCE_COLD_FP=1; shift ;;
+    --bundle-gate) BUNDLE_GATE_ONLY=1; shift ;;
+    --bundles) TARGET_BUNDLES="$2"; shift 2 ;;
     --app) TARGET_APP="$2"; shift 2 ;;
     --prev-s1-s5) PREV_S1_S5="$2"; shift 2 ;;
     -m|--message) MSG="$2"; shift 2 ;;
@@ -32,36 +46,187 @@ while [ $# -gt 0 ]; do
 done
 
 exec 9>"$LOCK_FILE"
-if ! "$ROOT/selfhost-pure-gs/bin/gs_core_util.elf" flock -w 90 9; then
+if ! "$CORE_UTIL" flock -w 90 9; then
   echo "GS_LAND_LOCK_TIMEOUT=fail" >&2
   exit 1
 fi
 
 sha256_file() {
-  set -- $("$ROOT/selfhost-pure-gs/bin/gs_sha256.elf" "$1")
+  set -- $("$SHA256_ELF" "$1")
   printf '%s\n' "$1"
 }
 
 sum_sizes() {
   total=0
   for f in "$@"; do
-    sz="$("$ROOT/selfhost-pure-gs/bin/gs_core_util.elf" size "$f")"
+    sz="$("$CORE_UTIL" size "$f")"
     total=$((total + sz))
   done
   printf '%s\n' "$total"
 }
 
+pack_i64() {
+  for v in "$@"; do
+    n="$v"
+    if [ "$n" -lt 0 ]; then
+      b0=$(( (n + 256) & 255 ))
+      printf "\\$(printf '%03o' "$b0")\\377\\377\\377\\377\\377\\377\\377"
+    else
+      b0=$(( n & 255 )); n=$(( n >> 8 ))
+      b1=$(( n & 255 )); n=$(( n >> 8 ))
+      b2=$(( n & 255 )); n=$(( n >> 8 ))
+      b3=$(( n & 255 )); n=$(( n >> 8 ))
+      b4=$(( n & 255 )); n=$(( n >> 8 ))
+      b5=$(( n & 255 )); n=$(( n >> 8 ))
+      b6=$(( n & 255 )); n=$(( n >> 8 ))
+      b7=$(( n & 255 ))
+      printf "\\$(printf '%03o' "$b0")\\$(printf '%03o' "$b1")\\$(printf '%03o' "$b2")\\$(printf '%03o' "$b3")\\$(printf '%03o' "$b4")\\$(printf '%03o' "$b5")\\$(printf '%03o' "$b6")\\$(printf '%03o' "$b7")"
+    fi
+  done
+}
+
+unpack_i64() {
+  set -- $("$OD_READ_ELF" i64)
+  printf '%s' "$1"
+}
+
+run_gs_8q() {
+  _elf="$1"; shift
+  pack_i64 "$1" "$2" "$3" "$4" "$5" "$6" "$7" "$8" | env -i PATH="" "$_elf" | unpack_i64
+}
+
+check_zero_libc_elf64() {
+  _f="$1"
+  [ -f "$_f" ] && [ -x "$GUARD_ELF" ] || return 1
+  set -- $("$OD_READ_ELF" u2 "$_f" 236 2>/dev/null)
+  [ $# -ge 118 ] || return 1
+  _g_rc=$(pack_i64 \
+    "$(( $1 + ($2 << 16) ))" \
+    "$(( $3 + (($4 & 255) << 16) ))" \
+    "$(( ${9} + (${10} << 16) ))" \
+    "$(( ${11} + (${12} << 16) ))" \
+    "$(( ${13} + (${14} << 16) ))" \
+    "$(( ${17} + (${18} << 16) ))" \
+    "$(( ${27} + (${28} << 16) ))" \
+    "${29}" \
+    "$(( ${33} + (${34} << 16) ))" \
+    "$(( ${61} + (${62} << 16) ))" \
+    "$(( ${89} + (${90} << 16) ))" \
+    "$(( ${117} + (${118} << 16) ))" | env -i PATH="" "$GUARD_ELF" | unpack_i64)
+  [ "$_g_rc" = "0" ] && return 0 || return 1
+}
+
+run_bundle_gate() {
+  _bundles="$1"
+  _diff_bundle_only="${2:-1}"
+  [ -x "$BUNDLE_GATE_ELF" ] || { echo "ERR: missing $BUNDLE_GATE_ELF" >&2; return 1; }
+  [ -x "$VERIFY_ALL_3_ELF" ] || { echo "ERR: missing $VERIFY_ALL_3_ELF" >&2; return 1; }
+  [ -x "$SELFTEST_RUNNER_ELF" ] || { echo "ERR: missing $SELFTEST_RUNNER_ELF" >&2; return 1; }
+
+  _b_total=0
+  _b_pass=0
+  _b_fail=0
+  for _bd in $_bundles; do
+    case "$_bd" in
+      /*) _bdir="$_bd" ;;
+      *) _bdir="$ROOT/$_bd" ;;
+    esac
+    [ -d "$_bdir" ] || { echo "ERR: bundle dir missing: $_bdir" >&2; return 1; }
+    _b_total=$((_b_total + 1))
+
+    _elf_cnt=0
+    _ok_cnt=0
+    _hard_ok=1
+    _out_ok=1
+    _v1=0; _v2=0; _v3=0
+    _s1=0; _s2=0; _s3=0
+
+    for _elf in "$_bdir"/bin/*.elf; do
+      [ -f "$_elf" ] || continue
+      _elf_cnt=$((_elf_cnt + 1))
+      _sz=$("$CORE_UTIL" size "$_elf")
+      _exec_flag=0; [ -x "$_elf" ] && _exec_flag=1
+      _zl=0; _e_type=0; _pt_interp=1; _pt_dyn=1; _dt_need=1; _ph_ok=0
+      if check_zero_libc_elf64 "$_elf"; then
+        _zl=1; _e_type=2; _pt_interp=0; _pt_dyn=0; _dt_need=0; _ph_ok=1
+      fi
+      _h_rc=$(run_gs_8q "$BUNDLE_GATE_ELF" 0 "$_e_type" "$_pt_interp" "$_pt_dyn" "$_dt_need" "$_sz" "$_ph_ok" "$_exec_flag")
+      if [ "$_h_rc" != "1" ]; then
+        _hard_ok=0
+      fi
+      _smoke_rc=0
+      _smoke_bytes=$("$CORE_UTIL" dd if=/dev/zero bs=8 count=16 2>/dev/null | env -i PATH="" "$_elf" | wc -c | tr -d ' ') || _smoke_rc=$?
+      if [ "$_smoke_rc" = "0" ] && [ "$_smoke_bytes" = "8" ]; then
+        _ok_cnt=$((_ok_cnt + 1))
+      else
+        _out_ok=0
+      fi
+      _slot_rc=$(run_gs_8q "$VERIFY_ALL_3_ELF" 0 "$_zl" "$_zl" "$_pt_dyn" "$_pt_interp" "$_smoke_rc" "$_sz" 16777216)
+      case "$_elf_cnt" in
+        1) _v1="$_slot_rc"; _s1="$_sz" ;;
+        2) _v2="$_slot_rc"; _s2="$_sz" ;;
+        3) _v3="$_slot_rc"; _s3="$_sz" ;;
+      esac
+    done
+
+    _sha_total=0
+    _sha_ok=0
+    if [ -f "$_bdir/SHA256SUMS" ]; then
+      while IFS= read -r _sl || [ -n "$_sl" ]; do
+        [ -n "$_sl" ] && _sha_total=$((_sha_total + 1))
+      done < "$_bdir/SHA256SUMS"
+      if (cd "$_bdir" && "$SHA256_ELF" -c --quiet SHA256SUMS >/dev/null 2>&1); then
+        _sha_ok="$_sha_total"
+      fi
+    fi
+    _sha_gate=$(run_gs_8q "$SELFTEST_RUNNER_ELF" 5 "$_sha_ok" "$_sha_total" 1 0 0 0 0)
+
+    _js_cnt=0
+    _bak_cnt=0
+    for _hf in "$_bdir"/* "$_bdir"/*/*; do
+      [ -e "$_hf" ] || continue
+      case "$_hf" in
+        *.js|*.mjs) _js_cnt=$((_js_cnt + 1)) ;;
+        *.mcpbackup*) _bak_cnt=$((_bak_cnt + 1)) ;;
+      esac
+    done
+
+    _smoke_agg=$(run_gs_8q "$BUNDLE_GATE_ELF" 1 "$_elf_cnt" 3 "$_ok_cnt" 0 0 0 "$_out_ok")
+    _slots_rc=$(run_gs_8q "$VERIFY_ALL_3_ELF" 1 "$_v1" "$_v2" "$_v3" "$_sha_ok" "$_sha_total" 0 0)
+    _hyg_rc=$(run_gs_8q "$VERIFY_ALL_3_ELF" 2 "$_js_cnt" "$_bak_cnt" 0 0 0 0 0)
+    _sum_rc=$(run_gs_8q "$VERIFY_ALL_3_ELF" 3 "$_s1" "$_s2" "$_s3" 50331648 0 0 0)
+    _verdict=$(run_gs_8q "$BUNDLE_GATE_ELF" 2 "$_hard_ok" "$_smoke_agg" "$_sha_gate" "$_js_cnt" "$_bak_cnt" "$_diff_bundle_only" 1)
+
+    _eq_slots=$(run_gs_8q "$SELFTEST_RUNNER_ELF" 0 "$_slots_rc" 1 0 0 0 0 0)
+    _eq_hyg=$(run_gs_8q "$SELFTEST_RUNNER_ELF" 0 "$_hyg_rc" 1 0 0 0 0 0)
+    _eq_sum=$(run_gs_8q "$SELFTEST_RUNNER_ELF" 0 "$_sum_rc" 1 0 0 0 0 0)
+    _eq_verd=$(run_gs_8q "$SELFTEST_RUNNER_ELF" 0 "$_verdict" 1 0 0 0 0 0)
+
+    if [ "$_eq_slots" = "1" ] && [ "$_eq_hyg" = "1" ] && [ "$_eq_sum" = "1" ] && [ "$_eq_verd" = "1" ]; then
+      _b_pass=$((_b_pass + 1))
+      echo "BUNDLE_GATE_${_bdir##*/}=PASS elfs=$_elf_cnt sha=$_sha_ok/$_sha_total bytes=$((_s1 + _s2 + _s3))B verdict=$_verdict"
+    else
+      _b_fail=$((_b_fail + 1))
+      echo "BUNDLE_GATE_${_bdir##*/}=FAIL hard=$_hard_ok smoke=$_smoke_agg slots=$_slots_rc hyg=$_hyg_rc sum=$_sum_rc sha=$_sha_gate verdict=$_verdict" >&2
+    fi
+  done
+
+  _batch_rc=$(run_gs_8q "$SELFTEST_RUNNER_ELF" 3 "$_b_total" "$_b_pass" "$_b_fail" 0 1 0 0)
+  echo "BUNDLE_GATE_SUMMARY=pass=$_b_pass/$_b_total fail=$_b_fail batch_rc=$_batch_rc"
+  [ "$_batch_rc" = "1" ]
+}
+
 copy_if_changed() {
   src="$1"; dst="$2"; mode="$3"
   [ -f "$src" ] || return 0
-  "$ROOT/selfhost-pure-gs/bin/gs_fs_ops.elf" mkdir -p "${dst%/*}"
+  "$FS_OPS" mkdir -p "${dst%/*}"
   if [ -f "$dst" ]; then
     h1=$(sha256_file "$src")
     h2=$(sha256_file "$dst")
     [ "$h1" = "$h2" ] && return 0
   fi
-  "$ROOT/selfhost-pure-gs/bin/gs_fs_ops.elf" cp -f "$src" "$dst"
-  "$ROOT/selfhost-pure-gs/bin/gs_fs_ops.elf" chmod "$mode" "$dst"
+  "$FS_OPS" cp -f "$src" "$dst"
+  "$FS_OPS" chmod "$mode" "$dst"
 }
 
 STACK_TAG=""
@@ -104,7 +269,7 @@ $_ld_best"
   _li=0
   for d in $(list_dirs_vr 12 "$REV_ROOT"/stack*-rc); do
     _li=$((_li + 1)); [ "$_li" -gt 12 ] && break
-    if [ -f "$d/SHA256SUMS" ] && (cd "$d" && "$ROOT/selfhost-pure-gs/bin/gs_sha256.elf" -c --quiet SHA256SUMS >/dev/null 2>&1) && [ -f "$d/gen4/native-source-inventory-builder-linux.elf" ]; then
+    if [ -f "$d/SHA256SUMS" ] && (cd "$d" && "$SHA256_ELF" -c --quiet SHA256SUMS >/dev/null 2>&1) && [ -f "$d/gen4/native-source-inventory-builder-linux.elf" ]; then
       cand_sz=$(sum_sizes \
         "$d"/gen4/native-source-inventory-builder-linux.elf \
         "$d"/gen4/native-source-inventory-resolver-linux.elf \
@@ -156,10 +321,9 @@ $_ld_best"
         fi
       done
       [ -n "$f" ] || continue
-      if [ -f "$d/SHA256SUMS" ] && ! (cd "$d" && "$ROOT/selfhost-pure-gs/bin/gs_sha256.elf" -c --quiet SHA256SUMS >/dev/null 2>&1); then
+      if [ -f "$d/SHA256SUMS" ] && ! (cd "$d" && "$SHA256_ELF" -c --quiet SHA256SUMS >/dev/null 2>&1); then
         continue
       fi
-      # Never downgrade a newer Direct-to-Main apps/pure-gs/<app>/main.gs
       if [ -f "$dst" ] && [ ! "$f" -nt "$dst" ]; then
         echo "KEEP_NEWER_MAIN $name"
         return 0
@@ -192,8 +356,68 @@ now_ms() {
 }
 
 t0=$(now_ms)
-# shellcheck disable=SC2086
-sh "$ROOT/scripts/verify-pure-gs-revolution.sh" $VERIFY_ARGS
+if [ "$BUNDLE_GATE_ONLY" = "1" ] && [ -n "$TARGET_BUNDLES" ]; then
+  _fp_rc=$(run_gs_8q "$VERIFY_ALL_3_ELF" 4 1 0 0 0 0 0 0)
+  echo "DIFF_SCOPE_FASTPATH=$_fp_rc"
+  run_bundle_gate "$TARGET_BUNDLES" 1
+else
+  # Diff-scoped fast-path decision via gs_verify_all_3.elf (mode=4)
+  CHANGED_TOTAL=0
+  OUTSIDE_BUNDLES_CNT=0
+  COMPILER_CHANGED=0
+  GUARDS_CHANGED=0
+  CHANGED_BUNDLES=""
+  if [ -n "$TARGET_BUNDLES" ]; then
+    for _tb in $TARGET_BUNDLES; do
+      CHANGED_TOTAL=$((CHANGED_TOTAL + 1))
+      CHANGED_BUNDLES="$CHANGED_BUNDLES $_tb"
+    done
+  else
+    for _cf in $(git status --porcelain -- selfhost-pure-gs apps/pure-gs scripts/verify-pure-gs-revolution.sh scripts/gs-land.sh scripts/gs-run.sh scripts/gs-self-test.sh scripts/gs-doctor.sh .githooks 2>/dev/null | cut -c4-); do
+      [ -n "$_cf" ] || continue
+      CHANGED_TOTAL=$((CHANGED_TOTAL + 1))
+      case "$_cf" in
+        selfhost-pure-gs/cores-bundle-*/*|selfhost-pure-gs/cores-bundle-*)
+          _bname="selfhost-pure-gs/$(printf '%s' "$_cf" | cut -d/ -f2)"
+          case " $CHANGED_BUNDLES " in
+            *" $_bname "*) ;;
+            *) CHANGED_BUNDLES="$CHANGED_BUNDLES $_bname" ;;
+          esac
+          ;;
+        selfhost-pure-gs/gen/*|selfhost-pure-gs/src/source-inventory-*|selfhost-pure-gs/src/record-*)
+          OUTSIDE_BUNDLES_CNT=$((OUTSIDE_BUNDLES_CNT + 1))
+          COMPILER_CHANGED=1
+          ;;
+        selfhost-pure-gs/src/gs-*|scripts/*|.githooks/*)
+          OUTSIDE_BUNDLES_CNT=$((OUTSIDE_BUNDLES_CNT + 1))
+          GUARDS_CHANGED=1
+          ;;
+        *)
+          OUTSIDE_BUNDLES_CNT=$((OUTSIDE_BUNDLES_CNT + 1))
+          ;;
+      esac
+    done
+  fi
+
+  FASTPATH_RC=2
+  if [ -x "$VERIFY_ALL_3_ELF" ] && [ "$DO_SYNC" = "0" ] && [ "$FORCE_COLD_FP" = "0" ] && [ -z "$TARGET_APP" ]; then
+    FASTPATH_RC=$(run_gs_8q "$VERIFY_ALL_3_ELF" 4 "$CHANGED_TOTAL" "$OUTSIDE_BUNDLES_CNT" "$COMPILER_CHANGED" "$GUARDS_CHANGED" 0 0 0)
+  fi
+  echo "DIFF_SCOPE_FASTPATH=$FASTPATH_RC changed=$CHANGED_TOTAL outside=$OUTSIDE_BUNDLES_CNT compiler=$COMPILER_CHANGED guards=$GUARDS_CHANGED"
+
+  if [ "$FASTPATH_RC" = "1" ] && [ -n "$CHANGED_BUNDLES" ]; then
+    run_bundle_gate "$CHANGED_BUNDLES" 1
+  else
+    # shellcheck disable=SC2086
+    sh "$ROOT/scripts/verify-pure-gs-revolution.sh" $VERIFY_ARGS
+    if [ "$FASTPATH_RC" = "2" ]; then
+      sh "$ROOT/scripts/gs-self-test.sh"
+    fi
+    if [ -n "$CHANGED_BUNDLES" ]; then
+      run_bundle_gate "$CHANGED_BUNDLES" 0
+    fi
+  fi
+fi
 t1=$(now_ms)
 echo "VERIFY_WALL_MS=$((t1-t0))"
 
