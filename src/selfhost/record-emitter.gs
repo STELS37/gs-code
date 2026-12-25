@@ -380,7 +380,7 @@ fn rs_reoff(s:ints,i:int,g:ints) -> ints
         op=rs_tok(g,i,0),
         nxt_p=i+1<count ? (rs_rw(s,i+1) & 2097151) : rs_get(s,15),
         old_len=nxt_p-old_p,
-        sh=(op>=4 && op<=5 || op>=12 && op<=13 || op==303) && raw>=67108864 && (raw >> 26)==1 ? 1 : 0,
+        sh=(op>=4 && op<=5 || op>=12 && op<=13 || op==303) && (raw >> 26)==1 ? 1 : 0,
         new_len=old_len-(sh==1 ? (op==5 || op==12 ? 3 : 4) : 0),
         new_p=rs_get(s,1)
     in rs_set2(s,16+i,(raw-old_p)+new_p+(sh==1?67108864:0),1,new_p+new_len);
@@ -399,6 +399,6 @@ fn gs_lower_record_ops_native(s:ints,g:ints) -> ints
   ensures ints_len(result)==ints_len(s)
   = let count=rs_get(g,1),entry=rs_get(g,2),n=rs_get(g,3)
     in ints_len(s)!=2097152 || ints_len(g)>1048576 || rs_get(g,0)!=91001 || count<1 || count>200000 ||
-    entry<0 || entry>=count || n<1 || n>1024 || (4+5*rs_get(g,1))+1232>ints_len(g) ? s :
+    entry<0 || entry>=count || n<1 || n>1024 || (4+5*count)+1232>ints_len(g) ? s :
     rs_run_passes(s,count,entry,g);
 
