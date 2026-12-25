@@ -1,0 +1,172 @@
+// Pure-GS Unified Pillar 5 + ABI v2 Meta-Verifier ELF
+// Zero-libc ELF64 built with: scripts/gs-build.sh --ordinal -1 --regions 0 --scalars 8 --scalar-result
+// mode=0: full deterministic selftest across all 8 suites (returns 0 iff ALL pass)
+// mode=1: enum/match lowering (region, dpi, loss) -> Transport (0=Direct, 1=Bypass, 2=Relay, -1=unknown)
+// mode=2: law/witness (region, dpi, loss, transport) -> 0=PASS, -201=VIOLATION
+// mode=3: topology edge forbid (src, dst) -> 0=PASS, -301=FORBIDDEN_EDGE
+// mode=4: machine static verifier (n_states, initial, term_mask, reach_mask, out_mask, dup, impure, unknown_sym)
+//         -> 0=PASS, -501..-507=E_P5_MACH_*
+// mode=5: ABI v2 flags (0x100..0xF00) validator (op, flags, eff, sz, aux) -> 0 or -203/-205/-206/-207/-208/-209
+// mode=6: MyVPN Zero-MD mirror parity (hi3 closed-form formula) -> 0=PASS, -601=DIVERGENCE
+// mode=7: GameDev ECS invariants (inv_conflict, gold_before, gold_after, wall_crossed) -> 0 or -701..-703
+// mode=8: UI Layout invariants (w, h, tap_px, overlap) -> 0 or -801..-803
+
+fn p5_bit(mask:int, p:int) -> int =
+    ((mask / p) % 2) == 1 ? 1 : 0;
+
+// Suite 1: enum/match region -> transport
+fn p5_enum_transport(region:int, dpi:int, loss:int) -> int =
+    (region < 0 || region > 3 || dpi < 0 || dpi > 1 || loss < 0 || loss > 100) ? -1 :
+    (region == 0 && dpi == 1) ? 1 :
+    (loss >= 20) ? 2 : 0;
+
+// Suite 2: law/witness ru_dpi_bypass_mandatory
+fn p5_law_ru_dpi(region:int, dpi:int, loss:int, transport:int) -> int =
+    (region == 0 && dpi == 1 && transport != 1) ? -201 : 0;
+
+// Suite 3: topology forbid Ingress(0) -> Tunnel(3) direct edge
+fn p5_topology_check(src:int, dst:int) -> int =
+    (src < 0 || src > 4 || dst < 0 || dst > 4) ? -302 :
+    (src == 0 && dst == 3) ? -301 : 0;
+
+// Suite 4: machine/protocol 6 static rules + E_P5_MACH_* (-501..-507)
+fn p5_mach_bit(idx:int, n:int, p:int, term_m:int, reach_m:int, out_m:int) -> int =
+    idx >= n ? 0 :
+    let t = p5_bit(term_m, p) in
+    let r = p5_bit(reach_m, p) in
+    let o = p5_bit(out_m, p) in
+    (r == 0 ? 1 : 0) + ((t == 0 && o == 0) ? 2 : 0) + ((t == 1 && o == 1) ? 4 : 0);
+
+fn p5_machine_verify(n:int, init:int, term_m:int, reach_m:int, out_m:int, flags:int) -> int =
+    let dup = p5_bit(flags, 1) in
+    let impure = p5_bit(flags, 2) in
+    let unknown = p5_bit(flags, 4) in
+    let b0 = p5_mach_bit(0, n, 1, term_m, reach_m, out_m) in
+    let b1 = p5_mach_bit(1, n, 2, term_m, reach_m, out_m) in
+    let b2 = p5_mach_bit(2, n, 4, term_m, reach_m, out_m) in
+    let b3 = p5_mach_bit(3, n, 8, term_m, reach_m, out_m) in
+    let b4 = p5_mach_bit(4, n, 16, term_m, reach_m, out_m) in
+    let b5 = p5_mach_bit(5, n, 32, term_m, reach_m, out_m) in
+    let b6 = p5_mach_bit(6, n, 64, term_m, reach_m, out_m) in
+    let b7 = p5_mach_bit(7, n, 128, term_m, reach_m, out_m) in
+    let unreach = (b0 % 2) + (b1 % 2) + (b2 % 2) + (b3 % 2) + (b4 % 2) + (b5 % 2) + (b6 % 2) + (b7 % 2) in
+    let dead = ((b0 / 2) % 2) + ((b1 / 2) % 2) + ((b2 / 2) % 2) + ((b3 / 2) % 2) + ((b4 / 2) % 2) + ((b5 / 2) % 2) + ((b6 / 2) % 2) + ((b7 / 2) % 2) in
+    let term_out = ((b0 / 4) % 2) + ((b1 / 4) % 2) + ((b2 / 4) % 2) + ((b3 / 4) % 2) + ((b4 / 4) % 2) + ((b5 / 4) % 2) + ((b6 / 4) % 2) + ((b7 / 4) % 2) in
+    unknown != 0 ? -501 :
+    (n <= 0 || n > 8 || init < 0 || init >= n) ? -502 :
+    dup != 0 ? -503 :
+    unreach != 0 ? -504 :
+    dead != 0 ? -505 :
+    term_out != 0 ? -506 :
+    impure != 0 ? -507 : 0;
+
+// Suite 5: ABI v2 FLAGS (bits 8..11: 0x100..0x800, mask 0xF00) + fail-closed contracts
+fn p5_abi_v2_flags(op:int, flags:int, eff:int, sz:int, aux:int) -> int =
+    let req_flag =
+        op == 0 ? 256 :
+        op == 1 ? 512 :
+        op == 2 ? 1024 :
+        op == 3 ? 2048 :
+        op == 4 ? 2048 : 0 in
+    let req_eff = op == 2 ? 4 : 0 in
+    let has_flag = req_flag == 0 ? 0 : p5_bit(flags, req_flag) in
+    let has_eff = req_eff == 0 ? 1 : p5_bit(eff, req_eff) in
+    let has_dir = p5_bit(aux, 65536) in
+    let has_nofol = p5_bit(aux, 131072) in
+    let st_op =
+        op == 0 ? ((aux < 0 || aux > 32 || sz < 0 || sz > 2048) ? -207 : 0) :
+        op == 1 ? ((sz < 0 || sz > 65520) ? -208 : 0) :
+        op == 2 ? ((has_dir == 0 || has_nofol == 0 || sz < 0 || sz > 65536) ? -209 : 0) :
+        op == 3 ? ((sz < 0 || sz > 16777216) ? -203 : 0) :
+        op == 4 ? ((sz < 0 || aux < sz * 2) ? -203 : 0) : -206 in
+    req_flag == 0 ? -206 :
+    has_flag == 0 ? -205 :
+    has_eff == 0 ? -205 : st_op;
+
+// Suite 5b: u128 pair low-limb carry contract check (a_lo + b_lo mod 2^32 with carry)
+fn p5_u128_pair_check(a_lo:int, a_hi:int, b_lo:int, b_hi:int, w_lo:int, w_hi:int) -> int =
+    let s_lo = a_lo + b_lo in
+    let carry = s_lo >= 4294967296 ? 1 : 0 in
+    let lo = carry == 1 ? (s_lo - 4294967296) : s_lo in
+    let hi = a_hi + b_hi + carry in
+    (lo == w_lo && hi == w_hi) ? 0 : -551;
+
+// Suite 6: MyVPN Zero-MD mirror closed-form hi3 formula parity
+fn p5_myvpn_hi3_check(tier:int, band:int, want:int) -> int =
+    let got = (tier < 0 || tier > 2 || band < 0 || band > 2) ? -1 : (tier * 3 + band + 10) in
+    got == want ? 0 : -601;
+
+// Suite 7: GameDev ECS invariants (forbids(Inventory), gold_conservation, no_wall_tunneling)
+fn p5_ecs_check(inv_conflict:int, gold_before:int, gold_after:int, wall_crossed:int) -> int =
+    inv_conflict != 0 ? -701 :
+    gold_before != gold_after ? -702 :
+    wall_crossed != 0 ? -703 : 0;
+
+// Suite 8: UI Layout invariants (min_tap>=44, no_overlap, invalid_dim)
+fn p5_ui_check(w:int, h:int, tap_px:int, overlap:int) -> int =
+    (w <= 0 || h <= 0) ? -801 :
+    tap_px < 44 ? -802 :
+    overlap != 0 ? -803 : 0;
+
+// Full deterministic selftest (mode=0): returns 0 iff ALL embedded assertions pass
+fn p5_selftest() -> int =
+    // 1. enum/match
+    p5_enum_transport(0, 1, 5) != 1 ? -101 :
+    p5_enum_transport(1, 0, 25) != 2 ? -102 :
+    p5_enum_transport(2, 0, 0) != 0 ? -103 :
+    p5_enum_transport(9, 0, 0) != -1 ? -104 :
+    // 2. law/witness
+    p5_law_ru_dpi(0, 1, 20, 1) != 0 ? -201 :
+    p5_law_ru_dpi(0, 1, 20, 0) != -201 ? -202 :
+    // 3. topology
+    p5_topology_check(0, 1) != 0 ? -301 :
+    p5_topology_check(0, 3) != -301 ? -302 :
+    p5_topology_check(9, 0) != -302 ? -303 :
+    // 4. machine 6 static rules + E_P5_MACH_* -501..-507
+    p5_machine_verify(4, 0, 8, 15, 7, 0) != 0 ? -401 :
+    p5_machine_verify(5, 0, 24, 31, 7, 0) != 0 ? -402 :
+    p5_machine_verify(4, 0, 8, 15, 7, 4) != -501 ? -403 :
+    p5_machine_verify(4, 4, 8, 15, 7, 0) != -502 ? -404 :
+    p5_machine_verify(4, 0, 8, 15, 7, 1) != -503 ? -405 :
+    p5_machine_verify(4, 0, 8, 7, 7, 0) != -504 ? -406 :
+    p5_machine_verify(4, 0, 8, 15, 3, 0) != -505 ? -407 :
+    p5_machine_verify(4, 0, 8, 15, 15, 0) != -506 ? -408 :
+    p5_machine_verify(4, 0, 8, 15, 7, 2) != -507 ? -409 :
+    // 5. ABI v2 flags 0x100..0x800 + u128 pair carry
+    p5_abi_v2_flags(0, 256, 0, 64, 4) != 0 ? -511 :
+    p5_abi_v2_flags(0, 0, 0, 64, 4) != -205 ? -512 :
+    p5_abi_v2_flags(1, 512, 0, 65520, 0) != 0 ? -513 :
+    p5_abi_v2_flags(1, 512, 0, 65521, 0) != -208 ? -514 :
+    p5_abi_v2_flags(2, 1024, 4, 64, 196608) != 0 ? -515 :
+    p5_abi_v2_flags(2, 1024, 4, 64, 0) != -209 ? -516 :
+    p5_abi_v2_flags(3, 2048, 0, 1024, 0) != 0 ? -517 :
+    p5_abi_v2_flags(4, 2048, 0, 32, 64) != 0 ? -518 :
+    p5_abi_v2_flags(4, 2048, 0, 32, 63) != -203 ? -519 :
+    p5_u128_pair_check(4294967295, 1, 1, 2, 0, 4) != 0 ? -520 :
+    // 6. MyVPN Zero-MD mirror parity
+    p5_myvpn_hi3_check(0, 0, 10) != 0 ? -601 :
+    p5_myvpn_hi3_check(2, 2, 18) != 0 ? -602 :
+    p5_myvpn_hi3_check(3, 0, -1) != 0 ? -603 :
+    // 7. GameDev ECS
+    p5_ecs_check(0, 100, 100, 0) != 0 ? -701 :
+    p5_ecs_check(1, 100, 100, 0) != -701 ? -702 :
+    p5_ecs_check(0, 100, 99, 0) != -702 ? -703 :
+    p5_ecs_check(0, 100, 100, 1) != -703 ? -704 :
+    // 8. UI Layout
+    p5_ui_check(390, 844, 48, 0) != 0 ? -801 :
+    p5_ui_check(0, 844, 48, 0) != -801 ? -802 :
+    p5_ui_check(390, 844, 32, 0) != -802 ? -803 :
+    p5_ui_check(390, 844, 48, 1) != -803 ? -804 :
+    0;
+
+fn main(mode:int, a1:int, a2:int, a3:int, a4:int, a5:int, a6:int, a7:int) -> int =
+    mode == 0 ? p5_selftest() :
+    mode == 1 ? p5_enum_transport(a1, a2, a3) :
+    mode == 2 ? p5_law_ru_dpi(a1, a2, a3, a4) :
+    mode == 3 ? p5_topology_check(a1, a2) :
+    mode == 4 ? p5_machine_verify(a1, a2, a3, a4, a5, a6) :
+    mode == 5 ? p5_abi_v2_flags(a1, a2, a3, a4, a5) :
+    mode == 6 ? p5_myvpn_hi3_check(a1, a2, a3) :
+    mode == 7 ? p5_ecs_check(a1, a2, a3, a4) :
+    mode == 8 ? p5_ui_check(a1, a2, a3, a4) :
+    -999;
