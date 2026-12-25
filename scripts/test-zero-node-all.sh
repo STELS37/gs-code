@@ -57,6 +57,7 @@ run_step "gs-symbol-store"           sh scripts/test-gs-symbol-store.sh
 run_step "gs-incremental-cache"      sh scripts/test-gs-incremental-cache.sh
 run_step "cap-io-runtime"            sh scripts/test-cap-io-runtime.sh
 run_step "cap-io-e2e"                sh scripts/test-cap-io-e2e.sh
+run_step "cap-bpf-standalone"        sh scripts/test-cap-bpf-standalone.sh
 run_step "generate-docs-check"       sh scripts/generate-docs.sh --check
 run_step "bench-mcp-zero-libc"       sh scripts/bench-mcp-zero-libc.sh
 
