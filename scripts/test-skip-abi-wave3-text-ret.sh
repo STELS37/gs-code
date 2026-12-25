@@ -63,13 +63,12 @@ compile_det "pick" "$s4" 0 2 1 "32,32,0,0,0,0,0,0"
 synth_pass=$((synth_pass + 1))
 
 # 5. Real src/selfhost/emitter.gs:js_add (ret=text)
-compile_det "js_add" "$REPO_ROOT/src/selfhost/emitter.gs" 0 2 0 "32,32,0,0,0,0,0,0"
+js_add_ord="$(sh "$REPO_ROOT/scripts/gs-resolve-ordinal.sh" "$REPO_ROOT/src/selfhost/emitter.gs" "js_add")"
+compile_det "js_add" "$REPO_ROOT/src/selfhost/emitter.gs" "$js_add_ord" 2 0 "32,32,0,0,0,0,0,0"
 grep -qa "(+)" "$TMPDIR_W3/js_add_1.elf" || { echo "FAIL: (+) missing in js_add rodata" >&2; exit 1; }
 
 # 6. Real src/selfhost/source-view.gs:source_view_builtin_vocabulary (ret=seq(text))
-# Find ordinal of source_view_builtin_vocabulary without awk/python
-sv_ord="$(grep -n '^\s*\(pub \)\{0,1\}fn ' "$REPO_ROOT/src/selfhost/source-view.gs" | grep -n 'source_view_builtin_vocabulary' | head -n 1 | cut -d: -f1)"
-sv_ord=$((sv_ord - 1))
+sv_ord="$(sh "$REPO_ROOT/scripts/gs-resolve-ordinal.sh" "$REPO_ROOT/src/selfhost/source-view.gs" "source_view_builtin_vocabulary")"
 compile_det "sv_vocab" "$REPO_ROOT/src/selfhost/source-view.gs" "$sv_ord" 0 0 "32,0,0,0,0,0,0,0"
 
-echo "GS_SKIP_ABI_WAVE3_TEXT_RET=PASS text_synth=$synth_pass/4 text_real=1/1 seq_text_real=1/1 zero_libc=1 det=1"
+echo "GS_SKIP_ABI_WAVE3_TEXT_RET=PASS text_synth=$synth_pass/4 text_real=1/1 seq_text_real=1/1 dyn_ord=1 zero_libc=1 det=1"

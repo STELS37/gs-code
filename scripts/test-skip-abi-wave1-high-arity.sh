@@ -135,12 +135,13 @@ real_pass=0
 compile_real() {
   label="$1"
   src="$2"
-  ord="$3"
+  fn_name="$3"
   regs="$4"
   scs="$5"
   geo="$6"
   rflag="$7"
   dep="$8"
+  ord="$(sh "$REPO_ROOT/scripts/gs-resolve-ordinal.sh" "$REPO_ROOT/$src" "$fn_name")"
   elf="$TMPDIR_WAVE1/real_$label.elf"
   if [ -n "$dep" ]; then
     sh "$COMPILER" "$REPO_ROOT/$src" "$elf" --dep "$REPO_ROOT/$dep" --ordinal "$ord" --regions "$regs" --scalars "$scs" --geo "$geo" "$rflag" >/dev/null
@@ -151,11 +152,25 @@ compile_real() {
   real_pass=$((real_pass + 1))
 }
 
-compile_real "tf_tok4"           "src/selfhost/record-projector.gs"          25 1 16 "32,0,0,0,0,0,0,0"  "--region-result" ""
-compile_real "rs_span_end_ne_go" "src/selfhost/record-emitter.gs"            22 2 14 "32,32,0,0,0,0,0,0" "--region-result" ""
-compile_real "dc_regular_go"     "src/selfhost/source-inventory-resolver.gs" 20 2 11 "32,32,0,0,0,0,0,0" "--region-result" ""
-compile_real "lf_admit_node"     "src/selfhost/linear-formula.gs"            28 2  7 "32,32,0,0,0,0,0,0" "--region-result" "src/selfhost/linear-refutation.gs"
-compile_real "sl_collect_done"   "src/selfhost/source-link.gs"               16 3  5 "32,32,32,0,0,0,0,0" "--region-result" ""
-compile_real "bi_compare_cell"   "src/selfhost/integer-limbs.gs"              9 1  7 "32,0,0,0,0,0,0,0"  "--scalar-result" ""
+compile_real "tf_tok4"           "src/selfhost/record-projector.gs"          "tf_tok4"           1 16 "32,0,0,0,0,0,0,0"  "--region-result" ""
+compile_real "rs_span_end_ne_go" "src/selfhost/record-emitter.gs"            "rs_span_end_ne_go" 2 14 "32,32,0,0,0,0,0,0" "--region-result" ""
+compile_real "dc_regular_go"     "src/selfhost/source-inventory-resolver.gs" "dc_regular_go"     2 11 "32,32,0,0,0,0,0,0" "--region-result" ""
+compile_real "lf_admit_node"     "src/selfhost/linear-formula.gs"            "lf_admit_node"     2  7 "32,32,0,0,0,0,0,0" "--region-result" "src/selfhost/linear-refutation.gs"
+compile_real "sl_collect_done"   "src/selfhost/source-link.gs"               "sl_collect_done"   3  5 "32,32,32,0,0,0,0,0" "--region-result" ""
+compile_real "bi_compare_cell"   "src/selfhost/integer-limbs.gs"             "bi_compare_cell"   1  7 "32,0,0,0,0,0,0,0"  "--scalar-result" ""
 
-echo "GS_SKIP_ABI_WAVE1_HIGH_ARITY=PASS unblocked_gt6=149/149 synthetic=$synth_pass/16 real_selfhost=$real_pass/6 max_callee_arity=18 zero_libc=1 det=1"
+# Resilience test: prepending dummy helpers must shift resolved ordinal and still compile cleanly
+shifted_src="$TMPDIR_WAVE1/record-emitter-shifted.gs"
+shifted_elf="$TMPDIR_WAVE1/record-emitter-shifted.elf"
+{
+  printf 'fn _dyn_ord_dummy_a(x:int) -> int = x + 1;\n'
+  printf 'fn _dyn_ord_dummy_b(x:int) -> int = x + 2;\n'
+  cat "$REPO_ROOT/src/selfhost/record-emitter.gs"
+} > "$shifted_src"
+base_ord="$(sh "$REPO_ROOT/scripts/gs-resolve-ordinal.sh" "$REPO_ROOT/src/selfhost/record-emitter.gs" "rs_span_end_ne_go")"
+shift_ord="$(sh "$REPO_ROOT/scripts/gs-resolve-ordinal.sh" "$shifted_src" "rs_span_end_ne_go")"
+[ "$shift_ord" -eq "$((base_ord + 2))" ] || { echo "FAIL: ordinal shift expected $((base_ord + 2)) got $shift_ord" >&2; exit 1; }
+sh "$COMPILER" "$shifted_src" "$shifted_elf" --ordinal "$shift_ord" --regions 2 --scalars 14 --geo "32,32,0,0,0,0,0,0" --region-result >/dev/null
+check_zero_libc "$shifted_elf"
+
+echo "GS_SKIP_ABI_WAVE1_HIGH_ARITY=PASS unblocked_gt6=149/149 synthetic=$synth_pass/16 real_selfhost=$real_pass/6 max_callee_arity=18 dyn_ord=1 zero_libc=1 det=1"
