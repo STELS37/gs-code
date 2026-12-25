@@ -794,4 +794,11 @@ if [ -x "$ZLG_DIR/gs_verify_fixed_point_dirs.elf" ]; then
     echo "GS_FIXED_POINT_DIRS=FAIL"
   fi
 fi
+if [ -x "$ZLG_DIR/gs_verify_selfhost_src_parity.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_selfhost_src_parity.elf" --root "$ROOT" >/dev/null 2>&1; then
+    echo "GS_SELFHOST_SRC_PARITY=PASS"
+  else
+    echo "GS_SELFHOST_SRC_PARITY=FAIL"
+  fi
+fi
 echo "=== READ AGENTS.md FOR FULL CONTEXT & SAFETY FENCES ==="

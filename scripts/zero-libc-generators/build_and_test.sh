@@ -58,6 +58,7 @@ build_one gs_verify_git_hygiene
 build_one gs_verify_examples_manifests
 build_one gs_verify_pkg_agent_sync
 build_one gs_verify_fixed_point_dirs
+build_one gs_verify_selfhost_src_parity
 
 env -i PATH="" "$DIR/gs_audit_zero_deps.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_zero_deps.elf" --root "$REPO_ROOT"
@@ -70,6 +71,7 @@ env -i PATH="" "$DIR/gs_verify_examples_manifests.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_pkg_agent_sync.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_fixed_point_dirs.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_fixed_point_dirs.elf" --dir-a "$REPO_ROOT/selfhost-pure-gs/gen" --dir-b "$REPO_ROOT/selfhost-pure-gs/gen"
+env -i PATH="" "$DIR/gs_verify_selfhost_src_parity.elf" --root "$REPO_ROOT"
 
 # Positive test for gs_pure_compile.elf
 printf 'fn add1(x:int)->int = x+1;\n' > "$WORK/add1.gs"
@@ -249,6 +251,24 @@ if env -i PATH="" "$DIR/gs_verify_fixed_point_dirs.elf" --dir-a "$WORK/neg_fp_a"
 fi
 echo "NEG_FIXED_POINT_DIRS_FAIL_CLOSED=3/3_PASS"
 
-(cd "$DIR" && sha256sum gs_audit_zero_deps.c gs_verify_zero_deps.c gs_verify_release_gate.c gs_verify_selfhost_smoke.c gs_verify_unicode_nfc.c gs_pure_compile.c gs_audit_all_bins.c gs_verify_all_sha256sums.c gs_verify_git_hygiene.c gs_verify_examples_manifests.c gs_verify_pkg_agent_sync.c gs_verify_fixed_point_dirs.c build_and_test.sh MANIFEST.md gs_audit_zero_deps.elf gs_verify_zero_deps.elf gs_verify_release_gate.elf gs_verify_selfhost_smoke.elf gs_verify_unicode_nfc.elf gs_pure_compile.elf gs_audit_all_bins.elf gs_verify_all_sha256sums.elf gs_verify_git_hygiene.elf gs_verify_examples_manifests.elf gs_verify_pkg_agent_sync.elf gs_verify_fixed_point_dirs.elf > SHA256SUMS && chmod 0644 SHA256SUMS && sha256sum -c SHA256SUMS)
+# Negative fail-closed tests for gs_verify_selfhost_src_parity.elf
+mkdir -p "$WORK/neg_sp_drift/src/selfhost" "$WORK/neg_sp_drift/selfhost-pure-gs/src"
+for f in source-inventory-builder.gs source-inventory-resolver.gs record-projector.gs record-emitter.gs record-elf-linker.gs; do
+  cp -f "$REPO_ROOT/src/selfhost/$f" "$WORK/neg_sp_drift/src/selfhost/$f"
+  cp -f "$REPO_ROOT/selfhost-pure-gs/src/$f" "$WORK/neg_sp_drift/selfhost-pure-gs/src/$f"
+done
+cp -f "$REPO_ROOT/src/selfhost/sha256.gs" "$WORK/neg_sp_drift/src/selfhost/sha256.gs"
+printf '// drift\n' >> "$WORK/neg_sp_drift/selfhost-pure-gs/src/record-emitter.gs"
+if env -i PATH="" "$DIR/gs_verify_selfhost_src_parity.elf" --root "$WORK/neg_sp_drift" > "$WORK/neg_sp_drift.out"; then
+  echo "ERR: gs_verify_selfhost_src_parity expected exit 1 on source drift" >&2; exit 1
+fi
+cp -f "$REPO_ROOT/selfhost-pure-gs/src/record-emitter.gs" "$WORK/neg_sp_drift/selfhost-pure-gs/src/record-emitter.gs"
+rm -f "$WORK/neg_sp_drift/src/selfhost/sha256.gs"
+if env -i PATH="" "$DIR/gs_verify_selfhost_src_parity.elf" --root "$WORK/neg_sp_drift" > "$WORK/neg_sp_nosha.out"; then
+  echo "ERR: gs_verify_selfhost_src_parity expected exit 1 on missing sha256.gs" >&2; exit 1
+fi
+echo "NEG_SELFHOST_SRC_PARITY_FAIL_CLOSED=2/2_PASS"
+
+(cd "$DIR" && sha256sum gs_audit_zero_deps.c gs_verify_zero_deps.c gs_verify_release_gate.c gs_verify_selfhost_smoke.c gs_verify_unicode_nfc.c gs_pure_compile.c gs_audit_all_bins.c gs_verify_all_sha256sums.c gs_verify_git_hygiene.c gs_verify_examples_manifests.c gs_verify_pkg_agent_sync.c gs_verify_fixed_point_dirs.c gs_verify_selfhost_src_parity.c build_and_test.sh MANIFEST.md gs_audit_zero_deps.elf gs_verify_zero_deps.elf gs_verify_release_gate.elf gs_verify_selfhost_smoke.elf gs_verify_unicode_nfc.elf gs_pure_compile.elf gs_audit_all_bins.elf gs_verify_all_sha256sums.elf gs_verify_git_hygiene.elf gs_verify_examples_manifests.elf gs_verify_pkg_agent_sync.elf gs_verify_fixed_point_dirs.elf gs_verify_selfhost_src_parity.elf > SHA256SUMS && chmod 0644 SHA256SUMS && sha256sum -c SHA256SUMS)
 env -i PATH="" "$DIR/gs_verify_all_sha256sums.elf" --dir "$DIR"
 echo "GS_ZERO_LIBC_GENERATORS_BUILD_AND_TEST=PASS"
