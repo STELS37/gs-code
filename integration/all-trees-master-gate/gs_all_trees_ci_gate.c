@@ -212,7 +212,10 @@ static const struct stage STAGES[] = {
     { "src-final-3-orch-3x3",       "integration/src-final-3-orch",     "./src_final_3_orch_gate.elf",                                NULL, NULL },
     { "verify-py-closure-32",       NULL,                               "integration/verify-py-closure/gs_integration_verify_core.elf","verify-all", "." },
     { "zero-node-hermetic-proof-18",NULL,                               "integration/zero-node-hermetic-proof/gs_hermetic_proof.elf", "--run", NULL },
-    { "gs-doctor-elf-6x3",          NULL,                               "selfhost-pure-gs/bin/gs_doctor.elf",                         NULL, NULL }
+    { "gs-doctor-elf-6x3",          NULL,                               "selfhost-pure-gs/bin/gs_doctor.elf",                         NULL, NULL },
+    { "agent-ecosystem-gate-8x6",   NULL,                               "integration/agent-ecosystem-gate/gs_agent_ecosystem_gate.elf", "--run", NULL },
+    { "dev-js-tests-gs-352",        NULL,                               "integration/dev-js-tests-gs/gs_dev_test_runner.elf",         "--selftest", NULL },
+    { "e2e-opcodes-28",             "integration/e2e-opcodes-28",       "./gs_e2e_opcodes_28_gate.elf",                               "./e2e_opcodes_28.elf", NULL }
 };
 #define NUM_STAGES (sizeof(STAGES) / sizeof(STAGES[0]))
 
