@@ -757,11 +757,11 @@ int tc_main(int argc, char **argv) {
             }
             u64 olen = 0;
             if (is_gs) {
-                /* Pure-GS binary scalar-stdin ABI: 4x i64 LE zero args (cmd=0 selftest). */
-                u8 gs_in[32];
-                for (u64 j = 0; j < 32; j++) gs_in[j] = 0;
+                /* Pure-GS binary scalar-stdin ABI: 8x i64 LE zero args (cmd=0 selftest). */
+                u8 gs_in[64];
+                for (u64 j = 0; j < 64; j++) gs_in[j] = 0;
                 char *cargv[2] = { full, (char *)0 };
-                int src = run_child(full, cargv, gs_in, 32, g_out, sizeof(g_out), &olen);
+                int src = run_child(full, cargv, gs_in, 64, g_out, sizeof(g_out), &olen);
                 if (src != 0 || olen != 8 || rd_i64_le(g_out) <= 0)
                     return fail_msg("SELFTEST_FAIL", SUITE_ELFS[i], 20);
             } else {

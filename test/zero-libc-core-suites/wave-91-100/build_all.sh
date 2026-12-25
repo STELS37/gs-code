@@ -1,8 +1,9 @@
 #!/bin/sh
 set -eu
 ROOT="$(cd "$(dirname "$0")" && pwd)"
+REPO_ROOT="$(cd "$ROOT/../../.." && pwd)"
 cd "$ROOT"
-RT="/srv/projects/gs-code/selfhost-pure-gs/runtime"
+RT="$REPO_ROOT/selfhost-pure-gs/runtime"
 TMPDIR_WORK="$(mktemp -d /tmp/gs-wave91-100.XXXXXX)"
 trap 'rm -rf "$TMPDIR_WORK"' EXIT
 
@@ -10,10 +11,33 @@ as --64 "$RT/gs_rt_arena.s" -o "$TMPDIR_WORK/gs_rt_arena.o"
 as --64 "$RT/gs_rt_fs.s" -o "$TMPDIR_WORK/gs_rt_fs.o"
 as --64 "$RT/gs_rt_proc.s" -o "$TMPDIR_WORK/gs_rt_proc.o"
 
-SUITES="native_visual_composition evolution native_arithmetic_economy native_websocket native_certificate native_persistent_sequence native_relation_demand native_dns native_components native_viewport"
+GS_SUITES="native_certificate native_persistent_sequence native_relation_demand native_components"
+C_SUITES="native_visual_composition evolution native_arithmetic_economy native_websocket native_dns native_viewport"
 : > SHA256SUMS
 
-for S in $SUITES; do
+for S in $GS_SUITES; do
+    SRC="$S/${S}_core_harness.gs"
+    ELF="$S/${S}_core_harness.elf"
+    CHK="$TMPDIR_WORK/${S}_det.elf"
+
+    sh "$REPO_ROOT/scripts/gs-build.sh" "$ROOT/$SRC" "$ROOT/$ELF" --regions 0 --scalars 5 --scalar-result
+    sh "$REPO_ROOT/scripts/gs-build.sh" "$ROOT/$SRC" "$CHK" --regions 0 --scalars 5 --scalar-result
+
+    cmp -s "$ELF" "$CHK" && DET="true" || DET="false"
+    chmod 0755 "$ELF"
+    SIZE="$(stat -c%s "$ELF")"
+    INTERP="$(readelf -lW "$ELF" | grep -c 'INTERP' || true)"
+    DYN="$(readelf -S "$ELF" | grep -c 'DYNAMIC' || true)"
+    NEEDED="$(readelf -d "$ELF" 2>/dev/null | grep -c 'NEEDED' || true)"
+    echo "GS_SUITE=$S SIZE=$SIZE DET=$DET INTERP=$INTERP DYN_SEC=$DYN NEEDED=$NEEDED"
+    test "$DET" = "true"
+    test "$INTERP" -eq 0
+    test "$DYN" -eq 0
+    test "$NEEDED" -eq 0
+    sha256sum "$SRC" "$ELF" >> SHA256SUMS
+done
+
+for S in $C_SUITES; do
     SRC="$S/${S}_core_harness.c"
     OBJ="$TMPDIR_WORK/${S}.o"
     ELF="$S/${S}_core_harness.elf"
@@ -38,7 +62,7 @@ for S in $SUITES; do
     DYN="$(readelf -S "$ELF" | grep -c 'DYNAMIC' || true)"
     NEEDED="$(readelf -d "$ELF" 2>/dev/null | grep -c 'NEEDED' || true)"
     ST="$(env -i PATH="" "./$ELF" --selftest)"
-    echo "SUITE=$S SIZE=$SIZE DET=$DET INTERP=$INTERP DYN_SEC=$DYN NEEDED=$NEEDED $ST"
+    echo "C_SUITE=$S SIZE=$SIZE DET=$DET INTERP=$INTERP DYN_SEC=$DYN NEEDED=$NEEDED $ST"
     test "$DET" = "true"
     test "$INTERP" -eq 0
     test "$DYN" -eq 0
