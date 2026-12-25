@@ -29,13 +29,13 @@
 | `native-binary-geometry.mjs` | 4363 | 3 | `-` | `keep_referenced` |
 | `native-compression-linux.mjs` | 2974 | 0 | `compression` | `archived_generated` |
 | `native-curve.mjs` | 1168 | 8 | `-` | `keep_referenced` |
-| `native-elf-command.mjs` | 4667 | 2 | `-` | `keep_referenced` |
-| `native-elf-publication.mjs` | 7159 | 1 | `-` | `keep_referenced` |
+| `native-elf-command.mjs` | 4667 | 2 | `-` | `archived_generated_w4` |
+| `native-elf-publication.mjs` | 7159 | 1 | `-` | `archived_generated_w4` |
 | `native-elf-record.mjs` | 15651 | 7 | `-` | `keep_referenced` |
-| `native-elf-scalar-link-linux.mjs` | 3050 | 3 | `-` | `keep_referenced` |
+| `native-elf-scalar-link-linux.mjs` | 3050 | 3 | `-` | `archived_generated_w4` |
 | `native-elf.mjs` | 11507 | 13 | `elf` | `keep_referenced` |
 | `native-emitter.mjs` | 4539 | 5 | `-` | `keep_referenced` |
-| `native-frontend.mjs` | 31392 | 1 | `-` | `keep_referenced` |
+| `native-frontend.mjs` | 31392 | 1 | `-` | `archived_generated_w4` |
 | `native-graph.mjs` | 1838 | 6 | `-` | `keep_referenced` |
 | `native-http-body-linux.mjs` | 2704 | 0 | `-` | `archived_generated` |
 | `native-http-feed-linux.mjs` | 2698 | 0 | `-` | `archived_generated` |
@@ -43,11 +43,11 @@
 | `native-image-composite-linux.mjs` | 3473 | 0 | `-` | `archived_generated` |
 | `native-image-resize-linux.mjs` | 3273 | 0 | `-` | `archived_generated` |
 | `native-image-transform-linux.mjs` | 2743 | 0 | `-` | `archived_generated` |
-| `native-index-search-linux.mjs` | 3751 | 2 | `-` | `keep_referenced` |
+| `native-index-search-linux.mjs` | 3751 | 2 | `-` | `archived_generated_w4` |
 | `native-index-search.mjs` | 4575 | 5 | `-` | `keep_referenced` |
 | `native-keccak.mjs` | 10266 | 3 | `keccak` | `keep_referenced` |
 | `native-layout.mjs` | 1272 | 8 | `-` | `keep_referenced` |
-| `native-lexical.mjs` | 6985 | 3 | `-` | `keep_referenced` |
+| `native-lexical.mjs` | 6985 | 3 | `-` | `archived_generated_w4` |
 | `native-linear.mjs` | 758 | 16 | `-` | `keep_referenced` |
 | `native-material.mjs` | 811 | 10 | `-` | `keep_referenced` |
 | `native-mldsa-polynomial.mjs` | 15240 | 3 | `-` | `keep_referenced` |
@@ -57,7 +57,7 @@
 | `native-module-index.mjs` | 44301 | 5 | `-` | `keep_referenced` |
 | `native-motion.mjs` | 1095 | 9 | `-` | `keep_referenced` |
 | `native-optimization.mjs` | 678 | 7 | `-` | `keep_referenced` |
-| `native-ordered-page-s32.mjs` | 1151 | 2 | `-` | `keep_referenced` |
+| `native-ordered-page-s32.mjs` | 1151 | 2 | `-` | `archived_generated_w4` |
 | `native-ordered-page.mjs` | 1149 | 4 | `ordered-page` | `keep_referenced` |
 | `native-parser-graph.mjs` | 23899 | 11 | `-` | `keep_referenced` |
 | `native-parser.mjs` | 1348 | 6 | `-` | `keep_referenced` |
@@ -86,33 +86,37 @@
 | `native-search-kernel.mjs` | 62871 | 3 | `-` | `keep_referenced` |
 | `native-semantics.mjs` | 3255 | 22 | `-` | `keep_referenced` |
 | `native-sha256.mjs` | 4932 | 4 | `sha256` | `keep_referenced` |
-| `native-source-arithmetic.mjs` | 200396 | 1 | `-` | `keep_referenced` |
+| `native-source-arithmetic.mjs` | 200396 | 1 | `-` | `archived_generated_w4` |
 | `native-source-dictionary.mjs` | 4683 | 4 | `-` | `keep_referenced` |
 | `native-source-inventory-builder-linux.mjs` | 2716 | 0 | `-` | `archived_generated_w2` |
 | `native-source-inventory-resolver-linux.mjs` | 3551 | 0 | `-` | `archived_generated_w2` |
-| `native-source-link.mjs` | 309342 | 1 | `-` | `keep_referenced` |
+| `native-source-link.mjs` | 309342 | 1 | `-` | `archived_generated_w4` |
 | `native-source-view.mjs` | 9199 | 10 | `-` | `keep_referenced` |
 | `native-state-directory.mjs` | 2015 | 8 | `-` | `keep_referenced` |
 | `native-storage-ownership.mjs` | 6435 | 4 | `storage-ownership` | `keep_referenced` |
 | `native-storage-rotate.mjs` | 696 | 4 | `storage-rotate` | `keep_referenced` |
 | `native-storage-tree.mjs` | 45163 | 4 | `storage-tree` | `keep_referenced` |
 | `native-storage.mjs` | 8442 | 9 | `storage` | `keep_referenced` |
-| `native-symbols.mjs` | 50427 | 1 | `-` | `keep_referenced` |
+| `native-symbols.mjs` | 50427 | 1 | `-` | `archived_generated_w4` |
 | `native-syntax.mjs` | 1589 | 10 | `-` | `keep_referenced` |
 | `native-type-graph.mjs` | 9701 | 4 | `-` | `keep_referenced` |
 | `native-types.mjs` | 1965 | 5 | `-` | `keep_referenced` |
-| `native-unicode-nfc.mjs` | 169227 | 2 | `unicode-nfc` | `keep_referenced` |
+| `native-unicode-nfc.mjs` | 169227 | 2 | `unicode-nfc` | `archived_generated_w4` |
 | `native-unicode.mjs` | 48243 | 4 | `unicode` | `keep_referenced` |
 | `native-utf8-source-linux.mjs` | 2876 | 2 | `-` | `archived_generated_w3` |
-| `native-utf8.mjs` | 11293 | 1 | `utf8` | `keep_referenced` |
+| `native-utf8.mjs` | 11293 | 1 | `utf8` | `archived_generated_w4` |
 | `native-vector.mjs` | 831 | 12 | `-` | `keep_referenced` |
 | `native-wire-linux.mjs` | 2945 | 0 | `wire` | `archived_generated` |
 | `native-word-polynomial.mjs` | 6937 | 5 | `-` | `keep_referenced` |
-| `native-x86-codegen.mjs` | 39769 | 2 | `-` | `keep_referenced` |
-| `native-x86-control.mjs` | 53790 | 2 | `-` | `keep_referenced` |
-| `native-x86-crypto.mjs` | 30679 | 3 | `-` | `keep_referenced` |
-| `native-x86-vector.mjs` | 3423 | 3 | `-` | `keep_referenced` |
+| `native-x86-codegen.mjs` | 39769 | 2 | `-` | `archived_generated_w4` |
+| `native-x86-control.mjs` | 53790 | 2 | `-` | `archived_generated_w4` |
+| `native-x86-crypto.mjs` | 30679 | 3 | `-` | `archived_generated_w4` |
+| `native-x86-vector.mjs` | 3423 | 3 | `-` | `archived_generated_w4` |
 
 ## Final Consolidation Note
 
 All `21` non-runtime `*-linux.mjs` receipt files are archived under `scripts/legacy-archive/generated/` (Wave 1: 12 via `37762254`, Wave 2: 5 via `43d9cc30`, Wave 3: 4 via `238b7a48`). `integration/src-adapters-stdlib-zero-libc/stdlib_targets_gate.c` has `0` active `generated/*-linux.mjs` receipt references (`3` live `record-buffer` refs: `native-png.mjs`, `native-png-decode.mjs`, `native-raster-image.mjs`). The remaining `67` files in `src/generated/*.mjs` form the live bootstrap/runtime registry (`selfhostModules` and runtime imports).
+
+### Wave 4 (`GS-ZERO-NODE-GENERATED-WAVE4-RETIRE`)
+
+Archived `16` additional `src/generated/*.mjs` files (`67 -> 51`, `src_mjs` `444 -> 428`) to `scripts/legacy-archive/generated/` (including the final `2` `*-linux.mjs` receipts `native-elf-scalar-link-linux.mjs` and `native-index-search-linux.mjs`, `6` zero-static-import modules, and `8` single-caller leaf modules) with import/registry paths rewritten cleanly and `0` Node/Python runtime dependencies added.

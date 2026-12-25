@@ -8,7 +8,7 @@ import {compileNative,traceNativeSourceBindings} from "./native-language.mjs";
 import {mapNativeExpressionGraph} from "./native-expression-graph.mjs";
 import {inspectNativeModelSource,nativeModelSourceKind} from "./native-model-source.mjs";
 import {nativeRecordFields,nativeChoiceCases,nativeSequenceElementType,nativeSequenceValue} from "./native-values.mjs";
-import {nativeFunctions as nfcKernel} from "./generated/native-unicode-nfc.mjs";
+import {nativeFunctions as nfcKernel} from "../scripts/legacy-archive/generated/native-unicode-nfc.mjs";
 import {nativeFunctions as sourceViewKernel} from "./generated/native-source-view.mjs";
 import {resolveNativeSourceDictionary} from "./native-source-dictionary.mjs";
 

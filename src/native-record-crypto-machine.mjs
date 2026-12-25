@@ -2,7 +2,7 @@
 // The regular GS record machine remains the feature-independent fallback.
 import {createHash} from "node:crypto";
 import {nativeDependencies} from "./native-language.mjs";
-import {nativeFunctions as gs,semanticHash as templateHash} from "./generated/native-x86-crypto.mjs";
+import {nativeFunctions as gs,semanticHash as templateHash} from "../scripts/legacy-archive/generated/native-x86-crypto.mjs";
 import {createLinuxTemplateLinker} from "./native-machine-linux-container.mjs";
 
 function closureIdentity(program,name){

@@ -1,7 +1,7 @@
 // Command transport joins the existing native frontend after UTF-8 ingress.
 // Every instruction fragment comes from GS; this stage-0 linker supplies
 // only checked frame coordinates, native entry relocations and control flow.
-import {nativeFunctions as command} from "./generated/native-elf-command.mjs";
+import {nativeFunctions as command} from "../scripts/legacy-archive/generated/native-elf-command.mjs";
 import {nativeFunctions as gs} from "./generated/native-elf-record.mjs";
 import {nativeFunctions as elf} from "./generated/native-elf.mjs";
 

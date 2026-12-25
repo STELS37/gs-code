@@ -13,7 +13,7 @@ import {verifyNativeLinuxFrontend} from "./native-machine-linux-frontend-verify.
 import {linuxExecutableDomain,lowerLinuxBoolReturn} from "./native-machine-linux-domain.mjs";
 import {withCheckedNativeImageFile,withNativeImageDescriptor} from "./native-resident.mjs";
 import {nativeSourceCompilerModule,readSelfhostSource} from "./selfhost/modules.mjs";
-import {manifest as scalarLinkReceipt} from "./generated/native-elf-scalar-link-linux.mjs";
+import {manifest as scalarLinkReceipt} from "../scripts/legacy-archive/generated/native-elf-scalar-link-linux.mjs";
 import {verifyNativeLinuxExecutable} from "./native-machine-linux-verify.mjs";
 
 export class NativeSourceProjectionUnsupported extends Error {}

@@ -11,7 +11,7 @@ import {compileNativeLinuxFrontend} from "../src/native-machine-linux-frontend.m
 import {verifyNativeMachine} from "../src/native-machine-verify.mjs";
 import {bootstrapTargets,emitBootstrapTarget} from "../src/selfhost/bootstrap-targets.mjs";
 import {manifest as sourceReceipt} from "../scripts/legacy-archive/generated/native-utf8-source-linux.mjs";
-import {manifest as linkerReceipt} from "../src/generated/native-elf-scalar-link-linux.mjs";
+import {manifest as linkerReceipt} from "../scripts/legacy-archive/generated/native-elf-scalar-link-linux.mjs";
 import {readSelfhostSource} from "../src/selfhost/modules.mjs";
 import {linkNativeLinuxScalar} from "../src/native-machine-linux-container.mjs";
 import {linuxExecutableDomain} from "../src/native-machine-linux-domain.mjs";

@@ -4,7 +4,7 @@
 // ordinary scalar record body in place.
 import {createLinuxTemplateLinker} from "./native-machine-linux-container.mjs";
 import {x86Immediate as imm} from "./native-machine-x86.mjs";
-import {nativeFunctions as gs} from "./generated/native-x86-vector.mjs";
+import {nativeFunctions as gs} from "../scripts/legacy-archive/generated/native-x86-vector.mjs";
 import {machineParallelMoves} from "./native-machine-storage.mjs";
 import {wordAffineRecurrence,wordAffinePowerConstants,wordClockMoment,wordConstantAffineMatrix,wordAffineMatrixPower,
   wordLiftedRecurrence,wordBinomialMoment,wordPolynomialPowerPlan} from "./native-word-recurrence.mjs";
