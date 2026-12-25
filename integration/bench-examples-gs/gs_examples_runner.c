@@ -312,12 +312,12 @@ static int cmd_verify_all_examples(const char *examples_dir) {
     };
     static const char *const subdir_entries[] = {
         "cap-io-service/cap_io_bpf_standalone.c",
-        "contracts/observe.mjs",
+        "contracts/observe.gs",
         "http-wallet/frontend/api.ts",
         "http-wallet/frontend/view.ts",
         "native-image/avatar.gs",
         "native-json/sum.gs",
-        "python-wallet/ledger.py",
+        "python-wallet/ledger.gs",
         "std-service-pilot/main.gs",
         "universal-std-hello/main.gs",
         "wallet/ledger.ts",

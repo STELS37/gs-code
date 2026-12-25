@@ -239,7 +239,7 @@ static void sha256_final_hex16(sha256_ctx_t *c, char out16[17]) {
 #define MAX_SRC_BYTES   (1024 * 1024)
 #define MAX_ENTRIES     4096
 #define MAX_SIG_BYTES   (64 * 1024)
-#define MAX_FILES       256
+#define MAX_FILES       512
 
 typedef struct {
     char sha16[17];
@@ -633,6 +633,7 @@ static int process_file(const char *path, int json_mode, uint64_t *checked_total
     return 0;
 }
 
+#include "gs_alpha_dedup.h"
 static int main_c(int argc, char **argv) {
     const char *index_path = "evolution/std-semantic-index.tsv";
     const char *files[MAX_FILES];
@@ -640,6 +641,11 @@ static int main_c(int argc, char **argv) {
     int strict = 0;
     int json_mode = 0;
     int emit_index = 0;
+
+    int alpha_dups = 0;
+    int quiet = 0;
+    int has_max_dups = 0;
+    uint64_t max_dups = 0;
 
     for (int i = 1; i < argc; i++) {
         const char *a = argv[i];
@@ -649,6 +655,17 @@ static int main_c(int argc, char **argv) {
             json_mode = 1;
         } else if (c_streq(a, "--emit-index")) {
             emit_index = 1;
+
+        } else if (c_streq(a, "--alpha-dups")) {
+            alpha_dups = 1;
+        } else if (c_streq(a, "--quiet")) {
+            quiet = 1;
+        } else if (c_streq(a, "--max-dups")) {
+            if (i + 1 >= argc || parse_u64_arg(argv[++i], &max_dups) != 0) {
+                write_str(2, "GS_STD_DEDUP_CHECK=FAIL bad_max_dups_arg\n");
+                return 2;
+            }
+            has_max_dups = 1;
         } else if (c_streq(a, "--index")) {
             if (i + 1 >= argc) {
                 write_str(2, "GS_STD_DEDUP_CHECK=FAIL missing_index_arg\n");
@@ -673,6 +690,9 @@ static int main_c(int argc, char **argv) {
         return 2;
     }
 
+    if (alpha_dups) {
+        return run_alpha_dups_mode(files, nfiles, quiet, strict, has_max_dups, max_dups);
+    }
     if (emit_index) {
         write_str(1, "# canonical_sha256_16\tmodule\tfunction\treturn_type\tdup_of\tfile\n");
         for (int i = 0; i < nfiles; i++) {
