@@ -98,6 +98,7 @@ build_one gs_verify_src_adapters_phase4
 build_one gs_verify_src_adapters_phase5
 build_one gs_verify_http_gc_batch2
 build_one gs_verify_http_gc_batch3
+build_one gs_verify_agentic_arena
 
 env -i PATH="" "$DIR/gs_audit_zero_deps.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_zero_deps.elf" --root "$REPO_ROOT"
@@ -150,6 +151,7 @@ env -i PATH="" "$DIR/gs_verify_src_adapters_phase4.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_src_adapters_phase5.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_http_gc_batch2.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_http_gc_batch3.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_agentic_arena.elf" --root "$REPO_ROOT"
 
 # Positive test for gs_pure_compile.elf
 printf 'fn add1(x:int)->int = x+1;\n' > "$WORK/add1.gs"
@@ -1313,6 +1315,31 @@ if env -i PATH="" "$DIR/gs_verify_http_gc_batch3.elf" --root "$WORK/neg_hgcb3" >
 fi
 echo "NEG_HTTP_GC_BATCH3_FAIL_CLOSED=4/4_PASS"
 
-(cd "$DIR" && sha256sum gs_audit_zero_deps.c gs_verify_zero_deps.c gs_verify_release_gate.c gs_verify_selfhost_smoke.c gs_verify_unicode_nfc.c gs_pure_compile.c gs_audit_all_bins.c gs_verify_all_sha256sums.c gs_verify_git_hygiene.c gs_verify_examples_manifests.c gs_verify_pkg_agent_sync.c gs_verify_fixed_point_dirs.c gs_verify_selfhost_src_parity.c gs_verify_apps_manifest.c gs_verify_runtime_integrity.c gs_verify_hooks_and_scripts.c gs_verify_control_plane_bins.c gs_verify_gen_stack.c gs_verify_provenance.c gs_verify_gates_dir.c gs_verify_visual_semantics.c gs_verify_bundles_110.c gs_verify_src_zero_ts_gate.c gs_verify_native_subsystems_gate.c gs_verify_office_managers_gate.c gs_verify_http_suite_gate.c gs_verify_vscode_suite_gate.c gs_verify_master_suites_gate.c gs_verify_subsystems_gate.c gs_verify_src_adapters_gate.c gs_verify_greenchat_suite_gate.c gs_verify_native_extra_gate.c gs_verify_apps_zero_libc.c gs_verify_native_checkers.c gs_verify_core_tests_gate.c gs_verify_myvpn_integration.c gs_verify_vscode_zero_libc.c gs_verify_src_adapters_root.c gs_verify_slteshka.c gs_verify_http_wire.c gs_verify_native_json.c gs_verify_http_wallet.c gs_verify_om_policy.c gs_verify_greenchat_standalone.c gs_verify_greenchat_mjs_gate.c gs_verify_native_json_stream.c gs_verify_src_adapters_phase2.c gs_verify_src_adapters_phase3.c gs_verify_src_adapters_phase4.c gs_verify_src_adapters_phase5.c gs_verify_http_gc_batch2.c gs_verify_http_gc_batch3.c build_and_test.sh MANIFEST.md gs_audit_zero_deps.elf gs_verify_zero_deps.elf gs_verify_release_gate.elf gs_verify_selfhost_smoke.elf gs_verify_unicode_nfc.elf gs_pure_compile.elf gs_audit_all_bins.elf gs_verify_all_sha256sums.elf gs_verify_git_hygiene.elf gs_verify_examples_manifests.elf gs_verify_pkg_agent_sync.elf gs_verify_fixed_point_dirs.elf gs_verify_selfhost_src_parity.elf gs_verify_apps_manifest.elf gs_verify_runtime_integrity.elf gs_verify_hooks_and_scripts.elf gs_verify_control_plane_bins.elf gs_verify_gen_stack.elf gs_verify_provenance.elf gs_verify_gates_dir.elf gs_verify_visual_semantics.elf gs_verify_bundles_110.elf gs_verify_src_zero_ts_gate.elf gs_verify_native_subsystems_gate.elf gs_verify_office_managers_gate.elf gs_verify_http_suite_gate.elf gs_verify_vscode_suite_gate.elf gs_verify_master_suites_gate.elf gs_verify_subsystems_gate.elf gs_verify_src_adapters_gate.elf gs_verify_greenchat_suite_gate.elf gs_verify_native_extra_gate.elf gs_verify_apps_zero_libc.elf gs_verify_native_checkers.elf gs_verify_core_tests_gate.elf gs_verify_myvpn_integration.elf gs_verify_vscode_zero_libc.elf gs_verify_src_adapters_root.elf gs_verify_slteshka.elf gs_verify_http_wire.elf gs_verify_native_json.elf gs_verify_http_wallet.elf gs_verify_om_policy.elf gs_verify_greenchat_standalone.elf gs_verify_greenchat_mjs_gate.elf gs_verify_native_json_stream.elf gs_verify_src_adapters_phase2.elf gs_verify_src_adapters_phase3.elf gs_verify_src_adapters_phase4.elf gs_verify_src_adapters_phase5.elf gs_verify_http_gc_batch2.elf gs_verify_http_gc_batch3.elf > SHA256SUMS && chmod 0644 SHA256SUMS && sha256sum -c SHA256SUMS)
+# Negative fail-closed tests for gs_verify_agentic_arena.elf
+mkdir -p "$WORK/neg_aa/integration/agentic-arena"
+cp -rf "$REPO_ROOT/integration/agentic-arena/"* "$WORK/neg_aa/integration/agentic-arena/"
+chmod 0644 "$WORK/neg_aa/integration/agentic-arena/gs_arena_dedup_gate.elf"
+if env -i PATH="" "$DIR/gs_verify_agentic_arena.elf" --root "$WORK/neg_aa" > "$WORK/neg_aa_noexec.out"; then
+  echo "ERR: gs_verify_agentic_arena expected exit 1 on non-exec elf" >&2; exit 1
+fi
+chmod 0755 "$WORK/neg_aa/integration/agentic-arena/gs_arena_dedup_gate.elf"
+printf '/* tamper */\n' >> "$WORK/neg_aa/integration/agentic-arena/gs_arena_dedup_gate.c"
+if env -i PATH="" "$DIR/gs_verify_agentic_arena.elf" --root "$WORK/neg_aa" > "$WORK/neg_aa_tamper.out"; then
+  echo "ERR: gs_verify_agentic_arena expected exit 1 on tampered .c" >&2; exit 1
+fi
+cp -f /bin/sh "$WORK/neg_aa/integration/agentic-arena/gs_arena_dedup_gate.elf"
+chmod 0755 "$WORK/neg_aa/integration/agentic-arena/gs_arena_dedup_gate.elf"
+SH_SH=$(sha256sum "$WORK/neg_aa/integration/agentic-arena/gs_arena_dedup_gate.elf" | cut -d' ' -f1)
+printf '%s  gs_arena_dedup_gate.elf\n' "$SH_SH" > "$WORK/neg_aa/integration/agentic-arena/SHA256SUMS"
+if env -i PATH="" "$DIR/gs_verify_agentic_arena.elf" --root "$WORK/neg_aa" > "$WORK/neg_aa_dyn.out"; then
+  echo "ERR: gs_verify_agentic_arena expected exit 1 on dynamic ELF" >&2; exit 1
+fi
+printf '%s  ../escape.elf\n' "$SH_SH" > "$WORK/neg_aa/integration/agentic-arena/SHA256SUMS"
+if env -i PATH="" "$DIR/gs_verify_agentic_arena.elf" --root "$WORK/neg_aa" > "$WORK/neg_aa_trav.out"; then
+  echo "ERR: gs_verify_agentic_arena expected exit 1 on path traversal" >&2; exit 1
+fi
+echo "NEG_AGENTIC_ARENA_FAIL_CLOSED=4/4_PASS"
+
+(cd "$DIR" && sha256sum gs_audit_zero_deps.c gs_verify_zero_deps.c gs_verify_release_gate.c gs_verify_selfhost_smoke.c gs_verify_unicode_nfc.c gs_pure_compile.c gs_audit_all_bins.c gs_verify_all_sha256sums.c gs_verify_git_hygiene.c gs_verify_examples_manifests.c gs_verify_pkg_agent_sync.c gs_verify_fixed_point_dirs.c gs_verify_selfhost_src_parity.c gs_verify_apps_manifest.c gs_verify_runtime_integrity.c gs_verify_hooks_and_scripts.c gs_verify_control_plane_bins.c gs_verify_gen_stack.c gs_verify_provenance.c gs_verify_gates_dir.c gs_verify_visual_semantics.c gs_verify_bundles_110.c gs_verify_src_zero_ts_gate.c gs_verify_native_subsystems_gate.c gs_verify_office_managers_gate.c gs_verify_http_suite_gate.c gs_verify_vscode_suite_gate.c gs_verify_master_suites_gate.c gs_verify_subsystems_gate.c gs_verify_src_adapters_gate.c gs_verify_greenchat_suite_gate.c gs_verify_native_extra_gate.c gs_verify_apps_zero_libc.c gs_verify_native_checkers.c gs_verify_core_tests_gate.c gs_verify_myvpn_integration.c gs_verify_vscode_zero_libc.c gs_verify_src_adapters_root.c gs_verify_slteshka.c gs_verify_http_wire.c gs_verify_native_json.c gs_verify_http_wallet.c gs_verify_om_policy.c gs_verify_greenchat_standalone.c gs_verify_greenchat_mjs_gate.c gs_verify_native_json_stream.c gs_verify_src_adapters_phase2.c gs_verify_src_adapters_phase3.c gs_verify_src_adapters_phase4.c gs_verify_src_adapters_phase5.c gs_verify_http_gc_batch2.c gs_verify_http_gc_batch3.c gs_verify_agentic_arena.c build_and_test.sh MANIFEST.md gs_audit_zero_deps.elf gs_verify_zero_deps.elf gs_verify_release_gate.elf gs_verify_selfhost_smoke.elf gs_verify_unicode_nfc.elf gs_pure_compile.elf gs_audit_all_bins.elf gs_verify_all_sha256sums.elf gs_verify_git_hygiene.elf gs_verify_examples_manifests.elf gs_verify_pkg_agent_sync.elf gs_verify_fixed_point_dirs.elf gs_verify_selfhost_src_parity.elf gs_verify_apps_manifest.elf gs_verify_runtime_integrity.elf gs_verify_hooks_and_scripts.elf gs_verify_control_plane_bins.elf gs_verify_gen_stack.elf gs_verify_provenance.elf gs_verify_gates_dir.elf gs_verify_visual_semantics.elf gs_verify_bundles_110.elf gs_verify_src_zero_ts_gate.elf gs_verify_native_subsystems_gate.elf gs_verify_office_managers_gate.elf gs_verify_http_suite_gate.elf gs_verify_vscode_suite_gate.elf gs_verify_master_suites_gate.elf gs_verify_subsystems_gate.elf gs_verify_src_adapters_gate.elf gs_verify_greenchat_suite_gate.elf gs_verify_native_extra_gate.elf gs_verify_apps_zero_libc.elf gs_verify_native_checkers.elf gs_verify_core_tests_gate.elf gs_verify_myvpn_integration.elf gs_verify_vscode_zero_libc.elf gs_verify_src_adapters_root.elf gs_verify_slteshka.elf gs_verify_http_wire.elf gs_verify_native_json.elf gs_verify_http_wallet.elf gs_verify_om_policy.elf gs_verify_greenchat_standalone.elf gs_verify_greenchat_mjs_gate.elf gs_verify_native_json_stream.elf gs_verify_src_adapters_phase2.elf gs_verify_src_adapters_phase3.elf gs_verify_src_adapters_phase4.elf gs_verify_src_adapters_phase5.elf gs_verify_http_gc_batch2.elf gs_verify_http_gc_batch3.elf gs_verify_agentic_arena.elf > SHA256SUMS && chmod 0644 SHA256SUMS && sha256sum -c SHA256SUMS)
 env -i PATH="" "$DIR/gs_verify_all_sha256sums.elf" --dir "$DIR"
 echo "GS_ZERO_LIBC_GENERATORS_BUILD_AND_TEST=PASS"
