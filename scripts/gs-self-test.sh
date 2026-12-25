@@ -828,5 +828,17 @@ assert_bin "cuelw43_1966" "$CUEL_W43_ELF" 1966 5 6 2 0 8 1 0 0 0 0 0 0 61 550 0 
 assert_bin "cuelw43_1967" "$CUEL_W43_ELF" 1967 5 6 2 0 8 0 0 1 0 0 0 0 61 550 0 0
 assert_bin "cuelw43_1968" "$CUEL_W43_ELF" 1968 5 6 2 0 8 0 0 0 0 0 0 0 60 550 0 0
 
+# 61. gs_coreutils_elim_w44.elf (16q: 9 tests, 0 + 1981..1988; 62-ELF / 568-test, section 61)
+CUEL_W44_ELF="$BIN_DIR/gs_coreutils_elim_w44.elf"
+assert_bin "cuelw44_pass" "$CUEL_W44_ELF" 0    5 6 2 0 8 0 0 0 0 0 0 0 62 559 0 0
+assert_bin "cuelw44_1981" "$CUEL_W44_ELF" 1981 6 6 2 0 8 0 0 0 0 0 0 0 62 559 0 0
+assert_bin "cuelw44_1982" "$CUEL_W44_ELF" 1982 5 7 2 0 8 0 0 0 0 0 0 0 62 559 0 0
+assert_bin "cuelw44_1983" "$CUEL_W44_ELF" 1983 5 6 3 0 8 0 0 0 0 0 0 0 62 559 0 0
+assert_bin "cuelw44_1984" "$CUEL_W44_ELF" 1984 5 6 2 1 8 0 0 0 0 0 0 0 62 559 0 0
+assert_bin "cuelw44_1985" "$CUEL_W44_ELF" 1985 5 6 2 0 7 0 0 0 0 0 0 0 62 559 0 0
+assert_bin "cuelw44_1986" "$CUEL_W44_ELF" 1986 5 6 2 0 8 1 0 0 0 0 0 0 62 559 0 0
+assert_bin "cuelw44_1987" "$CUEL_W44_ELF" 1987 5 6 2 0 8 0 0 1 0 0 0 0 62 559 0 0
+assert_bin "cuelw44_1988" "$CUEL_W44_ELF" 1988 5 6 2 0 8 0 0 0 0 0 0 0 61 559 0 0
+
 printf 'GS_NATIVE_SELF_TEST=%s/%s_PASS (fail=%s)\n' "$PASS" "$((PASS + FAIL))" "$FAIL"
 [ "$FAIL" = "0" ] || exit 1
