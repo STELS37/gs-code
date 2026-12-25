@@ -2974,6 +2974,261 @@ static uint64_t gs_fnv1a_64(const uint8_t *data, size_t len) {
   return h;
 }
 
+/* 56. std/blake2b (RFC 7693 BLAKE2b-512) */
+static uint64_t gs_rotr64(uint64_t x, int n) {
+  return (x >> n) | (x << (64 - n));
+}
+
+static void gs_store_le64(uint8_t *p, uint64_t v) {
+  for (int i = 0; i < 8; i++) p[i] = (uint8_t)((v >> (i * 8)) & 0xffu);
+}
+
+static void gs_b2b_g(uint64_t v[16], int a, int b, int c, int d, uint64_t x, uint64_t y) {
+  v[a] = v[a] + v[b] + x; v[d] = gs_rotr64(v[d] ^ v[a], 32);
+  v[c] = v[c] + v[d];     v[b] = gs_rotr64(v[b] ^ v[c], 24);
+  v[a] = v[a] + v[b] + y; v[d] = gs_rotr64(v[d] ^ v[a], 16);
+  v[c] = v[c] + v[d];     v[b] = gs_rotr64(v[b] ^ v[c], 63);
+}
+
+static int gs_blake2b512(const uint8_t *in, size_t inlen, uint8_t out[64]) {
+  static const uint64_t iv[8] = {
+    0x6a09e667f3bcc908ULL, 0xbb67ae8584caa73bULL,
+    0x3c6ef372fe94f82bULL, 0xa54ff53a5f1d36f1ULL,
+    0x510e527fade682d1ULL, 0x9b05688c2b3e6c1fULL,
+    0x1f83d9abfb41bd6bULL, 0x5be0cd19137e2179ULL
+  };
+  static const uint8_t sigma[12][16] = {
+    { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9,10,11,12,13,14,15},
+    {14,10, 4, 8, 9,15,13, 6, 1,12, 0, 2,11, 7, 5, 3},
+    {11, 8,12, 0, 5, 2,15,13,10,14, 3, 6, 7, 1, 9, 4},
+    { 7, 9, 3, 1,13,12,11,14, 2, 6, 5,10, 4, 0,15, 8},
+    { 9, 0, 5, 7, 2, 4,10,15,14, 1,11,12, 6, 8, 3,13},
+    { 2,12, 6,10, 0,11, 8, 3, 4,13, 7, 5,15,14, 1, 9},
+    {12, 5, 1,15,14,13, 4,10, 0, 7, 6, 3, 9, 2, 8,11},
+    {13,11, 7,14,12, 1, 3, 9, 5, 0,15, 4, 8, 6, 2,10},
+    { 6,15,14, 9,11, 3, 0, 8,12, 2,13, 7, 1, 4,10, 5},
+    {10, 2, 8, 4, 7, 6, 1, 5,15,11, 9,14, 3,12,13, 0},
+    { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9,10,11,12,13,14,15},
+    {14,10, 4, 8, 9,15,13, 6, 1,12, 0, 2,11, 7, 5, 3}
+  };
+  if (!out || (inlen > 0 && !in)) return -1;
+  uint64_t h[8];
+  for (int i = 0; i < 8; i++) h[i] = iv[i];
+  h[0] ^= 0x01010040ULL;
+  uint8_t buf[128];
+  size_t off = 0;
+  uint64_t t = 0;
+  do {
+    size_t rem = inlen - off;
+    int last = (rem <= 128);
+    size_t chunk = last ? rem : 128;
+    for (int i = 0; i < 128; i++) buf[i] = 0;
+    for (size_t i = 0; i < chunk; i++) buf[i] = in[off + i];
+    off += chunk;
+    t += (uint64_t)chunk;
+    uint64_t m[16], v[16];
+    for (int i = 0; i < 16; i++) m[i] = gs_le64(buf + i * 8);
+    for (int i = 0; i < 8; i++) { v[i] = h[i]; v[i + 8] = iv[i]; }
+    v[12] ^= t;
+    if (last) v[14] ^= 0xffffffffffffffffULL;
+    for (int r = 0; r < 12; r++) {
+      const uint8_t *s = sigma[r];
+      gs_b2b_g(v, 0, 4,  8, 12, m[s[ 0]], m[s[ 1]]);
+      gs_b2b_g(v, 1, 5,  9, 13, m[s[ 2]], m[s[ 3]]);
+      gs_b2b_g(v, 2, 6, 10, 14, m[s[ 4]], m[s[ 5]]);
+      gs_b2b_g(v, 3, 7, 11, 15, m[s[ 6]], m[s[ 7]]);
+      gs_b2b_g(v, 0, 5, 10, 15, m[s[ 8]], m[s[ 9]]);
+      gs_b2b_g(v, 1, 6, 11, 12, m[s[10]], m[s[11]]);
+      gs_b2b_g(v, 2, 7,  8, 13, m[s[12]], m[s[13]]);
+      gs_b2b_g(v, 3, 4,  9, 14, m[s[14]], m[s[15]]);
+    }
+    for (int i = 0; i < 8; i++) h[i] ^= v[i] ^ v[i + 8];
+    if (last) break;
+  } while (1);
+  for (int i = 0; i < 8; i++) gs_store_le64(out + i * 8, h[i]);
+  return 0;
+}
+
+/* 57. std/xxhash64 (XXH64) */
+static uint64_t gs_xxh64(const uint8_t *in, size_t len, uint64_t seed) {
+  const uint64_t P1 = 0x9E3779B185EBCA87ULL;
+  const uint64_t P2 = 0xC2B2AE3D27D4EB4FULL;
+  const uint64_t P3 = 0x165667B19E3779F9ULL;
+  const uint64_t P4 = 0x85EBCA77C2B2AE63ULL;
+  const uint64_t P5 = 0x27D4EB2F165667C5ULL;
+  uint64_t h;
+  size_t i = 0;
+  if (len >= 32) {
+    uint64_t v1 = seed + P1 + P2;
+    uint64_t v2 = seed + P2;
+    uint64_t v3 = seed;
+    uint64_t v4 = seed - P1;
+    for (; i + 32 <= len; i += 32) {
+      v1 = gs_rotl64(v1 + gs_le64(in + i)      * P2, 31) * P1;
+      v2 = gs_rotl64(v2 + gs_le64(in + i + 8)  * P2, 31) * P1;
+      v3 = gs_rotl64(v3 + gs_le64(in + i + 16) * P2, 31) * P1;
+      v4 = gs_rotl64(v4 + gs_le64(in + i + 24) * P2, 31) * P1;
+    }
+    h = gs_rotl64(v1, 1) + gs_rotl64(v2, 7) + gs_rotl64(v3, 12) + gs_rotl64(v4, 18);
+    h = (h ^ (gs_rotl64(v1 * P2, 31) * P1)) * P1 + P4;
+    h = (h ^ (gs_rotl64(v2 * P2, 31) * P1)) * P1 + P4;
+    h = (h ^ (gs_rotl64(v3 * P2, 31) * P1)) * P1 + P4;
+    h = (h ^ (gs_rotl64(v4 * P2, 31) * P1)) * P1 + P4;
+  } else {
+    h = seed + P5;
+  }
+  h += (uint64_t)len;
+  for (; i + 8 <= len; i += 8) {
+    uint64_t k = gs_rotl64(gs_le64(in + i) * P2, 31) * P1;
+    h = gs_rotl64(h ^ k, 27) * P1 + P4;
+  }
+  if (i + 4 <= len) {
+    h = gs_rotl64(h ^ ((uint64_t)gs_le32(in + i) * P1), 23) * P2 + P3;
+    i += 4;
+  }
+  for (; i < len; i++) {
+    h = gs_rotl64(h ^ ((uint64_t)in[i] * P5), 11) * P1;
+  }
+  h ^= h >> 33; h *= P2;
+  h ^= h >> 29; h *= P3;
+  h ^= h >> 32;
+  return h;
+}
+
+/* 58. std/murmur3 (MurmurHash3 x86-32) */
+static uint32_t gs_rotl32(uint32_t x, int r) {
+  return (x << r) | (x >> (32 - r));
+}
+
+static uint32_t gs_murmur3_32(const uint8_t *key, size_t len, uint32_t seed) {
+  const uint32_t c1 = 0xcc9e2d51u;
+  const uint32_t c2 = 0x1b873593u;
+  uint32_t h = seed;
+  size_t nblocks = len / 4;
+  for (size_t i = 0; i < nblocks; i++) {
+    uint32_t k = gs_le32(key + i * 4);
+    k *= c1; k = gs_rotl32(k, 15); k *= c2;
+    h ^= k; h = gs_rotl32(h, 13); h = h * 5u + 0xe6546b64u;
+  }
+  const uint8_t *tail = key + nblocks * 4;
+  uint32_t k1 = 0;
+  switch (len & 3) {
+    case 3: k1 ^= ((uint32_t)tail[2]) << 16; /* fallthrough */
+    case 2: k1 ^= ((uint32_t)tail[1]) << 8;  /* fallthrough */
+    case 1: k1 ^= ((uint32_t)tail[0]);
+            k1 *= c1; k1 = gs_rotl32(k1, 15); k1 *= c2; h ^= k1;
+  }
+  h ^= (uint32_t)len;
+  h ^= h >> 16; h *= 0x85ebca6bu;
+  h ^= h >> 13; h *= 0xc2b2ae35u;
+  h ^= h >> 16;
+  return h;
+}
+
+/* 59. std/base85 (Ascii85 decode validator) */
+static int gs_b85_decode(const char *s, size_t n, uint8_t *out, size_t cap, size_t *out_len) {
+  if (!out || !out_len || (n > 0 && !s)) return -1;
+  size_t pos = 0, i = 0;
+  while (i < n) {
+    if (s[i] == 'z') {
+      if (pos + 4 > cap) return -4;
+      out[pos++] = 0; out[pos++] = 0; out[pos++] = 0; out[pos++] = 0;
+      i++;
+      continue;
+    }
+    uint64_t val = 0;
+    size_t grp = 0;
+    while (grp < 5 && i < n) {
+      unsigned char c = (unsigned char)s[i++];
+      if (c < 33 || c > 117) return -1;
+      val = val * 85u + (uint64_t)(c - 33);
+      grp++;
+    }
+    if (grp == 1) return -3;
+    for (size_t j = grp; j < 5; j++) val = val * 85u + 84u;
+    if (val > 0xFFFFFFFFULL) return -2;
+    size_t emit = grp - 1;
+    if (pos + emit > cap) return -4;
+    for (size_t j = 0; j < emit; j++) {
+      out[pos++] = (uint8_t)((val >> (24 - j * 8)) & 0xffu);
+    }
+  }
+  *out_len = pos;
+  return 0;
+}
+
+/* 60. std/crc16_ccitt (CRC-16/CCITT-FALSE, poly=0x1021, init=0xFFFF) */
+static uint16_t gs_crc16_ccitt(const uint8_t *data, size_t len) {
+  uint16_t crc = 0xFFFFu;
+  for (size_t i = 0; i < len; i++) {
+    crc ^= (uint16_t)((uint16_t)data[i] << 8);
+    for (int b = 0; b < 8; b++) {
+      if (crc & 0x8000u) crc = (uint16_t)((crc << 1) ^ 0x1021u);
+      else crc = (uint16_t)(crc << 1);
+    }
+  }
+  return crc;
+}
+
+/* 61. std/luhn (ISO/IEC 7812 mod-10 check digit) */
+static int gs_luhn_validate(const char *s, size_t n) {
+  if (!s || n < 2 || n > 64) return -1;
+  int sum = 0;
+  int alt = 0;
+  for (size_t i = n; i > 0; i--) {
+    char c = s[i - 1];
+    if (c < '0' || c > '9') return -2;
+    int d = c - '0';
+    if (alt) {
+      d *= 2;
+      if (d > 9) d -= 9;
+    }
+    sum += d;
+    alt = !alt;
+  }
+  return (sum % 10 == 0) ? 0 : -3;
+}
+
+/* 62. std/base58 (Bitcoin Base58 validator) */
+static int gs_b58_validate(const char *s, size_t n) {
+  if (n > 1024 || (n > 0 && !s)) return -2;
+  for (size_t i = 0; i < n; i++) {
+    char c = s[i];
+    if (c == '0' || c == 'O' || c == 'I' || c == 'l') return -1;
+    int ok = ((c >= '1' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z'));
+    if (!ok) return -1;
+  }
+  return 0;
+}
+
+/* 63. std/tlv_ber (ITU-T X.690 BER/TLV length & tag validator) */
+static int gs_ber_parse_tl(const uint8_t *buf, size_t n, uint8_t *tag_out,
+                           size_t *len_out, size_t *val_off_out) {
+  if (!buf || n < 2) return -1;
+  uint8_t tag = buf[0];
+  if ((tag & 0x1Fu) == 0x1Fu) return -4; /* reject high-tag-number form in compact header */
+  uint8_t l0 = buf[1];
+  if (l0 == 0x80u) return -2; /* reject indefinite length */
+  if ((l0 & 0x80u) == 0) {
+    if (2 + (size_t)l0 > n) return -1;
+    if (tag_out) *tag_out = tag;
+    if (len_out) *len_out = l0;
+    if (val_off_out) *val_off_out = 2;
+    return 0;
+  }
+  size_t nb = l0 & 0x7Fu;
+  if (nb == 0 || nb > 4 || 2 + nb > n) return -1;
+  if (buf[2] == 0x00u) return -3; /* reject non-canonical overlong length */
+  size_t vlen = 0;
+  for (size_t i = 0; i < nb; i++) vlen = (vlen << 8) | buf[2 + i];
+  if (vlen < 128) return -3; /* reject long form for < 128 */
+  if (2 + nb + vlen > n) return -1;
+  if (tag_out) *tag_out = tag;
+  if (len_out) *len_out = vlen;
+  if (val_off_out) *val_off_out = 2 + nb;
+  return 0;
+}
+
 static void run_selftest(void) {
   /* 1. std/fmt checks */
   check(std_fmt_hex_nibble(0) == '0', "fmt_hex_nibble_0");
@@ -3829,6 +4084,121 @@ static void run_selftest(void) {
     check(gs_fnv1a_64((const uint8_t *)"", 0) == 0xcbf29ce484222325ULL, "fnv1a_64_empty_kat");
     check(gs_fnv1a_64((const uint8_t *)"a", 1) == 0xaf63dc4c8601ec8cULL, "fnv1a_64_a_kat");
     check(gs_fnv1a_64((const uint8_t *)"foobar", 6) == 0x85944171f73967e8ULL, "fnv1a_64_foobar_kat");
+  }
+
+  /* 56. std/blake2b (RFC 7693 BLAKE2b-512 KAT & bounds) */
+  {
+    static const uint8_t exp_abc[64] = {
+      0xba,0x80,0xa5,0x3f,0x98,0x1c,0x4d,0x0d,0x6a,0x27,0x97,0xb6,0x9f,0x12,0xf6,0xe9,
+      0x4c,0x21,0x2f,0x14,0x68,0x5a,0xc4,0xb7,0x4b,0x12,0xbb,0x6f,0xdb,0xff,0xa2,0xd1,
+      0x7d,0x87,0xc5,0x39,0x2a,0xab,0x79,0x2d,0xc2,0x52,0xd5,0xde,0x45,0x33,0xcc,0x95,
+      0x18,0xd3,0x8a,0xa8,0xdb,0xf1,0x92,0x5a,0xb9,0x23,0x86,0xed,0xd4,0x00,0x99,0x23
+    };
+    uint8_t dig[64], dig2[64];
+    check(gs_blake2b512((const uint8_t *)"abc", 3, dig) == 0, "blake2b_abc_ok");
+    int eq = 1;
+    for (int i = 0; i < 64; i++) if (dig[i] != exp_abc[i]) eq = 0;
+    check(eq == 1, "blake2b_abc_kat");
+    check(gs_blake2b512((const uint8_t *)"", 0, dig2) == 0, "blake2b_empty_ok");
+    int diff = 0;
+    for (int i = 0; i < 64; i++) if (dig[i] != dig2[i]) diff = 1;
+    check(diff == 1, "blake2b_empty_distinct");
+    check(gs_blake2b512(NULL, 4, dig) != 0, "blake2b_reject_null_in");
+    check(gs_blake2b512((const uint8_t *)"abc", 3, NULL) != 0, "blake2b_reject_null_out");
+    uint8_t mb[130];
+    for (int i = 0; i < 130; i++) mb[i] = (uint8_t)(i & 0xff);
+    check(gs_blake2b512(mb, 130, dig) == 0 && gs_blake2b512(mb, 130, dig2) == 0, "blake2b_multiblock_ok");
+    int mb_eq = 1;
+    for (int i = 0; i < 64; i++) if (dig[i] != dig2[i]) mb_eq = 0;
+    check(mb_eq == 1, "blake2b_multiblock_det");
+  }
+
+  /* 57. std/xxhash64 (XXH64 KATs & multi-stripe) */
+  {
+    check(gs_xxh64((const uint8_t *)"", 0, 0) == 0xEF46DB3751D8E999ULL, "xxh64_empty_seed0_kat");
+    check(gs_xxh64((const uint8_t *)"a", 1, 0) == 0xD24EC4F1A98C6E5BULL, "xxh64_a_seed0_kat");
+    uint8_t stripe[40];
+    for (int i = 0; i < 40; i++) stripe[i] = (uint8_t)i;
+    uint64_t h1 = gs_xxh64(stripe, 40, 0);
+    uint64_t h2 = gs_xxh64(stripe, 40, 0);
+    uint64_t h3 = gs_xxh64(stripe, 40, 1);
+    check(h1 == h2, "xxh64_stripe_det");
+    check(h1 != h3, "xxh64_seed_differs");
+    stripe[0] ^= 1;
+    check(gs_xxh64(stripe, 40, 0) != h1, "xxh64_bitflip_differs");
+  }
+
+  /* 58. std/murmur3 (MurmurHash3 x86-32 KATs) */
+  {
+    check(gs_murmur3_32((const uint8_t *)"a", 1, 0x9747b28cu) == 0x7FA09EA6u, "murmur3_a_kat");
+    check(gs_murmur3_32((const uint8_t *)"ab", 2, 0x9747b28cu) == 0x74875592u, "murmur3_ab_kat");
+    check(gs_murmur3_32((const uint8_t *)"abc", 3, 0x9747b28cu) == 0xC84A62DDu, "murmur3_abc_kat");
+    check(gs_murmur3_32((const uint8_t *)"abcd", 4, 0) == gs_murmur3_32((const uint8_t *)"abcd", 4, 0), "murmur3_4b_det");
+    check(gs_murmur3_32((const uint8_t *)"abcd", 4, 0) != gs_murmur3_32((const uint8_t *)"abcd", 4, 1), "murmur3_seed_differs");
+    check(gs_murmur3_32((const uint8_t *)"abce", 4, 0) != gs_murmur3_32((const uint8_t *)"abcd", 4, 0), "murmur3_bitflip_differs");
+  }
+
+  /* 59. std/base85 (Ascii85 decoding & adversarial checks) */
+  {
+    uint8_t out[32];
+    size_t on = 0;
+    check(gs_b85_decode("z", 1, out, sizeof(out), &on) == 0 && on == 4 &&
+          out[0] == 0 && out[1] == 0 && out[2] == 0 && out[3] == 0, "b85_z_zero_tuple_ok");
+    /* "Man " -> "9jqo^" */
+    check(gs_b85_decode("9jqo^", 5, out, sizeof(out), &on) == 0 && on == 4 &&
+          out[0] == 'M' && out[1] == 'a' && out[2] == 'n' && out[3] == ' ', "b85_man_kat");
+    check(gs_b85_decode("", 0, out, sizeof(out), &on) == 0 && on == 0, "b85_empty_ok");
+    check(gs_b85_decode("a", 1, out, sizeof(out), &on) == -3, "b85_reject_single_tail");
+    check(gs_b85_decode("v!!!!", 5, out, sizeof(out), &on) == -1, "b85_reject_char_gt_u");
+    check(gs_b85_decode("uuuuu", 5, out, sizeof(out), &on) == -2, "b85_reject_u32_overflow");
+    check(gs_b85_decode("9jqo^", 5, out, 2, &on) == -4, "b85_reject_small_cap");
+  }
+
+  /* 60. std/crc16_ccitt (CRC-16/CCITT-FALSE KAT) */
+  {
+    check(gs_crc16_ccitt((const uint8_t *)"123456789", 9) == 0x29B1u, "crc16_ccitt_123456789_kat");
+    check(gs_crc16_ccitt((const uint8_t *)"", 0) == 0xFFFFu, "crc16_ccitt_empty_kat");
+    check(gs_crc16_ccitt((const uint8_t *)"123456788", 9) != 0x29B1u, "crc16_ccitt_bitflip");
+  }
+
+  /* 61. std/luhn (ISO/IEC 7812 Luhn mod-10) */
+  {
+    check(gs_luhn_validate("79927398713", 11) == 0, "luhn_valid_kat");
+    check(gs_luhn_validate("79927398710", 11) == -3, "luhn_reject_bad_check");
+    check(gs_luhn_validate("4242424242424242", 16) == 0, "luhn_valid_16digit");
+    check(gs_luhn_validate("7", 1) == -1, "luhn_reject_short");
+    check(gs_luhn_validate("7992A398713", 11) == -2, "luhn_reject_non_digit");
+    check(gs_luhn_validate("00", 2) == 0, "luhn_valid_zeros");
+  }
+
+  /* 62. std/base58 (Bitcoin Base58 alphabet validator) */
+  {
+    check(gs_b58_validate("1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa", 34) == 0, "b58_valid_genesis");
+    check(gs_b58_validate("", 0) == 0, "b58_empty_ok");
+    check(gs_b58_validate("0abc", 4) == -1, "b58_reject_zero");
+    check(gs_b58_validate("Oabc", 4) == -1, "b58_reject_upper_o");
+    check(gs_b58_validate("Iabc", 4) == -1, "b58_reject_upper_i");
+    check(gs_b58_validate("labc", 4) == -1, "b58_reject_lower_l");
+    check(gs_b58_validate("abc-def", 7) == -1, "b58_reject_hyphen");
+  }
+
+  /* 63. std/tlv_ber (ITU-T X.690 BER/TLV length & tag validator) */
+  {
+    uint8_t tag = 0;
+    size_t vlen = 0, voff = 0;
+    const uint8_t ok_short[] = { 0x04, 0x03, 'a', 'b', 'c' };
+    check(gs_ber_parse_tl(ok_short, sizeof(ok_short), &tag, &vlen, &voff) == 0 &&
+          tag == 0x04 && vlen == 3 && voff == 2, "ber_short_ok");
+    const uint8_t indef[] = { 0x30, 0x80, 0x00, 0x00 };
+    check(gs_ber_parse_tl(indef, sizeof(indef), &tag, &vlen, &voff) == -2, "ber_reject_indefinite");
+    const uint8_t overlong_small[] = { 0x04, 0x81, 0x05, 1, 2, 3, 4, 5 };
+    check(gs_ber_parse_tl(overlong_small, sizeof(overlong_small), &tag, &vlen, &voff) == -3, "ber_reject_overlong_small");
+    const uint8_t overlong_zero[] = { 0x04, 0x82, 0x00, 0x80 };
+    check(gs_ber_parse_tl(overlong_zero, sizeof(overlong_zero), &tag, &vlen, &voff) == -3, "ber_reject_leading_zero");
+    const uint8_t high_tag[] = { 0x1F, 0x01, 0x00 };
+    check(gs_ber_parse_tl(high_tag, sizeof(high_tag), &tag, &vlen, &voff) == -4, "ber_reject_high_tag");
+    const uint8_t trunc[] = { 0x04, 0x05, 'a', 'b' };
+    check(gs_ber_parse_tl(trunc, sizeof(trunc), &tag, &vlen, &voff) == -1, "ber_reject_truncated");
   }
 
   /* Verify O_NOFOLLOW constant */
