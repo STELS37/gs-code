@@ -9,18 +9,21 @@ typedef signed long i64;
 typedef unsigned long u64;
 typedef unsigned char u8;
 
-#define SYS_read     0
-#define SYS_write    1
-#define SYS_close    3
-#define SYS_mmap     9
-#define SYS_pipe     22
-#define SYS_dup2     33
-#define SYS_fork     57
-#define SYS_execve   59
-#define SYS_exit     60
-#define SYS_wait4    61
-#define SYS_chmod    90
-#define SYS_openat   257
+#define SYS_read         0
+#define SYS_write        1
+#define SYS_close        3
+#define SYS_lseek        8
+#define SYS_mmap         9
+#define SYS_munmap       11
+#define SYS_dup2         33
+#define SYS_fork         57
+#define SYS_execve       59
+#define SYS_exit         60
+#define SYS_wait4        61
+#define SYS_ftruncate    77
+#define SYS_chmod        90
+#define SYS_openat       257
+#define SYS_memfd_create 319
 
 #define AT_FDCWD     (-100)
 #define O_RDONLY     0
@@ -31,14 +34,11 @@ typedef unsigned char u8;
 
 #define PROT_READ    1
 #define PROT_WRITE   2
+#define MAP_SHARED   1
 #define MAP_PRIVATE  2
 #define MAP_ANON     0x20
-
-#define S1_OUT_CAP   0x400000UL
-#define S2_OUT_CAP   0x400000UL
-#define S3_OUT_CAP   0x400000UL
-#define S4_OUT_CAP   0x800000UL
-#define S5_OUT_CAP   0x800000UL
+#define SEEK_END     2
+#define MFD_CLOEXEC  1U
 
 static i64 sc1(i64 n, i64 a) {
     i64 r;
@@ -126,7 +126,27 @@ static void join_path(char *dst, u64 cap, const char *dir, const char *name) {
 }
 
 static void m_copy(u8 *dst, const u8 *src, u64 n) {
-    for (u64 i = 0; i < n; i++) dst[i] = src[i];
+    u64 i = 0;
+    while (i + 8UL <= n) {
+        *(u64 *)(dst + i) = *(const u64 *)(src + i);
+        i += 8UL;
+    }
+    while (i < n) {
+        dst[i] = src[i];
+        i++;
+    }
+}
+
+static u8 *x_memfd_buf(u64 sz, i32 *out_fd) {
+    i64 fd = sc2(SYS_memfd_create, (i64)"gs_io", (i64)MFD_CLOEXEC);
+    if (fd < 0) die("ERR memfd", 1);
+    if (sc2(SYS_ftruncate, fd, (i64)sz) != 0) die("ERR ftruncate", 1);
+    u64 map_sz = (sz + 4095UL) & ~4095UL;
+    if (map_sz == 0) map_sz = 4096UL;
+    i64 p = sc6(SYS_mmap, 0, (i64)map_sz, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+    if (p < 0 && p >= -4095L) die("ERR mmap", 1);
+    *out_fd = (i32)fd;
+    return (u8 *)p;
 }
 
 static void w_u64(u8 *p, u64 v) {
@@ -188,59 +208,53 @@ static i64 read_all_file(const char *path, u8 **out_buf) {
     return (i64)off;
 }
 
-static i64 run_stage(const char *bin, const u8 *in_buf, u64 in_len, u8 *out_buf, u64 out_cap) {
-    i32 pin[2];
-    i32 pout[2];
-    if (sc1(SYS_pipe, (i64)pin) != 0) return -1;
-    if (sc1(SYS_pipe, (i64)pout) != 0) {
-        sc1(SYS_close, pin[0]);
-        sc1(SYS_close, pin[1]);
+static i64 run_stage_memfd(const char *bin, i32 in_fd, u8 *in_buf, u64 in_len, u8 **out_buf) {
+    i64 out_fd = sc2(SYS_memfd_create, (i64)"gs_out", (i64)MFD_CLOEXEC);
+    if (out_fd < 0) {
+        sc1(SYS_close, in_fd);
         return -1;
     }
     i64 pid = sc1(SYS_fork, 0);
     if (pid < 0) {
-        sc1(SYS_close, pin[0]);
-        sc1(SYS_close, pin[1]);
-        sc1(SYS_close, pout[0]);
-        sc1(SYS_close, pout[1]);
+        sc1(SYS_close, in_fd);
+        sc1(SYS_close, out_fd);
         return -1;
     }
     if (pid == 0) {
-        sc1(SYS_close, pin[1]);
-        sc1(SYS_close, pout[0]);
-        sc2(SYS_dup2, pin[0], 0);
-        sc2(SYS_dup2, pout[1], 1);
-        sc1(SYS_close, pin[0]);
-        sc1(SYS_close, pout[1]);
+        sc2(SYS_dup2, in_fd, 0);
+        sc2(SYS_dup2, out_fd, 1);
+        if (in_fd > 1) sc1(SYS_close, in_fd);
+        if (out_fd > 1) sc1(SYS_close, out_fd);
         const char *argv[2] = { bin, 0 };
         const char *envp[1] = { 0 };
         sc3(SYS_execve, (i64)bin, (i64)argv, (i64)envp);
         sc1(SYS_exit, 127);
         for (;;) {}
     }
-    sc1(SYS_close, pin[0]);
-    sc1(SYS_close, pout[1]);
-
-    u64 woff = 0;
-    while (woff < in_len) {
-        i64 w = sc3(SYS_write, pin[1], (i64)(in_buf + woff), (i64)(in_len - woff));
-        if (w <= 0) break;
-        woff += (u64)w;
-    }
-    sc1(SYS_close, pin[1]);
-
-    u64 roff = 0;
-    while (roff < out_cap) {
-        i64 r = sc3(SYS_read, pout[0], (i64)(out_buf + roff), (i64)(out_cap - roff));
-        if (r <= 0) break;
-        roff += (u64)r;
-    }
-    sc1(SYS_close, pout[0]);
+    sc1(SYS_close, in_fd);
+    u64 map_sz = (in_len + 4095UL) & ~4095UL;
+    if (map_sz == 0) map_sz = 4096UL;
+    sc2(SYS_munmap, (i64)in_buf, (i64)map_sz);
 
     i32 status = 0;
-    if (sc4(SYS_wait4, pid, (i64)&status, 0, 0) < 0) return -1;
-    if ((status & 0xff) != 0 || ((status >> 8) & 0xff) != 0) return -1;
-    return (i64)roff;
+    if (sc4(SYS_wait4, pid, (i64)&status, 0, 0) < 0) {
+        sc1(SYS_close, out_fd);
+        return -1;
+    }
+    if ((status & 0xff) != 0 || ((status >> 8) & 0xff) != 0) {
+        sc1(SYS_close, out_fd);
+        return -1;
+    }
+    i64 out_len = sc3(SYS_lseek, out_fd, 0, SEEK_END);
+    if (out_len <= 0) {
+        sc1(SYS_close, out_fd);
+        return -1;
+    }
+    i64 p = sc6(SYS_mmap, 0, out_len, PROT_READ, MAP_SHARED, out_fd, 0);
+    sc1(SYS_close, out_fd);
+    if (p < 0 && p >= -4095L) return -1;
+    *out_buf = (u8 *)p;
+    return out_len;
 }
 
 i32 gs_main(i32 argc, char **argv, char **envp) {
@@ -326,29 +340,31 @@ i32 gs_main(i32 argc, char **argv, char **envp) {
     if (atlas_len < 0) die("ERR read atlas", 1);
 
     /* Stage 1 */
+    i32 s1_fd = -1;
     u64 s1_in_len = 32UL + (u64)src_len * 4UL;
-    u8 *s1_in = (u8 *)x_mmap(s1_in_len);
-    u8 *s1_out = (u8 *)x_mmap(S1_OUT_CAP);
+    u8 *s1_in = x_memfd_buf(s1_in_len, &s1_fd);
+    u8 *s1_out = 0;
     w_u64(s1_in + 0, 0x100000UL);
     w_u64(s1_in + 8, (u64)src_len);
     w_u64(s1_in + 16, (u64)src_len);
     w_u64(s1_in + 24, (u64)ordinal);
     for (i64 i = 0; i < src_len; i++) w_i32(s1_in + 32 + i * 4, (i32)src_buf[i]);
 
-    i64 s1_out_len = run_stage(p_s1, s1_in, s1_in_len, s1_out, S1_OUT_CAP);
+    i64 s1_out_len = run_stage_memfd(p_s1, s1_fd, s1_in, s1_in_len, &s1_out);
     if (s1_out_len < 0x2000 || r_i32(s1_out) != 1 || r_i32(s1_out + 4) <= 0) die("ERR S1", 1);
     i32 s1_words = r_i32(s1_out + 4);
 
     /* Stage 2 */
+    i32 s2_fd = -1;
     u64 s2_in_len = 80UL + (u64)s1_words * 4UL;
-    u8 *s2_in = (u8 *)x_mmap(s2_in_len);
-    u8 *s2_out = (u8 *)x_mmap(S2_OUT_CAP);
+    u8 *s2_in = x_memfd_buf(s2_in_len, &s2_fd);
+    u8 *s2_out = 0;
     w_u64(s2_in + 0, 0x100000UL);
     w_u64(s2_in + 8, (u64)s1_words);
     for (u32 k = 0; k < 8; k++) w_u64(s2_in + 16 + k * 8, geo[k]);
     m_copy(s2_in + 80, s1_out + 0x2000, (u64)s1_words * 4UL);
 
-    i64 s2_out_len = run_stage(p_s2, s2_in, s2_in_len, s2_out, S2_OUT_CAP);
+    i64 s2_out_len = run_stage_memfd(p_s2, s2_fd, s2_in, s2_in_len, &s2_out);
     i32 s2_words = (s2_out_len >= 0x2000) ? r_i32(s2_out + 4) : 0;
     if (s2_out_len < 0x2000 || r_i32(s2_out) != 1 || s2_words < 1 || s2_words > 0xb98c0) die("ERR S2", 1);
 
@@ -365,23 +381,25 @@ i32 gs_main(i32 argc, char **argv, char **envp) {
     }
 
     /* Stage 3 */
+    i32 s3_fd = -1;
     u64 s3_in_len = 16UL + (u64)s2_words * 4UL;
-    u8 *s3_in = (u8 *)x_mmap(s3_in_len + 4096UL);
-    u8 *s3_out = (u8 *)x_mmap(S3_OUT_CAP);
+    u8 *s3_in = x_memfd_buf(s3_in_len, &s3_fd);
+    u8 *s3_out = 0;
     w_u64(s3_in + 0, 0x100000UL);
     w_u64(s3_in + 8, (u64)s2_words);
     m_copy(s3_in + 16, s2_out + 0x2000, (u64)s2_words * 4UL);
 
-    i64 s3_out_len = run_stage(p_s3, s3_in, s3_in_len, s3_out, S3_OUT_CAP);
+    i64 s3_out_len = run_stage_memfd(p_s3, s3_fd, s3_in, s3_in_len, &s3_out);
     if (s3_out_len < 0xac00 || r_i32(s3_out + 0xabf0) != 0x16379 || r_i32(s3_out + 0xabf4) <= 0) die("ERR S3", 1);
     i32 ir_count = r_i32(s3_out + 0xabf4);
     u64 ir_bytes = (u64)((i64)ir_count * 5 + 4) * 4UL;
 
     /* Stage 4: ir.s32 + atlas.s32 + optional pool.s32 (.rodata) */
+    i32 s4_fd = -1;
     u64 loan_bytes = ir_bytes + (u64)atlas_len + pool_bytes;
     u64 s4_in_len = 16UL + loan_bytes;
-    u8 *s4_in = (u8 *)x_mmap(s4_in_len);
-    u8 *s4_out = (u8 *)x_mmap(S4_OUT_CAP);
+    u8 *s4_in = x_memfd_buf(s4_in_len, &s4_fd);
+    u8 *s4_out = 0;
     w_u64(s4_in + 0, 0x200000UL);
     w_u64(s4_in + 8, loan_bytes / 4UL);
     m_copy(s4_in + 16, s3_out + 0xabf0, ir_bytes);
@@ -390,17 +408,18 @@ i32 gs_main(i32 argc, char **argv, char **envp) {
         m_copy(s4_in + 16 + ir_bytes + (u64)atlas_len, s2_out + 0x2000 + (u64)s2_ln * 4UL, pool_bytes);
     }
 
-    i64 s4_out_len = run_stage(p_s4, s4_in, s4_in_len, s4_out, S4_OUT_CAP);
+    i64 s4_out_len = run_stage_memfd(p_s4, s4_fd, s4_in, s4_in_len, &s4_out);
     if (s4_out_len < 0x100000 || r_i32(s4_out) != 1 || r_i32(s4_out + 12) != 1) die("ERR S4", 1);
     i32 s4_words = r_i32(s4_out + 4);
     i32 entry_off = r_i32(s4_out + 8);
     if (s4_words <= 0) die("ERR S4", 1);
 
     /* Stage 5 */
+    i32 s5_fd = -1;
     i32 s5_flags = zero_owned + 2 * result_scalar + 4 * isolate;
     u64 s5_in_len = 48UL + (u64)s4_words * 4UL;
-    u8 *s5_in = (u8 *)x_mmap(s5_in_len);
-    u8 *s5_out = (u8 *)x_mmap(S5_OUT_CAP);
+    u8 *s5_in = x_memfd_buf(s5_in_len, &s5_fd);
+    u8 *s5_out = 0;
     w_u64(s5_in + 0, 0x200000UL);
     w_u64(s5_in + 8, (u64)s4_words + 8UL);
     w_i32(s5_in + 16, 0x16761);
@@ -413,7 +432,7 @@ i32 gs_main(i32 argc, char **argv, char **envp) {
     w_i32(s5_in + 44, 0);
     m_copy(s5_in + 48, s4_out + 0x100000, (u64)s4_words * 4UL);
 
-    i64 s5_out_len = run_stage(p_s5, s5_in, s5_in_len, s5_out, S5_OUT_CAP);
+    i64 s5_out_len = run_stage_memfd(p_s5, s5_fd, s5_in, s5_in_len, &s5_out);
     i32 elf_len = (s5_out_len >= 0x3c0) ? r_i32(s5_out + 4) : 0;
     if (s5_out_len < 0x3c0 || r_i32(s5_out) != 1 || elf_len <= 0xb0) die("ERR S5", 1);
 
