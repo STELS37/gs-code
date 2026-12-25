@@ -1,7 +1,6 @@
+import "arena-ops.gs";
 // Native source inventory (61423) to typed record graph (61101).
 // Explicit physical region geometry is supplied separately from authored source.
-fn arena_get_or_neg1(s:ints, i:int) -> int = ints_get(s, i, -1);
-fn arena_set2(s:ints, a:int, b:int, c:int, d:int) -> ints ensures ints_len(result)==ints_len(s) = ints_set(ints_set(s, a, b), c, d);
 fn dc_bad(s:ints) -> ints = ints_set(s,5,0);
 fn dc_type(t:int) -> int = t==4 ? 3 : (t>=1&&t<=2)||(t>=5&&t<=6) ? t : 0;
 fn dc_form(g:ints,p:int,k:int) -> int =

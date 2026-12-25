@@ -1,3 +1,4 @@
+import "arena-ops.gs";
 // Pure-GS Linux x86-64 ELF executable linker for s32 record kernels.
 // Consumes raw machine bytes emitted by record-emitter.gs and produces
 // a standalone executable ELF64 binary with optional seccomp-BPF isolation.
@@ -30,7 +31,6 @@
 //   s[3] = kernel offset in ELF file
 //   s[64 .. 64+elfBytes-1] = executable Linux x86-64 ELF bytes (0..255)
 
-fn arena_get(s:ints, i:int) -> int = ints_get(s, i, 0);
 fn el_b1(s:ints,a:int) -> ints = let p=arena_get(s,4) in ints_set(ints_set(s,64+p,a),4,p+1);
 fn el_b2(s:ints,a:int,b:int) -> ints = el_b1(el_b1(s,a),b);
 fn el_b3(s:ints,a:int,b:int,c:int) -> ints = el_b1(el_b2(s,a,b),c);

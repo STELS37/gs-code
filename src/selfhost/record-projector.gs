@@ -1,9 +1,7 @@
+import "arena-ops.gs";
 // Canonical typed record frontend for the selected linear owner grammar.
 // s[0..]: status, job depth, code count, function ordinal, new labels.
 // jobs [7900,10970); label -> row index [1200,7200); tp_mark [7300,7812); typed record ops at 11008.
-fn arena_get(s:ints, i:int) -> int = ints_get(s, i, 0);
-fn arena_set0(s:ints, code:int) -> ints ensures ints_len(result)==ints_len(s) = ints_set(s, 0, code);
-fn arena_set2(s:ints, a:int, b:int, c:int, d:int) -> ints ensures ints_len(result)==ints_len(s) = ints_set(ints_set(s, a, b), c, d);
 fn tf_n(g:ints,id:int,k:int) -> int = id<1 || id>arena_get(g,1) ? 0 : arena_get(g,9+26*(id-1)+k);
 fn tf_f(g:ints,id:int,k:int) -> int = id<1 || id>arena_get(g,2) ? 0 : arena_get(g,9+26*arena_get(g,1)+44*(id-1)+k);
 fn tf_qt(g:ints,f:int,p:int) -> int = tf_f(g,f,24+p);
