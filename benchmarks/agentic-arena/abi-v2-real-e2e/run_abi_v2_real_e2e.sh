@@ -99,7 +99,20 @@ if sed -n '/^seccomp(/,$ { /^seccomp(/d; p; }' "$WORK/seccomp.strace" | grep -qE
 fi
 echo "SECCOMP_BPF_RUNTIME=PASS pr_set_no_new_privs=1 seccomp_installed=1 forbidden_after=0"
 
-# 7. Negative fail-closed compile-time tests (effect / allowlist gating)
+# 7. Effectful let-binding eval-once regression probe (XFAIL until compiler fix lands)
+check_det_and_zero_libc "$DIR/abiv2_let_eval_once_probe.gs" "let_eval_once" --cli --regions 0 --scalars 1 --scalar-result
+env -i PATH="" /usr/bin/strace -e trace=openat,write,close "$WORK/let_eval_once.elf" < /dev/null >/dev/null 2>"$WORK/let_once.strace"
+N_OPENAT="$(grep -c '^openat(' "$WORK/let_once.strace" || true)"
+N_WRITE="$(grep -c '^write(' "$WORK/let_once.strace" || true)"
+N_CLOSE="$(grep -c '^close(' "$WORK/let_once.strace" || true)"
+if [ "$N_OPENAT" -eq 1 ] && [ "$N_WRITE" -eq 1 ] && [ "$N_CLOSE" -eq 1 ]; then
+  LET_STATE="PASS"
+else
+  LET_STATE="XFAIL"
+fi
+echo "LET_EVAL_ONCE_PROBE=$LET_STATE openat=$N_OPENAT write=$N_WRITE close=$N_CLOSE exp=1/1/1"
+
+# 8. Negative fail-closed compile-time tests (effect / allowlist gating)
 set +e
 "$C" "$DIR/abiv2_neg_no_openat_effect.gs" "$WORK/n1.elf" --cli --regions 0 --scalars 1 --scalar-result 2>"$WORK/n1.err"
 RC_N1=$?
@@ -118,10 +131,10 @@ set -e
 }
 echo "FAIL_CLOSED_EFFECT_GATES=PASS openat=rc$RC_N1 fstat=rc$RC_N2 write_i64=rc$RC_N3 fsdir=rc$RC_N4 rodata_write=rc$RC_N5"
 
-# 8. Verify SHA256SUMS if present
+# 9. Verify SHA256SUMS if present
 if [ -f "$DIR/SHA256SUMS" ]; then
   (cd "$DIR" && sha256sum -c SHA256SUMS)
   echo "SHA256SUMS_CHECK=PASS"
 fi
 
-echo "ABI_V2_REAL_E2E=PASS bins=4/4 det=true zero_libc=true openat_eloop=rc$RC_SYM fstat_ok=true write_exact=true w17_rodata=true seccomp=true neg_gates=5/5 env=empty"
+echo "ABI_V2_REAL_E2E=PASS bins=4/4 let_probe=$LET_STATE($N_OPENAT/$N_WRITE/$N_CLOSE) det=true zero_libc=true openat_eloop=rc$RC_SYM fstat_ok=true write_exact=true w17_rodata=true seccomp=true neg_gates=5/5 env=empty"

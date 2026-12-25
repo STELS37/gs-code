@@ -1,0 +1,5 @@
+probe	size_bytes	wall_median_ms	wall_min_ms	wall_max_ms	syscalls_total	detail
+openat_fstat	3414	1.544	1.038	10.136	27	read:2,write:2,close:2,fstat:4,execve:1,prctl:1,openat:14,seccomp:1
+write_byte_i64	2454	1.343	0.959	24.038	19	write:16,execve:1,prctl:1,seccomp:1
+seccomp_allowlist	1542	1.391	1.007	9.764	6	write:3,execve:1,prctl:1,seccomp:1
+w17_rodata_slice	1889	1.218	0.919	13.682	12	write:4,close:1,execve:1,prctl:1,openat:4,seccomp:1
