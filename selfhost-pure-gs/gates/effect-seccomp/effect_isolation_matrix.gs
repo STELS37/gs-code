@@ -29,13 +29,16 @@ fn exp_insns(mask: int) -> int =
   : (mask == 8 ? 66
   : (mask == 16 ? 65
   : (mask == 32 ? 62
-  : (mask == 64 ? 64
+  : (mask == 64 ? 68
+  : (mask == 256 ? 69
+  : (mask == 272 ? 77
   : (mask == 128 ? 59
   : (mask == 24 ? 74
   : (mask == 160 ? 64
   : (mask == 48 ? 62
-  : (mask == 192 ? 66
-  : (mask == 248 ? 81 : -1)))))))))));
+  : (mask == 192 ? 70
+  : (mask == 248 ? 85
+  : (mask == 504 ? 97 : -1))))))))))))));
 
 fn has_bit(mask: int, bit: int) -> int =
   (((mask / bit) % 2) == 1) ? 1 : 0;
@@ -43,9 +46,10 @@ fn has_bit(mask: int, bit: int) -> int =
 fn eval_openat(ro_on: int, rw_on: int, a2: int) -> int =
   let has_nof = has_bit(a2, 131072) in
   let accmode = a2 % 4 in
+  let ro_bad = (has_bit(a2, 64) == 1 || has_bit(a2, 512) == 1 || has_bit(a2, 1024) == 1) ? 1 : 0 in
   ((has_nof == 0) ? 0
   : ((rw_on == 1) ? 1
-  : ((ro_on == 1 && accmode == 0) ? 1 : 0)));
+  : ((ro_on == 1 && accmode == 0 && ro_bad == 0) ? 1 : 0)));
 
 fn eval_syscall(mask: int, nr: int, a0: int, a2: int) -> int =
   let t_on  = has_bit(mask, 8) in
@@ -53,15 +57,18 @@ fn eval_syscall(mask: int, nr: int, a0: int, a2: int) -> int =
   let rw_on = has_bit(mask, 32) in
   let nt_on = has_bit(mask, 64) in
   let mm_on = has_bit(mask, 128) in
+  let pr_on = has_bit(mask, 256) in
   ((nr == 60 || nr == 231) ? 1
   : ((nr == 0 || nr == 1) ? 1
   : ((nr == 9) ? ((a2 == 3) ? 1 : 0)
   : ((nr == 228) ? ((t_on == 1 && (a0 == 0 || a0 == 1)) ? 1 : 0)
   : ((nr == 3) ? ((ro_on == 1 || rw_on == 1) ? 1 : 0)
   : ((nr == 257) ? eval_openat(ro_on, rw_on, a2)
-  : ((nr == 41) ? ((nt_on == 1 && (a0 == 2 || a0 == 10)) ? 1 : 0)
+  : ((nr == 41) ? ((nt_on == 1 && (a0 == 2 || a0 == 10) && (a2 % 256) == 1) ? 1 : 0)
   : ((nr == 232) ? nt_on
-  : ((nr == 11) ? mm_on : 0)))))))));
+  : ((nr == 11) ? mm_on
+  : ((nr == 58 || nr == 59 || nr == 61) ? pr_on
+  : ((nr == 293) ? ((pr_on == 1 && (a2 & (0 - 526337)) == 0) ? 1 : 0) : 0)))))))))));
 
 fn audit_flag(mask: int, nr: int, a2: int) -> int =
   let ro_on = has_bit(mask, 16) in

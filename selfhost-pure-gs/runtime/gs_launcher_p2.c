@@ -415,7 +415,7 @@ i32 gs_main(i32 argc, char **argv, char **envp) {
 
     /* Stage 5 */
     i32 s5_fd = -1;
-    i32 s5_flags = zero_owned + 2 * result_scalar + 4 * isolate + (effect_mask & 0xF8);
+    i32 s5_flags = zero_owned + 2 * result_scalar + 4 * isolate + (effect_mask & 0x1F8);
     u64 s5_in_len = 48UL + (u64)s4_words * 4UL;
     u8 *s5_in = x_memfd_buf(s5_in_len, &s5_fd);
     u8 *s5_out = 0;

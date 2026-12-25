@@ -2488,6 +2488,7 @@ static int rv_lower_source(const u8 *buf, u64 len, u64 *out_len, const char *src
 #define EF_FS_RW    32
 #define EF_NET_TCP  64
 #define EF_MEM      128
+#define EF_PROC     256
 #define EF_MAX_FNS  512
 
 typedef struct {
@@ -2522,6 +2523,7 @@ static i32 ef_name_to_bit(const u8 *buf, u64 pos, u64 len) {
     if (ef_span_eq(buf, pos, len, "fs_rw"))   return EF_FS_RW;
     if (ef_span_eq(buf, pos, len, "net_tcp")) return EF_NET_TCP;
     if (ef_span_eq(buf, pos, len, "mem"))     return EF_MEM;
+    if (ef_span_eq(buf, pos, len, "proc"))    return EF_PROC;
     return -1;
 }
 
@@ -2531,6 +2533,7 @@ static const char *ef_bit_name(i32 mask) {
     if (mask & EF_FS_RW)   return "fs_rw";
     if (mask & EF_NET_TCP) return "net_tcp";
     if (mask & EF_MEM)     return "mem";
+    if (mask & EF_PROC)    return "proc";
     return "unknown";
 }
 
@@ -2547,6 +2550,10 @@ static i32 ef_intrinsic_req(const u8 *buf, u64 pos, u64 len) {
     if (ef_span_eq(buf, pos, len, "sys_epoll_wait"))    return EF_NET_TCP;
     if (ef_span_eq(buf, pos, len, "sys_mmap"))          return EF_MEM;
     if (ef_span_eq(buf, pos, len, "sys_munmap"))        return EF_MEM;
+    if (ef_span_eq(buf, pos, len, "sys_vfork"))         return EF_PROC;
+    if (ef_span_eq(buf, pos, len, "sys_execve"))        return EF_PROC;
+    if (ef_span_eq(buf, pos, len, "sys_wait4"))         return EF_PROC;
+    if (ef_span_eq(buf, pos, len, "sys_pipe2"))         return EF_PROC;
     return 0;
 }
 
@@ -2565,10 +2572,11 @@ static int ef_bpf_insns_for_mask(i32 mask) {
     int rw = (mask & EF_FS_RW)   ? 1 : 0;
     int nt = (mask & EF_NET_TCP) ? 1 : 0;
     int mm = (mask & EF_MEM)     ? 1 : 0;
+    int pr = (mask & EF_PROC)    ? 1 : 0;
     int any_rd = (ro || rw || nt) ? 1 : 0;
     int any_wr = (rw || nt) ? 1 : 0;
     int any_fs = (ro || rw) ? 1 : 0;
-    return 57 + 2 * any_rd - 3 * any_wr + 9 * t + 6 * any_fs + 8 * nt + 2 * mm;
+    return 57 + 2 * any_rd - 3 * any_wr + 9 * t + 6 * any_fs + 12 * nt + 2 * mm + 12 * pr;
 }
 
 static void ef_emit_bpf_info(i32 mask) {
@@ -2589,6 +2597,7 @@ static void ef_emit_bpf_info(i32 mask) {
     if (mask & EF_FS_RW)   { if (any) gs_arena_append_u8(&a, ','); gs_arena_append_cstr(&a, "fs_rw"); any = 1; }
     if (mask & EF_NET_TCP) { if (any) gs_arena_append_u8(&a, ','); gs_arena_append_cstr(&a, "net_tcp"); any = 1; }
     if (mask & EF_MEM)     { if (any) gs_arena_append_u8(&a, ','); gs_arena_append_cstr(&a, "mem"); any = 1; }
+    if (mask & EF_PROC)    { if (any) gs_arena_append_u8(&a, ','); gs_arena_append_cstr(&a, "proc"); any = 1; }
     if (!any) gs_arena_append_cstr(&a, "none");
     gs_arena_append_u8(&a, '\n');
     gs_sys_write_all(1, a.base, a.pos);
