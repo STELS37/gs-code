@@ -27,7 +27,7 @@ typedef int int32_t;
 #define PROBE_BATCH2_HASH    2
 #define PROBE_GS_REGION      3
 
-#define FILE_BUF_CAP 131072UL
+#define FILE_BUF_CAP 262144UL
 #define PATH_BUF_CAP 512UL
 #define OUT_BUF_CAP  8192UL
 

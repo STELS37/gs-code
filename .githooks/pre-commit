@@ -259,159 +259,201 @@ if [ -x "$ROOT/selfhost-pure-gs/src-clusters/docs-bridge-zero-libc/gs_docs_bridg
 fi
 if [ -x "$ROOT/selfhost-pure-gs/integrations/mail-proto-pure-gs/mail_proto_pure_gs_gate.elf" ]; then
   (cd "$ROOT/selfhost-pure-gs/integrations/mail-proto-pure-gs" && sha256sum -c SHA256SUMS)
-  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/mail-proto-pure-gs/mail_proto_pure_gs_gate.elf'],input=struct.pack('<Q', 16384) + bytes(65536),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,40960)); print('MAIL_PROTO_PURE_GS_GATE=PASS' if v=='1 36 36 0 1 1 1 1' else f'MAIL_PROTO_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 36 36 0 1 1 1 1' else 1)"
+  _g0=$({ _p64 16384; _z 65536; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/mail-proto-pure-gs/mail_proto_pure_gs_gate.elf" | od -An -v -j 40960 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$_g0" = "1 36 36 0 1 1 1 1" ] && echo "MAIL_PROTO_PURE_GS_GATE=PASS" || { echo "MAIL_PROTO_PURE_GS_GATE=FAIL ($_g0)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/integrations/redis-resp3-pure-gs/redis_resp3_pure_gs_gate.elf" ]; then
   (cd "$ROOT/selfhost-pure-gs/integrations/redis-resp3-pure-gs" && sha256sum -c SHA256SUMS)
-  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/redis-resp3-pure-gs/redis_resp3_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('REDIS_RESP3_PURE_GS_GATE=PASS' if v=='1 32 32 0 1 1 1 1' else f'REDIS_RESP3_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 32 32 0 1 1 1 1' else 1)"
+  _g1=$({ _p64 8192; _z 32768; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/redis-resp3-pure-gs/redis_resp3_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$_g1" = "1 32 32 0 1 1 1 1" ] && echo "REDIS_RESP3_PURE_GS_GATE=PASS" || { echo "REDIS_RESP3_PURE_GS_GATE=FAIL ($_g1)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/integrations/quic-http3-pure-gs/qpack-client/qpack_h3_client_gate.elf" ]; then
   (cd "$ROOT/selfhost-pure-gs/integrations/quic-http3-pure-gs/qpack-client" && sha256sum -c SHA256SUMS)
-  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/quic-http3-pure-gs/qpack-client/qpack_h3_client_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('QPACK_H3_CLIENT_GATE=PASS' if v=='1 36 36 0 1 1 1 1364210512' else f'QPACK_H3_CLIENT_GATE=FAIL ({v})'); sys.exit(0 if v=='1 36 36 0 1 1 1 1364210512' else 1)"
+  _g2=$({ _p64 8192; _z 32768; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/quic-http3-pure-gs/qpack-client/qpack_h3_client_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$_g2" = "1 36 36 0 1 1 1 1364210512" ] && echo "QPACK_H3_CLIENT_GATE=PASS" || { echo "QPACK_H3_CLIENT_GATE=FAIL ($_g2)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/integrations/cbor-msgpack-pure-gs/cbor_msgpack_pure_gs_gate.elf" ]; then
   (cd "$ROOT/selfhost-pure-gs/integrations/cbor-msgpack-pure-gs" && sha256sum -c SHA256SUMS)
-  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/cbor-msgpack-pure-gs/cbor_msgpack_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('CBOR_MSGPACK_PURE_GS_GATE=PASS' if v=='1 32 32 0 1 1 1 1128419152' else f'CBOR_MSGPACK_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 32 32 0 1 1 1 1128419152' else 1)"
+  _g3=$({ _p64 8192; _z 32768; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/cbor-msgpack-pure-gs/cbor_msgpack_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$_g3" = "1 32 32 0 1 1 1 1128419152" ] && echo "CBOR_MSGPACK_PURE_GS_GATE=PASS" || { echo "CBOR_MSGPACK_PURE_GS_GATE=FAIL ($_g3)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/integrations/ssh2-pure-gs/ssh2_pure_gs_gate.elf" ]; then
   (cd "$ROOT/selfhost-pure-gs/integrations/ssh2-pure-gs" && sha256sum -c SHA256SUMS)
-  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/ssh2-pure-gs/ssh2_pure_gs_gate.elf'],input=struct.pack('<Q', 12288) + bytes(49152),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<9i',p.stdout,40960)); print('SSH2_PURE_GS_GATE=PASS' if v=='1 20 20 0 0 72 1 1 1' else f'SSH2_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 20 20 0 0 72 1 1 1' else 1)"
+  _g4=$({ _p64 12288; _z 49152; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/ssh2-pure-gs/ssh2_pure_gs_gate.elf" | od -An -v -j 40960 -N 36 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$_g4" = "1 20 20 0 0 72 1 1 1" ] && echo "SSH2_PURE_GS_GATE=PASS" || { echo "SSH2_PURE_GS_GATE=FAIL ($_g4)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/integrations/protobuf-grpc-pure-gs/protobuf_grpc_pure_gs_gate.elf" ]; then
   (cd "$ROOT/selfhost-pure-gs/integrations/protobuf-grpc-pure-gs" && sha256sum -c SHA256SUMS)
-  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/protobuf-grpc-pure-gs/protobuf_grpc_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('PROTOBUF_GRPC_PURE_GS_GATE=PASS' if v=='1 32 32 0 1 1 1 1346520914' else f'PROTOBUF_GRPC_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 32 32 0 1 1 1 1346520914' else 1)"
+  _g5=$({ _p64 8192; _z 32768; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/protobuf-grpc-pure-gs/protobuf_grpc_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$_g5" = "1 32 32 0 1 1 1 1346520914" ] && echo "PROTOBUF_GRPC_PURE_GS_GATE=PASS" || { echo "PROTOBUF_GRPC_PURE_GS_GATE=FAIL ($_g5)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/integrations/quic-http3-pure-gs/unified-client/quic_qpack_h3_unified_gate.elf" ]; then
   (cd "$ROOT/selfhost-pure-gs/integrations/quic-http3-pure-gs/unified-client" && sha256sum -c SHA256SUMS)
-  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/quic-http3-pure-gs/unified-client/quic_qpack_h3_unified_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('QUIC_QPACK_H3_UNIFIED_GATE=PASS' if v=='1 32 32 0 1 1 1 1364341573' else f'QUIC_QPACK_H3_UNIFIED_GATE=FAIL ({v})'); sys.exit(0 if v=='1 32 32 0 1 1 1 1364341573' else 1)"
+  _g6=$({ _p64 8192; _z 32768; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/quic-http3-pure-gs/unified-client/quic_qpack_h3_unified_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$_g6" = "1 32 32 0 1 1 1 1364341573" ] && echo "QUIC_QPACK_H3_UNIFIED_GATE=PASS" || { echo "QUIC_QPACK_H3_UNIFIED_GATE=FAIL ($_g6)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/integrations/mail-unified-client-pure-gs/mail_unified_client_gate.elf" ]; then
   (cd "$ROOT/selfhost-pure-gs/integrations/mail-unified-client-pure-gs" && sha256sum -c SHA256SUMS)
-  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/mail-unified-client-pure-gs/mail_unified_client_gate.elf'],input=struct.pack('<Q', 16384) + bytes(65536),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,40960)); print('MAIL_UNIFIED_CLIENT_GATE=PASS' if v=='1 34 34 0 1 1 1 72' else f'MAIL_UNIFIED_CLIENT_GATE=FAIL ({v})'); sys.exit(0 if v=='1 34 34 0 1 1 1 72' else 1)"
+  _g7=$({ _p64 16384; _z 65536; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/mail-unified-client-pure-gs/mail_unified_client_gate.elf" | od -An -v -j 40960 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$_g7" = "1 34 34 0 1 1 1 72" ] && echo "MAIL_UNIFIED_CLIENT_GATE=PASS" || { echo "MAIL_UNIFIED_CLIENT_GATE=FAIL ($_g7)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/integrations/amqp091-pure-gs/amqp091_pure_gs_gate.elf" ]; then
   (cd "$ROOT/selfhost-pure-gs/integrations/amqp091-pure-gs" && sha256sum -c SHA256SUMS)
-  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/amqp091-pure-gs/amqp091_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<12i',p.stdout,31744)); print('AMQP091_PURE_GS_GATE=PASS' if v=='1 32 32 0 1 1 1 1 1 72 77 4096' else f'AMQP091_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 32 32 0 1 1 1 1 1 72 77 4096' else 1)"
+  _g8=$({ _p64 8192; _z 32768; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/amqp091-pure-gs/amqp091_pure_gs_gate.elf" | od -An -v -j 31744 -N 48 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$_g8" = "1 32 32 0 1 1 1 1 1 72 77 4096" ] && echo "AMQP091_PURE_GS_GATE=PASS" || { echo "AMQP091_PURE_GS_GATE=FAIL ($_g8)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/integrations/config-parser-pure-gs/config_parser_pure_gs_gate.elf" ]; then
   (cd "$ROOT/selfhost-pure-gs/integrations/config-parser-pure-gs" && sha256sum -c SHA256SUMS)
-  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/config-parser-pure-gs/config_parser_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<12i',p.stdout,31744)); print('CONFIG_PARSER_PURE_GS_GATE=PASS' if v=='1 34 34 0 1 1 1 34 0 0 0 8' else f'CONFIG_PARSER_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 34 34 0 1 1 1 34 0 0 0 8' else 1)"
+  _g9=$({ _p64 8192; _z 32768; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/config-parser-pure-gs/config_parser_pure_gs_gate.elf" | od -An -v -j 31744 -N 48 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$_g9" = "1 34 34 0 1 1 1 34 0 0 0 8" ] && echo "CONFIG_PARSER_PURE_GS_GATE=PASS" || { echo "CONFIG_PARSER_PURE_GS_GATE=FAIL ($_g9)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/integrations/http11-sse-pure-gs/http11_sse_pure_gs_gate.elf" ]; then
   (cd "$ROOT/selfhost-pure-gs/integrations/http11-sse-pure-gs" && sha256sum -c SHA256SUMS)
-  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/http11-sse-pure-gs/http11_sse_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('HTTP11_SSE_PURE_GS_GATE=PASS' if v=='1 32 32 0 1 1 9112 1213486131' else f'HTTP11_SSE_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 32 32 0 1 1 9112 1213486131' else 1)"
+  _g10=$({ _p64 8192; _z 32768; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/http11-sse-pure-gs/http11_sse_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$_g10" = "1 32 32 0 1 1 9112 1213486131" ] && echo "HTTP11_SSE_PURE_GS_GATE=PASS" || { echo "HTTP11_SSE_PURE_GS_GATE=FAIL ($_g10)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/integrations/tar-bundle-pure-gs/tar_bundle_pure_gs_gate.elf" ]; then
   (cd "$ROOT/selfhost-pure-gs/integrations/tar-bundle-pure-gs" && sha256sum -c SHA256SUMS)
-  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/tar-bundle-pure-gs/tar_bundle_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('TAR_BUNDLE_PURE_GS_GATE=PASS' if v=='1 32 32 0 1 1 1 1413567042' else f'TAR_BUNDLE_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 32 32 0 1 1 1 1413567042' else 1)"
+  _g11=$({ _p64 8192; _z 32768; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/tar-bundle-pure-gs/tar_bundle_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$_g11" = "1 32 32 0 1 1 1 1413567042" ] && echo "TAR_BUNDLE_PURE_GS_GATE=PASS" || { echo "TAR_BUNDLE_PURE_GS_GATE=FAIL ($_g11)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/integrations/sqlite-format-pure-gs/sqlite_format_pure_gs_gate.elf" ]; then
   (cd "$ROOT/selfhost-pure-gs/integrations/sqlite-format-pure-gs" && sha256sum -c SHA256SUMS)
-  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/sqlite-format-pure-gs/sqlite_format_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('SQLITE_FORMAT_PURE_GS_GATE=PASS' if v=='1 33 33 0 1 1 1 1397836851' else f'SQLITE_FORMAT_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 33 33 0 1 1 1 1397836851' else 1)"
+  _g12=$({ _p64 8192; _z 32768; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/sqlite-format-pure-gs/sqlite_format_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$_g12" = "1 33 33 0 1 1 1 1397836851" ] && echo "SQLITE_FORMAT_PURE_GS_GATE=PASS" || { echo "SQLITE_FORMAT_PURE_GS_GATE=FAIL ($_g12)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/integrations/amqps-unified-client-pure-gs/amqps_unified_client_gate.elf" ]; then
   (cd "$ROOT/selfhost-pure-gs/integrations/amqps-unified-client-pure-gs" && sha256sum -c SHA256SUMS)
-  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/amqps-unified-client-pure-gs/amqps_unified_client_gate.elf'],input=struct.pack('<Q', 16384) + bytes(65536),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,51200)); print('AMQPS_UNIFIED_CLIENT_GATE=PASS' if v=='1 32 32 0 1 1 1 1' else f'AMQPS_UNIFIED_CLIENT_GATE=FAIL ({v})'); sys.exit(0 if v=='1 32 32 0 1 1 1 1' else 1)"
+  _g13=$({ _p64 16384; _z 65536; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/amqps-unified-client-pure-gs/amqps_unified_client_gate.elf" | od -An -v -j 51200 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$_g13" = "1 32 32 0 1 1 1 1" ] && echo "AMQPS_UNIFIED_CLIENT_GATE=PASS" || { echo "AMQPS_UNIFIED_CLIENT_GATE=FAIL ($_g13)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/integrations/supplychain-pure-gs/supplychain_pure_gs_gate.elf" ]; then
   (cd "$ROOT/selfhost-pure-gs/integrations/supplychain-pure-gs" && sha256sum -c SHA256SUMS)
-  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/supplychain-pure-gs/supplychain_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('SUPPLYCHAIN_PURE_GS_GATE=PASS' if v=='1 32 32 0 1 1 1 1396920369' else f'SUPPLYCHAIN_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 32 32 0 1 1 1 1396920369' else 1)"
+  _g14=$({ _p64 8192; _z 32768; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/supplychain-pure-gs/supplychain_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$_g14" = "1 32 32 0 1 1 1 1396920369" ] && echo "SUPPLYCHAIN_PURE_GS_GATE=PASS" || { echo "SUPPLYCHAIN_PURE_GS_GATE=FAIL ($_g14)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/integrations/mqtt5-pure-gs/mqtt5_pure_gs_gate.elf" ]; then
   (cd "$ROOT/selfhost-pure-gs/integrations/mqtt5-pure-gs" && sha256sum -c SHA256SUMS)
-  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/mqtt5-pure-gs/mqtt5_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('MQTT5_PURE_GS_GATE=PASS' if v=='1 36 36 0 1 1 1 1' else f'MQTT5_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 36 36 0 1 1 1 1' else 1)"
+  _g15=$({ _p64 8192; _z 32768; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/mqtt5-pure-gs/mqtt5_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$_g15" = "1 36 36 0 1 1 1 1" ] && echo "MQTT5_PURE_GS_GATE=PASS" || { echo "MQTT5_PURE_GS_GATE=FAIL ($_g15)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/integrations/tabular-codec-pure-gs/tabular_codec_pure_gs_gate.elf" ]; then
   (cd "$ROOT/selfhost-pure-gs/integrations/tabular-codec-pure-gs" && sha256sum -c SHA256SUMS)
-  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/tabular-codec-pure-gs/tabular_codec_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('TABULAR_CODEC_PURE_GS_GATE=PASS' if v=='1 32 32 0 1 1 1 0' else f'TABULAR_CODEC_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 32 32 0 1 1 1 0' else 1)"
+  _g16=$({ _p64 8192; _z 32768; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/tabular-codec-pure-gs/tabular_codec_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$_g16" = "1 32 32 0 1 1 1 0" ] && echo "TABULAR_CODEC_PURE_GS_GATE=PASS" || { echo "TABULAR_CODEC_PURE_GS_GATE=FAIL ($_g16)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/integrations/dnssec-pure-gs/dnssec_pure_gs_gate.elf" ]; then
   (cd "$ROOT/selfhost-pure-gs/integrations/dnssec-pure-gs" && sha256sum -c SHA256SUMS)
-  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/dnssec-pure-gs/dnssec_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('DNSSEC_PURE_GS_GATE=PASS' if v=='1 32 32 0 1 1 1 1145983811' else f'DNSSEC_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 32 32 0 1 1 1 1145983811' else 1)"
+  _g17=$({ _p64 8192; _z 32768; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/dnssec-pure-gs/dnssec_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$_g17" = "1 32 32 0 1 1 1 1145983811" ] && echo "DNSSEC_PURE_GS_GATE=PASS" || { echo "DNSSEC_PURE_GS_GATE=FAIL ($_g17)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/integrations/telemetry-pure-gs/telemetry_pure_gs_gate.elf" ]; then
   (cd "$ROOT/selfhost-pure-gs/integrations/telemetry-pure-gs" && sha256sum -c SHA256SUMS)
-  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/telemetry-pure-gs/telemetry_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('TELEMETRY_PURE_GS_GATE=PASS' if v=='1 32 32 0 1 1 1 1413827661' else f'TELEMETRY_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 32 32 0 1 1 1 1413827661' else 1)"
+  _g18=$({ _p64 8192; _z 32768; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/telemetry-pure-gs/telemetry_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$_g18" = "1 32 32 0 1 1 1 1413827661" ] && echo "TELEMETRY_PURE_GS_GATE=PASS" || { echo "TELEMETRY_PURE_GS_GATE=FAIL ($_g18)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/integrations/oci-manifest-pure-gs/oci_manifest_pure_gs_gate.elf" ]; then
   (cd "$ROOT/selfhost-pure-gs/integrations/oci-manifest-pure-gs" && sha256sum -c SHA256SUMS)
-  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/oci-manifest-pure-gs/oci_manifest_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('OCI_MANIFEST_PURE_GS_GATE=PASS' if v=='1 34 34 0 1 1 1 1329809741' else f'OCI_MANIFEST_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 34 34 0 1 1 1 1329809741' else 1)"
+  _g19=$({ _p64 8192; _z 32768; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/oci-manifest-pure-gs/oci_manifest_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$_g19" = "1 34 34 0 1 1 1 1329809741" ] && echo "OCI_MANIFEST_PURE_GS_GATE=PASS" || { echo "OCI_MANIFEST_PURE_GS_GATE=FAIL ($_g19)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/integrations/http2-hpack-pure-gs/http2_hpack_pure_gs_gate.elf" ]; then
   (cd "$ROOT/selfhost-pure-gs/integrations/http2-hpack-pure-gs" && sha256sum -c SHA256SUMS)
-  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/http2-hpack-pure-gs/http2_hpack_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('HTTP2_HPACK_PURE_GS_GATE=PASS' if v=='1 36 36 0 1 1 1 1211254864' else f'HTTP2_HPACK_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 36 36 0 1 1 1 1211254864' else 1)"
+  _g20=$({ _p64 8192; _z 32768; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/http2-hpack-pure-gs/http2_hpack_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$_g20" = "1 36 36 0 1 1 1 1211254864" ] && echo "HTTP2_HPACK_PURE_GS_GATE=PASS" || { echo "HTTP2_HPACK_PURE_GS_GATE=FAIL ($_g20)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/integrations/tar-gz-bundle-pure-gs/tar_gz_bundle_pure_gs_gate.elf" ]; then
   (cd "$ROOT/selfhost-pure-gs/integrations/tar-gz-bundle-pure-gs" && sha256sum -c SHA256SUMS)
-  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/tar-gz-bundle-pure-gs/tar_gz_bundle_pure_gs_gate.elf'],input=struct.pack('<Q', 16384) + bytes(65536),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,64512)); print('TAR_GZ_BUNDLE_PURE_GS_GATE=PASS' if v=='1 36 36 0 1 1 1 1413962306' else f'TAR_GZ_BUNDLE_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 36 36 0 1 1 1 1413962306' else 1)"
+  _g21=$({ _p64 16384; _z 65536; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/tar-gz-bundle-pure-gs/tar_gz_bundle_pure_gs_gate.elf" | od -An -v -j 64512 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$_g21" = "1 36 36 0 1 1 1 1413962306" ] && echo "TAR_GZ_BUNDLE_PURE_GS_GATE=PASS" || { echo "TAR_GZ_BUNDLE_PURE_GS_GATE=FAIL ($_g21)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/integrations/zlib-deflate-pure-gs/zlib_deflate_pure_gs_gate.elf" ]; then
   (cd "$ROOT/selfhost-pure-gs/integrations/zlib-deflate-pure-gs" && sha256sum -c SHA256SUMS)
-  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/zlib-deflate-pure-gs/zlib_deflate_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('ZLIB_DEFLATE_PURE_GS_GATE=PASS' if v=='1 36 36 0 1 1 1 1514948930' else f'ZLIB_DEFLATE_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 36 36 0 1 1 1 1514948930' else 1)"
+  _g22=$({ _p64 8192; _z 32768; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/zlib-deflate-pure-gs/zlib_deflate_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$_g22" = "1 36 36 0 1 1 1 1514948930" ] && echo "ZLIB_DEFLATE_PURE_GS_GATE=PASS" || { echo "ZLIB_DEFLATE_PURE_GS_GATE=FAIL ($_g22)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/integrations/lz4-frame-pure-gs/lz4_frame_pure_gs_gate.elf" ]; then
   (cd "$ROOT/selfhost-pure-gs/integrations/lz4-frame-pure-gs" && sha256sum -c SHA256SUMS)
-  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/lz4-frame-pure-gs/lz4_frame_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('LZ4_FRAME_PURE_GS_GATE=PASS' if v=='1 34 34 0 1 1 1 1280980038' else f'LZ4_FRAME_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 34 34 0 1 1 1 1280980038' else 1)"
+  _g23=$({ _p64 8192; _z 32768; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/lz4-frame-pure-gs/lz4_frame_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$_g23" = "1 34 34 0 1 1 1 1280980038" ] && echo "LZ4_FRAME_PURE_GS_GATE=PASS" || { echo "LZ4_FRAME_PURE_GS_GATE=FAIL ($_g23)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/integrations/pem-key-loader-pure-gs/pem_key_loader_pure_gs_gate.elf" ]; then
   (cd "$ROOT/selfhost-pure-gs/integrations/pem-key-loader-pure-gs" && sha256sum -c SHA256SUMS)
-  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/pem-key-loader-pure-gs/pem_key_loader_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('PEM_KEY_LOADER_PURE_GS_GATE=PASS' if v=='1 36 36 0 1 1 1 1346719051' else f'PEM_KEY_LOADER_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 36 36 0 1 1 1 1346719051' else 1)"
+  _g24=$({ _p64 8192; _z 32768; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/pem-key-loader-pure-gs/pem_key_loader_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$_g24" = "1 36 36 0 1 1 1 1346719051" ] && echo "PEM_KEY_LOADER_PURE_GS_GATE=PASS" || { echo "PEM_KEY_LOADER_PURE_GS_GATE=FAIL ($_g24)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/integrations/pkcs10-csr-pure-gs/pkcs10_csr_pure_gs_gate.elf" ]; then
   (cd "$ROOT/selfhost-pure-gs/integrations/pkcs10-csr-pure-gs" && sha256sum -c SHA256SUMS)
-  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/pkcs10-csr-pure-gs/pkcs10_csr_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('PKCS10_CSR_PURE_GS_GATE=PASS' if v=='1 38 38 0 1 1 1 1129534038' else f'PKCS10_CSR_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 38 38 0 1 1 1 1129534038' else 1)"
+  _g25=$({ _p64 8192; _z 32768; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/pkcs10-csr-pure-gs/pkcs10_csr_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$_g25" = "1 38 38 0 1 1 1 1129534038" ] && echo "PKCS10_CSR_PURE_GS_GATE=PASS" || { echo "PKCS10_CSR_PURE_GS_GATE=FAIL ($_g25)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/integrations/elf64-verifier-pure-gs/elf64_verifier_pure_gs_gate.elf" ]; then
   (cd "$ROOT/selfhost-pure-gs/integrations/elf64-verifier-pure-gs" && sha256sum -c SHA256SUMS)
-  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/elf64-verifier-pure-gs/elf64_verifier_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('ELF64_VERIFIER_PURE_GS_GATE=PASS' if v=='1 36 36 0 1 1 1 1162626614' else f'ELF64_VERIFIER_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 36 36 0 1 1 1 1162626614' else 1)"
+  _g26=$({ _p64 8192; _z 32768; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/elf64-verifier-pure-gs/elf64_verifier_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$_g26" = "1 36 36 0 1 1 1 1162626614" ] && echo "ELF64_VERIFIER_PURE_GS_GATE=PASS" || { echo "ELF64_VERIFIER_PURE_GS_GATE=FAIL ($_g26)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/integrations/datetime-rfc3339-pure-gs/datetime_rfc3339_pure_gs_gate.elf" ]; then
   (cd "$ROOT/selfhost-pure-gs/integrations/datetime-rfc3339-pure-gs" && sha256sum -c SHA256SUMS)
-  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/datetime-rfc3339-pure-gs/datetime_rfc3339_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('DATETIME_RFC3339_PURE_GS_GATE=PASS' if v=='1 40 40 0 1 1 1 1380332345' else f'DATETIME_RFC3339_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 40 40 0 1 1 1 1380332345' else 1)"
+  _g27=$({ _p64 8192; _z 32768; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/datetime-rfc3339-pure-gs/datetime_rfc3339_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$_g27" = "1 40 40 0 1 1 1 1380332345" ] && echo "DATETIME_RFC3339_PURE_GS_GATE=PASS" || { echo "DATETIME_RFC3339_PURE_GS_GATE=FAIL ($_g27)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/integrations/jwk-cose-key-pure-gs/jwk_cose_key_pure_gs_gate.elf" ]; then
   (cd "$ROOT/selfhost-pure-gs/integrations/jwk-cose-key-pure-gs" && sha256sum -c SHA256SUMS)
-  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/jwk-cose-key-pure-gs/jwk_cose_key_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('JWK_COSE_KEY_PURE_GS_GATE=PASS' if v=='1 38 38 0 1 1 1 1247234891' else f'JWK_COSE_KEY_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 38 38 0 1 1 1 1247234891' else 1)"
+  _g28=$({ _p64 8192; _z 32768; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/jwk-cose-key-pure-gs/jwk_cose_key_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$_g28" = "1 38 38 0 1 1 1 1247234891" ] && echo "JWK_COSE_KEY_PURE_GS_GATE=PASS" || { echo "JWK_COSE_KEY_PURE_GS_GATE=FAIL ($_g28)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/integrations/sql-guard-pure-gs/sql_guard_pure_gs_gate.elf" ]; then
   (cd "$ROOT/selfhost-pure-gs/integrations/sql-guard-pure-gs" && sha256sum -c SHA256SUMS)
-  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/sql-guard-pure-gs/sql_guard_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('SQL_GUARD_PURE_GS_GATE=PASS' if v=='1 40 40 0 1 1 1 1397836871' else f'SQL_GUARD_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 40 40 0 1 1 1 1397836871' else 1)"
+  _g29=$({ _p64 8192; _z 32768; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/sql-guard-pure-gs/sql_guard_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$_g29" = "1 40 40 0 1 1 1 1397836871" ] && echo "SQL_GUARD_PURE_GS_GATE=PASS" || { echo "SQL_GUARD_PURE_GS_GATE=FAIL ($_g29)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/integrations/yaml-toml-pure-gs/yaml_toml_pure_gs_gate.elf" ]; then
-  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/yaml-toml-pure-gs/yaml_toml_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('YAML_TOML_PURE_GS_GATE=PASS' if v=='1 34 34 0 1 1 1 1498697036' else f'YAML_TOML_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 34 34 0 1 1 1 1498697036' else 1)"
+  _gp0=$({ _p64 8192; _z 32768; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/yaml-toml-pure-gs/yaml_toml_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$_gp0" = "1 34 34 0 1 1 1 1498697036" ] && echo "YAML_TOML_PURE_GS_GATE=PASS" || { echo "YAML_TOML_PURE_GS_GATE=FAIL ($_gp0)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/integrations/dpop-mtls-pure-gs/dpop_mtls_pure_gs_gate.elf" ]; then
-  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/dpop-mtls-pure-gs/dpop_mtls_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('DPOP_MTLS_PURE_GS_GATE=PASS' if v=='1 38 38 0 1 1 1 1146113872' else f'DPOP_MTLS_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 38 38 0 1 1 1 1146113872' else 1)"
+  _gp1=$({ _p64 8192; _z 32768; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/dpop-mtls-pure-gs/dpop_mtls_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$_gp1" = "1 38 38 0 1 1 1 1146113872" ] && echo "DPOP_MTLS_PURE_GS_GATE=PASS" || { echo "DPOP_MTLS_PURE_GS_GATE=FAIL ($_gp1)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/integrations/syslog-rfc5424-pure-gs/syslog_rfc5424_pure_gs_gate.elf" ]; then
-  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/syslog-rfc5424-pure-gs/syslog_rfc5424_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('SYSLOG_RFC5424_PURE_GS_GATE=PASS' if v=='1 36 36 0 1 1 1 1398362933' else f'SYSLOG_RFC5424_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 36 36 0 1 1 1 1398362933' else 1)"
+  _gp2=$({ _p64 8192; _z 32768; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/syslog-rfc5424-pure-gs/syslog_rfc5424_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$_gp2" = "1 36 36 0 1 1 1 1398362933" ] && echo "SYSLOG_RFC5424_PURE_GS_GATE=PASS" || { echo "SYSLOG_RFC5424_PURE_GS_GATE=FAIL ($_gp2)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/integrations/mime-multipart-pure-gs/mime_multipart_pure_gs_gate.elf" ]; then
-  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/mime-multipart-pure-gs/mime_multipart_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('MIME_MULTIPART_PURE_GS_GATE=PASS' if v=='1 40 40 0 1 1 1 1296649541' else f'MIME_MULTIPART_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 40 40 0 1 1 1 1296649541' else 1)"
+  _gp3=$({ _p64 8192; _z 32768; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/mime-multipart-pure-gs/mime_multipart_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$_gp3" = "1 40 40 0 1 1 1 1296649541" ] && echo "MIME_MULTIPART_PURE_GS_GATE=PASS" || { echo "MIME_MULTIPART_PURE_GS_GATE=FAIL ($_gp3)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/integrations/myers-diff-pure-gs/myers_diff_pure_gs_gate.elf" ]; then
-  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/myers-diff-pure-gs/myers_diff_pure_gs_gate.elf'],input=struct.pack('<Q', 16384) + bytes(65536),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,63488)); print('MYERS_DIFF_PURE_GS_GATE=PASS' if v=='1 40 40 0 1 1 1 1297695814' else f'MYERS_DIFF_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 40 40 0 1 1 1 1297695814' else 1)"
+  _gp4=$({ _p64 16384; _z 65536; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/myers-diff-pure-gs/myers_diff_pure_gs_gate.elf" | od -An -v -j 63488 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$_gp4" = "1 40 40 0 1 1 1 1297695814" ] && echo "MYERS_DIFF_PURE_GS_GATE=PASS" || { echo "MYERS_DIFF_PURE_GS_GATE=FAIL ($_gp4)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/integrations/cwt-eat-pure-gs/cwt_eat_pure_gs_gate.elf" ]; then
-  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/cwt-eat-pure-gs/cwt_eat_pure_gs_gate.elf'],input=struct.pack('<Q', 16384) + bytes(65536),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,64000)); print('CWT_EAT_PURE_GS_GATE=PASS' if v=='1 40 40 0 1 1 1 1129534533' else f'CWT_EAT_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 40 40 0 1 1 1 1129534533' else 1)"
+  _gp5=$({ _p64 16384; _z 65536; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/cwt-eat-pure-gs/cwt_eat_pure_gs_gate.elf" | od -An -v -j 64000 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$_gp5" = "1 40 40 0 1 1 1 1129534533" ] && echo "CWT_EAT_PURE_GS_GATE=PASS" || { echo "CWT_EAT_PURE_GS_GATE=FAIL ($_gp5)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/integrations/crl-ocsp-pure-gs/crl_ocsp_pure_gs_gate.elf" ]; then
-  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/crl-ocsp-pure-gs/crl_ocsp_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('CRL_OCSP_PURE_GS_GATE=PASS' if v=='1 38 38 0 1 1 1 1330594640' else f'CRL_OCSP_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 38 38 0 1 1 1 1330594640' else 1)"
+  _gp6=$({ _p64 8192; _z 32768; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/crl-ocsp-pure-gs/crl_ocsp_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$_gp6" = "1 38 38 0 1 1 1 1330594640" ] && echo "CRL_OCSP_PURE_GS_GATE=PASS" || { echo "CRL_OCSP_PURE_GS_GATE=FAIL ($_gp6)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/integrations/zip64-archive-pure-gs/zip64_archive_pure_gs_gate.elf" ]; then
-  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/zip64-archive-pure-gs/zip64_archive_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('ZIP64_ARCHIVE_PURE_GS_GATE=PASS' if v=='1 40 40 0 1 1 1 1514755126' else f'ZIP64_ARCHIVE_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 40 40 0 1 1 1 1514755126' else 1)"
+  _gp7=$({ _p64 8192; _z 32768; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/zip64-archive-pure-gs/zip64_archive_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$_gp7" = "1 40 40 0 1 1 1 1514755126" ] && echo "ZIP64_ARCHIVE_PURE_GS_GATE=PASS" || { echo "ZIP64_ARCHIVE_PURE_GS_GATE=FAIL ($_gp7)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/integrations/resp3-pure-gs/resp3_pure_gs_gate.elf" ]; then
-  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/resp3-pure-gs/resp3_pure_gs_gate.elf'],input=struct.pack('<Q', 16384) + bytes(65536),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,64000)); print('RESP3_PURE_GS_GATE=PASS' if v=='1 43 43 0 1 1 1 1380275000' else f'RESP3_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 43 43 0 1 1 1 1380275000' else 1)"
+  _gp8=$({ _p64 16384; _z 65536; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/resp3-pure-gs/resp3_pure_gs_gate.elf" | od -An -v -j 64000 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$_gp8" = "1 43 43 0 1 1 1 1380275000" ] && echo "RESP3_PURE_GS_GATE=PASS" || { echo "RESP3_PURE_GS_GATE=FAIL ($_gp8)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/integrations/json-patch-pure-gs/json_patch_pure_gs_gate.elf" ]; then
-  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/json-patch-pure-gs/json_patch_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('JSON_PATCH_PURE_GS_GATE=PASS' if v=='1 40 40 0 1 1 1 1246773588' else f'JSON_PATCH_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 40 40 0 1 1 1 1246773588' else 1)"
+  _gp9=$({ _p64 8192; _z 32768; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/json-patch-pure-gs/json_patch_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$_gp9" = "1 40 40 0 1 1 1 1246773588" ] && echo "JSON_PATCH_PURE_GS_GATE=PASS" || { echo "JSON_PATCH_PURE_GS_GATE=FAIL ($_gp9)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/integrations/sip-sdp-pure-gs/sip_sdp_pure_gs_gate.elf" ]; then
-  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/sip-sdp-pure-gs/sip_sdp_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('SIP_SDP_PURE_GS_GATE=PASS' if v=='1 40 40 0 1 1 1 1397313604' else f'SIP_SDP_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 40 40 0 1 1 1 1397313604' else 1)"
+  _gp10=$({ _p64 8192; _z 32768; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/sip-sdp-pure-gs/sip_sdp_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$_gp10" = "1 40 40 0 1 1 1 1397313604" ] && echo "SIP_SDP_PURE_GS_GATE=PASS" || { echo "SIP_SDP_PURE_GS_GATE=FAIL ($_gp10)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/integrations/wg-handshake-pure-gs/wg_handshake_pure_gs_gate.elf" ]; then
-  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/wg-handshake-pure-gs/wg_handshake_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('WG_HANDSHAKE_PURE_GS_GATE=PASS' if v=='1 38 38 0 1 1 1 1464290889' else f'WG_HANDSHAKE_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 38 38 0 1 1 1 1464290889' else 1)"
+  _gp11=$({ _p64 8192; _z 32768; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/wg-handshake-pure-gs/wg_handshake_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$_gp11" = "1 38 38 0 1 1 1 1464290889" ] && echo "WG_HANDSHAKE_PURE_GS_GATE=PASS" || { echo "WG_HANDSHAKE_PURE_GS_GATE=FAIL ($_gp11)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" ]; then
   env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" --selftest

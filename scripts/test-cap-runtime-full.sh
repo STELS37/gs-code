@@ -44,7 +44,7 @@ h2="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure
 ELF_BYTES="$(wc -c < "$KERNEL_ELF" | tr -d ' ')"
 
 # 3. SHA256SUMS verification (zero-libc ABI v2 verifier)
-"$ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$ROOT/scripts/pure-gs/gs_release_seal.elf" --sums "$TOOL_DIR" >/dev/null
+"$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sums "$TOOL_DIR" >/dev/null
 
 # 4. Zero-node check on CLI
 if grep -v '^[[:space:]]*#' "$CLI" | grep -Eq '(^|[^A-Za-z0-9_])(node|python|python3|perl|ruby)([[:space:]]|$)'; then

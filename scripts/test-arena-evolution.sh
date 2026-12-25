@@ -45,7 +45,7 @@ h2="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure
 ELF_BYTES="$(wc -c < "$KERNEL_ELF" | tr -d ' ')"
 
 # 3. SHA256SUMS verification (zero-libc ABI v2 verifier)
-"$ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$ROOT/scripts/pure-gs/gs_release_seal.elf" --sums "$TOOL_DIR" >/dev/null
+"$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sums "$TOOL_DIR" >/dev/null
 
 # 4. Zero-node / zero-awk check on runner
 if grep -v '^[[:space:]]*#' "$RUNNER" | grep -Eq '(^|[^A-Za-z0-9_])(node|python|python3|perl|ruby|awk)([[:space:]]|$)'; then
@@ -92,7 +92,7 @@ if [ -f "$EVO_TSV" ] && [ -f "$EVO_SUM" ]; then
 
   # 6d. Negative test 2: artificial ELF bytes growth must fail closed
   BAD_BYTES="$TMPD/bad_bytes.tsv"
-  sed '2s/\t2147\t2147\t/\t2247\t2247\t/' "$EVO_TSV" > "$BAD_BYTES"
+  sed '2s/\t2163\t2163\t/\t2263\t2263\t/' "$EVO_TSV" > "$BAD_BYTES"
   if sh "$GS" arena --check-regression --candidate "$BAD_BYTES" --allow-sha-drift --max-bytes-pct 0 >/dev/null 2>"$TMPD/err2"; then
     echo "GS_ARENA_EVOLUTION=FAIL reason=neg_bytes_growth_not_caught" >&2; exit 1
   fi
@@ -100,7 +100,7 @@ if [ -f "$EVO_TSV" ] && [ -f "$EVO_SUM" ]; then
 
   # 6e. Negative test 3: artificial SHA-256 drift must fail closed
   BAD_SHA="$TMPD/bad_sha.tsv"
-  sed '2s/\tec0308f1f017\t/\t000000000000\t/' "$EVO_TSV" > "$BAD_SHA"
+  sed '2s/\t35f0cbb43b09\t/\t000000000000\t/' "$EVO_TSV" > "$BAD_SHA"
   if sh "$GS" arena --check-regression --candidate "$BAD_SHA" >/dev/null 2>"$TMPD/err3"; then
     echo "GS_ARENA_EVOLUTION=FAIL reason=neg_sha_drift_not_caught" >&2; exit 1
   fi

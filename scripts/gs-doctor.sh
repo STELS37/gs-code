@@ -1496,6 +1496,7 @@ for _drv in "$ROOT/scripts/gs-selfhost-compile.sh" "$ROOT/scripts/gs-selfhost-bo
 done
 SMOKE_DEFAULT_OK=0
 SMOKE_SRC="$ROOT/scripts/zero-libc-generators/gs_verify_selfhost_smoke.c"
+SMOKE_GS="$ROOT/scripts/zero-libc-generators/gs_verify_selfhost_smoke.gs"
 SMOKE_ELF="$ROOT/scripts/zero-libc-generators/gs_verify_selfhost_smoke.elf"
 if [ -f "$SMOKE_SRC" ] && [ -x "$SMOKE_ELF" ]; then
   _sm_canon=0
@@ -1506,6 +1507,17 @@ if [ -f "$SMOKE_SRC" ] && [ -x "$SMOKE_ELF" ]; then
       *'src/generated'*) _sm_legacy=1 ;;
     esac
   done < "$SMOKE_SRC"
+elif [ -f "$SMOKE_GS" ] && [ -x "$SMOKE_ELF" ]; then
+  SMOKE_SRC="$SMOKE_GS"
+  _sm_b0=0; _sm_b19=0; _sm_b20=0; _sm_legacy=0
+  while IFS= read -r _sl || [ -n "$_sl" ]; do
+    case "$_sl" in *'buf_set_byte(b, dst + 0, 115)'*|*'buf_set_byte(b, dst+0, 115)'*) _sm_b0=1 ;; esac
+    case "$_sl" in *'buf_set_byte(b, dst + 19, 110)'*|*'buf_set_byte(b, dst+19, 110)'*) _sm_b19=1 ;; esac
+    case "$_sl" in *'buf_set_byte(b, dst + 20, 0)'*|*'buf_set_byte(b, dst+20, 0)'*) _sm_b20=1 ;; esac
+    case "$_sl" in *'src/generated'*) _sm_legacy=1 ;; esac
+  done < "$SMOKE_GS"
+  _sm_canon=0
+  [ "$_sm_b0" -eq 1 ] && [ "$_sm_b19" -eq 1 ] && [ "$_sm_b20" -eq 1 ] && _sm_canon=1
   if [ "$_sm_canon" -eq 1 ] && [ "$_sm_legacy" -eq 0 ] && "$ENV_EXEC" "$SMOKE_ELF" --check-elf64 "$SMOKE_ELF" >/dev/null 2>&1; then
     SMOKE_DEFAULT_OK=1
   else
