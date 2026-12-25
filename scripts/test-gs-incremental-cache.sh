@@ -1,7 +1,7 @@
 #!/bin/sh
 # Pure-POSIX smoke test for content-addressed incremental builds (S1..S5 CAS).
 # Verifies:
-#   1. Bit-exact ELF identity vs canonical scripts/gs-selfhost-compile.sh on apps/pure-gs/myvpn/main.gs
+#   1. Bit-exact ELF identity vs canonical scripts/gs-build.sh on apps/pure-gs/myvpn/main.gs
 #   2. Full 5/5 stage cache HIT and real wall-clock speedup on warm rebuild
 #   3. Multi-module std/ import build + partial invalidation (S1..S4 HIT, S5 MISS on --no-isolate)
 #   4. Runtime smoke check on examples/std-service-pilot/main.gs ELF output
@@ -12,7 +12,7 @@ set -eu
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 INC="$SCRIPT_DIR/gs-incremental-build.sh"
-REF="$SCRIPT_DIR/gs-selfhost-compile.sh"
+REF="$SCRIPT_DIR/gs-build.sh"
 BIN_DIR="$ROOT_DIR/selfhost-pure-gs/bin"
 ENV_EXEC="$BIN_DIR/gs_env_exec.elf"
 PACK="$BIN_DIR/gs_pack_le.elf"
@@ -47,7 +47,7 @@ sh "$REF" "$MYVPN_SRC" "$WORK/myvpn.ref.elf" --regions 0 --scalars 15 --scalar-r
 REF_SHA="$(sha256_file "$WORK/myvpn.ref.elf")"
 
 # 2. Cold incremental build of myvpn/main.gs
-COLD_ERR="$(sh "$INC" "$MYVPN_SRC" "$WORK/myvpn.cold.elf" --cache-dir "$CACHE" --metrics --regions 0 --scalars 15 --scalar-result 2>&1)"
+COLD_ERR="$(sh "$INC" "$MYVPN_SRC" "$WORK/myvpn.cold.elf" --cache-dir "$CACHE" --metrics --resolve-imports --regions 0 --scalars 15 --scalar-result 2>&1)"
 COLD_SHA="$(sha256_file "$WORK/myvpn.cold.elf")"
 [ "$COLD_SHA" = "$REF_SHA" ] || {
   echo "GS_INCREMENTAL_CACHE=FAIL reason=myvpn_cold_sha_mismatch ref=$REF_SHA cold=$COLD_SHA" >&2
@@ -60,7 +60,7 @@ esac
 MYVPN_COLD_MS="$(extract_metric "$COLD_ERR" total_ms)"
 
 # 3. Warm incremental build of myvpn/main.gs (5/5 HIT)
-WARM_ERR="$(sh "$INC" "$MYVPN_SRC" "$WORK/myvpn.warm.elf" --cache-dir "$CACHE" --metrics --regions 0 --scalars 15 --scalar-result 2>&1)"
+WARM_ERR="$(sh "$INC" "$MYVPN_SRC" "$WORK/myvpn.warm.elf" --cache-dir "$CACHE" --metrics --resolve-imports --regions 0 --scalars 15 --scalar-result 2>&1)"
 WARM_SHA="$(sha256_file "$WORK/myvpn.warm.elf")"
 [ "$WARM_SHA" = "$REF_SHA" ] || {
   echo "GS_INCREMENTAL_CACHE=FAIL reason=myvpn_warm_sha_mismatch ref=$REF_SHA warm=$WARM_SHA" >&2
