@@ -1,0 +1,41 @@
+# module_id	source_path	category	abi_version	deps	description
+std/math	std/math.gs	core	1	-	Pure scalar integer helpers (abs, min, max, clamp, mix_hash)
+std/checksum	std/checksum.gs	core	1	std/math	Deterministic scalar checksum helper built on std/math
+std/binary	src/selfhost/binary.gs	encoding	1	-	Canonical binary object geometry and digit decomposition
+std/utf8	src/selfhost/utf8.gs	encoding	1	-	Strict UTF-8 <-> UTF-16 transport codec
+std/unicode	src/selfhost/unicode.gs	encoding	1	-	Unicode scalar property tables and helpers
+std/unicode-nfc	src/selfhost/unicode-nfc.gs	encoding	1	std/unicode	Unicode NFC normalization
+std/json	src/selfhost/json.gs	data	1	-	Canonical JSON parser and serializer core
+std/json-integer	src/selfhost/json-integer.gs	data	1	std/json	Exact integer handling for JSON
+std/json-query	src/selfhost/json-query.gs	data	1	std/json	JSON path query helpers
+std/path	src/selfhost/path.gs	core	1	-	Pure path normalization and segment helpers
+std/sha256	src/selfhost/sha256.gs	crypto	1	-	FIPS 180-4 SHA-256 compression core
+std/keccak	src/selfhost/keccak.gs	crypto	1	-	Keccak / SHA-3 permutation core
+std/aes-gcm	src/selfhost/aes-gcm.gs	crypto	1	-	AES-GCM authenticated encryption core
+std/row-page	src/selfhost/row-page.gs	storage	1	-	Fixed-layout row page storage helpers
+std/ordered-page	src/selfhost/ordered-page.gs	storage	1	-	Ordered page index helpers
+std/storage	src/selfhost/storage.gs	storage	1	std/binary	Authenticated object storage core
+std/storage-ownership	src/selfhost/storage-ownership.gs	storage	1	std/storage	Storage ownership record guards
+std/storage-rotate	src/selfhost/storage-rotate.gs	storage	1	std/storage	Storage key and segment rotation
+std/storage-tree	src/selfhost/storage-tree.gs	storage	1	std/storage	Merkle/tree storage layout
+std/elf	src/selfhost/elf.gs	compiler	1	-	Linux x86_64 ELF64 header and layout helpers
+std/elf-http	src/selfhost/elf-http.gs	http	1	std/elf	Zero-libc Linux HTTP daemon helpers
+std/elf-stream	src/selfhost/elf-stream.gs	net	1	std/elf	Zero-libc Linux stream transport helpers
+std/elf-websocket	src/selfhost/elf-websocket.gs	net	1	std/elf-stream	Zero-libc WebSocket frame helpers
+std/dns	src/stdlib/dns.gs	net	1	-	DNS wire packet encoder/decoder
+std/net-address	src/stdlib/net-address.gs	net	1	-	IPv4/IPv6 address parsing and validation
+std/http	src/stdlib/http.gs	http	1	-	HTTP core request/response model
+std/http1	src/stdlib/http1.gs	http	1	std/http	HTTP/1.1 wire codec
+std/http-response	src/stdlib/http-response.gs	http	1	std/http	HTTP response builders
+std/http-server	src/stdlib/http-server.gs	http	1	std/http1	HTTP/1.1 server routing helpers
+std/compression	src/stdlib/compression.gs	encoding	1	-	DEFLATE/zlib compression helpers
+std/datetime	src/stdlib/datetime.gs	time	1	-	Calendar date/time calculations
+std/timezone	src/stdlib/timezone.gs	time	1	std/datetime	Timezone offset and transition helpers
+std/pbkdf2	src/stdlib/pbkdf2.gs	crypto	1	-	PBKDF2 key derivation helpers
+std/scram	src/stdlib/scram.gs	crypto	1	std/pbkdf2	SCRAM authentication protocol core
+std/postgres	src/stdlib/postgres.gs	data	1	std/scram	PostgreSQL v3 wire protocol client
+std/websocket	src/stdlib/websocket.gs	net	1	-	RFC 6455 WebSocket framing
+std/wire	src/stdlib/wire.gs	encoding	1	-	Binary wire serialization helpers
+std/png	src/stdlib/png.gs	image	1	-	PNG encoder helpers
+std/png-decode	src/stdlib/png-decode.gs	image	1	std/compression	PNG decoder helpers
+std/raster-image	src/stdlib/raster-image.gs	image	1	-	Raster image buffer operations
