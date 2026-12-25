@@ -415,5 +415,17 @@ assert_bin "reomw9_1286" "$REOM_W9_ELF" 1286 1 8 1 1 1 1 0 1 1 1 1 1 1 1 8 16
 assert_bin "reomw9_1287" "$REOM_W9_ELF" 1287 1 8 1 1 1 1 1 1 0 1 1 1 1 1 8 16
 assert_bin "reomw9_1288" "$REOM_W9_ELF" 1288 1 8 1 1 1 1 1 1 1 1 1 0 1 1 8 16
 
+# 27. gs_cli_dispatch_w10.elf (16q: 9 tests, 0 + 1301..1308)
+CLID_W10_ELF="$BIN_DIR/gs_cli_dispatch_w10.elf"
+assert_bin "clidw10_pass" "$CLID_W10_ELF" 0    3 0 0 8 0 28 0 0 0 28 253 1 0 1 1 1
+assert_bin "clidw10_1301" "$CLID_W10_ELF" 1301 9 0 0 8 0 28 0 0 0 28 253 1 0 1 1 1
+assert_bin "clidw10_1302" "$CLID_W10_ELF" 1302 3 1 0 8 0 28 0 0 0 28 253 1 0 1 1 1
+assert_bin "clidw10_1303" "$CLID_W10_ELF" 1303 3 0 0 8 0 28 0 1 0 28 253 1 0 1 1 1
+assert_bin "clidw10_1304" "$CLID_W10_ELF" 1304 3 0 0 8 0 28 1 0 0 28 253 1 0 1 1 1
+assert_bin "clidw10_1305" "$CLID_W10_ELF" 1305 3 0 0 8 0 28 0 0 0 28 253 1 1 1 1 1
+assert_bin "clidw10_1306" "$CLID_W10_ELF" 1306 1 0 0 1 0 4  0 0 0 28 253 1 0 1 1 1
+assert_bin "clidw10_1307" "$CLID_W10_ELF" 1307 1 0 0 0 1 4  0 0 0 28 253 1 0 1 1 1
+assert_bin "clidw10_1308" "$CLID_W10_ELF" 1308 3 0 0 8 0 28 0 0 0 27 253 1 0 1 1 1
+
 printf 'GS_NATIVE_SELF_TEST=%s/%s_PASS (fail=%s)\n' "$PASS" "$((PASS + FAIL))" "$FAIL"
 [ "$FAIL" = "0" ] || exit 1
