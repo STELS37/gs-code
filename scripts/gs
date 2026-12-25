@@ -20,6 +20,7 @@ Commands:
   verify-deps  Audit zero external dependencies (scripts/verify-zero-deps.sh)
   bootstrap    Run 5/5 bit-exact fixpoint bootstrap (scripts/gs-selfhost-bootstrap.sh)
   compile      Compile .gs -> zero-libc ELF64 (scripts/gs-selfhost-compile.sh)
+  autofix      Zero-libc authoring diagnostics & autofix (tools/gs-native-authoring/gs-autofix.sh)
   parity       Run parity-3775 zero-libc suite (selfhost-pure-gs/gates/parity-3775/run_parity_3775.sh)
   apps         Verify 6/6 canonical apps/pure-gs/* (scripts/verify-pure-gs-revolution.sh)
   init         Scaffold a pure-GS zero-libc project (scripts/gs-init.sh)
@@ -78,6 +79,9 @@ case "$CMD" in
     ;;
   compile)
     exec_target "$SCRIPTS_DIR/gs-selfhost-compile.sh" "$@"
+    ;;
+  autofix)
+    exec_target "$ROOT/tools/gs-native-authoring/gs-autofix.sh" "$@"
     ;;
   parity)
     exec_target "$ROOT/selfhost-pure-gs/gates/parity-3775/run_parity_3775.sh" "$@"

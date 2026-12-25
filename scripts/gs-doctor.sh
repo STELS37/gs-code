@@ -1723,4 +1723,25 @@ else
   echo "GS_ZERO_NODE_DOCTOR=FAIL (missing scripts/gs-zero-node-doctor.sh)"
   exit 1
 fi
+if [ -x "$ROOT/scripts/test-native-authoring.sh" ]; then
+  if _na_out="$("$ROOT/scripts/test-native-authoring.sh" 2>&1)"; then
+    case "$_na_out" in
+      *"GS_NATIVE_AUTHORING=PASS"*)
+        echo "GS_NATIVE_AUTHORING=PASS"
+        ;;
+      *)
+        echo "$_na_out"
+        echo "GS_NATIVE_AUTHORING=FAIL"
+        exit 1
+        ;;
+    esac
+  else
+    echo "$_na_out"
+    echo "GS_NATIVE_AUTHORING=FAIL"
+    exit 1
+  fi
+else
+  echo "GS_NATIVE_AUTHORING=FAIL (missing scripts/test-native-authoring.sh)"
+  exit 1
+fi
 echo "=== READ AGENTS.md FOR FULL CONTEXT & SAFETY FENCES ==="
