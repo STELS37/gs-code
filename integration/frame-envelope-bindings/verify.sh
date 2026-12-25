@@ -152,7 +152,25 @@ run_bindings_mode 2 12 "neg_unix_sock"; PASS_COUNT=$((PASS_COUNT + 1))
 run_bindings_mode 3 13 "neg_c_ffi"; PASS_COUNT=$((PASS_COUNT + 1))
 run_bindings_mode 4 14 "neg_wasm"; PASS_COUNT=$((PASS_COUNT + 1))
 run_bindings_mode 5 15 "neg_sdesc_idl"; PASS_COUNT=$((PASS_COUNT + 1))
-run_bindings_mode 6 16 "neg_emitters"; PASS_COUNT=$((PASS_COUNT + 1))
+
+# Direct --region-result checks for fixed std/bindgen_emit_{http,ipc}.gs emitters
+_hst="$({ pack_i64_le 16; _i=0; while [ "$_i" -lt 16 ]; do pack_i32_le 0; _i=$((_i + 1)); done; } | env -i PATH="" ./emit_http_status.elf | read_i32_words)"
+if [ "$_hst" != "200 400 400 413 400 403 408 401" ]; then
+  echo "FAIL emitter http_status_table got=[$_hst]" >&2; exit 1
+fi
+echo "PASS emitter http_status_table=[$_hst]"; PASS_COUNT=$((PASS_COUNT + 1))
+
+_wl="$({ pack_i64_le 16; pack_i64_le 65536; _i=0; while [ "$_i" -lt 16 ]; do pack_i32_le 0; _i=$((_i + 1)); done; } | env -i PATH="" ./emit_wasm_layout.elf | od -An -N20 -t d4 | tr '\n' ' ' | awk '{$1=$1; print}')"
+if [ "$_wl" != "0 256 320 576 640" ]; then
+  echo "FAIL emitter wasm_layout got=[$_wl]" >&2; exit 1
+fi
+echo "PASS emitter wasm_layout_65536=[$_wl]"; PASS_COUNT=$((PASS_COUNT + 1))
+
+_wl_bad="$({ pack_i64_le 16; pack_i64_le 65535; _i=0; while [ "$_i" -lt 16 ]; do pack_i32_le 0; _i=$((_i + 1)); done; } | env -i PATH="" ./emit_wasm_layout.elf | od -An -N8 -t d4 | tr '\n' ' ' | awk '{$1=$1; print}')"
+if [ "$_wl_bad" != "-1 0" ]; then
+  echo "FAIL emitter neg_wasm_layout got=[$_wl_bad]" >&2; exit 1
+fi
+echo "PASS emitter neg_wasm_layout_65535=[$_wl_bad]"; PASS_COUNT=$((PASS_COUNT + 1))
 
 # Positive 4-region GSE4 dispatch round-trips
 run_dispatch_case "op1_stats"     1196639540 1 1 4 5 3 9 200 42 2 7 100 1615 0 4 100 10; PASS_COUNT=$((PASS_COUNT + 1))

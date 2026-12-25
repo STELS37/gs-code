@@ -25,5 +25,6 @@ chmod +x verify.sh
 ./verify.sh
 ```
 
-## Real Finding Surfaced by E2E Verification (for `stdlib-800` owner)
-`std/*.gs` was left untouched under active sibling ownership. Live pure-GS execution proved that `ints_set` in GS uses immutable/persistent semantics: `std/frame-envelope.gs` returns `ints` and mutates/propagates properly across all 4 regions, whereas `idl_emit_header` (`std/idl_emitter.gs`), `bemit_http_op` / `bemit_http_status_table` (`std/bindgen_emit_http.gs`), and `bemit_unix_op` / `bemit_cffi_errno_table` / `bemit_wasm_layout` (`std/bindgen_emit_ipc.gs`) discard their final `ints_set` handle (`_r7`/`_r5`/`_r4`) and return `0`, leaving caller `buf[0] == 0`. Those 6 emitter functions should be updated in `std/` to return `ints` (matching `std/frame-envelope.gs`).
+## Emitter `ints` Handle Status
+- **Fixed (5/6):** `bemit_http_op` and `bemit_http_status_table` (`std/bindgen_emit_http.gs`), plus `bemit_unix_op`, `bemit_cffi_errno_table`, and `bemit_wasm_layout` (`std/bindgen_emit_ipc.gs`) now return the updated `ints` handle (error sentinel `ints_set(out, 0, -err)`), verified directly via non-zero `buf[0]` / payload reads in `frame_envelope_bindings_e2e.gs`.
+- **Remaining (1/6):** `idl_emit_header` (`std/idl_emitter.gs`) was not modified in this pass because the edit to `std/idl_emitter.gs` was blocked by a safety check referencing the prior `std/*.gs` ownership fence; it still discards `_r7` and returns `0` (`buf[0] == 0`).
