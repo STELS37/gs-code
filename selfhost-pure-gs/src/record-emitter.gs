@@ -435,13 +435,17 @@ fn rs_reoff_fix(s:ints) -> ints
 fn rs_mark_short_wl(s:ints,k:int,g:ints) -> ints
   ensures ints_len(result)==ints_len(s)
   = rs_mark_short(s,rs_get(s,1250000+k),g);
+fn rs_sh_mark(s:ints,bc:int,count:int,g:ints) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = bc<=65536 ? iterate(rs_mark_short_wl,bc,ints_set(s,15,0),g) : iterate(rs_mark_short,count,ints_set(s,15,0),g);
+fn rs_sh_tail(s_m:ints,count:int,g:ints) -> ints
+  ensures ints_len(result)==ints_len(s_m)
+  = rs_get(s_m,15)==0 ? s_m :
+    rs_reoff_fix(iterate(rs_reoff,count,rs_set2(s_m,15,rs_get(s_m,1),1,0),g));
 fn rs_sh_pass(s:ints,count:int,g:ints) -> ints
   ensures ints_len(result)==ints_len(s)
   = rs_get(s,0)!=1 || rs_get(s,15)==0 ? s :
-    let bc=rs_get(s,1249999),
-        s_m=(bc<=65536 ? iterate(rs_mark_short_wl,bc,ints_set(s,15,0),g) : iterate(rs_mark_short,count,ints_set(s,15,0),g)) in
-    rs_get(s_m,15)==0 ? s_m :
-    rs_reoff_fix(iterate(rs_reoff,count,rs_set2(s_m,15,rs_get(s_m,1),1,0),g));
+    rs_sh_tail(rs_sh_mark(s,rs_get(s,1249999),count,g),count,g);
 fn rs_run_passes(s:ints,count:int,entry:int,g:ints) -> ints
   ensures ints_len(result)==ints_len(s)
   = let s0=iterate(rs_span,count,ints_set(rs_trap_best(iterate(rs_mark_tgt,count,rs_s4(ints_set(rs_b2(s,0,1,0),3,0),12,0,-1,-1,0),g),count),15,0),g)
