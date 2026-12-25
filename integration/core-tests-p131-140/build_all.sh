@@ -44,11 +44,10 @@ done
 
 GATE_DIR="$ROOT/gate"
 GATE_NAME="gs_core_tests_p131_140_gate"
-gcc "${CFLAGS[@]}" -c "$GATE_DIR/$GATE_NAME.c" -o "$BUILD_DIR/$GATE_NAME.o"
-ld -static --build-id=none -z noexecstack --gc-sections -s -o "$GATE_DIR/$GATE_NAME.elf" "$BUILD_DIR/$GATE_NAME.o" "$BUILD_DIR/gs_rt_arena.o" "$BUILD_DIR/gs_rt_fs.o" "$BUILD_DIR/gs_rt_proc.o"
-ld -static --build-id=none -z noexecstack --gc-sections -s -o "$BUILD_DIR/${GATE_NAME}_repro.elf" "$BUILD_DIR/$GATE_NAME.o" "$BUILD_DIR/gs_rt_arena.o" "$BUILD_DIR/gs_rt_fs.o" "$BUILD_DIR/gs_rt_proc.o"
+bash /srv/projects/gs-code/scripts/gs-build.sh "$GATE_DIR/$GATE_NAME.gs" "$GATE_DIR/$GATE_NAME.elf" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null
+bash /srv/projects/gs-code/scripts/gs-build.sh "$GATE_DIR/$GATE_NAME.gs" "$BUILD_DIR/_repro.elf" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null
 GH1="$(sha256sum "$GATE_DIR/$GATE_NAME.elf" | awk '{print $1}')"
-GH2="$(sha256sum "$BUILD_DIR/${GATE_NAME}_repro.elf" | awk '{print $1}')"
+GH2="$(sha256sum "$BUILD_DIR/_repro.elf" | awk '{print $1}')"
 if [[ "$GH1" != "$GH2" ]]; then echo "DET=false GATE" >&2; exit 1; fi
 chmod 755 "$GATE_DIR/$GATE_NAME.elf"
 GSZ="$(stat -c %s "$GATE_DIR/$GATE_NAME.elf")"
