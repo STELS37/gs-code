@@ -1,6 +1,6 @@
 #!/bin/sh
 # Deterministic zero-libc build & verification for gs_audit_zero_deps.elf,
-# gs_verify_zero_deps.elf, and gs_verify_release_gate.elf.
+# gs_verify_zero_deps.elf, gs_verify_release_gate.elf, and gs_verify_selfhost_smoke.elf.
 # Links /srv/projects/gs-code/selfhost-pure-gs/runtime/gs_rt_*.s (no libc, no Node, no Python).
 set -eu
 
@@ -46,10 +46,12 @@ build_one() {
 build_one gs_audit_zero_deps
 build_one gs_verify_zero_deps
 build_one gs_verify_release_gate
+build_one gs_verify_selfhost_smoke
 
 env -i PATH="" "$DIR/gs_audit_zero_deps.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_zero_deps.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_release_gate.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_selfhost_smoke.elf" --root "$REPO_ROOT"
 
 # Negative fail-closed tests for gs_audit_zero_deps.elf
 mkdir -p "$WORK/neg_audit/src"
@@ -92,5 +94,15 @@ if env -i PATH="" "$DIR/gs_verify_release_gate.elf" --root "$WORK/neg_rg_doc" > 
 fi
 echo "NEG_RELEASE_GATE_FAIL_CLOSED=3/3_PASS"
 
-(cd "$DIR" && sha256sum gs_audit_zero_deps.c gs_verify_zero_deps.c gs_verify_release_gate.c build_and_test.sh MANIFEST.md gs_audit_zero_deps.elf gs_verify_zero_deps.elf gs_verify_release_gate.elf > SHA256SUMS && chmod 0644 SHA256SUMS && sha256sum -c SHA256SUMS)
+# Negative fail-closed tests for gs_verify_selfhost_smoke.elf
+if env -i PATH="" "$DIR/gs_verify_selfhost_smoke.elf" --check-elf64 /bin/sh > "$WORK/neg_sm_dyn.out"; then
+  echo "ERR: gs_verify_selfhost_smoke expected exit 1 on dynamic /bin/sh" >&2; exit 1
+fi
+mkdir -p "$WORK/neg_sm_empty"
+if env -i PATH="" "$DIR/gs_verify_selfhost_smoke.elf" --root "$REPO_ROOT" --gen-dir "$WORK/neg_sm_empty" > "$WORK/neg_sm_empty.out"; then
+  echo "ERR: gs_verify_selfhost_smoke expected exit 1 on missing gen dir" >&2; exit 1
+fi
+echo "NEG_SMOKE_FAIL_CLOSED=2/2_PASS"
+
+(cd "$DIR" && sha256sum gs_audit_zero_deps.c gs_verify_zero_deps.c gs_verify_release_gate.c gs_verify_selfhost_smoke.c build_and_test.sh MANIFEST.md gs_audit_zero_deps.elf gs_verify_zero_deps.elf gs_verify_release_gate.elf gs_verify_selfhost_smoke.elf > SHA256SUMS && chmod 0644 SHA256SUMS && sha256sum -c SHA256SUMS)
 echo "GS_ZERO_LIBC_GENERATORS_BUILD_AND_TEST=PASS"

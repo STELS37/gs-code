@@ -703,4 +703,26 @@ fi
 if [ -x "$BIN_DIR/gs_driver_p3.elf" ]; then
   "$ENV_EXEC" "$BIN_DIR/gs_driver_p3.elf" --verify-stack || true
 fi
+ZLG_DIR="$ROOT/scripts/zero-libc-generators"
+if [ -x "$ZLG_DIR/gs_audit_zero_deps.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_audit_zero_deps.elf" --root "$ROOT" >/dev/null 2>&1; then
+    echo "GS_ZERO_DEPS_AUDIT=PASS"
+  else
+    echo "GS_ZERO_DEPS_AUDIT=FAIL"
+  fi
+fi
+if [ -x "$ZLG_DIR/gs_verify_zero_deps.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_zero_deps.elf" --root "$ROOT" >/dev/null 2>&1; then
+    echo "GS_ZERO_DEPS_VERIFY=PASS"
+  else
+    echo "GS_ZERO_DEPS_VERIFY=FAIL"
+  fi
+fi
+if [ -x "$ZLG_DIR/gs_verify_release_gate.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_release_gate.elf" --root "$ROOT" >/dev/null 2>&1; then
+    echo "GS_RELEASE_GATE=PASS"
+  else
+    echo "GS_RELEASE_GATE=FAIL"
+  fi
+fi
 echo "=== READ AGENTS.md FOR FULL CONTEXT & SAFETY FENCES ==="
