@@ -10,6 +10,7 @@
 //   s[4] : pos (error byte offset or input len on ok)
 import std/math
 import std/char-class
+import std/kv
 
 fn std_val_is_hex_any(ch:int) -> int =
   (ch >= 48 && ch <= 57) || (ch >= 97 && ch <= 102) || (ch >= 65 && ch <= 70) ? 1 : 0;
@@ -38,9 +39,6 @@ fn std_val_eq_enum3(v:int, a:int, b:int, c:int) -> int =
 
 // ---- Byte-stream validation engines ----
 
-fn std_val_fail(s:ints, err:int, pos:int) -> ints =
-  ints_set(ints_set(ints_set(s, 0, 0), 1, err), 4, pos);
-
 fn std_val_init(s:ints) -> ints =
   let a = ints_set(ints_set(ints_set(ints_set(ints_set(s, 0, 0), 1, 0), 2, 0), 3, 0), 4, 0) in
   ints_set(ints_set(ints_set(ints_set(ints_set(a, 5, 0), 6, 0), 7, 0), 8, 0), 9, 0);
@@ -50,17 +48,17 @@ fn std_val_ok_end(s:ints, len:int) -> ints =
 
 fn std_val_hex_step(s:ints, i:int, off:int) -> ints =
   ints_get(s, 1, 0) != 0 ? s :
-  std_val_is_hex_any(ints_get(s, off + i, -1)) == 1 ? s : std_val_fail(s, 2, i);
+  std_val_is_hex_any(ints_get(s, off + i, -1)) == 1 ? s : std_kv_fail(s, 2, i);
 
 fn std_val_sha256_hex_run(s:ints, off:int, len:int) -> ints =
-  (ints_len(s) < 64 || off < 64 || len < 0 || off + len > ints_len(s)) ? std_val_fail(s, 4, 0) :
-  std_val_is_sha256_len(len) != 1 ? std_val_fail(s, 1, len) :
+  (ints_len(s) < 64 || off < 64 || len < 0 || off + len > ints_len(s)) ? std_kv_fail(s, 4, 0) :
+  std_val_is_sha256_len(len) != 1 ? std_kv_fail(s, 1, len) :
   let s1 = iterate(std_val_hex_step, len, std_val_init(s), off) in
   ints_get(s1, 1, 0) != 0 ? s1 : std_val_ok_end(s1, len);
 
 fn std_val_hex32_prefix_run(s:ints, off:int, len:int) -> ints =
-  (ints_len(s) < 64 || off < 64 || len < 0 || off + len > ints_len(s)) ? std_val_fail(s, 4, 0) :
-  std_val_is_hex32_prefix_len(len) != 1 ? std_val_fail(s, 1, len) :
+  (ints_len(s) < 64 || off < 64 || len < 0 || off + len > ints_len(s)) ? std_kv_fail(s, 4, 0) :
+  std_val_is_hex32_prefix_len(len) != 1 ? std_kv_fail(s, 1, len) :
   let s1 = iterate(std_val_hex_step, len, std_val_init(s), off) in
   ints_get(s1, 1, 0) != 0 ? s1 : std_val_ok_end(s1, len);
 
@@ -76,11 +74,11 @@ fn std_val_u64_max_digit(i:int) -> int =
 fn std_val_u64_step(s:ints, i:int, off:int, len:int) -> ints =
   ints_get(s, 1, 0) != 0 ? s :
   let ch = ints_get(s, off + i, -1) in
-  (ch < 48 || ch > 57) ? std_val_fail(s, 2, i) :
+  (ch < 48 || ch > 57) ? std_kv_fail(s, 2, i) :
   let d = ch - 48 in
   let cmp = ints_get(s, 5, 0) in
   let md = std_val_u64_max_digit(i) in
-  (len == 20 && cmp == 0 && d > md) ? std_val_fail(s, 3, i) :
+  (len == 20 && cmp == 0 && d > md) ? std_kv_fail(s, 3, i) :
   let cmp2 = (len == 20 && cmp == 0 && d < md) ? 1 : cmp in
   let m0 = ints_get(s, 6, 0) * 10 + d in
   let c0 = m0 / 65536 in
@@ -105,31 +103,29 @@ fn std_val_u64_pack(s:ints, len:int) -> ints =
   std_val_ok_end(ints_set(ints_set(s, 2, lo), 3, hi), len);
 
 fn std_val_u64_run(s:ints, off:int, len:int) -> ints =
-  (ints_len(s) < 64 || off < 64 || len < 0 || off + len > ints_len(s)) ? std_val_fail(s, 4, 0) :
-  len <= 0 ? std_val_fail(s, 1, 0) :
-  len > 20 ? std_val_fail(s, 3, 20) :
-  (len > 1 && ints_get(s, off, -1) == 48) ? std_val_fail(s, 5, 0) :
+  (ints_len(s) < 64 || off < 64 || len < 0 || off + len > ints_len(s)) ? std_kv_fail(s, 4, 0) :
+  len <= 0 ? std_kv_fail(s, 1, 0) :
+  len > 20 ? std_kv_fail(s, 3, 20) :
+  (len > 1 && ints_get(s, off, -1) == 48) ? std_kv_fail(s, 5, 0) :
   let s1 = iterate(std_val_u64_step, len, std_val_init(s), off, len) in
   ints_get(s1, 1, 0) != 0 ? s1 : std_val_u64_pack(s1, len);
 
 fn std_val_pos_int_run(s:ints, off:int, len:int) -> ints =
-  (ints_len(s) < 64 || off < 64 || len < 0 || off + len > ints_len(s)) ? std_val_fail(s, 4, 0) :
-  len <= 0 ? std_val_fail(s, 1, 0) :
-  std_val_is_pos_int_head(ints_get(s, off, -1), len) != 1 ? std_val_fail(s, 5, 0) :
+  (ints_len(s) < 64 || off < 64 || len < 0 || off + len > ints_len(s)) ? std_kv_fail(s, 4, 0) :
+  len <= 0 ? std_kv_fail(s, 1, 0) :
+  std_val_is_pos_int_head(ints_get(s, off, -1), len) != 1 ? std_kv_fail(s, 5, 0) :
   std_val_u64_run(s, off, len);
 
 fn std_val_slug_step(s:ints, i:int, off:int, len:int) -> ints =
   ints_get(s, 1, 0) != 0 ? s :
   let ch = ints_get(s, off + i, -1) in
-  std_val_is_slug_char(ch) != 1 ? std_val_fail(s, 2, i) :
-  (ch == 45 && (i == 0 || i == len - 1)) ? std_val_fail(s, 2, i) :
-  (ch == 45 && ints_get(s, off + i - 1, 0) == 45) ? std_val_fail(s, 2, i) : s;
+  std_val_is_slug_char(ch) != 1 ? std_kv_fail(s, 2, i) :
+  (ch == 45 && (i == 0 || i == len - 1)) ? std_kv_fail(s, 2, i) :
+  (ch == 45 && ints_get(s, off + i - 1, 0) == 45) ? std_kv_fail(s, 2, i) : s;
 
 fn std_val_slug_run(s:ints, off:int, len:int) -> ints =
-  (ints_len(s) < 64 || off < 64 || len < 0 || off + len > ints_len(s)) ? std_val_fail(s, 4, 0) :
-  len <= 0 ? std_val_fail(s, 1, 0) :
+  (ints_len(s) < 64 || off < 64 || len < 0 || off + len > ints_len(s)) ? std_kv_fail(s, 4, 0) :
+  len <= 0 ? std_kv_fail(s, 1, 0) :
   let s1 = iterate(std_val_slug_step, len, std_val_init(s), off, len) in
   ints_get(s1, 1, 0) != 0 ? s1 : std_val_ok_end(s1, len);
 
-fn std_val_is_dec_digit(ch:int) -> int =
-  std_cc_is_digit(ch);

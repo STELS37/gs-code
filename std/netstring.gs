@@ -3,4 +3,4 @@
 import std/math
 
 fn std_netstring_max_payload() -> int = 65536;
-fn std_netstring_len_ok(n:int) -> int = (n >= 0 && n <= 65536) ? 1 : 0;
+fn std_netstring_len_ok(n:int) -> int = (n >= 0 && n <= std_netstring_max_payload()) ? 1 : 0;

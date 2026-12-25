@@ -15,3 +15,8 @@ fn std_cc_is_hex_lower(c:int) -> int =
 
 fn std_cc_is_cont_byte(b:int) -> int =
   (b >= 128 && b <= 191) ? 1 : 0;
+
+fn std_cc_is_ws(b:int) -> int = (b == 32 || b == 9) ? 1 : 0;
+
+fn std_cc_is_bad_ctrl(b:int) -> int =
+  (b == 0 || (b < 32 && b != 9 && b != 10 && b != 13) || b == 127) ? 1 : 0;

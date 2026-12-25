@@ -162,3 +162,9 @@ fn std_chacha20_xor_run(s:ints, key_off:int, key_len:int, counter:int, nonce_off
   let nblocks = (msg_len + 63) / 64 in
   let s4 = iterate(std_cc20_xor_block, nblocks, s3, key_off, counter, nonce_off, in_off, msg_len, out_off) in
   ints_set(ints_set(ints_set(s4, 192, 1), 193, 0), 194, msg_len);
+
+fn std_cc20_zero_at(s:ints, i:int, dst:int) -> ints =
+  dst + i >= 0 ? ints_set(s, dst + i, 0) : s;
+
+fn std_cc20_copy_at(s:ints, i:int, src:int, dst:int) -> ints =
+  dst + i >= 0 ? ints_set(s, dst + i, ints_get(s, src + i, 0)) : s;

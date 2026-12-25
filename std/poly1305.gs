@@ -15,6 +15,7 @@
 //   s[194]     : out_len (16 on success)
 //   s[256..]   : caller-owned key (32B) and msg buffers
 import std/bits
+import std/chacha20
 
 fn std_poly1305_key_len() -> int = 32;
 fn std_poly1305_tag_len() -> int = 16;
@@ -25,38 +26,6 @@ fn std_poly1305_blocks_for_len(msg_len:int) -> int =
   msg_len > 0 ? ((msg_len + 15) / 16) : 0;
 
 // ---- Byte-stream RFC 8439 Poly1305 engine (5x26-bit limbs) ----
-
-fn std_p1305_i32(x:int) -> int =
-  let v = x & 4294967295 in
-  v >= 2147483648 ? v - 4294967296 : v;
-
-fn std_p1305_fail(s:ints, err:int) -> ints =
-  ints_set(ints_set(ints_set(s, 192, 0), 193, err), 194, 0);
-
-fn std_p1305_check_byte(s:ints, i:int, off:int) -> ints =
-  ints_get(s, 193, 0) != 0 ? s :
-  let b = ints_get(s, off + i, -1) in
-  (b >= 0 && b <= 255) ? s : std_p1305_fail(s, 2);
-
-fn std_p1305_load_le32(s:ints, off:int) -> int =
-  let b0 = ints_get(s, off, 0) & 255 in
-  let b1 = ints_get(s, off + 1, 0) & 255 in
-  let b2 = ints_get(s, off + 2, 0) & 255 in
-  let b3 = ints_get(s, off + 3, 0) & 255 in
-  b0 | (b1 << 8) | (b2 << 16) | (b3 << 24);
-
-fn std_p1305_store_le32(s:ints, dst:int, v:int) -> ints =
-  let u = v & 4294967295 in
-  let s0 = ints_set(s, dst, u & 255) in
-  let s1 = ints_set(s0, dst + 1, (u >> 8) & 255) in
-  let s2 = ints_set(s1, dst + 2, (u >> 16) & 255) in
-  ints_set(s2, dst + 3, (u >> 24) & 255);
-
-fn std_p1305_zero_step(s:ints, i:int, dst:int) -> ints =
-  ints_set(s, dst + i, 0);
-
-fn std_p1305_copy_step(s:ints, i:int, src:int, dst:int) -> ints =
-  ints_set(s, dst + i, ints_get(s, src + i, 0));
 
 fn std_p1305_mul_reduce(s:ints, h0:int, h1:int, h2:int, h3:int, h4:int) -> ints =
   let r0 = ints_get(s, 5, 0) in
@@ -101,13 +70,13 @@ fn std_p1305_block_step(s:ints, b:int, msg_off:int, msg_len:int) -> ints =
   let base = b * 16 in
   let rem = msg_len - base in
   let take = rem < 16 ? rem : 16 in
-  let z = iterate(std_p1305_zero_step, 17, s, 24) in
-  let c = iterate(std_p1305_copy_step, take, z, msg_off + base, 24) in
+  let z = iterate(std_cc20_zero_at, 17, s, 24) in
+  let c = iterate(std_cc20_copy_at, take, z, msg_off + base, 24) in
   let p = ints_set(c, 24 + take, 1) in
-  let t0 = std_p1305_load_le32(p, 24) in
-  let t1 = std_p1305_load_le32(p, 28) in
-  let t2 = std_p1305_load_le32(p, 32) in
-  let t3 = std_p1305_load_le32(p, 36) in
+  let t0 = std_cc20_load_le32(p, 24) in
+  let t1 = std_cc20_load_le32(p, 28) in
+  let t2 = std_cc20_load_le32(p, 32) in
+  let t3 = std_cc20_load_le32(p, 36) in
   let hibit = ints_get(p, 40, 0) & 255 in
   let h0 = ints_get(p, 0, 0) + (t0 & 67108863) in
   let h1 = ints_get(p, 1, 0) + (((t0 >> 26) | (t1 << 6)) & 67108863) in
@@ -174,40 +143,40 @@ fn std_p1305_finalize(s:ints) -> ints =
   let t1 = w1 + p1 + (t0 >> 32) in
   let t2 = w2 + p2 + (t1 >> 32) in
   let t3 = w3 + p3 + (t2 >> 32) in
-  let o0 = std_p1305_store_le32(s, 96, t0) in
-  let o1 = std_p1305_store_le32(o0, 100, t1) in
-  let o2 = std_p1305_store_le32(o1, 104, t2) in
-  let o3 = std_p1305_store_le32(o2, 108, t3) in
+  let o0 = std_cc20_store_le32(s, 96, t0) in
+  let o1 = std_cc20_store_le32(o0, 100, t1) in
+  let o2 = std_cc20_store_le32(o1, 104, t2) in
+  let o3 = std_cc20_store_le32(o2, 108, t3) in
   ints_set(ints_set(ints_set(o3, 192, 1), 193, 0), 194, 16);
 
 // RFC 8439 §2.5: Compute 16-byte Poly1305 tag into s[96..111].
 fn std_poly1305_mac_run(s:ints, key_off:int, key_len:int, msg_off:int, msg_len:int) -> ints =
-  ints_len(s) < 512 ? std_p1305_fail(s, 3) :
-  (key_len != 32 || msg_len < 0) ? std_p1305_fail(s, 1) :
-  (key_off < 256 || key_off + 32 > ints_len(s)) ? std_p1305_fail(s, 1) :
-  (msg_off < 256 || msg_off + msg_len > ints_len(s)) ? std_p1305_fail(s, 1) :
+  ints_len(s) < 512 ? std_cc20_fail(s, 3) :
+  (key_len != 32 || msg_len < 0) ? std_cc20_fail(s, 1) :
+  (key_off < 256 || key_off + 32 > ints_len(s)) ? std_cc20_fail(s, 1) :
+  (msg_off < 256 || msg_off + msg_len > ints_len(s)) ? std_cc20_fail(s, 1) :
   let s0 = ints_set(s, 193, 0) in
-  let s1 = iterate(std_p1305_check_byte, 32, s0, key_off) in
+  let s1 = iterate(std_cc20_check_byte, 32, s0, key_off) in
   ints_get(s1, 193, 0) != 0 ? s1 :
-  let s2 = iterate(std_p1305_check_byte, msg_len, s1, msg_off) in
+  let s2 = iterate(std_cc20_check_byte, msg_len, s1, msg_off) in
   ints_get(s2, 193, 0) != 0 ? s2 :
   // Load & clamp r (key[0..15]) into 5x26-bit limbs
-  let k0 = std_p1305_load_le32(s2, key_off) & 268435455 in
-  let k1 = std_p1305_load_le32(s2, key_off + 4) & 268435452 in
-  let k2 = std_p1305_load_le32(s2, key_off + 8) & 268435452 in
-  let k3 = std_p1305_load_le32(s2, key_off + 12) & 268435452 in
+  let k0 = std_cc20_load_le32(s2, key_off) & 268435455 in
+  let k1 = std_cc20_load_le32(s2, key_off + 4) & 268435452 in
+  let k2 = std_cc20_load_le32(s2, key_off + 8) & 268435452 in
+  let k3 = std_cc20_load_le32(s2, key_off + 12) & 268435452 in
   let r0 = k0 & 67108863 in
   let r1 = ((k0 >> 26) | (k1 << 6)) & 67108863 in
   let r2 = ((k1 >> 20) | (k2 << 12)) & 67108863 in
   let r3 = ((k2 >> 14) | (k3 << 18)) & 67108863 in
   let r4 = k3 >> 8 in
-  let a0 = iterate(std_p1305_zero_step, 5, s2, 0) in
+  let a0 = iterate(std_cc20_zero_at, 5, s2, 0) in
   let a1 = ints_set(ints_set(ints_set(ints_set(ints_set(a0, 5, r0), 6, r1), 7, r2), 8, r3), 9, r4) in
   let a2 = ints_set(ints_set(ints_set(ints_set(a1, 10, r1 * 5), 11, r2 * 5), 12, r3 * 5), 13, r4 * 5) in
-  let p0 = std_p1305_i32(std_p1305_load_le32(a2, key_off + 16)) in
-  let p1 = std_p1305_i32(std_p1305_load_le32(a2, key_off + 20)) in
-  let p2 = std_p1305_i32(std_p1305_load_le32(a2, key_off + 24)) in
-  let p3 = std_p1305_i32(std_p1305_load_le32(a2, key_off + 28)) in
+  let p0 = std_cc20_i32(std_cc20_load_le32(a2, key_off + 16)) in
+  let p1 = std_cc20_i32(std_cc20_load_le32(a2, key_off + 20)) in
+  let p2 = std_cc20_i32(std_cc20_load_le32(a2, key_off + 24)) in
+  let p3 = std_cc20_i32(std_cc20_load_le32(a2, key_off + 28)) in
   let a3 = ints_set(ints_set(ints_set(ints_set(a2, 14, p0), 15, p1), 16, p2), 17, p3) in
   let nblocks = std_poly1305_blocks_for_len(msg_len) in
   let a4 = nblocks > 0 ? iterate(std_p1305_block_step, nblocks, a3, msg_off, msg_len) : a3 in

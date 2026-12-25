@@ -22,10 +22,6 @@ fn std_ini_err_unclosed_section() -> int = 3;
 
 // ---- Byte-stream strict INI / systemd unit-file parser ----
 
-fn std_ini_is_ws(b:int) -> int = (b == 32 || b == 9) ? 1 : 0;
-fn std_ini_is_bad_ctrl(b:int) -> int =
-  (b == 0 || (b < 32 && b != 9 && b != 10 && b != 13) || b == 127) ? 1 : 0;
-
 fn std_ini_is_key_char(b:int) -> int =
   ((b >= 65 && b <= 90) || (b >= 97 && b <= 122) || (b >= 48 && b <= 57) ||
    b == 95 || b == 45 || b == 46) ? 1 : 0;
@@ -47,7 +43,7 @@ fn std_ini_zero_step(s:ints, i:int) -> ints = ints_set(s, i, 0);
 fn std_ini_step(s:ints, i:int, off:int) -> ints =
   ints_get(s, 1, 0) != 0 ? s :
   let b = ints_get(s, off + i, -1) in
-  std_ini_is_bad_ctrl(b) == 1 ? std_ini_fail(s, 2, i) :
+  std_cc_is_bad_ctrl(b) == 1 ? std_ini_fail(s, 2, i) :
   let st = ints_get(s, 16, 0) in
   let line = ints_get(s, 4, 1) in
   b == 13 ? ints_set(s, 18, 1) :
@@ -63,7 +59,7 @@ fn std_ini_step(s:ints, i:int, off:int) -> ints =
   ints_get(s, 18, 0) == 1 ? std_ini_fail(s, 2, i) :
   st == 1 ? s :
   st == 0 ? (
-    std_ini_is_ws(b) == 1 ? s :
+    std_cc_is_ws(b) == 1 ? s :
     std_ini_is_comment(b) == 1 ? ints_set(ints_set(s, 16, 1), 6, ints_get(s, 6, 0) + 1) :
     b == 91 ? ints_set(ints_set(s, 16, 2), 17, 0) :
     std_ini_is_key_char(b) == 1 ? ints_set(s, 16, 4) :
@@ -78,16 +74,16 @@ fn std_ini_step(s:ints, i:int, off:int) -> ints =
     ints_set(s, 17, ints_get(s, 17, 0) + 1)
   ) :
   st == 3 ? (
-    std_ini_is_ws(b) == 1 ? s : std_ini_fail(s, 1, i)
+    std_cc_is_ws(b) == 1 ? s : std_ini_fail(s, 1, i)
   ) :
   st == 4 ? (
     std_ini_is_key_char(b) == 1 ? s :
-    std_ini_is_ws(b) == 1 ? ints_set(s, 16, 5) :
+    std_cc_is_ws(b) == 1 ? ints_set(s, 16, 5) :
     b == 61 ? ints_set(ints_set(s, 16, 6), 3, ints_get(s, 3, 0) + 1) :
     std_ini_fail(s, 1, i)
   ) :
   st == 5 ? (
-    std_ini_is_ws(b) == 1 ? s :
+    std_cc_is_ws(b) == 1 ? s :
     b == 61 ? ints_set(ints_set(s, 16, 6), 3, ints_get(s, 3, 0) + 1) :
     std_ini_fail(s, 1, i)
   ) :
@@ -105,5 +101,3 @@ fn std_ini_parse_run(s:ints, off:int, len:int) -> ints =
   let s0 = ints_set(iterate(std_ini_zero_step, 32, s), 4, 1) in
   let s1 = iterate(std_ini_step, len, s0, off) in
   ints_get(s1, 1, 0) != 0 ? s1 : std_ini_finalize(s1, len);
-fn std_ini_is_ctrl(b:int) -> int =
-  std_cc_is_ctrl(b);

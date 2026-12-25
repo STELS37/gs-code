@@ -4,7 +4,7 @@
 import std/math
 import std/varint
 
-fn zigzag32_encode(n:int) -> int = (n << 1) ^ (n >> 31);
+fn zigzag32_encode(n:int) -> int = std_varint_zigzag_encode_i32(n);
 
 fn zigzag64_encode(n:int) -> int = (n << 1) ^ (n >> 63);
 

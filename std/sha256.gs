@@ -14,6 +14,7 @@
 //   s[194]       : out_len (32 on success)
 //   s[256..1791] : input message bytes (up to 1536 bytes, each 0..255)
 import std/binary
+import std/chacha20
 
 fn std_sha256_workspace_words() -> int = 96;
 fn std_sha256_block_bytes() -> int = 64;
@@ -29,15 +30,12 @@ fn std_sha256_padded_bytes(msg_bytes:int) -> int =
 fn std_sha256_i32(x:int) -> int =
   let v = u32(x) in v >= 2147483648 ? v - 4294967296 : v;
 
-fn std_sha256_get(s:ints, i:int) -> int = u32(ints_get(s, i, 0));
+fn std_sha256_get(s:ints, i:int) -> int = i >= 0 ? u32(ints_get(s, i, 0)) : 0;
 
-fn std_sha256_xor3(a:int, b:int, c:int) -> int = u32_xor(u32_xor(a, b), c);
-fn std_sha256_small0(x:int) -> int = std_sha256_xor3(u32_rotr(x, 7), u32_rotr(x, 18), u32_shr(x, 3));
-fn std_sha256_small1(x:int) -> int = std_sha256_xor3(u32_rotr(x, 17), u32_rotr(x, 19), u32_shr(x, 10));
-fn std_sha256_big0(x:int) -> int = std_sha256_xor3(u32_rotr(x, 2), u32_rotr(x, 13), u32_rotr(x, 22));
-fn std_sha256_big1(x:int) -> int = std_sha256_xor3(u32_rotr(x, 6), u32_rotr(x, 11), u32_rotr(x, 25));
-fn std_sha256_choose(e:int, f:int, g:int) -> int = u32_xor(g, u32_and(e, u32_xor(f, g)));
-fn std_sha256_majority(a:int, b:int, c:int) -> int = u32_or(u32_and(a, b), u32_and(c, u32_or(a, b)));
+fn std_sha256_small0(x:int) -> int = u32_xor(u32_xor(u32_rotr(x, 7), u32_rotr(x, 18)), u32_shr(x, 3));
+fn std_sha256_small1(x:int) -> int = u32_xor(u32_xor(u32_rotr(x, 17), u32_rotr(x, 19)), u32_shr(x, 10));
+fn std_sha256_big0(x:int) -> int = u32_xor(u32_xor(u32_rotr(x, 2), u32_rotr(x, 13)), u32_rotr(x, 22));
+fn std_sha256_big1(x:int) -> int = u32_xor(u32_xor(u32_rotr(x, 6), u32_rotr(x, 11)), u32_rotr(x, 25));
 
 fn std_sha256_begin(s:ints, i:int) -> ints =
   ints_set(s, 8 + i, std_sha256_i32(std_sha256_get(s, i)));
@@ -59,9 +57,9 @@ fn std_sha256_round(s:ints, i:int) -> ints =
       u32_add(std_sha256_small0(std_sha256_get(s, 16 + u32_and(i - 15, 15))),
               std_sha256_get(s, 16 + j))) in
   let t1 = u32_add(
-    u32_add(u32_add(h, std_sha256_big1(e)), std_sha256_choose(e, f, g)),
+    u32_add(u32_add(h, std_sha256_big1(e)), u32_xor(g, u32_and(e, u32_xor(f, g)))),
     u32_add(std_sha256_get(s, 32 + i), w)) in
-  let t2 = u32_add(std_sha256_big0(a), std_sha256_majority(a, b, c)) in
+  let t2 = u32_add(std_sha256_big0(a), u32_or(u32_and(a, b), u32_and(c, u32_or(a, b)))) in
   ints_set(
     ints_set(
       ints_set(
@@ -130,13 +128,10 @@ fn std_sha256_init(s:ints) -> ints =
 
 // ---- Byte-stream helpers ----
 
-fn std_sha256_fail(s:ints, err:int) -> ints =
-  ints_set(ints_set(ints_set(s, 192, 0), 193, err), 194, 0);
-
 fn std_sha256_check_byte(s:ints, i:int, msg_off:int) -> ints =
   ints_get(s, 193, 0) != 0 ? s :
   let b = ints_get(s, msg_off + i, -1) in
-  (b < 0 || b > 255) ? std_sha256_fail(s, 2) : s;
+  (b < 0 || b > 255) ? std_cc20_fail(s, 2) : s;
 
 fn std_sha256_load_be_word(s:ints, i:int, base:int) -> ints =
   let o = base + i * 4 in
@@ -202,9 +197,9 @@ fn std_sha256_finish_pad(s:ints, msg_off:int, msg_len:int) -> ints =
 // Hashes msg_len bytes at s[msg_off .. msg_off + msg_len - 1] (0..255 each).
 // Writes 32 big-endian digest bytes to s[96..127] and sets s[192]=1, s[193]=0, s[194]=32.
 fn std_sha256_digest_bytes_run(s:ints, msg_off:int, msg_len:int) -> ints =
-  ints_len(s) < 2048 ? std_sha256_fail(s, 3) :
+  ints_len(s) < 2048 ? std_cc20_fail(s, 3) :
   (msg_len < 0 || msg_len > 1536 || msg_off < 256 || msg_off + msg_len > ints_len(s)) ?
-    std_sha256_fail(s, 1) :
+    std_cc20_fail(s, 1) :
   let s0 = ints_set(s, 193, 0) in
   let s1 = iterate(std_sha256_check_byte, msg_len, s0, msg_off) in
   ints_get(s1, 193, 0) != 0 ? s1 :

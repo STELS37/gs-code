@@ -386,7 +386,7 @@ fn std_json_object_value(s:ints, node:int, index:int) -> int =
 fn std_json_ser_init(out:ints) -> ints =
   ints_len(out) < 2 ? out : ints_set(ints_set(out, 0, 1), 1, 0);
 
-fn std_json_ser_status(out:ints) -> int = ints_get(out, 0, 3);
+fn std_json_ser_status(out:ints) -> int = std_json_status(out);
 fn std_json_ser_len(out:ints) -> int = ints_get(out, 1, 0);
 
 fn std_json_ser_byte(out:ints, b:int) -> ints =

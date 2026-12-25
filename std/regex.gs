@@ -3,6 +3,7 @@
 // primitives (zero ReDoS / exponential blowup) compatible with zero-libc
 // ELF64 compilation. Runtime bytecode/byte-stream execution lives in
 // integration/native-regex-zero-libc/gs_regex_engine.h.
+import std/char-class
 import std/hdr_status
 import std/math
 
@@ -84,8 +85,7 @@ fn std_regex_match_mode_valid(mode:int) -> int =
 fn std_regex_char_in_range(ch:int, lo:int, hi:int) -> int =
   lo <= hi && ch >= lo && ch <= hi ? 1 : 0;
 
-fn std_regex_is_digit(ch:int) -> int =
-  ch >= 48 && ch <= 57 ? 1 : 0;
+fn std_regex_is_digit(ch:int) -> int = std_cc_is_digit(ch);
 
 fn std_regex_is_alpha(ch:int) -> int =
   (ch >= 65 && ch <= 90) || (ch >= 97 && ch <= 122) ? 1 : 0;
@@ -97,8 +97,7 @@ fn std_regex_is_word(ch:int) -> int =
 fn std_regex_is_space(ch:int) -> int =
   ch == 32 || ch == 9 || ch == 10 || ch == 13 || ch == 11 || ch == 12 ? 1 : 0;
 
-fn std_regex_is_hex_lower(ch:int) -> int =
-  (ch >= 48 && ch <= 57) || (ch >= 97 && ch <= 102) ? 1 : 0;
+fn std_regex_is_hex_lower(ch:int) -> int = std_cc_is_hex_lower(ch);
 
 fn std_regex_is_hex(ch:int) -> int =
   std_regex_is_hex_lower(ch) == 1 || (ch >= 65 && ch <= 70) ? 1 : 0;

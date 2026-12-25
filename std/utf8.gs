@@ -3,6 +3,7 @@
 // sequence-length, continuation-byte, overlong, and surrogate rejection primitives.
 import std/hdr_status
 import std/math
+import std/char-class
 
 fn std_utf8_status_malformed() -> int = 2;
 fn std_utf8_valid_scalar(c:int) -> int =
@@ -16,9 +17,6 @@ fn std_utf8_seq_len(lead:int) -> int =
   ((lead >= 194 && lead <= 223) ? 2 :
   ((lead >= 224 && lead <= 239) ? 3 :
   ((lead >= 240 && lead <= 244) ? 4 : 0)));
-
-fn std_utf8_is_cont(b:int) -> int =
-  (b >= 128 && b <= 191) ? 1 : 0;
 
 fn std_utf8_not_overlong(seq_len:int, cp:int) -> int =
   (seq_len == 1 && cp >= 0 && cp <= 127) ? 1 :

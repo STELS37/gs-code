@@ -10,23 +10,17 @@
 //   s[64..127]   : 64-byte padding scratch block
 //   s[128..]     : caller-owned input message buffer (never clobbered)
 
+import std/chacha20
+import std/sha256
 fn std_sha1_block_bytes() -> int = 64;
 fn std_sha1_digest_bytes() -> int = 20;
 fn std_sha1_rounds() -> int = 80;
-
-fn std_sha1_i32(x:int) -> int =
-  let v = u32(x) in v >= 2147483648 ? v - 4294967296 : v;
-
-fn std_sha1_get(s:ints, i:int) -> int = u32(ints_get(s, i, 0));
 
 fn std_sha1_rotl(x:int, n:int) -> int =
   u32_or(u32_shl(x, n), u32_shr(x, 32 - n));
 
 fn std_sha1_not(x:int) -> int =
   u32_xor(x, 4294967295);
-
-fn std_sha1_copy_step(s:ints, i:int, src:int, dst:int) -> ints =
-  ints_set(s, dst + i, ints_get(s, src + i, 0));
 
 fn std_sha1_zero_pad_step(s:ints, i:int) -> ints =
   ints_set(s, 64 + i, 0);
@@ -36,11 +30,11 @@ fn std_sha1_init_iv(s:ints) -> ints =
     ints_set(
       ints_set(
         ints_set(
-          ints_set(s, 0, std_sha1_i32(1732584193)),
-          1, std_sha1_i32(4023233417)),
-        2, std_sha1_i32(2562383102)),
-      3, std_sha1_i32(271733878)),
-    4, std_sha1_i32(3285377520));
+          ints_set(s, 0, std_sha256_i32(1732584193)),
+          1, std_sha256_i32(4023233417)),
+        2, std_sha256_i32(2562383102)),
+      3, std_sha256_i32(271733878)),
+    4, std_sha256_i32(3285377520));
 
 fn std_sha1_load_word(s:ints, i:int, blk_off:int) -> ints =
   let p = blk_off + i * 4 in
@@ -49,23 +43,23 @@ fn std_sha1_load_word(s:ints, i:int, blk_off:int) -> ints =
   let b2 = u32_and(ints_get(s, p + 2, 0), 255) in
   let b3 = u32_and(ints_get(s, p + 3, 0), 255) in
   let w = u32_or(u32_or(u32_shl(b0, 24), u32_shl(b1, 16)), u32_or(u32_shl(b2, 8), b3)) in
-  ints_set(s, 16 + i, std_sha1_i32(w));
+  ints_set(s, 16 + i, std_sha256_i32(w));
 
 fn std_sha1_begin_work(s:ints, i:int) -> ints =
-  ints_set(s, 5 + i, std_sha1_i32(std_sha1_get(s, i)));
+  ints_set(s, 5 + i, std_sha256_i32(std_sha256_get(s, i)));
 
 fn std_sha1_round(s:ints, i:int) -> ints =
-  let a = std_sha1_get(s, 5) in
-  let b = std_sha1_get(s, 6) in
-  let c = std_sha1_get(s, 7) in
-  let d = std_sha1_get(s, 8) in
-  let e = std_sha1_get(s, 9) in
+  let a = std_sha256_get(s, 5) in
+  let b = std_sha256_get(s, 6) in
+  let c = std_sha256_get(s, 7) in
+  let d = std_sha256_get(s, 8) in
+  let e = std_sha256_get(s, 9) in
   let j = u32_and(i, 15) in
-  let w = i < 16 ? std_sha1_get(s, 16 + j) :
+  let w = i < 16 ? std_sha256_get(s, 16 + j) :
     std_sha1_rotl(
       u32_xor(
-        u32_xor(std_sha1_get(s, 16 + u32_and(i - 3, 15)), std_sha1_get(s, 16 + u32_and(i - 8, 15))),
-        u32_xor(std_sha1_get(s, 16 + u32_and(i - 14, 15)), std_sha1_get(s, 16 + j))),
+        u32_xor(std_sha256_get(s, 16 + u32_and(i - 3, 15)), std_sha256_get(s, 16 + u32_and(i - 8, 15))),
+        u32_xor(std_sha256_get(s, 16 + u32_and(i - 14, 15)), std_sha256_get(s, 16 + j))),
       1) in
   let f = i < 20 ? u32_or(u32_and(b, c), u32_and(std_sha1_not(b), d)) :
           (i < 40 ? u32_xor(u32_xor(b, c), d) :
@@ -80,15 +74,15 @@ fn std_sha1_round(s:ints, i:int) -> ints =
       ints_set(
         ints_set(
           ints_set(
-            ints_set(s, 16 + j, std_sha1_i32(w)),
-            5, std_sha1_i32(temp)),
-          6, std_sha1_i32(a)),
-        7, std_sha1_i32(std_sha1_rotl(b, 30))),
-      8, std_sha1_i32(c)),
-    9, std_sha1_i32(d));
+            ints_set(s, 16 + j, std_sha256_i32(w)),
+            5, std_sha256_i32(temp)),
+          6, std_sha256_i32(a)),
+        7, std_sha256_i32(std_sha1_rotl(b, 30))),
+      8, std_sha256_i32(c)),
+    9, std_sha256_i32(d));
 
 fn std_sha1_accum(s:ints, i:int) -> ints =
-  ints_set(s, i, std_sha1_i32(u32_add(std_sha1_get(s, i), std_sha1_get(s, 5 + i))));
+  ints_set(s, i, std_sha256_i32(u32_add(std_sha256_get(s, i), std_sha256_get(s, 5 + i))));
 
 fn std_sha1_compress_block(s:ints, blk_off:int) -> ints =
   let s0 = iterate(std_sha1_load_word, 16, s, blk_off) in
@@ -100,7 +94,7 @@ fn std_sha1_compress_step(s:ints, blk_idx:int, msg_off:int) -> ints =
   std_sha1_compress_block(s, msg_off + blk_idx * 64);
 
 fn std_sha1_store_word(s:ints, i:int) -> ints =
-  let w = std_sha1_get(s, i) in
+  let w = std_sha256_get(s, i) in
   let p = 32 + i * 4 in
   ints_set(
     ints_set(
@@ -131,7 +125,7 @@ fn std_sha1_run(s:ints, msg_off:int, msg_len:int) -> ints =
   let s0 = std_sha1_init_iv(s) in
   let s1 = full_blocks > 0 ? iterate(std_sha1_compress_step, full_blocks, s0, msg_off) : s0 in
   let s2 = iterate(std_sha1_zero_pad_step, 64, s1) in
-  let s3 = rem > 0 ? iterate(std_sha1_copy_step, rem, s2, msg_off + full_blocks * 64, 64) : s2 in
+  let s3 = rem > 0 ? iterate(std_cc20_copy_at, rem, s2, msg_off + full_blocks * 64, 64) : s2 in
   let s4 = ints_set(s3, 64 + rem, 128) in
   let s5 = rem <= 55 ?
     std_sha1_compress_block(std_sha1_write_bitlen(s4, safe_len), 64) :

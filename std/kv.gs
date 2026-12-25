@@ -15,25 +15,19 @@
 //   s[144..152]: parser state scratch
 import std/math
 import std/char-class
+import std/ini
+import std/dotenv_strict
 
-fn std_kv_is_key_head(b:int) -> int =
-  ((b >= 65 && b <= 90) || (b >= 97 && b <= 122) || b == 95) ? 1 : 0;
 fn std_kv_is_key_char(b:int) -> int =
-  (std_kv_is_key_head(b) == 1 || (b >= 48 && b <= 57)) ? 1 : 0;
+  (dotenv_key_start_ok(b) == 1 || (b >= 48 && b <= 57)) ? 1 : 0;
 fn std_kv_err_ok() -> int = 0;
 fn std_kv_err_format() -> int = 1;
 fn std_kv_err_ctrl() -> int = 2;
 fn std_kv_err_unclosed_quote() -> int = 3;
 fn std_kv_err_dup_key() -> int = 4;
 
-fn std_kv_is_ws(b:int) -> int = (b == 32 || b == 9) ? 1 : 0;
-fn std_kv_is_bad_ctrl(b:int) -> int =
-  (b == 0 || (b < 32 && b != 9 && b != 10 && b != 13) || b == 127) ? 1 : 0;
-
 fn std_kv_fail(s:ints, err:int, pos:int) -> ints =
   ints_set(ints_set(ints_set(s, 0, 0), 1, err), 4, pos);
-
-fn std_kv_zero_step(s:ints, i:int) -> ints = ints_set(s, i, 0);
 
 // Pure ints-threaded slice equality (writes result to s[149])
 fn std_kv_eq_step(s:ints, i:int, off:int, a:int, b:int) -> ints =
@@ -64,7 +58,7 @@ fn std_kv_record_key(s:ints, off:int, kstart:int, klen:int, pos:int) -> ints =
 fn std_kv_step(s:ints, i:int, off:int) -> ints =
   ints_get(s, 1, 0) != 0 ? s :
   let b = ints_get(s, off + i, -1) in
-  std_kv_is_bad_ctrl(b) == 1 ? std_kv_fail(s, 2, i) :
+  std_cc_is_bad_ctrl(b) == 1 ? std_kv_fail(s, 2, i) :
   let st = ints_get(s, 144, 0) in
   let line = ints_get(s, 3, 1) in
   b == 13 ? ints_set(s, 147, 1) :
@@ -81,9 +75,9 @@ fn std_kv_step(s:ints, i:int, off:int) -> ints =
   ints_get(s, 147, 0) == 1 ? std_kv_fail(s, 2, i) :
   st == 1 ? s :
   st == 0 ? (
-    std_kv_is_ws(b) == 1 ? s :
+    std_cc_is_ws(b) == 1 ? s :
     b == 35 ? ints_set(ints_set(s, 144, 1), 5, ints_get(s, 5, 0) + 1) :
-    std_kv_is_key_head(b) == 1 ?
+    dotenv_key_start_ok(b) == 1 ?
       ints_set(ints_set(ints_set(s, 144, 2), 145, i), 146, 1) :
     std_kv_fail(s, 1, i)
   ) :
@@ -109,7 +103,7 @@ fn std_kv_step(s:ints, i:int, off:int) -> ints =
       std_kv_fail(s, 1, i)
   ) :
   st == 8 ? (
-    std_kv_is_ws(b) == 1 ? s :
+    std_cc_is_ws(b) == 1 ? s :
     b == 35 ? ints_set(s, 144, 1) :
     std_kv_fail(s, 1, i)
   ) : std_kv_fail(s, 1, i);
@@ -123,7 +117,7 @@ fn std_kv_finalize(s:ints, len:int) -> ints =
 
 fn std_kv_parse_run(s:ints, off:int, len:int) -> ints =
   (ints_len(s) < 512 || off < 512 || len < 0 || off + len > ints_len(s)) ? std_kv_fail(s, 5, 0) :
-  let s0 = ints_set(iterate(std_kv_zero_step, 160, s), 3, 1) in
+  let s0 = ints_set(iterate(std_ini_zero_step, 160, s), 3, 1) in
   let s1 = iterate(std_kv_step, len, s0, off) in
   ints_get(s1, 1, 0) != 0 ? s1 : std_kv_finalize(s1, len);
 fn std_kv_is_ctrl(b:int) -> int =

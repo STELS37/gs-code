@@ -78,7 +78,7 @@ fn proto_fhi_38_145(rt:int, p14:int) -> int =
 fn f_strip(x:int, bit:int) -> int =
 x >= bit ? x - bit : x;
 fn f_has(x:int, bit:int) -> int =
-x >= bit ? 1 : 0;
+x < bit ? 0 : 1;
 fn flag_prev_hash_bad(f:int) -> int = f >= 0 ? (f >> 2) & 1 : 0;
 fn record_type_valid(record_type:int) -> int =
 record_type >= 0 && record_type <= 416 ? 1 : 0;
@@ -136,7 +136,7 @@ fn dag_depth_or_ancestor_bad(record_type:int, dag_depth:int, max_dag_depth:int, 
 (record_type == 0 && ancestor_count != 0 ? 1 :
 (record_type != 0 && ancestor_count < 1 ? 1 : 0));
 node(IntegrityGuards)
-fn elf_tampered(elf_flags:int) -> int = elf_flags == 3 ? 1 : 0;
+fn elf_tampered(elf_flags:int) -> int = (elf_flags & 3) == 3 ? 1 : 0;
 node(IntegrityGuards)
 fn elf_contract_bad(status:int, elf_flags:int, proof_failed:int) -> int =
 elf_flags == 1 || elf_flags == 2 ? 1 :
