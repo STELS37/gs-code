@@ -28,5 +28,5 @@ echo "INTERP=$(readelf -lW native_parser_graph_core_harness.elf | grep -c 'INTER
 echo "DYN_SEC=$(readelf -S native_parser_graph_core_harness.elf | grep -c 'DYNAMIC' || true)"
 echo "NEEDED=$(readelf -d native_parser_graph_core_harness.elf 2>/dev/null | grep -c 'NEEDED' || true)"
 env -i PATH="" ./native_parser_graph_core_harness.elf --selftest
-sha256sum native_parser_graph_core_harness.c build.sh verify_parity.py native_parser_graph_core_harness.elf > SHA256SUMS
+sha256sum native_parser_graph_core_harness.c build.sh native_parser_graph_core_harness.elf > SHA256SUMS
 sha256sum -c SHA256SUMS
