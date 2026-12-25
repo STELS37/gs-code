@@ -158,7 +158,7 @@ fn el_emit_mid(s:ints,hdr:int,zo:int,resSca:int) -> ints =
  let s8=el_map(zo==0&&resSca==0?el_b3(el_b3(el_b3(s,77,1,244),77,1,244),77,1,244):s),
      s9=zo==0&&resSca==0?el_b3(el_b3(el_b3(s8,77,41,244),77,41,244),77,41,244):s8 in
  (el_emit_mid3(el_rel(el_b5(el_b4(el_b3(el_rel(el_b1(el_u32(el_b5(el_b5(el_b5(el_b5(el_b4(el_b3(el_transfer((zo==1?el_b4(el_b4(el_b4(s9,76,137,238,76),1,246,76,137),226,76,41,242):
-                    el_b3(el_b3(s9,76,137,238),76,137,226)),0,1),83,65,84),65,85,65,86),76,137,239,76,137),230,72,133,246,117),5,190,128,0,0),0,72,141,148,36),hdr+32),232),3),65,94,65),93,65,92,91),72,133,210,15,133),1),resSca));
+                    el_b3(el_b3(s9,76,137,238),76,137,226)),0,1),83,65,84),65,85,65,86),76,137,239,76,137),230,72,133,246,117),5,190,0,16,0),0,72,141,148,36),hdr+32),232),3),65,94,65),93,65,92,91),72,133,210,15,133),1),resSca));
 fn el_emit_tail3(s:ints,koff:int,tot:int) -> ints =
  ints_set(ints_set(ints_set(ints_set(el_w32_at(el_w32_at(iterate(el_patch_one,el_g(s,5),ints_set(s,4,tot)),96,tot),104,tot),3,koff),2,koff-176),1,tot),0,1);
 

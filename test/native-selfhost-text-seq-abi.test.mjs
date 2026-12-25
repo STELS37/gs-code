@@ -58,16 +58,19 @@ test('chained text_concat (8 ops) succeeds inside default zero-libc arena', () =
   assert.equal(out.readBigInt64LE(0), 17n);
 });
 
-test('zero-libc text_concat scratch arena enforces exact 120 B usable boundary (128 B - 8 B cursor)', () => {
-  // Default --regions 0 passes esi=128 to el_emit_mid (required by tf_gate_b extent == 4*owner).
-  // After the 8 B bump cursor at [rdi], 120 B are usable; 121 B traps cleanly with rc=3.
-  // Lifting this limit requires widening el_emit_mid and tf_gate_b together.
-  const ok120 = compileAndRun(`fn main() -> int = text_len(text_concat("${'a'.repeat(60)}", "${'b'.repeat(60)}"));`, {
-    regions: 0, scalars: 0, scalarResult: true,
-  });
-  assert.equal(ok120.out.readBigInt64LE(0), 120n);
+test('zero-libc text_concat scratch arena supports 121/512/2048/4088 B and traps at 4089 B', () => {
+  // Default --regions 0 maps 4096 B in el_map and passes esi=4096 from el_emit_mid (aligned with tf_gate_b).
+  // After the 8 B bump cursor at [rdi], 4088 B are usable; 4089 B traps cleanly with rc=3.
+  for (const total of [121, 512, 2048, 4088]) {
+    const a = Math.floor(total / 2);
+    const b = total - a;
+    const res = compileAndRun(`fn main() -> int = text_len(text_concat("${'a'.repeat(a)}", "${'b'.repeat(b)}"));`, {
+      regions: 0, scalars: 0, scalarResult: true,
+    });
+    assert.equal(res.out.readBigInt64LE(0), BigInt(total));
+  }
   assert.throws(
-    () => compileAndRun(`fn main() -> int = text_len(text_concat("${'a'.repeat(60)}", "${'b'.repeat(61)}"));`, {
+    () => compileAndRun(`fn main() -> int = text_len(text_concat("${'a'.repeat(2044)}", "${'b'.repeat(2045)}"));`, {
       regions: 0, scalars: 0, scalarResult: true,
     }),
     (err) => err && err.status === 3,
