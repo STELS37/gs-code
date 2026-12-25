@@ -409,6 +409,15 @@ for app_dir in "$APPS_DIR"/*; do
     else
       "$FS_OPS" cp -f "$gs_file" "$snap_gs"
     fi
+    _has_sem=0
+    while IFS= read -r _sl || [ -n "$_sl" ]; do
+      _slt=${_sl#"${_sl%%[![:space:]]*}"}
+      case "$_slt" in 'enum '*|'machine '*|'topology '*|'law '*|'node('*) _has_sem=1; break ;; esac
+    done < "$snap_gs"
+    if [ "$_has_sem" = "1" ] && [ -x "$ROOT/scripts/gs-semantic-lower.sh" ]; then
+      "$ROOT/scripts/gs-semantic-lower.sh" "$snap_gs" "$snap_gs.sem" || { echo "ERR: $app_name semantic lowering failed" >&2; exit 1; }
+      "$FS_OPS" mv -f "$snap_gs.sem" "$snap_gs"
+    fi
     snap_sz=$(file_size "$snap_gs")
     src_h=$(sha256_file "$snap_gs")
     abi_cache="$CACHE_DIR/sh_abi_$src_h.txt"

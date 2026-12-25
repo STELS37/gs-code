@@ -1,4 +1,18 @@
 import std/bits
+// Pillar 5 Zero-MD Self-Describing Semantic Layer (+0 B ELF64 parity):
+
+enum SlteshkaVerdict {
+  NegWordReject = 99000,
+  ZeroBaseline = 3010101
+}
+
+topology SlteshkaCore {
+  node SecurityIngress;
+  node PolicyEvaluators;
+  edge SecurityIngress -> PolicyEvaluators;
+  edge PolicyEvaluators -> PolicyEvaluators;
+  forbid PolicyEvaluators -> SecurityIngress;
+}
 
 // Slteshka Migration v4 — Module 1: Compact Flat Bitfield Codec Helpers
 // Pure zero-libc GS (no /, no %, no libc, zero dead helpers)
@@ -2796,6 +2810,7 @@ fn slt_v102_post(r:int, v22_word:int, v24_word:int, v26_word:int, quorum_word:in
       (b >= 2 ? (e == 1 ? 5160100 : 5160101) : (e == 1 ? 5150100 : 5150101)) :
       prev;
 
+node(SecurityIngress)
 fn slteshka_security_engine_v102(
   rbac_word:int,
   quota_webhook_word:int,
@@ -2837,3 +2852,23 @@ fn slteshka_security_engine_v102(
       v26_word,
       quorum_word
     );
+
+// === PILLAR 5 EXECUTABLE PRODUCTION LAWS (+0 B in prod ELF) ===
+
+law slteshka_neg_word_fails_closed {
+  binds: slteshka_security_engine_v102;
+  when: v22_word < 0 || v24_word < 0 || v26_word < 0;
+  must: result == SlteshkaVerdict::NegWordReject;
+  forbid: result == 0;
+  witness: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0) => SlteshkaVerdict::NegWordReject;
+  witness: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0) => SlteshkaVerdict::NegWordReject;
+  witness: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1) => SlteshkaVerdict::NegWordReject;
+}
+
+law slteshka_zero_baseline_contract {
+  binds: slteshka_security_engine_v102;
+  when: rbac_word == 0 && quota_webhook_word == 0 && quorum_word == 0 && v22_word == 0 && v24_word == 0 && v26_word == 0;
+  must: result == SlteshkaVerdict::ZeroBaseline;
+  forbid: result == 0;
+  witness: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) => SlteshkaVerdict::ZeroBaseline;
+}

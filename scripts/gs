@@ -203,6 +203,9 @@ case "$CMD" in
   xray-impact)
     exec_target "$SCRIPTS_DIR/gs-xray.sh" impact "$@"
     ;;
+  semantic-audit)
+    exec_target "$SCRIPTS_DIR/gs-xray.sh" audit "$@"
+    ;;
   impact)
     exec_target "$SCRIPTS_DIR/gs-impact.sh" "$@"
     ;;

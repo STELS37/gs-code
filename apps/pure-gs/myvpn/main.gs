@@ -1,6 +1,38 @@
 import std/bits
 // MyVPN GS v326: OPEN rb_disp [47:32] block2 [43:40] bit0 action=491 (rtt_b[40]=1099511627776 dc, block2>block1>block0, rb[47:32]>ra fc_q16 [31:16])
 // Phase 3 native bitwise migration: zero mvpn_v326_st cascades, direct x86-64 & / >> bit extraction.
+// Pillar 5 Zero-MD Self-Describing Semantic Layer (+0 B ELF64 parity):
+
+enum RelayPick {
+  None = 0,
+  PrimaryA = 1,
+  SecondaryB = 2
+}
+
+enum TransportMode {
+  TcpFallback = 1,
+  Quic = 2,
+  DpiObfuscated = 3
+}
+
+topology MyVpnCore {
+  node Ingress;
+  node RelaySelect;
+  node Transport;
+  node Dispatch;
+  edge Ingress -> RelaySelect;
+  edge Ingress -> Transport;
+  edge Ingress -> Dispatch;
+  edge Dispatch -> Dispatch;
+  forbid RelaySelect -> Dispatch;
+  forbid Transport -> Dispatch;
+  forbid RelaySelect -> Transport;
+  forbid Transport -> RelaySelect;
+  forbid Dispatch -> RelaySelect;
+  forbid Dispatch -> Transport;
+}
+
+node(RelaySelect)
 fn mvpn_v326_pick(
 rtt_a:int,
 load_a:int,
@@ -27,10 +59,12 @@ a_ok == 0 && b_ok == 0 ? 0 :
 (drain_b == 1 && drain_a == 0 ? 1 :
 (sb + hm < sa ? 2 :
 (sa < sb || load_a <= load_b ? 1 : 2))))));
+node(Transport)
 fn mvpn_v326_transport(pick:int, rtt_a:int, rtt_b:int, quic_ok:int, loss_pct:int) -> int =
 let rtt = pick == 2 ? rtt_b : rtt_a in
 quic_ok == 1 && loss_pct <= 5 && rtt <= 200 ? 2 :
 (quic_ok == 0 || loss_pct >= 15 ? 3 : 1);
+node(Dispatch)
 fn mvpn_v326_mid(
 cf:int,
 gf:int,
@@ -74,6 +108,7 @@ let dm = pick * 1000 + cd_s * 10 + 1 in
 (roam_ev == 1 ? (10000 + pick * 1000 + (dpd_missed == 1 ? 4 : 1)) :
 (loss_pct >= 15 || quic_ok == 0 ? (30000 + pick * 1000 + dpd_s * 10 + 3) :
 (pick == 2 ? (22000 + dpd_s * 10 + mode) : (1000 + dpd_s * 10 + mode)))))))))))))))))))))));
+node(Dispatch)
 fn mvpn_v326_hi(cf:int, gf:int, pick:int, dpd_s:int, cd_s:int, mode:int) -> int =
 let dc = pick * 1000 + (dpd_s > 0 ? dpd_s : 10) * 10 in
 let dg = pick * 1000 + (dpd_s > 0 ? dpd_s : 5) * 10 + mode in
@@ -90,6 +125,7 @@ let dm = pick * 1000 + cd_s * 10 + 1 in
 ((gf & 1048576) != 0 ? (400000 + dm) :
 ((cf & 1048576) != 0 ? (370000 + dc) :
 ((gf & 524288) != 0 ? (380000 + dg) : 0)))))))))));
+node(Dispatch)
 fn mvpn_v326_hi2(cf:int, gf:int, pick:int, dpd_s:int, mode:int) -> int =
 let dc = pick * 1000 + (dpd_s > 0 ? dpd_s : 10) * 10 in
 let dg = pick * 1000 + (dpd_s > 0 ? dpd_s : 5) * 10 + mode in
@@ -107,6 +143,7 @@ let dg = pick * 1000 + (dpd_s > 0 ? dpd_s : 5) * 10 + mode in
 ((gf & 67108864) != 0 ? (520000 + dg) :
 ((cf & 67108864) != 0 ? (490000 + dc) :
 ((gf & 33554432) != 0 ? (500000 + dg) : 0)))))))))))));
+node(Dispatch)
 fn mvpn_v326_hi3(cf:int, gf:int, pick:int, dpd_s:int, mode:int) -> int =
 let dc = pick * 1000 + (dpd_s > 0 ? dpd_s : 10) * 10 in
 let dg = pick * 1000 + (dpd_s > 0 ? dpd_s : 5) * 10 + mode in
@@ -170,6 +207,7 @@ let dg = pick * 1000 + (dpd_s > 0 ? dpd_s : 5) * 10 + mode in
 ((gf & 8589934592) != 0 ? 660000 + dg :
 ((cf & 8589934592) != 0 ? 630000 + dc :
 ((gf & 4294967296) != 0 ? 640000 + dg : 0)))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
+node(Dispatch)
 fn mvpn_v326_rm_hi(rm:int, dc:int, dg:int) -> int =
 (rm & 2305843009213693952) != 0 ? 1830000 + dc :
 ((rm & 4611686018427387904) != 0 ? 1840000 + dg :
@@ -211,26 +249,31 @@ fn mvpn_v326_rm_hi(rm:int, dc:int, dg:int) -> int =
 ((rm & 67108864) != 0 ? 1480000 + dg :
 ((rm & 8388608) != 0 ? 1450000 + dc :
 ((rm & 16777216) != 0 ? 1460000 + dg : 0)))))))))))))))))))))))))))))))))))))));
+node(Dispatch)
 fn mvpn_v326_fc_q(x:int, b:int, ao:int, dc:int, dg:int) -> int =
 let n8 = x >= (b << 3) ? x - (b << 3) : x in
 n8 >= (b << 2) ? ao + 20000 + dc :
 (x >= (b << 3) ? ao + 30000 + dg :
 ((n8 & (b << 1)) != 0 ? (n8 >= (b << 1) + b ? ao + dc : ao + 10000 + dg) :
 (n8 >= b ? ao + dc : 0)));
+node(Dispatch)
 fn mvpn_v326_fc_q8(x:int, b:int, ao:int, dc:int, dg:int) -> int =
 let b16 = b << 4 in
 let rhi = mvpn_v326_fc_q(x, b16, ao + 40000, dc, dg) in
 rhi > 0 ? rhi : mvpn_v326_fc_q(x & (b16 - 1), b, ao, dc, dg);
+node(Dispatch)
 fn mvpn_v326_fc_q16(x:int, b:int, ao:int, dc:int, dg:int) -> int =
 let b8 = b << 8 in
 let rhi = mvpn_v326_fc_q8(x, b8, ao + 80000, dc, dg) in
 rhi > 0 ? rhi : mvpn_v326_fc_q8(x & (b8 - 1), b, ao, dc, dg);
+node(Dispatch)
 fn mvpn_v326_ext_lo(x:int, dc:int, dg:int) -> int =
 let r10 = mvpn_v326_fc_q(x, 72057594037927936, 2250000, dc, dg) in
 let r8 = mvpn_v326_fc_q8(x, 281474976710656, 2170000, dc, dg) in
 let r4 = mvpn_v326_fc_q16(x, 4294967296, 2010000, dc, dg) in
 let r0 = mvpn_v326_fc_q16(x, 65536, 1850000, dc, dg) in
 r10 > 0 ? r10 : (r8 > 0 ? r8 : (r4 > 0 ? r4 : r0));
+node(Dispatch)
 fn mvpn_v326_fc_disp(fc:int, dc:int, dg:int) -> int =
 fc < 65536 ? 0 :
 ((fc & 2305843009213693952) != 0 ? 2910000 + dc :
@@ -240,6 +283,7 @@ let r37 = mvpn_v326_fc_q16(fc, 137438953472, 2530000, dc, dg) in
 let r21 = mvpn_v326_fc_q16(fc, 2097152, 2370000, dc, dg) in
 let r17 = mvpn_v326_fc_q(fc, 131072, 2330000, dc, dg) in
 r53 > 0 ? r53 : (r37 > 0 ? r37 : (r21 > 0 ? r21 : (r17 > 0 ? r17 : ((fc & 65536) != 0 ? 2320000 + dg : 0))))));
+node(Dispatch)
 fn mvpn_v326_lp_disp(lp:int, dc:int, dg:int) -> int =
 lp < 65536 ? 0 :
 ((lp & 4611686018427387904) != 0 ? 3250000 + dc :
@@ -250,6 +294,7 @@ let r48 = mvpn_v326_fc_q8(lp, 281474976710656, 3110000, dc, dg) in
 let r32 = mvpn_v326_fc_q16(lp, 4294967296, 2950000, dc, dg) in
 let r16 = mvpn_v326_fc_q16(lp, 65536, 2790000, dc, dg) in
 r56 > 0 ? r56 : (r48 > 0 ? r48 : (r32 > 0 ? r32 : r16)))));
+node(Dispatch)
 fn mvpn_v326_rm_disp(relay_mask:int, guard_flags:int, rtt_a:int, rtt_b:int, dc:int, dg:int) -> int =
 let ra = rtt_b >= 4294967296 ? mvpn_v326_fc_q16(rtt_b, 4294967296, 4830000, dc, dg) : (rtt_a < 65536 ? 0 : mvpn_v326_fc_q16(rtt_a, 65536, 4670000, dc, dg)) in
 let hi = mvpn_v326_rm_hi(relay_mask, dc, dg) in
@@ -275,6 +320,7 @@ ra > 0 ? ra : (hi > 0 ? hi : ((relay_mask & 2097152) != 0 ? 1430000 + dc :
 ((relay_mask & 16) != 0 ? 1260000 + dg :
 ((guard_flags & 4611686018427387904) != 0 ? 1230000 + dc :
 ((relay_mask & 4) != 0 ? 1240000 + dg : 0)))))))))))))))))))))));
+node(Ingress)
 fn mvpn_unified_migration_v326_decide(
 rtt_a:int,
 load_a:int,
@@ -334,3 +380,51 @@ v326_fc > 0 ? v326_fc : (v326_lp > 0 ? v326_lp : (v326_wg > 0 ? v326_wg : (v326_
 (hi2 > 0 ? hi2 :
 (hi > 0 ? hi :
 mvpn_v326_mid(ctrl_flags, guard_flags, s2, std_bit_get(guard_flags, 6), std_bit_get(guard_flags, 7), ctrl_flags & 1, flap_count, cd_lo, loss_pct, std_bit_get(ctrl_flags, 2), dpd_missed & 65535, dpd_s, cd_s, pick, mode))))))))));
+
+// === PILLAR 5 EXECUTABLE PRODUCTION LAWS (compiled to zero-libc ELF64 & verified on CPU, +0 B in prod ELF) ===
+
+law transport_dpi_fallback_on_quic_block {
+  binds: mvpn_v326_transport;
+  when: quic_ok == 0 || loss_pct >= 15;
+  must: result == TransportMode::DpiObfuscated;
+  forbid: result == TransportMode::Quic;
+  witness: (RelayPick::PrimaryA, 40, 60, 0, 0) => TransportMode::DpiObfuscated;
+  witness: (RelayPick::PrimaryA, 40, 60, 1, 15) => TransportMode::DpiObfuscated;
+  witness: (RelayPick::SecondaryB, 40, 50, 1, 40) => TransportMode::DpiObfuscated;
+}
+
+law transport_quic_when_healthy {
+  binds: mvpn_v326_transport;
+  when: quic_ok == 1 && loss_pct <= 5 && rtt_a <= 200 && pick == RelayPick::PrimaryA;
+  must: result == TransportMode::Quic;
+  forbid: result == TransportMode::DpiObfuscated;
+  witness: (RelayPick::PrimaryA, 35, 90, 1, 0) => TransportMode::Quic;
+  witness: (RelayPick::PrimaryA, 200, 90, 1, 5) => TransportMode::Quic;
+}
+
+law pick_respects_circuit_breaker {
+  binds: mvpn_v326_pick;
+  when: cb_a_open == 1 && cb_b_open == 1;
+  must: result == RelayPick::None;
+  forbid: result == RelayPick::PrimaryA || result == RelayPick::SecondaryB;
+  witness: (20, 10, 25, 10, 10, 10, 3, 0, 0, 1, 1, 0) => RelayPick::None;
+  witness: (20, 10, 25, 10, 10, 10, 0, 0, 0, 1, 1, 0) => RelayPick::None;
+}
+
+law pick_respects_drain_failover {
+  binds: mvpn_v326_pick;
+  when: relay_mask == 3 && drain_a == 1 && drain_b == 0 && cb_b_open == 0 && quota_b < 100;
+  must: result == RelayPick::SecondaryB;
+  forbid: result == RelayPick::PrimaryA;
+  witness: (10, 5, 80, 20, 10, 10, 3, 1, 0, 0, 0, 0) => RelayPick::SecondaryB;
+  witness: (50, 30, 60, 40, 20, 50, 3, 1, 0, 0, 0, 3) => RelayPick::SecondaryB;
+}
+
+law decide_guard_killswitch_hard_stop {
+  binds: mvpn_unified_migration_v326_decide;
+  when: guard_flags == 0 && dpd_missed == 0;
+  must: result == 60050;
+  forbid: result == 0;
+  witness: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) => 60050;
+  witness: (40, 10, 50, 15, 20, 20, 10, 0, 0, 0, 0, 30, 3, 4, 0) => 60050;
+}

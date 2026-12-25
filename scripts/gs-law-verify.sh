@@ -109,15 +109,35 @@ function parse_file(path,    raw, clean, bkind, bname, body, fn_name, sig_line, 
       continue
     }
 
-    # Capture fn parameter names (handles optional node(...) and effect(...) prefixes)
-    sig_line = clean
-    sub(/^node[ \t]*\([^)]*\)[ \t]+/, "", sig_line)
-    sub(/^effect[ \t]*\([^)]*\)[ \t]+/, "", sig_line)
-    if (sig_line ~ /^fn[ \t]+[A-Za-z_][A-Za-z0-9_]*[ \t]*\([^)]*\)/) {
-      fn_name = sig_line
+    # Capture fn parameter names (supports single-line and multi-line signatures)
+    if (in_fnsig) {
+      fnsig_buf = fnsig_buf " " clean
+      if (index(clean, ")") > 0) {
+        in_fnsig = 0
+        sig_done = fnsig_buf
+      } else {
+        continue
+      }
+    } else {
+      sig_line = clean
+      sub(/^node[ \t]*\([^)]*\)[ \t]+/, "", sig_line)
+      sub(/^effect[ \t]*\([^)]*\)[ \t]+/, "", sig_line)
+      sig_done = ""
+      if (sig_line ~ /^fn[ \t]+[A-Za-z_][A-Za-z0-9_]*[ \t]*\(/) {
+        if (index(sig_line, ")") > 0) {
+          sig_done = sig_line
+        } else {
+          in_fnsig = 1
+          fnsig_buf = sig_line
+          continue
+        }
+      }
+    }
+    if (sig_done != "") {
+      fn_name = sig_done
       sub(/^fn[ \t]+/, "", fn_name)
       sub(/[ \t]*\(.*$/, "", fn_name)
-      pstr = sig_line
+      pstr = sig_done
       sub(/^[^(]*\(/, "", pstr)
       sub(/\).*$/, "", pstr)
       pstr = trim(pstr)

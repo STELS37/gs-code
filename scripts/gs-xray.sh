@@ -5,10 +5,11 @@
 # Usage:
 #   scripts/gs-xray.sh map <entry.gs> [--json]
 #   scripts/gs-xray.sh impact <entry.gs> <fn_name> [--json]
+#   scripts/gs-xray.sh audit <dir|file.gs> [--json]
 set -eu
 
 if [ "$#" -lt 2 ]; then
-  echo "Usage: $0 map <entry.gs> [--json] | impact <entry.gs> <fn_name> [--json]" >&2
+  echo "Usage: $0 map <entry.gs> [--json] | impact <entry.gs> <fn_name> [--json] | audit <dir|file.gs> [--json]" >&2
   exit 2
 fi
 
@@ -23,8 +24,8 @@ if [ "$MODE" = "impact" ]; then
   [ "$#" -ge 1 ] || { echo "GS_XRAY_ERROR: impact requires <fn_name>" >&2; exit 2; }
   TARGET_FN="$1"
   shift 1
-elif [ "$MODE" != "map" ]; then
-  echo "GS_XRAY_ERROR: unknown mode: $MODE (expected map or impact)" >&2
+elif [ "$MODE" != "map" ] && [ "$MODE" != "audit" ]; then
+  echo "GS_XRAY_ERROR: unknown mode: $MODE (expected map, impact, or audit)" >&2
   exit 2
 fi
 
@@ -34,6 +35,58 @@ while [ "$#" -gt 0 ]; do
     *) echo "GS_XRAY_ERROR: unknown option: $1" >&2; exit 2 ;;
   esac
 done
+
+if [ "$MODE" = "audit" ]; then
+  [ -e "$ENTRY" ] || { echo "GS_XRAY_ERROR: missing path: $ENTRY" >&2; exit 1; }
+  if [ -d "$ENTRY" ]; then
+    FILES_AUDIT=$(find "$ENTRY" -maxdepth 3 -type f -name '*.gs' | LC_ALL=C sort)
+  else
+    FILES_AUDIT="$ENTRY"
+  fi
+  awk -v files_list="$FILES_AUDIT" -v want_json="$JSON" '
+  function jesc(s,   r) { r=s; gsub(/\\/, "\\\\", r); gsub(/"/, "\\\"", r); return r }
+  BEGIN {
+    nf = split(files_list, fa, "\n")
+    tot_files=0; cov_files=0; tot_top=0; tot_en=0; tot_mc=0; tot_lw=0; tot_wt=0; tot_fn=0; tot_nd=0
+    if (want_json) printf "{\"files\":["
+    else printf "%-42s %4s %4s %4s %4s %4s %5s %5s\n", "FILE", "TOPO", "ENUM", "MACH", "LAWS", "WITN", "FNS", "NODES"
+    first = 1
+    for (i=1; i<=nf; i++) {
+      f = fa[i]; if (f == "") continue
+      tp=0; en=0; mc=0; lw=0; wt=0; fn=0; nd=0; in_law=0
+      while ((getline line < f) > 0) {
+        sub(/\/\/.*$/, "", line)
+        gsub(/^[ \t]+|[ \t]+$/, "", line)
+        if (line == "") continue
+        if (line ~ /^topology[ \t]+/) tp++
+        else if (line ~ /^enum[ \t]+/) en++
+        else if (line ~ /^machine[ \t]+/) mc++
+        else if (line ~ /^law[ \t]+/) { lw++; in_law=1 }
+        else if (in_law && line ~ /^witness[ \t]*:/) wt++
+        else if (in_law && line ~ /^\}/) in_law=0
+        else if (line ~ /^node[ \t]*\(/) nd++
+        else if (line ~ /^fn[ \t]+/) fn++
+      }
+      close(f)
+      tot_files++
+      if (tp > 0 || en > 0 || mc > 0 || lw > 0) cov_files++
+      tot_top += tp; tot_en += en; tot_mc += mc; tot_lw += lw; tot_wt += wt; tot_fn += fn; tot_nd += nd
+      if (want_json) {
+        if (!first) printf ","
+        first = 0
+        printf "{\"file\":\"%s\",\"topologies\":%d,\"enums\":%d,\"machines\":%d,\"laws\":%d,\"witnesses\":%d,\"functions\":%d,\"node_annotated\":%d}", jesc(f), tp, en, mc, lw, wt, fn, nd
+      } else {
+        printf "%-42s %4d %4d %4d %4d %4d %5d %5d\n", f, tp, en, mc, lw, wt, fn, nd
+      }
+    }
+    if (want_json) {
+      printf "],\"summary\":{\"files\":%d,\"semantic_files\":%d,\"topologies\":%d,\"enums\":%d,\"machines\":%d,\"laws\":%d,\"witnesses\":%d,\"functions\":%d,\"node_annotated\":%d}}\n", tot_files, cov_files, tot_top, tot_en, tot_mc, tot_lw, tot_wt, tot_fn, tot_nd
+    } else {
+      printf "GS_SEMANTIC_AUDIT=PASS files=%d semantic_files=%d/%d topologies=%d enums=%d machines=%d laws=%d witnesses=%d functions=%d node_annotated=%d\n", tot_files, cov_files, tot_files, tot_top, tot_en, tot_mc, tot_lw, tot_wt, tot_fn, tot_nd
+    }
+  }'
+  exit 0
+fi
 
 [ -f "$ENTRY" ] || { echo "GS_XRAY_ERROR: missing file: $ENTRY" >&2; exit 1; }
 

@@ -106,6 +106,16 @@ else
   GEN_DIR="${GS_SELFHOST_GEN_DIR:-$SCRIPT_DIR/../selfhost-pure-gs/gen}"
 fi
 
+SEMANTIC_LOWER="$SCRIPT_DIR/gs-semantic-lower.sh"
+SEM_TMP_SRC=""
+if [ -x "$SEMANTIC_LOWER" ] && [ -f "$SRC" ] && grep -qE '^[[:space:]]*(enum|machine|topology|law|node\()[[:space:]]*|[[:space:]]match[[:space:]]*\(|::can_transition\(' "$SRC"; then
+  mkdir -p "$SCRIPT_DIR/../.gs-cache"
+  SEM_TMP_SRC="$SCRIPT_DIR/../.gs-cache/.gs-selfhost-sem-$.gs"
+  trap 'rm -f "$SEM_TMP_SRC"' EXIT HUP INT TERM
+  sh "$SEMANTIC_LOWER" "$SRC" "$SEM_TMP_SRC"
+  SRC="$SEM_TMP_SRC"
+fi
+
 LAUNCHER_P2="$SCRIPT_DIR/../selfhost-pure-gs/bin/gs_launcher_p2.elf"
 DRIVER_P3="$SCRIPT_DIR/../selfhost-pure-gs/bin/gs_driver_p3.elf"
 # Route compiles (including --dep, --region-result, and direct import std/*) through zero-libc gs_driver_p3.elf --compile.
@@ -127,6 +137,10 @@ if [ "${GS_NO_FAST_LAUNCHER:-0}" != "1" ] && [ -x "$DRIVER_P3" ]; then
     done
     IFS="$old_ifs"
   fi
+  if [ -n "$SEM_TMP_SRC" ]; then
+    GS_SELFHOST_GEN_DIR="$GEN_DIR" "$DRIVER_P3" --compile "$@"
+    exit $?
+  fi
   GS_SELFHOST_GEN_DIR="$GEN_DIR" exec "$DRIVER_P3" --compile "$@"
 fi
 if [ -z "$DEPS" ] && [ "$RESULT_SCALAR" = "1" ] && [ "${GS_NO_FAST_LAUNCHER:-0}" != "1" ] && [ -x "$LAUNCHER_P2" ]; then
@@ -139,6 +153,10 @@ if [ -z "$DEPS" ] && [ "$RESULT_SCALAR" = "1" ] && [ "${GS_NO_FAST_LAUNCHER:-0}"
   if [ "$WIDE_RPC" = "1" ]; then set -- "$@" --wide-rpc; fi
   if [ "$SYS_FS_DIR" = "1" ]; then set -- "$@" --sys-fs-dir; fi
   if [ "$SYS_CRYPTO" = "1" ]; then set -- "$@" --sys-crypto; fi
+  if [ -n "$SEM_TMP_SRC" ]; then
+    GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER_P2" "$@"
+    exit $?
+  fi
   GS_SELFHOST_GEN_DIR="$GEN_DIR" exec "$LAUNCHER_P2" "$@"
 fi
 

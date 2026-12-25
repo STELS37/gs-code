@@ -1,4 +1,20 @@
 import std/policy-eval
+// Pillar 5 Zero-MD Self-Describing Semantic Layer (+0 B ELF64 parity):
+
+enum OmGovernanceVerdict {
+  FailClosed = -1,
+  EmergencyFloor = 9000
+}
+
+topology OmGovernanceCore {
+  node GovernanceIngress;
+  node DomainRouter;
+  edge GovernanceIngress -> DomainRouter;
+  edge DomainRouter -> DomainRouter;
+  forbid DomainRouter -> GovernanceIngress;
+}
+
+node(DomainRouter)
 fn om_gov_eval(a0:int,a1:int,a2:int,a3:int,a4:int,a5:int,e0:int,e3:int,d0:int,d1:int,r0:int,r1:int,r2:int,r3:int)->int=((a0<0||a0>120||a1<0||a1>100||a2<0||a2>30||a3<0||a3>100||((a4 | a5) & -2) != 0)?1:0)==1?-1:(a5==1||a0>=e0||a3>=e3?4:(a0>=d0||a1>=d1?2:(a0>=r0||a1>=r1||a2>=r2||a3>=r3||a4==0?1:0)));
 fn om_gov_governance_milestone_120_gate(tiers_ok:int, err_cnt:int, max_err:int, quorum_ok:int, rollback_ok:int, canary_mode:int) -> int
 ensures (result >= -1 && result <= 4) =
@@ -1161,6 +1177,7 @@ d <= 100 ? 0 :
 (d <= 1300 ? 0 :
 (d <= 1400 ? 1 :
 (d <= 1772 ? 0 : 1))))))))))));
+node(GovernanceIngress)
 fn om_gs_governance_v113(domain_id:int, global_emergency:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
 (global_emergency & -2) != 0 || domain_id < 1 || domain_id > 1872 ? -1 :
 (global_emergency == 1 ?
@@ -1168,3 +1185,30 @@ fn om_gs_governance_v113(domain_id:int, global_emergency:int, a0:int, a1:int, a2
 ((om_gov_dispatch_v31_108(om_gov_dom_eff_v113(domain_id), a0, a1, a2, a3, a4, a5)) < 0 ? -1 :
 ((om_gov_audit_mode_v113(domain_id)) == 1 ? (((om_gov_dispatch_v31_108(om_gov_dom_eff_v113(domain_id), a0, a1, a2, a3, a4, a5))) < 0 ? -1 :
 (((om_gov_dom_eff_v113(domain_id))) <= 100 ? (((((om_gov_dom_eff_v113(domain_id)))) == 2 || (((om_gov_dom_eff_v113(domain_id)))) == 13 || (((om_gov_dom_eff_v113(domain_id)))) == 14 ? 1 : ((((om_gov_dom_eff_v113(domain_id)))) == 1 || (((om_gov_dom_eff_v113(domain_id)))) == 5 || (((om_gov_dom_eff_v113(domain_id)))) == 6 ? 2 : ((((om_gov_dom_eff_v113(domain_id)))) >= 15 && (((om_gov_dom_eff_v113(domain_id)))) <= 20 ? 4 : ((((om_gov_dom_eff_v113(domain_id)))) >= 21 && (((om_gov_dom_eff_v113(domain_id)))) <= 24 ? 5 : ((((om_gov_dom_eff_v113(domain_id)))) >= 25 && (((om_gov_dom_eff_v113(domain_id)))) <= 28 ? 6 : ((((om_gov_dom_eff_v113(domain_id)))) >= 29 && (((om_gov_dom_eff_v113(domain_id)))) <= 32 ? 7 : ((((om_gov_dom_eff_v113(domain_id)))) >= 33 && (((om_gov_dom_eff_v113(domain_id)))) <= 36 ? 8 : ((((om_gov_dom_eff_v113(domain_id)))) >= 37 && (((om_gov_dom_eff_v113(domain_id)))) <= 40 ? 9 : ((((om_gov_dom_eff_v113(domain_id)))) >= 41 && (((om_gov_dom_eff_v113(domain_id)))) <= 44 ? 10 : ((((om_gov_dom_eff_v113(domain_id)))) >= 45 && (((om_gov_dom_eff_v113(domain_id)))) <= 48 ? 11 : ((((om_gov_dom_eff_v113(domain_id)))) >= 49 && (((om_gov_dom_eff_v113(domain_id)))) <= 52 ? 12 : ((((om_gov_dom_eff_v113(domain_id)))) >= 53 && (((om_gov_dom_eff_v113(domain_id)))) <= 56 ? 13 : ((((om_gov_dom_eff_v113(domain_id)))) >= 57 && (((om_gov_dom_eff_v113(domain_id)))) <= 60 ? 14 : ((((om_gov_dom_eff_v113(domain_id)))) >= 61 && (((om_gov_dom_eff_v113(domain_id)))) <= 64 ? 15 : ((((om_gov_dom_eff_v113(domain_id)))) >= 65 && (((om_gov_dom_eff_v113(domain_id)))) <= 68 ? 16 : ((((om_gov_dom_eff_v113(domain_id)))) >= 69 && (((om_gov_dom_eff_v113(domain_id)))) <= 72 ? 17 : ((((om_gov_dom_eff_v113(domain_id)))) >= 73 && (((om_gov_dom_eff_v113(domain_id)))) <= 76 ? 18 : ((((om_gov_dom_eff_v113(domain_id)))) >= 77 && (((om_gov_dom_eff_v113(domain_id)))) <= 80 ? 19 : ((((om_gov_dom_eff_v113(domain_id)))) >= 81 && (((om_gov_dom_eff_v113(domain_id)))) <= 84 ? 20 : ((((om_gov_dom_eff_v113(domain_id)))) >= 85 && (((om_gov_dom_eff_v113(domain_id)))) <= 88 ? 21 : ((((om_gov_dom_eff_v113(domain_id)))) >= 89 && (((om_gov_dom_eff_v113(domain_id)))) <= 92 ? 22 : ((((om_gov_dom_eff_v113(domain_id)))) >= 93 && (((om_gov_dom_eff_v113(domain_id)))) <= 96 ? 23 : ((((om_gov_dom_eff_v113(domain_id)))) >= 97 && (((om_gov_dom_eff_v113(domain_id)))) <= 100 ? 24 : 3)))))))))))))))))))))))) : (((om_gov_dom_eff_v113(domain_id))) <= 1072 ? ((((om_gov_dom_eff_v113(domain_id))) - 1) >> 2) : 3)) * 100000 + ((om_gov_dom_eff_v113(domain_id))) * 1000 + ((om_gov_dispatch_v31_108(om_gov_dom_eff_v113(domain_id), a0, a1, a2, a3, a4, a5))) * 10 + (((om_gov_dispatch_v31_108(om_gov_dom_eff_v113(domain_id), a0, a1, a2, a3, a4, a5))) == 4 ? 1 : 0)) : (om_gov_dom_eff_v113(domain_id)) * 100 + (om_gov_dispatch_v31_108(om_gov_dom_eff_v113(domain_id), a0, a1, a2, a3, a4, a5)))));
+
+// === PILLAR 5 EXECUTABLE PRODUCTION LAWS (+0 B in prod ELF) ===
+
+law om_invalid_domain_fails_closed {
+  binds: om_gs_governance_v113;
+  when: domain_id < 1 || domain_id > 1872;
+  must: result == OmGovernanceVerdict::FailClosed;
+  forbid: result >= 0;
+  witness: (0, 0, 0, 0, 0, 0, 0, 0) => OmGovernanceVerdict::FailClosed;
+  witness: (9999, 0, 0, 0, 0, 0, 0, 0) => OmGovernanceVerdict::FailClosed;
+}
+
+law om_invalid_emergency_bit_fails_closed {
+  binds: om_gs_governance_v113;
+  when: global_emergency >= 2;
+  must: result == OmGovernanceVerdict::FailClosed;
+  forbid: result >= 0;
+  witness: (1, 2, 0, 0, 0, 0, 0, 0) => OmGovernanceVerdict::FailClosed;
+}
+
+law om_emergency_override_always_escalates {
+  binds: om_gs_governance_v113;
+  when: domain_id >= 1 && domain_id <= 1872 && global_emergency == 1;
+  must: result >= OmGovernanceVerdict::EmergencyFloor;
+  forbid: result <= 0;
+  witness: (1, 1, 0, 0, 0, 0, 0, 0) => 9001;
+}

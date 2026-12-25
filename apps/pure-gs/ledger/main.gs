@@ -1,4 +1,29 @@
 import std/math
+// Pillar 5 Zero-MD Self-Describing Semantic Layer (+0 B ELF64 parity):
+
+enum LedgerVerdict {
+  Ok = 0,
+  BadRecordType = 10,
+  BadStatus = 11,
+  DupRecord = 14,
+  Equivocation = 15,
+  BadParent = 16,
+  CycleDetected = 17,
+  GenesisInvalid = 19
+}
+
+topology LedgerCore {
+  node VerifyEntry;
+  node IntegrityGuards;
+  node ProtocolChecks;
+  edge VerifyEntry -> IntegrityGuards;
+  edge VerifyEntry -> ProtocolChecks;
+  edge ProtocolChecks -> ProtocolChecks;
+  forbid IntegrityGuards -> VerifyEntry;
+  forbid ProtocolChecks -> VerifyEntry;
+  forbid IntegrityGuards -> ProtocolChecks;
+}
+
 fn f_hi3(x:int, s:int, c1:int, c2:int, c3:int) -> int =
   let d = x / s in
   x < 0 ? 0 : (x >= s * 7 ? c1 : ((d & 1) != 0 ? c1 : ((d & 2) != 0 ? c2 : ((d & 4) != 0 ? c3 : 0))));
@@ -45,7 +70,9 @@ fn record_type_valid(record_type:int) -> int =
 record_type >= 0 && record_type <= 416 ? 1 : 0;
 fn status_valid(status:int) -> int =
 status >= 0 && status <= 414 ? 1 : 0;
+node(IntegrityGuards)
 fn inv_live_repo_ok(flags:int) -> int = (flags >= 0 ? flags & 1 : 0) == 0 ? 1 : 0;
+node(IntegrityGuards)
 fn inv_sha256_ok(flags:int) -> int = (flags >= 0 ? (flags >> 1) & 1 : 0) == 0 ? 1 : 0;
 fn dup_or_equivoc_code(flags:int) -> int =
 (flags >= 0 ? (flags >> 3) & 1 : 0) == 1 ? 14 : ((flags >= 0 ? (flags >> 4) & 1 : 0) == 1 ? 15 : 0);
@@ -83,15 +110,20 @@ fn proto49_flag_code(flags:int) -> int =
 (flags >= 0 ? (flags >> 30) & 1 : 0) == 1 ? 65 :
 ((flags >= 0 ? (flags >> 31) & 1 : 0) == 1 ? 66 :
 ((flags >= 0 ? (flags >> 32) & 1 : 0) == 1 ? 67 : 0));
+node(IntegrityGuards)
 fn genesis_invalid(record_type:int, seq:int, parent_seq:int) -> int =
 record_type == 0 && (seq != 0 || parent_seq != -1) ? 1 : 0;
+node(IntegrityGuards)
 fn seq_non_monotonic(record_type:int, seq:int, parent_seq:int) -> int =
 record_type != 0 && (seq <= 0 || parent_seq < 0 || seq <= parent_seq) ? 1 : 0;
+node(IntegrityGuards)
 fn dag_depth_or_ancestor_bad(record_type:int, dag_depth:int, max_dag_depth:int, ancestor_count:int, flags:int) -> int =
 (flags >= 0 ? (flags >> 8) & 1 : 0) == 1 || dag_depth < 0 || max_dag_depth <= 0 || dag_depth > max_dag_depth || ancestor_count < 0 ? 1 :
 (record_type == 0 && ancestor_count != 0 ? 1 :
 (record_type != 0 && ancestor_count < 1 ? 1 : 0));
+node(IntegrityGuards)
 fn elf_tampered(elf_flags:int) -> int = elf_flags == 3 ? 1 : 0;
+node(IntegrityGuards)
 fn elf_contract_bad(status:int, elf_flags:int, proof_failed:int) -> int =
 elf_flags == 1 || elf_flags == 2 ? 1 :
 ((status == 0 || status == 1) && proof_failed != 0 ? 1 : 0);
@@ -464,6 +496,7 @@ claim_contract_bad(record_type, status, proof_failed, elf_flags, ancestor_count,
 (let _r3 = proto74_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r3 != 0 ? _r3 :
 (let _r4 = proto75_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r4 != 0 ? _r4 :
 (let _rchk = proto_chk_40_146(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _rchk != 0 ? _rchk : proto183_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10)))))))))));
+node(VerifyEntry)
 fn verify_ledger_record_v74(
 record_type:int,
 seq:int,
@@ -589,3 +622,57 @@ record_type_valid(record_type) == 0 ? 10 :
 (feeburn_contract_bad(record_type, status, proof_failed, elf_flags, ancestor_count, seq) == 1 ? 163 :
 (feeburn_ratio_and_epochs_bad(record_type, p7, p8, p9, p10) == 1 ? 164 :
 verify_tail_69_72(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
+
+// === PILLAR 5 EXECUTABLE PRODUCTION LAWS (+0 B in prod ELF) ===
+
+law live_repo_bit_blocks_dirty {
+  binds: inv_live_repo_ok;
+  when: flags == 1 || flags == 3;
+  must: result == 0;
+  forbid: result == 1;
+  witness: (1) => 0;
+  witness: (3) => 0;
+}
+
+law sha256_mismatch_rejected {
+  binds: inv_sha256_ok;
+  when: flags == 2 || flags == 3;
+  must: result == 0;
+  forbid: result == 1;
+  witness: (2) => 0;
+  witness: (3) => 0;
+}
+
+law elf_tamper_always_flagged {
+  binds: elf_tampered;
+  when: elf_flags == 3;
+  must: result == 1;
+  forbid: result == 0;
+  witness: (3) => 1;
+}
+
+law genesis_requires_parent_minus_one {
+  binds: genesis_invalid;
+  when: record_type == 0 && parent_seq == 0;
+  must: result == 1;
+  forbid: result == 0;
+  witness: (0, 0, 0) => 1;
+  witness: (0, 1, -1) => 1;
+}
+
+law seq_must_be_strictly_monotonic {
+  binds: seq_non_monotonic;
+  when: record_type != 0 && seq <= parent_seq;
+  must: result == 1;
+  forbid: result == 0;
+  witness: (1, 5, 5) => 1;
+  witness: (2, 3, 7) => 1;
+}
+
+law verify_entry_zero_rejects_bad_genesis {
+  binds: verify_ledger_record_v74;
+  when: record_type == 0 && seq == 0 && parent_seq == 0;
+  must: result == LedgerVerdict::GenesisInvalid;
+  forbid: result == LedgerVerdict::Ok;
+  witness: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) => LedgerVerdict::GenesisInvalid;
+}
