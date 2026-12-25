@@ -147,8 +147,11 @@ static u64 app_main(i64 argc, char **argv) {
     run_gate("scripts_generators", root,
              "selfhost-pure-gs/gates/scripts-generators/scripts_generators_master_gate.elf",
              "scripts/zero-libc-generators");
+    run_gate("integration_legacy_js", root,
+             "selfhost-pure-gs/gates/integration-legacy-js/integration_legacy_js_audit_gate.elf",
+             "integration");
 
-    write_s(1, "ALL_TREES_MASTER_GATE=PASS gates=6/6 subsystems=PASS integration=PASS native_app=PASS legacy_convergence=PASS test_suites=PASS scripts_generators=PASS zero_libc=PASS\n");
+    write_s(1, "ALL_TREES_MASTER_GATE=PASS gates=7/7 subsystems=PASS integration=PASS native_app=PASS legacy_convergence=PASS test_suites=PASS scripts_generators=PASS integration_legacy_js=PASS zero_libc=PASS\n");
     return 0;
 }
 
