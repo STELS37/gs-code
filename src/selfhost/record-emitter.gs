@@ -124,8 +124,8 @@ fn rs_span_chk(s:ints,i:int,g:ints,op:int,at:int,n:int,j:int,t:int,h:int,count:i
 fn rs_span(s:ints,i:int,g:ints) -> ints
   ensures ints_len(result)==ints_len(s)
   = rs_get(s,0)!=1 ? s :
-    let op=rs_tok(g,i,0) in
-    rs_span_chk(s,i,g,op,rs_tbl(g,op,0),rs_tbl(g,op,1),rs_tbl(g,op,2),rs_tbl(g,op,3),rs_get(s,1),rs_get(g,1),rs_tok(g,i,3),rs_tok(g,i,2),rs_tok(g,i,1));
+    let count=rs_get(g,1),ib=4+5*i,op=rs_get(g,ib),tb=(4+5*count)+4*op in
+    rs_span_chk(s,i,g,op,rs_get(g,tb),rs_get(g,tb+1),rs_get(g,tb+2),rs_get(g,tb+3),rs_get(s,1),count,rs_get(g,ib+3),rs_get(g,ib+2),rs_get(g,ib+1));
 
 fn rs_q_hi(v:int) -> int =
   let a=rs_q4(v,1048576), r1=v-268435456*a,
@@ -334,24 +334,25 @@ fn rs_write_op(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int) -> ints
   = rs_write_op_go(s,i,g,op,raw,n,sk,dr,rs_get(s,5),rs_get(s,6),rs_get(s,7),rs_get(s,8),rs_get(s,10),rs_f26(raw));
 fn rs_write_go(s:ints,i:int,g:ints,op:int,x:int,y:int,ref:int,raw:int,p:int,sk:int,dr:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let at=(4+5*rs_get(g,1))+rs_tbl(g,op,0)+sk,n=rs_tbl(g,op,1),
+  = let cnt=rs_get(g,1),base=4+5*cnt,tb=base+4*op,t2=rs_get(g,tb+2),t3=rs_get(g,tb+3),
+        at=base+rs_get(g,tb)+sk,n=rs_get(g,tb+1),
         frame=op==302 || op==307,tot=x+y<4 ? 4 : x+y,
         a=frame ? 8*tot : op==303 ? 8*x : op>=32 && op<=34 ? -8*(x+1) : x,
         b=frame ? tot : y,
-        tref=op>=4 && op<=5 ? rs_tref(g,i,op,ref,rs_get(g,1)) : ref,
+        tref=op>=4 && op<=5 ? rs_tref(g,i,op,ref,cnt) : ref,
         p814=rs_p814(s,g,i,op),
         i32e=rs_is_i32e(s,g,i,op),
-        jt=op==300 ? 16384 : op==301 ? 17408 : (rs_tbl(g,op,2)>=0 || op==303 || i32e==1 ? rs_off(rs_rw(s,tref)) : 0),
+        jt=op==300 ? 16384 : op==301 ? 17408 : (t2>=0 || op==303 || i32e==1 ? rs_off(rs_rw(s,tref)) : 0),
         f124=rs_f124(raw)>0,
         sh=(op>=4 && op<=5 || op==12 || p814==1 || i32e==1) && f124 ? 1 : 0,
-        j=jt-p-(i32e==1?(sh==1?9:13):op==303?(sh==1?6:10):sh==1?(op==4 && p814==0?5:2):(p814==1?6:rs_tbl(g,op,2)-sk+4)),
-        t=(rs_tbl(g,op,3)>=0 || op==303 || op==40 || op==54 ? rs_off(rs_rw(s,y)) : 0)-p-(op==303?(x<=15?21:24)+(f124?0:4):rs_tbl(g,op,3)-sk+4)
+        j=jt-p-(i32e==1?(sh==1?9:13):op==303?(sh==1?6:10):sh==1?(op==4 && p814==0?5:2):(p814==1?6:t2-sk+4)),
+        t=(t3>=0 || op==303 || op==40 || op==54 ? rs_off(rs_rw(s,y)) : 0)-p-(op==303?(x<=15?21:24)+(f124?0:4):t3-sk+4)
     in rs_write_op(rs_s3(rs_s4(s,4,at,p,a,b),8,x,j,t),i,g,op,raw,n,sk,dr);
 fn rs_write(s:ints,i:int,g:ints) -> ints
   ensures ints_len(result)==ints_len(s)
   = rs_get(s,0)!=1 ? s :
-    let raw=rs_rw(s,i) in
-    rs_write_go(s,i,g,rs_tok(g,i,0),rs_tok(g,i,1),rs_tok(g,i,2),rs_tok(g,i,3),raw,rs_off(raw),(rs_no23(raw)>=2097152?1:0),rs_is_drop(raw));
+    let raw=rs_rw(s,i),ib=4+5*i in
+    rs_write_go(s,i,g,rs_get(g,ib),rs_get(g,ib+1),rs_get(g,ib+2),rs_get(g,ib+3),raw,rs_off(raw),(rs_no23(raw)>=2097152?1:0),rs_is_drop(raw));
 
 fn rs_pub_copy(s:ints,g:ints,pfrom:int,rbase:int,plen:int) -> ints
   ensures ints_len(result)==ints_len(s)
