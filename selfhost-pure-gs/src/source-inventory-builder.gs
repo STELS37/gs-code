@@ -570,12 +570,26 @@ fn ib_copy_lit_step(s:ints,k:int,src:ints,sp:int,dp:int) -> ints =
   c==92 ? ints_set(s,25,1) :
   ib_set2(s,dp+ol,c,24,ol+1);
 
+fn ib_lit_hash(s:ints,p:int,olen:int) -> int =
+  ((olen*131)+ib_g(s,p)*31+ib_g(s,p+(olen>>1))*17+ib_g(s,p+olen-1))&511;
+
+fn ib_lit_eq_step(acc:int,k:int,s:ints,pa:int,pb:int) -> int =
+  acc==0 ? 0 : (ib_g(s,pa+k)==ib_g(s,pb+k) ? 1 : 0);
+
+fn ib_emit_text_dedup(s1:ints,lcur:int,olen:int) -> ints =
+  olen==0 ? ib_row_alloc(s1,40,0,0,0,0) :
+  let h=ib_lit_hash(s1,917504+lcur,olen), ent=915100+2*h,
+      mo1=ib_g(s1,ent), ml=ib_g(s1,ent+1) in
+  mo1>0&&ml==olen&&iterate(ib_lit_eq_step,olen,1,s1,917504+(mo1-1),917504+lcur)==1 ?
+    ib_row_alloc(s1,40,mo1-1,olen,0,0) :
+  ib_row_alloc(ints_set(ib_s2(s1,ent,lcur+1,olen),917503,lcur+olen),40,lcur,olen,0,0);
+
 fn ib_emit_text(s:ints,src:ints,tp:int,tl:int) -> ints =
   let raw_len=tl>=2 ? tl-2 : 0, lcur=ib_g(s,917503) in
   lcur<0||lcur+raw_len>131072 ? ib_fail(s) :
   let s1=iterate(ib_copy_lit_step,raw_len,ib_set2(s,24,0,25,0),src,tp+1,917504+lcur),
       olen=ib_g(s1,24) in
-  ib_row_alloc(ints_set(s1,917503,lcur+olen),40,lcur,olen,0,0);
+  ib_emit_text_dedup(s1,lcur,olen);
 
 fn ib_pfx_17_go(s:ints,ti:int,osp:int,at:int,base:int) -> ints =
   ti+1>=ib_g(s,12)||ib_tk(s,ti+1,0)!=20 ? ib_fail(s) :
