@@ -12,7 +12,7 @@ import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mj
 import {createNativeVerifier} from "../src/native-proof.mjs";
 import {readSelfhostSource,selfhostSourcePaths} from "../src/selfhost/modules.mjs";
 import {bootstrapTargets,emitBootstrapTarget} from "../src/selfhost/bootstrap-targets.mjs";
-import {pngDecodeModule,pngDecodeBootstrapTargets,pngDecodeExecutableTargets} from "../src/stdlib/png-decode-targets.mjs";
+import {pngDecodeModule,pngDecodeBootstrapTargets,pngDecodeExecutableTargets} from "../src/selfhost/modules.mjs";
 import {decodeNativeRasterPNG,inspectNativeRasterPNG,NativePNGDecodeError,rasterPNGDecodeKernelHash} from "../src/native-raster-png-decode.mjs";
 import {encodeNativeRasterPNG} from "../src/native-raster-png.mjs";
 

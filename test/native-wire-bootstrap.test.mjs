@@ -9,7 +9,7 @@ import {compileNative} from "../src/native-language.mjs";
 import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";
 import {selfhostSourcePaths,readSelfhostSource,readRegisteredNativeSource} from "../src/selfhost/modules.mjs";
 import {bootstrapTargets,emitBootstrapTarget} from "../src/selfhost/bootstrap-targets.mjs";
-import {wireSourceModules,wireBootstrapTargets,wireModule,httpModule} from "../src/stdlib/wire-targets.mjs";
+import {wireSourceModules,wireBootstrapTargets,wireModule,httpModule} from "../src/selfhost/modules.mjs";
 import {verifyWireRoundTrip} from "../integration/native-wire/roundtrip.mjs";
 
 test("wire standard library uses canonical dependency closure and registered native targets",()=>{

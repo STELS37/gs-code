@@ -9,7 +9,7 @@ import {compileNativeLinuxExecutable} from "../src/native-machine-linux.mjs";
 import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";
 import {createNativeVerifier} from "../src/native-proof.mjs";
 import {readSelfhostSource} from "../src/selfhost/modules.mjs";
-import {httpModule,wireExecutableTargets} from "../src/stdlib/wire-targets.mjs";
+import {httpModule,wireExecutableTargets} from "../src/selfhost/modules.mjs";
 
 const source=readSelfhostSource(httpModule);
 const program=compileNative(source),linux=process.platform==="linux"&&process.arch==="x64";

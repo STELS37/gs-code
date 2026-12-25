@@ -8,7 +8,7 @@ import {compileNative,runNativeProgram} from "../src/native-language.mjs";
 import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";
 import {readSelfhostSource,readRegisteredNativeSource} from "../src/selfhost/modules.mjs";
 import {bootstrapTargets,emitBootstrapTarget} from "../src/selfhost/bootstrap-targets.mjs";
-import {compressionBootstrapTargets,pngModule,pngRegionOptions} from "../src/stdlib/compression-targets.mjs";
+import {compressionBootstrapTargets,pngModule,pngRegionOptions} from "../src/selfhost/modules.mjs";
 import {encodeNativeRasterPNG,rasterPNGKernelHash,rasterPNGWorkspaceBytes} from "../src/native-raster-png.mjs";
 import {kernelHex} from "../scripts/legacy-archive/generated/native-png.mjs";
 import {manifest} from "../scripts/legacy-archive/generated/native-png-linux.mjs";

@@ -7,7 +7,7 @@ import {fileURLToPath} from "node:url";
 import {spawnSync} from "node:child_process";
 import {compileNative} from "../src/native-language.mjs";
 import {selfhostSourcePaths,readSelfhostSource,readRegisteredNativeSource} from "../src/selfhost/modules.mjs";
-import {authenticationSourceModules,pbkdf2Module,scramModule,postgresScramModule,nativeScramExampleModule} from "../src/stdlib/authentication-modules.mjs";
+import {authenticationSourceModules,pbkdf2Module,scramModule,postgresScramModule,nativeScramExampleModule} from "../src/selfhost/modules.mjs";
 import {readScramProgram,readPostgresScramProgram,readScramExampleProgram,compileScramEntry,compileScramWasm} from "../scripts/legacy-archive/build-native-scram.mjs";
 
 const linux=process.platform==="linux"&&process.arch==="x64",root=new URL("../src/",import.meta.url),cli=fileURLToPath(new URL("../src/cli.mjs",import.meta.url));

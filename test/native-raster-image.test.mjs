@@ -10,7 +10,7 @@ import {createNativeVerifier} from "../src/native-proof.mjs";
 import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";
 import {readSelfhostSource,selfhostSourcePaths} from "../src/selfhost/modules.mjs";
 import {bootstrapTargets,emitBootstrapTarget} from "../src/selfhost/bootstrap-targets.mjs";
-import {rasterImageModule,rasterImageBootstrapTargets,rasterImageExecutableTargets} from "../src/stdlib/raster-image-targets.mjs";
+import {rasterImageModule,rasterImageBootstrapTargets,rasterImageExecutableTargets} from "../src/selfhost/modules.mjs";
 import {transformNativeRasterImage,compositeNativeRasterImages,rasterImageKernelHash} from "../src/native-raster-image.mjs";
 import {decodeNativeRasterPNG} from "../src/native-raster-png-decode.mjs";
 import {encodeNativeRasterPNG} from "../src/native-raster-png.mjs";
