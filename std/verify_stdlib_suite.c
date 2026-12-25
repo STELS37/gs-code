@@ -3229,6 +3229,171 @@ static int gs_ber_parse_tl(const uint8_t *buf, size_t n, uint8_t *tag_out,
   return 0;
 }
 
+/* 64. std/crc8 (CRC-8/SMBUS, poly=0x07, init=0x00) */
+static uint8_t gs_crc8_smbus(const uint8_t *data, size_t len) {
+  uint8_t crc = 0x00u;
+  for (size_t i = 0; i < len; i++) {
+    crc ^= data[i];
+    for (int b = 0; b < 8; b++) {
+      if (crc & 0x80u) crc = (uint8_t)((crc << 1) ^ 0x07u);
+      else crc = (uint8_t)(crc << 1);
+    }
+  }
+  return crc;
+}
+
+/* 65. std/fletcher32 (mod 65535 over LE 16-bit word pairs) */
+static uint32_t gs_fletcher32_bytes_as_u16(const uint8_t *data, size_t len) {
+  uint32_t c0 = 0, c1 = 0;
+  for (size_t i = 0; i < len; i += 2) {
+    uint32_t w = (uint32_t)data[i];
+    if (i + 1 < len) w |= ((uint32_t)data[i + 1] << 8);
+    c0 = (c0 + w) % 65535u;
+    c1 = (c1 + c0) % 65535u;
+  }
+  return (c1 << 16) | c0;
+}
+
+/* 66. std/zigzag (32/64-bit signed bijective codec) */
+static uint32_t gs_zz32_enc(int32_t n) {
+  return ((uint32_t)n << 1) ^ (uint32_t)(n >> 31);
+}
+
+static int32_t gs_zz32_dec(uint32_t z) {
+  return (int32_t)((z >> 1) ^ (uint32_t)-(int32_t)(z & 1u));
+}
+
+static uint64_t gs_zz64_enc(int64_t n) {
+  return ((uint64_t)n << 1) ^ (uint64_t)(n >> 63);
+}
+
+static int64_t gs_zz64_dec(uint64_t z) {
+  return (int64_t)((z >> 1) ^ (uint64_t)-(int64_t)(z & 1ULL));
+}
+
+/* 67. std/utf16 (RFC 2781 surrogate pair codec & validator) */
+static int gs_utf16_encode_cp(uint32_t cp, uint16_t out[2], size_t *n_out) {
+  if (cp > 0x10FFFFu) return -2;
+  if (cp >= 0xD800u && cp <= 0xDFFFu) return -1;
+  if (cp <= 0xFFFFu) {
+    out[0] = (uint16_t)cp;
+    *n_out = 1;
+    return 0;
+  }
+  uint32_t u = cp - 0x10000u;
+  out[0] = (uint16_t)(0xD800u + (u >> 10));
+  out[1] = (uint16_t)(0xDC00u + (u & 0x3FFu));
+  *n_out = 2;
+  return 0;
+}
+
+static int gs_utf16_validate(const uint16_t *u, size_t n) {
+  if (!u && n > 0) return -1;
+  for (size_t i = 0; i < n; i++) {
+    uint16_t w = u[i];
+    if (w >= 0xD800u && w <= 0xDBFFu) {
+      if (i + 1 >= n) return -3; /* truncated high surrogate */
+      uint16_t w2 = u[i + 1];
+      if (w2 < 0xDC00u || w2 > 0xDFFFu) return -1; /* unpaired high */
+      i++;
+    } else if (w >= 0xDC00u && w <= 0xDFFFu) {
+      return -1; /* lone low surrogate */
+    }
+  }
+  return 0;
+}
+
+/* 68. std/hamming74 (single-bit error correcting code) */
+static uint8_t gs_hamming74_encode(uint8_t d) {
+  uint8_t d1 = (d >> 3) & 1u;
+  uint8_t d2 = (d >> 2) & 1u;
+  uint8_t d3 = (d >> 1) & 1u;
+  uint8_t d4 = d & 1u;
+  uint8_t p1 = d1 ^ d2 ^ d4;
+  uint8_t p2 = d1 ^ d3 ^ d4;
+  uint8_t p3 = d2 ^ d3 ^ d4;
+  return (uint8_t)((p1 << 6) | (p2 << 5) | (d1 << 4) | (p3 << 3) | (d2 << 2) | (d3 << 1) | d4);
+}
+
+static uint8_t gs_hamming74_decode(uint8_t c) {
+  uint8_t p1 = (c >> 6) & 1u;
+  uint8_t p2 = (c >> 5) & 1u;
+  uint8_t d1 = (c >> 4) & 1u;
+  uint8_t p3 = (c >> 3) & 1u;
+  uint8_t d2 = (c >> 2) & 1u;
+  uint8_t d3 = (c >> 1) & 1u;
+  uint8_t d4 = c & 1u;
+  uint8_t s1 = p1 ^ d1 ^ d2 ^ d4;
+  uint8_t s2 = p2 ^ d1 ^ d3 ^ d4;
+  uint8_t s3 = p3 ^ d2 ^ d3 ^ d4;
+  uint8_t syn = (uint8_t)(s1 | (s2 << 1) | (s3 << 2));
+  if (syn >= 1 && syn <= 7) {
+    c ^= (uint8_t)(1u << (7 - syn));
+  }
+  return (uint8_t)((((c >> 4) & 1u) << 3) | (((c >> 2) & 1u) << 2) | (((c >> 1) & 1u) << 1) | (c & 1u));
+}
+
+/* 69. std/quoted_printable (RFC 2045 strict validator) */
+static int gs_qp_uhex(char c) {
+  if (c >= '0' && c <= '9') return c - '0';
+  if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+  return -1;
+}
+
+static int gs_qp_validate(const char *s, size_t n) {
+  if (!s && n > 0) return -4;
+  if (n > 65536) return -4;
+  for (size_t i = 0; i < n; i++) {
+    uint8_t c = (uint8_t)s[i];
+    if (c == '=') {
+      if (i + 1 >= n) return -2;
+      if (s[i + 1] == '\n') { i++; continue; }
+      if (s[i + 1] == '\r' && i + 2 < n && s[i + 2] == '\n') { i += 2; continue; }
+      if (i + 2 >= n) return -2;
+      if (gs_qp_uhex(s[i + 1]) < 0 || gs_qp_uhex(s[i + 2]) < 0) return -1;
+      i += 2;
+    } else if (c < 0x20 && c != '\t' && c != '\r' && c != '\n') {
+      return -3;
+    }
+  }
+  return 0;
+}
+
+/* 70. std/ulid (26-char Crockford Base32, first char '0'..'7') */
+static int gs_ulid_validate(const char *s, size_t n) {
+  if (!s || n != 26) return -1;
+  if (s[0] < '0' || s[0] > '7') return -3;
+  for (size_t i = 0; i < 26; i++) {
+    if (gs_b32c_val((uint8_t)s[i]) < 0) return -2;
+  }
+  return 0;
+}
+
+/* 71. std/dotenv_strict (strict .env key=value validator) */
+static int gs_dotenv_validate_line(const char *s, size_t n) {
+  if (!s && n > 0) return -5;
+  if (n > 4096) return -5;
+  if (n == 0 || s[0] == '#') return 0;
+  for (size_t i = 0; i < n; i++) {
+    uint8_t c = (uint8_t)s[i];
+    if (c < 0x20 && c != '\t') return -4;
+  }
+  if (!((s[0] >= 'A' && s[0] <= 'Z') || (s[0] >= 'a' && s[0] <= 'z') || s[0] == '_')) return -1;
+  size_t eq = n;
+  for (size_t i = 1; i < n; i++) {
+    char c = s[i];
+    if (c == '=') { eq = i; break; }
+    if (!((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_')) return -1;
+  }
+  if (eq == n) return -2;
+  size_t vi = eq + 1;
+  if (vi < n && (s[vi] == '"' || s[vi] == '\'')) {
+    char q = s[vi];
+    if (vi + 1 >= n || s[n - 1] != q) return -3;
+  }
+  return 0;
+}
+
 static void run_selftest(void) {
   /* 1. std/fmt checks */
   check(std_fmt_hex_nibble(0) == '0', "fmt_hex_nibble_0");
@@ -4199,6 +4364,104 @@ static void run_selftest(void) {
     check(gs_ber_parse_tl(high_tag, sizeof(high_tag), &tag, &vlen, &voff) == -4, "ber_reject_high_tag");
     const uint8_t trunc[] = { 0x04, 0x05, 'a', 'b' };
     check(gs_ber_parse_tl(trunc, sizeof(trunc), &tag, &vlen, &voff) == -1, "ber_reject_truncated");
+  }
+
+  /* 64. std/crc8 (CRC-8/SMBUS KAT) */
+  {
+    check(gs_crc8_smbus((const uint8_t *)"123456789", 9) == 0xF4u, "crc8_smbus_123456789_kat");
+    check(gs_crc8_smbus((const uint8_t *)"", 0) == 0x00u, "crc8_smbus_empty_kat");
+    check(gs_crc8_smbus((const uint8_t *)"123456788", 9) != 0xF4u, "crc8_smbus_bitflip");
+  }
+
+  /* 65. std/fletcher32 (Wikipedia KATs) */
+  {
+    check(gs_fletcher32_bytes_as_u16((const uint8_t *)"abcde", 5) == 0xF04FC729u, "fletcher32_abcde_kat");
+    check(gs_fletcher32_bytes_as_u16((const uint8_t *)"abcdef", 6) == 0x56502D2Au, "fletcher32_abcdef_kat");
+    check(gs_fletcher32_bytes_as_u16((const uint8_t *)"abcdefgh", 8) == 0xEBE19591u, "fletcher32_abcdefgh_kat");
+    check(gs_fletcher32_bytes_as_u16((const uint8_t *)"", 0) == 0x00000000u, "fletcher32_empty_ok");
+  }
+
+  /* 66. std/zigzag (bijective 32/64-bit signed codec) */
+  {
+    check(gs_zz32_enc(0) == 0u && gs_zz32_enc(-1) == 1u && gs_zz32_enc(1) == 2u && gs_zz32_enc(-2) == 3u, "zz32_enc_small");
+    check(gs_zz32_dec(gs_zz32_enc(-1234567)) == -1234567, "zz32_roundtrip_neg");
+    check(gs_zz32_dec(gs_zz32_enc(2147483647)) == 2147483647, "zz32_roundtrip_max");
+    check(gs_zz64_enc(-1) == 1ULL && gs_zz64_enc(1) == 2ULL, "zz64_enc_small");
+    check(gs_zz64_dec(gs_zz64_enc(-9876543210123LL)) == -9876543210123LL, "zz64_roundtrip_neg");
+  }
+
+  /* 67. std/utf16 (RFC 2781 surrogate pair codec & validation) */
+  {
+    uint16_t pair[2] = {0, 0};
+    size_t pn = 0;
+    check(gs_utf16_encode_cp(0x0041u, pair, &pn) == 0 && pn == 1 && pair[0] == 0x0041u, "utf16_enc_ascii");
+    check(gs_utf16_encode_cp(0x1F600u, pair, &pn) == 0 && pn == 2 &&
+          pair[0] == 0xD83Du && pair[1] == 0xDE00u, "utf16_enc_emoji_kat");
+    check(gs_utf16_validate(pair, 2) == 0, "utf16_valid_pair");
+    check(gs_utf16_encode_cp(0xD800u, pair, &pn) == -1, "utf16_reject_surr_cp");
+    check(gs_utf16_encode_cp(0x110000u, pair, &pn) == -2, "utf16_reject_oob_cp");
+    const uint16_t lone_hi[] = { 0xD83Du };
+    const uint16_t lone_lo[] = { 0xDE00u };
+    const uint16_t bad_pair[] = { 0xD83Du, 0x0041u };
+    check(gs_utf16_validate(lone_hi, 1) == -3, "utf16_reject_trunc_hi");
+    check(gs_utf16_validate(lone_lo, 1) == -1, "utf16_reject_lone_lo");
+    check(gs_utf16_validate(bad_pair, 2) == -1, "utf16_reject_unpaired_hi");
+  }
+
+  /* 68. std/hamming74 (SECDED single-bit flip correction) */
+  {
+    int all_ok = 1;
+    for (uint8_t d = 0; d < 16; d++) {
+      uint8_t c = gs_hamming74_encode(d);
+      if (gs_hamming74_decode(c) != d) all_ok = 0;
+      for (int bit = 0; bit < 7; bit++) {
+        if (gs_hamming74_decode((uint8_t)(c ^ (1u << bit))) != d) all_ok = 0;
+      }
+    }
+    check(all_ok == 1, "hamming74_all_16x8_single_bit_correction");
+    check(gs_hamming74_encode(0x0A) != gs_hamming74_encode(0x0B), "hamming74_distinct_codes");
+  }
+
+  /* 69. std/quoted_printable (RFC 2045 strict validation) */
+  {
+    check(gs_qp_validate("Hello=20World=3D1", 17) == 0, "qp_valid_hex");
+    check(gs_qp_validate("abc=\r\ndef", 9) == 0, "qp_valid_soft_crlf");
+    check(gs_qp_validate("abc=\ndef", 8) == 0, "qp_valid_soft_lf");
+    check(gs_qp_validate("bad=2f", 6) == -1, "qp_reject_lower_hex");
+    check(gs_qp_validate("bad=GG", 6) == -1, "qp_reject_bad_hex");
+    check(gs_qp_validate("trunc=2", 7) == -2, "qp_reject_truncated");
+    check(gs_qp_validate("ctrl\x01ok", 7) == -3, "qp_reject_ctrl");
+  }
+
+  /* 70. std/ulid (26-char Crockford Base32 & timestamp overflow guard) */
+  {
+    check(gs_ulid_validate("01ARZ3NDEKTSV4RRFFQ69G5FAV", 26) == 0, "ulid_valid_kat");
+    check(gs_ulid_validate("7ZZZZZZZZZZZZZZZZZZZZZZZZZ", 26) == 0, "ulid_max_valid");
+    check(gs_ulid_validate("80000000000000000000000000", 26) == -3, "ulid_reject_overflow_first_char");
+    check(gs_ulid_validate("01ARZ3NDEKTSV4RRFFQ69G5FA", 25) == -1, "ulid_reject_short");
+    check(gs_ulid_validate("01ARZ3NDEKTSV4RRFFQ69G5FAU", 26) == -2, "ulid_reject_u_char");
+  }
+
+  /* 71. std/dotenv_strict (strict POSIX .env validator) */
+  {
+    check(gs_dotenv_validate_line("FOO_BAR=baz", 11) == 0, "dotenv_plain_ok");
+    check(gs_dotenv_validate_line("# comment", 9) == 0, "dotenv_comment_ok");
+    check(gs_dotenv_validate_line("", 0) == 0, "dotenv_empty_ok");
+    check(gs_dotenv_validate_line("KEY=\"quoted value\"", 18) == 0, "dotenv_quoted_ok");
+    check(gs_dotenv_validate_line("KEY='single'", 12) == 0, "dotenv_single_quoted_ok");
+    check(gs_dotenv_validate_line("_UNDERSCORE=1", 13) == 0, "dotenv_underscore_key_ok");
+    check(gs_dotenv_validate_line("1BAD=val", 8) == -1, "dotenv_reject_digit_key");
+    check(gs_dotenv_validate_line("BAD-KEY=val", 11) == -1, "dotenv_reject_hyphen_key");
+    check(gs_dotenv_validate_line("NO_EQUALS", 9) == -2, "dotenv_reject_no_eq");
+    check(gs_dotenv_validate_line("KEY=\"unclosed", 13) == -3, "dotenv_reject_unclosed_quote");
+    check(gs_dotenv_validate_line("KEY='unclosed", 13) == -3, "dotenv_reject_unclosed_squote");
+    check(gs_dotenv_validate_line("KEY=bad\nval", 11) == -4, "dotenv_reject_ctrl");
+    check(gs_dotenv_validate_line("KEY=ok\x00x", 8) == -4, "dotenv_reject_nul");
+    check(gs_dotenv_validate_line("A=", 2) == 0, "dotenv_empty_val_ok");
+    check(gs_zz64_dec(gs_zz64_enc(0)) == 0, "zz64_roundtrip_zero");
+    check(gs_zz64_dec(gs_zz64_enc(9876543210123LL)) == 9876543210123LL, "zz64_roundtrip_pos");
+    check(gs_crc8_smbus((const uint8_t *)"A", 1) != gs_crc8_smbus((const uint8_t *)"B", 1), "crc8_single_byte_diff");
+    check(gs_ulid_validate("01ARZ3NDEKTSV4RRFFQ69G5FA!", 26) == -2, "ulid_reject_punct");
   }
 
   /* Verify O_NOFOLLOW constant */

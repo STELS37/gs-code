@@ -110,3 +110,11 @@ std/crc16_ccitt	std/crc16_ccitt.gs	encoding	1	std/math	CRC-16/CCITT-FALSE checks
 std/luhn	std/luhn.gs	core	1	std/math	ISO/IEC 7812 Luhn mod-10 check digit validator & generator (strict ASCII digits)
 std/base58	std/base58.gs	encoding	1	std/math	Bitcoin Base58 alphabet & validation contract (omits 0OIl, leading-zero preservation)
 std/tlv_ber	std/tlv_ber.gs	encoding	1	std/math,std/asn1_der	ITU-T X.690 BER/TLV length & tag validator (rejects indefinite & overlong lengths)
+std/crc8	std/crc8.gs	encoding	1	std/math	CRC-8/SMBUS checksum contract (poly=0x07, init=0x00, KAT 0xF4)
+std/fletcher32	std/fletcher32.gs	encoding	1	std/math	Fletcher-32 checksum contract (mod 65535, KATs 0xF04FC729/0x56502D2A/0xEBE19591)
+std/zigzag	std/zigzag.gs	encoding	1	std/math,std/varint	Signed integer ZigZag 32/64-bit bijective codec for protobuf/varint
+std/utf16	std/utf16.gs	encoding	1	std/math	RFC 2781 UTF-16 surrogate pair codec & validator (rejects lone surrogates)
+std/hamming74	std/hamming74.gs	encoding	1	std/math	Hamming(7,4) single-error-correcting code contract (corrects any 1-bit flip)
+std/quoted_printable	std/quoted_printable.gs	encoding	1	std/math	RFC 2045 Quoted-Printable strict validator & decoder (=XX hex, soft line break)
+std/ulid	std/ulid.gs	core	1	std/math,std/base32_crockford	ULID 128-bit sortable identifier contract (26-char Crockford Base32, overflow guard)
+std/dotenv_strict	std/dotenv_strict.gs	data	1	std/math	Strict .env key=value line parser/validator (POSIX keys, rejects control/unclosed quotes)
