@@ -316,7 +316,9 @@ static const struct suite_entry SUITES[] = {
     { "core-tests-p141-150",          "integration/core-tests-p141-150/gate",               "./gs_core_tests_p141_150_gate.elf",    "--selftest" },
     { "core-tests-p151-160",          "integration/core-tests-p151-160/gate",               "./gs_core_tests_p151_160_gate.elf",    "--selftest" },
     { "core-tests-p161-170",          "integration/core-tests-p161-170/gate",               "./gs_core_tests_p161_170_gate.elf",    "--selftest" },
-    { "core-tests-final-closure",     "integration/core-tests-final-closure/gate",          "./gs_core_tests_final_closure_gate.elf","--selftest" }
+    { "core-tests-final-closure",     "integration/core-tests-final-closure/gate",          "./gs_core_tests_final_closure_gate.elf","--selftest" },
+    { "native-symbol-store-zero-libc","integration/native-symbol-store-zero-libc",          "./gs_symbol_store_gate.elf",           "--selftest" },
+    { "native-visual-zero-libc",      "integration/native-visual-zero-libc",                "./gs_visual_parity_gate.elf",          "--selftest" }
 };
 
 #define NUM_SUITES (sizeof(SUITES) / sizeof(SUITES[0]))
@@ -334,7 +336,9 @@ static const char *MANIFEST_DIRS[] = {
     "integration/native-http1/zero-libc",
     "integration/native-json/zero-libc",
     "integration/native-json-zero-libc",
+    "integration/native-symbol-store-zero-libc",
     "integration/native-verify-suite-zero-libc",
+    "integration/native-visual-zero-libc",
     "integration/slteshka",
     "integration/unified-master-gate"
 };
