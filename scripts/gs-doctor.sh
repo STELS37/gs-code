@@ -864,4 +864,11 @@ if [ -x "$ZLG_DIR/gs_verify_bundles_110.elf" ]; then
     echo "GS_BUNDLES_110=FAIL"
   fi
 fi
+if [ -x "$ZLG_DIR/gs_verify_src_zero_ts_gate.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_src_zero_ts_gate.elf" --root "$ROOT" >/dev/null 2>&1; then
+    echo "GS_SRC_ZERO_TS_GATE=PASS"
+  else
+    echo "GS_SRC_ZERO_TS_GATE=FAIL"
+  fi
+fi
 echo "=== READ AGENTS.md FOR FULL CONTEXT & SAFETY FENCES ==="
