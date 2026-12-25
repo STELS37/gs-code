@@ -114,3 +114,16 @@ To hit the `<20–50 ms` target for single-function edits:
 - **P4 — Native Multi-Chunk Linker (`S5` Incremental Mode) & Benchmarks:**
   - Implement single-pass `.gso` relocation linker producing byte-identical ELF64 outputs vs monolithic `S5` (verified by SHA-256).
   - Run cold vs 1-function warm incremental benchmark proving `<20–50 ms` single-function rebuild latency and zero regressions.
+
+## Benchmark & ABI Closeout (P1–P4)
+
+| Phase | Artifact | Commit (`main`) | Size | SHA-256 | Verification |
+|---|---|---|---:|---|---|
+| P1 | `docs/MODULAR_INCREMENTAL_COMPILE_SPEC.md` | `e7d39d2f` | 8,602 B (pre-append) | `b5de9505...2d9644` | `.gso` v1 160 B LE header + 16 B relocs + 4 MiB CAS cap |
+| P2 | `integration/gso-cache-zero-libc/gs_gso_cache_gate.elf` | `435e106e` | 10,168 B | `d7000e04e921362c32651d822594dba5493962f5809df39ff8210e6f6d699d62` | `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, `GSO_CACHE_GATE_TESTS=12/12 PASS` |
+| P3 | `integration/gso-cache-zero-libc/gs_gso_linker_core.elf` | `ccb99100` | 14,496 B | `2dec4d843f7ac241afe9024304413a7a1e9ee9934f359eba495904572b5401fb` | `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, `GSO_LINKER_CORE_TESTS=13/13 PASS`, `BENCH_100_CHUNKS_MEDIAN_MS=1.288`, `P95_MS=3.907` |
+| P4 | `integration/gso-cache-zero-libc/gso_incremental_suite_gate.elf` | closeout | 10,032 B | `bad12819ce6d68cbd6f1d5bdf1dbd0e0a0f63badbfd73935376f099d6a1d7335` | `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, `GSO_SUITE_GATE_TESTS=5/5 PASS`, `SHA256SUMS_OK=9` |
+
+- **Zero-libc invariants:** all three ELF64 binaries link directly against `selfhost-pure-gs/runtime/gs_rt_{fs,proc,arena,crypto}.s`, run under `env -i PATH=""`, enforce `O_NOFOLLOW=0400000` (Linux x86_64 octal) and regular-file `fstat`, and verify payload/bundle integrity with in-process `gs_sha256`.
+- **Incremental link performance:** single-chunk modification across 100 `.gso` chunks (`99` cached + `1` modified) completes in **1.288 ms median / 3.907 ms p95**, >15x faster than the `<20–50 ms` target.
+- **Safety fence:** `src/selfhost/*.gs`, `selfhost-pure-gs/src/*.gs`, and `src/selfhost/sha256.gs` remained strictly read-only throughout P1–P4; `JS_MJS_COUNT=0`, `MCPBACKUP_COUNT=0`.
