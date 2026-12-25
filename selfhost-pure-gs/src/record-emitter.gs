@@ -20,7 +20,7 @@ fn rs_q4(r:int,s:int) -> int =
 fn rs_f124_hi(v:int) -> int =
   let a=rs_q4(v,4194304) in a*16+rs_q4(v-1073741824*a,262144);
 fn rs_f124(v:int) -> int =
-  v<67108864 ? 0 : rs_f124_hi(v);
+  v<67108864 ? 0 : v<134217728 ? 1 : rs_f124_hi(v);
 fn rs_f26(v:int) -> int = (v-67108864*rs_f124(v))>=33554432?1:0;
 fn rs_tg(s:ints,i:int) -> int = rs_get(s,262144+i);
 fn rs_no25(v:int) -> int = let w=(v-67108864*rs_f124(v)) in w>=33554432?w-33554432:w;
@@ -134,8 +134,10 @@ fn rs_q_hi(v:int) -> int =
       e=rs_q4(r4,16), r5=r4-4096*e,
       f=rs_q4(r5,1) in
   1048576*a+65536*b+4096*c+256*d+16*e+f;
+fn rs_q_2(v:int) -> int =
+  let e=rs_q4(v,16) in 16*e+rs_q4(v-4096*e,1);
 fn rs_q(v:int) -> int =
-  v<256 ? 0 : rs_q_hi(v);
+  v<256 ? 0 : v<4096 ? rs_q4(v,1) : v<65536 ? rs_q_2(v) : rs_q_hi(v);
 fn rs_byte(x:int,i:int) -> int =
   let y=(x<(-2147483648) || x>2147483647 ? 0 : x),v=y<0 ? 4294967296+y : y,
       q0=rs_q(v),q1=rs_q(q0)
@@ -379,7 +381,7 @@ fn rs_after_span(s:ints,count:int,entry:int,g:ints) -> ints
     rs_after_span_go(s,count,entry,g,code_end,rs_align16(code_end+428));
 fn rs_mark_sh(s:ints,i:int,raw:int,jt:int,p:int,end_off:int,ok:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let j0=jt-p-end_off in ok==1 && j0>=-128 && j0<=127 ? ints_set(s,16+i,raw+67108864) : s;
+  = let j0=jt-p-end_off in ok==1 && j0>=-128 && j0<=127 ? rs_set2(s,16+i,raw+67108864,15,1) : s;
 
 fn rs_mark_short(s:ints,i:int,g:ints) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -404,12 +406,14 @@ fn rs_reoff(s:ints,i:int,g:ints) -> ints
     in rs_set2(s,16+i,(raw-old_p)+new_p+(sh==1?67108864:0),1,new_p+new_len);
 fn rs_sh_pass(s:ints,count:int,g:ints) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let s_m=iterate(rs_mark_short,count,s,g) in
+  = rs_get(s,0)!=1 || rs_get(s,15)==0 ? s :
+    let s_m=iterate(rs_mark_short,count,ints_set(s,15,0),g) in
+    rs_get(s_m,15)==0 ? s_m :
     iterate(rs_reoff,count,rs_set2(s_m,15,rs_get(s_m,1),1,0),g);
 fn rs_run_passes(s:ints,count:int,entry:int,g:ints) -> ints
   ensures ints_len(result)==ints_len(s)
   = let s0=iterate(rs_span,count,ints_set(iterate(rs_mark_tgt,count,iterate(rs_trap_best1,count,ints_set(iterate(rs_trap_best0,count,iterate(rs_trap_cnt,count,rs_s3(ints_set(rs_b2(s,0,1,0),3,0),13,-1,-1,0),g)),15,0)),g),15,0),g)
-    in rs_after_span(rs_sh_pass(rs_sh_pass(rs_sh_pass(s0,count,g),count,g),count,g),count,entry,g);
+    in rs_after_span(rs_sh_pass(rs_sh_pass(rs_sh_pass(ints_set(s0,15,1),count,g),count,g),count,g),count,entry,g);
 
 fn gs_lower_record_ops_native(s:ints,g:ints) -> ints
   ensures ints_len(result)==ints_len(s)
