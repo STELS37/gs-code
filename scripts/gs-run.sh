@@ -17,9 +17,11 @@ LAUNCHER="$PURE_DIR/bin/gs_launcher_p2.elf"
 GUARD_ELF="$PURE_DIR/bin/gs_elf64_guard.elf"
 CACHE_DIR="$ROOT/.gs-cache"
 
-mkdir -p "$CACHE_DIR"
-TMP_DIR=$(mktemp -d "$CACHE_DIR/.run.XXXXXX")
-trap 'rm -rf "$TMP_DIR"' EXIT
+FS_OPS="$ROOT/selfhost-pure-gs/bin/gs_fs_ops.elf"
+MKTEMP="$ROOT/selfhost-pure-gs/bin/gs_mktemp.elf"
+"$FS_OPS" mkdir -p "$CACHE_DIR"
+TMP_DIR=$("$MKTEMP" -d "$CACHE_DIR/.run.XXXXXX")
+trap '"$FS_OPS" rm -rf "$TMP_DIR"' EXIT
 
 sha256_file() {
   set -- $("$ROOT/selfhost-pure-gs/bin/gs_sha256.elf" "$1")
@@ -61,7 +63,7 @@ check_zero_libc_elf64() {
   [ -f "$1" ] && [ -x "$GUARD_ELF" ] || return 1
   set -- $("$OD_READ_ELF" u2 "$1" 236 2>/dev/null)
   [ $# -ge 118 ] || return 1
-  hdr=$(mktemp "$TMP_DIR/hdr.XXXXXX")
+  hdr=$("$MKTEMP" "$TMP_DIR/hdr.XXXXXX")
   pack_i64 \
     "$(( $1 + ($2 << 16) ))" \
     "$(( $3 + (($4 & 255) << 16) ))" \
@@ -76,7 +78,7 @@ check_zero_libc_elf64() {
     "$(( ${89} + (${90} << 16) ))" \
     "$(( ${117} + (${118} << 16) ))" > "$hdr"
   g_rc=$(env -i PATH="" "$GUARD_ELF" < "$hdr" | unpack_i64)
-  rm -f "$hdr"
+  "$FS_OPS" rm -f "$hdr"
   [ "$g_rc" = "0" ] && return 0 || return 1
 }
 
@@ -117,28 +119,28 @@ detect_scalars() {
 
 resolve_app_elf() {
   gs_src="$1"
-  snap=$(mktemp "$TMP_DIR/snap.XXXXXX")
-  cp -f "$gs_src" "$snap"
+  snap=$("$MKTEMP" "$TMP_DIR/snap.XXXXXX")
+  "$FS_OPS" cp -f "$gs_src" "$snap"
   src_h=$(sha256_file "$snap")
   abi_cache="$CACHE_DIR/sh_abi_$src_h.txt"
   if [ -f "$abi_cache" ]; then
     IFS= read -r RES_SCALARS < "$abi_cache"
   else
     RES_SCALARS=$(detect_scalars "$snap")
-    tmp_abi=$(mktemp "$TMP_DIR/abi.XXXXXX")
-    printf '%s\n' "$RES_SCALARS" > "$tmp_abi" && mv -f "$tmp_abi" "$abi_cache"
+    tmp_abi=$("$MKTEMP" "$TMP_DIR/abi.XXXXXX")
+    printf '%s\n' "$RES_SCALARS" > "$tmp_abi" && "$FS_OPS" mv -f "$tmp_abi" "$abi_cache"
   fi
   cas_key=$(printf '%s|%s|%s' "$TC_FP" "$src_h" "$RES_SCALARS" | sha256_stdin)
   RES_ELF="$CACHE_DIR/sh_app_$cas_key.elf"
   if [ ! -x "$RES_ELF" ] || ! check_zero_libc_elf64 "$RES_ELF"; then
-    rm -f "$RES_ELF"
-    tmp_elf=$(mktemp "$TMP_DIR/elf.XXXXXX")
+    "$FS_OPS" rm -f "$RES_ELF"
+    tmp_elf=$("$MKTEMP" "$TMP_DIR/elf.XXXXXX")
     env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$snap" "$tmp_elf" --ordinal -1 --regions 0 --scalars "$RES_SCALARS" --bool-mask 0 --scalar-result
-    check_zero_libc_elf64 "$tmp_elf" || { rm -f "$tmp_elf" "$snap"; echo "ERR: invalid ELF64" >&2; return 1; }
-    chmod 755 "$tmp_elf"
-    mv -f "$tmp_elf" "$RES_ELF"
+    check_zero_libc_elf64 "$tmp_elf" || { "$FS_OPS" rm -f "$tmp_elf" "$snap"; echo "ERR: invalid ELF64" >&2; return 1; }
+    "$FS_OPS" chmod 755 "$tmp_elf"
+    "$FS_OPS" mv -f "$tmp_elf" "$RES_ELF"
   fi
-  rm -f "$snap"
+  "$FS_OPS" rm -f "$snap"
 }
 
 if [ $# -lt 1 ]; then

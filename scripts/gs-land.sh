@@ -54,14 +54,14 @@ sum_sizes() {
 copy_if_changed() {
   src="$1"; dst="$2"; mode="$3"
   [ -f "$src" ] || return 0
-  mkdir -p "${dst%/*}"
+  "$ROOT/selfhost-pure-gs/bin/gs_fs_ops.elf" mkdir -p "${dst%/*}"
   if [ -f "$dst" ]; then
     h1=$(sha256_file "$src")
     h2=$(sha256_file "$dst")
     [ "$h1" = "$h2" ] && return 0
   fi
-  cp -f "$src" "$dst"
-  chmod "$mode" "$dst"
+  "$ROOT/selfhost-pure-gs/bin/gs_fs_ops.elf" cp -f "$src" "$dst"
+  "$ROOT/selfhost-pure-gs/bin/gs_fs_ops.elf" chmod "$mode" "$dst"
 }
 
 STACK_TAG=""

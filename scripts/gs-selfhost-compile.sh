@@ -92,8 +92,10 @@ for f in "$BUILDER" "$RESOLVER" "$PROJECTOR" "$EMITTER" "$LINKER" "$ATLAS" "$U8_
   fi
 done
 
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/gs-selfhost-XXXXXX")"
-trap 'rm -rf "$WORK"' EXIT
+FS_OPS="$SCRIPT_DIR/../selfhost-pure-gs/bin/gs_fs_ops.elf"
+MKTEMP="$SCRIPT_DIR/../selfhost-pure-gs/bin/gs_mktemp.elf"
+WORK="$("$MKTEMP" -d "${TMPDIR:-/tmp}/gs-selfhost-XXXXXX")"
+trap '"$FS_OPS" rm -rf "$WORK"' EXIT
 
 u64le() {
   v="$1"
@@ -235,4 +237,4 @@ fi
 
 dd if="$WORK/s5.out" bs=1 skip=256 count=$(( S5_ELFLEN * 4 )) status=none \
   | env -i PATH="" "$U32_TO_U8" > "$OUT"
-chmod 700 "$OUT"
+"$FS_OPS" chmod 700 "$OUT"

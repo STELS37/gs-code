@@ -44,9 +44,11 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-mkdir -p "$CACHE_DIR"
-TMP_DIR=$(mktemp -d "$CACHE_DIR/.verify.XXXXXX")
-trap 'rm -rf "$TMP_DIR"' EXIT
+FS_OPS="$ROOT/selfhost-pure-gs/bin/gs_fs_ops.elf"
+MKTEMP="$ROOT/selfhost-pure-gs/bin/gs_mktemp.elf"
+"$FS_OPS" mkdir -p "$CACHE_DIR"
+TMP_DIR=$("$MKTEMP" -d "$CACHE_DIR/.verify.XXXXXX")
+trap '"$FS_OPS" rm -rf "$TMP_DIR"' EXIT
 
 sha256_file() {
   set -- $("$ROOT/selfhost-pure-gs/bin/gs_sha256.elf" "$1")
@@ -94,7 +96,7 @@ check_zero_libc_elf64() {
   [ -f "$f" ] && [ -x "$GUARD_ELF" ] || return 1
   set -- $("$OD_READ_ELF" u2 "$f" 236 2>/dev/null)
   [ $# -ge 118 ] || return 1
-  hdr=$(mktemp "$TMP_DIR/hdr.XXXXXX")
+  hdr=$("$MKTEMP" "$TMP_DIR/hdr.XXXXXX")
   pack_i64 \
     "$(( $1 + ($2 << 16) ))" \
     "$(( $3 + (($4 & 255) << 16) ))" \
@@ -109,7 +111,7 @@ check_zero_libc_elf64() {
     "$(( ${89} + (${90} << 16) ))" \
     "$(( ${117} + (${118} << 16) ))" > "$hdr"
   g_rc=$(env -i PATH="" "$GUARD_ELF" < "$hdr" | unpack_i64)
-  rm -f "$hdr"
+  "$FS_OPS" rm -f "$hdr"
   [ "$g_rc" = "0" ] && return 0 || return 1
 }
 
@@ -149,10 +151,10 @@ detect_scalars() {
   hcol=0; case "$params" in *:*) hcol=1 ;; esac
   src_sz=$(file_size "$1")
   if [ -x "$ABI_DETECT_ELF" ]; then
-    abid_in=$(mktemp "$TMP_DIR/abid.XXXXXX")
+    abid_in=$("$MKTEMP" "$TMP_DIR/abid.XXXXXX")
     pack_i64 "$has_sig" "$empty" "$commas" "$pbytes" "$hcol" "$has_sig" 0 0 0 0 16 0 "$src_sz" 0 0 1 > "$abid_in"
     sc_out=$(env -i PATH="" "$ABI_DETECT_ELF" < "$abid_in" | unpack_i64)
-    rm -f "$abid_in"
+    "$FS_OPS" rm -f "$abid_in"
     printf '%s\n' "$sc_out"
     return 0
   fi
@@ -199,10 +201,10 @@ $_ln_best"
         pack_i64 "$rank" "$max_keep" "$sz" 0 1 "$total_entries" "$total_bytes" "$max_bytes" > "$cas_in"
         dec=$(env -i PATH="" "$CAS_ELF" < "$cas_in" | unpack_i64)
         if [ "$dec" != "0" ]; then
-          rm -f "$f" 2>/dev/null || true
+          "$FS_OPS" rm -f "$f" 2>/dev/null || true
         fi
       elif [ "$rank" -gt "$max_keep" ]; then
-        rm -f "$f" 2>/dev/null || true
+        "$FS_OPS" rm -f "$f" 2>/dev/null || true
       fi
     done
   }
@@ -214,11 +216,11 @@ $_ln_best"
   prune_group "sh_cas_guard_*.elf" 8 4194304
   _pi=0
   for _pf in $(list_newest_first "$CACHE_DIR"/sh_abi_*.txt); do
-    _pi=$((_pi + 1)); [ "$_pi" -ge 49 ] && rm -f "$_pf" 2>/dev/null || true
+    _pi=$((_pi + 1)); [ "$_pi" -ge 49 ] && "$FS_OPS" rm -f "$_pf" 2>/dev/null || true
   done
   _pi=0
   for _pf in $(list_newest_first "$CACHE_DIR"/sh_fixpoint_*.ok); do
-    _pi=$((_pi + 1)); [ "$_pi" -ge 9 ] && rm -f "$_pf" 2>/dev/null || true
+    _pi=$((_pi + 1)); [ "$_pi" -ge 9 ] && "$FS_OPS" rm -f "$_pf" 2>/dev/null || true
   done
 }
 
@@ -289,15 +291,15 @@ ensure_native_bin() {
     if check_zero_libc_elf64 "$cas_elf"; then
       cas_ok=1
     else
-      rm -f "$cas_elf"
+      "$FS_OPS" rm -f "$cas_elf"
     fi
   fi
   if [ "$cas_ok" = "1" ]; then
     touch "$cas_elf" 2>/dev/null || true
     h1=$(sha256_file "$cas_elf")
     if [ ! -f "$dst" ] || [ "$(sha256_file "$dst")" != "$h1" ]; then
-      cp -f "$cas_elf" "$dst"
-      chmod 755 "$dst"
+      "$FS_OPS" cp -f "$cas_elf" "$dst"
+      "$FS_OPS" chmod 755 "$dst"
     fi
     sz=$(file_size "$dst")
     printf '%s=PASS elf=%sB cas=HIT det=true sha256=%.16s\n' "$label" "$sz" "$h1"
@@ -309,11 +311,11 @@ ensure_native_bin() {
     h1=$(sha256_file "$TMP_DIR/${cas_prefix}1.elf")
     h2=$(sha256_file "$TMP_DIR/${cas_prefix}2.elf")
     [ "$h1" = "$h2" ] || { echo "ERR: $label non-deterministic" >&2; exit 1; }
-    cp -f "$TMP_DIR/${cas_prefix}1.elf" "$dst"
-    chmod 755 "$dst"
+    "$FS_OPS" cp -f "$TMP_DIR/${cas_prefix}1.elf" "$dst"
+    "$FS_OPS" chmod 755 "$dst"
     check_zero_libc_elf64 "$dst" || { echo "ERR: $label invalid ELF64" >&2; exit 1; }
     if [ "$USE_CAS" = "1" ]; then
-      cp -f "$dst" "$cas_elf.tmp.$$" && chmod 755 "$cas_elf.tmp.$$" && mv -f "$cas_elf.tmp.$$" "$cas_elf"
+      "$FS_OPS" cp -f "$dst" "$cas_elf.tmp.$" && "$FS_OPS" chmod 755 "$cas_elf.tmp.$" && "$FS_OPS" mv -f "$cas_elf.tmp.$" "$cas_elf"
     fi
     sz=$(file_size "$dst")
     printf '%s=PASS elf=%sB cas=MISS det=true sha256=%.16s\n' "$label" "$sz" "$h1"
@@ -395,7 +397,7 @@ for app_dir in "$APPS_DIR"/*; do
   [ -n "$gs_file" ] || continue
   (
     snap_gs="$TMP_DIR/$app_name.snap.gs"
-    cp -f "$gs_file" "$snap_gs"
+    "$FS_OPS" cp -f "$gs_file" "$snap_gs"
     snap_sz=$(file_size "$snap_gs")
     src_h=$(sha256_file "$snap_gs")
     abi_cache="$CACHE_DIR/sh_abi_$src_h.txt"
@@ -404,7 +406,7 @@ for app_dir in "$APPS_DIR"/*; do
     else
       scalars=$(detect_scalars "$snap_gs")
       if [ "$USE_CAS" = "1" ]; then
-        printf '%s\n' "$scalars" > "$abi_cache.tmp.$$" && mv -f "$abi_cache.tmp.$$" "$abi_cache"
+        printf '%s\n' "$scalars" > "$abi_cache.tmp.$$" && "$FS_OPS" mv -f "$abi_cache.tmp.$" "$abi_cache"
       fi
     fi
     # Native Pure-GS ABI guard check before compile/exec
@@ -423,7 +425,7 @@ for app_dir in "$APPS_DIR"/*; do
       if check_zero_libc_elf64 "$cas_elf"; then
         cas_ok=1
       else
-        rm -f "$cas_elf"
+        "$FS_OPS" rm -f "$cas_elf"
         cas_healed=1
       fi
     fi
@@ -443,9 +445,9 @@ for app_dir in "$APPS_DIR"/*; do
       [ "$h1" = "$h2" ] || det_eq=0
       check_zero_libc_elf64 "$e1" || guard_ok=1
       if [ "$USE_CAS" = "1" ] && [ "$det_eq" = "1" ] && [ "$guard_ok" = "0" ]; then
-        cp -f "$e1" "$cas_elf.tmp.$$"
-        chmod 755 "$cas_elf.tmp.$$"
-        mv -f "$cas_elf.tmp.$$" "$cas_elf"
+        "$FS_OPS" cp -f "$e1" "$cas_elf.tmp.$"
+        "$FS_OPS" chmod 755 "$cas_elf.tmp.$"
+        "$FS_OPS" mv -f "$cas_elf.tmp.$" "$cas_elf"
         elf="$cas_elf"
       else
         elf="$e1"

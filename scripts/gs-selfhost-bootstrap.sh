@@ -14,15 +14,17 @@ COMPILE="$SCRIPT_DIR/gs-selfhost-compile.sh"
 SELFHOST_DIR="$ROOT_DIR/src/selfhost"
 SEED_GEN_DIR="$ROOT_DIR/src/generated"
 
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/gs-zero-dep-bootstrap-XXXXXX")"
-trap 'rm -rf "$WORK"' EXIT
+FS_OPS="$ROOT_DIR/selfhost-pure-gs/bin/gs_fs_ops.elf"
+MKTEMP="$ROOT_DIR/selfhost-pure-gs/bin/gs_mktemp.elf"
+WORK="$("$MKTEMP" -d "${TMPDIR:-/tmp}/gs-zero-dep-bootstrap-XXXXXX")"
+trap '"$FS_OPS" rm -rf "$WORK"' EXIT
 
 build_generation() {
   gen_name="$1"
   input_gen_dir="$2"
   out_gen_dir="$3"
-  mkdir -p "$out_gen_dir"
-  cp "$input_gen_dir/native-record-instruction-atlas.s32" "$out_gen_dir/"
+  "$FS_OPS" mkdir -p "$out_gen_dir"
+  "$FS_OPS" cp -f "$input_gen_dir/native-record-instruction-atlas.s32" "$out_gen_dir/native-record-instruction-atlas.s32"
 
   GS_SELFHOST_GEN_DIR="$input_gen_dir" "$COMPILE" \
     "$SELFHOST_DIR/source-inventory-builder.gs" \
