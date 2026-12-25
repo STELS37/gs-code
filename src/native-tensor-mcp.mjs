@@ -1,17 +1,16 @@
+import { readFileSync } from "node:fs";
+import { z } from "./zero-dep-schema.mjs";
+import { serveZeroDepCompatStdio as serveStdio, createGuidedMcpServer, registerEvolutionTools, openConfiguredEvolution } from "./mcp-stdio.mjs";
+import { compileNativeTensor, describeNativeTensor, runNativeTensor, compareNativeTensor, serializeNativeTensorResult, createNativeTensorMemo, planNativeTensorDevices, planNativeTensorLocalPlacement, runNativeTensorLocalPlacement, calibrateNativeTensorLocalPlacement } from "./native-tensor.mjs";
+import { tensorBackendNames, isTensorLinearBackend } from "./native-tensor-backend.mjs";
+import { runNativeTensorBatchRequest } from "./native-tensor-portfolio.mjs";
+import { configuredNativeExecutionKnowledge } from "./native-execution-knowledge.mjs";
+import { packNativeTensorWeights, exportNativeTensorWeights, packedTensorFormats } from "./native-tensor-packed.mjs";
+import { calibrateNativeTensorWeights } from "./native-tensor-calibration.mjs";
+import { createNativeTensorKVCache, describeNativeTensorKVCaches, serializeNativeTensorKVResult, nativeTensorKVCapabilities } from "./native-tensor-kv.mjs";
+import { compileNativeTensorDecoder, createNativeTensorDecoderSession, describeNativeTensorDecoderSessions, serializeNativeTensorDecoderStep, nativeTensorDecoderParameterShapes } from "./native-tensor-decoder.mjs";
+
 // The tensor tools expose the same canonical semantic graph and execution plans.
-import {readFileSync} from "node:fs";
-import {z} from "./zero-dep-schema.mjs";
-import {serveZeroDepCompatStdio as serveStdio} from "./mcp-stdio.mjs";
-import {createGuidedMcpServer} from "./mcp-stdio.mjs";
-import {registerEvolutionTools,openConfiguredEvolution} from "./mcp-stdio.mjs";
-import {compileNativeTensor,describeNativeTensor,runNativeTensor,compareNativeTensor,serializeNativeTensorResult,createNativeTensorMemo,planNativeTensorDevices,planNativeTensorLocalPlacement,runNativeTensorLocalPlacement,calibrateNativeTensorLocalPlacement} from "./native-tensor.mjs";
-import {tensorBackendNames} from "./native-tensor-backend.mjs";
-import {runNativeTensorBatchRequest} from "./native-tensor-portfolio.mjs";
-import {configuredNativeExecutionKnowledge} from "./native-execution-knowledge.mjs";
-import {packNativeTensorWeights,exportNativeTensorWeights,packedTensorFormats} from "./native-tensor-packed.mjs";
-import {calibrateNativeTensorWeights} from "./native-tensor-calibration.mjs";
-import {registerNativeTensorKVTools} from "./native-tensor-kv-mcp.mjs";
-import {registerNativeTensorDecoderTools} from "./native-tensor-decoder-mcp.mjs";
 const version=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8")).version;
 const dense=z.array(z.union([z.number(),z.enum(["NaN","Infinity","+Infinity","-Infinity","-0"])]));
 const packed=z.strictObject({schema:z.literal("gs-code/native-packed-weights-v1"),shape:z.tuple([z.number().int().positive(),z.number().int().positive()]),format:z.enum(packedTensorFormats),groupSize:z.number().int().positive().optional(),data:z.string(),scales:z.string(),identity:z.string()});
@@ -88,4 +87,89 @@ export function createNativeTensorMcpServer(input,{research,executionKnowledge=c
 export async function serveNativeTensor({modelPath,evolutionStore,catalog}){
   const model=compileNativeTensor(readFileSync(modelPath,"utf8")),research=await openConfiguredEvolution({evolutionStore,catalog});
   return serveStdio(()=>createNativeTensorMcpServer(model,{research,executionKnowledge:configuredNativeExecutionKnowledge(evolutionStore)}));
+}
+
+// --- merged from src/native-tensor-kv-mcp.mjs (R8) ---
+// Resident cache controls share the existing tensor MCP session and backend.
+// positive, revision reused from host module
+const r8_kvDense=z.array(element);
+const cache=z.string(),handle={cache,expectedRevision:revision};
+const attention={maskMode:z.enum(["dense","prefix"]).optional(),queries:dense,queryHeads:positive.optional(),causal:z.boolean().optional(),offset:z.number().int().optional(),scale:element.optional(),backend:z.enum(tensorBackendNames.filter(b=>!isTensorLinearBackend(b))).optional()};
+export function registerNativeTensorKVTools(register,{scope=""}={}){
+  const caches=new Map();let serial=0;
+  const find=id=>{const value=caches.get(id);if(!value)throw new Error("GS KV: unknown cache "+id);return value;};
+  const save=value=>{const id="kv:"+(++serial);caches.set(id,value);return {cache:id,...value.describe()};};
+  register("gs_tensor_kv","Manage resident KV pages, shared prefixes and atomic append-attention decode steps.",{
+    request:z.discriminatedUnion("op",[
+      z.strictObject({op:z.literal("create"),kvHeads:positive,keyWidth:positive,valueWidth:positive.optional(),pageTokens:positive.optional(),scope:z.string().optional()}),
+      z.strictObject({op:z.literal("describe"),cache:cache.optional()}),
+      z.strictObject({op:z.literal("append"),...handle,keys:dense,values:dense}),
+      z.strictObject({op:z.literal("fork"),...handle}),
+      z.strictObject({op:z.literal("truncate"),...handle,length:z.number().int().nonnegative()}),
+      z.strictObject({op:z.literal("step"),...handle,keys:dense,values:dense,...attention}),
+      z.strictObject({op:z.literal("release"),cache})
+    ])
+  },({request})=>{
+    const {op,cache:id,...args}=request;
+    if(op==="create")return save(createNativeTensorKVCache({...args,scope:args.scope??scope}));
+    if(op==="describe"){
+      if(id!==undefined)return {cache:id,...find(id).describe()};
+      return {capabilities:nativeTensorKVCapabilities(),...describeNativeTensorKVCaches([...caches.values()]),handles:[...caches.keys()]};
+    }
+    const value=find(id);
+    if(op==="append"){const {keys,values,...options}=args;return {cache:id,...value.append(keys,values,options)};}
+    if(op==="fork")return save(value.fork(args));
+    if(op==="truncate"){const {length,...options}=args;return {cache:id,...value.truncate(length,options)};}
+    if(op==="step"){
+      const {keys,values,queries,...options}=args,result=value.step(keys,values,queries,options);
+      return {cache:id,state:result.cache,attention:serializeNativeTensorKVResult(result.attention)};
+    }
+    caches.delete(id);return {cache:id,released:true};
+  },{stateful:true});
+  register("gs_tensor_kv_attention","Evaluate causal or unmasked grouped-query attention directly against resident pages.",{...handle,...attention},({cache:id,queries,...options})=>
+    serializeNativeTensorKVResult(find(id).attend(queries,options)));
+}
+
+// --- merged from src/native-tensor-decoder-mcp.mjs (R8) ---
+// Stateful model-level decoder tools in the existing tensor MCP session.
+// Model handles own parameters; context handles own only their KV history.
+const positive=z.number().int().positive(),revision=z.number().int().nonnegative().optional();
+const config=z.strictObject({hiddenSize:positive,queryHeads:positive,kvHeads:positive.optional(),headWidth:positive.optional(),intermediateSize:positive,
+  epsilon:z.number().positive().optional(),ropeTheta:z.number().positive().optional(),ropeLayout:z.enum(["split-half","interleaved"]).optional(),pageTokens:positive.optional(),qkNorm:z.boolean().optional()});
+export function registerNativeTensorDecoderTools(register,{bindings,dense,selectMemo=()=>undefined}){
+  const models=new Map(),contexts=new Map();let serial=0;
+  const modelFor=id=>{const model=models.get(id);if(!model)throw Error("GS decoder: unknown model "+id);return model;};
+  const contextFor=id=>{const context=contexts.get(id);if(!context)throw Error("GS decoder: unknown context "+id);return context;};
+  const save=session=>{const context="decoder-context:"+(++serial);contexts.set(context,session);return {context,state:session.describe()};};
+  const handle={context:z.string(),expectedRevision:revision};
+  register("gs_tensor_decoder","Load resident Transformer weights, open independent contexts, and execute incremental hidden-state decode.",{request:z.discriminatedUnion("op",[
+    z.strictObject({op:z.literal("shapes"),config}),
+    z.strictObject({op:z.literal("load"),config,layers:z.array(bindings)}),
+    z.strictObject({op:z.literal("open"),model:z.string()}),
+    z.strictObject({op:z.literal("describe"),context:z.string().optional()}),
+    z.strictObject({op:z.literal("step"),...handle,hidden:dense,backend:z.enum(tensorBackendNames).optional(),attentionBackend:z.enum(tensorBackendNames.filter(b=>!isTensorLinearBackend(b))).optional(),execution:z.enum(["prepared","prepared-host","prepared-resident","dynamic"]).optional(),reuseComputations:z.union([z.boolean(),z.literal("auto")]).optional()}),
+    z.strictObject({op:z.literal("fork"),...handle}),
+    z.strictObject({op:z.literal("truncate"),...handle,length:z.number().int().nonnegative()}),
+    z.strictObject({op:z.literal("releaseContext"),context:z.string()}),
+    z.strictObject({op:z.literal("releaseModel"),model:z.string()})
+  ])},({request})=>{
+    const {op,context,model,...args}=request;
+    if(op==="shapes")return {shapes:nativeTensorDecoderParameterShapes(args.config)};
+    if(op==="load"){
+      const value=compileNativeTensorDecoder(args),id="decoder-model:"+(++serial);
+      models.set(id,value);return {model:id,description:value};
+    }
+    if(op==="open")return save(createNativeTensorDecoderSession(modelFor(model)));
+    if(op==="describe"){
+      if(context!==undefined)return {context,state:contextFor(context).describe()};
+      return {models:[...models].map(([id,m])=>({model:id,identity:m.identity,parameterBytes:m.parameterBytes})),
+        contexts:[...contexts.keys()],sharing:describeNativeTensorDecoderSessions([...contexts.values()])};
+    }
+    if(op==="releaseModel"){modelFor(model);models.delete(model);return {model,released:true};}
+    const session=contextFor(context);
+    if(op==="step"){const {hidden,reuseComputations,...options}=args;return {context,...serializeNativeTensorDecoderStep(session.step(hidden,{...options,memo:selectMemo(reuseComputations)}))};}
+    if(op==="fork")return save(session.fork(args));
+    if(op==="truncate"){const {length,...options}=args;return {context,state:session.truncate(length,options)};}
+    contexts.delete(context);return {context,released:true};
+  },{stateful:true});
 }

@@ -14,9 +14,17 @@ import { UnifiedProofCache } from "./native-unified-cache.mjs";
 import { auditZeroDependencyElf, compileGsWithPureNativeElf } from "./migration-native-elf.mjs";
 import { compileNativeLinuxHttp } from "./native-machine-linux-http.mjs";
 import { fileURLToPath } from "node:url";
-import { defaultEvolutionDirectory } from "./native-local-paths.mjs";
 import { openEvolutionStore, contributionFields, trialFields, intentFields, intentContextFields, knowledgeReviewFields, retentionFields, knowledgePublicationFields, observationFields, relatedFields, compareFields, researchFields, qualityFields, syncFields } from "./evolution.mjs";
 import { agendaFields, advanceFields } from "./evolution-agenda.mjs";
+import { homedir } from "node:os";
+import { createNativeRelations } from "./native-relations.mjs";
+import { openNativeRelationsStore } from "./native-relations-store.mjs";
+import { createMachineMemory, compileMachineMemoryAuthority, mps2An385 } from "./native-machine-memory.mjs";
+import { machineTargets } from "./native-machine-domain.mjs";
+import { compileNativePhysical, describeNativePhysical, runNativePhysical } from "./native-physical.mjs";
+import { compileNativePhysicalCode, verifyNativePhysicalCode, checkNativePhysicalPlacement } from "./native-physical-codegen.mjs";
+import { planNativePhysicalBatch, verifyNativePhysicalBatch, runNativePhysicalBatch } from "./native-physical-batch.mjs";
+import { runNativePhysicalBatchNative } from "./native-physical-parallel.mjs";
 
 // Parse the project mode once. Shared research is a capability of every
 // engineering session, not a separate mandatory server or network service.
@@ -53,10 +61,10 @@ if(!input||!["--capture-pool","--capture-server","--capture-connect","--connect"
   const {serveAgent}={serveAgent:_r5ServeAgent};
   await serveAgent(input,options({...common,"--snapshot-store":"snapshotStore","--snapshot":"resumeSnapshot","--snapshot-identity":"identity"}));
 }else if(mode==="--native-relations"){
-  const {serveNativeRelations}=await import("./native-relations-mcp.mjs");
+  const {serveNativeRelations}=await import("./mcp-stdio.mjs");
   await serveNativeRelations({modelPath:input,...options({...common,"--initial":"initialPath","--store":"storePath"})});
 }else if(mode==="--native-physical"){
-  const {serveNativePhysical}=await import("./native-physical-mcp.mjs");
+  const {serveNativePhysical}=await import("./mcp-stdio.mjs");
   await serveNativePhysical({modelPath:input,...options({...common,"--memory":"memoryPath"})});
 }else if(mode==="--native-tensor"){
   const {serveNativeTensor}=await import("./native-tensor-mcp.mjs");
@@ -808,7 +816,7 @@ export function serveZeroDepCompatStdio(factory,{transport,onerror}={}){
 // --- merged from src/evolution-mcp.mjs (R7) ---
 // MCP transport for the same evidence graph used by the command line.
 
-const version=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8")).version;
+// version reused from host module
 const r7_evoMcpId=z.string().regex(/^[a-f0-9]{64}$/),r7_evoMcpText=z.string().min(1),r7_evoMcpObj=z.looseObject({});
 const area=z.enum(["language","compiler","proof","runtime","storage","agent","interop","ecosystem","other"]);
 export function registerEvolutionTools(register,store){
@@ -858,7 +866,7 @@ export async function serveEvolution({directory,catalog}){
 // This is the same implementation used by native CLI and the optional MCP
 // adapter: no second research store, catalogue, polling loop or proof authority.
 
-export {defaultEvolutionDirectory};
+// defaultEvolutionDirectory exported below from merged native-local-paths.mjs
 export async function openConfiguredEvolution({evolutionStore,catalog}={}){
   const defaulted=evolutionStore===undefined;
   let store;
@@ -981,4 +989,97 @@ export async function openConfiguredEvolution({evolutionStore,catalog}={}){
         return key==="agenda"&&(peers.length||configurationError)?{...result,synchronization}:result;
       }
   ])));
+}
+
+// --- merged from src/native-local-paths.mjs (R8) ---
+// Common per-user location for portable research and private local receipts.
+export function defaultEvolutionDirectory(env=process.env,platform=process.platform,home=homedir()){
+  if(env.GS_CODE_EVOLUTION_STORE)return path.resolve(env.GS_CODE_EVOLUTION_STORE);
+  const base=platform==="win32"?(env.LOCALAPPDATA||path.join(home,"AppData","Local")):
+    platform==="darwin"?path.join(home,"Library","Application Support"):
+    env.XDG_DATA_HOME&&path.isAbsolute(env.XDG_DATA_HOME)?env.XDG_DATA_HOME:path.join(home,".local","share");
+  return path.join(base,"gs-code","evolution");
+}
+
+// --- merged from src/native-relations-mcp.mjs (R8) ---
+// The standard MCP transport exposes the same declarative runtime, without
+// adding a second implementation of query or mutation semantics.
+// version reused from host module
+const obj=z.looseObject({}),name=z.string().min(1),revision=z.number().int().min(0);
+const page={offset:revision.optional(),limit:revision.optional()};
+const change=z.discriminatedUnion("op",[
+  z.strictObject({relation:name,op:z.literal("upsert"),row:obj}),
+  z.strictObject({relation:name,op:z.literal("delete"),key:obj})
+]);
+export function createNativeRelationsMcpServer(engine,{research}={}){
+  const {register,finish}=createGuidedMcpServer({name:"gs-code-native-relations",version,mode:"relations",
+    instructions:"Use gs_relations_describe for typed relations, keys, dependencies and current revision. Query only the required relation and page or key. Exact-key reads use point demand, bounded result reuse and adaptive sparse incremental maintenance of hot groups; page reads or materialize:true activate views maintained by exact deltas. Use gs_relations_preview to inspect a batch of base row mutations, and gs_relations_apply to commit a batch atomically using either expectedRevision or exact row guards. In guarded mode include the observed row (null for absence) at every written key and every base or derived keyed observation used by the decision; independent revisions do not invalidate unchanged guards. Named model actions accept operation and arguments instead of client-authored changes; their reads and decisions execute inside the atomic transaction. "+(engine.durable?" The native durable journal synchronizes committed revisions across processes; gs_relations_changes returns only committed changes after an agent cursor; gs_relations_checkpoint creates a recovery snapshot.":" This runtime is resident in memory; a process restart reloads the supplied initial base data.")
+  });
+  register("gs_relations_describe","Describe typed relations and materialization status. includeModel:false omits the full declaration. includeStorage:true reports resident rows, index buckets and adaptive residency counters.",{includeModel:z.boolean().optional(),includeStorage:z.boolean().optional()},engine.describe);
+  register("gs_relations_query","Read one exact key without activating a whole view, or a page. Use materialize:true to activate a keyed view for subsequent delta reporting; expectedRevision pins the read.",{relation:name,key:obj.optional(),materialize:z.boolean().optional(),expectedRevision:revision.optional(),...page},engine.query);
+  const guard=z.strictObject({relation:name,key:obj,row:obj.nullable()});
+  const request={expectedRevision:revision.optional(),guards:z.array(guard).optional(),changes:z.array(change).optional(),operation:name.optional(),arguments:obj.optional(),...page};
+  register("gs_relations_preview","Compute the exact visible delta and work metrics without committing. Choose expectedRevision or guards for changes, or operation and arguments.",request,engine.preview);
+  register("gs_relations_apply","Apply base row changes atomically with model integrity constraints and return paginated derived deltas. Use expectedRevision or exact row guards for changes, or operation and arguments.",request,engine.apply,true);
+  if(engine.durable){
+    register("gs_relations_changes","Read committed base changes after a known revision. Optionally pin all pages to throughRevision, include matching canonical mutations and filter by base relation.",{
+      afterRevision:revision,throughRevision:revision.optional(),limit:revision.optional(),includeChanges:z.boolean().optional(),relations:z.array(name).optional()},engine.changes);
+    register("gs_relations_checkpoint","Persist a recovery checkpoint of base facts at the current revision.",{},engine.checkpoint,true);
+  }
+  if(research)registerEvolutionTools(register,research);
+  return finish();
+}
+export async function serveNativeRelations({modelPath,initialPath,storePath,evolutionStore,catalog}){
+  const research=await openConfiguredEvolution({evolutionStore,catalog});
+  const model=readFileSync(modelPath,"utf8"),initial=initialPath?JSON.parse(readFileSync(initialPath,"utf8")):undefined;
+  const engine=storePath?openNativeRelationsStore(storePath,model,{initial}):createNativeRelations(model,{initial});
+
+  return serveStdio(()=>createNativeRelationsMcpServer(engine,{research}));
+}
+
+// --- merged from src/native-physical-mcp.mjs (R8) ---
+// Agent transport over the same physical effect graph and byte verifier.
+const version=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8")).version;
+const word=z.union([z.string().regex(/^\d+$/),z.number().int().min(0).max(4294967295)]);
+const words=z.record(z.string(),word),targetOption=z.enum(Object.keys(machineTargets)).optional(),placementOption=z.enum(["reuse","separate"]).optional();
+export function createNativePhysicalMcpServer(input,{research,memory=mps2An385.memory,grant}={}){
+  const model=compileNativePhysical(input,{memory}),layouts=new Map();
+  const authority=grant===undefined?undefined:compileMachineMemoryAuthority(memory,grant);
+  if(model.allocation)layouts.set(model.allocation.mode,model);
+  const select=placement=>{
+    if(placement===undefined)return model;
+    if(!layouts.has(placement))layouts.set(placement,compileNativePhysical(input,{memory,placement}));
+    return layouts.get(placement);
+  };
+  const {register,finish}=createGuidedMcpServer({name:"gs-code-native-physical",version,mode:"physical",
+    instructions:"Discover physical SSA, per-address memory versions and the observable trace. Compile verified machine bytes for the available target architectures and independently check code or concrete placement. Reference execution is a simulation using explicit initial words and observable read inputs, not a live device action."});
+  register("gs_physical_describe","Describe canonical physical memory cells, object lifetimes, allocation evidence and effect dependencies.",{placement:placementOption},({placement})=>({...describeNativePhysical(select(placement),{memory}),targets:Object.values(machineTargets).filter(t=>model.parameters.length<=t.arguments.length&&memory.addressBits<=t.addressWidth).map(t=>t.id)}));
+  register("gs_physical_compile","Compile verified machine bytes for a selected target with optional canonical baseline.",{optimize:z.boolean().optional(),includeAssembly:z.boolean().optional(),target:targetOption,placement:placementOption},({optimize=true,includeAssembly=false,target,placement})=>{
+    const {assembly,...report}=compileNativePhysicalCode(select(placement),{optimize,target,memory});return includeAssembly?{...report,assembly}:report;
+  });
+  register("gs_physical_check","Independently decode and verify the actual physical machine bytes.",{hex:z.string().regex(/^(?:[a-fA-F0-9]{2})+$/),target:targetOption,placement:placementOption},({hex,target,placement})=>verifyNativePhysicalCode(select(placement),Buffer.from(hex,"hex"),{target,memory}));
+  register("gs_physical_place","Verify concrete executable and private-stack placement against physical word cells.",{hex:z.string().regex(/^(?:[a-fA-F0-9]{2})+$/),codeBase:z.number().int().nonnegative(),stackTop:z.number().int().nonnegative(),target:targetOption,placement:placementOption},({hex,codeBase,stackTop,target,placement})=>{
+    const selected=select(placement),evidence=verifyNativePhysicalCode(selected,Buffer.from(hex,"hex"),{target,memory});return checkNativePhysicalPlacement(selected,{hex,evidence},{codeBase,stackTop,memory,target});
+  });
+  register("gs_physical_run","Evaluate word results, final exclusive RAM and observable trace using explicit inputs.",{arguments:words,initial:words,reads:z.array(word).optional(),placement:placementOption},
+    args=>runNativePhysical(select(args.placement),args.arguments,{initial:args.initial,reads:args.reads,memory,authority}));
+  const calls=z.array(z.strictObject({arguments:words,reads:z.array(word).optional()})).min(1),waves=z.array(z.array(z.number().int().positive()).min(1)).min(1),
+    batchOptions={calls,target:targetOption,placement:placementOption,optimize:z.boolean().optional(),hex:z.string().regex(/^(?:[a-fA-F0-9]{2})+$/).optional()};
+  const options=a=>({memory,authority,target:a.target,optimize:a.optimize,...(a.hex!==undefined?{report:{hex:a.hex}}:{})});
+  register("gs_physical_batch_plan","Derive and verify independent invocation waves and conflict components using source and decoded machine addresses.",batchOptions,
+    a=>planNativePhysicalBatch(select(a.placement),a.calls,options(a)));
+  register("gs_physical_batch_check","Check a proposed wave schedule against admitted calls and verified machine bytes.",{...batchOptions,waves},
+    a=>verifyNativePhysicalBatch(select(a.placement),a.calls,a.waves,options(a)));
+  register("gs_physical_batch_run","Execute a verified batch with explicit initial RAM and observable read inputs; native mode runs on anonymous RAM in a separate Linux x86-64 process.",{
+    ...batchOptions,waves:waves.optional(),initial:words,backend:z.enum(["reference","native"]).optional(),
+    workers:z.union([z.literal("auto"),z.number().int().positive()]).optional(),strategy:z.enum(["auto","serial","waves","components"]).optional()
+  },a=>(a.backend==="native"?runNativePhysicalBatchNative:runNativePhysicalBatch)(select(a.placement),a.calls,
+    {...options(a),initial:a.initial,waves:a.waves,workers:a.workers,strategy:a.strategy}));
+  if(research)registerEvolutionTools(register,research);
+  return finish();
+}
+export async function serveNativePhysical({modelPath,evolutionStore,catalog,memoryPath}){
+  const memory=memoryPath?createMachineMemory(JSON.parse(readFileSync(memoryPath,"utf8"))):mps2An385.memory;
+  const source=readFileSync(modelPath,"utf8"),research=await openConfiguredEvolution({evolutionStore,catalog});
+  return serveStdio(()=>createNativePhysicalMcpServer(source,{research,memory}));
 }

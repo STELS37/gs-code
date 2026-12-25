@@ -7,7 +7,7 @@ import {join} from "node:path";
 import {fileURLToPath} from "node:url";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
 import {compileNativeTask} from "../src/native-proof.mjs";
-import {repairNativeSource} from "../src/native-repair-command.mjs";
+import {repairNativeSource} from "../src/cli.mjs";
 
 const cli=fileURLToPath(new URL("../src/cli.mjs",import.meta.url));
 const source=[

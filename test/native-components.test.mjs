@@ -10,7 +10,7 @@ import {compileNative,validateNativeProgram,runNativeProgram} from "../src/nativ
 import {nativeGraphSchema} from "../src/native-program-codec.mjs";
 import {applyNativeEdits,nativeEditDelta,nativeNode,createNativeEditSession} from "../src/native-edit-session.mjs";
 import {nativeComponentIndex,exportNativeComponent,linkNativeComponent,declarationOperation} from "../src/native-components.mjs";
-import {mergeNativePrograms} from "../src/native-merge.mjs";
+import {mergeNativePrograms} from "../src/native-edit-session.mjs";
 import {openNativeStore,migrateNativeStore} from "../src/native-store.mjs";
 import {createNativeVerifier,verifyNativeRelationCertificate,compileNativeTask} from "../src/native-proof.mjs";
 

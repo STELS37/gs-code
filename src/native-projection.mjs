@@ -1,4 +1,4 @@
-import {createDataflowQueue} from "./native-dataflow.mjs";
+import {createDataflowQueue} from "./native-relations.mjs";
 import {compileNativePresentation} from "./native-presentation.mjs";
 import {isNativeType,encodeNativeValue,nativeEqual,nativeRecordValueObject,nativeGenericSequenceType,nativeCollectionAt,nativeSequenceElementType} from "./native-values.mjs";
 // A read-only semantic graph derived from the same typed expression IR as

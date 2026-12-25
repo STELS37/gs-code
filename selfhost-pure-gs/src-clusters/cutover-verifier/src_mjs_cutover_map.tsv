@@ -40,12 +40,10 @@ src/native-arithmetic-economy.mjs	language_proof_records_other	selfhost-pure-gs/
 src/native-arithmetic-feedback.mjs	language_proof_records_other	selfhost-pure-gs/src-clusters/lang-proof-records/gs_lang_proof_records.elf	gs_nr_table.h,test/*.test.mjs
 src/native-arithmetic-opt.mjs	language_proof_records_other	selfhost-pure-gs/src-clusters/lang-proof-records/gs_lang_proof_records.elf	gs_nr_table.h,test/*.test.mjs
 src/native-binary-store.mjs	state_journal_memory_fs	selfhost-pure-gs/src-clusters/runtime-io-journal/gs_runtime_io_journal.elf	gs_nr_table.h,test/*.test.mjs
-src/native-binding-trace.mjs	language_proof_records_other	selfhost-pure-gs/src-clusters/lang-proof-records/gs_lang_proof_records.elf	gs_nr_table.h
 src/native-call-admission.mjs	state_journal_memory_fs	selfhost-pure-gs/src-clusters/runtime-io-journal/gs_runtime_io_journal.elf	gs_nr_table.h,test/*.test.mjs
 src/native-checkpoint-query.mjs	state_journal_memory_fs	selfhost-pure-gs/src-clusters/runtime-io-journal/gs_runtime_io_journal.elf	gs_nr_table.h,test/*.test.mjs
 src/native-chunk-membership.mjs	language_proof_records_other	selfhost-pure-gs/src-clusters/lang-proof-records/gs_lang_proof_records.elf	gs_nr_table.h,test/*.test.mjs
 src/native-codegen.mjs	compiler_codegen_machine	selfhost-pure-gs/src-clusters/compiler-codegen/gs_compiler_codegen.elf	gs_nr_table.h,src/selfhost/bootstrap-targets.mjs,test/*.test.mjs
-src/native-cohort-kernel.mjs	language_proof_records_other	selfhost-pure-gs/src-clusters/lang-proof-records/gs_lang_proof_records.elf	gs_nr_table.h
 src/native-collaboration.mjs	state_journal_memory_fs	selfhost-pure-gs/src-clusters/runtime-io-journal/gs_runtime_io_journal.elf	gs_nr_table.h,test/*.test.mjs
 src/native-collection-opt.mjs	state_journal_memory_fs	selfhost-pure-gs/src-clusters/runtime-io-journal/gs_runtime_io_journal.elf	gs_nr_table.h,test/*.test.mjs
 src/native-components.mjs	language_proof_records_other	selfhost-pure-gs/src-clusters/lang-proof-records/gs_lang_proof_records.elf	gs_nr_table.h,test/*.test.mjs
@@ -62,8 +60,6 @@ src/native-context.mjs	language_proof_records_other	selfhost-pure-gs/src-cluster
 src/native-contract-compat.mjs	language_proof_records_other	selfhost-pure-gs/src-clusters/lang-proof-records/gs_lang_proof_records.elf	gs_nr_table.h,test/*.test.mjs
 src/native-crypto.mjs	language_proof_records_other	selfhost-pure-gs/src-clusters/lang-proof-records/gs_lang_proof_records.elf	gs_nr_table.h,test/*.test.mjs
 src/native-curve.mjs	tensor_math_raster_visual	selfhost-pure-gs/src-clusters/tensor-visual/gs_tensor_visual_core.elf	gs_nr_table.h,src/selfhost/bootstrap-targets.mjs,test/*.test.mjs
-src/native-dataflow.mjs	language_proof_records_other	selfhost-pure-gs/src-clusters/lang-proof-records/gs_lang_proof_records.elf	gs_nr_table.h
-src/native-decision.mjs	state_journal_memory_fs	selfhost-pure-gs/src-clusters/runtime-io-journal/gs_runtime_io_journal.elf	gs_nr_table.h
 src/native-dense-fusion.mjs	state_journal_memory_fs	selfhost-pure-gs/src-clusters/runtime-io-journal/gs_runtime_io_journal.elf	gs_nr_table.h,test/*.test.mjs
 src/native-deployment.mjs	language_proof_records_other	selfhost-pure-gs/src-clusters/lang-proof-records/gs_lang_proof_records.elf	gs_nr_table.h,test/*.test.mjs
 src/native-device-placement.mjs	language_proof_records_other	selfhost-pure-gs/src-clusters/lang-proof-records/gs_lang_proof_records.elf	gs_nr_table.h,test/*.test.mjs
@@ -100,11 +96,9 @@ src/native-layer-pipeline.mjs	language_proof_records_other	selfhost-pure-gs/src-
 src/native-layout.mjs	tensor_math_raster_visual	selfhost-pure-gs/src-clusters/tensor-visual/gs_tensor_visual_core.elf	gs_nr_table.h,src/selfhost/bootstrap-targets.mjs,test/*.test.mjs
 src/native-lexer.mjs	language_proof_records_other	selfhost-pure-gs/src-clusters/lang-proof-records/gs_lang_proof_records.elf	gs_nr_table.h,test/*.test.mjs
 src/native-linear-certificate.mjs	language_proof_records_other	selfhost-pure-gs/src-clusters/lang-proof-records/gs_lang_proof_records.elf	gs_nr_table.h,test/*.test.mjs
-src/native-linear-checker-format.mjs	language_proof_records_other	selfhost-pure-gs/src-clusters/lang-proof-records/gs_lang_proof_records.elf	gs_nr_table.h,test/*.test.mjs
 src/native-linear.mjs	language_proof_records_other	selfhost-pure-gs/src-clusters/lang-proof-records/gs_lang_proof_records.elf	gs_nr_table.h,src/selfhost/modules.mjs,test/*.test.mjs
 src/native-link.mjs	language_proof_records_other	selfhost-pure-gs/src-clusters/lang-proof-records/gs_lang_proof_records.elf	gs_nr_table.h,test/*.test.mjs
 src/native-llama2c.mjs	language_proof_records_other	selfhost-pure-gs/src-clusters/lang-proof-records/gs_lang_proof_records.elf	gs_nr_table.h,test/*.test.mjs
-src/native-local-paths.mjs	state_journal_memory_fs	selfhost-pure-gs/src-clusters/runtime-io-journal/gs_runtime_io_journal.elf	gs_nr_table.h
 src/native-machine-control-codegen.mjs	compiler_codegen_machine	selfhost-pure-gs/src-clusters/compiler-codegen/gs_compiler_codegen.elf	gs_nr_table.h
 src/native-machine-control-verify.mjs	compiler_codegen_machine	selfhost-pure-gs/src-clusters/compiler-codegen/gs_compiler_codegen.elf	gs_nr_table.h
 src/native-machine-control.mjs	compiler_codegen_machine	selfhost-pure-gs/src-clusters/compiler-codegen/gs_compiler_codegen.elf	gs_nr_table.h,test/*.test.mjs
@@ -118,7 +112,6 @@ src/native-machine-linux-clock.mjs	compiler_codegen_machine	selfhost-pure-gs/src
 src/native-machine-linux-container.mjs	compiler_codegen_machine	selfhost-pure-gs/src-clusters/compiler-codegen/gs_compiler_codegen.elf	gs_nr_table.h,test/*.test.mjs
 src/native-machine-linux-domain.mjs	compiler_codegen_machine	selfhost-pure-gs/src-clusters/compiler-codegen/gs_compiler_codegen.elf	gs_nr_table.h,test/*.test.mjs
 src/native-machine-linux-frontend-command-verify.mjs	compiler_codegen_machine	selfhost-pure-gs/src-clusters/compiler-codegen/gs_compiler_codegen.elf	gs_nr_table.h
-src/native-machine-linux-frontend-command.mjs	compiler_codegen_machine	selfhost-pure-gs/src-clusters/compiler-codegen/gs_compiler_codegen.elf	gs_nr_table.h
 src/native-machine-linux-frontend-plan.mjs	compiler_codegen_machine	selfhost-pure-gs/src-clusters/compiler-codegen/gs_compiler_codegen.elf	gs_nr_table.h,test/*.test.mjs
 src/native-machine-linux-frontend-verify.mjs	compiler_codegen_machine	selfhost-pure-gs/src-clusters/compiler-codegen/gs_compiler_codegen.elf	gs_nr_table.h,test/*.test.mjs
 src/native-machine-linux-frontend.mjs	compiler_codegen_machine	selfhost-pure-gs/src-clusters/compiler-codegen/gs_compiler_codegen.elf	gs_nr_table.h,src/selfhost/bootstrap-targets.mjs,test/*.test.mjs
@@ -156,7 +149,6 @@ src/native-memo.mjs	language_proof_records_other	selfhost-pure-gs/src-clusters/l
 src/native-memory-expressions.mjs	state_journal_memory_fs	selfhost-pure-gs/src-clusters/runtime-io-journal/gs_runtime_io_journal.elf	gs_nr_table.h,test/*.test.mjs
 src/native-memory-fragments.mjs	state_journal_memory_fs	selfhost-pure-gs/src-clusters/runtime-io-journal/gs_runtime_io_journal.elf	gs_nr_table.h,test/*.test.mjs
 src/native-memory-postings.mjs	state_journal_memory_fs	selfhost-pure-gs/src-clusters/runtime-io-journal/gs_runtime_io_journal.elf	gs_nr_table.h
-src/native-merge.mjs	language_proof_records_other	selfhost-pure-gs/src-clusters/lang-proof-records/gs_lang_proof_records.elf	gs_nr_table.h,test/*.test.mjs
 src/native-model-source-trace.mjs	language_proof_records_other	selfhost-pure-gs/src-clusters/lang-proof-records/gs_lang_proof_records.elf	gs_nr_table.h,test/*.test.mjs
 src/native-model-source.mjs	language_proof_records_other	selfhost-pure-gs/src-clusters/lang-proof-records/gs_lang_proof_records.elf	gs_nr_table.h,test/*.test.mjs
 src/native-module-cohort.mjs	language_proof_records_other	selfhost-pure-gs/src-clusters/lang-proof-records/gs_lang_proof_records.elf	gs_nr_table.h,test/*.test.mjs
@@ -178,7 +170,6 @@ src/native-physical-batch.mjs	language_proof_records_other	selfhost-pure-gs/src-
 src/native-physical-buffer.mjs	language_proof_records_other	selfhost-pure-gs/src-clusters/lang-proof-records/gs_lang_proof_records.elf	gs_nr_table.h,src/selfhost/bootstrap-targets.mjs,test/*.test.mjs
 src/native-physical-codegen.mjs	compiler_codegen_machine	selfhost-pure-gs/src-clusters/compiler-codegen/gs_compiler_codegen.elf	gs_nr_table.h,test/*.test.mjs
 src/native-physical-cost.mjs	language_proof_records_other	selfhost-pure-gs/src-clusters/lang-proof-records/gs_lang_proof_records.elf	gs_nr_table.h,test/*.test.mjs
-src/native-physical-mcp.mjs	state_journal_memory_fs	selfhost-pure-gs/src-clusters/runtime-io-journal/gs_runtime_io_journal.elf	gs_nr_table.h,test/*.test.mjs
 src/native-physical-opt.mjs	language_proof_records_other	selfhost-pure-gs/src-clusters/lang-proof-records/gs_lang_proof_records.elf	gs_nr_table.h,test/*.test.mjs
 src/native-physical-parallel.mjs	language_proof_records_other	selfhost-pure-gs/src-clusters/lang-proof-records/gs_lang_proof_records.elf	gs_nr_table.h,test/*.test.mjs
 src/native-physical-proof.mjs	language_proof_records_other	selfhost-pure-gs/src-clusters/lang-proof-records/gs_lang_proof_records.elf	gs_nr_table.h,test/*.test.mjs
@@ -194,7 +185,6 @@ src/native-program-index.mjs	state_journal_memory_fs	selfhost-pure-gs/src-cluste
 src/native-program-journal.mjs	state_journal_memory_fs	selfhost-pure-gs/src-clusters/runtime-io-journal/gs_runtime_io_journal.elf	gs_nr_table.h,test/*.test.mjs
 src/native-projection.mjs	state_journal_memory_fs	selfhost-pure-gs/src-clusters/runtime-io-journal/gs_runtime_io_journal.elf	gs_nr_table.h,test/*.test.mjs
 src/native-proof-cache.mjs	state_journal_memory_fs	selfhost-pure-gs/src-clusters/runtime-io-journal/gs_runtime_io_journal.elf	gs_nr_table.h,test/*.test.mjs
-src/native-proof-space.mjs	language_proof_records_other	selfhost-pure-gs/src-clusters/lang-proof-records/gs_lang_proof_records.elf	gs_nr_table.h,test/*.test.mjs
 src/native-proof.mjs	language_proof_records_other	selfhost-pure-gs/src-clusters/lang-proof-records/gs_lang_proof_records.elf	gs_nr_table.h,test/*.test.mjs
 src/native-pure-repair.mjs	state_journal_memory_fs	selfhost-pure-gs/src-clusters/runtime-io-journal/gs_runtime_io_journal.elf	gs_nr_table.h,test/*.test.mjs
 src/native-python-codegen.mjs	compiler_codegen_machine	selfhost-pure-gs/src-clusters/compiler-codegen/gs_compiler_codegen.elf	gs_nr_table.h,src/selfhost/bootstrap-targets.mjs,test/*.test.mjs
@@ -224,10 +214,8 @@ src/native-recurrence.mjs	language_proof_records_other	selfhost-pure-gs/src-clus
 src/native-relation-compute.mjs	state_journal_memory_fs	selfhost-pure-gs/src-clusters/runtime-io-journal/gs_runtime_io_journal.elf	gs_nr_table.h,test/*.test.mjs
 src/native-relation-reduce.mjs	state_journal_memory_fs	selfhost-pure-gs/src-clusters/runtime-io-journal/gs_runtime_io_journal.elf	gs_nr_table.h,test/*.test.mjs
 src/native-relation-residency.mjs	state_journal_memory_fs	selfhost-pure-gs/src-clusters/runtime-io-journal/gs_runtime_io_journal.elf	gs_nr_table.h
-src/native-relations-mcp.mjs	state_journal_memory_fs	selfhost-pure-gs/src-clusters/runtime-io-journal/gs_runtime_io_journal.elf	gs_nr_table.h
 src/native-relations-store.mjs	state_journal_memory_fs	selfhost-pure-gs/src-clusters/runtime-io-journal/gs_runtime_io_journal.elf	gs_nr_table.h,test/*.test.mjs
 src/native-relations.mjs	state_journal_memory_fs	selfhost-pure-gs/src-clusters/runtime-io-journal/gs_runtime_io_journal.elf	gs_nr_table.h,test/*.test.mjs
-src/native-repair-command.mjs	state_journal_memory_fs	selfhost-pure-gs/src-clusters/runtime-io-journal/gs_runtime_io_journal.elf	gs_nr_table.h,test/*.test.mjs
 src/native-repair.mjs	state_journal_memory_fs	selfhost-pure-gs/src-clusters/runtime-io-journal/gs_runtime_io_journal.elf	gs_nr_table.h,test/*.test.mjs
 src/native-resident.mjs	language_proof_records_other	selfhost-pure-gs/src-clusters/lang-proof-records/gs_lang_proof_records.elf	gs_nr_table.h
 src/native-resources.mjs	language_proof_records_other	selfhost-pure-gs/src-clusters/lang-proof-records/gs_lang_proof_records.elf	gs_nr_table.h,test/*.test.mjs
@@ -252,7 +240,6 @@ src/native-state-repair.mjs	state_journal_memory_fs	selfhost-pure-gs/src-cluster
 src/native-state-store.mjs	state_journal_memory_fs	selfhost-pure-gs/src-clusters/runtime-io-journal/gs_runtime_io_journal.elf	gs_nr_table.h,test/*.test.mjs
 src/native-state-tree.mjs	state_journal_memory_fs	selfhost-pure-gs/src-clusters/runtime-io-journal/gs_runtime_io_journal.elf	gs_nr_table.h,test/*.test.mjs
 src/native-state.mjs	state_journal_memory_fs	selfhost-pure-gs/src-clusters/runtime-io-journal/gs_runtime_io_journal.elf	gs_nr_table.h,test/*.test.mjs
-src/native-storage-backend.mjs	compiler_codegen_machine	selfhost-pure-gs/src-clusters/compiler-codegen/gs_compiler_codegen.elf	gs_nr_table.h
 src/native-storage-lifetime.mjs	state_journal_memory_fs	selfhost-pure-gs/src-clusters/runtime-io-journal/gs_runtime_io_journal.elf	gs_nr_table.h,test/*.test.mjs
 src/native-storage-ownership-records.mjs	state_journal_memory_fs	selfhost-pure-gs/src-clusters/runtime-io-journal/gs_runtime_io_journal.elf	gs_nr_table.h
 src/native-store.mjs	state_journal_memory_fs	selfhost-pure-gs/src-clusters/runtime-io-journal/gs_runtime_io_journal.elf	gs_nr_table.h,test/*.test.mjs
@@ -260,12 +247,10 @@ src/native-syntax.mjs	language_proof_records_other	selfhost-pure-gs/src-clusters
 src/native-tensor-backend.mjs	compiler_codegen_machine	selfhost-pure-gs/src-clusters/compiler-codegen/gs_compiler_codegen.elf	gs_nr_table.h,test/*.test.mjs
 src/native-tensor-calibration.mjs	tensor_math_raster_visual	selfhost-pure-gs/src-clusters/tensor-visual/gs_tensor_visual_core.elf	gs_nr_table.h,test/*.test.mjs
 src/native-tensor-causal-conv.mjs	tensor_math_raster_visual	selfhost-pure-gs/src-clusters/tensor-visual/gs_tensor_visual_core.elf	gs_nr_table.h,test/*.test.mjs
-src/native-tensor-decoder-mcp.mjs	tensor_math_raster_visual	selfhost-pure-gs/src-clusters/tensor-visual/gs_tensor_visual_core.elf	gs_nr_table.h
 src/native-tensor-decoder.mjs	tensor_math_raster_visual	selfhost-pure-gs/src-clusters/tensor-visual/gs_tensor_visual_core.elf	gs_nr_table.h,test/*.test.mjs
 src/native-tensor-dispatch.mjs	tensor_math_raster_visual	selfhost-pure-gs/src-clusters/tensor-visual/gs_tensor_visual_core.elf	gs_nr_table.h,test/*.test.mjs
 src/native-tensor-gguf.mjs	tensor_math_raster_visual	selfhost-pure-gs/src-clusters/tensor-visual/gs_tensor_visual_core.elf	gs_nr_table.h,test/*.test.mjs
 src/native-tensor-hyperconnection.mjs	tensor_math_raster_visual	selfhost-pure-gs/src-clusters/tensor-visual/gs_tensor_visual_core.elf	gs_nr_table.h,test/*.test.mjs
-src/native-tensor-kv-mcp.mjs	tensor_math_raster_visual	selfhost-pure-gs/src-clusters/tensor-visual/gs_tensor_visual_core.elf	gs_nr_table.h
 src/native-tensor-kv.mjs	tensor_math_raster_visual	selfhost-pure-gs/src-clusters/tensor-visual/gs_tensor_visual_core.elf	gs_nr_table.h,test/*.test.mjs
 src/native-tensor-llm.mjs	tensor_math_raster_visual	selfhost-pure-gs/src-clusters/tensor-visual/gs_tensor_visual_core.elf	gs_nr_table.h,test/*.test.mjs
 src/native-tensor-mcp.mjs	tensor_math_raster_visual	selfhost-pure-gs/src-clusters/tensor-visual/gs_tensor_visual_core.elf	gs_nr_table.h

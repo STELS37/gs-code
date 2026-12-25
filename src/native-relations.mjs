@@ -1,19 +1,19 @@
+import { validateNativeExpression, nativeArguments, evaluateNative, parseNativeRelationsSource } from "./native-language.mjs";
+import { nativeScalarTypes, encodeNativeValue } from "./native-values.mjs";
+import { lexicalDocument, lexicalQuery, lexicalKeys, lexicalKey, lexicalFrequency, lexicalFrequencies, lexicalAccepts, lexicalWeights, lexicalRank } from "./native-search.mjs";
+import { nativeSequenceAt, nativeSequenceValues, nativeOrderedSequenceSplice, nativeOrderedSequenceSplices, persistentNativeOrderedSequence, nativeSequenceOrderedBound, nativeOrderedStorageStats } from "./native-persistent-sequence.mjs";
+import { nativeOrderedPageBound } from "./native-ordered-page.mjs";
+import { createNativeRowTable, publishNativeRowTables, nativeRowRootStats } from "./native-row-table.mjs";
+import { createStorageMemory } from "./native-storage-lifetime.mjs";
+import { nativeRelationReduction } from "./native-relation-reduce.mjs";
+import { hashObject } from "./snapshot.mjs";
+import { createNativeRelationEvaluator } from "./native-relation-compute.mjs";
+import { createRelationMemo, wholeRelation } from "./native-relation-residency.mjs";
+import { nativeResourceClient, nativeResources } from "./native-resources.mjs";
+
 // Declarative, demand-driven relations over the canonical GS expression IR.
 // Relations are keyed finite maps. Views denote pure functions of relations;
 // the runtime maintains their exact deltas rather than rerunning queries.
-import {validateNativeExpression,nativeArguments,evaluateNative,parseNativeRelationsSource} from "./native-language.mjs";
-import {nativeScalarTypes,encodeNativeValue} from "./native-values.mjs";
-import {lexicalDocument,lexicalQuery,lexicalKeys,lexicalKey,lexicalFrequency,lexicalFrequencies,lexicalAccepts,lexicalWeights,lexicalRank} from "./native-search.mjs";
-import {nativeSequenceAt,nativeSequenceValues,nativeOrderedSequenceSplice,nativeOrderedSequenceSplices,persistentNativeOrderedSequence,nativeSequenceOrderedBound,nativeOrderedStorageStats} from "./native-persistent-sequence.mjs";
-import {nativeOrderedPageBound} from "./native-ordered-page.mjs";
-import {createNativeRowTable,publishNativeRowTables,nativeRowRootStats} from "./native-row-table.mjs";
-import {createStorageMemory} from "./native-storage-lifetime.mjs";
-import {nativeRelationReduction} from "./native-relation-reduce.mjs";
-import {hashObject} from "./snapshot.mjs";
-import {createNativeRelationEvaluator} from "./native-relation-compute.mjs";
-import {createDataflowQueue} from "./native-dataflow.mjs";
-import {createRelationMemo,wholeRelation} from "./native-relation-residency.mjs";
-import {nativeResourceClient,nativeResources} from "./native-resources.mjs";
 
 const schema="gs-code/native-relations-v1",plans=new WeakMap();
 const own=(o,k)=>Object.hasOwn(o,k);
@@ -2340,4 +2340,40 @@ export function createNativeRelations(input,{initial={},initialRevision=0,reside
     preview:request=>resourceOperation(()=>own(request,"operation")?invoke(request,false):transact(request,false)),
     apply:(request,beforeCommit)=>resourceOperation(()=>own(request,"operation")?invoke(request,true,beforeCommit):transact(request,true,beforeCommit))
   });
+}
+
+// --- merged from src/native-dataflow.mjs (R8) ---
+// Shared topological work queue for incrementally maintained semantic graphs.
+// Enqueue only consumers of a changed value; each node runs at most once
+// per atomic transaction, after every scheduled predecessor.
+export function createDataflowQueue(rank){
+  const heap=[],seen=new Set();
+  return {
+    add(item){
+      if(seen.has(item))return;
+      seen.add(item);
+      let i=heap.length;heap.push(item);
+      while(i){
+        const parent=(i-1)>>1;
+        if(rank.get(heap[parent])<=rank.get(item))break;
+        heap[i]=heap[parent];i=parent;
+      }
+      heap[i]=item;
+    },
+    pop(){
+      const first=heap[0],last=heap.pop();
+      if(heap.length){
+        let i=0;
+        while(i*2+1<heap.length){
+          let j=i*2+1;
+          if(j+1<heap.length&&rank.get(heap[j+1])<rank.get(heap[j]))j++;
+          if(rank.get(last)<=rank.get(heap[j]))break;
+          heap[i]=heap[j];i=j;
+        }
+        heap[i]=last;
+      }
+      return first;
+    },
+    get size(){return heap.length;}
+  };
 }

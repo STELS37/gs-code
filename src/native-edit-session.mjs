@@ -1,29 +1,29 @@
-import {nativeValueType,encodeNativeValue,decodeNativeValue} from "./native-values.mjs";
-import {renderNativeSource} from "./native-source.mjs";
-import {projectNativeSource,canonicalizeNativeSourceView,nativeProgramSourceNames,nativeProgramSourceScopes,mergeNativeSourceScopeNames,nativeSourceViewProfile,remapNativeSourceError} from "./native-source-view.mjs";
-import {emitNativeModule,describeNativeOptimization} from "./native-codegen.mjs";
-import {runNativeBatch,createNativeRevisionDemand} from "./native-computation.mjs";
-import {normalizeArithmeticProfile} from "./native-arithmetic-cost.mjs";
+import { nativeValueType, encodeNativeValue, decodeNativeValue } from "./native-values.mjs";
+import { renderNativeSource } from "./native-source.mjs";
+import { projectNativeSource, canonicalizeNativeSourceView, nativeProgramSourceNames, nativeProgramSourceScopes, mergeNativeSourceScopeNames, nativeSourceViewProfile, remapNativeSourceError } from "./native-source-view.mjs";
+import { emitNativeModule, describeNativeOptimization } from "./native-codegen.mjs";
+import { runNativeBatch, createNativeRevisionDemand } from "./native-computation.mjs";
+import { normalizeArithmeticProfile } from "./native-arithmetic-cost.mjs";
+import { compileNative, compileNativeDelta, validateNativeProgram, nativeValidationStats, runNativeProgram, nativeExactGoalResults, nativeArguments, nativeNodeIdentity } from "./native-language.mjs";
+import { createNativeVerifier, compileNativeTask, describeNativeGoals, createNativeRepairScreen, createNativeRepairConjunction, nativeTaskGoalViews, restoreNativeTask } from "./native-proof.mjs";
+import { createNativeWorkCoordinator } from "./native-work.mjs";
+import { convergeNativeHandoffs, submitNativeChange } from "./native-collaboration.mjs";
+import { nativeResourceClient } from "./native-resources.mjs";
+import { encodeNativeExpressionGraph, nativeExpressionGraphHash, evaluateNativeGraph, nativeExpressionTransport, isNativeExpressionGraph, unpackNativeExpressionGraph } from "./native-expression-graph.mjs";
+import { discoverNativeRepairs, nativeContractRepairGoals, compactNativeRepairExpression } from "./native-repair.mjs";
+import { hashObject } from "./snapshot.mjs";
+import { exportNativeProgramGraph, nativeGraphSchema } from "./native-program-codec.mjs";
+import { nativeTaskId, prepareNativeHandoff } from "./native-agent-memory.mjs";
+import { nativeOwnershipPublicationReceipt, isNativeOwnershipPublicationReceipt } from "./native-program-journal.mjs";
+import { compareNativeContracts } from "./native-contract-compat.mjs";
+import { createNativeResearchCapture } from "./evolution.mjs";
+import { createNativeContextQuery } from "./native-context.mjs";
+import { nativeActiveGoalFingerprint } from "./native-active-goal-index.mjs";
+import { compileNativeModuleGoalTask, createNativeModuleProof, moduleProofActiveGoals, moduleProofAcceptance, verifyNativeModuleProofReceipt } from "./native-module-proof.mjs";
+import { declarationOperation, decodeNativeDeclaration, linkNativeComponent, exportNativeComponent } from "./native-components.mjs";
+
 // Semantic transactions edit canonical typed nodes, not source text.
 // Each preview is bound to a revision; only explicit acceptance changes the head.
-import {compileNative,compileNativeDelta,validateNativeProgram,nativeValidationStats,runNativeProgram,nativeExactGoalResults,nativeArguments,nativeNodeIdentity} from "./native-language.mjs";
-import {createNativeVerifier,compileNativeTask,describeNativeGoals,createNativeRepairScreen,createNativeRepairConjunction,nativeTaskGoalViews,restoreNativeTask} from "./native-proof.mjs";
-import {createNativeWorkCoordinator} from "./native-work.mjs";
-import {convergeNativeHandoffs,submitNativeChange} from "./native-collaboration.mjs";
-import {nativeResourceClient} from "./native-resources.mjs";
-import {encodeNativeExpressionGraph,nativeExpressionGraphHash,evaluateNativeGraph,nativeExpressionTransport,isNativeExpressionGraph,unpackNativeExpressionGraph} from "./native-expression-graph.mjs";
-import {discoverNativeRepairs,nativeContractRepairGoals,compactNativeRepairExpression} from "./native-repair.mjs";
-import {hashObject} from "./snapshot.mjs";
-import {exportNativeProgramGraph,nativeGraphSchema} from "./native-program-codec.mjs";
-import {nativeTaskId,prepareNativeHandoff} from "./native-agent-memory.mjs";
-import {nativeOwnershipPublicationReceipt,isNativeOwnershipPublicationReceipt} from "./native-program-journal.mjs";
-import {mergeNativePrograms} from "./native-merge.mjs";
-import {compareNativeContracts} from "./native-contract-compat.mjs";
-import {createNativeResearchCapture} from "./evolution.mjs";
-import {createNativeContextQuery} from "./native-context.mjs";
-import {nativeActiveGoalFingerprint} from "./native-active-goal-index.mjs";
-import {compileNativeModuleGoalTask,createNativeModuleProof,moduleProofActiveGoals,moduleProofAcceptance,verifyNativeModuleProofReceipt} from "./native-module-proof.mjs";
-import {declarationOperation,decodeNativeDeclaration,linkNativeComponent,exportNativeComponent} from "./native-components.mjs";
 
 const own=(o,k)=>Object.hasOwn(o,k);
 function object(value,required,optional=[]){
@@ -2396,4 +2396,66 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
     }
   };
   return session;
+}
+
+// --- merged from src/native-merge.mjs (R8) ---
+// Three-way merge of typed native expressions, independent of textual layout.
+// Existing function signatures and clause positions are stable; concurrent
+// append-only declaration additions merge by name and exact identity.
+// Concurrent replacement of the same semantic region is reported, not guessed.
+
+const same=(a,b)=>a===b||hashObject(a)===hashObject(b);
+const shape=e=>{const {args,...fields}=e;return {...fields,arity:args?.length??null};};
+const signature=f=>({name:f.name,parameters:f.parameters,resultType:f.resultType,
+  requires:f.requires.length,ensures:f.ensures.length});
+
+export function mergeNativePrograms(base,current,candidate){
+  base=validateNativeProgram(base);
+  current=validateNativeProgram(current);
+  candidate=validateNativeProgram(candidate);
+  const conflicts=[];
+  const equalExpression=(a,b)=>a===b||nativeNodeIdentity(base,a)===nativeNodeIdentity(base,b);
+  function conflict(target,b,c,p){
+    const identity=target.section==="program"?hashObject:e=>nativeNodeIdentity(base,e);
+    conflicts.push({target,base:identity(b),current:identity(c),candidate:identity(p)});
+    return c;
+  }
+  const count=base.functions.length;
+  if(!same(base.functions.map(signature),current.functions.slice(0,count).map(signature))||
+     !same(base.functions.map(signature),candidate.functions.slice(0,count).map(signature))){
+    conflict({section:"program"},base.functions.map(signature),current.functions.map(signature),candidate.functions.map(signature));
+    return {status:"conflict",conflicts};
+  }
+  function mergeExpression(b,c,p,target){
+    if(equalExpression(c,p)||equalExpression(b,p))return c;
+    if(equalExpression(b,c))return p;
+    // A parent replacement may change the meaning of descendants; never
+    // splice a concurrent child edit into a differently shaped expression.
+    if(!Array.isArray(b.args)||!same(shape(b),shape(c))||!same(shape(b),shape(p)))
+      return conflict(target,b,c,p);
+    return {...c,args:b.args.map((arg,i)=>mergeExpression(arg,c.args[i],p.args[i],
+      {...target,path:[...target.path,i]}))};
+  }
+  const functions=base.functions.map((b,i)=>{
+    const c=current.functions[i],p=candidate.functions[i];
+    if(c.semanticHash===p.semanticHash||b.semanticHash===p.semanticHash)return c;
+    if(b.semanticHash===c.semanticHash)return p;
+    const {semanticHash,...fields}=c;
+    const target={function:b.name,path:[]};
+    return {...fields,
+      body:mergeExpression(b.body,c.body,p.body,{...target,section:"body"}),
+      requires:b.requires.map((e,j)=>mergeExpression(e,c.requires[j],p.requires[j],{...target,section:"requires",clause:j})),
+      ensures:b.ensures.map((e,j)=>mergeExpression(e,c.ensures[j],p.ensures[j],{...target,section:"ensures",clause:j}))};
+  });
+  const additions=new Map(current.functions.slice(count).map(fn=>[fn.name,fn]));
+  for(const proposed of candidate.functions.slice(count)){
+    const existing=additions.get(proposed.name);
+    if(!existing){additions.set(proposed.name,proposed);continue;}
+    if(existing.semanticHash!==proposed.semanticHash)conflicts.push({
+      target:{function:proposed.name,section:"declaration",path:[]},base:null,
+      current:existing.semanticHash,candidate:proposed.semanticHash});
+  }
+  if(conflicts.length)return {status:"conflict",conflicts};
+  functions.push(...additions.values());
+  return {status:"merged",program:validateNativeProgram({schema:base.schema,functions},{prior:current})};
 }

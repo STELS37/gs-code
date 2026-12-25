@@ -1,20 +1,20 @@
+import { nativeDependencies, nativeFunctionTotal, validateNativeProgram, evaluateNativeEntries } from "./native-language.mjs";
+import { isNativeInvocation, encodeNativeValue, nativeRecordValueObject, nativeGenericSequenceType, nativeSequenceElementType, persistentNativeSequenceValue, nativeCollectionAt } from "./native-values.mjs";
+import { isNativeSequence, isNativePersistentSequence, isNativePersistentStorage, nativeProjectionNodeOwnership } from "./native-persistent-sequence.mjs";
+import { createNativeSequenceObservations, visitNativeValueObjects, equalNativeObservationPayload } from "./native-read-observation.mjs";
+import { countedFoldRecurrence } from "./native-recurrence-state.mjs";
+import { evaluateNativeOwnedBatch } from "./native-owned-sequence.mjs";
+import { nativeResources, nativeResourceClient, reserveNativeWorkspace, quoteNativeWorkspace } from "./native-resources.mjs";
+import { createStorageOwnership } from "./native-storage-lifetime.mjs";
+import { isNativeArithmeticRegion, createNativeIntegerBasis } from "./native-polynomial.mjs";
+import { nativeFunctions as costModel } from "../scripts/legacy-archive/generated/native-optimization.mjs";
+import { digest } from "./snapshot.mjs";
+import { nativeComponentIndex } from "./native-components.mjs";
+import { createNativeSequenceExecution } from "./native-sequence-demand.mjs";
+
 // Typed identities for total computations. Source revisions, implementation
 // identities and proof obligations describe different things. Only immutable
 // compiler-owned code reaches this index.
-import {nativeDependencies,nativeFunctionTotal,validateNativeProgram,evaluateNativeEntries} from "./native-language.mjs";
-import {isNativeInvocation,encodeNativeValue,nativeRecordValueObject,nativeGenericSequenceType,nativeSequenceElementType,persistentNativeSequenceValue,nativeCollectionAt} from "./native-values.mjs";
-import {isNativeSequence,isNativePersistentSequence,isNativePersistentStorage,nativeProjectionNodeOwnership} from "./native-persistent-sequence.mjs";
-import {createNativeSequenceObservations,visitNativeValueObjects,equalNativeObservationPayload} from "./native-read-observation.mjs";
-import {countedFoldRecurrence} from "./native-recurrence-state.mjs";
-import {evaluateNativeOwnedBatch} from "./native-owned-sequence.mjs";
-import {nativeResources,nativeResourceClient,reserveNativeWorkspace,quoteNativeWorkspace} from "./native-resources.mjs";
-import {createStorageOwnership} from "./native-storage-lifetime.mjs";
-import {isNativeArithmeticRegion,createNativeIntegerBasis} from "./native-polynomial.mjs";
-import {createNativeDecisionGraph} from "./native-decision.mjs";
-import {nativeFunctions as costModel} from "../scripts/legacy-archive/generated/native-optimization.mjs";
-import {digest} from "./snapshot.mjs";
-import {nativeComponentIndex} from "./native-components.mjs";
-import {createNativeSequenceExecution} from "./native-sequence-demand.mjs";
 
 const schema="gs-code/native-computation-v1";
 const indexes=new WeakMap(),summaries=new WeakMap(),plans=new WeakMap();
@@ -923,4 +923,32 @@ export function createNativeRevisionDemand(options={}){
     },
     close(){if(!closed){closed=true;sequences?.close();sequences=undefined;scope?.close();scope=undefined;}}
   };
+}
+
+// --- merged from src/native-decision.mjs (R8) ---
+// Shared reduced ordered decision DAG. Clients own typed terminals, guard
+// ordering and the work budget; equal branches and cofactors are interned.
+export const nativeDecisionSide=(n,g,yes)=>n.kind==="branch"&&n.guard.key===g.key?(yes?n.yes:n.no):n;
+export function createNativeDecisionGraph({yes,no,allocate,tick,earlier=(a,b)=>a.key<b.key}){
+  const branches=new Map(),combinations=new Map();
+  const ordered=nodes=>nodes.reduce((g,n)=>n.kind==="branch"&&(!g||earlier(n.guard,g))?n.guard:g,undefined);
+  function branch(guard,a,b){
+    if(a===b)return a;
+    const key=JSON.stringify([guard.key,a.id,b.id]);
+    if(!branches.has(key))branches.set(key,allocate({kind:"branch",guard,yes:a,no:b}));
+    return branches.get(key);
+  }
+  function ite(c,a,b){
+    if(c.kind==="boolean")return c.value?a:b;
+    if(a===b)return a;
+    if(a===yes&&b===no)return c;
+    const key=c.id+":"+a.id+":"+b.id;
+    if(combinations.has(key))return combinations.get(key);
+    tick();
+    const g=ordered([c,a,b]);
+    const out=branch(g,ite(nativeDecisionSide(c,g,true),nativeDecisionSide(a,g,true),nativeDecisionSide(b,g,true)),
+      ite(nativeDecisionSide(c,g,false),nativeDecisionSide(a,g,false),nativeDecisionSide(b,g,false)));
+    combinations.set(key,out);return out;
+  }
+  return {branch,ite,ordered};
 }

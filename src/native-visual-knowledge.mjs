@@ -4,7 +4,7 @@
 import path from "node:path";
 import {hashObject} from "./snapshot.mjs";
 import {openNativeJournal,NativeJournalConflict} from "./native-journal.mjs";
-import {defaultEvolutionDirectory} from "./native-local-paths.mjs";
+import {defaultEvolutionDirectory} from "./mcp-stdio.mjs";
 import {nativeVisualRepairSites,applyNativeVisualProposal,compareNativeVisualRevisions} from "./native-visual-revision.mjs";
 const schema="gs-code/native-visual-recipe-v1",receiptSchema="gs-code/native-visual-evidence-v1";
 const snapshotSchema="gs-code/native-visual-knowledge-snapshot-v1";

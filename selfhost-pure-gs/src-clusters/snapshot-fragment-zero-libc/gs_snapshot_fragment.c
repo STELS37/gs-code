@@ -266,6 +266,21 @@ static int validate_http_shape(unsigned long method_id, unsigned long status_cod
     return (method_id >= 1 && method_id <= 7 && status_code >= 100 && status_code <= 599 && max_body_ok == 1) ? 1 : 0;
 }
 
+/* R8: Native proof space check matching src/native-proof-space.mjs */
+static int validate_proof_space(unsigned long vars, unsigned long steps, unsigned long closed) {
+    return (vars >= 1 && vars <= 1024 && steps <= 65536 && closed == 1) ? 1 : 0;
+}
+
+/* R8: Native module cohort check matching src/native-cohort-kernel.mjs */
+static int validate_cohort(unsigned long size, unsigned long failed) {
+    return (size >= 1 && size <= 4096 && failed == 0) ? 1 : 0;
+}
+
+/* R8: Native decision tuple check matching src/native-decision.mjs */
+static int validate_decision(unsigned long branch_count, unsigned long chosen, unsigned long valid) {
+    return (branch_count >= 1 && chosen < branch_count && valid == 1) ? 1 : 0;
+}
+
 static void out_i64(long v) {
     if (v < 0) {
         out_str("-");
@@ -432,6 +447,23 @@ static int run_selftest(void) {
     CHK(validate_http_shape(0, 200, 1) == 0);
     CHK(validate_http_shape(2, 99, 1) == 0);
     CHK(validate_http_shape(2, 404, 0) == 0);
+
+    /* R8: proof-space-ok (native-proof-space.mjs) */
+    CHK(validate_proof_space(4, 16, 1) == 1);
+    CHK(validate_proof_space(0, 16, 1) == 0);
+    CHK(validate_proof_space(4, 70000, 1) == 0);
+    CHK(validate_proof_space(4, 16, 0) == 0);
+
+    /* R8: cohort-ok (native-cohort-kernel.mjs) */
+    CHK(validate_cohort(8, 0) == 1);
+    CHK(validate_cohort(0, 0) == 0);
+    CHK(validate_cohort(8, 1) == 0);
+
+    /* R8: decision-ok (native-decision.mjs) */
+    CHK(validate_decision(3, 2, 1) == 1);
+    CHK(validate_decision(0, 0, 1) == 0);
+    CHK(validate_decision(3, 3, 1) == 0);
+    CHK(validate_decision(3, 1, 0) == 0);
 
     #undef CHK
 
@@ -629,6 +661,27 @@ long gs_main(long argc, char **argv) {
         unsigned long m, st, mb;
         if (!parse_u64_ok(argv[2], &m) || !parse_u64_ok(argv[3], &st) || !parse_u64_ok(argv[4], &mb)) return 2;
         if (!validate_http_shape(m, st, mb)) { out_str("INVALID\n"); return 1; }
+        out_str("OK\n");
+        return 0;
+    }
+    if (c_streq(cmd, "proof-space-ok") && argc == 5) {
+        unsigned long v, s, c;
+        if (!parse_u64_ok(argv[2], &v) || !parse_u64_ok(argv[3], &s) || !parse_u64_ok(argv[4], &c)) return 2;
+        if (!validate_proof_space(v, s, c)) { out_str("INVALID\n"); return 1; }
+        out_str("OK\n");
+        return 0;
+    }
+    if (c_streq(cmd, "cohort-ok") && argc == 4) {
+        unsigned long sz, fl;
+        if (!parse_u64_ok(argv[2], &sz) || !parse_u64_ok(argv[3], &fl)) return 2;
+        if (!validate_cohort(sz, fl)) { out_str("INVALID\n"); return 1; }
+        out_str("OK\n");
+        return 0;
+    }
+    if (c_streq(cmd, "decision-ok") && argc == 5) {
+        unsigned long bc, ch, va;
+        if (!parse_u64_ok(argv[2], &bc) || !parse_u64_ok(argv[3], &ch) || !parse_u64_ok(argv[4], &va)) return 2;
+        if (!validate_decision(bc, ch, va)) { out_str("INVALID\n"); return 1; }
         out_str("OK\n");
         return 0;
     }

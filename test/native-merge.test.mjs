@@ -9,7 +9,7 @@ import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
 import {compileNative} from "../src/native-language.mjs";
 import {openNativeStore} from "../src/native-store.mjs";
 import {createNativeEditSession,applyNativeEdits,nativeNode} from "../src/native-edit-session.mjs";
-import {mergeNativePrograms} from "../src/native-merge.mjs";
+import {mergeNativePrograms} from "../src/native-edit-session.mjs";
 
 const expression=(program,fn,path,value)=>{const target={function:fn,section:"body",path};
   return {kind:"replace-expression",target,expectedNode:nativeNode(program,target).nodeHash,expression:{op:"literal",value}};};

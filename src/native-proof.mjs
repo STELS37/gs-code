@@ -1,29 +1,29 @@
-import {decideNativeExecution} from "./native-verification-economy.mjs";
-import {additivePolynomialRecurrence,termExpression} from "./native-recurrence.mjs";
-import {countedRecurrence} from "./native-recurrence-state.mjs";
-import {lowerScaledRecurrences} from "./native-recurrence-scaled.mjs";
-import {NativeTheoryUndecided,requireNumericTheory,textPrimitives,isNativeInvocation,isNativeIteration,encodeNativeValue,decodeNativeValue,nativeEqual,nativeRecordFields,isNativeRecordType,isNativeGenericSequenceType,nativeSequenceElementType,nativeSequenceValue,nativeChoiceCases,isNativeChoiceType,variant} from "./native-values.mjs";
-import {createLinearAlgebra,LinearUndecided} from "./native-linear.mjs";
+import path from "node:path";
+import { decideNativeExecution } from "./native-verification-economy.mjs";
+import { additivePolynomialRecurrence, termExpression } from "./native-recurrence.mjs";
+import { countedRecurrence } from "./native-recurrence-state.mjs";
+import { lowerScaledRecurrences } from "./native-recurrence-scaled.mjs";
+import { NativeTheoryUndecided, requireNumericTheory, textPrimitives, isNativeInvocation, isNativeIteration, encodeNativeValue, decodeNativeValue, nativeEqual, nativeRecordFields, isNativeRecordType, isNativeGenericSequenceType, nativeSequenceElementType, nativeSequenceValue, nativeChoiceCases, isNativeChoiceType, variant } from "./native-values.mjs";
+import { createLinearAlgebra, LinearUndecided } from "./native-linear.mjs";
+import { createNativeIntegerBasis } from "./native-polynomial.mjs";
+import { nativeSequenceBuilderPlan, nativeFixedSequenceLength } from "./native-append.mjs";
+import { nativeSequenceObservation, nativeSequenceObservationMatches, nativeSequenceUpdate } from "./native-semantics.mjs";
+import { nativePointwiseEquation } from "./native-constructive.mjs";
+import { checkLinearRefutation } from "./native-linear-certificate.mjs";
+import { checkNativeFormulaRefutation } from "./native-formula-checker.mjs";
+import { nativeResourceClient, nativeResources } from "./native-resources.mjs";
+import { createNativeWorkCoordinator } from "./native-work.mjs";
+import { nativeFormulaIdentity, nativeFormulaEvidence, reuseNativeFormula, nativeCanonicalFormulaEvidence, reuseNativeCanonicalFormula, nativeTheoremCores, nativeTheoremAnchors, transferNativeTheorem, createNativeBranchCandidates } from "./native-knowledge.mjs";
+import { compileNative, parseNativeGoal, validateNativeProgram, isCanonicalNativeProgram, nativeDependencies, nativeFunctionTotal, validateNativeExpression, nativeArguments, nativeExactGoalResults, evaluateNative, evaluateNativeFunctionBody, NativePreconditionError } from "./native-language.mjs";
+import { hashObject } from "./snapshot.mjs";
+import { nativeGraphSchema } from "./native-program-codec.mjs";
+import { nativeComputationIndex } from "./native-computation.mjs";
+import { mapNativeExpressionGraph, encodeNativeExpressionGraph, decodeNativeExpressionGraph, nativeExpressionGraphStats, evaluateNativeGraph, everyNativeGraph, shareEncodedNativeExpressionGraph, shareNativeExpressionRoots, nativeExpressionObjectHash } from "./native-expression-graph.mjs";
+import { homedir } from "node:os";
 
-import {createNativeIntegerBasis} from "./native-polynomial.mjs";
-
-import {nativeSequenceBuilderPlan,nativeFixedSequenceLength} from "./native-append.mjs";
-import {nativeSequenceObservation,nativeSequenceObservationMatches,nativeSequenceUpdate} from "./native-semantics.mjs";
-import {nativePointwiseEquation} from "./native-constructive.mjs";
-import {checkLinearRefutation} from "./native-linear-certificate.mjs";
-import {checkNativeFormulaRefutation} from "./native-formula-checker.mjs";
-import {nativeResourceClient,nativeResources} from "./native-resources.mjs";
-import {createNativeWorkCoordinator} from "./native-work.mjs";
-import {nativeProofSpaceDirectory} from "./native-proof-space.mjs";
-import {nativeFormulaIdentity,nativeFormulaEvidence,reuseNativeFormula,nativeCanonicalFormulaEvidence,reuseNativeCanonicalFormula,nativeTheoremCores,nativeTheoremAnchors,transferNativeTheorem,createNativeBranchCandidates} from "./native-knowledge.mjs";
 // Symbolic verifier for pure native programs. Proof identity is distinct from
 // source identity; the execution identity of a dependency excludes its own
 // postconditions, which are checked independently and are not runtime effects.
-import {compileNative,parseNativeGoal,validateNativeProgram,isCanonicalNativeProgram,nativeDependencies,nativeFunctionTotal,validateNativeExpression,nativeArguments,nativeExactGoalResults,evaluateNative,evaluateNativeFunctionBody,NativePreconditionError} from "./native-language.mjs";
-import {hashObject} from "./snapshot.mjs";
-import {nativeGraphSchema} from "./native-program-codec.mjs";
-import {nativeComputationIndex} from "./native-computation.mjs";
-import {mapNativeExpressionGraph,encodeNativeExpressionGraph,decodeNativeExpressionGraph,nativeExpressionGraphStats,evaluateNativeGraph,everyNativeGraph,shareEncodedNativeExpressionGraph,shareNativeExpressionRoots,nativeExpressionObjectHash} from "./native-expression-graph.mjs";
 
 // Canonical proof-plan identity is shared by source declarations and
 // internally derived universal substitution obligations.
@@ -5666,4 +5666,24 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
 export async function verifyNative(source,options){
   const session=await createNativeVerifier(options);
   try{return await session.check(source);}finally{await session.close();}
+}
+
+// --- merged from src/native-proof-space.mjs (R8) ---
+// A private per-user semantic space, shared by ordinary tools and durable
+// projects. The existing authenticated, bounded pack store is its backend.
+// Library callers can still choose an explicit isolated cache or no cache.
+
+export function nativeProofSpaceDirectory(space=true,env=process.env){
+  if(space===false)return undefined;
+  if(typeof space==="string"){
+    if(!path.isAbsolute(space))throw new Error("Expected an absolute native proof space path");
+    return path.normalize(space);
+  }
+  if(space!==true)throw new Error("Invalid native proof space selection");
+  if(env.GS_CODE_PROOF_SPACE!==undefined){
+    if(!path.isAbsolute(env.GS_CODE_PROOF_SPACE))throw new Error("GS_CODE_PROOF_SPACE must be an absolute directory");
+    return path.normalize(env.GS_CODE_PROOF_SPACE);
+  }
+  const base=process.platform==="win32"?env.LOCALAPPDATA:env.XDG_CACHE_HOME;
+  return path.join(base&&path.isAbsolute(base)?base:path.join(homedir(),".cache"),"gs-code","proof-space-v1");
 }

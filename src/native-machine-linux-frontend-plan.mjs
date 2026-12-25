@@ -88,7 +88,7 @@ export function linuxFrontendPlan(input,{registerAllocation=true,mode="expressio
   }
   if(compilerMode){
     const selectionBase=affine("frontend_selection_base"),selectionWords=affine("frontend_selection_words"),arithmeticBase=affine("frontend_arithmetic_base"),
-      arithmeticWords=affine("sa_graph_words"),parseBase=affine("frontend_code_base"),
+      arithmeticWords=affine("sa_graph_words"),parseBase=affine("frontend_link_parse_base"),
       inventoryBase=affine("frontend_link_inventory_base"),inventoryWords=affine("sl_inventory_words"),
       expansionBase=affine("frontend_link_expansion_base"),expansionWords=affine("sl_expansion_words"),
       codeBase=affine("frontend_link_code_base"),codeWords=affine("frontend_link_code_words"),

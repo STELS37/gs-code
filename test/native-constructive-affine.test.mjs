@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {compileNative,runNativeProgram,evaluateNative,nativeIntegerResultBound} from "../src/native-language.mjs";
 import {createNativeEditSession} from "../src/native-edit-session.mjs";
-import {repairNativeSource} from "../src/native-repair-command.mjs";
+import {repairNativeSource} from "../src/cli.mjs";
 import {nativeAffineProduct} from "../src/native-constructive-affine.mjs";
 import {emitNativeModule} from "../src/native-codegen.mjs";
 import {renderNativeDeclaration} from "../src/native-source.mjs";

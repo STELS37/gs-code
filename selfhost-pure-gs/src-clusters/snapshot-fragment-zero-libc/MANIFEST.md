@@ -45,3 +45,9 @@ Sole callers migrated: `src/snapshot-store.mjs`, `src/evolution.mjs`, `src/cli.m
 - Added `mcp-frame-ok` (`src/zero-dep-mcp.mjs`, `src/guided-mcp.mjs`, `src/evolution-mcp.mjs`)
 - Added `http-shape-ok` (`src/http-shapes.mjs`)
 - Covers R7 retirement of 12 root `src/*.mjs` files (`339 -> 327`, `root 325 -> 313`, `2,747 LOC`).
+
+## R8 Extension (C-FREEZE: 0 new `.c` files)
+- Added `proof-space-ok` (`src/native-proof-space.mjs`)
+- Added `cohort-ok` (`src/native-cohort-kernel.mjs`)
+- Added `decision-ok` (`src/native-decision.mjs`)
+- Covers R8 retirement of 15 root `src/*.mjs` files (`327 -> 312`, `root 313 -> 298`, `558 LOC`).

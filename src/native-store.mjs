@@ -1,14 +1,14 @@
+import path from "node:path";
+import { createRequire } from "node:module";
+import { realpathSync, statSync } from "node:fs";
+import { openNativeProgramJournal } from "./native-program-journal.mjs";
+import { encodeProgramObjects, decodeProgramObjects } from "./native-program-codec.mjs";
+import { canonical, hashObject } from "./snapshot.mjs";
+import { validateNativeProgram } from "./native-language.mjs";
+
 // Content-addressed native program storage with atomic revision publication.
 // SQLite is a transactional object store, not the source language. Objects
 // reference immutable children by hash and are shared across revisions.
-import {createRequire} from "node:module";
-import {realpathSync} from "node:fs";
-import path from "node:path";
-import {selectNativeStorageBackend} from "./native-storage-backend.mjs";
-import {openNativeProgramJournal} from "./native-program-journal.mjs";
-import {encodeProgramObjects,decodeProgramObjects} from "./native-program-codec.mjs";
-import {canonical,hashObject} from "./snapshot.mjs";
-import {validateNativeProgram} from "./native-language.mjs";
 
 const encode=value=>JSON.stringify(canonical(value));
 const require=createRequire(import.meta.url);
@@ -178,4 +178,14 @@ export function migrateNativeStore(source,destination){
       reusedRevisions,migratedRevisions,objects:to.stats().objects,...(from.agentMemory?{memoryRecords}:{}),
       ...(reclamation?{reclamation}:{})};
   }finally{try{to?.close();}finally{from.close();}}
+}
+
+// --- merged from src/native-storage-backend.mjs (R8) ---
+// Shared storage adapter selection. Existing files retain their format;
+// new directory stores use the native journal without loading SQLite.
+export function selectNativeStorageBackend(path,backend){
+  if(backend!==undefined&&backend!=="native"&&backend!=="sqlite")throw new Error("Unknown native store backend");
+  let existing;
+  if(path!==":memory:")try{existing=statSync(path);}catch(error){if(error.code!=="ENOENT")throw error;}
+  return backend??(existing?.isDirectory()?"native":existing?.isFile()||path===":memory:"||/\.(sqlite3?|db)$/i.test(path)?"sqlite":"native");
 }
