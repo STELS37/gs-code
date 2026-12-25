@@ -5,8 +5,14 @@
 # SysV AMD64 ABI: args in rdi, rsi, rdx, rcx, r8, r9; return in rax (negative = -errno)
 
 .global gs_sys_openat
+.global gs_sys_openat_ro_nofollow
 .global gs_sys_openat_safe_create
 .global gs_sys_read
+.global gs_sys_read_all
+.global gs_sys_pread64
+.global gs_sys_lseek
+.global gs_sys_ftruncate
+.global gs_sys_faccessat
 .global gs_sys_write
 .global gs_sys_write_all
 .global gs_sys_close
@@ -128,5 +134,79 @@ gs_sys_fsync:
 # int64_t gs_sys_getdents64(int64_t fd, void *dirp, uint64_t count)
 gs_sys_getdents64:
     mov eax, 217            # SYS_getdents64
+    syscall
+    ret
+
+# int64_t gs_sys_openat_ro_nofollow(int64_t dirfd, const char *path)
+# Fail-closed read-only open: O_RDONLY(0) | O_NOFOLLOW(0x20000) | O_CLOEXEC(0x80000) = 0xA0000
+gs_sys_openat_ro_nofollow:
+    mov edx, 0xA0000
+    xor r10d, r10d
+    mov eax, 257            # SYS_openat
+    syscall
+    ret
+
+# int64_t gs_sys_read_all(int64_t fd, void *buf, uint64_t len)
+# Reads up to len bytes with -EINTR retry. Returns total bytes read, or negative -errno on error.
+gs_sys_read_all:
+    push rbx
+    push r12
+    push r13
+    push r14
+    mov rbx, rdi            # fd
+    mov r12, rsi            # buf
+    mov r13, rdx            # remaining
+    xor r14d, r14d          # total
+.ra_loop:
+    test r13, r13
+    jz .ra_done
+    mov rdi, rbx
+    mov rsi, r12
+    mov rdx, r13
+    xor eax, eax            # SYS_read
+    syscall
+    cmp rax, -4             # -EINTR
+    je .ra_loop
+    test rax, rax
+    jl .ra_err
+    jz .ra_done             # EOF
+    add r12, rax
+    add r14, rax
+    sub r13, rax
+    jmp .ra_loop
+.ra_done:
+    mov rax, r14
+    jmp .ra_out
+.ra_err:
+.ra_out:
+    pop r14
+    pop r13
+    pop r12
+    pop rbx
+    ret
+
+# int64_t gs_sys_pread64(int64_t fd, void *buf, uint64_t count, int64_t offset)
+gs_sys_pread64:
+    mov r10, rcx            # offset -> r10
+    mov eax, 17             # SYS_pread64
+    syscall
+    ret
+
+# int64_t gs_sys_lseek(int64_t fd, int64_t offset, int64_t whence)
+gs_sys_lseek:
+    mov eax, 8              # SYS_lseek
+    syscall
+    ret
+
+# int64_t gs_sys_ftruncate(int64_t fd, int64_t length)
+gs_sys_ftruncate:
+    mov eax, 77             # SYS_ftruncate
+    syscall
+    ret
+
+# int64_t gs_sys_faccessat(int64_t dirfd, const char *path, int64_t mode, int64_t flags)
+gs_sys_faccessat:
+    mov r10, rcx            # flags -> r10
+    mov eax, 269            # SYS_faccessat
     syscall
     ret

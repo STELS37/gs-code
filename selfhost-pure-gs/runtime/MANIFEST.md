@@ -31,3 +31,10 @@ Reusable static zero-libc building blocks for standalone pure-GS ELF64 replaceme
 ./build_and_test.sh
 ```
 Verifies `INTERP=0 DYN_SEC=0 NEEDED=0` on all 6 binaries, executes `test_gs_rt.elf` (`38/38`), `test_gs_rt_p2.elf` (`32/32`), `test_gs_rt_p3.elf` (`21/21`), `gs_doctor.elf` (text + `--json`), `gs_driver_p3.elf` (`--verify-stack --json` + `--fixed-point --json`), and `sha256sum -c SHA256SUMS` (`21/21 OK`).
+
+## Phase 5 Stdlib Primitives & Structured Diagnostics (`GS-SELFHOST-STDLIB-AND-CLI-DRIVER-PERFECTION`)
+- **`gs_rt_fs.s`**: added `gs_sys_openat_ro_nofollow` (`O_RDONLY|O_NOFOLLOW|O_CLOEXEC = 0xA0000`), `gs_sys_read_all` (`-EINTR` retry), `gs_sys_pread64` (17), `gs_sys_lseek` (8), `gs_sys_ftruncate` (77), `gs_sys_faccessat` (269).
+- **`gs_rt_proc.s`**: added `gs_sys_getpid` (39), `gs_sys_getppid` (110), `gs_sys_kill` (62), `gs_sys_dup2` (33).
+- **`gs_rt_arena.s`**: added `gs_mem_zero`, `gs_cstr_eq`, `gs_arena_append_hex_u64`.
+- **`gs_driver_p3.c`**: switched `read_file_and_hash` to `gs_sys_openat_ro_nofollow` + `gs_sys_read_all`, added structured stderr diagnostics (`ERR[<op>]: <path>: <ERRNO> (code=<n>)`), specific missing-arg usage errors for `--sha256` / `--check-elf64`, unknown-flag echo, path-overflow guard in `--det-compile`, and `--version`.
+- **`test_gs_rt_p4.c` → `test_gs_rt_p4.elf`**: standalone zero-libc test suite for all new Phase 5 stdlib primitives (`env -i PATH=""`).

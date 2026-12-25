@@ -34,7 +34,9 @@ typedef struct {
 
 /* Runtime imports: gs_rt_fs.s */
 extern i64 gs_sys_openat(i64 dirfd, const char *path, i64 flags, i64 mode);
+extern i64 gs_sys_openat_ro_nofollow(i64 dirfd, const char *path);
 extern i64 gs_sys_read(i64 fd, void *buf, u64 count);
+extern i64 gs_sys_read_all(i64 fd, void *buf, u64 count);
 extern i64 gs_sys_write_all(i64 fd, const void *buf, u64 count);
 extern i64 gs_sys_close(i64 fd);
 extern i64 gs_sys_fstat(i64 fd, void *statbuf);
@@ -185,20 +187,58 @@ static int verify_elf64_zero_libc(const u8 *buf, u64 len) {
     return has_load;
 }
 
-static i64 read_file_and_hash(const char *path, u8 *buf, u64 buf_cap, u64 *out_len, u8 digest[32], char hex[65]) {
-    i64 fd = gs_sys_openat(AT_FDCWD, path, O_RDONLY | O_CLOEXEC, 0);
-    if (fd < 0) return fd;
-    if (gs_sys_fstat(fd, g_stat) < 0) { gs_sys_close(fd); return -1; }
-    u64 sz = rd_u64(g_stat + STAT_SIZE_OFF);
-    if (sz > buf_cap) { gs_sys_close(fd); return -2; }
-    u64 got = 0;
-    while (got < sz) {
-        i64 n = gs_sys_read(fd, buf + got, sz - got);
-        if (n <= 0) break;
-        got += (u64)n;
+static const char *errno_name(i64 rc) {
+    if (rc == -2) return "SIZE_LIMIT_OR_ENOENT";
+    switch (-rc) {
+        case 1:  return "EPERM";
+        case 2:  return "ENOENT";
+        case 5:  return "EIO";
+        case 13: return "EACCES";
+        case 17: return "EEXIST";
+        case 20: return "ENOTDIR";
+        case 21: return "EISDIR";
+        case 22: return "EINVAL";
+        case 27: return "EFBIG";
+        case 40: return "ELOOP";
+        default: return "IO_ERROR";
     }
+}
+
+static void report_io_err(const char *op, const char *path, i64 rc) {
+    u8 ebuf[1024];
+    Arena ea;
+    gs_arena_init(&ea, ebuf, sizeof(ebuf));
+    gs_arena_append_cstr(&ea, "ERR[");
+    gs_arena_append_cstr(&ea, op);
+    gs_arena_append_cstr(&ea, "]: ");
+    gs_arena_append_cstr(&ea, path);
+    gs_arena_append_cstr(&ea, ": ");
+    if (rc == -2002) {
+        gs_arena_append_cstr(&ea, "SIZE_LIMIT");
+    } else if (rc == -2003) {
+        gs_arena_append_cstr(&ea, "SHORT_READ");
+    } else if (rc == -2) {
+        gs_arena_append_cstr(&ea, "ENOENT");
+    } else {
+        gs_arena_append_cstr(&ea, errno_name(rc));
+    }
+    gs_arena_append_cstr(&ea, " (code=");
+    gs_arena_append_i64_dec(&ea, rc);
+    gs_arena_append_cstr(&ea, ")\n");
+    gs_sys_write_all(2, ea.base, ea.pos);
+}
+
+static i64 read_file_and_hash(const char *path, u8 *buf, u64 buf_cap, u64 *out_len, u8 digest[32], char hex[65]) {
+    i64 fd = gs_sys_openat_ro_nofollow(AT_FDCWD, path);
+    if (fd < 0) return fd;
+    i64 sr = gs_sys_fstat(fd, g_stat);
+    if (sr < 0) { gs_sys_close(fd); return sr; }
+    u64 sz = rd_u64(g_stat + STAT_SIZE_OFF);
+    if (sz > buf_cap) { gs_sys_close(fd); return -2002; }
+    i64 got = gs_sys_read_all(fd, buf, sz);
     gs_sys_close(fd);
-    if (got != sz) return -3;
+    if (got < 0) return got;
+    if ((u64)got != sz) return -2003;
     *out_len = sz;
     gs_sha256(buf, sz, digest);
     gs_hex_encode(digest, 32, (u8 *)hex);
@@ -238,8 +278,11 @@ static void cmd_verify_stack(int json_mode) {
     char hex[65];
     char pbuf[256];
 
-    if (read_file_and_hash(LAUNCHER_PATH, g_file_buf, MAX_FILE_BYTES, &sz, dig, hex) < 0)
+    i64 lrc = read_file_and_hash(LAUNCHER_PATH, g_file_buf, MAX_FILE_BYTES, &sz, dig, hex);
+    if (lrc < 0) {
+        report_io_err("verify-stack", LAUNCHER_PATH, lrc);
         gs_sys_exit_group(1);
+    }
     int lnch_ok = verify_elf64_zero_libc(g_file_buf, sz);
     u64 lnch_sz = sz;
     gs_mem_copy(tc_concat + tc_pos, (const u8 *)hex, 64);
@@ -353,7 +396,23 @@ static void cmd_fixed_point(int json_mode) {
             read_file_and_hash(ref_path,     g_file_buf2, MAX_FILE_BYTES, &s2, d2, h2) == 0) {
             total_bytes += s1;
             if (verify_elf64_zero_libc(g_file_buf, s1)) elf_ok++;
-            if (s1 == s2 && gs_mem_eq(d1, d2, 32)) matches++;
+            if (s1 == s2 && gs_mem_eq(d1, d2, 32)) {
+                matches++;
+            } else {
+                u8 ebuf[256];
+                Arena ea;
+                gs_arena_init(&ea, ebuf, sizeof(ebuf));
+                gs_arena_append_cstr(&ea, "ERR[fixed-point]: ");
+                gs_arena_append_cstr(&ea, STAGES[i].name);
+                gs_arena_append_cstr(&ea, " mismatch (built=");
+                gs_arena_append_i64_dec(&ea, (i64)s1);
+                gs_arena_append_cstr(&ea, "B ref=");
+                gs_arena_append_i64_dec(&ea, (i64)s2);
+                gs_arena_append_cstr(&ea, "B)\n");
+                gs_sys_write_all(2, ea.base, ea.pos);
+            }
+        } else {
+            report_io_err("fixed-point", STAGES[i].name, rc_ok ? -5 : -1);
         }
         gs_sys_unlink(out_paths[i]);
     }
@@ -396,6 +455,10 @@ static void cmd_det_compile(int argc, char **argv) {
     char r1[512], r2[512];
     append_suffix(r1, sizeof(r1), out, ".det_r1");
     append_suffix(r2, sizeof(r2), out, ".det_r2");
+    if (r1[0] == 0 || r2[0] == 0) {
+        report_io_err("det-compile", out, -22);
+        gs_sys_exit_group(2);
+    }
     gs_sys_unlink(r1);
     gs_sys_unlink(r2);
 
@@ -450,8 +513,11 @@ static void cmd_sha256(const char *path) {
     u64 sz = 0;
     u8 dig[32];
     char hex[65];
-    if (read_file_and_hash(path, g_file_buf, MAX_FILE_BYTES, &sz, dig, hex) < 0)
+    i64 rc = read_file_and_hash(path, g_file_buf, MAX_FILE_BYTES, &sz, dig, hex);
+    if (rc < 0) {
+        report_io_err("sha256", path, rc);
         gs_sys_exit_group(1);
+    }
     gs_arena_append_bytes(&g_out, (const u8 *)hex, 64);
     gs_arena_append_cstr(&g_out, "  ");
     gs_arena_append_cstr(&g_out, path);
@@ -462,8 +528,11 @@ static void cmd_check_elf64(const char *path) {
     u64 sz = 0;
     u8 dig[32];
     char hex[65];
-    if (read_file_and_hash(path, g_file_buf, MAX_FILE_BYTES, &sz, dig, hex) < 0)
+    i64 rc = read_file_and_hash(path, g_file_buf, MAX_FILE_BYTES, &sz, dig, hex);
+    if (rc < 0) {
+        report_io_err("check-elf64", path, rc);
         gs_sys_exit_group(1);
+    }
     int ok = verify_elf64_zero_libc(g_file_buf, sz);
     gs_arena_append_cstr(&g_out, ok ? "ELF64_ZERO_LIBC=PASS bytes=" : "ELF64_ZERO_LIBC=FAIL bytes=");
     gs_arena_append_i64_dec(&g_out, (i64)sz);
@@ -484,21 +553,41 @@ void gs_driver_main(int argc, char **argv) {
         cmd_fixed_point(json_mode);
     } else if (str_eq(argv[1], "--det-compile")) {
         cmd_det_compile(argc, argv);
-    } else if (str_eq(argv[1], "--sha256") && argc >= 3) {
+    } else if (str_eq(argv[1], "--sha256")) {
+        if (argc < 3) {
+            static const char u[] = "Usage: gs_driver_p3.elf --sha256 <file>\n";
+            gs_sys_write_all(2, u, sizeof(u) - 1);
+            gs_sys_exit_group(2);
+        }
         cmd_sha256(argv[2]);
-    } else if (str_eq(argv[1], "--check-elf64") && argc >= 3) {
+    } else if (str_eq(argv[1], "--check-elf64")) {
+        if (argc < 3) {
+            static const char u[] = "Usage: gs_driver_p3.elf --check-elf64 <file>\n";
+            gs_sys_write_all(2, u, sizeof(u) - 1);
+            gs_sys_exit_group(2);
+        }
         cmd_check_elf64(argv[2]);
+    } else if (str_eq(argv[1], "--version") || str_eq(argv[1], "-V")) {
+        static const char v[] = "gs_driver_p3 v4 (zero-libc pure-gs)\n";
+        gs_sys_write_all(1, v, sizeof(v) - 1);
+        gs_sys_exit_group(0);
     } else if (str_eq(argv[1], "--help") || str_eq(argv[1], "-h")) {
         static const char u[] =
             "Usage: gs_driver_p3.elf [--verify-stack|--fixed-point] [--json]\n"
             "       gs_driver_p3.elf --det-compile <src.gs> <out.elf> [flags...]\n"
             "       gs_driver_p3.elf --sha256 <file>\n"
-            "       gs_driver_p3.elf --check-elf64 <file>\n";
+            "       gs_driver_p3.elf --check-elf64 <file>\n"
+            "       gs_driver_p3.elf --version\n";
         gs_sys_write_all(1, u, sizeof(u) - 1);
         gs_sys_exit_group(0);
     } else {
-        static const char u[] = "ERR: unknown flag (try --help)\n";
-        gs_sys_write_all(2, u, sizeof(u) - 1);
+        u8 ebuf[256];
+        Arena ea;
+        gs_arena_init(&ea, ebuf, sizeof(ebuf));
+        gs_arena_append_cstr(&ea, "ERR: unknown flag: ");
+        gs_arena_append_cstr(&ea, argv[1]);
+        gs_arena_append_cstr(&ea, " (try --help)\n");
+        gs_sys_write_all(2, ea.base, ea.pos);
         gs_sys_exit_group(2);
     }
 }

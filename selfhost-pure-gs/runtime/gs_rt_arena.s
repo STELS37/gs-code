@@ -16,9 +16,12 @@
 .global gs_arena_append_cstr
 .global gs_arena_append_u64_dec
 .global gs_arena_append_i64_dec
+.global gs_arena_append_hex_u64
 .global gs_mem_copy
+.global gs_mem_zero
 .global gs_mem_eq
 .global gs_cstr_len
+.global gs_cstr_eq
 .global gs_slice_eq
 
 # void gs_arena_init(Arena *a, uint8_t *base, uint64_t cap)
@@ -204,4 +207,71 @@ gs_arena_append_i64_dec:
     neg rsi                 # wraps INT64_MIN -> 2^63 unsigned
     jmp gs_arena_append_u64_dec
 .i64_err:
+    ret
+
+# void gs_mem_zero(uint8_t *dst, uint64_t len)
+gs_mem_zero:
+    test rsi, rsi
+    jz .mz_done
+    mov rcx, rsi
+    xor eax, eax
+    rep stosb
+.mz_done:
+    ret
+
+# int64_t gs_cstr_eq(const char *a, const char *b)
+# Returns 1 if equal, 0 otherwise.
+gs_cstr_eq:
+    xor ecx, ecx
+.ce_loop:
+    mov al, byte ptr [rdi + rcx]
+    mov dl, byte ptr [rsi + rcx]
+    cmp al, dl
+    jne .ce_no
+    test al, al
+    jz .ce_yes
+    inc rcx
+    jmp .ce_loop
+.ce_no:
+    xor eax, eax
+    ret
+.ce_yes:
+    mov eax, 1
+    ret
+
+# int64_t gs_arena_append_hex_u64(Arena *a, uint64_t val)
+# Appends lowercase hex representation (no 0x prefix, minimal digits, "0" for 0).
+# Returns 0 on success, -1 on arena overflow.
+gs_arena_append_hex_u64:
+    sub rsp, 32
+    mov rax, rsi
+    lea r8, [rsp + 32]
+    mov r9, r8
+    test rax, rax
+    jnz .hx_loop
+    dec r8
+    mov byte ptr [r8], 48   # '0'
+    jmp .hx_emit
+.hx_loop:
+    test rax, rax
+    jz .hx_emit
+    mov rcx, rax
+    and ecx, 15
+    cmp cl, 10
+    jb .hx_digit
+    add cl, 87              # 'a' - 10
+    jmp .hx_store
+.hx_digit:
+    add cl, 48              # '0'
+.hx_store:
+    dec r8
+    mov [r8], cl
+    shr rax, 4
+    jmp .hx_loop
+.hx_emit:
+    mov rsi, r8
+    mov rdx, r9
+    sub rdx, r8
+    call gs_arena_append_bytes
+    add rsp, 32
     ret
