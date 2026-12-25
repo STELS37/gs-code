@@ -1,5 +1,7 @@
 # Zero-Node Migration Status (`scripts/*.mjs`, `scripts/*.js`)
 
+> **SUPERSEDED (2026-12-25):** Historical snapshot. See [`ARCHITECTURE_LIVE.md`](ARCHITECTURE_LIVE.md) for current live `origin/main` metrics.
+
 Audit baseline: `origin/main` (`064f08bc`)
 
 ## Summary Counts

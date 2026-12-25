@@ -1,5 +1,7 @@
 # Zero-Node Wave D Audit: `src/generated/*.mjs` & Hot-Path Verification
 
+> **SUPERSEDED (2026-12-25):** Historical snapshot. See [`ARCHITECTURE_LIVE.md`](ARCHITECTURE_LIVE.md) for current live `origin/main` metrics.
+
 - Total `src/generated/*.mjs`: **67** (`used=67` active, **`21` decoupled & archived** to `scripts/legacy-archive/generated/` — Wave 1: 12 via `stdlib_targets_gate.c` repoint/rebuild (`37762254`), Wave 2: 5 zero-ref `*-linux.mjs` receipt files (`43d9cc30`), Wave 3: 4 test/gate `*-linux.mjs` receipt files; `stdlib_targets_gate.c` now has 0 `generated/*.mjs` refs)
 - `src/legacy-bridge/*.mjs`: **0**
 - Hot-path `node` calls (`scripts/gs`, `scripts/gs-doctor.sh`, `scripts/gs-arena-bench.sh`, `scripts/verify-visual-zero-libc.sh`): **0**

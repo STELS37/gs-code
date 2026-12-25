@@ -1,5 +1,7 @@
 # Zero-Node Final Status (`GS-ZERO-NODE-SCRIPTS-AND-SRC-CLOSURE`)
 
+> **SUPERSEDED (2026-12-25):** Historical snapshot. See [`ARCHITECTURE_LIVE.md`](ARCHITECTURE_LIVE.md) for current live `origin/main` metrics.
+
 - **Date (UTC):** `2026-12-25`
 - **Base:** `origin/main` above `68b83b62` (`e8327b1d`)
 - **Hot-path Node invocations:** `hot_node_calls=0`

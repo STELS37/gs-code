@@ -1,5 +1,7 @@
 # Zero-Node Closure Classification (`src/**/*.mjs` & `scripts/*.mjs`)
 
+> **SUPERSEDED (2026-12-25):** Historical snapshot. See [`ARCHITECTURE_LIVE.md`](ARCHITECTURE_LIVE.md) for current live `origin/main` metrics.
+
 - **Base audit:** `GS-ZERO-NODE-SRC-AND-SCRIPTS-FULL-CLOSURE` (after Wave 7 `3b9ca294`, `src_generated_mjs=0`, `src_legacy_bridge_mjs=0`, `hot_node_calls=0`).
 - **Active `scripts/*.mjs` (`2` — irreducible dev-only test harness):**
   - `scripts/run-tests.mjs` — invoked only by `package.json` (`"test": "node scripts/run-tests.mjs"`) and `test/test-runner.test.mjs`.
