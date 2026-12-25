@@ -12,7 +12,7 @@ std/path	src/selfhost/path.gs	core	1	-	Pure path normalization and segment helpe
 std/sha256	std/sha256.gs	crypto	1	std/binary	FIPS 180-4 SHA-256 contract facade (backing: src/selfhost/sha256.gs)
 std/keccak	src/selfhost/keccak.gs	crypto	1	-	Keccak / SHA-3 permutation core
 std/aes-gcm	std/aes-gcm.gs	crypto	1	std/sha256	AES-GCM authenticated encryption facade (backing: src/selfhost/aes-gcm.gs)
-std/row-page	src/selfhost/row-page.gs	storage	1	-	Fixed-layout row page storage helpers
+std/row-page	std/row-page.gs	storage	1	std/storage	Fixed-layout row page contract facade (backing: src/selfhost/row-page.gs)
 std/ordered-page	src/selfhost/ordered-page.gs	storage	1	-	Ordered page index helpers
 std/storage	std/storage.gs	storage	1	std/binary	Storage interval/object geometry facade (backing: src/selfhost/storage.gs)
 std/storage-ownership	src/selfhost/storage-ownership.gs	storage	1	std/storage	Storage ownership record guards
@@ -32,7 +32,7 @@ std/compression	src/stdlib/compression.gs	encoding	1	-	DEFLATE/zlib compression 
 std/datetime	src/stdlib/datetime.gs	time	1	-	Calendar date/time calculations
 std/timezone	src/stdlib/timezone.gs	time	1	std/datetime	Timezone offset and transition helpers
 std/pbkdf2	src/stdlib/pbkdf2.gs	crypto	1	-	PBKDF2 key derivation helpers
-std/scram	src/stdlib/scram.gs	crypto	1	std/pbkdf2	SCRAM authentication protocol core
+std/scram	std/scram.gs	crypto	1	std/sha256	SCRAM-SHA-256 protocol contract facade (backing: src/stdlib/scram.gs)
 std/postgres	std/postgres.gs	data	1	std/binary	PostgreSQL v3 wire contract facade (backing: src/stdlib/postgres.gs)
 std/websocket	std/websocket.gs	net	1	std/http	RFC 6455 WebSocket framing facade (backing: src/stdlib/websocket.gs)
 std/wire	src/stdlib/wire.gs	encoding	1	-	Binary wire serialization helpers
@@ -40,3 +40,7 @@ std/png	src/stdlib/png.gs	image	1	-	PNG encoder helpers
 std/png-decode	src/stdlib/png-decode.gs	image	1	std/compression	PNG decoder helpers
 std/raster-image	src/stdlib/raster-image.gs	image	1	-	Raster image buffer operations
 std/service-kit	src/stdlib/service-kit.gs	service	1	-	Universal thin-service kit (HTTP gate, backoff, overlay route, chunking)
+std/x25519	std/x25519.gs	crypto	1	std/sha256	RFC 7748 Curve25519 ECDH facade (backing: selfhost-pure-gs/subsystems/x25519/x25519_protocol.gs)
+std/base64-url	std/base64-url.gs	encoding	1	std/binary	RFC 4648 Base64/Base64URL facade (backing: selfhost-pure-gs/subsystems/base64-url/base64_url.gs)
+std/durable-queue	std/durable-queue.gs	storage	1	std/storage	Universal lease & backoff queue facade (backing: selfhost-pure-gs/subsystems/durable-queue/durable_queue.gs)
+std/sha256-protocol	std/sha256-protocol.gs	crypto	1	std/sha256	HMAC/HKDF SHA-256 protocol facade (backing: selfhost-pure-gs/subsystems/sha256-protocol/sha256_protocol_i32.gs)
