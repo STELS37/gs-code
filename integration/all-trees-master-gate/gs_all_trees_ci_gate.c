@@ -223,7 +223,9 @@ static const struct stage STAGES[] = {
     { "nofollow-audit-866",         NULL,                               "integration/nofollow-audit/gs_nofollow_audit.elf",         ".", NULL },
     { "docs-parity-gate-16",        NULL,                               "integration/docs-parity-gate/gs_docs_parity_gate.elf",       ".", NULL },
     { "runtime-selftest-gate-12",   NULL,                               "integration/runtime-selftest-gate/gs_runtime_selftest_gate.elf", ".", NULL },
-    { "std-sem-index-selftest",     NULL,                               "integration/scripts-zero-py/gs_std_sem_index.elf",         "--selftest", NULL }
+    { "std-sem-index-selftest",     NULL,                               "integration/scripts-zero-py/gs_std_sem_index.elf",         "--selftest", NULL },
+    { "bench-parity-gate-24",       "scripts/zero-libc-benchmarks",     "./gs_bench_parity_gate.elf",                               NULL, NULL },
+    { "symbol-store-gate-24",       "integration/native-symbol-store-zero-libc", "./gs_symbol_store_gate.elf",                      "--selftest", NULL }
 };
 #define NUM_STAGES (sizeof(STAGES) / sizeof(STAGES[0]))
 
