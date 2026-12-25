@@ -37,5 +37,5 @@ fn e2e_opcodes_28(xs:ints, y:int) -> int =
   ((ints_len(xs) == 3) ? 1 : 0) +
   ((ints_get(xs, 0, -1) == 10) ? 1 : 0) +
   ((ints_get(ints_set(xs, 1, 99), 1, -1) == 99 && ints_get(ints_set(xs, 1, 99), 2, -1) == 30 && ints_get(ints_set(ints_set(xs, 0, 77), 2, 88), 0, -1) == 77 && ints_get(ints_set(xs, 99, 777), 99, -1) == -1) ? 1 : 0) +
-  ((op_concat_len(xs) == 6) ? 1 : 0) +
+  ((op_concat_len(xs) == 6 && ints_get(ints_concat(xs, xs), 0, -1) == 10 && ints_get(ints_concat(xs, xs), 2, -1) == 30 && ints_get(ints_concat(xs, xs), 3, -1) == 10 && ints_get(ints_concat(xs, xs), 5, -1) == 30 && ints_get(ints_concat(xs, xs), 6, -1) == -1 && ints_get(ints_concat(xs, xs), -1, -1) == -1 && ints_len(ints_set(xs, 1, 99)) == 3 && ints_len(ints_concat(ints_set(xs, 0, 77), xs)) == 6) ? 1 : 0) +
   ((fold(op_fold_step, xs, 0, y) == 78) ? 1 : 0);
