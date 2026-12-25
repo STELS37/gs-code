@@ -125,7 +125,7 @@ detect_scalars() {
       *) break ;;
     esac
   done
-  pbytes=$(printf '%s' "$params" | wc -c | tr -d ' ')
+  pbytes=${#params}
   hcol=0; case "$params" in *:*) hcol=1 ;; esac
   src_sz=$(file_size "$1")
   if [ -x "$ABI_DETECT_ELF" ]; then

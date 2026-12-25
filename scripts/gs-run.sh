@@ -181,7 +181,7 @@ if [ "$1" = "--smoke" ]; then
   for p in $PIDS; do
     wait "$p" || FAILS=$((FAILS + 1))
   done
-  for o in "$TMP_DIR"/smoke_*.out; do [ -f "$o" ] && cat "$o"; done
+  for o in "$TMP_DIR"/smoke_*.out; do [ -f "$o" ] && while IFS= read -r _ol || [ -n "$_ol" ]; do printf '%s\n' "$_ol"; done < "$o"; done
   [ "$FAILS" = "0" ] || { echo "GS_RUN_SMOKE=FAIL ($FAILS)" >&2; exit 1; }
   echo "GS_RUN_SMOKE=PASS"
   exit 0

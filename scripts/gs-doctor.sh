@@ -51,8 +51,10 @@ FORBIDDEN_TOOLS=$(grep -hE -v '^[[:space:]]*#' \
   scripts/build-pure-gs.sh \
   .githooks/pre-commit 2>/dev/null \
   | grep -cE '(^|[|;&([:space:]])([a]wk|[g]awk|[m]awk|[p]ython|[p]ython3|[n]ode|[p]erl|[r]uby)([[:space:]]|$)' || true)
-TRACKED_BACKUP=$(git ls-files '*.mcpbackup.*' 2>/dev/null | wc -l | tr -d ' ')
-TMP_RESIDUE=$(ls -d "$CACHE_DIR"/.verify.* "$CACHE_DIR"/.run.* "$CACHE_DIR"/.selftest.* 2>/dev/null | wc -l | tr -d ' ')
+TRACKED_BACKUP=0
+for _tb in $(git ls-files '*.mcpbackup.*' 2>/dev/null); do TRACKED_BACKUP=$((TRACKED_BACKUP + 1)); done
+TMP_RESIDUE=0
+for _tr in "$CACHE_DIR"/.verify.* "$CACHE_DIR"/.run.* "$CACHE_DIR"/.selftest.*; do [ -e "$_tr" ] && TMP_RESIDUE=$((TMP_RESIDUE + 1)); done
 echo "ZERO_DEP_STATUS forbidden_files=$FORBIDDEN_FILES forbidden_tools=$FORBIDDEN_TOOLS tracked_mcpbackup=$TRACKED_BACKUP tmp_residue=$TMP_RESIDUE"
 
 # 2. Native control-plane binaries (5 guards + launcher)
