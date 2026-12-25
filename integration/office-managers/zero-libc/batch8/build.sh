@@ -33,5 +33,5 @@ test "$DYN_CNT" -eq 0
 test "$NEEDED_CNT" -eq 0
 
 # Generate SHA256SUMS
-sha256sum om_batch8_policy_gate.c om_batch8_policy_gate.elf build.sh verify_parity.py > "$DIR/SHA256SUMS"
+sha256sum om_batch8_policy_gate.c om_batch8_policy_gate.elf build.sh > "$DIR/SHA256SUMS"
 echo "BUILD_OK"
