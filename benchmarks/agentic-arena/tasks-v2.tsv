@@ -809,3 +809,13 @@
 808_bemit_ipc_eq_enum3_v2_combo	BIPEN3	7	7	20
 809_bemit_ipc_u64_step_v2_combo	BIPU64	18	5	29
 810_bemit_ipc_ident_char_v2_combo	BIPIDN	65	1	72
+811_hdr_bemit_http_ok_v2_combo	HBHOK	1	2048	2055
+812_hdr_bemit_http_err_codes_v2_combo	HBHER	32	64	102
+813_hdr_bemit_http_page_sizes_v2_combo	HBHPG	128	4096	4230
+814_hdr_bemit_ipc_u64_len_v2_combo	HBIUL	20	1	27
+815_hdr_bemit_ipc_semver_cmp_v2_combo	HBISM	2	1	9
+816_hdr_bemit_http_pack16_v2_combo	HBHPK	16	8	30
+817_hdr_bemit_ipc_semver_errs_v2_combo	HBISE	2	3	11
+818_hdr_validate_small_consts_v2_combo	HVLSM	4	12	22
+819_hdr_validate_dec_and_hex_v2_combo	HVLHX	57	70	133
+820_hdr_bemit_http_ipc_bridge_v2_combo	HBRDG	4096	128	4230
