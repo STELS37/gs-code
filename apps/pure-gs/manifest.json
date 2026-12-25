@@ -3,7 +3,7 @@
   "eventDriven": "systemd.path(inotify)+CAS+auto-ABI",
   "stack": "stack64",
   "s1_s5_bytes": 309675,
-  "launcher_bytes": 4824,
+  "launcher_bytes": 13360,
   "apps": [
     {
       "name": "greenchat",

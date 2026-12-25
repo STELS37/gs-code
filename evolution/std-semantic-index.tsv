@@ -268,7 +268,6 @@ dea127559c0e638e	std/ed25519_sig_layout	ed25519_err_zero	int	amqp_frame_hdr.gs:a
 244cb2e69ec3c50e	std/ed25519_sig_layout	ed25519_validate_layout	int	-	ed25519_sig_layout.gs
 42d19300eadb0508	std/elf-http	std_elf_http_default_port	int	-	elf-http.gs
 efa5778c4f351c30	std/elf-http	std_elf_http_max_header_bytes	int	-	elf-http.gs
-dd2f185dd09241b0	std/elf-http	std_elf_http_frame_bytes	int	-	elf-http.gs
 16c2d36bbd1b5097	std/elf-stream	std_elf_stream_chunk_bytes	int	bgp_msg_hdr.gs:bgp_max_len	elf-stream.gs
 e90daca77d9dde84	std/elf-stream	std_elf_stream_max_conn	int	bindgen_wasm.gs:bwasm_hdr_offset	elf-stream.gs
 b96ca520bf0b85ee	std/elf-stream	std_elf_stream_buffer_bytes	int	-	elf-stream.gs
@@ -470,7 +469,6 @@ a397936acd9697db	std/hex	std_hex_encode_nibble_lo	int	-	hex.gs
 77acca9b9a3a499f	std/hex	std_hex_encode_nibble_up	int	-	hex.gs
 f8195f090b459a65	std/hkdf	std_hkdf_sha256_hash_len	int	bencode_scan.gs:bcs_max_depth	hkdf.gs
 963dbfda3a94ed9d	std/hkdf	std_hkdf_sha256_max_okm_len	int	-	hkdf.gs
-7fad1d3f228488a4	std/hkdf	std_hkdf_blocks_needed	int	-	hkdf.gs
 4ca037279062630e	std/hkdf	std_hkdf_okm_len_ok	int	-	hkdf.gs
 d42d57cef92200fe	std/hkdf_sha512	std_hkdf_sha512_hash_len	int	chacha20.gs:std_chacha20_block_len	hkdf_sha512.gs
 32748efced06e0d9	std/hkdf_sha512	std_hkdf_sha512_max_okm_len	int	-	hkdf_sha512.gs
@@ -480,6 +478,7 @@ d42d57cef92200fe	std/hmac	std_hmac_sha256_block_size	int	chacha20.gs:std_chacha2
 f8195f090b459a65	std/hmac	std_hmac_sha256_digest_size	int	bencode_scan.gs:bcs_max_depth	hmac.gs
 8d640f0d94813d50	std/hmac	std_hmac_ipad_byte	int	-	hmac.gs
 af494daf90e8b6b7	std/hmac	std_hmac_opad_byte	int	-	hmac.gs
+dd89b10ecd5a20c2	std/hmac	std_hmac_blocks_needed	int	-	hmac.gs
 c2564c2eb21a1116	std/hmac_sha512	std_hmac_sha512_block_len	int	cli.gs:std_cli_max_argc	hmac_sha512.gs
 d42d57cef92200fe	std/hmac_sha512	std_hmac_sha512_digest_len	int	chacha20.gs:std_chacha20_block_len	hmac_sha512.gs
 8d640f0d94813d50	std/hmac_sha512	std_hmac_sha512_ipad	int	hmac.gs:std_hmac_ipad_byte	hmac_sha512.gs
@@ -586,8 +585,6 @@ d11adbb8df05dcbb	std/imap_tag_parse	imap_err_lit	int	ah_hdr.gs:ah_err_len	imap_t
 75a09736dcdddc13	std/imap_tag_parse	imap_validate_tag	int	-	imap_tag_parse.gs
 8ed953a534aa7a71	std/imap_tag_parse	imap_validate_literal	int	-	imap_tag_parse.gs
 96f052e88beceb5e	std/ini	std_ini_is_comment	int	-	ini.gs
-21151eb729e7d083	std/ini	std_ini_is_ctrl	int	char-class.gs:std_cc_is_ctrl	ini.gs
-9360e9351b460d85	std/ini	std_ini_is_key_char	int	char-class.gs:std_cc_is_key_char	ini.gs
 205516158a1e9b24	std/ini	std_ini_err_ok	int	ah_hdr.gs:ah_ok	ini.gs
 835258416bfeeb49	std/ini	std_ini_err_format	int	adler32.gs:std_adler32_init	ini.gs
 9b6d4defad30c1a9	std/ini	std_ini_err_ctrl	int	base64-url.gs:std_b64_mode_std_dec	ini.gs
@@ -791,7 +788,6 @@ d3df86120e044b0c	std/keccak	std_keccak_rounds	int	-	keccak.gs
 234039d5f1ffeb5b	std/keccak	std_keccak_row_start	int	-	keccak.gs
 8d197730d0d38a97	std/kv	std_kv_is_key_head	int	-	kv.gs
 c1ff0638d6f25241	std/kv	std_kv_is_key_char	int	-	kv.gs
-21151eb729e7d083	std/kv	std_kv_is_ctrl	int	char-class.gs:std_cc_is_ctrl	kv.gs
 205516158a1e9b24	std/kv	std_kv_err_ok	int	ah_hdr.gs:ah_ok	kv.gs
 835258416bfeeb49	std/kv	std_kv_err_format	int	adler32.gs:std_adler32_init	kv.gs
 9b6d4defad30c1a9	std/kv	std_kv_err_ctrl	int	base64-url.gs:std_b64_mode_std_dec	kv.gs
@@ -930,7 +926,6 @@ ee649ea2ceb1883a	std/path	std_path_err_overflow	int	base64-url.gs:std_b64_mode_u
 d167b789c88da93a	std/pbkdf2	std_pbkdf2_words	int	-	pbkdf2.gs
 f8195f090b459a65	std/pbkdf2	std_pbkdf2_sha256_hash_len	int	bencode_scan.gs:bcs_max_depth	pbkdf2.gs
 7f93591d75b69e07	std/pbkdf2	std_pbkdf2_params_ok	int	-	pbkdf2.gs
-dd89b10ecd5a20c2	std/pbkdf2	std_pbkdf2_blocks_needed	int	-	pbkdf2.gs
 62138dbc10734c08	std/pcap_pkt_hdr	pcap_magic_usec	int	-	pcap_pkt_hdr.gs
 3679641d05cc2ff6	std/pcap_pkt_hdr	pcap_magic_nsec	int	-	pcap_pkt_hdr.gs
 e46fe15158e68eb9	std/pcap_pkt_hdr	pcap_max_snaplen	int	-	pcap_pkt_hdr.gs
@@ -1102,11 +1097,11 @@ adb832b75f7e0a6d	std/regex	std_regex_anchor_eol_ok	int	-	regex.gs
 42f01697111bb247	std/regex	std_regex_is_word_boundary	int	-	regex.gs
 235c8ef90ceea365	std/regex	std_regex_match_mode_valid	int	-	regex.gs
 2c8e6f0c427544b3	std/regex	std_regex_char_in_range	int	-	regex.gs
-b1d0fb5c31cdb63d	std/regex	std_regex_is_digit	int	-	regex.gs
+2cc14966742b7e7a	std/regex	std_regex_is_digit	int	-	regex.gs
 ad3f9f9ea0d4f5dd	std/regex	std_regex_is_alpha	int	-	regex.gs
 1af7180f7aa993b0	std/regex	std_regex_is_word	int	-	regex.gs
 2ebb1d50ee6f7033	std/regex	std_regex_is_space	int	-	regex.gs
-22761c887fe3519f	std/regex	std_regex_is_hex_lower	int	-	regex.gs
+f88887c4fbcb6ccd	std/regex	std_regex_is_hex_lower	int	-	regex.gs
 68ea69f8fda55504	std/regex	std_regex_is_hex	int	-	regex.gs
 0e5a79bc30b0f1dd	std/regex	std_regex_is_email_domain	int	-	regex.gs
 d90d051ad2f56812	std/regex	std_regex_is_email_local	int	-	regex.gs
@@ -1265,7 +1260,7 @@ e1d48926b2f1e97a	std/sqlite-ro	std_sqlite_btree_page_type_valid	int	-	sqlite-ro.
 311b34a64dd6e6f6	std/sqlite-ro	std_sqlite_btree_hdr_bytes	int	-	sqlite-ro.gs
 51c911f825852c67	std/sqlite-ro	std_sqlite_change_counter_match	int	-	sqlite-ro.gs
 b207a1ce196409c2	std/sqlite-ro	std_sqlite_queue_alert_code	int	-	sqlite-ro.gs
-5c0c9c18d225886e	std/sqlite-ro	std_sqlite_varint_is_cont	int	-	sqlite-ro.gs
+9c614a8cc6b25b99	std/sqlite-ro	std_sqlite_varint_is_cont	int	-	sqlite-ro.gs
 3b5c7ebbb24b7a09	std/sqlite-ro	std_sqlite_varint_step	int	-	sqlite-ro.gs
 bdd31ddab7768e05	std/sqlite-ro	std_sqlite_varint_step9	int	-	sqlite-ro.gs
 8fa990f0fc02b325	std/sqlite-ro	std_sqlite_serial_type_bytes	int	-	sqlite-ro.gs
@@ -1468,8 +1463,6 @@ fbfcf58497036027	std/toml_key_scan	tomlk_max_depth	int	aes-gcm.gs:std_gcm_tag_by
 d11adbb8df05dcbb	std/toml_key_scan	tomlk_err_depth	int	ah_hdr.gs:ah_err_len	toml_key_scan.gs
 7420e22b3f13953b	std/toml_key_scan	tomlk_is_bare_char	bool	-	toml_key_scan.gs
 068e2075cd1dfdf8	std/toml_key_scan	tomlk_validate_key	int	-	toml_key_scan.gs
-9360e9351b460d85	std/toml_lite	std_toml_is_bare_key_char	int	char-class.gs:std_cc_is_key_char	toml_lite.gs
-21151eb729e7d083	std/toml_lite	std_toml_is_ctrl	int	char-class.gs:std_cc_is_ctrl	toml_lite.gs
 205516158a1e9b24	std/toml_lite	std_toml_err_ok	int	ah_hdr.gs:ah_ok	toml_lite.gs
 835258416bfeeb49	std/toml_lite	std_toml_err_format	int	adler32.gs:std_adler32_init	toml_lite.gs
 9b6d4defad30c1a9	std/toml_lite	std_toml_err_ctrl	int	base64-url.gs:std_b64_mode_std_dec	toml_lite.gs
@@ -1500,10 +1493,9 @@ d14a261c5070a3a6	std/url	std_url_max_len	int	base64-url.gs:std_b64_region_words	
 2eba93986b93d891	std/url	std_url_max_port	int	lz4.gs:std_lz4_max_offset	url.gs
 a29deb5d2ca20be1	std/url	std_url_is_ctrl_or_crlf	int	-	url.gs
 4b673e5adde2c4ce	std/url	std_url_is_alpha	int	-	url.gs
-70ac404edabe520b	std/url	std_url_is_digit	int	json.gs:std_json_digit	url.gs
 4211640b4b85317a	std/url	std_url_is_scheme_head	int	-	url.gs
-a96417852e2bff3e	std/url	std_url_is_scheme_char	int	-	url.gs
-ca6a489f4b7cec94	std/url	std_url_is_unreserved	int	-	url.gs
+dc43067a45822010	std/url	std_url_is_scheme_char	int	-	url.gs
+393dd61d63e62481	std/url	std_url_is_unreserved	int	-	url.gs
 6d2c0fac8eb7c747	std/url	std_url_is_sub_delim	int	-	url.gs
 3dfe9f7f1a70528d	std/url	std_url_is_reg_name_char	int	-	url.gs
 66a905803a1ffc8f	std/url	std_url_is_port_valid	int	-	url.gs
@@ -1516,17 +1508,13 @@ ee649ea2ceb1883a	std/utf8	std_utf8_status_oom	int	base64-url.gs:std_b64_mode_url
 a9aa997afa4b8098	std/utf8	std_utf8_valid_scalar	int	-	utf8.gs
 765f99ca0558073b	std/utf8	std_utf8_workspace_words	int	-	utf8.gs
 12b8fe09bcd377e9	std/utf8	std_utf8_seq_len	int	-	utf8.gs
-741215d2e5a5d9b1	std/utf8	std_utf8_is_cont	int	char-class.gs:std_cc_is_cont_byte	utf8.gs
 839323aacfdfaf8c	std/utf8	std_utf8_not_overlong	int	-	utf8.gs
 249959b587ca35ef	std/uuid	std_uuid_str_len	int	elf-websocket.gs:std_elf_ws_magic_len	uuid.gs
 efced3ae0fbf99fc	std/uuid	std_uuid_is_dash_pos	int	-	uuid.gs
 c087fc51ad917905	std/uuid	std_uuid_version_valid	int	-	uuid.gs
-06b561118f157975	std/uuid	std_uuid_variant_rfc4122	int	-	uuid.gs
 205516158a1e9b24	std/uuid	std_uuid_err_ok	int	ah_hdr.gs:ah_ok	uuid.gs
 835258416bfeeb49	std/uuid	std_uuid_err_format	int	adler32.gs:std_adler32_init	uuid.gs
 9b6d4defad30c1a9	std/uuid	std_uuid_err_hex	int	base64-url.gs:std_b64_mode_std_dec	uuid.gs
-b1d0fb5c31cdb63d	std/validate	std_val_is_dec_digit	int	regex.gs:std_regex_is_digit	validate.gs
-22761c887fe3519f	std/validate	std_val_is_hex_lower	int	regex.gs:std_regex_is_hex_lower	validate.gs
 1621f084ac68923c	std/validate	std_val_is_hex_any	int	-	validate.gs
 826de52e1acd1eeb	std/validate	std_val_is_sha256_len	int	-	validate.gs
 2fc0ba4a1882e7ad	std/validate	std_val_is_hex32_prefix_len	int	-	validate.gs
