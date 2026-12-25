@@ -1,6 +1,6 @@
 # `src/*.mjs` Complete Zero-Libc Replacement & Atomic Retirement Plan
 
-- Scope: **50 remaining** `.mjs` files under `src/` (`36` root `src/*.mjs` + `0` `src/stdlib/*.mjs` + `14` `src/adapters/*.mjs`, down from `374` after retiring **all 5/5** `src/stdlib/*.mjs`, `src/documentation.mjs`, R2–R14, and R15 (48 files, 77,607 LOC merged into 3 hubs: `cli.mjs`, `mcp-stdio.mjs`, `evolution.mjs`; 235 callers updated)), excluding `src/selfhost/`.
+- Scope: **37 remaining** `.mjs` files under `src/` (`36` root `src/*.mjs` + `0` `src/stdlib/*.mjs` + `1` `src/adapters/*.mjs`, down from `374` after retiring **all 5/5** `src/stdlib/*.mjs`, `src/documentation.mjs`, R2–R15, and R16 (13/14 `src/adapters/*.mjs` collapsed into `src/adapters/typescript.mjs` (+8), `src/cli.mjs` (+4), and `src/graph.mjs` (+1); 11 broken legacy relative imports fixed; 0 broken imports across all 37 files)), excluding `src/selfhost/`.
 - Machine-verifiable map: `selfhost-pure-gs/src-clusters/cutover-verifier/src_mjs_cutover_map.tsv`
 - Standalone zero-libc verifier: `selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf` (`15,608 B`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, `O_NOFOLLOW=0400000`, `env -i PATH=""`, direct `getdents64` orphan check).
 
@@ -60,3 +60,19 @@ Deep whole-repo `git grep` verification (excluding `.md`, `.tsv`, `docs/`, `evol
 2. **Decouple selfhost build graph:** Execute the minimal decoupling plan for `src/selfhost/modules.mjs` and `src/selfhost/bootstrap-targets.mjs` above (with `src/selfhost/` sibling).
 3. **Retire legacy test & internal imports:** Migrate or archive `test/*.test.mjs` (`294` files) and internal `src/*.mjs` / `src/adapters/*.mjs` cross-imports onto their zero-libc suite gates.
 4. **Verify & delete:** Run `env -i PATH="" ./selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf --verify . selfhost-pure-gs/src-clusters/cutover-verifier/src_mjs_cutover_map.tsv`, confirm `blocked=0`, then delete all 374 `.mjs` files atomically in one commit (GitHub is the backup).
+
+## R16 Adapter Consolidation & Final 37-File Unblock Matrix (`50 -> 37`)
+- **Collapsed 13/14 `src/adapters/*.mjs` files** (zero `src/selfhost/` blockers; 0 broken imports across all 37 remaining files after fixing 11 legacy relative imports missed in earlier merges):
+  - `src/adapters/typescript.mjs` (+8: `typescript-fragments.mjs`, `typescript-diagnostics.mjs`, `typescript-types.mjs`, `typescript-http.mjs`, `typescript-lexical.mjs`, `typescript-cache.mjs`, `typescript-flow.mjs`, `typescript-zero-provider.mjs`; `persistentFiles` updated to `["typescript.mjs"]`).
+  - `src/cli.mjs` (+4: `python-migration.mjs`, `typescript-zero-frontend.mjs`, `typescript-migration.mjs`, `typescript-migration-proof.mjs`; duplicate re-export `inspectPythonMigration,previewPythonMigration` removed).
+  - `src/graph.mjs` (+1: `python.mjs`).
+  - Callers updated: `src/mcp-stdio.mjs`, `test/incremental.test.mjs`, `test/migration.test.mjs`, `test/zero-dep-ts-frontend.test.mjs`, `test/zero-dep-ts-migration-smoke.test.mjs`.
+  - Verified: `NODE_CHECK_ALL=37 FAILS=0`, `BROKEN_IMPORTS=0`, `GS_SRC_RETIRE_CHECK=PASS total=37 disk=37 root=36 stdlib=0 adapters=1`, `GS_SRC_CLUSTERS_GATE=PASS 9/9`, `GS_ZERO_LIBC_SEC_GATE=PASS`, `GS_RUNTIME_SELFTEST_GATE=PASS 17/17`, `GS_NATIVE_SELF_TEST=1270/1270_PASS`.
+- **Exact remaining 37 files & unblock owners:**
+  - **3 free Node-only hubs:** `src/cli.mjs`, `src/mcp-stdio.mjs`, `src/evolution.mjs`.
+  - **1 unified TypeScript adapter:** `src/adapters/typescript.mjs` (retire once TypeScript Compiler API capture is replaced or moved out of `src/`).
+  - **33 `src/selfhost/`-blocked root files** (all owned by sibling `c_6ff90519f70f2ff8` decoupling `src/selfhost/bootstrap-targets.mjs`, `src/selfhost/modules.mjs`, and `src/selfhost/describe.mjs`):
+    - 7 direct imports in `bootstrap-targets.mjs`: `native-codegen.mjs`, `native-language.mjs` (also `describe.mjs`), `native-machine-linux-frontend.mjs`, `native-machine-linux.mjs`, `native-physical-buffer.mjs`, `native-python-codegen.mjs`, `native-record-buffer.mjs`.
+    - 3 direct imports in `describe.mjs`: `native-proof.mjs`, `snapshot.mjs`, `zero-dep-schema.mjs`.
+    - 14 metadata refs in `bootstrap-targets.mjs`: `native-affine.mjs`, `native-curve.mjs`, `native-index-search.mjs`, `native-layout.mjs`, `native-material.mjs`, `native-motion.mjs`, `native-ordered-page.mjs`, `native-path.mjs`, `native-primary-directory.mjs`, `native-raster-geometry.mjs`, `native-raster-pixels.mjs`, `native-raster.mjs`, `native-source-dictionary.mjs`, `native-vector.mjs`.
+    - 9 metadata refs in `modules.mjs`: `graph.mjs`, `native-linear.mjs`, `native-module-index.mjs`, `native-parser-graph.mjs`, `native-parser.mjs`, `native-semantics.mjs`, `native-source-view.mjs`, `native-syntax.mjs`, `native-type-graph.mjs`.

@@ -13,7 +13,7 @@ import {engine} from "../src/graph.mjs";
 import {hashObject} from "../src/snapshot.mjs";
 import {compileNative,nativeProgramGraphStats} from "../src/native-language.mjs";
 import {nativeGraphSchema} from "../src/evolution.mjs";
-import {proveTypeScriptSourceReference} from "../src/adapters/typescript-migration-proof.mjs";
+import {proveTypeScriptSourceReference} from "../src/cli.mjs";
 import {inlineNativeTotalEntry} from "../src/native-codegen.mjs";
 
 const source=`export function remaining(cap:bigint, exposure:bigint):bigint {

@@ -5,11 +5,11 @@ import {
   lowerZeroTsFunction,
   transpileZeroTs,
   zeroTsFrontendVersion
-} from "../src/adapters/typescript-zero-frontend.mjs";
+} from "../src/cli.mjs";
 import {
   proveTypeScriptSourceReference,
   sourceReferenceVersion
-} from "../src/adapters/typescript-migration-proof.mjs";
+} from "../src/cli.mjs";
 import {compileNative} from "../src/native-language.mjs";
 import {nativeGraphSchema} from "../src/evolution.mjs";
 import {inlineNativeTotalEntry} from "../src/native-codegen.mjs";

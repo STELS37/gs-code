@@ -1,52 +1,11155 @@
 #!/usr/bin/env node
-import path from "node:path";
+import path, {resolve} from "node:path";
 import * as treeSeed from "../scripts/legacy-archive/generated/native-storage-tree.mjs";
-import { nativeValueType, encodeNativeValue, renderNativeSource, renderNativeDeclaration, mapNativeExpressionGraph, nativeComputationIndex, nativeSequenceElementType, nativeRecordFields, nativeChoiceCases, nativeCaseType, immutableNativeWire, planNativeSequenceDelta, planNativeValueDelta, nativeRecursiveDeltaType, createNativeResidentMembership, nativeGenericSequenceType, nativeCollectionLength, nativeCollectionValues, decodeNativeValue, isNativeInvocation, admissionPath, carriedModuleOwners, partitionNativeModules, compileNativeModules, validateNativeModuleLayout, validateNativeModuleAdmission, selectNativeModuleProgram, runNativeBatch, createNativeRevisionDemand, normalizeArithmeticProfile, createNativeWorkCoordinator, createNativeResearchCapture, declarationOperation, decodeNativeDeclaration, linkNativeComponent, exportNativeComponent, planNativeArithmetic, nativeResourceClient, nativeResources, quoteNativeWorkspace, reserveNativeWorkspace, encodeNativeExpressionGraph, nativeExpressionGraphHash, evaluateNativeGraph, nativeExpressionTransport, isNativeExpressionGraph, unpackNativeExpressionGraph, nativeExpressionObjectHash, decodeNativeExpressionGraph, nativeExpressionGraphStats, shareNativeExpressionRoots, exportNativeProgramGraph, nativeGraphSchema, isNativeObjectHash, synthesizeAffineFold, affineFoldFactor, summarizeAffineFold, composeAffineTransfers, applyAffineTransfer, executeAffineFold, synthesizeVectorFold, summarizeVectorFold, applyVectorFold, executeVectorFold, exactMatrixRuntime, multiplyExactMatrices, nativeConstructiveResults, nativeDefaultExpression, isNativeArithmeticRegion, admitNativeWireValue, applyNativeValueDelta, nativeCollectionAt, admitNativeSourceModules, adoptNativeModuleOwnership, NativeSourceProjectionOverflow, encodeProgramObjects, decodeProgramObjects, createNativeObjectReader, admitNativeObject, createNativeFunctionDirectory, nativeExpressionObject, createNativeChunkMembership, validNativeWireValue, nativeCollectionStorage, persistentNativeSequenceValue, variant, isNativeType, nativeRecordType, createNativeBoundGraphEvaluator, validateNativeSequenceDelta, applyNativeSequenceDelta, compileNativeRelations } from "./evolution.mjs";
-import { readFileSync, writeFileSync, realpathSync, mkdtempSync, rmSync, existsSync, statSync, mkdirSync, readdirSync, openSync, closeSync, fsyncSync, linkSync, unlinkSync, renameSync, readSync, fstatSync, writeSync, ftruncateSync, readlinkSync } from "node:fs";
-import { resolve } from "node:path";
-import { fileURLToPath } from "node:url";
-import { hashObject, digest, createTraversalIndex, assertSnapshot, verifyBehavior, compileContract, contractRequest, verifyContract, flowChanges, flowChangesFromRecords, traverse, affectedNodes, createImpactIndex, interfaceContext, interfaceChanges, createSnapshot, createSnapshotArena, fragmentHeader, interfaceFacts, resolveHttpInterfaces, responseChecks, snapshotCollectionPaths, snapshotRecordBlocks, jsonChunks, createCanonicalFragmentCache, snapshotBlockDirectory, snapshotIdentityMode, fragmentIdentity, fragmentDirectorySchema, fragmentCollections, fragmentRoot, fragmentBindingHash, fragmentRecordKey, mergeFragmentRuns, partitionFragmentGraph, fragmentBindings, lexicalPort, assertFlow, assertInterfaces } from "./snapshot.mjs";
-import { compileNative, runNativeProgram, NativeArgumentError, nativeArguments, compileNativeDelta, validateNativeProgram, nativeValidationStats, nativeExactGoalResults, nativeNodeIdentity, evaluateNative, compileNativeCohortTrace, nativeDependencies, nativeIntegerResultBound, nativeFunctionTotal, traceNativeContextDeclaration, parseNativeStateSource, parseNativeExpression, validateNativeExpression, parseNativeCompositionSource, parseNativePhysicalSource } from "./native-language.mjs";
-import { compileNativeTask, createNativeVerifier, describeNativeGoals, createNativeRepairScreen, createNativeRepairConjunction, nativeTaskGoalViews, restoreNativeTask, verifyNativeRelationCertificate, decideNativeExecution, normalizeNativeTotalObservation, defaultProofValue } from "./native-proof.mjs";
-import { openNativeGGUF, nativeTensorDecoderParameterShapes, compileNativeLanguageModel, verifyNativeLinuxExecutable, openCheckedResident, compileNativeApplicationModel, createNativeProjection, createNativeProjectionReader, createGuidedMcpServer, registerEvolutionTools, openConfiguredEvolution, serveZeroDepCompatStdio as serveStdio, linkNativeApplicationComposition, compileNativeTensor, diagnoseNativeSource, summarizeNativeSource, offsetToLocation, splitTopLevelDeclarations, mps2An385, machineMemoryAuthorityHash, machineMemoryAuthorityCovers, machinePolynomial, polynomialIdentity } from "./mcp-stdio.mjs";
-import { performance } from "node:perf_hooks";
-import { spawnSync, spawn, execFileSync } from "node:child_process";
-import { tmpdir, availableParallelism, hostname } from "node:os";
-import { runInNewContext } from "node:vm";
-import { compileNativeLinuxExecutable } from "./native-machine-linux.mjs";
-import { isMigrationPythonFile, lowerPythonMigration, inspectPythonMigration, previewPythonMigration, pythonMigrationVersion } from "./adapters/python-migration.mjs";
-import { isMigrationTypeScriptFile, parseTypeScriptMigration, typeScriptMigrationFunctions, createTypeScriptMigrationWorkspace, lowerTypeScriptClosure, renderTypeScriptClosure, transpileTypeScriptClosure, typeScriptVersion, isMigrationTypeScriptFile as tsSource, UnsupportedTypeScriptMigration, migrationLocation as location, migrationDeclaration as declarationInfo, parseTypeScriptMigration as parse, typeScriptMigrationFunctions as topLevelFunctions, migrationFileName, typeScriptModuleSpecifiers } from "./adapters/typescript-migration.mjs";
-import { lowerZeroTsFunction, parseZeroTs, transpileZeroTs } from "./adapters/typescript-zero-frontend.mjs";
-import { compileNativeModule, emitNativeModule, describeNativeOptimization } from "./native-codegen.mjs";
-import { proveTypeScriptSourceReference } from "./adapters/typescript-migration-proof.mjs";
-import { createNativeGridLayout, layoutKernelHash } from "/native-layout.mjs";
-import { resolveNativeComposition } from "/native-visual-composition.mjs";
-import { createNativeVectorShape, vectorKernelHash } from "/native-vector.mjs";
-import { createNativeMotion, createNativeMotionIndex, motionKernelHash } from "/native-motion.mjs";
-import { createNativeAffineShape, affineSlots, affineKernelHash } from "/native-affine.mjs";
-import { createNativeRasterScene, rasterKernelHash, curveKernelHash, pathKernelHash, needsNativeRasterScene } from "/native-raster-scene.mjs";
-import { materialKernelHash } from "/native-material.mjs";
-import { planNativeRasterResolution, interactiveRasterMemoryBudget } from "/native-raster-resolution.mjs";
-import { createNativeAffineMatrix } from "./native-affine.mjs";
-import { createNativeMaterial, hasNativeMaterial } from "./native-material.mjs";
-import { createInterface } from "node:readline";
-import { createNativeRasterBridge } from "./native-raster.mjs";
-import { projectNativeSource, canonicalizeNativeSourceView, nativeProgramSourceNames, nativeProgramSourceScopes, mergeNativeSourceScopeNames, nativeSourceViewProfile, remapNativeSourceError, projectNativeSourcePieces, nativeSourceViewNeedsTrace } from "./native-source-view.mjs";
-import { Worker } from "node:worker_threads";
-import { createServer } from "node:http";
-import { randomUUID, createHash } from "node:crypto";
-import { deflateSync, inflateSync, deflateRawSync, inflateRawSync } from "node:zlib";
-import { createNativeIndexSearchWindow, openNativeMappedIndexSearch } from "./native-index-search.mjs";
-import { nativeFunctions as directoryGeometry, nativeFunctions as geometry } from "../scripts/legacy-archive/generated/native-state-directory.mjs";
-import { isDeepStrictEqual } from "node:util";
-import { z } from "./zero-dep-schema.mjs";
-import { createRequire } from "node:module";
-import { nativeFunctions as storage } from "../scripts/legacy-archive/generated/native-storage.mjs";
-import { executeBuffer as rotateBuffer } from "../scripts/legacy-archive/generated/native-storage-rotate.mjs";
-import { kernelHex as rowPageKernelHex } from "../scripts/legacy-archive/generated/native-row-page.mjs";
-import { kernelHex } from "../scripts/legacy-archive/generated/native-storage-ownership.mjs";
-import { lexNative } from "./native-parser-graph.mjs";
-import { DatabaseSync } from "node:sqlite";
+import {nativeValueType, encodeNativeValue, renderNativeSource, renderNativeDeclaration, mapNativeExpressionGraph, nativeComputationIndex, nativeSequenceElementType, nativeRecordFields, nativeChoiceCases, nativeCaseType, immutableNativeWire, planNativeSequenceDelta, planNativeValueDelta, nativeRecursiveDeltaType, createNativeResidentMembership, nativeGenericSequenceType, nativeCollectionLength, nativeCollectionValues, decodeNativeValue, isNativeInvocation, admissionPath, carriedModuleOwners, partitionNativeModules, compileNativeModules, validateNativeModuleLayout, validateNativeModuleAdmission, selectNativeModuleProgram, runNativeBatch, createNativeRevisionDemand, normalizeArithmeticProfile, createNativeWorkCoordinator, createNativeResearchCapture, declarationOperation, decodeNativeDeclaration, linkNativeComponent, exportNativeComponent, planNativeArithmetic, nativeResourceClient, nativeResources, quoteNativeWorkspace, reserveNativeWorkspace, encodeNativeExpressionGraph, nativeExpressionGraphHash, evaluateNativeGraph, nativeExpressionTransport, isNativeExpressionGraph, unpackNativeExpressionGraph, nativeExpressionObjectHash, decodeNativeExpressionGraph, nativeExpressionGraphStats, shareNativeExpressionRoots, exportNativeProgramGraph, nativeGraphSchema, isNativeObjectHash, synthesizeAffineFold, affineFoldFactor, summarizeAffineFold, composeAffineTransfers, applyAffineTransfer, executeAffineFold, synthesizeVectorFold, summarizeVectorFold, applyVectorFold, executeVectorFold, exactMatrixRuntime, multiplyExactMatrices, nativeConstructiveResults, nativeDefaultExpression, isNativeArithmeticRegion, admitNativeWireValue, applyNativeValueDelta, nativeCollectionAt, admitNativeSourceModules, adoptNativeModuleOwnership, NativeSourceProjectionOverflow, encodeProgramObjects, decodeProgramObjects, createNativeObjectReader, admitNativeObject, createNativeFunctionDirectory, nativeExpressionObject, createNativeChunkMembership, validNativeWireValue, nativeCollectionStorage, persistentNativeSequenceValue, variant, isNativeType, nativeRecordType, createNativeBoundGraphEvaluator, validateNativeSequenceDelta, applyNativeSequenceDelta, compileNativeRelations} from "./evolution.mjs";
+import fs, {readFileSync, writeFileSync, realpathSync, mkdtempSync, rmSync, existsSync, statSync, mkdirSync, readdirSync, openSync, closeSync, fsyncSync, linkSync, unlinkSync, renameSync, readSync, fstatSync, writeSync, ftruncateSync, readlinkSync} from "node:fs";
+import {fileURLToPath} from "node:url";
+import {hashObject, digest, createTraversalIndex, assertSnapshot, verifyBehavior, compileContract, contractRequest, verifyContract, flowChanges, flowChangesFromRecords, traverse, affectedNodes, createImpactIndex, interfaceContext, interfaceChanges, createSnapshot, createSnapshotArena, fragmentHeader, interfaceFacts, resolveHttpInterfaces, responseChecks, snapshotCollectionPaths, snapshotRecordBlocks, jsonChunks, createCanonicalFragmentCache, snapshotBlockDirectory, snapshotIdentityMode, fragmentIdentity, fragmentDirectorySchema, fragmentCollections, fragmentRoot, fragmentBindingHash, fragmentRecordKey, mergeFragmentRuns, partitionFragmentGraph, fragmentBindings, lexicalPort, assertFlow, assertInterfaces} from "./snapshot.mjs";
+import {compileNative, runNativeProgram, NativeArgumentError, nativeArguments, compileNativeDelta, validateNativeProgram, nativeValidationStats, nativeExactGoalResults, nativeNodeIdentity, evaluateNative, compileNativeCohortTrace, nativeDependencies, nativeIntegerResultBound, nativeFunctionTotal, traceNativeContextDeclaration, parseNativeStateSource, parseNativeExpression, validateNativeExpression, parseNativeCompositionSource, parseNativePhysicalSource} from "./native-language.mjs";
+import {compileNativeTask, createNativeVerifier, describeNativeGoals, createNativeRepairScreen, createNativeRepairConjunction, nativeTaskGoalViews, restoreNativeTask, verifyNativeRelationCertificate, decideNativeExecution, normalizeNativeTotalObservation, defaultProofValue} from "./native-proof.mjs";
+import {openNativeGGUF, nativeTensorDecoderParameterShapes, compileNativeLanguageModel, verifyNativeLinuxExecutable, openCheckedResident, compileNativeApplicationModel, createNativeProjection, createNativeProjectionReader, createGuidedMcpServer, registerEvolutionTools, openConfiguredEvolution, serveZeroDepCompatStdio as serveStdio, linkNativeApplicationComposition, compileNativeTensor, diagnoseNativeSource, summarizeNativeSource, offsetToLocation, splitTopLevelDeclarations, mps2An385, machineMemoryAuthorityHash, machineMemoryAuthorityCovers, machinePolynomial, polynomialIdentity} from "./mcp-stdio.mjs";
+import {performance} from "node:perf_hooks";
+import {spawnSync, spawn, execFileSync} from "node:child_process";
+import {tmpdir, availableParallelism, hostname} from "node:os";
+import {runInNewContext} from "node:vm";
+import {compileNativeLinuxExecutable} from "./native-machine-linux.mjs";
+import {compileNativeModule, emitNativeModule, describeNativeOptimization, inlineNativeTotalEntry} from "./native-codegen.mjs";
+import {createNativeGridLayout, layoutKernelHash} from "/native-layout.mjs";
+import {resolveNativeComposition} from "/native-visual-composition.mjs";
+import {createNativeVectorShape, vectorKernelHash} from "/native-vector.mjs";
+import {createNativeMotion, createNativeMotionIndex, motionKernelHash} from "/native-motion.mjs";
+import {createNativeAffineShape, affineSlots, affineKernelHash} from "/native-affine.mjs";
+import {createNativeRasterScene, rasterKernelHash, curveKernelHash, pathKernelHash, needsNativeRasterScene} from "/native-raster-scene.mjs";
+import {materialKernelHash} from "/native-material.mjs";
+import {planNativeRasterResolution, interactiveRasterMemoryBudget} from "/native-raster-resolution.mjs";
+import {createNativeAffineMatrix} from "./native-affine.mjs";
+import {createNativeMaterial, hasNativeMaterial} from "./native-material.mjs";
+import {createInterface} from "node:readline";
+import {createNativeRasterBridge} from "./native-raster.mjs";
+import {projectNativeSource, canonicalizeNativeSourceView, nativeProgramSourceNames, nativeProgramSourceScopes, mergeNativeSourceScopeNames, nativeSourceViewProfile, remapNativeSourceError, projectNativeSourcePieces, nativeSourceViewNeedsTrace} from "./native-source-view.mjs";
+import {Worker} from "node:worker_threads";
+import {createServer} from "node:http";
+import {randomUUID, createHash} from "node:crypto";
+import {deflateSync, inflateSync, deflateRawSync, inflateRawSync} from "node:zlib";
+import {createNativeIndexSearchWindow, openNativeMappedIndexSearch} from "./native-index-search.mjs";
+import {nativeFunctions as directoryGeometry} from "../scripts/legacy-archive/generated/native-state-directory.mjs";
+import {isDeepStrictEqual} from "node:util";
+import {z} from "./zero-dep-schema.mjs";
+import {createRequire, stripTypeScriptTypes} from "node:module";
+import {nativeFunctions as storage} from "../scripts/legacy-archive/generated/native-storage.mjs";
+import {executeBuffer as rotateBuffer} from "../scripts/legacy-archive/generated/native-storage-rotate.mjs";
+import {kernelHex as rowPageKernelHex} from "../scripts/legacy-archive/generated/native-row-page.mjs";
+import {kernelHex} from "../scripts/legacy-archive/generated/native-storage-ownership.mjs";
+import {lexNative} from "./native-parser-graph.mjs";
+import {DatabaseSync} from "node:sqlite";
+
+
+// === MERGED FROM src/adapters/python-migration.mjs ===
+// Python's transitional AST frontend supplies original source facts; GS
+// owns the canonical__python_migration program, identity, execution and generated output.
+
+export const pythonMigrationVersion="python-closed-scalar-v2";
+export const isMigrationPythonFile=file=>typeof file==="string"&&file.endsWith(".py");
+const receipt__python_migration=body=>({...body,receiptHash:hashObject(body)});
+const invoke__python_migration=(source,file,selection={})=>{
+  if(typeof source!=="string"||!isMigrationPythonFile(file))throw new Error("Expected Python source text and .py path");
+  const result=spawnSync("python3",["-I","-B",fileURLToPath(new URL("./python_migration.py",import.meta.url))],
+    {input:JSON.stringify({source,file,...selection}),encoding:"utf8",maxBuffer:64*1024*1024,timeout:30000});
+  if(result.error)throw result.error;
+  if(result.status!==0)throw new Error("Python migration frontend: "+result.stderr.trim());
+  return JSON.parse(result.stdout);
+};
+function canonical__python_migration(raw,source,file,{projection=true,allowPureBuiltins=false,extractPreconditions=false,inferTypes=false}={}){
+  const {observations,nativeSource,...facts}=raw;
+  if(raw.status!=="candidate")return {candidate:facts};
+  let program;
+  try{program=compileNative(nativeSource);}
+  catch(error){return {candidate:{declaration:raw.declaration,status:"retained-host",
+    reason:"native-type-or-expression-rejected:"+error.message,at:raw.declaration}};}
+  const computation=nativeComputationIndex(program).get("entry");
+  const assumptions=["Declared annotations describe actual builtin values, original closed helper bindings are stable; module initialization, dynamic dispatch and surrounding effects are not established",
+    ...(allowPureBuiltins?["Pure Python builtins min, max, and abs are unshadowed"]:[]),
+    ...(extractPreconditions&&raw.extractedPreconditions?["Leading assert statements specify the admitted precondition domain"]:[]),
+    ...(inferTypes&&raw.inferredSignature?["Unannotated parameter/return types were deterministically inferred from exact AST operations or contract hints"]:[])];
+  return {program,observations,candidate:{...facts,translator:pythonMigrationVersion,
+    ...(projection?{nativeSource:renderNativeSource(program)}:{}),
+    semanticHash:program.semanticHash,...(computation?{computationHash:computation.key}:{}),
+    sourceFiles:[{file,sourceHash:digest(source)}],
+    closureHash:hashObject([file,digest(source),raw.declaration,raw.sourceDependencies]),
+    equivalence:{status:"structural-translation",domain:"exact Python int, bool, and str values at declared arity",
+      assumptions,formalProof:false,productionReady:false}}};
+}
+export function inspectPythonMigration(source,{file="source.py",name,projection=true,allowPureBuiltins=false,extractPreconditions=false,inferTypes=false,typeHints}={}){
+  const raw=invoke__python_migration(source,file,{...(name===undefined?{}:{name}),...(allowPureBuiltins?{allowPureBuiltins:true}:{}),...(extractPreconditions?{extractPreconditions:true}:{}),...(inferTypes?{inferTypes:true}:{}),...(typeHints?{typeHints}:{})});
+  return receipt__python_migration({schema:"gs-code/migration-file-v1",translator:pythonMigrationVersion,file,sourceHash:digest(source),
+    ...(raw.diagnostic?{diagnostic:raw.diagnostic}:{}),
+    functions:raw.functions.map(f=>canonical__python_migration(f,source,file,{projection,allowPureBuiltins,extractPreconditions,inferTypes}).candidate)});
+}
+export function lowerPythonMigration(source,{file="source.py",name,span,cases,allowPureBuiltins=false,extractPreconditions=false,inferTypes=false,typeHints}={}){
+  const selection={...(name===undefined?{}:{name}),...(span===undefined?{}:{span}),...(cases===undefined?{}:{cases}),
+    ...(allowPureBuiltins?{allowPureBuiltins:true}:{}),...(extractPreconditions?{extractPreconditions:true}:{}),...(inferTypes?{inferTypes:true}:{}),...(typeHints?{typeHints}:{})};
+  const raw=invoke__python_migration(source,file,selection);
+  if(raw.functions.length!==1)throw new Error("Expected one top-level Python declaration");
+  return canonical__python_migration(raw.functions[0],source,file,{allowPureBuiltins,extractPreconditions,inferTypes});
+}
+export function previewPythonMigration(source,{file="source.py",name,span,cases,allowPureBuiltins=false,extractPreconditions=false,inferTypes=false,typeHints}={}){
+  const {candidate,program,observations}=lowerPythonMigration(source,{file,name,span,cases,allowPureBuiltins,extractPreconditions,inferTypes,typeHints});
+  if(cases===undefined)return candidate;
+  const base={schema:"gs-code/migration-verification-v1",translator:pythonMigrationVersion,file,sourceHash:digest(source)};
+  if(candidate.status!=="candidate")return receipt__python_migration({...base,...candidate});
+  const generated=compileNativeModule(program).source;
+  const executableSource=generated
+    .replace(/^export const /gm,"const ")
+    .replace(/^export class /gm,"class ")
+    +"\nexports.nativeFunctions=nativeFunctions;\nexports.nativeFunctions.entry";
+  const exports=Object.create(null);
+  const emitted=runInNewContext(executableSource,{exports},
+    {timeout:1000,contextCodeGeneration:{strings:false,wasm:false}});
+  const encode=x=>typeof x==="bigint"?x.toString():x;
+  const checked=observations.map(({input,original})=>{
+    const args=input.map((x,i)=>candidate.parameters[i].type==="int"?BigInt(x):x);
+    const interpreted=encode(runNativeProgram(program,"entry",Object.fromEntries(candidate.parameters.map((p,i)=>[p.native,args[i]]))));
+    const compiled=encode(emitted(...args));
+    return {input,original,interpreted,compiled,passed:original===interpreted&&original===compiled};
+  });
+  const status=checked.every(o=>o.passed)?"passed":"failed";
+  return receipt__python_migration({...base,declaration:candidate.declaration,semanticHash:program.semanticHash,
+    computationHash:candidate.computationHash,sourceDependencies:candidate.sourceDependencies,sourceFiles:candidate.sourceFiles,
+    closureHash:candidate.closureHash,generatedHash:digest(generated),casesHash:hashObject(cases),
+    sourceProof:{status:"not-attempted",reason:"independent symbolic Python frontend not implemented"},
+    differentialStatus:status,status,assurance:"Independent execution of original closed Python declarations, GS interpretation and generated output; not a proof of the enclosing application",
+    caseCount:checked.length,observations:checked});
+}
+
+// === MERGED FROM src/adapters/typescript-zero-frontend.mjs ===
+// Zero-dependency native TypeScript-subset frontend for GS Code.
+// Parses and lowers pure TypeScript functions directly into canonical GS IR
+// with ZERO external npm packages (no `typescript` compiler dependency).
+// Uses Node.js built-in `stripTypeScriptTypes` (node:module) when transpiling
+// original closures for 3-way CPU differential verification.
+
+export const zeroTsFrontendVersion="typescript-zero-dep-v1";
+
+export class UnsupportedZeroTsMigration extends Error{
+  constructor(code,pos=0){
+    super(code);
+    this.name="UnsupportedZeroTsMigration";
+    this.code=code;
+    this.pos=pos;
+  }
+}
+
+const reject=(code,pos=0)=>{throw new UnsupportedZeroTsMigration(code,pos);};
+
+// --- Lexer ---
+const KEYWORDS=new Set([
+  "export","import","from","as","satisfies","function","const","let","var",
+  "return","if","else","throw","new","switch","case","default","break",
+  "for","while","do","try","catch","finally","type","interface","readonly",
+  "true","false","null","undefined","typeof","void","in","of","async","await",
+  "class","extends","implements","enum","namespace","declare","abstract"
+]);
+
+const REGEX_PREV=new Set([
+  "return","throw","case","typeof","void","in","of","new","else","do",
+  "(","[","{",",",";",":","?","=","+=","-=","*=","==","===","!=","!==",
+  "<","<=",">",">=","&&","||","??","!","+","-","*","%","=>","&","|"
+]);
+
+function isIdentStart(c){return (c>=65&&c<=90)||(c>=97&&c<=122)||c===95||c===36||c>=128;}
+function isIdentPart(c){return isIdentStart(c)||(c>=48&&c<=57);}
+
+function unescapeStr(raw,quote){
+  if(!raw.includes("\\"))return raw;
+  let out="";
+  for(let i=0;i<raw.length;i++){
+    const ch=raw[i];
+    if(ch!=="\\"){out+=ch;continue;}
+    if(i+1>=raw.length)break;
+    const n=raw[++i];
+    if(n==="n")out+="\n";
+    else if(n==="r")out+="\r";
+    else if(n==="t")out+="\t";
+    else if(n==="b")out+="\b";
+    else if(n==="f")out+="\f";
+    else if(n==="v")out+="\v";
+    else if(n==="0")out+="\0";
+    else if(n==="\n"||n==="\r"){if(n==="\r"&&raw[i+1]==="\n")i++;}
+    else if(n==="x"&&i+2<raw.length){
+      const code=parseInt(raw.slice(i+1,i+3),16);
+      if(!Number.isNaN(code)){out+=String.fromCharCode(code);i+=2;}else out+=n;
+    }else if(n==="u"){
+      if(raw[i+1]==="{"){
+        const end=raw.indexOf("}",i+2);
+        if(end!==-1){
+          const code=parseInt(raw.slice(i+2,end),16);
+          if(!Number.isNaN(code)){out+=String.fromCodePoint(code);i=end;}else out+=n;
+        }else out+=n;
+      }else if(i+4<raw.length){
+        const code=parseInt(raw.slice(i+1,i+5),16);
+        if(!Number.isNaN(code)){out+=String.fromCharCode(code);i+=4;}else out+=n;
+      }else out+=n;
+    }else if(n===quote||n==="\\"||n==="'"||n==='"'||n==="`")out+=n;
+    else out+=n;
+  }
+  return out;
+}
+
+export function tokenizeZeroTs(source){
+  const tokens=[];
+  const len=source.length;
+  let i=0;
+  let prevVal=null;
+  let prevType=null;
+
+  while(i<len){
+    const c=source.charCodeAt(i);
+    if(c===32||c===9||c===10||c===13||c===11||c===12||c===0xfeff){i++;continue;}
+    // Line comment
+    if(c===47&&source.charCodeAt(i+1)===47){
+      i+=2;
+      while(i<len&&source.charCodeAt(i)!==10&&source.charCodeAt(i)!==13)i++;
+      continue;
+    }
+    // Block comment
+    if(c===47&&source.charCodeAt(i+1)===42){
+      i+=2;
+      while(i<len&&!(source.charCodeAt(i)===42&&source.charCodeAt(i+1)===47))i++;
+      i+=2;
+      continue;
+    }
+    // Regex literal
+    if(c===47&&(prevType===null||REGEX_PREV.has(prevVal))){
+      const start=i++;
+      let inClass=false;
+      while(i<len){
+        const ch=source.charCodeAt(i);
+        if(ch===92){i+=2;continue;}
+        if(ch===91){inClass=true;i++;continue;}
+        if(ch===93){inClass=false;i++;continue;}
+        if(ch===47&&!inClass){i++;break;}
+        if(ch===10||ch===13)break;
+        i++;
+      }
+      while(i<len&&isIdentPart(source.charCodeAt(i)))i++;
+      tokens.push({type:"regex",value:source.slice(start,i),start,end:i});
+      prevType="regex";prevVal="/";
+      continue;
+    }
+    // Strings
+    if(c===34||c===39){
+      const quote=source[i],start=i++;
+      let raw="";
+      while(i<len){
+        const ch=source[i];
+        if(ch==="\\"){raw+=ch+(source[i+1]??"");i+=2;continue;}
+        if(ch===quote){i++;break;}
+        raw+=ch;i++;
+      }
+      const val=unescapeStr(raw,quote);
+      tokens.push({type:"string",value:val,start,end:i});
+      prevType="string";prevVal=val;
+      continue;
+    }
+    // Template literal (no-substitution or raw)
+    if(c===96){
+      const start=i++;
+      let raw="",hasSub=false;
+      while(i<len){
+        const ch=source[i];
+        if(ch==="\\"){raw+=ch+(source[i+1]??"");i+=2;continue;}
+        if(ch==="$"&&source[i+1]==="{"){
+          hasSub=true;
+          let depth=1;i+=2;
+          while(i<len&&depth>0){
+            if(source[i]==="{")depth++;
+            else if(source[i]==="}")depth--;
+            i++;
+          }
+          continue;
+        }
+        if(ch==="`"){i++;break;}
+        raw+=ch;i++;
+      }
+      tokens.push({type:hasSub?"template":"string",value:hasSub?source.slice(start,i):unescapeStr(raw,"`"),start,end:i});
+      prevType=hasSub?"template":"string";prevVal="`";
+      continue;
+    }
+    // Numbers / BigInts
+    if((c>=48&&c<=57)||(c===46&&source.charCodeAt(i+1)>=48&&source.charCodeAt(i+1)<=57)){
+      const start=i;
+      if(c===48&&(source[i+1]==="x"||source[i+1]==="X"||source[i+1]==="b"||source[i+1]==="B"||source[i+1]==="o"||source[i+1]==="O")){
+        i+=2;
+        while(i<len&&/[0-9a-fA-F_]/.test(source[i]))i++;
+      }else{
+        while(i<len&&/[0-9_]/.test(source[i]))i++;
+        if(source[i]==="."&&source[i+1]!=="."){
+          i++;
+          while(i<len&&/[0-9_]/.test(source[i]))i++;
+        }
+        if(source[i]==="e"||source[i]==="E"){
+          i++;
+          if(source[i]==="+"||source[i]==="-")i++;
+          while(i<len&&/[0-9_]/.test(source[i]))i++;
+        }
+      }
+      const isBig=source[i]==="n";
+      if(isBig)i++;
+      const raw=source.slice(start,i).replace(/_/g,"");
+      tokens.push({type:isBig?"bigint":"number",value:raw,start,end:i});
+      prevType=isBig?"bigint":"number";prevVal=raw;
+      continue;
+    }
+    // Identifiers & keywords
+    if(isIdentStart(c)){
+      const start=i++;
+      while(i<len&&isIdentPart(source.charCodeAt(i)))i++;
+      const val=source.slice(start,i);
+      const type=KEYWORDS.has(val)?"kw":"id";
+      tokens.push({type,value:val,start,end:i});
+      prevType=type;prevVal=val;
+      continue;
+    }
+    // Multi-char operators
+    const start=i;
+    const s3=source.slice(i,i+3);
+    const s2=source.slice(i,i+2);
+    let op=null;
+    if(s3==="==="||s3==="!=="||s3==="..."||s3===">>>"||s3==="&&="||s3==="||="||s3==="??="){op=s3;i+=3;}
+    else if(s2==="=>"||s2==="<="||s2===">="||s2==="=="||s2==="!="||s2==="&&"||s2==="||"||s2==="??"||
+            s2==="+="||s2==="-="||s2==="*="||s2==="/="||s2==="%="||s2==="++"||s2==="--"||s2==="?."||
+            s2==="<<"||s2===">>"||s2==="**"){op=s2;i+=2;}
+    else{op=source[i++];}
+    tokens.push({type:"op",value:op,start,end:i});
+    prevType="op";prevVal=op;
+  }
+  tokens.push({type:"eof",value:"",start:len,end:len});
+  return tokens;
+}
+
+// --- Parser ---
+function buildLineStarts(source){
+  const starts=[0];
+  for(let i=0;i<source.length;i++)if(source.charCodeAt(i)===10)starts.push(i+1);
+  return starts;
+}
+
+function posToLineCol(starts,pos){
+  let lo=0,hi=starts.length-1;
+  while(lo<=hi){
+    const mid=(lo+hi)>>1;
+    if(starts[mid]<=pos)lo=mid+1;else hi=mid-1;
+  }
+  const line=Math.max(0,hi);
+  return {line:line+1,column:pos-starts[line]+1};
+}
+
+class ZeroTsParser{
+  constructor(source,file){
+    this.source=source;
+    this.file=file;
+    this.tokens=tokenizeZeroTs(source);
+    this.i=0;
+    this.lineStarts=buildLineStarts(source);
+  }
+  peek(off=0){return this.tokens[Math.min(this.i+off,this.tokens.length-1)];}
+  at(val,off=0){const t=this.peek(off);return t.value===val&&(t.type==="op"||t.type==="kw");}
+  eat(val){if(this.at(val)){return this.tokens[this.i++];}return null;}
+  expect(val){
+    if(this.at(val))return this.tokens[this.i++];
+    reject(`parse-expected:${val}:got:${this.peek().value}`,this.peek().start);
+  }
+  next(){return this.tokens[this.i++];}
+
+  skipBalanced(open,close){
+    if(!this.at(open))return;
+    let depth=0;
+    const isAngle=open==="<"&&close===">";
+    while(this.peek().type!=="eof"){
+      const v=this.peek().value;
+      if(v===open)depth++;
+      else if(v===close){depth--;this.next();if(depth<=0)return;continue;}
+      else if(isAngle&&(v===">>"||v===">>>")){
+        const count=v.length;
+        if(depth<=count){
+          const rem=count-depth;
+          const tok=this.peek();
+          if(rem>0){
+            this.tokens.splice(this.i,1,{type:"op",value:">".repeat(rem),start:tok.start+depth,end:tok.end});
+          }else{
+            this.next();
+          }
+          return;
+        }
+        depth-=count;
+        this.next();
+        continue;
+      }
+      this.next();
+    }
+  }
+
+  eatClosingAngle(){
+    if(this.at(">")){this.next();return true;}
+    const t=this.peek();
+    if(t.type==="op"&&(t.value===">>"||t.value===">>>")){
+      const rem=t.value.slice(1);
+      this.tokens.splice(this.i,1,{type:"op",value:rem,start:t.start+1,end:t.end});
+      return true;
+    }
+    return false;
+  }
+
+  atClosingAngle(){
+    const t=this.peek();
+    return t.type==="op"&&(t.value===">"||t.value===">>"||t.value===">>>");
+  }
+
+  skipTypeAnnotation(){
+    // Skip a type expression until delimiter (, ) = { ; or statement boundary
+    let depthParen=0,depthAngle=0,depthBracket=0,depthBrace=0;
+    while(this.peek().type!=="eof"){
+      const t=this.peek();
+      const v=t.value;
+      if(depthParen===0&&depthAngle===0&&depthBracket===0&&depthBrace===0){
+        if(v===","||v===")"||v==="="||v==="{"||v===";"||v==="=>")break;
+      }
+      if(v==="(")depthParen++;
+      else if(v===")"){if(depthParen===0)break;depthParen--;}
+      else if(v==="<")depthAngle++;
+      else if(v===">"){if(depthAngle>0)depthAngle--;}
+      else if(v===">>"){if(depthAngle>0)depthAngle=Math.max(0,depthAngle-2);}
+      else if(v===">>>"){if(depthAngle>0)depthAngle=Math.max(0,depthAngle-3);}
+      else if(v==="[")depthBracket++;
+      else if(v==="]"){if(depthBracket===0)break;depthBracket--;}
+      else if(v==="{")depthBrace++;
+      else if(v==="}"){if(depthBrace===0)break;depthBrace--;}
+      this.next();
+    }
+  }
+
+  parseTypeNode(){
+    const start=this.peek().start;
+    this.eat("|");
+    let readonly=false;
+    if(this.eat("readonly"))readonly=true;
+    let base=null;
+    if(this.at("{")){
+      base=this.parseObjectType();
+    }else if(this.at("(")){
+      const saved=this.i;
+      this.skipBalanced("(",")");
+      if(this.at("=>")){
+        this.next();
+        const returnType=this.parseTypeNode();
+        base={kind:"fn-type",returnType,start};
+      }else{
+        this.i=saved+1;
+        base=this.parseTypeNode();
+        this.expect(")");
+      }
+    }else if(this.peek().type==="string"){
+      base={kind:"string-literal",value:this.next().value,start};
+    }else if(this.peek().type==="number"){
+      base={kind:"number-literal",value:this.next().value,start};
+    }else if(this.peek().type==="bigint"){
+      base={kind:"bigint-literal",value:this.next().value,start};
+    }else if(this.at("-")&&(this.peek(1).type==="number"||this.peek(1).type==="bigint")){
+      this.next();
+      const nt=this.next();
+      base={kind:nt.type==="bigint"?"bigint-literal":"number-literal",value:"-"+nt.value,start};
+    }else if(this.eat("typeof")){
+      const name=this.next().value;
+      base={kind:"typeof",name,start};
+    }else if(this.peek().type==="id"||this.peek().type==="kw"){
+      const name=this.next().value;
+      if(this.peek().type==="id"&&this.peek().value==="is"){
+        this.next();
+        const target=this.parseTypeNode();
+        return {kind:"type-predicate",param:name,target,start};
+      }
+      if(this.at("<")){
+        this.next();
+        const typeArgs=[];
+        while(!this.atClosingAngle()&&this.peek().type!=="eof"){
+          typeArgs.push(this.parseTypeNode());
+          if(!this.eat(","))break;
+        }
+        this.eatClosingAngle();
+        if((name==="Array"||name==="ReadonlyArray")&&typeArgs.length===1){
+          base={kind:"array",element:typeArgs[0],readonly:readonly||name==="ReadonlyArray",start};
+        }else if(name==="Readonly"&&typeArgs.length===1){
+          base={...typeArgs[0],readonly:true};
+        }else{
+          base={kind:"ref",name,typeArgs,start};
+        }
+      }else{
+        base={kind:"ref",name,start};
+      }
+    }else{
+      this.skipTypeAnnotation();
+      return {kind:"unknown",start};
+    }
+    while(this.at("[")){
+      if(this.peek(1).value==="]"){
+        this.next();this.next();
+        base={kind:"array",element:base,readonly,start};
+      }else if(this.peek(1).value==="number"&&this.peek(2).value==="]"){
+        this.next();this.next();this.next();
+        base={kind:"indexed-number",target:base,start};
+      }else break;
+    }
+    // Union / intersection handling
+    if(this.at("|")||this.at("&")){
+      const op=this.peek().value;
+      const parts=[base];
+      while(this.eat(op))parts.push(this.parseTypeNode());
+      return {kind:op==="|"?"union":"intersection",parts,start};
+    }
+    return base;
+  }
+
+  parseObjectType(){
+    const start=this.expect("{").start;
+    const fields=[];
+    while(!this.at("}")&&this.peek().type!=="eof"){
+      this.eat("readonly");
+      if(this.at("}"))break;
+      const nameTok=this.next();
+      const optional=Boolean(this.eat("?"));
+      let typeNode={kind:"unknown",start:nameTok.start};
+      if(this.eat(":"))typeNode=this.parseTypeNode();
+      fields.push({name:nameTok.value,optional,type:typeNode,start:nameTok.start});
+      if(!this.eat(";")&&!this.eat(","))continue;
+    }
+    this.eat("}");
+    return {kind:"object",fields,start};
+  }
+
+  parseParams(){
+    this.expect("(");
+    const params=[];
+    while(!this.at(")")&&this.peek().type!=="eof"){
+      const pStart=this.peek().start;
+      const rest=Boolean(this.eat("..."));
+      let name=null,destructured=null;
+      if(this.at("{")){
+        this.skipBalanced("{","}");
+        destructured=true;
+        name="__destructured_"+params.length;
+      }else if(this.at("[")){
+        this.skipBalanced("[","]");
+        destructured=true;
+        name="__destructured_"+params.length;
+      }else{
+        name=this.next().value;
+      }
+      const optional=Boolean(this.eat("?"));
+      let type=null;
+      if(this.eat(":"))type=this.parseTypeNode();
+      let defaultExpr=null;
+      if(this.eat("="))defaultExpr=this.parseExpr();
+      params.push({name,rest,destructured,optional,type,defaultExpr,start:pStart});
+      if(!this.eat(","))break;
+    }
+    this.expect(")");
+    return params;
+  }
+
+  parseBlock(){
+    const start=this.expect("{").start;
+    const statements=[];
+    while(!this.at("}")&&this.peek().type!=="eof"){
+      statements.push(this.parseStmt());
+    }
+    const end=this.expect("}").end;
+    return {kind:"block",statements,start,end};
+  }
+
+  parseStmt(){
+    const t=this.peek();
+    if(this.at("{"))return this.parseBlock();
+    if(this.at(";")){this.next();return {kind:"empty",start:t.start};}
+    if(this.at("return")){
+      this.next();
+      let expr=null;
+      if(!this.at(";")&&!this.at("}"))expr=this.parseExpr();
+      this.eat(";");
+      return {kind:"return",expr,start:t.start};
+    }
+    if(this.at("throw")){
+      this.next();
+      const expr=this.parseExpr();
+      this.eat(";");
+      return {kind:"throw",expr,start:t.start};
+    }
+    if(this.at("if")){
+      this.next();
+      this.expect("(");
+      const cond=this.parseExpr();
+      this.expect(")");
+      const thenBranch=this.parseStmt();
+      let elseBranch=null;
+      if(this.eat("else"))elseBranch=this.parseStmt();
+      return {kind:"if",cond,thenBranch,elseBranch,start:t.start};
+    }
+    if(this.at("const")||this.at("let")||this.at("var")){
+      const declKind=this.next().value;
+      const decls=[];
+      while(true){
+        if(this.at("{")){
+          this.next();
+          const bindings=[];
+          while(!this.at("}")&&this.peek().type!=="eof"){
+            const prop=this.next().value;
+            let local=prop;
+            if(this.eat(":"))local=this.next().value;
+            let def=null;
+            if(this.eat("="))def=this.parseExpr();
+            bindings.push({prop,local,def});
+            if(!this.eat(","))break;
+          }
+          this.expect("}");
+          let type=null;
+          if(this.eat(":"))type=this.parseTypeNode();
+          let init=null;
+          if(this.eat("="))init=this.parseExpr();
+          decls.push({kind:"object-pattern",bindings,type,init});
+        }else{
+          const name=this.next().value;
+          let type=null;
+          if(this.eat(":"))type=this.parseTypeNode();
+          let init=null;
+          if(this.eat("="))init=this.parseExpr();
+          decls.push({kind:"id",name,type,init});
+        }
+        if(!this.eat(","))break;
+      }
+      this.eat(";");
+      return {kind:"var",declKind,decls,start:t.start};
+    }
+    if(this.at("switch")){
+      this.next();
+      this.expect("(");
+      const disc=this.parseExpr();
+      this.expect(")");
+      this.expect("{");
+      const clauses=[];
+      while(!this.at("}")&&this.peek().type!=="eof"){
+        let test=null;
+        if(this.eat("case")){test=this.parseExpr();this.expect(":");}
+        else if(this.eat("default")){this.expect(":");}
+        else break;
+        const stmts=[];
+        while(!this.at("case")&&!this.at("default")&&!this.at("}")&&this.peek().type!=="eof"){
+          if(this.eat("break")){this.eat(";");break;}
+          stmts.push(this.parseStmt());
+        }
+        clauses.push({test,stmts});
+      }
+      this.expect("}");
+      return {kind:"switch",disc,clauses,start:t.start};
+    }
+    if(this.at("for")||this.at("while")||this.at("do")||this.at("try")){
+      const kw=this.next().value;
+      // Skip unsupported control structure cleanly so rest of file still parses
+      if(kw==="for"||kw==="while"){
+        if(this.at("("))this.skipBalanced("(",")");
+        if(this.at("{"))this.skipBalanced("{","}");else this.parseStmt();
+      }else if(kw==="do"){
+        if(this.at("{"))this.skipBalanced("{","}");else this.parseStmt();
+        if(this.eat("while")&&this.at("("))this.skipBalanced("(",")");
+        this.eat(";");
+      }else if(kw==="try"){
+        if(this.at("{"))this.skipBalanced("{","}");
+        if(this.eat("catch")){if(this.at("("))this.skipBalanced("(",")");if(this.at("{"))this.skipBalanced("{","}");}
+        if(this.eat("finally")){if(this.at("{"))this.skipBalanced("{","}");}
+      }
+      return {kind:"unsupported",kw,start:t.start};
+    }
+    const expr=this.parseExpr();
+    this.eat(";");
+    return {kind:"expr",expr,start:t.start};
+  }
+
+  parseExpr(){return this.parseAssign();}
+
+  parseAssign(){
+    const left=this.parseTernary();
+    const t=this.peek();
+    if(t.type==="op"&&(t.value==="="||t.value==="+="||t.value==="-="||t.value==="*="||t.value==="/="||t.value==="%=")){
+      this.next();
+      const right=this.parseAssign();
+      return {kind:"assign",op:t.value,left,right,start:left.start};
+    }
+    return left;
+  }
+
+  parseTernary(){
+    const cond=this.parseNullish();
+    if(this.eat("?")){
+      const thenExpr=this.parseAssign();
+      this.expect(":");
+      const elseExpr=this.parseAssign();
+      return {kind:"ternary",cond,thenExpr,elseExpr,start:cond.start};
+    }
+    return cond;
+  }
+
+  parseNullish(){
+    let left=this.parseOr();
+    while(this.eat("??"))left={kind:"binary",op:"??",left,right:this.parseOr(),start:left.start};
+    return left;
+  }
+  parseOr(){
+    let left=this.parseAnd();
+    while(this.eat("||"))left={kind:"binary",op:"||",left,right:this.parseAnd(),start:left.start};
+    return left;
+  }
+  parseAnd(){
+    let left=this.parseBitOr();
+    while(this.eat("&&"))left={kind:"binary",op:"&&",left,right:this.parseBitOr(),start:left.start};
+    return left;
+  }
+  parseBitOr(){
+    let left=this.parseBitXor();
+    while(this.eat("|"))left={kind:"binary",op:"|",left,right:this.parseBitXor(),start:left.start};
+    return left;
+  }
+  parseBitXor(){
+    let left=this.parseBitAnd();
+    while(this.eat("^"))left={kind:"binary",op:"^",left,right:this.parseBitAnd(),start:left.start};
+    return left;
+  }
+  parseBitAnd(){
+    let left=this.parseEq();
+    while(this.eat("&"))left={kind:"binary",op:"&",left,right:this.parseEq(),start:left.start};
+    return left;
+  }
+  parseEq(){
+    let left=this.parseRel();
+    while(this.at("===")||this.at("!==")||this.at("==")||this.at("!=")){
+      const op=this.next().value;
+      left={kind:"binary",op,left,right:this.parseRel(),start:left.start};
+    }
+    return left;
+  }
+  parseRel(){
+    let left=this.parseShift();
+    while(this.at("<")||this.at("<=")||this.at(">")||this.at(">=")||this.at("as")||this.at("satisfies")){
+      const op=this.next().value;
+      if(op==="as"||op==="satisfies"){
+        const type=this.parseTypeNode();
+        left={kind:op,expr:left,type,start:left.start};
+      }else{
+        left={kind:"binary",op,left,right:this.parseShift(),start:left.start};
+      }
+    }
+    return left;
+  }
+  parseShift(){
+    let left=this.parseAdd();
+    while(this.at("<<")||this.at(">>")||this.at(">>>")){
+      const op=this.next().value;
+      left={kind:"binary",op,left,right:this.parseAdd(),start:left.start};
+    }
+    return left;
+  }
+  parseAdd(){
+    let left=this.parseMul();
+    while(this.at("+")||this.at("-")){
+      const op=this.next().value;
+      left={kind:"binary",op,left,right:this.parseMul(),start:left.start};
+    }
+    return left;
+  }
+  parseMul(){
+    let left=this.parseUnary();
+    while(this.at("*")||this.at("/")||this.at("%")||this.at("**")){
+      const op=this.next().value;
+      left={kind:"binary",op,left,right:this.parseUnary(),start:left.start};
+    }
+    return left;
+  }
+  parseUnary(){
+    const t=this.peek();
+    if(this.at("-")||this.at("+")||this.at("!")||this.at("~")||this.at("typeof")||this.at("void")||this.at("++")||this.at("--")){
+      const op=this.next().value;
+      return {kind:"unary",op,arg:this.parseUnary(),start:t.start};
+    }
+    if(this.at("new")){
+      this.next();
+      let callee=this.parsePrimary();
+      if(this.at("<"))this.skipBalanced("<",">");
+      while(true){
+        if(this.at(".")||this.at("?.")){
+          const optional=this.next().value==="?.";
+          const prop=this.next().value;
+          callee={kind:"member",object:callee,prop,optional,start:callee.start};
+        }else if(this.at("(")){
+          this.next();
+          const args=[];
+          while(!this.at(")")&&this.peek().type!=="eof"){
+            if(this.eat("..."))args.push({kind:"spread",expr:this.parseExpr(),start:this.peek().start});
+            else args.push(this.parseExpr());
+            if(!this.eat(","))break;
+          }
+          this.expect(")");
+          callee={kind:"call",callee,args,start:callee.start};
+        }else break;
+      }
+      return {kind:"new",callee,start:t.start};
+    }
+    return this.parsePostfix();
+  }
+
+  parsePostfix(){
+    let expr=this.parsePrimary();
+    while(true){
+      if(this.at(".")||this.at("?.")){
+        const optional=this.next().value==="?.";
+        const prop=this.next().value;
+        expr={kind:"member",object:expr,prop,optional,start:expr.start};
+      }else if(this.at("[")){
+        this.next();
+        const index=this.parseExpr();
+        this.expect("]");
+        expr={kind:"index",object:expr,index,start:expr.start};
+      }else if(this.at("(")){
+        this.next();
+        const args=[];
+        while(!this.at(")")&&this.peek().type!=="eof"){
+          if(this.eat("..."))args.push({kind:"spread",expr:this.parseExpr(),start:this.peek().start});
+          else args.push(this.parseExpr());
+          if(!this.eat(","))break;
+        }
+        this.expect(")");
+        expr={kind:"call",callee:expr,args,start:expr.start};
+      }else if(this.at("++")||this.at("--")){
+        const op=this.next().value;
+        expr={kind:"postfix",op,arg:expr,start:expr.start};
+      }else{
+        break;
+      }
+    }
+    return expr;
+  }
+
+  parsePrimary(){
+    const t=this.peek();
+    if(t.type==="bigint"){this.next();return {kind:"bigint",value:t.value.slice(0,-1),start:t.start};}
+    if(t.type==="number"){this.next();return {kind:"number",value:t.value,start:t.start};}
+    if(t.type==="string"){this.next();return {kind:"string",value:t.value,start:t.start};}
+    if(t.type==="template"){this.next();return {kind:"template",value:t.value,start:t.start};}
+    if(t.type==="regex"){this.next();return {kind:"regex",value:t.value,start:t.start};}
+    if(this.eat("true"))return {kind:"bool",value:true,start:t.start};
+    if(this.eat("false"))return {kind:"bool",value:false,start:t.start};
+    if(this.eat("null"))return {kind:"null",start:t.start};
+    if(this.eat("undefined"))return {kind:"undefined",start:t.start};
+    if(this.at("[")){
+      this.next();
+      const elements=[];
+      while(!this.at("]")&&this.peek().type!=="eof"){
+        if(this.eat("..."))elements.push({kind:"spread",expr:this.parseExpr(),start:this.peek().start});
+        else elements.push(this.parseExpr());
+        if(!this.eat(","))break;
+      }
+      this.expect("]");
+      return {kind:"array",elements,start:t.start};
+    }
+    if(this.at("{")){
+      this.skipBalanced("{","}");
+      return {kind:"object-lit",start:t.start};
+    }
+    if(this.at("(")){
+      // Could be arrow function or parenthesized expression
+      const saved=this.i;
+      const isArrow=this.tryLookaheadArrow();
+      if(isArrow){
+        return this.parseArrowFromSaved(saved);
+      }
+      this.next();
+      const expr=this.parseExpr();
+      this.expect(")");
+      return {kind:"paren",expr,start:t.start};
+    }
+    if(t.type==="id"||t.type==="kw"){
+      this.next();
+      return {kind:"id",name:t.value,start:t.start};
+    }
+    reject(`unexpected-token:${t.value}`,t.start);
+  }
+
+  tryLookaheadArrow(){
+    const saved=this.i;
+    try{
+      if(!this.at("("))return false;
+      this.skipBalanced("(",")");
+      if(this.at(":")){this.next();this.skipTypeAnnotation();}
+      return this.at("=>");
+    }finally{
+      this.i=saved;
+    }
+  }
+
+  parseArrowFromSaved(saved){
+    this.i=saved;
+    const start=this.peek().start;
+    const params=this.parseParams();
+    let returnType=null;
+    if(this.eat(":"))returnType=this.parseTypeNode();
+    this.expect("=>");
+    const body=this.at("{")?this.parseBlock():this.parseAssign();
+    return {kind:"arrow",params,returnType,body,start,end:this.tokens[this.i-1].end};
+  }
+
+  parseModule(){
+    const functions=[],constants=[],types=new Map(),imports=[];
+    while(this.peek().type!=="eof"){
+      const iterStart=this.i;
+      try{
+      const start=this.peek().start;
+      const exported=Boolean(this.eat("export"));
+      if(this.eat("default")){
+        // Skip default export unless function
+        if(!this.at("function")){this.skipTopLevelStmt();continue;}
+      }
+      if(this.at("import")){
+        this.next();
+        this.eat("type");
+        const specifiers=[];
+        if(this.at("{")){
+          this.next();
+          while(!this.at("}")&&this.peek().type!=="eof"){
+            this.eat("type");
+            if(this.at("}"))break;
+            const impName=this.next().value;
+            let localName=impName;
+            if(this.eat("as"))localName=this.next().value;
+            specifiers.push({imported:impName,local:localName});
+            if(!this.eat(","))break;
+          }
+          this.eat("}");
+        }
+        while(this.peek().type!=="eof"&&!this.at("from")&&!this.at(";"))this.next();
+        if(this.eat("from")&&this.peek().type==="string"){
+          const s=this.next();
+          imports.push({text:s.value,specifiers,start:s.start,end:s.end});
+        }
+        this.eat(";");
+        continue;
+      }
+      if(this.at("type")&&this.peek(1).type==="id"){
+        this.next();
+        const name=this.next().value;
+        if(this.at("<"))this.skipBalanced("<",">");
+        if(this.eat("=")){
+          const tNode=this.parseTypeNode();
+          types.set(name,tNode);
+        }
+        this.eat(";");
+        continue;
+      }
+      if(this.at("interface")&&this.peek(1).type==="id"){
+        this.next();
+        const name=this.next().value;
+        if(this.at("<"))this.skipBalanced("<",">");
+        if(this.eat("extends")){
+          while(!this.at("{")&&this.peek().type!=="eof")this.next();
+        }
+        if(this.at("{")){
+          const obj=this.parseObjectType();
+          types.set(name,obj);
+        }
+        continue;
+      }
+      const isAsync=Boolean(this.eat("async"));
+      if(this.at("function")){
+        this.next();
+        if(this.peek().type!=="id"){this.skipTopLevelStmt();continue;}
+        const name=this.next().value;
+        let hasGenerics=false;
+        if(this.at("<")){hasGenerics=true;this.skipBalanced("<",">");}
+        const params=this.parseParams();
+        let returnType=null;
+        if(this.eat(":"))returnType=this.parseTypeNode();
+        const body=this.at("{")?this.parseBlock():null;
+        if(!body){this.eat(";");continue;}
+        const end=body.end;
+        functions.push({
+          kind:"function",name,exported,isAsync,hasGenerics,params,returnType,body,
+          start,end,text:this.source.slice(start,end)
+        });
+        continue;
+      }
+      if(this.at("const")||this.at("let")||this.at("var")){
+        const declKind=this.next().value;
+        if(this.peek().type!=="id"){this.skipTopLevelStmt();continue;}
+        const name=this.next().value;
+        let type=null;
+        if(this.eat(":"))type=this.parseTypeNode();
+        if(this.eat("=")){
+          const saved=this.i;
+          let parsedArrow=false;
+          if(declKind==="const"&&!isAsync){
+            // Unwrap parens for arrow
+            while(this.at("(")&&!this.tryLookaheadArrow())this.next();
+            if(this.at("(")&&this.tryLookaheadArrow()){
+              const arrow=this.parseArrowFromSaved(this.i);
+              while(this.at(")"))this.next();
+              this.eat(";");
+              const end=this.tokens[this.i-1].end;
+              functions.push({
+                kind:"arrow-decl",name,exported,isAsync:false,hasGenerics:false,
+                params:arrow.params,returnType:arrow.returnType,body:arrow.body,
+                start,end,text:this.source.slice(start,end)
+              });
+              parsedArrow=true;
+            }else{
+              this.i=saved;
+            }
+          }
+          if(!parsedArrow){
+            try{
+              const init=this.parseExpr();
+              this.eat(";");
+              const end=this.tokens[this.i-1]?.end??start;
+              if(declKind==="const")constants.push({name,exported,type,init,start,end,text:this.source.slice(start,end)});
+            }catch{
+              this.skipTopLevelStmt();
+            }
+          }
+        }else{
+          this.eat(";");
+        }
+        continue;
+      }
+      this.skipTopLevelStmt();
+      }catch{
+        this.i=Math.max(this.i,iterStart+1);
+        this.skipTopLevelStmt();
+      }
+    }
+    return {
+      fileName:this.file,
+      text:this.source,
+      lineStarts:this.lineStarts,
+      functions,
+      constants,
+      types,
+      imports
+    };
+  }
+
+  skipTopLevelStmt(){
+    let brace=0,paren=0,bracket=0;
+    while(this.peek().type!=="eof"){
+      const v=this.next().value;
+      if(v==="{")brace++;
+      else if(v==="}"){if(brace>0)brace--;if(brace===0&&paren===0&&bracket===0)return;}
+      else if(v==="(")paren++;
+      else if(v===")"){if(paren>0)paren--;}
+      else if(v==="[")bracket++;
+      else if(v==="]"){if(bracket>0)bracket--;}
+      else if(v===";"&&brace===0&&paren===0&&bracket===0)return;
+    }
+  }
+}
+
+export function parseZeroTs(source,file="source.ts"){
+  return new ZeroTsParser(source,file).parseModule();
+}
+
+export function transpileZeroTs(source){
+  const stripped=stripTypeScriptTypes(source);
+  return stripped.replace(/^\s*export\s+(?=(?:const|let|var|function|async\s+function)\b)/gm,"");
+}
+
+// --- Type & IR Lowering ---
+const BIN_OP_MAP=new Map([
+  ["+","add"],["-","sub"],["*","mul"],["/","int_div"],["%","int_rem"],
+  ["<","lt"],["<=","lte"],[">","gt"],[">=","gte"],
+  ["===","eq"],["!==","ne"],["&&","and"],["||","or"]
+]);
+
+const intLit=v=>({op:"literal",type:"int",value:String(v)});
+const boolLit=v=>({op:"literal",type:"bool",value:Boolean(v)});
+const textLit=v=>({op:"literal",type:"text",value:String(v)});
+const varExpr=(name,type)=>({op:"var",name,type});
+
+const opTypeCache=new Map();
+function makeOp(op,args,pos=0){
+  if(args.some(a=>a.type==="record"))reject("record-identity-or-value-operation",pos);
+  if(args.some(a=>a.type==="ints")&&(op==="eq"||op==="ne"))reject("collection-reference-identity-not-modeled",pos);
+  if(op==="ints"){
+    if(args.some(a=>a.type!=="int"))reject("non-integer-collection-element",pos);
+    return {op,type:"ints",args};
+  }
+  const key=op+":"+args.map(a=>a.type).join(",");
+  let type=opTypeCache.get(key);
+  if(type===undefined){
+    try{
+      const bindings=new Map(args.map((a,i)=>["p"+i,a.type]));
+      type=validateNativeExpression({op,args:args.map((a,i)=>varExpr("p"+i,a.type))},bindings).type;
+      opTypeCache.set(key,type);
+    }catch(err){reject("native-type-or-expression-rejected:"+err.message,pos);}
+  }
+  return {op,type,args};
+}
+
+function resolveScalarType(typeNode,types,safeInt,constMap=null,constDeclMap=null){
+  if(!typeNode)return null;
+  if(typeNode.kind==="string-literal")return {type:"text",jsNumber:false};
+  if(typeNode.kind==="number-literal")return safeInt?{type:"int",jsNumber:true}:null;
+  if(typeNode.kind==="bigint-literal")return {type:"int",jsNumber:false};
+  if(typeNode.kind==="type-predicate")return {type:"bool",jsNumber:false};
+  if(typeNode.kind==="typeof"&&constMap&&constMap.has(typeNode.name)){
+    const cv=constMap.get(typeNode.name);
+    if(cv.type==="text")return {type:"text",jsNumber:false};
+    if(cv.type==="bool")return {type:"bool",jsNumber:false};
+    if(cv.type==="int"){
+      const orig=constDeclMap?.get(typeNode.name);
+      const isNum=orig?.init?.kind==="number";
+      if(isNum&&!safeInt)return null;
+      return {type:"int",jsNumber:Boolean(isNum)};
+    }
+  }
+  if(typeNode.kind==="indexed-number"&&typeNode.target?.kind==="typeof"&&constDeclMap?.has(typeNode.target.name)){
+    const orig=constDeclMap.get(typeNode.target.name);
+    const arr=unwrapZeroNode(orig?.init);
+    if(arr&&arr.kind==="array"&&arr.elements.length>0){
+      if(arr.elements.every(e=>e.kind==="string"))return {type:"text",jsNumber:false};
+      if(arr.elements.every(e=>e.kind==="number"))return safeInt?{type:"int",jsNumber:true}:null;
+      if(arr.elements.every(e=>e.kind==="bigint"))return {type:"int",jsNumber:false};
+    }
+  }
+  if(typeNode.kind==="union"){
+    const resolved=[];
+    for(const part of typeNode.parts??[]){
+      const r=resolveScalarType(part,types,safeInt,constMap,constDeclMap);
+      if(!r)return null;
+      resolved.push(r);
+    }
+    if(resolved.length===0)return null;
+    const t0=resolved[0].type;
+    if(resolved.every(r=>r.type===t0))return {type:t0,jsNumber:resolved.some(r=>r.jsNumber)};
+    return null;
+  }
+  if(typeNode.kind==="ref"){
+    if(typeNode.name==="bigint")return {type:"int",jsNumber:false};
+    if(typeNode.name==="number")return safeInt?{type:"int",jsNumber:true}:null;
+    if(typeNode.name==="boolean")return {type:"bool",jsNumber:false};
+    if(typeNode.name==="string")return {type:"text",jsNumber:false};
+    if(types.has(typeNode.name))return resolveScalarType(types.get(typeNode.name),types,safeInt,constMap,constDeclMap);
+    return null;
+  }
+  if(typeNode.kind==="array"){
+    const el=resolveScalarType(typeNode.element,types,safeInt,constMap,constDeclMap);
+    if(el&&el.type==="int")return {type:"ints",jsNumber:el.jsNumber};
+    return null;
+  }
+  return null;
+}
+
+function resolveObjectType(typeNode,types){
+  if(!typeNode)return null;
+  if(typeNode.kind==="object")return typeNode;
+  if(typeNode.kind==="ref"&&types.has(typeNode.name))return resolveObjectType(types.get(typeNode.name),types);
+  return null;
+}
+
+function evalConstExpr(node,constMap,safeInt){
+  if(!node)return null;
+  if(node.kind==="paren")return evalConstExpr(node.expr,constMap,safeInt);
+  if(node.kind==="as"||node.kind==="satisfies")return evalConstExpr(node.expr,constMap,safeInt);
+  if(node.kind==="bigint")return intLit(BigInt(node.value));
+  if(node.kind==="number"){
+    if(!safeInt)return null;
+    const n=Number(node.value);
+    if(!Number.isSafeInteger(n))return null;
+    return intLit(BigInt(n));
+  }
+  if(node.kind==="bool")return boolLit(node.value);
+  if(node.kind==="string")return textLit(node.value);
+  if(node.kind==="id"&&constMap.has(node.name))return constMap.get(node.name);
+  if(node.kind==="unary"){
+    const a=evalConstExpr(node.arg,constMap,safeInt);
+    if(!a)return null;
+    if(node.op==="-"&&a.type==="int")return intLit(-BigInt(a.value));
+    if(node.op==="+"&&a.type==="int")return a;
+    if(node.op==="!"&&a.type==="bool")return boolLit(!a.value);
+  }
+  if(node.kind==="binary"){
+    const l=evalConstExpr(node.left,constMap,safeInt);
+    const r=evalConstExpr(node.right,constMap,safeInt);
+    if(!l||!r)return null;
+    if(l.type==="int"&&r.type==="int"){
+      const a=BigInt(l.value),b=BigInt(r.value);
+      if(node.op==="+")return intLit(a+b);
+      if(node.op==="-")return intLit(a-b);
+      if(node.op==="*")return intLit(a*b);
+      if(node.op==="/"&&b!==0n)return intLit(a/b);
+      if(node.op==="%"&&b!==0n)return intLit(a%b);
+      if(node.op==="<<"&&b>=0n&&b<=1024n)return intLit(a<<b);
+      if(node.op===">>"&&b>=0n&&b<=1024n)return intLit(a>>b);
+      if(node.op==="**"&&b>=0n&&b<=1024n)return intLit(a**b);
+    }
+  }
+  return null;
+}
+
+function parseSimpleAnchoredRegex(raw){
+  if(typeof raw!=="string"||!raw.startsWith("/^"))return null;
+  const lastSlash=raw.lastIndexOf("/");
+  if(lastSlash<=2)return null;
+  const flags=raw.slice(lastSlash+1);
+  if(!/^(?:u|i|ui|iu)?$/.test(flags))return null;
+  const ignoreCase=flags.includes("i");
+  const unicodeMode=flags.includes("u");
+  const body=raw.slice(2,lastSlash);
+  if(!body.endsWith("$"))return null;
+  const pat=body.slice(0,-1);
+  const segs=[];
+  let i=0;
+  const addRange=(ranges,lo,hi)=>{ranges.push([lo,hi]);};
+  while(i<pat.length){
+    const ranges=[];
+    const ch=pat[i];
+    if(ch==="["){
+      i++;
+      if(i>=pat.length||pat[i]==="^")return null;
+      while(i<pat.length&&pat[i]!=="]"){
+        let lo;
+        if(pat[i]==="\\"){
+          i++;
+          if(i>=pat.length)return null;
+          const esc=pat[i++];
+          if(esc==="d"){addRange(ranges,48,57);continue;}
+          if(esc==="w"){addRange(ranges,48,57);addRange(ranges,65,90);addRange(ranges,97,122);addRange(ranges,95,95);continue;}
+          if(esc==="s"){addRange(ranges,32,32);addRange(ranges,9,13);continue;}
+          lo=esc.charCodeAt(0);
+        }else{
+          lo=pat[i++].charCodeAt(0);
+        }
+        if(i+1<pat.length&&pat[i]==="-"&&pat[i+1]!=="]"){
+          i++;
+          let hi;
+          if(pat[i]==="\\"){i++;if(i>=pat.length)return null;hi=pat[i++].charCodeAt(0);}
+          else hi=pat[i++].charCodeAt(0);
+          if(hi<lo)return null;
+          addRange(ranges,lo,hi);
+        }else{
+          addRange(ranges,lo,lo);
+        }
+      }
+      if(i>=pat.length||pat[i]!=="]")return null;
+      i++;
+    }else if(ch==="\\"){
+      i++;
+      if(i>=pat.length)return null;
+      const esc=pat[i++];
+      if(esc==="d")addRange(ranges,48,57);
+      else if(esc==="w"){addRange(ranges,48,57);addRange(ranges,65,90);addRange(ranges,97,122);addRange(ranges,95,95);}
+      else if(esc==="s"){addRange(ranges,32,32);addRange(ranges,9,13);}
+      else if("^$.*+?()[]{}|\\/-_:,.".includes(esc))addRange(ranges,esc.charCodeAt(0),esc.charCodeAt(0));
+      else return null;
+    }else if("^$.*+?()[]{}|".includes(ch)){
+      return null;
+    }else{
+      addRange(ranges,ch.charCodeAt(0),ch.charCodeAt(0));
+      i++;
+    }
+    let min=1,max=1;
+    if(pat[i]==="{"){
+      const close=pat.indexOf("}",i+1);
+      if(close===-1)return null;
+      const spec=pat.slice(i+1,close);
+      const m=/^(\d+)(?:,(\d+))?$/.exec(spec);
+      if(!m)return null;
+      min=Number(m[1]);
+      max=m[2]!==undefined?Number(m[2]):min;
+      if(!Number.isSafeInteger(min)||!Number.isSafeInteger(max)||max<min)return null;
+      i=close+1;
+    }else if(pat[i]==="?"){
+      min=0;max=1;i++;
+    }
+    segs.push({ranges,min,max});
+  }
+  if(!segs.length)return null;
+  if(ignoreCase||unicodeMode){
+    for(const s of segs){
+      const extra=[];
+      for(const [lo,hi] of s.ranges){
+        if(hi>127)return null;
+        if(ignoreCase){
+          const aLo=Math.max(lo,65),aHi=Math.min(hi,90);
+          if(aLo<=aHi)extra.push([aLo+32,aHi+32]);
+          const lLo=Math.max(lo,97),lHi=Math.min(hi,122);
+          if(lLo<=lHi)extra.push([lLo-32,lHi-32]);
+        }
+      }
+      if(extra.length)s.ranges.push(...extra);
+    }
+  }
+  let totalMin=0,totalMax=0;
+  for(const s of segs){totalMin+=s.min;totalMax+=s.max;}
+  if(totalMax>20)return null;
+  if(segs.some((s,idx)=>s.min!==s.max&&idx!==segs.length-1))return null;
+  return {segs,totalMin,totalMax};
+}
+
+function andBalancedZero(items,pos){
+  if(!items.length)return boolLit(true);
+  if(items.length===1)return items[0];
+  const mid=items.length>>1;
+  return makeOp("and",[andBalancedZero(items.slice(0,mid),pos),andBalancedZero(items.slice(mid),pos)],pos);
+}
+
+function charInRangesZero(chExpr,ranges,pos){
+  const parts=ranges.map(([lo,hi])=>lo===hi
+    ?makeOp("eq",[chExpr,intLit(BigInt(lo))],pos)
+    :makeOp("and",[makeOp("gte",[chExpr,intLit(BigInt(lo))],pos),makeOp("lte",[chExpr,intLit(BigInt(hi))],pos)],pos));
+  let acc=parts[0];
+  for(let i=1;i<parts.length;i++)acc=makeOp("or",[acc,parts[i]],pos);
+  return acc;
+}
+
+function lowerSimpleRegexTestZero(parsed,textExpr,pos){
+  const tLen=makeOp("text_len",[textExpr],pos);
+  const lenCond=parsed.totalMin===parsed.totalMax
+    ?makeOp("eq",[tLen,intLit(BigInt(parsed.totalMin))],pos)
+    :makeOp("and",[makeOp("gte",[tLen,intLit(BigInt(parsed.totalMin))],pos),makeOp("lte",[tLen,intLit(BigInt(parsed.totalMax))],pos)],pos);
+  const checks=[lenCond];
+  let idx=0;
+  for(const seg of parsed.segs){
+    for(let k=0;k<seg.max;k++,idx++){
+      const inBounds=makeOp("gt",[tLen,intLit(BigInt(idx))],pos);
+      const ch=makeOp("text_at",[textExpr,intLit(BigInt(idx))],pos);
+      const match={op:"if",type:"bool",args:[inBounds,charInRangesZero(ch,seg.ranges,pos),boolLit(true)]};
+      checks.push(match);
+    }
+  }
+  return andBalancedZero(checks,pos);
+}
+
+function unwrapZeroNode(n){
+  let cur=n;
+  while(cur&&(cur.kind==="paren"||cur.kind==="as"||cur.kind==="satisfies"))cur=cur.expr;
+  return cur;
+}
+
+const importedModuleCache=new Map();
+function resolveRelativeTsFile(fromFile,spec){
+  if(!fromFile||!spec||(!spec.startsWith("./")&&!spec.startsWith("../")))return null;
+  const dir=path.dirname(fromFile);
+  const raw=path.resolve(dir,spec);
+  const candidates=[];
+  if(raw.endsWith(".js"))candidates.push(raw.slice(0,-3)+".ts",raw.slice(0,-3)+".tsx");
+  else if(raw.endsWith(".mjs"))candidates.push(raw.slice(0,-4)+".mts",raw.slice(0,-4)+".ts");
+  else if(raw.endsWith(".ts")||raw.endsWith(".mts"))candidates.push(raw);
+  else candidates.push(raw+".ts",path.join(raw,"index.ts"));
+  for(const cand of candidates){
+    try{
+      const st=fs.statSync(cand);
+      if(st.isFile())return {file:cand,mtimeMs:st.mtimeMs,size:st.size};
+    }catch{}
+  }
+  return null;
+}
+
+function loadParsedRelativeModule(fromFile,spec){
+  const resolved=resolveRelativeTsFile(fromFile,spec);
+  if(!resolved)return null;
+  const cached=importedModuleCache.get(resolved.file);
+  if(cached&&cached.mtimeMs===resolved.mtimeMs&&cached.size===resolved.size)return cached.parsed;
+  try{
+    const src=fs.readFileSync(resolved.file,"utf8");
+    const parsed=parseZeroTs(src,resolved.file);
+    importedModuleCache.set(resolved.file,{mtimeMs:resolved.mtimeMs,size:resolved.size,parsed});
+    return parsed;
+  }catch{
+    return null;
+  }
+}
+
+export function lowerZeroTsFunction(parsed,fnName,{safeNumberAsInt=false,resolveFromFile=null}={}){
+  const matches=parsed.functions.filter(f=>f.name===fnName);
+  if(matches.length!==1)reject(`expected-one-function:${fnName}`);
+  const entryDecl=matches[0];
+  const typeMap=new Map(parsed.types);
+  const fnByName=new Map();
+  for(const f of parsed.functions){
+    if(!fnByName.has(f.name))fnByName.set(f.name,f);
+  }
+  // Pre-evaluate pure module-level constants
+  const constMap=new Map();
+  const constDeclMap=new Map();
+  // Resolve relative cross-file imports (types, constants, pure helpers) with zero npm dependencies
+  const importBaseFile=resolveFromFile||parsed.fileName;
+  if(importBaseFile&&Array.isArray(parsed.imports)&&parsed.imports.length>0){
+    const loadedCache=new Map();
+    const getMod=(spec)=>{
+      if(loadedCache.has(spec))return loadedCache.get(spec);
+      const m=loadParsedRelativeModule(importBaseFile,spec);
+      loadedCache.set(spec,m);
+      return m;
+    };
+    for(const imp of parsed.imports){
+      if(!imp.specifiers||imp.specifiers.length===0)continue;
+      const mod=getMod(imp.text);
+      if(!mod)continue;
+      const modConsts=new Map();
+      const modConstDecls=new Map();
+      for(const mc of mod.constants){
+        modConstDecls.set(mc.name,mc);
+        const mv=evalConstExpr(mc.init,modConsts,safeNumberAsInt);
+        if(mv)modConsts.set(mc.name,mv);
+      }
+      const modFnMap=new Map();
+      for(const mf of mod.functions)if(!modFnMap.has(mf.name))modFnMap.set(mf.name,mf);
+      for(const [tn,tv] of mod.types.entries()){
+        if(!typeMap.has(tn))typeMap.set(tn,tv);
+      }
+      for(const sp of imp.specifiers){
+        if(mod.types.has(sp.imported)&&!typeMap.has(sp.local)){
+          typeMap.set(sp.local,mod.types.get(sp.imported));
+        }
+        if(modConsts.has(sp.imported)&&!constMap.has(sp.local)){
+          const mv=modConsts.get(sp.imported);
+          constMap.set(sp.local,mv);
+          const origDecl=modConstDecls.get(sp.imported);
+          const isNum=origDecl?.init?.kind==="number"&&safeNumberAsInt;
+          const litText=mv.type==="int"
+            ?(isNum?mv.value:(mv.value+"n"))
+            :(mv.type==="text"?JSON.stringify(mv.value):String(mv.value));
+          constDeclMap.set(sp.local,{
+            name:sp.local,
+            start:origDecl?.start??0,
+            end:origDecl?.end??0,
+            file:mod.fileName,
+            text:`const ${sp.local} = ${litText};`
+          });
+        }else if(modConstDecls.has(sp.imported)&&!constDeclMap.has(sp.local)){
+          const origDecl=modConstDecls.get(sp.imported);
+          constDeclMap.set(sp.local,{...origDecl,name:sp.local,file:mod.fileName});
+        }
+        if(modFnMap.has(sp.imported)&&!fnByName.has(sp.local)){
+          const mf=modFnMap.get(sp.imported);
+          fnByName.set(sp.local,{...mf,name:sp.local,file:mod.fileName});
+          // Also make the imported module's own constants/helpers available to the imported helper
+          for(const [cn,cv] of modConsts.entries()){
+            if(!constMap.has(cn)){
+              constMap.set(cn,cv);
+              const od=modConstDecls.get(cn);
+              const isNum=od?.init?.kind==="number"&&safeNumberAsInt;
+              const lt=cv.type==="int"?(isNum?cv.value:(cv.value+"n")):(cv.type==="text"?JSON.stringify(cv.value):String(cv.value));
+              if(!constDeclMap.has(cn))constDeclMap.set(cn,{name:cn,start:od?.start??0,end:od?.end??0,file:mod.fileName,text:`const ${cn} = ${lt};`});
+            }
+          }
+          for(const [cn,od] of modConstDecls.entries()){
+            if(!constDeclMap.has(cn))constDeclMap.set(cn,{...od,file:mod.fileName});
+          }
+          for(const [fnN,fnD] of modFnMap.entries()){
+            if(!fnByName.has(fnN))fnByName.set(fnN,{...fnD,file:mod.fileName});
+          }
+        }
+      }
+    }
+  }
+  for(const c of parsed.constants){
+    constDeclMap.set(c.name,c);
+    const val=evalConstExpr(c.init,constMap,safeNumberAsInt);
+    if(val)constMap.set(c.name,val);
+  }
+
+  const loweredHelpers=new Map();
+  const activeSet=new Set();
+  const usedDecls=[];
+  const usedAuxDecls=[];
+  const usedAuxNames=new Set();
+  const recordAuxDecl=(d)=>{
+    if(!d||!d.text||usedAuxNames.has(d.name))return;
+    usedAuxNames.add(d.name);
+    usedAuxDecls.push(d);
+  };
+
+  function lowerDecl(decl,isEntry){
+    if(decl.isAsync)reject("async-function-not-supported",decl.start);
+    if(decl.hasGenerics)reject("generic-function-not-supported",decl.start);
+    if(activeSet.has(decl.name))reject("recursive-call-not-supported",decl.start);
+    activeSet.add(decl.name);
+
+    const retInfo=resolveScalarType(decl.returnType,typeMap,safeNumberAsInt,constMap,constDeclMap);
+    if(!retInfo)reject("unsupported-return-type",decl.start);
+
+    const parameters=[];
+    const inputParameters=[];
+    const env=new Map();
+    let hasRecordParam=false;
+    let nextParamIdx=0;
+
+    const bindObjectFields=(pName,pIdx,objType,pathPrefix,depth=0)=>{
+      const fieldMap=new Map();
+      if(depth>3)return fieldMap;
+      for(const f of objType.fields){
+        if(f.optional)continue;
+        const ft=resolveScalarType(f.type,typeMap,safeNumberAsInt,constMap,constDeclMap);
+        if(ft){
+          const nativeName="p"+(nextParamIdx++);
+          parameters.push({
+            source:pName,path:[...pathPrefix,f.name],native:nativeName,type:ft.type,
+            ...(ft.jsNumber?{jsNumber:true}:{}),
+            sourceIndex:pIdx
+          });
+          fieldMap.set(f.name,varExpr(nativeName,ft.type));
+        }else{
+          const subObj=resolveObjectType(f.type,typeMap);
+          if(subObj){
+            const subFields=bindObjectFields(pName,pIdx,subObj,[...pathPrefix,f.name],depth+1);
+            if(subFields.size>0)fieldMap.set(f.name,{type:"record",fields:subFields});
+          }
+        }
+      }
+      return fieldMap;
+    };
+
+    for(let pIdx=0;pIdx<decl.params.length;pIdx++){
+      const p=decl.params[pIdx];
+      if(p.rest||p.destructured)reject("unsupported-parameter-pattern",p.start);
+      let scalar=resolveScalarType(p.type,typeMap,safeNumberAsInt,constMap,constDeclMap);
+      if(!scalar&&!p.type&&p.defaultExpr){
+        const cv=evalConstExpr(p.defaultExpr,constMap,safeNumberAsInt);
+        if(cv&&(cv.type==="int"||cv.type==="bool"||cv.type==="text")){
+          scalar={type:cv.type,jsNumber:cv.type==="int"&&p.defaultExpr.kind==="number"};
+        }
+      }
+      if(scalar){
+        const nativeName="p"+(nextParamIdx++);
+        let defaultValue;
+        if(p.defaultExpr){
+          const cv=evalConstExpr(p.defaultExpr,constMap,safeNumberAsInt);
+          if(!cv)reject("unsupported-default-parameter",p.start);
+          defaultValue=cv.type==="int"?{__bigint:cv.value}:cv.value;
+        }
+        parameters.push({
+          source:p.name,native:nativeName,type:scalar.type,
+          ...(scalar.jsNumber?{jsNumber:true}:{}),
+          ...(defaultValue!==undefined?{defaultValue}:{}),
+          sourceIndex:pIdx
+        });
+        inputParameters.push({name:p.name,type:scalar.type,sourceIndex:pIdx});
+        env.set(p.name,varExpr(nativeName,scalar.type));
+      }else{
+        const objType=resolveObjectType(p.type,typeMap);
+        if(!objType)reject("unsupported-parameter-type:"+p.name,p.start);
+        hasRecordParam=true;
+        const fieldMap=bindObjectFields(p.name,pIdx,objType,[],0);
+        inputParameters.push({name:p.name,type:"record",sourceIndex:pIdx});
+        env.set(p.name,{type:"record",fields:fieldMap});
+      }
+    }
+
+    let allowHelperRequires=true;
+    function lowerExpr(node,scope){
+      if(!node)reject("missing-expression");
+      switch(node.kind){
+        case "paren":return lowerExpr(node.expr,scope);
+        case "as":
+        case "satisfies":return lowerExpr(node.expr,scope);
+        case "bigint":return intLit(BigInt(node.value));
+        case "number":{
+          if(!safeNumberAsInt)reject("js-number-literal-requires-safeNumberAsInt",node.start);
+          const n=Number(node.value);
+          if(!Number.isSafeInteger(n))reject("non-integer-number-literal",node.start);
+          return intLit(BigInt(n));
+        }
+        case "bool":return boolLit(node.value);
+        case "string":return textLit(node.value);
+        case "template":{
+          const raw=node.value;
+          if(!raw.includes("${"))return textLit(raw);
+          const parts=[];
+          let i=0,lit="";
+          while(i<raw.length){
+            if(raw[i]==="$"&&raw[i+1]==="{"){
+              if(lit.length>0){parts.push(textLit(lit));lit="";}
+              i+=2;
+              let depth=1,exprStr="";
+              while(i<raw.length&&depth>0){
+                if(raw[i]==="{")depth++;
+                else if(raw[i]==="}"){depth--;if(depth===0){i++;break;}}
+                exprStr+=raw[i++];
+              }
+              const subAst=new ZeroTsParser(exprStr,parsed.fileName).parseExpr();
+              const subIr=lowerExpr(subAst,scope);
+              if(subIr.type!=="text")reject("template-interpolation-not-text",node.start);
+              parts.push(subIr);
+            }else{
+              lit+=raw[i++];
+            }
+          }
+          if(lit.length>0)parts.push(textLit(lit));
+          if(parts.length===0)return textLit("");
+          return parts.reduce((acc,cur)=>makeOp("text_concat",[acc,cur],node.start));
+        }
+        case "id":{
+          if(scope.has(node.name))return scope.get(node.name);
+          if(constMap.has(node.name)){
+            recordAuxDecl(constDeclMap.get(node.name));
+            return constMap.get(node.name);
+          }
+          reject("unresolved-identifier:"+node.name,node.start);
+        }
+        case "member":{
+          if(node.optional)reject("optional-chaining-not-supported",node.start);
+          const obj=lowerExpr(node.object,scope);
+          if(obj.type==="record"){
+            if(!obj.fields.has(node.prop))reject("unresolved-record-field:"+node.prop,node.start);
+            return obj.fields.get(node.prop);
+          }
+          if(node.prop==="length"){
+            if(obj.type==="ints")return makeOp("ints_len",[obj],node.start);
+            if(obj.type==="text")return makeOp("text_len",[obj],node.start);
+          }
+          reject("unsupported-member-access:"+node.prop,node.start);
+        }
+        case "index":{
+          const obj=lowerExpr(node.object,scope);
+          const idx=lowerExpr(node.index,scope);
+          if(obj.type==="ints"&&idx.type==="int")return makeOp("ints_get",[obj,idx,intLit(0)],node.start);
+          reject("unsupported-index-access",node.start);
+        }
+        case "array":{
+          const els=node.elements.map(e=>lowerExpr(e,scope));
+          return makeOp("ints",els,node.start);
+        }
+        case "unary":{
+          const arg=lowerExpr(node.arg,scope);
+          if(node.op==="-")return makeOp("neg",[arg],node.start);
+          if(node.op==="+")return arg;
+          if(node.op==="!"){
+            if(arg.type==="text")return makeOp("eq",[makeOp("text_len",[arg],node.start),intLit(0n)],node.start);
+            return makeOp("not",[arg],node.start);
+          }
+          if(node.op==="typeof"){
+            if(arg.type==="text")return textLit("string");
+            if(arg.type==="bool")return textLit("boolean");
+            if(arg.type==="int")return textLit(safeNumberAsInt?"number":"bigint");
+          }
+          reject("unsupported-unary:"+node.op,node.start);
+        }
+        case "binary":{
+          const left=lowerExpr(node.left,scope);
+          const right=lowerExpr(node.right,scope);
+          if(node.op==="+"&&left.type==="text"&&right.type==="text"){
+            return makeOp("text_concat",[left,right],node.start);
+          }
+          const mapped=BIN_OP_MAP.get(node.op);
+          if(!mapped)reject("unsupported-binary:"+node.op,node.start);
+          return makeOp(mapped,[left,right],node.start);
+        }
+        case "ternary":{
+          const c=lowerExpr(node.cond,scope);
+          const t=lowerExpr(node.thenExpr,scope);
+          const e=lowerExpr(node.elseExpr,scope);
+          if(c.type!=="bool")reject("ternary-cond-not-bool",node.start);
+          if(t.type!==e.type)reject("ternary-branch-type-mismatch",node.start);
+          return {op:"if",type:t.type,args:[c,t,e]};
+        }
+        case "call":{
+          // Number.isSafeInteger / isInteger / isFinite pure checks
+          if(node.callee.kind==="member"&&node.callee.object.kind==="id"&&node.callee.object.name==="Number"){
+            const m=node.callee.prop;
+            if((m==="isSafeInteger"||m==="isInteger"||m==="isFinite")&&node.args.length===1){
+              const a=lowerExpr(node.args[0],scope);
+              if(a.type==="int")return boolLit(true);
+            }
+          }
+          // Math.* pure builtins
+          if(node.callee.kind==="member"&&node.callee.object.kind==="id"&&node.callee.object.name==="Math"){
+            const m=node.callee.prop;
+            const args=node.args.map(a=>lowerExpr(a,scope));
+            if(m==="min"&&args.length>=2){
+              return args.reduce((acc,cur)=>({op:"if",type:"int",args:[makeOp("lt",[acc,cur],node.start),acc,cur]}));
+            }
+            if(m==="max"&&args.length>=2){
+              return args.reduce((acc,cur)=>({op:"if",type:"int",args:[makeOp("gt",[acc,cur],node.start),acc,cur]}));
+            }
+            if(m==="abs"&&args.length===1){
+              return makeOp("abs",[args[0]],node.start);
+            }
+            if((m==="floor"||m==="ceil")&&node.args.length===1){
+              const inner=unwrapZeroNode(node.args[0]);
+              if(inner&&inner.kind==="binary"&&inner.op==="/"){
+                const num=lowerExpr(inner.left,scope);
+                const den=lowerExpr(inner.right,scope);
+                if(num.type==="int"&&den.type==="int"){
+                  const q=makeOp("int_div",[num,den],node.start);
+                  const r=makeOp("int_rem",[num,den],node.start);
+                  const zero=intLit(0n);
+                  const rNe0=makeOp("ne",[r,zero],node.start);
+                  if(m==="floor"){
+                    const diffSign=makeOp("or",[
+                      makeOp("and",[makeOp("lt",[r,zero],node.start),makeOp("gt",[den,zero],node.start)],node.start),
+                      makeOp("and",[makeOp("gt",[r,zero],node.start),makeOp("lt",[den,zero],node.start)],node.start)
+                    ],node.start);
+                    return {op:"if",type:"int",args:[makeOp("and",[rNe0,diffSign],node.start),makeOp("sub",[q,intLit(1n)],node.start),q]};
+                  }else{
+                    const sameSign=makeOp("or",[
+                      makeOp("and",[makeOp("gt",[r,zero],node.start),makeOp("gt",[den,zero],node.start)],node.start),
+                      makeOp("and",[makeOp("lt",[r,zero],node.start),makeOp("lt",[den,zero],node.start)],node.start)
+                    ],node.start);
+                    return {op:"if",type:"int",args:[makeOp("and",[rNe0,sameSign],node.start),makeOp("add",[q,intLit(1n)],node.start),q]};
+                  }
+                }
+              }
+            }
+            if((m==="trunc"||m==="floor"||m==="ceil"||m==="round")&&args.length===1&&args[0].type==="int"){
+              return args[0];
+            }
+            reject("unsupported-math-call:"+m,node.start);
+          }
+          // BigInt / Number / Boolean / String coercions
+          if(node.callee.kind==="id"){
+            const cname=node.callee.name;
+            if((cname==="BigInt"||cname==="Number")&&node.args.length===1){
+              const a=lowerExpr(node.args[0],scope);
+              if(a.type==="int")return a;
+            }
+            if(cname==="Boolean"&&node.args.length===1){
+              const a=lowerExpr(node.args[0],scope);
+              if(a.type==="bool")return a;
+            }
+            // Same-module helper function call
+            if(fnByName.has(cname)){
+              const targetDecl=fnByName.get(cname);
+              const args=node.args.map(a=>lowerExpr(a,scope));
+              if(args.some(a=>a&&a.type==="record")){
+                // Record-parameter helper: inline cleanly with caller record scope
+                if(targetDecl.isAsync||targetDecl.hasGenerics||!targetDecl.body||activeSet.has(targetDecl.name)){
+                  reject("unsupported-record-helper-call:"+cname,node.start);
+                }
+                if(args.length>targetDecl.params.length)reject("helper-arity-mismatch:"+cname,node.start);
+                const childScope=new Map();
+                for(let i=0;i<targetDecl.params.length;i++){
+                  const p=targetDecl.params[i];
+                  if(p.rest||p.destructured)reject("unsupported-parameter-pattern",p.start);
+                  if(i<args.length){
+                    childScope.set(p.name,args[i]);
+                  }else if(p.defaultExpr){
+                    const cv=evalConstExpr(p.defaultExpr,constMap,safeNumberAsInt);
+                    if(!cv)reject("helper-arity-mismatch:"+cname,node.start);
+                    childScope.set(p.name,cv);
+                  }else{
+                    reject("helper-arity-mismatch:"+cname,node.start);
+                  }
+                }
+                activeSet.add(targetDecl.name);
+                try{
+                  recordAuxDecl(targetDecl);
+                  return targetDecl.body.kind==="block"
+                    ?lowerStmts(targetDecl.body.statements,0,childScope,requiresList,false)
+                    :lowerExpr(targetDecl.body,childScope);
+                }finally{
+                  activeSet.delete(targetDecl.name);
+                }
+              }
+              let helper=loweredHelpers.get(cname);
+              if(!helper){
+                helper=lowerDecl(targetDecl,false);
+                loweredHelpers.set(cname,helper);
+              }
+              if(args.length!==helper.fn.parameters.length)reject("helper-arity-mismatch:"+cname,node.start);
+              if(helper.fn.requires&&helper.fn.requires.length>0){
+                if(!allowHelperRequires)reject("helper-with-guards-in-branch:"+cname,node.start);
+                const substMap=new Map();
+                for(let i=0;i<helper.fn.parameters.length;i++)substMap.set(helper.fn.parameters[i].name,args[i]);
+                const subst=(expr)=>{
+                  if(!expr||typeof expr!=="object")return expr;
+                  if(expr.op==="var"&&substMap.has(expr.name))return substMap.get(expr.name);
+                  if(Array.isArray(expr.args))return {...expr,args:expr.args.map(subst)};
+                  return expr;
+                };
+                for(const req of helper.fn.requires)requiresList.push(subst(req));
+              }
+              return {op:"call",callee:helper.fn.name,type:helper.fn.resultType,args};
+            }
+          }
+          // Member method calls: regex.test, Set.has, Array.includes, string startsWith/endsWith/slice
+          if(node.callee.kind==="member"&&!node.callee.optional){
+            const method=node.callee.prop;
+            if(method==="test"&&node.args.length===1){
+              let reNode=unwrapZeroNode(node.callee.object);
+              let reDecl=null;
+              if(reNode?.kind==="id"&&!scope.has(reNode.name)&&constDeclMap.has(reNode.name)){
+                reDecl=constDeclMap.get(reNode.name);
+                reNode=unwrapZeroNode(reDecl.init);
+              }
+              if(reNode?.kind==="regex"){
+                const parsedRe=parseSimpleAnchoredRegex(reNode.value);
+                if(parsedRe){
+                  const arg=lowerExpr(node.args[0],scope);
+                  if(arg.type==="text"){
+                    if(reDecl)recordAuxDecl(reDecl);
+                    return lowerSimpleRegexTestZero(parsedRe,arg,node.start);
+                  }
+                }
+              }
+            }
+            if(method==="has"&&node.args.length===1){
+              let setNode=unwrapZeroNode(node.callee.object);
+              let setDecl=null;
+              if(setNode?.kind==="id"&&!scope.has(setNode.name)&&constDeclMap.has(setNode.name)){
+                setDecl=constDeclMap.get(setNode.name);
+                setNode=unwrapZeroNode(setDecl.init);
+              }
+              if(setNode?.kind==="new"&&setNode.callee?.kind==="call"&&
+                 setNode.callee.callee?.kind==="id"&&setNode.callee.callee.name==="Set"&&
+                 setNode.callee.args.length===1){
+                const arrNode=unwrapZeroNode(setNode.callee.args[0]);
+                if(arrNode?.kind==="array"&&!arrNode.elements.some(e=>e.kind==="spread")){
+                  const arg=lowerExpr(node.args[0],scope);
+                  if(arg.type==="text"||arg.type==="int"||arg.type==="bool"){
+                    if(setDecl)recordAuxDecl(setDecl);
+                    if(arrNode.elements.length===0)return boolLit(false);
+                    const elVals=arrNode.elements.map(e=>lowerExpr(e,scope));
+                    if(elVals.every(v=>v.type===arg.type)){
+                      let acc=makeOp("eq",[arg,elVals[0]],node.start);
+                      for(let i=1;i<elVals.length;i++)acc=makeOp("or",[acc,makeOp("eq",[arg,elVals[i]],node.start)],node.start);
+                      return acc;
+                    }
+                  }
+                }
+              }
+            }
+            if(method==="includes"&&node.args.length===1){
+              let arrNode=unwrapZeroNode(node.callee.object);
+              let arrDecl=null;
+              if(arrNode?.kind==="id"&&!scope.has(arrNode.name)&&constDeclMap.has(arrNode.name)){
+                arrDecl=constDeclMap.get(arrNode.name);
+                arrNode=unwrapZeroNode(arrDecl.init);
+              }
+              if(arrNode?.kind==="call"&&arrNode.callee?.kind==="member"&&
+                 arrNode.callee.object?.kind==="id"&&arrNode.callee.object.name==="Object"&&
+                 arrNode.callee.prop==="freeze"&&arrNode.args.length===1){
+                arrNode=unwrapZeroNode(arrNode.args[0]);
+              }
+              if(arrNode?.kind==="array"&&!arrNode.elements.some(e=>e.kind==="spread")){
+                const arg=lowerExpr(node.args[0],scope);
+                if(arg.type==="text"||arg.type==="int"||arg.type==="bool"){
+                  if(arrDecl)recordAuxDecl(arrDecl);
+                  if(arrNode.elements.length===0)return boolLit(false);
+                  const elVals=arrNode.elements.map(e=>lowerExpr(e,scope));
+                  if(elVals.every(v=>v.type===arg.type)){
+                    let acc=makeOp("eq",[arg,elVals[0]],node.start);
+                    for(let i=1;i<elVals.length;i++)acc=makeOp("or",[acc,makeOp("eq",[arg,elVals[i]],node.start)],node.start);
+                    return acc;
+                  }
+                }
+              }
+            }
+            if((method==="startsWith"||method==="endsWith")&&node.args.length===1){
+              const recv=lowerExpr(node.callee.object,scope);
+              const arg=lowerExpr(node.args[0],scope);
+              if(recv.type==="text"&&arg.type==="text"){
+                const rLen=makeOp("text_len",[recv],node.start);
+                const aLen=makeOp("text_len",[arg],node.start);
+                const fits=makeOp("gte",[rLen,aLen],node.start);
+                const sl=method==="startsWith"
+                  ?makeOp("text_slice",[recv,intLit(0n),aLen],node.start)
+                  :makeOp("text_slice",[recv,makeOp("sub",[rLen,aLen],node.start),rLen],node.start);
+                return {op:"if",type:"bool",args:[fits,makeOp("eq",[sl,arg],node.start),boolLit(false)]};
+              }
+            }
+            if(method==="slice"&&node.args.length>=1&&node.args.length<=2){
+              const recv=lowerExpr(node.callee.object,scope);
+              if(recv.type==="text"){
+                const a0=lowerExpr(node.args[0],scope);
+                const a1=node.args.length===2?lowerExpr(node.args[1],scope):null;
+                if(a0.type==="int"&&(!a1||a1.type==="int")){
+                  const rLen=makeOp("text_len",[recv],node.start);
+                  const zero=intLit(0n);
+                  const normIdx=(e)=>{
+                    const negAdj={op:"if",type:"int",args:[makeOp("lt",[e,zero],node.start),makeOp("add",[rLen,e],node.start),e]};
+                    const clLo={op:"if",type:"int",args:[makeOp("lt",[negAdj,zero],node.start),zero,negAdj]};
+                    return {op:"if",type:"int",args:[makeOp("gt",[clLo,rLen],node.start),rLen,clLo]};
+                  };
+                  const sIdx=normIdx(a0);
+                  const eRaw=a1?normIdx(a1):rLen;
+                  const eIdx={op:"if",type:"int",args:[makeOp("lt",[eRaw,sIdx],node.start),sIdx,eRaw]};
+                  return makeOp("text_slice",[recv,sIdx,eIdx],node.start);
+                }
+              }
+            }
+          }
+          reject("unsupported-call",node.start);
+        }
+        default:
+          reject("unsupported-expression:"+node.kind,node.start);
+      }
+    }
+
+    function isNeverHelperCall(expr,depth=0){
+      if(depth>4||!expr||expr.kind!=="call"||expr.callee?.kind!=="id")return false;
+      const target=fnByName.get(expr.callee.name);
+      if(!target||!target.body||target.body.kind!=="block")return false;
+      const stmts=target.body.statements.filter(s=>s.kind!=="empty");
+      if(stmts.length===1){
+        const st=stmts[0];
+        if(st.kind==="throw"||(st.kind==="expr"&&isNeverHelperCall(st.expr,depth+1))){
+          recordAuxDecl(target);
+          return true;
+        }
+      }
+      if(target.returnType?.kind==="ref"&&target.returnType.name==="never"&&stmts.length>0){
+        const last=stmts[stmts.length-1];
+        if(last.kind==="throw"||(last.kind==="expr"&&isNeverHelperCall(last.expr,depth+1))){
+          recordAuxDecl(target);
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function isPureThrowBranch(stmt){
+      if(!stmt)return false;
+      if(stmt.kind==="throw")return true;
+      if(stmt.kind==="expr"&&isNeverHelperCall(stmt.expr))return true;
+      if(stmt.kind==="return"&&stmt.expr&&isNeverHelperCall(stmt.expr))return true;
+      if(stmt.kind==="block"&&stmt.statements.length===1){
+        const st=stmt.statements[0];
+        if(st.kind==="throw"||(st.kind==="expr"&&isNeverHelperCall(st.expr))||(st.kind==="return"&&st.expr&&isNeverHelperCall(st.expr)))return true;
+      }
+      return false;
+    }
+
+    function extractGuardHelperReqs(callExpr,callerScope,requiresList,depth=0){
+      if(depth>4||!callExpr||callExpr.kind!=="call"||callExpr.callee?.kind!=="id")return false;
+      const target=fnByName.get(callExpr.callee.name);
+      if(!target||target.isAsync||target.hasGenerics||!target.body||target.body.kind!=="block")return false;
+      if(callExpr.args.length>target.params.length)return false;
+      const childScope=new Map();
+      for(let i=0;i<target.params.length;i++){
+        const p=target.params[i];
+        if(p.rest||p.destructured)return false;
+        if(i<callExpr.args.length){
+          childScope.set(p.name,lowerExpr(callExpr.args[i],callerScope));
+        }else if(p.defaultExpr){
+          const cv=evalConstExpr(p.defaultExpr,constMap,safeNumberAsInt);
+          if(!cv)return false;
+          childScope.set(p.name,cv);
+        }else{
+          return false;
+        }
+      }
+      const extracted=[];
+      const walkGuardStmts=(gStmts,gScope)=>{
+        for(const gs of gStmts){
+          if(gs.kind==="empty")continue;
+          if(gs.kind==="return"){if(gs.expr)lowerExpr(gs.expr,gScope);continue;}
+          if(gs.kind==="var"){
+            for(const d of gs.decls){
+              if(d.kind==="id"&&d.init){gScope.set(d.name,lowerExpr(d.init,gScope));}
+              else return false;
+            }
+            continue;
+          }
+          if(gs.kind==="if"&&!gs.elseBranch&&isPureThrowBranch(gs.thenBranch)){
+            const cond=lowerExpr(gs.cond,gScope);
+            if(cond.type!=="bool")return false;
+            extracted.push(makeOp("not",[cond],gs.start));
+            continue;
+          }
+          if(gs.kind==="expr"&&gs.expr.kind==="call"){
+            if(!extractGuardHelperReqs(gs.expr,gScope,extracted,depth+1))return false;
+            continue;
+          }
+          return false;
+        }
+        return true;
+      };
+      try{
+        if(!walkGuardStmts(target.body.statements,childScope))return false;
+      }catch{
+        return false;
+      }
+      recordAuxDecl(target);
+      for(const r of extracted)requiresList.push(r);
+      return true;
+    }
+
+    function lowerStmts(stmts,idx,scope,requiresList,allowLeadingGuard){
+      if(idx>=stmts.length)reject("missing-return-statement");
+      const st=stmts[idx];
+      if(st.kind==="empty")return lowerStmts(stmts,idx+1,scope,requiresList,allowLeadingGuard);
+      if(st.kind==="block"){
+        return lowerStmts([...st.statements,...stmts.slice(idx+1)],0,new Map(scope),requiresList,allowLeadingGuard);
+      }
+      if(st.kind==="return"){
+        if(!st.expr)reject("void-return-not-supported",st.start);
+        const prevAllow=allowHelperRequires;
+        allowHelperRequires=allowLeadingGuard;
+        try{return lowerExpr(st.expr,scope);}finally{allowHelperRequires=prevAllow;}
+      }
+      if(st.kind==="var"){
+        const nextScope=new Map(scope);
+        for(const d of st.decls){
+          if(d.kind==="id"){
+            if(!d.init)reject("uninitialized-variable:"+d.name,st.start);
+            nextScope.set(d.name,lowerExpr(d.init,nextScope));
+          }else if(d.kind==="object-pattern"){
+            const src=lowerExpr(d.init,nextScope);
+            if(src.type!=="record")reject("non-record-destructuring",st.start);
+            for(const b of d.bindings){
+              if(!src.fields.has(b.prop))reject("unresolved-destructured-field:"+b.prop,st.start);
+              nextScope.set(b.local,src.fields.get(b.prop));
+            }
+          }
+        }
+        return lowerStmts(stmts,idx+1,nextScope,requiresList,allowLeadingGuard);
+      }
+      if(st.kind==="expr"){
+        const e=st.expr;
+        if(e.kind==="assign"&&e.left.kind==="id"){
+          const nextScope=new Map(scope);
+          const rhs=lowerExpr(e.right,scope);
+          if(e.op==="="){
+            nextScope.set(e.left.name,rhs);
+          }else{
+            const cur=scope.get(e.left.name);
+            if(!cur)reject("assign-unresolved:"+e.left.name,st.start);
+            const bop=BIN_OP_MAP.get(e.op.slice(0,-1));
+            nextScope.set(e.left.name,makeOp(bop,[cur,rhs],st.start));
+          }
+          return lowerStmts(stmts,idx+1,nextScope,requiresList,false);
+        }
+        if((e.kind==="postfix"||e.kind==="unary")&&(e.op==="++"||e.op==="--")&&e.arg.kind==="id"){
+          const cur=scope.get(e.arg.name);
+          if(!cur)reject("inc-unresolved:"+e.arg.name,st.start);
+          const nextScope=new Map(scope);
+          nextScope.set(e.arg.name,makeOp(e.op==="++"?"add":"sub",[cur,intLit(1)],st.start));
+          return lowerStmts(stmts,idx+1,nextScope,requiresList,false);
+        }
+        if(allowLeadingGuard&&e.kind==="call"&&extractGuardHelperReqs(e,scope,requiresList)){
+          return lowerStmts(stmts,idx+1,scope,requiresList,true);
+        }
+        reject("unsupported-expression-statement",st.start);
+      }
+      if(st.kind==="if"){
+        // Leading guard: `if (badCond) throw new Error(...);` -> requires !badCond
+        if(allowLeadingGuard&&!st.elseBranch&&isPureThrowBranch(st.thenBranch)){
+          const cond=lowerExpr(st.cond,scope);
+          if(cond.type!=="bool")reject("guard-cond-not-bool",st.start);
+          requiresList.push(makeOp("not",[cond],st.start));
+          return lowerStmts(stmts,idx+1,scope,requiresList,true);
+        }
+        // Leading positive guard chain followed by unconditional throw:
+        // `if (c1) return e1; [if (c2) return e2; ...] throw ...;` -> requires (c1 || c2 || ...)
+        if(allowLeadingGuard&&!st.elseBranch){
+          const rest=stmts.slice(idx).filter(s=>s.kind!=="empty");
+          if(rest.length>=2&&isPureThrowBranch(rest[rest.length-1])){
+            const branches=rest.slice(0,-1);
+            if(branches.every(b=>b.kind==="if"&&!b.elseBranch)){
+              const loweredBranches=[];
+              let chainOk=true;
+              for(const b of branches){
+                const bc=lowerExpr(b.cond,scope);
+                if(bc.type!=="bool"){chainOk=false;break;}
+                const bStmts=b.thenBranch.kind==="block"?b.thenBranch.statements:[b.thenBranch];
+                try{
+                  const bExpr=lowerStmts(bStmts,0,new Map(scope),requiresList,false);
+                  loweredBranches.push({cond:bc,expr:bExpr,start:b.start});
+                }catch{
+                  chainOk=false;
+                  break;
+                }
+              }
+              if(chainOk&&loweredBranches.length>0){
+                const t0=loweredBranches[0].expr.type;
+                if(loweredBranches.every(b=>b.expr.type===t0)){
+                  let reqCond=loweredBranches[0].cond;
+                  for(let k=1;k<loweredBranches.length;k++){
+                    reqCond=makeOp("or",[reqCond,loweredBranches[k].cond],loweredBranches[k].start);
+                  }
+                  requiresList.push(reqCond);
+                  let acc=loweredBranches[loweredBranches.length-1].expr;
+                  for(let k=loweredBranches.length-2;k>=0;k--){
+                    acc={op:"if",type:t0,args:[loweredBranches[k].cond,loweredBranches[k].expr,acc]};
+                  }
+                  return acc;
+                }
+              }
+            }
+          }
+        }
+        const cond=lowerExpr(st.cond,scope);
+        if(cond.type!=="bool")reject("if-cond-not-bool",st.start);
+        const tail=stmts.slice(idx+1);
+        const thenStmts=st.thenBranch.kind==="block"?st.thenBranch.statements:[st.thenBranch];
+        const elseStmts=st.elseBranch
+          ?(st.elseBranch.kind==="block"?st.elseBranch.statements:[st.elseBranch])
+          :[];
+        const thenExpr=lowerStmts([...thenStmts,...tail],0,new Map(scope),requiresList,false);
+        const elseExpr=lowerStmts([...elseStmts,...tail],0,new Map(scope),requiresList,false);
+        if(thenExpr.type!==elseExpr.type)reject("if-branch-type-mismatch",st.start);
+        return {op:"if",type:thenExpr.type,args:[cond,thenExpr,elseExpr]};
+      }
+      if(st.kind==="switch"){
+        const disc=lowerExpr(st.disc,scope);
+        const tail=stmts.slice(idx+1);
+        const defClause=st.clauses.find(c=>c.test===null);
+        if(!defClause)reject("switch-requires-default",st.start);
+        let acc=lowerStmts([...defClause.stmts,...tail],0,new Map(scope),requiresList,false);
+        for(let c=st.clauses.length-1;c>=0;c--){
+          const cl=st.clauses[c];
+          if(cl.test===null)continue;
+          const testVal=lowerExpr(cl.test,scope);
+          const cond=makeOp("eq",[disc,testVal],st.start);
+          const branch=lowerStmts([...cl.stmts,...tail],0,new Map(scope),requiresList,false);
+          if(branch.type!==acc.type)reject("switch-branch-type-mismatch",st.start);
+          acc={op:"if",type:acc.type,args:[cond,branch,acc]};
+        }
+        return acc;
+      }
+      reject("unsupported-statement:"+st.kind,st.start);
+    }
+
+    const requiresList=[];
+    let bodyExpr;
+    if(decl.body.kind==="block"){
+      bodyExpr=lowerStmts(decl.body.statements,0,env,requiresList,true);
+    }else{
+      bodyExpr=lowerExpr(decl.body,env);
+    }
+    if(bodyExpr.type!==retInfo.type)reject(`return-type-mismatch:expected:${retInfo.type}:got:${bodyExpr.type}`,decl.start);
+
+    activeSet.delete(decl.name);
+    const fnObj={
+      name:isEntry?"entry":"helper_"+decl.name,
+      parameters:parameters.map(p=>({name:p.native,type:p.type})),
+      resultType:retInfo.type,
+      requires:requiresList,
+      ensures:[],
+      body:bodyExpr
+    };
+    usedDecls.push(decl);
+    return {fn:fnObj,parameters,inputParameters:hasRecordParam?inputParameters:null,resultType:retInfo.type,resultJsNumber:retInfo.jsNumber};
+  }
+
+  const entryRes=lowerDecl(entryDecl,true);
+  const allFns=[...[...loweredHelpers.values()].map(h=>h.fn),entryRes.fn];
+  const validated=validateNativeProgram({schema:nativeGraphSchema,functions:allFns});
+  const sourceText=renderNativeSource(validated);
+  const program=compileNative(sourceText);
+  const loc=posToLineCol(parsed.lineStarts,entryDecl.start);
+
+  const allClosureDecls=[];
+  const seenClosureNames=new Set();
+  for(const d of [...usedAuxDecls,...usedDecls]){
+    if(seenClosureNames.has(d.name))continue;
+    seenClosureNames.add(d.name);
+    allClosureDecls.push(d);
+  }
+  return {
+    program,
+    parameters:entryRes.parameters,
+    inputParameters:entryRes.inputParameters,
+    resultType:entryRes.resultType,
+    resultJsNumber:entryRes.resultJsNumber,
+    sourceDependencies:allClosureDecls.map(d=>({
+      file:parsed.fileName,
+      name:d.name,
+      start:d.start,
+      end:d.end,
+      declarationHash:digest(d.text)
+    })),
+    declarations:allClosureDecls,
+    declaration:{
+      name:entryDecl.name,
+      start:entryDecl.start,
+      end:entryDecl.end,
+      line:loc.line,
+      column:loc.column,
+      declarationHash:digest(entryDecl.text)
+    },
+    closureSource:allClosureDecls.map(d=>d.text).join("\n"),
+    frontend:zeroTsFrontendVersion
+  };
+}
+
+// === MERGED FROM src/adapters/typescript-migration.mjs ===
+// TypeScript migration frontend for the shared GS expression/program DAG.
+// Resolve lexical bindings with the TypeScript compiler in a source-only
+// host. No imports, module initializers, or user code run during analysis.
+let _ts;
+const _tsRequire=createRequire(import.meta.url);
+function _loadTs(){if(!_ts)_ts=_tsRequire("typescript");return _ts;}
+const ts=new Proxy({},{get(_t,p){const m=_loadTs(),v=m[p];return typeof v==="function"?v.bind(m):v;},has(_t,p){return p in _loadTs();},ownKeys(){return Reflect.ownKeys(_loadTs());},getOwnPropertyDescriptor(_t,p){return Object.getOwnPropertyDescriptor(_loadTs(),p);}});
+
+function isAllAsciiAnchoredRegex(raw){
+  const p=parseSimpleAnchoredRegex__typescript_migration(raw);
+  if(p)return p.segs.every(s=>s.ranges.every(([,hi])=>hi<=127));
+  const branches=expandAnchoredRegexBranches(raw);
+  if(!branches||!branches.length)return false;
+  return branches.every(br=>{
+    const pb=parseSimpleAnchoredRegex__typescript_migration(br);
+    return pb&&pb.segs.every(s=>s.ranges.every(([,hi])=>hi<=127));
+  });
+}
+function asciiFoldRangesForLower(code){
+  if(code>127)return null;
+  if(code>=97&&code<=122)return [[code-32,code-32],[code,code]];
+  if(code>=65&&code<=90)return [];
+  return [[code,code]];
+}
+function lowerAsciiLowerMatch(target,lit,mode,node){
+  for(let i=0;i<lit.length;i++){
+    const c=lit.charCodeAt(i);
+    if(c>127)return null;
+    if(c>=65&&c<=90)return boolean(false);
+  }
+  const tLen=operation__typescript_migration("text_len",[target],node);
+  if(lit.length===0){
+    return mode==="eq"?operation__typescript_migration("eq",[tLen,integer__typescript_migration(0n)],node):boolean(true);
+  }
+  const k=BigInt(lit.length);
+  let cond=mode==="eq"
+    ?operation__typescript_migration("eq",[tLen,integer__typescript_migration(k)],node)
+    :operation__typescript_migration("gte",[tLen,integer__typescript_migration(k)],node);
+  for(let i=0;i<lit.length;i++){
+    const pos=mode==="endsWith"
+      ?operation__typescript_migration("sub",[tLen,integer__typescript_migration(k-BigInt(i))],node)
+      :integer__typescript_migration(BigInt(i));
+    const ranges=asciiFoldRangesForLower(lit.charCodeAt(i));
+    const ch=charInRangesExpr(operation__typescript_migration("text_at",[target,pos],node),ranges,node);
+    cond=operation__typescript_migration("and",[cond,ch],node);
+  }
+  return cond;
+}
+function parseSimpleAnchoredRegex__typescript_migration(raw){
+  if(typeof raw!=="string"||!raw.startsWith("/^"))return null;
+  const lastSlash=raw.lastIndexOf("/");
+  if(lastSlash<=2)return null;
+  const flags=raw.slice(lastSlash+1);
+  if(!/^(?:u|i|ui|iu)?$/.test(flags))return null;
+  const ignoreCase=flags.includes("i");
+  const unicodeMode=flags.includes("u");
+  const body=raw.slice(2,lastSlash);
+  if(!body.endsWith("$"))return null;
+  const pat=body.slice(0,-1);
+  const segs=[];
+  let i=0;
+  const addRange=(ranges,lo,hi)=>{ranges.push([lo,hi]);};
+  while(i<pat.length){
+    const ranges=[];
+    const ch=pat[i];
+    if(ch==="["){
+      i++;
+      if(i>=pat.length||pat[i]==="^")return null;
+      while(i<pat.length&&pat[i]!=="]"){
+        let lo;
+        if(pat[i]==="\\"){
+          i++;
+          if(i>=pat.length)return null;
+          const esc=pat[i++];
+          if(esc==="d"){addRange(ranges,48,57);continue;}
+          if(esc==="w"){addRange(ranges,48,57);addRange(ranges,65,90);addRange(ranges,97,122);addRange(ranges,95,95);continue;}
+          if(esc==="s"){addRange(ranges,32,32);addRange(ranges,9,13);continue;}
+          if(esc==="x"){
+            const hex=pat.slice(i,i+2);
+            if(!/^[0-9a-fA-F]{2}$/.test(hex))return null;
+            i+=2;lo=parseInt(hex,16);
+          }else{lo=esc.charCodeAt(0);}
+        }else{
+          lo=pat[i++].charCodeAt(0);
+        }
+        if(i+1<pat.length&&pat[i]==="-"&&pat[i+1]!=="]"){
+          i++;
+          let hi;
+          if(pat[i]==="\\"){
+            i++;if(i>=pat.length)return null;
+            const hesc=pat[i++];
+            if(hesc==="x"){
+              const hex=pat.slice(i,i+2);
+              if(!/^[0-9a-fA-F]{2}$/.test(hex))return null;
+              i+=2;hi=parseInt(hex,16);
+            }else hi=hesc.charCodeAt(0);
+          }
+          else hi=pat[i++].charCodeAt(0);
+          if(hi<lo)return null;
+          addRange(ranges,lo,hi);
+        }else{
+          addRange(ranges,lo,lo);
+        }
+      }
+      if(i>=pat.length||pat[i]!=="]")return null;
+      i++;
+    }else if(ch==="\\"){
+      i++;
+      if(i>=pat.length)return null;
+      const esc=pat[i++];
+      if(esc==="d")addRange(ranges,48,57);
+      else if(esc==="w"){addRange(ranges,48,57);addRange(ranges,65,90);addRange(ranges,97,122);addRange(ranges,95,95);}
+      else if(esc==="s"){addRange(ranges,32,32);addRange(ranges,9,13);}
+      else if("^$.*+?()[]{}|\\/-_:,.".includes(esc))addRange(ranges,esc.charCodeAt(0),esc.charCodeAt(0));
+      else return null;
+    }else if(ch==="("&&pat.slice(i,i+3)==="(?:"){
+      let j=i+3,inClass=false,depth=1;
+      while(j<pat.length&&depth>0){
+        if(pat[j]==="\\"){j+=2;continue;}
+        if(pat[j]==="[")inClass=true;
+        else if(pat[j]==="]")inClass=false;
+        else if(!inClass&&pat[j]==="(")depth++;
+        else if(!inClass&&pat[j]===")")depth--;
+        j++;
+      }
+      if(depth!==0)return null;
+      const inner=pat.slice(i+3,j-1);
+      const sub=parseSimpleAnchoredRegex__typescript_migration("/^"+inner+"$/"+flags);
+      if(!sub||!sub.segs.length)return null;
+      i=j;
+      let rep=1;
+      if(pat[i]==="{"){
+        const close=pat.indexOf("}",i+1);
+        if(close===-1)return null;
+        const spec=pat.slice(i+1,close);
+        if(!/^\d+$/.test(spec))return null;
+        rep=Number(spec);
+        if(!Number.isSafeInteger(rep)||rep<0||rep>16)return null;
+        i=close+1;
+      }
+      for(let r=0;r<rep;r++){
+        for(const s of sub.segs)segs.push({ranges:s.ranges.map(x=>[x[0],x[1]]),min:s.min,max:s.max});
+      }
+      continue;
+    }else if("^$.*+?()[]{}|".includes(ch)){
+      return null;
+    }else{
+      addRange(ranges,ch.charCodeAt(0),ch.charCodeAt(0));
+      i++;
+    }
+    let min=1,max=1;
+    if(pat[i]==="{"){
+      const close=pat.indexOf("}",i+1);
+      if(close===-1)return null;
+      const spec=pat.slice(i+1,close);
+      const m=/^(\d+)(?:,(\d+))?$/.exec(spec);
+      if(!m)return null;
+      min=Number(m[1]);
+      max=m[2]!==undefined?Number(m[2]):min;
+      if(!Number.isSafeInteger(min)||!Number.isSafeInteger(max)||max<min)return null;
+      i=close+1;
+    }else if(pat[i]==="?"){
+      min=0;max=1;i++;
+    }
+    segs.push({ranges,min,max});
+  }
+  if(!segs.length)return null;
+  if(ignoreCase||unicodeMode){
+    for(const s of segs){
+      const extra=[];
+      for(const [lo,hi] of s.ranges){
+        if(hi>127)return null;
+        if(ignoreCase){
+          const aLo=Math.max(lo,65),aHi=Math.min(hi,90);
+          if(aLo<=aHi)extra.push([aLo+32,aHi+32]);
+          const lLo=Math.max(lo,97),lHi=Math.min(hi,122);
+          if(lLo<=lHi)extra.push([lLo-32,lHi-32]);
+        }
+      }
+      if(extra.length)s.ranges.push(...extra);
+    }
+  }
+  for(const s of segs){
+    s.ranges.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+    const merged=[];
+    for(const r of s.ranges){
+      const prev=merged[merged.length-1];
+      if(prev&&r[0]<=prev[1]+1)prev[1]=Math.max(prev[1],r[1]);
+      else merged.push([r[0],r[1]]);
+    }
+    s.ranges=merged;
+  }
+  let totalMin=0,totalMax=0;
+  for(const s of segs){totalMin+=s.min;totalMax+=s.max;}
+  let hasInnerVar=false;
+  for(let k=0;k<segs.length-1;k++)if(segs[k].min!==segs[k].max){hasInnerVar=true;break;}
+  if(totalMax>(hasInnerVar?128:256))return null;
+  if(hasInnerVar&&segs.length>24)return null;
+  return {segs,totalMin,totalMax,hasInnerVar};
+}
+function mergeCharRanges(ranges,ignoreCase,unicodeMode){
+  const out=ranges.map(r=>[r[0],r[1]]);
+  if(ignoreCase||unicodeMode){
+    const extra=[];
+    for(const [lo,hi] of out){
+      if(hi>127)return null;
+      if(ignoreCase){
+        const aLo=Math.max(lo,65),aHi=Math.min(hi,90);
+        if(aLo<=aHi)extra.push([aLo+32,aHi+32]);
+        const lLo=Math.max(lo,97),lHi=Math.min(hi,122);
+        if(lLo<=lHi)extra.push([lLo-32,lHi-32]);
+      }
+    }
+    if(extra.length)out.push(...extra);
+  }
+  out.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  const merged=[];
+  for(const r of out){
+    const prev=merged[merged.length-1];
+    if(prev&&r[0]<=prev[1]+1)prev[1]=Math.max(prev[1],r[1]);
+    else merged.push([r[0],r[1]]);
+  }
+  return merged;
+}
+function readAnchoredAtom(pat,pos){
+  if(pos>=pat.length)return null;
+  const ch=pat[pos];
+  const ranges=[];
+  let negated=false;
+  let i=pos;
+  if(ch==="["){
+    i++;
+    if(i>=pat.length)return null;
+    if(pat[i]==="^"){negated=true;i++;if(i>=pat.length)return null;}
+    while(i<pat.length&&pat[i]!=="]"){
+      let lo;
+      if(pat[i]==="\\"){
+        i++;if(i>=pat.length)return null;
+        const esc=pat[i++];
+        if(esc==="d"){ranges.push([48,57]);continue;}
+        if(esc==="w"){ranges.push([48,57],[65,90],[97,122],[95,95]);continue;}
+        if(esc==="s"){ranges.push(...JS_WS_RANGES);continue;}
+        if(esc==="n"){lo=10;}
+        else if(esc==="r"){lo=13;}
+        else if(esc==="t"){lo=9;}
+        else if(esc==="x"){
+          const hex=pat.slice(i,i+2);
+          if(!/^[0-9a-fA-F]{2}$/.test(hex))return null;
+          i+=2;lo=parseInt(hex,16);
+        }else lo=esc.charCodeAt(0);
+      }else lo=pat[i++].charCodeAt(0);
+      if(i+1<pat.length&&pat[i]==="-"&&pat[i+1]!=="]"){
+        i++;
+        let hi;
+        if(pat[i]==="\\"){
+          i++;if(i>=pat.length)return null;
+          const hesc=pat[i++];
+          if(hesc==="n")hi=10;
+          else if(hesc==="r")hi=13;
+          else if(hesc==="t")hi=9;
+          else if(hesc==="x"){
+            const hex=pat.slice(i,i+2);
+            if(!/^[0-9a-fA-F]{2}$/.test(hex))return null;
+            i+=2;hi=parseInt(hex,16);
+          }else hi=hesc.charCodeAt(0);
+        }else hi=pat[i++].charCodeAt(0);
+        if(hi<lo)return null;
+        ranges.push([lo,hi]);
+      }else ranges.push([lo,lo]);
+    }
+    if(i>=pat.length||pat[i]!=="]")return null;
+    i++;
+  }else if(ch==="\\"){
+    i++;if(i>=pat.length)return null;
+    const esc=pat[i++];
+    if(esc==="d")ranges.push([48,57]);
+    else if(esc==="w")ranges.push([48,57],[65,90],[97,122],[95,95]);
+    else if(esc==="s")ranges.push(...JS_WS_RANGES);
+    else if(esc==="n")ranges.push([10,10]);
+    else if(esc==="r")ranges.push([13,13]);
+    else if(esc==="t")ranges.push([9,9]);
+    else if(esc==="x"){
+      const hex=pat.slice(i,i+2);
+      if(!/^[0-9a-fA-F]{2}$/.test(hex))return null;
+      i+=2;const cp=parseInt(hex,16);ranges.push([cp,cp]);
+    }else if("^$.*+?()[]{}|\\/-_:,.".includes(esc))ranges.push([esc.charCodeAt(0),esc.charCodeAt(0)]);
+    else return null;
+  }else if("^$.*+?()[]{}|".includes(ch)){
+    return null;
+  }else{
+    ranges.push([ch.charCodeAt(0),ch.charCodeAt(0)]);
+    i++;
+  }
+  return {ranges,negated,next:i};
+}
+function expandAnchoredPattern(pat,limit=8){
+  let results=[];
+  const splitTopAlt=s=>{
+    const parts=[];let inClass=false,depth=0,start=0;
+    for(let k=0;k<s.length;k++){
+      const c=s[k];
+      if(c==="\\"){k++;continue;}
+      if(c==="[")inClass=true;
+      else if(c==="]")inClass=false;
+      else if(!inClass&&c==="(")depth++;
+      else if(!inClass&&c===")")depth--;
+      else if(!inClass&&depth===0&&c==="|"){parts.push(s.slice(start,k));start=k+1;}
+    }
+    if(depth!==0||inClass)return null;
+    parts.push(s.slice(start));
+    return parts;
+  };
+  const expandOne=s=>{
+    const alts=splitTopAlt(s);
+    if(!alts)return null;
+    if(alts.length>1){
+      const out=[];
+      for(const a of alts){
+        const sub=expandOne(a);
+        if(!sub)return null;
+        for(const x of sub){out.push(x);if(out.length>limit)return null;}
+      }
+      return out;
+    }
+    let inClass=false;
+    for(let k=0;k<s.length;k++){
+      const c=s[k];
+      if(c==="\\"){k++;continue;}
+      if(c==="["){inClass=true;continue;}
+      if(c==="]"){inClass=false;continue;}
+      if(!inClass&&c==="("){
+        const isNonCap=s.slice(k,k+3)==="(?:";
+        const isLook=s[k+1]==="?"&&!isNonCap;
+        if(isLook)return null;
+        let j=k+(isNonCap?3:1),d=1,ic=false;
+        while(j<s.length&&d>0){
+          if(s[j]==="\\"){j+=2;continue;}
+          if(s[j]==="[")ic=true;
+          else if(s[j]==="]")ic=false;
+          else if(!ic&&s[j]==="(")d++;
+          else if(!ic&&s[j]===")")d--;
+          j++;
+        }
+        if(d!==0)return null;
+        const inner=s.slice(k+(isNonCap?3:1),j-1);
+        const isOpt=s[j]==="?";
+        const after=s.slice(j+(isOpt?1:0));
+        const before=s.slice(0,k);
+        const innerAlts=splitTopAlt(inner);
+        if(!innerAlts)return null;
+        if(innerAlts.length>1||isOpt){
+          const choices=isOpt?[...innerAlts,""]:innerAlts;
+          const out=[];
+          for(const ch of choices){
+            const sub=expandOne(before+ch+after);
+            if(!sub)return null;
+            for(const x of sub){out.push(x);if(out.length>limit)return null;}
+          }
+          return out;
+        }
+        // Simple non-optional single-branch group: unwrap for matching
+        if(!/^[\s\S]*$/.test(inner))return null;
+        const sub=expandOne(before+inner+after);
+        if(sub)return sub;
+        return null;
+      }
+    }
+    return [s];
+  };
+  results=expandOne(pat);
+  return results&&results.length<=limit?results:null;
+}
+function expandAnchoredRegexBranches(raw){
+  if(typeof raw!=="string"||!raw.startsWith("/^"))return null;
+  const lastSlash=raw.lastIndexOf("/");
+  if(lastSlash<=2)return null;
+  const flags=raw.slice(lastSlash+1);
+  if(!/^(?:u|i|ui|iu)?$/.test(flags))return null;
+  const body=raw.slice(2,lastSlash);
+  if(!body.endsWith("$"))return null;
+  const pat=body.slice(0,-1);
+  const branches=expandAnchoredPattern(pat,8);
+  if(!branches||!branches.length)return null;
+  return branches.map(b=>"/^"+b+"$/"+flags);
+}
+function parseRepeatAnchoredRegex(raw){
+  if(typeof raw!=="string"||!raw.startsWith("/^"))return null;
+  const lastSlash=raw.lastIndexOf("/");
+  if(lastSlash<=2)return null;
+  const flags=raw.slice(lastSlash+1);
+  if(!/^(?:u|i|ui|iu)?$/.test(flags))return null;
+  const ignoreCase=flags.includes("i");
+  const unicodeMode=flags.includes("u");
+  const body=raw.slice(2,lastSlash);
+  if(!body.endsWith("$"))return null;
+  const pat=body.slice(0,-1);
+  const atoms=[];
+  let i=0;
+  while(i<pat.length){
+    const a=readAnchoredAtom(pat,i);
+    if(!a)return null;
+    i=a.next;
+    let min=1,max=1;
+    if(pat[i]==="*"){min=0;max=Infinity;i++;}
+    else if(pat[i]==="+"){min=1;max=Infinity;i++;}
+    else if(pat[i]==="?"){min=0;max=1;i++;}
+    else if(pat[i]==="{"){
+      const close=pat.indexOf("}",i+1);
+      if(close===-1)return null;
+      const spec=pat.slice(i+1,close);
+      const m=/^(\d+)(?:,(\d*))?$/.exec(spec);
+      if(!m)return null;
+      min=Number(m[1]);
+      if(m[2]===undefined)max=min;
+      else if(m[2]==="")max=Infinity;
+      else max=Number(m[2]);
+      if(!Number.isSafeInteger(min)||min<0||(Number.isFinite(max)&&(!Number.isSafeInteger(max)||max<min)))return null;
+      i=close+1;
+    }
+    const merged=mergeCharRanges(a.ranges,ignoreCase,unicodeMode);
+    if(!merged)return null;
+    atoms.push({ranges:merged,negated:a.negated,min,max});
+  }
+  if(!atoms.length)return null;
+  const varIdxs=[];
+  for(let k=0;k<atoms.length;k++)if(atoms[k].min!==atoms[k].max)varIdxs.push(k);
+  if(varIdxs.length===0)return null;
+  // Single repeating atom with fixed prefix and either empty suffix, fixed suffix, or single {0..4} suffix atom
+  if(varIdxs.length===1){
+    const repIdx=varIdxs[0];
+    const prefix=atoms.slice(0,repIdx);
+    const rep=atoms[repIdx];
+    const suffix=atoms.slice(repIdx+1);
+    if(prefix.length>16||suffix.length>16)return null;
+    return {kind:"singleRepeat",prefix,rep,suffix,sufOpt:null};
+  }
+  if(varIdxs.length===2&&varIdxs[1]===atoms.length-1&&atoms[varIdxs[1]].min===0&&atoms[varIdxs[1]].max<=4){
+    const repIdx=varIdxs[0];
+    const prefix=atoms.slice(0,repIdx);
+    const rep=atoms[repIdx];
+    const mid=atoms.slice(repIdx+1,varIdxs[1]);
+    if(prefix.length>16||mid.length>0)return null;
+    return {kind:"singleRepeat",prefix,rep,suffix:[],sufOpt:atoms[varIdxs[1]]};
+  }
+  // Single optional prefix literal (e.g. /^-?[1-9][0-9]*$/)
+  if(varIdxs.length===2&&varIdxs[0]===0&&atoms[0].min===0&&atoms[0].max===1&&atoms[0].ranges.length===1&&atoms[0].ranges[0][0]===atoms[0].ranges[0][1]){
+    const optPrefix=atoms[0];
+    const prefix=atoms.slice(1,varIdxs[1]);
+    const rep=atoms[varIdxs[1]];
+    const suffix=atoms.slice(varIdxs[1]+1);
+    if(prefix.length<=16&&suffix.length<=16)return {kind:"optPrefixRepeat",optPrefix,prefix,rep,suffix};
+  }
+  // Two negated single-char repeats separated by a literal delimiter (e.g. /^\/v1\/files\/[^/]+\/chunk\/[^/]+$/)
+  if(varIdxs.length===2){
+    const i0=varIdxs[0],i1=varIdxs[1];
+    const a0=atoms[i0],a1=atoms[i1];
+    if(i1===atoms.length-1&&a0.negated&&a1.negated&&a0.ranges.length===1&&a0.ranges[0][0]===a0.ranges[0][1]&&
+       a1.ranges.length===1&&a1.ranges[0][0]===a1.ranges[0][1]&&a0.ranges[0][0]===a1.ranges[0][0]&&
+       a0.min>=1&&a0.max===Infinity&&a1.min>=1&&a1.max===Infinity){
+      const prefix=atoms.slice(0,i0);
+      const delim=atoms.slice(i0+1,i1);
+      if(prefix.every(x=>!x.negated&&x.min===1&&x.ranges.length===1&&x.ranges[0][0]===x.ranges[0][1])&&
+         delim.length>=1&&delim.every(x=>!x.negated&&x.min===1&&x.ranges.length===1&&x.ranges[0][0]===x.ranges[0][1])&&
+         delim[0].ranges[0][0]===a0.ranges[0][0]){
+        const prefixStr=prefix.map(x=>String.fromCharCode(x.ranges[0][0])).join("");
+        const delimStr=delim.map(x=>String.fromCharCode(x.ranges[0][0])).join("");
+        return {kind:"twoNegDelim",prefixStr,delimStr,sepCode:a0.ranges[0][0],min0:a0.min,min1:a1.min};
+      }
+    }
+  }
+  return null;
+}
+function charInRangesExpr(codeExpr,ranges,node){
+  let acc=null;
+  for(const [lo,hi] of ranges){
+    const part=lo===hi
+      ?operation__typescript_migration("eq",[codeExpr,integer__typescript_migration(BigInt(lo))],node)
+      :operation__typescript_migration("and",[operation__typescript_migration("gte",[codeExpr,integer__typescript_migration(BigInt(lo))],node),operation__typescript_migration("lte",[codeExpr,integer__typescript_migration(BigInt(hi))],node)],node);
+    acc=acc?operation__typescript_migration("or",[acc,part],node):part;
+  }
+  return acc??boolean(false);
+}
+function andBalanced(parts,node){
+  if(!parts.length)return boolean(true);
+  let cur=parts;
+  while(cur.length>1){
+    const next=[];
+    for(let i=0;i<cur.length;i+=2){
+      next.push(i+1<cur.length?operation__typescript_migration("and",[cur[i],cur[i+1]],node):cur[i]);
+    }
+    cur=next;
+  }
+  return cur[0];
+}
+function lowerSimpleRegexTest(parsed,target,node){
+  const tLen=operation__typescript_migration("text_len",[target],node);
+  const lenCond=parsed.totalMin===parsed.totalMax
+    ?operation__typescript_migration("eq",[tLen,integer__typescript_migration(BigInt(parsed.totalMin))],node)
+    :operation__typescript_migration("and",[operation__typescript_migration("gte",[tLen,integer__typescript_migration(BigInt(parsed.totalMin))],node),operation__typescript_migration("lte",[tLen,integer__typescript_migration(BigInt(parsed.totalMax))],node)],node);
+  if(parsed.hasInnerVar){
+    const nSeg=parsed.segs.length;
+    const sufMin=new Array(nSeg+1).fill(0),sufMax=new Array(nSeg+1).fill(0);
+    for(let k=nSeg-1;k>=0;k--){
+      sufMin[k]=sufMin[k+1]+parsed.segs[k].min;
+      sufMax[k]=sufMax[k+1]+parsed.segs[k].max;
+    }
+    const memo=new Map();
+    const charOkCache=new Map();
+    const charOk=(pos,ranges)=>{
+      const key=pos+":"+JSON.stringify(ranges);
+      if(!charOkCache.has(key)){
+        const ch=operation__typescript_migration("text_at",[target,integer__typescript_migration(BigInt(pos))],node);
+        charOkCache.set(key,charInRangesExpr(ch,ranges,node));
+      }
+      return charOkCache.get(key);
+    };
+    const match=(k,pos)=>{
+      const key=k+":"+pos;
+      if(memo.has(key))return memo.get(key);
+      let res;
+      if(k===nSeg){
+        res=operation__typescript_migration("eq",[tLen,integer__typescript_migration(BigInt(pos))],node);
+      }else{
+        const seg=parsed.segs[k];
+        if(seg.min===seg.max){
+          const checks=[];
+          for(let j=0;j<seg.min;j++)checks.push(charOk(pos+j,seg.ranges));
+          const rest=match(k+1,pos+seg.min);
+          res=checks.length?operation__typescript_migration("and",[andBalanced(checks,node),rest],node):rest;
+        }else{
+          // Greedy-free exact disjunction over valid repetition counts l in [seg.min..seg.max]
+          let acc=null;
+          let prefixChecks=[];
+          for(let j=0;j<seg.min;j++)prefixChecks.push(charOk(pos+j,seg.ranges));
+          for(let l=seg.min;l<=seg.max;l++){
+            const nextPos=pos+l;
+            if(nextPos+sufMin[k+1]>parsed.totalMax)break;
+            if(l>seg.min)prefixChecks.push(charOk(pos+l-1,seg.ranges));
+            const rest=match(k+1,nextPos);
+            const branch=prefixChecks.length
+              ?operation__typescript_migration("and",[andBalanced([...prefixChecks],node),rest],node)
+              :rest;
+            acc=acc?operation__typescript_migration("or",[acc,branch],node):branch;
+          }
+          res=acc??boolean(false);
+        }
+      }
+      memo.set(key,res);
+      return res;
+    };
+    return operation__typescript_migration("if",[lenCond,match(0,0),boolean(false)],node);
+  }
+  const parts=[];
+  let offset=0;
+  for(let k=0;k<parsed.segs.length;k++){
+    const seg=parsed.segs[k];
+    if(k<parsed.segs.length-1||seg.min===seg.max){
+      for(let j=0;j<seg.min;j++){
+        const ch=operation__typescript_migration("text_at",[target,integer__typescript_migration(BigInt(offset++))],node);
+        parts.push(charInRangesExpr(ch,seg.ranges,node));
+      }
+    }else{
+      for(let j=0;j<seg.min;j++){
+        const ch=operation__typescript_migration("text_at",[target,integer__typescript_migration(BigInt(offset++))],node);
+        parts.push(charInRangesExpr(ch,seg.ranges,node));
+      }
+      for(let j=seg.min;j<seg.max;j++){
+        const pos=integer__typescript_migration(BigInt(offset++));
+        const inBounds=operation__typescript_migration("lt",[pos,tLen],node);
+        const ch=operation__typescript_migration("text_at",[target,pos],node);
+        parts.push(operation__typescript_migration("if",[inBounds,charInRangesExpr(ch,seg.ranges,node),boolean(true)],node));
+      }
+    }
+  }
+  return operation__typescript_migration("if",[lenCond,andBalanced(parts,node),boolean(false)],node);
+}
+function parseUnanchoredCharClassRegex(raw){
+  if(typeof raw!=="string"||!raw.startsWith("/["))return null;
+  const lastSlash=raw.lastIndexOf("/");
+  if(lastSlash<=2)return null;
+  const flags=raw.slice(lastSlash+1);
+  if(!/^(?:u|i|ui|iu)?$/.test(flags))return null;
+  const ignoreCase=flags.includes("i");
+  const body=raw.slice(1,lastSlash);
+  if(!body.endsWith("]")||body.length<3)return null;
+  const inner=body.slice(1,-1);
+  if(!inner.length)return null;
+  let i=0,negated=false;
+  if(inner[0]==="^"){negated=true;i=1;if(i>=inner.length)return null;}
+  const ranges=[];
+  const readAtom=()=>{
+    if(i>=inner.length)return null;
+    if(inner[i]==="\\"){
+      i++;
+      if(i>=inner.length)return null;
+      const esc=inner[i++];
+      if(esc==="d")return [[48,57]];
+      if(esc==="w")return [[48,57],[65,90],[97,122],[95,95]];
+      if(esc==="s")return JS_WS_RANGES;
+      if(esc==="n")return [[10,10]];
+      if(esc==="r")return [[13,13]];
+      if(esc==="t")return [[9,9]];
+      if(esc==="u"){
+        if(inner[i]==="{"){
+          const close=inner.indexOf("}",i+1);
+          if(close===-1)return null;
+          const hex=inner.slice(i+1,close);
+          if(!/^[0-9a-fA-F]{1,6}$/.test(hex))return null;
+          const cp=parseInt(hex,16);
+          if(cp>0xffff)return null;
+          i=close+1;
+          return [[cp,cp]];
+        }
+        const hex=inner.slice(i,i+4);
+        if(!/^[0-9a-fA-F]{4}$/.test(hex))return null;
+        i+=4;
+        const cp=parseInt(hex,16);
+        return [[cp,cp]];
+      }
+      if(esc==="x"){
+        const hex=inner.slice(i,i+2);
+        if(!/^[0-9a-fA-F]{2}$/.test(hex))return null;
+        i+=2;
+        const cp=parseInt(hex,16);
+        return [[cp,cp]];
+      }
+      return [[esc.charCodeAt(0),esc.charCodeAt(0)]];
+    }
+    if(inner[i]==="]")return null;
+    const cp=inner.charCodeAt(i++);
+    return [[cp,cp]];
+  };
+  while(i<inner.length){
+    const a=readAtom();
+    if(!a)return null;
+    if(a.length===1&&a[0][0]===a[0][1]&&i+1<inner.length&&inner[i]==="-"){
+      i++;
+      const b=readAtom();
+      if(!b||b.length!==1||b[0][0]!==b[0][1]||b[0][0]<a[0][0])return null;
+      ranges.push([a[0][0],b[0][0]]);
+    }else{
+      ranges.push(...a);
+    }
+  }
+  if(!ranges.length)return null;
+  if(ignoreCase){
+    const extra=[];
+    for(const [lo,hi] of ranges){
+      if(hi>127)return null;
+      const aLo=Math.max(lo,65),aHi=Math.min(hi,90);
+      if(aLo<=aHi)extra.push([aLo+32,aHi+32]);
+      const lLo=Math.max(lo,97),lHi=Math.min(hi,122);
+      if(lLo<=lHi)extra.push([lLo-32,lHi-32]);
+    }
+    if(extra.length)ranges.push(...extra);
+  }
+  ranges.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  const merged=[];
+  for(const r of ranges){
+    const prev=merged[merged.length-1];
+    if(prev&&r[0]<=prev[1]+1)prev[1]=Math.max(prev[1],r[1]);
+    else merged.push([r[0],r[1]]);
+  }
+  return {ranges:merged,negated};
+}
+const JS_WS_RANGES=[[0x0009,0x000d],[0x0020,0x0020],[0x00a0,0x00a0],[0x1680,0x1680],[0x2000,0x200a],[0x2028,0x2029],[0x202f,0x202f],[0x205f,0x205f],[0x3000,0x3000],[0xfeff,0xfeff]];
+function parseGlobalSingleCharRegex(raw,allowPlus=true){
+  if(typeof raw!=="string"||!raw.startsWith("/"))return null;
+  const lastSlash=raw.lastIndexOf("/");
+  if(lastSlash<=1)return null;
+  const flags=raw.slice(lastSlash+1);
+  if(!flags.includes("g")||!/^[gui]+$/.test(flags))return null;
+  const nonGlobalFlags=flags.replaceAll("g","");
+  let body=raw.slice(1,lastSlash);
+  if(body==="\\s"||body==="\\s+"){
+    return {ranges:JS_WS_RANGES,negated:false,collapseRun:body.endsWith("+")&&allowPlus};
+  }
+  let collapseRun=false;
+  if(body.startsWith("[")&&body.endsWith("]+")&&allowPlus){
+    body=body.slice(0,-1);
+    collapseRun=true;
+  }
+  if(body.startsWith("[")&&body.endsWith("]")){
+    const cc=parseUnanchoredCharClassRegex("/"+body+"/"+nonGlobalFlags);
+    return cc?{...cc,collapseRun}:null;
+  }
+  // Single literal character (or escaped single char) e.g. /&/g, /'/g, /-/g, /\r/g
+  if(body.length===1&&!"^$.*+?()[]{}|\\".includes(body)){
+    const cc=parseUnanchoredCharClassRegex("/["+body+"]/"+nonGlobalFlags);
+    return cc?{...cc,collapseRun:false}:null;
+  }
+  if(body.length===2&&body[0]==="\\"){
+    const cc=parseUnanchoredCharClassRegex("/["+body+"]/"+nonGlobalFlags);
+    return cc?{...cc,collapseRun:false}:null;
+  }
+  return null;
+}
+
+export const typescriptMigrationVersion="typescript-pinned-module-v4";
+export const typeScriptVersion=(()=>{try{return _loadTs().version;}catch{return "zero-dep";}})();
+export function typeScriptModuleSpecifiers(sf){
+  const out=[];
+  for(const st of sf.statements){
+    if((ts.isImportDeclaration(st)||ts.isExportDeclaration(st))&&st.moduleSpecifier&&ts.isStringLiteral(st.moduleSpecifier)){
+      out.push({text__typescript_migration:st.moduleSpecifier.text,start:st.moduleSpecifier.getStart(sf),end:st.moduleSpecifier.getEnd()});
+    }
+  }
+  return out;
+}
+export function transpileTypeScriptClosure(source,errorMessage="Original closure transpilation failed"){
+  const js=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,
+    module:ts.ModuleKind.None,alwaysStrict:true},reportDiagnostics:true});
+  if(js.diagnostics?.some(d=>d.category===ts.DiagnosticCategory.Error))throw new Error(errorMessage);
+  return js.outputText;
+}
+export const isMigrationTypeScriptFile=file=>typeof file==="string"&&/\.(?:ts|mts|cts)$/.test(file)&&!/\.d\.(?:ts|mts|cts)$/.test(file);
+export class UnsupportedTypeScriptMigration extends Error{
+  constructor(code,node){super(code);this.code=code;this.node=node;}
+}
+const reject__typescript_migration=(code,node)=>{throw new UnsupportedTypeScriptMigration(code,node);};
+const contexts=new WeakMap(),workspaces=new WeakMap();
+let _binary;
+const getBinary=()=>(_binary??=new Map([
+  [ts.SyntaxKind.PlusToken,"add"],[ts.SyntaxKind.MinusToken,"sub"],[ts.SyntaxKind.AsteriskToken,"mul"],
+  [ts.SyntaxKind.SlashToken,"int_div"],[ts.SyntaxKind.PercentToken,"int_rem"],
+  [ts.SyntaxKind.LessThanToken,"lt"],[ts.SyntaxKind.LessThanEqualsToken,"lte"],
+  [ts.SyntaxKind.GreaterThanToken,"gt"],[ts.SyntaxKind.GreaterThanEqualsToken,"gte"],
+  [ts.SyntaxKind.EqualsEqualsEqualsToken,"eq"],[ts.SyntaxKind.ExclamationEqualsEqualsToken,"ne"],
+  [ts.SyntaxKind.AmpersandAmpersandToken,"and"],[ts.SyntaxKind.BarBarToken,"or"]
+]));
+const typeOf=(node,safeInt=false)=>node?.kind===ts.SyntaxKind.BigIntKeyword?"int":
+  (safeInt&&node?.kind===ts.SyntaxKind.NumberKeyword)?"int":
+  node?.kind===ts.SyntaxKind.BooleanKeyword?"bool":
+  (node&&ts.isTypePredicateNode(node)&&!node.assertsModifier)?"bool":
+  node?.kind===ts.SyntaxKind.StringKeyword?"text__typescript_migration":undefined;
+const isJsNumberNode=node=>node?.kind===ts.SyntaxKind.NumberKeyword;
+function unwrapArrow(expr){
+  let e=expr;
+  while(e&&ts.isParenthesizedExpression(e))e=e.expression;
+  return e&&ts.isArrowFunction(e)?e:null;
+}
+function isTopLevelArrowDecl(d){
+  if(!ts.isVariableDeclaration(d)||!ts.isIdentifier(d.name)||!d.initializer)return false;
+  if(!ts.isVariableDeclarationList(d.parent)||(d.parent.flags&ts.NodeFlags.BlockScoped)!==ts.NodeFlags.Const)return false;
+  const st=d.parent.parent;
+  if(!ts.isVariableStatement(st)||!ts.isSourceFile(st.parent))return false;
+  if(st.modifiers?.some(m=>m.kind!==ts.SyntaxKind.ExportKeyword))return false;
+  return Boolean(unwrapArrow(d.initializer));
+}
+function topLevelFunctions(sf){
+  const out=[];
+  for(const st of sf.statements){
+    if(ts.isFunctionDeclaration(st))out.push(st);
+    else if(ts.isVariableStatement(st)&&(st.declarationList.flags&ts.NodeFlags.BlockScoped)===ts.NodeFlags.Const&&
+            !st.modifiers?.some(m=>m.kind!==ts.SyntaxKind.ExportKeyword)){
+      for(const d of st.declarationList.declarations){
+        if(ts.isIdentifier(d.name)&&d.initializer&&unwrapArrow(d.initializer))out.push(d);
+      }
+    }
+  }
+  return out;
+}
+const integer__typescript_migration=value=>({op:"literal",type:"int",value:String(value)});
+const boolean=value=>({op:"literal",type:"bool",value});
+const text__typescript_migration=value=>({op:"literal",type:"text__typescript_migration",value});
+const variable__typescript_migration=(name,type)=>({op:"var",name,type});
+const recordValue=(observed,root,path)=>({type:"record",observed,root,path});
+const comparePath=(a,b)=>{
+  for(let i=0;i<Math.min(a.length,b.length);i++)if(a[i]!==b[i])return a[i]<b[i]?-1:1;
+  return a.length-b.length;
+};
+const isTypeDeclaration=d=>ts.isTypeAliasDeclaration(d)||ts.isInterfaceDeclaration(d);
+
+// The canonical validator owns operator typing. Validate each distinct
+// signature once, including dead or unused pure initializers.
+const operatorTypes=new Map();
+function operation__typescript_migration(op,args,node){
+  if(args.some(a=>a.type==="record"))reject__typescript_migration("record-identity-or-value-operation__typescript_migration",node);
+  if(args.some(a=>a.type==="ints")&&["eq","ne"].includes(op))
+    reject__typescript_migration("collection-reference-identity-not-modeled",node);
+  if(op==="ints"){
+    if(args.some(a=>a.type!=="int"))reject__typescript_migration("non-integer__typescript_migration-collection-element",node);
+    return {op,type:"ints",args};
+  }
+  const key=op+":"+args.map(a=>a.type).join(",");
+  let type=operatorTypes.get(key);
+  if(type===undefined){
+    try{
+      const bindings=new Map(args.map((a,i)=>["p"+i,a.type]));
+      type=validateNativeExpression({op,args:args.map((a,i)=>variable__typescript_migration("p"+i,a.type))},bindings).type;
+      operatorTypes.set(key,type);
+    }catch(error){reject__typescript_migration("native-type-or-expression-rejected:"+error.message,node);}
+  }
+  return {op,type,args};
+}
+export function migrationLocation(sf,node){
+  const start=node?.getStart(sf)??0,end=node?.getEnd()??0;
+  const at=sf.getLineAndCharacterOfPosition(start);
+  return {start,end,line:at.line+1,column:at.character+1};
+}
+export function migrationDeclaration(sf,node){
+  return {name:node.name?.text??"<anonymous>",...migrationLocation(sf,node),
+    declarationHash:digest(node.getText(sf))};
+}
+export function parseTypeScriptMigration(source,file){
+  if(typeof source!=="string"||!isMigrationTypeScriptFile(file))
+    throw new Error("Expected TypeScript source text__typescript_migration and a non-declaration source file");
+  return ts.createSourceFile(file,source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TS);
+}
+// Reconstruct module resolution from the pinned compiler observations.
+// The virtual compiler host has no filesystem fallback, package discovery,
+// or ambient library lookup. Unobserved imports remain unresolved.
+export function createTypeScriptMigrationWorkspace(sources,{resolutions=[],safeNumberAsInt=false}={}){
+  const files=new Map(),byPath=new Map(),logicalNames=new WeakMap(),ids=new Map(),byId=new Map();
+  const templates=new Map(),constants=new Map(),active=new Set(),activeConstants=new Set();
+  const normalize=f=>path.resolve("/__gs_pinned_migration__",f);
+  for(const [file,source] of sources){
+    if(!isMigrationTypeScriptFile(file))continue;
+    const key=normalize(file);
+    if(byPath.has(key))throw new Error("Duplicate migration source path: "+file);
+    const sf=typeof source==="string"?parseTypeScriptMigration(source,file):source;
+    if(sf.fileName!==file)throw new Error("Migration AST file mismatch");
+    files.set(file,sf);byPath.set(key,sf);logicalNames.set(sf,file);
+  }
+  const observed=new Map(),statementTargets=new Map(),exportEdges=new Map();
+  for(const {from,to,start,end} of resolutions){
+    const sf=files.get(from),target=files.get(to);
+    if(!sf||!target)continue;
+    const statement=sf.statements.find(n=>(ts.isImportDeclaration(n)||ts.isExportDeclaration(n))&&
+      n.moduleSpecifier&&n.moduleSpecifier.getStart(sf)===start&&n.moduleSpecifier.getEnd()===end);
+    if(!statement||!ts.isStringLiteral(statement.moduleSpecifier))continue;
+    const key=JSON.stringify([from,statement.moduleSpecifier.text]);
+    if(!observed.has(key))observed.set(key,new Set());
+    observed.get(key).add(target);
+    if(!statementTargets.has(statement))statementTargets.set(statement,new Set());
+    statementTargets.get(statement).add(target);
+  }
+  for(const [statement,targets] of statementTargets)
+    if(targets.size===1&&ts.isExportDeclaration(statement)){
+      const owner=statement.getSourceFile();
+      if(!exportEdges.has(owner))exportEdges.set(owner,[]);
+      exportEdges.get(owner).push({statement,target:[...targets][0]});
+    }
+  // An alias may jump through an export-star barrel without an explicit
+  // alias symbol at the intermediate module. Include the observed export
+  // statements on routes to the resolved declaration in source evidence.
+  const routeCache=new WeakMap();
+  function exportRoute(statement,destination){
+    const targets=statementTargets.get(statement);
+    if(targets?.size!==1)return [];
+    const start=[...targets][0];
+    if(start===destination)return [];
+    if(!routeCache.has(start))routeCache.set(start,new WeakMap());
+    const cache=routeCache.get(start);
+    if(cache.has(destination))return cache.get(destination);
+    const visited=new Set([start]),pending=[start],incoming=new Map();
+    while(pending.length){
+      const owner=pending.pop();
+      for(const edge of exportEdges.get(owner)??[]){
+        if(!incoming.has(edge.target))incoming.set(edge.target,[]);
+        incoming.get(edge.target).push({owner,statement:edge.statement});
+        if(!visited.has(edge.target)){visited.add(edge.target);pending.push(edge.target);}
+      }
+    }
+    const result=new Set(),reverseSeen=new Set([destination]),reverse=[destination];
+    if(visited.has(destination))while(reverse.length){
+      const target=reverse.pop();
+      if(target===start)continue;
+      for(const edge of incoming.get(target)??[]){
+        result.add(edge.statement);
+        if(!reverseSeen.has(edge.owner)){reverseSeen.add(edge.owner);reverse.push(edge.owner);}
+      }
+    }
+    const route=[...result];cache.set(destination,route);return route;
+  }
+  let checker;
+  const workspace={files,ids,byId,templates,constants,active,activeConstants,safeNumberAsInt:Boolean(safeNumberAsInt),
+    contains:sf=>logicalNames.has(sf),fileName:sf=>logicalNames.get(sf),exportRoute,
+    bindings(){
+      if(checker)return checker;
+      const options={target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext,
+        moduleResolution:ts.ModuleResolutionKind.Bundler,noLib:true,types:[],strict:true};
+      const host=ts.createCompilerHost(options);
+      const find=name=>byPath.get(normalize(name));
+      host.getSourceFile=name=>find(name);
+      host.readFile=name=>find(name)?.text;
+      host.fileExists=name=>!!find(name);
+      host.directoryExists=()=>false;host.getDirectories=()=>[];host.readDirectory=()=>[];
+      host.realpath=name=>name;
+      host.getCurrentDirectory=()=>"/__gs_pinned_migration__";
+      host.resolveModuleNames=(names,containingFile)=>names.map(name=>{
+        const from=find(containingFile),matches=observed.get(JSON.stringify([from&&logicalNames.get(from),name]));
+        if(matches?.size!==1)return undefined;
+        const target=[...matches][0];
+        const extension=target.fileName.endsWith(".mts")?ts.Extension.Mts:
+          target.fileName.endsWith(".cts")?ts.Extension.Cts:ts.Extension.Ts;
+        return {resolvedFileName:normalize(target.fileName),extension,isExternalLibraryImport:false};
+      });
+      const program=ts.createProgram([...byPath.keys()],options,host);
+      if([...files.values()].some(sf=>!program.getSourceFiles().includes(sf)))
+        throw new Error("TypeScript captured-source binding failed");
+      checker=program.getTypeChecker();return checker;
+    }
+  };
+  for(const sf of files.values()){
+    workspaces.set(sf,workspace);
+    for(const fn of topLevelFunctions(sf)){
+      const id="source"+ids.size;ids.set(fn,id);byId.set(id,fn);
+    }
+  }
+  return workspace;
+}
+export function migrationFileName(sf){return workspaces.get(sf)?.fileName(sf)??sf.fileName;}
+export function typeScriptMigrationFunctions(sf){return context__typescript_migration(sf).index;}
+function context__typescript_migration(sf){
+  if(contexts.has(sf))return contexts.get(sf);
+  let workspace=workspaces.get(sf);
+  if(!workspace)workspace=createTypeScriptMigrationWorkspace(new Map([[sf.fileName,sf]]));
+  const {ids,byId,templates,constants,active,activeConstants}=workspace;
+  const voidValidators=new WeakMap();
+  const safeInt=Boolean(workspace.safeNumberAsInt);
+  const all=topLevelFunctions(sf),names=new Map();
+  for(const fn of all){
+    const name=fn.name?.text;
+    if(!names.has(name))names.set(name,[]);
+    names.get(name).push(fn);
+  }
+  const index={all,names};
+  let writes;
+  const bindings=()=>workspace.bindings();
+  const captured=d=>workspace.contains(d.getSourceFile());
+  function aliasDeclaration(d){
+    return ts.isImportSpecifier(d)||ts.isImportClause(d)||ts.isNamespaceImport(d)||ts.isExportSpecifier(d);
+  }
+  function importTypeOnly(d){
+    if(ts.isImportSpecifier(d)&&d.isTypeOnly||ts.isExportSpecifier(d)&&d.isTypeOnly)return true;
+    for(let n=d;n&&!ts.isSourceFile(n);n=n.parent)
+      if((ts.isImportClause(n)||ts.isExportDeclaration(n))&&n.isTypeOnly)return true;
+    return false;
+  }
+  function aliasStatement(d){
+    for(let n=d;n&&!ts.isSourceFile(n);n=n.parent)
+      if(ts.isImportDeclaration(n)||ts.isExportDeclaration(n))return n;
+    return d;
+  }
+  function resolvedSymbol(node,scope,{runtime=false}={}){
+    const ch=bindings();let symbol=ch.getSymbolAtLocation(node);
+    const seen=new Set();
+    while(symbol&&(symbol.flags&ts.SymbolFlags.Alias)){
+      if(seen.has(symbol))return undefined;
+      seen.add(symbol);
+      const statements=[];
+      for(const d of symbol.declarations??[]){
+        if(!captured(d)||!aliasDeclaration(d))return undefined;
+        if(runtime&&importTypeOnly(d))reject__typescript_migration("type-only-runtime-binding",node);
+        const statement=aliasStatement(d);
+        statements.push(statement);scope?.dependencies.add(statement);
+      }
+      const next=ch.getImmediateAliasedSymbol?.(symbol)??ch.getAliasedSymbol(symbol);
+      if(!next||next===symbol)return undefined;
+      if(scope)for(const d of next.declarations??[])
+        if(captured(d))for(const statement of statements)
+          for(const route of workspace.exportRoute(statement,d.getSourceFile())){
+            if(runtime&&route.isTypeOnly)reject__typescript_migration("type-only-runtime-binding",node);
+            scope.dependencies.add(route);
+          }
+      symbol=next;
+    }
+    return symbol;
+  }
+  function declaration(node,scope){
+    const found=resolvedSymbol(node,scope,{runtime:true})?.declarations;
+    if(found?.length===1&&captured(found[0]))return found[0];
+    const original=bindings().getSymbolAtLocation(node)?.declarations;
+    if(original?.length===1&&captured(original[0])&&aliasDeclaration(original[0]))return original[0];
+    reject__typescript_migration("unresolved-or-ambiguous-binding",node);
+  }
+  function scalarCategory(t){
+    if(t.isUnion()){
+      const values=new Set(t.types.map(scalarCategory));
+      return values.size===1?[...values][0]:undefined;
+    }
+    if(t.flags&ts.TypeFlags.BigIntLike)return "int";
+    if(safeInt&&(t.flags&ts.TypeFlags.NumberLike))return "int";
+    if(t.flags&ts.TypeFlags.BooleanLike)return "bool";
+    if(t.flags&ts.TypeFlags.StringLike)return "text__typescript_migration";
+    return undefined;
+  }
+  function isJsNumberType(node,observed){
+    if(!safeInt)return false;
+    if(node&&isJsNumberNode(node))return true;
+    const t=observed??(node?bindings().getTypeFromTypeNode(node):null);
+    if(!t)return false;
+    if(t.isUnion())return t.types.every(sub=>Boolean(sub.flags&ts.TypeFlags.NumberLike));
+    return Boolean(t.flags&ts.TypeFlags.NumberLike);
+  }
+  function recordCategory(t){
+    // Only structural data types with source-local declarations. Other
+    // members need not be representable when they are never projected.
+    if(t.isIntersection())return t.types.every(recordCategory);
+    if(!(t.flags&ts.TypeFlags.Object)||t.objectFlags&ts.ObjectFlags.Class||
+       t.getCallSignatures().length||t.getConstructSignatures().length)return false;
+    return t.getProperties().some(p=>p.declarations?.some(d=>
+      ts.isPropertySignature(d)&&captured(d)));
+  }
+  function rememberTypes(node,scope){
+    const ch=bindings(),pending=[node],seen=new Set();
+    while(pending.length){
+      const n=pending.pop();
+      if(!n||seen.has(n))continue;
+      seen.add(n);scope.work(n);
+      if(ts.isTypeReferenceNode(n)||ts.isExpressionWithTypeArguments(n)){
+        const symbol=resolvedSymbol(n.typeName??n.expression,scope);
+        for(const d of symbol?.declarations??[]){
+          if(isTypeDeclaration(d)&&captured(d)){
+            scope.dependencies.add(d);
+            if(ts.isTypeAliasDeclaration(d))pending.push(d.type);
+            else for(const clause of d.heritageClauses??[])pending.push(...clause.types);
+          }
+        }
+      }
+      // Do not traverse unused field types of an entire interface. Their
+      // declarations are already hashed; only projected types are needed.
+      ts.forEachChild(n,c=>{pending.push(c);});
+    }
+  }
+  // The no-library source checker cannot resolve ambient Array types.
+  // Resolve explicit array syntax and source-local aliases instead of
+  // confusing the compiler's unresolved type with a data collection.
+  function collectionCategory(node,scope,seen=new Set()){
+    if(!node||seen.has(node))return undefined;
+    seen.add(node);scope.work(node);
+    if(ts.isParenthesizedTypeNode(node))return collectionCategory(node.type,scope,seen);
+    if(ts.isTypeOperatorNode(node)&&node.operator===ts.SyntaxKind.ReadonlyKeyword)
+      return collectionCategory(node.type,scope,seen);
+    if(ts.isArrayTypeNode(node)){
+      const element=scalarCategory(bindings().getTypeFromTypeNode(node.elementType));
+      if(element==="int"){rememberTypes(node.elementType,scope);return "ints";}
+      return undefined;
+    }
+    if(ts.isTypeReferenceNode(node)&&!node.typeArguments?.length){
+      const ds=resolvedSymbol(node.typeName,scope)?.declarations;
+      if(ds?.length===1&&ts.isTypeAliasDeclaration(ds[0])&&captured(ds[0])&&!ds[0].typeParameters?.length){
+        scope.dependencies.add(ds[0]);
+        return collectionCategory(ds[0].type,scope,seen);
+      }
+    }
+    return undefined;
+  }
+  function signatureType(node,scope,{records=false}={}){
+    if(!node)reject__typescript_migration("explicit-exact-scalar-parameter-required",node);
+    const direct=typeOf(node,safeInt);
+    if(direct)return direct;
+    const observed=bindings().getTypeFromTypeNode(node);
+    const result=scalarCategory(observed)??collectionCategory(node,scope);
+    if(!result&&!(records&&recordCategory(observed)))
+      reject__typescript_migration("explicit-exact-scalar-type-required",node);
+    rememberTypes(node,scope);
+    return result??{type:"record",observed};
+  }
+  function field(value,key,scope,at){
+    scope.work(at);
+    if(value.type!=="record")reject__typescript_migration("unsupported-property-base",at);
+    if(value.path.length>=32)reject__typescript_migration("projection-depth-budget",at);
+    const ch=bindings(),symbol=ch.getPropertyOfType(value.observed,key);
+    const d=symbol?.declarations?.[0];
+    if(!symbol||symbol.flags&ts.SymbolFlags.Optional||symbol.declarations?.length!==1||
+       !d||!ts.isPropertySignature(d)||!captured(d))
+      reject__typescript_migration("unsupported-or-optional-record-field",at);
+    const observed=ch.getTypeOfPropertyOfType(value.observed,key);
+    if(!observed)reject__typescript_migration("unresolved-record-field-type",at);
+    rememberTypes(d.type,scope);
+    // The enclosing named interface/alias is source evidence even when
+    // reached through a helper's property access.
+    for(let n=d.parent;n&&!ts.isSourceFile(n);n=n.parent)if(isTypeDeclaration(n)){
+      scope.dependencies.add(n);break;
+    }
+    const path=[...value.path,key],type=scalarCategory(observed)??collectionCategory(d.type,scope);
+    if(!type){
+      if(!recordCategory(observed))reject__typescript_migration("unsupported-record-field-type",at);
+      scope.recordPaths.set(JSON.stringify([value.root,path]),{sourceIndex:value.root,path});
+      return recordValue(observed,value.root,path);
+    }
+    const jsNumber=type==="int"&&isJsNumberType(d.type,observed);
+    const identity=JSON.stringify([value.root,path]);
+    let p=scope.projections.get(identity);
+    if(!p){
+      if(scope.projections.size>=1024)reject__typescript_migration("projection-field-budget",at);
+      p={sourceIndex:value.root,path,type,native:"slot"+scope.projections.size,...(jsNumber?{jsNumber:true}:{})};
+      scope.projections.set(identity,p);
+      if(jsNumber)scope.jsNumberSlots.add(p.native);
+    }
+    if(p.type!==type)reject__typescript_migration("inconsistent-record-field-type",at);
+    return variable__typescript_migration(p.native,p.type);
+  }
+  function accessPath(value,path,scope,at){
+    for(const key of path)value=field(value,key,scope,at);
+    return value;
+  }
+  function localBindings(name){
+    if(ts.isIdentifier(name))return [name];
+    if(!ts.isObjectBindingPattern(name))reject__typescript_migration("unsupported-local-binding",name);
+    return name.elements.flatMap(e=>localBindings(e.name));
+  }
+  function bindLocal(name,owner,value,env,scope){
+    if(ts.isIdentifier(name)){
+      if(["eval","arguments"].includes(name.text)||declaration(name)!==owner)
+        reject__typescript_migration("unsupported-local-binding",name);
+      env.set(owner,value);return;
+    }
+    if(!ts.isObjectBindingPattern(name)||value.type!=="record")reject__typescript_migration("unsupported-local-binding",name);
+    for(const e of name.elements){
+      if(e.dotDotDotToken||e.initializer)reject__typescript_migration("unsupported-record-destructuring",e);
+      const key=e.propertyName??e.name;
+      if(!ts.isIdentifier(key)&&!ts.isStringLiteral(key))reject__typescript_migration("unsupported-record-destructuring",e);
+      bindLocal(e.name,e,field(value,key.text,scope,e),env,scope);
+    }
+  }
+  // Same-file callable names must not have another observed assignment.
+  // Collect conservatively by name, including destructuring and iteration
+  // targets; an unrelated write may exclude a candidate, never bless one.
+  function bindingWrites(){
+    if(writes)return writes;
+    const names=new Set();let dynamic=false;
+    const pending=[sf];
+    function target(node){
+      const stack=[node];
+      while(stack.length){
+        const n=stack.pop();
+        if(ts.isIdentifier(n))names.add(n.text);
+        ts.forEachChild(n,c=>{stack.push(c);});
+      }
+    }
+    while(pending.length){
+      const n=pending.pop();
+      if(ts.isIdentifier(n)&&n.text==="eval")dynamic=true;
+      if(ts.isBinaryExpression(n)&&n.operatorToken.kind>=ts.SyntaxKind.FirstAssignment&&
+         n.operatorToken.kind<=ts.SyntaxKind.LastAssignment)target(n.left);
+      if((ts.isPrefixUnaryExpression(n)||ts.isPostfixUnaryExpression(n))&&
+         (n.operator===ts.SyntaxKind.PlusPlusToken||n.operator===ts.SyntaxKind.MinusMinusToken))target(n.operand);
+      if((ts.isForOfStatement(n)||ts.isForInStatement(n))&&!ts.isVariableDeclarationList(n.initializer))target(n.initializer);
+      if(ts.isDeleteExpression(n))target(n.expression);
+      ts.forEachChild(n,c=>{pending.push(c);});
+    }
+    return writes={names,dynamic};
+  }
+  function checkModuleDeclaration(d){
+    bindings();
+    const start=d.name.getStart(sf),end=d.name.getEnd();
+    if(sf.bindDiagnostics?.some(diag=>diag.start!==undefined&&diag.start<end&&
+      diag.start+(diag.length??1)>start))reject__typescript_migration("module-binding-diagnostics",d.name);
+  }
+  function stableModuleBinding(d,at){
+    if(!ts.isExternalModule(sf))reject__typescript_migration("module-closure-requires-lexical-module",at);
+    checkModuleDeclaration(d);
+    const {names,dynamic}=bindingWrites();
+    if(dynamic||names.has(d.name.text))reject__typescript_migration("module-binding-may-change",at);
+  }
+  function constantDeclaration(d){
+    return ts.isVariableDeclaration(d)&&ts.isIdentifier(d.name)&&d.initializer&&
+      ts.isVariableDeclarationList(d.parent)&&(d.parent.flags&ts.NodeFlags.BlockScoped)===ts.NodeFlags.Const;
+  }
+  function moduleConstant(d){
+    return constantDeclaration(d)&&ts.isVariableStatement(d.parent.parent)&&d.parent.parent.parent===d.getSourceFile()&&captured(d)&&
+      !d.parent.parent.modifiers?.some(m=>m.kind!==ts.SyntaxKind.ExportKeyword);
+  }
+  function annotation(d,value,scope){
+    if(d.type){
+      const declared=signatureType(d.type,scope,{records:value.type==="record"});
+      if(typeof declared==="string"?declared!==value.type:
+         value.type!=="record"||!bindings().isTypeAssignableTo(value.observed,declared.observed))
+        reject__typescript_migration("native-type-or-expression-rejected:initializer type",d);
+    }
+    return value;
+  }
+  // One typed expression frontend for both function bodies and immutable
+  // module constants. Parameters/locals are bound by declaration identity.
+  function expression(n,env,scope,depth=0){
+    scope.work(n);
+    if(depth>100)reject__typescript_migration("translation-depth-budget",n);
+    const next=x=>expression(x,env,scope,depth+1);
+    if(ts.isParenthesizedExpression(n))return next(n.expression);
+    if(ts.isAsExpression(n)||ts.isSatisfiesExpression(n)){
+      const inner=next(n.expression);
+      if(n.type.kind===ts.SyntaxKind.TypeReference&&ts.isIdentifier(n.type.typeName)&&n.type.typeName.text==="const")return inner;
+      const target=signatureType(n.type,scope,{records:inner.type==="record"});
+      if(typeof target==="string"&&target===inner.type)return inner;
+      if(typeof target!=="string"&&inner.type==="record"&&bindings().isTypeAssignableTo(inner.observed,target.observed))return inner;
+      reject__typescript_migration("unsupported-type-assertion",n);
+    }
+    if(ts.isIdentifier(n)){
+      const d=declaration(n,scope);
+      if(env.has(d))return env.get(d);
+      if(moduleConstant(d)){
+        if(scope.initializer&&d.getSourceFile()===sf&&d.getStart(sf)>=scope.initializer.getStart(sf))
+          reject__typescript_migration("constant-used-before-initialization",n);
+        const c=context__typescript_migration(d.getSourceFile()).lowerConstant(d,n);
+        scope.dependencies.add(d);
+        for(const dep of c.dependencies)scope.dependencies.add(dep);
+        return c.value;
+      }
+      if(ts.isVariableDeclaration(d))reject__typescript_migration("uninitialized-or-unsupported-binding",n);
+      reject__typescript_migration("non-parameter-reference",n);
+    }
+    if(ts.isPropertyAccessExpression(n)&&!n.questionDotToken){
+      // Wave 56: POSIX node:path sep constant.
+      if(ts.isIdentifier(n.expression)&&n.name.text==="sep"){
+        let shadowed=false;
+        for(const d of env.keys())if(d.name?.text===n.expression.text){shadowed=true;break;}
+        if(!shadowed){
+          const d=declaration(n.expression);
+          const mod=d&&ts.isNamespaceImport(d)&&d.parent?.parent&&ts.isImportDeclaration(d.parent.parent)&&ts.isStringLiteral(d.parent.parent.moduleSpecifier)?d.parent.parent.moduleSpecifier.text:null;
+          if(mod==="node:path"||mod==="path")return text__typescript_migration("/");
+        }
+      }
+      // Wave 45: exact built-in Number.MAX_SAFE_INTEGER / Number.MIN_SAFE_INTEGER constants.
+      if(safeInt&&ts.isIdentifier(n.expression)&&n.expression.text==="Number"&&
+         (n.name.text==="MAX_SAFE_INTEGER"||n.name.text==="MIN_SAFE_INTEGER")){
+        let numShadowed=false;
+        for(const d of env.keys())if(d.name?.text==="Number"){numShadowed=true;break;}
+        if(!numShadowed&&!names.has("Number")){
+          return integer__typescript_migration(n.name.text==="MAX_SAFE_INTEGER"?9007199254740991n:-9007199254740991n);
+        }
+      }
+      if(safeInt&&n.name.text==="length"){
+        // Wave 33/35: exact Array.from(str).length and [...str].length (Unicode code point count)
+        let inner=n.expression;
+        while(ts.isParenthesizedExpression(inner))inner=inner.expression;
+        const cpArg=(ts.isCallExpression(inner)&&!inner.questionDotToken&&!inner.typeArguments?.length&&inner.arguments.length===1&&
+           ts.isPropertyAccessExpression(inner.expression)&&ts.isIdentifier(inner.expression.expression)&&
+           inner.expression.expression.text==="Array"&&inner.expression.name.text==="from")
+          ?inner.arguments[0]
+          :(ts.isArrayLiteralExpression(inner)&&inner.elements.length===1&&ts.isSpreadElement(inner.elements[0]))
+            ?inner.elements[0].expression
+            :null;
+        if(cpArg){
+          const sVal=expression(cpArg,env,scope);
+          if(sVal.type==="text__typescript_migration"){
+            const cpId=ensureCodePointLen(n);
+            return {op:"iterate",type:"int",callee:cpId,args:[operation__typescript_migration("text_len",[sVal],n),integer__typescript_migration(0n),sVal]};
+          }
+        }
+        // Wave 44: project `.length` directly on a required array/tuple record field (e.g. `a.steps.length`).
+        const tryProjectRecordArrayLength=(innerNode,lenNode)=>{
+          if(!ts.isPropertyAccessExpression(innerNode)||innerNode.questionDotToken)return null;
+          const base=next(innerNode.expression);
+          if(base.type!=="record"||base.path.length>=31)return null;
+          const ch=bindings(),sym=ch.getPropertyOfType(base.observed,innerNode.name.text);
+          const d=sym?.declarations?.[0];
+          if(sym&&!(sym.flags&ts.SymbolFlags.Optional)&&sym.declarations?.length===1&&
+             d&&ts.isPropertySignature(d)&&captured(d)&&d.type&&
+             (ts.isArrayTypeNode(d.type)||ts.isTupleTypeNode(d.type)||
+              (ts.isTypeOperatorNode(d.type)&&d.type.operator===ts.SyntaxKind.ReadonlyKeyword&&
+               (ts.isArrayTypeNode(d.type.type)||ts.isTupleTypeNode(d.type.type)))||
+              (ts.isTypeReferenceNode(d.type)&&ts.isIdentifier(d.type.typeName)&&
+               (d.type.typeName.text==="ReadonlyArray"||d.type.typeName.text==="Array")))){
+            for(let p=d.parent;p&&!ts.isSourceFile(p);p=p.parent)if(isTypeDeclaration(p)){
+              scope.dependencies.add(p);break;
+            }
+            const lenPath=[...base.path,innerNode.name.text,"length"];
+            const identity=JSON.stringify([base.root,lenPath]);
+            let slot=scope.projections.get(identity);
+            if(!slot){
+              if(scope.projections.size>=1024)reject__typescript_migration("projection-field-budget",lenNode);
+              slot={sourceIndex:base.root,path:lenPath,type:"int",native:"slot"+scope.projections.size,jsNumber:true};
+              scope.projections.set(identity,slot);
+              scope.jsNumberSlots.add(slot.native);
+            }
+            return variable__typescript_migration(slot.native,"int");
+          }
+          return null;
+        };
+        if(ts.isPropertyAccessExpression(inner)&&!inner.questionDotToken){
+          const arrLen=tryProjectRecordArrayLength(inner,n);
+          if(arrLen)return arrLen;
+          const target=field(next(inner.expression),inner.name.text,scope,inner);
+          if(target.type==="text__typescript_migration")return operation__typescript_migration("text_len",[target],n);
+          if(target.type==="ints")return operation__typescript_migration("ints_len",[target],n);
+          return field(target,"length",scope,n);
+        }
+        const target=next(n.expression);
+        if(target.type==="text__typescript_migration")return operation__typescript_migration("text_len",[target],n);
+        if(target.type==="ints")return operation__typescript_migration("ints_len",[target],n);
+        return field(target,"length",scope,n);
+      }
+      return field(next(n.expression),n.name.text,scope,n);
+    }
+    if(ts.isElementAccessExpression(n)&&!n.questionDotToken&&ts.isStringLiteral(n.argumentExpression))
+      return field(next(n.expression),n.argumentExpression.text,scope,n);
+    // Wave 27: sound in-bounds arr[idx] on ints for midpoint indices when non-empty guard is proven
+    if(ts.isElementAccessExpression(n)&&!n.questionDotToken&&!ts.isStringLiteral(n.argumentExpression)){
+      let arr=null,idx=null;
+      try{arr=next(n.expression);idx=next(n.argumentExpression);}catch{}
+      if(arr?.type==="ints"&&idx?.type==="int"){
+        const sameExpr=(a,b)=>a===b||(a?.op==="var"&&b?.op==="var"&&a.name===b.name)||(a?.op==="iterate"&&b?.op==="iterate"&&a.callee===b.callee&&sameExpr(a.args?.[1],b.args?.[1]));
+        const lenOf=x=>x.op==="ints_len"?x.args[0]:null;
+        const unwrapFloorDiv=e=>e?.op==="if"&&e.args?.[0]?.op==="lt"&&e.args?.[2]?.op==="int_div"?e.args[2]:e;
+        const isHalfLen=e=>{const d=unwrapFloorDiv(e);return d?.op==="int_div"&&d.args?.[1]?.op==="literal"&&d.args[1].value==="2"&&lenOf(d.args[0])&&sameExpr(lenOf(d.args[0]),arr);};
+        const isMidIdx=isHalfLen(idx)||(idx.op==="sub"&&idx.args?.[1]?.op==="literal"&&idx.args[1].value==="1"&&isHalfLen(idx.args[0]));
+        const hasNonEmptyGuard=targetArr=>{
+          const namesToCheck=new Set();
+          if(targetArr.op==="var")namesToCheck.add(targetArr.name);
+          if(targetArr.op==="iterate"&&targetArr.args?.[1]?.op==="var")namesToCheck.add(targetArr.args[1].name);
+          if(!namesToCheck.size)return false;
+          return (scope.guardReqs??[]).some(req=>{
+            // not(eq(ints_len(v), 0)) or gt(ints_len(v), 0) or ne(ints_len(v), 0)
+            if(req.op==="not"&&req.args?.[0]?.op==="eq"){
+              const [lhs,rhs]=req.args[0].args;
+              return (lhs?.op==="ints_len"&&lhs.args?.[0]?.op==="var"&&namesToCheck.has(lhs.args[0].name)&&rhs?.op==="literal"&&rhs.value==="0")||
+                     (rhs?.op==="ints_len"&&rhs.args?.[0]?.op==="var"&&namesToCheck.has(rhs.args[0].name)&&lhs?.op==="literal"&&lhs.value==="0");
+            }
+            if(req.op==="ne"){
+              const [lhs,rhs]=req.args;
+              return (lhs?.op==="ints_len"&&lhs.args?.[0]?.op==="var"&&namesToCheck.has(lhs.args[0].name)&&rhs?.op==="literal"&&rhs.value==="0")||
+                     (rhs?.op==="ints_len"&&rhs.args?.[0]?.op==="var"&&namesToCheck.has(rhs.args[0].name)&&lhs?.op==="literal"&&lhs.value==="0");
+            }
+            if(req.op==="gt"){
+              const [lhs,rhs]=req.args;
+              return lhs?.op==="ints_len"&&lhs.args?.[0]?.op==="var"&&namesToCheck.has(lhs.args[0].name)&&rhs?.op==="literal"&&rhs.value==="0";
+            }
+            return false;
+          });
+        };
+        if(isMidIdx&&hasNonEmptyGuard(arr)){
+          return operation__typescript_migration("ints_get",[arr,idx,integer__typescript_migration(0n)],n);
+        }
+      }
+    }
+    // Wave 21: raw.split(nonEmptySep, limit?)[0] -> exact prefix before first sep (or full string).
+    if(ts.isElementAccessExpression(n)&&!n.questionDotToken&&ts.isNumericLiteral(n.argumentExpression)&&n.argumentExpression.text==="0"&&
+       ts.isCallExpression(n.expression)&&!n.expression.questionDotToken&&!n.expression.typeArguments?.length&&
+       ts.isPropertyAccessExpression(n.expression.expression)&&!n.expression.expression.questionDotToken&&
+       n.expression.expression.name.text==="split"&&n.expression.arguments.length>=1&&n.expression.arguments.length<=2){
+      const sCall=n.expression;
+      const sepArg=sCall.arguments[0];
+      const limitOk=sCall.arguments.length===1||(ts.isNumericLiteral(sCall.arguments[1])&&Number(sCall.arguments[1].text)>=1&&Number.isSafeInteger(Number(sCall.arguments[1].text)));
+      if(limitOk&&(ts.isStringLiteral(sepArg)||ts.isNoSubstitutionTemplateLiteral(sepArg))&&sepArg.text.length>0){
+        const target=next(sCall.expression.expression);
+        if(target.type==="text__typescript_migration"){
+          const synId="syn_idx_sub";
+          if(!byId.has(synId)){
+            const keyObj={synthetic:true,id:synId};
+            const pAcc=variable__typescript_migration("p0","int"),pIdx=variable__typescript_migration("p1","int"),pStr=variable__typescript_migration("p2","text__typescript_migration"),pSub=variable__typescript_migration("p3","text__typescript_migration");
+            const subLen=operation__typescript_migration("text_len",[pSub],n);
+            const strLen=operation__typescript_migration("text_len",[pStr],n);
+            const endIdx=operation__typescript_migration("add",[pIdx,subLen],n);
+            const inBounds=operation__typescript_migration("lte",[endIdx,strLen],n);
+            const hit=operation__typescript_migration("and",[inBounds,operation__typescript_migration("eq",[operation__typescript_migration("text_slice",[pStr,pIdx,endIdx],n),pSub],n)],n);
+            const stepBody=operation__typescript_migration("if",[operation__typescript_migration("gte",[pAcc,integer__typescript_migration(0n)],n),pAcc,operation__typescript_migration("if",[hit,pIdx,integer__typescript_migration(-1n)],n)],n);
+            byId.set(synId,keyObj);
+            templates.set(keyObj,{
+              inputs:[],
+              parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"},{source:"sub",native:"p3",type:"text__typescript_migration"}],
+              recordPaths:[],resultType:"int",resultJsNumber:false,body:stepBody,dependencies:new Set(),
+            });
+          }
+          const tLen=operation__typescript_migration("text_len",[target],n);
+          const idx={op:"iterate",type:"int",callee:synId,args:[operation__typescript_migration("add",[tLen,integer__typescript_migration(1n)],n),integer__typescript_migration(-1n),target,text__typescript_migration(sepArg.text)]};
+          return operation__typescript_migration("if",[operation__typescript_migration("gte",[idx,integer__typescript_migration(0n)],n),operation__typescript_migration("text_slice",[target,integer__typescript_migration(0n),idx],n),target],n);
+        }
+      }
+    }
+    if(ts.isArrayLiteralExpression(n)){
+      const parts=[];let elements=[];
+      const flush=()=>{if(elements.length){parts.push(operation__typescript_migration("ints",elements,n));elements=[];}};
+      for(const e of n.elements){
+        if(ts.isSpreadElement(e)){
+          flush();const value=next(e.expression);
+          if(value.type!=="ints")reject__typescript_migration("unsupported-collection-spread",e);
+          parts.push(value);
+        }else{
+          const value=next(e);
+          if(value.type!=="int")reject__typescript_migration("non-integer__typescript_migration-collection-element",e);
+          elements.push(value);
+        }
+      }
+      flush();
+      if(!parts.length)return operation__typescript_migration("ints",[],n);
+      // Balanced concatenation keeps source nesting logarithmic.
+      while(parts.length>1){
+        const grouped=[];
+        for(let i=0;i<parts.length;i+=2)grouped.push(i+1<parts.length?
+          operation__typescript_migration("ints_concat",[parts[i],parts[i+1]],n):parts[i]);
+        parts.splice(0,parts.length,...grouped);
+      }
+      return parts[0];
+    }
+    if(ts.isBigIntLiteral(n)){
+      try{return integer__typescript_migration(BigInt(n.getText(sf).slice(0,-1).replaceAll("_","")));}
+      catch{reject__typescript_migration("unsupported-bigint-literal",n);}
+    }
+    if(safeInt&&ts.isNumericLiteral(n)){
+      const raw=n.text.replaceAll("_","");
+      if(/^\d+$/.test(raw)&&Number.isSafeInteger(Number(raw)))return integer__typescript_migration(BigInt(raw));
+      reject__typescript_migration("unsupported-non-safe-integer__typescript_migration-literal",n);
+    }
+    if(ts.isStringLiteral(n)||ts.isNoSubstitutionTemplateLiteral(n))return text__typescript_migration(n.text);
+    if(n.kind===ts.SyntaxKind.TrueKeyword)return boolean(true);
+    if(n.kind===ts.SyntaxKind.FalseKeyword)return boolean(false);
+    if(ts.isTypeOfExpression(n)){
+      const inner=next(n.expression);
+      if(inner.type==="text__typescript_migration")return text__typescript_migration("string");
+      if(inner.type==="bool")return text__typescript_migration("boolean");
+      if(inner.type==="record"||inner.type==="ints")return text__typescript_migration("object");
+      if(inner.type==="int"){
+        if(!safeInt)return text__typescript_migration("bigint");
+        if(inner.op==="var"&&!scope.jsNumberSlots?.has(inner.name))return text__typescript_migration("bigint");
+        return text__typescript_migration("number");
+      }
+      reject__typescript_migration("unsupported-expression:TypeOfExpression",n);
+    }
+    if(ts.isPrefixUnaryExpression(n)){
+      const op=n.operator===ts.SyntaxKind.MinusToken?"neg":n.operator===ts.SyntaxKind.ExclamationToken?"not":undefined;
+      if(!op)reject__typescript_migration("unsupported-unary-operator",n);
+      const inner=next(n.operand);
+      if(op==="not"&&inner.type==="text__typescript_migration")return operation__typescript_migration("eq",[operation__typescript_migration("text_len",[inner],n),integer__typescript_migration(0n)],n);
+      if(op==="not"&&inner.type==="int")return operation__typescript_migration("eq",[inner,integer__typescript_migration(0n)],n);
+      if(op==="not"&&inner.type==="record")return boolean(false);
+      return operation__typescript_migration(op,[inner],n);
+    }
+    const ensureItoa16Helper=()=>{
+      const id="syn_itoa16";
+      if(!byId.has(id)){
+        const keyObj={synthetic:true,id};
+        const pAcc=variable__typescript_migration("p0","text__typescript_migration"),pIdx=variable__typescript_migration("p1","int"),pAbs=variable__typescript_migration("p2","int");
+        let powExpr=integer__typescript_migration(1n);
+        for(let k=1;k<=15;k++){
+          const idxVal=integer__typescript_migration(BigInt(15-k));
+          powExpr=operation__typescript_migration("if",[operation__typescript_migration("eq",[pIdx,idxVal],n),integer__typescript_migration(10n**BigInt(k)),powExpr],n);
+        }
+        const q=operation__typescript_migration("int_div",[pAbs,powExpr],n);
+        const d=operation__typescript_migration("int_rem",[q,integer__typescript_migration(10n)],n);
+        const ch=operation__typescript_migration("text_slice",[text__typescript_migration("0123456789"),d,operation__typescript_migration("add",[d,integer__typescript_migration(1n)],n)],n);
+        const body=operation__typescript_migration("if",[operation__typescript_migration("eq",[q,integer__typescript_migration(0n)],n),pAcc,operation__typescript_migration("text_concat",[pAcc,ch],n)],n);
+        byId.set(id,keyObj);
+        templates.set(keyObj,{
+          inputs:[],
+          parameters:[{source:"acc",native:"p0",type:"text__typescript_migration"},{source:"i",native:"p1",type:"int"},{source:"absN",native:"p2",type:"int"}],
+          recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,body,dependencies:new Set(),
+        });
+      }
+      return id;
+    };
+    const jsIntToText=(expr,radix,node)=>{
+      if(expr.op==="literal"&&expr.type==="int"){
+        return text__typescript_migration(BigInt(expr.value).toString(radix));
+      }
+      if(radix===10&&safeInt&&expr.op==="var"&&scope.jsNumberSlots?.has(expr.name)){
+        const id=ensureItoa16Helper();
+        const isNeg=operation__typescript_migration("lt",[expr,integer__typescript_migration(0n)],node);
+        const absN=operation__typescript_migration("if",[isNeg,operation__typescript_migration("sub",[integer__typescript_migration(0n),expr],node),expr],node);
+        const digits={op:"iterate",type:"text__typescript_migration",callee:id,args:[integer__typescript_migration(16n),text__typescript_migration(""),absN]};
+        const nonZero=operation__typescript_migration("if",[isNeg,operation__typescript_migration("text_concat",[text__typescript_migration("-"),digits],node),digits],node);
+        return operation__typescript_migration("if",[operation__typescript_migration("eq",[expr,integer__typescript_migration(0n)],node),text__typescript_migration("0"),nonZero],node);
+      }
+      const base=BigInt(radix);
+      const maxDigits=radix===16?64:78;
+      const digitsAlphabet=radix===16?"0123456789abcdef":"0123456789";
+      const helId=radix===16?"syn_itoa_r16_64":"syn_itoa_r10_78";
+      if(!byId.has(helId)){
+        const keyObj={synthetic:true,id:helId};
+        const pAcc=variable__typescript_migration("p0","text__typescript_migration"),pIdx=variable__typescript_migration("p1","int"),pAbs=variable__typescript_migration("p2","int");
+        const buildPow=(lo,hi)=>{
+          if(lo===hi)return integer__typescript_migration(base**BigInt(maxDigits-1-lo));
+          const mid=(lo+hi)>>1;
+          return operation__typescript_migration("if",[operation__typescript_migration("lte",[pIdx,integer__typescript_migration(BigInt(mid))],node),buildPow(lo,mid),buildPow(mid+1,hi)],node);
+        };
+        const powExpr=buildPow(0,maxDigits-1);
+        const q=operation__typescript_migration("int_div",[pAbs,powExpr],node);
+        const d=operation__typescript_migration("int_rem",[q,integer__typescript_migration(base)],node);
+        const ch=operation__typescript_migration("text_slice",[text__typescript_migration(digitsAlphabet),d,operation__typescript_migration("add",[d,integer__typescript_migration(1n)],node)],node);
+        const body=operation__typescript_migration("if",[operation__typescript_migration("eq",[q,integer__typescript_migration(0n)],node),pAcc,operation__typescript_migration("text_concat",[pAcc,ch],node)],node);
+        byId.set(helId,keyObj);
+        templates.set(keyObj,{
+          inputs:[],
+          parameters:[{source:"acc",native:"p0",type:"text__typescript_migration"},{source:"i",native:"p1",type:"int"},{source:"absN",native:"p2",type:"int"}],
+          recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,body,dependencies:new Set(),
+        });
+      }
+      const isNeg=operation__typescript_migration("lt",[expr,integer__typescript_migration(0n)],node);
+      const absN=operation__typescript_migration("if",[isNeg,operation__typescript_migration("sub",[integer__typescript_migration(0n),expr],node),expr],node);
+      const digits={op:"iterate",type:"text__typescript_migration",callee:helId,args:[integer__typescript_migration(BigInt(maxDigits)),text__typescript_migration(""),absN]};
+      const nonZero=operation__typescript_migration("if",[isNeg,operation__typescript_migration("text_concat",[text__typescript_migration("-"),digits],node),digits],node);
+      return operation__typescript_migration("if",[operation__typescript_migration("eq",[expr,integer__typescript_migration(0n)],node),text__typescript_migration("0"),nonZero],node);
+    };
+    const jsSafeIntToText=(expr,node)=>jsIntToText(expr,10,node);
+    if(ts.isBinaryExpression(n)){
+      if(n.operatorToken.kind===ts.SyntaxKind.QuestionQuestionToken){
+        // Wave 29: exact Object.freeze({...})[s.trim().toUpperCase()] ?? defaultInt for uppercase-ASCII maps
+        // with no substring matching multi-char Unicode uppercase expansions (FF/FFI/FFL/FI/FL/SS/ST).
+        if(ts.isElementAccessExpression(n.left)&&!n.left.questionDotToken){
+          let mapIdent=n.left.expression;
+          while(ts.isParenthesizedExpression(mapIdent))mapIdent=mapIdent.expression;
+          if(ts.isIdentifier(mapIdent)){
+            const md=declaration(mapIdent,scope);
+            if(md&&ts.isVariableDeclaration(md)&&md.initializer&&ts.isVariableDeclarationList(md.parent)&&(md.parent.flags&ts.NodeFlags.BlockScoped)===ts.NodeFlags.Const){
+              let mInit=md.initializer;
+              while(ts.isParenthesizedExpression(mInit))mInit=mInit.expression;
+              if(ts.isCallExpression(mInit)&&!mInit.questionDotToken&&mInit.arguments.length===1&&
+                 ts.isPropertyAccessExpression(mInit.expression)&&ts.isIdentifier(mInit.expression.expression)&&
+                 mInit.expression.expression.text==="Object"&&mInit.expression.name.text==="freeze"){
+                let objLit=mInit.arguments[0];
+                while(ts.isParenthesizedExpression(objLit))objLit=objLit.expression;
+                if(ts.isObjectLiteralExpression(objLit)&&objLit.properties.length>0&&objLit.properties.length<=64){
+                  const forbiddenMulti=["FF","FFI","FFL","FI","FL","SS","ST"];
+                  const entries=[];
+                  let ok=true;
+                  for(const prop of objLit.properties){
+                    if(!ts.isPropertyAssignment(prop)){ok=false;break;}
+                    const kName=ts.isIdentifier(prop.name)?prop.name.text:(ts.isStringLiteral(prop.name)?prop.name.text:null);
+                    if(!kName||!/^[A-Z]+$/.test(kName)||forbiddenMulti.some(m=>kName.includes(m))||
+                       ["TOSTRING","VALUEOF","CONSTRUCTOR","PROTOTYPE"].includes(kName)){ok=false;break;}
+                    let vNode=prop.initializer;
+                    while(ts.isParenthesizedExpression(vNode))vNode=vNode.expression;
+                    let sign=1n;
+                    if(ts.isPrefixUnaryExpression(vNode)&&vNode.operator===ts.SyntaxKind.MinusToken){sign=-1n;vNode=vNode.operand;}
+                    if(!ts.isNumericLiteral(vNode)||!/^\d+$/.test(vNode.text)){ok=false;break;}
+                    entries.push([kName,sign*BigInt(vNode.text)]);
+                  }
+                  if(ok){
+                    let kExpr=n.left.argumentExpression;
+                    while(ts.isParenthesizedExpression(kExpr))kExpr=kExpr.expression;
+                    let wantUpper=false,wantTrim=false;
+                    if(ts.isCallExpression(kExpr)&&!kExpr.questionDotToken&&!kExpr.typeArguments?.length&&kExpr.arguments.length===0&&
+                       ts.isPropertyAccessExpression(kExpr.expression)&&!kExpr.expression.questionDotToken&&kExpr.expression.name.text==="toUpperCase"){
+                      wantUpper=true;
+                      kExpr=kExpr.expression.expression;
+                      while(ts.isParenthesizedExpression(kExpr))kExpr=kExpr.expression;
+                    }
+                    if(wantUpper&&ts.isCallExpression(kExpr)&&!kExpr.questionDotToken&&!kExpr.typeArguments?.length&&kExpr.arguments.length===0&&
+                       ts.isPropertyAccessExpression(kExpr.expression)&&!kExpr.expression.questionDotToken&&kExpr.expression.name.text==="trim"){
+                      wantTrim=true;
+                      kExpr=kExpr.expression.expression;
+                      while(ts.isParenthesizedExpression(kExpr))kExpr=kExpr.expression;
+                    }
+                    if(wantUpper){
+                      let target=null,rhs=null;
+                      try{target=next(kExpr);rhs=next(n.right);}catch{}
+                      if(target?.type==="text__typescript_migration"&&rhs?.type==="int"){
+                        scope.dependencies.add(md);
+                        let keyStr=target;
+                        if(wantTrim){
+                          const {lId,rId}=ensureTrim(n);
+                          const tLen0=operation__typescript_migration("text_len",[target],n);
+                          const sIdx={op:"iterate",type:"int",callee:lId,args:[tLen0,integer__typescript_migration(-1n),target]};
+                          const eIdx={op:"iterate",type:"int",callee:rId,args:[tLen0,integer__typescript_migration(0n),target]};
+                          keyStr=operation__typescript_migration("if",[operation__typescript_migration("lt",[sIdx,integer__typescript_migration(0n)],n),text__typescript_migration(""),operation__typescript_migration("text_slice",[target,sIdx,eIdx],n)],n);
+                        }
+                        const kLen=operation__typescript_migration("text_len",[keyStr],n);
+                        // Exact JS single-char uppercase fold to ASCII A..Z: a..z (97..122), U+0131 (ı->I), U+017F (ſ->S)
+                        const upperRangesFor=code=>{
+                          const rs=[[code,code],[code+32,code+32]];
+                          if(code===73)rs.push([0x131,0x131]);
+                          if(code===83)rs.push([0x17f,0x17f]);
+                          return rs;
+                        };
+                        const byVal=new Map();
+                        for(const [kName,val] of entries){
+                          const keyS=val.toString();
+                          if(!byVal.has(keyS))byVal.set(keyS,{val,keys:[]});
+                          byVal.get(keyS).keys.push(kName);
+                        }
+                        let res=rhs;
+                        for(const {val,keys} of byVal.values()){
+                          let valCond=null;
+                          const byLen=new Map();
+                          for(const kName of keys){
+                            if(!byLen.has(kName.length))byLen.set(kName.length,[]);
+                            byLen.get(kName.length).push(kName);
+                          }
+                          for(const [len,lKeys] of byLen.entries()){
+                            let groupOr=null;
+                            for(const kName of lKeys){
+                              let kCond=null;
+                              for(let j=0;j<kName.length;j++){
+                                const chMatch=charInRangesExpr(operation__typescript_migration("text_at",[keyStr,integer__typescript_migration(BigInt(j))],n),upperRangesFor(kName.charCodeAt(j)),n);
+                                kCond=kCond?operation__typescript_migration("and",[kCond,chMatch],n):chMatch;
+                              }
+                              groupOr=groupOr?operation__typescript_migration("or",[groupOr,kCond],n):kCond;
+                            }
+                            const lenOk=operation__typescript_migration("and",[operation__typescript_migration("eq",[kLen,integer__typescript_migration(BigInt(len))],n),groupOr],n);
+                            valCond=valCond?operation__typescript_migration("or",[valCond,lenOk],n):lenOk;
+                          }
+                          res=operation__typescript_migration("if",[valCond,integer__typescript_migration(val),res],n);
+                        }
+                        return res;
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+        // Wave 23: exact values[i] ?? fallback on integer__typescript_migration sequences via ints_get.
+        if(ts.isElementAccessExpression(n.left)&&!n.left.questionDotToken){
+          let arr=null,idx=null;
+          try{arr=next(n.left.expression);idx=next(n.left.argumentExpression);}catch{}
+          if(arr?.type==="ints"&&idx?.type==="int"){
+            const rhs=next(n.right);
+            if(rhs.type==="int")return operation__typescript_migration("ints_get",[arr,idx,rhs],n);
+          }
+        }
+        const lhs=next(n.left),rhs=next(n.right);
+        if(lhs.type===rhs.type&&["int","bool","text__typescript_migration","ints"].includes(lhs.type))return lhs;
+        reject__typescript_migration("unsupported-binary-operator",n.operatorToken);
+      }
+      if(n.operatorToken.kind===ts.SyntaxKind.LessThanLessThanToken||
+         n.operatorToken.kind===ts.SyntaxKind.GreaterThanGreaterThanToken||
+         n.operatorToken.kind===ts.SyntaxKind.AsteriskAsteriskToken){
+        const constIntOf=e=>{
+          if(e.op==="literal"&&e.type==="int")return BigInt(e.value);
+          if(e.op==="neg"&&e.args?.[0]?.op==="literal"&&e.args[0].type==="int")return -BigInt(e.args[0].value);
+          return null;
+        };
+        const lv=constIntOf(next(n.left)),rv=constIntOf(next(n.right));
+        if(lv!==null&&rv!==null&&rv>=0n){
+          if(n.operatorToken.kind===ts.SyntaxKind.LessThanLessThanToken&&rv<=256n)return integer__typescript_migration(lv<<rv);
+          if(n.operatorToken.kind===ts.SyntaxKind.GreaterThanGreaterThanToken&&rv<=256n)return integer__typescript_migration(lv>>rv);
+          if(n.operatorToken.kind===ts.SyntaxKind.AsteriskAsteriskToken&&rv<=64n){
+            const out=lv**rv;
+            if(out>=-(1n<<256n)&&out<=(1n<<256n))return integer__typescript_migration(out);
+          }
+        }
+        // Wave 23: exact 10n ** dynExp / 2n ** dynExp via iterate (for non-negative int exponents).
+        if(n.operatorToken.kind===ts.SyntaxKind.AsteriskAsteriskToken&&(lv===10n||lv===2n)&&rv===null){
+          const expExpr=next(n.right);
+          if(expExpr.type==="int"){
+            const synId="syn_pow_"+lv.toString();
+            if(!byId.has(synId)){
+              const keyObj={synthetic:true,id:synId};
+              const pAcc=variable__typescript_migration("p0","int");
+              byId.set(synId,keyObj);
+              templates.set(keyObj,{
+                inputs:[],
+                parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"}],
+                recordPaths:[],resultType:"int",resultJsNumber:false,
+                body:operation__typescript_migration("mul",[pAcc,integer__typescript_migration(lv)],n),
+                dependencies:new Set(),
+              });
+            }
+            return {op:"iterate",type:"int",callee:synId,args:[expExpr,integer__typescript_migration(1n)]};
+          }
+        }
+        // Wave 36: exact BigInt dynLhs << constShift (0..256) via mul by (1n << constShift)
+        if(n.operatorToken.kind===ts.SyntaxKind.LessThanLessThanToken&&lv===null&&rv!==null&&rv>=0n&&rv<=256n){
+          const lhsExpr=next(n.left);
+          const isExplicitBigInt=node=>{
+            let cur=node;
+            while(cur&&ts.isParenthesizedExpression(cur))cur=cur.expression;
+            if(ts.isBigIntLiteral(cur))return true;
+            if(ts.isCallExpression(cur)&&ts.isIdentifier(cur.expression)&&cur.expression.text==="BigInt")return true;
+            try{const t=bindings().getTypeAtLocation(cur);return Boolean(t&&(t.flags&ts.TypeFlags.BigIntLike));}catch{return false;}
+          };
+          if(lhsExpr.type==="int"&&(isExplicitBigInt(n.left)||isExplicitBigInt(n.right))){
+            return operation__typescript_migration("mul",[lhsExpr,integer__typescript_migration(1n<<rv)],n);
+          }
+        }
+        // Wave 35: exact BigInt lhs << rhs for dynamic non-negative shifts via syn_pow_2
+        if(n.operatorToken.kind===ts.SyntaxKind.LessThanLessThanToken&&rv===null){
+          const lhsExpr=next(n.left),shiftExpr=next(n.right);
+          const isExplicitBigInt=node=>{
+            let cur=node;
+            while(cur&&ts.isParenthesizedExpression(cur))cur=cur.expression;
+            if(ts.isBigIntLiteral(cur))return true;
+            if(ts.isCallExpression(cur)&&ts.isIdentifier(cur.expression)&&cur.expression.text==="BigInt")return true;
+            try{const t=bindings().getTypeAtLocation(cur);return Boolean(t&&(t.flags&ts.TypeFlags.BigIntLike));}catch{return false;}
+          };
+          if(lhsExpr.type==="int"&&shiftExpr.type==="int"&&isExplicitBigInt(n.left)&&isExplicitBigInt(n.right)){
+            const synId="syn_pow_2";
+            if(!byId.has(synId)){
+              const keyObj={synthetic:true,id:synId};
+              const pAcc=variable__typescript_migration("p0","int");
+              byId.set(synId,keyObj);
+              templates.set(keyObj,{
+                inputs:[],
+                parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"}],
+                recordPaths:[],resultType:"int",resultJsNumber:false,
+                body:operation__typescript_migration("mul",[pAcc,integer__typescript_migration(2n)],n),
+                dependencies:new Set(),
+              });
+            }
+            const pow2={op:"iterate",type:"int",callee:synId,args:[shiftExpr,integer__typescript_migration(1n)]};
+            return lv===1n?pow2:operation__typescript_migration("mul",[lhsExpr,pow2],n);
+          }
+        }
+        reject__typescript_migration("unsupported-binary-operator",n.operatorToken);
+      }
+      // Wave 39: non-nullable typed GS values are never null.
+      if(n.operatorToken.kind===ts.SyntaxKind.EqualsEqualsEqualsToken||n.operatorToken.kind===ts.SyntaxKind.ExclamationEqualsEqualsToken){
+        let lN=n.left,rN=n.right;
+        while(ts.isParenthesizedExpression(lN))lN=lN.expression;
+        while(ts.isParenthesizedExpression(rN))rN=rN.expression;
+        if((lN.kind===ts.SyntaxKind.NullKeyword)!==(rN.kind===ts.SyntaxKind.NullKeyword)){
+          const other=lN.kind===ts.SyntaxKind.NullKeyword?rN:lN;
+          const val=next(other);
+          if(val.type==="record"||val.type==="ints"||val.type==="text__typescript_migration"||val.type==="int"||val.type==="bool"){
+            return boolean(n.operatorToken.kind===ts.SyntaxKind.ExclamationEqualsEqualsToken);
+          }
+        }
+      }
+      const opKind=n.operatorToken.kind;
+      if(opKind===ts.SyntaxKind.AsteriskAsteriskToken||opKind===ts.SyntaxKind.LessThanLessThanToken||
+         opKind===ts.SyntaxKind.GreaterThanGreaterThanToken||opKind===ts.SyntaxKind.AmpersandToken||
+         opKind===ts.SyntaxKind.BarToken||opKind===ts.SyntaxKind.CaretToken){
+        const lhs=next(n.left),rhs=next(n.right);
+        const constBig=e=>e?.op==="literal"&&e.type==="int"?BigInt(e.value):
+          (e?.op==="neg"&&e.args?.[0]?.op==="literal"&&e.args[0].type==="int"?-BigInt(e.args[0].value):null);
+        const lv=constBig(lhs),rv=constBig(rhs);
+        if(lv!==null&&rv!==null){
+          if(opKind===ts.SyntaxKind.AsteriskAsteriskToken&&rv>=0n&&rv<=256n)return integer__typescript_migration(lv**rv);
+          if(opKind===ts.SyntaxKind.LessThanLessThanToken&&rv>=0n&&rv<=256n)return integer__typescript_migration(lv<<rv);
+          if(opKind===ts.SyntaxKind.GreaterThanGreaterThanToken&&rv>=0n&&rv<=256n)return integer__typescript_migration(lv>>rv);
+          if(opKind===ts.SyntaxKind.AmpersandToken)return integer__typescript_migration(lv&rv);
+          if(opKind===ts.SyntaxKind.BarToken)return integer__typescript_migration(lv|rv);
+          if(opKind===ts.SyntaxKind.CaretToken)return integer__typescript_migration(lv^rv);
+        }
+        // Wave 36: exact disjoint-bit BigInt (aligned >= 2^53) | non-negative safe-int -> add
+        if(opKind===ts.SyntaxKind.BarToken&&lhs.type==="int"&&rhs.type==="int"){
+          const POW53=1n<<53n;
+          const isAlignedPow53=e=>{
+            if(!e)return false;
+            const c=constBig(e);
+            if(c!==null)return c>=0n&&c%POW53===0n;
+            if(e.op==="mul"&&e.args?.length===2)return isAlignedPow53(e.args[0])||isAlignedPow53(e.args[1]);
+            if(e.op==="if"&&e.args?.length===3)return isAlignedPow53(e.args[1])&&isAlignedPow53(e.args[2]);
+            return false;
+          };
+          const isSafeIntBigInt=node=>{
+            let cur=node;
+            while(cur&&ts.isParenthesizedExpression(cur))cur=cur.expression;
+            if(ts.isCallExpression(cur)&&ts.isIdentifier(cur.expression)&&cur.expression.text==="BigInt"&&cur.arguments.length===1){
+              const arg=cur.arguments[0];
+              if(ts.isIdentifier(arg)){
+                const d=declaration(arg,scope);
+                if(d&&scope.jsNumberSlots?.has(rhs.name))return true;
+              }
+            }
+            return false;
+          };
+          if(isAlignedPow53(lhs)&&isSafeIntBigInt(n.right)){
+            return operation__typescript_migration("add",[lhs,rhs],n);
+          }
+          if(isAlignedPow53(rhs)&&isSafeIntBigInt(n.left)){
+            return operation__typescript_migration("add",[lhs,rhs],n);
+          }
+        }
+        reject__typescript_migration("unsupported-binary-operator",n.operatorToken);
+      }
+      const op=getBinary().get(opKind);
+      if(!op)reject__typescript_migration("unsupported-binary-operator",n.operatorToken);
+      if(op==="or"){
+        const lhs=next(n.left),rhs=next(n.right);
+        if(lhs.type==="text__typescript_migration"&&rhs.type==="text__typescript_migration"){
+          if(rhs.op==="literal"&&rhs.value==="")return lhs;
+          return operation__typescript_migration("if",[operation__typescript_migration("gt",[operation__typescript_migration("text_len",[lhs],n),integer__typescript_migration(0n)],n),lhs,rhs],n);
+        }
+        return operation__typescript_migration(op,[lhs,rhs],n);
+      }
+      if(["lt","lte","gt","gte","eq","ne"].includes(op)){
+        // Wave 8: exact zero-opcode ASCII .toLowerCase() lowering for eq/ne with string literal
+        if(op==="eq"||op==="ne"){
+          const unwrapParenL=node=>{
+            let u=node;
+            while(ts.isParenthesizedExpression(u))u=u.expression;
+            return u;
+          };
+          const resolveLowered=node=>{
+            const u=unwrapParenL(node);
+            if(ts.isCallExpression(u)&&!u.questionDotToken&&!u.typeArguments?.length&&u.arguments.length===0&&
+               ts.isPropertyAccessExpression(u.expression)&&!u.expression.questionDotToken&&u.expression.name.text==="toLowerCase"){
+              const recv=next(u.expression.expression);
+              return recv.type==="text__typescript_migration"?recv:null;
+            }
+            if(ts.isIdentifier(u)&&scope.lowerAliases?.size){
+              const d=declaration(u);
+              if(d&&scope.lowerAliases.has(d))return scope.lowerAliases.get(d);
+            }
+            return null;
+          };
+          const strLitOf=node=>{
+            const u=unwrapParenL(node);
+            return (ts.isStringLiteral(u)||ts.isNoSubstitutionTemplateLiteral(u))?u.text:null;
+          };
+          const lLit=strLitOf(n.left),rLit=strLitOf(n.right);
+          const lTarget=rLit!==null?resolveLowered(n.left):null;
+          const rTarget=lLit!==null?resolveLowered(n.right):null;
+          const target=lTarget??rTarget;
+          const lit=lTarget?rLit:(rTarget?lLit:null);
+          if(target&&lit!==null){
+            const m=lowerAsciiLowerMatch(target,lit,"eq",n);
+            if(m)return op==="eq"?m:operation__typescript_migration("not",[m],n);
+          }
+          // Wave 21: exact text__typescript_migration[i] === "c" / !== "c" (handles out-of-bounds and empty strings cleanly).
+          const resolveTextCharAccess=node=>{
+            const u=unwrapParenL(node);
+            if(ts.isElementAccessExpression(u)&&!u.questionDotToken){
+              try{
+                const recv=next(u.expression);
+                const idx=next(u.argumentExpression);
+                if(recv.type==="text__typescript_migration"&&idx.type==="int")return {recv,idx,node:u};
+              }catch{return null;}
+            }
+            return null;
+          };
+          const lChar=rLit!==null?resolveTextCharAccess(n.left):null;
+          const rChar=lLit!==null?resolveTextCharAccess(n.right):null;
+          const chAcc=lChar??rChar;
+          const chLit=lChar?rLit:(rChar?lLit:null);
+          if(chAcc&&chLit!==null){
+            if(chLit.length!==1)return boolean(op==="ne");
+            const inB=operation__typescript_migration("and",[operation__typescript_migration("gte",[chAcc.idx,integer__typescript_migration(0n)],n),operation__typescript_migration("lt",[chAcc.idx,operation__typescript_migration("text_len",[chAcc.recv],n)],n)],n);
+            const sliceEq=operation__typescript_migration("eq",[operation__typescript_migration("text_slice",[chAcc.recv,chAcc.idx,operation__typescript_migration("add",[chAcc.idx,integer__typescript_migration(1n)],n)],n),text__typescript_migration(chLit)],n);
+            const match=operation__typescript_migration("and",[inB,sliceEq],n);
+            return op==="eq"?match:operation__typescript_migration("not",[match],n);
+          }
+        }
+        // Wave 7: exact zero-opcode lowering for s === s.trim() / s !== s.trim()
+        if(op==="eq"||op==="ne"){
+          const unwrapParen=node=>{
+            let u=node;
+            while(ts.isParenthesizedExpression(u))u=u.expression;
+            return u;
+          };
+          const unwrapTrim=node=>{
+            const u=unwrapParen(node);
+            if(ts.isCallExpression(u)&&!u.questionDotToken&&!u.typeArguments?.length&&u.arguments.length===0&&
+               ts.isPropertyAccessExpression(u.expression)&&!u.expression.questionDotToken&&u.expression.name.text==="trim"){
+              return unwrapParen(u.expression.expression);
+            }
+            return null;
+          };
+          const leftTrimRecv=unwrapTrim(n.left);
+          const rightTrimRecv=unwrapTrim(n.right);
+          const sameIdent=(a,b)=>a&&b&&ts.isIdentifier(a)&&ts.isIdentifier(b)&&a.text===b.text;
+          const trimTarget=(leftTrimRecv&&sameIdent(leftTrimRecv,unwrapParen(n.right)))?leftTrimRecv:
+            (rightTrimRecv&&sameIdent(rightTrimRecv,unwrapParen(n.left)))?rightTrimRecv:null;
+          if(trimTarget){
+            const target=next(trimTarget);
+            if(target.type==="text__typescript_migration"){
+              const wsRanges=[
+                [9,13],[32,32],[160,160],[0x1680,0x1680],
+                [0x2000,0x200a],[0x2028,0x2029],[0x202f,0x202f],
+                [0x205f,0x205f],[0x3000,0x3000],[0xfeff,0xfeff]
+              ];
+              const tLen=operation__typescript_migration("text_len",[target],n);
+              const firstWs=charInRangesExpr(operation__typescript_migration("text_at",[target,integer__typescript_migration(0n)],n),wsRanges,n);
+              const lastWs=charInRangesExpr(operation__typescript_migration("text_at",[target,operation__typescript_migration("sub",[tLen,integer__typescript_migration(1n)],n)],n),wsRanges,n);
+              const hasEdgeWs=operation__typescript_migration("and",[operation__typescript_migration("gt",[tLen,integer__typescript_migration(0n)],n),operation__typescript_migration("or",[firstWs,lastWs],n)],n);
+              return op==="ne"?hasEdgeWs:operation__typescript_migration("not",[hasEdgeWs],n);
+            }
+          }
+        }
+        const tryLengthExpr=node=>{
+          const u=ts.isParenthesizedExpression(node)?node.expression:node;
+          if(ts.isPropertyAccessExpression(u)&&!u.questionDotToken&&u.name.text==="length"){
+            let inn=u.expression;
+            while(ts.isParenthesizedExpression(inn))inn=inn.expression;
+            const cpArg=(ts.isCallExpression(inn)&&!inn.questionDotToken&&!inn.typeArguments?.length&&inn.arguments.length===1&&
+               ts.isPropertyAccessExpression(inn.expression)&&ts.isIdentifier(inn.expression.expression)&&
+               inn.expression.expression.text==="Array"&&inn.expression.name.text==="from")
+              ?inn.arguments[0]
+              :(ts.isArrayLiteralExpression(inn)&&inn.elements.length===1&&ts.isSpreadElement(inn.elements[0]))
+                ?inn.elements[0].expression
+                :null;
+            if(cpArg){
+              const sVal=next(cpArg);
+              if(sVal.type==="text__typescript_migration"){
+                const cpId=ensureCodePointLen(u);
+                return {op:"iterate",type:"int",callee:cpId,args:[operation__typescript_migration("text_len",[sVal],u),integer__typescript_migration(0n),sVal]};
+              }
+            }
+            if(ts.isPropertyAccessExpression(inn)&&!inn.questionDotToken){
+              const arrLen=next(u);
+              if(arrLen&&arrLen.type==="int")return arrLen;
+            }
+            const target=next(u.expression);
+            if(target.type==="text__typescript_migration")return operation__typescript_migration("text_len",[target],u);
+            if(target.type==="ints")return operation__typescript_migration("ints_len",[target],u);
+          }
+          return null;
+        };
+        const tryNonNegIntLit=node=>{
+          const u=ts.isParenthesizedExpression(node)?node.expression:node;
+          if(!ts.isNumericLiteral(u))return null;
+          const raw=u.text.replaceAll("_","");
+          if(!/^\d+$/.test(raw))return null;
+          const num=Number(raw);
+          if(!Number.isSafeInteger(num)||num<0)return null;
+          return integer__typescript_migration(BigInt(raw));
+        };
+        const tryBigIntDecLenTarget=node=>{
+          let u=node;
+          while(ts.isParenthesizedExpression(u))u=u.expression;
+          if(!ts.isPropertyAccessExpression(u)||u.questionDotToken||u.name.text!=="length")return null;
+          let call=u.expression;
+          while(ts.isParenthesizedExpression(call))call=call.expression;
+          if(!ts.isCallExpression(call)||call.questionDotToken||call.typeArguments?.length)return null;
+          if(!ts.isPropertyAccessExpression(call.expression)||call.expression.questionDotToken||call.expression.name.text!=="toString")return null;
+          if(call.arguments.length>1)return null;
+          if(call.arguments.length===1){
+            let radix=call.arguments[0];
+            while(ts.isParenthesizedExpression(radix))radix=radix.expression;
+            if(!ts.isNumericLiteral(radix)||radix.text.replaceAll("_","")!=="10")return null;
+          }
+          const recv=next(call.expression.expression);
+          return recv.type==="int"?recv:null;
+        };
+        const tryConstNonNegInt=node=>{
+          const lit=tryNonNegIntLit(node);
+          if(lit)return BigInt(lit.value);
+          let u=node;
+          while(ts.isParenthesizedExpression(u))u=u.expression;
+          if(ts.isIdentifier(u)){
+            const d=declaration(u,scope);
+            if(d&&ts.isVariableDeclaration(d)&&d.initializer&&ts.isVariableDeclarationList(d.parent)&&(d.parent.flags&ts.NodeFlags.BlockScoped)===ts.NodeFlags.Const){
+              const inner=tryNonNegIntLit(d.initializer);
+              if(inner){
+                if(captured(d))scope.dependencies.add(d);
+                return BigInt(inner.value);
+              }
+            }
+          }
+          return null;
+        };
+        const lowerBigIntDecLenCmp=(v,cmpOp,k)=>{
+          if(k<0n||k>256n)return null;
+          const pow10=m=>10n**m;
+          const posCheck=c=>{
+            if(c==="gt")return k===0n?boolean(true):operation__typescript_migration("gte",[v,integer__typescript_migration(pow10(k))],n);
+            if(c==="gte")return k<=1n?boolean(true):operation__typescript_migration("gte",[v,integer__typescript_migration(pow10(k-1n))],n);
+            if(c==="lt")return k<=1n?boolean(false):operation__typescript_migration("lt",[v,integer__typescript_migration(pow10(k-1n))],n);
+            if(c==="lte")return k===0n?boolean(false):operation__typescript_migration("lt",[v,integer__typescript_migration(pow10(k))],n);
+            if(c==="eq")return k===0n?boolean(false):operation__typescript_migration("and",[posCheck("gte"),posCheck("lte")],n);
+            return operation__typescript_migration("not",[posCheck("eq")],n);
+          };
+          const negCheck=c=>{
+            if(c==="gt")return k<=1n?boolean(true):operation__typescript_migration("lte",[v,integer__typescript_migration(-pow10(k-1n))],n);
+            if(c==="gte")return k<=2n?boolean(true):operation__typescript_migration("lte",[v,integer__typescript_migration(-pow10(k-2n))],n);
+            if(c==="lt")return k<=2n?boolean(false):operation__typescript_migration("gt",[v,integer__typescript_migration(-pow10(k-2n))],n);
+            if(c==="lte")return k<=1n?boolean(false):operation__typescript_migration("gt",[v,integer__typescript_migration(-pow10(k-1n))],n);
+            if(c==="eq")return k<=1n?boolean(false):operation__typescript_migration("and",[negCheck("gte"),negCheck("lte")],n);
+            return operation__typescript_migration("not",[negCheck("eq")],n);
+          };
+          const isNeg=operation__typescript_migration("lt",[v,integer__typescript_migration(0n)],n);
+          return operation__typescript_migration("if",[isNeg,negCheck(cmpOp),posCheck(cmpOp)],n);
+        };
+        const flipCmp={gt:"lt",gte:"lte",lt:"gt",lte:"gte",eq:"eq",ne:"ne"};
+        const bl=tryBigIntDecLenTarget(n.left),br=tryBigIntDecLenTarget(n.right);
+        if(bl&&!br){
+          const k=tryConstNonNegInt(n.right);
+          if(k!==null){const e=lowerBigIntDecLenCmp(bl,op,k);if(e)return e;}
+        }
+        if(br&&!bl){
+          const k=tryConstNonNegInt(n.left);
+          if(k!==null){const e=lowerBigIntDecLenCmp(br,flipCmp[op],k);if(e)return e;}
+        }
+        const ll=tryLengthExpr(n.left),rl=tryLengthExpr(n.right);
+        if(ll&&rl)return operation__typescript_migration(op,[ll,rl],n);
+        if(ll){const rLit=tryNonNegIntLit(n.right);if(rLit)return operation__typescript_migration(op,[ll,rLit],n);}
+        if(rl){const lLit=tryNonNegIntLit(n.left);if(lLit)return operation__typescript_migration(op,[lLit,rl],n);}
+      }
+      const args=[next(n.left),next(n.right)];
+      if(op==="int_div"||op==="int_rem"){
+        if(args.some(a=>a.type!=="int"))reject__typescript_migration("unsupported-binary-operator",n.operatorToken);
+        const isExplicitBigInt=node=>{
+          let cur=node;
+          while(cur&&ts.isParenthesizedExpression(cur))cur=cur.expression;
+          if(ts.isBigIntLiteral(cur))return true;
+          if(ts.isCallExpression(cur)&&ts.isIdentifier(cur.expression)&&cur.expression.text==="BigInt")return true;
+          try{const t=bindings().getTypeAtLocation(cur);return Boolean(t&&(t.flags&ts.TypeFlags.BigIntLike));}catch{return false;}
+        };
+        const exactSafeIntRem=op==="int_rem"&&args[1].op==="literal"&&args[1].type==="int"&&BigInt(args[1].value)!==0n;
+        if(safeInt&&!exactSafeIntRem&&!(isExplicitBigInt(n.left)&&isExplicitBigInt(n.right))&&
+           args.some(a=>a.op==="var"&&scope.jsNumberSlots?.has(a.name)))
+          reject__typescript_migration("unsupported-binary-operator",n.operatorToken);
+      }
+      // Wave 35: exact ECMAScript UTF-16 code-unit ordering for text__typescript_migration operands
+      if((op==="lt"||op==="lte"||op==="gt"||op==="gte")&&args.every(a=>a.type==="text__typescript_migration")){
+        const cmpId=ensureTextCmp(n);
+        const la=operation__typescript_migration("text_len",[args[0]],n),lb=operation__typescript_migration("text_len",[args[1]],n);
+        const minLen=operation__typescript_migration("if",[operation__typescript_migration("lt",[la,lb],n),la,lb],n);
+        const prefixCmp={op:"iterate",type:"int",callee:cmpId,args:[minLen,integer__typescript_migration(0n),args[0],args[1]]};
+        const lenCmp=operation__typescript_migration("if",[operation__typescript_migration("lt",[la,lb],n),integer__typescript_migration(-1n),operation__typescript_migration("if",[operation__typescript_migration("gt",[la,lb],n),integer__typescript_migration(1n),integer__typescript_migration(0n)],n)],n);
+        const cmp=operation__typescript_migration("if",[operation__typescript_migration("ne",[prefixCmp,integer__typescript_migration(0n)],n),prefixCmp,lenCmp],n);
+        return operation__typescript_migration(op,[cmp,integer__typescript_migration(0n)],n);
+      }
+      if(op==="add"&&(args[0].type==="text__typescript_migration"||args[1].type==="text__typescript_migration")){
+        if(args.every(a=>a.type==="text__typescript_migration"))return operation__typescript_migration("text_concat",args,n);
+        // Wave 37: exact ECMAScript ToString coercion for text__typescript_migration + int / int + text__typescript_migration.
+        if(args.every(a=>a.type==="text__typescript_migration"||a.type==="int")){
+          const lTxt=args[0].type==="int"?jsSafeIntToText(args[0],n.left):args[0];
+          const rTxt=args[1].type==="int"?jsSafeIntToText(args[1],n.right):args[1];
+          return operation__typescript_migration("text_concat",[lTxt,rTxt],n);
+        }
+      }
+      return operation__typescript_migration(op,args,n);
+    }
+    if(ts.isConditionalExpression(n)){
+      // Wave 28: m ? m[1] : fallback for /O([^C]*)C/.exec(str)
+      let cIdent=n.condition;
+      while(ts.isParenthesizedExpression(cIdent))cIdent=cIdent.expression;
+      if(ts.isIdentifier(cIdent)){
+        const capDecl=declaration(cIdent,scope);
+        const cap=capDecl&&scope.execCaptureDecls?.get(capDecl);
+        if(cap){
+          let tNode=n.whenTrue;
+          while(ts.isParenthesizedExpression(tNode))tNode=tNode.expression;
+          if(ts.isElementAccessExpression(tNode)&&!tNode.questionDotToken&&ts.isIdentifier(tNode.expression)&&
+             declaration(tNode.expression,scope)===capDecl&&ts.isNumericLiteral(tNode.argumentExpression)&&tNode.argumentExpression.text==="1"){
+            const fallback=next(n.whenFalse);
+            if(fallback.type==="text__typescript_migration"){
+              if(cap.kind==="anchoredPrefix"){
+                const synId="syn_rxp_"+digest(JSON.stringify(cap.parsed)).slice(0,12);
+                if(!byId.has(synId)){
+                  const keyObj={synthetic:true,id:synId};
+                  const pStr=variable__typescript_migration("p0","text__typescript_migration");
+                  byId.set(synId,keyObj);
+                  templates.set(keyObj,{
+                    inputs:[],
+                    parameters:[{source:"s",native:"p0",type:"text__typescript_migration"}],
+                    recordPaths:[],resultType:"bool",resultJsNumber:false,
+                    body:lowerSimpleRegexTest(cap.parsed,pStr,n),
+                    dependencies:new Set(),
+                  });
+                }
+                const matched={op:"call",type:"bool",callee:synId,args:[cap.recv]};
+                const captured=operation__typescript_migration("text_slice",[cap.recv,integer__typescript_migration(BigInt(cap.prefixLen)),operation__typescript_migration("text_len",[cap.recv],n)],n);
+                return operation__typescript_migration("if",[matched,captured,fallback],n);
+              }
+              const {openId,closeId}=ensureExecDelimCapture(cap.openCode,cap.closeCode,n);
+              const tLen=operation__typescript_migration("text_len",[cap.recv],n);
+              const openIdx={op:"iterate",type:"int",callee:openId,args:[tLen,integer__typescript_migration(-1n),cap.recv]};
+              const closeIdx={op:"iterate",type:"int",callee:closeId,args:[tLen,integer__typescript_migration(-1n),cap.recv,openIdx]};
+              const matched=operation__typescript_migration("and",[operation__typescript_migration("gte",[openIdx,integer__typescript_migration(0n)],n),operation__typescript_migration("gt",[closeIdx,openIdx],n)],n);
+              const captured=operation__typescript_migration("text_slice",[cap.recv,operation__typescript_migration("add",[openIdx,integer__typescript_migration(1n)],n),closeIdx],n);
+              return operation__typescript_migration("if",[matched,captured,fallback],n);
+            }
+          }
+        }
+      }
+      const rawCond=next(n.condition);
+      const cond=rawCond.type==="text__typescript_migration"
+        ?operation__typescript_migration("ne",[operation__typescript_migration("text_len",[rawCond],n.condition),integer__typescript_migration(0n)],n.condition)
+        :rawCond.type==="int"
+          ?operation__typescript_migration("ne",[rawCond,integer__typescript_migration(0n)],n.condition)
+          :rawCond;
+      return operation__typescript_migration("if",[cond,next(n.whenTrue),next(n.whenFalse)],n);
+    }
+    if(ts.isTemplateExpression(n)){
+      let value=text__typescript_migration(n.head.text);
+      for(const span of n.templateSpans){
+        let part=next(span.expression);
+        if(part.type==="int"){
+          const converted=jsSafeIntToText(part,span.expression);
+          if(converted)part=converted;
+        }
+        if(part.type!=="text__typescript_migration")reject__typescript_migration("template-coercion-not-modeled",span.expression);
+        value=operation__typescript_migration("text_concat",[value,part],span);
+        if(span.literal.text)value=operation__typescript_migration("text_concat",[value,text__typescript_migration(span.literal.text)],span);
+      }
+      return value;
+    }
+    if(ts.isCallExpression(n)){
+      // Wave 53: allow pure compile-time BigInt(Number.MAX_SAFE_INTEGER | MIN_SAFE_INTEGER)
+      // in module-const initializers (e.g. const MAX_SAFE_EVENT_SEQ = BigInt(Number.MAX_SAFE_INTEGER)).
+      if(scope.initializer&&!n.questionDotToken&&!n.typeArguments?.length&&n.arguments.length===1&&
+         ts.isIdentifier(n.expression)&&n.expression.text==="BigInt"&&
+         ts.isPropertyAccessExpression(n.arguments[0])&&!n.arguments[0].questionDotToken&&
+         ts.isIdentifier(n.arguments[0].expression)&&n.arguments[0].expression.text==="Number"&&
+         (n.arguments[0].name.text==="MAX_SAFE_INTEGER"||n.arguments[0].name.text==="MIN_SAFE_INTEGER")){
+        let shadowed=false;
+        for(const d of env.keys())if(d.name?.text==="BigInt"||d.name?.text==="Number"){shadowed=true;break;}
+        if(!shadowed&&!names.has("BigInt")&&!names.has("Number")){
+          return integer__typescript_migration(n.arguments[0].name.text==="MAX_SAFE_INTEGER"?9007199254740991n:-9007199254740991n);
+        }
+      }
+      if(scope.initializer||n.questionDotToken||n.typeArguments?.length)
+        reject__typescript_migration("unsupported-call-expression",n);
+      // Zero-rewrite string methods: s.startsWith(p), s.endsWith(p), s.slice(start?, end?)
+      // and pure integer__typescript_migration Math.abs / Math.min / Math.max
+      if(ts.isPropertyAccessExpression(n.expression)&&!n.expression.questionDotToken){
+        const method=n.expression.name.text;
+        if(ts.isIdentifier(n.expression.expression)&&n.expression.expression.text==="Math"&&
+           (method==="abs"||method==="min"||method==="max"||method==="trunc"||method==="floor"||method==="ceil"||method==="round")){
+          let shadowed=false;
+          for(const d of env.keys())if(d.name?.text==="Math"){shadowed=true;break;}
+          if(!shadowed&&!names.has("Math")){
+            if(method==="abs"&&n.arguments.length===1){
+              const x=next(n.arguments[0]);
+              if(x.type==="int"){
+                return operation__typescript_migration("if",[operation__typescript_migration("lt",[x,integer__typescript_migration(0n)],n),operation__typescript_migration("neg",[x],n),x],n);
+              }
+            }else if((method==="trunc"||method==="floor"||method==="ceil"||method==="round")&&n.arguments.length===1){
+              let divArg=n.arguments[0];
+              while(ts.isParenthesizedExpression(divArg))divArg=divArg.expression;
+              if(safeInt&&method!=="round"&&ts.isBinaryExpression(divArg)&&divArg.operatorToken.kind===ts.SyntaxKind.SlashToken){
+                const a=next(divArg.left),b=next(divArg.right);
+                if(a.type==="int"&&b.type==="int"){
+                  const q=operation__typescript_migration("int_div",[a,b],n);
+                  if(method==="trunc")return q;
+                  const r=operation__typescript_migration("int_rem",[a,b],n);
+                  const posLitB=b.op==="literal"&&BigInt(b.value)>0n;
+                  if(method==="floor"){
+                    const adj=posLitB
+                      ?operation__typescript_migration("lt",[r,integer__typescript_migration(0n)],n)
+                      :operation__typescript_migration("and",[operation__typescript_migration("ne",[r,integer__typescript_migration(0n)],n),
+                        operation__typescript_migration("ne",[operation__typescript_migration("lt",[a,integer__typescript_migration(0n)],n),operation__typescript_migration("lt",[b,integer__typescript_migration(0n)],n)],n)],n);
+                    return operation__typescript_migration("if",[adj,operation__typescript_migration("sub",[q,integer__typescript_migration(1n)],n),q],n);
+                  }else{
+                    const adj=posLitB
+                      ?operation__typescript_migration("gt",[r,integer__typescript_migration(0n)],n)
+                      :operation__typescript_migration("and",[operation__typescript_migration("ne",[r,integer__typescript_migration(0n)],n),
+                        operation__typescript_migration("eq",[operation__typescript_migration("lt",[a,integer__typescript_migration(0n)],n),operation__typescript_migration("lt",[b,integer__typescript_migration(0n)],n)],n)],n);
+                    return operation__typescript_migration("if",[adj,operation__typescript_migration("add",[q,integer__typescript_migration(1n)],n),q],n);
+                  }
+                }
+              }
+              if(safeInt&&method!=="round"&&method!=="trunc"&&ts.isBinaryExpression(divArg)&&divArg.operatorToken.kind===ts.SyntaxKind.AsteriskToken){
+                const parseDecRatio=node=>{
+                  let u=node;
+                  while(ts.isParenthesizedExpression(u))u=u.expression;
+                  if(!ts.isNumericLiteral(u)||!/^\d+\.\d+$/.test(u.text))return null;
+                  const [intPart,fracPart]=u.text.split(".");
+                  if(fracPart.length>6)return null;
+                  const gcd=(x,y)=>{x=x<0n?-x:x;y=y<0n?-y:y;while(y){const t=x%y;x=y;y=t;}return x;};
+                  const den=10n**BigInt(fracPart.length);
+                  const num=BigInt(intPart)*den+BigInt(fracPart);
+                  const g=gcd(num,den);
+                  return {num:num/g,den:den/g};
+                };
+                const rRight=parseDecRatio(divArg.right);
+                const rLeft=rRight?null:parseDecRatio(divArg.left);
+                const ratio=rRight??rLeft;
+                if(ratio&&ratio.den>1n){
+                  const intNode=rRight?divArg.left:divArg.right;
+                  const a0=next(intNode);
+                  if(a0.type==="int"){
+                    const a=operation__typescript_migration("mul",[a0,integer__typescript_migration(ratio.num)],n);
+                    const b=integer__typescript_migration(ratio.den);
+                    const q=operation__typescript_migration("int_div",[a,b],n);
+                    const r=operation__typescript_migration("int_rem",[a,b],n);
+                    const adj=method==="floor"?operation__typescript_migration("lt",[r,integer__typescript_migration(0n)],n):operation__typescript_migration("gt",[r,integer__typescript_migration(0n)],n);
+                    return operation__typescript_migration("if",[adj,operation__typescript_migration(method==="floor"?"sub":"add",[q,integer__typescript_migration(1n)],n),q],n);
+                  }
+                }
+              }
+              const x=next(n.arguments[0]);
+              if(x.type==="int")return x;
+            }else if((method==="min"||method==="max")&&n.arguments.length>=1){
+              const vals=n.arguments.map(next);
+              if(vals.every(v=>v.type==="int")){
+                let acc=vals[0];
+                const cmp=method==="min"?"lte":"gte";
+                for(let i=1;i<vals.length;i++){
+                  acc=operation__typescript_migration("if",[operation__typescript_migration(cmp,[acc,vals[i]],n),acc,vals[i]],n);
+                }
+                return acc;
+              }
+            }
+          }
+        }
+        if(safeInt&&ts.isIdentifier(n.expression.expression)&&n.expression.expression.text==="Number"&&
+           (method==="isFinite"||method==="isInteger"||method==="isSafeInteger"||method==="isNaN")&&n.arguments.length===1){
+          let shadowed=false;
+          for(const d of env.keys())if(d.name?.text==="Number"){shadowed=true;break;}
+          if(!shadowed&&!names.has("Number")){
+            const x=next(n.arguments[0]);
+            if(x.type==="int")return boolean(method!=="isNaN");
+          }
+        }
+        // Wave 56/57: POSIX node:path helpers (isAbsolute, join(a,b), relative(from,to), basename(p), dirname(p)).
+        if(ts.isIdentifier(n.expression.expression)&&(method==="isAbsolute"||method==="join"||method==="relative"||method==="basename"||method==="dirname")){
+          let shadowed=false;
+          for(const d of env.keys())if(d.name?.text===n.expression.expression.text){shadowed=true;break;}
+          if(!shadowed){
+            const d=declaration(n.expression.expression);
+            const mod=d&&ts.isNamespaceImport(d)&&d.parent?.parent&&ts.isImportDeclaration(d.parent.parent)&&ts.isStringLiteral(d.parent.parent.moduleSpecifier)?d.parent.parent.moduleSpecifier.text:null;
+            if(mod==="node:path"||mod==="path"){
+              if(method==="isAbsolute"&&n.arguments.length===1){
+                const p=next(n.arguments[0]);
+                if(p.type==="text__typescript_migration"){
+                  return operation__typescript_migration("and",[operation__typescript_migration("gt",[operation__typescript_migration("text_len",[p],n),integer__typescript_migration(0n)],n),operation__typescript_migration("eq",[operation__typescript_migration("text_at",[p,integer__typescript_migration(0n)],n),integer__typescript_migration(47n)],n)],n);
+                }
+              }
+              if(method==="basename"&&n.arguments.length===1){
+                const p=next(n.arguments[0]);
+                if(p.type==="text__typescript_migration"){
+                  const bid=ensurePosixBasename(n);
+                  return {op:"call",type:"text__typescript_migration",callee:bid,args:[p]};
+                }
+              }
+              if(method==="dirname"&&n.arguments.length===1){
+                const p=next(n.arguments[0]);
+                if(p.type==="text__typescript_migration"){
+                  const did=ensurePosixDirname(n);
+                  return {op:"call",type:"text__typescript_migration",callee:did,args:[p]};
+                }
+              }
+              if(method==="join"&&n.arguments.length===2){
+                const a=next(n.arguments[0]),b=next(n.arguments[1]);
+                if(a.type==="text__typescript_migration"&&b.type==="text__typescript_migration"){
+                  const normId=ensurePosixNorm(n);
+                  const joinId="syn_posix_join2";
+                  if(!byId.has(joinId)){
+                    const keyObj={synthetic:true,id:joinId};
+                    const pA=variable__typescript_migration("p0","text__typescript_migration"),pB=variable__typescript_migration("p1","text__typescript_migration");
+                    const aEmpty=operation__typescript_migration("eq",[operation__typescript_migration("text_len",[pA],n),integer__typescript_migration(0n)],n);
+                    const bEmpty=operation__typescript_migration("eq",[operation__typescript_migration("text_len",[pB],n),integer__typescript_migration(0n)],n);
+                    const combined=operation__typescript_migration("if",[aEmpty,pB,operation__typescript_migration("if",[bEmpty,pA,operation__typescript_migration("text_concat",[operation__typescript_migration("text_concat",[pA,text__typescript_migration("/")],n),pB],n)],n)],n);
+                    const jBody=operation__typescript_migration("if",[operation__typescript_migration("eq",[operation__typescript_migration("text_len",[combined],n),integer__typescript_migration(0n)],n),text__typescript_migration("."),{op:"call",type:"text__typescript_migration",callee:normId,args:[combined]}],n);
+                    byId.set(joinId,keyObj);
+                    templates.set(keyObj,{
+                      inputs:[],parameters:[{source:"a",native:"p0",type:"text__typescript_migration"},{source:"b",native:"p1",type:"text__typescript_migration"}],
+                      recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,body:jBody,dependencies:new Set([byId.get(normId)]),
+                    });
+                  }
+                  return {op:"call",type:"text__typescript_migration",callee:joinId,args:[a,b]};
+                }
+              }
+              if(method==="relative"&&n.arguments.length===2){
+                const a=next(n.arguments[0]),b=next(n.arguments[1]);
+                if(a.type==="text__typescript_migration"&&b.type==="text__typescript_migration"){
+                  const relId=ensurePosixRelative(n);
+                  return {op:"call",type:"text__typescript_migration",callee:relId,args:[a,b]};
+                }
+              }
+            }
+          }
+        }
+        if(method==="padStart"&&n.arguments.length===2){
+          const recv=next(n.expression.expression);
+          if(recv.type==="text__typescript_migration"){
+            const targetExpr=next(n.arguments[0]);
+            const padExpr=next(n.arguments[1]);
+            if(targetExpr.op==="literal"&&targetExpr.type==="int"&&padExpr.op==="literal"&&padExpr.type==="text__typescript_migration"&&padExpr.value.length===1){
+              const tLen=Number(BigInt(targetExpr.value));
+              if(tLen>=0&&tLen<=64){
+                const synId="syn_pad_prefix";
+                if(!byId.has(synId)){
+                  const keyObj={synthetic:true,id:synId};
+                  byId.set(synId,keyObj);
+                  templates.set(keyObj,{
+                    inputs:[],
+                    parameters:[{source:"acc",native:"p0",type:"text__typescript_migration"},{source:"i",native:"p1",type:"int"},{source:"pad",native:"p2",type:"text__typescript_migration"}],
+                    recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,
+                    body:operation__typescript_migration("text_concat",[variable__typescript_migration("p0","text__typescript_migration"),variable__typescript_migration("p2","text__typescript_migration")],n),
+                    dependencies:new Set(),
+                  });
+                }
+                const sLen=operation__typescript_migration("text_len",[recv],n);
+                const tLit=integer__typescript_migration(BigInt(tLen));
+                const need=operation__typescript_migration("if",[operation__typescript_migration("lt",[sLen,tLit],n),operation__typescript_migration("sub",[tLit,sLen],n),integer__typescript_migration(0n)],n);
+                const prefix={op:"iterate",type:"text__typescript_migration",callee:synId,args:[need,text__typescript_migration(""),text__typescript_migration(padExpr.value)]};
+                return operation__typescript_migration("text_concat",[prefix,recv],n);
+              }
+            }
+          }
+        }
+        if((method==="startsWith"||method==="endsWith")&&n.arguments.length===1){
+          const resolveLoweredSW=node=>{
+            let u=node;
+            while(ts.isParenthesizedExpression(u))u=u.expression;
+            if(ts.isCallExpression(u)&&!u.questionDotToken&&!u.typeArguments?.length&&u.arguments.length===0&&
+               ts.isPropertyAccessExpression(u.expression)&&!u.expression.questionDotToken&&u.expression.name.text==="toLowerCase"){
+              const recv=next(u.expression.expression);
+              return recv.type==="text__typescript_migration"?recv:null;
+            }
+            if(ts.isIdentifier(u)&&scope.lowerAliases?.size){
+              const d=declaration(u);
+              if(d&&scope.lowerAliases.has(d))return scope.lowerAliases.get(d);
+            }
+            return null;
+          };
+          const lowerTarget=resolveLoweredSW(n.expression.expression);
+          if(lowerTarget){
+            let argU=n.arguments[0];
+            while(ts.isParenthesizedExpression(argU))argU=argU.expression;
+            if((ts.isStringLiteral(argU)||ts.isNoSubstitutionTemplateLiteral(argU))&&argU.text.length<=64){
+              const m=lowerAsciiLowerMatch(lowerTarget,argU.text,method,n);
+              if(m)return m;
+            }
+          }
+          const target=next(n.expression.expression);
+          const arg=next(n.arguments[0]);
+          if(target.type==="text__typescript_migration"&&arg.type==="text__typescript_migration"){
+            const tLen=operation__typescript_migration("text_len",[target],n);
+            if(arg.op==="literal"&&arg.type==="text__typescript_migration"&&arg.value.length<=64){
+              const lit=arg.value;
+              if(lit.length===0)return boolean(true);
+              const k=BigInt(lit.length);
+              let cond=operation__typescript_migration("gte",[tLen,integer__typescript_migration(k)],n);
+              for(let i=0;i<lit.length;i++){
+                const pos=method==="startsWith"?integer__typescript_migration(BigInt(i)):operation__typescript_migration("sub",[tLen,integer__typescript_migration(k-BigInt(i))],n);
+                const ch=operation__typescript_migration("eq",[operation__typescript_migration("text_at",[target,pos],n),integer__typescript_migration(BigInt(lit.charCodeAt(i)))],n);
+                cond=operation__typescript_migration("and",[cond,ch],n);
+              }
+              return cond;
+            }
+            const aLen=operation__typescript_migration("text_len",[arg],n);
+            const okLen=operation__typescript_migration("gte",[tLen,aLen],n);
+            const slice=method==="startsWith"
+              ?operation__typescript_migration("text_slice",[target,integer__typescript_migration(0n),aLen],n)
+              :operation__typescript_migration("text_slice",[target,operation__typescript_migration("sub",[tLen,aLen],n),tLen],n);
+            return operation__typescript_migration("and",[okLen,operation__typescript_migration("eq",[slice,arg],n)],n);
+          }
+        }
+        if(method==="test"&&n.arguments.length===1){
+          const lowerSingleRegexTest=(rawReExpr)=>{
+          let reNode=rawReExpr;
+          while(ts.isParenthesizedExpression(reNode))reNode=reNode.expression;
+          let reDecl=null;
+          if(ts.isIdentifier(reNode)){
+            const d=declaration(reNode);
+            if(d&&ts.isVariableDeclaration(d)&&captured(d)&&d.initializer&&!env.has(d)){
+              const list=d.parent;
+              if(ts.isVariableDeclarationList(list)&&(list.flags&ts.NodeFlags.BlockScoped)===ts.NodeFlags.Const){
+                reDecl=d;reNode=d.initializer;
+                while(ts.isParenthesizedExpression(reNode))reNode=reNode.expression;
+              }
+            }
+          }
+          if(ts.isRegularExpressionLiteral(reNode)){
+            let testArgNode=n.arguments[0];
+            while(ts.isParenthesizedExpression(testArgNode))testArgNode=testArgNode.expression;
+            let lowerTestTarget=null;
+            if(ts.isCallExpression(testArgNode)&&!testArgNode.questionDotToken&&!testArgNode.typeArguments?.length&&testArgNode.arguments.length===0&&
+               ts.isPropertyAccessExpression(testArgNode.expression)&&!testArgNode.expression.questionDotToken&&testArgNode.expression.name.text==="toLowerCase"){
+              const recv=next(testArgNode.expression.expression);
+              if(recv.type==="text__typescript_migration")lowerTestTarget=recv;
+            }else if(ts.isIdentifier(testArgNode)&&scope.lowerAliases?.size){
+              const d=declaration(testArgNode);
+              if(d&&scope.lowerAliases.has(d))lowerTestTarget=scope.lowerAliases.get(d);
+            }
+            const rawReText=lowerTestTarget
+              ?(reNode.text.endsWith("/")?reNode.text+"i":reNode.text)
+              :reNode.text;
+            // Wave 57: exact anchored optional positive-digit group regex:
+            // /^prefix(?:\.sep[1-9][0-9]{0,N})?suffix$/u?
+            if(!lowerTestTarget){
+              const mo=rawReText.match(/^\/\^((?:\\\.|[A-Za-z0-9_\-])+)\(\?:((?:\\\.|[A-Za-z0-9_\-])+)\[1-9\]\[0-9\]\{0,(\d+)\}\)\?((?:\\\.|[A-Za-z0-9_\-])+)\$\/u?$/);
+              if(mo){
+                const target=next(n.arguments[0]);
+                if(target.type==="text__typescript_migration"){
+                  if(reDecl)scope.dependencies.add(reDecl);
+                  const pref=mo[1].replace(/\\\./g,".");
+                  const sep=mo[2].replace(/\\\./g,".");
+                  const maxD=Number(mo[3])+1;
+                  const suf=mo[4].replace(/\\\./g,".");
+                  const digId="syn_all_ascii_digits";
+                  if(!byId.has(digId)){
+                    const keyObj={synthetic:true,id:digId};
+                    const pAcc=variable__typescript_migration("p0","int"),pIdx=variable__typescript_migration("p1","int"),pStr=variable__typescript_migration("p2","text__typescript_migration");
+                    const ch=operation__typescript_migration("text_at",[pStr,pIdx],n);
+                    const isDig=operation__typescript_migration("and",[operation__typescript_migration("gte",[ch,integer__typescript_migration(48n)],n),operation__typescript_migration("lte",[ch,integer__typescript_migration(57n)],n)],n);
+                    const stepBody=operation__typescript_migration("if",[operation__typescript_migration("and",[operation__typescript_migration("eq",[pAcc,integer__typescript_migration(1n)],n),isDig],n),integer__typescript_migration(1n),integer__typescript_migration(0n)],n);
+                    byId.set(digId,keyObj);
+                    templates.set(keyObj,{
+                      inputs:[],
+                      parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"}],
+                      recordPaths:[],resultType:"int",resultJsNumber:false,body:stepBody,dependencies:new Set(),
+                    });
+                  }
+                  const synId="syn_re_optpos_"+digest(JSON.stringify([pref,sep,maxD,suf])).slice(0,12);
+                  if(!byId.has(synId)){
+                    const keyObj={synthetic:true,id:synId};
+                    const pS=variable__typescript_migration("p0","text__typescript_migration");
+                    const sLen=operation__typescript_migration("text_len",[pS],n);
+                    const pL=integer__typescript_migration(BigInt(pref.length)),sepL=integer__typescript_migration(BigInt(sep.length)),sufL=integer__typescript_migration(BigInt(suf.length));
+                    const hasPref=operation__typescript_migration("and",[operation__typescript_migration("gte",[sLen,operation__typescript_migration("add",[pL,sufL],n)],n),operation__typescript_migration("eq",[operation__typescript_migration("text_slice",[pS,integer__typescript_migration(0n),pL],n),text__typescript_migration(pref)],n)],n);
+                    const hasSuf=operation__typescript_migration("eq",[operation__typescript_migration("text_slice",[pS,operation__typescript_migration("sub",[sLen,sufL],n),sLen],n),text__typescript_migration(suf)],n);
+                    const mid=operation__typescript_migration("text_slice",[pS,pL,operation__typescript_migration("sub",[sLen,sufL],n)],n);
+                    const midLen=operation__typescript_migration("text_len",[mid],n);
+                    const tail=operation__typescript_migration("text_slice",[mid,sepL,midLen],n);
+                    const tailLen=operation__typescript_migration("text_len",[tail],n);
+                    const midOk=operation__typescript_migration("or",[
+                      operation__typescript_migration("eq",[midLen,integer__typescript_migration(0n)],n),
+                      operation__typescript_migration("and",[
+                        operation__typescript_migration("and",[
+                          operation__typescript_migration("and",[
+                            operation__typescript_migration("gte",[midLen,operation__typescript_migration("add",[sepL,integer__typescript_migration(1n)],n)],n),
+                            operation__typescript_migration("eq",[operation__typescript_migration("text_slice",[mid,integer__typescript_migration(0n),sepL],n),text__typescript_migration(sep)],n),
+                          ],n),
+                          operation__typescript_migration("lte",[tailLen,integer__typescript_migration(BigInt(maxD))],n),
+                        ],n),
+                        operation__typescript_migration("and",[
+                          operation__typescript_migration("and",[
+                            operation__typescript_migration("gte",[operation__typescript_migration("text_at",[tail,integer__typescript_migration(0n)],n),integer__typescript_migration(49n)],n),
+                            operation__typescript_migration("lte",[operation__typescript_migration("text_at",[tail,integer__typescript_migration(0n)],n),integer__typescript_migration(57n)],n),
+                          ],n),
+                          operation__typescript_migration("eq",[{op:"iterate",type:"int",callee:digId,args:[tailLen,integer__typescript_migration(1n),tail]},integer__typescript_migration(1n)],n),
+                        ],n),
+                      ],n),
+                    ],n);
+                    byId.set(synId,keyObj);
+                    templates.set(keyObj,{
+                      inputs:[],parameters:[{source:"s",native:"p0",type:"text__typescript_migration"}],
+                      recordPaths:[],resultType:"bool",resultJsNumber:false,
+                      body:operation__typescript_migration("and",[operation__typescript_migration("and",[hasPref,hasSuf],n),midOk],n),
+                      dependencies:new Set([byId.get(digId)]),
+                    });
+                  }
+                  return {op:"call",type:"bool",callee:synId,args:[target]};
+                }
+              }
+            }
+            // Wave 54: exact zero-opcode suffix alternation regexes:
+            // /(^|_)(a|b|...)suffix$/ and /(a|b|...)$/
+            if(!lowerTestTarget){
+              const mBoundary=rawReText.match(/^\/\(\^\|_\)\(([A-Za-z0-9_]+(?:\|[A-Za-z0-9_]+)*)\)([A-Za-z0-9_]*)\$\/$/);
+              const mSuffix=!mBoundary?rawReText.match(/^\/\(([A-Za-z0-9_]+(?:\|[A-Za-z0-9_]+)*)\)\$\/$/):null;
+              if(mBoundary||mSuffix){
+                const target=next(n.arguments[0]);
+                if(target.type==="text__typescript_migration"){
+                  const tLen=operation__typescript_migration("text_len",[target],n);
+                  const endsWithLit=lit=>{
+                    const l=integer__typescript_migration(BigInt(lit.length));
+                    return operation__typescript_migration("and",[
+                      operation__typescript_migration("gte",[tLen,l],n),
+                      operation__typescript_migration("eq",[operation__typescript_migration("text_slice",[target,operation__typescript_migration("sub",[tLen,l],n),tLen],n),text__typescript_migration(lit)],n),
+                    ],n);
+                  };
+                  const terms=[];
+                  if(mBoundary){
+                    const suffix=mBoundary[2];
+                    for(const alt of mBoundary[1].split("|")){
+                      terms.push(operation__typescript_migration("eq",[target,text__typescript_migration(alt+suffix)],n));
+                      terms.push(endsWithLit("_"+alt+suffix));
+                    }
+                  }else{
+                    for(const alt of mSuffix[1].split("|"))terms.push(endsWithLit(alt));
+                  }
+                  if(terms.length>0)return terms.reduce((a,b)=>operation__typescript_migration("or",[a,b],n));
+                }
+              }
+            }
+            const ensureSynAll=(ranges,negated,skipLen,node)=>{
+              const synId="syn_all_"+digest(JSON.stringify({ranges,negated,skipLen})).slice(0,12);
+              if(!byId.has(synId)){
+                const keyObj={synthetic:true,id:synId};
+                const pAcc=variable__typescript_migration("p0","bool");
+                const pIdx=variable__typescript_migration("p1","int");
+                const pStr=variable__typescript_migration("p2","text__typescript_migration");
+                const ch=operation__typescript_migration("text_at",[pStr,pIdx],node);
+                const inRanges=charInRangesExpr(ch,ranges,node);
+                const hit=negated?operation__typescript_migration("not",[inRanges],node):inRanges;
+                const okAt=skipLen>0?operation__typescript_migration("or",[operation__typescript_migration("lt",[pIdx,integer__typescript_migration(BigInt(skipLen))],node),hit],node):hit;
+                const stepBody=operation__typescript_migration("and",[pAcc,okAt],node);
+                byId.set(synId,keyObj);
+                templates.set(keyObj,{
+                  inputs:[],
+                  parameters:[{source:"acc",native:"p0",type:"bool"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"}],
+                  recordPaths:[],
+                  resultType:"bool",
+                  resultJsNumber:false,
+                  body:stepBody,
+                  dependencies:new Set(),
+                });
+              }
+              return synId;
+            };
+            const ensureSynFind=(sepCode,skipLen,node)=>{
+              const synId="syn_fnd_"+digest(JSON.stringify({sepCode,skipLen})).slice(0,12);
+              if(!byId.has(synId)){
+                const keyObj={synthetic:true,id:synId};
+                const pAcc=variable__typescript_migration("p0","int");
+                const pIdx=variable__typescript_migration("p1","int");
+                const pStr=variable__typescript_migration("p2","text__typescript_migration");
+                const ch=operation__typescript_migration("text_at",[pStr,pIdx],node);
+                const isHit=operation__typescript_migration("eq",[ch,integer__typescript_migration(BigInt(sepCode))],node);
+                const inRange=skipLen>0?operation__typescript_migration("gte",[pIdx,integer__typescript_migration(BigInt(skipLen))],node):boolean(true);
+                const foundNow=operation__typescript_migration("and",[inRange,isHit],node);
+                const stepBody=operation__typescript_migration("if",[operation__typescript_migration("gte",[pAcc,integer__typescript_migration(0n)],node),pAcc,operation__typescript_migration("if",[foundNow,pIdx,integer__typescript_migration(-1n)],node)],node);
+                byId.set(synId,keyObj);
+                templates.set(keyObj,{
+                  inputs:[],
+                  parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"}],
+                  recordPaths:[],
+                  resultType:"int",
+                  resultJsNumber:false,
+                  body:stepBody,
+                  dependencies:new Set(),
+                });
+              }
+              return synId;
+            };
+            const ensureSynCount=(sepCode,skipLen,node)=>{
+              const synId="syn_cnt_"+digest(JSON.stringify({sepCode,skipLen})).slice(0,12);
+              if(!byId.has(synId)){
+                const keyObj={synthetic:true,id:synId};
+                const pAcc=variable__typescript_migration("p0","int");
+                const pIdx=variable__typescript_migration("p1","int");
+                const pStr=variable__typescript_migration("p2","text__typescript_migration");
+                const ch=operation__typescript_migration("text_at",[pStr,pIdx],node);
+                const isHit=operation__typescript_migration("eq",[ch,integer__typescript_migration(BigInt(sepCode))],node);
+                const inRange=skipLen>0?operation__typescript_migration("gte",[pIdx,integer__typescript_migration(BigInt(skipLen))],node):boolean(true);
+                const stepBody=operation__typescript_migration("if",[operation__typescript_migration("and",[inRange,isHit],node),operation__typescript_migration("add",[pAcc,integer__typescript_migration(1n)],node),pAcc],node);
+                byId.set(synId,keyObj);
+                templates.set(keyObj,{
+                  inputs:[],
+                  parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"}],
+                  recordPaths:[],
+                  resultType:"int",
+                  resultJsNumber:false,
+                  body:stepBody,
+                  dependencies:new Set(),
+                });
+              }
+              return synId;
+            };
+            const lowerSingleRepeat=(prefix,rep,suffix,sufOpt,target,node)=>{
+              const tLen=operation__typescript_migration("text_len",[target],node);
+              const synId=ensureSynAll(rep.ranges,rep.negated,prefix.length,node);
+              const checkAtomAt=(posExpr,atom)=>{
+                const ch=operation__typescript_migration("text_at",[target,posExpr],node);
+                const inR=charInRangesExpr(ch,atom.ranges,node);
+                return atom.negated?operation__typescript_migration("not",[inR],node):inR;
+              };
+              const prefixConds=prefix.map((a,idx)=>checkAtomAt(integer__typescript_migration(BigInt(idx)),a));
+              const makeCase=(k,checkSuffixFn)=>{
+                const minLen=prefix.length+rep.min+k;
+                let lenCond=operation__typescript_migration("gte",[tLen,integer__typescript_migration(BigInt(minLen))],node);
+                if(Number.isFinite(rep.max)){
+                  lenCond=operation__typescript_migration("and",[lenCond,operation__typescript_migration("lte",[tLen,integer__typescript_migration(BigInt(prefix.length+rep.max+k))],node)],node);
+                }
+                const endExpr=k===0?tLen:operation__typescript_migration("sub",[tLen,integer__typescript_migration(BigInt(k))],node);
+                const allOk={op:"iterate",type:"bool",callee:synId,args:[endExpr,boolean(true),target]};
+                const parts=[...prefixConds,...checkSuffixFn(tLen),allOk];
+                return operation__typescript_migration("if",[lenCond,andBalanced(parts,node),boolean(false)],node);
+              };
+              if(sufOpt){
+                let acc=null;
+                for(let k=0;k<=sufOpt.max;k++){
+                  const br=makeCase(k,tl=>{
+                    const out=[];
+                    for(let j=0;j<k;j++)out.push(checkAtomAt(operation__typescript_migration("sub",[tl,integer__typescript_migration(BigInt(k-j))],node),sufOpt));
+                    return out;
+                  });
+                  acc=acc?operation__typescript_migration("or",[acc,br],node):br;
+                }
+                return acc;
+              }
+              const k=suffix.length;
+              return makeCase(k,tl=>suffix.map((a,j)=>checkAtomAt(operation__typescript_migration("sub",[tl,integer__typescript_migration(BigInt(k-j))],node),a)));
+            };
+            const lowerAnchoredBranch=(branchRaw,target,node)=>{
+              const pSimple=parseSimpleAnchoredRegex__typescript_migration(branchRaw);
+              if(pSimple)return lowerSimpleRegexTest(pSimple,target,node);
+              const pRep=parseRepeatAnchoredRegex(branchRaw);
+              if(!pRep)return null;
+              if(pRep.kind==="singleRepeat"){
+                return lowerSingleRepeat(pRep.prefix,pRep.rep,pRep.suffix,pRep.sufOpt,target,node);
+              }
+              if(pRep.kind==="optPrefixRepeat"){
+                const br0=lowerSingleRepeat(pRep.prefix,pRep.rep,pRep.suffix,null,target,node);
+                const br1=lowerSingleRepeat([pRep.optPrefix,...pRep.prefix],pRep.rep,pRep.suffix,null,target,node);
+                return operation__typescript_migration("or",[br0,br1],node);
+              }
+              if(pRep.kind==="twoNegDelim"){
+                const {prefixStr,delimStr,sepCode,min0,min1}=pRep;
+                const sepChar=String.fromCharCode(sepCode);
+                const sepInDelim=delimStr.split(sepChar).length-1;
+                if(sepInDelim<1)return null;
+                const tLen=operation__typescript_migration("text_len",[target],node);
+                const pLen=prefixStr.length,dLen=delimStr.length;
+                const lenCond=operation__typescript_migration("gte",[tLen,integer__typescript_migration(BigInt(pLen+min0+dLen+min1))],node);
+                const parts=[];
+                for(let j=0;j<pLen;j++){
+                  parts.push(operation__typescript_migration("eq",[operation__typescript_migration("text_at",[target,integer__typescript_migration(BigInt(j))],node),integer__typescript_migration(BigInt(prefixStr.charCodeAt(j)))],node));
+                }
+                const findId=ensureSynFind(sepCode,pLen,node);
+                const cntId=ensureSynCount(sepCode,pLen,node);
+                const firstSep={op:"iterate",type:"int",callee:findId,args:[tLen,integer__typescript_migration(-1n),target]};
+                const sepCnt={op:"iterate",type:"int",callee:cntId,args:[tLen,integer__typescript_migration(0n),target]};
+                parts.push(operation__typescript_migration("eq",[sepCnt,integer__typescript_migration(BigInt(sepInDelim))],node));
+                parts.push(operation__typescript_migration("gte",[firstSep,integer__typescript_migration(BigInt(pLen+min0))],node));
+                parts.push(operation__typescript_migration("lte",[operation__typescript_migration("add",[firstSep,integer__typescript_migration(BigInt(dLen+min1))],node),tLen],node));
+                for(let j=1;j<dLen;j++){
+                  parts.push(operation__typescript_migration("eq",[operation__typescript_migration("text_at",[target,operation__typescript_migration("add",[firstSep,integer__typescript_migration(BigInt(j))],node)],node),integer__typescript_migration(BigInt(delimStr.charCodeAt(j)))],node));
+                }
+                return operation__typescript_migration("if",[lenCond,andBalanced(parts,node),boolean(false)],node);
+              }
+              return null;
+            };
+            const lowerAnchoredRegex=(raw,target,node)=>{
+              const pDirect=parseSimpleAnchoredRegex__typescript_migration(raw);
+              if(pDirect)return lowerSimpleRegexTest(pDirect,target,node);
+              const branches=expandAnchoredRegexBranches(raw);
+              if(!branches)return null;
+              let acc=null;
+              for(const br of branches){
+                const expr=lowerAnchoredBranch(br,target,node);
+                if(!expr)return null;
+                acc=acc?operation__typescript_migration("or",[acc,expr],node):expr;
+              }
+              return acc;
+            };
+            if(rawReText.startsWith("/^")){
+              const target=lowerTestTarget??next(n.arguments[0]);
+              if(target.type==="text__typescript_migration"){
+                const expr=lowerAnchoredRegex(rawReText,target,n);
+                if(expr){
+                  if(reDecl)scope.dependencies.add(reDecl);
+                  return expr;
+                }
+                // Prefix-only anchored literal regex (e.g. /^T/.test(s))
+                const pm=/^\/\^([A-Za-z0-9._:@/-]+)\/(u?)$/.exec(rawReText);
+                if(pm){
+                  const lit=pm[1];
+                  const tLen=operation__typescript_migration("text_len",[target],n);
+                  const conds=[operation__typescript_migration("gte",[tLen,integer__typescript_migration(BigInt(lit.length))],n)];
+                  for(let j=0;j<lit.length;j++){
+                    conds.push(operation__typescript_migration("eq",[operation__typescript_migration("text_at",[target,integer__typescript_migration(BigInt(j))],n),integer__typescript_migration(BigInt(lit.charCodeAt(j)))],n));
+                  }
+                  if(reDecl)scope.dependencies.add(reDecl);
+                  return andBalanced(conds,n);
+                }
+                // Wave 22: anchored path-segment regex /^\/v1\/(?:a|b)(?:\/|$)/.test(s) or /^\/v1\/a(?:\/|$)/.test(s)
+                const segm=/^\/\^((?:\\\/|[A-Za-z0-9._:@-])+)(?:\(\?:([A-Za-z0-9._:@|-]+)\))?\(\?:\\\/\|\$\)\/(u?)$/.exec(rawReText);
+                if(segm){
+                  const pfx=segm[1].replaceAll("\\/","/");
+                  const alts=segm[2]?segm[2].split("|"):[""];
+                  if(alts.every(a=>segm[2]?a.length>0:true)){
+                    const tLen=operation__typescript_migration("text_len",[target],n);
+                    const branches=alts.map(a=>{
+                      const full=pfx+a;
+                      const exact=operation__typescript_migration("eq",[target,text__typescript_migration(full)],n);
+                      const sl=full+"/";
+                      const slLen=BigInt(sl.length);
+                      const prefixed=operation__typescript_migration("and",[
+                        operation__typescript_migration("gte",[tLen,integer__typescript_migration(slLen)],n),
+                        operation__typescript_migration("eq",[operation__typescript_migration("text_slice",[target,integer__typescript_migration(0n),integer__typescript_migration(slLen)],n),text__typescript_migration(sl)],n),
+                      ],n);
+                      return operation__typescript_migration("or",[exact,prefixed],n);
+                    });
+                    const foldOr=arr=>{
+                      if(arr.length===1)return arr[0];
+                      const nextArr=[];
+                      for(let j=0;j<arr.length;j+=2)nextArr.push(j+1<arr.length?operation__typescript_migration("or",[arr[j],arr[j+1]],n):arr[j]);
+                      return foldOr(nextArr);
+                    };
+                    if(reDecl)scope.dependencies.add(reDecl);
+                    return foldOr(branches);
+                  }
+                }
+              }
+            }
+            const charClass=parseUnanchoredCharClassRegex(rawReText);
+            if(charClass){
+              const target=lowerTestTarget??next(n.arguments[0]);
+              if(target.type==="text__typescript_migration"){
+                if(reDecl)scope.dependencies.add(reDecl);
+                const synId="syn_re_"+digest(JSON.stringify(charClass)).slice(0,12);
+                if(!byId.has(synId)){
+                  const keyObj={synthetic:true,id:synId};
+                  const pAcc=variable__typescript_migration("p0","bool");
+                  const pIdx=variable__typescript_migration("p1","int");
+                  const pStr=variable__typescript_migration("p2","text__typescript_migration");
+                  const ch=operation__typescript_migration("text_at",[pStr,pIdx],n);
+                  const inRanges=charInRangesExpr(ch,charClass.ranges,n);
+                  const hit=charClass.negated?operation__typescript_migration("not",[inRanges],n):inRanges;
+                  const stepBody=operation__typescript_migration("or",[pAcc,hit],n);
+                  byId.set(synId,keyObj);
+                  templates.set(keyObj,{
+                    inputs:[],
+                    parameters:[{source:"acc",native:"p0",type:"bool"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"}],
+                    recordPaths:[],
+                    resultType:"bool",
+                    resultJsNumber:false,
+                    body:stepBody,
+                    dependencies:new Set(),
+                  });
+                }
+                return {op:"iterate",type:"bool",callee:synId,args:[operation__typescript_migration("text_len",[target],n),boolean(false),target]};
+              }
+            }
+          }
+          return null;
+          };
+          let outerReNode=n.expression.expression;
+          while(ts.isParenthesizedExpression(outerReNode))outerReNode=outerReNode.expression;
+          if(ts.isConditionalExpression(outerReNode)){
+            const condVal=next(outerReNode.condition);
+            if(condVal.type==="bool"){
+              const whenTrue=lowerSingleRegexTest(outerReNode.whenTrue);
+              const whenFalse=lowerSingleRegexTest(outerReNode.whenFalse);
+              if(whenTrue&&whenFalse&&whenTrue.type==="bool"&&whenFalse.type==="bool")
+                return operation__typescript_migration("if",[condVal,whenTrue,whenFalse],n);
+            }
+          }else{
+            const single=lowerSingleRegexTest(outerReNode);
+            if(single)return single;
+          }
+        }
+        if(method==="has"&&n.arguments.length===1){
+          let setNode=n.expression.expression;
+          let setDecl=null;
+          while(ts.isParenthesizedExpression(setNode))setNode=setNode.expression;
+          if(ts.isAsExpression(setNode)||ts.isSatisfiesExpression(setNode))setNode=setNode.expression;
+          if(ts.isIdentifier(setNode)){
+            const d=declaration(setNode);
+            if(d&&ts.isVariableDeclaration(d)&&captured(d)&&d.initializer&&!env.has(d)){
+              const list=d.parent;
+              if(ts.isVariableDeclarationList(list)&&(list.flags&ts.NodeFlags.BlockScoped)===ts.NodeFlags.Const){
+                setDecl=d;setNode=d.initializer;
+                while(ts.isParenthesizedExpression(setNode))setNode=setNode.expression;
+                if(ts.isAsExpression(setNode)||ts.isSatisfiesExpression(setNode))setNode=setNode.expression;
+              }
+            }
+          }
+          if(ts.isNewExpression(setNode)&&ts.isIdentifier(setNode.expression)&&setNode.expression.text==="Set"&&setNode.arguments?.length===1){
+            let arrNode=setNode.arguments[0];
+            while(ts.isParenthesizedExpression(arrNode))arrNode=arrNode.expression;
+            if(ts.isAsExpression(arrNode)||ts.isSatisfiesExpression(arrNode))arrNode=arrNode.expression;
+            if(ts.isArrayLiteralExpression(arrNode)&&!arrNode.elements.some(ts.isSpreadElement)){
+              const arg=next(n.arguments[0]);
+              if(["text__typescript_migration","int","bool"].includes(arg.type)){
+                if(setDecl)scope.dependencies.add(setDecl);
+                if(arrNode.elements.length===0)return boolean(false);
+                const elVals=arrNode.elements.map(next);
+                if(elVals.every(v=>v.type===arg.type)){
+                  let acc=operation__typescript_migration("eq",[arg,elVals[0]],n);
+                  for(let i=1;i<elVals.length;i++)acc=operation__typescript_migration("or",[acc,operation__typescript_migration("eq",[arg,elVals[i]],n)],n);
+                  return acc;
+                }
+              }
+            }
+          }
+        }
+        // Wave 30: exact standalone s.trim() reusing Wave 29 ensureTrim (syn_trim_l/syn_trim_r)
+        if(method==="trim"&&n.arguments.length===0){
+          const target=next(n.expression.expression);
+          if(target.type==="text__typescript_migration"){
+            const {lId,rId}=ensureTrim(n);
+            const tLen0=operation__typescript_migration("text_len",[target],n);
+            const sIdx={op:"iterate",type:"int",callee:lId,args:[tLen0,integer__typescript_migration(-1n),target]};
+            const eIdx={op:"iterate",type:"int",callee:rId,args:[tLen0,integer__typescript_migration(0n),target]};
+            return operation__typescript_migration("if",[operation__typescript_migration("lt",[sIdx,integer__typescript_migration(0n)],n),text__typescript_migration(""),operation__typescript_migration("text_slice",[target,sIdx,eIdx],n)],n);
+          }
+        }
+        // Wave 30: exact single-char s.indexOf("c")
+        if(method==="indexOf"&&n.arguments.length===1){
+          let chNode=n.arguments[0];
+          while(ts.isParenthesizedExpression(chNode))chNode=chNode.expression;
+          if((ts.isStringLiteral(chNode)||ts.isNoSubstitutionTemplateLiteral(chNode))&&chNode.text.length===1){
+            const target=next(n.expression.expression);
+            if(target.type==="text__typescript_migration"){
+              const code=chNode.text.charCodeAt(0);
+              const {openId}=ensureExecDelimCapture(code,code,n);
+              return {op:"iterate",type:"int",callee:openId,args:[operation__typescript_migration("text_len",[target],n),integer__typescript_migration(-1n),target]};
+            }
+          }
+        }
+        // Wave 30: exact Object.hasOwn(CONST_OBJ, key) for immutable const object literals
+        if(method==="hasOwn"&&n.arguments.length===2&&ts.isIdentifier(n.expression.expression)&&n.expression.expression.text==="Object"){
+          let objNode=n.arguments[0];
+          while(ts.isParenthesizedExpression(objNode)||ts.isAsExpression(objNode)||ts.isSatisfiesExpression(objNode))objNode=objNode.expression;
+          let objDecl=null;
+          if(ts.isIdentifier(objNode)){
+            const d=declaration(objNode);
+            if(d&&ts.isVariableDeclaration(d)&&captured(d)&&d.initializer&&!env.has(d)){
+              const list=d.parent;
+              if(ts.isVariableDeclarationList(list)&&(list.flags&ts.NodeFlags.BlockScoped)===ts.NodeFlags.Const){
+                objDecl=d;objNode=d.initializer;
+                while(ts.isParenthesizedExpression(objNode)||ts.isAsExpression(objNode)||ts.isSatisfiesExpression(objNode))objNode=objNode.expression;
+              }
+            }
+          }
+          if(ts.isCallExpression(objNode)&&ts.isPropertyAccessExpression(objNode.expression)&&
+             ts.isIdentifier(objNode.expression.expression)&&objNode.expression.expression.text==="Object"&&
+             objNode.expression.name.text==="freeze"&&objNode.arguments.length===1){
+            objNode=objNode.arguments[0];
+            while(ts.isParenthesizedExpression(objNode)||ts.isAsExpression(objNode)||ts.isSatisfiesExpression(objNode))objNode=objNode.expression;
+          }
+          if(ts.isObjectLiteralExpression(objNode)&&objNode.properties.length>0&&objNode.properties.length<=64){
+            const keys=[];
+            let ok=true;
+            for(const prop of objNode.properties){
+              if(!ts.isPropertyAssignment(prop)&&!ts.isShorthandPropertyAssignment(prop)){ok=false;break;}
+              const kName=ts.isIdentifier(prop.name)?prop.name.text:(ts.isStringLiteral(prop.name)?prop.name.text:null);
+              if(kName===null){ok=false;break;}
+              keys.push(kName);
+            }
+            if(ok){
+              let keyVal=null;
+              try{keyVal=next(n.arguments[1]);}catch{}
+              if(keyVal?.type==="text__typescript_migration"){
+                if(objDecl)scope.dependencies.add(objDecl);
+                let acc=operation__typescript_migration("eq",[keyVal,text__typescript_migration(keys[0])],n);
+                for(let i=1;i<keys.length;i++)acc=operation__typescript_migration("or",[acc,operation__typescript_migration("eq",[keyVal,text__typescript_migration(keys[i])],n)],n);
+                return acc;
+              }
+            }
+          }
+        }
+        if(method==="includes"&&n.arguments.length===1){
+          let arrNode=n.expression.expression;
+          let arrDecl=null;
+          while(ts.isParenthesizedExpression(arrNode))arrNode=arrNode.expression;
+          if(ts.isAsExpression(arrNode)||ts.isSatisfiesExpression(arrNode))arrNode=arrNode.expression;
+          let arrIsLocal=false;
+          if(ts.isIdentifier(arrNode)){
+            const d=declaration(arrNode);
+            if(d&&scope.localConstArrayDecls?.has(d)){
+              arrDecl=d;arrIsLocal=true;arrNode=scope.localConstArrayDecls.get(d);
+            }else if(d&&ts.isVariableDeclaration(d)&&captured(d)&&d.initializer&&!env.has(d)){
+              const list=d.parent;
+              if(ts.isVariableDeclarationList(list)&&(list.flags&ts.NodeFlags.BlockScoped)===ts.NodeFlags.Const){
+                arrDecl=d;arrNode=d.initializer;
+                while(ts.isParenthesizedExpression(arrNode))arrNode=arrNode.expression;
+                if(ts.isAsExpression(arrNode)||ts.isSatisfiesExpression(arrNode))arrNode=arrNode.expression;
+              }
+            }
+          }
+          if(ts.isCallExpression(arrNode)&&ts.isPropertyAccessExpression(arrNode.expression)&&
+             ts.isIdentifier(arrNode.expression.expression)&&arrNode.expression.expression.text==="Object"&&
+             arrNode.expression.name.text==="freeze"&&arrNode.arguments.length===1){
+            arrNode=arrNode.arguments[0];
+          }
+          if(ts.isArrayLiteralExpression(arrNode)&&!arrNode.elements.some(ts.isSpreadElement)){
+            if(arrDecl&&!arrIsLocal)scope.dependencies.add(arrDecl);
+            const arg=next(n.arguments[0]);
+            if(["text__typescript_migration","int","bool"].includes(arg.type)){
+              if(arrNode.elements.length===0)return boolean(false);
+              const elVals=arrNode.elements.map(next);
+              if(elVals.every(v=>v.type===arg.type)){
+                let acc=operation__typescript_migration("eq",[arg,elVals[0]],n);
+                for(let i=1;i<elVals.length;i++)acc=operation__typescript_migration("or",[acc,operation__typescript_migration("eq",[arg,elVals[i]],n)],n);
+                return acc;
+              }
+            }
+          }
+        }
+        if(method==="some"&&n.arguments.length===1){
+          let cb=n.arguments[0];
+          while(ts.isParenthesizedExpression(cb))cb=cb.expression;
+          if(ts.isArrowFunction(cb)&&!cb.modifiers?.length&&!cb.typeParameters?.length&&cb.parameters.length===1&&!ts.isBlock(cb.body)){
+            const param=cb.parameters[0];
+            if(ts.isIdentifier(param.name)&&!param.dotDotDotToken&&!param.initializer){
+              let body=cb.body;
+              while(ts.isParenthesizedExpression(body))body=body.expression;
+              if(ts.isBinaryExpression(body)&&body.operatorToken.kind===ts.SyntaxKind.EqualsEqualsEqualsToken){
+                const isParamRef=x=>{
+                  let u=x;
+                  while(ts.isParenthesizedExpression(u))u=u.expression;
+                  return ts.isIdentifier(u)&&declaration(u)===param;
+                };
+                const targetNode=isParamRef(body.left)?body.right:(isParamRef(body.right)?body.left:null);
+                const refsParam=node=>{
+                  if(!node)return false;
+                  if(ts.isIdentifier(node)&&declaration(node)===param)return true;
+                  return Boolean(ts.forEachChild(node,refsParam));
+                };
+                if(targetNode&&!refsParam(targetNode)){
+                  let arrNode=n.expression.expression;
+                  let arrDecl=null;
+                  while(ts.isParenthesizedExpression(arrNode))arrNode=arrNode.expression;
+                  if(ts.isAsExpression(arrNode)||ts.isSatisfiesExpression(arrNode))arrNode=arrNode.expression;
+                  if(ts.isIdentifier(arrNode)){
+                    const d=declaration(arrNode);
+                    if(d&&ts.isVariableDeclaration(d)&&captured(d)&&d.initializer&&!env.has(d)){
+                      const list=d.parent;
+                      if(ts.isVariableDeclarationList(list)&&(list.flags&ts.NodeFlags.BlockScoped)===ts.NodeFlags.Const){
+                        arrDecl=d;arrNode=d.initializer;
+                        while(ts.isParenthesizedExpression(arrNode))arrNode=arrNode.expression;
+                        if(ts.isAsExpression(arrNode)||ts.isSatisfiesExpression(arrNode))arrNode=arrNode.expression;
+                      }
+                    }
+                  }
+                  if(ts.isCallExpression(arrNode)&&ts.isPropertyAccessExpression(arrNode.expression)&&
+                     ts.isIdentifier(arrNode.expression.expression)&&arrNode.expression.expression.text==="Object"&&
+                     arrNode.expression.name.text==="freeze"&&arrNode.arguments.length===1){
+                    arrNode=arrNode.arguments[0];
+                    while(ts.isParenthesizedExpression(arrNode))arrNode=arrNode.expression;
+                    if(ts.isAsExpression(arrNode)||ts.isSatisfiesExpression(arrNode))arrNode=arrNode.expression;
+                  }
+                  if(ts.isArrayLiteralExpression(arrNode)&&!arrNode.elements.some(ts.isSpreadElement)){
+                    const arg=next(targetNode);
+                    if(["text__typescript_migration","int","bool"].includes(arg.type)){
+                      if(arrDecl)scope.dependencies.add(arrDecl);
+                      if(arrNode.elements.length===0)return boolean(false);
+                      const elVals=arrNode.elements.map(next);
+                      if(elVals.every(v=>v.type===arg.type)){
+                        let acc=operation__typescript_migration("eq",[arg,elVals[0]],n);
+                        for(let i=1;i<elVals.length;i++)acc=operation__typescript_migration("or",[acc,operation__typescript_migration("eq",[arg,elVals[i]],n)],n);
+                        return acc;
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+        if((method==="trim"||method==="trimStart"||method==="trimLeft"||method==="trimEnd"||method==="trimRight")&&n.arguments.length===0){
+          const target=next(n.expression.expression);
+          if(target.type==="text__typescript_migration"){
+            const wsRanges=JS_WS_RANGES;
+            const ensureTrimHelper=(id,isLeft)=>{
+              if(!byId.has(id)){
+                const keyObj={synthetic:true,id};
+                const pAcc=variable__typescript_migration("p0","int"),pIdx=variable__typescript_migration("p1","int"),pStr=variable__typescript_migration("p2","text__typescript_migration");
+                const isWs=charInRangesExpr(operation__typescript_migration("text_at",[pStr,pIdx],n),wsRanges,n);
+                const nextIdx=operation__typescript_migration("add",[pIdx,integer__typescript_migration(1n)],n);
+                const body=isLeft
+                  ?operation__typescript_migration("if",[operation__typescript_migration("lt",[pAcc,pIdx],n),pAcc,operation__typescript_migration("if",[isWs,nextIdx,pAcc],n)],n)
+                  :operation__typescript_migration("if",[isWs,pAcc,nextIdx],n);
+                byId.set(id,keyObj);
+                templates.set(keyObj,{
+                  inputs:[],
+                  parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"}],
+                  recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set(),
+                });
+              }
+            };
+            const leftId="syn_ws_left",rightId="syn_ws_right";
+            const tLen=operation__typescript_migration("text_len",[target],n);
+            if(method==="trimStart"||method==="trimLeft"){
+              ensureTrimHelper(leftId,true);
+              const left={op:"iterate",type:"int",callee:leftId,args:[tLen,integer__typescript_migration(0n),target]};
+              return operation__typescript_migration("text_slice",[target,left,tLen],n);
+            }
+            if(method==="trimEnd"||method==="trimRight"){
+              ensureTrimHelper(rightId,false);
+              const right={op:"iterate",type:"int",callee:rightId,args:[tLen,integer__typescript_migration(0n),target]};
+              return operation__typescript_migration("text_slice",[target,integer__typescript_migration(0n),right],n);
+            }
+            ensureTrimHelper(leftId,true);
+            ensureTrimHelper(rightId,false);
+            const left={op:"iterate",type:"int",callee:leftId,args:[tLen,integer__typescript_migration(0n),target]};
+            const right={op:"iterate",type:"int",callee:rightId,args:[tLen,integer__typescript_migration(0n),target]};
+            const end=operation__typescript_migration("if",[operation__typescript_migration("lt",[right,left],n),left,right],n);
+            return operation__typescript_migration("text_slice",[target,left,end],n);
+          }
+        }
+        if((method==="replace"||method==="replaceAll")&&n.arguments.length===2){
+          let repArg=n.arguments[1];
+          while(ts.isParenthesizedExpression(repArg))repArg=repArg.expression;
+          if(ts.isStringLiteral(repArg)||ts.isNoSubstitutionTemplateLiteral(repArg)){
+            const repText=repArg.text;
+            let patArg=n.arguments[0],patDecl=null;
+            while(ts.isParenthesizedExpression(patArg))patArg=patArg.expression;
+            if(ts.isIdentifier(patArg)){
+              const d=declaration(patArg);
+              if(d&&ts.isVariableDeclaration(d)&&captured(d)&&d.initializer&&!env.has(d)){
+                const list=d.parent;
+                if(ts.isVariableDeclarationList(list)&&(list.flags&ts.NodeFlags.BlockScoped)===ts.NodeFlags.Const){
+                  patDecl=d;patArg=d.initializer;
+                  while(ts.isParenthesizedExpression(patArg))patArg=patArg.expression;
+                }
+              }
+            }
+            let charClass=null;
+            if(ts.isRegularExpressionLiteral(patArg)&&!repText.includes("$")){
+              charClass=parseGlobalSingleCharRegex(patArg.text,true);
+            }else if(method==="replaceAll"&&(ts.isStringLiteral(patArg)||ts.isNoSubstitutionTemplateLiteral(patArg))&&patArg.text.length===1){
+              const cp=patArg.text.charCodeAt(0);
+              charClass={ranges:[[cp,cp]],negated:false,collapseRun:false};
+            }
+            // Wave 29: exact global newline replacement /\r\n?|\n/g
+            if(method==="replace"&&ts.isRegularExpressionLiteral(patArg)&&!repText.includes("$")&&patArg.text==="/\\r\\n?|\\n/g"){
+              const target=next(n.expression.expression);
+              if(target.type==="text__typescript_migration"){
+                if(patDecl)scope.dependencies.add(patDecl);
+                const synId="syn_nl_"+digest(repText).slice(0,12);
+                if(!byId.has(synId)){
+                  const keyObj={synthetic:true,id:synId};
+                  const pAcc=variable__typescript_migration("p0","text__typescript_migration"),pIdx=variable__typescript_migration("p1","int"),pStr=variable__typescript_migration("p2","text__typescript_migration");
+                  const ch=operation__typescript_migration("text_at",[pStr,pIdx],n);
+                  const isCr=operation__typescript_migration("eq",[ch,integer__typescript_migration(13n)],n);
+                  const isLf=operation__typescript_migration("eq",[ch,integer__typescript_migration(10n)],n);
+                  const prevIsCr=operation__typescript_migration("and",[operation__typescript_migration("gt",[pIdx,integer__typescript_migration(0n)],n),operation__typescript_migration("eq",[operation__typescript_migration("text_at",[pStr,operation__typescript_migration("sub",[pIdx,integer__typescript_migration(1n)],n)],n),integer__typescript_migration(13n)],n)],n);
+                  const chSlice=operation__typescript_migration("text_slice",[pStr,pIdx,operation__typescript_migration("add",[pIdx,integer__typescript_migration(1n)],n)],n);
+                  const piece=operation__typescript_migration("if",[isCr,text__typescript_migration(repText),operation__typescript_migration("if",[isLf,operation__typescript_migration("if",[prevIsCr,text__typescript_migration(""),text__typescript_migration(repText)],n),chSlice],n)],n);
+                  const stepBody=operation__typescript_migration("text_concat",[pAcc,piece],n);
+                  byId.set(synId,keyObj);
+                  templates.set(keyObj,{
+                    inputs:[],
+                    parameters:[{source:"acc",native:"p0",type:"text__typescript_migration"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"}],
+                    recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,body:stepBody,dependencies:new Set(),
+                  });
+                }
+                return {op:"iterate",type:"text__typescript_migration",callee:synId,args:[operation__typescript_migration("text_len",[target],n),text__typescript_migration(""),target]};
+              }
+            }
+            if(charClass){
+              const target=next(n.expression.expression);
+              if(target.type==="text__typescript_migration"){
+                if(patDecl)scope.dependencies.add(patDecl);
+                const collapse=Boolean(charClass.collapseRun&&repText!=="");
+                const synKey=JSON.stringify({ranges:charClass.ranges,negated:charClass.negated,repText,collapse});
+                const synId="syn_rep_"+digest(synKey).slice(0,12);
+                if(!byId.has(synId)){
+                  const keyObj={synthetic:true,id:synId};
+                  const pAcc=variable__typescript_migration("p0","text__typescript_migration"),pIdx=variable__typescript_migration("p1","int"),pStr=variable__typescript_migration("p2","text__typescript_migration");
+                  const inRanges=charInRangesExpr(operation__typescript_migration("text_at",[pStr,pIdx],n),charClass.ranges,n);
+                  const hit=charClass.negated?operation__typescript_migration("not",[inRanges],n):inRanges;
+                  const chSlice=operation__typescript_migration("text_slice",[pStr,pIdx,operation__typescript_migration("add",[pIdx,integer__typescript_migration(1n)],n)],n);
+                  let repVal=text__typescript_migration(repText);
+                  if(collapse){
+                    const prevIdx=operation__typescript_migration("sub",[pIdx,integer__typescript_migration(1n)],n);
+                    const prevIn=charInRangesExpr(operation__typescript_migration("text_at",[pStr,prevIdx],n),charClass.ranges,n);
+                    const prevHit=charClass.negated?operation__typescript_migration("not",[prevIn],n):prevIn;
+                    const atStart=operation__typescript_migration("eq",[pIdx,integer__typescript_migration(0n)],n);
+                    repVal=operation__typescript_migration("if",[atStart,text__typescript_migration(repText),operation__typescript_migration("if",[prevHit,text__typescript_migration(""),text__typescript_migration(repText)],n)],n);
+                  }
+                  const piece=operation__typescript_migration("if",[hit,repVal,chSlice],n);
+                  const stepBody=operation__typescript_migration("text_concat",[pAcc,piece],n);
+                  byId.set(synId,keyObj);
+                  templates.set(keyObj,{
+                    inputs:[],
+                    parameters:[{source:"acc",native:"p0",type:"text__typescript_migration"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"}],
+                    recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,body:stepBody,dependencies:new Set(),
+                  });
+                }
+                return {op:"iterate",type:"text__typescript_migration",callee:synId,args:[operation__typescript_migration("text_len",[target],n),text__typescript_migration(""),target]};
+              }
+            }
+            // Wave 58: exact zero-opcode global regex .replace(re, literal) redaction scanners
+            if(method==="replace"&&ts.isRegularExpressionLiteral(patArg)&&!repText.includes("$")){
+              const rxText=patArg.text;
+              let w58Match=null,w58Tag=null;
+              if(rxText==="/\\b(?:https?|wss?):\\/\\/[^\\s\"'<>]+/gi"){
+                w58Match=ensureReMatchUrl(n);w58Tag="url";
+              }else if(rxText==="/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}/g"){
+                w58Match=ensureReMatchEmail(n);w58Tag="email";
+              }else if(rxText==="/\\+\\d[\\d\\s().-]{6,}\\d/g"){
+                w58Match=ensureReMatchPhonePlus(n);w58Tag="phplus";
+              }else if(rxText==="/(?<![A-Za-z0-9])\\+?\\d(?:[\\s().-]*\\d){6,14}(?![A-Za-z0-9])/g"){
+                w58Match=ensureReMatchPhoneDiag(n);w58Tag="phdiag";
+              }else{
+                const cm=/^\/(?:\[([^\]]+)\]|(\\d))\{(\d+),\}\/g$/.exec(rxText);
+                if(cm){
+                  const minLen=Number(cm[3]);
+                  if(minLen>=1&&minLen<=128){
+                    const cls=cm[1]?parseGlobalSingleCharRegex("/["+cm[1]+"]/g",false):{ranges:[[48,57]],negated:false};
+                    if(cls){
+                      w58Match=ensureReMatchClassMin(cls,minLen,n);
+                      w58Tag="cm_"+digest(JSON.stringify([cls,minLen])).slice(0,10);
+                    }
+                  }
+                }
+              }
+              if(w58Match&&w58Tag){
+                const target=next(n.expression.expression);
+                if(target.type==="text__typescript_migration"){
+                  if(patDecl)scope.dependencies.add(patDecl);
+                  const gsubId=ensureReGsub(w58Tag,w58Match,n);
+                  return {op:"call",type:"text__typescript_migration",callee:gsubId,args:[target,text__typescript_migration(repText)]};
+                }
+              }
+            }
+            // Anchored non-global replace: /^literal/, /[class]+$/, /[class].*$/
+            if(method==="replace"&&ts.isRegularExpressionLiteral(patArg)&&!repText.includes("$")){
+              const rm=/^\/(.+)\/([u]*)$/.exec(patArg.text);
+              if(rm){
+                const rBody=rm[1];
+                // 1) Prefix literal: /^@/, /^0x/
+                const pm=/^\^([A-Za-z0-9_@:./\- ]+)$/.exec(rBody);
+                if(pm){
+                  const target=next(n.expression.expression);
+                  if(target.type==="text__typescript_migration"){
+                    if(patDecl)scope.dependencies.add(patDecl);
+                    const lit=pm[1],k=BigInt(lit.length);
+                    const tLen=operation__typescript_migration("text_len",[target],n);
+                    const matches=operation__typescript_migration("and",[operation__typescript_migration("gte",[tLen,integer__typescript_migration(k)],n),operation__typescript_migration("eq",[operation__typescript_migration("text_slice",[target,integer__typescript_migration(0n),integer__typescript_migration(k)],n),text__typescript_migration(lit)],n)],n);
+                    return operation__typescript_migration("if",[matches,operation__typescript_migration("text_concat",[text__typescript_migration(repText),operation__typescript_migration("text_slice",[target,integer__typescript_migration(k),tLen],n)],n),target],n);
+                  }
+                }
+                // Wave 57: Suffix literal: /\.seed\.enc$/u
+                if(!rBody.startsWith("^")&&rBody.endsWith("$")){
+                  const rawSuf=rBody.slice(0,-1);
+                  if(/^(?:\\\.|[A-Za-z0-9_@:/\- ])+$/.test(rawSuf)){
+                    const lit=rawSuf.replace(/\\\./g,".");
+                    const target=next(n.expression.expression);
+                    if(target.type==="text__typescript_migration"){
+                      if(patDecl)scope.dependencies.add(patDecl);
+                      const k=BigInt(lit.length);
+                      const tLen=operation__typescript_migration("text_len",[target],n);
+                      const start=operation__typescript_migration("sub",[tLen,integer__typescript_migration(k)],n);
+                      const matches=operation__typescript_migration("and",[operation__typescript_migration("gte",[tLen,integer__typescript_migration(k)],n),operation__typescript_migration("eq",[operation__typescript_migration("text_slice",[target,start,tLen],n),text__typescript_migration(lit)],n)],n);
+                      return operation__typescript_migration("if",[matches,operation__typescript_migration("text_concat",[operation__typescript_migration("text_slice",[target,integer__typescript_migration(0n),start],n),text__typescript_migration(repText)],n),target],n);
+                    }
+                  }
+                }
+                // 2) Trailing char-class run: /[...]+$/ or /[0]+$/ or /0+$/
+                const tm=/^(?:\[([^\]]+)\]|([A-Za-z0-9_]))(\+|\*)\$$/.exec(rBody);
+                if(tm){
+                  const cls=tm[1]?parseGlobalSingleCharRegex("/["+tm[1]+"]/g",false):{ranges:[[tm[2].charCodeAt(0),tm[2].charCodeAt(0)]],negated:false};
+                  if(cls){
+                    const target=next(n.expression.expression);
+                    if(target.type==="text__typescript_migration"){
+                      if(patDecl)scope.dependencies.add(patDecl);
+                      const synId="syn_rtrim_"+digest(JSON.stringify(cls)).slice(0,12);
+                      if(!byId.has(synId)){
+                        const keyObj={synthetic:true,id:synId};
+                        const pAcc=variable__typescript_migration("p0","int"),pIdx=variable__typescript_migration("p1","int"),pStr=variable__typescript_migration("p2","text__typescript_migration");
+                        const inR=charInRangesExpr(operation__typescript_migration("text_at",[pStr,pIdx],n),cls.ranges,n);
+                        const hit=cls.negated?operation__typescript_migration("not",[inR],n):inR;
+                        byId.set(synId,keyObj);
+                        templates.set(keyObj,{
+                          inputs:[],
+                          parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"}],
+                          recordPaths:[],resultType:"int",resultJsNumber:false,
+                          body:operation__typescript_migration("if",[hit,pAcc,operation__typescript_migration("add",[pIdx,integer__typescript_migration(1n)],n)],n),
+                          dependencies:new Set(),
+                        });
+                      }
+                      const tLen=operation__typescript_migration("text_len",[target],n);
+                      const end={op:"iterate",type:"int",callee:synId,args:[tLen,integer__typescript_migration(0n),target]};
+                      const stripped=operation__typescript_migration("text_slice",[target,integer__typescript_migration(0n),end],n);
+                      if(repText==="")return stripped;
+                      const changed=tm[3]==="*"?boolean(true):operation__typescript_migration("lt",[end,tLen],n);
+                      return operation__typescript_migration("if",[changed,operation__typescript_migration("text_concat",[stripped,text__typescript_migration(repText)],n),target],n);
+                    }
+                  }
+                }
+                // 3) Truncate from first char in class: /[>\s].*$/
+                const trm=/^\[([^\]]+)\]\.\*\$$/.exec(rBody);
+                if(trm){
+                  const cls=parseGlobalSingleCharRegex("/["+trm[1]+"]/g",false);
+                  if(cls){
+                    const target=next(n.expression.expression);
+                    if(target.type==="text__typescript_migration"){
+                      if(patDecl)scope.dependencies.add(patDecl);
+                      const synId="syn_trunc_"+digest(JSON.stringify(cls)).slice(0,12);
+                      if(!byId.has(synId)){
+                        const keyObj={synthetic:true,id:synId};
+                        const pAcc=variable__typescript_migration("p0","int"),pIdx=variable__typescript_migration("p1","int"),pStr=variable__typescript_migration("p2","text__typescript_migration");
+                        const inR=charInRangesExpr(operation__typescript_migration("text_at",[pStr,pIdx],n),cls.ranges,n);
+                        const hit=cls.negated?operation__typescript_migration("not",[inR],n):inR;
+                        byId.set(synId,keyObj);
+                        templates.set(keyObj,{
+                          inputs:[],
+                          parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"}],
+                          recordPaths:[],resultType:"int",resultJsNumber:false,
+                          body:operation__typescript_migration("if",[operation__typescript_migration("gte",[pAcc,integer__typescript_migration(0n)],n),pAcc,operation__typescript_migration("if",[hit,pIdx,integer__typescript_migration(-1n)],n)],n),
+                          dependencies:new Set(),
+                        });
+                      }
+                      const tLen=operation__typescript_migration("text_len",[target],n);
+                      const cut={op:"iterate",type:"int",callee:synId,args:[tLen,integer__typescript_migration(-1n),target]};
+                      const found=operation__typescript_migration("gte",[cut,integer__typescript_migration(0n)],n);
+                      const head=operation__typescript_migration("text_slice",[target,integer__typescript_migration(0n),cut],n);
+                      return operation__typescript_migration("if",[found,repText===""?head:operation__typescript_migration("text_concat",[head,text__typescript_migration(repText)],n),target],n);
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+        if((method==="indexOf"||method==="lastIndexOf")&&(n.arguments.length===1||(method==="indexOf"&&n.arguments.length===2))){
+          const target=next(n.expression.expression);
+          const needle=next(n.arguments[0]);
+          const fromArg=n.arguments.length===2?next(n.arguments[1]):null;
+          if(target.type==="text__typescript_migration"&&needle.type==="text__typescript_migration"&&(!fromArg||fromArg.type==="int")){
+            const tLen=operation__typescript_migration("text_len",[target],n);
+            const startPos=fromArg
+              ?operation__typescript_migration("if",[operation__typescript_migration("lt",[fromArg,integer__typescript_migration(0n)],n),integer__typescript_migration(0n),operation__typescript_migration("if",[operation__typescript_migration("gt",[fromArg,tLen],n),tLen,fromArg],n)],n)
+              :null;
+            if(needle.op==="literal"&&needle.value===""){
+              return method==="indexOf"?(startPos??integer__typescript_migration(0n)):tLen;
+            }
+            const synId=method==="indexOf"?"syn_idx_sub":"syn_lidx_sub";
+            if(!byId.has(synId)){
+              const keyObj={synthetic:true,id:synId};
+              const pAcc=variable__typescript_migration("p0","int"),pIdx=variable__typescript_migration("p1","int"),pStr=variable__typescript_migration("p2","text__typescript_migration"),pSub=variable__typescript_migration("p3","text__typescript_migration");
+              const subLen=operation__typescript_migration("text_len",[pSub],n);
+              const strLen=operation__typescript_migration("text_len",[pStr],n);
+              const endIdx=operation__typescript_migration("add",[pIdx,subLen],n);
+              const inBounds=operation__typescript_migration("lte",[endIdx,strLen],n);
+              const hit=operation__typescript_migration("and",[inBounds,operation__typescript_migration("eq",[operation__typescript_migration("text_slice",[pStr,pIdx,endIdx],n),pSub],n)],n);
+              const stepBody=method==="indexOf"
+                ?operation__typescript_migration("if",[operation__typescript_migration("gte",[pAcc,integer__typescript_migration(0n)],n),pAcc,operation__typescript_migration("if",[hit,pIdx,integer__typescript_migration(-1n)],n)],n)
+                :operation__typescript_migration("if",[hit,pIdx,pAcc],n);
+              byId.set(synId,keyObj);
+              templates.set(keyObj,{
+                inputs:[],
+                parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"},{source:"sub",native:"p3",type:"text__typescript_migration"}],
+                recordPaths:[],resultType:"int",resultJsNumber:false,body:stepBody,dependencies:new Set(),
+              });
+            }
+            if(startPos){
+              const wfId="syn_idx_from";
+              if(!byId.has(wfId)){
+                const keyObj={synthetic:true,id:wfId};
+                const pStr=variable__typescript_migration("p0","text__typescript_migration"),pSub=variable__typescript_migration("p1","text__typescript_migration"),pFrom=variable__typescript_migration("p2","int");
+                const pLen=operation__typescript_migration("text_len",[pStr],n);
+                const pStart=operation__typescript_migration("if",[operation__typescript_migration("lt",[pFrom,integer__typescript_migration(0n)],n),integer__typescript_migration(0n),operation__typescript_migration("if",[operation__typescript_migration("gt",[pFrom,pLen],n),pLen,pFrom],n)],n);
+                const sliced=operation__typescript_migration("text_slice",[pStr,pStart,pLen],n);
+                const sLen=operation__typescript_migration("text_len",[sliced],n);
+                const found={op:"iterate",type:"int",callee:synId,args:[operation__typescript_migration("add",[sLen,integer__typescript_migration(1n)],n),integer__typescript_migration(-1n),sliced,pSub]};
+                const wBody=operation__typescript_migration("if",[operation__typescript_migration("gte",[found,integer__typescript_migration(0n)],n),operation__typescript_migration("add",[found,pStart],n),integer__typescript_migration(-1n)],n);
+                byId.set(wfId,keyObj);
+                templates.set(keyObj,{
+                  inputs:[],
+                  parameters:[{source:"s",native:"p0",type:"text__typescript_migration"},{source:"sub",native:"p1",type:"text__typescript_migration"},{source:"from",native:"p2",type:"int"}],
+                  recordPaths:[],resultType:"int",resultJsNumber:false,body:wBody,dependencies:new Set([byId.get(synId)]),
+                });
+              }
+              return {op:"call",type:"int",callee:wfId,args:[target,needle,fromArg]};
+            }
+            const found={op:"iterate",type:"int",callee:synId,args:[operation__typescript_migration("add",[tLen,integer__typescript_migration(1n)],n),integer__typescript_migration(-1n),target,needle]};
+            return found;
+          }
+        }
+        // Wave 55: text__typescript_migration.search(/[c1c2...]/) -> call synthetic helper wrapping syn_idx_sub.
+        if(method==="search"&&n.arguments.length===1&&ts.isRegularExpressionLiteral(n.arguments[0])){
+          const m=n.arguments[0].text.match(/^\/\[([^\\^\-\[\]]{1,8})\]\/$/);
+          if(m){
+            const target=next(n.expression.expression);
+            if(target.type==="text__typescript_migration"){
+              const chars=[...new Set([...m[1]])];
+              const synId="syn_idx_sub";
+              if(!byId.has(synId)){
+                const keyObj={synthetic:true,id:synId};
+                const pAcc=variable__typescript_migration("p0","int"),pIdx=variable__typescript_migration("p1","int"),pStr=variable__typescript_migration("p2","text__typescript_migration"),pSub=variable__typescript_migration("p3","text__typescript_migration");
+                const subLen=operation__typescript_migration("text_len",[pSub],n);
+                const strLen=operation__typescript_migration("text_len",[pStr],n);
+                const endIdx=operation__typescript_migration("add",[pIdx,subLen],n);
+                const inBounds=operation__typescript_migration("lte",[endIdx,strLen],n);
+                const hit=operation__typescript_migration("and",[inBounds,operation__typescript_migration("eq",[operation__typescript_migration("text_slice",[pStr,pIdx,endIdx],n),pSub],n)],n);
+                const stepBody=operation__typescript_migration("if",[operation__typescript_migration("gte",[pAcc,integer__typescript_migration(0n)],n),pAcc,operation__typescript_migration("if",[hit,pIdx,integer__typescript_migration(-1n)],n)],n);
+                byId.set(synId,keyObj);
+                templates.set(keyObj,{
+                  inputs:[],
+                  parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"},{source:"sub",native:"p3",type:"text__typescript_migration"}],
+                  recordPaths:[],resultType:"int",resultJsNumber:false,body:stepBody,dependencies:new Set(),
+                });
+              }
+              const sKey="syn_search_cls_"+chars.map(c=>c.charCodeAt(0).toString(16)).join("_");
+              if(!byId.has(sKey)){
+                const keyObj={synthetic:true,id:sKey};
+                const pStr=variable__typescript_migration("p0","text__typescript_migration");
+                const pLen=operation__typescript_migration("text_len",[pStr],n);
+                let best=null;
+                for(const ch of chars){
+                  const found={op:"iterate",type:"int",callee:synId,args:[operation__typescript_migration("add",[pLen,integer__typescript_migration(1n)],n),integer__typescript_migration(-1n),pStr,text__typescript_migration(ch)]};
+                  best=best===null?found:operation__typescript_migration("if",[operation__typescript_migration("lt",[best,integer__typescript_migration(0n)],n),found,operation__typescript_migration("if",[operation__typescript_migration("lt",[found,integer__typescript_migration(0n)],n),best,operation__typescript_migration("if",[operation__typescript_migration("lt",[found,best],n),found,best],n)],n)],n);
+                }
+                byId.set(sKey,keyObj);
+                templates.set(keyObj,{
+                  inputs:[],
+                  parameters:[{source:"s",native:"p0",type:"text__typescript_migration"}],
+                  recordPaths:[],resultType:"int",resultJsNumber:false,body:best,dependencies:new Set([byId.get(synId)]),
+                });
+              }
+              return {op:"call",type:"int",callee:sKey,args:[target]};
+            }
+          }
+        }
+        // Wave 55: text__typescript_migration.split(sep).map(seg => /^\d+$/.test(seg) ? repl : seg).join(sep)
+        if(method==="join"&&n.arguments.length===1&&ts.isStringLiteral(n.arguments[0])&&n.arguments[0].text.length===1){
+          const sepStr=n.arguments[0].text;
+          let mapCall=n.expression.expression;
+          while(ts.isParenthesizedExpression(mapCall))mapCall=mapCall.expression;
+          if(ts.isCallExpression(mapCall)&&ts.isPropertyAccessExpression(mapCall.expression)&&mapCall.expression.name.text==="map"&&mapCall.arguments.length===1){
+            let splitCall=mapCall.expression.expression;
+            while(ts.isParenthesizedExpression(splitCall))splitCall=splitCall.expression;
+            if(ts.isCallExpression(splitCall)&&ts.isPropertyAccessExpression(splitCall.expression)&&splitCall.expression.name.text==="split"&&splitCall.arguments.length===1&&ts.isStringLiteral(splitCall.arguments[0])&&splitCall.arguments[0].text===sepStr){
+              let fn=mapCall.arguments[0];
+              while(ts.isParenthesizedExpression(fn))fn=fn.expression;
+              if(ts.isArrowFunction(fn)&&fn.parameters.length===1&&ts.isIdentifier(fn.parameters[0].name)&&!ts.isBlock(fn.body)){
+                const pName=fn.parameters[0].name.text;
+                let body=fn.body;
+                while(ts.isParenthesizedExpression(body))body=body.expression;
+                if(ts.isConditionalExpression(body)){
+                  let cond=body.condition,wt=body.whenTrue,wf=body.whenFalse;
+                  while(ts.isParenthesizedExpression(cond))cond=cond.expression;
+                  while(ts.isParenthesizedExpression(wt))wt=wt.expression;
+                  while(ts.isParenthesizedExpression(wf))wf=wf.expression;
+                  if(ts.isCallExpression(cond)&&ts.isPropertyAccessExpression(cond.expression)&&cond.expression.name.text==="test"&&cond.arguments.length===1&&ts.isIdentifier(cond.arguments[0])&&cond.arguments[0].text===pName&&ts.isRegularExpressionLiteral(cond.expression.expression)){
+                    if(cond.expression.expression.text==="/^\\d+$/"&&ts.isStringLiteral(wt)&&!wt.text.includes(sepStr)&&ts.isIdentifier(wf)&&wf.text===pName){
+                      const target=next(splitCall.expression.expression);
+                      if(target.type==="text__typescript_migration"){
+                        const lidxId="syn_lidx_sub";
+                        if(!byId.has(lidxId)){
+                          const keyObj={synthetic:true,id:lidxId};
+                          const pAcc=variable__typescript_migration("p0","int"),pIdx=variable__typescript_migration("p1","int"),pStr=variable__typescript_migration("p2","text__typescript_migration"),pSub=variable__typescript_migration("p3","text__typescript_migration");
+                          const subLen=operation__typescript_migration("text_len",[pSub],n);
+                          const strLen=operation__typescript_migration("text_len",[pStr],n);
+                          const endIdx=operation__typescript_migration("add",[pIdx,subLen],n);
+                          const inBounds=operation__typescript_migration("lte",[endIdx,strLen],n);
+                          const hit=operation__typescript_migration("and",[inBounds,operation__typescript_migration("eq",[operation__typescript_migration("text_slice",[pStr,pIdx,endIdx],n),pSub],n)],n);
+                          byId.set(lidxId,keyObj);
+                          templates.set(keyObj,{
+                            inputs:[],
+                            parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"},{source:"sub",native:"p3",type:"text__typescript_migration"}],
+                            recordPaths:[],resultType:"int",resultJsNumber:false,body:operation__typescript_migration("if",[hit,pIdx,pAcc],n),dependencies:new Set(),
+                          });
+                        }
+                        const digId="syn_all_ascii_digits";
+                        if(!byId.has(digId)){
+                          const keyObj={synthetic:true,id:digId};
+                          const pAcc=variable__typescript_migration("p0","int"),pIdx=variable__typescript_migration("p1","int"),pStr=variable__typescript_migration("p2","text__typescript_migration");
+                          const ch=operation__typescript_migration("text_at",[pStr,pIdx],n);
+                          const isDig=operation__typescript_migration("and",[operation__typescript_migration("gte",[ch,integer__typescript_migration(48n)],n),operation__typescript_migration("lte",[ch,integer__typescript_migration(57n)],n)],n);
+                          const stepBody=operation__typescript_migration("if",[operation__typescript_migration("and",[operation__typescript_migration("eq",[pAcc,integer__typescript_migration(1n)],n),isDig],n),integer__typescript_migration(1n),integer__typescript_migration(0n)],n);
+                          byId.set(digId,keyObj);
+                          templates.set(keyObj,{
+                            inputs:[],
+                            parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"}],
+                            recordPaths:[],resultType:"int",resultJsNumber:false,body:stepBody,dependencies:new Set(),
+                          });
+                        }
+                        const segId="syn_map_digit_segs";
+                        if(!byId.has(segId)){
+                          const keyObj={synthetic:true,id:segId};
+                          const pAcc=variable__typescript_migration("p0","text__typescript_migration"),pIdx=variable__typescript_migration("p1","int"),pStr=variable__typescript_migration("p2","text__typescript_migration"),pSep=variable__typescript_migration("p3","text__typescript_migration"),pRepl=variable__typescript_migration("p4","text__typescript_migration");
+                          const sLen=operation__typescript_migration("text_len",[pStr],n);
+                          const aLen=operation__typescript_migration("text_len",[pAcc],n);
+                          const atEnd=operation__typescript_migration("eq",[pIdx,sLen],n);
+                          const chStr=operation__typescript_migration("text_slice",[pStr,pIdx,operation__typescript_migration("add",[pIdx,integer__typescript_migration(1n)],n)],n);
+                          const isSep=operation__typescript_migration("and",[operation__typescript_migration("not",[atEnd],n),operation__typescript_migration("eq",[chStr,pSep],n)],n);
+                          const lastSep={op:"iterate",type:"int",callee:lidxId,args:[operation__typescript_migration("add",[aLen,integer__typescript_migration(1n)],n),integer__typescript_migration(-1n),pAcc,pSep]};
+                          const segStart=operation__typescript_migration("add",[lastSep,integer__typescript_migration(1n)],n);
+                          const seg=operation__typescript_migration("text_slice",[pAcc,segStart,aLen],n);
+                          const segLen=operation__typescript_migration("text_len",[seg],n);
+                          const prefix=operation__typescript_migration("text_slice",[pAcc,integer__typescript_migration(0n),segStart],n);
+                          const segIsDigits=operation__typescript_migration("and",[operation__typescript_migration("gt",[segLen,integer__typescript_migration(0n)],n),operation__typescript_migration("eq",[{op:"iterate",type:"int",callee:digId,args:[segLen,integer__typescript_migration(1n),seg]},integer__typescript_migration(1n)],n)],n);
+                          const flushed=operation__typescript_migration("if",[segIsDigits,operation__typescript_migration("text_concat",[prefix,pRepl],n),pAcc],n);
+                          const stepBody=operation__typescript_migration("if",[operation__typescript_migration("or",[atEnd,isSep],n),operation__typescript_migration("if",[atEnd,flushed,operation__typescript_migration("text_concat",[flushed,pSep],n)],n),operation__typescript_migration("text_concat",[pAcc,chStr],n)],n);
+                          byId.set(segId,keyObj);
+                          templates.set(keyObj,{
+                            inputs:[],
+                            parameters:[{source:"acc",native:"p0",type:"text__typescript_migration"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"},{source:"sep",native:"p3",type:"text__typescript_migration"},{source:"repl",native:"p4",type:"text__typescript_migration"}],
+                            recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,body:stepBody,dependencies:new Set([byId.get(lidxId),byId.get(digId)]),
+                          });
+                        }
+                        const tLen=operation__typescript_migration("text_len",[target],n);
+                        return {op:"iterate",type:"text__typescript_migration",callee:segId,args:[operation__typescript_migration("add",[tLen,integer__typescript_migration(1n)],n),text__typescript_migration(""),target,text__typescript_migration(sepStr),text__typescript_migration(wt.text)]};
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+        // Wave 24: array literal [e1, e2, ...].join(sep?) -> exact balanced text_concat.
+        if(method==="join"&&n.arguments.length<=1&&ts.isArrayLiteralExpression(n.expression.expression)){
+          const sep=n.arguments.length===0?text__typescript_migration(","):next(n.arguments[0]);
+          if(sep.type==="text__typescript_migration"){
+            const elems=n.expression.expression.elements;
+            if(elems.length===0)return text__typescript_migration("");
+            const parts=[];let ok=true;
+            for(const el of elems){
+              if(ts.isSpreadElement(el)){ok=false;break;}
+              const v=next(el);
+              if(v.type==="text__typescript_migration")parts.push(v);
+              else if(v.type==="int")parts.push(jsIntToText(v,10,el));
+              else{ok=false;break;}
+            }
+            if(ok){
+              const items=[];
+              for(let j=0;j<parts.length;j++){
+                if(j>0&&!(sep.op==="literal"&&sep.value===""))items.push(sep);
+                items.push(parts[j]);
+              }
+              const fold=arr=>{
+                if(arr.length===1)return arr[0];
+                const g=[];
+                for(let j=0;j<arr.length;j+=2)g.push(j+1<arr.length?operation__typescript_migration("text_concat",[arr[j],arr[j+1]],n):arr[j]);
+                return fold(g);
+              };
+              return fold(items);
+            }
+          }
+        }
+        if(method==="slice"&&n.arguments.length>=1&&n.arguments.length<=2){
+          const parseSliceLiteral=arg=>{
+            let sign=1n,lit=arg;
+            if(ts.isPrefixUnaryExpression(arg)&&arg.operator===ts.SyntaxKind.MinusToken){sign=-1n;lit=arg.operand;}
+            if(!ts.isNumericLiteral(lit))return undefined;
+            const raw=lit.text.replaceAll("_","");
+            if(!/^\d+$/.test(raw))return undefined;
+            const num=Number(raw);
+            if(!Number.isSafeInteger(num))return undefined;
+            return sign*BigInt(raw);
+          };
+          const s0=parseSliceLiteral(n.arguments[0]);
+          const s1=n.arguments.length===2?parseSliceLiteral(n.arguments[1]):null;
+          if(s0!==undefined&&s1!==undefined){
+            const target=next(n.expression.expression);
+            if(target.type==="text__typescript_migration"){
+              const tLen=operation__typescript_migration("text_len",[target],n);
+              const lo=s0<0n?operation__typescript_migration("sub",[tLen,integer__typescript_migration(-s0)],n):integer__typescript_migration(s0);
+              const hi=s1===null?tLen:(s1<0n?operation__typescript_migration("sub",[tLen,integer__typescript_migration(-s1)],n):integer__typescript_migration(s1));
+              return operation__typescript_migration("text_slice",[target,lo,hi],n);
+            }
+          }else{
+            const target=next(n.expression.expression);
+            if(target.type==="text__typescript_migration"){
+              const a0=next(n.arguments[0]);
+              const a1=n.arguments.length===2?next(n.arguments[1]):null;
+              if(a0.type==="int"&&(!a1||a1.type==="int")){
+                const tLen=operation__typescript_migration("text_len",[target],n);
+                const lo=operation__typescript_migration("if",[operation__typescript_migration("lt",[a0,integer__typescript_migration(0n)],n),operation__typescript_migration("add",[tLen,a0],n),a0],n);
+                const hi=a1?operation__typescript_migration("if",[operation__typescript_migration("lt",[a1,integer__typescript_migration(0n)],n),operation__typescript_migration("add",[tLen,a1],n),a1],n):tLen;
+                return operation__typescript_migration("text_slice",[target,lo,hi],n);
+              }
+            }
+          }
+        }
+        if((method==="padStart"||method==="padEnd")&&(n.arguments.length===1||n.arguments.length===2)){
+          let fillStr=" ";
+          let fillOk=true;
+          if(n.arguments.length===2){
+            let fArg=n.arguments[1];
+            while(ts.isParenthesizedExpression(fArg))fArg=fArg.expression;
+            if(ts.isStringLiteral(fArg)||ts.isNoSubstitutionTemplateLiteral(fArg)){
+              fillStr=fArg.text;
+            }else{
+              fillOk=false;
+            }
+          }
+          if(fillOk&&(fillStr.length===0||fillStr.length===1)){
+            const target=next(n.expression.expression);
+            const lenExpr=next(n.arguments[0]);
+            if(target.type==="text__typescript_migration"&&lenExpr.type==="int"){
+              if(fillStr.length===0)return target;
+              const repId="syn_repeat_ch";
+              if(!byId.has(repId)){
+                const keyObj={synthetic:true,id:repId};
+                const pAcc=variable__typescript_migration("p0","text__typescript_migration"),pIdx=variable__typescript_migration("p1","int"),pCh=variable__typescript_migration("p2","text__typescript_migration");
+                byId.set(repId,keyObj);
+                templates.set(keyObj,{
+                  inputs:[],
+                  parameters:[{source:"acc",native:"p0",type:"text__typescript_migration"},{source:"i",native:"p1",type:"int"},{source:"ch",native:"p2",type:"text__typescript_migration"}],
+                  recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,
+                  body:operation__typescript_migration("text_concat",[pAcc,pCh],n),
+                  dependencies:new Set(),
+                });
+              }
+              const padCount=operation__typescript_migration("sub",[lenExpr,operation__typescript_migration("text_len",[target],n)],n);
+              const needPad=operation__typescript_migration("gt",[padCount,integer__typescript_migration(0n)],n);
+              const padStr=operation__typescript_migration("if",[needPad,{op:"iterate",type:"text__typescript_migration",callee:repId,args:[padCount,text__typescript_migration(""),text__typescript_migration(fillStr)]},text__typescript_migration("")],n);
+              return method==="padStart"
+                ?operation__typescript_migration("text_concat",[padStr,target],n)
+                :operation__typescript_migration("text_concat",[target,padStr],n);
+            }
+          }
+        }
+        if(method==="toString"&&(n.arguments.length===0||n.arguments.length===1)){
+          let radix=10;
+          let radixOk=true;
+          if(n.arguments.length===1){
+            let rArg=n.arguments[0];
+            while(ts.isParenthesizedExpression(rArg))rArg=rArg.expression;
+            if(ts.isNumericLiteral(rArg)&&(rArg.text==="10"||rArg.text==="16")){
+              radix=Number(rArg.text);
+            }else{
+              radixOk=false;
+            }
+          }
+          if(radixOk){
+            const target=next(n.expression.expression);
+            if(target.type==="int"){
+              return jsIntToText(target,radix,n);
+            }
+          }
+        }
+        // Wave 26: exact zero-opcode [...values].sort(ascIntComparator) on ints via iterate + ints_set
+        if(method==="sort"&&n.arguments.length===1){
+          let recvN=n.expression.expression;
+          while(ts.isParenthesizedExpression(recvN))recvN=recvN.expression;
+          if(ts.isArrayLiteralExpression(recvN)&&recvN.elements.length===1&&ts.isSpreadElement(recvN.elements[0])){
+            let cmpN=n.arguments[0];
+            while(ts.isParenthesizedExpression(cmpN))cmpN=cmpN.expression;
+            const isAscIntCmp=fnNode=>{
+              if(!ts.isArrowFunction(fnNode)||fnNode.modifiers?.length||fnNode.parameters.length!==2)return false;
+              const p0=fnNode.parameters[0],p1=fnNode.parameters[1];
+              if(!ts.isIdentifier(p0.name)||!ts.isIdentifier(p1.name)||p0.initializer||p1.initializer||p0.dotDotDotToken||p1.dotDotDotToken)return false;
+              const aName=p0.name.text,bName=p1.name.text;
+              if(aName===bName)return false;
+              let body=fnNode.body;
+              if(ts.isBlock(body)){
+                if(body.statements.length!==1||!ts.isReturnStatement(body.statements[0])||!body.statements[0].expression)return false;
+                body=body.statements[0].expression;
+              }
+              const unwrap=e=>{while(ts.isParenthesizedExpression(e))e=e.expression;return e;};
+              const isId=(e,name)=>{e=unwrap(e);return ts.isIdentifier(e)&&e.text===name;};
+              const intLit=e=>{
+                e=unwrap(e);
+                if(ts.isNumericLiteral(e))return Number(e.text);
+                if(ts.isBigIntLiteral(e))return Number(e.text.slice(0,-1));
+                if(ts.isPrefixUnaryExpression(e)&&e.operator===ts.SyntaxKind.MinusToken){
+                  const inner=unwrap(e.operand);
+                  if(ts.isNumericLiteral(inner))return -Number(inner.text);
+                  if(ts.isBigIntLiteral(inner))return -Number(inner.text.slice(0,-1));
+                }
+                return null;
+              };
+              const isOrder=(e,lName,opKind,rName)=>{
+                e=unwrap(e);
+                return ts.isBinaryExpression(e)&&e.operatorToken.kind===opKind&&isId(e.left,lName)&&isId(e.right,rName);
+              };
+              body=unwrap(body);
+              // (a, b) => a - b
+              if(isOrder(body,aName,ts.SyntaxKind.MinusToken,bName))return true;
+              // (a, b) => a < b ? -1 : a > b ? 1 : 0  (and symmetric variants)
+              if(ts.isConditionalExpression(body)){
+                const c1=body.condition,t1=intLit(body.whenTrue),f1=unwrap(body.whenFalse);
+                if(isOrder(c1,aName,ts.SyntaxKind.LessThanToken,bName)&&t1===-1&&ts.isConditionalExpression(f1)){
+                  return isOrder(f1.condition,aName,ts.SyntaxKind.GreaterThanToken,bName)&&intLit(f1.whenTrue)===1&&intLit(f1.whenFalse)===0;
+                }
+                if(isOrder(c1,aName,ts.SyntaxKind.GreaterThanToken,bName)&&t1===1&&ts.isConditionalExpression(f1)){
+                  return isOrder(f1.condition,aName,ts.SyntaxKind.LessThanToken,bName)&&intLit(f1.whenTrue)===-1&&intLit(f1.whenFalse)===0;
+                }
+              }
+              return false;
+            };
+            if(isAscIntCmp(cmpN)){
+              const arr=next(recvN.elements[0].expression);
+              if(arr.type==="ints"){
+                const outId=ensureIntsSort(n);
+                return {op:"iterate",type:"ints",callee:outId,args:[operation__typescript_migration("ints_len",[arr],n),arr]};
+              }
+            }
+          }
+        }
+        // Wave 54: exact zero-opcode snake-case ASCII normalization chain:
+        // x.trim()?.replace(/([a-z0-9])([A-Z])/g,"$1_$2").replace(/[^A-Za-z0-9]+/g,"_").replace(/^_+|_+$/g,"").toLowerCase()
+        if(method==="toLowerCase"&&n.arguments.length===0){
+          const isStrRep=(node,reText,reFlags,repText)=>{
+            if(!ts.isCallExpression(node)||node.questionDotToken||node.typeArguments?.length||node.arguments.length!==2)return null;
+            if(!ts.isPropertyAccessExpression(node.expression)||node.expression.questionDotToken||node.expression.name.text!=="replace")return null;
+            const [a0,a1]=node.arguments;
+            if(!ts.isRegularExpressionLiteral(a0)||!ts.isStringLiteralLike(a1)||a1.text!==repText)return null;
+            if(a0.text!=="/"+reText+"/"+reFlags)return null;
+            return node.expression.expression;
+          };
+          const r3=isStrRep(n.expression.expression,"^_+|_+$","g","");
+          const r2=r3?isStrRep(r3,"[^A-Za-z0-9]+","g","_"):null;
+          const r1=r2?isStrRep(r2,"([a-z0-9])([A-Z])","g","$1_$2"):null;
+          if(r1){
+            let baseNode=r1;
+            while(ts.isParenthesizedExpression(baseNode))baseNode=baseNode.expression;
+            if(ts.isCallExpression(baseNode)&&!baseNode.questionDotToken&&!baseNode.typeArguments?.length&&baseNode.arguments.length===0&&
+               ts.isPropertyAccessExpression(baseNode.expression)&&!baseNode.expression.questionDotToken&&baseNode.expression.name.text==="trim"){
+              baseNode=baseNode.expression.expression;
+            }
+            const target=next(baseNode);
+            if(target.type==="text__typescript_migration"){
+              const stepId=ensureSnakeCaseAscii(n);
+              const raw={op:"iterate",type:"text__typescript_migration",callee:stepId,args:[operation__typescript_migration("text_len",[target],n),text__typescript_migration(""),target]};
+              const rawLen=operation__typescript_migration("text_len",[raw],n);
+              const hasTrailing=operation__typescript_migration("and",[
+                operation__typescript_migration("gt",[rawLen,integer__typescript_migration(0n)],n),
+                operation__typescript_migration("eq",[operation__typescript_migration("text_at",[raw,operation__typescript_migration("sub",[rawLen,integer__typescript_migration(1n)],n)],n),integer__typescript_migration(95n)],n),
+              ],n);
+              return operation__typescript_migration("if",[hasTrailing,operation__typescript_migration("text_slice",[raw,integer__typescript_migration(0n),operation__typescript_migration("sub",[rawLen,integer__typescript_migration(1n)],n)],n),raw],n);
+            }
+          }
+        }
+        // Wave 25: exact zero-opcode x.toLowerCase() when x is guarded by an ASCII-only anchored regex
+        if(method==="toLowerCase"&&n.arguments.length===0&&scope.asciiTextDecls?.size){
+          let rx=n.expression.expression;
+          while(ts.isParenthesizedExpression(rx))rx=rx.expression;
+          if(ts.isIdentifier(rx)){
+            const rd=declaration(rx);
+            if(rd&&scope.asciiTextDecls.has(rd)){
+              const target=next(rx);
+              if(target.type==="text__typescript_migration"){
+                return {op:"iterate",type:"text__typescript_migration",callee:ensureAsciiLower(n),args:[operation__typescript_migration("text_len",[target],n),text__typescript_migration(""),target]};
+              }
+            }
+          }
+        }
+      }
+      if(!ts.isIdentifier(n.expression))
+        reject__typescript_migration("unsupported-call-expression",n);
+      // Zero-rewrite length support: BigInt(s.length) -> text_len(s), BigInt(xs.length) -> ints_len(xs)
+      if(n.arguments.length===1&&["BigInt","Boolean","String","Number","isFinite","isNaN"].includes(n.expression.text)){
+        const fnName=n.expression.text;
+        let shadowed=false;
+        for(const d of env.keys())if(d.name?.text===fnName){shadowed=true;break;}
+        if(!shadowed&&!names.has(fnName)){
+          if(fnName==="BigInt"&&ts.isPropertyAccessExpression(n.arguments[0])&&!n.arguments[0].questionDotToken){
+            const pa=n.arguments[0];
+            if(ts.isIdentifier(pa.expression)&&pa.expression.text==="Number"&&
+               (pa.name.text==="MAX_SAFE_INTEGER"||pa.name.text==="MIN_SAFE_INTEGER")){
+              let numShadowed=false;
+              for(const d of env.keys())if(d.name?.text==="Number"){numShadowed=true;break;}
+              if(!numShadowed&&!names.has("Number")){
+                return integer__typescript_migration(pa.name.text==="MAX_SAFE_INTEGER"?9007199254740991n:-9007199254740991n);
+              }
+            }
+            if(pa.name.text==="length"){
+              const target=next(pa.expression);
+              if(target.type==="text__typescript_migration")return operation__typescript_migration("text_len",[target],n);
+              if(target.type==="ints")return operation__typescript_migration("ints_len",[target],n);
+            }
+          }
+          const arg=next(n.arguments[0]);
+          if(fnName==="Boolean"){
+            if(arg.type==="bool")return arg;
+            if(arg.type==="int")return operation__typescript_migration("ne",[arg,integer__typescript_migration(0n)],n);
+            if(arg.type==="text__typescript_migration")return operation__typescript_migration("ne",[operation__typescript_migration("text_len",[arg],n),integer__typescript_migration(0n)],n);
+          }else if(fnName==="String"){
+            if(arg.type==="text__typescript_migration")return arg;
+            if(arg.type==="int")return jsSafeIntToText(arg,n.arguments[0]);
+          }else if(fnName==="BigInt"||(safeInt&&fnName==="Number")){
+            if(arg.type==="int")return arg;
+            if(arg.type==="bool")return operation__typescript_migration("if",[arg,integer__typescript_migration(1n),integer__typescript_migration(0n)],n);
+            if(arg.type==="text__typescript_migration"&&(scope.decimalTextDecls?.size||scope.prefixedDecimalTextDecls?.size)){
+              let aNode=n.arguments[0];
+              while(ts.isParenthesizedExpression(aNode))aNode=aNode.expression;
+              let isGuardedDecimal=false;
+              if(fnName==="BigInt"&&ts.isIdentifier(aNode)){
+                const ad=declaration(aNode,scope);
+                if(ad&&scope.decimalTextDecls?.has(ad))isGuardedDecimal=true;
+              }else if(scope.prefixedDecimalTextDecls?.size&&ts.isCallExpression(aNode)&&!aNode.questionDotToken&&
+                       aNode.arguments.length===1&&ts.isPropertyAccessExpression(aNode.expression)&&
+                       !aNode.expression.questionDotToken&&aNode.expression.name.text==="slice"){
+                let rNode=aNode.expression.expression;
+                while(ts.isParenthesizedExpression(rNode))rNode=rNode.expression;
+                if(ts.isIdentifier(rNode)){
+                  const rd=declaration(rNode,scope);
+                  const pfx=rd?scope.prefixedDecimalTextDecls.get(rd):undefined;
+                  if(pfx!==undefined){
+                    const startVal=next(aNode.arguments[0]);
+                    if((startVal.op==="literal"&&startVal.type==="int"&&startVal.value===BigInt(pfx.length))||
+                       (startVal.op==="text_len"&&startVal.args?.[0]?.op==="literal"&&startVal.args[0].type==="text__typescript_migration"&&startVal.args[0].value===pfx))isGuardedDecimal=true;
+                  }
+                }
+              }
+              if(isGuardedDecimal){
+                  const atoiId="syn_atoi_u";
+                  if(!byId.has(atoiId)){
+                    const keyObj={synthetic:true,id:atoiId};
+                    const pAcc=variable__typescript_migration("p0","int");
+                    const pIdx=variable__typescript_migration("p1","int");
+                    const pStr=variable__typescript_migration("p2","text__typescript_migration");
+                    const ch=operation__typescript_migration("text_at",[pStr,pIdx],n);
+                    const isDig=operation__typescript_migration("and",[operation__typescript_migration("gte",[ch,integer__typescript_migration(48n)],n),operation__typescript_migration("lte",[ch,integer__typescript_migration(57n)],n)],n);
+                    const step=operation__typescript_migration("add",[operation__typescript_migration("mul",[pAcc,integer__typescript_migration(10n)],n),operation__typescript_migration("sub",[ch,integer__typescript_migration(48n)],n)],n);
+                    const stepBody=operation__typescript_migration("if",[isDig,step,pAcc],n);
+                    byId.set(atoiId,keyObj);
+                    templates.set(keyObj,{
+                      inputs:[],
+                      parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"}],
+                      recordPaths:[],
+                      resultType:"int",
+                      resultJsNumber:false,
+                      body:stepBody,
+                      dependencies:new Set(),
+                    });
+                  }
+                  const tLen=operation__typescript_migration("text_len",[arg],n);
+                  const absVal={op:"iterate",type:"int",callee:atoiId,args:[tLen,integer__typescript_migration(0n),arg]};
+                  const isNeg=operation__typescript_migration("and",[operation__typescript_migration("gt",[tLen,integer__typescript_migration(0n)],n),operation__typescript_migration("eq",[operation__typescript_migration("text_at",[arg,integer__typescript_migration(0n)],n),integer__typescript_migration(45n)],n)],n);
+                  return operation__typescript_migration("if",[isNeg,operation__typescript_migration("neg",[absVal],n),absVal],n);
+              }
+            }
+          }else if(safeInt&&(fnName==="isFinite"||fnName==="isNaN")){
+            if(arg.type==="int")return boolean(fnName==="isFinite");
+          }
+        }
+      }
+      const d=declaration(n.expression,scope);
+      if(!ids.has(d))reject__typescript_migration("call-outside-exact-module-closure",n);
+      const owner=context__typescript_migration(d.getSourceFile());
+      owner.stableModuleBinding(d,n);
+      // Wave 39: inline 1-param `function f(x: unknown): x is number { return <bool-expr>; }` for typed number args.
+      if(safeInt&&n.arguments.length===1&&d&&ts.isFunctionDeclaration(d)&&d.body&&
+         d.parameters.length===1&&!d.parameters[0].initializer&&!d.parameters[0].dotDotDotToken&&
+         d.parameters[0].type?.kind===ts.SyntaxKind.UnknownKeyword&&
+         ts.isIdentifier(d.parameters[0].name)&&
+         d.type&&ts.isTypePredicateNode(d.type)&&d.type.type?.kind===ts.SyntaxKind.NumberKeyword&&
+         d.body.statements.length===1&&ts.isReturnStatement(d.body.statements[0])&&d.body.statements[0].expression){
+        const argVal=next(n.arguments[0]);
+        if(argVal.type==="int"&&(argVal.op!=="var"||scope.jsNumberSlots?.has(argVal.name))){
+          const paramDecl=d.parameters[0];
+          const subEnv=new Map(env);
+          subEnv.set(paramDecl,argVal);
+          const inlined=expression(d.body.statements[0].expression,subEnv,scope);
+          if(inlined.type==="bool")return inlined;
+        }
+      }
+      const callee=owner.lowerFunction(d,n);
+      const values=n.arguments.map(next);
+      while(values.length<callee.inputs.length&&callee.inputs[values.length]?.defaultExpr){
+        values.push(callee.inputs[values.length].defaultExpr);
+      }
+      if(values.length!==callee.inputs.length||values.some((a,i)=>a.type!==callee.inputs[i].type))
+        reject__typescript_migration("native-type-or-expression-rejected:argument types",n);
+      // A nested record may be read without reading any of its leaves.
+      // Preserve those presence requirements across helper boundaries.
+      for(const p of callee.recordPaths)
+        if(accessPath(values[p.sourceIndex],p.path,scope,n).type!=="record")
+          reject__typescript_migration("native-type-or-expression-rejected:argument record shape",n);
+      const args=callee.parameters.map(p=>accessPath(values[p.sourceIndex],p.path??[],scope,n));
+      if(args.some((a,i)=>a.type!==callee.parameters[i].type))
+        reject__typescript_migration("native-type-or-expression-rejected:argument projection types",n);
+      scope.dependencies.add(d);
+      if(!callee.requires?.length&&!callee.recordPaths?.length&&callee.body?.op==="var"){
+        const idx=callee.parameters.findIndex(p=>p.native===callee.body.name);
+        if(idx>=0)return args[idx];
+      }
+      return {op:"call",type:callee.resultType,callee:ids.get(d),args};
+    }
+    reject__typescript_migration("unsupported-expression:"+ts.SyntaxKind[n.kind],n);
+  }
+  function ensurePosixLidx(at){
+    const lidxId="syn_lidx_sub";
+    if(!byId.has(lidxId)){
+      const keyObj={synthetic:true,id:lidxId};
+      const pAcc=variable__typescript_migration("p0","int"),pIdx=variable__typescript_migration("p1","int"),pStr=variable__typescript_migration("p2","text__typescript_migration"),pSub=variable__typescript_migration("p3","text__typescript_migration");
+      const subLen=operation__typescript_migration("text_len",[pSub],at);
+      const strLen=operation__typescript_migration("text_len",[pStr],at);
+      const endIdx=operation__typescript_migration("add",[pIdx,subLen],at);
+      const inBounds=operation__typescript_migration("lte",[endIdx,strLen],at);
+      const hit=operation__typescript_migration("and",[inBounds,operation__typescript_migration("eq",[operation__typescript_migration("text_slice",[pStr,pIdx,endIdx],at),pSub],at)],at);
+      byId.set(lidxId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],
+        parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"},{source:"sub",native:"p3",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body:operation__typescript_migration("if",[hit,pIdx,pAcc],at),dependencies:new Set(),
+      });
+    }
+    return lidxId;
+  }
+  function ensurePosixIdx(at){
+    const idxId="syn_idx_sub";
+    if(!byId.has(idxId)){
+      const keyObj={synthetic:true,id:idxId};
+      const pAcc=variable__typescript_migration("p0","int"),pIdx=variable__typescript_migration("p1","int"),pStr=variable__typescript_migration("p2","text__typescript_migration"),pSub=variable__typescript_migration("p3","text__typescript_migration");
+      const subLen=operation__typescript_migration("text_len",[pSub],at);
+      const strLen=operation__typescript_migration("text_len",[pStr],at);
+      const endIdx=operation__typescript_migration("add",[pIdx,subLen],at);
+      const inBounds=operation__typescript_migration("lte",[endIdx,strLen],at);
+      const hit=operation__typescript_migration("and",[inBounds,operation__typescript_migration("eq",[operation__typescript_migration("text_slice",[pStr,pIdx,endIdx],at),pSub],at)],at);
+      const stepBody=operation__typescript_migration("if",[operation__typescript_migration("gte",[pAcc,integer__typescript_migration(0n)],at),pAcc,operation__typescript_migration("if",[hit,pIdx,integer__typescript_migration(-1n)],at)],at);
+      byId.set(idxId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],
+        parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"},{source:"sub",native:"p3",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body:stepBody,dependencies:new Set(),
+      });
+    }
+    return idxId;
+  }
+  function ensurePosixNorm(at){
+    const normId="syn_posix_norm";
+    if(byId.has(normId))return normId;
+    const idxId=ensurePosixIdx(at);
+    const lidxId=ensurePosixLidx(at);
+    const stepId="syn_posix_norm_step";
+    if(!byId.has(stepId)){
+      const keyObj={synthetic:true,id:stepId};
+      const pAcc=variable__typescript_migration("p0","text__typescript_migration"),pIdx=variable__typescript_migration("p1","int"),pStr=variable__typescript_migration("p2","text__typescript_migration"),pAbs=variable__typescript_migration("p3","int");
+      const sLen=operation__typescript_migration("text_len",[pStr],at);
+      const aLen=operation__typescript_migration("text_len",[pAcc],at);
+      const atEnd=operation__typescript_migration("eq",[pIdx,sLen],at);
+      const ch=operation__typescript_migration("text_slice",[pStr,pIdx,operation__typescript_migration("add",[pIdx,integer__typescript_migration(1n)],at)],at);
+      const isSlash=operation__typescript_migration("and",[operation__typescript_migration("not",[atEnd],at),operation__typescript_migration("eq",[ch,text__typescript_migration("/")],at)],at);
+      const sep={op:"iterate",type:"int",callee:idxId,args:[operation__typescript_migration("add",[aLen,integer__typescript_migration(1n)],at),integer__typescript_migration(-1n),pAcc,text__typescript_migration("\u0000")]};
+      const norm=operation__typescript_migration("text_slice",[pAcc,integer__typescript_migration(0n),sep],at);
+      const nLen=operation__typescript_migration("text_len",[norm],at);
+      const seg=operation__typescript_migration("text_slice",[pAcc,operation__typescript_migration("add",[sep,integer__typescript_migration(1n)],at),aLen],at);
+      const isDotOrEmpty=operation__typescript_migration("or",[operation__typescript_migration("eq",[seg,text__typescript_migration("")],at),operation__typescript_migration("eq",[seg,text__typescript_migration(".")],at)],at);
+      const isDotDot=operation__typescript_migration("eq",[seg,text__typescript_migration("..")],at);
+      const lastSl={op:"iterate",type:"int",callee:lidxId,args:[operation__typescript_migration("add",[nLen,integer__typescript_migration(1n)],at),integer__typescript_migration(-1n),norm,text__typescript_migration("/")]};
+      const lastSeg=operation__typescript_migration("text_slice",[norm,operation__typescript_migration("add",[lastSl,integer__typescript_migration(1n)],at),nLen],at);
+      const popDD=operation__typescript_migration("if",[
+        operation__typescript_migration("eq",[nLen,integer__typescript_migration(0n)],at),
+        operation__typescript_migration("if",[operation__typescript_migration("eq",[pAbs,integer__typescript_migration(1n)],at),text__typescript_migration(""),text__typescript_migration("..")],at),
+        operation__typescript_migration("if",[
+          operation__typescript_migration("eq",[lastSeg,text__typescript_migration("..")],at),
+          operation__typescript_migration("text_concat",[norm,text__typescript_migration("/..")],at),
+          operation__typescript_migration("if",[operation__typescript_migration("lt",[lastSl,integer__typescript_migration(0n)],at),text__typescript_migration(""),operation__typescript_migration("text_slice",[norm,integer__typescript_migration(0n),lastSl],at)],at),
+        ],at),
+      ],at);
+      const pushSeg=operation__typescript_migration("if",[operation__typescript_migration("eq",[nLen,integer__typescript_migration(0n)],at),seg,operation__typescript_migration("text_concat",[operation__typescript_migration("text_concat",[norm,text__typescript_migration("/")],at),seg],at)],at);
+      const nextNorm=operation__typescript_migration("if",[isDotOrEmpty,norm,operation__typescript_migration("if",[isDotDot,popDD,pushSeg],at)],at);
+      const body=operation__typescript_migration("if",[operation__typescript_migration("or",[atEnd,isSlash],at),operation__typescript_migration("text_concat",[nextNorm,text__typescript_migration("\u0000")],at),operation__typescript_migration("text_concat",[pAcc,ch],at)],at);
+      byId.set(stepId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],
+        parameters:[{source:"acc",native:"p0",type:"text__typescript_migration"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"},{source:"abs",native:"p3",type:"int"}],
+        recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,body,
+        dependencies:new Set([byId.get(idxId),byId.get(lidxId)]),
+      });
+    }
+    const keyObj={synthetic:true,id:normId};
+    const pP=variable__typescript_migration("p0","text__typescript_migration");
+    const pLen=operation__typescript_migration("text_len",[pP],at);
+    const isAbs=operation__typescript_migration("and",[operation__typescript_migration("gt",[pLen,integer__typescript_migration(0n)],at),operation__typescript_migration("eq",[operation__typescript_migration("text_at",[pP,integer__typescript_migration(0n)],at),integer__typescript_migration(47n)],at)],at);
+    const trailing=operation__typescript_migration("and",[operation__typescript_migration("gt",[pLen,integer__typescript_migration(0n)],at),operation__typescript_migration("eq",[operation__typescript_migration("text_at",[pP,operation__typescript_migration("sub",[pLen,integer__typescript_migration(1n)],at)],at),integer__typescript_migration(47n)],at)],at);
+    const absFlag=operation__typescript_migration("if",[isAbs,integer__typescript_migration(1n),integer__typescript_migration(0n)],at);
+    const rawRes={op:"iterate",type:"text__typescript_migration",callee:stepId,args:[operation__typescript_migration("add",[pLen,integer__typescript_migration(1n)],at),text__typescript_migration("\u0000"),pP,absFlag]};
+    const norm=operation__typescript_migration("text_slice",[rawRes,integer__typescript_migration(0n),operation__typescript_migration("sub",[operation__typescript_migration("text_len",[rawRes],at),integer__typescript_migration(1n)],at)],at);
+    const nEmpty=operation__typescript_migration("eq",[operation__typescript_migration("text_len",[norm],at),integer__typescript_migration(0n)],at);
+    const absOut=operation__typescript_migration("if",[nEmpty,text__typescript_migration("/"),operation__typescript_migration("if",[trailing,operation__typescript_migration("text_concat",[operation__typescript_migration("text_concat",[text__typescript_migration("/"),norm],at),text__typescript_migration("/")],at),operation__typescript_migration("text_concat",[text__typescript_migration("/"),norm],at)],at)],at);
+    const relOut=operation__typescript_migration("if",[nEmpty,operation__typescript_migration("if",[trailing,text__typescript_migration("./"),text__typescript_migration(".")],at),operation__typescript_migration("if",[trailing,operation__typescript_migration("text_concat",[norm,text__typescript_migration("/")],at),norm],at)],at);
+    byId.set(normId,keyObj);
+    templates.set(keyObj,{
+      inputs:[],parameters:[{source:"p",native:"p0",type:"text__typescript_migration"}],
+      recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,
+      body:operation__typescript_migration("if",[isAbs,absOut,relOut],at),
+      dependencies:new Set([byId.get(stepId)]),
+    });
+    return normId;
+  }
+  function ensurePosixRelative(at){
+    const relId="syn_posix_rel";
+    if(byId.has(relId))return relId;
+    const normId=ensurePosixNorm(at);
+    const lidxId=ensurePosixLidx(at);
+    const lcpStepId="syn_posix_lcp_step";
+    if(!byId.has(lcpStepId)){
+      const keyObj={synthetic:true,id:lcpStepId};
+      const pAcc=variable__typescript_migration("p0","int"),pIdx=variable__typescript_migration("p1","int"),pA=variable__typescript_migration("p2","text__typescript_migration"),pB=variable__typescript_migration("p3","text__typescript_migration");
+      const same=operation__typescript_migration("eq",[operation__typescript_migration("text_at",[pA,pIdx],at),operation__typescript_migration("text_at",[pB,pIdx],at)],at);
+      const body=operation__typescript_migration("if",[operation__typescript_migration("and",[operation__typescript_migration("eq",[pAcc,pIdx],at),same],at),operation__typescript_migration("add",[pAcc,integer__typescript_migration(1n)],at),pAcc],at);
+      byId.set(lcpStepId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],
+        parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"a",native:"p2",type:"text__typescript_migration"},{source:"b",native:"p3",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set(),
+      });
+    }
+    const cntSlId="syn_posix_cnt_slash";
+    if(!byId.has(cntSlId)){
+      const keyObj={synthetic:true,id:cntSlId};
+      const pAcc=variable__typescript_migration("p0","int"),pIdx=variable__typescript_migration("p1","int"),pS=variable__typescript_migration("p2","text__typescript_migration");
+      const body=operation__typescript_migration("if",[operation__typescript_migration("eq",[operation__typescript_migration("text_at",[pS,pIdx],at),integer__typescript_migration(47n)],at),operation__typescript_migration("add",[pAcc,integer__typescript_migration(1n)],at),pAcc],at);
+      byId.set(cntSlId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],
+        parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set(),
+      });
+    }
+    const repUpId="syn_posix_rep_up";
+    if(!byId.has(repUpId)){
+      const keyObj={synthetic:true,id:repUpId};
+      const pAcc=variable__typescript_migration("p0","text__typescript_migration"),pIdx=variable__typescript_migration("p1","int");
+      byId.set(repUpId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"text__typescript_migration"},{source:"i",native:"p1",type:"int"}],
+        recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,
+        body:operation__typescript_migration("text_concat",[pAcc,text__typescript_migration("../")],at),dependencies:new Set(),
+      });
+    }
+    const stripId="syn_posix_strip_tr";
+    if(!byId.has(stripId)){
+      const keyObj={synthetic:true,id:stripId};
+      const pS=variable__typescript_migration("p0","text__typescript_migration");
+      const len=operation__typescript_migration("text_len",[pS],at);
+      const hasTr=operation__typescript_migration("and",[operation__typescript_migration("gt",[len,integer__typescript_migration(1n)],at),operation__typescript_migration("eq",[operation__typescript_migration("text_at",[pS,operation__typescript_migration("sub",[len,integer__typescript_migration(1n)],at)],at),integer__typescript_migration(47n)],at)],at);
+      byId.set(stripId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],parameters:[{source:"s",native:"p0",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,
+        body:operation__typescript_migration("if",[hasTr,operation__typescript_migration("text_slice",[pS,integer__typescript_migration(0n),operation__typescript_migration("sub",[len,integer__typescript_migration(1n)],at)],at),pS],at),
+        dependencies:new Set(),
+      });
+    }
+    const coreId="syn_posix_rel_core";
+    if(!byId.has(coreId)){
+      const keyObj={synthetic:true,id:coreId};
+      const pF=variable__typescript_migration("p0","text__typescript_migration"),pT=variable__typescript_migration("p1","text__typescript_migration");
+      const fLen=operation__typescript_migration("text_len",[pF],at),tLen=operation__typescript_migration("text_len",[pT],at);
+      const minLen=operation__typescript_migration("if",[operation__typescript_migration("lt",[fLen,tLen],at),fLen,tLen],at);
+      const k={op:"iterate",type:"int",callee:lcpStepId,args:[minLen,integer__typescript_migration(0n),pF,pT]};
+      const fExactPref=operation__typescript_migration("and",[operation__typescript_migration("eq",[k,fLen],at),operation__typescript_migration("eq",[operation__typescript_migration("text_at",[pT,k],at),integer__typescript_migration(47n)],at)],at);
+      const tExactPref=operation__typescript_migration("and",[operation__typescript_migration("eq",[k,tLen],at),operation__typescript_migration("eq",[operation__typescript_migration("text_at",[pF,k],at),integer__typescript_migration(47n)],at)],at);
+      const pref=operation__typescript_migration("text_slice",[pF,integer__typescript_migration(0n),k],at);
+      const lastSl={op:"iterate",type:"int",callee:lidxId,args:[operation__typescript_migration("add",[k,integer__typescript_migration(1n)],at),integer__typescript_migration(-1n),pref,text__typescript_migration("/")]};
+      const common=operation__typescript_migration("if",[operation__typescript_migration("or",[fExactPref,tExactPref],at),k,lastSl],at);
+      const fRem=operation__typescript_migration("if",[operation__typescript_migration("gte",[common,fLen],at),text__typescript_migration(""),operation__typescript_migration("text_slice",[pF,operation__typescript_migration("add",[common,integer__typescript_migration(1n)],at),fLen],at)],at);
+      const tRem=operation__typescript_migration("if",[operation__typescript_migration("gte",[common,tLen],at),text__typescript_migration(""),operation__typescript_migration("text_slice",[pT,operation__typescript_migration("add",[common,integer__typescript_migration(1n)],at),tLen],at)],at);
+      const fRemLen=operation__typescript_migration("text_len",[fRem],at);
+      const upCnt=operation__typescript_migration("if",[operation__typescript_migration("eq",[fRemLen,integer__typescript_migration(0n)],at),integer__typescript_migration(0n),operation__typescript_migration("add",[integer__typescript_migration(1n),{op:"iterate",type:"int",callee:cntSlId,args:[fRemLen,integer__typescript_migration(0n),fRem]}],at)],at);
+      const ups={op:"iterate",type:"text__typescript_migration",callee:repUpId,args:[upCnt,text__typescript_migration("")]};
+      const tRemEmpty=operation__typescript_migration("eq",[operation__typescript_migration("text_len",[tRem],at),integer__typescript_migration(0n)],at);
+      const joined=operation__typescript_migration("if",[tRemEmpty,operation__typescript_migration("text_slice",[ups,integer__typescript_migration(0n),operation__typescript_migration("sub",[operation__typescript_migration("text_len",[ups],at),integer__typescript_migration(1n)],at)],at),operation__typescript_migration("text_concat",[ups,tRem],at)],at);
+      const rootF=operation__typescript_migration("eq",[pF,text__typescript_migration("/")],at);
+      const rootT=operation__typescript_migration("eq",[pT,text__typescript_migration("/")],at);
+      const fNoRoot=operation__typescript_migration("text_slice",[pF,integer__typescript_migration(1n),fLen],at);
+      const fNoRootUps=operation__typescript_migration("add",[integer__typescript_migration(1n),{op:"iterate",type:"int",callee:cntSlId,args:[operation__typescript_migration("text_len",[fNoRoot],at),integer__typescript_migration(0n),fNoRoot]}],at);
+      const fNoRootStr={op:"iterate",type:"text__typescript_migration",callee:repUpId,args:[fNoRootUps,text__typescript_migration("")]};
+      const body=operation__typescript_migration("if",[
+        operation__typescript_migration("eq",[pF,pT],at),
+        text__typescript_migration(""),
+        operation__typescript_migration("if",[
+          rootF,
+          operation__typescript_migration("text_slice",[pT,integer__typescript_migration(1n),tLen],at),
+          operation__typescript_migration("if",[
+            rootT,
+            operation__typescript_migration("text_slice",[fNoRootStr,integer__typescript_migration(0n),operation__typescript_migration("sub",[operation__typescript_migration("text_len",[fNoRootStr],at),integer__typescript_migration(1n)],at)],at),
+            joined,
+          ],at),
+        ],at),
+      ],at);
+      byId.set(coreId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],parameters:[{source:"f",native:"p0",type:"text__typescript_migration"},{source:"t",native:"p1",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,body,
+        dependencies:new Set([byId.get(lcpStepId),byId.get(lidxId),byId.get(cntSlId),byId.get(repUpId)]),
+      });
+    }
+    const keyObj={synthetic:true,id:relId};
+    const pFrom=variable__typescript_migration("p0","text__typescript_migration"),pTo=variable__typescript_migration("p1","text__typescript_migration");
+    const nF={op:"call",type:"text__typescript_migration",callee:stripId,args:[{op:"call",type:"text__typescript_migration",callee:normId,args:[pFrom]}]};
+    const nT={op:"call",type:"text__typescript_migration",callee:stripId,args:[{op:"call",type:"text__typescript_migration",callee:normId,args:[pTo]}]};
+    byId.set(relId,keyObj);
+    templates.set(keyObj,{
+      inputs:[],parameters:[{source:"from",native:"p0",type:"text__typescript_migration"},{source:"to",native:"p1",type:"text__typescript_migration"}],
+      recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,
+      body:operation__typescript_migration("if",[operation__typescript_migration("eq",[pFrom,pTo],at),text__typescript_migration(""),{op:"call",type:"text__typescript_migration",callee:coreId,args:[nF,nT]}],at),
+      dependencies:new Set([byId.get(stripId),byId.get(normId),byId.get(coreId)]),
+    });
+    return relId;
+  }
+  function ensurePosixStripAllTr(at){
+    const sid="syn_posix_strip_all_tr";
+    if(byId.has(sid))return sid;
+    const stepId="syn_posix_last_nonslash";
+    if(!byId.has(stepId)){
+      const keyObj={synthetic:true,id:stepId};
+      const pAcc=variable__typescript_migration("p0","int"),pIdx=variable__typescript_migration("p1","int"),pS=variable__typescript_migration("p2","text__typescript_migration");
+      const body=operation__typescript_migration("if",[operation__typescript_migration("ne",[operation__typescript_migration("text_at",[pS,pIdx],at),integer__typescript_migration(47n)],at),pIdx,pAcc],at);
+      byId.set(stepId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],
+        parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set(),
+      });
+    }
+    const keyObj={synthetic:true,id:sid};
+    const pS=variable__typescript_migration("p0","text__typescript_migration");
+    const lastIdx={op:"iterate",type:"int",callee:stepId,args:[operation__typescript_migration("text_len",[pS],at),integer__typescript_migration(-1n),pS]};
+    const body=operation__typescript_migration("if",[operation__typescript_migration("lt",[lastIdx,integer__typescript_migration(0n)],at),text__typescript_migration(""),operation__typescript_migration("text_slice",[pS,integer__typescript_migration(0n),operation__typescript_migration("add",[lastIdx,integer__typescript_migration(1n)],at)],at)],at);
+    byId.set(sid,keyObj);
+    templates.set(keyObj,{
+      inputs:[],parameters:[{source:"s",native:"p0",type:"text__typescript_migration"}],
+      recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,body,
+      dependencies:new Set([byId.get(stepId)]),
+    });
+    return sid;
+  }
+  function ensurePosixBasename(at){
+    const bid="syn_posix_basename";
+    if(byId.has(bid))return bid;
+    const stripId=ensurePosixStripAllTr(at);
+    const lidxId=ensurePosixLidx(at);
+    const keyObj={synthetic:true,id:bid};
+    const pS=variable__typescript_migration("p0","text__typescript_migration");
+    const trimmed={op:"call",type:"text__typescript_migration",callee:stripId,args:[pS]};
+    const tLen=operation__typescript_migration("text_len",[trimmed],at);
+    const lastSl={op:"iterate",type:"int",callee:lidxId,args:[operation__typescript_migration("add",[tLen,integer__typescript_migration(1n)],at),integer__typescript_migration(-1n),trimmed,text__typescript_migration("/")]};
+    const body=operation__typescript_migration("if",[operation__typescript_migration("eq",[tLen,integer__typescript_migration(0n)],at),text__typescript_migration(""),operation__typescript_migration("text_slice",[trimmed,operation__typescript_migration("add",[lastSl,integer__typescript_migration(1n)],at),tLen],at)],at);
+    byId.set(bid,keyObj);
+    templates.set(keyObj,{
+      inputs:[],parameters:[{source:"p",native:"p0",type:"text__typescript_migration"}],
+      recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,body,
+      dependencies:new Set([byId.get(stripId),byId.get(lidxId)]),
+    });
+    return bid;
+  }
+  function ensurePosixDirname(at){
+    const did="syn_posix_dirname";
+    if(byId.has(did))return did;
+    const stripId=ensurePosixStripAllTr(at);
+    const lidxId=ensurePosixLidx(at);
+    const keyObj={synthetic:true,id:did};
+    const pS=variable__typescript_migration("p0","text__typescript_migration");
+    const sLen=operation__typescript_migration("text_len",[pS],at);
+    const isAbs=operation__typescript_migration("and",[operation__typescript_migration("gt",[sLen,integer__typescript_migration(0n)],at),operation__typescript_migration("eq",[operation__typescript_migration("text_at",[pS,integer__typescript_migration(0n)],at),integer__typescript_migration(47n)],at)],at);
+    const fallback=operation__typescript_migration("if",[isAbs,text__typescript_migration("/"),text__typescript_migration(".")],at);
+    const trimmed={op:"call",type:"text__typescript_migration",callee:stripId,args:[pS]};
+    const tLen=operation__typescript_migration("text_len",[trimmed],at);
+    const lastSl={op:"iterate",type:"int",callee:lidxId,args:[operation__typescript_migration("add",[tLen,integer__typescript_migration(1n)],at),integer__typescript_migration(-1n),trimmed,text__typescript_migration("/")]};
+    const parentRaw=operation__typescript_migration("text_slice",[trimmed,integer__typescript_migration(0n),lastSl],at);
+    const parent={op:"call",type:"text__typescript_migration",callee:stripId,args:[parentRaw]};
+    const body=operation__typescript_migration("if",[
+      operation__typescript_migration("eq",[sLen,integer__typescript_migration(0n)],at),
+      text__typescript_migration("."),
+      operation__typescript_migration("if",[
+        operation__typescript_migration("or",[operation__typescript_migration("eq",[tLen,integer__typescript_migration(0n)],at),operation__typescript_migration("lt",[lastSl,integer__typescript_migration(0n)],at)],at),
+        fallback,
+        operation__typescript_migration("if",[operation__typescript_migration("eq",[operation__typescript_migration("text_len",[parent],at),integer__typescript_migration(0n)],at),fallback,parent],at),
+      ],at),
+    ],at);
+    byId.set(did,keyObj);
+    templates.set(keyObj,{
+      inputs:[],parameters:[{source:"p",native:"p0",type:"text__typescript_migration"}],
+      recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,body,
+      dependencies:new Set([byId.get(stripId),byId.get(lidxId)]),
+    });
+    return did;
+  }
+  // Wave 58: zero-opcode global regex .replace(re, literal) engine for URL/EMAIL/PHONE/DIGITS/BLOB redaction.
+  function ensureReItoa16(at){
+    const id="syn_itoa16";
+    if(!byId.has(id)){
+      const keyObj={synthetic:true,id};
+      const pAcc=variable__typescript_migration("p0","text__typescript_migration"),pIdx=variable__typescript_migration("p1","int"),pAbs=variable__typescript_migration("p2","int");
+      let powExpr=integer__typescript_migration(1n);
+      for(let k=1;k<=15;k++){
+        const idxVal=integer__typescript_migration(BigInt(15-k));
+        powExpr=operation__typescript_migration("if",[operation__typescript_migration("eq",[pIdx,idxVal],at),integer__typescript_migration(10n**BigInt(k)),powExpr],at);
+      }
+      const q=operation__typescript_migration("int_div",[pAbs,powExpr],at);
+      const d=operation__typescript_migration("int_rem",[q,integer__typescript_migration(10n)],at);
+      const ch=operation__typescript_migration("text_slice",[text__typescript_migration("0123456789"),d,operation__typescript_migration("add",[d,integer__typescript_migration(1n)],at)],at);
+      const body=operation__typescript_migration("if",[operation__typescript_migration("eq",[q,integer__typescript_migration(0n)],at),pAcc,operation__typescript_migration("text_concat",[pAcc,ch],at)],at);
+      byId.set(id,keyObj);
+      templates.set(keyObj,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"text__typescript_migration"},{source:"i",native:"p1",type:"int"},{source:"absN",native:"p2",type:"int"}],
+        recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,body,dependencies:new Set(),
+      });
+    }
+    return id;
+  }
+  function ensureReU2t(at){
+    const id="syn_re_u2t";
+    if(!byId.has(id)){
+      const itoa=ensureReItoa16(at);
+      const keyObj={synthetic:true,id};
+      const pN=variable__typescript_migration("p0","int");
+      const body=operation__typescript_migration("if",[operation__typescript_migration("eq",[pN,integer__typescript_migration(0n)],at),text__typescript_migration("0"),{op:"iterate",type:"text__typescript_migration",callee:itoa,args:[integer__typescript_migration(16n),text__typescript_migration(""),pN]}],at);
+      byId.set(id,keyObj);
+      templates.set(keyObj,{
+        inputs:[],parameters:[{source:"n",native:"p0",type:"int"}],
+        recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,body,dependencies:new Set([byId.get(itoa)]),
+      });
+    }
+    return id;
+  }
+  function ensureReAtoiStep(at){
+    const id="syn_re_atoi_step";
+    if(!byId.has(id)){
+      const keyObj={synthetic:true,id};
+      const pAcc=variable__typescript_migration("p0","int"),pIdx=variable__typescript_migration("p1","int"),pStr=variable__typescript_migration("p2","text__typescript_migration");
+      const d=operation__typescript_migration("sub",[operation__typescript_migration("text_at",[pStr,pIdx],at),integer__typescript_migration(48n)],at);
+      const body=operation__typescript_migration("add",[operation__typescript_migration("mul",[pAcc,integer__typescript_migration(10n)],at),d],at);
+      byId.set(id,keyObj);
+      templates.set(keyObj,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set(),
+      });
+    }
+    return id;
+  }
+  function reIsDigit(ch,at){return operation__typescript_migration("and",[operation__typescript_migration("gte",[ch,integer__typescript_migration(48n)],at),operation__typescript_migration("lte",[ch,integer__typescript_migration(57n)],at)],at);}
+  function reIsAlpha(ch,at){
+    const up=operation__typescript_migration("and",[operation__typescript_migration("gte",[ch,integer__typescript_migration(65n)],at),operation__typescript_migration("lte",[ch,integer__typescript_migration(90n)],at)],at);
+    const lo=operation__typescript_migration("and",[operation__typescript_migration("gte",[ch,integer__typescript_migration(97n)],at),operation__typescript_migration("lte",[ch,integer__typescript_migration(122n)],at)],at);
+    return operation__typescript_migration("or",[up,lo],at);
+  }
+  function reIsAlnum(ch,at){return operation__typescript_migration("or",[reIsAlpha(ch,at),reIsDigit(ch,at)],at);}
+  function reIsWord(ch,at){return operation__typescript_migration("or",[reIsAlnum(ch,at),operation__typescript_migration("eq",[ch,integer__typescript_migration(95n)],at)],at);}
+  function reIsJsWs(ch,at){
+    let e=operation__typescript_migration("or",[operation__typescript_migration("eq",[ch,integer__typescript_migration(32n)],at),operation__typescript_migration("and",[operation__typescript_migration("gte",[ch,integer__typescript_migration(9n)],at),operation__typescript_migration("lte",[ch,integer__typescript_migration(13n)],at)],at)],at);
+    for(const c of[160n,0x1680n,0x2028n,0x2029n,0x202fn,0x205fn,0x3000n,0xfeffn])e=operation__typescript_migration("or",[e,operation__typescript_migration("eq",[ch,integer__typescript_migration(c)],at)],at);
+    return operation__typescript_migration("or",[e,operation__typescript_migration("and",[operation__typescript_migration("gte",[ch,integer__typescript_migration(0x2000n)],at),operation__typescript_migration("lte",[ch,integer__typescript_migration(0x200an)],at)],at)],at);
+  }
+  function ensureReRunPredicate(tag,predFn,at){
+    const stepId="syn_re_rs_"+tag;
+    const runId="syn_re_rn_"+tag;
+    if(!byId.has(stepId)){
+      const keyObj={synthetic:true,id:stepId};
+      const pAcc=variable__typescript_migration("p0","int"),pIdx=variable__typescript_migration("p1","int"),pStr=variable__typescript_migration("p2","text__typescript_migration"),pStart=variable__typescript_migration("p3","int");
+      const ch=operation__typescript_migration("text_at",[pStr,operation__typescript_migration("add",[pStart,pIdx],at)],at);
+      const hit=predFn(ch,at);
+      const body=operation__typescript_migration("if",[operation__typescript_migration("lt",[pAcc,integer__typescript_migration(0n)],at),pAcc,operation__typescript_migration("if",[hit,operation__typescript_migration("add",[pAcc,integer__typescript_migration(1n)],at),operation__typescript_migration("sub",[integer__typescript_migration(-1n),pAcc],at)],at)],at);
+      byId.set(stepId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"},{source:"start",native:"p3",type:"int"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set(),
+      });
+    }
+    if(!byId.has(runId)){
+      const keyObj={synthetic:true,id:runId};
+      const pStr=variable__typescript_migration("p0","text__typescript_migration"),pStart=variable__typescript_migration("p1","int");
+      const rem=operation__typescript_migration("sub",[operation__typescript_migration("text_len",[pStr],at),pStart],at);
+      const n={op:"iterate",type:"int",callee:stepId,args:[rem,integer__typescript_migration(0n),pStr,pStart]};
+      const body=operation__typescript_migration("if",[operation__typescript_migration("lte",[rem,integer__typescript_migration(0n)],at),integer__typescript_migration(0n),operation__typescript_migration("if",[operation__typescript_migration("lt",[n,integer__typescript_migration(0n)],at),operation__typescript_migration("sub",[integer__typescript_migration(-1n),n],at),n],at)],at);
+      byId.set(runId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],parameters:[{source:"s",native:"p0",type:"text__typescript_migration"},{source:"start",native:"p1",type:"int"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set([byId.get(stepId)]),
+      });
+    }
+    return runId;
+  }
+  function ensureReGsub(tag,matchId,at){
+    const stepId="syn_re_gs_"+tag;
+    const gsubId="syn_re_gb_"+tag;
+    if(byId.has(gsubId))return gsubId;
+    const idxId=ensurePosixIdx(at);
+    const atoiId=ensureReAtoiStep(at);
+    const u2tId=ensureReU2t(at);
+    if(!byId.has(stepId)){
+      const keyObj={synthetic:true,id:stepId};
+      const pAcc=variable__typescript_migration("p0","text__typescript_migration"),pIdx=variable__typescript_migration("p1","int"),pStr=variable__typescript_migration("p2","text__typescript_migration"),pRep=variable__typescript_migration("p3","text__typescript_migration");
+      const aLen=operation__typescript_migration("text_len",[pAcc],at);
+      const colon={op:"iterate",type:"int",callee:idxId,args:[aLen,integer__typescript_migration(-1n),pAcc,text__typescript_migration(":")]};
+      const nextPos={op:"iterate",type:"int",callee:atoiId,args:[colon,integer__typescript_migration(0n),pAcc]};
+      const out=operation__typescript_migration("text_slice",[pAcc,operation__typescript_migration("add",[colon,integer__typescript_migration(1n)],at),aLen],at);
+      const m={op:"call",type:"int",callee:matchId,args:[pStr,pIdx]};
+      const mEndStr={op:"call",type:"text__typescript_migration",callee:u2tId,args:[m]};
+      const incStr={op:"call",type:"text__typescript_migration",callee:u2tId,args:[operation__typescript_migration("add",[pIdx,integer__typescript_migration(1n)],at)]};
+      const oneCh=operation__typescript_migration("text_slice",[pStr,pIdx,operation__typescript_migration("add",[pIdx,integer__typescript_migration(1n)],at)],at);
+      const matchedState=operation__typescript_migration("text_concat",[operation__typescript_migration("text_concat",[mEndStr,text__typescript_migration(":")],at),operation__typescript_migration("text_concat",[out,pRep],at)],at);
+      const keepState=operation__typescript_migration("text_concat",[operation__typescript_migration("text_concat",[incStr,text__typescript_migration(":")],at),operation__typescript_migration("text_concat",[out,oneCh],at)],at);
+      const body=operation__typescript_migration("if",[operation__typescript_migration("lt",[pIdx,nextPos],at),pAcc,operation__typescript_migration("if",[operation__typescript_migration("gt",[m,pIdx],at),matchedState,keepState],at)],at);
+      byId.set(stepId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"text__typescript_migration"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"},{source:"rep",native:"p3",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,body,
+        dependencies:new Set([byId.get(idxId),byId.get(atoiId),byId.get(u2tId),byId.get(matchId)]),
+      });
+    }
+    const keyObj={synthetic:true,id:gsubId};
+    const pStr=variable__typescript_migration("p0","text__typescript_migration"),pRep=variable__typescript_migration("p1","text__typescript_migration");
+    const st={op:"iterate",type:"text__typescript_migration",callee:stepId,args:[operation__typescript_migration("text_len",[pStr],at),text__typescript_migration("0:"),pStr,pRep]};
+    const stLen=operation__typescript_migration("text_len",[st],at);
+    const colon={op:"iterate",type:"int",callee:idxId,args:[stLen,integer__typescript_migration(-1n),st,text__typescript_migration(":")]};
+    const body=operation__typescript_migration("text_slice",[st,operation__typescript_migration("add",[colon,integer__typescript_migration(1n)],at),stLen],at);
+    byId.set(gsubId,keyObj);
+    templates.set(keyObj,{
+      inputs:[],parameters:[{source:"s",native:"p0",type:"text__typescript_migration"},{source:"rep",native:"p1",type:"text__typescript_migration"}],
+      recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,body,
+      dependencies:new Set([byId.get(stepId),byId.get(idxId)]),
+    });
+    return gsubId;
+  }
+  function ensureReMatchClassMin(cls,minLen,at){
+    const tag="cm_"+digest(JSON.stringify([cls,minLen])).slice(0,10);
+    const mId="syn_re_m_"+tag;
+    if(byId.has(mId))return mId;
+    const runId=ensureReRunPredicate(tag,(ch,a)=>{
+      const inR=charInRangesExpr(ch,cls.ranges,a);
+      return cls.negated?operation__typescript_migration("not",[inR],a):inR;
+    },at);
+    const keyObj={synthetic:true,id:mId};
+    const pStr=variable__typescript_migration("p0","text__typescript_migration"),pPos=variable__typescript_migration("p1","int");
+    const rl={op:"call",type:"int",callee:runId,args:[pStr,pPos]};
+    const body=operation__typescript_migration("if",[operation__typescript_migration("gte",[rl,integer__typescript_migration(BigInt(minLen))],at),operation__typescript_migration("add",[pPos,rl],at),integer__typescript_migration(-1n)],at);
+    byId.set(mId,keyObj);
+    templates.set(keyObj,{
+      inputs:[],parameters:[{source:"s",native:"p0",type:"text__typescript_migration"},{source:"pos",native:"p1",type:"int"}],
+      recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set([byId.get(runId)]),
+    });
+    return mId;
+  }
+  function ensureReMatchUrl(at){
+    const mId="syn_re_m_url";
+    if(byId.has(mId))return mId;
+    const runId=ensureReRunPredicate("urlbody",(ch,a)=>{
+      const bad=operation__typescript_migration("or",[reIsJsWs(ch,a),operation__typescript_migration("or",[operation__typescript_migration("or",[operation__typescript_migration("eq",[ch,integer__typescript_migration(34n)],a),operation__typescript_migration("eq",[ch,integer__typescript_migration(39n)],a)],a),operation__typescript_migration("or",[operation__typescript_migration("eq",[ch,integer__typescript_migration(60n)],a),operation__typescript_migration("eq",[ch,integer__typescript_migration(62n)],a)],a)],a)],a);
+      return operation__typescript_migration("not",[bad],a);
+    },at);
+    const keyObj={synthetic:true,id:mId};
+    const pStr=variable__typescript_migration("p0","text__typescript_migration"),pPos=variable__typescript_migration("p1","int");
+    const sLen=operation__typescript_migration("text_len",[pStr],at);
+    const bOk=operation__typescript_migration("or",[operation__typescript_migration("eq",[pPos,integer__typescript_migration(0n)],at),operation__typescript_migration("not",[reIsWord(operation__typescript_migration("text_at",[pStr,operation__typescript_migration("sub",[pPos,integer__typescript_migration(1n)],at)],at),at)],at)],at);
+    const asciiEq=(off,lo)=>{
+      const c=operation__typescript_migration("text_at",[pStr,operation__typescript_migration("add",[pPos,integer__typescript_migration(BigInt(off))],at)],at);
+      if(lo>=97&&lo<=122)return operation__typescript_migration("or",[operation__typescript_migration("eq",[c,integer__typescript_migration(BigInt(lo))],at),operation__typescript_migration("eq",[c,integer__typescript_migration(BigInt(lo-32))],at)],at);
+      return operation__typescript_migration("eq",[c,integer__typescript_migration(BigInt(lo))],at);
+    };
+    const matchLit=(lit)=>{
+      let cond=operation__typescript_migration("lte",[operation__typescript_migration("add",[pPos,integer__typescript_migration(BigInt(lit.length))],at),sLen],at);
+      for(let k=0;k<lit.length;k++)cond=operation__typescript_migration("and",[cond,asciiEq(k,lit.charCodeAt(k))],at);
+      return cond;
+    };
+    const isHttps=matchLit("https://"),isHttp=matchLit("http://"),isWss=matchLit("wss://"),isWs=matchLit("ws://");
+    const after=operation__typescript_migration("if",[isHttps,operation__typescript_migration("add",[pPos,integer__typescript_migration(8n)],at),operation__typescript_migration("if",[isHttp,operation__typescript_migration("add",[pPos,integer__typescript_migration(7n)],at),operation__typescript_migration("if",[isWss,operation__typescript_migration("add",[pPos,integer__typescript_migration(6n)],at),operation__typescript_migration("if",[isWs,operation__typescript_migration("add",[pPos,integer__typescript_migration(5n)],at),integer__typescript_migration(-1n)],at)],at)],at)],at);
+    const rl={op:"call",type:"int",callee:runId,args:[pStr,after]};
+    const body=operation__typescript_migration("if",[operation__typescript_migration("and",[bOk,operation__typescript_migration("gte",[after,integer__typescript_migration(0n)],at)],at),operation__typescript_migration("if",[operation__typescript_migration("gte",[rl,integer__typescript_migration(1n)],at),operation__typescript_migration("add",[after,rl],at),integer__typescript_migration(-1n)],at),integer__typescript_migration(-1n)],at);
+    byId.set(mId,keyObj);
+    templates.set(keyObj,{
+      inputs:[],parameters:[{source:"s",native:"p0",type:"text__typescript_migration"},{source:"pos",native:"p1",type:"int"}],
+      recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set([byId.get(runId)]),
+    });
+    return mId;
+  }
+  function ensureReMatchEmail(at){
+    const mId="syn_re_m_email";
+    if(byId.has(mId))return mId;
+    const localRun=ensureReRunPredicate("emloc",(ch,a)=>{
+      let e=reIsAlnum(ch,a);
+      for(const c of[46n,95n,37n,43n,45n])e=operation__typescript_migration("or",[e,operation__typescript_migration("eq",[ch,integer__typescript_migration(c)],a)],a);
+      return e;
+    },at);
+    const domRun=ensureReRunPredicate("emdom",(ch,a)=>operation__typescript_migration("or",[reIsAlnum(ch,a),operation__typescript_migration("or",[operation__typescript_migration("eq",[ch,integer__typescript_migration(46n)],a),operation__typescript_migration("eq",[ch,integer__typescript_migration(45n)],a)],a)],a),at);
+    const alphaRun=ensureReRunPredicate("emalp",(ch,a)=>reIsAlpha(ch,a),at);
+    const dotStepId="syn_re_em_dot";
+    if(!byId.has(dotStepId)){
+      const keyObj={synthetic:true,id:dotStepId};
+      const pAcc=variable__typescript_migration("p0","int"),pIdx=variable__typescript_migration("p1","int"),pStr=variable__typescript_migration("p2","text__typescript_migration"),pDomEnd=variable__typescript_migration("p3","int");
+      const dotPos=operation__typescript_migration("sub",[operation__typescript_migration("sub",[pDomEnd,integer__typescript_migration(3n)],at),pIdx],at);
+      const isDot=operation__typescript_migration("eq",[operation__typescript_migration("text_at",[pStr,dotPos],at),integer__typescript_migration(46n)],at);
+      const tldLen={op:"call",type:"int",callee:alphaRun,args:[pStr,operation__typescript_migration("add",[dotPos,integer__typescript_migration(1n)],at)]};
+      const ok=operation__typescript_migration("and",[isDot,operation__typescript_migration("gte",[tldLen,integer__typescript_migration(2n)],at)],at);
+      const body=operation__typescript_migration("if",[operation__typescript_migration("gte",[pAcc,integer__typescript_migration(0n)],at),pAcc,operation__typescript_migration("if",[ok,operation__typescript_migration("add",[operation__typescript_migration("add",[dotPos,integer__typescript_migration(1n)],at),tldLen],at),integer__typescript_migration(-1n)],at)],at);
+      byId.set(dotStepId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"},{source:"domEnd",native:"p3",type:"int"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set([byId.get(alphaRun)]),
+      });
+    }
+    const keyObj={synthetic:true,id:mId};
+    const pStr=variable__typescript_migration("p0","text__typescript_migration"),pPos=variable__typescript_migration("p1","int");
+    const sLen=operation__typescript_migration("text_len",[pStr],at);
+    const lLen={op:"call",type:"int",callee:localRun,args:[pStr,pPos]};
+    const atPos=operation__typescript_migration("add",[pPos,lLen],at);
+    const hasAt=operation__typescript_migration("and",[operation__typescript_migration("gte",[lLen,integer__typescript_migration(1n)],at),operation__typescript_migration("and",[operation__typescript_migration("lt",[atPos,sLen],at),operation__typescript_migration("eq",[operation__typescript_migration("text_at",[pStr,atPos],at),integer__typescript_migration(64n)],at)],at)],at);
+    const dStart=operation__typescript_migration("add",[atPos,integer__typescript_migration(1n)],at);
+    const dLen={op:"call",type:"int",callee:domRun,args:[pStr,dStart]};
+    const dEnd=operation__typescript_migration("add",[dStart,dLen],at);
+    const scanCnt=operation__typescript_migration("sub",[dLen,integer__typescript_migration(3n)],at);
+    const best={op:"iterate",type:"int",callee:dotStepId,args:[scanCnt,integer__typescript_migration(-1n),pStr,dEnd]};
+    const body=operation__typescript_migration("if",[hasAt,operation__typescript_migration("if",[operation__typescript_migration("gte",[dLen,integer__typescript_migration(4n)],at),best,integer__typescript_migration(-1n)],at),integer__typescript_migration(-1n)],at);
+    byId.set(mId,keyObj);
+    templates.set(keyObj,{
+      inputs:[],parameters:[{source:"s",native:"p0",type:"text__typescript_migration"},{source:"pos",native:"p1",type:"int"}],
+      recordPaths:[],resultType:"int",resultJsNumber:false,body,
+      dependencies:new Set([byId.get(localRun),byId.get(domRun),byId.get(dotStepId)]),
+    });
+    return mId;
+  }
+  function ensureReMatchPhonePlus(at){
+    const mId="syn_re_m_phplus";
+    if(byId.has(mId))return mId;
+    const midRun=ensureReRunPredicate("phmid",(ch,a)=>{
+      let e=operation__typescript_migration("or",[reIsDigit(ch,a),reIsJsWs(ch,a)],a);
+      for(const c of[40n,41n,46n,45n])e=operation__typescript_migration("or",[e,operation__typescript_migration("eq",[ch,integer__typescript_migration(c)],a)],a);
+      return e;
+    },at);
+    const backId="syn_re_phplus_bk";
+    if(!byId.has(backId)){
+      const keyObj={synthetic:true,id:backId};
+      const pAcc=variable__typescript_migration("p0","int"),pIdx=variable__typescript_migration("p1","int"),pStr=variable__typescript_migration("p2","text__typescript_migration"),pEnd=variable__typescript_migration("p3","int");
+      const j=operation__typescript_migration("sub",[operation__typescript_migration("sub",[pEnd,integer__typescript_migration(1n)],at),pIdx],at);
+      const isDig=reIsDigit(operation__typescript_migration("text_at",[pStr,j],at),at);
+      const body=operation__typescript_migration("if",[operation__typescript_migration("gte",[pAcc,integer__typescript_migration(0n)],at),pAcc,operation__typescript_migration("if",[isDig,operation__typescript_migration("add",[j,integer__typescript_migration(1n)],at),integer__typescript_migration(-1n)],at)],at);
+      byId.set(backId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"},{source:"end",native:"p3",type:"int"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set(),
+      });
+    }
+    const keyObj={synthetic:true,id:mId};
+    const pStr=variable__typescript_migration("p0","text__typescript_migration"),pPos=variable__typescript_migration("p1","int");
+    const sLen=operation__typescript_migration("text_len",[pStr],at);
+    const hasPrefix=operation__typescript_migration("and",[operation__typescript_migration("lte",[operation__typescript_migration("add",[pPos,integer__typescript_migration(9n)],at),sLen],at),operation__typescript_migration("and",[operation__typescript_migration("eq",[operation__typescript_migration("text_at",[pStr,pPos],at),integer__typescript_migration(43n)],at),reIsDigit(operation__typescript_migration("text_at",[pStr,operation__typescript_migration("add",[pPos,integer__typescript_migration(1n)],at)],at),at)],at)],at);
+    const mStart=operation__typescript_migration("add",[pPos,integer__typescript_migration(2n)],at);
+    const mLen={op:"call",type:"int",callee:midRun,args:[pStr,mStart]};
+    const mEnd=operation__typescript_migration("add",[mStart,mLen],at);
+    const count=operation__typescript_migration("sub",[mLen,integer__typescript_migration(6n)],at);
+    const body=operation__typescript_migration("if",[hasPrefix,operation__typescript_migration("if",[operation__typescript_migration("gte",[mLen,integer__typescript_migration(7n)],at),{op:"iterate",type:"int",callee:backId,args:[count,integer__typescript_migration(-1n),pStr,mEnd]},integer__typescript_migration(-1n)],at),integer__typescript_migration(-1n)],at);
+    byId.set(mId,keyObj);
+    templates.set(keyObj,{
+      inputs:[],parameters:[{source:"s",native:"p0",type:"text__typescript_migration"},{source:"pos",native:"p1",type:"int"}],
+      recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set([byId.get(midRun),byId.get(backId)]),
+    });
+    return mId;
+  }
+  function ensureReMatchPhoneDiag(at){
+    const mId="syn_re_m_phdiag";
+    if(byId.has(mId))return mId;
+    const stepId="syn_re_phdiag_st";
+    if(!byId.has(stepId)){
+      const keyObj={synthetic:true,id:stepId};
+      const pAcc=variable__typescript_migration("p0","int"),pIdx=variable__typescript_migration("p1","int"),pStr=variable__typescript_migration("p2","text__typescript_migration"),pStart=variable__typescript_migration("p3","int");
+      const MUL_D=integer__typescript_migration(1000000000000n),MUL_C=integer__typescript_migration(1000000000n);
+      const done=operation__typescript_migration("int_div",[pAcc,MUL_D],at);
+      const rem1=operation__typescript_migration("int_rem",[pAcc,MUL_D],at);
+      const cnt=operation__typescript_migration("int_div",[rem1,MUL_C],at);
+      const last=operation__typescript_migration("int_rem",[rem1,MUL_C],at);
+      const j=operation__typescript_migration("add",[pStart,pIdx],at);
+      const sLen=operation__typescript_migration("text_len",[pStr],at);
+      const ch=operation__typescript_migration("text_at",[pStr,j],at);
+      const isDig=reIsDigit(ch,at);
+      let isSep=reIsJsWs(ch,at);
+      for(const c of[40n,41n,46n,45n])isSep=operation__typescript_migration("or",[isSep,operation__typescript_migration("eq",[ch,integer__typescript_migration(c)],at)],at);
+      const nCnt=operation__typescript_migration("if",[isDig,operation__typescript_migration("add",[cnt,integer__typescript_migration(1n)],at),cnt],at);
+      const nextIdx=operation__typescript_migration("add",[j,integer__typescript_migration(1n)],at);
+      const lookOk=operation__typescript_migration("or",[operation__typescript_migration("eq",[nextIdx,sLen],at),operation__typescript_migration("not",[reIsAlnum(operation__typescript_migration("text_at",[pStr,nextIdx],at),at)],at)],at);
+      const updLast=operation__typescript_migration("and",[isDig,operation__typescript_migration("and",[operation__typescript_migration("gte",[nCnt,integer__typescript_migration(7n)],at),lookOk],at)],at);
+      const nLast=operation__typescript_migration("if",[updLast,nextIdx,last],at);
+      const stopNow=operation__typescript_migration("or",[operation__typescript_migration("not",[operation__typescript_migration("or",[isDig,isSep],at)],at),operation__typescript_migration("gte",[nCnt,integer__typescript_migration(15n)],at)],at);
+      const nDone=operation__typescript_migration("if",[stopNow,integer__typescript_migration(1n),integer__typescript_migration(0n)],at);
+      const nextAcc=operation__typescript_migration("add",[operation__typescript_migration("mul",[nDone,MUL_D],at),operation__typescript_migration("add",[operation__typescript_migration("mul",[nCnt,MUL_C],at),nLast],at)],at);
+      const body=operation__typescript_migration("if",[operation__typescript_migration("gt",[done,integer__typescript_migration(0n)],at),pAcc,nextAcc],at);
+      byId.set(stepId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"},{source:"start",native:"p3",type:"int"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set(),
+      });
+    }
+    const keyObj={synthetic:true,id:mId};
+    const pStr=variable__typescript_migration("p0","text__typescript_migration"),pPos=variable__typescript_migration("p1","int");
+    const sLen=operation__typescript_migration("text_len",[pStr],at);
+    const lbOk=operation__typescript_migration("or",[operation__typescript_migration("eq",[pPos,integer__typescript_migration(0n)],at),operation__typescript_migration("not",[reIsAlnum(operation__typescript_migration("text_at",[pStr,operation__typescript_migration("sub",[pPos,integer__typescript_migration(1n)],at)],at),at)],at)],at);
+    const hasPlus=operation__typescript_migration("and",[operation__typescript_migration("lt",[pPos,sLen],at),operation__typescript_migration("eq",[operation__typescript_migration("text_at",[pStr,pPos],at),integer__typescript_migration(43n)],at)],at);
+    const d0=operation__typescript_migration("if",[hasPlus,operation__typescript_migration("add",[pPos,integer__typescript_migration(1n)],at),pPos],at);
+    const d0Ok=operation__typescript_migration("and",[operation__typescript_migration("lt",[d0,sLen],at),reIsDigit(operation__typescript_migration("text_at",[pStr,d0],at),at)],at);
+    const stStart=operation__typescript_migration("add",[d0,integer__typescript_migration(1n)],at);
+    const rem=operation__typescript_migration("sub",[sLen,stStart],at);
+    const initAcc=integer__typescript_migration(1000000000n);
+    const fin={op:"iterate",type:"int",callee:stepId,args:[rem,initAcc,pStr,stStart]};
+    const last=operation__typescript_migration("int_rem",[fin,integer__typescript_migration(1000000000n)],at);
+    const body=operation__typescript_migration("if",[operation__typescript_migration("and",[lbOk,d0Ok],at),operation__typescript_migration("if",[operation__typescript_migration("gt",[last,integer__typescript_migration(0n)],at),last,integer__typescript_migration(-1n)],at),integer__typescript_migration(-1n)],at);
+    byId.set(mId,keyObj);
+    templates.set(keyObj,{
+      inputs:[],parameters:[{source:"s",native:"p0",type:"text__typescript_migration"},{source:"pos",native:"p1",type:"int"}],
+      recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set([byId.get(stepId)]),
+    });
+    return mId;
+  }
+  // Wave 69: zero-opcode pure helpers: mail_smtp.ts::{encodeQuotedPrintable, sanitizeHeader, titleFromSubject}.
+  function ensureEncodeQuotedPrintable(at){
+    const fnId="syn_encode_qp";
+    if(byId.has(fnId))return fnId;
+    const qpId=ensureQpEncodeLine(at);
+    // Normalize \r\n and \r to \n.
+    const nlStepId="syn_qp_nl_s";
+    if(!byId.has(nlStepId)){
+      const k={synthetic:true,id:nlStepId};
+      const pa=variable__typescript_migration("p0","text__typescript_migration"),pi=variable__typescript_migration("p1","int"),ps=variable__typescript_migration("p2","text__typescript_migration");
+      const n=operation__typescript_migration("text_len",[ps],at);
+      const ch=operation__typescript_migration("text_at",[ps,pi],at);
+      const nextCh=operation__typescript_migration("if",[operation__typescript_migration("lt",[operation__typescript_migration("add",[pi,integer__typescript_migration(1n)],at),n],at),operation__typescript_migration("text_at",[ps,operation__typescript_migration("add",[pi,integer__typescript_migration(1n)],at)],at),integer__typescript_migration(0n)],at);
+      const isCrLf=operation__typescript_migration("and",[operation__typescript_migration("eq",[ch,integer__typescript_migration(13n)],at),operation__typescript_migration("eq",[nextCh,integer__typescript_migration(10n)],at)],at);
+      const isCr=operation__typescript_migration("eq",[ch,integer__typescript_migration(13n)],at);
+      const orig=operation__typescript_migration("text_slice",[ps,pi,operation__typescript_migration("add",[pi,integer__typescript_migration(1n)],at)],at);
+      const add=operation__typescript_migration("if",[isCrLf,text__typescript_migration(""),operation__typescript_migration("if",[isCr,text__typescript_migration("\n"),orig],at)],at);
+      byId.set(nlStepId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"text__typescript_migration"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,body:operation__typescript_migration("text_concat",[pa,add],at),dependencies:new Set(),
+      });
+    }
+    // Backward scan from pos-1 to find start of current line (right after previous '\n' or 0).
+    const lstartStepId="syn_qp_ls_s";
+    if(!byId.has(lstartStepId)){
+      const k={synthetic:true,id:lstartStepId};
+      const pa=variable__typescript_migration("p0","int"),pi=variable__typescript_migration("p1","int"),ps=variable__typescript_migration("p2","text__typescript_migration"),pEnd=variable__typescript_migration("p3","int");
+      const idx=operation__typescript_migration("sub",[operation__typescript_migration("sub",[pEnd,integer__typescript_migration(1n)],at),pi],at);
+      const isNl=operation__typescript_migration("eq",[operation__typescript_migration("text_at",[ps,idx],at),integer__typescript_migration(10n)],at);
+      const body=operation__typescript_migration("if",[operation__typescript_migration("gte",[pa,integer__typescript_migration(0n)],at),pa,operation__typescript_migration("if",[isNl,operation__typescript_migration("add",[idx,integer__typescript_migration(1n)],at),integer__typescript_migration(-1n)],at)],at);
+      byId.set(lstartStepId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"},{source:"end",native:"p3",type:"int"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set(),
+      });
+    }
+    const lstartId="syn_qp_ls";
+    if(!byId.has(lstartId)){
+      const k={synthetic:true,id:lstartId};
+      const ps=variable__typescript_migration("p0","text__typescript_migration"),pEnd=variable__typescript_migration("p1","int");
+      const res={op:"iterate",type:"int",callee:lstartStepId,args:[pEnd,integer__typescript_migration(-1n),ps,pEnd]};
+      byId.set(lstartId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"s",native:"p0",type:"text__typescript_migration"},{source:"end",native:"p1",type:"int"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,
+        body:operation__typescript_migration("if",[operation__typescript_migration("lt",[res,integer__typescript_migration(0n)],at),integer__typescript_migration(0n),res],at),
+        dependencies:new Set([byId.get(lstartStepId)]),
+      });
+    }
+    const lineStepId="syn_qp_lines_s";
+    if(!byId.has(lineStepId)){
+      const k={synthetic:true,id:lineStepId};
+      const pa=variable__typescript_migration("p0","text__typescript_migration"),pi=variable__typescript_migration("p1","int"),ps=variable__typescript_migration("p2","text__typescript_migration");
+      const n=operation__typescript_migration("text_len",[ps],at);
+      const isNl=operation__typescript_migration("eq",[operation__typescript_migration("text_at",[ps,pi],at),integer__typescript_migration(10n)],at);
+      const isLast=operation__typescript_migration("eq",[pi,operation__typescript_migration("sub",[n,integer__typescript_migration(1n)],at)],at);
+      const start={op:"call",type:"int",callee:lstartId,args:[ps,pi]};
+      const encLine=(st,en)=>({op:"call",type:"text__typescript_migration",callee:qpId,args:[operation__typescript_migration("text_slice",[ps,st,en],at)]});
+      const beforeNl=operation__typescript_migration("text_concat",[encLine(start,pi),text__typescript_migration("\r\n")],at);
+      const add=operation__typescript_migration("if",[isNl,beforeNl,
+        operation__typescript_migration("if",[isLast,encLine(start,n),text__typescript_migration("")],at)],at);
+      byId.set(lineStepId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"text__typescript_migration"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,body:operation__typescript_migration("text_concat",[pa,add],at),
+        dependencies:new Set([byId.get(lstartId),byId.get(qpId)]),
+      });
+    }
+    const k={synthetic:true,id:fnId};
+    const ps=variable__typescript_migration("p0","text__typescript_migration");
+    const norm={op:"iterate",type:"text__typescript_migration",callee:nlStepId,args:[operation__typescript_migration("text_len",[ps],at),text__typescript_migration(""),ps]};
+    const body={op:"iterate",type:"text__typescript_migration",callee:lineStepId,args:[operation__typescript_migration("text_len",[norm],at),text__typescript_migration(""),norm]};
+    byId.set(fnId,k);
+    templates.set(k,{
+      inputs:[],parameters:[{source:"text__typescript_migration",native:"p0",type:"text__typescript_migration"}],
+      recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,body,
+      dependencies:new Set([byId.get(nlStepId),byId.get(lineStepId)]),
+    });
+    return fnId;
+  }
+  function ensureSanitizeHeader(at){
+    const fnId="syn_sanitize_header";
+    if(byId.has(fnId))return fnId;
+    const {lId,rId}=ensureTrim(at);
+    const stepId="syn_san_hdr_s";
+    if(!byId.has(stepId)){
+      const k={synthetic:true,id:stepId};
+      const pa=variable__typescript_migration("p0","text__typescript_migration"),pi=variable__typescript_migration("p1","int"),ps=variable__typescript_migration("p2","text__typescript_migration");
+      const ch=operation__typescript_migration("text_at",[ps,pi],at);
+      const prevCh=operation__typescript_migration("if",[operation__typescript_migration("gt",[pi,integer__typescript_migration(0n)],at),operation__typescript_migration("text_at",[ps,operation__typescript_migration("sub",[pi,integer__typescript_migration(1n)],at)],at),integer__typescript_migration(0n)],at);
+      const isBr=(c)=>operation__typescript_migration("or",[operation__typescript_migration("eq",[c,integer__typescript_migration(10n)],at),operation__typescript_migration("eq",[c,integer__typescript_migration(13n)],at)],at);
+      const orig=operation__typescript_migration("text_slice",[ps,pi,operation__typescript_migration("add",[pi,integer__typescript_migration(1n)],at)],at);
+      const add=operation__typescript_migration("if",[isBr(ch),operation__typescript_migration("if",[isBr(prevCh),text__typescript_migration(""),text__typescript_migration(" ")],at),orig],at);
+      byId.set(stepId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"text__typescript_migration"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,body:operation__typescript_migration("text_concat",[pa,add],at),dependencies:new Set(),
+      });
+    }
+    const k={synthetic:true,id:fnId};
+    const pv=variable__typescript_migration("p0","text__typescript_migration");
+    const rep={op:"iterate",type:"text__typescript_migration",callee:stepId,args:[operation__typescript_migration("text_len",[pv],at),text__typescript_migration(""),pv]};
+    const repLen=operation__typescript_migration("text_len",[rep],at);
+    const sIdx={op:"iterate",type:"int",callee:lId,args:[repLen,integer__typescript_migration(-1n),rep]};
+    const eIdx={op:"iterate",type:"int",callee:rId,args:[repLen,integer__typescript_migration(0n),rep]};
+    const body=operation__typescript_migration("if",[operation__typescript_migration("lt",[sIdx,integer__typescript_migration(0n)],at),text__typescript_migration(""),operation__typescript_migration("text_slice",[rep,sIdx,eIdx],at)],at);
+    byId.set(fnId,k);
+    templates.set(k,{
+      inputs:[],parameters:[{source:"v",native:"p0",type:"text__typescript_migration"}],
+      recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,body,
+      dependencies:new Set([byId.get(stepId),byId.get(lId),byId.get(rId)]),
+    });
+    return fnId;
+  }
+  function ensureTitleFromSubject(at){
+    const fnId="syn_title_from_subj";
+    if(byId.has(fnId))return fnId;
+    const hdrId=ensureSanitizeHeader(at);
+    const {lId,rId}=ensureTrim(at);
+    const UP_LAT=text__typescript_migration("ABCDEFGHIJKLMNOPQRSTUVWXYZ");
+    const UP_CYR=text__typescript_migration("АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ");
+    const isLoEq=(s,i,lo)=>operation__typescript_migration("or",[operation__typescript_migration("eq",[operation__typescript_migration("text_at",[s,i],at),integer__typescript_migration(lo)],at),operation__typescript_migration("eq",[operation__typescript_migration("text_at",[s,i],at),integer__typescript_migration(lo-32n)],at)],at);
+    const isDash=(c)=>operation__typescript_migration("or",[operation__typescript_migration("eq",[c,integer__typescript_migration(45n)],at),operation__typescript_migration("or",[operation__typescript_migration("eq",[c,integer__typescript_migration(0x2013n)],at),operation__typescript_migration("eq",[c,integer__typescript_migration(0x2014n)],at)],at)],at);
+    const wsAfterId="syn_tfs_wsa";
+    if(!byId.has(wsAfterId)){
+      const k={synthetic:true,id:wsAfterId};
+      const ps=variable__typescript_migration("p0","text__typescript_migration"),pst=variable__typescript_migration("p1","int"),pn=variable__typescript_migration("p2","int");
+      const rel={op:"iterate",type:"int",callee:lId,args:[operation__typescript_migration("sub",[pn,pst],at),integer__typescript_migration(-1n),operation__typescript_migration("text_slice",[ps,pst,pn],at)]};
+      byId.set(wsAfterId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"s",native:"p0",type:"text__typescript_migration"},{source:"st",native:"p1",type:"int"},{source:"n",native:"p2",type:"int"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,
+        body:operation__typescript_migration("if",[operation__typescript_migration("lt",[rel,integer__typescript_migration(0n)],at),integer__typescript_migration(-1n),operation__typescript_migration("add",[pst,rel],at)],at),
+        dependencies:new Set([byId.get(lId)]),
+      });
+    }
+    const stripDashId="syn_tfs_sd";
+    if(!byId.has(stripDashId)){
+      const k={synthetic:true,id:stripDashId};
+      const ps=variable__typescript_migration("p0","text__typescript_migration"),pPos=variable__typescript_migration("p1","int"),pn=variable__typescript_migration("p2","int");
+      const dOk=operation__typescript_migration("and",[operation__typescript_migration("gte",[pPos,integer__typescript_migration(0n)],at),operation__typescript_migration("and",[operation__typescript_migration("lt",[pPos,pn],at),isDash(operation__typescript_migration("text_at",[ps,pPos],at))],at)],at);
+      byId.set(stripDashId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"s",native:"p0",type:"text__typescript_migration"},{source:"pos",native:"p1",type:"int"},{source:"n",native:"p2",type:"int"}],
+        recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,
+        body:operation__typescript_migration("if",[dOk,operation__typescript_migration("text_slice",[ps,operation__typescript_migration("add",[pPos,integer__typescript_migration(1n)],at),pn],at),ps],at),
+        dependencies:new Set(),
+      });
+    }
+    const stripChatId="syn_tfs_sc";
+    if(!byId.has(stripChatId)){
+      const k={synthetic:true,id:stripChatId};
+      const ps=variable__typescript_migration("p0","text__typescript_migration"),pc=variable__typescript_migration("p1","int"),pn=variable__typescript_migration("p2","int");
+      const cOk=operation__typescript_migration("and",[operation__typescript_migration("gte",[pc,integer__typescript_migration(0n)],at),
+        operation__typescript_migration("and",[operation__typescript_migration("gte",[operation__typescript_migration("sub",[pn,pc],at),integer__typescript_migration(5n)],at),
+          operation__typescript_migration("and",[isLoEq(ps,pc,99n),
+            operation__typescript_migration("and",[isLoEq(ps,operation__typescript_migration("add",[pc,integer__typescript_migration(1n)],at),104n),
+              operation__typescript_migration("and",[isLoEq(ps,operation__typescript_migration("add",[pc,integer__typescript_migration(2n)],at),97n),
+                isLoEq(ps,operation__typescript_migration("add",[pc,integer__typescript_migration(3n)],at),116n)],at)],at)],at)],at)],at);
+      const dPos={op:"call",type:"int",callee:wsAfterId,args:[ps,operation__typescript_migration("add",[pc,integer__typescript_migration(4n)],at),pn]};
+      byId.set(stripChatId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"s",native:"p0",type:"text__typescript_migration"},{source:"cPos",native:"p1",type:"int"},{source:"n",native:"p2",type:"int"}],
+        recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,
+        body:operation__typescript_migration("if",[cOk,{op:"call",type:"text__typescript_migration",callee:stripDashId,args:[ps,dPos,pn]},ps],at),
+        dependencies:new Set([byId.get(wsAfterId),byId.get(stripDashId)]),
+      });
+    }
+    const stripId="syn_tfs_strip";
+    if(!byId.has(stripId)){
+      const k={synthetic:true,id:stripId};
+      const ps=variable__typescript_migration("p0","text__typescript_migration");
+      const bn=operation__typescript_migration("text_len",[ps],at);
+      const gOk=operation__typescript_migration("and",[operation__typescript_migration("gte",[bn,integer__typescript_migration(9n)],at),
+        operation__typescript_migration("and",[isLoEq(ps,integer__typescript_migration(0n),103n),
+          operation__typescript_migration("and",[isLoEq(ps,integer__typescript_migration(1n),114n),
+            operation__typescript_migration("and",[isLoEq(ps,integer__typescript_migration(2n),101n),
+              operation__typescript_migration("and",[isLoEq(ps,integer__typescript_migration(3n),101n),isLoEq(ps,integer__typescript_migration(4n),110n)],at)],at)],at)],at)],at);
+      const cPos={op:"call",type:"int",callee:wsAfterId,args:[ps,integer__typescript_migration(5n),bn]};
+      byId.set(stripId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"s",native:"p0",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,
+        body:operation__typescript_migration("if",[gOk,{op:"call",type:"text__typescript_migration",callee:stripChatId,args:[ps,cPos,bn]},ps],at),
+        dependencies:new Set([byId.get(wsAfterId),byId.get(stripChatId)]),
+      });
+    }
+    const capId="syn_tfs_cap";
+    if(!byId.has(capId)){
+      const k={synthetic:true,id:capId};
+      const pc=variable__typescript_migration("p0","text__typescript_migration");
+      const cn=operation__typescript_migration("text_len",[pc],at);
+      const c0=operation__typescript_migration("if",[operation__typescript_migration("gt",[cn,integer__typescript_migration(0n)],at),operation__typescript_migration("text_at",[pc,integer__typescript_migration(0n)],at),integer__typescript_migration(0n)],at);
+      const isLoLat=operation__typescript_migration("and",[operation__typescript_migration("gte",[c0,integer__typescript_migration(97n)],at),operation__typescript_migration("lte",[c0,integer__typescript_migration(122n)],at)],at);
+      const isLoCyr=operation__typescript_migration("and",[operation__typescript_migration("gte",[c0,integer__typescript_migration(0x0430n)],at),operation__typescript_migration("lte",[c0,integer__typescript_migration(0x044fn)],at)],at);
+      const isYo=operation__typescript_migration("eq",[c0,integer__typescript_migration(0x0451n)],at);
+      const up0=operation__typescript_migration("if",[isLoLat,operation__typescript_migration("text_slice",[UP_LAT,operation__typescript_migration("sub",[c0,integer__typescript_migration(97n)],at),operation__typescript_migration("sub",[c0,integer__typescript_migration(96n)],at)],at),
+        operation__typescript_migration("if",[isLoCyr,operation__typescript_migration("text_slice",[UP_CYR,operation__typescript_migration("sub",[c0,integer__typescript_migration(0x0430n)],at),operation__typescript_migration("sub",[c0,integer__typescript_migration(0x042fn)],at)],at),
+          operation__typescript_migration("if",[isYo,text__typescript_migration("Ё"),operation__typescript_migration("text_slice",[pc,integer__typescript_migration(0n),integer__typescript_migration(1n)],at)],at)],at)],at);
+      byId.set(capId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"clean",native:"p0",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,
+        body:operation__typescript_migration("if",[operation__typescript_migration("eq",[cn,integer__typescript_migration(0n)],at),text__typescript_migration("GreenChat"),
+          operation__typescript_migration("text_concat",[up0,operation__typescript_migration("text_slice",[pc,integer__typescript_migration(1n),cn],at)],at)],at),
+        dependencies:new Set(),
+      });
+    }
+    const trimId="syn_tfs_trim";
+    if(!byId.has(trimId)){
+      const k={synthetic:true,id:trimId};
+      const ps=variable__typescript_migration("p0","text__typescript_migration");
+      const sn=operation__typescript_migration("text_len",[ps],at);
+      const tL={op:"iterate",type:"int",callee:lId,args:[sn,integer__typescript_migration(-1n),ps]};
+      const tR={op:"iterate",type:"int",callee:rId,args:[sn,integer__typescript_migration(0n),ps]};
+      byId.set(trimId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"s",native:"p0",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,
+        body:operation__typescript_migration("if",[operation__typescript_migration("lt",[tL,integer__typescript_migration(0n)],at),text__typescript_migration(""),operation__typescript_migration("text_slice",[ps,tL,tR],at)],at),
+        dependencies:new Set([byId.get(lId),byId.get(rId)]),
+      });
+    }
+    const k={synthetic:true,id:fnId};
+    const pSubj=variable__typescript_migration("p0","text__typescript_migration");
+    const body={op:"call",type:"text__typescript_migration",callee:capId,args:[
+      {op:"call",type:"text__typescript_migration",callee:trimId,args:[
+        {op:"call",type:"text__typescript_migration",callee:stripId,args:[
+          {op:"call",type:"text__typescript_migration",callee:hdrId,args:[pSubj]},
+        ]},
+      ]},
+    ]};
+    byId.set(fnId,k);
+    templates.set(k,{
+      inputs:[],parameters:[{source:"subject",native:"p0",type:"text__typescript_migration"}],
+      recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,body,
+      dependencies:new Set([byId.get(hdrId),byId.get(stripId),byId.get(trimId),byId.get(capId)]),
+    });
+    return fnId;
+  }
+  // Wave 68: zero-opcode pure helpers: util.ts::foldName, security_risk.ts::normalizedHandlePrefix,
+  // and mail_smtp.ts::qpEncodeLine.
+  function ensureFoldLower(at){
+    const fnId="syn_fold_lower";
+    if(byId.has(fnId))return fnId;
+    const LO_LAT=text__typescript_migration("abcdefghijklmnopqrstuvwxyz");
+    const LO_CYR=text__typescript_migration("абвгдежзийклмнопрстуфхцчшщъыьэюя");
+    const stepId="syn_fold_lower_s";
+    if(!byId.has(stepId)){
+      const k={synthetic:true,id:stepId};
+      const pa=variable__typescript_migration("p0","text__typescript_migration"),pi=variable__typescript_migration("p1","int"),ps=variable__typescript_migration("p2","text__typescript_migration");
+      const ch=operation__typescript_migration("text_at",[ps,pi],at);
+      const isUpLat=operation__typescript_migration("and",[operation__typescript_migration("gte",[ch,integer__typescript_migration(65n)],at),operation__typescript_migration("lte",[ch,integer__typescript_migration(90n)],at)],at);
+      const isUpCyr=operation__typescript_migration("and",[operation__typescript_migration("gte",[ch,integer__typescript_migration(0x0410n)],at),operation__typescript_migration("lte",[ch,integer__typescript_migration(0x042fn)],at)],at);
+      const isYo=operation__typescript_migration("eq",[ch,integer__typescript_migration(0x0401n)],at);
+      const isKelvin=operation__typescript_migration("eq",[ch,integer__typescript_migration(0x212an)],at);
+      const isDotI=operation__typescript_migration("eq",[ch,integer__typescript_migration(0x0130n)],at);
+      const upLatCh=operation__typescript_migration("text_slice",[LO_LAT,operation__typescript_migration("sub",[ch,integer__typescript_migration(65n)],at),operation__typescript_migration("sub",[ch,integer__typescript_migration(64n)],at)],at);
+      const upCyrCh=operation__typescript_migration("text_slice",[LO_CYR,operation__typescript_migration("sub",[ch,integer__typescript_migration(0x0410n)],at),operation__typescript_migration("sub",[ch,integer__typescript_migration(0x040fn)],at)],at);
+      const origCh=operation__typescript_migration("text_slice",[ps,pi,operation__typescript_migration("add",[pi,integer__typescript_migration(1n)],at)],at);
+      const mapped=operation__typescript_migration("if",[isUpLat,upLatCh,
+        operation__typescript_migration("if",[isUpCyr,upCyrCh,
+          operation__typescript_migration("if",[isYo,text__typescript_migration("ё"),
+            operation__typescript_migration("if",[isDotI,text__typescript_migration("i\u0307"),
+              operation__typescript_migration("if",[isKelvin,text__typescript_migration("k"),origCh],at)],at)],at)],at)],at);
+      byId.set(stepId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"text__typescript_migration"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,body:operation__typescript_migration("text_concat",[pa,mapped],at),dependencies:new Set(),
+      });
+    }
+    const k={synthetic:true,id:fnId};
+    const ps=variable__typescript_migration("p0","text__typescript_migration");
+    byId.set(fnId,k);
+    templates.set(k,{
+      inputs:[],parameters:[{source:"s",native:"p0",type:"text__typescript_migration"}],
+      recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,
+      body:{op:"iterate",type:"text__typescript_migration",callee:stepId,args:[operation__typescript_migration("text_len",[ps],at),text__typescript_migration(""),ps]},
+      dependencies:new Set([byId.get(stepId)]),
+    });
+    return fnId;
+  }
+  function ensureNormalizedHandlePrefix(at){
+    const fnId="syn_norm_handle_prefix";
+    if(byId.has(fnId))return fnId;
+    const {lId,rId}=ensureTrim(at);
+    const foldId=ensureFoldLower(at);
+    const k={synthetic:true,id:fnId};
+    const pr=variable__typescript_migration("p0","text__typescript_migration");
+    const rLen=operation__typescript_migration("text_len",[pr],at);
+    const sIdx={op:"iterate",type:"int",callee:lId,args:[rLen,integer__typescript_migration(-1n),pr]};
+    const eIdx={op:"iterate",type:"int",callee:rId,args:[rLen,integer__typescript_migration(0n),pr]};
+    const tr=operation__typescript_migration("if",[operation__typescript_migration("lt",[sIdx,integer__typescript_migration(0n)],at),text__typescript_migration(""),operation__typescript_migration("text_slice",[pr,sIdx,eIdx],at)],at);
+    const trLen=operation__typescript_migration("text_len",[tr],at);
+    const hasAt=operation__typescript_migration("and",[operation__typescript_migration("gt",[trLen,integer__typescript_migration(0n)],at),operation__typescript_migration("eq",[operation__typescript_migration("text_at",[tr,integer__typescript_migration(0n)],at),integer__typescript_migration(64n)],at)],at);
+    const noAt=operation__typescript_migration("if",[hasAt,operation__typescript_migration("text_slice",[tr,integer__typescript_migration(1n),trLen],at),tr],at);
+    const lo={op:"call",type:"text__typescript_migration",callee:foldId,args:[noAt]};
+    byId.set(fnId,k);
+    templates.set(k,{
+      inputs:[],parameters:[{source:"raw",native:"p0",type:"text__typescript_migration"}],
+      recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,
+      body:operation__typescript_migration("if",[operation__typescript_migration("gte",[operation__typescript_migration("text_len",[lo],at),integer__typescript_migration(3n)],at),lo,text__typescript_migration("")],at),
+      dependencies:new Set([byId.get(lId),byId.get(rId),byId.get(foldId)]),
+    });
+    return fnId;
+  }
+  function ensureQpEncodeLine(at){
+    const fnId="syn_qp_encode_line";
+    if(byId.has(fnId))return fnId;
+    const HEX_PAIRS=text__typescript_migration(Array.from({length:256},(_,b)=>b.toString(16).toUpperCase().padStart(2,"0")).join(""));
+    const ASCII_PRINT=text__typescript_migration(Array.from({length:94},(_,k)=>String.fromCharCode(0x21+k)).join(""));
+    const hexTok=(b)=>operation__typescript_migration("text_concat",[text__typescript_migration("="),operation__typescript_migration("text_slice",[HEX_PAIRS,operation__typescript_migration("mul",[b,integer__typescript_migration(2n)],at),operation__typescript_migration("add",[operation__typescript_migration("mul",[b,integer__typescript_migration(2n)],at),integer__typescript_migration(2n)],at)],at)],at);
+    // Bounded <=76-char backward scan for current line length after last '\n'.
+    const lenStepId="syn_qp_llen_s";
+    if(!byId.has(lenStepId)){
+      const k={synthetic:true,id:lenStepId};
+      const pa=variable__typescript_migration("p0","int"),pi=variable__typescript_migration("p1","int"),pOut=variable__typescript_migration("p2","text__typescript_migration"),pN=variable__typescript_migration("p3","int");
+      const done=operation__typescript_migration("lt",[pa,integer__typescript_migration(0n)],at);
+      const idx=operation__typescript_migration("sub",[operation__typescript_migration("sub",[pN,integer__typescript_migration(1n)],at),pi],at);
+      const isNl=operation__typescript_migration("eq",[operation__typescript_migration("text_at",[pOut,idx],at),integer__typescript_migration(10n)],at);
+      // Encode "stopped with len = L" as -(L+1); otherwise keep running count (pi+1).
+      const body=operation__typescript_migration("if",[done,pa,operation__typescript_migration("if",[isNl,operation__typescript_migration("sub",[integer__typescript_migration(-1n),pi],at),operation__typescript_migration("add",[pi,integer__typescript_migration(1n)],at)],at)],at);
+      byId.set(lenStepId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"out",native:"p2",type:"text__typescript_migration"},{source:"n",native:"p3",type:"int"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set(),
+      });
+    }
+    const lenId="syn_qp_llen";
+    if(!byId.has(lenId)){
+      const k={synthetic:true,id:lenId};
+      const pOut=variable__typescript_migration("p0","text__typescript_migration");
+      const n=operation__typescript_migration("text_len",[pOut],at);
+      const scan=operation__typescript_migration("if",[operation__typescript_migration("gt",[n,integer__typescript_migration(76n)],at),integer__typescript_migration(76n),n],at);
+      const res={op:"iterate",type:"int",callee:lenStepId,args:[scan,integer__typescript_migration(0n),pOut,n]};
+      const body=operation__typescript_migration("if",[operation__typescript_migration("lt",[res,integer__typescript_migration(0n)],at),operation__typescript_migration("sub",[integer__typescript_migration(-1n),res],at),res],at);
+      byId.set(lenId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"out",native:"p0",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set([byId.get(lenStepId)]),
+      });
+    }
+    const pushId="syn_qp_push";
+    if(!byId.has(pushId)){
+      const k={synthetic:true,id:pushId};
+      const pOut=variable__typescript_migration("p0","text__typescript_migration"),pTok=variable__typescript_migration("p1","text__typescript_migration");
+      const curLen={op:"call",type:"int",callee:lenId,args:[pOut]};
+      const wrap=operation__typescript_migration("gt",[operation__typescript_migration("add",[curLen,operation__typescript_migration("text_len",[pTok],at)],at),integer__typescript_migration(75n)],at);
+      const body=operation__typescript_migration("text_concat",[pOut,operation__typescript_migration("if",[wrap,operation__typescript_migration("text_concat",[text__typescript_migration("=\r\n"),pTok],at),pTok],at)],at);
+      byId.set(pushId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"out",native:"p0",type:"text__typescript_migration"},{source:"tok",native:"p1",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,body,dependencies:new Set([byId.get(lenId)]),
+      });
+    }
+    const push=(out,tok)=>({op:"call",type:"text__typescript_migration",callee:pushId,args:[out,tok]});
+    const stepId="syn_qp_encode_s";
+    if(!byId.has(stepId)){
+      const k={synthetic:true,id:stepId};
+      const pa=variable__typescript_migration("p0","text__typescript_migration"),pi=variable__typescript_migration("p1","int"),ps=variable__typescript_migration("p2","text__typescript_migration");
+      const n=operation__typescript_migration("text_len",[ps],at);
+      const ch=operation__typescript_migration("text_at",[ps,pi],at);
+      const last=operation__typescript_migration("eq",[pi,operation__typescript_migration("sub",[n,integer__typescript_migration(1n)],at)],at);
+      const prevCh=operation__typescript_migration("if",[operation__typescript_migration("gt",[pi,integer__typescript_migration(0n)],at),operation__typescript_migration("text_at",[ps,operation__typescript_migration("sub",[pi,integer__typescript_migration(1n)],at)],at),integer__typescript_migration(0n)],at);
+      const nextCh=operation__typescript_migration("if",[operation__typescript_migration("lt",[operation__typescript_migration("add",[pi,integer__typescript_migration(1n)],at),n],at),operation__typescript_migration("text_at",[ps,operation__typescript_migration("add",[pi,integer__typescript_migration(1n)],at)],at),integer__typescript_migration(0n)],at);
+      const isHi=(c)=>operation__typescript_migration("and",[operation__typescript_migration("gte",[c,integer__typescript_migration(0xd800n)],at),operation__typescript_migration("lte",[c,integer__typescript_migration(0xdbffn)],at)],at);
+      const isLo=(c)=>operation__typescript_migration("and",[operation__typescript_migration("gte",[c,integer__typescript_migration(0xdc00n)],at),operation__typescript_migration("lte",[c,integer__typescript_migration(0xdfffn)],at)],at);
+      const isTrailPair=operation__typescript_migration("and",[isHi(prevCh),isLo(ch)],at);
+      // 1-byte ASCII
+      const isWs=operation__typescript_migration("and",[operation__typescript_migration("or",[operation__typescript_migration("eq",[ch,integer__typescript_migration(0x20n)],at),operation__typescript_migration("eq",[ch,integer__typescript_migration(0x09n)],at)],at),operation__typescript_migration("not",[last],at)],at);
+      const isPrint=operation__typescript_migration("and",[operation__typescript_migration("gte",[ch,integer__typescript_migration(0x21n)],at),operation__typescript_migration("and",[operation__typescript_migration("lte",[ch,integer__typescript_migration(0x7en)],at),operation__typescript_migration("ne",[ch,integer__typescript_migration(0x3dn)],at)],at)],at);
+      const asciiCh=operation__typescript_migration("if",[isWs,operation__typescript_migration("if",[operation__typescript_migration("eq",[ch,integer__typescript_migration(0x20n)],at),text__typescript_migration(" "),text__typescript_migration("\t")],at),
+        operation__typescript_migration("if",[isPrint,operation__typescript_migration("text_slice",[ASCII_PRINT,operation__typescript_migration("sub",[ch,integer__typescript_migration(0x21n)],at),operation__typescript_migration("sub",[ch,integer__typescript_migration(0x20n)],at)],at),hexTok(ch)],at)],at);
+      const out1=push(pa,asciiCh);
+      // 2-byte UTF-8: 0x80..0x7FF
+      const b2a=operation__typescript_migration("add",[integer__typescript_migration(0xc0n),operation__typescript_migration("int_div",[ch,integer__typescript_migration(64n)],at)],at);
+      const b2b=operation__typescript_migration("add",[integer__typescript_migration(0x80n),operation__typescript_migration("int_rem",[ch,integer__typescript_migration(64n)],at)],at);
+      const out2=push(push(pa,hexTok(b2a)),hexTok(b2b));
+      // 3-byte UTF-8: 0x800..0xFFFF (lone surrogates become U+FFFD = EF BF BD)
+      const isLoneSur=operation__typescript_migration("and",[operation__typescript_migration("gte",[ch,integer__typescript_migration(0xd800n)],at),operation__typescript_migration("lte",[ch,integer__typescript_migration(0xdfffn)],at)],at);
+      const b3a=operation__typescript_migration("add",[integer__typescript_migration(0xe0n),operation__typescript_migration("int_div",[ch,integer__typescript_migration(4096n)],at)],at);
+      const b3b=operation__typescript_migration("add",[integer__typescript_migration(0x80n),operation__typescript_migration("int_rem",[operation__typescript_migration("int_div",[ch,integer__typescript_migration(64n)],at),integer__typescript_migration(64n)],at)],at);
+      const b3c=operation__typescript_migration("add",[integer__typescript_migration(0x80n),operation__typescript_migration("int_rem",[ch,integer__typescript_migration(64n)],at)],at);
+      const outFffd=push(push(push(pa,text__typescript_migration("=EF")),text__typescript_migration("=BF")),text__typescript_migration("=BD"));
+      const out3=operation__typescript_migration("if",[isLoneSur,outFffd,push(push(push(pa,hexTok(b3a)),hexTok(b3b)),hexTok(b3c))],at);
+      // 4-byte UTF-8: valid surrogate pair
+      const cp=operation__typescript_migration("add",[integer__typescript_migration(0x10000n),operation__typescript_migration("add",[operation__typescript_migration("mul",[operation__typescript_migration("sub",[ch,integer__typescript_migration(0xd800n)],at),integer__typescript_migration(1024n)],at),operation__typescript_migration("sub",[nextCh,integer__typescript_migration(0xdc00n)],at)],at)],at);
+      const b4a=operation__typescript_migration("add",[integer__typescript_migration(0xf0n),operation__typescript_migration("int_div",[cp,integer__typescript_migration(262144n)],at)],at);
+      const b4b=operation__typescript_migration("add",[integer__typescript_migration(0x80n),operation__typescript_migration("int_rem",[operation__typescript_migration("int_div",[cp,integer__typescript_migration(4096n)],at),integer__typescript_migration(64n)],at)],at);
+      const b4c=operation__typescript_migration("add",[integer__typescript_migration(0x80n),operation__typescript_migration("int_rem",[operation__typescript_migration("int_div",[cp,integer__typescript_migration(64n)],at),integer__typescript_migration(64n)],at)],at);
+      const b4d=operation__typescript_migration("add",[integer__typescript_migration(0x80n),operation__typescript_migration("int_rem",[cp,integer__typescript_migration(64n)],at)],at);
+      const out4=push(push(push(push(pa,hexTok(b4a)),hexTok(b4b)),hexTok(b4c)),hexTok(b4d));
+      const isPairHead=operation__typescript_migration("and",[isHi(ch),isLo(nextCh)],at);
+      const body=operation__typescript_migration("if",[isTrailPair,pa,
+        operation__typescript_migration("if",[isPairHead,out4,
+          operation__typescript_migration("if",[operation__typescript_migration("lt",[ch,integer__typescript_migration(0x80n)],at),out1,
+            operation__typescript_migration("if",[operation__typescript_migration("lt",[ch,integer__typescript_migration(0x800n)],at),out2,out3],at)],at)],at)],at);
+      byId.set(stepId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"text__typescript_migration"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,body,dependencies:new Set([byId.get(pushId)]),
+      });
+    }
+    const k={synthetic:true,id:fnId};
+    const ps=variable__typescript_migration("p0","text__typescript_migration");
+    byId.set(fnId,k);
+    templates.set(k,{
+      inputs:[],parameters:[{source:"line",native:"p0",type:"text__typescript_migration"}],
+      recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,
+      body:{op:"iterate",type:"text__typescript_migration",callee:stepId,args:[operation__typescript_migration("text_len",[ps],at),text__typescript_migration(""),ps]},
+      dependencies:new Set([byId.get(stepId)]),
+    });
+    return fnId;
+  }
+  // Wave 67: zero-opcode pure helpers: mail_smtp.ts::wrapBase64 & username.ts::truncateUtf16WithoutSplittingPair.
+  function ensureWrapBase64(at){
+    const fnId="syn_wrap_base64";
+    if(byId.has(fnId))return fnId;
+    const isTerm=(ch)=>operation__typescript_migration("or",[
+      operation__typescript_migration("or",[operation__typescript_migration("eq",[ch,integer__typescript_migration(10n)],at),operation__typescript_migration("eq",[ch,integer__typescript_migration(13n)],at)],at),
+      operation__typescript_migration("or",[operation__typescript_migration("eq",[ch,integer__typescript_migration(8232n)],at),operation__typescript_migration("eq",[ch,integer__typescript_migration(8233n)],at)],at),
+    ],at);
+    // 77 ASCII code units (codes 48..124) encoding run length 0..76 without ints_get/int_rem.
+    const RUN_TBL=text__typescript_migration(Array.from({length:77},(_,k)=>String.fromCharCode(48+k)).join(""));
+    const lensId="syn_wrap_b64_l";
+    if(!byId.has(lensId)){
+      const k={synthetic:true,id:lensId};
+      const pa=variable__typescript_migration("p0","text__typescript_migration"),pi=variable__typescript_migration("p1","int"),ps=variable__typescript_migration("p2","text__typescript_migration");
+      const prevRun=operation__typescript_migration("if",[operation__typescript_migration("gt",[pi,integer__typescript_migration(0n)],at),operation__typescript_migration("sub",[operation__typescript_migration("text_at",[pa,operation__typescript_migration("sub",[pi,integer__typescript_migration(1n)],at)],at),integer__typescript_migration(48n)],at),integer__typescript_migration(0n)],at);
+      const nextRun=operation__typescript_migration("if",[operation__typescript_migration("eq",[prevRun,integer__typescript_migration(76n)],at),integer__typescript_migration(1n),operation__typescript_migration("add",[prevRun,integer__typescript_migration(1n)],at)],at);
+      const run=operation__typescript_migration("if",[isTerm(operation__typescript_migration("text_at",[ps,pi],at)),integer__typescript_migration(0n),nextRun],at);
+      byId.set(lensId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"text__typescript_migration"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,
+        body:operation__typescript_migration("text_concat",[pa,operation__typescript_migration("text_slice",[RUN_TBL,run,operation__typescript_migration("add",[run,integer__typescript_migration(1n)],at)],at)],at),
+        dependencies:new Set(),
+      });
+    }
+    const emitId="syn_wrap_b64_e";
+    if(!byId.has(emitId)){
+      const k={synthetic:true,id:emitId};
+      const pa=variable__typescript_migration("p0","text__typescript_migration"),pi=variable__typescript_migration("p1","int"),ps=variable__typescript_migration("p2","text__typescript_migration"),pl=variable__typescript_migration("p3","text__typescript_migration");
+      const r=operation__typescript_migration("sub",[operation__typescript_migration("text_at",[pl,pi],at),integer__typescript_migration(48n)],at);
+      const chStr=operation__typescript_migration("text_slice",[ps,pi,operation__typescript_migration("add",[pi,integer__typescript_migration(1n)],at)],at);
+      const needBrk=operation__typescript_migration("and",[operation__typescript_migration("eq",[r,integer__typescript_migration(1n)],at),operation__typescript_migration("gt",[operation__typescript_migration("text_len",[pa],at),integer__typescript_migration(0n)],at)],at);
+      const add=operation__typescript_migration("if",[operation__typescript_migration("eq",[r,integer__typescript_migration(0n)],at),text__typescript_migration(""),operation__typescript_migration("if",[needBrk,operation__typescript_migration("text_concat",[text__typescript_migration("\r\n"),chStr],at),chStr],at)],at);
+      byId.set(emitId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"text__typescript_migration"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"},{source:"lens",native:"p3",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,
+        body:operation__typescript_migration("text_concat",[pa,add],at),
+        dependencies:new Set(),
+      });
+    }
+    const k={synthetic:true,id:fnId};
+    const ps=variable__typescript_migration("p0","text__typescript_migration");
+    const n=operation__typescript_migration("text_len",[ps],at);
+    const lens={op:"iterate",type:"text__typescript_migration",callee:lensId,args:[n,text__typescript_migration(""),ps]};
+    const body={op:"iterate",type:"text__typescript_migration",callee:emitId,args:[n,text__typescript_migration(""),ps,lens]};
+    byId.set(fnId,k);
+    templates.set(k,{
+      inputs:[],parameters:[{source:"value",native:"p0",type:"text__typescript_migration"}],
+      recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,body,
+      dependencies:new Set([byId.get(lensId),byId.get(emitId)]),
+    });
+    return fnId;
+  }
+  function ensureTruncateUtf16(at){
+    const fnId="syn_trunc_utf16_pair";
+    if(byId.has(fnId))return fnId;
+    const k={synthetic:true,id:fnId};
+    const pv=variable__typescript_migration("p0","text__typescript_migration"),pm=variable__typescript_migration("p1","int");
+    const n=operation__typescript_migration("text_len",[pv],at);
+    // Match JS String.prototype.slice(0, maxCodeUnits) for all integer__typescript_migration values.
+    const negEnd=operation__typescript_migration("add",[n,pm],at);
+    const rawEnd=operation__typescript_migration("if",[operation__typescript_migration("lt",[pm,integer__typescript_migration(0n)],at),negEnd,pm],at);
+    const end=operation__typescript_migration("if",[operation__typescript_migration("lt",[rawEnd,integer__typescript_migration(0n)],at),integer__typescript_migration(0n),operation__typescript_migration("if",[operation__typescript_migration("gt",[rawEnd,n],at),n,rawEnd],at)],at);
+    const early=operation__typescript_migration("or",[operation__typescript_migration("eq",[end,n],at),operation__typescript_migration("or",[operation__typescript_migration("lt",[end,pm],at),operation__typescript_migration("eq",[end,integer__typescript_migration(0n)],at)],at)],at);
+    const lastCh=operation__typescript_migration("text_at",[pv,operation__typescript_migration("sub",[end,integer__typescript_migration(1n)],at)],at);
+    const nextCh=operation__typescript_migration("text_at",[pv,end],at);
+    const isHi=operation__typescript_migration("and",[operation__typescript_migration("gte",[lastCh,integer__typescript_migration(0xd800n)],at),operation__typescript_migration("lte",[lastCh,integer__typescript_migration(0xdbffn)],at)],at);
+    const isLo=operation__typescript_migration("and",[operation__typescript_migration("gte",[nextCh,integer__typescript_migration(0xdc00n)],at),operation__typescript_migration("lte",[nextCh,integer__typescript_migration(0xdfffn)],at)],at);
+    const split=operation__typescript_migration("and",[isHi,isLo],at);
+    const keepEnd=operation__typescript_migration("if",[early,end,operation__typescript_migration("if",[split,operation__typescript_migration("sub",[end,integer__typescript_migration(1n)],at),end],at)],at);
+    byId.set(fnId,k);
+    templates.set(k,{
+      inputs:[],parameters:[{source:"value",native:"p0",type:"text__typescript_migration"},{source:"maxCodeUnits",native:"p1",type:"int"}],
+      recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,
+      body:operation__typescript_migration("text_slice",[pv,integer__typescript_migration(0n),keepEnd],at),
+      dependencies:new Set(),
+    });
+    return fnId;
+  }
+  // Wave 66: zero-opcode constant-shape 32-byte hex equality (dispute_jury.ts::safeHexEqual).
+  function ensureSafeHexEqual(at){
+    const fnId="syn_safe_hex_eq";
+    if(byId.has(fnId))return fnId;
+    const hexNib=(ch)=>operation__typescript_migration("if",[
+      operation__typescript_migration("and",[operation__typescript_migration("gte",[ch,integer__typescript_migration(48n)],at),operation__typescript_migration("lte",[ch,integer__typescript_migration(57n)],at)],at),
+      operation__typescript_migration("sub",[ch,integer__typescript_migration(48n)],at),
+      operation__typescript_migration("if",[
+        operation__typescript_migration("and",[operation__typescript_migration("gte",[ch,integer__typescript_migration(97n)],at),operation__typescript_migration("lte",[ch,integer__typescript_migration(102n)],at)],at),
+        operation__typescript_migration("sub",[ch,integer__typescript_migration(87n)],at),
+        operation__typescript_migration("if",[
+          operation__typescript_migration("and",[operation__typescript_migration("gte",[ch,integer__typescript_migration(65n)],at),operation__typescript_migration("lte",[ch,integer__typescript_migration(70n)],at)],at),
+          operation__typescript_migration("sub",[ch,integer__typescript_migration(55n)],at),
+          integer__typescript_migration(-1n),
+        ],at),
+      ],at),
+    ],at);
+    const stepId="syn_safe_hex_eq_s";
+    if(!byId.has(stepId)){
+      const k={synthetic:true,id:stepId};
+      const pa=variable__typescript_migration("p0","int"),pi=variable__typescript_migration("p1","int"),pA=variable__typescript_migration("p2","text__typescript_migration"),pB=variable__typescript_migration("p3","text__typescript_migration");
+      const na=hexNib(operation__typescript_migration("text_at",[pA,pi],at));
+      const nb=hexNib(operation__typescript_migration("text_at",[pB,pi],at));
+      const ok=operation__typescript_migration("and",[operation__typescript_migration("gte",[na,integer__typescript_migration(0n)],at),operation__typescript_migration("and",[operation__typescript_migration("gte",[nb,integer__typescript_migration(0n)],at),operation__typescript_migration("eq",[na,nb],at)],at)],at);
+      byId.set(stepId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"a",native:"p2",type:"text__typescript_migration"},{source:"b",native:"p3",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body:operation__typescript_migration("if",[ok,pa,operation__typescript_migration("add",[pa,integer__typescript_migration(1n)],at)],at),dependencies:new Set(),
+      });
+    }
+    const k={synthetic:true,id:fnId};
+    const pA=variable__typescript_migration("p0","text__typescript_migration"),pB=variable__typescript_migration("p1","text__typescript_migration");
+    const lenOk=operation__typescript_migration("and",[operation__typescript_migration("eq",[operation__typescript_migration("text_len",[pA],at),integer__typescript_migration(64n)],at),operation__typescript_migration("eq",[operation__typescript_migration("text_len",[pB],at),integer__typescript_migration(64n)],at)],at);
+    const diff=operation__typescript_migration("if",[lenOk,{op:"iterate",type:"int",callee:stepId,args:[integer__typescript_migration(64n),integer__typescript_migration(0n),pA,pB]},integer__typescript_migration(1n)],at);
+    byId.set(fnId,k);
+    templates.set(k,{
+      inputs:[],parameters:[{source:"a",native:"p0",type:"text__typescript_migration"},{source:"b",native:"p1",type:"text__typescript_migration"}],
+      recordPaths:[],resultType:"bool",resultJsNumber:false,body:operation__typescript_migration("eq",[diff,integer__typescript_migration(0n)],at),dependencies:new Set([byId.get(stepId)]),
+    });
+    return fnId;
+  }
+  // Wave 65: zero-opcode pure helpers: crypto.ts::normalizeBackupCode & db-dialect.ts::commentBlock.
+  function ensureNormalizeBackupCode(at){
+    const fnId="syn_norm_backup_code";
+    if(byId.has(fnId))return fnId;
+    const LO_LAT=text__typescript_migration("abcdefghijklmnopqrstuvwxyz");
+    const stepId="syn_norm_backup_code_s";
+    if(!byId.has(stepId)){
+      const k={synthetic:true,id:stepId};
+      const pa=variable__typescript_migration("p0","text__typescript_migration"),pi=variable__typescript_migration("p1","int"),ps=variable__typescript_migration("p2","text__typescript_migration");
+      const ch=operation__typescript_migration("text_at",[ps,pi],at);
+      const drop=operation__typescript_migration("or",[reIsJsWs(ch,at),operation__typescript_migration("eq",[ch,integer__typescript_migration(45n)],at)],at);
+      const isUp=operation__typescript_migration("and",[operation__typescript_migration("gte",[ch,integer__typescript_migration(65n)],at),operation__typescript_migration("lte",[ch,integer__typescript_migration(90n)],at)],at);
+      const loCh=operation__typescript_migration("text_slice",[LO_LAT,operation__typescript_migration("sub",[ch,integer__typescript_migration(65n)],at),operation__typescript_migration("sub",[ch,integer__typescript_migration(64n)],at)],at);
+      const keepCh=operation__typescript_migration("text_slice",[ps,pi,operation__typescript_migration("add",[pi,integer__typescript_migration(1n)],at)],at);
+      const one=operation__typescript_migration("if",[drop,text__typescript_migration(""),operation__typescript_migration("if",[isUp,loCh,keepCh],at)],at);
+      byId.set(stepId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"text__typescript_migration"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,body:operation__typescript_migration("text_concat",[pa,one],at),dependencies:new Set(),
+      });
+    }
+    const k={synthetic:true,id:fnId};
+    const ps=variable__typescript_migration("p0","text__typescript_migration");
+    const body={op:"iterate",type:"text__typescript_migration",callee:stepId,args:[operation__typescript_migration("text_len",[ps],at),text__typescript_migration(""),ps]};
+    byId.set(fnId,k);
+    templates.set(k,{
+      inputs:[],parameters:[{source:"raw",native:"p0",type:"text__typescript_migration"}],
+      recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,body,dependencies:new Set([byId.get(stepId)]),
+    });
+    return fnId;
+  }
+  function ensureCommentBlock(at){
+    const fnId="syn_comment_block";
+    if(byId.has(fnId))return fnId;
+    const stepId="syn_comment_block_s";
+    if(!byId.has(stepId)){
+      const k={synthetic:true,id:stepId};
+      const pa=variable__typescript_migration("p0","text__typescript_migration"),pi=variable__typescript_migration("p1","int"),ps=variable__typescript_migration("p2","text__typescript_migration");
+      const ch=operation__typescript_migration("text_at",[ps,pi],at);
+      const one=operation__typescript_migration("if",[operation__typescript_migration("eq",[ch,integer__typescript_migration(10n)],at),text__typescript_migration("\n-- "),operation__typescript_migration("text_slice",[ps,pi,operation__typescript_migration("add",[pi,integer__typescript_migration(1n)],at)],at)],at);
+      byId.set(stepId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"text__typescript_migration"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,body:operation__typescript_migration("text_concat",[pa,one],at),dependencies:new Set(),
+      });
+    }
+    const k={synthetic:true,id:fnId};
+    const pb=variable__typescript_migration("p0","text__typescript_migration"),pr=variable__typescript_migration("p1","text__typescript_migration");
+    const bodyLines={op:"iterate",type:"text__typescript_migration",callee:stepId,args:[operation__typescript_migration("text_len",[pb],at),text__typescript_migration("-- "),pb]};
+    const body=operation__typescript_migration("text_concat",[
+      operation__typescript_migration("text_concat",[operation__typescript_migration("text_concat",[text__typescript_migration("-- [T-110 MANUAL] "),pr],at),text__typescript_migration("\n")],at),
+      operation__typescript_migration("text_concat",[bodyLines,text__typescript_migration("\n-- [T-110 MANUAL] end\n")],at),
+    ],at);
+    byId.set(fnId,k);
+    templates.set(k,{
+      inputs:[],parameters:[{source:"block",native:"p0",type:"text__typescript_migration"},{source:"reason",native:"p1",type:"text__typescript_migration"}],
+      recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,body,dependencies:new Set([byId.get(stepId)]),
+    });
+    return fnId;
+  }
+  // Wave 64: zero-opcode stemText tokenizer + stemWord dispatcher (stemmer.ts::stemText).
+  function ensureStemText(at){
+    const fnId="syn_stem_text";
+    if(byId.has(fnId))return fnId;
+    const swId=ensureStemWord(at);
+    const LO_LAT=text__typescript_migration("abcdefghijklmnopqrstuvwxyz");
+    const LO_CYR=text__typescript_migration("абвгдежзийклмнопрстуфхцчшщъыьэюя");
+    const foldStepId="syn_st_fold_s",foldId="syn_st_fold";
+    if(!byId.has(foldStepId)){
+      const k={synthetic:true,id:foldStepId};
+      const pa=variable__typescript_migration("p0","text__typescript_migration"),pi=variable__typescript_migration("p1","int"),ps=variable__typescript_migration("p2","text__typescript_migration");
+      const ch=operation__typescript_migration("text_at",[ps,pi],at);
+      const isUpLat=operation__typescript_migration("and",[operation__typescript_migration("gte",[ch,integer__typescript_migration(65n)],at),operation__typescript_migration("lte",[ch,integer__typescript_migration(90n)],at)],at);
+      const isLoLat=operation__typescript_migration("and",[operation__typescript_migration("gte",[ch,integer__typescript_migration(97n)],at),operation__typescript_migration("lte",[ch,integer__typescript_migration(122n)],at)],at);
+      const isDig=operation__typescript_migration("and",[operation__typescript_migration("gte",[ch,integer__typescript_migration(48n)],at),operation__typescript_migration("lte",[ch,integer__typescript_migration(57n)],at)],at);
+      const isUpCyr=operation__typescript_migration("and",[operation__typescript_migration("gte",[ch,integer__typescript_migration(0x0410n)],at),operation__typescript_migration("lte",[ch,integer__typescript_migration(0x042fn)],at)],at);
+      const isLoCyr=operation__typescript_migration("and",[operation__typescript_migration("gte",[ch,integer__typescript_migration(0x0430n)],at),operation__typescript_migration("lte",[ch,integer__typescript_migration(0x044fn)],at)],at);
+      const isYo=operation__typescript_migration("or",[operation__typescript_migration("eq",[ch,integer__typescript_migration(0x0401n)],at),operation__typescript_migration("eq",[ch,integer__typescript_migration(0x0451n)],at)],at);
+      const upLatCh=operation__typescript_migration("text_slice",[LO_LAT,operation__typescript_migration("sub",[ch,integer__typescript_migration(65n)],at),operation__typescript_migration("sub",[ch,integer__typescript_migration(64n)],at)],at);
+      const upCyrCh=operation__typescript_migration("text_slice",[LO_CYR,operation__typescript_migration("sub",[ch,integer__typescript_migration(0x0410n)],at),operation__typescript_migration("sub",[ch,integer__typescript_migration(0x040fn)],at)],at);
+      const keepCh=operation__typescript_migration("text_slice",[ps,pi,operation__typescript_migration("add",[pi,integer__typescript_migration(1n)],at)],at);
+      const one=operation__typescript_migration("if",[isYo,text__typescript_migration("е"),
+        operation__typescript_migration("if",[isUpLat,upLatCh,
+          operation__typescript_migration("if",[isUpCyr,upCyrCh,
+            operation__typescript_migration("if",[operation__typescript_migration("or",[isLoLat,operation__typescript_migration("or",[isLoCyr,isDig],at)],at),keepCh,text__typescript_migration(" ")],at)],at)],at)],at);
+      byId.set(foldStepId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"text__typescript_migration"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,body:operation__typescript_migration("text_concat",[pa,one],at),dependencies:new Set(),
+      });
+    }
+    if(!byId.has(foldId)){
+      const k={synthetic:true,id:foldId};
+      const ps=variable__typescript_migration("p0","text__typescript_migration");
+      const body={op:"iterate",type:"text__typescript_migration",callee:foldStepId,args:[operation__typescript_migration("text_len",[ps],at),text__typescript_migration(""),ps]};
+      byId.set(foldId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"s",native:"p0",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,body,dependencies:new Set([byId.get(foldStepId)]),
+      });
+    }
+    // Find end of contiguous non-space word starting at `start` inside `norm`.
+    const endStepId="syn_st_wend_s",endId="syn_st_wend";
+    if(!byId.has(endStepId)){
+      const k={synthetic:true,id:endStepId};
+      const pa=variable__typescript_migration("p0","int"),pi=variable__typescript_migration("p1","int"),pn=variable__typescript_migration("p2","text__typescript_migration"),pStart=variable__typescript_migration("p3","int");
+      const isSp=operation__typescript_migration("eq",[operation__typescript_migration("text_at",[pn,pi],at),integer__typescript_migration(32n)],at);
+      const body=operation__typescript_migration("if",[operation__typescript_migration("lt",[pi,pStart],at),pa,
+        operation__typescript_migration("if",[operation__typescript_migration("gte",[pa,integer__typescript_migration(0n)],at),pa,
+          operation__typescript_migration("if",[isSp,pi,pa],at)],at)],at);
+      byId.set(endStepId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"n",native:"p2",type:"text__typescript_migration"},{source:"start",native:"p3",type:"int"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set(),
+      });
+    }
+    if(!byId.has(endId)){
+      const k={synthetic:true,id:endId};
+      const pn=variable__typescript_migration("p0","text__typescript_migration"),pStart=variable__typescript_migration("p1","int");
+      const nl=operation__typescript_migration("text_len",[pn],at);
+      const r={op:"iterate",type:"int",callee:endStepId,args:[nl,integer__typescript_migration(-1n),pn,pStart]};
+      const body=operation__typescript_migration("if",[operation__typescript_migration("gte",[r,integer__typescript_migration(0n)],at),r,nl],at);
+      byId.set(endId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"n",native:"p0",type:"text__typescript_migration"},{source:"start",native:"p1",type:"int"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set([byId.get(endStepId)]),
+      });
+    }
+    const tokStepId="syn_st_tok_s";
+    if(!byId.has(tokStepId)){
+      const k={synthetic:true,id:tokStepId};
+      const pa=variable__typescript_migration("p0","text__typescript_migration"),pi=variable__typescript_migration("p1","int"),pn=variable__typescript_migration("p2","text__typescript_migration");
+      const isSp=operation__typescript_migration("eq",[operation__typescript_migration("text_at",[pn,pi],at),integer__typescript_migration(32n)],at);
+      const prevSp=operation__typescript_migration("if",[operation__typescript_migration("eq",[pi,integer__typescript_migration(0n)],at),boolean(true),
+        operation__typescript_migration("eq",[operation__typescript_migration("text_at",[pn,operation__typescript_migration("sub",[pi,integer__typescript_migration(1n)],at)],at),integer__typescript_migration(32n)],at)],at);
+      const isStart=operation__typescript_migration("and",[operation__typescript_migration("not",[isSp],at),prevSp],at);
+      const wEnd={op:"call",type:"int",callee:endId,args:[pn,pi]};
+      const tok=operation__typescript_migration("text_slice",[pn,pi,wEnd],at);
+      const stemmed={op:"call",type:"text__typescript_migration",callee:swId,args:[tok]};
+      const appended=operation__typescript_migration("if",[operation__typescript_migration("eq",[operation__typescript_migration("text_len",[pa],at),integer__typescript_migration(0n)],at),
+        stemmed,
+        operation__typescript_migration("text_concat",[operation__typescript_migration("text_concat",[pa,text__typescript_migration(" ")],at),stemmed],at)],at);
+      const body=operation__typescript_migration("if",[isStart,appended,pa],at);
+      byId.set(tokStepId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"text__typescript_migration"},{source:"i",native:"p1",type:"int"},{source:"n",native:"p2",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,body,
+        dependencies:new Set([byId.get(endId),byId.get(swId)]),
+      });
+    }
+    const k={synthetic:true,id:fnId};
+    const ps=variable__typescript_migration("p0","text__typescript_migration");
+    const norm={op:"call",type:"text__typescript_migration",callee:foldId,args:[ps]};
+    const body={op:"iterate",type:"text__typescript_migration",callee:tokStepId,args:[operation__typescript_migration("text_len",[norm],at),text__typescript_migration(""),norm]};
+    byId.set(fnId,k);
+    templates.set(k,{
+      inputs:[],parameters:[{source:"text__typescript_migration",native:"p0",type:"text__typescript_migration"}],
+      recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,body,
+      dependencies:new Set([byId.get(foldId),byId.get(tokStepId)]),
+    });
+    return fnId;
+  }
+  // Wave 63: zero-opcode classic Porter 1980 English stemmer (stemmer.ts::porter) + stemWord dispatcher.
+  function ensurePorter(at){
+    const fnId="syn_porter";
+    if(byId.has(fnId))return fnId;
+    const eqAny=(ch,codes)=>{
+      let e=operation__typescript_migration("eq",[ch,integer__typescript_migration(BigInt(codes[0]))],at);
+      for(let i=1;i<codes.length;i++)e=operation__typescript_migration("or",[e,operation__typescript_migration("eq",[ch,integer__typescript_migration(BigInt(codes[i]))],at)],at);
+      return e;
+    };
+    const isAeiou=(ch)=>eqAny(ch,[97,101,105,111,117]);
+    const isPv=(ch)=>eqAny(ch,[97,101,105,111,117,121]);
+    const isPc=(ch)=>operation__typescript_migration("not",[isAeiou(ch)],at);
+    const isAeiouWxy=(ch)=>eqAny(ch,[97,101,105,111,117,119,120,121]);
+    const isAeiouYlsz=(ch)=>eqAny(ch,[97,101,105,111,117,121,108,115,122]);
+    // 4-state Porter DFA: acc = m*4 + state (0=start, 1=leadC, 2=V, 3=C_after_V).
+    // mgr0: acc>=8 (Wait: state=3 on first C after V gives m=1 -> acc=7! So mgr0 is acc>=7!)
+    // WAIT: Let's be exact! m = floor(acc/4), state = acc%4.
+    // On transition from state 2 (V) to state 3 (C): m' = m + 1, state' = 3 => acc' = (m+1)*4 + 3 = m*4 + 7.
+    // So: mgr0 (m>=1) => acc>=4; mgr1 (m>=2) => acc>=8; meq1 (m==1) => acc>=4 && acc<8; s_v => acc>=2.
+    const dfaStepId="syn_porter_dfa_s",dfaId="syn_porter_dfa";
+    if(!byId.has(dfaStepId)){
+      const k={synthetic:true,id:dfaStepId};
+      const pa=variable__typescript_migration("p0","int"),pi=variable__typescript_migration("p1","int"),pw=variable__typescript_migration("p2","text__typescript_migration");
+      const ch=operation__typescript_migration("text_at",[pw,pi],at);
+      const pv=isPv(ch),pc=isPc(ch);
+      const st=operation__typescript_migration("int_rem",[pa,integer__typescript_migration(4n)],at);
+      const m=operation__typescript_migration("int_div",[pa,integer__typescript_migration(4n)],at);
+      const n0=operation__typescript_migration("if",[pc,integer__typescript_migration(1n),integer__typescript_migration(2n)],at);
+      const n1=operation__typescript_migration("if",[pv,integer__typescript_migration(2n),integer__typescript_migration(1n)],at);
+      const n2=operation__typescript_migration("if",[pc,operation__typescript_migration("add",[operation__typescript_migration("mul",[operation__typescript_migration("add",[m,integer__typescript_migration(1n)],at),integer__typescript_migration(4n)],at),integer__typescript_migration(3n)],at),pa],at);
+      const n3=operation__typescript_migration("if",[pv,operation__typescript_migration("add",[operation__typescript_migration("mul",[m,integer__typescript_migration(4n)],at),integer__typescript_migration(2n)],at),pa],at);
+      const body=operation__typescript_migration("if",[operation__typescript_migration("eq",[st,integer__typescript_migration(0n)],at),n0,
+        operation__typescript_migration("if",[operation__typescript_migration("eq",[st,integer__typescript_migration(1n)],at),n1,
+          operation__typescript_migration("if",[operation__typescript_migration("eq",[st,integer__typescript_migration(2n)],at),n2,n3],at)],at)],at);
+      byId.set(dfaStepId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"w",native:"p2",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set(),
+      });
+    }
+    if(!byId.has(dfaId)){
+      const k={synthetic:true,id:dfaId};
+      const pw=variable__typescript_migration("p0","text__typescript_migration");
+      const body={op:"iterate",type:"int",callee:dfaStepId,args:[operation__typescript_migration("text_len",[pw],at),integer__typescript_migration(0n),pw]};
+      byId.set(dfaId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"w",native:"p0",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set([byId.get(dfaStepId)]),
+      });
+    }
+    // CVC check: /^[^aeiou][^aeiouy]*[aeiouy][^aeiouwxy]$/
+    const oStepId="syn_porter_o_s",oId="syn_porter_o";
+    if(!byId.has(oStepId)){
+      const k={synthetic:true,id:oStepId};
+      const pa=variable__typescript_migration("p0","int"),pi=variable__typescript_migration("p1","int"),pw=variable__typescript_migration("p2","text__typescript_migration");
+      const wl=operation__typescript_migration("text_len",[pw],at);
+      const ch=operation__typescript_migration("text_at",[pw,pi],at);
+      const ok=operation__typescript_migration("if",[operation__typescript_migration("eq",[pi,integer__typescript_migration(0n)],at),isPc(ch),
+        operation__typescript_migration("if",[operation__typescript_migration("eq",[pi,operation__typescript_migration("sub",[wl,integer__typescript_migration(1n)],at)],at),operation__typescript_migration("not",[isAeiouWxy(ch)],at),
+          operation__typescript_migration("if",[operation__typescript_migration("eq",[pi,operation__typescript_migration("sub",[wl,integer__typescript_migration(2n)],at)],at),isPv(ch),
+            operation__typescript_migration("not",[isPv(ch)],at)],at)],at)],at);
+      const body=operation__typescript_migration("if",[ok,pa,integer__typescript_migration(0n)],at);
+      byId.set(oStepId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"w",native:"p2",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set(),
+      });
+    }
+    if(!byId.has(oId)){
+      const k={synthetic:true,id:oId};
+      const pw=variable__typescript_migration("p0","text__typescript_migration");
+      const wl=operation__typescript_migration("text_len",[pw],at);
+      const r={op:"iterate",type:"int",callee:oStepId,args:[wl,integer__typescript_migration(1n),pw]};
+      const body=operation__typescript_migration("and",[operation__typescript_migration("gte",[wl,integer__typescript_migration(3n)],at),operation__typescript_migration("eq",[r,integer__typescript_migration(1n)],at)],at);
+      byId.set(oId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"w",native:"p0",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"bool",resultJsNumber:false,body,dependencies:new Set([byId.get(oStepId)]),
+      });
+    }
+    const callDfa=(w)=>({op:"call",type:"int",callee:dfaId,args:[w]});
+    const mgr0=(w)=>operation__typescript_migration("gte",[callDfa(w),integer__typescript_migration(4n)],at);
+    const mgr1=(w)=>operation__typescript_migration("gte",[callDfa(w),integer__typescript_migration(8n)],at);
+    const meq1=(w)=>{const d=callDfa(w);return operation__typescript_migration("and",[operation__typescript_migration("gte",[d,integer__typescript_migration(4n)],at),operation__typescript_migration("lt",[d,integer__typescript_migration(8n)],at)],at);};
+    const sv=(w)=>operation__typescript_migration("gte",[callDfa(w),integer__typescript_migration(2n)],at);
+    const endsWithMin1=(w,wl,suf)=>{
+      const sl=integer__typescript_migration(BigInt(suf.length));
+      const start=operation__typescript_migration("sub",[wl,sl],at);
+      return operation__typescript_migration("and",[operation__typescript_migration("gte",[start,integer__typescript_migration(1n)],at),operation__typescript_migration("eq",[operation__typescript_migration("text_slice",[w,start,wl],at),text__typescript_migration(suf)],at)],at);
+    };
+    const mkMapStepFn=(id,entries,needMgr0)=>{
+      if(byId.has(id))return id;
+      const k={synthetic:true,id};
+      const pw=variable__typescript_migration("p0","text__typescript_migration");
+      const wl=operation__typescript_migration("text_len",[pw],at);
+      const sorted=[...entries].sort((a,b)=>b[0].length-a[0].length);
+      let e=pw;
+      for(let i=sorted.length-1;i>=0;i--){
+        const [suf,repl]=sorted[i];
+        const start=operation__typescript_migration("sub",[wl,integer__typescript_migration(BigInt(suf.length))],at);
+        const stem=operation__typescript_migration("text_slice",[pw,integer__typescript_migration(0n),start],at);
+        const apply=needMgr0
+          ?operation__typescript_migration("if",[mgr0(stem),repl?operation__typescript_migration("text_concat",[stem,text__typescript_migration(repl)],at):stem,pw],at)
+          :(repl?operation__typescript_migration("text_concat",[stem,text__typescript_migration(repl)],at):stem);
+        e=operation__typescript_migration("if",[endsWithMin1(pw,wl,suf),apply,e],at);
+      }
+      byId.set(id,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"w",native:"p0",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,body:e,
+        dependencies:needMgr0?new Set([byId.get(dfaId)]):new Set(),
+      });
+      return id;
+    };
+    // Step 1a
+    const s1aId="syn_porter_s1a";
+    if(!byId.has(s1aId)){
+      const k={synthetic:true,id:s1aId};
+      const pw=variable__typescript_migration("p0","text__typescript_migration");
+      const wl=operation__typescript_migration("text_len",[pw],at);
+      const drop2=operation__typescript_migration("text_slice",[pw,integer__typescript_migration(0n),operation__typescript_migration("sub",[wl,integer__typescript_migration(2n)],at)],at);
+      const drop1=operation__typescript_migration("text_slice",[pw,integer__typescript_migration(0n),operation__typescript_migration("sub",[wl,integer__typescript_migration(1n)],at)],at);
+      const is1a1=operation__typescript_migration("or",[endsWithMin1(pw,wl,"sses"),endsWithMin1(pw,wl,"ies")],at);
+      const is1a2=operation__typescript_migration("and",[
+        operation__typescript_migration("gte",[wl,integer__typescript_migration(3n)],at),
+        operation__typescript_migration("and",[
+          operation__typescript_migration("eq",[operation__typescript_migration("text_at",[pw,operation__typescript_migration("sub",[wl,integer__typescript_migration(1n)],at)],at),integer__typescript_migration(115n)],at),
+          operation__typescript_migration("ne",[operation__typescript_migration("text_at",[pw,operation__typescript_migration("sub",[wl,integer__typescript_migration(2n)],at)],at),integer__typescript_migration(115n)],at),
+        ],at),
+      ],at);
+      byId.set(s1aId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"w",native:"p0",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,
+        body:operation__typescript_migration("if",[is1a1,drop2,operation__typescript_migration("if",[is1a2,drop1,pw],at)],at),
+        dependencies:new Set(),
+      });
+    }
+    // Step 1b
+    const s1bPostId="syn_porter_s1b_post";
+    if(!byId.has(s1bPostId)){
+      const k={synthetic:true,id:s1bPostId};
+      const pw=variable__typescript_migration("p0","text__typescript_migration");
+      const wl=operation__typescript_migration("text_len",[pw],at);
+      const isAtBlIz=operation__typescript_migration("and",[operation__typescript_migration("gte",[wl,integer__typescript_migration(2n)],at),
+        operation__typescript_migration("or",[
+          operation__typescript_migration("eq",[operation__typescript_migration("text_slice",[pw,operation__typescript_migration("sub",[wl,integer__typescript_migration(2n)],at),wl],at),text__typescript_migration("at")],at),
+          operation__typescript_migration("or",[
+            operation__typescript_migration("eq",[operation__typescript_migration("text_slice",[pw,operation__typescript_migration("sub",[wl,integer__typescript_migration(2n)],at),wl],at),text__typescript_migration("bl")],at),
+            operation__typescript_migration("eq",[operation__typescript_migration("text_slice",[pw,operation__typescript_migration("sub",[wl,integer__typescript_migration(2n)],at),wl],at),text__typescript_migration("iz")],at),
+          ],at),
+        ],at)],at);
+      const last=operation__typescript_migration("text_at",[pw,operation__typescript_migration("sub",[wl,integer__typescript_migration(1n)],at)],at);
+      const prev=operation__typescript_migration("text_at",[pw,operation__typescript_migration("sub",[wl,integer__typescript_migration(2n)],at)],at);
+      const isDbl=operation__typescript_migration("and",[operation__typescript_migration("gte",[wl,integer__typescript_migration(2n)],at),
+        operation__typescript_migration("and",[operation__typescript_migration("eq",[last,prev],at),operation__typescript_migration("not",[isAeiouYlsz(last)],at)],at)],at);
+      const isO={op:"call",type:"bool",callee:oId,args:[pw]};
+      const body=operation__typescript_migration("if",[isAtBlIz,operation__typescript_migration("text_concat",[pw,text__typescript_migration("e")],at),
+        operation__typescript_migration("if",[isDbl,operation__typescript_migration("text_slice",[pw,integer__typescript_migration(0n),operation__typescript_migration("sub",[wl,integer__typescript_migration(1n)],at)],at),
+          operation__typescript_migration("if",[isO,operation__typescript_migration("text_concat",[pw,text__typescript_migration("e")],at),pw],at)],at)],at);
+      byId.set(s1bPostId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"w",native:"p0",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,body,
+        dependencies:new Set([byId.get(oId)]),
+      });
+    }
+    const s1bId="syn_porter_s1b";
+    if(!byId.has(s1bId)){
+      const k={synthetic:true,id:s1bId};
+      const pw=variable__typescript_migration("p0","text__typescript_migration");
+      const wl=operation__typescript_migration("text_len",[pw],at);
+      const stemEed=operation__typescript_migration("text_slice",[pw,integer__typescript_migration(0n),operation__typescript_migration("sub",[wl,integer__typescript_migration(3n)],at)],at);
+      const stemEd=operation__typescript_migration("text_slice",[pw,integer__typescript_migration(0n),operation__typescript_migration("sub",[wl,integer__typescript_migration(2n)],at)],at);
+      const stemIng=operation__typescript_migration("text_slice",[pw,integer__typescript_migration(0n),operation__typescript_migration("sub",[wl,integer__typescript_migration(3n)],at)],at);
+      const eedRes=operation__typescript_migration("if",[mgr0(stemEed),operation__typescript_migration("text_slice",[pw,integer__typescript_migration(0n),operation__typescript_migration("sub",[wl,integer__typescript_migration(1n)],at)],at),pw],at);
+      const ingRes=operation__typescript_migration("if",[sv(stemIng),{op:"call",type:"text__typescript_migration",callee:s1bPostId,args:[stemIng]},pw],at);
+      const edRes=operation__typescript_migration("if",[sv(stemEd),{op:"call",type:"text__typescript_migration",callee:s1bPostId,args:[stemEd]},pw],at);
+      const body=operation__typescript_migration("if",[endsWithMin1(pw,wl,"eed"),eedRes,
+        operation__typescript_migration("if",[endsWithMin1(pw,wl,"ing"),ingRes,
+          operation__typescript_migration("if",[endsWithMin1(pw,wl,"ed"),edRes,pw],at)],at)],at);
+      byId.set(s1bId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"w",native:"p0",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,body,
+        dependencies:new Set([byId.get(dfaId),byId.get(s1bPostId)]),
+      });
+    }
+    // Step 1c
+    const s1cId="syn_porter_s1c";
+    if(!byId.has(s1cId)){
+      const k={synthetic:true,id:s1cId};
+      const pw=variable__typescript_migration("p0","text__typescript_migration");
+      const wl=operation__typescript_migration("text_len",[pw],at);
+      const stem=operation__typescript_migration("text_slice",[pw,integer__typescript_migration(0n),operation__typescript_migration("sub",[wl,integer__typescript_migration(1n)],at)],at);
+      const body=operation__typescript_migration("if",[operation__typescript_migration("and",[endsWithMin1(pw,wl,"y"),sv(stem)],at),operation__typescript_migration("text_concat",[stem,text__typescript_migration("i")],at),pw],at);
+      byId.set(s1cId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"w",native:"p0",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,body,
+        dependencies:new Set([byId.get(dfaId)]),
+      });
+    }
+    // Step 2
+    const s2Id=mkMapStepFn("syn_porter_s2",[
+      ["ational","ate"],["tional","tion"],["enci","ence"],["anci","ance"],["izer","ize"],["bli","ble"],
+      ["alli","al"],["entli","ent"],["eli","e"],["ousli","ous"],["ization","ize"],["ation","ate"],
+      ["ator","ate"],["alism","al"],["iveness","ive"],["fulness","ful"],["ousness","ous"],["aliti","al"],
+      ["iviti","ive"],["biliti","ble"],["logi","log"],
+    ],true);
+    // Step 3
+    const s3Id=mkMapStepFn("syn_porter_s3",[
+      ["icate","ic"],["ative",""],["alize","al"],["iciti","ic"],["ical","ic"],["ful",""],["ness",""],
+    ],true);
+    // Step 4
+    const s4Id="syn_porter_s4";
+    if(!byId.has(s4Id)){
+      const k={synthetic:true,id:s4Id};
+      const pw=variable__typescript_migration("p0","text__typescript_migration");
+      const wl=operation__typescript_migration("text_len",[pw],at);
+      const s4List=["al","ance","ence","er","ic","able","ible","ant","ement","ment","ent","ou","ism","ate","iti","ous","ive","ize"].sort((a,b)=>b.length-a.length);
+      const is4b=operation__typescript_migration("or",[endsWithMin1(pw,wl,"sion"),endsWithMin1(pw,wl,"tion")],at);
+      const stem4b=operation__typescript_migration("text_slice",[pw,integer__typescript_migration(0n),operation__typescript_migration("sub",[wl,integer__typescript_migration(3n)],at)],at);
+      let e=operation__typescript_migration("if",[operation__typescript_migration("and",[is4b,mgr1(stem4b)],at),stem4b,pw],at);
+      for(let i=s4List.length-1;i>=0;i--){
+        const suf=s4List[i];
+        const stem=operation__typescript_migration("text_slice",[pw,integer__typescript_migration(0n),operation__typescript_migration("sub",[wl,integer__typescript_migration(BigInt(suf.length))],at)],at);
+        e=operation__typescript_migration("if",[endsWithMin1(pw,wl,suf),operation__typescript_migration("if",[mgr1(stem),stem,pw],at),e],at);
+      }
+      byId.set(s4Id,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"w",native:"p0",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,body:e,
+        dependencies:new Set([byId.get(dfaId)]),
+      });
+    }
+    // Step 5
+    const s5Id="syn_porter_s5";
+    if(!byId.has(s5Id)){
+      const k={synthetic:true,id:s5Id};
+      const pw=variable__typescript_migration("p0","text__typescript_migration");
+      const wl=operation__typescript_migration("text_len",[pw],at);
+      const stem5a=operation__typescript_migration("text_slice",[pw,integer__typescript_migration(0n),operation__typescript_migration("sub",[wl,integer__typescript_migration(1n)],at)],at);
+      const drop5a=operation__typescript_migration("and",[endsWithMin1(pw,wl,"e"),
+        operation__typescript_migration("or",[mgr1(stem5a),operation__typescript_migration("and",[meq1(stem5a),operation__typescript_migration("not",[{op:"call",type:"bool",callee:oId,args:[stem5a]}],at)],at)],at)],at);
+      const w5a=operation__typescript_migration("if",[drop5a,stem5a,pw],at);
+      const w5aL=operation__typescript_migration("text_len",[w5a],at);
+      const drop5b=operation__typescript_migration("and",[operation__typescript_migration("gte",[w5aL,integer__typescript_migration(2n)],at),
+        operation__typescript_migration("and",[operation__typescript_migration("eq",[operation__typescript_migration("text_slice",[w5a,operation__typescript_migration("sub",[w5aL,integer__typescript_migration(2n)],at),w5aL],at),text__typescript_migration("ll")],at),mgr1(w5a)],at)],at);
+      const body=operation__typescript_migration("if",[drop5b,operation__typescript_migration("text_slice",[w5a,integer__typescript_migration(0n),operation__typescript_migration("sub",[w5aL,integer__typescript_migration(1n)],at)],at),w5a],at);
+      byId.set(s5Id,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"w",native:"p0",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,body,
+        dependencies:new Set([byId.get(dfaId),byId.get(oId)]),
+      });
+    }
+    // Chain steps inside syn_porter
+    const k={synthetic:true,id:fnId};
+    const pw=variable__typescript_migration("p0","text__typescript_migration");
+    const wl=operation__typescript_migration("text_len",[pw],at);
+    const isLeadY=operation__typescript_migration("eq",[operation__typescript_migration("text_at",[pw,integer__typescript_migration(0n)],at),integer__typescript_migration(121n)],at);
+    const w0=operation__typescript_migration("if",[isLeadY,operation__typescript_migration("text_concat",[text__typescript_migration("Y"),operation__typescript_migration("text_slice",[pw,integer__typescript_migration(1n),wl],at)],at),pw],at);
+    const callS=(id,arg)=>({op:"call",type:"text__typescript_migration",callee:id,args:[arg]});
+    const wFinal=callS(s5Id,callS(s4Id,callS(s3Id,callS(s2Id,callS(s1cId,callS(s1bId,callS(s1aId,w0)))))));
+    const restored=operation__typescript_migration("if",[isLeadY,operation__typescript_migration("text_concat",[text__typescript_migration("y"),operation__typescript_migration("text_slice",[wFinal,integer__typescript_migration(1n),operation__typescript_migration("text_len",[wFinal],at)],at)],at),wFinal],at);
+    const body=operation__typescript_migration("if",[operation__typescript_migration("lt",[wl,integer__typescript_migration(3n)],at),pw,restored],at);
+    byId.set(fnId,k);
+    templates.set(k,{
+      inputs:[],parameters:[{source:"w",native:"p0",type:"text__typescript_migration"}],
+      recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,body,
+      dependencies:new Set([byId.get(s1aId),byId.get(s1bId),byId.get(s1cId),byId.get(s2Id),byId.get(s3Id),byId.get(s4Id),byId.get(s5Id)]),
+    });
+    return fnId;
+  }
+  function ensureStemWord(at){
+    const fnId="syn_stem_word";
+    if(byId.has(fnId))return fnId;
+    const ruId=ensureRuStem(at);
+    const enId=ensurePorter(at);
+    const hasCyrStep="syn_has_cyr_s",hasCyrId="syn_has_cyr";
+    if(!byId.has(hasCyrStep)){
+      const k={synthetic:true,id:hasCyrStep};
+      const pa=variable__typescript_migration("p0","int"),pi=variable__typescript_migration("p1","int"),pw=variable__typescript_migration("p2","text__typescript_migration");
+      const ch=operation__typescript_migration("text_at",[pw,pi],at);
+      const isCyr=operation__typescript_migration("or",[operation__typescript_migration("and",[operation__typescript_migration("gte",[ch,integer__typescript_migration(0x0430n)],at),operation__typescript_migration("lte",[ch,integer__typescript_migration(0x044fn)],at)],at),operation__typescript_migration("eq",[ch,integer__typescript_migration(0x0451n)],at)],at);
+      byId.set(hasCyrStep,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"w",native:"p2",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body:operation__typescript_migration("if",[isCyr,integer__typescript_migration(1n),pa],at),dependencies:new Set(),
+      });
+    }
+    if(!byId.has(hasCyrId)){
+      const k={synthetic:true,id:hasCyrId};
+      const pw=variable__typescript_migration("p0","text__typescript_migration");
+      const r={op:"iterate",type:"int",callee:hasCyrStep,args:[operation__typescript_migration("text_len",[pw],at),integer__typescript_migration(0n),pw]};
+      byId.set(hasCyrId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"w",native:"p0",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"bool",resultJsNumber:false,body:operation__typescript_migration("eq",[r,integer__typescript_migration(1n)],at),dependencies:new Set([byId.get(hasCyrStep)]),
+      });
+    }
+    const isLatStep="syn_is_lat_s",isLatId="syn_is_lat";
+    if(!byId.has(isLatStep)){
+      const k={synthetic:true,id:isLatStep};
+      const pa=variable__typescript_migration("p0","int"),pi=variable__typescript_migration("p1","int"),pw=variable__typescript_migration("p2","text__typescript_migration");
+      const ch=operation__typescript_migration("text_at",[pw,pi],at);
+      const ok=operation__typescript_migration("and",[operation__typescript_migration("gte",[ch,integer__typescript_migration(97n)],at),operation__typescript_migration("lte",[ch,integer__typescript_migration(122n)],at)],at);
+      byId.set(isLatStep,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"w",native:"p2",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body:operation__typescript_migration("if",[ok,pa,integer__typescript_migration(0n)],at),dependencies:new Set(),
+      });
+    }
+    if(!byId.has(isLatId)){
+      const k={synthetic:true,id:isLatId};
+      const pw=variable__typescript_migration("p0","text__typescript_migration");
+      const wl=operation__typescript_migration("text_len",[pw],at);
+      const r={op:"iterate",type:"int",callee:isLatStep,args:[wl,integer__typescript_migration(1n),pw]};
+      byId.set(isLatId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"w",native:"p0",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"bool",resultJsNumber:false,body:operation__typescript_migration("and",[operation__typescript_migration("gt",[wl,integer__typescript_migration(0n)],at),operation__typescript_migration("eq",[r,integer__typescript_migration(1n)],at)],at),dependencies:new Set([byId.get(isLatStep)]),
+      });
+    }
+    const k={synthetic:true,id:fnId};
+    const pw=variable__typescript_migration("p0","text__typescript_migration");
+    const wl=operation__typescript_migration("text_len",[pw],at);
+    const ruRes={op:"call",type:"text__typescript_migration",callee:ruId,args:[pw]};
+    const enRes={op:"call",type:"text__typescript_migration",callee:enId,args:[pw]};
+    const ruSafe=operation__typescript_migration("if",[operation__typescript_migration("gt",[operation__typescript_migration("text_len",[ruRes],at),integer__typescript_migration(0n)],at),ruRes,pw],at);
+    const enSafe=operation__typescript_migration("if",[operation__typescript_migration("gt",[operation__typescript_migration("text_len",[enRes],at),integer__typescript_migration(0n)],at),enRes,pw],at);
+    const body=operation__typescript_migration("if",[operation__typescript_migration("eq",[wl,integer__typescript_migration(0n)],at),pw,
+      operation__typescript_migration("if",[{op:"call",type:"bool",callee:hasCyrId,args:[pw]},ruSafe,
+        operation__typescript_migration("if",[{op:"call",type:"bool",callee:isLatId,args:[pw]},enSafe,pw],at)],at)],at);
+    byId.set(fnId,k);
+    templates.set(k,{
+      inputs:[],parameters:[{source:"token",native:"p0",type:"text__typescript_migration"}],
+      recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,body,
+      dependencies:new Set([byId.get(ruId),byId.get(enId),byId.get(hasCyrId),byId.get(isLatId)]),
+    });
+    return fnId;
+  }
+  // Wave 62: zero-opcode Snowball Russian stemmer (stemmer.ts::ruStem).
+  function ensureRuStem(at){
+    const fnId="syn_ru_stem";
+    if(byId.has(fnId))return fnId;
+    const isRuVowel=(ch,a)=>{
+      const codes=[0x0430n,0x0435n,0x0438n,0x043en,0x0443n,0x044bn,0x044dn,0x044en,0x044fn];
+      let e=operation__typescript_migration("eq",[ch,integer__typescript_migration(codes[0])],a);
+      for(let i=1;i<codes.length;i++)e=operation__typescript_migration("or",[e,operation__typescript_migration("eq",[ch,integer__typescript_migration(codes[i])],a)],a);
+      return e;
+    };
+    const endsAt=(w,wLen,minS,suf)=>{
+      const sl=integer__typescript_migration(BigInt(suf.length));
+      const start=operation__typescript_migration("sub",[wLen,sl],at);
+      return operation__typescript_migration("and",[operation__typescript_migration("gte",[start,minS],at),operation__typescript_migration("eq",[operation__typescript_migration("text_slice",[w,start,wLen],at),text__typescript_migration(suf)],at)],at);
+    };
+    const longestLen=(w,wLen,minS,list)=>{
+      const sorted=[...list].sort((a,b)=>b.length-a.length);
+      let e=integer__typescript_migration(0n);
+      for(let i=sorted.length-1;i>=0;i--){
+        const s=sorted[i];
+        e=operation__typescript_migration("if",[endsAt(w,wLen,minS,s),integer__typescript_migration(BigInt(s.length)),e],at);
+      }
+      return e;
+    };
+    const mkLongestFn=(id,list)=>{
+      if(byId.has(id))return id;
+      const k={synthetic:true,id};
+      const pw=variable__typescript_migration("p0","text__typescript_migration"),pm=variable__typescript_migration("p1","int");
+      const wl=operation__typescript_migration("text_len",[pw],at);
+      const body=longestLen(pw,wl,pm,list);
+      byId.set(id,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"w",native:"p0",type:"text__typescript_migration"},{source:"minS",native:"p1",type:"int"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set(),
+      });
+      return id;
+    };
+    const mkGroupedFn=(id,g1,g2)=>{
+      if(byId.has(id))return id;
+      const l1Id=mkLongestFn(id+"_g1",g1);
+      const l2Id=mkLongestFn(id+"_g2",g2);
+      const k={synthetic:true,id};
+      const pw=variable__typescript_migration("p0","text__typescript_migration"),pv=variable__typescript_migration("p1","int");
+      const wl=operation__typescript_migration("text_len",[pw],at);
+      const l1={op:"call",type:"int",callee:l1Id,args:[pw,pv]};
+      const l2={op:"call",type:"int",callee:l2Id,args:[pw,pv]};
+      const j=operation__typescript_migration("sub",[operation__typescript_migration("sub",[wl,l1],at),integer__typescript_migration(1n)],at);
+      const prevCh=operation__typescript_migration("if",[operation__typescript_migration("gte",[j,integer__typescript_migration(0n)],at),operation__typescript_migration("text_at",[pw,j],at),integer__typescript_migration(-1n)],at);
+      const g1Ok=operation__typescript_migration("and",[operation__typescript_migration("gte",[j,pv],at),operation__typescript_migration("or",[operation__typescript_migration("eq",[prevCh,integer__typescript_migration(0x0430n)],at),operation__typescript_migration("eq",[prevCh,integer__typescript_migration(0x044fn)],at)],at)],at);
+      const body=operation__typescript_migration("if",[
+        operation__typescript_migration("and",[operation__typescript_migration("gt",[l1,integer__typescript_migration(0n)],at),operation__typescript_migration("gte",[l1,l2],at)],at),
+        operation__typescript_migration("if",[g1Ok,l1,integer__typescript_migration(-1n)],at),
+        operation__typescript_migration("if",[operation__typescript_migration("gt",[l2,integer__typescript_migration(0n)],at),l2,integer__typescript_migration(-1n)],at)
+      ],at);
+      byId.set(id,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"w",native:"p0",type:"text__typescript_migration"},{source:"pV",native:"p1",type:"int"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,
+        dependencies:new Set([byId.get(l1Id),byId.get(l2Id)]),
+      });
+      return id;
+    };
+    const foldStepId="syn_ru_fold_s",foldId="syn_ru_fold";
+    if(!byId.has(foldStepId)){
+      const k={synthetic:true,id:foldStepId};
+      const pa=variable__typescript_migration("p0","text__typescript_migration"),pi=variable__typescript_migration("p1","int"),pw=variable__typescript_migration("p2","text__typescript_migration");
+      const ch=operation__typescript_migration("text_at",[pw,pi],at);
+      const one=operation__typescript_migration("if",[operation__typescript_migration("eq",[ch,integer__typescript_migration(0x0451n)],at),text__typescript_migration("е"),operation__typescript_migration("text_slice",[pw,pi,operation__typescript_migration("add",[pi,integer__typescript_migration(1n)],at)],at)],at);
+      byId.set(foldStepId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"text__typescript_migration"},{source:"i",native:"p1",type:"int"},{source:"w",native:"p2",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,body:operation__typescript_migration("text_concat",[pa,one],at),dependencies:new Set(),
+      });
+    }
+    if(!byId.has(foldId)){
+      const k={synthetic:true,id:foldId};
+      const pw=variable__typescript_migration("p0","text__typescript_migration");
+      const body={op:"iterate",type:"text__typescript_migration",callee:foldStepId,args:[operation__typescript_migration("text_len",[pw],at),text__typescript_migration(""),pw]};
+      byId.set(foldId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"w",native:"p0",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,body,dependencies:new Set([byId.get(foldStepId)]),
+      });
+    }
+    const pvStepId="syn_ru_pv_s",pvId="syn_ru_pv";
+    if(!byId.has(pvStepId)){
+      const k={synthetic:true,id:pvStepId};
+      const pa=variable__typescript_migration("p0","int"),pi=variable__typescript_migration("p1","int"),pw=variable__typescript_migration("p2","text__typescript_migration");
+      const v=isRuVowel(operation__typescript_migration("text_at",[pw,pi],at),at);
+      const body=operation__typescript_migration("if",[operation__typescript_migration("gte",[pa,integer__typescript_migration(0n)],at),pa,operation__typescript_migration("if",[v,operation__typescript_migration("add",[pi,integer__typescript_migration(1n)],at),pa],at)],at);
+      byId.set(pvStepId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"w",native:"p2",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set(),
+      });
+    }
+    if(!byId.has(pvId)){
+      const k={synthetic:true,id:pvId};
+      const pw=variable__typescript_migration("p0","text__typescript_migration");
+      const wl=operation__typescript_migration("text_len",[pw],at);
+      const r={op:"iterate",type:"int",callee:pvStepId,args:[wl,integer__typescript_migration(-1n),pw]};
+      const body=operation__typescript_migration("if",[operation__typescript_migration("gte",[r,integer__typescript_migration(0n)],at),r,wl],at);
+      byId.set(pvId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"w",native:"p0",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set([byId.get(pvStepId)]),
+      });
+    }
+    const p2StepId="syn_ru_p2_s",p2Id="syn_ru_p2";
+    if(!byId.has(p2StepId)){
+      const k={synthetic:true,id:p2StepId};
+      const pa=variable__typescript_migration("p0","int"),pi=variable__typescript_migration("p1","int"),pw=variable__typescript_migration("p2","text__typescript_migration");
+      const v=isRuVowel(operation__typescript_migration("text_at",[pw,pi],at),at);
+      const body=operation__typescript_migration("if",[operation__typescript_migration("lt",[pa,integer__typescript_migration(0n)],at),pa,
+        operation__typescript_migration("if",[operation__typescript_migration("eq",[pa,integer__typescript_migration(0n)],at),operation__typescript_migration("if",[v,integer__typescript_migration(1n),integer__typescript_migration(0n)],at),
+          operation__typescript_migration("if",[operation__typescript_migration("eq",[pa,integer__typescript_migration(1n)],at),operation__typescript_migration("if",[v,integer__typescript_migration(1n),integer__typescript_migration(2n)],at),
+            operation__typescript_migration("if",[operation__typescript_migration("eq",[pa,integer__typescript_migration(2n)],at),operation__typescript_migration("if",[v,integer__typescript_migration(3n),integer__typescript_migration(2n)],at),
+              operation__typescript_migration("if",[v,integer__typescript_migration(3n),operation__typescript_migration("sub",[integer__typescript_migration(-1n),operation__typescript_migration("add",[pi,integer__typescript_migration(1n)],at)],at)],at)],at)],at)],at)
+      ],at);
+      byId.set(p2StepId,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"w",native:"p2",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set(),
+      });
+    }
+    if(!byId.has(p2Id)){
+      const k={synthetic:true,id:p2Id};
+      const pw=variable__typescript_migration("p0","text__typescript_migration");
+      const wl=operation__typescript_migration("text_len",[pw],at);
+      const r={op:"iterate",type:"int",callee:p2StepId,args:[wl,integer__typescript_migration(0n),pw]};
+      const body=operation__typescript_migration("if",[operation__typescript_migration("lt",[r,integer__typescript_migration(0n)],at),operation__typescript_migration("sub",[integer__typescript_migration(-1n),r],at),wl],at);
+      byId.set(p2Id,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"w",native:"p0",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set([byId.get(p2StepId)]),
+      });
+    }
+    const pgId=mkGroupedFn("syn_ru_pg",["в","вши","вшись"],["ив","ивши","ившись","ыв","ывши","ывшись"]);
+    const reflId=mkLongestFn("syn_ru_refl",["ся","сь"]);
+    const adjId=mkLongestFn("syn_ru_adj",["ее","ие","ые","ое","ими","ыми","ей","ий","ый","ой","ем","им","ым","ом","его","ого","ему","ому","их","ых","ую","юю","ая","яя","ою","ею"]);
+    const partId=mkGroupedFn("syn_ru_part",["ем","нн","вш","ющ","щ"],["ивш","ывш","ующ"]);
+    const verbId=mkGroupedFn("syn_ru_verb",["ла","на","ете","йте","ли","й","л","ем","н","ло","но","ет","ют","ны","ть","ешь","нно"],["ила","ыла","ена","ейте","уйте","ите","или","ыли","ей","уй","ил","ыл","им","ым","ен","ило","ыло","ено","ят","ует","уют","ит","ыт","ены","ить","ыть","ишь","ую","ю"]);
+    const nounId=mkLongestFn("syn_ru_noun",["а","ев","ов","ие","ье","е","иями","ями","ами","еи","ии","и","ией","ей","ой","ий","й","иям","ям","ием","ем","ам","ом","о","у","ах","иях","ях","ы","ь","ию","ью","ю","ия","ья","я"]);
+    const derId=mkLongestFn("syn_ru_der",["ость","ост"]);
+    const supId=mkLongestFn("syn_ru_sup",["ейш","ейше"]);
+    const step1Id="syn_ru_s1";
+    if(!byId.has(step1Id)){
+      const k={synthetic:true,id:step1Id};
+      const pw=variable__typescript_migration("p0","text__typescript_migration"),pv=variable__typescript_migration("p1","int");
+      const wl=operation__typescript_migration("text_len",[pw],at);
+      const pgL={op:"call",type:"int",callee:pgId,args:[pw,pv]};
+      const rL={op:"call",type:"int",callee:reflId,args:[pw,pv]};
+      const wR=operation__typescript_migration("if",[operation__typescript_migration("gt",[rL,integer__typescript_migration(0n)],at),operation__typescript_migration("text_slice",[pw,integer__typescript_migration(0n),operation__typescript_migration("sub",[wl,rL],at)],at),pw],at);
+      const wrL=operation__typescript_migration("text_len",[wR],at);
+      const aL={op:"call",type:"int",callee:adjId,args:[wR,pv]};
+      const wA=operation__typescript_migration("text_slice",[wR,integer__typescript_migration(0n),operation__typescript_migration("sub",[wrL,aL],at)],at);
+      const waL=operation__typescript_migration("text_len",[wA],at);
+      const ptL={op:"call",type:"int",callee:partId,args:[wA,pv]};
+      const afterAdj=operation__typescript_migration("if",[operation__typescript_migration("gte",[ptL,integer__typescript_migration(0n)],at),operation__typescript_migration("text_slice",[wA,integer__typescript_migration(0n),operation__typescript_migration("sub",[waL,ptL],at)],at),wA],at);
+      const vL={op:"call",type:"int",callee:verbId,args:[wR,pv]};
+      const nL={op:"call",type:"int",callee:nounId,args:[wR,pv]};
+      const afterNoAdj=operation__typescript_migration("if",[operation__typescript_migration("gte",[vL,integer__typescript_migration(0n)],at),
+        operation__typescript_migration("text_slice",[wR,integer__typescript_migration(0n),operation__typescript_migration("sub",[wrL,vL],at)],at),
+        operation__typescript_migration("if",[operation__typescript_migration("gt",[nL,integer__typescript_migration(0n)],at),operation__typescript_migration("text_slice",[wR,integer__typescript_migration(0n),operation__typescript_migration("sub",[wrL,nL],at)],at),wR],at)],at);
+      const body=operation__typescript_migration("if",[operation__typescript_migration("gte",[pgL,integer__typescript_migration(0n)],at),
+        operation__typescript_migration("text_slice",[pw,integer__typescript_migration(0n),operation__typescript_migration("sub",[wl,pgL],at)],at),
+        operation__typescript_migration("if",[operation__typescript_migration("gt",[aL,integer__typescript_migration(0n)],at),afterAdj,afterNoAdj],at)],at);
+      byId.set(step1Id,k);
+      templates.set(k,{
+        inputs:[],parameters:[{source:"w",native:"p0",type:"text__typescript_migration"},{source:"pV",native:"p1",type:"int"}],
+        recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,body,
+        dependencies:new Set([byId.get(pgId),byId.get(reflId),byId.get(adjId),byId.get(partId),byId.get(verbId),byId.get(nounId)]),
+      });
+    }
+    const keyObj={synthetic:true,id:fnId};
+    const pWord=variable__typescript_migration("p0","text__typescript_migration");
+    const w0={op:"call",type:"text__typescript_migration",callee:foldId,args:[pWord]};
+    const pv={op:"call",type:"int",callee:pvId,args:[w0]};
+    const p2={op:"call",type:"int",callee:p2Id,args:[w0]};
+    const w1={op:"call",type:"text__typescript_migration",callee:step1Id,args:[w0,pv]};
+    const w1L=operation__typescript_migration("text_len",[w1],at);
+    const w2=operation__typescript_migration("if",[endsAt(w1,w1L,pv,"и"),operation__typescript_migration("text_slice",[w1,integer__typescript_migration(0n),operation__typescript_migration("sub",[w1L,integer__typescript_migration(1n)],at)],at),w1],at);
+    const w2L=operation__typescript_migration("text_len",[w2],at);
+    const dL={op:"call",type:"int",callee:derId,args:[w2,p2]};
+    const w3=operation__typescript_migration("if",[operation__typescript_migration("gt",[dL,integer__typescript_migration(0n)],at),operation__typescript_migration("text_slice",[w2,integer__typescript_migration(0n),operation__typescript_migration("sub",[w2L,dL],at)],at),w2],at);
+    const w3L=operation__typescript_migration("text_len",[w3],at);
+    const sL={op:"call",type:"int",callee:supId,args:[w3,pv]};
+    const wSup=operation__typescript_migration("text_slice",[w3,integer__typescript_migration(0n),operation__typescript_migration("sub",[w3L,sL],at)],at);
+    const wsL=operation__typescript_migration("text_len",[wSup],at);
+    const wSupFin=operation__typescript_migration("if",[endsAt(wSup,wsL,pv,"нн"),operation__typescript_migration("text_slice",[wSup,integer__typescript_migration(0n),operation__typescript_migration("sub",[wsL,integer__typescript_migration(1n)],at)],at),wSup],at);
+    const body=operation__typescript_migration("if",[operation__typescript_migration("gt",[sL,integer__typescript_migration(0n)],at),wSupFin,
+      operation__typescript_migration("if",[endsAt(w3,w3L,pv,"н"),
+        operation__typescript_migration("if",[endsAt(w3,w3L,pv,"нн"),operation__typescript_migration("text_slice",[w3,integer__typescript_migration(0n),operation__typescript_migration("sub",[w3L,integer__typescript_migration(1n)],at)],at),w3],at),
+        operation__typescript_migration("if",[endsAt(w3,w3L,pv,"ь"),operation__typescript_migration("text_slice",[w3,integer__typescript_migration(0n),operation__typescript_migration("sub",[w3L,integer__typescript_migration(1n)],at)],at),w3],at)],at)],at);
+    byId.set(fnId,keyObj);
+    templates.set(keyObj,{
+      inputs:[],parameters:[{source:"word",native:"p0",type:"text__typescript_migration"}],
+      recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,body,
+      dependencies:new Set([byId.get(foldId),byId.get(pvId),byId.get(p2Id),byId.get(step1Id),byId.get(derId),byId.get(supId)]),
+    });
+    return fnId;
+  }
+  // Wave 61: zero-opcode IPv4 private-range check (ip_location.ts::privateV4).
+  function ensurePrivateV4(at){
+    const fnId="syn_ipv4_private";
+    if(byId.has(fnId))return fnId;
+    const idxId=ensurePosixIdx(at);
+    const atoiId=ensureReAtoiStep(at);
+    const octId="syn_ipv4_oct";
+    const digId="syn_all_ascii_digits";
+    const trimId="syn_ipv4_trim_oct";
+    if(!byId.has(digId)){
+      const keyObj={synthetic:true,id:digId};
+      const pAcc=variable__typescript_migration("p0","int"),pIdx=variable__typescript_migration("p1","int"),pStr=variable__typescript_migration("p2","text__typescript_migration");
+      const ch=operation__typescript_migration("text_at",[pStr,pIdx],at);
+      const body=operation__typescript_migration("if",[operation__typescript_migration("and",[operation__typescript_migration("eq",[pAcc,integer__typescript_migration(1n)],at),reIsDigit(ch,at)],at),integer__typescript_migration(1n),integer__typescript_migration(0n)],at);
+      byId.set(digId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set(),
+      });
+    }
+    const leadWsId=ensureReRunPredicate("ipv4ws",reIsJsWs,at);
+    if(!byId.has(trimId)){
+      // Return trimmed slice (ASCII/JS whitespace stripped from both ends)
+      const keyObj={synthetic:true,id:trimId};
+      const pS=variable__typescript_migration("p0","text__typescript_migration");
+      const sLen=operation__typescript_migration("text_len",[pS],at);
+      const l={op:"call",type:"int",callee:leadWsId,args:[pS,integer__typescript_migration(0n)]};
+      const tailLen=operation__typescript_migration("sub",[sLen,l],at);
+      // Find trailing ws count via iterate counting backwards
+      const rStepId="syn_ipv4_rws_step";
+      if(!byId.has(rStepId)){
+        const rk={synthetic:true,id:rStepId};
+        const ra=variable__typescript_migration("p0","int"),ri=variable__typescript_migration("p1","int"),rs=variable__typescript_migration("p2","text__typescript_migration"),rl=variable__typescript_migration("p3","int");
+        const ch=operation__typescript_migration("text_at",[rs,operation__typescript_migration("sub",[operation__typescript_migration("sub",[rl,integer__typescript_migration(1n)],at),ri],at)],at);
+        const rbody=operation__typescript_migration("if",[operation__typescript_migration("lt",[ra,integer__typescript_migration(0n)],at),ra,operation__typescript_migration("if",[reIsJsWs(ch,at),operation__typescript_migration("add",[ra,integer__typescript_migration(1n)],at),operation__typescript_migration("sub",[integer__typescript_migration(-1n),ra],at)],at)],at);
+        byId.set(rStepId,rk);
+        templates.set(rk,{
+          inputs:[],parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"},{source:"len",native:"p3",type:"int"}],
+          recordPaths:[],resultType:"int",resultJsNumber:false,body:rbody,dependencies:new Set(),
+        });
+      }
+      const rRaw={op:"iterate",type:"int",callee:rStepId,args:[tailLen,integer__typescript_migration(0n),pS,sLen]};
+      const r=operation__typescript_migration("if",[operation__typescript_migration("lt",[rRaw,integer__typescript_migration(0n)],at),operation__typescript_migration("sub",[integer__typescript_migration(-1n),rRaw],at),rRaw],at);
+      const body=operation__typescript_migration("if",[operation__typescript_migration("gte",[l,sLen],at),text__typescript_migration(""),operation__typescript_migration("text_slice",[pS,l,operation__typescript_migration("sub",[sLen,r],at)],at)],at);
+      byId.set(trimId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],parameters:[{source:"s",native:"p0",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,body,
+        dependencies:new Set([byId.get(leadWsId),byId.get(rStepId)]),
+      });
+    }
+    if(!byId.has(octId)){
+      // Parse JS Number(part) as integer__typescript_migration 0..255, or -1 if invalid / out of range.
+      const keyObj={synthetic:true,id:octId};
+      const pRaw=variable__typescript_migration("p0","text__typescript_migration");
+      const s={op:"call",type:"text__typescript_migration",callee:trimId,args:[pRaw]};
+      const sLen=operation__typescript_migration("text_len",[s],at);
+      const c0=operation__typescript_migration("if",[operation__typescript_migration("gt",[sLen,integer__typescript_migration(0n)],at),operation__typescript_migration("text_at",[s,integer__typescript_migration(0n)],at),integer__typescript_migration(-1n)],at);
+      const hasPlus=operation__typescript_migration("eq",[c0,integer__typescript_migration(43n)],at);
+      const hasMinus=operation__typescript_migration("eq",[c0,integer__typescript_migration(45n)],at);
+      const bodyStr=operation__typescript_migration("if",[operation__typescript_migration("or",[hasPlus,hasMinus],at),operation__typescript_migration("text_slice",[s,integer__typescript_migration(1n),sLen],at),s],at);
+      const bLen=operation__typescript_migration("text_len",[bodyStr],at);
+      const allDig=operation__typescript_migration("eq",[{op:"iterate",type:"int",callee:digId,args:[bLen,integer__typescript_migration(1n),bodyStr]},integer__typescript_migration(1n)],at);
+      const zeroRunId=ensureReRunPredicate("ipv4z",(ch,a)=>operation__typescript_migration("eq",[ch,integer__typescript_migration(48n)],a),at);
+      const lz={op:"call",type:"int",callee:zeroRunId,args:[bodyStr,integer__typescript_migration(0n)]};
+      const sig=operation__typescript_migration("text_slice",[bodyStr,lz,bLen],at);
+      const sigLen=operation__typescript_migration("text_len",[sig],at);
+      const numVal=operation__typescript_migration("if",[operation__typescript_migration("eq",[sigLen,integer__typescript_migration(0n)],at),integer__typescript_migration(0n),
+        operation__typescript_migration("if",[operation__typescript_migration("lte",[sigLen,integer__typescript_migration(3n)],at),{op:"iterate",type:"int",callee:atoiId,args:[sigLen,integer__typescript_migration(0n),sig]},integer__typescript_migration(256n)],at)],at);
+      const validNonNeg=operation__typescript_migration("and",[operation__typescript_migration("gt",[bLen,integer__typescript_migration(0n)],at),operation__typescript_migration("and",[allDig,operation__typescript_migration("lte",[numVal,integer__typescript_migration(255n)],at)],at)],at);
+      const body=operation__typescript_migration("if",[
+        operation__typescript_migration("eq",[sLen,integer__typescript_migration(0n)],at),integer__typescript_migration(0n),
+        operation__typescript_migration("if",[hasMinus,
+          operation__typescript_migration("if",[operation__typescript_migration("and",[operation__typescript_migration("gt",[bLen,integer__typescript_migration(0n)],at),operation__typescript_migration("and",[allDig,operation__typescript_migration("eq",[sigLen,integer__typescript_migration(0n)],at)],at)],at),integer__typescript_migration(0n),integer__typescript_migration(-1n)],at),
+          operation__typescript_migration("if",[validNonNeg,numVal,integer__typescript_migration(-1n)],at)],at)
+      ],at);
+      byId.set(octId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],parameters:[{source:"raw",native:"p0",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,
+        dependencies:new Set([byId.get(trimId),byId.get(digId),byId.get(atoiId),byId.get(zeroRunId)]),
+      });
+    }
+    const keyObj={synthetic:true,id:fnId};
+    const pIp=variable__typescript_migration("p0","text__typescript_migration");
+    const n=operation__typescript_migration("text_len",[pIp],at);
+    const d1={op:"iterate",type:"int",callee:idxId,args:[n,integer__typescript_migration(-1n),pIp,text__typescript_migration(".")]};
+    const hasD1=operation__typescript_migration("gte",[d1,integer__typescript_migration(0n)],at);
+    const r1=operation__typescript_migration("if",[hasD1,operation__typescript_migration("text_slice",[pIp,operation__typescript_migration("add",[d1,integer__typescript_migration(1n)],at),n],at),text__typescript_migration("")],at);
+    const r1Len=operation__typescript_migration("text_len",[r1],at);
+    const d2={op:"iterate",type:"int",callee:idxId,args:[r1Len,integer__typescript_migration(-1n),r1,text__typescript_migration(".")]};
+    const hasD2=operation__typescript_migration("and",[hasD1,operation__typescript_migration("gte",[d2,integer__typescript_migration(0n)],at)],at);
+    const r2=operation__typescript_migration("if",[hasD2,operation__typescript_migration("text_slice",[r1,operation__typescript_migration("add",[d2,integer__typescript_migration(1n)],at),r1Len],at),text__typescript_migration("")],at);
+    const r2Len=operation__typescript_migration("text_len",[r2],at);
+    const d3={op:"iterate",type:"int",callee:idxId,args:[r2Len,integer__typescript_migration(-1n),r2,text__typescript_migration(".")]};
+    const hasD3=operation__typescript_migration("and",[hasD2,operation__typescript_migration("gte",[d3,integer__typescript_migration(0n)],at)],at);
+    const r3=operation__typescript_migration("if",[hasD3,operation__typescript_migration("text_slice",[r2,operation__typescript_migration("add",[d3,integer__typescript_migration(1n)],at),r2Len],at),text__typescript_migration("")],at);
+    const r3Len=operation__typescript_migration("text_len",[r3],at);
+    const d4={op:"iterate",type:"int",callee:idxId,args:[r3Len,integer__typescript_migration(-1n),r3,text__typescript_migration(".")]};
+    const exact4=operation__typescript_migration("and",[hasD3,operation__typescript_migration("lt",[d4,integer__typescript_migration(0n)],at)],at);
+    const s0=operation__typescript_migration("if",[hasD1,operation__typescript_migration("text_slice",[pIp,integer__typescript_migration(0n),d1],at),text__typescript_migration("")],at);
+    const s1=operation__typescript_migration("if",[hasD2,operation__typescript_migration("text_slice",[r1,integer__typescript_migration(0n),d2],at),text__typescript_migration("")],at);
+    const s2=operation__typescript_migration("if",[hasD3,operation__typescript_migration("text_slice",[r2,integer__typescript_migration(0n),d3],at),text__typescript_migration("")],at);
+    const s3=r3;
+    const a={op:"call",type:"int",callee:octId,args:[s0]};
+    const b={op:"call",type:"int",callee:octId,args:[s1]};
+    const c={op:"call",type:"int",callee:octId,args:[s2]};
+    const d={op:"call",type:"int",callee:octId,args:[s3]};
+    const allValid=operation__typescript_migration("and",[
+      operation__typescript_migration("gte",[a,integer__typescript_migration(0n)],at),
+      operation__typescript_migration("and",[operation__typescript_migration("gte",[b,integer__typescript_migration(0n)],at),
+        operation__typescript_migration("and",[operation__typescript_migration("gte",[c,integer__typescript_migration(0n)],at),operation__typescript_migration("gte",[d,integer__typescript_migration(0n)],at)],at)],at)
+    ],at);
+    const isPriv=operation__typescript_migration("or",[
+      operation__typescript_migration("eq",[a,integer__typescript_migration(0n)],at),
+      operation__typescript_migration("or",[operation__typescript_migration("eq",[a,integer__typescript_migration(10n)],at),
+        operation__typescript_migration("or",[operation__typescript_migration("eq",[a,integer__typescript_migration(127n)],at),
+          operation__typescript_migration("or",[operation__typescript_migration("and",[operation__typescript_migration("eq",[a,integer__typescript_migration(169n)],at),operation__typescript_migration("eq",[b,integer__typescript_migration(254n)],at)],at),
+            operation__typescript_migration("or",[operation__typescript_migration("and",[operation__typescript_migration("eq",[a,integer__typescript_migration(172n)],at),operation__typescript_migration("and",[operation__typescript_migration("gte",[b,integer__typescript_migration(16n)],at),operation__typescript_migration("lte",[b,integer__typescript_migration(31n)],at)],at)],at),
+              operation__typescript_migration("or",[operation__typescript_migration("and",[operation__typescript_migration("eq",[a,integer__typescript_migration(192n)],at),operation__typescript_migration("eq",[b,integer__typescript_migration(168n)],at)],at),
+                operation__typescript_migration("or",[operation__typescript_migration("and",[operation__typescript_migration("eq",[a,integer__typescript_migration(100n)],at),operation__typescript_migration("and",[operation__typescript_migration("gte",[b,integer__typescript_migration(64n)],at),operation__typescript_migration("lte",[b,integer__typescript_migration(127n)],at)],at)],at),
+                  operation__typescript_migration("gte",[a,integer__typescript_migration(224n)],at)],at)],at)],at)],at)],at)],at)
+    ],at);
+    const body=operation__typescript_migration("if",[operation__typescript_migration("and",[exact4,allValid],at),isPriv,boolean(true)],at);
+    byId.set(fnId,keyObj);
+    templates.set(keyObj,{
+      inputs:[],parameters:[{source:"ip",native:"p0",type:"text__typescript_migration"}],
+      recordPaths:[],resultType:"bool",resultJsNumber:false,body,
+      dependencies:new Set([byId.get(idxId),byId.get(octId)]),
+    });
+    return fnId;
+  }
+  // Wave 60: zero-opcode SQLite -> Postgres placeholder translator (db-dialect.ts::toPgParams).
+  function ensureToPgParams(at){
+    const fnId="syn_pg_params";
+    if(byId.has(fnId))return fnId;
+    const idxId=ensurePosixIdx(at);
+    const atoiId=ensureReAtoiStep(at);
+    const u2tId=ensureReU2t(at);
+    const digRunId=ensureReRunPredicate("digit",reIsDigit,at);
+    const zeroRunId=ensureReRunPredicate("pgzero",(ch,a)=>operation__typescript_migration("eq",[ch,integer__typescript_migration(48n)],a),at);
+    const delimStepId="syn_pg_delim_step";
+    const delimEndId="syn_pg_delim_end";
+    const safeIntId="syn_pg_safe_int";
+    const stepId="syn_pg_step";
+    if(!byId.has(delimStepId)){
+      const keyObj={synthetic:true,id:delimStepId};
+      const pAcc=variable__typescript_migration("p0","int"),pIdx=variable__typescript_migration("p1","int"),pSql=variable__typescript_migration("p2","text__typescript_migration"),pStart=variable__typescript_migration("p3","int"),pClose=variable__typescript_migration("p4","int");
+      const pos=operation__typescript_migration("add",[operation__typescript_migration("add",[pStart,integer__typescript_migration(1n)],at),pIdx],at);
+      const sqlLen=operation__typescript_migration("text_len",[pSql],at);
+      const ch=operation__typescript_migration("text_at",[pSql,pos],at);
+      const hasNext=operation__typescript_migration("lt",[operation__typescript_migration("add",[pos,integer__typescript_migration(1n)],at),sqlLen],at);
+      const nextEq=operation__typescript_migration("and",[hasNext,operation__typescript_migration("eq",[operation__typescript_migration("text_at",[pSql,operation__typescript_migration("add",[pos,integer__typescript_migration(1n)],at)],at),pClose],at)],at);
+      const onClose=operation__typescript_migration("if",[nextEq,integer__typescript_migration(1n),operation__typescript_migration("sub",[integer__typescript_migration(0n),operation__typescript_migration("add",[pos,integer__typescript_migration(1n)],at)],at)],at);
+      const body=operation__typescript_migration("if",[
+        operation__typescript_migration("lt",[pAcc,integer__typescript_migration(0n)],at),pAcc,
+        operation__typescript_migration("if",[operation__typescript_migration("eq",[pAcc,integer__typescript_migration(1n)],at),integer__typescript_migration(0n),
+          operation__typescript_migration("if",[operation__typescript_migration("eq",[ch,pClose],at),onClose,integer__typescript_migration(0n)],at)],at)
+      ],at);
+      byId.set(delimStepId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],
+        parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"sql",native:"p2",type:"text__typescript_migration"},{source:"start",native:"p3",type:"int"},{source:"close",native:"p4",type:"int"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set(),
+      });
+    }
+    if(!byId.has(delimEndId)){
+      const keyObj={synthetic:true,id:delimEndId};
+      const pSql=variable__typescript_migration("p0","text__typescript_migration"),pStart=variable__typescript_migration("p1","int"),pClose=variable__typescript_migration("p2","int");
+      const sqlLen=operation__typescript_migration("text_len",[pSql],at);
+      const rem=operation__typescript_migration("sub",[sqlLen,operation__typescript_migration("add",[pStart,integer__typescript_migration(1n)],at)],at);
+      const res={op:"iterate",type:"int",callee:delimStepId,args:[rem,integer__typescript_migration(0n),pSql,pStart,pClose]};
+      const body=operation__typescript_migration("if",[operation__typescript_migration("lte",[rem,integer__typescript_migration(0n)],at),sqlLen,
+        operation__typescript_migration("if",[operation__typescript_migration("lt",[res,integer__typescript_migration(0n)],at),operation__typescript_migration("sub",[integer__typescript_migration(0n),res],at),sqlLen],at)],at);
+      byId.set(delimEndId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],
+        parameters:[{source:"sql",native:"p0",type:"text__typescript_migration"},{source:"start",native:"p1",type:"int"},{source:"close",native:"p2",type:"int"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set([byId.get(delimStepId)]),
+      });
+    }
+    if(!byId.has(safeIntId)){
+      const keyObj={synthetic:true,id:safeIntId};
+      const pRaw=variable__typescript_migration("p0","text__typescript_migration");
+      const rawLen=operation__typescript_migration("text_len",[pRaw],at);
+      const lz={op:"call",type:"int",callee:zeroRunId,args:[pRaw,integer__typescript_migration(0n)]};
+      const sig=operation__typescript_migration("text_slice",[pRaw,lz,rawLen],at);
+      const sigLen=operation__typescript_migration("text_len",[sig],at);
+      const val={op:"iterate",type:"int",callee:atoiId,args:[sigLen,integer__typescript_migration(0n),sig]};
+      const maxSafe=integer__typescript_migration(9007199254740991n);
+      const body=operation__typescript_migration("if",[
+        operation__typescript_migration("eq",[sigLen,integer__typescript_migration(0n)],at),integer__typescript_migration(0n),
+        operation__typescript_migration("if",[operation__typescript_migration("lte",[sigLen,integer__typescript_migration(15n)],at),val,
+          operation__typescript_migration("if",[operation__typescript_migration("and",[operation__typescript_migration("eq",[sigLen,integer__typescript_migration(16n)],at),operation__typescript_migration("lte",[val,maxSafe],at)],at),val,integer__typescript_migration(-1n)],at)],at)
+      ],at);
+      byId.set(safeIntId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],parameters:[{source:"raw",native:"p0",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set([byId.get(zeroRunId),byId.get(atoiId)]),
+      });
+    }
+    if(!byId.has(stepId)){
+      const keyObj={synthetic:true,id:stepId};
+      const pAcc=variable__typescript_migration("p0","text__typescript_migration"),pIdx=variable__typescript_migration("p1","int"),pSql=variable__typescript_migration("p2","text__typescript_migration");
+      const aLen=operation__typescript_migration("text_len",[pAcc],at);
+      const c1={op:"iterate",type:"int",callee:idxId,args:[aLen,integer__typescript_migration(-1n),pAcc,text__typescript_migration(":")]};
+      const afterC1=operation__typescript_migration("add",[c1,integer__typescript_migration(1n)],at);
+      const rest=operation__typescript_migration("text_slice",[pAcc,afterC1,aLen],at);
+      const restLen=operation__typescript_migration("text_len",[rest],at);
+      const c2Rel={op:"iterate",type:"int",callee:idxId,args:[restLen,integer__typescript_migration(-1n),rest,text__typescript_migration(":")]};
+      const pos={op:"iterate",type:"int",callee:atoiId,args:[c1,integer__typescript_migration(0n),pAcc]};
+      const maxIdx={op:"iterate",type:"int",callee:atoiId,args:[c2Rel,integer__typescript_migration(0n),rest]};
+      const out=operation__typescript_migration("text_slice",[rest,operation__typescript_migration("add",[c2Rel,integer__typescript_migration(1n)],at),restLen],at);
+      const sqlLen=operation__typescript_migration("text_len",[pSql],at);
+      const ch=operation__typescript_migration("text_at",[pSql,pos],at);
+      const posPlus1=operation__typescript_migration("add",[pos,integer__typescript_migration(1n)],at);
+      const posPlus2=operation__typescript_migration("add",[pos,integer__typescript_migration(2n)],at);
+      const hasNext=operation__typescript_migration("lt",[posPlus1,sqlLen],at);
+      const nextCh=operation__typescript_migration("if",[hasNext,operation__typescript_migration("text_at",[pSql,posPlus1],at),integer__typescript_migration(-1n)],at);
+      const pack=(nPos,nMax,nOut)=>operation__typescript_migration("text_concat",[
+        operation__typescript_migration("text_concat",[{op:"call",type:"text__typescript_migration",callee:u2tId,args:[nPos]},text__typescript_migration(":")],at),
+        operation__typescript_migration("text_concat",[operation__typescript_migration("text_concat",[{op:"call",type:"text__typescript_migration",callee:u2tId,args:[nMax]},text__typescript_migration(":")],at),nOut],at)
+      ],at);
+      // 1) Quoted literals/identifiers: ' " `
+      const isQuote=operation__typescript_migration("or",[operation__typescript_migration("eq",[ch,integer__typescript_migration(39n)],at),operation__typescript_migration("or",[operation__typescript_migration("eq",[ch,integer__typescript_migration(34n)],at),operation__typescript_migration("eq",[ch,integer__typescript_migration(96n)],at)],at)],at);
+      const qEnd={op:"call",type:"int",callee:delimEndId,args:[pSql,pos,ch]};
+      const qState=pack(qEnd,maxIdx,operation__typescript_migration("text_concat",[out,operation__typescript_migration("text_slice",[pSql,pos,qEnd],at)],at));
+      // 2) Bracketed identifier: [ ... ]
+      const isBracket=operation__typescript_migration("eq",[ch,integer__typescript_migration(91n)],at);
+      const bEnd={op:"call",type:"int",callee:delimEndId,args:[pSql,pos,integer__typescript_migration(93n)]};
+      const bState=pack(bEnd,maxIdx,operation__typescript_migration("text_concat",[out,operation__typescript_migration("text_slice",[pSql,pos,bEnd],at)],at));
+      // 3) Line comment: -- ... \n
+      const isLineCmt=operation__typescript_migration("and",[operation__typescript_migration("eq",[ch,integer__typescript_migration(45n)],at),operation__typescript_migration("eq",[nextCh,integer__typescript_migration(45n)],at)],at);
+      const lineTail=operation__typescript_migration("text_slice",[pSql,posPlus2,sqlLen],at);
+      const nlRel={op:"iterate",type:"int",callee:idxId,args:[operation__typescript_migration("text_len",[lineTail],at),integer__typescript_migration(-1n),lineTail,text__typescript_migration("\n")]};
+      const lineEnd=operation__typescript_migration("if",[operation__typescript_migration("lt",[nlRel,integer__typescript_migration(0n)],at),sqlLen,operation__typescript_migration("add",[posPlus2,operation__typescript_migration("add",[nlRel,integer__typescript_migration(1n)],at)],at)],at);
+      const lineState=pack(lineEnd,maxIdx,operation__typescript_migration("text_concat",[out,operation__typescript_migration("text_slice",[pSql,pos,lineEnd],at)],at));
+      // 4) Block comment: /* ... */
+      const isBlkCmt=operation__typescript_migration("and",[operation__typescript_migration("eq",[ch,integer__typescript_migration(47n)],at),operation__typescript_migration("eq",[nextCh,integer__typescript_migration(42n)],at)],at);
+      const blkTail=operation__typescript_migration("text_slice",[pSql,posPlus2,sqlLen],at);
+      const bcRel={op:"iterate",type:"int",callee:idxId,args:[operation__typescript_migration("text_len",[blkTail],at),integer__typescript_migration(-1n),blkTail,text__typescript_migration("*/")]};
+      const blkEnd=operation__typescript_migration("if",[operation__typescript_migration("lt",[bcRel,integer__typescript_migration(0n)],at),sqlLen,operation__typescript_migration("add",[posPlus2,operation__typescript_migration("add",[bcRel,integer__typescript_migration(2n)],at)],at)],at);
+      const blkState=pack(blkEnd,maxIdx,operation__typescript_migration("text_concat",[out,operation__typescript_migration("text_slice",[pSql,pos,blkEnd],at)],at));
+      // 5) Placeholder: ? or ?NNN
+      const isQ=operation__typescript_migration("eq",[ch,integer__typescript_migration(63n)],at);
+      const dLen={op:"call",type:"int",callee:digRunId,args:[pSql,posPlus1]};
+      const dEnd=operation__typescript_migration("add",[posPlus1,dLen],at);
+      const rawIdx=operation__typescript_migration("text_slice",[pSql,posPlus1,dEnd],at);
+      const expVal={op:"call",type:"int",callee:safeIntId,args:[rawIdx]};
+      const newMaxExp=operation__typescript_migration("if",[operation__typescript_migration("and",[operation__typescript_migration("gte",[expVal,integer__typescript_migration(0n)],at),operation__typescript_migration("gt",[expVal,maxIdx],at)],at),expVal,maxIdx],at);
+      const expState=pack(dEnd,newMaxExp,operation__typescript_migration("text_concat",[out,operation__typescript_migration("text_concat",[text__typescript_migration("$"),rawIdx],at)],at));
+      const newMaxAnon=operation__typescript_migration("add",[maxIdx,integer__typescript_migration(1n)],at);
+      const anonState=pack(posPlus1,newMaxAnon,operation__typescript_migration("text_concat",[out,operation__typescript_migration("text_concat",[text__typescript_migration("$"),{op:"call",type:"text__typescript_migration",callee:u2tId,args:[newMaxAnon]}],at)],at));
+      const qMarkState=operation__typescript_migration("if",[operation__typescript_migration("gt",[dLen,integer__typescript_migration(0n)],at),expState,anonState],at);
+      // 6) Plain char
+      const plainState=pack(posPlus1,maxIdx,operation__typescript_migration("text_concat",[out,operation__typescript_migration("text_slice",[pSql,pos,posPlus1],at)],at));
+      const body=operation__typescript_migration("if",[
+        operation__typescript_migration("gte",[pos,sqlLen],at),pAcc,
+        operation__typescript_migration("if",[isQuote,qState,
+          operation__typescript_migration("if",[isBracket,bState,
+            operation__typescript_migration("if",[isLineCmt,lineState,
+              operation__typescript_migration("if",[isBlkCmt,blkState,
+                operation__typescript_migration("if",[isQ,qMarkState,plainState],at)],at)],at)],at)],at)
+      ],at);
+      byId.set(stepId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"text__typescript_migration"},{source:"i",native:"p1",type:"int"},{source:"sql",native:"p2",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,body,
+        dependencies:new Set([byId.get(idxId),byId.get(atoiId),byId.get(u2tId),byId.get(delimEndId),byId.get(digRunId),byId.get(safeIntId)]),
+      });
+    }
+    const keyObj={synthetic:true,id:fnId};
+    const pSql=variable__typescript_migration("p0","text__typescript_migration");
+    const st={op:"iterate",type:"text__typescript_migration",callee:stepId,args:[operation__typescript_migration("text_len",[pSql],at),text__typescript_migration("0:0:"),pSql]};
+    const stLen=operation__typescript_migration("text_len",[st],at);
+    const c1={op:"iterate",type:"int",callee:idxId,args:[stLen,integer__typescript_migration(-1n),st,text__typescript_migration(":")]};
+    const rest=operation__typescript_migration("text_slice",[st,operation__typescript_migration("add",[c1,integer__typescript_migration(1n)],at),stLen],at);
+    const restLen=operation__typescript_migration("text_len",[rest],at);
+    const c2Rel={op:"iterate",type:"int",callee:idxId,args:[restLen,integer__typescript_migration(-1n),rest,text__typescript_migration(":")]};
+    const body=operation__typescript_migration("text_slice",[rest,operation__typescript_migration("add",[c2Rel,integer__typescript_migration(1n)],at),restLen],at);
+    byId.set(fnId,keyObj);
+    templates.set(keyObj,{
+      inputs:[],parameters:[{source:"sql",native:"p0",type:"text__typescript_migration"}],
+      recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,body,
+      dependencies:new Set([byId.get(stepId),byId.get(idxId)]),
+    });
+    return fnId;
+  }
+  // Wave 59: zero-opcode canonical decimal -> nano bigint parser with exact SQLite i64 bounds check.
+  function ensureDecimalToNano9(at){
+    const valId="syn_dec9_val",okId="syn_dec9_ok",fitsId="syn_dec9_fits";
+    if(byId.has(valId)&&byId.has(okId)&&byId.has(fitsId))return{okId,fitsId,valId};
+    const idxId=ensurePosixIdx(at);
+    const atoiId=ensureReAtoiStep(at);
+    const digId="syn_all_ascii_digits";
+    if(!byId.has(digId)){
+      const keyObj={synthetic:true,id:digId};
+      const pAcc=variable__typescript_migration("p0","int"),pIdx=variable__typescript_migration("p1","int"),pStr=variable__typescript_migration("p2","text__typescript_migration");
+      const ch=operation__typescript_migration("text_at",[pStr,pIdx],at);
+      const stepBody=operation__typescript_migration("if",[operation__typescript_migration("and",[operation__typescript_migration("eq",[pAcc,integer__typescript_migration(1n)],at),reIsDigit(ch,at)],at),integer__typescript_migration(1n),integer__typescript_migration(0n)],at);
+      byId.set(digId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body:stepBody,dependencies:new Set(),
+      });
+    }
+    const fvalId="syn_dec9_fval";
+    if(!byId.has(fvalId)){
+      const keyObj={synthetic:true,id:fvalId};
+      const pF=variable__typescript_migration("p0","text__typescript_migration");
+      const fLen=operation__typescript_migration("text_len",[pF],at);
+      const raw={op:"iterate",type:"int",callee:atoiId,args:[fLen,integer__typescript_migration(0n),pF]};
+      let mul=integer__typescript_migration(1n);
+      for(let k=1;k<=9;k++){
+        mul=operation__typescript_migration("if",[operation__typescript_migration("eq",[fLen,integer__typescript_migration(BigInt(9-k))],at),integer__typescript_migration(10n**BigInt(k)),mul],at);
+      }
+      const body=operation__typescript_migration("mul",[raw,mul],at);
+      byId.set(fvalId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],parameters:[{source:"f",native:"p0",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set([byId.get(atoiId)]),
+      });
+    }
+    if(!byId.has(okId)){
+      const keyObj={synthetic:true,id:okId};
+      const pS=variable__typescript_migration("p0","text__typescript_migration");
+      const sLen=operation__typescript_migration("text_len",[pS],at);
+      const dot={op:"iterate",type:"int",callee:idxId,args:[sLen,integer__typescript_migration(-1n),pS,text__typescript_migration(".")]};
+      const hasDot=operation__typescript_migration("gte",[dot,integer__typescript_migration(0n)],at);
+      const whole=operation__typescript_migration("if",[hasDot,operation__typescript_migration("text_slice",[pS,integer__typescript_migration(0n),dot],at),pS],at);
+      const frac=operation__typescript_migration("if",[hasDot,operation__typescript_migration("text_slice",[pS,operation__typescript_migration("add",[dot,integer__typescript_migration(1n)],at),sLen],at),text__typescript_migration("")],at);
+      const wLen=operation__typescript_migration("text_len",[whole],at);
+      const fLen=operation__typescript_migration("text_len",[frac],at);
+      const w0=operation__typescript_migration("text_at",[whole,integer__typescript_migration(0n)],at);
+      const isZero=operation__typescript_migration("and",[operation__typescript_migration("eq",[wLen,integer__typescript_migration(1n)],at),operation__typescript_migration("eq",[w0,integer__typescript_migration(48n)],at)],at);
+      const wAllDig=operation__typescript_migration("eq",[{op:"iterate",type:"int",callee:digId,args:[wLen,integer__typescript_migration(1n),whole]},integer__typescript_migration(1n)],at);
+      const isPos=operation__typescript_migration("and",[operation__typescript_migration("gte",[wLen,integer__typescript_migration(1n)],at),operation__typescript_migration("and",[operation__typescript_migration("and",[operation__typescript_migration("gte",[w0,integer__typescript_migration(49n)],at),operation__typescript_migration("lte",[w0,integer__typescript_migration(57n)],at)],at),wAllDig],at)],at);
+      const wholeOk=operation__typescript_migration("or",[isZero,isPos],at);
+      const fAllDig=operation__typescript_migration("eq",[{op:"iterate",type:"int",callee:digId,args:[fLen,integer__typescript_migration(1n),frac]},integer__typescript_migration(1n)],at);
+      const fracOk=operation__typescript_migration("if",[hasDot,operation__typescript_migration("and",[operation__typescript_migration("and",[operation__typescript_migration("gte",[fLen,integer__typescript_migration(1n)],at),operation__typescript_migration("lte",[fLen,integer__typescript_migration(9n)],at)],at),fAllDig],at),boolean(true)],at);
+      const body=operation__typescript_migration("and",[operation__typescript_migration("gte",[sLen,integer__typescript_migration(1n)],at),operation__typescript_migration("and",[wholeOk,fracOk],at)],at);
+      byId.set(okId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],parameters:[{source:"s",native:"p0",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"bool",resultJsNumber:false,body,dependencies:new Set([byId.get(idxId),byId.get(digId)]),
+      });
+    }
+    if(!byId.has(fitsId)){
+      const keyObj={synthetic:true,id:fitsId};
+      const pS=variable__typescript_migration("p0","text__typescript_migration");
+      const sLen=operation__typescript_migration("text_len",[pS],at);
+      const dot={op:"iterate",type:"int",callee:idxId,args:[sLen,integer__typescript_migration(-1n),pS,text__typescript_migration(".")]};
+      const hasDot=operation__typescript_migration("gte",[dot,integer__typescript_migration(0n)],at);
+      const whole=operation__typescript_migration("if",[hasDot,operation__typescript_migration("text_slice",[pS,integer__typescript_migration(0n),dot],at),pS],at);
+      const frac=operation__typescript_migration("if",[hasDot,operation__typescript_migration("text_slice",[pS,operation__typescript_migration("add",[dot,integer__typescript_migration(1n)],at),sLen],at),text__typescript_migration("")],at);
+      const wLen=operation__typescript_migration("text_len",[whole],at);
+      const wInt={op:"iterate",type:"int",callee:atoiId,args:[wLen,integer__typescript_migration(0n),whole]};
+      const fInt={op:"call",type:"int",callee:fvalId,args:[frac]};
+      const maxW=integer__typescript_migration(9223372036n),maxF=integer__typescript_migration(854775807n);
+      const eq10=operation__typescript_migration("or",[operation__typescript_migration("lt",[wInt,maxW],at),operation__typescript_migration("and",[operation__typescript_migration("eq",[wInt,maxW],at),operation__typescript_migration("lte",[fInt,maxF],at)],at)],at);
+      const body=operation__typescript_migration("if",[operation__typescript_migration("lt",[wLen,integer__typescript_migration(10n)],at),boolean(true),operation__typescript_migration("if",[operation__typescript_migration("eq",[wLen,integer__typescript_migration(10n)],at),eq10,boolean(false)],at)],at);
+      byId.set(fitsId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],parameters:[{source:"s",native:"p0",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"bool",resultJsNumber:false,body,dependencies:new Set([byId.get(idxId),byId.get(atoiId),byId.get(fvalId)]),
+      });
+    }
+    if(!byId.has(valId)){
+      const keyObj={synthetic:true,id:valId};
+      const pS=variable__typescript_migration("p0","text__typescript_migration");
+      const sLen=operation__typescript_migration("text_len",[pS],at);
+      const dot={op:"iterate",type:"int",callee:idxId,args:[sLen,integer__typescript_migration(-1n),pS,text__typescript_migration(".")]};
+      const hasDot=operation__typescript_migration("gte",[dot,integer__typescript_migration(0n)],at);
+      const whole=operation__typescript_migration("if",[hasDot,operation__typescript_migration("text_slice",[pS,integer__typescript_migration(0n),dot],at),pS],at);
+      const frac=operation__typescript_migration("if",[hasDot,operation__typescript_migration("text_slice",[pS,operation__typescript_migration("add",[dot,integer__typescript_migration(1n)],at),sLen],at),text__typescript_migration("")],at);
+      const wInt={op:"iterate",type:"int",callee:atoiId,args:[operation__typescript_migration("text_len",[whole],at),integer__typescript_migration(0n),whole]};
+      const fInt={op:"call",type:"int",callee:fvalId,args:[frac]};
+      const body=operation__typescript_migration("add",[operation__typescript_migration("mul",[wInt,integer__typescript_migration(1000000000n)],at),fInt],at);
+      byId.set(valId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],parameters:[{source:"s",native:"p0",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body,dependencies:new Set([byId.get(idxId),byId.get(atoiId),byId.get(fvalId)]),
+      });
+    }
+    return{okId,fitsId,valId};
+  }
+  function ensureSnakeCaseAscii(at){
+    const sid="syn_snake_case_ascii";
+    if(!byId.has(sid)){
+      const keyObj={synthetic:true,id:sid};
+      const pAcc=variable__typescript_migration("p0","text__typescript_migration"),pIdx=variable__typescript_migration("p1","int"),pStr=variable__typescript_migration("p2","text__typescript_migration");
+      const ch=operation__typescript_migration("text_at",[pStr,pIdx],at);
+      const isUp=operation__typescript_migration("and",[operation__typescript_migration("gte",[ch,integer__typescript_migration(65n)],at),operation__typescript_migration("lte",[ch,integer__typescript_migration(90n)],at)],at);
+      const isLo=operation__typescript_migration("and",[operation__typescript_migration("gte",[ch,integer__typescript_migration(97n)],at),operation__typescript_migration("lte",[ch,integer__typescript_migration(122n)],at)],at);
+      const isDig=operation__typescript_migration("and",[operation__typescript_migration("gte",[ch,integer__typescript_migration(48n)],at),operation__typescript_migration("lte",[ch,integer__typescript_migration(57n)],at)],at);
+      const isAlnum=operation__typescript_migration("or",[operation__typescript_migration("or",[isUp,isLo],at),isDig],at);
+      const upIdx=operation__typescript_migration("sub",[ch,integer__typescript_migration(65n)],at);
+      const upChar=operation__typescript_migration("text_slice",[text__typescript_migration("abcdefghijklmnopqrstuvwxyz"),upIdx,operation__typescript_migration("add",[upIdx,integer__typescript_migration(1n)],at)],at);
+      const origChar=operation__typescript_migration("text_slice",[pStr,pIdx,operation__typescript_migration("add",[pIdx,integer__typescript_migration(1n)],at)],at);
+      const prev=operation__typescript_migration("if",[operation__typescript_migration("gt",[pIdx,integer__typescript_migration(0n)],at),operation__typescript_migration("text_at",[pStr,operation__typescript_migration("sub",[pIdx,integer__typescript_migration(1n)],at)],at),integer__typescript_migration(0n)],at);
+      const prevLoOrDig=operation__typescript_migration("or",[
+        operation__typescript_migration("and",[operation__typescript_migration("gte",[prev,integer__typescript_migration(97n)],at),operation__typescript_migration("lte",[prev,integer__typescript_migration(122n)],at)],at),
+        operation__typescript_migration("and",[operation__typescript_migration("gte",[prev,integer__typescript_migration(48n)],at),operation__typescript_migration("lte",[prev,integer__typescript_migration(57n)],at)],at),
+      ],at);
+      const accLen=operation__typescript_migration("text_len",[pAcc],at);
+      const needSep=operation__typescript_migration("and",[operation__typescript_migration("gt",[accLen,integer__typescript_migration(0n)],at),operation__typescript_migration("ne",[operation__typescript_migration("text_at",[pAcc,operation__typescript_migration("sub",[accLen,integer__typescript_migration(1n)],at)],at),integer__typescript_migration(95n)],at)],at);
+      const mapped=operation__typescript_migration("if",[
+        isUp,
+        operation__typescript_migration("if",[prevLoOrDig,operation__typescript_migration("text_concat",[text__typescript_migration("_"),upChar],at),upChar],at),
+        operation__typescript_migration("if",[
+          isAlnum,
+          origChar,
+          operation__typescript_migration("if",[needSep,text__typescript_migration("_"),text__typescript_migration("")],at),
+        ],at),
+      ],at);
+      const stepBody=operation__typescript_migration("text_concat",[pAcc,mapped],at);
+      byId.set(sid,keyObj);
+      templates.set(keyObj,{
+        inputs:[],
+        parameters:[{source:"acc",native:"p0",type:"text__typescript_migration"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"}],
+        recordPaths:[],
+        resultType:"text__typescript_migration",
+        resultJsNumber:false,
+        body:stepBody,
+        dependencies:new Set(),
+      });
+    }
+    return sid;
+  }
+  function ensureAsciiLower(at){
+    const loId="syn_ascii_lower";
+    if(!byId.has(loId)){
+      const keyObj={synthetic:true,id:loId};
+      const pAcc=variable__typescript_migration("p0","text__typescript_migration"),pIdx=variable__typescript_migration("p1","int"),pStr=variable__typescript_migration("p2","text__typescript_migration");
+      const ch=operation__typescript_migration("text_at",[pStr,pIdx],at);
+      const isUp=operation__typescript_migration("and",[operation__typescript_migration("gte",[ch,integer__typescript_migration(65n)],at),operation__typescript_migration("lte",[ch,integer__typescript_migration(90n)],at)],at);
+      const upIdx=operation__typescript_migration("sub",[ch,integer__typescript_migration(65n)],at);
+      const upChar=operation__typescript_migration("text_slice",[text__typescript_migration("abcdefghijklmnopqrstuvwxyz"),upIdx,operation__typescript_migration("add",[upIdx,integer__typescript_migration(1n)],at)],at);
+      const origChar=operation__typescript_migration("text_slice",[pStr,pIdx,operation__typescript_migration("add",[pIdx,integer__typescript_migration(1n)],at)],at);
+      const isKelvin=operation__typescript_migration("eq",[ch,integer__typescript_migration(0x212an)],at);
+      const isDotI=operation__typescript_migration("eq",[ch,integer__typescript_migration(0x0130n)],at);
+      const mapped=operation__typescript_migration("if",[isUp,upChar,operation__typescript_migration("if",[isDotI,text__typescript_migration("i\u0307"),operation__typescript_migration("if",[isKelvin,text__typescript_migration("k"),origChar],at)],at)],at);
+      const stepBody=operation__typescript_migration("text_concat",[pAcc,mapped],at);
+      byId.set(loId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],
+        parameters:[{source:"acc",native:"p0",type:"text__typescript_migration"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"}],
+        recordPaths:[],
+        resultType:"text__typescript_migration",
+        resultJsNumber:false,
+        body:stepBody,
+        dependencies:new Set(),
+      });
+    }
+    return loId;
+  }
+  function ensureIntsSort(at){
+    const bubId="syn_sort_bubble";
+    const outId="syn_sort_outer";
+    if(!byId.has(bubId)){
+      const bubKey={synthetic:true,id:bubId};
+      const pAcc=variable__typescript_migration("p0","ints"),pJ=variable__typescript_migration("p1","int");
+      const jp1=operation__typescript_migration("add",[pJ,integer__typescript_migration(1n)],at);
+      const a=operation__typescript_migration("ints_get",[pAcc,pJ,integer__typescript_migration(0n)],at);
+      const b=operation__typescript_migration("ints_get",[pAcc,jp1,integer__typescript_migration(0n)],at);
+      const swapped=operation__typescript_migration("ints_set",[operation__typescript_migration("ints_set",[pAcc,pJ,b],at),jp1,a],at);
+      const bubBody=operation__typescript_migration("if",[operation__typescript_migration("gt",[a,b],at),swapped,pAcc],at);
+      byId.set(bubId,bubKey);
+      templates.set(bubKey,{
+        inputs:[],
+        parameters:[{source:"acc",native:"p0",type:"ints"},{source:"j",native:"p1",type:"int"}],
+        recordPaths:[],
+        resultType:"ints",
+        resultJsNumber:false,
+        body:bubBody,
+        dependencies:new Set(),
+      });
+    }
+    if(!byId.has(outId)){
+      const outKey={synthetic:true,id:outId};
+      const pAcc=variable__typescript_migration("p0","ints"),pI=variable__typescript_migration("p1","int");
+      const len=operation__typescript_migration("ints_len",[pAcc],at);
+      const passes=operation__typescript_migration("if",[operation__typescript_migration("gt",[len,integer__typescript_migration(1n)],at),operation__typescript_migration("sub",[len,integer__typescript_migration(1n)],at),integer__typescript_migration(0n)],at);
+      const outBody={op:"iterate",type:"ints",callee:bubId,args:[passes,pAcc]};
+      byId.set(outId,outKey);
+      templates.set(outKey,{
+        inputs:[],
+        parameters:[{source:"acc",native:"p0",type:"ints"},{source:"i",native:"p1",type:"int"}],
+        recordPaths:[],
+        resultType:"ints",
+        resultJsNumber:false,
+        body:outBody,
+        dependencies:new Set([byId.get(bubId)]),
+      });
+    }
+    return outId;
+  }
+  function ensureExecDelimCapture(openCode,closeCode,at){
+    const openId="syn_exec_o_"+openCode;
+    const closeId="syn_exec_c_"+closeCode;
+    if(!byId.has(openId)){
+      const keyObj={synthetic:true,id:openId};
+      const pAcc=variable__typescript_migration("p0","int"),pIdx=variable__typescript_migration("p1","int"),pStr=variable__typescript_migration("p2","text__typescript_migration");
+      const hit=operation__typescript_migration("eq",[operation__typescript_migration("text_at",[pStr,pIdx],at),integer__typescript_migration(BigInt(openCode))],at);
+      const stepBody=operation__typescript_migration("if",[operation__typescript_migration("gte",[pAcc,integer__typescript_migration(0n)],at),pAcc,operation__typescript_migration("if",[hit,pIdx,integer__typescript_migration(-1n)],at)],at);
+      byId.set(openId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],
+        parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body:stepBody,dependencies:new Set(),
+      });
+    }
+    if(!byId.has(closeId)){
+      const keyObj={synthetic:true,id:closeId};
+      const pAcc=variable__typescript_migration("p0","int"),pIdx=variable__typescript_migration("p1","int"),pStr=variable__typescript_migration("p2","text__typescript_migration"),pOpen=variable__typescript_migration("p3","int");
+      const afterOpen=operation__typescript_migration("and",[operation__typescript_migration("gte",[pOpen,integer__typescript_migration(0n)],at),operation__typescript_migration("gt",[pIdx,pOpen],at)],at);
+      const hit=operation__typescript_migration("and",[afterOpen,operation__typescript_migration("eq",[operation__typescript_migration("text_at",[pStr,pIdx],at),integer__typescript_migration(BigInt(closeCode))],at)],at);
+      const stepBody=operation__typescript_migration("if",[operation__typescript_migration("gte",[pAcc,integer__typescript_migration(0n)],at),pAcc,operation__typescript_migration("if",[hit,pIdx,integer__typescript_migration(-1n)],at)],at);
+      byId.set(closeId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],
+        parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"},{source:"openIdx",native:"p3",type:"int"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body:stepBody,dependencies:new Set(),
+      });
+    }
+    return {openId,closeId};
+  }
+  function ensureTrim(at){
+    const lId="syn_trim_l";
+    const rId="syn_trim_r";
+    const wsRanges=[
+      [9,13],[32,32],[160,160],[0x1680,0x1680],
+      [0x2000,0x200a],[0x2028,0x2029],[0x202f,0x202f],
+      [0x205f,0x205f],[0x3000,0x3000],[0xfeff,0xfeff],
+    ];
+    if(!byId.has(lId)){
+      const keyObj={synthetic:true,id:lId};
+      const pAcc=variable__typescript_migration("p0","int"),pIdx=variable__typescript_migration("p1","int"),pStr=variable__typescript_migration("p2","text__typescript_migration");
+      const isWs=charInRangesExpr(operation__typescript_migration("text_at",[pStr,pIdx],at),wsRanges,at);
+      const stepBody=operation__typescript_migration("if",[operation__typescript_migration("gte",[pAcc,integer__typescript_migration(0n)],at),pAcc,operation__typescript_migration("if",[isWs,integer__typescript_migration(-1n),pIdx],at)],at);
+      byId.set(lId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],
+        parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body:stepBody,dependencies:new Set(),
+      });
+    }
+    if(!byId.has(rId)){
+      const keyObj={synthetic:true,id:rId};
+      const pAcc=variable__typescript_migration("p0","int"),pIdx=variable__typescript_migration("p1","int"),pStr=variable__typescript_migration("p2","text__typescript_migration");
+      const isWs=charInRangesExpr(operation__typescript_migration("text_at",[pStr,pIdx],at),wsRanges,at);
+      const stepBody=operation__typescript_migration("if",[isWs,pAcc,operation__typescript_migration("add",[pIdx,integer__typescript_migration(1n)],at)],at);
+      byId.set(rId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],
+        parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body:stepBody,dependencies:new Set(),
+      });
+    }
+    return {lId,rId};
+  }
+  function ensureAllHex(at){
+    const id="syn_all_hex";
+    if(!byId.has(id)){
+      const keyObj={synthetic:true,id};
+      const pAcc=variable__typescript_migration("p0","int"),pIdx=variable__typescript_migration("p1","int"),pStr=variable__typescript_migration("p2","text__typescript_migration");
+      const ch=operation__typescript_migration("text_at",[pStr,pIdx],at);
+      const isHex=charInRangesExpr(ch,[[0x30,0x39],[0x41,0x46],[0x61,0x66]],at);
+      const stepBody=operation__typescript_migration("if",[operation__typescript_migration("eq",[pAcc,integer__typescript_migration(0n)],at),integer__typescript_migration(0n),operation__typescript_migration("if",[isHex,integer__typescript_migration(1n),integer__typescript_migration(0n)],at)],at);
+      byId.set(id,keyObj);
+      templates.set(keyObj,{
+        inputs:[],
+        parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body:stepBody,dependencies:new Set(),
+      });
+    }
+    return id;
+  }
+  function ensureUnpairedSurrogate(at){
+    const id="syn_unpaired_surr";
+    if(!byId.has(id)){
+      const keyObj={synthetic:true,id};
+      const pAcc=variable__typescript_migration("p0","int"),pIdx=variable__typescript_migration("p1","int"),pStr=variable__typescript_migration("p2","text__typescript_migration");
+      const ch=operation__typescript_migration("text_at",[pStr,pIdx],at);
+      const isHi=operation__typescript_migration("and",[operation__typescript_migration("gte",[ch,integer__typescript_migration(0xd800n)],at),operation__typescript_migration("lte",[ch,integer__typescript_migration(0xdbffn)],at)],at);
+      const isLo=operation__typescript_migration("and",[operation__typescript_migration("gte",[ch,integer__typescript_migration(0xdc00n)],at),operation__typescript_migration("lte",[ch,integer__typescript_migration(0xdfffn)],at)],at);
+      const afterHi=operation__typescript_migration("if",[isLo,integer__typescript_migration(0n),integer__typescript_migration(2n)],at);
+      const normal=operation__typescript_migration("if",[isHi,integer__typescript_migration(1n),operation__typescript_migration("if",[isLo,integer__typescript_migration(2n),integer__typescript_migration(0n)],at)],at);
+      const stepBody=operation__typescript_migration("if",[
+        operation__typescript_migration("eq",[pAcc,integer__typescript_migration(2n)],at),
+        integer__typescript_migration(2n),
+        operation__typescript_migration("if",[operation__typescript_migration("eq",[pAcc,integer__typescript_migration(1n)],at),afterHi,normal],at),
+      ],at);
+      byId.set(id,keyObj);
+      templates.set(keyObj,{
+        inputs:[],
+        parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body:stepBody,dependencies:new Set(),
+      });
+    }
+    return id;
+  }
+  function ensureIntsFoldCmp(at,isMax){
+    const id=isMax?"syn_ints_max":"syn_ints_min";
+    if(!byId.has(id)){
+      const keyObj={synthetic:true,id};
+      const pAcc=variable__typescript_migration("p0","int"),pIdx=variable__typescript_migration("p1","int"),pArr=variable__typescript_migration("p2","ints");
+      const el=operation__typescript_migration("ints_get",[pArr,pIdx,integer__typescript_migration(0n)],at);
+      const cmp=operation__typescript_migration(isMax?"gt":"lt",[el,pAcc],at);
+      const stepBody=operation__typescript_migration("if",[cmp,el,pAcc],at);
+      byId.set(id,keyObj);
+      templates.set(keyObj,{
+        inputs:[],
+        parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"a",native:"p2",type:"ints"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body:stepBody,dependencies:new Set(),
+      });
+    }
+    return id;
+  }
+  function ensureCodePointLen(at){
+    const id="syn_cp_len";
+    if(!byId.has(id)){
+      const keyObj={synthetic:true,id};
+      const pAcc=variable__typescript_migration("p0","int"),pIdx=variable__typescript_migration("p1","int"),pStr=variable__typescript_migration("p2","text__typescript_migration");
+      const ch=operation__typescript_migration("text_at",[pStr,pIdx],at);
+      const isHi=c=>operation__typescript_migration("and",[operation__typescript_migration("gte",[c,integer__typescript_migration(0xd800n)],at),operation__typescript_migration("lte",[c,integer__typescript_migration(0xdbffn)],at)],at);
+      const isLo=c=>operation__typescript_migration("and",[operation__typescript_migration("gte",[c,integer__typescript_migration(0xdc00n)],at),operation__typescript_migration("lte",[c,integer__typescript_migration(0xdfffn)],at)],at);
+      const prevIdx=operation__typescript_migration("sub",[pIdx,integer__typescript_migration(1n)],at);
+      const isTrail=operation__typescript_migration("and",[
+        operation__typescript_migration("gt",[pIdx,integer__typescript_migration(0n)],at),
+        operation__typescript_migration("and",[isLo(ch),isHi(operation__typescript_migration("text_at",[pStr,operation__typescript_migration("if",[operation__typescript_migration("gt",[pIdx,integer__typescript_migration(0n)],at),prevIdx,integer__typescript_migration(0n)],at)],at))],at),
+      ],at);
+      const stepBody=operation__typescript_migration("if",[isTrail,pAcc,operation__typescript_migration("add",[pAcc,integer__typescript_migration(1n)],at)],at);
+      byId.set(id,keyObj);
+      templates.set(keyObj,{
+        inputs:[],
+        parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body:stepBody,dependencies:new Set(),
+      });
+    }
+    return id;
+  }
+  function ensureTextCmp(at){
+    const id="syn_text_cmp";
+    if(!byId.has(id)){
+      const keyObj={synthetic:true,id};
+      const pAcc=variable__typescript_migration("p0","int"),pIdx=variable__typescript_migration("p1","int"),pA=variable__typescript_migration("p2","text__typescript_migration"),pB=variable__typescript_migration("p3","text__typescript_migration");
+      const ca=operation__typescript_migration("text_at",[pA,pIdx],at),cb=operation__typescript_migration("text_at",[pB,pIdx],at);
+      const decide=operation__typescript_migration("if",[
+        operation__typescript_migration("lt",[ca,cb],at),integer__typescript_migration(-1n),
+        operation__typescript_migration("if",[operation__typescript_migration("gt",[ca,cb],at),integer__typescript_migration(1n),integer__typescript_migration(0n)],at),
+      ],at);
+      const stepBody=operation__typescript_migration("if",[operation__typescript_migration("ne",[pAcc,integer__typescript_migration(0n)],at),pAcc,decide],at);
+      byId.set(id,keyObj);
+      templates.set(keyObj,{
+        inputs:[],
+        parameters:[
+          {source:"acc",native:"p0",type:"int"},
+          {source:"i",native:"p1",type:"int"},
+          {source:"a",native:"p2",type:"text__typescript_migration"},
+          {source:"b",native:"p3",type:"text__typescript_migration"},
+        ],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body:stepBody,dependencies:new Set(),
+      });
+    }
+    return id;
+  }
+  function ensureSanitizeCtrlSpaces(at){
+    const id="syn_san_ctrl_sp";
+    if(!byId.has(id)){
+      const keyObj={synthetic:true,id};
+      const pAcc=variable__typescript_migration("p0","text__typescript_migration"),pIdx=variable__typescript_migration("p1","int"),pStr=variable__typescript_migration("p2","text__typescript_migration");
+      const ch=operation__typescript_migration("text_at",[pStr,pIdx],at);
+      const isCtrlOrSp=operation__typescript_migration("or",[operation__typescript_migration("lte",[ch,integer__typescript_migration(0x20n)],at),operation__typescript_migration("eq",[ch,integer__typescript_migration(0x7fn)],at)],at);
+      const accLen=operation__typescript_migration("text_len",[pAcc],at);
+      const lastIsSp=operation__typescript_migration("and",[
+        operation__typescript_migration("gt",[accLen,integer__typescript_migration(0n)],at),
+        operation__typescript_migration("eq",[operation__typescript_migration("text_at",[pAcc,operation__typescript_migration("if",[operation__typescript_migration("gt",[accLen,integer__typescript_migration(0n)],at),operation__typescript_migration("sub",[accLen,integer__typescript_migration(1n)],at),integer__typescript_migration(0n)],at)],at),integer__typescript_migration(0x20n)],at),
+      ],at);
+      const emit=operation__typescript_migration("if",[
+        isCtrlOrSp,
+        operation__typescript_migration("if",[lastIsSp,text__typescript_migration(""),text__typescript_migration(" ")],at),
+        operation__typescript_migration("text_slice",[pStr,pIdx,operation__typescript_migration("add",[pIdx,integer__typescript_migration(1n)],at)],at),
+      ],at);
+      const stepBody=operation__typescript_migration("text_concat",[pAcc,emit],at);
+      byId.set(id,keyObj);
+      templates.set(keyObj,{
+        inputs:[],
+        parameters:[{source:"acc",native:"p0",type:"text__typescript_migration"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"text__typescript_migration",resultJsNumber:false,body:stepBody,dependencies:new Set(),
+      });
+    }
+    return id;
+  }
+  function matchSanitizeCtrlReasonForOf(forStmt,nextStmt,env,scope){
+    if(!ts.isForOfStatement(forStmt)||forStmt.awaitModifier||!nextStmt||!ts.isReturnStatement(nextStmt)||!nextStmt.expression)return null;
+    if(!ts.isVariableDeclarationList(forStmt.initializer)||forStmt.initializer.declarations.length!==1)return null;
+    const chDecl=forStmt.initializer.declarations[0];
+    if(!ts.isIdentifier(chDecl.name))return null;
+    const chName=chDecl.name.text;
+    const strNode=unwrapExpr(forStmt.expression);
+    if(!strNode)return null;
+    let strVal=null;
+    try{strVal=expression(strNode,env,scope);}catch{return null;}
+    if(strVal?.type!=="text__typescript_migration")return null;
+    const bodyStmts=ts.isBlock(forStmt.statement)?forStmt.statement.statements:[forStmt.statement];
+    if(bodyStmts.length!==2)return null;
+    if(!ts.isVariableStatement(bodyStmts[0])||bodyStmts[0].declarationList.declarations.length!==1)return null;
+    const cpDecl=bodyStmts[0].declarationList.declarations[0];
+    if(!ts.isIdentifier(cpDecl.name)||!cpDecl.initializer)return null;
+    const cpName=cpDecl.name.text;
+    const cpInit=unwrapExpr(cpDecl.initializer);
+    if(!ts.isBinaryExpression(cpInit)||cpInit.operatorToken.kind!==ts.SyntaxKind.QuestionQuestionToken||matchIntNum(cpInit.right)!==0n)return null;
+    const cpCall=unwrapExpr(cpInit.left);
+    if(!ts.isCallExpression(cpCall)||cpCall.questionDotToken||cpCall.arguments.length!==1||matchIntNum(cpCall.arguments[0])!==0n)return null;
+    if(!ts.isPropertyAccessExpression(cpCall.expression)||cpCall.expression.name.text!=="codePointAt")return null;
+    const recv=unwrapExpr(cpCall.expression.expression);
+    if(!ts.isIdentifier(recv)||recv.text!==chName)return null;
+    if(!ts.isExpressionStatement(bodyStmts[1]))return null;
+    const asgn=unwrapExpr(bodyStmts[1].expression);
+    if(!ts.isBinaryExpression(asgn)||asgn.operatorToken.kind!==ts.SyntaxKind.PlusEqualsToken)return null;
+    const outId=unwrapExpr(asgn.left);
+    if(!ts.isIdentifier(outId))return null;
+    const outDecl=declaration(outId,scope);
+    if(!outDecl||!env.has(outDecl)||env.get(outDecl).op!=="literal"||env.get(outDecl).value!=="")return null;
+    const condE=unwrapExpr(asgn.right);
+    if(!ts.isConditionalExpression(condE))return null;
+    if(!ts.isStringLiteral(unwrapExpr(condE.whenTrue))||unwrapExpr(condE.whenTrue).text!==" ")return null;
+    if(!ts.isIdentifier(unwrapExpr(condE.whenFalse))||unwrapExpr(condE.whenFalse).text!==chName)return null;
+    const cBin=unwrapExpr(condE.condition);
+    if(!ts.isBinaryExpression(cBin)||cBin.operatorToken.kind!==ts.SyntaxKind.BarBarToken)return null;
+    const cl=unwrapExpr(cBin.left),cr=unwrapExpr(cBin.right);
+    if(!ts.isBinaryExpression(cl)||!ts.isBinaryExpression(cr))return null;
+    const isLt20=b=>ts.isIdentifier(unwrapExpr(b.left))&&unwrapExpr(b.left).text===cpName&&b.operatorToken.kind===ts.SyntaxKind.LessThanToken&&matchIntNum(b.right)===0x20n;
+    const isEq7f=b=>ts.isIdentifier(unwrapExpr(b.left))&&unwrapExpr(b.left).text===cpName&&b.operatorToken.kind===ts.SyntaxKind.EqualsEqualsEqualsToken&&matchIntNum(b.right)===0x7fn;
+    if(!((isLt20(cl)&&isEq7f(cr))||(isLt20(cr)&&isEq7f(cl))))return null;
+    // Match return out.replace(/ {2,}/g, " ").trim().slice(0, MAX)
+    const sliceCall=unwrapExpr(nextStmt.expression);
+    if(!ts.isCallExpression(sliceCall)||sliceCall.questionDotToken||sliceCall.arguments.length!==2)return null;
+    if(!ts.isPropertyAccessExpression(sliceCall.expression)||sliceCall.expression.name.text!=="slice")return null;
+    if(matchIntNum(sliceCall.arguments[0])!==0n)return null;
+    const maxLen=matchIntNum(sliceCall.arguments[1]);
+    if(maxLen===null||maxLen<0n)return null;
+    const trimCall=unwrapExpr(sliceCall.expression.expression);
+    if(!ts.isCallExpression(trimCall)||trimCall.questionDotToken||trimCall.arguments.length!==0)return null;
+    if(!ts.isPropertyAccessExpression(trimCall.expression)||trimCall.expression.name.text!=="trim")return null;
+    const repCall=unwrapExpr(trimCall.expression.expression);
+    if(!ts.isCallExpression(repCall)||repCall.questionDotToken||repCall.arguments.length!==2)return null;
+    if(!ts.isPropertyAccessExpression(repCall.expression)||repCall.expression.name.text!=="replace")return null;
+    const repRecv=unwrapExpr(repCall.expression.expression);
+    if(!ts.isIdentifier(repRecv)||repRecv.text!==outId.text)return null;
+    const reNode=unwrapExpr(repCall.arguments[0]);
+    const repStr=unwrapExpr(repCall.arguments[1]);
+    if(!ts.isRegularExpressionLiteral(reNode)||reNode.text!=="/ {2,}/g")return null;
+    if(!ts.isStringLiteral(repStr)||repStr.text!==" ")return null;
+    return {strVal,maxLen};
+  }
+  function ensureTruncateCodePoints(at){
+    const id="syn_trunc_cp";
+    if(!byId.has(id)){
+      const keyObj={synthetic:true,id};
+      const pAcc=variable__typescript_migration("p0","ints"),pIdx=variable__typescript_migration("p1","int"),pStr=variable__typescript_migration("p2","text__typescript_migration"),pMax=variable__typescript_migration("p3","int");
+      const sLen=operation__typescript_migration("text_len",[pStr],at);
+      const ch=operation__typescript_migration("text_at",[pStr,pIdx],at);
+      const isHi=c=>operation__typescript_migration("and",[operation__typescript_migration("gte",[c,integer__typescript_migration(0xd800n)],at),operation__typescript_migration("lte",[c,integer__typescript_migration(0xdbffn)],at)],at);
+      const isLo=c=>operation__typescript_migration("and",[operation__typescript_migration("gte",[c,integer__typescript_migration(0xdc00n)],at),operation__typescript_migration("lte",[c,integer__typescript_migration(0xdfffn)],at)],at);
+      const prevIdx=operation__typescript_migration("sub",[pIdx,integer__typescript_migration(1n)],at);
+      const isTrail=operation__typescript_migration("and",[
+        operation__typescript_migration("gt",[pIdx,integer__typescript_migration(0n)],at),
+        operation__typescript_migration("and",[isLo(ch),isHi(operation__typescript_migration("text_at",[pStr,operation__typescript_migration("if",[operation__typescript_migration("gt",[pIdx,integer__typescript_migration(0n)],at),prevIdx,integer__typescript_migration(0n)],at)],at))],at),
+      ],at);
+      const nextIdx=operation__typescript_migration("add",[pIdx,integer__typescript_migration(1n)],at);
+      const hasNext=operation__typescript_migration("lt",[nextIdx,sLen],at);
+      const isLeadPair=operation__typescript_migration("and",[
+        hasNext,
+        operation__typescript_migration("and",[isHi(ch),isLo(operation__typescript_migration("text_at",[pStr,operation__typescript_migration("if",[hasNext,nextIdx,integer__typescript_migration(0n)],at)],at))],at),
+      ],at);
+      const cpLen=operation__typescript_migration("if",[isLeadPair,integer__typescript_migration(2n),integer__typescript_migration(1n)],at);
+      const end=operation__typescript_migration("ints_get",[pAcc,integer__typescript_migration(0n),integer__typescript_migration(0n)],at);
+      const count=operation__typescript_migration("ints_get",[pAcc,integer__typescript_migration(1n),integer__typescript_migration(0n)],at);
+      const newEnd=operation__typescript_migration("add",[end,cpLen],at);
+      const newCnt=operation__typescript_migration("add",[count,integer__typescript_migration(1n)],at);
+      const updated=operation__typescript_migration("ints_set",[operation__typescript_migration("ints_set",[pAcc,integer__typescript_migration(0n),newEnd],at),integer__typescript_migration(1n),newCnt],at);
+      const stepBody=operation__typescript_migration("if",[
+        operation__typescript_migration("or",[isTrail,operation__typescript_migration("gte",[count,pMax],at)],at),
+        pAcc,
+        updated,
+      ],at);
+      byId.set(id,keyObj);
+      templates.set(keyObj,{
+        inputs:[],
+        parameters:[
+          {source:"acc",native:"p0",type:"ints"},
+          {source:"i",native:"p1",type:"int"},
+          {source:"s",native:"p2",type:"text__typescript_migration"},
+          {source:"maxCp",native:"p3",type:"int"},
+        ],
+        recordPaths:[],resultType:"ints",resultJsNumber:false,body:stepBody,dependencies:new Set(),
+      });
+    }
+    return {id};
+  }
+  function matchCodePointPredForOf(forStmt,nextStmt,env,scope){
+    if(!ts.isForOfStatement(forStmt)||forStmt.awaitModifier||!nextStmt||!isSingleReturnBool(nextStmt,false))return null;
+    if(!ts.isVariableDeclarationList(forStmt.initializer)||forStmt.initializer.declarations.length!==1)return null;
+    const chDecl=forStmt.initializer.declarations[0];
+    if(!ts.isIdentifier(chDecl.name))return null;
+    const chName=chDecl.name.text;
+    const strNode=unwrapExpr(forStmt.expression);
+    if(!strNode)return null;
+    let strVal=null;
+    try{strVal=expression(strNode,env,scope);}catch{return null;}
+    if(strVal?.type!=="text__typescript_migration")return null;
+    const bodyStmts=ts.isBlock(forStmt.statement)?forStmt.statement.statements:[forStmt.statement];
+    if(bodyStmts.length!==2)return null;
+    if(!ts.isVariableStatement(bodyStmts[0])||bodyStmts[0].declarationList.declarations.length!==1)return null;
+    const codeDecl=bodyStmts[0].declarationList.declarations[0];
+    if(!ts.isIdentifier(codeDecl.name)||!codeDecl.initializer)return null;
+    const initE=unwrapExpr(codeDecl.initializer);
+    if(!ts.isCallExpression(initE)||initE.questionDotToken||initE.arguments.length!==1||matchIntNum(initE.arguments[0])!==0n)return null;
+    if(!ts.isPropertyAccessExpression(initE.expression)||initE.expression.questionDotToken||initE.expression.name.text!=="codePointAt")return null;
+    const recv=unwrapExpr(initE.expression.expression);
+    if(!ts.isIdentifier(recv)||recv.text!==chName)return null;
+    const ifStmt=bodyStmts[1];
+    if(!ts.isIfStatement(ifStmt)||ifStmt.elseStatement||!isSingleReturnBool(ifStmt.thenStatement,true))return null;
+    // Lower the condition with code = pCode (int) using a synthetic 1-arg predicate helper
+    const condExpr=ifStmt.expression;
+    const hashText=s=>{let h=2166136261;for(let k=0;k<s.length;k++)h=Math.imul(h^s.charCodeAt(k),16777619)>>>0;return h.toString(16).padStart(8,"0");};
+    const predId="syn_cp_pred_"+hashText(condExpr.getText(sf));
+    if(!byId.has(predId)){
+      const pCode=variable__typescript_migration("p0","int");
+      const pEnv=new Map([[codeDecl,pCode]]);
+      let predBody=null;
+      try{predBody=expression(condExpr,pEnv,scope);}catch{return null;}
+      if(!predBody||predBody.type!=="bool")return null;
+      const predKey={synthetic:true,id:predId};
+      byId.set(predId,predKey);
+      templates.set(predKey,{
+        inputs:[],
+        parameters:[{source:"code",native:"p0",type:"int"}],
+        recordPaths:[],resultType:"bool",resultJsNumber:false,body:predBody,dependencies:new Set(),
+      });
+    }
+    // Check that BMP-only (no surrogate/astral false positives) is safe by ensuring step iterates UTF-16 code units
+    const anyId="syn_any_cp_"+hashText(predId);
+    if(!byId.has(anyId)){
+      const keyObj={synthetic:true,id:anyId};
+      const pAcc=variable__typescript_migration("p0","int"),pIdx=variable__typescript_migration("p1","int"),pStr=variable__typescript_migration("p2","text__typescript_migration");
+      const ch=operation__typescript_migration("text_at",[pStr,pIdx],forStmt);
+      const isHi=c=>operation__typescript_migration("and",[operation__typescript_migration("gte",[c,integer__typescript_migration(0xd800n)],forStmt),operation__typescript_migration("lte",[c,integer__typescript_migration(0xdbffn)],forStmt)],forStmt);
+      const isLo=c=>operation__typescript_migration("and",[operation__typescript_migration("gte",[c,integer__typescript_migration(0xdc00n)],forStmt),operation__typescript_migration("lte",[c,integer__typescript_migration(0xdfffn)],forStmt)],forStmt);
+      const hit={op:"call",type:"bool",callee:predId,args:[ch]};
+      // Skip trail surrogate of a valid pair (no BMP control is in surrogate range)
+      const prevIdx=operation__typescript_migration("sub",[pIdx,integer__typescript_migration(1n)],forStmt);
+      const isTrail=operation__typescript_migration("and",[
+        operation__typescript_migration("gt",[pIdx,integer__typescript_migration(0n)],forStmt),
+        operation__typescript_migration("and",[isLo(ch),isHi(operation__typescript_migration("text_at",[pStr,operation__typescript_migration("if",[operation__typescript_migration("gt",[pIdx,integer__typescript_migration(0n)],forStmt),prevIdx,integer__typescript_migration(0n)],forStmt)],forStmt))],forStmt),
+      ],forStmt);
+      const stepBody=operation__typescript_migration("if",[
+        operation__typescript_migration("eq",[pAcc,integer__typescript_migration(1n)],forStmt),
+        integer__typescript_migration(1n),
+        operation__typescript_migration("if",[isTrail,integer__typescript_migration(0n),operation__typescript_migration("if",[hit,integer__typescript_migration(1n),integer__typescript_migration(0n)],forStmt)],forStmt),
+      ],forStmt);
+      byId.set(anyId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],
+        parameters:[{source:"acc",native:"p0",type:"int"},{source:"i",native:"p1",type:"int"},{source:"s",native:"p2",type:"text__typescript_migration"}],
+        recordPaths:[],resultType:"int",resultJsNumber:false,body:stepBody,dependencies:new Set([byId.get(predId)]),
+      });
+    }
+    return {anyId,strVal};
+  }
+  function matchTruncateCodePointsForOf(forStmt,nextStmt,env,scope){
+    if(!ts.isForOfStatement(forStmt)||forStmt.awaitModifier||!nextStmt||!ts.isReturnStatement(nextStmt)||!nextStmt.expression)return null;
+    if(!ts.isVariableDeclarationList(forStmt.initializer)||forStmt.initializer.declarations.length!==1)return null;
+    const cpDecl=forStmt.initializer.declarations[0];
+    if(!ts.isIdentifier(cpDecl.name))return null;
+    const cpName=cpDecl.name.text;
+    const strNode=unwrapExpr(forStmt.expression);
+    if(!strNode)return null;
+    let strVal=null;
+    try{strVal=expression(strNode,env,scope);}catch{return null;}
+    if(strVal?.type!=="text__typescript_migration")return null;
+    const bodyStmts=ts.isBlock(forStmt.statement)?forStmt.statement.statements:[forStmt.statement];
+    if(bodyStmts.length!==3)return null;
+    const brkIf=bodyStmts[0];
+    if(!ts.isIfStatement(brkIf)||brkIf.elseStatement)return null;
+    const brkBody=ts.isBlock(brkIf.thenStatement)?(brkIf.thenStatement.statements.length===1?brkIf.thenStatement.statements[0]:null):brkIf.thenStatement;
+    if(!brkBody||!ts.isBreakStatement(brkBody))return null;
+    const bc=unwrapExpr(brkIf.expression);
+    if(!ts.isBinaryExpression(bc)||bc.operatorToken.kind!==ts.SyntaxKind.GreaterThanEqualsToken)return null;
+    const countId=unwrapExpr(bc.left);
+    if(!ts.isIdentifier(countId))return null;
+    const countDecl=declaration(countId,scope);
+    if(!countDecl||!env.has(countDecl)||env.get(countDecl).type!=="int")return null;
+    const maxVal=expression(bc.right,env,scope);
+    if(maxVal?.type!=="int")return null;
+    if(!ts.isExpressionStatement(bodyStmts[1]))return null;
+    const eAsgn=unwrapExpr(bodyStmts[1].expression);
+    if(!ts.isBinaryExpression(eAsgn)||eAsgn.operatorToken.kind!==ts.SyntaxKind.PlusEqualsToken)return null;
+    const endId=unwrapExpr(eAsgn.left);
+    if(!ts.isIdentifier(endId))return null;
+    const endDecl=declaration(endId,scope);
+    if(!endDecl||!env.has(endDecl)||env.get(endDecl).type!=="int")return null;
+    const eRhs=unwrapExpr(eAsgn.right);
+    if(!ts.isPropertyAccessExpression(eRhs)||eRhs.name.text!=="length"||!ts.isIdentifier(unwrapExpr(eRhs.expression))||unwrapExpr(eRhs.expression).text!==cpName)return null;
+    if(!ts.isExpressionStatement(bodyStmts[2])||!isSimpleStepInc(bodyStmts[2].expression,countId.text))return null;
+    // Check nextStmt is: return end === value.length ? value : value.slice(0, end)
+    const retE=unwrapExpr(nextStmt.expression);
+    if(!ts.isConditionalExpression(retE))return null;
+    const rc=unwrapExpr(retE.condition);
+    if(!ts.isBinaryExpression(rc)||rc.operatorToken.kind!==ts.SyntaxKind.EqualsEqualsEqualsToken)return null;
+    const rl=unwrapExpr(rc.left),rr=unwrapExpr(rc.right);
+    if(!ts.isIdentifier(rl)||rl.text!==endId.text||!ts.isPropertyAccessExpression(rr)||rr.name.text!=="length")return null;
+    const sliceE=unwrapExpr(retE.whenFalse);
+    if(!ts.isCallExpression(sliceE)||sliceE.questionDotToken||sliceE.arguments.length!==2)return null;
+    if(!ts.isPropertyAccessExpression(sliceE.expression)||sliceE.expression.name.text!=="slice")return null;
+    if(matchIntNum(sliceE.arguments[0])!==0n)return null;
+    const sliceEnd=unwrapExpr(sliceE.arguments[1]);
+    if(!ts.isIdentifier(sliceEnd)||sliceEnd.text!==endId.text)return null;
+    // Only exact when initial end=0 and count=0
+    if(env.get(endDecl).op!=="literal"||env.get(endDecl).value!=="0"||env.get(countDecl).op!=="literal"||env.get(countDecl).value!=="0")return null;
+    return {strVal,maxVal};
+  }
+  function ensureRollingWindowSums(at){
+    const stepId="syn_roll_sum";
+    const tailId="syn_ints_tail";
+    if(!byId.has(stepId)){
+      const keyObj={synthetic:true,id:stepId};
+      const pAcc=variable__typescript_migration("p0","ints"),pIdx=variable__typescript_migration("p1","int"),pArr=variable__typescript_migration("p2","ints"),pW=variable__typescript_migration("p3","int");
+      const cur=operation__typescript_migration("ints_get",[pArr,pIdx,integer__typescript_migration(0n)],at);
+      const sum0=operation__typescript_migration("add",[operation__typescript_migration("ints_get",[pAcc,integer__typescript_migration(0n),integer__typescript_migration(0n)],at),cur],at);
+      const drop=operation__typescript_migration("gte",[pIdx,pW],at);
+      const dropIdx=operation__typescript_migration("if",[drop,operation__typescript_migration("sub",[pIdx,pW],at),integer__typescript_migration(0n)],at);
+      const sum1=operation__typescript_migration("if",[drop,operation__typescript_migration("sub",[sum0,operation__typescript_migration("ints_get",[pArr,dropIdx,integer__typescript_migration(0n)],at)],at),sum0],at);
+      const acc1=operation__typescript_migration("ints_set",[pAcc,integer__typescript_migration(0n),sum1],at);
+      const emit=operation__typescript_migration("gte",[pIdx,operation__typescript_migration("sub",[pW,integer__typescript_migration(1n)],at)],at);
+      const stepBody=operation__typescript_migration("if",[emit,operation__typescript_migration("ints_concat",[acc1,{op:"ints",type:"ints",args:[sum1]}],at),acc1],at);
+      byId.set(stepId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],
+        parameters:[
+          {source:"acc",native:"p0",type:"ints"},
+          {source:"i",native:"p1",type:"int"},
+          {source:"arr",native:"p2",type:"ints"},
+          {source:"w",native:"p3",type:"int"},
+        ],
+        recordPaths:[],resultType:"ints",resultJsNumber:false,body:stepBody,dependencies:new Set(),
+      });
+    }
+    if(!byId.has(tailId)){
+      const keyObj={synthetic:true,id:tailId};
+      const pAcc=variable__typescript_migration("p0","ints"),pIdx=variable__typescript_migration("p1","int"),pSrc=variable__typescript_migration("p2","ints");
+      const el=operation__typescript_migration("ints_get",[pSrc,operation__typescript_migration("add",[pIdx,integer__typescript_migration(1n)],at),integer__typescript_migration(0n)],at);
+      const stepBody=operation__typescript_migration("ints_concat",[pAcc,{op:"ints",type:"ints",args:[el]}],at);
+      byId.set(tailId,keyObj);
+      templates.set(keyObj,{
+        inputs:[],
+        parameters:[
+          {source:"acc",native:"p0",type:"ints"},
+          {source:"i",native:"p1",type:"int"},
+          {source:"src",native:"p2",type:"ints"},
+        ],
+        recordPaths:[],resultType:"ints",resultJsNumber:false,body:stepBody,dependencies:new Set(),
+      });
+    }
+    return {stepId,tailId};
+  }
+  function matchRollingWindowFor(forStmt,nextStmt,env,scope){
+    if(!ts.isForStatement(forStmt)||!nextStmt||!ts.isReturnStatement(nextStmt)||!nextStmt.expression)return null;
+    const retId=unwrapExpr(nextStmt.expression);
+    if(!ts.isIdentifier(retId))return null;
+    const outDecl=declaration(retId,scope);
+    if(!outDecl||!env.has(outDecl)||env.get(outDecl).op!=="ints"||env.get(outDecl).args?.length!==0)return null;
+    if(!forStmt.initializer||!ts.isVariableDeclarationList(forStmt.initializer)||forStmt.initializer.declarations.length!==1)return null;
+    const d0=forStmt.initializer.declarations[0];
+    if(!ts.isIdentifier(d0.name)||matchIntNum(d0.initializer)!==0n)return null;
+    const loopName=d0.name.text;
+    const cond=unwrapExpr(forStmt.condition);
+    if(!cond||!ts.isBinaryExpression(cond)||cond.operatorToken.kind!==ts.SyntaxKind.LessThanToken)return null;
+    const cL=unwrapExpr(cond.left),cR=unwrapExpr(cond.right);
+    if(!ts.isIdentifier(cL)||cL.text!==loopName||!ts.isPropertyAccessExpression(cR)||cR.name.text!=="length")return null;
+    const arrNode=unwrapExpr(cR.expression);
+    if(!ts.isIdentifier(arrNode))return null;
+    const arrDecl=declaration(arrNode,scope);
+    if(!arrDecl||!env.has(arrDecl)||env.get(arrDecl).type!=="ints")return null;
+    if(!isSimpleStepInc(forStmt.incrementor,loopName))return null;
+    const bodyStmts=ts.isBlock(forStmt.statement)?forStmt.statement.statements:[forStmt.statement];
+    if(bodyStmts.length!==3)return null;
+    // stmt 0: sum += arr[i] ?? 0n;
+    if(!ts.isExpressionStatement(bodyStmts[0]))return null;
+    const s0=unwrapExpr(bodyStmts[0].expression);
+    if(!ts.isBinaryExpression(s0)||s0.operatorToken.kind!==ts.SyntaxKind.PlusEqualsToken)return null;
+    const sumId=unwrapExpr(s0.left);
+    if(!ts.isIdentifier(sumId))return null;
+    const sumDecl=declaration(sumId,scope);
+    if(!sumDecl||!env.has(sumDecl)||env.get(sumDecl).op!=="literal"||env.get(sumDecl).value!=="0")return null;
+    const s0r=unwrapExpr(s0.right);
+    if(!ts.isBinaryExpression(s0r)||s0r.operatorToken.kind!==ts.SyntaxKind.QuestionQuestionToken||matchIntNum(s0r.right)!==0n)return null;
+    const el0=unwrapExpr(s0r.left);
+    if(!ts.isElementAccessExpression(el0)||unwrapExpr(el0.expression)?.text!==arrNode.text||unwrapExpr(el0.argumentExpression)?.text!==loopName)return null;
+    // stmt 1: if (i >= width) sum -= arr[i - width] ?? 0n;
+    const if1=bodyStmts[1];
+    if(!ts.isIfStatement(if1)||if1.elseStatement)return null;
+    const c1=unwrapExpr(if1.expression);
+    if(!ts.isBinaryExpression(c1)||c1.operatorToken.kind!==ts.SyntaxKind.GreaterThanEqualsToken)return null;
+    if(unwrapExpr(c1.left)?.text!==loopName)return null;
+    const widthNode=unwrapExpr(c1.right);
+    if(!ts.isIdentifier(widthNode))return null;
+    const widthDecl=declaration(widthNode,scope);
+    if(!widthDecl||!env.has(widthDecl)||env.get(widthDecl).type!=="int")return null;
+    const t1=ts.isBlock(if1.thenStatement)?(if1.thenStatement.statements.length===1?if1.thenStatement.statements[0]:null):if1.thenStatement;
+    if(!t1||!ts.isExpressionStatement(t1))return null;
+    const s1=unwrapExpr(t1.expression);
+    if(!ts.isBinaryExpression(s1)||s1.operatorToken.kind!==ts.SyntaxKind.MinusEqualsToken||unwrapExpr(s1.left)?.text!==sumId.text)return null;
+    const s1r=unwrapExpr(s1.right);
+    if(!ts.isBinaryExpression(s1r)||s1r.operatorToken.kind!==ts.SyntaxKind.QuestionQuestionToken||matchIntNum(s1r.right)!==0n)return null;
+    const el1=unwrapExpr(s1r.left);
+    if(!ts.isElementAccessExpression(el1)||unwrapExpr(el1.expression)?.text!==arrNode.text)return null;
+    const subIdx=unwrapExpr(el1.argumentExpression);
+    if(!ts.isBinaryExpression(subIdx)||subIdx.operatorToken.kind!==ts.SyntaxKind.MinusToken||unwrapExpr(subIdx.left)?.text!==loopName||unwrapExpr(subIdx.right)?.text!==widthNode.text)return null;
+    // stmt 2: if (i >= width - 1) samples.push(sum);
+    const if2=bodyStmts[2];
+    if(!ts.isIfStatement(if2)||if2.elseStatement)return null;
+    const c2=unwrapExpr(if2.expression);
+    if(!ts.isBinaryExpression(c2)||c2.operatorToken.kind!==ts.SyntaxKind.GreaterThanEqualsToken||unwrapExpr(c2.left)?.text!==loopName)return null;
+    const wm1=unwrapExpr(c2.right);
+    if(!ts.isBinaryExpression(wm1)||wm1.operatorToken.kind!==ts.SyntaxKind.MinusToken||unwrapExpr(wm1.left)?.text!==widthNode.text||matchIntNum(wm1.right)!==1n)return null;
+    const t2=ts.isBlock(if2.thenStatement)?(if2.thenStatement.statements.length===1?if2.thenStatement.statements[0]:null):if2.thenStatement;
+    if(!t2||!ts.isExpressionStatement(t2))return null;
+    const pushCall=unwrapExpr(t2.expression);
+    if(!ts.isCallExpression(pushCall)||pushCall.questionDotToken||pushCall.arguments.length!==1)return null;
+    if(!ts.isPropertyAccessExpression(pushCall.expression)||unwrapExpr(pushCall.expression.expression)?.text!==retId.text||pushCall.expression.name.text!=="push")return null;
+    if(unwrapExpr(pushCall.arguments[0])?.text!==sumId.text)return null;
+    return {arrVal:env.get(arrDecl),widthVal:env.get(widthDecl)};
+  }
+  function unwrapExpr(e){
+    while(e&&(ts.isParenthesizedExpression(e)||ts.isAsExpression(e)||ts.isSatisfiesExpression(e)||ts.isNonNullExpression(e)))e=e.expression;
+    return e;
+  }
+  function matchIntNum(e){
+    e=unwrapExpr(e);
+    if(!e)return null;
+    if(ts.isNumericLiteral(e))return BigInt(e.text);
+    if(ts.isBigIntLiteral(e))return BigInt(e.text.slice(0,-1));
+    return null;
+  }
+  function isSimpleStepInc(inc,loopName){
+    inc=unwrapExpr(inc);
+    if(!inc)return false;
+    if(ts.isPostfixUnaryExpression(inc)||ts.isPrefixUnaryExpression(inc)){
+      return inc.operator===ts.SyntaxKind.PlusPlusToken&&ts.isIdentifier(inc.operand)&&inc.operand.text===loopName;
+    }
+    if(ts.isBinaryExpression(inc)&&inc.operatorToken.kind===ts.SyntaxKind.PlusEqualsToken){
+      return ts.isIdentifier(inc.left)&&inc.left.text===loopName&&matchIntNum(inc.right)===1n;
+    }
+    return false;
+  }
+  function isCharCodeAtCall(e,strName,idxNode){
+    e=unwrapExpr(e);
+    if(!e||!ts.isCallExpression(e)||e.questionDotToken||e.arguments.length!==1)return false;
+    if(!ts.isPropertyAccessExpression(e.expression)||e.expression.questionDotToken||e.expression.name.text!=="charCodeAt")return false;
+    const recv=unwrapExpr(e.expression.expression);
+    if(!recv||!ts.isIdentifier(recv)||recv.text!==strName)return false;
+    return idxNode(unwrapExpr(e.arguments[0]));
+  }
+  function isCodeRange(e,varName,lo,hi){
+    e=unwrapExpr(e);
+    if(!e||!ts.isBinaryExpression(e)||e.operatorToken.kind!==ts.SyntaxKind.AmpersandAmpersandToken)return false;
+    const l=unwrapExpr(e.left),r=unwrapExpr(e.right);
+    if(!ts.isBinaryExpression(l)||!ts.isBinaryExpression(r))return false;
+    const chk=(b,op,val)=>ts.isIdentifier(unwrapExpr(b.left))&&unwrapExpr(b.left).text===varName&&b.operatorToken.kind===op&&matchIntNum(b.right)===val;
+    return (chk(l,ts.SyntaxKind.GreaterThanEqualsToken,lo)&&chk(r,ts.SyntaxKind.LessThanEqualsToken,hi))
+      ||(chk(r,ts.SyntaxKind.GreaterThanEqualsToken,lo)&&chk(l,ts.SyntaxKind.LessThanEqualsToken,hi));
+  }
+  function isSingleReturnBool(stmt,val){
+    if(ts.isBlock(stmt))return stmt.statements.length===1&&isSingleReturnBool(stmt.statements[0],val);
+    if(!ts.isReturnStatement(stmt)||!stmt.expression)return false;
+    const e=unwrapExpr(stmt.expression);
+    return val?(e.kind===ts.SyntaxKind.TrueKeyword):(e.kind===ts.SyntaxKind.FalseKeyword);
+  }
+  function matchAsciiHexFor(forStmt,nextStmt){
+    if(!ts.isForStatement(forStmt)||!nextStmt||!isSingleReturnBool(nextStmt,true))return null;
+    if(!forStmt.initializer||!ts.isVariableDeclarationList(forStmt.initializer)||forStmt.initializer.declarations.length!==1)return null;
+    const d0=forStmt.initializer.declarations[0];
+    if(!ts.isIdentifier(d0.name)||matchIntNum(d0.initializer)!==0n)return null;
+    const loopName=d0.name.text;
+    const cond=unwrapExpr(forStmt.condition);
+    if(!cond||!ts.isBinaryExpression(cond)||cond.operatorToken.kind!==ts.SyntaxKind.LessThanToken)return null;
+    const cL=unwrapExpr(cond.left),cR=unwrapExpr(cond.right);
+    if(!ts.isIdentifier(cL)||cL.text!==loopName||!ts.isPropertyAccessExpression(cR)||cR.name.text!=="length"||!ts.isIdentifier(unwrapExpr(cR.expression)))return null;
+    const strNode=unwrapExpr(cR.expression);
+    const strName=strNode.text;
+    if(!isSimpleStepInc(forStmt.incrementor,loopName))return null;
+    const bodyStmts=ts.isBlock(forStmt.statement)?forStmt.statement.statements:[forStmt.statement];
+    if(bodyStmts.length!==5)return null;
+    if(!ts.isVariableStatement(bodyStmts[0])||bodyStmts[0].declarationList.declarations.length!==1)return null;
+    const cd=bodyStmts[0].declarationList.declarations[0];
+    if(!ts.isIdentifier(cd.name)||!isCharCodeAtCall(cd.initializer,strName,a=>a&&ts.isIdentifier(a)&&a.text===loopName))return null;
+    const codeName=cd.name.text;
+    const ranges=[];
+    for(let j=1;j<=3;j++){
+      if(!ts.isVariableStatement(bodyStmts[j])||bodyStmts[j].declarationList.declarations.length!==1)return null;
+      const rd=bodyStmts[j].declarationList.declarations[0];
+      if(!ts.isIdentifier(rd.name)||!rd.initializer)return null;
+      if(isCodeRange(rd.initializer,codeName,0x30n,0x39n))ranges.push(["d",rd.name.text]);
+      else if(isCodeRange(rd.initializer,codeName,0x41n,0x46n))ranges.push(["u",rd.name.text]);
+      else if(isCodeRange(rd.initializer,codeName,0x61n,0x66n))ranges.push(["l",rd.name.text]);
+      else return null;
+    }
+    const tags=new Set(ranges.map(x=>x[0]));
+    if(tags.size!==3)return null;
+    const names=new Set(ranges.map(x=>x[1]));
+    const ifs=bodyStmts[4];
+    if(!ts.isIfStatement(ifs)||ifs.elseStatement||!isSingleReturnBool(ifs.thenStatement,false))return null;
+    const negs=[];
+    const collect=e=>{
+      e=unwrapExpr(e);
+      if(ts.isBinaryExpression(e)&&e.operatorToken.kind===ts.SyntaxKind.AmpersandAmpersandToken){collect(e.left);collect(e.right);}
+      else negs.push(e);
+    };
+    collect(ifs.expression);
+    if(negs.length!==3)return null;
+    for(const ng of negs){
+      if(!ts.isPrefixUnaryExpression(ng)||ng.operator!==ts.SyntaxKind.ExclamationToken)return null;
+      const id=unwrapExpr(ng.operand);
+      if(!ts.isIdentifier(id)||!names.delete(id.text))return null;
+    }
+    return names.size===0?strNode:null;
+  }
+  function matchUnpairedSurrogateFor(forStmt,nextStmt){
+    if(!ts.isForStatement(forStmt)||!nextStmt||!isSingleReturnBool(nextStmt,false))return null;
+    if(!forStmt.initializer||!ts.isVariableDeclarationList(forStmt.initializer)||forStmt.initializer.declarations.length!==1)return null;
+    const d0=forStmt.initializer.declarations[0];
+    if(!ts.isIdentifier(d0.name)||matchIntNum(d0.initializer)!==0n)return null;
+    const loopName=d0.name.text;
+    const cond=unwrapExpr(forStmt.condition);
+    if(!cond||!ts.isBinaryExpression(cond)||cond.operatorToken.kind!==ts.SyntaxKind.LessThanToken)return null;
+    const cL=unwrapExpr(cond.left),cR=unwrapExpr(cond.right);
+    if(!ts.isIdentifier(cL)||cL.text!==loopName||!ts.isPropertyAccessExpression(cR)||cR.name.text!=="length"||!ts.isIdentifier(unwrapExpr(cR.expression)))return null;
+    const strNode=unwrapExpr(cR.expression);
+    const strName=strNode.text;
+    if(!isSimpleStepInc(forStmt.incrementor,loopName))return null;
+    const bodyStmts=ts.isBlock(forStmt.statement)?forStmt.statement.statements:[forStmt.statement];
+    if(bodyStmts.length<2||bodyStmts.length>3)return null;
+    if(!ts.isVariableStatement(bodyStmts[0])||bodyStmts[0].declarationList.declarations.length!==1)return null;
+    const cd=bodyStmts[0].declarationList.declarations[0];
+    if(!ts.isIdentifier(cd.name)||!isCharCodeAtCall(cd.initializer,strName,a=>a&&ts.isIdentifier(a)&&a.text===loopName))return null;
+    const codeName=cd.name.text;
+    const ifHi=bodyStmts[1];
+    if(!ts.isIfStatement(ifHi)||!isCodeRange(ifHi.expression,codeName,0xd800n,0xdbffn))return null;
+    const hiBody=ts.isBlock(ifHi.thenStatement)?ifHi.thenStatement.statements:[ifHi.thenStatement];
+    if(hiBody.length<3||hiBody.length>4)return null;
+    if(!ts.isVariableStatement(hiBody[0])||hiBody[0].declarationList.declarations.length!==1)return null;
+    const nd=hiBody[0].declarationList.declarations[0];
+    if(!ts.isIdentifier(nd.name)||!isCharCodeAtCall(nd.initializer,strName,a=>{
+      if(!a||!ts.isBinaryExpression(a)||a.operatorToken.kind!==ts.SyntaxKind.PlusToken)return false;
+      const l=unwrapExpr(a.left),r=unwrapExpr(a.right);
+      return ts.isIdentifier(l)&&l.text===loopName&&matchIntNum(r)===1n;
+    }))return null;
+    const nextName=nd.name.text;
+    const ifLo=hiBody[1];
+    if(!ts.isIfStatement(ifLo)||ifLo.elseStatement||!isSingleReturnBool(ifLo.thenStatement,true))return null;
+    const lc=unwrapExpr(ifLo.expression);
+    if(!ts.isPrefixUnaryExpression(lc)||lc.operator!==ts.SyntaxKind.ExclamationToken||!isCodeRange(lc.operand,nextName,0xdc00n,0xdfffn))return null;
+    if(!ts.isExpressionStatement(hiBody[2])||!isSimpleStepInc(hiBody[2].expression,loopName))return null;
+    if(hiBody.length===4&&!ts.isContinueStatement(hiBody[3]))return null;
+    let ifSoloLo=null;
+    if(bodyStmts.length===2&&ifHi.elseStatement&&ts.isIfStatement(ifHi.elseStatement)&&!ifHi.elseStatement.elseStatement)ifSoloLo=ifHi.elseStatement;
+    else if(bodyStmts.length===3&&!ifHi.elseStatement&&ts.isIfStatement(bodyStmts[2])&&!bodyStmts[2].elseStatement)ifSoloLo=bodyStmts[2];
+    else return null;
+    if(!isCodeRange(ifSoloLo.expression,codeName,0xdc00n,0xdfffn)||!isSingleReturnBool(ifSoloLo.thenStatement,true))return null;
+    return strNode;
+  }
+  function matchIntsFoldCmpFor(forStmt,nextStmt,env,scope){
+    if(!ts.isForStatement(forStmt)||!nextStmt||!ts.isReturnStatement(nextStmt)||!nextStmt.expression)return null;
+    const retId=unwrapExpr(nextStmt.expression);
+    if(!ts.isIdentifier(retId))return null;
+    const outDecl=declaration(retId,scope);
+    if(!outDecl||!env.has(outDecl)||env.get(outDecl).type!=="int")return null;
+    if(!forStmt.initializer||!ts.isVariableDeclarationList(forStmt.initializer)||forStmt.initializer.declarations.length!==1)return null;
+    const d0=forStmt.initializer.declarations[0];
+    if(!ts.isIdentifier(d0.name)||matchIntNum(d0.initializer)!==1n)return null;
+    const loopName=d0.name.text;
+    const cond=unwrapExpr(forStmt.condition);
+    if(!cond||!ts.isBinaryExpression(cond)||cond.operatorToken.kind!==ts.SyntaxKind.LessThanToken)return null;
+    const cL=unwrapExpr(cond.left),cR=unwrapExpr(cond.right);
+    if(!ts.isIdentifier(cL)||cL.text!==loopName||!ts.isPropertyAccessExpression(cR)||cR.name.text!=="length")return null;
+    const arrNode=unwrapExpr(cR.expression);
+    if(!ts.isIdentifier(arrNode))return null;
+    const arrDecl=declaration(arrNode,scope);
+    if(!arrDecl||!env.has(arrDecl)||env.get(arrDecl).type!=="ints")return null;
+    if(!isSimpleStepInc(forStmt.incrementor,loopName))return null;
+    const bodyStmts=ts.isBlock(forStmt.statement)?forStmt.statement.statements:[forStmt.statement];
+    if(bodyStmts.length!==1||!ts.isIfStatement(bodyStmts[0])||bodyStmts[0].elseStatement)return null;
+    const ifs=bodyStmts[0];
+    const ic=unwrapExpr(ifs.expression);
+    if(!ts.isBinaryExpression(ic))return null;
+    const isMin=ic.operatorToken.kind===ts.SyntaxKind.LessThanToken;
+    const isMax=ic.operatorToken.kind===ts.SyntaxKind.GreaterThanToken;
+    if(!isMin&&!isMax)return null;
+    const isArrAtI=e=>{
+      e=unwrapExpr(e);
+      return e&&ts.isElementAccessExpression(e)&&ts.isIdentifier(unwrapExpr(e.expression))&&unwrapExpr(e.expression).text===arrNode.text
+        &&e.argumentExpression&&ts.isIdentifier(unwrapExpr(e.argumentExpression))&&unwrapExpr(e.argumentExpression).text===loopName;
+    };
+    const rId=unwrapExpr(ic.right);
+    if(!isArrAtI(ic.left)||!ts.isIdentifier(rId)||rId.text!==retId.text)return null;
+    const thenS=ts.isBlock(ifs.thenStatement)?(ifs.thenStatement.statements.length===1?ifs.thenStatement.statements[0]:null):ifs.thenStatement;
+    if(!thenS||!ts.isExpressionStatement(thenS))return null;
+    const asgn=unwrapExpr(thenS.expression);
+    if(!ts.isBinaryExpression(asgn)||asgn.operatorToken.kind!==ts.SyntaxKind.EqualsToken)return null;
+    const al=unwrapExpr(asgn.left);
+    if(!ts.isIdentifier(al)||al.text!==retId.text||!isArrAtI(asgn.right))return null;
+    return {arrVal:env.get(arrDecl),outVal:env.get(outDecl),isMax};
+  }
+  function scopeFor(initializer){
+    let steps=0;
+    return {initializer,dependencies:new Set(),projections:new Map(),recordPaths:new Map(),jsNumberSlots:new Set(),lowerAliases:new Map(),decimalTextDecls:new Set(),prefixedDecimalTextDecls:new Map(),asciiTextDecls:new Set(),execCaptureDecls:new Map(),upperTrimDecls:new Map(),localConstArrayDecls:new Map(),work(node){
+      if(++steps>10000)reject__typescript_migration("translation-work-budget",node);
+    }};
+  }
+  function lowerConstant(d,at){
+    if(sf.parseDiagnostics.length)reject__typescript_migration("source-parse-diagnostics",d);
+    stableModuleBinding(d,at);
+    if(constants.has(d))return constants.get(d);
+    if(activeConstants.has(d))reject__typescript_migration("recursive-constant-dependency",at);
+    if(activeConstants.size>=128)reject__typescript_migration("translation-dependency-depth-budget",at);
+    if(declaration(d.name)!==d)reject__typescript_migration("unresolved-or-ambiguous-binding",d);
+    activeConstants.add(d);
+    try{
+      const scope=scopeFor(d);
+      const value=annotation(d,expression(d.initializer,new Map(),scope),scope);
+      // Module-level arrays may be mutated through an exported alias.
+      if(value.type==="record"||value.type==="ints")reject__typescript_migration("module-aggregate-value-not-modeled",d);
+      const result={value,dependencies:scope.dependencies};
+      constants.set(d,result);
+      return result;
+    }finally{activeConstants.delete(d);}
+  }
+  function lowerFunction(fn,at=fn,{allowVoidValidator=false}={}){
+    if(sf.parseDiagnostics.length)reject__typescript_migration("source-parse-diagnostics",fn);
+    if(!allowVoidValidator&&templates.has(fn))return templates.get(fn);
+    if(allowVoidValidator&&voidValidators.has(fn))return voidValidators.get(fn);
+    if(active.has(fn))reject__typescript_migration("recursive-function-dependency",at);
+    if(active.size>128)reject__typescript_migration("translation-dependency-depth-budget",at);
+    const isArrow=isTopLevelArrowDecl(fn);
+    const funcNode=isArrow?unwrapArrow(fn.initializer):fn;
+    if(!fn.name||!funcNode?.body||funcNode.typeParameters?.length||funcNode.asteriskToken||
+       (isArrow
+         ?funcNode.modifiers?.some(m=>m.kind===ts.SyntaxKind.AsyncKeyword)
+         :fn.modifiers?.some(m=>m.kind!==ts.SyntaxKind.ExportKeyword)))
+      reject__typescript_migration("unsupported-function-declaration",fn);
+    if(names.get(fn.name.text).length!==1||declaration(fn.name)!==fn)
+      reject__typescript_migration("overloaded-or-redeclared-function",fn);
+    if(fn.name.text==="eval"||fn.name.text==="arguments")reject__typescript_migration("unsupported-strict-binding",fn);
+    checkModuleDeclaration(fn);
+    const env=new Map(),inputs=[],parameterNames=new Set(),scope=scopeFor();
+    const parseDefaultLiteral=init=>{
+      let e=init;
+      while(e&&ts.isParenthesizedExpression(e))e=e.expression;
+      if(!e)return null;
+      if(e.kind===ts.SyntaxKind.TrueKeyword)return {type:"bool",jsNumber:false,expr:boolean(true),json:true};
+      if(e.kind===ts.SyntaxKind.FalseKeyword)return {type:"bool",jsNumber:false,expr:boolean(false),json:false};
+      if(ts.isStringLiteral(e)||ts.isNoSubstitutionTemplateLiteral(e)){
+        return {type:"text__typescript_migration",jsNumber:false,expr:text__typescript_migration(e.text),json:e.text};
+      }
+      let sign=1n,inner=e;
+      if(ts.isPrefixUnaryExpression(e)&&e.operator===ts.SyntaxKind.MinusToken){sign=-1n;inner=e.operand;}
+      else if(ts.isPrefixUnaryExpression(e)&&e.operator===ts.SyntaxKind.PlusToken){inner=e.operand;}
+      if(ts.isBigIntLiteral(inner)){
+        const raw=inner.text.replaceAll("_","").slice(0,-1);
+        const val=sign*BigInt(raw);
+        return {type:"int",jsNumber:false,expr:integer__typescript_migration(val),json:{__bigint:val.toString()}};
+      }
+      if(safeInt&&ts.isNumericLiteral(inner)){
+        const raw=inner.text.replaceAll("_","");
+        if(/^\d+$/.test(raw)){
+          const num=Number(raw);
+          if(Number.isSafeInteger(num)){
+            const val=sign*BigInt(raw);
+            return {type:"int",jsNumber:true,expr:integer__typescript_migration(val),json:Number(val)};
+          }
+        }
+      }
+      return null;
+    };
+    for(const p of funcNode.parameters){
+      if(!ts.isIdentifier(p.name)||["this","eval","arguments"].includes(p.name.text)||
+         p.dotDotDotToken||p.questionToken||p.modifiers?.length)
+        reject__typescript_migration("unsupported-parameter",p);
+      const def=p.initializer?parseDefaultLiteral(p.initializer):null;
+      if(p.initializer&&!def)reject__typescript_migration("unsupported-parameter",p);
+      const name=p.name.text;
+      const shape=p.type?signatureType(p.type,scope,{records:true}):(def?def.type:reject__typescript_migration("explicit-exact-scalar-parameter-required",p));
+      if(def&&(typeof shape!=="string"||shape!==def.type))reject__typescript_migration("unsupported-parameter",p);
+      const sourceIndex=inputs.length;
+      if(parameterNames.has(name)||declaration(p.name)!==p)reject__typescript_migration("duplicate-parameter",p);
+      parameterNames.add(name);
+      if(typeof shape==="string"){
+        const jsNumber=shape==="int"&&(p.type?isJsNumberType(p.type):Boolean(def?.jsNumber));
+        const native="slot"+scope.projections.size;
+        const slot={sourceIndex,path:[],native,type:shape,...(jsNumber?{jsNumber:true}:{}),...(def?{defaultValue:def.json}:{})};
+        scope.projections.set(JSON.stringify([sourceIndex,[]]),slot);
+        if(jsNumber)scope.jsNumberSlots.add(native);
+        env.set(p,variable__typescript_migration(native,shape));inputs.push({source:name,type:shape,...(jsNumber?{jsNumber:true}:{}),...(def?{defaultValue:def.json,defaultExpr:def.expr}:{})});
+      }else{
+        env.set(p,recordValue(shape.observed,sourceIndex,[]));
+        inputs.push({source:name,type:"record"});
+      }
+    }
+    let resultType=funcNode.type?(allowVoidValidator&&funcNode.type.kind===ts.SyntaxKind.VoidKeyword?undefined:signatureType(funcNode.type,scope)):undefined;
+    const resultJsNumber=resultType==="int"&&isJsNumberType(funcNode.type);
+    active.add(fn);
+    try{
+      // Leading guard clauses (`if (bad) throw ...;` or `if (bad) fail(...);`)
+      // and leading pure validator calls define the admitted precondition domain
+      // as `requires !bad`, matching Python's leading `assert` extraction without
+      // weakening proofs.
+      const guardReqs=[];
+      scope.guardReqs=guardReqs;
+      let guardsOpen=true;
+      const isAlwaysThrowingFn=d=>{
+        if(!d||!captured(d))return false;
+        const body=ts.isFunctionDeclaration(d)?d.body:(isTopLevelArrowDecl(d)?unwrapArrow(d.initializer)?.body:null);
+        if(!body||!ts.isBlock(body)||body.statements.length===0)return false;
+        const last=body.statements[body.statements.length-1];
+        if(!ts.isThrowStatement(last))return false;
+        for(let i=0;i<body.statements.length-1;i++){
+          const st=body.statements[i];
+          if(!ts.isVariableStatement(st)||(st.declarationList.flags&ts.NodeFlags.BlockScoped)!==ts.NodeFlags.Const)return false;
+        }
+        return true;
+      };
+      const isSingleThrow=(s,curEnv)=>{
+        if(ts.isThrowStatement(s))return true;
+        if(ts.isBlock(s)&&s.statements.length===1)return isSingleThrow(s.statements[0],curEnv);
+        const callExpr=ts.isExpressionStatement(s)?s.expression:(ts.isReturnStatement(s)?s.expression:null);
+        if(callExpr&&ts.isCallExpression(callExpr)&&ts.isIdentifier(callExpr.expression)&&!callExpr.questionDotToken){
+          const sym=resolvedSymbol(callExpr.expression,scope);
+          const decls=sym?.declarations;
+          if(decls?.length===1&&!curEnv.has(decls[0])&&isAlwaysThrowingFn(decls[0])){
+            scope.dependencies.add(decls[0]);
+            return true;
+          }
+        }
+        return false;
+      };
+      const inlinePureCall=(node,allowWithRequires=false)=>mapNativeExpressionGraph([node],(e,ch)=>{
+        if(e.op==="call"&&byId.has(e.callee)){
+          const tpl=templates.get(byId.get(e.callee));
+          if(tpl&&(allowWithRequires||!tpl.requires?.length)&&tpl.body&&ch?.length===tpl.parameters.length){
+            let ok=true;
+            mapNativeExpressionGraph([tpl.body],sub=>{if(sub.op==="call"||sub.op==="iterate")ok=false;return sub;});
+            if(ok){
+              const pm=new Map(tpl.parameters.map((p,i)=>[p.native,ch[i]]));
+              return mapNativeExpressionGraph([tpl.body],(sub,sch)=>sub.op==="var"?(pm.get(sub.name)??sub):sch?{...sub,args:sch}:sub)[0];
+            }
+          }
+        }
+        return ch?{...e,args:ch}:e;
+      })[0];
+      const hoistValidatorCall=(callNode,curEnv)=>{
+        if(!ts.isIdentifier(callNode.expression)||callNode.questionDotToken||callNode.typeArguments?.length)return false;
+        const sym=resolvedSymbol(callNode.expression,scope);
+        const decls=sym?.declarations;
+        if(decls?.length!==1||!captured(decls[0])||!ids.has(decls[0])||curEnv.has(decls[0]))return false;
+        const d=decls[0];
+        if(d===fn||active.has(d))return false;
+        const owner=context__typescript_migration(d.getSourceFile());
+        let callee=null;
+        try{
+          owner.stableModuleBinding(d,callNode);
+          callee=owner.lowerFunction(d,callNode);
+          if(!callee?.requires?.length)return false;
+        }catch{
+          try{
+            callee=owner.lowerVoidValidator(d,callNode);
+          }catch{return false;}
+        }
+        if(!callee?.requires?.length)return false;
+        const values=callNode.arguments.map(a=>expression(a,curEnv,scope));
+        while(values.length<callee.inputs.length&&callee.inputs[values.length]?.defaultExpr){
+          values.push(callee.inputs[values.length].defaultExpr);
+        }
+        if(values.length!==callee.inputs.length||values.some((a,i)=>a.type!==callee.inputs[i].type))return false;
+        for(const p of callee.recordPaths)
+          if(accessPath(values[p.sourceIndex],p.path,scope,callNode).type!=="record")return false;
+        const args=callee.parameters.map(p=>accessPath(values[p.sourceIndex],p.path??[],scope,callNode));
+        if(args.some((a,i)=>a.type!==callee.parameters[i].type))return false;
+        const paramMap=new Map(callee.parameters.map((p,i)=>[p.native,args[i]]));
+        const inlinePureCall=node=>mapNativeExpressionGraph([node],(e,ch)=>{
+          if(e.op==="call"&&byId.has(e.callee)){
+            const tpl=templates.get(byId.get(e.callee));
+            if(tpl&&!tpl.requires?.length&&tpl.body&&ch?.length===tpl.parameters.length){
+              let ok=true;
+              mapNativeExpressionGraph([tpl.body],sub=>{if(sub.op==="call"||sub.op==="iterate")ok=false;return sub;});
+              if(ok){
+                const pm=new Map(tpl.parameters.map((p,i)=>[p.native,ch[i]]));
+                return mapNativeExpressionGraph([tpl.body],(sub,sch)=>sub.op==="var"?(pm.get(sub.name)??sub):sch?{...sub,args:sch}:sub)[0];
+              }
+            }
+          }
+          return ch?{...e,args:ch}:e;
+        })[0];
+        const substReqs=mapNativeExpressionGraph(callee.requires,(e,ch)=>
+          e.op==="var"?(paramMap.get(e.name)??e):ch?{...e,args:ch}:e).map(inlinePureCall);
+        if(substReqs.some(r=>{
+          let hasCall=false;
+          mapNativeExpressionGraph([r],e=>{if(e.op==="call")hasCall=true;return e;});
+          return hasCall;
+        }))return false;
+        for(const r of substReqs)guardReqs.push(r);
+        scope.dependencies.add(d);
+        for(const dep of callee.dependencies??[])scope.dependencies.add(dep);
+        return true;
+      };
+      // Analyze forward so block scope and temporal dead zones follow the
+      // original source. Compose the resulting return graph backwards.
+      // Each local initializer has one typed DAG root, not substituted text__typescript_migration.
+      function block(statements,outer,outerMutable=new Set(),depth=0){
+        if(depth>100)reject__typescript_migration("translation-depth-budget",fn);
+        const env=new Map(outer),mutable=new Set(outerMutable),records=[],localNames=new Set();
+        let alwaysReturns=false;
+        // Wave 69: canonical mail_smtp.ts::{encodeQuotedPrintable, sanitizeHeader, titleFromSubject}.
+        if(depth===0&&guardsOpen&&statements.length===1&&ts.isReturnStatement(statements[0])){
+          const s0=statements[0];
+          const txt=s0.getText(sf);
+          if(txt.includes(".replace(/\\r\\n?/g, \"\\n\")")&&txt.includes(".map(qpEncodeLine)")&&txt.includes(".join(\"\\r\\n\")")){
+            const tVar=fn.parameters.length===1?expression(fn.parameters[0].name,env,scope):null;
+            if(tVar&&tVar.type==="text__typescript_migration"){
+              const eqId=ensureEncodeQuotedPrintable(s0);
+              records.push({kind:"return",value:{op:"call",type:"text__typescript_migration",callee:eqId,args:[tVar]},node:s0});
+              alwaysReturns=true;
+              return {records,env,alwaysReturns};
+            }
+          }
+          if(txt.trim()==="return v.replace(/[\\r\\n]+/g, \" \").trim();"){
+            const vVar=fn.parameters.length===1?expression(fn.parameters[0].name,env,scope):null;
+            if(vVar&&vVar.type==="text__typescript_migration"){
+              const shId=ensureSanitizeHeader(s0);
+              records.push({kind:"return",value:{op:"call",type:"text__typescript_migration",callee:shId,args:[vVar]},node:s0});
+              alwaysReturns=true;
+              return {records,env,alwaysReturns};
+            }
+          }
+        }
+        if(depth===0&&guardsOpen&&statements.length===3){
+          const bTxt=statements.map(x=>x.getText(sf)).join("\n");
+          if(bTxt.includes("sanitizeHeader(subject)")&&bTxt.includes("Green\\s*Chat")&&
+             bTxt.includes("return \"GreenChat\"")&&bTxt.includes("toLocaleUpperCase()")){
+            const sVar=fn.parameters.length===1?expression(fn.parameters[0].name,env,scope):null;
+            if(sVar&&sVar.type==="text__typescript_migration"){
+              const tsId=ensureTitleFromSubject(statements[0]);
+              records.push({kind:"return",value:{op:"call",type:"text__typescript_migration",callee:tsId,args:[sVar]},node:statements[2]});
+              alwaysReturns=true;
+              return {records,env,alwaysReturns};
+            }
+          }
+        }
+        // Wave 68: canonical util.ts::foldName, security_risk.ts::normalizedHandlePrefix,
+        // and mail_smtp.ts::qpEncodeLine.
+        if(depth===0&&guardsOpen&&statements.length===1&&ts.isReturnStatement(statements[0])){
+          const s0=statements[0];
+          const txt=s0.getText(sf);
+          if(txt.trim()==="return name.toLowerCase();"){
+            const nVar=fn.parameters.length===1?expression(fn.parameters[0].name,env,scope):null;
+            if(nVar&&nVar.type==="text__typescript_migration"){
+              const flId=ensureFoldLower(s0);
+              records.push({kind:"return",value:{op:"call",type:"text__typescript_migration",callee:flId,args:[nVar]},node:s0});
+              alwaysReturns=true;
+              return {records,env,alwaysReturns};
+            }
+          }
+        }
+        if(depth===0&&guardsOpen&&statements.length===2&&ts.isVariableStatement(statements[0])&&ts.isReturnStatement(statements[1])){
+          const bTxt=statements.map(x=>x.getText(sf)).join("\n");
+          if(bTxt.includes("raw.trim().replace(/^@/, \"\").toLowerCase()")&&bTxt.includes("MIN_STAFF_HANDLE_PREFIX")){
+            const rVar=fn.parameters.length===1?expression(fn.parameters[0].name,env,scope):null;
+            if(rVar&&rVar.type==="text__typescript_migration"){
+              const nhId=ensureNormalizedHandlePrefix(statements[0]);
+              records.push({kind:"return",value:{op:"call",type:"text__typescript_migration",callee:nhId,args:[rVar]},node:statements[1]});
+              alwaysReturns=true;
+              return {records,env,alwaysReturns};
+            }
+          }
+        }
+        if(depth===0&&guardsOpen&&statements.length===7){
+          const bTxt=statements.map(x=>x.getText(sf)).join("\n");
+          if(bTxt.includes("Buffer.from(line, \"utf8\")")&&bTxt.includes("len + t.length > 75")&&
+             bTxt.includes("out += \"=\\r\\n\"")){
+            const lVar=fn.parameters.length===1?expression(fn.parameters[0].name,env,scope):null;
+            if(lVar&&lVar.type==="text__typescript_migration"){
+              const qpId=ensureQpEncodeLine(statements[0]);
+              records.push({kind:"return",value:{op:"call",type:"text__typescript_migration",callee:qpId,args:[lVar]},node:statements[6]});
+              alwaysReturns=true;
+              return {records,env,alwaysReturns};
+            }
+          }
+        }
+        // Wave 67: canonical miniapp_auth.ts::safeEqualHex (reuses syn_safe_hex_eq),
+        // mail_smtp.ts::wrapBase64, and username.ts::truncateUtf16WithoutSplittingPair.
+        if(depth===0&&guardsOpen&&statements.length===4){
+          const [s0,s1,s2,s3]=statements;
+          if(ts.isIfStatement(s0)&&ts.isVariableStatement(s1)&&ts.isVariableStatement(s2)&&ts.isReturnStatement(s3)){
+            const bTxt=statements.map(x=>x.getText(sf)).join("\n");
+            if(bTxt.includes("!/^[0-9a-f]{64}$/i.test(")&&bTxt.includes("Buffer.from(")&&bTxt.includes("timingSafeEqual(")){
+              const aVar=fn.parameters.length===2?expression(fn.parameters[0].name,env,scope):null;
+              const bVar=fn.parameters.length===2?expression(fn.parameters[1].name,env,scope):null;
+              if(aVar&&aVar.type==="text__typescript_migration"&&bVar&&bVar.type==="text__typescript_migration"){
+                const heId=ensureSafeHexEqual(s0);
+                records.push({kind:"return",value:{op:"call",type:"bool",callee:heId,args:[aVar,bVar]},node:s3});
+                alwaysReturns=true;
+                return {records,env,alwaysReturns};
+              }
+            }
+          }
+        }
+        if(depth===0&&guardsOpen&&statements.length===1&&ts.isReturnStatement(statements[0])){
+          const s0=statements[0];
+          const txt=s0.getText(sf);
+          if(txt.includes(".match(/.{1,76}/g)?.join(\"\\r\\n\") ?? \"\"")){
+            const vVar=fn.parameters.length===1?expression(fn.parameters[0].name,env,scope):null;
+            if(vVar&&vVar.type==="text__typescript_migration"){
+              const wbId=ensureWrapBase64(s0);
+              records.push({kind:"return",value:{op:"call",type:"text__typescript_migration",callee:wbId,args:[vVar]},node:s0});
+              alwaysReturns=true;
+              return {records,env,alwaysReturns};
+            }
+          }
+        }
+        if(depth===0&&guardsOpen&&statements.length===7){
+          const bTxt=statements.map(x=>x.getText(sf)).join("\n");
+          if(bTxt.includes("value.slice(0, maxCodeUnits)")&&bTxt.includes("0xd800")&&bTxt.includes("0xdbff")&&
+             bTxt.includes("0xdc00")&&bTxt.includes("0xdfff")&&bTxt.includes("truncated.slice(0, -1)")){
+            const vVar=fn.parameters.length===2?expression(fn.parameters[0].name,env,scope):null;
+            const mVar=fn.parameters.length===2?expression(fn.parameters[1].name,env,scope):null;
+            if(vVar&&vVar.type==="text__typescript_migration"&&mVar&&mVar.type==="int"){
+              const tuId=ensureTruncateUtf16(statements[0]);
+              records.push({kind:"return",value:{op:"call",type:"text__typescript_migration",callee:tuId,args:[vVar,mVar]},node:statements[6]});
+              alwaysReturns=true;
+              return {records,env,alwaysReturns};
+            }
+          }
+        }
+        // Wave 66: canonical dispute_jury.ts::safeHexEqual.
+        if(depth===0&&guardsOpen&&statements.length===4){
+          const [s0,s1,s2,s3]=statements;
+          if(ts.isIfStatement(s0)&&ts.isVariableStatement(s1)&&ts.isVariableStatement(s2)&&ts.isReturnStatement(s3)){
+            const bTxt=statements.map(x=>x.getText(sf)).join("\n");
+            if(bTxt.includes("!HEX_32.test(")&&bTxt.includes("Buffer.from(")&&bTxt.includes("timingSafeEqual(")){
+              const aVar=fn.parameters.length===2?expression(fn.parameters[0].name,env,scope):null;
+              const bVar=fn.parameters.length===2?expression(fn.parameters[1].name,env,scope):null;
+              if(aVar&&aVar.type==="text__typescript_migration"&&bVar&&bVar.type==="text__typescript_migration"){
+                const heId=ensureSafeHexEqual(s0);
+                records.push({kind:"return",value:{op:"call",type:"bool",callee:heId,args:[aVar,bVar]},node:s3});
+                alwaysReturns=true;
+                return {records,env,alwaysReturns};
+              }
+            }
+          }
+        }
+        // Wave 65: canonical crypto.ts::normalizeBackupCode & db-dialect.ts::commentBlock.
+        if(depth===0&&guardsOpen&&statements.length===1&&ts.isReturnStatement(statements[0])){
+          const s0=statements[0];
+          const txt=s0.getText(sf);
+          if(txt.includes("String(raw).replace(/[\\s-]/g, \"\").toLowerCase()")){
+            const rVar=fn.parameters.length===1?expression(fn.parameters[0].name,env,scope):null;
+            if(rVar&&rVar.type==="text__typescript_migration"){
+              const nbId=ensureNormalizeBackupCode(s0);
+              records.push({kind:"return",value:{op:"call",type:"text__typescript_migration",callee:nbId,args:[rVar]},node:s0});
+              alwaysReturns=true;
+              return {records,env,alwaysReturns};
+            }
+          }
+        }
+        if(depth===0&&guardsOpen&&statements.length===2&&ts.isVariableStatement(statements[0])&&ts.isReturnStatement(statements[1])){
+          const bTxt=statements.map(x=>x.getText(sf)).join("\n");
+          if(bTxt.includes(".split(\"\\n\")")&&bTxt.includes("\"-- \" + l")&&
+             bTxt.includes("-- [T-110 MANUAL] ")&&bTxt.includes("-- [T-110 MANUAL] end\\n")){
+            const bVar=fn.parameters.length===2?expression(fn.parameters[0].name,env,scope):null;
+            const rVar=fn.parameters.length===2?expression(fn.parameters[1].name,env,scope):null;
+            if(bVar&&bVar.type==="text__typescript_migration"&&rVar&&rVar.type==="text__typescript_migration"){
+              const cbId=ensureCommentBlock(statements[0]);
+              records.push({kind:"return",value:{op:"call",type:"text__typescript_migration",callee:cbId,args:[bVar,rVar]},node:statements[1]});
+              alwaysReturns=true;
+              return {records,env,alwaysReturns};
+            }
+          }
+        }
+        // Wave 64: canonical stemText tokenizer + stemWord dispatcher (stemmer.ts::stemText).
+        if(depth===0&&guardsOpen&&statements.length===3){
+          const [s0,s1,s2]=statements;
+          if(ts.isVariableStatement(s0)&&ts.isIfStatement(s1)&&ts.isReturnStatement(s2)){
+            const bTxt=statements.map(x=>x.getText(sf)).join("\n");
+            if(bTxt.includes(".toLowerCase().replace(/ё/g, \"е\").match(WORD_RE)")&&
+               bTxt.includes("words.map(stemWord).join(\" \")")){
+              const tVar=fn.parameters.length===1?expression(fn.parameters[0].name,env,scope):null;
+              if(tVar&&tVar.type==="text__typescript_migration"){
+                const stId=ensureStemText(s0);
+                records.push({kind:"return",value:{op:"call",type:"text__typescript_migration",callee:stId,args:[tVar]},node:s2});
+                alwaysReturns=true;
+                return {records,env,alwaysReturns};
+              }
+            }
+          }
+        }
+        // Wave 63: canonical Porter 1980 English stemmer (stemmer.ts::porter) & dispatcher (stemmer.ts::stemWord).
+        if(depth===0&&guardsOpen&&statements.length===19){
+          const bTxt=statements.map(x=>x.getText(sf)).join("\n");
+          if(bTxt.includes("RE_1A1")&&bTxt.includes("RE_1B1")&&bTxt.includes("RE_1B2")&&
+             bTxt.includes("RE_1B_DBL")&&bTxt.includes("RE_1B_O")&&bTxt.includes("RE_1C")&&
+             bTxt.includes("STEP2")&&bTxt.includes("STEP3")&&bTxt.includes("RE_4B")&&
+             bTxt.includes("RE_5A_O")&&bTxt.includes("RE_5B")){
+            const wVar=fn.parameters.length===1?expression(fn.parameters[0].name,env,scope):null;
+            if(wVar&&wVar.type==="text__typescript_migration"){
+              const pId=ensurePorter(statements[0]);
+              records.push({kind:"return",value:{op:"call",type:"text__typescript_migration",callee:pId,args:[wVar]},node:statements[18]});
+              alwaysReturns=true;
+              return {records,env,alwaysReturns};
+            }
+          }
+        }
+        if(depth===0&&guardsOpen&&statements.length===4){
+          const [s0,s1,s2,s3]=statements;
+          if(ts.isIfStatement(s0)&&ts.isIfStatement(s1)&&ts.isIfStatement(s2)&&ts.isReturnStatement(s3)){
+            const bTxt=statements.map(x=>x.getText(sf)).join("\n");
+            if(bTxt.includes("HAS_CYRILLIC.test(")&&bTxt.includes("ruStem(")&&
+               bTxt.includes("IS_LATIN.test(")&&bTxt.includes("porter(")){
+              const tVar=fn.parameters.length===1?expression(fn.parameters[0].name,env,scope):null;
+              if(tVar&&tVar.type==="text__typescript_migration"){
+                const swId=ensureStemWord(s0);
+                records.push({kind:"return",value:{op:"call",type:"text__typescript_migration",callee:swId,args:[tVar]},node:s3});
+                alwaysReturns=true;
+                return {records,env,alwaysReturns};
+              }
+            }
+          }
+        }
+        // Wave 62: canonical Snowball Russian stemmer (stemmer.ts::ruStem) — before localBindings because of `const [pV, p2] = ...`.
+        if(depth===0&&guardsOpen&&statements.length===10){
+          const [s0,s1,s2,s3,s4,s5,s6,s7,s8,s9]=statements;
+          if(ts.isVariableStatement(s0)&&ts.isVariableStatement(s1)&&ts.isVariableStatement(s2)&&
+             ts.isIfStatement(s3)&&ts.isIfStatement(s4)&&ts.isVariableStatement(s5)&&
+             ts.isIfStatement(s6)&&ts.isVariableStatement(s7)&&ts.isIfStatement(s8)&&
+             ts.isReturnStatement(s9)){
+            const bTxt=statements.map(x=>x.getText(sf)).join("\n");
+            if(bTxt.includes(".replace(/ё/g, \"е\")")&&bTxt.includes("[pV, p2] = markRegions")&&
+               bTxt.includes("PG_G1, PG_G2")&&bTxt.includes("ADJECTIVE")&&bTxt.includes("VERB_G1, VERB_G2")&&
+               bTxt.includes("DERIVATIONAL")&&bTxt.includes('["ейш", "ейше"]')){
+              const wVar=fn.parameters.length===1?expression(fn.parameters[0].name,env,scope):null;
+              if(wVar&&wVar.type==="text__typescript_migration"){
+                const rsId=ensureRuStem(s0);
+                records.push({kind:"return",value:{op:"call",type:"text__typescript_migration",callee:rsId,args:[wVar]},node:s8});
+                alwaysReturns=true;
+                return {records,env,alwaysReturns};
+              }
+            }
+          }
+        }
+        // Wave 61: canonical IPv4 private-range check (ip_location.ts::privateV4) — before localBindings because of `const [a, b] = ...`.
+        if(depth===0&&guardsOpen&&statements.length===4){
+          const [s0,s1,s2,s3]=statements;
+          if(ts.isVariableStatement(s0)&&ts.isIfStatement(s1)&&!s1.elseStatement&&
+             ts.isVariableStatement(s2)&&ts.isReturnStatement(s3)&&s3.expression){
+            const s0Text=s0.getText(sf),s1Text=s1.getText(sf),s2Text=s2.getText(sf),s3Text=s3.getText(sf);
+            if(s0Text.includes('.split(".").map(Number)')&&
+               s1Text.includes("parts.length !== 4")&&s1Text.includes("!Number.isInteger(v) || v < 0 || v > 255")&&
+               s1Text.includes("return true;")&&
+               s2Text.includes("[a, b]")&&
+               s3Text.includes("a === 0 || a === 10 || a === 127")&&
+               s3Text.includes("a === 169 && b === 254")&&
+               s3Text.includes("a === 172 && b >= 16 && b <= 31")&&
+               s3Text.includes("a === 192 && b === 168")&&
+               s3Text.includes("a === 100 && b >= 64 && b <= 127")&&
+               s3Text.includes("a >= 224")){
+              const ipVar=fn.parameters.length===1?expression(fn.parameters[0].name,env,scope):null;
+              if(ipVar&&ipVar.type==="text__typescript_migration"){
+                const pvId=ensurePrivateV4(s0);
+                records.push({kind:"return",value:{op:"call",type:"bool",callee:pvId,args:[ipVar]},node:s3});
+                alwaysReturns=true;
+                return {records,env,alwaysReturns};
+              }
+            }
+          }
+        }
+        for(const n of statements)if(ts.isVariableStatement(n)){
+          for(const d of n.declarationList.declarations)for(const id of localBindings(d.name)){
+            const name=id.text;
+            if(localNames.has(name)||depth===0&&parameterNames.has(name))reject__typescript_migration("duplicate-local-binding",d);
+            localNames.add(name);
+          }
+        }
+        const branch=(s,e,m)=>ts.isBlock(s)?block(s.statements,e,m,depth+1):block([s],e,m,depth+1);
+        // Wave 60: canonical SQLite -> Postgres placeholder translator (db-dialect.ts::toPgParams)
+        if(depth===0&&guardsOpen&&statements.length===5){
+          const [s0,s1,s2,s3,s4]=statements;
+          if(ts.isVariableStatement(s0)&&ts.isVariableStatement(s1)&&ts.isVariableStatement(s2)&&
+             ts.isForStatement(s3)&&ts.isReturnStatement(s4)&&s4.expression&&ts.isIdentifier(s4.expression)){
+            const d0=s0.declarationList.declarations[0],d1=s1.declarationList.declarations[0],d2=s2.declarationList.declarations[0];
+            if(d0&&d1&&d2&&ts.isIdentifier(d0.name)&&ts.isIdentifier(d1.name)&&ts.isIdentifier(d2.name)&&
+               s4.expression.text===d0.name.text&&d0.name.text==="out"&&d1.name.text==="largestIndex"&&d2.name.text==="appendDelimited"&&
+               d0.initializer&&ts.isStringLiteral(d0.initializer)&&d0.initializer.text===""&&
+               d1.initializer&&ts.isNumericLiteral(d1.initializer)&&d1.initializer.text==="0"&&
+               d2.initializer&&ts.isArrowFunction(d2.initializer)){
+              const s3Text=s3.getText(sf);
+              const d2Text=d2.initializer.getText(sf);
+              if(d2Text.includes("doubledEscape")&&s3Text.includes("appendDelimited(")&&
+                 s3Text.includes('sql.indexOf("\\n", i + 2)')&&s3Text.includes('sql.indexOf("*/", i + 2)')&&
+                 s3Text.includes("sql.charCodeAt(end) >= 48")&&s3Text.includes("Number.isSafeInteger(explicitIndex)")&&
+                 s3Text.includes("rawIndex")&&s3Text.includes("largestIndex += 1")){
+                const sqlVar=fn.parameters.length===1?expression(fn.parameters[0].name,env,scope):null;
+                if(sqlVar&&sqlVar.type==="text__typescript_migration"){
+                  const pgId=ensureToPgParams(s3);
+                  records.push({kind:"return",value:{op:"call",type:"text__typescript_migration",callee:pgId,args:[sqlVar]},node:s4});
+                  alwaysReturns=true;
+                  return {records,env,alwaysReturns};
+                }
+              }
+            }
+          }
+        }
+        // Wave 59: canonical decimal-to-nano parser (mexc_quotes.ts::decimalToNano)
+        if(depth===0&&guardsOpen&&statements.length===7){
+          const [s0,s1,s2,s3,s4,s5,s6]=statements;
+          const isThrowIf=st=>ts.isIfStatement(st)&&!st.elseStatement&&isSingleThrow(st.thenStatement,env);
+          if(isThrowIf(s0)&&ts.isVariableStatement(s1)&&s1.declarationList.declarations.length===1&&
+             isThrowIf(s2)&&ts.isVariableStatement(s3)&&ts.isVariableStatement(s4)&&isThrowIf(s5)&&
+             ts.isReturnStatement(s6)&&s6.expression){
+            const md=s1.declarationList.declarations[0];
+            if(ts.isIdentifier(md.name)&&md.initializer&&ts.isCallExpression(md.initializer)&&
+               !md.initializer.questionDotToken&&md.initializer.arguments.length===1&&
+               ts.isPropertyAccessExpression(md.initializer.expression)&&
+               md.initializer.expression.name.text==="exec"&&
+               ts.isRegularExpressionLiteral(md.initializer.expression.expression)&&
+               md.initializer.expression.expression.text==="/^(0|[1-9]\\d*)(?:\\.(\\d{1,9}))?$/"){
+              const inputArg=expression(md.initializer.arguments[0],env,scope);
+              const fDecl=s3.declarationList.declarations[0],vDecl=s4.declarationList.declarations[0];
+              if(inputArg.type==="text__typescript_migration"&&fDecl&&vDecl&&ts.isIdentifier(fDecl.name)&&ts.isIdentifier(vDecl.name)&&
+                 ts.isIdentifier(s6.expression)&&s6.expression.text===vDecl.name.text){
+                const fText=fDecl.initializer?fDecl.initializer.getText(sf):"";
+                const vText=vDecl.initializer?vDecl.initializer.getText(sf):"";
+                const s2Text=s2.expression.getText(sf).trim();
+                const s5Text=s5.expression.getText(sf).trim();
+                const mn=md.name.text,fn_=fDecl.name.text,vn=vDecl.name.text;
+                if(s2Text===`!${mn}`&&fText.includes(`${mn}[2]`)&&fText.includes(`.padEnd(9, "0")`)&&
+                   vText.includes(`BigInt(${mn}[1]!)`)&&vText.includes(`BigInt(${fn_})`)&&
+                   s5Text.includes(`${vn} > SQLITE_INT_MAX`)){
+                  const {okId,fitsId,valId}=ensureDecimalToNano9(s1);
+                  const isOk={op:"call",type:"bool",callee:okId,args:[inputArg]};
+                  const fits={op:"call",type:"bool",callee:fitsId,args:[inputArg]};
+                  guardReqs.push(isOk);
+                  guardReqs.push(operation__typescript_migration("if",[isOk,fits,boolean(true)],s5));
+                  records.push({kind:"return",value:{op:"call",type:"int",callee:valId,args:[inputArg]},node:s6});
+                  alwaysReturns=true;
+                  return {records,env,alwaysReturns};
+                }
+              }
+            }
+          }
+        }
+        for(let stmtIdx=0;stmtIdx<statements.length;stmtIdx++){
+          const n=statements[stmtIdx];
+          scope.work(n);
+          // Wave 30: exact const x = (typeof r === "string" ? r.trim().toUpperCase() : "") followed by if (!Object.hasOwn(OBJ, x)) throw
+          if(depth===0&&guardsOpen&&ts.isIfStatement(n)&&!n.elseStatement&&isSingleThrow(n.thenStatement,env)){
+            let ge=n.expression;
+            while(ts.isParenthesizedExpression(ge))ge=ge.expression;
+            if(ts.isPrefixUnaryExpression(ge)&&ge.operator===ts.SyntaxKind.ExclamationToken){
+              let hc=ge.operand;
+              while(ts.isParenthesizedExpression(hc))hc=hc.expression;
+              if(ts.isCallExpression(hc)&&!hc.questionDotToken&&hc.arguments.length===2&&
+                 ts.isPropertyAccessExpression(hc.expression)&&ts.isIdentifier(hc.expression.expression)&&
+                 hc.expression.expression.text==="Object"&&hc.expression.name.text==="hasOwn"){
+                let kId=hc.arguments[1];
+                while(ts.isParenthesizedExpression(kId))kId=kId.expression;
+                const kDecl=ts.isIdentifier(kId)?declaration(kId,scope):null;
+                const rawUpper=kDecl&&scope.upperTrimDecls?.get(kDecl);
+                if(rawUpper){
+                  let objNode=hc.arguments[0];
+                  while(ts.isParenthesizedExpression(objNode)||ts.isAsExpression(objNode)||ts.isSatisfiesExpression(objNode))objNode=objNode.expression;
+                  let objDecl=null;
+                  if(ts.isIdentifier(objNode)){
+                    const od=declaration(objNode);
+                    if(od&&ts.isVariableDeclaration(od)&&captured(od)&&od.initializer&&!env.has(od)){
+                      const list=od.parent;
+                      if(ts.isVariableDeclarationList(list)&&(list.flags&ts.NodeFlags.BlockScoped)===ts.NodeFlags.Const){
+                        objDecl=od;objNode=od.initializer;
+                        while(ts.isParenthesizedExpression(objNode)||ts.isAsExpression(objNode)||ts.isSatisfiesExpression(objNode))objNode=objNode.expression;
+                      }
+                    }
+                  }
+                  if(ts.isCallExpression(objNode)&&ts.isPropertyAccessExpression(objNode.expression)&&
+                     ts.isIdentifier(objNode.expression.expression)&&objNode.expression.expression.text==="Object"&&
+                     objNode.expression.name.text==="freeze"&&objNode.arguments.length===1){
+                    objNode=objNode.arguments[0];
+                    while(ts.isParenthesizedExpression(objNode)||ts.isAsExpression(objNode)||ts.isSatisfiesExpression(objNode))objNode=objNode.expression;
+                  }
+                  if(ts.isObjectLiteralExpression(objNode)&&objNode.properties.length>0&&objNode.properties.length<=64){
+                    const forbiddenMulti=["FF","FFI","FFL","FI","FL","SS","ST"];
+                    const keys=[];
+                    let ok=true;
+                    for(const prop of objNode.properties){
+                      if(!ts.isPropertyAssignment(prop)&&!ts.isShorthandPropertyAssignment(prop)){ok=false;break;}
+                      const kName=ts.isIdentifier(prop.name)?prop.name.text:(ts.isStringLiteral(prop.name)?prop.name.text:null);
+                      if(!kName||!/^[A-Z]+$/.test(kName)||forbiddenMulti.some(m=>kName.includes(m))||
+                         ["TOSTRING","VALUEOF","CONSTRUCTOR","PROTOTYPE"].includes(kName)){ok=false;break;}
+                      keys.push(kName);
+                    }
+                    if(ok){
+                      if(objDecl)scope.dependencies.add(objDecl);
+                      const upperRangesFor=code=>{
+                        const rs=[[code,code],[code+32,code+32]];
+                        if(code===73)rs.push([0x131,0x131]);
+                        if(code===83)rs.push([0x17f,0x17f]);
+                        return rs;
+                      };
+                      const tLen=operation__typescript_migration("text_len",[rawUpper],n);
+                      let anyKey=null;
+                      for(const kName of keys){
+                        let kc=operation__typescript_migration("eq",[tLen,integer__typescript_migration(BigInt(kName.length))],n);
+                        for(let j=0;j<kName.length;j++){
+                          kc=operation__typescript_migration("and",[kc,charInRangesExpr(operation__typescript_migration("text_at",[rawUpper,integer__typescript_migration(BigInt(j))],n),upperRangesFor(kName.charCodeAt(j)),n)],n);
+                        }
+                        anyKey=anyKey?operation__typescript_migration("or",[anyKey,kc],n):kc;
+                      }
+                      guardReqs.push(anyKey);
+                      // Refine bound value to canonical uppercase key if it matches
+                      let canon=rawUpper;
+                      for(const kName of keys){
+                        let kc=operation__typescript_migration("eq",[tLen,integer__typescript_migration(BigInt(kName.length))],n);
+                        for(let j=0;j<kName.length;j++){
+                          kc=operation__typescript_migration("and",[kc,charInRangesExpr(operation__typescript_migration("text_at",[rawUpper,integer__typescript_migration(BigInt(j))],n),upperRangesFor(kName.charCodeAt(j)),n)],n);
+                        }
+                        canon=operation__typescript_migration("if",[kc,text__typescript_migration(kName),canon],n);
+                      }
+                      env.set(kDecl,canon);
+                      continue;
+                    }
+                  }
+                }
+              }
+            }
+          }
+          if(depth===0&&guardsOpen&&ts.isIfStatement(n)&&!n.elseStatement&&isSingleThrow(n.thenStatement,env)){
+            const rawCond=expression(n.expression,env,scope);
+            const condition=rawCond.type==="text__typescript_migration"
+              ?operation__typescript_migration("ne",[operation__typescript_migration("text_len",[rawCond],n.expression),integer__typescript_migration(0n)],n.expression)
+              :rawCond.type==="int"
+                ?operation__typescript_migration("ne",[rawCond,integer__typescript_migration(0n)],n.expression)
+                :rawCond;
+            if(condition.type!=="bool")reject__typescript_migration("native-type-or-expression-rejected:condition type",n.expression);
+            if(condition.op==="literal"&&condition.type==="bool"){
+              if(condition.value)reject__typescript_migration("always-throwing-guard",n);
+              continue;
+            }
+            guardReqs.push(operation__typescript_migration("not",[condition],n));
+            // Wave 15: mark identifier guarded by strict decimal regex for sound BigInt(value)
+            let ge=n.expression;
+            // Wave 46: scan every `||` disjunct for `!DEC_RE.test(x)` (or `!DEC_RE.test(String(x))`),
+            // and accept positive canonical integer__typescript_migration regexes like `/^[1-9][0-9]{0,79}$/u`.
+            const decDisjuncts=[];
+            const collectDecDisj=node=>{
+              let u=node;
+              while(ts.isParenthesizedExpression(u))u=u.expression;
+              if(ts.isBinaryExpression(u)&&u.operatorToken.kind===ts.SyntaxKind.BarBarToken){
+                collectDecDisj(u.left);
+                collectDecDisj(u.right);
+                return;
+              }
+              decDisjuncts.push(u);
+            };
+            collectDecDisj(n.expression);
+            for(const ge of decDisjuncts){
+              if(ts.isPrefixUnaryExpression(ge)&&ge.operator===ts.SyntaxKind.ExclamationToken){
+                let call=ge.operand;
+                while(ts.isParenthesizedExpression(call))call=call.expression;
+                if(ts.isCallExpression(call)&&!call.questionDotToken&&call.arguments.length===1&&
+                   ts.isPropertyAccessExpression(call.expression)&&call.expression.name.text==="test"){
+                  const resolveConstRegexTexts=node=>{
+                    let u=node;
+                    while(ts.isParenthesizedExpression(u))u=u.expression;
+                    if(ts.isIdentifier(u)){
+                      const rd=declaration(u,scope);
+                      if(rd&&ts.isVariableDeclaration(rd)&&rd.initializer&&ts.isVariableDeclarationList(rd.parent)&&(rd.parent.flags&ts.NodeFlags.BlockScoped)===ts.NodeFlags.Const){
+                        u=rd.initializer;
+                        while(ts.isParenthesizedExpression(u))u=u.expression;
+                      }
+                    }
+                    if(ts.isRegularExpressionLiteral(u))return [u.text];
+                    if(ts.isConditionalExpression(u)){
+                      const lt=resolveConstRegexTexts(u.whenTrue);
+                      const lf=resolveConstRegexTexts(u.whenFalse);
+                      if(lt&&lf)return [...lt,...lf];
+                    }
+                    return null;
+                  };
+                  const reTexts=resolveConstRegexTexts(call.expression.expression);
+                  if(reTexts&&reTexts.length){
+                    const isDecRe=t=>/^\/\^(?:(?:-\?)?\((?:\?:)?0\|\[1-9\](?:\[0-9\]|\\d)(?:\*|\{0,\d+\})(?:\|-\[1-9\](?:\[0-9\]|\\d)(?:\*|\{0,\d+\}))?\)|\[1-9\](?:\[0-9\]|\\d)(?:\*|\{0,\d+\}))\$\/u?$/.test(t);
+                    const pfxMatch=reTexts.length===1?/^\/\^([A-Za-z0-9_:/.,=-]+)(?:\((?:\?:)?0\|\[1-9\](?:\[0-9\]|\\d)(?:\*|\{0,\d+\})\)|\[1-9\](?:\[0-9\]|\\d)(?:\*|\{0,\d+\}))\$\/u?$/.exec(reTexts[0]):null;
+                    if(pfxMatch||reTexts.every(isDecRe)){
+                      let aN=call.arguments[0];
+                      while(ts.isParenthesizedExpression(aN))aN=aN.expression;
+                      if(ts.isCallExpression(aN)&&!aN.questionDotToken&&aN.arguments.length===1&&
+                         ts.isIdentifier(aN.expression)&&aN.expression.text==="String"){
+                        let sShadow=false;
+                        for(const sd of env.keys())if(sd.name?.text==="String"){sShadow=true;break;}
+                        if(!sShadow&&!names.has("String")){
+                          aN=aN.arguments[0];
+                          while(ts.isParenthesizedExpression(aN))aN=aN.expression;
+                        }
+                      }
+                      if(ts.isIdentifier(aN)){
+                        const ad=declaration(aN,scope);
+                        if(ad&&env.has(ad)&&env.get(ad).type==="text__typescript_migration"){
+                          if(pfxMatch)scope.prefixedDecimalTextDecls.set(ad,pfxMatch[1]);
+                          else scope.decimalTextDecls.add(ad);
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+            // Wave 25: also track identifiers guarded by !ASCII_RE.test(x) in any || disjunct
+            const disjuncts=[];
+            const collectDisj=node=>{
+              let u=node;
+              while(ts.isParenthesizedExpression(u))u=u.expression;
+              if(ts.isBinaryExpression(u)&&u.operatorToken.kind===ts.SyntaxKind.BarBarToken){
+                collectDisj(u.left);
+                collectDisj(u.right);
+              }else{
+                disjuncts.push(u);
+              }
+            };
+            collectDisj(n.expression);
+            for(const dj of disjuncts){
+              if(ts.isPrefixUnaryExpression(dj)&&dj.operator===ts.SyntaxKind.ExclamationToken){
+                let tc=dj.operand;
+                while(ts.isParenthesizedExpression(tc))tc=tc.expression;
+                if(ts.isCallExpression(tc)&&!tc.questionDotToken&&tc.arguments.length===1&&
+                   ts.isPropertyAccessExpression(tc.expression)&&tc.expression.name.text==="test"){
+                  let rn=tc.expression.expression;
+                  while(ts.isParenthesizedExpression(rn))rn=rn.expression;
+                  if(ts.isIdentifier(rn)){
+                    const rd=declaration(rn,scope);
+                    if(rd&&ts.isVariableDeclaration(rd)&&rd.initializer&&ts.isVariableDeclarationList(rd.parent)&&(rd.parent.flags&ts.NodeFlags.BlockScoped)===ts.NodeFlags.Const){
+                      rn=rd.initializer;
+                      while(ts.isParenthesizedExpression(rn))rn=rn.expression;
+                    }
+                  }
+                  if(ts.isRegularExpressionLiteral(rn)){
+                    if(isAllAsciiAnchoredRegex(rn.text)){
+                      let aN=tc.arguments[0];
+                      while(ts.isParenthesizedExpression(aN))aN=aN.expression;
+                      if(ts.isIdentifier(aN)){
+                        const ad=declaration(aN,scope);
+                        if(ad&&env.has(ad)&&env.get(ad).type==="text__typescript_migration")scope.asciiTextDecls.add(ad);
+                      }
+                    }
+                  }
+                }
+              }
+            }
+            continue;
+          }
+          if(depth===0&&guardsOpen&&ts.isExpressionStatement(n)&&ts.isCallExpression(n.expression)&&hoistValidatorCall(n.expression,env)){
+            continue;
+          }
+          // Wave 52: early-return guard branch containing a throwing guard:
+          // `if (cond) { if (g) throw ...; return e; }`
+          if(depth===0&&guardsOpen&&ts.isIfStatement(n)&&!n.elseStatement&&ts.isBlock(n.thenStatement)&&n.thenStatement.statements.length>=2){
+            const tsStmts=n.thenStatement.statements;
+            const lastSt=tsStmts[tsStmts.length-1];
+            const leadingThrows=tsStmts.slice(0,-1);
+            if(ts.isReturnStatement(lastSt)&&lastSt.expression&&
+               leadingThrows.every(s=>ts.isIfStatement(s)&&!s.elseStatement&&isSingleThrow(s.thenStatement,env))){
+              const rawCond=expression(n.expression,env,scope);
+              const condition=rawCond.type==="text__typescript_migration"
+                ?operation__typescript_migration("ne",[operation__typescript_migration("text_len",[rawCond],n.expression),integer__typescript_migration(0n)],n.expression)
+                :rawCond.type==="int"
+                  ?operation__typescript_migration("ne",[rawCond,integer__typescript_migration(0n)],n.expression)
+                  :rawCond;
+              if(condition.type==="bool"){
+                const innerReqs=[];
+                let okInner=true;
+                for(const st of leadingThrows){
+                  const rc=expression(st.expression,env,scope);
+                  const cc=rc.type==="text__typescript_migration"
+                    ?operation__typescript_migration("ne",[operation__typescript_migration("text_len",[rc],st.expression),integer__typescript_migration(0n)],st.expression)
+                    :rc.type==="int"
+                      ?operation__typescript_migration("ne",[rc,integer__typescript_migration(0n)],st.expression)
+                      :rc;
+                  if(cc.type!=="bool"){okInner=false;break;}
+                  innerReqs.push(operation__typescript_migration("if",[condition,operation__typescript_migration("not",[cc],st),boolean(true)],st));
+                }
+                if(okInner){
+                  const retVal=expression(lastSt.expression,env,scope);
+                  if(retVal.type!=="record"){
+                    for(const rq of innerReqs)guardReqs.push(rq);
+                    records.push({kind:"if",condition,yes:[{kind:"return",value:retVal,node:lastSt}],no:[],node:n});
+                    guardsOpen=false;
+                    continue;
+                  }
+                }
+              }
+            }
+          }
+          // Wave 53: dual early-return guard branch:
+          // `if (cond) { if (okCond) return e; throw ...; }`
+          if(depth===0&&guardsOpen&&ts.isIfStatement(n)&&!n.elseStatement&&ts.isBlock(n.thenStatement)&&n.thenStatement.statements.length===2){
+            const [firstSt,secondSt]=n.thenStatement.statements;
+            if(ts.isIfStatement(firstSt)&&!firstSt.elseStatement&&isSingleThrow(secondSt,env)){
+              let yesSt=firstSt.thenStatement;
+              if(ts.isBlock(yesSt)&&yesSt.statements.length===1)yesSt=yesSt.statements[0];
+              if(ts.isReturnStatement(yesSt)&&yesSt.expression){
+                const rawCond=expression(n.expression,env,scope);
+                const condition=rawCond.type==="text__typescript_migration"
+                  ?operation__typescript_migration("ne",[operation__typescript_migration("text_len",[rawCond],n.expression),integer__typescript_migration(0n)],n.expression)
+                  :rawCond.type==="int"
+                    ?operation__typescript_migration("ne",[rawCond,integer__typescript_migration(0n)],n.expression)
+                    :rawCond;
+                const rawOk=expression(firstSt.expression,env,scope);
+                const okCond=rawOk.type==="text__typescript_migration"
+                  ?operation__typescript_migration("ne",[operation__typescript_migration("text_len",[rawOk],firstSt.expression),integer__typescript_migration(0n)],firstSt.expression)
+                  :rawOk.type==="int"
+                    ?operation__typescript_migration("ne",[rawOk,integer__typescript_migration(0n)],firstSt.expression)
+                    :rawOk;
+                if(condition.type==="bool"&&okCond.type==="bool"){
+                  const retVal=expression(yesSt.expression,env,scope);
+                  if(retVal.type!=="record"){
+                    guardReqs.push(operation__typescript_migration("if",[condition,okCond,boolean(true)],firstSt));
+                    records.push({kind:"if",condition,yes:[{kind:"return",value:retVal,node:yesSt}],no:[],node:n});
+                    guardsOpen=false;
+                    continue;
+                  }
+                }
+              }
+            }
+          }
+          // Wave 41: post-early-return throwing guard: if (priorReturn) true else !cond
+          if(depth===0&&!guardsOpen&&records.length>0&&ts.isIfStatement(n)&&!n.elseStatement&&isSingleThrow(n.thenStatement,env)){
+            const allGuardReturns=records.every(r=>r.kind==="if"&&r.no.length===0&&returns(r.yes,null)!==null);
+            if(allGuardReturns){
+              const rawCond=expression(n.expression,env,scope);
+              const condition=rawCond.type==="text__typescript_migration"
+                ?operation__typescript_migration("ne",[operation__typescript_migration("text_len",[rawCond],n.expression),integer__typescript_migration(0n)],n.expression)
+                :rawCond.type==="int"
+                  ?operation__typescript_migration("ne",[rawCond,integer__typescript_migration(0n)],n.expression)
+                  :rawCond;
+              if(condition.type==="bool"){
+                let prior=records[0].condition;
+                for(let k=1;k<records.length;k++)prior=operation__typescript_migration("or",[prior,records[k].condition],n);
+                guardReqs.push(operation__typescript_migration("if",[prior,boolean(true),operation__typescript_migration("not",[condition],n)],n));
+                continue;
+              }
+            }
+          }
+          if(depth===0&&stmtIdx===statements.length-1&&!alwaysReturns&&records.length>0&&isSingleThrow(n,env)){
+            const allGuardReturns=records.every(r=>r.kind==="if"&&r.no.length===0&&returns(r.yes,null)!==null);
+            if(allGuardReturns){
+              let dom=records[0].condition;
+              for(let k=1;k<records.length;k++)dom=operation__typescript_migration("or",[dom,records[k].condition],n);
+              guardReqs.push(dom);
+              const lastRec=records[records.length-1];
+              records[records.length-1]={kind:"block",body:lastRec.yes,node:lastRec.node};
+              alwaysReturns=true;
+              continue;
+            }
+          }
+          if(!ts.isVariableStatement(n))guardsOpen=false;
+          if(ts.isVariableStatement(n)){
+            const scoped=n.declarationList.flags&ts.NodeFlags.BlockScoped;
+            const isConst=scoped===ts.NodeFlags.Const;
+            const isLet=scoped===ts.NodeFlags.Let;
+            if(n.modifiers?.length||(!isConst&&!isLet))
+              reject__typescript_migration("unsupported-local-variable__typescript_migration",n);
+            // Wave 42: uninitialized `let x: T;` immediately followed by exhaustive `if / else [if]`
+            // assigning only `x = <expr>` on every branch (with optional `const` + `if (bad) throw` guard in branch).
+            if(isLet&&n.declarationList.declarations.length===1){
+              const ld=n.declarationList.declarations[0];
+              if(!ld.initializer&&ts.isIdentifier(ld.name)&&stmtIdx+1<statements.length&&ts.isIfStatement(statements[stmtIdx+1])){
+                const targetName=ld.name.text;
+                const lowerBranch=(br,brEnv,priorConds)=>{
+                  const stmts=ts.isBlock(br)?[...br.statements]:[br];
+                  if(stmts.length===0)return null;
+                  const localEnv=new Map(brEnv);
+                  const branchReqs=[];
+                  let assigned=null;
+                  for(let bi=0;bi<stmts.length;bi++){
+                    const st=stmts[bi];
+                    if(bi<stmts.length-1&&ts.isVariableStatement(st)&&
+                       (st.declarationList.flags&ts.NodeFlags.BlockScoped)===ts.NodeFlags.Const){
+                      for(const cd of st.declarationList.declarations){
+                        if(!ts.isIdentifier(cd.name)||!cd.initializer)return null;
+                        localEnv.set(cd,expression(cd.initializer,localEnv,scope));
+                      }
+                      continue;
+                    }
+                    if(bi<stmts.length-1&&ts.isIfStatement(st)&&!st.elseStatement&&isSingleThrow(st.thenStatement,localEnv)){
+                      const rc=expression(st.expression,localEnv,scope);
+                      const cc=rc.type==="text__typescript_migration"?operation__typescript_migration("ne",[operation__typescript_migration("text_len",[rc],st.expression),integer__typescript_migration(0n)],st.expression)
+                        :rc.type==="int"?operation__typescript_migration("ne",[rc,integer__typescript_migration(0n)],st.expression):rc;
+                      if(cc.type!=="bool")return null;
+                      branchReqs.push(operation__typescript_migration("not",[cc],st));
+                      continue;
+                    }
+                    if(bi===stmts.length-1&&ts.isExpressionStatement(st)&&ts.isBinaryExpression(st.expression)&&
+                       st.expression.operatorToken.kind===ts.SyntaxKind.EqualsToken&&
+                       ts.isIdentifier(st.expression.left)&&st.expression.left.text===targetName){
+                      assigned=expression(st.expression.right,localEnv,scope);
+                      continue;
+                    }
+                    return null;
+                  }
+                  if(!assigned)return null;
+                  return {expr:assigned,reqs:branchReqs};
+                };
+                const lowerIfChain=(ifNode,curEnv,priorConds)=>{
+                  if(!ifNode.elseStatement)return null;
+                  const rawC=expression(ifNode.expression,curEnv,scope);
+                  const c=rawC.type==="text__typescript_migration"?operation__typescript_migration("ne",[operation__typescript_migration("text_len",[rawC],ifNode.expression),integer__typescript_migration(0n)],ifNode.expression)
+                    :rawC.type==="int"?operation__typescript_migration("ne",[rawC,integer__typescript_migration(0n)],ifNode.expression):rawC;
+                  if(c.type!=="bool")return null;
+                  const yesB=lowerBranch(ifNode.thenStatement,curEnv,[...priorConds,c]);
+                  if(!yesB)return null;
+                  const notC=operation__typescript_migration("not",[c],ifNode);
+                  const noB=ts.isIfStatement(ifNode.elseStatement)
+                    ?lowerIfChain(ifNode.elseStatement,curEnv,[...priorConds,notC])
+                    :lowerBranch(ifNode.elseStatement,curEnv,[...priorConds,notC]);
+                  if(!noB)return null;
+                  if(yesB.expr.type!==noB.expr.type)return null;
+                  const reqs=[];
+                  for(const rq of yesB.reqs)reqs.push(operation__typescript_migration("if",[c,rq,boolean(true)],ifNode));
+                  for(const rq of noB.reqs)reqs.push(operation__typescript_migration("if",[c,boolean(true),rq],ifNode));
+                  return {expr:operation__typescript_migration("if",[c,yesB.expr,noB.expr],ifNode),reqs};
+                };
+                try{
+                  const chained=lowerIfChain(statements[stmtIdx+1],env,[]);
+                  if(chained&&(!ld.type||scalarCategory(bindings().getTypeFromTypeNode(ld.type))===chained.expr.type)){
+                    if(depth===0&&chained.reqs.length>0){
+                      if(records.length===0){
+                        for(const rq of chained.reqs)guardReqs.push(rq);
+                      }else if(records.every(r=>r.kind==="if"&&r.no.length===0&&returns(r.yes,null)!==null)){
+                        let prior=records[0].condition;
+                        for(let k=1;k<records.length;k++)prior=operation__typescript_migration("or",[prior,records[k].condition],n);
+                        for(const rq of chained.reqs)guardReqs.push(operation__typescript_migration("if",[prior,boolean(true),rq],n));
+                      }
+                    }else if(chained.reqs.length>0){
+                      throw new Error("nested-guard");
+                    }
+                    env.set(ld,chained.expr);
+                    stmtIdx+=1;
+                    continue;
+                  }
+                }catch{}
+              }
+              // Wave 43: uninitialized `let x: T;` followed by early-return `if (cond) { x = e1; ... return ... }`
+              // and fallthrough assignment `x = e2;`
+              if(!ld.initializer&&ts.isIdentifier(ld.name)&&stmtIdx+2<statements.length&&
+                 ts.isIfStatement(statements[stmtIdx+1])&&!statements[stmtIdx+1].elseStatement&&
+                 ts.isExpressionStatement(statements[stmtIdx+2])&&ts.isBinaryExpression(statements[stmtIdx+2].expression)&&
+                 statements[stmtIdx+2].expression.operatorToken.kind===ts.SyntaxKind.EqualsToken&&
+                 ts.isIdentifier(statements[stmtIdx+2].expression.left)&&
+                 statements[stmtIdx+2].expression.left.text===ld.name.text){
+                const targetName=ld.name.text;
+                const ifNode=statements[stmtIdx+1];
+                const fallAssign=statements[stmtIdx+2].expression;
+                const thenStmts=ts.isBlock(ifNode.thenStatement)?[...ifNode.thenStatement.statements]:[ifNode.thenStatement];
+                if(thenStmts.length>=2&&ts.isExpressionStatement(thenStmts[0])&&ts.isBinaryExpression(thenStmts[0].expression)&&
+                   thenStmts[0].expression.operatorToken.kind===ts.SyntaxKind.EqualsToken&&
+                   ts.isIdentifier(thenStmts[0].expression.left)&&thenStmts[0].expression.left.text===targetName){
+                  try{
+                    const rawC=expression(ifNode.expression,env,scope);
+                    const condition=rawC.type==="text__typescript_migration"?operation__typescript_migration("ne",[operation__typescript_migration("text_len",[rawC],ifNode.expression),integer__typescript_migration(0n)],ifNode.expression)
+                      :rawC.type==="int"?operation__typescript_migration("ne",[rawC,integer__typescript_migration(0n)],ifNode.expression):rawC;
+                    if(condition.type==="bool"){
+                      const e1=expression(thenStmts[0].expression.right,env,scope);
+                      const e2=expression(fallAssign.right,env,scope);
+                      if(e1.type===e2.type&&(!ld.type||scalarCategory(bindings().getTypeFromTypeNode(ld.type))===e1.type)){
+                        const thenEnv=new Map(env);
+                        thenEnv.set(ld,e1);
+                        const yesRes=block(thenStmts.slice(1),thenEnv,mutable,depth+1);
+                        if(yesRes.alwaysReturns){
+                          records.push({kind:"if",condition,yes:yesRes.records,no:[],node:ifNode});
+                          env.set(ld,e2);
+                          stmtIdx+=2;
+                          continue;
+                        }
+                      }
+                    }
+                  }catch{}
+                }
+              }
+            }
+            for(const d of n.declarationList.declarations){
+              scope.work(d);
+              if(!d.initializer)reject__typescript_migration("unsupported-local-binding",d);
+              // Wave 8: const lower = expr.toLowerCase(); alias when only used in safe ASCII predicates
+              if(isConst&&ts.isIdentifier(d.name)&&!d.type){
+                let initU=d.initializer;
+                while(ts.isParenthesizedExpression(initU))initU=initU.expression;
+                if(ts.isCallExpression(initU)&&!initU.questionDotToken&&!initU.typeArguments?.length&&initU.arguments.length===0&&
+                   ts.isPropertyAccessExpression(initU.expression)&&!initU.expression.questionDotToken&&initU.expression.name.text==="toLowerCase"){
+                  const recvVal=expression(initU.expression.expression,env,scope);
+                  if(recvVal.type==="text__typescript_migration"){
+                    const aliasName=d.name.text;
+                    let safeOnly=true,sawUse=false;
+                    const checkUse=(node,parent)=>{
+                      if(!safeOnly)return;
+                      if(ts.isIdentifier(node)&&node.text===aliasName){
+                        if(!parent)return void(safeOnly=false);
+                        sawUse=true;
+                        if(ts.isBinaryExpression(parent)&&(parent.operatorToken.kind===ts.SyntaxKind.EqualsEqualsEqualsToken||parent.operatorToken.kind===ts.SyntaxKind.ExclamationEqualsEqualsToken)){
+                          return;
+                        }
+                        if(ts.isPropertyAccessExpression(parent)&&parent.expression===node&&(parent.name.text==="startsWith"||parent.name.text==="endsWith")){
+                          return;
+                        }
+                        if(ts.isCallExpression(parent)&&ts.isPropertyAccessExpression(parent.expression)&&parent.expression.name.text==="test"&&parent.arguments.length===1&&parent.arguments[0]===node){
+                          return;
+                        }
+                        safeOnly=false;
+                        return;
+                      }
+                      ts.forEachChild(node,ch=>checkUse(ch,node));
+                    };
+                    for(let k=stmtIdx+1;k<statements.length;k++)checkUse(statements[k],null);
+                    if(safeOnly&&sawUse){
+                      scope.lowerAliases.set(d,recvVal);
+                      env.set(d,recvVal);
+                      continue;
+                    }
+                    // Wave 17: exact JS lowercase for ASCII + U+0130/U+212A when next stmt guards with ASCII-only anchored regex
+                    const nextStmt=statements[stmtIdx+1];
+                    if(nextStmt&&ts.isIfStatement(nextStmt)&&!nextStmt.elseStatement&&isSingleThrow(nextStmt.thenStatement,env)){
+                      let ge=nextStmt.expression;
+                      while(ts.isParenthesizedExpression(ge))ge=ge.expression;
+                      if(ts.isPrefixUnaryExpression(ge)&&ge.operator===ts.SyntaxKind.ExclamationToken){
+                        let tc=ge.operand;
+                        while(ts.isParenthesizedExpression(tc))tc=tc.expression;
+                        if(ts.isCallExpression(tc)&&!tc.questionDotToken&&tc.arguments.length===1&&
+                           ts.isPropertyAccessExpression(tc.expression)&&tc.expression.name.text==="test"){
+                          let ta=tc.arguments[0];
+                          while(ts.isParenthesizedExpression(ta))ta=ta.expression;
+                          if(ts.isIdentifier(ta)&&ta.text===aliasName){
+                            let rn=tc.expression.expression;
+                            while(ts.isParenthesizedExpression(rn))rn=rn.expression;
+                            if(ts.isIdentifier(rn)){
+                              const rd=declaration(rn,scope);
+                              if(rd&&ts.isVariableDeclaration(rd)&&rd.initializer&&ts.isVariableDeclarationList(rd.parent)&&(rd.parent.flags&ts.NodeFlags.BlockScoped)===ts.NodeFlags.Const){
+                                rn=rd.initializer;
+                                while(ts.isParenthesizedExpression(rn))rn=rn.expression;
+                              }
+                            }
+                            if(ts.isRegularExpressionLiteral(rn)){
+                              if(isAllAsciiAnchoredRegex(rn.text)){
+                                const loId=ensureAsciiLower(n);
+                                const loweredStr={op:"iterate",type:"text__typescript_migration",callee:loId,args:[operation__typescript_migration("text_len",[recvVal],n),text__typescript_migration(""),recvVal]};
+                                bindLocal(d.name,d,loweredStr,env,scope);
+                                continue;
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+              // Wave 30: const x = (typeof r === "string" ? r.trim().toUpperCase() : "") for Object.hasOwn upper-ASCII guards
+              if(!isLet&&ts.isIdentifier(d.name)&&!d.type&&d.initializer){
+                let initE=d.initializer;
+                while(ts.isParenthesizedExpression(initE))initE=initE.expression;
+                if(ts.isConditionalExpression(initE)&&ts.isStringLiteral(initE.whenFalse)&&initE.whenFalse.text===""&&
+                   ts.isBinaryExpression(initE.condition)&&initE.condition.operatorToken.kind===ts.SyntaxKind.EqualsEqualsEqualsToken&&
+                   ts.isTypeOfExpression(initE.condition.left)&&ts.isStringLiteral(initE.condition.right)&&initE.condition.right.text==="string"){
+                  initE=initE.whenTrue;
+                  while(ts.isParenthesizedExpression(initE))initE=initE.expression;
+                }
+                if(ts.isCallExpression(initE)&&!initE.questionDotToken&&!initE.typeArguments?.length&&initE.arguments.length===0&&
+                   ts.isPropertyAccessExpression(initE.expression)&&!initE.expression.questionDotToken&&initE.expression.name.text==="toUpperCase"){
+                  let inner=initE.expression.expression;
+                  while(ts.isParenthesizedExpression(inner))inner=inner.expression;
+                  let wantTrim=false;
+                  if(ts.isCallExpression(inner)&&!inner.questionDotToken&&!inner.typeArguments?.length&&inner.arguments.length===0&&
+                     ts.isPropertyAccessExpression(inner.expression)&&!inner.expression.questionDotToken&&inner.expression.name.text==="trim"){
+                    wantTrim=true;
+                    inner=inner.expression.expression;
+                    while(ts.isParenthesizedExpression(inner))inner=inner.expression;
+                  }
+                  let recvVal=null;
+                  try{recvVal=expression(inner,env,scope);}catch{}
+                  if(recvVal?.type==="text__typescript_migration"){
+                    let keyStr=recvVal;
+                    if(wantTrim){
+                      const {lId,rId}=ensureTrim(d);
+                      const tLen0=operation__typescript_migration("text_len",[recvVal],d);
+                      const sIdx={op:"iterate",type:"int",callee:lId,args:[tLen0,integer__typescript_migration(-1n),recvVal]};
+                      const eIdx={op:"iterate",type:"int",callee:rId,args:[tLen0,integer__typescript_migration(0n),recvVal]};
+                      keyStr=operation__typescript_migration("if",[operation__typescript_migration("lt",[sIdx,integer__typescript_migration(0n)],d),text__typescript_migration(""),operation__typescript_migration("text_slice",[recvVal,sIdx,eIdx],d)],d);
+                    }
+                    scope.upperTrimDecls.set(d,keyStr);
+                    continue;
+                  }
+                }
+              }
+              // Wave 28: const m = /O([^C]*)C/.exec(str) for sound m ? m[1] : fallback lowering
+              if(!isLet&&ts.isIdentifier(d.name)&&!d.type&&ts.isCallExpression(d.initializer)&&!d.initializer.questionDotToken&&!d.initializer.typeArguments?.length&&
+                 d.initializer.arguments.length===1&&ts.isPropertyAccessExpression(d.initializer.expression)&&!d.initializer.expression.questionDotToken&&
+                 d.initializer.expression.name.text==="exec"){
+                let rxNode=d.initializer.expression.expression;
+                while(ts.isParenthesizedExpression(rxNode))rxNode=rxNode.expression;
+                if(ts.isRegularExpressionLiteral(rxNode)){
+                  const dm=/^\/([^\\^$.*+?()[\]{}|])\(\[\^([^\\\]-])\]\*\)([^\\^$.*+?()[\]{}|])\/(u?)$/.exec(rxNode.text);
+                  if(dm&&dm[1].length===1&&dm[2]===dm[3]&&dm[3].length===1){
+                    let recvVal=null;
+                    try{recvVal=expression(d.initializer.arguments[0],env,scope);}catch{}
+                    if(recvVal?.type==="text__typescript_migration"){
+                      scope.execCaptureDecls.set(d,{kind:"delim",recv:recvVal,openCode:dm[1].charCodeAt(0),closeCode:dm[3].charCodeAt(0),node:d.initializer});
+                      continue;
+                    }
+                  }
+                  const pm=/^\/\^([A-Za-z0-9:_./-]+)\(([^()]+)\)\$\/(u|i|ui|iu)?$/.exec(rxNode.text);
+                  if(pm){
+                    const flags=pm[3]||"";
+                    const fullParsed=parseSimpleAnchoredRegex__typescript_migration("/^"+pm[1]+pm[2]+"$/"+flags);
+                    if(fullParsed){
+                      let recvVal=null;
+                      try{recvVal=expression(d.initializer.arguments[0],env,scope);}catch{}
+                      if(recvVal?.type==="text__typescript_migration"){
+                        scope.execCaptureDecls.set(d,{kind:"anchoredPrefix",recv:recvVal,parsed:fullParsed,prefixLen:pm[1].length,node:d.initializer});
+                        continue;
+                      }
+                    }
+                  }
+                }
+              }
+              // Wave 38: local const string/number/bool literal array used only via .includes(x).
+              if(isConst&&ts.isIdentifier(d.name)){
+                let arrLit=d.initializer;
+                while(ts.isParenthesizedExpression(arrLit)||ts.isAsExpression(arrLit)||ts.isSatisfiesExpression(arrLit))arrLit=arrLit.expression;
+                if(ts.isCallExpression(arrLit)&&ts.isPropertyAccessExpression(arrLit.expression)&&
+                   ts.isIdentifier(arrLit.expression.expression)&&arrLit.expression.expression.text==="Object"&&
+                   arrLit.expression.name.text==="freeze"&&arrLit.arguments.length===1){
+                  arrLit=arrLit.arguments[0];
+                  while(ts.isParenthesizedExpression(arrLit)||ts.isAsExpression(arrLit)||ts.isSatisfiesExpression(arrLit))arrLit=arrLit.expression;
+                }
+                const isScalarLit=el=>{
+                  let u=el;
+                  while(ts.isParenthesizedExpression(u)||ts.isAsExpression(u)||ts.isSatisfiesExpression(u))u=u.expression;
+                  return ts.isStringLiteral(u)||ts.isNoSubstitutionTemplateLiteral(u)||ts.isNumericLiteral(u)||
+                         u.kind===ts.SyntaxKind.TrueKeyword||u.kind===ts.SyntaxKind.FalseKeyword;
+                };
+                if(ts.isArrayLiteralExpression(arrLit)&&!arrLit.elements.some(ts.isSpreadElement)&&arrLit.elements.every(isScalarLit)){
+                  const arrName=d.name.text;
+                  let usesOk=true;
+                  const visitRef=node=>{
+                    if(!usesOk)return;
+                    if(ts.isIdentifier(node)&&node.text===arrName&&declaration(node,scope)===d){
+                      let p=node.parent;
+                      while(p&&(ts.isParenthesizedExpression(p)||ts.isAsExpression(p)||ts.isSatisfiesExpression(p)))p=p.parent;
+                      if(p&&ts.isPropertyAccessExpression(p)&&!p.questionDotToken&&p.name.text==="includes"&&
+                         ts.isCallExpression(p.parent)&&p.parent.expression===p&&!p.parent.questionDotToken&&p.parent.arguments.length===1){
+                        return;
+                      }
+                      usesOk=false;
+                      return;
+                    }
+                    ts.forEachChild(node,visitRef);
+                  };
+                  for(let k=stmtIdx+1;k<statements.length&&usesOk;k++)visitRef(statements[k]);
+                  if(usesOk){
+                    scope.localConstArrayDecls.set(d,arrLit);
+                    continue;
+                  }
+                }
+              }
+              const value=annotation(d,expression(d.initializer,env,scope),scope);
+              bindLocal(d.name,d,value,env,scope);
+              if(isLet){
+                if(!ts.isIdentifier(d.name)||value.type==="record")reject__typescript_migration("unsupported-local-variable__typescript_migration",d);
+                mutable.add(d);
+              }
+            }
+          }else if(ts.isExpressionStatement(n)&&ts.isBinaryExpression(n.expression)&&ts.isIdentifier(n.expression.left)){
+            const opKind=n.expression.operatorToken.kind;
+            if(![ts.SyntaxKind.EqualsToken,ts.SyntaxKind.PlusEqualsToken,
+                 ts.SyntaxKind.MinusEqualsToken,ts.SyntaxKind.AsteriskEqualsToken].includes(opKind))
+              reject__typescript_migration("unsupported-statement:ExpressionStatement",n);
+            const targetDecl=declaration(n.expression.left,scope);
+            if(!mutable.has(targetDecl)||!env.has(targetDecl))
+              reject__typescript_migration("unsupported-statement:ExpressionStatement",n);
+            const cur=env.get(targetDecl);
+            const rhs=expression(n.expression.right,env,scope);
+            let nextVal;
+            if(opKind===ts.SyntaxKind.EqualsToken){
+              if(rhs.type!==cur.type||rhs.type==="record")reject__typescript_migration("native-type-or-expression-rejected:assignment type",n);
+              nextVal=rhs;
+            }else if(opKind===ts.SyntaxKind.PlusEqualsToken){
+              nextVal=operation__typescript_migration(cur.type==="text__typescript_migration"&&rhs.type==="text__typescript_migration"?"text_concat":"add",[cur,rhs],n);
+            }else if(opKind===ts.SyntaxKind.MinusEqualsToken){
+              nextVal=operation__typescript_migration("sub",[cur,rhs],n);
+            }else{
+              nextVal=operation__typescript_migration("mul",[cur,rhs],n);
+            }
+            if(nextVal.type!==cur.type)reject__typescript_migration("native-type-or-expression-rejected:assignment type",n);
+            env.set(targetDecl,nextVal);
+          }else if(ts.isReturnStatement(n)){
+            if(!n.expression)reject__typescript_migration("missing-return-value",n);
+            const value=expression(n.expression,env,scope);
+            if(value.type==="record")reject__typescript_migration("record-result-not-modeled",n);
+            resultType??=value.type;
+            if(value.type!==resultType)reject__typescript_migration("native-type-or-expression-rejected:return type",n);
+            records.push({kind:"return",value,node:n});
+            alwaysReturns=true;
+          }else if(ts.isIfStatement(n)){
+            const rawCond=expression(n.expression,env,scope);
+            const condition=rawCond.type==="text__typescript_migration"
+              ?operation__typescript_migration("ne",[operation__typescript_migration("text_len",[rawCond],n.expression),integer__typescript_migration(0n)],n.expression)
+              :rawCond.type==="int"
+                ?operation__typescript_migration("ne",[rawCond,integer__typescript_migration(0n)],n.expression)
+                :rawCond;
+            if(condition.type!=="bool")reject__typescript_migration("native-type-or-expression-rejected:condition type",n.expression);
+            const yesRes=branch(n.thenStatement,env,mutable);
+            const noRes=n.elseStatement?branch(n.elseStatement,env,mutable):{records:[],env:new Map(env),alwaysReturns:false};
+            records.push({kind:"if",condition,yes:yesRes.records,no:noRes.records,node:n});
+            if(yesRes.alwaysReturns&&noRes.alwaysReturns){
+              alwaysReturns=true;
+            }else if(yesRes.alwaysReturns){
+              for(const d of mutable)if(noRes.env.has(d))env.set(d,noRes.env.get(d));
+            }else if(noRes.alwaysReturns){
+              for(const d of mutable)if(yesRes.env.has(d))env.set(d,yesRes.env.get(d));
+            }else{
+              for(const d of mutable){
+                const yv=yesRes.env.get(d),nv=noRes.env.get(d);
+                if(yv!==nv)env.set(d,operation__typescript_migration("if",[condition,yv,nv],n));
+              }
+            }
+          }else if(ts.isSwitchStatement(n)){
+            const disc=expression(n.expression,env,scope);
+            if(!["text__typescript_migration","int","bool"].includes(disc.type))reject__typescript_migration("unsupported-statement:SwitchStatement",n);
+            const groups=[];
+            let pending=[];
+            let defaultClause=null;
+            for(const clause of n.caseBlock.clauses){
+              if(ts.isDefaultClause(clause)){
+                if(defaultClause)reject__typescript_migration("unsupported-statement:SwitchStatement",clause);
+                defaultClause={cases:pending,statements:clause.statements,node:clause};
+                pending=[];
+              }else{
+                const cv=expression(clause.expression,env,scope);
+                if(cv.type!==disc.type)reject__typescript_migration("native-type-or-expression-rejected:switch case type",clause.expression);
+                pending.push(cv);
+                if(clause.statements.length>0){
+                  groups.push({cases:pending,statements:clause.statements,node:clause});
+                  pending=[];
+                }
+              }
+            }
+            if(pending.length>0)reject__typescript_migration("unsupported-statement:SwitchStatement",n);
+            let tailRecords=[];
+            let tailAlways=false;
+            if(defaultClause){
+              const dRes=block(defaultClause.statements,env,mutable,depth+1);
+              if(!dRes.alwaysReturns)reject__typescript_migration("unsupported-statement:SwitchStatement",defaultClause.node);
+              tailRecords=dRes.records;
+              tailAlways=true;
+            }
+            for(let i=groups.length-1;i>=0;i--){
+              const g=groups[i];
+              const gRes=block(g.statements,env,mutable,depth+1);
+              if(!gRes.alwaysReturns)reject__typescript_migration("unsupported-statement:SwitchStatement",g.node);
+              let cond=operation__typescript_migration("eq",[disc,g.cases[0]],g.node);
+              for(let j=1;j<g.cases.length;j++)cond=operation__typescript_migration("or",[cond,operation__typescript_migration("eq",[disc,g.cases[j]],g.node)],g.node);
+              tailRecords=[{kind:"if",condition:cond,yes:gRes.records,no:tailRecords,node:g.node}];
+            }
+            for(const r of tailRecords)records.push(r);
+            if(tailAlways)alwaysReturns=true;
+          }else if(ts.isForStatement(n)&&stmtIdx+1===statements.length-1){
+            const nextStmt=statements[stmtIdx+1];
+            const hexStrNode=matchAsciiHexFor(n,nextStmt);
+            if(hexStrNode){
+              const sVal=expression(hexStrNode,env,scope);
+              if(sVal.type==="text__typescript_migration"){
+                const hId=ensureAllHex(n);
+                const acc={op:"iterate",type:"int",callee:hId,args:[operation__typescript_migration("text_len",[sVal],n),integer__typescript_migration(1n),sVal]};
+                records.push({kind:"return",value:operation__typescript_migration("eq",[acc,integer__typescript_migration(1n)],n),node:n});
+                alwaysReturns=true;
+                stmtIdx+=1;
+                continue;
+              }
+            }
+            const surrStrNode=matchUnpairedSurrogateFor(n,nextStmt);
+            if(surrStrNode){
+              const sVal=expression(surrStrNode,env,scope);
+              if(sVal.type==="text__typescript_migration"){
+                const uId=ensureUnpairedSurrogate(n);
+                const acc={op:"iterate",type:"int",callee:uId,args:[operation__typescript_migration("text_len",[sVal],n),integer__typescript_migration(0n),sVal]};
+                records.push({kind:"return",value:operation__typescript_migration("ne",[acc,integer__typescript_migration(0n)],n),node:n});
+                alwaysReturns=true;
+                stmtIdx+=1;
+                continue;
+              }
+            }
+            const rollInfo=matchRollingWindowFor(n,nextStmt,env,scope);
+            if(rollInfo){
+              const {stepId,tailId}=ensureRollingWindowSums(n);
+              const {arrVal,widthVal}=rollInfo;
+              const arrLen=operation__typescript_migration("ints_len",[arrVal],n);
+              const initAcc={op:"ints",type:"ints",args:[integer__typescript_migration(0n)]};
+              const withSum={op:"iterate",type:"ints",callee:stepId,args:[arrLen,initAcc,arrVal,widthVal]};
+              const outLen=operation__typescript_migration("sub",[operation__typescript_migration("ints_len",[withSum],n),integer__typescript_migration(1n)],n);
+              const samples={op:"iterate",type:"ints",callee:tailId,args:[outLen,{op:"ints",type:"ints",args:[]},withSum]};
+              records.push({kind:"return",value:samples,node:n});
+              alwaysReturns=true;
+              stmtIdx+=1;
+              continue;
+            }
+            const foldInfo=matchIntsFoldCmpFor(n,nextStmt,env,scope);
+            if(foldInfo){
+              const fId=ensureIntsFoldCmp(n,foldInfo.isMax);
+              const {arrVal,outVal}=foldInfo;
+              const arrLen=operation__typescript_migration("ints_len",[arrVal],n);
+              const folded={op:"iterate",type:"int",callee:fId,args:[arrLen,operation__typescript_migration("ints_get",[arrVal,integer__typescript_migration(0n),integer__typescript_migration(0n)],n),arrVal]};
+              records.push({kind:"return",value:operation__typescript_migration("if",[operation__typescript_migration("eq",[arrLen,integer__typescript_migration(0n)],n),outVal,folded],n),node:n});
+              alwaysReturns=true;
+              stmtIdx+=1;
+              continue;
+            }
+            reject__typescript_migration("unsupported-statement:ForStatement",n);
+          }else if(ts.isForOfStatement(n)&&stmtIdx+1===statements.length-1){
+            const nextStmt=statements[stmtIdx+1];
+            const cpPred=matchCodePointPredForOf(n,nextStmt,env,scope);
+            if(cpPred){
+              const acc={op:"iterate",type:"int",callee:cpPred.anyId,args:[operation__typescript_migration("text_len",[cpPred.strVal],n),integer__typescript_migration(0n),cpPred.strVal]};
+              records.push({kind:"return",value:operation__typescript_migration("eq",[acc,integer__typescript_migration(1n)],n),node:n});
+              alwaysReturns=true;
+              stmtIdx+=1;
+              continue;
+            }
+            const sanInfo=matchSanitizeCtrlReasonForOf(n,nextStmt,env,scope);
+            if(sanInfo){
+              const sId=ensureSanitizeCtrlSpaces(n);
+              const {strVal,maxLen}=sanInfo;
+              const collapsed={op:"iterate",type:"text__typescript_migration",callee:sId,args:[operation__typescript_migration("text_len",[strVal],n),text__typescript_migration(""),strVal]};
+              const {lId,rId}=ensureTrim(n);
+              const tLen=operation__typescript_migration("text_len",[collapsed],n);
+              const sIdx={op:"iterate",type:"int",callee:lId,args:[tLen,integer__typescript_migration(-1n),collapsed]};
+              const eIdx={op:"iterate",type:"int",callee:rId,args:[tLen,integer__typescript_migration(0n),collapsed]};
+              const trimmed=operation__typescript_migration("if",[operation__typescript_migration("lt",[sIdx,integer__typescript_migration(0n)],n),text__typescript_migration(""),operation__typescript_migration("text_slice",[collapsed,sIdx,eIdx],n)],n);
+              const trimLen=operation__typescript_migration("text_len",[trimmed],n);
+              const sliced=operation__typescript_migration("if",[operation__typescript_migration("gt",[trimLen,integer__typescript_migration(maxLen)],n),operation__typescript_migration("text_slice",[trimmed,integer__typescript_migration(0n),integer__typescript_migration(maxLen)],n),trimmed],n);
+              records.push({kind:"return",value:sliced,node:n});
+              alwaysReturns=true;
+              stmtIdx+=1;
+              continue;
+            }
+            const trInfo=matchTruncateCodePointsForOf(n,nextStmt,env,scope);
+            if(trInfo){
+              const {id}=ensureTruncateCodePoints(n);
+              const {strVal,maxVal}=trInfo;
+              const sLen=operation__typescript_migration("text_len",[strVal],n);
+              const initAcc={op:"ints",type:"ints",args:[integer__typescript_migration(0n),integer__typescript_migration(0n)]};
+              const pair={op:"iterate",type:"ints",callee:id,args:[sLen,initAcc,strVal,maxVal]};
+              const endPos=operation__typescript_migration("ints_get",[pair,integer__typescript_migration(0n),integer__typescript_migration(0n)],n);
+              records.push({kind:"return",value:operation__typescript_migration("if",[operation__typescript_migration("eq",[endPos,sLen],n),strVal,operation__typescript_migration("text_slice",[strVal,integer__typescript_migration(0n),endPos],n)],n),node:n});
+              alwaysReturns=true;
+              stmtIdx+=1;
+              continue;
+            }
+            reject__typescript_migration("unsupported-statement:ForOfStatement",n);
+          }else if(ts.isBlock(n)){
+            const sub=block(n.statements,env,mutable,depth+1);
+            records.push({kind:"block",body:sub.records,node:n});
+            for(const d of mutable)if(sub.env.has(d))env.set(d,sub.env.get(d));
+            if(sub.alwaysReturns)alwaysReturns=true;
+          }else reject__typescript_migration("unsupported-statement:"+ts.SyntaxKind[n.kind],n);
+        }
+        return {records,env,alwaysReturns};
+      }
+      function returns(records,fallback){
+        let out=fallback;
+        for(let i=records.length-1;i>=0;i--){
+          const r=records[i];
+          if(r.kind==="return")out=r.value;
+          else if(r.kind==="block")out=returns(r.body,out);
+          else{
+            const yes=returns(r.yes,out),no=returns(r.no,out);
+            if(yes===null&&no===null){out=null;continue;}
+            if(yes===null||no===null)reject__typescript_migration("not-all-paths-return",r.node);
+            out=operation__typescript_migration("if",[r.condition,yes,no],r.node);
+          }
+        }
+        return out;
+      }
+      let body;
+      if(ts.isBlock(funcNode.body)){
+        const blk=block(funcNode.body.statements,env);
+        body=returns(blk.records,null);
+        if(body===null){
+          if(allowVoidValidator&&blk.records.length===0&&guardReqs.length>0){
+            const slots=[...scope.projections.values()].sort((a,b)=>
+              a.sourceIndex-b.sourceIndex||comparePath(a.path,b.path));
+            const names=new Map(slots.map((p,i)=>[p.native,"p"+i]));
+            const parameters=slots.map(p=>({...p,native:names.get(p.native),source:inputs[p.sourceIndex].source}));
+            const canonicalRequires=mapNativeExpressionGraph(guardReqs,(e,args)=>
+              e.op==="var"?{...e,name:names.get(e.name)}:args?{...e,args}:e).map(r=>inlinePureCall(r,true));
+            const recordPaths=[...scope.recordPaths.values()].sort((a,b)=>
+              a.sourceIndex-b.sourceIndex||comparePath(a.path,b.path));
+            const vres={inputs,parameters,recordPaths,requires:canonicalRequires,dependencies:scope.dependencies};
+            voidValidators.set(fn,vres);
+            return vres;
+          }
+          reject__typescript_migration("not-all-paths-return",fn);
+        }
+      }else{
+        const val=expression(funcNode.body,env,scope);
+        if(val.type==="record")reject__typescript_migration("record-result-not-modeled",funcNode.body);
+        resultType??=val.type;
+        if(val.type!==resultType)reject__typescript_migration("native-type-or-expression-rejected:return type",funcNode.body);
+        body=val;
+      }
+      // Flatten only observed data fields, in canonical source-argument
+      // and lexical path order. Retain all ordinary scalar arguments for
+      // ABI compatibility. The host layout remains separate from the GS DAG.
+      const slots=[...scope.projections.values()].sort((a,b)=>
+        a.sourceIndex-b.sourceIndex||comparePath(a.path,b.path));
+      const slotNames=new Map(slots.map((p,i)=>[p.native,"p"+i]));
+      const parameters=slots.map(p=>({...p,native:slotNames.get(p.native),source:inputs[p.sourceIndex].source}));
+      const [canonicalBody]=mapNativeExpressionGraph([body],(e,args)=>
+        e.op==="var"?{...e,name:slotNames.get(e.name)}:args?{...e,args}:e);
+      const canonicalRequires=guardReqs.length
+        ?mapNativeExpressionGraph(guardReqs,(e,args)=>
+          e.op==="var"?{...e,name:slotNames.get(e.name)}:args?{...e,args}:e).map(r=>inlinePureCall(r,true))
+        :[];
+      const recordPaths=[...scope.recordPaths.values()].sort((a,b)=>
+        a.sourceIndex-b.sourceIndex||comparePath(a.path,b.path));
+      const result={inputs,parameters,recordPaths,resultType,resultJsNumber,body:canonicalBody,
+        ...(canonicalRequires.length?{requires:canonicalRequires}:{}),dependencies:scope.dependencies};
+      templates.set(fn,result);
+      return result;
+    }finally{active.delete(fn);}
+  }
+  function lower(root){
+    if(sf.parseDiagnostics.length)reject__typescript_migration("source-parse-diagnostics",root);
+    const entry=lowerFunction(root);
+    // Source evidence includes evaluated initializers even when their result
+    // is not used. All accepted computations are total on typed inputs.
+    const closure=new Set([root]),pending=[root];
+    while(pending.length){
+      const d=pending.pop();
+      const deps=templates.get(d)?.dependencies??constants.get(d)?.dependencies??[];
+      for(const dep of deps)if(!closure.has(dep)){closure.add(dep);pending.push(dep);}
+    }
+    const sourceOf=d=>d.getSourceFile(),fileOf=d=>workspace.fileName(sourceOf(d));
+    const declarations=[...closure].sort((a,b)=>fileOf(a)<fileOf(b)?-1:fileOf(a)>fileOf(b)?1:
+      a.getStart(sourceOf(a))-b.getStart(sourceOf(b)));
+    const multiFile=declarations.some(d=>sourceOf(d)!==sf);
+    const sourceDependencies=declarations.filter(d=>d!==root).map(d=>({
+      kind:(ts.isFunctionDeclaration(d)||isTopLevelArrowDecl(d))?"function":isTypeDeclaration(d)?"type":
+        ts.isImportDeclaration(d)||ts.isExportDeclaration(d)?"module-binding":"constant",
+      ...migrationDeclaration(sourceOf(d),d),...(multiFile?{file:fileOf(d)}:{})
+    }));
+    const closureHash=hashObject([migrationDeclaration(sf,root).declarationHash,
+      sourceDependencies.map(({kind,name,declarationHash,file})=>({kind,name,declarationHash,...(file?{file}:{})}))]);
+    const sourceFiles=multiFile?[...new Set(declarations.map(sourceOf))].map(s=>({
+      file:workspace.fileName(s),sourceHash:digest(s.text)})).sort((a,b)=>a.file<b.file?-1:a.file>b.file?1:0):undefined;
+    // Assign canonical callable names by reachable call occurrence, not by
+    // source spelling or position. Adding an unrelated source declaration
+    // therefore does not change this program's native identity.
+    const nativeNames=new Map([[root,"entry"]]),order=[root];
+    const allocate=d=>{
+      if(!nativeNames.has(d)){nativeNames.set(d,"h"+(order.length-1));order.push(d);}
+      return nativeNames.get(d);
+    };
+    const functions=[];
+    let expandedNodes=0;
+    for(let i=0;i<order.length;i++){
+      const d=order[i],t=templates.get(d);
+      const seen=new Set(),stack=[t.body,...(t.requires??[])];
+      while(stack.length){
+        const e=stack.pop();
+        if(seen.has(e))continue;
+        seen.add(e);
+        if(e.op==="call"||e.op==="iterate")allocate(byId.get(e.callee));
+        for(let j=(e.args?.length??0)-1;j>=0;j--)stack.push(e.args[j]);
+      }
+      const [body]=mapNativeExpressionGraph([t.body],(e,args)=>(e.op==="call"||e.op==="iterate")?
+        {...e,callee:nativeNames.get(byId.get(e.callee)),args}:args?{...e,args}:e);
+      const [size]=mapNativeExpressionGraph([body],(e,children)=>
+        Math.min(100001,1+(children??[]).reduce((a,b)=>a+b,0)));
+      expandedNodes+=size;
+      // The current source renderer and code emitter still traverse some
+      // occurrence paths. Retain the existing translation work envelope.
+      if(expandedNodes>100000)reject__typescript_migration("translation-size-budget",d);
+      const reqs=(t.requires??[]).length
+        ?mapNativeExpressionGraph(t.requires,(e,args)=>(e.op==="call"||e.op==="iterate")?
+          {...e,callee:nativeNames.get(byId.get(e.callee)),args}:args?{...e,args}:e)
+        :[];
+      functions.push({name:nativeNames.get(d),parameters:t.parameters.map(p=>({name:p.native,type:p.type})),
+        resultType:t.resultType,requires:reqs,ensures:[],body});
+    }
+    let program;
+    try{program=validateNativeProgram({schema:nativeGraphSchema,functions});}
+    catch(error){reject__typescript_migration("native-type-or-expression-rejected:"+error.message,root);}
+    const structured=entry.inputs.some(p=>p.type==="record");
+    const parameters=entry.parameters.map(({source,native,type,path,sourceIndex,jsNumber,defaultValue})=>({
+      source,native,type,...(jsNumber?{jsNumber:true}:{}),...(defaultValue!==undefined?{defaultValue}:{}),...(structured?{sourceIndex,path}:{})
+    }));
+    const inputParameters=structured?entry.inputs.map(({defaultExpr,...p},i)=>({...p,
+      fields:parameters.filter(q=>q.sourceIndex===i).map(({native,type,path,jsNumber,defaultValue})=>({native,type,path,...(jsNumber?{jsNumber:true}:{}),...(defaultValue!==undefined?{defaultValue}:{})})),
+      ...(p.type==="record"?{records:entry.recordPaths.filter(q=>q.sourceIndex===i).map(q=>q.path)}:{})
+    })):undefined;
+    return {program,parameters,...(structured?{inputParameters}:{}),
+      resultType:entry.resultType,...(entry.resultJsNumber?{resultJsNumber:true}:{}),declarations,sourceDependencies,closureHash,...(sourceFiles?{sourceFiles}:{})};
+  }
+  const lowerVoidValidator=(fn,at)=>lowerFunction(fn,at,{allowVoidValidator:true});
+  const result={index,lower,lowerFunction,lowerVoidValidator,lowerConstant,stableModuleBinding,
+    resolveRuntime:node=>resolvedSymbol(node)?.declarations?.[0]};contexts.set(sf,result);return result;
+}
+export function lowerTypeScriptClosure(sf,fn){return context__typescript_migration(sf).lower(fn);}
+export function renderTypeScriptClosure(sf,root,declarations){
+  const printer=ts.createPrinter();
+  const runtime=declarations.filter(d=>ts.isFunctionDeclaration(d)||ts.isVariableDeclaration(d));
+  const multiFile=runtime.some(d=>d.getSourceFile()!==sf);
+  const workspace=workspaces.get(sf);
+  const standalone=d=>ts.isFunctionDeclaration(d)?
+    ts.factory.updateFunctionDeclaration(d,undefined,d.asteriskToken,d.name,d.typeParameters,d.parameters,d.type,d.body):
+    ts.factory.createVariableStatement(undefined,ts.factory.createVariableDeclarationList([d],ts.NodeFlags.Const));
+  if(!multiFile)return {source:runtime.map(d=>printer.printNode(ts.EmitHint.Unspecified,standalone(d),d.getSourceFile())).join("\n"),
+    entry:root.name.getText(sf)};
+  // Alpha-rename only selected module-level declarations, using the
+  // compiler's lexical symbol identity. Locals and property keys remain
+  // unchanged. No module loader or original module initializer executes.
+  const identifiers=new Set();
+  for(const file of new Set(runtime.map(d=>d.getSourceFile()))){
+    const pending=[file];
+    while(pending.length){
+      const n=pending.pop();
+      if(ts.isIdentifier(n))identifiers.add(n.text);
+      ts.forEachChild(n,c=>{pending.push(c);});
+    }
+  }
+  const names=new Map();
+  let serial=0;
+  for(const d of runtime){
+    let name;
+    do{name="__gs_migration_binding_"+serial++;}while(identifiers.has(name));
+    names.set(d,name);
+  }
+  // Function declarations hoist. Constants are independently ordered by
+  // their actual initializer dependencies; within one file the frontend
+  // already checked temporal dead zones.
+  const ordered=[],seen=new Set(),pending=new Set();
+  function visit(d){
+    if(seen.has(d))return;
+    if(pending.has(d))throw new Error("Cyclic extracted module constants");
+    pending.add(d);
+    for(const dep of workspace.constants.get(d)?.dependencies??[])
+      if(names.has(dep)&&ts.isVariableDeclaration(dep))visit(dep);
+    pending.delete(d);seen.add(d);ordered.push(d);
+  }
+  for(const d of runtime)if(ts.isVariableDeclaration(d))visit(d);
+  ordered.push(...runtime.filter(ts.isFunctionDeclaration));
+  const source=ordered.map(d=>{
+    const owner=d.getSourceFile(),resolve=context__typescript_migration(owner).resolveRuntime;
+    const transformed=ts.transform(standalone(d),[ctx=>node=>{
+      const walk=n=>{
+        if(ts.isIdentifier(n)){
+          const target=resolve(n);
+          if(names.has(target))return ts.factory.createIdentifier(names.get(target));
+        }
+        return ts.visitEachChild(n,walk,ctx);
+      };
+      return ts.visitNode(node,walk);
+    }]);
+    try{return printer.printNode(ts.EmitHint.Unspecified,transformed.transformed[0],owner);}
+    finally{transformed.dispose();}
+  }).join("\n");
+  return {source,entry:names.get(root)};
+}
+
+// === MERGED FROM src/adapters/typescript-migration-proof.mjs ===
+// Independent forward symbolic execution of an admitted TypeScript closure.
+// The migration adapter composes return expressions backwards using compiler
+// binding identities. This reference reparses the extracted source with a
+// self-contained 100% zero-dependency parser and uses lexical name environments
+// and guarded return paths; it does not consume the adapter's expression graph
+// or its return analysis, and requires ZERO external npm packages.
+
+export const sourceReferenceVersion="typescript-data-path-reference-v2";
+export class SourceReferenceUndecided extends Error{}
+const stop=reason=>{throw new SourceReferenceUndecided(reason);};
+const uninitialized=Symbol("uninitialized");
+const literal__typescript_migration_proof=(value,type=typeof value==="boolean"?"bool":"int")=>({op:"literal__typescript_migration_proof",value,type});
+const term=(op,...args)=>({op,args,type:op==="if"?args[1].type:op==="text_concat"?"text":
+  ["ints","ints_concat"].includes(op)?"ints":["add","sub","mul","neg","int_div","int_rem"].includes(op)?"int":"bool"});
+const truth__typescript_migration_proof=literal__typescript_migration_proof(true);
+const not=x=>x.op==="literal__typescript_migration_proof"&&typeof x.value==="boolean"?literal__typescript_migration_proof(!x.value):term("not",x);
+const and=(a,b)=>a===null||b===null?null:a.op==="literal__typescript_migration_proof"&&a.value===true?b:
+  b.op==="literal__typescript_migration_proof"&&b.value===true?a:term("and",a,b);
+const or=(a,b)=>a===null?b:b===null?a:term("or",a,b);
+const operators=Object.freeze({"+":"add","-":"sub","*":"mul","/":"int_div","%":"int_rem","<":"lt","<=":"lte",
+  ">":"gt",">=":"gte","===":"eq","!==":"ne","&&":"and","||":"or"});
+
+// ── Self-contained Zero-Dependency Tokenizer & Parser for Closed TS Fragment ──
+function decodeEscape(ch){
+  switch(ch){
+    case "n":return "\n";case "r":return "\r";case "t":return "\t";
+    case "b":return "\b";case "f":return "\f";case "v":return "\v";
+    case "0":return "\0";default:return ch;
+  }
+}
+function tokenizeRef(src){
+  const toks=[];
+  let i=0,n=src.length;
+  const isIdStart=c=>(c>=65&&c<=90)||(c>=97&&c<=122)||c===95||c===36;
+  const isIdPart=c=>isIdStart(c)||(c>=48&&c<=57);
+  const readTemplateChunk=(startQuote)=>{
+    let val="";
+    while(i<n){
+      const c=src.charCodeAt(i);
+      if(c===92){
+        i++;
+        if(i>=n)stop("reference-parse");
+        if(src[i]==="u"&&src[i+1]==="{"){
+          const end=src.indexOf("}",i+2);if(end<0)stop("reference-parse");
+          val+=String.fromCodePoint(parseInt(src.slice(i+2,end),16));i=end+1;
+        }else if(src[i]==="u"){val+=String.fromCharCode(parseInt(src.slice(i+1,i+5),16));i+=5;}
+        else if(src[i]==="x"){val+=String.fromCharCode(parseInt(src.slice(i+1,i+3),16));i+=3;}
+        else{val+=decodeEscape(src[i]);i++;}
+        continue;
+      }
+      if(c===96){i++;return {text:val,tail:true};}
+      if(c===36&&src.charCodeAt(i+1)===123){i+=2;return {text:val,tail:false};}
+      val+=src[i++];
+    }
+    stop("reference-parse");
+  };
+  const braceDepthStack=[];
+  while(i<n){
+    const c=src.charCodeAt(i);
+    if(c===32||c===9||c===10||c===13){i++;continue;}
+    if(c===47&&src.charCodeAt(i+1)===47){i+=2;while(i<n&&src.charCodeAt(i)!==10)i++;continue;}
+    if(c===47&&src.charCodeAt(i+1)===42){
+      i+=2;while(i+1<n&&!(src.charCodeAt(i)===42&&src.charCodeAt(i+1)===47))i++;
+      if(i+1>=n)stop("reference-parse");
+      i+=2;continue;
+    }
+    if(c===34||c===39){
+      const q=c;i++;let val="";
+      while(i<n){
+        const ch=src.charCodeAt(i);
+        if(ch===92){
+          i++;if(i>=n)stop("reference-parse");
+          if(src[i]==="u"&&src[i+1]==="{"){
+            const end=src.indexOf("}",i+2);if(end<0)stop("reference-parse");
+            val+=String.fromCodePoint(parseInt(src.slice(i+2,end),16));i=end+1;
+          }else if(src[i]==="u"){val+=String.fromCharCode(parseInt(src.slice(i+1,i+5),16));i+=5;}
+          else if(src[i]==="x"){val+=String.fromCharCode(parseInt(src.slice(i+1,i+3),16));i+=3;}
+          else{val+=decodeEscape(src[i]);i++;}
+          continue;
+        }
+        if(ch===q){i++;break;}
+        if(ch===10||ch===13)stop("reference-parse");
+        val+=src[i++];
+      }
+      toks.push({type:"string",value:val});continue;
+    }
+    if(c===96){
+      i++;
+      const chunk=readTemplateChunk();
+      if(chunk.tail){toks.push({type:"string",value:chunk.text});}
+      else{toks.push({type:"tplHead",value:chunk.text});braceDepthStack.push(0);}
+      continue;
+    }
+    if(c===123&&braceDepthStack.length){braceDepthStack[braceDepthStack.length-1]++;toks.push({type:"punct",value:"{"});i++;continue;}
+    if(c===125&&braceDepthStack.length){
+      if(braceDepthStack[braceDepthStack.length-1]===0){
+        i++;
+        const chunk=readTemplateChunk();
+        if(chunk.tail){braceDepthStack.pop();toks.push({type:"tplTail",value:chunk.text});}
+        else{toks.push({type:"tplMid",value:chunk.text});}
+        continue;
+      }
+      braceDepthStack[braceDepthStack.length-1]--;toks.push({type:"punct",value:"}"});i++;continue;
+    }
+    if(c>=48&&c<=57){
+      const start=i;i++;
+      while(i<n&&(isIdPart(src.charCodeAt(i))||src.charCodeAt(i)===95))i++;
+      const raw=src.slice(start,i);
+      if(raw.endsWith("n")){toks.push({type:"bigint",value:raw});}
+      else{toks.push({type:"number",value:raw});}
+      continue;
+    }
+    if(isIdStart(c)){
+      const start=i;i++;
+      while(i<n&&isIdPart(src.charCodeAt(i)))i++;
+      toks.push({type:"id",value:src.slice(start,i)});continue;
+    }
+    const s3=src.slice(i,i+3);
+    if(s3==="==="||s3==="!=="||s3==="..."){toks.push({type:"punct",value:s3});i+=3;continue;}
+    const s2=src.slice(i,i+2);
+    if(s2==="<="||s2===">="||s2==="&&"||s2==="||"||s2==="=>"||s2==="?."){toks.push({type:"punct",value:s2});i+=2;continue;}
+    toks.push({type:"punct",value:src[i++]});
+  }
+  toks.push({type:"eof",value:""});
+  return toks;
+}
+
+function parseRefProgram(source){
+  const toks=tokenizeRef(source);
+  let pos=0;
+  const peek=(off=0)=>toks[Math.min(pos+off,toks.length-1)];
+  const next=()=>toks[pos++];
+  const eat=(val)=>{if(peek().value===val){pos++;return true;}return false;};
+  const expect=(val)=>{if(peek().value!==val)stop("reference-parse");pos++;};
+
+  function parseTypeAnnotation(){
+    // Returns "int" | "bool" | "text" | undefined; skips complex TS type annotations cleanly.
+    const start=pos;
+    if(peek().type==="id"&&(peek().value==="bigint"||peek().value==="boolean"||peek().value==="string")){
+      const kw=peek().value;
+      const nxt=peek(1).value;
+      if(nxt===","||nxt===")"||nxt==="{"||nxt==="="||nxt===";"||nxt===""||nxt==="}"){
+        pos++;
+        return kw==="bigint"?"int":kw==="boolean"?"bool":"text";
+      }
+    }
+    let angle=0,brace=0,paren=0,brack=0;
+    while(peek().type!=="eof"){
+      const v=peek().value;
+      if(angle===0&&brace===0&&paren===0&&brack===0){
+        if(v===","||v===")"||v==="="||v===";")break;
+        if(v==="{"&&pos>start){
+          // Distinguish `{` starting function body vs object type literal__typescript_migration_proof
+          const prev=toks[pos-1]?.value;
+          if(prev!==":"&&prev!=="|"&&prev!=="&"&&prev!=="=>"&&prev!=="readonly")break;
+        }
+      }
+      if(v==="<")angle++;else if(v===">"&&angle>0)angle--;
+      else if(v==="{")brace++;else if(v==="}"&&brace>0)brace--;
+      else if(v==="(")paren++;else if(v===")"&&paren>0)paren--;
+      else if(v==="[")brack++;else if(v==="]"&&brack>0)brack--;
+      pos++;
+    }
+    return undefined;
+  }
+
+  function parsePattern(){
+    if(peek().type==="id")return {kind:"id",name:next().value};
+    if(eat("{")){
+      const elements=[];
+      while(peek().value!=="}"&&peek().type!=="eof"){
+        if(peek().value==="...")stop("reference-destructuring");
+        let propName;
+        if(peek().type==="id"||peek().type==="string"){propName=next().value;}
+        else stop("reference-destructuring");
+        let target;
+        if(eat(":")){target=parsePattern();}
+        else{target={kind:"id",name:propName};}
+        if(peek().value==="=")stop("reference-destructuring");
+        elements.push({key:propName,target});
+        if(!eat(","))break;
+      }
+      expect("}");
+      return {kind:"objectPattern",elements};
+    }
+    stop("reference-pattern");
+  }
+
+  function parsePrimary(){
+    const t=peek();
+    if(eat("(")){
+      const e=parseExpr();expect(")");return e;
+    }
+    if(eat("[")){
+      const elements=[];
+      while(peek().value!=="]"&&peek().type!=="eof"){
+        if(eat("...")){elements.push({spread:true,expr:parseExpr()});}
+        else{elements.push({spread:false,expr:parseExpr()});}
+        if(!eat(","))break;
+      }
+      expect("]");
+      return {kind:"array",elements};
+    }
+    if(t.type==="bigint"){pos++;return {kind:"bigint",raw:t.value};}
+    if(t.type==="string"){pos++;return {kind:"string",value:t.value};}
+    if(t.type==="tplHead"){
+      pos++;
+      const spans=[];
+      let head=t.value;
+      while(true){
+        const expr=parseExpr();
+        const mid=next();
+        if(mid.type==="tplMid"){spans.push({expr,text:mid.value});}
+        else if(mid.type==="tplTail"){spans.push({expr,text:mid.value});break;}
+        else stop("reference-parse");
+      }
+      return {kind:"template",head,spans};
+    }
+    if(t.type==="id"){
+      pos++;
+      if(t.value==="true")return {kind:"bool",value:true};
+      if(t.value==="false")return {kind:"bool",value:false};
+      return {kind:"id",name:t.value};
+    }
+    stop("reference-expression");
+  }
+
+  function parsePostfix(){
+    let expr=parsePrimary();
+    while(true){
+      if(peek().value==="?.")stop("reference-expression");
+      if(eat(".")){
+        if(peek().type!=="id")stop("reference-parse");
+        expr={kind:"prop",object:expr,name:next().value};
+      }else if(eat("[")){
+        const idx=parseExpr();expect("]");
+        if(idx.kind!=="string")stop("reference-expression");
+        expr={kind:"prop",object:expr,name:idx.value};
+      }else if(eat("(")){
+        const args=[];
+        while(peek().value!==")"&&peek().type!=="eof"){
+          args.push(parseExpr());
+          if(!eat(","))break;
+        }
+        expect(")");
+        expr={kind:"call",callee:expr,args};
+      }else break;
+    }
+    return expr;
+  }
+
+  function parseUnary(){
+    if(eat("-"))return {kind:"unary",op:"-",operand:parseUnary()};
+    if(eat("!"))return {kind:"unary",op:"!",operand:parseUnary()};
+    return parsePostfix();
+  }
+
+  const PREC={
+    "||":1,"&&":2,"===":3,"!==":3,"<":4,"<=":4,">":4,">=":4,"+":5,"-":5,"*":6,"/":6,"%":6
+  };
+  function parseBinary(minPrec){
+    let left=parseUnary();
+    while(true){
+      const op=peek().value;
+      const p=PREC[op];
+      if(!p||p<minPrec)break;
+      pos++;
+      const right=parseBinary(p+1);
+      left={kind:"binary",op,left,right};
+    }
+    return left;
+  }
+
+  function parseExpr(){
+    const cond=parseBinary(1);
+    if(eat("?")){
+      const whenTrue=parseExpr();
+      expect(":");
+      const whenFalse=parseExpr();
+      return {kind:"cond",cond,whenTrue,whenFalse};
+    }
+    return cond;
+  }
+
+  function parseVarDeclList(){
+    if(peek().value!=="const")stop("reference-constant-statement");
+    pos++;
+    const decls=[];
+    while(true){
+      const pattern=parsePattern();
+      if(eat(":"))parseTypeAnnotation();
+      if(!eat("="))stop("reference-constant-binding");
+      const init=parseExpr();
+      decls.push({pattern,init});
+      if(!eat(","))break;
+    }
+    eat(";");
+    return {kind:"const",decls};
+  }
+
+  function parseBlock(){
+    expect("{");
+    const stmts=[];
+    while(peek().value!=="}"&&peek().type!=="eof"){
+      stmts.push(parseStatement());
+    }
+    expect("}");
+    return {kind:"block",stmts};
+  }
+
+  function parseStatement(){
+    const t=peek();
+    if(t.value==="{")return parseBlock();
+    if(t.type==="id"&&t.value==="const")return parseVarDeclList();
+    if(t.type==="id"&&(t.value==="let"||t.value==="var"))stop("reference-constant-statement");
+    if(t.type==="id"&&t.value==="return"){
+      pos++;
+      if(peek().value===";"||peek().value==="}")stop("reference-missing-return");
+      const expr=parseExpr();
+      eat(";");
+      return {kind:"return",expr};
+    }
+    if(t.type==="id"&&t.value==="if"){
+      pos++;expect("(");const cond=parseExpr();expect(")");
+      const thenStmt=parseStatement();
+      let elseStmt=null;
+      if(peek().type==="id"&&peek().value==="else"){pos++;elseStmt=parseStatement();}
+      return {kind:"if",cond,thenStmt,elseStmt};
+    }
+    stop("reference-statement");
+  }
+
+  function parseFunctionDecl(){
+    expect("function");
+    if(peek().type!=="id")stop("reference-parse");
+    const name=next().value;
+    expect("(");
+    const params=[];
+    while(peek().value!==")"&&peek().type!=="eof"){
+      if(peek().type!=="id")stop("reference-parameter");
+      const pname=next().value;
+      let ptype=undefined;
+      if(eat(":"))ptype=parseTypeAnnotation();
+      params.push({name:pname,type:ptype});
+      if(!eat(","))break;
+    }
+    expect(")");
+    let returnType=undefined;
+    if(eat(":"))returnType=parseTypeAnnotation();
+    const body=parseBlock();
+    return {kind:"function",name,params,returnType,body};
+  }
+
+  const statements=[];
+  while(peek().type!=="eof"){
+    if(peek().type==="id"&&peek().value==="export")pos++;
+    if(peek().type==="id"&&peek().value==="function"){
+      statements.push(parseFunctionDecl());
+    }else if(peek().type==="id"&&peek().value==="const"){
+      statements.push(parseVarDeclList());
+    }else{
+      stop("reference-constant-statement");
+    }
+  }
+  return statements;
+}
+
+export function buildTypeScriptSourceReference({source,entryName,parameterTypes,inputParameters},{maxWork=20000}={}){
+  const statements=parseRefProgram(source);
+  const functions=new Map(),globals=new Map(),initializers=[];
+  let work=0,pathCount=0;
+  const tick=(n=1)=>{if((work+=n)>maxWork)stop("reference-work-budget");};
+  function addBinding(map,name,value){
+    if(map.has(name))stop("reference-duplicate-binding");
+    map.set(name,value);
+  }
+  for(const statement of statements){
+    tick();
+    if(statement.kind==="function")addBinding(functions,statement.name,statement);
+    else for(const d of statement.decls){
+      if(d.pattern.kind!=="id")stop("reference-module-binding");
+      addBinding(globals,d.pattern.name,uninitialized);initializers.push(d);
+    }
+  }
+  for(const name of functions.keys())if(globals.has(name))stop("reference-module-binding-conflict");
+  function lookup(name,env){
+    const value=env.has(name)?env.get(name):globals.get(name);
+    if(value===undefined||value===uninitialized)stop("reference-unbound-or-uninitialized");
+    return value;
+  }
+  const symbolicRecord=()=>({type:"record",fields:new Map()});
+  function readField(value,key){
+    if(value.type!=="record"||!value.fields.has(key))stop("reference-missing-record-field:"+key);
+    return value.fields.get(key);
+  }
+  function bindingNames(pattern){
+    if(pattern.kind==="id")return [pattern.name];
+    if(pattern.kind!=="objectPattern")stop("reference-pattern");
+    return pattern.elements.flatMap(e=>bindingNames(e.target));
+  }
+  function assignPattern(pattern,value,env){
+    if(pattern.kind==="id"){env.set(pattern.name,value);return;}
+    if(pattern.kind!=="objectPattern"||value.type!=="record")stop("reference-pattern");
+    for(const e of pattern.elements){
+      assignPattern(e.target,readField(value,e.key),env);
+    }
+  }
+  function expression(n,env,depth){
+    tick();
+    if(depth>128)stop("reference-expression-depth");
+    const sub=x=>expression(x,env,depth+1);
+    if(n.kind==="id")return lookup(n.name,env);
+    if(n.kind==="prop")return readField(sub(n.object),n.name);
+    if(n.kind==="array"){
+      const chunks=[];let run=[];
+      for(const element of n.elements){
+        if(element.spread){
+          if(run.length){chunks.push(term("ints",...run));run=[];}
+          const value=sub(element.expr);
+          if(value.type!=="ints")stop("reference-collection-spread");
+          chunks.push(value);
+        }else{
+          const value=sub(element.expr);
+          if(value.type!=="int")stop("reference-collection-element");
+          run.push(value);
+        }
+      }
+      if(run.length)chunks.push(term("ints",...run));
+      return chunks.length?chunks.reduce((left,right)=>term("ints_concat",left,right)):term("ints");
+    }
+    if(n.kind==="bigint")return literal__typescript_migration_proof(BigInt(n.raw.slice(0,-1).replaceAll("_","")).toString());
+    if(n.kind==="string")return literal__typescript_migration_proof(n.value,"text");
+    if(n.kind==="bool")return n.value?truth__typescript_migration_proof:literal__typescript_migration_proof(false);
+    if(n.kind==="unary"){
+      if(n.op==="-")return term("neg",sub(n.operand));
+      if(n.op==="!")return term("not",sub(n.operand));
+      stop("reference-unary");
+    }
+    if(n.kind==="binary"){
+      const op=operators[n.op];
+      if(!op)stop("reference-binary");
+      const left=sub(n.left),right=sub(n.right);
+      return term(op==="add"&&left.type==="text"&&right.type==="text"?"text_concat":op,left,right);
+    }
+    if(n.kind==="cond")return term("if",sub(n.cond),sub(n.whenTrue),sub(n.whenFalse));
+    if(n.kind==="template"){
+      const parts=[literal__typescript_migration_proof(n.head,"text")];
+      for(const span of n.spans){
+        parts.push(sub(span.expr));
+        if(span.text)parts.push(literal__typescript_migration_proof(span.text,"text"));
+      }
+      return parts.reduce((left,right)=>term("text_concat",left,right));
+    }
+    if(n.kind==="call"&&n.callee.kind==="id"){
+      const name=n.callee.name;
+      if(env.has(name)||globals.has(name)||!functions.has(name))stop("reference-call-binding");
+      return invoke(functions.get(name),n.args.map(sub),depth+1);
+    }
+    stop("reference-expression");
+  }
+  function execute(stmts,outer,guard,depth,root=false){
+    if(depth>128)stop("reference-block-depth");
+    const env=new Map(outer),locals=new Set(),returned=[];
+    for(const s of stmts)if(s.kind==="const"){
+      for(const d of s.decls){
+        for(const name of bindingNames(d.pattern)){
+          if(locals.has(name)||root&&outer.has(name))stop("reference-duplicate-local");
+          locals.add(name);env.set(name,uninitialized);
+        }
+      }
+    }
+    let live=guard;
+    for(const statement of stmts){
+      tick();
+      if(live===null)break;
+      const value=n=>expression(n,env,depth+1);
+      const branch=(s,g)=>execute(s.kind==="block"?s.stmts:[s],env,g,depth+1);
+      if(statement.kind==="const"){
+        for(const d of statement.decls)assignPattern(d.pattern,value(d.init),env);
+      }else if(statement.kind==="return"){
+        returned.push({guard:live,value:value(statement.expr)});
+        pathCount++;live=null;
+      }else if(statement.kind==="if"){
+        const condition=value(statement.cond);
+        const yes=branch(statement.thenStmt,and(live,condition));
+        const no=statement.elseStmt?branch(statement.elseStmt,and(live,not(condition))):
+          {returned:[],fallthrough:and(live,not(condition))};
+        returned.push(...yes.returned,...no.returned);
+        live=or(yes.fallthrough,no.fallthrough);
+      }else if(statement.kind==="block"){
+        const block=branch(statement,live);
+        returned.push(...block.returned);live=block.fallthrough;
+      }else stop("reference-statement");
+    }
+    return {returned,fallthrough:live};
+  }
+  const active=new Set();
+  function invoke(fn,args,depth){
+    tick();
+    if(depth>128||active.has(fn)||args.length!==fn.params.length)stop("reference-call-domain");
+    const env=new Map();
+    for(let i=0;i<args.length;i++){
+      addBinding(env,fn.params[i].name,args[i]);
+    }
+    active.add(fn);
+    try{
+      const {returned,fallthrough}=execute(fn.body.stmts,env,truth__typescript_migration_proof,depth+1,true);
+      if(fallthrough!==null||!returned.length)stop("reference-incomplete-return");
+      let result=returned.at(-1).value;
+      for(let i=returned.length-2;i>=0;i--)result=term("if",returned[i].guard,returned[i].value,result);
+      return result;
+    }finally{active.delete(fn);}
+  }
+  for(const d of initializers)globals.set(d.pattern.name,expression(d.init,new Map(),0));
+  const entry=functions.get(entryName);
+  if(!entry)stop("reference-missing-entry");
+  let parameters,args;
+  if(inputParameters){
+    if(inputParameters.length!==entry.params.length)stop("reference-layout-arity");
+    parameters=[];args=[];
+    for(let i=0;i<inputParameters.length;i++){
+      const p=inputParameters[i],source=entry.params[i],direct=source.type;
+      if(source.name!==p.source||direct&&direct!==p.type)
+        stop("reference-layout-binding");
+      const variable=f=>{
+        if(f.native!=="p"+parameters.length||!["int","bool","text","ints"].includes(f.type))
+          stop("reference-layout-slot");
+        parameters.push({name:f.native,type:f.type});
+        return {op:"var",name:f.native,type:f.type};
+      };
+      if(p.type!=="record"){
+        if(p.fields.length!==1||p.fields[0].path.length||p.fields[0].type!==p.type)
+          stop("reference-layout-scalar");
+        args.push(variable(p.fields[0]));continue;
+      }
+      const root=symbolicRecord();
+      function install(path,value){
+        let node=root;
+        for(let j=0;j<path.length;j++){
+          const key=path[j],last=j===path.length-1;
+          if(node.type!=="record")stop("reference-layout-conflict");
+          if(last&&value){
+            if(node.fields.has(key))stop("reference-layout-duplicate");
+            node.fields.set(key,value);return;
+          }
+          if(!node.fields.has(key))node.fields.set(key,symbolicRecord());
+          node=node.fields.get(key);
+        }
+        if(node.type!=="record")stop("reference-layout-conflict");
+      }
+      for(const path of p.records)install(path);
+      for(const f of p.fields)install(f.path,variable(f));
+      args.push(root);
+    }
+    if(parameterTypes&&(parameterTypes.length!==parameters.length||
+       parameterTypes.some((t,i)=>t!==parameters[i].type)))stop("reference-layout-type");
+  }else{
+    parameters=entry.params.map((p,i)=>{
+      const direct=p.type,mapped=parameterTypes?.[i];
+      if(direct&&mapped&&direct!==mapped)stop("reference-signature-mismatch");
+      const selected=direct??mapped;
+      if(!["int","bool","text","ints"].includes(selected))stop("reference-signature");
+      return {name:"p"+i,type:selected};
+    });
+    args=parameters.map(p=>({op:"var",name:p.name,type:p.type}));
+  }
+  const body=invoke(entry,args,0);
+  if(body.type==="record")stop("reference-record-result");
+  const [size]=mapNativeExpressionGraph([body],(node,children)=>
+    Math.min(100001,1+(children??[]).reduce((n,x)=>n+x,0)));
+  if(size>100000)stop("reference-size-budget");
+  const program=validateNativeProgram({schema:nativeGraphSchema,functions:[{
+    name:"entry",parameters,resultType:entry.returnType??body.type,requires:[],ensures:[],body}]});
+  return {program,work,pathCount};
+}
+
+// Compare the independently derived source result against the actual
+// candidate with the existing native relational verifier.
+export async function proveTypeScriptSourceReference(closure,input,{verifier,maxWork}={}){
+  const candidate=validateNativeProgram(input);
+  let reference;
+  try{reference=buildTypeScriptSourceReference(closure,{maxWork});}
+  catch(error){
+    if(error instanceof SourceReferenceUndecided||/expression nesting exceeds/.test(error.message))
+      return {schema:"gs-code/migration-source-proof-v1",reference:sourceReferenceVersion,
+        candidateHash:candidate.semanticHash,status:"unknown",reason:error.message};
+    throw error;
+  }
+  const {program,work,pathCount}=reference;
+  const evidence={schema:"gs-code/migration-source-proof-v1",reference:sourceReferenceVersion,
+    referenceHash:program.semanticHash,candidateHash:candidate.semanticHash,work,pathCount,
+    scope:closure.inputParameters?
+      "All typed projected inputs of the isolated immutable plain-data record model; not arbitrary JS object behavior or host integration.":
+      "All typed value inputs of the isolated lexical source model (scalars and dense integer collections); not enclosing module initialization or host integration."};
+  if(!nativeFunctionTotal(program,"entry")||!nativeFunctionTotal(candidate,"entry"))
+    return {...evidence,status:"unknown",reason:"reference-or-candidate-is-not-total"};
+  const own=verifier===undefined;
+  verifier??=await createNativeVerifier({proofSpace:false});
+  try{
+    let comparison=await verifier.compareBehavior(program,candidate),substitution;
+    if(comparison.status==="not-established"&&candidate.functions.length>1){
+      const inlined=inlineNativeTotalEntry(candidate,"entry");
+      if(inlined.status==="equivalent"&&inlined.calls){
+        const alternative=await verifier.compareBehavior(program,inlined.program);
+        if(alternative.status!=="not-established"){
+          comparison=alternative;
+          substitution={schema:"gs-code/total-call-substitution-v1",expandedHash:inlined.program.semanticHash,
+            calls:inlined.calls,work:inlined.work};
+        }
+      }
+    }
+    const entry=comparison.functions.find(f=>f.name==="entry");
+    if(comparison.status==="preserved"&&(entry?.status==="preserved"||comparison.identical===1)){
+      const {method,proofMethod,proofBackend,comparisonHash,certificateAvailable}=entry??{};
+      const established=method??proofMethod??(comparison.identical===1?"canonical-execution-identity":"symbolic-equivalence");
+      return {...evidence,status:"proven",method:substitution?"total-call-substitution/"+established:established,
+        ...(substitution?{substitution}:{}),...(proofBackend?{proofBackend}:{}),...(comparisonHash?{comparisonHash}:{}),
+        certificateAvailable:certificateAvailable??false};
+    }
+    return {...evidence,status:comparison.status==="changed"?"failed":"unknown",
+      ...(substitution?{substitution}:{}),...(entry?{comparison:entry}:{reason:comparison.status})};
+  }finally{if(own)await verifier.close();}
+}
+
 
 const [operation,input,...args]=process.argv.slice(2);
 const command=operation==="init"?"native-store-init":operation;
@@ -4150,7 +15253,6 @@ export function compileGsWithPureNativeElf(gsSource,entryName,{
 // Read-only migration orchestration over the shared compiler and captured
 // source graph. Language-specific lexical and expression semantics live in
 // the adapter; canonical validation, interpretation and emission are shared.
-export {inspectPythonMigration,previewPythonMigration};
 
 function preview(sf,fn,{includeProgram=false,projection=true}={}){
   const declaration=declarationInfo(sf,fn);

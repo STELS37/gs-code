@@ -35,17 +35,4 @@ src/native-type-graph.mjs	language_proof_records_other	selfhost-pure-gs/src-clus
 src/native-vector.mjs	tensor_math_raster_visual	selfhost-pure-gs/src-clusters/tensor-visual/gs_tensor_visual_core.elf	gs_nr_table.h,src/selfhost/bootstrap-targets.mjs,test/*.test.mjs
 src/snapshot.mjs	state_journal_memory_fs	selfhost-pure-gs/src-clusters/runtime-io-journal/gs_runtime_io_journal.elf	test/*.test.mjs
 src/zero-dep-schema.mjs	language_proof_records_other	selfhost-pure-gs/src-clusters/lang-proof-records/gs_lang_proof_records.elf	test/*.test.mjs
-src/adapters/python-migration.mjs	adapters_pure_logic_14	integration/src-adapters-stdlib-zero-libc/adapters_pure_logic_gate.elf	src/*.mjs
-src/adapters/python.mjs	adapters_pure_logic_14	integration/src-adapters-stdlib-zero-libc/adapters_pure_logic_gate.elf	src/*.mjs
-src/adapters/typescript-cache.mjs	adapters_pure_logic_14	selfhost-pure-gs/src-clusters/adapters-ts-unified/gs_adapters_ts_unified.elf	src/adapters/*.mjs
-src/adapters/typescript-diagnostics.mjs	adapters_pure_logic_14	selfhost-pure-gs/src-clusters/adapters-ts-unified/gs_adapters_ts_unified.elf	src/adapters/*.mjs
-src/adapters/typescript-flow.mjs	adapters_pure_logic_14	selfhost-pure-gs/src-clusters/adapters-ts-unified/gs_adapters_ts_unified.elf	src/adapters/*.mjs
-src/adapters/typescript-fragments.mjs	adapters_pure_logic_14	selfhost-pure-gs/src-clusters/adapters-ts-unified/gs_adapters_ts_unified.elf	src/adapters/*.mjs
-src/adapters/typescript-http.mjs	adapters_pure_logic_14	selfhost-pure-gs/src-clusters/adapters-ts-unified/gs_adapters_ts_unified.elf	src/adapters/*.mjs
-src/adapters/typescript-lexical.mjs	adapters_pure_logic_14	selfhost-pure-gs/src-clusters/adapters-ts-unified/gs_adapters_ts_unified.elf	src/*.mjs,src/adapters/*.mjs
-src/adapters/typescript-migration-proof.mjs	adapters_pure_logic_14	integration/src-adapters-stdlib-zero-libc/adapters_pure_logic_gate.elf	test/*.test.mjs
-src/adapters/typescript-migration.mjs	adapters_pure_logic_14	integration/src-adapters-stdlib-zero-libc/adapters_pure_logic_gate.elf	src/*.mjs
-src/adapters/typescript-types.mjs	adapters_pure_logic_14	selfhost-pure-gs/src-clusters/adapters-ts-unified/gs_adapters_ts_unified.elf	test/*.test.mjs
-src/adapters/typescript-zero-frontend.mjs	adapters_pure_logic_14	integration/src-adapters-stdlib-zero-libc/adapters_pure_logic_gate.elf	test/*.test.mjs
-src/adapters/typescript-zero-provider.mjs	adapters_pure_logic_14	integration/src-adapters-stdlib-zero-libc/adapters_pure_logic_gate.elf	src/adapters/*.mjs
 src/adapters/typescript.mjs	adapters_pure_logic_14	selfhost-pure-gs/src-clusters/adapters-ts-unified/gs_adapters_ts_unified.elf	test/*.test.mjs

@@ -238,7 +238,7 @@ export async function openSharedCapturePool({projects,snapshotStore,socketDirect
   const runtime=await captureRuntime();
   resources??=runtime.createNativeResourcePool({maxBytes});
   const store=runtime.openSnapshotStore(snapshotStore,{sharedViews:true,resources,...(cacheBytes===undefined?{}:{cacheBytes})});
-  const {createTypeScriptLexicalCache}=await import("./adapters/typescript-lexical.mjs");
+  const {createTypeScriptLexicalCache}=await import("./adapters/typescript.mjs");
   const lexicalCache=createTypeScriptLexicalCache(resources);
   let closing=false,closed;
   const empty=()=>({compilerInputs:0,syntaxNodes:0,sourceUtf16Bytes:0,lexicalDeclarations:0,semanticRecords:0,estimatedBytes:0});

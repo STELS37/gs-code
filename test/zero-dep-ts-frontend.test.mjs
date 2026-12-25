@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import path from "node:path";
-import {parseZeroTs,lowerZeroTsFunction,transpileZeroTs,zeroTsFrontendVersion} from "../src/adapters/typescript-zero-frontend.mjs";
+import {parseZeroTs,lowerZeroTsFunction,transpileZeroTs,zeroTsFrontendVersion} from "../src/cli.mjs";
 import {compileMigratedToLinuxElf} from "../src/cli.mjs";
 import {scanRepositoryForZeroRewrite} from "../src/cli.mjs";
 import {auditZeroDepBoundary} from "../src/mcp-stdio.mjs";

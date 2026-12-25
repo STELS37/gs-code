@@ -9,7 +9,7 @@ import {createEngine} from "../src/cli.mjs";
 import {recordObservations,observationsMatch} from "../src/cli.mjs";
 import {digest} from "../src/snapshot.mjs";
 import {mergeOrderedRecordRuns} from "../src/cli.mjs";
-import {canonicalTypeDisplay} from "../src/adapters/typescript-types.mjs";
+import {canonicalTypeDisplay} from "../src/adapters/typescript.mjs";
 
 function temp(t) {
   const root=mkdtempSync(path.join(tmpdir(),"gs-code-incremental-"));
