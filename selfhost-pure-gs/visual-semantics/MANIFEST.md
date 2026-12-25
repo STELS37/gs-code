@@ -1,32 +1,34 @@
-# Unified Visual Semantics Core v2 (6 GS Code Applications)
+# Unified Visual Semantics Core v3 (Pure GS, Zero Dependencies)
 
-- **Model**: `src/unified_visual_semantics_core.gs` (`11,773 B`, SHA-256 `998b39968f920653ef8bd93cc7e4e1d3a07d554dd582cfac392fe00a58bd8645`)
-- **Binary**: `bin/unified_visual_semantics_core.elf` (`39,428 B`, static x86-64 ELF64, zero libc, zero `PT_INTERP`, zero `PT_DYNAMIC`, deterministic A/B `DET=true`, compile `365 ms`)
-- **ABI**: `stdin u64le(16) + 16 × i32le` (`72 B`) → `stdout i64le` (`8 B`); zero division, zero modulo, zero bitwise, zero recursion.
-- **Zero-Dependency Verification**: `verify_all.sh` runs 100% pure-GS under `env -i PATH=""` (`gs_sha256.elf` + built-in `app=99` self-test `45/45_PASS`, zero Python, zero Node.js, zero `.js/.mjs`).
+Single typed pure-GS visual semantics core replacing duplicated UI contract logic across six GS Code applications without creating per-product CSS/Flutter/Vue clones.
 
-## Common Contract (`app=0`)
+## Build & Zero-Dependency Verification
+- **Source**: `src/unified_visual_semantics_core.gs` (`16,335 B`, SHA-256 `0e744ecb5221dc001e5ba5beee16d1d43b9ec9eec5e0d07fe29b4345a9907e90`)
+- **Binary**: `bin/unified_visual_semantics_core.elf` (`52,404 B`, SHA-256 `1f3f39dd845db246bc1c1aebd80f34c090196c536a91aaf848d7a0bcea4c3bcc`)
+- **Toolchain**: `/srv/projects/gs-code/scripts/build-pure-gs.sh` (`env -i PATH=""`, `gs_launcher_p2.elf`, `COMPILE_MS=465 ms`, `DET_EXACT=true`, `PT_INTERP=0`, `PT_DYNAMIC=0`, zero libc)
+- **Pure-GS Verifier**: `./verify_all.sh` (100% pure-GS `env -i PATH=""`, 0 Python, 0 Node; runs `gs_sha256.elf` + built-in in-binary `app=99` self-test: **`75/75_PASS`**, `SELFTEST_MS=7 ms`)
+- **Empirical Headless Browser Verification**: `Chromium 156.0.8078.159` via CDP (`Emulation.setDeviceMetricsOverride` + `Emulation.setEmulatedMedia` for `screen`, `print`, and `prefers-reduced-motion: reduce`) across **16 scenarios** (`1200, 991, 839, 800, 769, 768, 761, 760x800, 760x300, 760x300+reduce, 761x800+reduce, 560, 500, 385 screen, 385 print, 768 print`):
+  - **`CHROMIUM_CDP_GS_PARITY: PASS=232 FAIL=0 SCENARIOS=16 WALL_MS=571.1`**
+  - **Measured Canvas2D Font Metrics** (`Chromium 156.0.8078.159`, `de3` system fonts):
+    - `500 14px "DejaVu Sans"` (`Поиск тендеров…`): `width=132.71 px`, `ascent=10 px`, `descent=3 px`, `utf16_len=15`
+    - `400 14px "Liberation Sans"` (`Active calls`): `width=70.02 px`, `ascent=11 px`, `descent=0 px`, `utf16_len=12`
+    - `400 14px "DejaVu Sans"` (`😀`): `width=14.59 px`, `ascent=12 px`, `descent=2 px`, `utf16_len=2`
 
-1. Data/presentation separation (`op=1`): truncation, formatting, and hiding never mutate source data hash.
-2. Presence lattice (`op=0`): `MISSING(0)`, `NULL(1)`, `EMPTY_STRING(2)`, `ZERO(3)`, `PRESENT(4)` strictly distinct (`5×5` matrix).
-3. Role non-coalescing (`op=2`): distinct semantic role IDs never collapse even when color/value matches.
-4. Orthogonal states (`op=3`): `loading`, `error`, `empty`, `visible` coexist in all 16 combinations (`0..15`).
-5. Evidence gate (`op=4`): only full mask `15` (`STATIC_SPEC | GS_EVAL | MEASURED_GEO | ACTUAL_RENDER`) returns `1` (`PASS`).
-6. Rule vs geometry separation (`op=5`): rule priorities evaluated separately from measured parent/viewport geometry.
+## Common Contract (6 Mandatory Invariants — `app=0`)
+1. Source data and visual presentation are strictly separate (`op=1`: immutable source hash check).
+2. `MISSING(0)`, `NULL(1)`, `EMPTY_STRING(2)`, `ZERO(3)`, and `PRESENT(4)` are strictly distinct (`op=0`).
+3. Semantic color/style roles never coalesce even when current values match (`op=2`).
+4. Responsiveness/media/priority rules are evaluated separately from measured geometry (`op=5`).
+5. `loading`, `error`, `empty`, and `visible` flags are orthogonal and coexist (`0..15`, `op=3/4`).
+6. Font metrics, final layout, and actual rendering require empirical confirmation; unconfirmed surfaces are explicitly marked `UNCONFIRMED` below.
 
-## Application Matrix & Acceptance Status
+## Per-Application Acceptance Matrix
 
-| App | Source Revision | Verified GS Model Coverage | Real Render / Font Metrics | Remaining Dependencies |
+| App | Source Revision | Verified Pure-GS Behavior (`unified_visual_semantics_core.elf`) | Actual Render / Empirical Status | Remaining Dependencies / `UNCONFIRMED` |
 | --- | --- | --- | --- | --- |
-| GreenChat Desktop | `3e7ca8c` | `7` typography rules, `9` geometry groups, fractional `760/761 px` (`7600/7609/7610`), height `300/620 px`, parent vs viewport | `UNCONFIRMED` (commit `3e7ca8c` absent from `/srv/projects/green_chat*` on `de3`) | Live desktop host & commit `3e7ca8c` source |
-| Tender | `4158dbd8` | `2` palettes × `35` exact roles (`theme.css`), `LoadingSpinner` local overlay & reduced motion, `StatCard` trend fallback (`→`), `TenderSearch.vue` exact passive-state visibility (`op=5`: `error` independent of `loading`/`empty`, `empty` requires `!isLoading && !items.length`, `pager` `totalPages > 1`) | `CONFIRMED (fixture)` in Chromium `156.0.8078.159` (`DejaVu Sans` 14px `fontW=132.71px asc=10px desc=3px`, light/dark hex, `position:absolute` overlay, error+empty coexistence) | Full Vue SPA runtime & live `prefers-reduced-motion` print/screen screenshot |
-| AI Call | `8ad432f6` | `29` named icons + `1` fallback = `71` exact primitives (`op=4`, sum=`71` verified verbatim from `icons.html`), `56` style props (`13` exact aliases mapped in `op=6` from `styles.css`), media bands `<=480 / <=768 / <=1024 / >1024 / print` (`op=5`) | `CONFIRMED (fixture)` in Chromium `156.0.8078.159` (`768px`/`767px` shell switch `1` vs `2` cols, `18×18` SVG icon box, `--color-bg -> var(--card-bg)` alias) | Live Jinja/FastAPI host rendering; telephony/Asterisk untouched |
-| СЛТ / ТУ v2 | `24afda1e` | `42` analytical + `57` control cases (`99`), UTF-16 surrogate boundary guard (`op=1`), exact `sheetZoom.ts` (`10..400%`, step `5%`, `clamp`/`normalize`/`next` in `op=4..6`), `cell-utils.ts` `v` vs `p` rich-text precedence (`op=7`) | `UNCONFIRMED` (no live Univer canvas/grid render) | Live Univer sheet & Nuxt host wiring |
-| MyFit | `2cb954e9` | `5` components (`CustomCard`, `CustomText`, `InterText`, `UiCard`, `SkeletonCard`), `cardMaxWidth` passed directly as width, nullable/default/0/material/scaling distinctions | `UNCONFIRMED` (MyFit repo not on `de2-netcup`/`de3`) | Flutter widget tree & font raster |
-| Avto Oil Truck | `95dd97c2` | `4` CSS blocks (`1,809 + 930 + 4,024 + 7,256 = 14,019 B`), screen vs print media, brand grid `cols-1..6`, services grid `1..4`, item heights `112/104/96/84/72 px`, `scroll-margin-top` `140/190`, priority/hover/focus | `CONFIRMED (fixture)` in Chromium `156.0.8078.159` across 9 viewports (`1200, 991, 839, 800, 768, 767, 560, 500, 385 px`, `126/126 PASS` vs GS ELF in `974.3 ms`); `@media print` still `UNCONFIRMED` | Live full-page HTML/CSS host & `@media print` raster |
-
-## Chromium Verification Summary
-
-- Engine: `Chromium 156.0.8078.159` (Debian 13 trixie, `de3`), font `DejaVu Sans 500 14px`.
-- Fixture parity vs `unified_visual_semantics_core.elf`: `126/126 PASS` across 9 exact iframe viewports (`1200..385 px`) in `974.3 ms`.
-- Real-world finding preserved: desktop Chromium `--window-size=385,800` clamps outer window width (producing `84 px` instead of `72 px`), confirming Clause 4 & Clause 6 — measured `innerWidth` must never be assumed equal to requested viewport width.
+| **GreenChat Desktop** | Spec `3e7ca8c` (commit not in local clone); live CSS verified from `/srv/projects/green_chat` (`f279478db7`: `motion_v4.css`, `ux_bugs_30_39.css`, `conference.css`) | `app=1`: fractional `760/761 px` width bands (`7600/7605/7610`), `300/620 px` height bands, parent vs viewport separation, 7 typography rules, 9 geometry groups, compound media evaluator `op=6` (`<=760`, `>=761`, `max-height:300`, `prefers-reduced-motion`, `forced-colors:active`) | **PASS (Chromium 156 CDP CSS fixture)**: `760px` vs `761px` animations, `max-height:300px` (`height:44px` vs `64px`), `prefers-reduced-motion:reduce` (`::after display:none`, `transition:none`) — 100% parity across 16 scenarios | `UNCONFIRMED`: historical commit `3e7ca8c` diff (not present on `de2-netcup`/`de3`), live Electron/desktop runtime shell & `forced-colors:active` OS high-contrast mode |
+| **Tender** | `4158dbd8` (`/srv/projects/tender` on `de2-netcup`: `theme.css`, `LoadingSpinner.vue`, `StatCard.vue`, `TenderSearch.vue`) | `app=2`: 2 palettes × 35 distinct roles (70 verbatim hex/token values), `LoadingSpinner` overlay + `prefers-reduced-motion`, `StatCard` missing-trend fallback (`→`), `TenderSearch` exact passive visibility bitmask (`op=5`: error + loading + empty + pager coexistence) | **PASS (Chromium 156 CDP CSS fixture)**: `LoadingSpinner` normal (`spin`, `opacity=1.0`) vs `prefers-reduced-motion:reduce` (`none`, `opacity=0.7`) — 100% parity; `DejaVu Sans 500 14px` `Поиск тендеров…` measured (`132.71 px`) | `UNCONFIRMED`: live Vue 3 SPA mount against backend API, real user font stack (`Inter`/system-ui) if installed outside Linux `de3` |
+| **AI Call** | `8ad432f6` (`/srv/projects/ai_call` on `de2-netcup`: `icons.html`, `styles.css`). **Telephony/Asterisk untouched.** | `app=3`: 29 named icons + 1 fallback = exact `71` SVG primitives (`uvs_aicall_prims_sum()==71`), 56 style tokens (13 exact `var(--...)` aliases mapped to canonical targets `op=6`), `768 px` shell & `@media print` matrix (`op=5/7` including `.mobile-open.sidebar.collapsed` specificity override) | **PASS (Chromium 156 CDP CSS fixture)**: `768px` vs `769px` sidebar transform, `.mobile-open.sidebar.collapsed` override, `.main-content margin-left:0`, `.hamburger`, `.grid-2` 1fr, and `@media print` (`display:none`, `margin-left:0`) — 100% parity | `UNCONFIRMED`: live Jinja2/Flask page render with full 60 KB `styles.css` (telephony/Asterisk routes intentionally excluded per spec) |
+| **СЛТ / ТУ v2** | `24afda1e` (`/srv/projects/slteshka-front-row-capacity` on `de2-netcup`: `sheetZoom.ts`, `cell-utils.ts`, `sheetScrollNavigation.ts`, `sheetPeriods.ts`, `transport-accounting-drive-cell-render.ts`, `sheet-operations.ts`) | `app=4`: 42 analytical + 57 control cases (`99` total), UTF-16 surrogate boundary guard (`op=1`), source/formula/rich-text preservation (`op=2/7`), `sheetZoom` clamp/normalize/step (`op=4..6`), `sheetScrollNavigation` (`op=8`, null `visibleEndRow` fallback), `sheetPeriods` keyboard nav (`op=9`), drive icon columns `7/13` offset `19` & `findFirstEmptyRow` bounds `2 / 0..26` (`op=10`) | **PASS (Pure-GS logic + UTF-16 Canvas2D metric)**: `😀` verified `utf16_len=2` (`14.59 px`) in Chromium 156 | `UNCONFIRMED`: live Univer 0.13 `<canvas>` grid rendering, frozen header pixel alignment, and multiline wrap metrics inside Univer |
+| **MyFit** | `2cb954e9` (spec contract; repository not present on `de2-netcup` or `de3`) | `app=5`: 5 components (`CustomCard`, `CustomText`, `InterText`, `UiCard`, `SkeletonCard`), `cardMaxWidth` passed directly as width (`op=1`), distinct scaling/nullable/Material-theme/child-identity tuple (`op=2`) | **PASS (Pure-GS contract invariants only)** | `UNCONFIRMED`: Flutter/Skia/Impeller rasterization, Material Theme inheritance, and source repo diff (`2cb954e9` absent from hosts) |
+| **Avto Oil Truck** | `95dd97c2` (`/srv/projects/avto.oil.truck` on `de2-netcup`: `00-theme.css`, `01-layout.css`, `02-brand-grid.css`, `05-services-grid.css`, exact `14,019 B`) | `app=6`: exact byte sizes (`1809+930+4024+7256=14019`), `@media screen` vs `@media print` brand grid cols & item heights (`991/839/560/385 px`), services grid `!important` cols (`1100/800/500 px`), hover/focus-visible/print matrix (`op=6`) | **PASS (Chromium 156 CDP CSS fixture)**: screen breakpoints (`1200..385 px`) + **real `@media print` at `385px`** confirming `cols=6` and `height=112px` preserved in print — 100% parity | `UNCONFIRMED`: live WordPress/PHP theme DOM integration and physical printer pagination |
