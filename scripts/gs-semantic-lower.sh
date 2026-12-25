@@ -392,9 +392,24 @@ function verify_topology(    fn, body, pos, rest, ident, n1, n2, k, edge_cnt, ca
     pos = index(body, "=")
     if (pos == 0) continue
     rest = substr(body, pos + 1)
+    # 1a. Direct calls: ident(
     while (match(rest, /[A-Za-z_][A-Za-z0-9_]*[ \t]*\(/)) {
       ident = substr(rest, RSTART, RLENGTH)
       sub(/[ \t]*\($/, "", ident)
+      if ((ident in fn_defined) && ident != fn) {
+        if (!((fn SUBSEP ident) in edge_cnt)) {
+          edge_cnt[fn SUBSEP ident] = 1
+          callee_map[fn] = (callee_map[fn] == "" ? ident : callee_map[fn] "," ident)
+        }
+      }
+      rest = substr(rest, RSTART + RLENGTH)
+    }
+    # 1b. Higher-order callbacks: iterate(cb, ...), fold(cb, ...), map(cb, ...), filter(cb, ...), reduce(cb, ...)
+    rest = substr(body, pos + 1)
+    while (match(rest, /(iterate|fold|map|filter|reduce)[ \t]*\([ \t]*[A-Za-z_][A-Za-z0-9_]*[ \t]*,/)) {
+      ident = substr(rest, RSTART, RLENGTH)
+      sub(/^[^\(]*\([ \t]*/, "", ident)
+      sub(/[ \t]*,$/, "", ident)
       if ((ident in fn_defined) && ident != fn) {
         if (!((fn SUBSEP ident) in edge_cnt)) {
           edge_cnt[fn SUBSEP ident] = 1

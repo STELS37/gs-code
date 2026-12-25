@@ -113,6 +113,15 @@ if [ "$MODE" = "audit" ]; then
           }
           r=substr(r, RSTART+RLENGTH)
         }
+        r=substr(b, p+1)
+        while (match(r, /(iterate|fold|map|filter|reduce)[ \t]*\([ \t]*[A-Za-z_][A-Za-z0-9_]*[ \t]*,/)) {
+          id=substr(r, RSTART, RLENGTH); sub(/^[^\(]*\([ \t]*/, "", id); sub(/[ \t]*,$/, "", id)
+          if ((id in fdef) && id != nm && !((nm SUBSEP id) in seen_e)) {
+            seen_e[nm SUBSEP id]=1
+            fcal[nm] = (fcal[nm] == "" ? id : fcal[nm] "," id)
+          }
+          r=substr(r, RSTART+RLENGTH)
+        }
       }
       tforb=0
       for (nm in fnode) {
