@@ -19,9 +19,11 @@ if readelf -l "$ELF" | grep -qE 'INTERP|DYNAMIC'; then
 fi
 
 # Case 1: 16x16 RGBA -> sig(8) + ihdr(13) + stride(1+16*4=65) + buf(1024) + sha256_padded(1024 -> 1088) = 2198
-RES_16="$({ "$PACK" u64 16; "$PACK" u64 16; } | "$ENV_EXEC" "$ELF" | "$OD" i64 | awk '{print $1}')"
+RES_16="$({ "$PACK" u64 16; "$PACK" u64 16; } | "$ENV_EXEC" "$ELF" | "$OD" i64)"
+RES_16="${RES_16%% *}"
 # Case 2: 320x240 RGBA -> sig(8) + ihdr(13) + stride(1+320*4=1281) + buf(307200) + sha256_padded(307200 -> 307264) = 615766
-RES_320="$({ "$PACK" u64 320; "$PACK" u64 240; } | "$ENV_EXEC" "$ELF" | "$OD" i64 | awk '{print $1}')"
+RES_320="$({ "$PACK" u64 320; "$PACK" u64 240; } | "$ENV_EXEC" "$ELF" | "$OD" i64)"
+RES_320="${RES_320%% *}"
 
 if [ "$RES_16" != "2198" ] || [ "$RES_320" != "615766" ]; then
   echo "GS_VISUAL_ZERO_LIBC=FAIL got_16=$RES_16 exp_16=2198 got_320=$RES_320 exp_320=615766" >&2
