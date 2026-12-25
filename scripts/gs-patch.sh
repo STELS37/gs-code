@@ -3,8 +3,8 @@
 # (0 Node, 0 Python, 0 awk, 0 perl, 0 ruby, 0 libc)
 # Backed by tools/gs-symbol-store/gs-symbol-store.sh with transactional
 # SHA-256 verification (--expect-sha256 / --expect-file-sha256).
-# Optional workflow flags: --dedup, --dedup-strict, --effect-check, --rebuild <out.elf>
-# Transactional rollback: if --dedup-strict, --effect-check, or --rebuild fails,
+# Optional workflow flags: --dedup, --dedup-strict, --effect-check, --law <manifest.law|dir>, --rebuild <out.elf>
+# Transactional rollback: if --dedup-strict, --effect-check, --law, or --rebuild fails,
 # TARGET_FILE is restored byte-for-byte from .gs-cache/ (0 /tmp usage).
 set -eu
 
@@ -15,13 +15,17 @@ STORE="$ROOT/tools/gs-symbol-store/gs-symbol-store.sh"
 RUN_DEDUP=0
 DEDUP_STRICT=0
 RUN_EFFECT=0
+RUN_LAW=0
+LAW_MANIFEST=""
+RUN_TOPO=0
+RUN_SEM=0
 REBUILD_OUT=""
 REBUILD_FLAGS=""
 TARGET_FILE=""
 HAS_EXTRA=0
 for _a in "$@"; do
   case "$_a" in
-    --dedup|--dedup-strict|--effect-check|--rebuild) HAS_EXTRA=1 ;;
+    --dedup|--dedup-strict|--effect-check|--law|--law-check|--topology-check|--semantic-check|--rebuild) HAS_EXTRA=1 ;;
   esac
 done
 if [ "$HAS_EXTRA" -eq 0 ]; then
@@ -35,6 +39,14 @@ while [ "$1" != "__GS_PATCH_END__" ]; do
     --dedup) RUN_DEDUP=1; shift ;;
     --dedup-strict) RUN_DEDUP=1; DEDUP_STRICT=1; shift ;;
     --effect-check) RUN_EFFECT=1; shift ;;
+    --law)
+      LAW_MANIFEST="${2:-}"
+      [ -n "$LAW_MANIFEST" ] || { echo "GS_PATCH=FAIL missing_law_manifest" >&2; exit 2; }
+      shift 2
+      ;;
+    --law-check) RUN_LAW=1; shift ;;
+    --topology-check) RUN_TOPO=1; shift ;;
+    --semantic-check) RUN_SEM=1; shift ;;
     --rebuild)
       REBUILD_OUT="${2:-}"
       [ -n "$REBUILD_OUT" ] || { echo "GS_PATCH=FAIL missing_rebuild_out" >&2; exit 2; }
@@ -94,6 +106,22 @@ fi
 
 if [ "$RUN_EFFECT" -eq 1 ] && [ -n "$TARGET_FILE" ]; then
   "$SCRIPT_DIR/gs-effect-bpf.sh" --check "$TARGET_FILE" || rollback_and_fail $? "effect_check"
+fi
+
+if [ "$RUN_SEM" -eq 1 ] && [ -n "$TARGET_FILE" ]; then
+  "$SCRIPT_DIR/gs-semantic-lower.sh" --check "$TARGET_FILE" || rollback_and_fail $? "semantic_check"
+fi
+
+if [ "$RUN_TOPO" -eq 1 ] && [ -n "$TARGET_FILE" ]; then
+  "$SCRIPT_DIR/gs-semantic-lower.sh" --check-topology "$TARGET_FILE" || rollback_and_fail $? "topology_check"
+fi
+
+if [ "$RUN_LAW" -eq 1 ] && [ -n "$TARGET_FILE" ]; then
+  "$SCRIPT_DIR/gs-law-verify.sh" "$TARGET_FILE" || rollback_and_fail $? "law_check"
+fi
+
+if [ -n "$LAW_MANIFEST" ]; then
+  "$SCRIPT_DIR/gs-law-check.sh" "$LAW_MANIFEST" || rollback_and_fail $? "law_manifest"
 fi
 
 if [ -n "$REBUILD_OUT" ] && [ -n "$TARGET_FILE" ]; then

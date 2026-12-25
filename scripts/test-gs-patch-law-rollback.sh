@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# E2E test for transactional --law <manifest.law|dir> rollback in scripts/gs-patch.sh
+# Proves:
+#   (a) valid patch passes gs-law-check.sh and persists on disk
+#   (b) violating patch rolls back target file byte-for-byte with VIOLATION law: printed
+set -euo pipefail
+
+SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+ROOT="$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)"
+PATCH="$SCRIPT_DIR/gs-patch.sh"
+PASS_LAW="$ROOT/selfhost-pure-gs/gates/pillar5-law-gate/fixtures/pass_core.law"
+FAIL_LAW="$ROOT/selfhost-pure-gs/gates/pillar5-law-gate/fixtures/fail_law_counterexample.law"
+
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
+TARGET="$TMP/sample.gs"
+REPL="$TMP/repl.gs"
+ORIG_GS='fn policy_route(r: int, dpi: int, loss: int) -> int = 3;'
+NEW_GS='fn policy_route(r: int, dpi: int, loss: int) -> int = (r == 0 && dpi == 1 && loss >= 15) ? 3 : 0;'
+
+printf '%s\n' "$ORIG_GS" > "$TARGET"
+printf '%s\n' "$NEW_GS" > "$REPL"
+
+# (a) Positive case: valid law manifest -> patch succeeds and persists
+"$PATCH" "$TARGET" policy_route "$REPL" --law "$PASS_LAW" > "$TMP/pos.out" 2>&1
+grep -q 'GS_LAW_CHECK=PASS' "$TMP/pos.out"
+grep -q 'loss >= 15' "$TARGET"
+
+# (b) Negative case: violating law manifest -> rolls back byte-for-byte with VIOLATION law:
+PRE_SHA="$(sha256sum "$TARGET" | awk '{print $1}')"
+printf '%s\n' 'fn policy_route(r: int, dpi: int, loss: int) -> int = 0;' > "$REPL"
+
+set +e
+"$PATCH" "$TARGET" policy_route "$REPL" --law "$FAIL_LAW" > "$TMP/neg.out" 2>&1
+RC=$?
+set -e
+
+POST_SHA="$(sha256sum "$TARGET" | awk '{print $1}')"
+
+if [ "$RC" -eq 0 ]; then
+  echo "FAIL: expected non-zero exit code on violating --law manifest" >&2
+  exit 1
+fi
+if [ "$PRE_SHA" != "$POST_SHA" ]; then
+  echo "FAIL: target file not rolled back byte-for-byte ($PRE_SHA != $POST_SHA)" >&2
+  exit 1
+fi
+grep -q 'VIOLATION law:ru_dpi_bypass_mandatory' "$TMP/neg.out"
+grep -q 'GS_PATCH=ROLLBACK reason=law_manifest' "$TMP/neg.out"
+
+echo "TEST_GS_PATCH_LAW_ROLLBACK=PASS pos=persisted neg=rollback_byte_exact sha256=$POST_SHA"
