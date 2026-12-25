@@ -799,3 +799,13 @@
 798_bemit_ipc_uuid_v2_combo	BIPUID	4	36	52
 799_bemit_http_validate_v2_combo	BHTVAL	53	10	83
 800_bemit_ipc_semver_v2_combo	BIPSMV	800	1	807
+801_bemit_http_sha256_len_v2_combo	BHTSHL	64	1	71
+802_bemit_http_hex_lower_v2_combo	BHTHXL	97	57	160
+803_bemit_http_hex_any_v2_combo	BHTHXA	70	102	178
+804_bemit_http_hex32_prefix_v2_combo	BHTH32	32	1	39
+805_bemit_http_slug_char_v2_combo	BHTSLG	122	45	173
+806_bemit_ipc_dec_digit_v2_combo	BIPDEC	48	57	111
+807_bemit_ipc_pos_int_head_v2_combo	BIPPOS	49	3	58
+808_bemit_ipc_eq_enum3_v2_combo	BIPEN3	7	7	20
+809_bemit_ipc_u64_step_v2_combo	BIPU64	18	5	29
+810_bemit_ipc_ident_char_v2_combo	BIPIDN	65	1	72
