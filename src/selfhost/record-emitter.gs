@@ -47,7 +47,7 @@ fn rs_tref(g:ints,i:int,op:int,ref:int,count:int) -> int =
   op>=4&&op<=5 ? rs_hop4(g,rs_hop4(g,ref,count),count) : ref;
 fn rs_set_if(s:ints,c:bool,idx:int,v:int) -> ints ensures ints_len(result)==ints_len(s) = c ? ints_set(s,idx,v) : s;
 fn rs_mark_tgt(s:ints,i:int,g:ints) -> ints ensures ints_len(result)==ints_len(s) =
- let op=rs_tok(g,i,0),count=rs_get(g,1),ref=rs_tok(g,i,3),trap=rs_tok(g,i,2),tref=rs_tref(g,i,op,ref,count),ok=op>=0 && op<=307 && op!=29 && op!=27 && op!=28 in
+ let op=rs_tok(g,i,0),count=rs_get(g,1),ref=rs_tok(g,i,3),trap=rs_tok(g,i,2),tref=(op>=4 && op<=5 ? rs_tref(g,i,op,ref,count) : ref),ok=op>=0 && op<=307 && op!=29 && op!=27 && op!=28 in
  rs_set_if(rs_set_if(s,ok && rs_is_and5(g,i,op,ref,count)==0 && rs_tbl(g,op,2)>=0 && op!=300 && op!=301 && tref>=0 && tref<count,262144+tref,1),ok && (rs_tbl(g,op,3)>=0 || op==303) && trap>=0 && trap<count,262144+trap,1);
 fn rs_is_66_as_pair(s:ints,g:ints,i:int,count:int) -> int =
   i+2<count && rs_tg(s,i+1)==0 && rs_tg(s,i+2)==0 &&
@@ -199,11 +199,9 @@ fn rs_trap_cnt(s:ints,i:int,g:ints) -> ints
 fn rs_trap_best0(s:ints,i:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let c=rs_get(s,1048576+i) in
-    c>rs_get(s,15) ? rs_set2(s,13,i,15,c) : s;
-fn rs_trap_best1(s:ints,i:int) -> ints
-  ensures ints_len(result)==ints_len(s)
-  = let c=rs_get(s,1048576+i) in
-    i!=rs_get(s,13) && c>rs_get(s,15) ? rs_set2(s,14,i,15,c) : s;
+    c==0 ? s :
+    c>rs_get(s,15) ? rs_s4(s,12,rs_get(s,15)>rs_get(s,12)?rs_get(s,15):rs_get(s,12),i,rs_get(s,15)>rs_get(s,12)?rs_get(s,13):rs_get(s,14),c) :
+    c>rs_get(s,12) ? rs_set2(s,12,c,14,i) : s;
 
 fn rs_emit_rodata_lea(s:ints,p:int,x:int,rbase:int) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -412,7 +410,7 @@ fn rs_sh_pass(s:ints,count:int,g:ints) -> ints
     iterate(rs_reoff,count,rs_set2(s_m,15,rs_get(s_m,1),1,0),g);
 fn rs_run_passes(s:ints,count:int,entry:int,g:ints) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let s0=iterate(rs_span,count,ints_set(iterate(rs_mark_tgt,count,iterate(rs_trap_best1,count,ints_set(iterate(rs_trap_best0,count,iterate(rs_trap_cnt,count,rs_s3(ints_set(rs_b2(s,0,1,0),3,0),13,-1,-1,0),g)),15,0)),g),15,0),g)
+  = let s0=iterate(rs_span,count,ints_set(iterate(rs_mark_tgt,count,iterate(rs_trap_best0,count,iterate(rs_trap_cnt,count,rs_s4(ints_set(rs_b2(s,0,1,0),3,0),12,0,-1,-1,0),g)),g),15,0),g)
     in rs_after_span(rs_sh_pass(rs_sh_pass(rs_sh_pass(ints_set(s0,15,1),count,g),count,g),count,g),count,entry,g);
 
 fn gs_lower_record_ops_native(s:ints,g:ints) -> ints
