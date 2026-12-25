@@ -4,10 +4,23 @@
 #define SYS_write  1
 #define SYS_open   2
 #define SYS_close  3
+#define SYS_fstat  5
 #define SYS_execve 59
 #define O_RDONLY   0
 #define O_NOFOLLOW 0400000
 #define O_CLOEXEC  02000000
+#define S_IFMT     0170000
+#define S_IFREG    0100000
+
+static int has_dotdot_segment(const char *p) {
+    for (size_t i = 0; p[i]; i++) {
+        if ((i == 0 || p[i - 1] == '/') && p[i] == '.' && p[i + 1] == '.' &&
+            (p[i + 2] == '/' || p[i + 2] == '\0')) {
+            return 1;
+        }
+    }
+    return 0;
+}
 
 static long sc3(long n, long a1, long a2, long a3) {
     long r;
@@ -92,6 +105,7 @@ int gs_main(int argc, char **argv) {
         if (argc < 4) { put_e("ERR_ROOT_ARGS\n"); return 3; }
         root = argv[idx + 1];
         if (!root[0] || root[0] != '/') { put_e("ERR_ROOT_ABS\n"); return 3; }
+        if (has_dotdot_segment(root)) { put_e("ERR_ROOT_TRAVERSAL\n"); return 3; }
         idx += 2;
     }
     const char *domain = argv[idx];
@@ -105,10 +119,24 @@ int gs_main(int argc, char **argv) {
         put_e("ERR_PATH_LEN\n");
         return 3;
     }
-    /* Strict O_NOFOLLOW verification before execve — symlinks are rejected fail-closed */
+    /* Strict O_NOFOLLOW + fstat S_ISREG verification before execve */
     long fd = sc3(SYS_open, (long)path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC, 0);
     if (fd < 0) {
         put_e("ERR_SYMLINK_OR_OPEN\n");
+        return 3;
+    }
+    uint8_t stbuf[144];
+    for (int i = 0; i < 144; i++) stbuf[i] = 0;
+    if (sc3(SYS_fstat, fd, (long)stbuf, 0) < 0) {
+        sc1(SYS_close, fd);
+        put_e("ERR_FSTAT\n");
+        return 3;
+    }
+    uint32_t st_mode = (uint32_t)stbuf[24] | ((uint32_t)stbuf[25] << 8) |
+                       ((uint32_t)stbuf[26] << 16) | ((uint32_t)stbuf[27] << 24);
+    if ((st_mode & S_IFMT) != S_IFREG) {
+        sc1(SYS_close, fd);
+        put_e("ERR_NOT_REGULAR_FILE\n");
         return 3;
     }
     /* Also verify ELF magic (\x7fELF) */
