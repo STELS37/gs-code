@@ -23,8 +23,13 @@ for SPEC in \
   NAME="${SPEC##*:}"
   DIR="$ROOT/$SUB"
   if [[ ! -f "$DIR/$NAME.c" && -f "$DIR/$NAME.gs" ]]; then
-    bash /srv/projects/gs-code/scripts/gs-build.sh "$DIR/$NAME.gs" "$DIR/$NAME.elf" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null
-    bash /srv/projects/gs-code/scripts/gs-build.sh "$DIR/$NAME.gs" "$BUILD_DIR/${NAME}_repro.elf" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null
+    if grep -q "effect(write, exit_group)" "$DIR/$NAME.gs"; then
+      bash /srv/projects/gs-code/scripts/gs-selfhost-compile.sh "$DIR/$NAME.gs" "$DIR/$NAME.elf" --cli --regions 0 --scalars 1 --scalar-result >/dev/null
+      bash /srv/projects/gs-code/scripts/gs-selfhost-compile.sh "$DIR/$NAME.gs" "$BUILD_DIR/${NAME}_repro.elf" --cli --regions 0 --scalars 1 --scalar-result >/dev/null
+    else
+      bash /srv/projects/gs-code/scripts/gs-build.sh "$DIR/$NAME.gs" "$DIR/$NAME.elf" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null
+      bash /srv/projects/gs-code/scripts/gs-build.sh "$DIR/$NAME.gs" "$BUILD_DIR/${NAME}_repro.elf" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null
+    fi
   else
     gcc "${CFLAGS[@]}" -c "$DIR/$NAME.c" -o "$BUILD_DIR/$NAME.o"
     ld -static --build-id=none -z noexecstack --gc-sections -s -o "$DIR/$NAME.elf" "$BUILD_DIR/$NAME.o" "$BUILD_DIR/gs_rt_arena.o" "$BUILD_DIR/gs_rt_fs.o" "$BUILD_DIR/gs_rt_proc.o"
