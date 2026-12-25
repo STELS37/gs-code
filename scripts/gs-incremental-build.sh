@@ -342,17 +342,33 @@ if [ "$RESOLVE_IMPORTS" -eq 1 ]; then
 fi
 _fast_key=""
 if [ "$NO_CACHE" -eq 0 ] && [ "$FORCE_COLD" -eq 0 ] && [ -z "$MANIFEST_PATH" ]; then
-  if [ "$RESOLVE_IMPORTS" -eq 1 ] && [ -s "$ORDER_FILE" ]; then
-    _all_src_sha="$( { cat "$ORDER_FILE"; printf '%s\n' "$SRC"; } | xargs -d '\n' -r "$GS_SHA256" 2>/dev/null || true)"
-    _entry_h=""
-  else
-    _all_src_sha=""
-    _entry_h="$(sha256_file "$SRC")"
+  _fast_ok=1
+  _deps_sha=""
+  if [ -n "$DEPS" ]; then
+    if [ -x "$GS_SHA256" ]; then
+      _deps_sha="$(printf '%s\n' "$DEPS" | xargs -d '\n' -r "$ENV_EXEC" "$GS_SHA256" 2>/dev/null)" || _fast_ok=0
+    else
+      _deps_sha="$(printf '%s\n' "$DEPS" | xargs -d '\n' -r sha256sum 2>/dev/null)" || _fast_ok=0
+    fi
   fi
-  _fast_key="$(printf 'fast|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s\n' \
-    "$H_S1_BIN" "$H_S2_BIN" "$H_S3_BIN" "$H_S4_BIN" "$H_S5_BIN" "$H_ATLAS" "$H_SYM_KERNEL" \
-    "$_entry_h" "$_all_src_sha" "$DEPS" \
-    "$ORDINAL" "$REGIONS" "$SCALARS" "$BOOL_MASK" "$GEO_SIG" "$FLAGS:$CAP_MASK" | sha256_stdin)"
+  _all_src_sha=""
+  _entry_h=""
+  if [ "$_fast_ok" -eq 1 ]; then
+    if [ "$RESOLVE_IMPORTS" -eq 1 ] && [ -s "$ORDER_FILE" ]; then
+      if [ -x "$GS_SHA256" ]; then
+        _all_src_sha="$( { cat "$ORDER_FILE"; printf '%s\n' "$SRC"; } | xargs -d '\n' -r "$ENV_EXEC" "$GS_SHA256" 2>/dev/null)" || _fast_ok=0
+      else
+        _all_src_sha="$( { cat "$ORDER_FILE"; printf '%s\n' "$SRC"; } | xargs -d '\n' -r sha256sum 2>/dev/null)" || _fast_ok=0
+      fi
+    else
+      _entry_h="$(sha256_file "$SRC")"
+    fi
+  fi
+  if [ "$_fast_ok" -eq 1 ]; then
+    _fast_key="$(printf 'fast|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s\n' \
+      "$H_S1_BIN" "$H_S2_BIN" "$H_S3_BIN" "$H_S4_BIN" "$H_S5_BIN" "$H_ATLAS" "$H_SYM_KERNEL" \
+      "$_entry_h" "$_all_src_sha" "$DEPS" "$_deps_sha" \
+      "$ORDINAL" "$REGIONS" "$SCALARS" "$BOOL_MASK" "$GEO_SIG" "$FLAGS:$CAP_MASK" | sha256_stdin)"
   _fast_file="$CACHE_DIR/s5/${_fast_key}.fast"
   if [ -f "$_fast_file" ]; then
     read -r _f_k1 _f_k2 _f_k3 _f_k4 _f_k5 _f_mc _f_sc _f_mt < "$_fast_file" || true
@@ -367,6 +383,7 @@ if [ "$NO_CACHE" -eq 0 ] && [ "$FORCE_COLD" -eq 0 ] && [ -z "$MANIFEST_PATH" ]; 
       fi
       exit 0
     fi
+  fi
   fi
 fi
 # Build effective source bundle (optional import resolution + explicit --dep)
