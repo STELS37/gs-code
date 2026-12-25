@@ -245,6 +245,19 @@ ensures ints_len(result)==ints_len(s)
 fn tf_op6_47(s:ints,g:ints,fnm:int,a:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = tf_t0(tf_reg_len(tf_reg_len(s,g,fnm,tf_n(g,a,6)),g,fnm,tf_n(g,a,7)),124);
+fn tf_base_reg_s(cur:int,i:int,g:ints) -> int =
+  tf_n(g,cur,0)==8 && tf_n(g,cur,1)==3 ? tf_n(g,cur,6) : cur;
+fn tf_base_reg(g:ints,fnm:int,id:int) -> int =
+  tf_region(g,fnm,iterate(tf_base_reg_s,32,id,g));
+fn tf_op7_go(s:ints,g:ints,a:int,b:int,c:int) -> ints
+ ensures ints_len(result)==ints_len(s)
+ = let fnm=tf_g(s,3),rx=tf_region(g,fnm,a),l=tf_g(s,4)+1,z=l+1 in
+   rx>=0 ? tf_op7_end(tf_node(tf_job(tf_node(tf_tag(ints_set(s,4,z),z),c),4,l,rx,z,0),b),rx,a) :
+   tf_n(g,a,0)==8 && tf_n(g,a,1)==3 && tf_f(g,fnm,3)!=3 ?
+     (let br=tf_base_reg(g,fnm,tf_n(g,a,6)) in
+     br<0 ? tf_bad(s) :
+     tf_node(tf_node(tf_p0(tf_put(tf_node(tf_p1(tf_p0(tf_put(tf_node(tf_put(tf_tag(tf_job(tf_tag(ints_set(s,4,z),z),9,tf_n(g,a,6),b,c,0),l),5,0,0,z),tf_n(g,a,8)),4,0,0,l),84),32,br),tf_n(g,a,7)),4,0,0,l),81),tf_n(g,a,7)),b)) :
+   tf_bad(s);
 fn tf_expr_go(s:ints,g:ints,id:int,op:int,ty:int,a:int,b:int,c:int,n:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = op==1 ? tf_var(s,g,id) : op==2 ? tf_lit(s,g,id) :
@@ -257,9 +270,11 @@ fn tf_expr_go(s:ints,g:ints,id:int,op:int,ty:int,a:int,b:int,c:int,n:int) -> int
    __ia1072_3>=0 || (tf_n(g,a,0)==42 && tf_n(g,a,1)==3) ? tf_t1(s,__ia1072_3>=0?32:66,__ia1072_3>=0?__ia1072_3:tf_n(g,a,3)) :
    tf_n(g,a,0)==47 && tf_n(g,a,1)==3 ? tf_op6_47(s,g,__lv1072_0,a) :
   tf_n(g,a,1)!=3 || tf_f(g,__lv1072_0,3)!=3 ? tf_bad(s) : tf_node(tf_p0(s,32),a))) :
-   op==7 && tf_n(g,c,1)==1 ? (let l__97020__97049=tf_g(s,4)+1 in
-   (let __i155_5=tf_region(g,tf_g(s,3),a), __i155_7=l__97020__97049+1 in __i155_5<0 && (tf_n(g,a,1)!=3 || tf_f(g,tf_g(s,3),3)!=3) ? tf_bad(s) :
-   tf_op7_end(tf_node(tf_job(tf_node(tf_tag(ints_set(s,4,__i155_7),__i155_7),c),4,l__97020__97049,__i155_5>=0?__i155_5:0,__i155_7,0),b),__i155_5,a))) :
+   op==7 && tf_n(g,c,1)==1 ? (let __i155_5=tf_region(g,tf_g(s,3),a) in
+    __i155_5<0 && tf_f(g,tf_g(s,3),3)!=3 ? tf_op7_go(s,g,a,b,c) :
+    let l__97020__97049=tf_g(s,4)+1, __i155_7=l__97020__97049+1 in
+    __i155_5<0 && tf_n(g,a,1)!=3 ? tf_bad(s) :
+    tf_op7_end(tf_node(tf_job(tf_node(tf_tag(ints_set(s,4,__i155_7),__i155_7),c),4,l__97020__97049,__i155_5>=0?__i155_5:0,__i155_7,0),b),__i155_5,a)) :
    op==8 && ty==3 ? tf_node(tf_node(tf_node(tf_job(s,5,0,0,0,0),a),c),b) :
    (op==12 || op==21) && n==1 ? tf_node(op==12?tf_p0(tf_t0(s,66),125):tf_p0(s,69),a) :
    op==28 && ty==5 && n==2 ? tf_bin(s,28,a,b) :
@@ -288,7 +303,7 @@ fn tf_dispatch_b(s:ints,g:ints,k:int,a:int,b:int,c:int,d:int) -> ints
   tf_iter_tail2(tf_label_now(tf_t1(tf_t0(tf_iter_z(tf_count_gate(tf_t1(tf_iter_save(iterate(tf_spill_capture,__lv1069_1,ints_set(s,4,__lv1069_9),g,b,__lv1069_1,__lv1069_5),__lv1069_3,__lv1069_4,__lv1069_7),33,__lv1069_5),__lv1069_5,__lv1069_10),g,__lv1069_0,b,__lv1069_3,__lv1069_10),66),33,__lv1069_6),__lv1069_8),g,a,b,__lv1069_0,__lv1069_1,__lv1069_2,__lv1069_3,__lv1069_4,__lv1069_5,__lv1069_6,__lv1069_7,__lv1069_8,__lv1069_9,__lv1069_10)) : k==7 ? (let fnm__97032=tf_g(s,3),owned=tf_f(g,a,3)==3,r=tf_region(g,fnm__97032,tf_n(g,b,6)) in
   tf_fold_tail_b(s,g,a,b,fnm__97032,owned,r>=0 ? r : (owned ? 0 : 0-1))) : k==8 ? (let fnm__98038=tf_g(s,3),k=tf_np(g,fnm__98038)+2,val=k+13,len=k+14,idx=k+15,tmp=k+16,
      l=tf_g(s,4)+1,z=l+1,trap=320+fnm__98038 in
-  tf_prepend_tail2(tf_label_now(tf_t1(tf_t1(tf_t1(tf_tk4(tf_tk4(tf_t0(tf_tok(tf_ld4(tf_t1(ints_set(s,4,z),33,val)),40,0,trap,0),172),33,len,32,val,32,val,32,len),66,1,124,0,81,0,125,0),33,val),32,len),33,idx),l),k,val,len,idx,tmp,l,z,trap)) : tf_bad(s);
+  tf_prepend_tail2(tf_label_now(tf_t1(tf_t1(tf_t1(tf_tk4(tf_tk4(tf_t0(tf_tok(tf_ld4(tf_t1(ints_set(s,4,z),33,val)),40,0,trap,0),172),33,len,32,val,32,val,32,len),66,1,124,0,81,0,125,0),33,val),32,len),33,idx),l),k,val,len,idx,tmp,l,z,trap)) : k==9 ? tf_op7_go(s,g,a,b,c) : tf_bad(s);
 fn tf_dispatch(s:ints,g:ints,p:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = tf_dispatch_b(s,g,tf_g(s,p),tf_g(s,p+1),tf_g(s,p+2),tf_g(s,p+3),tf_g(s,p+4));

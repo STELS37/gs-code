@@ -235,7 +235,8 @@ fn ib_emit_call_go(s:ints,argc:int,oc:int,vb:int) -> ints =
   ib_emit_call_ext(iterate(ib_copy_arg,c1,s,oc+4,vb+1),argc,oc,vb);
 
 fn ib_f255(s:ints,k:int,b:int) -> ints = ints_set(s,b+k,255);
-fn ib_f255_n(s:ints,n:int) -> ints = let oc=ib_g(s,8) in iterate(ib_f255,n,ib_row_alloc(s,2,0,0,0,0),oc+3);
+fn ib_f255_go(s:ints,n:int,oc:int) -> ints = iterate(ib_f255,n,s,oc+3);
+fn ib_f255_n(s:ints,n:int) -> ints = let oc=ib_g(s,8) in ib_f255_go((ib_row_alloc(s,2,0,0,0,0)),n,oc);
 
 fn ib_rap2(s:ints,vsp:int,o1:int,a1:int,b1:int,o2:int,a2:int,b2:int) -> ints =
   ib_rap(ib_rap(s,vsp,o1,a1,b1),vsp,o2,a2,b2);
