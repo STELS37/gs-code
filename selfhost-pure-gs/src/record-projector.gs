@@ -419,9 +419,13 @@ fn tp_sh_lca_step(a:int,i:int,s:ints) -> int =
   b1==b2 || b1==-1 || b2==-1 ? a :
   b1<b2 ? (tf_g(s,6160+((b1/2)-1))+1)*4096+(b2+1) :
   (b1+1)*4096+(tf_g(s,6160+((b2/2)-1))+1);
+fn tp_sh_lca_done(res:int) -> bool =
+  let r1=(res/4096)-1,r2=(res%4096)-1 in r1==r2 || r1==-1 || r2==-1;
+fn tp_sh_lca_more(s:ints,res:int) -> int =
+  tp_sh_lca_done(res) ? res : iterate(tp_sh_lca_step,240,res,s);
 fn tp_sh_lca(s:ints,b1:int,b2:int) -> int =
   b1==0 ? b2 : b2==0 ? b1 : b1==b2 ? b1 : b1==-1 || b2==-1 ? -1 :
-  let res=iterate(tp_sh_lca_step,256,(b1+1)*4096+(b2+1),s) in
+  let res=tp_sh_lca_more(s,iterate(tp_sh_lca_step,16,(b1+1)*4096+(b2+1),s)) in
   let r1=(res/4096)-1,r2=(res%4096)-1 in
   r1==r2 ? r1 : -1;
 fn tp_sh_merge(s:ints,x:int,lo:int,id:int,blk:int) -> ints
@@ -482,9 +486,12 @@ ensures ints_len(result)==ints_len(s)
 fn tp_shbr_end(s1:ints,g:ints,root:int,lo:int,np:int) -> ints
 ensures ints_len(result)==ints_len(s1)
 = tf_g(s1,9)!=0 ? tf_bad(s1) : tp_ld_root(s1,g,root,np+tf_g(s1,16+(root-lo)));
+fn tp_shbr_more(s:ints,g:ints,lo:int,np:int) -> ints
+ensures ints_len(result)==ints_len(s)
+= tf_g(s,0)!=1 || tf_g(s,9)<=0 ? s : iterate(tp_sh_step,4992,s,g,lo,np);
 fn tp_shbr_run(s1:ints,g:ints,root:int,lo:int,np:int) -> ints
 ensures ints_len(result)==ints_len(s1)
-= tp_shbr_end(iterate(tp_sh_step,5120,tp_sh_push_opt(ints_set(s1,9,0),tf_g(s1,10)),g,lo,np),g,root,lo,np);
+= tp_shbr_end(tp_shbr_more(iterate(tp_sh_step,128,tp_sh_push_opt(ints_set(s1,9,0),tf_g(s1,10)),g,lo,np),g,lo,np),g,root,lo,np);
 fn tp_shbr_root(s:ints,g:ints,root:int,lo:int,span:int,np:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = tp_shbr_run(iterate(tp_sh_link_one,span,ints_set(iterate(tp_fill,2*span,iterate(tp_sh_dom_one,span,ints_set(iterate(tp_fill,span,s,6160,0),6160+(root-lo),-1),g,lo,root),8208,-1),10,-1),span),g,root,lo,np);
@@ -509,7 +516,10 @@ fn tf_body(s:ints,g:ints,f:int,root:int,np:int,pub:bool,own:bool,forced:bool) ->
 fn tf_prep(s:ints,g:ints,f:int,root:int,np:int,pub:bool,own:bool,forced:bool) -> ints
 ensures ints_len(result)==ints_len(s)
 = own && !forced ? tf_body(s,g,f,root,np,pub,own,forced) :
-  let lo=root>1024 ? root-1023 : 1,span=root-lo+1 in
+  let lo0=root>1024 ? root-1023 : 1,
+      pr=f>1 ? tf_f(g,f-1,1) : 0,
+      lo=(pr>=lo0 && pr<root) ? pr+1 : lo0,
+      span=root-lo+1 in
   tf_body(tp_assign_if(iterate(tp_mark,span,tf_set2(tf_set2(iterate(tp_fill,span,s,1040,0),5,1,6,lo),7,0,1040+(root-lo),1),g,root),span,g),g,f,root,np,pub,own,forced);
 fn tf_function_go(s:ints,g:ints,f:int,root:int,np:int,pub:bool,own:bool,forced:bool) -> ints
 ensures ints_len(result)==ints_len(s)
