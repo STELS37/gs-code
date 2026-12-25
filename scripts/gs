@@ -188,6 +188,9 @@ case "$CMD" in
   topology-prove)
     exec_target "$SCRIPTS_DIR/gs-topology-prove.sh" "$@"
     ;;
+  machine-prove)
+    exec_target "$SCRIPTS_DIR/gs-machine-prove.sh" "$@"
+    ;;
   law-check)
     exec_target "$SCRIPTS_DIR/gs-law-check.sh" "$@"
     ;;
