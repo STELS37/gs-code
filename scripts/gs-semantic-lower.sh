@@ -70,7 +70,7 @@ done
 
 # Fast path: if no Pillar-5 constructs exist and no schemas passed, copy verbatim
 if [ "$MODE" = "lower" ] && [ -z "$SCHEMAS" ]; then
-  if ! grep -qE '^[[:space:]]*(enum|machine|topology|law|node\()[[:space:]]*|[[:space:]]match[[:space:]]*\(|::can_transition\(' "$IN_FILE"; then
+  if ! grep -qE '^[[:space:]]*(enum|machine|protocol|topology|law|node\()[[:space:]]*|[[:space:]]match[[:space:]]*\(|::can_transition\(' "$IN_FILE"; then
     cp "$IN_FILE" "$OUT_FILE"
     exit 0
   fi
@@ -150,9 +150,9 @@ function parse_machine_stmts(mname, body,    parts, n, i, st, rest, sp, sn, j, s
         enum_vcount[mname] = mach_scount[mname]
         enum_vlist[mname, mach_scount[mname]] = sname
       }
-    } else if (st ~ /^initial[ \t]+/) {
+    } else if (st ~ /^(initial|init)[ \t]+/) {
       rest = st
-      sub(/^initial[ \t]+/, "", rest)
+      sub(/^(initial|init)[ \t]+/, "", rest)
       rest = trim(rest)
       mach_init[mname] = rest
     } else if (st ~ /^terminal[ \t]+/) {
@@ -168,6 +168,8 @@ function parse_machine_stmts(mname, body,    parts, n, i, st, rest, sp, sn, j, s
       sub(/^transition[ \t]+/, "", rest)
       onp = index(rest, " on ")
       if (onp > 0) rest = trim(substr(rest, 1, onp - 1))
+      whenp = index(rest, " when ")
+      if (whenp > 0) rest = trim(substr(rest, 1, whenp - 1))
       arrow = index(rest, "->")
       if (arrow == 0) die("malformed transition in machine " mname ": " st)
       lhs = trim(substr(rest, 1, arrow - 1))
@@ -186,14 +188,14 @@ function verify_machines(    mi, mname, ti, f, t, sc, si, sname, changed, reach,
   for (mi = 1; mi <= mach_count; mi++) {
     mname = mach_order[mi]
     if (!(mname in mach_init) || mach_init[mname] == "") die("machine " mname " missing initial state")
-    if (!((mname "::" mach_init[mname]) in mach_state_id)) die("machine " mname " initial state undeclared: " mach_init[mname])
+    if (!((mname "::" mach_init[mname]) in mach_state_id)) die("ERR_MACHINE_UNKNOWN_STATE machine=" mname " initial state undeclared: " mach_init[mname])
     delete reach
     delete outdeg
     for (ti = 1; ti <= mach_tcount[mname]; ti++) {
       f = mach_tfrom[mname, ti]
       t = mach_tto[mname, ti]
-      if (!((mname "::" f) in mach_state_id)) die("machine " mname " transition source undeclared: " f)
-      if (!((mname "::" t) in mach_state_id)) die("machine " mname " transition target undeclared: " t)
+      if (!((mname "::" f) in mach_state_id)) die("ERR_MACHINE_UNKNOWN_STATE machine=" mname " transition source undeclared: " f)
+      if (!((mname "::" t) in mach_state_id)) die("ERR_MACHINE_UNKNOWN_STATE machine=" mname " transition target undeclared: " t)
       outdeg[f] = outdeg[f] + 1
     }
     reach[mach_init[mname]] = 1
@@ -212,9 +214,9 @@ function verify_machines(    mi, mname, ti, f, t, sc, si, sname, changed, reach,
     sc = mach_scount[mname]
     for (si = 1; si <= sc; si++) {
       sname = mach_slist[mname, si]
-      if (!(sname in reach)) die("machine " mname " has unreachable state: " sname)
+      if (!(sname in reach)) die("ERR_MACHINE_UNREACHABLE_STATE machine=" mname " state=" sname)
       if (!(outdeg[sname] > 0) && !((mname "::" sname) in mach_term)) {
-        die("machine " mname " has deadlock non-terminal state: " sname)
+        die("ERR_MACHINE_DEADLOCK_STATE machine=" mname " state=" sname)
       }
     }
   }
@@ -289,12 +291,13 @@ function parse_file(path, is_primary,    raw, clean, block_kind, block_name, bod
       continue
     }
 
-    # Check start of enum / machine / topology / law block
-    if (clean ~ /^(enum|machine|topology|law)[ \t]+[A-Za-z_][A-Za-z0-9_]*[ \t]*\{/) {
+    # Check start of enum / machine / protocol / topology / law block
+    if (clean ~ /^(enum|machine|protocol|topology|law)[ \t]+[A-Za-z_][A-Za-z0-9_]*[ \t]*\{/) {
       block_kind = clean
       sub(/[ \t].*$/, "", block_kind)
+      if (block_kind == "protocol") block_kind = "machine"
       block_name = clean
-      sub(/^(enum|machine|topology|law)[ \t]+/, "", block_name)
+      sub(/^(enum|machine|protocol|topology|law)[ \t]+/, "", block_name)
       sub(/[ \t]*\{.*$/, "", block_name)
 
       if (block_kind == "enum") {
