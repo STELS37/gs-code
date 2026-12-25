@@ -1454,7 +1454,12 @@ static int run_verified_client_on_fd(int fd, const char *host, const char *path,
   const uint8_t *chain_ptrs[8]; size_t chain_lens[8], chain_cnt = 0;
   const uint8_t *leaf_spki = NULL; size_t leaf_spki_len = 0;
   if (!tls13_parse_cert_msg(pt, pt_len, chain_ptrs, chain_lens, 8, &chain_cnt)) return 19;
-  if (!x509_verify_chain_ex(chain_ptrs, chain_lens, chain_cnt, host, now_unix, &leaf_spki, &leaf_spki_len)) return 20; /* CA/SAN/expiry/sig FAIL-CLOSED */
+  if (!x509_verify_chain_ex(chain_ptrs, chain_lens, chain_cnt, host, now_unix, &leaf_spki, &leaf_spki_len)) return 20;
+  /* Copy leaf SPKI out of g_tls_hs_buf before next tls13_hs_next_msg() shifts/overwrites it */
+  uint8_t leaf_spki_buf[1024];
+  if (leaf_spki_len == 0 || leaf_spki_len > sizeof(leaf_spki_buf)) return 20;
+  gs_memcpy(leaf_spki_buf, leaf_spki, leaf_spki_len);
+  leaf_spki = leaf_spki_buf; /* CA/SAN/expiry/sig FAIL-CLOSED */
 
   /* Compute transcript hash through Certificate: SHA-256(tx_hash || cert_msg_hash) */
   uint8_t cv_tx_in[64], cv_tx_hash[32];
@@ -2017,6 +2022,11 @@ static int run_tls13_rfc8446_ex(int fd, const char *host, const char *path,
     probe->chain_depth = (uint32_t)chain_cnt;
   }
   if (!x509_verify_chain_ex(chain_ptrs, chain_lens, chain_cnt, host, now_unix, &leaf_spki, &leaf_spki_len)) return 20;
+  /* Copy leaf SPKI out of g_tls_hs_buf before next tls13_hs_next_msg() shifts/overwrites it */
+  uint8_t leaf_spki_copy[1024];
+  if (leaf_spki_len == 0 || leaf_spki_len > sizeof(leaf_spki_copy)) return 20;
+  gs_memcpy(leaf_spki_copy, leaf_spki, leaf_spki_len);
+  leaf_spki = leaf_spki_copy;
   if (probe) probe->chain_ok = 1;
   sha384_update(&tx, msg, mlen);
   uint8_t th_cert[48];

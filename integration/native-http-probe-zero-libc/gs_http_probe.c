@@ -563,6 +563,37 @@ struct probe_opts {
     i32 quiet;
 };
 
+static i32 gs_is_tchar(u8 c) {
+    if ((c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')) return 1;
+    switch (c) {
+        case '!': case '#': case '$': case '%': case '&': case '\'':
+        case '*': case '+': case '-': case '.': case '^': case '_':
+        case '`': case '|': case '~':
+            return 1;
+        default:
+            return 0;
+    }
+}
+
+/* RFC 7230-safe header validation: "Token: value" with strict CRLF/CTL rejection */
+static i32 gs_validate_header(const char *h) {
+    if (!h || !h[0]) return 0;
+    u64 i = 0;
+    while (h[i] && h[i] != ':') {
+        if (!gs_is_tchar((u8)h[i])) return 0;
+        i++;
+    }
+    if (i == 0 || h[i] != ':') return 0;
+    i++;
+    while (h[i]) {
+        u8 c = (u8)h[i];
+        if (c == '\r' || c == '\n') return 0;
+        if (c != '\t' && (c < 0x20 || c == 0x7f)) return 0;
+        i++;
+    }
+    return 1;
+}
+
 static i32 do_probe(const struct probe_opts *opt) {
     struct parsed_url u;
     if (!parse_url(opt->url, &u)) return EXIT_USAGE;
@@ -632,7 +663,8 @@ static i32 do_probe(const struct probe_opts *opt) {
         return EXIT_USAGE;
     }
     for (i32 i = 0; i < opt->nheaders; i++) {
-        if (!append_str(g_req, sizeof(g_req), &rlen, opt->headers[i]) ||
+        if (!gs_validate_header(opt->headers[i]) ||
+            !append_str(g_req, sizeof(g_req), &rlen, opt->headers[i]) ||
             !append_str(g_req, sizeof(g_req), &rlen, "\r\n")) {
             sys1(SYS_close, fd);
             return EXIT_USAGE;
@@ -949,6 +981,24 @@ static i32 run_selftest(void) {
         }
     }
 
+    /* 10. RFC 7230 X-Bridge-Key header accepted & CRLF/bad-name rejected */
+    {
+        const char *r = "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok";
+        total++;
+        i32 rc = serve_one_and_probe(AF_INET, r, gs_strlen(r), 0, "/health", 0,
+                                     "X-Bridge-Key: probe-secret-1", 200, "ok", 2000, "X-Bridge-Key: probe-secret-1");
+        if (rc == EXIT_OK) pass++; else { gs_print(2, "FAIL: x_bridge_key_hdr\n"); }
+    }
+    {
+        total++;
+        i32 ok_neg = (!gs_validate_header("X-Bad: a\r\nX-Inject: b") &&
+                      !gs_validate_header("X Bad: val") &&
+                      !gs_validate_header("NoColonHere") &&
+                      !gs_validate_header(": emptyname") &&
+                      gs_validate_header("X-Bridge-Key: ok-val"));
+        if (ok_neg) pass++; else { gs_print(2, "FAIL: rfc7230_header_neg\n"); }
+    }
+
     gs_print(1, pass == total ? "GS_HTTP_PROBE_SELFTEST=PASS checks=" : "GS_HTTP_PROBE_SELFTEST=FAIL checks=");
     gs_print_u64(1, (u64)pass);
     gs_print(1, "/");
@@ -983,9 +1033,11 @@ static i32 gs_main(i32 argc, char **argv) {
             opt.expect_body = argv[++i];
         } else if (gs_streq(a, "--host") && i + 1 < argc) {
             opt.host_override = argv[++i];
-        } else if (gs_streq(a, "--header") && i + 1 < argc) {
+        } else if ((gs_streq(a, "-H") || gs_streq(a, "--header")) && i + 1 < argc) {
             if (opt.nheaders >= MAX_HEADERS) return EXIT_USAGE;
-            opt.headers[opt.nheaders++] = argv[++i];
+            const char *hv = argv[++i];
+            if (!gs_validate_header(hv)) return EXIT_USAGE;
+            opt.headers[opt.nheaders++] = hv;
         } else if (gs_streq(a, "--print-body")) {
             opt.print_body = 1;
         } else if (gs_streq(a, "--print-status")) {
