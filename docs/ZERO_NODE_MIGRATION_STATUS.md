@@ -82,3 +82,8 @@ Audited after Wave 6 (`BENCH_LEFT=0`, `ACTIVE_MJS=8`, `ARCHIVED_MJS=112`):
 - Switched `package.json` `"bootstrap"` -> `"sh scripts/gs bootstrap"` and `"bootstrap:check"` -> `"sh scripts/gs doctor"`.
 - Repointed `test/native-bootstrap-module-admission.test.mjs` and `test/native-computation.test.mjs` to `../scripts/legacy-archive/bootstrap-native.mjs`.
 - **`ACTIVE_MJS=2`** (`run-tests.mjs`, `stdio-fixture.mjs`), **`ARCHIVED_MJS=118`**.
+
+### Wave E Update (`GS-ZERO-NODE-POSIX-TEST-SUITE`)
+
+- Added pure-POSIX unified runner `scripts/test-zero-node-all.sh` (strictly `/bin/sh`, `0` direct `node` calls) executing all 10 zero-libc verification gates with per-step timings: `gs-zero-node-doctor.sh`, `gs-arena-bench.sh`, `verify-visual-zero-libc.sh`, `integration/native-symbol-store-zero-libc/verify.sh`, `test-gs-symbol-store.sh`, `test-gs-incremental-cache.sh`, `test-cap-io-runtime.sh`, `test-cap-io-e2e.sh`, `generate-docs.sh --check`, and `bench-mcp-zero-libc.sh`.
+- **Runtime contour status:** the entire runtime/CLI/MCP/bench/visual/docs/symbol-store/cap-io contour runs with **`0` Node.js dependency**. The remaining **`ACTIVE_MJS=2`** (`scripts/run-tests.mjs`, `scripts/stdio-fixture.mjs`) are strictly dev JS test runners (`ARCHIVED_MJS=118`).

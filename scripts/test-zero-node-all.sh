@@ -1,0 +1,71 @@
+#!/bin/sh
+# Pure-POSIX unified runner for all zero-libc / zero-Node verification gates.
+# Strictly /bin/sh, zero direct node invocations.
+set -eu
+
+DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+ROOT=$(CDPATH= cd -- "$DIR/.." && pwd)
+cd "$ROOT"
+
+now_ms() {
+  ns=$(date +%s%N 2>/dev/null || true)
+  case "$ns" in
+    *[!0-9]*|""|*N)
+      printf '%s000\n' "$(date +%s)"
+      ;;
+    *)
+      printf '%s\n' "$((ns / 1000000))"
+      ;;
+  esac
+}
+
+PASSED=0
+FAILED=0
+TOTAL=0
+SUITE_T0=$(now_ms)
+
+run_step() {
+  name="$1"
+  shift
+  TOTAL=$((TOTAL + 1))
+  t0=$(now_ms)
+  if "$@" >/tmp/gs-zn-step-$$.log 2>&1; then
+    t1=$(now_ms)
+    dt=$((t1 - t0))
+    PASSED=$((PASSED + 1))
+    last=$(tail -n 1 /tmp/gs-zn-step-$$.log | tr -d '\r')
+    printf '[PASS] %-28s %6dms  %s\n' "$name" "$dt" "$last"
+  else
+    rc=$?
+    t1=$(now_ms)
+    dt=$((t1 - t0))
+    FAILED=$((FAILED + 1))
+    printf '[FAIL] %-28s %6dms  rc=%d\n' "$name" "$dt" "$rc" >&2
+    tail -n 20 /tmp/gs-zn-step-$$.log >&2 || true
+  fi
+  rm -f /tmp/gs-zn-step-$$.log
+}
+
+trap 'rm -f /tmp/gs-zn-step-$$.log' EXIT
+
+echo "=== GS-ZERO-NODE-ALL (POSIX /bin/sh) ==="
+run_step "zero-node-doctor"          sh scripts/gs-zero-node-doctor.sh
+run_step "arena-bench"               sh scripts/gs-arena-bench.sh
+run_step "visual-zero-libc"          sh scripts/verify-visual-zero-libc.sh
+run_step "symbol-store-zero-libc"    sh integration/native-symbol-store-zero-libc/verify.sh
+run_step "gs-symbol-store"           sh scripts/test-gs-symbol-store.sh
+run_step "gs-incremental-cache"      sh scripts/test-gs-incremental-cache.sh
+run_step "cap-io-runtime"            sh scripts/test-cap-io-runtime.sh
+run_step "cap-io-e2e"                sh scripts/test-cap-io-e2e.sh
+run_step "generate-docs-check"       sh scripts/generate-docs.sh --check
+run_step "bench-mcp-zero-libc"       sh scripts/bench-mcp-zero-libc.sh
+
+SUITE_T1=$(now_ms)
+SUITE_DT=$((SUITE_T1 - SUITE_T0))
+
+if [ "$FAILED" -eq 0 ]; then
+  echo "GS_ZERO_NODE_ALL=PASS (steps=$TOTAL passed=$PASSED failed=0 total_ms=$SUITE_DT zero_node=1)"
+else
+  echo "GS_ZERO_NODE_ALL=FAIL (steps=$TOTAL passed=$PASSED failed=$FAILED total_ms=$SUITE_DT)" >&2
+  exit 1
+fi
