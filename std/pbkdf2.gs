@@ -24,6 +24,14 @@ fn std_pbkdf2_min_work_words(pw_bytes:int, salt_bytes:int, out_bytes:int) -> int
   let ow = std_max(0, out_bytes) in
   std_sha256_workspace_words() + pw + sw + ow;
 
+fn std_pbkdf2_header_words() -> int = 224;
+
+fn std_pbkdf2_words(password_bytes:int, salt_bytes:int, length:int) -> int =
+  std_pbkdf2_header_words() +
+  std_max(0, (length + 3) / 4) +
+  std_max(0, (password_bytes + 3) / 4) +
+  std_max(0, (salt_bytes + 3) / 4);
+
 fn std_pbkdf2_sha256_hash_len() -> int = 32;
 
 fn std_pbkdf2_params_ok(iterations:int, out_len:int) -> int =
@@ -84,8 +92,15 @@ fn std_pbkdf2_iter_step(s:ints, j:int) -> ints =
   let s3 = iterate(std_pbkdf2_copy_step, 8, s2, 0, 4048) in
   iterate(std_pbkdf2_xor_w_step, 8, s3, 0, 4040);
 
-fn std_pbkdf2_block_step(s:ints, b:int, pw_off:int, pw_len:int, salt_off:int, salt_len:int, iterations:int, out_off:int, out_len:int) -> ints =
+fn std_pbkdf2_block_step(s:ints, b:int) -> ints =
   ints_get(s, 192, 0) != 1 && b > 0 ? s :
+  let pw_off = ints_get(s, 4056, 0) in
+  let pw_len = ints_get(s, 4057, 0) in
+  let salt_off = ints_get(s, 4058, 0) in
+  let salt_len = ints_get(s, 4059, 0) in
+  let iterations = ints_get(s, 4060, 0) in
+  let out_off = ints_get(s, 4061, 0) in
+  let out_len = ints_get(s, 4062, 0) in
   let idx = b + 1 in
   let s0 = iterate(std_pbkdf2_copy_step, salt_len, s, salt_off, 3520) in
   let s1 = ints_set(s0, 3520 + salt_len, (idx >> 24) & 255) in
@@ -124,7 +139,10 @@ fn std_pbkdf2_sha256_run(s:ints, pw_off:int, pw_len:int, salt_off:int, salt_len:
   let m1 = std_pbkdf2_precompute_mid(k1, 54, 4064) in
   let m2 = std_pbkdf2_precompute_mid(m1, 92, 4072) in
   let nblocks = (out_len + 31) / 32 in
-  let s0 = ints_set(ints_set(m2, 192, 1), 193, 0) in
-  let s1 = iterate(std_pbkdf2_block_step, nblocks, s0, pw_off, pw_len, salt_off, salt_len, iterations, out_off, out_len) in
+  let p0 = ints_set(ints_set(ints_set(m2, 4056, pw_off), 4057, pw_len), 4058, salt_off) in
+  let p1 = ints_set(ints_set(ints_set(p0, 4059, salt_len), 4060, iterations), 4061, out_off) in
+  let p2 = ints_set(p1, 4062, out_len) in
+  let s0 = ints_set(ints_set(p2, 192, 1), 193, 0) in
+  let s1 = iterate(std_pbkdf2_block_step, nblocks, s0) in
   ints_get(s1, 192, 0) != 1 ? s1 :
   ints_set(ints_set(ints_set(s1, 192, 1), 193, 0), 194, out_len);
