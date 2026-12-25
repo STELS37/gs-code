@@ -60,3 +60,12 @@ Empirical testing on the live 5-stage zero-seed compiler (`selfhost-pure-gs/src/
    Exposing `(ptr, len)` span returns and multi-region `n_ints > 3` (23 fns) covers `emitter.gs`, `linear-formula.gs`, and `x86-crypto.gs` identities for `apps/pure-gs/myvpn` and `apps/pure-gs/office-managers-os`.
 3. **Wave 3 — `non_int_param_ty` (6 fns) & `direct_recursion` (1 fn):**
    Low count, straightforward follow-up once Wave 2 lands.
+
+## Wave 2 Verification: Multi-Region `n_ints` (Native `1..8`, `41/41` Unblocked)
+
+Empirical testing on live S1-S5 (`scripts/test-skip-abi-wave2-nints.sh`) confirms that multi-region `ints` parameters are **already natively supported up to `n_ints = 8`** (matching `--geo <g0..g7>`):
+
+- Synthetic matrix (`n_ints = 1..8`, both `ret=int` and `ret=ints`): **16/16 PASS** with double-build SHA-256 determinism and zero-libc ELF64.
+- Boundary check (`n_ints = 9`): rejected cleanly by Stage 2 (`source-inventory-resolver.gs`).
+- Live scan of `src/selfhost/*.gs`: **41** total functions with `n_ints > 3` (`23` with arity `>6` + `18` with arity `<=6`), **max `n_ints = 8`** (`source-context.gs:context_call`, `source-context.gs:context_accept`). Therefore **41/41** (`23/23` high-arity) fit inside the native `n_ints <= 8` limit with zero compiler mutation or `5/5` fixpoint churn.
+- Gate wired: `scripts/test-skip-abi-wave1-high-arity.sh` is now enforced in `scripts/gs-doctor.sh` as `GS_SKIP_ABI_WAVE1_HIGH_ARITY=PASS`.

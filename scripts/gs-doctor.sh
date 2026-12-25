@@ -1376,6 +1376,9 @@ for _drv in "$ROOT/scripts/gs-selfhost-compile.sh" "$ROOT/scripts/gs-selfhost-bo
 done
 SMOKE_DEFAULT_OK=0
 SMOKE_MJS="$ROOT/scripts/verify-selfhost-merged-smoke.mjs"
+if [ ! -f "$SMOKE_MJS" ] && [ -f "$ROOT/scripts/legacy-archive/verify-selfhost-merged-smoke.mjs" ]; then
+  SMOKE_MJS="$ROOT/scripts/legacy-archive/verify-selfhost-merged-smoke.mjs"
+fi
 if [ -f "$SMOKE_MJS" ]; then
   _sm_canon=0
   _sm_legacy=0
@@ -1503,6 +1506,27 @@ if [ -x "$ROOT/examples/smoke-std-examples.sh" ]; then
   fi
 else
   echo "GS_EXAMPLES_STD_SMOKE=FAIL (missing examples/smoke-std-examples.sh)"
+  exit 1
+fi
+if [ -x "$ROOT/scripts/test-skip-abi-wave1-high-arity.sh" ]; then
+  if _w1_out="$("$ROOT/scripts/test-skip-abi-wave1-high-arity.sh" 2>&1)"; then
+    case "$_w1_out" in
+      *"GS_SKIP_ABI_WAVE1_HIGH_ARITY=PASS"*)
+        echo "GS_SKIP_ABI_WAVE1_HIGH_ARITY=PASS"
+        ;;
+      *)
+        echo "$_w1_out"
+        echo "GS_SKIP_ABI_WAVE1_HIGH_ARITY=FAIL"
+        exit 1
+        ;;
+    esac
+  else
+    echo "$_w1_out"
+    echo "GS_SKIP_ABI_WAVE1_HIGH_ARITY=FAIL"
+    exit 1
+  fi
+else
+  echo "GS_SKIP_ABI_WAVE1_HIGH_ARITY=FAIL (missing scripts/test-skip-abi-wave1-high-arity.sh)"
   exit 1
 fi
 echo "=== READ AGENTS.md FOR FULL CONTEXT & SAFETY FENCES ==="
