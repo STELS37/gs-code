@@ -815,4 +815,11 @@ if [ -x "$ZLG_DIR/gs_verify_runtime_integrity.elf" ]; then
     echo "GS_RUNTIME_INTEGRITY=FAIL"
   fi
 fi
+if [ -x "$ZLG_DIR/gs_verify_hooks_and_scripts.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_hooks_and_scripts.elf" --root "$ROOT" >/dev/null 2>&1; then
+    echo "GS_HOOKS_AND_SCRIPTS=PASS"
+  else
+    echo "GS_HOOKS_AND_SCRIPTS=FAIL"
+  fi
+fi
 echo "=== READ AGENTS.md FOR FULL CONTEXT & SAFETY FENCES ==="

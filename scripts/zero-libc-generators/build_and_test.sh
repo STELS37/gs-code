@@ -61,6 +61,7 @@ build_one gs_verify_fixed_point_dirs
 build_one gs_verify_selfhost_src_parity
 build_one gs_verify_apps_manifest
 build_one gs_verify_runtime_integrity
+build_one gs_verify_hooks_and_scripts
 
 env -i PATH="" "$DIR/gs_audit_zero_deps.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_zero_deps.elf" --root "$REPO_ROOT"
@@ -76,6 +77,7 @@ env -i PATH="" "$DIR/gs_verify_fixed_point_dirs.elf" --dir-a "$REPO_ROOT/selfhos
 env -i PATH="" "$DIR/gs_verify_selfhost_src_parity.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_apps_manifest.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_runtime_integrity.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_hooks_and_scripts.elf" --root "$REPO_ROOT"
 
 # Positive test for gs_pure_compile.elf
 printf 'fn add1(x:int)->int = x+1;\n' > "$WORK/add1.gs"
@@ -313,6 +315,28 @@ if env -i PATH="" "$DIR/gs_verify_runtime_integrity.elf" --root "$WORK/neg_ri_ba
 fi
 echo "NEG_RUNTIME_INTEGRITY_FAIL_CLOSED=3/3_PASS"
 
-(cd "$DIR" && sha256sum gs_audit_zero_deps.c gs_verify_zero_deps.c gs_verify_release_gate.c gs_verify_selfhost_smoke.c gs_verify_unicode_nfc.c gs_pure_compile.c gs_audit_all_bins.c gs_verify_all_sha256sums.c gs_verify_git_hygiene.c gs_verify_examples_manifests.c gs_verify_pkg_agent_sync.c gs_verify_fixed_point_dirs.c gs_verify_selfhost_src_parity.c gs_verify_apps_manifest.c gs_verify_runtime_integrity.c build_and_test.sh MANIFEST.md gs_audit_zero_deps.elf gs_verify_zero_deps.elf gs_verify_release_gate.elf gs_verify_selfhost_smoke.elf gs_verify_unicode_nfc.elf gs_pure_compile.elf gs_audit_all_bins.elf gs_verify_all_sha256sums.elf gs_verify_git_hygiene.elf gs_verify_examples_manifests.elf gs_verify_pkg_agent_sync.elf gs_verify_fixed_point_dirs.elf gs_verify_selfhost_src_parity.elf gs_verify_apps_manifest.elf gs_verify_runtime_integrity.elf > SHA256SUMS && chmod 0644 SHA256SUMS && sha256sum -c SHA256SUMS)
+# Negative fail-closed tests for gs_verify_hooks_and_scripts.elf
+mkdir -p "$WORK/neg_hs/scripts" "$WORK/neg_hs/.githooks"
+for f in scripts/verify-pure-gs-revolution.sh scripts/gs-run.sh scripts/gs-land.sh scripts/gs-self-test.sh scripts/gs-doctor.sh scripts/build-pure-gs.sh .githooks/pre-commit; do
+  printf '#!/bin/sh\necho ok\n' > "$WORK/neg_hs/$f"
+  chmod 0755 "$WORK/neg_hs/$f"
+done
+printf 'python3 -V\n' >> "$WORK/neg_hs/scripts/gs-run.sh"
+if env -i PATH="" "$DIR/gs_verify_hooks_and_scripts.elf" --root "$WORK/neg_hs" > "$WORK/neg_hs_tok.out"; then
+  echo "ERR: gs_verify_hooks_and_scripts expected exit 1 on forbidden python3 token" >&2; exit 1
+fi
+printf '#!/bin/sh\necho ok\n' > "$WORK/neg_hs/scripts/gs-run.sh"
+chmod 0644 "$WORK/neg_hs/scripts/gs-run.sh"
+if env -i PATH="" "$DIR/gs_verify_hooks_and_scripts.elf" --root "$WORK/neg_hs" > "$WORK/neg_hs_mode.out"; then
+  echo "ERR: gs_verify_hooks_and_scripts expected exit 1 on missing exec bit" >&2; exit 1
+fi
+chmod 0755 "$WORK/neg_hs/scripts/gs-run.sh"
+printf '#!/usr/bin/env bash\necho ok\n' > "$WORK/neg_hs/scripts/gs-run.sh"
+if env -i PATH="" "$DIR/gs_verify_hooks_and_scripts.elf" --root "$WORK/neg_hs" > "$WORK/neg_hs_shb.out"; then
+  echo "ERR: gs_verify_hooks_and_scripts expected exit 1 on non-POSIX shebang" >&2; exit 1
+fi
+echo "NEG_HOOKS_AND_SCRIPTS_FAIL_CLOSED=3/3_PASS"
+
+(cd "$DIR" && sha256sum gs_audit_zero_deps.c gs_verify_zero_deps.c gs_verify_release_gate.c gs_verify_selfhost_smoke.c gs_verify_unicode_nfc.c gs_pure_compile.c gs_audit_all_bins.c gs_verify_all_sha256sums.c gs_verify_git_hygiene.c gs_verify_examples_manifests.c gs_verify_pkg_agent_sync.c gs_verify_fixed_point_dirs.c gs_verify_selfhost_src_parity.c gs_verify_apps_manifest.c gs_verify_runtime_integrity.c gs_verify_hooks_and_scripts.c build_and_test.sh MANIFEST.md gs_audit_zero_deps.elf gs_verify_zero_deps.elf gs_verify_release_gate.elf gs_verify_selfhost_smoke.elf gs_verify_unicode_nfc.elf gs_pure_compile.elf gs_audit_all_bins.elf gs_verify_all_sha256sums.elf gs_verify_git_hygiene.elf gs_verify_examples_manifests.elf gs_verify_pkg_agent_sync.elf gs_verify_fixed_point_dirs.elf gs_verify_selfhost_src_parity.elf gs_verify_apps_manifest.elf gs_verify_runtime_integrity.elf gs_verify_hooks_and_scripts.elf > SHA256SUMS && chmod 0644 SHA256SUMS && sha256sum -c SHA256SUMS)
 env -i PATH="" "$DIR/gs_verify_all_sha256sums.elf" --dir "$DIR"
 echo "GS_ZERO_LIBC_GENERATORS_BUILD_AND_TEST=PASS"
