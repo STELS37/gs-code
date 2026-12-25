@@ -110,8 +110,8 @@ test("native text literals and finite text equality execute actual string-routin
   const sample="A\n\r\t\b\f/\\\"\u0000\ud800\udfff\uffff";
   const texts=["","note","contact","location","audio","file","text","NOTE","notes","not","audio\u0000","中","😀",sample,"a\ud800", "x".repeat(4097)];
   const literal=JSON.stringify(sample);
-  cases(dir,"fn f()->text="+literal+";",[{}]);
-  cases(dir,'fn f(a:text)->text=text_concat("prefix:",text_concat(a,"!"));',texts.map(a=>({a})));
+  cases(dir,"fn f()->text="+literal+";",[{}],"segments");
+  cases(dir,'fn f(a:text)->text=text_concat("prefix:",text_concat(a,"!"));',texts.map(a=>({a})),"segments");
   cases(dir,'fn f(a:text)->text=a=="note" || a=="contact" || a=="location" ? "text" : a=="audio" ? "file" : a;',texts.map(a=>({a})));
   cases(dir,'fn f(a:text,b:bool)->text=a!='+literal+' ? (b?"different":"") : '+literal+';',texts.flatMap(a=>[false,true].map(b=>({a,b}))));
   cases(dir,'fn f(a:text)->text=field(record(payload:a=="note"?"text":a),"payload");',texts.map(a=>({a})));
