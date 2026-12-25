@@ -7,7 +7,7 @@ std/base64	std/base64.gs	encoding	1	std/binary	RFC 4648 standard & URL-safe Base
 std/cli	std/cli.gs	core	1	std/math	Zero-alloc deterministic CLI flag/option/arg parsing contracts (--key=val, --flag, -- terminator, dup/unknown/overflow)
 std/unicode	std/unicode.gs	encoding	1	std/utf8	Unicode scalar classification facade (backing: src/selfhost/unicode.gs)
 std/unicode-nfc	std/unicode-nfc.gs	encoding	1	std/unicode	Unicode NFC normalization
-std/json	std/json.gs	data	1	std/utf8	Strict RFC 8259 JSON lexer/validation contract facade (depth cap, escapes, surrogates; backing: src/selfhost/json.gs)
+std/json	std/json.gs	data	1	std/utf8	RFC 8259 JSON streaming validator, tape AST parser, canonical serializer & single-region byte-stream entrypoint
 std/url	std/url.gs	net	1	std/math	Strict RFC 3986 URL parsing, character classes, default port, and CRLF/userinfo safety primitives
 std/json-integer	std/json-integer.gs	data	1	std/json	Exact integer handling for JSON
 std/json-query	std/json-query.gs	data	1	std/json	JSON path query helpers
@@ -72,10 +72,10 @@ std/crc32c	std/crc32c.gs	crypto	1	std/bits	Castagnoli CRC-32C checksum contract 
 std/varint	std/varint.gs	encoding	1	std/bits	Unsigned LEB128 + ZigZag signed varint encode/decode with strict overflow & non-canonical rejection
 std/toml_lite	std/toml_lite.gs	data	1	std/math	Strict TOML subset parser contracts: tables [a.b], key = value, strings/ints/bools
 std/xml_tok	std/xml_tok.gs	data	1	std/math	Linear-time streaming XML tokenizer contracts (rejects unclosed tags, NUL, entity bombs)
-std/hmac	std/hmac.gs	crypto	1	std/sha256	RFC 2104 HMAC-SHA256 contract facade (block=64, digest=32, ipad=0x36, opad=0x5c)
+std/hmac	std/hmac.gs	crypto	1	std/sha256	RFC 2104 HMAC-SHA256 scalar facade + full byte-stream engine & constant-time 32B compare reusing std/sha256
 std/base32	std/base32.gs	encoding	1	std/binary	RFC 4648 Base32 encode/decode contracts with strict padding & alphabet validation
 std/tar	std/tar.gs	storage	1	std/path	POSIX ustar 512-byte header parser/validator (checksum, traversal/abs/symlink-escape reject)
-std/hkdf	std/hkdf.gs	crypto	1	std/hmac	RFC 5869 HKDF-SHA256 Extract+Expand contract facade reusing std/hmac
+std/hkdf	std/hkdf.gs	crypto	1	std/hmac	RFC 5869 HKDF-SHA256 Extract+Expand scalar facade + full byte-stream engine reusing std/hmac
 std/uri	std/uri.gs	net	1	std/math	RFC 3986 strict URI parser contracts (scheme/authority/host/port/path/query/fragment)
 std/cbor	std/cbor.gs	encoding	1	std/bits	RFC 8949 deterministic CBOR core contracts (uint/nint/bstr/tstr/array/map/bool/null)
 std/chacha20	std/chacha20.gs	crypto	1	std/bits	RFC 8439 ChaCha20 block + stream cipher contracts (20 rounds, 256-bit key, 96-bit nonce)
@@ -140,7 +140,7 @@ std/http2_frame	std/http2_frame.gs	net	1	-	RFC 9113 HTTP/2 9-byte frame header, 
 std/http2_hpack_static	std/http2_hpack_static.gs	net	1	-	RFC 7541 HPACK static table index (1..61) & dynamic-table entry size contract
 std/websocket_frame	std/websocket_frame.gs	net	1	std/websocket	RFC 6455 WebSocket frame header, RSV, opcode, control-frame & masking validator
 std/grpc_length_prefix	std/grpc_length_prefix.gs	net	1	-	gRPC Length-Prefixed-Message 5-byte frame flag, size & truncation validator
-std/jwt_compact	std/jwt_compact.gs	security	1	-	RFC 7519 compact JWS/JWT 3-segment layout, alg!=none & exp/nbf clock-skew validator
+std/jwt_compact	std/jwt_compact.gs	security	1	std/hmac,std/base64	RFC 7519/7515 compact JWS/JWT HS256 byte-stream encode/verify engine, alg!=none & exp/nbf validator
 std/ed25519_sig_layout	std/ed25519_sig_layout.gs	crypto	1	-	RFC 8032 Ed25519 32B pubkey, 64B signature & canonical S<L top-byte validator
 std/sqlite_ro_schema	std/sqlite_ro_schema.gs	storage	1	std/sqlite_ro_header,std/sqlite_ro_btree	SQLite3 read-only sqlite_schema 5-column row, type & rootpage bounds validator
 std/protobuf_wire	std/protobuf_wire.gs	encoding	1	std/varint,std/zigzag	Protocol Buffers wire tag, field-number & reserved range (19000..19999) validator
