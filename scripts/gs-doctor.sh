@@ -1406,4 +1406,12 @@ else
   echo "GS_UNIVERSAL_PLATFORM_GATE=FAIL (subsystems=$UP_SUBS fail=$UP_FAIL)"
   exit 1
 fi
+if [ -x "$ROOT/scripts/verify-std-imports.sh" ]; then
+  if _std_out="$("$ROOT/scripts/verify-std-imports.sh" 2>&1)"; then
+    echo "$_std_out"
+  else
+    echo "$_std_out"
+    exit 1
+  fi
+fi
 echo "=== READ AGENTS.md FOR FULL CONTEXT & SAFETY FENCES ==="
