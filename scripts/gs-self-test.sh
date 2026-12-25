@@ -876,5 +876,17 @@ assert_bin "cuelw47_2046" "$CUEL_W47_ELF" 2046 5 6 2 0 8 1 0 0 0 0 0 0 65 586 0 
 assert_bin "cuelw47_2047" "$CUEL_W47_ELF" 2047 5 6 2 0 8 0 0 1 0 0 0 0 65 586 0 0
 assert_bin "cuelw47_2048" "$CUEL_W47_ELF" 2048 5 6 2 0 8 0 0 0 0 0 0 0 64 586 0 0
 
+# 65. gs_coreutils_elim_w48.elf (16q: 9 tests, 0 + 2061..2068; 66-ELF / 604-test milestone, section 65)
+CUEL_W48_ELF="$BIN_DIR/gs_coreutils_elim_w48.elf"
+assert_bin "cuelw48_pass" "$CUEL_W48_ELF" 0    5 6 2 0 8 0 0 0 0 0 0 0 66 595 0 0
+assert_bin "cuelw48_2061" "$CUEL_W48_ELF" 2061 6 6 2 0 8 0 0 0 0 0 0 0 66 595 0 0
+assert_bin "cuelw48_2062" "$CUEL_W48_ELF" 2062 5 7 2 0 8 0 0 0 0 0 0 0 66 595 0 0
+assert_bin "cuelw48_2063" "$CUEL_W48_ELF" 2063 5 6 3 0 8 0 0 0 0 0 0 0 66 595 0 0
+assert_bin "cuelw48_2064" "$CUEL_W48_ELF" 2064 5 6 2 1 8 0 0 0 0 0 0 0 66 595 0 0
+assert_bin "cuelw48_2065" "$CUEL_W48_ELF" 2065 5 6 2 0 7 0 0 0 0 0 0 0 66 595 0 0
+assert_bin "cuelw48_2066" "$CUEL_W48_ELF" 2066 5 6 2 0 8 1 0 0 0 0 0 0 66 595 0 0
+assert_bin "cuelw48_2067" "$CUEL_W48_ELF" 2067 5 6 2 0 8 0 0 1 0 0 0 0 66 595 0 0
+assert_bin "cuelw48_2068" "$CUEL_W48_ELF" 2068 5 6 2 0 8 0 0 0 0 0 0 0 65 595 0 0
+
 printf 'GS_NATIVE_SELF_TEST=%s/%s_PASS (fail=%s)\n' "$PASS" "$((PASS + FAIL))" "$FAIL"
 [ "$FAIL" = "0" ] || exit 1
