@@ -1,0 +1,478 @@
+.intel_syntax noprefix
+.text
+
+# Zero-libc x86-64 Linux HTTP/1.1 Request Builder, Header Lookup, Parser & Client
+# Built directly on gs_rt_net.s, gs_rt_arena.s, gs_rt_fs.s.
+#
+# HttpResp struct (32 bytes):
+#   [+0]  int64_t        status_code      (e.g. 200, 404)
+#   [+8]  uint64_t       header_len       (bytes up to and including \r\n\r\n)
+#   [+16] const uint8_t *body_ptr         (pointer inside response buffer)
+#   [+24] uint64_t       body_len         (Content-Length or remaining bytes)
+#
+# Error codes:
+#   0  = OK
+#  -1  = Malformed HTTP status/headers / incomplete response
+#  -2  = Socket / connect / send / recv error
+#  -3  = Poll timeout
+#  -4  = Chunked Transfer-Encoding (fail-closed)
+#  -5  = Arena overflow
+
+.global gs_http_build_get
+.global gs_http_find_header
+.global gs_http_parse_response
+.global gs_http_get_ipv4
+
+.extern gs_sys_socket
+.extern gs_sys_connect
+.extern gs_sys_sendto
+.extern gs_sys_recvfrom
+.extern gs_sys_shutdown
+.extern gs_sys_poll
+.extern gs_sys_close
+.extern gs_arena_init
+.extern gs_arena_reset
+.extern gs_arena_append_bytes
+.extern gs_arena_append_cstr
+.extern gs_arena_append_u8
+
+# int64_t gs_http_build_get(Arena *req, const char *host, const char *path)
+gs_http_build_get:
+    push r12
+    push r13
+    push r14
+    mov r12, rdi
+    mov r13, rsi
+    mov r14, rdx
+    call gs_arena_reset
+
+    mov rdi, r12
+    lea rsi, [rip + h_get]
+    call gs_arena_append_cstr
+    test rax, rax
+    js .hbg_err
+
+    mov rdi, r12
+    mov rsi, r14
+    call gs_arena_append_cstr
+    test rax, rax
+    js .hbg_err
+
+    mov rdi, r12
+    lea rsi, [rip + h_ver_host]
+    call gs_arena_append_cstr
+    test rax, rax
+    js .hbg_err
+
+    mov rdi, r12
+    mov rsi, r13
+    call gs_arena_append_cstr
+    test rax, rax
+    js .hbg_err
+
+    mov rdi, r12
+    lea rsi, [rip + h_tail]
+    call gs_arena_append_cstr
+    test rax, rax
+    js .hbg_err
+    xor eax, eax
+    jmp .hbg_out
+.hbg_err:
+    mov rax, -5
+.hbg_out:
+    pop r14
+    pop r13
+    pop r12
+    ret
+
+# int64_t gs_http_find_header(const uint8_t *buf, uint64_t hdr_len, const char *name,
+#                             const uint8_t **val_out, uint64_t *vlen_out)
+# Case-insensitive ASCII header lookup. Returns 1 if found, 0 if not found.
+gs_http_find_header:
+    push rbx
+    push r12
+    push r13
+    push r14
+    push r15
+    mov r12, rdi            # buf
+    mov r13, rsi            # hdr_len
+    mov r14, rdx            # name (NUL-terminated)
+    push rcx                # val_out
+    push r8                 # vlen_out
+
+    # skip request/status line to first '\n'
+    xor rbx, rbx
+.hf_skip0:
+    cmp rbx, r13
+    jge .hf_notfound
+    cmp byte ptr [r12 + rbx], 10
+    je .hf_line_start
+    inc rbx
+    jmp .hf_skip0
+
+.hf_line_start:
+    inc rbx
+    cmp rbx, r13
+    jge .hf_notfound
+    cmp byte ptr [r12 + rbx], 13 # blank line end
+    je .hf_notfound
+    cmp byte ptr [r12 + rbx], 10
+    je .hf_notfound
+
+    # compare header name case-insensitively at rbx
+    mov r15, rbx            # scan cursor
+    xor ecx, ecx            # name idx
+.hf_cmp:
+    movzx eax, byte ptr [r14 + rcx]
+    test al, al
+    jz .hf_name_end
+    cmp r15, r13
+    jge .hf_notfound
+    movzx edx, byte ptr [r12 + r15]
+    # ASCII tolower both
+    cmp al, 65
+    jb .hf_t1
+    cmp al, 90
+    ja .hf_t1
+    or al, 32
+.hf_t1:
+    cmp dl, 65
+    jb .hf_t2
+    cmp dl, 90
+    ja .hf_t2
+    or dl, 32
+.hf_t2:
+    cmp al, dl
+    jne .hf_next_line
+    inc r15
+    inc ecx
+    jmp .hf_cmp
+
+.hf_name_end:
+    cmp r15, r13
+    jge .hf_notfound
+    cmp byte ptr [r12 + r15], 58 # ':'
+    jne .hf_next_line
+    inc r15
+    # skip leading SP/HTAB
+.hf_ws:
+    cmp r15, r13
+    jge .hf_val_end
+    movzx eax, byte ptr [r12 + r15]
+    cmp al, 32
+    je .hf_ws_adv
+    cmp al, 9
+    jne .hf_val_start
+.hf_ws_adv:
+    inc r15
+    jmp .hf_ws
+.hf_val_start:
+    mov r9, r15             # val start
+.hf_val_scan:
+    cmp r15, r13
+    jge .hf_val_end
+    movzx eax, byte ptr [r12 + r15]
+    cmp al, 13
+    je .hf_val_end
+    cmp al, 10
+    je .hf_val_end
+    inc r15
+    jmp .hf_val_scan
+.hf_val_end:
+    sub r15, r9             # val len
+    lea rax, [r12 + r9]     # val ptr
+    pop r8                  # vlen_out
+    pop rcx                 # val_out
+    mov [rcx], rax
+    mov [r8], r15
+    mov eax, 1
+    jmp .hf_ret
+
+.hf_next_line:
+    cmp rbx, r13
+    jge .hf_notfound
+    cmp byte ptr [r12 + rbx], 10
+    je .hf_line_start
+    inc rbx
+    jmp .hf_next_line
+
+.hf_notfound:
+    pop r8
+    pop rcx
+    xor eax, eax
+.hf_ret:
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    pop rbx
+    ret
+
+# int64_t gs_http_parse_response(const uint8_t *buf, uint64_t len, HttpResp *out)
+gs_http_parse_response:
+    push rbx
+    push r12
+    push r13
+    push r14
+    sub rsp, 32             # [0]=val_ptr, [8]=val_len
+    mov r12, rdi            # buf
+    mov r13, rsi            # len
+    mov r14, rdx            # HttpResp*
+
+    # Require "HTTP/1." prefix (min 12 bytes: "HTTP/1.1 200")
+    cmp r13, 12
+    jb .hp_bad
+    cmp dword ptr [r12], 0x50545448 # "HTTP"
+    jne .hp_bad
+    cmp word ptr [r12 + 4], 0x312F  # "/1"
+    jne .hp_bad
+    cmp byte ptr [r12 + 6], 46      # '.'
+    jne .hp_bad
+    cmp byte ptr [r12 + 8], 32      # ' '
+    jne .hp_bad
+
+    # Parse 3-digit status code at [r12+9..11]
+    movzx eax, byte ptr [r12 + 9]
+    sub eax, 48
+    cmp eax, 9
+    ja .hp_bad
+    imul eax, eax, 100
+    mov ebx, eax
+    movzx eax, byte ptr [r12 + 10]
+    sub eax, 48
+    cmp eax, 9
+    ja .hp_bad
+    imul eax, eax, 10
+    add ebx, eax
+    movzx eax, byte ptr [r12 + 11]
+    sub eax, 48
+    cmp eax, 9
+    ja .hp_bad
+    add ebx, eax
+    mov [r14], rbx          # out->status_code
+
+    # Find "\r\n\r\n" header terminator
+    xor rcx, rcx
+.hp_scan:
+    lea rax, [rcx + 3]
+    cmp rax, r13
+    jge .hp_bad
+    cmp dword ptr [r12 + rcx], 0x0A0D0A0D # "\r\n\r\n"
+    je .hp_found_hdr
+    inc rcx
+    jmp .hp_scan
+
+.hp_found_hdr:
+    add rcx, 4
+    mov [r14 + 8], rcx      # out->header_len
+    lea rax, [r12 + rcx]
+    mov [r14 + 16], rax     # out->body_ptr
+    mov rbx, r13
+    sub rbx, rcx            # raw remaining body bytes
+    mov [r14 + 24], rbx
+
+    # Reject Transfer-Encoding: chunked (fail-closed)
+    mov rdi, r12
+    mov rsi, rcx
+    lea rdx, [rip + hn_te]
+    lea rcx, [rsp]
+    lea r8, [rsp + 8]
+    call gs_http_find_header
+    test rax, rax
+    jz .hp_chk_cl
+    mov rdi, [rsp]
+    mov rsi, [rsp + 8]
+    cmp rsi, 7
+    jb .hp_chk_cl
+    cmp dword ptr [rdi], 0x6E756863 # "chun"
+    jne .hp_chk_cl
+    mov rax, -4             # fail-closed: chunked
+    jmp .hp_out
+
+.hp_chk_cl:
+    # Check Content-Length header if present
+    mov rdi, r12
+    mov rsi, [r14 + 8]
+    lea rdx, [rip + hn_cl]
+    lea rcx, [rsp]
+    lea r8, [rsp + 8]
+    call gs_http_find_header
+    test rax, rax
+    jz .hp_ok
+    mov rsi, [rsp]
+    mov rcx, [rsp + 8]
+    xor rax, rax
+    test rcx, rcx
+    jz .hp_bad
+.hp_cl_loop:
+    movzx edx, byte ptr [rsi]
+    sub edx, 48
+    cmp edx, 9
+    ja .hp_bad
+    imul rax, rax, 10
+    add rax, rdx
+    inc rsi
+    dec rcx
+    jnz .hp_cl_loop
+    # Ensure received body >= Content-Length
+    cmp rbx, rax
+    jb .hp_bad
+    mov [r14 + 24], rax     # exact Content-Length body_len
+.hp_ok:
+    xor eax, eax
+    jmp .hp_out
+.hp_bad:
+    mov rax, -1
+.hp_out:
+    add rsp, 32
+    pop r14
+    pop r13
+    pop r12
+    pop rbx
+    ret
+
+# int64_t gs_http_get_ipv4(uint32_t ipv4_net, uint16_t port_net, const char *host,
+#                          const char *path, uint64_t timeout_ms, Arena *resp_arena, HttpResp *out)
+# Note: 7th arg (out) is on stack at [rsp + 8] upon entry.
+gs_http_get_ipv4:
+    push rbx
+    push rbp
+    push r12
+    push r13
+    push r14
+    push r15
+    sub rsp, 1088           # [0..15]: sockaddr_in; [16..23]: pollfd; [24..47]: req Arena; [48..1071]: req_buf[1024]
+    mov r12, r9             # resp_arena
+    mov r13, [rsp + 1144]   # 7th arg (6 pushes*8=48 + 1088 + ret=8 -> 1144)
+    mov r14, r8             # timeout_ms
+
+    # Build sockaddr_in
+    mov word ptr [rsp], 2   # AF_INET
+    mov [rsp + 2], si       # port_net (BE u16)
+    mov [rsp + 4], edi      # ipv4_net (BE u32)
+    mov qword ptr [rsp + 8], 0
+
+    # Build GET request into local stack arena
+    push rdx
+    push rcx
+    lea rdi, [rsp + 40]     # req Arena (shifted by 2 pushes)
+    lea rsi, [rsp + 64]     # req_buf
+    mov edx, 1024
+    call gs_arena_init
+    pop rcx
+    pop rdx
+
+    lea rdi, [rsp + 24]
+    mov rsi, rdx            # host
+    mov rdx, rcx            # path
+    call gs_http_build_get
+    test rax, rax
+    js .hg_out
+
+    # socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0)
+    mov edi, 2
+    mov esi, 0x80001
+    xor edx, edx
+    call gs_sys_socket
+    test rax, rax
+    js .hg_net_err
+    mov r15, rax            # fd
+
+    # connect
+    mov rdi, r15
+    lea rsi, [rsp]
+    mov edx, 16
+    call gs_sys_connect
+    test rax, rax
+    jnz .hg_close_net_err
+
+    # sendto full request
+    mov rdi, r15
+    lea rsi, [rsp + 48]
+    mov rdx, [rsp + 40]     # req len
+    xor ecx, ecx
+    xor r8d, r8d
+    xor r9d, r9d
+    call gs_sys_sendto
+    cmp rax, [rsp + 40]
+    jne .hg_close_net_err
+
+    # recv loop with poll timeout
+    mov rdi, r12
+    call gs_arena_reset
+.hg_recv_loop:
+    mov [rsp + 16], r15d    # pollfd.fd
+    mov word ptr [rsp + 20], 1 # POLLIN
+    mov word ptr [rsp + 22], 0
+    lea rdi, [rsp + 16]
+    mov esi, 1
+    mov rdx, r14            # timeout_ms
+    call gs_sys_poll
+    test rax, rax
+    jz .hg_close_timeout
+    js .hg_close_net_err
+
+    mov rbx, [r12 + 8]      # cap
+    sub rbx, [r12 + 16]     # remaining
+    test rbx, rbx
+    jz .hg_close_oom
+
+    mov rdi, r15
+    mov rsi, [r12]
+    add rsi, [r12 + 16]
+    mov rdx, rbx
+    xor ecx, ecx
+    xor r8d, r8d
+    xor r9d, r9d
+    call gs_sys_recvfrom
+    test rax, rax
+    js .hg_close_net_err
+    jz .hg_recv_done        # EOF
+    add [r12 + 16], rax
+    jmp .hg_recv_loop
+
+.hg_recv_done:
+    mov rdi, r15
+    mov esi, 2              # SHUT_RDWR
+    call gs_sys_shutdown
+    mov rdi, r15
+    call gs_sys_close
+
+    # Parse response
+    mov rdi, [r12]
+    mov rsi, [r12 + 16]
+    mov rdx, r13            # HttpResp*
+    call gs_http_parse_response
+    jmp .hg_out
+
+.hg_close_timeout:
+    mov rdi, r15
+    call gs_sys_close
+    mov rax, -3
+    jmp .hg_out
+.hg_close_oom:
+    mov rdi, r15
+    call gs_sys_close
+    mov rax, -5
+    jmp .hg_out
+.hg_close_net_err:
+    mov rdi, r15
+    call gs_sys_close
+.hg_net_err:
+    mov rax, -2
+.hg_out:
+    add rsp, 1088
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    pop rbp
+    pop rbx
+    ret
+
+.section .rodata
+h_get:      .asciz "GET "
+h_ver_host: .asciz " HTTP/1.1\r\nHost: "
+h_tail:     .asciz "\r\nConnection: close\r\nUser-Agent: gs-zero-libc/1.0\r\n\r\n"
+hn_te:      .asciz "Transfer-Encoding"
+hn_cl:      .asciz "Content-Length"

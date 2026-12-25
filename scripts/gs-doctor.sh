@@ -677,4 +677,7 @@ if [ "$DOC_RC" = "11" ] || [ "$DOC_RC" = "12" ] || [ "$UPGRADES" -gt 0 ]; then
   IDX=$((IDX + 1))
 fi
 echo "$IDX. [P2] Optimize slteshka runtime (~1.35s/op vs ~2ms/op on other 5 apps); see AGENTS.md section 4."
+if [ -x "$BIN_DIR/gs_doctor.elf" ]; then
+  env -i PATH="" "$BIN_DIR/gs_doctor.elf" || true
+fi
 echo "=== READ AGENTS.md FOR FULL CONTEXT & SAFETY FENCES ==="
