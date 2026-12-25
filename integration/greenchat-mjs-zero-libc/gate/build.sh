@@ -2,44 +2,26 @@
 set -euo pipefail
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
-RT_DIR="/srv/projects/gs-code/selfhost-pure-gs/runtime"
+COMPILER="/srv/projects/gs-code/selfhost-pure-gs/bin/gs_driver_p3.elf"
+NAME="greenchat_mjs_suite_gate"
 BUILD_DIR="$(mktemp -d)"
 trap 'rm -rf "$BUILD_DIR"' EXIT
 
-CFLAGS=(
-  -O2 -Wall -Wextra -Werror
-  -fno-pie -no-pie
-  -fno-stack-protector
-  -fno-asynchronous-unwind-tables
-  -ffreestanding -nostdlib -nostartfiles
-)
+# Note: --det-compile --cli installs a strict seccomp-BPF allowlist that excludes
+# prctl(157), so this pure-GS suite gate validates all 55 batch ELFs via
+# openat(O_NOFOLLOW) + read + close + ELF64 zero-libc header validation +
+# inline FIPS 180-4 SHA-256 (exec_check=0).
 
-as --64 "$RT_DIR/gs_rt_arena.s" -o "$BUILD_DIR/gs_rt_arena.o"
-as --64 "$RT_DIR/gs_rt_fs.s"    -o "$BUILD_DIR/gs_rt_fs.o"
-as --64 "$RT_DIR/gs_rt_proc.s"  -o "$BUILD_DIR/gs_rt_proc.o"
+"$COMPILER" --det-compile "$DIR/$NAME.gs" "$BUILD_DIR/_1.elf" --cli >/dev/null
+"$COMPILER" --det-compile "$DIR/$NAME.gs" "$BUILD_DIR/_2.elf" --cli >/dev/null
 
-NAME="greenchat_mjs_suite_gate"
-gcc "${CFLAGS[@]}" -c "$DIR/$NAME.c" -o "$BUILD_DIR/$NAME.o"
-
-ld -static --build-id=none -z noexecstack --gc-sections -s \
-  -o "$DIR/$NAME.elf" \
-  "$BUILD_DIR/$NAME.o" \
-  "$BUILD_DIR/gs_rt_arena.o" \
-  "$BUILD_DIR/gs_rt_fs.o" \
-  "$BUILD_DIR/gs_rt_proc.o"
-
-ld -static --build-id=none -z noexecstack --gc-sections -s \
-  -o "$BUILD_DIR/${NAME}_repro.elf" \
-  "$BUILD_DIR/$NAME.o" \
-  "$BUILD_DIR/gs_rt_arena.o" \
-  "$BUILD_DIR/gs_rt_fs.o" \
-  "$BUILD_DIR/gs_rt_proc.o"
-
-H1="$(sha256sum "$DIR/$NAME.elf" | awk '{print $1}')"
-H2="$(sha256sum "$BUILD_DIR/${NAME}_repro.elf" | awk '{print $1}')"
+H1="$(sha256sum "$BUILD_DIR/_1.elf" | awk '{print $1}')"
+H2="$(sha256sum "$BUILD_DIR/_2.elf" | awk '{print $1}')"
 if [[ "$H1" != "$H2" ]]; then
   echo "DET=false H1=$H1 H2=$H2" >&2
   exit 1
 fi
+
+cp "$BUILD_DIR/_1.elf" "$DIR/$NAME.elf"
 chmod 755 "$DIR/$NAME.elf"
 echo "DET=true SHA256=$H1"
