@@ -316,7 +316,7 @@ fn tf_expr_go(s:ints,g:ints,id:int,op:int,ty:int,a:int,b:int,c:int,n:int) -> int
    op==47 && ty==3 ? s :
    let k__98039=(op>=9 && op<=11 ? op+115 :
    op>=13 && op<=14 ? op+((tf_n(g,a,1))==2?57:68) : op==15 ? 83 :
-   op==16 ? 87 : op==17 ? 85 : op==18 ? 89 : op>=22 && op<=24 ? (op==22 ? 130 : op+110) : op>=32 && op<=34 ? op+95 : 0) in k__98039==0 || n__97052!=2 ? tf_bad(s) : tf_bin(s,k__98039,a,b))));
+   op==16 ? 87 : op==17 ? 85 : op==18 ? 89 : op>=22 && op<=24 ? (op==22 ? 130 : op+110) : op>=32 && op<=34 ? op+95 : op>=48 && op<=52 ? op+87 : 0) in k__98039==0 || n__97052!=2 ? tf_bad(s) : tf_bin(s,k__98039,a,b))));
 
 
 fn tf_dispatch_b(s:ints,g:ints,k:int,a:int,b:int,c:int,d:int) -> ints
@@ -408,7 +408,7 @@ ensures ints_len(result)==ints_len(s)
   tf_n(g,id,1)==3 ? ints_set(s,5,0) :
   k==3 ? tp_mark_call(s,g,id,lo,arity) :
   (let a__97053=tf_n(g,id,6),b=tf_n(g,id,7),c=tf_n(g,id,8) in
-  !(k>=1 && k<=2 || k==5 || k>=9 && k<=24 || k>=28 && k<=30 || k>=36 && k<=37 || k>=44 && k<=45 || k>=32 && k<=34) ||
+  !(k>=1 && k<=2 || k==5 || k>=9 && k<=24 || k>=28 && k<=30 || k>=36 && k<=37 || k>=44 && k<=45 || k>=32 && k<=34 || k>=48 && k<=52) ||
   arity>=1 && (a__97053<lo || a__97053>=id) || arity>=2 && (b<lo || b>=id) || arity>=3 && (c<lo || c>=id) ?
     ints_set(s,5,0) :
   tp_mark_emit(s,g,id,lo,arity));
@@ -456,7 +456,7 @@ ensures ints_len(result)==ints_len(s)
   k==3 ? tp_op_call(s,g,id,np) :
   let op__98043=(k>=9 && k<=11 ? k+115 :
    k>=13 && k<=14 ? k+((tf_n(g,tf_n(g,id,6),1))==2?57:68) : k==15 ? 83 :
-   k==16 ? 87 : k==17 ? 85 : k==18 ? 89 : k>=22 && k<=24 ? (k==22 ? 130 : k+110) : k>=32 && k<=34 ? k+95 : 0) in op__98043==0 ? tf_bad(s) :
+   k==16 ? 87 : k==17 ? 85 : k==18 ? 89 : k>=22 && k<=24 ? (k==22 ? 130 : k+110) : k>=32 && k<=34 ? k+95 : k>=48 && k<=52 ? k+87 : 0) in op__98043==0 ? tf_bad(s) :
   tf_t0(tf_t1(tf_t1(s,32,a),32,b),op__98043));
 
 fn tp_op(s:ints,g:ints,id:int,np:int) -> ints

@@ -3,7 +3,7 @@
 
 fn slt_sub_if(x:int, p:int) -> int = x >= p ? x - p : x;
 
-fn slt_shr6_u12(x:int) -> int = x >= 4096 ? 63 : (x >= 0 ? x / 64 : 0);
+fn slt_shr6_u12(x:int) -> int = x >= 4096 ? 63 : (x >= 0 ? x >> 6 : 0);
 
 fn slt_pick_v3(cur:int, dom:int, code:int) -> int =
   cur != 0 ? cur : (code != 0 ? dom * 10000 + code * 100 : 0);
@@ -370,7 +370,7 @@ fn slt_eval_dlp_hi(w:int) -> int =
     let c8 = w5 != w4 ? 1 : (eff_risk >= 70 ? 3 : (eff_risk >= 40 ? 2 : 0)) in
     c8 != 0 ? 80000 + c8 * 100 : 0;
 
-fn slt_mask_lo19(w:int) -> int = w >= 0 && w < 17179869184 ? w % 524288 : (w < 0 ? w : w - 17179344896);
+fn slt_mask_lo19(w:int) -> int = w >= 0 && w < 17179869184 ? w & 524287 : (w < 0 ? w : w - 17179344896);
 // Slteshka Migration v5 — Module 8: Compact Flat Egress/Exfil & Artifact Signing Gates
 // Parity with slteshka_k8s_netpol_egress_gate.gs + exfil volume window (Domain 9)
 // and slteshka_artifact_signing_gate.gs (Domain 10)
@@ -405,7 +405,7 @@ fn slt_eval_v5_hi(w:int) -> int =
       (w3 != w2 ? 6 : 0))))) in
     c10 != 0 ? 100000 + c10 * 100 : 0;
 
-fn slt_mask_lo35(w:int) -> int = w >= 0 && w < 562949953421312 ? w % 34359738368 : (w < 0 ? w : w - 562915593682944);
+fn slt_mask_lo35(w:int) -> int = w >= 0 && w < 562949953421312 ? w & 34359738367 : (w < 0 ? w : w - 562915593682944);
 // Slteshka Migration v6 — Module 9: Compact Flat Privilege Escalation & Runtime Integrity
 // Domain 11: RBAC & privilege escalation detector (role change, sudo/root flags, temp token expiry)
 // Domain 12: runtime/image integrity control (digest mismatch, unsigned layer, drift detector)
@@ -441,7 +441,7 @@ fn slt_eval_v6_hi(w:int) -> int
 
 fn slt_mask_lo50(w:int) -> int
   ensures result >= 0
-  = w >= 0 && w < 4611686018427387904 ? w % 1125899906842624 : (w < 0 ? w : w - 4610560118520545280);
+  = w >= 0 && w < 4611686018427387904 ? w & 1125899906842623 : (w < 0 ? w : w - 4610560118520545280);
 // Slteshka Migration v7 — Module 10: Compact Flat SBOM Integrity & Burst Auto-Quarantine
 // Domain 13 (250100..250600): rbac_word bits 26..31 (enabled by rbac_word bit 25 = 33554432)
 // Domain 14 (260100..260500): quota_webhook_word bits 26..31 (enabled by qw bit 25 = 33554432)
@@ -478,7 +478,7 @@ fn slt_eval_d14_quarantine(w:int) -> int
 
 fn slt_mask_lo25_u32(w:int) -> int
   ensures result >= 0
-  = w >= 0 && w < 4294967296 ? w % 33554432 : (w < 0 ? w : w - 4261412864);
+  = w >= 0 && w < 4294967296 ? w & 33554431 : (w < 0 ? w : w - 4261412864);
 // Slteshka Migration v8 — Module 11: Compact Flat mTLS Key Rotation & Tenant Egress Rate-Cap
 // Domain 15 (270100..270600): g1_4 bits 26..31 (enabled by g1_4 bit 25 = 33554432)
 // Domain 16 (280100..280600): g5_8 bits 26..31 (enabled by g5_8 bit 25 = 33554432)
@@ -1097,7 +1097,7 @@ fn slt_eval_d54_dnssec_staple(w:int) -> int
 
 fn slt_mask_lo33(w:int) -> int
   ensures result >= 0 && result <= 8589934591
-  = w >= 0 && w < 1099511627776 ? w % 8589934592 : (w < 0 ? w : w - 1090921693184);
+  = w >= 0 && w < 1099511627776 ? w & 8589934591 : (w < 0 ? w : w - 1090921693184);
 
 fn slt_eval_d55_seccomp_userns(w:int) -> int
   ensures result >= 0 && result <= 670300
@@ -1131,7 +1131,7 @@ fn slt_eval_d56_cc_attest(w:int) -> int
 
 fn slt_mask_lo41(w:int) -> int
   ensures result >= 0 && result <= 2199023255551
-  = w >= 0 && w < 281474976710656 ? w % 2199023255552 : (w < 0 ? w : w - 279275953455104);
+  = w >= 0 && w < 281474976710656 ? w & 2199023255551 : (w < 0 ? w : w - 279275953455104);
 
 fn slt_eval_d57_cxl_spdm(w:int) -> int
   ensures result >= 0 && result <= 690300
@@ -1165,7 +1165,7 @@ fn slt_eval_d58_ima_verity(w:int) -> int
 
 fn slt_mask_lo49(w:int) -> int
   ensures result >= 0 && result <= 562949953421311
-  = w >= 0 && w < 72057594037927936 ? w % 562949953421312 : (w < 0 ? w : w - 71494644084506624);
+  = w >= 0 && w < 72057594037927936 ? w & 562949953421311 : (w < 0 ? w : w - 71494644084506624);
 
 fn slt_eval_d59_rot_fuse(w:int) -> int
   ensures result >= 0 && result <= 710300
@@ -2377,7 +2377,7 @@ fn slt_eval_d109_d126_g159(g1:int, g5:int, g9:int) -> int
 
 fn slt_mask_lo57(w:int) -> int
   ensures result >= 0 && result <= 144115188075855871
-  = w >= 0 && w < 2305843009213693952 ? w % 144115188075855872 : (w < 0 ? w : w - 2161727821137838080);
+  = w >= 0 && w < 2305843009213693952 ? w & 144115188075855871 : (w < 0 ? w : w - 2161727821137838080);
 
 fn slt_v64_g1_bad(w:int) -> int =
   w < 0 || w > 2305843009213693951 || (w >= 72057594037927936 && w < 144115188075855872) ? 1 :
