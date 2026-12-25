@@ -156,6 +156,93 @@
       "time_to_green_ms": 114.813
     }
   },
+  "live_sync_verification": {
+    "arena52_native_live": {
+      "cache_ms_median": 0,
+      "cold_ms_median": 20,
+      "elf_bytes_sum": 104519,
+      "patch_roundtrip": "PASS",
+      "query_ctx_saved_total_pct": 91,
+      "query_file_saved_total_pct": 19,
+      "run_us_median": 6302,
+      "tasks_failed": 7,
+      "tasks_passed": 45,
+      "tasks_total": 52
+    },
+    "arena68_native_live": {
+      "cache_ms_median": 1,
+      "cold_ms_median": 26,
+      "elf_bytes_sum": 138647,
+      "patch_roundtrip": "PASS",
+      "query_ctx_saved_total_pct": 89,
+      "query_file_saved_total_pct": 27,
+      "run_us_median": 9320,
+      "tasks_failed": 7,
+      "tasks_passed": 61,
+      "tasks_total": 68
+    },
+    "arena84_native_live": {
+      "cache_ms_median": 0,
+      "cold_ms_median": 24,
+      "elf_bytes_sum": 186471,
+      "patch_roundtrip": "PASS",
+      "query_ctx_saved_total_pct": 88,
+      "query_file_saved_total_pct": 28,
+      "run_us_median": 10808,
+      "tasks_failed": 7,
+      "tasks_passed": 77,
+      "tasks_total": 84
+    },
+    "base_commit": "74ceb63",
+    "date_utc": "2026-12-25",
+    "failed_tasks": [
+      "17_http_header_budget",
+      "21_json_hex_arena",
+      "24_http_route_backlog",
+      "25_ws_frame_arena",
+      "28_utf8_scalar_ws",
+      "32_regex_state_budget",
+      "37_json_query_depth"
+    ],
+    "failure_root_cause": "std/char-class missing from std/manifest.tsv -> E_IMPORT_UNKNOWN in std/utf8.gs:5:1 (6 tasks) and std/regex.gs:7:1 (1 task)",
+    "repo_metrics": {
+      "dedup_raw": {
+        "dup_count": 877,
+        "dup_groups": 65,
+        "files": 227,
+        "fns": 1676
+      },
+      "dedup_skip_const_trivial": {
+        "const_skipped": 1037,
+        "dup_count": 0,
+        "dup_groups": 0,
+        "files": 227,
+        "fns": 439,
+        "trivial_skipped": 200
+      },
+      "repo_total_c": 793,
+      "repo_total_js": 0,
+      "repo_total_mjs": 732,
+      "repo_total_py": 16,
+      "repo_total_sh": 674,
+      "src_root_mjs": 260,
+      "src_selfhost_gs": 97,
+      "src_total_mjs": 277,
+      "std_gs": 227,
+      "std_manifest_rows": 232,
+      "std_sha256sums_failed": 13,
+      "std_sha256sums_ok": 220,
+      "std_sha256sums_total": 233,
+      "std_total_files": 234,
+      "strict_zero_dep_files": 268,
+      "strict_zero_dep_pct": 96.8,
+      "tasks_v1_rows": 30,
+      "tasks_v2_rows": 84,
+      "zero_dep_files": 277
+    },
+    "validate_arena_v1": "AGENTIC_ARENA_ALL_PASS passed=30/30 o_nofollow=true",
+    "validate_arena_v2": "AGENTIC_ARENA_V2_VALIDATE=PASS total=84 baseline=30 extended=54 legacy_virtual_imports=2"
+  },
   "llm_evaluation": {
     "api_keys_present": [],
     "first_try_pass_rate": null,

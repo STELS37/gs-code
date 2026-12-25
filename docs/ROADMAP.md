@@ -25,6 +25,22 @@
 
 ---
 
+## Live Metrics & Arena Sync Snapshot (2026-12-25, base `74ceb63`)
+
+- **Repository footprint:** `src/*.mjs` root **260** / total **277** (repo-wide `.mjs` **732**), `.c` **793**, `.py` **16**, `.js` **0**, `.sh` **674**, `src/selfhost/*.gs` **97**, `std/*.gs` **227** (`std/` total files **234**, `std/manifest.tsv` **232** rows).
+- **Zero-dependency audit (`gs_native_zero_cli.elf dep-audit`):** `totalMjsFiles=277`, `zeroDepFiles=277` (**100%**), `externalDepFiles=0`, `strictZeroDepFiles=268` (**96.8%**); 9 non-strict (`typescript` adapters: 7, `z3-solver` dynamic: 1, `data:text` worker URI: 1).
+- **Semantic dedup (`gs_std_dedup.elf --alpha-dups --skip-const --skip-trivial`):** `files=227 fns=439 dup_groups=0 dup_count=0 const_skipped=1037 trivial_skipped=200 zero_libc=1` (raw without skips: `fns=1676 dup_groups=65 dup_count=877`).
+- **`std/SHA256SUMS`:** **220/233 OK**, **13 FAILED** (`elf-http.gs`, `hkdf.gs`, `hmac.gs`, `ini.gs`, `kv.gs`, `pbkdf2.gs`, `regex.gs`, `sqlite-ro.gs`, `toml_lite.gs`, `url.gs`, `utf8.gs`, `uuid.gs`, `validate.gs`).
+- **Agentic Arena (`tasks.tsv` = 30, `tasks-v2.tsv` = 84):**
+  - `validate-arena.sh`: `AGENTIC_ARENA_ALL_PASS passed=30/30 o_nofollow=true`, `AGENTIC_ARENA_V2_VALIDATE=PASS total=84 baseline=30 extended=54 legacy_virtual_imports=2`.
+  - `run-arena52-native.sh --limit 52`: **45/52 PASS** (`7 BUILD_ERR`, `patch_roundtrip=PASS`, `cold_ms` median `20`, `cache_ms` median `0`, `run_us` median `6302`, `elf_bytes` sum `104519`).
+  - `run-arena52-native.sh --limit 68`: **61/68 PASS** (`7 BUILD_ERR`, `patch_roundtrip=PASS`, `cold_ms` median `26`, `cache_ms` median `1`, `run_us` median `9320`, `elf_bytes` sum `138647`).
+  - `run-arena52-native.sh --all` (84): **77/84 PASS** (`7 BUILD_ERR`, `patch_roundtrip=PASS`, `cold_ms` median `24`, `cache_ms` median `0`, `run_us` median `10808`, `elf_bytes` sum `186471`).
+  - **Root cause of all 7 `BUILD_ERR`:** `std/char-class` is missing from `std/manifest.tsv`, causing `E_IMPORT_UNKNOWN` in `std/utf8.gs:5:1` (6 tasks: `17`, `21`, `24`, `25`, `28`, `37`) and `std/regex.gs:7:1` (1 task: `32`).
+  - **External LLM API scores:** `null` (`UNCONFIGURED_NO_API_KEY`; zero fabricated scores).
+
+---
+
 # Development roadmap
 
 The [project vision](VISION.md) defines the canonical strategic principles and acceptance milestones; this roadmap records technical priorities and evolving evidence. The [generated implementation reference](generated/index.md) is the live capability inventory.
