@@ -68,6 +68,10 @@ run_step "frame-abi-slteshka"        sh examples/zero-copy-frame-abi/test_sltesh
 run_step "frame-abi-tender"          sh examples/zero-copy-frame-abi/test_tender_parity.sh
 run_step "frame-abi-office-managers" sh examples/zero-copy-frame-abi/test_office_managers_parity.sh
 run_step "frame-abi-bpf-combo"       sh examples/zero-copy-frame-abi/test_frame_abi_bpf_combo.sh
+run_step "verify-std-imports"        sh scripts/verify-std-imports.sh
+run_step "gate-frame-abi"            sh selfhost-pure-gs/gates/frame-abi/build_and_test.sh
+run_step "gate-frame-abi-apps"       sh selfhost-pure-gs/gates/frame-abi-apps/build_and_test.sh
+run_step "gate-frame-envelope"       sh selfhost-pure-gs/gates/frame-envelope/build_and_test.sh
 
 SUITE_T1=$(now_ms)
 SUITE_DT=$((SUITE_T1 - SUITE_T0))

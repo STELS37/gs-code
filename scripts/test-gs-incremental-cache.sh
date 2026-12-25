@@ -20,9 +20,9 @@ OD="$BIN_DIR/gs_od_read.elf"
 GS_SHA256="$BIN_DIR/gs_sha256.elf"
 
 if [ -x "$GS_SHA256" ]; then
-  sha256_file() { "$ENV_EXEC" "$GS_SHA256" "$1" | awk '{print $1}'; }
+  sha256_file() { "$ENV_EXEC" "$GS_SHA256" "$1" | { read -r h _r; printf '%s' "$h"; }; }
 else
-  sha256_file() { sha256sum "$1" | awk '{print $1}'; }
+  sha256_file() { sha256sum "$1" | { read -r h _r; printf '%s' "$h"; }; }
 fi
 
 extract_metric() {

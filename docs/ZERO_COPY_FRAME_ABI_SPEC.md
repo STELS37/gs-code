@@ -104,3 +104,15 @@ All 6/6 `apps/pure-gs/*` kernels have verified Zero-Copy Frame ABI v1 wrappers i
 - **Combined BPF summary:** `GS_FRAME_ABI_BPF_COMBO=PASS apps=6/6 neg=24/24 runner=9680B bpf=20insns/160B runs=10 total_raw_ms=100 total_bpf_ms=80 zero_libc=1` (zero latency regression).
 - **Harnesses:** `examples/zero-copy-frame-abi/test_{myvpn,greenchat,ledger,slteshka,tender,office_managers}_parity.sh` and `examples/zero-copy-frame-abi/test_frame_abi_bpf_combo.sh`.
 - **Note:** `myvpn` also builds a deterministic `--region-result` ELF (`8,684 B`, `det=1`, `zero_libc=1`).
+
+## 8. Multi-Region Service Envelope ABI (`std/frame-envelope.gs`)
+
+For service-grade workloads that require strict memory separation between response output, metadata headers, request payloads, and capability/auth credentials, `std/frame-envelope.gs` (registered in `std/manifest.tsv`, importing `std/frame-abi`) defines a 4-region zero-copy ABI (`--regions 4 --scalars 0 --geo 64,16,64,16,0,0,0,0 --region-result`):
+
+- `r0` (`resp`, 64 `i32` slots): output status, opcode echo, error code, computed result, response length, deterministic auth tag, and response payload words.
+- `r1` (`hdr`, 16 `i32` slots): envelope magic (`0x47534531` = `'GSE1'`), version (`1`), opcode (`1..3`), request field count (`<= 48`), capability bitmask requirement, and request timestamp.
+- `r2` (`req`, 64 `i32` slots): unpacked request fields (`i32` array, zero bit-packing overhead).
+- `r3` (`auth`, 16 `i32` slots): caller principal ID, granted capability mask (checked with native bitwise `&`), expiry deadline, and session nonce.
+
+The standalone pure-POSIX zero-libc gate `selfhost-pure-gs/gates/frame-envelope/build_and_test.sh` compiles `gs_frame_envelope.elf` (`10,447 B`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`, `DET=true`) and verifies `29/29` live assertions across 32 unpacked request fields, all 3 opcodes, native bitwise capability enforcement, deadline expiry, deterministic auth tagging, and all 7 fail-closed error codes (`1..7`), wired into `scripts/test-zero-node-all.sh`.
+
