@@ -181,7 +181,7 @@ read_i32() {
 }
 
 if [ "$NO_CACHE" -eq 0 ]; then
-  mkdir -p "$CACHE_DIR/s1" "$CACHE_DIR/s2" "$CACHE_DIR/s3" "$CACHE_DIR/s4" "$CACHE_DIR/s5"
+  mkdir -p "$CACHE_DIR/s1" "$CACHE_DIR/s2" "$CACHE_DIR/s3" "$CACHE_DIR/s4" "$CACHE_DIR/s5" "$CACHE_DIR/mod" "$CACHE_DIR/sym"
 fi
 
 WORK="$("$MKTEMP" -d "${TMPDIR:-/tmp}/gs-inc-XXXXXX")"
@@ -314,28 +314,98 @@ cas_store() {
 }
 
 # Stage tool hashes (content-addressed compiler identity)
+SYM_STORE="$ROOT_DIR/tools/gs-symbol-store/gs-symbol-store.sh"
+SYM_KERNEL="$ROOT_DIR/tools/gs-symbol-store/gs_symbol_store_kernel.elf"
+if [ -f "$SYM_KERNEL" ]; then
+  H_SYM_KERNEL="$(sha256_file "$SYM_KERNEL")"
+else
+  H_SYM_KERNEL="none"
+fi
+
 H_SRC="$(sha256_file "$S1_SRC")"
 H_ENTRY_SHA="$(sha256_file "$SRC")"
 MOD_CLOSURE_MANIFEST="$WORK/mod_closure.tsv"
+SYM_CLOSURE_MANIFEST="$WORK/sym_closure.tsv"
+SYM_CLOSURE_STABLE="$WORK/sym_closure_stable.tsv"
 : > "$MOD_CLOSURE_MANIFEST"
+: > "$SYM_CLOSURE_MANIFEST"
+: > "$SYM_CLOSURE_STABLE"
+
+MOD_TOTAL=0
+MOD_REUSED=0
+MOD_REBUILT=0
+
+record_module() {
+  _mp="$1"
+  [ -f "$_mp" ] || return 0
+  _msha="$(sha256_file "$_mp")"
+  MOD_TOTAL=$(( MOD_TOTAL + 1 ))
+  printf '%s\t%s\n' "$_mp" "$_msha" >> "$MOD_CLOSURE_MANIFEST"
+
+  _sym_cache="$CACHE_DIR/sym/${_msha}.sym.tsv"
+  _mod_meta="$CACHE_DIR/mod/${_msha}.meta"
+  _sym_state="MISS"
+  _scount=0
+  _ssha="none"
+
+  if [ "$NO_CACHE" -eq 0 ] && [ "$FORCE_COLD" -eq 0 ] && [ -f "$_sym_cache" ] && [ -f "$_mod_meta" ]; then
+    _sym_state="HIT"
+    MOD_REUSED=$(( MOD_REUSED + 1 ))
+    IFS="$(printf '\t')" read -r _meta_sha _scount _ssha _meta_kern < "$_mod_meta" || true
+    [ -n "$_scount" ] || _scount=0
+    [ -n "$_ssha" ] || _ssha="none"
+  else
+    MOD_REBUILT=$(( MOD_REBUILT + 1 ))
+    if [ -x "$SYM_STORE" ]; then
+      _sym_tmp="$WORK/sym_${MOD_TOTAL}.tsv"
+      "$SYM_STORE" index "$_mp" > "$_sym_tmp" 2>/dev/null || : > "$_sym_tmp"
+      _lines="$(wc -l < "$_sym_tmp" | tr -d ' ')"
+      if [ "$_lines" -gt 1 ]; then
+        _scount=$(( _lines - 1 ))
+      else
+        _scount=0
+      fi
+      _ssha="$(sha256_file "$_sym_tmp")"
+      if [ "$NO_CACHE" -eq 0 ]; then
+        cas_store "$_sym_tmp" "$_sym_cache"
+        printf '%s\t%s\t%s\t%s\n' "$_msha" "$_scount" "$_ssha" "$H_SYM_KERNEL" > "${_mod_meta}.tmp.$$"
+        "$FS_OPS" mv -f "${_mod_meta}.tmp.$$" "$_mod_meta"
+      fi
+    fi
+  fi
+  printf '%s\t%s\t%s\t%s\n' "$_mp" "$_msha" "$_ssha" "$_scount" >> "$SYM_CLOSURE_STABLE"
+  printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$MOD_TOTAL" "$_mp" "$_msha" "$_sym_state" "$_scount" "$_ssha" >> "$SYM_CLOSURE_MANIFEST"
+}
+
 if [ "$RESOLVE_IMPORTS" -eq 1 ] && [ -f "$WORK/import_order.txt" ]; then
   while IFS= read -r _mp; do
     [ -n "$_mp" ] || continue
-    [ -f "$_mp" ] || continue
-    printf '%s\t%s\n' "$_mp" "$(sha256_file "$_mp")" >> "$MOD_CLOSURE_MANIFEST"
+    record_module "$_mp"
   done < "$WORK/import_order.txt"
 fi
 if [ -n "$DEPS" ]; then
   old_ifs="$IFS"
   IFS="$NL"
   for _dp in $DEPS; do
-    [ -f "$_dp" ] || continue
-    printf '%s\t%s\n' "$_dp" "$(sha256_file "$_dp")" >> "$MOD_CLOSURE_MANIFEST"
+    record_module "$_dp"
   done
   IFS="$old_ifs"
 fi
-printf '%s\t%s\n' "$SRC" "$H_ENTRY_SHA" >> "$MOD_CLOSURE_MANIFEST"
+record_module "$SRC"
+
 H_MOD_CLOSURE="$(sha256_file "$MOD_CLOSURE_MANIFEST")"
+H_SYM_CLOSURE="$(sha256_file "$SYM_CLOSURE_STABLE")"
+if [ "$NO_CACHE" -eq 0 ]; then
+  SYM_GRAPH_FILE="$CACHE_DIR/sym/${H_MOD_CLOSURE}.closure.tsv"
+  {
+    printf 'imports_closure_sha256\t%s\n' "$H_MOD_CLOSURE"
+    printf 'sym_closure_sha256\t%s\n' "$H_SYM_CLOSURE"
+    printf 'sym_kernel_sha256\t%s\n' "$H_SYM_KERNEL"
+    printf 'idx\tpath\tmodule_sha256\tsym_state\tsym_count\tsym_sha256\n'
+    "$CORE_UTIL" cat "$SYM_CLOSURE_MANIFEST"
+  } > "${SYM_GRAPH_FILE}.tmp.$$"
+  "$FS_OPS" mv -f "${SYM_GRAPH_FILE}.tmp.$$" "$SYM_GRAPH_FILE"
+fi
 
 H_S1_BIN="$(sha256_file "$BUILDER")"
 H_S2_BIN="$(sha256_file "$RESOLVER")"
@@ -421,8 +491,8 @@ else
     printf '%s\n' "$S2_LEN" > "$S2_CACHE_LEN.tmp.$$"
     "$FS_OPS" mv -f "$S2_CACHE_LEN.tmp.$$" "$S2_CACHE_LEN"
     {
-      printf 'stage\ts2\nkey\t%s\nmodule_sha256\t%s\nstage_elf_sha256\t%s\nimports_closure_sha256\t%s\n' "$K2" "$H_ENTRY_SHA" "$H_S2_BIN" "$H_MOD_CLOSURE"
-      "$CORE_UTIL" cat "$MOD_CLOSURE_MANIFEST"
+      printf 'stage\ts2\nkey\t%s\nmodule_sha256\t%s\nstage_elf_sha256\t%s\nimports_closure_sha256\t%s\nsym_closure_sha256\t%s\nsym_kernel_sha256\t%s\n' "$K2" "$H_ENTRY_SHA" "$H_S2_BIN" "$H_MOD_CLOSURE" "$H_SYM_CLOSURE" "$H_SYM_KERNEL"
+      "$CORE_UTIL" cat "$SYM_CLOSURE_STABLE"
     } > "$S2_CACHE_MOD.tmp.$$"
     "$FS_OPS" mv -f "$S2_CACHE_MOD.tmp.$$" "$S2_CACHE_MOD"
   fi
@@ -514,10 +584,12 @@ else
     printf '%s %s\n' "$S4_LEN" "$S4_OFF" > "$S4_CACHE_META.tmp.$$"
     "$FS_OPS" mv -f "$S4_CACHE_META.tmp.$$" "$S4_CACHE_META"
     {
-      printf 'stage\ts4\nkey\t%s\nmodule_sha256\t%s\nstage_elf_sha256\t%s\nimports_closure_sha256\t%s\n' "$K4" "$H_ENTRY_SHA" "$H_S4_BIN" "$H_MOD_CLOSURE"
-      "$CORE_UTIL" cat "$MOD_CLOSURE_MANIFEST"
+      printf 'stage\ts4\nkey\t%s\nmodule_sha256\t%s\nstage_elf_sha256\t%s\nimports_closure_sha256\t%s\nsym_closure_sha256\t%s\nsym_kernel_sha256\t%s\n' "$K4" "$H_ENTRY_SHA" "$H_S4_BIN" "$H_MOD_CLOSURE" "$H_SYM_CLOSURE" "$H_SYM_KERNEL"
+      "$CORE_UTIL" cat "$SYM_CLOSURE_STABLE"
     } > "$S4_CACHE_MOD.tmp.$$"
     "$FS_OPS" mv -f "$S4_CACHE_MOD.tmp.$$" "$S4_CACHE_MOD"
+    printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$S4_LEN" "$S4_OFF" "$K2" "$K3" "$K4" "$H_MOD_CLOSURE" > "$CACHE_DIR/s4/${K4}.frag.meta.tmp.$$"
+    "$FS_OPS" mv -f "$CACHE_DIR/s4/${K4}.frag.meta.tmp.$$" "$CACHE_DIR/s4/${K4}.frag.meta"
   fi
 fi
 T_S4_MS=$(( $(now_ms) - T_S4_0 ))
@@ -559,13 +631,27 @@ else
   fi
 fi
 "$FS_OPS" chmod 700 "$OUT"
+if [ "$NO_CACHE" -eq 0 ]; then
+  S5_CACHE_LINK="$CACHE_DIR/s5/${K5}.link.tsv"
+  if [ "$FORCE_COLD" -eq 1 ] || [ ! -f "$S5_CACHE_LINK" ]; then
+    OUT_SHA="$(sha256_file "$OUT")"
+    {
+      printf 'stage\ts5\nkey\t%s\ns2_key\t%s\ns4_key\t%s\ns4_len\t%s\ns4_off\t%s\nimports_closure_sha256\t%s\nsym_closure_sha256\t%s\nsym_kernel_sha256\t%s\nelf_sha256\t%s\nmodules_total\t%s\nmodules_reused\t%s\nmodules_rebuilt\t%s\n' \
+        "$K5" "$K2" "$K4" "$S4_LEN" "$S4_OFF" "$H_MOD_CLOSURE" "$H_SYM_CLOSURE" "$H_SYM_KERNEL" "$OUT_SHA" "$MOD_TOTAL" "$MOD_REUSED" "$MOD_REBUILT"
+      "$CORE_UTIL" cat "$SYM_CLOSURE_MANIFEST"
+    } > "${S5_CACHE_LINK}.tmp.$$"
+    "$FS_OPS" mv -f "${S5_CACHE_LINK}.tmp.$$" "$S5_CACHE_LINK"
+  fi
+fi
 T_S5_MS=$(( $(now_ms) - T_S5_0 ))
 T_TOTAL_MS=$(( $(now_ms) - T_TOTAL_START ))
 
 if [ "$SHOW_METRICS" -eq 1 ]; then
   OUT_BYTES="$(file_size "$OUT")"
   _mc12="$(printf '%s' "$H_MOD_CLOSURE" | cut -c1-12)"
+  _sc12="$(printf '%s' "$H_SYM_CLOSURE" | cut -c1-12)"
+  _sk12="$(printf '%s' "$H_SYM_KERNEL" | cut -c1-12)"
   _k212="$(printf '%s' "$K2" | cut -c1-12)"
   _k412="$(printf '%s' "$K4" | cut -c1-12)"
-  echo "GS_INC_METRICS hash=$HASH_BACKEND total_ms=$T_TOTAL_MS bytes=$OUT_BYTES mod_closure=$_mc12 s2_key=$_k212 s4_key=$_k412 s1=$S1_STATE:${T_S1_MS}ms s2=$S2_STATE:${T_S2_MS}ms s3=$S3_STATE:${T_S3_MS}ms s4=$S4_STATE:${T_S4_MS}ms s5=$S5_STATE:${T_S5_MS}ms" >&2
+  echo "GS_INC_METRICS hash=$HASH_BACKEND total_ms=$T_TOTAL_MS bytes=$OUT_BYTES mod_closure=$_mc12 sym_closure=$_sc12 sym_kernel=$_sk12 mod_total=$MOD_TOTAL mod_reused=$MOD_REUSED mod_rebuilt=$MOD_REBUILT s2_key=$_k212 s4_key=$_k412 s1=$S1_STATE:${T_S1_MS}ms s2=$S2_STATE:${T_S2_MS}ms s3=$S3_STATE:${T_S3_MS}ms s4=$S4_STATE:${T_S4_MS}ms s5=$S5_STATE:${T_S5_MS}ms" >&2
 fi

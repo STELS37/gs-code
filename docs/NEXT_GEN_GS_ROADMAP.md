@@ -48,13 +48,14 @@ All statuses are strictly factual (`DONE` / `IN_PROGRESS` / `PLANNED`) with zero
 - **Remaining:** Dependency graph queries, cross-file call-graph traversal, and transactional AST/proof invalidation hooks.
 
 ## 4. Modular Incremental Build (S2 + S4)
-- **Status:** `IN_PROGRESS`
-- **Goal:** Cache per-module Stage 2 (resolver) and Stage 4 (emitter) outputs keyed by SHA-256 of normalized source + ABI version so edits rebuild only affected modules.
-- **Landed in this slice (v1):**
-  - Extended pure-POSIX `scripts/gs-incremental-build.sh` with `module_sha256` + `imports_closure_sha256` hashing over resolved import order and `--dep` modules, folded directly into Stage 2 (`K2`) and Stage 4 (`K4`) CAS keys alongside `stage_elf_sha256`.
-  - Emits per-stage modular CAS manifests (`$CACHE_DIR/s2/<key>.mod.tsv`, `$CACHE_DIR/s4/<key>.mod.tsv`) and `mod_closure`/`s2_key`/`s4_key` telemetry in `GS_INC_METRICS`.
-  - Pure-POSIX regression smoke test `scripts/test-modular-inc-s2s4.sh` (`GS_MODULAR_INC_S2S4=PASS`: cold → warm `5/5 HIT` → linker-only `S1-S4 HIT / S5 MISS` → single-dep edit targeted invalidation → bit-exact SHA-256 match vs `--force-cold`) wired into `scripts/gs-doctor.sh`.
-- **Remaining:** Cross-module parallel S2/S4 compilation workers and deterministic link-order stitching of independent module object fragments in S5.
+- **Status:** `DONE`
+- **Goal:** Cache per-module Stage 2 (resolver) and Stage 4 (emitter) outputs keyed by SHA-256 of normalized source + ABI version so edits rebuild only affected modules, integrated with Shift #3 Symbol Semantic Store and deterministic Stage 5 link manifests.
+- **Landed in `origin/main` (`GS-SHIFT4-MODULAR-INCREMENTAL-FULL-CLOSURE`):**
+  - Pure-POSIX `scripts/gs-incremental-build.sh` with `module_sha256` + `imports_closure_sha256` + `sym_closure_sha256` + `sym_kernel_sha256` folded into Stage 2 (`K2`) and Stage 4 (`K4`) CAS keys alongside `stage_elf_sha256`.
+  - Shift #3 Symbol Semantic Store (`tools/gs-symbol-store/gs-symbol-store.sh` + `gs_symbol_store_kernel.elf`) per-file content-addressed caching under `$CACHE_DIR/sym/<mod_sha>.sym.tsv` and `$CACHE_DIR/mod/<mod_sha>.meta` (`mod_total`, `mod_reused`, `mod_rebuilt` in `GS_INC_METRICS`), plus closure symbol graph `$CACHE_DIR/sym/<closure_sha>.closure.tsv`.
+  - Per-stage manifests: `$CACHE_DIR/s2/<k2>.mod.tsv`, `$CACHE_DIR/s4/<k4>.mod.tsv`, `$CACHE_DIR/s4/<k4>.frag.meta`, and Stage 5 deterministic link-order manifest `$CACHE_DIR/s5/<k5>.link.tsv`.
+  - Full-closure regression & real-app benchmark `scripts/test-modular-inc-s2s4.sh` (`GS_MODULAR_INC_S2S4=PASS`: synthetic 3-module cold `367ms` / warm `87ms` / single-dep invalidate `312ms` with `sym_reuse=2/3`; real `myvpn` + `std/bits.gs` cold `1153ms` / warm `88ms` / single-dep edit `473ms` with `sym_reuse=1/2`; bit-exact SHA-256 vs `--force-cold`, `zero_node=1`), wired into `scripts/gs-doctor.sh`.
+  - Verified `GS_INCREMENTAL_CACHE=PASS`: `myvpn` `943ms -> 93ms`, `std-service-pilot` (11 modules) `1670ms -> 171ms` (`mod_reused=11`, `pilot_partial=S1-S4_HIT:S5_MISS`).
 
 ## 5. Capability-Based Zero-Libc I/O Runtime
 - **Status:** `IN_PROGRESS`

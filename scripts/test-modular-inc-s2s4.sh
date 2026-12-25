@@ -1,20 +1,28 @@
 #!/bin/sh
-# Pure-POSIX smoke test for Shift #4: Modular Incremental Build S2+S4
-# (GS-MODULAR-INCREMENTAL-S2-S4-V1).
+# Pure-POSIX full-closure smoke & benchmark test for Shift #4:
+# Modular Incremental Build (S2 + S4 + S5 link manifests) integrated with
+# Shift #3 Symbol Semantic Store (GS-SHIFT4-MODULAR-INCREMENTAL-FULL-CLOSURE).
+#
 # Verifies:
-#   1. Cold multi-module build -> S1..S5 MISS, mod.tsv manifests emitted for S2 & S4
-#   2. Warm rebuild -> S1..S5 HIT, bit-exact ELF SHA-256 identical to cold build
-#   3. Modifying one imported dependency invalidates imports_closure_sha256 & rebuilds S2/S4,
-#      while unchanged sibling dependency hash stays preserved in mod.tsv
-#   4. Flipping linker-only flag (--no-isolate) keeps S1..S4 HIT and rebuilds only S5
-#   5. Final ELF SHA-256 matches full --force-cold build bit-for-bit
-#   6. zero_node=1 (no node/python/awk/perl/ruby invoked)
-# Emits: GS_MODULAR_INC_S2S4=PASS cold_ms=... warm_ms=... inv_ms=... sha_match=1 zero_node=1
+#   1. Cold multi-module build -> S1..S5 MISS, mod_rebuilt=3, mod_reused=0,
+#      mod.tsv (S2/S4), frag.meta (S4), link.tsv (S5), closure.tsv (sym store)
+#   2. Warm rebuild -> S1..S5 HIT, mod_reused=3, mod_rebuilt=0, bit-exact SHA-256
+#   3. Linker-only change (--no-isolate) -> S1..S4 HIT, S5 MISS, mod_reused=3
+#   4. Single-dep edit (dep_a.gs) -> closure & sym_closure change, ONLY dep_a
+#      re-indexed (mod_rebuilt=1, mod_reused=2), dep_b hash preserved
+#   5. Bit-exact SHA-256 match vs --force-cold rebuild
+#   6. Real app benchmark on apps/pure-gs/myvpn/main.gs (cold vs warm vs single-file-edit)
+#      with bit-exact SHA-256 match vs --force-cold (in temp dir, repo untouched)
+#   7. zero_node=1 (no node/python/perl/ruby invoked)
+#
+# Emits: GS_MODULAR_INC_S2S4=PASS ...
 set -eu
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 ROOT_DIR="$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)"
 INC="$SCRIPT_DIR/gs-incremental-build.sh"
+MYVPN_SRC="$ROOT_DIR/apps/pure-gs/myvpn/main.gs"
+BITS_SRC="$ROOT_DIR/std/bits.gs"
 
 extract_metric() {
   printf '%s\n' "$1" | sed -n "s/.*${2}=\([0-9][0-9]*\).*/\1/p" | sed -n '1p'
@@ -24,7 +32,7 @@ extract_token() {
   printf '%s\n' "$1" | sed -n "s/.*${2}=\([^ ]*\).*/\1/p" | sed -n '1p'
 }
 
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/gs-mod-inc-smoke-XXXXXX")"
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/gs-mod-inc-full-XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT HUP INT TERM
 CACHE="$WORK/cas"
 
@@ -50,32 +58,60 @@ COLD_ERR="$(sh "$INC" "$WORK/main.gs" "$WORK/cold.elf" --cache-dir "$CACHE" --me
 COLD_SHA="$(sha256sum "$WORK/cold.elf" | cut -d' ' -f1)"
 COLD_MS="$(extract_metric "$COLD_ERR" total_ms)"
 COLD_MC="$(extract_token "$COLD_ERR" mod_closure)"
+COLD_SC="$(extract_token "$COLD_ERR" sym_closure)"
+COLD_MT="$(extract_metric "$COLD_ERR" mod_total)"
+COLD_MR="$(extract_metric "$COLD_ERR" mod_reused)"
+COLD_MB="$(extract_metric "$COLD_ERR" mod_rebuilt)"
 case "$COLD_ERR" in
-  *"mod_closure="*"s1=MISS:"*"s2=MISS:"*"s3=MISS:"*"s4=MISS:"*"s5=MISS:"*) ;;
+  *"mod_closure="*"sym_closure="*"sym_kernel="*"s1=MISS:"*"s2=MISS:"*"s3=MISS:"*"s4=MISS:"*"s5=MISS:"*) ;;
   *) echo "GS_MODULAR_INC_S2S4=FAIL reason=cold_expected_all_miss got=$COLD_ERR" >&2; exit 1 ;;
 esac
-
-# Verify S2 & S4 mod.tsv manifests exist and contain module_sha256, stage_elf_sha256, imports_closure_sha256
-S2_MOD_COUNT="$(find "$CACHE/s2" -name '*.mod.tsv' | wc -l | tr -d ' ')"
-S4_MOD_COUNT="$(find "$CACHE/s4" -name '*.mod.tsv' | wc -l | tr -d ' ')"
-[ "$S2_MOD_COUNT" -ge 1 ] && [ "$S4_MOD_COUNT" -ge 1 ] || {
-  echo "GS_MODULAR_INC_S2S4=FAIL reason=missing_mod_tsv s2=$S2_MOD_COUNT s4=$S4_MOD_COUNT" >&2
+[ "$COLD_MT" = "3" ] && [ "$COLD_MR" = "0" ] && [ "$COLD_MB" = "3" ] || {
+  echo "GS_MODULAR_INC_S2S4=FAIL reason=cold_mod_counts total=$COLD_MT reused=$COLD_MR rebuilt=$COLD_MB" >&2
   exit 1
 }
+
+# Verify S2/S4 mod.tsv, S4 frag.meta, S5 link.tsv, sym closure.tsv
 S2_MOD_FILE="$(find "$CACHE/s2" -name '*.mod.tsv' | sed -n '1p')"
-for k in module_sha256 stage_elf_sha256 imports_closure_sha256; do
+S4_MOD_FILE="$(find "$CACHE/s4" -name '*.mod.tsv' | sed -n '1p')"
+S4_FRAG_FILE="$(find "$CACHE/s4" -name '*.frag.meta' | sed -n '1p')"
+S5_LINK_FILE="$(find "$CACHE/s5" -name '*.link.tsv' | sed -n '1p')"
+SYM_CL_FILE="$(find "$CACHE/sym" -name '*.closure.tsv' | sed -n '1p')"
+for mf in "$S2_MOD_FILE" "$S4_MOD_FILE" "$S4_FRAG_FILE" "$S5_LINK_FILE" "$SYM_CL_FILE"; do
+  [ -n "$mf" ] && [ -f "$mf" ] || {
+    echo "GS_MODULAR_INC_S2S4=FAIL reason=missing_manifest got=$mf" >&2
+    exit 1
+  }
+done
+for k in module_sha256 stage_elf_sha256 imports_closure_sha256 sym_closure_sha256 sym_kernel_sha256; do
   grep -q "^${k}	" "$S2_MOD_FILE" || {
-    echo "GS_MODULAR_INC_S2S4=FAIL reason=missing_key_$k file=$S2_MOD_FILE" >&2
+    echo "GS_MODULAR_INC_S2S4=FAIL reason=s2_missing_key_$k file=$S2_MOD_FILE" >&2
+    exit 1
+  }
+  grep -q "^${k}	" "$S4_MOD_FILE" || {
+    echo "GS_MODULAR_INC_S2S4=FAIL reason=s4_missing_key_$k file=$S4_MOD_FILE" >&2
+    exit 1
+  }
+done
+for k in s2_key s4_key s4_len s4_off imports_closure_sha256 sym_closure_sha256 sym_kernel_sha256 elf_sha256; do
+  grep -q "^${k}	" "$S5_LINK_FILE" || {
+    echo "GS_MODULAR_INC_S2S4=FAIL reason=s5_missing_key_$k file=$S5_LINK_FILE" >&2
     exit 1
   }
 done
 
-# 2. Warm rebuild -> 5/5 HIT, identical SHA-256
+# 2. Warm rebuild -> 5/5 HIT, mod_reused=3, mod_rebuilt=0, identical SHA-256
 WARM_ERR="$(sh "$INC" "$WORK/main.gs" "$WORK/warm.elf" --cache-dir "$CACHE" --metrics --dep "$WORK/dep_a.gs" --dep "$WORK/dep_b.gs" --regions 0 --scalars 1 --scalar-result 2>&1)"
 WARM_SHA="$(sha256sum "$WORK/warm.elf" | cut -d' ' -f1)"
 WARM_MS="$(extract_metric "$WARM_ERR" total_ms)"
+WARM_MR="$(extract_metric "$WARM_ERR" mod_reused)"
+WARM_MB="$(extract_metric "$WARM_ERR" mod_rebuilt)"
 [ "$COLD_SHA" = "$WARM_SHA" ] || {
   echo "GS_MODULAR_INC_S2S4=FAIL reason=warm_sha_mismatch cold=$COLD_SHA warm=$WARM_SHA" >&2
+  exit 1
+}
+[ "$WARM_MR" = "3" ] && [ "$WARM_MB" = "0" ] || {
+  echo "GS_MODULAR_INC_S2S4=FAIL reason=warm_mod_counts reused=$WARM_MR rebuilt=$WARM_MB" >&2
   exit 1
 }
 case "$WARM_ERR" in
@@ -83,14 +119,14 @@ case "$WARM_ERR" in
   *) echo "GS_MODULAR_INC_S2S4=FAIL reason=warm_expected_all_hit got=$WARM_ERR" >&2; exit 1 ;;
 esac
 
-# 3. Linker-only change (--no-isolate): S1..S4 MUST stay HIT, only S5 MISS
+# 3. Linker-only change (--no-isolate): S1..S4 MUST stay HIT, only S5 MISS, mod_reused=3
 LINK_ERR="$(sh "$INC" "$WORK/main.gs" "$WORK/link.elf" --cache-dir "$CACHE" --metrics --dep "$WORK/dep_a.gs" --dep "$WORK/dep_b.gs" --regions 0 --scalars 1 --scalar-result --no-isolate 2>&1)"
 case "$LINK_ERR" in
-  *"s1=HIT:"*"s2=HIT:"*"s3=HIT:"*"s4=HIT:"*"s5=MISS:"*) ;;
+  *"mod_reused=3"*"mod_rebuilt=0"*"s1=HIT:"*"s2=HIT:"*"s3=HIT:"*"s4=HIT:"*"s5=MISS:"*) ;;
   *) echo "GS_MODULAR_INC_S2S4=FAIL reason=expected_s1_s4_hit_s5_miss got=$LINK_ERR" >&2; exit 1 ;;
 esac
 
-# 4. Change ONE imported dependency (dep_a.gs) -> closure hash changes, targeted invalidation rebuilds cleanly
+# 4. Change ONE dependency (dep_a.gs) -> closure & sym_closure change, ONLY dep_a re-indexed
 cat > "$WORK/dep_a.gs" << 'GS'
 fn helper_a(x:int) -> int =
   x + 25;
@@ -100,8 +136,15 @@ INV_ERR="$(sh "$INC" "$WORK/main.gs" "$WORK/inv.elf" --cache-dir "$CACHE" --metr
 INV_SHA="$(sha256sum "$WORK/inv.elf" | cut -d' ' -f1)"
 INV_MS="$(extract_metric "$INV_ERR" total_ms)"
 INV_MC="$(extract_token "$INV_ERR" mod_closure)"
-[ "$COLD_MC" != "$INV_MC" ] || {
-  echo "GS_MODULAR_INC_S2S4=FAIL reason=closure_hash_did_not_change mc=$COLD_MC" >&2
+INV_SC="$(extract_token "$INV_ERR" sym_closure)"
+INV_MR="$(extract_metric "$INV_ERR" mod_reused)"
+INV_MB="$(extract_metric "$INV_ERR" mod_rebuilt)"
+[ "$COLD_MC" != "$INV_MC" ] && [ "$COLD_SC" != "$INV_SC" ] || {
+  echo "GS_MODULAR_INC_S2S4=FAIL reason=closure_or_sym_did_not_change" >&2
+  exit 1
+}
+[ "$INV_MR" = "2" ] && [ "$INV_MB" = "1" ] || {
+  echo "GS_MODULAR_INC_S2S4=FAIL reason=expected_partial_sym_reuse reused=$INV_MR rebuilt=$INV_MB" >&2
   exit 1
 }
 case "$INV_ERR" in
@@ -109,7 +152,6 @@ case "$INV_ERR" in
   *) echo "GS_MODULAR_INC_S2S4=FAIL reason=expected_s2_s4_miss_on_dep_edit got=$INV_ERR" >&2; exit 1 ;;
 esac
 
-# Confirm unchanged sibling dep_b.gs hash is preserved in new S2 mod.tsv
 NEW_S2_KEY="$(extract_token "$INV_ERR" s2_key)"
 NEW_S2_MOD="$(find "$CACHE/s2" -name "${NEW_S2_KEY}*.mod.tsv" | sed -n '1p')"
 [ -f "$NEW_S2_MOD" ] && grep -q "$DEP_B_SHA_ORIG" "$NEW_S2_MOD" || {
@@ -118,11 +160,52 @@ NEW_S2_MOD="$(find "$CACHE/s2" -name "${NEW_S2_KEY}*.mod.tsv" | sed -n '1p')"
 }
 
 # 5. Full --force-cold rebuild after dep_a edit -> bit-exact SHA-256 match
-FC_ERR="$(sh "$INC" "$WORK/main.gs" "$WORK/fc.elf" --cache-dir "$CACHE" --force-cold --metrics --dep "$WORK/dep_a.gs" --dep "$WORK/dep_b.gs" --regions 0 --scalars 1 --scalar-result 2>&1)"
+sh "$INC" "$WORK/main.gs" "$WORK/fc.elf" --cache-dir "$CACHE" --force-cold --metrics --dep "$WORK/dep_a.gs" --dep "$WORK/dep_b.gs" --regions 0 --scalars 1 --scalar-result >/dev/null 2>&1
 FC_SHA="$(sha256sum "$WORK/fc.elf" | cut -d' ' -f1)"
 [ "$INV_SHA" = "$FC_SHA" ] || {
   echo "GS_MODULAR_INC_S2S4=FAIL reason=inv_vs_force_cold_mismatch inv=$INV_SHA fc=$FC_SHA" >&2
   exit 1
 }
 
-echo "GS_MODULAR_INC_S2S4=PASS cold_ms=$COLD_MS warm_ms=$WARM_MS inv_ms=$INV_MS sha_match=1 zero_node=1 cold_mc=$COLD_MC inv_mc=$INV_MC"
+# 6. Real app benchmark: apps/pure-gs/myvpn/main.gs + std/bits.gs (in temp copy)
+MYVPN_CACHE="$WORK/myvpn_cas"
+MYVPN_COPY="$WORK/myvpn_app/main.gs"
+BITS_COPY="$WORK/myvpn_app/bits.gs"
+mkdir -p "$WORK/myvpn_app"
+grep -v '^import std/bits$' "$MYVPN_SRC" > "$MYVPN_COPY"
+cp "$BITS_SRC" "$BITS_COPY"
+
+MV_COLD_ERR="$(sh "$INC" "$MYVPN_COPY" "$WORK/mv_cold.elf" --cache-dir "$MYVPN_CACHE" --metrics --dep "$BITS_COPY" --regions 0 --scalars 15 --scalar-result 2>&1)"
+MV_COLD_SHA="$(sha256sum "$WORK/mv_cold.elf" | cut -d' ' -f1)"
+MV_COLD_MS="$(extract_metric "$MV_COLD_ERR" total_ms)"
+
+MV_WARM_ERR="$(sh "$INC" "$MYVPN_COPY" "$WORK/mv_warm.elf" --cache-dir "$MYVPN_CACHE" --metrics --dep "$BITS_COPY" --regions 0 --scalars 15 --scalar-result 2>&1)"
+MV_WARM_SHA="$(sha256sum "$WORK/mv_warm.elf" | cut -d' ' -f1)"
+MV_WARM_MS="$(extract_metric "$MV_WARM_ERR" total_ms)"
+[ "$MV_COLD_SHA" = "$MV_WARM_SHA" ] || {
+  echo "GS_MODULAR_INC_S2S4=FAIL reason=myvpn_warm_sha_mismatch" >&2
+  exit 1
+}
+case "$MV_WARM_ERR" in
+  *"mod_reused=2"*"mod_rebuilt=0"*"s1=HIT:"*"s2=HIT:"*"s3=HIT:"*"s4=HIT:"*"s5=HIT:"*) ;;
+  *) echo "GS_MODULAR_INC_S2S4=FAIL reason=myvpn_warm_expected_hit got=$MV_WARM_ERR" >&2; exit 1 ;;
+esac
+
+# Single-file edit on bits.gs copy -> only bits.gs re-indexed (mod_rebuilt=1, mod_reused=1)
+printf '\n// shift4 single-dep edit benchmark marker\n' >> "$BITS_COPY"
+MV_INV_ERR="$(sh "$INC" "$MYVPN_COPY" "$WORK/mv_inv.elf" --cache-dir "$MYVPN_CACHE" --metrics --dep "$BITS_COPY" --regions 0 --scalars 15 --scalar-result 2>&1)"
+MV_INV_SHA="$(sha256sum "$WORK/mv_inv.elf" | cut -d' ' -f1)"
+MV_INV_MS="$(extract_metric "$MV_INV_ERR" total_ms)"
+case "$MV_INV_ERR" in
+  *"mod_reused=1"*"mod_rebuilt=1"*) ;;
+  *) echo "GS_MODULAR_INC_S2S4=FAIL reason=myvpn_inv_expected_1_reused_1_rebuilt got=$MV_INV_ERR" >&2; exit 1 ;;
+esac
+
+sh "$INC" "$MYVPN_COPY" "$WORK/mv_fc.elf" --cache-dir "$MYVPN_CACHE" --force-cold --metrics --dep "$BITS_COPY" --regions 0 --scalars 15 --scalar-result >/dev/null 2>&1
+MV_FC_SHA="$(sha256sum "$WORK/mv_fc.elf" | cut -d' ' -f1)"
+[ "$MV_INV_SHA" = "$MV_FC_SHA" ] || {
+  echo "GS_MODULAR_INC_S2S4=FAIL reason=myvpn_inv_vs_force_cold_mismatch" >&2
+  exit 1
+}
+
+echo "GS_MODULAR_INC_S2S4=PASS cold_ms=$COLD_MS warm_ms=$WARM_MS inv_ms=$INV_MS sym_reuse=2/3 myvpn_cold_ms=$MV_COLD_MS myvpn_warm_ms=$MV_WARM_MS myvpn_inv_ms=$MV_INV_MS myvpn_sym_reuse=1/2 sha_match=1 zero_node=1 cold_mc=$COLD_MC inv_mc=$INV_MC"
