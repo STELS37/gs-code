@@ -1068,5 +1068,17 @@ assert_bin "cuelw63_2270" "$CUEL_W63_ELF" 2270 5 6 2 0 8 1 0 0 0 0 0 0 81 730 0 
 assert_bin "cuelw63_2271" "$CUEL_W63_ELF" 2271 5 6 2 0 8 0 0 1 0 0 0 0 81 730 0 0
 assert_bin "cuelw63_2272" "$CUEL_W63_ELF" 2272 5 6 2 0 8 0 0 0 0 0 0 0 80 730 0 0
 
+# 81. gs_coreutils_elim_w64.elf (16q: 9 tests, 0 + 2273..2280; 82-ELF / 748-test, section 81)
+CUEL_W64_ELF="$BIN_DIR/gs_coreutils_elim_w64.elf"
+assert_bin "cuelw64_pass" "$CUEL_W64_ELF" 0    5 6 2 0 8 0 0 0 0 0 0 0 82 739 0 0
+assert_bin "cuelw64_2273" "$CUEL_W64_ELF" 2273 6 6 2 0 8 0 0 0 0 0 0 0 82 739 0 0
+assert_bin "cuelw64_2274" "$CUEL_W64_ELF" 2274 5 7 2 0 8 0 0 0 0 0 0 0 82 739 0 0
+assert_bin "cuelw64_2275" "$CUEL_W64_ELF" 2275 5 6 3 0 8 0 0 0 0 0 0 0 82 739 0 0
+assert_bin "cuelw64_2276" "$CUEL_W64_ELF" 2276 5 6 2 1 8 0 0 0 0 0 0 0 82 739 0 0
+assert_bin "cuelw64_2277" "$CUEL_W64_ELF" 2277 5 6 2 0 7 0 0 0 0 0 0 0 82 739 0 0
+assert_bin "cuelw64_2278" "$CUEL_W64_ELF" 2278 5 6 2 0 8 1 0 0 0 0 0 0 82 739 0 0
+assert_bin "cuelw64_2279" "$CUEL_W64_ELF" 2279 5 6 2 0 8 0 0 1 0 0 0 0 82 739 0 0
+assert_bin "cuelw64_2280" "$CUEL_W64_ELF" 2280 5 6 2 0 8 0 0 0 0 0 0 0 81 739 0 0
+
 printf 'GS_NATIVE_SELF_TEST=%s/%s_PASS (fail=%s)\n' "$PASS" "$((PASS + FAIL))" "$FAIL"
 [ "$FAIL" = "0" ] || exit 1
