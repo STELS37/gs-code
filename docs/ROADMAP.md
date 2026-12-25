@@ -420,7 +420,7 @@ Live repository counts verified against `origin/main` `ce633000c714a5fab79b4a9cb
 | `std/*.gs` / `std/` files | **233 / 242** | `std/manifest.tsv` `234` rows; `std/SHA256SUMS` `OK(233/233)`; `evolution/std-semantic-index.tsv` `1435` rows (`STD_INDEX_CHECK=PASS`) |
 | `benchmarks/agentic-arena/tasks-v2.tsv` | **859 tasks** | Header-excluded count; `arena148=148/148`, `arena212=212/212`, `arena350=350/350` (`build_err=0`) |
 | `*.c` / `*.py` / `*.sh` (repo-wide) | **343 / 16 / 672** | Live `find` counts on `ce633000` |
-| `.github/workflows/ci.yml` (`verify` job) | **96 steps** | `95` named + `actions/checkout` |
+| `.github/workflows/ci.yml` (`verify` job) | **101 steps** | `100` named + `actions/checkout` |
 | `selfhost-pure-gs/integrations/` | **15 dirs / 73 files** | All `15/15` `SHA256SUMS` `OK` |
 | `selfhost-pure-gs/gates/` | **49 dirs / 346 files** | `105` `.gs`, `99` `.elf`; `p5_law_witness_gate` + `ABI_MATRIX.tsv` (5 zero-libc ELF64 gates) |
 | `selfhost-pure-gs/gen/*.elf` (`S1–S5`) | **5 ELFs / 527,371 B** | Unified `EF_PROC` + `W1.5`–`W23` (`5ac6e6f`) |

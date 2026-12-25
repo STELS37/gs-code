@@ -477,6 +477,26 @@ jobs:
         run: |
           (cd selfhost-pure-gs/integrations/cron-sched-pure-gs && sha256sum -c SHA256SUMS)
           python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','./selfhost-pure-gs/integrations/cron-sched-pure-gs/cron_sched_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('CRON_SCHED_PURE_GS_GATE=PASS' if v=='1 36 36 0 1 1 1 1129467726' else f'CRON_SCHED_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 36 36 0 1 1 1 1129467726' else 1)"
+      - name: Run pure-GS zlib/DEFLATE codec gate
+        run: |
+          (cd selfhost-pure-gs/integrations/zlib-deflate-pure-gs && sha256sum -c SHA256SUMS)
+          python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','./selfhost-pure-gs/integrations/zlib-deflate-pure-gs/zlib_deflate_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('ZLIB_DEFLATE_PURE_GS_GATE=PASS' if v=='1 36 36 0 1 1 1 1514948930' else f'ZLIB_DEFLATE_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 36 36 0 1 1 1 1514948930' else 1)"
+      - name: Run pure-GS LZ4 frame codec gate
+        run: |
+          (cd selfhost-pure-gs/integrations/lz4-frame-pure-gs && sha256sum -c SHA256SUMS)
+          python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','./selfhost-pure-gs/integrations/lz4-frame-pure-gs/lz4_frame_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('LZ4_FRAME_PURE_GS_GATE=PASS' if v=='1 34 34 0 1 1 1 1280980038' else f'LZ4_FRAME_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 34 34 0 1 1 1 1280980038' else 1)"
+      - name: Run pure-GS PEM/PKCS#8 key loader gate
+        run: |
+          (cd selfhost-pure-gs/integrations/pem-key-loader-pure-gs && sha256sum -c SHA256SUMS)
+          python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','./selfhost-pure-gs/integrations/pem-key-loader-pure-gs/pem_key_loader_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('PEM_KEY_LOADER_PURE_GS_GATE=PASS' if v=='1 36 36 0 1 1 1 1346719051' else f'PEM_KEY_LOADER_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 36 36 0 1 1 1 1346719051' else 1)"
+      - name: Run pure-GS RFC 2986 PKCS#10 CSR verifier gate
+        run: |
+          (cd selfhost-pure-gs/integrations/pkcs10-csr-pure-gs && sha256sum -c SHA256SUMS)
+          python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','./selfhost-pure-gs/integrations/pkcs10-csr-pure-gs/pkcs10_csr_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('PKCS10_CSR_PURE_GS_GATE=PASS' if v=='1 38 38 0 1 1 1 1129534038' else f'PKCS10_CSR_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 38 38 0 1 1 1 1129534038' else 1)"
+      - name: Run pure-GS ELF64 parser & security verifier gate
+        run: |
+          (cd selfhost-pure-gs/integrations/elf64-verifier-pure-gs && sha256sum -c SHA256SUMS)
+          python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','./selfhost-pure-gs/integrations/elf64-verifier-pure-gs/elf64_verifier_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('ELF64_VERIFIER_PURE_GS_GATE=PASS' if v=='1 36 36 0 1 1 1 1162626614' else f'ELF64_VERIFIER_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 36 36 0 1 1 1 1162626614' else 1)"
       - name: Run zero-Node pure-GS all-trees CI gate
         run: env -i PATH="" ./integration/all-trees-master-gate/gs_all_trees_ci_gate.elf .
   docs:
