@@ -79,6 +79,8 @@ import std/policy-eval
 import std/bits
 import std/proc
 import std/url
+import std/base64
+import std/cli
 
 fn app_main(payload_bytes:int, codepoint:int) -> int =
   let min_obj = std_storage_min_object_bytes(payload_bytes) in
@@ -136,6 +138,8 @@ fn app_main(payload_bytes:int, codepoint:int) -> int =
   let val_ok = std_val_is_sha256_len(64) in
   let proc_ok = std_sys_fork() in
   let url_ok = std_url_max_len() in
+  let b64_std_len = std_base64_enc_len(payload_bytes, 1) in
+  let cli_ok = std_cli_max_argc() in
   min_obj + arena + valid_cp + cap + hex_a + lo +
   dns_w + port_ok + sha_pad + gcm_len + ws_w + pg_w +
   rp_cnt + scram_ok + x_ok + b64_len + dq_words + sp_key +
@@ -143,7 +147,7 @@ fn app_main(payload_bytes:int, codepoint:int) -> int =
   tz_w + op_idx + ow_rel + avl_w + elf_sz + uni_ok +
   nfc_ok + jint_ok + jq_ok + srot_n + eh_b + es_b +
   ew_b + h1_ka + hr_ok + hs_ok + png_s + png_w +
-  rast_b + sk_ok + cks + pe_ok + bt_ok + fmt_ok + rx_ok + tls_ok + osfs_ok + sq_ok + val_ok + proc_ok + url_ok;
+  rast_b + sk_ok + cks + pe_ok + bt_ok + fmt_ok + rx_ok + tls_ok + osfs_ok + sq_ok + val_ok + proc_ok + url_ok + b64_std_len + cli_ok;
 GSEOF
 
 DEPS="$("$BUILD" --list-deps "$WORK/consumer.gs")"
@@ -178,7 +182,7 @@ fi
 } | "$ENV_EXEC" "$WORK/consumer.elf" > "$WORK/out.bin"
 
 RES="$("$OD" i64 < "$WORK/out.bin" | { read -r first _rest; printf '%s' "$first"; })"
-EXPECTED=204904
+EXPECTED=205168
 if [ "$RES" != "$EXPECTED" ]; then
   echo "GS_STDLIB_IMPORTS_GATE=FAIL got=$RES expected=$EXPECTED" >&2
   exit 1
