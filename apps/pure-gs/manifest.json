@@ -2,7 +2,7 @@
   "schemaVersion": "pure-gs-revolution-v2",
   "eventDriven": "systemd.path(inotify)+CAS+auto-ABI",
   "stack": "stack64",
-  "s1_s5_bytes": 237186,
+  "s1_s5_bytes": 234386,
   "launcher_bytes": 9776,
   "apps": [
     {
@@ -45,8 +45,8 @@
       "entry_fn": "slteshka_security_engine_v102",
       "scalars": 15,
       "source": "slteshka/main.gs",
-      "source_bytes": 216490,
-      "source_sha256": "1c83a3ac7c04b030481f7066ab9307478d408a9d2f44d6bdcde7802eb5a56804",
+      "source_bytes": 213681,
+      "source_sha256": "ac4578d202aa2ef81b37fcdc486f7738158ca0af5a32853a2aca235e585814c1",
       "scope": "Multi-domain security & quorum policy engine (auto-ABI raw i64)"
     },
     {
@@ -56,8 +56,8 @@
       "entry_fn": "verify_ledger_record_v74",
       "scalars": 15,
       "source": "ledger/main.gs",
-      "source_bytes": 201252,
-      "source_sha256": "354ac380906123ff576cec37247cb3bcaa35f56f8daefccd925c66187babf79b",
+      "source_bytes": 199653,
+      "source_sha256": "86ef476134e71900bf9f445cf094e54d98397f8b1c0b9d4c8525e98507ac6efb",
       "scope": "Ledger/DAG invariant & protocol verifier (auto-ABI raw i64)"
     },
     {

@@ -141,12 +141,10 @@ fn rs_q_hi(v:int) -> int =
   1048576*a+65536*b+4096*c+256*d+16*e+f;
 fn rs_q_2(v:int) -> int =
   let e=rs_q4(v,16) in 16*e+rs_q4(v-4096*e,1);
-fn rs_q(v:int) -> int =
-  v<256 ? 0 : v<4096 ? rs_q4(v,1) : v<65536 ? rs_q_2(v) : rs_q_hi(v);
+fn rs_q(v:int) -> int = v >> 8;
 fn rs_byte(x:int,i:int) -> int =
-  let y=(x<(-2147483648) || x>2147483647 ? 0 : x),v=y<0 ? 4294967296+y : y,
-      q0=rs_q(v),q1=rs_q(q0)
-  ,q2=rs_q(q1) in i==0 ? v-256*q0 : i==1 ? q0-256*q1 : i==2 ? q1-256*q2 : q2;
+  let y=(x<(-2147483648) || x>2147483647 ? 0 : x),v=y<0 ? 4294967296+y : y in
+  (v >> (i * 8)) & 255;
 fn rs_piece_s(s:ints,w:int) -> int =
   w< -20 ? -1 :
   w>= -4 ? rs_byte(rs_get(s,6),-w-1) :
@@ -218,8 +216,7 @@ fn rs_emit_rodata_lea(s:ints,p:int,x:int,rbase:int) -> ints
     let b0=rs_byte(d,0) in rs_w2(s,b,363848+(b0>=128?b0-256:b0)*16777216,rs_byte(d,1)+rs_byte(d,2)*256+rs_byte(d,3)*65536+1342177280);
 
 fn rs_align16(v:int) -> int =
-  let lo=v-256*rs_q(v),r1=lo-(lo>=128?128:0),r2=r1-(r1>=64?64:0),r3=r2-(r2>=32?32:0) in
-  (let rem=r3-(r3>=16?16:0) in rem==0 ? v : v+(16-rem));
+  let rem=v & 15 in rem==0 ? v : v+(16-rem);
 fn rs_copy_pool(s:ints,i:int,g:ints,from:int,to:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = ints_set(s,262144+to+i,rs_get(g,from+i));

@@ -128,13 +128,9 @@ fn el_region_one_b(s:ints,i:int,hdr:int) -> ints =
 fn el_region_one(s:ints,i:int,hdr:int) -> ints =
  el_region_one_b(el_u32(el_b4(el_rel(el_b5(el_u32(el_b4(s,72,139,132,36),i*8),72,57,200,15,135),1),72,137,132,36),hdr+i*16),i,hdr);
 
-fn el_bit4(m:int,i:int) -> int =
- let b3=m>=8?1:0,m2=m-8*b3,b2=m2>=4?1:0,m1=m2-4*b2,b1=m1>=2?1:0 in
- (let b0=m1-2*b1 in i==0?b0:i==1?b1:i==2?b2:b3);
+fn el_bit4(m:int,i:int) -> int = (m >> i) & 1;
 
-fn el_bit(m:int,i:int) -> int =
- let n4=el_q4(m,256),r16=m-65536*n4,n3=el_q4(r16,16),r12=r16-4096*n3,hi=el_q4(r12,1),r8=r12-256*hi,mid=el_q4(16*r8,1) in
- (let lo=r8-16*mid in i<4?el_bit4(lo,i):i<8?el_bit4(mid,i-4):i<12?el_bit4(hi,i-8):i<16?el_bit4(n3,i-12):el_bit4(n4,i-16));
+fn el_bit(m:int,i:int) -> int = (m >> i) & 1;
 fn el_scalar_one(s:ints,i:int,g:ints) -> ints =
  let reg=el_g(g,3),sca=el_g(g,4),bmask=el_g(g,5),hdr=(reg+sca)*8,
      s1=el_u32(el_b4(s,72,139,132,36),(reg+i)*8),
