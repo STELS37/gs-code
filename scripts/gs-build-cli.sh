@@ -245,7 +245,7 @@ if [ "$DO_DET" = "1" ]; then
 fi
 
 BYTES="$(wc -c < "$OUT" | tr -d ' ')"
-SHA256="$(sha256sum "$OUT" | awk '{print $1}')"
+SHA256="$("$ROOT_DIR/selfhost-pure-gs/bin/gs_env_exec.elf" "$ROOT_DIR/scripts/pure-gs/gs_release_seal.elf" --sha256 "$OUT")"
 
 # 5. Optional isolated smoke test under env -i PATH=""
 RC_STATE="skip"

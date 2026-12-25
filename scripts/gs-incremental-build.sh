@@ -260,7 +260,8 @@ if [ -n "$MANIFEST_PATH" ]; then
     _nr="${_nr_arg%%:*}"
     _fl="${_nr_arg##*:}"
     { "$PACK_LE" u64 "$CAP_MASK"; "$PACK_LE" u64 "$_nr"; "$PACK_LE" u64 "$_fl"; } | "$ENV_EXEC" "$POL_ELF" > "$WORK/cap_pol.out"
-    _allow="$("$OD_READ" i64 < "$WORK/cap_pol.out" | awk '{print $1}')"
+    _allow_raw="$("$OD_READ" i64 < "$WORK/cap_pol.out")"
+    _allow="${_allow_raw%% *}"
     if [ "$_allow" != "0" ]; then
       echo "GS_CAP_MANIFEST_GATE=FAIL reason=policy_violation mask=$CAP_MASK nr=$_nr flags=$_fl" >&2
       exit 1
@@ -423,14 +424,6 @@ elif [ -n "$DEPS" ]; then
   "$CORE_UTIL" cat "$SRC" >> "$S1_SRC"
 fi
 
-# Lower Pillar 5 Zero-MD semantic annotations (enum/machine/topology/law/node/match)
-# to match scripts/gs-build.sh and scripts/gs-selfhost-compile.sh before S1 hashing & build.
-SEMANTIC_LOWER="$SCRIPT_DIR/gs-semantic-lower.sh"
-if [ -x "$SEMANTIC_LOWER" ] && [ -f "$S1_SRC" ] && grep -qE '^[[:space:]]*(enum|machine|topology|law|node\()[[:space:]]*|[[:space:]]match[[:space:]]*\(|::can_transition\(' "$S1_SRC"; then
-  S1_SEM_SRC="$WORK/s1_lowered.gs"
-  sh "$SEMANTIC_LOWER" "$S1_SRC" "$S1_SEM_SRC"
-  S1_SRC="$S1_SEM_SRC"
-fi
 # Atomic cache store helper
 cas_store() {
   _src="$1"

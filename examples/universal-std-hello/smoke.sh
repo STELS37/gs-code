@@ -23,7 +23,8 @@ trap 'rm -f "$TMP"' EXIT
   "$PACK" u64 42
   "$PACK" u64 7
 } | "$ENV_EXEC" "$ELF" > "$TMP"
-RES="$("$OD" i64 < "$TMP" | awk '{print $1}')"
+RES_RAW="$("$OD" i64 < "$TMP")"
+RES="${RES_RAW%% *}"
 # Expected: h0 = (7*131 + 42 + 17) = 976; h1 = (976*131 + 7 + 17) = 127880
 EXPECTED=127880
 if [ "$RES" != "$EXPECTED" ]; then

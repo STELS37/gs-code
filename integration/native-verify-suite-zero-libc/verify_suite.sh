@@ -19,7 +19,7 @@ test -x "$ENV_BIN"
 
 # 1. Verify release gate + gen stack zero-libc ELF64 binaries
 "$ENV_BIN" "$ZLG/gs_verify_release_gate.elf" --root "$ROOT" >/dev/null
-"$ENV_BIN" "$ZLG/gs_verify_gen_stack.elf" --root "$ROOT" --gen-dir "$GEN_DIR" >/dev/null
+"$ENV_BIN" "$ZLG/gs_verify_gen_stack.elf" --root "$ROOT" >/dev/null
 "$ENV_BIN" "$ZLG/gs_verify_selfhost_smoke.elf" --check-elf64 "$ZLG/gs_verify_selfhost_smoke.elf" >/dev/null
 if [ "${GS_RUN_SMOKE:-0}" = "1" ]; then
   "$ENV_BIN" "$ZLG/gs_verify_selfhost_smoke.elf" --root "$ROOT" --gen-dir "$GEN_DIR" >/dev/null

@@ -53,6 +53,6 @@ if readelf -l "$_elf" | grep -qE 'INTERP|DYNAMIC'; then
   echo "EXAMPLES_STD_SMOKE=FAIL (smoke_ex_svc not zero-libc)" >&2
   exit 1
 fi
-(cd "$TMP_SVC_ROOT/smoke_ex_svc" && sha256sum -c SHA256SUMS >/dev/null)
+"$ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$ROOT/scripts/pure-gs/gs_release_seal.elf" --sums "$TMP_SVC_ROOT/smoke_ex_svc" >/dev/null
 
 echo "EXAMPLES_STD_SMOKE=PASS (examples=$CHECKED hello=OK new_service=OK zero_libc=1)"

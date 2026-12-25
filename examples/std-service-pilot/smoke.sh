@@ -26,14 +26,16 @@ trap 'rm -rf "$WORK"' EXIT
   "$PACK" u64 100
   "$PACK" u64 2024
 } | "$ENV_EXEC" "$ELF" > "$WORK/ok.bin"
-RES_OK="$("$OD" i64 < "$WORK/ok.bin" | awk '{print $1}')"
+RES_OK_RAW="$("$OD" i64 < "$WORK/ok.bin")"
+RES_OK="${RES_OK_RAW%% *}"
 
 # Test 2: oversized payload_bytes=5000 (>4096) -> sk_http_gate returns 413
 {
   "$PACK" u64 5000
   "$PACK" u64 2024
 } | "$ENV_EXEC" "$ELF" > "$WORK/err.bin"
-RES_ERR="$("$OD" i64 < "$WORK/err.bin" | awk '{print $1}')"
+RES_ERR_RAW="$("$OD" i64 < "$WORK/err.bin")"
+RES_ERR="${RES_ERR_RAW%% *}"
 
 if [ "$RES_OK" != "66058" ]; then
   echo "STD_SERVICE_PILOT_SMOKE=FAIL ok_got=$RES_OK expected=66058" >&2
