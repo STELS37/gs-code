@@ -249,7 +249,7 @@ struct BatchSpec {
     const char *elf;
 };
 
-static const struct BatchSpec BATCHES[28] = {
+static const struct BatchSpec BATCHES[32] = {
     { "batch01", "batch01", "gs_greenchat_mjs_purchase_router.elf" },
     { "batch02", "batch02", "gs_greenchat_mjs_capital_risk_gates.elf" },
     { "batch03", "batch03", "gs_greenchat_mjs_dex_spot_costs.elf" },
@@ -278,6 +278,10 @@ static const struct BatchSpec BATCHES[28] = {
     { "batch26", "batch26", "gs_greenchat_mjs_message_contract.elf" },
     { "batch27", "batch27", "gs_greenchat_mjs_wallet_settlement.elf" },
     { "batch28", "batch28", "gs_greenchat_mjs_geo_region.elf" },
+    { "batch29", "batch29", "gs_greenchat_mjs_imagesize.elf" },
+    { "batch30", "batch30", "gs_greenchat_mjs_exact_amount.elf" },
+    { "batch31", "batch31", "gs_greenchat_mjs_fee_policy.elf" },
+    { "batch32", "batch32", "gs_greenchat_mjs_p2p_merchant_schedule.elf" },
 };
 
 static const char *check_sha256sums(const char *dir, const char *elf_name, uint64_t *entries_out) {
@@ -411,7 +415,7 @@ static int verify_all(const char *root) {
     const char *first_fail_label = NULL;
     const char *first_fail_reason = NULL;
 
-    for (int i = 0; i < 28; i++) {
+    for (int i = 0; i < 32; i++) {
         char dir[512];
         char elf_path[512];
         if (!join_path(dir, sizeof(dir), root, BATCHES[i].subdir, NULL)) {
@@ -435,8 +439,8 @@ static int verify_all(const char *root) {
         }
     }
 
-    if (passed == 28) {
-        write_str(1, "{\"status\":\"PASS\",\"passed\":28,\"total\":28,\"sha_entries\":");
+    if (passed == 32) {
+        write_str(1, "{\"status\":\"PASS\",\"passed\":32,\"total\":32,\"sha_entries\":");
         write_u64(1, sha_entries);
         write_str(1, ",\"interp\":0,\"dyn_sec\":0}\n");
         return 0;
@@ -444,7 +448,7 @@ static int verify_all(const char *root) {
 
     write_str(1, "{\"status\":\"FAIL\",\"passed\":");
     write_u64(1, (uint64_t)passed);
-    write_str(1, ",\"total\":28,\"first_fail\":\"");
+    write_str(1, ",\"total\":32,\"first_fail\":\"");
     write_str(1, first_fail_label ? first_fail_label : "unknown");
     write_str(1, ":");
     write_str(1, first_fail_reason ? first_fail_reason : "unknown");
