@@ -10,14 +10,18 @@
   },
   "scripts": {
     "test": "node scripts/run-tests.mjs",
-    "docs": "sh scripts/generate-docs.sh",
+    "docs": "node scripts/generate-docs.mjs",
     "analyze": "node src/cli.mjs analyze",
     "impact": "node src/cli.mjs impact",
     "demo": "node examples/wallet/demo.mjs",
     "test:http": "node integration/http/verify.mjs",
-    "bootstrap": "sh scripts/gs bootstrap",
-    "bootstrap:check": "sh scripts/gs doctor",
-    "zero-deps:check": "./scripts/zero-libc-generators/gs_verify_zero_deps.elf"
+    "bootstrap": "node scripts/bootstrap-native.mjs --build",
+    "bootstrap:check": "node scripts/bootstrap-native.mjs --check",
+    "zero-deps:check": "./scripts/zero-libc-generators/gs_verify_zero_deps.elf",
+    "nr:list": "./integration/native-runtime-dispatch/gs_nr_dispatch.elf --list",
+    "nr:selftest": "./integration/native-runtime-dispatch/gs_nr_dispatch.elf --selftest",
+    "nr:dispatch": "./integration/native-runtime-dispatch/gs_nr_dispatch.elf",
+    "nr:audit": "./integration/live-node-audit/gs_live_node_audit.elf summary"
   },
   "engines": {
     "node": ">=22"

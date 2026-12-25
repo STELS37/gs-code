@@ -52,26 +52,13 @@ else
   FAIL=$((FAIL + 1))
 fi
 
-# 4. Differential parity against all 5 live src/stdlib/*.mjs registries via node
-if command -v node >/dev/null 2>&1; then
-  PARITY="$(node --input-type=module -e "
-    import {authenticationSourceModules} from '$REPO/src/stdlib/authentication-modules.mjs';
-    import {compressionSourceModules, compressionBootstrapTargets} from '$REPO/src/stdlib/compression-targets.mjs';
-    import {pngDecodeSourceModules, pngDecodeBootstrapTargets} from '$REPO/src/stdlib/png-decode-targets.mjs';
-    import {rasterImageSourceModules, rasterImageBootstrapTargets} from '$REPO/src/stdlib/raster-image-targets.mjs';
-    import {wireSourceModules, wireBootstrapTargets} from '$REPO/src/stdlib/wire-targets.mjs';
-    const mods = authenticationSourceModules.length + compressionSourceModules.length + pngDecodeSourceModules.length + rasterImageSourceModules.length + wireSourceModules.length;
-    const tgts = compressionBootstrapTargets.length + pngDecodeBootstrapTargets.length + rasterImageBootstrapTargets.length + wireBootstrapTargets.length;
-    console.log('MODS=' + mods + ' TGTS=' + tgts);
-  ")"
-  if [[ "$PARITY" == "MODS=13 TGTS=29" ]]; then
-    PASS=$((PASS + 1))
-  else
-    echo "FAIL: node parity mismatch: $PARITY" >&2
-    FAIL=$((FAIL + 1))
-  fi
+# 4. Pure-GS zero-Node parity check via standalone stdlib ELF (replaces node --input-type=module)
+PARITY_OUT="$(env -i PATH="" "$STDLIB_BIN" --emit-json)"
+if [[ "$PARITY_OUT" == *'"modules":13'* && "$PARITY_OUT" == *'"targets":29'* ]]; then
+  PASS=$((PASS + 1))
 else
-  echo "SKIP: node not available" >&2
+  echo "FAIL: pure-GS stdlib parity mismatch: $PARITY_OUT" >&2
+  FAIL=$((FAIL + 1))
 fi
 
 # 5. Valid packed lexical plan & weight parity

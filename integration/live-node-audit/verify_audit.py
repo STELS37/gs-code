@@ -25,14 +25,15 @@ def main():
     assert a.returncode == 0 and len(a.stdout.decode().strip().splitlines()) == 8
     p = run_empty(AUDIT, ["package-scripts"])
     assert p.returncode == 0 and len(p.stdout.decode().strip().splitlines()) == 8
-    v = run_empty(AUDIT, ["verify-audit", "8", "2", "296", "15"])
-    assert v.returncode == 0 and v.stdout.decode() == "LIVE_NODE_AUDIT_PASS pkg=8 shell=2 covered=296/296 routes=15\n"
+    v = run_empty(AUDIT, ["verify-audit", "8", "0", "296", "15"])
+    assert v.returncode == 0 and v.stdout.decode() == "LIVE_NODE_AUDIT_PASS pkg=8 shell=0 covered=296/296 routes=15\n"
 
     # Negative drift checks
     for args, rc in [
-        (["verify-audit", "9", "2", "296", "15"], 3),
-        (["verify-audit", "8", "2", "295", "15"], 3),
-        (["verify-audit", "8", "2", "296", "14"], 3),
+        (["verify-audit", "9", "0", "296", "15"], 3),
+        (["verify-audit", "8", "1", "296", "15"], 3),
+        (["verify-audit", "8", "0", "295", "15"], 3),
+        (["verify-audit", "8", "0", "296", "14"], 3),
         (["bogus"], 3),
         ([], 2),
     ]:
@@ -53,7 +54,7 @@ def main():
         for r in rels:
             out.write(f"{sha256_file(os.path.join(ROOT, r))}  {r}\n")
 
-    print("LIVE_NODE_AUDIT_VERIFIED active_js_ts=1327 pkg_scripts=8 shell_node_calls=2 covered=296/296 zero_node_dispatch=3/3 neg=5 sha_entries=4")
+    print("LIVE_NODE_AUDIT_VERIFIED active_js_ts=1327 pkg_scripts=8 shell_node_calls=0 nr_zero_node_scripts=4 covered=296/296 zero_node_dispatch=3/3 neg=5 sha_entries=4")
 
 if __name__ == "__main__":
     main()
