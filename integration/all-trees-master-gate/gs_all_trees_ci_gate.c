@@ -220,7 +220,8 @@ static const struct stage STAGES[] = {
     { "examples-all-22x13",         NULL,                               "integration/bench-examples-gs/gs_examples_runner.elf",       "verify-all-examples", "examples" },
     { "zero-node-doctor-4x4",       NULL,                               "integration/zero-node-doctor-gs/gs_zero_node_doctor.elf",  "--selftest", NULL },
     { "test-mjs-core-gate-47",      NULL,                               "integration/test-mjs-core-gate/gs_test_mjs_core_gate.elf",   "verify-all", "." },
-    { "nofollow-audit-866",         NULL,                               "integration/nofollow-audit/gs_nofollow_audit.elf",         ".", NULL }
+    { "nofollow-audit-866",         NULL,                               "integration/nofollow-audit/gs_nofollow_audit.elf",         ".", NULL },
+    { "docs-parity-gate-16",        NULL,                               "integration/docs-parity-gate/gs_docs_parity_gate.elf",       ".", NULL }
 };
 #define NUM_STAGES (sizeof(STAGES) / sizeof(STAGES[0]))
 
