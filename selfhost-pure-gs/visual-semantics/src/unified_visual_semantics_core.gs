@@ -1,4 +1,4 @@
-// Unified Visual Semantics Core v4 for 6 GS Code Applications (Pure GS, zero libc)
+// Unified Visual Semantics Core v5 for 6 GS Code Applications (Pure GS, zero libc)
 // ABI: g:ints len 16 -> int (i64le). Zero division, modulo, bitwise, recursion.
 // Common Contract:
 //   1. Source data and visual presentation are strictly separate.
@@ -73,9 +73,6 @@ fn uvs_gc_media_eval(wx10:int,h:int,reduced:int,forced:int) -> int =
   b0+2*b1+4*b2+8*b3+16*b4+32*b5;
 
 // conference.css responsive layout mode evaluator (vw, vh, coarse_touch):
-// bit0(1)=wide>=1180, bit1(2)=controls_safe_center>=821, bit2(4)=stack<=820,
-// bit3(8)=compact<=520, bit4(16)=narrow<=360, bit5(32)=landscape_short(vw>vh & vh<=560),
-// bit6(64)=coarse_touch_48px
 fn uvs_gc_conference(vw:int,vh:int,coarse:int) -> int =
   vw<0?0-1:vh<0?0-1:
   let b0=(vw>=1180?1:0) in
@@ -86,6 +83,11 @@ fn uvs_gc_conference(vw:int,vh:int,coarse:int) -> int =
   let b5=(vw>vh?(vh<=560?1:0):0) in
   let b6=uvs_b(coarse) in
   b0+2*b1+4*b2+8*b3+16*b4+32*b5+64*b6;
+
+// 7 typography rules (id 0..6) & 9 geometry groups (id 10..18) catalog:
+// Returns rule/group code (100+id for typo, 200+(id-10) for geom), else -1.
+fn uvs_gc_rule_catalog(id:int) -> int =
+  id>=0?(id<=6?100+id:id>=10?(id<=18?200+id-10:0-1):0-1):0-1;
 
 fn uvs_greenchat(op:int,a0:int,a1:int,a2:int,a3:int) -> int =
   op==0?uvs_gc_wband(a0):
@@ -101,6 +103,7 @@ fn uvs_greenchat(op:int,a0:int,a1:int,a2:int,a3:int) -> int =
   op==6?uvs_gc_media_eval(a0,a1,a2,a3):
   op==7?uvs_gc_conference(a0,a1,a2):
   op==8?(a0<0?0-1:a1<0?0-1:a0<=7600?(a1<=300?44:68):64):
+  op==9?uvs_gc_rule_catalog(a0):
   0-2;
 
 // ---- app=2: Tender (rev 4158dbd8) ----
@@ -151,7 +154,6 @@ fn uvs_tender_search_vis(is_loading:int,has_err:int,items_len:int,total_pages:in
   b0+2*b1+4*b2+8*b3+16*b4;
 
 // Contract Rule #3 verifier: checks if two roles share value in light but diverge in dark
-// Returns bit0=light_equal, bit1=dark_diverge, bit2=roles_distinct
 fn uvs_tender_role_div(r0:int,r1:int) -> int =
   let l0=uvs_tender_light(r0) in let l1=uvs_tender_light(r1) in
   let d0=uvs_tender_dark(r0) in let d1=uvs_tender_dark(r1) in
@@ -184,8 +186,6 @@ fn uvs_aicall_icon_prims(id:int) -> int =
   0-1;
 
 // Exact 13 CSS var aliases verified from styles.css (43..55 -> canonical target id 0..9).
-// 0=card-bg, 1=surface-soft, 2=card-border, 3=primary, 4=primary-light,
-// 5=danger, 6=success, 7=warning, 8=text-secondary, 9=text-muted.
 fn uvs_aicall_alias_target(id:int) -> int =
   id==43?0:id==44?1:id==45?1:id==46?1:id==47?2:
   id==48?3:id==49?4:id==50?5:id==51?5:id==52?6:
@@ -193,9 +193,6 @@ fn uvs_aicall_alias_target(id:int) -> int =
   0-1;
 
 // Exact canonical values for AI Call :root tokens (light=0, dark=1) verified from styles.css.
-// Canonical target IDs 0..9 + layout dimensions 10..15:
-// 10=sidebar-width(260), 11=sidebar-collapsed(72), 12=topbar-height(60),
-// 13=radius(10), 14=radius-lg(14), 15=radius-sm(8)
 fn uvs_aicall_token_val(theme:int,tid:int) -> int =
   tid==10?260:tid==11?72:tid==12?60:tid==13?10:tid==14?14:tid==15?8:
   theme==0?(
@@ -218,8 +215,6 @@ fn uvs_aicall_media_band(vw:int,is_print:int) -> int =
   3;
 
 // Adaptive shell & print rules verified from styles.css (@media max-width:768px & @media print):
-// bit0(1)=print_hidden, bit1(2)=sidebar_visible, bit2(4)=desktop_collapsed,
-// bit3(8)=main_margin_zero, bit4(16)=hamburger_visible, bit5(32)=grid_1fr
 fn uvs_aicall_shell(vw:int,mobile_open:int,collapsed:int,is_print:int) -> int =
   vw<0?0-1:
   let pr=uvs_b(is_print) in
@@ -234,6 +229,10 @@ fn uvs_aicall_shell(vw:int,mobile_open:int,collapsed:int,is_print:int) -> int =
   let b5=(pr!=0?0:mob) in
   b0+2*b1+4*b2+8*b3+16*b4+32*b5;
 
+// SVG macro invariants verified from icons.html: 0=viewBox(24), 1=stroke_w(2), 2=default_size(18)
+fn uvs_aicall_svg_meta(k:int) -> int =
+  k==0?24:k==1?2:k==2?18:0-1;
+
 fn uvs_aicall(op:int,a0:int,a1:int,a2:int,a3:int) -> int =
   op==0?(a0>=0?(a0<=28?a0:29):29):
   op==1?(a0<0?0-1:a0>55?0-1:a0>=43?1:0):
@@ -246,11 +245,10 @@ fn uvs_aicall(op:int,a0:int,a1:int,a2:int,a3:int) -> int =
   op==6?uvs_aicall_alias_target(a0):
   op==7?uvs_aicall_shell(a0,a1,a2,a3):
   op==8?uvs_aicall_token_val(a0,a1):
+  op==9?uvs_aicall_svg_meta(a0):
   0-2;
 
 // ---- app=4: SLT / TU v2 (rev 24afda1e) ----
-// 42 analytical + 57 control cases, UTF-16 guard, sheetZoom.ts, cell-utils.ts,
-// sheetScrollNavigation.ts, sheetPeriods.ts, transport-accounting-drive-cell-render.ts.
 fn uvs_utf16_high(u:int) -> int = u>=55296?(u<=56319?1:0):0;
 fn uvs_utf16_low(u:int) -> int = u>=56320?(u<=57343?1:0):0;
 
@@ -269,14 +267,11 @@ fn uvs_slt_next_zoom(v:int,dir:int) -> int =
   dir>0?uvs_slt_clamp_zoom(qf*5+5):
   uvs_slt_clamp_zoom(qc*5-5);
 
-// cell-utils.ts precedence: 1=v_plain, 2=p_rich_text, 0=empty/null
 fn uvs_slt_cell_source(v_pres:int,p_pres:int) -> int =
   v_pres>=2?1:
   p_pres>=2?2:
   0;
 
-// sheetScrollNavigation.ts: vis_end<0 => null fallback to start_row; last_data<0 => row_count-1.
-// Returns bit0=canScrollToTop, bit1=canScrollToBottom.
 fn uvs_slt_scroll_nav(row_count:int,start_row:int,offset_y:int,vis_end:int,last_data:int) -> int =
   row_count<=1?0:
   let sr=(start_row<0?0:start_row) in
@@ -287,8 +282,6 @@ fn uvs_slt_scroll_nav(row_count:int,start_row:int,offset_y:int,vis_end:int,last_
   let can_bot=(eff_end<eff_last?1:0) in
   can_top+2*can_bot;
 
-// sheetPeriods.ts: key 0=ArrowLeft, 1=ArrowRight, 2=Home, 3=End.
-// Returns -1=unhandled, -2=disabled, 1000=handled+null, else next_idx.
 fn uvs_slt_period_nav(count:int,cur_idx:int,key_code:int,disabled:int) -> int =
   count<=0?0-1:
   cur_idx<0?0-1:
@@ -300,7 +293,6 @@ fn uvs_slt_period_nav(count:int,cur_idx:int,key_code:int,disabled:int) -> int =
   key_code==3?count-1:
   0-1;
 
-// transport-accounting-drive-cell-render.ts & sheet-operations.ts constants:
 fn uvs_slt_drive_col(col_idx:int) -> int =
   col_idx==7?19:
   col_idx==13?19:
@@ -308,10 +300,16 @@ fn uvs_slt_drive_col(col_idx:int) -> int =
   col_idx==0-2?27:
   0;
 
-// Frozen header invariant: returns bit0=row_header_pinned, bit1=col_header_pinned, bit2=body_scrolled
 fn uvs_slt_frozen_hdr(freeze_r:int,freeze_c:int,scroll_r:int,scroll_c:int) -> int =
   freeze_r<0?0-1:freeze_c<0?0-1:scroll_r<0?0-1:scroll_c<0?0-1:
   (freeze_r>0?1:0)+2*(freeze_c>0?1:0)+4*((scroll_r>0?1:scroll_c>0?1:0));
+
+// Multiline line-break normalizer: given crlf_cnt, cr_only_cnt, lf_only_cnt, trailing_crlf(0/1)
+// Returns normalized display line count (stripping single trailing \r\n per extractRichTextCellValue)
+fn uvs_slt_multiline_lines(crlf:int,cr_only:int,lf_only:int,trailing:int) -> int =
+  crlf<0?0-1:cr_only<0?0-1:lf_only<0?0-1:
+  let breaks=crlf+cr_only+lf_only-(trailing!=0?(crlf>0?1:0):0) in
+  breaks<0?1:breaks+1;
 
 fn uvs_slt(op:int,a0:int,a1:int,a2:int,a3:int,a4:int) -> int =
   op==0?(
@@ -335,12 +333,10 @@ fn uvs_slt(op:int,a0:int,a1:int,a2:int,a3:int,a4:int) -> int =
   op==9?uvs_slt_period_nav(a0,a1,a2,a3):
   op==10?uvs_slt_drive_col(a0):
   op==11?uvs_slt_frozen_hdr(a0,a1,a2,a3):
+  op==12?uvs_slt_multiline_lines(a0,a1,a2,a3):
   0-2;
 
 // ---- app=5: MyFit (rev 2cb954e9) ----
-// 5 components: 0=CustomCard, 1=CustomText, 2=InterText, 3=UiCard, 4=SkeletonCard.
-// Feature bitmask (op=4): bit0=padding, bit1=color, bit2=shape, bit3=text_scale,
-// bit4=material_theme, bit5=child_identity, bit6=card_max_width_as_width.
 fn uvs_myfit_comp_mask(c:int) -> int =
   c==0?119:
   c==1?26:
@@ -371,7 +367,6 @@ fn uvs_myfit(op:int,a0:int,a1:int,a2:int) -> int =
   0-2;
 
 // ---- app=6: Avto Oil Truck (rev 95dd97c2) ----
-// 4 CSS blocks (14,019 B total), screen vs print media, min cols, priority, hover/focus.
 fn uvs_avto_cols(n:int,vw:int,is_print:int) -> int =
   n<1?0-1:n>6?0-1:vw<0?0-1:
   is_print!=0?n:
@@ -395,15 +390,17 @@ fn uvs_avto_svc_cols(vw:int) -> int =
   vw<=1100?3:
   4;
 
-// Hover/focus-visible/print interaction matrix verified from 02-brand-grid.css + 05-services-grid.css:
-// bit0(1)=screen_active, bit1(2)=important_lock, bit2(4)=hover_lift,
-// bit3(8)=service_4px_lift, bit4(16)=focus_visible_ring
 fn uvs_avto_interact(is_print:int,is_hover:int,is_focus_vis:int,is_service:int) -> int =
   let scr=(is_print==0?1:0) in
   let hov=(scr!=0?uvs_b(is_hover):0) in
   let sv4=(hov!=0?uvs_b(is_service):0) in
   let foc=(scr!=0?uvs_b(is_focus_vis):0) in
   scr+2+4*hov+8*sv4+16*foc;
+
+// Exact interaction pixel metrics (k: 0=svc_hover_ty(-4), 1=brand_hover_ty(-3),
+// 2=focus_outline_w(3), 3=focus_outline_offset(4), 4=min_col_desktop(190), 5=min_col_tablet(140))
+fn uvs_avto_metric(k:int) -> int =
+  k==0?0-4:k==1?0-3:k==2?3:k==3?4:k==4?190:k==5?140:0-1;
 
 fn uvs_avto(op:int,a0:int,a1:int,a2:int,a3:int) -> int =
   op==0?(
@@ -415,10 +412,10 @@ fn uvs_avto(op:int,a0:int,a1:int,a2:int,a3:int) -> int =
   op==4?(a0<0?0-1:a0<=991?140:190):
   op==5?(4*uvs_b(a0)+2*uvs_b(a1)+uvs_b(a2)):
   op==6?uvs_avto_interact(a0,a1,a2,a3):
+  op==7?uvs_avto_metric(a0):
   0-2;
 
-// ---- app=99: Built-in Zero-Dependency Pure-GS Self-Test (105 invariants) ----
-// Returns 0 if all invariants hold, else positive failing check ID (1..105).
+// ---- app=99: Built-in Zero-Dependency Pure-GS Self-Test (124 invariants) ----
 fn uvs_aicall_prims_sum() -> int =
   uvs_aicall_icon_prims(0)+uvs_aicall_icon_prims(1)+uvs_aicall_icon_prims(2)+uvs_aicall_icon_prims(3)+uvs_aicall_icon_prims(4)+
   uvs_aicall_icon_prims(5)+uvs_aicall_icon_prims(6)+uvs_aicall_icon_prims(7)+uvs_aicall_icon_prims(8)+uvs_aicall_icon_prims(9)+
@@ -509,19 +506,16 @@ fn uvs_selftest_b() -> int =
   0;
 
 fn uvs_selftest_c() -> int =
-  // GreenChat conference.css breakpoints (76..81)
   uvs_greenchat(7,1200,800,0,0)!=3?76:
   uvs_greenchat(7,821,800,0,0)!=2?77:
   uvs_greenchat(7,820,800,0,0)!=4?78:
   uvs_greenchat(7,520,800,0,0)!=12?79:
   uvs_greenchat(7,360,800,1,0)!=92?80:
   uvs_greenchat(7,800,500,0,0)!=36?81:
-  // Tender Contract Rule #3 light-equal / dark-diverge proofs (82..85)
   uvs_tender(6,14,17,0,0)!=7?82:
   uvs_tender(6,12,13,0,0)!=7?83:
   uvs_tender(6,15,16,0,0)!=7?84:
   uvs_tender(6,1,28,0,0)!=7?85:
-  // AI Call exact :root layout & color values (86..95)
   uvs_aicall(8,0,10,0,0)!=260?86:
   uvs_aicall(8,0,11,0,0)!=72?87:
   uvs_aicall(8,0,12,0,0)!=60?88:
@@ -532,30 +526,49 @@ fn uvs_selftest_c() -> int =
   uvs_aicall(8,1,5,0,0)!=16281969?93:
   uvs_aicall(8,0,0,0,0)!=16777215?94:
   uvs_aicall(8,0,1,0,0)!=16317180?95:
-  // SLT frozen header & 99-case bounds (96..99)
   uvs_slt(11,1,0,10,0,0)!=5?96:
   uvs_slt(11,2,1,0,0,0)!=3?97:
   uvs_slt(0,0,41,0,0,0)!=1?98:
   uvs_slt(0,1,56,0,0,0)!=1?99:
-  // MyFit 5-component feature masks (100..104)
   uvs_myfit(4,0,0,0)!=119?100:
   uvs_myfit(4,1,0,0)!=26?101:
   uvs_myfit(4,2,0,0)!=26?102:
   uvs_myfit(4,3,0,0)!=119?103:
   uvs_myfit(4,4,0,0)!=55?104:
-  // Avto Oil Truck byte sum & GreenChat empirical rail height (105..108)
   (uvs_avto(0,0,0,0,0)+uvs_avto(0,1,0,0,0)+uvs_avto(0,2,0,0,0)+uvs_avto(0,3,0,0,0))!=14019?105:
   uvs_greenchat(8,7600,800,0,0)!=68?106:
   uvs_greenchat(8,7600,300,0,0)!=44?107:
   uvs_greenchat(8,7610,800,0,0)!=64?108:
   0;
 
+fn uvs_selftest_d() -> int =
+  // GreenChat 7 typography rules & 9 geometry groups catalog (109..112)
+  uvs_greenchat(9,0,0,0,0)!=100?109:
+  uvs_greenchat(9,6,0,0,0)!=106?110:
+  uvs_greenchat(9,10,0,0,0)!=200?111:
+  uvs_greenchat(9,18,0,0,0)!=208?112:
+  // AI Call SVG macro metadata (113..115)
+  uvs_aicall(9,0,0,0,0)!=24?113:
+  uvs_aicall(9,1,0,0,0)!=2?114:
+  uvs_aicall(9,2,0,0,0)!=18?115:
+  // SLT multiline line-break normalizer (116..118)
+  uvs_slt(12,1,0,0,1,0)!=1?116:
+  uvs_slt(12,2,1,1,1,0)!=4?117:
+  uvs_slt(12,0,0,2,0,0)!=3?118:
+  // Avto Oil Truck exact hover/focus/min-col metrics (119..124)
+  uvs_avto(7,0,0,0,0)!=0-4?119:
+  uvs_avto(7,1,0,0,0)!=0-3?120:
+  uvs_avto(7,2,0,0,0)!=3?121:
+  uvs_avto(7,3,0,0,0)!=4?122:
+  uvs_avto(7,4,0,0,0)!=190?123:
+  uvs_avto(7,5,0,0,0)!=140?124:
+  0;
+
 fn uvs_selftest() -> int =
-  let a=uvs_selftest_a() in
-  a!=0?a:
-  let b=uvs_selftest_b() in
-  b!=0?b:
-  uvs_selftest_c();
+  let a=uvs_selftest_a() in a!=0?a:
+  let b=uvs_selftest_b() in b!=0?b:
+  let c=uvs_selftest_c() in c!=0?c:
+  uvs_selftest_d();
 
 fn unified_visual_semantics_core(g:ints) -> int =
   ints_len(g)!=16?999:
