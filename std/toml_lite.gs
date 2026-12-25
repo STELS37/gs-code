@@ -192,3 +192,7 @@ fn std_toml_parse_run(s:ints, off:int, len:int) -> ints =
   let s0 = ints_set(iterate(std_toml_zero_step, 224, s), 4, 1) in
   let s1 = iterate(std_toml_step, len, s0, off) in
   ints_get(s1, 1, 0) != 0 ? s1 : std_toml_finalize(s1, off, len);
+
+// Backwards-compatible ABI v1 classifier aliases (arena 226/249/280/283/284 + verify-std-imports).
+fn std_toml_is_ctrl(b:int) -> int = std_toml_is_bad_ctrl(b);
+fn std_toml_is_bare_key_char(b:int) -> int = std_toml_is_key_char(b);

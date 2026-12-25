@@ -358,10 +358,10 @@
         "query_bytes": 13079
       }
     },
-    "tasks_total": 212,
-    "tasks_passed": 206,
-    "tasks_failed": 6,
-    "build_err": 6,
+    "tasks_total": 350,
+    "tasks_passed": 350,
+    "tasks_failed": 0,
+    "build_err": 0,
     "patch_roundtrip": "PASS",
     "arena_runner_contract": {
       "elf_bytes": 3075,
@@ -468,6 +468,64 @@
         "226_toml_lite_guard",
         "249_csv_toml_combo"
       ],
+      "stdlib_suite": "1622/1622"
+    },
+    "full_tasks_v2_native": {
+      "status": "PASS",
+      "base_commit": "78ee595",
+      "pushed_on_parent": "7357637",
+      "verified_at_utc": "2026-12-25T19:43:16Z",
+      "passed": 350,
+      "total": 350,
+      "fail": 0,
+      "build_err": 0,
+      "patch_roundtrip": "PASS",
+      "cold_ms": {
+        "sum": 8461,
+        "median": 21,
+        "p95": 46
+      },
+      "cache_ms": {
+        "sum": 251,
+        "median": 1,
+        "p95": 2
+      },
+      "elf_bytes": {
+        "sum": 1080778,
+        "median": 2931
+      },
+      "run_us": {
+        "median": 6500,
+        "p95": 22686
+      },
+      "query_file_saved": {
+        "total_pct": 28,
+        "median_pct": 28,
+        "file_bytes": 117059,
+        "query_bytes": 83184
+      },
+      "query_ctx_saved": {
+        "total_pct": 90,
+        "median_pct": 81,
+        "ctx_bytes": 901519,
+        "query_bytes": 83184
+      },
+      "failing_tasks": []
+    },
+    "toml_lite_abi_closure": {
+      "status": "PASS",
+      "restored_symbols": [
+        "std_toml_is_ctrl",
+        "std_toml_is_bare_key_char"
+      ],
+      "fixed_tasks": [
+        "226_toml_lite_guard",
+        "249_csv_toml_combo",
+        "280_bencode_toml_combo",
+        "283_ini_toml_combo",
+        "284_kv_toml_combo"
+      ],
+      "tasks_v2_native": "350/350",
       "stdlib_suite": "1622/1622"
     }
   },
