@@ -1,7 +1,7 @@
 // The SHA-256 and HMAC round algorithms are owned by selfhost/sha256.gs.
 // This host ABI handles byte transport, message framing and digest state.
 // No crypto-library hashing is used by this implementation.
-import {kernelHex,initialWords,semanticHash} from "./generated/native-sha256.mjs";
+import {kernelHex,initialWords,semanticHash} from "../scripts/legacy-archive/generated/native-sha256.mjs";
 export const nativeSha256SemanticHash=semanticHash;
 const blockBytes=64,hashBytes=32,maximumBytes=(1n<<61n)-1n,
   workspaceWords=initialWords.length,messageOffset=16,mutableWords=workspaceWords-64;
@@ -136,7 +136,7 @@ export function nativeHkdfSha256(ikm,{salt=Buffer.alloc(32),info=Buffer.alloc(0)
 // byte adapter only frames public sizes and copies the result. This
 // software backend is suitable for differential/portability work; it
 // is not yet an independently audited production crypto provider.
-import {kernelHex as aesGcmHex,semanticHash as aesGcmHash} from "./generated/native-aes-gcm.mjs";
+import {kernelHex as aesGcmHex,semanticHash as aesGcmHash} from "../scripts/legacy-archive/generated/native-aes-gcm.mjs";
 export const nativeAesGcmSemanticHash=aesGcmHash;
 let gcmKernel;
 function getGcmKernel(){
@@ -241,7 +241,7 @@ export function nativeAes256GcmOpen(key,nonce,aad,ciphertext,tag){
 // One FIPS 202 permutation supplies all four SHA-3 digests and both XOFs.
 // The source owns the state XOR, theta, rho, pi, chi and iota. This byte
 // adapter owns the public rate, padding suffix and output framing.
-import {kernelHex as keccakHex,initialWords as keccakInitialWords,semanticHash as keccakHash} from "./generated/native-keccak.mjs";
+import {kernelHex as keccakHex,initialWords as keccakInitialWords,semanticHash as keccakHash} from "../scripts/legacy-archive/generated/native-keccak.mjs";
 export const nativeKeccakSemanticHash=keccakHash;
 const keccakProfiles=Object.freeze({
   "sha3-224":Object.freeze({rate:144,digest:28,suffix:6}),
@@ -350,7 +350,7 @@ export function nativeShake(data,length,bits=256){
 
 // FIPS 203 packed coefficient kernel. Protocol orchestration below
 // composes these operations with the existing source-owned SHA-3/SHAKE.
-import {kernelHex as mlkemPolynomialHex,initialWords as mlkemInitialWords,semanticHash as mlkemPolynomialHash} from "./generated/native-mlkem-polynomial.mjs";
+import {kernelHex as mlkemPolynomialHex,initialWords as mlkemInitialWords,semanticHash as mlkemPolynomialHash} from "../scripts/legacy-archive/generated/native-mlkem-polynomial.mjs";
 export const nativeMlKemPolynomialSemanticHash=mlkemPolynomialHash;
 let mlkemPolynomialKernel;
 function getMlKemPolynomialKernel(){
@@ -608,7 +608,7 @@ export function nativeMlKemDecapsulate(privateKey,ciphertext,set=768){
 // the exact high word of an unsigned multiplication. The pure ML-DSA
 // protocol below shares packing, scratch lifetimes and row execution
 // with ML-KEM; the host supplies entropy and protocol composition.
-import {kernelHex as mldsaPolynomialHex,initialWords as mldsaInitialWords,semanticHash as mldsaPolynomialHash} from "./generated/native-mldsa-polynomial.mjs";
+import {kernelHex as mldsaPolynomialHex,initialWords as mldsaInitialWords,semanticHash as mldsaPolynomialHash} from "../scripts/legacy-archive/generated/native-mldsa-polynomial.mjs";
 export const nativeMlDsaPolynomialSemanticHash=mldsaPolynomialHash;
 let mldsaPolynomialKernel;
 function getMlDsaPolynomialKernel(){
@@ -1059,8 +1059,8 @@ export function bindNativeMlDsaRecordTransport(run,{minWords,capacityBytes,works
 // The composed WASM projection uses the exact same source closure and
 // byte protocol as the resident ELF. It is an in-process alternative,
 // not another implementation of FIPS 203/204.
-import {kernelHex as kemProtocolHex,initialWords as kemProtocolWords} from "./generated/native-mlkem-protocol.mjs";
-import {kernelHex as dsaProtocolHex,initialWords as dsaProtocolWords} from "./generated/native-mldsa-protocol.mjs";
+import {kernelHex as kemProtocolHex,initialWords as kemProtocolWords} from "../scripts/legacy-archive/generated/native-mlkem-protocol.mjs";
+import {kernelHex as dsaProtocolHex,initialWords as dsaProtocolWords} from "../scripts/legacy-archive/generated/native-mldsa-protocol.mjs";
 function composedPackedCrypto(hex,name,arity,capacityBytes){
   if(!Number.isSafeInteger(capacityBytes)||capacityBytes<1||capacityBytes>0xffffffff)
     throw Error("GS cryptography: invalid packed arena capacity");

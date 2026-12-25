@@ -1,7 +1,7 @@
 // Host bindings for the GS-owned intrusive graph. The host names values
 // and owns payloads; the machine region is authoritative for counts,
 // outgoing edges, the retirement worklist and recycled edge records.
-import {kernelHex} from "./generated/native-storage-ownership.mjs";
+import {kernelHex} from "../scripts/legacy-archive/generated/native-storage-ownership.mjs";
 import {storageSharedKernelModule} from "./native-storage-lifetime.mjs";
 
 const fail=reason=>{throw new Error("GS storage: "+reason);};

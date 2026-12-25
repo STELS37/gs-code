@@ -3,10 +3,10 @@
 // half-open intervals; the allocator never materializes the region.
 import {hashObject} from "./snapshot.mjs";
 import {nativeFunctions as storage} from "./generated/native-storage.mjs";
-import {executeBuffer as rotateBuffer} from "./generated/native-storage-rotate.mjs";
-import * as treeSeed from "./generated/native-storage-tree.mjs";
+import {executeBuffer as rotateBuffer} from "../scripts/legacy-archive/generated/native-storage-rotate.mjs";
+import * as treeSeed from "../scripts/legacy-archive/generated/native-storage-tree.mjs";
 import {createStorageOwnershipRecords} from "./native-storage-ownership-records.mjs";
-import {kernelHex as rowPageKernelHex} from "./generated/native-row-page.mjs";
+import {kernelHex as rowPageKernelHex} from "../scripts/legacy-archive/generated/native-row-page.mjs";
 const {variants:treeVariants,reservedRecords}=treeSeed;
 const fail=reason=>{throw new Error("GS storage: "+reason);};
 const natural=n=>Number.isSafeInteger(n)&&n>=0;

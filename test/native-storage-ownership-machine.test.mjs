@@ -8,7 +8,7 @@ import {compileNative,runNativeProgram} from "../src/native-language.mjs";
 import {compileNativeRecordBuffer} from "../src/native-record-buffer.mjs";
 import {bootstrapTargets,emitBootstrapTarget} from "../src/selfhost/bootstrap-targets.mjs";
 import {readSelfhostSource,storageOwnershipModule} from "../src/selfhost/modules.mjs";
-import {kernelHex,semanticHash} from "../src/generated/native-storage-ownership.mjs";
+import {kernelHex,semanticHash} from "../scripts/legacy-archive/generated/native-storage-ownership.mjs";
 import {createStorageOwnership,createStorageArena} from "../src/native-storage-lifetime.mjs";
 
 const source=readSelfhostSource(storageOwnershipModule);
@@ -71,7 +71,7 @@ function oracle(f){
 test("one GS ownership source generates the seed and matches independent reachability and relocated WASM",t=>{
   const target=bootstrapTargets.find(t=>t.source===storageOwnershipModule.source);
   assert.equal(semanticHash,program.semanticHash);
-  assert.equal(emitBootstrapTarget(program,target),readFileSync(new URL("../src/generated/native-storage-ownership.mjs",import.meta.url),"utf8"));
+  assert.equal(emitBootstrapTarget(program,target),readFileSync(new URL("../scripts/legacy-archive/generated/native-storage-ownership.mjs",import.meta.url),"utf8"));
   const wasm=compileNativeRecordBuffer(program,options);
   assert.equal(Buffer.from(wasm.bytes).toString("hex"),kernelHex);
   const memory=new WebAssembly.Memory({initial:2}),run=new WebAssembly.Instance(new WebAssembly.Module(wasm.bytes),{env:{memory}}).exports;

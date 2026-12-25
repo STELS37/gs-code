@@ -1,7 +1,7 @@
 // Execute the GS-owned lexical transducer using compact derived tables.
 // The host handles UTF-16 access, token allocation and JSON decoding only.
 import {nativeFunctions as kernel} from "../scripts/legacy-archive/generated/native-lexical.mjs";
-import {nativeFunctions as unicodeKernel} from "./generated/native-unicode.mjs";
+import {nativeFunctions as unicodeKernel} from "../scripts/legacy-archive/generated/native-unicode.mjs";
 import {nativeFunctions as sourceViewKernel} from "./generated/native-source-view.mjs";
 // Two four-bit memo fields per UTF-16 unit: symbol and initial mode.
 const units=new Uint8Array(65536);

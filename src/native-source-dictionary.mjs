@@ -1,7 +1,7 @@
 // Representation adapter for the GS dictionary arena. String interning
 // establishes exact equality; priority and collision decisions execute
 // in the same native GS kernel on every source-view entry path.
-import {kernelHex} from "./generated/native-source-dictionary.mjs";
+import {kernelHex} from "../scripts/legacy-archive/generated/native-source-dictionary.mjs";
 let module,small;
 const fail=message=>{throw Error("GS source view: "+message);};
 function arena(words){

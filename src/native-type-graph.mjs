@@ -3,7 +3,7 @@
 // resolves source-owned symbol IDs and encodes canonical rule selections;
 // full structural types and lexical closures still use the reference
 // validator. No result type is copied from a compiled program.
-import {nativeFunctions as gs} from "./generated/native-type-graph.mjs";
+import {nativeFunctions as gs} from "../scripts/legacy-archive/generated/native-type-graph.mjs";
 import {nativeTypeCode,nativeTypeName,nativeIterationRule} from "./native-values.mjs";
 import {parseNativeExpressionWindow} from "./native-parser-graph.mjs";
 import {mapNativeExpressionGraph} from "./native-expression-graph.mjs";

@@ -1,6 +1,6 @@
 // Morphology is authored in GS and compiled through the existing record
 // backend. This adapter contains only the host ABI, not language rules.
-import {kernelHex} from "./generated/native-search-kernel.mjs";
+import {kernelHex} from "../scripts/legacy-archive/generated/native-search-kernel.mjs";
 const stemModule=new WebAssembly.Module(Buffer.from(kernelHex,"hex"));
 const stemMemory=new WebAssembly.Memory({initial:1});
 const bind=memory=>new WebAssembly.Instance(stemModule,{env:{memory}}).exports;

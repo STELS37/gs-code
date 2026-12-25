@@ -9,7 +9,7 @@ import {pipeline} from "node:stream/promises";
 import {validateHeaderValue} from "node:http";
 import path from "node:path";
 import {ensureDirectory,publishFile,publishStagedFile,syncDirectory} from "./native-journal.mjs";
-import {kernelHex as binaryGeometryHex} from "./generated/native-binary-geometry.mjs";
+import {kernelHex as binaryGeometryHex} from "../scripts/legacy-archive/generated/native-binary-geometry.mjs";
 import {createNativeSha256,nativeHmacSha256,nativeHkdfSha256,nativeAes256GcmSeal,nativeAes256GcmOpen} from "./native-crypto.mjs";
 const geometry=new WebAssembly.Instance(new WebAssembly.Module(Buffer.from(binaryGeometryHex,"hex")),
   {env:{memory:new WebAssembly.Memory({initial:0})}}).exports;

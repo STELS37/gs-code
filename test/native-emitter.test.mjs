@@ -4,7 +4,7 @@ import {readFileSync} from "node:fs";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
 import {emitNativeModule} from "../src/native-codegen.mjs";
 import {emitNativePythonScalarModule} from "../src/native-python-codegen.mjs";
-import {nativeFunctions as emitter} from "../src/generated/native-emitter.mjs";
+import {nativeFunctions as emitter} from "../scripts/legacy-archive/generated/native-emitter.mjs";
 import {createNativeVerifier} from "../src/native-proof.mjs";
 import {nativeGraphSchema} from "../src/native-program-codec.mjs";
 

@@ -1,7 +1,7 @@
 // Native bound on one borrowed packed leaf. The immutable sequence
 // owns its physical data. The reusable workspace is bounded to a single
 // page and is never a duplicate index. Both layouts share one GS source.
-import {kernelHex as wideHex} from "./generated/native-ordered-page.mjs";
+import {kernelHex as wideHex} from "../scripts/legacy-archive/generated/native-ordered-page.mjs";
 import {kernelHex as narrowHex} from "../scripts/legacy-archive/generated/native-ordered-page-s32.mjs";
 let memory;
 const kernels=new Map();

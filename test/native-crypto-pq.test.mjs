@@ -14,14 +14,14 @@ import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mj
 import {createNativeVerifier} from "../src/native-proof.mjs";
 import {bootstrapTargets,emitBootstrapTarget} from "../src/selfhost/bootstrap-targets.mjs";
 import {readSelfhostSource} from "../src/selfhost/modules.mjs";
-import {initialWords as keccakWords} from "../src/generated/native-keccak.mjs";
-import {initialWords as polynomialWords} from "../src/generated/native-mlkem-polynomial.mjs";
+import {initialWords as keccakWords} from "../scripts/legacy-archive/generated/native-keccak.mjs";
+import {initialWords as polynomialWords} from "../scripts/legacy-archive/generated/native-mlkem-polynomial.mjs";
 import {createNativeSha3,nativeSha3,createNativeShake,nativeShake,nativeKeccakSemanticHash,
   nativeMlKemNtt,nativeMlKemInverseNtt,nativeMlKemMultiplyNtts,nativeMlKemPolynomialMultiply,nativeMlKemPolynomialSemanticHash,
   nativeMlKemKeyGen,nativeMlKemKeyGenFromSeed,nativeMlKemEncapsulate,nativeMlKemEncapsulateFromSeed,nativeMlKemDecapsulate,
   nativeMlDsaNtt,nativeMlDsaInverseNtt,nativeMlDsaMultiplyNtts,nativeMlDsaPolynomialMultiply,nativeMlDsaPolynomialSemanticHash,
   nativeMlDsaKeyGen,nativeMlDsaKeyGenFromSeed,nativeMlDsaSign,nativeMlDsaSignFromRandomness,nativeMlDsaVerify} from "../src/native-crypto.mjs";
-import {initialWords as dsaWords} from "../src/generated/native-mldsa-polynomial.mjs";
+import {initialWords as dsaWords} from "../scripts/legacy-archive/generated/native-mldsa-polynomial.mjs";
 const native=process.platform==="linux"&&process.arch==="x64";
 const load=name=>compileNative(readFileSync(new URL("../src/selfhost/"+name+".gs",import.meta.url),"utf8"));
 const bytes=n=>Buffer.from(Array.from({length:n},(_,i)=>(i*131+(i>>>3)*17+91)&255));

@@ -4,10 +4,10 @@
 // Every new block and link patch is prepared before durable publication.
 import {projectStorageCoordinates,storageSharedSlotKernelModule,storageSharedKernelModule} from "./native-storage-lifetime.mjs";
 import {kernelHex} from "./generated/native-primary-directory.mjs";
-import {kernelHex as residentHex} from "./generated/native-primary-directory-resident.mjs";
+import {kernelHex as residentHex} from "../scripts/legacy-archive/generated/native-primary-directory-resident.mjs";
 let residentModule;
-import {kernelHex as sortHex} from "./generated/native-primary-sort.mjs";
-import {kernelHex as orderHex} from "./generated/native-primary-order.mjs";
+import {kernelHex as sortHex} from "../scripts/legacy-archive/generated/native-primary-sort.mjs";
+import {kernelHex as orderHex} from "../scripts/legacy-archive/generated/native-primary-order.mjs";
 let machine;
 function layout(){
   if(!machine){

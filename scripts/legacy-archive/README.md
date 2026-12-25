@@ -62,3 +62,5 @@ Active scripts with live references (`live_ref_keep`, `napi_addon_or_tensor`, an
 - Wave 3 (`src/generated/*.mjs` `71 -> 67`): archived 4 test/gate-only `*-linux.mjs` receipt files (`native-png-linux.mjs`, `native-raster-geometry-linux.mjs`, `native-raster-pixels-linux.mjs`, `native-utf8-source-linux.mjs`) after repointing `stdlib_targets_gate.c` (0 remaining `generated/*.mjs` refs), `src/selfhost/bootstrap-targets.mjs`, and 4 `test/native-*.test.mjs` files; 5 single-ref `selfhostModules` entries remain live in `src/selfhost/modules.mjs`.
 
 - **Wave 4 (`GS-ZERO-NODE-GENERATED-WAVE4-RETIRE`):** Archived `16` additional `src/generated/*.mjs` files (`67 -> 51`) under `scripts/legacy-archive/generated/` (final `2` `*-linux.mjs` receipts, `6` zero-static-import modules, and `8` single-caller leaf modules).
+
+- **Wave 5 (`GS-ZERO-NODE-GENERATED-WAVE5-RETIRE`):** Archived `22` additional `src/generated/*.mjs` files (`51 -> 29`, `src_mjs` `428 -> 406`) under `scripts/legacy-archive/generated/` (zero-gate low-fan-in crypto/PQ, storage, primary-directory, search, emitter, unicode, and type-graph modules).

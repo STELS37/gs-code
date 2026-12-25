@@ -111,7 +111,7 @@ const portability={
       evidence:"Independent scalar machine and ELF verification",
       test:["node","--test","test/native-machine-selfhost.test.mjs"]},
     isolation:{cli:"--isolate",exportOption:{isolate:true},evidence:"independently decoded Linux seccomp-BPF entry and effect filter"},
-    cryptography:{source:"src/selfhost/sha256.gs",adapter:"src/native-crypto.mjs",seed:"src/generated/native-sha256.mjs",
+    cryptography:{source:"src/selfhost/sha256.gs",adapter:"src/native-crypto.mjs",seed:"scripts/legacy-archive/generated/native-sha256.mjs",
       wordPrimitives:["u32","u32_add","u32_sub","u32_mul","u32_mul_hi","u32_and","u32_or","u32_xor","u32_shl","u32_shr","u32_rotl","u32_rotr","u32_rotl_pair"],
       wordSemantics:"Unsigned modulo 2^32 projections of exact GS integers; shift and rotation counts modulo 32; u32_mul_hi returns the high word of the full unsigned product; u32_rotl_pair(lo,hi,count) returns the low word of a 64-bit rotate with count modulo 64.",
       functions:["createNativeSha256","nativeSha256","createNativeHmacSha256","nativeHmacSha256","nativeHkdfSha256",

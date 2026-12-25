@@ -24,9 +24,9 @@
 
 | File | Bytes | Refs | `std/` match | Classification |
 |---|---:|---:|---|---|
-| `native-aes-gcm.mjs` | 14517 | 3 | `aes-gcm` | `keep_referenced` |
+| `native-aes-gcm.mjs` | 14517 | 3 | `aes-gcm` | `archived_generated_w5` |
 | `native-affine.mjs` | 1018 | 10 | `-` | `keep_referenced` |
-| `native-binary-geometry.mjs` | 4363 | 3 | `-` | `keep_referenced` |
+| `native-binary-geometry.mjs` | 4363 | 3 | `-` | `archived_generated_w5` |
 | `native-compression-linux.mjs` | 2974 | 0 | `compression` | `archived_generated` |
 | `native-curve.mjs` | 1168 | 8 | `-` | `keep_referenced` |
 | `native-elf-command.mjs` | 4667 | 2 | `-` | `archived_generated_w4` |
@@ -34,7 +34,7 @@
 | `native-elf-record.mjs` | 15651 | 7 | `-` | `keep_referenced` |
 | `native-elf-scalar-link-linux.mjs` | 3050 | 3 | `-` | `archived_generated_w4` |
 | `native-elf.mjs` | 11507 | 13 | `elf` | `keep_referenced` |
-| `native-emitter.mjs` | 4539 | 5 | `-` | `keep_referenced` |
+| `native-emitter.mjs` | 4539 | 5 | `-` | `archived_generated_w5` |
 | `native-frontend.mjs` | 31392 | 1 | `-` | `archived_generated_w4` |
 | `native-graph.mjs` | 1838 | 6 | `-` | `keep_referenced` |
 | `native-http-body-linux.mjs` | 2704 | 0 | `-` | `archived_generated` |
@@ -45,20 +45,20 @@
 | `native-image-transform-linux.mjs` | 2743 | 0 | `-` | `archived_generated` |
 | `native-index-search-linux.mjs` | 3751 | 2 | `-` | `archived_generated_w4` |
 | `native-index-search.mjs` | 4575 | 5 | `-` | `keep_referenced` |
-| `native-keccak.mjs` | 10266 | 3 | `keccak` | `keep_referenced` |
+| `native-keccak.mjs` | 10266 | 3 | `keccak` | `archived_generated_w5` |
 | `native-layout.mjs` | 1272 | 8 | `-` | `keep_referenced` |
 | `native-lexical.mjs` | 6985 | 3 | `-` | `archived_generated_w4` |
 | `native-linear.mjs` | 758 | 16 | `-` | `keep_referenced` |
 | `native-material.mjs` | 811 | 10 | `-` | `keep_referenced` |
-| `native-mldsa-polynomial.mjs` | 15240 | 3 | `-` | `keep_referenced` |
-| `native-mldsa-protocol.mjs` | 58505 | 2 | `-` | `keep_referenced` |
-| `native-mlkem-polynomial.mjs` | 13262 | 3 | `-` | `keep_referenced` |
-| `native-mlkem-protocol.mjs` | 41227 | 2 | `-` | `keep_referenced` |
+| `native-mldsa-polynomial.mjs` | 15240 | 3 | `-` | `archived_generated_w5` |
+| `native-mldsa-protocol.mjs` | 58505 | 2 | `-` | `archived_generated_w5` |
+| `native-mlkem-polynomial.mjs` | 13262 | 3 | `-` | `archived_generated_w5` |
+| `native-mlkem-protocol.mjs` | 41227 | 2 | `-` | `archived_generated_w5` |
 | `native-module-index.mjs` | 44301 | 5 | `-` | `keep_referenced` |
 | `native-motion.mjs` | 1095 | 9 | `-` | `keep_referenced` |
 | `native-optimization.mjs` | 678 | 7 | `-` | `keep_referenced` |
 | `native-ordered-page-s32.mjs` | 1151 | 2 | `-` | `archived_generated_w4` |
-| `native-ordered-page.mjs` | 1149 | 4 | `ordered-page` | `keep_referenced` |
+| `native-ordered-page.mjs` | 1149 | 4 | `ordered-page` | `archived_generated_w5` |
 | `native-parser-graph.mjs` | 23899 | 11 | `-` | `keep_referenced` |
 | `native-parser.mjs` | 1348 | 6 | `-` | `keep_referenced` |
 | `native-path.mjs` | 1208 | 11 | `path` | `keep_referenced` |
@@ -69,10 +69,10 @@
 | `native-png-linux.mjs` | 2875 | 1 | `png` | `archived_generated_w3` |
 | `native-png-plan-linux.mjs` | 2573 | 0 | `-` | `archived_generated` |
 | `native-png.mjs` | 32789 | 3 | `png` | `keep_referenced` |
-| `native-primary-directory-resident.mjs` | 1725 | 3 | `-` | `keep_referenced` |
+| `native-primary-directory-resident.mjs` | 1725 | 3 | `-` | `archived_generated_w5` |
 | `native-primary-directory.mjs` | 4303 | 5 | `-` | `keep_referenced` |
-| `native-primary-order.mjs` | 3699 | 3 | `-` | `keep_referenced` |
-| `native-primary-sort.mjs` | 2197 | 3 | `-` | `keep_referenced` |
+| `native-primary-order.mjs` | 3699 | 3 | `-` | `archived_generated_w5` |
+| `native-primary-sort.mjs` | 2197 | 3 | `-` | `archived_generated_w5` |
 | `native-raster-geometry-linux.mjs` | 3504 | 2 | `-` | `archived_generated_w3` |
 | `native-raster-geometry.mjs` | 11263 | 5 | `-` | `keep_referenced` |
 | `native-raster-image.mjs` | 20777 | 3 | `raster-image` | `keep_referenced` |
@@ -82,27 +82,27 @@
 | `native-record-elf-linker-linux.mjs` | 2501 | 0 | `-` | `archived_generated_w2` |
 | `native-record-emitter-linux.mjs` | 2507 | 0 | `-` | `archived_generated_w2` |
 | `native-record-projector-linux.mjs` | 2531 | 0 | `-` | `archived_generated_w2` |
-| `native-row-page.mjs` | 52601 | 4 | `row-page` | `keep_referenced` |
-| `native-search-kernel.mjs` | 62871 | 3 | `-` | `keep_referenced` |
+| `native-row-page.mjs` | 52601 | 4 | `row-page` | `archived_generated_w5` |
+| `native-search-kernel.mjs` | 62871 | 3 | `-` | `archived_generated_w5` |
 | `native-semantics.mjs` | 3255 | 22 | `-` | `keep_referenced` |
-| `native-sha256.mjs` | 4932 | 4 | `sha256` | `keep_referenced` |
+| `native-sha256.mjs` | 4932 | 4 | `sha256` | `archived_generated_w5` |
 | `native-source-arithmetic.mjs` | 200396 | 1 | `-` | `archived_generated_w4` |
-| `native-source-dictionary.mjs` | 4683 | 4 | `-` | `keep_referenced` |
+| `native-source-dictionary.mjs` | 4683 | 4 | `-` | `archived_generated_w5` |
 | `native-source-inventory-builder-linux.mjs` | 2716 | 0 | `-` | `archived_generated_w2` |
 | `native-source-inventory-resolver-linux.mjs` | 3551 | 0 | `-` | `archived_generated_w2` |
 | `native-source-link.mjs` | 309342 | 1 | `-` | `archived_generated_w4` |
 | `native-source-view.mjs` | 9199 | 10 | `-` | `keep_referenced` |
 | `native-state-directory.mjs` | 2015 | 8 | `-` | `keep_referenced` |
-| `native-storage-ownership.mjs` | 6435 | 4 | `storage-ownership` | `keep_referenced` |
-| `native-storage-rotate.mjs` | 696 | 4 | `storage-rotate` | `keep_referenced` |
-| `native-storage-tree.mjs` | 45163 | 4 | `storage-tree` | `keep_referenced` |
+| `native-storage-ownership.mjs` | 6435 | 4 | `storage-ownership` | `archived_generated_w5` |
+| `native-storage-rotate.mjs` | 696 | 4 | `storage-rotate` | `archived_generated_w5` |
+| `native-storage-tree.mjs` | 45163 | 4 | `storage-tree` | `archived_generated_w5` |
 | `native-storage.mjs` | 8442 | 9 | `storage` | `keep_referenced` |
 | `native-symbols.mjs` | 50427 | 1 | `-` | `archived_generated_w4` |
 | `native-syntax.mjs` | 1589 | 10 | `-` | `keep_referenced` |
-| `native-type-graph.mjs` | 9701 | 4 | `-` | `keep_referenced` |
-| `native-types.mjs` | 1965 | 5 | `-` | `keep_referenced` |
+| `native-type-graph.mjs` | 9701 | 4 | `-` | `archived_generated_w5` |
+| `native-types.mjs` | 1965 | 5 | `-` | `archived_generated_w5` |
 | `native-unicode-nfc.mjs` | 169227 | 2 | `unicode-nfc` | `archived_generated_w4` |
-| `native-unicode.mjs` | 48243 | 4 | `unicode` | `keep_referenced` |
+| `native-unicode.mjs` | 48243 | 4 | `unicode` | `archived_generated_w5` |
 | `native-utf8-source-linux.mjs` | 2876 | 2 | `-` | `archived_generated_w3` |
 | `native-utf8.mjs` | 11293 | 1 | `utf8` | `archived_generated_w4` |
 | `native-vector.mjs` | 831 | 12 | `-` | `keep_referenced` |
@@ -120,3 +120,7 @@ All `21` non-runtime `*-linux.mjs` receipt files are archived under `scripts/leg
 ### Wave 4 (`GS-ZERO-NODE-GENERATED-WAVE4-RETIRE`)
 
 Archived `16` additional `src/generated/*.mjs` files (`67 -> 51`, `src_mjs` `444 -> 428`) to `scripts/legacy-archive/generated/` (including the final `2` `*-linux.mjs` receipts `native-elf-scalar-link-linux.mjs` and `native-index-search-linux.mjs`, `6` zero-static-import modules, and `8` single-caller leaf modules) with import/registry paths rewritten cleanly and `0` Node/Python runtime dependencies added.
+
+### Wave 5 (`GS-ZERO-NODE-GENERATED-WAVE5-RETIRE`)
+
+Archived `22` additional `src/generated/*.mjs` files (`51 -> 29`, `src_mjs` `428 -> 406`) to `scripts/legacy-archive/generated/` (all zero-gate low-fan-in crypto, storage, primary-directory, search, emitter, unicode, and type-graph leaf modules) with import/registry/test/evaluator-index paths rewritten cleanly and `0` Node/Python runtime dependencies added.

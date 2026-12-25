@@ -15,7 +15,7 @@ import {createNativeVerifier} from "../src/native-proof.mjs";
 import {exportNativeProgramGraph,importNativeProgramGraph} from "../src/native-program-codec.mjs";
 import {bootstrapTargets,emitBootstrapTarget} from "../src/selfhost/bootstrap-targets.mjs";
 import {readSelfhostSource} from "../src/selfhost/modules.mjs";
-import {kernelHex,initialWords} from "../src/generated/native-sha256.mjs";
+import {kernelHex,initialWords} from "../scripts/legacy-archive/generated/native-sha256.mjs";
 import {createNativeSha256,nativeSha256,createNativeHmacSha256,nativeHmacSha256,nativeHkdfSha256,nativeSha256SemanticHash} from "../src/native-crypto.mjs";
 import {openNativeBinaryStore} from "../src/native-binary-store.mjs";
 const native=process.platform==="linux"&&process.arch==="x64";
@@ -71,7 +71,7 @@ test("word proof lowering establishes exact identities and never invents a nativ
 test("source-owned SHA-256 seed reproduces exactly and its declared workspace contract is proven",async()=>{
   const target=bootstrapTargets.find(t=>t.source==="selfhost/sha256.gs"),p=compileNative(readSelfhostSource(target));
   assert.equal(p.semanticHash,nativeSha256SemanticHash);
-  assert.equal(emitBootstrapTarget(p,target),readFileSync(new URL("../src/generated/native-sha256.mjs",import.meta.url),"utf8"));
+  assert.equal(emitBootstrapTarget(p,target),readFileSync(new URL("../scripts/legacy-archive/generated/native-sha256.mjs",import.meta.url),"utf8"));
   assert.deepEqual(Array.from(runNativeProgram(p,"sha256_workspace",{}),Number),initialWords);
   const v=await createNativeVerifier({solver:"native"});
   try{const report=await v.checkProgram(p);assert.equal(report.functions.find(f=>f.name==="sha256_workspace").status,"proven");}finally{await v.close();}

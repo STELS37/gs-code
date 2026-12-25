@@ -4,7 +4,7 @@ import {readFileSync} from "node:fs";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
 import {compileNativeRecordBuffer} from "../src/native-record-buffer.mjs";
 import {bootstrapTargets,emitBootstrapTarget} from "../src/selfhost/bootstrap-targets.mjs";
-import {variants,reservedRecords} from "../src/generated/native-storage-tree.mjs";
+import {variants,reservedRecords} from "../scripts/legacy-archive/generated/native-storage-tree.mjs";
 
 const scalarFields=[{base:0,stride:4,offset:0,kind:"u32"},{base:4,stride:1,offset:0,kind:"u8"}];
 function instance(code,minimum=1){

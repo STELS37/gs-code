@@ -782,7 +782,7 @@ test("two independent agents publish real multi-module compiler rewrites in one 
       for(const a of [0n,1n,2n])for(const b of [0n,1n,2n])
         assert.equal(executable.nativeFunctions.type_arithmetic(a,b),runNativeProgram(accepted,"type_arithmetic",{a,b}));
       const bootstrap=fileURLToPath(new URL("../scripts/legacy-archive/bootstrap-native.mjs",import.meta.url));
-      const outputDir=path.join(dir,"bootstrap-output"),output="generated/native-type-graph.mjs";
+      const outputDir=path.join(dir,"bootstrap-output"),output="../scripts/legacy-archive/generated/native-type-graph.mjs";
       const selectors=["--store",storePath,"--revision","1","--target",output,"--output-dir",outputDir];
       const log=execFileSync(process.execPath,[bootstrap,"--build",...selectors],{encoding:"utf8"});
       assert.match(log,/pinned native revision 1/);

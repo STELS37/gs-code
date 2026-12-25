@@ -17,7 +17,7 @@ import {applyArithmeticFeedback} from "./native-arithmetic-feedback.mjs";
 import {nativePrimitives,iterationPrimitives,isNativeInvocation,isNativeIteration,isNativeRecordType,isNativeGenericSequenceType,nativeSequenceElementType,nativeRecordFields,nativeSequenceValue,nativeChoiceCases,isNativeChoiceType} from "./native-values.mjs";
 import {nativeFlatEqual as nativeEqual,nativeStructuralFlatEqual} from "./native-value-equality.mjs";
 
-import {nativeFunctions as emitter} from "./generated/native-emitter.mjs";
+import {nativeFunctions as emitter} from "../scripts/legacy-archive/generated/native-emitter.mjs";
 import {nativeOperatorSyntax} from "./native-syntax.mjs";
 const operators=Object.freeze(Object.assign(Object.create(null),Object.fromEntries(Object.keys(nativeOperatorSyntax).map(op=>[op,emitter["js_"+op]]))));
 // One rendering path for pure operators in ordinary and specialized loops.

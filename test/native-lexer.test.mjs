@@ -79,7 +79,7 @@ test("Unicode source views tokenize original scalars and preserve literal data a
 
 test("GS scalar identifier predicate agrees with independent XID admission",async()=>{
   const {nativeUnicodeIdentifier,nativeUnicodeIdentifierClass}=await import("../src/native-lexer.mjs");
-  const {nativeFunctions:kernel}=await import("../src/generated/native-unicode.mjs");
+  const {nativeFunctions:kernel}=await import("../scripts/legacy-archive/generated/native-unicode.mjs");
   const reference=value=>{
     let first=true;
     for(const character of value){
@@ -105,7 +105,7 @@ test("GS scalar identifier predicate agrees with independent XID admission",asyn
 });
 
 test("GS Unicode canonical key encoder preserves the portable historical ABI",async()=>{
-  const {nativeFunctions:kernel}=await import("../src/generated/native-unicode.mjs");
+  const {nativeFunctions:kernel}=await import("../scripts/legacy-archive/generated/native-unicode.mjs");
   const {nativeUnicodeIdentifierKey}=await import("../src/native-lexer.mjs");
   const points=[0,1,15,16,127,128,255,256,4095,4096,65535,65536,0x10ffff];
   let seed=20261215;

@@ -10,7 +10,7 @@ import {compileNativeRecordBuffer} from "../src/native-record-buffer.mjs";
 import {compileNativeLinuxExecutable} from "../src/native-machine-linux.mjs";
 import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";
 import {bootstrapTargets,emitBootstrapTarget} from "../src/selfhost/bootstrap-targets.mjs";
-import {kernelHex} from "../src/generated/native-aes-gcm.mjs";
+import {kernelHex} from "../scripts/legacy-archive/generated/native-aes-gcm.mjs";
 import {nativeAes256GcmSeal as seal,nativeAes256GcmOpen as open} from "../src/native-crypto.mjs";
 import {openNativeBinaryStore} from "../src/native-binary-store.mjs";
 

@@ -6,7 +6,7 @@ import {emitNativeModule} from "../src/native-codegen.mjs";
 import {renderNativeSource} from "../src/native-source.mjs";
 import {selfhostModules,readSelfhostSource} from "../src/selfhost/modules.mjs";
 import {createNativeEditSession} from "../src/native-edit-session.mjs";
-import {nativeFunctions as typeKernel} from "../src/generated/native-types.mjs";
+import {nativeFunctions as typeKernel} from "../scripts/legacy-archive/generated/native-types.mjs";
 import {nativeFunctions as linearKernel} from "../src/generated/native-linear.mjs";
 
 test("compiler and solver bootstrap sources regenerate the exact live modules",()=>{

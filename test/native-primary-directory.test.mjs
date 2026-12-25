@@ -302,7 +302,7 @@ const sortSource=readFileSync(new URL("../src/selfhost/primary-sort.gs",import.m
 test("GS stable physical radix sorting preserves every ordinal and exactly orders the requested suffix",async()=>{
   const p=compileNative(sortSource),target=bootstrapTargets.find(t=>t.source==="selfhost/primary-sort.gs");
   assert.equal(emitBootstrapTarget(p,target),readFileSync(new URL("../src/"+target.output,import.meta.url),"utf8"));
-  const {kernelHex}=await import("../src/generated/native-primary-sort.mjs");
+  const {kernelHex}=await import("../scripts/legacy-archive/generated/native-primary-sort.mjs");
   const memory=new WebAssembly.Memory({initial:1}),run=new WebAssembly.Instance(new WebAssembly.Module(Buffer.from(kernelHex,"hex")),{env:{memory}}).exports.primary_sort;
   const words=new Uint32Array(memory.buffer,0,529);
   let state=937;
@@ -405,7 +405,7 @@ const orderSource=readFileSync(new URL("../src/selfhost/primary-order.gs",import
 test("GS order run projection preserves every page interval and arbitrary fragmented order",async()=>{
   const p=compileNative(orderSource),target=bootstrapTargets.find(t=>t.source==="selfhost/primary-order.gs");
   assert.equal(emitBootstrapTarget(p,target),readFileSync(new URL("../src/"+target.output,import.meta.url),"utf8"));
-  const {kernelHex}=await import("../src/generated/native-primary-order.mjs");
+  const {kernelHex}=await import("../scripts/legacy-archive/generated/native-primary-order.mjs");
   const memory=new WebAssembly.Memory({initial:1}),run=new WebAssembly.Instance(new WebAssembly.Module(Buffer.from(kernelHex,"hex")),{env:{memory}}).exports;
   const words=new Uint32Array(memory.buffer,0,769);
   const base=129;
@@ -540,7 +540,7 @@ test("compressed physical order shares run pages, expands only irregular pages a
 
 test("resident primary directory patch is an exact independent-region operation",()=>{
   const source=readFileSync(new URL("../src/selfhost/primary-directory.gs",import.meta.url),"utf8"),p=compileNative(source),
-    target=bootstrapTargets.find(t=>t.output==="generated/native-primary-directory-resident.mjs"),
+    target=bootstrapTargets.find(t=>t.output==="../scripts/legacy-archive/generated/native-primary-directory-resident.mjs"),
     generated=emitBootstrapTarget(p,target);
   assert.equal(generated,readFileSync(new URL("../src/"+target.output,import.meta.url),"utf8"));
   const hex=JSON.parse(generated.match(/export const kernelHex=(.*);/)[1]),memory=new WebAssembly.Memory({initial:1}),

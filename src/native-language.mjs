@@ -4,7 +4,7 @@ import {createHash} from "node:crypto";
 import {pathSegmentArity,pathCoordinateKey,nativePathTopology} from "./native-path.mjs";
 import {nativeCompositionBindings} from "./native-visual-composition.mjs";
 import {canonical,hashObject} from "./snapshot.mjs";
-import {nativeFunctions as typeKernel} from "./generated/native-types.mjs";
+import {nativeFunctions as typeKernel} from "../scripts/legacy-archive/generated/native-types.mjs";
 import {nativeTypes,isNativeType,isNativeRecordType,nativeRecordFields,nativeRecordType,nativeSequenceType,nativeSequenceElementType,isNativeGenericSequenceType,nativeGenericSequenceType,nativeSequenceValue,persistentNativeSequenceValue,nativeChoiceType,nativeChoiceCases,nativeCaseType,isNativeChoiceType,nativeVariantType,variant,nativeFieldName,nativeFieldType,nativeRecordValueObject,nativeTypeCode as typeCode,nativeTypeName,nativeValueType,nativePrimitives,nativeWordPrimitives,iterationPrimitives,isNativeInvocation,isNativeIteration,invocationSignature,encodeNativeValue} from "./native-values.mjs";
 import {countedRecurrence,countedFoldRecurrence,executeStateRecurrence} from "./native-recurrence-state.mjs";
 import {nativePolynomialDemandPlan,createNativePolynomialAdmission,admitNativePolynomialOperand,executeNativePolynomialDemand} from "./native-polynomial-demand.mjs";

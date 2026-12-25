@@ -7,7 +7,7 @@ import {execFileSync,spawnSync} from "node:child_process";
 import {compileNativePhysical,runNativePhysical} from "../src/native-physical.mjs";
 import {compileNativePhysicalCode,verifyNativePhysicalCode} from "../src/native-physical-codegen.mjs";
 import {compileNativePhysicalBuffer} from "../src/native-physical-buffer.mjs";
-import * as rotation from "../src/generated/native-storage-rotate.mjs";
+import * as rotation from "../scripts/legacy-archive/generated/native-storage-rotate.mjs";
 
 const source=readFileSync(new URL("../src/selfhost/storage-rotate.gs",import.meta.url),"utf8");
 const base=536870912;
@@ -16,7 +16,7 @@ const instantiate=(bytes,memory)=>new WebAssembly.Instance(new WebAssembly.Modul
 
 test("GS physical rotation uses the same ordered effects in relocated WASM and typed buffers",()=>{
   const emitted=compileNativePhysicalBuffer(physical),offset=64,count=rotation.wordCount;
-  assert.equal(emitted.source,readFileSync(new URL("../src/generated/native-storage-rotate.mjs",import.meta.url),"utf8"));
+  assert.equal(emitted.source,readFileSync(new URL("../scripts/legacy-archive/generated/native-storage-rotate.mjs",import.meta.url),"utf8"));
   assert.equal(Buffer.from(emitted.bytes).toString("hex"),rotation.wasmHex);
   const memory=new WebAssembly.Memory({initial:Math.ceil((offset+4*count+64)/65536)});
   const words=new Uint32Array(memory.buffer,offset,count),reference=new Uint32Array(count);
