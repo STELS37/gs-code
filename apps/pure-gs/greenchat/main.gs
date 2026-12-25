@@ -4935,7 +4935,11 @@ fn gc178_guard_ext_v178(prev:int, lt:int, rt:int, ns:int, ma:int, pc:int, wts:in
   (ma > 800 && ma < 1600 && pc > 3000 && pc < 3300 ? 90837 :
   (ma > 200 && ma < 400 && pc > 3300 && pc < 3600 ? 90838 :
   (ma > 400 && ma < 800 && pc > 3300 && pc < 3600 ? 90839 :
-    prev))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
+  (ma > 100 && ma < 200 && pc > 3300 && pc < 3600 ? 90840 :
+  (ma > 800 && ma < 1600 && pc > 3300 && pc < 3600 ? 90841 :
+  (ma > 200 && ma < 400 && pc > 3600 && pc < 3900 ? 90842 :
+  (ma > 400 && ma < 800 && pc > 3600 && pc < 3900 ? 90843 :
+    prev))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
 
 fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int, ext9_flags:int, ext10_flags:int) -> int =
   lt < 0 ? 90648 :
