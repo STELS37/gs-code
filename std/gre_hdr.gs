@@ -3,10 +3,8 @@
 // and computes exact header byte length (4..16 B) against available bytes.
 
 import std/hdr_status
-fn gre_base_len() -> int = 4;
-
 fn gre_hdr_len(flags_ver: int) -> int =
-  gre_base_len() +
+  gs_c_4() +
   (((flags_ver & 32768) != 0) ? 4 : 0) +
   (((flags_ver & 8192) != 0) ? 4 : 0) +
   (((flags_ver & 4096) != 0) ? 4 : 0);

@@ -3,8 +3,6 @@ import std/elf
 // std/elf64_shdr.gs — ELF64 Section Header (64-Byte) Geometry & Bounds Contract (Pure-GS)
 // Validates sh_entsize==64 table geometry, non-NOBITS offset+size<=file_size, and sh_link/sh_addralign.
 
-fn shdr_entry_size() -> int = 64;
-
 fn shdr_is_pow2_or_zero(v: int) -> bool =
   v == 0 || (v > 0 && (v & (v - 1)) == 0);
 

@@ -10,6 +10,3 @@ fn std_ip_valid_v4(a:int, b:int, c:int, d:int) -> int =
   (std_net_is_ipv4_octet(a) == 1 && std_net_is_ipv4_octet(b) == 1 &&
    std_net_is_ipv4_octet(c) == 1 && std_net_is_ipv4_octet(d) == 1) ? 1 : 0;
 
-fn std_ip_err_format() -> int = 1;
-fn std_ip_err_leading_zero() -> int = 2;
-fn std_ip_err_range() -> int = 3;

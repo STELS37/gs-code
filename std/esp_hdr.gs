@@ -3,8 +3,6 @@
 // and iv_len in 0..32, icv_len in 0..32.
 
 import std/hdr_status
-fn esp_hdr_len() -> int = 8;
-
 fn esp_validate(spi: int, iv_len: int, icv_len: int, avail: int) -> int =
   (spi < 256 || spi > 4294967295) ? gs_hdr_err1() :
-  ((iv_len < 0 || iv_len > 32 || icv_len < 0 || icv_len > 32 || avail < esp_hdr_len() + iv_len + icv_len) ? gs_hdr_err2() : gs_hdr_ok());
+  ((iv_len < 0 || iv_len > 32 || icv_len < 0 || icv_len > 32 || avail < gs_c_8() + iv_len + icv_len) ? gs_hdr_err2() : gs_hdr_ok());

@@ -3,10 +3,8 @@ import std/bencode
 // std/bencode_scan.gs — Strict Canonical Bencode Integer & Nesting Guard Contract (Pure-GS)
 // Rejects depth>32, negative zero ("i-0e"), leading zeros ("i01e"), and non-monotonic dict keys.
 
-fn bcs_max_depth() -> int = 32;
-
 fn bcs_validate_depth(depth: int) -> int =
-  depth < 0 || depth > bcs_max_depth() ? gs_hdr_err1() : gs_hdr_ok();
+  depth < 0 || depth > gs_c_32() ? gs_hdr_err1() : gs_hdr_ok();
 
 fn bcs_validate_int_repr(is_neg: bool, first_digit: int, digit_count: int) -> int =
   digit_count < 1 ? gs_hdr_err2() :

@@ -3,10 +3,8 @@
 // payload type (0..127), and avail >= 12 + csrc_count*4.
 
 import std/hdr_status
-fn rtp_base_len() -> int = 12;
-
 fn rtp_hdr_len(b0: int) -> int =
-  rtp_base_len() + ((b0 & 15) * 4);
+  gs_c_12() + ((b0 & 15) * 4);
 
 fn rtp_validate(b0: int, pt: int, avail: int) -> int =
   ((b0 >> 6) & 3) != 2 ? gs_hdr_err1() :

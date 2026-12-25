@@ -1,9 +1,7 @@
 // Canonical GS Standard Library: std/bloom (ABI v1)
 // Deterministic fixed-memory Bloom filter using double-hashing (zero heap, strict bounds).
+import std/hdr_status
 import std/bits
-
-fn std_bloom_max_bits() -> int = 65536;
-fn std_bloom_max_hashes() -> int = 16;
 
 fn std_bloom_params_ok(bit_count:int, hash_count:int) -> int =
   (bit_count >= 8 && bit_count <= 65536 && (bit_count % 8) == 0 && hash_count >= 1 && hash_count <= 16) ? 1 : 0;

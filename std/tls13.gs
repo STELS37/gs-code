@@ -3,6 +3,7 @@
 // extension/key-share geometry, HKDF-Label key schedule, and record-layer
 // encrypt/decrypt contract primitives built on std/sha256, std/aes-gcm,
 // std/x25519, and std/sha256-protocol (no duplicated crypto engines).
+import std/hdr_status
 import std/sha256
 import std/aes-gcm
 import std/x25519
@@ -12,16 +13,9 @@ import std/sha256-protocol
 fn std_tls13_legacy_version() -> int = 771;
 fn std_tls13_version() -> int = 772;
 fn std_tls13_record_hdr_bytes() -> int = 5;
-fn std_tls13_handshake_hdr_bytes() -> int = 4;
-fn std_tls13_random_bytes() -> int = 32;
 fn std_tls13_max_plaintext() -> int = 16384;
 fn std_tls13_max_ciphertext() -> int = 16640;
-fn std_tls13_tag_bytes() -> int = 16;
-fn std_tls13_hash_bytes() -> int = 32;
-fn std_tls13_iv_bytes() -> int = 12;
-
 // ContentType values (RFC 8446 §5.1)
-fn std_tls13_ct_change_cipher_spec() -> int = 20;
 fn std_tls13_ct_alert() -> int = 21;
 fn std_tls13_ct_handshake() -> int = 22;
 fn std_tls13_ct_application_data() -> int = 23;
@@ -30,19 +24,12 @@ fn std_tls13_ct_valid(ct:int) -> int =
   ct >= 20 && ct <= 23 ? 1 : 0;
 
 // HandshakeType values (RFC 8446 §4)
-fn std_tls13_hs_client_hello() -> int = 1;
-fn std_tls13_hs_server_hello() -> int = 2;
-fn std_tls13_hs_encrypted_extensions() -> int = 8;
 fn std_tls13_hs_certificate() -> int = 11;
 fn std_tls13_hs_certificate_verify() -> int = 15;
-fn std_tls13_hs_finished() -> int = 20;
-
 fn std_tls13_hs_type_valid(ht:int) -> int =
   (ht == 1 || ht == 2 || ht == 8 || ht == 11 || ht == 15 || ht == 20) ? 1 : 0;
 
 // Extension types, named groups, and signature schemes (RFC 8446 §4.2)
-fn std_tls13_ext_server_name() -> int = 0;
-fn std_tls13_ext_supported_groups() -> int = 10;
 fn std_tls13_ext_signature_algorithms() -> int = 13;
 fn std_tls13_ext_supported_versions() -> int = 43;
 fn std_tls13_ext_psk_key_exchange_modes() -> int = 45;
@@ -69,22 +56,20 @@ fn std_tls13_x25519_key_share_bytes() -> int =
 
 // ClientHello / ServerHello framing geometry (RFC 8446 §4.1.2, §4.1.3)
 fn std_tls13_client_hello_body_bytes(sid_len:int, suites_len:int, exts_len:int) -> int =
-  2 + std_tls13_random_bytes() + 1 + std_max(0, sid_len) +
+  2 + gs_c_32() + 1 + std_max(0, sid_len) +
   2 + std_max(0, suites_len) + 2 + 2 + std_max(0, exts_len);
 
 fn std_tls13_server_hello_body_bytes(sid_len:int, exts_len:int) -> int =
-  2 + std_tls13_random_bytes() + 1 + std_max(0, sid_len) +
+  2 + gs_c_32() + 1 + std_max(0, sid_len) +
   2 + 1 + 2 + std_max(0, exts_len);
 
 fn std_tls13_handshake_total_bytes(body_len:int) -> int =
-  std_tls13_handshake_hdr_bytes() + std_max(0, body_len);
+  gs_c_4() + std_max(0, body_len);
 
 fn std_tls13_is_hrr_marker(b0:int, b1:int, b2:int, b3:int) -> int =
   (b0 == 207 && b1 == 33 && b2 == 173 && b3 == 116) ? 1 : 0;
 
 // Record-layer framing and AEAD layout (RFC 8446 §5.2)
-fn std_tls13_aead_aad_bytes() -> int = 5;
-
 fn std_tls13_inner_plaintext_bytes(plaintext_len:int, pad_len:int) -> int =
   std_max(0, plaintext_len) + 1 + std_max(0, pad_len);
 
@@ -109,7 +94,7 @@ fn std_tls13_nonce_word(iv_word:int, seq:int) -> int =
   iv_word ^ seq;
 
 fn std_tls13_transcript_words() -> int =
-  std_tls13_hash_bytes() / 4;
+  gs_c_32() / 4;
 
 fn std_tls13_key_schedule_stage_valid(stage:int) -> int =
   stage >= 0 && stage <= 2 ? 1 : 0;

@@ -3,10 +3,8 @@
 // reserved bits zero, non-zero protocol type, and 24-bit VNI.
 
 import std/hdr_status
-fn geneve_base_len() -> int = 8;
-
 fn geneve_hdr_len(ver_opt: int) -> int =
-  geneve_base_len() + ((ver_opt & 63) * 4);
+  gs_c_8() + ((ver_opt & 63) * 4);
 
 fn geneve_validate(ver_opt: int, flags: int, proto: int, vni: int, rsv2: int, avail: int) -> int =
   ((ver_opt >> 6) & 3) != 0 ? gs_hdr_err1() :

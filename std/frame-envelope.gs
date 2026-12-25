@@ -1,3 +1,4 @@
+import std/hdr_status
 import std/frame-abi
 // std/frame-envelope.gs — Zero-Copy 4-Region Service Envelope ABI v1 (Pure-GS, Zero-Libc)
 // Composes `std/frame-abi` across `--regions 4 --scalars 0 --geo 64,16,64,16,0,0,0,0`.
@@ -24,12 +25,8 @@ fn fenv_magic() -> int = 1196639540;
 fn fenv_version() -> int = 1;
 
 fn fenv_ok() -> int = 0;
-fn fenv_err_magic() -> int = 1;
 fn fenv_err_version() -> int = 2;
 fn fenv_err_bounds() -> int = 3;
-fn fenv_err_opcode() -> int = 4;
-fn fenv_err_cap() -> int = 5;
-fn fenv_err_expired() -> int = 6;
 fn fenv_err_auth_tag() -> int = 7;
 
 fn fenv_expected_tag(hdr: ints, req: ints, auth: ints) -> int =
@@ -52,12 +49,12 @@ fn fenv_validate(hdr: ints, req: ints, auth: ints, max_req: int, min_op: int, ma
   let gcap = ints_get(auth, 2, 0) in
   let now = ints_get(auth, 3, 0) in
   let tag = ints_get(auth, 4, 0) in
-  magic != fenv_magic() ? fenv_err_magic() :
+  magic != fenv_magic() ? gs_c_1() :
   (ver != fenv_version() ? fenv_err_version() :
   (rlen < 0 || rlen > max_req || alen < 5 || alen > 16 ? fenv_err_bounds() :
-  (op < min_op || op > max_op ? fenv_err_opcode() :
-  ((gcap & rcap) != rcap ? fenv_err_cap() :
-  (now > deadline ? fenv_err_expired() :
+  (op < min_op || op > max_op ? gs_c_4() :
+  ((gcap & rcap) != rcap ? gs_c_5() :
+  (now > deadline ? gs_c_6() :
   (tag != fenv_expected_tag(hdr, req, auth) ? fenv_err_auth_tag() : fenv_ok()))))));
 
 fn fenv_write_header(resp: ints, status: int, out_len: int, csum: int) -> ints =

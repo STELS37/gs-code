@@ -1,7 +1,24 @@
-// std/hdr_status.gs — Canonical status/error code helpers shared by pure-GS header validators.
+// std/hdr_status.gs — Canonical status/error & size constant helpers shared by pure-GS std modules.
 fn gs_hdr_ok() -> int = 0;
 fn gs_hdr_err1() -> int = -1;
 fn gs_hdr_err2() -> int = -2;
 fn gs_hdr_err3() -> int = -3;
 fn gs_hdr_err4() -> int = -4;
 fn gs_hdr_err5() -> int = -5;
+fn gs_c_1() -> int = 1;
+fn gs_c_2() -> int = 2;
+fn gs_c_3() -> int = 3;
+fn gs_c_4() -> int = 4;
+fn gs_c_5() -> int = 5;
+fn gs_c_6() -> int = 6;
+fn gs_c_8() -> int = 8;
+fn gs_c_10() -> int = 10;
+fn gs_c_12() -> int = 12;
+fn gs_c_16() -> int = 16;
+fn gs_c_20() -> int = 20;
+fn gs_c_32() -> int = 32;
+fn gs_c_64() -> int = 64;
+fn gs_c_128() -> int = 128;
+fn gs_c_2048() -> int = 2048;
+fn gs_c_4096() -> int = 4096;
+fn gs_c_65536() -> int = 65536;

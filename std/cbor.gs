@@ -9,7 +9,3 @@ fn std_cbor_true() -> int = 245;
 fn std_cbor_false() -> int = 244;
 fn std_cbor_null() -> int = 246;
 
-fn std_cbor_err_truncated() -> int = 1;
-fn std_cbor_err_noncanonical() -> int = 2;
-fn std_cbor_err_trailing() -> int = 3;
-fn std_cbor_err_indefinite() -> int = 4;

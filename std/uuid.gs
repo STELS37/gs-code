@@ -8,5 +8,3 @@ fn std_uuid_is_dash_pos(i:int) -> int = (i == 8 || i == 13 || i == 18 || i == 23
 fn std_uuid_version_valid(v:int) -> int = (v >= 1 && v <= 8) ? 1 : 0;
 fn std_uuid_variant_rfc4122(b8:int) -> int = (b8 >= 128 && b8 <= 191) ? 1 : 0;
 
-fn std_uuid_err_format() -> int = 1;
-fn std_uuid_err_hex() -> int = 2;

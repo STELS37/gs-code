@@ -1,9 +1,8 @@
 // Canonical GS Standard Library: std/row-page (ABI v1)
 // Scalar contract facade matching src/selfhost/row-page.gs (no duplicated engine).
+import std/hdr_status
 import std/storage
 
-fn std_row_page_slots() -> int = 128;
-fn std_row_page_word_bits() -> int = 32;
 fn std_row_page_words() -> int = 4;
 
 fn std_row_page_count(rows:int) -> int =

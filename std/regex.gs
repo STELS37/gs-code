@@ -3,18 +3,14 @@
 // primitives (zero ReDoS / exponential blowup) compatible with zero-libc
 // ELF64 compilation. Runtime bytecode/byte-stream execution lives in
 // integration/native-regex-zero-libc/gs_regex_engine.h.
+import std/hdr_status
 import std/math
-import std/char-class
 
 // Core limits (ABI v1 constants preserved)
 fn std_regex_max_states() -> int = 256;
-fn std_regex_max_input() -> int = 65536;
 fn std_regex_max_step_budget() -> int = 16777216;
-fn std_regex_max_groups() -> int = 8;
 fn std_regex_pike_max_slots() -> int = 16;
 fn std_regex_max_repeat() -> int = 256;
-fn std_regex_pike_max_states() -> int = 2048;
-
 // Thompson NFA / PikeVM bytecode opcode constants
 fn std_regex_op_split() -> int = 256;
 fn std_regex_op_match() -> int = 257;
@@ -53,14 +49,14 @@ fn std_regex_nfa_op_count_bounded(pat_len:int, quant_count:int, repeat_sum:int) 
   std_regex_nfa_op_count(pat_len, quant_count) + std_max(0, repeat_sum);
 
 fn std_regex_within_linear_budget(pat_len:int, input_len:int, states:int) -> int =
-  pat_len >= 0 && input_len >= 0 && input_len <= std_regex_max_input() &&
+  pat_len >= 0 && input_len >= 0 && input_len <= gs_c_65536() &&
   states > 0 && states <= std_regex_max_states() &&
   states * (input_len + 1) <= std_regex_max_step_budget() ? 1 : 0;
 
 fn std_regex_pike_within_budget(input_len:int, states:int, groups:int) -> int =
-  input_len >= 0 && input_len <= std_regex_max_input() &&
-  states > 0 && states <= std_regex_pike_max_states() &&
-  groups >= 0 && groups <= std_regex_max_groups() &&
+  input_len >= 0 && input_len <= gs_c_65536() &&
+  states > 0 && states <= gs_c_2048() &&
+  groups >= 0 && groups <= gs_c_8() &&
   states * (input_len + 1) <= std_regex_max_step_budget() ? 1 : 0;
 
 fn std_regex_repeat_bounds_valid(lo:int, hi:int) -> int =
@@ -89,7 +85,7 @@ fn std_regex_char_in_range(ch:int, lo:int, hi:int) -> int =
   lo <= hi && ch >= lo && ch <= hi ? 1 : 0;
 
 fn std_regex_is_digit(ch:int) -> int =
-  std_cc_is_digit(ch);
+  ch >= 48 && ch <= 57 ? 1 : 0;
 
 fn std_regex_is_alpha(ch:int) -> int =
   (ch >= 65 && ch <= 90) || (ch >= 97 && ch <= 122) ? 1 : 0;
@@ -102,7 +98,7 @@ fn std_regex_is_space(ch:int) -> int =
   ch == 32 || ch == 9 || ch == 10 || ch == 13 || ch == 11 || ch == 12 ? 1 : 0;
 
 fn std_regex_is_hex_lower(ch:int) -> int =
-  std_cc_is_hex_lower(ch);
+  (ch >= 48 && ch <= 57) || (ch >= 97 && ch <= 102) ? 1 : 0;
 
 fn std_regex_is_hex(ch:int) -> int =
   std_regex_is_hex_lower(ch) == 1 || (ch >= 65 && ch <= 70) ? 1 : 0;
