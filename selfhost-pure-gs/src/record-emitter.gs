@@ -106,9 +106,9 @@ fn rs_f66as_calc(s:ints,i:int,g:ints,op:int,count:int,ref:int,trap:int,x:int,nop
 
 fn rs_span_chk(s:ints,i:int,g:ints,op:int,at:int,n:int,j:int,t:int,h:int,count:int,ref:int,trap:int,x:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let nt=(op<22 || op>29 || op==26) ? 1 : 0,
+  = let nt=(op<22 || op>31 || op==26 || op==30) ? 1 : 0,
         f302=op==302 || op==307 ? 1 : 0,
-        el=(op==28 ? 95 : op==24 ? 47 : op==25 ? 3 : op==23 ? 6 : op==22 ? 1 : op==29 ? 38 : op==27 ? 8 : op==65 ? 2 : op==66 ? (trap==0 ? (x==0 ? 3 : 6) : (trap==-1 && x<0 ? 8 : 11)) : op==307 ? n+5 : op==302 ? 10 : op==303 ? (x<=15 ? 26 : 29) : rs_is_pin_op(op,x)==1 ? (op>=32&&op<=33 ? (x==0 ? 1 : 2) : 4) : op>=32&&op<=33 && x>=4 && x<=15 ? 3 : n),
+        el=(op==28 ? 95 : op==24 ? 47 : op==31 ? 21 : op==25 ? 3 : op==23 ? 6 : op==22 ? 1 : op==29 ? 38 : op==27 ? 8 : op==65 ? 2 : op==66 ? (trap==0 ? (x==0 ? 3 : 6) : (trap==-1 && x<0 ? 8 : 11)) : op==307 ? n+5 : op==302 ? 10 : op==303 ? (x<=15 ? 26 : 29) : rs_is_pin_op(op,x)==1 ? (op>=32&&op<=33 ? (x==0 ? 1 : 2) : 4) : op>=32&&op<=33 && x>=4 && x<=15 ? 3 : n),
         ne0=op==303 && (trap==rs_get(s,13) || trap==rs_get(s,14)) ? (x>=1 && x<=15 ? 16 : 23) : el
     in op<0 || op>307 || h<0 || h+el>=1835008 ||
        ((f302==1 || op==303) && (x<1 || x>24)) ||
@@ -313,6 +313,7 @@ fn rs_write_op_go(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int,p:int,a
     op==29 ? (let o__97067=262144+p in rs_b2(rs_put_i32(rs_w4(rs_w4(s,o__97067,1480677697,1465276505,1976121676,-964081647),o__97067+16,-54032052,-1810913549,-1061810240,-1070529813),o__97067+32,131+240*256+x*65536+95*16777216),o__97067+36,94,80)) :
     op==24 ? (let o24=262144+p in rs_s3(rs_w3(rs_w4(rs_w4(s,o24,1480677697,-2058528679,1157856704,961134641),o24+16,1224965832,961136777,1224965833,961399177),o24+32,1292074696,21807497,-1054257728),o24+44,80,65,81)) :
     op==25 ? rs_s3(s,262144+p,88,90,80) :
+    op==31 ? (let o31=262144+p in ints_set(rs_put_i32(rs_w4(s,o31,1096440152,-914012072,961022584,1090876369),o31+16,134526479),o31+20,80)) :
     op==23 ? rs_b2(rs_put_i32(s,262144+p,-768518055),262144+p+4,201,195) :
     op==22 ? ints_set(s,262144+p,81) :
     op==27 ? rs_emit_rodata_lea(s,p,x,rs_get(s,11)) :
