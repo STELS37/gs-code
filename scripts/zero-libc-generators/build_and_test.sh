@@ -60,6 +60,7 @@ build_one gs_verify_pkg_agent_sync
 build_one gs_verify_fixed_point_dirs
 build_one gs_verify_selfhost_src_parity
 build_one gs_verify_apps_manifest
+build_one gs_verify_runtime_integrity
 
 env -i PATH="" "$DIR/gs_audit_zero_deps.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_zero_deps.elf" --root "$REPO_ROOT"
@@ -74,6 +75,7 @@ env -i PATH="" "$DIR/gs_verify_fixed_point_dirs.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_fixed_point_dirs.elf" --dir-a "$REPO_ROOT/selfhost-pure-gs/gen" --dir-b "$REPO_ROOT/selfhost-pure-gs/gen"
 env -i PATH="" "$DIR/gs_verify_selfhost_src_parity.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_apps_manifest.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_runtime_integrity.elf" --root "$REPO_ROOT"
 
 # Positive test for gs_pure_compile.elf
 printf 'fn add1(x:int)->int = x+1;\n' > "$WORK/add1.gs"
@@ -292,6 +294,25 @@ if env -i PATH="" "$DIR/gs_verify_apps_manifest.elf" --root "$WORK/neg_am_forb" 
 fi
 echo "NEG_APPS_MANIFEST_FAIL_CLOSED=3/3_PASS"
 
-(cd "$DIR" && sha256sum gs_audit_zero_deps.c gs_verify_zero_deps.c gs_verify_release_gate.c gs_verify_selfhost_smoke.c gs_verify_unicode_nfc.c gs_pure_compile.c gs_audit_all_bins.c gs_verify_all_sha256sums.c gs_verify_git_hygiene.c gs_verify_examples_manifests.c gs_verify_pkg_agent_sync.c gs_verify_fixed_point_dirs.c gs_verify_selfhost_src_parity.c gs_verify_apps_manifest.c build_and_test.sh MANIFEST.md gs_audit_zero_deps.elf gs_verify_zero_deps.elf gs_verify_release_gate.elf gs_verify_selfhost_smoke.elf gs_verify_unicode_nfc.elf gs_pure_compile.elf gs_audit_all_bins.elf gs_verify_all_sha256sums.elf gs_verify_git_hygiene.elf gs_verify_examples_manifests.elf gs_verify_pkg_agent_sync.elf gs_verify_fixed_point_dirs.elf gs_verify_selfhost_src_parity.elf gs_verify_apps_manifest.elf > SHA256SUMS && chmod 0644 SHA256SUMS && sha256sum -c SHA256SUMS)
+# Negative fail-closed tests for gs_verify_runtime_integrity.elf
+mkdir -p "$WORK/neg_ri_base/selfhost-pure-gs/runtime"
+cp -f "$REPO_ROOT/selfhost-pure-gs/runtime/"* "$WORK/neg_ri_base/selfhost-pure-gs/runtime/"
+printf '// tamper\n' >> "$WORK/neg_ri_base/selfhost-pure-gs/runtime/gs_rt_net.s"
+if env -i PATH="" "$DIR/gs_verify_runtime_integrity.elf" --root "$WORK/neg_ri_base" > "$WORK/neg_ri_tamper.out"; then
+  echo "ERR: gs_verify_runtime_integrity expected exit 1 on tampered runtime file" >&2; exit 1
+fi
+cp -f "$REPO_ROOT/selfhost-pure-gs/runtime/gs_rt_net.s" "$WORK/neg_ri_base/selfhost-pure-gs/runtime/gs_rt_net.s"
+rm -f "$WORK/neg_ri_base/selfhost-pure-gs/runtime/gs_rt_net.s"
+if env -i PATH="" "$DIR/gs_verify_runtime_integrity.elf" --root "$WORK/neg_ri_base" > "$WORK/neg_ri_miss.out"; then
+  echo "ERR: gs_verify_runtime_integrity expected exit 1 on missing gs_rt_net.s" >&2; exit 1
+fi
+cp -f "$REPO_ROOT/selfhost-pure-gs/runtime/gs_rt_net.s" "$WORK/neg_ri_base/selfhost-pure-gs/runtime/gs_rt_net.s"
+printf '# leak\n' > "$WORK/neg_ri_base/selfhost-pure-gs/runtime/leak.py"
+if env -i PATH="" "$DIR/gs_verify_runtime_integrity.elf" --root "$WORK/neg_ri_base" > "$WORK/neg_ri_forb.out"; then
+  echo "ERR: gs_verify_runtime_integrity expected exit 1 on forbidden .py in runtime dir" >&2; exit 1
+fi
+echo "NEG_RUNTIME_INTEGRITY_FAIL_CLOSED=3/3_PASS"
+
+(cd "$DIR" && sha256sum gs_audit_zero_deps.c gs_verify_zero_deps.c gs_verify_release_gate.c gs_verify_selfhost_smoke.c gs_verify_unicode_nfc.c gs_pure_compile.c gs_audit_all_bins.c gs_verify_all_sha256sums.c gs_verify_git_hygiene.c gs_verify_examples_manifests.c gs_verify_pkg_agent_sync.c gs_verify_fixed_point_dirs.c gs_verify_selfhost_src_parity.c gs_verify_apps_manifest.c gs_verify_runtime_integrity.c build_and_test.sh MANIFEST.md gs_audit_zero_deps.elf gs_verify_zero_deps.elf gs_verify_release_gate.elf gs_verify_selfhost_smoke.elf gs_verify_unicode_nfc.elf gs_pure_compile.elf gs_audit_all_bins.elf gs_verify_all_sha256sums.elf gs_verify_git_hygiene.elf gs_verify_examples_manifests.elf gs_verify_pkg_agent_sync.elf gs_verify_fixed_point_dirs.elf gs_verify_selfhost_src_parity.elf gs_verify_apps_manifest.elf gs_verify_runtime_integrity.elf > SHA256SUMS && chmod 0644 SHA256SUMS && sha256sum -c SHA256SUMS)
 env -i PATH="" "$DIR/gs_verify_all_sha256sums.elf" --dir "$DIR"
 echo "GS_ZERO_LIBC_GENERATORS_BUILD_AND_TEST=PASS"

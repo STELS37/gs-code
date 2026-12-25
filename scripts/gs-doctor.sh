@@ -808,4 +808,11 @@ if [ -x "$ZLG_DIR/gs_verify_apps_manifest.elf" ]; then
     echo "GS_APPS_MANIFEST=FAIL"
   fi
 fi
+if [ -x "$ZLG_DIR/gs_verify_runtime_integrity.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_runtime_integrity.elf" --root "$ROOT" >/dev/null 2>&1; then
+    echo "GS_RUNTIME_INTEGRITY=PASS"
+  else
+    echo "GS_RUNTIME_INTEGRITY=FAIL"
+  fi
+fi
 echo "=== READ AGENTS.md FOR FULL CONTEXT & SAFETY FENCES ==="
