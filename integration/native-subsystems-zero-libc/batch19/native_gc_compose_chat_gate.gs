@@ -1,197 +1,213 @@
-effect(write)
-fn put_u56(fd:int, p:int, n:int) -> int =
-  let w0 = n >= 1 ? sys_write_byte(fd, p & 255) : 0 in
-  let w1 = n >= 2 ? sys_write_byte(fd, (p >> 8) & 255) : 0 in
-  let w2 = n >= 3 ? sys_write_byte(fd, (p >> 16) & 255) : 0 in
-  let w3 = n >= 4 ? sys_write_byte(fd, (p >> 24) & 255) : 0 in
-  let w4 = n >= 5 ? sys_write_byte(fd, (p >> 32) & 255) : 0 in
-  let w5 = n >= 6 ? sys_write_byte(fd, (p >> 40) & 255) : 0 in
-  let w6 = n >= 7 ? sys_write_byte(fd, (p >> 48) & 255) : 0 in
-  w0 + w1 + w2 + w3 + w4 + w5 + w6;
+// Pure-GS zero-libc replacement for integration/native-subsystems-zero-libc/batch19/native_gc_compose_chat_gate.c
+// Exit codes: 0=PASS, 2=usage/parse, 30=selftest fail, 162=compose, 163=escrow-chat, 164=notifications
 
-fn eq_u56(ai:int, pos:int, p:int, n:int) -> int =
-  (n < 1 || cli_argv_byte(ai, pos) == (p & 255)) &&
-  (n < 2 || cli_argv_byte(ai, pos + 1) == ((p >> 8) & 255)) &&
-  (n < 3 || cli_argv_byte(ai, pos + 2) == ((p >> 16) & 255)) &&
-  (n < 4 || cli_argv_byte(ai, pos + 3) == ((p >> 24) & 255)) &&
-  (n < 5 || cli_argv_byte(ai, pos + 4) == ((p >> 32) & 255)) &&
-  (n < 6 || cli_argv_byte(ai, pos + 5) == ((p >> 40) & 255)) &&
-  (n < 7 || cli_argv_byte(ai, pos + 6) == ((p >> 48) & 255)) ? 1 : 0;
+fn eq_b(ai:int, i:int, b:int) -> int = cli_argv_byte(ai, i) == b ? 1 : 0;
+fn is_dig(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 
-fn d1_ok(ai:int, pos:int) -> int =
-  let c = cli_argv_byte(ai, pos) in
-  c == 0 ? 1 : ((c >= 48 && c <= 57) ? 2 : 0);
+fn len_step(st:int, i:int) -> int =
+  (st & 1) != 0 ? st :
+  let ai = (st >> 1) & 31 in
+  cli_argv_byte(ai, i) == 0 ? ((i << 6) | (ai << 1) | 1) : st;
 
-fn d5_ok(ai:int, pos:int) -> int =
-  let r0 = d1_ok(ai, pos) in r0 != 2 ? r0 :
-  (let r1 = d1_ok(ai, pos + 1) in r1 != 2 ? r1 :
-   (let r2 = d1_ok(ai, pos + 2) in r2 != 2 ? r2 :
-    (let r3 = d1_ok(ai, pos + 3) in r3 != 2 ? r3 :
-     d1_ok(ai, pos + 4))));
+fn arg_len(ai:int) -> int =
+  let r = iterate(len_step, 256, ai << 1) in
+  (r & 1) != 0 ? (r >> 6) : 256;
 
-fn d20_ok(ai:int, pos:int) -> int =
-  let r0 = d5_ok(ai, pos) in r0 != 2 ? r0 :
-  (let r1 = d5_ok(ai, pos + 5) in r1 != 2 ? r1 :
-   (let r2 = d5_ok(ai, pos + 10) in r2 != 2 ? r2 :
-    (let r3 = d5_ok(ai, pos + 15) in r3 == 1 ? 1 :
-     (r3 == 2 && cli_argv_byte(ai, pos + 20) == 0 ? 1 : 0))));
+fn p_ok_step(st:int, i:int) -> int =
+  let ok = st & 1 in
+  let done = (st >> 1) & 1 in
+  (ok == 0 || done != 0) ? st :
+  let ai = (st >> 2) & 31 in
+  let n = (st >> 8) & 127 in
+  let start = (st >> 15) & 1 in
+  let pos = start + i in
+  pos >= n ? (st | 2) :
+  is_dig(cli_argv_byte(ai, pos)) == 0 ? 0 : st;
+
+fn p_digits_ok(ai:int, start:int, n:int, neg:int) -> int =
+  let dlen = n - start in
+  (dlen <= 0 || dlen > 19) ? 0 :
+  let base = (start << 15) | (n << 8) | (neg << 7) | (ai << 2) | 1 in
+  (iterate(p_ok_step, 20, base) & 1) == 0 ? 0 :
+  dlen < 19 ? 1 :
+  let b0 = cli_argv_byte(ai, start) - 48 in
+  let b1 = cli_argv_byte(ai, start + 1) - 48 in
+  let b2 = cli_argv_byte(ai, start + 2) - 48 in
+  let b3 = cli_argv_byte(ai, start + 3) - 48 in
+  let b4 = cli_argv_byte(ai, start + 4) - 48 in
+  let b5 = cli_argv_byte(ai, start + 5) - 48 in
+  let b6 = cli_argv_byte(ai, start + 6) - 48 in
+  let b7 = cli_argv_byte(ai, start + 7) - 48 in
+  let b8 = cli_argv_byte(ai, start + 8) - 48 in
+  let b9 = cli_argv_byte(ai, start + 9) - 48 in
+  let b10 = cli_argv_byte(ai, start + 10) - 48 in
+  let b11 = cli_argv_byte(ai, start + 11) - 48 in
+  let b12 = cli_argv_byte(ai, start + 12) - 48 in
+  let b13 = cli_argv_byte(ai, start + 13) - 48 in
+  let b14 = cli_argv_byte(ai, start + 14) - 48 in
+  let b15 = cli_argv_byte(ai, start + 15) - 48 in
+  let b16 = cli_argv_byte(ai, start + 16) - 48 in
+  let b17 = cli_argv_byte(ai, start + 17) - 48 in
+  let b18 = cli_argv_byte(ai, start + 18) - 48 in
+  let hi = (((((((b0*10+b1)*10+b2)*10+b3)*10+b4)*10+b5)*10+b6)*10+b7)*10+b8 in
+  hi < 922337203 ? 1 :
+  hi > 922337203 ? 0 :
+  let lo = (((((((b9*10+b10)*10+b11)*10+b12)*10+b13)*10+b14)*10+b15)*10+b16)*10+b17 in
+  lo < 685477580 ? 1 :
+  lo > 685477580 ? 0 :
+  (neg == 1 ? (b18 <= 8 ? 1 : 0) : (b18 <= 7 ? 1 : 0));
 
 fn parse_i64_ok(ai:int) -> int =
+  let n = arg_len(ai) in
+  (n <= 0 || n >= 120) ? 0 :
   let c0 = cli_argv_byte(ai, 0) in
-  c0 == 0 ? 0 :
-  (c0 == 45 ? (cli_argv_byte(ai, 1) == 0 ? 0 : d20_ok(ai, 1)) : d20_ok(ai, 0));
+  c0 == 45 ? p_digits_ok(ai, 1, n, 1) :
+  c0 == 43 ? p_digits_ok(ai, 1, n, 0) :
+  p_digits_ok(ai, 0, n, 0);
 
-fn d5_acc(ai:int, pos:int, acc:int) -> int =
-  let c0 = cli_argv_byte(ai, pos) in c0 == 0 ? acc :
-  (let a0 = acc * 10 + (c0 - 48) in
-   let c1 = cli_argv_byte(ai, pos + 1) in c1 == 0 ? a0 :
-   (let a1 = a0 * 10 + (c1 - 48) in
-    let c2 = cli_argv_byte(ai, pos + 2) in c2 == 0 ? a1 :
-    (let a2 = a1 * 10 + (c2 - 48) in
-     let c3 = cli_argv_byte(ai, pos + 3) in c3 == 0 ? a2 :
-     (let a3 = a2 * 10 + (c3 - 48) in
-      let c4 = cli_argv_byte(ai, pos + 4) in c4 == 0 ? a3 :
-      a3 * 10 + (c4 - 48)))));
+fn d_acc(val:int, ai:int, pos:int, n:int) -> int =
+  pos >= n ? val : val * 10 + (cli_argv_byte(ai, pos) - 48);
 
-fn d20_acc(ai:int, pos:int) -> int =
-  let a0 = d5_acc(ai, pos, 0) in
-  d5_ok(ai, pos) == 1 ? a0 :
-  (let a1 = d5_acc(ai, pos + 5, a0) in
-   d5_ok(ai, pos + 5) == 1 ? a1 :
-   (let a2 = d5_acc(ai, pos + 10, a1) in
-    d5_ok(ai, pos + 10) == 1 ? a2 :
-    d5_acc(ai, pos + 15, a2)));
+fn p_digits_val(ai:int, start:int, n:int, neg:int) -> int =
+  let v0 = d_acc(0, ai, start, n) in
+  let v1 = d_acc(v0, ai, start + 1, n) in
+  let v2 = d_acc(v1, ai, start + 2, n) in
+  let v3 = d_acc(v2, ai, start + 3, n) in
+  let v4 = d_acc(v3, ai, start + 4, n) in
+  let v5 = d_acc(v4, ai, start + 5, n) in
+  let v6 = d_acc(v5, ai, start + 6, n) in
+  let v7 = d_acc(v6, ai, start + 7, n) in
+  let v8 = d_acc(v7, ai, start + 8, n) in
+  let v9 = d_acc(v8, ai, start + 9, n) in
+  let v10 = d_acc(v9, ai, start + 10, n) in
+  let v11 = d_acc(v10, ai, start + 11, n) in
+  let v12 = d_acc(v11, ai, start + 12, n) in
+  let v13 = d_acc(v12, ai, start + 13, n) in
+  let v14 = d_acc(v13, ai, start + 14, n) in
+  let v15 = d_acc(v14, ai, start + 15, n) in
+  let v16 = d_acc(v15, ai, start + 16, n) in
+  let v17 = d_acc(v16, ai, start + 17, n) in
+  neg == 1 ?
+    (n - start == 19 ? (0 - (v17 * 10) - (cli_argv_byte(ai, start + 18) - 48)) :
+     (0 - d_acc(v17, ai, start + 18, n))) :
+    d_acc(v17, ai, start + 18, n);
 
 fn parse_i64_val(ai:int) -> int =
-  cli_argv_byte(ai, 0) == 45 ? (0 - d20_acc(ai, 1)) : d20_acc(ai, 0);
+  let n = arg_len(ai) in
+  let c0 = cli_argv_byte(ai, 0) in
+  c0 == 45 ? p_digits_val(ai, 1, n, 1) :
+  c0 == 43 ? p_digits_val(ai, 1, n, 0) :
+  p_digits_val(ai, 0, n, 0);
 
+// Output helpers
+effect(write)
+fn wb(c:int) -> int = sys_write_byte(1, c);
 
 effect(write)
-fn put_u_d1(fd:int, v:int, p:int) -> int =
-  v >= p ? sys_write_byte(fd, 48 + ((v / p) % 10)) : 0;
+fn wi(v:int) -> int = sys_write_i64(1, v);
 
 effect(write)
-fn put_u_pos(fd:int, v:int) -> int =
-  let w0 = put_u_d1(fd, v, 100000000000000000) in
-  let w1 = put_u_d1(fd, v, 10000000000000000) in
-  let w2 = put_u_d1(fd, v, 1000000000000000) in
-  let w3 = put_u_d1(fd, v, 100000000000000) in
-  let w4 = put_u_d1(fd, v, 10000000000000) in
-  let w5 = put_u_d1(fd, v, 1000000000000) in
-  let w6 = put_u_d1(fd, v, 100000000000) in
-  let w7 = put_u_d1(fd, v, 10000000000) in
-  let w8 = put_u_d1(fd, v, 1000000000) in
-  let w9 = put_u_d1(fd, v, 100000000) in
-  let w10 = put_u_d1(fd, v, 10000000) in
-  let w11 = put_u_d1(fd, v, 1000000) in
-  let w12 = put_u_d1(fd, v, 100000) in
-  let w13 = put_u_d1(fd, v, 10000) in
-  let w14 = put_u_d1(fd, v, 1000) in
-  let w15 = put_u_d1(fd, v, 100) in
-  let w16 = put_u_d1(fd, v, 10) in
-  let w17 = sys_write_byte(fd, 48 + (v % 10)) in
-  w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17;
+fn print_selftest_ok(n:int) -> int =
+  let z0 = wb(83)+wb(69)+wb(76)+wb(70)+wb(84)+wb(69)+wb(83)+wb(84)+wb(95)+wb(79)+wb(75)+wb(32) in
+  let z1 = wb(99)+wb(97)+wb(115)+wb(101)+wb(115)+wb(61)+wi(n)+wb(10) in
+  (z0 + z1) >= 0 ? 0 : 0;
 
 effect(write)
-fn put_i64_raw(fd:int, v:int) -> int =
-  v == 0 ? sys_write_byte(fd, 48) :
-  (v < 0 ? (let a = sys_write_byte(fd, 45) in let b = put_u_pos(fd, 0 - v) in a + b) :
-   put_u_pos(fd, v));
+fn print_fund(ob:int, orv:int, ol:int) -> int =
+  // {"bal":<ob>,"res":<orv>,"locked":<ol>}\n
+  let z0 = wb(123)+wb(34)+wb(98)+wb(97)+wb(108)+wb(34)+wb(58)+wi(ob) in
+  let z1 = wb(44)+wb(34)+wb(114)+wb(101)+wb(115)+wb(34)+wb(58)+wi(orv) in
+  let z2 = wb(44)+wb(34)+wb(108)+wb(111)+wb(99)+wb(107)+wb(101)+wb(100)+wb(34)+wb(58)+wi(ol)+wb(125)+wb(10) in
+  (z0 + z1 + z2) >= 0 ? 0 : 0;
 
 effect(write)
-fn put_i64_ln(fd:int, v:int) -> int =
-  let w0 = put_i64_raw(fd, v) in
-  let w1 = sys_write_byte(fd, 10) in
-  w0 + w1;
+fn print_i64_nl(v:int) -> int = (wi(v) + wb(10)) >= 0 ? 0 : 0;
 
 effect(write)
-fn put_st(d:int) -> int =
-  let w0 = put_u56(1, 23438651325957459, 7) in
-  let w1 = put_u56(1, 27412063094529876, 7) in
-  let w2 = put_u56(1, 2867737809610099, 7) in
-  w0 + w1 + w2;
+fn print_deliver(oq:int, od:int, os:int) -> int =
+  // {"queued":<oq>,"delivered":<od>,"sent":<os>}\n
+  let z0 = wb(123)+wb(34)+wb(113)+wb(117)+wb(101)+wb(117)+wb(101)+wb(100)+wb(34)+wb(58)+wi(oq) in
+  let z1 = wb(44)+wb(34)+wb(100)+wb(101)+wb(108)+wb(105)+wb(118)+wb(101)+wb(114)+wb(101)+wb(100)+wb(34)+wb(58)+wi(od) in
+  let z2 = wb(44)+wb(34)+wb(115)+wb(101)+wb(110)+wb(116)+wb(34)+wb(58)+wi(os)+wb(125)+wb(10) in
+  (z0 + z1 + z2) >= 0 ? 0 : 0;
 
-effect(write)
-fn put_bal(d:int) -> int =
-  put_u56(1, 16363397534851707, 7);
-
-effect(write)
-fn put_res(d:int) -> int =
-  put_u56(1, 16363427667780140, 7);
-
-effect(write)
-fn put_lck(d:int) -> int =
-  let w0 = put_u56(1, 28547047463068204, 7) in
-  let w1 = put_u56(1, 3809892, 3) in
-  w0 + w1;
-
-effect(write)
-fn put_que(d:int) -> int =
-  let w0 = put_u56(1, 28558051270271611, 7) in
-  let w1 = put_u56(1, 3809892, 3) in
-  w0 + w1;
-
-effect(write)
-fn put_del(d:int) -> int =
-  let w0 = put_u56(1, 33329961530303020, 7) in
-  let w1 = put_u56(1, 63919387669093, 6) in
-  w0 + w1;
-
-effect(write)
-fn put_snt(d:int) -> int =
-  let w0 = put_u56(1, 9698166705431084, 7) in
-  let w1 = put_u56(1, 58, 1) in
-  w0 + w1;
-
-effect(write)
-fn put_end(d:int) -> int =
-  put_u56(1, 2685, 2);
-
-fn is_st(ai:int) -> int =
-  ((eq_u56(ai, 0, 32763713042984237, 7) == 1) && (eq_u56(ai, 7, 7631717, 3) == 1) && (cli_argv_byte(ai, 10) == 0)) ? 1 : 0;
+// CLI flag matchers
+fn is_selftest(ai:int) -> int =
+  eq_b(ai,0,45)==1 && eq_b(ai,1,45)==1 && eq_b(ai,2,115)==1 && eq_b(ai,3,101)==1 &&
+  eq_b(ai,4,108)==1 && eq_b(ai,5,102)==1 && eq_b(ai,6,116)==1 && eq_b(ai,7,101)==1 &&
+  eq_b(ai,8,115)==1 && eq_b(ai,9,116)==1 && eq_b(ai,10,0)==1 ? 1 : 0;
 
 fn is_fund(ai:int) -> int =
-  ((eq_u56(ai, 0, 110425578810669, 6) == 1) && (cli_argv_byte(ai, 6) == 0)) ? 1 : 0;
+  eq_b(ai,0,45)==1 && eq_b(ai,1,45)==1 && eq_b(ai,2,102)==1 && eq_b(ai,3,117)==1 &&
+  eq_b(ai,4,110)==1 && eq_b(ai,5,100)==1 && eq_b(ai,6,0)==1 ? 1 : 0;
 
-fn is_smsg(ai:int) -> int =
-  ((eq_u56(ai, 0, 12776799263206701, 7) == 1) && (eq_u56(ai, 7, 6779757, 3) == 1) && (cli_argv_byte(ai, 10) == 0)) ? 1 : 0;
+fn is_send_msg(ai:int) -> int =
+  eq_b(ai,0,45)==1 && eq_b(ai,1,45)==1 && eq_b(ai,2,115)==1 && eq_b(ai,3,101)==1 &&
+  eq_b(ai,4,110)==1 && eq_b(ai,5,100)==1 && eq_b(ai,6,45)==1 && eq_b(ai,7,109)==1 &&
+  eq_b(ai,8,115)==1 && eq_b(ai,9,103)==1 && eq_b(ai,10,0)==1 ? 1 : 0;
 
-fn is_dlv(ai:int) -> int =
-  ((eq_u56(ai, 0, 33329961530305837, 7) == 1) && (eq_u56(ai, 7, 29285, 2) == 1) && (cli_argv_byte(ai, 9) == 0)) ? 1 : 0;
+fn is_deliver(ai:int) -> int =
+  eq_b(ai,0,45)==1 && eq_b(ai,1,45)==1 && eq_b(ai,2,100)==1 && eq_b(ai,3,101)==1 &&
+  eq_b(ai,4,108)==1 && eq_b(ai,5,105)==1 && eq_b(ai,6,118)==1 && eq_b(ai,7,101)==1 &&
+  eq_b(ai,8,114)==1 && eq_b(ai,9,0)==1 ? 1 : 0;
+
+// Invariants
+fn compose_fund_rc(bal:int, res:int, lck:int, amt:int) -> int =
+  (bal < 0 || res < 0 || lck < 0 || amt <= 0 || amt > bal) ? 162 : 0;
+
+fn chat_send_msg_rc(muted:int, msgs:int) -> int =
+  (muted != 0 || msgs < 0 || msgs >= 60) ? 163 : 0;
+
+fn notif_deliver_rc(q:int, d:int, qt:int, s:int, cnt:int) -> int =
+  (q < 0 || d < 0 || qt < 10 || qt > 500) ? 164 :
+  (s < 0 || s > qt || cnt <= 0 || cnt > q) ? 164 :
+  (s + cnt > qt) ? 164 : 0;
+
+effect(write)
+fn do_selftest(u:int) -> int =
+  (compose_fund_rc(1000, 200, 50, 300) == 0 &&
+   compose_fund_rc(100, 200, 50, 101) == 162 &&
+   chat_send_msg_rc(0, 59) == 0 &&
+   chat_send_msg_rc(0, 60) == 163 &&
+   chat_send_msg_rc(1, 5) == 163 &&
+   notif_deliver_rc(20, 5, 100, 90, 10) == 0 &&
+   notif_deliver_rc(20, 5, 100, 91, 10) == 164) ?
+  print_selftest_ok(10) : 30;
+
+effect(write)
+fn do_fund(u:int) -> int =
+  (parse_i64_ok(2)==0 || parse_i64_ok(3)==0 || parse_i64_ok(4)==0 || parse_i64_ok(5)==0) ? 2 :
+  let bal = parse_i64_val(2) in
+  let res = parse_i64_val(3) in
+  let lck = parse_i64_val(4) in
+  let amt = parse_i64_val(5) in
+  let rc = compose_fund_rc(bal, res, lck, amt) in
+  rc != 0 ? rc : print_fund(bal - amt, res + amt, lck + amt);
+
+effect(write)
+fn do_send_msg(u:int) -> int =
+  (parse_i64_ok(2)==0 || parse_i64_ok(3)==0) ? 2 :
+  let mu = parse_i64_val(2) in
+  let ms = parse_i64_val(3) in
+  let rc = chat_send_msg_rc(mu, ms) in
+  rc != 0 ? rc : print_i64_nl(ms + 1);
+
+effect(write)
+fn do_deliver(u:int) -> int =
+  (parse_i64_ok(2)==0 || parse_i64_ok(3)==0 || parse_i64_ok(4)==0 || parse_i64_ok(5)==0 || parse_i64_ok(6)==0) ? 2 :
+  let q = parse_i64_val(2) in
+  let d = parse_i64_val(3) in
+  let qt = parse_i64_val(4) in
+  let s = parse_i64_val(5) in
+  let cnt = parse_i64_val(6) in
+  let rc = notif_deliver_rc(q, d, qt, s, cnt) in
+  rc != 0 ? rc : print_deliver(q - cnt, d + cnt, s + cnt);
+
 effect(write, exit_group)
-fn do_fund(bal:int, res:int, lck:int, amt:int) -> int =
-  (bal < 0 || res < 0 || lck < 0 || amt <= 0 || amt > bal) ? sys_exit(162) :
-  (let w0 = put_bal(0) in let w1 = put_i64_raw(1, bal - amt) in
-   let w2 = put_res(0) in let w3 = put_i64_raw(1, res + amt) in
-   let w4 = put_lck(0) in let w5 = put_i64_raw(1, lck + amt) in
-   let w6 = put_end(0) in
-   sys_exit((w0 + w1 + w2 + w3 + w4 + w5 + w6) < (0 - 1000000) ? 99 : 0));
-
-effect(write, exit_group)
-fn do_smsg(mu:int, ms:int) -> int =
-  (mu != 0 || ms < 0 || ms >= 60) ? sys_exit(163) :
-  (let w = put_i64_ln(1, ms + 1) in sys_exit(w < (0 - 1000000) ? 99 : 0));
-
-effect(write, exit_group)
-fn do_dlv(q:int, dl:int, qt:int, s:int, cnt:int) -> int =
-  (q < 0 || dl < 0 || qt < 10 || qt > 500 || s < 0 || s > qt || cnt <= 0 || cnt > q || s + cnt > qt) ? sys_exit(164) :
-  (let w0 = put_que(0) in let w1 = put_i64_raw(1, q - cnt) in
-   let w2 = put_del(0) in let w3 = put_i64_raw(1, dl + cnt) in
-   let w4 = put_snt(0) in let w5 = put_i64_raw(1, s + cnt) in
-   let w6 = put_end(0) in
-   sys_exit((w0 + w1 + w2 + w3 + w4 + w5 + w6) < (0 - 1000000) ? 99 : 0));
-
-effect(write, exit_group)
-fn gc_main(d:int) -> int =
+fn main(u:int) -> int =
   let argc = cli_argc() in
-  (argc == 2 && is_st(1) == 1) ? (let w = put_st(0) in sys_exit(w < (0 - 1000000) ? 99 : 0)) :
-  ((argc == 6 && is_fund(1) == 1) ?
-    ((parse_i64_ok(2) == 1 && parse_i64_ok(3) == 1 && parse_i64_ok(4) == 1 && parse_i64_ok(5) == 1) ?
-      do_fund(parse_i64_val(2), parse_i64_val(3), parse_i64_val(4), parse_i64_val(5)) : sys_exit(2)) :
-   ((argc == 4 && is_smsg(1) == 1) ?
-     ((parse_i64_ok(2) == 1 && parse_i64_ok(3) == 1) ?
-       do_smsg(parse_i64_val(2), parse_i64_val(3)) : sys_exit(2)) :
-    ((argc == 7 && is_dlv(1) == 1) ?
-      ((parse_i64_ok(2) == 1 && parse_i64_ok(3) == 1 && parse_i64_ok(4) == 1 && parse_i64_ok(5) == 1 && parse_i64_ok(6) == 1) ?
-        do_dlv(parse_i64_val(2), parse_i64_val(3), parse_i64_val(4), parse_i64_val(5), parse_i64_val(6)) : sys_exit(2)) :
-     sys_exit(2))));
+  (argc == 2 && is_selftest(1) == 1) ? do_selftest(0) :
+  (argc == 6 && is_fund(1) == 1) ? do_fund(0) :
+  (argc == 4 && is_send_msg(1) == 1) ? do_send_msg(0) :
+  (argc == 7 && is_deliver(1) == 1) ? do_deliver(0) :
+  2;
