@@ -190,8 +190,8 @@ fn el_link_go(s:ints,g:ints,m:int,nb:int,eoff:int,reg:int,sca:int,bmask:int,flag
  m!=92001||nb<1||8+nb>ints_len(g)||nb>1835008||
  eoff<0||eoff>=nb||reg<0||reg>8||sca<0||sca>20||
  bmask<0||bmask>1048575||flags<0||flags>31||el_g(g,7)!=0 ?
- ints_set(s,0,0) : (let flags=el_g(g,6),allow_file_ro=flags>=16?1:0,f0=flags-16*allow_file_ro,allow_clock=f0>=8?1:0,f1=f0-8*allow_clock,iso=f1>=4?1:0,f2=f1-4*iso,resSca=f2>=2?1:0 in
- (el_emit_tail(el_emit_mid(el_emit_head(s,g,iso,allow_clock,allow_file_ro),(el_g(g,3)+el_g(g,4))*8,(f2-2*resSca),resSca),g,el_g(g,1),el_g(g,2))));
+ ints_set(s,0,0) :
+ el_emit_tail(el_emit_mid(el_emit_head(s,g,((flags >> 2) & 1),((flags >> 3) & 1),((flags >> 4) & 1)),(reg+sca)*8,(flags & 1),((flags >> 1) & 1)),g,nb,eoff);
 
 fn gs_link_record_elf(s:ints,g:ints) -> ints =
  el_link_go(s,g,el_g(g,0),el_g(g,1),el_g(g,2),el_g(g,3),el_g(g,4),el_g(g,5),el_g(g,6));

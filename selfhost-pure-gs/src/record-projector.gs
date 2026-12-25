@@ -523,7 +523,7 @@ fn tp_le_eval(s:ints,g:ints,lo:int,np:int,target:int,d:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = let ok=target>=lo ? 1 : 0,ti=ok==1?target-lo:0,cnt=ok==1?ti+1:0 in
   ok==0 || tf_g(s,6160+ti)!=0 ? s :
-  iterate(tp_le_fwd,cnt,ints_set(iterate(tp_bm_mark_one,cnt,ints_set(iterate(tp_bm_clr,cnt,s),ok==1?7184+ti:10,ok==1?1:tf_g(s,10)),g,lo,target),10,0),g,lo,np,target,d);
+  iterate(tp_le_fwd,cnt,ints_set(iterate(tp_bm_mark_one,cnt,ints_set(iterate(tp_bm_clr,cnt,s),7184+ti,1),g,lo,target),10,0),g,lo,np,target,d);
 fn tp_le_copy(s:ints,g:ints,lo:int,np:int,src:int,dst:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = src==dst || src<lo || dst<lo ? s :
@@ -535,12 +535,12 @@ ensures ints_len(result)==ints_len(s)
 fn tp_le_exec(s:ints,g:ints,lo:int,span:int,np:int,k:int,a:int,b:int,c:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = k==0 ? s :
-  k==1 ? tp_le_eval(s,g,lo,np,k==1?a:0,b) :
+  k==1 ? tp_le_eval(s,g,lo,np,a,b) :
   k==2 ? tf_tok(s,5,0,0,a) :
-  k==3 ? tf_label_now(iterate(tp_em_clr_d,span,s,k==3?b:0),a) :
+  k==3 ? tf_label_now(iterate(tp_em_clr_d,span,s,b),a) :
   k==4 ? tf_t1(tf_t1(s,65,a),33,b) :
-  k==5 ? tp_le_copy(s,g,lo,np,k==5?a:0,b) :
-  k==6 ? ints_set(tf_label_now(iterate(tp_em_clr_d,span,s,k==6?b+1:0),c),6160+(a-lo),b) :
+  k==5 ? tp_le_copy(s,g,lo,np,a,b) :
+  k==6 ? ints_set(tf_label_now(iterate(tp_em_clr_d,span,s,b+1),c),6160+(a-lo),b) :
   tf_bad(s);
 fn tp_le_step(s:ints,i:int,g:ints,lo:int,span:int,np:int) -> ints
 ensures ints_len(result)==ints_len(s)
