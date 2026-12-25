@@ -118,6 +118,16 @@ build_one gs_verify_om_batch14
 build_one gs_verify_om_batch15
 build_one gs_verify_om_batch16
 build_one gs_verify_om_batch17
+build_one gs_verify_om_batch2
+build_one gs_verify_om_batch18
+build_one gs_verify_om_batch19
+build_one gs_verify_om_batch20
+build_one gs_verify_native_app_zero_libc
+build_one gs_verify_native_subsys_batch2
+build_one gs_verify_native_subsys_batch3
+build_one gs_verify_native_subsys_batch4
+build_one gs_verify_native_subsys_batch5
+build_one gs_verify_native_subsys_batch6
 
 env -i PATH="" "$DIR/gs_audit_zero_deps.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_zero_deps.elf" --root "$REPO_ROOT"
@@ -190,6 +200,16 @@ env -i PATH="" "$DIR/gs_verify_om_batch14.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_om_batch15.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_om_batch16.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_om_batch17.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_om_batch2.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_om_batch18.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_om_batch19.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_om_batch20.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_native_app_zero_libc.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_native_subsys_batch2.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_native_subsys_batch3.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_native_subsys_batch4.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_native_subsys_batch5.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_native_subsys_batch6.elf" --root "$REPO_ROOT"
 
 # Positive test for gs_pure_compile.elf
 printf 'fn add1(x:int)->int = x+1;\n' > "$WORK/add1.gs"
@@ -1525,6 +1545,62 @@ for _spec in \
   echo "NEG_OM_BATCH${_n}_FAIL_CLOSED=4/4_PASS"
 done
 
-(cd "$DIR" && sha256sum gs_audit_zero_deps.c gs_verify_zero_deps.c gs_verify_release_gate.c gs_verify_selfhost_smoke.c gs_verify_unicode_nfc.c gs_pure_compile.c gs_audit_all_bins.c gs_verify_all_sha256sums.c gs_verify_git_hygiene.c gs_verify_examples_manifests.c gs_verify_pkg_agent_sync.c gs_verify_fixed_point_dirs.c gs_verify_selfhost_src_parity.c gs_verify_apps_manifest.c gs_verify_runtime_integrity.c gs_verify_hooks_and_scripts.c gs_verify_control_plane_bins.c gs_verify_gen_stack.c gs_verify_provenance.c gs_verify_gates_dir.c gs_verify_visual_semantics.c gs_verify_bundles_110.c gs_verify_src_zero_ts_gate.c gs_verify_native_subsystems_gate.c gs_verify_office_managers_gate.c gs_verify_http_suite_gate.c gs_verify_vscode_suite_gate.c gs_verify_master_suites_gate.c gs_verify_subsystems_gate.c gs_verify_src_adapters_gate.c gs_verify_greenchat_suite_gate.c gs_verify_native_extra_gate.c gs_verify_apps_zero_libc.c gs_verify_native_checkers.c gs_verify_core_tests_gate.c gs_verify_myvpn_integration.c gs_verify_vscode_zero_libc.c gs_verify_src_adapters_root.c gs_verify_slteshka.c gs_verify_http_wire.c gs_verify_native_json.c gs_verify_http_wallet.c gs_verify_om_policy.c gs_verify_greenchat_standalone.c gs_verify_greenchat_mjs_gate.c gs_verify_native_json_stream.c gs_verify_src_adapters_phase2.c gs_verify_src_adapters_phase3.c gs_verify_src_adapters_phase4.c gs_verify_src_adapters_phase5.c gs_verify_http_gc_batch2.c gs_verify_http_gc_batch3.c gs_verify_agentic_arena.c gs_verify_native_bench.c gs_verify_gso_cache.c gs_verify_all_trees_master.c gs_verify_nak_v2_gate.c gs_verify_om_batch3.c gs_verify_om_batch4.c gs_verify_om_batch5.c gs_verify_om_batch6.c gs_verify_om_batch7.c gs_verify_om_batch8.c gs_verify_om_batch9.c gs_verify_om_batch10.c gs_verify_om_batch11.c gs_verify_om_batch12.c gs_verify_om_batch13.c gs_verify_om_batch14.c gs_verify_om_batch15.c gs_verify_om_batch16.c gs_verify_om_batch17.c build_and_test.sh MANIFEST.md gs_audit_zero_deps.elf gs_verify_zero_deps.elf gs_verify_release_gate.elf gs_verify_selfhost_smoke.elf gs_verify_unicode_nfc.elf gs_pure_compile.elf gs_audit_all_bins.elf gs_verify_all_sha256sums.elf gs_verify_git_hygiene.elf gs_verify_examples_manifests.elf gs_verify_pkg_agent_sync.elf gs_verify_fixed_point_dirs.elf gs_verify_selfhost_src_parity.elf gs_verify_apps_manifest.elf gs_verify_runtime_integrity.elf gs_verify_hooks_and_scripts.elf gs_verify_control_plane_bins.elf gs_verify_gen_stack.elf gs_verify_provenance.elf gs_verify_gates_dir.elf gs_verify_visual_semantics.elf gs_verify_bundles_110.elf gs_verify_src_zero_ts_gate.elf gs_verify_native_subsystems_gate.elf gs_verify_office_managers_gate.elf gs_verify_http_suite_gate.elf gs_verify_vscode_suite_gate.elf gs_verify_master_suites_gate.elf gs_verify_subsystems_gate.elf gs_verify_src_adapters_gate.elf gs_verify_greenchat_suite_gate.elf gs_verify_native_extra_gate.elf gs_verify_apps_zero_libc.elf gs_verify_native_checkers.elf gs_verify_core_tests_gate.elf gs_verify_myvpn_integration.elf gs_verify_vscode_zero_libc.elf gs_verify_src_adapters_root.elf gs_verify_slteshka.elf gs_verify_http_wire.elf gs_verify_native_json.elf gs_verify_http_wallet.elf gs_verify_om_policy.elf gs_verify_greenchat_standalone.elf gs_verify_greenchat_mjs_gate.elf gs_verify_native_json_stream.elf gs_verify_src_adapters_phase2.elf gs_verify_src_adapters_phase3.elf gs_verify_src_adapters_phase4.elf gs_verify_src_adapters_phase5.elf gs_verify_http_gc_batch2.elf gs_verify_http_gc_batch3.elf gs_verify_agentic_arena.elf gs_verify_native_bench.elf gs_verify_gso_cache.elf gs_verify_all_trees_master.elf gs_verify_nak_v2_gate.elf gs_verify_om_batch3.elf gs_verify_om_batch4.elf gs_verify_om_batch5.elf gs_verify_om_batch6.elf gs_verify_om_batch7.elf gs_verify_om_batch8.elf gs_verify_om_batch9.elf gs_verify_om_batch10.elf gs_verify_om_batch11.elf gs_verify_om_batch12.elf gs_verify_om_batch13.elf gs_verify_om_batch14.elf gs_verify_om_batch15.elf gs_verify_om_batch16.elf gs_verify_om_batch17.elf > SHA256SUMS && chmod 0644 SHA256SUMS && sha256sum -c SHA256SUMS)
+# Negative fail-closed tests for Wave 3 O_NOFOLLOW verifiers (10 suites x 4/4)
+for _spec in \
+  "om_batch2:integration/office-managers-zero-libc/batch2:verify_tax_fx_basis" \
+  "om_batch18:integration/office-managers-zero-libc/batch18:verify_outreach_copy_audit" \
+  "om_batch19:integration/office-managers-zero-libc/batch19:verify_shadow_policy" \
+  "om_batch20:integration/office-managers-zero-libc/batch20:verify_tender_demand_qualification" \
+  "native_app_zero_libc:integration/native-app/zero-libc:native_app_keyed_order" \
+  "native_subsys_batch2:integration/native-subsystems-zero-libc/batch2:native_reuse_context_conv_gate" \
+  "native_subsys_batch3:integration/native-subsystems-zero-libc/batch3:native_compiler_examples_gate" \
+  "native_subsys_batch4:integration/native-subsystems-zero-libc/batch4:native_examples_contracts_gate" \
+  "native_subsys_batch5:integration/native-subsystems-zero-libc/batch5:native_compose_components_gate" \
+  "native_subsys_batch6:integration/native-subsystems-zero-libc/batch6:native_greenchat_analytics_gate"; do
+  _id="${_spec%%:*}"
+  _rest="${_spec#*:}"
+  _rel="${_rest%%:*}"
+  _b="${_rest#*:}"
+  _wd="$WORK/neg_w3_${_id}"
+  _td="$_wd/$_rel"
+  _bin="$DIR/gs_verify_${_id}.elf"
+  mkdir -p "$_td"
+  cp -rf "$REPO_ROOT/$_rel/"* "$_td/"
+  # 1. non-exec elf
+  chmod 0644 "$_td/${_b}.elf"
+  if env -i PATH="" "$_bin" --root "$_wd" > "${_wd}_noexec.out"; then
+    echo "ERR: gs_verify_${_id} expected exit 1 on non-exec elf" >&2; exit 1
+  fi
+  chmod 0755 "$_td/${_b}.elf"
+  # 2. tampered source
+  printf '/* tamper */\n' >> "$_td/${_b}.c"
+  if env -i PATH="" "$_bin" --root "$_wd" > "${_wd}_tamper.out"; then
+    echo "ERR: gs_verify_${_id} expected exit 1 on tampered .c" >&2; exit 1
+  fi
+  # 3. dynamic ELF (/bin/sh)
+  cp -f /bin/sh "$_td/${_b}.elf"
+  chmod 0755 "$_td/${_b}.elf"
+  SH_SH=$(sha256sum "$_td/${_b}.elf" | cut -d' ' -f1)
+  printf '%s  %s.elf\n' "$SH_SH" "$_b" > "$_td/SHA256SUMS"
+  if env -i PATH="" "$_bin" --root "$_wd" > "${_wd}_dyn.out"; then
+    echo "ERR: gs_verify_${_id} expected exit 1 on dynamic ELF" >&2; exit 1
+  fi
+  # 4. path traversal + symlink O_NOFOLLOW
+  printf '%s  ../escape.elf\n' "$SH_SH" > "$_td/SHA256SUMS"
+  if env -i PATH="" "$_bin" --root "$_wd" > "${_wd}_trav.out"; then
+    echo "ERR: gs_verify_${_id} expected exit 1 on path traversal" >&2; exit 1
+  fi
+  cp -f "$REPO_ROOT/$_rel/${_b}.elf" "$_wd/real_${_b}.elf"
+  rm -f "$_td/${_b}.elf"
+  ln -s "$_wd/real_${_b}.elf" "$_td/${_b}.elf"
+  SH_REAL=$(sha256sum "$_wd/real_${_b}.elf" | cut -d' ' -f1)
+  printf '%s  %s.elf\n' "$SH_REAL" "$_b" > "$_td/SHA256SUMS"
+  if env -i PATH="" "$_bin" --root "$_wd" > "${_wd}_sym.out"; then
+    echo "ERR: gs_verify_${_id} expected exit 1 on symlink (O_NOFOLLOW)" >&2; exit 1
+  fi
+  echo "NEG_W3_${_id}_FAIL_CLOSED=4/4_PASS"
+done
+
+(cd "$DIR" && sha256sum gs_audit_zero_deps.c gs_verify_zero_deps.c gs_verify_release_gate.c gs_verify_selfhost_smoke.c gs_verify_unicode_nfc.c gs_pure_compile.c gs_audit_all_bins.c gs_verify_all_sha256sums.c gs_verify_git_hygiene.c gs_verify_examples_manifests.c gs_verify_pkg_agent_sync.c gs_verify_fixed_point_dirs.c gs_verify_selfhost_src_parity.c gs_verify_apps_manifest.c gs_verify_runtime_integrity.c gs_verify_hooks_and_scripts.c gs_verify_control_plane_bins.c gs_verify_gen_stack.c gs_verify_provenance.c gs_verify_gates_dir.c gs_verify_visual_semantics.c gs_verify_bundles_110.c gs_verify_src_zero_ts_gate.c gs_verify_native_subsystems_gate.c gs_verify_office_managers_gate.c gs_verify_http_suite_gate.c gs_verify_vscode_suite_gate.c gs_verify_master_suites_gate.c gs_verify_subsystems_gate.c gs_verify_src_adapters_gate.c gs_verify_greenchat_suite_gate.c gs_verify_native_extra_gate.c gs_verify_apps_zero_libc.c gs_verify_native_checkers.c gs_verify_core_tests_gate.c gs_verify_myvpn_integration.c gs_verify_vscode_zero_libc.c gs_verify_src_adapters_root.c gs_verify_slteshka.c gs_verify_http_wire.c gs_verify_native_json.c gs_verify_http_wallet.c gs_verify_om_policy.c gs_verify_greenchat_standalone.c gs_verify_greenchat_mjs_gate.c gs_verify_native_json_stream.c gs_verify_src_adapters_phase2.c gs_verify_src_adapters_phase3.c gs_verify_src_adapters_phase4.c gs_verify_src_adapters_phase5.c gs_verify_http_gc_batch2.c gs_verify_http_gc_batch3.c gs_verify_agentic_arena.c gs_verify_native_bench.c gs_verify_gso_cache.c gs_verify_all_trees_master.c gs_verify_nak_v2_gate.c gs_verify_om_batch3.c gs_verify_om_batch4.c gs_verify_om_batch5.c gs_verify_om_batch6.c gs_verify_om_batch7.c gs_verify_om_batch8.c gs_verify_om_batch9.c gs_verify_om_batch10.c gs_verify_om_batch11.c gs_verify_om_batch12.c gs_verify_om_batch13.c gs_verify_om_batch14.c gs_verify_om_batch15.c gs_verify_om_batch16.c gs_verify_om_batch17.c gs_verify_om_batch2.c gs_verify_om_batch18.c gs_verify_om_batch19.c gs_verify_om_batch20.c gs_verify_native_app_zero_libc.c gs_verify_native_subsys_batch2.c gs_verify_native_subsys_batch3.c gs_verify_native_subsys_batch4.c gs_verify_native_subsys_batch5.c gs_verify_native_subsys_batch6.c build_and_test.sh MANIFEST.md gs_audit_zero_deps.elf gs_verify_zero_deps.elf gs_verify_release_gate.elf gs_verify_selfhost_smoke.elf gs_verify_unicode_nfc.elf gs_pure_compile.elf gs_audit_all_bins.elf gs_verify_all_sha256sums.elf gs_verify_git_hygiene.elf gs_verify_examples_manifests.elf gs_verify_pkg_agent_sync.elf gs_verify_fixed_point_dirs.elf gs_verify_selfhost_src_parity.elf gs_verify_apps_manifest.elf gs_verify_runtime_integrity.elf gs_verify_hooks_and_scripts.elf gs_verify_control_plane_bins.elf gs_verify_gen_stack.elf gs_verify_provenance.elf gs_verify_gates_dir.elf gs_verify_visual_semantics.elf gs_verify_bundles_110.elf gs_verify_src_zero_ts_gate.elf gs_verify_native_subsystems_gate.elf gs_verify_office_managers_gate.elf gs_verify_http_suite_gate.elf gs_verify_vscode_suite_gate.elf gs_verify_master_suites_gate.elf gs_verify_subsystems_gate.elf gs_verify_src_adapters_gate.elf gs_verify_greenchat_suite_gate.elf gs_verify_native_extra_gate.elf gs_verify_apps_zero_libc.elf gs_verify_native_checkers.elf gs_verify_core_tests_gate.elf gs_verify_myvpn_integration.elf gs_verify_vscode_zero_libc.elf gs_verify_src_adapters_root.elf gs_verify_slteshka.elf gs_verify_http_wire.elf gs_verify_native_json.elf gs_verify_http_wallet.elf gs_verify_om_policy.elf gs_verify_greenchat_standalone.elf gs_verify_greenchat_mjs_gate.elf gs_verify_native_json_stream.elf gs_verify_src_adapters_phase2.elf gs_verify_src_adapters_phase3.elf gs_verify_src_adapters_phase4.elf gs_verify_src_adapters_phase5.elf gs_verify_http_gc_batch2.elf gs_verify_http_gc_batch3.elf gs_verify_agentic_arena.elf gs_verify_native_bench.elf gs_verify_gso_cache.elf gs_verify_all_trees_master.elf gs_verify_nak_v2_gate.elf gs_verify_om_batch3.elf gs_verify_om_batch4.elf gs_verify_om_batch5.elf gs_verify_om_batch6.elf gs_verify_om_batch7.elf gs_verify_om_batch8.elf gs_verify_om_batch9.elf gs_verify_om_batch10.elf gs_verify_om_batch11.elf gs_verify_om_batch12.elf gs_verify_om_batch13.elf gs_verify_om_batch14.elf gs_verify_om_batch15.elf gs_verify_om_batch16.elf gs_verify_om_batch17.elf gs_verify_om_batch2.elf gs_verify_om_batch18.elf gs_verify_om_batch19.elf gs_verify_om_batch20.elf gs_verify_native_app_zero_libc.elf gs_verify_native_subsys_batch2.elf gs_verify_native_subsys_batch3.elf gs_verify_native_subsys_batch4.elf gs_verify_native_subsys_batch5.elf gs_verify_native_subsys_batch6.elf > SHA256SUMS && chmod 0644 SHA256SUMS && sha256sum -c SHA256SUMS)
 env -i PATH="" "$DIR/gs_verify_all_sha256sums.elf" --dir "$DIR"
 echo "GS_ZERO_LIBC_GENERATORS_BUILD_AND_TEST=PASS"
