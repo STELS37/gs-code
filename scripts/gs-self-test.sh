@@ -768,5 +768,17 @@ assert_bin "cuelw38_1866" "$CUEL_W38_ELF" 1866 5 6 2 0 8 1 0 0 0 0 0 0 56 505 0 
 assert_bin "cuelw38_1867" "$CUEL_W38_ELF" 1867 5 6 2 0 8 0 0 1 0 0 0 0 56 505 0 0
 assert_bin "cuelw38_1868" "$CUEL_W38_ELF" 1868 5 6 2 0 8 0 0 0 0 0 0 0 55 505 0 0
 
+# 56. gs_coreutils_elim_w39.elf (16q: 9 tests, 0 + 1881..1888; wired into gs-doctor.sh)
+CUEL_W39_ELF="$BIN_DIR/gs_coreutils_elim_w39.elf"
+assert_bin "cuelw39_pass" "$CUEL_W39_ELF" 0    5 6 2 0 8 0 0 0 0 0 0 0 57 514 0 0
+assert_bin "cuelw39_1881" "$CUEL_W39_ELF" 1881 6 6 2 0 8 0 0 0 0 0 0 0 57 514 0 0
+assert_bin "cuelw39_1882" "$CUEL_W39_ELF" 1882 5 7 2 0 8 0 0 0 0 0 0 0 57 514 0 0
+assert_bin "cuelw39_1883" "$CUEL_W39_ELF" 1883 5 6 3 0 8 0 0 0 0 0 0 0 57 514 0 0
+assert_bin "cuelw39_1884" "$CUEL_W39_ELF" 1884 5 6 2 1 8 0 0 0 0 0 0 0 57 514 0 0
+assert_bin "cuelw39_1885" "$CUEL_W39_ELF" 1885 5 6 2 0 7 0 0 0 0 0 0 0 57 514 0 0
+assert_bin "cuelw39_1886" "$CUEL_W39_ELF" 1886 5 6 2 0 8 1 0 0 0 0 0 0 57 514 0 0
+assert_bin "cuelw39_1887" "$CUEL_W39_ELF" 1887 5 6 2 0 8 0 0 1 0 0 0 0 57 514 0 0
+assert_bin "cuelw39_1888" "$CUEL_W39_ELF" 1888 5 6 2 0 8 0 0 0 0 0 0 0 56 514 0 0
+
 printf 'GS_NATIVE_SELF_TEST=%s/%s_PASS (fail=%s)\n' "$PASS" "$((PASS + FAIL))" "$FAIL"
 [ "$FAIL" = "0" ] || exit 1
