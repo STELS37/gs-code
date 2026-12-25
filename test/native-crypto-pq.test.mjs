@@ -6,7 +6,7 @@ import {join} from "node:path";
 import {spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
 import {openNativeResidentMlKem,openNativeResidentMlDsa} from "../src/native-deployment.mjs";
-import {createNativeComposedMlKem,createNativeComposedMlDsa} from "../src/native-crypto.mjs";
+import {createNativeComposedMlKem,createNativeComposedMlDsa} from "../src/native-deployment.mjs";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
 import {compileNativeRecordBuffer} from "../src/native-record-buffer.mjs";
 import {compileNativeLinuxExecutable} from "../src/native-machine-linux.mjs";
@@ -20,7 +20,7 @@ import {createNativeSha3,nativeSha3,createNativeShake,nativeShake,nativeKeccakSe
   nativeMlKemNtt,nativeMlKemInverseNtt,nativeMlKemMultiplyNtts,nativeMlKemPolynomialMultiply,nativeMlKemPolynomialSemanticHash,
   nativeMlKemKeyGen,nativeMlKemKeyGenFromSeed,nativeMlKemEncapsulate,nativeMlKemEncapsulateFromSeed,nativeMlKemDecapsulate,
   nativeMlDsaNtt,nativeMlDsaInverseNtt,nativeMlDsaMultiplyNtts,nativeMlDsaPolynomialMultiply,nativeMlDsaPolynomialSemanticHash,
-  nativeMlDsaKeyGen,nativeMlDsaKeyGenFromSeed,nativeMlDsaSign,nativeMlDsaSignFromRandomness,nativeMlDsaVerify} from "../src/native-crypto.mjs";
+  nativeMlDsaKeyGen,nativeMlDsaKeyGenFromSeed,nativeMlDsaSign,nativeMlDsaSignFromRandomness,nativeMlDsaVerify} from "../src/native-deployment.mjs";
 import {initialWords as dsaWords} from "../scripts/legacy-archive/generated/native-mldsa-polynomial.mjs";
 const native=process.platform==="linux"&&process.arch==="x64";
 const load=name=>compileNative(readFileSync(new URL("../src/selfhost/"+name+".gs",import.meta.url),"utf8"));

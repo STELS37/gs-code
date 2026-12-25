@@ -10,12 +10,12 @@ import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
 import {compileNative,evaluateNative} from "../src/native-language.mjs";
 import {nativeGraphSchema} from "../src/native-program-codec.mjs";
 import {createNativeEditSession} from "../src/native-edit-session.mjs";
-import {openNativeStore} from "../src/native-store.mjs";
+import {openNativeStore} from "../src/native-state.mjs";
 import {openEvolutionStore,portableEvolutionKind} from "../src/evolution.mjs";
 import {verifyParametricTransition} from "../src/evolution.mjs";
-import {restorationSchema,verifyRestorationRecipe,restorationTarget} from "../src/evolution-algorithm.mjs";
+import {restorationSchema,verifyRestorationRecipe,restorationTarget} from "../src/evolution.mjs";
 import {compileNativeTask,createNativeVerifier,semanticInterfaceView} from "../src/native-proof.mjs";
-import {nativeContractRepairGoals} from "../src/native-repair.mjs";
+import {nativeContractRepairGoals} from "../src/native-edit-session.mjs";
 import {mapNativeExpressionGraph,encodeNativeExpressionGraph} from "../src/native-expression-graph.mjs";
 import {hashObject} from "../src/snapshot.mjs";
 

@@ -7,7 +7,7 @@ import {fileURLToPath} from "node:url";
 import {spawnSync} from "node:child_process";
 import {compileNative} from "../src/native-language.mjs";
 import {nativeGraphSchema} from "../src/native-program-codec.mjs";
-import {openNativeStore} from "../src/native-store.mjs";
+import {openNativeStore} from "../src/native-state.mjs";
 import {createNativeEditSession} from "../src/native-edit-session.mjs";
 import {openEvolutionStore} from "../src/evolution.mjs";
 import {openConfiguredEvolution} from "../src/mcp-stdio.mjs";

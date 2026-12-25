@@ -16,7 +16,7 @@ import {exportNativeProgramGraph,importNativeProgramGraph} from "../src/native-p
 import {bootstrapTargets,emitBootstrapTarget} from "../src/selfhost/bootstrap-targets.mjs";
 import {readSelfhostSource} from "../src/selfhost/modules.mjs";
 import {kernelHex,initialWords} from "../scripts/legacy-archive/generated/native-sha256.mjs";
-import {createNativeSha256,nativeSha256,createNativeHmacSha256,nativeHmacSha256,nativeHkdfSha256,nativeSha256SemanticHash} from "../src/native-crypto.mjs";
+import {createNativeSha256,nativeSha256,createNativeHmacSha256,nativeHmacSha256,nativeHkdfSha256,nativeSha256SemanticHash} from "../src/native-deployment.mjs";
 import {openNativeBinaryStore} from "../src/native-deployment.mjs";
 const native=process.platform==="linux"&&process.arch==="x64";
 const source=readFileSync(new URL("../src/selfhost/sha256.gs",import.meta.url),"utf8");

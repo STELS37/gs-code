@@ -9,7 +9,7 @@ import {Client} from "../src/zero-dep-mcp-client.mjs";
 import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
 import {calibrateNativeTensorWeights,measureNativeTensorOutputError} from "../src/mcp-stdio.mjs";
 import {runNativeTensor} from "../src/native-tensor.mjs";
-import {exportNativeTensorWeights} from "../src/native-tensor-packed.mjs";
+import {exportNativeTensorWeights} from "../src/native-tensor-qwen4.mjs";
 const root=fileURLToPath(new URL("../",import.meta.url));
 const source="input a:f32(1,2);input w:f32(2,16);output y=matmul(a,w);";
 const weights=Array.from({length:32},(_,i)=>Math.fround(Math.sin(i+1)));

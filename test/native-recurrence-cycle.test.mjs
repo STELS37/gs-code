@@ -6,7 +6,7 @@ import {join} from "node:path";
 import {execFileSync,spawnSync} from "node:child_process";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
 import {compileNativeModule} from "../src/native-codegen.mjs";
-import {countedRecurrence,executeStateRecurrence} from "../src/native-recurrence-state.mjs";
+import {countedRecurrence,executeStateRecurrence} from "../src/native-sequence-demand.mjs";
 import {compileNativeMachine} from "../src/native-machine.mjs";
 import {verifyNativeMachine} from "../src/native-machine-verify.mjs";
 import {compileNativeFirmware} from "../src/native-machine.mjs";
@@ -14,7 +14,7 @@ import {verifyNative} from "../src/native-proof.mjs";
 import {machineResidueClass,machineResidueImage} from "../src/native-machine-control.mjs";
 import {machineControlPlan,sharedMachineControlPlans} from "../src/native-machine-control.mjs";
 import {machineFunction} from "../src/native-machine-domain.mjs";
-import {eventPhaseCertificate} from "../src/native-recurrence-event.mjs";
+import {eventPhaseCertificate} from "../src/native-recurrence-scaled.mjs";
 import {dynamicEventNames,computedGuardNames,arithmeticObservationNames,eventProjectionNames,eventCases,eventReference} from "./native-event-cases.mjs";
 
 const source=readFileSync(new URL("../examples/native-control-cycle.gs",import.meta.url),"utf8"),program=compileNative(source);

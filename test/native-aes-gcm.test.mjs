@@ -11,7 +11,7 @@ import {compileNativeLinuxExecutable} from "../src/native-machine-linux.mjs";
 import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";
 import {bootstrapTargets,emitBootstrapTarget} from "../src/selfhost/bootstrap-targets.mjs";
 import {kernelHex} from "../scripts/legacy-archive/generated/native-aes-gcm.mjs";
-import {nativeAes256GcmSeal as seal,nativeAes256GcmOpen as open} from "../src/native-crypto.mjs";
+import {nativeAes256GcmSeal as seal,nativeAes256GcmOpen as open} from "../src/native-deployment.mjs";
 import {openNativeBinaryStore} from "../src/native-deployment.mjs";
 
 const source=readFileSync(new URL("../src/selfhost/aes-gcm.gs",import.meta.url),"utf8");

@@ -10,8 +10,8 @@ import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
 import {compileNative} from "../src/native-language.mjs";
 import {nativeGraphSchema} from "../src/native-program-codec.mjs";
 import {compileNativeModule,compileNativeBundle,nativeArithmeticTuningTarget} from "../src/native-codegen.mjs";
-import {normalizeArithmeticProfile} from "../src/native-arithmetic-cost.mjs";
-import {arithmeticTimingContext,selectMeasuredArithmetic,benchmarkArithmetic} from "../src/native-arithmetic-feedback.mjs";
+import {normalizeArithmeticProfile} from "../src/evolution.mjs";
+import {arithmeticTimingContext,selectMeasuredArithmetic,benchmarkArithmetic} from "../src/evolution.mjs";
 import {openEvolutionStore,writeEvolutionCatalog,readEvolutionCatalog,portableEvolutionKind} from "../src/evolution.mjs";
 
 const graph=s=>compileNative(s,{schema:nativeGraphSchema});

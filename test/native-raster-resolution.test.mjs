@@ -5,7 +5,7 @@ import {inflateSync} from "node:zlib";
 import {planNativeRasterResolution,rasterFrameBytes,rasterScratchBytes} from "../src/native-raster.mjs";
 import {createNativeRasterScene,createNativeRasterPresentation} from "../src/native-raster.mjs";
 import {createNativeApplication} from "../src/native-application.mjs";
-import {createNativeRendererProtocol} from "../src/native-app-desktop.mjs";
+import {createNativeRendererProtocol} from "../src/native-application.mjs";
 import {createNativeLocalAppSession} from "../src/native-app-ui.mjs";
 const source=readFileSync(new URL("../examples/native-material-app.gs",import.meta.url),"utf8");
 const initial={alpha:"128",endpoint:"180",reach:"112"};

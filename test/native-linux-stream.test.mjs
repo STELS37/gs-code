@@ -7,7 +7,7 @@ import {spawnSync,spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {compileNative,runNativeProgram} from '../src/native-language.mjs';
 import {createNativeVerifier} from '../src/native-proof.mjs';
-import {compileNativeLinuxStream,verifyNativeLinuxStream} from '../src/native-machine-linux-stream.mjs';
+import {compileNativeLinuxStream,verifyNativeLinuxStream} from '../src/native-machine-linux.mjs';
 import {jsonProgram,packedBytes} from '../integration/native-json/runtime.mjs';
 import {buildJsonStream} from '../integration/native-json/build-stream.mjs';
 

@@ -9,7 +9,7 @@ import {syncDirectory} from "./native-journal.mjs";
 import {deflateRawSync,inflateRawSync} from "node:zlib";
 import {hashObject} from "./snapshot.mjs";
 import {emptyNativePostingGroup,createNativeMemoryPostings,nativeMemorySelectionDomains,
-  nativeMemorySelectionKeys,nativeMemorySelectionKey,validateNativeMemorySummary} from "./native-agent-memory.mjs";
+  nativeMemorySelectionKeys,nativeMemorySelectionKey,validateNativeMemorySummary} from "./native-program-journal.mjs";
 import {nativeVerifiedBlockBytes,readNativeVerifiedBlock} from "./native-journal.mjs";
 import {createNativeIndexSearchWindow,openNativeMappedIndexSearch} from "./native-index-search.mjs";
 import {nativeObjectPageSize,nativeObjectRecordStream,writeNativeObjectRecordStream,readNativeObjectRecordStream,

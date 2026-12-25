@@ -2,10 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {createStorageArena,planStorageLifetimes,verifyStorageLifetimes,planStorageTransfers,storageBranchRequirement} from "../src/native-storage-lifetime.mjs";
-import {compileNativePhysical,runNativePhysical,describeNativePhysical} from "../src/native-physical.mjs";
-import {verifyPhysicalObjectLayout} from "../src/native-physical.mjs";
-import {compileNativePhysicalCode,verifyNativePhysicalCode} from "../src/native-physical-codegen.mjs";
-import {planNativePhysical} from "../src/native-physical-codegen.mjs";
+import {compileNativePhysical,runNativePhysical,describeNativePhysical} from "../src/native-unified.mjs";
+import {verifyPhysicalObjectLayout} from "../src/native-unified.mjs";
+import {compileNativePhysicalCode,verifyNativePhysicalCode} from "../src/mcp-stdio.mjs";
+import {planNativePhysical} from "../src/mcp-stdio.mjs";
 import {parseNativePhysicalSource} from "../src/native-language.mjs";
 
 const source=readFileSync(new URL("../examples/native-physical-lifetime.gs",import.meta.url),"utf8");

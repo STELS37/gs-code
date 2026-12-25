@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {compileNative} from "../src/native-language.mjs";
 import {createNativeObjectReader,createNativeFunctionDirectory,exportNativeProgramGraph,importNativeProgramGraph,nativeGraphSchema} from "../src/native-program-codec.mjs";
-import {createNativeContextQuery} from "../src/native-context.mjs";
+import {createNativeContextQuery} from "../src/native-program-journal.mjs";
 import {nativeExpressionObjectHash,unpackNativeExpressionGraph} from "../src/native-expression-graph.mjs";
 import {hashObject} from "../src/snapshot.mjs";
 

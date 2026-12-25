@@ -8,8 +8,8 @@ import {execFileSync} from "node:child_process";
 import {Client} from "../src/zero-dep-mcp-client.mjs";
 import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
 import {compileNativeTensor,runNativeTensor,prepareNativeTensorExecution,compareNativeTensor,createNativeTensorParameter,createNativeTensorWasmResidency} from "../src/native-tensor.mjs";
-import {tensorBackendCapabilities} from "../src/native-tensor-backend.mjs";
-import {packNativeTensorWeights,createNativeTensorGGMLWeights,decodeNativeTensorWeights} from "../src/native-tensor-packed.mjs";
+import {tensorBackendCapabilities} from "../src/native-tensor-qwen4.mjs";
+import {packNativeTensorWeights,createNativeTensorGGMLWeights,decodeNativeTensorWeights} from "../src/native-tensor-qwen4.mjs";
 import {planTensorRowReuse,verifyTensorRowReuse} from "../src/native-tensor.mjs";
 
 const bits=a=>new Uint32Array(a.buffer,a.byteOffset,a.length);

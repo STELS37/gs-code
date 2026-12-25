@@ -11,7 +11,7 @@ import {nativeGraphSchema} from "../src/native-program-codec.mjs";
 import {createNativeEditSession} from "../src/native-edit-session.mjs";
 import {openEvolutionStore,bundleSchema,readEvolutionCatalog} from "../src/evolution.mjs";
 import {createEvolutionPeerServer} from "../src/evolution.mjs";
-import {nativeComponentIndex,exportNativeComponent} from "../src/native-components.mjs";
+import {nativeComponentIndex,exportNativeComponent} from "../src/evolution.mjs";
 import {componentRecipeSchema,verifyComponentRecipe,acceptedComponentAlternatives} from "../src/evolution.mjs";
 import {compileNativeTask,createNativeVerifier,verifyNativeRelationCertificate} from "../src/native-proof.mjs";
 import {hashObject} from "../src/snapshot.mjs";

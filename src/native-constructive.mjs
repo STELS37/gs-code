@@ -1,9 +1,7 @@
-import { mapNativeExpressionGraph, nativeExpressionObjectHash, shareNativeExpressionRoots, evaluateNativeGraph } from './native-expression-graph.mjs';
-import { nativeIntegerBox } from './native-arithmetic-cost.mjs';
-import { nativeLinearProduct } from './native-constructive-linear.mjs';
-import { simplifyConstructiveExpression, areGuardsMutuallyExclusive } from './native-constructive-simplify.mjs';
-import { nativeLazyOperators, nativeSequenceObservationMatches } from './native-semantics.mjs';
-import { nativeRecordFields, isNativeGenericSequenceType, nativeSequenceElementType, nativeChoiceCases, isNativeChoiceType } from './native-values.mjs';
+import { mapNativeExpressionGraph, nativeExpressionObjectHash, shareNativeExpressionRoots, evaluateNativeGraph } from "./native-expression-graph.mjs";
+import { nativeIntegerBox } from "./evolution.mjs";
+import { nativeLazyOperators, nativeSequenceObservationMatches } from "./native-semantics.mjs";
+import { nativeRecordFields, isNativeGenericSequenceType, nativeSequenceElementType, nativeChoiceCases, isNativeChoiceType } from "./native-values.mjs";
 
 // Construct a result directly from relations over one typed output.
 // The caller supplies the exact algebraic isolator and owns verification.
@@ -2255,4 +2253,1891 @@ export function nativeAffineProduct({fields,entries,base,isolate}){
   }
 
   if(values.size)return values;
+}
+
+// --- Merged from src/native-constructive-linear.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R14) ---
+// Construct integer product witnesses from coupled affine linear equalities
+// and inequalities via unimodular Bezout-Hermite Diophantine reduction,
+// exact unit-pivot Fourier-Motzkin elimination, and division-free
+// back-substitution (including one-sided unbounded scaled witnesses).
+// The ordinary typed isolator owns arithmetic normalization. This module
+// only schedules exact integer projection; it is NOT a proof authority.
+
+function gcdBigInt(a,b){
+  a=a<0n?-a:a;b=b<0n?-b:b;
+  while(b){const r=a%b;a=b;b=r;}
+  return a;
+}
+function extGcdBigInt(a,b){
+  // Returns {g, u, v} with g >= 0 and u*a + v*b === g
+  let oldR=a,r=b,oldS=1n,s=0n,oldT=0n,t=1n;
+  while(r!==0n){
+    const q=oldR/r;
+    [oldR,r]=[r,oldR-q*r];
+    [oldS,s]=[s,oldS-q*s];
+    [oldT,t]=[t,oldT-q*t];
+  }
+  if(oldR<0n)return {g:-oldR,u:-oldS,v:-oldT};
+  return {g:oldR,u:oldS,v:oldT};
+}
+function floorDivBigInt(a,b){
+  const q=a/b,r=a%b;
+  return r<0n?q-1n:q;
+}
+
+export function nativeLinearProduct({fields,entries,base,isolate,preserveBaseline=true}){
+  if(fields.length<2)return;
+  // Never invoke the graph interner during ES module initialization.
+  const share=node=>shareNativeExpressionRoots([node])[0];
+  const literal=value=>share({op:"literal",type:"int",value:String(value)});
+  const zero=literal(0),one=literal(1);
+  const integer=node=>node.op==="literal"&&node.type==="int";
+  const operation=(op,type,...args)=>share({op,type,args});
+  const neg=value=>integer(value)?literal(-BigInt(value.value)):
+    value.op==="neg"?value.args[0]:operation("neg","int",value);
+  const add=(a,b)=>integer(a)&&integer(b)?literal(BigInt(a.value)+BigInt(b.value)):
+    a===zero?b:b===zero?a:operation("add","int",a,b);
+  const sub=(a,b)=>integer(a)&&integer(b)?literal(BigInt(a.value)-BigInt(b.value)):
+    b===zero?a:a===zero?neg(b):operation("sub","int",a,b);
+  const scale=(value,k)=>k===0n?zero:k===1n?value:k===-1n?neg(value):
+    integer(value)?literal(BigInt(value.value)*k):operation("mul","int",literal(k),value);
+  const minimum=(a,b)=>a===b?a:integer(a)&&integer(b)?
+    (BigInt(a.value)<=BigInt(b.value)?a:b):
+    operation("if","int",operation("lte","bool",a,b),a,b);
+  const maximum=(a,b)=>a===b?a:integer(a)&&integer(b)?
+    (BigInt(a.value)>=BigInt(b.value)?a:b):
+    operation("if","int",operation("gte","bool",a,b),a,b);
+  const reduce=(list,combine)=>{
+    let cur=list.slice();
+    while(cur.length>1){
+      const next=[];
+      for(let i=0;i<cur.length;i+=2)next.push(i+1<cur.length?combine(cur[i],cur[i+1]):cur[i]);
+      cur=next;
+    }
+    return cur[0];
+  };
+
+  // Lightweight affine collector: combines identical additive atoms and folds
+  // bounded integer constants without expanding nonlinear or branching nodes.
+  function simplifyAffine(root){
+    const atoms=new Map();
+    let constant=0n,steps=0,aborted=false;
+    function collect(node,mult){
+      if(aborted||++steps>256){aborted=true;return;}
+      if(integer(node)){
+        if(node.value.length>128){aborted=true;return;}
+        constant+=BigInt(node.value)*mult;
+        return;
+      }
+      if(node.type==="int"&&node.op==="neg"){collect(node.args[0],-mult);return;}
+      if(node.type==="int"&&node.op==="add"){collect(node.args[0],mult);collect(node.args[1],mult);return;}
+      if(node.type==="int"&&node.op==="sub"){collect(node.args[0],mult);collect(node.args[1],-mult);return;}
+      if(node.type==="int"&&node.op==="mul"){
+        const [a,b]=node.args;
+        if(integer(a)&&a.value.length<=128){collect(b,mult*BigInt(a.value));return;}
+        if(integer(b)&&b.value.length<=128){collect(a,mult*BigInt(b.value));return;}
+      }
+      const key=nativeExpressionObjectHash(node);
+      const prev=atoms.get(key);
+      if(prev)prev.coeff+=mult;
+      else atoms.set(key,{node:share(node),coeff:mult});
+    }
+    collect(root,1n);
+    if(aborted)return share(root);
+    const terms=[];
+    for(const {node,coeff} of atoms.values()){
+      if(coeff===0n)continue;
+      terms.push({node,coeff});
+    }
+    if(!terms.length)return literal(constant);
+    let acc=null;
+    terms.sort((a,b)=>(b.coeff>0n?1:0)-(a.coeff>0n?1:0));
+    for(const {node,coeff} of terms){
+      if(acc===null){
+        acc=scale(node,coeff);
+      }else if(coeff>0n){
+        acc=add(acc,scale(node,coeff));
+      }else{
+        acc=sub(acc,scale(node,-coeff));
+      }
+    }
+    if(constant>0n)acc=add(acc,literal(constant));
+    else if(constant<0n)acc=sub(acc,literal(-constant));
+    return share(acc);
+  }
+
+  const indices=new Map(fields.map((f,i)=>[f.name,i])),parent=fields.map((_,i)=>i);
+  function findRoot(i){
+    while(parent[i]!==i){parent[i]=parent[parent[i]];i=parent[i];}
+    return i;
+  }
+  const relevant=[];
+  for(const entry of entries){
+    const coordinates=[...entry.deps].filter(name=>indices.has(name)).map(name=>indices.get(name));
+    if(!coordinates.length)continue;
+    for(let i=1;i<coordinates.length;i++)parent[findRoot(coordinates[i])]=findRoot(coordinates[0]);
+    relevant.push({...entry,coordinates});
+  }
+  const components=new Map();
+  for(const [i,field] of fields.entries()){
+    const key=findRoot(i);
+    let group=components.get(key);
+    if(!group){group={fields:[],entries:[]};components.set(key,group);}
+    group.fields.push({field,index:i});
+  }
+  for(const entry of relevant)components.get(findRoot(entry.coordinates[0])).entries.push(entry);
+
+  const values=new Map();
+  const MAX_VARS=16,MAX_ROWS=128,MAX_DIOPH_STEPS=32;
+  const dummyName="$__gs_linear_gcd_dummy",dummyVar={op:"var",type:"int",name:dummyName};
+
+  for(const component of components.values()){
+    const local=component.fields,rawRows=component.entries;
+    if(local.length<2||local.length>MAX_VARS||local.some(({field})=>field.type!=="int")||
+      !rawRows.some(e=>!e.contract&&e.coordinates.length>1)||
+      rawRows.some(e=>e.guard.op!=="literal"||e.guard.value!==true))continue;
+
+    const localSet=new Set(local.map(({field})=>field.name));
+    const localBaseIndex=new Map(local.map(({field,index})=>[field.name,index]));
+    const dependencies=expr=>{
+      const set=new Set();
+      mapNativeExpressionGraph([expr],node=>{
+        if(node.op==="var"&&localSet.has(node.name))set.add(node.name);
+      });
+      return set;
+    };
+
+    // Exact division of an affine expression by positive BigInt g without a div operator:
+    // if every non-constant atom coefficient is divisible by g:
+    //   mode="exact": requires constant % g === 0n (else returns "infeasible")
+    //   mode="floor": divides each atom by g and takes floorDivBigInt(constant, g)
+    //   mode="ceil":  divides each atom by g and takes -floorDivBigInt(-constant, g)
+    function exactAffineDiv(expr,g,mode){
+      if(g<=1n)return simplifyAffine(expr);
+      const atoms=new Map();
+      let constant=0n,steps=0,aborted=false;
+      function collect(node,mult){
+        if(aborted||++steps>128){aborted=true;return;}
+        if(integer(node)){
+          if(node.value.length>128){aborted=true;return;}
+          constant+=BigInt(node.value)*mult;
+          return;
+        }
+        if(node.type==="int"&&node.op==="neg"){collect(node.args[0],-mult);return;}
+        if(node.type==="int"&&node.op==="add"){collect(node.args[0],mult);collect(node.args[1],mult);return;}
+        if(node.type==="int"&&node.op==="sub"){collect(node.args[0],mult);collect(node.args[1],-mult);return;}
+        if(node.type==="int"&&node.op==="mul"){
+          const [a,b]=node.args;
+          if(integer(a)&&a.value.length<=128){collect(b,mult*BigInt(a.value));return;}
+          if(integer(b)&&b.value.length<=128){collect(a,mult*BigInt(b.value));return;}
+        }
+        const key=nativeExpressionObjectHash(node);
+        const prev=atoms.get(key);
+        if(prev)prev.coeff+=mult;
+        else atoms.set(key,{node:share(node),coeff:mult});
+      }
+      collect(expr,1n);
+      if(aborted)return null;
+      const terms=[];
+      for(const {node,coeff} of atoms.values()){
+        if(coeff===0n)continue;
+        if(coeff%g!==0n)return null;
+        terms.push({node,coeff:coeff/g});
+      }
+      let qConst;
+      if(mode==="exact"){
+        if(constant%g!==0n)return "infeasible";
+        qConst=constant/g;
+      }else if(mode==="floor"){
+        qConst=floorDivBigInt(constant,g);
+      }else{
+        qConst=-floorDivBigInt(-constant,g);
+      }
+      if(!terms.length)return literal(qConst);
+      terms.sort((a,b)=>(b.coeff>0n?1:0)-(a.coeff>0n?1:0));
+      let acc=null;
+      for(const {node,coeff} of terms){
+        if(acc===null)acc=scale(node,coeff);
+        else if(coeff>0n)acc=add(acc,scale(node,coeff));
+        else acc=sub(acc,scale(node,-coeff));
+      }
+      if(qConst>0n)acc=add(acc,literal(qConst));
+      else if(qConst<0n)acc=sub(acc,literal(-qConst));
+      return share(acc);
+    }
+
+    function reduceIneqRow(coeffs,rhs){
+      for(const [k,v] of coeffs)if(v===0n)coeffs.delete(k);
+      rhs=simplifyAffine(rhs);
+      if(!coeffs.size){
+        if(integer(rhs)&&BigInt(rhs.value)<0n)return "infeasible";
+        return null;
+      }
+      let g=0n;
+      for(const v of coeffs.values()){g=gcdBigInt(g,v);if(g===1n)break;}
+      if(g>1n){
+        const divRhs=exactAffineDiv(rhs,g,"floor");
+        if(divRhs&&divRhs!=="infeasible"){
+          const next=new Map();
+          for(const [k,v] of coeffs)next.set(k,v/g);
+          return {coeffs:next,rhs:divRhs};
+        }
+        const scaled=isolate({op:"lte",type:"bool",args:[operation("mul","int",literal(g),dummyVar),rhs]},dummyName);
+        if(scaled?.kind==="upper"){
+          const next=new Map();
+          for(const [k,v] of coeffs)next.set(k,v/g);
+          return {coeffs:next,rhs:simplifyAffine(scaled.expression)};
+        }
+      }
+      return {coeffs,rhs};
+    }
+
+    function reduceEqRow(coeffs,rhs){
+      for(const [k,v] of coeffs)if(v===0n)coeffs.delete(k);
+      rhs=simplifyAffine(rhs);
+      if(!coeffs.size){
+        if(integer(rhs)&&BigInt(rhs.value)!==0n)return "infeasible";
+        return null;
+      }
+      let g=0n;
+      for(const v of coeffs.values()){g=gcdBigInt(g,v);if(g===1n)break;}
+      if(g>1n){
+        const divRhs=exactAffineDiv(rhs,g,"exact");
+        if(divRhs==="infeasible")return "infeasible";
+        if(divRhs){
+          const next=new Map();
+          for(const [k,v] of coeffs)next.set(k,v/g);
+          return {coeffs:next,rhs:divRhs};
+        }
+        const scaled=isolate({op:"eq",type:"bool",args:[operation("mul","int",literal(g),dummyVar),rhs]},dummyName);
+        if(scaled?.kind==="exact"){
+          const next=new Map();
+          for(const [k,v] of coeffs)next.set(k,v/g);
+          return {coeffs:next,rhs:simplifyAffine(scaled.expression)};
+        }
+        return "unsupported";
+      }
+      return {coeffs,rhs};
+    }
+
+    function rowKey(row){
+      const parts=[...row.coeffs.entries()].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([k,v])=>k+":"+v).join(",");
+      return parts+"<="+nativeExpressionObjectHash(row.rhs);
+    }
+
+    // Split an affine expression into (non-constant base node hash, BigInt constant).
+    // Returns null if too large or malformed. Used to prune parallel dominated rows:
+    //   c.x <= E + k1  and  c.x <= E + k2  with k1 <= k2  ==>  keep only k1.
+    function rhsBaseAndConst(expr){
+      const atoms=new Map();
+      let constant=0n,steps=0,aborted=false;
+      function collect(node,mult){
+        if(aborted||++steps>64){aborted=true;return;}
+        if(integer(node)){
+          if(node.value.length>128){aborted=true;return;}
+          constant+=BigInt(node.value)*mult;
+          return;
+        }
+        if(node.type==="int"&&node.op==="neg"){collect(node.args[0],-mult);return;}
+        if(node.type==="int"&&node.op==="add"){collect(node.args[0],mult);collect(node.args[1],mult);return;}
+        if(node.type==="int"&&node.op==="sub"){collect(node.args[0],mult);collect(node.args[1],-mult);return;}
+        if(node.type==="int"&&node.op==="mul"){
+          const [a,b]=node.args;
+          if(integer(a)&&a.value.length<=128){collect(b,mult*BigInt(a.value));return;}
+          if(integer(b)&&b.value.length<=128){collect(a,mult*BigInt(b.value));return;}
+        }
+        const key=nativeExpressionObjectHash(node);
+        atoms.set(key,(atoms.get(key)??0n)+mult);
+      }
+      collect(expr,1n);
+      if(aborted)return null;
+      const baseParts=[];
+      for(const [k,v] of atoms)if(v!==0n)baseParts.push(k+":"+v);
+      baseParts.sort();
+      return {baseKey:baseParts.join(";"),constant};
+    }
+
+    function pruneDominated(rows){
+      const best=new Map();
+      const kept=[];
+      for(const row of rows){
+        const bc=rhsBaseAndConst(row.rhs);
+        if(!bc){kept.push(row);continue;}
+        const cPart=[...row.coeffs.entries()].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([k,v])=>k+":"+v).join(",");
+        const gKey=cPart+"|"+bc.baseKey;
+        const prev=best.get(gKey);
+        if(!prev){
+          best.set(gKey,{index:kept.length,constant:bc.constant});
+          kept.push(row);
+        }else if(bc.constant<prev.constant){
+          prev.constant=bc.constant;
+          kept[prev.index]=row;
+        }
+      }
+      return kept;
+    }
+
+    function extractAffine(L,R){
+      let diff=sub(L,R);
+      const coeffs=new Map();
+      for(;;){
+        const deps=[...dependencies(diff)];
+        if(!deps.length)break;
+        const v=deps[0];
+        const form=isolate({op:"eq",type:"bool",args:[diff,zero]},v,{affine:true});
+        if(!form?.coefficient||dependencies(form.expression).has(v))return null;
+        coeffs.set(v,(coeffs.get(v)??0n)+form.coefficient);
+        diff=neg(form.expression);
+      }
+      if(dependencies(diff).size)return null;
+      return {coeffs,rhs:neg(diff)};
+    }
+
+    const eqRows=[],ineqRows=[],neRows=[],seenKeys=new Set();
+    let supported=true,infeasible=false;
+    function reduceNeRow(coeffs,rhs){
+      for(const [k,v] of coeffs)if(v===0n)coeffs.delete(k);
+      rhs=simplifyAffine(rhs);
+      if(!coeffs.size){
+        if(integer(rhs)&&BigInt(rhs.value)===0n)return "infeasible";
+        return null;
+      }
+      let g=0n;
+      for(const v of coeffs.values()){g=gcdBigInt(g,v);if(g===1n)break;}
+      if(g>1n){
+        const divRhs=exactAffineDiv(rhs,g,"exact");
+        if(divRhs==="infeasible")return null; // g*(...) != rhs is tautologically true
+        if(divRhs){
+          const next=new Map();
+          for(const [k,v] of coeffs)next.set(k,v/g);
+          return {coeffs:next,rhs:divRhs};
+        }
+      }
+      return {coeffs,rhs};
+    }
+    const coeffSig=m=>[...m.entries()].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([k,v])=>k+":"+v).join(",");
+    const negCoeffSig=m=>[...m.entries()].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([k,v])=>k+":"+(-v)).join(",");
+    function tightenWithNe(ineqList,neList){
+      if(!neList.length||!ineqList.length)return {ineqs:ineqList,nes:neList};
+      let curIneq=ineqList.slice(),curNe=neList.slice();
+      for(let pass=0;pass<4&&curNe.length&&curIneq.length;pass++){
+        let changed=false;
+        const satNe=new Set();
+        for(let ni=0;ni<curNe.length;ni++){
+          const nr=curNe[ni];
+          const pSig=coeffSig(nr.coeffs),nSig=negCoeffSig(nr.coeffs);
+          for(let ii=0;ii<curIneq.length;ii++){
+            const ir=curIneq[ii];
+            if(!ir)continue;
+            const iSig=coeffSig(ir.coeffs);
+            if(iSig===pSig){
+              const diff=simplifyAffine(sub(ir.rhs,nr.rhs));
+              if(integer(diff)&&BigInt(diff.value)===0n){
+                const tight=reduceIneqRow(new Map(ir.coeffs),sub(ir.rhs,one));
+                if(tight==="infeasible")return "infeasible";
+                curIneq[ii]=tight;
+                satNe.add(ni);changed=true;
+              }
+            }else if(iSig===nSig){
+              const sum=simplifyAffine(add(ir.rhs,nr.rhs));
+              if(integer(sum)&&BigInt(sum.value)===0n){
+                const tight=reduceIneqRow(new Map(ir.coeffs),sub(ir.rhs,one));
+                if(tight==="infeasible")return "infeasible";
+                curIneq[ii]=tight;
+                satNe.add(ni);changed=true;
+              }
+            }
+          }
+        }
+        if(!changed)break;
+        curIneq=curIneq.filter(Boolean);
+        curNe=curNe.filter((_,idx)=>!satNe.has(idx));
+      }
+      return {ineqs:curIneq,nes:curNe};
+    }
+
+    for(const entry of rawRows){
+      const pred=entry.predicate;
+      if(!["lte","lt","gte","gt","eq","ne"].includes(pred.op)||pred.args?.length!==2||
+        pred.args.some(a=>a.type!=="int")){supported=false;break;}
+      if(["eq","lte","gte"].includes(pred.op)&&
+        nativeExpressionObjectHash(pred.args[0])===nativeExpressionObjectHash(pred.args[1]))continue;
+      if(pred.op==="ne"&&
+        nativeExpressionObjectHash(pred.args[0])===nativeExpressionObjectHash(pred.args[1])){infeasible=true;break;}
+      const [a,b]=pred.args;
+      if(pred.op==="eq"){
+        const aff=extractAffine(a,b);
+        if(!aff){supported=false;break;}
+        const reduced=reduceEqRow(aff.coeffs,aff.rhs);
+        if(reduced==="infeasible"){infeasible=true;break;}
+        if(reduced==="unsupported"){supported=false;break;}
+        if(reduced)eqRows.push(reduced);
+        continue;
+      }
+      if(pred.op==="ne"){
+        const aff=extractAffine(a,b);
+        if(!aff){supported=false;break;}
+        const reduced=reduceNeRow(aff.coeffs,aff.rhs);
+        if(reduced==="infeasible"){infeasible=true;break;}
+        if(reduced)neRows.push(reduced);
+        continue;
+      }
+      const [L,R]=pred.op==="lte"?[a,b]:
+        pred.op==="lt"?[add(a,one),b]:
+        pred.op==="gte"?[b,a]:
+        [add(b,one),a];
+      const aff=extractAffine(L,R);
+      if(!aff){supported=false;break;}
+      const reduced=reduceIneqRow(aff.coeffs,aff.rhs);
+      if(reduced==="infeasible"){infeasible=true;break;}
+      if(!reduced)continue;
+      const key=rowKey(reduced);
+      if(!seenKeys.has(key)){seenKeys.add(key);ineqRows.push(reduced);}
+    }
+    if(!supported||infeasible||(!eqRows.length&&!ineqRows.length&&!neRows.length))continue;
+
+    // Tighten inequalities using matching disequalities before anti-parallel promotion.
+    let activeNeInit=neRows.slice();
+    if(activeNeInit.length&&ineqRows.length){
+      const t=tightenWithNe(ineqRows,activeNeInit);
+      if(t==="infeasible")continue;
+      ineqRows.length=0;for(const r of t.ineqs)ineqRows.push(r);
+      activeNeInit=t.nes;
+    }
+
+    // Promote anti-parallel tight inequality pairs (c.x <= E and -c.x <= -E) to
+    // exact equalities c.x == E before Phase 1, and catch constant contradictions.
+    if(ineqRows.length>=2){
+      const byNegCoeffs=new Map();
+      const promoted=new Set();
+      for(let i=0;i<ineqRows.length;i++){
+        const sig=coeffSig(ineqRows[i].coeffs);
+        if(!byNegCoeffs.has(sig))byNegCoeffs.set(sig,[]);
+        byNegCoeffs.get(sig).push(i);
+      }
+      for(let i=0;i<ineqRows.length;i++){
+        if(promoted.has(i))continue;
+        const mates=byNegCoeffs.get(negCoeffSig(ineqRows[i].coeffs));
+        if(!mates)continue;
+        for(const j of mates){
+          if(j<=i||promoted.has(j))continue;
+          const sumRhs=simplifyAffine(add(ineqRows[i].rhs,ineqRows[j].rhs));
+          if(integer(sumRhs)){
+            const sv=BigInt(sumRhs.value);
+            if(sv<0n){infeasible=true;break;}
+            if(sv===0n){
+              const eq=reduceEqRow(new Map(ineqRows[i].coeffs),ineqRows[i].rhs);
+              if(eq==="infeasible"){infeasible=true;break;}
+              if(eq&&eq!=="unsupported"){
+                eqRows.push(eq);
+                promoted.add(i);promoted.add(j);
+                break;
+              }
+            }
+          }
+        }
+        if(infeasible)break;
+      }
+      if(infeasible)continue;
+      if(promoted.size){
+        const kept=ineqRows.filter((_,idx)=>!promoted.has(idx));
+        ineqRows.length=0;
+        for(const r of kept)ineqRows.push(r);
+      }
+    }
+
+    // Phase 1: Unimodular Bezout-Hermite Diophantine reduction for exact equalities.
+    // Every substitution is an exact integer ring map without division.
+    const activeVars=new Set(local.map(({field})=>field.name));
+    // Track how each eliminated/transformed variable is expressed in terms of later vars:
+    // list of {target, coeffs: Map(var -> BigInt), rhs: Expr}
+    const backSubst=[];
+    let freshId=0,diophSteps=0,diophOk=true;
+
+    function substInRow(row,varName,subCoeffs,subRhs){
+      const c=row.coeffs.get(varName);
+      if(!c)return row;
+      const coeffs=new Map(row.coeffs);
+      coeffs.delete(varName);
+      for(const [u,cu] of subCoeffs)coeffs.set(u,(coeffs.get(u)??0n)+c*cu);
+      const rhs=simplifyAffine(sub(row.rhs,scale(subRhs,c)));
+      return {coeffs,rhs};
+    }
+
+    let curEqs=eqRows.slice(),curIneqs=ineqRows.slice(),curNes=activeNeInit.slice();
+    while(curEqs.length&&diophOk){
+      if(++diophSteps>MAX_DIOPH_STEPS){diophOk=false;break;}
+      // Normalize and pick an equation with a unit coefficient if available.
+      const nextEqs=[];
+      for(const eq of curEqs){
+        const r=reduceEqRow(new Map(eq.coeffs),eq.rhs);
+        if(r==="infeasible"||r==="unsupported"){diophOk=false;break;}
+        if(r)nextEqs.push(r);
+      }
+      if(!diophOk)break;
+      curEqs=nextEqs;
+      if(!curEqs.length)break;
+
+      // Look for any equation with a unit coefficient +-1 (prefer shortest row,
+      // then lowest total variable degree across active equations + inequalities).
+      let pivotIdx=-1,pivotVar=null,pivotCoeff=0n,pivotSize=Infinity,pivotDeg=Infinity;
+      const eqDeg=new Map();
+      for(const r of curEqs)for(const v of r.coeffs.keys())eqDeg.set(v,(eqDeg.get(v)??0)+1);
+      for(const r of curIneqs)for(const v of r.coeffs.keys())eqDeg.set(v,(eqDeg.get(v)??0)+1);
+      for(let i=0;i<curEqs.length;i++){
+        const sz=curEqs[i].coeffs.size;
+        for(const [v,c] of curEqs[i].coeffs){
+          if(c===1n||c===-1n){
+            const dg=eqDeg.get(v)??0;
+            if(sz<pivotSize||(sz===pivotSize&&dg<pivotDeg)){
+              pivotIdx=i;pivotVar=v;pivotCoeff=c;pivotSize=sz;pivotDeg=dg;
+            }
+          }
+        }
+      }
+
+      if(pivotIdx!==-1){
+        // Exact elimination: pivotVar = pivotCoeff * (rhs - sum_{u!=v} c_u * u)
+        const eq=curEqs.splice(pivotIdx,1)[0];
+        const subCoeffs=new Map();
+        for(const [u,cu] of eq.coeffs)if(u!==pivotVar)subCoeffs.set(u,-pivotCoeff*cu);
+        const subRhs=simplifyAffine(scale(eq.rhs,pivotCoeff));
+        backSubst.push({target:pivotVar,coeffs:subCoeffs,rhs:subRhs});
+        activeVars.delete(pivotVar);
+        curEqs=curEqs.map(r=>substInRow(r,pivotVar,subCoeffs,subRhs));
+        const rebuilt=[];
+        const rk=new Set();
+        for(const r of curIneqs){
+          const sr=substInRow(r,pivotVar,subCoeffs,subRhs);
+          const rr=reduceIneqRow(sr.coeffs,sr.rhs);
+          if(rr==="infeasible"){diophOk=false;break;}
+          if(!rr)continue;
+          const k=rowKey(rr);
+          if(!rk.has(k)){rk.add(k);rebuilt.push(rr);}
+        }
+        curIneqs=rebuilt;
+        if(diophOk&&curNes.length){
+          const rebuiltNe=[];
+          for(const r of curNes){
+            const sr=substInRow(r,pivotVar,subCoeffs,subRhs);
+            const rr=reduceNeRow(sr.coeffs,sr.rhs);
+            if(rr==="infeasible"){diophOk=false;break;}
+            if(rr)rebuiltNe.push(rr);
+          }
+          curNes=rebuiltNe;
+        }
+        continue;
+      }
+
+      // No unit coefficient in any equation: scan all equations with >= 2 variables
+      // and perform a unimodular Bezout step on the best pair ranked by
+      // (gcd, degSum, |c1|+|c2|).
+      let bestPair=null;
+      for(const eq of curEqs){
+        const entriesArr=[...eq.coeffs.entries()];
+        if(entriesArr.length<2)continue;
+        for(let i=0;i<entriesArr.length;i++){
+          for(let j=i+1;j<entriesArr.length;j++){
+            const [v1,c1]=entriesArr[i],[v2,c2]=entriesArr[j];
+            const g=gcdBigInt(c1,c2);
+            const a1=c1<0n?-c1:c1,a2=c2<0n?-c2:c2;
+            const degSum=(eqDeg.get(v1)??0)+(eqDeg.get(v2)??0);
+            const score=a1+a2;
+            if(!bestPair||g<bestPair.g||(g===bestPair.g&&(degSum<bestPair.degSum||(degSum===bestPair.degSum&&score<bestPair.score)))){
+              bestPair={v1,c1,v2,c2,g,degSum,score};
+            }
+          }
+        }
+      }
+      if(!bestPair){diophOk=false;break;} // single var with |c|>=2 and non-divisible rhs
+      const {v1,c1,v2,c2,g}=bestPair;
+      const a=c1/g,b=c2/g;
+      const {u,v:w}=extGcdBigInt(a,b); // u*a + w*b === 1
+      const sVar="$__gs_ds_"+(++freshId),kVar="$__gs_dk_"+(++freshId);
+      // Unimodular change of variables (det = -(u*a + w*b) = -1):
+      //   v1 = u*s + b*k
+      //   v2 = w*s - a*k
+      // Then c1*v1 + c2*v2 = g*(a*v1 + b*v2) = g*s.
+      const sub1=new Map([[sVar,u],[kVar,b]]);
+      const sub2=new Map([[sVar,w],[kVar,-a]]);
+      backSubst.push({target:v1,coeffs:sub1,rhs:zero});
+      backSubst.push({target:v2,coeffs:sub2,rhs:zero});
+      activeVars.delete(v1);activeVars.delete(v2);
+      activeVars.add(sVar);activeVars.add(kVar);
+      if(activeVars.size>MAX_VARS+4){diophOk=false;break;}
+      curEqs=curEqs.map(r=>substInRow(substInRow(r,v1,sub1,zero),v2,sub2,zero));
+      const rebuilt=[],rk=new Set();
+      for(const r of curIneqs){
+        const sr=substInRow(substInRow(r,v1,sub1,zero),v2,sub2,zero);
+        const rr=reduceIneqRow(sr.coeffs,sr.rhs);
+        if(rr==="infeasible"){diophOk=false;break;}
+        if(!rr)continue;
+        const k=rowKey(rr);
+        if(!rk.has(k)){rk.add(k);rebuilt.push(rr);}
+      }
+      curIneqs=rebuilt;
+      if(diophOk&&curNes.length){
+        const rebuiltNe=[];
+        for(const r of curNes){
+          const sr=substInRow(substInRow(r,v1,sub1,zero),v2,sub2,zero);
+          const rr=reduceNeRow(sr.coeffs,sr.rhs);
+          if(rr==="infeasible"){diophOk=false;break;}
+          if(rr)rebuiltNe.push(rr);
+        }
+        curNes=rebuiltNe;
+      }
+    }
+    if(!diophOk)continue;
+
+    // Re-tighten inequalities with any residual disequalities after Phase 1 elimination.
+    if(curNes.length&&curIneqs.length){
+      const t=tightenWithNe(curIneqs,curNes);
+      if(t==="infeasible")continue;
+      curIneqs=t.ineqs;curNes=t.nes;
+    }
+
+    // Phase 2: Symbolic Fourier-Motzkin elimination over remaining activeVars.
+    // Record both elimination steps and unimodular Bezout substitutions in ONE
+    // unified trace so LIFO Phase 3 always resolves variables in dependency order.
+    let currentRows=pruneDominated(curIneqs);
+    let activeNes=curNes.slice();
+    const trace=[];
+    let eliminatedOk=true,unimodSteps=0;
+
+    while(activeVars.size>1){
+      let best=null;
+      for(const v of activeVars){
+        const pos=[],negRows=[],zeroRows=[];
+        for(const r of currentRows){
+          const c=r.coeffs.get(v)??0n;
+          if(c>0n)pos.push(r);
+          else if(c<0n)negRows.push(r);
+          else zeroRows.push(r);
+        }
+        const posUnit=pos.every(r=>r.coeffs.get(v)===1n);
+        const negUnit=negRows.every(r=>r.coeffs.get(v)===-1n);
+        if(!posUnit&&!negUnit)continue;
+        const tier=posUnit&&negUnit?0:1;
+        const cost=pos.length*negRows.length;
+        const deg=pos.length+negRows.length;
+        if(!best||tier<best.tier||(tier===best.tier&&(cost<best.cost||(cost===best.cost&&deg<best.deg)))){
+          best={v,pos,neg:negRows,zero:zeroRows,tier,cost,deg};
+        }
+      }
+      if(!best){
+        let bestPair=null;
+        if(unimodSteps<8){
+          const varDeg=new Map();
+          for(const r of currentRows){
+            for(const v of r.coeffs.keys())varDeg.set(v,(varDeg.get(v)??0)+1);
+          }
+          for(const r of currentRows){
+            if(r.coeffs.size<2)continue;
+            const arr=[...r.coeffs.entries()];
+            for(let i=0;i<arr.length;i++){
+              for(let j=i+1;j<arr.length;j++){
+                const [v1,c1]=arr[i],[v2,c2]=arr[j];
+                const a1=c1<0n?-c1:c1,a2=c2<0n?-c2:c2;
+                if(a1<2n||a2<2n)continue;
+                const d=gcdBigInt(a1,a2);
+                if(d>=a1&&d>=a2)continue;
+                // Prefer pairs involving free / lower-degree variables to avoid
+                // coupling extra bound rows into the Bezout substitution.
+                const degSum=(varDeg.get(v1)??0)+(varDeg.get(v2)??0);
+                const score=a1+a2;
+                if(!bestPair||d<bestPair.d||(d===bestPair.d&&(degSum<bestPair.degSum||(degSum===bestPair.degSum&&score<bestPair.score)))){
+                  bestPair={v1,c1,v2,c2,d,degSum,score};
+                }
+              }
+            }
+          }
+        }
+        if(!bestPair){eliminatedOk=false;break;}
+        unimodSteps++;
+        const {v1,c1,v2,c2,d}=bestPair;
+        const a=c1/d,b=c2/d;
+        const {u,v:w}=extGcdBigInt(a,b);
+        const sVar="$__gs_us_"+(++freshId),kVar="$__gs_uk_"+(++freshId);
+        const sub1=new Map([[sVar,u],[kVar,b]]);
+        const sub2=new Map([[sVar,w],[kVar,-a]]);
+        trace.push({kind:"subst",target:v1,coeffs:sub1,rhs:zero});
+        trace.push({kind:"subst",target:v2,coeffs:sub2,rhs:zero});
+        activeVars.delete(v1);activeVars.delete(v2);
+        activeVars.add(sVar);activeVars.add(kVar);
+        const rebuilt=[],rk=new Set();
+        for(const r of currentRows){
+          const sr=substInRow(substInRow(r,v1,sub1,zero),v2,sub2,zero);
+          const rr=reduceIneqRow(sr.coeffs,sr.rhs);
+          if(rr==="infeasible"){eliminatedOk=false;break;}
+          if(!rr)continue;
+          const k=rowKey(rr);
+          if(!rk.has(k)){rk.add(k);rebuilt.push(rr);}
+        }
+        if(!eliminatedOk)break;
+        if(activeNes.length){
+          const rebuiltNe=[];
+          for(const r of activeNes){
+            const sr=substInRow(substInRow(r,v1,sub1,zero),v2,sub2,zero);
+            const rr=reduceNeRow(sr.coeffs,sr.rhs);
+            if(rr==="infeasible"){eliminatedOk=false;break;}
+            if(rr)rebuiltNe.push(rr);
+          }
+          if(!eliminatedOk)break;
+          activeNes=rebuiltNe;
+        }
+        currentRows=pruneDominated(rebuilt);
+        continue;
+      }
+      const {v,pos,neg:negRows,zero:zeroRows}=best;
+      const nextRows=zeroRows.slice();
+      const nextKeys=new Set(nextRows.map(rowKey));
+      for(const p of pos){
+        const b=p.coeffs.get(v);
+        for(const q of negRows){
+          const a=-q.coeffs.get(v);
+          const coeffs=new Map();
+          for(const [u,cu] of p.coeffs)if(u!==v)coeffs.set(u,(coeffs.get(u)??0n)+a*cu);
+          for(const [u,cu] of q.coeffs)if(u!==v)coeffs.set(u,(coeffs.get(u)??0n)+b*cu);
+          const rhs=add(scale(p.rhs,a),scale(q.rhs,b));
+          const reduced=reduceIneqRow(coeffs,rhs);
+          if(reduced==="infeasible"){eliminatedOk=false;break;}
+          if(!reduced)continue;
+          const key=rowKey(reduced);
+          if(!nextKeys.has(key)){
+            nextKeys.add(key);nextRows.push(reduced);
+            if(nextRows.length>MAX_ROWS){eliminatedOk=false;break;}
+          }
+        }
+        if(!eliminatedOk)break;
+      }
+      if(!eliminatedOk)break;
+      const vNes=[],restNes=[];
+      for(const nr of activeNes){
+        if(nr.coeffs.has(v))vNes.push(nr);
+        else restNes.push(nr);
+      }
+      activeNes=restNes;
+      trace.push({kind:"elim",v,pos,neg:negRows,nes:vNes});
+      activeVars.delete(v);
+      currentRows=pruneDominated(nextRows);
+    }
+    if(!eliminatedOk)continue;
+
+    if(activeVars.size===1){
+      const lastVar=[...activeVars][0];
+      const lastPos=[],lastNeg=[];
+      for(const r of currentRows){
+        const c=r.coeffs.get(lastVar)??0n;
+        if(c>0n)lastPos.push(r);
+        else if(c<0n)lastNeg.push(r);
+      }
+      trace.push({kind:"elim",v:lastVar,pos:lastPos,neg:lastNeg,nes:activeNes});
+    }
+
+    // Phase 3: Unified LIFO back-substitution (interleaving FM eliminations
+    // and Phase 2 unimodular substitutions in exact reverse dependency order).
+    function solveBackSubst(allowKeepBase){
+      const vals=new Map();
+      let ok=true,usedScaled=false;
+      for(let idx=trace.length-1;idx>=0;idx--){
+        const step=trace[idx];
+        if(step.kind==="subst"){
+          let val=step.rhs;
+          for(const [u,cu] of step.coeffs){
+            const uv=vals.get(u);
+            if(!uv){ok=false;break;}
+            val=add(val,scale(uv,cu));
+          }
+          if(!ok)break;
+          vals.set(step.target,simplifyAffine(val));
+          continue;
+        }
+        const {v,pos,neg:negRows}=step;
+        const vNode={op:"var",type:"int",name:v};
+        const lowers=[],uppers=[],lowerKeys=new Set(),upperKeys=new Set();
+        let nonUnitLower=false,nonUnitUpper=false;
+        const rawLowerChecks=[],rawUpperChecks=[];
+
+        function substOther(row){
+          let sum=zero;
+          for(const [u,cu] of row.coeffs){
+            if(u===v)continue;
+            const uv=vals.get(u);
+            if(!uv){ok=false;return zero;}
+            sum=add(sum,scale(uv,cu));
+          }
+          return simplifyAffine(sum);
+        }
+
+        for(const p of pos){
+          const b=p.coeffs.get(v);
+          const boundExpr=simplifyAffine(sub(p.rhs,substOther(p)));
+          if(!ok)break;
+          if(b===1n){
+            const k=nativeExpressionObjectHash(boundExpr);
+            if(!upperKeys.has(k)){upperKeys.add(k);uppers.push(boundExpr);}
+          }else{
+            const divExpr=exactAffineDiv(boundExpr,b,"floor");
+            if(divExpr&&divExpr!=="infeasible"){
+              const k=nativeExpressionObjectHash(divExpr);
+              if(!upperKeys.has(k)){upperKeys.add(k);uppers.push(divExpr);}
+            }else{
+              const scaled=isolate({op:"lte",type:"bool",args:[operation("mul","int",literal(b),vNode),boundExpr]},v);
+              if(scaled?.kind==="upper"){
+                const expr=simplifyAffine(scaled.expression);
+                const k=nativeExpressionObjectHash(expr);
+                if(!upperKeys.has(k)){upperKeys.add(k);uppers.push(expr);}
+              }else{
+                nonUnitUpper=true;
+                rawUpperChecks.push({coeff:b,rhs:boundExpr});
+              }
+            }
+          }
+        }
+        if(!ok)break;
+        for(const q of negRows){
+          const a=-q.coeffs.get(v);
+          const boundExpr=simplifyAffine(sub(substOther(q),q.rhs));
+          if(!ok)break;
+          if(a===1n){
+            const k=nativeExpressionObjectHash(boundExpr);
+            if(!lowerKeys.has(k)){lowerKeys.add(k);lowers.push(boundExpr);}
+          }else{
+            const divExpr=exactAffineDiv(boundExpr,a,"ceil");
+            if(divExpr&&divExpr!=="infeasible"){
+              const k=nativeExpressionObjectHash(divExpr);
+              if(!lowerKeys.has(k)){lowerKeys.add(k);lowers.push(divExpr);}
+            }else{
+              const scaled=isolate({op:"gte",type:"bool",args:[operation("mul","int",literal(a),vNode),boundExpr]},v);
+              if(scaled?.kind==="lower"){
+                const expr=simplifyAffine(scaled.expression);
+                const k=nativeExpressionObjectHash(expr);
+                if(!lowerKeys.has(k)){lowerKeys.add(k);lowers.push(expr);}
+              }else{
+                nonUnitLower=true;
+                rawLowerChecks.push({coeff:a,rhs:boundExpr});
+              }
+            }
+          }
+        }
+        if(!ok)break;
+
+        // One-sided unbounded scaled witness theorem:
+        // If a*v >= E (a >= 1) and v has NO upper bounds, v = max(E, 0) satisfies a*v >= v >= E.
+        // Dually, if b*v <= F (b >= 1) and v has NO lower bounds, v = min(F, 0) satisfies b*v <= v <= F.
+        const hasAnyUpper=uppers.length>0||nonUnitUpper;
+        const hasAnyLower=lowers.length>0||nonUnitLower;
+        if(nonUnitLower&&!hasAnyUpper){
+          usedScaled=true;
+          const zk=nativeExpressionObjectHash(zero);
+          if(!lowerKeys.has(zk)){lowerKeys.add(zk);lowers.push(zero);}
+          for(const {rhs} of rawLowerChecks){
+            const k=nativeExpressionObjectHash(rhs);
+            if(!lowerKeys.has(k)){lowerKeys.add(k);lowers.push(rhs);}
+          }
+          nonUnitLower=false;
+        }else if(nonUnitUpper&&!hasAnyLower){
+          usedScaled=true;
+          const zk=nativeExpressionObjectHash(zero);
+          if(!upperKeys.has(zk)){upperKeys.add(zk);uppers.push(zero);}
+          for(const {rhs} of rawUpperChecks){
+            const k=nativeExpressionObjectHash(rhs);
+            if(!upperKeys.has(k)){upperKeys.add(k);uppers.push(rhs);}
+          }
+          nonUnitUpper=false;
+        }
+
+        const L=lowers.length?reduce(lowers,maximum):null;
+        const U=uppers.length?reduce(uppers,minimum):null;
+        const isOrig=localBaseIndex.has(v);
+        const b0=isOrig?simplifyAffine(base(localBaseIndex.get(v))):zero;
+        const keepBase=allowKeepBase&&isOrig;
+        let chosen=null;
+
+        if(!nonUnitLower&&!nonUnitUpper){
+          if(keepBase){
+            chosen=L&&U?minimum(maximum(b0,L),U):L?maximum(b0,L):U?minimum(b0,U):b0;
+          }else{
+            chosen=L&&U?(lowers.length<=uppers.length?L:U):L?L:U?U:b0;
+          }
+        }else if(!nonUnitLower&&nonUnitUpper&&L){
+          if(keepBase){
+            const conds=rawUpperChecks.map(c=>operation("lte","bool",scale(b0,c.coeff),c.rhs));
+            if(L)conds.push(operation("gte","bool",b0,L));
+            if(U)conds.push(operation("lte","bool",b0,U));
+            const okCond=reduce(conds,(x,y)=>operation("and","bool",x,y));
+            chosen=operation("if","int",okCond,b0,L);
+          }else{
+            chosen=L;
+          }
+        }else if(nonUnitLower&&!nonUnitUpper&&U){
+          if(keepBase){
+            const conds=rawLowerChecks.map(c=>operation("gte","bool",scale(b0,c.coeff),c.rhs));
+            if(L)conds.push(operation("gte","bool",b0,L));
+            if(U)conds.push(operation("lte","bool",b0,U));
+            const okCond=reduce(conds,(x,y)=>operation("and","bool",x,y));
+            chosen=operation("if","int",okCond,b0,U);
+          }else{
+            chosen=U;
+          }
+        }else{
+          ok=false;break;
+        }
+        // Unit-Shift Disequality Witness: if residual affine disequalities c*v != E remain on v,
+        // shift monotonically by +1 (from L or unbounded) or -1 (from U) whenever c*chosen == E.
+        if(step.nes&&step.nes.length){
+          if(nonUnitLower||nonUnitUpper){ok=false;break;}
+          const activeChecks=[];
+          for(const nr of step.nes){
+            const c=nr.coeffs.get(v);
+            if(!c)continue;
+            const rhsExpr=simplifyAffine(sub(nr.rhs,substOther(nr)));
+            if(!ok)break;
+            const absC=c<0n?-c:c;
+            if(absC>1n){
+              const divE=exactAffineDiv(rhsExpr,absC,"exact");
+              if(divE==="infeasible")continue; // c*v != rhsExpr holds for all integers v
+            }
+            activeChecks.push({c,rhs:rhsExpr});
+          }
+          if(!ok)break;
+          if(activeChecks.length>2){ok=false;break;}
+          if(activeChecks.length){
+            const pickedUpper=U&&chosen===U&&!L;
+            const pickedUpperOfBoth=U&&L&&chosen===U&&lowers.length>uppers.length;
+            const delta=(pickedUpper||pickedUpperOfBoth)?literal(-1n):one;
+            let cur=simplifyAffine(chosen);
+            for(let stepIdx=0;stepIdx<activeChecks.length;stepIdx++){
+              const eqConds=[];
+              for(const chk of activeChecks){
+                const lhs=simplifyAffine(scale(cur,chk.c));
+                const diff=simplifyAffine(sub(lhs,chk.rhs));
+                if(integer(diff)){
+                  if(BigInt(diff.value)===0n){eqConds.length=0;eqConds.push({op:"literal",type:"bool",value:true});break;}
+                  continue;
+                }
+                eqConds.push(operation("eq","bool",lhs,chk.rhs));
+              }
+              if(!eqConds.length)break;
+              const hit=eqConds.length===1&&eqConds[0].op==="literal"&&eqConds[0].value===true
+                ?null
+                :reduce(eqConds,(a,b)=>operation("or","bool",a,b));
+              const shifted=simplifyAffine(add(cur,delta));
+              cur=hit===null?shifted:operation("if","int",hit,shifted,cur);
+            }
+            chosen=cur;
+          }
+        }
+        vals.set(v,simplifyAffine(chosen));
+      }
+      return {ok,vals,usedScaled};
+    }
+
+    const hadUnimod=backSubst.length>0||trace.some(s=>s.kind==="subst")||neRows.length>0;
+    let solved=solveBackSubst(preserveBaseline&&!hadUnimod);
+    if(!solved.ok)continue;
+    let usedGuard=hadUnimod;
+    // When guarded repair hits one-sided scaled bounds (e.g. 2*x + y >= b, x + 2*y >= a),
+    // clamping each variable individually explodes verifier branches. Instead guard the
+    // branch-minimal witness with a single baseOk predicate (identical baseline preservation).
+    if(preserveBaseline&&!hadUnimod&&solved.usedScaled){
+      const minimal=solveBackSubst(false);
+      if(minimal.ok){solved=minimal;usedGuard=true;}
+    }
+    const localValues=solved.vals;
+    let backOk=true;
+
+    // Replay Phase 1 Diophantine / equality substitutions in reverse LIFO order.
+    for(let i=backSubst.length-1;i>=0;i--){
+      const {target,coeffs,rhs}=backSubst[i];
+      let val=rhs;
+      for(const [u,cu] of coeffs){
+        const uv=localValues.get(u);
+        if(!uv){backOk=false;break;}
+        val=add(val,scale(uv,cu));
+      }
+      if(!backOk)break;
+      localValues.set(target,simplifyAffine(val));
+    }
+    if(!backOk)continue;
+
+    let baseOk=null;
+    if(preserveBaseline&&usedGuard){
+      const checks=[];
+      const evalAtBase=row=>{
+        let sum=zero;
+        for(const [u,cu] of row.coeffs){
+          const idx=localBaseIndex.get(u);
+          if(idx===undefined)return null;
+          sum=add(sum,scale(simplifyAffine(base(idx)),cu));
+        }
+        return simplifyAffine(sum);
+      };
+      for(const r of eqRows){
+        const lhs=evalAtBase(r);
+        if(lhs)checks.push(operation("eq","bool",lhs,r.rhs));
+      }
+      for(const r of ineqRows){
+        const lhs=evalAtBase(r);
+        if(lhs)checks.push(operation("lte","bool",lhs,r.rhs));
+      }
+      for(const r of neRows){
+        const lhs=evalAtBase(r);
+        if(lhs)checks.push(operation("ne","bool",lhs,r.rhs));
+      }
+      if(checks.length)baseOk=reduce(checks,(a,b)=>operation("and","bool",a,b));
+    }
+
+    for(const {field,index} of local){
+      if(!localValues.has(field.name)){backOk=false;break;}
+      const synth=localValues.get(field.name);
+      values.set(field.name,baseOk?operation("if","int",baseOk,simplifyAffine(base(index)),synth):synth);
+    }
+  }
+
+  if(values.size)return values;
+}
+
+// --- Merged from src/native-constructive-simplify.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R14) ---
+// Pure, BigInt-exact algebraic, structural, lattice (min/max), and path-sensitive
+// simplifier for synthesized GS expressions. Preserves DAG sharing via
+// mapNativeExpressionGraph and shareNativeExpressionRoots. Never alters semantics;
+// every simplified candidate is independently verified by src/native-proof.mjs.
+
+const YES={op:"literal",type:"bool",value:true};
+const NO={op:"literal",type:"bool",value:false};
+const ZERO={op:"literal",type:"int",value:"0"};
+const litInt=n=>({op:"literal",type:"int",value:String(n)});
+const isIntLit=e=>e?.op==="literal"&&e.type==="int";
+const isBoolLit=e=>e?.op==="literal"&&e.type==="bool";
+const intVal=e=>BigInt(e.value);
+const hash=e=>nativeExpressionObjectHash(e);
+const same=(a,b)=>a===b||hash(a)===hash(b);
+const _r14_1_opposite={eq:"ne",ne:"eq",lt:"gte",lte:"gt",gt:"lte",gte:"lt"};
+const MAX_ENV=32;
+const MAX_PATH_VISITS=512;
+
+function evalIntCmp(op,c){
+  if(op==="eq")return c===0n;
+  if(op==="ne")return c!==0n;
+  if(op==="lt")return c<0n;
+  if(op==="lte")return c<=0n;
+  if(op==="gt")return c>0n;
+  if(op==="gte")return c>=0n;
+  return undefined;
+}
+
+// Recognize integer max(a, b) / min(a, b) encoded as conditional comparisons.
+function matchExtremum(node){
+  if(!node||node.op!=="if"||node.type!=="int")return null;
+  const [c,t,f]=node.args;
+  if(!c||!c.args||c.args.length!==2||c.args[0].type!=="int"||c.args[1].type!=="int")return null;
+  const [ca,cb]=c.args;
+  const sameTF=(same(ca,t)&&same(cb,f));
+  const swapTF=(same(ca,f)&&same(cb,t));
+  if(!sameTF&&!swapTF)return null;
+  if(c.op==="gte"||c.op==="gt")return {kind:sameTF?"max":"min",a:t,b:f};
+  if(c.op==="lte"||c.op==="lt")return {kind:sameTF?"min":"max",a:t,b:f};
+  return null;
+}
+
+function makeExtremum(kind,a,b){
+  if(same(a,b))return a;
+  if(isIntLit(a)&&isIntLit(b)){
+    const va=intVal(a),vb=intVal(b);
+    return kind==="max"?(va>=vb?a:b):(va<=vb?a:b);
+  }
+  return {op:"if",type:"int",args:[{op:kind==="max"?"gte":"lte",type:"bool",args:[a,b]},a,b]};
+}
+
+// Flatten associative/commutative/idempotent max/min nests and fold constants.
+function simplifyExtremum(kind,t,f){
+  const items=[];
+  let lit=null,changed=false,count=0;
+  const stack=[t,f];
+  while(stack.length){
+    const cur=stack.pop();
+    if(++count>32)return null;
+    const m=matchExtremum(cur);
+    if(m&&m.kind===kind){
+      changed=true;
+      stack.push(m.b,m.a);
+      continue;
+    }
+    if(isIntLit(cur)){
+      const v=intVal(cur);
+      if(lit===null){lit=v;}
+      else{
+        changed=true;
+        lit=kind==="max"?(v>lit?v:lit):(v<lit?v:lit);
+      }
+      continue;
+    }
+    items.push(cur);
+  }
+  const seen=new Set(),unique=[];
+  for(const item of items){
+    const k=hash(item);
+    if(seen.has(k)){changed=true;continue;}
+    seen.add(k);
+    unique.push(item);
+  }
+  // Constant-offset dominance: max(E + c1, E + c2) -> E + max(c1, c2), min -> min.
+  const dominated=new Set();
+  if(unique.length>1&&unique.length<=16){
+    for(let i=0;i<unique.length;i++){
+      if(dominated.has(i))continue;
+      for(let j=i+1;j<unique.length;j++){
+        if(dominated.has(j))continue;
+        const diff=affineDifference(unique[i],unique[j],32);
+        if(diff&&diff.terms.size===0){
+          // unique[i] - unique[j] === diff.constant
+          const c=diff.constant;
+          if(kind==="max"){
+            if(c>=0n)dominated.add(j);
+            else{dominated.add(i);break;}
+          }else{
+            if(c<=0n)dominated.add(j);
+            else{dominated.add(i);break;}
+          }
+          changed=true;
+        }
+      }
+    }
+  }
+  // Lattice absorption: max(a, min(a, b)) -> a, min(a, max(a, b)) -> a.
+  const dual=kind==="max"?"min":"max";
+  const filtered=[];
+  for(let i=0;i<unique.length;i++){
+    if(dominated.has(i))continue;
+    const item=unique[i];
+    const m=matchExtremum(item);
+    if(m&&m.kind===dual&&(seen.has(hash(m.a))||seen.has(hash(m.b)))){
+      changed=true;
+      continue;
+    }
+    filtered.push(item);
+  }
+  if(!changed)return null;
+  if(lit!==null)filtered.push(litInt(lit));
+  if(!filtered.length)return litInt(0n);
+  let cur=filtered;
+  while(cur.length>1){
+    const next=[];
+    for(let i=0;i<cur.length;i+=2)next.push(i+1<cur.length?makeExtremum(kind,cur[i],cur[i+1]):cur[i]);
+    cur=next;
+  }
+  return cur[0];
+}
+
+// Collect exact affine normal form of an integer expression (bounded to avoid
+// blowing up on huge shared graphs; returns null if budget exceeded).
+function affineDifference(left,right,limit=64){
+  const terms=new Map();
+  let constant=0n,steps=0,rawAtoms=0;
+  function addTerm(node,scale){
+    if(scale===0n)return true;
+    if(++steps>limit)return false;
+    if(isIntLit(node)){constant+=intVal(node)*scale;rawAtoms++;return true;}
+    if(node.op==="neg")return addTerm(node.args[0],-scale);
+    if(node.op==="add")return addTerm(node.args[0],scale)&&addTerm(node.args[1],scale);
+    if(node.op==="sub")return addTerm(node.args[0],scale)&&addTerm(node.args[1],-scale);
+    if(node.op==="mul"){
+      const [a,b]=node.args;
+      if(isIntLit(a))return addTerm(b,scale*intVal(a));
+      if(isIntLit(b))return addTerm(a,scale*intVal(b));
+    }
+    rawAtoms++;
+    const key=hash(node);
+    const prev=terms.get(key);
+    const next=(prev?prev.coeff:0n)+scale;
+    if(next===0n)terms.delete(key);
+    else terms.set(key,{node:prev?prev.node:node,coeff:next});
+    return true;
+  }
+  if(!addTerm(left,1n))return null;
+  if(right!==null&&!addTerm(right,-1n))return null;
+  return {constant,terms,rawAtoms};
+}
+
+function simplifyNeg(a){
+  if(isIntLit(a))return litInt(-intVal(a));
+  if(a.op==="neg")return a.args[0];
+  return {op:"neg",type:"int",args:[a]};
+}
+
+function scaleAtom(node,coeff){
+  if(coeff===0n)return ZERO;
+  if(coeff===1n)return node;
+  if(coeff===-1n)return simplifyNeg(node);
+  return {op:"mul",type:"int",args:[litInt(coeff),node]};
+}
+
+function rebuildAffine(form){
+  const list=[...form.terms.values()];
+  if(!list.length)return litInt(form.constant);
+  list.sort((a,b)=>(b.coeff>0n?1:0)-(a.coeff>0n?1:0));
+  let acc=null;
+  for(const {node,coeff} of list){
+    if(acc===null)acc=scaleAtom(node,coeff);
+    else if(coeff>0n)acc={op:"add",type:"int",args:[acc,scaleAtom(node,coeff)]};
+    else acc={op:"sub",type:"int",args:[acc,scaleAtom(node,-coeff)]};
+  }
+  if(form.constant>0n)acc={op:"add",type:"int",args:[acc,litInt(form.constant)]};
+  else if(form.constant<0n)acc={op:"sub",type:"int",args:[acc,litInt(-form.constant)]};
+  return acc;
+}
+
+function simplifyNode(node,args){
+  if(args===undefined)return node;
+  const op=node.op;
+
+  // Structural beta-reductions (record, ints, choice/variant)
+  if(op==="field"&&args[0].op==="record"&&args[1].op==="literal"){
+    const rec=args[0],name=args[1].value;
+    for(let i=0;i<rec.args.length;i+=2)if(rec.args[i].value===name)return rec.args[i+1];
+  }
+  if(op==="ints_get"&&args[0].op==="ints"&&isIntLit(args[1])){
+    const idx=intVal(args[1]),elems=args[0].args;
+    if(idx>=0n&&idx<BigInt(elems.length))return elems[Number(idx)];
+    return args[2];
+  }
+  if(op==="ints_len"&&args[0].op==="ints")return litInt(BigInt(args[0].args.length));
+  if(op==="is_case"&&args[0].op==="variant"&&args[1].op==="literal"){
+    return args[0].args[1].value===args[1].value?YES:NO;
+  }
+  if(op==="case_get"&&args[0].op==="variant"&&args[1].op==="literal"){
+    return args[0].args[1].value===args[1].value?args[0].args[2]:args[2];
+  }
+
+  // Integer ring simplifications + bounded affine atom cancellation
+  if(node.type==="int"){
+    if(op==="neg"){
+      if(args[0].op==="if"&&isIntLit(args[0].args[1])&&isIntLit(args[0].args[2])){
+        return simplifyNode({op:"if",type:"int",args:[args[0].args[0],litInt(-intVal(args[0].args[1])),litInt(-intVal(args[0].args[2]))]},
+          [args[0].args[0],litInt(-intVal(args[0].args[1])),litInt(-intVal(args[0].args[2]))]);
+      }
+      return simplifyNeg(args[0]);
+    }
+    if(op==="add"){
+      const [a,b]=args;
+      if(isIntLit(a)&&isIntLit(b))return litInt(intVal(a)+intVal(b));
+      if(isIntLit(a)&&intVal(a)===0n)return b;
+      if(isIntLit(b)&&intVal(b)===0n)return a;
+      if(b.op==="neg"&&same(a,b.args[0]))return ZERO;
+      if(a.op==="neg"&&same(b,a.args[0]))return ZERO;
+      if(a.op==="if"&&isIntLit(a.args[1])&&isIntLit(a.args[2])&&isIntLit(b)){
+        const bv=intVal(b);
+        const t=litInt(intVal(a.args[1])+bv),f=litInt(intVal(a.args[2])+bv);
+        return simplifyNode({op:"if",type:"int",args:[a.args[0],t,f]},[a.args[0],t,f]);
+      }
+      if(b.op==="if"&&isIntLit(b.args[1])&&isIntLit(b.args[2])&&isIntLit(a)){
+        const av=intVal(a);
+        const t=litInt(av+intVal(b.args[1])),f=litInt(av+intVal(b.args[2]));
+        return simplifyNode({op:"if",type:"int",args:[b.args[0],t,f]},[b.args[0],t,f]);
+      }
+      const form=affineDifference({op:"add",type:"int",args:[a,b]},null,48);
+      if(form&&form.terms.size+(form.constant!==0n?1:0)<form.rawAtoms)return rebuildAffine(form);
+    }
+    if(op==="sub"){
+      const [a,b]=args;
+      if(isIntLit(a)&&isIntLit(b))return litInt(intVal(a)-intVal(b));
+      if(isIntLit(b)&&intVal(b)===0n)return a;
+      if(isIntLit(a)&&intVal(a)===0n)return simplifyNeg(b);
+      if(same(a,b))return ZERO;
+      if(a.op==="if"&&isIntLit(a.args[1])&&isIntLit(a.args[2])&&isIntLit(b)){
+        const bv=intVal(b);
+        const t=litInt(intVal(a.args[1])-bv),f=litInt(intVal(a.args[2])-bv);
+        return simplifyNode({op:"if",type:"int",args:[a.args[0],t,f]},[a.args[0],t,f]);
+      }
+      if(b.op==="if"&&isIntLit(b.args[1])&&isIntLit(b.args[2])&&isIntLit(a)){
+        const av=intVal(a);
+        const t=litInt(av-intVal(b.args[1])),f=litInt(av-intVal(b.args[2]));
+        return simplifyNode({op:"if",type:"int",args:[b.args[0],t,f]},[b.args[0],t,f]);
+      }
+      const form=affineDifference(a,b,48);
+      if(form&&form.terms.size+(form.constant!==0n?1:0)<form.rawAtoms)return rebuildAffine(form);
+    }
+    if(op==="mul"){
+      const [a,b]=args;
+      if(isIntLit(a)&&isIntLit(b))return litInt(intVal(a)*intVal(b));
+      if((isIntLit(a)&&intVal(a)===0n)||(isIntLit(b)&&intVal(b)===0n))return ZERO;
+      if(isIntLit(a)&&intVal(a)===1n)return b;
+      if(isIntLit(b)&&intVal(b)===1n)return a;
+      if(isIntLit(a)&&intVal(a)===-1n)return simplifyNeg(b);
+      if(isIntLit(b)&&intVal(b)===-1n)return simplifyNeg(a);
+      if(a.op==="if"&&isIntLit(a.args[1])&&isIntLit(a.args[2])&&isIntLit(b)){
+        const bv=intVal(b);
+        const t=litInt(intVal(a.args[1])*bv),f=litInt(intVal(a.args[2])*bv);
+        return simplifyNode({op:"if",type:"int",args:[a.args[0],t,f]},[a.args[0],t,f]);
+      }
+      if(b.op==="if"&&isIntLit(b.args[1])&&isIntLit(b.args[2])&&isIntLit(a)){
+        const av=intVal(a);
+        const t=litInt(av*intVal(b.args[1])),f=litInt(av*intVal(b.args[2]));
+        return simplifyNode({op:"if",type:"int",args:[b.args[0],t,f]},[b.args[0],t,f]);
+      }
+    }
+  }
+
+  // Exact integer comparison folding (including symbolic affine cancellation & indicator if-folding)
+  if(node.type==="bool"&&Object.hasOwn(_r14_1_opposite,op)&&args.length===2&&args[0].type==="int"){
+    const [a,b]=args;
+    if(isIntLit(a)&&isIntLit(b))return evalIntCmp(op,intVal(a)-intVal(b))?YES:NO;
+    if(same(a,b))return evalIntCmp(op,0n)?YES:NO;
+    if(a.op==="if"&&isIntLit(a.args[1])&&isIntLit(a.args[2])&&isIntLit(b)){
+      const tv=evalIntCmp(op,intVal(a.args[1])-intVal(b));
+      const fv=evalIntCmp(op,intVal(a.args[2])-intVal(b));
+      if(tv&&fv)return YES;
+      if(!tv&&!fv)return NO;
+      return tv?a.args[0]:simplifyNode({op:"not",type:"bool",args:[a.args[0]]},[a.args[0]]);
+    }
+    if(b.op==="if"&&isIntLit(b.args[1])&&isIntLit(b.args[2])&&isIntLit(a)){
+      const tv=evalIntCmp(op,intVal(a)-intVal(b.args[1]));
+      const fv=evalIntCmp(op,intVal(a)-intVal(b.args[2]));
+      if(tv&&fv)return YES;
+      if(!tv&&!fv)return NO;
+      return tv?b.args[0]:simplifyNode({op:"not",type:"bool",args:[b.args[0]]},[b.args[0]]);
+    }
+    const diff=affineDifference(a,b);
+    if(diff){
+      if(diff.terms.size===0)return evalIntCmp(op,diff.constant)?YES:NO;
+      const simplifiedAtoms=diff.terms.size+(diff.constant!==0n?1:0);
+      if(simplifiedAtoms===1&&diff.rawAtoms>=3){
+        return {op,type:"bool",args:[rebuildAffine(diff),ZERO]};
+      }
+    }
+  }
+
+  // Boolean simplifications
+  if(node.type==="bool"){
+    if(op==="not"){
+      if(isBoolLit(args[0]))return args[0].value?NO:YES;
+      if(args[0].op==="not")return args[0].args[0];
+      if(Object.hasOwn(_r14_1_opposite,args[0].op)&&args[0].args?.length===2&&args[0].args[0].type==="int"){
+        return {op:_r14_1_opposite[args[0].op],type:"bool",args:args[0].args};
+      }
+    }
+    if(op==="and"){
+      const [a,b]=args;
+      if(isBoolLit(a))return a.value?b:NO;
+      if(isBoolLit(b))return b.value?a:NO;
+      if(same(a,b))return a;
+      if((a.op==="not"&&same(a.args[0],b))||(b.op==="not"&&same(b.args[0],a)))return NO;
+    }
+    if(op==="or"){
+      const [a,b]=args;
+      if(isBoolLit(a))return a.value?YES:b;
+      if(isBoolLit(b))return b.value?YES:a;
+      if(same(a,b))return a;
+      if((a.op==="not"&&same(a.args[0],b))||(b.op==="not"&&same(b.args[0],a)))return YES;
+    }
+    if(op==="eq"&&args.length===2&&args[0].type==="bool"){
+      const [a,b]=args;
+      if(isBoolLit(a)&&isBoolLit(b))return a.value===b.value?YES:NO;
+      if(same(a,b))return YES;
+    }
+  }
+
+  // Sequence literal projection folding
+  if(op==="ints_len"&&args.length===1){
+    if(args[0].op==="ints"){
+      return {op:"literal",type:"int",value:String(args[0].args.length)};
+    }
+    if(args[0].op==="if"&&args[0].args[1].op==="ints"&&args[0].args[2].op==="ints"&&
+      args[0].args[1].args.length===args[0].args[2].args.length){
+      return {op:"literal",type:"int",value:String(args[0].args[1].args.length)};
+    }
+  }
+  if(op==="ints_get"&&args.length===3&&isIntLit(args[1])){
+    if(args[0].op==="ints"){
+      const idx=Number(BigInt(args[1].value));
+      if(idx>=0&&idx<args[0].args.length)return args[0].args[idx];
+      return args[2];
+    }
+    if(args[0].op==="if"&&(args[0].args[1].op==="ints"||args[0].args[2].op==="ints")){
+      const tEl=simplifyNode({op:"ints_get",type:node.type,args:[args[0].args[1],args[1],args[2]]},[args[0].args[1],args[1],args[2]]);
+      const fEl=simplifyNode({op:"ints_get",type:node.type,args:[args[0].args[2],args[1],args[2]]},[args[0].args[2],args[1],args[2]]);
+      return simplifyNode({op:"if",type:node.type,args:[args[0].args[0],tEl,fEl]},[args[0].args[0],tEl,fEl]);
+    }
+  }
+
+  // Variant / choice projection folding
+  if(op==="is_case"&&args.length===2&&args[1].op==="literal"){
+    const [target,tagNode]=args;
+    if(target.op==="variant"){
+      return target.args[1].value===tagNode.value?YES:NO;
+    }
+    if(target.op==="if"&&(target.args[1].op==="variant"||target.args[2].op==="variant")){
+      const tCase=simplifyNode({op:"is_case",type:"bool",args:[target.args[1],tagNode]},[target.args[1],tagNode]);
+      const fCase=simplifyNode({op:"is_case",type:"bool",args:[target.args[2],tagNode]},[target.args[2],tagNode]);
+      return simplifyNode({op:"if",type:"bool",args:[target.args[0],tCase,fCase]},[target.args[0],tCase,fCase]);
+    }
+  }
+  if(op==="case_get"&&args.length===3&&args[1].op==="literal"){
+    const [target,tagNode,defVal]=args;
+    if(target.op==="variant"){
+      return target.args[1].value===tagNode.value?target.args[2]:defVal;
+    }
+    if(target.op==="if"&&(target.args[1].op==="variant"||target.args[2].op==="variant")){
+      const tGet=simplifyNode({op:"case_get",type:node.type,args:[target.args[1],tagNode,defVal]},[target.args[1],tagNode,defVal]);
+      const fGet=simplifyNode({op:"case_get",type:node.type,args:[target.args[2],tagNode,defVal]},[target.args[2],tagNode,defVal]);
+      return simplifyNode({op:"if",type:node.type,args:[target.args[0],tGet,fGet]},[target.args[0],tGet,fGet]);
+    }
+  }
+  if((op==="eq"||op==="ne")&&args.length===2&&args[0].op==="variant"&&args[1].op==="variant"){
+    const isEq=op==="eq";
+    if(args[0].args[1].value!==args[1].args[1].value)return isEq?NO:YES;
+    return simplifyNode({op,type:"bool",args:[args[0].args[2],args[1].args[2]]},[args[0].args[2],args[1].args[2]]);
+  }
+  // Structural equality/disequality folding on record and ints literals
+  if((op==="eq"||op==="ne")&&args.length===2&&args[0].op==="record"&&args[1].op==="record"){
+    const isEq=op==="eq",aMap=new Map(),bMap=new Map();
+    for(let i=0;i<args[0].args.length;i+=2)aMap.set(args[0].args[i].value,args[0].args[i+1]);
+    for(let i=0;i<args[1].args.length;i+=2)bMap.set(args[1].args[i].value,args[1].args[i+1]);
+    if(aMap.size===bMap.size&&[...aMap.keys()].every(k=>bMap.has(k))){
+      const parts=[];
+      for(const [k,av] of aMap){
+        const bv=bMap.get(k);
+        parts.push(simplifyNode({op,type:"bool",args:[av,bv]},[av,bv]));
+      }
+      if(!parts.length)return isEq?YES:NO;
+      const combOp=isEq?"and":"or";
+      return parts.reduce((acc,cur)=>simplifyNode({op:combOp,type:"bool",args:[acc,cur]},[acc,cur]));
+    }
+  }
+  if((op==="eq"||op==="ne")&&args.length===2&&args[0].op==="ints"&&args[1].op==="ints"){
+    const isEq=op==="eq";
+    if(args[0].args.length!==args[1].args.length)return isEq?NO:YES;
+    if(!args[0].args.length)return isEq?YES:NO;
+    const parts=args[0].args.map((av,i)=>simplifyNode({op,type:"bool",args:[av,args[1].args[i]]},[av,args[1].args[i]]));
+    const combOp=isEq?"and":"or";
+    return parts.reduce((acc,cur)=>simplifyNode({op:combOp,type:"bool",args:[acc,cur]},[acc,cur]));
+  }
+
+  // Record field projection folding
+  if(op==="field"&&args.length===2&&args[1].op==="literal"){
+    const [target,keyNode]=args;
+    const fieldName=keyNode.value;
+    if(target.op==="record"){
+      for(let i=0;i<target.args.length;i+=2){
+        if(target.args[i].value===fieldName)return target.args[i+1];
+      }
+    }
+    if(target.op==="if"&&(target.args[1].op==="record"||target.args[2].op==="record")){
+      const tField=simplifyNode({op:"field",type:node.type,args:[target.args[1],keyNode]},[target.args[1],keyNode]);
+      const fField=simplifyNode({op:"field",type:node.type,args:[target.args[2],keyNode]},[target.args[2],keyNode]);
+      return simplifyNode({op:"if",type:node.type,args:[target.args[0],tField,fField]},[target.args[0],tField,fField]);
+    }
+  }
+
+  // Conditional & min/max lattice simplifications
+  if(op==="if"){
+    const [c,t,f]=args;
+    if(isBoolLit(c))return c.value?t:f;
+    if(same(t,f))return t;
+    if(node.type==="bool"){
+      if(isBoolLit(t)&&isBoolLit(f))return t.value?c:simplifyNode({op:"not",type:"bool",args:[c]},[c]);
+      if(isBoolLit(t)&&t.value)return {op:"or",type:"bool",args:[c,f]};
+      if(isBoolLit(f)&&!f.value)return {op:"and",type:"bool",args:[c,t]};
+      if(isBoolLit(t)&&!t.value)return {op:"and",type:"bool",args:[simplifyNode({op:"not",type:"bool",args:[c]},[c]),f]};
+      if(isBoolLit(f)&&f.value)return {op:"or",type:"bool",args:[simplifyNode({op:"not",type:"bool",args:[c]},[c]),t]};
+    }
+    if(node.type==="int"){
+      const ext=matchExtremum({op:"if",type:"int",args:[c,t,f]});
+      if(ext){
+        const flat=simplifyExtremum(ext.kind,ext.a,ext.b);
+        if(flat)return flat;
+      }
+    }
+    // Merge duplicate branches in non-extremum nested conditionals:
+    //   if(a, t, if(b, t, f)) -> if(a || b, t, f)
+    //   if(a, if(b, t, f), f) -> if(a && b, t, f)
+    if(f.op==="if"&&same(t,f.args[1])){
+      return {op:"if",type:node.type,args:[{op:"or",type:"bool",args:[c,f.args[0]]},t,f.args[2]]};
+    }
+    if(t.op==="if"&&same(f,t.args[2])){
+      return {op:"if",type:node.type,args:[{op:"and",type:"bool",args:[c,t.args[0]]},t.args[1],f]};
+    }
+    // Factor common leading conjunction guard across else-chain:
+    //   if(G && A, T, if(G && B, U, E)) -> if(G, if(A, T, if(B, U, E)), E)
+    //   if(G && A, T, if(G, U, E))      -> if(G, if(A, T, U), E)
+    if(c.op==="and"&&f.op==="if"){
+      const G=c.args[0],A=c.args[1],fc=f.args[0];
+      if(fc.op==="and"&&same(G,fc.args[0])){
+        const rest={op:"if",type:node.type,args:[fc.args[1],f.args[1],f.args[2]]};
+        const inner=simplifyNode({op:"if",type:node.type,args:[A,t,rest]},[A,t,rest]);
+        return {op:"if",type:node.type,args:[G,inner,f.args[2]]};
+      }
+      if(same(G,fc)){
+        const inner=simplifyNode({op:"if",type:node.type,args:[A,t,f.args[1]]},[A,t,f.args[1]]);
+        return {op:"if",type:node.type,args:[G,inner,f.args[2]]};
+      }
+    }
+  }
+
+  if(args.every((a,i)=>a===node.args[i]))return node;
+  return {...node,args};
+}
+
+function affineTermsKey(terms,sign=1n){
+  const parts=[];
+  for(const [k,{coeff}] of terms){
+    const c=coeff*sign;
+    if(c!==0n)parts.push(k+":"+c);
+  }
+  parts.sort();
+  return parts.join(";");
+}
+
+function recordAffineLower(affMap,key,k){
+  const prev=affMap.get(key);
+  if(prev===undefined||k>prev)affMap.set(key,k);
+}
+
+const ZERO_NODE="$0";
+const MAX_DIFF_NODES=16;
+
+function cloneDiffs(diffs){
+  const next=new Map();
+  for(const [u,m] of diffs)next.set(u,new Map(m));
+  return next;
+}
+
+function diffEdgeKey(u,v){
+  if(u===ZERO_NODE)return v+":-1";
+  if(v===ZERO_NODE)return u+":1";
+  return u<v?u+":1;"+v+":-1":v+":-1;"+u+":1";
+}
+
+function addDiffEdge(diffs,aff,u,v,k){
+  if(u===v)return k>0n;
+  if(!diffs.has(u)&&diffs.size>=MAX_DIFF_NODES)return false;
+  if(!diffs.has(v)&&diffs.size>=MAX_DIFF_NODES)return false;
+  let mu=diffs.get(u);
+  if(!mu){mu=new Map();diffs.set(u,mu);}
+  const prev=mu.get(v);
+  if(prev!==undefined&&prev>=k)return false;
+  mu.set(v,k);
+  recordAffineLower(aff,diffEdgeKey(u,v),k);
+  const revDirect=diffs.get(v)?.get(u);
+  if(revDirect!==undefined&&k+revDirect>0n)return true;
+  // Incremental transitive closure through edge (u -> v, weight k):
+  // If x - u >= d1 and v - y >= d2, then x - y >= d1 + k + d2.
+  const incoming=[[u,0n]];
+  for(const [x,mx] of diffs){
+    const d1=mx.get(u);
+    if(d1!==undefined&&x!==u)incoming.push([x,d1]);
+  }
+  const outgoing=[[v,0n]];
+  const mv=diffs.get(v);
+  if(mv){
+    for(const [y,d2] of mv)if(y!==v)outgoing.push([y,d2]);
+  }
+  for(const [x,d1] of incoming){
+    let mx=diffs.get(x);
+    if(!mx){mx=new Map();diffs.set(x,mx);}
+    for(const [y,d2] of outgoing){
+      const w=d1+k+d2;
+      if(x===y){
+        if(w>0n)return true;
+        continue;
+      }
+      const old=mx.get(y);
+      if(old===undefined||w>old){
+        mx.set(y,w);
+        if(aff.size<MAX_ENV*4)recordAffineLower(aff,diffEdgeKey(x,y),w);
+        const rev=diffs.get(y)?.get(x);
+        if(rev!==undefined&&w+rev>0n)return true;
+      }
+    }
+  }
+  return false;
+}
+
+function _r14_1_gcdBigInt(a,b){
+  let x=a<0n?-a:a,y=b<0n?-b:b;
+  while(y!==0n){const t=x%y;x=y;y=t;}
+  return x;
+}
+function ceilDivBigInt(a,b){
+  if(b<=0n)throw new RangeError("ceilDivBigInt requires positive divisor");
+  const q=a/b,r=a%b;
+  return r>0n?q+1n:q;
+}
+function normalizeAffineLower(terms,k){
+  let g=0n;
+  for(const {coeff} of terms.values()){g=_r14_1_gcdBigInt(g,coeff);if(g===1n)return {terms,k};}
+  if(g<=1n)return {terms,k};
+  const next=new Map();
+  for(const [tk,tv] of terms)next.set(tk,{node:tv.node,coeff:tv.coeff/g});
+  return {terms:next,k:ceilDivBigInt(k,g)};
+}
+function normalizeAffineEq(terms,k){
+  let g=0n;
+  for(const {coeff} of terms.values()){g=_r14_1_gcdBigInt(g,coeff);if(g===1n)return {terms,k};}
+  if(g<=1n)return {terms,k};
+  if(k%g!==0n)return null;
+  const next=new Map();
+  for(const [tk,tv] of terms)next.set(tk,{node:tv.node,coeff:tv.coeff/g});
+  return {terms:next,k:k/g};
+}
+
+function recordDiffFromTerms(diffs,aff,terms,k){
+  if(terms.size===1){
+    const [[u,{coeff}]]=[...terms.entries()];
+    if(coeff===1n)return addDiffEdge(diffs,aff,u,ZERO_NODE,k);
+    if(coeff===-1n)return addDiffEdge(diffs,aff,ZERO_NODE,u,k);
+  }else if(terms.size===2){
+    const [[a,{coeff:ca}],[b,{coeff:cb}]]=[...terms.entries()];
+    if(ca===1n&&cb===-1n)return addDiffEdge(diffs,aff,a,b,k);
+    if(ca===-1n&&cb===1n)return addDiffEdge(diffs,aff,b,a,k);
+  }
+  return false;
+}
+
+function assumeFact(env,cond,truth){
+  if(!cond||env.unsat)return env;
+  if(isBoolLit(cond))return cond.value===truth?env:{...env,unsat:true};
+  if(env.bools.size>=MAX_ENV)return env;
+  if(cond.op==="not")return assumeFact(env,cond.args[0],!truth);
+  if(cond.op==="and"&&truth){
+    let next=env;
+    for(const a of cond.args){next=assumeFact(next,a,true);if(next.unsat)return next;}
+    return next;
+  }
+  if(cond.op==="or"&&!truth){
+    let next=env;
+    for(const a of cond.args){next=assumeFact(next,a,false);if(next.unsat)return next;}
+    return next;
+  }
+  const key=hash(cond);
+  const existing=env.bools.get(key);
+  if(existing!==undefined){
+    if(existing!==truth)return {...env,unsat:true};
+    return env;
+  }
+  if(env.aff.size){
+    const implied=checkAffineImplied(env.aff,cond);
+    if(implied!==undefined&&implied!==truth)return {...env,unsat:true};
+  }
+  const bools=new Map(env.bools);
+  const aff=new Map(env.aff);
+  const diffs=cloneDiffs(env.diffs);
+  let unsat=false;
+  bools.set(key,truth);
+  if(Object.hasOwn(_r14_1_opposite,cond.op)&&cond.args?.length===2&&cond.args[0].type==="int"){
+    const effOp=truth?cond.op:_r14_1_opposite[cond.op];
+    const negCond={op:_r14_1_opposite[cond.op],type:"bool",args:cond.args};
+    bools.set(hash(negCond),!truth);
+    // Also record flipped comparison forms (a >= b  <==>  b <= a)
+    const flip={lt:"gt",lte:"gte",gt:"lt",gte:"lte",eq:"eq",ne:"ne"}[cond.op];
+    const [la,lb]=cond.args;
+    bools.set(hash({op:flip,type:"bool",args:[lb,la]}),truth);
+    bools.set(hash({op:_r14_1_opposite[flip],type:"bool",args:[lb,la]}),!truth);
+    // Record affine lower bound: terms(la - lb) >= k + GCD tightening + transitive difference closure
+    if(aff.size<MAX_ENV*4){
+      const diff=affineDifference(la,lb,32);
+      if(diff&&diff.terms.size===0){
+        const res=evalIntCmp(effOp,diff.constant);
+        if(res===false)unsat=true;
+      }else if(diff&&diff.terms.size>0){
+        const negTerms=new Map([...diff.terms.entries()].map(([tk,tv])=>[tk,{node:tv.node,coeff:-tv.coeff}]));
+        const c=diff.constant; // la - lb = terms + c
+        const recordLower=(ts,k)=>{
+          const norm=normalizeAffineLower(ts,k);
+          const pKey=affineTermsKey(norm.terms,1n);
+          const nKey=affineTermsKey(norm.terms,-1n);
+          recordAffineLower(aff,pKey,norm.k);
+          const hiNeg=aff.get(nKey);
+          if(hiNeg!==undefined&&aff.get(pKey)+hiNeg>0n)unsat=true;
+          if(recordDiffFromTerms(diffs,aff,norm.terms,norm.k))unsat=true;
+        };
+        if(effOp==="gte")recordLower(diff.terms,-c);
+        else if(effOp==="gt")recordLower(diff.terms,1n-c);
+        else if(effOp==="lte")recordLower(negTerms,c);
+        else if(effOp==="lt")recordLower(negTerms,1n+c);
+        else if(effOp==="eq"){
+          const norm=normalizeAffineEq(diff.terms,-c);
+          if(!norm){
+            unsat=true;
+          }else{
+            const negNorm=new Map([...norm.terms.entries()].map(([tk,tv])=>[tk,{node:tv.node,coeff:-tv.coeff}]));
+            const pKey=affineTermsKey(norm.terms,1n);
+            const nKey=affineTermsKey(negNorm,1n);
+            recordAffineLower(aff,pKey,norm.k);
+            recordAffineLower(aff,nKey,-norm.k);
+            if(aff.get(pKey)+aff.get(nKey)>0n)unsat=true;
+            if(recordDiffFromTerms(diffs,aff,norm.terms,norm.k))unsat=true;
+            if(recordDiffFromTerms(diffs,aff,negNorm,-norm.k))unsat=true;
+          }
+        }else if(effOp==="ne"){
+          // Integer boundary tightening: (terms >= -c && terms != -c) => terms >= 1 - c,
+          // including GCD-normalized equalities (e.g. 2*x >= 6 && 2*x != 6 => x >= 4).
+          const normEq=normalizeAffineEq(diff.terms,-c);
+          if(normEq){
+            const pKey=affineTermsKey(normEq.terms,1n);
+            const nKey=affineTermsKey(normEq.terms,-1n);
+            const negNorm=new Map([...normEq.terms.entries()].map(([tk,tv])=>[tk,{node:tv.node,coeff:-tv.coeff}]));
+            const lo=aff.get(pKey),hiNeg=aff.get(nKey);
+            if(lo!==undefined&&hiNeg!==undefined&&lo===normEq.k&&hiNeg===-normEq.k){
+              unsat=true;
+            }else{
+              if(lo===normEq.k){
+                recordAffineLower(aff,pKey,normEq.k+1n);
+                if(hiNeg!==undefined&&normEq.k+1n+hiNeg>0n)unsat=true;
+                if(recordDiffFromTerms(diffs,aff,normEq.terms,normEq.k+1n))unsat=true;
+              }
+              if(hiNeg===-normEq.k){
+                recordAffineLower(aff,nKey,1n-normEq.k);
+                if(lo!==undefined&&lo+1n-normEq.k>0n)unsat=true;
+                if(recordDiffFromTerms(diffs,aff,negNorm,1n-normEq.k))unsat=true;
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  return {bools,aff,diffs,unsat};
+}
+
+function checkAffineImplied(aff,node){
+  if(!aff.size||!Object.hasOwn(_r14_1_opposite,node.op)||node.args?.length!==2||node.args[0].type!=="int")return undefined;
+  const diff=affineDifference(node.args[0],node.args[1],32);
+  if(!diff||!diff.terms.size)return undefined;
+  const op=node.op;
+  let terms=diff.terms,target=-diff.constant;
+  let g=0n;
+  for(const {coeff} of terms.values()){g=_r14_1_gcdBigInt(g,coeff);if(g===1n)break;}
+  if(g>1n){
+    const divTerms=new Map();
+    for(const [tk,tv] of terms)divTerms.set(tk,{node:tv.node,coeff:tv.coeff/g});
+    terms=divTerms;
+    if(op==="gte"||op==="lt")target=ceilDivBigInt(target,g);
+    else if(op==="lte"||op==="gt"){
+      const q=target/g,r=target%g;
+      target=r<0n?q-1n:q;
+    }else if(op==="eq"||op==="ne"){
+      if(target%g!==0n)return op==="ne";
+      target=target/g;
+    }
+  }
+  const posKey=affineTermsKey(terms,1n);
+  const negKey=affineTermsKey(terms,-1n);
+  const lo=aff.get(posKey); // terms >= lo
+  const hiNeg=aff.get(negKey); // -terms >= hiNeg  <==>  terms <= -hiNeg
+  const hi=hiNeg!==undefined?-hiNeg:undefined;
+  if(op==="gte"){
+    if(lo!==undefined&&lo>=target)return true;
+    if(hi!==undefined&&hi<target)return false;
+  }else if(op==="gt"){
+    if(lo!==undefined&&lo>target)return true;
+    if(hi!==undefined&&hi<=target)return false;
+  }else if(op==="lte"){
+    if(hi!==undefined&&hi<=target)return true;
+    if(lo!==undefined&&lo>target)return false;
+  }else if(op==="lt"){
+    if(hi!==undefined&&hi<target)return true;
+    if(lo!==undefined&&lo>=target)return false;
+  }else if(op==="eq"){
+    if(lo!==undefined&&hi!==undefined&&lo===target&&hi===target)return true;
+    if((lo!==undefined&&lo>target)||(hi!==undefined&&hi<target))return false;
+  }else if(op==="ne"){
+    if(lo!==undefined&&hi!==undefined&&lo===target&&hi===target)return false;
+    if((lo!==undefined&&lo>target)||(hi!==undefined&&hi<target))return true;
+  }
+  return undefined;
+}
+
+function pathSimplify(root,initialEnv){
+  let visits=0;
+  function walk(node,env){
+    if(!node||++visits>MAX_PATH_VISITS)return node;
+    if(node.op==="var"&&node.type==="int"&&env.aff.size){
+      const k=hash(node);
+      const lo=env.aff.get(k+":1");
+      if(lo!==undefined&&env.aff.get(k+":-1")===-lo)return litInt(lo);
+    }
+    if(node.type==="bool"&&(env.bools.size||env.aff.size)){
+      const known=env.bools.get(hash(node));
+      if(known!==undefined)return known?YES:NO;
+      if(node.op==="not"){
+        const inner=env.bools.get(hash(node.args[0]));
+        if(inner!==undefined)return inner?NO:YES;
+      }
+      const implied=checkAffineImplied(env.aff,node);
+      if(implied!==undefined)return implied?YES:NO;
+    }
+    if(!node.args)return node;
+    const op=node.op;
+    if(op==="if"){
+      const c=walk(node.args[0],env);
+      if(isBoolLit(c))return c.value?walk(node.args[1],env):walk(node.args[2],env);
+      const envT=assumeFact(env,c,true);
+      if(!env.unsat&&envT.unsat)return walk(node.args[2],env);
+      const envF=assumeFact(env,c,false);
+      if(!env.unsat&&envF.unsat)return walk(node.args[1],env);
+      const t=walk(node.args[1],envT);
+      const f=walk(node.args[2],envF);
+      return simplifyNode(node,[c,t,f]);
+    }
+    if(op==="and"&&node.type==="bool"){
+      const a=walk(node.args[0],env);
+      if(isBoolLit(a))return a.value?walk(node.args[1],env):NO;
+      const envT=assumeFact(env,a,true);
+      if(!env.unsat&&envT.unsat)return NO;
+      const b=walk(node.args[1],envT);
+      return simplifyNode(node,[a,b]);
+    }
+    if(op==="or"&&node.type==="bool"){
+      const a=walk(node.args[0],env);
+      if(isBoolLit(a))return a.value?YES:walk(node.args[1],env);
+      const envF=assumeFact(env,a,false);
+      if(!env.unsat&&envF.unsat)return YES;
+      const b=walk(node.args[1],envF);
+      return simplifyNode(node,[a,b]);
+    }
+    let changed=false;
+    const nextArgs=node.args.map(a=>{
+      const s=walk(a,env);
+      if(s!==a)changed=true;
+      return s;
+    });
+    return changed?simplifyNode(node,nextArgs):node;
+  }
+  return walk(root,initialEnv);
+}
+
+export function areGuardsMutuallyExclusive(a,b,assumptions=null,depth=0){
+  if(!a||!b||depth>4)return false;
+  if(a.op==="or")return areGuardsMutuallyExclusive(a.args[0],b,assumptions,depth+1)&&areGuardsMutuallyExclusive(a.args[1],b,assumptions,depth+1);
+  if(b.op==="or")return areGuardsMutuallyExclusive(a,b.args[0],assumptions,depth+1)&&areGuardsMutuallyExclusive(a,b.args[1],assumptions,depth+1);
+  let env={bools:new Map(),aff:new Map(),diffs:new Map(),unsat:false};
+  if(Array.isArray(assumptions)){
+    for(const fact of assumptions){
+      if(fact)env=assumeFact(env,fact,true);
+    }
+    if(env.unsat)return false;
+  }
+  env=assumeFact(env,a,true);
+  if(env.unsat)return true;
+  env=assumeFact(env,b,true);
+  return env.unsat;
+}
+
+export function simplifyConstructiveExpression(root,options={}){
+  if(!root)return root;
+  let current=root;
+  // Pass 1: bottom-up DAG structural + ring + affine + min/max lattice simplification.
+  const [p1]=mapNativeExpressionGraph([current],simplifyNode);
+  current=p1;
+  // Pass 2: bounded top-down path-sensitive dead-guard & affine-offset elimination.
+  let env={bools:new Map(),aff:new Map(),diffs:new Map(),unsat:false};
+  if(options?.assumptions){
+    for(const fact of options.assumptions)env=assumeFact(env,fact,true);
+  }
+  current=pathSimplify(current,env);
+  // Pass 3: bottom-up cleanup after path-sensitive folding + DAG sharing.
+  const [p3]=mapNativeExpressionGraph([current],simplifyNode);
+  return shareNativeExpressionRoots([p3])[0];
 }

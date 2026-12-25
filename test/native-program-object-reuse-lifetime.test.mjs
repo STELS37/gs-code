@@ -4,9 +4,9 @@ import fs,{mkdtempSync,rmSync,readFileSync,writeFileSync,statSync,utimesSync} fr
 import {syncBuiltinESMExports} from "node:module";
 import path from "node:path";
 import {tmpdir} from "node:os";
-import {createMemoryReplayCache} from "../src/native-memory-fragments.mjs";
+import {createMemoryReplayCache} from "../src/native-program-journal.mjs";
 import {createNativeResourcePool} from "../src/native-resources.mjs";
-import {openNativeStore} from "../src/native-store.mjs";
+import {openNativeStore} from "../src/native-state.mjs";
 import {compileNative} from "../src/native-language.mjs";
 import {nativeGraphSchema,exportNativeProgramGraph,admitNativeObject} from "../src/native-program-codec.mjs";
 import {hashObject} from "../src/snapshot.mjs";

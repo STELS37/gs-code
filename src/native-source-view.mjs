@@ -9,7 +9,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { compileNativeState, nativeStateSourceCompilationStats } from './native-state.mjs';
 import { compileNativeApplicationModel, nativeApplicationSourceCompilationStats } from './native-projection.mjs';
 import { compileNativeRelations } from './native-relations.mjs';
-import { compileNativePhysical } from './native-physical.mjs';
+import { compileNativePhysical } from './native-unified.mjs';
 import { compileNativeTensor, createNativeTensorSourceAnalysis } from './native-tensor.mjs';
 import { hashObject } from './snapshot.mjs';
 

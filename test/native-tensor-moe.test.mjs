@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {compileNativeTensorMoE,routeNativeTensorMoE,runNativeTensorMoE} from "../src/native-tensor-moe.mjs";
-import {tensorBackendCapabilities} from "../src/native-tensor-backend.mjs";
+import {compileNativeTensorMoE,routeNativeTensorMoE,runNativeTensorMoE} from "../src/native-tensor-qwen4.mjs";
+import {tensorBackendCapabilities} from "../src/native-tensor-qwen4.mjs";
 const f=Math.fround;
 function mat(a,b,m,k,n){
   const y=new Float32Array(m*n);

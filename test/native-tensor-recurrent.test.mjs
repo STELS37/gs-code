@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {compileNativeTensorRecurrent,createNativeTensorRecurrentSession,describeNativeTensorRecurrentSessions,stepNativeTensorRecurrentBatch,orderedNativeDeltaHead,orderedNativeGDNHead} from "../src/native-tensor-recurrent.mjs";
-import {createTensorBackend,tensorBackendCapabilities,isTensorLinearBackend} from "../src/native-tensor-backend.mjs";
+import {compileNativeTensorRecurrent,createNativeTensorRecurrentSession,describeNativeTensorRecurrentSessions,stepNativeTensorRecurrentBatch,orderedNativeDeltaHead,orderedNativeGDNHead} from "../src/native-tensor-qwen4.mjs";
+import {createTensorBackend,tensorBackendCapabilities,isTensorLinearBackend} from "../src/native-tensor-qwen4.mjs";
 const f=Math.fround;
 let seed=0x4532e13;
 const values=(n,magnitude=.4)=>Float32Array.from({length:n},()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return (seed/2**32-.5)*magnitude;});

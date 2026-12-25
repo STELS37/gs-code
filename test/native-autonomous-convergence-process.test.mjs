@@ -7,7 +7,7 @@ import {tmpdir} from "node:os";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {compileNative} from "../src/native-language.mjs";
-import {openNativeStore,migrateNativeStore} from "../src/native-store.mjs";
+import {openNativeStore,migrateNativeStore} from "../src/native-state.mjs";
 import {createNativeEditSession} from "../src/native-edit-session.mjs";
 import {Client} from "../src/zero-dep-mcp-client.mjs";
 import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";

@@ -12,7 +12,7 @@ import {compileNativeModules} from "../src/native-source.mjs";
 import {nativeGraphSchema} from "../src/native-program-codec.mjs";
 import {prepareNativeModuleCohort} from "../src/native-edit-session.mjs";
 import {verifyNativeModuleProofReceipt} from "../src/native-program-journal.mjs";
-import {migrateNativeStore} from "../src/native-store.mjs";
+import {migrateNativeStore} from "../src/native-state.mjs";
 import {hashObject} from "../src/snapshot.mjs";
 
 function fixture(t,schema=nativeGraphSchema){

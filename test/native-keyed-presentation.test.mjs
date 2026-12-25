@@ -7,9 +7,9 @@ import {createNativeKeyedProjection,planNativeKeyedChange} from "../src/native-h
 import {compileNativeApplicationModel} from "../src/native-projection.mjs";
 import {createNativeApplication} from "../src/native-application.mjs";
 import {createNativeLocalAppSession} from "../src/native-app-ui.mjs";
-import {createNativeRendererProtocol} from "../src/native-app-desktop.mjs";
+import {createNativeRendererProtocol} from "../src/native-application.mjs";
 import {createNativeTerminalSession} from "../src/native-app-ui.mjs";
-import {expectedNativeVisual} from "../src/native-visual-revision.mjs";
+import {expectedNativeVisual} from "../src/native-visual-knowledge.mjs";
 import {openNativeStateStore} from "../src/native-state.mjs";
 const model=readFileSync(new URL("../examples/native-keyed-app.gs",import.meta.url),"utf8");
 const initial=JSON.parse(readFileSync(new URL("../examples/native-keyed-app.initial.json",import.meta.url),"utf8"));

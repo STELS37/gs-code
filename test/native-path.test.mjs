@@ -12,7 +12,7 @@ import {createNativeRasterScene} from "../src/native-raster.mjs";
 import {createNativeApplication} from "../src/native-application.mjs";
 import {createNativeLocalAppSession} from "../src/native-app-ui.mjs";
 import {createNativeTerminalSession} from "../src/native-app-ui.mjs";
-import {createNativeRendererProtocol} from "../src/native-app-desktop.mjs";
+import {createNativeRendererProtocol} from "../src/native-application.mjs";
 const source=readFileSync(new URL("../examples/native-path-app.gs",import.meta.url),"utf8");
 const initial={bend:"112",alpha:"255",shift:"0"};
 const pixel=(s,x,y)=>Array.from(s.readTile({x,y,width:1,height:1}));

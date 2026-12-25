@@ -9,7 +9,7 @@ import {Client} from "../src/zero-dep-mcp-client.mjs";
 import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
 import {compileNative,compileNativeDelta,runNativeProgram} from "../src/native-language.mjs";
 import {nativeGraphSchema,exportNativeProgramGraph,importNativeProgramGraph} from "../src/native-program-codec.mjs";
-import {openNativeStore} from "../src/native-store.mjs";
+import {openNativeStore} from "../src/native-state.mjs";
 import {createNativeEditSession} from "../src/native-edit-session.mjs";
 
 const source=readFileSync(new URL("../examples/native-wallet.gs",import.meta.url),"utf8");

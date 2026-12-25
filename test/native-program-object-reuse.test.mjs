@@ -5,9 +5,9 @@ import {tmpdir} from "node:os";
 import path from "node:path";
 import {compileNative} from "../src/native-language.mjs";
 import {nativeGraphSchema,createNativeObjectReader} from "../src/native-program-codec.mjs";
-import {createMemoryReplayCache} from "../src/native-memory-fragments.mjs";
+import {createMemoryReplayCache} from "../src/native-program-journal.mjs";
 import {createNativeResourcePool} from "../src/native-resources.mjs";
-import {openNativeStore} from "../src/native-store.mjs";
+import {openNativeStore} from "../src/native-state.mjs";
 import {hashObject} from "../src/snapshot.mjs";
 
 const kind="program-replay",options={backend:"native",indexCheckpoints:false,autoCompact:false};

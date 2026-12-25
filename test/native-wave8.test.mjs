@@ -10,7 +10,7 @@ import {
 } from "../src/native-unified.mjs";
 import { repairNativeStateSource } from "../src/native-unified.mjs";
 import { repairNativePurePreconditions } from "../src/native-diagnostics.mjs";
-import { readNativeApplicationSource } from "../src/native-application-source.mjs";
+import { readNativeApplicationSource } from "../src/native-unified.mjs";
 import { compileNativeApplicationModel } from "../src/native-projection.mjs";
 import { verifyNativeState } from "../src/native-state.mjs";
 

@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {compileNativeTensorQSA,createNativeTensorQSASession,describeNativeTensorQSASessions,stepNativeTensorQSABatch} from "../src/native-tensor-qwen4.mjs";
-import {createNativeTensorKVCache,nativeTensorKVCapabilities} from "../src/native-tensor-kv.mjs";
-import {tensorBackendCapabilities} from "../src/native-tensor-backend.mjs";
+import {createNativeTensorKVCache,nativeTensorKVCapabilities} from "../src/native-tensor-qwen4.mjs";
+import {tensorBackendCapabilities} from "../src/native-tensor-qwen4.mjs";
 const f=Math.fround;
 let seed=0x7f6120;
 const values=n=>Float32Array.from({length:n},()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return (seed/2**32-.5)*2;});

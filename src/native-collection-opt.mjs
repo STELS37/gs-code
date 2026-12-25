@@ -1,12 +1,12 @@
 import { nativeDependencies, nativeFunctionTotal } from './native-language.mjs';
 import { isNativeGenericSequenceType, nativeRecordFields } from './native-values.mjs';
 import { additivePolynomialRecurrence, sameTerms, termExpression } from './native-recurrence-scaled.mjs';
-import { countedRecurrence, countedFoldRecurrence, exactIntegerRowBasis } from './native-recurrence-state.mjs';
-import { synthesizeVectorFold } from './native-vector-fold.mjs';
+import { countedRecurrence, countedFoldRecurrence, exactIntegerRowBasis } from './native-sequence-demand.mjs';
+import { synthesizeVectorFold } from './native-sequence-demand.mjs';
 import { nativeSequenceBuilderPlan } from './native-owned-sequence.mjs';
 import { nativeExpressionObjectHash, mapNativeExpressionGraph, nativeExpressionReferenceStats, shareNativeExpressionRoots } from './native-expression-graph.mjs';
 import { composeNativeTotalCalls } from './native-codegen.mjs';
-import { nativeComponentIndex } from './native-components.mjs';
+import { nativeComponentIndex } from './evolution.mjs';
 import { nativeFoldAbsorption } from './native-semantics.mjs';
 import { createNativeIntegerBasis, isNativeArithmeticRegion } from './native-polynomial.mjs';
 import { hashObject } from './snapshot.mjs';

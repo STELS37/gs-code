@@ -2,7 +2,7 @@ import { createLinuxTemplateLinker } from './native-machine-linux.mjs';
 import { x86Immediate as imm, machineParallelMoves } from './native-machine.mjs';
 import { nativeFunctions as gs } from '../scripts/legacy-archive/generated/native-x86-vector.mjs';
 import { additivePolynomialRecurrence, recurrencePolynomialTerms } from './native-recurrence-scaled.mjs';
-import { multiplyExactMatrices, identityExactMatrix, affineStateRecurrence } from './native-recurrence-state.mjs';
+import { multiplyExactMatrices, identityExactMatrix, affineStateRecurrence } from './native-sequence-demand.mjs';
 import { mapNativeExpressionGraph } from './native-expression-graph.mjs';
 import { hashObject } from './snapshot.mjs';
 import { kernelHex as polynomialHex, initialWords as polynomialWorkspace, semanticHash as polynomialHash } from '../scripts/legacy-archive/generated/native-word-polynomial.mjs';

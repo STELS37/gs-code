@@ -7,7 +7,7 @@ import {fileURLToPath} from "node:url";
 import {Client} from "../src/zero-dep-mcp-client.mjs";
 import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
-import {openNativeStore,migrateNativeStore} from "../src/native-store.mjs";
+import {openNativeStore,migrateNativeStore} from "../src/native-state.mjs";
 import {createNativeEditSession} from "../src/native-edit-session.mjs";
 
 const entry=fileURLToPath(new URL("../src/mcp-stdio.mjs",import.meta.url));

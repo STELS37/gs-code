@@ -7,12 +7,12 @@ import {execFile} from "node:child_process";
 import {promisify} from "node:util";
 import {compileNative} from "../src/native-language.mjs";
 import {compileNativeTask,restoreNativeTask} from "../src/native-proof.mjs";
-import {openNativeAgentMemory,nativeTaskId} from "../src/native-agent-memory.mjs";
-import {openNativeStore,migrateNativeStore} from "../src/native-store.mjs";
+import {openNativeAgentMemory,nativeTaskId} from "../src/native-program-journal.mjs";
+import {openNativeStore,migrateNativeStore} from "../src/native-state.mjs";
 import {createNativeEditSession} from "../src/native-edit-session.mjs";
 import {hashObject} from "../src/snapshot.mjs";
 import {nativeExpressionObjectHash} from "../src/native-expression-graph.mjs";
-import {memoryExpressionSchema} from "../src/native-memory-expressions.mjs";
+import {memoryExpressionSchema} from "../src/native-program-journal.mjs";
 
 const op=(name,...args)=>({op:name,args}),variable=name=>({op:"var",name}),lit=value=>({op:"literal",value});
 const program=compileNative("fn f(x:int)->int = x; fn g(x:int)->int = x; fn h(x:int)->int = x;");

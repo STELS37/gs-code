@@ -1,15 +1,15 @@
-import { nativeFunctions as k, semanticHash } from '../scripts/legacy-archive/generated/native-raster.mjs';
-import { createNativeGradientRamp, createNativeGradientAxis, rgbColor, nativeTransferRange, createNativePhaseTransfer, createNativeMaterial, materialSlots, materialKernelHash, hasNativeMaterialScene } from './native-material.mjs';
-import { withRasterPixelWorkspace, rasterPixelWorkspaceBytes } from './native-raster-pixels.mjs';
-import { scanNativePolygonBand, decodeNativePolygonBandRow } from './native-raster-geometry.mjs';
-import { projectNativeCurve, projectNativePath, curveKernelHash } from './native-curve.mjs';
-import { nativePathTopology, pathFillRules } from './native-path.mjs';
-import { nativeFunctions as pathKernel, semanticHash as pathKernelHash } from '../scripts/legacy-archive/generated/native-path.mjs';
-import { nativeResources } from './native-resources.mjs';
-import { kernelHex } from '../scripts/legacy-archive/generated/native-png.mjs';
-import { createNativeVectorShape, vectorKernelHash } from './native-vector.mjs';
-import { createNativeMotion, createNativeMotionIndex, motionKernelHash } from './native-motion.mjs';
-import { createNativeAffineShape, createNativeAffineMatrix, affineSlots, affineKernelHash } from './native-affine.mjs';
+import { nativeFunctions as k, semanticHash } from "../scripts/legacy-archive/generated/native-raster.mjs";
+import { createNativeGradientRamp, createNativeGradientAxis, rgbColor, nativeTransferRange, createNativePhaseTransfer, createNativeMaterial, materialSlots, materialKernelHash, hasNativeMaterialScene } from "./native-material.mjs";
+import { withRasterPixelWorkspace, rasterPixelWorkspaceBytes } from "./native-raster-pixels.mjs";
+import { scanNativePolygonBand, decodeNativePolygonBandRow } from "./native-raster-geometry.mjs";
+import { projectNativeCurve, projectNativePath, curveKernelHash } from "./native-curve.mjs";
+import { nativePathTopology, pathFillRules } from "./native-path.mjs";
+import { nativeFunctions as pathKernel, semanticHash as pathKernelHash } from "../scripts/legacy-archive/generated/native-path.mjs";
+import { nativeResources } from "./native-resources.mjs";
+import { kernelHex } from "../scripts/legacy-archive/generated/native-png.mjs";
+import { createNativeVectorShape, vectorKernelHash } from "./native-vector.mjs";
+import { createNativeMotion, createNativeMotionIndex, motionKernelHash } from "./native-motion.mjs";
+import { createNativeAffineShape, createNativeAffineMatrix, affineSlots, affineKernelHash } from "./native-affine.mjs";
 
 // Retained CPU rasterizer. No DOM, Canvas, GPU or external imaging library.
 // Coverage: 2x2 sample grid; geometry quantized to 1/256 device pixel.
@@ -1872,4 +1872,64 @@ export function createNativeRasterPresentation(presentation,sceneId,read,options
   if(!found)throw new Error("Unknown raster scene "+sceneId);
   return {scene:found,visible:conditions.every(b=>read(b)===true),
     renderer:createNativeRasterScene({...found,children:conditions.every(b=>read(b)===true)?found.children:[]},read,options)};
+}
+
+// --- Merged from src/native-raster-image.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R14) ---
+// RGBA memory transport for source-owned crop/orientation/resampling and
+// composition. Every pixel operation is implemented in stdlib/raster-image.gs.
+export const rasterImageKernelHash=semanticHash;
+export const rasterImageWorkspaceBytes=128;
+let _r14_0_module;
+const _r14_0_addressSpaceBytes=0x100000000,_r14_0_pageBytes=65536;
+function _r14_0_integer(value,name,min,max){
+  if(!Number.isSafeInteger(value)||value<min||value>max)throw new RangeError(`Invalid image ${name}`);
+  return value;
+}
+function imageInput(image){
+  if(!image||typeof image!=="object")throw new TypeError("Expected an RGBA image");
+  const width=_r14_0_integer(image.width,"width",1,1073741823),height=_r14_0_integer(image.height,"height",1,1073741823),rgba=image.rgba;
+  if(!(rgba instanceof Uint8Array)&&!(rgba instanceof Uint8ClampedArray))throw new TypeError("RGBA pixels must be a byte typed array");
+  if(image.depth!==undefined&&image.depth!==8||image.channels!==undefined&&image.channels!==4||
+     !Number.isSafeInteger(width*height)||rgba.byteLength!==4*width*height)
+    throw new RangeError("Image storage does not match RGBA8 geometry");
+  return {width,height,rgba:new Uint8Array(rgba.buffer,rgba.byteOffset,rgba.byteLength)};
+}
+function execute(name,width,height,inputs,scalarArguments,maximumMemoryBytes){
+  _r14_0_integer(maximumMemoryBytes,"memory capacity",_r14_0_pageBytes,_r14_0_addressSpaceBytes);
+  const pixels=width*height,ownedWords=32+pixels,ownedBytes=4*ownedWords,
+    bytes=ownedBytes+inputs.reduce((sum,a)=>sum+a.byteLength,0),pages=Math.ceil(bytes/_r14_0_pageBytes);
+  if(!Number.isSafeInteger(pixels)||!Number.isSafeInteger(bytes)||bytes>_r14_0_addressSpaceBytes||pages*_r14_0_pageBytes>maximumMemoryBytes)
+    throw new RangeError("Image regions exceed caller memory capacity");
+  _r14_0_module??=new WebAssembly.Module(Uint8Array.from({length:kernelHex.length/2},(_,i)=>parseInt(kernelHex.slice(2*i,2*i+2),16)));
+  const memory=new WebAssembly.Memory({initial:pages,maximum:pages}),run=new WebAssembly.Instance(_r14_0_module,{env:{memory}}).exports,
+    bytesView=new Uint8Array(memory.buffer),args=[ownedWords,0];
+  let offset=ownedBytes;
+  for(const input of inputs){bytesView.set(input,offset);args.push(input.byteLength/4,offset);offset+=input.byteLength;}
+  const accepted=run[name+"$word"](...args,...scalarArguments),view=new DataView(memory.buffer),status=view.getUint32(0,true);
+  if(accepted!==1||status!==1){const e=new Error(`GS image operation ${name} rejected its input: ${status}`);e.name="NativeImageError";e.status=status;throw e;}
+  if(view.getUint32(4,true)!==128||view.getUint32(8,true)!==4*pixels||
+     view.getUint32(12,true)!==width||view.getUint32(16,true)!==height)
+    throw new Error("GS image result has an inconsistent owned span");
+  return {width,height,depth:8,channels:4,rgba:bytesView.slice(128,128+4*pixels)};
+}
+// Crop is measured before orientation; output dimensions apply afterward.
+// Nearest preserves exact bytes. Bilinear uses alpha-weighted interpolation.
+export function transformNativeRasterImage(image,{crop,orientation=1,width,height,filter="bilinear",maximumMemoryBytes=_r14_0_addressSpaceBytes}={}){
+  const input=imageInput(image);_r14_0_integer(orientation,"orientation",1,8);
+  const {x=0,y=0,width:cropWidth=input.width,height:cropHeight=input.height}=crop??{};
+  _r14_0_integer(x,"crop x",0,input.width);_r14_0_integer(y,"crop y",0,input.height);
+  _r14_0_integer(cropWidth,"crop width",1,input.width-x);_r14_0_integer(cropHeight,"crop height",1,input.height-y);
+  width??=orientation>=5?cropHeight:cropWidth;height??=orientation>=5?cropWidth:cropHeight;
+  _r14_0_integer(width,"output width",1,1073741823);_r14_0_integer(height,"output height",1,1073741823);
+  const sampling=filter==="nearest"?0:filter==="bilinear"?1:undefined;
+  if(sampling===undefined)throw new TypeError("Unknown image sampling filter");
+  const descriptor=new Uint8Array(44),view=new DataView(descriptor.buffer);
+  [input.width,input.height,0,x,y,cropWidth,cropHeight,orientation,width,height,sampling].forEach((v,i)=>view.setUint32(4*i,v,true));
+  return execute("image_transform",width,height,[input.rgba,descriptor],[],maximumMemoryBytes);
+}
+export function compositeNativeRasterImages(background,foreground,{left=0,top=0,opacity=255,maximumMemoryBytes=_r14_0_addressSpaceBytes}={}){
+  const back=imageInput(background),front=imageInput(foreground);
+  _r14_0_integer(left,"left",-2147483648,2147483647);_r14_0_integer(top,"top",-2147483648,2147483647);_r14_0_integer(opacity,"opacity",0,255);
+  return execute("image_composite",back.width,back.height,[front.rgba,back.rgba],
+    [front.width,front.height,back.width,back.height,left,top,opacity],maximumMemoryBytes);
 }

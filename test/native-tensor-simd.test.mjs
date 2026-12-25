@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {compileNativeTensor,runNativeTensor,compareNativeTensor} from "../src/native-tensor.mjs";
-import {selectTensorExecutionBackend} from "../src/native-tensor-backend.mjs";
-import {emitNativeTensorSimd,nativeTensorSimdCapability,createTensorArenaAllocator,createNativeTensorSimdArena} from "../src/native-tensor-backend.mjs";
+import {selectTensorExecutionBackend} from "../src/native-tensor-qwen4.mjs";
+import {emitNativeTensorSimd,nativeTensorSimdCapability,createTensorArenaAllocator,createNativeTensorSimdArena} from "../src/native-tensor-qwen4.mjs";
 const caps=nativeTensorSimdCapability();
 let seed=0x82601;
 const data=n=>Float32Array.from({length:n},()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return (seed/2**32-.5)*8;});

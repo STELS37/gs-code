@@ -2,10 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {createNativeResourcePool,nativeResources} from "../src/native-resources.mjs";
 import {compileNativeTensor,createNativeTensorParameter,prepareNativeTensorExecution,describeNativeTensorPreparedExecutions,createNativeTensorWasmResidency,describeNativeTensorParameterStorage} from "../src/native-tensor.mjs";
-import {createNativeTensorMemo} from "../src/native-tensor-decoder.mjs";
-import {tensorBackendCapabilities} from "../src/native-tensor-backend.mjs";
+import {createNativeTensorMemo} from "../src/native-tensor.mjs";
+import {tensorBackendCapabilities} from "../src/native-tensor-qwen4.mjs";
 import {compileNativeLanguageModel,createNativeLanguageModelSession,describeNativeLanguageModelParameterStorage} from "../src/native-language-model.mjs";
-import {nativeTensorDecoderParameterShapes} from "../src/native-tensor-decoder.mjs";
+import {nativeTensorDecoderParameterShapes} from "../src/native-tensor.mjs";
 const caps=tensorBackendCapabilities();
 const f=Math.fround,values=n=>Float32Array.from({length:n},(_,i)=>f(Math.sin(i)*.25));
 test("standalone tensor arenas share one pool reservation and reconstruct evicted CPU and WASM instances",()=>{

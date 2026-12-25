@@ -3,7 +3,7 @@ import { compileNativeRecordBuffer, nativeOwnedScalarCut } from './native-record
 import { nativeResources, nativeResourceClient, reserveNativeWorkspace } from './native-resources.mjs';
 import { planStorageTransfers, storageBranchRequirement } from './native-storage-lifetime.mjs';
 import { isNativePersistentSequence, copyNativeSequenceWords, persistNativeSequenceWords } from './native-persistent-sequence.mjs';
-import { nativePointwiseCandidate, executeNativePointwiseGraph, prepareNativeDenseGraph, prepareNativeFanoutGraph, finishNativeFanoutConsumers, prepareNativeAlgebraicGraph, nativeJointMomentCandidate } from './native-dense-fusion.mjs';
+import { nativePointwiseCandidate, executeNativePointwiseGraph, prepareNativeDenseGraph, prepareNativeFanoutGraph, finishNativeFanoutConsumers, prepareNativeAlgebraicGraph, nativeJointMomentCandidate } from './native-sequence-demand.mjs';
 import { nativeFunctions as storageLaws } from '../scripts/legacy-archive/generated/native-storage.mjs';
 import { isNativeInvocation, nativeSequenceElementType, nativeScalarProductType } from './native-values.mjs';
 import { shareNativeExpressionRoots, mapNativeExpressionGraph } from './native-expression-graph.mjs';

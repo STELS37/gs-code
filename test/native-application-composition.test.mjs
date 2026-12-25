@@ -7,7 +7,7 @@ import {fileURLToPath} from "node:url";
 import {execFileSync} from "node:child_process";
 import {Client} from "../src/zero-dep-mcp-client.mjs";
 import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
-import {readNativeApplicationSource} from "../src/native-application-source.mjs";
+import {readNativeApplicationSource} from "../src/native-unified.mjs";
 import {nativeApplicationCompositionSchema} from "../src/native-projection.mjs";
 import {compileNativeApplicationModel} from "../src/native-projection.mjs";
 import {compileNativeState,exportNativeStateModel,nativeStateInitial,stepNativeState,batchNativeState,verifyNativeState,compileNativeStateAuthority} from "../src/native-state.mjs";
@@ -15,7 +15,7 @@ import {createNativeApplication} from "../src/native-application.mjs";
 import {createNativeApplicationHost} from "../src/native-application.mjs";
 import {createNativeHttpServer} from "../src/native-http.mjs";
 import {openNativeStateStore} from "../src/native-state.mjs";
-import {countedRecurrence} from "../src/native-recurrence-state.mjs";
+import {countedRecurrence} from "../src/native-sequence-demand.mjs";
 import {compileVerifiedNativeState} from "../src/native-state.mjs";
 
 const example=fileURLToPath(new URL("../examples/native-commerce.gs",import.meta.url)),

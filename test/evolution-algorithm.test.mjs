@@ -9,7 +9,7 @@ import {compileNativeTask,createNativeVerifier,verifyNativeRelationCertificate} 
 import {nativeExpressionGraphStats} from "../src/native-expression-graph.mjs";
 import {createNativeEditSession} from "../src/native-edit-session.mjs";
 import {openEvolutionStore,bundleSchema,readEvolutionCatalog} from "../src/evolution.mjs";
-import {acceptedAlgorithmAlternatives,verifyAlgorithmRecipe,algorithmSchema} from "../src/evolution-algorithm.mjs";
+import {acceptedAlgorithmAlternatives,verifyAlgorithmRecipe,algorithmSchema} from "../src/evolution.mjs";
 import {hashObject} from "../src/snapshot.mjs";
 
 const graph=code=>compileNative(code,{schema:nativeGraphSchema});

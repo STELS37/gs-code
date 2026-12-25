@@ -10,7 +10,7 @@ import {createNativeRasterSurface} from "../src/native-raster.mjs";
 import {createNativeRasterScene,needsNativeRasterScene} from "../src/native-raster.mjs";
 import {createNativeApplication} from "../src/native-application.mjs";
 import {createNativeLocalAppSession} from "../src/native-app-ui.mjs";
-import {createNativeRendererProtocol} from "../src/native-app-desktop.mjs";
+import {createNativeRendererProtocol} from "../src/native-application.mjs";
 const source=readFileSync(new URL("../examples/native-curve-app.gs",import.meta.url),"utf8");
 const gs=readFileSync(new URL("../src/selfhost/curve.gs",import.meta.url),"utf8");
 const initial={reach:"128",pose:"0",alpha:"255"};

@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {mkdtempSync,rmSync} from 'node:fs';import path from 'node:path';import {tmpdir} from 'node:os';
 import {openNativeProgramJournal} from '../src/native-program-journal.mjs';
 import {compileNativeModules,admitNativeSourceModules} from '../src/native-source.mjs';
-import {compileNativeDelta} from '../src/native-language.mjs';import {nativeGraphSchema} from '../src/native-program-codec.mjs';import {migrateNativeStore} from '../src/native-store.mjs';
+import {compileNativeDelta} from '../src/native-language.mjs';import {nativeGraphSchema} from '../src/native-program-codec.mjs';import {migrateNativeStore} from '../src/native-state.mjs';
 const native=(path,source)=>({path,source});
 const seed=compileNativeModules([native('base.gs','fn b(x:int)->int=x;')],{schema:nativeGraphSchema});
 const mod=native('a.gs','fn a(x:int)->int=b(x)+2;');

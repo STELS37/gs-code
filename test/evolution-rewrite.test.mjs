@@ -14,7 +14,7 @@ import {compileNativeMachine} from "../src/native-machine.mjs";
 import {verifyNativeMachine} from "../src/native-machine-verify.mjs";
 import {openEvolutionStore,writeEvolutionCatalog,createEvolutionRewriteLookup} from "../src/evolution.mjs";
 import {createNativeEditSession} from "../src/native-edit-session.mjs";
-import {certifyNativeRewrite,createNativeRewriteSet} from "../src/native-arithmetic-opt.mjs";
+import {certifyNativeRewrite,createNativeRewriteSet} from "../src/evolution.mjs";
 
 const graph=source=>compileNative(source,{schema:nativeGraphSchema});
 const wire=source=>exportNativeProgramGraph(graph(source));

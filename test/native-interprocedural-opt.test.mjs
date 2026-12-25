@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {compileNative,runNativeProgram,validateNativeProgram} from "../src/native-language.mjs";
 import {compileNativeModule,describeNativeOptimization} from "../src/native-codegen.mjs";
-import {nativeProgramArithmeticPlans} from "../src/native-arithmetic-opt.mjs";
+import {nativeProgramArithmeticPlans} from "../src/evolution.mjs";
 import {applyNativeEdits,nativeNode} from "../src/native-edit-session.mjs";
 
 const load=async p=>(await import("data:text/javascript,"+encodeURIComponent(compileNativeModule(p).source))).nativeFunctions;

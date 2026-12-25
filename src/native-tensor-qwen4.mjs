@@ -1,18 +1,16 @@
-import { bindNativeGGUFQwen4Wide } from './native-tensor-qwen4-wide.mjs';
-import { joinNativeTensorRows as joinRows, generateNativeLanguageSessionTokens, generateNativeLanguageSessionTokensAsync, equalNativeTensorBits, orderedTensorScores, decodeTensorNumber, joinNativeTensorRows } from './native-language-model.mjs';
-import { tensorBackendCapabilities, nativeTensorThreadBudget, withNativeTensorThreadBudget, createTensorBackend, isTensorLinearBackend } from './native-tensor-backend.mjs';
-import { configuredTensorDispatchPolicy, createTensorExecutionFeedback, tensorDispatchHost } from './native-tensor-dispatch.mjs';
-import { configuredNativeExecutionKnowledge, nativeExecutionEnvironment, compileNativeTensor, createNativeTensorParameter, prepareNativeTensorExecution } from './native-tensor.mjs';
-import { hashObject } from './snapshot.mjs';
-import { createNativeWorkCoordinator } from './native-work.mjs';
-import { compileNativeTensorRecurrent, createNativeTensorRecurrentSession, describeNativeTensorRecurrentSessions, stepNativeTensorRecurrentBatch, equalNativeTensorRecurrentStates } from './native-tensor-recurrent.mjs';
-import { nativeResourceClient, nativeResources } from './native-resources.mjs';
-import { compileNativeTensorMoE, runNativeTensorMoE, evaluateNativeTensorMoERouter } from './native-tensor-moe.mjs';
-import { availableParallelism } from 'node:os';
-import { createHash } from 'node:crypto';
-import { resolveNativeTensorWeight, decodeNativeTensorWeights, nativeTensorGGMLType, createNativeTensorGGMLFileReader, readNativeTensorGGMLColumn } from './native-tensor-packed.mjs';
-import { createNativeTensorKVCache, describeNativeTensorKVCaches, equalNativeTensorKVStates } from './native-tensor-kv.mjs';
-import { openSync, closeSync, readSync } from 'node:fs';
+import { joinNativeTensorRows as joinRows, generateNativeLanguageSessionTokens, generateNativeLanguageSessionTokensAsync, equalNativeTensorBits, orderedTensorScores, decodeTensorNumber, joinNativeTensorRows, encodeTensorNumber, softmaxTensorRow, accumulateTensorWeightedRows } from "./native-language-model.mjs";
+import { configuredTensorDispatchPolicy, createTensorExecutionFeedback, tensorDispatchHost, tensorDispatchKey } from "./native-sequence-demand.mjs";
+import { configuredNativeExecutionKnowledge, nativeExecutionEnvironment, compileNativeTensor, createNativeTensorParameter, prepareNativeTensorExecution, executeTensorRowReuse, tensorRowReuseEligible } from "./native-tensor.mjs";
+import { hashObject } from "./snapshot.mjs";
+import { createNativeWorkCoordinator } from "./evolution.mjs";
+import { nativeResourceClient, nativeResources } from "./native-resources.mjs";
+import { availableParallelism } from "node:os";
+import { createHash } from "node:crypto";
+import { openSync, closeSync, readSync, readFileSync, existsSync, fstatSync, read as readFileRange } from "node:fs";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+import { AsyncLocalStorage } from "node:async_hooks";
+import { createStorageArena } from "./native-storage-lifetime.mjs";
 
 // One file set and one content-addressed matrix cache for the Qwen4
 // components. Recurrent sessions own state, never resident model weights.
@@ -2277,3 +2275,1885 @@ export function createNativeMatrixPrefetch(source,{resources=nativeResources,onR
     scheduledReads,scheduledBytes,completedReads,completedBytes,consumedReads,consumedBytes,discardedBytes,failedReads,
     skippedReads,skippedBytes,pendingDemandReads,deferredReads,deferredBytes,cancelledReads,cancelledBytes,activeReads,peakActiveReads})});
 }
+
+// --- Merged from src/native-tensor-backend.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R14) ---
+// Optional hardware kernels. The graph and numerical contract never depend
+// on an installed compiler or a specific host instruction set.
+// A request-local cap, not a process environment mutation. Nested callers
+// can lower the cap but cannot enlarge an enclosing working budget.
+const threadScope=new AsyncLocalStorage();
+export function nativeTensorThreadBudget(){return threadScope.getStore();}
+export function withNativeTensorThreadBudget(threads,execute){
+  if(threads!==undefined&&(!Number.isSafeInteger(threads)||threads<1)||typeof execute!=="function")throw Error("GS invalid tensor thread scope");
+  const prior=nativeTensorThreadBudget();
+  if(threads===undefined)return execute();
+  return threadScope.run(Math.min(threads,prior??threads),execute);
+}
+
+export const tensorCpuSource=new URL("./native-tensor-cpu.c",import.meta.url);
+export const tensorCpuArtifact=new URL("../node_modules/.cache/gs-code/tensor-cpu.node",import.meta.url);
+export const tensorCpuFlags=Object.freeze(["-std=c11","-O3","-fPIC","-shared","-fno-fast-math","-ffp-contract=off","-fno-tree-vectorize","-fexcess-precision=standard","-fopenmp"]);
+export function tensorCpuBuildId(){
+  return createHash("sha256").update(readFileSync(tensorCpuSource)).update(JSON.stringify([process.platform,process.arch,tensorCpuFlags,"gs-cpu-v1"])).digest("hex");
+}
+const require=createRequire(import.meta.url);
+// Only backends created here may receive the private packed payload.
+const packedDispatch=new WeakMap();
+function sealBackend(api){packedDispatch.set(api,api.packedMatmul);return Object.freeze(api);}
+export function dispatchPackedTensorMatmul(backend,...args){
+  const execute=packedDispatch.get(backend);
+  if(!execute)throw new Error("GS invalid packed tensor backend");
+  return execute(...args);
+}
+const modes=Object.freeze({"cpu-scalar":0,"cpu-avx2":1,"cpu-avx512":2});
+export const tensorBackendNames=Object.freeze(["auto","js","wasm-simd",...Object.keys(modes),"wasm-hybrid"]);
+export const isTensorLinearBackend=backend=>backend==="wasm-simd"||backend==="wasm-hybrid";
+let inspected;
+function inspect(){
+  if(inspected)return inspected;
+  if(process.platform!=="linux"||process.arch!=="x64")return inspected={status:"unsupported-platform"};
+  if(!existsSync(tensorCpuArtifact))return inspected={status:"not-built"};
+  try{
+    const addon=require(fileURLToPath(tensorCpuArtifact)),caps=addon.capabilities();
+    if(caps.buildId!==tensorCpuBuildId())return inspected={status:"stale-build"};
+    return inspected={status:"available",addon,caps};
+  }catch(e){return inspected={status:"load-error",message:String(e.message)};}
+}
+export function tensorBackendCapabilities(){
+  const {status,addon,caps,message}=inspect();
+  const actual=addon?.capabilities()??caps;
+  const portable=nativeTensorSimdCapability();
+  const supported=["js",...(portable.available?["wasm-simd"]:[]),...(actual?.environmentOk?["cpu-scalar",...(actual.avx2?["cpu-avx2"]:[]),...(actual.avx512?["cpu-avx512"]:[])]:[]),
+    ...(portable.available&&actual?.environmentOk?["wasm-hybrid"]:[])];
+  return {status,platform:process.platform,arch:process.arch,supported,portable,
+    ...(actual?{buildId:actual.buildId,environmentOk:actual.environmentOk,compactColumns:Boolean(actual.compactColumns&&actual.environmentOk)}:{}),...(message?{message}:{})};
+}
+// Prefer the installed native kernels. On other hosts choose portable SIMD
+// for sufficiently large eligible work rather than paying its page and call
+// overhead for tiny graphs. This is a cost heuristic, not a language rule.
+export function selectTensorExecutionBackend(request,{vectorProducts,arenaUpperBytes},caps){
+  if(!tensorBackendNames.includes(request))throw new Error("GS unknown tensor backend "+request);
+  if(request!=="auto")return request;
+  caps??=tensorBackendCapabilities();
+  if(caps.supported.some(x=>x.startsWith("cpu-")))return request;
+  return caps.supported.includes("wasm-simd")&&vectorProducts>=65536&&arenaUpperBytes<=2**32?"wasm-simd":"auto";
+}
+export function createTensorBackend(request="auto",{arenaBytes,requested=request,wasmMemory,threads:threadBudget}={}){
+  if(threadBudget!==undefined&&(!Number.isSafeInteger(threadBudget)||threadBudget<1))throw Error("GS invalid tensor thread budget");
+  if(isTensorLinearBackend(request)){
+    const hybrid=request==="wasm-hybrid";
+    if(hybrid&&!tensorBackendCapabilities().supported.includes(request))throw Error("GS unavailable tensor backend "+request);
+    const arena=createNativeTensorSimdArena(arenaBytes,{memory:wasmMemory});
+    // Host kernels operate directly on typed views of the same linear
+    // memory. Private compact weights remain in their original host storage.
+    let host=hybrid?createTensorBackend("auto",{threads:threadBudget}):undefined;
+    let packedReferenceCalls=0,sharedPackedCalls=0;
+    return sealBackend({view:arena.view,bindProgram:arena.bindProgram,matmul(...args){arena.matmul(...args);return true;},
+      scores(...args){arena.scores(...args);return true;},
+      packedMatmul(...args){
+        if(host?.packedMatmul(...args)){if(arena.owns(args[0])&&arena.owns(args[3]))sharedPackedCalls++;return true;}
+        packedReferenceCalls++;return false;
+      },
+      resetMetrics(){packedReferenceCalls=sharedPackedCalls=0;arena.resetMetrics();if(hybrid)host=createTensorBackend("auto",{threads:threadBudget});},
+      report(){
+        const metrics=arena.metrics(),cpu=host?.report();
+        return {...cpu,...metrics,backend:request,requested,availability:"available",
+          dispatch:{"wasm-simd":metrics.simdMatmulCalls+metrics.simdScoreCalls,...(cpu?.dispatch??(packedReferenceCalls?{js:packedReferenceCalls}:{}))},
+          ...(packedReferenceCalls?{packedReferenceCalls}:{}),
+          ...(hybrid?{placement:{memoryDomain:"shared-host-linear",engines:["wasm-simd","host-native"],sharedPackedCalls,
+            intermediateTransferBytes:0,numericPolicy:"f32-rne-ordered-no-fma"}}:{})};
+      }});
+  }
+  if(!tensorBackendNames.includes(request))throw new Error("GS unknown tensor backend "+request);
+  const counts={};
+  let calibratedCalls=0,calibratedChanges=0;
+  let packedParallelCalls=0,maxPackedThreads=1,packedColumnTileCalls=0,packedCompactTileCalls=0;
+  const info=request==="js"?{supported:["js"],status:"reference"}:tensorBackendCapabilities();
+  const addon=info.status==="available"?inspect().addon:undefined;
+  const policy=request==="auto"?configuredTensorDispatchPolicy(info):undefined;
+  const dispatchProfile=policy?.describe();
+  if(request!=="auto"&&request!=="js"&&!info.supported.includes(request))
+    throw new Error("GS unavailable tensor backend "+request+" ("+info.status+")");
+  // Conservative dispatch: small operations avoid native-call overhead.
+  // Vector lanes parallelize independent columns, not reduction order.
+  // Thresholds are cost heuristics, not semantic constraints.
+  function choose(work,lanes){
+    if(request!=="auto")return request;
+    if(work<1024)return "js";
+    if(lanes>=16&&info.supported.includes("cpu-avx512"))return "cpu-avx512";
+    if(lanes>=8&&info.supported.includes("cpu-avx2"))return "cpu-avx2";
+    return info.supported.includes("cpu-scalar")?"cpu-scalar":"js";
+  }
+  function measured(key,mode,threads=1,maxThreads=threads){
+    // Profiles never turn a small reference fallback into an unmeasured
+    // native call. Explicit backends are not silently overridden.
+    if(!policy||mode==="js")return {backend:mode,threads};
+    const result=policy.choose(key,{backend:mode,threads},maxThreads);
+    if(!result)return {backend:mode,threads};
+    calibratedCalls++;
+    if(result.backend!==mode||result.threads!==threads)calibratedChanges++;
+    return result;
+  }
+  function use(mode){counts[mode]=(counts[mode]??0)+1;}
+  return sealBackend({
+    matmul(a,b,out,m,k,n){
+      let mode=choose(m*k*n,n);
+      if(policy)mode=measured(tensorDispatchKey("matmul",m,k,n),mode).backend;
+      use(mode);
+      if(mode==="js")return false;
+      addon.matmul(a,b,out,m,k,n,modes[mode]);return true;
+    },
+    accumulateMatmul(a,b,out,m,k,n){
+      let mode=choose(m*k*n,n);
+      if(policy)mode=measured(tensorDispatchKey("accumulate",m,k,n),mode).backend;
+      use(mode);
+      if(mode==="js")return false;
+      addon.matmul(a,b,out,m,k,n,modes[mode],true);return true;
+    },
+    scores(q,k,row,d,n,count,scale){
+      let mode=choose(d*count,d);
+      if(policy&&count>0)mode=measured(tensorDispatchKey("scores",d,n,count),mode).backend;
+      use(mode);
+      if(mode==="js")return false;
+      addon.scores(q,k,row,d,n,count,scale,modes[mode]);return true;
+    },
+    deltaHead(q,k,v,prior,next,out,coeff,variant=0){
+      if(variant!==0&&variant!==1)throw new Error("GS invalid delta policy");
+      const d=q.length;
+      let mode=choose(2*d*d,d);
+      if(policy)mode=measured(tensorDispatchKey("delta",d,d,variant+1),mode).backend;
+      use(mode);
+      if(mode==="js")return false;
+      addon.deltaHead(q,k,v,prior,next,out,coeff,modes[mode],variant);return true;
+    },
+    packedMatmul(a,data,scales,out,m,k,n,format,group){
+      const formats=["fp16","bf16","int8","int4","ggml-f32","ggml-f16","ggml-q8_0","ggml-q4_k","ggml-iq4_nl","ggml-bf16"],index=formats.indexOf(format);
+      if(index<0)throw new Error("GS unknown packed format "+format);
+      let mode=choose(m*k*n,index>=4?k:n);
+      if(mode==="js"){use(mode);return false;}
+      const capacity=availableParallelism(),configured=process.env.GS_CODE_TENSOR_THREADS;
+      const ordinary=threadBudget??(configured===undefined?Math.min(m===1?2:4,capacity):Number(configured));
+      if(!Number.isSafeInteger(ordinary)||ordinary<1)throw new Error("GS invalid GS_CODE_TENSOR_THREADS");
+      const budget=Math.min(ordinary,nativeTensorThreadBudget()??ordinary);
+      const maxThreads=index>=4?Math.max(1,Math.min(capacity,budget,Math.floor(n/32))):1;
+      let threads=index>=4?(threadBudget===undefined?Math.max(1,Math.min(maxThreads,Math.floor(m*k*n/524288))):maxThreads):1;
+      if(policy){
+        const selected=measured(tensorDispatchKey("packed",m,k,n,format,group,data.byteLength+scales.byteLength),mode,threads,maxThreads);
+        mode=selected.backend;threads=selected.threads;
+      }
+      use(mode);
+      const used=addon.packedMatmul(a,data,scales,out,m,k,n,index,group,modes[mode],threads);
+      if(used.threads>1)packedParallelCalls++;
+      maxPackedThreads=Math.max(maxPackedThreads,used.threads);
+      if(used.tileColumns)packedColumnTileCalls++;
+      if(used.tileVariant===2)packedCompactTileCalls++;
+      return true;
+    },
+    resetMetrics(){for(const key of Object.keys(counts))delete counts[key];packedParallelCalls=0;maxPackedThreads=1;packedColumnTileCalls=0;packedCompactTileCalls=0;calibratedCalls=0;calibratedChanges=0;},
+    report(){return {requested:request,availability:info.status,dispatch:{...counts},...(dispatchProfile?{dispatchProfile,calibratedCalls,calibratedChanges}:{}),...(packedParallelCalls?{packedParallelCalls,maxPackedThreads}:{}),...(packedColumnTileCalls?{packedColumnTileCalls,packedCompactTileCalls,packedColumnTile:"avx2-8x8"}:{}),...(info.buildId?{buildId:info.buildId}:{})};}
+  });
+}
+
+// --- Merged from src/native-tensor-backend.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R12) ---
+// Portable executable SIMD lowering. The binary is emitted directly; no
+// C compiler, toolchain download, native addon or external service is needed.
+// Each lane is an independent output column. The k reduction order is
+// unchanged, with separate f32 mul/add and no relaxed SIMD or FMA.
+const page=65536;
+const uleb=n=>{
+  if(!Number.isSafeInteger(n)||n<0)throw new Error("Invalid unsigned WASM integer");
+  const bytes=[];do{const b=n%128;n=Math.floor(n/128);bytes.push(b+(n?128:0));}while(n);
+  return bytes;
+};
+const vector=items=>[...uleb(items.length),...items.flat()];
+const string=s=>vector([...Buffer.from(s,"utf8")].map(x=>[x]));
+const section=(id,body)=>[id,...uleb(body.length),...body];
+const get=i=>[0x20,...uleb(i)],set=i=>[0x21,...uleb(i)];
+const iconst=n=>[0x41,n]; // all immediates in this kernel are small nonnegative i32
+const zero=[0x43,0,0,0,0];
+const add=0x6a,mul=0x6c,shl=0x74,ge=0x4f,sub=0x6b,lt=0x49;
+const fl=0x2a,fs=0x38,fa=0x92,fm=0x94;
+const simd=(op,...args)=>[0xfd,...uleb(op),...args];
+const vload=simd(0,2,0),vstore=simd(11,2,0),splat=simd(19),vadd=simd(228),vmul=simd(230);
+const load=[fl,2,0],store=[fs,2,0];
+// A block enclosing a loop; the guard exits the block, the body loops.
+const loop=(guard,body)=>[0x02,0x40,0x03,0x40,...guard,0x0d,1,...body,0x0c,0,0x0b,0x0b];
+const increment=(i,n)=>[...get(i),...iconst(n),add,...set(i)];
+// Params: byte pointers A,B,C, and m,k,n. Locals i,j,t,vsum,ssum.
+const A=0,B=1,C=2,M=3,K=4,N=5,I=6,J=7,T=8,V=9,S=10;
+const address=(ptr,row,width,col)=>[...get(ptr),...get(row),...get(width),mul,...get(col),add,...iconst(2),shl,add];
+const a=address(A,I,K,T),b=address(B,T,N,J),c=address(C,I,N,J);
+const reduction=(acc,init,step)=>[
+  ...init,...set(acc),...iconst(0),...set(T),
+  ...loop([...get(T),...get(K),ge],[...get(acc),...step,...set(acc),...increment(T,1)])
+];
+const vectorStep=[...a,...load,...splat,...b,...vload,...vmul,...vadd];
+const scalarStep=[...a,...load,...b,...load,fm,fa];
+const instructions=[
+  ...iconst(0),...set(I),
+  ...loop([...get(I),...get(M),ge],[
+    ...iconst(0),...set(J),
+    ...loop([...get(N),...get(J),sub,...iconst(4),lt],[
+      ...reduction(V,[...zero,...splat],vectorStep),...c,...get(V),...vstore,...increment(J,4)
+    ]),
+    ...loop([...get(J),...get(N),ge],[
+      ...reduction(S,zero,scalarStep),...c,...get(S),...store,...increment(J,1)
+    ]),
+    ...increment(I,1)
+  ]),
+  0x0b
+];
+// Scores use packed products but add the four lanes in their original
+// scalar order. A horizontal tree reduction would violate the GS contract.
+const Q=0,KEYS=1,ROW=2,D=3,KEYCOUNT=4,ACTIVE=5,SCALE=6,R=7,U=8,SUM=9,PROD=10;
+const qAddress=[...get(Q),...get(U),...iconst(2),shl,add];
+const kAddress=address(KEYS,R,D,U);
+const rowAddress=[...get(ROW),...get(R),...iconst(2),shl,add];
+const scoreInstructions=[
+  ...iconst(0),...set(R),
+  ...loop([...get(R),...get(KEYCOUNT),ge],[
+    ...get(R),...get(ACTIVE),lt,0x04,0x40,
+      ...zero,...set(SUM),...iconst(0),...set(U),
+      ...loop([...get(D),...get(U),sub,...iconst(4),lt],[
+        ...qAddress,...vload,...kAddress,...vload,...vmul,...set(PROD),
+        ...[0,1,2,3].flatMap(lane=>[...get(SUM),...get(PROD),...simd(31,lane),fa,...set(SUM)]),
+        ...increment(U,4)
+      ]),
+      ...loop([...get(U),...get(D),ge],[
+        ...get(SUM),...qAddress,...load,...kAddress,...load,fm,fa,...set(SUM),...increment(U,1)
+      ]),
+      ...rowAddress,...get(SUM),...get(SCALE),fm,...store,
+    0x05,
+      ...rowAddress,0x43,0,0,128,255,...store,
+    0x0b,
+    ...increment(R,1)
+  ]),0x0b
+];
+export function emitNativeTensorSimd(){
+  const locals=vector([[3,0x7f],[1,0x7b],[1,0x7d]]);
+  const body=[...locals,...instructions];
+  const scoreBody=[...vector([[2,0x7f],[1,0x7d],[1,0x7b]]),...scoreInstructions];
+  return Uint8Array.from([
+    0,97,115,109,1,0,0,0,
+    ...section(1,vector([[0x60,...vector(Array.from({length:6},()=>[0x7f])),0],[0x60,...vector([...Array.from({length:6},()=>[0x7f]),[0x7d]]),0]])),
+    ...section(2,vector([[...string("gs"),...string("memory"),2,0,0]])),
+    ...section(3,vector([[0],[1]])),
+    ...section(7,vector([[...string("matmul"),0,0],[...string("scores"),0,1]])),
+    ...section(10,vector([[...uleb(body.length),...body],[...uleb(scoreBody.length),...scoreBody]]))
+  ]);
+}
+let module,capability;
+export function nativeTensorSimdCapability(){
+  if(!capability){
+    const bytes=emitNativeTensorSimd();
+    capability=Object.freeze({backend:"wasm-simd",format:"wasm-v1",vectorBits:128,lanesF32:4,
+      moduleBytes:bytes.length,moduleHash:createHash("sha256").update(bytes).digest("hex"),available:typeof WebAssembly!=="undefined"&&WebAssembly.validate(bytes),
+      numericPolicy:"f32-rne-ordered-no-fma"});
+  }
+  return capability;
+}
+// A reusable static layout. All buffers and scratch are addressed in one
+// fixed memory; no memory.grow can detach a live typed-array view.
+export function createTensorArenaAllocator(){
+  return createStorageArena({alignment:16,capacity:2**32});
+}
+export function createNativeTensorSimdArena(bytes,{memory:sharedMemory}={}){
+  if(!Number.isSafeInteger(bytes)||bytes<0||bytes>2**32)throw new Error("Invalid wasm32 tensor arena size");
+  if(!module){
+    const binary=emitNativeTensorSimd();
+    if(typeof WebAssembly==="undefined"||!WebAssembly.validate(binary))throw new Error("WebAssembly SIMD is unavailable");
+    module=new WebAssembly.Module(binary);
+  }
+  const pages=Math.ceil(bytes/page),memory=sharedMemory??new WebAssembly.Memory({initial:pages,maximum:pages});
+  if(!(memory instanceof WebAssembly.Memory)||memory.buffer.byteLength<bytes)throw Error("Invalid shared WASM tensor memory");
+  const {matmul:execute,scores:executeScores}=new WebAssembly.Instance(module,{gs:{memory}}).exports;
+  let calls=0,vectorProducts=0,scalarProducts=0,scoreCalls=0,scoreVectorProducts=0,scoreScalarProducts=0;
+  function view(offset,length,clear=false){
+    const a=new Float32Array(memory.buffer,offset,length);
+    if(clear)a.fill(0);return a;
+  }
+  function matmul(a,b,out,m,k,n){
+    if(![m,k,n].every(v=>Number.isSafeInteger(v)&&v>0)||
+      a.length!==m*k||b.length!==k*n||out.length!==m*n||
+      [a,b,out].some(x=>!(x instanceof Float32Array)||x.buffer!==memory.buffer)||
+      [a,b].some(x=>out.byteOffset<x.byteOffset+x.byteLength&&x.byteOffset<out.byteOffset+out.byteLength))
+      throw new Error("Invalid or overlapping SIMD matmul views");
+    execute(a.byteOffset,b.byteOffset,out.byteOffset,m,k,n);
+    calls++;vectorProducts+=m*k*(n-n%4);scalarProducts+=m*k*(n%4);
+  }
+  function scores(q,k,row,d,n,count,scale){
+    if(![d,n].every(v=>Number.isSafeInteger(v)&&v>0)||!Number.isSafeInteger(count)||count<0||count>n||
+      q.length!==d||k.length!==d*n||row.length!==n||typeof scale!=="number"||
+      [q,k,row].some(x=>!(x instanceof Float32Array)||x.buffer!==memory.buffer)||
+      [q,k].some(x=>row.byteOffset<x.byteOffset+x.byteLength&&x.byteOffset<row.byteOffset+row.byteLength))
+      throw new Error("Invalid or overlapping SIMD attention views");
+    executeScores(q.byteOffset,k.byteOffset,row.byteOffset,d,n,count,scale);
+    scoreCalls++;scoreVectorProducts+=count*(d-d%4);scoreScalarProducts+=count*(d%4);
+  }
+  // Bind a complete generated schedule to the same private memory and
+  // native SIMD exports. Host callbacks are scoped to the active invocation.
+  function bindProgram(program){
+    let active,rowReuse,memoHooks;
+    // Compiled schedules enter the same exact row quotient as the
+    // dynamic/prepared host path. Keep actual SIMD work accounting.
+    const dispatchMatmul=(a,b,out,m,k,n)=>{
+      m=m>>>0;k=k>>>0;n=n>>>0;
+      if(rowReuse&&tensorRowReuseEligible(m,k,n)){
+        const av=view(a>>>0,m*k),bv=view(b>>>0,k*n),cv=view(out>>>0,m*n);
+        executeTensorRowReuse(av,cv,m,k,n,(rows,dest,count)=>matmul(rows,bv,dest,count,k,n),rowReuse);
+      }else{
+        execute(a,b,out,m,k,n);
+        calls++;vectorProducts+=m*k*(n-n%4);scalarProducts+=m*k*(n%4);
+      }
+    };
+    const dispatchScores=(q,k,row,d,n,count,scale)=>{
+      executeScores(q,k,row,d,n,count,scale);
+      d=d>>>0;count=count>>>0;
+      scoreCalls++;scoreVectorProducts+=count*(d-d%4);scoreScalarProducts+=count*(d%4);
+    };
+    const {run}=new WebAssembly.Instance(program.module,{gs:{memory,matmul:dispatchMatmul,scores:dispatchScores,
+      host:index=>active(index),exp:Math.exp,memoBefore:index=>memoHooks.before(index),memoAfter:index=>memoHooks.after(index)}}).exports;
+    const m=program.metrics;
+    return (host,addresses=[],reuse,hooks)=>{
+      if(active)throw Error("GS reentrant WASM program");
+      if(m.guardedMemo&&!hooks)throw Error("GS missing WASM memo hooks");
+      if(addresses.length!==(m.residentInputs??0))throw Error("GS invalid WASM resident arguments");
+      active=host;rowReuse=reuse;memoHooks=hooks;
+      try{run(...addresses);}
+      finally{active=undefined;rowReuse=undefined;memoHooks=undefined;}
+    };
+  }
+  return {view,owns:value=>value instanceof Float32Array&&value.buffer===memory.buffer,matmul,scores,bindProgram,resetMetrics(){calls=vectorProducts=scalarProducts=scoreCalls=scoreVectorProducts=scoreScalarProducts=0;},metrics:()=>({backend:"wasm-simd",arenaHighWaterBytes:bytes,arenaReservedBytes:memory.buffer.byteLength,
+    simdMatmulCalls:calls,simdLaneProducts:vectorProducts,scalarTailProducts:scalarProducts,
+    simdScoreCalls:scoreCalls,scoreLaneProducts:scoreVectorProducts,scoreScalarTailProducts:scoreScalarProducts})};
+}
+
+// Static addresses follow the very same liveness and ownership decisions
+// as the tensor executor. No separate semantic graph or extra data copy.
+export function planNativeTensorSimdArena(nodes,plan,reuseBuffers,selectTransfer){
+  const allocator=createTensorArenaAllocator(),offsets=new Map(),scratch=new Map(),uses=plan.uses.slice();
+  const bytes=id=>nodes[id].shape.reduce((a,b)=>a*b,1)*4;
+  for(const id of plan.order){
+    const node=nodes[id],fusion=plan.fusions.get(id),args=fusion?.args??node.args??[];
+    if(node.op==="tensor-input"){if(!plan.directPacked?.has(id)&&!plan.readOnly?.has(id))offsets.set(id,allocator.allocate(bytes(id)));continue;}
+    const transfer=selectTransfer(nodes,id,args,uses,reuseBuffers,fusion,plan.readOnly);
+    offsets.set(id,transfer===undefined?allocator.allocate(bytes(id)):offsets.get(transfer));
+    if(fusion){
+      const n=nodes[args[1]].shape[0]*4,offset=allocator.allocate(n);
+      scratch.set(id,offset);allocator.release(offset,n);
+    }
+    for(const arg of args)if(--uses[arg]===0&&arg!==transfer&&!plan.directPacked?.has(arg)&&!plan.readOnly?.has(arg))allocator.release(offsets.get(arg),bytes(arg));
+  }
+  return {byteLength:allocator.byteLength,offsets,scratch};
+}
+
+// --- Merged from src/native-tensor-kv.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R14) ---
+// Resident, branchable KV cache for the canonical ordered-f32 attention
+// semantics. Pages retain immutable visible prefixes. Appending past a
+// shared prefix is safe; overwriting a previously populated slot forks only
+// the visible tail. No query copies the complete key/value history.
+
+const owned=new WeakMap(),_r14_1_f=Math.fround;
+const _r14_1_schema="gs-code/native-kv-cache-v1",_r14_1_fail=m=>{throw new Error("GS KV: "+m);};
+const _r14_1_positive=x=>Number.isSafeInteger(x)&&x>0;
+function _r14_1_configuration({kvHeads,keyWidth,valueWidth=keyWidth,pageTokens=64,scope=""}={}){
+  if(![kvHeads,keyWidth,valueWidth,pageTokens].every(_r14_1_positive)||typeof scope!=="string"||
+    !Number.isSafeInteger(kvHeads*pageTokens*(keyWidth+valueWidth)*4))_r14_1_fail("invalid cache dimensions");
+  return Object.freeze({kvHeads,keyWidth,valueWidth,pageTokens,scope});
+}
+const bytesPerToken=c=>4*c.kvHeads*(c.keyWidth+c.valueWidth);
+const pageBytes=c=>bytesPerToken(c)*c.pageTokens;
+function verifyArray(value,length,name){
+  if(!(value instanceof Float32Array||Array.isArray(value))||value.length!==length)_r14_1_fail(name+" length mismatch");
+  if(!(value instanceof Float32Array))for(let i=0;i<length;i++)decodeTensorNumber(value[i]);
+}
+function getState(cache){const s=owned.get(cache);if(!s)_r14_1_fail("expected a live cache handle");return s;}
+function checkRevision(s,revision){
+  if(revision!==undefined&&revision!==s.revision)_r14_1_fail("stale revision");
+}
+function snapshot(s){
+  return {_r14_1_schema,...s.config,revision:s.revision,length:s.length,pages:s.pages.length,
+    logicalBytes:s.length*bytesPerToken(s.config),reservedBytes:s.pages.length*pageBytes(s.config),
+    appendedBytes:s.appendedBytes,copiedPrefixBytes:s.copiedPrefixBytes,allocatedPageBytes:s.allocatedPageBytes};
+}
+function newPage(c){
+  return {used:0,keys:new Float32Array(c.kvHeads*c.pageTokens*c.keyWidth),
+    values:new Float32Array(c.kvHeads*c.pageTokens*c.valueWidth)};
+}
+function copyPrefix(c,old,length){
+  const page=newPage(c);
+  for(let h=0;h<c.kvHeads;h++){
+    const ks=h*c.pageTokens*c.keyWidth,vs=h*c.pageTokens*c.valueWidth;
+    page.keys.set(old.keys.subarray(ks,ks+length*c.keyWidth),ks);
+    page.values.set(old.values.subarray(vs,vs+length*c.valueWidth),vs);
+  }
+  page.used=length;return page;
+}
+function append(s,keys,values,{expectedRevision}={}){
+  checkRevision(s,expectedRevision);
+  const c=s.config,kw=c.kvHeads*c.keyWidth,vw=c.kvHeads*c.valueWidth,n=keys?.length/kw;
+  if(!Number.isSafeInteger(n)||n<0||!Number.isSafeInteger((s.length+n)*bytesPerToken(c)))_r14_1_fail("invalid append token count");
+  verifyArray(keys,n*kw,"keys");verifyArray(values,n*vw,"values");
+  if(!n)return snapshot(s);
+  // Stage metadata separately. All externally supplied elements have been
+  // validated before writing. Any physical extension of a shared page is
+  // strictly outside the previously published logical prefix.
+  const updates=[];
+  let pos=s.length,consumed=0,copied=0,allocated=0;
+  while(consumed<n){
+    const index=Math.floor(pos/c.pageTokens),slot=pos%c.pageTokens;
+    let page=s.pages[index];
+    if(!page){
+      page=newPage(c);updates.push([index,page]);allocated+=pageBytes(c);
+    }else if(page.used!==slot){
+      if(page.used<slot)_r14_1_fail("inconsistent page prefix");
+      page=copyPrefix(c,page,slot);updates.push([index,page]);allocated+=pageBytes(c);copied+=slot*bytesPerToken(c);
+    }
+    const take=Math.min(c.pageTokens-slot,n-consumed);
+    for(let t=0;t<take;t++)for(let h=0;h<c.kvHeads;h++){
+      const ki=(consumed+t)*kw+h*c.keyWidth,vi=(consumed+t)*vw+h*c.valueWidth;
+      const kd=(h*c.pageTokens+slot+t)*c.keyWidth,vd=(h*c.pageTokens+slot+t)*c.valueWidth;
+      for(let j=0;j<c.keyWidth;j++)page.keys[kd+j]=decodeTensorNumber(keys[ki+j]);
+      for(let j=0;j<c.valueWidth;j++)page.values[vd+j]=decodeTensorNumber(values[vi+j]);
+    }
+    page.used=slot+take;pos+=take;consumed+=take;
+  }
+  for(const [index,page] of updates)s.pages[index]=page;
+  s.length=pos;s.revision++;
+  s.appendedBytes+=n*bytesPerToken(c);s.copiedPrefixBytes+=copied;s.allocatedPageBytes+=allocated;
+  return snapshot(s);
+}
+function makeCache(config,pages=[],length=0){
+  const s={config,pages,length,revision:0,appendedBytes:0,copiedPrefixBytes:0,allocatedPageBytes:0};
+  const api=Object.freeze({
+    describe:()=>snapshot(s),
+    append:(keys,values,options)=>append(s,keys,values,options),
+    fork({expectedRevision}={}){checkRevision(s,expectedRevision);return makeCache(config,s.pages.slice(),s.length);},
+    truncate(length,{expectedRevision}={}){
+      checkRevision(s,expectedRevision);
+      if(!Number.isSafeInteger(length)||length<0||length>s.length)_r14_1_fail("invalid truncation length");
+      if(length===s.length)return snapshot(s);
+      s.pages=s.pages.slice(0,Math.ceil(length/config.pageTokens));s.length=length;s.revision++;
+      return snapshot(s);
+    },
+    attend:(queries,options)=>attend(s,queries,options),
+    exportState(){
+      const c=s.config,keys=new Float32Array(s.length*c.kvHeads*c.keyWidth),values=new Float32Array(s.length*c.kvHeads*c.valueWidth);
+      for(let t=0;t<s.length;t++)for(let h=0;h<c.kvHeads;h++){
+        const page=s.pages[Math.floor(t/c.pageTokens)],slot=t%c.pageTokens,
+          k=(h*c.pageTokens+slot)*c.keyWidth,v=(h*c.pageTokens+slot)*c.valueWidth;
+        keys.set(page.keys.subarray(k,k+c.keyWidth),(t*c.kvHeads+h)*c.keyWidth);
+        values.set(page.values.subarray(v,v+c.valueWidth),(t*c.kvHeads+h)*c.valueWidth);
+      }
+      return {...snapshot(s),keys,values};
+    },
+    step(keys,values,queries,{expectedRevision,...options}={}){
+      checkRevision(s,expectedRevision);
+      // Publish the new length and result together. Failed queries cannot
+      // advance the logical cache or invalidate a previously shared prefix.
+      const staged={...s,pages:s.pages.slice()};
+      append(staged,keys,values);
+      const result=attend(staged,queries,options);
+      Object.assign(s,staged);
+      return {cache:snapshot(s),attention:result};
+    }
+  });
+  owned.set(api,s);return api;
+}
+export function createNativeTensorKVCache(config){return makeCache(_r14_1_configuration(config));}
+
+// Ignore unused tail capacity and counters. Compare only the immutable
+// visible prefix, preserving every f32 bit and the logical geometry.
+export function equalNativeTensorKVStates(a,b){
+  const x=getState(a),y=getState(b),c=x.config;
+  if(x===y)return true;
+  if(x.length!==y.length||Object.keys(c).some(k=>c[k]!==y.config[k]))return false;
+  for(let p=0,start=0;start<x.length;p++,start+=c.pageTokens){
+    const u=x.pages[p],v=y.pages[p];
+    if(u===v)continue;
+    const rows=Math.min(c.pageTokens,x.length-start);
+    for(let h=0;h<c.kvHeads;h++){
+      const ks=h*c.pageTokens*c.keyWidth,vs=h*c.pageTokens*c.valueWidth;
+      if(!equalNativeTensorBits(u.keys,v.keys,ks,ks,rows*c.keyWidth)||
+        !equalNativeTensorBits(u.values,v.values,vs,vs,rows*c.valueWidth))return false;
+    }
+  }
+  return true;
+}
+// Count physical page objects once across forks, not once per logical handle.
+export function describeNativeTensorKVCaches(caches){
+  if(!Array.isArray(caches))_r14_1_fail("expected cache handles");
+  const pages=new Set();let logicalBytes=0,reservedBytes=0,unsharedReservedBytes=0;
+  for(const cache of caches){
+    const s=getState(cache),b=pageBytes(s.config);logicalBytes+=s.length*bytesPerToken(s.config);
+    unsharedReservedBytes+=s.pages.length*b;
+    for(const page of s.pages)if(!pages.has(page)){pages.add(page);reservedBytes+=b;}
+  }
+  return {caches:caches.length,uniquePages:pages.size,logicalBytes,reservedBytes,unsharedReservedBytes,
+    sharedSavingsBytes:unsharedReservedBytes-reservedBytes};
+}
+// A range is [first inclusive, end exclusive]. Selection describes the
+// actual mathematical domain, not a dense mask with zero-valued products.
+// Split only at page boundaries, keeping the same chronological reduction.
+function selectedRanges(ranges,active,pageTokens){
+  if(!Array.isArray(ranges)||!ranges.length)_r14_1_fail("invalid selected ranges");
+  let previous=0,count=0;const runs=[];
+  for(const range of ranges){
+    if(!Array.isArray(range)||range.length!==2||!range.every(Number.isSafeInteger)||
+      range[0]<previous||range[1]<=range[0]||range[1]>active)_r14_1_fail("invalid or noncausal selected range");
+    previous=range[1];
+    for(let pos=range[0];pos<range[1];){
+      const page=Math.floor(pos/pageTokens),slot=pos%pageTokens,take=Math.min(range[1]-pos,pageTokens-slot);
+      runs.push({page,slot,take,offset:count});count+=take;pos+=take;
+    }
+  }
+  return {runs,count};
+}
+function attend(s,queries,{queryHeads=s.config.kvHeads,causal=true,offset,scale,backend="auto",expectedRevision,maskMode="dense",selection}={}){
+  checkRevision(s,expectedRevision);
+  const c=s.config,d=c.keyWidth,dv=c.valueWidth,n=s.length;
+  if(!n)_r14_1_fail("empty cache");
+  if(!_r14_1_positive(queryHeads)||queryHeads%c.kvHeads!==0||typeof causal!=="boolean")_r14_1_fail("incompatible query heads");
+  if(!["dense","prefix"].includes(maskMode))_r14_1_fail("invalid attention mask mode");
+  const queryStride=queryHeads*d,m=queries?.length/queryStride;
+  if(!_r14_1_positive(m)||!Number.isSafeInteger(m*queryHeads*dv*4))_r14_1_fail("invalid query length");
+  verifyArray(queries,m*queryStride,"queries");
+  offset??=n-m;
+  if(!Number.isSafeInteger(offset))_r14_1_fail("invalid causal offset");
+  scale=scale===undefined?_r14_1_f(1/Math.sqrt(d)):_r14_1_f(decodeTensorNumber(scale));
+  // A resident page is already in host memory. WASM's separate linear
+  // memory would require copying the entire cache; retain the host path.
+  if(isTensorLinearBackend(backend))_r14_1_fail("resident WASM page placement is not implemented");
+  const hardware=createTensorBackend(backend);
+  const q=queries instanceof Float32Array?queries:Float32Array.from(queries,decodeTensorNumber);
+  if(selection!==undefined&&(!Array.isArray(selection)||selection.length!==m||maskMode!=="prefix"))_r14_1_fail("selection requires one range list per query and prefix semantics");
+  const activeFor=i=>causal?Math.max(0,Math.min(n,i+offset+1)):n;
+  const selected=selection?.map((ranges,i)=>selectedRanges(ranges,activeFor(i),c.pageTokens));
+  const row=new Float32Array(selected?selected.reduce((max,r)=>Math.max(max,r.count),0):n),out=new Float32Array(m*queryHeads*dv),group=queryHeads/c.kvHeads;
+  let scoreProducts=0,valueProducts=0,scorePageCalls=0,selectedTokens=0;
+  for(let i=0;i<m;i++){
+    const active=activeFor(i);
+    // Prefix semantics evaluates the actual causal domain, not a dense
+    // matrix with zero weights multiplied by future non-finite values.
+    // Keep the original dense-mask contract as the default for graph parity.
+    const visible=selected?selected[i].count:maskMode==="prefix"?active:n;
+    selectedTokens+=selected?visible:active;
+    for(let h=0;h<queryHeads;h++){
+      const kh=Math.floor(h/group),query=q.subarray((i*queryHeads+h)*d,(i*queryHeads+h+1)*d);
+      const dest=out.subarray((i*queryHeads+h)*dv,(i*queryHeads+h+1)*dv);
+      if(!visible){dest.fill(NaN);continue;}
+      if(selected){
+        const {runs}=selected[i];
+        for(const run of runs){
+          const {page,slot,take,offset:at}=run,base=(kh*c.pageTokens+slot)*d,key=s.pages[page].keys.subarray(base,base+take*d),scores=row.subarray(at,at+take);
+          if(!hardware.scores(query,key,scores,d,take,take,scale))orderedTensorScores(query,key,scores,d,take,take,scale);
+          scorePageCalls++;scoreProducts+=take*d;
+        }
+        softmaxTensorRow(row,0,row,0,visible);
+        for(const {page,slot,take,offset:at} of runs){
+          const base=(kh*c.pageTokens+slot)*dv,weights=row.subarray(at,at+take),values=s.pages[page].values.subarray(base,base+take*dv);
+          if(!hardware.accumulateMatmul(weights,values,dest,1,take,dv))accumulateTensorWeightedRows(weights,values,dest);
+          valueProducts+=take*dv;
+        }
+        continue;
+      }
+      for(let p=0,start=0;start<visible;p++,start+=c.pageTokens){
+        const rows=Math.min(c.pageTokens,visible-start),page=s.pages[p],base=kh*c.pageTokens*d;
+        const key=page.keys.subarray(base,base+rows*d),scores=row.subarray(start,start+rows);
+        const count=Math.max(0,Math.min(rows,active-start));
+        if(!count)scores.fill(-Infinity);
+        else{
+          if(!hardware.scores(query,key,scores,d,rows,count,scale))orderedTensorScores(query,key,scores,d,rows,count,scale);
+          scorePageCalls++;scoreProducts+=count*d;
+        }
+      }
+      softmaxTensorRow(row,0,row,0,visible);
+      for(let p=0,start=0;start<visible;p++,start+=c.pageTokens){
+        const rows=Math.min(c.pageTokens,visible-start),page=s.pages[p],base=kh*c.pageTokens*dv;
+        const weights=row.subarray(start,start+rows),values=page.values.subarray(base,base+rows*dv);
+        if(!hardware.accumulateMatmul(weights,values,dest,1,rows,dv))accumulateTensorWeightedRows(weights,values,dest);
+        valueProducts+=rows*dv;
+      }
+    }
+  }
+  return {schema:"gs-code/native-kv-attention-v1",revision:s.revision,shape:[m,queryHeads,dv],data:out,
+    metrics:{cacheLength:n,queryTokens:m,queryHeads,kvHeads:c.kvHeads,maskMode,scoreProducts,valueProducts,scorePageCalls,
+      scratchBytes:row.byteLength,outputBytes:out.byteLength,queryCopyBytes:q===queries?0:q.byteLength,
+      denseContextMaterializedBytes:0,...(selected?{selectedTokens,selectedRanges:selection.reduce((n,r)=>n+r.length,0)}:{}),hardware:hardware.report()}};
+}
+export function serializeNativeTensorKVResult(result){return {...result,data:Array.from(result.data,encodeTensorNumber)};}
+export function nativeTensorKVCapabilities(){
+  return {_r14_1_schema,layout:"head-major fixed-capacity pages; token-major external bindings",
+    semantics:"ordered f32 causal or unmasked attention with grouped-query head mapping",maskModes:["dense","prefix"],backends:["auto",...tensorBackendCapabilities().supported.filter(x=>!isTensorLinearBackend(x))],
+    prefixSharing:"copy-on-write visible tails; shared immutable prefixes within a process"};
+}
+
+// --- Merged from src/native-tensor-moe.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R14) ---
+// Sparse feed-forward composition over the canonical tensor graph. Routing
+// establishes demand; physical expert loading and batching do not alter it.
+
+const _r14_2_schema="gs-code/native-tensor-moe-v1",_r14_2_owned=new WeakMap(),_r14_2_f=Math.fround;
+const _r14_2_fail=m=>{throw new Error("GS MoE: "+m);};
+const _r14_2_positive=n=>Number.isSafeInteger(n)&&n>0;
+const _r14_2_decl=(name,shape)=>"input "+name+":f32("+shape.join(",")+");";
+const graph=(cache,rows,build)=>{
+  if(cache.has(rows)){const result=cache.get(rows);cache.delete(rows);cache.set(rows,result);return result;}
+  const result=compileNativeTensor(build());cache.set(rows,result);if(cache.size>4)cache.delete(cache.keys().next().value);return result;
+};
+export function compileNativeTensorMoE({hiddenSize,intermediateSize,expertCount,activeExperts,sharedIntermediateSize=0,normalize=true}={}){
+  if(![hiddenSize,intermediateSize,expertCount,activeExperts].every(_r14_2_positive)||expertCount>2**24||activeExperts>expertCount||
+    !Number.isSafeInteger(sharedIntermediateSize)||sharedIntermediateSize<0||typeof normalize!=="boolean"||
+    ![hiddenSize*intermediateSize,hiddenSize*expertCount,hiddenSize*sharedIntermediateSize].every(n=>Number.isSafeInteger(n*4)))_r14_2_fail("invalid configuration");
+  const config=Object.freeze({hiddenSize,intermediateSize,expertCount,activeExperts,sharedIntermediateSize,normalize});
+  const numericPolicy="ordered-f32-softmax-topk-id-ties-swiglu-v1";
+  const model=Object.freeze({_r14_2_schema,config,numericPolicy,semanticHash:hashObject({_r14_2_schema,config,numericPolicy})});
+  _r14_2_owned.set(model,{router:new Map(),expert:new Map(),shared:new Map()});return model;
+}
+function state(model){const s=_r14_2_owned.get(model);if(!s)_r14_2_fail("expected compiled sparse graph");return s;}
+function input(model,hidden){
+  const h=model.config.hiddenSize,m=hidden?.length/h;
+  if(!(Array.isArray(hidden)||hidden instanceof Float32Array)||!_r14_2_positive(m)||
+    !Number.isSafeInteger(m*h*4))_r14_2_fail("invalid hidden rows");
+  const x=hidden instanceof Float32Array?hidden:Float32Array.from(hidden,decodeTensorNumber);
+  for(const value of x)if(!Number.isFinite(value))_r14_2_fail("nonfinite router input");
+  return {x,m,h};
+}
+// Select by rounded softmax probabilities (rather than by the original
+// logits), with a deterministic expert-id tie break. Normalize in rank
+// order, preserving the existing tensor arithmetic contract.
+export function routeNativeTensorMoE(model,probabilities){
+  state(model);
+  const {expertCount:E,activeExperts:K,normalize}=model.config,m=probabilities?.length/E;
+  if(!(probabilities instanceof Float32Array)||!_r14_2_positive(m)||!Number.isSafeInteger(m*K*4))_r14_2_fail("invalid probability rows");
+  const ids=new Uint32Array(m*K),weights=new Float32Array(m*K);
+  for(let i=0;i<m;i++){
+    const top=[];
+    for(let j=0;j<E;j++){
+      const p=probabilities[i*E+j];
+      if(!Number.isFinite(p)||p<0)_r14_2_fail("nonfinite or negative routing probability");
+      if(top.length===K&&p<=probabilities[i*E+top.at(-1)])continue;
+      let rank=top.length;
+      while(rank>0&&p>probabilities[i*E+top[rank-1]])rank--;
+      top.splice(rank,0,j);if(top.length>K)top.pop();
+    }
+    let total=0;
+    for(let k=0;k<K;k++){const j=top[k],p=probabilities[i*E+j];ids[i*K+k]=j;weights[i*K+k]=p;total=_r14_2_f(total+p);}
+    if(normalize){
+      if(!(total>0&&Number.isFinite(total)))_r14_2_fail("invalid selected routing weight sum");
+      for(let k=0;k<K;k++)weights[i*K+k]=_r14_2_f(weights[i*K+k]/total);
+    }
+  }
+  return {ids,weights,shape:[m,K]};
+}
+function expertParameters(h,d,p){
+  if(!p||typeof p!=="object")_r14_2_fail("missing expert parameters");
+  return {gate:createNativeTensorParameter([h,d],p.gate),up:createNativeTensorParameter([h,d],p.up),down:createNativeTensorParameter([d,h],p.down)};
+}
+function evalExpert(model,x,rows,p,{backend,shared=false}){
+  const c=model.config,h=c.hiddenSize,d=shared?c.sharedIntermediateSize:c.intermediateSize,
+    cache=state(model)[shared?"shared":"expert"];
+  const g=graph(cache,rows,()=>_r14_2_decl("x",[rows,h])+_r14_2_decl("gate",[h,d])+_r14_2_decl("up",[h,d])+_r14_2_decl("down",[d,h])+
+    (shared?_r14_2_decl("mix",[h,1]):"")+"let y=matmul(mul(silu(matmul(x,gate)),matmul(x,up)),down);"+
+    (shared?"output result=mul(y,sigmoid(matmul(x,mix)));":"output result=y;"));
+  const params=expertParameters(h,d,p);
+  if(shared)params.mix=createNativeTensorParameter([h,1],p.mix);
+  // Prepared arenas are shared by shape/backend, not by expert identity.
+  // A temporary parameter binding is not cached and cannot retain evicted
+  // expert weights. The native tensor layer owns scheduling and arithmetic.
+  return prepareNativeTensorExecution(g,params,{backend}).run({x});
+}
+export function evaluateNativeTensorMoERouter(model,hidden,router,{backend="auto"}={}){
+  const {x,m,h}=input(model,hidden),E=model.config.expertCount;
+  const g=graph(state(model).router,m,()=>_r14_2_decl("x",[m,h])+_r14_2_decl("router",[h,E])+
+    "output probabilities=softmax(matmul(x,router));");
+  const p=createNativeTensorParameter([h,E],router);
+  const r=prepareNativeTensorExecution(g,{router:p},{backend}).run({x});
+  const probabilities=r.outputs.probabilities.data;
+  return {...routeNativeTensorMoE(model,probabilities),probabilities,metrics:r.metrics};
+}
+export function runNativeTensorMoE(model,hidden,{router,loadExpert,loadShared}={},{
+  backend="auto",groupTokens=true
+}={}){
+  const c=model.config,{x,m,h}=input(model,hidden),K=c.activeExperts;
+  if(typeof loadExpert!=="function"||c.sharedIntermediateSize&&typeof loadShared!=="function"||typeof groupTokens!=="boolean")
+    _r14_2_fail("invalid expert source");
+  const routed=evaluateNativeTensorMoERouter(model,x,router,{backend}),{ids,weights}=routed;
+  const jobs=new Map();
+  for(let index=0;index<ids.length;index++){
+    const expert=ids[index];
+    if(!jobs.has(expert))jobs.set(expert,[]);
+    jobs.get(expert).push(index);
+  }
+  // Preserve each token's rank order when reducing, independent of expert
+  // scheduling. Batches retain only selected expert outputs, not a dense
+  // [tokens, all experts, hidden] tensor.
+  const locations=new Array(ids.length),nextRank=new Uint32Array(m),out=new Float32Array(m*h);
+  let expertCalls=0,matmulCalls=0,materializedInputs=0,parameterCopyBytes=0,expertInputCopyBytes=0,expertOutputBytes=0,peakExpertWeightBytes=0,
+    pendingBytes=0,peakPendingExpertOutputBytes=0;
+  function submit(group,data){
+    const block={data,remaining:group.length};
+    pendingBytes+=data.byteLength;
+    peakPendingExpertOutputBytes=Math.max(peakPendingExpertOutputBytes,pendingBytes);
+    for(let j=0;j<group.length;j++)locations[group[j]]={block,offset:j*h};
+    // Consume each newly available prefix of ranks, immediately releasing
+    // completed output blocks. In single-token decode only one output row
+    // remains live; grouped prefill retains only out-of-order dependencies.
+    for(const slot of group){
+      const i=Math.floor(slot/K),base=i*h;
+      while(nextRank[i]<K){
+        const index=i*K+nextRank[i],item=locations[index];
+        if(!item)break;
+        const {block,offset}=item,weight=weights[index];
+        for(let j=0;j<h;j++)out[base+j]=_r14_2_f(out[base+j]+_r14_2_f(weight*block.data[offset+j]));
+        locations[index]=undefined;
+        if(--block.remaining===0)pendingBytes-=block.data.byteLength;
+        nextRank[i]++;
+      }
+    }
+  }
+  const count=metrics=>{
+    matmulCalls+=metrics.packedWeights?.matmulCalls??0;
+    materializedInputs+=metrics.packedWeights?.materializedInputs??0;
+    parameterCopyBytes+=metrics.residentParameters?.parameterCopyBytes??0;
+  };
+  count(routed.metrics);
+  for(const [id,slots] of jobs){
+    const p=expertParameters(h,c.intermediateSize,loadExpert(id));
+    peakExpertWeightBytes=Math.max(peakExpertWeightBytes,[...new Set(Object.values(p))].reduce((n,v)=>n+v.storageBytes,0));
+    const groups=groupTokens?[slots]:slots.map(slot=>[slot]);
+    for(const group of groups){
+      const rows=group.length;let selected;
+      if(rows===1){const i=Math.floor(group[0]/K);selected=x.subarray(i*h,(i+1)*h);}
+      else{
+        selected=new Float32Array(rows*h);
+        for(let j=0;j<rows;j++){const i=Math.floor(group[j]/K);selected.set(x.subarray(i*h,(i+1)*h),j*h);}
+        expertInputCopyBytes+=selected.byteLength;
+      }
+      const result=evalExpert(model,selected,rows,p,{backend}),data=result.outputs.result.data;
+      expertCalls++;count(result.metrics);expertOutputBytes+=data.byteLength;
+      submit(group,data);
+    }
+  }
+  if(pendingBytes!==0||nextRank.some(rank=>rank!==K))_r14_2_fail("incomplete expert reduction");
+  if(c.sharedIntermediateSize){
+    const result=evalExpert(model,x,m,loadShared(),{backend,shared:true});
+    count(result.metrics);
+    const data=result.outputs.result.data;
+    for(let i=0;i<out.length;i++)out[i]=_r14_2_f(out[i]+data[i]);
+  }
+  return {schema:"gs-code/native-tensor-moe-result-v1",semanticHash:model.semanticHash,shape:[m,h],data:out,
+    routing:{ids,weights,shape:routed.shape},metrics:{tokens:m,expertCount:c.expertCount,activeExperts:K,
+      selectedExpertEvaluations:m*K,denseExpertEvaluations:m*c.expertCount,distinctExperts:jobs.size,expertCalls,
+      skippedExpertEvaluations:m*(c.expertCount-K),sharedExpertCalls:c.sharedIntermediateSize?1:0,
+      packedMatmulCalls:matmulCalls,materializedInputs,parameterCopyBytes,expertInputCopyBytes,expertOutputBytes,peakPendingExpertOutputBytes,peakExpertWeightBytes,
+      scope:"Ordered f32; sparse demand and compact weights; logical buffer bytes, not process RSS"}};
+}
+export function serializeNativeTensorMoEResult(result){
+  return {...result,data:Array.from(result.data,encodeTensorNumber),routing:{...result.routing,
+    ids:[...result.routing.ids],weights:Array.from(result.routing.weights,encodeTensorNumber)}};
+}
+
+// --- Merged from src/native-tensor-packed.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R14) ---
+// Compact, immutable weight bindings for the native f32 semantic graph.
+// Quantization is an explicit conversion of input values, not an identity
+// rewrite of the mathematical program. The executor never owns the source.
+const _r14_3_schema="gs-code/native-packed-weights-v1",ggmlSchema="gs-code/native-ggml-weights-v1",_r14_3_f=Math.fround;
+export const packedTensorFormats=Object.freeze(["fp16","bf16","int8","int4"]);
+const _r14_3_owned=new WeakMap();
+const _r14_3_fail=(m,code)=>{throw Object.assign(new Error("GS packed weights: "+m),code?{code}:{});};
+const bits=new DataView(new ArrayBuffer(4));
+function f32Bits(x){bits.setFloat32(0,x,true);return bits.getUint32(0,true);}
+function fromBits(x){bits.setUint32(0,x,true);return bits.getFloat32(0,true);}
+function roundShift(value,shift){
+  const divisor=2**shift,q=Math.floor(value/divisor),r=value-q*divisor;
+  return q+Number(r>divisor/2||r===divisor/2&&q%2===1);
+}
+export function encodeTensorFP16(value){
+  const raw=f32Bits(value),sign=(raw>>>16)&0x8000,exponent=(raw>>>23)&255,mantissa=raw&0x7fffff;
+  if(exponent===255)return sign|(mantissa?0x7e00:0x7c00);
+  if(exponent===0)return sign;
+  const e=exponent-127;
+  if(e>15)return sign|0x7c00;
+  if(e< -25)return sign;
+  if(e< -14)return sign|roundShift(0x800000+mantissa,-e-1);
+  return sign|(((e+15)<<10)+roundShift(mantissa,13));
+}
+export function decodeTensorFP16(word){
+  const sign=word&0x8000?-1:1,exponent=(word>>>10)&31,mantissa=word&1023;
+  if(exponent===31)return mantissa?NaN:sign*Infinity;
+  if(exponent===0)return sign*mantissa*2**-24;
+  return sign*(1024+mantissa)*2**(exponent-25);
+}
+export function encodeTensorBF16(value){
+  const raw=f32Bits(value);
+  if((raw&0x7f800000)===0x7f800000&&(raw&0x7fffff))return (raw>>>16)|0x40;
+  return ((raw+0x7fff+((raw>>>16)&1))>>>16)&0xffff;
+}
+export function decodeTensorBF16(word){return fromBits(word<<16);}
+const quantized=format=>format==="int8"||format==="int4";
+const sizeOf=shape=>shape[0]*shape[1];
+function shapeOf(shape){
+  if(!Array.isArray(shape)||shape.length!==2||!shape.every(n=>Number.isSafeInteger(n)&&n>0)||!Number.isSafeInteger(sizeOf(shape)*4))
+    _r14_3_fail("expected positive rank-two matrix shape");
+  return Object.freeze([...shape]);
+}
+function config(shape,format,groupSize){
+  shape=shapeOf(shape);
+  if(!packedTensorFormats.includes(format))_r14_3_fail("unknown format "+format);
+  if(quantized(format)){
+    groupSize??=64;
+    if(!Number.isSafeInteger(groupSize)||groupSize<1||groupSize>0xffffffff)_r14_3_fail("invalid quantization group size");
+  }else if(groupSize!==undefined)_r14_3_fail("group size is only meaningful for integer quantization");
+  const size=sizeOf(shape),payloadBytes=format==="int4"?Math.ceil(size/2):format==="int8"?size:size*2;
+  return {shape,format,groupSize,size,payloadBytes,scaleCount:quantized(format)?Math.ceil(size/groupSize):0};
+}
+// GGML blocks are stored by output column, as in the source GGUF tensor.
+// Preserve those bytes and scales rather than requantizing or transposing.
+const ggmlTypes=Object.freeze({
+  0:Object.freeze({format:"ggml-f32",elements:1,bytes:4}),
+  1:Object.freeze({format:"ggml-f16",elements:1,bytes:2}),
+  8:Object.freeze({format:"ggml-q8_0",elements:32,bytes:34}),
+  12:Object.freeze({format:"ggml-q4_k",elements:256,bytes:144}),
+  20:Object.freeze({format:"ggml-iq4_nl",elements:32,bytes:18}),
+  30:Object.freeze({format:"ggml-bf16",elements:1,bytes:2})
+});
+export function nativeTensorGGMLType(type){return ggmlTypes[type];}
+function ggmlConfig(shape,format){
+  shape=shapeOf(shape);
+  const block=Object.values(ggmlTypes).find(t=>t.format===format);
+  if(!block||shape[0]%block.elements)_r14_3_fail("invalid GGML matrix block layout");
+  const rowBytes=shape[0]/block.elements*block.bytes,size=sizeOf(shape);
+  return {shape,format,size,ggml:true,block,rowBytes,payloadBytes:rowBytes*shape[1],scaleCount:0};
+}
+const iq4Values=Object.freeze([-127,-104,-83,-65,-49,-35,-22,-10,1,13,25,38,53,69,89,113]);
+const le16=(data,p)=>data[p]|data[p+1]<<8;
+function ggmlDecodeBlock(c,data,p,out,start=0){
+  const format=c.format;
+  if(format==="ggml-f32"){out[start]=fromBits(data[p]|data[p+1]<<8|data[p+2]<<16|data[p+3]<<24);return;}
+  const half=le16(data,p);
+  if(format==="ggml-f16"||format==="ggml-bf16"){out[start]=format==="ggml-f16"?decodeTensorFP16(half):decodeTensorBF16(half);return;}
+  const d=decodeTensorFP16(half);
+  if(format==="ggml-q8_0"){
+    for(let i=0;i<32;i++){const q=data[p+2+i];out[start+i]=_r14_3_f(d*(q<128?q:q-256));}
+  }else if(format==="ggml-iq4_nl"){
+    for(let i=0;i<16;i++){const q=data[p+2+i];out[start+i]=_r14_3_f(d*iq4Values[q&15]);out[start+16+i]=_r14_3_f(d*iq4Values[q>>>4]);}
+  }else if(format==="ggml-q4_k"){
+    const min=decodeTensorFP16(le16(data,p+2)),s=p+4;
+    for(let g=0;g<8;g++){
+      const sc=g<4?data[s+g]&63:(data[s+g+4]&15)|((data[s+g-4]>>>6)<<4);
+      const mn=g<4?data[s+g+4]&63:(data[s+g+4]>>>4)|((data[s+g]>>>6)<<4);
+      const ds=_r14_3_f(d*sc),dm=_r14_3_f(min*mn),q=p+16+Math.floor(g/2)*32;
+      for(let j=0;j<32;j++){const code=(data[q+j]>>>((g%2)*4))&15;out[start+g*32+j]=_r14_3_f(_r14_3_f(ds*code)-dm);}
+    }
+  }else _r14_3_fail("unsupported GGML block");
+}
+// Content identity covers the actual quantized bytes and their logical shape.
+// Ownership is private; no full decoded weight matrix is constructed here.
+export function createNativeTensorGGMLWeights(data,{shape,format}={}){
+  const c=ggmlConfig(shape,format);
+  if(!(data instanceof Uint8Array)||data.byteLength!==c.payloadBytes)_r14_3_fail("GGML weight byte length mismatch");
+  return make(c,Uint8Array.from(data),new Float32Array(0));
+}
+// File ranges are read straight into a compiler-owned allocation. The
+// first access hashes actual bytes; subsequent reads of that same range
+// may reuse its digest only while the open file's revision is unchanged.
+// Unlike mmap, a concurrently truncated file is a checked read failure,
+// not a process-level SIGBUS. No caller receives the mutable payload.
+export function createNativeTensorGGMLFileReader(fd,{identityCapacity=16384}={}){
+  if(!Number.isSafeInteger(fd)||fd<0||!Number.isSafeInteger(identityCapacity)||identityCapacity<0)_r14_3_fail("invalid file reader configuration");
+  const revision=fstatSync(fd,{bigint:true}),size=Number(revision.size);
+  if(!revision.isFile()||!Number.isSafeInteger(size))_r14_3_fail("expected a regular weight file");
+  const identities=new Map(),empty=new Float32Array(0);
+  let readCalls=0,readBytes=0,hashedBytes=0,identityHits=0,readMs=0,hashMs=0;
+  function assertUnchanged(){
+    const now=fstatSync(fd,{bigint:true});
+    if(["dev","ino","size","mtimeNs","ctimeNs"].some(k=>now[k]!==revision[k]))_r14_3_fail("model file changed");
+  }
+  let asyncReads=0,asyncReadBytes=0;
+  function admit(position,shape,format){
+    const c=ggmlConfig(shape,format),length=c.payloadBytes;
+    if(!Number.isSafeInteger(position)||position<0||position>size-length)_r14_3_fail("file matrix range out of bounds");
+    assertUnchanged();
+    return {c,length,key:JSON.stringify([position,c.shape,format]),data:Buffer.allocUnsafeSlow(length),started:performance.now()};
+  }
+  function finish({c,length,key,data,started},async=false){
+    assertUnchanged();readMs+=performance.now()-started;readCalls++;readBytes+=length;
+    if(async){asyncReads++;asyncReadBytes+=length;}
+    const previous=identities.get(key),begin=performance.now(),weight=make(c,data,empty,undefined,previous);
+    if(previous){identityHits++;identities.delete(key);}
+    else{hashedBytes+=length;hashMs+=performance.now()-begin;}
+    if(identityCapacity){
+      identities.set(key,weight.identity);
+      if(identities.size>identityCapacity)identities.delete(identities.keys().next().value);
+    }
+    return weight;
+  }
+  function read(position,{shape,format}={}){
+    const range=admit(position,shape,format),{data,length}=range;
+    for(let offset=0;offset<length;){
+      const n=readSync(fd,data,offset,length-offset,position+offset);
+      if(!n)_r14_3_fail("unexpected end of weight file");
+      offset+=n;
+    }
+    return finish(range);
+  }
+  // libuv positional reads write into the very same private allocation as
+  // synchronous reads. The source owns the descriptor lease until completion.
+  async function readAsync(position,{shape,format}={}){
+    const range=admit(position,shape,format),{data,length}=range;
+    for(let offset=0;offset<length;){
+      const n=await new Promise((resolve,reject)=>readFileRange(fd,data,offset,length-offset,position+offset,(e,n)=>e?reject(e):resolve(n)));
+      if(!n)_r14_3_fail("unexpected end of weight file");
+      offset+=n;
+    }
+    return finish(range,true);
+  }
+  const fileRevision=createHash("sha256").update(JSON.stringify(["dev","ino","size","mtimeNs","ctimeNs"].map(k=>String(revision[k])))).digest("hex");
+  return Object.freeze({size,fileRevision,assertUnchanged,read,readAsync,describe:()=>({readCalls,readBytes,hashedBytes,
+    identityHits,identityEntries:identities.size,readMs,hashMs,ownershipCopyBytes:0,asyncReads,asyncReadBytes})});
+}
+function decodeGGMLColumn(s,column,out){
+  const {c,data}=s,{elements,bytes}=c.block;
+  for(let t=0,p=column*c.rowBytes;t<c.shape[0];t+=elements,p+=bytes)ggmlDecodeBlock(c,data,p,out,t);
+  return out;
+}
+// Embedding lookup is a direct column read from the same private weights.
+export function readNativeTensorGGMLColumn(weights,column,out){
+  const s=_r14_3_state(weights);
+  if(!s.c.ggml||!Number.isSafeInteger(column)||column<0||column>=s.c.shape[1])_r14_3_fail("invalid GGML column");
+  out??=new Float32Array(s.c.shape[0]);
+  if(!(out instanceof Float32Array)||out.length!==s.c.shape[0])_r14_3_fail("invalid GGML column output");
+  return decodeGGMLColumn(s,column,out);
+}
+function scaleBytes(scales){
+  const bytes=Buffer.allocUnsafe(scales.length*4);
+  for(let i=0;i<scales.length;i++)bytes.writeFloatLE(scales[i],i*4);
+  return bytes;
+}
+function make(c,data,scales,calibration,verifiedIdentity){
+  const metadata={schema:c.ggml?ggmlSchema:_r14_3_schema,shape:c.shape,format:c.format,...(c.groupSize===undefined?{}:{groupSize:c.groupSize})};
+  const identity=verifiedIdentity??createHash("sha256").update(JSON.stringify(metadata)).update(data).update(scaleBytes(scales)).digest("hex");
+  const weights=Object.freeze({...metadata,identity,storageBytes:data.byteLength+scales.byteLength,denseBytes:c.size*4,
+    ...(calibration?{calibration:Object.freeze(calibration)}:{})});
+  _r14_3_owned.set(weights,{c,data,scales});return weights;
+}
+function _r14_3_state(weights){
+  const s=_r14_3_owned.get(weights);if(!s)_r14_3_fail("expected compiler-owned packed weights");return s;
+}
+export const isPackedNativeTensorWeights=value=>_r14_3_owned.has(value);
+function rne(x){
+  const lower=Math.floor(x),fraction=x-lower;
+  return lower+Number(fraction>.5||fraction===.5&&lower%2!==0);
+}
+function codeAt(s,i){
+  const {data,c}=s;
+  if(c.format==="int8"){const q=data[i];return q<128?q:q-256;}
+  const q=(data[Math.floor(i/2)]>>((i%2)*4))&15;return q<8?q:q-16;
+}
+function at(s,i){
+  const {c,data,scales}=s;
+  if(quantized(c.format))return _r14_3_f(codeAt(s,i)*scales[Math.floor(i/c.groupSize)]);
+  const word=data[i*2]|data[i*2+1]<<8;
+  return c.format==="fp16"?decodeTensorFP16(word):decodeTensorBF16(word);
+}
+function numberAt(data,i){
+  const raw=data[i]==="-0"?-0:data[i];
+  if(typeof raw!=="number"||!Number.isFinite(raw)||!Number.isFinite(_r14_3_f(raw)))_r14_3_fail("non-finite source weight at "+i);
+  return _r14_3_f(raw);
+}
+export function validateNativeTensorErrorBudget(budget){
+  if(!budget||typeof budget!=="object"||Array.isArray(budget))_r14_3_fail("expected error budget object");
+  for(const [k,v] of Object.entries(budget))
+    if(!["maxAbsoluteError","rmse","relativeL2Error","changed","signedZeroChanges"].includes(k)||typeof v!=="number"||!Number.isFinite(v)||v<0||(["changed","signedZeroChanges"].includes(k)&&!Number.isSafeInteger(v)))_r14_3_fail("invalid error budget "+k);
+}
+export function packNativeTensorWeights(source,{shape,format,groupSize,budget={}}={}){
+  const c=config(shape,format,groupSize);validateNativeTensorErrorBudget(budget);
+  if(!(source instanceof Float32Array||Array.isArray(source))||source.length!==c.size)_r14_3_fail("source length does not match shape");
+  const data=new Uint8Array(c.payloadBytes),scales=new Float32Array(c.scaleCount),s={c,data,scales};
+  if(quantized(format)){
+    const bound=format==="int8"?127:7;
+    for(let g=0;g<scales.length;g++){
+      const start=g*c.groupSize,end=Math.min(c.size,start+c.groupSize);
+      let maximum=0;
+      for(let i=start;i<end;i++)maximum=Math.max(maximum,Math.abs(numberAt(source,i)));
+      let scale=maximum===0?0:_r14_3_f(maximum/bound)||2**-149;
+      // A finite f32 maximum near the overflow boundary can round the
+      // reconstructed top code to infinity. Move the positive scale down.
+      if(!Number.isFinite(_r14_3_f(scale*bound)))scale=fromBits(f32Bits(scale)-1);
+      scales[g]=scale;
+      for(let i=start;i<end;i++){
+        const q=scale===0?0:Math.max(-bound,Math.min(bound,rne(numberAt(source,i)/scale)));
+        if(format==="int8")data[i]=q&255;
+        else data[Math.floor(i/2)]|=(q&15)<<((i%2)*4);
+      }
+    }
+  }else for(let i=0;i<c.size;i++){
+    const value=numberAt(source,i),word=format==="fp16"?encodeTensorFP16(value):encodeTensorBF16(value);
+    data[2*i]=word&255;data[2*i+1]=word>>>8;
+  }
+  let maxAbsoluteError=0,squaredError=0,squaredSource=0,changed=0,signedZeroChanges=0;
+  for(let i=0;i<c.size;i++){
+    const original=numberAt(source,i),decoded=at(s,i);
+    if(!Number.isFinite(decoded))_r14_3_fail("format overflow at "+i,"GS_PACKED_OVERFLOW");
+    const delta=decoded-original;
+    if(!Object.is(original,decoded))changed++;
+    if(original===0&&decoded===0&&!Object.is(original,decoded))signedZeroChanges++;
+    maxAbsoluteError=Math.max(maxAbsoluteError,Math.abs(delta));squaredError+=delta*delta;squaredSource+=original*original;
+  }
+  const calibration={elements:c.size,changed,signedZeroChanges,maxAbsoluteError,rmse:Math.sqrt(squaredError/c.size),
+    relativeL2Error:squaredSource===0?0:Math.sqrt(squaredError/squaredSource)};
+  for(const [key,limit] of Object.entries(budget))if(calibration[key]>limit)_r14_3_fail("error budget exceeded: "+key+" = "+calibration[key]+" > "+limit,"GS_PACKED_BUDGET");
+  return make(c,data,scales,calibration);
+}
+export function decodeNativeTensorWeights(weights,out){
+  const s=_r14_3_state(weights);out??=new Float32Array(s.c.size);
+  if(!(out instanceof Float32Array)||out.length!==s.c.size)_r14_3_fail("invalid dense output");
+  if(s.c.ggml){
+    const [k,n]=s.c.shape,column=new Float32Array(k);
+    for(let j=0;j<n;j++){decodeGGMLColumn(s,j,column);for(let t=0;t<k;t++)out[t*n+j]=column[t];}
+  }else for(let i=0;i<out.length;i++)out[i]=at(s,i);
+  return out;
+}
+// Portable wire representation contains the actual packed bytes and scales,
+// not an unverifiable claim about the unavailable original calibration data.
+export function exportNativeTensorWeights(weights){
+  const {c,data,scales}=_r14_3_state(weights);
+  return {schema:c.ggml?ggmlSchema:_r14_3_schema,shape:c.shape,format:c.format,...(c.groupSize===undefined?{}:{groupSize:c.groupSize}),
+    data:Buffer.from(data).toString("base64"),scales:scaleBytes(scales).toString("base64"),identity:weights.identity};
+}
+function base64(text,expected){
+  if(typeof text!=="string"||text.length!==Math.ceil(expected/3)*4)_r14_3_fail("incorrect packed byte length");
+  const bytes=Buffer.from(text,"base64");
+  if(bytes.length!==expected||bytes.toString("base64")!==text)_r14_3_fail("invalid canonical base64");
+  return bytes;
+}
+export function importNativeTensorWeights(wire){
+  if(isPackedNativeTensorWeights(wire))return wire;
+  if(!wire||typeof wire!=="object"||Array.isArray(wire)||![_r14_3_schema,ggmlSchema].includes(wire.schema)||
+    Object.keys(wire).some(k=>!["schema","shape","format","groupSize","data","scales","identity"].includes(k)))_r14_3_fail("invalid packed representation");
+  if(wire.schema===ggmlSchema){
+    if(wire.groupSize!==undefined||wire.scales!=="")_r14_3_fail("GGML scales are embedded in blocks");
+    const c=ggmlConfig(wire.shape,wire.format),result=make(c,Uint8Array.from(base64(wire.data,c.payloadBytes)),new Float32Array(0));
+    if(result.identity!==wire.identity)_r14_3_fail("packed weight identity mismatch");
+    return result;
+  }
+  const c=config(wire.shape,wire.format,wire.groupSize),data=Uint8Array.from(base64(wire.data,c.payloadBytes)),raw=base64(wire.scales,c.scaleCount*4),scales=new Float32Array(c.scaleCount);
+  for(let i=0;i<scales.length;i++){
+    scales[i]=raw.readFloatLE(i*4);
+    if(!Number.isFinite(scales[i])||scales[i]<0||Object.is(scales[i],-0))_r14_3_fail("invalid quantization scale");
+  }
+  if(c.format==="int4"&&c.size%2&&data.at(-1)&0xf0)_r14_3_fail("noncanonical nibble padding");
+  const s={c,data,scales};
+  for(let i=0;i<c.size;i++){
+    if(quantized(c.format)){
+      const q=codeAt(s,i),bound=c.format==="int8"?127:7;
+      if(Math.abs(q)>bound||scales[Math.floor(i/c.groupSize)]===0&&q!==0)_r14_3_fail("invalid quantization code");
+    }
+    if(!Number.isFinite(at(s,i)))_r14_3_fail("non-finite packed weight");
+  }
+  const result=make(c,data,scales);
+  if(result.identity!==wire.identity)_r14_3_fail("packed weight identity mismatch");
+  return result;
+}
+export function resolveNativeTensorWeight(value){
+  if(isPackedNativeTensorWeights(value))return value;
+  return [_r14_3_schema,ggmlSchema].includes(value?.schema)?importNativeTensorWeights(value):undefined;
+}
+// The packed representation is decoded in bounded pieces at use. No full
+// dense weight matrix is constructed. Each output accumulates increasing k
+// with the existing GS f32 mul/add rounding sequence.
+export function packedNativeTensorMatmul(weights,a,out,m,k,n,backend){
+  const s=_r14_3_state(weights);
+  if(!Number.isSafeInteger(m)||m<=0||s.c.shape[0]!==k||s.c.shape[1]!==n||!(a instanceof Float32Array)||!(out instanceof Float32Array)||a.length!==m*k||out.length!==m*n)
+    _r14_3_fail("matmul shape mismatch");
+  if(a.buffer===out.buffer&&a.byteOffset<out.byteOffset+out.byteLength&&out.byteOffset<a.byteOffset+a.byteLength)_r14_3_fail("overlapping matmul output");
+  if(backend!==undefined&&dispatchPackedTensorMatmul(backend,a,s.data,s.scales,out,m,k,n,s.c.format,s.c.groupSize??0))return;
+  out.fill(0);
+  if(s.c.ggml){
+    const {elements,bytes}=s.c.block,block=new Float32Array(elements);
+    for(let j=0;j<n;j++)for(let t=0,p=j*s.c.rowBytes;t<k;t+=elements,p+=bytes){
+      ggmlDecodeBlock(s.c,s.data,p,block);
+      for(let i=0;i<m;i++){
+        let sum=out[i*n+j];for(let b=0;b<elements;b++)sum=_r14_3_f(sum+_r14_3_f(a[i*k+t+b]*block[b]));out[i*n+j]=sum;
+      }
+    }
+    return;
+  }
+  for(let t=0;t<k;t++)for(let j=0;j<n;j++){
+    const weight=at(s,t*n+j);
+    for(let i=0;i<m;i++)out[i*n+j]=_r14_3_f(out[i*n+j]+_r14_3_f(a[i*k+t]*weight));
+  }
+}
+
+// --- Merged from src/native-tensor-qwen4-wide.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R14) ---
+// Architecture bindings for Qwen4's wide residual and PLE. All compact
+// parameters and demanded embedding columns use the caller's GGUF cache.
+const _r14_4_fail=m=>{throw new Error("GS Qwen4 wide: "+m);};
+const _r14_4_positive=n=>Number.isSafeInteger(n)&&n>0;
+const _r14_4_same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+export function bindNativeGGUFQwen4Wide(source,cache){
+  const meta=source.metadata,get=k=>meta["qwen4exp."+k],h=get("embedding_length"),streams=get("hyper_connection.count"),
+    rank=get("hyper_connection.low_rank"),layerCount=get("block_count"),epsilon=get("attention.layer_norm_rms_epsilon"),maxLength=get("context_length");
+  if(![h,streams,rank,layerCount,maxLength].every(_r14_4_positive))_r14_4_fail("invalid hyperconnection configuration");
+  const mixer=compileNativeTensorHyperconnection({hiddenSize:h,streams,rank,epsilon}),
+    head=compileNativeTensorHyperconnection({hiddenSize:h,streams,rank,epsilon,inject:false}),width=h*streams,
+    descriptors=new Map(source.tensors.map(t=>[t.name,t]));
+  const check=(name,shape)=>{
+    const t=descriptors.get(name);
+    if(!t||t.bytes===null||!_r14_4_same(t.dimensions,shape))_r14_4_fail("missing or incompatible parameter "+name);
+    return t;
+  };
+  function mixerNames(layer,kind){
+    if(kind==="head")return {norm:"output_hc_norm.weight",down:"output_hc_down.weight",up:"output_hc_up.weight"};
+    if(!Number.isSafeInteger(layer)||layer<0||layer>=layerCount||!["attn","ffn"].includes(kind))_r14_4_fail("invalid mixer stage");
+    const prefix="blk."+layer+".hc_"+kind;
+    return {norm:prefix+"_norm.weight",down:prefix+"_down_inject.weight",up:prefix+"_up.weight"};
+  }
+  let mixerParameterBytes=0;
+  function validateMixer(layer,kind){
+    const names=mixerNames(layer,kind),model=kind==="head"?head:mixer;
+    for(const [key,shape] of Object.entries(model.parameterShapes))mixerParameterBytes+=check(names[key],shape).bytes;
+  }
+  for(let l=0;l<layerCount;l++){validateMixer(l,"attn");validateMixer(l,"ffn");}
+  validateMixer(null,"head");
+  const tokenTable=descriptors.get("token_embd.weight"),vocabSize=tokenTable?.dimensions[1];
+  if(!_r14_4_positive(vocabSize))_r14_4_fail("invalid vocabulary");
+  check("token_embd.weight",[h,vocabSize]);
+  const classifier=check(descriptors.has("output.weight")?"output.weight":"token_embd.weight",[h,vocabSize]),headGraphs=new Map();
+  // Output vocabulary columns are independently computable. Select a
+  // bounded tile from the shared cache rather than materializing a second
+  // dense classifier. The original column order and dot contract remain.
+  function projectLogits(hidden,{backend="auto",tileColumns=8192}={}){
+    source.assertUnchanged();
+    if(!classifier)_r14_4_fail("missing output classifier");
+    if(!(hidden instanceof Float32Array)||!_r14_4_positive(hidden.length/h)||!_r14_4_positive(tileColumns))_r14_4_fail("invalid classifier input");
+    const m=hidden.length/h,logits=new Float32Array(m*vocabSize),before=cache.describe();
+    let tiles=0,packedCalls=0,parameterCopyBytes=0,materialized=0;
+    for(let j=0;j<vocabSize;){
+      const count=Math.min(tileColumns,vocabSize-j),key=m+":"+count;
+      let graph=headGraphs.get(key);
+      if(!graph){
+        graph=compileNativeTensor("input x:f32("+m+","+h+");input w:f32("+h+","+count+");output logits=matmul(x,w);");
+        headGraphs.set(key,graph);if(headGraphs.size>6)headGraphs.delete(headGraphs.keys().next().value);
+      }
+      const w=cache.get(classifier.name,{columns:[j,count]}),
+        result=prepareNativeTensorExecution(graph,{w},{backend}).run({x:hidden}),data=result.outputs.logits.data;
+      for(let i=0;i<m;i++)logits.set(data.subarray(i*count,(i+1)*count),i*vocabSize+j);
+      packedCalls+=result.metrics.packedWeights?.matmulCalls??0;parameterCopyBytes+=result.metrics.residentParameters?.parameterCopyBytes??0;
+      materialized+=result.metrics.packedWeights?.materializedInputs??0;tiles++;j+=count;
+    }
+    source.assertUnchanged();
+    if(!logits.every(Number.isFinite))_r14_4_fail("nonfinite logits");
+    return {data:logits,shape:[m,vocabSize],metrics:{tiles,tileColumns,classifierBytes:classifier.bytes,
+      packedMatmulCalls:packedCalls,parameterCopyBytes,materializedPackedInputs:materialized,readBytes:cache.describe().readBytes-before.readBytes}};
+  }
+  const pleLayers=get("ple.layers")??[];
+  if(!Array.isArray(pleLayers)||new Set(pleLayers).size!==pleLayers.length||
+    pleLayers.some(l=>!Number.isSafeInteger(l)||l<0||l>=layerCount))_r14_4_fail("invalid PLE layers");
+  const pleSet=new Set(pleLayers),pleSessions=new WeakMap();
+  let ple=null,table=null,pleParameterBytes=0;
+  const pleNames=l=>Object.fromEntries(Object.entries({key:"ple_key",value:"ple_value",normKey:"ple_norm_key",
+    normQuery:"ple_norm_query",normConv:"ple_norm_conv",conv:"ple_conv1d"}).map(([key,name])=>[key,"blk."+l+"."+name+".weight"]));
+  if(pleLayers.length){
+    table=descriptors.get("per_layer_token_embd.weight");const headWidth=get("embedding_length_per_layer_input"),tableRows=table?.dimensions[1];
+    check("per_layer_token_embd.weight",[headWidth,tableRows]);
+    ple=compileNativeTensorPLE({hiddenSize:h,streams,ngramSize:get("ple.ngram_size"),headsPerNgram:get("ple.heads_per_ngram"),
+      headWidth,convKernel:get("ple.conv_kernel"),epsilon,eosToken:get("ple.eos_token_id"),vocabSize,tableRows,
+      multipliers:get("ple.layer_multipliers"),headOffsets:get("ple.head_offsets"),headVocabSizes:get("ple.head_vocab_sizes")});
+    for(const layer of pleLayers){
+      const names=pleNames(layer);
+      for(const [key,shape] of Object.entries(ple.parameterShapes))pleParameterBytes+=check(names[key],shape).bytes;
+    }
+  }
+  // The session is source-bound, and the source snapshot is rechecked on
+  // every operation. This identity describes its table binding, not a
+  // claimed whole-file cryptographic digest of the multi-GB table.
+  const embeddingIdentity=table?hashObject({source:source.describe().shards,table}):null;
+  const bindings=names=>Object.fromEntries(Object.entries(names).map(([key,name])=>[key,cache.get(name)]));
+  function column(name,id){return readNativeTensorGGMLColumn(cache.get(name,{columns:[id,1]}),0);}
+  function tokenIds(tokens){
+    if(!(Array.isArray(tokens)||tokens instanceof Uint32Array)||!tokens.length||
+      !tokens.every(t=>Number.isSafeInteger(t)&&t>=0&&t<vocabSize))_r14_4_fail("invalid token IDs");
+    return tokens;
+  }
+  function wrapPLE(layer,session){
+    const describe=()=>({...session.describe(),layer});
+    const api=Object.freeze({
+      describe,exportState(){source.assertUnchanged();return {...session.exportState(),layer};},
+      fork(options){source.assertUnchanged();return wrapPLE(layer,session.fork(options));},
+      restore(other,options){
+        source.assertUnchanged();const saved=pleSessions.get(other);if(!saved||saved.layer!==layer)_r14_4_fail("incompatible PLE checkpoint");
+        session.restore(saved.session,options);return describe();
+      },
+      step(residual,tokens,{backend="auto",expectedRevision}={}){
+        source.assertUnchanged();tokenIds(tokens);
+        const prior=session.describe();
+        if(prior.length+tokens.length>maxLength)_r14_4_fail("context length exceeded");
+        if(expectedRevision!==undefined&&expectedRevision!==prior.revision)_r14_4_fail("stale revision");
+        const before=cache.describe(),staged=session.fork(),params=bindings(pleNames(layer));
+        const rowBefore=cache.describe(),result=staged.step(residual,tokens,params,{backend,embeddingIdentity,
+          loadRow:id=>column(table.name,id)});
+        source.assertUnchanged();const after=cache.describe(),now=session.restore(staged,{expectedRevision:prior.revision});
+        return {...result,layer,length:now.length,revision:now.revision,metrics:{...result.metrics,
+          embeddingTableBytes:table.bytes,embeddingReadBytes:after.readBytes-rowBefore.readBytes,
+          placement:Object.fromEntries(["hits","misses","readBytes","evictions","bypasses"].map(k=>[k,after[k]-before[k]])),
+          residentParameterBytes:after.residentBytes,capacityBytes:after.capacityBytes}};
+      }
+    });pleSessions.set(api,{layer,session});return api;
+  }
+  return Object.freeze({
+    describe:()=>({hiddenSize:h,streams,rank,width,vocabSize,mixerCount:2*layerCount+1,mixerParameterBytes,classifierBytes:classifier?.bytes??null,
+      ple:ple?{layers:[...pleLayers],config:ple.config,tableBytes:table.bytes,parameterBytes:pleParameterBytes,
+        stateBytes:ple.stateBytes*pleLayers.length}:null}),
+    projectLogits,
+    staticMatrices(layer){
+      return [...Object.values(mixerNames(layer,"attn")),...Object.values(mixerNames(layer,"ffn")),
+        ...(pleSet.has(layer)?Object.values(pleNames(layer)):[])];
+    },
+    embed(tokens){
+      source.assertUnchanged();tokenIds(tokens);
+      const data=new Float32Array(tokens.length*width),memo=new Map();
+      for(let i=0;i<tokens.length;i++){
+        const id=tokens[i];let row=memo.get(id);
+        if(!row){row=column("token_embd.weight",id);memo.set(id,row);}
+        for(let s=0;s<streams;s++)data.set(row,i*width+s*h);
+      }
+      source.assertUnchanged();return {shape:[tokens.length,width],data};
+    },
+    mix(layer,kind,residual,options){
+      source.assertUnchanged();const result=runNativeTensorHyperconnection(kind==="head"?head:mixer,residual,bindings(mixerNames(layer,kind)),options);
+      source.assertUnchanged();return result;
+    },
+    combine(residual,block,injection){return combineNativeTensorHyperconnection(mixer,residual,block,injection);},
+    hasPLE(layer){return pleSet.has(layer);},
+    pleSession(layer){source.assertUnchanged();if(!pleSet.has(layer))_r14_4_fail("not a PLE layer");return wrapPLE(layer,createNativeTensorPLESession(ple));},
+    equalPLEStates(a,b){
+      source.assertUnchanged();const x=pleSessions.get(a),y=pleSessions.get(b);
+      if(!x||!y)_r14_4_fail("unknown PLE session");
+      return x.layer===y.layer&&equalNativeTensorPLEStates(x.session,y.session);
+    },
+    describePLESessions(list){
+      source.assertUnchanged();if(!Array.isArray(list))_r14_4_fail("expected PLE sessions");
+      return describeNativeTensorPLESessions(list.map(h=>{const s=pleSessions.get(h);if(!s)_r14_4_fail("unknown PLE session");return s.session;}));
+    }
+  });
+}
+
+// --- merged from src/native-tensor-hyperconnection.mjs (R10) ---
+// Low-rank gated stream composition. Projection arithmetic remains in
+// the common tensor graph and original-layout compact parameter executor.
+const _hcF=Math.fround,_hcOwned=new WeakMap();
+const _hcFail=m=>{throw new Error("GS hyperconnection: "+m);};
+const _hcPos=n=>Number.isSafeInteger(n)&&n>0;
+const _hcChecked=n=>{if(!Number.isSafeInteger(n*4)||n<0)_hcFail("shape overflow");return n;};
+const _hcDecl=(name,shape)=>"input "+name+":f32("+shape.join(",")+");";
+const _hcSigmoid=x=>_hcF(1/_hcF(1+_hcF(Math.exp(-x))));
+export function compileNativeTensorHyperconnection({hiddenSize,streams,rank,inject=true,epsilon=1e-6}={}){
+  if(![hiddenSize,streams,rank].every(_hcPos)||typeof inject!=="boolean"||typeof epsilon!=="number"||
+    !(_hcF(epsilon)>0&&Number.isFinite(_hcF(epsilon))))_hcFail("invalid configuration");
+  const width=_hcChecked(hiddenSize*streams),projectionWidth=_hcChecked(rank+(inject?streams:0));
+  _hcChecked(width*projectionWidth);_hcChecked(rank*width);
+  const config=Object.freeze({hiddenSize,streams,rank,inject,epsilon:_hcF(epsilon),width,projectionWidth,inverseStreams:_hcF(1/streams)});
+  const parameterShapes=Object.freeze({norm:Object.freeze([width]),down:Object.freeze([width,projectionWidth]),up:Object.freeze([rank,width])});
+  const schema="gs-code/native-tensor-hyperconnection-v1",numericPolicy="ordered-f32-grouped-rms-low-rank-sigmoid-injection-v1";
+  const model=Object.freeze({schema,config,parameterShapes,numericPolicy,semanticHash:hashObject({schema,config,numericPolicy})});
+  _hcOwned.set(model,{graphs:new Map(),ones:createNativeTensorParameter([hiddenSize],new Float32Array(hiddenSize).fill(1))});return model;
+}
+function _r14_4_state(model){const s=_hcOwned.get(model);if(!s)_hcFail("expected compiled mixer");return s;}
+function graphs(model,m){
+  const cache=_r14_4_state(model).graphs,c=model.config;
+  if(cache.has(m)){const pair=cache.get(m);cache.delete(m);cache.set(m,pair);return pair;}
+  const pre=compileNativeTensor(_hcDecl("x",[m,c.width])+_hcDecl("ones",[c.hiddenSize])+_hcDecl("norm",[c.width])+_hcDecl("eps",[])+
+    _hcDecl("down",[c.width,c.projectionWidth])+"let xn=mul(rmsnorm_heads(x,ones,eps),norm);output normalized=xn;output projected=matmul(xn,down);");
+  const post=compileNativeTensor(_hcDecl("xn",[m,c.width])+_hcDecl("lo",[m,c.rank])+_hcDecl("up",[c.rank,c.width])+_hcDecl("inv",[])+
+    "output gated=mul(xn,sigmoid(matmul(silu(mul(lo,inv)),up)));");
+  const pair={pre,post};cache.set(m,pair);if(cache.size>4)cache.delete(cache.keys().next().value);return pair;
+}
+function rows(value,width){
+  if(!(value instanceof Float32Array||Array.isArray(value))||!_hcPos(value.length/width))_hcFail("invalid hidden rows");
+  const x=value instanceof Float32Array?value:Float32Array.from(value,decodeTensorNumber);
+  if(!x.every(Number.isFinite))_hcFail("nonfinite hidden rows");return x;
+}
+function split(c,projected,m){
+  if(!c.inject)return {lo:projected,injection:null,copyBytes:0};
+  if(m===1)return {lo:projected.subarray(0,c.rank),injection:projected.subarray(c.rank),copyBytes:0};
+  const lo=new Float32Array(m*c.rank),injection=new Float32Array(m*c.streams);
+  for(let i=0;i<m;i++){
+    const p=i*c.projectionWidth;
+    lo.set(projected.subarray(p,p+c.rank),i*c.rank);
+    injection.set(projected.subarray(p+c.rank,p+c.projectionWidth),i*c.streams);
+  }
+  return {lo,injection,copyBytes:lo.byteLength+injection.byteLength};
+}
+export function runNativeTensorHyperconnection(model,residual,bindings,{backend="auto"}={}){
+  const s=_r14_4_state(model),c=model.config,shape=model.parameterShapes,x=rows(residual,c.width),m=x.length/c.width;
+  if(!bindings||Object.keys(bindings).length!==3||["norm","down","up"].some(k=>!Object.hasOwn(bindings,k)))_hcFail("invalid parameter bindings");
+  let norm=bindings.norm;
+  const packedNorm=resolveNativeTensorWeight(norm);
+  if(packedNorm){if(packedNorm.shape[0]!==c.width||packedNorm.shape[1]!==1)_hcFail("invalid norm shape");norm=decodeNativeTensorWeights(packedNorm);}
+  const p={norm:createNativeTensorParameter(shape.norm,norm),down:createNativeTensorParameter(shape.down,bindings.down),up:createNativeTensorParameter(shape.up,bindings.up)};
+  const {pre,post}=graphs(model,m);
+  const a=prepareNativeTensorExecution(pre,{ones:s.ones,norm:p.norm,eps:[c.epsilon],down:p.down},{backend}).run({x});
+  const parts=split(c,a.outputs.projected.data,m);
+  const b=prepareNativeTensorExecution(post,{up:p.up,inv:[c.inverseStreams]},{backend}).run({xn:a.outputs.normalized.data,lo:parts.lo});
+  const gated=b.outputs.gated.data,mixed=new Float32Array(m*c.hiddenSize);
+  for(let i=0;i<m;i++)for(let j=0;j<c.hiddenSize;j++){
+    let sum=0;for(let t=0;t<c.streams;t++)sum=_hcF(sum+gated[i*c.width+t*c.hiddenSize+j]);
+    mixed[i*c.hiddenSize+j]=_hcF(sum*c.inverseStreams);
+  }
+  if(!mixed.every(Number.isFinite)||parts.injection&&!parts.injection.every(Number.isFinite))_hcFail("nonfinite mixer result");
+  return {schema:"gs-code/native-tensor-hyperconnection-result-v1",semanticHash:model.semanticHash,shape:[m,c.hiddenSize],
+    data:mixed,injection:parts.injection,injectionShape:c.inject?[m,c.streams]:null,
+    metrics:{rows:m,streams:c.streams,rank:c.rank,mergedProjection:c.inject,projectionSplitCopyBytes:parts.copyBytes,
+      packedMatmulCalls:(a.metrics.packedWeights?.matmulCalls??0)+(b.metrics.packedWeights?.matmulCalls??0),
+      materializedPackedInputs:(a.metrics.packedWeights?.materializedInputs??0)+(b.metrics.packedWeights?.materializedInputs??0),
+      parameterCopyBytes:(a.metrics.residentParameters?.parameterCopyBytes??0)+(b.metrics.residentParameters?.parameterCopyBytes??0),
+      projection:a.metrics,gating:b.metrics}};
+}
+export function combineNativeTensorHyperconnection(model,residual,block,injection){
+  _r14_4_state(model);const c=model.config;
+  if(!c.inject)_hcFail("output mixer has no injection");
+  const x=rows(residual,c.width),b=rows(block,c.hiddenSize),p=rows(injection,c.streams),m=x.length/c.width;
+  if(b.length!==m*c.hiddenSize||p.length!==m*c.streams)_hcFail("row count mismatch");
+  const out=new Float32Array(x.length);
+  for(let i=0;i<m;i++)for(let s=0;s<c.streams;s++){
+    const w=_hcF(2*_hcSigmoid(_hcF(p[i*c.streams+s]*c.inverseStreams))),offset=i*c.width+s*c.hiddenSize;
+    for(let j=0;j<c.hiddenSize;j++)out[offset+j]=_hcF(x[offset+j]+_hcF(b[i*c.hiddenSize+j]*w));
+  }
+  if(!out.every(Number.isFinite))_hcFail("nonfinite residual output");return out;
+}
+
+// --- Merged from src/native-tensor-qwen4-wide.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R13) ---
+// Hashed per-layer embeddings (PLE): exact uint64 n-gram lookup, compact
+// row demand, gated grouped projections and fixed-size dilated history.
+const _r14_4_f=Math.fround,_r14_4_models=new WeakMap(),_r14_4_sessions=new WeakMap();
+const _r14_4__r13g1_fail=m=>{throw new Error("GS PLE: "+m);};
+const _r14_4__r13g1_positive=n=>Number.isSafeInteger(n)&&n>0;
+const _r14_4_checked=n=>{if(!Number.isSafeInteger(n*4)||n<0)_r14_4__r13g1_fail("shape overflow");return n;};
+const _r14_4_size=a=>a.reduce((x,y)=>x*y,1);
+const _r14_4_decl=(name,shape)=>"input "+name+":f32("+shape.join(",")+");";
+const _r14_4__r13g1_same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+const sigmoid=x=>_r14_4_f(1/_r14_4_f(1+_r14_4_f(Math.exp(-x))));
+const silu=x=>_r14_4_f(x/_r14_4_f(1+_r14_4_f(Math.exp(-x))));
+function uint64(x){
+  if(!(typeof x==="bigint"||typeof x==="number"&&Number.isSafeInteger(x)||typeof x==="string"&&/^\d+$/.test(x)))_r14_4__r13g1_fail("invalid uint64 multiplier");
+  const n=BigInt(x);if(n<0n||n>0xffffffffffffffffn)_r14_4__r13g1_fail("invalid uint64 multiplier");return n;
+}
+export function compileNativeTensorPLE({hiddenSize,streams,ngramSize,headsPerNgram,headWidth,convKernel,epsilon=1e-6,
+  eosToken,vocabSize,tableRows,multipliers,headOffsets,headVocabSizes}={}){
+  if(![hiddenSize,streams,ngramSize,headsPerNgram,headWidth,convKernel,vocabSize,tableRows].every(_r14_4__r13g1_positive)||
+    ngramSize<2||vocabSize>2**32||tableRows>2**32||!Number.isSafeInteger(eosToken)||eosToken<0||eosToken>=vocabSize||
+    typeof epsilon!=="number"||!(_r14_4_f(epsilon)>0&&Number.isFinite(_r14_4_f(epsilon))))_r14_4__r13g1_fail("invalid configuration");
+  const heads=_r14_4_checked((ngramSize-1)*headsPerNgram),embeddingWidth=_r14_4_checked(heads*headWidth),width=_r14_4_checked(hiddenSize*streams),
+    historyRows=_r14_4_checked((convKernel-1)*ngramSize);
+  _r14_4_checked(embeddingWidth*width);_r14_4_checked(embeddingWidth*hiddenSize);_r14_4_checked(width*historyRows);_r14_4_checked(width*convKernel);
+  if(!Array.isArray(multipliers)||multipliers.length!==ngramSize||!Array.isArray(headOffsets)||!Array.isArray(headVocabSizes)||
+    headOffsets.length!==heads||headVocabSizes.length!==heads||
+    headOffsets.some((x,i)=>!Number.isSafeInteger(x)||x<0||!_r14_4__r13g1_positive(headVocabSizes[i])||x>tableRows-headVocabSizes[i]))_r14_4__r13g1_fail("invalid hash geometry");
+  const mult=multipliers.map(uint64),config=Object.freeze({hiddenSize,streams,ngramSize,headsPerNgram,headWidth,convKernel,epsilon:_r14_4_f(epsilon),
+    eosToken,vocabSize,tableRows,heads,embeddingWidth,width,historyRows,multipliers:Object.freeze(mult.map(String)),
+    headOffsets:Object.freeze([...headOffsets]),headVocabSizes:Object.freeze([...headVocabSizes])});
+  const parameterShapes=Object.freeze(Object.fromEntries(Object.entries({key:[embeddingWidth,width],value:[embeddingWidth,hiddenSize],
+    normKey:[width],normQuery:[width],normConv:[width],conv:[convKernel,width]}).map(([n,s])=>[n,Object.freeze(s)])));
+  const schema="gs-code/native-tensor-ple-v1",numericPolicy="uint64-xor-ngram-ordered-f32-gated-dilated-v1";
+  const model=Object.freeze({schema,config,parameterShapes,numericPolicy,semanticHash:hashObject({schema,config,numericPolicy}),
+    stateBytes:historyRows*width*4+(ngramSize-1)*4});
+  _r14_4_models.set(model,{mult,graphs:new Map(),convModels:new Map(),ones:createNativeTensorParameter([hiddenSize],new Float32Array(hiddenSize).fill(1))});
+  return model;
+}
+function _r14_4_modelState(model){const s=_r14_4_models.get(model);if(!s)_r14_4__r13g1_fail("expected compiled PLE");return s;}
+function validTokens(tokens,c){
+  if(!(Array.isArray(tokens)||tokens instanceof Uint32Array)||!tokens.length||
+    !tokens.every(t=>Number.isSafeInteger(t)&&t>=0&&t<c.vocabSize))_r14_4__r13g1_fail("invalid token IDs");
+  return tokens;
+}
+export function hashNativeTensorPLE(model,tokens,prior=[]){
+  const {mult}=_r14_4_modelState(model),c=model.config;
+  validTokens(tokens,c);
+  if(!(Array.isArray(prior)||prior instanceof Uint32Array)||prior.length>=c.ngramSize||
+    !prior.every(t=>Number.isSafeInteger(t)&&t>=0&&t<c.vocabSize))_r14_4__r13g1_fail("invalid token history");
+  _r14_4_checked(tokens.length*c.heads);
+  const ids=new Uint32Array(tokens.length*c.heads),tail=Array.from(prior);
+  for(let i=0;i<tokens.length;i++){
+    let mixed=BigInt.asUintN(64,BigInt(tokens[i])*mult[0]),cut=false;
+    for(let j=1;j<c.ngramSize;j++){
+      const token=cut||j>tail.length?c.eosToken:tail[tail.length-j];
+      if(token===c.eosToken)cut=true;
+      mixed^=BigInt.asUintN(64,BigInt(token)*mult[j]);
+      const base=(j-1)*c.headsPerNgram;
+      for(let g=0;g<c.headsPerNgram;g++){
+        const h=base+g;ids[i*c.heads+h]=c.headOffsets[h]+Number(mixed%BigInt(c.headVocabSizes[h]));
+      }
+    }
+    tail.push(tokens[i]);if(tail.length>=c.ngramSize)tail.shift();
+  }
+  return {ids,tail:Uint32Array.from(tail),shape:[tokens.length,c.heads]};
+}
+function _r13g1_graphs(model,m){
+  const s=_r14_4_modelState(model),c=model.config,cache=s.graphs;
+  if(cache.has(m)){const pair=cache.get(m);cache.delete(m);cache.set(m,pair);return pair;}
+  const dims=[m,c.width],normal=_r14_4_decl("ones",[c.hiddenSize])+_r14_4_decl("eps",[]),
+    pre=compileNativeTensor(_r14_4_decl("x",dims)+_r14_4_decl("emb",[m,c.embeddingWidth])+normal+
+      _r14_4_decl("key",model.parameterShapes.key)+_r14_4_decl("value",model.parameterShapes.value)+_r14_4_decl("nk",[c.width])+_r14_4_decl("nq",[c.width])+
+      "output keyNorm=mul(rmsnorm_heads(matmul(emb,key),ones,eps),nk);output queryNorm=mul(rmsnorm_heads(x,ones,eps),nq);output valueOut=matmul(emb,value);"),
+    conv=compileNativeTensor(_r14_4_decl("gated",dims)+normal+_r14_4_decl("norm",[c.width])+"output convInput=mul(rmsnorm_heads(gated,ones,eps),norm);");
+  const pair={pre,conv};cache.set(m,pair);if(cache.size>4)cache.delete(cache.keys().next().value);return pair;
+}
+function _r14_4_bind(model,bindings,embeddingIdentity){
+  if(typeof embeddingIdentity!=="string"||!embeddingIdentity||
+    !bindings||Object.keys(bindings).length!==Object.keys(model.parameterShapes).length||
+    Object.keys(model.parameterShapes).some(n=>!Object.hasOwn(bindings,n)))_r14_4__r13g1_fail("invalid parameter bindings");
+  const p={},ids={};
+  for(const [name,shape] of Object.entries(model.parameterShapes)){
+    let v=bindings[name],packed=resolveNativeTensorWeight(v);
+    if(packed&&shape.length===1){
+      if(!_r14_4__r13g1_same(packed.shape,[shape[0],1]))_r14_4__r13g1_fail("invalid "+name+" shape");v=decodeNativeTensorWeights(packed);
+    }
+    p[name]=createNativeTensorParameter(shape,v);ids[name]=packed?.identity??p[name].identity;
+  }
+  return {p,identity:hashObject({model:model.semanticHash,embeddingIdentity,parameters:ids}),convIdentity:ids.conv};
+}
+function convModel(model,bindings,identity){
+  const s=_r14_4_modelState(model),c=model.config,cache=s.convModels;
+  if(cache.has(identity)){const found=cache.get(identity).deref();if(found)return found;cache.delete(identity);}
+  let v=bindings.conv,packed=resolveNativeTensorWeight(v);
+  if(packed)v=decodeNativeTensorWeights(packed);
+  if(!(Array.isArray(v)||v instanceof Float32Array)||v.length!==_r14_4_size(model.parameterShapes.conv))_r14_4__r13g1_fail("invalid convolution weights");
+  const compiled=compileNativeTensorCausalConv({channels:c.width,taps:c.convKernel,dilation:c.ngramSize,weights:v});
+  cache.set(identity,new WeakRef(compiled));if(cache.size>8)cache.delete(cache.keys().next().value);return compiled;
+}
+function _r14_4_makeSession(model,current,length=0){
+  const s={model,current,length,revision:0},c=model.config;
+  const check=expected=>{if(expected!==undefined&&expected!==s.revision)_r14_4__r13g1_fail("stale revision");};
+  const api=Object.freeze({
+    describe:()=>({schema:model.schema,semanticHash:model.semanticHash,length:s.length,revision:s.revision,parameterIdentity:s.current.identity,
+      stateBytes:model.stateBytes,tokenHistory:s.current.tail.length,convolutionHistoryRows:c.historyRows}),
+    fork({expectedRevision}={}){check(expectedRevision);return _r14_4_makeSession(model,s.current,s.length);},
+    restore(other,{expectedRevision}={}){
+      check(expectedRevision);const saved=_r14_4_sessions.get(other);if(!saved||saved.model!==model)_r14_4__r13g1_fail("incompatible checkpoint");
+      if(s.current.identity!==null&&saved.current.identity!==null&&s.current.identity!==saved.current.identity)_r14_4__r13g1_fail("checkpoint parameter mismatch");
+      s.current=saved.current;s.length=saved.length;s.revision++;return api.describe();
+    },
+    exportState(){return {...api.describe(),tail:s.current.tail.slice(),history:s.current.conv?s.current.conv.exportState().history:new Float32Array(c.historyRows*c.width)};},
+    step(residual,tokens,bindings,{loadRow,embeddingIdentity,backend="auto",expectedRevision}={}){
+      check(expectedRevision);validTokens(tokens,c);const m=tokens.length;
+      if(!(residual instanceof Float32Array||Array.isArray(residual))||residual.length!==m*c.width||
+        typeof loadRow!=="function"||!Number.isSafeInteger(s.length+m))_r14_4__r13g1_fail("invalid hidden rows");
+      const x=residual instanceof Float32Array?residual:Float32Array.from(residual);
+      if(!x.every(Number.isFinite))_r14_4__r13g1_fail("nonfinite residual");
+      const {p,identity,convIdentity}=_r14_4_bind(model,bindings,embeddingIdentity);
+      if(s.current.identity!==null&&s.current.identity!==identity)_r14_4__r13g1_fail("state belongs to different parameters");
+      const hash=hashNativeTensorPLE(model,tokens,s.current.tail),emb=new Float32Array(m*c.embeddingWidth),loaded=new Map();
+      for(let i=0;i<hash.ids.length;i++){
+        const id=hash.ids[i];let row=loaded.get(id);
+        if(!row){row=loadRow(id);if(!(row instanceof Float32Array)||row.length!==c.headWidth||!row.every(Number.isFinite))_r14_4__r13g1_fail("invalid embedding row");loaded.set(id,row);}
+        emb.set(row,i*c.headWidth);
+      }
+      const g=_r13g1_graphs(model,m),ones=_r14_4_modelState(model).ones,eps=[c.epsilon],
+        pre=prepareNativeTensorExecution(g.pre,{ones,eps,key:p.key,value:p.value,nk:p.normKey,nq:p.normQuery},{backend}).run({x,emb}),
+        k=pre.outputs.keyNorm.data,q=pre.outputs.queryNorm.data,v=pre.outputs.valueOut.data,gated=new Float32Array(x.length),gates=new Float32Array(m*c.streams),
+        scale=_r14_4_f(1/_r14_4_f(Math.sqrt(c.hiddenSize)));
+      for(let i=0;i<m;i++)for(let h=0;h<c.streams;h++){
+        const start=i*c.width+h*c.hiddenSize;let dot=0;
+        for(let j=0;j<c.hiddenSize;j++)dot=_r14_4_f(dot+_r14_4_f(k[start+j]*q[start+j]));
+        const score=_r14_4_f(dot*scale),gate=sigmoid(_r14_4_f(Math.sign(score)*_r14_4_f(Math.sqrt(Math.max(_r14_4_f(Math.abs(score)),_r14_4_f(1e-6))))));
+        gates[i*c.streams+h]=gate;
+        for(let j=0;j<c.hiddenSize;j++)gated[start+j]=_r14_4_f(v[i*c.hiddenSize+j]*gate);
+      }
+      const norm=prepareNativeTensorExecution(g.conv,{ones,eps,norm:p.normConv},{backend}).run({gated}),
+        staged=s.current.conv?s.current.conv.fork():createNativeTensorCausalConvSession(convModel(model,bindings,convIdentity)),
+        conv=staged.step(norm.outputs.convInput.data),data=new Float32Array(x.length);
+      for(let i=0;i<data.length;i++)data[i]=_r14_4_f(x[i]+_r14_4_f(gated[i]+silu(conv.data[i])));
+      if(!data.every(Number.isFinite)||!gates.every(Number.isFinite))_r14_4__r13g1_fail("nonfinite PLE output");
+      s.current={conv:staged,tail:hash.tail,identity};s.length+=m;s.revision++;
+      return {schema:"gs-code/native-tensor-ple-step-v1",semanticHash:model.semanticHash,shape:[m,c.width],length:s.length,revision:s.revision,data,
+        rows:hash.ids,gates,metrics:{tokens:m,embeddingLookups:hash.ids.length,distinctEmbeddingRows:loaded.size,embeddingOutputBytes:emb.byteLength,
+          tableRows:c.tableRows,stateBytes:model.stateBytes,convolution:conv.metrics,
+          packedMatmulCalls:pre.metrics.packedWeights?.matmulCalls??0,materializedPackedInputs:pre.metrics.packedWeights?.materializedInputs??0,
+          parameterCopyBytes:(pre.metrics.residentParameters?.parameterCopyBytes??0)+(norm.metrics.residentParameters?.parameterCopyBytes??0)}};
+    }
+  });_r14_4_sessions.set(api,s);return api;
+}
+export function createNativeTensorPLESession(model){_r14_4_modelState(model);return _r14_4_makeSession(model,{conv:null,tail:new Uint32Array(0),identity:null});}
+export function equalNativeTensorPLEStates(a,b){
+  const x=_r14_4_sessions.get(a),y=_r14_4_sessions.get(b);
+  if(!x||!y)_r14_4__r13g1_fail("unknown PLE session");
+  if(x===y)return true;
+  if(x.model!==y.model||x.length!==y.length||x.current.identity!==y.current.identity)return false;
+  const p=x.current,q=y.current;
+  return p===q||p.tail.length===q.tail.length&&equalNativeTensorBits(p.tail,q.tail)&&
+    (p.conv===q.conv||Boolean(p.conv&&q.conv&&equalNativeTensorCausalConvStates(p.conv,q.conv)));
+}
+export function describeNativeTensorPLESessions(handles){
+  if(!Array.isArray(handles))_r14_4__r13g1_fail("expected sessions");
+  const all=handles.map(h=>{const s=_r14_4_sessions.get(h);if(!s)_r14_4__r13g1_fail("unknown session");return s;});
+  const conv=describeNativeTensorCausalConvSessions(all.filter(s=>s.current.conv).map(s=>s.current.conv)),
+    tails=new Set(all.map(s=>s.current.tail)),tokenHistoryBytes=[...tails].reduce((n,t)=>n+t.byteLength,0),
+    logicalStateBytes=all.reduce((n,s)=>n+s.model.stateBytes,0),stateBytes=conv.stateBytes+tokenHistoryBytes;
+  return {sessions:all.length,logicalStateBytes,stateBytes,sharedStateSavingsBytes:logicalStateBytes-stateBytes,convolution:conv,tokenHistoryBytes};
+}
+
+// --- merged from src/native-tensor-causal-conv.mjs (R10) ---
+// Fixed-size immutable chronological rows. A fork shares history payloads;
+// a step allocates only the newly surviving rows, not an old-state copy.
+const _ccF=Math.fround,_ccModels=new WeakMap(),_ccSessions=new WeakMap();
+const _ccFail=m=>{throw new Error("GS causal convolution: "+m);};
+const _ccPos=n=>Number.isSafeInteger(n)&&n>0;
+function _r14_4_finiteArray(x,n,name,{own=false}={}){
+  if(!(Array.isArray(x)||x instanceof Float32Array)||x.length!==n)_ccFail("invalid "+name);
+  const borrow=x instanceof Float32Array&&!own&&!(x.buffer instanceof SharedArrayBuffer);
+  const out=borrow?x:Float32Array.from(x,v=>typeof v==="number"?v:NaN);
+  if(!out.every(Number.isFinite))_ccFail("nonfinite "+name);return {out,copyBytes:borrow?0:out.byteLength};
+}
+export function compileNativeTensorCausalConv({channels,taps,dilation=1,weights}={}){
+  if(![channels,taps,dilation].every(_ccPos))_ccFail("invalid dimensions");
+  const historyRows=(taps-1)*dilation,weightCount=taps*channels,historyCount=historyRows*channels;
+  if(!Number.isSafeInteger(weightCount*4)||!Number.isSafeInteger(historyCount*4))_ccFail("shape overflow");
+  const w=_r14_4_finiteArray(weights,weightCount,"weights",{own:true}).out;
+  const model=Object.freeze({schema:"gs-code/native-tensor-causal-conv-v1",channels,taps,dilation,historyRows,stateBytes:historyCount*4});
+  _ccModels.set(model,{weights:w,zero:historyRows?new Array(historyRows).fill(new Float32Array(channels)):[]});return model;
+}
+function _ccMakeSession(model,current,length=0){
+  const parameters=_ccModels.get(model);if(!parameters)_ccFail("expected compiled convolution");
+  const s={model,current,length,revision:0};
+  const check=expected=>{if(expected!==undefined&&expected!==s.revision)_ccFail("stale revision");};
+  const api=Object.freeze({
+    describe:()=>({length:s.length,revision:s.revision,stateBytes:model.stateBytes,historyRows:model.historyRows}),
+    fork({expectedRevision}={}){check(expectedRevision);return _ccMakeSession(model,s.current,s.length);},
+    restore(other,{expectedRevision}={}){
+      check(expectedRevision);const saved=_ccSessions.get(other);if(!saved||saved.model!==model)_ccFail("incompatible checkpoint");
+      s.current=saved.current;s.length=saved.length;s.revision++;return api.describe();
+    },
+    exportState(){
+      const {channels,historyRows}=model,history=new Float32Array(historyRows*channels);
+      for(let i=0;i<historyRows;i++)history.set(s.current[i],i*channels);
+      return {...api.describe(),history};
+    },
+    step(input,{expectedRevision}={}){
+      check(expectedRevision);
+      const {channels,taps,dilation,historyRows}=model,m=input?.length/channels;
+      if(!_ccPos(m)||!Number.isSafeInteger(s.length+m)||!Number.isSafeInteger(m*channels*4))_ccFail("invalid row count");
+      const {out:x,copyBytes:inputCopyBytes}=_r14_4_finiteArray(input,m*channels,"input"),out=new Float32Array(x.length),w=parameters.weights,prior=s.current;
+      for(let i=0;i<m;i++){
+        const dest=out.subarray(i*channels,(i+1)*channels);
+        for(let t=0;t<taps;t++){
+          const at=i-(taps-1-t)*dilation,row=at<0?prior[historyRows+at]:x.subarray(at*channels,(at+1)*channels);
+          // PLE starts with the first product, then adds subsequent taps.
+          // This also preserves the first product's signed zero.
+          for(let c=0;c<channels;c++){const product=_ccF(row[c]*w[t*channels+c]);dest[c]=t===0?product:_ccF(dest[c]+product);}
+        }
+      }
+      if(!out.every(Number.isFinite))_ccFail("nonfinite output");
+      const retained=Math.min(m,historyRows),history=retained?prior.slice(retained):prior;
+      for(let i=m-retained;i<m;i++)history.push(x.slice(i*channels,(i+1)*channels));
+      s.current=history;s.length+=m;s.revision++;
+      return {data:out,shape:[m,channels],length:s.length,revision:s.revision,metrics:{stateBytes:model.stateBytes,
+        oldHistoryCopyBytes:0,newHistoryBytes:retained*channels*4,inputCopyBytes,products:m*taps*channels,historyGrowthBytes:0}};
+    }
+  });_ccSessions.set(api,s);return api;
+}
+export function createNativeTensorCausalConvSession(model){
+  const p=_ccModels.get(model);if(!p)_ccFail("expected compiled convolution");return _ccMakeSession(model,p.zero);
+}
+export function equalNativeTensorCausalConvStates(a,b){
+  const x=_ccSessions.get(a),y=_ccSessions.get(b);
+  if(!x||!y)_ccFail("unknown convolution session");
+  if(x===y)return true;
+  if(x.length!==y.length)return false;
+  const m=x.model,n=y.model;
+  if(m!==n&&(["channels","taps","dilation","historyRows"].some(k=>m[k]!==n[k])||
+    !equalNativeTensorBits(_ccModels.get(m).weights,_ccModels.get(n).weights)))return false;
+  return x.current===y.current||x.current.every((row,i)=>equalNativeTensorBits(row,y.current[i]));
+}
+export function describeNativeTensorCausalConvSessions(handles){
+  if(!Array.isArray(handles))_ccFail("expected sessions");
+  const states=new Set();let logicalBytes=0;
+  for(const h of handles){const item=_ccSessions.get(h);if(!item)_ccFail("unknown session");for(const row of item.current)states.add(row);logicalBytes+=item.model.stateBytes;}
+  const stateBytes=[...states].reduce((n,v)=>n+v.byteLength,0);
+  return {sessions:handles.length,logicalStateBytes:logicalBytes,stateBytes,sharedStateSavingsBytes:logicalBytes-stateBytes};
+}
+
+// --- Merged from src/native-tensor-recurrent.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R14) ---
+// Ordered gated delta recurrence over key-major, value-contiguous state.
+// Nonlinear coefficients are rounded by the common host numerical policy;
+// native kernels only change physical placement of independent value lanes.
+const _r14_5_schema="gs-code/native-tensor-recurrent-v1",_r14_5_models=new WeakMap(),_r14_5_sessions=new WeakMap(),_r14_5_f=Math.fround;
+const _r14_5_fail=m=>{throw new Error("GS recurrent: "+m);};
+const _r14_5_positive=n=>Number.isSafeInteger(n)&&n>0;
+const _r14_5_size=shape=>shape.reduce((n,v)=>n*v,1);
+const _r14_5_decl=(name,shape)=>"input "+name+":f32("+shape.join(",")+");";
+const _r14_5_same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+const _r14_5_sigmoid=x=>_r14_5_f(1/_r14_5_f(1+_r14_5_f(Math.exp(-x))));
+const _r14_5_silu=x=>_r14_5_f(x/_r14_5_f(1+_r14_5_f(Math.exp(-x))));
+const softplus=x=>x>20?x:_r14_5_f(Math.log(_r14_5_f(1+_r14_5_f(Math.exp(x)))));
+function _r14_5_configuration({hiddenSize,keyHeads,valueHeads,headWidth,convKernel=4,epsilon=1e-6,variant="gdn-contiguous-v1"}={}){
+  if(![hiddenSize,keyHeads,valueHeads,headWidth,convKernel].every(_r14_5_positive)||valueHeads%keyHeads||!['gdn-contiguous-v1','ik-grouped-v1'].includes(variant)||
+    !(typeof epsilon==="number"&&_r14_5_f(epsilon)>0&&Number.isFinite(_r14_5_f(epsilon))))_r14_5_fail("invalid recurrent dimensions");
+  const keySize=keyHeads*headWidth,valueSize=valueHeads*headWidth,convWidth=2*keySize+valueSize,
+    stateSize=valueHeads*headWidth*headWidth,historySize=(convKernel-1)*convWidth,projectionSize=convWidth+valueSize;
+  if(![keySize,valueSize,convWidth,stateSize,historySize,projectionSize,hiddenSize*projectionSize,hiddenSize*2*valueHeads,convKernel*convWidth,
+    hiddenSize*valueSize,stateSize+historySize].every(n=>Number.isSafeInteger(n*4)))_r14_5_fail("recurrent dimensions overflow");
+  return Object.freeze({hiddenSize,keyHeads,valueHeads,headWidth,convKernel,variant,epsilon:_r14_5_f(epsilon),keySize,valueSize,convWidth,stateSize,historySize,projectionSize});
+}
+export function nativeTensorRecurrentParameterShapes(config){
+  const c=_r14_5_configuration(config),h=c.hiddenSize;
+  return Object.freeze(Object.fromEntries(Object.entries({qkvz:[h,c.projectionSize],betaAlpha:[h,2*c.valueHeads],
+    conv:[c.convKernel,c.convWidth],dt:[c.valueHeads],a:[c.valueHeads],norm:[c.headWidth],out:[c.valueSize,h]}).map(([n,s])=>[n,Object.freeze(s)])));
+}
+export function compileNativeTensorRecurrent(config){
+  const c=_r14_5_configuration(config),parameterShapes=nativeTensorRecurrentParameterShapes(c),
+    numericPolicy=c.variant==="gdn-contiguous-v1"?"ordered-f32-contiguous-qkvz-modulo-head-gdn-sigmoid-v1":"ordered-f32-grouped-qkvz-l2-delta-clamped-sigmoid-v1",
+    semanticHash=hashObject({_r14_5_schema,config:c,numericPolicy});
+  const model=Object.freeze({_r14_5_schema,semanticHash,config:c,parameterShapes,numericPolicy,
+    stateBytes:(c.stateSize+c.historySize)*4});
+  _r14_5_models.set(model,{graphs:new Map(),zero:{matrix:new Float32Array(c.stateSize),history:new Float32Array(c.historySize)}});return model;
+}
+function _r14_5_modelState(model){const s=_r14_5_models.get(model);if(!s)_r14_5_fail("expected compiled recurrent graph");return s;}
+function _r14_5_finiteArray(value,n,name){
+  if(!(value instanceof Float32Array||Array.isArray(value))||value.length!==n)_r14_5_fail("invalid "+name+" length");
+  const out=value instanceof Float32Array?value:Float32Array.from(value,decodeTensorNumber);
+  if(!out.every(Number.isFinite))_r14_5_fail("nonfinite "+name);
+  return out;
+}
+function graphPair(model,rows){
+  const cache=_r14_5_modelState(model).graphs,c=model.config,h=c.hiddenSize;
+  if(cache.has(rows)){const pair=cache.get(rows);cache.delete(rows);cache.set(rows,pair);return pair;}
+  const pre=compileNativeTensor(_r14_5_decl("x",[rows,h])+_r14_5_decl("qkvz",[h,c.projectionSize])+_r14_5_decl("ba",[h,c.valueHeads*2])+
+    "output mixed=matmul(x,qkvz);output betaAlpha=matmul(x,ba);");
+  const post=compileNativeTensor(_r14_5_decl("y",[rows,c.valueSize])+_r14_5_decl("z",[rows,c.valueSize])+_r14_5_decl("norm",[c.headWidth])+_r14_5_decl("eps",[])+_r14_5_decl("out",[c.valueSize,h])+
+    "output result=matmul(mul(rmsnorm_heads(y,norm,eps),sigmoid(z)),out);");
+  const result={pre,post};cache.set(rows,result);if(cache.size>4)cache.delete(cache.keys().next().value);return result;
+}
+function parameters(model,bindings){
+  const shapes=model.parameterShapes;
+  if(!bindings||Object.keys(bindings).length!==Object.keys(shapes).length||Object.keys(shapes).some(n=>!Object.hasOwn(bindings,n)))_r14_5_fail("invalid recurrent parameter bindings");
+  const p={},small={},ids={};
+  for(const [name,shape] of Object.entries(shapes)){
+    const v=bindings[name],packed=resolveNativeTensorWeight(v);
+    if(["conv","dt","a"].includes(name)){
+      if(packed){
+        const physical=shape.length===1?[shape[0],1]:shape;
+        if(!_r14_5_same(packed.shape,physical))_r14_5_fail("invalid "+name+" shape");
+        small[name]=_r14_5_finiteArray(decodeNativeTensorWeights(packed),_r14_5_size(shape),name);
+        ids[name]=packed.identity;
+      }else{
+        small[name]=_r14_5_finiteArray(v,_r14_5_size(shape),name);
+        ids[name]=createNativeTensorParameter(shape,small[name]).identity;
+      }
+    }else if(packed&&shape.length===1){
+      if(!_r14_5_same(packed.shape,[shape[0],1]))_r14_5_fail("invalid "+name+" shape");
+      p[name]=createNativeTensorParameter(shape,decodeNativeTensorWeights(packed));ids[name]=packed.identity;
+    }else{
+      p[name]=createNativeTensorParameter(shape,v);ids[name]=p[name].identity;
+    }
+  }
+  return {p,small,identity:hashObject({model:model.semanticHash,parameters:ids})};
+}
+// Reference form retains the scalar arithmetic order of the pinned
+// Qwen4 delta implementation, including its second normalization and clamp.
+// Coefficients are passed to the physical kernel; no reassociation or FMA.
+export function orderedNativeDeltaHead(q,k,v,prior,next,out,coeff){
+  const d=q.length,[beta,decay,qInv,kInv,scale,score]=coeff;
+  const vk=new Float32Array(d),vq=new Float32Array(d);
+  for(let col=0;col<d;col++)for(let row=0;row<d;row++){
+    const s=prior[col*d+row];
+    vk[row]=_r14_5_f(vk[row]+_r14_5_f(s*k[col]));vq[row]=_r14_5_f(vq[row]+_r14_5_f(s*q[col]));
+  }
+  for(let row=0;row<d;row++){
+    vk[row]=_r14_5_f(_r14_5_f(v[row]*beta)-_r14_5_f(_r14_5_f(_r14_5_f(vk[row]*beta)*decay)*kInv));
+    out[row]=_r14_5_f(_r14_5_f(_r14_5_f(_r14_5_f(vq[row]*decay)*qInv)*scale)+_r14_5_f(vk[row]*score));
+  }
+  for(let col=0;col<d;col++){
+    const kc=_r14_5_f(k[col]*kInv);
+    for(let row=0;row<d;row++)next[col*d+row]=Math.max(-1e6,Math.min(1e6,_r14_5_f(_r14_5_f(decay*prior[col*d+row])+_r14_5_f(vk[row]*kc))));
+  }
+}
+// Canonical gated delta: decay, retrieve, correct, then read updated
+// state. State is key-major so vector lanes are independent value elements.
+export function orderedNativeGDNHead(q,k,v,prior,next,out,coeff){
+  const d=q.length,beta=coeff[0],decay=coeff[1],scale=coeff[4],delta=new Float32Array(d);
+  for(let col=0;col<d;col++)for(let row=0;row<d;row++){
+    const i=col*d+row,s=_r14_5_f(prior[i]*decay);
+    next[i]=s;delta[row]=_r14_5_f(delta[row]+_r14_5_f(s*k[col]));
+  }
+  for(let row=0;row<d;row++)delta[row]=_r14_5_f(_r14_5_f(v[row]-delta[row])*beta);
+  out.fill(0);
+  for(let col=0;col<d;col++)for(let row=0;row<d;row++){
+    const i=col*d+row,s=_r14_5_f(next[i]+_r14_5_f(k[col]*delta[row]));next[i]=s;
+    out[row]=_r14_5_f(out[row]+_r14_5_f(s*q[col]));
+  }
+  for(let row=0;row<d;row++)out[row]=_r14_5_f(out[row]*scale);
+}
+function gdnL2(row,eps){
+  let sum=0;for(const x of row)sum=_r14_5_f(sum+_r14_5_f(x*x));
+  const n=row.length,den=_r14_5_f(Math.sqrt(_r14_5_f(_r14_5_f(sum/n)+_r14_5_f(eps/n)))),scale=_r14_5_f(1/_r14_5_f(Math.sqrt(n)));
+  for(let i=0;i<n;i++)row[i]=_r14_5_f(_r14_5_f(row[i]/den)*scale);
+}
+function l2(row,eps){
+  let sum=0;
+  // GGML's scalar L2 norm accumulates rounded products in a wider sum.
+  for(const x of row)sum+=_r14_5_f(x*x);
+  const inv=_r14_5_f(1/Math.max(_r14_5_f(Math.sqrt(_r14_5_f(sum))),eps));
+  for(let i=0;i<row.length;i++)row[i]=_r14_5_f(row[i]*inv);
+}
+function secondNorm(row){
+  let sum=0;for(const x of row)sum=_r14_5_f(sum+_r14_5_f(x*x));
+  return _r14_5_f(1/_r14_5_f(Math.sqrt(_r14_5_f(sum+_r14_5_f(1e-12)))));
+}
+// The causal transition consumes only the projected rows of one sequence.
+// Stateless input/output projections are scheduled separately across all
+// independent sequences, preserving the same per-head reduction order.
+function _r14_5_transition(model,m,mixed,ba,prior,small,result,z,backend){
+  const c=model.config,d=c.headWidth,H=c.valueHeads,G=c.keyHeads,ratio=H/G;
+  const history=prior.history.slice(),matrix=new Float32Array(c.stateSize),raw=new Float32Array(c.convWidth),
+    activated=new Float32Array(c.convWidth),coeff=new Float32Array(6),
+    hardware=createTensorBackend(isTensorLinearBackend(backend)?"js":backend);
+  const scale=_r14_5_f(1/_r14_5_f(Math.sqrt(d))),hist=c.convKernel-1,groupWidth=2*d+2*ratio*d,canonical=c.variant==="gdn-contiguous-v1";
+  let state=prior.matrix;
+  for(let i=0;i<m;i++){
+    // Official GGUF merges contiguous projections [Q|K|V|Z], not
+    // per-key-group interleaving. Preserve the old IK layout only as an
+    // explicit distinct semantic variant.
+    if(canonical){
+      const base=i*c.projectionSize;raw.set(mixed.subarray(base,base+c.convWidth));
+      z.set(mixed.subarray(base+c.convWidth,base+c.projectionSize),i*c.valueSize);
+    }else for(let g=0;g<G;g++){
+      const base=i*c.projectionSize+g*groupWidth,vd=ratio*d;
+      raw.set(mixed.subarray(base,base+d),g*d);
+      raw.set(mixed.subarray(base+d,base+2*d),c.keySize+g*d);
+      raw.set(mixed.subarray(base+2*d,base+2*d+vd),2*c.keySize+g*vd);
+      z.set(mixed.subarray(base+2*d+vd,base+2*d+2*vd),i*c.valueSize+g*vd);
+    }
+    for(let ch=0;ch<c.convWidth;ch++){
+      let sum=0;
+      for(let tap=0;tap<hist;tap++)sum=_r14_5_f(sum+_r14_5_f(history[tap*c.convWidth+ch]*small.conv[tap*c.convWidth+ch]));
+      activated[ch]=_r14_5_silu(_r14_5_f(sum+_r14_5_f(raw[ch]*small.conv[hist*c.convWidth+ch])));
+    }
+    if(hist){history.copyWithin(0,c.convWidth);history.set(raw,(hist-1)*c.convWidth);}
+    // Q/K normalization and their score belong to the key group, not
+    // each value head. Compute them once for all dependent head updates.
+    for(let g=0;g<G;g++){
+      const q=activated.subarray(g*d,(g+1)*d),k=activated.subarray(c.keySize+g*d,c.keySize+(g+1)*d);
+      const normalize=canonical?gdnL2:l2;normalize(q,c.epsilon);normalize(k,c.epsilon);
+      const qInv=canonical?1:secondNorm(q),kInv=canonical?1:secondNorm(k),b=i*2*H+g*2*ratio;
+      let score=0;
+      if(!canonical)for(let j=0;j<d;j++)score=_r14_5_f(score+_r14_5_f(_r14_5_f(k[j]*kInv)*_r14_5_f(_r14_5_f(q[j]*qInv)*scale)));
+      coeff[2]=qInv;coeff[3]=kInv;coeff[4]=scale;coeff[5]=score;
+      for(let r=0;r<ratio;r++){
+        const head=canonical?g+r*G:g*ratio+r,v=activated.subarray(2*c.keySize+head*d,2*c.keySize+(head+1)*d),
+          beta=_r14_5_sigmoid(ba[canonical?i*2*H+head:b+r]),
+          alpha=_r14_5_f(ba[canonical?i*2*H+H+head:b+ratio+r]+small.dt[head]),
+          gate=_r14_5_f((canonical?(alpha>20?alpha:_r14_5_f(Math.log1p(_r14_5_f(Math.exp(alpha))))):softplus(alpha))*small.a[head]),
+          decay=_r14_5_f(Math.exp(canonical?gate:Math.min(gate,50)));
+        coeff[0]=beta;coeff[1]=decay;
+        const start=head*d*d,old=state.subarray(start,start+d*d),next=matrix.subarray(start,start+d*d),
+          out=result.subarray(i*c.valueSize+head*d,i*c.valueSize+(head+1)*d);
+        if(!hardware.deltaHead?.(q,k,v,old,next,out,coeff,canonical?1:0))
+          (canonical?orderedNativeGDNHead:orderedNativeDeltaHead)(q,k,v,old,next,out,coeff);
+      }
+    }
+    state=matrix;
+  }
+  if(!matrix.every(Number.isFinite)||!result.every(Number.isFinite)||!history.every(Number.isFinite))_r14_5_fail("nonfinite recurrent state");
+  return {matrix,history,metrics:{tokens:m,stateBytes:model.stateBytes,
+    stateMatrixBytes:matrix.byteLength,historyBytes:history.byteLength,stateMatrixCopyBytes:0,historyCopyBytes:history.byteLength,
+    stateScalarProducts:m*H*d*d*2,rankOneUpdates:m*H*d*d,convolutionProducts:m*c.convWidth*c.convKernel,
+    evaluatedHeadSteps:m*H,normalizedKeyGroups:m*G,reusedGroupCoefficients:m*(H-G),hardware:hardware.report()}};
+}
+export function stepNativeTensorRecurrentBatch(requests,bindings,{backend="auto"}={}){
+  if(!Array.isArray(requests)||!requests.length)_r14_5_fail("invalid recurrent batch");
+  const model=_r14_5_sessions.get(requests[0]?.session)?.model;
+  _r14_5_modelState(model);
+  const c=model.config,h=c.hiddenSize,H=c.valueHeads,seen=new Set();
+  let rows=0;
+  const entries=[];
+  for(const request of requests){
+    const session=request?.session,s=_r14_5_sessions.get(session),m=request?.hidden?.length/h;
+    if(!s||s.model!==model||seen.has(session))_r14_5_fail("incompatible or duplicate recurrent session");
+    if(request.expectedRevision!==undefined&&request.expectedRevision!==s.revision)_r14_5_fail("stale revision");
+    const parent=request.parent??null,prior=s.current,revision=s.revision;
+    if(parent!==null&&(!Number.isSafeInteger(parent)||parent<0||parent>=entries.length))_r14_5_fail("invalid recurrent parent");
+    const ancestor=parent===null?null:entries[parent],root=ancestor?.root??{prior,length:s.length};
+    if(root.length!==s.length||root.prior.matrix!==prior.matrix||root.prior.history!==prior.history||
+      root.prior.parameterIdentity!==prior.parameterIdentity)_r14_5_fail("incompatible recurrent parent state");
+    const length=ancestor?ancestor.length+ancestor.m:s.length;
+    if(!_r14_5_positive(m)||!Number.isSafeInteger(length+m)||!Number.isSafeInteger((rows+m)*c.projectionSize*4))_r14_5_fail("invalid recurrent length");
+    seen.add(session);
+    const start=rows;rows+=m;
+    const x=_r14_5_finiteArray(request.hidden,m*h,"hidden");
+    entries.push({s,m,start,prior,revision,length,x,parent,root});
+  }
+  const {p,small,identity}=parameters(model,bindings);
+  for(const e of entries)if(e.prior.parameterIdentity!==null&&e.prior.parameterIdentity!==identity)_r14_5_fail("state belongs to different parameters");
+  const x=joinNativeTensorRows(entries.map(e=>e.x));
+  const {pre,post}=graphPair(model,rows),
+    projection=prepareNativeTensorExecution(pre,{qkvz:p.qkvz,ba:p.betaAlpha},{backend}).run({x}),
+    mixed=projection.outputs.mixed.data,ba=projection.outputs.betaAlpha.data;
+  if(!mixed.every(Number.isFinite)||!ba.every(Number.isFinite))_r14_5_fail("nonfinite recurrent projection");
+  const y=new Float32Array(rows*c.valueSize),z=new Float32Array(y.length),transitions=[];
+  // All projections remain one batch. Only causal transitions follow
+  // the parent topology, using the already evaluated parent's state.
+  for(const e of entries){
+    const end=e.start+e.m,prior=e.parent===null?e.prior:transitions[e.parent];
+    transitions.push(_r14_5_transition(model,e.m,mixed.subarray(e.start*c.projectionSize,end*c.projectionSize),ba.subarray(e.start*2*H,end*2*H),
+      prior,small,y.subarray(e.start*c.valueSize,end*c.valueSize),z.subarray(e.start*c.valueSize,end*c.valueSize),backend));
+  }
+  const final=prepareNativeTensorExecution(post,{norm:p.norm,eps:[c.epsilon],out:p.out},{backend}).run({y,z}),
+    data=final.outputs.result.data;
+  if(!data.every(Number.isFinite))_r14_5_fail("nonfinite recurrent output");
+  const common={requests:entries.length,tokens:rows,joinedInputBytes:x.buffer===entries[0].x.buffer?0:x.byteLength,
+    parameterCopyBytes:(projection.metrics.residentParameters?.parameterCopyBytes??0)+(final.metrics.residentParameters?.parameterCopyBytes??0),
+    materializedPackedInputs:(projection.metrics.packedWeights?.materializedInputs??0)+(final.metrics.packedWeights?.materializedInputs??0),
+    projection:projection.metrics,outputProjection:final.metrics};
+  const results=entries.map((e,i)=>({schema:"gs-code/native-tensor-recurrent-step-v1",semanticHash:model.semanticHash,
+    shape:[e.m,h],data:data.subarray(e.start*h,(e.start+e.m)*h),length:e.length+e.m,revision:e.revision+1,
+    metrics:{...transitions[i].metrics,...(entries.length===1?common:{sharedProjections:true})}}));
+  // Construct all results before publishing any checkpoint.
+  for(const e of entries)if(e.s.revision!==e.revision)_r14_5_fail("stale revision");
+  for(let i=0;i<entries.length;i++){
+    const e=entries[i],next=transitions[i];
+    e.s.current={matrix:next.matrix,history:next.history,parameterIdentity:identity};e.s.length=e.length+e.m;e.s.revision++;
+  }
+  return {data,results,metrics:common};
+}
+function _r14_5_makeSession(model,current,length=0){
+  const s={model,current,length,revision:0};
+  const check=expected=>{if(expected!==undefined&&expected!==s.revision)_r14_5_fail("stale revision");};
+  const api=Object.freeze({
+    describe:()=>({_r14_5_schema,semanticHash:model.semanticHash,parameterIdentity:s.current.parameterIdentity,length:s.length,revision:s.revision,
+      stateBytes:model.stateBytes,historyBytes:s.current.history.byteLength,matrixBytes:s.current.matrix.byteLength}),
+    fork({expectedRevision}={}){check(expectedRevision);return _r14_5_makeSession(model,s.current,s.length);},
+    reset({expectedRevision}={}){check(expectedRevision);s.current={...modelState(model).zero,parameterIdentity:null};s.length=0;s.revision++;return api.describe();},
+    restore(checkpoint,{expectedRevision}={}){
+      check(expectedRevision);const saved=_r14_5_sessions.get(checkpoint);
+      if(!saved||saved.model!==model)_r14_5_fail("incompatible recurrent checkpoint");
+      if(s.current.parameterIdentity!==null&&saved.current.parameterIdentity!==null&&s.current.parameterIdentity!==saved.current.parameterIdentity)_r14_5_fail("checkpoint parameter mismatch");
+      s.current=saved.current;s.length=saved.length;s.revision++;return api.describe();
+    },
+    exportState(){return {matrix:s.current.matrix.slice(),history:s.current.history.slice(),...api.describe()};},
+    step(hidden,bindings,{expectedRevision,backend="auto"}={}){
+      return stepNativeTensorRecurrentBatch([{session:api,hidden,expectedRevision}],bindings,{backend}).results[0];
+    }
+  });
+  _r14_5_sessions.set(api,s);return api;
+}
+export function createNativeTensorRecurrentSession(model){
+  const zero=_r14_5_modelState(model).zero;
+  return _r14_5_makeSession(model,{...zero,parameterIdentity:null});
+}
+export function equalNativeTensorRecurrentStates(a,b){
+  const x=_r14_5_sessions.get(a),y=_r14_5_sessions.get(b);
+  if(!x||!y)_r14_5_fail("unknown recurrent session");
+  return x===y||x.model===y.model&&x.length===y.length&&x.current.parameterIdentity===y.current.parameterIdentity&&
+    equalNativeTensorBits(x.current.matrix,y.current.matrix)&&equalNativeTensorBits(x.current.history,y.current.history);
+}
+export function describeNativeTensorRecurrentSessions(handles){
+  const buffers=new Set();let logicalStateBytes=0;
+  for(const h of handles){
+    const s=_r14_5_sessions.get(h);if(!s)_r14_5_fail("unknown recurrent session");
+    logicalStateBytes+=s.model.stateBytes;buffers.add(s.current.matrix);buffers.add(s.current.history);
+  }
+  const stateBytes=[...buffers].reduce((sum,b)=>sum+b.byteLength,0);
+  return {sessions:handles.length,logicalStateBytes,stateBytes,sharedStateSavingsBytes:logicalStateBytes-stateBytes};
+}
+export function serializeNativeTensorRecurrentStep(result){return {...result,data:Array.from(result.data,encodeTensorNumber)};}

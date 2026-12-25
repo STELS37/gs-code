@@ -5,7 +5,7 @@ import {nativeGraphSchema} from "../src/native-program-codec.mjs";
 import {nativeExpressionObjectHash,nativeExpressionGraphStats,encodeNativeExpressionGraph,
   isNativeExpressionGraph,unpackNativeExpressionGraph} from "../src/native-expression-graph.mjs";
 import {generalizedGoalFamily,compileGeneralizedRecipe,instantiateGeneralizedRecipe} from "../src/evolution.mjs";
-import {createEvolutionRepairLookup} from "../src/evolution-reuse.mjs";
+import {createEvolutionRepairLookup} from "../src/evolution.mjs";
 
 // Typed structural fixtures exercise graph normalization separately from
 // parsing and independent semantic verification (covered by integration tests).

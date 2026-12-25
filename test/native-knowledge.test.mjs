@@ -8,13 +8,13 @@ import {execFileSync} from "node:child_process";
 import {compileNative} from "../src/native-language.mjs";
 import {createNativeVerifier,verifyNativeCertificate,verifyNativeRelationCertificate} from "../src/native-proof.mjs";
 import {createNativeEditSession} from "../src/native-edit-session.mjs";
-import {openNativeStore} from "../src/native-store.mjs";
-import {openNativeProofCache} from "../src/native-proof-cache.mjs";
+import {openNativeStore} from "../src/native-state.mjs";
+import {openNativeProofCache} from "../src/native-machine-verify.mjs";
 import {nativeProofSpaceDirectory} from "../src/native-proof.mjs";
-import {nativeFormulaKey,nativeFormulaIdentity,nativeFormulaEvidence,reuseNativeFormula,nativeCanonicalFormulaEvidence,reuseNativeCanonicalFormula,nativeTheoremCore,nativeTheoremAnchors,transferNativeTheorem,createNativeBranchCandidates,nativeKnowledgeSchema} from "../src/native-knowledge.mjs";
-import {canonicalNativeComponents,canonicalNativeEmbedding} from "../src/native-proof-cache.mjs";
+import {nativeFormulaKey,nativeFormulaIdentity,nativeFormulaEvidence,reuseNativeFormula,nativeCanonicalFormulaEvidence,reuseNativeCanonicalFormula,nativeTheoremCore,nativeTheoremAnchors,transferNativeTheorem,createNativeBranchCandidates,nativeKnowledgeSchema} from "../src/native-proof.mjs";
+import {canonicalNativeComponents,canonicalNativeEmbedding} from "../src/native-machine-verify.mjs";
 import {createLinearAlgebra} from "../src/native-linear.mjs";
-import {linearRefutationSchema,checkLinearRefutation} from "../src/native-condition-opt.mjs";
+import {linearRefutationSchema,checkLinearRefutation} from "../src/native-codegen.mjs";
 
 const fixture=t=>{const dir=mkdtempSync(path.join(tmpdir(),"gs-knowledge-"));t.after(()=>rmSync(dir,{recursive:true,force:true}));return dir;};
 const names=Array.from({length:32},(_,i)=>"x"+i),parameters=names.map(n=>n+":int").join(",");

@@ -4,7 +4,7 @@ import {readFileSync,mkdtempSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {createNativeApplication} from "../src/native-application.mjs";
-import {createNativeRendererProtocol} from "../src/native-app-desktop.mjs";
+import {createNativeRendererProtocol} from "../src/native-application.mjs";
 import {createNativeLocalAppSession} from "../src/native-app-ui.mjs";
 
 const model=readFileSync(new URL("../examples/native-ledger-app.gs",import.meta.url),"utf8");

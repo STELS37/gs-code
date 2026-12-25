@@ -6,8 +6,8 @@ import {compileNative,runNativeProgram,validateNativeProgram} from "../src/nativ
 import {nativeGraphSchema} from "../src/native-program-codec.mjs";
 import {compileNativeModule,describeNativeOptimization} from "../src/native-codegen.mjs";
 import {nativeCollectionPlans} from "../src/native-collection-opt.mjs";
-import {synthesizeVectorFold,verifyVectorFoldPlan,summarizeVectorFold,applyVectorFold,executeVectorFold} from "../src/native-vector-fold.mjs";
-import {applyExactMatrix,multiplyExactMatrices,identityExactMatrix,powerExactMatrix} from "../src/native-recurrence-state.mjs";
+import {synthesizeVectorFold,verifyVectorFoldPlan,summarizeVectorFold,applyVectorFold,executeVectorFold} from "../src/native-sequence-demand.mjs";
+import {applyExactMatrix,multiplyExactMatrices,identityExactMatrix,powerExactMatrix} from "../src/native-sequence-demand.mjs";
 import {runNativeAffineFold,describeNativeAffineFold} from "../src/native-edit-session.mjs";
 const source=readFileSync(new URL("../examples/native-vector-fold.gs",import.meta.url),"utf8"),program=compileNative(source);
 const fn=(n,p=program)=>p.functions.find(f=>f.name===n);

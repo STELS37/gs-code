@@ -5,8 +5,8 @@ import {encodeNativeExpressionGraph,decodeNativeExpressionGraph,nativeExpression
 import {createNativeVerifier,compileNativeTask,describeNativeGoals,verifyNativeRelationCertificate,restoreNativeTask,reuseEstablishedNativeContracts} from "../src/native-proof.mjs";
 import {createNativeEditSession,nativeNode,applyNativeEdits} from "../src/native-edit-session.mjs";
 import {hashObject} from "../src/snapshot.mjs";
-import {nativeTaskId} from "../src/native-agent-memory.mjs";
-import {openNativeStore} from "../src/native-store.mjs";
+import {nativeTaskId} from "../src/native-program-journal.mjs";
+import {openNativeStore} from "../src/native-state.mjs";
 import {Client} from "../src/zero-dep-mcp-client.mjs";
 import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
 import {fileURLToPath} from "node:url";

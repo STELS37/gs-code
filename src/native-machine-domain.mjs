@@ -1,8 +1,8 @@
 import { createNativeIntegerBasis } from './native-polynomial.mjs';
-import { nativeIntegerBox } from './native-arithmetic-cost.mjs';
+import { nativeIntegerBox } from './evolution.mjs';
 import { validateNativeProgram, nativeArguments, nativeFunctionTotal } from './native-language.mjs';
 import { evaluateNativeGraph, nativeExpressionObjectHash, shareNativeExpressionRoots, mapNativeExpressionGraph } from './native-expression-graph.mjs';
-import { countedRecurrence, polynomialStateRecurrence } from './native-recurrence-state.mjs';
+import { countedRecurrence, polynomialStateRecurrence } from './native-sequence-demand.mjs';
 import { lowerScaledRecurrences } from './native-recurrence-scaled.mjs';
 import { hashObject } from './snapshot.mjs';
 import { typedRecordCoordinate, typedRecordCoordinates } from './native-record-buffer.mjs';

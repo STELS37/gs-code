@@ -1,15 +1,15 @@
 import { nativeDependencies, nativeFunctionTotal, validateNativeProgram, evaluateNativeEntries } from "./native-language.mjs";
 import { isNativeInvocation, encodeNativeValue, nativeRecordValueObject, nativeGenericSequenceType, nativeSequenceElementType, persistentNativeSequenceValue, nativeCollectionAt } from "./native-values.mjs";
 import { isNativeSequence, isNativePersistentSequence, isNativePersistentStorage, nativeProjectionNodeOwnership } from "./native-persistent-sequence.mjs";
-import { createNativeSequenceObservations, visitNativeValueObjects, equalNativeObservationPayload } from "./native-read-observation.mjs";
-import { countedFoldRecurrence } from "./native-recurrence-state.mjs";
+import { createNativeSequenceObservations, visitNativeValueObjects, equalNativeObservationPayload } from "./native-sequence-demand.mjs";
+import { countedFoldRecurrence } from "./native-sequence-demand.mjs";
 import { evaluateNativeOwnedBatch } from "./native-owned-sequence.mjs";
 import { nativeResources, nativeResourceClient, reserveNativeWorkspace, quoteNativeWorkspace } from "./native-resources.mjs";
 import { createStorageOwnership } from "./native-storage-lifetime.mjs";
 import { isNativeArithmeticRegion, createNativeIntegerBasis } from "./native-polynomial.mjs";
 import { nativeFunctions as costModel } from "../scripts/legacy-archive/generated/native-optimization.mjs";
 import { digest } from "./snapshot.mjs";
-import { nativeComponentIndex } from "./native-components.mjs";
+import { nativeComponentIndex } from "./evolution.mjs";
 import { createNativeSequenceExecution } from "./native-sequence-demand.mjs";
 
 // Typed identities for total computations. Source revisions, implementation

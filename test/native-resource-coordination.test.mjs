@@ -5,13 +5,13 @@ import {tmpdir,availableParallelism} from "node:os";
 import path from "node:path";
 import {setTimeout as delay} from "node:timers/promises";
 import {createNativeResourcePool} from "../src/native-resources.mjs";
-import {createNativeWorkCoordinator} from "../src/native-work.mjs";
+import {createNativeWorkCoordinator} from "../src/evolution.mjs";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
 import {runNativeAffineFold} from "../src/native-edit-session.mjs";
 import {openEvolutionStore} from "../src/evolution.mjs";
-import {selectOptimizationPortfolio,forecastArithmeticTuning,arithmeticTimingWorkspace} from "../src/native-arithmetic-economy.mjs";
-import {prepareArithmeticTiming} from "../src/native-arithmetic-feedback.mjs";
-import {normalizeArithmeticProfile} from "../src/native-arithmetic-cost.mjs";
+import {selectOptimizationPortfolio,forecastArithmeticTuning,arithmeticTimingWorkspace} from "../src/evolution.mjs";
+import {prepareArithmeticTiming} from "../src/evolution.mjs";
+import {normalizeArithmeticProfile} from "../src/evolution.mjs";
 
 function dir(t){
   const root=mkdtempSync(path.join(tmpdir(),"gs-shared-compute-"));t.after(()=>rmSync(root,{recursive:true,force:true}));return root;

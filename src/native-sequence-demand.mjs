@@ -1,19 +1,20 @@
-import { validateNativeProgram, nativeFunctionTotal, nativeArguments, nativeOrdinalPredicatePlan, evaluateNativeOrdinalPredicate, intersectNativeOrdinalIntervals, nativeOrdinalIntervalContains, evaluateNative, evaluateNativeEntry, evaluateNativeFunctionBody, evaluateNativeCountedRecurrence } from './native-language.mjs';
-import { createNativeDemandScope } from './native-computation.mjs';
-import { countedFoldRecurrence, evaluateExactMatrixRows, identityExactMatrix, multiplyExactMatrices } from './native-recurrence-state.mjs';
-import { recurrencePolynomialTerms } from './native-recurrence-scaled.mjs';
-import { specializeNativeMoments, specializeNativeOrdinalStream, addNativeMomentPoint as addMomentPoint, mapNativeExpressionGraph, nativeExpressionObjectHash, evaluateNativeGraph, shareNativeExpressionRoots } from './native-expression-graph.mjs';
-import { tryNativeResidentAlgebraicGraph, nativeJointMomentCandidate, nativeScalarRegionTerm } from './native-dense-fusion.mjs';
-import { synthesizeAffineFold, synthesizeObservedAffineFold, synthesizeObservedAdditiveBasis, synthesizeObservedMomentSpan, observedMomentRowCost, synthesizeAffineIndexPlan, translateNativeMoments, translateAffinePolynomial, affineFoldFactor, summarizeAffineFold, composeAffineTransfers, applyAffineTransfer, nativeCollectionPlans, nativeResidentStreamShape, nativeEqualityFoldPlan } from './native-collection-opt.mjs';
-import { synthesizeVectorFold, summarizeVectorFold, applyVectorFold } from './native-vector-fold.mjs';
-import { recordNativePhysicalCostFeedback, forecastNativePhysicalCostFeedback, nativePhysicalCostFeedbackBytes, chooseNativePhysicalCostFeedback } from './native-tensor-dispatch.mjs';
-import { isNativeInvocation, encodeNativeValue, nativeRecordFields, nativeScalarProductType, nativeFieldName, nativeSequenceElementType, nativeGenericSequenceType, persistentNativeSequenceValue, nativeCollectionStorage, nativeCollectionLength, nativeCollectionAt, nativeChoiceCases, nativeCaseType, variant, decodeNativeValue } from './native-values.mjs';
-import { nativeEqual, planNativeKeyedChange, validNativeKey, nativeStructuralFlatEqual } from './native-http.mjs';
-import { nativeFoldAbsorption } from './native-semantics.mjs';
-import { nativeRegionScalarExpression, nativeRecordReadPaths, nativeRecordVariablePaths } from './native-owned-sequence.mjs';
-import { createNativeSequenceObservations, mergeNativeObservationCoverage, nativeObservationImpact, nativeObservationDifferences, packNativeObservation, packNativeObservationRows, unpackNativeObservationRows, mergeNativePackedObservation, nativePackedObservationInfo, nativePackedObservationEntries, nativePackedObservationIntersects, validNativePackedObservation, stripNativeObservationIncidence, repairNativePackedObservation, compileNativeObservedTerm, createNativeObservedReadLaws } from './native-read-observation.mjs';
-import { nativeSequenceAt, nativeSequenceValues, nativeSequenceLeafReferences, nativeSequenceSplices, reduceNativeSequenceBlocks, reduceNativeAlignedSequenceBlocks, projectNativeSequenceBlocks, scanNativeSequenceBlocks, isNativePersistentSequence, aliasNativeSequence, aliasNativeStorage, isNativePersistentStorage, nativeTypedStorageSplices, nativeSequenceWeakWitness, restoreNativeSequenceWeakWitness, nativeSequenceSameRoot, nativeProjectionNodeValues, createNativeSequenceReader, knownNativeSequence, isNativeSequence, nativeSequenceCommonEdge, visitNativeSequenceDifferences } from './native-persistent-sequence.mjs';
-import { nativeFunctions as geometry } from '../scripts/legacy-archive/generated/native-state-directory.mjs';
+import { validateNativeProgram, nativeFunctionTotal, nativeArguments, nativeOrdinalPredicatePlan, evaluateNativeOrdinalPredicate, intersectNativeOrdinalIntervals, nativeOrdinalIntervalContains, evaluateNative, evaluateNativeEntry, evaluateNativeFunctionBody, evaluateNativeCountedRecurrence, isAdmittedNativeSequence, nativeDependencies } from "./native-language.mjs";
+import { createNativeDemandScope } from "./native-computation.mjs";
+import { recurrencePolynomialTerms, termExpression, sameTerms, reduceRecurrenceScale, additivePolynomialRecurrence, extractEventRecurrence, executeEventRecurrence } from "./native-recurrence-scaled.mjs";
+import { specializeNativeMoments, specializeNativeOrdinalStream, addNativeMomentPoint as addMomentPoint, mapNativeExpressionGraph, nativeExpressionObjectHash, evaluateNativeGraph, shareNativeExpressionRoots, specializeNativeJointMoments, evaluateNativeMomentBatch, encodeNativeExpressionGraph, nativeExpressionGraphStats } from "./native-expression-graph.mjs";
+import { synthesizeAffineFold, synthesizeObservedAffineFold, synthesizeObservedAdditiveBasis, synthesizeObservedMomentSpan, observedMomentRowCost, synthesizeAffineIndexPlan, translateNativeMoments, translateAffinePolynomial, affineFoldFactor, summarizeAffineFold, composeAffineTransfers, applyAffineTransfer, nativeCollectionPlans, nativeResidentStreamShape, nativeEqualityFoldPlan } from "./native-collection-opt.mjs";
+import { isNativeInvocation, encodeNativeValue, nativeRecordFields, nativeScalarProductType, nativeFieldName, nativeSequenceElementType, nativeGenericSequenceType, persistentNativeSequenceValue, nativeCollectionStorage, nativeCollectionLength, nativeCollectionAt, nativeChoiceCases, nativeCaseType, variant, decodeNativeValue, nativeRecordValueObject, nativeEqual } from "./native-values.mjs";
+import { planNativeKeyedChange, validNativeKey, nativeStructuralFlatEqual } from "./native-http.mjs";
+import { nativeFoldAbsorption, nativeLazyOperators, nativeStrictOperators } from "./native-semantics.mjs";
+import { nativeRegionScalarExpression, nativeRecordReadPaths, nativeRecordVariablePaths, nativeRegionScalarBinding, prepareNativeMultiGraph } from "./native-owned-sequence.mjs";
+import { nativeSequenceAt, nativeSequenceValues, nativeSequenceLeafReferences, nativeSequenceSplices, reduceNativeSequenceBlocks, reduceNativeAlignedSequenceBlocks, projectNativeSequenceBlocks, scanNativeSequenceBlocks, isNativePersistentSequence, aliasNativeSequence, aliasNativeStorage, isNativePersistentStorage, nativeTypedStorageSplices, nativeSequenceWeakWitness, restoreNativeSequenceWeakWitness, nativeSequenceSameRoot, nativeProjectionNodeValues, createNativeSequenceReader, knownNativeSequence, isNativeSequence, nativeSequenceCommonEdge, visitNativeSequenceDifferences } from "./native-persistent-sequence.mjs";
+import { nativeFunctions as geometry } from "../scripts/legacy-archive/generated/native-state-directory.mjs";
+import { hashObject } from "./snapshot.mjs";
+import { nativeFunctions as laws } from "../scripts/legacy-archive/generated/native-storage.mjs";
+import { createHash } from "node:crypto";
+import { createNativeIntegerBasis, isNativeArithmeticRegion } from "./native-polynomial.mjs";
+import { availableParallelism, cpus } from "node:os";
+import { readFileSync, statSync } from "node:fs";
 
 // Incremental evaluation of immutable sequence revisions through the
 // ordinary interpreter. Use the existing affine certificate to select
@@ -4194,3 +4195,3637 @@ export function applyNativeValueDelta(before,patch,type,{typed=false,metrics,onR
   }
   return apply(before,patch,type,true);
 }
+
+// --- Merged from src/native-dense-fusion.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R14) ---
+// Lower independently indexed GS stages to one scalar pipeline and
+// one owned record traversal. The pointwise analysis is shared with
+// sparse demand: no second definition of independence is introduced.
+
+const variable=(name,type="int")=>({op:"var",type,name});
+const int=n=>({op:"literal",type:"int",value:String(n)});
+const op=(name,type,...args)=>({op:name,type,args});
+const call=(fn,type,...args)=>({op:"call",type,callee:fn.name,args});
+const parameter=(name,type="int")=>({name,type});
+const vars=parameters=>parameters.map(p=>variable(p.name,p.type));
+const programs=new WeakMap();
+
+// Synthetic declarations are canonical typed GS, not target-specific
+// snippets. Their names are derived from structural identities. A
+// collision with a source declaration or distinct body is resolved
+// before validation, never used as an equivalence witness.
+function declarations(program){
+  let cache=programs.get(program);
+  if(!cache){cache={pool:new Map(),templates:new Map(),executables:new Map()};programs.set(program,cache);}
+  const {pool,templates,executables}=cache,
+    source=new Map(program.functions.map(f=>[f.name,f])),added=new Map();
+  let recording;
+  function include(entry){
+    const existing=added.get(entry.fn.name);
+    if(existing&&existing.key!==entry.key)throw Error("GS dense fusion: declaration identity conflict");
+    added.set(entry.fn.name,entry);
+    recording?.set(entry.fn.name,entry);
+  }
+  function define(prefix,parameters,resultType,body){
+    const shape={parameters,resultType,requires:[],ensures:[],body},
+      identity={parameters,resultType,body:encodeNativeExpressionGraph([body])},
+      key=JSON.stringify([prefix,identity]),id=hashObject(identity);
+    let name="gs_dense_"+prefix+"_"+id;
+    while(source.has(name)||added.has(name)&&added.get(name).key!==key)name+="_";
+    let entry=pool.get(key);
+    if(!entry||entry.fn.name!==name){
+      entry={key,fn:{name,...shape}};
+      // Bound reconstructible compiler metadata. Code identities do
+      // not depend on allocation order or on this cache's retention.
+      if(pool.size>=128)pool.delete(pool.keys().next().value);
+      pool.set(key,entry);
+    }
+    include(entry);return entry.fn;
+  }
+  function template(key,build){
+    const known=templates.get(key);
+    if(known){for(const entry of known.declarations)include(entry);return known.value;}
+    recording=new Map();
+    try{
+      const value=build();
+      if(templates.size>=64)templates.delete(templates.keys().next().value);
+      templates.set(key,{value,declarations:[...recording.values()]});return value;
+    }finally{recording=undefined;}
+  }
+  return {define,template,finish(){
+    const entries=[...added.values()].sort((a,b)=>a.fn.name.localeCompare(b.fn.name)),
+      key=JSON.stringify(entries.map(e=>e.key));
+    let executable=executables.get(key)?.deref();
+    if(!executable)executable=validateNativeProgram({schema:program.schema,
+      functions:[...program.functions,...entries.map(e=>e.fn)]});
+    if(executables.size>=8)executables.delete(executables.keys().next().value);
+    executables.set(key,new WeakRef(executable));return executable;
+  }};
+}
+
+function describe(program,node,functions){
+  const law=nativePointwiseStage(program,node.fn);
+  if(!law)return;
+  let a=0,b=0;
+  const env=new Map(node.fn.parameters.map(p=>[p.name,p.type==="ints"?node.deps[a++]:node.args[b++]]));
+  const length=BigInt(node.length),count=law.map?length:nativeRegionScalarBinding(law.count,env,functions);
+  if(typeof count!=="bigint")return;
+  const captures=law.captures.map(e=>e.type==="ints"?env.get(e.name):nativeRegionScalarBinding(e,env,functions));
+  if(captures.some((v,i)=>law.captures[i].type==="ints"?!v||typeof v!=="object":
+    law.captures[i].type==="bool"?typeof v!=="boolean":typeof v!=="bigint"))return;
+  const active=laws.storage_pointwise_extent(count,length);
+  return {node,law,count,active,complete:active===length,captures,
+    deps:[node.deps[0],...captures.filter((_,i)=>law.captures[i].type==="ints")]};
+}
+
+// For a valid index the current cell has not yet been written by its
+// own stage. Replace mutable reads at that index with the incoming
+// scalar. The invariant length is supplied explicitly. All other
+// array reads address immutable captures, including shifted indices.
+function cellFunction(d,define,scalarCaptures=new Set(),captureGeometry){
+  const {step,map}=d.law,guarded=!d.complete,previous=variable("v"),index=variable("i"),length=variable("length"),
+    captureParameters=step.parameters.slice(2).map((p,i)=>parameter("c"+i,scalarCaptures.has(i)?"int":p.type)),
+    parameters=[parameter("v"),parameter("i"),parameter("length"),
+      ...(guarded?[parameter("active")]:[]),...captureParameters],
+    state=step.parameters[0].name,bindings=new Map([[state,previous],[step.parameters[1].name,index],
+      ...step.parameters.slice(2).map((p,i)=>[p.name,variable("c"+i,captureParameters[i].type)])]),
+    localCells=new Set([...scalarCaptures].map(i=>step.parameters[i+2].name));
+  if(!map)localCells.add(state);
+  let body=mapNativeExpressionGraph([step.body],(e,args)=>{
+    if(e.op==="var")return bindings.get(e.name);
+    if(e.op==="ints_get"&&localCells.has(e.args[0].name))
+      return captureGeometry?.get(e.args[0].name)?.present===false?args[2]:bindings.get(e.args[0].name);
+    if(e.op==="ints_len"&&localCells.has(e.args[0].name)){
+      const geometry=captureGeometry?.get(e.args[0].name);
+      return geometry?int(geometry.length):length;
+    }
+    if(!map&&e.op==="ints_set")return args[2];
+    if(!map&&e.type==="ints"&&e.op==="if")return op("if","int",...args);
+    return args?{...e,args}:e;
+  })[0];
+  // The previous scalar is an eager function argument: an inactive
+  // stage or conditional must not duplicate its upstream computation.
+  if(guarded)body=op("if","int",op("lt","bool",index,variable("active")),body,previous);
+  return define("cell",parameters,"int",body);
+}
+
+// Reuse the canonical integer-ring optimizer across the scalar pipeline.
+// Immutable reads become exact symbolic atoms; equal reads share an atom.
+// No floating arithmetic, sampled equality, or new rewrite engine.
+const ring=new Set(["add","sub","mul","neg"]);
+function composeArithmetic(applications,initial,index,length){
+  if(applications.length<2)return;
+  let value=initial;
+  for(const {fn,args} of applications){
+    const pending=[fn.body],seen=new Set();
+    while(pending.length){
+      const e=pending.pop();if(seen.has(e))continue;seen.add(e);
+      if(seen.size>128||!["var","literal","ints_get","ints_len",...ring].includes(e.op))return;
+      pending.push(...(e.args??[]));
+    }
+    const bindings=new Map(fn.parameters.map((p,i)=>[p.name,[value,index,length,...args][i]]));
+    value=mapNativeExpressionGraph([fn.body],(e,children)=>
+      e.op==="var"?bindings.get(e.name):children?{...e,args:children}:e)[0];
+    const stats=nativeExpressionGraphStats(encodeNativeExpressionGraph([value]));
+    if(stats.nodes>512||stats.depth>192)return;
+  }
+  value=shareNativeExpressionRoots([value])[0];
+  const atoms=new Map(),bindings=new Map();
+  const root=mapNativeExpressionGraph([value],(e,args)=>{
+    if(e.type!=="int")return undefined;
+    if(e.op==="literal")return e;
+    if(ring.has(e.op))return op(e.op,"int",...args);
+    if(!atoms.has(e)){
+      const name="a"+atoms.size;
+      atoms.set(e,variable(name));bindings.set(name,e);
+    }
+    return atoms.get(e);
+  })[0];
+  const names=[...bindings.keys()],terms=recurrencePolynomialTerms(root,names.map(name=>parameter(name)));
+  if(!terms)return {value,optimized:false};
+  const candidate=termExpression(terms,names);
+  // The same exact polynomial normal form used by GS recurrence
+  // certificates combines repeated atoms. Keep only a smaller ring
+  // expression; expensive expanded polynomials retain their factored DAG.
+  const cost=e=>encodeNativeExpressionGraph([e]).nodes.reduce((n,v)=>n+(ring.has(v.op)?1:0),0);
+  if(cost(candidate)>=cost(root))return {value,optimized:false};
+  const composed=mapNativeExpressionGraph([candidate],(e,args)=>
+    e.op==="var"?bindings.get(e.name):args?{...e,args}:e)[0];
+  return {value:composed,optimized:true};
+}
+
+function kernel(chain,base,mapped,registry){
+  const parameters=[],actual=[],deps=[mapped.get(base)],applicationArgs=[],arrayParameters=new Map();
+  let active=0n,sourceIterations=0n;
+  function capture(type,value){
+    if(type==="ints"&&arrayParameters.has(value))return arrayParameters.get(value);
+    const p=parameter("p"+parameters.length,type),v=variable(p.name,p.type);
+    parameters.push(p);
+    if(type==="ints"){deps.push(mapped.get(value));arrayParameters.set(value,v);}
+    else actual.push(value);
+    return v;
+  }
+  for(const d of chain){
+    active=laws.storage_pointwise_union(active,d.active,BigInt(d.node.length));
+    sourceIterations+=d.count>0n?d.count:0n;
+    const args=[];
+    if(!d.complete)args.push(capture("int",d.active));
+    for(let i=0;i<d.captures.length;i++)args.push(capture(d.law.captures[i].type,d.captures[i]));
+    applicationArgs.push(args);
+  }
+  if(deps.some(n=>!n))throw Error("GS dense fusion: missing external version");
+  // Direct-write is a full-coverage kernel, not a second copy loop.
+  // Partial prefixes use the existing bulk-copy route.
+  const fresh=active===BigInt(chain[0].node.length),
+    shape=JSON.stringify([fresh,chain.map(d=>[d.law.step.name,d.law.map,d.complete]),
+      applicationArgs.map(args=>args.map(a=>a.name))]);
+  const {fn,freshFn,algebraic}=registry.template(shape,()=>{
+    const define=registry.define,owner=parameter("s","ints"),clock=parameter("i"),
+      length=parameter("length"),limit=parameter("limit"),
+      ownerVar=variable("s","ints"),index=variable("i"),len=variable("length"),
+      inputs=vars(parameters),freshInput=parameter("base","ints"),
+      applications=chain.map((d,i)=>({fn:cellFunction(d,define),args:applicationArgs[i]}));
+    let algebraic=false;
+    function build(separate){
+      const extra=separate?[freshInput]:[],old=variable(separate?"base":"s","ints"),
+        initial=op("ints_get","int",old,index,int(0)),composed=composeArithmetic(applications,initial,index,len);
+      let value=initial;
+      if(composed){value=composed.value;algebraic||=composed.optimized;}
+      else for(const {fn,args} of applications)value=call(fn,"int",value,index,len,...args);
+      const step=define("step",[owner,clock,length,...extra,...parameters],"ints",
+        op("ints_set","ints",ownerVar,index,value));
+      const size=op("ints_len","int",ownerVar),count=separate?size:variable("limit");
+      return define("pass",[owner,...extra,limit,...parameters],"ints",
+        {op:"iterate",type:"ints",callee:step.name,args:[count,ownerVar,size,...vars(extra),...inputs]});
+    }
+    return {fn:build(false),freshFn:fresh?build(true):undefined,algebraic};
+  });
+  return {fn,freshFn,deps,args:[active,...actual],dense:{
+    stages:chain.length,active,sourceIterations,algebraic,hasMap:chain.some(d=>d.law.map)}};
+}
+
+export function prepareNativeDenseGraph(graph){
+  const program=graph.executable,functions=new Map(program.functions.map(f=>[f.name,f])),
+    descriptions=new Map(),reachable=new Set(),uses=new Map(),
+    pending=graph.demands.flatMap(d=>d.node?[d.node]:d.deps);
+  const use=n=>uses.set(n,(uses.get(n)??0)+1);
+  for(const n of pending)use(n);
+  while(pending.length){
+    const n=pending.pop();
+    if(reachable.has(n))continue;
+    reachable.add(n);
+    if(!n.fn)continue;
+    const d=describe(program,n,functions);
+    if(d)descriptions.set(n,d);
+    for(const dep of d?.deps??n.deps){use(dep);pending.push(dep);}
+  }
+  if(!descriptions.size)return;
+  const absorbed=new Set();
+  for(const [n,d] of descriptions){
+    const parent=d.deps[0];
+    if(uses.get(parent)===1&&descriptions.has(parent))absorbed.add(parent);
+  }
+  // Preserve every named/demanded or multiply read intermediate.
+  // Only exclusive primary edges collapse; an immutable capture of
+  // that version counts as another edge even if its argument aliases.
+  const opportunity=absorbed.size>0||[...descriptions.values()].some(d=>
+    d.law.map||d.count>d.active||d.complete&&uses.get(d.deps[0])>1);
+  if(!opportunity)return;
+  const registry=declarations(program),nodes=[],mapped=new Map();
+  let fusedStages=0,pointwiseKernels=0,algebraicKernels=0,sourceIterations=0n;
+  for(const n of graph.nodes){
+    if(!reachable.has(n)||absorbed.has(n))continue;
+    let next;
+    const d=descriptions.get(n);
+    if(d){
+      const chain=[d];let parent=d.deps[0];
+      while(absorbed.has(parent)){
+        const prior=descriptions.get(parent);chain.push(prior);parent=prior.deps[0];
+      }
+      chain.reverse();
+      // Large candidates can retain their original staged execution.
+      if(chain.length>64)return;
+      const lowered=kernel(chain,parent,mapped,registry);
+      fusedStages+=chain.length-1;pointwiseKernels++;if(lowered.dense.algebraic)algebraicKernels++;
+      sourceIterations+=lowered.dense.sourceIterations;
+      next={...n,...lowered,work:{iterations:lowered.dense.active,copies:0n}};
+    }else next={...n,...(n.deps?{deps:n.deps.map(dep=>mapped.get(dep))}:{})};
+    next.id=nodes.length;nodes.push(next);mapped.set(n,next);
+  }
+  const demands=graph.demands.map(d=>d.node?{...d,node:mapped.get(d.node)}:{...d,deps:d.deps.map(n=>mapped.get(n))}),
+    executable=registry.finish(),validated=new Map(executable.functions.map(f=>[f.name,f]));
+  for(const n of nodes)if(n.fn){
+    n.fn=validated.get(n.fn.name);
+    if(n.freshFn)n.freshFn=validated.get(n.freshFn.name);
+  }
+  for(const d of demands)if(d.fn)d.fn=validated.get(d.fn.name);
+  return {...graph,nodes,demands,executable,denseFusion:{fusedStages,pointwiseKernels,algebraicKernels,sourceIterations}};
+}
+
+
+// A captured derived version can become a scalar only if all its
+// element reads select the current index. Its length remains invariant.
+// The caller establishes equal logical lengths before applying this law.
+function localCapture(step,position,first=2,clockPosition=1){
+  const name=step.parameters[position+first].name,clock=step.parameters[clockPosition].name,
+    seen=new Set(),pending=[step.body];
+  while(pending.length){
+    const e=pending.pop();if(seen.has(e))continue;seen.add(e);
+    if(e.op==="ints_get"&&e.args[0].name===name&&
+      (e.args[1].op!=="var"||e.args[1].name!==clock))return false;
+    pending.push(...(e.args??[]));
+  }
+  return true;
+}
+
+// Scalar consumers describe observations of the same immutable version
+// graph. A fold is an ordered state transition, not an assumed associative
+// reduction. Extract only admitted seeds/indices and scalar captures.
+const scalarType=t=>t==="int"||t==="bool";
+const literal=v=>typeof v==="boolean"?{op:"literal",type:"bool",value:v}:int(v);
+const scalarKey=v=>typeof v+":"+String(v);
+class UnsupportedStream extends Error {}
+const declineStream=()=>{throw new UnsupportedStream();};
+function streamExpression(root,program,functions,allScalar=false){
+  const result=nativeRegionScalarExpression(root,program,functions,allScalar);
+  if(!result)declineStream();
+  return result;
+}
+
+function streamConsumers(graph,outputs){
+  const program=graph.executable,functions=new Map(program.functions.map(f=>[f.name,f])),
+    lanes=new Map(outputs.map((n,i)=>[n,i])),slots=[],intern=new Map(),consumers=[];
+  function observe(key,description){
+    let slot=intern.get(key);
+    if(!slot){slot={...description,slot:slots.length};slots.push(slot);intern.set(key,slot);}
+    return slot;
+  }
+  try{
+    for(const d of graph.demands){
+      if(d.node){consumers.push({lane:lanes.get(d.node)});continue;}
+      let a=0,b=0;
+      const env=new Map(d.fn.parameters.map(p=>[p.name,p.type==="ints"?d.deps[a++]:d.args[b++]])),
+        names=new Set(env.keys()),observations=[];
+      const binding=e=>{
+        const v=nativeRegionScalarBinding(e,env,functions);
+        if(typeof v!=="bigint"&&typeof v!=="boolean")declineStream();
+        return v;
+      };
+      const collection=e=>{
+        const n=e?.op==="var"?env.get(e.name):undefined;
+        if(!n||typeof n!=="object"||!Number.isSafeInteger(n.length))declineStream();
+        return n;
+      };
+      const reference=o=>{
+        let name="gs_stream_"+observations.length;
+        while(names.has(name))name+="_";
+        names.add(name);observations.push({name,...o});
+        return variable(name,o.type);
+      };
+      // Do not hoist a potentially expensive optional reduction out of
+      // a lazy scalar branch. The ordinary evaluator keeps that demand.
+      const root=streamExpression(d.fn.body,program,functions),
+        mandatory=mapNativeExpressionGraph([root],(e,args)=>{
+        const result=new Set(e.op==="fold"?[e]:[]);
+        if(!args?.length)return result;
+        for(const x of args[0])result.add(x);
+        if(e.op==="if"){for(const x of args[1])if(args[2].has(x))result.add(x);}
+        else if(e.op!=="and"&&e.op!=="or")for(const arg of args.slice(1))for(const x of arg)result.add(x);
+        return result;
+      })[0];
+      const residual=mapNativeExpressionGraph([root],(e,args)=>{
+        if(e.type==="ints")return undefined;
+        if(!scalarType(e.type))declineStream();
+        if(e.op==="ints_len")return int(collection(e.args[0]).length);
+        if(e.op==="ints_get"){
+          const node=collection(e.args[0]),index=binding(e.args[1]);
+          if(typeof index!=="bigint")declineStream();
+          if(index<0n||index>=BigInt(node.length))return literal(binding(e.args[2]));
+          // Strict fallback is total and cheaply admitted even when unused.
+          binding(e.args[2]);
+          if(node.input)return literal(nativeSequenceAt(node.input.input,Number(index)));
+          if(lanes.has(node))return reference({lane:lanes.get(node),index:Number(index),type:"int"});
+          const slot=observe(JSON.stringify(["sample",node.id,String(index)]),{kind:"sample",node,index,seed:0n,type:"int"});
+          return reference({slot:slot.slot,type:"int"});
+        }
+        if(e.op==="fold"){
+          if(!mandatory.has(e))declineStream();
+          const node=collection(e.args[0]),step=functions.get(e.callee),seed=binding(e.args[1]),
+            captures=e.args.slice(2).map(a=>a.type==="ints"?collection(a):binding(a));
+          if(!step||!nativeFunctionTotal(program,step.name)||step.requires.length||
+            step.parameters[0]?.type!==e.type||step.resultType!==e.type||
+            step.parameters[1]?.type!=="int"||step.parameters[2]?.type!=="int"||
+            step.parameters.slice(3).some(p=>p.type!=="ints"&&!scalarType(p.type)))declineStream();
+          if(!node.length)return literal(seed);
+          const slot=observe(JSON.stringify(["fold",node.id,step.name,scalarKey(seed),
+            captures.map((v,i)=>step.parameters[i+3].type==="ints"?["node",v.id]:scalarKey(v))]),
+            {kind:"fold",node,step,seed,captures,type:e.type});
+          return reference({slot:slot.slot,type:e.type});
+        }
+        if(args?.some(a=>!a)||e.op==="var"&&typeof env.get(e.name)==="object")declineStream();
+        return args?{...e,args}:e;
+      })[0];
+      consumers.push({residual,env,observations});
+    }
+    if(slots.length>64)return;
+    return {slots,consumers,functions,roots:[...outputs,...slots.flatMap(s=>[s.node,
+      ...(s.captures??[]).filter((v,i)=>s.step.parameters[i+3].type==="ints")])],
+      reductionIterations:slots.reduce((n,s)=>n+(s.kind==="fold"?BigInt(s.node.length):0n),0n)};
+  }catch(error){if(!(error instanceof UnsupportedStream))throw error;}
+}
+
+// Derive a scalar recurrence over a complete pointwise version graph.
+// A raw source is a distinct indeterminate, not an assumed constant.
+// Prefix boundaries partition the traversal into exact intervals where
+// every counted update either applies once or is the identity.
+const algebraicPlans=new WeakMap();
+function algebraicSlot(graph,slot,allowMoments,sourceProgram,metrics,resident=false){
+  const admitted=value=>isAdmittedNativeSequence(value)||resident&&Object.isFrozen(value)&&(Array.isArray(value)||isNativePersistentSequence(value));
+  const program=graph.executable,functions=new Map(program.functions.map(f=>[f.name,f])),
+    length=slot.node.length,acc=variable("gs_acc"),clock=variable("gs_index");
+  if(slot.kind==="fold"&&slot.type!=="int")return;
+  const integerCaptures=slot.kind==="fold"&&slot.step.parameters.slice(3).every(p=>p.type==="int");
+  if(integerCaptures){
+    const recurrence=countedFoldRecurrence(slot.step);
+    if(recurrence)return {intervals:[{start:0,end:length,recurrence,step:slot.step,
+      captures:slot.captures,ignoreValue:true}],stages:0,raw:[]};
+  }
+  const roots=[slot.node,...(slot.captures??[]).filter((v,i)=>slot.step.parameters[i+3].type==="ints")],
+    seen=new Set(),descriptions=new Map(),pending=roots.slice();
+  while(pending.length){
+    const n=pending.pop();
+    if(seen.has(n))continue;seen.add(n);
+    if(seen.size>64)return;
+    if(n.input)continue;
+    const d=describe(program,n,functions);
+    if(!d)return;
+    descriptions.set(n,d);pending.push(...d.deps);
+  }
+  if(slot.kind==="fold"&&!nativeScalarRegionTerm(program,slot.step))return;
+  const nodes=graph.nodes.filter(n=>seen.has(n)),inputs=nodes.filter(n=>n.input),
+    intervals=[],coordinates=[],rawVariables=[],raw=[],rawIds=new Map(),
+    inputIds=new Map(inputs.map((n,i)=>[n,i]));
+  const params=[parameter(acc.name),parameter(clock.name)];
+  // Plans contain only symbolic expressions and exact scalar bindings.
+  // Raw source identities are represented by local coordinates; attach
+  // today's admitted arrays after lookup, never retain them in a plan.
+  const ids=new Map(nodes.map((n,i)=>[n,i])),
+    captureKey=(v,type)=>type==="ints"?["region",ids.get(v)]:scalarKey(v),
+    key=JSON.stringify([allowMoments,length,slot.kind,ids.get(slot.node),slot.step?.name,
+      slot.index===undefined?null:String(slot.index),
+      (slot.captures??[]).map((v,i)=>captureKey(v,slot.step.parameters[i+3].type)),
+      nodes.map(n=>{
+        if(n.input)return ["input",n.length];
+        const d=descriptions.get(n);
+        return [d.law.step.name,d.law.map,n.length,String(d.active),ids.get(d.deps[0]),
+          d.captures.map((v,i)=>captureKey(v,d.law.captures[i].type))];
+      })]);
+  let cache=algebraicPlans.get(sourceProgram);
+  if(!cache){cache=new Map();algebraicPlans.set(sourceProgram,cache);}
+  const cached=cache.get(key);
+  if(cached){
+    const raw=cached.coordinates.map(([i])=>inputs[i]);
+    if(cached.intervals.some(p=>p.moment&&p.sources.some(i=>!admitted(raw[i].input.input))))return;
+    cache.delete(key);cache.set(key,cached);metrics.planHits++;
+    return {...cached,raw};
+  }
+  // Symbolic demand is indexed by (version, affine coordinate), not just
+  // the version. Discover the next exact domain or active-prefix
+  // boundary while expanding immutable reads through the producer DAG.
+  // No arbitrary gather or evolving-state read is assumed affine.
+  let work=0;
+  const tick=()=>{if(++work>8192)declineStream();};
+  const identity=[1n,0n],position=([slope,intercept],row)=>slope*row+intercept,
+    coordinateKey=(node,index)=>node.id+":"+index[0]+":"+index[1];
+  function rawCell(node,index){
+    const key=coordinateKey(node,index);
+    if(!rawIds.has(key)){
+      if(coordinates.length>=64)declineStream();
+      rawIds.set(key,coordinates.length);coordinates.push([inputIds.get(node),...index]);
+      const v=variable("gs_raw_"+rawVariables.length);
+      rawVariables.push(v);raw.push(node);params.push(parameter(v.name));
+    }
+    return rawVariables[rawIds.get(key)];
+  }
+  const first=slot.kind==="sample"?Number(slot.index):0,
+    last=slot.kind==="sample"?first+1:length;
+  for(let start=first;start<last;){
+    if(intervals.length>=32)return;
+    let end=last;
+    const cells=new Map(),origin=BigInt(start);
+    // Every affine index is monotone (or constant). Partition at the
+    // first row where a half-open domain predicate changes truth value.
+    // Derive the boundary in exact integers, including reverse strides.
+    function boundary(index,threshold){
+      const [slope]=index,at=position(index,origin);
+      let delta;
+      if(slope>0n&&at<threshold)delta=(threshold-at+slope-1n)/slope;
+      else if(slope<0n&&at>=threshold)delta=(at-threshold)/(-slope)+1n;
+      if(delta!==undefined&&origin+delta<BigInt(end))end=Number(origin+delta);
+    }
+    function coordinate(index){
+      const [slope]=index,c=position(index,origin);
+      if(!slope)return int(c);
+      const term=slope===1n?clock:op("mul","int",clock,int(slope));
+      return c?op("add","int",term,int(c)):term;
+    }
+    function affineIndex(expression){
+      const expanded=streamExpression(expression,program,functions,true);
+      const seen=new Set(),todo=[expanded];
+      while(todo.length){
+        const e=todo.pop();if(seen.has(e))continue;seen.add(e);tick();
+        if(e.op==="var"&&e.name!==clock.name)declineStream();
+        todo.push(...(e.args??[]));
+      }
+      const terms=recurrencePolynomialTerms(expanded,[parameter(clock.name)]);
+      if(!terms)declineStream();
+      let constant=0n,coefficient=0n;
+      for(const t of terms){
+        if(!t.powers.length)constant=t.coefficient;
+        else if(t.powers.length===2&&t.powers[0]===0&&t.powers[1]===1)coefficient=t.coefficient;
+        else declineStream();
+      }
+      return [coefficient,constant-coefficient*origin];
+    }
+    function read(node,index,fallback){
+      const at=position(index,origin),length=BigInt(node.length);
+      boundary(index,0n);boundary(index,length);
+      return at<0n||at>=length?fallback:cell(node,index);
+    }
+    function transform(step,bindings,arrays,state){
+      return mapNativeExpressionGraph([step.body],(e,children)=>{
+        tick();
+        if(e.op==="var"){
+          if(!bindings.has(e.name))declineStream();
+          return bindings.get(e.name);
+        }
+        if(e.op==="ints_get"||e.op==="ints_len"){
+          const node=arrays.get(e.args[0].name);
+          if(!node)declineStream();
+          return e.op==="ints_len"?int(node.length):read(node,affineIndex(children[1]),children[2]);
+        }
+        if(state&&e.op==="ints_set")return children[2];
+        if(state&&e.op==="if"&&e.type==="ints")return op("if","int",...children);
+        return children?{...e,args:children}:e;
+      })[0];
+    }
+    function cell(node,index){
+      tick();
+      const key=coordinateKey(node,index);
+      if(cells.has(key))return cells.get(key);
+      let body;
+      if(node.input)body=rawCell(node,index);
+      else{
+        const d=descriptions.get(node);if(!d)declineStream();
+        const base=d.deps[0],at=position(index,origin);
+        boundary(index,d.active);
+        if(at>=d.active)body=cell(base,index);
+        else{
+          const step=d.law.step,prior=cell(base,index),
+            bindings=new Map([[step.parameters[0].name,prior],[step.parameters[1].name,coordinate(index)]]),
+            arrays=new Map();
+          if(!d.law.map)arrays.set(step.parameters[0].name,base);
+          for(let i=0;i<d.captures.length;i++){
+            const p=step.parameters[i+2],v=d.captures[i];
+            if(p.type==="ints"){arrays.set(p.name,v);bindings.set(p.name,int(0));}
+            else bindings.set(p.name,literal(v));
+          }
+          body=transform(step,bindings,arrays,!d.law.map);
+        }
+      }
+      cells.set(key,body);return body;
+    }
+    let body=read(slot.node,identity,int(0));
+    if(slot.kind==="fold"){
+      const step=slot.step,bindings=new Map([[step.parameters[0].name,acc],[step.parameters[1].name,body],
+        [step.parameters[2].name,coordinate(identity)]]),arrays=new Map();
+      for(let i=0;i<slot.captures.length;i++){
+        const p=step.parameters[i+3],v=slot.captures[i];
+        if(p.type==="ints"){arrays.set(p.name,v);bindings.set(p.name,int(0));}
+        else bindings.set(p.name,literal(v));
+      }
+      body=transform(step,bindings,arrays,false);
+    }
+    body=streamExpression(body,program,functions,true);
+    const compact=nativeExpressionGraphStats(encodeNativeExpressionGraph([body]));
+    if(compact.nodes>1024||compact.depth>192)return;
+    // The canonical polynomial basis is also used by the recurrence
+    // checker. Cancellation must be an exact identity for arbitrary
+    // source cells, rather than an observation about today's input.
+    const terms=recurrencePolynomialTerms(body,params);
+    if(terms)body=termExpression(terms,params.map(p=>p.name));
+    const used=new Set(),visited=new Set(),todo=[body];
+    while(todo.length){
+      const e=todo.pop();if(visited.has(e))continue;visited.add(e);
+      if(e.op==="var")used.add(e.name);
+      todo.push(...(e.args??[]));
+    }
+    const dependencies=rawVariables.flatMap((v,i)=>used.has(v.name)?[i]:[]);
+    if(slot.kind==="sample"){
+      intervals.push({start,end,body,dependencies});start=end;continue;
+    }
+    const step={parameters:[parameter(acc.name),parameter(clock.name)],resultType:"int",requires:[],ensures:[],body};
+    if(!dependencies.length){
+      const recurrence=countedRecurrence(step);
+      if(!recurrence)return;
+      intervals.push({start,end,step,recurrence,captures:[]});
+    }else if(allowMoments&&terms){
+      if(dependencies.some(i=>!admitted(raw[i].input.input)))return;
+      const momentStep={...step,parameters:[...step.parameters,...dependencies.map(i=>parameter(rawVariables[i].name))]},
+        moment=specializeNativeJointMoments(momentStep,(e,env)=>evaluateNative(e,env));
+      if(!moment)return;
+      intervals.push({start,end,moment,sources:dependencies});
+    }else return;
+    start=end;
+  }
+  const plan={intervals,rawVariables,coordinates,stages:descriptions.size};
+  while(cache.size>=64)cache.delete(cache.keys().next().value);
+  cache.set(key,plan);metrics.planBuilds++;
+  return {...plan,raw};
+}
+
+function executeAlgebraicSlot(slot,plan,moments,metrics){
+  let state=slot.seed;
+  for(const part of plan.intervals){
+    const count=BigInt(part.end-part.start);
+    if(part.moment){
+      state+=part.moment.result(moments.get(part),part.end-part.start);
+      metrics.momentIntervals++;
+    }else if(part.recurrence){
+      const r=part.recurrence,f=part.step;
+      state=evaluateNativeCountedRecurrence(count,state,part.captures,r,(a,i,...captures)=>{
+        const args=part.ignoreValue?[a,0n,i,...captures]:[a,i,...captures];
+        return evaluateNative(f.body,new Map(f.parameters.map((p,j)=>[p.name,args[j]])));
+      },metrics);
+      metrics.closedIntervals++;
+    }else{
+      const env=new Map([["gs_index",0n]]);
+      for(const i of part.dependencies){
+        const [,slope,intercept]=plan.coordinates[i];
+        env.set(plan.rawVariables[i].name,nativeSequenceAt(plan.raw[i].input.input,Number(slope*BigInt(part.start)+intercept)));metrics.sourceReads++;
+      }
+      state=evaluateNative(part.body,env);
+    }
+  }
+  return state;
+}
+
+// Share the stream's observation descriptors with exact symbolic
+// execution. Closed consumers can disappear before machine planning;
+// data-dependent moment summaries are worthwhile for scalar-only demand,
+// not for rows which must already be materialized by another consumer.
+const foldDemand=new WeakMap();
+function hasFoldDemand(fn){
+  if(foldDemand.has(fn))return foldDemand.get(fn);
+  let result=false;
+  const seen=new Set(),pending=[fn.body];
+  while(pending.length){
+    const e=pending.pop();if(seen.has(e))continue;seen.add(e);
+    if(e.op==="fold"){result=true;break;}
+    pending.push(...(e.args??[]));
+  }
+  foldDemand.set(fn,result);return result;
+}
+export function prepareNativeAlgebraicGraph(graph,{resources,sourceProgram=graph.executable,blockSummary}={}){
+  if(!graph.demands.some(d=>d.fn&&hasFoldDemand(d.fn)))return;
+  const outputs=[...new Set(graph.demands.filter(d=>d.node).map(d=>d.node))];
+  const stream=streamConsumers(graph,outputs);
+  if(!stream?.slots.some(s=>s.kind==="fold"))return;
+  const metrics={closedReductions:0,momentReductions:0,samples:0,closedIntervals:0,momentIntervals:0,
+    momentHits:0,momentBuilds:0,momentShares:0,momentRows:0,momentPasses:0,momentSweeps:0,jointMomentBuilds:0,planHits:0,planBuilds:0,sourceReads:0,eliminatedReductionIterations:"0"};
+  let eliminated=0n;
+  const solved=new Map(),remaining=[],renumber=new Map(),plans=new Map(),
+    requests=[],parts=[];
+  // Admit all symbolic candidates before reading any numeric moments.
+  // Missing monomials across overlapping intervals share a boundary
+  // sweep, including different coordinates and local index origins.
+  for(const slot of stream.slots){
+    let plan;
+    const trial={...metrics};
+    try{plan=algebraicSlot(graph,slot,!outputs.length,sourceProgram,trial,!!blockSummary);}
+    catch(error){if(!(error instanceof UnsupportedStream)&&!(error instanceof RangeError))throw error;}
+    if(!plan)continue;
+    Object.assign(metrics,trial);plans.set(slot,plan);
+    for(const part of plan.intervals)if(part.moment){
+      parts.push({slot,part});
+      requests.push({sources:part.sources.map(i=>plan.raw[i].input.input),
+        start:part.start,end:part.end,
+        origins:part.sources.map(i=>{const [,slope,intercept]=plan.coordinates[i];return Number(slope*BigInt(part.start)+intercept);}),
+        strides:part.sources.map(i=>part.end-part.start===1?0:Number(plan.coordinates[i][1])),
+        families:part.moment.families});
+    }
+  }
+  const moments=new Map();
+  try{
+    const values=evaluateNativeMomentBatch(requests,{resources,metrics,blockSummary});
+    for(let i=0;i<parts.length;i++){
+      const {slot,part}=parts[i];
+      if(!moments.has(slot))moments.set(slot,new Map());
+      moments.get(slot).set(part,values[i]);
+    }
+  }catch(error){
+    if(!(error instanceof RangeError))throw error;
+    return;
+  }
+  for(const slot of stream.slots){
+    let plan=plans.get(slot),value;
+    const trial={...metrics};
+    try{if(plan)value=executeAlgebraicSlot(slot,plan,moments.get(slot),trial);}
+    catch(error){
+      if(!(error instanceof UnsupportedStream)&&!(error instanceof RangeError))throw error;
+      plan=undefined;
+    }
+    if(plan){
+      Object.assign(metrics,trial);
+      solved.set(slot.slot,value);
+      if(slot.kind==="sample")metrics.samples++;
+      else{
+        if(plan.intervals.some(p=>p.moment))metrics.momentReductions++;
+        else metrics.closedReductions++;
+        eliminated+=BigInt(slot.node.length);
+      }
+    }else{
+      renumber.set(slot.slot,remaining.length);remaining.push({...slot,slot:remaining.length});
+    }
+  }
+  if(!metrics.closedReductions&&!metrics.momentReductions)return;
+  metrics.eliminatedReductionIterations=String(eliminated);
+  const consumers=stream.consumers.map(c=>c.lane!==undefined?c:{...c,observations:c.observations.map(o=>
+    o.slot===undefined?o:solved.has(o.slot)?{...o,exact:solved.get(o.slot)}:{...o,slot:renumber.get(o.slot)})}),
+    next={...stream,consumers,slots:remaining,algebraic:metrics,
+      roots:[...outputs,...remaining.flatMap(s=>[s.node,...(s.captures??[]).filter((v,i)=>s.step.parameters[i+3].type==="ints")])],
+      reductionIterations:remaining.reduce((n,s)=>n+(s.kind==="fold"?BigInt(s.node.length):0n),0n)};
+  return {stream:next,outputs,metrics,
+    ...(!outputs.length&&!remaining.length?{values:finishNativeFanoutConsumers(next,[],[])}:{})};
+}
+
+// Identify actual joint collection work, not merely a function with
+// two collection parameters. Independent unary reductions retain the
+// existing resident evaluator and its sparse single-source deltas.
+const residentCandidates=new WeakMap();
+export function nativeJointMomentCandidate(program,fn){
+  if(!fn||!["int","bool"].includes(fn.resultType)||!fn.parameters.some(p=>p.type==="ints")||
+    !nativeFunctionTotal(program,fn.name))return false;
+  let cache=residentCandidates.get(program);
+  if(!cache){cache=new Map();residentCandidates.set(program,cache);}
+  if(cache.has(fn.name))return cache.get(fn.name);
+  const functions=new Map(program.functions.map(f=>[f.name,f])),
+    pending=[fn],visited=new Set();
+  let fold=false,mixed=false;
+  while(pending.length){
+    const f=pending.pop();if(!f||visited.has(f))continue;visited.add(f);
+    const nodes=[f.body],seen=new Set();
+    while(nodes.length){
+      const e=nodes.pop();if(seen.has(e))continue;seen.add(e);
+      if(e.op==="fold")fold=true;
+      if(["fold","iterate","map_ints"].includes(e.op)&&
+        e.args.slice(e.op==="map_ints"?1:2).some(a=>a.type==="ints"))mixed=true;
+      if(e.callee)pending.push(functions.get(e.callee));
+      if(e.args)nodes.push(...e.args);
+    }
+  }
+  const result=fold&&mixed;cache.set(fn.name,result);return result;
+}
+
+// Resident bindings already own immutable typed values. Admit an
+// algebraic graph without the physical-stage profitability threshold;
+// direct reductions need no synthetic producer or array snapshot.
+// A multi-source demand is the new route; ordinary unary and opaque
+// state transitions keep their existing incremental evaluator.
+export function tryNativeResidentAlgebraicGraph(program,rows,{blockSummary}={}){
+  if(!blockSummary||!rows.length||!rows.some(({fn})=>nativeJointMomentCandidate(program,fn)))return;
+  const snapshots=new WeakMap(),snapshot=input=>{
+    if(!Object.isFrozen(input)||!(Array.isArray(input)||isNativePersistentSequence(input)))return;
+    let source=snapshots.get(input);
+    if(!source){source={input};snapshots.set(input,source);}
+    return source;
+  };
+  const graph=prepareNativeMultiGraph(program,rows,{snapshot,allowPointwise:true,algebraicOnly:true,
+    admitScalar:(v,t)=>t==="int"?typeof v==="bigint":t==="bool"&&typeof v==="boolean"});
+  if(!graph)return;
+  const result=prepareNativeAlgebraicGraph(graph,{sourceProgram:program,blockSummary});
+  if(!result)return;
+  if(result.values)return {values:result.values,metrics:result.metrics};
+  // Retain exact answers for solved consumers without making other
+  // requests give up their original evaluator or its observation trace.
+  const values=new Map();
+  for(let i=0;i<result.stream.consumers.length;i++){
+    const c=result.stream.consumers[i];
+    if(c.lane!==undefined||c.observations.some(o=>!Object.hasOwn(o,"exact")))continue;
+    values.set(i,finishNativeFanoutConsumers({...result.stream,consumers:[c]},[],[])[0]);
+  }
+  if(values.size)return {partial:values,metrics:result.metrics};
+}
+
+export function finishNativeFanoutConsumers(fanout,arrays,slots){
+  const memo=new Map();
+  return fanout.consumers.map(c=>{
+    if(c.lane!==undefined)return arrays[c.lane];
+    const env=new Map(c.env);
+    for(const o of c.observations){
+      const v=Object.hasOwn(o,"exact")?o.exact:o.lane===undefined?slots[o.slot]:arrays[o.lane][o.index];
+      env.set(o.name,o.type==="bool"?typeof v==="boolean"?v:v!==0n:v);
+    }
+    return evaluateNative(c.residual,env,fanout.functions,memo);
+  });
+}
+
+// Fuse the complete demanded pointwise subgraph, rather than one
+// predecessor chain. The scalar DAG for one row is shared across every
+// output field. A tile owns a compact planar vector of final results;
+// raw source regions remain read-only and keep their own lengths.
+export function prepareNativeFanoutGraph(graph,algebraic){
+  const outputs=algebraic?.outputs??[...new Set(graph.demands.filter(d=>d.node).map(d=>d.node))],
+    stream=algebraic?.stream??streamConsumers(graph,outputs);
+  if(!stream)return;
+  const length=outputs[0]?.length??stream.roots.find(n=>!n.input)?.length??stream.roots[0]?.length,
+    {slots,roots,reductionIterations}=stream;
+  if(outputs.length>32||!length||outputs.some(n=>n.length!==length)||
+    slots.some(s=>s.node.length>length)||(!outputs.length&&!reductionIterations)||
+    outputs.length<2&&!slots.length&&graph.demands.every(d=>d.node)||
+    length*Math.max(1,outputs.length+slots.length)<4096)return;
+  const program=graph.executable,functions=stream.functions,
+    descriptions=new Map(),reachable=new Set(),uses=new Map(),pending=roots.slice();
+  const use=n=>uses.set(n,(uses.get(n)??0)+1);
+  for(const n of roots)use(n);
+  let sourceIterations=0n;
+  while(pending.length){
+    const n=pending.pop();if(reachable.has(n))continue;
+    reachable.add(n);
+    if(n.input)continue;
+    if(!n.fn||n.length!==length||descriptions.size>=64)return;
+    const d=describe(program,n,functions);
+    if(!d)return;
+    const scalarCaptures=new Set();
+    for(let i=0;i<d.captures.length;i++){
+      if(d.law.captures[i].type!=="ints")continue;
+      const dep=d.captures[i];
+      if(dep.input)continue;
+      if(dep.length!==length||!localCapture(d.law.step,i))return;
+      scalarCaptures.add(i);
+    }
+    descriptions.set(n,{...d,scalarCaptures});
+    sourceIterations+=d.count>0n?d.count:0n;
+    for(const dep of d.deps){use(dep);pending.push(dep);}
+  }
+  if(!descriptions.size||sourceIterations+reductionIterations<BigInt(length)||
+    !stream.algebraic&&!reductionIterations&&![...uses.values()].some(n=>n>1))return;
+  const nodes=graph.nodes.filter(n=>reachable.has(n)),inputs=nodes.filter(n=>n.input),
+    stages=nodes.filter(n=>!n.input),ids=new Map(nodes.map((n,i)=>[n,i])),
+    inputParams=inputs.map((_,i)=>parameter("r"+i,"ints")),
+    raw=new Map(inputs.map((n,i)=>[n,variable(inputParams[i].name,"ints")])),
+    parameters=[],actual=[],bindings=new Map(),scalarBindings=new Map();
+  function capture(type,value){
+    const key=typeof value+":"+String(value);
+    if(scalarBindings.has(key))return scalarBindings.get(key);
+    const p=parameter("p"+parameters.length,type),v=variable(p.name,type);
+    parameters.push(p);actual.push(value);scalarBindings.set(key,v);
+    return v;
+  }
+  for(const n of stages){
+    const d=descriptions.get(n),args=[];
+    if(!d.complete)args.push({value:capture("int",d.active)});
+    for(let i=0;i<d.captures.length;i++){
+      const v=d.captures[i],type=d.law.captures[i].type;
+      args.push(type!=="ints"?{value:capture(type,v)}:d.scalarCaptures.has(i)?{node:v}:{value:raw.get(v)});
+    }
+    bindings.set(n,args);
+  }
+  // Ordered folds may capture raw regions, or consume same-index values
+  // of derived versions. The latter uses the same structural locality
+  // witness as a normal pointwise transition.
+  const foldLocal=new Map();
+  for(const s of slots)if(s.kind==="fold"){
+    const local=new Set();
+    for(let i=0;i<s.captures.length;i++){
+      if(s.step.parameters[i+3].type!=="ints"||s.captures[i].input)continue;
+      if(s.captures[i].length!==length||!nativeScalarRegionTerm(program,s.step)||
+        !localCapture(s.step,i,3,2))return;
+      local.add(i);
+    }
+    foldLocal.set(s,local);
+  }
+  const slotBindings=slots.map(s=>s.kind==="sample"?{index:capture("int",s.index)}:{
+    args:s.captures.map((v,i)=>{
+      const type=s.step.parameters[i+3].type;
+      return type!=="ints"?{value:capture(type,v)}:foldLocal.get(s).has(i)?{node:v}:{value:raw.get(v)};
+    }),
+    extent:s.node.length===length?undefined:capture("int",BigInt(s.node.length))});
+  const shape=JSON.stringify(["fanout",inputs.map(n=>ids.get(n)),stages.map(n=>{
+    const d=descriptions.get(n);
+    return [ids.get(n),d.law.step.name,d.law.map,d.complete,ids.get(d.deps[0]),[...d.scalarCaptures],
+      bindings.get(n).map(a=>a.node?["node",ids.get(a.node)]:["var",a.value.name,a.value.type])];
+  }),outputs.map(n=>ids.get(n)),slots.map((s,i)=>{
+    const b=slotBindings[i];
+    return [s.kind,s.type,ids.get(s.node),s.step?.name,b.index?.name,
+      b.args?.map(a=>a.node?["node",ids.get(a.node)]:["var",a.value.name,a.value.type]),b.extent?.name];
+  })]);
+  const registry=declarations(program),absorbed=new Set();
+  for(const [n,d] of descriptions){
+    const parent=d.deps[0];
+    if(uses.get(parent)===1&&descriptions.has(parent))absorbed.add(parent);
+  }
+  const {fn,algebraicChains}=registry.template(shape,()=>{
+    const define=registry.define,owner=parameter("out","ints"),clock=parameter("j"),
+      offset=parameter("offset"),count=parameter("count"),pitch=parameter("pitch"),size=parameter("length"),
+      ov=variable("out","ints"),j=variable("j"),ix=op("add","int",variable("offset"),j),
+      len=variable("length"),pv=variable("pitch"),values=new Map();
+    function value(n){
+      if(!values.has(n))values.set(n,op("ints_get","int",raw.get(n),ix,int(0)));
+      return values.get(n);
+    }
+    let algebraicChains=0;
+    for(const n of stages){
+      if(absorbed.has(n))continue;
+      const chain=[n];let base=descriptions.get(n).deps[0];
+      while(absorbed.has(base)){
+        chain.push(base);base=descriptions.get(base).deps[0];
+      }
+      chain.reverse();
+      const applications=chain.map(node=>{
+        const d=descriptions.get(node);
+        return {fn:cellFunction(d,define,d.scalarCaptures),
+          args:bindings.get(node).map(a=>a.node?value(a.node):a.value)};
+      });
+      const initial=value(base),composed=composeArithmetic(applications,initial,ix,len);
+      let result=initial;
+      if(composed){result=composed.value;if(composed.optimized)algebraicChains++;}
+      else for(const {fn,args} of applications)result=call(fn,"int",result,ix,len,...args);
+      values.set(n,result);
+    }
+    // All values in this update chain are read from the immutable
+    // inputs. The record backend's common-expression scope binds each
+    // shared scalar before stores, independent of output order.
+    let body=ov;
+    for(let lane=0;lane<outputs.length;lane++){
+      const position=lane?op("add","int",j,op("mul","int",pv,int(lane))):j;
+      body=op("ints_set","ints",body,position,value(outputs[lane]));
+    }
+    for(let i=0;i<slots.length;i++){
+      const s=slots[i],b=slotBindings[i],position=op("add","int",op("mul","int",pv,int(outputs.length)),int(i)),
+        previous=op("ints_get","int",ov,position,int(0)),cell=value(s.node);
+      let next;
+      if(s.kind==="sample")next=op("if","int",op("eq","bool",ix,b.index),cell,previous);
+      else{
+        const state=s.type==="bool"?op("ne","bool",previous,int(0)):previous,
+          local=foldLocal.get(s),captures=b.args.map(a=>a.node?value(a.node):a.value);
+        let step=s.step,extra=[];
+        if(local.size){
+          const names=new Set([...local].map(i=>step.parameters[i+3].name)),
+            lengthName=step.parameters.some(p=>p.name==="gs_length")?"gs_length_":"gs_length";
+          let name=lengthName;
+          while(step.parameters.some(p=>p.name===name))name+="_";
+          const body=mapNativeExpressionGraph([step.body],(e,args)=>{
+            if(e.op==="var"&&names.has(e.name))return variable(e.name);
+            if(e.op==="ints_get"&&names.has(e.args[0].name))return variable(e.args[0].name);
+            if(e.op==="ints_len"&&names.has(e.args[0].name))return variable(name);
+            return args?{...e,args}:e;
+          })[0];
+          step=define("fold_cell",[...step.parameters.map((p,i)=>local.has(i-3)?parameter(p.name):p),parameter(name)],
+            s.type,body);
+          extra=[len];
+        }
+        const result=call(step,s.type,state,cell,ix,...captures,...extra);
+        next=s.type==="bool"?op("if","int",result,int(1),int(0)):result;
+        if(b.extent)next=op("if","int",op("lt","bool",ix,b.extent),next,previous);
+      }
+      body=op("ints_set","ints",body,position,next);
+    }
+    const stepParams=[owner,clock,...inputParams,offset,pitch,size,...parameters],
+      step=define("fanout_step",stepParams,"ints",body);
+    return {fn:define("fanout",[owner,...inputParams,offset,count,pitch,size,...parameters],"ints",
+      {op:"iterate",type:"ints",callee:step.name,args:[variable("count"),ov,...vars(inputParams),
+        variable("offset"),pv,len,...vars(parameters)]}),algebraicChains};
+  });
+  const executable=registry.finish(),validated=executable.functions.find(f=>f.name===fn.name);
+  return {executable,fn:validated,inputs,outputs,length,args:actual,
+    consumers:stream.consumers,functions,slots,reductionIterations,algebraic:stream.algebraic,
+    demandLanes:stream.consumers.map(c=>c.lane),
+    sourceIterations:sourceIterations+reductionIterations,stages:stages.length,
+    sharedVersions:stages.filter(n=>uses.get(n)>1).length,
+    algebraicChains,logicalLengths:nodes.map(n=>n.length),sharedStages:graph.sharedStages,avoidedIterations:graph.avoidedIterations,
+    scalarCaptureEdges:[...descriptions.values()].reduce((n,d)=>n+d.scalarCaptures.size,0)+
+      [...foldLocal.values()].reduce((n,s)=>n+s.size,0)};
+}
+
+// --- Merged from src/native-dense-fusion.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R12) ---
+// Demand projection of independent indexed updates. The proof is
+// structural: iteration i writes only cell i, and reads from the mutable
+// state only that cell or its invariant length. Immutable captures may
+// read any index. Hence a demanded cell needs at most one step per stage.
+
+const caches=new WeakMap();
+const scalarTypes=new Set(["int","bool"]);
+const scalarOps=new Set(["var","literal","if","and","or","not","add","sub","mul","neg","eq","ne","lt","lte","gt","gte"]);
+class Unsupported extends Error {}
+const decline=()=>{throw new Unsupported();};
+const _r12g1_variable=(e,name)=>e?.op==="var"&&e.name===name;
+
+function context(program){
+  let c=caches.get(program);
+  if(!c){c={functions:new Map(program.functions.map(f=>[f.name,f])),stages:new Map(),steps:new Map(),candidates:new Map()};caches.set(program,c);}
+  return c;
+}
+function scalarTerm(root,arrays,state,clock,functions){
+  const scopes=[{root,arrays,state,clock}],checked=new Set();
+  // Check each DAG node once per lexical scope. Scalar-only callees
+  // cannot hide a mutable collection read.
+  while(scopes.length){
+    const scope=scopes.pop(),pending=[scope.root],seen=new Set();
+    while(pending.length){
+      const e=pending.pop();if(seen.has(e))continue;seen.add(e);
+      if(!scalarTypes.has(e.type))return false;
+      if(e.op==="ints_get"||e.op==="ints_len"){
+        const a=e.args[0];
+        if(a.op!=="var"||!scope.arrays.has(a.name))return false;
+        if(e.op==="ints_get"&&a.name===scope.state&&!_r12g1_variable(e.args[1],scope.clock))return false;
+        pending.push(...e.args.slice(1));continue;
+      }
+      if(e.op==="call"){
+        const fn=functions.get(e.callee);
+        if(!fn||fn.requires.length||fn.parameters.some(p=>!scalarTypes.has(p.type)))return false;
+        if(!checked.has(fn)){checked.add(fn);scopes.push({root:fn.body,arrays:new Set()});}
+      }else if(!scalarOps.has(e.op))return false;
+      pending.push(...(e.args??[]));
+    }
+  }
+  return true;
+}
+// The same scalar-region analysis is used when an ordered reduction
+// turns a captured pointwise version into a current-cell operand.
+export function nativeScalarRegionTerm(program,fn){
+  return !!fn&&scalarTerm(fn.body,new Set(fn.parameters.filter(p=>p.type==="ints").map(p=>p.name)),
+    undefined,undefined,context(program).functions);
+}
+function pointwiseStep(program,step,map){
+  if(!step)return false;
+  const c=context(program),key=step.name+":"+map;
+  if(c.steps.has(key))return c.steps.get(key);
+  let valid=false;
+  if(!step.requires.length&&nativeFunctionTotal(program,step.name)&&
+    step.parameters[0]?.type===(map?"int":"ints")&&step.parameters[1]?.type==="int"&&
+    step.resultType===(map?"int":"ints")){
+    const state=map?undefined:step.parameters[0].name,clock=step.parameters[1].name,
+      arrays=new Set(step.parameters.filter(p=>p.type==="ints").map(p=>p.name));
+    const scalar=v=>scalarTerm(v,arrays,state,clock,c.functions);
+    function validUpdate(root){
+      const pending=[root],seen=new Set();
+      while(pending.length){
+        const v=pending.pop();if(seen.has(v))continue;seen.add(v);
+        if(_r12g1_variable(v,state))continue;
+        if(v.op==="if"&&scalar(v.args[0])){pending.push(v.args[1],v.args[2]);continue;}
+        if(v.op==="ints_set"&&_r12g1_variable(v.args[0],state)&&_r12g1_variable(v.args[1],clock)&&scalar(v.args[2]))continue;
+        return false;
+      }
+      return true;
+    }
+    valid=map?scalar(step.body):validUpdate(step.body);
+  }
+  c.steps.set(key,valid);return valid;
+}
+export function nativePointwiseStage(program,fn){
+  const c=context(program);
+  if(c.stages.has(fn.name))return c.stages.get(fn.name);
+  let plan;
+  const e=fn.body,owner=fn.parameters.find(p=>p.type==="ints");
+  if(owner&&fn.resultType==="ints"&&nativeFunctionTotal(program,fn.name)&&["iterate","map_ints"].includes(e.op)){
+    const map=e.op==="map_ints",seed=e.args[map?0:1],step=c.functions.get(e.callee);
+    if(_r12g1_variable(seed,owner.name)&&pointwiseStep(program,step,map)){
+      const captures=e.args.slice(map?1:2),outerArrays=new Set(fn.parameters.filter(p=>p.type==="ints").map(p=>p.name));
+      // The count and eager captures may only depend on scalar bindings
+      // and invariant lengths, never on the evolving version.
+      const geometry=v=>{
+        if(v.type==="ints")return v.op==="var"&&outerArrays.has(v.name);
+        if(v.op==="ints_len")return geometry(v.args[0]);
+        return scalarTypes.has(v.type)&&scalarOps.has(v.op)&&(v.args??[]).every(geometry);
+      };
+      if(captures.every(geometry)&&(map||geometry(e.args[0])))
+        plan={map,step,count:map?undefined:e.args[0],captures};
+    }
+  }
+  c.stages.set(fn.name,plan??null);return plan;
+}
+export function nativePointwiseCandidate(program,fn){
+  if(!fn||!["int","bool","ints"].includes(fn.resultType)||!fn.parameters.some(p=>p.type==="ints"))return false;
+  const c=context(program);
+  if(c.candidates.has(fn.name))return c.candidates.get(fn.name);
+  let found=false,seen=new Set(),pending=[fn.name];
+  if(nativeFunctionTotal(program,fn.name))while(pending.length){
+    const name=pending.pop();if(seen.has(name))continue;seen.add(name);
+    const f=c.functions.get(name),nodes=[f.body],visited=new Set();
+    while(nodes.length){
+      const e=nodes.pop();if(visited.has(e))continue;visited.add(e);
+      if(e.type==="ints"&&["iterate","map_ints"].includes(e.op)&&
+        pointwiseStep(program,c.functions.get(e.callee),e.op==="map_ints")){found=true;break;}
+      nodes.push(...(e.args??[]));
+    }
+    if(found)break;
+    pending.push(...nativeDependencies(f));
+  }
+  c.candidates.set(fn.name,found);return found;
+}
+
+// Exact scalar evaluation uses the canonical GS operators. Collection
+// reads are demands on immutable graph nodes, not host arrays or guesses
+// about an unmaterialized value. Failed cost admission publishes nothing.
+export function executeNativePointwiseGraph(program,graph,{reserve=()=>true}={}){
+  const prepared=new Map(),cache=new Map(),outputs=new Map(),original=context(program).functions;
+  const functions=new Map(graph.executable.functions.map(f=>[f.name,f]));
+  let steps=0,cells=0,cellHits=0,sourceReads=0,updates=0n,planned=0n,scheduled=0n;
+  const tick=()=>{if(++steps>32768)decline();};
+  const bind=(fn,deps,args)=>{
+    let a=0,b=0;return new Map(fn.parameters.map(p=>[p.name,p.type==="ints"?deps[a++]:args[b++]]));
+  };
+  function scalar(e,env){
+    tick();
+    if(!scalarTypes.has(e.type))decline();
+    if(e.op==="ints_len"||e.op==="ints_get"){
+      const v=e.args[0],node=v.op==="var"?env.get(v.name):undefined;
+      if(!node||typeof node!=="object"||!Number.isSafeInteger(node.length))decline();
+      if(e.op==="ints_len")return BigInt(node.length);
+      const i=scalar(e.args[1],env),fallback=scalar(e.args[2],env);
+      return i>=0n&&i<BigInt(node.length)?cell(node,i):fallback;
+    }
+    if(e.op==="call"){
+      const fn=functions.get(e.callee);
+      if(!fn||fn.requires.length||!scalarTypes.has(fn.resultType))decline();
+      const values=e.args.map(a=>{
+        if(a.type!=="ints")return scalar(a,env);
+        if(a.op!=="var")decline();
+        const v=env.get(a.name);if(!v||typeof v!=="object")decline();return v;
+      });
+      return scalar(fn.body,new Map(fn.parameters.map((p,i)=>[p.name,values[i]])));
+    }
+    if(!scalarOps.has(e.op))decline();
+    return evaluateNative(e,env,functions,new Map(),a=>scalar(a,env));
+  }
+  function stage(node){
+    let p=prepared.get(node);
+    if(p)return p;
+    const law=nativePointwiseStage(original.has(node.fn.name)?program:graph.executable,node.fn);
+    if(!law)decline();
+    const env=bind(node.fn,node.deps,node.args),length=BigInt(node.length);
+    const count=law.map?length:scalar(law.count,env);
+    const captures=law.captures.map(e=>e.type==="ints"?env.get(e.name):scalar(e,env));
+    // The number of writes is bounded by the intersection of the
+    // counted iteration and the fixed-length region.
+    const active=laws.storage_pointwise_extent(count,length);
+    planned+=active;scheduled+=count>0n?count:0n;
+    p={...law,count,active,captures};prepared.set(node,p);return p;
+  }
+  function cell(node,i){
+    tick();
+    if(node.input){sourceReads++;return node.input.input[Number(i)];}
+    let values=cache.get(node);
+    if(!values){values=new Map();cache.set(node,values);}
+    if(values.has(i)){cellHits++;return values.get(i);}
+    if(++cells>4096||cells%32===1&&!reserve(32*96))decline();
+    const p=stage(node),base=node.deps[0];
+    let value;
+    if(i>=p.active)value=cell(base,i);
+    else{
+      const first=p.map?cell(base,i):base;
+      const args=[first,i,...p.captures],env=new Map(p.step.parameters.map((p,j)=>[p.name,args[j]]));
+      function update(e){
+        tick();
+        if(e.op==="var")return cell(base,i);
+        if(e.op==="if")return update(e.args[scalar(e.args[0],env)?1:2]);
+        return scalar(e.args[2],env);
+      }
+      updates++;value=p.map?scalar(p.step.body,env):update(p.step.body);
+    }
+    values.set(i,value);return value;
+  }
+  try{
+    // Establish independence for every reachable producer even when
+    // the scalar result only asks for length or an out-of-range cell.
+    const seen=new Set(),pending=graph.demands.flatMap(d=>d.node?[d.node]:d.deps);
+    while(pending.length){
+      const n=pending.pop();if(seen.has(n))continue;seen.add(n);
+      if(n.fn){stage(n);pending.push(...n.deps);}
+    }
+    if(scheduled<64n)return;
+    const requested=new Set(graph.demands.filter(d=>d.node).map(d=>d.node));
+    const outputCells=[...requested].reduce((sum,node)=>sum+node.length,0);
+    // Dense outputs ordinarily use the faster linear machine path.
+    // Exact cell materialization pays off when most counted iterations
+    // provably cannot affect any output (including empty collections).
+    if(outputCells>4096||BigInt(outputCells)*4n>scheduled)return;
+    const values=graph.demands.map(d=>{
+      if(!d.node)return scalar(d.fn.body,bind(d.fn,d.deps,d.args));
+      if(!outputs.has(d.node)){
+        const result=[];
+        for(let i=0;i<d.node.length;i++)result.push(cell(d.node,BigInt(i)));
+        outputs.set(d.node,Object.freeze(result));
+      }
+      return outputs.get(d.node);
+    });
+    // Do not trade an efficient dense loop for thousands of individual
+    // graph traversals. This is a cost cut, not a semantic restriction.
+    if(updates*4n>scheduled)return;
+    return {values,execution:{stages:prepared.size,uniqueCells:cells,cellHits,sourceReads,
+      evaluatedUpdates:String(updates),eliminatedUpdates:String(planned-updates),plannedUpdates:String(planned),
+      eliminatedIterations:String(scheduled-updates),scheduledIterations:String(scheduled),scalarSteps:steps,
+      materializedElements:outputCells,collectionOutputs:graph.demands.filter(d=>d.node).length}};
+  }catch(error){if(!(error instanceof Unsupported)&&!(error instanceof RangeError))throw error;}
+}
+
+// --- Merged from src/native-read-observation.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R14) ---
+// Exact observations of one immutable integer sequence. The interpreter
+// owns when these operators are actually reached; this algebra owns only
+// the facts needed to reuse their results. No old sequence is retained.
+
+// Walk only structural value edges. An integer array is an opaque leaf;
+// a recognized capability can terminate the descent at any depth.
+// The iterator stack bounds temporary traversal memory by nesting depth.
+export function visitNativeValueObjects(value,visit){
+  if(!value||typeof value!=="object")return;
+  const seen=new WeakSet(),stack=[];
+  function enter(v){
+    if(!v||typeof v!=="object"||seen.has(v))return;
+    seen.add(v);
+    if(visit(v)===false||isNativeSequence(v))return;
+    const type=nativeGenericSequenceType(v),element=type?nativeSequenceElementType(type):undefined;
+    // A homogeneous scalar collection cannot contain a structural
+    // source capability. Its type proves that without visiting cells.
+    if(element==="int"||element==="bool"||element==="text")return;
+    const values=type?v.values:nativeRecordValueObject(v)?Object.values(v):undefined;
+    if(values?.length)stack.push(values[Symbol.iterator]());
+  }
+  enter(value);
+  while(stack.length){
+    const next=stack.at(-1).next();
+    if(next.done)stack.pop();else enter(next.value);
+  }
+}
+
+
+export function createNativeSequenceObservations({maxBytes=64*1024,valueBytes,onCollapse,onCheck}={}){
+  const bytes=valueBytes??(value=>typeof value==="bigint"?32+Math.ceil(value.toString(16).length/2):8);
+  function create(){return {whole:false,length:undefined,points:new Map(),bytes:96};}
+  function whole(trace,collapsed=false){
+    if(trace.whole)return;
+    trace.whole=true;trace.length=undefined;trace.points.clear();trace.bytes=96;
+    if(collapsed)onCollapse?.();
+  }
+  function point(trace,index,value){
+    if(trace.whole||trace.points.has(index))return;
+    const size=48+(typeof index==="string"?2*index.length:0)+bytes(value,typeof maxBytes==="function"?maxBytes():maxBytes);
+    if(trace.bytes+size>(typeof maxBytes==="function"?maxBytes():maxBytes)){whole(trace,true);return;}
+    trace.points.set(index,value);trace.bytes+=size;
+  }
+  function merge(target,source){
+    if(!target||!source||target.whole)return;
+    if(source.whole){whole(target);return;}
+    if(source.length!==undefined)target.length=source.length;
+    for(const [index,value] of source.points){
+      point(target,index,value);
+      if(target.whole)break;
+    }
+  }
+  function valid(trace,sequence){
+    if(trace.whole||!isNativeSequence(sequence)&&!nativeGenericSequenceType(sequence))return false;
+    if(trace.length!==undefined){
+      onCheck?.();
+      if(nativeCollectionLength(sequence)!==trace.length)return false;
+    }
+    for(const [index,value] of trace.points){
+      onCheck?.();
+      if(!nativeEqual(nativeCollectionAt(sequence,index),value))return false;
+    }
+    return true;
+  }
+  // The scalar evaluator can pass the exact result of the physical
+  // lookup, including absence. Recording it does not read the cell again.
+  function observePoint(trace,index,value){
+    if(trace.whole)return "whole";
+    if(Number.isSafeInteger(index)&&index>=0&&index<4294967295){
+      point(trace,index,value);return trace.whole?"whole":index;
+    }
+  }
+  function observeKey(trace,key,value){
+    trace.keyed=true;point(trace,key,value);return trace.whole?"whole":key;
+  }
+  function observeLength(trace,length){
+    if(trace.whole)return "whole";
+    trace.length=length;return "length";
+  }
+  function observe(trace,sequence,op,values,pointValue=v=>v){
+    if(trace.whole)return "whole";
+    if((op==="ints_len"||op==="seq_len")&&values[0]===sequence)return observeLength(trace,nativeCollectionLength(sequence));
+    if((op==="ints_get"||op==="seq_get")&&values[0]===sequence){
+      const index=Number(values[1]);
+      // Outside the representable domain, fallback is independent of
+      // every possible revision. Inside it, absence is an exact fact.
+      if(Number.isSafeInteger(index)&&index>=0&&index<4294967295){
+        if(!trace.points.has(index))point(trace,index,pointValue(nativeCollectionAt(sequence,index)));
+        return trace.whole?"whole":index;
+      }
+      return;
+    }
+    if(values.includes(sequence)){whole(trace);return "whole";}
+  }
+  return Object.freeze({create,whole,merge,valid,observe,observePoint,observeKey,observeLength});
+}
+
+// Lower the already expanded, total typed scalar graph once to
+// positional continuations. This is a transitional host execution plan,
+// not a second arithmetic language: strict/lazy operators are the
+// generated GS semantic kernel. Collection reads preserve eager index
+// and fallback evaluation and report the exact physical value once.
+// The occurrence budget bounds expanded execution of shared subtrees;
+// complex graphs remain on the ordinary evaluator.
+export function compileNativeObservedTerm(root,parameters,resolveLeaf){
+  const slots=new Map(parameters.map((p,i)=>[p.name,i])),plans=new Map();
+  let work=0;
+  function lower(e,depth=0){
+    if(depth>128||++work>2048)return;
+    if(plans.has(e))return plans.get(e);
+    let run=resolveLeaf?.(e),cost=1;
+    if(run){
+      const plan={run,cost};plans.set(e,plan);return plan;
+    }
+    if(e.op==="literal"&&["int","bool"].includes(e.type)){
+      const v=e.type==="int"?BigInt(e.value):e.value;run=()=>v;
+    }else if(e.op==="var"&&slots.has(e.name)){
+      const i=slots.get(e.name);run=state=>state[i];
+    }else{
+      const children=(e.args??[]).map(a=>lower(a,depth+1));
+      if(children.some(p=>!p))return;
+      cost+=children.reduce((n,p)=>n+p.cost,0);
+      if(cost>4096)return;
+      const [a,b,c]=children.map(p=>p.run);
+      if(e.op==="ints_get"&&children.length===3){
+        run=(s,observe)=>{
+          const values=a(s,observe),index=Number(b(s,observe)),fallback=c(s,observe);
+          if(observe?.get)return observe.get(values,index)??fallback;
+          const value=nativeSequenceAt(values,index);
+          observe?.point?.(values,index,value);
+          return value??fallback;
+        };
+      }else if(e.op==="ints_len"&&children.length===1){
+        run=(s,observe)=>{
+          const values=a(s,observe),length=values.length;
+          observe?.length?.(values,length);return BigInt(length);
+        };
+      }else if(nativeLazyOperators[e.op]&&children.length>=2){
+        const selection=nativeLazyOperators[e.op];
+        run=(s,observe)=>{
+          const guard=a(s,observe),next=selection[guard?1:0];
+          return next===0?guard:children[next].run(s,observe);
+        };
+      }else{
+        const rule=nativeStrictOperators[e.op];
+        if(!rule||!e.args.every(x=>["int","bool"].includes(x.type)))return;
+        const fn=typeof rule==="function"?rule:rule[e.args[0].type];
+        if(!fn||fn.length!==children.length)return;
+        if(children.length===1)run=(s,observe)=>fn(a(s,observe));
+        else if(children.length===2)run=(s,observe)=>fn(a(s,observe),b(s,observe));
+        else return;
+      }
+    }
+    const plan={run,cost};plans.set(e,plan);return plan;
+  }
+  return lower(root)?.run;
+}
+
+// The exact read law of a total positional scalar expression is the
+// set of base reads it performs, including the guard of each lazy
+// alternative. Arithmetic whose value never determines a read drops
+// out. Intern complete tuples, not fingerprints, and retain the
+// structural value of every index/guard/fallback that can affect a
+// subsequent read. The compiled scalar operator table is the authority
+// for strictness and branch selection.
+export function createNativeObservedReadLaws(){
+  const interned=new Map();
+  function intern(tuple){
+    const key=JSON.stringify(tuple);
+    let id=interned.get(key);
+    if(id===undefined){id=interned.size+1;interned.set(key,id);}
+    return id;
+  }
+  const union=sets=>[...new Set(sets.flat())].sort((a,b)=>a-b);
+  const same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+  return (roots,parameters,bindings,varyingSlot=1)=>{
+    const slots=new Map(parameters.map((p,i)=>[p.name,i])),plans=new Map();
+    let work=0;
+    function lower(e,depth=0){
+      if(depth>128||++work>4096)return;
+      if(plans.has(e))return plans.get(e);
+      let value,reads=[],varying=false,readVaries=false;
+      if(e.op==="var"&&slots.has(e.name)){
+        const at=slots.get(e.name);
+        value=intern(["binding",e.type,bindings[at]]);varying=at===varyingSlot;
+      }else if(e.op==="literal"&&["int","bool"].includes(e.type)){
+        value=intern(["literal",e.type,e.type==="int"?String(BigInt(e.value)):e.value]);
+      }else{
+        const children=(e.args??[]).map(a=>lower(a,depth+1));
+        if(children.some(p=>!p))return;
+        const values=children.map(p=>p.value),effects=children.map(p=>p.reads),
+          lazy=nativeLazyOperators[e.op],strict=nativeStrictOperators[e.op];
+        varying=children.some(p=>p.varying);
+        readVaries=children.some(p=>p.readVaries);
+        if(e.op==="ints_get"&&children.length===3){
+          reads=union([...effects,[intern(["point",values[0],values[1]])]]);
+          readVaries||=children[0].varying||children[1].varying;
+        }else if(e.op==="ints_len"&&children.length===1){
+          reads=union([...effects,[intern(["length",values[0]])]]);
+          readVaries||=children[0].varying;
+        }else if(lazy&&children.length>=2){
+          const branch=lazy.map(i=>i===0?[]:effects[i]);
+          if(branch.some(v=>!v))return;
+          const identical=same(branch[0],branch[1]);
+          reads=identical?union([effects[0],branch[0]]):
+            union([effects[0],[intern(["choice",values[0],...branch])]]);
+          // The choice is irrelevant to observation when both
+          // alternatives have the same exact read law.
+          if(!identical)readVaries||=children[0].varying;
+        }else if(strict&&e.args.every(x=>["int","bool"].includes(x.type))){
+          const rule=typeof strict==="function"?strict:strict[e.args[0]?.type];
+          if(!rule||rule.length!==children.length||children.length<1||children.length>2)return;
+          reads=union(effects);
+        }else return;
+        value=intern(["value",e.op,e.type,values]);
+      }
+      const plan={value,reads,varying,readVaries};plans.set(e,plan);return plan;
+    }
+    const result=roots.map(e=>lower(e));
+    if(result.some(p=>!p))return;
+    return {key:intern(["read-law",union(result.map(p=>p.reads))]),
+      varies:result.some(p=>p.readVaries)};
+  };
+}
+
+// Compact hierarchical coverage of observed ordinal points. The
+// exact leaves retain the ordinary read facts; internal nodes may
+// coalesce intervals to bound memory. Coverage is a conservative
+// invalidation witness only: a hit never establishes value equality.
+function compactCoverage(ranges,limit){
+  const sorted=ranges.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]),merged=[];
+  for(const [start,end] of sorted){
+    if(start>=end)continue;
+    const last=merged.at(-1);
+    if(last&&start<=last[1])last[1]=Math.max(last[1],end);
+    else merged.push([start,end]);
+  }
+  if(merged.length<=limit)return merged;
+  const size=Math.ceil(merged.length/limit),result=[];
+  for(let i=0;i<merged.length;i+=size)
+    result.push([merged[i][0],merged[Math.min(i+size,merged.length)-1][1]]);
+  return result;
+}
+export function nativeObservationCoverage(trace,limit=128){
+  return {whole:trace.whole,length:trace.length,
+    ranges:trace.whole?[]:compactCoverage([...trace.points.keys()].map(i=>[i,i+1]),limit)};
+}
+export function mergeNativeObservationCoverage(a,b,limit=128){
+  if(!a)return b;
+  if(!b)return a;
+  const whole=a.whole||b.whole;
+  return {whole,length:a.length??b.length,
+    ranges:whole?[]:compactCoverage([...a.ranges,...b.ranges],limit)};
+}
+// Edits use old/new ordinal coordinates. A splice can change every
+// following coordinate, including previously absent points. Keeping
+// that suffix in the impact is conservative even across several edits
+// or when later edits happen to restore the original values.
+export function nativeObservationImpact(path){
+  const ranges=[];
+  for(const delta of path)for(const {at,next,remove,insert} of delta.edits){
+    const start=Math.min(at,next??at);
+    if(remove!==insert.length)ranges.push([start,4294967295]);
+    else if(remove)ranges.push([start,Math.max(at+remove,(next??at)+insert.length)]);
+  }
+  return compactCoverage(ranges,Infinity);
+}
+// A derived immutable value may still have a live earlier root. Its
+// shared storage proves unchanged intervals without an invented delta.
+// If the exact difference is too large, use ordinary leaf observations.
+export function nativeObservationDifferences(before,after,limit=4096,equal=(a,b)=>a===b){
+  const end=Math.min(before.length,after.length),ranges=[];
+  const complete=visitNativeSequenceDifferences(before,after,0,end,equal,index=>{
+    ranges.push([index,index+1]);return ranges.length<limit;
+  });
+  if(!complete)return null;
+  if(before.length!==after.length)ranges.push([end,4294967295]);
+  return compactCoverage(ranges,Infinity);
+}
+export function nativeObservationPointAffected(index,impact){
+  let lo=0,hi=impact.length;
+  while(lo<hi){const mid=(lo+hi)>>>1;if(impact[mid][1]<=index)lo=mid+1;else hi=mid;}
+  return lo<impact.length&&impact[lo][0]<=index;
+}
+export function nativeObservationIntersects(coverage,impact){
+  if(coverage.whole)return true;
+  const a=coverage.ranges,b=impact;
+  // Sparse changes usually have many fewer intervals than a root's
+  // read coverage. Binary search the ordered, disjoint coverage.
+  for(const [start,end] of b){
+    let lo=0,hi=a.length;
+    while(lo<hi){const mid=(lo+hi)>>>1;if(a[mid][1]<=start)lo=mid+1;else hi=mid;}
+    if(lo<a.length&&a[lo][0]<end)return true;
+  }
+  return false;
+}
+
+// Sealed numerical evidence: mutable typed buffers never escape this
+// module. Hashes select equality candidates; exact structural/byte
+// equality is required before sharing a payload. Only the demand
+// scope owns retained payloads and their resource accounting.
+const packedPayloads=new WeakMap();
+function sealPayload(kind,data){
+  const hash=createHash("sha256"),tokens=[];let bytes=128;
+  const emit=token=>tokens.push(token);
+  function flush(){if(tokens.length){hash.update(tokens.join(""));tokens.length=0;}}
+  function visit(v){
+    if(ArrayBuffer.isView(v)){
+      const raw=Buffer.from(v.buffer,v.byteOffset,v.byteLength);
+      emit("T"+v.constructor.name+":"+v.length+":");flush();hash.update(raw);
+      bytes+=96+raw.length;return;
+    }
+    if(v!==null&&typeof v==="object"){
+      if(Array.isArray(v)){
+        emit("A"+v.length+":");bytes+=32+8*v.length;
+        for(const item of v)visit(item);
+      }else{
+        const keys=Object.keys(v);
+        emit("O"+keys.length+":");bytes+=32+16*keys.length;
+        for(const k of keys){emit(JSON.stringify(k));visit(v[k]);}
+      }
+      return;
+    }
+    const token=typeof v==="bigint"?v.toString(16):String(v);
+    emit(typeof v+":"+token.length+":"+token);
+    bytes+=typeof v==="bigint"?32+Math.ceil(token.length/2):typeof v==="string"?32+2*token.length:8;
+  }
+  emit(kind+":");visit(data);flush();
+  const result=Object.freeze({kind,bytes,digest:hash.digest("hex")});
+  packedPayloads.set(result,data);return result;
+}
+export function equalNativeObservationPayload(a,b){
+  if(a===b)return true;
+  if(a.kind!==b.kind||a.digest!==b.digest)return false;
+  function equal(x,y){
+    if(x===y)return true;
+    if(x===null||y===null||typeof x!=="object"||typeof y!=="object")return false;
+    if(ArrayBuffer.isView(x)||ArrayBuffer.isView(y))
+      return x.constructor===y.constructor&&x.byteLength===y.byteLength&&
+        Buffer.from(x.buffer,x.byteOffset,x.byteLength).equals(Buffer.from(y.buffer,y.byteOffset,y.byteLength));
+    if(Array.isArray(x)!==Array.isArray(y))return false;
+    const keys=Object.keys(x),other=Object.keys(y);
+    return keys.length===other.length&&keys.every((k,i)=>k===other[i]&&equal(x[k],y[k]));
+  }
+  return equal(packedPayloads.get(a),packedPayloads.get(b));
+}
+// Ordinal streams use an implicit arithmetic progression when possible,
+// otherwise the narrowest exact unsigned differences from their minimum.
+function ordinalColumn(values){
+  const n=values.length,first=values[0]??0,step=n>1?values[1]-first:0;
+  if(values.every((v,i)=>v===first+step*i))return {n,first,step};
+  let base=first,max=first;
+  for(const v of values){base=Math.min(base,v);max=Math.max(max,v);}
+  const width=max-base,C=width<=255?Uint8Array:width<=65535?Uint16Array:Uint32Array;
+  return {n,base,data:C.from(values,v=>v-base)};
+}
+const ordinalAt=(column,i)=>column.data?column.base+column.data[i]:column.first+column.step*i;
+function ordinalLowerBound(column,value){
+  if(!column.data&&column.step>0)return Math.max(0,Math.min(column.n,Math.ceil((value-column.first)/column.step)));
+  let lo=0,hi=column.n;
+  while(lo<hi){const mid=(lo+hi)>>>1;if(ordinalAt(column,mid)<value)lo=mid+1;else hi=mid;}
+  return lo;
+}
+const widths=[
+  [Uint8Array,0n,255n],[Int8Array,-128n,127n],
+  [Uint16Array,0n,65535n],[Int16Array,-32768n,32767n],
+  [Uint32Array,0n,4294967295n],[Int32Array,-2147483648n,2147483647n],
+  [BigUint64Array,0n,(1n<<64n)-1n],[BigInt64Array,-(1n<<63n),(1n<<63n)-1n]
+];
+function integerColumn(values){
+  const n=values.length,first=values[0];
+  if(values.every(v=>v===first))return {n,constant:first};
+  let lo,hi,absent=false;
+  for(const v of values){
+    if(v===undefined){absent=true;continue;}
+    // Typed observations carry exact canonical encodings, never host identities.
+    if(typeof v==="string")return {n,wide:Object.freeze(values.slice())};
+    if(lo===undefined||v<lo)lo=v;
+    if(hi===undefined||v>hi)hi=v;
+  }
+  const direct=widths.find(([,a,b])=>lo>=a&&hi<=b),
+    delta=widths.find(([,a,b])=>a===0n&&hi-lo<=b);
+  // A common base also compresses very wide integers whose differences
+  // fit a machine word. No conversion to Number precedes range proof.
+  const relative=delta&&(!direct||delta[0].BYTES_PER_ELEMENT<direct[0].BYTES_PER_ELEMENT),
+    chosen=relative?delta:direct;
+  if(!chosen)return {n,wide:Object.freeze(values.slice())};
+  const C=chosen[0],base=relative?lo:0n,wide=C.BYTES_PER_ELEMENT===8,
+    missing=absent?new Uint32Array(Math.ceil(n/32)):undefined,data=new C(n);
+  for(let i=0;i<n;i++){
+    const v=values[i];
+    if(v===undefined){missing[i>>>5]|=1<<(i&31);continue;}
+    data[i]=wide?v-base:Number(v-base);
+  }
+  return {n,base,data,...(missing?{missing}:{})};
+}
+function integerAt(column,i){
+  if(Object.hasOwn(column,"constant"))return column.constant;
+  if(column.wide)return column.wide[i];
+  if(column.missing&&(column.missing[i>>>5]&(1<<(i&31))))return undefined;
+  return column.base+BigInt(column.data[i]);
+}
+export const packNativeObservationRows=rows=>sealPayload("rows",integerColumn(rows));
+export function unpackNativeObservationRows(payload){
+  const c=packedPayloads.get(payload);
+  return Array.from({length:c.n},(_,i)=>integerAt(c,i));
+}
+// Sparse row incidence has a compact singleton form and a compressed
+// adjacency-list form. Dense masks use fixed-width machine words when
+// that is smaller. All alternatives represent the identical relation.
+function incidenceColumn(masks,rows){
+  const count=masks.length,positions=[],offsets=[0];
+  let singleton=true;
+  for(let bits of masks){
+    const start=positions.length;
+    while(bits){const bit=bits&-bits;positions.push(bit.toString(2).length-1);bits^=bit;}
+    offsets.push(positions.length);singleton&&=positions.length===start+1;
+  }
+  if(singleton)return {single:ordinalColumn(positions)};
+  const words=Math.ceil(rows/32),C=rows<=256?Uint8Array:Uint16Array,
+    O=positions.length<=65535?Uint16Array:Uint32Array;
+  if(positions.length*C.BYTES_PER_ELEMENT+offsets.length*O.BYTES_PER_ELEMENT<=count*words*4)
+    return {offsets:O.from(offsets),positions:C.from(positions)};
+  const data=new Uint32Array(count*words);
+  for(let i=0;i<count;i++){
+    let mask=masks[i];
+    for(let w=0;w<words;w++){data[i*words+w]=Number(mask&4294967295n);mask>>=32n;}
+  }
+  return {words,data};
+}
+function incidenceAt(column,i){
+  if(!column)return 0n;
+  if(column.single)return 1n<<BigInt(ordinalAt(column.single,i));
+  let result=0n;
+  if(column.offsets){
+    for(let j=column.offsets[i];j<column.offsets[i+1];j++)result|=1n<<BigInt(column.positions[j]);
+  }else{
+    for(let w=column.words-1;w>=0;w--)result=(result<<32n)|BigInt(column.data[i*column.words+w]);
+  }
+  return result;
+}
+function packKeys(reads,uses,rows){
+  if(reads.whole)return sealPayload("key-coverage",{whole:true,keys:[]});
+  const keys=[...reads.points.keys()].sort(),data={whole:false,keys,
+    values:integerColumn(keys.map(k=>reads.points.get(k)))};
+  if(uses)data.incidence=incidenceColumn(keys.map(k=>uses.get(k)??0n),rows);
+  return sealPayload("key-points",data);
+}
+const keyedPayload=p=>p?.kind==="key-points"||p?.kind==="key-coverage";
+// A bounded conservative key coverage has no false negatives: each
+// exact string sets two deterministic coordinates, and parent union
+// is bitwise OR. Collisions only request ordinary exact leaf checks.
+const KEY_WORDS=128,KEY_BITS=KEY_WORDS*32;
+function keyCoordinates(key){
+  let a=2166136261,b=0x9e3779b9;
+  for(let i=0;i<key.length;i++){
+    const c=key.charCodeAt(i);
+    a=Math.imul(a^c,16777619);
+    b=Math.imul(b+c,0x85ebca6b);b^=b>>>13;
+  }
+  return [(a>>>0)%KEY_BITS,(b>>>0)%KEY_BITS];
+}
+function keyCoverageAdd(mask,key){
+  for(const bit of keyCoordinates(key))mask[bit>>>5]|=1<<(bit&31);
+}
+function keyCoverageMayContain(mask,key){
+  return keyCoordinates(key).every(bit=>!!(mask[bit>>>5]&(1<<(bit&31))));
+}
+function keyLowerBound(keys,value){
+  let lo=0,hi=keys.length;
+  while(lo<hi){const mid=lo+Math.floor((hi-lo)/2);if(keys[mid]<value)lo=mid+1;else hi=mid;}
+  return lo;
+}
+export function packNativeObservation(reads,uses,lengthUses,rows){
+  if(reads.keyed)return packKeys(reads,uses,rows);
+  if(reads.whole)return sealPayload("coverage",{whole:true,length:undefined,ranges:ordinalColumn([])});
+  const points=[...reads.points.keys()].sort((a,b)=>a-b),
+    data={whole:false,length:reads.length,coordinates:ordinalColumn(points),
+      values:integerColumn(points.map(i=>reads.points.get(i)))};
+  if(uses){data.incidence=incidenceColumn(points.map(i=>uses.get(i)??0n),rows);data.lengthUses=lengthUses;}
+  return sealPayload("points",data);
+}
+export function nativePackedObservationInfo(payload){
+  const d=packedPayloads.get(payload);
+  return {whole:d.whole,length:d.length,exact:payload.kind==="points"||payload.kind==="key-points",incidence:!!d.incidence,
+    lengthUses:d.lengthUses??0n,hasPoints:!!(d.coordinates?.n||d.ranges?.n||d.keys?.length||d.mask)};
+}
+function packedRanges(payload){
+  const d=packedPayloads.get(payload);
+  if(d.whole)return [];
+  if(d.ranges){
+    const result=[];
+    for(let i=0;i<d.ranges.n;i+=2)result.push([ordinalAt(d.ranges,i),ordinalAt(d.ranges,i+1)]);
+    return result;
+  }
+  const c=d.coordinates;
+  // Implicit consecutive ordinals already describe one exact range.
+  // Do not enumerate their points merely to establish its coverage.
+  if(!c.data&&(c.n<=1||c.step===1))return c.n?[[c.first,c.first+c.n]]:[];
+  const result=[];
+  for(let i=0;i<d.coordinates.n;i++){
+    const point=ordinalAt(d.coordinates,i),last=result.at(-1);
+    if(last&&last[1]===point)last[1]++;
+    else result.push([point,point+1]);
+  }
+  return result;
+}
+// Both packed operands already supply sorted, disjoint intervals.
+// Preserve exactly the same compaction as compactCoverage, without
+// re-sorting their union or enumerating an implicit progression.
+function unionPackedRanges(a,b,limit){
+  const merged=[];let i=0,j=0;
+  while(i<a.length||j<b.length){
+    const next=j===b.length||i<a.length&&a[i][0]<=b[j][0]?a[i++]:b[j++];
+    const last=merged.at(-1);
+    if(last&&next[0]<=last[1])last[1]=Math.max(last[1],next[1]);
+    else merged.push(next.slice());
+  }
+  if(merged.length<=limit)return merged;
+  const size=Math.ceil(merged.length/limit),result=[];
+  for(let i=0;i<merged.length;i+=size)
+    result.push([merged[i][0],merged[Math.min(i+size,merged.length)-1][1]]);
+  return result;
+}
+export function mergeNativePackedObservation(a,b,limit=128,prior){
+  if(!a&&!b)throw new Error("Expected observation evidence");
+  if(keyedPayload(a)||keyedPayload(b)){
+    const x=a&&packedPayloads.get(a),y=b&&packedPayloads.get(b);
+    const whole=!!(x?.whole||y?.whole);let keys=[],mask;
+    if(!whole){
+      keys=[...new Set([...(x?.keys??[]),...(y?.keys??[])])].sort();
+      if(x?.mask||y?.mask||keys.length>limit||keys.reduce((n,k)=>n+2*k.length+32,0)>8192){
+        mask=new Uint32Array(KEY_WORDS);
+        for(const d of [x,y])if(d?.mask)for(let i=0;i<KEY_WORDS;i++)mask[i]|=d.mask[i];
+        for(const key of keys)keyCoverageAdd(mask,key);
+        keys=[];
+      }
+    }
+    for(const p of [prior,a,b])if(p?.kind==="key-coverage"){
+      const d=packedPayloads.get(p);
+      if(d.whole===whole&&d.keys.length===keys.length&&keys.every((k,i)=>k===d.keys[i])&&
+        (mask?d.mask&&mask.every((word,i)=>word===d.mask[i]):!d.mask))return p;
+    }
+    return sealPayload("key-coverage",{whole,keys,...(mask?{mask}:{})});
+  }
+  if(a===b&&a.kind==="coverage")return a;
+  const x=a&&packedPayloads.get(a),y=b&&packedPayloads.get(b),
+    whole=!!(x?.whole||y?.whole),length=whole?undefined:x?.length??y?.length,
+    ranges=whole?[]:unionPackedRanges(a?packedRanges(a):[],b?packedRanges(b):[],limit);
+  // A union that leaves an existing coverage unchanged needs no new
+  // digest, buffer or allocation. This is common along repaired paths.
+  for(const p of [prior,a,b])if(p?.kind==="coverage"){
+    const d=packedPayloads.get(p),c=d.ranges;
+    if(d.whole===whole&&d.length===length&&c.n===2*ranges.length&&
+      ranges.every(([start,end],i)=>start===ordinalAt(c,i*2)&&end===ordinalAt(c,i*2+1)))return p;
+  }
+  return sealPayload("coverage",{whole,length,ranges:ordinalColumn(ranges.flat())});
+}
+// Replace only the observations of rows actually re-executed. The
+// unchanged coordinate/incidence columns can survive a value repair.
+// If a branch selects different coordinates, construct a new canonical
+// relation; no previous source object or speculative read is required.
+export function repairNativePackedObservation(prior,mask,reads,uses,lengthUses,rows){
+  const d=prior&&packedPayloads.get(prior);
+  if(!d)return reads?packNativeObservation(reads,uses,lengthUses,rows):undefined;
+  if(reads?.whole)return packNativeObservation(reads);
+  if(keyedPayload(prior)){
+    if(!d.incidence)throw new Error("Expected exact key incidence");
+    const points=new Map(),masks=new Map();
+    for(let i=0;i<d.keys.length;i++){
+      const k=d.keys[i],bits=(incidenceAt(d.incidence,i)&~mask)|(uses?.get(k)??0n);
+      if(bits){points.set(k,reads?.points.has(k)?reads.points.get(k):integerAt(d.values,i));masks.set(k,bits);}
+    }
+    for(const [k,value] of reads?.points??[]){points.set(k,value);masks.set(k,(masks.get(k)??0n)|uses.get(k));}
+    return points.size?packKeys({keyed:true,points,whole:false},masks,rows):undefined;
+  }
+  if(!d.incidence)throw new Error("Expected exact row incidence");
+  const nextLengthUses=(d.lengthUses&~mask)|lengthUses,
+    length=nextLengthUses?(lengthUses?reads.length:d.length):undefined,
+    points=[],values=[],masks=[];
+  let sameShape=nextLengthUses===d.lengthUses,unchanged=length===d.length,added=0;
+  const newPoints=reads?.points;
+  for(let i=0;i<d.coordinates.n;i++){
+    const point=ordinalAt(d.coordinates,i),oldMask=incidenceAt(d.incidence,i),
+      nextMask=(oldMask&~mask)|(uses?.get(point)??0n);
+    if(!nextMask){sameShape=false;unchanged=false;continue;}
+    const old=integerAt(d.values,i),value=newPoints?.has(point)?newPoints.get(point):old;
+    if(newPoints?.has(point))added++;
+    points.push(point);values.push(value);masks.push(nextMask);
+    sameShape&&=nextMask===oldMask;unchanged&&=value===old;
+  }
+  if(newPoints&&added<newPoints.size){
+    for(const [point,value] of newPoints){
+      const i=ordinalLowerBound(d.coordinates,point);
+      if(i<d.coordinates.n&&ordinalAt(d.coordinates,i)===point)continue;
+      points.push(point);values.push(value);masks.push(uses.get(point));sameShape=false;unchanged=false;
+    }
+  }
+  if(!points.length&&!nextLengthUses)return undefined;
+  if(sameShape){
+    if(unchanged)return prior;
+    return sealPayload("points",{...d,length,values:integerColumn(values)});
+  }
+  const order=points.map((point,i)=>[point,i]).sort((a,b)=>a[0]-b[0]);
+  return sealPayload("points",{whole:false,length,coordinates:ordinalColumn(order.map(([point])=>point)),
+    values:integerColumn(order.map(([,i])=>values[i])),
+    incidence:incidenceColumn(order.map(([,i])=>masks[i]),rows),lengthUses:nextLengthUses});
+}
+export function stripNativeObservationIncidence(payload){
+  const d=packedPayloads.get(payload);
+  if(!d.incidence)return payload;
+  const {incidence,lengthUses,...base}=d;
+  return sealPayload(payload.kind,base);
+}
+export function nativePackedObservationIntersects(payload,impact){
+  const d=packedPayloads.get(payload);
+  if(d.whole)return true;
+  if(keyedPayload(payload)){
+    if(d.mask){for(const key of impact)if(keyCoverageMayContain(d.mask,key))return true;return false;}
+    for(const key of impact){const i=keyLowerBound(d.keys,key);if(d.keys[i]===key)return true;}
+    return false;
+  }
+  if(d.coordinates){
+    for(const [start,end] of impact){
+      const i=ordinalLowerBound(d.coordinates,start);
+      if(i<d.coordinates.n&&ordinalAt(d.coordinates,i)<end)return true;
+    }
+    return false;
+  }
+  const c=d.ranges;
+  for(const [start,end] of impact){
+    let lo=0,hi=c.n/2;
+    while(lo<hi){const mid=(lo+hi)>>>1;if(ordinalAt(c,mid*2+1)<=start)lo=mid+1;else hi=mid;}
+    if(lo<c.n/2&&ordinalAt(c,lo*2)<end)return true;
+  }
+  return false;
+}
+export function* nativePackedObservationEntries(payload,impact=null){
+  const d=packedPayloads.get(payload),c=d.coordinates;
+  if(payload.kind==="key-points"){
+    if(impact===null){
+      for(let i=0;i<d.keys.length;i++)yield [d.keys[i],integerAt(d.values,i),incidenceAt(d.incidence,i)];
+    }else for(const key of impact){
+      const i=keyLowerBound(d.keys,key);
+      if(d.keys[i]===key)yield [key,integerAt(d.values,i),incidenceAt(d.incidence,i)];
+    }
+    return;
+  }
+  if(!c)return;
+  function* interval(start,end){
+    for(let i=start;i<end;i++)yield [ordinalAt(c,i),integerAt(d.values,i),incidenceAt(d.incidence,i)];
+  }
+  if(impact===null){yield* interval(0,c.n);return;}
+  for(const [start,end] of impact)yield* interval(ordinalLowerBound(c,start),ordinalLowerBound(c,end));
+}
+export function validNativePackedObservation(payload,sequence,onCheck,impact=null,readPoint=nativeSequenceAt){
+  const d=packedPayloads.get(payload);
+  if(d.whole||!d.coordinates&&payload.kind!=="key-points")return false;
+  if(d.length!==undefined){
+    onCheck?.();if(nativeCollectionLength(sequence)!==d.length)return false;
+  }
+  for(const [point,value] of nativePackedObservationEntries(payload,impact)){
+    onCheck?.();if(readPoint(sequence,point)!==value)return false;
+  }
+  return true;
+}
+
+// Structural paths use the same integer-sequence read algebra. A
+// projection already owns its committed input, so a whole subvalue can
+// be checked against that input without retaining a second copy.
+const absent=Symbol("absent structural path");
+function atPath(value,path){
+  for(const part of path){
+    if(typeof part==="number"){
+      if(!nativeGenericSequenceType(value)||part<0||part>=value.values.length)return absent;
+      value=nativeCollectionAt(value,part);
+    }else{
+      if(!nativeRecordValueObject(value)||!Object.hasOwn(value,part))return absent;
+      value=value[part];
+    }
+  }
+  return value;
+}
+export function createNativeValueObservations({maxBytes=64*1024}={}){
+  const integers=createNativeSequenceObservations({maxBytes});
+  const create=()=>({whole:false,paths:new Map(),bytes:96});
+  const limit=()=>typeof maxBytes==="function"?maxBytes():maxBytes;
+  function collapse(trace){trace.whole=true;trace.paths.clear();trace.bytes=96;}
+  function entry(trace,path){
+    if(trace.whole)return;
+    const key=JSON.stringify(path),prior=trace.paths.get(key);
+    if(prior)return prior;
+    const bytes=80+2*key.length;
+    if(trace.bytes+bytes>limit()){collapse(trace);return;}
+    const fact={path:path.slice(),whole:false,presence:false,length:false};
+    trace.paths.set(key,fact);trace.bytes+=bytes;return fact;
+  }
+  function whole(trace,path){
+    if(!path.length){collapse(trace);return;}
+    const fact=entry(trace,path);
+    if(!fact)return;
+    fact.whole=true;
+    if(fact.reads){trace.bytes-=fact.reads.bytes;delete fact.reads;}
+  }
+  function presence(trace,path){const fact=entry(trace,path);if(fact)fact.presence=true;}
+  function length(trace,path){const fact=entry(trace,path);if(fact)fact.length=true;}
+  function integer(trace,path,value,op,args){
+    const fact=entry(trace,path);
+    if(!fact||fact.whole)return;
+    if(!fact.reads){fact.reads=integers.create();trace.bytes+=fact.reads.bytes;}
+    const before=fact.reads.bytes;
+    integers.observe(fact.reads,value,op,args);
+    trace.bytes+=fact.reads.bytes-before;
+    if(trace.bytes>limit())collapse(trace);
+    else if(fact.reads.whole)whole(trace,path);
+  }
+  function valid(trace,before,after){
+    if(trace.whole)return nativeEqual(before,after);
+    for(const fact of trace.paths.values()){
+      const a=atPath(before,fact.path),b=atPath(after,fact.path);
+      if(fact.presence&&(a===absent)!==(b===absent))return false;
+      if(fact.whole){if(a===absent||b===absent){if(a!==b)return false;}else if(!nativeEqual(a,b))return false;continue;}
+      if(fact.length&&(!nativeGenericSequenceType(a)||!nativeGenericSequenceType(b)||a.values.length!==b.values.length))return false;
+      if(fact.reads&&(a===absent||b===absent||!integers.valid(fact.reads,b)))return false;
+    }
+    return true;
+  }
+  return Object.freeze({create,whole,presence,length,integer,valid});
+}
+
+// --- Merged from src/native-recurrence-state.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R14) ---
+// Canonical affine state transitions for scalar and fixed-shape vector
+// iterations. The polynomial kernel proves the transition on independent
+// state coordinates, the exact index and captured integer inputs.
+const cache=new WeakMap();
+class StateBudget extends Error {}
+const _r14_2_literal=n=>({op:"literal",type:"int",value:String(n)});
+const _r14_2_variable=name=>({op:"var",type:"int",name});
+const operation=(op,...args)=>({op,type:"int",args});
+// A strictly acyclic off-diagonal graph for M-I establishes nilpotence
+// independently of capture values. Its longest path is an upper bound
+// on the last nonzero power, not a numerical eigenvalue approximation.
+function nilpotentDepth(rows){
+  const marks=new Uint8Array(rows.length),depth=new Int32Array(rows.length);
+  const unit=terms=>terms.length===1&&terms[0][0]==="1"&&!terms[0][1].length;
+  function visit(i){
+    if(marks[i]===1)return -1;
+    if(marks[i]===2)return depth[i];
+    marks[i]=1;let d=0,diagonal=false;
+    for(const [j,terms] of rows[i]){
+      if(i===j){if(!unit(terms))return -1;diagonal=true;continue;}
+      const child=visit(j);if(child<0)return -1;d=Math.max(d,child+1);
+    }
+    if(!diagonal)return -1;
+    marks[i]=2;return depth[i]=d;
+  }
+  let result=0;
+  for(let i=0;i<rows.length;i++){const d=visit(i);if(d<0)return;result=Math.max(result,d);}
+  return result;
+}
+export function affineStateRecurrence(fn){
+  if(!fn)return;
+  if(cache.has(fn))return cache.get(fn);
+  let result;
+  try{
+    result=extract(fn);
+  }catch(error){if(!(error instanceof StateBudget))throw error;}
+  if(Object.isFrozen(fn))cache.set(fn,result);
+  return result;
+}
+export const countedRecurrence=fn=>additivePolynomialRecurrence(fn)??affineStateRecurrence(fn);
+
+// A fold that does not depend on the element is a counted recurrence,
+// including non-unit affine operators and checked event transitions.
+// Drop the unused coordinate before using the existing recurrence proof.
+// Algebraically cancelled scalar dependencies use the same exact basis.
+const foldCounts=new WeakMap();
+export function countedFoldRecurrence(fn){
+  if(!fn)return;
+  if(foldCounts.has(fn))return foldCounts.get(fn);
+  let result;
+  if(fn.requires.length===0&&fn.parameters.length>=3&&
+     fn.parameters[1].type==="int"&&fn.parameters[2].type==="int"){
+    const valueName=fn.parameters[1].name,seen=new Set(),pending=[fn.body];
+    let readsValue=false,invokes=false;
+    while(pending.length){
+      const node=pending.pop();if(seen.has(node))continue;seen.add(node);
+      if(node.op==="var"&&node.name===valueName)readsValue=true;
+      if(node.callee!==undefined)invokes=true;
+      pending.push(...(node.args??[]));
+    }
+    let body=fn.body;
+    if(!invokes&&readsValue&&fn.resultType==="int"&&fn.parameters.every(p=>p.type==="int")){
+      const terms=recurrencePolynomialTerms(body,fn.parameters);
+      if(terms&&!terms.some(t=>t.powers.some((slot,i)=>i%2===0&&slot===1))){
+        body=termExpression(terms,fn.parameters.map(p=>p.name));readsValue=false;
+      }
+    }
+    if(!invokes&&!readsValue){
+      const projected={parameters:[fn.parameters[0],...fn.parameters.slice(2)],requires:[],
+        resultType:fn.resultType,body};
+      result=countedRecurrence(projected);
+    }
+  }
+  if(Object.isFrozen(fn))foldCounts.set(fn,result);
+  return result;
+}
+function extract(fn){
+  let work=0;
+  const tick=(n=1)=>{if((work+=n)>100000)throw new StateBudget();};
+  const context=normalizeStateCoordinates(fn,tick);
+  if(!context)return;
+  const {roots,names}=context;
+  if(roots.every(isNativeArithmeticRegion))return stateOperator(roots,context);
+  return extractEventRecurrence(roots,context,(rs,clockStride=1n,optional=false)=>{
+    // A non-closing leaf must not discard proved operators of its
+    // sibling branches. Each leaf gets bounded independent proof work.
+    let local=0;
+    const charge=(n=1)=>{if(!optional)tick(n);if((local+=n)>20000)throw new StateBudget();};
+    const b=createNativeIntegerBasis(names,charge);
+    try{return stateOperator(rs,{...context,tick:charge,basis:b,terms:r=>b.terms(b.normalForm(r)),clockStride});}
+    catch(error){if(!(error instanceof StateBudget))throw error;}
+  });
+}
+
+function stateOperator(roots,{vector,width,captures,names,basis,tick,terms,indexName,clockStride=1n}){
+  function affineRows(){
+    const rows=[];
+    let degree=0;
+    for(const root of roots){
+      const source=terms(root),groups=new Map();
+      for(const {coefficient,powers} of source){
+        let stateSlot=-1,indexDegree=0;const captured=[];
+        for(let j=0;j<powers.length;j+=2){
+          const k=powers[j],exp=powers[j+1];
+          if(k<width){if(stateSlot>=0||exp!==1)return;stateSlot=k;}
+          else if(k===width)indexDegree=exp;
+          else captured.push(k-width-1,exp);
+        }
+        if(stateSlot>=0&&indexDegree)return;
+        degree=Math.max(degree,indexDegree);if(degree>32)return;
+        const col=stateSlot>=0?stateSlot:width+indexDegree;
+        if(!groups.has(col))groups.set(col,[]);
+        groups.get(col).push([String(coefficient),captured]);tick();
+      }
+      const row=[...groups].sort((a,b)=>a[0]-b[0]);
+      // Recover canonical monomials from the stored sparse representation.
+      // The row certificate is exact equality of these independent
+      // coordinates, including all captured polynomial coefficients.
+      const recovered=[];
+      for(const [col,coefficients] of row)for(const [c,p] of coefficients){
+        const powers=col<width?[col,1]:col>width?[width,col-width]:[];
+        for(let j=0;j<p.length;j+=2)powers.push(width+1+p[j],p[j+1]);
+        recovered.push({coefficient:BigInt(c),powers});
+      }
+      if(!sameTerms(source,recovered))throw new Error("Invalid affine state transition certificate");
+      rows.push(row);
+    }
+    // Include the clock coordinates [1,i,...,i^degree]. The binomial
+    // expansion advances all of them simultaneously by the block stride.
+    const i=_r14_2_variable(indexName);
+    let next=_r14_2_literal(1);
+    for(let k=0;k<=degree;k++){
+      const expected=terms(next),row=[];let coefficient=1n;
+      for(let j=0;j<=k;j++){
+        row.push([width+j,[[String(coefficient*clockStride**BigInt(k-j)),[]]]]);coefficient=coefficient*BigInt(k-j)/BigInt(j+1);tick();
+      }
+      const recovered=row.map(([col,ts])=>({coefficient:BigInt(ts[0][0]),powers:col===width?[]:[width,col-width]}));
+      if(!sameTerms(expected,recovered))throw new Error("Invalid affine clock certificate");
+      rows.push(row);next=operation("mul",next,operation("add",i,_r14_2_literal(clockStride)));
+    }
+    return {rows,degree};
+  }
+  const transition=affineRows()??liftedStateRows(roots,names,width,basis,tick,clockStride);
+  if(!transition)return;
+  const {rows,degree,observables}=transition;
+  const depth=nilpotentDepth(rows),period=depth===undefined?statePowerPeriod(rows,captures):undefined;
+  if(observables){for(const p of observables)Object.freeze(p);Object.freeze(observables);}
+
+  for(const row of rows){for(const entry of row){
+    for(const t of entry[1]){Object.freeze(t[1]);Object.freeze(t);}Object.freeze(entry[1]);Object.freeze(entry);
+  }Object.freeze(row);}Object.freeze(rows);
+  const body={schema:"gs-code/affine-state-recurrence-v1",vector,width,degree,captures,rows,
+    ...(observables?{observables}:{}),
+    ...(depth!==undefined?{nilpotentDepth:depth}:{}),...period};
+  return Object.freeze({...body,key:hashObject(body)});
+}
+
+// Close the requested coordinates under polynomial pullback.
+// Monomials of captures are coefficients, not dynamic coordinates.
+function liftedStateRows(roots,names,width,basis,tick,clockStride=1n){
+  const observables=[],ids=new Map(),rows=[],powersCache=new Map();
+  let degree=0;
+  const add=powers=>{
+    const key=powers.join(",");
+    if(ids.has(key))return ids.get(key);
+    if(observables.length>=128||powers.reduce((n,v,i)=>i%2?n+v:n,0)>32)
+      throw new StateBudget();
+    const id=observables.length;
+    ids.set(key,id);observables.push(powers);
+    return id;
+  };
+  for(let i=0;i<width;i++)add([i,1]);
+  const next=[...roots,operation("add",_r14_2_variable(names[width]),_r14_2_literal(clockStride))];
+  function power(i,n){
+    const key=i+":"+n;
+    if(!powersCache.has(key)){
+      tick();
+      const h=n===1?next[i]:power(i,Math.floor(n/2)),square=n===1?h:operation("mul",h,h);
+      powersCache.set(key,n===1?square:n%2?operation("mul",square,next[i]):square);
+    }
+    return powersCache.get(key);
+  }
+  const terms=root=>basis.terms(basis.normalForm(root));
+  for(let i=0;i<observables.length;i++){
+    const p=observables[i],xs=[];
+    for(let j=0;j<p.length;j+=2){
+      if(p[j]===width)degree=Math.max(degree,p[j+1]);
+      xs.push(power(p[j],p[j+1]));
+    }
+    const pullback=xs.length?xs.reduce((a,b)=>operation("mul",a,b)):_r14_2_literal(1);
+    const source=terms(pullback),groups=new Map();
+    for(const {coefficient,powers} of source){
+      let j=0;while(j<powers.length&&powers[j]<=width)j+=2;
+      const dynamic=powers.slice(0,j),captured=powers.slice(j).map((v,k)=>k%2?v:v-width-1),
+        key=dynamic.join(",");
+      if(!groups.has(key))groups.set(key,{dynamic,coefficients:[]});
+      groups.get(key).coefficients.push([String(coefficient),captured]);tick();
+    }
+    const row=[...groups].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([,g])=>[add(g.dynamic),g.coefficients]).sort((a,b)=>a[0]-b[0]);
+    const recovered=[];
+    for(const [col,coefficients] of row)for(const [c,p] of coefficients){
+      recovered.push({coefficient:BigInt(c),powers:[...observables[col],...p.map((v,k)=>k%2?v:v+width+1)]});
+    }
+    if(!sameTerms(source,recovered))throw new Error("Invalid polynomial observable closure");
+    rows.push(row);
+  }
+  return {rows,observables,degree};
+}
+
+// Prove repetition of the entire operator, not a sampled trajectory.
+// Signed permutation cycles give arbitrary exact periods directly.
+// Otherwise compare canonical sparse powers over the capture polynomial
+// ring. A repeated power M^t=M^(t+p) proves the same reduction for every
+// later exponent and every assignment of the captured integers.
+function statePowerPeriod(rows,captureCount){
+  const permutation=rows.every(r=>r.length===1&&r[0][1].length===1&&
+    !r[0][1][0][1].length&&["1","-1"].includes(r[0][1][0][0]))&&
+    new Set(rows.map(r=>r[0][0])).size===rows.length;
+  if(permutation){
+    const seen=new Set();let period=1n;
+    const gcd=(a,b)=>{while(b)[a,b]=[b,a%b];return a;};
+    for(let i=0;i<rows.length;i++){
+      if(seen.has(i))continue;
+      let j=i,n=0n,sign=1n;
+      do{seen.add(j);sign*=BigInt(rows[j][0][1][0][0]);j=rows[j][0][0];n++;}while(j!==i);
+      if(sign===-1n)n*=2n;
+      period=period/gcd(period,n)*n;
+    }
+    return {period:String(period),transient:0};
+  }
+  if(rows.length>64)return;
+  try{
+    let work=0;
+    const tick=(n=1)=>{if((work+=n)>20000)throw new StateBudget();};
+    const names=Array.from({length:captureCount},(_,i)=>"$capture"+i),
+      basis=createNativeIntegerBasis(names,tick);
+    function cell(root){
+      const terms=basis.terms(basis.normalForm(root));
+      if(!terms.length)return;
+      return {root:termExpression(terms,names),key:terms.map(t=>[String(t.coefficient),t.powers])
+        .sort((a,b)=>a[1].join(",")<b[1].join(",")?-1:a[1].join(",")>b[1].join(",")?1:0)};
+    }
+    const matrix=rows.map(row=>row.map(([j,ts])=>[j,cell(termExpression(
+      ts.map(([c,powers])=>({coefficient:BigInt(c),powers})),names))])),
+      identity=rows.map((_,i)=>[[i,cell(_r14_2_literal(1))]]);
+    const key=m=>JSON.stringify(m.map(row=>row.map(([j,c])=>[j,c.key])));
+    const seen=new Map([[key(identity),0]]);
+    let current=matrix;
+    for(let n=1;n<=16;n++){
+      const k=key(current);
+      if(seen.has(k)){
+        const transient=seen.get(k);
+        return {period:String(n-transient),transient};
+      }
+      seen.set(k,n);
+      if(n===16)break;
+      current=current.map(row=>{
+        const out=new Map();
+        for(const [j,a] of row)for(const [k,b] of matrix[j]){
+          tick();
+          const product=operation("mul",a.root,b.root);
+          out.set(k,out.has(k)?operation("add",out.get(k),product):product);
+        }
+        return [...out].sort((a,b)=>a[0]-b[0]).map(([j,r])=>[j,cell(r)]).filter(([,c])=>c);
+      });
+    }
+  }catch(error){if(!(error instanceof StateBudget))throw error;}
+}
+
+// Self-contained runtime shared by the interpreter and generated modules.
+// Rows are sparse. Coefficients are evaluated once per invocation, then
+// the exact integer operator is applied by binary powering or by a finite
+// binomial sum when its nilpotence certificate is available.
+export function executeStateRecurrence(count,seed,captures,plan,step,metrics,start=0n){
+  if(count<=0n)return seed;
+  if(plan.events)return executeEventRecurrence(count,seed,captures,plan,step,metrics,start,executeStateRecurrence);
+
+  while(plan.vector&&seed.length!==plan.width){
+    seed=step(seed,start,...captures);count--;start++;
+    if(metrics)metrics.initialSteps=(metrics.initialSteps??0)+1;
+    if(count===0n)return seed;
+  }
+  if(plan.period!==undefined){
+    const transient=BigInt(plan.transient);
+    if(count>=transient)count=transient+(count-transient)%BigInt(plan.period);
+    if(metrics){metrics.period=plan.period;metrics.transient=plan.transient;metrics.method="period-reduction";metrics.remainingSteps=String(count);}
+    if(count===0n)return plan.vector?(Object.isFrozen(seed)?seed:Object.freeze(seed.slice())):seed;
+  }
+  let rows=evaluateExactMatrixRows(plan.rows,captures),initial=plan.vector?seed:[seed];
+  const coordinates=[...initial,start];
+  let state=plan.observables?plan.observables.map(p=>{
+    let value=1n;
+    for(let j=0;j<p.length;j+=2)value*=coordinates[p[j]]**BigInt(p[j+1]);
+    return value;
+  }):[...initial,1n,...Array.from({length:plan.degree},(_,i)=>start**BigInt(i+1))];
+  function apply(matrix,values){
+    if(metrics)metrics.matrixVectorProducts=(metrics.matrixVectorProducts??0)+1;
+    return applyExactMatrix(matrix,values);
+  }
+  function square(matrix){
+    if(metrics)metrics.matrixSquares=(metrics.matrixSquares??0)+1;
+    return multiplyExactMatrices(matrix,matrix);
+  }
+  if(plan.nilpotentDepth!==undefined){
+    if(metrics)metrics.method="finite-binomial";
+    const difference=rows.map((row,i)=>row.filter(([j])=>j!==i));
+    let delta=state,choose=1n;
+    for(let k=1;k<=plan.nilpotentDepth&&BigInt(k)<=count;k++){
+      delta=apply(difference,delta);
+      if(delta.every(v=>v===0n))break;
+      choose=choose*(count-BigInt(k)+1n)/BigInt(k);
+      state=state.map((v,i)=>v+choose*delta[i]);
+    }
+  }else{
+    if(metrics&&!plan.period)metrics.method="binary-power";
+    while(count){
+      if(count&1n)state=apply(rows,state);
+      count>>=1n;
+      if(count)rows=square(rows);
+    }
+  }
+  return plan.vector?Object.freeze(state.slice(0,plan.width)):state[0];
+}
+
+const closedForms=new WeakMap();
+// A nilpotent difference also has a finite symbolic polynomial form.
+// Check the entire augmented state, including its clock coordinates:
+// N(0)=D*v0 and N(n+1)=M*N(n). This verifies the generated expressions
+// independently of the binomial construction before scalar projection.
+export function polynomialStateRecurrence(plan,start=0n){
+  if(!plan||plan.nilpotentDepth===undefined)return;
+  let forms=closedForms.get(plan);
+  if(!forms){forms=new Map();if(Object.isFrozen(plan))closedForms.set(plan,forms);}
+  const symbolicStart=start===null&&plan.degree>0,clock=symbolicStart?"symbolic":plan.degree?String(start):"0";
+  if(forms.has(clock))return forms.get(clock);
+  let result;
+  try{
+    let work=0;
+    const tick=(n=1)=>{if((work+=n)>200000)throw new StateBudget();};
+    const countName="$count",seedNames=Array.from({length:plan.width},(_,i)=>"$seed"+i),
+      captureNames=Array.from({length:plan.captures},(_,i)=>"$capture"+i),
+      startName="$start",names=[countName,...seedNames,...captureNames,...(symbolicStart?[startName]:[])],count=_r14_2_variable(countName);
+    const matrix=plan.rows.map(row=>row.map(([j,ts])=>[j,termExpression(ts.map(([c,powers])=>({coefficient:BigInt(c),powers})),captureNames)])),
+      difference=matrix.map((row,i)=>row.filter(([j])=>j!==i));
+    const zero=_r14_2_literal(0),one=_r14_2_literal(1),z=e=>e.op==="literal"&&e.value==="0",u=e=>e.op==="literal"&&e.value==="1",
+      add=(a,b)=>z(a)?b:z(b)?a:operation("add",a,b),
+      mul=(a,b)=>z(a)||z(b)?zero:u(a)?b:u(b)?a:operation("mul",a,b);
+    function apply(rows,state){
+      return rows.map(row=>{
+        tick(row.length+1);
+        return row.reduce((r,[j,c])=>add(r,mul(c,state[j])),zero);
+      });
+    }
+    function substitute(roots,value){
+      return mapNativeExpressionGraph(roots,(e,args)=>e.op==="var"&&e.name===countName?value:args===undefined?e:{...e,args});
+    }
+    const initial=plan.observables?plan.observables.map(p=>{
+      if(symbolicStart)return termExpression([{coefficient:1n,powers:p}],[...seedNames,startName]);
+      const powers=p.slice(),i=powers.findIndex((v,j)=>j%2===0&&v===plan.width);
+      const coefficient=i<0?1n:(start??0n)**BigInt(powers[i+1]);
+      if(i>=0)powers.splice(i,2);
+      return coefficient===0n?zero:termExpression([{coefficient,powers}],seedNames);
+    }):[...seedNames.map(_r14_2_variable),one,...Array.from({length:plan.degree},(_,i)=>
+      symbolicStart?termExpression([{coefficient:1n,powers:[0,i+1]}],[startName]):_r14_2_literal((start??0n)**BigInt(i+1)))];
+    let denominator=1n;
+    for(let k=2;k<=plan.nilpotentDepth;k++)denominator*=BigInt(k);
+    let numerators=initial.map(e=>mul(_r14_2_literal(denominator),e)),delta=initial,falling=one,factorial=1n;
+    for(let k=1;k<=plan.nilpotentDepth;k++){
+      delta=apply(difference,delta);
+      factorial*=BigInt(k);
+      falling=mul(falling,k===1?count:operation("sub",count,_r14_2_literal(k-1)));
+      const choose=mul(_r14_2_literal(denominator/factorial),falling);
+      numerators=numerators.map((e,i)=>add(e,mul(choose,delta[i])));
+      tick(numerators.length);
+    }
+    const basis=createNativeIntegerBasis(names,tick),terms=e=>basis.terms(basis.normalForm(e)),
+      atZero=substitute(numerators,zero),atNext=substitute(numerators,operation("add",count,one)),
+      expected=apply(matrix,numerators);
+    for(let i=0;i<numerators.length;i++){
+      if(!sameTerms(terms(atZero[i]),terms(mul(_r14_2_literal(denominator),initial[i])))||
+        !sameTerms(terms(atNext[i]),terms(expected[i])))throw new Error("Invalid polynomial state recurrence certificate");
+    }
+    const parameters=names.map(name=>({name,type:"int"})),
+      components=numerators.slice(0,plan.width).map(root=>{
+        const reduced=reduceRecurrenceScale(root,denominator,parameters);
+        return Object.freeze({numerator:shareNativeExpressionRoots([reduced.root])[0],denominator:reduced.scale});
+      });
+    result=Object.freeze({schema:"gs-code/polynomial-state-recurrence-v1",
+      degree:plan.nilpotentDepth,countName,seedNames:Object.freeze(seedNames),captureNames:Object.freeze(captureNames),
+      components:Object.freeze(components),...(symbolicStart?{startName}:{})});
+  }catch(error){if(!(error instanceof StateBudget))throw error;}
+  forms.set(clock,result);
+  return result;
+}
+
+// --- merged from src/native-state-coordinates.mjs (R10) ---
+// Normalize typed scalar/vector transitions onto independent exact coordinates.
+// The caller supplies its proof budget and dynamic input coordinates.
+const _scLit=n=>({op:"literal",type:"int",value:String(n)});
+const _scVar=name=>({op:"var",type:"int",name});
+const _scOp=(op,...args)=>({op,type:"int",args});
+const _scExact=e=>e?.op==="literal"&&e.type==="int"?BigInt(e.value):
+  e?.op==="neg"&&e.args[0].op==="literal"?-BigInt(e.args[0].value):undefined;
+const _scRing=new Set(["add","sub","mul","neg"]);
+export function normalizeStateCoordinates(fn,tick,{inputNames=["$index"]}={}){
+  if(!fn)return;
+  const [state,...tail]=fn.parameters,inputs=tail.slice(0,inputNames.length),captures=tail.slice(inputNames.length),vector=fn.resultType==="ints";
+  if(fn.requires.length||!state||inputs.length!==inputNames.length||inputs.some(p=>p.type!=="int")||
+    state.type!==(vector?"ints":"int")||(!vector&&fn.resultType!=="int")||captures.some(p=>p.type!=="int"))return;
+  // The result must establish the same number of coordinates on every
+  // positive step. A different-length seed is handled by one exact step.
+  const shapes=new WeakMap();
+  function shape(e){
+    if(shapes.has(e))return shapes.get(e);
+    let result;
+    if(e.op==="ints")result=e.args.length;
+    else if(e.op==="var"&&e.name===state.name)result=-1;
+    else if(e.op==="if"){
+      const a=shape(e.args[1]),b=shape(e.args[2]);
+      if(a===b)result=a;else if(a===-1)result=b;else if(b===-1)result=a;
+    }else if(e.op==="ints_concat"){
+      const a=shape(e.args[0]),b=shape(e.args[1]);
+      if(a!==undefined&&b!==undefined&&a>=0&&b>=0)result=Math.min(129,a+b);
+    }
+    shapes.set(e,result);return result;
+  }
+  const width=vector?shape(fn.body):1;
+  if(width===undefined||width<0||width>128)return;
+  const stateNames=Array.from({length:width},(_,i)=>"$state"+i),indexName="$index",
+    captureNames=captures.map((_,i)=>"$capture"+i),names=[...stateNames,...inputNames,...captureNames],
+    stateVars=stateNames.map(_scVar),stateRef={kind:"vector",items:stateVars},bindings=new Map([
+      [state.name,vector?stateRef:stateVars[0]],...inputs.map((p,i)=>[p.name,_scVar(inputNames[i])]),
+      ...captures.map((p,i)=>[p.name,_scVar(captureNames[i])])]);
+  const basis=createNativeIntegerBasis(names,tick),terms=e=>basis.terms(basis.normalForm(e));
+  const normalized=mapNativeExpressionGraph([fn.body],(e,args)=>{
+    tick();
+    if(e.op==="var")return bindings.get(e.name);
+    if(e.op==="literal")return e.type==="int"||e.type==="bool"?e:undefined;
+    if(!args||args.some(a=>!a))return;
+    if(_scRing.has(e.op)&&args.every(a=>a.type==="int"))return _scOp(e.op,...args);
+    if(e.op==="if"&&args[0].type==="bool"){
+      const [c,y,n]=args;
+      if(y.kind==="vector"&&n.kind==="vector"&&y.items.length===n.items.length)
+        return {kind:"vector",items:y.items.map((v,i)=>({op:"if",type:"int",args:[c,v,n.items[i]]}))};
+      if(y.type===n.type&&["int","bool"].includes(y.type))return {op:"if",type:y.type,args};
+    }
+    if(["lt","lte","gt","gte","eq","ne"].includes(e.op)&&args.every(a=>a.type==="int"))
+      return {op:e.op,type:"bool",args};
+    if(["eq","ne","and","or","not"].includes(e.op)&&args.every(a=>a.type==="bool"))
+      return {op:e.op,type:"bool",args};
+
+    if(e.op==="ints"&&args.every(a=>a.type==="int")){
+      tick(args.length);if(args.length>128)return;return {kind:"vector",items:args};
+    }
+    if(e.op==="ints_concat"&&args.every(a=>a.kind==="vector")){
+      const size=args[0].items.length+args[1].items.length;tick(size);if(size>128)return;
+      return {kind:"vector",items:args[0].items.concat(args[1].items)};
+    }
+    if(e.op==="ints_len"&&args[0].kind==="vector")return _scLit(args[0].items.length);
+    if(e.op==="ints_get"&&args[0].kind==="vector"&&args[1].type==="int"&&args[2].type==="int"){
+      const i=_scExact(args[1]);if(i===undefined)return;
+      return i>=0n&&i<BigInt(args[0].items.length)?args[0].items[Number(i)]:args[2];
+    }
+  })[0];
+  if(!normalized||vector&&normalized.kind!=="vector"||!vector&&normalized.type!=="int")return;
+  const roots=shareNativeExpressionRoots(vector?normalized.items:[normalized]);
+  if(vector&&roots.length!==width)return;
+  return {roots,vector,width,captures:captures.length,names,basis,tick,terms,indexName};
+}
+
+// --- Merged from src/native-recurrence-state.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R11) ---
+// Sparse exact integer operators, shared by counted recurrences and
+// ordered data-dependent transfers. Rows store only nonzero coefficients.
+export function evaluateExactMatrixRows(rows,inputs){
+  const monomials=new Map();
+  function coefficient(terms){
+    let total=0n;
+    for(const [c,p] of terms){
+      const key=p.join(",");let product=monomials.get(key);
+      if(product===undefined){
+        product=1n;
+        for(let j=0;j<p.length;j+=2)product*=inputs[p[j]]**BigInt(p[j+1]);
+        monomials.set(key,product);
+      }
+      total+=BigInt(c)*product;
+    }
+    return total;
+  }
+  return rows.map(row=>row.map(([j,t])=>[j,coefficient(t)]).filter(([,c])=>c!==0n));
+}
+export function applyExactMatrix(rows,values){
+  return rows.map(row=>row.reduce((sum,[j,c])=>sum+(c===1n?values[j]:c===-1n?-values[j]:c*values[j]),0n));
+}
+export function multiplyExactMatrices(left,right){
+  return left.map(row=>{
+    const out=new Map();
+    for(const [j,a] of row)for(const [k,b] of right[j]){
+      const next=(out.get(k)??0n)+(a===1n?b:b===1n?a:a===-1n?-b:b===-1n?-a:a*b);
+      if(next)out.set(k,next);else out.delete(k);
+    }
+    return [...out].sort((a,b)=>a[0]-b[0]);
+  });
+}
+export function identityExactMatrix(width){
+  return Array.from({length:width},(_,i)=>[[i,1n]]);
+}
+export function powerExactMatrix(matrix,count,metrics){
+  let result=identityExactMatrix(matrix.length);
+  while(count>0n){
+    if(count&1n){result=multiplyExactMatrices(matrix,result);if(metrics)metrics.matrixProducts=(metrics.matrixProducts??0)+1;}
+    count>>=1n;
+    if(count){matrix=multiplyExactMatrices(matrix,matrix);if(metrics)metrics.matrixProducts=(metrics.matrixProducts??0)+1;}
+  }
+  return result;
+}
+// Canonical primitive integer rows spanning the same rational row
+// space. Fraction-free Gauss-Jordan elimination, with exact reconstruction
+// of every original row. The rational weights are evaluated only on the
+// reduced scalar results; all data-row arithmetic remains integer.
+export function exactIntegerRowBasis(source){
+  const width=source[0]?.length??0;
+  if(!width||width>64||source.length>64||source.some(r=>r.length!==width))return;
+  const abs=a=>a<0n?-a:a;
+  let work=0;
+  const limit=1n<<4096n;
+  const tick=(a=0n)=>{
+    if(++work>200000||abs(a)>=limit)throw budget;
+  },budget=Symbol("row basis work");
+  function gcd(a,b){
+    a=abs(a);b=abs(b);
+    while(b){tick();[a,b]=[b,a%b];}
+    return a;
+  }
+  function primitive(row){
+    let g=0n;
+    for(const c of row){tick(c);g=gcd(g,c);}
+    if(!g)return row;
+    if(row.find(c=>c!==0n)<0n)g=-g;
+    return g===1n?row:row.map(c=>c/g);
+  }
+  try{
+    const rows=source.map(r=>primitive(r.slice())),pivots=[];
+    let rank=0;
+    for(let column=0;column<width&&rank<rows.length;column++){
+      const next=rows.findIndex((r,i)=>i>=rank&&r[column]!==0n);
+      if(next<0)continue;
+      [rows[rank],rows[next]]=[rows[next],rows[rank]];
+      const pivot=rows[rank],a=pivot[column];
+      for(let i=0;i<rows.length;i++){
+        if(i===rank||!rows[i][column])continue;
+        const row=rows[i],b=row[column],g=gcd(a,b);
+        rows[i]=primitive(row.map((c,j)=>{
+          const v=c*(a/g)-pivot[j]*(b/g);tick(v);return v;
+        }));
+      }
+      pivots.push(column);rank++;
+    }
+    const basis=rows.slice(0,rank);
+    const recipes=source.map(row=>{
+      let denominator=1n;
+      for(let i=0;i<rank;i++){
+        const p=basis[i][pivots[i]],d=p/gcd(p,row[pivots[i]]);
+        denominator=denominator/gcd(denominator,d)*d;tick(denominator);
+      }
+      const weights=basis.map((r,i)=>{
+        const c=row[pivots[i]]*denominator/r[pivots[i]];tick(c);return c;
+      });
+      // Reconstruct the exact source, not a numerical sample or a
+      // fingerprint. Also establish that each coefficient is integral
+      // after multiplication by the common positive denominator.
+      for(let j=0;j<width;j++){
+        let total=0n;
+        for(let i=0;i<rank;i++){total+=weights[i]*basis[i][j];tick(total);}
+        if(total!==row[j]*denominator)throw new Error("Invalid exact row basis");
+      }
+      return {weights,denominator};
+    });
+    return {basis,pivots,recipes};
+  }catch(error){if(error!==budget)throw error;}
+}
+export const exactMatrixRuntime=Object.freeze({evaluateExactMatrixRows,applyExactMatrix,multiplyExactMatrices,identityExactMatrix,powerExactMatrix});
+
+// --- Merged from src/native-tensor-dispatch.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R14) ---
+// Measured physical kernel choices. A cost receipt is never a proof or
+// authority to install a backend: only existing, semantically admitted
+// kernels can be selected by this table.
+
+export const tensorDispatchSchema="gs-code/native-tensor-dispatch-v1";
+const cpuModes=Object.freeze(["cpu-scalar","cpu-avx2","cpu-avx512"]);
+const formats=new Set(["fp16","bf16","int8","int4","ggml-f32","ggml-f16","ggml-q8_0","ggml-q4_k","ggml-iq4_nl","ggml-bf16"]);
+const _r14_3_fail=m=>{throw Error("GS tensor dispatch profile: "+m);};
+const size=n=>Number.isSafeInteger(n)&&n>=0;
+const positive=n=>size(n)&&n>0;
+const time=n=>Number.isFinite(n)&&n>=0;
+const objectives=["latency","cpu-time"];
+let cachedHost;
+export function tensorDispatchHost(caps){
+  const dynamic={platform:process.platform,arch:process.arch,node:process.versions.node,v8:process.versions.v8,
+    cpu:cachedHost??=(cpus()[0]?.model??"unknown"),parallelism:availableParallelism(),buildId:caps.buildId??null,
+    supported:caps.supported.filter(x=>cpuModes.includes(x)),
+    omp:["OMP_DYNAMIC","OMP_THREAD_LIMIT","OMP_PROC_BIND","OMP_PLACES","OMP_WAIT_POLICY","GOMP_SPINCOUNT","GOMP_CPU_AFFINITY"].map(k=>[k,process.env[k]??null])};
+  return {identity:hashObject(dynamic),...dynamic};
+}
+export function tensorDispatchKey(op,m,k,n,format,group=0,payloadBytes=0){
+  return op==="packed"?JSON.stringify([op,m,k,n,format,group,payloadBytes]):JSON.stringify([op,m,k,n]);
+}
+function validateKey(key){
+  if(typeof key!=="string"||key.length>512)_r14_3_fail("invalid operation identity");
+  let a;try{a=JSON.parse(key);}catch{_r14_3_fail("invalid operation identity");}
+  if(!Array.isArray(a)||!["packed","matmul","accumulate","scores","delta"].includes(a[0])||
+     a.length!==(a[0]==="packed"?7:4)||!a.slice(1,4).every(positive)||
+     a[0]==="packed"&&(!formats.has(a[4])||!size(a[5])||!positive(a[6]))||
+     JSON.stringify(a)!==key)_r14_3_fail("invalid operation extent");
+  return a;
+}
+const profiles=new WeakSet(),indexes=new WeakMap();
+function freeze(x){if(x&&typeof x==="object"){for(const v of Object.values(x))freeze(v);Object.freeze(x);}return x;}
+export function normalizeTensorDispatchProfile(input){
+  if(profiles.has(input))return input;
+  if(!input||input.schema!==tensorDispatchSchema||!input.host||typeof input.host.identity!=="string"||
+     !Array.isArray(input.host.supported)||!positive(input.host.parallelism)||!Array.isArray(input.cases)||input.cases.length>4096)
+    _r14_3_fail("invalid schema");
+  const {identity,...host}=input.host;
+  if(hashObject(host)!==identity||host.supported.some(m=>!cpuModes.includes(m))||new Set(host.supported).size!==host.supported.length)
+    _r14_3_fail("invalid host identity");
+  const index=new Map(),cases=[];
+  for(const entry of input.cases){
+    const shape=validateKey(entry?.key);
+    if(index.has(entry.key)||!Array.isArray(entry.choices)||!entry.choices.length||entry.choices.length>64)_r14_3_fail("invalid measured choices");
+    const seen=new Set(),choices=[];
+    for(const c of entry.choices){
+      if(!c||!host.supported.includes(c.backend)||!positive(c.threads)||c.threads>host.parallelism||
+         (shape[0]!=="packed"||!shape[4].startsWith("ggml-"))&&c.threads!==1||
+         !time(c.wallNs)||c.wallNs===0||!time(c.cpuNs)||!positive(c.samples)||c.samples<3)_r14_3_fail("invalid measured cost");
+      const k=c.backend+":"+c.threads;if(seen.has(k))_r14_3_fail("duplicate measured choice");seen.add(k);
+      choices.push({backend:c.backend,threads:c.threads,wallNs:c.wallNs,cpuNs:c.cpuNs,samples:c.samples});
+    }
+    choices.sort((a,b)=>a.backend.localeCompare(b.backend)||a.threads-b.threads);
+    const record={key:entry.key,choices};cases.push(record);index.set(record.key,record);
+  }
+  cases.sort((a,b)=>a.key.localeCompare(b.key));
+  const profile={schema:tensorDispatchSchema,host:structuredClone(input.host),cases};
+  const profileId=hashObject(profile);
+  if(input.identity!==undefined&&input.identity!==profileId)_r14_3_fail("profile identity mismatch");
+  const value=freeze({...profile,identity:profileId});
+  profiles.add(value);indexes.set(value,index);return value;
+}
+export function createTensorDispatchProfile(caps,cases){
+  return normalizeTensorDispatchProfile({schema:tensorDispatchSchema,host:tensorDispatchHost(caps),cases});
+}
+// Exact shape lookup and a constrained objective. Missing or foreign
+// measurements simply retain the existing backend heuristic.
+export function createTensorDispatchPolicy(input,caps,{objective="latency",minGainBps=500}={}){
+  if(!objectives.includes(objective)||!size(minGainBps)||minGainBps>=10000)_r14_3_fail("invalid objective");
+  const profile=normalizeTensorDispatchProfile(input),host=tensorDispatchHost(caps),
+    compatible=profile.host.identity===host.identity,index=indexes.get(profile),metric=objective==="latency"?"wallNs":"cpuNs";
+  const describe=()=>({identity:profile.identity,objective,compatible,reason:compatible?"matched-host":"different-host",cases:profile.cases.length,minGainBps});
+  function choose(key,fallback,maxThreads){
+    if(!compatible)return;
+    const entry=index.get(key);if(!entry)return;
+    const choices=entry.choices.filter(c=>caps.supported.includes(c.backend)&&c.threads<=maxThreads);
+    if(!choices.length)return;
+    let best=choices[0];
+    for(const c of choices)if(c[metric]<best[metric]||c[metric]===best[metric]&&(c.wallNs<best.wallNs||c.wallNs===best.wallNs&&c.threads<best.threads))best=c;
+    const base=choices.find(c=>c.backend===fallback.backend&&c.threads===fallback.threads);
+    // Measured near-ties do not justify changing the established route.
+    if(base&&best[metric]>=base[metric]*(1-minGainBps/10000))best=base;
+    return {backend:best.backend,threads:best.threads,wallNs:best.wallNs,cpuNs:best.cpuNs};
+  }
+  // Lazy derivation from the same canonical measurements. Predicted
+  // shapes do not enter choose(): they nominate a local experiment,
+  // and only its measured receipt may become an exact dispatch case.
+  let groups;
+  const fitted=new Map(),routeKey=c=>JSON.stringify([c.backend,c.threads]);
+  function collect(){
+    if(groups)return groups;
+    groups=new Map();
+    for(const entry of profile.cases){
+      const footprint=nativeTensorCostFootprint(JSON.parse(entry.key));
+      if(!footprint)continue;
+      let group=groups.get(footprint.regime);
+      if(!group)groups.set(footprint.regime,group=new Map());
+      for(const c of entry.choices){
+        const id=routeKey(c);let row=group.get(id);
+        if(!row)group.set(id,row={backend:c.backend,threads:c.threads,observations:[]});
+        row.observations.push({...footprint,ns:c[metric]});
+      }
+    }
+    return groups;
+  }
+  function forecast(key,fallback,maxThreads=host.parallelism){
+    if(!fallback||!cpuModes.includes(fallback.backend)||!positive(fallback.threads)||!positive(maxThreads))
+      _r14_3_fail("invalid forecast route");
+    const shape=validateKey(key),footprint=nativeTensorCostFootprint(shape),
+      common={schema:"gs-code/native-tensor-cost-forecast-v1",profile:profile.identity,objective,key};
+    if(!compatible)return {...common,status:"different-host",estimates:[]};
+    const allowed=c=>caps.supported.includes(c.backend)&&c.threads<=maxThreads&&
+      (shape[0]!=="packed"||!shape[4].startsWith("ggml-")?c.threads===1:c.threads<=Math.max(1,Math.floor(shape[3]/32)));
+    const entry=index.get(key);
+    if(entry){
+      const estimates=entry.choices.filter(allowed).map(c=>({backend:c.backend,threads:c.threads,
+        ns:c[metric],lowerNs:c[metric],upperNs:c[metric],measured:true}));
+      const limit=shape[0]==="packed"&&shape[4].startsWith("ggml-")?Math.min(maxThreads,Math.max(1,Math.floor(shape[3]/32))):1;
+      return {...common,status:"measured",estimates,selected:choose(key,fallback,limit)??null};
+    }
+    if(!footprint)return {...common,status:"unsupported-operation",estimates:[]};
+    const group=collect().get(footprint.regime),estimates=[];
+    for(const [id,row] of group??[]){
+      if(!allowed(row))continue;
+      const cacheKey=JSON.stringify([footprint.regime,id]);
+      if(!fitted.has(cacheKey)){
+        // A zero CPU-time sample is below timer resolution, not free
+        // computation. Ambiguous same-shape storage receipts cannot fit
+        // a single physical law; retain exact lookup for those cases.
+        const unique=new Set(row.observations.map(x=>JSON.stringify(x.shape)));
+        fitted.set(cacheKey,row.observations.some(x=>x.ns<=0)||unique.size!==row.observations.length?null:
+          fitNativePhysicalCost(row.observations)??null);
+      }
+      const model=fitted.get(cacheKey),estimate=model?.estimate(footprint);
+      if(estimate)estimates.push({backend:row.backend,threads:row.threads,...estimate,
+        model:model.describe()});
+    }
+    estimates.sort((a,b)=>a.ns-b.ns||routeKey(a).localeCompare(routeKey(b)));
+    const baseline=estimates.find(c=>routeKey(c)===routeKey(fallback)),best=estimates[0],
+      nominee=baseline&&best&&routeKey(best)!==routeKey(baseline)&&best.ns<baseline.ns*(1-minGainBps/10000)?best:undefined;
+    return {...common,status:estimates.length?"estimated":"insufficient-support",footprint,estimates,
+      ...(baseline?{baseline:{backend:baseline.backend,threads:baseline.threads,ns:baseline.ns}}:{}),
+      nomination:nominee?{backend:nominee.backend,threads:nominee.threads,
+        predictedGainBps:Math.round(10000*(1-nominee.ns/baseline.ns)),
+        uncertainty:nominee.upperNs<baseline.lowerNs?"separated":"overlapping"}:null,
+      scope:"Empirical local interpolation; nominate for independent exact numerical and cost validation"};
+  }
+  return Object.freeze({choose,forecast,describe});
+}
+let loaded;
+export function configuredTensorDispatchPolicy(caps){
+  const path=process.env.GS_CODE_TENSOR_DISPATCH_PROFILE,objective=process.env.GS_CODE_TENSOR_OBJECTIVE??"latency";
+  if(!path)return;
+  const host=tensorDispatchHost(caps),key=JSON.stringify([path,objective,host.identity]);
+  if(loaded?.key===key)return loaded.policy;
+  // This is an explicitly selected local measurement artifact. Read once
+  // per process/path/objective/host, not in the hot kernel path.
+  if(statSync(path).size>8*1024*1024)_r14_3_fail("profile exceeds 8 MiB");
+  const policy=createTensorDispatchPolicy(JSON.parse(readFileSync(path,"utf8")),caps,{objective});
+  loaded={key,policy};return policy;
+}
+
+// Whole-workload receipts guard against independent-kernel misranking.
+// Paired runs rotate their execution order outside this deterministic
+// selector. A median improvement and a strict majority of paired gains
+// are both required; no timing evidence is a numerical proof.
+function rankExecutionCostTrials(baseline,trials,{objective="latency",minGainBps=500}={},requireParity=false){
+  if(!objectives.includes(objective)||!size(minGainBps)||minGainBps>=10000)_r14_3_fail("invalid trial objective");
+  const metric=objective==="latency"?"wallNs":"cpuNs";
+  const valid=s=>s&&time(s.wallNs)&&s.wallNs>0&&time(s.cpuNs)&&(!requireParity||s.mismatches===0)&&
+    (s.work===undefined||positive(s.work));
+  if(!Array.isArray(baseline)||baseline.length<3||!baseline.every(valid)||!Array.isArray(trials))_r14_3_fail("invalid baseline receipts");
+  const median=xs=>xs.slice().sort((a,b)=>a-b)[Math.floor(xs.length/2)];
+  const base=median(baseline.map(s=>s[metric])),seen=new Set(),reports=[];
+  for(const trial of trials){
+    if(typeof trial?.name!=="string"||seen.has(trial.name)||!Array.isArray(trial.samples)||trial.samples.length!==baseline.length||
+       !trial.samples.every(valid))_r14_3_fail("invalid candidate receipts");
+    seen.add(trial.name);
+    const cost=median(trial.samples.map(s=>s[metric])),wins=trial.samples.filter((s,i)=>s[metric]<baseline[i][metric]).length;
+    const comparable=trial.samples.every((s,i)=>s.work===baseline[i].work);
+    reports.push({name:trial.name,cost,baseline:base,wins,samples:baseline.length,
+      ...(!comparable?{comparable:false}:{}),
+      accepted:comparable&&cost<base*(1-minGainBps/10000)&&wins>baseline.length/2});
+  }
+  reports.sort((a,b)=>a.cost-b.cost||a.name.localeCompare(b.name));
+  return {objective,minGainBps,selected:reports.find(r=>r.accepted)?.name??null,reports};
+}
+
+export function rankTensorDispatchTrials(baseline,trials,options){
+  return rankExecutionCostTrials(baseline,trials,options,true);
+}
+
+export function tensorCostTrialName(route){
+  if(!route||!cpuModes.includes(route.backend)||!positive(route.threads))_r14_3_fail("invalid physical trial route");
+  return route.backend+":"+route.threads;
+}
+// Predictions can postpone obviously expensive candidates, but never
+// remove unknown routes or the ordinary incumbent. The returned frontier
+// is a research plan, not a dispatch profile or a proof of optimality.
+export function planTensorForecastTrials(forecast,routes,fallback,{minGainBps=500}={}){
+  if(!Array.isArray(routes)||!routes.length||!size(minGainBps)||minGainBps>=10000||
+    !objectives.includes(forecast?.objective)||!Array.isArray(forecast.estimates))_r14_3_fail("invalid forecast trial plan");
+  const names=routes.map(tensorCostTrialName),baseline=tensorCostTrialName(fallback);
+  if(new Set(names).size!==names.length||!names.includes(baseline))_r14_3_fail("invalid forecast candidates");
+  const estimates=new Map(),margin=1-minGainBps/10000;
+  if(forecast.status==="estimated")for(const e of forecast.estimates){
+    const name=tensorCostTrialName(e);
+    if(!names.includes(name))continue;
+    if(estimates.has(name)||![e.ns,e.lowerNs,e.upperNs].every(n=>time(n)&&n>0)||
+      e.lowerNs>e.ns||e.upperNs<e.ns)_r14_3_fail("invalid forecast interval");
+    estimates.set(name,{name,ns:e.ns,lowerNs:e.lowerNs,upperNs:e.upperNs});
+  }
+  const bestUpper=Math.min(Infinity,...[...estimates.values()].map(e=>e.upperNs)),
+    kept=new Set(names.filter(n=>n===baseline||!estimates.has(n)||estimates.get(n).lowerNs*margin<=bestUpper));
+  // Even a predicted incumbent advantage is tested against a challenger.
+  if(kept.size===1&&names.length>1){
+    const next=names.filter(n=>n!==baseline).sort((a,b)=>
+      (estimates.get(a)?.lowerNs??0)-(estimates.get(b)?.lowerNs??0)||a.localeCompare(b))[0];
+    kept.add(next);
+  }
+  const ordered=routes.map((r,i)=>({backend:r.backend,threads:r.threads,name:names[i]}));
+  return freeze({schema:"gs-code/native-tensor-forecast-trials-v1",objective:forecast.objective,minGainBps,baseline,
+    routes:ordered.filter(r=>kept.has(r.name)),deferred:ordered.filter(r=>!kept.has(r.name)),
+    estimates:[...estimates.values()]});
+}
+// Reuse the established rotated-pair ranker. A violated optimistic bound
+// or a slow/noisy local incumbent reopens the complete search. These
+// bounds are empirical, so an admitted frontier is still a cost choice,
+// not a transferable claim that every skipped route is slower.
+export function assessTensorForecastTrials(plan,trials){
+  const {objective,minGainBps,baseline,routes,deferred,estimates}=plan;
+  if(!Array.isArray(trials)||!Array.isArray(routes)||!Array.isArray(deferred))_r14_3_fail("invalid forecast trial receipts");
+  const byName=new Map(trials.map(t=>[t.name,t]));
+  if(byName.size!==trials.length||trials.length!==routes.length||routes.some(r=>!byName.has(r.name)))
+    return {status:"expand",reason:"incomplete-local-routes"};
+  const base=byName.get(baseline),ranking=rankTensorDispatchTrials(base.samples,trials.filter(t=>t.name!==baseline),{objective,minGainBps}),
+    selected=ranking.selected??baseline,metric=objective==="latency"?"wallNs":"cpuNs";
+  if(!deferred.length)return {status:"complete",selected,ranking};
+  const indexed=new Map(estimates.map(e=>[e.name,e]));
+  for(const t of trials){
+    const e=indexed.get(t.name);
+    if(e){
+      const median=t.samples.map(s=>s[metric]).sort((a,b)=>a-b)[Math.floor(t.samples.length/2)];
+      if(median<e.lowerNs)return {status:"expand",reason:"optimistic-bound-violated",selected,ranking};
+    }
+  }
+  const localUpper=Math.max(...byName.get(selected).samples.map(s=>s[metric])),
+    deferredLower=Math.min(...deferred.map(r=>indexed.get(r.name).lowerNs)),
+    qualified=localUpper<deferredLower*(1-minGainBps/10000);
+  return {status:qualified?"qualified":"expand",...(!qualified?{reason:"local-cost-overlaps-deferred-routes"}:{}),
+    selected,ranking,localUpperNs:localUpper,deferredLowerNs:deferredLower};
+}
+
+// Incremental search compares alternatives only with the baseline
+// measured in the same rotated cohort. Relative ratios can nominate a
+// winner across cohorts with different absolute costs; a final local
+// pair must still confirm the nomination. No earlier trial is replayed.
+export function rankTensorDispatchCohorts(cohorts,{baseline,objective="latency",minGainBps=500}={}){
+  if(typeof baseline!=="string"||!Array.isArray(cohorts)||!cohorts.length)_r14_3_fail("invalid forecast cohorts");
+  const seen=new Set(),reports=[],candidates=[];
+  for(const trials of cohorts){
+    if(!Array.isArray(trials)||trials.filter(t=>t.name===baseline).length!==1)_r14_3_fail("missing cohort baseline");
+    const alternatives=trials.filter(t=>t.name!==baseline);
+    for(const t of alternatives){
+      if(seen.has(t.name))_r14_3_fail("duplicate cohort alternative");
+      seen.add(t.name);
+    }
+    const ranking=rankTensorDispatchTrials(trials.find(t=>t.name===baseline).samples,alternatives,{objective,minGainBps});
+    reports.push(ranking);
+    for(const r of ranking.reports)if(r.accepted&&r.baseline>0)candidates.push({...r,ratio:r.cost/r.baseline});
+  }
+  candidates.sort((a,b)=>a.ratio-b.ratio||a.name.localeCompare(b.name));
+  return {selected:candidates[0]?.name??baseline,candidates,cohorts:reports};
+}
+
+// Online whole-step feedback. This is an economic selector over existing
+// exact execution routes, not a new kernel, proof, or speculative rerun.
+// Cases retain only a bounded number of timing receipts. Each observation
+// comes from one successful real request.
+// Durable evidence stores measured samples, not a caller-supplied choice.
+// Replay uses exactly the ranking function used by live execution.
+export function tensorExecutionCaseId(context){
+  return hashObject(["gs-code/execution-cost-case-v1",context]);
+}
+const costId=x=>typeof x==="string"&&/^[a-f0-9]{64}$/.test(x);
+function validAffinity(c){
+  return c.family===undefined&&c.subject===undefined||costId(c.family)&&costId(c.subject);
+}
+// A family is a physical-cost premise, never a numerical equivalence.
+export function tensorExecutionFamilyId(c){
+  if(!validAffinity(c))_r14_3_fail("invalid execution cost family");
+  return c.family===undefined?undefined:hashObject(["gs-code/execution-cost-family-v1",c.family,c.choices,c.objective,c.samples,c.validationSamples,c.minGainBps]);
+}
+function candidateReceipt(r){
+  return {route:r.name,costNs:r.cost,wins:r.wins,samples:r.samples,accepted:r.accepted,...(r.comparable===false?{comparable:false}:{})};
+}
+function validatePair(c,v,route){
+  if(!v||v.route!==route||!Array.isArray(v.samples)||v.samples.length!==2||
+    v.samples.some(a=>!Array.isArray(a)||a.length!==c.validationSamples))_r14_3_fail("incomplete durable execution validation");
+  return rankExecutionCostTrials(v.samples[0],[{name:v.route,samples:v.samples[1]}],{objective:c.objective,minGainBps:c.minGainBps});
+}
+export function replayTensorExecutionEvidence(body){
+  const c=body?.context;
+  if(!c||typeof c.key!=="string"||!Array.isArray(c.choices)||c.choices.length<2||
+    c.choices.some(x=>typeof x!=="string")||new Set(c.choices).size!==c.choices.length||
+    !objectives.includes(c.objective)||!positive(c.samples)||c.samples<3||
+    !positive(c.validationSamples)||c.validationSamples<3||!size(c.minGainBps)||c.minGainBps>=10000||!validAffinity(c))
+    _r14_3_fail("invalid durable execution evidence");
+  const baseline=c.choices[0],options={objective:c.objective,minGainBps:c.minGainBps};
+  let guidance;
+  if(body.guidance!==undefined){
+    const g=body.guidance;
+    if(!c.family||!g||g.route===baseline||!c.choices.includes(g.route)||!Array.isArray(g.sources)||
+      !g.sources.length||g.sources.length>8||!g.sources.every(costId)||new Set(g.sources).size!==g.sources.length)
+      _r14_3_fail("invalid related execution evidence");
+    const checked=validatePair(c,g,g.route),v=checked.reports[0];
+    guidance={route:g.route,sources:[...g.sources],outcome:checked.selected?"accepted":"rejected",validation:v};
+    if(body.measurements===null){
+      if(!checked.selected||body.validation!==null)_r14_3_fail("unvalidated related execution route");
+      return {baseline,baselineNs:v.baseline,candidates:[candidateReceipt(v)],nominated:g.route,
+        stage:"validated",selected:g.route,validation:v,guidance};
+    }
+    if(checked.selected)_r14_3_fail("unexpected full exploration after accepted guidance");
+  }
+  if(!Array.isArray(body.measurements)||body.measurements.length!==c.choices.length||
+    body.measurements.some(a=>!Array.isArray(a)||a.length!==c.samples))_r14_3_fail("invalid durable execution evidence");
+  const ranked=rankExecutionCostTrials(body.measurements[0],c.choices.slice(1).map((name,i)=>({name,samples:body.measurements[i+1]})),options),
+    common={baseline,baselineNs:ranked.reports[0].baseline,candidates:ranked.reports.map(candidateReceipt),...(guidance?{guidance}:{})};
+  if(!ranked.selected){
+    if(body.validation!==null)_r14_3_fail("unexpected durable validation");
+    return {...common,stage:"baseline",selected:baseline};
+  }
+  const checked=validatePair(c,body.validation,ranked.selected);
+  return {...common,nominated:ranked.selected,stage:checked.selected?"validated":"rejected",
+    selected:checked.selected??baseline,validation:checked.reports[0]};
+}
+
+export function createTensorExecutionFeedback({maxCases=32,samples=3,validationSamples=3,recheckEvery=32,minGainBps=500,knowledge}={}){
+  if(!positive(maxCases)||!positive(samples)||samples<3||!positive(validationSamples)||validationSamples<3||!positive(recheckEvery)||!size(minGainBps)||minGainBps>=10000)
+    _r14_3_fail("invalid online feedback configuration");
+  const cases=new Map(),pending=new WeakMap();
+  let requests=0,explorations=0,decisions=0,evictions=0,knowledgeHits=0,knowledgeWrites=0,knowledgeErrors=0,knowledgeConflicts=0,
+    guided=0,guidedAccepted=0,guidedRejected=0;
+  function durableContext(key,choices,objective,affinity={}){
+    if(!validAffinity(affinity))_r14_3_fail("invalid execution cost family");
+    return {key,choices:[...choices],objective,samples,validationSamples,minGainBps,
+      ...(affinity.family?{family:affinity.family,subject:affinity.subject}:{})};
+  }
+  function guide(entry){
+    if(!knowledge?.related||!entry.context.family||entry.choices.length<2||entry.knowledgeId)return;
+    try{
+      const hint=knowledge.related(entry.context);
+      if(!hint)return;
+      if(hint.route===entry.baseline||!entry.choices.includes(hint.route)||!Array.isArray(hint.sources)||
+        !hint.sources.length||hint.sources.length>8||!hint.sources.every(costId)||new Set(hint.sources).size!==hint.sources.length)
+        _r14_3_fail("invalid related execution nomination");
+      entry.guide={route:hint.route,sources:[...hint.sources],warm:0,position:0,samples:[[],[]]};
+      guided++;
+    }catch{knowledgeErrors++;}
+  }
+  function reuse(entry,context){
+    if(!knowledge||entry.choices.length<2)return;
+    try{
+      const saved=knowledge.lookup(context);
+      if(!saved||saved.id===entry.knowledgeId&&Boolean(saved.expired)===Boolean(entry.knowledgeExpired))return;
+      // Replay is performed by the store; never permit a foreign route
+      // to enter an execution case. In-flight tickets become stale.
+      if(!entry.choices.includes(saved.decision.selected))_r14_3_fail("foreign durable route");
+      entry.knowledgeId=saved.id;entry.knowledgeRevision=saved.revision;entry.knowledgeExpired=Boolean(saved.expired);
+      entry.selected=saved.expired?entry.baseline:saved.decision.selected;
+      entry.decision=saved.expired?null:freeze(structuredClone(saved.decision));
+      entry.warm=saved.expired?0:entry.choices.length;
+      entry.position=saved.expired?0:entry.choices.length*samples;
+      entry.guide=null;entry.rejectedGuide=null;entry.guidedComplete=!saved.expired&&saved.decision.guidance?.outcome==="accepted";
+      if(entry.guidedComplete)entry.position=0;
+      entry.nomination=null;entry.validation=null;entry.validationPosition=0;entry.settled=0;entry.serial++;
+      entry.samples=Object.fromEntries(entry.choices.map(c=>[c,[]]));
+      if(!saved.expired)knowledgeHits++;
+    }catch{knowledgeErrors++;}
+  }
+  function retain(entry,validation,acceptedGuide){
+    if(!knowledge)return;
+    try{
+      const evidence={context:entry.context,measurements:acceptedGuide?null:entry.choices.map(c=>entry.samples[c]),validation,
+        ...((acceptedGuide??entry.rejectedGuide)?{guidance:acceptedGuide??entry.rejectedGuide}:{})};
+      // The same replayed decision is exposed live and after restart.
+      if(evidence.guidance)entry.decision=freeze(replayTensorExecutionEvidence(evidence));
+      const saved=knowledge.record(evidence,entry.knowledgeId);
+      if(saved.status==="stored"||saved.status==="reused"){
+        entry.knowledgeId=saved.id;entry.knowledgeRevision=saved.revision;entry.knowledgeExpired=false;
+        if(saved.status==="stored")knowledgeWrites++;
+      }else if(saved.status==="conflict")knowledgeConflicts++;
+    }catch{knowledgeErrors++;}
+  }
+  function acquire(key,choices,objective,affinity){
+    if(typeof key!=="string"||!Array.isArray(choices)||!choices.length||choices.some(c=>typeof c!=="string")||
+      new Set(choices).size!==choices.length||!objectives.includes(objective))_r14_3_fail("invalid online execution choices");
+    const context=durableContext(key,choices,objective,affinity),identity=JSON.stringify(context);
+    let entry=cases.get(identity);
+    const fresh=!entry;
+    if(fresh){
+      entry={key,context,choices:[...choices],objective,baseline:choices[0],selected:choices[0],
+        warm:0,position:0,settled:0,epoch:0,serial:0,requests:0,explorations:0,
+        samples:Object.fromEntries(choices.map(c=>[c,[]])),nomination:null,validationPosition:0,validation:null,decision:null};
+      if(cases.size>=maxCases){cases.delete(cases.keys().next().value);evictions++;}
+    }
+    // Refresh a local case on demand: another process may have completed
+    // its experiment since this model was opened.
+    reuse(entry,context);
+    if(fresh&&!entry.knowledgeId)guide(entry);
+    cases.delete(identity);cases.set(identity,entry);
+    const count=choices.length;
+    let phase="steady",route=entry.selected;
+    if(count>1){
+      if(entry.guide){
+        const g=entry.guide,pair=[entry.baseline,g.route];
+        if(g.warm<2){phase="guided-warmup";route=pair[g.warm];}
+        else{phase="guided-validate";route=pair[(Math.floor(g.position/2)+g.position%2)%2];}
+      }else if(entry.warm<count){phase="warmup";route=choices[entry.warm];}
+      else if(!entry.guidedComplete&&entry.position<count*samples){
+        phase="measure";
+        const round=Math.floor(entry.position/count),offset=entry.position%count;
+        route=choices[(round+offset)%count];
+      }else if(entry.nomination&&entry.validationPosition<2*validationSamples){
+        phase="validate";
+        const pair=[entry.baseline,entry.nomination],round=Math.floor(entry.validationPosition/2),offset=entry.validationPosition%2;
+        route=pair[(round+offset)%2];
+      }
+    }
+    const ticket=Object.freeze({route,phase,epoch:entry.epoch,objective,
+      ...(entry.guide?{guidance:freeze({route:entry.guide.route,sources:[...entry.guide.sources]})}:{})});
+    pending.set(ticket,{identity,entry,serial:entry.serial});return ticket;
+  }
+  function decide(entry){
+    // Share the cost ranking with offline dispatch calibration, but do
+    // not invent per-request parity receipts for a live observation.
+    const ranked=rankExecutionCostTrials(entry.samples[entry.baseline],
+      entry.choices.filter(name=>name!==entry.baseline).map(name=>({name,samples:entry.samples[name]})),
+      {objective:entry.objective,minGainBps});
+    entry.nomination=ranked.selected;
+    const candidates=ranked.reports.map(r=>({route:r.name,costNs:r.cost,wins:r.wins,samples:r.samples,accepted:r.accepted,...(r.comparable===false?{comparable:false}:{})}));
+    if(entry.nomination){
+      entry.validation=Object.fromEntries([entry.baseline,entry.nomination].map(c=>[c,[]]));
+      entry.validationPosition=0;
+      entry.decision=freeze({stage:"nominated",baseline:entry.baseline,baselineNs:ranked.reports[0].baseline,
+        nominated:entry.nomination,selected:entry.selected,candidates});
+    }else{
+      entry.selected=entry.baseline;
+      entry.decision=freeze({stage:"baseline",baseline:entry.baseline,baselineNs:ranked.reports[0].baseline,
+        selected:entry.selected,candidates});
+      decisions++;retain(entry,null);
+    }
+  }
+  function validate(entry){
+    const nominated=entry.nomination,ranked=rankExecutionCostTrials(entry.validation[entry.baseline],
+      [{name:nominated,samples:entry.validation[nominated]}],{objective:entry.objective,minGainBps});
+    entry.selected=ranked.selected??entry.baseline;
+    entry.decision=freeze({...entry.decision,stage:ranked.selected?"validated":"rejected",
+      selected:entry.selected,validation:ranked.reports[0]});
+    retain(entry,{route:nominated,samples:[entry.validation[entry.baseline],entry.validation[nominated]]});
+    entry.nomination=null;entry.validation=null;decisions++;
+  }
+  function observe(ticket,receipt){
+    const p=pending.get(ticket);pending.delete(ticket);
+    if(!p)_r14_3_fail("unknown online execution observation");
+    if(!receipt||!time(receipt.wallNs)||!time(receipt.cpuNs)||receipt.wallNs<=0||receipt.work!==undefined&&!positive(receipt.work))_r14_3_fail("invalid online execution receipt");
+    // A completed computation must not become an apparent failed
+    // transaction because a nested demand changed or evicted its case.
+    if(cases.get(p.identity)!==p.entry||p.serial!==p.entry.serial)
+      return {...ticket,selected:p.entry.selected,...receipt,discarded:"stale-case"};
+    const e=p.entry;e.serial++;e.requests++;requests++;
+    let decision;
+    if(ticket.phase!=="steady"){explorations++;e.explorations++;}
+    if(ticket.phase==="guided-warmup")e.guide.warm++;
+    else if(ticket.phase==="guided-validate"){
+      const g=e.guide;
+      g.samples[ticket.route===e.baseline?0:1].push({wallNs:receipt.wallNs,cpuNs:receipt.cpuNs,work:receipt.work});g.position++;
+      if(g.position===2*validationSamples){
+        const guidance={route:g.route,sources:g.sources,samples:g.samples},
+          checked=validatePair(e.context,guidance,g.route);
+        e.guide=null;
+        if(checked.selected){
+          e.selected=g.route;e.warm=e.choices.length;e.guidedComplete=true;e.settled=0;
+          e.decision=freeze(replayTensorExecutionEvidence({context:e.context,measurements:null,validation:null,guidance}));
+          guidedAccepted++;decisions++;retain(e,null,guidance);decision=e.decision;
+        }else{
+          // The new workload did not confirm the related observation.
+          // Retain this negative evidence with the ordinary experiment.
+          e.rejectedGuide=guidance;guidedRejected++;
+          e.warm=0;e.position=0;
+          decision=freeze({stage:"guidance-rejected",selected:e.baseline,
+            guidance:{route:g.route,sources:g.sources,outcome:"rejected",validation:checked.reports[0]}});
+        }
+      }
+    }else if(ticket.phase==="warmup")e.warm++;
+    else if(ticket.phase==="measure"){
+      e.samples[ticket.route].push({wallNs:receipt.wallNs,cpuNs:receipt.cpuNs,work:receipt.work});e.position++;
+      if(e.position===e.choices.length*samples){decide(e);e.settled=0;decision=e.decision;}
+    }else if(ticket.phase==="validate"){
+      e.validation[ticket.route].push({wallNs:receipt.wallNs,cpuNs:receipt.cpuNs,work:receipt.work});e.validationPosition++;
+      if(e.validationPosition===2*validationSamples){validate(e);e.settled=0;decision=e.decision;}
+    }else if(e.choices.length>1&&++e.settled===recheckEvery){
+      e.position=0;e.epoch++;e.settled=0;e.nomination=null;e.validation=null;e.validationPosition=0;
+      e.guidedComplete=false;e.rejectedGuide=null;
+      e.samples=Object.fromEntries(e.choices.map(c=>[c,[]]));
+    }
+    return {route:ticket.route,phase:ticket.phase,epoch:ticket.epoch,objective:e.objective,
+      selected:e.selected,wallNs:receipt.wallNs,cpuNs:receipt.cpuNs,...(ticket.guidance?{guidance:ticket.guidance}:{}),
+      ...(decision?{decision}:{}),...(e.knowledgeId?{knowledge:{id:e.knowledgeId,revision:e.knowledgeRevision}}:{})};
+  }
+  function describe(){
+    return {schema:"gs-code/native-execution-feedback-v1",maxCases,samples,validationSamples,recheckEvery,minGainBps,requests,explorations,decisions,evictions,
+      ...(knowledge?{knowledge:{hits:knowledgeHits,writes:knowledgeWrites,errors:knowledgeErrors,conflicts:knowledgeConflicts,guided,guidedAccepted,guidedRejected}}:{}),
+      cases:[...cases.values()].map(e=>({key:e.key,choices:[...e.choices],objective:e.objective,selected:e.selected,
+        epoch:e.epoch,requests:e.requests,explorations:e.explorations,measuredSamples:e.position,validationSamples:e.validationPosition,
+        decision:e.decision?structuredClone(e.decision):null,...(e.context.family?{family:e.context.family,subject:e.context.subject}:{}),...(e.knowledgeId?{knowledge:{id:e.knowledgeId,revision:e.knowledgeRevision}}:{})}))};
+  }
+  return Object.freeze({acquire,observe,describe});
+}
+
+// --- Merged from src/native-tensor-dispatch.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R13) ---
+// Placement of immutable values in physical memory domains. A kernel
+// can access several domains (e.g. host and mapped linear memory).
+// Distinct domains require an explicit whole-value transfer. This module
+// plans existing ordered operations; it never grants device capabilities.
+const _r14_3__r13g1_fail=m=>{throw Error("GS device placement: "+m);};
+const _r13g1_size=n=>Number.isSafeInteger(n)&&n>=0;
+const cost=n=>Number.isFinite(n)&&n>=0;
+const name=s=>typeof s==="string"&&s.length>0;
+function transferCost(link,bytes){
+  if(link.extents.has(bytes))return link.extents.get(bytes);
+  if(!link.estimated.has(bytes))link.estimated.set(bytes,
+    link.costModel?.estimate({shape:[bytes],work:0,bytes})?.upperNs??(link.latencyNs+link.nsPerByte*bytes));
+  return link.estimated.get(bytes);
+}
+const key=(...xs)=>JSON.stringify(xs);
+const add=(a,b)=>{const n=a+b;if(!Number.isSafeInteger(n))_r14_3__r13g1_fail("byte extent overflow");return n;};
+function normalize(input){
+  if(!input||!name(input.numericPolicy)||!Array.isArray(input.domains)||!Array.isArray(input.engines)||
+     !Array.isArray(input.links)||!Array.isArray(input.inputs)||!Array.isArray(input.operations)||!Array.isArray(input.outputs))_r14_3__r13g1_fail("invalid problem");
+  const domains=new Map(),engines=new Map(),links=new Map(),values=new Map(),last=new Map();
+  for(const d of input.domains){
+    if(!name(d.id)||domains.has(d.id)||!_r13g1_size(d.capacityBytes)||!_r13g1_size(d.pinnedBytes??0)||(d.pinnedBytes??0)>d.capacityBytes)_r14_3__r13g1_fail("invalid domain");
+    domains.set(d.id,{id:d.id,capacityBytes:d.capacityBytes,pinnedBytes:d.pinnedBytes??0});
+  }
+  for(const e of input.engines){
+    if(!name(e.id)||engines.has(e.id)||typeof e.available!=="boolean"||!name(e.numericPolicy)||
+       !domains.has(e.outputDomain)||!Array.isArray(e.readDomains)||!e.readDomains.length||
+       new Set(e.readDomains).size!==e.readDomains.length||e.readDomains.some(d=>!domains.has(d)))_r14_3__r13g1_fail("invalid engine");
+    engines.set(e.id,{...e,readDomains:[...e.readDomains]});
+  }
+  for(const l of input.links){
+    if(!domains.has(l.from)||!domains.has(l.to)||l.from===l.to||!cost(l.latencyNs)||!cost(l.nsPerByte)||links.has(key(l.from,l.to)))_r14_3__r13g1_fail("invalid transfer link");
+    const extents=new Map();
+    if(l.extents!==undefined){
+      if(!Array.isArray(l.extents))_r14_3__r13g1_fail("invalid measured transfer extents");
+      for(const e of l.extents){
+        if(!_r13g1_size(e.bytes)||!e.bytes||!cost(e.ns)||extents.has(e.bytes))_r14_3__r13g1_fail("invalid measured transfer extent");
+        extents.set(e.bytes,e.ns);
+      }
+    }
+    const costModel=extents.size>=6&&[...extents.values()].every(ns=>ns>0)?
+      fitNativePhysicalCost([...extents].map(([bytes,ns])=>({shape:[bytes],work:0,bytes,ns}))):undefined;
+    links.set(key(l.from,l.to),{...l,extents,costModel,estimated:new Map()});
+  }
+  const define=(id,bytes)=>{if(!name(id)||values.has(id)||!_r13g1_size(bytes)||bytes===0)_r14_3__r13g1_fail("invalid value");values.set(id,bytes);};
+  for(const v of input.inputs){define(v.id,v.bytes);if(!domains.has(v.domain))_r14_3__r13g1_fail("invalid input domain");last.set(v.id,-1);}
+  for(let i=0;i<input.operations.length;i++){
+    const op=input.operations[i];
+    if(!Array.isArray(op.args)||op.args.some(a=>!values.has(a))||!Array.isArray(op.choices)||!op.choices.length)_r14_3__r13g1_fail("invalid operation dependencies");
+    const ids=new Set();
+    for(const c of op.choices){
+      if(!engines.has(c.engine)||ids.has(c.engine)||!cost(c.computeNs)||!_r13g1_size(c.scratchBytes??0))_r14_3__r13g1_fail("invalid kernel cost");
+      ids.add(c.engine);
+    }
+    for(const a of op.args)last.set(a,i);
+    define(op.id,op.bytes);last.set(op.id,i);
+  }
+  for(const o of input.outputs){
+    if(!values.has(o.id)||!domains.has(o.domain))_r14_3__r13g1_fail("invalid export");last.set(o.id,input.operations.length);
+  }
+  return {input,domains,engines,links,values,last};
+}
+function empty(p){
+  const memory=new Map([...p.domains].map(([d,v])=>[d,v.pinnedBytes]));
+  return {resident:new Map(),memory,peak:new Map(memory),ns:0,copyBytes:0,copyNs:0,computeNs:0,tail:null};
+}
+function clone(s){
+  return {...s,resident:new Map([...s.resident].map(([v,ds])=>[v,new Set(ds)])),memory:new Map(s.memory),peak:new Map(s.peak)};
+}
+function reserve(p,s,d,bytes){
+  const n=add(s.memory.get(d),bytes);
+  if(n>p.domains.get(d).capacityBytes)return false;
+  s.memory.set(d,n);s.peak.set(d,Math.max(s.peak.get(d),n));return true;
+}
+function release(s,d,bytes){s.memory.set(d,s.memory.get(d)-bytes);}
+function put(p,s,id,d){
+  if(s.resident.get(id)?.has(d))return false;
+  if(!reserve(p,s,d,p.values.get(id)))return false;
+  if(!s.resident.has(id))s.resident.set(id,new Set());
+  s.resident.get(id).add(d);
+  s.trace?.push({kind:"allocate",id,domain:d,bytes:p.values.get(id)});
+  return true;
+}
+function drop(p,s,id,d){
+  const ds=s.resident.get(id);if(!ds?.delete(d))_r14_3__r13g1_fail("release of absent value");
+  release(s,d,p.values.get(id));if(!ds.size)s.resident.delete(id);
+  s.trace?.push({kind:"release",id,domain:d});
+}
+function copy(p,s,id,from,to){
+  const l=p.links.get(key(from,to)),bytes=p.values.get(id);
+  if(!l||!s.resident.get(id)?.has(from)||!put(p,s,id,to))return false;
+  const ns=transferCost(l,bytes);
+  if(!cost(ns))_r14_3__r13g1_fail("transfer cost overflow");
+  s.copyBytes=add(s.copyBytes,bytes);s.copyNs+=ns;s.ns+=ns;if(!cost(s.ns))_r14_3__r13g1_fail("total cost overflow");
+  s.trace?.push({kind:"copy",id,from,to,bytes});
+  return true;
+}
+function initial(p,trace){
+  const s=empty(p);s.trace=trace;
+  for(const v of p.input.inputs){
+    if(!put(p,s,v.id,v.domain))_r14_3__r13g1_fail("initial memory capacity");
+    trace?.push({kind:"input",id:v.id,domain:v.domain});
+  }
+  for(const [id,ds] of s.resident)if(p.last.get(id)<0)for(const d of [...ds])drop(p,s,id,d);
+  return s;
+}
+function pruneDead(p,s,i){
+  for(const [id,ds] of s.resident)if(p.last.get(id)<=i)for(const d of [...ds])drop(p,s,id,d);
+}
+function access(p,s,id,domains){
+  const current=s.resident.get(id);if(!current)return;
+  if(domains.some(d=>current.has(d)))return {id,domain:domains.find(d=>current.has(d))};
+  const candidates=[];
+  for(const from of current)for(const to of domains){
+    const l=p.links.get(key(from,to)),bytes=p.values.get(id);
+    if(l&&s.memory.get(to)+bytes<=p.domains.get(to).capacityBytes)candidates.push({from,to,ns:transferCost(l,bytes)});
+  }
+  candidates.sort((a,b)=>a.ns-b.ns||a.to.localeCompare(b.to)||a.from.localeCompare(b.from));
+  const c=candidates[0];if(!c||!copy(p,s,id,c.from,c.to))return;
+  return {id,domain:c.to,from:c.from};
+}
+function step(p,base,i,choice,retain){
+  const op=p.input.operations[i],engine=p.engines.get(choice.engine);
+  if(!engine.available||engine.numericPolicy!==p.input.numericPolicy)return;
+  const s=clone(base),reads=[],copies=[];
+  for(const id of op.args){
+    const r=access(p,s,id,engine.readDomains);if(!r)return;
+    reads.push({id,domain:r.domain});if(r.from!==undefined)copies.push({id,from:r.from,to:r.domain});
+  }
+  const d=engine.outputDomain,scratch=choice.scratchBytes??0;
+  if(!reserve(p,s,d,scratch)||!put(p,s,op.id,d))return;
+  release(s,d,scratch);s.computeNs+=choice.computeNs;s.ns+=choice.computeNs;if(!cost(s.ns))_r14_3__r13g1_fail("total cost overflow");
+  pruneDead(p,s,i);
+  const releases=[];
+  if(!retain)for(const c of copies)if(s.resident.get(c.id)?.size>1){
+    drop(p,s,c.id,c.to);releases.push({id:c.id,domain:c.to});
+  }
+  s.tail={action:{id:op.id,engine:engine.id,reads,copies,releases},previous:s.tail};return s;
+}
+function stateKey(s,physical=false){
+  const resident=[...s.resident].sort(([a],[b])=>a.localeCompare(b)).map(([v,ds])=>[v,[...ds].sort()]);
+  // A physical consumer can distinguish otherwise equivalent live
+  // frontiers by their accumulated arena demand. Keep those alternatives
+  // within the same bounded search, instead of losing a smaller layout
+  // simply because a faster route reached the same final values.
+  return physical?key(resident,[...s.peak]):key(resident);
+}
+function finish(p,base){
+  const s=clone(base),exports=[];
+  for(const o of p.input.outputs){
+    const r=access(p,s,o.id,[o.domain]);if(!r)return;
+    exports.push({id:o.id,domain:o.domain,...(r.from===undefined?{}:{from:r.from})});
+  }
+  const actions=[];for(let t=s.tail;t;t=t.previous)actions.push(t.action);actions.reverse();
+  return {actions,exports,estimatedNs:s.ns,computeNs:s.computeNs,transferNs:s.copyNs,transferBytes:s.copyBytes,peakBytes:Object.fromEntries(s.peak)};
+}
+// Fixed topological order, direct links, retained or transient new replicas.
+// Equivalent resident frontiers are coalesced. A bounded beam keeps planning
+// independent of tensor payload size; a failed search is not infeasibility.
+export function planNativeDevicePlacement(input,{maxStates=128,evaluate}={}){
+  if(!Number.isSafeInteger(maxStates)||maxStates<1||maxStates>4096)_r14_3__r13g1_fail("invalid search budget");
+  if(evaluate!==undefined&&typeof evaluate!=="function")_r14_3__r13g1_fail("invalid physical evaluation");
+  const p=normalize(input);let states=[initial(p)],pruned=0,expanded=0;
+  for(let i=0;i<input.operations.length;i++){
+    const next=new Map();
+    for(const s of states)for(const c of input.operations[i].choices)for(const retain of [true,false]){
+      expanded++;const n=step(p,s,i,c,retain);if(!n)continue;
+      const k=stateKey(n,evaluate!==undefined),old=next.get(k);
+      if(!old||n.ns<old.ns||n.ns===old.ns&&n.copyBytes<old.copyBytes)next.set(k,n);
+    }
+    states=[...next.values()].sort((a,b)=>a.ns-b.ns||a.copyBytes-b.copyBytes);
+    if(states.length>maxStates){pruned+=states.length-maxStates;states.length=maxStates;}
+    if(!states.length)break;
+  }
+  const candidates=states.map(s=>finish(p,s)).filter(Boolean).sort((a,b)=>a.estimatedNs-b.estimatedNs||a.transferBytes-b.transferBytes);
+  let selected,objective=Infinity,penaltyNs=0,evaluated=0,rejected=0;
+  for(const candidate of candidates){
+    // A nonnegative physical penalty cannot make a later, more costly
+    // candidate beat an already established objective.
+    if(candidate.estimatedNs>objective)break;
+    const penalty=evaluate===undefined?0:evaluate(candidate,input);
+    evaluated++;
+    if(penalty===undefined){rejected++;continue;}
+    if(!cost(penalty)||!cost(candidate.estimatedNs+penalty))_r14_3__r13g1_fail("invalid physical penalty");
+    const rank=candidate.estimatedNs+penalty;
+    if(!selected||rank<objective||rank===objective&&candidate.transferBytes<selected.transferBytes){
+      selected=candidate;objective=rank;penaltyNs=penalty;
+    }
+  }
+  const selection=evaluate===undefined?{}:{physicalSelection:{evaluated,rejected,objectiveNs:selected?objective:null,penaltyNs:selected?penaltyNs:null}};
+  if(!selected)return {status:"no-plan-found",expanded,pruned,maxStates,...selection};
+  return {status:"planned",...selected,expanded,pruned,maxStates,...selection,evidence:verifyNativeDevicePlacement(input,selected)};
+}
+// Independent replay of the chosen routes, full-copy extents, live
+// replicas, permitted reads and capacity. Costs do not certify a kernel's
+// implementation: engine availability and numeric policy are premises.
+export function verifyNativeDevicePlacement(input,plan){return replayPlacement(input,plan);}
+// A verified event stream is the bridge from symbolic residency to
+// physical address allocation. No second last-use algorithm in the runner.
+export function traceNativeDevicePlacement(input,plan){
+  const events=[],evidence=replayPlacement(input,plan,events);
+  return {evidence,events};
+}
+function replayPlacement(input,plan,trace){
+  const p=normalize(input),s=initial(p,trace);
+  if(!Array.isArray(plan?.actions)||plan.actions.length!==input.operations.length||!Array.isArray(plan.exports)||plan.exports.length!==input.outputs.length)_r14_3__r13g1_fail("invalid schedule coverage");
+  for(let i=0;i<input.operations.length;i++){
+    const op=input.operations[i],a=plan.actions[i],choice=op.choices.find(c=>c.engine===a?.engine),e=p.engines.get(a?.engine);
+    if(!choice||!e.available||e.numericPolicy!==input.numericPolicy||a.id!==op.id||!Array.isArray(a.reads)||a.reads.length!==op.args.length||!Array.isArray(a.copies)||!Array.isArray(a.releases))_r14_3__r13g1_fail("invalid kernel route");
+    for(const c of a.copies){
+      if(!op.args.includes(c.id)||!e.readDomains.includes(c.to)||!copy(p,s,c.id,c.from,c.to))_r14_3__r13g1_fail("invalid copy or memory capacity");
+    }
+    for(let j=0;j<op.args.length;j++){
+      const r=a.reads[j];if(r.id!==op.args[j]||!e.readDomains.includes(r.domain)||!s.resident.get(r.id)?.has(r.domain))_r14_3__r13g1_fail("unavailable operand");
+    }
+    const scratch=choice.scratchBytes??0;
+    if(!reserve(p,s,e.outputDomain,scratch))_r14_3__r13g1_fail("kernel memory capacity");
+    if(scratch)trace?.push({kind:"scratch-begin",id:op.id,domain:e.outputDomain,bytes:scratch});
+    if(!put(p,s,op.id,e.outputDomain))_r14_3__r13g1_fail("kernel memory capacity");
+    trace?.push({kind:"kernel",id:op.id,domain:e.outputDomain,engine:e.id,reads:a.reads.map(r=>({...r}))});
+    release(s,e.outputDomain,scratch);
+    if(scratch)trace?.push({kind:"scratch-end",id:op.id,domain:e.outputDomain});
+    s.ns+=choice.computeNs;s.computeNs+=choice.computeNs;if(!cost(s.ns))_r14_3__r13g1_fail("total cost overflow");
+    pruneDead(p,s,i);
+    for(const r of a.releases){
+      if((s.resident.get(r.id)?.size??0)<2)_r14_3__r13g1_fail("release of last live copy");
+      drop(p,s,r.id,r.domain);
+    }
+  }
+  for(let i=0;i<input.outputs.length;i++){
+    const o=input.outputs[i],a=plan.exports[i];
+    if(a?.id!==o.id||a.domain!==o.domain)_r14_3__r13g1_fail("invalid export");
+    if(a.from!==undefined&&!copy(p,s,o.id,a.from,o.domain))_r14_3__r13g1_fail("invalid export transfer");
+    if(!s.resident.get(o.id)?.has(o.domain))_r14_3__r13g1_fail("unavailable export");
+    trace?.push({kind:"export",id:o.id,domain:o.domain,index:i});
+  }
+  const peakBytes=Object.fromEntries(s.peak);
+  for(const [k,v] of Object.entries({estimatedNs:s.ns,computeNs:s.computeNs,transferNs:s.copyNs,transferBytes:s.copyBytes}))
+    if(plan[k]!==v)_r14_3__r13g1_fail("cost receipt mismatch "+k);
+  if(hashObject(plan.peakBytes)!==hashObject(peakBytes))_r14_3__r13g1_fail("peak receipt mismatch");
+  return {status:"verified",proof:"ordered-immutable-residency-v1",operations:input.operations.length,
+    transferBytes:s.copyBytes,peakBytes,placementHash:hashObject({input,actions:plan.actions,exports:plan.exports})};
+}
+
+// --- Merged from src/native-tensor-dispatch.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R12) ---
+// Calibrated physical costs are estimates, not semantic proofs or device
+// capabilities. The same nonnegative law represents launch, computation
+// and data movement without assuming a particular processor or ISA.
+const _r12g1_fail=m=>{throw Error("GS physical cost: "+m);};
+const finite=n=>typeof n==="number"&&Number.isFinite(n)&&n>=0;
+const extent=n=>Number.isSafeInteger(n)&&n>=0;
+const median=a=>a.slice().sort((x,y)=>x-y)[Math.floor(a.length/2)];
+const dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
+function solve(a,b){
+  const n=b.length,m=a.map((row,i)=>[...row,b[i]]),
+    scale=Math.max(...a.flat().map(Math.abs));
+  if(!scale||!Number.isFinite(scale))return;
+  for(let i=0;i<n;i++){
+    let pivot=i;
+    for(let j=i+1;j<n;j++)if(Math.abs(m[j][i])>Math.abs(m[pivot][i]))pivot=j;
+    if(Math.abs(m[pivot][i])<=scale*1e-12)return;
+    [m[i],m[pivot]]=[m[pivot],m[i]];
+    const div=m[i][i];for(let j=i;j<=n;j++)m[i][j]/=div;
+    for(let j=0;j<n;j++)if(j!==i){
+      const x=m[j][i];for(let k=i;k<=n;k++)m[j][k]-=x*m[i][k];
+    }
+  }
+  return m.map(row=>row[n]);
+}
+// Enumerate the seven nonempty active sets of a three-variable NNLS
+// problem. Relative-error weighting keeps the largest tensors from
+// drowning out launch costs. Normalization and pivot checks handle
+// constant axes and collinear arithmetic/byte features.
+function fit(rows){
+  const scales=[1,Math.max(1,median(rows.map(r=>r.work))),Math.max(1,median(rows.map(r=>r.bytes)))],
+    unit=median(rows.map(r=>r.ns)),xs=rows.map(r=>[1,r.work/scales[1],r.bytes/scales[2]]),
+    ys=rows.map(r=>r.ns/unit);
+  let best;
+  for(let mask=1;mask<8;mask++){
+    const ids=[0,1,2].filter(i=>mask&(1<<i)),n=ids.length,
+      a=Array.from({length:n},()=>Array(n).fill(0)),b=Array(n).fill(0);
+    for(let r=0;r<rows.length;r++){
+      const x=ids.map(i=>xs[r][i]/ys[r]);
+      for(let i=0;i<n;i++){b[i]+=x[i];for(let j=0;j<n;j++)a[i][j]+=x[i]*x[j];}
+    }
+    const v=solve(a,b);
+    if(!v||v.some(x=>!finite(x)))continue;
+    const coeff=[0,0,0];ids.forEach((i,j)=>coeff[i]=v[j]);
+    const error=xs.reduce((s,x,i)=>s+(dot(x,coeff)/ys[i]-1)**2,0)/rows.length;
+    if(!Number.isFinite(error))continue;
+    if(!best||error<best.error-1e-12)best={error,coeff,scales,unit};
+  }
+  if(!best)return;
+  const weights=best.coeff.map((x,i)=>x*best.unit/best.scales[i]);
+  if(weights.some(x=>!finite(x)))return;
+  return weights;
+}
+const predict=(weights,row)=>dot(weights,[1,row.work,row.bytes]);
+function comparable(row){
+  return row&&extent(row.work)&&extent(row.bytes)&&Array.isArray(row.shape)&&row.shape.length>0&&
+    row.shape.every(n=>Number.isSafeInteger(n)&&n>0);
+}
+// Inputs are distinct calibrated physical shapes with positive measured
+// costs. Leave-one-shape-out errors are empirical uncertainty, not a
+// distribution-free or worst-case timing guarantee. No model is emitted
+// for insufficient, unstable, or unsupported observations.
+export function fitNativePhysicalCost(observations,{minShapes=6,maxShapes=48,maxErrorFactor=3}={}){
+  if(!Array.isArray(observations)||!Number.isSafeInteger(minShapes)||minShapes<4||
+    !Number.isSafeInteger(maxShapes)||maxShapes<minShapes||maxShapes>128||
+    !finite(maxErrorFactor)||maxErrorFactor<1)_r12g1_fail("invalid fit configuration");
+  if(!observations.length)return;
+  const dims=observations[0]?.shape?.length,seen=new Set(),rows=[];
+  for(const r of observations){
+    if(!comparable(r)||r.shape.length!==dims||!finite(r.ns)||r.ns<=0)_r12g1_fail("invalid observation");
+    const key=JSON.stringify(r.shape);
+    if(seen.has(key))_r12g1_fail("duplicate observation shape");
+    seen.add(key);rows.push({shape:[...r.shape],work:r.work,bytes:r.bytes,ns:r.ns});
+  }
+  if(rows.length<minShapes)return;
+  rows.sort((a,b)=>a.work-b.work||a.bytes-b.bytes||JSON.stringify(a.shape).localeCompare(JSON.stringify(b.shape)));
+  const selected=rows.length<=maxShapes?rows:Array.from({length:maxShapes},(_,i)=>rows[Math.floor(i*(rows.length-1)/(maxShapes-1))]),
+    weights=fit(selected);
+  if(!weights)return;
+  const residuals=[];
+  for(const row of selected){
+    const local=fit(selected.filter(r=>r!==row));
+    if(!local)return;
+    const ns=predict(local,row);
+    if(!Number.isFinite(ns)||ns<=0)return;
+    residuals.push(Math.max(ns/row.ns,row.ns/ns));
+  }
+  const training=new Set(selected);
+  for(const row of rows)if(!training.has(row)){
+    const ns=predict(weights,row);
+    if(!Number.isFinite(ns)||ns<=0)return;
+    residuals.push(Math.max(ns/row.ns,row.ns/ns));
+  }
+  // Also include residuals of the final fit. LOO may use a different
+  // active set; a full-data fit is not necessarily uniformly better.
+  for(const row of selected){
+    const ns=predict(weights,row);
+    if(!Number.isFinite(ns)||ns<=0)return;
+    residuals.push(Math.max(ns/row.ns,row.ns/ns));
+  }
+  const errorFactor=residuals.reduce((n,r)=>Math.max(n,r),1.05);
+  if(errorFactor>maxErrorFactor)return;
+  const axes=Array.from({length:dims},(_,i)=>[
+    Math.min(...selected.map(r=>r.shape[i])),Math.max(...selected.map(r=>r.shape[i]))]),
+    physical=[[Math.min(...selected.map(r=>r.work)),Math.max(...selected.map(r=>r.work))],
+      [Math.min(...selected.map(r=>r.bytes)),Math.max(...selected.map(r=>r.bytes))]],
+    intensity=selected.every(r=>r.bytes>0)?[Math.min(...selected.map(r=>r.work/r.bytes)),Math.max(...selected.map(r=>r.work/r.bytes))]:undefined;
+  const description={schema:"gs-code/native-physical-cost-v1",
+    coefficients:{launchNs:weights[0],nsPerWork:weights[1],nsPerByte:weights[2]},
+    observations:rows.length,fittedShapes:selected.length,errorFactor,axes,physical,...(intensity?{intensity}:{}),
+    medianErrorFactor:median(residuals)};
+  function estimate(row){
+    if(!comparable(row)||row.shape.length!==dims)_r12g1_fail("invalid forecast footprint");
+    if(row.shape.some((x,i)=>x<axes[i][0]||x>axes[i][1])||
+      [row.work,row.bytes].some((x,i)=>x<physical[i][0]||x>physical[i][1])||
+      intensity&&(!row.bytes||row.work/row.bytes<intensity[0]*(1-1e-12)||row.work/row.bytes>intensity[1]*(1+1e-12)))return;
+    // An axis-aligned extent alone can cover large unobserved corners.
+    // Require a nearby measured geometry as well (factor two per axis).
+    if(!selected.some(r=>r.shape.every((x,i)=>Math.max(x/row.shape[i],row.shape[i]/x)<=2)))return;
+    const ns=predict(weights,row);
+    if(!Number.isFinite(ns)||ns<=0||!Number.isFinite(ns*errorFactor))return;
+    return {ns,lowerNs:ns/errorFactor,upperNs:ns*errorFactor,errorFactor};
+  }
+  return Object.freeze({describe:()=>structuredClone(description),estimate});
+}
+
+// Passive evidence from real completed executions. Keep only recent
+// measurements of bounded geometry, never programs, values or payloads.
+// The fitted law is the same physical cost model used by device placement.
+// A rejected or unsupported forecast has no effect on semantic execution.
+const passiveCostModels=new WeakMap(),passiveShapes=12,passiveRepeats=3;
+const passiveKey=r=>JSON.stringify([r.shape,r.work,r.bytes]);
+export function recordNativePhysicalCostFeedback(prior,footprint,ns,retainedBytes){
+  if(!comparable(footprint)||footprint.shape.length>8||!finite(ns)||ns<=0||
+    retainedBytes!==undefined&&!extent(retainedBytes))return prior;
+  const key=passiveKey(footprint),rows=(prior?.rows??[]).filter(r=>r.key!==key),
+    previous=prior?.rows.find(r=>r.key===key),
+    measurements=Object.freeze([...(previous?.measurements??[]),Object.freeze({ns,retainedBytes})].slice(-passiveRepeats)),
+    row=Object.freeze({key,shape:Object.freeze(footprint.shape.slice()),work:footprint.work,bytes:footprint.bytes,measurements});
+  rows.push(row);
+  const retired=rows.length>passiveShapes;
+  if(retired)rows.shift();
+  const observations=(prior?.observations??0)+1,
+    profile=Object.freeze({rows:Object.freeze(rows),observations});
+  let model=prior&&passiveCostModels.get(prior);
+  const prediction=model?.estimate(footprint),
+    stable=r=>Math.max(...r.measurements.map(m=>m.ns))<=3*Math.min(...r.measurements.map(m=>m.ns)),
+    stableWindow=rows.every(stable);
+  if(retired||!stableWindow||prediction&&(ns<prediction.lowerNs*.8||ns>prediction.upperNs*1.25))model=undefined;
+  // Refitting is bounded and amortized. Do not repeatedly fit an
+  // unstable regime between scheduled observations.
+  if(stableWindow&&rows.length>=6&&(prior?.rows.length<6||observations%4===0)){
+    const unique=new Set(rows.map(r=>JSON.stringify(r.shape)));
+    model=unique.size===rows.length?fitNativePhysicalCost(rows.map(r=>({
+      shape:r.shape,work:r.work,bytes:r.bytes,ns:median(r.measurements.map(m=>m.ns))
+    })),{maxShapes:passiveShapes}):undefined;
+  }
+  if(model)passiveCostModels.set(profile,model);
+  return profile;
+}
+export function forecastNativePhysicalCostFeedback(profile,footprint){
+  if(!profile||!comparable(footprint))return;
+  const row=profile.rows.find(r=>r.key===passiveKey(footprint));
+  if(row?.measurements.length===passiveRepeats){
+    const times=row.measurements.map(m=>m.ns),lo=Math.min(...times),hi=Math.max(...times);
+    if(hi>lo*3)return;
+    const memory=row.measurements.map(m=>m.retainedBytes);
+    return {ns:median(times),lowerNs:lo*.85,upperNs:hi*1.15,measured:true,
+      ...(memory.every(extent)?{retainedBytes:median(memory)}:{})};
+  }
+  const estimated=passiveCostModels.get(profile)?.estimate(footprint);
+  return estimated?{...estimated,measured:false}:undefined;
+}
+// This is a conservative accounting estimate for the small numeric
+// profile and its optional fitted model, including duplicate fit rows.
+export function nativePhysicalCostFeedbackBytes(profile){
+  if(!profile)return 0;
+  return 512+profile.rows.reduce((n,r)=>n+384+2*r.key.length+32*r.shape.length+64*r.measurements.length,0)+
+    (passiveCostModels.has(profile)?4096+profile.rows.length*256:0);
+}
+// Cost feedback can overturn a structural choice only with separated
+// empirical intervals on both alternatives. Missing measurements are
+// not treated as zero cost. No alternative is run to obtain evidence.
+export function chooseNativePhysicalCostFeedback(baseline,alternatives){
+  if(!baseline.forecast)return baseline;
+  let best=baseline;
+  for(const candidate of alternatives){
+    if(candidate===baseline||!candidate.forecast)continue;
+    if(candidate.forecast.upperNs<baseline.forecast.lowerNs*.9&&
+      candidate.forecast.upperNs<best.forecast.upperNs)best=candidate;
+  }
+  return best;
+}
+
+// Logical operand extent, not a claim of physical cache traffic. Fit
+// coefficients absorb local vector width, memory hierarchy and thread
+// overhead. Keep kernel/format and alignment regimes separate.
+export function nativeTensorCostFootprint(shape){
+  if(!Array.isArray(shape)||!["packed","matmul","accumulate"].includes(shape[0]))return;
+  const [op,m,k,n,format,group,payload]=shape;
+  const work=m*k*n,bytes=4*(m*k+m*n)+(op==="packed"?payload:4*k*n)+(op==="accumulate"?4*m*n:0);
+  if(![m,k,n].every(x=>extent(x)&&x>0)||!extent(work)||!extent(bytes)||!work||!bytes)return;
+  const regime=JSON.stringify([op,format??null,group??0,m===1?"decode":m<=16?"short":"wide",
+    k%32===0,k%256===0,n%8===0,n%32===0]);
+  return {regime,shape:[m,k,n],work,bytes};
+}
+
+// --- Merged from src/native-vector-fold.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R14) ---
+// Data-dependent affine transfers on exact vector states.  The same
+// coordinate normalizer and sparse matrix representation serve counted
+// recurrences; the last coordinate is the constant 1, not mutable state.
+
+const schema="gs-code/affine-vector-fold-v1",_r14_4_cache=new WeakMap();
+class VectorFoldBudget extends Error {}
+function coordinates(fn){
+  if(fn?.resultType!=="ints"||fn.parameters[0]?.type!=="ints")return;
+  let work=0;
+  const tick=(n=1)=>{if((work+=n)>100000)throw new VectorFoldBudget();};
+  const c=normalizeStateCoordinates(fn,tick,{inputNames:["$value","$index"]});
+  return c&&c.roots.every(isNativeArithmeticRegion)?c:undefined;
+}
+function classification(rows,width){
+  const state=rows.slice(0,width);
+  const constant=t=>t.every(([,p])=>!p.some((v,i)=>i%2===0&&v<2));
+  const fixedMultiplier=state.every(row=>row.every(([j,t])=>j===width||constant(t)));
+  return {fixedMultiplier,
+    constantTransfer:fixedMultiplier&&state.every(row=>row.every(([,t])=>constant(t))),
+    zeroMultiplier:state.every(row=>row.every(([j])=>j===width)),
+    unitMultiplier:state.every((row,i)=>{
+      const linear=row.filter(([j])=>j!==width);
+      return linear.length===1&&linear[0][0]===i&&linear[0][1].length===1&&linear[0][1][0][0]==="1"&&!linear[0][1][0][1].length;
+    }),
+    zeroOffset:state.every(row=>row.every(([j])=>j!==width))};
+}
+const _r14_4_freeze=x=>{if(x&&typeof x==="object"&&!Object.isFrozen(x)){for(const y of Object.values(x))_r14_4_freeze(y);Object.freeze(x);}return x;};
+const keyFor=(fn,body)=>hashObject([fn.semanticHash,body]);
+// Reassemble every coordinate polynomial independently from the proposed
+// rows. Affine coefficients contain only (value,index,captures); the
+// augmented bottom row is exactly [0,...,0,1]. Matrix multiplication
+// over the integer ring is associative by distributivity and finite-sum
+// reindexing, and evaluation respects composition on [state,1].
+export function verifyVectorFoldPlan(fn,plan){
+  const c=coordinates(fn);
+  if(!c||!plan||plan.schema!==schema||plan.width!==c.width||plan.captures!==c.captures||
+     !Array.isArray(plan.rows)||plan.rows.length!==c.width+1)throw new Error("Invalid vector fold plan");
+  const w=c.width;
+  if(JSON.stringify(plan.rows[w])!==JSON.stringify([[w,[["1",[]]]]]))
+    throw new Error("Invalid constant coordinate");
+  let coefficientTerms=0;
+  for(let i=0;i<w;i++){
+    const row=plan.rows[i],recovered=[];
+    if(!Array.isArray(row))throw new Error("Invalid sparse row");
+    let last=-1;
+    for(const entry of row){
+      if(!Array.isArray(entry)||entry.length!==2)throw new Error("Invalid sparse entry");
+      const [j,ts]=entry;
+      if(!Number.isInteger(j)||j<=last||j>w||!Array.isArray(ts)||!ts.length)
+        throw new Error("Invalid sparse column");
+      last=j;const seen=new Set();
+      for(const term of ts){
+        if(!Array.isArray(term)||term.length!==2)throw new Error("Invalid coefficient term");
+        const [value,p]=term;
+        if(typeof value!=="string"||!(/^-?[1-9][0-9]*$/).test(value)||!Array.isArray(p)||p.length%2)
+          throw new Error("Invalid coefficient polynomial");
+        let previous=-1;
+        for(let k=0;k<p.length;k+=2){
+          if(!Number.isInteger(p[k])||p[k]<=previous||p[k]>=2+c.captures||
+             !Number.isSafeInteger(p[k+1])||p[k+1]<=0)throw new Error("Invalid coefficient coordinate");
+          previous=p[k];
+        }
+        const key=p.join(",");
+        if(seen.has(key))throw new Error("Duplicate coefficient term");
+        seen.add(key);c.tick();coefficientTerms++;
+        recovered.push({coefficient:BigInt(value),powers:[...(j<w?[j,1]:[]),...p.map((v,k)=>k%2?v:v+w)]});
+      }
+    }
+    if(!sameTerms(c.terms(c.roots[i]),recovered))throw new Error("Vector fold refinement differs from source");
+  }
+  const flags=classification(plan.rows,w);
+  for(const [k,v] of Object.entries(flags))if(plan[k]!==v)throw new Error("Invalid vector fold classification");
+  const body={schema,width:w,captures:c.captures,rows:plan.rows,...flags};
+  if(plan.key!==keyFor(fn,body))throw new Error("Invalid vector fold identity");
+  return _r14_4_freeze({status:"verified",proof:"exact-coordinate-polynomials-and-augmented-matrix-composition-v1",
+    stepHash:fn.semanticHash,planHash:plan.key,width:w,coefficientTerms,...flags});
+}
+export function synthesizeVectorFold(fn){
+  if(!fn)return;
+  if(_r14_4_cache.has(fn))return _r14_4_cache.get(fn);
+  let result;
+  try{
+    const c=coordinates(fn);
+    if(c){
+      const {width:w}=c,rows=[];
+      for(const root of c.roots){
+        const groups=new Map();
+        for(const {coefficient,powers} of c.terms(root)){
+          let col=w;const p=[];
+          for(let j=0;j<powers.length;j+=2){
+            const k=powers[j],e=powers[j+1];
+            if(k<w){if(col!==w||e!==1){if(Object.isFrozen(fn))_r14_4_cache.set(fn,undefined);return;}col=k;}
+            else p.push(k-w,e);
+          }
+          if(!groups.has(col))groups.set(col,[]);
+          groups.get(col).push([String(coefficient),p]);
+        }
+        rows.push([...groups].sort((a,b)=>a[0]-b[0]));
+      }
+      rows.push([[w,[["1",[]]]]]);
+      const body={schema,width:w,captures:c.captures,rows,...classification(rows,w)};
+      const plan={...body,key:keyFor(fn,body)};
+      result=_r14_4_freeze({...plan,evidence:verifyVectorFoldPlan(fn,plan)});
+    }
+  }catch(e){if(!(e instanceof VectorFoldBudget))throw e;}
+  if(Object.isFrozen(fn))_r14_4_cache.set(fn,result);
+  return result;
+}
+
+// All runtime functions are self-contained for generated portable modules.
+// Block boundaries are logical, not changes to the original fold indices.
+export function summarizeVectorFold(step,values,captures,plan,indexBase=0,start=0,metrics){
+  const w=plan.width,n=values.length,text=typeof values==="string",
+    at=i=>text?BigInt(values.charCodeAt(i)):values[i],levels=[],powers=new Map();
+  const fixed=plan.fixedMultiplier?evaluateExactMatrixRows(plan.rows,[0n,0n,...captures]):undefined;
+  if(plan.constantTransfer)return powerExactMatrix(fixed,BigInt(n-start),metrics);
+  const linear=fixed?.map((row,i)=>i===w?row:row.filter(([j])=>j!==w));
+  function block(from,to){
+    if(linear){
+      let offset=Array(w).fill(0n);
+      if(!plan.zeroOffset)for(let i=from;i<to;i++)offset=step(offset,at(i),BigInt(indexBase+i),...captures);
+      const len=to-from;
+      if(!powers.has(len))powers.set(len,powerExactMatrix(linear,BigInt(len),metrics));
+      return powers.get(len).map((row,i)=>i<w&&offset[i]!==0n?[...row,[w,offset[i]]]:row);
+    }
+    let matrix=identityExactMatrix(w+1);
+    for(let i=from;i<to;i++){
+      matrix=multiplyExactMatrices(evaluateExactMatrixRows(plan.rows,[at(i),BigInt(indexBase+i),...captures]),matrix);
+      if(metrics)metrics.matrixProducts=(metrics.matrixProducts??0)+1;
+    }
+    return matrix;
+  }
+  function merge(left,right){
+    if(metrics)metrics.compositions=(metrics.compositions??0)+1;
+    return multiplyExactMatrices(right,left);
+  }
+  for(let i=start;i<n;i+=128){
+    let value=block(i,Math.min(i+128,n)),level=0;
+    if(metrics)metrics.blocks=(metrics.blocks??0)+1;
+    while(levels[level]!==undefined){value=merge(levels[level],value);levels[level++]=undefined;}
+    levels[level]=value;
+    if(metrics)metrics.maxLiveSummaries=Math.max(metrics.maxLiveSummaries??0,levels.filter(v=>v!==undefined).length);
+  }
+  let result;
+  for(let i=levels.length-1;i>=0;i--)if(levels[i]!==undefined)result=result===undefined?levels[i]:merge(result,levels[i]);
+  return result??identityExactMatrix(w+1);
+}
+export function applyVectorFold(matrix,seed){
+  return Object.freeze(applyExactMatrix(matrix,[...seed,1n]).slice(0,seed.length));
+}
+export function executeVectorFold(step,values,seed,captures,plan,metrics){
+  const n=values.length;if(!n)return seed;
+  const text=typeof values==="string",at=i=>text?BigInt(values.charCodeAt(i)):values[i];
+  let start=0;
+  // Until the seed reaches the proved width, retain the original
+  // get/fallback semantics. The affine certificate assumes that width.
+  while(start<n&&seed.length!==plan.width){
+    seed=step(seed,at(start),BigInt(start),...captures);start++;
+    if(metrics)metrics.initialSteps=(metrics.initialSteps??0)+1;
+  }
+  if(start===n)return seed;
+  if(plan.zeroMultiplier)return step(seed,at(n-1),BigInt(n-1),...captures);
+  if(plan.constantTransfer||(plan.fixedMultiplier&&!plan.unitMultiplier&&n-start>=256&&plan.width<=16)){
+    return applyVectorFold(summarizeVectorFold(step,values,captures,plan,0,start,metrics),seed);
+  }
+  let result=seed;
+  for(let i=start;i<n;i++)result=step(result,at(i),BigInt(i),...captures);
+  return result;
+}
+export const vectorFoldRuntime=Object.freeze({summarizeVectorFold,applyVectorFold,executeVectorFold});

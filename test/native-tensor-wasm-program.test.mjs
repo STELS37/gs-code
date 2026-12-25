@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {compileNativeTensor,createNativeTensorParameter,prepareNativeTensorExecution,runNativeTensor} from "../src/native-tensor.mjs";
-import {nativeTensorSimdCapability} from "../src/native-tensor-backend.mjs";
-import {packNativeTensorWeights} from "../src/native-tensor-packed.mjs";
+import {nativeTensorSimdCapability} from "../src/native-tensor-qwen4.mjs";
+import {packNativeTensorWeights} from "../src/native-tensor-qwen4.mjs";
 const skip=!nativeTensorSimdCapability().available,backend="wasm-simd";
 const f=Math.fround;
 let seed=0x325af;

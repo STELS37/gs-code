@@ -9,7 +9,7 @@ import {deflateRawSync,inflateRawSync} from "node:zlib";
 import {execFile} from "node:child_process";
 import {promisify} from "node:util";
 import {openNativeProgramJournal} from "../src/native-program-journal.mjs";
-import {nativeTaskId} from "../src/native-agent-memory.mjs";
+import {nativeTaskId} from "../src/native-program-journal.mjs";
 import {hashObject} from "../src/snapshot.mjs";
 import {encodeNativeProgramIndex,restoreNativeProgramIndex,nativeRecoveredLocation,createNativeProgramLocations,createNativeSharedProgramIndexCodec,createNativeHashTupleIndex,createNativeSharedMemoryIndexCodec} from "../src/native-program-index.mjs";
 

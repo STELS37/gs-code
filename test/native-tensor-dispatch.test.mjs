@@ -4,9 +4,9 @@ import {mkdtempSync,writeFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {hashObject} from "../src/snapshot.mjs";
-import {tensorBackendCapabilities,createTensorBackend} from "../src/native-tensor-backend.mjs";
-import {tensorDispatchHost,tensorDispatchKey,createTensorDispatchPolicy,createTensorDispatchProfile,normalizeTensorDispatchProfile} from "../src/native-tensor-dispatch.mjs";
-import {createNativeTensorGGMLWeights,packedNativeTensorMatmul} from "../src/native-tensor-packed.mjs";
+import {tensorBackendCapabilities,createTensorBackend} from "../src/native-tensor-qwen4.mjs";
+import {tensorDispatchHost,tensorDispatchKey,createTensorDispatchPolicy,createTensorDispatchProfile,normalizeTensorDispatchProfile} from "../src/native-sequence-demand.mjs";
+import {createNativeTensorGGMLWeights,packedNativeTensorMatmul} from "../src/native-tensor-qwen4.mjs";
 import {runNativeTensor,prepareNativeTensorExecution,createNativeTensorMemo} from "../src/native-tensor.mjs";
 
 const caps=tensorBackendCapabilities(),native=caps.supported.filter(x=>x.startsWith("cpu-"));

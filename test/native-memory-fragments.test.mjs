@@ -8,11 +8,11 @@ import {promisify} from "node:util";
 import {compileNative} from "../src/native-language.mjs";
 import {compileNativeTask,restoreNativeTask} from "../src/native-proof.mjs";
 import {openNativeJournal} from "../src/native-journal.mjs";
-import {openNativeAgentMemory,nativeTaskId,createNativeMemoryPostings} from "../src/native-agent-memory.mjs";
-import {openNativeStore,migrateNativeStore} from "../src/native-store.mjs";
+import {openNativeAgentMemory,nativeTaskId,createNativeMemoryPostings} from "../src/native-program-journal.mjs";
+import {openNativeStore,migrateNativeStore} from "../src/native-state.mjs";
 import {createNativeEditSession,nativeEditDelta} from "../src/native-edit-session.mjs";
 import {hashObject} from "../src/snapshot.mjs";
-import {createNativeMemoryFragments,createMemoryReplayCache} from "../src/native-memory-fragments.mjs";
+import {createNativeMemoryFragments,createMemoryReplayCache} from "../src/native-program-journal.mjs";
 import {createNativeResourcePool} from "../src/native-resources.mjs";
 
 const exec=promisify(execFile);

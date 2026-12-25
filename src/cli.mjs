@@ -10,7 +10,7 @@ import { compileNativeTask } from './native-proof.mjs';
 import { createNativeEditSession } from './native-edit-session.mjs';
 import { renderNativeSource, renderNativeDeclaration } from './native-source.mjs';
 import { openNativeGGUF } from './native-tensor-qwen4.mjs';
-import { nativeTensorDecoderParameterShapes } from './native-tensor-decoder.mjs';
+import { nativeTensorDecoderParameterShapes } from './native-tensor.mjs';
 import { compileNativeLanguageModel } from './native-language-model.mjs';
 import { sourceFocus as _r6SrcFocus, compare, compareAccess, sourceFocus } from './change.mjs';
 import { residentSnapshotAccess } from './snapshot-store.mjs';

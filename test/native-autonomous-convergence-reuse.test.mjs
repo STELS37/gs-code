@@ -5,9 +5,9 @@ import {tmpdir} from "node:os";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {compileNative} from "../src/native-language.mjs";
-import {openNativeStore} from "../src/native-store.mjs";
+import {openNativeStore} from "../src/native-state.mjs";
 import {createNativeEditSession} from "../src/native-edit-session.mjs";
-import {briefNativeConvergence} from "../src/native-collaboration.mjs";
+import {briefNativeConvergence} from "../src/native-edit-session.mjs";
 import {readRegisteredNativeSource} from "../src/selfhost/modules.mjs";
 import {nativeGraphSchema} from "../src/native-program-codec.mjs";
 

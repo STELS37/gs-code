@@ -6,7 +6,7 @@ import { nativeFunctions as graphKernel } from '../scripts/legacy-archive/genera
 import { nativeResources, nativeResourceClient } from './native-resources.mjs';
 import { isNativeArithmeticRegion } from './native-polynomial.mjs';
 import { synthesizeAdditiveMomentPlan, synthesizeVectorAdditiveMomentPlan, synthesizeJointAdditiveMomentPlan, translateNativeMoments } from './native-collection-opt.mjs';
-import { countedFoldRecurrence, evaluateExactMatrixRows } from './native-recurrence-state.mjs';
+import { countedFoldRecurrence, evaluateExactMatrixRows } from './native-sequence-demand.mjs';
 import { isNativePersistentSequence, nativeSequenceAt, nativeSequenceValues, reduceNativeAlignedSequenceBlocks } from './native-persistent-sequence.mjs';
 
 // Canonical, topologically ordered encoding of shared pure typed expressions.

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {compileNative,validateNativeProgram,runNativeProgram} from "../src/native-language.mjs";
 import {compileNativeModule,describeNativeOptimization} from "../src/native-codegen.mjs";
-import {nativeConditionalProgram} from "../src/native-condition-opt.mjs";
+import {nativeConditionalProgram} from "../src/native-codegen.mjs";
 
 const load=async compiled=>(await import("data:text/javascript,"+encodeURIComponent(compiled.source))).nativeFunctions;
 function outcome(run,entry){

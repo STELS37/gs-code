@@ -6,7 +6,7 @@ import path from "node:path";
 import {tmpdir} from "node:os";
 import {compileNative} from "../src/native-language.mjs";
 import {nativeGraphSchema} from "../src/native-program-codec.mjs";
-import {openNativeStore} from "../src/native-store.mjs";
+import {openNativeStore} from "../src/native-state.mjs";
 import {createNativeResourcePool} from "../src/native-resources.mjs";
 const semantic=({storageRead,...r})=>r;
 function setup(t){

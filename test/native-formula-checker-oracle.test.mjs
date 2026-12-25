@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {createNativeFormulaChecker} from "../src/native-formula-checker.mjs";
+import {createNativeFormulaChecker} from "../src/native-proof.mjs";
 import {createLinearAlgebra} from "../src/native-linear.mjs";
 import {bool,variable,not,and,or,le,parametersFor,emptyCertificate,orderingCase,randomStream}
   from "../integration/native-formula-checker/cases.mjs";

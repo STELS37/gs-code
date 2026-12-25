@@ -1,14 +1,25 @@
 import path from "node:path";
-import { compileNative, parseNativeCompositionSource } from './native-language.mjs';
-import { compileNativeState, verifyNativeState } from './native-state.mjs';
-import { compileNativeApplicationModel, linkNativeApplicationComposition } from './native-projection.mjs';
-import { readNativeApplicationSource } from './native-application-source.mjs';
-import { compileNativeTensor } from './native-tensor.mjs';
-import { compileNativeRelations } from './native-relations.mjs';
-import { compileNativePhysical } from './native-physical.mjs';
-import { diagnoseNativeSource, summarizeNativeSource, offsetToLocation, splitTopLevelDeclarations } from './native-diagnostics.mjs';
-import { readdirSync, readFileSync, statSync, existsSync, mkdirSync, writeFileSync, realpathSync } from 'node:fs';
-import { createHash } from 'node:crypto';
+import { compileNative, parseNativeCompositionSource, validateNativeProgram, nativeArguments, evaluateNative, runNativeProgram, parseNativePhysicalSource, validateNativeExpression } from "./native-language.mjs";
+import { compileNativeState, verifyNativeState, NativeEffectAuthorityError } from "./native-state.mjs";
+import { compileNativeApplicationModel, linkNativeApplicationComposition } from "./native-projection.mjs";
+import { compileNativeTensor } from "./native-tensor.mjs";
+import { compileNativeRelations } from "./native-relations.mjs";
+import { diagnoseNativeSource, summarizeNativeSource, offsetToLocation, splitTopLevelDeclarations } from "./native-diagnostics.mjs";
+import { readdirSync, readFileSync, statSync, existsSync, mkdirSync, writeFileSync, realpathSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { lexNative } from "./native-parser-graph.mjs";
+import { Worker } from "node:worker_threads";
+import { availableParallelism } from "node:os";
+import { createNativeWorkCoordinator } from "./evolution.mjs";
+import { nativeResources, quoteNativeWorkspace, reserveNativeWorkspace } from "./native-resources.mjs";
+import { compileNativeModule } from "./native-codegen.mjs";
+import { synthesizeAffineFold, affineFoldFactor, summarizeAffineFold, composeAffineTransfers, applyAffineTransfer, executeAffineFold } from "./native-collection-opt.mjs";
+import { synthesizeVectorFold, summarizeVectorFold, applyVectorFold, executeVectorFold, exactMatrixRuntime, multiplyExactMatrices } from "./native-sequence-demand.mjs";
+import { isNativeArithmeticRegion } from "./native-polynomial.mjs";
+import { mps2An385, machineMemoryAuthorityHash, machineMemoryAuthorityCovers } from "./native-machine-verify.mjs";
+import { hashObject } from "./snapshot.mjs";
+import { planStorageLifetimes, verifyStorageLifetimes } from "./native-storage-lifetime.mjs";
+import { machinePolynomial, polynomialIdentity } from "./native-machine-domain.mjs";
 
 // Unified multi-sublanguage GS Code authoring kernel:
 //   - Sublanguage auto-detection (pure, presentation, state, tensor, relations, physical, compose)
@@ -2630,4 +2641,659 @@ export async function repairNativeStateSource(source,{sublanguage="state",solver
       verification:initialVerification
     };
   }
+}
+
+// --- Merged from src/native-application-source.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R14) ---
+// Resolve explicit application imports once at the authoring boundary.
+// The portable model contains captured sources, not live file references;
+// the publication journal can recover it without consulting those files.
+
+export function readNativeApplicationSource(file){
+  const active=new Set(),captured=new Map();
+  function read(filename){
+    const absolute=realpathSync(filename);
+    if(active.has(absolute))throw new Error("GS application import cycle: "+absolute);
+    if(captured.has(absolute))return captured.get(absolute);
+    active.add(absolute);
+    try{
+      const source=readFileSync(absolute,"utf8");
+      const value=!source.trimStart().startsWith("{")&&lexNative(source)[0]?.s==="compose"?
+        parseNativeCompositionSource(source,{
+          resolve:relative=>read(path.resolve(path.dirname(absolute),relative)),
+          describe:base=>linkNativeApplicationComposition(base).model
+        }):source;
+      captured.set(absolute,value);return value;
+    }finally{active.delete(absolute);}
+  }
+  return read(file);
+}
+
+// --- Merged from src/native-fold-parallel.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R14) ---
+// Hosted parallel execution of the exact ordered affine fold algebra.
+// Each worker receives only its own contiguous input chunk. The generated
+// step is the same portable compiler output used for ordinary execution.
+
+const fail=message=>{throw new Error("GS affine fold: "+message);};
+const foldWork=createNativeWorkCoordinator();
+// Account cloned numerical/text payload, array references and copied
+// worker configuration, not the V8 isolate's complete physical heap.
+function copiedValueBytes(value){
+  if(typeof value==="bigint")return 24+Math.ceil((value<0n?-value:value).toString(16).length/2);
+  if(typeof value==="string")return 24+value.length*2;
+  if(Array.isArray(value))return 24+value.reduce((n,v)=>n+8+copiedValueBytes(v),0);
+  return 8;
+}
+function foldWorkspace(values,captures,source,vectorPlan,config){
+  const inputBytes=copiedValueBytes(values);
+  const perWorker=4096+source.length*4+copiedValueBytes(captures)+
+    (vectorPlan?JSON.stringify(vectorPlan,(_,v)=>typeof v==="bigint"?v.toString():v).length*2:
+      copiedValueBytes(config?.factor)+copiedValueBytes(config?.offset));
+  return workers=>Math.min(Number.MAX_SAFE_INTEGER,inputBytes*2+perWorker*workers);
+}
+const asProgram=input=>typeof input==="string"?compileNative(input):validateNativeProgram(input);
+export function describeNativeAffineFold(input,name){
+  const program=asProgram(input),fn=program.functions.find(f=>f.name===name);
+  if(!fn)fail("unknown function "+name);
+  const step=fn.body.op==="fold"?program.functions.find(f=>f.name===fn.body.callee):undefined,plan=synthesizeAffineFold(step)??synthesizeVectorFold(step);
+  if(!plan)return {status:"not-applicable",semanticHash:program.semanticHash,function:name};
+  return {status:"verified",semanticHash:program.semanticHash,function:name,step:step.name,
+    evidence:plan.evidence,...(plan.rows?{width:plan.width,rows:plan.rows}:{multiplier:plan.multiplier,offset:plan.offset}),
+    reduction:"ordered contiguous block summaries; no accumulator dependency between blocks"};
+}
+const moduleCache=new WeakMap();
+function compiledStep(program,step){
+  if(!moduleCache.has(step)){
+    // The proved ring step has no callable dependencies. Compile only
+    // that canonical declaration, not the user's whole program per worker.
+    const unit=validateNativeProgram({schema:program.schema,functions:[step]});
+    const source=compileNativeModule(unit,{collections:false}).source;
+    const module=Promise.resolve(new Function(source.replace(/\bexport const nativeFunctions=/,"const nativeFunctions=")+"\nreturn {nativeFunctions};")());
+    moduleCache.set(step,{source,module});
+  }
+  return moduleCache.get(step);
+}
+function workerEntry(source,step,vector){
+  // The portable generated module is already compiler-validated.
+  // Add the same summary algebra; avoid loading the compiler per worker.
+  const runtime=vector?[...Object.values(exactMatrixRuntime),summarizeVectorFold]:[composeAffineTransfers,summarizeAffineFold];
+  const code=source+"\nimport {parentPort,workerData} from 'node:worker_threads';\n"+
+    runtime.map(fn=>fn.toString()).join("\n")+"\n"+
+    "const {values,captures,config,flags,indexBase,plan}=workerData,metrics={};\n"+
+    "const summary="+(vector?"summarizeVectorFold":"summarizeAffineFold")+"(nativeFunctions["+JSON.stringify(step)+"],values,captures,"+
+    (vector?"plan,indexBase,0,metrics":"config,flags,indexBase,metrics")+");\n"+
+    "parentPort.postMessage({summary,metrics});";
+  return code;
+}
+function launch(entry,data){
+  const worker=new Worker(entry,{eval:true,
+    workerData:data,execArgv:process.execArgv.filter(s=>!s.startsWith("--input-type"))
+  });
+  const promise=new Promise((resolve,reject)=>{
+    let completed=false;
+    worker.once("message",message=>{completed=true;resolve(message);});
+    worker.once("error",reject);
+    worker.once("exit",code=>{if(!completed)reject(new Error("GS fold worker exited before producing a summary: "+code));});
+  });
+  return {worker,promise};
+}
+export async function runNativeAffineFold(input,name,args,{workers="auto",resources=nativeResources,work=foldWork}={}){
+  if(workers!=="auto"&&(!Number.isSafeInteger(workers)||workers<1))fail("invalid worker count");
+  const program=asProgram(input),functions=new Map(program.functions.map(f=>[f.name,f])),fn=functions.get(name);
+  if(!fn)fail("unknown function "+name);
+  const step=fn.body.op==="fold"?functions.get(fn.body.callee):undefined,plan=synthesizeAffineFold(step)??synthesizeVectorFold(step);
+  if(!plan)return {result:runNativeProgram(program,name,args),execution:{strategy:"reference",workers:1},status:"not-applicable"};
+  const env=nativeArguments(fn,args),memo=new Map();
+  // Match the canonical eager call boundary. No worker begins before all
+  // outer contracts and fold operands (including ignored ones) succeed.
+  if(!fn.requires.every(e=>evaluateNative(e,env,functions,memo)))throw new Error("GS precondition failed for "+name);
+  let [values,seed,...captures]=fn.body.args.map(e=>evaluateNative(e,env,functions,memo));
+  const n=values.length;
+  if(!n)return {status:"verified",result:seed,evidence:plan.evidence,execution:{strategy:"local",workers:1,inputLength:0}};
+  const compiled=compiledStep(program,step),stepFn=(await compiled.module).nativeFunctions[step.name],
+    vector=Boolean(plan.rows),flags=Number(plan.fixedMultiplier)+2*Number(plan.zeroOffset),config=vector?undefined:affineFoldFactor(stepFn,captures,flags);
+  // Worker startup and cloning arbitrary BigInts are not free. Until a
+  // workload-specific calibration exists, auto uses the optimized local
+  // algorithm. An explicit worker count opts into the parallel plan.
+  let limit=Math.min(workers==="auto"?1:workers,availableParallelism(),Math.max(n,1));
+  const local=(extra={})=>{
+    const metrics={},result=vector?executeVectorFold(stepFn,values,seed,captures,plan,metrics):executeAffineFold(stepFn,values,seed,captures,flags);
+    return {status:"verified",result,evidence:plan.evidence,execution:{strategy:"local",workers:1,inputLength:n,...metrics,...extra}};
+  };
+  if(limit<=1||(vector?(plan.constantTransfer||plan.zeroMultiplier):(config.factor===0n||plan.zeroOffset&&plan.fixedMultiplier))){
+    return (await work.computeGroup(1,(_,permit)=>local({permit}),{kind:"affine-fold"})).value;
+  }
+  // Check memory before acquiring a large worker set. No speculative
+  // cache eviction just to discover whether the worker plan fits.
+  const workspace=foldWorkspace(values,captures,compiled.source,vector?plan:undefined,config);
+  const requested=limit;
+  // No calibrated wall-time saving is available for this worker plan.
+  // Prefer the local exact algorithm over displacing measured useful
+  // resident data. Unmeasured disposable state may still be reclaimed.
+  const parallelFits=count=>{
+    const quote=quoteNativeWorkspace(resources,workspace(count));
+    return quote.feasible&&quote.evictedUtilityNs===0;
+  };
+  while(limit>1&&!parallelFits(limit))limit=Math.floor(limit/2);
+  if(limit<=1)return (await work.computeGroup(1,(_,permit)=>local({permit,parallelDeferred:"workspace-economy"}),
+    {kind:"affine-fold"})).value;
+  return (await work.computeGroup(limit,async(granted,permit)=>{
+  limit=granted;
+  if(limit<=1)return local({permit,parallelDeferred:"compute-capacity"});
+  const lease=reserveNativeWorkspace(resources,"parallel-fold-workspace",workspace(limit),{maxEvictedUtilityNs:0});
+  if(lease.status!=="reserved")return local({permit,parallelDeferred:lease.reason});
+  try{
+  let prefix=0;
+  if(vector){
+    const text=typeof values==="string";
+    while(prefix<n&&seed.length!==plan.width){
+      seed=stepFn(seed,text?BigInt(values.charCodeAt(prefix)):values[prefix],BigInt(prefix),...captures);
+      prefix++;
+    }
+    limit=Math.min(limit,n-prefix);
+    if(limit<=1){
+      for(let i=prefix;i<n;i++)seed=stepFn(seed,text?BigInt(values.charCodeAt(i)):values[i],BigInt(i),...captures);
+      return {status:"verified",result:seed,evidence:plan.evidence,execution:{strategy:"local",workers:1,inputLength:n,initialSteps:prefix,permit}};
+    }
+  }
+  const jobs=[],chunks=[],entry=workerEntry(compiled.source,step.name,vector);
+  try{
+    for(let w=0;w<limit;w++){
+      const start=prefix+Math.floor((n-prefix)*w/limit),end=prefix+Math.floor((n-prefix)*(w+1)/limit);
+      chunks.push({start,end});
+      jobs.push(launch(entry,{values:values.slice(start,end),captures,config,flags,indexBase:start,...(vector?{plan}:{})}));
+    }
+    const received=await Promise.all(jobs.map(j=>j.promise));
+    let summaries=received.map(r=>r.summary),mergeDepth=0;
+    while(summaries.length>1){
+      const next=[];
+      for(let i=0;i<summaries.length;i+=2)next.push(i+1<summaries.length?(vector?multiplyExactMatrices(summaries[i+1],summaries[i]):composeAffineTransfers(summaries[i],summaries[i+1])):summaries[i]);
+      summaries=next;mergeDepth++;
+    }
+    return {status:"verified",result:vector?applyVectorFold(summaries[0],seed):applyAffineTransfer(summaries[0],seed),evidence:plan.evidence,
+      execution:{strategy:"ordered-affine-workers",workers:limit,inputLength:n,chunks,mergeDepth,
+        requestedWorkers:requested,permit,workspace:lease.quote,
+        ...(vector?{stateWidth:plan.width,initialSteps:prefix}:{}),
+        copiedInputElements:n-prefix,blockSummaries:received.reduce((v,r)=>v+(r.metrics.blocks??0),0),
+        maxWorkerLiveSummaries:Math.max(...received.map(r=>r.metrics.maxLiveSummaries??0)),
+        scope:"Actual worker threads; exact arithmetic, contiguous source order, no associative assumption about the original fold step."}};
+  }finally{await Promise.allSettled(jobs.map(j=>j.worker.terminate()));}
+  }finally{lease.release();}
+  },{kind:"affine-fold"})).value;
+}
+
+// --- Merged from src/native-physical.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R14) ---
+// Physical word/effect graph: reuse the typed native expression interner,
+// canonicalize physical aliases and SSA bindings before deriving identity.
+export const physicalSchema="gs-code/native-physical-v1";
+export const indexedPhysicalSchema="gs-code/native-physical-v2";
+export const allocatedPhysicalSchema="gs-code/native-physical-v3";
+const models=new WeakMap(),word=machineWord(32);
+const _r14_2_fail=reason=>{throw new Error("GS physical: "+reason);};
+const identifier=x=>typeof x==="string"&&/^[A-Za-z_][A-Za-z_0-9]*$/.test(x);
+const shape=(x,keys,optional=[])=>{if(!x||typeof x!=="object"||Array.isArray(x)||keys.some(k=>!Object.hasOwn(x,k))||Object.keys(x).some(k=>!keys.includes(k)&&!optional.includes(k)))_r14_2_fail("invalid physical declaration");};
+const array=x=>{if(!Array.isArray(x))_r14_2_fail("expected physical array");return x;};
+const variable=name=>({op:"var",type:"int",name});
+const freeze=x=>{if(x&&typeof x==="object"&&!Object.isFrozen(x)){Object.values(x).forEach(freeze);Object.freeze(x);}return x;};
+
+export function compileNativePhysical(input,{memory=mps2An385.memory,placement}={}){
+  if(models.has(input)){
+    if(models.get(input)!==memory)_r14_2_fail("physical memory map differs");
+    if(placement!==undefined&&input.allocation?.mode!==placement)_r14_2_fail("physical placement differs");
+    return input;
+  }
+  if(typeof input==="string")input=input.trimStart().startsWith("{")?JSON.parse(input):parseNativePhysicalSource(input);
+  const allocated=input?.schema===allocatedPhysicalSchema,indexed=allocated||input?.schema===indexedPhysicalSchema;
+  shape(input,["schema","name","parameters","cells","steps","result",...(allocated?["arena","locals"]:[])]);
+  if(![physicalSchema,indexedPhysicalSchema,allocatedPhysicalSchema].includes(input.schema)||!identifier(input.name))_r14_2_fail("invalid physical program");
+  if(placement!==undefined&&(!allocated||!["reuse","separate"].includes(placement)))_r14_2_fail("invalid placement mode");
+  const parameterNames=[],parameterLimits=[],bindings=new Map(),types=new Map();
+  function bind(name,id){if(!identifier(name)||bindings.has(name))_r14_2_fail("invalid or duplicate binding "+name);bindings.set(name,id);types.set(name,"int");}
+  for(const raw of array(input.parameters)){
+    let name=raw,limit=4294967296;
+    if(indexed&&typeof raw==="object"){shape(raw,["name","limit"]);({name,limit}=raw);}
+    if(!Number.isSafeInteger(limit)||limit<1||limit>4294967296)_r14_2_fail("invalid index domain");
+    bind(name,"p"+parameterNames.length);parameterNames.push(name);parameterLimits.push(limit);
+  }
+  const parameters=parameterNames.map((_,i)=>"p"+i);
+  const aliases=new Map(),cells=new Map();
+  for(const c of array(input.cells)){
+    shape(c,["name","mode","address"],indexed?["count"]:[]);
+    if(!identifier(c.name)||aliases.has(c.name)||!["exclusive","observable"].includes(c.mode))_r14_2_fail("invalid physical cell");
+    const address=typeof c.address==="string"?memory.registers.find(r=>r.name===c.address)?.address:c.address;
+    const count=c.count??1,bytes=count*4;
+    if(!Number.isSafeInteger(address)||address<0||address%4)_r14_2_fail("unknown or unaligned word cell "+c.name);
+    if(!Number.isSafeInteger(count)||count<1||!Number.isSafeInteger(bytes)||!Number.isSafeInteger(address+bytes)||
+      indexed&&address+bytes>4294967296)_r14_2_fail("invalid word array extent");
+    const region=memory.regions.find(r=>address>=r.base&&address+bytes<=r.end);
+    if(!region)_r14_2_fail("unmapped physical cell");
+    const reg=region.kind==="device"?memory.registers.find(r=>r.address===address&&r.bytes===4):undefined;
+    if(region.kind==="device"&&(!reg||c.mode!=="observable"||count!==1))_r14_2_fail("device word must be observable and mapped");
+    const descriptor={address,mode:c.mode,region:region.name,kind:region.kind,...(indexed?{count}:{}),...(reg?{register:reg.name}:{})};
+    const key=indexed?address+":"+count:address,previous=cells.get(key);
+    if(previous&&previous.mode!==c.mode)_r14_2_fail("physical aliases disagree about ownership");
+    cells.set(key,descriptor);aliases.set(c.name,descriptor);
+  }
+  const objects=[],localAliases=new Map();let arena;
+  if(allocated){
+    shape(input.arena,["address","count"]);
+    const {address,count}=input.arena,bytes=count*4;
+    if(!Number.isSafeInteger(address)||address<0||address%4||!Number.isSafeInteger(count)||count<1||
+       !Number.isSafeInteger(bytes)||address+bytes>4294967296)_r14_2_fail("invalid local arena");
+    const region=memory.range(address,bytes,"r",4);
+    if(region.kind!=="ram"||region.permissions.includes("x"))_r14_2_fail("local arena needs nonexecutable RAM");
+    memory.range(address,bytes,"w",4);
+    for(const c of cells.values())if(address<c.address+physicalCellExtent(c)&&c.address<address+bytes)_r14_2_fail("local arena overlaps external memory");
+    arena={address,count,region:region.name,kind:region.kind};
+    for(const l of array(input.locals)){
+      shape(l,["name","count"]);
+      if(!identifier(l.name)||aliases.has(l.name)||localAliases.has(l.name)||!Number.isSafeInteger(l.count)||l.count<1||l.count>1073741824)
+        _r14_2_fail("invalid local object");
+      localAliases.set(l.name,{count:l.count,initialized:new Map()});
+    }
+  }
+  function expression(raw){
+    const checked=validateNativeExpression(raw,types,"int");
+    if(!isNativeArithmeticRegion(checked))_r14_2_fail("physical word arithmetic currently uses total integer ring operators");
+    const seen=new Map();
+    function rename(e){
+      if(seen.has(e))return seen.get(e);
+      const r=e.op==="var"?variable(bindings.get(e.name)):e.op==="literal"?e:{op:e.op,type:"int",args:e.args.map(rename)};
+      seen.set(e,r);return r;
+    }
+    return validateNativeExpression(rename(checked),new Map([...bindings.values()].map(id=>[id,"int"])),"int");
+  }
+  const steps=[];
+  for(const s of array(input.steps)){
+    if(s?.op==="load"||s?.op==="store"){
+      shape(s,s.op==="load"?["op","cell","bind"]:["op","cell","value"],indexed?["index"]:[]);
+      const local=localAliases.get(s.cell),c=local??aliases.get(s.cell);if(!c)_r14_2_fail("unknown physical cell "+s.cell);
+      const count=c.count??1,mode=s.op==="load"?"r":"w";
+      if(!Object.hasOwn(s,"index")&&count!==1)_r14_2_fail("array access requires an index");
+      const base=local?0:c.address;
+      const address=Object.hasOwn(s,"index")?indexedPhysicalAddress(base,count,expression(s.index),parameters,parameterLimits):base;
+      if(local){
+        if(local.id===undefined){local.id="o"+objects.length;local.start=steps.length;objects.push(local);}
+        local.end=steps.length+1;
+        if(s.op==="load"){
+          if(!local.initialized.has(addressKey(address)))_r14_2_fail("local read has no definite initialization: "+s.cell);
+          const id="v"+steps.length;bind(s.bind,id);steps.push({op:"load",object:local.id,address,bind:id});
+        }else{
+          steps.push({op:"store",object:local.id,address,value:expression(s.value)});
+          local.initialized.set(addressKey(address),address);
+        }
+        continue;
+      }
+      const [lo,hi]=addressBounds(address);
+      // The full inferred span stays within the declared mapping. Device
+      // arrays are not inferred from adjacent addresses or registers.
+      const access=typeof address==="number"?memory.access(address,4,mode):
+        memory.range(lo,hi-lo+4,mode,4);
+      // Executable memory mutation needs a different instruction-fetch
+      // model. Ordinary data words and mapped devices are modeled here.
+      if(s.op==="store"&&memory.regions.find(r=>r.name===c.region).permissions.includes("x"))_r14_2_fail("self-modifying code is not represented by this memory refinement");
+      if(s.op==="load"){const id="v"+steps.length;bind(s.bind,id);steps.push({op:s.op,address,bind:id});}
+      else steps.push({op:s.op,address,value:expression(s.value)});
+      if(access.volatile&&c.mode!=="observable")_r14_2_fail("volatile cell cannot be exclusive");
+    }else if(s?.op==="let"){
+      shape(s,["op","bind","value"]);const value=expression(s.value),id="v"+steps.length;
+      bind(s.bind,id);steps.push({op:"let",bind:id,value});
+    }else _r14_2_fail("unknown physical step");
+  }
+  const result=expression(input.result);
+  const physicalCells=[];
+  for(const c of [...cells.values()].sort((a,b)=>a.address-b.address||physicalCellExtent(b)-physicalCellExtent(a))){
+    const previous=physicalCells.at(-1);
+    if(previous&&c.address<previous.address+physicalCellExtent(previous)&&c.mode!==previous.mode)_r14_2_fail("physical aliases disagree about ownership");
+    if(indexed&&previous&&c.kind!=="device"&&c.region===previous.region&&c.mode===previous.mode&&c.address<=previous.address+physicalCellExtent(previous)){
+      previous.count=(Math.max(previous.address+physicalCellExtent(previous),c.address+physicalCellExtent(c))-previous.address)/4;
+    }else physicalCells.push({...c});
+  }
+  const memoryHash=hashObject({addressBits:memory.addressBits,regions:memory.regions,registers:memory.registers});
+  // Identity is based on object-relative effects. Concrete storage
+  // offsets and allocator strategy are a separate verified refinement.
+  const logicalObjects=objects.map(o=>({id:o.id,bytes:o.count*4,start:o.start,end:o.end}));
+  const semantics={schema:input.schema,width:32,memoryHash,parameters,...(indexed?{parameterLimits}:{}),cells:physicalCells,steps,result,
+    ...(allocated?{arena,objects:logicalObjects}:{})};
+  const hashes=new Map();
+  function expressionHash(e){
+    if(!hashes.has(e))hashes.set(e,hashObject(e.op==="literal"?[e.op,e.type,e.value]:e.op==="var"?[e.op,e.type,e.name]:[e.op,e.type,e.args.map(expressionHash)]));
+    return hashes.get(e);
+  }
+  const identity={...semantics,result:expressionHash(result),steps:steps.map(s=>s.value?{...s,value:expressionHash(s.value)}:s)};
+  const semanticHash=hashObject(identity);
+  let concrete=semantics;
+  if(allocated){
+    const mode=placement??"reuse",plan=planStorageLifetimes(logicalObjects,{capacity:arena.count*4,reuse:mode==="reuse"});
+    const certificate=verifyStorageLifetimes(logicalObjects,plan.placements,{capacity:arena.count*4});
+    const offsets=new Map(plan.placements.map(p=>[p.id,p.offset]));
+    const mapped=steps.map(s=>{
+      if(!s.object)return s;
+      const {object,...rest}=s;
+      return {...rest,address:relocatePhysicalAddress(s.address,arena.address+offsets.get(object),parameterLimits)};
+    });
+    // The whole caller-owned arena is private; only actual accesses
+    // survive into the machine graph. Final contents are not observations.
+    const mappedCells=[...physicalCells,...(certificate.requiredBytes?[{address:arena.address,count:certificate.requiredBytes/4,mode:"scratch",region:arena.region,kind:arena.kind}]:[])].sort((a,b)=>a.address-b.address);
+    concrete={...semantics,cells:mappedCells,steps:mapped,logicalSteps:steps,
+      allocation:{mode,strategy:plan.strategy,placements:plan.placements,evidence:certificate}};
+    concrete.allocation.evidence=verifyPhysicalObjectLayout(concrete);
+  }
+  const model=freeze({...concrete,name:input.name,parameterNames:[...parameterNames],semanticHash});
+  models.set(model,memory);return model;
+}
+// Explicit value dependencies, per-address memory versions and one
+// observable effect chain are derived from the canonical typed graph.
+export function describeNativePhysical(input,{memory=mps2An385.memory,placement}={}){
+  const model=compileNativePhysical(input,{memory,placement}),indexed=Boolean(model.parameterLimits),
+    versions=new Map(model.cells.filter(c=>c.mode!=="observable").map(c=>[c.address,"m"+c.address])),nodes=[];
+  let external="entry";
+  for(let index=0;index<model.steps.length;index++){
+    const s=model.steps[index],id="s"+index,node={id,op:s.op,...(s.bind?{bind:s.bind}:{}),
+      valueDependencies:s.value?[...physicalDependencies(s.value)].sort():[]};
+    if(s.op!=="let"){
+      node.address=s.address;
+      const cell=physicalAddressCell(model,s.address);
+      if(indexed){node.addressKey=addressKey(s.address);node.addressDependencies=addressDependencies(s.address,model.parameters);node.addressBounds=addressBounds(s.address);}
+      if(cell.mode!=="observable"){
+        if(model.logicalSteps?.[index]?.object)node.object=model.logicalSteps[index].object;
+        node.memoryIn=versions.get(cell.address);
+        if(s.op==="store"){node.memoryOut=id;versions.set(cell.address,id);}
+      }else{node.observableIn=external;node.observableOut=id;external=id;}
+    }
+    nodes.push(node);
+  }
+  return {schema:"gs-code/physical-effect-graph-v1",name:model.name,semanticHash:model.semanticHash,memoryHash:model.memoryHash,width:32,
+    parameters:model.parameterNames.map((name,i)=>({name,id:model.parameters[i],...(indexed?{limit:model.parameterLimits[i]}:{})})),cells:model.cells,nodes,
+    resultDependencies:[...physicalDependencies(model.result)].sort(),finalMemory:Object.fromEntries([...versions].filter(([address])=>physicalAddressCell(model,address).mode==="exclusive")),observableTail:external,
+    ...(model.allocation?{objects:model.objects,arena:model.arena,allocation:model.allocation}:{})};
+}
+export function physicalMemory(model){const memory=models.get(model);if(!memory)_r14_2_fail("expected canonical physical model");return memory;}
+export function physicalWord(value){
+  if(typeof value!=="bigint"&&!(typeof value==="number"&&Number.isSafeInteger(value))&&!(typeof value==="string"&&/^-?\d+$/.test(value)))_r14_2_fail("invalid word value");
+  const n=BigInt(value);if(n<0n||n>word.mask)_r14_2_fail("word32 input out of range");return n;
+}
+export function physicalArguments(model,args){
+  if(!args||typeof args!=="object"||Array.isArray(args)||Object.keys(args).length!==model.parameters.length)_r14_2_fail("physical argument shape");
+  return model.parameterNames.map((name,i)=>{
+    if(!Object.hasOwn(args,name))_r14_2_fail("missing physical argument "+name);
+    const value=physicalWord(args[name]);
+    if(model.parameterLimits&&value>=BigInt(model.parameterLimits[i]))_r14_2_fail("physical index argument out of admitted bounds: "+name);
+    return value;
+  });
+}
+export function physicalDependencies(e,out=new Set(),seen=new Set()){
+  if(seen.has(e))return out;seen.add(e);
+  if(e.op==="var")out.add(e.name);else for(const a of e.args??[])physicalDependencies(a,out,seen);
+  return out;
+}
+export function evaluatePhysicalExpression(e,env,algebra,memo=new Map()){
+  if(memo.has(e))return memo.get(e);
+  let value;
+  if(e.op==="literal")value=algebra.literal(BigInt(e.value));
+  else if(e.op==="var"){if(!env.has(e.name))_r14_2_fail("unbound physical SSA value "+e.name);value=env.get(e.name);}
+  else value=algebra[e.op](...e.args.map(a=>evaluatePhysicalExpression(a,env,algebra,memo)));
+  memo.set(e,value);return value;
+}
+// Reference execution observes all final exclusive words and the complete
+// ordered external trace. Every observable read obtains a fresh word;
+// RAM ownership is an explicit caller obligation, not guessed by address.
+export function createPhysicalState(model,initial,readObservable){
+  const memory=physicalMemory(model),state=new Map(initial),trace=[];
+  let loads=0,stores=0;
+  const access=(op,address,value)=>{
+    const cell=physicalAddressCell(model,address);
+    memory.access(address,4,op==="load"?"r":"w");
+    if(op==="store"&&memory.regions.find(r=>r.name===cell.region).permissions.includes("x"))_r14_2_fail("self-modifying physical access");
+    if(op==="load")loads++;else stores++;
+    if(cell.mode!=="observable"){
+      if(op==="load"){if(!state.has(address))_r14_2_fail("missing initial word");return state.get(address);}
+      state.set(address,value);
+    }else if(op==="load"){
+      const actual=readObservable(trace.length,address);trace.push({op,address,value:actual});return actual;
+    }else trace.push({op,address,value});
+  };
+  return {load:address=>access("load",address),store:(address,value)=>access("store",address,value),
+    snapshot:()=>({state:new Map([...state].filter(([a])=>physicalAddressCell(model,a).mode==="exclusive")),trace:trace.slice(),loads,stores})};
+}
+export function executePhysical(model,steps,{parameters,initial,readObservable,algebra,physical=createPhysicalState(model,initial,readObservable),resolveAddress=address=>evaluateAddress(address,parameters)}){
+  const env=new Map(model.parameters.map((p,i)=>[p,parameters[i]]));
+  const expression=e=>evaluatePhysicalExpression(e,env,algebra);
+  for(const s of steps){
+    if(s.op==="load")env.set(s.bind,physical.load(resolveAddress(s.address)));
+    else if(s.op==="let")env.set(s.bind,expression(s.value));
+    else if(s.op==="store")physical.store(resolveAddress(s.address),expression(s.value));
+    else _r14_2_fail("invalid physical execution step");
+  }
+  return {result:expression(model.result),...physical.snapshot()};
+}
+// Without arguments, a covered affine hull is a sufficient universal
+// certificate. Sparse grants can instead use exact concrete admission.
+export function physicalEffectsAuthorized(model,steps,authority,parameters){
+  if(authority===undefined)return true;
+  const memory=physicalMemory(model);
+  machineMemoryAuthorityHash(memory,authority);
+  for(const s of steps){
+    if(s.op==="let")continue;
+    const address=parameters===undefined?s.address:evaluateAddress(s.address,parameters);
+    const [lo,hi]=addressBounds(address);
+    if(!machineMemoryAuthorityCovers(memory,authority,lo,hi-lo+4,s.op==="load"?"r":"w"))return false;
+  }
+  return true;
+}
+export function runNativePhysical(input,args,{initial={},reads=[],memory=mps2An385.memory,placement,authority}={}){
+  const model=compileNativePhysical(input,{memory,placement}),parameters=physicalArguments(model,args);
+  if(!physicalEffectsAuthorized(model,model.steps,authority,parameters))throw new NativeEffectAuthorityError();
+  let state;
+  if(model.parameterLimits){
+    // Sparse concrete initial memory: only words actually read before a
+    // write need values. The symbolic proof still covers the entire array.
+    state=new Map(Object.entries(initial).map(([key,value])=>{
+      const address=Number(key);
+      if(!Number.isSafeInteger(address)||String(address)!==key||physicalAddressCell(model,address).mode!=="exclusive")_r14_2_fail("invalid initial physical word "+key);
+      return [address,physicalWord(value)];
+    }));
+  }else state=new Map(model.cells.filter(c=>c.mode==="exclusive").map(c=>{
+    if(!Object.hasOwn(initial,String(c.address)))_r14_2_fail("missing initial physical word "+c.address);
+    return [c.address,physicalWord(initial[c.address])];
+  }));
+  let index=0;
+  const r=executePhysical(model,model.steps,{parameters,initial:state,readObservable:()=>{if(index>=reads.length)_r14_2_fail("missing observable read value");return physicalWord(reads[index++]);},
+    algebra:{literal:word.unsigned,add:word.add,sub:word.sub,mul:word.mul,neg:word.neg}});
+  if(index!==reads.length)_r14_2_fail("unused observable read values");
+  return {result:r.result.toString(),state:Object.fromEntries([...r.state].map(([a,v])=>[a,v.toString()])),
+    trace:r.trace.map(e=>({...e,value:e.value.toString()}))};
+}
+
+// --- merged from src/native-machine-values.mjs (R9) ---
+// Fixed-width machine values are distinct from GS mathematical integers.
+// Operations use SMT-LIB bit-vector shift/overflow semantics.
+export function machineWord(width){
+  if(!Number.isSafeInteger(width)||width<1||width>65536)throw new Error("Invalid machine word width");
+  const w=BigInt(width),modulus=1n<<w,mask=modulus-1n,sign=modulus>>1n;
+  const unsigned=x=>BigInt(x)&mask;
+  const signed=x=>{const n=unsigned(x);return n>=sign?n-modulus:n;};
+  const count=x=>unsigned(x);
+  const resize=(target,extend)=>{if(extend?target<width:target>width)throw new Error("Invalid machine conversion width");return machineWord(target);};
+  return Object.freeze({width,modulus,mask,unsigned,signed,
+    fitsUnsigned:x=>BigInt(x)>=0n&&BigInt(x)<=mask,
+    fitsSigned:x=>BigInt(x)>=-sign&&BigInt(x)<sign,
+    add:(a,b)=>unsigned(unsigned(a)+unsigned(b)),
+    sub:(a,b)=>unsigned(unsigned(a)-unsigned(b)),
+    mul:(a,b)=>unsigned(unsigned(a)*unsigned(b)),
+    neg:a=>unsigned(-unsigned(a)),
+    not:a=>unsigned(~unsigned(a)),
+    and:(a,b)=>unsigned(unsigned(a)&unsigned(b)),
+    or:(a,b)=>unsigned(unsigned(a)|unsigned(b)),
+    xor:(a,b)=>unsigned(unsigned(a)^unsigned(b)),
+    shl:(a,b)=>count(b)>=w?0n:unsigned(unsigned(a)<<count(b)),
+    lshr:(a,b)=>count(b)>=w?0n:unsigned(a)>>count(b),
+    ashr:(a,b)=>count(b)>=w?(signed(a)<0n?mask:0n):unsigned(signed(a)>>count(b)),
+    ult:(a,b)=>unsigned(a)<unsigned(b),
+    slt:(a,b)=>signed(a)<signed(b),
+    zeroExtend:(a,target)=>resize(target,true).unsigned(unsigned(a)),
+    signExtend:(a,target)=>resize(target,true).unsigned(signed(a)),
+    truncate:(a,target)=>resize(target,false).unsigned(unsigned(a))
+  });
+}
+
+// --- Merged from src/native-physical.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R12) ---
+// Canonical bounded addresses. Exact affine coefficients are derived from
+// the common polynomial kernel, not from a separate expression language.
+// Address arithmetic is exact at the source boundary; word lowering is
+// accepted only when its modular address agrees with a proved address.
+const _r12g1_fail=reason=>{throw new Error("GS physical address: "+reason);};
+const literal=value=>({op:"literal",type:"int",value:String(value)});
+const _r12g1_variable=name=>({op:"var",type:"int",name});
+const op=(name,...args)=>({op:name,type:"int",args});
+const maxWord=4294967295n;
+const signature=names=>({parameters:names.map(name=>({name}))});
+
+function affine(names,expression){
+  const [terms]=machinePolynomial(signature(names),[expression]);
+  let constant=0n;const coefficients=names.map(()=>0n);
+  for(const {powers,coefficient} of terms){
+    if(!powers.length)constant+=coefficient;
+    else if(powers.length===2&&powers[1]===1)coefficients[powers[0]]+=coefficient;
+    else _r12g1_fail("address expression is not affine over bounded input indices");
+  }
+  return {constant,coefficients};
+}
+function bounds(form,limits){
+  let lo=form.constant,hi=form.constant;
+  form.coefficients.forEach((c,i)=>{const v=c*(BigInt(limits[i])-1n);if(v<0n)lo+=v;else hi+=v;});
+  return [lo,hi];
+}
+function reduce(form,limits){
+  return {constant:form.constant,coefficients:form.coefficients.map((c,i)=>limits[i]===1?0n:c)};
+}
+function fromAddress(address,n){
+  return typeof address==="number"?{constant:BigInt(address),coefficients:Array(n).fill(0n)}:
+    {constant:BigInt(address.constant),coefficients:address.coefficients.map(BigInt)};
+}
+function canonical(form,limits){
+  const reduced=reduce(form,limits),[lo,hi]=bounds(reduced,limits);
+  if(lo<0n||hi>maxWord)_r12g1_fail("address is outside the 32-bit address space");
+  if(reduced.coefficients.every(c=>c===0n))return Number(reduced.constant);
+  return {constant:String(reduced.constant),coefficients:reduced.coefficients.map(String),min:Number(lo),max:Number(hi)};
+}
+export function indexedPhysicalAddress(base,count,index,names,limits){
+  if(!Number.isSafeInteger(count)||count<1)_r12g1_fail("invalid array extent");
+  const form=reduce(affine(names,index),limits),[lo,hi]=bounds(form,limits);
+  if(lo<0n||hi>=BigInt(count))_r12g1_fail("cannot establish index bounds [0,"+count+"): inferred ["+lo+","+hi+"]");
+  return canonical({constant:BigInt(base)+4n*form.constant,coefficients:form.coefficients.map(c=>4n*c)},limits);
+}
+// Translate an already proved object-relative address into an allocated
+// region. Canonical exact bounds are recomputed, not copied from metadata.
+export function relocatePhysicalAddress(address,base,limits){
+  if(!Number.isSafeInteger(base)||base<0||base%4)_r12g1_fail("invalid object placement base");
+  const form=fromAddress(address,limits.length);
+  return canonical({constant:form.constant+BigInt(base),coefficients:form.coefficients},limits);
+}
+export function addressBounds(address){return typeof address==="number"?[address,address]:[address.min,address.max];}
+export function addressKey(address){return typeof address==="number"?"c:"+address:"a:"+address.constant+":"+address.coefficients.join(",");}
+export function addressExpression(address,names){
+  if(typeof address==="number")return literal(address);
+  let root=literal(address.constant);
+  address.coefficients.forEach((c,i)=>{if(c!=="0")root=op("add",root,c==="1"?_r12g1_variable(names[i]):op("mul",literal(c),_r12g1_variable(names[i])));});
+  return root;
+}
+export function addressDependencies(address,names){
+  return typeof address==="number"?[]:names.filter((_,i)=>address.coefficients[i]!=="0");
+}
+export function evaluateAddress(address,values){
+  if(typeof address==="number")return address;
+  return Number(address.coefficients.reduce((v,c,i)=>v+BigInt(c)*values[i],BigInt(address.constant)));
+}
+// All cells are aligned 32-bit words, so unequal addresses cannot overlap.
+// A constant difference, interval separation, and the affine gcd test are
+// independent sufficient conditions for disjointness; otherwise may-alias.
+function gcd(a,b){a=a<0n?-a:a;b=b<0n?-b:b;while(b)[a,b]=[b,a%b];return a;}
+export function addressRelation(a,b,limits){
+  if(addressKey(a)===addressKey(b))return "same";
+  const [al,ah]=addressBounds(a),[bl,bh]=addressBounds(b);
+  if(ah<bl||bh<al)return "disjoint";
+  const x=fromAddress(a,limits.length),y=fromAddress(b,limits.length);
+  const difference=reduce({constant:x.constant-y.constant,coefficients:x.coefficients.map((c,i)=>c-y.coefficients[i])},limits);
+  const [lo,hi]=bounds(difference,limits);
+  if(lo===0n&&hi===0n)return "same";
+  if(lo>0n||hi<0n)return "disjoint";
+  const divisor=difference.coefficients.reduce(gcd,0n);
+  return divisor!==0n&&difference.constant%divisor!==0n?"disjoint":"may-alias";
+}
+export function physicalCellExtent(cell){return (cell.count??1)*4;}
+export function physicalAddressCell(model,address){
+  const [lo,hi]=addressBounds(address);
+  // Canonical cells are disjoint sorted ranges, including merged views.
+  // Locate a range without walking or expanding its declared words.
+  let left=0,right=model.cells.length;
+  while(left<right){const mid=(left+right)>>>1;if(model.cells[mid].address<=lo)left=mid+1;else right=mid;}
+  const cell=model.cells[left-1];
+  if(!cell||lo<cell.address||hi+4>cell.address+physicalCellExtent(cell)||lo%4||hi%4)_r12g1_fail("access outside declared word range");
+  return cell;
+}
+// Decode actual arithmetic into the same modular normal form. Only an
+// address congruent to a source-validated access obtains that provenance.
+// A decoded value depending on a load, rather than an admitted index,
+// cannot enter this proof through an invented symbolic parameter.
+export function createPhysicalAddressResolver(model){
+  const fn=signature(model.parameters),limits=model.parameterLimits;
+  const key=e=>{
+    const form=reduce(affine(model.parameters,e),limits);
+    const root=addressExpression({constant:String(form.constant),coefficients:form.coefficients.map(String)},model.parameters);
+    return polynomialIdentity(machinePolynomial(fn,[root])[0],32);
+  };
+  const known=new Map();
+  for(const s of model.steps)if(s.op!=="let"){
+    const k=key(addressExpression(s.address,model.parameters));known.set(k,s.address);
+  }
+  return expression=>{
+    const k=key(expression);
+    if(!known.has(k))_r12g1_fail("machine address has no proved source provenance");
+    return known.get(k);
+  };
+}
+// Polynomial keys for symbolic array reads contain names, not temporary
+// basis coordinate numbers, so equal values share across proof roots.
+export function physicalValueKey(root){
+  const names=new Set(),seen=new Set(),pending=[root];
+  while(pending.length){const e=pending.pop();if(seen.has(e))continue;seen.add(e);if(e.op==="var")names.add(e.name);else pending.push(...(e.args??[]));}
+  const coordinates=[...names].sort(),[terms]=machinePolynomial(signature(coordinates),[root]);
+  const normalized=terms.map(({powers,coefficient})=>[
+    Array.from({length:powers.length/2},(_,i)=>[coordinates[powers[i*2]],powers[i*2+1]]),String(BigInt.asUintN(32,coefficient))
+  ]).filter(([,coefficient])=>coefficient!=="0");
+  normalized.sort((a,b)=>{const x=JSON.stringify(a[0]),y=JSON.stringify(b[0]);return x<y?-1:x>y?1:0;});
+  return hashObject(normalized);
+}
+
+// Check object-relative effects against concrete placement. Lifetimes
+// and initialization are rederived from the logical program, not from
+// the allocation strategy's annotations.
+export function verifyPhysicalObjectLayout(model){
+  const {objects,logicalSteps,steps,arena,allocation,parameterLimits}=model;
+  if(!objects||!logicalSteps||!arena||!allocation||logicalSteps.length!==steps.length)_r12g1_fail("invalid object layout");
+  const declarations=new Map(objects.map(o=>[o.id,o])),observed=new Map(),offsets=new Map(allocation.placements.map(p=>[p.id,p.offset]));
+  let initializedReads=0;
+  for(let i=0;i<logicalSteps.length;i++){
+    const source=logicalSteps[i],actual=steps[i];
+    if(!source.object){if(source!==actual)_r12g1_fail("placement changed an external effect");continue;}
+    const object=declarations.get(source.object);
+    if(!object||!offsets.has(source.object)||!["load","store"].includes(source.op))_r12g1_fail("unknown logical object");
+    let life=observed.get(object.id);
+    if(!life){life={id:object.id,bytes:object.bytes,start:i,end:i+1,initialized:new Set()};observed.set(object.id,life);}
+    life.end=i+1;
+    const relative=relocatePhysicalAddress(source.address,0,parameterLimits);
+    const [lo,hi]=addressBounds(relative),key=addressKey(relative);
+    if(hashObject(relative)!==hashObject(source.address)||lo<0||hi+4>object.bytes||lo%4||hi%4)
+      _r12g1_fail("object-relative access outside allocation");
+    if(source.op==="load"){if(!life.initialized.has(key))_r12g1_fail("object read before initialization");initializedReads++;}
+    else life.initialized.add(key);
+    const expected=relocatePhysicalAddress(source.address,arena.address+offsets.get(object.id),parameterLimits);
+    if(actual.op!==source.op||actual.bind!==source.bind||actual.value!==source.value||
+       hashObject(expected)!==hashObject(actual.address))_r12g1_fail("incorrect logical-to-physical address refinement");
+  }
+  if(observed.size!==objects.length||objects.some(o=>{
+    const life=observed.get(o.id);return !life||o.start!==life.start||o.end!==life.end;
+  }))_r12g1_fail("object lifetime annotation differs from actual effects");
+  const certificate=verifyStorageLifetimes([...observed.values()].map(({initialized,...o})=>o),allocation.placements,{capacity:arena.count*4});
+  return {...certificate,initializedReads};
 }

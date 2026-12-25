@@ -9,7 +9,7 @@ import {once} from "node:events";
 import {setTimeout as delay} from "node:timers/promises";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
 import {compileNativeLinuxRegions} from "../src/native-machine-linux.mjs";
-import {compileNativeLinuxHttp,verifyNativeLinuxHttp,nativeHttpRuntimeSource} from "../src/native-machine-linux-http.mjs";
+import {compileNativeLinuxHttp,verifyNativeLinuxHttp,nativeHttpRuntimeSource} from "../src/native-machine-linux.mjs";
 
 const linux=process.platform==="linux"&&process.arch==="x64";
 const activation="/usr/bin/systemd-socket-activate";

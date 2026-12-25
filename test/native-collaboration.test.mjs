@@ -10,7 +10,7 @@ import {readRegisteredNativeSource} from "../src/selfhost/modules.mjs";
 import {Client} from "../src/zero-dep-mcp-client.mjs";
 import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
 import {compileNative} from "../src/native-language.mjs";
-import {openNativeStore,migrateNativeStore} from "../src/native-store.mjs";
+import {openNativeStore,migrateNativeStore} from "../src/native-state.mjs";
 import {createNativeEditSession,nativeEditDelta,nativeNode,applyNativeEdits} from "../src/native-edit-session.mjs";
 import {createNativeResourcePool} from "../src/native-resources.mjs";
 

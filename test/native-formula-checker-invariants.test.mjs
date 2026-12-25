@@ -8,7 +8,7 @@ import {execFileSync} from "node:child_process";
 import {buildEvaluatorScope} from "../src/evolution.mjs";
 import {nativeModuleClosure} from "../src/evolution.mjs";
 import {createNativeVerifier} from "../src/native-proof.mjs";
-import {formulaCheckerProgram,packLinearFormula} from "../src/native-formula-checker.mjs";
+import {formulaCheckerProgram,packLinearFormula} from "../src/native-proof.mjs";
 import {bool,le,parametersFor,emptyCertificate,orderingCase} from "../integration/native-formula-checker/cases.mjs";
 
 test("optional GS checker retains a precise evaluator closure including both source kernels",()=>{

@@ -10,7 +10,7 @@ import {
 } from "../src/native-unified.mjs";
 import { compileNativeApplicationModel } from "../src/native-projection.mjs";
 import { verifyNativeState } from "../src/native-state.mjs";
-import { compileNativePhysical } from "../src/native-physical.mjs";
+import { compileNativePhysical } from "../src/native-unified.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 

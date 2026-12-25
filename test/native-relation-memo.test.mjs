@@ -6,7 +6,7 @@ import path from "node:path";
 import {execFileSync} from "node:child_process";
 import {compileNative} from "../src/native-language.mjs";
 import {createNativeVerifier} from "../src/native-proof.mjs";
-import {openNativeProofCache} from "../src/native-proof-cache.mjs";
+import {openNativeProofCache} from "../src/native-machine-verify.mjs";
 
 const fixture=t=>{const d=mkdtempSync(path.join(tmpdir(),"gs-relation-memo-"));t.after(()=>rmSync(d,{recursive:true,force:true}));return d;};
 const v=name=>({op:"var",name}),lit=value=>({op:"literal",value}),op=(op,...args)=>({op,args});
