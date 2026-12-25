@@ -567,6 +567,7 @@ async function invoke(mode,operation,controls,spec,form){
       parameter.type==="bool"?input.checked:parameter.type==="ints"?JSON.parse(input.value):input.value])),replica.value);
   }catch(e){error(e);return;}
   setBusy(true);
+  let reloadContract=false;
   try{
     const payload=replica.request(operation.name,args,mode);
     if(remoteDemand)Object.assign(payload,{response:"presentation",windows:windowRequests()});
@@ -580,11 +581,18 @@ async function invoke(mode,operation,controls,spec,form){
       }else updateSlots(replica.applyDelta(body));
       revisionView();
     }
-    if(httpStatus===409)ready=false;
+    if(httpStatus===409){ready=false;reloadContract=body.code==="contract-changed";}
     report(httpStatus===409?"State or model changed. Refresh before retrying.":
       httpStatus===422?"Operation rejected; saved state unchanged.":
       httpStatus===200?(mode==="preview"?"Preview only; saved state unchanged.":"Applied successfully."):"Request rejected.",body);
   }catch(e){ready=false;error(e);}finally{setBusy(false);}
+  // The host may have atomically replaced the application contract. Load
+  // the current presentation and state, but never replay the rejected
+  // operation under a different business contract.
+  if(reloadContract){
+    await refresh();
+    if(ready)report("Application updated. Review and retry your operation.",{contractHash:contract.contractHash,revision:replica.revision()});
+  }
 }
 function operationForm(spec,operation,proven){
   const form=node("form",undefined,"surface operation");

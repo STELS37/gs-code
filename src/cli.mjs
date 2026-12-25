@@ -75,6 +75,12 @@ try {
     }
     return {...options,proofSpace:options.proofCacheDir===undefined};
   };
+  const certificateCheckOptions=values=>{
+    if(values.length===0)return {};
+    if(values.length!==2||values[0]!=="--refutation-kernel"||!["host","gs-wasm"].includes(values[1]))
+      throw new Error("Expected certificate check options: [--refutation-kernel host|gs-wasm]");
+    return {refutationKernel:values[1]};
+  };
   // An explicit local research store can supply a pinned rule set to
   // all executable lowering commands. Compilation never synchronizes peers.
   const compilationResearch=async(values,{allowArithmeticProfile=false}={})=>{
@@ -145,11 +151,11 @@ try {
     const [{engine},{planMigration}]=await Promise.all([import("./graph.mjs"),import("./migration.mjs")]);
     result=planMigration(engine.captureManifest(input),{file:args[0]});
   }else if(command==="migration-file"&&args.length<=1){
-    const {inspectTypeScriptMigration}=await import("./migration.mjs");
-    result=inspectTypeScriptMigration(readFileSync(input,"utf8"),{file:input,name:args[0]});
+    const {inspectTypeScriptMigration,inspectPythonMigration}=await import("./migration.mjs");
+    result=(input.endsWith(".py")?inspectPythonMigration:inspectTypeScriptMigration)(readFileSync(input,"utf8"),{file:input,name:args[0]});
   }else if(command==="migration-verify"&&args.length===2){
-    const {verifyTypeScriptMigration}=await import("./migration.mjs");
-    result=await verifyTypeScriptMigration(readFileSync(input,"utf8"),{file:input,name:args[0],cases:json(args[1])});
+    const {verifyTypeScriptMigration,previewPythonMigration}=await import("./migration.mjs");
+    result=await (input.endsWith(".py")?previewPythonMigration:verifyTypeScriptMigration)(readFileSync(input,"utf8"),{file:input,name:args[0],cases:json(args[1])});
     if(result.status!=="passed")process.exitCode=3;
   }else if(command==="native-relations-ir"&&args.length===0){
     const {compileNativeRelations}=await import("./native-relations.mjs");
@@ -385,19 +391,18 @@ try {
           const stored=args[1]===undefined||args.length===2&&/^\d+$/.test(args[1]);
           const selected=stored?(args[1]===undefined?store.head():store.checkout(revision(args[1]))):
             (args[2]===undefined?store.head():store.checkout(revision(args[2])));
-          const base=store.checkout(stored||args[3]===undefined?0:revision(args[3]));
-          if(!selected||!base)throw new Error("Native store not initialized");
-          const {projectNativeSourceModules,projectStoredNativeModules}=await import("./native-source.mjs");
-          let projection;
+          if(!selected)throw new Error("Native store not initialized");
           if(stored){
-            const layout=store.moduleLayout?.();
-            if(!layout)throw new Error("No stored module layout; supply the original source layout");
-            projection=projectStoredNativeModules(layout,base.program,selected.program);
+            const {exportPinnedNativeModules}=await import("./native-store-module-cli.mjs");
+            result=exportPinnedNativeModules(store,selected);
           }else{
+            const base=store.checkout(args[3]===undefined?0:revision(args[3]));
+            if(!base)throw new Error("Native store not initialized");
+            const {projectNativeSourceModules}=await import("./native-source.mjs");
             const {readRegisteredNativeModules}=await import("./selfhost/modules.mjs");
-            projection=projectNativeSourceModules(readRegisteredNativeModules(args[1]),base.program,selected.program);
+            result={revision:selected.revision,baseRevision:base.revision,
+              ...projectNativeSourceModules(readRegisteredNativeModules(args[1]),base.program,selected.program)};
           }
-          result={revision:selected.revision,baseRevision:base.revision,...projection};
         }else{
           const selected=args.length?store.checkout(revision(args[0])):store.head();
           if(!selected)throw new Error("Native store not initialized");
@@ -412,6 +417,33 @@ try {
     const {readRegisteredNativeSource}=await import("./selfhost/modules.mjs");
     const program=compileNative(readRegisteredNativeSource(input),args.length?{schema:nativeGraphSchema}:undefined);
     result=args.length?exportNativeProgramGraph(program):program;
+  } else if(command==="native-source-translation"&&[1,2].includes(args.length)){
+    const {nativeSourceTranslationWithKnowledge}=await import("./native-source-knowledge.mjs");
+    const source=readFileSync(input,"utf8"),options=json(args[0]);
+    result=nativeSourceTranslationWithKnowledge(source,options,args.length===2?json(args[1]):undefined);
+  } else if(command==="native-source-knowledge"&&args.length===0){
+    const {nativeSourceKnowledgeRequest}=await import("./native-source-knowledge.mjs");
+    result=nativeSourceKnowledgeRequest(input?json(input):{});
+  } else if(command==="native-source-switch"&&args.length===2){
+    const {switchNativeSourceView}=await import("./native-source-view.mjs");
+    result=switchNativeSourceView(readFileSync(input,"utf8"),json(args[0]),json(args[1]));
+  } else if(["native-source-view","native-source-import"].includes(command)&&args.length<=1){
+    const {projectNativeSource,canonicalizeNativeSourceView,nativeSourceFamily,remapNativeSourceError}=await import("./native-source-view.mjs");
+    const source=readFileSync(input,"utf8"),options=args.length?json(args[0]):{};
+    if(command==="native-source-view"){
+      result=projectNativeSource(source,options);
+    }else{
+      const view=canonicalizeNativeSourceView(source,options),family=nativeSourceFamily(view.source);
+      if(family==="functions"){
+        const {compileNative}=await import("./native-language.mjs");
+        try{result={...view,semanticHash:compileNative(view.source,{schema:options.schema}).semanticHash};}
+        catch(error){throw remapNativeSourceError(error,view,source.length);}
+      }else{
+        const {inspectNativeModelSource}=await import("./native-model-source.mjs");
+        const model=inspectNativeModelSource(view.source);
+        result={...view,family,...(model?{modelKind:model.modelKind,semanticHash:model.semanticHash,...(model.components?{components:model.components}:{})}:{})};
+      }
+    }
   } else if(command==="native-render"&&args.length===0){
     const {renderNativeSource}=await import("./native-source.mjs");
     result=renderNativeSource(json(input));raw=true;
@@ -881,16 +913,47 @@ try {
     const {createNativeCertificate}=await import("./native-proof.mjs");
     result=createNativeCertificate(readFileSync(input,"utf8"),args[0]);
     if(!result.certificate)process.exitCode=3;
-  } else if(command==="native-relation-certificate-check"&&args.length===2){
+  } else if(command==="native-relation-certificate-check"&&args.length>=2){
+    const options=certificateCheckOptions(args.slice(2));
     const {verifyNativeRelationCertificate}=await import("./native-proof.mjs");
     const bundle=json(args[1]);
-    result=verifyNativeRelationCertificate(readFileSync(input,"utf8"),readFileSync(args[0],"utf8"),bundle.selector,bundle.certificate);
+    result=verifyNativeRelationCertificate(readFileSync(input,"utf8"),readFileSync(args[0],"utf8"),bundle.selector,bundle.certificate,options);
     if(result.status!=="verified")process.exitCode=3;
-  } else if(command==="native-certificate-check"&&args.length===2){
+  } else if(command==="native-certificate-check"&&args.length>=2){
+    const options=certificateCheckOptions(args.slice(2));
     const {verifyNativeCertificate}=await import("./native-proof.mjs");
     const supplied=json(args[1]);
-    result=verifyNativeCertificate(readFileSync(input,"utf8"),args[0],supplied.certificate??supplied);
+    result=verifyNativeCertificate(readFileSync(input,"utf8"),args[0],supplied.certificate??supplied,options);
     if(result.status!=="verified")process.exitCode=3;
+  } else if(command==="native-repair"){
+    const {repairNativeSource}=await import("./native-repair-command.mjs");
+    const goals=[];let emitSource=false,output,researchDirectory;
+    for(let i=0;i<args.length;i++){
+      const arg=args[i];
+      if(arg==="--source"&&!emitSource&&output===undefined){emitSource=true;continue;}
+      if(arg==="--output"&&output===undefined&&!emitSource&&args[i+1]&&!args[i+1].startsWith("--")){output=args[++i];continue;}
+      if(arg==="--evolution-store"&&researchDirectory===undefined&&args[i+1]&&!args[i+1].startsWith("--")){researchDirectory=args[++i];continue;}
+      if(arg.startsWith("--"))throw new Error("Invalid native-repair option: "+arg);
+      goals.push(arg);
+    }
+    if(!goals.length)throw new Error("Expected at least one native-repair goal");
+    const source=readFileSync(input==="-"?0:input,"utf8");
+    const research=researchDirectory===undefined?undefined:(await import("./evolution.mjs")).openEvolutionStore(researchDirectory);
+    const repaired=await repairNativeSource(source,goals,{research});
+    result=repaired.receipt;
+    if(!result.verified){
+      process.exitCode=3;
+      if(emitSource){console.error(JSON.stringify(result));raw=true;result="";}
+    }else if(emitSource){raw=true;result=repaired.source;}
+    else if(output!==undefined){
+      // Reuse immutable staged publication; a failed or interrupted write
+      // cannot expose a partial candidate or replace any existing path.
+      const {dirname}=await import("node:path");
+      const {publishCanonicalBytes}=await import("./native-journal.mjs");
+      if(!publishCanonicalBytes(dirname(output),output,Buffer.from(repaired.source)))
+        throw new Error("GS repair output already exists: "+output);
+      result={...result,output};
+    }
   } else if(command==="native-check-ir"){
     const {createNativeVerifier}=await import("./native-proof.mjs");
     const verifier=await createNativeVerifier(proofOptions());
@@ -900,6 +963,53 @@ try {
     const {verifyNative}=await import("./native-proof.mjs");
     result=await verifyNative(readFileSync(input,"utf8"),proofOptions());
     if(result.status!=="proven")process.exitCode=3;
+  } else if(command==="native-diagnose") {
+    const {diagnoseAnyNativeSource}=await import("./native-unified.mjs");
+    const source=input==="-"?readFileSync(0,"utf8"):readFileSync(input,"utf8");
+    const opts={preludeSources:[],targetFile:input==="-"?null:input};
+    for(let idx=0;idx<args.length;idx++){
+      const flag=args[idx];
+      if(flag==="--autofix")opts.autoFix=true;
+      else if(flag==="--verify")opts.verify=true;
+      else if(flag==="--repair"){opts.verify=true;opts.repair=true;}
+      else if(flag==="--first-error")opts.allErrors=false;
+      else if(flag==="--auto-resolve")opts.autoResolve=true;
+      else if(flag==="--cursor"&&idx+1<args.length)opts.cursor=Number(args[++idx]);
+      else if(flag==="--solver"&&idx+1<args.length)opts.solver=args[++idx];
+      else if(flag==="--with"&&idx+1<args.length)opts.preludeSources.push(readFileSync(args[++idx],"utf8"));
+      else throw new Error("Unknown native-diagnose flag: "+flag);
+    }
+    result=await diagnoseAnyNativeSource(source,opts);
+    if(!result.ok&&result.repair?.status!=="repaired")process.exitCode=3;
+  } else if(command==="native-outline") {
+    const {summarizeAnyNativeSource}=await import("./native-unified.mjs");
+    const source=input==="-"?readFileSync(0,"utf8"):readFileSync(input,"utf8");
+    const preludeSources=[];
+    let autoResolve=false;
+    for(let idx=0;idx<args.length;idx++){
+      if(args[idx]==="--with"&&idx+1<args.length)preludeSources.push(readFileSync(args[++idx],"utf8"));
+      else if(args[idx]==="--auto-resolve")autoResolve=true;
+      else throw new Error("Unknown native-outline flag: "+args[idx]);
+    }
+    result=summarizeAnyNativeSource(source,{preludeSources,autoResolve,targetFile:input==="-"?null:input});
+    if(!result.ok)process.exitCode=3;
+  } else if(command==="native-slice") {
+    const {sliceNativeSource}=await import("./native-unified.mjs");
+    const source=input==="-"?readFileSync(0,"utf8"):readFileSync(input,"utf8");
+    const targets=[],preludeSources=[];
+    let depth=1,includeCallers=true,autoResolve=false;
+    for(let idx=0;idx<args.length;idx++){
+      const flag=args[idx];
+      if(flag==="--target"&&idx+1<args.length)targets.push(args[++idx]);
+      else if(flag==="--depth"&&idx+1<args.length)depth=Number(args[++idx]);
+      else if(flag==="--no-callers")includeCallers=false;
+      else if(flag==="--auto-resolve")autoResolve=true;
+      else if(flag==="--with"&&idx+1<args.length)preludeSources.push(readFileSync(args[++idx],"utf8"));
+      else throw new Error("Unknown native-slice flag: "+flag);
+    }
+    if(!targets.length)throw new Error("Expected at least one --target <function>");
+    result=sliceNativeSource(source,targets,{depth,includeCallers,preludeSources,autoResolve,targetFile:input==="-"?null:input});
+    if(!result.ok)process.exitCode=3;
   } else if(command==="native-run"&&(args.length===2||args.length===4&&args[2]==="--workers")) {
     const source=readFileSync(input,"utf8"),values=json(args[1]);
     if(args.length===4){
