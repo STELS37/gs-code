@@ -14,16 +14,18 @@
 
 ---
 
-## 2. Fast Path: Build a New Service in 1 Command (< 1 s)
+## 2. Fast Path: Native Zero-Sh CLI (`gs.elf`, 0 sh / 0 libc / < 1 s)
 
 ```sh
-sh scripts/gs-new-service.sh my-webhook /path/to/services
+./selfhost-pure-gs/bin/gs.elf new-service my-webhook /path/to/services
 ```
 
-What this automatically does (zero Node, zero Python, zero libc):
-- Generates a thin `service.gs` calling `sk_http_gate`, `sk_retry_delay_sec`, `sk_overlay_route`, `sk_chunk_count`, `sk_pack_result` from `src/stdlib/service-kit.gs`.
-- Compiles deterministically (2× build + `cmp -s`) via `scripts/gs-selfhost-compile.sh --dep src/stdlib/service-kit.gs`.
-- Certifies `ET_EXEC` zero-libc via `gs_driver_p3.elf --check-elf64` and writes `SHA256SUMS`.
+What this automatically does (zero `/bin/sh` CLI runtime, zero Node, zero Python, zero libc):
+- Invokes the Pure-GS governance kernel `selfhost-pure-gs/subsystems/service-scaffold/bin/service_scaffold.elf` (`10,594 B`, `18/18 PASS`) under empty environment (`envp={0}`) to enforce `NO-PER-PROJECT-KERNELS` in Pure-GS machine code (blocks `apps/pure-gs`, `..` traversal, and invalid names).
+- Creates `<target-dir>/<name>/main.gs` directly via Linux syscalls (`mkdirat`, `openat`, `write`) calling `sk_http_gate`, `sk_exp_backoff_sec`, `sk_overlay_route`, `sk_chunk_count` from `src/stdlib/service-kit.gs`.
+- Compiles via `scripts/gs-selfhost-compile.sh --dep src/stdlib/service-kit.gs` and verifies static zero-libc ELF64 (`PT_INTERP=0`, `PT_DYNAMIC=0`) natively inside `gs.elf`.
+- Also supports zero-sh native subcommands: `gs.elf selftest`, `gs.elf check-path <name> <dir>`, `gs.elf list-std`, plus full platform dispatch (`doctor`, `test`, `bench`, `seal`, `verify-deps`, `bootstrap`, `compile`, `parity`, `apps`, `init`, `build`).
+- Legacy compatibility shim: `sh scripts/gs-new-service.sh <name> <target-dir>`.
 
 ---
 
