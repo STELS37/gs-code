@@ -99,7 +99,8 @@ else
 fi
 
 LAUNCHER_P2="$SCRIPT_DIR/../selfhost-pure-gs/bin/gs_launcher_p2.elf"
-if [ -z "$DEPS" ] && [ "${GS_NO_FAST_LAUNCHER:-0}" != "1" ] && [ -x "$LAUNCHER_P2" ]; then
+# gs_launcher_p2.elf omits Stage 2 pool.s32 (.rodata), so restrict fast-path to scalar-result compiles.
+if [ -z "$DEPS" ] && [ "$RESULT_SCALAR" = "1" ] && [ "${GS_NO_FAST_LAUNCHER:-0}" != "1" ] && [ -x "$LAUNCHER_P2" ]; then
   set -- "$SRC" "$OUT" --ordinal "$ORDINAL" --regions "$REGIONS" --scalars "$SCALARS" \
     --bool-mask "$BOOL_MASK" --geo "$GEO0,$GEO1,$GEO2,$GEO3,$GEO4,$GEO5,$GEO6,$GEO7"
   if [ "$RESULT_SCALAR" = "1" ]; then set -- "$@" --scalar-result; else set -- "$@" --region-result; fi

@@ -2,7 +2,7 @@
   "schemaVersion": "pure-gs-revolution-v2",
   "eventDriven": "systemd.path(inotify)+CAS+auto-ABI",
   "stack": "stack64",
-  "s1_s5_bytes": 227045,
+  "s1_s5_bytes": 229333,
   "launcher_bytes": 9776,
   "apps": [
     {
@@ -23,8 +23,8 @@
       "entry_fn": "om_gs_governance_v113",
       "scalars": 8,
       "source": "office-managers-os/main.gs",
-      "source_bytes": 64768,
-      "source_sha256": "14a7546bcc1d042360d81517647827c642af0115ff89c8c9e3dedeea2920fafa",
+      "source_bytes": 58934,
+      "source_sha256": "a4eab41384b5374ef16e0fff7e5260e8fbab8288a12d04e6883285caa4c43e1a",
       "scope": "Multi-domain governance engine (auto-ABI raw i64)"
     },
     {
@@ -56,8 +56,8 @@
       "entry_fn": "verify_ledger_record_v74",
       "scalars": 15,
       "source": "ledger/main.gs",
-      "source_bytes": 63641,
-      "source_sha256": "1a474bb7eb6dd84f378aa673ac448bf616d5e35716372b1d243a0258cc1d6ff4",
+      "source_bytes": 36482,
+      "source_sha256": "4390b9b93b1bb9762d1a716fbad3e77836285785f9785d6849d0e7b3bd523d39",
       "scope": "Ledger/DAG invariant & protocol verifier (auto-ABI raw i64)"
     },
     {

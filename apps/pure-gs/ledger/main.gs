@@ -3,11 +3,38 @@ fn f_hi3(x:int, s:int, c1:int, c2:int, c3:int) -> int =
   let d = x / s in
   x < 0 ? 0 : (x >= s * 7 ? c1 : ((d & 1) != 0 ? c1 : ((d & 2) != 0 ? c2 : ((d & 4) != 0 ? c3 : 0))));
 
-fn proto_chk_tpl(rt_e:int, c1:int, d:int, rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-  rt == rt_e ? (st != rt_e - 2 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? c1 : (rent_amount_and_epochs_bad(d, p7, p8, p9, p10) == 1 ? c1 + 1 : 0)) : (st == rt_e - 2 ? c1 : 0);
+fn proto_chk_40_146(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
+  rt >= 40 && rt <= 146 ?
+    (st >= 38 && st <= rt - 3 ? st * 5 + 13 :
+      (st != rt - 2 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? rt * 5 + 3 :
+        (rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? rt * 5 + 4 :
+          (st >= rt - 1 && st <= 144 ? st * 5 + 13 : 0)))) :
+    (st >= 38 && st <= 144 ? st * 5 + 13 : 0);
 
-fn proto_fhi_tpl(rt_e:int, base:int, s:int, c1:int, rt:int, p14:int) -> int =
-  rt != rt_e || p14 < base ? 0 : f_hi3(p14 - base, s, c1, c1 + 1, c1 + 2);
+fn proto_fhi_38_145(rt:int, p14:int) -> int =
+  rt < 38 || rt > 145 ? 0 :
+  let base =
+    rt <= 65 ? 4398046511104000000 :
+    rt <= 71 ? 8246337208320000000 :
+    rt <= 77 ? 8475713208320000000 :
+    rt <= 83 ? 8737857208320000000 :
+    rt <= 88 ? 9000001208320000000 :
+    rt <= 118 ? 9030000000000000000 + ((rt - 89) / 5) * 30000000000000000 :
+    rt <= 122 ? 9210000000000000000 :
+    rt <= 126 ? 9215000000000000000 :
+    rt <= 130 ? 9219000000000000000 :
+    1000000000000000000 + ((rt - 131) / 4) * 4000000000000000
+  in
+  let s =
+    rt <= 65 ? 1000000 * (1 << (((rt - 38) % 14) * 3)) :
+    rt <= 83 ? 1000000000000 * (1 << (((rt - 66) % 6) * 3)) :
+    rt <= 88 ? 1000000000000 * (1 << ((rt - 84) * 3)) :
+    rt <= 118 ? 1000000000000 * (1 << (((rt - 89) % 5) * 3)) :
+    rt <= 130 ? 1000000000000 * (1 << (((rt - 119) % 4) * 3)) :
+    1000000000000 * (1 << (((rt - 131) % 4) * 3))
+  in
+  let c1 = rt * 5 in
+  p14 < base ? 0 : f_hi3(p14 - base, s, c1, c1 + 1, c1 + 2);
 
 fn f_strip(x:int, bit:int) -> int =
 x >= bit ? x - bit : x;
@@ -436,27 +463,7 @@ claim_contract_bad(record_type, status, proof_failed, elf_flags, ancestor_count,
 (let _r2 = proto73_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r2 != 0 ? _r2 :
 (let _r3 = proto74_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r3 != 0 ? _r3 :
 (let _r4 = proto75_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r4 != 0 ? _r4 :
-(let _r5 = proto_chk_tpl(40, 203, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r5 != 0 ? _r5 :
-(let _r6 = proto_chk_tpl(41, 208, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r6 != 0 ? _r6 :
-(let _r7 = proto_chk_tpl(42, 213, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r7 != 0 ? _r7 :
-(let _r8 = proto_chk_tpl(43, 218, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r8 != 0 ? _r8 :
-(let _r9 = proto_chk_tpl(44, 223, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r9 != 0 ? _r9 :
-(let _r10 = proto_chk_tpl(45, 228, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r10 != 0 ? _r10 :
-(let _r11 = proto_chk_tpl(46, 233, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r11 != 0 ? _r11 :
-(let _r12 = proto_chk_tpl(47, 238, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r12 != 0 ? _r12 :
-(let _r13 = proto_chk_tpl(48, 243, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r13 != 0 ? _r13 :
-(let _r14 = proto_chk_tpl(49, 248, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r14 != 0 ? _r14 :
-(let _r15 = proto_chk_tpl(50, 253, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r15 != 0 ? _r15 :
-(let _r16 = proto_chk_tpl(51, 258, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r16 != 0 ? _r16 :
-(let _r17 = proto_chk_tpl(52, 263, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r17 != 0 ? _r17 :
-(let _r18 = proto_chk_tpl(53, 268, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r18 != 0 ? _r18 :
-(let _r19 = proto_chk_tpl(54, 273, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r19 != 0 ? _r19 :
-(let _r20 = proto_chk_tpl(55, 278, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r20 != 0 ? _r20 :
-(let _r21 = proto_chk_tpl(56, 283, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r21 != 0 ? _r21 :
-(let _r22 = proto_chk_tpl(57, 288, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r22 != 0 ? _r22 :
-(let _r23 = proto_chk_tpl(58, 293, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r23 != 0 ? _r23 :
-(let _r24 = proto_chk_tpl(59, 298, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r24 != 0 ? _r24 :
-(let _r301 = proto_chk_tpl(60, 303, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r301 != 0 ? _r301 : (let _r302 = proto_chk_tpl(61, 308, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r302 != 0 ? _r302 : (let _r303 = proto_chk_tpl(62, 313, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r303 != 0 ? _r303 : (let _r304 = proto_chk_tpl(63, 318, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r304 != 0 ? _r304 : (let _r305 = proto_chk_tpl(64, 323, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r305 != 0 ? _r305 : (let _r306 = proto_chk_tpl(65, 328, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r306 != 0 ? _r306 : (let _r307 = proto_chk_tpl(66, 333, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r307 != 0 ? _r307 : (let _r308 = proto_chk_tpl(67, 338, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r308 != 0 ? _r308 : (let _r309 = proto_chk_tpl(68, 343, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r309 != 0 ? _r309 : (let _r310 = proto_chk_tpl(69, 348, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r310 != 0 ? _r310 : (let _r311 = proto_chk_tpl(70, 353, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r311 != 0 ? _r311 : (let _r312 = proto_chk_tpl(71, 358, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r312 != 0 ? _r312 : (let _r313 = proto_chk_tpl(72, 363, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r313 != 0 ? _r313 : (let _r314 = proto_chk_tpl(73, 368, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r314 != 0 ? _r314 : (let _r315 = proto_chk_tpl(74, 373, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r315 != 0 ? _r315 : (let _r316 = proto_chk_tpl(75, 378, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r316 != 0 ? _r316 : (let _r317 = proto_chk_tpl(76, 383, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r317 != 0 ? _r317 : (let _r318 = proto_chk_tpl(77, 388, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r318 != 0 ? _r318 : (let _r319 = proto_chk_tpl(78, 393, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r319 != 0 ? _r319 : (let _r320 = proto_chk_tpl(79, 398, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r320 != 0 ? _r320 : (let _r321 = proto_chk_tpl(80, 403, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r321 != 0 ? _r321 : (let _r322 = proto_chk_tpl(81, 408, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r322 != 0 ? _r322 : (let _r323 = proto_chk_tpl(82, 413, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r323 != 0 ? _r323 : (let _r324 = proto_chk_tpl(83, 418, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r324 != 0 ? _r324 : (let _r325 = proto_chk_tpl(84, 423, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r325 != 0 ? _r325 : (let _r326 = proto_chk_tpl(85, 428, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r326 != 0 ? _r326 : (let _r327 = proto_chk_tpl(86, 433, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r327 != 0 ? _r327 : (let _r328 = proto_chk_tpl(87, 438, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r328 != 0 ? _r328 : (let _r329 = proto_chk_tpl(88, 443, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r329 != 0 ? _r329 : (let _r330 = proto_chk_tpl(89, 448, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r330 != 0 ? _r330 : (let _r331 = proto_chk_tpl(90, 453, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r331 != 0 ? _r331 : (let _r332 = proto_chk_tpl(91, 458, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r332 != 0 ? _r332 : (let _r333 = proto_chk_tpl(92, 463, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r333 != 0 ? _r333 : (let _r334 = proto_chk_tpl(93, 468, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r334 != 0 ? _r334 : (let _r335 = proto_chk_tpl(94, 473, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r335 != 0 ? _r335 : (let _r336 = proto_chk_tpl(95, 478, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r336 != 0 ? _r336 : (let _r337 = proto_chk_tpl(96, 483, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r337 != 0 ? _r337 : (let _r338 = proto_chk_tpl(97, 488, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r338 != 0 ? _r338 : (let _r339 = proto_chk_tpl(98, 493, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r339 != 0 ? _r339 : (let _r340 = proto_chk_tpl(99, 498, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r340 != 0 ? _r340 : (let _r341 = proto_chk_tpl(100, 503, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r341 != 0 ? _r341 : (let _r342 = proto_chk_tpl(101, 508, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r342 != 0 ? _r342 : (let _r343 = proto_chk_tpl(102, 513, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r343 != 0 ? _r343 : (let _r344 = proto_chk_tpl(103, 518, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r344 != 0 ? _r344 : (let _r345 = proto_chk_tpl(104, 523, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r345 != 0 ? _r345 : (let _r346 = proto_chk_tpl(105, 528, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r346 != 0 ? _r346 : (let _r347 = proto_chk_tpl(106, 533, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r347 != 0 ? _r347 : (let _r348 = proto_chk_tpl(107, 538, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r348 != 0 ? _r348 : (let _r25 = proto_chk_tpl(108, 543, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r25 != 0 ? _r25 : (let _r26 = proto_chk_tpl(109, 548, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r26 != 0 ? _r26 : (let _r27 = proto_chk_tpl(110, 553, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r27 != 0 ? _r27 : (let _r28 = proto_chk_tpl(111, 558, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r28 != 0 ? _r28 : (let _r29 = proto_chk_tpl(112, 563, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r29 != 0 ? _r29 : (let _r30 = proto_chk_tpl(113, 568, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r30 != 0 ? _r30 : (let _r31 = proto_chk_tpl(114, 573, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r31 != 0 ? _r31 : (let _r32 = proto_chk_tpl(115, 578, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r32 != 0 ? _r32 : (let _r33 = proto_chk_tpl(116, 583, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r33 != 0 ? _r33 : (let _r34 = proto_chk_tpl(117, 588, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r34 != 0 ? _r34 : (let _r35 = proto_chk_tpl(118, 593, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r35 != 0 ? _r35 : (let _r36 = proto_chk_tpl(119, 598, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r36 != 0 ? _r36 : (let _r37 = proto_chk_tpl(120, 603, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r37 != 0 ? _r37 : (let _r38 = proto_chk_tpl(121, 608, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r38 != 0 ? _r38 : (let _r39 = proto_chk_tpl(122, 613, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r39 != 0 ? _r39 : (let _r40 = proto_chk_tpl(123, 618, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r40 != 0 ? _r40 : (let _r41 = proto_chk_tpl(124, 623, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r41 != 0 ? _r41 : (let _r42 = proto_chk_tpl(125, 628, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r42 != 0 ? _r42 : (let _r43 = proto_chk_tpl(126, 633, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r43 != 0 ? _r43 : (let _r44 = proto_chk_tpl(127, 638, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r44 != 0 ? _r44 : (let _r45 = proto_chk_tpl(128, 643, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r45 != 0 ? _r45 : (let _r46 = proto_chk_tpl(129, 648, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r46 != 0 ? _r46 : (let _r47 = proto_chk_tpl(130, 653, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r47 != 0 ? _r47 : (let _r48 = proto_chk_tpl(131, 658, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r48 != 0 ? _r48 : (let _r49 = proto_chk_tpl(132, 663, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r49 != 0 ? _r49 : (let _r50 = proto_chk_tpl(133, 668, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r50 != 0 ? _r50 : (let _r51 = proto_chk_tpl(134, 673, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r51 != 0 ? _r51 : (let _r52 = proto_chk_tpl(135, 678, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r52 != 0 ? _r52 : (let _r53 = proto_chk_tpl(136, 683, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r53 != 0 ? _r53 : (let _r54 = proto_chk_tpl(137, 688, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r54 != 0 ? _r54 : (let _r55 = proto_chk_tpl(138, 693, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r55 != 0 ? _r55 : (let _r56 = proto_chk_tpl(139, 698, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r56 != 0 ? _r56 : (let _r57 = proto_chk_tpl(140, 703, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r57 != 0 ? _r57 : (let _r58 = proto_chk_tpl(141, 708, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r58 != 0 ? _r58 : (let _r59 = proto_chk_tpl(142, 713, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r59 != 0 ? _r59 : (let _r60 = proto_chk_tpl(143, 718, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r60 != 0 ? _r60 : (let _r61 = proto_chk_tpl(144, 723, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r61 != 0 ? _r61 : (let _r62 = proto_chk_tpl(145, 728, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r62 != 0 ? _r62 : (let _r63 = proto_chk_tpl(146, 733, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r63 != 0 ? _r63 : proto183_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
+(let _rchk = proto_chk_40_146(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _rchk != 0 ? _rchk : proto183_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10)))))))))));
 fn verify_ledger_record_v74(
 record_type:int,
 seq:int,
@@ -513,116 +520,9 @@ record_type_valid(record_type) == 0 ? 10 :
 (let _r95 = proto71_flag_hi_code(record_type, p14) in _r95 != 0 ? _r95 :
 (let _r96 = proto72_flag_hi_code(record_type, p14) in _r96 != 0 ? _r96 :
 (let _r97 = proto73_flag_hi_code(record_type, p14) in _r97 != 0 ? _r97 :
-(let _r98 = proto_fhi_tpl(38, 4398046511104000000, 1000000, 190, record_type, p14) in _r98 != 0 ? _r98 :
-(let _r99 = proto_fhi_tpl(39, 4398046511104000000, 8000000, 195, record_type, p14) in _r99 != 0 ? _r99 :
-(let _r100 = proto_fhi_tpl(40, 4398046511104000000, 64000000, 200, record_type, p14) in _r100 != 0 ? _r100 :
-(let _r101 = proto_fhi_tpl(41, 4398046511104000000, 512000000, 205, record_type, p14) in _r101 != 0 ? _r101 :
-(let _r102 = proto_fhi_tpl(42, 4398046511104000000, 4096000000, 210, record_type, p14) in _r102 != 0 ? _r102 :
-(let _r103 = proto_fhi_tpl(43, 4398046511104000000, 32768000000, 215, record_type, p14) in _r103 != 0 ? _r103 :
-(let _r104 = proto_fhi_tpl(44, 4398046511104000000, 262144000000, 220, record_type, p14) in _r104 != 0 ? _r104 :
-(let _r105 = proto_fhi_tpl(45, 4398046511104000000, 2097152000000, 225, record_type, p14) in _r105 != 0 ? _r105 :
-(let _r106 = proto_fhi_tpl(46, 4398046511104000000, 16777216000000, 230, record_type, p14) in _r106 != 0 ? _r106 :
-(let _r107 = proto_fhi_tpl(47, 4398046511104000000, 134217728000000, 235, record_type, p14) in _r107 != 0 ? _r107 :
-(let _r108 = proto_fhi_tpl(48, 4398046511104000000, 1073741824000000, 240, record_type, p14) in _r108 != 0 ? _r108 :
-(let _r109 = proto_fhi_tpl(49, 4398046511104000000, 8589934592000000, 245, record_type, p14) in _r109 != 0 ? _r109 :
-(let _r110 = proto_fhi_tpl(50, 4398046511104000000, 68719476736000000, 250, record_type, p14) in _r110 != 0 ? _r110 :
-(let _r111 = proto_fhi_tpl(51, 4398046511104000000, 549755813888000000, 255, record_type, p14) in _r111 != 0 ? _r111 :
-(let _r112 = proto_fhi_tpl(52, 4398046511104000000, 1000000, 260, record_type, p14) in _r112 != 0 ? _r112 :
-(let _r113 = proto_fhi_tpl(53, 4398046511104000000, 8000000, 265, record_type, p14) in _r113 != 0 ? _r113 :
-(let _r114 = proto_fhi_tpl(54, 4398046511104000000, 64000000, 270, record_type, p14) in _r114 != 0 ? _r114 :
-(let _r115 = proto_fhi_tpl(55, 4398046511104000000, 512000000, 275, record_type, p14) in _r115 != 0 ? _r115 :
-(let _r116 = proto_fhi_tpl(56, 4398046511104000000, 4096000000, 280, record_type, p14) in _r116 != 0 ? _r116 :
-(let _r117 = proto_fhi_tpl(57, 4398046511104000000, 32768000000, 285, record_type, p14) in _r117 != 0 ? _r117 :
-(let _r118 = proto_fhi_tpl(58, 4398046511104000000, 262144000000, 290, record_type, p14) in _r118 != 0 ? _r118 :
-(let _r119 = proto_fhi_tpl(59, 4398046511104000000, 2097152000000, 295, record_type, p14) in _r119 != 0 ? _r119 :
-(let _r120 = proto_fhi_tpl(60, 4398046511104000000, 16777216000000, 300, record_type, p14) in _r120 != 0 ? _r120 :
-(let _r121 = proto_fhi_tpl(61, 4398046511104000000, 134217728000000, 305, record_type, p14) in _r121 != 0 ? _r121 :
-(let _r122 = proto_fhi_tpl(62, 4398046511104000000, 1073741824000000, 310, record_type, p14) in _r122 != 0 ? _r122 :
-(let _r123 = proto_fhi_tpl(63, 4398046511104000000, 8589934592000000, 315, record_type, p14) in _r123 != 0 ? _r123 :
-(let _r124 = proto_fhi_tpl(64, 4398046511104000000, 68719476736000000, 320, record_type, p14) in _r124 != 0 ? _r124 :
-(let _r125 = proto_fhi_tpl(65, 4398046511104000000, 549755813888000000, 325, record_type, p14) in _r125 != 0 ? _r125 :
-(let _r126 = proto_fhi_tpl(66, 8246337208320000000, 1000000000000, 330, record_type, p14) in _r126 != 0 ? _r126 :
-(let _r127 = proto_fhi_tpl(67, 8246337208320000000, 8000000000000, 335, record_type, p14) in _r127 != 0 ? _r127 :
-(let _r128 = proto_fhi_tpl(68, 8246337208320000000, 64000000000000, 340, record_type, p14) in _r128 != 0 ? _r128 :
-(let _r129 = proto_fhi_tpl(69, 8246337208320000000, 512000000000000, 345, record_type, p14) in _r129 != 0 ? _r129 :
-(let _r130 = proto_fhi_tpl(70, 8246337208320000000, 4096000000000000, 350, record_type, p14) in _r130 != 0 ? _r130 :
-(let _r131 = proto_fhi_tpl(71, 8246337208320000000, 32768000000000000, 355, record_type, p14) in _r131 != 0 ? _r131 :
-(let _r132 = proto_fhi_tpl(72, 8475713208320000000, 1000000000000, 360, record_type, p14) in _r132 != 0 ? _r132 :
-(let _r133 = proto_fhi_tpl(73, 8475713208320000000, 8000000000000, 365, record_type, p14) in _r133 != 0 ? _r133 :
-(let _r134 = proto_fhi_tpl(74, 8475713208320000000, 64000000000000, 370, record_type, p14) in _r134 != 0 ? _r134 :
-(let _r135 = proto_fhi_tpl(75, 8475713208320000000, 512000000000000, 375, record_type, p14) in _r135 != 0 ? _r135 :
-(let _r136 = proto_fhi_tpl(76, 8475713208320000000, 4096000000000000, 380, record_type, p14) in _r136 != 0 ? _r136 :
-(let _r137 = proto_fhi_tpl(77, 8475713208320000000, 32768000000000000, 385, record_type, p14) in _r137 != 0 ? _r137 :
-(let _r138 = proto_fhi_tpl(78, 8737857208320000000, 1000000000000, 390, record_type, p14) in _r138 != 0 ? _r138 :
-(let _r139 = proto_fhi_tpl(79, 8737857208320000000, 8000000000000, 395, record_type, p14) in _r139 != 0 ? _r139 :
-(let _r140 = proto_fhi_tpl(80, 8737857208320000000, 64000000000000, 400, record_type, p14) in _r140 != 0 ? _r140 :
-(let _r141 = proto_fhi_tpl(81, 8737857208320000000, 512000000000000, 405, record_type, p14) in _r141 != 0 ? _r141 :
-(let _r142 = proto_fhi_tpl(82, 8737857208320000000, 4096000000000000, 410, record_type, p14) in _r142 != 0 ? _r142 :
-(let _r143 = proto_fhi_tpl(83, 8737857208320000000, 32768000000000000, 415, record_type, p14) in _r143 != 0 ? _r143 :
-(let _r144 = proto_fhi_tpl(84, 9000001208320000000, 1000000000000, 420, record_type, p14) in _r144 != 0 ? _r144 :
-(let _r145 = proto_fhi_tpl(85, 9000001208320000000, 8000000000000, 425, record_type, p14) in _r145 != 0 ? _r145 :
-(let _r146 = proto_fhi_tpl(86, 9000001208320000000, 64000000000000, 430, record_type, p14) in _r146 != 0 ? _r146 :
-(let _r147 = proto_fhi_tpl(87, 9000001208320000000, 512000000000000, 435, record_type, p14) in _r147 != 0 ? _r147 :
-(let _r148 = proto_fhi_tpl(88, 9000001208320000000, 4096000000000000, 440, record_type, p14) in _r148 != 0 ? _r148 :
-(let _r149 = proto_fhi_tpl(89, 9030000000000000000, 1000000000000, 445, record_type, p14) in _r149 != 0 ? _r149 :
-(let _r150 = proto_fhi_tpl(90, 9030000000000000000, 8000000000000, 450, record_type, p14) in _r150 != 0 ? _r150 :
-(let _r151 = proto_fhi_tpl(91, 9030000000000000000, 64000000000000, 455, record_type, p14) in _r151 != 0 ? _r151 :
-(let _r152 = proto_fhi_tpl(92, 9030000000000000000, 512000000000000, 460, record_type, p14) in _r152 != 0 ? _r152 :
-(let _r153 = proto_fhi_tpl(93, 9030000000000000000, 4096000000000000, 465, record_type, p14) in _r153 != 0 ? _r153 :
-(let _r154 = proto_fhi_tpl(94, 9060000000000000000, 1000000000000, 470, record_type, p14) in _r154 != 0 ? _r154 :
-(let _r155 = proto_fhi_tpl(95, 9060000000000000000, 8000000000000, 475, record_type, p14) in _r155 != 0 ? _r155 :
-(let _r156 = proto_fhi_tpl(96, 9060000000000000000, 64000000000000, 480, record_type, p14) in _r156 != 0 ? _r156 :
-(let _r157 = proto_fhi_tpl(97, 9060000000000000000, 512000000000000, 485, record_type, p14) in _r157 != 0 ? _r157 :
-(let _r158 = proto_fhi_tpl(98, 9060000000000000000, 4096000000000000, 490, record_type, p14) in _r158 != 0 ? _r158 :
-(let _r159 = proto_fhi_tpl(99, 9090000000000000000, 1000000000000, 495, record_type, p14) in _r159 != 0 ? _r159 :
-(let _r160 = proto_fhi_tpl(100, 9090000000000000000, 8000000000000, 500, record_type, p14) in _r160 != 0 ? _r160 :
-(let _r161 = proto_fhi_tpl(101, 9090000000000000000, 64000000000000, 505, record_type, p14) in _r161 != 0 ? _r161 :
-(let _r162 = proto_fhi_tpl(102, 9090000000000000000, 512000000000000, 510, record_type, p14) in _r162 != 0 ? _r162 :
-(let _r163 = proto_fhi_tpl(103, 9090000000000000000, 4096000000000000, 515, record_type, p14) in _r163 != 0 ? _r163 :
-(let _r164 = proto_fhi_tpl(104, 9120000000000000000, 1000000000000, 520, record_type, p14) in _r164 != 0 ? _r164 :
-(let _r165 = proto_fhi_tpl(105, 9120000000000000000, 8000000000000, 525, record_type, p14) in _r165 != 0 ? _r165 :
-(let _r166 = proto_fhi_tpl(106, 9120000000000000000, 64000000000000, 530, record_type, p14) in _r166 != 0 ? _r166 :
-(let _r167 = proto_fhi_tpl(107, 9120000000000000000, 512000000000000, 535, record_type, p14) in _r167 != 0 ? _r167 :
-(let _r168 = proto_fhi_tpl(108, 9120000000000000000, 4096000000000000, 540, record_type, p14) in _r168 != 0 ? _r168 :
-(let _r169 = proto_fhi_tpl(109, 9150000000000000000, 1000000000000, 545, record_type, p14) in _r169 != 0 ? _r169 :
-(let _r170 = proto_fhi_tpl(110, 9150000000000000000, 8000000000000, 550, record_type, p14) in _r170 != 0 ? _r170 :
-(let _r171 = proto_fhi_tpl(111, 9150000000000000000, 64000000000000, 555, record_type, p14) in _r171 != 0 ? _r171 :
-(let _r172 = proto_fhi_tpl(112, 9150000000000000000, 512000000000000, 560, record_type, p14) in _r172 != 0 ? _r172 :
-(let _r173 = proto_fhi_tpl(113, 9150000000000000000, 4096000000000000, 565, record_type, p14) in _r173 != 0 ? _r173 :
-(let _r174 = proto_fhi_tpl(114, 9180000000000000000, 1000000000000, 570, record_type, p14) in _r174 != 0 ? _r174 :
-(let _r175 = proto_fhi_tpl(115, 9180000000000000000, 8000000000000, 575, record_type, p14) in _r175 != 0 ? _r175 :
-(let _r176 = proto_fhi_tpl(116, 9180000000000000000, 64000000000000, 580, record_type, p14) in _r176 != 0 ? _r176 :
-(let _r177 = proto_fhi_tpl(117, 9180000000000000000, 512000000000000, 585, record_type, p14) in _r177 != 0 ? _r177 :
-(let _r178 = proto_fhi_tpl(118, 9180000000000000000, 4096000000000000, 590, record_type, p14) in _r178 != 0 ? _r178 :
-(let _r179 = proto_fhi_tpl(119, 9210000000000000000, 1000000000000, 595, record_type, p14) in _r179 != 0 ? _r179 :
-(let _r180 = proto_fhi_tpl(120, 9210000000000000000, 8000000000000, 600, record_type, p14) in _r180 != 0 ? _r180 :
-(let _r181 = proto_fhi_tpl(121, 9210000000000000000, 64000000000000, 605, record_type, p14) in _r181 != 0 ? _r181 :
-(let _r182 = proto_fhi_tpl(122, 9210000000000000000, 512000000000000, 610, record_type, p14) in _r182 != 0 ? _r182 :
-(let _r183 = proto_fhi_tpl(123, 9215000000000000000, 1000000000000, 615, record_type, p14) in _r183 != 0 ? _r183 :
-(let _r184 = proto_fhi_tpl(124, 9215000000000000000, 8000000000000, 620, record_type, p14) in _r184 != 0 ? _r184 :
-(let _r185 = proto_fhi_tpl(125, 9215000000000000000, 64000000000000, 625, record_type, p14) in _r185 != 0 ? _r185 :
-(let _r186 = proto_fhi_tpl(126, 9215000000000000000, 512000000000000, 630, record_type, p14) in _r186 != 0 ? _r186 :
-(let _r187 = proto_fhi_tpl(127, 9219000000000000000, 1000000000000, 635, record_type, p14) in _r187 != 0 ? _r187 :
-(let _r188 = proto_fhi_tpl(128, 9219000000000000000, 8000000000000, 640, record_type, p14) in _r188 != 0 ? _r188 :
-(let _r189 = proto_fhi_tpl(129, 9219000000000000000, 64000000000000, 645, record_type, p14) in _r189 != 0 ? _r189 :
-(let _r190 = proto_fhi_tpl(130, 9219000000000000000, 512000000000000, 650, record_type, p14) in _r190 != 0 ? _r190 :
-(let _r191 = proto_fhi_tpl(131, 1000000000000000000, 1000000000000, 655, record_type, p14) in _r191 != 0 ? _r191 :
-(let _r192 = proto_fhi_tpl(132, 1000000000000000000, 8000000000000, 660, record_type, p14) in _r192 != 0 ? _r192 :
-(let _r193 = proto_fhi_tpl(133, 1000000000000000000, 64000000000000, 665, record_type, p14) in _r193 != 0 ? _r193 :
-(let _r194 = proto_fhi_tpl(134, 1000000000000000000, 512000000000000, 670, record_type, p14) in _r194 != 0 ? _r194 :
-(let _r195 = proto_fhi_tpl(135, 1004000000000000000, 1000000000000, 675, record_type, p14) in _r195 != 0 ? _r195 :
-(let _r196 = proto_fhi_tpl(136, 1004000000000000000, 8000000000000, 680, record_type, p14) in _r196 != 0 ? _r196 :
-(let _r197 = proto_fhi_tpl(137, 1004000000000000000, 64000000000000, 685, record_type, p14) in _r197 != 0 ? _r197 :
-(let _r198 = proto_fhi_tpl(138, 1004000000000000000, 512000000000000, 690, record_type, p14) in _r198 != 0 ? _r198 :
-(let _r199 = proto_fhi_tpl(139, 1008000000000000000, 1000000000000, 695, record_type, p14) in _r199 != 0 ? _r199 :
+(let _rfhi = proto_fhi_38_145(record_type, p14) in _rfhi != 0 ? _rfhi :
 (let _r200 = proto183_flag_hi_code(record_type, p14) in _r200 != 0 ? _r200 :
 (let _r201 = proto182_flag_hi_code(record_type, p14) in _r201 != 0 ? _r201 :
-(let _r202 = proto_fhi_tpl(145, 1012000000000000000, 64000000000000, 725, record_type, p14) in _r202 != 0 ? _r202 :
-(let _r203 = proto_fhi_tpl(144, 1012000000000000000, 8000000000000, 720, record_type, p14) in _r203 != 0 ? _r203 :
-(let _r204 = proto_fhi_tpl(143, 1012000000000000000, 1000000000000, 715, record_type, p14) in _r204 != 0 ? _r204 :
-(let _r205 = proto_fhi_tpl(142, 1008000000000000000, 512000000000000, 710, record_type, p14) in _r205 != 0 ? _r205 :
-(let _r206 = proto_fhi_tpl(141, 1008000000000000000, 64000000000000, 705, record_type, p14) in _r206 != 0 ? _r206 :
-(let _r207 = proto_fhi_tpl(140, 1008000000000000000, 8000000000000, 700, record_type, p14) in _r207 != 0 ? _r207 :
 (genesis_invalid(record_type, seq, parent_seq) == 1 ? 19 :
 (seq_non_monotonic(record_type, seq, parent_seq) == 1 ? 20 :
 (elf_tampered(elf_flags) == 1 ? 21 :
@@ -688,4 +588,4 @@ record_type_valid(record_type) == 0 ? 10 :
 (rent_amount_and_epochs_bad(record_type, p7, p8, p9, p10) == 1 ? 159 :
 (feeburn_contract_bad(record_type, status, proof_failed, elf_flags, ancestor_count, seq) == 1 ? 163 :
 (feeburn_ratio_and_epochs_bad(record_type, p7, p8, p9, p10) == 1 ? 164 :
-verify_tail_69_72(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
+verify_tail_69_72(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));

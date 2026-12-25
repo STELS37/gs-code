@@ -1,9 +1,9 @@
 import std/policy-eval
-fn om_gov_eval(a0:int,a1:int,a2:int,a3:int,a4:int,a5:int,e0:int,e3:int,d0:int,d1:int,r0:int,r1:int,r2:int,r3:int)->int=((a0<0||a0>120||a1<0||a1>100||a2<0||a2>30||a3<0||a3>100||std_is_bool(a4)==0||std_is_bool(a5)==0)?1:0)==1?-1:(a5==1||a0>=e0||a3>=e3?4:(a0>=d0||a1>=d1?2:(a0>=r0||a1>=r1||a2>=r2||a3>=r3||a4==0?1:0)));
+fn om_gov_eval(a0:int,a1:int,a2:int,a3:int,a4:int,a5:int,e0:int,e3:int,d0:int,d1:int,r0:int,r1:int,r2:int,r3:int)->int=((a0<0||a0>120||a1<0||a1>100||a2<0||a2>30||a3<0||a3>100||((a4 | a5) & -2) != 0)?1:0)==1?-1:(a5==1||a0>=e0||a3>=e3?4:(a0>=d0||a1>=d1?2:(a0>=r0||a1>=r1||a2>=r2||a3>=r3||a4==0?1:0)));
 fn om_gov_governance_milestone_120_gate(tiers_ok:int, err_cnt:int, max_err:int, quorum_ok:int, rollback_ok:int, canary_mode:int) -> int
 ensures (result >= -1 && result <= 4) =
-std_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
-std_is_bool(quorum_ok) == 0 || std_is_bool(rollback_ok) == 0 || std_is_bool(canary_mode) == 0 ? -1 :
+(tiers_ok & -2) != 0 || err_cnt < 0 || max_err < 0 ||
+((quorum_ok | rollback_ok | canary_mode) & -2) != 0 ? -1 :
 (tiers_ok == 0 || quorum_ok == 0 || err_cnt > max_err ? 0 :
 (rollback_ok == 0 ? 1 :
 (canary_mode == 1 ? 2 :
@@ -11,8 +11,7 @@ std_is_bool(quorum_ok) == 0 || std_is_bool(rollback_ok) == 0 || std_is_bool(cana
 fn om_gov_webhook_sig_skew_guard(skew_sec:int, max_skew:int, sig_ok:int, replay_ok:int, grace_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 skew_sec < 0 || max_skew < 0 ||
-std_is_bool(sig_ok) == 0 || std_is_bool(replay_ok) == 0 ||
-std_is_bool(grace_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
+((sig_ok | replay_ok | grace_flag | audit_ok) & -2) != 0 ? -1 :
 (audit_ok == 0 || sig_ok == 0 || replay_ok == 0 ? 0 :
 (skew_sec > max_skew && grace_flag == 0 ? 0 :
 (skew_sec > max_skew && grace_flag == 1 ? 2 :
@@ -20,8 +19,7 @@ std_is_bool(grace_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 fn om_gov_backup_verify_restore_gate(rpo_min:int, max_rpo:int, hash_ok:int, drill_ok:int, exempt_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 rpo_min < 0 || max_rpo < 0 ||
-std_is_bool(hash_ok) == 0 || std_is_bool(drill_ok) == 0 ||
-std_is_bool(exempt_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
+((hash_ok | drill_ok | exempt_flag | audit_ok) & -2) != 0 ? -1 :
 (audit_ok == 0 || hash_ok == 0 ? 0 :
 (rpo_min > max_rpo && exempt_flag == 0 ? 0 :
 (drill_ok == 0 ? 1 :
@@ -30,309 +28,299 @@ std_is_bool(exempt_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 fn om_gov_rate_limit_adaptive_guard(rps_pct:int, max_pct:int, burst_ok:int, ddosed_flag:int, grace_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 rps_pct < 0 || max_pct < 0 ||
-std_is_bool(burst_ok) == 0 || std_is_bool(ddosed_flag) == 0 ||
-std_is_bool(grace_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
+((burst_ok | ddosed_flag | grace_flag | audit_ok) & -2) != 0 ? -1 :
 (audit_ok == 0 || ddosed_flag == 1 ? 0 :
 (rps_pct > max_pct && grace_flag == 0 ? 0 :
 (burst_ok == 0 ? 1 :
 (rps_pct > max_pct && grace_flag == 1 ? 2 :
 (rps_pct > 0 ? 3 : 4)))));
 fn om_gov_dispatch_v6(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-dom_eff == 1 ? (std_in_range(a0, 0, 10) == 0 || std_in_range(a1, 0, 10) == 0 || std_is_bool(a2) == 0 || std_is_bool(a3) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+dom_eff == 1 ? (std_in_range(a0, 0, 10) == 0 || std_in_range(a1, 0, 10) == 0 || ((a2 | a3 | a4 | a5) & -2) != 0 ? -1 :
 (a5 == 1 ? 0 :
 (a2 == 0 ? 1 :
 (a3 == 0 && a1 >= 3 ? 2 :
 (std_role_ge(a0, a1) == 0 && a4 == 0 ? 3 : 4))))) :
-(dom_eff == 2 ? (std_in_range(a0, 0, 3) == 0 || std_is_bool(a1) == 0 || std_is_bool(a2) == 0 || std_is_bool(a3) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 2 ? (std_in_range(a0, 0, 3) == 0 || ((a1 | a2 | a3 | a4 | a5) & -2) != 0 ? -1 :
 (a0 == 2 ? 0 :
 ((a0 == 1 ? 1 : 0) == 0 || a2 == 0 ? 1 :
 (a1 == 0 ? 2 :
 (a3 == 1 || (a4 == 1 && a5 == 0) ? 3 : 4))))) :
-(dom_eff == 3 ? (a0 < 0 || a1 <= 0 || a2 < 0 || a3 <= 0 || a4 < 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 3 ? (a0 < 0 || a1 <= 0 || a2 < 0 || a3 <= 0 || a4 < 0 || (a5 & -2) != 0 ? -1 :
 (a5 == 0 ? 0 :
 (a0 > a1 ? 1 :
 (a2 > a3 ? 2 :
 (a4 > 256 ? 3 : 4))))) :
-(dom_eff == 4 ? (a0 < 0 || a1 <= 0 || a2 < 0 || a3 <= 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 4 ? (a0 < 0 || a1 <= 0 || a2 < 0 || a3 <= 0 || ((a4 | a5) & -2) != 0 ? -1 :
 (a5 == 1 ? 0 :
 (a2 >= a3 ? 1 :
 (a0 >= a1 ? 2 :
 (a4 == 0 ? 3 : 4))))) :
-(dom_eff == 5 ? (std_in_range(a0, 0, 3) == 0 || a1 < 0 || a2 < 0 || std_is_bool(a3) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 5 ? (std_in_range(a0, 0, 3) == 0 || a1 < 0 || a2 < 0 || ((a3 | a4 | a5) & -2) != 0 ? -1 :
 (a3 == 1 || a0 == 3 ? 0 :
 (a4 == 1 && a0 >= 2 ? 1 :
 (a1 >= a2 && a2 > 0 ? 2 :
 (a5 == 0 ? 3 : 4))))) :
-(dom_eff == 6 ? (std_in_range(a0, 0, 15) == 0 || std_in_range(a1, 0, 15) == 0 || std_is_bool(a2) == 0 || std_is_bool(a3) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 6 ? (std_in_range(a0, 0, 15) == 0 || std_in_range(a1, 0, 15) == 0 || ((a2 | a3 | a4 | a5) & -2) != 0 ? -1 :
 (a2 == 0 && a5 == 0 ? 0 :
 (a3 == 0 ? 1 :
 (a0 == a1 ? 2 :
 (a4 == 1 && a5 == 0 ? 3 : 4))))) :
-(dom_eff == 7 ? (std_in_range(a0, 0, 7) == 0 || std_in_range(a1, 0, 7) == 0 || std_is_bool(a2) == 0 || a3 < 0 || a4 < 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 7 ? (std_in_range(a0, 0, 7) == 0 || std_in_range(a1, 0, 7) == 0 || (a2 & -2) != 0 || a3 < 0 || a4 < 0 || (a5 & -2) != 0 ? -1 :
 ((a0 == 4 || a0 == 5 || a0 == 6 ? 1 : 0) == 1 ? 0 :
 (a5 == 1 && a1 == 6 ? 2 :
 (a0 == 2 && a2 == 0 ? 1 :
 (a1 == 2 && a3 > a4 ? 3 : 4))))) :
-(dom_eff == 8 ? (std_in_range(a0, 0, 3) == 0 || a1 < 0 || a2 < 0 || std_is_bool(a3) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 8 ? (std_in_range(a0, 0, 3) == 0 || a1 < 0 || a2 < 0 || ((a3 | a4 | a5) & -2) != 0 ? -1 :
 (a5 == 1 ? 0 :
 (a0 >= 3 && a4 == 0 ? 1 :
 (a3 == 1 ? 4 :
 (a1 > a2 || a0 >= 2 ? 2 : 3))))) :
-(dom_eff == 9 ? (a0 < 0 || a1 < 0 || a2 <= 0 || a1 > a2 || a5 < 0 || std_is_bool(a3) == 0 || std_is_bool(a4) == 0 ? -1 :
+(dom_eff == 9 ? (a0 < 0 || a1 < 0 || a2 <= 0 || a1 > a2 || a5 < 0 || ((a3 | a4) & -2) != 0 ? -1 :
 (a3 == 1 && a4 == 0 ? 3 :
 (a0 > a2 && a4 == 1 ? 0 :
 (std_within_grace(a0, a2, a5) == 0 ? 1 :
 (a0 >= a1 ? 2 : 4))))) :
-(dom_eff == 10 ? (std_is_bool(a0) == 0 || std_is_bool(a1) == 0 || std_is_bool(a2) == 0 || std_is_bool(a3) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 10 ? (((a0 | a1 | a2 | a3 | a4 | a5) & -2) != 0 ? -1 :
 (a5 == 1 ? 3 :
 (a2 == 1 && a3 == 0 ? 0 :
 (a4 == 0 ? 1 :
 (a0 == 0 || a1 == 0 ? 2 : 4))))) :
-(dom_eff == 11 ? (std_in_range(a0, 0, 4) == 0 || a1 < 0 || a2 < 0 || std_is_bool(a3) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 11 ? (std_in_range(a0, 0, 4) == 0 || a1 < 0 || a2 < 0 || ((a3 | a4 | a5) & -2) != 0 ? -1 :
 (a5 == 1 || a0 == 4 ? 0 :
 (a0 == 0 || a0 == 1 ? 1 :
 (a1 >= a2 ? 2 :
 ((a0 == 2 || a0 == 3 || a4 == 1) && a3 == 1 ? 3 : 2))))) :
-(dom_eff == 12 ? (std_in_range(a0, 0, 2) == 0 || a1 < 0 || a2 <= 0 || std_is_bool(a3) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 12 ? (std_in_range(a0, 0, 2) == 0 || a1 < 0 || a2 <= 0 || ((a3 | a4 | a5) & -2) != 0 ? -1 :
 (a5 == 1 ? 3 :
 (a0 == 1 && a4 == 1 ? 2 :
 (a0 == 1 ? 1 :
 (a0 == 2 && a3 == 1 ? 3 :
 (a0 == 2 && a3 == 0 ? 0 :
 (a1 >= a2 ? 0 : 4))))))) :
-(dom_eff == 13 ? (std_is_bool(a0) == 0 || std_is_bool(a1) == 0 || std_is_bool(a2) == 0 || std_is_bool(a3) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 13 ? (((a0 | a1 | a2 | a3 | a4 | a5) & -2) != 0 ? -1 :
 (a0 == 1 || a4 == 1 ? 0 :
 (a1 == 1 ? 1 :
 (a2 == 1 ? 2 :
 ((a0 == 0 && a1 == 0 && a2 == 0 ? 1 : 0) == 1 && a3 == 0 && a5 == 0 ? 3 : 4))))) :
-(dom_eff == 14 ? (std_is_bool(a0) == 0 || std_is_bool(a1) == 0 || std_is_bool(a2) == 0 || std_is_bool(a3) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 14 ? (((a0 | a1 | a2 | a3 | a4 | a5) & -2) != 0 ? -1 :
 (a0 == 0 ? 0 :
 (a1 == 0 ? 1 :
 (a2 == 0 && a5 == 0 ? 2 :
 (a3 == 0 || a4 == 0 ? 3 : 4))))) :
-(dom_eff == 15 ? (std_in_range(a0, 0, 15) == 0 || a1 < 0 || a2 < 0 || a3 <= 0 || a2 > a3 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 15 ? (std_in_range(a0, 0, 15) == 0 || a1 < 0 || a2 < 0 || a3 <= 0 || a2 > a3 || ((a4 | a5) & -2) != 0 ? -1 :
 (a1 >= a3 && a5 == 0 ? 0 :
 (a4 == 0 && a5 == 0 ? 1 :
 (a1 >= a3 && a5 == 1 ? 2 :
 (a1 >= a2 ? 3 : 4))))) :
-(dom_eff == 16 ? (a0 < 0 || a1 <= 0 || a2 < 0 || a3 <= 0 || a4 < 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 16 ? (a0 < 0 || a1 <= 0 || a2 < 0 || a3 <= 0 || a4 < 0 || (a5 & -2) != 0 ? -1 :
 (a0 >= a1 && a5 == 0 ? 0 :
 (a2 > a3 ? 1 :
 (a4 > 120 && a5 == 0 ? 2 :
 (a5 == 1 && (a0 >= a1 || a4 > 120) ? 3 : 4))))) :
-(dom_eff == 17 ? (std_in_range(a0, 0, 10) == 0 || std_in_range(a1, 0, 10) == 0 || std_is_bool(a2) == 0 || std_is_bool(a3) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 17 ? (std_in_range(a0, 0, 10) == 0 || std_in_range(a1, 0, 10) == 0 || ((a2 | a3 | a4 | a5) & -2) != 0 ? -1 :
 (a4 == 1 ? (a2 == 0 ? 3 : 4) :
 (a3 == 1 ? 2 :
 (a2 == 0 ? 3 :
 (a5 == 1 && a1 > a0 ? 1 : 0))))) :
-(dom_eff == 18 ? (std_in_range(a0, 1, 14) == 0 || std_in_range(a1, 1, 14) == 0 || std_in_range(a2, 0, 4) == 0 || std_in_range(a3, 0, 4) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 18 ? (std_in_range(a0, 1, 14) == 0 || std_in_range(a1, 1, 14) == 0 || std_in_range(a2, 0, 4) == 0 || std_in_range(a3, 0, 4) == 0 || ((a4 | a5) & -2) != 0 ? -1 :
 (((a0 == 2 || a0 == 13 || a0 == 14) && a2 <= 2) || ((a1 == 2 || a1 == 13 || a1 == 14) && a3 <= 2) ? 0 :
 (a4 == 1 && (a2 == 4 || a3 == 4) ? 1 :
 (a2 == a3 && a5 == 0 ? 2 :
 (a0 >= a1 ? 3 : 4))))) :
-(dom_eff == 19 ? (std_in_range(a0, 0, 3) == 0 || a1 < 0 || a2 < 0 || std_in_range(a3, 0, 5) == 0 || std_in_range(a4, 0, 100) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 19 ? (std_in_range(a0, 0, 3) == 0 || a1 < 0 || a2 < 0 || std_in_range(a3, 0, 5) == 0 || std_in_range(a4, 0, 100) == 0 || (a5 & -2) != 0 ? -1 :
 (a0 == 3 || a1 <= 5 ? 0 :
 (a5 == 1 || a2 >= 60 || (a0 == 2 && a3 >= 3) ? 1 :
 (a4 >= 95 && a0 == 0 ? 4 :
 (a0 == 2 || a1 <= 30 || a3 >= 4 ? 2 : 3))))) :
-(dom_eff == 20 ? (a0 < 0 || a1 <= 0 || a2 < 0 || a3 <= 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 20 ? (a0 < 0 || a1 <= 0 || a2 < 0 || a3 <= 0 || ((a4 | a5) & -2) != 0 ? -1 :
 (a5 == 1 ? 3 :
 (a4 == 1 ? 1 :
 (a0 >= a1 ? 0 :
 (a2 >= a3 ? 2 : 4))))) :
-(dom_eff == 21 ? (std_in_range(a0, 0, 2) == 0 || std_in_range(a1, 0, 100) == 0 || std_is_bool(a2) == 0 || std_is_bool(a3) == 0 || std_in_range(a4, 0, 3) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 21 ? (std_in_range(a0, 0, 2) == 0 || std_in_range(a1, 0, 100) == 0 || ((a2 | a3) & -2) != 0 || std_in_range(a4, 0, 3) == 0 || (a5 & -2) != 0 ? -1 :
 (a0 == 2 && a1 > 10 && a4 == 0 ? 4 :
 (a2 == 1 && (a0 <= 1 || a1 <= 10) ? 1 :
 (a3 == 1 && a0 == 1 && a4 <= 2 ? 3 :
 (a5 == 1 && (a0 == 0 || a1 <= 5) ? 2 :
 (a0 == 2 && a1 > 0 ? 4 : 0)))))) :
-(dom_eff == 22 ? (std_in_range(a0, 0, 2) == 0 || a1 < 0 || a2 <= 0 || a3 < 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 22 ? (std_in_range(a0, 0, 2) == 0 || a1 < 0 || a2 <= 0 || a3 < 0 || ((a4 | a5) & -2) != 0 ? -1 :
 (a0 == 2 && a4 == 1 ? 2 :
 ((a0 == 2 || a1 >= a2) && a3 > 0 ? 3 :
 (a0 == 2 || a1 >= a2 ? 0 :
 (a0 == 1 && a5 == 0 ? 1 : 4))))) :
-(dom_eff == 23 ? (std_in_range(a0, 0, 100) == 0 || std_in_range(a1, 1, 100) == 0 || std_is_bool(a2) == 0 || std_is_bool(a3) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 23 ? (std_in_range(a0, 0, 100) == 0 || std_in_range(a1, 1, 100) == 0 || ((a2 | a3 | a4 | a5) & -2) != 0 ? -1 :
 (a5 == 1 ? 0 :
 (a0 >= a1 ?
 (a4 == 1 ? 2 :
 (a3 == 1 && a2 == 0 ? 1 :
 (a2 == 1 ? 3 : 0))) :
 4))) :
-(dom_eff == 24 ? (std_in_range(a0, 0, 3) == 0 || std_in_range(a1, 0, 3) == 0 || std_is_bool(a2) == 0 || std_is_bool(a3) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 24 ? (std_in_range(a0, 0, 3) == 0 || std_in_range(a1, 0, 3) == 0 || ((a2 | a3 | a4 | a5) & -2) != 0 ? -1 :
 (a3 == 1 ? 0 :
 (a0 == 0 && a5 == 1 ? 4 :
 (a1 == 3 || (a2 == 1 && a4 == 1) ? 1 :
 (a1 == 2 && a0 <= 2 ? 2 : 3))))) :
-(dom_eff == 25 ? (a0 < 0 || a1 <= 0 || a2 < 0 || a3 < 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 25 ? (a0 < 0 || a1 <= 0 || a2 < 0 || a3 < 0 || ((a4 | a5) & -2) != 0 ? -1 :
 (a0 <= a1 ? 4 :
 (a4 == 1 && a2 < a3 ? 2 :
 (a5 == 1 && a2 < a3 ? 3 :
 (a2 >= a3 && a3 > 0 ? 1 : 0))))) :
-(dom_eff == 26 ? (std_is_bool(a0) == 0 || std_is_bool(a1) == 0 || std_in_range(a2, 0, 100) == 0 || std_is_bool(a3) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 26 ? (((a0 | a1) & -2) != 0 || std_in_range(a2, 0, 100) == 0 || ((a3 | a4 | a5) & -2) != 0 ? -1 :
 (a1 == 1 ?
 (a4 == 1 ? 3 : 1) :
 (a0 == 1 && a3 == 0 ? 0 :
 (a2 >= 80 && a3 == 0 ? 0 :
 (a5 == 0 ? 2 : 4))))) :
-(dom_eff == 27 ? (std_in_range(a0, 0, 100) == 0 || std_in_range(a1, 0, 100) == 0 || std_in_range(a2, 1, 100) == 0 || std_is_bool(a3) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 27 ? (std_in_range(a0, 0, 100) == 0 || std_in_range(a1, 0, 100) == 0 || std_in_range(a2, 1, 100) == 0 || ((a3 | a4 | a5) & -2) != 0 ? -1 :
 (a0 >= a2 && (a4 == 0 || a1 >= a2 || a5 == 0) ?
 (a3 == 1 && a5 == 0 ? 2 : 0) :
 (a0 >= a2 && a4 == 1 && a5 == 1 ? 1 :
 (a3 == 1 ? 4 :
 (a4 == 1 && a1 < a0 ? 3 : 4))))) :
-(dom_eff == 28 ? (std_in_range(a0, 0, 3) == 0 || a1 < 0 || std_in_range(a2, 0, 100) == 0 || std_is_bool(a3) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 28 ? (std_in_range(a0, 0, 3) == 0 || a1 < 0 || std_in_range(a2, 0, 100) == 0 || ((a3 | a4 | a5) & -2) != 0 ? -1 :
 (a0 == 0 && a2 < 15 && a1 > 0 && a3 == 1 ? 1 :
 (a0 == 1 && a2 < 15 && a1 > 0 && a3 == 1 && a4 == 0 ? 2 :
 (a0 >= 2 && a5 == 1 ? 3 :
 (a2 == 0 ? 0 : 4))))) :
-(dom_eff == 29 ? (std_in_range(a0, 0, 3) == 0 || std_in_range(a1, 0, 100) == 0 || std_is_bool(a2) == 0 || std_is_bool(a3) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 29 ? (std_in_range(a0, 0, 3) == 0 || std_in_range(a1, 0, 100) == 0 || ((a2 | a3 | a4 | a5) & -2) != 0 ? -1 :
 (a2 == 1 && a0 < 3 ? 0 :
 (a4 == 0 ? 1 :
 (a3 == 1 && a0 < 2 ? 2 :
 (a1 >= 90 ?
 (a5 == 1 ? 3 : 2) :
 4))))) :
-(dom_eff == 30 ? (std_in_range(a0, 0, 150) == 0 || std_in_range(a1, 0, 150) == 0 || std_in_range(a2, 0, 3) == 0 || std_is_bool(a3) == 0 || a4 < 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 30 ? (std_in_range(a0, 0, 150) == 0 || std_in_range(a1, 0, 150) == 0 || std_in_range(a2, 0, 3) == 0 || (a3 & -2) != 0 || a4 < 0 || (a5 & -2) != 0 ? -1 :
 (a2 == 3 ? (a0 > 130 && a5 == 0 ? 1 : 4) :
 (a3 == 1 && a2 == 0 ? 0 :
 (a1 > 100 && a5 == 1 && a2 >= 1 ? 3 :
 (a0 >= 100 ? (a2 == 1 ? 2 : (a2 == 0 ? 0 : 1)) :
 (a4 > 500 && a2 == 0 ? 1 : 4)))))) :
-(dom_eff == 31 ? (std_in_range(a0, 0, 3) == 0 || a1 < 0 || std_is_bool(a2) == 0 || std_is_bool(a3) == 0 || a4 < 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 31 ? (std_in_range(a0, 0, 3) == 0 || a1 < 0 || ((a2 | a3) & -2) != 0 || a4 < 0 || (a5 & -2) != 0 ? -1 :
 (a0 == 3 && (a2 == 0 || a1 >= 10 || a4 >= 3) ? 0 :
 (a5 == 1 && a0 <= 1 ? 1 :
 (a3 == 0 ? 2 :
 (a2 == 0 && (a1 >= 15 || a4 >= 2) ? 3 : 4))))) :
-(dom_eff == 32 ? (a0 < 0 || a1 <= 0 || std_is_bool(a2) == 0 || std_is_bool(a3) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 32 ? (a0 < 0 || a1 <= 0 || ((a2 | a3 | a4 | a5) & -2) != 0 ? -1 :
 (a2 == 1 ? 0 :
 (a3 == 0 ? 1 :
 (a0 >= a1 ? 2 :
 (a5 == 0 ? 4 :
 (a4 == 1 ? 3 : 0)))))) : -1)))))))))))))))))))))))))))))));
 fn om_gov_dispatch_v8(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-dom_eff == 37 ? (a0 < 0 || a1 <= 0 || std_is_bool(a2) == 0 ||
-std_is_bool(a3) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+dom_eff == 37 ? (a0 < 0 || a1 <= 0 || ((a2 | a3 | a4 | a5) & -2) != 0 ? -1 :
 (a2 == 1 || (a0 > a1 && a3 == 0) ? 0 :
 (a0 >= a1 ? 1 :
 (a0 * 4 >= a1 * 3 && a3 == 0 ? 2 :
 (a0 * 4 >= a1 * 3 || (a4 == 1 && a5 == 1) ? 3 : 4))))) :
 (dom_eff == 38 ? (a0 < 0 || a1 < 0 || std_in_range(a2, 0, 100) == 0 ||
-std_is_bool(a3) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+((a3 | a4 | a5) & -2) != 0 ? -1 :
 (a2 == 0 || (a0 >= 144 && a1 >= 60) ? 0 :
 (a0 >= 60 && a1 >= 30 && (a3 == 1 || a5 == 1) ? 1 :
 (a2 <= 15 && a4 == 1 ? 2 :
 (a1 >= 10 || a2 <= 30 ? 3 : 4))))) :
 (dom_eff == 39 ? (std_in_range(a0, 0, 100) == 0 || a1 < 0 || a2 <= 0 || a3 < 0 ||
-std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+((a4 | a5) & -2) != 0 ? -1 :
 (a5 == 1 && a4 == 0 && (a0 >= 50 || a3 >= 5) ? 0 :
 (a4 == 1 && (a0 >= 40 || a3 >= 4 || a1 >= a2) ? 1 :
 (a3 >= 2 || a0 >= 20 ? 2 :
 (a1 * 2 >= a2 ? 3 : 4))))) :
-(dom_eff == 40 ? (std_is_bool(a0) == 0 || a1 < 0 || std_is_bool(a2) == 0 ||
-std_is_bool(a3) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 40 ? ((a0 & -2) != 0 || a1 < 0 || ((a2 | a3 | a4 | a5) & -2) != 0 ? -1 :
 (a2 == 0 || (a3 == 1 && a0 == 0 && a1 >= 5) ? 0 :
 (a3 == 1 && a0 == 0 && a4 == 0 ? 1 :
 (a0 == 0 && a4 == 1 && a5 == 0 ? 2 :
 (a1 > 0 || a5 == 1 ? 3 : 4))))) :
 (dom_eff == 33 ? (std_in_range(a0, 0, 100) == 0 || std_in_range(a1, 0, 100) == 0 ||
 a2 < 1 || a3 < 1 || a2 > a3 ||
-std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+((a4 | a5) & -2) != 0 ? -1 :
 ((a0 >= 90 || a1 >= 92) ?
 (a2 >= a3 ? 1 : (a4 == 0 ? 0 : 2)) :
 ((a0 >= 75 || a1 >= 80) ?
 (a4 == 0 && a2 < a3 ? 3 : 2) :
 (a0 <= 25 && a1 <= 35 && a2 > 1 && a5 == 1 ? 3 : 4)))) :
 (dom_eff == 34 ? (std_in_range(a0, 0, 10000) == 0 || std_in_range(a1, 50, 500) == 0 ||
-std_in_range(a2, 1, 100) == 0 || std_is_bool(a3) == 0 ||
-std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+std_in_range(a2, 1, 100) == 0 || ((a3 | a4 | a5) & -2) != 0 ? -1 :
 (a0 >= 200 || a1 >= 180 ? 0 :
 (a5 == 1 || a4 == 0 ? 1 :
 (a3 == 0 ? 2 :
 (a0 >= 50 || a1 >= 130 ? 3 : 4))))) :
-(dom_eff == 35 ? (a0 < 0 || a1 <= 0 || std_is_bool(a2) == 0 ||
-std_is_bool(a3) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 35 ? (a0 < 0 || a1 <= 0 || ((a2 | a3 | a4 | a5) & -2) != 0 ? -1 :
 (a2 == 0 || (a5 == 1 && a0 > a1) ? 0 :
 (a0 > a1 ? 1 :
 (a3 == 0 ? 2 :
 (a4 == 0 && a5 == 1 ? 3 : 4))))) :
 (dom_eff == 36 ? (std_in_range(a0, 0, 100) == 0 || a1 < 0 || a2 < 0 ||
-std_is_bool(a3) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+((a3 | a4 | a5) & -2) != 0 ? -1 :
 (a3 == 1 ? 0 :
 (a0 >= 95 && a1 < a2 ? 1 :
 (a0 >= 85 && a1 >= a2 && a4 == 1 ? 2 :
 (a0 >= 85 && a5 == 0 ? 3 : 4))))) :
 om_gov_dispatch_v6(dom_eff, a0, a1, a2, a3, a4, a5))))))));
 fn om_gov_dispatch_v11(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-dom_eff == 49 ? (std_is_bool(a0) == 0 || std_is_bool(a1) == 0 || a2 < 0 ||
-a3 <= 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+dom_eff == 49 ? (((a0 | a1) & -2) != 0 || a2 < 0 ||
+a3 <= 0 || ((a4 | a5) & -2) != 0 ? -1 :
 (a0 == 1 && a1 == 0 && a2 <= a3 ? 0 :
 (a0 == 1 && a4 == 1 ? 1 :
 (a0 == 1 && a1 == 1 && a2 <= a3 && a5 == 0 ? 2 :
 (a0 == 1 ? 3 : 4))))) :
-(dom_eff == 50 ? (a0 < 0 || a1 < 0 || std_is_bool(a2) == 0 ||
-a3 < 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 50 ? (a0 < 0 || a1 < 0 || (a2 & -2) != 0 ||
+a3 < 0 || ((a4 | a5) & -2) != 0 ? -1 :
 (a1 > 0 && (a4 == 1 || a2 == 0) ? 0 :
 (a1 > 0 && a3 == 0 ? 1 :
 (a1 > 0 && a3 > 0 ? 2 :
 (a5 == 0 || a0 > 0 ? 3 : 4))))) :
-(dom_eff == 51 ? (a0 < 0 || a1 < 1 || a2 < 1 || std_is_bool(a3) == 0 ||
-std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 51 ? (a0 < 0 || a1 < 1 || a2 < 1 || ((a3 | a4 | a5) & -2) != 0 ? -1 :
 (a4 == 1 || (a5 == 1 && a3 == 1) ? 0 :
 (a0 < a1 && a2 < a1 ? 1 :
 (a0 < a1 ? 2 :
 (a3 == 1 ? 3 : 4))))) :
 (dom_eff == 52 ? (a0 < 0 || a1 <= 0 || a2 < 0 || a3 < 0 ||
-std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+((a4 | a5) & -2) != 0 ? -1 :
 (a0 >= a1 ? 0 :
 (a4 == 1 && a0 + a2 * a3 > a1 ? 1 :
 (a0 * 4 >= a1 * 3 && a5 == 0 ? 2 :
 (a0 * 4 >= a1 * 3 || a2 * a3 >= a1 ? 3 : 4))))) :
-(dom_eff == 45 ? (a0 < 0 || a1 < 0 || a2 <= 0 || std_is_bool(a3) == 0 ||
-std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 45 ? (a0 < 0 || a1 < 0 || a2 <= 0 || ((a3 | a4 | a5) & -2) != 0 ? -1 :
 (a1 + a0 > a2 && a5 == 0 ? 0 :
 (a1 + a0 > a2 || (a0 * 5 > a2 && a3 == 0) ? 1 :
 (a1 * 10 >= a2 * 9 && a4 == 0 ? 2 :
 (a1 * 4 >= a2 * 3 || a5 == 1 ? 3 : 4))))) :
-(dom_eff == 46 ? (std_in_range(a0, 0, 100) == 0 || a1 < 1 || std_is_bool(a2) == 0 ||
-std_is_bool(a3) == 0 || std_in_range(a4, 0, 100) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 46 ? (std_in_range(a0, 0, 100) == 0 || a1 < 1 || ((a2 | a3) & -2) != 0 || std_in_range(a4, 0, 100) == 0 || (a5 & -2) != 0 ? -1 :
 (a5 == 1 || (a2 == 0 && a0 >= 10) ? 0 :
 (a0 >= 40 || (a1 >= 5 && a3 == 0) ? 1 :
 (a0 >= 20 || a4 >= 80 ? 2 :
 (a3 == 0 || a1 >= 3 ? 3 : 4))))) :
 (dom_eff == 47 ? (std_in_range(a0, 0, 4) == 0 || std_in_range(a1, 0, 4) == 0 ||
-std_is_bool(a2) == 0 || std_is_bool(a3) == 0 ||
-std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+((a2 | a3 | a4 | a5) & -2) != 0 ? -1 :
 (a2 == 0 || (a4 == 1 && a3 == 0) ? 0 :
 (a0 < a1 && a5 == 0 ? 1 :
 (a0 < a1 && a5 == 1 ? 2 :
 (a4 == 1 || a5 == 1 ? 3 : 4))))) :
 (dom_eff == 48 ? (a0 < 0 || a1 <= 0 || a2 < 0 ||
-std_is_bool(a3) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+((a3 | a4 | a5) & -2) != 0 ? -1 :
 (a0 > a1 && a4 == 1 && a5 == 0 ? 0 :
 (a0 > a1 && a3 == 0 ? 1 :
 (a2 >= 3 || (a0 > a1 && a3 == 1) ? 2 :
 (a0 * 5 >= a1 * 4 || a2 >= 1 ? 3 : 4))))) :
-(dom_eff == 41 ? (std_is_bool(a0) == 0 || std_in_range(a1, 0, 3) == 0 ||
-std_is_bool(a2) == 0 || std_is_bool(a3) == 0 ||
-std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 41 ? ((a0 & -2) != 0 || std_in_range(a1, 0, 3) == 0 ||
+((a2 | a3 | a4 | a5) & -2) != 0 ? -1 :
 (a0 == 1 && a2 == 0 && a1 >= 2 ? 0 :
 (a1 >= 2 && (a5 == 0 || a4 == 0) ? 1 :
 (a0 == 1 && a3 == 0 ? 2 :
 (a2 == 1 || a1 == 1 ? 3 : 4))))) :
 (dom_eff == 42 ? (a0 < 0 || a1 <= 0 || std_in_range(a2, 0, 3) == 0 ||
-std_is_bool(a3) == 0 || a4 < 0 || a5 <= 0 ? -1 :
+(a3 & -2) != 0 || a4 < 0 || a5 <= 0 ? -1 :
 (a0 >= a1 && a2 <= 1 && a3 == 1 ? 0 :
 (a0 >= a1 || (a4 > a5 && a2 == 0) ? 1 :
 (a0 * 4 >= a1 * 3 || a4 >= a5 ? 2 :
 (a0 * 2 >= a1 ? 3 : 4))))) :
-(dom_eff == 43 ? (std_is_bool(a0) == 0 || std_is_bool(a1) == 0 || std_is_bool(a2) == 0 ||
-std_in_range(a3, 0, 4) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 43 ? (((a0 | a1 | a2) & -2) != 0 ||
+std_in_range(a3, 0, 4) == 0 || ((a4 | a5) & -2) != 0 ? -1 :
 (a4 == 1 || a0 == 0 ? 0 :
 (a5 == 1 && (a2 == 0 || a1 == 0) ? 1 :
 (a5 == 1 && a3 < 2 ? 2 :
 (a1 == 0 || a2 == 0 || a3 < 2 ? 3 : 4))))) :
 (dom_eff == 44 ? (std_in_range(a0, 0, 10000) == 0 || a1 < 0 || a2 < 0 ||
-a3 <= 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+a3 <= 0 || ((a4 | a5) & -2) != 0 ? -1 :
 (a5 == 0 && a4 == 1 && (a1 >= 3 || a0 >= 300) ? 0 :
 (a1 >= 3 || a0 >= 300 ? 1 :
 (a2 < a3 && a0 >= 100 ? 2 :
@@ -340,52 +328,50 @@ a3 <= 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
 om_gov_dispatch_v8(dom_eff, a0, a1, a2, a3, a4, a5))))))))))));
 fn om_gov_dispatch_v16(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
 dom_eff == 69 ? (a0 < 0 || a1 <= 0 || a2 < 0 || a3 <= 0 ||
-a4 < 0 || a4 > 3 || std_is_bool(a5) == 0 ? -1 :
+a4 < 0 || a4 > 3 || (a5 & -2) != 0 ? -1 :
 (a0 >= a1 && a4 > 0 ? 0 :
 (a0 >= a1 && a5 == 0 ? 0 :
 (a2 >= a3 && a4 >= 2 ? 0 :
 (a2 >= a3 ? 1 :
 (a0 * 10 >= a1 * 9 ? 2 :
 (a0 * 5 >= a1 * 4 ? 3 : 4))))))) :
-(dom_eff == 70 ? (std_is_bool(a0) == 0 || a1 < 0 || a2 < 0 || a2 > 100 ||
-a3 < 0 || a4 <= 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 70 ? ((a0 & -2) != 0 || a1 < 0 || a2 < 0 || a2 > 100 ||
+a3 < 0 || a4 <= 0 || (a5 & -2) != 0 ? -1 :
 (a0 == 1 ? 0 :
 (a1 > 0 ? 0 :
 (a2 < 100 && a5 == 0 ? 1 :
 (a3 > a4 ? 2 :
 (a3 * 5 >= a4 * 4 ? 3 : 4)))))) :
-(dom_eff == 71 ? (a0 < 0 || a1 <= 0 || std_is_bool(a2) == 0 ||
-std_is_bool(a3) == 0 || a4 < 0 || a5 <= 0 ? -1 :
+(dom_eff == 71 ? (a0 < 0 || a1 <= 0 || ((a2 | a3) & -2) != 0 || a4 < 0 || a5 <= 0 ? -1 :
 (a3 == 1 ? 4 :
 (a2 == 1 ? 4 :
 (a0 >= a1 ? 0 :
 (a4 > a5 && a0 * 2 >= a1 ? 1 :
 (a4 > a5 ? 2 :
 (a0 * 5 >= a1 * 4 ? 3 : 4))))))) :
-(dom_eff == 72 ? (std_is_bool(a0) == 0 || std_is_bool(a1) == 0 || std_is_bool(a2) == 0 ||
-std_is_bool(a3) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 72 ? (((a0 | a1 | a2 | a3 | a4 | a5) & -2) != 0 ? -1 :
 (a1 == 0 || a5 == 0 ? 0 :
 (a2 == 0 || a3 == 0 ? 1 :
 (a4 == 0 ? 2 :
 (a0 == 0 ? 3 : 4))))) :
 (dom_eff == 65 ? (a0 < 0 || a1 <= 0 || a2 < 0 ||
-std_is_bool(a3) == 0 || a4 < 0 || a5 <= 0 ? -1 :
+(a3 & -2) != 0 || a4 < 0 || a5 <= 0 ? -1 :
 (a0 > a1 ? 0 :
 (a3 == 1 && a2 == 0 ? 0 :
 (a3 == 1 && a2 > 0 ? 1 :
 (a4 >= a5 * 2 ? 1 :
 (a4 >= a5 ? 2 :
 (a0 * 5 >= a1 * 4 ? 3 : 4))))))) :
-(dom_eff == 66 ? (std_is_bool(a0) == 0 || a1 < 0 || a1 > 3 ||
-std_is_bool(a2) == 0 || std_is_bool(a3) == 0 ||
-a4 < 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 66 ? ((a0 & -2) != 0 || a1 < 0 || a1 > 3 ||
+((a2 | a3) & -2) != 0 ||
+a4 < 0 || (a5 & -2) != 0 ? -1 :
 (a0 == 0 ? 4 :
 (a1 == 0 && a2 == 1 && a3 == 1 && a5 == 1 ? 3 :
 (a1 >= 2 ? 0 :
 (a5 == 0 ? 0 :
 (a2 == 1 && a3 == 0 ? 1 : 2)))))) :
-(dom_eff == 67 ? (std_is_bool(a0) == 0 || std_is_bool(a1) == 0 ||
-a2 < 0 || a3 <= 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 67 ? (((a0 | a1) & -2) != 0 ||
+a2 < 0 || a3 <= 0 || ((a4 | a5) & -2) != 0 ? -1 :
 (a0 == 0 || a1 == 1 ? 0 :
 (a4 == 0 ? 1 :
 (a2 > a3 * 2 ? 1 :
@@ -399,15 +385,14 @@ a3 < 0 || a3 > 100 || a4 < 0 || a5 <= 0 ? -1 :
 (a4 * 20 >= a5 ? 2 :
 (a0 * 5 >= a1 * 4 ? 3 : 4)))))) :
 (dom_eff == 61 ? (a0 < 0 || a1 <= 0 || a2 < 0 || a3 <= 0 ||
-std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+((a4 | a5) & -2) != 0 ? -1 :
 (a4 == 1 ? 0 :
 (a0 > a1 ? 0 :
 (a0 == a1 && a5 == 0 ? 1 :
 (a2 > a3 ? 2 :
 (a0 * 5 >= a1 * 4 ? 3 : 4)))))) :
-(dom_eff == 62 ? (std_is_bool(a0) == 0 || a1 < 0 || a1 > 3 ||
-std_is_bool(a2) == 0 || std_is_bool(a3) == 0 ||
-std_is_bool(a4) == 0 || a5 < 0 ? -1 :
+(dom_eff == 62 ? ((a0 & -2) != 0 || a1 < 0 || a1 > 3 ||
+((a2 | a3 | a4) & -2) != 0 || a5 < 0 ? -1 :
 (a0 == 1 ? 0 :
 (a1 == 3 && a3 == 1 && a2 == 0 ? 0 :
 (a1 >= 2 && a2 == 0 ? 1 :
@@ -415,27 +400,26 @@ std_is_bool(a4) == 0 || a5 < 0 ? -1 :
 (a5 > 500 && a3 == 1 ? 2 :
 (a3 == 1 && a1 >= 1 ? 3 : 4))))))) :
 (dom_eff == 63 ? (a0 < 0 || a1 <= 0 || a2 < 0 ||
-a3 < 0 || a3 > 3 || a4 < 0 || std_is_bool(a5) == 0 ? -1 :
+a3 < 0 || a3 > 3 || a4 < 0 || (a5 & -2) != 0 ? -1 :
 (a0 < a1 ? 0 :
 (a3 == 3 && a2 > 0 && a4 == 0 ? 1 :
 (a5 == 0 && a4 > 3600 ? 2 :
 (a5 == 0 ? 3 : 4))))) :
-(dom_eff == 64 ? (std_is_bool(a0) == 0 || a1 < 0 || std_is_bool(a2) == 0 ||
-std_is_bool(a3) == 0 || a4 < 0 || a5 <= 0 ? -1 :
+(dom_eff == 64 ? ((a0 & -2) != 0 || a1 < 0 || ((a2 | a3) & -2) != 0 || a4 < 0 || a5 <= 0 ? -1 :
 (a0 == 0 || a3 == 0 ? 0 :
 (a1 > 0 ? 1 :
 (a2 == 0 ? 1 :
 (a4 > a5 * 2 ? 2 :
 (a4 > a5 ? 3 : 4)))))) :
 (dom_eff == 57 ? (a0 < 0 || a1 <= 0 || a2 < 0 || a2 > 3 ||
-std_is_bool(a3) == 0 || a4 < 0 || std_is_bool(a5) == 0 ? -1 :
+(a3 & -2) != 0 || a4 < 0 || (a5 & -2) != 0 ? -1 :
 (a3 == 0 && a2 > 0 ? 0 :
 (a5 == 1 && a2 == 0 ? 4 :
 (a0 >= a1 && a2 >= 2 ? 0 :
 (a0 >= a1 && a2 == 1 ? 1 :
 (a0 * 10 >= a1 * 9 && a4 < 60 ? 2 :
 (a0 * 5 >= a1 * 4 ? 3 : 4))))))) :
-(dom_eff == 58 ? (std_is_bool(a0) == 0 || a1 < 0 || a2 <= 0 ||
+(dom_eff == 58 ? ((a0 & -2) != 0 || a1 < 0 || a2 <= 0 ||
 a3 < 0 || a4 <= 0 || a5 < 0 || a5 > 3 ? -1 :
 (a0 == 0 ? 4 :
 (a1 > a2 ? 4 :
@@ -443,22 +427,22 @@ a3 < 0 || a4 <= 0 || a5 < 0 || a5 > 3 ? -1 :
 (a3 >= a4 ? 0 :
 (a1 * 4 <= a2 ? 1 : 2)))))) :
 (dom_eff == 59 ? (a0 < 0 || a0 > 100 || a1 < 0 || a1 > 100 ||
-a2 < 0 || a3 <= 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+a2 < 0 || a3 <= 0 || ((a4 | a5) & -2) != 0 ? -1 :
 (a0 >= 95 && a5 == 0 ? 0 :
 (a1 >= 50 && a4 == 1 ? 1 :
 (a1 >= 50 && a5 == 0 ? 0 :
 (a2 >= a3 * 2 ? 1 :
 (a0 >= 80 || a2 >= a3 ? 2 :
 (a0 >= 65 || a1 >= 15 ? 3 : 4))))))) :
-(dom_eff == 60 ? (std_is_bool(a0) == 0 || a1 < 0 || a2 <= 0 ||
-std_is_bool(a3) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 60 ? ((a0 & -2) != 0 || a1 < 0 || a2 <= 0 ||
+((a3 | a4 | a5) & -2) != 0 ? -1 :
 (a3 == 0 || a4 == 0 ? 0 :
 (a5 == 0 ? 1 :
 (a1 > a2 * 2 ? 1 :
 (a0 == 0 && a1 > a2 ? 2 :
 (a0 == 0 ? 3 : 4)))))) :
 (dom_eff == 53 ? (a0 < 0 || a0 > 100 || a1 < 0 || a1 > 100 ||
-a2 < 0 || a3 < 0 || a4 <= 0 || std_is_bool(a5) == 0 ? -1 :
+a2 < 0 || a3 < 0 || a4 <= 0 || (a5 & -2) != 0 ? -1 :
 (a5 == 1 ? 4 :
 (a2 >= a4 ? 0 :
 (a1 >= 90 && a3 < 3 ? 1 :
@@ -466,21 +450,21 @@ a2 < 0 || a3 < 0 || a4 <= 0 || std_is_bool(a5) == 0 ? -1 :
 (a3 >= 10 || (a0 >= 70 && a1 < 85) ? 4 :
 (a2 * 2 >= a4 ? 3 : 4))))))) :
 (dom_eff == 54 ? (a0 < 0 || a0 > 100 || a1 < 0 || a1 > 3 ||
-a2 < 0 || a3 < 0 || std_is_bool(a4) == 0 || a5 < 0 ? -1 :
+a2 < 0 || a3 < 0 || (a4 & -2) != 0 || a5 < 0 ? -1 :
 (a1 == 0 && a4 == 0 ? 4 :
 (a0 >= 95 && a1 >= 2 && a4 == 1 ? 0 :
 (a5 > 0 && a1 == 3 && a4 == 1 ? 1 :
 (a0 >= 85 && a3 >= 3 && a1 >= 1 && a4 == 1 ? 2 :
 (a0 >= 80 && a2 >= 300 && a1 >= 2 ? 3 : 4)))))) :
 (dom_eff == 55 ? (a0 < 0 || a1 <= 0 || a2 < 0 ||
-std_is_bool(a3) == 0 || a4 < 0 || std_is_bool(a5) == 0 ? -1 :
+(a3 & -2) != 0 || a4 < 0 || (a5 & -2) != 0 ? -1 :
 (a3 == 0 && a5 == 1 ? 0 :
 (a0 >= a1 * 2 ? 0 :
 (a0 >= a1 ? 1 :
 (a5 == 1 && a4 <= a0 ? 1 :
 (a2 >= 500 ? 2 :
 (a0 * 4 >= a1 * 3 ? 3 : 4))))))) :
-(dom_eff == 56 ? (std_is_bool(a0) == 0 || std_is_bool(a1) == 0 || std_is_bool(a2) == 0 ||
+(dom_eff == 56 ? (((a0 | a1 | a2) & -2) != 0 ||
 a3 < 0 || a3 > 1000 || a4 < 0 || a5 <= 0 ? -1 :
 (a0 == 0 || a1 == 0 ? 0 :
 (a2 == 0 ? 1 :
@@ -488,8 +472,8 @@ a3 < 0 || a3 > 1000 || a4 < 0 || a5 <= 0 ? -1 :
 (a3 > 25 ? 3 : 4))))) :
 om_gov_dispatch_v11(dom_eff, a0, a1, a2, a3, a4, a5))))))))))))))))))));
 fn om_gov_dispatch_v18(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-dom_eff == 77 ? (std_is_bool(a0) == 0 || a1 < 0 || a2 <= 0 ||
-a3 < 0 || a4 <= 0 || std_is_bool(a5) == 0 ? -1 :
+dom_eff == 77 ? ((a0 & -2) != 0 || a1 < 0 || a2 <= 0 ||
+a3 < 0 || a4 <= 0 || (a5 & -2) != 0 ? -1 :
 (a0 == 0 && a5 == 0 ? 0 :
 (a1 > a2 ? 0 :
 (a0 == 0 && a5 == 1 ? 1 :
@@ -497,7 +481,7 @@ a3 < 0 || a4 <= 0 || std_is_bool(a5) == 0 ? -1 :
 (a1 * 2 >= a2 ? 2 :
 (a3 > a4 ? 3 : 4))))))) :
 (dom_eff == 78 ? (a0 < 0 || a1 <= 0 || a2 < 0 || a2 > 100 ||
-a3 < 0 || a3 > 3 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+a3 < 0 || a3 > 3 || ((a4 | a5) & -2) != 0 ? -1 :
 (a4 == 0 && a3 > 0 ? 0 :
 (a0 >= a1 && a3 >= 2 ? 0 :
 (a0 >= a1 && a5 == 0 ? 1 :
@@ -505,14 +489,13 @@ a3 < 0 || a3 > 3 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
 (a0 * 10 >= a1 * 9 ? 2 :
 (a0 * 5 >= a1 * 4 ? 3 : 4))))))) :
 (dom_eff == 79 ? (a0 < 0 || a1 <= 0 || a2 < 0 ||
-std_is_bool(a3) == 0 || a4 <= 0 || a5 < 0 ? -1 :
+(a3 & -2) != 0 || a4 <= 0 || a5 < 0 ? -1 :
 (a3 == 0 ? 4 :
 (a0 <= a1 ? 0 :
 (a2 > 0 && a5 < a4 ? 1 :
 (a2 > 0 && a5 >= a4 ? 2 :
 (a0 == a1 + 1 ? 3 : 4)))))) :
-(dom_eff == 80 ? (a0 < 0 || a1 <= 0 || std_is_bool(a2) == 0 ||
-std_is_bool(a3) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 80 ? (a0 < 0 || a1 <= 0 || ((a2 | a3 | a4 | a5) & -2) != 0 ? -1 :
 (a2 == 1 || a3 == 0 ? 0 :
 (a0 > a1 ? 0 :
 (a4 == 0 ? 1 :
@@ -520,7 +503,7 @@ std_is_bool(a3) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
 (a5 == 0 ? 2 :
 (a0 * 5 >= a1 * 4 ? 3 : 4))))))) :
 (dom_eff == 73 ? (a0 < 0 || a0 > 100 || a1 < 0 || a2 <= 0 ||
-a3 < 0 || a3 > 100 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+a3 < 0 || a3 > 100 || ((a4 | a5) & -2) != 0 ? -1 :
 (a4 == 1 ? 0 :
 (a1 > a2 ? 0 :
 (a0 >= 50 && a3 >= 30 ? 0 :
@@ -528,15 +511,15 @@ a3 < 0 || a3 > 100 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
 (a0 >= 30 || a3 >= 20 ? 2 :
 (a0 >= 15 ? 3 : 4))))))) :
 (dom_eff == 74 ? (a0 < 0 || a1 <= 0 || a2 < 0 || a2 > 100 ||
-a3 < 0 || a3 > 3 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+a3 < 0 || a3 > 3 || ((a4 | a5) & -2) != 0 ? -1 :
 (a0 >= a1 && a3 >= 2 ? 0 :
 (a0 >= a1 && a5 == 1 ? 1 :
 (a0 >= a1 && a4 == 0 ? 0 :
 (a0 * 100 > a1 * (a2 + 20) && a3 >= 2 ? 1 :
 (a0 * 10 >= a1 * 9 ? 2 :
 (a0 * 5 >= a1 * 4 ? 3 : 4))))))) :
-(dom_eff == 75 ? (std_is_bool(a0) == 0 || std_is_bool(a1) == 0 ||
-a2 < 0 || a3 <= 0 || a4 < 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 75 ? (((a0 | a1) & -2) != 0 ||
+a2 < 0 || a3 <= 0 || a4 < 0 || (a5 & -2) != 0 ? -1 :
 (a0 == 0 ? 0 :
 (a1 == 0 ? 0 :
 (a4 > 0 ? 1 :
@@ -552,7 +535,7 @@ a4 < 0 || a5 < 0 ? -1 :
 (a5 > 0 ? 3 : 4)))))) :
 om_gov_dispatch_v16(dom_eff, a0, a1, a2, a3, a4, a5))))))));
 fn om_gov_dispatch_v21(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-dom_eff == 89 ? (a0 < 0 || a1 <= 0 || std_is_bool(a2) == 0 ||
+dom_eff == 89 ? (a0 < 0 || a1 <= 0 || (a2 & -2) != 0 ||
 a3 < 0 || a4 < 0 || a5 <= 0 ? -1 :
 (a0 <= a1 || a2 == 0 ? 0 :
 (a4 > a5 && a3 > 0 ? 1 :
@@ -560,22 +543,22 @@ a3 < 0 || a4 < 0 || a5 <= 0 ? -1 :
 (a3 >= 3 ? 2 :
 (a0 == a1 + 1 ? 3 : 4)))))) :
 (dom_eff == 90 ? (a0 < 0 || a1 <= 0 || a2 < 0 || a2 > 100 ||
-std_is_bool(a3) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+((a3 | a4 | a5) & -2) != 0 ? -1 :
 (a0 > a1 * 2 ? 0 :
 (a3 == 0 && a2 >= 50 ? 0 :
 (a5 == 1 && a4 == 0 ? 1 :
 (a0 > a1 ? 1 :
 (a2 > 50 && a4 == 1 ? 2 :
 (a0 * 5 >= a1 * 4 ? 3 : 4))))))) :
-(dom_eff == 91 ? (std_is_bool(a0) == 0 || a1 < 0 || a2 <= 0 ||
-a3 < 0 || a4 <= 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 91 ? ((a0 & -2) != 0 || a1 < 0 || a2 <= 0 ||
+a3 < 0 || a4 <= 0 || (a5 & -2) != 0 ? -1 :
 (a0 == 0 || a5 == 0 ? 0 :
 (a1 > a2 * 2 || a3 > a4 * 2 ? 0 :
 (a1 > a2 || a3 > a4 ? 1 :
 (a1 * 10 >= a2 * 9 ? 2 :
 (a3 * 5 >= a4 * 4 ? 3 : 4)))))) :
 (dom_eff == 92 ? (a0 < 0 || a0 > 100 || a1 <= 0 || a1 > 100 ||
-a2 < 0 || a2 > 100 || a3 < 0 || std_is_bool(a4) == 0 ||
+a2 < 0 || a2 > 100 || a3 < 0 || (a4 & -2) != 0 ||
 a5 < 0 || a5 > 3 ? -1 :
 (a3 >= 3 && a2 >= 90 ? 0 :
 (a0 > a1 && a4 == 0 ? 0 :
@@ -584,7 +567,7 @@ a5 < 0 || a5 > 3 ? -1 :
 (a2 >= 85 ? 2 :
 (a0 * 5 >= a1 * 4 ? 3 : 4))))))) :
 (dom_eff == 85 ? (a0 < 0 || a1 <= 0 || a2 < 0 ||
-std_is_bool(a3) == 0 || a4 < 0 || std_is_bool(a5) == 0 ? -1 :
+(a3 & -2) != 0 || a4 < 0 || (a5 & -2) != 0 ? -1 :
 (a5 == 1 || a3 == 0 ? 0 :
 (a0 > a1 ? 0 :
 (a2 >= 3 ? 1 :
@@ -592,7 +575,7 @@ std_is_bool(a3) == 0 || a4 < 0 || std_is_bool(a5) == 0 ? -1 :
 (a4 >= 5 ? 2 :
 (a0 * 5 >= a1 * 4 || a2 > 0 ? 3 : 4))))))) :
 (dom_eff == 86 ? (a0 < 0 || a0 > 100 || a1 <= 0 || a1 > 100 ||
-a2 < 0 || a3 <= 0 || a4 < 0 || std_is_bool(a5) == 0 ? -1 :
+a2 < 0 || a3 <= 0 || a4 < 0 || (a5 & -2) != 0 ? -1 :
 (a0 > a1 * 2 ? 0 :
 (a2 > a3 * 2 && a4 >= 20 ? 0 :
 (a0 > a1 ? 1 :
@@ -600,15 +583,15 @@ a2 < 0 || a3 <= 0 || a4 < 0 || std_is_bool(a5) == 0 ? -1 :
 (a2 > a3 ? 2 :
 (a0 * 5 >= a1 * 4 ? 3 : 4))))))) :
 (dom_eff == 87 ? (a0 < 0 || a1 <= 0 || a2 < 0 || a3 < 0 || a3 > 100 ||
-std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+((a4 | a5) & -2) != 0 ? -1 :
 (a4 == 1 ? 0 :
 (a0 > a1 && a2 >= 5 ? 0 :
 (a5 == 0 && a0 > 0 ? 1 :
 (a3 >= 80 ? 1 :
 (a0 > a1 || a2 >= 3 ? 2 :
 (a3 >= 50 ? 3 : 4))))))) :
-(dom_eff == 88 ? (std_is_bool(a0) == 0 || a1 < 0 || a2 < 0 ||
-a3 <= 0 || a4 < 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 88 ? ((a0 & -2) != 0 || a1 < 0 || a2 < 0 ||
+a3 <= 0 || a4 < 0 || (a5 & -2) != 0 ? -1 :
 (a0 == 0 ? 0 :
 (a1 > 1 ? 0 :
 (a2 > a3 && a5 == 0 ? 1 :
@@ -616,7 +599,7 @@ a3 <= 0 || a4 < 0 || std_is_bool(a5) == 0 ? -1 :
 (a1 == 1 ? 2 :
 (a2 * 5 >= a3 * 4 || a4 < 2 ? 3 : 4))))))) :
 (dom_eff == 81 ? (a0 < 0 || a0 > 200 || a1 <= 0 || a1 > 200 ||
-std_is_bool(a2) == 0 || a3 < 0 || a3 > 3 ||
+(a2 & -2) != 0 || a3 < 0 || a3 > 3 ||
 a4 < 0 || a5 <= 0 ? -1 :
 (a0 > a1 && a2 == 0 ? 0 :
 (a4 > a5 && a3 >= 2 ? 0 :
@@ -625,22 +608,22 @@ a4 < 0 || a5 <= 0 ? -1 :
 (a0 >= 100 ? 2 :
 (a0 * 5 >= a1 * 4 ? 3 : 4))))))) :
 (dom_eff == 82 ? (a0 < 0 || a1 <= 0 || a2 < 0 || a2 > 100 ||
-a3 < 0 || a3 > 100 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+a3 < 0 || a3 > 100 || ((a4 | a5) & -2) != 0 ? -1 :
 (a3 < 10 && a4 == 1 ? 0 :
 (a0 > a1 && a2 >= 50 ? 1 :
 (a3 < 20 && a5 == 1 ? 1 :
 (a0 > a1 || a2 >= 30 ? 2 :
 (a3 < 30 ? 3 : 4)))))) :
 (dom_eff == 83 ? (a0 < 1 || a0 > 4 || a1 < 0 || a2 <= 0 ||
-a3 < 0 || a4 <= 0 || std_is_bool(a5) == 0 ? -1 :
+a3 < 0 || a4 <= 0 || (a5 & -2) != 0 ? -1 :
 (a0 == 1 && a1 > a2 ? 0 :
 (a0 == 1 && a3 < a4 ? 0 :
 (a0 <= 2 && a1 > a2 && a5 == 1 ? 1 :
 (a3 < a4 ? 1 :
 (a1 * 2 >= a2 && a0 <= 2 ? 2 :
 (a1 * 5 >= a2 * 4 ? 3 : 4))))))) :
-(dom_eff == 84 ? (std_is_bool(a0) == 0 || std_is_bool(a1) == 0 || a2 < 0 ||
-a3 <= 0 || a4 < 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 84 ? (((a0 | a1) & -2) != 0 || a2 < 0 ||
+a3 <= 0 || a4 < 0 || (a5 & -2) != 0 ? -1 :
 (a0 == 0 || a1 == 0 ? 0 :
 (a2 > a3 ? 0 :
 (a5 == 1 && a4 < 2 ? 1 :
@@ -649,53 +632,51 @@ a3 <= 0 || a4 < 0 || std_is_bool(a5) == 0 ? -1 :
 (a4 < 2 ? 3 : 4))))))) :
 om_gov_dispatch_v18(dom_eff, a0, a1, a2, a3, a4, a5))))))))))));
 fn om_gov_dispatch_v23(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-dom_eff == 97 ? (a0 < 0 || a1 <= 0 || a2 < 0 || std_is_bool(a3) == 0 ||
-std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+dom_eff == 97 ? (a0 < 0 || a1 <= 0 || a2 < 0 || ((a3 | a4 | a5) & -2) != 0 ? -1 :
 (a4 == 1 || a3 == 0 ? 0 :
 (a0 < a1 ? 0 :
 (a5 == 1 && a2 > 0 ? 1 :
 (a2 >= 3 ? 2 :
 (a0 == a1 || a5 == 1 ? 3 : 4)))))) :
 (dom_eff == 98 ? (a0 < 0 || a0 > 100 || a1 < 0 || a2 <= 0 ||
-a3 < 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+a3 < 0 || ((a4 | a5) & -2) != 0 ? -1 :
 (a0 >= 100 && a5 == 0 ? 0 :
 (a1 > a2 * 2 && a5 == 0 ? 0 :
 (a4 == 1 && a5 == 0 ? 1 :
 (a1 > a2 || a3 >= 3 ? 1 :
 (a0 >= 80 ? 2 :
 (a0 >= 60 || a3 > 0 ? 3 : 4))))))) :
-(dom_eff == 99 ? (a0 < 0 || a1 <= 0 || std_is_bool(a2) == 0 ||
-std_is_bool(a3) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 99 ? (a0 < 0 || a1 <= 0 || ((a2 | a3 | a4 | a5) & -2) != 0 ? -1 :
 (a2 == 1 || a3 == 0 ? 0 :
 (a0 < a1 ? 0 :
 (a4 == 0 ? 1 :
 (a5 == 0 ? 2 :
 (a0 < a1 * 2 ? 3 : 4)))))) :
-(dom_eff == 100 ? (std_is_bool(a0) == 0 || std_is_bool(a1) == 0 || std_is_bool(a2) == 0 ||
-a3 < 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 100 ? (((a0 | a1 | a2) & -2) != 0 ||
+a3 < 0 || ((a4 | a5) & -2) != 0 ? -1 :
 (a5 == 0 || a2 == 0 ? 0 :
 (a0 == 0 || a1 == 0 ? 0 :
 (a4 == 1 ? 1 :
 (a3 == 0 ? 1 :
 (a3 == 1 ? 2 :
 (a3 == 2 ? 3 : 4))))))) :
-(dom_eff == 93 ? (a0 < 0 || a1 <= 0 || std_is_bool(a2) == 0 ||
-a3 < 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 93 ? (a0 < 0 || a1 <= 0 || (a2 & -2) != 0 ||
+a3 < 0 || ((a4 | a5) & -2) != 0 ? -1 :
 (a4 == 0 || a2 == 0 ? 0 :
 (a0 > a1 ? 1 :
 (a5 == 0 ? 1 :
 (a3 >= 30 ? 2 :
 (a0 * 5 >= a1 * 4 ? 3 : 4)))))) :
-(dom_eff == 94 ? (a0 < 0 || a1 <= 0 || std_is_bool(a2) == 0 ||
-a3 < 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 94 ? (a0 < 0 || a1 <= 0 || (a2 & -2) != 0 ||
+a3 < 0 || ((a4 | a5) & -2) != 0 ? -1 :
 (a0 == 0 || a4 == 0 ? 0 :
 (a2 == 0 ? 0 :
 (a0 <= a1 ? 1 :
 (a5 == 1 && a3 < 2 ? 1 :
 (a3 == 0 ? 2 :
 (a0 <= a1 * 2 ? 3 : 4))))))) :
-(dom_eff == 95 ? (std_is_bool(a0) == 0 || std_is_bool(a1) == 0 || a2 < 0 ||
-a3 <= 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 95 ? (((a0 | a1) & -2) != 0 || a2 < 0 ||
+a3 <= 0 || ((a4 | a5) & -2) != 0 ? -1 :
 (a1 == 1 ? 0 :
 (a0 == 1 && a5 == 0 ? 0 :
 (a4 == 0 ? 1 :
@@ -703,7 +684,7 @@ a3 <= 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
 (a2 * 10 >= a3 * 9 ? 2 :
 (a2 * 5 >= a3 * 4 ? 3 : 4))))))) :
 (dom_eff == 96 ? (a0 < 0 || a0 > 100 || a1 < 0 || a1 > 100 ||
-a2 < 0 || a3 < 0 || a4 <= 0 || std_is_bool(a5) == 0 ? -1 :
+a2 < 0 || a3 < 0 || a4 <= 0 || (a5 & -2) != 0 ? -1 :
 (a2 > 0 || a0 >= 95 ? 0 :
 (a0 >= 85 && a5 == 0 ? 1 :
 (a1 >= 50 ? 1 :
@@ -711,143 +692,136 @@ a2 < 0 || a3 < 0 || a4 <= 0 || std_is_bool(a5) == 0 ? -1 :
 (a0 >= 75 ? 3 : 4)))))) :
 om_gov_dispatch_v21(dom_eff, a0, a1, a2, a3, a4, a5))))))));
 fn om_gov_dispatch_v25_30(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-dom_eff == 105 ? (std_is_bool(a0) == 0 || a1 < 0 || a2 <= 0 ||
-std_is_bool(a3) == 0 || a4 < 0 || std_is_bool(a5) == 0 ? -1 :
+dom_eff == 105 ? ((a0 & -2) != 0 || a1 < 0 || a2 <= 0 ||
+(a3 & -2) != 0 || a4 < 0 || (a5 & -2) != 0 ? -1 :
 (a3 == 0 || a0 == 0 ? 0 :
 (a1 > a2 || a4 > 0 ? 1 :
 (a5 == 1 ? 2 :
 (a1 * 5 >= a2 * 4 ? 3 : 4))))) :
-(dom_eff == 106 ? (std_is_bool(a0) == 0 || std_is_bool(a1) == 0 || a2 < 0 ||
-a3 <= 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 106 ? (((a0 | a1) & -2) != 0 || a2 < 0 ||
+a3 <= 0 || ((a4 | a5) & -2) != 0 ? -1 :
 (a0 == 0 || a1 == 0 || a2 > a3 ? 0 :
 (a5 == 1 ? 1 :
 (a4 == 0 ? 2 :
 (a2 == a3 ? 3 : 4))))) :
-(dom_eff == 107 ? (std_is_bool(a0) == 0 || a1 < 0 || a2 <= 0 ||
-std_is_bool(a3) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 107 ? ((a0 & -2) != 0 || a1 < 0 || a2 <= 0 ||
+((a3 | a4 | a5) & -2) != 0 ? -1 :
 (a0 == 0 || a3 == 1 || a4 == 0 ? 0 :
 (a1 > a2 ? 1 :
 (a5 == 1 && a1 * 2 > a2 ? 2 :
 (a1 * 5 >= a2 * 4 ? 3 : 4))))) :
-(dom_eff == 108 ? (std_is_bool(a0) == 0 || a1 < 0 || a2 <= 0 ||
-std_is_bool(a3) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 108 ? ((a0 & -2) != 0 || a1 < 0 || a2 <= 0 ||
+((a3 | a4 | a5) & -2) != 0 ? -1 :
 (a0 == 0 || a3 == 0 || a1 > a2 ? 0 :
 (a4 == 0 ? 1 :
 (a5 == 1 ? 2 :
 (a1 * 5 >= a2 * 4 ? 3 : 4))))) :
-(dom_eff == 109 ? (std_is_bool(a0) == 0 || a1 <= 0 || a2 <= 0 ||
-std_is_bool(a3) == 0 || a4 < 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 109 ? ((a0 & -2) != 0 || a1 <= 0 || a2 <= 0 ||
+(a3 & -2) != 0 || a4 < 0 || (a5 & -2) != 0 ? -1 :
 (a0 == 0 || a3 == 0 ? 0 :
 (a1 > a2 || a4 >= 3 ? 1 :
 (a5 == 1 ? 2 :
 (a1 * 5 >= a2 * 4 || a4 > 0 ? 3 : 4))))) :
-(dom_eff == 110 ? (a0 < 0 || a1 <= 0 || std_is_bool(a2) == 0 ||
-std_is_bool(a3) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 110 ? (a0 < 0 || a1 <= 0 || ((a2 | a3 | a4 | a5) & -2) != 0 ? -1 :
 (a3 == 0 ? 0 :
 (a0 > a1 && a2 == 0 && a4 == 0 ? 0 :
 (a5 == 1 ? 1 :
 (a0 > a1 ? 2 :
 (a0 * 5 >= a1 * 4 ? 3 : 4)))))) :
-(dom_eff == 111 ? (a0 < 0 || a1 <= 0 || std_is_bool(a2) == 0 ||
-std_is_bool(a3) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 111 ? (a0 < 0 || a1 <= 0 || ((a2 | a3 | a4 | a5) & -2) != 0 ? -1 :
 (a2 == 0 ? 0 :
 (a0 < a1 && a4 == 0 ? 0 :
 (a3 == 0 ? 1 :
 (a0 < a1 && a4 == 1 ? 2 :
 (a5 == 0 ? 3 : 4)))))) :
-(dom_eff == 112 ? (std_is_bool(a0) == 0 || a1 < 0 || a2 <= 0 ||
-std_is_bool(a3) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 112 ? ((a0 & -2) != 0 || a1 < 0 || a2 <= 0 ||
+((a3 | a4 | a5) & -2) != 0 ? -1 :
 (a3 == 0 ? 0 :
 (a4 == 1 || a1 > a2 ? 1 :
 (a0 == 0 && a5 == 1 ? 2 :
 (a0 == 0 || a1 * 5 >= a2 * 4 ? 3 : 4))))) :
-(dom_eff == 113 ? (a0 < 0 || a1 <= 0 || std_is_bool(a2) == 0 ||
-std_is_bool(a3) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 113 ? (a0 < 0 || a1 <= 0 || ((a2 | a3 | a4 | a5) & -2) != 0 ? -1 :
 (a3 == 0 ? 0 :
 (a2 == 0 && a0 > a1 ? 0 :
 (a4 == 1 || a0 > a1 ? 1 :
 (a5 == 1 ? 2 :
 (a0 * 5 >= a1 * 4 ? 3 : 4)))))) :
-(dom_eff == 114 ? (a0 < 0 || a1 <= 0 || std_is_bool(a2) == 0 ||
-std_is_bool(a3) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 114 ? (a0 < 0 || a1 <= 0 || ((a2 | a3 | a4 | a5) & -2) != 0 ? -1 :
 (a2 == 0 || a4 == 0 || a3 == 1 ? 0 :
 (a0 > a1 ? 1 :
 (a5 == 1 ? 2 :
 (a0 * 5 >= a1 * 4 ? 3 : 4))))) :
-(dom_eff == 115 ? (std_is_bool(a0) == 0 || a1 < 0 || a2 <= 0 ||
-a3 < 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 115 ? ((a0 & -2) != 0 || a1 < 0 || a2 <= 0 ||
+a3 < 0 || ((a4 | a5) & -2) != 0 ? -1 :
 (a0 == 0 && a4 == 1 ? 0 :
 (a1 > a2 ? 1 :
 (a5 == 1 ? 2 :
 (a0 == 0 || a1 * 5 >= a2 * 4 ? 3 : 4))))) :
-(dom_eff == 116 ? (std_is_bool(a0) == 0 || std_is_bool(a1) == 0 || a2 < 0 ||
-a3 < 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 116 ? (((a0 | a1) & -2) != 0 || a2 < 0 ||
+a3 < 0 || ((a4 | a5) & -2) != 0 ? -1 :
 (a0 == 0 || a1 == 0 ? 0 :
 (a4 == 1 ? 1 :
 (a5 == 1 ? 2 :
 (a2 < a3 ? 3 : 4))))) :
-(dom_eff == 117 ? (std_is_bool(a0) == 0 || a1 < 0 || a2 <= 0 ||
-std_is_bool(a3) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 117 ? ((a0 & -2) != 0 || a1 < 0 || a2 <= 0 ||
+((a3 | a4 | a5) & -2) != 0 ? -1 :
 (a3 == 0 || a5 == 0 ? 0 :
 (a0 == 0 && a4 == 0 ? 0 :
 (a1 == 0 ? 1 :
 (a0 == 0 && a4 == 1 ? 2 :
 (a1 < a2 ? 3 : 4)))))) :
-(dom_eff == 118 ? (std_is_bool(a0) == 0 || a1 < 0 || a2 <= 0 ||
-std_is_bool(a3) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 118 ? ((a0 & -2) != 0 || a1 < 0 || a2 <= 0 ||
+((a3 | a4 | a5) & -2) != 0 ? -1 :
 (a5 == 0 || a1 > a2 ? 0 :
 (a4 == 1 ? 1 :
 (a0 == 0 && a3 == 1 ? 2 :
 (a0 == 0 || a1 > 0 ? 3 : 4))))) :
-(dom_eff == 119 ? (a0 < 0 || a1 <= 0 || std_is_bool(a2) == 0 ||
-a3 < 0 || a4 <= 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 119 ? (a0 < 0 || a1 <= 0 || (a2 & -2) != 0 ||
+a3 < 0 || a4 <= 0 || (a5 & -2) != 0 ? -1 :
 (a2 == 0 || a3 > a4 ? 0 :
 (a0 > a1 ? 1 :
 (a5 == 1 ? 2 :
 (a0 * 5 >= a1 * 4 || a3 * 5 >= a4 * 4 ? 3 : 4))))) :
 (dom_eff == 120 ? om_gov_governance_milestone_120_gate(a0, a1, a2, a3, a4, a5) :
-(dom_eff == 121 ? (std_is_bool(a0) == 0 || std_is_bool(a1) == 0 || a2 < 0 ||
-a3 < 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 121 ? (((a0 | a1) & -2) != 0 || a2 < 0 ||
+a3 < 0 || ((a4 | a5) & -2) != 0 ? -1 :
 (a0 == 0 || a1 == 0 ? 0 :
 (a2 > a3 && a4 == 0 ? 0 :
 (a5 == 1 ? 1 :
 (a2 > a3 && a4 == 1 ? 2 :
 (a2 > 0 ? 3 : 4)))))) :
-(dom_eff == 122 ? (std_is_bool(a0) == 0 || a1 < 0 || a2 <= 0 ||
-std_is_bool(a3) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 122 ? ((a0 & -2) != 0 || a1 < 0 || a2 <= 0 ||
+((a3 | a4 | a5) & -2) != 0 ? -1 :
 (a0 == 0 || a5 == 1 || a3 == 0 ? 0 :
 (a1 > a2 && a4 == 0 ? 0 :
 (a1 > a2 && a4 == 1 ? 2 :
 (a1 * 5 >= a2 * 4 ? 3 : 4))))) :
-(dom_eff == 123 ? (std_is_bool(a0) == 0 || a1 < 0 || a2 <= 0 ||
-std_is_bool(a3) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 123 ? ((a0 & -2) != 0 || a1 < 0 || a2 <= 0 ||
+((a3 | a4 | a5) & -2) != 0 ? -1 :
 (a0 == 0 || a3 == 0 || a1 > a2 ? 0 :
 (a4 == 1 ? 1 :
 (a5 == 1 ? 2 :
 (a1 == a2 ? 3 : 4))))) :
-(dom_eff == 124 ? (a0 < 0 || a1 <= 0 || std_is_bool(a2) == 0 ||
-std_is_bool(a3) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 124 ? (a0 < 0 || a1 <= 0 || ((a2 | a3 | a4 | a5) & -2) != 0 ? -1 :
 (a0 > a1 && a4 == 1 ? 0 :
 (a5 == 1 ? 1 :
 (a0 > a1 && a3 == 0 ? 1 :
 (a2 == 0 && a3 == 1 ? 2 :
 (a0 * 5 >= a1 * 4 ? 3 : 4)))))) :
-(dom_eff == 125 ? (a0 < 0 || a1 <= 0 || std_is_bool(a2) == 0 ||
-std_is_bool(a3) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 125 ? (a0 < 0 || a1 <= 0 || ((a2 | a3 | a4 | a5) & -2) != 0 ? -1 :
 (a5 == 0 || a4 == 1 ? 0 :
 (a0 > a1 && a3 == 0 ? 0 :
 (a2 == 0 ? 1 :
 (a0 > a1 && a3 == 1 ? 2 :
 (a0 * 5 >= a1 * 4 ? 3 : 4)))))) :
-(dom_eff == 126 ? (a0 < 0 || a1 <= 0 || std_is_bool(a2) == 0 ||
-std_is_bool(a3) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 126 ? (a0 < 0 || a1 <= 0 || ((a2 | a3 | a4 | a5) & -2) != 0 ? -1 :
 (a3 == 0 ? 0 :
 (a2 == 0 && a4 == 0 ? 0 :
 (a5 == 1 || a0 > a1 ? 1 :
 (a2 == 0 && a4 == 1 ? 2 :
 (a0 * 5 >= a1 * 4 ? 3 : 4)))))) :
-(dom_eff == 127 ? (std_is_bool(a0) == 0 || a1 < 0 || a2 < 0 ||
-std_is_bool(a3) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 127 ? ((a0 & -2) != 0 || a1 < 0 || a2 < 0 ||
+((a3 | a4 | a5) & -2) != 0 ? -1 :
 (a5 == 0 ? 0 :
 (a0 == 0 && a3 == 0 ? 0 :
 (a1 > a2 ? 0 :
@@ -855,30 +829,28 @@ std_is_bool(a3) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
 (a0 == 0 && a3 == 1 ? 2 :
 (a1 > 0 ? 3 : 4))))))) :
 (dom_eff == 128 ? om_gov_governance_milestone_120_gate(a0, a1, a2, a3, a4, a5) :
-(dom_eff == 101 ? (std_is_bool(a0) == 0 || std_is_bool(a1) == 0 || a2 < 0 ||
-a3 <= 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 101 ? (((a0 | a1) & -2) != 0 || a2 < 0 ||
+a3 <= 0 || ((a4 | a5) & -2) != 0 ? -1 :
 (a1 == 0 || a4 == 0 ? 0 :
 (a0 == 0 && a5 == 0 ? 1 :
 (a2 > a3 ? 1 :
 (a0 == 0 && a5 == 1 ? 2 :
 (a2 * 5 >= a3 * 4 ? 3 : 4)))))) :
-(dom_eff == 102 ? (a0 < 0 || a1 <= 0 || std_is_bool(a2) == 0 ||
-std_is_bool(a3) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 102 ? (a0 < 0 || a1 <= 0 || ((a2 | a3 | a4 | a5) & -2) != 0 ? -1 :
 (a4 == 1 || a2 == 0 ? 0 :
 (a0 < a1 ? 0 :
 (a3 == 0 ? 1 :
 (a5 == 1 ? 2 :
 (a0 == a1 ? 3 : 4)))))) :
 (dom_eff == 103 ? (a0 < 0 || a1 <= 0 || a2 < 0 || a2 > 100 ||
-a3 < 0 || a3 > 100 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+a3 < 0 || a3 > 100 || ((a4 | a5) & -2) != 0 ? -1 :
 (a0 > a1 && a4 == 0 ? 0 :
 (a2 >= 25 ? 0 :
 (a0 > a1 && a5 == 0 ? 1 :
 (a3 >= 90 ? 1 :
 (a3 >= 75 ? 2 :
 (a0 * 5 >= a1 * 4 || a2 >= 10 ? 3 : 4))))))) :
-(dom_eff == 104 ? (a0 < 0 || a1 <= 0 || std_is_bool(a2) == 0 ||
-std_is_bool(a3) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 104 ? (a0 < 0 || a1 <= 0 || ((a2 | a3 | a4 | a5) & -2) != 0 ? -1 :
 (a2 == 0 || a4 == 0 ? 0 :
 (a0 < a1 ? 0 :
 (a3 == 0 ? 1 :
@@ -887,8 +859,7 @@ std_is_bool(a3) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
 om_gov_dispatch_v23(dom_eff, a0, a1, a2, a3, a4, a5))))))))))))))))))))))))))));
 fn om_gov_dispatch_v31_62(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
 dom_eff == 129 ? (a0 < 0 || a1 < 0 ||
-std_is_bool(a2) == 0 || std_is_bool(a3) == 0 ||
-std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+((a2 | a3 | a4 | a5) & -2) != 0 ? -1 :
 (a2 == 0 ? 0 :
 (a0 > a1 ? 0 :
 (a3 == 0 ? 1 :
@@ -897,51 +868,49 @@ std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
 (a0 > 0 ? 3 : 4))))))) :
 (dom_eff == 130 ? (a0 < 0 || a0 > 100 || a1 < 0 || a1 > 100 ||
 a2 < 0 || a3 < 0 ||
-std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+((a4 | a5) & -2) != 0 ? -1 :
 (a0 < a1 && a5 == 0 ? 0 :
 (a2 > a3 ? 0 :
 (a4 == 0 ? 1 :
 (a0 < a1 && a5 == 1 ? 2 :
 (a2 > 0 ? 3 : 4)))))) :
-(dom_eff == 131 ? (std_is_bool(a0) == 0 || a1 < 0 || a2 < 0 ||
-std_is_bool(a3) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 131 ? ((a0 & -2) != 0 || a1 < 0 || a2 < 0 ||
+((a3 | a4 | a5) & -2) != 0 ? -1 :
 (a5 == 0 ? 0 :
 (a0 == 0 || a3 == 0 ? 0 :
 (a1 > a2 ? 0 :
 (a4 == 1 ? 1 :
 (a1 > 0 ? 2 : 4)))))) :
-(dom_eff == 132 ? (a0 < 0 || a1 < 0 || std_is_bool(a2) == 0 ||
-a3 < 0 || a4 < 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 132 ? (a0 < 0 || a1 < 0 || (a2 & -2) != 0 ||
+a3 < 0 || a4 < 0 || (a5 & -2) != 0 ? -1 :
 (a2 == 0 || a5 == 0 ? 0 :
 (a0 > a1 || a3 > a4 ? 0 :
 (a3 > 0 ? 2 :
 (a0 > 0 ? 3 : 4))))) :
 (dom_eff == 133 ? (a0 < 0 || a1 < 0 || a2 < 0 || a3 < 0 ||
-std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+((a4 | a5) & -2) != 0 ? -1 :
 (a4 == 0 ? 0 :
 (a0 > a1 || a2 > a3 ? 0 :
 (a5 == 1 ? 1 :
 (a0 > 0 ? 2 :
 (a2 > 0 ? 3 : 4)))))) :
 (dom_eff == 134 ? (a0 < 0 || a1 < 0 ||
-std_is_bool(a2) == 0 || std_is_bool(a3) == 0 ||
-std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+((a2 | a3 | a4 | a5) & -2) != 0 ? -1 :
 (a5 == 0 || a2 == 0 ? 0 :
 (a0 > a1 && a4 == 0 ? 0 :
 (a0 > a1 && a4 == 1 ? 2 :
 (a3 == 0 ? 1 :
 (a0 > 0 ? 3 : 4)))))) :
 (dom_eff == 135 ? (a0 < 0 || a0 > 4 || a1 < 0 || a1 > 4 ||
-std_is_bool(a2) == 0 || std_is_bool(a3) == 0 ||
-std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+((a2 | a3 | a4 | a5) & -2) != 0 ? -1 :
 (a5 == 0 || a2 == 0 ? 0 :
 (a0 < a1 && a4 == 0 ? 0 :
 (a3 == 0 ? 1 :
 (a0 < a1 && a4 == 1 ? 2 :
 (a0 < 4 ? 3 : 4)))))) :
 (dom_eff == 136 ? (a0 < 0 || a0 > 100 || a1 < 0 || a1 > 100 ||
-std_is_bool(a2) == 0 || a3 < 0 ||
-std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(a2 & -2) != 0 || a3 < 0 ||
+((a4 | a5) & -2) != 0 ? -1 :
 (a3 > 0 && a5 == 0 ? 0 :
 (a0 > a1 && a4 == 0 ? 0 :
 (a2 == 0 ? 1 :
@@ -949,46 +918,42 @@ std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
 (a0 > a1 && a4 == 1 ? 2 :
 (a0 > 0 ? 3 : 4))))))) :
 (dom_eff == 137 ? (a0 < 0 || a1 < 0 ||
-std_is_bool(a2) == 0 || std_is_bool(a3) == 0 ||
-std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+((a2 | a3 | a4 | a5) & -2) != 0 ? -1 :
 (a5 == 0 || a2 == 0 ? 0 :
 (a0 < a1 && a4 == 0 ? 0 :
 (a3 == 0 ? 1 :
 (a0 < a1 && a4 == 1 ? 2 :
 (a0 < a1 * 2 ? 3 : 4)))))) :
 (dom_eff == 138 ? (a0 < 0 || a1 < 0 ||
-std_is_bool(a2) == 0 || std_is_bool(a3) == 0 ||
-std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+((a2 | a3 | a4 | a5) & -2) != 0 ? -1 :
 (a2 == 0 && a5 == 0 ? 0 :
 (a0 > a1 && a3 == 1 ? 0 :
 (a4 == 0 ? 1 :
 (a2 == 0 && a5 == 1 ? 2 :
 (a0 > 0 ? 3 : 4)))))) :
-(dom_eff == 139 ? (std_is_bool(a0) == 0 || a1 < 0 || a2 < 0 ||
-std_is_bool(a3) == 0 || a4 < 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 139 ? ((a0 & -2) != 0 || a1 < 0 || a2 < 0 ||
+(a3 & -2) != 0 || a4 < 0 || (a5 & -2) != 0 ? -1 :
 (a5 == 0 || a0 == 0 || a4 > 0 ? 0 :
 (a3 == 1 ? 1 :
 (a1 < a2 ? 2 :
 (a1 == a2 ? 3 : 4))))) :
 (dom_eff == 140 ? om_gov_governance_milestone_120_gate(a0, a1, a2, a3, a4, a5) :
 (dom_eff == 141 ? (a0 < 0 || a1 <= 0 ||
-std_is_bool(a2) == 0 || std_is_bool(a3) == 0 ||
-std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+((a2 | a3 | a4 | a5) & -2) != 0 ? -1 :
 (a5 == 0 || a3 == 1 ? 0 :
 (a0 > a1 && a4 == 0 ? 0 :
 (a2 == 0 ? 1 :
 (a0 > a1 && a4 == 1 ? 2 :
 (a0 * 5 >= a1 * 4 ? 3 : 4)))))) :
 (dom_eff == 142 ? (a0 < 0 || a1 <= 0 || a2 < 0 ||
-std_is_bool(a3) == 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+((a3 | a4 | a5) & -2) != 0 ? -1 :
 (a5 == 0 ? 0 :
 (a2 > 0 && a3 == 0 ? 0 :
 (a4 == 1 || a0 > a1 ? 1 :
 (a2 > 0 && a3 == 1 ? 2 :
 (a0 * 5 >= a1 * 4 ? 3 : 4)))))) :
 (dom_eff == 143 ? (a0 < 0 || a0 > 100 || a1 < 0 || a1 > 100 ||
-a2 < 0 || std_is_bool(a3) == 0 ||
-std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+a2 < 0 || ((a3 | a4 | a5) & -2) != 0 ? -1 :
 (a3 == 0 && a5 == 0 ? 0 :
 (a0 > a1 && a4 == 0 ? 0 :
 (a2 > 0 ? 1 :
@@ -996,7 +961,7 @@ std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
 (a0 > 0 ? 3 : 4)))))) :
 (dom_eff == 144 ? (a0 < 0 || a0 > 100 || a1 < 0 || a1 > 100 ||
 a2 < 0 || a3 < 0 ||
-std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+((a4 | a5) & -2) != 0 ? -1 :
 (a4 == 0 && a5 == 0 ? 0 :
 (a2 > a3 ? 0 :
 (a5 == 1 ? 1 :
@@ -1004,15 +969,14 @@ std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
 (a2 > 0 ? 3 : 4)))))) :
 (dom_eff == 145 ? om_gov_backup_verify_restore_gate(a0, a1, a3, a2, a4, a5) :
 (dom_eff == 146 ? (a0 < 0 || a1 < 0 ||
-std_is_bool(a2) == 0 || std_is_bool(a3) == 0 ||
-std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+((a2 | a3 | a4 | a5) & -2) != 0 ? -1 :
 (a2 == 0 && a5 == 0 ? 0 :
 (a0 > a1 && a3 == 0 ? 0 :
 (a4 == 1 ? 1 :
 (a0 > a1 && a3 == 1 ? 2 :
 (a0 > 0 ? 3 : 4)))))) :
-(dom_eff == 147 ? (std_is_bool(a0) == 0 || std_is_bool(a1) == 0 || std_is_bool(a2) == 0 ||
-a3 < 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+(dom_eff == 147 ? (((a0 | a1 | a2) & -2) != 0 ||
+a3 < 0 || ((a4 | a5) & -2) != 0 ? -1 :
 (a5 == 0 || a0 == 0 || a1 == 0 ? 0 :
 (a3 > 0 && a4 == 0 ? 0 :
 (a2 == 0 ? 1 :
@@ -1020,8 +984,7 @@ a3 < 0 || std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
 (dom_eff == 148 ? om_gov_governance_milestone_120_gate(a0, a1, a2, a3, a4, a5) :
 (dom_eff == 149 ? om_gov_webhook_sig_skew_guard(a0, a1, a2, a3, a4, a5) :
 (dom_eff == 150 ? (a0 < 0 || a1 < 0 ||
-std_is_bool(a2) == 0 || std_is_bool(a3) == 0 ||
-std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+((a2 | a3 | a4 | a5) & -2) != 0 ? -1 :
 (a5 == 0 ? 0 :
 (a0 < a1 && a3 == 0 ? 0 :
 (a2 == 1 && a3 == 0 ? 0 :
@@ -1029,8 +992,7 @@ std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
 (a0 < a1 && a3 == 1 ? 2 :
 (a4 == 0 ? 3 : 4))))))) :
 (dom_eff == 151 ? (a0 < 0 || a0 > 100 || a1 < 0 || a1 > 100 ||
-std_is_bool(a2) == 0 || std_is_bool(a3) == 0 ||
-std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+((a2 | a3 | a4 | a5) & -2) != 0 ? -1 :
 (a5 == 0 ? 0 :
 (a0 > a1 && a2 == 0 ? 0 :
 (a3 == 0 ? 1 :
@@ -1038,8 +1000,7 @@ std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
 (a0 > 0 ? 3 : 4)))))) :
 (dom_eff == 152 ? om_gov_governance_milestone_120_gate(a0, a1, a2, a3, a4, a5) :
 (dom_eff == 153 ? (a0 < 0 || a1 < 0 ||
-std_is_bool(a2) == 0 || std_is_bool(a3) == 0 ||
-std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+((a2 | a3 | a4 | a5) & -2) != 0 ? -1 :
 (a5 == 0 ? 0 :
 (a2 == 0 && a3 == 0 ? 0 :
 (a0 > a1 && a4 == 0 ? 0 :
@@ -1050,8 +1011,7 @@ std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
 (dom_eff == 155 ? om_gov_backup_verify_restore_gate(a0, a1, a2, a3, a4, a5) :
 (dom_eff == 156 ? om_gov_governance_milestone_120_gate(a0, a1, a2, a3, a4, a5) :
 (dom_eff == 157 ? (a0 < 0 || a1 < 0 ||
-std_is_bool(a2) == 0 || std_is_bool(a3) == 0 ||
-std_is_bool(a4) == 0 || std_is_bool(a5) == 0 ? -1 :
+((a2 | a3 | a4 | a5) & -2) != 0 ? -1 :
 (a5 == 0 || (a2 == 0 && a3 == 0) ? 0 :
 (a0 > a1 && a4 == 0 ? 0 :
 (a2 == 0 || a3 == 0 ? 1 :
@@ -1202,7 +1162,7 @@ d <= 100 ? 0 :
 (d <= 1400 ? 1 :
 (d <= 1772 ? 0 : 1))))))))))));
 fn om_gs_governance_v113(domain_id:int, global_emergency:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-std_is_bool(global_emergency) == 0 || domain_id < 1 || domain_id > 1872 ? -1 :
+(global_emergency & -2) != 0 || domain_id < 1 || domain_id > 1872 ? -1 :
 (global_emergency == 1 ?
 (om_gov_audit_mode_v113(domain_id) == 1 ? (990000 + (om_gov_dom_eff_v113(domain_id))) : 9000 + om_gov_dom_eff_v113(domain_id)) :
 ((om_gov_dispatch_v31_108(om_gov_dom_eff_v113(domain_id), a0, a1, a2, a3, a4, a5)) < 0 ? -1 :
