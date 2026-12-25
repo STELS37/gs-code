@@ -1,5 +1,33 @@
 import std/math
 
+fn gc_r6_wrap4(prev:int, lt:int, rt:int, ns:int, fl:int, p0:int, age_lim:int, skew_lim:int, base:int) -> int =
+  let b3 = fl >= p0 * 8 ? 1 : 0 in
+  let h1 = b3 == 1 ? fl - p0 * 8 : fl in
+  let b2 = h1 >= p0 * 4 ? 1 : 0 in
+  let h2 = b2 == 1 ? h1 - p0 * 4 : h1 in
+  let b1 = h2 >= p0 * 2 ? 1 : 0 in
+  let h3 = b1 == 1 ? h2 - p0 * 2 : h2 in
+  let b0 = h3 >= p0 ? 1 : 0 in
+  b0 == 1 ? base :
+  (b1 == 1 ? base + 1 :
+  (gc_age_err_tpl(b2, lt, rt, ns, age_lim) == 1 ? base + 2 :
+  (gc_skew_err_tpl(b3, lt, rt, skew_lim) == 1 ? base + 3 :
+    prev)));
+
+fn gc_r6_wrap4_a(prev:int, lt:int, rt:int, ns:int, fl:int, p0:int, age_lim:int, base:int) -> int =
+  let b3 = fl >= p0 * 8 ? 1 : 0 in
+  let h1 = b3 == 1 ? fl - p0 * 8 : fl in
+  let b2 = h1 >= p0 * 4 ? 1 : 0 in
+  let h2 = b2 == 1 ? h1 - p0 * 4 : h1 in
+  let b1 = h2 >= p0 * 2 ? 1 : 0 in
+  let h3 = b1 == 1 ? h2 - p0 * 2 : h2 in
+  let b0 = h3 >= p0 ? 1 : 0 in
+  b0 == 1 ? base :
+  (b1 == 1 ? base + 1 :
+  (b2 == 1 ? base + 2 :
+  (gc_age_err_tpl(b3, lt, rt, ns, age_lim) == 1 ? base + 3 :
+    prev)));
+
 fn gc_age_err_tpl(fl:int, lt:int, rt:int, ns:int, lim:int) -> int
   ensures result >= 0 && result <= 1
   = fl == 1 && (ns - std_max(lt, rt)) > lim ? 1 : 0;
@@ -222,11 +250,6 @@ fn gc26_v5_wrap(prev:int, flags:int) -> int =
     10000000000000 + ((pr) == 0 && (cr) == 0 ? 0 : ((pin) == 1 ? 3 : ((hm) == 1 && (vm) == 0 ? 1 : 2))) * 1000000000000000
     + ((md) == 1 ? 0 : ((mq) == 1 && ((mf) == 1 || (vm) == 1) ? 2 : ((su) == 1 && (ct) == 0 ? 1 : 0))) * 100000000000000 + prev);
 
-fn gc26_prev_core_v5(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int) -> int =
-  let k0 = flags < 0 ? flags : (flags & 9223372020748648447) in
-  let prev = gc26_prev_core(lt, rt, ns, ma, pc, k0) in
-  flags < 1073741824 || prev <= 90015 ? prev : gc26_v5_wrap(prev, flags);
-
 fn gc26_v6_mod_flag(k0:int) -> int
   ensures result >= 0 && result <= 1
   = let h1 = k0 >= 536870912 ? k0 - 536870912 : k0 in
@@ -253,11 +276,6 @@ fn gc26_v6_wrap(prev:int, flags:int) -> int =
   (exp == 1 || (mis == 1 && mod == 0) ? 90019 :
     1000000000000000000 + gc26_v6_rstate(gap, mis, mod) * 100000000000000000 + prev);
 
-fn gc26_prev_core_v6(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int) -> int =
-  let r4 = flags < 0 ? flags : (flags & 9223371779156738047) in
-  let prev = gc26_prev_core_v5(lt, rt, ns, ma, pc, r4) in
-  flags < 17179869184 || prev <= 90017 ? prev : gc26_v6_wrap(prev, flags);
-
 fn gc26_v7_wrap(prev:int, ma:int, pc:int, flags:int) -> int =
   let pad_flag = flags >= 2199023255552 ? 1 : 0 in
   let t1 = pad_flag == 1 ? flags - 2199023255552 : flags in
@@ -271,11 +289,6 @@ fn gc26_v7_wrap(prev:int, ma:int, pc:int, flags:int) -> int =
   (c_down == 1 ? 90022 :
   (((pad_flag) == 1 && ((ma) < 16 || (ma) > 4096) ? 1 : 0) == 1 ? 90023 :
     2000000000000000000 + prev)));
-
-fn gc26_prev_core_v7(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int) -> int =
-  let t4 = flags < 0 ? flags : (flags & 9223367913686171647) in
-  let prev = gc26_prev_core_v6(lt, rt, ns, ma, pc, t4) in
-  flags < 274877906944 || prev <= 90019 ? prev : gc26_v7_wrap(prev, ma, pc, flags);
 
 fn gc26_v8_wrap(prev:int, ma:int, pc:int, flags:int) -> int =
   let att_lim = flags >= 35184372088832 ? 1 : 0 in
@@ -291,11 +304,6 @@ fn gc26_v8_wrap(prev:int, ma:int, pc:int, flags:int) -> int =
   (((att_lim) == 1 && ((ma) > 2048 || (pc) > 12) ? 1 : 0) == 1 ? 90027 :
     4000000000000000000 + prev)));
 
-fn gc26_prev_core_v8(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int) -> int =
-  let u4 = flags < 0 ? flags : (flags & 9223306066157109247) in
-  let prev = gc26_prev_core_v7(lt, rt, ns, ma, pc, u4) in
-  flags < 4398046511104 || prev <= 90023 ? prev : gc26_v8_wrap(prev, ma, pc, flags);
-
 fn gc26_v9_wrap(prev:int, ma:int, pc:int, flags:int) -> int =
   let key_ex = flags >= 562949953421312 ? 1 : 0 in
   let v1 = key_ex == 1 ? flags - 562949953421312 : flags in
@@ -309,11 +317,6 @@ fn gc26_v9_wrap(prev:int, ma:int, pc:int, flags:int) -> int =
   (((thread_dep) == 1 && ((ma) > 1024 || (pc) > 10) ? 1 : 0) == 1 ? 90030 :
   (key_ex == 1 ? 90031 :
     0 - prev)));
-
-fn gc26_prev_core_v9(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int) -> int =
-  let v4 = flags < 0 ? flags : (flags & 9222316505692110847) in
-  let prev = gc26_prev_core_v8(lt, rt, ns, ma, pc, v4) in
-  flags < 70368744177664 || prev <= 90027 ? prev : gc26_v9_wrap(prev, ma, pc, flags);
 
 fn gc26_v10_wrap(prev:int, lt:int, rt:int, ns:int, flags:int) -> int =
   let msg_ttl = flags >= 9007199254740992 ? 1 : 0 in
@@ -329,11 +332,6 @@ fn gc26_v10_wrap(prev:int, lt:int, rt:int, ns:int, flags:int) -> int =
   (gc_age_err_tpl(msg_ttl, lt, rt, ns, 3600) == 1 ? 90035 :
     (prev >= 0 ? prev + 1000000000000000000 : prev - 1000000000000000000))));
 
-fn gc26_prev_core_v10(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int) -> int =
-  let w4 = flags < 0 ? flags : (flags & 9206483538252136447) in
-  let prev = gc26_prev_core_v9(lt, rt, ns, ma, pc, w4) in
-  flags < 1125899906842624 || (prev >= 90001 && prev <= 90031) ? prev : gc26_v10_wrap(prev, lt, rt, ns, flags);
-
 fn gc26_v11_wrap(prev:int, lt:int, rt:int, ns:int, flags:int) -> int =
   let bk_stale = flags >= 144115188075855872 ? 1 : 0 in
   let x1 = bk_stale == 1 ? flags - 144115188075855872 : flags in
@@ -347,11 +345,6 @@ fn gc26_v11_wrap(prev:int, lt:int, rt:int, ns:int, flags:int) -> int =
   (call_bsy == 1 ? 90038 :
   (gc_age_err_tpl(bk_stale, lt, rt, ns, 7200) == 1 ? 90039 :
     (prev >= 0 ? prev + 250000000000000000 : prev - 250000000000000000))));
-
-fn gc26_prev_core_v11(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int) -> int =
-  let x4 = flags < 0 ? flags : (flags & 8953156059212546047) in
-  let prev = gc26_prev_core_v10(lt, rt, ns, ma, pc, x4) in
-  flags < 18014398509481984 || (prev >= 90001 && prev <= 90035) ? prev : gc26_v11_wrap(prev, lt, rt, ns, flags);
 
 fn gc26_v12_wrap(prev:int, lt:int, rt:int, ns:int, flags:int) -> int =
   let sess_idle = flags >= 2305843009213693952 ? 1 : 0 in
@@ -368,10 +361,23 @@ fn gc26_v12_wrap(prev:int, lt:int, rt:int, ns:int, flags:int) -> int =
     (prev >= 0 ? prev + 225000000000000000 : prev - 225000000000000000))));
 
 fn gc26_prev_core_v12(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int) -> int =
-  let y4 = flags < 0 ? flags : (flags & 4899916394579099647) in
-  let prev = gc26_prev_core_v11(lt, rt, ns, ma, pc, y4) in
-  flags < 288230376151711744 || (prev >= 90001 && prev <= 90039) ? prev : gc26_v12_wrap(prev, lt, rt, ns, flags);
-
+  let _f_base = flags < 0 ? flags : (flags & 4611686019501129727) in
+  let p0 = gc26_prev_core(lt, rt, ns, ma, pc, _f_base) in
+  let _f7 = flags < 0 ? flags : (flags & 4611686035607257087) in
+  let p1 = _f7 < 1073741824 || p0 <= 90015 ? p0 : gc26_v5_wrap(p0, _f7) in
+  let _f6 = flags < 0 ? flags : (flags & 4611686293305294847) in
+  let p2 = _f6 < 17179869184 || p1 <= 90017 ? p1 : gc26_v6_wrap(p1, _f6) in
+  let _f5 = flags < 0 ? flags : (flags & 4611690416473899007) in
+  let p3 = _f5 < 274877906944 || p2 <= 90019 ? p2 : gc26_v7_wrap(p2, ma, pc, _f5) in
+  let _f4 = flags < 0 ? flags : (flags & 4611756387171565567) in
+  let p4 = _f4 < 4398046511104 || p3 <= 90023 ? p3 : gc26_v8_wrap(p3, ma, pc, _f4) in
+  let _f3 = flags < 0 ? flags : (flags & 4612811918334230527) in
+  let p5 = _f3 < 70368744177664 || p4 <= 90027 ? p4 : gc26_v9_wrap(p4, ma, pc, _f3) in
+  let _f2 = flags < 0 ? flags : (flags & 4629700416936869887) in
+  let p6 = _f2 < 1125899906842624 || (p5 >= 90001 && p5 <= 90031) ? p5 : gc26_v10_wrap(p5, lt, rt, ns, _f2) in
+  let _f1 = flags < 0 ? flags : (flags & 4899916394579099647) in
+  let p7 = _f1 < 18014398509481984 || (p6 >= 90001 && p6 <= 90035) ? p6 : gc26_v11_wrap(p6, lt, rt, ns, _f1) in
+  flags < 288230376151711744 || (p7 >= 90001 && p7 <= 90039) ? p7 : gc26_v12_wrap(p7, lt, rt, ns, flags);
 fn gc26_v13_wrap(prev:int, lt:int, rt:int, ns:int, ext_fl:int) -> int =
   let aud_lag = ext_fl >= 8 ? 1 : 0 in
   let z1 = aud_lag == 1 ? ext_fl - 8 : ext_fl in
@@ -404,11 +410,6 @@ fn gc26_v14_wrap(prev:int, lt:int, rt:int, ns:int, ext_fl:int) -> int =
   (gc_age_err_tpl(exp_st, lt, rt, ns, 43200) == 1 ? 90051 :
     (prev >= 0 ? prev + 25000000000000000 : prev - 25000000000000000))));
 
-fn gc26_prev_core_v14(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int) -> int =
-  let q4 = ext_flags < 0 ? ext_flags : (ext_flags & 9223372036854775567) in
-  let prev = gc26_prev_core_v13(lt, rt, ns, ma, pc, flags, q4) in
-  ext_flags < 16 || (prev >= 90001 && prev <= 90047) ? prev : gc26_v14_wrap(prev, lt, rt, ns, ext_flags);
-
 fn gc26_v15_wrap(prev:int, lt:int, rt:int, ns:int, ext_fl:int) -> int =
   let bk_st = ext_fl >= 2048 ? 1 : 0 in
   let r1 = bk_st == 1 ? ext_fl - 2048 : ext_fl in
@@ -422,11 +423,6 @@ fn gc26_v15_wrap(prev:int, lt:int, rt:int, ns:int, ext_fl:int) -> int =
   (bot_d == 1 ? 90054 :
   (gc_age_err_tpl(bk_st, lt, rt, ns, 86400) == 1 ? 90055 :
     (prev >= 0 ? prev + 10000000000000000 : prev - 10000000000000000))));
-
-fn gc26_prev_core_v15(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int) -> int =
-  let r4 = ext_flags < 0 ? ext_flags : (ext_flags & 9223372036854771967) in
-  let prev = gc26_prev_core_v14(lt, rt, ns, ma, pc, flags, r4) in
-  ext_flags < 256 || (prev >= 90001 && prev <= 90051) ? prev : gc26_v15_wrap(prev, lt, rt, ns, ext_flags);
 
 fn gc26_v16_wrap(prev:int, lt:int, rt:int, ns:int, ext_fl:int) -> int =
   let ret_st = ext_fl >= 32768 ? 1 : 0 in
@@ -442,11 +438,6 @@ fn gc26_v16_wrap(prev:int, lt:int, rt:int, ns:int, ext_fl:int) -> int =
   (gc_age_err_tpl(ret_st, lt, rt, ns, 172800) == 1 ? 90059 :
     (prev >= 0 ? prev + 1000000000000000 : prev - 1000000000000000))));
 
-fn gc26_prev_core_v16(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int) -> int =
-  let t4 = ext_flags < 0 ? ext_flags : (ext_flags & 9223372036854714367) in
-  let prev = gc26_prev_core_v15(lt, rt, ns, ma, pc, flags, t4) in
-  ext_flags < 4096 || (prev >= 90001 && prev <= 90055) ? prev : gc26_v16_wrap(prev, lt, rt, ns, ext_flags);
-
 fn gc26_v17_wrap(prev:int, lt:int, rt:int, ns:int, ext_fl:int) -> int =
   let sid_st = ext_fl >= 524288 ? 1 : 0 in
   let u1 = sid_st == 1 ? ext_fl - 524288 : ext_fl in
@@ -460,11 +451,6 @@ fn gc26_v17_wrap(prev:int, lt:int, rt:int, ns:int, ext_fl:int) -> int =
   (arc_c == 1 ? 90062 :
   (gc_age_err_tpl(sid_st, lt, rt, ns, 345600) == 1 ? 90063 :
     (prev >= 0 ? prev + 250000000000000 : prev - 250000000000000))));
-
-fn gc26_prev_core_v17(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int) -> int =
-  let u4 = ext_flags < 0 ? ext_flags : (ext_flags & 9223372036853792767) in
-  let prev = gc26_prev_core_v16(lt, rt, ns, ma, pc, flags, u4) in
-  ext_flags < 65536 || (prev >= 90001 && prev <= 90059) ? prev : gc26_v17_wrap(prev, lt, rt, ns, ext_flags);
 
 fn gc26_v18_wrap(prev:int, lt:int, rt:int, ns:int, ext_fl:int) -> int =
   let drf_st = ext_fl >= 8388608 ? 1 : 0 in
@@ -480,11 +466,6 @@ fn gc26_v18_wrap(prev:int, lt:int, rt:int, ns:int, ext_fl:int) -> int =
   (gc_age_err_tpl(drf_st, lt, rt, ns, 691200) == 1 ? 90067 :
     (prev >= 0 ? prev + 100000000000000 : prev - 100000000000000))));
 
-fn gc26_prev_core_v18(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int) -> int =
-  let v4 = ext_flags < 0 ? ext_flags : (ext_flags & 9223372036839047167) in
-  let prev = gc26_prev_core_v17(lt, rt, ns, ma, pc, flags, v4) in
-  ext_flags < 1048576 || (prev >= 90001 && prev <= 90063) ? prev : gc26_v18_wrap(prev, lt, rt, ns, ext_flags);
-
 fn gc26_v19_wrap(prev:int, lt:int, rt:int, ns:int, ext_fl:int) -> int =
   let pol_cl = ext_fl >= 134217728 ? 1 : 0 in
   let w1 = pol_cl == 1 ? ext_fl - 134217728 : ext_fl in
@@ -498,11 +479,6 @@ fn gc26_v19_wrap(prev:int, lt:int, rt:int, ns:int, ext_fl:int) -> int =
   (cal_bl == 1 ? 90070 :
   (gc_age_err_tpl(pol_cl, lt, rt, ns, 1209600) == 1 ? 90071 :
     (prev >= 0 ? prev + 25000000000000 : prev - 25000000000000))));
-
-fn gc26_prev_core_v19(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int) -> int =
-  let w4 = ext_flags < 0 ? ext_flags : (ext_flags & 9223372036603117567) in
-  let prev = gc26_prev_core_v18(lt, rt, ns, ma, pc, flags, w4) in
-  ext_flags < 16777216 || (prev >= 90001 && prev <= 90067) ? prev : gc26_v19_wrap(prev, lt, rt, ns, ext_flags);
 
 fn gc26_v20_wrap(prev:int, lt:int, rt:int, ns:int, ext_fl:int) -> int =
   let chn_mt = ext_fl >= 2147483648 ? 1 : 0 in
@@ -519,10 +495,21 @@ fn gc26_v20_wrap(prev:int, lt:int, rt:int, ns:int, ext_fl:int) -> int =
     (prev >= 0 ? prev + 10000000000000 : prev - 10000000000000))));
 
 fn gc26_prev_core_v20(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int) -> int =
-  let x4 = ext_flags < 0 ? ext_flags : (ext_flags & 9223372032828243967) in
-  let prev = gc26_prev_core_v19(lt, rt, ns, ma, pc, flags, x4) in
-  ext_flags < 268435456 || (prev >= 90001 && prev <= 90071) ? prev : gc26_v20_wrap(prev, lt, rt, ns, ext_flags);
-
+  let _f_base = ext_flags < 0 ? ext_flags : (ext_flags & 9223372032559808527) in
+  let p0 = gc26_prev_core_v13(lt, rt, ns, ma, pc, flags, _f_base) in
+  let _f6 = ext_flags < 0 ? ext_flags : (ext_flags & 9223372032559808767) in
+  let p1 = _f6 < 16 || (p0 >= 90001 && p0 <= 90047) ? p0 : gc26_v14_wrap(p0, lt, rt, ns, _f6) in
+  let _f5 = ext_flags < 0 ? ext_flags : (ext_flags & 9223372032559812607) in
+  let p2 = _f5 < 256 || (p1 >= 90001 && p1 <= 90051) ? p1 : gc26_v15_wrap(p1, lt, rt, ns, _f5) in
+  let _f4 = ext_flags < 0 ? ext_flags : (ext_flags & 9223372032559874047) in
+  let p3 = _f4 < 4096 || (p2 >= 90001 && p2 <= 90055) ? p2 : gc26_v16_wrap(p2, lt, rt, ns, _f4) in
+  let _f3 = ext_flags < 0 ? ext_flags : (ext_flags & 9223372032560857087) in
+  let p4 = _f3 < 65536 || (p3 >= 90001 && p3 <= 90059) ? p3 : gc26_v17_wrap(p3, lt, rt, ns, _f3) in
+  let _f2 = ext_flags < 0 ? ext_flags : (ext_flags & 9223372032576585727) in
+  let p5 = _f2 < 1048576 || (p4 >= 90001 && p4 <= 90063) ? p4 : gc26_v18_wrap(p4, lt, rt, ns, _f2) in
+  let _f1 = ext_flags < 0 ? ext_flags : (ext_flags & 9223372032828243967) in
+  let p6 = _f1 < 16777216 || (p5 >= 90001 && p5 <= 90067) ? p5 : gc26_v19_wrap(p5, lt, rt, ns, _f1) in
+  ext_flags < 268435456 || (p6 >= 90001 && p6 <= 90071) ? p6 : gc26_v20_wrap(p6, lt, rt, ns, ext_flags);
 fn gc26_v21_wrap(prev:int, lt:int, rt:int, ns:int, ext2_fl:int) -> int =
   let kr_du = ext2_fl >= 8 ? 1 : 0 in
   let y1 = kr_du == 1 ? ext2_fl - 8 : ext2_fl in
@@ -555,11 +542,6 @@ fn gc26_v22_wrap(prev:int, lt:int, rt:int, ns:int, ext2_fl:int) -> int =
   (gc_age_err_tpl(sy_dr, lt, rt, ns, 9676800) == 1 ? 90083 :
     (prev >= 0 ? prev + 1000000000000 : prev - 1000000000000))));
 
-fn gc26_prev_core_v22(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int) -> int =
-  let z4 = ext2_flags < 0 ? ext2_flags : (ext2_flags & 9223372036854775567) in
-  let prev = gc26_prev_core_v21(lt, rt, ns, ma, pc, flags, ext_flags, z4) in
-  ext2_flags < 16 || (prev >= 90001 && prev <= 90079) ? prev : gc26_v22_wrap(prev, lt, rt, ns, ext2_flags);
-
 fn gc26_v23_wrap(prev:int, lt:int, rt:int, ns:int, ext2_fl:int) -> int =
   let bk_ag = ext2_fl >= 2048 ? 1 : 0 in
   let w1 = bk_ag == 1 ? ext2_fl - 2048 : ext2_fl in
@@ -573,11 +555,6 @@ fn gc26_v23_wrap(prev:int, lt:int, rt:int, ns:int, ext2_fl:int) -> int =
   (mn_st == 1 ? 90086 :
   (gc_age_err_tpl(bk_ag, lt, rt, ns, 19353600) == 1 ? 90087 :
     (prev >= 0 ? prev + 200000000000 : prev - 200000000000))));
-
-fn gc26_prev_core_v23(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int) -> int =
-  let w4 = ext2_flags < 0 ? ext2_flags : (ext2_flags & 9223372036854771967) in
-  let prev = gc26_prev_core_v22(lt, rt, ns, ma, pc, flags, ext_flags, w4) in
-  ext2_flags < 256 || (prev >= 90001 && prev <= 90083) ? prev : gc26_v23_wrap(prev, lt, rt, ns, ext2_flags);
 
 fn gc26_v24_wrap(prev:int, lt:int, rt:int, ns:int, ext2_fl:int) -> int =
   let st_tl = ext2_fl >= 32768 ? 1 : 0 in
@@ -593,11 +570,6 @@ fn gc26_v24_wrap(prev:int, lt:int, rt:int, ns:int, ext2_fl:int) -> int =
   (gc_age_err_tpl(st_tl, lt, rt, ns, 38707200) == 1 ? 90091 :
     (prev >= 0 ? prev + 20000000000 : prev - 20000000000))));
 
-fn gc26_prev_core_v24(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int) -> int =
-  let v4 = ext2_flags < 0 ? ext2_flags : (ext2_flags & 9223372036854714367) in
-  let prev = gc26_prev_core_v23(lt, rt, ns, ma, pc, flags, ext_flags, v4) in
-  ext2_flags < 4096 || (prev >= 90001 && prev <= 90087) ? prev : gc26_v24_wrap(prev, lt, rt, ns, ext2_flags);
-
 fn gc26_v25_wrap(prev:int, lt:int, rt:int, ns:int, ext2_fl:int) -> int =
   let cp_ag = ext2_fl >= 524288 ? 1 : 0 in
   let u1 = cp_ag == 1 ? ext2_fl - 524288 : ext2_fl in
@@ -611,11 +583,6 @@ fn gc26_v25_wrap(prev:int, lt:int, rt:int, ns:int, ext2_fl:int) -> int =
   (pr_ut == 1 ? 90094 :
   (gc_age_err_tpl(cp_ag, lt, rt, ns, 77414400) == 1 ? 90095 :
     (prev >= 0 ? prev + 2000000000 : prev - 2000000000))));
-
-fn gc26_prev_core_v25(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int) -> int =
-  let u4 = ext2_flags < 0 ? ext2_flags : (ext2_flags & 9223372036853792767) in
-  let prev = gc26_prev_core_v24(lt, rt, ns, ma, pc, flags, ext_flags, u4) in
-  ext2_flags < 65536 || (prev >= 90001 && prev <= 90091) ? prev : gc26_v25_wrap(prev, lt, rt, ns, ext2_flags);
 
 fn gc26_v26_wrap(prev:int, lt:int, rt:int, ns:int, ext2_fl:int) -> int =
   let ac_ag = ext2_fl >= 8388608 ? 1 : 0 in
@@ -632,10 +599,17 @@ fn gc26_v26_wrap(prev:int, lt:int, rt:int, ns:int, ext2_fl:int) -> int =
     (prev >= 0 ? prev + 200000000 : prev - 200000000))));
 
 fn gc26_prev_core_v26(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int) -> int =
-  let t4 = ext2_flags < 0 ? ext2_flags : (ext2_flags & 9223372036839047167) in
-  let prev = gc26_prev_core_v25(lt, rt, ns, ma, pc, flags, ext_flags, t4) in
-  ext2_flags < 1048576 || (prev >= 90001 && prev <= 90095) ? prev : gc26_v26_wrap(prev, lt, rt, ns, ext2_flags);
-
+  let _f_base = ext2_flags < 0 ? ext2_flags : (ext2_flags & 9223372036837998607) in
+  let p0 = gc26_prev_core_v21(lt, rt, ns, ma, pc, flags, ext_flags, _f_base) in
+  let _f4 = ext2_flags < 0 ? ext2_flags : (ext2_flags & 9223372036837998847) in
+  let p1 = _f4 < 16 || (p0 >= 90001 && p0 <= 90079) ? p0 : gc26_v22_wrap(p0, lt, rt, ns, _f4) in
+  let _f3 = ext2_flags < 0 ? ext2_flags : (ext2_flags & 9223372036838002687) in
+  let p2 = _f3 < 256 || (p1 >= 90001 && p1 <= 90083) ? p1 : gc26_v23_wrap(p1, lt, rt, ns, _f3) in
+  let _f2 = ext2_flags < 0 ? ext2_flags : (ext2_flags & 9223372036838064127) in
+  let p3 = _f2 < 4096 || (p2 >= 90001 && p2 <= 90087) ? p2 : gc26_v24_wrap(p2, lt, rt, ns, _f2) in
+  let _f1 = ext2_flags < 0 ? ext2_flags : (ext2_flags & 9223372036839047167) in
+  let p4 = _f1 < 65536 || (p3 >= 90001 && p3 <= 90091) ? p3 : gc26_v25_wrap(p3, lt, rt, ns, _f1) in
+  ext2_flags < 1048576 || (p4 >= 90001 && p4 <= 90095) ? p4 : gc26_v26_wrap(p4, lt, rt, ns, ext2_flags);
 fn gc27_v27_wrap(prev:int, lt:int, rt:int, ns:int, ext2_fl:int) -> int =
   let ke_ag = ext2_fl >= 134217728 ? 1 : 0 in
   let s1 = ke_ag == 1 ? ext2_fl - 134217728 : ext2_fl in
@@ -649,11 +623,6 @@ fn gc27_v27_wrap(prev:int, lt:int, rt:int, ns:int, ext2_fl:int) -> int =
   (ab_ms == 1 ? 90102 :
   (gc_age_err_tpl(ke_ag, lt, rt, ns, 309657600) == 1 ? 90103 :
     (prev >= 0 ? prev + 20000000 : prev - 20000000))));
-
-fn gc27_prev_core_v27(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int) -> int =
-  let s4 = ext2_flags < 0 ? ext2_flags : (ext2_flags & 9223372036603117567) in
-  let prev = gc26_prev_core_v26(lt, rt, ns, ma, pc, flags, ext_flags, s4) in
-  ext2_flags < 16777216 || (prev >= 90001 && prev <= 90099) ? prev : gc27_v27_wrap(prev, lt, rt, ns, ext2_flags);
 
 fn gc28_v28_wrap(prev:int, lt:int, rt:int, ns:int, ext2_fl:int) -> int =
   let rl_ag = ext2_fl >= 2147483648 ? 1 : 0 in
@@ -669,11 +638,6 @@ fn gc28_v28_wrap(prev:int, lt:int, rt:int, ns:int, ext2_fl:int) -> int =
   (gc_age_err_tpl(rl_ag, lt, rt, ns, 619315200) == 1 ? 90107 :
     (prev >= 0 ? prev + 2000000 : prev - 2000000))));
 
-fn gc28_prev_core_v28(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int) -> int =
-  let r4 = ext2_flags < 0 ? ext2_flags : (ext2_flags & 9223372032828243967) in
-  let prev = gc27_prev_core_v27(lt, rt, ns, ma, pc, flags, ext_flags, r4) in
-  ext2_flags < 268435456 || (prev >= 90001 && prev <= 90103) ? prev : gc28_v28_wrap(prev, lt, rt, ns, ext2_flags);
-
 fn gc29_v29_wrap(prev:int, lt:int, rt:int, ns:int, ext2_fl:int) -> int =
   let ft_tl = ext2_fl >= 34359738368 ? 1 : 0 in
   let q1 = ft_tl == 1 ? ext2_fl - 34359738368 : ext2_fl in
@@ -687,11 +651,6 @@ fn gc29_v29_wrap(prev:int, lt:int, rt:int, ns:int, ext2_fl:int) -> int =
   (mc_dn == 1 ? 90110 :
   (gc_age_err_tpl(ft_tl, lt, rt, ns, 1238630400) == 1 ? 90111 :
     (prev >= 0 ? prev + 200000 : prev - 200000))));
-
-fn gc29_prev_core_v29(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int) -> int =
-  let q4 = ext2_flags < 0 ? ext2_flags : (ext2_flags & 9223371972430266367) in
-  let prev = gc28_prev_core_v28(lt, rt, ns, ma, pc, flags, ext_flags, q4) in
-  ext2_flags < 4294967296 || (prev >= 90001 && prev <= 90107) ? prev : gc29_v29_wrap(prev, lt, rt, ns, ext2_flags);
 
 fn gc30_v30_wrap(prev:int, lt:int, rt:int, ns:int, ext2_fl:int) -> int =
   let as_ag = ext2_fl >= 549755813888 ? 1 : 0 in
@@ -707,11 +666,6 @@ fn gc30_v30_wrap(prev:int, lt:int, rt:int, ns:int, ext2_fl:int) -> int =
   (gc_age_err_tpl(as_ag, lt, rt, ns, 2477260800) == 1 ? 90115 :
     (prev >= 0 ? prev + 20000 : prev - 20000))));
 
-fn gc30_prev_core_v30(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int) -> int =
-  let p4 = ext2_flags < 0 ? ext2_flags : (ext2_flags & 9223371006062624767) in
-  let prev = gc29_prev_core_v29(lt, rt, ns, ma, pc, flags, ext_flags, p4) in
-  ext2_flags < 68719476736 || (prev >= 90001 && prev <= 90111) ? prev : gc30_v30_wrap(prev, lt, rt, ns, ext2_flags);
-
 fn gc31_v31_wrap(prev:int, lt:int, rt:int, ns:int, ext2_fl:int) -> int =
   let da_ag = ext2_fl >= 8796093022208 ? 1 : 0 in
   let o1 = da_ag == 1 ? ext2_fl - 8796093022208 : ext2_fl in
@@ -725,11 +679,6 @@ fn gc31_v31_wrap(prev:int, lt:int, rt:int, ns:int, ext2_fl:int) -> int =
   (ah_mm == 1 ? 90118 :
   (gc_age_err_tpl(da_ag, lt, rt, ns, 4954521600) == 1 ? 90119 :
     (prev >= 0 ? prev + 2000 : prev - 2000))));
-
-fn gc31_prev_core_v31(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int) -> int =
-  let o4 = ext2_flags < 0 ? ext2_flags : (ext2_flags & 9223355544180359167) in
-  let prev = gc30_prev_core_v30(lt, rt, ns, ma, pc, flags, ext_flags, o4) in
-  ext2_flags < 1099511627776 || (prev >= 90001 && prev <= 90115) ? prev : gc31_v31_wrap(prev, lt, rt, ns, ext2_flags);
 
 fn gc32_v32_wrap(prev:int, lt:int, rt:int, ns:int, ext2_fl:int) -> int =
   let kb_ag = ext2_fl >= 140737488355328 ? 1 : 0 in
@@ -745,11 +694,6 @@ fn gc32_v32_wrap(prev:int, lt:int, rt:int, ns:int, ext2_fl:int) -> int =
   (gc_age_err_tpl(kb_ag, lt, rt, ns, 9909043200) == 1 ? 90123 :
     (prev >= 0 ? prev + 200 : prev - 200))));
 
-fn gc32_prev_core_v32(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int) -> int =
-  let n4 = ext2_flags < 0 ? ext2_flags : (ext2_flags & 9223108154064109567) in
-  let prev = gc31_prev_core_v31(lt, rt, ns, ma, pc, flags, ext_flags, n4) in
-  ext2_flags < 17592186044416 || (prev >= 90001 && prev <= 90119) ? prev : gc32_v32_wrap(prev, lt, rt, ns, ext2_flags);
-
 fn gc33_v33_wrap(prev:int, lt:int, rt:int, ns:int, ext2_fl:int) -> int =
   let rt_ag = ext2_fl >= 2251799813685248 ? 1 : 0 in
   let m1 = rt_ag == 1 ? ext2_fl - 2251799813685248 : ext2_fl in
@@ -763,11 +707,6 @@ fn gc33_v33_wrap(prev:int, lt:int, rt:int, ns:int, ext2_fl:int) -> int =
   (sm_rj == 1 ? 90126 :
   (gc_age_err_tpl(rt_ag, lt, rt, ns, 19818086400) == 1 ? 90127 :
     (prev >= 0 ? prev + 20 : prev - 20))));
-
-fn gc33_prev_core_v33(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int) -> int =
-  let m4 = ext2_flags < 0 ? ext2_flags : (ext2_flags & 9219149912204115967) in
-  let prev = gc32_prev_core_v32(lt, rt, ns, ma, pc, flags, ext_flags, m4) in
-  ext2_flags < 281474976710656 || (prev >= 90001 && prev <= 90123) ? prev : gc33_v33_wrap(prev, lt, rt, ns, ext2_flags);
 
 fn gc34_v34_wrap(prev:int, lt:int, rt:int, ns:int, ext2_fl:int) -> int =
   let sb_ag = ext2_fl >= 36028797018963968 ? 1 : 0 in
@@ -783,11 +722,6 @@ fn gc34_v34_wrap(prev:int, lt:int, rt:int, ns:int, ext2_fl:int) -> int =
   (gc_age_err_tpl(sb_ag, lt, rt, ns, 39636172800) == 1 ? 90131 :
     (prev >= 0 ? prev + 2 : prev - 2))));
 
-fn gc34_prev_core_v34(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int) -> int =
-  let l4 = ext2_flags < 0 ? ext2_flags : (ext2_flags & 9155818042444218367) in
-  let prev = gc33_prev_core_v33(lt, rt, ns, ma, pc, flags, ext_flags, l4) in
-  ext2_flags < 4503599627370496 || (prev >= 90001 && prev <= 90127) ? prev : gc34_v34_wrap(prev, lt, rt, ns, ext2_flags);
-
 fn gc35_v35_wrap(prev:int, lt:int, rt:int, ns:int, ext2_fl:int) -> int =
   let dk_ag = ext2_fl >= 576460752303423488 ? 1 : 0 in
   let k1 = dk_ag == 1 ? ext2_fl - 576460752303423488 : ext2_fl in
@@ -802,11 +736,6 @@ fn gc35_v35_wrap(prev:int, lt:int, rt:int, ns:int, ext2_fl:int) -> int =
   (gc_age_err_tpl(dk_ag, lt, rt, ns, 79272345600) == 1 ? 90135 :
     (prev >= 0 ? prev + 1 : prev - 1))));
 
-fn gc35_prev_core_v35(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int) -> int =
-  let k4 = ext2_flags < 0 ? ext2_flags : (ext2_flags & 8142508126285856767) in
-  let prev = gc34_prev_core_v34(lt, rt, ns, ma, pc, flags, ext_flags, k4) in
-  ext2_flags < 72057594037927936 || (prev >= 90001 && prev <= 90131) ? prev : gc35_v35_wrap(prev, lt, rt, ns, ext2_flags);
-
 fn gc36_v36_wrap(prev:int, lt:int, rt:int, ns:int, ext2_fl:int) -> int =
   let ep_ag = ext2_fl >= 4611686018427387904 ? 1 : 0 in
   let j1 = ep_ag == 1 ? ext2_fl - 4611686018427387904 : ext2_fl in
@@ -820,305 +749,47 @@ fn gc36_v36_wrap(prev:int, lt:int, rt:int, ns:int, ext2_fl:int) -> int =
     prev)));
 
 fn gc36_prev_core_v36(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int) -> int =
-  let j3 = ext2_flags < 0 ? ext2_flags : (ext2_flags & 1152921504606846975) in
-  let prev = gc35_prev_core_v35(lt, rt, ns, ma, pc, flags, ext_flags, j3) in
-  ext2_flags < 1152921504606846976 || (prev >= 90001 && prev <= 90135) ? prev : gc36_v36_wrap(prev, lt, rt, ns, ext2_flags);
-
-fn gc37_v37_wrap(prev:int, lt:int, rt:int, ns:int, ext3_fl:int) -> int =
-  let qs_sk = ext3_fl >= 8 ? 1 : 0 in
-  let h1 = qs_sk == 1 ? ext3_fl - 8 : ext3_fl in
-  let la_ag = h1 >= 4 ? 1 : 0 in
-  let h2 = la_ag == 1 ? h1 - 4 : h1 in
-  let kw_rj = h2 >= 2 ? 1 : 0 in
-  let h3 = kw_rj == 1 ? h2 - 2 : h2 in
-  let sr_dn = h3 >= 1 ? 1 : 0 in
-  sr_dn == 1 ? 90140 :
-  (kw_rj == 1 ? 90141 :
-  (gc_age_err_tpl(la_ag, lt, rt, ns, 317089382400) == 1 ? 90142 :
-  (gc_skew_err_tpl(qs_sk, lt, rt, 43200) == 1 ? 90143 :
-    prev)));
+  let _f_base = ext2_flags < 0 ? ext2_flags : (ext2_flags & 16777215) in
+  let p0 = gc26_prev_core_v26(lt, rt, ns, ma, pc, flags, ext_flags, _f_base) in
+  let _f9 = ext2_flags < 0 ? ext2_flags : (ext2_flags & 268435455) in
+  let p1 = _f9 < 16777216 || (p0 >= 90001 && p0 <= 90099) ? p0 : gc27_v27_wrap(p0, lt, rt, ns, _f9) in
+  let _f8 = ext2_flags < 0 ? ext2_flags : (ext2_flags & 4294967295) in
+  let p2 = _f8 < 268435456 || (p1 >= 90001 && p1 <= 90103) ? p1 : gc28_v28_wrap(p1, lt, rt, ns, _f8) in
+  let _f7 = ext2_flags < 0 ? ext2_flags : (ext2_flags & 68719476735) in
+  let p3 = _f7 < 4294967296 || (p2 >= 90001 && p2 <= 90107) ? p2 : gc29_v29_wrap(p2, lt, rt, ns, _f7) in
+  let _f6 = ext2_flags < 0 ? ext2_flags : (ext2_flags & 1099511627775) in
+  let p4 = _f6 < 68719476736 || (p3 >= 90001 && p3 <= 90111) ? p3 : gc30_v30_wrap(p3, lt, rt, ns, _f6) in
+  let _f5 = ext2_flags < 0 ? ext2_flags : (ext2_flags & 17592186044415) in
+  let p5 = _f5 < 1099511627776 || (p4 >= 90001 && p4 <= 90115) ? p4 : gc31_v31_wrap(p4, lt, rt, ns, _f5) in
+  let _f4 = ext2_flags < 0 ? ext2_flags : (ext2_flags & 281474976710655) in
+  let p6 = _f4 < 17592186044416 || (p5 >= 90001 && p5 <= 90119) ? p5 : gc32_v32_wrap(p5, lt, rt, ns, _f4) in
+  let _f3 = ext2_flags < 0 ? ext2_flags : (ext2_flags & 4503599627370495) in
+  let p7 = _f3 < 281474976710656 || (p6 >= 90001 && p6 <= 90123) ? p6 : gc33_v33_wrap(p6, lt, rt, ns, _f3) in
+  let _f2 = ext2_flags < 0 ? ext2_flags : (ext2_flags & 72057594037927935) in
+  let p8 = _f2 < 4503599627370496 || (p7 >= 90001 && p7 <= 90127) ? p7 : gc34_v34_wrap(p7, lt, rt, ns, _f2) in
+  let _f1 = ext2_flags < 0 ? ext2_flags : (ext2_flags & 1152921504606846975) in
+  let p9 = _f1 < 72057594037927936 || (p8 >= 90001 && p8 <= 90131) ? p8 : gc35_v35_wrap(p8, lt, rt, ns, _f1) in
+  ext2_flags < 1152921504606846976 || (p9 >= 90001 && p9 <= 90135) ? p9 : gc36_v36_wrap(p9, lt, rt, ns, ext2_flags);
 
 fn gc37_prev_core_v37(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int) -> int =
   let prev = gc36_prev_core_v36(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags) in
-  ext3_flags <= 0 || (prev >= 90001 && prev <= 90139) ? prev : gc37_v37_wrap(prev, lt, rt, ns, ext3_flags);
-
-fn gc38_v38_wrap(prev:int, lt:int, rt:int, ns:int, ext3_fl:int) -> int =
-  let rc_ag = ext3_fl >= 128 ? 1 : 0 in
-  let g1 = rc_ag == 1 ? ext3_fl - 128 : ext3_fl in
-  let pp_rv = g1 >= 64 ? 1 : 0 in
-  let g2 = pp_rv == 1 ? g1 - 64 : g1 in
-  let ce_st = g2 >= 32 ? 1 : 0 in
-  let g3 = ce_st == 1 ? g2 - 32 : g2 in
-  let ra_dn = g3 >= 16 ? 1 : 0 in
-  ra_dn == 1 ? 90144 :
-  (ce_st == 1 ? 90145 :
-  (pp_rv == 1 ? 90146 :
-  (gc_age_err_tpl(rc_ag, lt, rt, ns, 634178764800) == 1 ? 90147 :
-    prev)));
-
-fn gc38_prev_core_v38(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int) -> int =
-  let g4 = ext3_flags < 0 ? ext3_flags : (ext3_flags & 9223372036854775567) in
-  let prev = gc37_prev_core_v37(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, g4) in
-  ext3_flags < 16 || (prev >= 90001 && prev <= 90143) ? prev : gc38_v38_wrap(prev, lt, rt, ns, ext3_flags);
-
-fn gc39_v39_wrap(prev:int, lt:int, rt:int, ns:int, ext3_fl:int) -> int =
-  let aa_ag = ext3_fl >= 2048 ? 1 : 0 in
-  let f1 = aa_ag == 1 ? ext3_fl - 2048 : ext3_fl in
-  let rp_mm = f1 >= 1024 ? 1 : 0 in
-  let f2 = rp_mm == 1 ? f1 - 1024 : f1 in
-  let mk_ex = f2 >= 512 ? 1 : 0 in
-  let f3 = mk_ex == 1 ? f2 - 512 : f2 in
-  let sq_rv = f3 >= 256 ? 1 : 0 in
-  sq_rv == 1 ? 90148 :
-  (mk_ex == 1 ? 90149 :
-  (rp_mm == 1 ? 90150 :
-  (gc_age_err_tpl(aa_ag, lt, rt, ns, 1268357529600) == 1 ? 90151 :
-    prev)));
-
-fn gc39_prev_core_v39(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int) -> int =
-  let f4 = ext3_flags < 0 ? ext3_flags : (ext3_flags & 9223372036854771967) in
-  let prev = gc38_prev_core_v38(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, f4) in
-  ext3_flags < 256 || (prev >= 90001 && prev <= 90147) ? prev : gc39_v39_wrap(prev, lt, rt, ns, ext3_flags);
-
-fn gc40_v40_wrap(prev:int, lt:int, rt:int, ns:int, ext3_fl:int) -> int =
-  let qa_ag = ext3_fl >= 32768 ? 1 : 0 in
-  let e1 = qa_ag == 1 ? ext3_fl - 32768 : ext3_fl in
-  let da_mm = e1 >= 16384 ? 1 : 0 in
-  let e2 = da_mm == 1 ? e1 - 16384 : e1 in
-  let sc_ex = e2 >= 8192 ? 1 : 0 in
-  let e3 = sc_ex == 1 ? e2 - 8192 : e2 in
-  let gk_rv = e3 >= 4096 ? 1 : 0 in
-  gk_rv == 1 ? 90152 :
-  (sc_ex == 1 ? 90153 :
-  (da_mm == 1 ? 90154 :
-  (gc_age_err_tpl(qa_ag, lt, rt, ns, 2536715059200) == 1 ? 90155 :
-    prev)));
-
-fn gc40_prev_core_v40(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int) -> int =
-  let e4 = ext3_flags < 0 ? ext3_flags : (ext3_flags & 9223372036854714367) in
-  let prev = gc39_prev_core_v39(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, e4) in
-  ext3_flags < 4096 || (prev >= 90001 && prev <= 90147) ? prev :
-  (prev >= 90148 && prev <= 90151 ? prev : gc40_v40_wrap(prev, lt, rt, ns, ext3_flags));
-
-fn gc41_v41_wrap(prev:int, lt:int, rt:int, ns:int, ext3_fl:int) -> int =
-  let sa_ag = ext3_fl >= 524288 ? 1 : 0 in
-  let d1 = sa_ag == 1 ? ext3_fl - 524288 : ext3_fl in
-  let fp_mm = d1 >= 262144 ? 1 : 0 in
-  let d2 = fp_mm == 1 ? d1 - 262144 : d1 in
-  let bk_ex = d2 >= 131072 ? 1 : 0 in
-  let d3 = bk_ex == 1 ? d2 - 131072 : d2 in
-  let ac_rv = d3 >= 65536 ? 1 : 0 in
-  ac_rv == 1 ? 90156 :
-  (bk_ex == 1 ? 90157 :
-  (fp_mm == 1 ? 90158 :
-  (gc_age_err_tpl(sa_ag, lt, rt, ns, 5073430118400) == 1 ? 90159 :
-    prev)));
-
-fn gc41_prev_core_v41(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int) -> int =
-  let d4 = ext3_flags < 0 ? ext3_flags : (ext3_flags & 9223372036853792767) in
-  let prev = gc40_prev_core_v40(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, d4) in
-  ext3_flags < 65536 || (prev >= 90001 && prev <= 90155) ? prev :
-  gc41_v41_wrap(prev, lt, rt, ns, ext3_flags);
-
-fn gc42_v42_wrap(prev:int, lt:int, rt:int, ns:int, ext3_fl:int) -> int =
-  let ba_ag = ext3_fl >= 8388608 ? 1 : 0 in
-  let c1 = ba_ag == 1 ? ext3_fl - 8388608 : ext3_fl in
-  let ms_mm = c1 >= 4194304 ? 1 : 0 in
-  let c2 = ms_mm == 1 ? c1 - 4194304 : c1 in
-  let rr_ex = c2 >= 2097152 ? 1 : 0 in
-  let c3 = rr_ex == 1 ? c2 - 2097152 : c2 in
-  let sb_rv = c3 >= 1048576 ? 1 : 0 in
-  sb_rv == 1 ? 90160 :
-  (rr_ex == 1 ? 90161 :
-  (ms_mm == 1 ? 90162 :
-  (gc_age_err_tpl(ba_ag, lt, rt, ns, 10146860236800) == 1 ? 90163 :
-    prev)));
+  ext3_flags <= 0 || (prev >= 90001 && prev <= 90139) ? prev : gc_r6_wrap4(prev, lt, rt, ns, ext3_flags, 1, 317089382400, 43200, 90140);
 
 fn gc42_prev_core_v42(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int) -> int =
-  let c4 = ext3_flags < 0 ? ext3_flags : (ext3_flags & 9223372036839047167) in
-  let prev = gc41_prev_core_v41(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, c4) in
-  ext3_flags < 1048576 || (prev >= 90001 && prev <= 90159) ? prev :
-  gc42_v42_wrap(prev, lt, rt, ns, ext3_flags);
-
-fn gc43_v43_wrap(prev:int, lt:int, rt:int, ns:int, ext3_fl:int) -> int =
-  let rl_ag = ext3_fl >= 134217728 ? 1 : 0 in
-  let b1 = rl_ag == 1 ? ext3_fl - 134217728 : ext3_fl in
-  let qh_mm = b1 >= 67108864 ? 1 : 0 in
-  let b2 = qh_mm == 1 ? b1 - 67108864 : b1 in
-  let te_ex = b2 >= 33554432 ? 1 : 0 in
-  let b3 = te_ex == 1 ? b2 - 33554432 : b2 in
-  let kw_rv = b3 >= 16777216 ? 1 : 0 in
-  kw_rv == 1 ? 90164 :
-  (te_ex == 1 ? 90165 :
-  (qh_mm == 1 ? 90166 :
-  (gc_age_err_tpl(rl_ag, lt, rt, ns, 20293720473600) == 1 ? 90167 :
-    prev)));
-
-fn gc43_prev_core_v43(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int) -> int =
-  let b4 = ext3_flags < 0 ? ext3_flags : (ext3_flags & 9223372036603117567) in
-  let prev = gc42_prev_core_v42(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, b4) in
-  ext3_flags < 16777216 || (prev >= 90001 && prev <= 90163) ? prev :
-  gc43_v43_wrap(prev, lt, rt, ns, ext3_flags);
-
-fn gc44_v44_wrap(prev:int, lt:int, rt:int, ns:int, ext3_fl:int) -> int =
-  let fa_ag = ext3_fl >= 2147483648 ? 1 : 0 in
-  let a1 = fa_ag == 1 ? ext3_fl - 2147483648 : ext3_fl in
-  let cs_mm = a1 >= 1073741824 ? 1 : 0 in
-  let a2 = cs_mm == 1 ? a1 - 1073741824 : a1 in
-  let mk_ex = a2 >= 536870912 ? 1 : 0 in
-  let a3 = mk_ex == 1 ? a2 - 536870912 : a2 in
-  let sc_rv = a3 >= 268435456 ? 1 : 0 in
-  sc_rv == 1 ? 90168 :
-  (mk_ex == 1 ? 90169 :
-  (cs_mm == 1 ? 90170 :
-  (gc_age_err_tpl(fa_ag, lt, rt, ns, 40587440947200) == 1 ? 90171 :
-    prev)));
-
-fn gc44_prev_core_v44(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int) -> int =
-  let a4 = ext3_flags < 0 ? ext3_flags : (ext3_flags & 9223372032828243967) in
-  let prev = gc43_prev_core_v43(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, a4) in
-  ext3_flags < 268435456 || (prev >= 90001 && prev <= 90167) ? prev :
-  gc44_v44_wrap(prev, lt, rt, ns, ext3_flags);
-
-fn gc45_v45_wrap(prev:int, lt:int, rt:int, ns:int, ext3_fl:int) -> int =
-  let ma_ag = ext3_fl >= 34359738368 ? 1 : 0 in
-  let m1 = ma_ag == 1 ? ext3_fl - 34359738368 : ext3_fl in
-  let sd_mm = m1 >= 17179869184 ? 1 : 0 in
-  let m2 = sd_mm == 1 ? m1 - 17179869184 : m1 in
-  let ac_ex = m2 >= 8589934592 ? 1 : 0 in
-  let m3 = ac_ex == 1 ? m2 - 8589934592 : m2 in
-  let rp_rv = m3 >= 4294967296 ? 1 : 0 in
-  rp_rv == 1 ? 90172 :
-  (ac_ex == 1 ? 90173 :
-  (sd_mm == 1 ? 90174 :
-  (gc_age_err_tpl(ma_ag, lt, rt, ns, 81174881894400) == 1 ? 90175 :
-    prev)));
-
-fn gc45_prev_core_v45(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int) -> int =
-  let m4 = ext3_flags < 0 ? ext3_flags : (ext3_flags & 9223371972430266367) in
-  let prev = gc44_prev_core_v44(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, m4) in
-  ext3_flags < 4294967296 || (prev >= 90001 && prev <= 90171) ? prev :
-  gc45_v45_wrap(prev, lt, rt, ns, ext3_flags);
-
-fn gc46_v46_wrap(prev:int, lt:int, rt:int, ns:int, ext3_fl:int) -> int =
-  let qa_ag = ext3_fl >= 549755813888 ? 1 : 0 in
-  let q1 = qa_ag == 1 ? ext3_fl - 549755813888 : ext3_fl in
-  let rp_mm = q1 >= 274877906944 ? 1 : 0 in
-  let q2 = rp_mm == 1 ? q1 - 274877906944 : q1 in
-  let bk_ex = q2 >= 137438953472 ? 1 : 0 in
-  let q3 = bk_ex == 1 ? q2 - 137438953472 : q2 in
-  let as_rv = q3 >= 68719476736 ? 1 : 0 in
-  as_rv == 1 ? 90176 :
-  (bk_ex == 1 ? 90177 :
-  (rp_mm == 1 ? 90178 :
-  (gc_age_err_tpl(qa_ag, lt, rt, ns, 162349763788800) == 1 ? 90179 :
-    prev)));
-
-fn gc46_prev_core_v46(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int) -> int =
-  let q4 = ext3_flags < 0 ? ext3_flags : (ext3_flags & 9223371006062624767) in
-  let prev = gc45_prev_core_v45(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, q4) in
-  ext3_flags < 68719476736 || (prev >= 90001 && prev <= 90175) ? prev :
-  gc46_v46_wrap(prev, lt, rt, ns, ext3_flags);
-
-fn gc47_v47_wrap(prev:int, lt:int, rt:int, ns:int, ext3_fl:int) -> int =
-  let la_ag = ext3_fl >= 8796093022208 ? 1 : 0 in
-  let l1 = la_ag == 1 ? ext3_fl - 8796093022208 : ext3_fl in
-  let me_mm = l1 >= 4398046511104 ? 1 : 0 in
-  let l2 = me_mm == 1 ? l1 - 4398046511104 : l1 in
-  let sn_ex = l2 >= 2199023255552 ? 1 : 0 in
-  let l3 = sn_ex == 1 ? l2 - 2199023255552 : l2 in
-  let pc_rv = l3 >= 1099511627776 ? 1 : 0 in
-  pc_rv == 1 ? 90180 :
-  (sn_ex == 1 ? 90181 :
-  (me_mm == 1 ? 90182 :
-  (gc_age_err_tpl(la_ag, lt, rt, ns, 324699527577600) == 1 ? 90183 :
-    prev)));
-
-fn gc47_prev_core_v47(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int) -> int =
-  let l4 = ext3_flags < 0 ? ext3_flags : (ext3_flags & 9223355544180359167) in
-  let prev = gc46_prev_core_v46(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, l4) in
-  ext3_flags < 1099511627776 || (prev >= 90001 && prev <= 90179) ? prev :
-  gc47_v47_wrap(prev, lt, rt, ns, ext3_flags);
-
-fn gc48_v48_wrap(prev:int, lt:int, rt:int, ns:int, ext3_fl:int) -> int =
-  let sa_ag = ext3_fl >= 140737488355328 ? 1 : 0 in
-  let s1 = sa_ag == 1 ? ext3_fl - 140737488355328 : ext3_fl in
-  let fs_mm = s1 >= 70368744177664 ? 1 : 0 in
-  let s2 = fs_mm == 1 ? s1 - 70368744177664 : s1 in
-  let cl_ex = s2 >= 35184372088832 ? 1 : 0 in
-  let s3 = cl_ex == 1 ? s2 - 35184372088832 : s2 in
-  let kr_rv = s3 >= 17592186044416 ? 1 : 0 in
-  kr_rv == 1 ? 90184 :
-  (cl_ex == 1 ? 90185 :
-  (fs_mm == 1 ? 90186 :
-  (gc_age_err_tpl(sa_ag, lt, rt, ns, 649399055155200) == 1 ? 90187 :
-    prev)));
-
-fn gc48_prev_core_v48(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int) -> int =
-  let s4 = ext3_flags < 0 ? ext3_flags : (ext3_flags & 9223108154064109567) in
-  let prev = gc47_prev_core_v47(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, s4) in
-  ext3_flags < 17592186044416 || (prev >= 90001 && prev <= 90183) ? prev :
-  gc48_v48_wrap(prev, lt, rt, ns, ext3_flags);
-
-fn gc49_v49_wrap(prev:int, lt:int, rt:int, ns:int, ext3_fl:int) -> int =
-  let ca_ag = ext3_fl >= 2251799813685248 ? 1 : 0 in
-  let c1 = ca_ag == 1 ? ext3_fl - 2251799813685248 : ext3_fl in
-  let gp_mm = c1 >= 1125899906842624 ? 1 : 0 in
-  let c2 = gp_mm == 1 ? c1 - 1125899906842624 : c1 in
-  let at_ex = c2 >= 562949953421312 ? 1 : 0 in
-  let c3 = at_ex == 1 ? c2 - 562949953421312 : c2 in
-  let re_rv = c3 >= 281474976710656 ? 1 : 0 in
-  re_rv == 1 ? 90188 :
-  (at_ex == 1 ? 90189 :
-  (gp_mm == 1 ? 90190 :
-  (gc_age_err_tpl(ca_ag, lt, rt, ns, 1298798110310400) == 1 ? 90191 :
-    prev)));
-
-fn gc49_prev_core_v49(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int) -> int =
-  let c4 = ext3_flags < 0 ? ext3_flags : (ext3_flags & 9219149912204115967) in
-  let prev = gc48_prev_core_v48(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, c4) in
-  ext3_flags < 281474976710656 || (prev >= 90001 && prev <= 90187) ? prev :
-  gc49_v49_wrap(prev, lt, rt, ns, ext3_flags);
-
-fn gc50_v50_wrap(prev:int, lt:int, rt:int, ns:int, ext3_fl:int) -> int =
-  let ea_ag = ext3_fl >= 36028797018963968 ? 1 : 0 in
-  let e1 = ea_ag == 1 ? ext3_fl - 36028797018963968 : ext3_fl in
-  let sr_mm = e1 >= 18014398509481984 ? 1 : 0 in
-  let e2 = sr_mm == 1 ? e1 - 18014398509481984 : e1 in
-  let bk_ex = e2 >= 9007199254740992 ? 1 : 0 in
-  let e3 = bk_ex == 1 ? e2 - 9007199254740992 : e2 in
-  let ss_rv = e3 >= 4503599627370496 ? 1 : 0 in
-  ss_rv == 1 ? 90192 :
-  (bk_ex == 1 ? 90193 :
-  (sr_mm == 1 ? 90194 :
-  (gc_age_err_tpl(ea_ag, lt, rt, ns, 2597596220620800) == 1 ? 90195 :
-    prev)));
-
-fn gc50_prev_core_v50(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int) -> int =
-  let e4 = ext3_flags < 0 ? ext3_flags : (ext3_flags & 9155818042444218367) in
-  let prev = gc49_prev_core_v49(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, e4) in
-  ext3_flags < 4503599627370496 || (prev >= 90001 && prev <= 90191) ? prev :
-  gc50_v50_wrap(prev, lt, rt, ns, ext3_flags);
-
-fn gc51_v51_wrap(prev:int, lt:int, rt:int, ns:int, ext3_fl:int) -> int =
-  let ga_ag = ext3_fl >= 576460752303423488 ? 1 : 0 in
-  let f1 = ga_ag == 1 ? ext3_fl - 576460752303423488 : ext3_fl in
-  let qr_mm = f1 >= 288230376151711744 ? 1 : 0 in
-  let f2 = qr_mm == 1 ? f1 - 288230376151711744 : f1 in
-  let rc_ex = f2 >= 144115188075855872 ? 1 : 0 in
-  let f3 = rc_ex == 1 ? f2 - 144115188075855872 : f2 in
-  let ls_rv = f3 >= 72057594037927936 ? 1 : 0 in
-  ls_rv == 1 ? 90196 :
-  (rc_ex == 1 ? 90197 :
-  (qr_mm == 1 ? 90198 :
-  (gc_age_err_tpl(ga_ag, lt, rt, ns, 5195192441241600) == 1 ? 90199 :
-    prev)));
-
-fn gc51_prev_core_v51(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int) -> int =
-  let f4 = ext3_flags < 0 ? ext3_flags : (ext3_flags & 8142508126285856767) in
-  let prev = gc50_prev_core_v50(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, f4) in
-  ext3_flags < 72057594037927936 || (prev >= 90001 && prev <= 90195) ? prev :
-  gc51_v51_wrap(prev, lt, rt, ns, ext3_flags);
+  let _f_base = ext3_flags < 0 ? ext3_flags : (ext3_flags & 9223372036837998607) in
+  let p0 = gc37_prev_core_v37(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, _f_base) in
+  let _f4 = ext3_flags < 0 ? ext3_flags : (ext3_flags & 9223372036837998847) in
+  let p1 = _f4 < 16 || (p0 >= 90001 && p0 <= 90143) ? p0 : gc_r6_wrap4_a(p0, lt, rt, ns, _f4, 16, 634178764800, 90144) in
+  let _f3 = ext3_flags < 0 ? ext3_flags : (ext3_flags & 9223372036838002687) in
+  let p2 = _f3 < 256 || (p1 >= 90001 && p1 <= 90147) ? p1 : gc_r6_wrap4_a(p1, lt, rt, ns, _f3, 256, 1268357529600, 90148) in
+  let _f2 = ext3_flags < 0 ? ext3_flags : (ext3_flags & 9223372036838064127) in
+  let p3 = _f2 < 4096 || (p2 >= 90001 && p2 <= 90147) ? p2 :
+  (p2 >= 90148 && p2 <= 90151 ? p2 : gc_r6_wrap4_a(p2, lt, rt, ns, _f2, 4096, 2536715059200, 90152)) in
+  let _f1 = ext3_flags < 0 ? ext3_flags : (ext3_flags & 9223372036839047167) in
+  let p4 = _f1 < 65536 || (p3 >= 90001 && p3 <= 90155) ? p3 :
+  gc_r6_wrap4_a(p3, lt, rt, ns, _f1, 65536, 5073430118400, 90156) in
+  ext3_flags < 1048576 || (p4 >= 90001 && p4 <= 90159) ? p4 :
+  gc_r6_wrap4_a(p4, lt, rt, ns, ext3_flags, 1048576, 10146860236800, 90160);
 
 fn gc52_v52_wrap(prev:int, lt:int, rt:int, ns:int, ext3_fl:int) -> int =
   let mr_ag = ext3_fl >= 4611686018427387904 ? 1 : 0 in
@@ -1132,309 +803,60 @@ fn gc52_v52_wrap(prev:int, lt:int, rt:int, ns:int, ext3_fl:int) -> int =
     prev));
 
 fn gc52_prev_core_v52(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int) -> int =
-  let g3 = ext3_flags < 0 ? ext3_flags : (ext3_flags & 1152921504606846975) in
-  let prev = gc51_prev_core_v51(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, g3) in
-  ext3_flags < 1152921504606846976 || (prev >= 90001 && prev <= 90199) ? prev :
-  gc52_v52_wrap(prev, lt, rt, ns, ext3_flags);
-
-fn gc53_v53_wrap(prev:int, lt:int, rt:int, ns:int, ext4_fl:int) -> int =
-  let fd_sk = ext4_fl >= 8 ? 1 : 0 in
-  let h1 = fd_sk == 1 ? ext4_fl - 8 : ext4_fl in
-  let eq_ag = h1 >= 4 ? 1 : 0 in
-  let h2 = eq_ag == 1 ? h1 - 4 : h1 in
-  let bk_rj = h2 >= 2 ? 1 : 0 in
-  let h3 = bk_rj == 1 ? h2 - 2 : h2 in
-  let fs_dn = h3 >= 1 ? 1 : 0 in
-  fs_dn == 1 ? 90203 :
-  (bk_rj == 1 ? 90204 :
-  (gc_age_err_tpl(eq_ag, lt, rt, ns, 20780769764966400) == 1 ? 90205 :
-  (gc_skew_err_tpl(fd_sk, lt, rt, 86400) == 1 ? 90206 :
-    prev)));
+  let _f_base = ext3_flags < 0 ? ext3_flags : (ext3_flags & 16777215) in
+  let p0 = gc42_prev_core_v42(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, _f_base) in
+  let _f9 = ext3_flags < 0 ? ext3_flags : (ext3_flags & 268435455) in
+  let p1 = _f9 < 16777216 || (p0 >= 90001 && p0 <= 90163) ? p0 :
+  gc_r6_wrap4_a(p0, lt, rt, ns, _f9, 16777216, 20293720473600, 90164) in
+  let _f8 = ext3_flags < 0 ? ext3_flags : (ext3_flags & 4294967295) in
+  let p2 = _f8 < 268435456 || (p1 >= 90001 && p1 <= 90167) ? p1 :
+  gc_r6_wrap4_a(p1, lt, rt, ns, _f8, 268435456, 40587440947200, 90168) in
+  let _f7 = ext3_flags < 0 ? ext3_flags : (ext3_flags & 68719476735) in
+  let p3 = _f7 < 4294967296 || (p2 >= 90001 && p2 <= 90171) ? p2 :
+  gc_r6_wrap4_a(p2, lt, rt, ns, _f7, 4294967296, 81174881894400, 90172) in
+  let _f6 = ext3_flags < 0 ? ext3_flags : (ext3_flags & 1099511627775) in
+  let p4 = _f6 < 68719476736 || (p3 >= 90001 && p3 <= 90175) ? p3 :
+  gc_r6_wrap4_a(p3, lt, rt, ns, _f6, 68719476736, 162349763788800, 90176) in
+  let _f5 = ext3_flags < 0 ? ext3_flags : (ext3_flags & 17592186044415) in
+  let p5 = _f5 < 1099511627776 || (p4 >= 90001 && p4 <= 90179) ? p4 :
+  gc_r6_wrap4_a(p4, lt, rt, ns, _f5, 1099511627776, 324699527577600, 90180) in
+  let _f4 = ext3_flags < 0 ? ext3_flags : (ext3_flags & 281474976710655) in
+  let p6 = _f4 < 17592186044416 || (p5 >= 90001 && p5 <= 90183) ? p5 :
+  gc_r6_wrap4_a(p5, lt, rt, ns, _f4, 17592186044416, 649399055155200, 90184) in
+  let _f3 = ext3_flags < 0 ? ext3_flags : (ext3_flags & 4503599627370495) in
+  let p7 = _f3 < 281474976710656 || (p6 >= 90001 && p6 <= 90187) ? p6 :
+  gc_r6_wrap4_a(p6, lt, rt, ns, _f3, 281474976710656, 1298798110310400, 90188) in
+  let _f2 = ext3_flags < 0 ? ext3_flags : (ext3_flags & 72057594037927935) in
+  let p8 = _f2 < 4503599627370496 || (p7 >= 90001 && p7 <= 90191) ? p7 :
+  gc_r6_wrap4_a(p7, lt, rt, ns, _f2, 4503599627370496, 2597596220620800, 90192) in
+  let _f1 = ext3_flags < 0 ? ext3_flags : (ext3_flags & 1152921504606846975) in
+  let p9 = _f1 < 72057594037927936 || (p8 >= 90001 && p8 <= 90195) ? p8 :
+  gc_r6_wrap4_a(p8, lt, rt, ns, _f1, 72057594037927936, 5195192441241600, 90196) in
+  ext3_flags < 1152921504606846976 || (p9 >= 90001 && p9 <= 90199) ? p9 :
+  gc52_v52_wrap(p9, lt, rt, ns, ext3_flags);
 
 fn gc53_prev_core_v53(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int) -> int =
   let prev = gc52_prev_core_v52(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags) in
   ext4_flags <= 0 || (prev >= 90001 && prev <= 90202) ? prev :
-  gc53_v53_wrap(prev, lt, rt, ns, ext4_flags);
-
-fn gc54_v54_wrap(prev:int, lt:int, rt:int, ns:int, ext4_fl:int) -> int =
-  let br_sk = ext4_fl >= 128 ? 1 : 0 in
-  let h1 = br_sk == 1 ? ext4_fl - 128 : ext4_fl in
-  let me_ag = h1 >= 64 ? 1 : 0 in
-  let h2 = me_ag == 1 ? h1 - 64 : h1 in
-  let ba_ex = h2 >= 32 ? 1 : 0 in
-  let h3 = ba_ex == 1 ? h2 - 32 : h2 in
-  let fr_rv = h3 >= 16 ? 1 : 0 in
-  fr_rv == 1 ? 90207 :
-  (ba_ex == 1 ? 90208 :
-  (gc_age_err_tpl(me_ag, lt, rt, ns, 41561539529932800) == 1 ? 90209 :
-  (gc_skew_err_tpl(br_sk, lt, rt, 172800) == 1 ? 90210 :
-    prev)));
-
-fn gc54_prev_core_v54(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int) -> int =
-  let h4 = ext4_flags < 0 ? ext4_flags : (ext4_flags & 9223372036854775567) in
-  let prev = gc53_prev_core_v53(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, h4) in
-  ext4_flags < 16 || (prev >= 90001 && prev <= 90206) ? prev :
-  gc54_v54_wrap(prev, lt, rt, ns, ext4_flags);
-
-fn gc55_v55_wrap(prev:int, lt:int, rt:int, ns:int, ext4_fl:int) -> int =
-  let rl_sk = ext4_fl >= 2048 ? 1 : 0 in
-  let h1 = rl_sk == 1 ? ext4_fl - 2048 : ext4_fl in
-  let fe_ag = h1 >= 1024 ? 1 : 0 in
-  let h2 = fe_ag == 1 ? h1 - 1024 : h1 in
-  let cr_ex = h2 >= 512 ? 1 : 0 in
-  let h3 = cr_ex == 1 ? h2 - 512 : h2 in
-  let mr_dn = h3 >= 256 ? 1 : 0 in
-  mr_dn == 1 ? 90211 :
-  (cr_ex == 1 ? 90212 :
-  (gc_age_err_tpl(fe_ag, lt, rt, ns, 83123079059865600) == 1 ? 90213 :
-  (gc_skew_err_tpl(rl_sk, lt, rt, 345600) == 1 ? 90214 :
-    prev)));
-
-fn gc55_prev_core_v55(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int) -> int =
-  let h4 = ext4_flags < 0 ? ext4_flags : (ext4_flags & 9223372036854771967) in
-  let prev = gc54_prev_core_v54(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, h4) in
-  ext4_flags < 256 || (prev >= 90001 && prev <= 90210) ? prev :
-  gc55_v55_wrap(prev, lt, rt, ns, ext4_flags);
-
-fn gc56_v56_wrap(prev:int, lt:int, rt:int, ns:int, ext4_fl:int) -> int =
-  let sh_sk = ext4_fl >= 32768 ? 1 : 0 in
-  let h1 = sh_sk == 1 ? ext4_fl - 32768 : ext4_fl in
-  let ge_ag = h1 >= 16384 ? 1 : 0 in
-  let h2 = ge_ag == 1 ? h1 - 16384 : h1 in
-  let gt_ex = h2 >= 8192 ? 1 : 0 in
-  let h3 = gt_ex == 1 ? h2 - 8192 : h2 in
-  let sc_dn = h3 >= 4096 ? 1 : 0 in
-  sc_dn == 1 ? 90215 :
-  (gt_ex == 1 ? 90216 :
-  (gc_age_err_tpl(ge_ag, lt, rt, ns, 166246158119731200) == 1 ? 90217 :
-  (gc_skew_err_tpl(sh_sk, lt, rt, 691200) == 1 ? 90218 :
-    prev)));
-
-fn gc56_prev_core_v56(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int) -> int =
-  let h4 = ext4_flags < 0 ? ext4_flags : (ext4_flags & 9223372036854714367) in
-  let prev = gc55_prev_core_v55(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, h4) in
-  ext4_flags < 4096 || (prev >= 90001 && prev <= 90214) ? prev :
-  gc56_v56_wrap(prev, lt, rt, ns, ext4_flags);
-
-fn gc57_v57_wrap(prev:int, lt:int, rt:int, ns:int, ext4_fl:int) -> int =
-  let cs_sk = ext4_fl >= 524288 ? 1 : 0 in
-  let h1 = cs_sk == 1 ? ext4_fl - 524288 : ext4_fl in
-  let sk_ag = h1 >= 262144 ? 1 : 0 in
-  let h2 = sk_ag == 1 ? h1 - 262144 : h1 in
-  let ag_ex = h2 >= 131072 ? 1 : 0 in
-  let h3 = ag_ex == 1 ? h2 - 131072 : h2 in
-  let ch_dn = h3 >= 65536 ? 1 : 0 in
-  ch_dn == 1 ? 90219 :
-  (ag_ex == 1 ? 90220 :
-  (gc_age_err_tpl(sk_ag, lt, rt, ns, 332492316239462400) == 1 ? 90221 :
-  (gc_skew_err_tpl(cs_sk, lt, rt, 1382400) == 1 ? 90222 :
-    prev)));
-
-fn gc57_prev_core_v57(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int) -> int =
-  let h4 = ext4_flags < 0 ? ext4_flags : (ext4_flags & 9223372036853792767) in
-  let prev = gc56_prev_core_v56(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, h4) in
-  ext4_flags < 65536 || (prev >= 90001 && prev <= 90218) ? prev :
-  gc57_v57_wrap(prev, lt, rt, ns, ext4_flags);
-
-fn gc58_v58_wrap(prev:int, lt:int, rt:int, ns:int, ext4_fl:int) -> int =
-  let au_sk = ext4_fl >= 8388608 ? 1 : 0 in
-  let h1 = au_sk == 1 ? ext4_fl - 8388608 : ext4_fl in
-  let re_ag = h1 >= 4194304 ? 1 : 0 in
-  let h2 = re_ag == 1 ? h1 - 4194304 : h1 in
-  let rg_ex = h2 >= 2097152 ? 1 : 0 in
-  let h3 = rg_ex == 1 ? h2 - 2097152 : h2 in
-  let aw_dn = h3 >= 1048576 ? 1 : 0 in
-  aw_dn == 1 ? 90223 :
-  (rg_ex == 1 ? 90224 :
-  (gc_age_err_tpl(re_ag, lt, rt, ns, 664984632478924800) == 1 ? 90225 :
-  (gc_skew_err_tpl(au_sk, lt, rt, 2764800) == 1 ? 90226 :
-    prev)));
+  gc_r6_wrap4(prev, lt, rt, ns, ext4_flags, 1, 20780769764966400, 86400, 90203);
 
 fn gc58_prev_core_v58(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int) -> int =
-  let h4 = ext4_flags < 0 ? ext4_flags : (ext4_flags & 9223372036839047167) in
-  let prev = gc57_prev_core_v57(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, h4) in
-  ext4_flags < 1048576 || (prev >= 90001 && prev <= 90222) ? prev :
-  gc58_v58_wrap(prev, lt, rt, ns, ext4_flags);
-
-fn gc59_v59_wrap(prev:int, lt:int, rt:int, ns:int, ext4_fl:int) -> int =
-  let pr_sk = ext4_fl >= 134217728 ? 1 : 0 in
-  let h1 = pr_sk == 1 ? ext4_fl - 134217728 : ext4_fl in
-  let ve_ag = h1 >= 67108864 ? 1 : 0 in
-  let h2 = ve_ag == 1 ? h1 - 67108864 : h1 in
-  let sp_ex = h2 >= 33554432 ? 1 : 0 in
-  let h3 = sp_ex == 1 ? h2 - 33554432 : h2 in
-  let fv_dn = h3 >= 16777216 ? 1 : 0 in
-  fv_dn == 1 ? 90227 :
-  (sp_ex == 1 ? 90228 :
-  (gc_age_err_tpl(ve_ag, lt, rt, ns, 1329969264957849600) == 1 ? 90229 :
-  (gc_skew_err_tpl(pr_sk, lt, rt, 5529600) == 1 ? 90230 :
-    prev)));
-
-fn gc59_prev_core_v59(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int) -> int =
-  let h4 = ext4_flags < 0 ? ext4_flags : (ext4_flags & 9223372036603117567) in
-  let prev = gc58_prev_core_v58(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, h4) in
-  ext4_flags < 16777216 || (prev >= 90001 && prev <= 90226) ? prev :
-  gc59_v59_wrap(prev, lt, rt, ns, ext4_flags);
-
-fn gc60_v60_wrap(prev:int, lt:int, rt:int, ns:int, ext4_fl:int) -> int =
-  let at_sk = ext4_fl >= 2147483648 ? 1 : 0 in
-  let h1 = at_sk == 1 ? ext4_fl - 2147483648 : ext4_fl in
-  let se_ag = h1 >= 1073741824 ? 1 : 0 in
-  let h2 = se_ag == 1 ? h1 - 1073741824 : h1 in
-  let ea_ex = h2 >= 536870912 ? 1 : 0 in
-  let h3 = ea_ex == 1 ? h2 - 536870912 : h2 in
-  let qs_dn = h3 >= 268435456 ? 1 : 0 in
-  qs_dn == 1 ? 90231 :
-  (ea_ex == 1 ? 90232 :
-  (gc_age_err_tpl(se_ag, lt, rt, ns, 2659938529915699200) == 1 ? 90233 :
-  (gc_skew_err_tpl(at_sk, lt, rt, 11059200) == 1 ? 90234 :
-    prev)));
-
-fn gc60_prev_core_v60(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int) -> int =
-  let h4 = ext4_flags < 0 ? ext4_flags : (ext4_flags & 9223372032828243967) in
-  let prev = gc59_prev_core_v59(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, h4) in
-  ext4_flags < 268435456 || (prev >= 90001 && prev <= 90230) ? prev :
-  gc60_v60_wrap(prev, lt, rt, ns, ext4_flags);
-
-fn gc61_v61_wrap(prev:int, lt:int, rt:int, ns:int, ext4_fl:int) -> int =
-  let sg_sk = ext4_fl >= 34359738368 ? 1 : 0 in
-  let h1 = sg_sk == 1 ? ext4_fl - 34359738368 : ext4_fl in
-  let ae_ag = h1 >= 17179869184 ? 1 : 0 in
-  let h2 = ae_ag == 1 ? h1 - 17179869184 : h1 in
-  let ce_ex = h2 >= 8589934592 ? 1 : 0 in
-  let h3 = ce_ex == 1 ? h2 - 8589934592 : h2 in
-  let ja_dn = h3 >= 4294967296 ? 1 : 0 in
-  ja_dn == 1 ? 90235 :
-  (ce_ex == 1 ? 90236 :
-  (gc_age_err_tpl(ae_ag, lt, rt, ns, 5319877059831398400) == 1 ? 90237 :
-  (gc_skew_err_tpl(sg_sk, lt, rt, 22118400) == 1 ? 90238 :
-    prev)));
-
-fn gc61_prev_core_v61(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int) -> int =
-  let h4 = ext4_flags < 0 ? ext4_flags : (ext4_flags & 9223371972430266367) in
-  let prev = gc60_prev_core_v60(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, h4) in
-  ext4_flags < 4294967296 || (prev >= 90001 && prev <= 90234) ? prev :
-  gc61_v61_wrap(prev, lt, rt, ns, ext4_flags);
-
-fn gc62_v62_wrap(prev:int, lt:int, rt:int, ns:int, ext4_fl:int) -> int =
-  let rc_sk = ext4_fl >= 549755813888 ? 1 : 0 in
-  let h1 = rc_sk == 1 ? ext4_fl - 549755813888 : ext4_fl in
-  let be_ag = h1 >= 274877906944 ? 1 : 0 in
-  let h2 = be_ag == 1 ? h1 - 274877906944 : h1 in
-  let mr_ex = h2 >= 137438953472 ? 1 : 0 in
-  let h3 = mr_ex == 1 ? h2 - 137438953472 : h2 in
-  let lb_dn = h3 >= 68719476736 ? 1 : 0 in
-  lb_dn == 1 ? 90239 :
-  (mr_ex == 1 ? 90240 :
-  (gc_age_err_tpl(be_ag, lt, rt, ns, 6319877059831398400) == 1 ? 90241 :
-  (gc_skew_err_tpl(rc_sk, lt, rt, 44236800) == 1 ? 90242 :
-    prev)));
-
-fn gc62_prev_core_v62(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int) -> int =
-  let h4 = ext4_flags < 0 ? ext4_flags : (ext4_flags & 9223371006062624767) in
-  let prev = gc61_prev_core_v61(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, h4) in
-  ext4_flags < 68719476736 || (prev >= 90001 && prev <= 90238) ? prev :
-  gc62_v62_wrap(prev, lt, rt, ns, ext4_flags);
-
-fn gc63_v63_wrap(prev:int, lt:int, rt:int, ns:int, ext4_fl:int) -> int =
-  let bs_sk = ext4_fl >= 8796093022208 ? 1 : 0 in
-  let h1 = bs_sk == 1 ? ext4_fl - 8796093022208 : ext4_fl in
-  let qe_ag = h1 >= 4398046511104 ? 1 : 0 in
-  let h2 = qe_ag == 1 ? h1 - 4398046511104 : h1 in
-  let eb_ex = h2 >= 2199023255552 ? 1 : 0 in
-  let h3 = eb_ex == 1 ? h2 - 2199023255552 : h2 in
-  let sq_dn = h3 >= 1099511627776 ? 1 : 0 in
-  sq_dn == 1 ? 90243 :
-  (eb_ex == 1 ? 90244 :
-  (gc_age_err_tpl(qe_ag, lt, rt, ns, 7319877059831398400) == 1 ? 90245 :
-  (gc_skew_err_tpl(bs_sk, lt, rt, 88473600) == 1 ? 90246 :
-    prev)));
-
-fn gc63_prev_core_v63(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int) -> int =
-  let h4 = ext4_flags < 0 ? ext4_flags : (ext4_flags & 9223355544180359167) in
-  let prev = gc62_prev_core_v62(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, h4) in
-  ext4_flags < 1099511627776 || (prev >= 90001 && prev <= 90242) ? prev :
-  gc63_v63_wrap(prev, lt, rt, ns, ext4_flags);
-
-fn gc64_v64_wrap(prev:int, lt:int, rt:int, ns:int, ext4_fl:int) -> int =
-  let qs_sk = ext4_fl >= 140737488355328 ? 1 : 0 in
-  let h1 = qs_sk == 1 ? ext4_fl - 140737488355328 : ext4_fl in
-  let re_ag = h1 >= 70368744177664 ? 1 : 0 in
-  let h2 = re_ag == 1 ? h1 - 70368744177664 : h1 in
-  let qr_ex = h2 >= 35184372088832 ? 1 : 0 in
-  let h3 = qr_ex == 1 ? h2 - 35184372088832 : h2 in
-  let ar_dn = h3 >= 17592186044416 ? 1 : 0 in
-  ar_dn == 1 ? 90247 :
-  (qr_ex == 1 ? 90248 :
-  (gc_age_err_tpl(re_ag, lt, rt, ns, 8319877059831398400) == 1 ? 90249 :
-  (gc_skew_err_tpl(qs_sk, lt, rt, 176947200) == 1 ? 90250 :
-    prev)));
-
-fn gc64_prev_core_v64(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int) -> int =
-  let h4 = ext4_flags < 0 ? ext4_flags : (ext4_flags & 9223108154064109567) in
-  let prev = gc63_prev_core_v63(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, h4) in
-  ext4_flags < 17592186044416 || (prev >= 90001 && prev <= 90246) ? prev :
-  gc64_v64_wrap(prev, lt, rt, ns, ext4_flags);
-
-fn gc65_v65_wrap(prev:int, lt:int, rt:int, ns:int, ext4_fl:int) -> int =
-  let as_sk = ext4_fl >= 2251799813685248 ? 1 : 0 in
-  let h1 = as_sk == 1 ? ext4_fl - 2251799813685248 : ext4_fl in
-  let ve65_ag = h1 >= 1125899906842624 ? 1 : 0 in
-  let h2 = ve65_ag == 1 ? h1 - 1125899906842624 : h1 in
-  let ba_ex = h2 >= 562949953421312 ? 1 : 0 in
-  let h3 = ba_ex == 1 ? h2 - 562949953421312 : h2 in
-  let ev_dn = h3 >= 281474976710656 ? 1 : 0 in
-  ev_dn == 1 ? 90251 :
-  (ba_ex == 1 ? 90252 :
-  (gc_age_err_tpl(ve65_ag, lt, rt, ns, 8819877059831398400) == 1 ? 90253 :
-  (gc_skew_err_tpl(as_sk, lt, rt, 353894400) == 1 ? 90254 :
-    prev)));
-
-fn gc65_prev_core_v65(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int) -> int =
-  let h4 = ext4_flags < 0 ? ext4_flags : (ext4_flags & 9219149912204115967) in
-  let prev = gc64_prev_core_v64(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, h4) in
-  ext4_flags < 281474976710656 || (prev >= 90001 && prev <= 90250) ? prev :
-  gc65_v65_wrap(prev, lt, rt, ns, ext4_flags);
-
-fn gc66_v66_wrap(prev:int, lt:int, rt:int, ns:int, ext4_fl:int) -> int =
-  let rs_sk = ext4_fl >= 36028797018963968 ? 1 : 0 in
-  let h1 = rs_sk == 1 ? ext4_fl - 36028797018963968 : ext4_fl in
-  let se66_ag = h1 >= 18014398509481984 ? 1 : 0 in
-  let h2 = se66_ag == 1 ? h1 - 18014398509481984 : h1 in
-  let ar_ex = h2 >= 9007199254740992 ? 1 : 0 in
-  let h3 = ar_ex == 1 ? h2 - 9007199254740992 : h2 in
-  let ms_dn = h3 >= 4503599627370496 ? 1 : 0 in
-  ms_dn == 1 ? 90255 :
-  (ar_ex == 1 ? 90256 :
-  (gc_age_err_tpl(se66_ag, lt, rt, ns, 9019877059831398400) == 1 ? 90257 :
-  (gc_skew_err_tpl(rs_sk, lt, rt, 707788800) == 1 ? 90258 :
-    prev)));
-
-fn gc66_prev_core_v66(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int) -> int =
-  let h4 = ext4_flags < 0 ? ext4_flags : (ext4_flags & 9155818042444218367) in
-  let prev = gc65_prev_core_v65(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, h4) in
-  ext4_flags < 4503599627370496 || (prev >= 90001 && prev <= 90254) ? prev :
-  gc66_v66_wrap(prev, lt, rt, ns, ext4_flags);
-
-fn gc67_v67_wrap(prev:int, lt:int, rt:int, ns:int, ext4_fl:int) -> int =
-  let bs67_sk = ext4_fl >= 576460752303423488 ? 1 : 0 in
-  let h1 = bs67_sk == 1 ? ext4_fl - 576460752303423488 : ext4_fl in
-  let qe67_ag = h1 >= 288230376151711744 ? 1 : 0 in
-  let h2 = qe67_ag == 1 ? h1 - 288230376151711744 : h1 in
-  let vb_ex = h2 >= 144115188075855872 ? 1 : 0 in
-  let h3 = vb_ex == 1 ? h2 - 144115188075855872 : h2 in
-  let rq_dn = h3 >= 72057594037927936 ? 1 : 0 in
-  rq_dn == 1 ? 90259 :
-  (vb_ex == 1 ? 90260 :
-  (gc_age_err_tpl(qe67_ag, lt, rt, ns, 9119877059831398400) == 1 ? 90261 :
-  (gc_skew_err_tpl(bs67_sk, lt, rt, 1415577600) == 1 ? 90262 :
-    prev)));
-
-fn gc67_prev_core_v67(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int) -> int =
-  let h4 = ext4_flags < 0 ? ext4_flags : (ext4_flags & 8142508126285856767) in
-  let prev = gc66_prev_core_v66(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, h4) in
-  ext4_flags < 72057594037927936 || (prev >= 90001 && prev <= 90258) ? prev :
-  gc67_v67_wrap(prev, lt, rt, ns, ext4_flags);
+  let _f_base = ext4_flags < 0 ? ext4_flags : (ext4_flags & 9223372036837998607) in
+  let p0 = gc53_prev_core_v53(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, _f_base) in
+  let _f4 = ext4_flags < 0 ? ext4_flags : (ext4_flags & 9223372036837998847) in
+  let p1 = _f4 < 16 || (p0 >= 90001 && p0 <= 90206) ? p0 :
+  gc_r6_wrap4(p0, lt, rt, ns, _f4, 16, 41561539529932800, 172800, 90207) in
+  let _f3 = ext4_flags < 0 ? ext4_flags : (ext4_flags & 9223372036838002687) in
+  let p2 = _f3 < 256 || (p1 >= 90001 && p1 <= 90210) ? p1 :
+  gc_r6_wrap4(p1, lt, rt, ns, _f3, 256, 83123079059865600, 345600, 90211) in
+  let _f2 = ext4_flags < 0 ? ext4_flags : (ext4_flags & 9223372036838064127) in
+  let p3 = _f2 < 4096 || (p2 >= 90001 && p2 <= 90214) ? p2 :
+  gc_r6_wrap4(p2, lt, rt, ns, _f2, 4096, 166246158119731200, 691200, 90215) in
+  let _f1 = ext4_flags < 0 ? ext4_flags : (ext4_flags & 9223372036839047167) in
+  let p4 = _f1 < 65536 || (p3 >= 90001 && p3 <= 90218) ? p3 :
+  gc_r6_wrap4(p3, lt, rt, ns, _f1, 65536, 332492316239462400, 1382400, 90219) in
+  ext4_flags < 1048576 || (p4 >= 90001 && p4 <= 90222) ? p4 :
+  gc_r6_wrap4(p4, lt, rt, ns, ext4_flags, 1048576, 664984632478924800, 2764800, 90223);
 
 fn gc68_v68_wrap(prev:int, lt:int, rt:int, ns:int, ext4_fl:int) -> int =
   let ta68_ag = ext4_fl >= 4611686018427387904 ? 1 : 0 in
@@ -1448,309 +870,60 @@ fn gc68_v68_wrap(prev:int, lt:int, rt:int, ns:int, ext4_fl:int) -> int =
     prev));
 
 fn gc68_prev_core_v68(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int) -> int =
-  let h3 = ext4_flags < 0 ? ext4_flags : (ext4_flags & 1152921504606846975) in
-  let prev = gc67_prev_core_v67(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, h3) in
-  ext4_flags < 1152921504606846976 || (prev >= 90001 && prev <= 90262) ? prev :
-  gc68_v68_wrap(prev, lt, rt, ns, ext4_flags);
-
-fn gc69_v69_wrap(prev:int, lt:int, rt:int, ns:int, ext5_fl:int) -> int =
-  let e5_sk = ext5_fl >= 8 ? 1 : 0 in
-  let h1 = e5_sk == 1 ? ext5_fl - 8 : ext5_fl in
-  let e5_ag = h1 >= 4 ? 1 : 0 in
-  let h2 = e5_ag == 1 ? h1 - 4 : h1 in
-  let e5_ex = h2 >= 2 ? 1 : 0 in
-  let h3 = e5_ex == 1 ? h2 - 2 : h2 in
-  let e5_dn = h3 >= 1 ? 1 : 0 in
-  e5_dn == 1 ? 90266 :
-  (e5_ex == 1 ? 90267 :
-  (gc_age_err_tpl(e5_ag, lt, rt, ns, 1000000) == 1 ? 90268 :
-  (gc_skew_err_tpl(e5_sk, lt, rt, 3600) == 1 ? 90269 :
-    prev)));
+  let _f_base = ext4_flags < 0 ? ext4_flags : (ext4_flags & 16777215) in
+  let p0 = gc58_prev_core_v58(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, _f_base) in
+  let _f9 = ext4_flags < 0 ? ext4_flags : (ext4_flags & 268435455) in
+  let p1 = _f9 < 16777216 || (p0 >= 90001 && p0 <= 90226) ? p0 :
+  gc_r6_wrap4(p0, lt, rt, ns, _f9, 16777216, 1329969264957849600, 5529600, 90227) in
+  let _f8 = ext4_flags < 0 ? ext4_flags : (ext4_flags & 4294967295) in
+  let p2 = _f8 < 268435456 || (p1 >= 90001 && p1 <= 90230) ? p1 :
+  gc_r6_wrap4(p1, lt, rt, ns, _f8, 268435456, 2659938529915699200, 11059200, 90231) in
+  let _f7 = ext4_flags < 0 ? ext4_flags : (ext4_flags & 68719476735) in
+  let p3 = _f7 < 4294967296 || (p2 >= 90001 && p2 <= 90234) ? p2 :
+  gc_r6_wrap4(p2, lt, rt, ns, _f7, 4294967296, 5319877059831398400, 22118400, 90235) in
+  let _f6 = ext4_flags < 0 ? ext4_flags : (ext4_flags & 1099511627775) in
+  let p4 = _f6 < 68719476736 || (p3 >= 90001 && p3 <= 90238) ? p3 :
+  gc_r6_wrap4(p3, lt, rt, ns, _f6, 68719476736, 6319877059831398400, 44236800, 90239) in
+  let _f5 = ext4_flags < 0 ? ext4_flags : (ext4_flags & 17592186044415) in
+  let p5 = _f5 < 1099511627776 || (p4 >= 90001 && p4 <= 90242) ? p4 :
+  gc_r6_wrap4(p4, lt, rt, ns, _f5, 1099511627776, 7319877059831398400, 88473600, 90243) in
+  let _f4 = ext4_flags < 0 ? ext4_flags : (ext4_flags & 281474976710655) in
+  let p6 = _f4 < 17592186044416 || (p5 >= 90001 && p5 <= 90246) ? p5 :
+  gc_r6_wrap4(p5, lt, rt, ns, _f4, 17592186044416, 8319877059831398400, 176947200, 90247) in
+  let _f3 = ext4_flags < 0 ? ext4_flags : (ext4_flags & 4503599627370495) in
+  let p7 = _f3 < 281474976710656 || (p6 >= 90001 && p6 <= 90250) ? p6 :
+  gc_r6_wrap4(p6, lt, rt, ns, _f3, 281474976710656, 8819877059831398400, 353894400, 90251) in
+  let _f2 = ext4_flags < 0 ? ext4_flags : (ext4_flags & 72057594037927935) in
+  let p8 = _f2 < 4503599627370496 || (p7 >= 90001 && p7 <= 90254) ? p7 :
+  gc_r6_wrap4(p7, lt, rt, ns, _f2, 4503599627370496, 9019877059831398400, 707788800, 90255) in
+  let _f1 = ext4_flags < 0 ? ext4_flags : (ext4_flags & 1152921504606846975) in
+  let p9 = _f1 < 72057594037927936 || (p8 >= 90001 && p8 <= 90258) ? p8 :
+  gc_r6_wrap4(p8, lt, rt, ns, _f1, 72057594037927936, 9119877059831398400, 1415577600, 90259) in
+  ext4_flags < 1152921504606846976 || (p9 >= 90001 && p9 <= 90262) ? p9 :
+  gc68_v68_wrap(p9, lt, rt, ns, ext4_flags);
 
 fn gc69_prev_core_v69(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int) -> int =
   let prev = gc68_prev_core_v68(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags) in
   ext5_flags <= 0 || (prev >= 90001 && prev <= 90265) ? prev :
-  gc69_v69_wrap(prev, lt, rt, ns, ext5_flags);
-
-fn gc70_v70_wrap(prev:int, lt:int, rt:int, ns:int, ext5_fl:int) -> int =
-  let e5_ls_sk = ext5_fl >= 128 ? 1 : 0 in
-  let h1 = e5_ls_sk == 1 ? ext5_fl - 128 : ext5_fl in
-  let e5_sy_ag = h1 >= 64 ? 1 : 0 in
-  let h2 = e5_sy_ag == 1 ? h1 - 64 : h1 in
-  let e5_ls_ex = h2 >= 32 ? 1 : 0 in
-  let h3 = e5_ls_ex == 1 ? h2 - 32 : h2 in
-  let e5_sy_dn = h3 >= 16 ? 1 : 0 in
-  e5_sy_dn == 1 ? 90270 :
-  (e5_ls_ex == 1 ? 90271 :
-  (gc_age_err_tpl(e5_sy_ag, lt, rt, ns, 2000000) == 1 ? 90272 :
-  (gc_skew_err_tpl(e5_ls_sk, lt, rt, 7200) == 1 ? 90273 :
-    prev)));
-
-fn gc70_prev_core_v70(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int) -> int =
-  let h4 = ext5_flags < 0 ? ext5_flags : (ext5_flags & 9223372036854775567) in
-  let prev = gc69_prev_core_v69(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, h4) in
-  ext5_flags < 16 || (prev >= 90001 && prev <= 90269) ? prev :
-  gc70_v70_wrap(prev, lt, rt, ns, ext5_flags);
-
-fn gc71_v71_wrap(prev:int, lt:int, rt:int, ns:int, ext5_fl:int) -> int =
-  let e5_gr_sk = ext5_fl >= 2048 ? 1 : 0 in
-  let h1 = e5_gr_sk == 1 ? ext5_fl - 2048 : ext5_fl in
-  let e5_at_ag = h1 >= 1024 ? 1 : 0 in
-  let h2 = e5_at_ag == 1 ? h1 - 1024 : h1 in
-  let e5_gr_ex = h2 >= 512 ? 1 : 0 in
-  let h3 = e5_gr_ex == 1 ? h2 - 512 : h2 in
-  let e5_at_dn = h3 >= 256 ? 1 : 0 in
-  e5_at_dn == 1 ? 90274 :
-  (e5_gr_ex == 1 ? 90275 :
-  (gc_age_err_tpl(e5_at_ag, lt, rt, ns, 4000000) == 1 ? 90276 :
-  (gc_skew_err_tpl(e5_gr_sk, lt, rt, 14400) == 1 ? 90277 :
-    prev)));
-
-fn gc71_prev_core_v71(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int) -> int =
-  let h4 = ext5_flags < 0 ? ext5_flags : (ext5_flags & 9223372036854771967) in
-  let prev = gc70_prev_core_v70(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, h4) in
-  ext5_flags < 256 || (prev >= 90001 && prev <= 90273) ? prev :
-  gc71_v71_wrap(prev, lt, rt, ns, ext5_flags);
-
-fn gc72_v72_wrap(prev:int, lt:int, rt:int, ns:int, ext5_fl:int) -> int =
-  let e5_tk_sk = ext5_fl >= 32768 ? 1 : 0 in
-  let h1 = e5_tk_sk == 1 ? ext5_fl - 32768 : ext5_fl in
-  let e5_bn_ag = h1 >= 16384 ? 1 : 0 in
-  let h2 = e5_bn_ag == 1 ? h1 - 16384 : h1 in
-  let e5_tk_ex = h2 >= 8192 ? 1 : 0 in
-  let h3 = e5_tk_ex == 1 ? h2 - 8192 : h2 in
-  let e5_bn_dn = h3 >= 4096 ? 1 : 0 in
-  e5_bn_dn == 1 ? 90278 :
-  (e5_tk_ex == 1 ? 90279 :
-  (gc_age_err_tpl(e5_bn_ag, lt, rt, ns, 8000000) == 1 ? 90280 :
-  (gc_skew_err_tpl(e5_tk_sk, lt, rt, 28800) == 1 ? 90281 :
-    prev)));
-
-fn gc72_prev_core_v72(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int) -> int =
-  let h4 = ext5_flags < 0 ? ext5_flags : (ext5_flags & 9223372036854714367) in
-  let prev = gc71_prev_core_v71(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, h4) in
-  ext5_flags < 4096 || (prev >= 90001 && prev <= 90277) ? prev :
-  gc72_v72_wrap(prev, lt, rt, ns, ext5_flags);
-
-fn gc73_v73_wrap(prev:int, lt:int, rt:int, ns:int, ext5_fl:int) -> int =
-  let e5_an_sk = ext5_fl >= 524288 ? 1 : 0 in
-  let h1 = e5_an_sk == 1 ? ext5_fl - 524288 : ext5_fl in
-  let e5_ch_ag = h1 >= 262144 ? 1 : 0 in
-  let h2 = e5_ch_ag == 1 ? h1 - 262144 : h1 in
-  let e5_an_ex = h2 >= 131072 ? 1 : 0 in
-  let h3 = e5_an_ex == 1 ? h2 - 131072 : h2 in
-  let e5_ch_dn = h3 >= 65536 ? 1 : 0 in
-  e5_ch_dn == 1 ? 90282 :
-  (e5_an_ex == 1 ? 90283 :
-  (gc_age_err_tpl(e5_ch_ag, lt, rt, ns, 16000000) == 1 ? 90284 :
-  (gc_skew_err_tpl(e5_an_sk, lt, rt, 57600) == 1 ? 90285 :
-    prev)));
-
-fn gc73_prev_core_v73(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int) -> int =
-  let h4 = ext5_flags < 0 ? ext5_flags : (ext5_flags & 9223372036853792767) in
-  let prev = gc72_prev_core_v72(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, h4) in
-  ext5_flags < 65536 || (prev >= 90001 && prev <= 90281) ? prev :
-  gc73_v73_wrap(prev, lt, rt, ns, ext5_flags);
-
-fn gc74_v74_wrap(prev:int, lt:int, rt:int, ns:int, ext5_fl:int) -> int =
-  let e5_tn_sk = ext5_fl >= 8388608 ? 1 : 0 in
-  let h1 = e5_tn_sk == 1 ? ext5_fl - 8388608 : ext5_fl in
-  let e5_sh_ag = h1 >= 4194304 ? 1 : 0 in
-  let h2 = e5_sh_ag == 1 ? h1 - 4194304 : h1 in
-  let e5_tn_ex = h2 >= 2097152 ? 1 : 0 in
-  let h3 = e5_tn_ex == 1 ? h2 - 2097152 : h2 in
-  let e5_sh_dn = h3 >= 1048576 ? 1 : 0 in
-  e5_sh_dn == 1 ? 90286 :
-  (e5_tn_ex == 1 ? 90287 :
-  (gc_age_err_tpl(e5_sh_ag, lt, rt, ns, 32000000) == 1 ? 90288 :
-  (gc_skew_err_tpl(e5_tn_sk, lt, rt, 115200) == 1 ? 90289 :
-    prev)));
+  gc_r6_wrap4(prev, lt, rt, ns, ext5_flags, 1, 1000000, 3600, 90266);
 
 fn gc74_prev_core_v74(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int) -> int =
-  let h4 = ext5_flags < 0 ? ext5_flags : (ext5_flags & 9223372036839047167) in
-  let prev = gc73_prev_core_v73(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, h4) in
-  ext5_flags < 1048576 || (prev >= 90001 && prev <= 90285) ? prev :
-  gc74_v74_wrap(prev, lt, rt, ns, ext5_flags);
-
-fn gc75_v75_wrap(prev:int, lt:int, rt:int, ns:int, ext5_fl:int) -> int =
-  let e5_cl_sk = ext5_fl >= 134217728 ? 1 : 0 in
-  let h1 = e5_cl_sk == 1 ? ext5_fl - 134217728 : ext5_fl in
-  let e5_rt_ag = h1 >= 67108864 ? 1 : 0 in
-  let h2 = e5_rt_ag == 1 ? h1 - 67108864 : h1 in
-  let e5_cl_ex = h2 >= 33554432 ? 1 : 0 in
-  let h3 = e5_cl_ex == 1 ? h2 - 33554432 : h2 in
-  let e5_rt_dn = h3 >= 16777216 ? 1 : 0 in
-  e5_rt_dn == 1 ? 90290 :
-  (e5_cl_ex == 1 ? 90291 :
-  (gc_age_err_tpl(e5_rt_ag, lt, rt, ns, 64000000) == 1 ? 90292 :
-  (gc_skew_err_tpl(e5_cl_sk, lt, rt, 230400) == 1 ? 90293 :
-    prev)));
-
-fn gc75_prev_core_v75(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int) -> int =
-  let h4 = ext5_flags < 0 ? ext5_flags : (ext5_flags & 9223372036603117567) in
-  let prev = gc74_prev_core_v74(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, h4) in
-  ext5_flags < 16777216 || (prev >= 90001 && prev <= 90289) ? prev :
-  gc75_v75_wrap(prev, lt, rt, ns, ext5_flags);
-
-fn gc76_v76_wrap(prev:int, lt:int, rt:int, ns:int, ext5_fl:int) -> int =
-  let e5_nc_sk = ext5_fl >= 2147483648 ? 1 : 0 in
-  let h1 = e5_nc_sk == 1 ? ext5_fl - 2147483648 : ext5_fl in
-  let e5_fr_ag = h1 >= 1073741824 ? 1 : 0 in
-  let h2 = e5_fr_ag == 1 ? h1 - 1073741824 : h1 in
-  let e5_nc_ex = h2 >= 536870912 ? 1 : 0 in
-  let h3 = e5_nc_ex == 1 ? h2 - 536870912 : h2 in
-  let e5_fr_dn = h3 >= 268435456 ? 1 : 0 in
-  e5_fr_dn == 1 ? 90294 :
-  (e5_nc_ex == 1 ? 90295 :
-  (gc_age_err_tpl(e5_fr_ag, lt, rt, ns, 128000000) == 1 ? 90296 :
-  (gc_skew_err_tpl(e5_nc_sk, lt, rt, 460800) == 1 ? 90297 :
-    prev)));
-
-fn gc76_prev_core_v76(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int) -> int =
-  let h4 = ext5_flags < 0 ? ext5_flags : (ext5_flags & 9223372032828243967) in
-  let prev = gc75_prev_core_v75(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, h4) in
-  ext5_flags < 268435456 || (prev >= 90001 && prev <= 90293) ? prev :
-  gc76_v76_wrap(prev, lt, rt, ns, ext5_flags);
-
-fn gc77_v77_wrap(prev:int, lt:int, rt:int, ns:int, ext5_fl:int) -> int =
-  let e5_pr_sk = ext5_fl >= 34359738368 ? 1 : 0 in
-  let h1 = e5_pr_sk == 1 ? ext5_fl - 34359738368 : ext5_fl in
-  let e5_sl_ag = h1 >= 17179869184 ? 1 : 0 in
-  let h2 = e5_sl_ag == 1 ? h1 - 17179869184 : h1 in
-  let e5_pr_ex = h2 >= 8589934592 ? 1 : 0 in
-  let h3 = e5_pr_ex == 1 ? h2 - 8589934592 : h2 in
-  let e5_sl_dn = h3 >= 4294967296 ? 1 : 0 in
-  e5_sl_dn == 1 ? 90298 :
-  (e5_pr_ex == 1 ? 90299 :
-  (gc_age_err_tpl(e5_sl_ag, lt, rt, ns, 256000000) == 1 ? 90300 :
-  (gc_skew_err_tpl(e5_pr_sk, lt, rt, 921600) == 1 ? 90301 :
-    prev)));
-
-fn gc77_prev_core_v77(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int) -> int =
-  let h4 = ext5_flags < 0 ? ext5_flags : (ext5_flags & 9223371972430266367) in
-  let prev = gc76_prev_core_v76(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, h4) in
-  ext5_flags < 4294967296 || (prev >= 90001 && prev <= 90297) ? prev :
-  gc77_v77_wrap(prev, lt, rt, ns, ext5_flags);
-
-fn gc78_v78_wrap(prev:int, lt:int, rt:int, ns:int, ext5_fl:int) -> int =
-  let e5_vl_sk = ext5_fl >= 549755813888 ? 1 : 0 in
-  let h1 = e5_vl_sk == 1 ? ext5_fl - 549755813888 : ext5_fl in
-  let e5_bk_ag = h1 >= 274877906944 ? 1 : 0 in
-  let h2 = e5_bk_ag == 1 ? h1 - 274877906944 : h1 in
-  let e5_vl_ex = h2 >= 137438953472 ? 1 : 0 in
-  let h3 = e5_vl_ex == 1 ? h2 - 137438953472 : h2 in
-  let e5_bk_dn = h3 >= 68719476736 ? 1 : 0 in
-  e5_bk_dn == 1 ? 90302 :
-  (e5_vl_ex == 1 ? 90303 :
-  (gc_age_err_tpl(e5_bk_ag, lt, rt, ns, 512000000) == 1 ? 90304 :
-  (gc_skew_err_tpl(e5_vl_sk, lt, rt, 1843200) == 1 ? 90305 :
-    prev)));
-
-fn gc78_prev_core_v78(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int) -> int =
-  let h4 = ext5_flags < 0 ? ext5_flags : (ext5_flags & 9223371006062624767) in
-  let prev = gc77_prev_core_v77(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, h4) in
-  ext5_flags < 68719476736 || (prev >= 90001 && prev <= 90301) ? prev :
-  gc78_v78_wrap(prev, lt, rt, ns, ext5_flags);
-
-fn gc79_v79_wrap(prev:int, lt:int, rt:int, ns:int, ext5_fl:int) -> int =
-  let e5_le_sk = ext5_fl >= 8796093022208 ? 1 : 0 in
-  let h1 = e5_le_sk == 1 ? ext5_fl - 8796093022208 : ext5_fl in
-  let e5_ep_ag = h1 >= 4398046511104 ? 1 : 0 in
-  let h2 = e5_ep_ag == 1 ? h1 - 4398046511104 : h1 in
-  let e5_le_ex = h2 >= 2199023255552 ? 1 : 0 in
-  let h3 = e5_le_ex == 1 ? h2 - 2199023255552 : h2 in
-  let e5_ep_dn = h3 >= 1099511627776 ? 1 : 0 in
-  e5_ep_dn == 1 ? 90306 :
-  (e5_le_ex == 1 ? 90307 :
-  (gc_age_err_tpl(e5_ep_ag, lt, rt, ns, 1024000000) == 1 ? 90308 :
-  (gc_skew_err_tpl(e5_le_sk, lt, rt, 3686400) == 1 ? 90309 :
-    prev)));
-
-fn gc79_prev_core_v79(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int) -> int =
-  let h4 = ext5_flags < 0 ? ext5_flags : (ext5_flags & 9223355544180359167) in
-  let prev = gc78_prev_core_v78(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, h4) in
-  ext5_flags < 1099511627776 || (prev >= 90001 && prev <= 90305) ? prev :
-  gc79_v79_wrap(prev, lt, rt, ns, ext5_flags);
-
-fn gc80_v80_wrap(prev:int, lt:int, rt:int, ns:int, ext5_fl:int) -> int =
-  let e5_tk_sk = ext5_fl >= 140737488355328 ? 1 : 0 in
-  let h1 = e5_tk_sk == 1 ? ext5_fl - 140737488355328 : ext5_fl in
-  let e5_sd_ag = h1 >= 70368744177664 ? 1 : 0 in
-  let h2 = e5_sd_ag == 1 ? h1 - 70368744177664 : h1 in
-  let e5_tk_ex = h2 >= 35184372088832 ? 1 : 0 in
-  let h3 = e5_tk_ex == 1 ? h2 - 35184372088832 : h2 in
-  let e5_sd_dn = h3 >= 17592186044416 ? 1 : 0 in
-  e5_sd_dn == 1 ? 90310 :
-  (e5_tk_ex == 1 ? 90311 :
-  (gc_age_err_tpl(e5_sd_ag, lt, rt, ns, 2048000000) == 1 ? 90312 :
-  (gc_skew_err_tpl(e5_tk_sk, lt, rt, 7372800) == 1 ? 90313 :
-    prev)));
-
-fn gc80_prev_core_v80(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int) -> int =
-  let h4 = ext5_flags < 0 ? ext5_flags : (ext5_flags & 9223108154064109567) in
-  let prev = gc79_prev_core_v79(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, h4) in
-  ext5_flags < 17592186044416 || (prev >= 90001 && prev <= 90309) ? prev :
-  gc80_v80_wrap(prev, lt, rt, ns, ext5_flags);
-
-fn gc81_v81_wrap(prev:int, lt:int, rt:int, ns:int, ext5_fl:int) -> int =
-  let e5_st_sk = ext5_fl >= 2251799813685248 ? 1 : 0 in
-  let h1 = e5_st_sk == 1 ? ext5_fl - 2251799813685248 : ext5_fl in
-  let e5_ro_ag = h1 >= 1125899906842624 ? 1 : 0 in
-  let h2 = e5_ro_ag == 1 ? h1 - 1125899906842624 : h1 in
-  let e5_st_ex = h2 >= 562949953421312 ? 1 : 0 in
-  let h3 = e5_st_ex == 1 ? h2 - 562949953421312 : h2 in
-  let e5_ro_dn = h3 >= 281474976710656 ? 1 : 0 in
-  e5_ro_dn == 1 ? 90314 :
-  (e5_st_ex == 1 ? 90315 :
-  (gc_age_err_tpl(e5_ro_ag, lt, rt, ns, 4096000000) == 1 ? 90316 :
-  (gc_skew_err_tpl(e5_st_sk, lt, rt, 14745600) == 1 ? 90317 :
-    prev)));
-
-fn gc81_prev_core_v81(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int) -> int =
-  let h4 = ext5_flags < 0 ? ext5_flags : (ext5_flags & 9219149912204115967) in
-  let prev = gc80_prev_core_v80(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, h4) in
-  ext5_flags < 281474976710656 || (prev >= 90001 && prev <= 90313) ? prev :
-  gc81_v81_wrap(prev, lt, rt, ns, ext5_flags);
-
-fn gc82_v82_wrap(prev:int, lt:int, rt:int, ns:int, ext5_fl:int) -> int =
-  let e5_n2_sk = ext5_fl >= 36028797018963968 ? 1 : 0 in
-  let h1 = e5_n2_sk == 1 ? ext5_fl - 36028797018963968 : ext5_fl in
-  let e5_gr_ag = h1 >= 18014398509481984 ? 1 : 0 in
-  let h2 = e5_gr_ag == 1 ? h1 - 18014398509481984 : h1 in
-  let e5_n2_ex = h2 >= 9007199254740992 ? 1 : 0 in
-  let h3 = e5_n2_ex == 1 ? h2 - 9007199254740992 : h2 in
-  let e5_gr_dn = h3 >= 4503599627370496 ? 1 : 0 in
-  e5_gr_dn == 1 ? 90318 :
-  (e5_n2_ex == 1 ? 90319 :
-  (gc_age_err_tpl(e5_gr_ag, lt, rt, ns, 8192000000) == 1 ? 90320 :
-  (gc_skew_err_tpl(e5_n2_sk, lt, rt, 29491200) == 1 ? 90321 :
-    prev)));
-
-fn gc82_prev_core_v82(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int) -> int =
-  let h4 = ext5_flags < 0 ? ext5_flags : (ext5_flags & 9155818042444218367) in
-  let prev = gc81_prev_core_v81(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, h4) in
-  ext5_flags < 4503599627370496 || (prev >= 90001 && prev <= 90317) ? prev :
-  gc82_v82_wrap(prev, lt, rt, ns, ext5_flags);
-
-fn gc83_v83_wrap(prev:int, lt:int, rt:int, ns:int, ext5_fl:int) -> int =
-  let e5_s2_sk = ext5_fl >= 576460752303423488 ? 1 : 0 in
-  let h1 = e5_s2_sk == 1 ? ext5_fl - 576460752303423488 : ext5_fl in
-  let e5_ch_ag = h1 >= 288230376151711744 ? 1 : 0 in
-  let h2 = e5_ch_ag == 1 ? h1 - 288230376151711744 : h1 in
-  let e5_s2_ex = h2 >= 144115188075855872 ? 1 : 0 in
-  let h3 = e5_s2_ex == 1 ? h2 - 144115188075855872 : h2 in
-  let e5_ch_dn = h3 >= 72057594037927936 ? 1 : 0 in
-  e5_ch_dn == 1 ? 90322 :
-  (e5_s2_ex == 1 ? 90323 :
-  (gc_age_err_tpl(e5_ch_ag, lt, rt, ns, 16384000000) == 1 ? 90324 :
-  (gc_skew_err_tpl(e5_s2_sk, lt, rt, 58982400) == 1 ? 90325 :
-    prev)));
-
-fn gc83_prev_core_v83(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int) -> int =
-  let h4 = ext5_flags < 0 ? ext5_flags : (ext5_flags & 8142508126285856767) in
-  let prev = gc82_prev_core_v82(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, h4) in
-  ext5_flags < 72057594037927936 || (prev >= 90001 && prev <= 90321) ? prev :
-  gc83_v83_wrap(prev, lt, rt, ns, ext5_flags);
+  let _f_base = ext5_flags < 0 ? ext5_flags : (ext5_flags & 9223372036837998607) in
+  let p0 = gc69_prev_core_v69(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, _f_base) in
+  let _f4 = ext5_flags < 0 ? ext5_flags : (ext5_flags & 9223372036837998847) in
+  let p1 = _f4 < 16 || (p0 >= 90001 && p0 <= 90269) ? p0 :
+  gc_r6_wrap4(p0, lt, rt, ns, _f4, 16, 2000000, 7200, 90270) in
+  let _f3 = ext5_flags < 0 ? ext5_flags : (ext5_flags & 9223372036838002687) in
+  let p2 = _f3 < 256 || (p1 >= 90001 && p1 <= 90273) ? p1 :
+  gc_r6_wrap4(p1, lt, rt, ns, _f3, 256, 4000000, 14400, 90274) in
+  let _f2 = ext5_flags < 0 ? ext5_flags : (ext5_flags & 9223372036838064127) in
+  let p3 = _f2 < 4096 || (p2 >= 90001 && p2 <= 90277) ? p2 :
+  gc_r6_wrap4(p2, lt, rt, ns, _f2, 4096, 8000000, 28800, 90278) in
+  let _f1 = ext5_flags < 0 ? ext5_flags : (ext5_flags & 9223372036839047167) in
+  let p4 = _f1 < 65536 || (p3 >= 90001 && p3 <= 90281) ? p3 :
+  gc_r6_wrap4(p3, lt, rt, ns, _f1, 65536, 16000000, 57600, 90282) in
+  ext5_flags < 1048576 || (p4 >= 90001 && p4 <= 90285) ? p4 :
+  gc_r6_wrap4(p4, lt, rt, ns, ext5_flags, 1048576, 32000000, 115200, 90286);
 
 fn gc84_v84_wrap(prev:int, lt:int, rt:int, ns:int, ext5_fl:int) -> int =
   let e5_fn_ag = ext5_fl >= 4611686018427387904 ? 1 : 0 in
@@ -1764,309 +937,60 @@ fn gc84_v84_wrap(prev:int, lt:int, rt:int, ns:int, ext5_fl:int) -> int =
     prev));
 
 fn gc84_prev_core_v84(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int) -> int =
-  let h3 = ext5_flags < 0 ? ext5_flags : (ext5_flags & 1152921504606846975) in
-  let prev = gc83_prev_core_v83(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, h3) in
-  ext5_flags < 1152921504606846976 || (prev >= 90001 && prev <= 90325) ? prev :
-  gc84_v84_wrap(prev, lt, rt, ns, ext5_flags);
-
-fn gc85_v85_wrap(prev:int, lt:int, rt:int, ns:int, ext6_fl:int) -> int =
-  let e6_ep_sk = ext6_fl >= 8 ? 1 : 0 in
-  let h1 = e6_ep_sk == 1 ? ext6_fl - 8 : ext6_fl in
-  let e6_ly_ag = h1 >= 4 ? 1 : 0 in
-  let h2 = e6_ly_ag == 1 ? h1 - 4 : h1 in
-  let e6_ep_ex = h2 >= 2 ? 1 : 0 in
-  let h3 = e6_ep_ex == 1 ? h2 - 2 : h2 in
-  let e6_ly_dn = h3 >= 1 ? 1 : 0 in
-  e6_ly_dn == 1 ? 90329 :
-  (e6_ep_ex == 1 ? 90330 :
-  (gc_age_err_tpl(e6_ly_ag, lt, rt, ns, 65536000000) == 1 ? 90331 :
-  (gc_skew_err_tpl(e6_ep_sk, lt, rt, 117964800) == 1 ? 90332 :
-    prev)));
+  let _f_base = ext5_flags < 0 ? ext5_flags : (ext5_flags & 16777215) in
+  let p0 = gc74_prev_core_v74(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, _f_base) in
+  let _f9 = ext5_flags < 0 ? ext5_flags : (ext5_flags & 268435455) in
+  let p1 = _f9 < 16777216 || (p0 >= 90001 && p0 <= 90289) ? p0 :
+  gc_r6_wrap4(p0, lt, rt, ns, _f9, 16777216, 64000000, 230400, 90290) in
+  let _f8 = ext5_flags < 0 ? ext5_flags : (ext5_flags & 4294967295) in
+  let p2 = _f8 < 268435456 || (p1 >= 90001 && p1 <= 90293) ? p1 :
+  gc_r6_wrap4(p1, lt, rt, ns, _f8, 268435456, 128000000, 460800, 90294) in
+  let _f7 = ext5_flags < 0 ? ext5_flags : (ext5_flags & 68719476735) in
+  let p3 = _f7 < 4294967296 || (p2 >= 90001 && p2 <= 90297) ? p2 :
+  gc_r6_wrap4(p2, lt, rt, ns, _f7, 4294967296, 256000000, 921600, 90298) in
+  let _f6 = ext5_flags < 0 ? ext5_flags : (ext5_flags & 1099511627775) in
+  let p4 = _f6 < 68719476736 || (p3 >= 90001 && p3 <= 90301) ? p3 :
+  gc_r6_wrap4(p3, lt, rt, ns, _f6, 68719476736, 512000000, 1843200, 90302) in
+  let _f5 = ext5_flags < 0 ? ext5_flags : (ext5_flags & 17592186044415) in
+  let p5 = _f5 < 1099511627776 || (p4 >= 90001 && p4 <= 90305) ? p4 :
+  gc_r6_wrap4(p4, lt, rt, ns, _f5, 1099511627776, 1024000000, 3686400, 90306) in
+  let _f4 = ext5_flags < 0 ? ext5_flags : (ext5_flags & 281474976710655) in
+  let p6 = _f4 < 17592186044416 || (p5 >= 90001 && p5 <= 90309) ? p5 :
+  gc_r6_wrap4(p5, lt, rt, ns, _f4, 17592186044416, 2048000000, 7372800, 90310) in
+  let _f3 = ext5_flags < 0 ? ext5_flags : (ext5_flags & 4503599627370495) in
+  let p7 = _f3 < 281474976710656 || (p6 >= 90001 && p6 <= 90313) ? p6 :
+  gc_r6_wrap4(p6, lt, rt, ns, _f3, 281474976710656, 4096000000, 14745600, 90314) in
+  let _f2 = ext5_flags < 0 ? ext5_flags : (ext5_flags & 72057594037927935) in
+  let p8 = _f2 < 4503599627370496 || (p7 >= 90001 && p7 <= 90317) ? p7 :
+  gc_r6_wrap4(p7, lt, rt, ns, _f2, 4503599627370496, 8192000000, 29491200, 90318) in
+  let _f1 = ext5_flags < 0 ? ext5_flags : (ext5_flags & 1152921504606846975) in
+  let p9 = _f1 < 72057594037927936 || (p8 >= 90001 && p8 <= 90321) ? p8 :
+  gc_r6_wrap4(p8, lt, rt, ns, _f1, 72057594037927936, 16384000000, 58982400, 90322) in
+  ext5_flags < 1152921504606846976 || (p9 >= 90001 && p9 <= 90325) ? p9 :
+  gc84_v84_wrap(p9, lt, rt, ns, ext5_flags);
 
 fn gc85_prev_core_v85(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int) -> int =
   let prev = gc84_prev_core_v84(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags) in
   ext6_flags < 1 || (prev >= 90001 && prev <= 90328) ? prev :
-  gc85_v85_wrap(prev, lt, rt, ns, ext6_flags);
-
-fn gc86_v86_wrap(prev:int, lt:int, rt:int, ns:int, ext6_fl:int) -> int =
-  let e6_pr_sk = ext6_fl >= 128 ? 1 : 0 in
-  let h1 = e6_pr_sk == 1 ? ext6_fl - 128 : ext6_fl in
-  let e6_vl_ag = h1 >= 64 ? 1 : 0 in
-  let h2 = e6_vl_ag == 1 ? h1 - 64 : h1 in
-  let e6_pr_ex = h2 >= 32 ? 1 : 0 in
-  let h3 = e6_pr_ex == 1 ? h2 - 32 : h2 in
-  let e6_vl_dn = h3 >= 16 ? 1 : 0 in
-  e6_vl_dn == 1 ? 90333 :
-  (e6_pr_ex == 1 ? 90334 :
-  (gc_age_err_tpl(e6_vl_ag, lt, rt, ns, 131072000000) == 1 ? 90335 :
-  (gc_skew_err_tpl(e6_pr_sk, lt, rt, 235929600) == 1 ? 90336 :
-    prev)));
-
-fn gc86_prev_core_v86(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int) -> int =
-  let h4 = ext6_flags < 0 ? ext6_flags : (ext6_flags & 9223372036854775567) in
-  let prev = gc85_prev_core_v85(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, h4) in
-  ext6_flags < 16 || (prev >= 90001 && prev <= 90332) ? prev :
-  gc86_v86_wrap(prev, lt, rt, ns, ext6_flags);
-
-fn gc87_v87_wrap(prev:int, lt:int, rt:int, ns:int, ext6_fl:int) -> int =
-  let e6_ls_sk = ext6_fl >= 2048 ? 1 : 0 in
-  let h1 = e6_ls_sk == 1 ? ext6_fl - 2048 : ext6_fl in
-  let e6_qm_ag = h1 >= 1024 ? 1 : 0 in
-  let h2 = e6_qm_ag == 1 ? h1 - 1024 : h1 in
-  let e6_ls_ex = h2 >= 512 ? 1 : 0 in
-  let h3 = e6_ls_ex == 1 ? h2 - 512 : h2 in
-  let e6_qm_dn = h3 >= 256 ? 1 : 0 in
-  e6_qm_dn == 1 ? 90337 :
-  (e6_ls_ex == 1 ? 90338 :
-  (gc_age_err_tpl(e6_qm_ag, lt, rt, ns, 262144000000) == 1 ? 90339 :
-  (gc_skew_err_tpl(e6_ls_sk, lt, rt, 471859200) == 1 ? 90340 :
-    prev)));
-
-fn gc87_prev_core_v87(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int) -> int =
-  let h4 = ext6_flags < 0 ? ext6_flags : (ext6_flags & 9223372036854771967) in
-  let prev = gc86_prev_core_v86(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, h4) in
-  ext6_flags < 256 || (prev >= 90001 && prev <= 90336) ? prev :
-  gc87_v87_wrap(prev, lt, rt, ns, ext6_flags);
-
-fn gc88_v88_wrap(prev:int, lt:int, rt:int, ns:int, ext6_fl:int) -> int =
-  let e6_gr_sk = ext6_fl >= 32768 ? 1 : 0 in
-  let h1 = e6_gr_sk == 1 ? ext6_fl - 32768 : ext6_fl in
-  let e6_fn_ag = h1 >= 16384 ? 1 : 0 in
-  let h2 = e6_fn_ag == 1 ? h1 - 16384 : h1 in
-  let e6_gr_ex = h2 >= 8192 ? 1 : 0 in
-  let h3 = e6_gr_ex == 1 ? h2 - 8192 : h2 in
-  let e6_fn_dn = h3 >= 4096 ? 1 : 0 in
-  e6_fn_dn == 1 ? 90341 :
-  (e6_gr_ex == 1 ? 90342 :
-  (gc_age_err_tpl(e6_fn_ag, lt, rt, ns, 524288000000) == 1 ? 90343 :
-  (gc_skew_err_tpl(e6_gr_sk, lt, rt, 943718400) == 1 ? 90344 :
-    prev)));
-
-fn gc88_prev_core_v88(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int) -> int =
-  let h4 = ext6_flags < 0 ? ext6_flags : (ext6_flags & 9223372036854714367) in
-  let prev = gc87_prev_core_v87(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, h4) in
-  ext6_flags < 4096 || (prev >= 90001 && prev <= 90340) ? prev :
-  gc88_v88_wrap(prev, lt, rt, ns, ext6_flags);
-
-fn gc89_v89_wrap(prev:int, lt:int, rt:int, ns:int, ext6_fl:int) -> int =
-  let e6_tk_sk = ext6_fl >= 524288 ? 1 : 0 in
-  let h1 = e6_tk_sk == 1 ? ext6_fl - 524288 : ext6_fl in
-  let e6_at_ag = h1 >= 262144 ? 1 : 0 in
-  let h2 = e6_at_ag == 1 ? h1 - 262144 : h1 in
-  let e6_tk_ex = h2 >= 131072 ? 1 : 0 in
-  let h3 = e6_tk_ex == 1 ? h2 - 131072 : h2 in
-  let e6_at_dn = h3 >= 65536 ? 1 : 0 in
-  e6_at_dn == 1 ? 90345 :
-  (e6_tk_ex == 1 ? 90346 :
-  (gc_age_err_tpl(e6_at_ag, lt, rt, ns, 1048576000000) == 1 ? 90347 :
-  (gc_skew_err_tpl(e6_tk_sk, lt, rt, 1887436800) == 1 ? 90348 :
-    prev)));
-
-fn gc89_prev_core_v89(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int) -> int =
-  let h4 = ext6_flags < 0 ? ext6_flags : (ext6_flags & 9223372036853792767) in
-  let prev = gc88_prev_core_v88(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, h4) in
-  ext6_flags < 65536 || (prev >= 90001 && prev <= 90344) ? prev :
-  gc89_v89_wrap(prev, lt, rt, ns, ext6_flags);
-
-fn gc90_v90_wrap(prev:int, lt:int, rt:int, ns:int, ext6_fl:int) -> int =
-  let e6_nc_sk = ext6_fl >= 8388608 ? 1 : 0 in
-  let h1 = e6_nc_sk == 1 ? ext6_fl - 8388608 : ext6_fl in
-  let e6_sl_ag = h1 >= 4194304 ? 1 : 0 in
-  let h2 = e6_sl_ag == 1 ? h1 - 4194304 : h1 in
-  let e6_nc_ex = h2 >= 2097152 ? 1 : 0 in
-  let h3 = e6_nc_ex == 1 ? h2 - 2097152 : h2 in
-  let e6_sl_dn = h3 >= 1048576 ? 1 : 0 in
-  e6_sl_dn == 1 ? 90349 :
-  (e6_nc_ex == 1 ? 90350 :
-  (gc_age_err_tpl(e6_sl_ag, lt, rt, ns, 2097152000000) == 1 ? 90351 :
-  (gc_skew_err_tpl(e6_nc_sk, lt, rt, 3774873600) == 1 ? 90352 :
-    prev)));
+  gc_r6_wrap4(prev, lt, rt, ns, ext6_flags, 1, 65536000000, 117964800, 90329);
 
 fn gc90_prev_core_v90(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int) -> int =
-  let h4 = ext6_flags < 0 ? ext6_flags : (ext6_flags & 9223372036839047167) in
-  let prev = gc89_prev_core_v89(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, h4) in
-  ext6_flags < 1048576 || (prev >= 90001 && prev <= 90348) ? prev :
-  gc90_v90_wrap(prev, lt, rt, ns, ext6_flags);
-
-fn gc91_v91_wrap(prev:int, lt:int, rt:int, ns:int, ext6_fl:int) -> int =
-  let e6_dk_sk = ext6_fl >= 134217728 ? 1 : 0 in
-  let h1 = e6_dk_sk == 1 ? ext6_fl - 134217728 : ext6_fl in
-  let e6_dk_ag = h1 >= 67108864 ? 1 : 0 in
-  let h2 = e6_dk_ag == 1 ? h1 - 67108864 : h1 in
-  let e6_dk_ex = h2 >= 33554432 ? 1 : 0 in
-  let h3 = e6_dk_ex == 1 ? h2 - 33554432 : h2 in
-  let e6_dk_dn = h3 >= 16777216 ? 1 : 0 in
-  e6_dk_dn == 1 ? 90353 :
-  (e6_dk_ex == 1 ? 90354 :
-  (gc_age_err_tpl(e6_dk_ag, lt, rt, ns, 2097152000000) == 1 ? 90355 :
-  (gc_skew_err_tpl(e6_dk_sk, lt, rt, 3774873600) == 1 ? 90356 :
-    prev)));
-
-fn gc91_prev_core_v91(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int) -> int =
-  let h4 = ext6_flags < 0 ? ext6_flags : (ext6_flags & 9223372036603117567) in
-  let prev = gc90_prev_core_v90(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, h4) in
-  ext6_flags < 16777216 || (prev >= 90001 && prev <= 90352) ? prev :
-  gc91_v91_wrap(prev, lt, rt, ns, ext6_flags);
-
-fn gc92_v92_wrap(prev:int, lt:int, rt:int, ns:int, ext6_fl:int) -> int =
-  let e6_dm_sk = ext6_fl >= 2147483648 ? 1 : 0 in
-  let h1 = e6_dm_sk == 1 ? ext6_fl - 2147483648 : ext6_fl in
-  let e6_dm_ag = h1 >= 1073741824 ? 1 : 0 in
-  let h2 = e6_dm_ag == 1 ? h1 - 1073741824 : h1 in
-  let e6_dm_ex = h2 >= 536870912 ? 1 : 0 in
-  let h3 = e6_dm_ex == 1 ? h2 - 536870912 : h2 in
-  let e6_dm_dn = h3 >= 268435456 ? 1 : 0 in
-  e6_dm_dn == 1 ? 90357 :
-  (e6_dm_ex == 1 ? 90358 :
-  (gc_age_err_tpl(e6_dm_ag, lt, rt, ns, 2097152000000) == 1 ? 90359 :
-  (gc_skew_err_tpl(e6_dm_sk, lt, rt, 3774873600) == 1 ? 90360 :
-    prev)));
-
-fn gc92_prev_core_v92(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int) -> int =
-  let h4 = ext6_flags < 0 ? ext6_flags : (ext6_flags & 9223372032828243967) in
-  let prev = gc91_prev_core_v91(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, h4) in
-  ext6_flags < 268435456 || (prev >= 90001 && prev <= 90356) ? prev :
-  gc92_v92_wrap(prev, lt, rt, ns, ext6_flags);
-
-fn gc93_v93_wrap(prev:int, lt:int, rt:int, ns:int, ext6_fl:int) -> int =
-  let e6_dp_sk = ext6_fl >= 34359738368 ? 1 : 0 in
-  let h1 = e6_dp_sk == 1 ? ext6_fl - 34359738368 : ext6_fl in
-  let e6_dp_ag = h1 >= 17179869184 ? 1 : 0 in
-  let h2 = e6_dp_ag == 1 ? h1 - 17179869184 : h1 in
-  let e6_dp_ex = h2 >= 8589934592 ? 1 : 0 in
-  let h3 = e6_dp_ex == 1 ? h2 - 8589934592 : h2 in
-  let e6_dp_dn = h3 >= 4294967296 ? 1 : 0 in
-  e6_dp_dn == 1 ? 90361 :
-  (e6_dp_ex == 1 ? 90362 :
-  (gc_age_err_tpl(e6_dp_ag, lt, rt, ns, 2097152000000) == 1 ? 90363 :
-  (gc_skew_err_tpl(e6_dp_sk, lt, rt, 3774873600) == 1 ? 90364 :
-    prev)));
-
-fn gc93_prev_core_v93(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int) -> int =
-  let h4 = ext6_flags < 0 ? ext6_flags : (ext6_flags & 9223371972430266367) in
-  let prev = gc92_prev_core_v92(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, h4) in
-  ext6_flags < 4294967296 || (prev >= 90001 && prev <= 90360) ? prev :
-  gc93_v93_wrap(prev, lt, rt, ns, ext6_flags);
-
-fn gc94_v94_wrap(prev:int, lt:int, rt:int, ns:int, ext6_fl:int) -> int =
-  let e6_pr_sk = ext6_fl >= 549755813888 ? 1 : 0 in
-  let h1 = e6_pr_sk == 1 ? ext6_fl - 549755813888 : ext6_fl in
-  let e6_pr_ag = h1 >= 274877906944 ? 1 : 0 in
-  let h2 = e6_pr_ag == 1 ? h1 - 274877906944 : h1 in
-  let e6_pr_ex = h2 >= 137438953472 ? 1 : 0 in
-  let h3 = e6_pr_ex == 1 ? h2 - 137438953472 : h2 in
-  let e6_pr_dn = h3 >= 68719476736 ? 1 : 0 in
-  e6_pr_dn == 1 ? 90365 :
-  (e6_pr_ex == 1 ? 90366 :
-  (gc_age_err_tpl(e6_pr_ag, lt, rt, ns, 2097152000000) == 1 ? 90367 :
-  (gc_skew_err_tpl(e6_pr_sk, lt, rt, 3774873600) == 1 ? 90368 :
-    prev)));
-
-fn gc94_prev_core_v94(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int) -> int =
-  let h4 = ext6_flags < 0 ? ext6_flags : (ext6_flags & 9223371006062624767) in
-  let prev = gc93_prev_core_v93(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, h4) in
-  ext6_flags < 68719476736 || (prev >= 90001 && prev <= 90364) ? prev :
-  gc94_v94_wrap(prev, lt, rt, ns, ext6_flags);
-
-fn gc95_v95_wrap(prev:int, lt:int, rt:int, ns:int, ext6_fl:int) -> int =
-  let e6_uc_sk = ext6_fl >= 8796093022208 ? 1 : 0 in
-  let h1 = e6_uc_sk == 1 ? ext6_fl - 8796093022208 : ext6_fl in
-  let e6_uc_ag = h1 >= 4398046511104 ? 1 : 0 in
-  let h2 = e6_uc_ag == 1 ? h1 - 4398046511104 : h1 in
-  let e6_uc_ex = h2 >= 2199023255552 ? 1 : 0 in
-  let h3 = e6_uc_ex == 1 ? h2 - 2199023255552 : h2 in
-  let e6_uc_dn = h3 >= 1099511627776 ? 1 : 0 in
-  e6_uc_dn == 1 ? 90369 :
-  (e6_uc_ex == 1 ? 90370 :
-  (gc_age_err_tpl(e6_uc_ag, lt, rt, ns, 2097152000000) == 1 ? 90371 :
-  (gc_skew_err_tpl(e6_uc_sk, lt, rt, 3774873600) == 1 ? 90372 :
-    prev)));
-
-fn gc95_prev_core_v95(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int) -> int =
-  let h4 = ext6_flags < 0 ? ext6_flags : (ext6_flags & 9223355544180359167) in
-  let prev = gc94_prev_core_v94(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, h4) in
-  ext6_flags < 1099511627776 || (prev >= 90001 && prev <= 90368) ? prev :
-  gc95_v95_wrap(prev, lt, rt, ns, ext6_flags);
-
-fn gc96_v96_wrap(prev:int, lt:int, rt:int, ns:int, ext6_fl:int) -> int =
-  let e6_bs_sk = ext6_fl >= 140737488355328 ? 1 : 0 in
-  let h1 = e6_bs_sk == 1 ? ext6_fl - 140737488355328 : ext6_fl in
-  let e6_bs_ag = h1 >= 70368744177664 ? 1 : 0 in
-  let h2 = e6_bs_ag == 1 ? h1 - 70368744177664 : h1 in
-  let e6_bs_ex = h2 >= 35184372088832 ? 1 : 0 in
-  let h3 = e6_bs_ex == 1 ? h2 - 35184372088832 : h2 in
-  let e6_bs_dn = h3 >= 17592186044416 ? 1 : 0 in
-  e6_bs_dn == 1 ? 90373 :
-  (e6_bs_ex == 1 ? 90374 :
-  (gc_age_err_tpl(e6_bs_ag, lt, rt, ns, 2097152000000) == 1 ? 90375 :
-  (gc_skew_err_tpl(e6_bs_sk, lt, rt, 3774873600) == 1 ? 90376 :
-    prev)));
-
-fn gc96_prev_core_v96(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int) -> int =
-  let h4 = ext6_flags < 0 ? ext6_flags : (ext6_flags & 9223108154064109567) in
-  let prev = gc95_prev_core_v95(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, h4) in
-  ext6_flags < 17592186044416 || (prev >= 90001 && prev <= 90372) ? prev :
-  gc96_v96_wrap(prev, lt, rt, ns, ext6_flags);
-
-fn gc97_v97_wrap(prev:int, lt:int, rt:int, ns:int, ext6_fl:int) -> int =
-  let e6_sg_sk = ext6_fl >= 2251799813685248 ? 1 : 0 in
-  let h1 = e6_sg_sk == 1 ? ext6_fl - 2251799813685248 : ext6_fl in
-  let e6_sg_ag = h1 >= 1125899906842624 ? 1 : 0 in
-  let h2 = e6_sg_ag == 1 ? h1 - 1125899906842624 : h1 in
-  let e6_sg_ex = h2 >= 562949953421312 ? 1 : 0 in
-  let h3 = e6_sg_ex == 1 ? h2 - 562949953421312 : h2 in
-  let e6_sg_dn = h3 >= 281474976710656 ? 1 : 0 in
-  e6_sg_dn == 1 ? 90377 :
-  (e6_sg_ex == 1 ? 90378 :
-  (gc_age_err_tpl(e6_sg_ag, lt, rt, ns, 2097152000000) == 1 ? 90379 :
-  (gc_skew_err_tpl(e6_sg_sk, lt, rt, 3774873600) == 1 ? 90380 :
-    prev)));
-
-fn gc97_prev_core_v97(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int) -> int =
-  let h4 = ext6_flags < 0 ? ext6_flags : (ext6_flags & 9219149912204115967) in
-  let prev = gc96_prev_core_v96(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, h4) in
-  ext6_flags < 281474976710656 || (prev >= 90001 && prev <= 90376) ? prev :
-  gc97_v97_wrap(prev, lt, rt, ns, ext6_flags);
-
-fn gc98_v98_wrap(prev:int, lt:int, rt:int, ns:int, ext6_fl:int) -> int =
-  let e6_ng_sk = ext6_fl >= 36028797018963968 ? 1 : 0 in
-  let h1 = e6_ng_sk == 1 ? ext6_fl - 36028797018963968 : ext6_fl in
-  let e6_ng_ag = h1 >= 18014398509481984 ? 1 : 0 in
-  let h2 = e6_ng_ag == 1 ? h1 - 18014398509481984 : h1 in
-  let e6_ng_ex = h2 >= 9007199254740992 ? 1 : 0 in
-  let h3 = e6_ng_ex == 1 ? h2 - 9007199254740992 : h2 in
-  let e6_ng_dn = h3 >= 4503599627370496 ? 1 : 0 in
-  e6_ng_dn == 1 ? 90381 :
-  (e6_ng_ex == 1 ? 90382 :
-  (gc_age_err_tpl(e6_ng_ag, lt, rt, ns, 2097152000000) == 1 ? 90383 :
-  (gc_skew_err_tpl(e6_ng_sk, lt, rt, 3774873600) == 1 ? 90384 :
-    prev)));
-
-fn gc98_prev_core_v98(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int) -> int =
-  let h4 = ext6_flags < 0 ? ext6_flags : (ext6_flags & 9155818042444218367) in
-  let prev = gc97_prev_core_v97(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, h4) in
-  ext6_flags < 4503599627370496 || (prev >= 90001 && prev <= 90380) ? prev :
-  gc98_v98_wrap(prev, lt, rt, ns, ext6_flags);
-
-fn gc99_v99_wrap(prev:int, lt:int, rt:int, ns:int, ext6_fl:int) -> int =
-  let e6_ag_sk = ext6_fl >= 576460752303423488 ? 1 : 0 in
-  let h1 = e6_ag_sk == 1 ? ext6_fl - 576460752303423488 : ext6_fl in
-  let e6_ag_ag = h1 >= 288230376151711744 ? 1 : 0 in
-  let h2 = e6_ag_ag == 1 ? h1 - 288230376151711744 : h1 in
-  let e6_ag_ex = h2 >= 144115188075855872 ? 1 : 0 in
-  let h3 = e6_ag_ex == 1 ? h2 - 144115188075855872 : h2 in
-  let e6_ag_dn = h3 >= 72057594037927936 ? 1 : 0 in
-  e6_ag_dn == 1 ? 90385 :
-  (e6_ag_ex == 1 ? 90386 :
-  (gc_age_err_tpl(e6_ag_ag, lt, rt, ns, 2097152000000) == 1 ? 90387 :
-  (gc_skew_err_tpl(e6_ag_sk, lt, rt, 3774873600) == 1 ? 90388 :
-    prev)));
-
-fn gc99_prev_core_v99(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int) -> int =
-  let h4 = ext6_flags < 0 ? ext6_flags : (ext6_flags & 8142508126285856767) in
-  let prev = gc98_prev_core_v98(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, h4) in
-  ext6_flags < 72057594037927936 || (prev >= 90001 && prev <= 90384) ? prev :
-  gc99_v99_wrap(prev, lt, rt, ns, ext6_flags);
+  let _f_base = ext6_flags < 0 ? ext6_flags : (ext6_flags & 9223372036837998607) in
+  let p0 = gc85_prev_core_v85(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, _f_base) in
+  let _f4 = ext6_flags < 0 ? ext6_flags : (ext6_flags & 9223372036837998847) in
+  let p1 = _f4 < 16 || (p0 >= 90001 && p0 <= 90332) ? p0 :
+  gc_r6_wrap4(p0, lt, rt, ns, _f4, 16, 131072000000, 235929600, 90333) in
+  let _f3 = ext6_flags < 0 ? ext6_flags : (ext6_flags & 9223372036838002687) in
+  let p2 = _f3 < 256 || (p1 >= 90001 && p1 <= 90336) ? p1 :
+  gc_r6_wrap4(p1, lt, rt, ns, _f3, 256, 262144000000, 471859200, 90337) in
+  let _f2 = ext6_flags < 0 ? ext6_flags : (ext6_flags & 9223372036838064127) in
+  let p3 = _f2 < 4096 || (p2 >= 90001 && p2 <= 90340) ? p2 :
+  gc_r6_wrap4(p2, lt, rt, ns, _f2, 4096, 524288000000, 943718400, 90341) in
+  let _f1 = ext6_flags < 0 ? ext6_flags : (ext6_flags & 9223372036839047167) in
+  let p4 = _f1 < 65536 || (p3 >= 90001 && p3 <= 90344) ? p3 :
+  gc_r6_wrap4(p3, lt, rt, ns, _f1, 65536, 1048576000000, 1887436800, 90345) in
+  ext6_flags < 1048576 || (p4 >= 90001 && p4 <= 90348) ? p4 :
+  gc_r6_wrap4(p4, lt, rt, ns, ext6_flags, 1048576, 2097152000000, 3774873600, 90349);
 
 fn gc100_v100_wrap(prev:int, lt:int, rt:int, ext6_fl:int) -> int =
   let e6_jb_sk = ext6_fl >= 4611686018427387904 ? 1 : 0 in
@@ -2080,309 +1004,60 @@ fn gc100_v100_wrap(prev:int, lt:int, rt:int, ext6_fl:int) -> int =
     prev));
 
 fn gc100_prev_core_v100(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int) -> int =
-  let h3 = ext6_flags < 0 ? ext6_flags : (ext6_flags & 1152921504606846975) in
-  let prev = gc99_prev_core_v99(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, h3) in
-  ext6_flags < 1152921504606846976 || (prev >= 90001 && prev <= 90388) ? prev :
-  gc100_v100_wrap(prev, lt, rt, ext6_flags);
-
-fn gc101_v101_wrap(prev:int, lt:int, rt:int, ns:int, ext7_fl:int) -> int =
-  let e7_bg_sk = ext7_fl >= 8 ? 1 : 0 in
-  let h1 = e7_bg_sk == 1 ? ext7_fl - 8 : ext7_fl in
-  let e7_bg_ag = h1 >= 4 ? 1 : 0 in
-  let h2 = e7_bg_ag == 1 ? h1 - 4 : h1 in
-  let e7_bg_ex = h2 >= 2 ? 1 : 0 in
-  let h3 = e7_bg_ex == 1 ? h2 - 2 : h2 in
-  let e7_bg_dn = h3 >= 1 ? 1 : 0 in
-  e7_bg_dn == 1 ? 90392 :
-  (e7_bg_ex == 1 ? 90393 :
-  (gc_age_err_tpl(e7_bg_ag, lt, rt, ns, 2097152000000) == 1 ? 90394 :
-  (gc_skew_err_tpl(e7_bg_sk, lt, rt, 3774873600) == 1 ? 90395 :
-    prev)));
+  let _f_base = ext6_flags < 0 ? ext6_flags : (ext6_flags & 16777215) in
+  let p0 = gc90_prev_core_v90(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, _f_base) in
+  let _f9 = ext6_flags < 0 ? ext6_flags : (ext6_flags & 268435455) in
+  let p1 = _f9 < 16777216 || (p0 >= 90001 && p0 <= 90352) ? p0 :
+  gc_r6_wrap4(p0, lt, rt, ns, _f9, 16777216, 2097152000000, 3774873600, 90353) in
+  let _f8 = ext6_flags < 0 ? ext6_flags : (ext6_flags & 4294967295) in
+  let p2 = _f8 < 268435456 || (p1 >= 90001 && p1 <= 90356) ? p1 :
+  gc_r6_wrap4(p1, lt, rt, ns, _f8, 268435456, 2097152000000, 3774873600, 90357) in
+  let _f7 = ext6_flags < 0 ? ext6_flags : (ext6_flags & 68719476735) in
+  let p3 = _f7 < 4294967296 || (p2 >= 90001 && p2 <= 90360) ? p2 :
+  gc_r6_wrap4(p2, lt, rt, ns, _f7, 4294967296, 2097152000000, 3774873600, 90361) in
+  let _f6 = ext6_flags < 0 ? ext6_flags : (ext6_flags & 1099511627775) in
+  let p4 = _f6 < 68719476736 || (p3 >= 90001 && p3 <= 90364) ? p3 :
+  gc_r6_wrap4(p3, lt, rt, ns, _f6, 68719476736, 2097152000000, 3774873600, 90365) in
+  let _f5 = ext6_flags < 0 ? ext6_flags : (ext6_flags & 17592186044415) in
+  let p5 = _f5 < 1099511627776 || (p4 >= 90001 && p4 <= 90368) ? p4 :
+  gc_r6_wrap4(p4, lt, rt, ns, _f5, 1099511627776, 2097152000000, 3774873600, 90369) in
+  let _f4 = ext6_flags < 0 ? ext6_flags : (ext6_flags & 281474976710655) in
+  let p6 = _f4 < 17592186044416 || (p5 >= 90001 && p5 <= 90372) ? p5 :
+  gc_r6_wrap4(p5, lt, rt, ns, _f4, 17592186044416, 2097152000000, 3774873600, 90373) in
+  let _f3 = ext6_flags < 0 ? ext6_flags : (ext6_flags & 4503599627370495) in
+  let p7 = _f3 < 281474976710656 || (p6 >= 90001 && p6 <= 90376) ? p6 :
+  gc_r6_wrap4(p6, lt, rt, ns, _f3, 281474976710656, 2097152000000, 3774873600, 90377) in
+  let _f2 = ext6_flags < 0 ? ext6_flags : (ext6_flags & 72057594037927935) in
+  let p8 = _f2 < 4503599627370496 || (p7 >= 90001 && p7 <= 90380) ? p7 :
+  gc_r6_wrap4(p7, lt, rt, ns, _f2, 4503599627370496, 2097152000000, 3774873600, 90381) in
+  let _f1 = ext6_flags < 0 ? ext6_flags : (ext6_flags & 1152921504606846975) in
+  let p9 = _f1 < 72057594037927936 || (p8 >= 90001 && p8 <= 90384) ? p8 :
+  gc_r6_wrap4(p8, lt, rt, ns, _f1, 72057594037927936, 2097152000000, 3774873600, 90385) in
+  ext6_flags < 1152921504606846976 || (p9 >= 90001 && p9 <= 90388) ? p9 :
+  gc100_v100_wrap(p9, lt, rt, ext6_flags);
 
 fn gc101_prev_core_v101(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int) -> int =
   let prev = gc100_prev_core_v100(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags) in
   ext7_flags < 1 || (prev >= 90001 && prev <= 90391) ? prev :
-  gc101_v101_wrap(prev, lt, rt, ns, ext7_flags);
-
-fn gc102_v102_wrap(prev:int, lt:int, rt:int, ns:int, ext7_fl:int) -> int =
-  let e7_av_sk = ext7_fl >= 128 ? 1 : 0 in
-  let h1 = e7_av_sk == 1 ? ext7_fl - 128 : ext7_fl in
-  let e7_av_ag = h1 >= 64 ? 1 : 0 in
-  let h2 = e7_av_ag == 1 ? h1 - 64 : h1 in
-  let e7_av_ex = h2 >= 32 ? 1 : 0 in
-  let h3 = e7_av_ex == 1 ? h2 - 32 : h2 in
-  let e7_av_dn = h3 >= 16 ? 1 : 0 in
-  e7_av_dn == 1 ? 90396 :
-  (e7_av_ex == 1 ? 90397 :
-  (gc_age_err_tpl(e7_av_ag, lt, rt, ns, 60000) == 1 ? 90398 :
-  (gc_skew_err_tpl(e7_av_sk, lt, rt, 3774873600) == 1 ? 90399 :
-    prev)));
-
-fn gc102_prev_core_v102(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int) -> int =
-  let h4 = ext7_flags < 0 ? ext7_flags : (ext7_flags & 9223372036854775567) in
-  let prev = gc101_prev_core_v101(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, h4) in
-  ext7_flags < 16 || (prev >= 90001 && prev <= 90395) ? prev :
-  gc102_v102_wrap(prev, lt, rt, ns, ext7_flags);
-
-fn gc103_v103_wrap(prev:int, lt:int, rt:int, ns:int, ext7_fl:int) -> int =
-  let e7_md_sk = ext7_fl >= 2048 ? 1 : 0 in
-  let h1 = e7_md_sk == 1 ? ext7_fl - 2048 : ext7_fl in
-  let e7_md_ag = h1 >= 1024 ? 1 : 0 in
-  let h2 = e7_md_ag == 1 ? h1 - 1024 : h1 in
-  let e7_md_ex = h2 >= 512 ? 1 : 0 in
-  let h3 = e7_md_ex == 1 ? h2 - 512 : h2 in
-  let e7_md_dn = h3 >= 256 ? 1 : 0 in
-  e7_md_dn == 1 ? 90400 :
-  (e7_md_ex == 1 ? 90401 :
-  (gc_age_err_tpl(e7_md_ag, lt, rt, ns, 60000) == 1 ? 90402 :
-  (gc_skew_err_tpl(e7_md_sk, lt, rt, 3774873600) == 1 ? 90403 :
-    prev)));
-
-fn gc103_prev_core_v103(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int) -> int =
-  let h4 = ext7_flags < 0 ? ext7_flags : (ext7_flags & 9223372036854771967) in
-  let prev = gc102_prev_core_v102(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, h4) in
-  ext7_flags < 256 || (prev >= 90001 && prev <= 90399) ? prev :
-  gc103_v103_wrap(prev, lt, rt, ns, ext7_flags);
-
-fn gc104_v104_wrap(prev:int, lt:int, rt:int, ns:int, ext7_fl:int) -> int =
-  let e7_pr_sk = ext7_fl >= 32768 ? 1 : 0 in
-  let h1 = e7_pr_sk == 1 ? ext7_fl - 32768 : ext7_fl in
-  let e7_pr_ag = h1 >= 16384 ? 1 : 0 in
-  let h2 = e7_pr_ag == 1 ? h1 - 16384 : h1 in
-  let e7_pr_ex = h2 >= 8192 ? 1 : 0 in
-  let h3 = e7_pr_ex == 1 ? h2 - 8192 : h2 in
-  let e7_pr_dn = h3 >= 4096 ? 1 : 0 in
-  e7_pr_dn == 1 ? 90404 :
-  (e7_pr_ex == 1 ? 90405 :
-  (gc_age_err_tpl(e7_pr_ag, lt, rt, ns, 60000) == 1 ? 90406 :
-  (gc_skew_err_tpl(e7_pr_sk, lt, rt, 3774873600) == 1 ? 90407 :
-    prev)));
-
-fn gc104_prev_core_v104(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int) -> int =
-  let h4 = ext7_flags < 0 ? ext7_flags : (ext7_flags & 9223372036854714367) in
-  let prev = gc103_prev_core_v103(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, h4) in
-  ext7_flags < 4096 || (prev >= 90001 && prev <= 90403) ? prev :
-  gc104_v104_wrap(prev, lt, rt, ns, ext7_flags);
-
-fn gc105_v105_wrap(prev:int, lt:int, rt:int, ns:int, ext7_fl:int) -> int =
-  let e7_ty_sk = ext7_fl >= 524288 ? 1 : 0 in
-  let h1 = e7_ty_sk == 1 ? ext7_fl - 524288 : ext7_fl in
-  let e7_ty_ag = h1 >= 262144 ? 1 : 0 in
-  let h2 = e7_ty_ag == 1 ? h1 - 262144 : h1 in
-  let e7_ty_ex = h2 >= 131072 ? 1 : 0 in
-  let h3 = e7_ty_ex == 1 ? h2 - 131072 : h2 in
-  let e7_ty_dn = h3 >= 65536 ? 1 : 0 in
-  e7_ty_dn == 1 ? 90408 :
-  (e7_ty_ex == 1 ? 90409 :
-  (gc_age_err_tpl(e7_ty_ag, lt, rt, ns, 60000) == 1 ? 90410 :
-  (gc_skew_err_tpl(e7_ty_sk, lt, rt, 3774873600) == 1 ? 90411 :
-    prev)));
-
-fn gc105_prev_core_v105(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int) -> int =
-  let h4 = ext7_flags < 0 ? ext7_flags : (ext7_flags & 9223372036853792767) in
-  let prev = gc104_prev_core_v104(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, h4) in
-  ext7_flags < 65536 || (prev >= 90001 && prev <= 90407) ? prev :
-  gc105_v105_wrap(prev, lt, rt, ns, ext7_flags);
-
-fn gc106_v106_wrap(prev:int, lt:int, rt:int, ns:int, ext7_fl:int) -> int =
-  let e7_rc_sk = ext7_fl >= 8388608 ? 1 : 0 in
-  let h1 = e7_rc_sk == 1 ? ext7_fl - 8388608 : ext7_fl in
-  let e7_rc_ag = h1 >= 4194304 ? 1 : 0 in
-  let h2 = e7_rc_ag == 1 ? h1 - 4194304 : h1 in
-  let e7_rc_ex = h2 >= 2097152 ? 1 : 0 in
-  let h3 = e7_rc_ex == 1 ? h2 - 2097152 : h2 in
-  let e7_rc_dn = h3 >= 1048576 ? 1 : 0 in
-  e7_rc_dn == 1 ? 90412 :
-  (e7_rc_ex == 1 ? 90413 :
-  (gc_age_err_tpl(e7_rc_ag, lt, rt, ns, 60000) == 1 ? 90414 :
-  (gc_skew_err_tpl(e7_rc_sk, lt, rt, 3774873600) == 1 ? 90415 :
-    prev)));
+  gc_r6_wrap4(prev, lt, rt, ns, ext7_flags, 1, 2097152000000, 3774873600, 90392);
 
 fn gc106_prev_core_v106(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int) -> int =
-  let h4 = ext7_flags < 0 ? ext7_flags : (ext7_flags & 9223372036839047167) in
-  let prev = gc105_prev_core_v105(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, h4) in
-  ext7_flags < 1048576 || (prev >= 90001 && prev <= 90411) ? prev :
-  gc106_v106_wrap(prev, lt, rt, ns, ext7_flags);
-
-fn gc107_v107_wrap(prev:int, lt:int, rt:int, ns:int, ext7_fl:int) -> int =
-  let e7_rp_sk = ext7_fl >= 134217728 ? 1 : 0 in
-  let h1 = e7_rp_sk == 1 ? ext7_fl - 134217728 : ext7_fl in
-  let e7_rp_ag = h1 >= 67108864 ? 1 : 0 in
-  let h2 = e7_rp_ag == 1 ? h1 - 67108864 : h1 in
-  let e7_rp_ex = h2 >= 33554432 ? 1 : 0 in
-  let h3 = e7_rp_ex == 1 ? h2 - 33554432 : h2 in
-  let e7_rp_dn = h3 >= 16777216 ? 1 : 0 in
-  e7_rp_dn == 1 ? 90416 :
-  (e7_rp_ex == 1 ? 90417 :
-  (gc_age_err_tpl(e7_rp_ag, lt, rt, ns, 60000) == 1 ? 90418 :
-  (gc_skew_err_tpl(e7_rp_sk, lt, rt, 3774873600) == 1 ? 90419 :
-    prev)));
-
-fn gc107_prev_core_v107(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int) -> int =
-  let h4 = ext7_flags < 0 ? ext7_flags : (ext7_flags & 9223372036603117567) in
-  let prev = gc106_prev_core_v106(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, h4) in
-  ext7_flags < 16777216 || (prev >= 90001 && prev <= 90415) ? prev :
-  gc107_v107_wrap(prev, lt, rt, ns, ext7_flags);
-
-fn gc108_v108_wrap(prev:int, lt:int, rt:int, ns:int, ext7_fl:int) -> int =
-  let e7_dr_sk = ext7_fl >= 2147483648 ? 1 : 0 in
-  let h1 = e7_dr_sk == 1 ? ext7_fl - 2147483648 : ext7_fl in
-  let e7_dr_ag = h1 >= 1073741824 ? 1 : 0 in
-  let h2 = e7_dr_ag == 1 ? h1 - 1073741824 : h1 in
-  let e7_dr_ex = h2 >= 536870912 ? 1 : 0 in
-  let h3 = e7_dr_ex == 1 ? h2 - 536870912 : h2 in
-  let e7_dr_dn = h3 >= 268435456 ? 1 : 0 in
-  e7_dr_dn == 1 ? 90420 :
-  (e7_dr_ex == 1 ? 90421 :
-  (gc_age_err_tpl(e7_dr_ag, lt, rt, ns, 60000) == 1 ? 90422 :
-  (gc_skew_err_tpl(e7_dr_sk, lt, rt, 3774873600) == 1 ? 90423 :
-    prev)));
-
-fn gc108_prev_core_v108(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int) -> int =
-  let h4 = ext7_flags < 0 ? ext7_flags : (ext7_flags & 9223372032828243967) in
-  let prev = gc107_prev_core_v107(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, h4) in
-  ext7_flags < 268435456 || (prev >= 90001 && prev <= 90419) ? prev :
-  gc108_v108_wrap(prev, lt, rt, ns, ext7_flags);
-
-fn gc109_v109_wrap(prev:int, lt:int, rt:int, ns:int, ext7_fl:int) -> int =
-  let e7_pn_sk = ext7_fl >= 34359738368 ? 1 : 0 in
-  let h1 = e7_pn_sk == 1 ? ext7_fl - 34359738368 : ext7_fl in
-  let e7_pn_ag = h1 >= 17179869184 ? 1 : 0 in
-  let h2 = e7_pn_ag == 1 ? h1 - 17179869184 : h1 in
-  let e7_pn_ex = h2 >= 8589934592 ? 1 : 0 in
-  let h3 = e7_pn_ex == 1 ? h2 - 8589934592 : h2 in
-  let e7_pn_dn = h3 >= 4294967296 ? 1 : 0 in
-  e7_pn_dn == 1 ? 90424 :
-  (e7_pn_ex == 1 ? 90425 :
-  (gc_age_err_tpl(e7_pn_ag, lt, rt, ns, 60000) == 1 ? 90426 :
-  (gc_skew_err_tpl(e7_pn_sk, lt, rt, 3774873600) == 1 ? 90427 :
-    prev)));
-
-fn gc109_prev_core_v109(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int) -> int =
-  let h4 = ext7_flags < 0 ? ext7_flags : (ext7_flags & 9223371972430266367) in
-  let prev = gc108_prev_core_v108(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, h4) in
-  ext7_flags < 4294967296 || (prev >= 90001 && prev <= 90423) ? prev :
-  gc109_v109_wrap(prev, lt, rt, ns, ext7_flags);
-
-fn gc110_v110_wrap(prev:int, lt:int, rt:int, ns:int, ext7_fl:int) -> int =
-  let e7_sn_sk = ext7_fl >= 549755813888 ? 1 : 0 in
-  let h1 = e7_sn_sk == 1 ? ext7_fl - 549755813888 : ext7_fl in
-  let e7_sn_ag = h1 >= 274877906944 ? 1 : 0 in
-  let h2 = e7_sn_ag == 1 ? h1 - 274877906944 : h1 in
-  let e7_sn_ex = h2 >= 137438953472 ? 1 : 0 in
-  let h3 = e7_sn_ex == 1 ? h2 - 137438953472 : h2 in
-  let e7_sn_dn = h3 >= 68719476736 ? 1 : 0 in
-  e7_sn_dn == 1 ? 90428 :
-  (e7_sn_ex == 1 ? 90429 :
-  (gc_age_err_tpl(e7_sn_ag, lt, rt, ns, 60000) == 1 ? 90430 :
-  (gc_skew_err_tpl(e7_sn_sk, lt, rt, 3774873600) == 1 ? 90431 :
-    prev)));
-
-fn gc110_prev_core_v110(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int) -> int =
-  let h4 = ext7_flags < 0 ? ext7_flags : (ext7_flags & 9223371006062624767) in
-  let prev = gc109_prev_core_v109(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, h4) in
-  ext7_flags < 68719476736 || (prev >= 90001 && prev <= 90427) ? prev :
-  gc110_v110_wrap(prev, lt, rt, ns, ext7_flags);
-
-fn gc111_v111_wrap(prev:int, lt:int, rt:int, ns:int, ext7_fl:int) -> int =
-  let e7_in_sk = ext7_fl >= 8796093022208 ? 1 : 0 in
-  let h1 = e7_in_sk == 1 ? ext7_fl - 8796093022208 : ext7_fl in
-  let e7_in_ag = h1 >= 4398046511104 ? 1 : 0 in
-  let h2 = e7_in_ag == 1 ? h1 - 4398046511104 : h1 in
-  let e7_in_ex = h2 >= 2199023255552 ? 1 : 0 in
-  let h3 = e7_in_ex == 1 ? h2 - 2199023255552 : h2 in
-  let e7_in_dn = h3 >= 1099511627776 ? 1 : 0 in
-  e7_in_dn == 1 ? 90432 :
-  (e7_in_ex == 1 ? 90433 :
-  (gc_age_err_tpl(e7_in_ag, lt, rt, ns, 60000) == 1 ? 90434 :
-  (gc_skew_err_tpl(e7_in_sk, lt, rt, 3774873600) == 1 ? 90435 :
-    prev)));
-
-fn gc111_prev_core_v111(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int) -> int =
-  let h4 = ext7_flags < 0 ? ext7_flags : (ext7_flags & 9223355544180359167) in
-  let prev = gc110_prev_core_v110(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, h4) in
-  ext7_flags < 1099511627776 || (prev >= 90001 && prev <= 90431) ? prev :
-  gc111_v111_wrap(prev, lt, rt, ns, ext7_flags);
-
-fn gc112_v112_wrap(prev:int, lt:int, rt:int, ns:int, ext7_fl:int) -> int =
-  let e7_ls_sk = ext7_fl >= 140737488355328 ? 1 : 0 in
-  let h1 = e7_ls_sk == 1 ? ext7_fl - 140737488355328 : ext7_fl in
-  let e7_ls_ag = h1 >= 70368744177664 ? 1 : 0 in
-  let h2 = e7_ls_ag == 1 ? h1 - 70368744177664 : h1 in
-  let e7_ls_ex = h2 >= 35184372088832 ? 1 : 0 in
-  let h3 = e7_ls_ex == 1 ? h2 - 35184372088832 : h2 in
-  let e7_ls_dn = h3 >= 17592186044416 ? 1 : 0 in
-  e7_ls_dn == 1 ? 90436 :
-  (e7_ls_ex == 1 ? 90437 :
-  (gc_age_err_tpl(e7_ls_ag, lt, rt, ns, 60000) == 1 ? 90438 :
-  (gc_skew_err_tpl(e7_ls_sk, lt, rt, 3774873600) == 1 ? 90439 :
-    prev)));
-
-fn gc112_prev_core_v112(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int) -> int =
-  let h4 = ext7_flags < 0 ? ext7_flags : (ext7_flags & 9223108154064109567) in
-  let prev = gc111_prev_core_v111(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, h4) in
-  ext7_flags < 17592186044416 || (prev >= 90001 && prev <= 90435) ? prev :
-  gc112_v112_wrap(prev, lt, rt, ns, ext7_flags);
-
-fn gc113_v113_wrap(prev:int, lt:int, rt:int, ns:int, ext7_fl:int) -> int =
-  let e7_ch_sk = ext7_fl >= 2251799813685248 ? 1 : 0 in
-  let h1 = e7_ch_sk == 1 ? ext7_fl - 2251799813685248 : ext7_fl in
-  let e7_ch_ag = h1 >= 1125899906842624 ? 1 : 0 in
-  let h2 = e7_ch_ag == 1 ? h1 - 1125899906842624 : h1 in
-  let e7_ch_ex = h2 >= 562949953421312 ? 1 : 0 in
-  let h3 = e7_ch_ex == 1 ? h2 - 562949953421312 : h2 in
-  let e7_ch_dn = h3 >= 281474976710656 ? 1 : 0 in
-  e7_ch_dn == 1 ? 90440 :
-  (e7_ch_ex == 1 ? 90441 :
-  (gc_age_err_tpl(e7_ch_ag, lt, rt, ns, 60000) == 1 ? 90442 :
-  (gc_skew_err_tpl(e7_ch_sk, lt, rt, 3774873600) == 1 ? 90443 :
-    prev)));
-
-fn gc113_prev_core_v113(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int) -> int =
-  let h4 = ext7_flags < 0 ? ext7_flags : (ext7_flags & 9219149912204115967) in
-  let prev = gc112_prev_core_v112(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, h4) in
-  ext7_flags < 281474976710656 || (prev >= 90001 && prev <= 90439) ? prev :
-  gc113_v113_wrap(prev, lt, rt, ns, ext7_flags);
-
-fn gc114_v114_wrap(prev:int, lt:int, rt:int, ns:int, ext7_fl:int) -> int =
-  let e7_mt_sk = ext7_fl >= 36028797018963968 ? 1 : 0 in
-  let h1 = e7_mt_sk == 1 ? ext7_fl - 36028797018963968 : ext7_fl in
-  let e7_mt_ag = h1 >= 18014398509481984 ? 1 : 0 in
-  let h2 = e7_mt_ag == 1 ? h1 - 18014398509481984 : h1 in
-  let e7_mt_ex = h2 >= 9007199254740992 ? 1 : 0 in
-  let h3 = e7_mt_ex == 1 ? h2 - 9007199254740992 : h2 in
-  let e7_mt_dn = h3 >= 4503599627370496 ? 1 : 0 in
-  e7_mt_dn == 1 ? 90444 :
-  (e7_mt_ex == 1 ? 90445 :
-  (gc_age_err_tpl(e7_mt_ag, lt, rt, ns, 60000) == 1 ? 90446 :
-  (gc_skew_err_tpl(e7_mt_sk, lt, rt, 3774873600) == 1 ? 90447 :
-    prev)));
-
-fn gc114_prev_core_v114(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int) -> int =
-  let h4 = ext7_flags < 0 ? ext7_flags : (ext7_flags & 9155818042444218367) in
-  let prev = gc113_prev_core_v113(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, h4) in
-  ext7_flags < 4503599627370496 || (prev >= 90001 && prev <= 90443) ? prev :
-  gc114_v114_wrap(prev, lt, rt, ns, ext7_flags);
-
-fn gc115_v115_wrap(prev:int, lt:int, rt:int, ns:int, ext7_fl:int) -> int =
-  let e7_sr_sk = ext7_fl >= 576460752303423488 ? 1 : 0 in
-  let h1 = e7_sr_sk == 1 ? ext7_fl - 576460752303423488 : ext7_fl in
-  let e7_sr_ag = h1 >= 288230376151711744 ? 1 : 0 in
-  let h2 = e7_sr_ag == 1 ? h1 - 288230376151711744 : h1 in
-  let e7_sr_ex = h2 >= 144115188075855872 ? 1 : 0 in
-  let h3 = e7_sr_ex == 1 ? h2 - 144115188075855872 : h2 in
-  let e7_sr_dn = h3 >= 72057594037927936 ? 1 : 0 in
-  e7_sr_dn == 1 ? 90448 :
-  (e7_sr_ex == 1 ? 90449 :
-  (gc_age_err_tpl(e7_sr_ag, lt, rt, ns, 60000) == 1 ? 90450 :
-  (gc_skew_err_tpl(e7_sr_sk, lt, rt, 3774873600) == 1 ? 90451 :
-    prev)));
-
-fn gc115_prev_core_v115(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int) -> int =
-  let h4 = ext7_flags < 0 ? ext7_flags : (ext7_flags & 8142508126285856767) in
-  let prev = gc114_prev_core_v114(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, h4) in
-  ext7_flags < 72057594037927936 || (prev >= 90001 && prev <= 90447) ? prev :
-  gc115_v115_wrap(prev, lt, rt, ns, ext7_flags);
+  let _f_base = ext7_flags < 0 ? ext7_flags : (ext7_flags & 9223372036837998607) in
+  let p0 = gc101_prev_core_v101(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, _f_base) in
+  let _f4 = ext7_flags < 0 ? ext7_flags : (ext7_flags & 9223372036837998847) in
+  let p1 = _f4 < 16 || (p0 >= 90001 && p0 <= 90395) ? p0 :
+  gc_r6_wrap4(p0, lt, rt, ns, _f4, 16, 60000, 3774873600, 90396) in
+  let _f3 = ext7_flags < 0 ? ext7_flags : (ext7_flags & 9223372036838002687) in
+  let p2 = _f3 < 256 || (p1 >= 90001 && p1 <= 90399) ? p1 :
+  gc_r6_wrap4(p1, lt, rt, ns, _f3, 256, 60000, 3774873600, 90400) in
+  let _f2 = ext7_flags < 0 ? ext7_flags : (ext7_flags & 9223372036838064127) in
+  let p3 = _f2 < 4096 || (p2 >= 90001 && p2 <= 90403) ? p2 :
+  gc_r6_wrap4(p2, lt, rt, ns, _f2, 4096, 60000, 3774873600, 90404) in
+  let _f1 = ext7_flags < 0 ? ext7_flags : (ext7_flags & 9223372036839047167) in
+  let p4 = _f1 < 65536 || (p3 >= 90001 && p3 <= 90407) ? p3 :
+  gc_r6_wrap4(p3, lt, rt, ns, _f1, 65536, 60000, 3774873600, 90408) in
+  ext7_flags < 1048576 || (p4 >= 90001 && p4 <= 90411) ? p4 :
+  gc_r6_wrap4(p4, lt, rt, ns, ext7_flags, 1048576, 60000, 3774873600, 90412);
 
 fn gc116_v116_wrap(prev:int, lt:int, rt:int, ns:int, ext7_fl:int) -> int =
   let e7_fn_ag = ext7_fl >= 4611686018427387904 ? 1 : 0 in
@@ -2396,309 +1071,60 @@ fn gc116_v116_wrap(prev:int, lt:int, rt:int, ns:int, ext7_fl:int) -> int =
     prev));
 
 fn gc116_prev_core_v116(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int) -> int =
-  let h3 = ext7_flags < 0 ? ext7_flags : (ext7_flags & 1152921504606846975) in
-  let prev = gc115_prev_core_v115(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, h3) in
-  ext7_flags < 1152921504606846976 || (prev >= 90001 && prev <= 90451) ? prev :
-  gc116_v116_wrap(prev, lt, rt, ns, ext7_flags);
-
-fn gc117_v117_wrap(prev:int, lt:int, rt:int, ns:int, ext8_fl:int) -> int =
-  let e8_qr_sk = ext8_fl >= 8 ? 1 : 0 in
-  let h1 = e8_qr_sk == 1 ? ext8_fl - 8 : ext8_fl in
-  let e8_qr_ag = h1 >= 4 ? 1 : 0 in
-  let h2 = e8_qr_ag == 1 ? h1 - 4 : h1 in
-  let e8_qr_ex = h2 >= 2 ? 1 : 0 in
-  let h3 = e8_qr_ex == 1 ? h2 - 2 : h2 in
-  let e8_qr_dn = h3 >= 1 ? 1 : 0 in
-  e8_qr_dn == 1 ? 90455 :
-  (e8_qr_ex == 1 ? 90456 :
-  (gc_age_err_tpl(e8_qr_ag, lt, rt, ns, 60000) == 1 ? 90457 :
-  (gc_skew_err_tpl(e8_qr_sk, lt, rt, 3774873600) == 1 ? 90458 :
-    prev)));
+  let _f_base = ext7_flags < 0 ? ext7_flags : (ext7_flags & 16777215) in
+  let p0 = gc106_prev_core_v106(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, _f_base) in
+  let _f9 = ext7_flags < 0 ? ext7_flags : (ext7_flags & 268435455) in
+  let p1 = _f9 < 16777216 || (p0 >= 90001 && p0 <= 90415) ? p0 :
+  gc_r6_wrap4(p0, lt, rt, ns, _f9, 16777216, 60000, 3774873600, 90416) in
+  let _f8 = ext7_flags < 0 ? ext7_flags : (ext7_flags & 4294967295) in
+  let p2 = _f8 < 268435456 || (p1 >= 90001 && p1 <= 90419) ? p1 :
+  gc_r6_wrap4(p1, lt, rt, ns, _f8, 268435456, 60000, 3774873600, 90420) in
+  let _f7 = ext7_flags < 0 ? ext7_flags : (ext7_flags & 68719476735) in
+  let p3 = _f7 < 4294967296 || (p2 >= 90001 && p2 <= 90423) ? p2 :
+  gc_r6_wrap4(p2, lt, rt, ns, _f7, 4294967296, 60000, 3774873600, 90424) in
+  let _f6 = ext7_flags < 0 ? ext7_flags : (ext7_flags & 1099511627775) in
+  let p4 = _f6 < 68719476736 || (p3 >= 90001 && p3 <= 90427) ? p3 :
+  gc_r6_wrap4(p3, lt, rt, ns, _f6, 68719476736, 60000, 3774873600, 90428) in
+  let _f5 = ext7_flags < 0 ? ext7_flags : (ext7_flags & 17592186044415) in
+  let p5 = _f5 < 1099511627776 || (p4 >= 90001 && p4 <= 90431) ? p4 :
+  gc_r6_wrap4(p4, lt, rt, ns, _f5, 1099511627776, 60000, 3774873600, 90432) in
+  let _f4 = ext7_flags < 0 ? ext7_flags : (ext7_flags & 281474976710655) in
+  let p6 = _f4 < 17592186044416 || (p5 >= 90001 && p5 <= 90435) ? p5 :
+  gc_r6_wrap4(p5, lt, rt, ns, _f4, 17592186044416, 60000, 3774873600, 90436) in
+  let _f3 = ext7_flags < 0 ? ext7_flags : (ext7_flags & 4503599627370495) in
+  let p7 = _f3 < 281474976710656 || (p6 >= 90001 && p6 <= 90439) ? p6 :
+  gc_r6_wrap4(p6, lt, rt, ns, _f3, 281474976710656, 60000, 3774873600, 90440) in
+  let _f2 = ext7_flags < 0 ? ext7_flags : (ext7_flags & 72057594037927935) in
+  let p8 = _f2 < 4503599627370496 || (p7 >= 90001 && p7 <= 90443) ? p7 :
+  gc_r6_wrap4(p7, lt, rt, ns, _f2, 4503599627370496, 60000, 3774873600, 90444) in
+  let _f1 = ext7_flags < 0 ? ext7_flags : (ext7_flags & 1152921504606846975) in
+  let p9 = _f1 < 72057594037927936 || (p8 >= 90001 && p8 <= 90447) ? p8 :
+  gc_r6_wrap4(p8, lt, rt, ns, _f1, 72057594037927936, 60000, 3774873600, 90448) in
+  ext7_flags < 1152921504606846976 || (p9 >= 90001 && p9 <= 90451) ? p9 :
+  gc116_v116_wrap(p9, lt, rt, ns, ext7_flags);
 
 fn gc117_prev_core_v117(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int) -> int =
   let prev = gc116_prev_core_v116(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, ext7_flags) in
   ext8_flags < 1 || (prev >= 90001 && prev <= 90454) ? prev :
-  gc117_v117_wrap(prev, lt, rt, ns, ext8_flags);
-
-fn gc118_v118_wrap(prev:int, lt:int, rt:int, ns:int, ext8_fl:int) -> int =
-  let e8_bd_sk = ext8_fl >= 128 ? 1 : 0 in
-  let h1 = e8_bd_sk == 1 ? ext8_fl - 128 : ext8_fl in
-  let e8_bd_ag = h1 >= 64 ? 1 : 0 in
-  let h2 = e8_bd_ag == 1 ? h1 - 64 : h1 in
-  let e8_bd_ex = h2 >= 32 ? 1 : 0 in
-  let h3 = e8_bd_ex == 1 ? h2 - 32 : h2 in
-  let e8_bd_dn = h3 >= 16 ? 1 : 0 in
-  e8_bd_dn == 1 ? 90459 :
-  (e8_bd_ex == 1 ? 90460 :
-  (gc_age_err_tpl(e8_bd_ag, lt, rt, ns, 60000) == 1 ? 90461 :
-  (gc_skew_err_tpl(e8_bd_sk, lt, rt, 3774873600) == 1 ? 90462 :
-    prev)));
-
-fn gc118_prev_core_v118(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int) -> int =
-  let h4 = ext8_flags < 0 ? ext8_flags : (ext8_flags & 9223372036854775567) in
-  let prev = gc117_prev_core_v117(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, ext7_flags, h4) in
-  ext8_flags < 16 || (prev >= 90001 && prev <= 90458) ? prev :
-  gc118_v118_wrap(prev, lt, rt, ns, ext8_flags);
-
-fn gc119_v119_wrap(prev:int, lt:int, rt:int, ns:int, ext8_fl:int) -> int =
-  let e8_sc_sk = ext8_fl >= 2048 ? 1 : 0 in
-  let h1 = e8_sc_sk == 1 ? ext8_fl - 2048 : ext8_fl in
-  let e8_sc_ag = h1 >= 1024 ? 1 : 0 in
-  let h2 = e8_sc_ag == 1 ? h1 - 1024 : h1 in
-  let e8_sc_ex = h2 >= 512 ? 1 : 0 in
-  let h3 = e8_sc_ex == 1 ? h2 - 512 : h2 in
-  let e8_sc_dn = h3 >= 256 ? 1 : 0 in
-  e8_sc_dn == 1 ? 90463 :
-  (e8_sc_ex == 1 ? 90464 :
-  (gc_age_err_tpl(e8_sc_ag, lt, rt, ns, 60000) == 1 ? 90465 :
-  (gc_skew_err_tpl(e8_sc_sk, lt, rt, 3774873600) == 1 ? 90466 :
-    prev)));
-
-fn gc119_prev_core_v119(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int) -> int =
-  let h4 = ext8_flags < 0 ? ext8_flags : (ext8_flags & 9223372036854771967) in
-  let prev = gc118_prev_core_v118(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, ext7_flags, h4) in
-  ext8_flags < 256 || (prev >= 90001 && prev <= 90462) ? prev :
-  gc119_v119_wrap(prev, lt, rt, ns, ext8_flags);
-
-fn gc120_v120_wrap(prev:int, lt:int, rt:int, ns:int, ext8_fl:int) -> int =
-  let e8_jb_sk = ext8_fl >= 32768 ? 1 : 0 in
-  let h1 = e8_jb_sk == 1 ? ext8_fl - 32768 : ext8_fl in
-  let e8_jb_ag = h1 >= 16384 ? 1 : 0 in
-  let h2 = e8_jb_ag == 1 ? h1 - 16384 : h1 in
-  let e8_jb_ex = h2 >= 8192 ? 1 : 0 in
-  let h3 = e8_jb_ex == 1 ? h2 - 8192 : h2 in
-  let e8_jb_dn = h3 >= 4096 ? 1 : 0 in
-  e8_jb_dn == 1 ? 90467 :
-  (e8_jb_ex == 1 ? 90468 :
-  (gc_age_err_tpl(e8_jb_ag, lt, rt, ns, 60000) == 1 ? 90469 :
-  (gc_skew_err_tpl(e8_jb_sk, lt, rt, 3774873600) == 1 ? 90470 :
-    prev)));
-
-fn gc120_prev_core_v120(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int) -> int =
-  let h4 = ext8_flags < 0 ? ext8_flags : (ext8_flags & 9223372036854714367) in
-  let prev = gc119_prev_core_v119(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, ext7_flags, h4) in
-  ext8_flags < 4096 || (prev >= 90001 && prev <= 90466) ? prev :
-  gc120_v120_wrap(prev, lt, rt, ns, ext8_flags);
-
-fn gc121_v121_wrap(prev:int, lt:int, rt:int, ns:int, ext8_fl:int) -> int =
-  let e8_st_sk = ext8_fl >= 524288 ? 1 : 0 in
-  let h1 = e8_st_sk == 1 ? ext8_fl - 524288 : ext8_fl in
-  let e8_st_ag = h1 >= 262144 ? 1 : 0 in
-  let h2 = e8_st_ag == 1 ? h1 - 262144 : h1 in
-  let e8_st_ex = h2 >= 131072 ? 1 : 0 in
-  let h3 = e8_st_ex == 1 ? h2 - 131072 : h2 in
-  let e8_st_dn = h3 >= 65536 ? 1 : 0 in
-  e8_st_dn == 1 ? 90471 :
-  (e8_st_ex == 1 ? 90472 :
-  (gc_age_err_tpl(e8_st_ag, lt, rt, ns, 60000) == 1 ? 90473 :
-  (gc_skew_err_tpl(e8_st_sk, lt, rt, 3774873600) == 1 ? 90474 :
-    prev)));
-
-fn gc121_prev_core_v121(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int) -> int =
-  let h4 = ext8_flags < 0 ? ext8_flags : (ext8_flags & 9223372036853792767) in
-  let prev = gc120_prev_core_v120(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, ext7_flags, h4) in
-  ext8_flags < 65536 || (prev >= 90001 && prev <= 90470) ? prev :
-  gc121_v121_wrap(prev, lt, rt, ns, ext8_flags);
-
-fn gc122_v122_wrap(prev:int, lt:int, rt:int, ns:int, ext8_fl:int) -> int =
-  let e8_dl_sk = ext8_fl >= 8388608 ? 1 : 0 in
-  let h1 = e8_dl_sk == 1 ? ext8_fl - 8388608 : ext8_fl in
-  let e8_dl_ag = h1 >= 4194304 ? 1 : 0 in
-  let h2 = e8_dl_ag == 1 ? h1 - 4194304 : h1 in
-  let e8_dl_ex = h2 >= 2097152 ? 1 : 0 in
-  let h3 = e8_dl_ex == 1 ? h2 - 2097152 : h2 in
-  let e8_dl_dn = h3 >= 1048576 ? 1 : 0 in
-  e8_dl_dn == 1 ? 90475 :
-  (e8_dl_ex == 1 ? 90476 :
-  (gc_age_err_tpl(e8_dl_ag, lt, rt, ns, 60000) == 1 ? 90477 :
-  (gc_skew_err_tpl(e8_dl_sk, lt, rt, 3774873600) == 1 ? 90478 :
-    prev)));
+  gc_r6_wrap4(prev, lt, rt, ns, ext8_flags, 1, 60000, 3774873600, 90455);
 
 fn gc122_prev_core_v122(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int) -> int =
-  let h4 = ext8_flags < 0 ? ext8_flags : (ext8_flags & 9223372036839047167) in
-  let prev = gc121_prev_core_v121(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, ext7_flags, h4) in
-  ext8_flags < 1048576 || (prev >= 90001 && prev <= 90474) ? prev :
-  gc122_v122_wrap(prev, lt, rt, ns, ext8_flags);
-
-fn gc123_v123_wrap(prev:int, lt:int, rt:int, ns:int, ext8_fl:int) -> int =
-  let e8_mk_sk = ext8_fl >= 134217728 ? 1 : 0 in
-  let h1 = e8_mk_sk == 1 ? ext8_fl - 134217728 : ext8_fl in
-  let e8_mk_ag = h1 >= 67108864 ? 1 : 0 in
-  let h2 = e8_mk_ag == 1 ? h1 - 67108864 : h1 in
-  let e8_mk_ex = h2 >= 33554432 ? 1 : 0 in
-  let h3 = e8_mk_ex == 1 ? h2 - 33554432 : h2 in
-  let e8_mk_dn = h3 >= 16777216 ? 1 : 0 in
-  e8_mk_dn == 1 ? 90479 :
-  (e8_mk_ex == 1 ? 90480 :
-  (gc_age_err_tpl(e8_mk_ag, lt, rt, ns, 60000) == 1 ? 90481 :
-  (gc_skew_err_tpl(e8_mk_sk, lt, rt, 3774873600) == 1 ? 90482 :
-    prev)));
-
-fn gc123_prev_core_v123(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int) -> int =
-  let h4 = ext8_flags < 0 ? ext8_flags : (ext8_flags & 9223372036603117567) in
-  let prev = gc122_prev_core_v122(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, ext7_flags, h4) in
-  ext8_flags < 16777216 || (prev >= 90001 && prev <= 90478) ? prev :
-  gc123_v123_wrap(prev, lt, rt, ns, ext8_flags);
-
-fn gc124_v124_wrap(prev:int, lt:int, rt:int, ns:int, ext8_fl:int) -> int =
-  let e8_of_sk = ext8_fl >= 2147483648 ? 1 : 0 in
-  let h1 = e8_of_sk == 1 ? ext8_fl - 2147483648 : ext8_fl in
-  let e8_of_ag = h1 >= 1073741824 ? 1 : 0 in
-  let h2 = e8_of_ag == 1 ? h1 - 1073741824 : h1 in
-  let e8_of_ex = h2 >= 536870912 ? 1 : 0 in
-  let h3 = e8_of_ex == 1 ? h2 - 536870912 : h2 in
-  let e8_of_dn = h3 >= 268435456 ? 1 : 0 in
-  e8_of_dn == 1 ? 90483 :
-  (e8_of_ex == 1 ? 90484 :
-  (gc_age_err_tpl(e8_of_ag, lt, rt, ns, 60000) == 1 ? 90485 :
-  (gc_skew_err_tpl(e8_of_sk, lt, rt, 3774873600) == 1 ? 90486 :
-    prev)));
-
-fn gc124_prev_core_v124(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int) -> int =
-  let h4 = ext8_flags < 0 ? ext8_flags : (ext8_flags & 9223372032828243967) in
-  let prev = gc123_prev_core_v123(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, ext7_flags, h4) in
-  ext8_flags < 268435456 || (prev >= 90001 && prev <= 90482) ? prev :
-  gc124_v124_wrap(prev, lt, rt, ns, ext8_flags);
-
-fn gc125_v125_wrap(prev:int, lt:int, rt:int, ns:int, ext8_fl:int) -> int =
-  let e8_j125_sk = ext8_fl >= 34359738368 ? 1 : 0 in
-  let h1 = e8_j125_sk == 1 ? ext8_fl - 34359738368 : ext8_fl in
-  let e8_j125_ag = h1 >= 17179869184 ? 1 : 0 in
-  let h2 = e8_j125_ag == 1 ? h1 - 17179869184 : h1 in
-  let e8_j125_ex = h2 >= 8589934592 ? 1 : 0 in
-  let h3 = e8_j125_ex == 1 ? h2 - 8589934592 : h2 in
-  let e8_j125_dn = h3 >= 4294967296 ? 1 : 0 in
-  e8_j125_dn == 1 ? 90487 :
-  (e8_j125_ex == 1 ? 90488 :
-  (gc_age_err_tpl(e8_j125_ag, lt, rt, ns, 60000) == 1 ? 90489 :
-  (gc_skew_err_tpl(e8_j125_sk, lt, rt, 3774873600) == 1 ? 90490 :
-    prev)));
-
-fn gc125_prev_core_v125(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int) -> int =
-  let h4 = ext8_flags < 0 ? ext8_flags : (ext8_flags & 9223371972430266367) in
-  let prev = gc124_prev_core_v124(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, ext7_flags, h4) in
-  ext8_flags < 4294967296 || (prev >= 90001 && prev <= 90486) ? prev :
-  gc125_v125_wrap(prev, lt, rt, ns, ext8_flags);
-
-fn gc126_v126_wrap(prev:int, lt:int, rt:int, ns:int, ext8_fl:int) -> int =
-  let e8_dr_sk = ext8_fl >= 549755813888 ? 1 : 0 in
-  let h1 = e8_dr_sk == 1 ? ext8_fl - 549755813888 : ext8_fl in
-  let e8_dr_ag = h1 >= 274877906944 ? 1 : 0 in
-  let h2 = e8_dr_ag == 1 ? h1 - 274877906944 : h1 in
-  let e8_dr_ex = h2 >= 137438953472 ? 1 : 0 in
-  let h3 = e8_dr_ex == 1 ? h2 - 137438953472 : h2 in
-  let e8_dr_dn = h3 >= 68719476736 ? 1 : 0 in
-  e8_dr_dn == 1 ? 90491 :
-  (e8_dr_ex == 1 ? 90492 :
-  (gc_age_err_tpl(e8_dr_ag, lt, rt, ns, 60000) == 1 ? 90493 :
-  (gc_skew_err_tpl(e8_dr_sk, lt, rt, 3774873600) == 1 ? 90494 :
-    prev)));
-
-fn gc126_prev_core_v126(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int) -> int =
-  let h4 = ext8_flags < 0 ? ext8_flags : (ext8_flags & 9223371006062624767) in
-  let prev = gc125_prev_core_v125(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, ext7_flags, h4) in
-  ext8_flags < 68719476736 || (prev >= 90001 && prev <= 90490) ? prev :
-  gc126_v126_wrap(prev, lt, rt, ns, ext8_flags);
-
-fn gc127_v127_wrap(prev:int, lt:int, rt:int, ns:int, ext8_fl:int) -> int =
-  let e8_md_sk = ext8_fl >= 8796093022208 ? 1 : 0 in
-  let h1 = e8_md_sk == 1 ? ext8_fl - 8796093022208 : ext8_fl in
-  let e8_md_ag = h1 >= 4398046511104 ? 1 : 0 in
-  let h2 = e8_md_ag == 1 ? h1 - 4398046511104 : h1 in
-  let e8_md_ex = h2 >= 2199023255552 ? 1 : 0 in
-  let h3 = e8_md_ex == 1 ? h2 - 2199023255552 : h2 in
-  let e8_md_dn = h3 >= 1099511627776 ? 1 : 0 in
-  e8_md_dn == 1 ? 90495 :
-  (e8_md_ex == 1 ? 90496 :
-  (gc_age_err_tpl(e8_md_ag, lt, rt, ns, 60000) == 1 ? 90497 :
-  (gc_skew_err_tpl(e8_md_sk, lt, rt, 3774873600) == 1 ? 90498 :
-    prev)));
-
-fn gc127_prev_core_v127(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int) -> int =
-  let h4 = ext8_flags < 0 ? ext8_flags : (ext8_flags & 9223355544180359167) in
-  let prev = gc126_prev_core_v126(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, ext7_flags, h4) in
-  ext8_flags < 1099511627776 || (prev >= 90001 && prev <= 90494) ? prev :
-  gc127_v127_wrap(prev, lt, rt, ns, ext8_flags);
-
-fn gc128_v128_wrap(prev:int, lt:int, rt:int, ns:int, ext8_fl:int) -> int =
-  let e8_pl_sk = ext8_fl >= 140737488355328 ? 1 : 0 in
-  let h1 = e8_pl_sk == 1 ? ext8_fl - 140737488355328 : ext8_fl in
-  let e8_pl_ag = h1 >= 70368744177664 ? 1 : 0 in
-  let h2 = e8_pl_ag == 1 ? h1 - 70368744177664 : h1 in
-  let e8_pl_ex = h2 >= 35184372088832 ? 1 : 0 in
-  let h3 = e8_pl_ex == 1 ? h2 - 35184372088832 : h2 in
-  let e8_pl_dn = h3 >= 17592186044416 ? 1 : 0 in
-  e8_pl_dn == 1 ? 90499 :
-  (e8_pl_ex == 1 ? 90500 :
-  (gc_age_err_tpl(e8_pl_ag, lt, rt, ns, 60000) == 1 ? 90501 :
-  (gc_skew_err_tpl(e8_pl_sk, lt, rt, 3774873600) == 1 ? 90502 :
-    prev)));
-
-fn gc128_prev_core_v128(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int) -> int =
-  let h4 = ext8_flags < 0 ? ext8_flags : (ext8_flags & 9223108154064109567) in
-  let prev = gc127_prev_core_v127(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, ext7_flags, h4) in
-  ext8_flags < 17592186044416 || (prev >= 90001 && prev <= 90498) ? prev :
-  gc128_v128_wrap(prev, lt, rt, ns, ext8_flags);
-
-fn gc129_v129_wrap(prev:int, lt:int, rt:int, ns:int, ext8_fl:int) -> int =
-  let e8_cl_sk = ext8_fl >= 2251799813685248 ? 1 : 0 in
-  let h1 = e8_cl_sk == 1 ? ext8_fl - 2251799813685248 : ext8_fl in
-  let e8_cl_ag = h1 >= 1125899906842624 ? 1 : 0 in
-  let h2 = e8_cl_ag == 1 ? h1 - 1125899906842624 : h1 in
-  let e8_cl_ex = h2 >= 562949953421312 ? 1 : 0 in
-  let h3 = e8_cl_ex == 1 ? h2 - 562949953421312 : h2 in
-  let e8_cl_dn = h3 >= 281474976710656 ? 1 : 0 in
-  e8_cl_dn == 1 ? 90503 :
-  (e8_cl_ex == 1 ? 90504 :
-  (gc_age_err_tpl(e8_cl_ag, lt, rt, ns, 60000) == 1 ? 90505 :
-  (gc_skew_err_tpl(e8_cl_sk, lt, rt, 3774873600) == 1 ? 90506 :
-    prev)));
-
-fn gc129_prev_core_v129(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int) -> int =
-  let h4 = ext8_flags < 0 ? ext8_flags : (ext8_flags & 9219149912204115967) in
-  let prev = gc128_prev_core_v128(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, ext7_flags, h4) in
-  ext8_flags < 281474976710656 || (prev >= 90001 && prev <= 90502) ? prev :
-  gc129_v129_wrap(prev, lt, rt, ns, ext8_flags);
-
-fn gc130_v130_wrap(prev:int, lt:int, rt:int, ns:int, ext8_fl:int) -> int =
-  let e8_vp_sk = ext8_fl >= 36028797018963968 ? 1 : 0 in
-  let h1 = e8_vp_sk == 1 ? ext8_fl - 36028797018963968 : ext8_fl in
-  let e8_vp_ag = h1 >= 18014398509481984 ? 1 : 0 in
-  let h2 = e8_vp_ag == 1 ? h1 - 18014398509481984 : h1 in
-  let e8_vp_ex = h2 >= 9007199254740992 ? 1 : 0 in
-  let h3 = e8_vp_ex == 1 ? h2 - 9007199254740992 : h2 in
-  let e8_vp_dn = h3 >= 4503599627370496 ? 1 : 0 in
-  e8_vp_dn == 1 ? 90507 :
-  (e8_vp_ex == 1 ? 90508 :
-  (gc_age_err_tpl(e8_vp_ag, lt, rt, ns, 60000) == 1 ? 90509 :
-  (gc_skew_err_tpl(e8_vp_sk, lt, rt, 3774873600) == 1 ? 90510 :
-    prev)));
-
-fn gc130_prev_core_v130(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int) -> int =
-  let h4 = ext8_flags < 0 ? ext8_flags : (ext8_flags & 9155818042444218367) in
-  let prev = gc129_prev_core_v129(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, ext7_flags, h4) in
-  ext8_flags < 4503599627370496 || (prev >= 90001 && prev <= 90506) ? prev :
-  gc130_v130_wrap(prev, lt, rt, ns, ext8_flags);
-
-fn gc131_v131_wrap(prev:int, lt:int, rt:int, ns:int, ext8_fl:int) -> int =
-  let e8_cu_sk = ext8_fl >= 576460752303423488 ? 1 : 0 in
-  let h1 = e8_cu_sk == 1 ? ext8_fl - 576460752303423488 : ext8_fl in
-  let e8_cu_ag = h1 >= 288230376151711744 ? 1 : 0 in
-  let h2 = e8_cu_ag == 1 ? h1 - 288230376151711744 : h1 in
-  let e8_cu_ex = h2 >= 144115188075855872 ? 1 : 0 in
-  let h3 = e8_cu_ex == 1 ? h2 - 144115188075855872 : h2 in
-  let e8_cu_dn = h3 >= 72057594037927936 ? 1 : 0 in
-  e8_cu_dn == 1 ? 90511 :
-  (e8_cu_ex == 1 ? 90512 :
-  (gc_age_err_tpl(e8_cu_ag, lt, rt, ns, 60000) == 1 ? 90513 :
-  (gc_skew_err_tpl(e8_cu_sk, lt, rt, 3774873600) == 1 ? 90514 :
-    prev)));
-
-fn gc131_prev_core_v131(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int) -> int =
-  let h4 = ext8_flags < 0 ? ext8_flags : (ext8_flags & 8142508126285856767) in
-  let prev = gc130_prev_core_v130(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, ext7_flags, h4) in
-  ext8_flags < 72057594037927936 || (prev >= 90001 && prev <= 90510) ? prev :
-  gc131_v131_wrap(prev, lt, rt, ns, ext8_flags);
+  let _f_base = ext8_flags < 0 ? ext8_flags : (ext8_flags & 9223372036837998607) in
+  let p0 = gc117_prev_core_v117(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, ext7_flags, _f_base) in
+  let _f4 = ext8_flags < 0 ? ext8_flags : (ext8_flags & 9223372036837998847) in
+  let p1 = _f4 < 16 || (p0 >= 90001 && p0 <= 90458) ? p0 :
+  gc_r6_wrap4(p0, lt, rt, ns, _f4, 16, 60000, 3774873600, 90459) in
+  let _f3 = ext8_flags < 0 ? ext8_flags : (ext8_flags & 9223372036838002687) in
+  let p2 = _f3 < 256 || (p1 >= 90001 && p1 <= 90462) ? p1 :
+  gc_r6_wrap4(p1, lt, rt, ns, _f3, 256, 60000, 3774873600, 90463) in
+  let _f2 = ext8_flags < 0 ? ext8_flags : (ext8_flags & 9223372036838064127) in
+  let p3 = _f2 < 4096 || (p2 >= 90001 && p2 <= 90466) ? p2 :
+  gc_r6_wrap4(p2, lt, rt, ns, _f2, 4096, 60000, 3774873600, 90467) in
+  let _f1 = ext8_flags < 0 ? ext8_flags : (ext8_flags & 9223372036839047167) in
+  let p4 = _f1 < 65536 || (p3 >= 90001 && p3 <= 90470) ? p3 :
+  gc_r6_wrap4(p3, lt, rt, ns, _f1, 65536, 60000, 3774873600, 90471) in
+  ext8_flags < 1048576 || (p4 >= 90001 && p4 <= 90474) ? p4 :
+  gc_r6_wrap4(p4, lt, rt, ns, ext8_flags, 1048576, 60000, 3774873600, 90475);
 
 fn gc132_v132_wrap(prev:int, lt:int, rt:int, ns:int, ext8_fl:int) -> int =
   let e8_fn_ag = ext8_fl >= 4611686018427387904 ? 1 : 0 in
@@ -2712,49 +1138,42 @@ fn gc132_v132_wrap(prev:int, lt:int, rt:int, ns:int, ext8_fl:int) -> int =
     prev));
 
 fn gc132_prev_core_v132(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int) -> int =
-  let h3 = ext8_flags < 0 ? ext8_flags : (ext8_flags & 1152921504606846975) in
-  let prev = gc131_prev_core_v131(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, ext7_flags, h3) in
-  ext8_flags < 1152921504606846976 || (prev >= 90001 && prev <= 90514) ? prev :
-  gc132_v132_wrap(prev, lt, rt, ns, ext8_flags);
-
-fn gc133_v133_wrap(prev:int, lt:int, rt:int, ns:int, ext9_fl:int) -> int =
-  let e9_in_sk = ext9_fl >= 8 ? 1 : 0 in
-  let h1 = e9_in_sk == 1 ? ext9_fl - 8 : ext9_fl in
-  let e9_in_ag = h1 >= 4 ? 1 : 0 in
-  let h2 = e9_in_ag == 1 ? h1 - 4 : h1 in
-  let e9_in_ex = h2 >= 2 ? 1 : 0 in
-  let h3 = e9_in_ex == 1 ? h2 - 2 : h2 in
-  let e9_in_dn = h3 >= 1 ? 1 : 0 in
-  e9_in_dn == 1 ? 90518 :
-  (e9_in_ex == 1 ? 90519 :
-  (gc_age_err_tpl(e9_in_ag, lt, rt, ns, 60000) == 1 ? 90520 :
-  (gc_skew_err_tpl(e9_in_sk, lt, rt, 3774873600) == 1 ? 90521 :
-    prev)));
+  let _f_base = ext8_flags < 0 ? ext8_flags : (ext8_flags & 16777215) in
+  let p0 = gc122_prev_core_v122(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, ext7_flags, _f_base) in
+  let _f9 = ext8_flags < 0 ? ext8_flags : (ext8_flags & 268435455) in
+  let p1 = _f9 < 16777216 || (p0 >= 90001 && p0 <= 90478) ? p0 :
+  gc_r6_wrap4(p0, lt, rt, ns, _f9, 16777216, 60000, 3774873600, 90479) in
+  let _f8 = ext8_flags < 0 ? ext8_flags : (ext8_flags & 4294967295) in
+  let p2 = _f8 < 268435456 || (p1 >= 90001 && p1 <= 90482) ? p1 :
+  gc_r6_wrap4(p1, lt, rt, ns, _f8, 268435456, 60000, 3774873600, 90483) in
+  let _f7 = ext8_flags < 0 ? ext8_flags : (ext8_flags & 68719476735) in
+  let p3 = _f7 < 4294967296 || (p2 >= 90001 && p2 <= 90486) ? p2 :
+  gc_r6_wrap4(p2, lt, rt, ns, _f7, 4294967296, 60000, 3774873600, 90487) in
+  let _f6 = ext8_flags < 0 ? ext8_flags : (ext8_flags & 1099511627775) in
+  let p4 = _f6 < 68719476736 || (p3 >= 90001 && p3 <= 90490) ? p3 :
+  gc_r6_wrap4(p3, lt, rt, ns, _f6, 68719476736, 60000, 3774873600, 90491) in
+  let _f5 = ext8_flags < 0 ? ext8_flags : (ext8_flags & 17592186044415) in
+  let p5 = _f5 < 1099511627776 || (p4 >= 90001 && p4 <= 90494) ? p4 :
+  gc_r6_wrap4(p4, lt, rt, ns, _f5, 1099511627776, 60000, 3774873600, 90495) in
+  let _f4 = ext8_flags < 0 ? ext8_flags : (ext8_flags & 281474976710655) in
+  let p6 = _f4 < 17592186044416 || (p5 >= 90001 && p5 <= 90498) ? p5 :
+  gc_r6_wrap4(p5, lt, rt, ns, _f4, 17592186044416, 60000, 3774873600, 90499) in
+  let _f3 = ext8_flags < 0 ? ext8_flags : (ext8_flags & 4503599627370495) in
+  let p7 = _f3 < 281474976710656 || (p6 >= 90001 && p6 <= 90502) ? p6 :
+  gc_r6_wrap4(p6, lt, rt, ns, _f3, 281474976710656, 60000, 3774873600, 90503) in
+  let _f2 = ext8_flags < 0 ? ext8_flags : (ext8_flags & 72057594037927935) in
+  let p8 = _f2 < 4503599627370496 || (p7 >= 90001 && p7 <= 90506) ? p7 :
+  gc_r6_wrap4(p7, lt, rt, ns, _f2, 4503599627370496, 60000, 3774873600, 90507) in
+  let _f1 = ext8_flags < 0 ? ext8_flags : (ext8_flags & 1152921504606846975) in
+  let p9 = _f1 < 72057594037927936 || (p8 >= 90001 && p8 <= 90510) ? p8 :
+  gc_r6_wrap4(p8, lt, rt, ns, _f1, 72057594037927936, 60000, 3774873600, 90511) in
+  ext8_flags < 1152921504606846976 || (p9 >= 90001 && p9 <= 90514) ? p9 :
+  gc132_v132_wrap(p9, lt, rt, ns, ext8_flags);
 
 fn gc133_prev_core_v133(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int, ext9_flags:int) -> int =
   let prev = gc132_prev_core_v132(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, ext7_flags, ext8_flags) in
   ext9_flags < 1 || (prev >= 90001 && prev <= 90517) ? prev :
-  gc133_v133_wrap(prev, lt, rt, ns, ext9_flags);
-
-fn gc134_v134_wrap(prev:int, lt:int, rt:int, ns:int, ext9_fl:int) -> int =
-  let e9_dk_sk = ext9_fl >= 128 ? 1 : 0 in
-  let h1 = e9_dk_sk == 1 ? ext9_fl - 128 : ext9_fl in
-  let e9_dk_ag = h1 >= 64 ? 1 : 0 in
-  let h2 = e9_dk_ag == 1 ? h1 - 64 : h1 in
-  let e9_dk_ex = h2 >= 32 ? 1 : 0 in
-  let h3 = e9_dk_ex == 1 ? h2 - 32 : h2 in
-  let e9_dk_dn = h3 >= 16 ? 1 : 0 in
-  e9_dk_dn == 1 ? 90522 :
-  (e9_dk_ex == 1 ? 90523 :
-  (gc_age_err_tpl(e9_dk_ag, lt, rt, ns, 60000) == 1 ? 90524 :
-  (gc_skew_err_tpl(e9_dk_sk, lt, rt, 3774873600) == 1 ? 90525 :
-    prev)));
-
-fn gc134_prev_core_v134(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int, ext9_flags:int) -> int =
-  let h4 = ext9_flags < 0 ? ext9_flags : (ext9_flags & 9223372036854775567) in
-  let prev = gc133_prev_core_v133(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, ext7_flags, ext8_flags, h4) in
-  ext9_flags < 16 || (prev >= 90001 && prev <= 90521) ? prev :
-  gc134_v134_wrap(prev, lt, rt, ns, ext9_flags);
+  gc_r6_wrap4(prev, lt, rt, ns, ext9_flags, 1, 60000, 3774873600, 90518);
 
 // GC-RELEASE-V135 (ext9_flags bits 8..11, codes 90526..90529; sign bit 63 in ext3..ext9 STRICTLY untouched)
 //   bit 8 (256): ext9_feed_gate_denied (e9_fd_dn) -> 90526
@@ -2762,51 +1181,11 @@ fn gc134_prev_core_v134(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
 //   bit 10 (1024): gc135_v135_feed_gate_age_err (e9_fd_ag) -> 90528 (ns - max(lt, rt) > 60000)
 //   bit 11 (2048): gc135_v135_feed_gate_skew_err (e9_fd_sk) -> 90529 (abs(lt - rt) > 3774873600)
 
-fn gc135_v135_wrap(prev:int, lt:int, rt:int, ns:int, ext9_fl:int) -> int =
-  let e9_fd_sk = ext9_fl >= 2048 ? 1 : 0 in
-  let h1 = e9_fd_sk == 1 ? ext9_fl - 2048 : ext9_fl in
-  let e9_fd_ag = h1 >= 1024 ? 1 : 0 in
-  let h2 = e9_fd_ag == 1 ? h1 - 1024 : h1 in
-  let e9_fd_ex = h2 >= 512 ? 1 : 0 in
-  let h3 = e9_fd_ex == 1 ? h2 - 512 : h2 in
-  let e9_fd_dn = h3 >= 256 ? 1 : 0 in
-  e9_fd_dn == 1 ? 90526 :
-  (e9_fd_ex == 1 ? 90527 :
-  (gc_age_err_tpl(e9_fd_ag, lt, rt, ns, 60000) == 1 ? 90528 :
-  (gc_skew_err_tpl(e9_fd_sk, lt, rt, 3774873600) == 1 ? 90529 :
-    prev)));
-
-fn gc135_prev_core_v135(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int, ext9_flags:int) -> int =
-  let h4 = ext9_flags < 0 ? ext9_flags : (ext9_flags & 9223372036854771967) in
-  let prev = gc134_prev_core_v134(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, ext7_flags, ext8_flags, h4) in
-  ext9_flags < 256 || (prev >= 90001 && prev <= 90525) ? prev :
-  gc135_v135_wrap(prev, lt, rt, ns, ext9_flags);
-
 // GC-RELEASE-V136 (ext9_flags bits 12..15, codes 90530..90533; sign bit 63 in ext3..ext9 STRICTLY untouched)
 //   bit 12 (4096): ext9_reel_gate_denied (e9_rl_dn) -> 90530
 //   bit 13 (8192): ext9_reel_gate_expired (e9_rl_ex) -> 90531
 //   bit 14 (16384): gc136_v136_reel_gate_age_err (e9_rl_ag) -> 90532 (ns - max(lt, rt) > 60000)
 //   bit 15 (32768): gc136_v136_reel_gate_skew_err (e9_rl_sk) -> 90533 (abs(lt - rt) > 3774873600)
-
-fn gc136_v136_wrap(prev:int, lt:int, rt:int, ns:int, ext9_fl:int) -> int =
-  let e9_rl_sk = ext9_fl >= 32768 ? 1 : 0 in
-  let h1 = e9_rl_sk == 1 ? ext9_fl - 32768 : ext9_fl in
-  let e9_rl_ag = h1 >= 16384 ? 1 : 0 in
-  let h2 = e9_rl_ag == 1 ? h1 - 16384 : h1 in
-  let e9_rl_ex = h2 >= 8192 ? 1 : 0 in
-  let h3 = e9_rl_ex == 1 ? h2 - 8192 : h2 in
-  let e9_rl_dn = h3 >= 4096 ? 1 : 0 in
-  e9_rl_dn == 1 ? 90530 :
-  (e9_rl_ex == 1 ? 90531 :
-  (gc_age_err_tpl(e9_rl_ag, lt, rt, ns, 60000) == 1 ? 90532 :
-  (gc_skew_err_tpl(e9_rl_sk, lt, rt, 3774873600) == 1 ? 90533 :
-    prev)));
-
-fn gc136_prev_core_v136(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int, ext9_flags:int) -> int =
-  let h4 = ext9_flags < 0 ? ext9_flags : (ext9_flags & 9223372036854714367) in
-  let prev = gc135_prev_core_v135(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, ext7_flags, ext8_flags, h4) in
-  ext9_flags < 4096 || (prev >= 90001 && prev <= 90529) ? prev :
-  gc136_v136_wrap(prev, lt, rt, ns, ext9_flags);
 
 // GC-RELEASE-V137 (ext9_flags bits 16..19, codes 90534..90537; sign bit 63 in ext3..ext9 STRICTLY untouched)
 //   bit 16 (65536): ext9_cons_gate_denied (e9_cn_dn) -> 90534
@@ -2814,77 +1193,17 @@ fn gc136_prev_core_v136(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
 //   bit 18 (262144): gc137_v137_cons_gate_age_err (e9_cn_ag) -> 90536 (ns - max(lt, rt) > 60000)
 //   bit 19 (524288): gc137_v137_cons_gate_skew_err (e9_cn_sk) -> 90537 (abs(lt - rt) > 3774873600)
 
-fn gc137_v137_wrap(prev:int, lt:int, rt:int, ns:int, ext9_fl:int) -> int =
-  let e9_cn_sk = ext9_fl >= 524288 ? 1 : 0 in
-  let h1 = e9_cn_sk == 1 ? ext9_fl - 524288 : ext9_fl in
-  let e9_cn_ag = h1 >= 262144 ? 1 : 0 in
-  let h2 = e9_cn_ag == 1 ? h1 - 262144 : h1 in
-  let e9_cn_ex = h2 >= 131072 ? 1 : 0 in
-  let h3 = e9_cn_ex == 1 ? h2 - 131072 : h2 in
-  let e9_cn_dn = h3 >= 65536 ? 1 : 0 in
-  e9_cn_dn == 1 ? 90534 :
-  (e9_cn_ex == 1 ? 90535 :
-  (gc_age_err_tpl(e9_cn_ag, lt, rt, ns, 60000) == 1 ? 90536 :
-  (gc_skew_err_tpl(e9_cn_sk, lt, rt, 3774873600) == 1 ? 90537 :
-    prev)));
-
-fn gc137_prev_core_v137(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int, ext9_flags:int) -> int =
-  let h4 = ext9_flags < 0 ? ext9_flags : (ext9_flags & 9223372036853792767) in
-  let prev = gc136_prev_core_v136(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, ext7_flags, ext8_flags, h4) in
-  ext9_flags < 65536 || (prev >= 90001 && prev <= 90533) ? prev :
-  gc137_v137_wrap(prev, lt, rt, ns, ext9_flags);
-
 // GC-RELEASE-V138 (ext9_flags bits 20..23, codes 90538..90541; sign bit 63 in ext3..ext9 STRICTLY untouched)
 //   bit 20 (1048576): ext9_repg_gate_denied (e9_rp_dn) -> 90538
 //   bit 21 (2097152): ext9_repg_gate_expired (e9_rp_ex) -> 90539
 //   bit 22 (4194304): gc138_v138_repg_gate_age_err (e9_rp_ag) -> 90540 (ns - max(lt, rt) > 60000)
 //   bit 23 (8388608): gc138_v138_repg_gate_skew_err (e9_rp_sk) -> 90541 (abs(lt - rt) > 3774873600)
 
-fn gc138_v138_wrap(prev:int, lt:int, rt:int, ns:int, ext9_fl:int) -> int =
-  let e9_rp_sk = ext9_fl >= 8388608 ? 1 : 0 in
-  let h1 = e9_rp_sk == 1 ? ext9_fl - 8388608 : ext9_fl in
-  let e9_rp_ag = h1 >= 4194304 ? 1 : 0 in
-  let h2 = e9_rp_ag == 1 ? h1 - 4194304 : h1 in
-  let e9_rp_ex = h2 >= 2097152 ? 1 : 0 in
-  let h3 = e9_rp_ex == 1 ? h2 - 2097152 : h2 in
-  let e9_rp_dn = h3 >= 1048576 ? 1 : 0 in
-  e9_rp_dn == 1 ? 90538 :
-  (e9_rp_ex == 1 ? 90539 :
-  (gc_age_err_tpl(e9_rp_ag, lt, rt, ns, 60000) == 1 ? 90540 :
-  (gc_skew_err_tpl(e9_rp_sk, lt, rt, 3774873600) == 1 ? 90541 :
-    prev)));
-
-fn gc138_prev_core_v138(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int, ext9_flags:int) -> int =
-  let h4 = ext9_flags < 0 ? ext9_flags : (ext9_flags & 9223372036839047167) in
-  let prev = gc137_prev_core_v137(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, ext7_flags, ext8_flags, h4) in
-  ext9_flags < 1048576 || (prev >= 90001 && prev <= 90537) ? prev :
-  gc138_v138_wrap(prev, lt, rt, ns, ext9_flags);
-
 // GC-RELEASE-V139 (ext9_flags bits 24..27, codes 90542..90545; sign bit 63 in ext3..ext9 STRICTLY untouched)
 //   bit 24 (16777216): ext9_rprt_gate_denied (e9_rt_dn) -> 90542
 //   bit 25 (33554432): ext9_rprt_gate_expired (e9_rt_ex) -> 90543
 //   bit 26 (67108864): gc139_v139_rprt_gate_age_err (e9_rt_ag) -> 90544 (ns - max(lt, rt) > 60000)
 //   bit 27 (134217728): gc139_v139_rprt_gate_skew_err (e9_rt_sk) -> 90545 (abs(lt - rt) > 3774873600)
-
-fn gc139_v139_wrap(prev:int, lt:int, rt:int, ns:int, ext9_fl:int) -> int =
-  let e9_rt_sk = ext9_fl >= 134217728 ? 1 : 0 in
-  let h1 = e9_rt_sk == 1 ? ext9_fl - 134217728 : ext9_fl in
-  let e9_rt_ag = h1 >= 67108864 ? 1 : 0 in
-  let h2 = e9_rt_ag == 1 ? h1 - 67108864 : h1 in
-  let e9_rt_ex = h2 >= 33554432 ? 1 : 0 in
-  let h3 = e9_rt_ex == 1 ? h2 - 33554432 : h2 in
-  let e9_rt_dn = h3 >= 16777216 ? 1 : 0 in
-  e9_rt_dn == 1 ? 90542 :
-  (e9_rt_ex == 1 ? 90543 :
-  (gc_age_err_tpl(e9_rt_ag, lt, rt, ns, 60000) == 1 ? 90544 :
-  (gc_skew_err_tpl(e9_rt_sk, lt, rt, 3774873600) == 1 ? 90545 :
-    prev)));
-
-fn gc139_prev_core_v139(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int, ext9_flags:int) -> int =
-  let h4 = ext9_flags < 0 ? ext9_flags : (ext9_flags & 9223372036603117567) in
-  let prev = gc138_prev_core_v138(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, ext7_flags, ext8_flags, h4) in
-  ext9_flags < 16777216 || (prev >= 90001 && prev <= 90541) ? prev :
-  gc139_v139_wrap(prev, lt, rt, ns, ext9_flags);
 
 // GC-RELEASE-V140 (ext9_flags bits 28..31, codes 90546..90549; sign bit 63 in ext3..ext9 STRICTLY untouched)
 //   bit 28 (268435456): ext9_rprv_gate_denied (e9_rv_dn) -> 90546
@@ -2917,16 +1236,34 @@ fn gc139_prev_core_v139(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
 //   bit 47 (140737488355328): gc144_v144_rsc_gate_skew_err (e9_sc_sk) -> 90565 (abs(lt - rt) > 3774873600)
 
 fn gc148_prev_core_v148(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int, ext9_flags:int) -> int =
-  let v4 = ext9_flags < 0 ? ext9_flags : (ext9_flags & 268435455) in
-  let prev = gc139_prev_core_v139(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, ext7_flags, ext8_flags, v4) in
+  let _f_base = ext9_flags < 0 ? ext9_flags : (ext9_flags & 15) in
+  let p0 = gc133_prev_core_v133(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, ext7_flags, ext8_flags, _f_base) in
+  let _f6 = ext9_flags < 0 ? ext9_flags : (ext9_flags & 255) in
+  let p1 = _f6 < 16 || (p0 >= 90001 && p0 <= 90521) ? p0 :
+  gc_r6_wrap4(p0, lt, rt, ns, _f6, 16, 60000, 3774873600, 90522) in
+  let _f5 = ext9_flags < 0 ? ext9_flags : (ext9_flags & 4095) in
+  let p2 = _f5 < 256 || (p1 >= 90001 && p1 <= 90525) ? p1 :
+  gc_r6_wrap4(p1, lt, rt, ns, _f5, 256, 60000, 3774873600, 90526) in
+  let _f4 = ext9_flags < 0 ? ext9_flags : (ext9_flags & 65535) in
+  let p3 = _f4 < 4096 || (p2 >= 90001 && p2 <= 90529) ? p2 :
+  gc_r6_wrap4(p2, lt, rt, ns, _f4, 4096, 60000, 3774873600, 90530) in
+  let _f3 = ext9_flags < 0 ? ext9_flags : (ext9_flags & 1048575) in
+  let p4 = _f3 < 65536 || (p3 >= 90001 && p3 <= 90533) ? p3 :
+  gc_r6_wrap4(p3, lt, rt, ns, _f3, 65536, 60000, 3774873600, 90534) in
+  let _f2 = ext9_flags < 0 ? ext9_flags : (ext9_flags & 16777215) in
+  let p5 = _f2 < 1048576 || (p4 >= 90001 && p4 <= 90537) ? p4 :
+  gc_r6_wrap4(p4, lt, rt, ns, _f2, 1048576, 60000, 3774873600, 90538) in
+  let _f1 = ext9_flags < 0 ? ext9_flags : (ext9_flags & 268435455) in
+  let p6 = _f1 < 16777216 || (p5 >= 90001 && p5 <= 90541) ? p5 :
+  gc_r6_wrap4(p5, lt, rt, ns, _f1, 16777216, 60000, 3774873600, 90542) in
   let wts = lt >= rt ? lt : rt in
   let diff = lt >= rt ? lt - rt : rt - lt in
-  let p140 = ext9_flags < 0 || (ext9_flags & 4026531840) == 0 || (prev >= 90001 && prev <= 90545) ? prev :
+  let p140 = ext9_flags < 0 || (ext9_flags & 4026531840) == 0 || (p6 >= 90001 && p6 <= 90545) ? p6 :
     ((ext9_flags & 268435456) != 0 ? 90546 :
     ((ext9_flags & 536870912) != 0 ? 90547 :
     ((ext9_flags & 1073741824) != 0 && (ns - wts) > 60000 ? 90548 :
     ((ext9_flags & 2147483648) != 0 && diff > 3774873600 ? 90549 :
-      prev)))) in
+      p6)))) in
   let p141 = ext9_flags < 0 || (ext9_flags & 64424509440) == 0 || (p140 >= 90001 && p140 <= 90549) ? p140 :
     ((ext9_flags & 4294967296) != 0 ? 90550 :
     ((ext9_flags & 8589934592) != 0 ? 90551 :
@@ -2974,7 +1311,6 @@ fn gc148_prev_core_v148(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
   ((ext9_flags & 2305843009213693952) != 0 ? 90579 :
   ((ext9_flags & 4611686018427387904) != 0 && (ns - wts) > 60000 ? 90580 :
     p147)));
-
 fn gc163_prev_v163(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int, ext9_flags:int, ext10_flags:int) -> int =
   let l14 = ext10_flags < 0 ? ext10_flags : (ext10_flags & 8358680908399640575) in
   let h13 = l14 < 0 ? l14 : (l14 & 9007199254740991999) in
