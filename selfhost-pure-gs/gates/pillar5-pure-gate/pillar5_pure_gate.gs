@@ -132,6 +132,15 @@ fn p5_replay_step(m:int, st:int, ev:int) -> int =
         (st == 2 && ev == 3) ? 3 : -1
     ) : -1;
 
+// Suite 10: Universal ABI Bindings (GSE4 v1, magic=1196639540, targets 1..4 -> 110644..410644)
+fn p5_abi_bindings(t:int, magic:int, ver:int, req_len:int, auth_len:int, flags:int) -> int =
+    (t < 1 || t > 4) ? -201 :
+    (flags < 0 || flags > 15) ? -202 :
+    magic != 1196639540 ? 1 :
+    ver != 1 ? 2 :
+    (req_len < 0 || req_len > 64 || auth_len < 5 || auth_len > 16) ? 3 :
+    t * 100000 + 10644;
+
 // Full deterministic selftest (mode=0): returns 0 iff ALL embedded assertions pass
 fn p5_selftest() -> int =
     // 1. enum/match
@@ -190,6 +199,19 @@ fn p5_selftest() -> int =
     p5_replay_step(1, 1, 1) != 2 ? -906 :
     p5_replay_step(1, 2, 3) != 3 ? -907 :
     p5_replay_step(1, 3, 3) != -1 ? -908 :
+    // 10. Universal ABI Bindings (GSE4 v1: 4 targets + 8 negative fail-closed cases)
+    p5_abi_bindings(1, 1196639540, 1, 8, 5, 12) != 110644 ? -1001 :
+    p5_abi_bindings(2, 1196639540, 1, 64, 16, 14) != 210644 ? -1002 :
+    p5_abi_bindings(3, 1196639540, 1, 0, 5, 4) != 310644 ? -1003 :
+    p5_abi_bindings(4, 1196639540, 1, 16, 8, 15) != 410644 ? -1004 :
+    p5_abi_bindings(0, 1196639540, 1, 8, 5, 12) != -201 ? -1005 :
+    p5_abi_bindings(5, 1196639540, 1, 8, 5, 12) != -201 ? -1006 :
+    p5_abi_bindings(1, 1234567890, 1, 8, 5, 12) != 1 ? -1007 :
+    p5_abi_bindings(2, 1196639540, 2, 8, 5, 12) != 2 ? -1008 :
+    p5_abi_bindings(3, 1196639540, 1, 65, 5, 12) != 3 ? -1009 :
+    p5_abi_bindings(4, 1196639540, 1, 8, 4, 12) != 3 ? -1010 :
+    p5_abi_bindings(1, 1196639540, 1, 8, 17, 12) != 3 ? -1011 :
+    p5_abi_bindings(2, 1196639540, 1, 8, 5, 16) != -202 ? -1012 :
     0;
 
 fn main(mode:int, a1:int, a2:int, a3:int, a4:int, a5:int, a6:int, a7:int) -> int =
@@ -203,4 +225,5 @@ fn main(mode:int, a1:int, a2:int, a3:int, a4:int, a5:int, a6:int, a7:int) -> int
     mode == 7 ? p5_ecs_check(a1, a2, a3, a4) :
     mode == 8 ? p5_ui_check(a1, a2, a3, a4) :
     mode == 9 ? p5_replay_step(a1, a2, a3) :
+    mode == 10 ? p5_abi_bindings(a1, a2, a3, a4, a5, a6) :
     -999;
