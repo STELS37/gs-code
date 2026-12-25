@@ -13,7 +13,7 @@ const root=fileURLToPath(new URL("../../",import.meta.url)),hash=bytes=>createHa
 export const websocketSourcePaths=Object.freeze(["src/stdlib/websocket.gs","examples/native-websocket.gs"]);
 export const websocketPortableEntries=Object.freeze(["ws_receive","ws_frame","ws_frame_range","ws_send","ws_send_range",
   "ws_accept","ws_accept_range","ws_upgrade","ws_upgrade_range","websocket_reply","websocket_endpoint"]);
-export function websocketSource(){return websocketSourcePaths.map(path=>readFileSync(join(root,path),"utf8")).join("\n");}
+export function websocketSource(){return websocketSourcePaths.map(path=>readFileSync(join(root,path),"utf8").replace(/^import\s+std\/[^\n]*\n?/gm,"")).join("\n");}
 export function compileWebSocketWasm(program=compileNative(websocketSource())){
   return compileNativeRecordBuffer(program,{fields:[{base:0,stride:4,offset:0,kind:"u32"}],
     entries:websocketPortableEntries,relocatable:true,multiRegion:true});

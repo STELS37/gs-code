@@ -36,7 +36,7 @@ export const datetimeTargets=Object.freeze([
     entryDomains:{cap:[-2147483648,2147483647]}}
 ]);
 export function datetimeSource(){
-  return sourcePaths.map(path=>readFileSync(join(root,path),"utf8")).join("\n");
+  return sourcePaths.map(path=>readFileSync(join(root,path),"utf8").replace(/^import\s+std\/[^\n]*\n?/gm,"")).join("\n");
 }
 export function datetimeCompileOptions(target,{residentCapacity}={}){
   const regionOptions={kind:target.kind,preciseDomains:true,

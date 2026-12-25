@@ -8,7 +8,7 @@ import {compileNative} from '../../src/native-language.mjs';
 import {compileNativeLinuxExecutable} from '../../src/native-machine-linux.mjs';
 import {verifyNativeLinuxExecutable} from '../../src/native-machine-linux-verify.mjs';
 
-const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
+const root=resolve(dirname(fileURLToPath(import.meta.url)),'..','..');
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const names=['net_address','dns_query','dns_decode','dns_response','dns_response_envelope','dns_tcp_init','dns_tcp_encode','dns_tcp_decode','dns_tcp_feed'];
 const files=['wire.gs','net-address.gs','dns.gs'];

@@ -10,7 +10,7 @@ import {verifyNativeLinuxExecutable} from "../../src/native-machine-linux-verify
 export const postgresSource=readFileSync(new URL("../../src/stdlib/postgres.gs",import.meta.url),"utf8");
 export const postgresProgram=compileNative(postgresSource);
 export const postgresExampleSource=readFileSync(new URL("../../examples/native-postgres.gs",import.meta.url),"utf8");
-export const postgresExampleProgram=compileNative(postgresSource+"\n"+postgresExampleSource);
+export const postgresExampleProgram=compileNative(postgresSource+"\n"+postgresExampleSource.replace(/^import\s+std\/[^\n]*\n?/gm,""));
 export const postgresTargets=Object.freeze({
   encode:{name:"pg_encode",options:{kind:"u32",zeroOwned:true,
     entryDomains:{n:[0,2147483647],operation:[0,18],arg:[0,4294967295]},

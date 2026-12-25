@@ -130,7 +130,7 @@ test('native DNS handles protocol-size packets, long pointer chains and expanded
 });
 test('the DNS application example compiles to checked GS-native executables',{skip:!linux},async()=>{
   const dir=mkdtempSync(join(tmpdir(),'gs-dns-example-'));
-  const source=['../src/stdlib/wire.gs','../src/stdlib/dns.gs','../examples/native-dns.gs'].map(p=>readFileSync(new URL(p,import.meta.url),'utf8')).join('\n'),program=compileNative(source);
+  const source=['../src/stdlib/wire.gs','../src/stdlib/dns.gs','../examples/native-dns.gs'].map(p=>readFileSync(new URL(p,import.meta.url),'utf8').replace(/^import\s+std\/[^\n]*\n?/gm,'')).join('\n'),program=compileNative(source);
   const verifier=await createNativeVerifier({solver:'native'});
   try{
     const proof=await verifier.checkProgram(program);
