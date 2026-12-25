@@ -22,6 +22,46 @@ jobs:
         run: env -i PATH="" ./selfhost-pure-gs/bin/gs_doctor.elf .
       - name: Run pure-GS src-clusters master gate (zero-libc ELF64)
         run: env -i PATH="" ./selfhost-pure-gs/src-clusters/gs_src_clusters_gate.elf .
+      - name: Run pure-GS Pillar 5 unified tx pipeline gate (zero-libc ELF64)
+        run: |
+          (cd selfhost-pure-gs/gates/pillar5-unified && sha256sum -c SHA256SUMS)
+          p5_frame() {
+            printf '\060\000\000\000\000\000\000\000'
+            for w in "$@"; do
+              printf "$(printf '\\%03o\\%03o\\%03o\\%03o' $(( w & 255 )) $(( (w >> 8) & 255 )) $(( (w >> 16) & 255 )) $(( (w >> 24) & 255 )))"
+            done
+          }
+          T01=$(p5_frame \
+            1 3 1 2 1 50 80 0 20 3 31 101 101 11111 22222 0 \
+            3 0 4 2 4 0 0 0 0 0 0 -1 -1 0 0 0 \
+            1 9001 9001 8001 8001 3 10 20 30 3 10 20 30 7 3281921 0 \
+            | env -i PATH="" ./selfhost-pure-gs/gates/pillar5-unified/p5_tx_pipeline.elf \
+            | od -An -v -td4 | tr -s ' \n' ' ' | sed 's/^ *//')
+          case "$T01" in
+            "0 0 0 0 22222 4 15 "*) echo "P5_TX_T01_COMMIT_ALLOW=PASS" ;;
+            *) echo "P5_TX_T01_COMMIT_ALLOW=FAIL ($T01)"; exit 1 ;;
+          esac
+          T03=$(p5_frame \
+            1 1 1 2 1 50 80 0 20 3 31 101 101 11111 22222 0 \
+            3 0 4 2 4 0 0 0 0 0 0 -1 -1 0 0 0 \
+            1 9001 9001 8001 8001 3 10 20 30 3 10 20 30 7 3281921 0 \
+            | env -i PATH="" ./selfhost-pure-gs/gates/pillar5-unified/p5_tx_pipeline.elf \
+            | od -An -v -td4 | tr -s ' \n' ' ' | sed 's/^ *//')
+          case "$T03" in
+            "1 1 5101 1 11111 3 14 "*) echo "P5_TX_T03_ROLLBACK=PASS" ;;
+            *) echo "P5_TX_T03_ROLLBACK=FAIL ($T03)"; exit 1 ;;
+          esac
+      - name: Run pure-GS pure-logic-kernel and tensor-visual-rt selftests (zero-libc ELF64)
+        run: |
+          (cd selfhost-pure-gs/src-clusters/pure-logic-kernel && sha256sum -c SHA256SUMS)
+          PL=$({ printf '\143\000\000\000\000\000\000\000'; dd if=/dev/zero bs=120 count=1 2>/dev/null; } \
+            | env -i PATH="" ./selfhost-pure-gs/src-clusters/pure-logic-kernel/gs_pure_logic_kernel.elf \
+            | od -An -v -td8 | tr -d ' \n')
+          [ "$PL" = "1" ] && echo "GS_PURE_LOGIC_KERNEL_SELFTEST=PASS" || { echo "GS_PURE_LOGIC_KERNEL_SELFTEST=FAIL ($PL)"; exit 1; }
+          TV=$({ printf '\143\000\000\000\000\000\000\000'; dd if=/dev/zero bs=120 count=1 2>/dev/null; } \
+            | env -i PATH="" ./selfhost-pure-gs/src-clusters/tensor-visual/gs_tensor_visual_rt.elf \
+            | od -An -v -td8 | tr -d ' \n')
+          [ "$TV" = "1" ] && echo "GS_TENSOR_VISUAL_RT_SELFTEST=PASS" || { echo "GS_TENSOR_VISUAL_RT_SELFTEST=FAIL ($TV)"; exit 1; }
       - name: Run pure-GS src-retire-check selftest (zero-libc ELF64)
         run: env -i PATH="" ./selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf --selftest
       - name: Run pure-GS stdlib suite (zero-libc ELF64)
