@@ -403,10 +403,10 @@ ensures ints_len(result)==ints_len(s)
   __lv1076_0<1 || __lv1076_0>=arena_get(s,3) || tf_f(g,__lv1076_0,3)==3 || tf_f(g,__lv1076_0,3)!=tf_n(g,id,1) || arity!=tf_f(g,__lv1076_0,2) || arity<1 || arity>20 || tf_np(g,__lv1076_0)<1 || tf_np(g,__lv1076_0)>24 ?
     ints_set(s,5,0) : iterate(tp_mark_arg,arity,s,g,id,lo)) :
   (let a__97053=tf_n(g,id,6),b=tf_n(g,id,7),c=tf_n(g,id,8) in
-  !(k>=1 && k<=2 || k==5 || k>=9 && k<=24 || k>=28 && k<=30 || k>=36 && k<=37 || k>=44 && k<=45 || k>=32 && k<=34 || k>=48 && k<=52) ||
-  arity>=1 && (a__97053<lo || a__97053>=id) || arity>=2 && (b<lo || b>=id) || arity>=3 && (c<lo || c>=id) ?
+  !(k>=1 && k<=2 || k==5 || k>=9 && k<=24 || k>=28 && k<=30 || k>=36 && k<=37 || k>=44 && k<=45 || k>=32 && k<=34 || k>=48 && k<=67) ||
+  arity>=1 && (a__97053<lo || a__97053>=id) || arity>=2 && (b<lo || b>=id) || arity>=3 && (c<lo || c>=id) || (k==59 && (tf_n(g,id,9)<lo || tf_n(g,id,9)>=id)) ?
     ints_set(s,5,0) :
-  (iterate(tp_mark_set,arity<3?arity:3,s,g,id,lo)));
+  (iterate(tp_mark_set,k==59?4:(arity<3?arity:3),s,g,id,lo)));
 
 fn tp_mark(s:ints,i:int,g:ints,n:int) -> ints
 ensures ints_len(result)==ints_len(s)
@@ -513,7 +513,7 @@ ensures ints_len(result)==ints_len(s)
   arena_get(s,914048+idx)!=1 || d==0 ? s :
   let k=tf_n(g,id,0),ar=tf_n(g,id,5),base=2*(idx+1) in
   tp_is_br(k)==1 ? tp_sh_merge(tp_sh_merge(k==5 ? tp_sh_merge(s,tf_n(g,id,8),lo,id,base+1) : s,tf_n(g,id,7),lo,id,k==20?base+1:base),tf_n(g,id,6),lo,id,d) :
-  iterate(tp_sh_merge_j,k==3?ar:(ar<3?ar:3),s,g,id,lo,d);
+  iterate(tp_sh_merge_j,k==3||k==59?ar:(ar<3?ar:3),s,g,id,lo,d);
 fn tp_sh_link_one(s:ints,i:int,span:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = let idx=(span-1)-i,d=arena_get(s,916096+idx) in
