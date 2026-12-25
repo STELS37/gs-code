@@ -1053,6 +1053,13 @@ if [ -x "$ZLG_DIR/gs_verify_src_adapters_phase4.elf" ]; then
     echo "GS_SRC_ADAPTERS_PHASE4=FAIL"
   fi
 fi
+if [ -x "$ZLG_DIR/gs_verify_src_adapters_phase5.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_src_adapters_phase5.elf" --root "$ROOT" >/dev/null 2>&1; then
+    echo "GS_SRC_ADAPTERS_PHASE5=PASS"
+  else
+    echo "GS_SRC_ADAPTERS_PHASE5=FAIL"
+  fi
+fi
 
 # 4. Zero-libc native-* contract gates (SHA256SUMS + direct ELF64 exec, 0 runtime interpreters)
 NC_FAIL=0
