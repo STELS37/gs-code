@@ -25,6 +25,7 @@ Commands:
   apps         Verify 6/6 canonical apps/pure-gs/* (scripts/verify-pure-gs-revolution.sh)
   init         Scaffold a pure-GS zero-libc project (scripts/gs-init.sh)
   build        Build a pure-GS project with std/ & imports (scripts/gs-build.sh)
+  run          Run a canonical app, .gs file, or zero-libc ELF64 (scripts/gs-run.sh)
   new-service  Scaffold & build a thin service over service-kit.gs (scripts/gs-new-service.sh)
   contracts    Verify SHA256SUMS + all 10 zero-libc contract gates (scripts/gs-contracts.sh)
   verify-all   Run full one-shot pipeline: bootstrap/test/contracts/bench/apps/std/doctor (scripts/gs-verify-all.sh)
@@ -108,8 +109,15 @@ case "$CMD" in
   mcp)
     exec_target "$ROOT/integration/native-mcp-zero-libc/gs-mcp-stdio.elf" "$@"
     ;;
+  run)
+    exec_target "$SCRIPTS_DIR/gs-run.sh" "$@"
+    ;;
   query)
-    exec_target "$SCRIPTS_DIR/gs-query.sh" "$@"
+    if [ "${1:-}" = "--index" ]; then
+      shift
+      exec_target "$ROOT/tools/gs-symbol-store/gs-symbol-store.sh" index "$@"
+    fi
+    exec_target "$ROOT/tools/gs-symbol-store/gs-symbol-store.sh" query "$@"
     ;;
   patch)
     exec_target "$SCRIPTS_DIR/gs-patch.sh" "$@"

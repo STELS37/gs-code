@@ -12,6 +12,7 @@ STORE="$SCRIPT_DIR/../tools/gs-symbol-store/gs-symbol-store.sh"
 RUN_DEDUP=0
 DEDUP_STRICT=0
 REBUILD_OUT=""
+REBUILD_FLAGS=""
 TARGET_FILE=""
 HAS_EXTRA=0
 for _a in "$@"; do
@@ -34,6 +35,14 @@ while [ "$1" != "__GS_PATCH_END__" ]; do
       [ -n "$REBUILD_OUT" ] || { echo "GS_PATCH=FAIL missing_rebuild_out" >&2; exit 2; }
       shift 2
       ;;
+    --ordinal|--regions|--scalars|--bool-mask)
+      REBUILD_FLAGS="$REBUILD_FLAGS $1 ${2:-}"
+      shift 2
+      ;;
+    --scalar-result|--zero-owned|--no-isolate)
+      REBUILD_FLAGS="$REBUILD_FLAGS $1"
+      shift
+      ;;
     *)
       case "$1" in
         -*) ;;
@@ -55,5 +64,6 @@ if [ "$RUN_DEDUP" -eq 1 ] && [ -n "$TARGET_FILE" ]; then
   fi
 fi
 if [ -n "$REBUILD_OUT" ] && [ -n "$TARGET_FILE" ]; then
-  "$SCRIPT_DIR/gs-incremental-build.sh" "$TARGET_FILE" "$REBUILD_OUT" --resolve-imports
+  # shellcheck disable=SC2086
+  "$SCRIPT_DIR/gs-incremental-build.sh" "$TARGET_FILE" "$REBUILD_OUT" --resolve-imports $REBUILD_FLAGS
 fi

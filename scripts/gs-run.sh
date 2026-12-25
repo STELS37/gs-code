@@ -135,7 +135,10 @@ if [ $# -lt 1 ]; then
   exit 2
 fi
 
-TC_FP=$("$ROOT/selfhost-pure-gs/bin/gs_sha256.elf" "$LAUNCHER" "$GEN_DIR"/*.elf "$GEN_DIR"/native-record-instruction-atlas.s32 | sha256_stdin)
+case "$1" in
+  *.elf) TC_FP="" ;;
+  *) TC_FP=$("$ROOT/selfhost-pure-gs/bin/gs_sha256.elf" "$LAUNCHER" "$GEN_DIR"/*.elf "$GEN_DIR"/native-record-instruction-atlas.s32 | sha256_stdin) ;;
+esac
 
 if [ "$1" = "--list" ]; then
   for d in "$APPS_DIR"/*; do
@@ -221,10 +224,23 @@ fi
 
 APP="$1"
 shift
-GS_FILE="$APPS_DIR/$APP/main.gs"
-[ -f "$GS_FILE" ] || { echo "ERR: app not found: $APP ($GS_FILE)" >&2; exit 2; }
-
-resolve_app_elf "$GS_FILE"
+case "$APP" in
+  *.elf)
+    [ -f "$APP" ] || { echo "ERR: elf not found: $APP" >&2; exit 2; }
+    check_zero_libc_elf64 "$APP" || { echo "ERR: invalid zero-libc ELF64: $APP" >&2; exit 1; }
+    RES_ELF="$APP"
+    RES_SCALARS="$#"
+    ;;
+  *.gs)
+    [ -f "$APP" ] || { echo "ERR: gs file not found: $APP" >&2; exit 2; }
+    resolve_app_elf "$APP"
+    ;;
+  *)
+    GS_FILE="$APPS_DIR/$APP/main.gs"
+    [ -f "$GS_FILE" ] || { echo "ERR: app not found: $APP ($GS_FILE)" >&2; exit 2; }
+    resolve_app_elf "$GS_FILE"
+    ;;
+esac
 
 ARGS=""
 COUNT=0
@@ -240,6 +256,6 @@ done
 
 TMP_IN="$TMP_DIR/in.bin"
 # shellcheck disable=SC2086
-pack_i64 $ARGS > "$TMP_IN"
+if [ -n "$ARGS" ]; then pack_i64 $ARGS > "$TMP_IN"; else : > "$TMP_IN"; fi
 "$ENV_EXEC" "$RES_ELF" < "$TMP_IN" | unpack_i64
 printf '\n'

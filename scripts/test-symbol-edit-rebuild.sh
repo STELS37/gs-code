@@ -23,13 +23,13 @@ now_ms() { date +%s%3N; }
 
 # 1. Cold incremental build
 T0="$(now_ms)"
-GS_INCREMENTAL_CACHE_DIR="$CACHE_DIR" "$GS_CLI" build --incremental "$WORK" "$OUT_ELF" >/dev/null
+GS_INCREMENTAL_CACHE_DIR="$CACHE_DIR" "$GS_CLI" build --incremental "$WORK" "$OUT_ELF" --ordinal -1 --regions 0 --scalars 15 --bool-mask 0 --scalar-result >/dev/null
 T1="$(now_ms)"
 COLD_MS=$((T1 - T0))
 
 # 2. Warm rebuild (no edit -> CAS HIT)
 T2="$(now_ms)"
-GS_INCREMENTAL_CACHE_DIR="$CACHE_DIR" "$GS_CLI" build --incremental "$WORK" "$OUT_ELF" >/dev/null
+GS_INCREMENTAL_CACHE_DIR="$CACHE_DIR" "$GS_CLI" build --incremental "$WORK" "$OUT_ELF" --ordinal -1 --regions 0 --scalars 15 --bool-mask 0 --scalar-result >/dev/null
 T3="$(now_ms)"
 WARM_MS=$((T3 - T2))
 
@@ -43,7 +43,7 @@ T5="$(now_ms)"
 EDIT_MS=$((T5 - T4))
 
 T6="$(now_ms)"
-GS_INCREMENTAL_CACHE_DIR="$CACHE_DIR" "$GS_CLI" build --incremental "$WORK" "$OUT_ELF" >/dev/null
+GS_INCREMENTAL_CACHE_DIR="$CACHE_DIR" "$GS_CLI" build --incremental "$WORK" "$OUT_ELF" --ordinal -1 --regions 0 --scalars 15 --bool-mask 0 --scalar-result >/dev/null
 T7="$(now_ms)"
 REBUILD_MS=$((T7 - T6))
 TOTAL_EDIT_REBUILD_MS=$((T7 - T4))
@@ -51,7 +51,7 @@ TOTAL_EDIT_REBUILD_MS=$((T7 - T4))
 # 4. Restore original via gs-patch -> warm cache hit again
 "$GS_CLI" patch "$WORK" mvpn_v326_hi "$REPL" >/dev/null
 T8="$(now_ms)"
-GS_INCREMENTAL_CACHE_DIR="$CACHE_DIR" "$GS_CLI" build --incremental "$WORK" "$OUT_ELF" >/dev/null
+GS_INCREMENTAL_CACHE_DIR="$CACHE_DIR" "$GS_CLI" build --incremental "$WORK" "$OUT_ELF" --ordinal -1 --regions 0 --scalars 15 --bool-mask 0 --scalar-result >/dev/null
 T9="$(now_ms)"
 RESTORE_HIT_MS=$((T9 - T8))
 
@@ -62,3 +62,15 @@ esac
 
 echo "$Q_STATS"
 echo "GS_EDIT_REBUILD_LOOP=PASS cold_ms=${COLD_MS} warm_ms=${WARM_MS} query_patch_ms=${EDIT_MS} rebuild_ms=${REBUILD_MS} total_edit_rebuild_ms=${TOTAL_EDIT_REBUILD_MS} restore_hit_ms=${RESTORE_HIT_MS}"
+
+# 5. End-to-end unified CLI check: gs query -> gs patch --dedup --rebuild -> gs run
+E2E_ELF="$TMPDIR_I/myvpn_e2e.elf"
+GS_INCREMENTAL_CACHE_DIR="$CACHE_DIR" "$GS_CLI" patch "$WORK" mvpn_v326_hi "$REPL" --dedup --rebuild "$E2E_ELF" --ordinal -1 --regions 0 --scalars 15 --bool-mask 0 --scalar-result >/dev/null
+SHA_ELF="$REPO_ROOT/selfhost-pure-gs/bin/gs_sha256.elf"
+set -- $("$SHA_ELF" "$OUT_ELF"); H_OUT="$1"
+set -- $("$SHA_ELF" "$E2E_ELF"); H_E2E="$1"
+[ "$H_OUT" = "$H_E2E" ] || { echo "GS_EDIT_REBUILD_LOOP=FAIL (parity mismatch: $H_OUT != $H_E2E)" >&2; exit 1; }
+RUN_CANON="$("$GS_CLI" run myvpn 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0)"
+RUN_E2E="$("$GS_CLI" run "$E2E_ELF" 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0)"
+[ "$RUN_CANON" = "$RUN_E2E" ] || { echo "GS_EDIT_REBUILD_LOOP=FAIL (run mismatch: $RUN_CANON != $RUN_E2E)" >&2; exit 1; }
+echo "GS_E2E_QUERY_PATCH_RUN=PASS elf_sha256=$H_E2E out=$RUN_E2E restore_hit_ms=${RESTORE_HIT_MS}"
