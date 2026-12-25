@@ -225,7 +225,18 @@ static const struct stage STAGES[] = {
     { "runtime-selftest-gate-12",   NULL,                               "integration/runtime-selftest-gate/gs_runtime_selftest_gate.elf", ".", NULL },
     { "std-sem-index-selftest",     NULL,                               "integration/scripts-zero-py/gs_std_sem_index.elf",         "--selftest", NULL },
     { "bench-parity-gate-24",       "scripts/zero-libc-benchmarks",     "./gs_bench_parity_gate.elf",                               NULL, NULL },
-    { "symbol-store-gate-24",       "integration/native-symbol-store-zero-libc", "./gs_symbol_store_gate.elf",                      "--selftest", NULL }
+    { "symbol-store-gate-24",       "integration/native-symbol-store-zero-libc", "./gs_symbol_store_gate.elf",                      "--selftest", NULL },
+    { "tests-behavioral-11",        "integration/tests-behavioral",     "./gs_behav_master_gate.elf",                               NULL, NULL },
+    { "native-checkers-7",          "integration/native-checkers-zero-libc", "./native_checkers_suite_gate.elf",                    NULL, NULL },
+    { "native-crypto-18",           "integration/native-crypto-zero-libc", "./native_crypto_contract_gate.elf",                       "--selftest", NULL },
+    { "native-dns-7",               "integration/native-dns-zero-libc", "./native_dns_contract_gate.elf",                           "--selftest", NULL },
+    { "native-storage-7",           "integration/native-storage-zero-libc", "./native_storage_contract_gate.elf",                   "--selftest", NULL },
+    { "native-linear-app-22",       "integration/native-subsystems-zero-libc", "./native_linear_app_gate.elf",                        "--selftest", NULL },
+    { "native-visual-parity-19",    "integration/native-visual-zero-libc", "./gs_visual_parity_gate.elf",                           "--selftest", NULL },
+    { "src-zero-ts-10",             "integration/src-zero-ts-gate",     "./src_zero_ts_gate.elf",                                   "--selftest", NULL },
+    { "vscode-translation-10",      "integration/vscode-zero-libc",     "./gs_vscode_translation_gate.elf",                         "--selftest", NULL },
+    { "adapters-pure-logic-14",     "integration/src-adapters-stdlib-zero-libc", "./adapters_pure_logic_gate.elf",                  "--selftest", NULL },
+    { "stdlib-targets-29",          "integration/src-adapters-stdlib-zero-libc", "./stdlib_targets_gate.elf",                       "--selftest", NULL }
 };
 #define NUM_STAGES (sizeof(STAGES) / sizeof(STAGES[0]))
 
