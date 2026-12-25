@@ -342,7 +342,7 @@ function parse_laws(    i, lname, body, parts, n, k, st, val) {
   }
 }
 
-function build_call_graph(    i, fn, body, pos, rest, ident) {
+function build_call_graph(    i, fn, body, pos, rest, ident, n1, q, qh, qt, vis, c, cn, ca, ci) {
   for (i = 1; i <= fn_n; i++) {
     fn = fn_order[i]
     body = fn_body[fn]
@@ -360,6 +360,39 @@ function build_call_graph(    i, fn, body, pos, rest, ident) {
         }
       }
       rest = substr(rest, RSTART + RLENGTH)
+    }
+    rest = substr(body, pos + 1)
+    while (match(rest, /(iterate|fold|map|filter|reduce)[ \t]*\([ \t]*[A-Za-z_][A-Za-z0-9_]*[ \t]*,/)) {
+      ident = substr(rest, RSTART, RLENGTH)
+      sub(/^[^\(]*\([ \t]*/, "", ident)
+      sub(/[ \t]*,$/, "", ident)
+      if ((ident in fn_seen) && ident != fn) {
+        if (!((fn "->" ident) in call_edge)) {
+          call_edge[fn "->" ident] = 1
+          fn_callees[fn] = (fn_callees[fn] == "" ? ident : fn_callees[fn] "," ident)
+          fn_callers[ident] = (fn_callers[ident] == "" ? fn : fn_callers[ident] "," fn)
+        }
+      }
+      rest = substr(rest, RSTART + RLENGTH)
+    }
+  }
+  # Propagate inferred topology nodes from explicit boundary annotations
+  for (fn in fn_node) {
+    n1 = fn_node[fn]
+    delete vis; delete q; qh = 1; qt = 0; vis[fn] = 1
+    if (fn_callees[fn] != "") {
+      cn = split(fn_callees[fn], ca, ",")
+      for (ci = 1; ci <= cn; ci++) { if (!(ca[ci] in vis)) { vis[ca[ci]] = 1; q[++qt] = ca[ci] } }
+    }
+    while (qh <= qt) {
+      c = q[qh++]
+      if (c in fn_node) continue
+      if (!(c in fn_inferred)) fn_inferred[c] = n1
+      else if (fn_inferred[c] != n1) fn_inferred[c] = "Shared"
+      if (fn_callees[c] != "") {
+        cn = split(fn_callees[c], ca, ",")
+        for (ci = 1; ci <= cn; ci++) { if (!(ca[ci] in vis)) { vis[ca[ci]] = 1; q[++qt] = ca[ci] } }
+      }
     }
   }
 }
@@ -435,16 +468,18 @@ BEGIN {
       }
     }
 
+    eff_node = (fn_node[target_fn] != "" ? fn_node[target_fn] : (fn_inferred[target_fn] != "" ? fn_inferred[target_fn] : ""))
+    eff_node_kind = (fn_node[target_fn] != "" ? "explicit" : (fn_inferred[target_fn] != "" ? "inferred" : "unassigned"))
     if (json) {
-      printf "{\"ok\":true,\"mode\":\"impact\",\"entry\":\"%s\",\"symbol\":\"%s\",\"signature\":\"%s\",\"node\":\"%s\",\"effect\":\"%s\",\"direct_callers\":%s,\"transitive_callers\":%s,\"direct_callees\":%s,\"transitive_callees\":%s,\"direct_laws\":%s,\"impacted_laws\":%s}\n", \
-        jesc(entry), jesc(target_fn), jesc(fn_sig[target_fn]), jesc(fn_node[target_fn]), jesc(fn_eff[target_fn]), \
+      printf "{\"ok\":true,\"mode\":\"impact\",\"entry\":\"%s\",\"symbol\":\"%s\",\"signature\":\"%s\",\"node\":\"%s\",\"node_source\":\"%s\",\"effect\":\"%s\",\"direct_callers\":%s,\"transitive_callers\":%s,\"direct_callees\":%s,\"transitive_callees\":%s,\"direct_laws\":%s,\"impacted_laws\":%s}\n", \
+        jesc(entry), jesc(target_fn), jesc(fn_sig[target_fn]), jesc(eff_node), eff_node_kind, jesc(fn_eff[target_fn]), \
         json_csv_array(fn_callers[target_fn]), json_csv_array(up_csv), \
         json_csv_array(fn_callees[target_fn]), json_csv_array(dn_csv), \
         json_csv_array(fn_laws[target_fn]), json_csv_array(all_laws)
     } else {
       printf "=== GS IMPACT: %s (%s) ===\n", target_fn, entry
       printf "  signature:          %s\n", fn_sig[target_fn]
-      printf "  topology_node:      %s\n", (fn_node[target_fn] != "" ? fn_node[target_fn] : "(unassigned)")
+      printf "  topology_node:      %s\n", (eff_node != "" ? eff_node " (" eff_node_kind ")" : "(unassigned)")
       printf "  effect:             %s\n", (fn_eff[target_fn] != "" ? fn_eff[target_fn] : "(pure/default)")
       printf "  direct_callers:     %s\n", (fn_callers[target_fn] != "" ? fn_callers[target_fn] : "(none)")
       printf "  transitive_callers: %s\n", (up_csv != "" ? up_csv : "(none)")
