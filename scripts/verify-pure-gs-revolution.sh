@@ -114,9 +114,11 @@ check_zero_libc_elf64() {
 # Native Pure-GS scalar ABI detector (gs_abi_detect_w2.elf, zero external interpreters)
 ABI_DETECT_ELF="$PURE_DIR/bin/gs_abi_detect_w2.elf"
 detect_scalars() {
-  sig=$(tr '\n' ' ' < "$1" | grep -oE '(^|[;[:space:]])fn[[:space:]]+[A-Za-z0-9_]+[[:space:]]*\([^)]*\)[[:space:]]*->' | tail -n 1 || true)
+  sig=$(paste -sd ' ' "$1" | grep -oE '(^|[;[:space:]])fn[[:space:]]+[A-Za-z0-9_]+[[:space:]]*\([^)]*\)[[:space:]]*->' | tail -n 1 || true)
   has_sig=0; [ -n "$sig" ] && has_sig=1
-  params=$(printf '%s' "${sig#*(}" | sed 's/).*//' | tr -d ' \t\r\n')
+  params="${sig#*(}"
+  params="${params%%)*}"
+  _oifs=$IFS; IFS=$(printf ' \t\r\n'); set -f; _po=''; for _t in $params; do _po="$_po$_t"; done; set +f; IFS=$_oifs; params=$_po
   empty=0; [ -z "$params" ] && empty=1
   commas=0
   rest="$params"

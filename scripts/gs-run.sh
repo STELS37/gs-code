@@ -79,10 +79,10 @@ check_zero_libc_elf64() {
 }
 
 detect_scalars() {
-  sig=$(tr '\n' ' ' < "$1" | grep -oE '(^|[;[:space:]])fn[[:space:]]+[A-Za-z0-9_]+[[:space:]]*\([^)]*\)[[:space:]]*->' | tail -n 1 || true)
+  sig=$(paste -sd ' ' "$1" | grep -oE '(^|[;[:space:]])fn[[:space:]]+[A-Za-z0-9_]+[[:space:]]*\([^)]*\)[[:space:]]*->' | tail -n 1 || true)
   params="${sig#*(}"
-  params="${params%)*}"
-  params=$(printf '%s' "$params" | tr -d ' \t\r\n')
+  params="${params%%)*}"
+  _oifs=$IFS; IFS=$(printf ' \t\r\n'); set -f; _po=''; for _t in $params; do _po="$_po$_t"; done; set +f; IFS=$_oifs; params=$_po
   if [ -z "$params" ]; then
     printf '0\n'
     return 0
