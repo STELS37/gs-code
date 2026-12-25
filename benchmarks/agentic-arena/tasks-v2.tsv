@@ -819,3 +819,13 @@
 818_hdr_validate_small_consts_v2_combo	HVLSM	4	12	22
 819_hdr_validate_dec_and_hex_v2_combo	HVLHX	57	70	133
 820_hdr_bemit_http_ipc_bridge_v2_combo	HBRDG	4096	128	4230
+821_elf64_hdr_nvme_v2_combo	ELFNVM	64	64	134
+822_macho64_hdr_scsi_v2_combo	MCHCSS	32	10	48
+823_zfs_uber_btrfs_v2_combo	ZFSBTR	128	4096	4230
+824_gpt_hdr_ext4_v2_combo	GPTEX4	512	4096	4614
+825_rtsp_http_elf64_v2_combo	RTSP64	200	64	270
+826_scsi_cdb_nvme_v2_combo	SCSNVM	16	12	34
+827_btrfs_pow2_ext4_v2_combo	BTRPOW	4096	16384	20486
+828_gpt_rev_zfs_ver_v2_combo	GPTZFS	92	128	226
+829_macho64_arm64_rtsp_v2_combo	MCHRT2	64	404	474
+830_fs_hdr_quad_guard_v2_combo	FSQUAD	64	4096	4166
