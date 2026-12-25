@@ -446,23 +446,196 @@ int gc_main(int argc, char **argv) {
     }
     if (gc_streq(cmd, "ts-parse-check") && argc == 3) {
         const char *s = argv[2];
-        u64 len = gc_strlen(s), fn_count = 0;
+        u64 len = gc_strlen(s), fn_count = 0, i = 0;
         int brace = 0, paren = 0, brack = 0;
-        for (u64 i = 0; i < len; i++) {
-            if (s[i] == '{') brace++;
-            else if (s[i] == '}') { brace--; if (brace < 0) { gc_puts(1, "REJECT unbalanced\n"); return 1; } }
-            else if (s[i] == '(') paren++;
-            else if (s[i] == ')') { paren--; if (paren < 0) { gc_puts(1, "REJECT unbalanced\n"); return 1; } }
-            else if (s[i] == '[') brack++;
-            else if (s[i] == ']') { brack--; if (brack < 0) { gc_puts(1, "REJECT unbalanced\n"); return 1; } }
-            if (is_alpha(s[i]) && (i == 0 || !is_alnum_id(s[i - 1]))) {
+        int tpl_stack[64];
+        int tpl_top = 0;
+        const char *prev_val = 0;
+        u64 prev_len = 0;
+        int prev_valid = 0;
+        int in_template = 0;
+
+        while (i < len) {
+            if (in_template) {
+                char c = s[i];
+                if (c == '\\') {
+                    if (i + 1 >= len) { gc_puts(1, "REJECT unclosed template\n"); return 1; }
+                    i += 2;
+                    continue;
+                }
+                if (c == '$' && i + 1 < len && s[i + 1] == '{') {
+                    if (tpl_top >= 64) { gc_puts(1, "REJECT unbalanced\n"); return 1; }
+                    tpl_stack[tpl_top++] = brace;
+                    brace++;
+                    in_template = 0;
+                    i += 2;
+                    prev_val = "{"; prev_len = 1; prev_valid = 1;
+                    continue;
+                }
+                if (c == '`') {
+                    in_template = 0;
+                    i++;
+                    prev_val = "`"; prev_len = 1; prev_valid = 1;
+                    continue;
+                }
+                i++;
+                continue;
+            }
+
+            char c = s[i];
+            if (is_ws(c)) { i++; continue; }
+            if (c == '/' && i + 1 < len && s[i + 1] == '/') {
+                i += 2;
+                while (i < len && s[i] != '\n' && s[i] != '\r') i++;
+                continue;
+            }
+            if (c == '/' && i + 1 < len && s[i + 1] == '*') {
+                i += 2;
+                int closed = 0;
+                while (i + 1 < len) {
+                    if (s[i] == '*' && s[i + 1] == '/') { i += 2; closed = 1; break; }
+                    i++;
+                }
+                if (!closed) { gc_puts(1, "REJECT unclosed comment\n"); return 1; }
+                continue;
+            }
+            if (c == '/' && (!prev_valid || is_regex_prev(prev_val, prev_len))) {
+                i++;
+                int in_class = 0, closed = 0;
+                while (i < len) {
+                    char ch = s[i];
+                    if (ch == '\\') {
+                        if (i + 1 >= len) break;
+                        i += 2;
+                        continue;
+                    }
+                    if (ch == '[') { in_class = 1; i++; continue; }
+                    if (ch == ']') { in_class = 0; i++; continue; }
+                    if (ch == '/' && !in_class) { i++; closed = 1; break; }
+                    if (ch == '\n' || ch == '\r') break;
+                    i++;
+                }
+                if (!closed) { gc_puts(1, "REJECT unclosed regex\n"); return 1; }
+                while (i < len && is_alnum_id(s[i])) i++;
+                prev_val = "/"; prev_len = 1; prev_valid = 1;
+                continue;
+            }
+            if (c == '"' || c == '\'') {
+                char q = c;
+                const char *st = s + i;
+                int closed = 0;
+                i++;
+                while (i < len) {
+                    char ch = s[i];
+                    if (ch == '\\') {
+                        if (i + 1 >= len) break;
+                        i += 2;
+                        continue;
+                    }
+                    if (ch == q) { i++; closed = 1; break; }
+                    if (ch == '\n' || ch == '\r') break;
+                    i++;
+                }
+                if (!closed) { gc_puts(1, "REJECT unclosed string\n"); return 1; }
+                prev_val = st; prev_len = (u64)((s + i) - st); prev_valid = 1;
+                continue;
+            }
+            if (c == '`') {
+                in_template = 1;
+                i++;
+                continue;
+            }
+            if (c == '{') {
+                brace++;
+                i++;
+                prev_val = "{"; prev_len = 1; prev_valid = 1;
+                continue;
+            }
+            if (c == '}') {
+                brace--;
+                if (brace < 0) { gc_puts(1, "REJECT unbalanced\n"); return 1; }
+                i++;
+                if (tpl_top > 0 && brace == tpl_stack[tpl_top - 1]) {
+                    tpl_top--;
+                    in_template = 1;
+                } else {
+                    prev_val = "}"; prev_len = 1; prev_valid = 1;
+                }
+                continue;
+            }
+            if (c == '(') { paren++; i++; prev_val = "("; prev_len = 1; prev_valid = 1; continue; }
+            if (c == ')') {
+                paren--;
+                if (paren < 0) { gc_puts(1, "REJECT unbalanced\n"); return 1; }
+                i++;
+                prev_val = ")"; prev_len = 1; prev_valid = 1;
+                continue;
+            }
+            if (c == '[') { brack++; i++; prev_val = "["; prev_len = 1; prev_valid = 1; continue; }
+            if (c == ']') {
+                brack--;
+                if (brack < 0) { gc_puts(1, "REJECT unbalanced\n"); return 1; }
+                i++;
+                prev_val = "]"; prev_len = 1; prev_valid = 1;
+                continue;
+            }
+            if (is_digit(c) || (c == '.' && i + 1 < len && is_digit(s[i + 1]))) {
+                const char *st = s + i;
+                if (c == '0' && i + 1 < len && (s[i + 1] == 'x' || s[i + 1] == 'X' ||
+                    s[i + 1] == 'b' || s[i + 1] == 'B' || s[i + 1] == 'o' || s[i + 1] == 'O')) {
+                    i += 2;
+                    while (i < len && (is_hex(s[i]) || s[i] == '_')) i++;
+                } else {
+                    while (i < len && (is_digit(s[i]) || s[i] == '_')) i++;
+                    if (i < len && s[i] == '.' && !(i + 1 < len && s[i + 1] == '.')) {
+                        i++;
+                        while (i < len && (is_digit(s[i]) || s[i] == '_')) i++;
+                    }
+                    if (i < len && (s[i] == 'e' || s[i] == 'E')) {
+                        i++;
+                        if (i < len && (s[i] == '+' || s[i] == '-')) i++;
+                        while (i < len && (is_digit(s[i]) || s[i] == '_')) i++;
+                    }
+                }
+                if (i < len && s[i] == 'n') i++;
+                prev_val = st; prev_len = (u64)((s + i) - st); prev_valid = 1;
+                continue;
+            }
+            if (is_alpha(c)) {
                 u64 st = i;
                 while (i < len && is_alnum_id(s[i])) i++;
-                if (word_eq(s + st, i - st, "function")) fn_count++;
-                i--;
+                u64 wl = i - st;
+                if (word_eq(s + st, wl, "function") &&
+                    !(prev_valid && prev_len == 1 && prev_val[0] == '.')) {
+                    fn_count++;
+                }
+                prev_val = s + st; prev_len = wl; prev_valid = 1;
+                continue;
             }
+            const char *op_st = s + i;
+            if (i + 2 < len && ((c == '=' && s[i + 1] == '=' && s[i + 2] == '=') ||
+                                (c == '!' && s[i + 1] == '=' && s[i + 2] == '=') ||
+                                (c == '.' && s[i + 1] == '.' && s[i + 2] == '.'))) {
+                i += 3;
+            } else if (i + 1 < len && ((c == '=' && s[i + 1] == '>') ||
+                                       (c == '=' && s[i + 1] == '=') ||
+                                       (c == '!' && s[i + 1] == '=') ||
+                                       (c == '<' && s[i + 1] == '=') ||
+                                       (c == '>' && s[i + 1] == '=') ||
+                                       (c == '&' && s[i + 1] == '&') ||
+                                       (c == '|' && s[i + 1] == '|') ||
+                                       (c == '?' && s[i + 1] == '?') ||
+                                       (c == '+' && s[i + 1] == '=') ||
+                                       (c == '-' && s[i + 1] == '=') ||
+                                       (c == '*' && s[i + 1] == '='))) {
+                i += 2;
+            } else {
+                i++;
+            }
+            prev_val = op_st; prev_len = (u64)((s + i) - op_st); prev_valid = 1;
         }
-        if (brace != 0 || paren != 0 || brack != 0) {
+        if (in_template) { gc_puts(1, "REJECT unclosed template\n"); return 1; }
+        if (tpl_top != 0 || brace != 0 || paren != 0 || brack != 0) {
             gc_puts(1, "REJECT unbalanced\n");
             return 1;
         }
