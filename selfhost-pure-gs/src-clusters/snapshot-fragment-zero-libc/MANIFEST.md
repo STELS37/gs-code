@@ -51,3 +51,9 @@ Sole callers migrated: `src/snapshot-store.mjs`, `src/evolution.mjs`, `src/cli.m
 - Added `cohort-ok` (`src/native-cohort-kernel.mjs`)
 - Added `decision-ok` (`src/native-decision.mjs`)
 - Covers R8 retirement of 15 root `src/*.mjs` files (`327 -> 312`, `root 313 -> 298`, `558 LOC`).
+
+## R9 Extension (C-FREEZE: 0 new `.c` files)
+- Added `goal-index-ok` (`src/native-active-goal-index.mjs`)
+- Added `layer-pipe-ok` (`src/native-layer-pipeline.mjs`)
+- Added `diff-bound-ok` (`src/native-difference.mjs`)
+- Covers R9 retirement of 16 root `src/*.mjs` files (`312 -> 296`, `root 298 -> 282`, `890 LOC`).

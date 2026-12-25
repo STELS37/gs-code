@@ -9,7 +9,7 @@ import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mj
 import {readSelfhostSource,readRegisteredNativeSource} from "../src/selfhost/modules.mjs";
 import {bootstrapTargets,emitBootstrapTarget} from "../src/selfhost/bootstrap-targets.mjs";
 import {compressionBootstrapTargets,pngModule,pngRegionOptions} from "../src/selfhost/modules.mjs";
-import {encodeNativeRasterPNG,rasterPNGKernelHash,rasterPNGWorkspaceBytes} from "../src/native-raster-png.mjs";
+import {encodeNativeRasterPNG,rasterPNGKernelHash,rasterPNGWorkspaceBytes} from "../src/native-raster-bridge.mjs";
 import {kernelHex} from "../scripts/legacy-archive/generated/native-png.mjs";
 import {manifest} from "../scripts/legacy-archive/generated/native-png-linux.mjs";
 const source=readSelfhostSource(pngModule),program=compileNative(source),linux=process.platform==="linux"&&process.arch==="x64";

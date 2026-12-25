@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {runNativeLayerPipeline} from "../src/native-layer-pipeline.mjs";
+import {runNativeLayerPipeline} from "../src/native-tensor-qwen4.mjs";
 import {createNativePipelineFeedback,nativePipelineRoutes} from "../src/native-pipeline-feedback.mjs";
 import {nativeTensorThreadBudget,withNativeTensorThreadBudget,createTensorBackend,tensorBackendCapabilities} from "../src/native-tensor-backend.mjs";
 import {createNativeTensorGGMLWeights,packedNativeTensorMatmul} from "../src/native-tensor-packed.mjs";

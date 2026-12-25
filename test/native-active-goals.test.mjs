@@ -239,7 +239,7 @@ test("legacy fingerprints upgrade without pretending to reprove goals; bindings 
   try{task=await session.defineTask({expectedRevision:0,goals:["observed=before.result"]});}
   finally{await session.close();}
   const {createNativeVerifier}=await import("../src/native-proof.mjs");
-  const {nativeActiveGoalFingerprint}=await import("../src/native-active-goal-index.mjs");
+  const {nativeActiveGoalFingerprint}=await import("../src/native-edit-session.mjs");
   const verifier=await createNativeVerifier({solver:"native"});
   let store=openNativeStore(f.storePath,config),p=store.head().program,executions;
   const receipt=(revision,candidate,delta={})=>({schema:"gs-code/native-goal-lifecycle-v1",parentRevision:revision-1,
@@ -296,7 +296,7 @@ test("legacy fingerprints upgrade without pretending to reprove goals; bindings 
 });
 
 test("derived goal selection agrees with exhaustive fingerprints including multiple historical bindings",async()=>{
-  const {createNativeActiveGoalIndex,nativeActiveGoalFingerprint}=await import("../src/native-active-goal-index.mjs");
+  const {createNativeActiveGoalIndex,nativeActiveGoalFingerprint}=await import("../src/native-edit-session.mjs");
   const {hashObject}=await import("../src/snapshot.mjs");
   const index=createNativeActiveGoalIndex(),items=new Map(),versions=Array.from({length:4},(_,i)=>hashObject(i));
   let state=12345;const random=n=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state%n;};

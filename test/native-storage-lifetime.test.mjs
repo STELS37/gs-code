@@ -5,7 +5,7 @@ import {createStorageArena,planStorageLifetimes,verifyStorageLifetimes,planStora
 import {compileNativePhysical,runNativePhysical,describeNativePhysical} from "../src/native-physical.mjs";
 import {verifyPhysicalObjectLayout} from "../src/native-physical-address.mjs";
 import {compileNativePhysicalCode,verifyNativePhysicalCode} from "../src/native-physical-codegen.mjs";
-import {planNativePhysical} from "../src/native-physical-opt.mjs";
+import {planNativePhysical} from "../src/native-physical-codegen.mjs";
 import {parseNativePhysicalSource} from "../src/native-language.mjs";
 
 const source=readFileSync(new URL("../examples/native-physical-lifetime.gs",import.meta.url),"utf8");

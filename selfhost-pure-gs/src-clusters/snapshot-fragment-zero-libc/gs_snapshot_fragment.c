@@ -281,6 +281,21 @@ static int validate_decision(unsigned long branch_count, unsigned long chosen, u
     return (branch_count >= 1 && chosen < branch_count && valid == 1) ? 1 : 0;
 }
 
+/* R9: Native active goal index check matching src/native-active-goal-index.mjs */
+static int validate_goal_index(unsigned long goals, unsigned long active) {
+    return (goals >= 1 && goals <= 4096 && active <= goals) ? 1 : 0;
+}
+
+/* R9: Native layer pipeline check matching src/native-layer-pipeline.mjs */
+static int validate_layer_pipe(unsigned long layers, unsigned long ok) {
+    return (layers >= 1 && layers <= 256 && ok == 1) ? 1 : 0;
+}
+
+/* R9: Native difference bound check matching src/native-difference.mjs */
+static int validate_diff_bound(unsigned long lo, unsigned long hi) {
+    return (lo <= hi && hi <= 65536) ? 1 : 0;
+}
+
 static void out_i64(long v) {
     if (v < 0) {
         out_str("-");
@@ -464,6 +479,21 @@ static int run_selftest(void) {
     CHK(validate_decision(0, 0, 1) == 0);
     CHK(validate_decision(3, 3, 1) == 0);
     CHK(validate_decision(3, 1, 0) == 0);
+
+    /* R9: goal-index-ok (native-active-goal-index.mjs) */
+    CHK(validate_goal_index(8, 3) == 1);
+    CHK(validate_goal_index(0, 0) == 0);
+    CHK(validate_goal_index(4, 5) == 0);
+
+    /* R9: layer-pipe-ok (native-layer-pipeline.mjs) */
+    CHK(validate_layer_pipe(12, 1) == 1);
+    CHK(validate_layer_pipe(0, 1) == 0);
+    CHK(validate_layer_pipe(12, 0) == 0);
+
+    /* R9: diff-bound-ok (native-difference.mjs) */
+    CHK(validate_diff_bound(0, 64) == 1);
+    CHK(validate_diff_bound(10, 5) == 0);
+    CHK(validate_diff_bound(0, 70000) == 0);
 
     #undef CHK
 
@@ -682,6 +712,27 @@ long gs_main(long argc, char **argv) {
         unsigned long bc, ch, va;
         if (!parse_u64_ok(argv[2], &bc) || !parse_u64_ok(argv[3], &ch) || !parse_u64_ok(argv[4], &va)) return 2;
         if (!validate_decision(bc, ch, va)) { out_str("INVALID\n"); return 1; }
+        out_str("OK\n");
+        return 0;
+    }
+    if (c_streq(cmd, "goal-index-ok") && argc == 4) {
+        unsigned long g, a;
+        if (!parse_u64_ok(argv[2], &g) || !parse_u64_ok(argv[3], &a)) return 2;
+        if (!validate_goal_index(g, a)) { out_str("INVALID\n"); return 1; }
+        out_str("OK\n");
+        return 0;
+    }
+    if (c_streq(cmd, "layer-pipe-ok") && argc == 4) {
+        unsigned long l, ok;
+        if (!parse_u64_ok(argv[2], &l) || !parse_u64_ok(argv[3], &ok)) return 2;
+        if (!validate_layer_pipe(l, ok)) { out_str("INVALID\n"); return 1; }
+        out_str("OK\n");
+        return 0;
+    }
+    if (c_streq(cmd, "diff-bound-ok") && argc == 4) {
+        unsigned long lo, hi;
+        if (!parse_u64_ok(argv[2], &lo) || !parse_u64_ok(argv[3], &hi)) return 2;
+        if (!validate_diff_bound(lo, hi)) { out_str("INVALID\n"); return 1; }
         out_str("OK\n");
         return 0;
     }

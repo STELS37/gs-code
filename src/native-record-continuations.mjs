@@ -5,7 +5,7 @@
 import {validateNativeProgram,nativeFunctionTotal} from './native-language.mjs';
 import {shareNativeExpressionRoots,mapNativeExpressionGraph} from './native-expression-graph.mjs';
 import {nativeLazyOperators} from './native-semantics.mjs';
-import {ownedCaptureDemandIndex,ownedCaptureGuard} from './native-record-demand.mjs';
+import {ownedCaptureDemandIndex,ownedCaptureGuard} from './native-record-buffer.mjs';
 const cache=new WeakMap();
 const variable=p=>({op:'var',type:p.type,name:p.name});
 

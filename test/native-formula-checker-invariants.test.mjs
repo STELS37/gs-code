@@ -5,7 +5,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {fileURLToPath} from "node:url";
 import {execFileSync} from "node:child_process";
-import {buildEvaluatorScope} from "../src/evolution-evaluator-identity.mjs";
+import {buildEvaluatorScope} from "../src/evolution.mjs";
 import {nativeModuleClosure} from "../src/native-module-identity.mjs";
 import {createNativeVerifier} from "../src/native-proof.mjs";
 import {formulaCheckerProgram,packLinearFormula} from "../src/native-formula-checker.mjs";

@@ -10,7 +10,7 @@ import {indexNativeModule} from "./native-module-index.mjs";
 import {nativeExpressionTokenBuffer} from "./native-parser-graph.mjs";
 import {compileNativeLinuxFrontend} from "./native-machine-linux-frontend.mjs";
 import {verifyNativeLinuxFrontend} from "./native-machine-linux-frontend-verify.mjs";
-import {linuxExecutableDomain,lowerLinuxBoolReturn} from "./native-machine-linux-domain.mjs";
+import {linuxExecutableDomain,lowerLinuxBoolReturn} from "./native-machine-linux.mjs";
 import {withCheckedNativeImageFile,withNativeImageDescriptor} from "./native-resident.mjs";
 import {nativeSourceCompilerModule,readSelfhostSource} from "./selfhost/modules.mjs";
 import {manifest as scalarLinkReceipt} from "../scripts/legacy-archive/generated/native-elf-scalar-link-linux.mjs";

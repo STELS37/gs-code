@@ -15,7 +15,7 @@ import {createNativeJournalIndexRecovery} from "./native-journal-index.mjs";
 import {createMemoryReplayCache} from "./native-memory-fragments.mjs";
 import {nativeResourceClient} from "./native-resources.mjs";
 import {createNativeContextQuery} from "./native-context.mjs";
-import {createNativeActiveGoalIndex,nativeActiveGoalFingerprint} from "./native-active-goal-index.mjs";
+import {createNativeActiveGoalIndex,nativeActiveGoalFingerprint} from "./native-edit-session.mjs";
 import {moduleProofAcceptance,validateNativeModuleProofBinding,verifyNativeModuleProofReceipt} from "./native-module-proof.mjs";
 
 // Only this local signal is retryable: corruption, stale revisions, bad

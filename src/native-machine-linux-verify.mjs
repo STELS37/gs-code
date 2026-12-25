@@ -1,7 +1,7 @@
 // Independent decoder of the exact ELF layout and entry protocol.
 // Does not import the emitter or its generated GS byte templates.
 import {createHash} from "node:crypto";
-import {linuxExecutableDomain} from "./native-machine-linux-domain.mjs";
+import {linuxExecutableDomain} from "./native-machine-linux.mjs";
 import {verifyNativeMachine} from "./native-machine-verify.mjs";
 import {validateNativeProgram} from "./native-language.mjs";
 import {linuxUsesRegions,linuxUsesDivRem} from "./native-machine-linux-regions-domain.mjs";

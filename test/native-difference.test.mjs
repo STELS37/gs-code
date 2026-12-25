@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {createLinearAlgebra} from "../src/native-linear.mjs";
 import {checkLinearRefutation} from "../src/native-linear-certificate.mjs";
-import {solveDifferenceRows} from "../src/native-difference.mjs";
+import {solveDifferenceRows} from "../src/native-linear.mjs";
 import {compileNative} from "../src/native-language.mjs";
 import {createNativeVerifier,verifyNativeRelationCertificate} from "../src/native-proof.mjs";
 

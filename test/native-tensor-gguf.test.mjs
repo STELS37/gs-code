@@ -15,7 +15,7 @@ import {compileNativeTensorRecurrent,createNativeTensorRecurrentSession} from ".
 import {createNativeTensorGGMLWeights,decodeNativeTensorWeights,exportNativeTensorWeights,importNativeTensorWeights,encodeTensorFP16,encodeTensorBF16,readNativeTensorGGMLColumn,packedNativeTensorMatmul} from "../src/native-tensor-packed.mjs";
 import {compileNativeTensor,runNativeTensor} from "../src/native-tensor.mjs";
 import {tensorBackendCapabilities,tensorCpuArtifact} from "../src/native-tensor-backend.mjs";
-import {importNativeGGUFLanguageModel} from "../src/native-tensor-llm.mjs";
+import {importNativeGGUFLanguageModel} from "../src/cli.mjs";
 import {compileNativeLanguageModel,createNativeLanguageModelSession,describeNativeLanguageModelSessions} from "../src/native-language-model.mjs";
 const f=Math.fround;
 const u32=n=>{const b=Buffer.alloc(4);b.writeUInt32LE(n);return b;};

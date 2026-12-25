@@ -13,7 +13,7 @@ import {bootstrapTargets,emitBootstrapTarget} from "../src/selfhost/bootstrap-ta
 import {rasterImageModule,rasterImageBootstrapTargets,rasterImageExecutableTargets} from "../src/selfhost/modules.mjs";
 import {transformNativeRasterImage,compositeNativeRasterImages,rasterImageKernelHash} from "../src/native-raster-image.mjs";
 import {decodeNativeRasterPNG} from "../src/native-raster-png-decode.mjs";
-import {encodeNativeRasterPNG} from "../src/native-raster-png.mjs";
+import {encodeNativeRasterPNG} from "../src/native-raster-bridge.mjs";
 
 const source=readSelfhostSource(rasterImageModule),program=compileNative(source),linux=process.platform==="linux"&&process.arch==="x64";
 function bytes(words){const b=Buffer.alloc(4*words.length);words.forEach((v,i)=>b.writeUInt32LE(Number(v),4*i));return b;}

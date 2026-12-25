@@ -9,7 +9,7 @@ import {nativeGraphSchema} from "../src/native-program-codec.mjs";
 import {planNativeArithmetic} from "../src/native-arithmetic-opt.mjs";
 import {compileNativeModule} from "../src/native-codegen.mjs";
 import {machineScheduleCandidates} from "../src/native-machine-schedule.mjs";
-import {machineWord} from "../src/native-machine-values.mjs";
+import {machineWord} from "../src/native-physical.mjs";
 import {compileNativeMachine} from "../src/native-machine.mjs";
 import {admitNativeMachineArguments,MachineLoweringUnsupported} from "../src/native-machine-domain.mjs";
 import {verifyNativeMachine} from "../src/native-machine-verify.mjs";

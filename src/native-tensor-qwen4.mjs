@@ -1,22 +1,22 @@
+import { openNativeGGUF, createNativeGGUFMatrixCache } from "./native-tensor-gguf.mjs";
+import { bindNativeGGUFMoE } from "./native-tensor-moe-gguf.mjs";
+import { bindNativeGGUFQwen4Wide } from "./native-tensor-qwen4-wide.mjs";
+import { bindNativeGGUFQwen4QSA } from "./native-tensor-qwen4-qsa.mjs";
+import { joinNativeTensorRows as joinRows } from "./native-tensor-numeric.mjs";
+import { createNativeLanguageDispatcher, planNativeLanguageSharedPrefixes } from "./native-language-dispatch.mjs";
+import { createNativeLanguageStateGraph } from "./native-language-state.mjs";
+import { tensorBackendCapabilities, nativeTensorThreadBudget } from "./native-tensor-backend.mjs";
+import { configuredTensorDispatchPolicy } from "./native-tensor-dispatch.mjs";
+import { generateNativeLanguageSessionTokens, generateNativeLanguageSessionTokensAsync } from "./native-language-model.mjs";
+import { createNativePipelineFeedback } from "./native-pipeline-feedback.mjs";
+import { configuredNativeExecutionKnowledge } from "./native-execution-knowledge.mjs";
+import { hashObject } from "./snapshot.mjs";
+import { createNativeWorkCoordinator } from "./native-work.mjs";
+import { compileNativeTensorRecurrent, createNativeTensorRecurrentSession, describeNativeTensorRecurrentSessions, stepNativeTensorRecurrentBatch, equalNativeTensorRecurrentStates } from "./native-tensor-recurrent.mjs";
+import { nativeResourceClient, nativeResources } from "./native-resources.mjs";
+
 // One file set and one content-addressed matrix cache for the Qwen4
 // components. Recurrent sessions own state, never resident model weights.
-import {openNativeGGUF,createNativeGGUFMatrixCache} from "./native-tensor-gguf.mjs";
-import {bindNativeGGUFMoE} from "./native-tensor-moe-gguf.mjs";
-import {bindNativeGGUFQwen4Wide} from "./native-tensor-qwen4-wide.mjs";
-import {bindNativeGGUFQwen4QSA} from "./native-tensor-qwen4-qsa.mjs";
-import {joinNativeTensorRows as joinRows} from "./native-tensor-numeric.mjs";
-import {createNativeLanguageDispatcher,planNativeLanguageSharedPrefixes} from "./native-language-dispatch.mjs";
-import {createNativeLanguageCheckpointCache} from "./native-language-checkpoint.mjs";
-import {createNativeLanguageStateGraph} from "./native-language-state.mjs";
-import {tensorBackendCapabilities,nativeTensorThreadBudget} from "./native-tensor-backend.mjs";
-import {configuredTensorDispatchPolicy} from "./native-tensor-dispatch.mjs";
-import {generateNativeLanguageSessionTokens,generateNativeLanguageSessionTokensAsync} from "./native-language-model.mjs";
-import {createNativePipelineFeedback} from "./native-pipeline-feedback.mjs";
-import {configuredNativeExecutionKnowledge} from "./native-execution-knowledge.mjs";
-import {hashObject} from "./snapshot.mjs";
-import {createNativeWorkCoordinator} from "./native-work.mjs";
-import {runNativeLayerSerial,runNativeLayerPipeline,validateNativeLayerPipeline} from "./native-layer-pipeline.mjs";
-import {compileNativeTensorRecurrent,createNativeTensorRecurrentSession,describeNativeTensorRecurrentSessions,stepNativeTensorRecurrentBatch,equalNativeTensorRecurrentStates} from "./native-tensor-recurrent.mjs";
 const fail=m=>{throw new Error("GS Qwen4: "+m);};
 const positive=n=>Number.isSafeInteger(n)&&n>0;
 const same=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
@@ -586,4 +586,136 @@ export function openNativeGGUFQwen4(path,options={}){
       close(){if(!closed){checkpointCache?.close();stateGraph?.close();closed=true;for(const d of dispatchers)d.close();dispatchers.clear();moe.close();}return source.close();}
     });
   }catch(e){cache?.close();source.close();throw e;}
+}
+
+// --- merged from src/native-layer-pipeline.mjs (R9) ---
+// Execute the same ordered semantic generator with a bounded asynchronous
+// lookahead. The existing staging owner enforces live bytes and range count.
+const _lpFail=m=>{throw Error("GS layer pipeline: "+m);};
+const _lpSize=n=>Number.isSafeInteger(n)&&n>=0;
+export function validateNativeLayerPipeline({prefetchBytes,prefetchDepth,prefetchRequests}){
+  if(![prefetchBytes,prefetchDepth,prefetchRequests].every(_lpSize))_lpFail("invalid prefetch budget");
+}
+export function runNativeLayerSerial(runner){
+  let next=runner.next();
+  try{while(!next.done)next=runner.next();return next.value;}
+  finally{runner.return();}
+}
+export async function runNativeLayerPipeline(runner,{layerCount,prefetch,check=()=>{},
+  prefetchBytes=32*1024*1024,prefetchDepth=1,prefetchRequests=32}={}){
+  validateNativeLayerPipeline({prefetchBytes,prefetchDepth,prefetchRequests});
+  if(!_lpSize(layerCount)||typeof prefetch!=="function"||typeof check!=="function")_lpFail("invalid pipeline");
+  const pending=new Map();
+  let waitMs=0,admissionMs=0,peakLookahead=0;
+  try{
+    let next=runner.next(),index=0;
+    while(!next.done){
+      const i=next.value;
+      if(i!==index++||i>=layerCount)_lpFail("invalid ordered stage");
+      const current=pending.get(i);
+      if(current){
+        const t=performance.now();await current.wait();waitMs+=performance.now()-t;
+      }
+      check();
+      if(prefetchBytes&&prefetchRequests){
+        const admission=[];
+        for(let j=i+1;j<Math.min(layerCount,i+1+prefetchDepth);j++){
+          if(pending.has(j))continue;
+          const batch=prefetch(j,{maxBytes:prefetchBytes,maxRequests:prefetchRequests});
+          if(batch.requestedReads){
+            pending.set(j,batch);peakLookahead=Math.max(peakLookahead,j-i);
+            if(batch.admitted)admission.push(batch.admitted());
+          }else batch.close();
+        }
+        // Await the start, not completion, of speculative I/O. The
+        // synchronous runner can then overlap the actual reads.
+        if(admission.length){const t=performance.now();await Promise.all(admission);admissionMs+=performance.now()-t;}
+      }
+      check();
+      next=runner.next();
+      if(current){await current.close();pending.delete(i);}
+    }
+    if(index!==layerCount)_lpFail("incomplete ordered stages");
+    return {result:next.value,waitMs,admissionMs,peakLookahead};
+  }finally{
+    try{runner.return();}finally{await Promise.all([...pending.values()].map(b=>b.close()));}
+  }
+}
+
+// --- merged from src/native-language-checkpoint.mjs (R9) ---
+// Exact checkpoints for sequence engines whose state cannot be truncated
+// algebraically (recurrent, hybrid, or other history-dependent execution).
+// The engine supplies its physical state-union accounting and fork/restore
+// operations; this cache never copies or interprets component tensors.
+const _lcFail=m=>{throw Error("GS language checkpoint: "+m);};
+const _lcSize=n=>Number.isSafeInteger(n)&&n>=0;
+const samePrefix=(a,b)=>a.length<=b.length&&a.every((t,i)=>t===b[i]);
+export function createNativeLanguageCheckpointCache({config,layerCount,describeSessions,scope,check=()=>{},
+    resources=nativeResources,capacityBytes=64*1024*1024,maxEntries=32}={}){
+  if(!_lcSize(config?.vocabSize)||!config.vocabSize||!_lcSize(layerCount)||!layerCount||
+    typeof describeSessions!=="function"||typeof scope!=="function"||!_lcSize(capacityBytes)||!_lcSize(maxEntries)||!maxEntries)
+    _lcFail("invalid configuration");
+  const entries=new Set();
+  let closed=false,requests=0,hits=0,exactHits=0,reusedTokens=0,insertions=0,evictions=0,reclaimedBytes=0;
+  function ensure(){if(closed)_lcFail("closed cache");check();}
+  function storage(extra=[]){
+    const state=describeSessions([...entries].map(e=>e.session).concat(extra)),
+      metadataPayloadBytes=[...entries].reduce((n,e)=>n+e.tokens.byteLength+e.logits.byteLength,0);
+    return {state,metadataPayloadBytes,payloadBytes:state.physicalStateBytes+metadataPayloadBytes};
+  }
+  const describe=()=>({schema:"gs-code/native-language-checkpoint-cache-v1",capacityBytes,maxEntries,entries:entries.size,
+    ...storage(),requests,hits,exactHits,reusedTokens,insertions,evictions,reclaimedBytes,
+    accounting:"Unique retained recurrent buffers, PLE history, attention pages/indexes, token IDs and endpoint logits; live external contexts and model weights are separate."});
+  const touch=e=>{entries.delete(e);entries.add(e);};
+  function reclaim(target){
+    let bytes=storage().payloadBytes,before=bytes;
+    while(bytes>target&&entries.size){entries.delete(entries.values().next().value);evictions++;bytes=storage().payloadBytes;}
+    reclaimedBytes+=before-bytes;return bytes;
+  }
+  const client=nativeResourceClient(resources,"language-checkpoints",reclaim);
+  function lookup(ids,key){
+    let best;
+    for(const e of entries)if(e.key===key&&samePrefix(e.tokens,ids)&&(!best||best.tokens.length<=e.tokens.length))best=e;
+    return best;
+  }
+  function restore(session,ids,options){
+    ensure();
+    const key=scope(options),best=lookup(ids,key),skip=best?.tokens.length??0,exactHit=skip===ids.length;
+    // Do not truncate a recurrent state even when a longer checkpoint
+    // shares all requested tokens. Only a stored boundary is a witness.
+    if(best){
+      const started=performance.now();
+      session.restore(best.session);
+      const result=exactHit?{schema:"gs-code/native-language-checkpoint-step-v1",length:skip,
+        revision:session.describe().revision,shape:[1,config.vocabSize],data:best.logits.slice(),
+        metrics:{tokens:0,logitRows:0,placement:{readBytes:0}}}:undefined;
+      requests++;hits++;reusedTokens+=skip;if(exactHit)exactHits++;
+      touch(best);client.observe(Math.max(0,best.computeNs-(performance.now()-started)*1e6));
+      return {reusedTokens:skip,matchedTokens:skip,computedTokens:ids.length-skip,exactHit,eliminatedLayerRows:skip*layerCount,result};
+    }
+    requests++;
+    return {reusedTokens:0,matchedTokens:0,computedTokens:ids.length,exactHit:false,eliminatedLayerRows:0};
+  }
+  function retain(ids,session,result,options,{computeNs=0}={}){
+    ensure();
+    if(!capacityBytes||!ids.length)return false;
+    const key=scope(options),prior=lookup(ids,key);
+    if(prior?.tokens.length===ids.length){touch(prior);return true;}
+    if(session.describe().length!==ids.length||!(result?.data instanceof Float32Array)||
+      result.data.length!==config.vocabSize)_lcFail("inconsistent endpoint");
+    const budget=resources===false?capacityBytes:Math.min(capacityBytes,resources.budget());
+    if(ids.length*4+result.data.byteLength>budget)return false;
+    const snapshot=session.fork(),physical=describeSessions([snapshot]).physicalStateBytes;
+    if(physical+ids.length*4+result.data.byteLength>budget)return false;
+    const entry={key,tokens:Uint32Array.from(ids),session:snapshot,logits:result.data.slice(),computeNs:Math.max(0,computeNs)};
+    return client.run(()=>{
+      entries.add(entry);insertions++;
+      while(entries.size>maxEntries||storage().payloadBytes>budget){entries.delete(entries.values().next().value);evictions++;}
+      client.observe(entry.computeNs);client.update(storage().payloadBytes);
+      return entries.has(entry);
+    })&&entries.has(entry);
+  }
+  function clear(){ensure();entries.clear();client.update(0);return describe();}
+  function close(){if(!closed){closed=true;entries.clear();client.close();}}
+  return Object.freeze({restore,retain,describe,clear,close});
 }

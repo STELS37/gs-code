@@ -7,7 +7,7 @@ import {execFileSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
 import {openEvolutionStore} from "../src/evolution.mjs";
 import {nativeModuleClosure} from "../src/native-module-identity.mjs";
-import {buildEvaluatorScope} from "../src/evolution-evaluator-identity.mjs";
+import {buildEvaluatorScope} from "../src/evolution.mjs";
 import {verificationPortfolio,verificationEnvironment} from "../src/evolution.mjs";
 
 function workspace(t){

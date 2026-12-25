@@ -14,7 +14,7 @@ import {manifest as sourceReceipt} from "../scripts/legacy-archive/generated/nat
 import {manifest as linkerReceipt} from "../scripts/legacy-archive/generated/native-elf-scalar-link-linux.mjs";
 import {readSelfhostSource} from "../src/selfhost/modules.mjs";
 import {linkNativeLinuxScalar} from "../src/native-machine-linux-container.mjs";
-import {linuxExecutableDomain} from "../src/native-machine-linux-domain.mjs";
+import {linuxExecutableDomain} from "../src/native-machine-linux.mjs";
 import {renderNativeDeclaration} from "../src/native-source.mjs";
 
 const program=compileNative(readFileSync(new URL("../src/selfhost/utf8.gs",import.meta.url),"utf8"));

@@ -6,7 +6,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { compileNative } from "../src/native-language.mjs";
 import { linuxBorrowedRegionPlan } from "../src/native-machine-linux-borrowed-domain.mjs";
-import { compileNativeLinuxBorrowed } from "../src/native-machine-linux-borrowed.mjs";
+import { compileNativeLinuxBorrowed } from "../src/native-machine-linux.mjs";
 import { verifyNativeLinuxRegions } from "../src/native-machine-linux-regions-verify.mjs";
 import { nativeRegionInputLayout } from "../src/native-machine-region-verify.mjs";
 

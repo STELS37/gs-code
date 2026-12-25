@@ -1,25 +1,24 @@
+import { validateNativeProgram, nativeFunctionTotal, nativeArguments, evaluateNative } from "./native-language.mjs";
+import { nativeRecordFields, nativeSequenceElementType, isNativeGenericSequenceType, nativeWordPrimitives, nativeChoiceCases, nativeCollectionStorage, nativeSequenceValue, variant } from "./native-values.mjs";
+import { nativeDefaultExpression } from "./native-constructive.mjs";
+import { typedRecordCoordinate, typedRecordCoordinates } from "./native-value-coordinates.mjs";
+import { nativeSequenceBuilderPlan } from "./native-append.mjs";
+import { canonical } from "./snapshot.mjs";
+import { shareNativeExpressionRoots, mapNativeExpressionGraph, nativeExpressionObjectHash } from "./native-expression-graph.mjs";
+import { nativeLazyOperators } from "./native-semantics.mjs";
+import { specializeNativeRecordContinuations } from "./native-record-continuations.mjs";
+import { compileRecordMachine } from "./native-record-machine.mjs";
+import { projectNativeRecordInternalCrypto } from "./native-record-crypto-machine.mjs";
+import { projectNativeRecordInternalVector } from "./native-record-vector-machine.mjs";
+import { nativeFunctions as storageLaws } from "../scripts/legacy-archive/generated/native-storage.mjs";
+
 // Exact integer GS over a uniquely owned, packed record region.
 // Scalar reads see the original immutable value. For a state-producing
 // expression, scalar operands are computed before changing its input;
 // only the final collection is observable. This is an explicit physical
 // projection, not a change to the unbounded mathematical language.
-import {validateNativeProgram,nativeFunctionTotal,nativeArguments} from "./native-language.mjs";
-import {nativeRecordFields,nativeSequenceElementType,isNativeGenericSequenceType,nativeWordPrimitives,nativeChoiceCases,nativeCollectionStorage,nativeSequenceValue,variant} from "./native-values.mjs";
-import {nativeDefaultExpression} from "./native-constructive.mjs";
-import {typedRecordCoordinate,typedRecordCoordinates} from "./native-value-coordinates.mjs";
-import {nativeSequenceBuilderPlan} from "./native-append.mjs";
-import {canonical} from "./snapshot.mjs";
 
-import {shareNativeExpressionRoots,mapNativeExpressionGraph,nativeExpressionObjectHash} from "./native-expression-graph.mjs";
-import {nativeLazyOperators} from "./native-semantics.mjs";
 
-import {ownedCaptureDemandIndex,ownedCaptureGuard} from "./native-record-demand.mjs";
-import {specializeNativeRecordContinuations} from "./native-record-continuations.mjs";
-import {specializeNativeRecordConstants} from "./native-record-constants.mjs";
-import {compileRecordMachine} from "./native-record-machine.mjs";
-import {projectNativeRecordInternalCrypto} from "./native-record-crypto-machine.mjs";
-import {projectNativeRecordInternalVector} from "./native-record-vector-machine.mjs";
-import {nativeFunctions as storageLaws} from "../scripts/legacy-archive/generated/native-storage.mjs";
 const fail=m=>{throw new Error("GS record buffer: "+m);};
 const SAFE=9007199254740991n,MIN=-(1n<<63n),MAX=(1n<<63n)-1n;
 const I32=0x7f,I64=0x7e,VOID=0x40;
@@ -2329,4 +2328,138 @@ export function unpackNativeRecordRegion(artifact,bytes,{type=artifact?.typedRec
     cache.set(key,result);return result;
   }
   return readCollection(type,base,count);
+}
+
+// --- merged from src/native-record-demand.mjs (R9) ---
+// Shared old-state demand analysis, extracted without semantic changes from
+// the existing owned-state projection. Both direct cuts and continuation
+// extraction use the same lazy-demand rules; no independent guard policy.
+// Recover the exact pre-transition demand of one otherwise optional
+// old observation. An unresolved post-transition selector is unknown,
+// not permission to evaluate either arm early. Mandatory observations
+// use the bitset analysis directly and never construct a guard.
+export function ownedCaptureDemandIndex(root,producer,captured,flags){
+  const parents=new Map(),order=new Map(),seen=new Set(),pending=[root];
+  while(pending.length){
+    const node=pending.pop();
+    if(seen.has(node)||node===producer||captured.has(node))continue;
+    seen.add(node);
+    for(const child of node.args??[]){
+      let users=parents.get(child);if(!users){users=new Set();parents.set(child,users);}
+      users.add(node);pending.push(child);
+    }
+  }
+  // flags was built in postorder. Only the consumer cut needs ranks;
+  // the potentially enormous producer and captured subgraphs do not.
+  for(const node of flags.keys())if(seen.has(node)||captured.has(node))order.set(node,order.size);
+  return {parents,order};
+}
+export function ownedCaptureGuard(root,target,index,flags){
+  const [yes,no]=shareNativeExpressionRoots([
+    {op:"literal",type:"bool",value:true},{op:"literal",type:"bool",value:false}]);
+  const term=(op,...args)=>shareNativeExpressionRoots([{op,type:"bool",args}])[0];
+  function either(a,b){
+    if(a===yes||b===yes)return yes;
+    if(a===no)return b;if(b===no||a===b)return a;
+    if(!a||!b)return;
+    return term("or",a,b);
+  }
+  function select(condition,a,b){
+    if(a===b)return a;
+    if(condition.op==="literal")return condition.value?a:b;
+    if(!a||!b||(flags.get(condition)&2))return;
+    if(a===yes&&b===no)return condition;
+    if(a===no&&b===yes)return term("not",condition);
+    return term("if",condition,a,b);
+  }
+  // Visit only the observation's actual ancestor slice, not every
+  // expression for every optional capture. A shared node has one guard
+  // per observation regardless of its expanded occurrence count.
+  const ancestors=new Set([target]),pending=[target];
+  while(pending.length)for(const parent of index.parents.get(pending.pop())??[]){
+    if(!ancestors.has(parent)){ancestors.add(parent);pending.push(parent);}
+  }
+  const guards=new Map([[target,yes]]);
+  for(const node of [...ancestors].sort((a,b)=>index.order.get(a)-index.order.get(b))){
+    if(node===target)continue;
+    const args=node.args.map(child=>guards.has(child)?guards.get(child):no),selection=nativeLazyOperators[node.op];
+    guards.set(node,selection?either(args[0],select(node.args[0],args[selection[1]],args[selection[0]])):
+      args.reduce(either,no));
+  }
+  return guards.get(root);
+}
+
+// --- merged from src/native-record-constants.mjs (R9) ---
+// Specialize immutable collection constants before assigning physical regions.
+// This is an execution projection: source identity and public ABI are retained.
+// Constants have no runtime pointer or mutable owner.
+
+const cached=new WeakMap(),arrays=new WeakMap();
+function constantArray(e){
+  if(e?.op!=="ints")return;
+  if(arrays.has(e))return arrays.get(e);
+  // Use the language's own arithmetic, not a second JS interpretation of
+  // signed integers or word operators. Only closed scalar intrinsic nodes
+  // are folded; user calls and counted recurrences are left to compilation.
+  const args=mapNativeExpressionGraph(e.args,(node,children)=>{
+    if(node.op==="literal")return node;
+    if(!node.callee&&["int","bool"].includes(node.type)&&children?.length&&
+      children.every(c=>c.op==="literal"&&["int","bool"].includes(c.type))){
+      try{
+        const value=evaluateNative({...node,args:children},{});
+        if(typeof value==="bigint"||typeof value==="boolean")
+          return {op:"literal",type:node.type,value:typeof value==="bigint"?String(value):value};
+      }catch{/* A non-foldable intrinsic remains an ordinary expression. */}
+    }
+    return children===undefined?node:{...node,args:children};
+  });
+  const result=args.every(a=>a.op==="literal"&&a.type==="int")?{...e,args}:undefined;
+  arrays.set(e,result);return result;
+}
+export function specializeNativeRecordConstants(input){
+  if(cached.has(input))return cached.get(input);
+  const declarations=[...input.functions],byName=new Map(declarations.map(f=>[f.name,f])),
+    names=new Set(byName.keys()),specialized=new Map();
+  let serial=0,changed=false;
+  function rewrite(e,args){
+    const node=args===undefined||args.every((a,i)=>a===e.args[i])?e:{...e,args};
+    if(node.op!=="call"&&node.op!=="iterate")return node;
+    const fn=byName.get(node.callee);
+    if(!fn)return node;
+    // The mutable seed is an actual region, never a captured constant.
+    // Iterate's first two operands are count and seed, not call arguments.
+    const owner=fn.resultType==="ints"?fn.parameters.findIndex(p=>p.type==="ints"):-1;
+    const constants=new Map();
+    for(let i=node.op==="iterate"?2:0;i<node.args.length;i++){
+      if(i===owner||fn.parameters[i]?.type!=="ints")continue;
+      const value=constantArray(node.args[i]);if(value)constants.set(i,value);
+    }
+    const selected=[...constants.keys()];
+    if(!selected.length)return node;
+    const key=JSON.stringify([fn.name,selected.map(i=>[i,constants.get(i).args.map(a=>a.value)])]);
+    let name=specialized.get(key);
+    if(name===undefined){
+      do{name="gs_record_constant_"+serial++;}while(names.has(name));
+      names.add(name);specialized.set(key,name);
+      const replacements=new Map(selected.map(i=>[fn.parameters[i].name,constants.get(i)]));
+      const roots=mapNativeExpressionGraph([fn.body,...fn.requires,...fn.ensures],(n,children)=>
+        n.op==="var"&&replacements.has(n.name)?replacements.get(n.name):
+          children===undefined?n:{...n,args:children});
+      const declaration={name,resultType:fn.resultType,parameters:fn.parameters.filter((_,i)=>!constants.has(i)),
+        body:roots[0],requires:roots.slice(1,1+fn.requires.length),ensures:roots.slice(1+fn.requires.length)};
+      byName.set(name,declaration);declarations.push(declaration);
+    }
+    changed=true;
+    return {...node,callee:name,args:node.args.filter((_,i)=>!constants.has(i))};
+  }
+  // Appending to this queue also specializes constants captured by another
+  // helper or counted recurrence. Exact value keys share one declaration.
+  const projected=[];
+  for(let i=0;i<declarations.length;i++){
+    const fn=declarations[i],roots=mapNativeExpressionGraph([fn.body,...fn.requires,...fn.ensures],rewrite);
+    projected.push({name:fn.name,resultType:fn.resultType,parameters:fn.parameters,body:roots[0],requires:roots.slice(1,1+fn.requires.length),ensures:roots.slice(1+fn.requires.length)});
+  }
+  const result={program:changed?validateNativeProgram({schema:input.schema,functions:projected}):input,
+    specializations:specialized.size};
+  cached.set(input,result);return result;
 }

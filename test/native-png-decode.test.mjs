@@ -14,7 +14,7 @@ import {readSelfhostSource,selfhostSourcePaths} from "../src/selfhost/modules.mj
 import {bootstrapTargets,emitBootstrapTarget} from "../src/selfhost/bootstrap-targets.mjs";
 import {pngDecodeModule,pngDecodeBootstrapTargets,pngDecodeExecutableTargets} from "../src/selfhost/modules.mjs";
 import {decodeNativeRasterPNG,inspectNativeRasterPNG,NativePNGDecodeError,rasterPNGDecodeKernelHash} from "../src/native-raster-png-decode.mjs";
-import {encodeNativeRasterPNG} from "../src/native-raster-png.mjs";
+import {encodeNativeRasterPNG} from "../src/native-raster-bridge.mjs";
 
 const source=readSelfhostSource(pngDecodeModule);
 const program=compileNative(source),linux=process.platform==="linux"&&process.arch==="x64";

@@ -5,7 +5,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {spawnSync} from "node:child_process";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
-import {specializeNativeRecordConstants} from "../src/native-record-constants.mjs";
+import {specializeNativeRecordConstants} from "../src/native-record-buffer.mjs";
 import {compileNativeRecordBuffer} from "../src/native-record-buffer.mjs";
 import {compileNativeLinuxRegions} from "../src/native-machine-linux-regions.mjs";
 

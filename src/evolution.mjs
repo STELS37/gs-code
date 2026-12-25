@@ -4,7 +4,7 @@ import { isNativeInvocation, isNativeType } from "./native-values.mjs";
 import { nativeComponentIndex, exportNativeComponent, linkNativeComponent, declarationOperation } from "./native-components.mjs";
 import { algorithmGoalTransitions, algorithmSchema, acceptedAlgorithmAlternatives, verifyAlgorithmRecipe, restorationSchema, acceptedRestorationTargets, restorationAlternatives, verifyRestorationRecipe, restorationClauseKeys, matchesAcceptedRestoration, restorationCoordinateIndex, restorationSemanticIndex } from "./evolution-algorithm.mjs";
 import { decodeNativeExpressionGraph, encodeNativeExpressionGraph, mapNativeExpressionGraph, nativeExpressionGraphHash, shareNativeExpressionRoots, shareEncodedNativeExpressionGraph, verifyNativeExpressionGraphHash, nativeExpressionObjectHash } from "./native-expression-graph.mjs";
-import { createNativeVerifier, verifyNativeRelationCertificate, compileNativeTask, nativeTaskGoalViews } from "./native-proof.mjs";
+import { createNativeVerifier, verifyNativeRelationCertificate, compileNativeTask, nativeTaskGoalViews, verifyNativeCertificate } from "./native-proof.mjs";
 import { createNativeIntegerBasis } from "./native-polynomial.mjs";
 import { createNativeUtilityQueue, nativeResources, quoteNativeWorkspace, reserveNativeWorkspace } from "./native-resources.mjs";
 import { hostname, cpus } from "node:os";
@@ -12,10 +12,8 @@ import { canonical, hashObject } from "./snapshot.mjs";
 import { openNativeJournal, NativeJournalConflict, ensureDirectory, publishFile } from "./native-journal.mjs";
 import { nativeObjectPageSize } from "./native-journal-object-pages.mjs";
 import { createNativeWorkCoordinator } from "./native-work.mjs";
-import { nativeGraphSchema, exportNativeProgramGraph, nativeFunctionObject } from "./native-program-codec.mjs";
-import { nativeArithmeticTuningTarget, nativeArithmeticTuningTargets } from "./native-codegen.mjs";
-import { assertProgram, evaluateEvolutionExperiment, evolutionEvidenceBody, evolutionMetric as metric } from "./evolution-evaluator.mjs";
-import { evaluatorIdentity, evaluatorScope } from "./evolution-evaluator-identity.mjs";
+import { nativeGraphSchema, exportNativeProgramGraph, nativeFunctionObject, isNativeProgramGraph } from "./native-program-codec.mjs";
+import { nativeArithmeticTuningTarget, nativeArithmeticTuningTargets, compileNativeModule } from "./native-codegen.mjs";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { createEvolutionRepairLookup, proofLead } from "./evolution-reuse.mjs";
@@ -31,6 +29,7 @@ import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { z } from "./zero-dep-schema.mjs";
 import { nativeComputationIndex } from "./native-computation.mjs";
 import { createServer } from "node:http";
+import { nativeModuleClosure } from "./native-module-identity.mjs";
 
 // A portable evidence graph for collaborative research. Immutable facts share
 // content identities; native experiments are re-derived, not trusted receipts.
@@ -3339,4 +3338,115 @@ export async function pullEvolution({peer,knowledge,importBundle,read,mirror,cov
       while(coveredRoots.size>256)coveredRoots.delete(coveredRoots.keys().next().value);
     }
   }
+}
+
+// --- merged from src/evolution-evaluator-identity.mjs (R9) ---
+// Scoped invalidation of the exact executable evidence evaluator.
+// Provenance-only computed resource reads in the proof cache and arithmetic
+// timing code do not run with the evaluator's native/no-disk/no-feedback
+// configuration. Other opaque resource loads conservatively include the
+// tree until their input dependencies are established.
+let scope;
+export const evaluatorIndexPath=new URL("./generated/evolution-evaluator-index.json",import.meta.url);
+export function buildEvaluatorScope({previous}={}){
+  const root=fileURLToPath(new URL("./",import.meta.url)),lock=fileURLToPath(new URL("../package-lock.json",import.meta.url));
+  const graph=nativeModuleClosure({root,entries:["evolution-evaluator.mjs"],lock,previous,derivedIndexes:["generated/evolution-evaluator-index.json"],
+    provenanceReaders:[
+      {module:"native-proof-cache.mjs",function:"fingerprint"},
+      {module:"native-arithmetic-feedback.mjs",function:"localEnvironment"}
+    ]});
+  return {...graph,identity:hashObject(["gs-code/evolution-evaluator-v2",graph.identity])};
+}
+export function evaluatorScope(){
+  if(scope)return scope;
+  let previous;
+  try{previous=JSON.parse(readFileSync(evaluatorIndexPath,"utf8"));}
+  catch(error){if(error.code!=="ENOENT"&&!(error instanceof SyntaxError))throw error;}
+  const {index,...graph}=buildEvaluatorScope({previous});
+  scope=Object.freeze(Object.fromEntries(Object.entries(graph).map(([key,value])=>[key,Array.isArray(value)?Object.freeze(value):value])));
+  return scope;
+}
+export const evaluatorIdentity=()=>evaluatorScope().identity;
+
+// --- merged from src/evolution-evaluator.mjs (R9) ---
+// Exact native evaluator semantics. Research storage, scheduling and UI are
+// deliberately outside this executable dependency graph.
+
+const _evId=z.string().regex(/^[a-f0-9]{64}$/),_evText=z.string().trim().min(1),_evJson=z.json();
+export const evolutionMetric=z.strictObject({name:_evText,unit:_evText,baseline:z.number().finite(),candidate:z.number().finite()});
+const _evMetric=evolutionMetric;
+const _evEqual=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
+const _evFail=msg=>{throw new Error("GS evolution: "+msg);};
+const _evOwn=(o,k)=>Object.hasOwn(o,k);
+const _evVerdict=z.enum(["positive","negative","inconclusive"]);
+export const evolutionEvidenceBody=z.strictObject({experiment:_evId,evaluator:_evId,report:z.strictObject({
+  verdict:_evVerdict,behavior:z.strictObject({status:_evText,identical:z.number().int().nonnegative(),
+    functions:z.array(_evJson),unexpectedChanges:z.number().int().nonnegative(),unresolved:z.number().int().nonnegative()}),
+  goals:z.strictObject({status:_evText,goals:z.array(_evJson)}).optional(),
+  contracts:z.strictObject({status:_evText,functions:z.array(_evJson)}),
+  certificates:z.array(_evJson),metrics:z.array(_evMetric),scope:_evText})});
+export function assertProgram(record){
+  const p=validateNativeProgram(record.body.program);
+  const wire=isNativeProgramGraph(record.body.program)?exportNativeProgramGraph(p):p;
+  if(!_evEqual(wire,record.body.program))_evFail("program is not canonical");
+  return p;
+}
+function _evRow(value){
+  const result={};
+  for(const k of ["name","function","goal","goalHash","status","counterexample"])
+    if(_evOwn(value,k))result[k]=value[k];
+  return result;
+}
+export async function evaluateEvolutionExperiment(record,get){
+  const {baseline,candidate,goals}=record.body;
+  const before=assertProgram(get(baseline)),after=assertProgram(get(candidate));
+  const intended=goals?[...new Set(goals.map(g=>g.function))]:[];
+  const verifier=await createNativeVerifier({solver:"native",proofSpace:false});
+  try{
+    const behavior=await verifier.compareBehavior(before,after,{intendedChanges:intended});
+    const task=goals?await verifier.verifyGoals(before,after,goals):undefined;
+    const contracts=await verifier.checkProgram(after);
+    const certificates=[];
+    for(const f of behavior.functions){
+      if(f.status!=="preserved"||!f.certificateAvailable)continue;
+      const selector={kind:"behavior",function:f.name};
+      const result=await verifier.relationCertificate(before,after,selector);
+      if(result.status!=="available")continue;
+      const checked=verifyNativeRelationCertificate(before,after,selector,result.certificate);
+      if(checked.status!=="verified")_evFail("independent certificate check failed for "+f.name);
+      certificates.push({kind:"behavior",function:f.name,certificate:result.certificate});
+    }
+    for(let i=0;i<(task?.goals.length??0);i++){
+      if(task.goals[i].status!=="proven"||!task.goals[i].certificateAvailable)continue;
+      const selector={kind:"goal",goal:goals[i]};
+      const result=await verifier.relationCertificate(before,after,selector);
+      if(result.status!=="available")continue;
+      if(verifyNativeRelationCertificate(before,after,selector,result.certificate).status!=="verified")
+        _evFail("independent goal certificate check failed");
+      certificates.push({kind:"goal",index:i,certificate:result.certificate});
+    }
+    for(const f of contracts.functions){
+      if(f.status!=="proven"||!f.certificateAvailable)continue;
+      const result=await verifier.certificate(after,f.name);
+      if(result.status!=="available")continue;
+      if(verifyNativeCertificate(after,f.name,result.certificate).status!=="verified")
+        _evFail("independent contract certificate check failed for "+f.name);
+      certificates.push({kind:"contract",function:f.name,certificate:result.certificate});
+    }
+    const unexpected=behavior.functions.filter(f=>!intended.includes(f.name)&&["changed","interface-changed"].includes(f.status));
+    // A goal does not authorize arbitrary unproved collateral behavior.
+    const unresolved=behavior.functions.filter(f=>["unknown","unreachable"].includes(f.status));
+    const contractFailed=contracts.functions.some(f=>f.status==="failed");
+    const contractUnknown=contracts.functions.some(f=>["unknown","unreachable"].includes(f.status));
+    const verdict=unexpected.length||task?.status==="failed"||contractFailed?"negative":
+      unresolved.length||task&&task.status!=="proven"||contractUnknown?"inconclusive":"positive";
+    const report={verdict,behavior:{status:behavior.status,identical:behavior.identical,
+      functions:behavior.functions.map(_evRow),unexpectedChanges:unexpected.length,unresolved:unresolved.length},
+      ...(task?{goals:{status:task.status,goals:task.goals.map(_evRow)}}:{}),contracts:{status:contracts.status,functions:contracts.functions.map(_evRow)},certificates,
+      metrics:[{name:"emitted-js-size",unit:"bytes",
+        baseline:Buffer.byteLength(compileNativeModule(before).source),
+        candidate:Buffer.byteLength(compileNativeModule(after).source)}],
+      scope:"Native return values and definedness on baseline-defined inputs, explicit typed result goals when supplied and candidate declared contracts. Positive refers to semantic checks, not measured performance or whole-application correctness."};
+    return report;
+  }finally{await verifier.close();}
 }
