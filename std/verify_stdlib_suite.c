@@ -1176,6 +1176,272 @@ static void time_format_rfc3339_utc(int64_t epoch, char out[21]) {
   fmt_ndigits(sec, 2, out + 17); out[19] = 'Z'; out[20] = '\0';
 }
 
+/* ==== 14. std/ip (strict IPv4/CIDR parse, format, subnet match) ==== */
+static int ip_parse_v4_span(const char *s, size_t len, uint32_t *out_ip) {
+  size_t i = 0;
+  uint32_t ip = 0;
+  for (int oct = 0; oct < 4; oct++) {
+    if (i >= len || s[i] < '0' || s[i] > '9') return 1;
+    size_t start = i;
+    uint32_t val = 0;
+    while (i < len && s[i] >= '0' && s[i] <= '9') {
+      val = val * 10 + (uint32_t)(s[i] - '0');
+      if (val > 255) return 3;
+      i++;
+    }
+    if (i - start > 1 && s[start] == '0') return 2; /* leading zero */
+    ip = (ip << 8) | val;
+    if (oct < 3) {
+      if (i >= len || s[i] != '.') return 1;
+      i++;
+    }
+  }
+  if (i != len) return 1;
+  *out_ip = ip;
+  return 0;
+}
+
+static int ip_parse_cidr(const char *s, uint32_t *out_net, int *out_prefix) {
+  size_t len = gs_strlen(s);
+  size_t slash = len;
+  for (size_t i = 0; i < len; i++) {
+    if (s[i] == '/') { slash = i; break; }
+  }
+  if (slash == len || slash + 1 >= len) return 1;
+  uint32_t ip = 0;
+  int rc = ip_parse_v4_span(s, slash, &ip);
+  if (rc != 0) return rc;
+  size_t pstart = slash + 1;
+  int p = 0;
+  for (size_t i = pstart; i < len; i++) {
+    if (s[i] < '0' || s[i] > '9') return 1;
+    p = p * 10 + (s[i] - '0');
+    if (p > 32) return 3;
+  }
+  if (len - pstart > 1 && s[pstart] == '0') return 2;
+  uint32_t mask = (p == 0) ? 0U : (0xFFFFFFFFU << (32 - p));
+  *out_net = ip & mask;
+  *out_prefix = p;
+  return 0;
+}
+
+static int ip_cidr_contains(uint32_t net, int prefix, uint32_t ip) {
+  uint32_t mask = (prefix == 0) ? 0U : (0xFFFFFFFFU << (32 - prefix));
+  return (ip & mask) == (net & mask);
+}
+
+static void ip_format_v4(uint32_t ip, char out[16]) {
+  size_t p = 0;
+  for (int oct = 0; oct < 4; oct++) {
+    uint32_t v = (ip >> (24 - oct * 8)) & 0xFFU;
+    char tmp[3]; int n = 0;
+    if (v == 0) tmp[n++] = '0';
+    else while (v > 0) { tmp[n++] = (char)('0' + (v % 10)); v /= 10; }
+    for (int k = n - 1; k >= 0; k--) out[p++] = tmp[k];
+    if (oct < 3) out[p++] = '.';
+  }
+  out[p] = '\0';
+}
+
+/* ==== 15. std/semver (strict SemVer 2.0.0 parse, compare, prerelease) ==== */
+typedef struct {
+  int64_t maj, min, pat;
+  const char *pre;
+  size_t pre_len;
+} SemVer;
+
+static int sv_is_ident_char(char c) {
+  return (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || c == '-';
+}
+
+static int sv_parse_u64_strict(const char *s, size_t len, size_t *pos, int64_t *out) {
+  size_t start = *pos;
+  if (start >= len || s[start] < '0' || s[start] > '9') return 1;
+  int64_t v = 0;
+  size_t i = start;
+  while (i < len && s[i] >= '0' && s[i] <= '9') {
+    int d = s[i] - '0';
+    if (v > (9223372036854775807LL - d) / 10) return 3;
+    v = v * 10 + d;
+    i++;
+  }
+  if (i - start > 1 && s[start] == '0') return 2; /* leading zero */
+  *pos = i;
+  *out = v;
+  return 0;
+}
+
+static int semver_parse(const char *s, SemVer *out) {
+  size_t len = gs_strlen(s);
+  size_t i = 0;
+  int rc;
+  out->pre = NULL; out->pre_len = 0;
+  if ((rc = sv_parse_u64_strict(s, len, &i, &out->maj)) != 0) return rc;
+  if (i >= len || s[i++] != '.') return 1;
+  if ((rc = sv_parse_u64_strict(s, len, &i, &out->min)) != 0) return rc;
+  if (i >= len || s[i++] != '.') return 1;
+  if ((rc = sv_parse_u64_strict(s, len, &i, &out->pat)) != 0) return rc;
+  if (i < len && s[i] == '-') {
+    i++;
+    size_t pstart = i;
+    if (i >= len) return 1;
+    while (i < len && s[i] != '+') {
+      size_t id_start = i;
+      int all_digits = 1;
+      while (i < len && s[i] != '.' && s[i] != '+') {
+        if (!sv_is_ident_char(s[i])) return 1;
+        if (s[i] < '0' || s[i] > '9') all_digits = 0;
+        i++;
+      }
+      if (i == id_start) return 1;
+      if (all_digits && (i - id_start) > 1 && s[id_start] == '0') return 2;
+      if (i < len && s[i] == '.') {
+        i++;
+        if (i >= len || s[i] == '+') return 1;
+      }
+    }
+    out->pre = s + pstart;
+    out->pre_len = i - pstart;
+  }
+  if (i < len && s[i] == '+') {
+    i++;
+    if (i >= len) return 1;
+    while (i < len) {
+      size_t id_start = i;
+      while (i < len && s[i] != '.') {
+        if (!sv_is_ident_char(s[i])) return 1;
+        i++;
+      }
+      if (i == id_start) return 1;
+      if (i < len && s[i] == '.') { i++; if (i >= len) return 1; }
+    }
+  }
+  return (i == len) ? 0 : 1;
+}
+
+static int semver_cmp_pre_ident(const char *a, size_t al, const char *b, size_t bl) {
+  int ad = 1, bd = 1;
+  for (size_t i = 0; i < al; i++) if (a[i] < '0' || a[i] > '9') ad = 0;
+  for (size_t i = 0; i < bl; i++) if (b[i] < '0' || b[i] > '9') bd = 0;
+  if (ad && bd) {
+    if (al != bl) return al < bl ? -1 : 1;
+    for (size_t i = 0; i < al; i++) if (a[i] != b[i]) return a[i] < b[i] ? -1 : 1;
+    return 0;
+  }
+  if (ad && !bd) return -1;
+  if (!ad && bd) return 1;
+  size_t mn = al < bl ? al : bl;
+  for (size_t i = 0; i < mn; i++) if (a[i] != b[i]) return a[i] < b[i] ? -1 : 1;
+  return al < bl ? -1 : (al > bl ? 1 : 0);
+}
+
+static int semver_cmp(const SemVer *a, const SemVer *b) {
+  if (a->maj != b->maj) return a->maj < b->maj ? -1 : 1;
+  if (a->min != b->min) return a->min < b->min ? -1 : 1;
+  if (a->pat != b->pat) return a->pat < b->pat ? -1 : 1;
+  if (a->pre_len == 0 && b->pre_len == 0) return 0;
+  if (a->pre_len == 0) return 1;  /* release > prerelease */
+  if (b->pre_len == 0) return -1;
+  size_t ia = 0, ib = 0;
+  while (ia < a->pre_len && ib < b->pre_len) {
+    size_t ea = ia, eb = ib;
+    while (ea < a->pre_len && a->pre[ea] != '.') ea++;
+    while (eb < b->pre_len && b->pre[eb] != '.') eb++;
+    int c = semver_cmp_pre_ident(a->pre + ia, ea - ia, b->pre + ib, eb - ib);
+    if (c != 0) return c;
+    ia = (ea < a->pre_len) ? ea + 1 : ea;
+    ib = (eb < b->pre_len) ? eb + 1 : eb;
+  }
+  if (ia < a->pre_len) return 1;
+  if (ib < b->pre_len) return -1;
+  return 0;
+}
+
+/* ==== 16. std/uuid (RFC 4122/9562 strict parse, validate, canonical lowercase) ==== */
+static int uuid_parse_canonical(const char *s, uint8_t out[16], int *out_ver, int *out_rfc_var) {
+  if (gs_strlen(s) != 36) return 1;
+  size_t bi = 0;
+  int hi = -1;
+  for (size_t i = 0; i < 36; i++) {
+    if (i == 8 || i == 13 || i == 18 || i == 23) {
+      if (s[i] != '-') return 1;
+      continue;
+    }
+    int v = ct_hex_nibble((unsigned char)s[i]);
+    if (v < 0) return 2;
+    if (hi < 0) hi = v;
+    else { out[bi++] = (uint8_t)((hi << 4) | v); hi = -1; }
+  }
+  if (bi != 16) return 1;
+  if (out_ver) *out_ver = (out[6] >> 4) & 0x0F;
+  if (out_rfc_var) *out_rfc_var = ((out[8] & 0xC0) == 0x80) ? 1 : 0;
+  return 0;
+}
+
+static void uuid_format_lower(const uint8_t b[16], char out[37]) {
+  static const char lo[] = "0123456789abcdef";
+  size_t p = 0;
+  for (size_t i = 0; i < 16; i++) {
+    if (i == 4 || i == 6 || i == 8 || i == 10) out[p++] = '-';
+    out[p++] = lo[(b[i] >> 4) & 0x0F];
+    out[p++] = lo[b[i] & 0x0F];
+  }
+  out[p] = '\0';
+}
+
+/* ==== 17. std/kv (strict KEY=VAL / dotenv parser, rejects ctrl/NUL/unclosed/dup) ==== */
+static int kv_is_key_head(unsigned char c) {
+  return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || c == '_';
+}
+static int kv_is_key_char(unsigned char c) {
+  return kv_is_key_head(c) || (c >= '0' && c <= '9');
+}
+static int kv_is_ctrl(unsigned char c) {
+  return (c < 32 && c != '\t') || c == 127;
+}
+static int kv_parse_dotenv(const char *buf, size_t len, int *out_count) {
+  const char *keys[32];
+  size_t klens[32];
+  int cnt = 0;
+  size_t i = 0;
+  while (i < len) {
+    size_t lstart = i;
+    while (i < len && buf[i] != '\n' && buf[i] != '\r') {
+      unsigned char c = (unsigned char)buf[i];
+      if (c == 0 || kv_is_ctrl(c)) return 2;
+      i++;
+    }
+    size_t lend = i;
+    if (i < len && buf[i] == '\r' && i + 1 < len && buf[i + 1] == '\n') i += 2;
+    else if (i < len && buf[i] == '\n') i++;
+    if (lend == lstart || buf[lstart] == '#') continue;
+    size_t p = lstart;
+    if (!kv_is_key_head((unsigned char)buf[p])) return 1;
+    size_t kstart = p;
+    while (p < lend && kv_is_key_char((unsigned char)buf[p])) p++;
+    size_t klen = p - kstart;
+    if (p >= lend || buf[p] != '=') return 1;
+    p++;
+    for (int k = 0; k < cnt; k++) {
+      if (klens[k] == klen && gs_memcmp(keys[k], buf + kstart, klen) == 0) return 4; /* dup */
+    }
+    if (cnt < 32) { keys[cnt] = buf + kstart; klens[cnt] = klen; cnt++; }
+    if (p < lend && (buf[p] == '"' || buf[p] == '\'')) {
+      char q = buf[p++];
+      int closed = 0;
+      while (p < lend) {
+        if (buf[p] == '\\' && q == '"' && p + 1 < lend) { p += 2; continue; }
+        if (buf[p] == q) { p++; closed = 1; break; }
+        p++;
+      }
+      if (!closed) return 3; /* unclosed quote */
+      if (p != lend) return 1;
+    }
+  }
+  if (out_count) *out_count = cnt;
+  return 0;
+}
+
 static void run_selftest(void) {
   /* 1. std/fmt checks */
   check(std_fmt_hex_nibble(0) == '0', "fmt_hex_nibble_0");
@@ -1415,6 +1681,57 @@ static void run_selftest(void) {
   check(time_parse_rfc3339("1900-02-29T00:00:00Z", &t_ep) == 0, "time_reject_nonleap_1900");
   check(time_parse_rfc3339("2024-13-01T00:00:00Z", &t_ep) == 0, "time_reject_bad_month");
   check(time_parse_rfc3339("2024-01-01T24:00:00Z", &t_ep) == 0, "time_reject_bad_hour");
+
+  /* 14. std/ip (strict IPv4/CIDR parse, canonical format, subnet match) */
+  uint32_t ip1 = 0, ip2 = 0, net1 = 0; int pfx = 0; char ipbuf[16];
+  check(ip_parse_cidr("10.66.1.2/24", &net1, &pfx) == 0 && pfx == 24, "ip_cidr_parse_ok");
+  ip_format_v4(net1, ipbuf);
+  check(gs_streq(ipbuf, "10.66.1.0"), "ip_format_canonical");
+  check(ip_parse_v4_span("10.66.1.250", 11, &ip1) == 0 && ip_cidr_contains(net1, pfx, ip1), "ip_cidr_contains_yes");
+  check(ip_parse_v4_span("10.66.2.1", 9, &ip2) == 0 && !ip_cidr_contains(net1, pfx, ip2), "ip_cidr_contains_no");
+  check(ip_parse_v4_span("01.2.3.4", 8, &ip1) == 2, "ip_reject_leading_zero");
+  check(ip_parse_v4_span("256.0.0.1", 9, &ip1) == 3, "ip_reject_octet_oob");
+  check(ip_parse_cidr("10.0.0.0/33", &net1, &pfx) == 3, "ip_reject_prefix_oob");
+  check(ip_parse_cidr("10.0.0.0/08", &net1, &pfx) == 2, "ip_reject_prefix_leading_zero");
+
+  /* 15. std/semver (strict SemVer 2.0.0 parse, compare, prerelease) */
+  SemVer sv1, sv2, sv3;
+  check(semver_parse("1.2.3-alpha.1+build.7", &sv1) == 0 && sv1.maj == 1 && sv1.min == 2 && sv1.pat == 3, "semver_parse_full");
+  check(semver_parse("1.2.3-alpha.beta", &sv2) == 0, "semver_parse_pre_alpha_beta");
+  check(semver_parse("1.2.3", &sv3) == 0, "semver_parse_release");
+  check(semver_cmp(&sv1, &sv2) < 0, "semver_cmp_num_lt_alpha");
+  check(semver_cmp(&sv2, &sv3) < 0, "semver_cmp_pre_lt_rel");
+  SemVer sv4;
+  check(semver_parse("1.2.3+build.99", &sv4) == 0 && semver_cmp(&sv3, &sv4) == 0, "semver_cmp_build_ignored");
+  check(semver_parse("01.2.3", &sv4) == 2, "semver_reject_leading_zero_maj");
+  check(semver_parse("1.2.3-01", &sv4) == 2, "semver_reject_leading_zero_pre");
+  check(semver_parse("1.2", &sv4) == 1, "semver_reject_short");
+  check(semver_parse("1.2.3-", &sv4) == 1, "semver_reject_empty_pre");
+
+  /* 16. std/uuid (RFC 4122/9562 strict parse, version/variant, lowercase) */
+  uint8_t ub[16]; int uver = 0, uvar = 0; char ubuf[37];
+  check(uuid_parse_canonical("550E8400-E29B-41D4-A716-446655440000", ub, &uver, &uvar) == 0 &&
+        uver == 4 && uvar == 1, "uuid_parse_v4_rfc4122");
+  uuid_format_lower(ub, ubuf);
+  check(gs_streq(ubuf, "550e8400-e29b-41d4-a716-446655440000"), "uuid_format_lower");
+  check(uuid_parse_canonical("550e8400e29b41d4a716446655440000", ub, &uver, &uvar) == 1, "uuid_reject_no_dashes");
+  check(uuid_parse_canonical("550e8400-e29b-41d4-a716-44665544000g", ub, &uver, &uvar) == 2, "uuid_reject_bad_hex");
+  check(uuid_parse_canonical("550e8400-e29b-41d4-a716-44665544000", ub, &uver, &uvar) == 1, "uuid_reject_short");
+
+  /* 17. std/kv (strict KEY=VAL / dotenv parser) */
+  int kvcnt = 0;
+  const char *kv_ok = "# comment\nFOO=bar\nBAZ=\"hello \\\"world\\\"\"\r\nQUX='single'\n";
+  check(kv_parse_dotenv(kv_ok, gs_strlen(kv_ok), &kvcnt) == 0 && kvcnt == 3, "kv_valid_dotenv");
+  const char *kv_dup = "A=1\nB=2\nA=3\n";
+  check(kv_parse_dotenv(kv_dup, gs_strlen(kv_dup), &kvcnt) == 4, "kv_reject_dup_key");
+  const char *kv_uncl = "MSG=\"oops\n";
+  check(kv_parse_dotenv(kv_uncl, gs_strlen(kv_uncl), &kvcnt) == 3, "kv_reject_unclosed_quote");
+  const char kv_nul[] = {'A', '=', '1', '\0', '2'};
+  check(kv_parse_dotenv(kv_nul, 5, &kvcnt) == 2, "kv_reject_nul");
+  const char *kv_badkey = "1BAD=val\n";
+  check(kv_parse_dotenv(kv_badkey, gs_strlen(kv_badkey), &kvcnt) == 1, "kv_reject_bad_key");
+  const char kv_ctrl[] = {'A', '=', 0x07, '\n'};
+  check(kv_parse_dotenv(kv_ctrl, 4, &kvcnt) == 2, "kv_reject_ctrl_char");
 
   /* Verify O_NOFOLLOW constant */
   check(GS_O_NOFOLLOW == 0400000, "o_nofollow_flag");

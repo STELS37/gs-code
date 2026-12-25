@@ -61,3 +61,7 @@ std/validate	std/validate.gs	core	1	std/math	Zero-libc SHA-256 hex, hex32 prefix
 std/os-fs	std/os-fs.gs	os	1	std/bits	Zero-libc Linux x86-64 OS/FS syscall, mode, immutable, flock & getdents64 contract primitives
 std/sqlite-ro	std/sqlite-ro.gs	data	1	std/bits,std/math	Zero-libc read-only SQLite3 v3 header, page-size, integrity & B-tree page primitives
 std/proc	std/proc.gs	os	1	std/bits	Zero-libc Linux x86-64 process lifecycle syscall constants (fork/vfork/execve/wait4/pipe2/dup2/kill/exit_group), wait status decoders, and argv/env validation
+std/ip	std/ip.gs	net	1	std/net-address	Strict IPv4/CIDR parse, canonical string format & subnet containment match contracts
+std/semver	std/semver.gs	core	1	std/math	Strict SemVer 2.0.0 parse, compare & prerelease precedence contracts (zero-alloc)
+std/uuid	std/uuid.gs	data	1	std/hex	RFC 4122/9562 strict UUID parse, version/variant validation & canonical lowercase format
+std/kv	std/kv.gs	data	1	std/math	Strict KEY=VAL / dotenv line parser contracts (rejects ctrl, NUL, unclosed quotes, dup keys)
