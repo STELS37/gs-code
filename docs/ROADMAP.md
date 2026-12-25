@@ -327,12 +327,52 @@ Exact result contracts can now define executable functions without a duplicated 
 
 The existing goal and repair path can now isolate a unit-coefficient integer result, combine guarded bounds into interval projections and construct joint edits before source-site search. The same constructive kernel now supports implicit declarations from interval constraints, Boolean combinations of isolated integer relations, and Boolean result predicates, using deterministic witnesses and the existing independent verifier. Controlled comparisons establish broader solved-task coverage and preservation of already feasible results, not a universal synthesizer. Extend this direction by measuring end-to-end completed application tasks and letting evidence determine the most useful next mathematical fragment.
 
+## Next-phase execution plan: Closing the Agent-Native & Pure-GS Gap (2026-12-25)
+
+Baseline audit (`main @ 00d4e4c2`, `S1–S5 = 240,006 B`, `FN_MAX = 1024`, 6 production pure-GS apps at `0.5–2 ms/op` and `<1 MB` RSS, `Unified Visual Semantics Core v5` at `490/490` Chromium CDP parity) established two structural bottlenecks that limit AI-agent productivity today:
+1. **Two-world split:** agent-ergonomic tooling (`Agent Authoring Kernel v2`, WP contract repair, TypeScript migration, semantic graph, MCP modes) lives in hosted Node.js (`src/*.mjs`), while the production pure-GS compiler (`S1–S5`) is a bare scalar batch compiler.
+2. **Low-level authoring friction & monolithic files:** lacking bitwise/div/mod operators, structs, and a structured ABI forces agents into manual bit-subtraction cascades (e.g. `apps/pure-gs/myvpn/main.gs`) and 210–258 KB monolithic `main.gs` edits, burning context tokens and creating multi-agent merge contention.
+
+Execute the following phases in priority order; every phase is gated by reproducible verification and measurable agent-cost metrics:
+
+### Phase P0 — Control-plane hygiene & red-gate closure (immediate)
+- **Fix active `gs-doctor.sh` failures:** bring `GS_ZLG_SHA256SUMS_VERIFY`, `GS_SUBSYSTEMS_SHA256` (`2/24` failing), and `GS_MANIFEST_ABI_SYNC` (missing `manifest.json` / `gs_detect_scalars.elf`) back to `PASS`.
+- **Workspace hygiene:** audit and clear stale untracked residue without disturbing active parallel-agent outputs, and keep a clean boundary between canonical pure-GS code (`selfhost-pure-gs/`, `apps/pure-gs/`) and transitional hosted/C artifacts.
+- **Gate:** `sh scripts/gs-doctor.sh` exits `0` with `0` `FAIL` lines, `GS_SELF_TEST` passes `49/49`, `MCPBACKUP_COUNT=0`.
+
+### Phase P1 — Native expressiveness & Zero-Copy Frame ABI in `S1–S5`
+- **Eliminate "ternary assembly":** add native x86-64 lowering in `S1–S5` for bitwise operators (`&`, `|`, `^`, `<<`, `>>`), exact integer division/modulo (`/`, `%`), zero-arg functions, and full 64-bit integer literals without manual subtraction cascades.
+- **Typed `struct` / bitfield projections & Frame/Slice ABI:** replace the `--scalars 15` `stdin` ceiling with a length-prefixed/schema-bound Zero-Copy Frame ABI so functions accept and return typed records and byte/int slices directly.
+- **Target & gate:** 3–10× reduction in `.gs` source size and token count on production policy/routing kernels (starting with `apps/pure-gs/myvpn/main.gs`), `5/5` self-hosting fixpoint preserved, bit-exact parity across all 6 apps.
+
+### Phase P2 — Native Zero-Libc Authoring Kernel & WP-Repair
+- **Unify "brains" and "muscles":** port deterministic zero-retraining authoring normalization (`Agent Authoring Kernel v2`: cross-language idiom lowering, local + cross-function parameter type inference, pure block lowering) and topological weakest-precondition (WP) `requires` repair from Node.js (`src/native-diagnostics.mjs`, `src/native-pure-repair.mjs`) into a standalone zero-libc binary (`gs-native --check --autofix --repair --json`).
+- **Compact agent feedback:** emit machine-readable canonical diffs, inferred signatures, and 1-line minimal counterexamples instead of raw parser traces.
+- **Target & gate:** `>= 22/22` parity on `benchmark-agent-authoring-autofix`, `< 10 ms` median latency, `0` Node.js/libc runtime dependencies.
+
+### Phase P3 — Symbol-Level Semantic Store & Incremental Modular Compilation
+- **Zero-context symbol editing:** move agents off editing 200–258 KB monolithic `main.gs` files onto a content-addressed semantic graph CLI:
+  - `gs-query <symbol>` returns only the target function plus direct dependency signatures/contracts (`requires`/`ensures`), targeting **80–95% input-token reduction**.
+  - `gs-patch <symbol>` validates, repairs, and commits symbol-level deltas atomically, eliminating multi-agent file conflicts.
+- **Incremental modular compilation:** address the `S2_resolver` (~59.5%) + `S4_emitter` (~26.2%) full-unit compile bottleneck by caching content-addressed IR/ELF object chunks by canonical AST hash and linking incrementally.
+- **Target & gate:** `< 50 ms` single-symbol incremental rebuild on 250 KB apps with bit-exact parity against cold full builds.
+
+### Phase P4 — Native Capability-Based I/O & Service Runtime
+- **Promote pure-GS from pure calculators to full services:** add a minimal, statically checked capability-based effect runtime over Linux syscalls (`epoll`/`io_uring`, TCP/Unix sockets, `mmap` KV pages, native HTTP/1.1 + streaming JSON built on existing `src/selfhost/` protocol modules).
+- **Capability safety:** prove at compile time which network/filesystem/clock syscalls a binary can invoke, enabling agents to ship entire microservices as single `50–150 KB` static zero-libc ELF64 binaries without Python/Node/shell wrappers.
+- **Target & gate:** at least one production daemon migrated end-to-end (transport + logic + persistence) with zero external runtime dependencies and verified soak/fuzz parity.
+
+### Phase P5 — Agentic Arena Benchmark & Self-Evolving Stdlib
+- **End-to-end empirical benchmark:** build an automated 30–50 task held-out benchmark drawn from real workloads (`myvpn`, `greenchat`, `tender`, `office-managers-os`, `slteshka`, `ledger`) comparing identical LLM budgets on **GS Code vs TypeScript/Python/Rust** across **total tokens (including retries), first-pass success rate, wall-clock time to green build, escaped regressions, and runtime latency/RSS**.
+- **Self-evolving stdlib:** connect `Evolution Protocol` semantic equivalence checks directly to the native authoring loop so newly written functions automatically reuse already-proved stdlib implementations by canonical computation hash instead of duplicating code.
+- **Target & gate:** statistically verified net win in total tokens and escaped regressions on unchanged frontier models against TypeScript/Python baselines.
+
 ## Work ordering
 
-Use the [vision milestones](VISION.md#acceptance-milestones) as acceptance gates across these parallel tracks. Near-term priority is a reproducible native self-hosting path plus complete verified application slices that remove real blockers; do not expand into a new operating environment before measured host limitations justify it.
+Use the [vision milestones](VISION.md#acceptance-milestones) as acceptance gates across these parallel tracks. Near-term priority is executing **P0 → P1 → P2 → P3** to unify native self-hosting with zero-friction agent authoring, followed by **P4** (native capability I/O) and **P5** (empirical Agentic Arena & self-evolving stdlib); do not expand into a new operating environment before measured host limitations justify it.
 
-1. **Machine-level foundations and GS Code language for agents.** Develop the bit-exact machine semantics, proof-directed representation and machine lowering described above as a foundational priority. Build the language and compiler on the same shared semantic representation; typed interfaces, executable contracts, state and effects supply information to the low-level optimizer.
-2. **Agent effectiveness (parallel foundational priority).** Follow [the agent authoring research track](#agent-authoring-effectiveness--foundational-research-track) from the outset, alongside self-hosting. Use existing models, independently checked held-out tasks and total completed-task cost to prioritize language and semantic-kernel changes. Retain and share both successful discoveries and reproducible failures.
-3. **Universal compatibility.** Develop an adapter SDK and conformance suite for the versioned semantic representation. Extend compiler adapters, cross-language protocols and verification across databases and browser interfaces.
+1. **Control-plane green gates & `S1–S5` expressiveness (P0–P1).** Close the 3 failing `gs-doctor` checks, then add bitwise/div/mod, structs, and Zero-Copy Frame ABI to `S1–S5` so agents stop writing manual bit-subtraction cascades.
+2. **Native agent ergonomics & incremental symbol compilation (P2–P3).** Port `Authoring Kernel v2` + WP-repair into zero-libc `gs-native`, replace monolithic file edits with `gs-query`/`gs-patch` symbol transactions, and add content-addressed incremental linking to eliminate the `S2+S4` compile bottleneck.
+3. **Full-service capability runtime & empirical agent benchmarks (P4–P5).** Extend pure-GS with statically checked I/O capabilities so agents can ship complete services without host wrappers, and validate every language/compiler change against the real-world Agentic Arena token/correctness benchmark.
 
 Develop these tracks together where they share infrastructure. Prioritize correctness and real agent outcomes over frequent version publication.
