@@ -287,7 +287,11 @@ $_ld_best"
     for s in source-inventory-builder.gs source-inventory-resolver.gs record-projector.gs record-emitter.gs record-elf-linker.gs; do
       for sd in "$STACK_DIR/repo/src/selfhost" "$STACK_DIR/src"; do
         if [ -f "$sd/$s" ]; then
-          copy_if_changed "$sd/$s" "selfhost-pure-gs/src/$s" 644
+          if [ -L "selfhost-pure-gs/src/$s" ]; then
+            copy_if_changed "$sd/$s" "src/selfhost/$s" 644
+          else
+            copy_if_changed "$sd/$s" "selfhost-pure-gs/src/$s" 644
+          fi
           break
         fi
       done

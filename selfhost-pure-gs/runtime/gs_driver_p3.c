@@ -112,15 +112,15 @@ typedef struct {
 } StageSpec;
 
 static const StageSpec STAGES[5] = {
-    { "S1", "selfhost-pure-gs/src/source-inventory-builder.gs",
+    { "S1", "src/selfhost/source-inventory-builder.gs",
             "native-source-inventory-builder-linux.elf",  "2", "1048576,262144,0" },
-    { "S2", "selfhost-pure-gs/src/source-inventory-resolver.gs",
+    { "S2", "src/selfhost/source-inventory-resolver.gs",
             "native-source-inventory-resolver-linux.elf", "8", "1048576,393216,0" },
-    { "S3", "selfhost-pure-gs/src/record-projector.gs",
+    { "S3", "src/selfhost/record-projector.gs",
             "native-record-projector-linux.elf",          "0", "1048576,760000,0" },
-    { "S4", "selfhost-pure-gs/src/record-emitter.gs",
+    { "S4", "src/selfhost/record-emitter.gs",
             "native-record-emitter-linux.elf",            "0", "2097152,1048576,0" },
-    { "S5", "selfhost-pure-gs/src/record-elf-linker.gs",
+    { "S5", "src/selfhost/record-elf-linker.gs",
             "native-record-elf-linker-linux.elf",         "0", "2097152,1835016,0" },
 };
 

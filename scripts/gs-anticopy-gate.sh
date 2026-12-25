@@ -44,12 +44,23 @@ for tree in apps/pure-gs tools selfhost-pure-gs/src src/selfhost; do
 done
 
 # 4. Canonical mirror parity: selfhost-pure-gs/src/*.gs <-> src/selfhost/*.gs
+#    Preferred single-source form: relative symlink ../../src/selfhost/<bn>.
+#    Regular file copies are allowed only when byte-identical.
 MIRROR_DRIFT=0
+MIRROR_LINKED=0
 if [ -d selfhost-pure-gs/src ] && [ -d src/selfhost ]; then
   for f in selfhost-pure-gs/src/*.gs; do
-    [ -f "$f" ] || continue
+    [ -e "$f" ] || [ -L "$f" ] || continue
     bn="${f##*/}"
-    if [ -f "src/selfhost/$bn" ]; then
+    if [ -L "$f" ]; then
+      tgt="$(readlink "$f")"
+      if [ "$tgt" != "../../src/selfhost/$bn" ] || [ ! -f "src/selfhost/$bn" ]; then
+        echo "GS_ANTICOPY_GATE=FAIL reason=bad_mirror_symlink file=$bn target=$tgt" >&2
+        MIRROR_DRIFT=$((MIRROR_DRIFT + 1))
+      else
+        MIRROR_LINKED=$((MIRROR_LINKED + 1))
+      fi
+    elif [ -f "src/selfhost/$bn" ]; then
       h1="$(sha256sum "$f" | cut -d' ' -f1)"
       h2="$(sha256sum "src/selfhost/$bn" | cut -d' ' -f1)"
       if [ "$h1" != "$h2" ]; then

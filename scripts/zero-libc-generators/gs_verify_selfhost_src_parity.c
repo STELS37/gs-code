@@ -103,6 +103,27 @@ static int join_path(char *dst, u64 cap, const char *dir, const char *name) {
     return 0;
 }
 
+static i64 sys_readlink(const char *path, char *buf, u64 bufsiz) {
+    i64 ret;
+    __asm__ volatile(
+        "syscall"
+        : "=a"(ret)
+        : "a"(89L), "D"(path), "S"(buf), "d"(bufsiz)
+        : "rcx", "r11", "memory"
+    );
+    return ret;
+}
+
+static int is_canonical_symlink(const char *path, const char *name) {
+    char linkbuf[MAX_PATH];
+    char expect[MAX_PATH];
+    i64 n = sys_readlink(path, linkbuf, sizeof(linkbuf) - 1);
+    if (n <= 0) return -1; /* not a symlink (or unreadable) */
+    linkbuf[n] = '\0';
+    if (join_path(expect, sizeof(expect), "../../src/selfhost", name) != 0) return 0;
+    return str_eq(linkbuf, expect) ? 1 : 0;
+}
+
 static i64 read_file(const char *path, u8 *buf, u64 max_len) {
     i64 fd = gs_sys_openat(AT_FDCWD, path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC, 0);
     if (fd < 0) return -1;
@@ -204,8 +225,21 @@ int gs_main(int argc, char **argv) {
             continue;
         }
         i64 sa = read_file(pa, g_buf_a, MAX_FILE_BYTES);
+        if (sa <= 0) {
+            failed++;
+            continue;
+        }
+        int sl = is_canonical_symlink(pb, CORE_SRCS[i]);
+        if (sl == 1) {
+            matched++;
+            total_bytes += (u64)sa;
+            continue;
+        } else if (sl == 0) {
+            failed++;
+            continue;
+        }
         i64 sb = read_file(pb, g_buf_b, MAX_FILE_BYTES);
-        if (sa <= 0 || sb <= 0 || sa != sb) {
+        if (sb <= 0 || sa != sb) {
             failed++;
             continue;
         }
