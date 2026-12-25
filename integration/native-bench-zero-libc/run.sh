@@ -17,7 +17,7 @@ CORE_UTIL="$BIN_DIR/gs_core_util.elf"
 
 ITERS="${GS_BENCH_ITERS:-12}"
 SEED="${GS_BENCH_SEED:-42}"
-BENCHES="bench_machine bench_record_machine bench_storage bench_store bench_linear bench_proof bench_validation bench_crypto bench_http bench_dns bench_json bench_utf8 bench_tensor bench_raster bench_affine bench_vector bench_curve bench_graph bench_path bench_layout bench_motion bench_datetime bench_projection bench_relations bench_theorems bench_synthesis bench_repair bench_renderer bench_arithmetic_opt bench_arithmetic_cost bench_arithmetic_economy bench_arithmetic_feedback bench_affine_fold bench_vector_fold bench_collection_opt bench_condition_opt bench_shared_expressions bench_memory_expressions bench_memory_fragments bench_journal_packing bench_object_pages bench_owned_sequence bench_persistent_sequence bench_proof_cache bench_active_goal_index bench_agent_context bench_agent_edit bench_agent_memory bench_behavior_impact bench_collaboration bench_components bench_computation bench_context bench_formula_claims bench_joint_repair bench_knowledge bench_language_budget bench_language_feedback bench_language_memo bench_language_prefix bench_program_index bench_task_goals"
+BENCHES="bench_machine bench_record_machine bench_storage bench_store bench_linear bench_proof bench_validation bench_crypto bench_http bench_dns bench_json bench_utf8 bench_tensor bench_raster bench_affine bench_vector bench_curve bench_graph bench_path bench_layout bench_motion bench_datetime bench_projection bench_relations bench_theorems bench_synthesis bench_repair bench_renderer bench_arithmetic_opt bench_arithmetic_cost bench_arithmetic_economy bench_arithmetic_feedback bench_affine_fold bench_vector_fold bench_collection_opt bench_condition_opt bench_shared_expressions bench_memory_expressions bench_memory_fragments bench_journal_packing bench_object_pages bench_owned_sequence bench_persistent_sequence bench_proof_cache bench_active_goal_index bench_agent_context bench_agent_edit bench_agent_memory bench_behavior_impact bench_collaboration bench_components bench_computation bench_context bench_formula_claims bench_joint_repair bench_knowledge bench_language_budget bench_language_feedback bench_language_memo bench_language_prefix bench_program_index bench_task_goals bench_llama2c bench_local_device_placement bench_material bench_presentation bench_raster_resolution bench_relation_adaptive bench_relation_demand bench_relation_incremental bench_relation_residency bench_resource_coordination bench_resource_retention bench_resources bench_state_batch bench_state_effects bench_state_evidence bench_state_verified bench_theorem_branches bench_theorem_patterns"
 
 # 1. Pure-POSIX SHA256SUMS verification
 verify_sums() {
@@ -37,7 +37,7 @@ verify_sums() {
     [ "$_got" = "$_exp" ] || { echo "ERR: sha256 mismatch $_path exp=$_exp got=$_got" >&2; return 1; }
     _seen=$((_seen + 1))
   done < "$_file"
-  [ "$_seen" -ge 127 ] || { echo "ERR: unexpected SHA256SUMS count=$_seen" >&2; return 1; }
+  [ "$_seen" -ge 163 ] || { echo "ERR: unexpected SHA256SUMS count=$_seen" >&2; return 1; }
   echo "BENCH_SHA256SUMS=PASS count=$_seen"
 }
 
@@ -77,7 +77,7 @@ for name in $BENCHES; do
   echo "BENCH_${name}=PASS bytes=${bytes} iters=${ITERS} ms=${dt} ops_s=${ops_s} checksum=${c1} det=true"
 done
 
-if [ "$FAIL" -eq 0 ] && [ "$COUNT" -eq 62 ]; then
+if [ "$FAIL" -eq 0 ] && [ "$COUNT" -eq 80 ]; then
   echo "BENCH_ZERO_LIBC_RESULT=PASS (benches=$COUNT fail=0 total_bytes=$TOTAL_BYTES)"
 else
   echo "BENCH_ZERO_LIBC_RESULT=FAIL (benches=$COUNT fail=$FAIL total_bytes=$TOTAL_BYTES)"
