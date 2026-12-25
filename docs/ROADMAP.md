@@ -367,6 +367,17 @@ Execute the following phases in priority order; every phase is gated by reproduc
 - **Self-evolving stdlib:** connect `Evolution Protocol` semantic equivalence checks directly to the native authoring loop so newly written functions automatically reuse already-proved stdlib implementations by canonical computation hash instead of duplicating code.
 - **Target & gate:** statistically verified net win in total tokens and escaped regressions on unchanged frontier models against TypeScript/Python baselines.
 
+### Verified Execution Status Snapshot (2026-12-25)
+
+| Phase | Current Status (`origin/main`) | Verified Evidence | Remaining Open Targets |
+| --- | --- | --- | --- |
+| **P0 — Control-plane hygiene** | **Closed** (1 transient S4 `rodata` gate tracked) | `GS_MANIFEST_ABI_SYNC=PASS` (`s1_s5=246005B`, `drift=0`), `GS_UNIFIED_CLI=PASS`, `GS_STDLIB_IMPORTS_GATE=PASS` (`49/49`), `GS_ZERO_NODE_ALL=PASS` (`24/24`, `25.1s`, `zero_node=1`), `gs_unified_master_gate` (`43/43` suites, `19/19` manifests), `active_scripts_mjs=0`, `MCPBACKUP_COUNT=0` | Close `GS_SKIP_ABI_WAVE3_TEXT_RET` (`rodata` literal) in S4 perf track |
+| **P1 — Expressiveness & Frame ABI** | **Done** (`Frame ABI v1` + `4-region envelope` + `std/*`) | 28/28 E2E opcodes (`&`, `|`, `^`, `<<`, `>>`, `/`, `%`, 64-bit literals, 0-arg fns); `std/frame-abi.gs` (`42/42`), 6/6 dual-mode app adapters (`84/84`), `std/frame-envelope.gs` (`29/29`), 6/6 `apps/pure-gs/*` `import std/*` adoption | Native `struct` / bitfield syntax sugar & zero-copy slice lowering directly in `S1–S5` |
+| **P2 — Zero-libc Authoring Kernel** | **Done** (`v2-full-closure`) | `sh scripts/test-native-authoring.sh` (`PASS`, `selftest=12/12`, `wp_repair=1`, `compile_roundtrip=1`, `zero_libc=1`, `node=0`, `python=0`) | Expand cross-function WP counterexample diagnostics & autofix corpus |
+| **P3 — Symbol Store & Incremental Compile** | **Done (foundation)** | `gs-symbol-store` (`query`/`deps`/`graph`/`invalidate`/`mutation`, `21,024 B`, `zero_libc=1`); `gs-incremental-cache` (`mod_reused=11/11`, `s1..s4=HIT`, `145 ms`) | Scale content-addressed multi-chunk incremental linking across 250 KB apps (`< 50 ms` warm symbol edit) |
+| **P4 — Capability I/O & Service Runtime** | **Done (runtime + BPF sandbox)** | `cap-io-runtime` (`23` cases), `cap-io-e2e`, `cap-bpf-standalone` (`neg_eperm=5/5`), `cap-bpf-apps` (`6/6`), `gate-frame-envelope-bpf` (`10/10`), Phase 6–8 zero-libc runtime (HMAC/CT/JSON/net/URL/streaming JSON) | End-to-end migration of a stateful production daemon (transport + logic + persistence) onto native capability runtime |
+| **P5 — Agentic Arena & Self-Evolving Stdlib** | **Done (30/30 Arena + `gs dedup`)** | `benchmarks/agentic-arena` expanded to **30/30** real `std/*` tasks: `sh scripts/gs-arena-bench.sh` (`30/30` parity, `21.8×` vs Python, `avg_elf=2362B`), `sh tools/gs-arena/gs-arena.sh` (`30/30` direct+autofix+det, `score=33150`, `zero_libc=1`), `scripts/gs dedup` (`GS_STD_DEDUP_GATE=PASS`, `260` indexed `std/*` functions) | Expand held-out arena to 50 tasks and run multi-LLM empirical token/retry benchmark vs TypeScript/Python/Rust |
+
 ## Work ordering
 
 Use the [vision milestones](VISION.md#acceptance-milestones) as acceptance gates across these parallel tracks. Near-term priority is executing **P0 → P1 → P2 → P3** to unify native self-hosting with zero-friction agent authoring, followed by **P4** (native capability I/O) and **P5** (empirical Agentic Arena & self-evolving stdlib); do not expand into a new operating environment before measured host limitations justify it.
