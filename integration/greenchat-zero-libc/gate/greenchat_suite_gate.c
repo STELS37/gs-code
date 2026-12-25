@@ -412,9 +412,8 @@ static int run_selftest_child(const char *elf_path) {
         argv_c[0] = (char *)elf_path;
         argv_c[1] = (char *)"--selftest";
         argv_c[2] = NULL;
-        char *envp_c[2];
-        envp_c[0] = (char *)"PATH=";
-        envp_c[1] = NULL;
+        char *envp_c[1];
+        envp_c[0] = NULL;
         sc3(SYS_execve, (long)elf_path, (long)argv_c, (long)envp_c);
         sc1(SYS_exit_g, 127);
     }
