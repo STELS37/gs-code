@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/sh
 # Zero-dependency self-hosted GS compiler driver.
 # Compiles a .gs source file to a standalone zero-libc, seccomp-BPF Linux x86_64 ELF
 # using ONLY GS's 5-stage zero-seed native ELF compiler chain (no Node.js, no npm,
@@ -17,7 +17,16 @@
 #   --zero-owned         Zero-initialize owned output region
 #   --no-isolate         Disable seccomp-BPF isolation
 
-set -euo pipefail
+set -eu
+
+parse_geo() {
+  old_ifs="$IFS"
+  IFS=','
+  set -- $1
+  IFS="$old_ifs"
+  GEO0="${1:-32}"; GEO1="${2:-0}"; GEO2="${3:-0}"; GEO3="${4:-0}"
+  GEO4="${5:-0}"; GEO5="${6:-0}"; GEO6="${7:-0}"; GEO7="${8:-0}"
+}
 
 if [ "$#" -lt 2 ]; then
   echo "Usage: $0 <source.gs> <output.elf> [--ordinal -1] [--regions 1] [--scalars 0] [--geo 32,0,0] [--scalar-result|--region-result]" >&2
@@ -51,8 +60,7 @@ while [ "$#" -gt 0 ]; do
     --scalars) SCALARS="$2"; shift 2 ;;
     --bool-mask) BOOL_MASK="$2"; shift 2 ;;
     --geo)
-      IFS=',' read -r GEO0 GEO1 GEO2 GEO3 GEO4 GEO5 GEO6 GEO7 <<< "$2"
-      GEO1="${GEO1:-0}"; GEO2="${GEO2:-0}"; GEO3="${GEO3:-0}"; GEO4="${GEO4:-0}"; GEO5="${GEO5:-0}"; GEO6="${GEO6:-0}"; GEO7="${GEO7:-0}"
+      parse_geo "$2"
       shift 2
       ;;
     --scalar-result) RESULT_SCALAR=1; shift ;;
@@ -84,7 +92,7 @@ WORK="$(mktemp -d "${TMPDIR:-/tmp}/gs-selfhost-XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 
 u64le() {
-  local v="$1"
+  v="$1"
   printf "\\$(printf '%03o' $(( v & 255 )))"
   printf "\\$(printf '%03o' $(( (v >> 8) & 255 )))"
   printf "\\$(printf '%03o' $(( (v >> 16) & 255 )))"
@@ -96,7 +104,7 @@ u64le() {
 }
 
 i32le() {
-  local v="$1"
+  v="$1"
   printf "\\$(printf '%03o' $(( v & 255 )))"
   printf "\\$(printf '%03o' $(( (v >> 8) & 255 )))"
   printf "\\$(printf '%03o' $(( (v >> 16) & 255 )))"
@@ -104,8 +112,8 @@ i32le() {
 }
 
 read_i32() {
-  local file="$1"
-  local word_idx="$2"
+  file="$1"
+  word_idx="$2"
   od -An -td4 -j $(( word_idx * 4 )) -N 4 "$file" | tr -d ' \n\r\t'
 }
 

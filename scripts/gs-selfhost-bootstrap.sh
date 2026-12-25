@@ -1,11 +1,11 @@
-#!/usr/bin/env bash
+#!/bin/sh
 # Zero-dependency self-hosting bootstrap verification.
 # Compiles the entire 5-stage native GS compiler from src/selfhost/*.gs
 # into Generation 1 and Generation 2 using ONLY scripts/gs-selfhost-compile.sh
 # and the 5 zero-libc native compiler ELFs (NO Node.js, NO npm, NO Python, NO C, NO libc),
 # then verifies a bit-exact fixed point (Gen 1 == Gen 2) across all 5 ELF binaries.
 
-set -euo pipefail
+set -eu
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
@@ -17,9 +17,9 @@ WORK="$(mktemp -d "${TMPDIR:-/tmp}/gs-zero-dep-bootstrap-XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 
 build_generation() {
-  local gen_name="$1"
-  local input_gen_dir="$2"
-  local out_gen_dir="$3"
+  gen_name="$1"
+  input_gen_dir="$2"
+  out_gen_dir="$3"
   mkdir -p "$out_gen_dir"
   cp "$input_gen_dir/native-record-instruction-atlas.s32" "$out_gen_dir/"
 
@@ -54,15 +54,9 @@ build_generation() {
 build_generation "gen1" "$SEED_GEN_DIR" "$WORK/gen1"
 build_generation "gen2" "$WORK/gen1" "$WORK/gen2"
 
-STAGES=(
-  native-source-inventory-builder-linux.elf
-  native-source-inventory-resolver-linux.elf
-  native-record-projector-linux.elf
-  native-record-emitter-linux.elf
-  native-record-elf-linker-linux.elf
-)
+STAGES="native-source-inventory-builder-linux.elf native-source-inventory-resolver-linux.elf native-record-projector-linux.elf native-record-emitter-linux.elf native-record-elf-linker-linux.elf"
 
-for bin in "${STAGES[@]}"; do
+for bin in $STAGES; do
   h1="$(sha256sum "$WORK/gen1/$bin" | awk '{print $1}')"
   h2="$(sha256sum "$WORK/gen2/$bin" | awk '{print $1}')"
   sz="$(wc -c < "$WORK/gen2/$bin" | tr -d ' ')"
