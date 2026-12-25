@@ -21,17 +21,17 @@
 | **Step 4** | `gs query/patch` + `dedup --autofix` | Unified `scripts/gs` CLI (`query`, `patch`, `dedup`, `record-lower`, `effect-check`, `effect-bpf`), transactional `gs-patch.sh` with byte-exact `.gs-cache/` rollback on `--dedup-strict`/`--effect-check`/`--rebuild`, `evolution/std-semantic-index.tsv` freshness gate (`1,398` rows), `selfhost-pure-gs/gates/agent-loop-e2e/` (`3,018 B` ELF, `80 B` BPF, `DET=true`, 4/4 runtime, 3/3 fail-closed rollbacks), 12-step `scripts/gs-verify-all.sh` | **Closed (2026-12-25)** |
 | **Step 5** | `std/frame-envelope` + LLM Arena | Pure-GS `std/frame-envelope` bindings E2E (`19/19 PASS`, `bf3ca632`) + pure-GS zero-libc `gse4_bindgen_emit.elf` (`a0c51406`) + expanded Agentic Arena (`68/68 PASS`, `155,868 B` ELF64, `37ab43fd`) + honest 4-way empirical 68/68 Arena (`run-multilang-empirical.sh`, `SCORECARD_MULTILANG_68.md`: Pure-GS `1150.4 us` p50 / `2235 B` / `NEEDED=0` vs C `gcc -Os -s` `920.5 us` / `14480 B` / `NEEDED=1` vs Python 3.13 `17658.4 us` (**15.3x faster**) vs Node.js v22 `51704.4 us` (**44.9x faster**), `68/68` exact parity, 0 new `.c`) + refreshed `evolution/std-semantic-index.tsv` (`1,688` rows) | **Closed (2026-12-25)** |
 
-### Pillar 5: Zero-MD Semantic Layer (Approved 2026-12-25 22:21 MSK)
+### Pillar 5: Zero-MD Semantic Layer (Approved 2026-12-25 ~22:22 MSK)
 
-Canonical specification: [`docs/PILLAR5_ZERO_MD_SPEC.md`](PILLAR5_ZERO_MD_SPEC.md). Pilot on live `apps/pure-gs/myvpn/main.gs` (read-only) lives in `selfhost-pure-gs/gates/pillar5-zero-md/`.
+Canonical specification: [`docs/PILLAR5_ZERO_MD_SPEC.md`](PILLAR5_ZERO_MD_SPEC.md) (v1.1, full syntax, `+0 B` lowering, CLI contracts, `.md` migration plan, and `apps/pure-gs/myvpn/main.gs` pilot audit). Pilot gate on live `apps/pure-gs/myvpn/main.gs` (read-only) lives in `selfhost-pure-gs/gates/pillar5-zero-md/p5_law_witness_gate.elf` (`10,058 B`, `DET=true`, `INTERP=0 DYNAMIC=0 NEEDED=0`, `12/12 PASS` under `env -i PATH=""`, commit `8afb9f71`).
 
 | Task | Scope | Key Deliverables / DoD | Status |
 |---|---|---|---|
-| **GS-P5-ENUM-EXHAUSTIVE-MATCH-S1** | `enum` + exhaustive `match` | S1 lowering to `+0 B` `int` + `ERR_NON_EXHAUSTIVE_MATCH` compile check | **Planned** |
-| **GS-P5-LAW-WITNESS-QUERY-PATCH** | First-class `law` + `witness` | Auto-attached in `gs query`; counterexample rollback in `gs patch` | **Planned** |
-| **GS-P5-TOPOLOGY-MAP-IMPACT** | `topology` + `gs map` + `gs impact` | Forbidden-edge enforcement + bidirectional callers/callees/laws/effects graph | **Planned** |
-| **GS-P5-MACHINE-PROTOCOL-FSM** | `machine` / `protocol` FSM | Compile-time reachability and deadlock checks | **Planned** |
-| **GS-P5-DETERMINISTIC-REPLAY** | Deterministic `gs replay` | Trace store integrated into transactional `gs patch` (`env -i PATH=""`) | **Planned** |
+| **GS-P5-ENUM-EXHAUSTIVE-MATCH-S1** | `enum` + exhaustive `match` | S1 lowering to `+0 B` `int` + `ERR_NON_EXHAUSTIVE_MATCH` compile check | **Spec Ready / Planned** |
+| **GS-P5-LAW-WITNESS-QUERY-PATCH** | First-class `law` + `witness` | Pilot gate `p5_law_witness_gate.elf` (`8afb9f71`, `5001`–`5301`); S1 auto-attach in `gs query` & rollback in `gs patch` | **Pilot Gate Closed / S1 Planned** |
+| **GS-P5-TOPOLOGY-MAP-IMPACT** | `topology` + `gs map` + `gs impact` | Forbidden-edge verifier (`5201`–`5203`) + `myvpn_impact_graph.tsv`; CLI `gs map`/`gs impact` integration | **Pilot Gate Closed / CLI Planned** |
+| **GS-P5-MACHINE-PROTOCOL-FSM** | `machine` / `protocol` FSM | Compile-time reachability and deadlock checks | **Spec Ready / Planned** |
+| **GS-P5-DETERMINISTIC-REPLAY** | Deterministic `gs replay` | Trace store integrated into transactional `gs patch` (`env -i PATH=""`) | **Spec Ready / Planned** |
 
 > Note on frozen C binaries: `tools/gs-std-dedup/gs_std_dedup.elf` parses `fn name(...) -> ret = body;` modules (currently covering all compatible modules out of  `std/*.gs` files; `use`/`const`-dialect contracts are tracked separately without modifying C). Similarly, `integration/final-zero-legacy/gs_agentic_arena.elf` embeds `ALL_IDS[30]`, so `benchmarks/agentic-arena/tasks.tsv` remains the 30-task baseline while `tasks-v2.tsv` and `validate-arena.sh` cover all 52 tasks until Step 5 replaces the runner natively.
 
