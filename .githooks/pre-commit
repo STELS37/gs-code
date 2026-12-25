@@ -123,6 +123,21 @@ if [ -x "$ROOT/selfhost-pure-gs/gates/let-ints-anf-audit/let_ints_anf_audit_gate
   LAA=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=8192 count=1 2>/dev/null; printf '\101\124\111\114\143\000\000\000\000\000\000\000\000\000\000\000'; dd if=/dev/zero bs=8176 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/gates/let-ints-anf-audit/let_ints_anf_audit_gate.elf" | od -An -v -j 15872 -N 40 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
   [ "$LAA" = "1 0 0 6 6 0 0 -1 63 1" ] && echo "LET_INTS_ANF_AUDIT_OP99=PASS" || { echo "LET_INTS_ANF_AUDIT_OP99=FAIL ($LAA)"; exit 1; }
 fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/ai-cloud-orders-runtime/ai_cloud_orders_runtime_gate.elf" ]; then
+  (cd "$ROOT/selfhost-pure-gs/integrations/ai-cloud-orders-runtime" && sha256sum -c SHA256SUMS)
+  AOR=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/ai-cloud-orders-runtime/ai_cloud_orders_runtime_gate.elf" | od -An -v -j 31744 -N 48 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$AOR" = "1 32 32 0 1 1 1 1 1 1 1095717460 1" ] && echo "AI_CLOUD_ORDERS_RUNTIME_GATE=PASS" || { echo "AI_CLOUD_ORDERS_RUNTIME_GATE=FAIL ($AOR)"; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/ai-cloud-pg-boss-v46/pg_boss_v46_cloud_jobs_gate.elf" ]; then
+  (cd "$ROOT/selfhost-pure-gs/integrations/ai-cloud-pg-boss-v46" && sha256sum -c SHA256SUMS)
+  V46=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/ai-cloud-pg-boss-v46/pg_boss_v46_cloud_jobs_gate.elf" | od -An -v -j 31744 -N 60 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V46" = "1 32 32 0 1 1 1 1 1 1 1 1 2 1 1" ] && echo "PG_BOSS_V46_CLOUD_JOBS_GATE=PASS" || { echo "PG_BOSS_V46_CLOUD_JOBS_GATE=FAIL ($V46)"; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/ai-cloud-pg-dispatcher-net/pg_dispatcher_net_adapter_gate.elf" ]; then
+  (cd "$ROOT/selfhost-pure-gs/integrations/ai-cloud-pg-dispatcher-net" && sha256sum -c SHA256SUMS)
+  NET=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/ai-cloud-pg-dispatcher-net/pg_dispatcher_net_adapter_gate.elf" | od -An -v -j 31744 -N 40 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$NET" = "1 26 26 0 1 1 1 1 1 1" ] && echo "PG_DISPATCHER_NET_ADAPTER_GATE=PASS" || { echo "PG_DISPATCHER_NET_ADAPTER_GATE=FAIL ($NET)"; exit 1; }
+fi
 if [ -x "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" ]; then
   env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" --selftest
 fi

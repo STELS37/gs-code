@@ -128,6 +128,36 @@ jobs:
           (cd selfhost-pure-gs/gates/let-ints-anf-audit && sha256sum -c SHA256SUMS)
           LAA=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=8192 count=1 2>/dev/null; printf '\101\124\111\114\143\000\000\000\000\000\000\000\000\000\000\000'; dd if=/dev/zero bs=8176 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/gates/let-ints-anf-audit/let_ints_anf_audit_gate.elf | od -An -v -j 15872 -N 40 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
           [ "$LAA" = "1 0 0 6 6 0 0 -1 63 1" ] && echo "LET_INTS_ANF_AUDIT_OP99=PASS" || { echo "LET_INTS_ANF_AUDIT_OP99=FAIL ($LAA)"; exit 1; }
+      - name: Run pure-GS AI Cloud orders runtime supervisor gate (zero-libc ELF64)
+        run: |
+          (cd selfhost-pure-gs/integrations/ai-cloud-orders-runtime && sha256sum -c SHA256SUMS)
+          AOR=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/ai-cloud-orders-runtime/ai_cloud_orders_runtime_gate.elf | od -An -v -j 31744 -N 48 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$AOR" = "1 32 32 0 1 1 1 1 1 1 1095717460 1" ] && echo "AI_CLOUD_ORDERS_RUNTIME_GATE=PASS" || { echo "AI_CLOUD_ORDERS_RUNTIME_GATE=FAIL ($AOR)"; exit 1; }
+      - name: Run pure-GS pg-boss v46 cloud jobs alignment gate (zero-libc ELF64)
+        run: |
+          (cd selfhost-pure-gs/integrations/ai-cloud-pg-boss-v46 && sha256sum -c SHA256SUMS)
+          V46=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/ai-cloud-pg-boss-v46/pg_boss_v46_cloud_jobs_gate.elf | od -An -v -j 31744 -N 60 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V46" = "1 32 32 0 1 1 1 1 1 1 1 1 2 1 1" ] && echo "PG_BOSS_V46_CLOUD_JOBS_GATE=PASS" || { echo "PG_BOSS_V46_CLOUD_JOBS_GATE=FAIL ($V46)"; exit 1; }
+      - name: Run pure-GS PG dispatcher net adapter gate (zero-libc ELF64)
+        run: |
+          (cd selfhost-pure-gs/integrations/ai-cloud-pg-dispatcher-net && sha256sum -c SHA256SUMS)
+          NET=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/ai-cloud-pg-dispatcher-net/pg_dispatcher_net_adapter_gate.elf | od -An -v -j 31744 -N 40 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$NET" = "1 26 26 0 1 1 1 1 1 1" ] && echo "PG_DISPATCHER_NET_ADAPTER_GATE=PASS" || { echo "PG_DISPATCHER_NET_ADAPTER_GATE=FAIL ($NET)"; exit 1; }
+      - name: Run pure-GS TLS 1.3 X25519 1-RTT handshake gate (zero-libc ELF64)
+        run: |
+          (cd selfhost-pure-gs/integrations/tls13-pure-gs/x25519-1rtt && sha256sum -c SHA256SUMS)
+          TLS=$({ printf '\000\060\000\000\000\000\000\000'; dd if=/dev/zero bs=49152 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/tls13-pure-gs/x25519-1rtt/tls13_x25519_1rtt_gate.elf | od -An -v -j 40960 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$TLS" = "1 20 20 0 1 1 1 1" ] && echo "TLS13_X25519_1RTT_GATE=PASS" || { echo "TLS13_X25519_1RTT_GATE=FAIL ($TLS)"; exit 1; }
+      - name: Run pure-GS WS bridge unified runtime op=99 selftest (zero-libc ELF64)
+        run: |
+          (cd selfhost-pure-gs/integrations/ws-revssh-pure-gs/unified-runtime && sha256sum -c SHA256SUMS)
+          WSU=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=8192 count=1 2>/dev/null; printf '\063\121\123\127\143\000\000\000'; dd if=/dev/zero bs=24568 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/ws-revssh-pure-gs/unified-runtime/ws_bridge_unified_gate.elf | od -An -v -j 32704 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$WSU" = "1 0 0 15 15 0 4 0" ] && echo "WS_BRIDGE_UNIFIED_OP99=PASS" || { echo "WS_BRIDGE_UNIFIED_OP99=FAIL ($WSU)"; exit 1; }
+      - name: Run pure-GS TOTP op=99 selftest (zero-libc ELF64)
+        run: |
+          (cd selfhost-pure-gs/integrations/totp-pure-gs && sha256sum -c SHA256SUMS)
+          TOTP=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=8192 count=1 2>/dev/null; printf '\120\124\117\124\143\000\000\000'; dd if=/dev/zero bs=8184 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/totp-pure-gs/totp_pure_gs_gate.elf | od -An -v -j 16320 -N 24 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$TOTP" = "1 0 25 1 0 25" ] && echo "TOTP_PURE_GS_OP99=PASS" || { echo "TOTP_PURE_GS_OP99=FAIL ($TOTP)"; exit 1; }
       - name: Run pure-GS src-retire-check selftest (zero-libc ELF64)
         run: env -i PATH="" ./selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf --selftest
       - name: Run pure-GS stdlib suite (zero-libc ELF64)
