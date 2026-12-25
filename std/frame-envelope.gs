@@ -27,6 +27,7 @@ fn fenv_version() -> int = 1;
 fn fenv_ok() -> int = 0;
 fn fenv_err_version() -> int = 2;
 fn fenv_err_bounds() -> int = 3;
+fn fenv_err_cap() -> int = 5;
 fn fenv_err_auth_tag() -> int = 7;
 
 fn fenv_expected_tag(hdr: ints, req: ints, auth: ints) -> int =

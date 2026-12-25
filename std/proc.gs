@@ -57,3 +57,15 @@ fn std_proc_argv_env_valid(argc:int, envc:int, total_bytes:int) -> int =
 
 fn std_proc_is_kill_allowed(pid:int, sig:int) -> int =
   (std_proc_valid_pid(pid) == 1 && std_proc_valid_signal(sig) == 1) ? 1 : 0;
+
+// Effect(proc) contract synced with origin/main 4f712df7 (EF_PROC bit 8, mask 256)
+fn std_ef_proc() -> int = 256;
+fn std_pipe2_flag_mask() -> int = 526336; // 0x80800 = O_CLOEXEC | O_NONBLOCK
+
+fn std_proc_is_ef_proc_syscall(nr:int) -> int =
+  (nr == 58 || nr == 59 || nr == 61 || nr == 293) ? 1 : 0;
+
+fn std_proc_ef_proc_allows(mask:int, nr:int, pipe2_flags:int) -> int =
+  ((mask & std_ef_proc()) == 0) ? 0 :
+  ((nr == 58 || nr == 59 || nr == 61) ? 1 :
+  (nr == 293 ? std_proc_pipe2_flags_valid(pipe2_flags) : 0));
