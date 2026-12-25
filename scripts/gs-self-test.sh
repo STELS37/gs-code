@@ -271,5 +271,41 @@ assert_bin "rlw5_1046" "$RL_W5_ELF" 1046 1 1 1 1 0 1 225590 225590 0 1 1 1 1 0 1
 assert_bin "rlw5_1047" "$RL_W5_ELF" 1047 1 1 1 1 0 1 225590 225590 1 1 1 4 0 0 1 1
 assert_bin "rlw5_1048" "$RL_W5_ELF" 1048 1 1 1 1 0 1 225590 225590 1 2 1 1 1 0 1 1
 
+# 15. gs_py_ast_gate_w6.elf (16q: 9 tests, 0 + 1061..1068)
+PYAST_W6_ELF="$BIN_DIR/gs_py_ast_gate_w6.elf"
+assert_bin "pyastw6_pass" "$PYAST_W6_ELF" 0    0 0 1 1 1 1 1 1 0 1 120 120 0 0 1 1
+assert_bin "pyastw6_1061" "$PYAST_W6_ELF" 1061 0 1 1 1 1 1 1 1 0 1 120 120 0 0 1 1
+assert_bin "pyastw6_1062" "$PYAST_W6_ELF" 1062 0 0 1 1 0 1 1 1 0 1 120 120 0 0 1 1
+assert_bin "pyastw6_1063" "$PYAST_W6_ELF" 1063 0 0 1 1 1 0 1 1 0 1 120 120 0 0 1 1
+assert_bin "pyastw6_1064" "$PYAST_W6_ELF" 1064 0 0 1 1 1 1 1 1 1 1 120 120 0 0 1 1
+assert_bin "pyastw6_1065" "$PYAST_W6_ELF" 1065 0 0 1 1 1 1 1 1 0 1 120 100 0 0 1 1
+assert_bin "pyastw6_1066" "$PYAST_W6_ELF" 1066 0 0 1 1 1 1 1 1 0 1 120 120 1 0 1 1
+assert_bin "pyastw6_1067" "$PYAST_W6_ELF" 1067 0 0 1 1 1 1 1 1 0 1 120 120 0 0 0 1
+assert_bin "pyastw6_1068" "$PYAST_W6_ELF" 1068 0 0 1 1 1 1 1 1 0 1 120 120 0 0 1 0
+
+# 16. gs_py_flow_gate_w6.elf (16q: 9 tests, 0 + 1081..1088)
+PYFLOW_W6_ELF="$BIN_DIR/gs_py_flow_gate_w6.elf"
+assert_bin "pyfloww6_pass" "$PYFLOW_W6_ELF" 0    1 8 1 1 0 6 0 0 0 2 1 1 3 1 1 1
+assert_bin "pyfloww6_1081" "$PYFLOW_W6_ELF" 1081 0 8 1 1 0 6 0 0 0 2 1 1 3 1 1 1
+assert_bin "pyfloww6_1082" "$PYFLOW_W6_ELF" 1082 1 8 0 1 0 6 0 0 0 2 1 1 3 1 1 1
+assert_bin "pyfloww6_1083" "$PYFLOW_W6_ELF" 1083 1 8 1 1 1 6 0 0 0 2 1 1 3 1 1 1
+assert_bin "pyfloww6_1084" "$PYFLOW_W6_ELF" 1084 1 8 1 1 0 6 1 0 0 2 1 1 3 1 1 1
+assert_bin "pyfloww6_1085" "$PYFLOW_W6_ELF" 1085 1 8 1 1 0 6 0 1 0 2 1 1 3 1 1 1
+assert_bin "pyfloww6_1086" "$PYFLOW_W6_ELF" 1086 1 8 1 1 0 6 0 0 1 2 1 1 3 1 1 1
+assert_bin "pyfloww6_1087" "$PYFLOW_W6_ELF" 1087 1 8 1 1 0 6 0 0 0 2 0 1 3 1 1 1
+assert_bin "pyfloww6_1088" "$PYFLOW_W6_ELF" 1088 1 8 1 1 0 6 0 0 0 2 1 1 0 1 1 1
+
+# 17. gs_py_http_gate_w6.elf (16q: 9 tests, 0 + 1101..1108)
+PYHTTP_W6_ELF="$BIN_DIR/gs_py_http_gate_w6.elf"
+assert_bin "pyhttpw6_pass" "$PYHTTP_W6_ELF" 0    1 1 8 1 1 0 0 0 0 0 0 0 0 4 12 1
+assert_bin "pyhttpw6_1101" "$PYHTTP_W6_ELF" 1101 0 1 8 1 1 0 0 0 0 0 0 0 0 4 12 1
+assert_bin "pyhttpw6_1102" "$PYHTTP_W6_ELF" 1102 1 0 8 1 1 0 0 0 0 0 0 0 0 4 12 1
+assert_bin "pyhttpw6_1103" "$PYHTTP_W6_ELF" 1103 1 1 8 2 1 0 0 0 0 0 0 0 0 4 12 1
+assert_bin "pyhttpw6_1104" "$PYHTTP_W6_ELF" 1104 1 1 8 1 1 0 0 1 0 0 0 0 0 4 12 1
+assert_bin "pyhttpw6_1105" "$PYHTTP_W6_ELF" 1105 1 1 8 1 1 0 0 0 0 1 0 0 0 4 12 1
+assert_bin "pyhttpw6_1106" "$PYHTTP_W6_ELF" 1106 1 1 8 1 1 0 0 0 0 0 1 0 0 4 12 1
+assert_bin "pyhttpw6_1107" "$PYHTTP_W6_ELF" 1107 1 1 8 1 1 0 0 0 0 0 0 1 0 4 12 1
+assert_bin "pyhttpw6_1108" "$PYHTTP_W6_ELF" 1108 1 1 8 1 1 0 0 0 0 0 0 0 0 4 12 0
+
 printf 'GS_NATIVE_SELF_TEST=%s/%s_PASS (fail=%s)\n' "$PASS" "$((PASS + FAIL))" "$FAIL"
 [ "$FAIL" = "0" ] || exit 1
