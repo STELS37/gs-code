@@ -24,11 +24,11 @@ import {
   nativeSha256,
   nativeSha3,
   nativeShake,
-} from "../src/native-crypto.mjs";
+} from "../../src/native-crypto.mjs";
 import {
   compileNativeLinuxHttp,
   verifyNativeLinuxHttp,
-} from "../src/native-machine-linux-http.mjs";
+} from "../../src/native-machine-linux-http.mjs";
 
 const linux = process.platform === "linux" && process.arch === "x64";
 if (!linux) {
@@ -41,7 +41,7 @@ const jsonOnly = args.has("--json");
 const quick = args.has("--quick");
 const skipApps = args.has("--skip-apps");
 
-const repoRoot = resolve(import.meta.dirname, "..");
+const repoRoot = resolve(import.meta.dirname, "../..");
 const compiler = join(repoRoot, "scripts", "gs-selfhost-compile.sh");
 const detectElf = join(repoRoot, "selfhost-pure-gs", "bin", "gs_detect_scalars.elf");
 const httpExample = readFileSync(join(repoRoot, "examples", "native-http-service.gs"), "utf8");

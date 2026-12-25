@@ -5,7 +5,7 @@ import {spawnSync} from "node:child_process";
 
 const linux = process.platform === "linux" && process.arch === "x64";
 const repoRoot = resolve(import.meta.dirname, "..");
-const benchScript = join(repoRoot, "scripts", "benchmark-gs-multiregion-e2e.mjs");
+const benchScript = join(repoRoot, "scripts", "legacy-archive", "benchmark-gs-multiregion-e2e.mjs");
 
 test("unified zero-libc / seccomp-BPF e2e benchmark (multi-region, crypto, IPv4+IPv6 HTTP, gs_detect_scalars.elf)", {skip: !linux}, () => {
   const run = spawnSync(process.execPath, [benchScript, "--quick", "--skip-apps", "--json"], {

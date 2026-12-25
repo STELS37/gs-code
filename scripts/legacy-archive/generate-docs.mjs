@@ -1,14 +1,14 @@
-import {engine,impact} from "../src/graph.mjs";
-import {ecosystemGuide} from "../src/agent-guide.mjs";
-import {renderVision} from "../src/vision.mjs";
-import {compileContract} from "../src/contracts.mjs";
-import {resolveBindings} from "../src/assessment.mjs";
-import {providerDocument,graphDocument,indexDocument,isGeneratedDocument} from "../src/documentation.mjs";
+import {engine,impact} from "../../src/graph.mjs";
+import {ecosystemGuide} from "../../src/agent-guide.mjs";
+import {renderVision} from "../../src/vision.mjs";
+import {compileContract} from "../../src/contracts.mjs";
+import {resolveBindings} from "../../src/assessment.mjs";
+import {providerDocument,graphDocument,indexDocument,isGeneratedDocument} from "../../src/documentation.mjs";
 import {existsSync,mkdirSync,readdirSync,readFileSync,writeFileSync,unlinkSync} from "node:fs";
 import {fileURLToPath} from "node:url";
 import path from "node:path";
-const root=fileURLToPath(new URL("../examples/",import.meta.url));
-const out=fileURLToPath(new URL("../docs/generated/",import.meta.url));
+const root=fileURLToPath(new URL("../../examples/",import.meta.url));
+const out=fileURLToPath(new URL("../../docs/generated/",import.meta.url));
 const providers=engine.listProviders();
 const documents=new Map(),examples=[];
 documents.set("providers.md",providerDocument(providers));
@@ -49,6 +49,6 @@ for(const entry of readdirSync(out,{withFileTypes:true})) {
       isGeneratedDocument(readFileSync(path.join(out,entry.name),"utf8")))
     unlinkSync(path.join(out,entry.name));
 }
-writeFileSync(new URL("../docs/VISION.md",import.meta.url),renderVision());
-writeFileSync(new URL("../gs-agent.json",import.meta.url),JSON.stringify(ecosystemGuide(),null,2)+"\n");
+writeFileSync(new URL("../../docs/VISION.md",import.meta.url),renderVision());
+writeFileSync(new URL("../../gs-agent.json",import.meta.url),JSON.stringify(ecosystemGuide(),null,2)+"\n");
 console.log("Generated "+documents.size+" documents and the agent guide from "+providers.length+" providers and "+examples.length+" examples.");

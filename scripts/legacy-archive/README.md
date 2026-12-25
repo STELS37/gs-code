@@ -40,3 +40,10 @@ Active scripts with live references (`live_ref_keep`, `napi_addon_or_tensor`, an
 - Repointed `integration/native-app/visual-{review,revision,knowledge}.mjs`, `src/agent-guide.mjs`, and `gs-agent.json`.
 - Added zero-libc pure-GS visual parity gate: `integration/native-visual-zero-libc/gs_visual_parity.gs` + `scripts/verify-visual-zero-libc.sh` (`GS_VISUAL_ZERO_LIBC=PASS`, `0` Node.js dependencies).
 - **Milestone:** `ACTIVE_MJS=6`, `ARCHIVED_MJS=114`.
+
+## Wave C (`GS-ZERO-NODE-WAVE-C-MJS-RETIRE-AND-DOCS`)
+- `build-native-tensor-cpu.mjs` -> archived (0 runtime references; optional C N-API dev bridge; internal `../` -> `../../` adjusted).
+- `benchmark-gs-multiregion-e2e.mjs` -> archived (internal `../` -> `../../` and `repoRoot` adjusted); `test/gs-multiregion-e2e-bench.test.mjs` repointed to `scripts/legacy-archive/benchmark-gs-multiregion-e2e.mjs`.
+- `generate-docs.mjs` -> archived (internal `../` -> `../../` adjusted); `package.json` `docs` now invokes pure-POSIX `scripts/generate-docs.sh` backed by zero-libc `gs_verify_release_gate.elf` + `gs_verify_examples_manifests.elf` (`--check` is 100% zero-Node).
+- Added minimal zero-libc symbol-store test-index kernel: `integration/native-symbol-store-zero-libc/` (`symbol_store.gs`, `verify.sh`, `README.md`, `SYMBOL_STORE_ZERO_LIBC=PASS`).
+- **Milestone (after Wave B + Wave C):** `ACTIVE_MJS=3` (`bootstrap-native.mjs`, `run-tests.mjs`, `stdio-fixture.mjs`), `ARCHIVED_MJS=117`.

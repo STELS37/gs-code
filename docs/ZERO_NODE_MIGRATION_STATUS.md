@@ -6,9 +6,9 @@ Audit baseline: `origin/main` (`064f08bc`)
 
 | Metric | Count |
 | --- | ---: |
-| Total active `scripts/*.mjs` + `scripts/*.js` | **8** |
-| Active `.mjs` files | 8 |
-| Archived deprecated `.mjs` (`scripts/legacy-archive/`) | **112** |
+| Total active `scripts/*.mjs` + `scripts/*.js` | **5** |
+| Active `.mjs` files | 5 |
+| Archived deprecated `.mjs` (`scripts/legacy-archive/`) | **115** |
 | `.js` files | 0 |
 | `integration/native-bench-zero-libc/` harnesses (`manifest.tsv`) | **96** |
 | `scripts/benchmark-native-*.mjs` covered by pure-GS ELF64 | **91 / 91 (100%)** |
@@ -69,3 +69,9 @@ Audited after Wave 6 (`BENCH_LEFT=0`, `ACTIVE_MJS=8`, `ARCHIVED_MJS=112`):
 | `scripts/revise-native-visual.mjs` | 3 (`integration/native-app/visual-knowledge.mjs`, `integration/native-app/visual-revision.mjs`, `src/agent-guide.mjs`) | **Coupled visual pipeline** (retire together with `review-native-visual.mjs`). |
 | `scripts/run-tests.mjs` | `package.json` `test`, `test/test-runner.test.mjs` (exact string assert) | **Keep** while `npm test` executes Node.js test suites. |
 | `scripts/stdio-fixture.mjs` | 73 (`test/*.test.mjs` importing `StdioClientTransport`) | **Keep** while `node --test` suites remain active. |
+
+### Wave C Update (`GS-ZERO-NODE-WAVE-C-MJS-RETIRE-AND-DOCS`)
+
+- Archived `build-native-tensor-cpu.mjs` (optional C N-API dev bridge, 0 callers), `benchmark-gs-multiregion-e2e.mjs` (test repointed to `scripts/legacy-archive/`), and `generate-docs.mjs` (wrapped by pure-POSIX `scripts/generate-docs.sh` with zero-Node `--check`).
+- Added minimal zero-libc semantic-graph / symbol-store index smoke kernel in `integration/native-symbol-store-zero-libc/` over `std/storage`.
+- Active `scripts/*.mjs` reduced by Wave C by 3 files (`benchmark-gs-multiregion-e2e.mjs`, `build-native-tensor-cpu.mjs`, `generate-docs.mjs`); combined with Wave B (`review-native-visual.mjs`, `revise-native-visual.mjs`), **`ACTIVE_MJS=3`** (`bootstrap-native.mjs`, `run-tests.mjs`, `stdio-fixture.mjs`) and **`ARCHIVED_MJS=117`**.

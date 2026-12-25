@@ -10,7 +10,7 @@
   },
   "scripts": {
     "test": "node scripts/run-tests.mjs",
-    "docs": "node scripts/generate-docs.mjs",
+    "docs": "sh scripts/generate-docs.sh",
     "analyze": "node src/cli.mjs analyze",
     "impact": "node src/cli.mjs impact",
     "demo": "node examples/wallet/demo.mjs",

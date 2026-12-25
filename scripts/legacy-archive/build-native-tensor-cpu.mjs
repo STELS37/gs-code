@@ -4,7 +4,7 @@ import {spawnSync} from "node:child_process";
 import {existsSync,mkdirSync,renameSync,rmSync} from "node:fs";
 import {dirname} from "node:path";
 import {fileURLToPath} from "node:url";
-import {tensorCpuSource,tensorCpuArtifact,tensorCpuFlags,tensorCpuBuildId} from "../src/native-tensor-backend.mjs";
+import {tensorCpuSource,tensorCpuArtifact,tensorCpuFlags,tensorCpuBuildId} from "../../src/native-tensor-backend.mjs";
 if(process.platform!=="linux"||process.arch!=="x64")throw new Error("Current native build target is Linux x64; JS remains portable");
 const include=process.env.NODE_INCLUDE??"/usr/include/node";
 if(!existsSync(include+"/node_api.h"))throw new Error("Node N-API headers not found; set NODE_INCLUDE");
