@@ -396,8 +396,9 @@ ensures ints_len(result)==ints_len(s)
   tp_mark_d(s,g,id,arena_get(s,6),tf_n(g,id,5),tf_n(g,id,0));
 fn tp_assign(s:ints,i:int,g:ints) -> ints
 ensures ints_len(result)==ints_len(s)
-= let c=arena_get(s,7),lo=arena_get(s,6),step=tf_n(g,lo+i,1)==5 ? 2 : 1 in
-  arena_get(s,914048+i)!=1 ? s : arena_set2(s,912000+i,c,7,c+step);
+= arena_get(s,914048+i)!=1 ? s :
+  let c=arena_get(s,7),lo=arena_get(s,6),step=tf_n(g,lo+i,1)==5 ? 2 : 1 in
+  arena_set2(s,912000+i,c,7,c+step);
 fn tp_cond_arm(s:ints,v:int,ty5:bool) -> ints ensures ints_len(result)==ints_len(s) = ty5 ? tf_ld2(s,v) : tf_t1(s,32,v);
 fn tp_bool_arm(s:ints,v:int,is_v:bool,k:int) -> ints ensures ints_len(result)==ints_len(s) = is_v ? tf_t1(s,32,v) : (k==1 ? tf_t1(s,65,1) : tf_t0(s,65));
 
