@@ -110,25 +110,34 @@ check_zero_libc_elf64() {
   [ "$g_rc" = "0" ] && return 0 || return 1
 }
 
-# Pure-POSIX scalar ABI detector (zero external interpreters)
+# Native Pure-GS scalar ABI detector (gs_abi_detect_w2.elf, zero external interpreters)
+ABI_DETECT_ELF="$PURE_DIR/bin/gs_abi_detect_w2.elf"
 detect_scalars() {
   sig=$(tr '\n' ' ' < "$1" | grep -oE '(^|[;[:space:]])fn[[:space:]]+[A-Za-z0-9_]+[[:space:]]*\([^)]*\)[[:space:]]*->' | tail -n 1 || true)
-  params="${sig#*(}"
-  params="${params%)*}"
-  params=$(printf '%s' "$params" | tr -d ' \t\r\n')
-  if [ -z "$params" ]; then
-    printf '0\n'
-    return 0
-  fi
-  n=1
+  has_sig=0; [ -n "$sig" ] && has_sig=1
+  params=$(printf '%s' "${sig#*(}" | sed 's/).*//' | tr -d ' \t\r\n')
+  empty=0; [ -z "$params" ] && empty=1
+  commas=0
   rest="$params"
   while :; do
     case "$rest" in
-      *,*) n=$((n + 1)); rest="${rest#*,}" ;;
+      *,*) commas=$((commas + 1)); rest="${rest#*,}" ;;
       *) break ;;
     esac
   done
-  printf '%s\n' "$n"
+  pbytes=$(printf '%s' "$params" | wc -c | tr -d ' ')
+  hcol=0; case "$params" in *:*) hcol=1 ;; esac
+  src_sz=$(file_size "$1")
+  if [ -x "$ABI_DETECT_ELF" ]; then
+    abid_in=$(mktemp "$TMP_DIR/abid.XXXXXX")
+    pack_i64 "$has_sig" "$empty" "$commas" "$pbytes" "$hcol" "$has_sig" 0 0 0 0 16 0 "$src_sz" 0 0 1 > "$abid_in"
+    sc_out=$(env -i PATH="" "$ABI_DETECT_ELF" < "$abid_in" | unpack_i64)
+    rm -f "$abid_in"
+    printf '%s\n' "$sc_out"
+    return 0
+  fi
+  [ "$empty" = "1" ] && { printf '0\n'; return 0; }
+  printf '%s\n' "$((commas + 1))"
 }
 
 prune_cas() {

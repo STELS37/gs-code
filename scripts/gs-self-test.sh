@@ -148,5 +148,92 @@ assert_bin "cas_504"   "$CAS_ELF" 504 1  24 55776   1 1 6  1500000  67108864
 assert_bin "cas_505"   "$CAS_ELF" 505 1  24 55776   0 0 6  1500000  67108864
 assert_bin "cas_506"   "$CAS_ELF" 506 1  24 55776   0 1 6  1500000  0
 
+# 6. gs_r17_gate_w1.elf (16q: 17 tests, PASS + 601..614)
+R17_ELF="$BIN_DIR/gs_r17_gate_w1.elf"
+assert_bin "r17_pass_no_p2"   "$R17_ELF" 0   1 1 1 1 1 0 1 7251 0 0 0 0 0 0 0 1
+assert_bin "r17_pass_with_p2" "$R17_ELF" 0   1 1 1 1 1 0 1 7251 1 1 1 1 1 1 1 1
+assert_bin "r17_601"          "$R17_ELF" 601 0 1 1 1 1 0 1 7251 1 1 1 1 1 1 1 1
+assert_bin "r17_602"          "$R17_ELF" 602 1 0 1 1 1 0 1 7251 1 1 1 1 1 1 1 1
+assert_bin "r17_603"          "$R17_ELF" 603 1 1 0 1 1 0 1 7251 1 1 1 1 1 1 1 1
+assert_bin "r17_604"          "$R17_ELF" 604 1 1 1 0 1 0 1 7251 1 1 1 1 1 1 1 1
+assert_bin "r17_605"          "$R17_ELF" 605 1 1 1 1 0 0 1 7251 1 1 1 1 1 1 1 1
+assert_bin "r17_606"          "$R17_ELF" 606 1 1 1 1 1 1 1 7251 1 1 1 1 1 1 1 1
+assert_bin "r17_607"          "$R17_ELF" 607 1 1 1 1 1 0 0 7251 1 1 1 1 1 1 1 1
+assert_bin "r17_607_sz0"      "$R17_ELF" 607 1 1 1 1 1 0 1 0    1 1 1 1 1 1 1 1
+assert_bin "r17_608"          "$R17_ELF" 608 1 1 1 1 1 0 1 7251 1 1 1 1 1 1 1 0
+assert_bin "r17_609"          "$R17_ELF" 609 1 1 1 1 1 0 1 7251 1 0 1 1 1 1 1 1
+assert_bin "r17_610"          "$R17_ELF" 610 1 1 1 1 1 0 1 7251 1 1 0 1 1 1 1 1
+assert_bin "r17_611"          "$R17_ELF" 611 1 1 1 1 1 0 1 7251 1 1 1 0 1 1 1 1
+assert_bin "r17_612"          "$R17_ELF" 612 1 1 1 1 1 0 1 7251 1 1 1 1 0 1 1 1
+assert_bin "r17_613"          "$R17_ELF" 613 1 1 1 1 1 0 1 7251 1 1 1 1 1 0 1 1
+assert_bin "r17_614"          "$R17_ELF" 614 1 1 1 1 1 0 1 7251 1 1 1 1 1 1 0 1
+
+# 7. gs_abi_detect_w2.elf (16q: 14 tests, 0/1/15/16/cache + 701..709)
+ABI_W2_ELF="$BIN_DIR/gs_abi_detect_w2.elf"
+assert_bin "abiw2_sc_0"      "$ABI_W2_ELF" 0   1 1 0  0  0 1 0 0 0 0  16 0  500 0 0 1
+assert_bin "abiw2_sc_1"      "$ABI_W2_ELF" 1   1 0 0  5  1 1 0 0 0 0  16 0  500 0 0 1
+assert_bin "abiw2_sc_15"     "$ABI_W2_ELF" 15  1 0 14 90 1 1 0 0 0 0  16 0  500 0 0 1
+assert_bin "abiw2_sc_16"     "$ABI_W2_ELF" 16  1 0 15 99 1 1 0 0 0 0  16 0  500 0 0 1
+assert_bin "abiw2_cache_hit" "$ABI_W2_ELF" 12  0 0 0  0  0 0 0 0 1 12 16 0  500 0 0 1
+assert_bin "abiw2_701"       "$ABI_W2_ELF" 701 1 0 0  5  1 1 0 0 0 0  16 0  0   0 0 1
+assert_bin "abiw2_702"       "$ABI_W2_ELF" 702 1 0 0  5  1 1 0 0 0 0  17 0  500 0 0 1
+assert_bin "abiw2_703"       "$ABI_W2_ELF" 703 0 0 0  5  1 1 0 0 0 0  16 0  500 0 0 1
+assert_bin "abiw2_704"       "$ABI_W2_ELF" 704 1 1 2  5  1 1 0 0 0 0  16 0  500 0 0 1
+assert_bin "abiw2_705"       "$ABI_W2_ELF" 705 1 0 -1 5  1 1 0 0 0 0  16 0  500 0 0 1
+assert_bin "abiw2_706"       "$ABI_W2_ELF" 706 1 0 16 99 1 1 0 0 0 0  16 0  500 0 0 1
+assert_bin "abiw2_707"       "$ABI_W2_ELF" 707 1 0 0  5  1 1 0 0 1 17 16 0  500 0 0 1
+assert_bin "abiw2_708"       "$ABI_W2_ELF" 708 1 0 0  5  1 1 0 1 0 0  16 0  500 0 0 1
+assert_bin "abiw2_709"       "$ABI_W2_ELF" 709 1 0 0  5  1 1 0 0 0 0  16 -1 500 0 0 1
+
+# 8. gs_doctor_gate_w2.elf (16q: 11 tests, 0/10/11/12 + 801..807)
+DOC_W2_ELF="$BIN_DIR/gs_doctor_gate_w2.elf"
+assert_bin "docw2_healthy_0" "$DOC_W2_ELF" 0   0 0 0 0 6 0 225590 0 0 0      0 6 6 1 0 1
+assert_bin "docw2_stack_10"  "$DOC_W2_ELF" 10  0 0 0 0 6 0 225590 1 1 224000 0 6 6 1 0 1
+assert_bin "docw2_apps_11"   "$DOC_W2_ELF" 11  0 0 0 1 6 0 225590 0 0 0      4 6 6 1 1 1
+assert_bin "docw2_both_12"   "$DOC_W2_ELF" 12  0 0 0 0 6 0 225590 1 1 224000 2 6 6 1 0 1
+assert_bin "docw2_801"       "$DOC_W2_ELF" 801 1 0 0 0 6 0 225590 0 0 0      0 6 6 1 0 1
+assert_bin "docw2_802"       "$DOC_W2_ELF" 802 0 1 0 0 6 0 225590 0 0 0      0 6 6 1 0 1
+assert_bin "docw2_803"       "$DOC_W2_ELF" 803 0 0 1 0 6 0 225590 0 0 0      0 6 6 1 0 1
+assert_bin "docw2_804"       "$DOC_W2_ELF" 804 0 0 0 0 5 1 225590 0 0 0      0 6 6 1 0 1
+assert_bin "docw2_805"       "$DOC_W2_ELF" 805 0 0 0 0 6 0 300000 0 0 0      0 6 6 1 0 1
+assert_bin "docw2_806"       "$DOC_W2_ELF" 806 0 0 0 0 6 0 225590 0 0 0      0 6 5 1 0 1
+assert_bin "docw2_807"       "$DOC_W2_ELF" 807 0 0 0 0 6 0 225590 0 0 0      0 6 6 0 0 1
+
+# 9. gs_qwen4_recurrent_gate_w3.elf (16q: 9 tests, 0 + 901..908)
+REC_W3_ELF="$BIN_DIR/gs_qwen4_recurrent_gate_w3.elf"
+assert_bin "recw3_pass" "$REC_W3_ELF" 0   1 1 64 2 4 16 4 3 192 0 1024 0 384 0 0 1
+assert_bin "recw3_901"  "$REC_W3_ELF" 901 0 1 64 2 4 16 4 3 192 0 1024 0 384 0 0 1
+assert_bin "recw3_902"  "$REC_W3_ELF" 902 1 0 64 2 4 16 4 3 192 0 1024 0 384 0 0 1
+assert_bin "recw3_903"  "$REC_W3_ELF" 903 1 1 0  2 4 16 4 3 192 0 1024 0 384 0 0 1
+assert_bin "recw3_904"  "$REC_W3_ELF" 904 1 1 64 2 4 16 4 3 192 0 1024 0 384 0 0 0
+assert_bin "recw3_905"  "$REC_W3_ELF" 905 1 1 64 2 4 16 4 3 191 0 1024 0 384 0 0 1
+assert_bin "recw3_906"  "$REC_W3_ELF" 906 1 1 64 2 4 16 4 3 192 0 1023 0 384 0 0 1
+assert_bin "recw3_907"  "$REC_W3_ELF" 907 1 1 64 2 4 16 4 3 192 0 1024 0 383 0 0 1
+assert_bin "recw3_908"  "$REC_W3_ELF" 908 1 1 64 2 4 16 4 3 192 1 1024 0 384 0 0 1
+
+# 10. gs_qwen4_wide_gate_w3.elf (16q: 9 tests, 0 + 921..928)
+WIDE_W3_ELF="$BIN_DIR/gs_qwen4_wide_gate_w3.elf"
+assert_bin "widew3_pass" "$WIDE_W3_ELF" 0   1 5 64 4 8 3 2 1 20 0 0 0 0 0 0 0
+assert_bin "widew3_921"  "$WIDE_W3_ELF" 921 0 5 64 4 8 3 2 1 20 0 0 0 0 0 0 0
+assert_bin "widew3_922"  "$WIDE_W3_ELF" 922 1 0 64 4 8 3 2 1 20 0 0 0 0 0 0 0
+assert_bin "widew3_923"  "$WIDE_W3_ELF" 923 1 5 64 4 8 1 2 1 20 0 0 0 0 0 0 0
+assert_bin "widew3_924"  "$WIDE_W3_ELF" 924 1 5 64 4 8 3 2 0 20 0 0 0 0 0 0 0
+assert_bin "widew3_925"  "$WIDE_W3_ELF" 925 1 5 64 4 8 3 2 1 19 0 0 0 0 0 0 0
+assert_bin "widew3_926"  "$WIDE_W3_ELF" 926 1 5 64 4 8 3 2 1 20 1 0 0 0 0 0 0
+assert_bin "widew3_927"  "$WIDE_W3_ELF" 927 1 5 64 4 8 3 2 1 20 0 0 0 0 1 0 0
+assert_bin "widew3_928"  "$WIDE_W3_ELF" 928 1 5 64 4 8 3 2 1 20 0 0 0 0 0 0 1
+
+# 11. gs_closure_gate_w3.elf (16q: 9 tests, 0 + 941..948)
+CLO_W3_ELF="$BIN_DIR/gs_closure_gate_w3.elf"
+assert_bin "clow3_pass" "$CLO_W3_ELF" 0   1 1 5 2 2 16 0  1 32 0 0 1 3904 128 60000 1
+assert_bin "clow3_941"  "$CLO_W3_ELF" 941 0 1 5 2 2 16 0  1 32 0 0 1 3904 128 60000 1
+assert_bin "clow3_942"  "$CLO_W3_ELF" 942 1 0 5 2 2 16 0  1 32 0 0 1 3904 128 60000 1
+assert_bin "clow3_943"  "$CLO_W3_ELF" 943 1 1 0 2 2 16 0  1 32 0 0 1 3904 128 60000 1
+assert_bin "clow3_944"  "$CLO_W3_ELF" 944 1 1 5 2 2 17 0  1 32 0 0 1 3904 128 60000 1
+assert_bin "clow3_945"  "$CLO_W3_ELF" 945 1 1 5 2 2 16 -1 1 32 0 0 1 3904 128 60000 1
+assert_bin "clow3_946"  "$CLO_W3_ELF" 946 1 1 5 2 2 16 0  1 0  0 0 1 3904 128 60000 1
+assert_bin "clow3_947"  "$CLO_W3_ELF" 947 1 1 5 2 2 16 0  1 32 1 0 1 3904 128 60000 1
+assert_bin "clow3_948"  "$CLO_W3_ELF" 948 1 1 5 2 2 16 0  1 32 0 0 0 3904 128 60000 1
+
 printf 'GS_NATIVE_SELF_TEST=%s/%s_PASS (fail=%s)\n' "$PASS" "$((PASS + FAIL))" "$FAIL"
 [ "$FAIL" = "0" ] || exit 1

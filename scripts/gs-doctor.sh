@@ -133,26 +133,47 @@ check_app_gap slteshka "slteshka-gs-migration-v*" "slteshka_security_engine_v*.g
 check_app_gap ledger "ledger-v*" "ledger_gs_verifier_v*.gs"
 check_app_gap tender "tender-gs-engine-v*" "tender_validation_engine_v*.gs"
 
-# 5. Prioritized actionable handoff cues
+# 5. Prioritized actionable handoff cues (certified by gs_doctor_gate_w2.elf)
 echo "=== NEXT_ACTIONS ==="
+pack_i64() {
+  for v in "$@"; do
+    n="$v"
+    b0=$(( n & 255 )); n=$(( n >> 8 ))
+    b1=$(( n & 255 )); n=$(( n >> 8 ))
+    b2=$(( n & 255 )); n=$(( n >> 8 ))
+    b3=$(( n & 255 )); n=$(( n >> 8 ))
+    b4=$(( n & 255 )); n=$(( n >> 8 ))
+    b5=$(( n & 255 )); n=$(( n >> 8 ))
+    b6=$(( n & 255 )); n=$(( n >> 8 ))
+    b7=$(( n & 255 ))
+    printf "\\$(printf '%03o' "$b0")\\$(printf '%03o' "$b1")\\$(printf '%03o' "$b2")\\$(printf '%03o' "$b3")\\$(printf '%03o' "$b4")\\$(printf '%03o' "$b5")\\$(printf '%03o' "$b6")\\$(printf '%03o' "$b7")"
+  done
+}
+DOC_GATE_ELF="$BIN_DIR/gs_doctor_gate_w2.elf"
+DOC_RC=0
+if [ -x "$DOC_GATE_ELF" ]; then
+  CAND_FLAG=0; [ -n "$NEW_STACK_ACTION" ] && CAND_FLAG=1
+  APPS_PRESENT=$(ls "$APPS_DIR"/*/main.gs 2>/dev/null | wc -l | tr -d ' ')
+  HEAD_OK=0; [ "$HEAD_SHA" != "unknown" ] && HEAD_OK=1
+  DOC_RC=$(pack_i64 "$FORBIDDEN_FILES" "$FORBIDDEN_TOOLS" "$TRACKED_BACKUP" "$TMP_RESIDUE" "$GUARD_OK" "$GUARD_MISSING" "$S1_S5_CUR" "$CAND_FLAG" "$CAND_FLAG" 0 "$UPGRADES" 6 "$APPS_PRESENT" "$HEAD_OK" 0 1 | env -i PATH="" "$DOC_GATE_ELF" | od -An -td8 -N8 | tr -d ' \n\t')
+  echo "GS_DOCTOR_GATE_RC=$DOC_RC"
+fi
 IDX=1
-if [ "$FORBIDDEN_FILES" -gt 0 ] || [ "$FORBIDDEN_TOOLS" -gt 0 ] || [ "$TRACKED_BACKUP" -gt 0 ]; then
+if [ "$DOC_RC" = "801" ] || [ "$DOC_RC" = "802" ] || [ "$DOC_RC" = "803" ] || [ "$FORBIDDEN_FILES" -gt 0 ] || [ "$FORBIDDEN_TOOLS" -gt 0 ] || [ "$TRACKED_BACKUP" -gt 0 ]; then
   echo "$IDX. [P0] Remove forbidden files/interpreters (files=$FORBIDDEN_FILES tools=$FORBIDDEN_TOOLS backups=$TRACKED_BACKUP)"
   IDX=$((IDX + 1))
 fi
-if [ "$GUARD_MISSING" -gt 0 ]; then
+if [ "$DOC_RC" = "804" ] || [ "$GUARD_MISSING" -gt 0 ]; then
   echo "$IDX. [P0] Rebuild missing native control-plane ELF64 binaries: sh scripts/verify-pure-gs-revolution.sh"
   IDX=$((IDX + 1))
 fi
-if [ -n "$NEW_STACK_ACTION" ]; then
+if [ "$DOC_RC" = "10" ] || [ "$DOC_RC" = "12" ] || [ -n "$NEW_STACK_ACTION" ]; then
   echo "$IDX. [P1] Promote smaller verified compiler stack: $NEW_STACK_ACTION"
   IDX=$((IDX + 1))
 fi
-if [ "$UPGRADES" -gt 0 ]; then
+if [ "$DOC_RC" = "11" ] || [ "$DOC_RC" = "12" ] || [ "$UPGRADES" -gt 0 ]; then
   echo "$IDX. [P1] Sync $UPGRADES newer verified app(s): sh scripts/gs-land.sh --sync"
   IDX=$((IDX + 1))
 fi
 echo "$IDX. [P2] Optimize slteshka runtime (~1.35s/op vs ~2ms/op on other 5 apps); see AGENTS.md section 4."
-IDX=$((IDX + 1))
-echo "$IDX. [P2] Move detect_scalars() ABI parser to zero-libc Pure-GS; add corrupt-CAS HEALED test to gs-self-test.sh."
 echo "=== READ AGENTS.md FOR FULL CONTEXT & SAFETY FENCES ==="
