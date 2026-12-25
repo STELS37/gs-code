@@ -962,6 +962,13 @@ if [ -x "$ZLG_DIR/gs_verify_myvpn_integration.elf" ]; then
     echo "GS_MYVPN_INTEGRATION=FAIL"
   fi
 fi
+if [ -x "$ZLG_DIR/gs_verify_vscode_zero_libc.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_vscode_zero_libc.elf" --root "$ROOT" >/dev/null 2>&1; then
+    echo "GS_VSCODE_ZERO_LIBC=PASS"
+  else
+    echo "GS_VSCODE_ZERO_LIBC=FAIL"
+  fi
+fi
 
 # 4. Zero-libc native-* contract gates (SHA256SUMS + direct ELF64 exec, 0 runtime interpreters)
 NC_FAIL=0
