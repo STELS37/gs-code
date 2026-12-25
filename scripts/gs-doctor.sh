@@ -1060,4 +1060,97 @@ if [ "$NC_CHECKED" -gt 0 ]; then
     echo "GS_NATIVE_CONTRACTS_ZERO_NODE=FAIL sha_fail=$NC_FAIL run_fail=$NC_RUN_FAIL"
   fi
 fi
+# 6. Strict zero-libc manifest.json <-> real ABI/ELF drift check
+MANIFEST_PATH="$APPS_DIR/manifest.json"
+MANIFEST_DRIFT=0
+MANIFEST_APPS=0
+MANIFEST_S1_S5=""
+MANIFEST_LAUNCHER=""
+if [ -f "$MANIFEST_PATH" ] && [ -x "$BIN_DIR/gs_detect_scalars.elf" ]; then
+  _ms_name=""; _ms_src=""; _ms_sc=""; _ms_sz=""; _ms_sha=""
+  _check_manifest_entry() {
+    [ -n "$_ms_name" ] || return 0
+    MANIFEST_APPS=$((MANIFEST_APPS + 1))
+    _ef="$APPS_DIR/$_ms_src"
+    if [ ! -f "$_ef" ]; then
+      echo "MANIFEST_DRIFT app=$_ms_name reason=missing_source path=$_ms_src"
+      MANIFEST_DRIFT=$((MANIFEST_DRIFT + 1))
+      return 0
+    fi
+    _act_sz=$(file_size "$_ef")
+    if [ "$_act_sz" != "$_ms_sz" ]; then
+      echo "MANIFEST_DRIFT app=$_ms_name field=source_bytes manifest=$_ms_sz actual=$_act_sz"
+      MANIFEST_DRIFT=$((MANIFEST_DRIFT + 1))
+    fi
+    _act_sha=$(sha256_file "$_ef")
+    if [ "$_act_sha" != "$_ms_sha" ]; then
+      echo "MANIFEST_DRIFT app=$_ms_name field=source_sha256 manifest=$_ms_sha actual=$_act_sha"
+      MANIFEST_DRIFT=$((MANIFEST_DRIFT + 1))
+    fi
+    _meta_out=$("$ENV_EXEC" "$BIN_DIR/gs_detect_scalars.elf" --meta "$_ef" 2>/dev/null || true)
+    _act_sc=""
+    for _tok in $_meta_out; do _act_sc="$_tok"; done
+    if [ "$_act_sc" != "$_ms_sc" ]; then
+      echo "MANIFEST_DRIFT app=$_ms_name field=scalars manifest=$_ms_sc actual=$_act_sc"
+      MANIFEST_DRIFT=$((MANIFEST_DRIFT + 1))
+    fi
+  }
+  while IFS= read -r _ml || [ -n "$_ml" ]; do
+    _ml=${_ml#"${_ml%%[![:space:]]*}"}
+    case "$_ml" in
+      \"s1_s5_bytes\":*)
+        _v=${_ml#*': '}; _v=${_v%%,*}; _v=${_v#"${_v%%[![:space:]]*}"}; _v=${_v%"${_v##*[![:space:]]}"}
+        MANIFEST_S1_S5="$_v"
+        ;;
+      \"launcher_bytes\":*)
+        _v=${_ml#*': '}; _v=${_v%%,*}; _v=${_v#"${_v%%[![:space:]]*}"}; _v=${_v%"${_v##*[![:space:]]}"}
+        MANIFEST_LAUNCHER="$_v"
+        ;;
+      \"name\":*)
+        _v=${_ml#*': "'}; _v=${_v%%'"'*}
+        _ms_name="$_v"; _ms_src=""; _ms_sc=""; _ms_sz=""; _ms_sha=""
+        ;;
+      \"scalars\":*)
+        _v=${_ml#*': '}; _v=${_v%%,*}; _v=${_v#"${_v%%[![:space:]]*}"}; _v=${_v%"${_v##*[![:space:]]}"}
+        _ms_sc="$_v"
+        ;;
+      \"source\":*)
+        _v=${_ml#*': "'}; _v=${_v%%'"'*}
+        _ms_src="$_v"
+        ;;
+      \"source_bytes\":*)
+        _v=${_ml#*': '}; _v=${_v%%,*}; _v=${_v#"${_v%%[![:space:]]*}"}; _v=${_v%"${_v##*[![:space:]]}"}
+        _ms_sz="$_v"
+        ;;
+      \"source_sha256\":*)
+        _v=${_ml#*': "'}; _v=${_v%%'"'*}
+        _ms_sha="$_v"
+        ;;
+      '}'|'},')
+        if [ -n "$_ms_name" ]; then
+          _check_manifest_entry
+          _ms_name=""; _ms_src=""; _ms_sc=""; _ms_sz=""; _ms_sha=""
+        fi
+        ;;
+    esac
+  done < "$MANIFEST_PATH"
+  if [ "$MANIFEST_S1_S5" != "$S1_S5_CUR" ]; then
+    echo "MANIFEST_DRIFT field=s1_s5_bytes manifest=$MANIFEST_S1_S5 actual=$S1_S5_CUR"
+    MANIFEST_DRIFT=$((MANIFEST_DRIFT + 1))
+  fi
+  _act_launcher=$(file_size "$BIN_DIR/gs_launcher_p2.elf")
+  if [ "$MANIFEST_LAUNCHER" != "$_act_launcher" ]; then
+    echo "MANIFEST_DRIFT field=launcher_bytes manifest=$MANIFEST_LAUNCHER actual=$_act_launcher"
+    MANIFEST_DRIFT=$((MANIFEST_DRIFT + 1))
+  fi
+  if [ "$MANIFEST_DRIFT" -eq 0 ] && [ "$MANIFEST_APPS" -eq 6 ]; then
+    echo "GS_MANIFEST_ABI_SYNC=PASS (apps=$MANIFEST_APPS s1_s5=${S1_S5_CUR}B launcher=${_act_launcher}B drift=0)"
+  else
+    echo "GS_MANIFEST_ABI_SYNC=FAIL (apps=$MANIFEST_APPS drift=$MANIFEST_DRIFT)"
+    exit 1
+  fi
+else
+  echo "GS_MANIFEST_ABI_SYNC=FAIL (missing manifest.json or gs_detect_scalars.elf)"
+  exit 1
+fi
 echo "=== READ AGENTS.md FOR FULL CONTEXT & SAFETY FENCES ==="

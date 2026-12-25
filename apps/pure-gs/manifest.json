@@ -2,7 +2,7 @@
   "schemaVersion": "pure-gs-revolution-v2",
   "eventDriven": "systemd.path(inotify)+CAS+auto-ABI",
   "stack": "stack64",
-  "s1_s5_bytes": 253542,
+  "s1_s5_bytes": 237186,
   "launcher_bytes": 9776,
   "apps": [
     {
@@ -10,43 +10,43 @@
       "title": "GreenChat",
       "version": "v56",
       "entry_fn": "gc26_unified_core_step",
-      "scalars": 10,
-      "source": "greenchat/greenchat_unified_core_v56.gs",
-      "source_bytes": 90575,
-      "source_sha256": "09e54e72c6a022821a231fb24874b6c5ffc70b84608583333916ef5040abc326",
+      "scalars": 16,
+      "source": "greenchat/main.gs",
+      "source_bytes": 258489,
+      "source_sha256": "ceceff1f02ec07d9ffc59c1623eb2de9e0b2abe3fdf50f180c6be604a71439f1",
       "scope": "Unified messaging & governance core (auto-ABI raw i64)"
     },
     {
       "name": "office-managers-os",
       "title": "Office Managers OS",
-      "version": "v94",
-      "entry_fn": "om_gs_governance_v94",
+      "version": "v113",
+      "entry_fn": "om_gs_governance_v113",
       "scalars": 8,
-      "source": "office-managers-os/om_gs_governance_v94.gs",
-      "source_bytes": 210853,
-      "source_sha256": "d764ab3c04da6a94015fc7fb7844d570f04f9e9dc25a3be7babfb04cd3fff544",
+      "source": "office-managers-os/main.gs",
+      "source_bytes": 178160,
+      "source_sha256": "47ce31223a7335c30b61e6880d1ad0be294871e1ddeb3275d2887cfd3e0b2e1f",
       "scope": "Multi-domain governance engine (auto-ABI raw i64)"
     },
     {
       "name": "myvpn",
       "title": "MyVPN",
-      "version": "v97",
-      "entry_fn": "mvpn_unified_migration_v97_decide",
+      "version": "v326",
+      "entry_fn": "mvpn_unified_migration_v326_decide",
       "scalars": 15,
-      "source": "myvpn/mvpn_unified_migration_v97.gs",
-      "source_bytes": 31562,
-      "source_sha256": "d92b2daa38561d220a7ead69959532e679b9f98e84922bf1180c21eb1e7f53a0",
+      "source": "myvpn/main.gs",
+      "source_bytes": 32772,
+      "source_sha256": "677fcd34f2c3466e12a68cb27c0e63dc6dc788ca3a692af7fd8563e244993928",
       "scope": "VPN routing, relay_mask & QUIC/HTTP3 guards (auto-ABI raw i64)"
     },
     {
       "name": "slteshka",
       "title": "Slteshka",
-      "version": "v78",
-      "entry_fn": "slteshka_security_engine_v78",
+      "version": "v102",
+      "entry_fn": "slteshka_security_engine_v102",
       "scalars": 15,
-      "source": "slteshka/slteshka_security_engine_v78.gs",
-      "source_bytes": 153252,
-      "source_sha256": "35e9900778bcfb57ce570a50060454f82514fdc5774546c7865a75f28186481e",
+      "source": "slteshka/main.gs",
+      "source_bytes": 216490,
+      "source_sha256": "1c83a3ac7c04b030481f7066ab9307478d408a9d2f44d6bdcde7802eb5a56804",
       "scope": "Multi-domain security & quorum policy engine (auto-ABI raw i64)"
     },
     {
@@ -55,9 +55,9 @@
       "version": "v196",
       "entry_fn": "verify_ledger_record_v74",
       "scalars": 15,
-      "source": "ledger/ledger_gs_verifier_v196.gs",
-      "source_bytes": 159297,
-      "source_sha256": "33a1b07fd28b6160403415e03ca611f56b8865ce664216dccab9fc0eafaf80c5",
+      "source": "ledger/main.gs",
+      "source_bytes": 201252,
+      "source_sha256": "354ac380906123ff576cec37247cb3bcaa35f56f8daefccd925c66187babf79b",
       "scope": "Ledger/DAG invariant & protocol verifier (auto-ABI raw i64)"
     },
     {
@@ -66,9 +66,9 @@
       "version": "v141",
       "entry_fn": "ts_engine_v28",
       "scalars": 6,
-      "source": "tender/tender_validation_engine_v141.gs",
-      "source_bytes": 214656,
-      "source_sha256": "8d1caa8fd280b7f73e12f61874b69e93c8dd1170115642cde67528fb5d31f22a",
+      "source": "tender/main.gs",
+      "source_bytes": 246094,
+      "source_sha256": "ebd75e4c2cae70cc55dc9ddc19d51fe17abebbab701d3d025a97de520b33d3ce",
       "scope": "Extended-category tender validation engine (auto-ABI raw i64)"
     }
   ]
