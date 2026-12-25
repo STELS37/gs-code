@@ -2726,26 +2726,61 @@ static int ef_check_and_lower_source(const u8 *in, u64 in_len, u64 *out_len,
             u64 j = i + 6;
             while (j < in_len && (in[j] == ' ' || in[j] == '\t')) j++;
             if (j < in_len && in[j] == '(') {
+                u32 header_newlines = 0;
+                i32 header_mask = 0;
+                int has_lattice_only = 0;
                 j++;
                 while (j < in_len && in[j] != ')') {
                     while (j < in_len && (in[j] == ' ' || in[j] == '\t' || in[j] == ',' || in[j] == '\r' || in[j] == '\n')) {
-                        if (in[j] == '\n') line++;
+                        if (in[j] == '\n') { line++; header_newlines++; }
                         j++;
                     }
                     if (j >= in_len || in[j] == ')') break;
                     u64 es = j;
                     while (j < in_len && ef_is_ident_ch(in[j])) j++;
-                    i32 bit = ef_name_to_bit(in, es, j - es);
+                    u64 elen = j - es;
+                    i32 bit = ef_name_to_bit(in, es, elen);
                     if (bit < 0) {
                         emit_gs_err("E_EFFECT_UNKNOWN", src_path, line, 1, "unknown_effect");
                         return -1;
                     }
+                    if (ef_span_eq(in, es, elen, "time") || ef_span_eq(in, es, elen, "clock") ||
+                        ef_span_eq(in, es, elen, "fs_ro") || ef_span_eq(in, es, elen, "fs_read") ||
+                        ef_span_eq(in, es, elen, "stdin") || ef_span_eq(in, es, elen, "fs_rw") ||
+                        ef_span_eq(in, es, elen, "fs_write") || ef_span_eq(in, es, elen, "stdout") ||
+                        ef_span_eq(in, es, elen, "net_tcp") || ef_span_eq(in, es, elen, "net_unix") ||
+                        ef_span_eq(in, es, elen, "mem") || ef_span_eq(in, es, elen, "proc") ||
+                        ef_span_eq(in, es, elen, "pure") || ef_span_eq(in, es, elen, "exit") ||
+                        ef_span_eq(in, es, elen, "connect") || ef_span_eq(in, es, elen, "sendto") ||
+                        ef_span_eq(in, es, elen, "recvfrom")) {
+                        has_lattice_only = 1;
+                    }
+                    header_mask |= bit;
                     pending_mask |= bit;
                 }
                 if (j < in_len && in[j] == ')') j++;
                 while (j < in_len && (in[j] == ' ' || in[j] == '\t' || in[j] == '\r')) j++;
-                if (j < in_len && in[j] == '\n') { line++; j++; }
-                for (u64 k = i; k < j; k++) if (opos < IMP_BUNDLE_CAP) g_rv_out_buf[opos++] = in[k];
+                if (j < in_len && in[j] == '\n') { line++; header_newlines++; j++; }
+                if (!has_lattice_only) {
+                    for (u64 k = i; k < j; k++) if (opos < IMP_BUNDLE_CAP) g_rv_out_buf[opos++] = in[k];
+                } else {
+                    Arena ha;
+                    char hdr[192];
+                    gs_arena_init(&ha, (u8 *)hdr, sizeof(hdr) - 1);
+                    gs_arena_append_cstr(&ha, "effect(");
+                    int wrote = 0;
+                    if (header_mask & EF_TIME)    { if (wrote) gs_arena_append_cstr(&ha, ", "); gs_arena_append_cstr(&ha, "clock_gettime"); wrote = 1; }
+                    if (header_mask & EF_FS_RO)   { if (wrote) gs_arena_append_cstr(&ha, ", "); gs_arena_append_cstr(&ha, "openat, read, close"); wrote = 1; }
+                    if (header_mask & EF_FS_RW)   { if (wrote) gs_arena_append_cstr(&ha, ", "); gs_arena_append_cstr(&ha, (header_mask & EF_FS_RO) ? "write" : "openat, read, write, close"); wrote = 1; }
+                    if (header_mask & EF_NET_TCP) { if (wrote) gs_arena_append_cstr(&ha, ", "); gs_arena_append_cstr(&ha, "socket"); wrote = 1; }
+                    if (header_mask & EF_MEM)     { if (wrote) gs_arena_append_cstr(&ha, ", "); gs_arena_append_cstr(&ha, "mmap, munmap"); wrote = 1; }
+                    if (header_mask & EF_PROC)    { if (wrote) gs_arena_append_cstr(&ha, ", "); gs_arena_append_cstr(&ha, "pipe2, vfork, execve, wait4"); wrote = 1; }
+                    if (wrote) gs_arena_append_cstr(&ha, ", ");
+                    gs_arena_append_cstr(&ha, "exit_group)");
+                    for (u64 k = 0; k < ha.pos && opos < IMP_BUNDLE_CAP; k++) g_rv_out_buf[opos++] = (u8)hdr[k];
+                    for (u32 nl = 0; nl < header_newlines && opos < IMP_BUNDLE_CAP; nl++) g_rv_out_buf[opos++] = '\n';
+                    if (header_newlines == 0 && opos < IMP_BUNDLE_CAP) g_rv_out_buf[opos++] = ' ';
+                }
                 i = j;
                 stripped_any = 1;
                 continue;
