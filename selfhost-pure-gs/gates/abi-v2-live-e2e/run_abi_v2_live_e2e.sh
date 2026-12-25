@@ -59,4 +59,14 @@ assert call(1, 71, 83, 0, 0, 0, 0, 0) == 1
 assert call(1, 88, 88, 0, 0, 0, 0, 0) == 0
 EOF
 
-echo "ABI_V2_LIVE_E2E=PASS checks=7/7 cli_b=$SZ_CLI fsdir_delta=16B crypto_delta=0B s8=[1,2,3,4] env=empty"
+# 8. W1 real argv -> stdout (fd=1) text SYS_write under env -i PATH=""
+"$C" "$DIR/w1_cli_stdout.gs" "$T/w1_out.elf" --cli --regions 0 --scalars 1 --scalar-result
+[ "$(env -i PATH="" "$T/w1_out.elf" "HELLO" < /dev/null)" = "HELLO" ]
+set +e; env -i PATH="" "$T/w1_out.elf" < /dev/null; RC_NOARG=$?; set -e
+[ "$RC_NOARG" -eq 1 ]
+
+# 9. W1 real argv -> stderr (fd=2) text SYS_write under env -i PATH=""
+"$C" "$DIR/w1_cli_stderr.gs" "$T/w1_err.elf" --cli --regions 0 --scalars 1 --scalar-result
+[ "$(env -i PATH="" "$T/w1_err.elf" "ERR" < /dev/null 2>&1 1>/dev/null)" = "ERR" ]
+
+echo "ABI_V2_LIVE_E2E=PASS checks=9/9 cli_b=$SZ_CLI fsdir_delta=16B crypto_delta=0B s8=[1,2,3,4] w1_out=HELLO w1_err=ERR env=empty"
