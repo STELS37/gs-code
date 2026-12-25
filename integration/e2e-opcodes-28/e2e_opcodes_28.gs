@@ -33,7 +33,7 @@ fn e2e_logic_bits(y:int) -> int =
 fn e2e_opcodes_28(xs:ints, y:int) -> int =
   e2e_arith_cmp(y) +
   e2e_logic_bits(y) +
-  ((op_helper(3, 4) == 10 && text_len("abc") == 3 && text_at("abc", 0) == 97 && text_at("abc", 2) == 99 && text_at("abc", 3) == -1 && text_get("abc", 1, 42) == 98 && text_get("abc", -1, 42) == 42 && text_get("abc", 99, 42) == 42) ? 1 : 0) +
+  ((op_helper(3, 4) == 10 && text_len("abc") == 3 && text_at("abc", 0) == 97 && text_at("abc", 2) == 99 && text_at("abc", 3) == -1 && text_get("abc", 1, 42) == 98 && text_get("abc", -1, 42) == 42 && text_get("abc", 99, 42) == 42 && text_at("a\nb", 1) == 10 && text_at("a\tb", 1) == 9 && text_at("a\rb", 1) == 13 && text_at("a\"b", 1) == 34 && text_at("a\\b", 1) == 92 && text_at("a\0b", 1) == 0 && text_len("a\n\t\"\\b") == 6) ? 1 : 0) +
   ((ints_len(xs) == 3) ? 1 : 0) +
   ((ints_get(xs, 0, -1) == 10) ? 1 : 0) +
   ((ints_get(ints_set(xs, 1, 99), 1, -1) == 99 && ints_get(ints_set(xs, 1, 99), 2, -1) == 30 && ints_get(ints_set(ints_set(xs, 0, 77), 2, 88), 0, -1) == 77 && ints_get(ints_set(xs, 99, 777), 99, -1) == -1) ? 1 : 0) +

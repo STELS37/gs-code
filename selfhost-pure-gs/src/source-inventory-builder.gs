@@ -372,13 +372,21 @@ fn ib_parse_ident_go(s:ints,src:ints,ti:int,tp:int,tl:int) -> ints =
   pi<0 ? ib_fail(s) :
   pr>0 ? ib_adv(ib_vpush(s,pr),ti+1,1) :
   ib_adv(ints_set(ib_row_alloc(s,1,pi,0,0,ib_g(s,ib_pf_at(ib_g(s,10),pi,0))),30+pi,ib_g(s,17)+1),ti+1,1));
-fn ib_copy_lit(s:ints,k:int,src:ints,sp:int,dp:int) -> ints =
-  ints_set(s,dp+k,ints_get(src,sp+k,0));
+fn ib_unesc_byte(c:int) -> int =
+  c==110 ? 10 : c==114 ? 13 : c==116 ? 9 : c==48 ? 0 : c;
+
+fn ib_copy_lit_step(s:ints,k:int,src:ints,sp:int,dp:int) -> ints =
+  let c=ints_get(src,sp+k,0), esc=ib_g(s,25), ol=ib_g(s,24) in
+  esc==1 ? ib_set2(ints_set(s,dp+ol,ib_unesc_byte(c)),24,ol+1,25,0) :
+  c==92 ? ints_set(s,25,1) :
+  ib_set2(s,dp+ol,c,24,ol+1);
 
 fn ib_emit_text(s:ints,src:ints,tp:int,tl:int) -> ints =
   let raw_len=tl>=2 ? tl-2 : 0, lcur=ib_g(s,917503) in
   lcur<0||lcur+raw_len>131072 ? ib_fail(s) :
-  (ib_row_alloc((ints_set(iterate(ib_copy_lit,raw_len,s,src,tp+1,917504+lcur),917503,lcur+raw_len)),40,lcur,raw_len,0,0));
+  let s1=iterate(ib_copy_lit_step,raw_len,ib_set2(s,24,0,25,0),src,tp+1,917504+lcur),
+      olen=ib_g(s1,24) in
+  ib_row_alloc(ints_set(s1,917503,lcur+olen),40,lcur,olen,0,0);
 
 fn ib_pfx_17_go(s:ints,ti:int,osp:int,at:int,base:int) -> ints =
   ti+1>=ib_g(s,12)||ib_tk(s,ti+1,0)!=20 ? ib_fail(s) :
