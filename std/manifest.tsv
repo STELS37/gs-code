@@ -1,4 +1,5 @@
 # module_id	source_path	category	abi_version	deps	description
+std/char-class	std/char-class.gs	core	1	none	ASCII/UTF-8 character classification helpers
 std/math	std/math.gs	core	1	-	Pure scalar integer helpers (abs, min, max, clamp, mix_hash)
 std/checksum	std/checksum.gs	core	1	std/math	Deterministic scalar checksum helper built on std/math
 std/binary	std/binary.gs	encoding	1	std/math	Canonical binary object geometry facade (backing: src/selfhost/binary.gs)

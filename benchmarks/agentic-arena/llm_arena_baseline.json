@@ -49,9 +49,60 @@
     "tasks_passed": 52,
     "tasks_total": 52
   },
+  "arena68_native": {
+    "cache_hit_ms": {
+      "max": 4,
+      "median": 1,
+      "min": 0,
+      "p95": 1,
+      "sum": 41
+    },
+    "cold_compile_ms": {
+      "max": 61,
+      "median": 13,
+      "min": 6,
+      "p95": 48,
+      "sum": 1212
+    },
+    "driver": "selfhost-pure-gs/bin/gs_driver_p3.elf",
+    "elf_bytes": {
+      "max": 3587,
+      "median": 2227,
+      "min": 1907,
+      "sum": 155868
+    },
+    "empirical_tsv": "benchmarks/agentic-arena/arena68_native_empirical.tsv",
+    "patch_roundtrip": "PASS",
+    "peak_rss_kb_measured_subprocess": 0,
+    "pure_gs_port_status": "BLOCKED_ON_PILLAR1_EFFECT_SYSCALL_INTRINSICS",
+    "query_token_savings": {
+      "approx_ctx_tokens_sum": 23806,
+      "approx_file_tokens_sum": 3361,
+      "approx_query_tokens_sum": 2437,
+      "direct_ctx_bytes_sum": 95223,
+      "full_ctx_median_saved_pct": 80,
+      "full_ctx_ratio": 9.77,
+      "full_ctx_total_saved_pct": 89.77,
+      "query_bytes_sum": 9746,
+      "single_file_median_saved_pct": 15,
+      "single_file_total_saved_pct": 27.49,
+      "source_file_bytes_sum": 13441,
+      "token_metric_note": "approx tokens = ceil(bytes/4); NOT an external LLM billing count"
+    },
+    "runner": "benchmarks/agentic-arena/run-arena52-native.sh",
+    "runtime_latency_us": {
+      "max": 25556,
+      "median": 3805,
+      "min": 2403,
+      "p95": 13569
+    },
+    "tasks_failed": 0,
+    "tasks_passed": 68,
+    "tasks_total": 68
+  },
   "baseline_tasks_count": 30,
   "bench_iters": 1000,
-  "extended_tasks_v2_count": 52,
+  "extended_tasks_v2_count": 68,
   "languages": {
     "gs": {
       "approx_source_tokens_heuristic": 1722,
