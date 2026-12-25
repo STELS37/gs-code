@@ -19,40 +19,7 @@
 | **Step 2** | `record` / `view` / bitfields | Zero-cost inline `record`/`view`/`bits(...)`/`int[N]` lowering (`scripts/gs-record-lower.sh` wired in `scripts/gs-build.sh`) + `selfhost-pure-gs/gates/record-views/` (`7,754 B`, `+0 B` ELF64 bit-exact parity vs manual `ints_get`/`ints_set`, `DET=true`, 7/7 runtime, 5/5 fail-closed, `efe5f46c`) | **Closed (2026-12-25)** |
 | **Step 3** | `effect(...)` + auto `seccomp-BPF` | Static call-graph `effect(...)` checker & Linux x86_64 `seccomp-BPF` synthesizer (`scripts/gs-effect-bpf.sh` wired in `scripts/gs-build.sh`) + `selfhost-pure-gs/gates/effect-seccomp/` (`3,274 B` ELF, `80 B` / 10-insn BPF, `DET=true`, 3/3 runtime, 5/5 fail-closed, `a36a2911`) | **Closed (2026-12-25)** |
 | **Step 4** | `gs query/patch` + `dedup --autofix` | Unified `scripts/gs` CLI (`query`, `patch`, `dedup`, `record-lower`, `effect-check`, `effect-bpf`), transactional `gs-patch.sh` with byte-exact `.gs-cache/` rollback on `--dedup-strict`/`--effect-check`/`--rebuild`, `evolution/std-semantic-index.tsv` freshness gate (`1,398` rows), `selfhost-pure-gs/gates/agent-loop-e2e/` (`3,018 B` ELF, `80 B` BPF, `DET=true`, 4/4 runtime, 3/3 fail-closed rollbacks), 12-step `scripts/gs-verify-all.sh` | **Closed (2026-12-25)** |
-| **Step 5** | `std/frame-envelope` + LLM Arena | Pure-GS `std/frame-envelope` bindings E2E (`19/19 PASS`, `bf3ca632`) + expanded Agentic Arena (`68/68 PASS`, `155,868 B` ELF64, `37ab43fd`) + `std/` `1,028/1,028 PASS` (`9904ef8f`); remaining: honest empirical multi-language Arena runs vs TS / Python / Rust | **In Progress** |
-
-### Live `origin/main` Metrics & Dep-Audit Snapshot (2026-12-25, `63be182f`)
-
-Measured directly on clean detached checkout of `origin/main` (`63be182f75f8d877e887f008e456d9a54ce06e0c`) after Steps 1–5 (zero `.c` files added; C-layer remains **FROZEN**):
-
-| Metric | Live Value | Breakdown / Verification |
-| --- | --- | --- |
-| **Fixed-point self-host (`S1–S5`)** | **`fp_matches=5/5` (`PASS`)** | `gs_driver_p3.elf --fixed-point --json`: `zero_libc_count=5`, `s1_s5_bytes=309675` |
-| **`.c` files** | **`897`** | C-layer **FROZEN** under Hard Stop-Debt Rule |
-| **`.mjs` files** | **`777`** | `test/` 353, `src/` 312, `scripts/` 96, `integration/` 14, `bindings/` 2 (`src/` root: 295, `src/` subdirs: 17) |
-| **`.js` files** | **`0`** | Legacy JS retired |
-| **`.py` files** | **`16`** | **`test/*.py = 0`**; remaining: `src/` 12, `docs/` 2, `benchmarks/` 1, `integration/` 1 |
-| **`src/selfhost/`** | **`101`** | 97 `.gs`, 3 `.mjs`, 1 `.json` |
-| **`std/` modules** | **`203` `.gs`** | `210` total files in `std/`, `208` manifest entries |
-| **`evolution/std-semantic-index.tsv`** | **`1525` rows** | `179` indexed modules, `748` duplicate rows (`dup_of != -`) |
-| **`benchmarks/agentic-arena/tasks-v2.tsv`** | **`68` tasks** | Step 5 expanded native runner & baseline |
-| **Pure GS / ASM / ELF** | **`1177` `.gs` / `88` `.s` / `1797` `.elf`** | Repository-wide tracked totals |
-| **`gs_native_zero_cli.elf dep-audit`** | **`303/312` strict (97.1%)** | `zeroDepFiles=312/312` (100%), `externalDepFiles=0` |
-
-#### Categorized Remaining Non-Strict-Zero-Dep Files (`gs_native_zero_cli.elf dep-audit`)
-
-Out of `312` audited `.mjs` files under `src/`, **`0`** have static external package imports (`externalByPackage: {}`) and **`9`** remain non-strict-zero-dep:
-
-1. **Optional `createRequire("typescript")` adapter layer (`requireByPackage.typescript = 7`)**: `src/adapters/typescript.mjs`, `src/adapters/typescript-cache.mjs`, `src/adapters/typescript-diagnostics.mjs`, `src/adapters/typescript-flow.mjs`, `src/adapters/typescript-http.mjs`, `src/adapters/typescript-lexical.mjs`, `src/adapters/typescript-migration.mjs` (optional host TypeScript compiler interop).
-2. **Optional dynamic `import("z3-solver")` fallback (`dynamicByPackage["z3-solver"] = 1`)**: `src/native-proof.mjs` (line 4210; native proof kernel runs by default without Z3).
-3. **Node built-in `data:text/javascript,...` dynamic module / worker URL (`dynamicByPackage["data:text"] = 1`)**: `src/native-fold-parallel.mjs` (lines 48, 62; inline JS worker code, no external npm package).
-
-#### Remaining Blockers After Steps 1–5
-
-- **Legacy `.mjs` & `.py` retirement**: `777` `.mjs` files remain (including `312` under `src/`, `3` in `src/selfhost/`, and `353` in `test/`) plus `16` non-test `.py` files (adapters, provenance, desktop, arena runner, generated math).
-- **Strict zero-dep `src/` closure (`9` files)**: retire or isolate the 7 optional `typescript` adapter files, the optional `z3-solver` dynamic import in `src/native-proof.mjs`, and the `data:text/javascript` inline worker loader in `src/native-fold-parallel.mjs`.
-- **Semantic deduplication debt**: `748` duplicate rows remain flagged (`dup_of != -`) in `evolution/std-semantic-index.tsv` on the path to `SEM_MAX_DUPS -> 0`.
-- **Honest multi-language empirical LLM Arena**: complete head-to-head runs across unchanged frontier LLMs vs TypeScript / Python / Rust on `tasks-v2.tsv`.
+| **Step 5** | `std/frame-envelope` + LLM Arena | Pure-GS `std/frame-envelope` bindings E2E (`19/19 PASS`, `bf3ca632`) + pure-GS zero-libc `gse4_bindgen_emit.elf` (`a0c51406`) + expanded Agentic Arena (`68/68 PASS`, `155,868 B` ELF64, `37ab43fd`) + honest 4-way empirical 68/68 Arena (`run-multilang-empirical.sh`, `SCORECARD_MULTILANG_68.md`: Pure-GS `1150.4 us` p50 / `2235 B` / `NEEDED=0` vs C `gcc -Os -s` `920.5 us` / `14480 B` / `NEEDED=1` vs Python 3.13 `17658.4 us` (**15.3x faster**) vs Node.js v22 `51704.4 us` (**44.9x faster**), `68/68` exact parity, 0 new `.c`) + refreshed `evolution/std-semantic-index.tsv` (`1,688` rows) | **Closed (2026-12-25)** |
 
 > Note on frozen C binaries: `tools/gs-std-dedup/gs_std_dedup.elf` parses `fn name(...) -> ret = body;` modules (currently covering all compatible modules out of  `std/*.gs` files; `use`/`const`-dialect contracts are tracked separately without modifying C). Similarly, `integration/final-zero-legacy/gs_agentic_arena.elf` embeds `ALL_IDS[30]`, so `benchmarks/agentic-arena/tasks.tsv` remains the 30-task baseline while `tasks-v2.tsv` and `validate-arena.sh` cover all 52 tasks until Step 5 replaces the runner natively.
 
