@@ -984,6 +984,26 @@ if [ "$NC_CHECKED" -gt 0 ]; then
   fi
 fi
 
+# 4b. Pure-GS subsystems SHA256SUMS integrity & drift gate (does not alter GS_NATIVE_CONTRACTS_SHA256 count)
+SUB_FAIL=0
+SUB_CHECKED=0
+for _sub_dir in "$ROOT"/selfhost-pure-gs/subsystems/*; do
+  if [ -d "$_sub_dir" ] && [ -f "$_sub_dir/SHA256SUMS" ]; then
+    SUB_CHECKED=$((SUB_CHECKED + 1))
+    if ! verify_sha256sums "$_sub_dir"; then
+      SUB_FAIL=$((SUB_FAIL + 1))
+    fi
+  fi
+done
+if [ "$SUB_CHECKED" -gt 0 ]; then
+  if [ "$SUB_FAIL" -eq 0 ]; then
+    echo "GS_SUBSYSTEMS_SHA256=PASS count=$SUB_CHECKED"
+  else
+    echo "GS_SUBSYSTEMS_SHA256=FAIL fail=$SUB_FAIL count=$SUB_CHECKED"
+    DOC_RC=1
+  fi
+fi
+
 NC_RUN_FAIL=0
 NC_JSON_STREAM="$ROOT/integration/native-json-zero-libc/stream/native_json_stream.elf"
 if [ -x "$NC_JSON_STREAM" ]; then
