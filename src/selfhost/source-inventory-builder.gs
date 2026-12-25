@@ -217,8 +217,10 @@ fn ib_can_reduce(s:ints,min_prec:int) -> int =
 fn ib_reduce_step(s:ints,k:int,min_prec:int) -> ints = (let osp=ib_g(s,15),at=335000+4*(osp-1) in
   ib_g(s,0)!=1||osp<=0 ? s :
   ib_reduce_go(s,min_prec,osp,ib_g(s,14),ib_g(s,at),ib_g(s,at+1),ib_g(s,at+2)));
+fn ib_reduce_deep(s:ints,min_prec:int) -> ints =
+  ib_can_reduce(s,min_prec)==1 ? iterate(ib_reduce_step,448,s,min_prec) : s;
 fn ib_reduce_tail(s:ints,min_prec:int) -> ints =
-  ib_can_reduce(s,min_prec)==1 ? iterate(ib_reduce_step,60,s,min_prec) : s;
+  ib_can_reduce(s,min_prec)==1 ? ib_reduce_deep(iterate(ib_reduce_step,60,s,min_prec),min_prec) : s;
 fn ib_reduce_rest(s:ints,min_prec:int) -> ints =
   ib_can_reduce(s,min_prec)==1 ? ib_reduce_tail(iterate(ib_reduce_step,3,s,min_prec),min_prec) : s;
 fn ib_reduce(s:ints,min_prec:int) -> ints =
@@ -417,7 +419,7 @@ fn ib_parse_pfx_go(s:ints,src:ints,ti:int,tk:int,tp:int,tl:int) -> ints =
 
 fn ib_env_push(s:ints,p:int,l:int,r:int) -> ints =
   let esp=ib_g(s,16),at=340000+3*esp in
-  esp>=256 ? ib_fail(s) : ints_set(ib_s3(s,at,p,l,r),16,esp+1);
+  esp>=512 ? ib_fail(s) : ints_set(ib_s3(s,at,p,l,r),16,esp+1);
 
 fn ib_ep_vpop(s:ints,vsp:int,a2:int,a3:int) -> ints =
   ib_env_push(ib_vpop(s,vsp),a2,a3,ib_vt(s,vsp));

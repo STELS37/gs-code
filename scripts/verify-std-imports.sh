@@ -92,6 +92,10 @@ import std/glob
 import std/ini
 import std/crc32c
 import std/varint
+import std/toml_lite
+import std/xml_tok
+import std/hmac
+import std/base32
 
 fn app_main(payload_bytes:int, codepoint:int) -> int =
   let min_obj = std_storage_min_object_bytes(payload_bytes) in
@@ -153,15 +157,19 @@ fn app_main(payload_bytes:int, codepoint:int) -> int =
   let cli_ok = std_cli_max_argc() in
   let csv_ok = std_csv_err_overflow() in
   let hex_ok = std_hex_enc_len(4) in
-  let time_ok = std_time_is_valid_date(2026, 12, 25) +
-    std_ip_valid_v4(127, 0, 0, 1) +
-    std_semver_cmp_core(1, 2, 3, 1, 2, 2) +
-    std_uuid_str_len() +
-    std_kv_is_ctrl(0) +
-    std_glob_is_meta(42) +
-    std_ini_is_comment(35) +
-    std_crc32c_step_bit(2) +
-    std_varint_max_bytes_u64() in
+  let time_ok = std_time_is_valid_date(2026, 12, 25) in
+  let ip_ok = std_ip_valid_v4(127, 0, 0, 1) in
+  let semver_ok = std_semver_cmp_core(1, 2, 3, 1, 2, 2) in
+  let uuid_ok = std_uuid_str_len() in
+  let kv_ok = std_kv_is_ctrl(0) in
+  let glob_ok = std_glob_is_meta(42) in
+  let ini_ok = std_ini_is_comment(35) in
+  let crc32c_ok = std_crc32c_step_bit(2) in
+  let varint_ok = std_varint_max_bytes_u64() in
+  let toml_ok = std_toml_is_bare_key_char(65) in
+  let xml_ok = std_xml_max_depth() in
+  let hmac_ok = std_hmac_sha256_block_size() in
+  let b32_ok = std_base32_enc_len(5) in
   min_obj + arena + valid_cp + cap + hex_a + lo +
   dns_w + port_ok + sha_pad + gcm_len + ws_w + pg_w +
   rp_cnt + scram_ok + x_ok + b64_len + dq_words + sp_key +
@@ -169,7 +177,7 @@ fn app_main(payload_bytes:int, codepoint:int) -> int =
   tz_w + op_idx + ow_rel + avl_w + elf_sz + uni_ok +
   nfc_ok + jint_ok + jq_ok + srot_n + eh_b + es_b +
   ew_b + h1_ka + hr_ok + hs_ok + png_s + png_w +
-  rast_b + sk_ok + cks + pe_ok + bt_ok + fmt_ok + rx_ok + tls_ok + osfs_ok + sq_ok + val_ok + proc_ok + url_ok + b64_std_len + cli_ok + csv_ok + hex_ok + time_ok;
+  rast_b + sk_ok + cks + pe_ok + bt_ok + fmt_ok + rx_ok + tls_ok + osfs_ok + sq_ok + val_ok + proc_ok + url_ok + b64_std_len + cli_ok + csv_ok + hex_ok + time_ok + ip_ok + semver_ok + uuid_ok + kv_ok + glob_ok + ini_ok + crc32c_ok + varint_ok + toml_ok + xml_ok + hmac_ok + b32_ok;
 GSEOF
 
 DEPS="$("$BUILD" --list-deps "$WORK/consumer.gs")"
@@ -204,7 +212,7 @@ fi
 } | "$ENV_EXEC" "$WORK/consumer.elf" > "$WORK/out.bin"
 
 RES="$("$OD" i64 < "$WORK/out.bin" | { read -r first _rest; printf '%s' "$first"; })"
-EXPECTED=205232
+EXPECTED=205369
 if [ "$RES" != "$EXPECTED" ]; then
   echo "GS_STDLIB_IMPORTS_GATE=FAIL got=$RES expected=$EXPECTED" >&2
   exit 1
@@ -222,4 +230,34 @@ grep -q "IMPORT_CYCLE" "$WORK/cyc.err" || {
   exit 1
 }
 
-echo "GS_STDLIB_IMPORTS_GATE=PASS (manifest=$COUNT deps=$DEP_COUNT elf=$(wc -c < "$WORK/consumer.elf")B sum=$RES cycle_guard=OK)"
+# 4. Regression: 80 nested lets compile & link zero-libc ELF64 (exceeds legacy 63-let limit)
+{
+  printf 'fn main(x:int) -> int =\n'
+  _i=0
+  while [ "$_i" -lt 80 ]; do
+    printf '  let v%s = x + %s in\n' "$_i" "$_i"
+    _i=$((_i + 1))
+  done
+  printf '  v0'
+  _i=1
+  while [ "$_i" -lt 80 ]; do
+    printf ' + v%s' "$_i"
+    _i=$((_i + 1))
+  done
+  printf ';\n'
+} > "$WORK/let80.gs"
+"$BUILD" "$WORK/let80.gs" "$WORK/let80.elf" --regions 0 --scalars 1 --scalar-result
+
+# 5. Regression: fail-closed GS_LAUNCHER_PATH
+DRV="$ROOT_DIR/selfhost-pure-gs/bin/gs_driver_p3.elf"
+if GS_LAUNCHER_PATH="$WORK/no_such_launcher.elf" "$DRV" --verify-stack --json >/dev/null 2>"$WORK/lnch.err"; then
+  echo "GS_STDLIB_IMPORTS_GATE=FAIL missing_launcher_not_rejected" >&2
+  exit 1
+fi
+grep -q "E_LAUNCHER_MISSING" "$WORK/lnch.err" || {
+  echo "GS_STDLIB_IMPORTS_GATE=FAIL bad_launcher_error" >&2
+  exit 1
+}
+
+echo "GS_STDLIB_IMPORTS_GATE=PASS (manifest=$COUNT deps=$DEP_COUNT elf=$(wc -c < "$WORK/consumer.elf")B sum=$RES cycle_guard=OK let80=OK launcher_guard=OK)"
+
