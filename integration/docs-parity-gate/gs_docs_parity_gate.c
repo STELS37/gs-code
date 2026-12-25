@@ -12,8 +12,8 @@
 #define O_NOFOLLOW 0400000
 #define ELOOP_NEG  (-40)
 
-#define DOC_BUF_CAP   (128 * 1024)
-#define MAX_PATHS     128
+#define DOC_BUF_CAP   (256 * 1024)
+#define MAX_PATHS     512
 #define MAX_PATH_LEN  256
 
 static uint8_t g_doc_buf[DOC_BUF_CAP];
@@ -102,8 +102,14 @@ static int is_repo_path_prefix(const char *p) {
            s_starts_with(p, "src/") ||
            s_starts_with(p, "examples/") ||
            s_starts_with(p, "docs/") ||
+           s_starts_with(p, "evolution/") ||
            s_eq(p, "package.json") ||
            s_eq(p, "README.md") ||
+           s_eq(p, "AGENTS.md") ||
+           s_eq(p, "CITATION.cff") ||
+           s_eq(p, "CONTRIBUTING.md") ||
+           s_eq(p, "LICENSE") ||
+           s_eq(p, "gs-agent.json") ||
            s_eq(p, "scripts") ||
            s_eq(p, "src") ||
            s_eq(p, "examples") ||
@@ -130,7 +136,8 @@ static int has_disallowed_char(const char *p) {
         if (c == '*' || c == '=' || c == ' ' || c == '\t' ||
             c == '\n' || c == '\r' || c == '"' || c == '\'' ||
             c == ')' || c == '(' || c == ',' || c == ';' ||
-            c == ':' || c == '?' || c == '#') {
+            c == ':' || c == '?' || c == '#' || c == '<' ||
+            c == '>' || c == '$') {
             return 1;
         }
     }
@@ -165,10 +172,28 @@ static int add_candidate(const char *raw, size_t len) {
     return 1;
 }
 
-static int extract_paths_from_md(const char *buf, size_t len, uint64_t *traversal_hits) {
+static int add_md_link(const char *raw, size_t len) {
+    if (len == 0 || len >= MAX_PATH_LEN) return 0;
+    /* skip external URLs and pure anchors */
+    if (len >= 7 && s_starts_with(raw, "http://")) return 0;
+    if (len >= 8 && s_starts_with(raw, "https://")) return 0;
+    if (len >= 7 && s_starts_with(raw, "mailto:")) return 0;
+    if (raw[0] == '#') return 0;
+    /* strip #anchor suffix */
+    size_t cut = len;
+    for (size_t i = 0; i < len; i++) {
+        if (raw[i] == '#') {
+            cut = i;
+            break;
+        }
+    }
+    if (cut == 0) return 0;
+    return add_candidate(raw, cut);
+}
+
+static int extract_paths_from_md(const char *buf, size_t len, int include_fenced_legacy, uint64_t *traversal_hits) {
     int in_fence = 0;
     size_t i = 0;
-    *traversal_hits = 0;
 
     while (i < len) {
         size_t line_start = i;
@@ -178,14 +203,14 @@ static int extract_paths_from_md(const char *buf, size_t len, uint64_t *traversa
 
         size_t line_len = line_end - line_start;
         if (line_len >= 3 &&
-            buf[line_start] == '`' &&
-            buf[line_start + 1] == '`' &&
-            buf[line_start + 2] == '`') {
+            ((buf[line_start] == '`' && buf[line_start + 1] == '`' && buf[line_start + 2] == '`') ||
+             (buf[line_start] == '~' && buf[line_start + 1] == '~' && buf[line_start + 2] == '~'))) {
             in_fence = !in_fence;
             continue;
         }
 
         if (in_fence) {
+            if (!include_fenced_legacy) continue;
             size_t j = line_start;
             while (j < line_end) {
                 while (j < line_end && (buf[j] == ' ' || buf[j] == '\t')) j++;
@@ -200,11 +225,23 @@ static int extract_paths_from_md(const char *buf, size_t len, uint64_t *traversa
             size_t j = line_start;
             while (j < line_end) {
                 if (buf[j] == '`') {
-                    size_t s = j + 1;
+                    if (include_fenced_legacy) {
+                        size_t s = j + 1;
+                        size_t e = s;
+                        while (e < line_end && buf[e] != '`') e++;
+                        if (e < line_end) {
+                            int rc = add_candidate(buf + s, e - s);
+                            if (rc < 0) (*traversal_hits)++;
+                            j = e + 1;
+                            continue;
+                        }
+                    }
+                } else if (buf[j] == ']' && j + 1 < line_end && buf[j + 1] == '(') {
+                    size_t s = j + 2;
                     size_t e = s;
-                    while (e < line_end && buf[e] != '`') e++;
+                    while (e < line_end && buf[e] != ')') e++;
                     if (e < line_end) {
-                        int rc = add_candidate(buf + s, e - s);
+                        int rc = add_md_link(buf + s, e - s);
                         if (rc < 0) (*traversal_hits)++;
                         j = e + 1;
                         continue;
@@ -235,7 +272,7 @@ static long read_file_nofollow(const char *path, uint8_t *out, size_t cap) {
     return (long)total;
 }
 
-static int check_doc(const char *root, const char *doc_rel, uint64_t *out_checked,
+static int check_doc(const char *root, const char *doc_rel, int include_fenced_legacy, uint64_t *out_checked,
                      uint64_t *out_missing, uint64_t *out_symlinks, uint64_t *out_traversal) {
     char doc_path[512];
     if (doc_rel[0] == '/') {
@@ -257,7 +294,7 @@ static int check_doc(const char *root, const char *doc_rel, uint64_t *out_checke
 
     g_path_count = 0;
     uint64_t traversal = 0;
-    (void)extract_paths_from_md((const char *)g_doc_buf, (size_t)n, &traversal);
+    (void)extract_paths_from_md((const char *)g_doc_buf, (size_t)n, include_fenced_legacy, &traversal);
 
     uint64_t missing = 0;
     uint64_t symlinks = 0;
@@ -274,6 +311,8 @@ static int check_doc(const char *root, const char *doc_rel, uint64_t *out_checke
                 missing++;
                 put_e("MISSING ");
             }
+            put_e(doc_rel);
+            put_e(" -> ");
             put_e(g_paths[i]);
             put_e("\n");
         } else {
@@ -312,32 +351,34 @@ static int check_doc(const char *root, const char *doc_rel, uint64_t *out_checke
 static int run_selftest(void) {
     uint64_t trav = 0;
     const char *sample =
-        "Ref `integration/zero-node-doctor-gs/gs_zero_node_doctor.elf` and `package.json`.\n"
-        "Bad `integration/../etc/passwd` traversal.\n"
+        "Ref `integration/zero-node-doctor-gs/gs_zero_node_doctor.elf` and [arch](docs/ARCHITECTURE.md#abi).\n"
+        "Bad `integration/../etc/passwd` traversal and [ext](https://example.com).\n"
         "```sh\n"
         "env -i PATH=\"\" ./integration/all-trees-master-gate/gs_all_trees_ci_gate.elf .\n"
         "```\n";
 
     g_path_count = 0;
-    (void)extract_paths_from_md(sample, s_len(sample), &trav);
+    (void)extract_paths_from_md(sample, s_len(sample), 1, &trav);
     if (g_path_count != 3 || trav != 1) {
         put_e("GS_DOCS_PARITY_GATE_SELFTEST=FAIL\n");
         return 1;
     }
 
-    uint64_t checked = 0, missing = 0, symlinks = 0, traversal = 0;
-    if (check_doc(".", "docs/ZERO_NODE_STATUS.md", &checked, &missing, &symlinks, &traversal) != 0) {
-        return 1;
-    }
-    put_s("GS_DOCS_PARITY_GATE_SELFTEST=PASS parser=3 traversal_reject=1 repo_checked=");
-    put_u64(checked);
+    uint64_t c1 = 0, m1 = 0, s1 = 0, t1 = 0;
+    uint64_t c2 = 0, m2 = 0, s2 = 0, t2 = 0;
+    if (check_doc(".", "docs/ZERO_NODE_STATUS.md", 1, &c1, &m1, &s1, &t1) != 0) return 1;
+    if (check_doc(".", "README.md", 0, &c2, &m2, &s2, &t2) != 0) return 1;
+    put_s("GS_DOCS_PARITY_GATE_SELFTEST=PASS parser=3 traversal_reject=1 status_checked=");
+    put_u64(c1);
+    put_s(" readme_checked=");
+    put_u64(c2);
     put_s(" zero_libc=1\n");
     return 0;
 }
 
 __attribute__((used)) int main_entry(int argc, char **argv) {
     const char *root = ".";
-    const char *doc = "docs/ZERO_NODE_STATUS.md";
+    const char *doc = NULL;
 
     for (int i = 1; i < argc; i++) {
         if (s_eq(argv[i], "--selftest")) {
@@ -353,7 +394,18 @@ __attribute__((used)) int main_entry(int argc, char **argv) {
     }
 
     uint64_t checked = 0, missing = 0, symlinks = 0, traversal = 0;
-    return check_doc(root, doc, &checked, &missing, &symlinks, &traversal);
+    if (doc != NULL) {
+        return check_doc(root, doc, 1, &checked, &missing, &symlinks, &traversal);
+    }
+
+    int rc1 = check_doc(root, "docs/ZERO_NODE_STATUS.md", 1, &checked, &missing, &symlinks, &traversal);
+    uint64_t c2 = 0, m2 = 0, s2 = 0, t2 = 0;
+    int rc2 = check_doc(root, "README.md", 0, &c2, &m2, &s2, &t2);
+    if (rc1 != 0 || rc2 != 0) return 1;
+    put_s("GS_DOCS_PARITY_ALL=PASS docs=2 total_checked=");
+    put_u64(checked + c2);
+    put_s(" missing=0 symlink_blocked=0 traversal_blocked=0 o_nofollow=0400000 env=empty\n");
+    return 0;
 }
 
 __attribute__((naked)) void _start(void) {

@@ -34,7 +34,7 @@ See the [generated implementation reference](docs/generated/index.md) for the cu
 
 ### Direct native compilation (Linux x86-64)
 
-When the native compiler seed is available, it can compile supported GS functions directly without MCP, Node.js, Python or a second compiler at execution time. See [native compiler command](docs/NATIVE_COMPILER.md) for the executable ABI, example and current coverage. Full native self-reproduction, verification and project editing are separate milestones.
+When the native compiler seed is available, it can compile supported GS functions directly without MCP, Node.js, Python or a second compiler at execution time. See [native architecture](docs/ARCHITECTURE.md) for the executable ABI, example and current coverage. Full native self-reproduction, verification and project editing are separate milestones.
 
 ### Hosted reference and optional AI-client compatibility
 
@@ -579,7 +579,7 @@ member names after escape decoding while retaining duplicate counts;
 `json-integer.gs` exchanges exact integers with the existing signed u16-limb
 arithmetic. `examples/native-json/sum.gs` composes parsing, arbitrary-precision
 addition and JSON rendering in one freestanding ELF. See
-[Native JSON transport](docs/NATIVE_JSON.md) for the arena ABI, canonical CLI
+[Native JSON transport](integration/native-json-zero-libc) for the arena ABI, canonical CLI
 build commands, the executable example and independent conformance checks.
 
 On Linux x86-64 the ordinary `native-linux --selfhost` and corresponding
@@ -662,7 +662,7 @@ chmod +x /tmp/answer.elf
 `-` reads UTF-8 source from stdin, and the optional second argument selects
 an exact function name. This removes host-side input framing from native
 invocation. It does not change the candidate/proof distinction below.
-See [Native compiler command](docs/NATIVE_COMPILER.md) for the ordinary
+See [native architecture](docs/ARCHITECTURE.md) for the ordinary
 file interface, independent image checks and empty-filesystem evidence.
 
 The unified native image reads four little-endian 64-bit words from stdin:
