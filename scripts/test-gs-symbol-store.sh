@@ -18,10 +18,10 @@ case "$Q_STATS" in
 esac
 echo "$Q_STATS"
 
-# 2. gs-query dep signature extraction on mvpn_v326_hi3 (calls mvpn_v326_st)
-Q_FULL="$("$GS_CLI" query "$MYVPN" mvpn_v326_hi3)"
+# 2. gs-query dep signature extraction on mvpn_v326_rm_disp (calls mvpn_v326_fc_q16, mvpn_v326_rm_hi, mvpn_v326_rm_lo)
+Q_FULL="$("$GS_CLI" query "$MYVPN" mvpn_v326_rm_disp)"
 case "$Q_FULL" in
-  *"// DEPS_SIGNATURES"*"fn mvpn_v326_st("*"// TARGET_START"*"fn mvpn_v326_hi3("*"// TARGET_END"*) ;;
+  *"// DEPS_SIGNATURES"*"fn mvpn_v326_rm_hi("*"// TARGET_START"*"fn mvpn_v326_rm_disp("*"// TARGET_END"*) ;;
   *) echo "FAIL: gs-query missing expected dep signature or markers" >&2; exit 1 ;;
 esac
 
