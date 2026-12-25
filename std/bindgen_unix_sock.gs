@@ -7,6 +7,7 @@ fn busock_max_path_len() -> int = 107;
 fn busock_o_nofollow() -> int = 131072; // octal 0400000
 fn busock_frame_prefix_bytes() -> int = 4; // u32 LE payload length prefix
 fn busock_max_frame_bytes() -> int = 4096;
+fn busock_max_frame_bytes() -> int = 4096;
 // Validate sun_path length (1..107 bytes, excluding trailing NUL)
 fn busock_path_len_ok(path_len: int) -> int =
   path_len >= 1 && path_len <= busock_max_path_len() ? 1 : 0;

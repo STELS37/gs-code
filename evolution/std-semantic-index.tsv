@@ -107,6 +107,7 @@ b6ca23061897a70e	std/bindgen_unix_sock	busock_max_path_len	int	-	bindgen_unix_so
 d8c116c6caf2206c	std/bindgen_unix_sock	busock_o_nofollow	int	-	bindgen_unix_sock.gs
 55803267140d1ad4	std/bindgen_unix_sock	busock_frame_prefix_bytes	int	base32.gs:std_base32_err_padding	bindgen_unix_sock.gs
 16c2d36bbd1b5097	std/bindgen_unix_sock	busock_max_frame_bytes	int	base32_crockford.gs:b32c_max_in	bindgen_unix_sock.gs
+16c2d36bbd1b5097	std/bindgen_unix_sock	busock_max_frame_bytes	int	base32_crockford.gs:b32c_max_in	bindgen_unix_sock.gs
 d6c55c3fc87b1547	std/bindgen_unix_sock	busock_path_len_ok	int	-	bindgen_unix_sock.gs
 9922e14018eee1d2	std/bindgen_unix_sock	busock_frame_bytes	int	-	bindgen_unix_sock.gs
 e8d20b572f420e3b	std/bindgen_unix_sock	busock_flags_safe	int	-	bindgen_unix_sock.gs
@@ -317,6 +318,7 @@ e0f7345305b71637	std/frame-abi	fabi_magic	int	-	frame-abi.gs
 835258416bfeeb49	std/frame-abi	fabi_err_bad_magic	int	adler32.gs:std_adler32_init	frame-abi.gs
 9b6d4defad30c1a9	std/frame-abi	fabi_err_bad_version	int	base32.gs:std_base32_err_len	frame-abi.gs
 ee649ea2ceb1883a	std/frame-abi	fabi_err_len_bounds	int	base32.gs:std_base32_err_char	frame-abi.gs
+ee649ea2ceb1883a	std/frame-abi	fabi_err_len_bounds	int	base32.gs:std_base32_err_char	frame-abi.gs
 87bc94ed109e8f0f	std/frame-abi	fabi_get_magic	int	-	frame-abi.gs
 6118b629ddec86e0	std/frame-abi	fabi_get_version	int	-	frame-abi.gs
 454a27fff11fcb69	std/frame-abi	fabi_get_opcode	int	-	frame-abi.gs
@@ -348,6 +350,7 @@ e6f07fd3a26ff2be	std/frame-abi	fabi_gate_region	ints	-	frame-abi.gs
 205516158a1e9b24	std/frame-envelope	fenv_ok	int	base32.gs:std_base32_err_ok	frame-envelope.gs
 9b6d4defad30c1a9	std/frame-envelope	fenv_err_version	int	base32.gs:std_base32_err_len	frame-envelope.gs
 ee649ea2ceb1883a	std/frame-envelope	fenv_err_bounds	int	base32.gs:std_base32_err_char	frame-envelope.gs
+0fb7ad366dca2cf6	std/frame-envelope	fenv_err_cap	int	base32.gs:std_base32_err_noncanonical	frame-envelope.gs
 0fb7ad366dca2cf6	std/frame-envelope	fenv_err_cap	int	base32.gs:std_base32_err_noncanonical	frame-envelope.gs
 46425979fc092aeb	std/frame-envelope	fenv_err_auth_tag	int	amqp_frame_hdr.gs:amqp_hdr_len	frame-envelope.gs
 d36818de2abc8c56	std/frame-envelope	fenv_expected_tag	int	-	frame-envelope.gs
@@ -947,6 +950,10 @@ e90daca77d9dde84	std/proc	std_ef_proc	int	bindgen_wasm.gs:bwasm_hdr_offset	proc.
 bee35be5d34fc577	std/proc	std_pipe2_flag_mask	int	-	proc.gs
 9499bc1bb1763d61	std/proc	std_proc_is_ef_proc_syscall	int	-	proc.gs
 7613d0f9c36e8eb0	std/proc	std_proc_ef_proc_allows	int	-	proc.gs
+e90daca77d9dde84	std/proc	std_ef_proc	int	bindgen_wasm.gs:bwasm_hdr_offset	proc.gs
+bee35be5d34fc577	std/proc	std_pipe2_flag_mask	int	proc.gs:std_pipe2_flag_mask	proc.gs
+9499bc1bb1763d61	std/proc	std_proc_is_ef_proc_syscall	int	proc.gs:std_proc_is_ef_proc_syscall	proc.gs
+7613d0f9c36e8eb0	std/proc	std_proc_ef_proc_allows	int	proc.gs:std_proc_ef_proc_allows	proc.gs
 dc38b8e50f769a5e	std/protobuf_wire	pb_max_field	int	-	protobuf_wire.gs
 7a009c322c74ae1b	std/protobuf_wire	pb_valid_wtype	bool	-	protobuf_wire.gs
 09da4fe31aa7a625	std/protobuf_wire	pb_validate_tag	int	-	protobuf_wire.gs
