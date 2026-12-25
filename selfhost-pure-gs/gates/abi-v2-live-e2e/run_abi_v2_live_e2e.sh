@@ -69,4 +69,25 @@ set +e; env -i PATH="" "$T/w1_out.elf" < /dev/null; RC_NOARG=$?; set -e
 "$C" "$DIR/w1_cli_stderr.gs" "$T/w1_err.elf" --cli --regions 0 --scalars 1 --scalar-result
 [ "$(env -i PATH="" "$T/w1_err.elf" "ERR" < /dev/null 2>&1 1>/dev/null)" = "ERR" ]
 
-echo "ABI_V2_LIVE_E2E=PASS checks=9/9 cli_b=$SZ_CLI fsdir_delta=16B crypto_delta=0B s8=[1,2,3,4] w1_out=HELLO w1_err=ERR env=empty"
+# 10. W2 pure-GS FIPS 180-4 SHA-256 + 64-byte lowercase hex (--sys-crypto, +0B)
+"$C" "$DIR/w2_sha256_hex_e2e.gs" "$T/w2_no.elf" --regions 1 --scalars 0 --geo 192,0,0 --region-result
+"$C" "$DIR/w2_sha256_hex_e2e.gs" "$T/w2_cry.elf" --sys-crypto --regions 1 --scalars 0 --geo 192,0,0 --region-result
+W2_SZ=$(stat -c%s "$T/w2_cry.elf")
+[ "$W2_SZ" -eq "$(stat -c%s "$T/w2_no.elf")" ]
+python3 - "$T/w2_cry.elf" << 'EOF'
+import hashlib, struct, subprocess, sys
+IV=[1779033703,3144134277,1013904242,2773480762,1359893119,2600822924,528734635,1541459225]
+K=[1116352408,1899447441,3049323471,3921009573,961987163,1508970993,2453635748,2870763221,3624381080,310598401,607225278,1426881987,1925078388,2162078206,2614888103,3248222580,3835390401,4022224774,264347078,604807628,770255983,1249150122,1555081692,1996064986,2554220882,2821834349,2952996808,3210313671,3336571891,3584528711,113926993,338241895,666307205,773529912,1294757372,1396182291,1695183700,1986661051,2177026350,2456956037,2730485921,2820302411,3259730800,3345764771,3516065817,3600352804,4094571909,275423344,430227734,506948616,659060556,883997877,958139571,1322822218,1537002063,1747873779,1955562222,2024104815,2227730452,2361852424,2428436474,2756734187,3204031479,3329325298]
+for msg, exp in [
+    (b"", "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"),
+    (b"abc", "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"),
+]:
+    ws=[0]*192; ws[0:8]=IV; ws[32:96]=K; ws[112]=len(msg)
+    p=subprocess.run([sys.argv[1]], input=struct.pack("<Q",192)+struct.pack("<192I",*ws), capture_output=True, env={})
+    assert p.returncode == 0 and len(p.stdout) == 768
+    out=struct.unpack_from("<192I", p.stdout, 0)
+    got="".join(chr(x) for x in out[128:192])
+    assert got == exp == hashlib.sha256(msg).hexdigest()
+EOF
+
+echo "ABI_V2_LIVE_E2E=PASS checks=10/10 cli_b=$SZ_CLI fsdir_delta=16B crypto_delta=0B s8=[1,2,3,4] w1_out=HELLO w1_err=ERR w2_b=$W2_SZ w2_fips=2/2 env=empty"
