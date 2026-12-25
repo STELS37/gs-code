@@ -184,36 +184,55 @@ static void sha256_final(sha256_ctx *c, uint8_t out[32]) {
     }
 }
 
+typedef uint8_t  u8;
+typedef uint32_t u32;
+typedef uint64_t u64;
+typedef int64_t  i64;
+static inline i64 gs_sys_openat(i64 d, const char *p, i64 f, i64 m) { return sc4(SYS_OPENAT, d, (int64_t)p, f, m); }
+static inline i64 gs_sys_fstat(i64 fd, void *st) {
+    int64_t r;
+    __asm__ volatile("syscall" : "=a"(r) : "a"(5L), "D"(fd), "S"(st) : "rcx", "r11", "memory");
+    return r;
+}
+static inline i64 gs_sys_read(i64 fd, void *b, u64 n) { return sc3(SYS_READ, fd, (int64_t)b, (int64_t)n); }
+static inline i64 gs_sys_close(i64 fd) { return sc1(SYS_CLOSE, fd); }
+static inline void gs_sha256(const u8 *d, u64 n, u8 out[32]) {
+    sha256_ctx ctx; sha256_init(&ctx); sha256_update(&ctx, d, n); sha256_final(&ctx, out);
+}
+static inline void gs_hex_encode(const u8 *s, u64 n, u8 *dst) {
+    if (n == 32u) bytes_to_hex(s, (char *)dst);
+}
+#include "../../../selfhost-pure-gs/gates/gs_manifest_check.h"
+static u8 g_mbuf[16384];
+
 typedef struct {
     uint32_t id;
-    uint32_t size;
     const char *rel_path;
-    const char *sha256;
 } batch_entry;
 
 static const batch_entry BATCHES[22] = {
-    {  1, 13704, "native_linear_app_gate.elf",                      "bd14a48057774c28de8aa6d42c428c95fa20ecd70870a44c42d56384ebc9b302" },
-    {  2,  9272, "batch2/native_reuse_context_conv_gate.elf",       "56f72fb95bae0a664c25dc44b3d330a3098b05dd3e54123e0fb16dbe74dc51a0" },
-    {  3,  9064, "batch3/native_compiler_examples_gate.elf",        "174cb8fdb687c82b924b8d6e26cbba01fa85339ecb1136fbc6551dd06cd77bde" },
-    {  4,  9096, "batch4/native_examples_contracts_gate.elf",       "0fdc9baee6e6b9325ebd0816d4bad3786c3666c7a72e71eddaf63120f752984b" },
-    {  5,  9088, "batch5/native_compose_components_gate.elf",       "5016a6afd4580dcc3ddb55a8a97012c3a284cdc220ad289121fc3290f4508d1b" },
-    {  6,  9416, "batch6/native_greenchat_analytics_gate.elf",      "ec9ea1098ef4199d6871646dc3fa648db04b5aa65678f1221f9c45f39ccde426" },
-    {  7,  9256, "batch7/native_accum_order_affine_gate.elf",       "d8eae1854a5c790ccb504500bc104c460bab979bbae618db0b23240bc2a0d386" },
-    {  8,  9120, "batch8/native_physical_posting_gate.elf",         "b61c3215263ffc3e99c5bfdad3e77f836dd7a0a4802c90d9592dfdb9f118be69" },
-    {  9,  9224, "batch9/native_physical_deadline_gate.elf",        "6df33a94870edf7821594b9e64186adf6d1d05b8aefa563be0cd38784e164efc" },
-    { 10,  9304, "batch10/native_cmd_vecfold_repair_gate.elf",      "e1c82d86306efff872e01d9ac98ea3a568908e5ebfcf9d923b2f8508010c13ba" },
-    { 11,  9096, "batch11/native_recurrence_machine_gate.elf",      "7ae3a956e30b15613e3f881a1bdafc4a8b07346df2812febd7cebdf6457dfa1f" },
-    { 12,  9024, "batch12/native_state_nonlin_event_gate.elf",      "33affabb720b772f42959c146a47e27b6e0d34f740501f724dbff4b2f4b12d8d" },
-    { 13,  9048, "batch13/native_accum_cycle_wallet_gate.elf",      "82c9d614a56433d5c29847c0d813b63fa639d6c601b13f058bc6c0e69a832eb3" },
-    { 14,  9016, "batch14/native_ledger_suite_gate.elf",            "fb462e6aa5c27d38ad3f6f643e55fff41572d172fd508c1dc52ef833be2f278a" },
-    { 15,  9080, "batch15/native_ledger_synth_keyed_gate.elf",      "3eaac6d74b86672a33cc9c0f128508ed96a2e38b9e17792c8468a407ccf26a83" },
-    { 16,  9024, "batch16/native_geom_apps_gate.elf",               "1b3881b145a0ac3689057e73a8cd7b5b5ca6ae3d745328aee1b836ea7734674a" },
-    { 17,  8968, "batch17/native_curve_mat_logistics_gate.elf",     "a01d01d0e752649181f51d75ebe2f1a0ff17a3791f3dde904a9e6e8225e68b50" },
-    { 18,  9064, "batch18/native_gc_apps_gate.elf",                 "dd2a3a4c87d8f35125024cba6833003346afa492f546e8ed4dc7c3486e905c60" },
-    { 19,  9040, "batch19/native_gc_compose_chat_gate.elf",         "3476ccaa3f3f07b34d566d7e7dc66bd570247ebcbb66d33f55ea936a9091eb1a" },
-    { 20,  9296, "batch20/native_proto_routes_gate.elf",            "4b68003f1cc2985cef3ca0c7e2653d6fc8efeccaabbb99cbc4e5b3d8a70e4797" },
-    { 21,  9472, "batch21/native_pg_scram_comp_gate.elf",           "c033f70c0221074759c088c6c4c28d50fe4ccdacba4262b32600311d537b5a09" },
-    { 22,  9368, "batch22/native_tensor_graphs_gate.elf",           "9d8731b49a338d4f368d9b7b8ade9aa2909dbe4ce8308d8efff81ff29269c0e1" }
+    {  1, "native_linear_app_gate.elf" },
+    {  2, "batch2/native_reuse_context_conv_gate.elf" },
+    {  3, "batch3/native_compiler_examples_gate.elf" },
+    {  4, "batch4/native_examples_contracts_gate.elf" },
+    {  5, "batch5/native_compose_components_gate.elf" },
+    {  6, "batch6/native_greenchat_analytics_gate.elf" },
+    {  7, "batch7/native_accum_order_affine_gate.elf" },
+    {  8, "batch8/native_physical_posting_gate.elf" },
+    {  9, "batch9/native_physical_deadline_gate.elf" },
+    { 10, "batch10/native_cmd_vecfold_repair_gate.elf" },
+    { 11, "batch11/native_recurrence_machine_gate.elf" },
+    { 12, "batch12/native_state_nonlin_event_gate.elf" },
+    { 13, "batch13/native_accum_cycle_wallet_gate.elf" },
+    { 14, "batch14/native_ledger_suite_gate.elf" },
+    { 15, "batch15/native_ledger_synth_keyed_gate.elf" },
+    { 16, "batch16/native_geom_apps_gate.elf" },
+    { 17, "batch17/native_curve_mat_logistics_gate.elf" },
+    { 18, "batch18/native_gc_apps_gate.elf" },
+    { 19, "batch19/native_gc_compose_chat_gate.elf" },
+    { 20, "batch20/native_proto_routes_gate.elf" },
+    { 21, "batch21/native_pg_scram_comp_gate.elf" },
+    { 22, "batch22/native_tensor_graphs_gate.elf" }
 };
 
 static inline uint16_t rd16(const uint8_t *p) {
@@ -291,16 +310,9 @@ static int verify_batch(const char *root, const batch_entry *b) {
         total += (uint64_t)r;
     }
     (void)sc1(SYS_CLOSE, fd);
-    if (total != (uint64_t)b->size) return 181;
+    if (total < 4096u) return 181;
     if (!check_elf64_zero_libc(FILE_BUF, total)) return 182;
-    sha256_ctx ctx;
-    uint8_t dig[32];
-    char hex[65];
-    sha256_init(&ctx);
-    sha256_update(&ctx, FILE_BUF, total);
-    sha256_final(&ctx, dig);
-    bytes_to_hex(dig, hex);
-    if (!cstr_eq(hex, b->sha256)) return 183;
+    if (gs_manifest_verify_file(path, FILE_BUF, total, g_mbuf, sizeof(g_mbuf)) != 0) return 183;
     return run_child_selftest(path);
 }
 
@@ -319,8 +331,7 @@ static int run_selftest(void) {
     if (!cstr_eq(h, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")) return 30;
     for (int i = 0; i < 22; i++) {
         if (BATCHES[i].id != (uint32_t)(i + 1)) return 30;
-        if (gs_cstr_len(BATCHES[i].sha256) != 64u) return 30;
-        if (BATCHES[i].size < 4096u) return 30;
+        if (gs_cstr_len(BATCHES[i].rel_path) == 0u) return 30;
     }
     write_cstr(1, "SELFTEST_OK sha256_vectors=2 batches=22\n");
     return 0;
@@ -336,8 +347,6 @@ int gs_main(int argc, char **argv) {
         for (int i = 0; i < 22; i++) {
             write_cstr(1, "B"); write_u64(1, BATCHES[i].id);
             write_cstr(1, "|"); write_cstr(1, BATCHES[i].rel_path);
-            write_cstr(1, "|"); write_u64(1, BATCHES[i].size);
-            write_cstr(1, "|"); write_cstr(1, BATCHES[i].sha256);
             write_cstr(1, "\n");
         }
         return 0;

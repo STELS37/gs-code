@@ -54,9 +54,7 @@ struct linux_stat {
 typedef struct {
     uint32_t batch_num;
     uint32_t probe_mode;
-    int64_t  expected_size;
     const char *rel_path;
-    const char *expected_sha256;
 } BatchEntry;
 
 /* Runtime primitives from selfhost-pure-gs/runtime/gs_rt_{fs,proc,crypto}.s */
@@ -160,6 +158,23 @@ static void to_hex_lower(const uint8_t in[32], char out[65]) {
     }
     out[64] = '\0';
 }
+
+typedef uint8_t  u8;
+typedef uint32_t u32;
+typedef uint64_t u64;
+typedef int64_t  i64;
+static inline void gs_hex_encode(const u8 *s, u64 n, u8 *dst) {
+    if (n == 32u) to_hex_lower(s, (char *)dst);
+}
+static inline int gs_mem_eq(const u8 *a, const u8 *b, u64 n) {
+    for (u64 i = 0; i < n; i++) { if (a[i] != b[i]) return 0; }
+    return 1;
+}
+static inline u64 gs_cstr_len(const char *s) { return c_strlen(s); }
+#define gs_sys_fstat(fd, p) gs_sys_fstat((fd), (struct linux_stat *)(void *)(p))
+#include "../../../selfhost-pure-gs/gates/gs_manifest_check.h"
+#undef gs_sys_fstat
+static u8 g_mbuf[16384];
 
 static int parse_u32(const char *s, uint32_t *out) {
     if (!s || !*s) return 0;
@@ -266,13 +281,21 @@ static int read_and_verify_file(const char *path, int64_t expected_size, const c
         return 0;
     }
 
-    uint8_t digest[32];
-    char hex[65];
-    gs_sha256(g_file_buf, total, digest);
-    to_hex_lower(digest, hex);
-    if (!c_streq(hex, expected_sha256)) {
-        *err_reason = "sha256_mismatch";
-        return 0;
+    if (expected_sha256) {
+        uint8_t digest[32];
+        char hex[65];
+        gs_sha256(g_file_buf, total, digest);
+        to_hex_lower(digest, hex);
+        if (!c_streq(hex, expected_sha256)) {
+            *err_reason = "sha256_mismatch";
+            return 0;
+        }
+    } else {
+        int mrc = gs_manifest_verify_file(path, g_file_buf, total, g_mbuf, sizeof(g_mbuf));
+        if (mrc != 0) {
+            *err_reason = "sha256_mismatch";
+            return 0;
+        }
     }
     *err_reason = "ok";
     return 1;
@@ -363,39 +386,39 @@ static int run_probe_empty_env(const char *path, uint32_t probe_mode, const char
 }
 
 static const BatchEntry k_batches[33] = {
-    {  1, PROBE_BATCH1_ARRIVAL,  8824, "native_difference_schedule.elf",              "f2540b7a4af586bbf09372c8ee6491b2c7d0ae1850328aec59b9ed85a7e1aadb" },
-    {  2, PROBE_BATCH2_HASH,     9472, "batch2/native_context_membership_gate.elf",   "d0b2d116ead9692d8c53ea9f22875492526b6a5a0c831294692045825d4cb9cc" },
-    {  3, PROBE_SELFTEST,       15272, "batch3/native_collection_lemma_gate.elf",     "c7b2dd686b40e04b4b6f27c4f99404676d3476b68c0c1f77107f7da3e1cea4dc" },
-    {  4, PROBE_SELFTEST,        9456, "batch4/native_formula_laws_gate.elf",         "e0ff04a8931e73ee3f6349845ca1a5dfa6b7c051322389f6e24a10335e7f1644" },
-    {  5, PROBE_SELFTEST,        9248, "batch5/native_linear_boundary_gate.elf",      "6bc6d418fe5192b8dc9e2cc2e4865c0542ae1caa13828037e102be6a8a6cff97" },
-    {  6, PROBE_SELFTEST,        9080, "batch6/native_ascii_lower_gate.elf",          "872f4c319aac4f72920b70a1f0d0cc9bbab67c2fff1e0e3f5fb02dab9ee0d70d" },
-    {  7, PROBE_SELFTEST,        9080, "batch7/native_gc_formula_contracts_gate.elf", "1e0bd479140d48f038a09eea5867d5cd640101105d9054fd0e170e4c935afcb5" },
-    {  8, PROBE_SELFTEST,        9304, "batch8/native_source_context_example_gate.elf","89f5bfb228e12cf2caf149eac5ec4299b2760413158bac5a972dc7aac7cca2e1" },
-    {  9, PROBE_SELFTEST,        9488, "batch9/native_diophantine_bezout_gate.elf",   "4b7d8587a66b0b1038a48dd56b897f56c9d435b528af2ef38db1233f28711530" },
-    { 10, PROBE_SELFTEST,        9376, "batch10/native_sequence_write_laws_gate.elf", "bd5d42d7886b5e9282f4e3b1e6af37b430c9fe33a57461c106b31a71fc7c949c" },
-    { 11, PROBE_SELFTEST,        9664, "batch11/native_object_ownership_gate.elf",    "c9306f96225af105772672425234153e08e031f1fa5682c16e1e3bd0035a19b7" },
-    { 12, PROBE_SELFTEST,        9272, "batch12/native_constructive_affine_gate.elf", "b91ad41dd04c7a75b3d35c44fcc6e89b56ef29af10408ad7201b50121048e3ed" },
-    { 13, PROBE_SELFTEST,        9168, "batch13/native_formula_cases_gate.elf",       "6912edce96a59b86430c1bc821faba3dc207362396ec5644608881df2160c55a" },
-    { 14, PROBE_SELFTEST,        9592, "batch14/native_paired_median_gate.elf",       "d0a3a4e21c108ce75bd6370cd8445946c89d08cc7ac2be0bed3fc647503bb91e" },
-    { 15, PROBE_SELFTEST,       10104, "batch15/native_formula_wire_gate.elf",        "175e286c2e34415f5a758ede681335fe1c24d4edd88d387373f9cf9608c84219" },
-    { 16, PROBE_SELFTEST,        9608, "batch16/native_choice_route_gate.elf",        "637d988e86c35bd074ab42dcf6f64ec5d2b20898b300d6111873c6d11abff406" },
-    { 17, PROBE_SELFTEST,        9336, "batch17/native_linear_cases_gate.elf",        "7233c73e20abaee55cbbc8e4f06ba7db4b12ec5b990b9b2898806b2fda601e3f" },
-    { 18, PROBE_SELFTEST,        9872, "batch18/native_order3_gate.elf",              "e85500ae61ca0e1226d16c7d0182a64f142e35d861fb8a7203e1429bb282f0c5" },
-    { 19, PROBE_SELFTEST,        9288, "batch19/native_classify3_gate.elf",           "df2cfdb23c7ebeb7b7136aa0c80930e4d7a00470c85d569074ac71d4a249a739" },
-    { 20, PROBE_SELFTEST,        9360, "batch20/native_split_distinct_gate.elf",      "cfe6ba07700a23b8b94fb279882f763d68341b2d6d5c421840f4579aa3fab971" },
-    { 21, PROBE_SELFTEST,        9296, "batch21/native_fee_tier_gate.elf",            "586e2f3fcd42cc7def246e68e789806c77578430ce415056464dc16846da5d99" },
-    { 22, PROBE_SELFTEST,        9384, "batch22/native_settle_fee_gate.elf",          "30a8380fa93841e1d9ee62fd1c9fa54cf72c67d55e2d55c7db9d18227c1882a2" },
-    { 23, PROBE_SELFTEST,        9352, "batch23/native_settle_exact_gate.elf",        "3910cb633694a663357f2b944f51cfc82e503cf0e82df0fd567660782d94cce6" },
-    { 24, PROBE_SELFTEST,        9368, "batch24/native_tier_disjunction_gate.elf",    "7849e99a807a6de581bb47275b0f869bf600340347a6d7bcecf6c464cd40733f" },
-    { 25, PROBE_SELFTEST,        9304, "batch25/native_fee_partition_gate.elf",       "e4d47063721951758bf85fe5ae994407ce35d30b3433fd61a75dbfc61b95e747" },
-    { 26, PROBE_SELFTEST,        9872, "batch26/native_affine_div_gate.elf",          "a716ab8c21448d799f9c144a15902702ef4f89f7cf7b88e70bb25254799cf2cd" },
-    { 27, PROBE_SELFTEST,       12904, "batch27/native_dioph2_gate.elf",              "40e761c6244cb655812e975d5b8ec346aaa96e55ef86e85b718cdd447d5d99b7" },
-    { 28, PROBE_SELFTEST,       12936, "batch28/native_band3_gate.elf",               "e0d0f65fb0b6c1cf6594ff887c536d202c5eba77e6664a9241460b6358ba36db" },
-    { 29, PROBE_SELFTEST,       12920, "batch29/native_pack2_gate.elf",               "b6cb71d26846819c7ac3d438f7b9de90716dcbc9dcfb5d7a5c5ef07b2942e20c" },
-    { 30, PROBE_SELFTEST,       12920, "batch30/native_range2_gate.elf",              "6dcd25c7c510c71fe27aa2da8eb5ebb0a980c6164b9f854338c1919803645cec" },
-    { 31, PROBE_SELFTEST,        8824, "batch31/native_band2_gate.elf",               "ac51f4a2f30a0ac5184d22cdb63097b217d2bb4401128437e0fcf9a268f0ff49" },
-    { 32, PROBE_SELFTEST,        8824, "batch32/native_split_cap_gate.elf",           "f0c43b8fc4aed1ba10d8324b2586d6f9f4d1b917735c792763fe79293aadafb4" },
-    { 33, PROBE_SELFTEST,        8808, "batch33/native_balance_dioph_gate.elf",       "d116ab15e5698b5940e53d40e18b3947dab5cb69fe7f1687d544f63bf0a42f70" },
+    {  1, PROBE_BATCH1_ARRIVAL, "native_difference_schedule.elf" },
+    {  2, PROBE_BATCH2_HASH,    "batch2/native_context_membership_gate.elf" },
+    {  3, PROBE_SELFTEST,       "batch3/native_collection_lemma_gate.elf" },
+    {  4, PROBE_SELFTEST,       "batch4/native_formula_laws_gate.elf" },
+    {  5, PROBE_SELFTEST,       "batch5/native_linear_boundary_gate.elf" },
+    {  6, PROBE_SELFTEST,       "batch6/native_ascii_lower_gate.elf" },
+    {  7, PROBE_SELFTEST,       "batch7/native_gc_formula_contracts_gate.elf" },
+    {  8, PROBE_SELFTEST,       "batch8/native_source_context_example_gate.elf" },
+    {  9, PROBE_SELFTEST,       "batch9/native_diophantine_bezout_gate.elf" },
+    { 10, PROBE_SELFTEST,       "batch10/native_sequence_write_laws_gate.elf" },
+    { 11, PROBE_SELFTEST,       "batch11/native_object_ownership_gate.elf" },
+    { 12, PROBE_SELFTEST,       "batch12/native_constructive_affine_gate.elf" },
+    { 13, PROBE_SELFTEST,       "batch13/native_formula_cases_gate.elf" },
+    { 14, PROBE_SELFTEST,       "batch14/native_paired_median_gate.elf" },
+    { 15, PROBE_SELFTEST,       "batch15/native_formula_wire_gate.elf" },
+    { 16, PROBE_SELFTEST,       "batch16/native_choice_route_gate.elf" },
+    { 17, PROBE_SELFTEST,       "batch17/native_linear_cases_gate.elf" },
+    { 18, PROBE_SELFTEST,       "batch18/native_order3_gate.elf" },
+    { 19, PROBE_SELFTEST,       "batch19/native_classify3_gate.elf" },
+    { 20, PROBE_SELFTEST,       "batch20/native_split_distinct_gate.elf" },
+    { 21, PROBE_SELFTEST,       "batch21/native_fee_tier_gate.elf" },
+    { 22, PROBE_SELFTEST,       "batch22/native_settle_fee_gate.elf" },
+    { 23, PROBE_SELFTEST,       "batch23/native_settle_exact_gate.elf" },
+    { 24, PROBE_SELFTEST,       "batch24/native_tier_disjunction_gate.elf" },
+    { 25, PROBE_SELFTEST,       "batch25/native_fee_partition_gate.elf" },
+    { 26, PROBE_SELFTEST,       "batch26/native_affine_div_gate.elf" },
+    { 27, PROBE_SELFTEST,       "batch27/native_dioph2_gate.elf" },
+    { 28, PROBE_SELFTEST,       "batch28/native_band3_gate.elf" },
+    { 29, PROBE_SELFTEST,       "batch29/native_pack2_gate.elf" },
+    { 30, PROBE_SELFTEST,       "batch30/native_range2_gate.elf" },
+    { 31, PROBE_SELFTEST,       "batch31/native_band2_gate.elf" },
+    { 32, PROBE_SELFTEST,       "batch32/native_split_cap_gate.elf" },
+    { 33, PROBE_SELFTEST,       "batch33/native_balance_dioph_gate.elf" },
 };
 
 static int run_selftest(void) {
@@ -482,7 +505,7 @@ int main_entry(int argc, char **argv) {
         int ok = 0;
         if (!join_path(root, e->rel_path, g_path_buf, PATH_BUF_CAP)) {
             reason = "path_too_long";
-        } else if (read_and_verify_file(g_path_buf, e->expected_size, e->expected_sha256, &reason)) {
+        } else if (read_and_verify_file(g_path_buf, -1, (const char *)0, &reason)) {
             ok = run_probe_empty_env(g_path_buf, e->probe_mode, &reason);
         }
         out_reset();
@@ -508,7 +531,7 @@ int main_entry(int argc, char **argv) {
             int ok = 0;
             if (!join_path(root, e->rel_path, g_path_buf, PATH_BUF_CAP)) {
                 reason = "path_too_long";
-            } else if (read_and_verify_file(g_path_buf, e->expected_size, e->expected_sha256, &reason)) {
+            } else if (read_and_verify_file(g_path_buf, -1, (const char *)0, &reason)) {
                 ok = run_probe_empty_env(g_path_buf, e->probe_mode, &reason);
             }
             if (ok) {

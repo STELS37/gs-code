@@ -47,45 +47,46 @@ extern void gs_hex_encode(const u8 *src, u64 len, u8 *dst);
 #define NUM_TARGETS 16
 #define MAX_ARGS 12
 
+#include "../../../selfhost-pure-gs/gates/gs_manifest_check.h"
+static u8 g_mbuf[16384];
+
 typedef struct {
     const char *rel;
-    u64 size;
-    const char *sha256;
     const char *args[MAX_ARGS];
 } Target;
 
 static const Target g_targets[NUM_TARGETS] = {
-    {"gs_greenchat_http_contracts.elf", 10408, "c1fceeeffba65ec9c5bf1fc5cdf93e9dbb56dec72f0f7682630836b44c4ce370",
+    {"gs_greenchat_http_contracts.elf",
         {"dispute-status", "open", 0}},
-    {"gc-batch2/gs_gc_batch2_validators.elf", 9352, "c4ac5bf798e0fc286aa2bf56ef5e01a86c50eca430c304d7c3fe59f5e1660412",
+    {"gc-batch2/gs_gc_batch2_validators.elf",
         {"issuance-mode", "GCN", "fixed", 0}},
-    {"gc-batch3/gs_gc_batch3_validators.elf", 9272, "2c170ec58ef2fe91f2f4885e7f4ab4334a1a0713cacda01fcb43cd3584b4aa37",
+    {"gc-batch3/gs_gc_batch3_validators.elf",
         {"privacy-default", "everybody", 0}},
-    {"batch4/gs_gc_batch4_validators.elf", 8936, "d3e1d717d44645982731e624db81e56465ce518fbd336abf796100ad6814e1d8",
+    {"batch4/gs_gc_batch4_validators.elf",
         {"bench-ready", "1", "1", "1", "1", "1", "1", "1", "1", "1", 0}},
-    {"batch5/gs_gc_batch5_validators.elf", 13120, "23d5e21e43cd6919a2e88e6487f1a3acc60e11a8c467e40c86342899ae185b94",
+    {"batch5/gs_gc_batch5_validators.elf",
         {"tz-check", "UTC", 0}},
-    {"batch6/gs_gc_batch6_validators.elf", 13176, "3f8c9c0a11cfba6796d457494f265b89b392def00375d8a67435633405659278",
+    {"batch6/gs_gc_batch6_validators.elf",
         {"notify-mode", "0", 0}},
-    {"batch7/gs_gc_batch7_validators.elf", 9056, "72856c6a1da5d9ceb05a64af1f95cb43064812596a2c54dd09bec4c4fee44bae",
+    {"batch7/gs_gc_batch7_validators.elf",
         {"og-key-id", "abc123", 0}},
-    {"batch8/gs_gc_batch8_validators.elf", 9376, "555e712df0e8a7b985ad6e8f1b4561f1c0a13054e64dd356f0971dfd343c89ec",
+    {"batch8/gs_gc_batch8_validators.elf",
         {"conf-ttl", "1", "1", "1", "1000", "3600", 0}},
-    {"batch9/gs_gc_batch9_validators.elf", 9328, "b192e8e759730ba24f712a16826472989895b7a2748b1f332fea6d5418fd052a",
+    {"batch9/gs_gc_batch9_validators.elf",
         {"bot-scope-bit", "read", 0}},
-    {"batch10/gs_gc_batch10_validators.elf", 10424, "e9742b5642612b2a35cd6b87d2756eb97d110c7d05718a4c47649f9f4b12061d",
+    {"batch10/gs_gc_batch10_validators.elf",
         {"dispute-status", "open", 0}},
-    {"batch11/gs_gc_batch11_validators.elf", 13272, "dd42b9769d897469d97d1e4faa974e38158c0d4a7c9b224a6d400d725aea4024",
+    {"batch11/gs_gc_batch11_validators.elf",
         {"netguard", "https://example.com", 0}},
-    {"batch12/gs_gc_batch12_validators.elf", 13384, "39c7a9146fd602141d859d71f16db98feb292161b979172a2d16446fca52c2ee",
+    {"batch12/gs_gc_batch12_validators.elf",
         {"ep-markup", "100", 0}},
-    {"batch13/gs_gc_batch13_validators.elf", 13664, "a2409808d42e3cc4b04c7677276faa81b4c8a76919741ad9f9959a682252f12b",
+    {"batch13/gs_gc_batch13_validators.elf",
         {"fp-class", "100", 0}},
-    {"batch14/gs_gc_batch14_validators.elf", 18240, "fdbad47eb35f5c3e05a10b5706552f862d99f8194728ed4ddef56cea728ee1cc",
+    {"batch14/gs_gc_batch14_validators.elf",
         {"diag-sanitize", 0}},
-    {"batch15/gs_gc_batch15_validators.elf", 13848, "3964b2453f609e28de6b43fa7cd7ebd0e92dc4cad5f20021f5d37d8a3cce7b13",
+    {"batch15/gs_gc_batch15_validators.elf",
         {"geo-parse-ip", "1.2.3.4", 0}},
-    {"batch16/gs_gc_batch16_validators.elf", 14688, "ea570ba34e9d66ef9a952355eec9be2876c94d5f12d4ee21182826fead31fa07",
+    {"batch16/gs_gc_batch16_validators.elf",
         {"http-service-health", 0}},
 };
 
@@ -206,6 +207,9 @@ static int verify_one(const char *full_path, u64 exp_size, const char *exp_sha, 
         gs_hex_encode(digest, 32, hex);
         hex[64] = 0;
         if (!gs_mem_eq(hex, (const u8 *)exp_sha, 64)) return -20;
+    } else if (exp_size == 0) {
+        int mrc = gs_manifest_verify_file(full_path, g_file_buf, got, g_mbuf, sizeof(g_mbuf));
+        if (mrc != 0) return mrc;
     }
     if (exec_check) {
         int rc = run_child_empty_env(full_path, args);
@@ -284,7 +288,7 @@ i64 gs_main(i64 argc, char **argv) {
     const char *first_fail = "";
     for (int i = 0; i < NUM_TARGETS; i++) {
         build_path(root, g_targets[i].rel);
-        int rc = verify_one(g_path_buf, g_targets[i].size, g_targets[i].sha256, g_targets[i].args, 1);
+        int rc = verify_one(g_path_buf, 0, 0, g_targets[i].args, 1);
         if (rc == 0) passed++;
         else {
             failed++;

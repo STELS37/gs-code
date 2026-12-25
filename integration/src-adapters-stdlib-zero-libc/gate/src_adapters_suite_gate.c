@@ -247,23 +247,46 @@ static int check_elf64_static(const uint8_t *buf, uint64_t len) {
     return 1;
 }
 
+typedef uint8_t  u8;
+typedef uint32_t u32;
+typedef uint64_t u64;
+typedef int64_t  i64;
+static inline i64 gs_sys_openat(i64 d, const char *p, i64 f, i64 m) { return sc4(SYS_OPENAT, d, (int64_t)p, f, m); }
+static inline i64 gs_sys_fstat(i64 fd, void *st) { return sc2(SYS_FSTAT, fd, (int64_t)st); }
+static inline i64 gs_sys_read(i64 fd, void *b, u64 n) { return sc3(SYS_READ, fd, (int64_t)b, (int64_t)n); }
+static inline i64 gs_sys_close(i64 fd) { return sc1(SYS_CLOSE, fd); }
+static inline int gs_hex_nib(char c) {
+    return (c >= '0' && c <= '9') ? (c - '0') : (c - 'a' + 10);
+}
+static inline void gs_sha256(const u8 *d, u64 n, u8 out[32]) {
+    char h[65];
+    sha256_hex(d, n, h);
+    for (u64 i = 0; i < 32u; i++) {
+        out[i] = (u8)((gs_hex_nib(h[i * 2u]) << 4) | gs_hex_nib(h[i * 2u + 1u]));
+    }
+}
+static inline void gs_hex_encode(const u8 *s, u64 n, u8 *dst) {
+    static const char H[] = "0123456789abcdef";
+    for (u64 i = 0; i < n; i++) { dst[i*2] = (u8)H[(s[i]>>4)&0x0fu]; dst[i*2+1] = (u8)H[s[i]&0x0fu]; }
+}
+#include "../../../selfhost-pure-gs/gates/gs_manifest_check.h"
+static u8 g_mbuf[16384];
+
 typedef struct {
     const char *rel_path;
-    uint64_t    size;
-    const char *sha256;
 } gate_entry;
 
 static const gate_entry GATES[] = {
-    { "stdlib_targets_gate.elf",              13952u, "3a87c9591bb73a5f7c69c92eb498a00f2e65a73b753139d75bfa3f2d05850429" },
-    { "adapters_pure_logic_gate.elf",          9344u, "3eeb806af9e7bf015b184d97cc1f14ccf9e59962bd2f9d69bd91815d2479fc9c" },
-    { "phase2/http_method_shape_gate.elf",     9608u, "0797c07c6b260d103aea59fdf5b610b693a75391dad26349c4c68d3dce4a2133" },
-    { "phase2/py_path_guard_gate.elf",         9240u, "4ffc8ab20df6d37c901be6b5bccaa0efe768ced133cf5c30ed7b9106469a5474" },
-    { "phase3/ts_type_scanner_gate.elf",       9472u, "c7a0d32dd6a58bf6d6b0e330c3cedafb4f87df958a3c8c494ad36a57188e3d28" },
-    { "phase3/cache_residency_utf16_gate.elf", 9032u, "60d06af8aeb0254a2613a3804cc66cd461185ecb1daa28cdb979b10eb0b971ee" },
-    { "phase4/migration_proof_op_gate.elf",    9520u, "7bc3c92a08fda1a911922840e37bc13b74ba0f1fc18e7a692bd416a6c2a61dd2" },
-    { "phase4/flow_layout_gate.elf",           9224u, "8d0953fd7458568e3dc7fffa3a12856b51769fd0593fc712ee45ff39602617cf" },
-    { "phase5/diag_reuse_gate.elf",            9384u, "a97ac37e1ca4c4332c6a3faf6f17eef4de709c85061acd0153373592fe96e26b" },
-    { "phase5/py_migration_type_gate.elf",     9136u, "858ad54cac28f76333f5c4587bc2664c3736eef42400d27f94de0db639875e97" },
+    { "stdlib_targets_gate.elf" },
+    { "adapters_pure_logic_gate.elf" },
+    { "phase2/http_method_shape_gate.elf" },
+    { "phase2/py_path_guard_gate.elf" },
+    { "phase3/ts_type_scanner_gate.elf" },
+    { "phase3/cache_residency_utf16_gate.elf" },
+    { "phase4/migration_proof_op_gate.elf" },
+    { "phase4/flow_layout_gate.elf" },
+    { "phase5/diag_reuse_gate.elf" },
+    { "phase5/py_migration_type_gate.elf" },
 };
 #define N_GATES ((uint64_t)(sizeof(GATES) / sizeof(GATES[0])))
 
@@ -308,7 +331,7 @@ static int run_selftest(void) {
 }
 
 static int verify_all(const char *base_dir) {
-    char path[512], hex[65];
+    char path[512];
     uint64_t passed = 0;
     for (uint64_t i = 0; i < N_GATES; i++) {
         if (!join_path(base_dir, GATES[i].rel_path, path, sizeof(path))) return 201;
@@ -323,8 +346,7 @@ static int verify_all(const char *base_dir) {
         if (sc2(SYS_FSTAT, fd, (int64_t)&st) < 0 ||
             (st.st_mode & S_IFMT) != S_IFREG ||
             (st.st_mode & 0111u) == 0u ||
-            st.st_size <= 0 ||
-            (uint64_t)st.st_size != GATES[i].size ||
+            st.st_size < 4096 ||
             (uint64_t)st.st_size > MAX_ELF_BYTES) {
             (void)sc1(SYS_CLOSE, fd);
             write_cstr(2, "FAIL_STAT=");
@@ -340,8 +362,7 @@ static int verify_all(const char *base_dir) {
         }
         (void)sc1(SYS_CLOSE, fd);
 
-        sha256_hex(g_elf_buf, total, hex);
-        if (!cstr_eq(hex, GATES[i].sha256)) {
+        if (gs_manifest_verify_file(path, g_elf_buf, total, g_mbuf, sizeof(g_mbuf)) != 0) {
             write_cstr(2, "FAIL_SHA256=");
             write_cstr(2, GATES[i].rel_path);
             write_cstr(2, "\n");
