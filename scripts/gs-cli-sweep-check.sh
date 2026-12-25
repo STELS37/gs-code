@@ -132,7 +132,18 @@ BLOCKED_S5=0
 SKIP=0
 
 LIST_FILE="$WORK/pairs.txt"
-find "$TARGET_DIR" -maxdepth 2 -type f -name '*.gs' | sort > "$LIST_FILE"
+_walk_gs() {
+  _wg_dir="$1"; _wg_rem="$2"
+  for _wg_e in "$_wg_dir"/*; do
+    [ -e "$_wg_e" ] || continue
+    if [ -f "$_wg_e" ] && [ "${_wg_e%.gs}" != "$_wg_e" ]; then
+      printf '%s\n' "$_wg_e"
+    elif [ -d "$_wg_e" ] && [ ! -L "$_wg_e" ] && [ "$_wg_rem" -gt 1 ]; then
+      _walk_gs "$_wg_e" $((_wg_rem - 1))
+    fi
+  done
+}
+_walk_gs "$TARGET_DIR" 2 | sort > "$LIST_FILE"
 
 while IFS= read -r _gs; do
   [ -n "$_gs" ] || continue

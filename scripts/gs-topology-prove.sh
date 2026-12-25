@@ -50,7 +50,18 @@ OD_READ="$ROOT_DIR/selfhost-pure-gs/bin/gs_od_read.elf"
 if [ "$DIR_MODE" -eq 1 ]; then
   [ -d "$TARGET" ] || { echo "GS_TOPO_PROVE_ERROR: missing directory: $TARGET" >&2; exit 1; }
   _files=0; _passed=0; _failed=0
-  for _f in $(find "$TARGET" -maxdepth 3 -type f -name '*.gs' | LC_ALL=C sort); do
+  _walk_gs() {
+    _wg_dir="$1"; _wg_rem="$2"
+    for _wg_e in "$_wg_dir"/*; do
+      [ -e "$_wg_e" ] || continue
+      if [ -f "$_wg_e" ] && [ "${_wg_e%.gs}" != "$_wg_e" ]; then
+        printf '%s\n' "$_wg_e"
+      elif [ -d "$_wg_e" ] && [ ! -L "$_wg_e" ] && [ "$_wg_rem" -gt 1 ]; then
+        _walk_gs "$_wg_e" $((_wg_rem - 1))
+      fi
+    done
+  }
+  for _f in $(_walk_gs "$TARGET" 3 | LC_ALL=C sort); do
     grep -qE '^[[:space:]]*topology[[:space:]]+[A-Za-z_]' "$_f" || continue
     _files=$((_files + 1))
     _flags=""

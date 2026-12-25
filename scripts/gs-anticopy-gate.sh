@@ -16,7 +16,18 @@ if [ -n "$STRAY" ]; then
 fi
 
 # 2. Zero active .mjs in scripts/ or scripts/dev-js-tests/ (legacy-archive excluded)
-SCRIPTS_MJS="$(find scripts -maxdepth 2 -name '*.mjs' -not -path 'scripts/legacy-archive/*' | sort)"
+_walk_mjs() {
+  for _p in "$1"/*; do
+    [ -e "$_p" ] || continue
+    case "$_p" in scripts/legacy-archive|scripts/legacy-archive/*) continue;; esac
+    if [ -f "$_p" ]; then
+      case "$_p" in *.mjs) printf '%s\n' "$_p";; esac
+    elif [ -d "$_p" ] && [ "$2" -gt 1 ]; then
+      _walk_mjs "$_p" $(( $2 - 1 ))
+    fi
+  done
+}
+SCRIPTS_MJS="$(_walk_mjs scripts 2 | sort)"
 if [ -n "$SCRIPTS_MJS" ]; then
   echo "GS_ANTICOPY_GATE=FAIL reason=scripts_mjs_present" >&2
   echo "$SCRIPTS_MJS" >&2
@@ -25,6 +36,16 @@ fi
 
 # 3. Zero duplicate .gs file hashes within canonical source trees
 #    (selfhost-pure-gs/src/<f> <-> src/selfhost/<f> allowed only when byte-identical)
+_walk_gs() {
+  for _p in "$1"/*; do
+    [ -e "$_p" ] || continue
+    if [ -f "$_p" ] && [ ! -L "$_p" ]; then
+      case "$_p" in *.gs) printf '%s\n' "$_p";; esac
+    elif [ -d "$_p" ] && [ ! -L "$_p" ]; then
+      _walk_gs "$_p"
+    fi
+  done
+}
 TMPD="$(mktemp -d "${TMPDIR:-/tmp}/gs-anticopy.XXXXXX")"
 trap 'rm -rf "$TMPD"' EXIT HUP INT TERM
 
@@ -35,9 +56,9 @@ DUP_COUNT=0
 for tree in apps/pure-gs tools selfhost-pure-gs/src src/selfhost; do
   if [ -d "$tree" ]; then
     if [ -x "$GS_SHA256" ]; then
-      find "$tree" -name '*.gs' -type f | sort | xargs -d '\n' -r "$ENV_EXEC" "$GS_SHA256" > "$TMPD/hashes.txt"
+      _walk_gs "$tree" | sort | xargs -d '\n' -r "$ENV_EXEC" "$GS_SHA256" > "$TMPD/hashes.txt"
     else
-      find "$tree" -name '*.gs' -type f | sort | while IFS= read -r f; do
+      _walk_gs "$tree" | sort | while IFS= read -r f; do
         _h="$("$ENV_EXEC" "$SEAL_ELF" --sha256 "$f")"
         printf '%s  %s\n' "$_h" "$f"
       done > "$TMPD/hashes.txt"
