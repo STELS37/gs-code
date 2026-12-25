@@ -160,14 +160,25 @@ for f in "$BUILDER" "$RESOLVER" "$PROJECTOR" "$EMITTER" "$LINKER" "$ATLAS" "$U8_
   fi
 done
 
+_sha256_check() {
+  _d="${1%% *}"
+  case "$_d" in
+    ''|*[!0-9a-fA-F]*) echo "FATAL: invalid sha256 digest: '$_d'" >&2; exit 1 ;;
+  esac
+  if [ "${#_d}" -ne 64 ]; then
+    echo "FATAL: unexpected sha256 digest length (${#_d}): '$_d'" >&2
+    exit 1
+  fi
+  printf '%s\n' "$_d"
+}
 if [ -x "$GS_SHA256" ]; then
   HASH_BACKEND="gs_sha256.elf"
-  sha256_file() { _h="$("$ENV_EXEC" "$GS_SHA256" "$1")"; printf '%s\n' ""; }
-  sha256_stdin() { _h="$("$ENV_EXEC" "$GS_SHA256")"; printf '%s\n' ""; }
+  sha256_file() { _h="$("$ENV_EXEC" "$GS_SHA256" "$1")"; _sha256_check "$_h"; }
+  sha256_stdin() { _h="$("$ENV_EXEC" "$GS_SHA256")"; _sha256_check "$_h"; }
 else
   HASH_BACKEND="sha256sum"
-  sha256_file() { _h="$(sha256sum "$1")"; printf '%s\n' ""; }
-  sha256_stdin() { _h="$(sha256sum)"; printf '%s\n' ""; }
+  sha256_file() { _h="$(sha256sum "$1")"; _sha256_check "$_h"; }
+  sha256_stdin() { _h="$(sha256sum)"; _sha256_check "$_h"; }
 fi
 
 u64le() { "$PACK_LE" u64 "$1"; }

@@ -73,7 +73,7 @@ check_svc missing_kv_cap_403  2  100 17 403
 check_svc missing_http_403    2  100  9 403
 
 # 2. Verify cap-io-policy.elf denies hard-denied syscalls even under full cap:http1+event-loop+mmap-kv (27)
-sh "$GS" build --incremental "$POLICY_SRC" "$WORK/cap-io-policy.elf" --cache-dir "$CACHE-policy" --regions 0 --scalars 3 --scalar-result
+sh "$GS" build --incremental "$POLICY_SRC" "$WORK/cap-io-policy.elf" --cache-dir "$CACHE" --regions 0 --scalars 3 --scalar-result
 check_pol() {
   _name="$1"; _mask="$2"; _nr="$3"; _flags="$4"; _expect="$5"
   { "$PACK" u64 "$_mask"; "$PACK" u64 "$_nr"; "$PACK" u64 "$_flags"; } | "$ENV_EXEC" "$WORK/cap-io-policy.elf" > "$WORK/pol.out"

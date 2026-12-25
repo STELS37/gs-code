@@ -89,7 +89,7 @@ cmd_build() {
     EXPECTED_SHA="$("$CAS" get "$STORE" "$KEY" --sha-only)"
     MAT="$WORK/${KEY}.gs"
     "$CAS" get "$STORE" "$KEY" > "$MAT"
-    ACTUAL_SHA="$(sha256sum "$MAT")"; ACTUAL_SHA=""
+    ACTUAL_SHA="$(sha256sum "$MAT")"; ACTUAL_SHA="${ACTUAL_SHA%% *}"
     if [ "$EXPECTED_SHA" != "$ACTUAL_SHA" ]; then
       echo "GS_SYMSTORE_BUILD=FAIL sha_mismatch symbol=$KEY expected=$EXPECTED_SHA actual=$ACTUAL_SHA" >&2
       exit 1
@@ -112,7 +112,7 @@ cmd_build() {
   } > "$CMD_SH"
   (cd "$ROOT_DIR" && sh "$CMD_SH")
 
-  OUT_SHA="$(sha256sum "$OUT")"; OUT_SHA=""
+  OUT_SHA="$(sha256sum "$OUT")"; OUT_SHA="${OUT_SHA%% *}"
   OUT_BYTES="$(wc -c < "$OUT")"
   echo "GS_SYMSTORE_BUILD=PASS deps=$DEP_COUNT elf=${OUT_BYTES}B sha256=$OUT_SHA"
 }
@@ -165,7 +165,7 @@ cmd_verify() {
     EXP="$("$CAS" get "$STORE" "$KEY" --sha-only)"
     MAT="$WORK/${KEY}.gs"
     "$CAS" get "$STORE" "$KEY" > "$MAT"
-    ACT="$(sha256sum "$MAT")"; ACT=""
+    ACT="$(sha256sum "$MAT")"; ACT="${ACT%% *}"
     [ "$EXP" = "$ACT" ] || { echo "GS_SYMSTORE_VERIFY=FAIL sha_mismatch=$KEY" >&2; exit 1; }
     grep -v '^import ' "$MAT" > "$WORK/${KEY}.noimp.gs"
     printf '%s\n' "$WORK/${KEY}.noimp.gs" >> "$DEP_FILES"
@@ -191,8 +191,8 @@ cmd_verify() {
   sh "$RUN1"
   sh "$RUN2"
 
-  H1="$(sha256sum "$WORK/out1.elf")"; H1=""
-  H2="$(sha256sum "$WORK/out2.elf")"; H2=""
+  H1="$(sha256sum "$WORK/out1.elf")"; H1="${H1%% *}"
+  H2="$(sha256sum "$WORK/out2.elf")"; H2="${H2%% *}"
   [ "$H1" = "$H2" ] || { echo "GS_SYMSTORE_VERIFY=FAIL nondeterministic $H1 != $H2" >&2; exit 1; }
 
   # Run resulting zero-libc ELF64 and verify exact output: 57 + 2048 + 97 ('a') + 100 = 2302
