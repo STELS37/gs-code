@@ -134,3 +134,11 @@ std/tls13_key_schedule	std/tls13_key_schedule.gs	crypto	1	std/hkdf	RFC 8446 TLS 
 std/stateful_cap_token	std/stateful_cap_token.gs	security	1	std/frame_envelope_schema	Monotonic capability token attenuation & fail-closed verification core
 std/rate_limiter	std/rate_limiter.gs	core	1	-	Deterministic integer token-bucket rate limiter with monotonic clock guard
 std/wal_frame	std/wal_frame.gs	storage	1	-	Write-Ahead Log frame header contract (WAL1 magic, monotonic seq/epoch, CRC check)
+std/tls13_record_framing	std/tls13_record_framing.gs	crypto	1	std/tls13	RFC 8446 TLS 1.3 record layer framing, legacy version & inner plaintext length validator
+std/http2_frame	std/http2_frame.gs	net	1	-	RFC 9113 HTTP/2 9-byte frame header, reserved bit & stream-ID semantics validator
+std/http2_hpack_static	std/http2_hpack_static.gs	net	1	-	RFC 7541 HPACK static table index (1..61) & dynamic-table entry size contract
+std/websocket_frame	std/websocket_frame.gs	net	1	std/websocket	RFC 6455 WebSocket frame header, RSV, opcode, control-frame & masking validator
+std/grpc_length_prefix	std/grpc_length_prefix.gs	net	1	-	gRPC Length-Prefixed-Message 5-byte frame flag, size & truncation validator
+std/jwt_compact	std/jwt_compact.gs	security	1	-	RFC 7519 compact JWS/JWT 3-segment layout, alg!=none & exp/nbf clock-skew validator
+std/ed25519_sig_layout	std/ed25519_sig_layout.gs	crypto	1	-	RFC 8032 Ed25519 32B pubkey, 64B signature & canonical S<L top-byte validator
+std/sqlite_ro_schema	std/sqlite_ro_schema.gs	storage	1	std/sqlite_ro_header,std/sqlite_ro_btree	SQLite3 read-only sqlite_schema 5-column row, type & rootpage bounds validator

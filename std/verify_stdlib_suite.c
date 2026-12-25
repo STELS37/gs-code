@@ -3685,6 +3685,105 @@ static int gs_wal_validate(int magic, int p_epoch, int epoch, int p_seq, int seq
   return 0;
 }
 
+
+/* 88. std/tls13_record_framing.gs */
+static int gs_tls13rf_validate(int64_t ct, int64_t ver, int64_t enc_len) {
+  if (ct != 20 && ct != 21 && ct != 22 && ct != 23) return -1;
+  if (ver != 0x0303) return -2;
+  if (enc_len < 0 || enc_len > 16640) return -3;
+  if (ct == 23 && enc_len < 17) return -3;
+  return 0;
+}
+static int64_t gs_tls13rf_inner_len(int64_t enc_len, int64_t pad_len) {
+  if (enc_len < 17) return -3;
+  if (pad_len < 0 || pad_len > enc_len - 17) return -4;
+  return enc_len - 17 - pad_len;
+}
+
+/* 89. std/http2_frame.gs */
+static int gs_h2f_validate(int64_t len, int64_t ftype, int64_t flags, int64_t sid_raw, int64_t max_len) {
+  if (len < 0 || len > max_len || max_len > 16777215) return -1;
+  if (ftype < 0 || ftype > 9 || flags < 0 || flags > 255) return -2;
+  if ((sid_raw & 0x80000000LL) != 0) return -4;
+  if ((ftype == 4 || ftype == 6 || ftype == 7) && sid_raw != 0) return -3;
+  if ((ftype == 0 || ftype == 1 || ftype == 2 || ftype == 3 || ftype == 5 || ftype == 9) && sid_raw == 0) return -3;
+  if (ftype == 4 && (flags & 1) != 0 && len != 0) return -1;
+  if (ftype == 6 && len != 8) return -1;
+  if (ftype == 8 && len != 4) return -1;
+  return 0;
+}
+
+/* 90. std/http2_hpack_static.gs */
+static int gs_hpack_validate_idx(int64_t idx) {
+  return (idx < 1 || idx > 61) ? -1 : 0;
+}
+static int64_t gs_hpack_entry_size(int64_t nlen, int64_t vlen, int64_t tmax) {
+  if (nlen < 0 || vlen < 0) return -2;
+  if (tmax < 0 || tmax > 65536) return -3;
+  return nlen + vlen + 32;
+}
+static int gs_hpack_fits(int64_t nlen, int64_t vlen, int64_t tmax) {
+  return (nlen >= 0 && vlen >= 0 && tmax >= 0 && (nlen + vlen + 32) <= tmax) ? 1 : 0;
+}
+
+/* 91. std/websocket_frame.gs */
+static int gs_wsf_validate(int64_t fin, int64_t rsv, int64_t opcode, int64_t masked,
+                           int64_t plen, int from_client, int64_t max_p) {
+  if (rsv != 0) return -1;
+  if (opcode != 0 && opcode != 1 && opcode != 2 && opcode != 8 && opcode != 9 && opcode != 10) return -2;
+  if (opcode >= 8 && (fin == 0 || plen > 125)) return -3;
+  if (from_client && masked == 0) return -4;
+  if (!from_client && masked != 0) return -4;
+  if (plen < 0 || plen > max_p) return -5;
+  return 0;
+}
+static int64_t gs_wsf_hdr_len(int64_t plen, int64_t masked) {
+  if (plen < 0) return -5;
+  return 2 + (plen <= 125 ? 0 : (plen <= 65535 ? 2 : 8)) + (masked ? 4 : 0);
+}
+
+/* 92. std/grpc_length_prefix.gs */
+static int gs_grpc_validate(int64_t comp, int64_t mlen, int64_t avail, int64_t max_m) {
+  if (comp != 0 && comp != 1) return -1;
+  if (mlen < 0 || mlen > max_m || max_m > 4194304LL * 4) return -2;
+  if (avail < 5 + mlen) return -3;
+  return 0;
+}
+
+/* 93. std/jwt_compact.gs */
+static int gs_jwt_validate(int64_t dots, int64_t hlen, int64_t plen, int64_t slen, int64_t alg) {
+  if (dots != 2) return -1;
+  if (hlen <= 0 || plen <= 0 || slen <= 0) return -2;
+  if (hlen + plen + slen + 2 > 8192) return -3;
+  if (alg != 1 && alg != 2 && alg != 3) return -4;
+  return 0;
+}
+static int gs_jwt_time(int64_t now_s, int64_t nbf_s, int64_t exp_s, int64_t skew_s) {
+  if (skew_s < 0 || skew_s > 300) return -5;
+  if (now_s + skew_s < nbf_s) return -5;
+  if (now_s - skew_s >= exp_s) return -5;
+  return 0;
+}
+
+/* 94. std/ed25519_sig_layout.gs */
+static int gs_ed25519_validate(int64_t pk_len, int64_t sig_len, int64_t s_top, int s_zero) {
+  if (pk_len != 32) return -1;
+  if (sig_len != 64) return -2;
+  if (s_zero) return -4;
+  if (s_top < 0 || s_top > 16) return -3;
+  return 0;
+}
+
+/* 95. std/sqlite_ro_schema.gs */
+static int gs_sqls_validate(int64_t ncols, int64_t tcode, int64_t nlen, int64_t rootp, int64_t maxp) {
+  if (ncols != 5) return -1;
+  if (tcode < 1 || tcode > 4) return -2;
+  if (nlen <= 0 || nlen > 1024) return -4;
+  if ((tcode == 1 || tcode == 2) && (rootp < 1 || rootp > maxp)) return -3;
+  if ((tcode == 3 || tcode == 4) && rootp != 0) return -3;
+  return 0;
+}
+
 static void run_selftest(void) {
   /* 1. std/fmt checks */
   check(std_fmt_hex_nibble(0) == '0', "fmt_hex_nibble_0");
@@ -4949,6 +5048,98 @@ static void run_selftest(void) {
     check(gs_wal_validate(1463897137, 1, 1, 10, 11, 65537, 0x1234, 0x1234) == -4, "wal_reject_oob_len");
     check(gs_wal_validate(1463897137, 1, 1, 10, 11, 128, 0x1234, 0x5678) == -5, "wal_reject_bad_crc");
   }
+
+
+  /* 88. std/tls13_record_framing.gs */
+  check(gs_tls13rf_validate(23, 0x0303, 17) == 0, "tls13rf_valid_appdata_min");
+  check(gs_tls13rf_validate(22, 0x0303, 512) == 0, "tls13rf_valid_handshake");
+  check(gs_tls13rf_validate(20, 0x0303, 1) == 0, "tls13rf_valid_ccs");
+  check(gs_tls13rf_validate(24, 0x0303, 100) == -1, "tls13rf_reject_bad_type");
+  check(gs_tls13rf_validate(23, 0x0304, 100) == -2, "tls13rf_reject_bad_ver");
+  check(gs_tls13rf_validate(23, 0x0303, 16) == -3, "tls13rf_reject_short_ct");
+  check(gs_tls13rf_validate(23, 0x0303, 16641) == -3, "tls13rf_reject_oob_ct");
+  check(gs_tls13rf_inner_len(100, 10) == 73, "tls13rf_inner_len_ok");
+  check(gs_tls13rf_inner_len(100, 84) == -4, "tls13rf_inner_reject_pad");
+
+  /* 89. std/http2_frame.gs */
+  check(gs_h2f_validate(1024, 0, 0, 1, 16384) == 0, "h2f_valid_data");
+  check(gs_h2f_validate(0, 4, 1, 0, 16384) == 0, "h2f_valid_settings_ack");
+  check(gs_h2f_validate(8, 6, 0, 0, 16384) == 0, "h2f_valid_ping");
+  check(gs_h2f_validate(4, 8, 0, 0, 16384) == 0, "h2f_valid_window_update");
+  check(gs_h2f_validate(16385, 0, 0, 1, 16384) == -1, "h2f_reject_over_max");
+  check(gs_h2f_validate(10, 10, 0, 1, 16384) == -2, "h2f_reject_bad_type");
+  check(gs_h2f_validate(10, 0, 0, 0x80000001LL, 16384) == -4, "h2f_reject_reserved_bit");
+  check(gs_h2f_validate(8, 6, 0, 1, 16384) == -3, "h2f_reject_ping_nonzero_sid");
+  check(gs_h2f_validate(10, 0, 0, 0, 16384) == -3, "h2f_reject_data_zero_sid");
+  check(gs_h2f_validate(6, 4, 1, 0, 16384) == -1, "h2f_reject_settings_ack_nonempty");
+  check(gs_h2f_validate(7, 6, 0, 0, 16384) == -1, "h2f_reject_ping_bad_len");
+
+  /* 90. std/http2_hpack_static.gs */
+  check(gs_hpack_validate_idx(1) == 0, "hpack_idx_min_ok");
+  check(gs_hpack_validate_idx(61) == 0, "hpack_idx_max_ok");
+  check(gs_hpack_validate_idx(0) == -1, "hpack_reject_idx_zero");
+  check(gs_hpack_validate_idx(62) == -1, "hpack_reject_idx_oob");
+  check(gs_hpack_entry_size(10, 20, 4096) == 62, "hpack_entry_size_ok");
+  check(gs_hpack_entry_size(-1, 20, 4096) == -2, "hpack_reject_neg_len");
+  check(gs_hpack_entry_size(10, 20, 65537) == -3, "hpack_reject_oob_table");
+  check(gs_hpack_fits(100, 200, 332) == 1, "hpack_fits_exact_ok");
+  check(gs_hpack_fits(100, 200, 331) == 0, "hpack_fits_reject_overflow");
+
+  /* 91. std/websocket_frame.gs */
+  check(gs_wsf_validate(1, 0, 1, 1, 100, 1, 65536) == 0, "wsf_valid_client_text");
+  check(gs_wsf_validate(1, 0, 2, 0, 100, 0, 65536) == 0, "wsf_valid_server_bin");
+  check(gs_wsf_validate(1, 0, 9, 1, 125, 1, 65536) == 0, "wsf_valid_ping_max");
+  check(gs_wsf_validate(1, 1, 1, 1, 10, 1, 65536) == -1, "wsf_reject_rsv");
+  check(gs_wsf_validate(1, 0, 3, 1, 10, 1, 65536) == -2, "wsf_reject_bad_opcode");
+  check(gs_wsf_validate(0, 0, 9, 1, 10, 1, 65536) == -3, "wsf_reject_frag_ctrl");
+  check(gs_wsf_validate(1, 0, 9, 1, 126, 1, 65536) == -3, "wsf_reject_long_ctrl");
+  check(gs_wsf_validate(1, 0, 1, 0, 10, 1, 65536) == -4, "wsf_reject_unmasked_client");
+  check(gs_wsf_validate(1, 0, 1, 1, 10, 0, 65536) == -4, "wsf_reject_masked_server");
+  check(gs_wsf_validate(1, 0, 2, 1, 65537, 1, 65536) == -5, "wsf_reject_over_max");
+  check(gs_wsf_hdr_len(125, 1) == 6, "wsf_hdr_len_small_masked");
+  check(gs_wsf_hdr_len(126, 0) == 4, "wsf_hdr_len_med_unmasked");
+  check(gs_wsf_hdr_len(70000, 1) == 14, "wsf_hdr_len_large_masked");
+
+  /* 92. std/grpc_length_prefix.gs */
+  check(gs_grpc_validate(0, 100, 105, 4194304) == 0, "grpc_valid_uncomp");
+  check(gs_grpc_validate(1, 0, 5, 4194304) == 0, "grpc_valid_empty_comp");
+  check(gs_grpc_validate(2, 10, 15, 4194304) == -1, "grpc_reject_bad_flag");
+  check(gs_grpc_validate(0, 4194305, 5000000, 4194304) == -2, "grpc_reject_over_max");
+  check(gs_grpc_validate(0, 100, 104, 4194304) == -3, "grpc_reject_truncated");
+  check(gs_grpc_validate(0, -1, 100, 4194304) == -2, "grpc_reject_neg_len");
+
+  /* 93. std/jwt_compact.gs */
+  check(gs_jwt_validate(2, 36, 128, 64, 2) == 0, "jwt_valid_eddsa");
+  check(gs_jwt_validate(2, 36, 128, 43, 1) == 0, "jwt_valid_hs256");
+  check(gs_jwt_validate(1, 36, 128, 64, 2) == -1, "jwt_reject_one_dot");
+  check(gs_jwt_validate(2, 0, 128, 64, 2) == -2, "jwt_reject_empty_hdr");
+  check(gs_jwt_validate(2, 36, 128, 0, 2) == -2, "jwt_reject_empty_sig");
+  check(gs_jwt_validate(2, 4000, 4000, 200, 2) == -3, "jwt_reject_over_8k");
+  check(gs_jwt_validate(2, 36, 128, 64, 0) == -4, "jwt_reject_alg_none");
+  check(gs_jwt_time(1000, 900, 1200, 30) == 0, "jwt_time_ok");
+  check(gs_jwt_time(800, 900, 1200, 30) == -5, "jwt_time_reject_nbf");
+  check(gs_jwt_time(1300, 900, 1200, 30) == -5, "jwt_time_reject_exp");
+  check(gs_jwt_time(1000, 900, 1200, 301) == -5, "jwt_time_reject_skew");
+
+  /* 94. std/ed25519_sig_layout.gs */
+  check(gs_ed25519_validate(32, 64, 15, 0) == 0, "ed25519_valid_ok");
+  check(gs_ed25519_validate(32, 64, 16, 0) == 0, "ed25519_valid_top16");
+  check(gs_ed25519_validate(31, 64, 10, 0) == -1, "ed25519_reject_pk_len");
+  check(gs_ed25519_validate(32, 63, 10, 0) == -2, "ed25519_reject_sig_len");
+  check(gs_ed25519_validate(32, 64, 17, 0) == -3, "ed25519_reject_malleable_top");
+  check(gs_ed25519_validate(32, 64, 0, 1) == -4, "ed25519_reject_zero_s");
+
+  /* 95. std/sqlite_ro_schema.gs */
+  check(gs_sqls_validate(5, 1, 12, 2, 100) == 0, "sqls_valid_table");
+  check(gs_sqls_validate(5, 2, 10, 5, 100) == 0, "sqls_valid_index");
+  check(gs_sqls_validate(5, 3, 8, 0, 100) == 0, "sqls_valid_view");
+  check(gs_sqls_validate(5, 4, 8, 0, 100) == 0, "sqls_valid_trigger");
+  check(gs_sqls_validate(4, 1, 12, 2, 100) == -1, "sqls_reject_bad_cols");
+  check(gs_sqls_validate(5, 5, 12, 2, 100) == -2, "sqls_reject_bad_type");
+  check(gs_sqls_validate(5, 1, 0, 2, 100) == -4, "sqls_reject_empty_name");
+  check(gs_sqls_validate(5, 1, 12, 0, 100) == -3, "sqls_reject_table_root0");
+  check(gs_sqls_validate(5, 1, 12, 101, 100) == -3, "sqls_reject_table_oob");
+  check(gs_sqls_validate(5, 3, 8, 2, 100) == -3, "sqls_reject_view_nonzero_root");
 
   /* Verify O_NOFOLLOW constant */
   check(GS_O_NOFOLLOW == 0400000, "o_nofollow_flag");
