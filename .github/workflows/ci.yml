@@ -98,6 +98,36 @@ jobs:
           [ "$WSR" = "1 0 0 8 8 0" ] \
             && echo "WS_REVSSH_CODEC_SELFTEST=PASS" \
             || { echo "WS_REVSSH_CODEC_SELFTEST=FAIL ($WSR)"; exit 1; }
+      - name: Run pure-GS timer-loop gate (zero-libc ELF64)
+        run: |
+          (cd selfhost-pure-gs/integrations/timer-loop-pure-gs && sha256sum -c SHA256SUMS)
+          TL=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/timer-loop-pure-gs/timer_loop_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$TL" = "1 26 26 0 1 1 1 12" ] && echo "TIMER_LOOP_PURE_GS_GATE=PASS" || { echo "TIMER_LOOP_PURE_GS_GATE=FAIL ($TL)"; exit 1; }
+      - name: Run pure-GS pg-boss FSM gate (zero-libc ELF64)
+        run: |
+          (cd selfhost-pure-gs/integrations/pg-boss-pure-gs && sha256sum -c SHA256SUMS)
+          PGB=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/pg-boss-pure-gs/pg_boss_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$PGB" = "1 24 24 0 1 1 1 1" ] && echo "PG_BOSS_PURE_GS_GATE=PASS" || { echo "PG_BOSS_PURE_GS_GATE=FAIL ($PGB)"; exit 1; }
+      - name: Run pure-GS ai-cloud-orders-shadow contract gate (zero-libc ELF64)
+        run: |
+          (cd selfhost-pure-gs/integrations/ai-cloud-orders-shadow && sha256sum -c SHA256SUMS)
+          SHD=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/ai-cloud-orders-shadow/ai_cloud_orders_shadow_contract_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$SHD" = "1 24 24 0 1 1 1 1" ] && echo "AI_CLOUD_ORDERS_SHADOW_GATE=PASS" || { echo "AI_CLOUD_ORDERS_SHADOW_GATE=FAIL ($SHD)"; exit 1; }
+      - name: Run pure-GS ai-cloud-pg-dispatcher gate (zero-libc ELF64)
+        run: |
+          (cd selfhost-pure-gs/integrations/ai-cloud-pg-dispatcher && sha256sum -c SHA256SUMS)
+          DSP=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/ai-cloud-pg-dispatcher/pg_boss_pg_wire_dispatcher.elf | od -An -v -j 31744 -N 40 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$DSP" = "1 28 28 0 1 1 1 1 1 1" ] && echo "AI_CLOUD_PG_DISPATCHER_GATE=PASS" || { echo "AI_CLOUD_PG_DISPATCHER_GATE=FAIL ($DSP)"; exit 1; }
+      - name: Run pure-GS final-3-tests gate (zero-libc ELF64)
+        run: |
+          (cd selfhost-pure-gs/gates/final-3-tests && sha256sum -c SHA256SUMS)
+          F3=$({ printf '\020\000\000\000\000\000\000\000\143\000\000\000'; dd if=/dev/zero bs=60 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/gates/final-3-tests/final_3_tests_gate.elf | od -An -v -j 0 -N 24 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$F3" = "6001 99 0 0 0 30303" ] && echo "FINAL_3_TESTS_NEG=PASS" || { echo "FINAL_3_TESTS_NEG=FAIL ($F3)"; exit 1; }
+      - name: Run pure-GS let-ints-anf-audit op=99 selftest (zero-libc ELF64)
+        run: |
+          (cd selfhost-pure-gs/gates/let-ints-anf-audit && sha256sum -c SHA256SUMS)
+          LAA=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=8192 count=1 2>/dev/null; printf '\101\124\111\114\143\000\000\000\000\000\000\000\000\000\000\000'; dd if=/dev/zero bs=8176 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/gates/let-ints-anf-audit/let_ints_anf_audit_gate.elf | od -An -v -j 15872 -N 40 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$LAA" = "1 0 0 6 6 0 0 -1 63 1" ] && echo "LET_INTS_ANF_AUDIT_OP99=PASS" || { echo "LET_INTS_ANF_AUDIT_OP99=FAIL ($LAA)"; exit 1; }
       - name: Run pure-GS src-retire-check selftest (zero-libc ELF64)
         run: env -i PATH="" ./selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf --selftest
       - name: Run pure-GS stdlib suite (zero-libc ELF64)
