@@ -263,101 +263,44 @@ fn slt_eval_quota_wh_quorum(qw_word:int, qm_lo:int) -> int =
   let q_b13 = qw_word >= 0 ? (qw_word >> 13) & 1 : 0 in
   let q_b12 = qw_word >= 0 ? (qw_word >> 12) & 1 : 0 in
   let lo12 = qw_word >= 0 ? qw_word & 4095 : qw_word in
-  let hi6 = slt_shr6_u12(lo12) in
-  let used_count = lo12 - hi6 * 64 in
-  let h1 = slt_sub_if(hi6, 32) in
-  let q_b11 = h1 != hi6 ? 1 : 0 in
-  let req_cost = slt_sub_if(h1, 16) in
-  let q_b10 = req_cost != h1 ? 1 : 0 in
-  let limit_cap = q_b15 * 32 + q_b14 * 16 + q_b13 * 8 + q_b12 * 4 + q_b11 * 2 + q_b10 in
-  let burst_cap = q_b18 * 4 + q_b17 * 2 + q_b16 in
+  let used_count = qw_word >= 0 ? qw_word & 63 : lo12 in
+  let req_cost = qw_word >= 0 ? (qw_word >> 6) & 15 : 0 in
+  let limit_cap = qw_word >= 0 ? (qw_word >> 10) & 63 : 0 in
+  let burst_cap = qw_word >= 0 ? (qw_word >> 16) & 7 : 0 in
   let c4 = slt_quota_eval(used_count, req_cost, limit_cap, burst_cap, q_b19, q_b20) in
-  let m13 = slt_sub_if(qm_lo, 16384) in
-  let m_b14 = m13 != qm_lo ? 1 : 0 in
-  let m12 = slt_sub_if(m13, 8192) in
-  let m_b13 = m12 != m13 ? 1 : 0 in
-  let lo12m = slt_sub_if(m12, 4096) in
-  let m_b12 = lo12m != m12 ? 1 : 0 in
-  let mhi = slt_shr6_u12(lo12m) in
-  let mlo = lo12m - mhi * 64 in
-  let ml4 = slt_sub_if(mlo, 32) in
-  let mb5 = ml4 != mlo ? 1 : 0 in
-  let ml3 = slt_sub_if(ml4, 16) in
-  let mb4 = ml3 != ml4 ? 1 : 0 in
-  let ml2 = slt_sub_if(ml3, 8) in
-  let mb3 = ml2 != ml3 ? 1 : 0 in
-  let ml1 = slt_sub_if(ml2, 4) in
-  let mb2 = ml1 != ml2 ? 1 : 0 in
-  let mb0 = slt_sub_if(ml1, 2) in
-  let mb1 = mb0 != ml1 ? 1 : 0 in
-  let c5 = slt_webhook_eval(q_b21, q_b22, q_b23, mb0, mb2 * 2 + mb1) in
+  let mb0 = qm_lo >= 0 && qm_lo < 32768 ? qm_lo & 1 : 0 in
+  let mb12 = qm_lo >= 0 && qm_lo < 32768 ? (qm_lo >> 1) & 3 : 0 in
+  let c5 = slt_webhook_eval(q_b21, q_b22, q_b23, mb0, mb12) in
   let p4 = slt_pick_v3(0, 4, c4) in
   slt_pick_v3(p4, 5, c5);
 
 fn slt_eval_quorum_only(qm_lo:int) -> int =
-  let m13 = slt_sub_if(qm_lo, 16384) in
-  let m_b14 = m13 != qm_lo ? 1 : 0 in
-  let m12 = slt_sub_if(m13, 8192) in
-  let m_b13 = m12 != m13 ? 1 : 0 in
-  let lo12 = slt_sub_if(m12, 4096) in
-  let m_b12 = lo12 != m12 ? 1 : 0 in
-  let hi6 = slt_shr6_u12(lo12) in
-  let lo6 = lo12 - hi6 * 64 in
-  let l4 = slt_sub_if(lo6, 32) in
-  let m_b5 = l4 != lo6 ? 1 : 0 in
-  let l3 = slt_sub_if(l4, 16) in
-  let m_b4 = l3 != l4 ? 1 : 0 in
-  let l2 = slt_sub_if(l3, 8) in
-  let m_b3 = l2 != l3 ? 1 : 0 in
-  let l1 = slt_sub_if(l2, 4) in
-  let m_b2 = l1 != l2 ? 1 : 0 in
-  let m_b0 = slt_sub_if(l1, 2) in
-  let m_b1 = m_b0 != l1 ? 1 : 0 in
-  let h4 = slt_sub_if(hi6, 32) in
-  let m_b11 = h4 != hi6 ? 1 : 0 in
-  let h3 = slt_sub_if(h4, 16) in
-  let m_b10 = h3 != h4 ? 1 : 0 in
-  let h2 = slt_sub_if(h3, 8) in
-  let m_b9 = h2 != h3 ? 1 : 0 in
-  let h1 = slt_sub_if(h2, 4) in
-  let m_b8 = h1 != h2 ? 1 : 0 in
-  let m_b6 = slt_sub_if(h1, 2) in
-  let m_b7 = m_b6 != h1 ? 1 : 0 in
-  let wh_skew_tier = m_b2 * 2 + m_b1 in
-  let approvals = m_b7 * 4 + m_b6 * 2 + m_b5 in
-  let required = m_b10 * 4 + m_b9 * 2 + m_b8 in
-  let risk_level = m_b12 * 2 + m_b11 in
-  let flags = m_b14 * 2 + m_b13 in
-  slt_quorum_eval(m_b3, m_b4, approvals, required, risk_level, flags) + wh_skew_tier * 0 + m_b0 * 0;
+  let b = qm_lo >= 0 && qm_lo < 32768 ? qm_lo : 0 in
+  let m_b3 = (b >> 3) & 1 in
+  let m_b4 = (b >> 4) & 1 in
+  let approvals = (b >> 5) & 7 in
+  let required = (b >> 8) & 7 in
+  let risk_level = (b >> 11) & 3 in
+  let flags = (b >> 13) & 3 in
+  slt_quorum_eval(m_b3, m_b4, approvals, required, risk_level, flags);
 
 // Slteshka Migration v4/v5 — Module 7: Compact Flat DLP / Secret-Leak & Anomaly Scoring
 // Parity with slteshka_export_dlp_gate.gs (#70) & slteshka_session_anomaly_gate.gs (#69)
 // Strictly flat fn helpers (no /, no %, no libc), direct peel via mod_codec::slt_sub_if
 
 fn slt_eval_dlp_hi(w:int) -> int =
-  let w1 = slt_sub_if(w, 8589934592) in
-  let w2 = slt_sub_if(w1, 4294967296) in
-  let w3 = slt_sub_if(w2, 2147483648) in
-  let w4 = slt_sub_if(w3, 1073741824) in
-  let w5 = slt_sub_if(w4, 536870912) in
-  let w6 = slt_sub_if(w5, 268435456) in
-  let w7 = slt_sub_if(w6, 134217728) in
-  let w8 = slt_sub_if(w7, 67108864) in
-  let w9 = slt_sub_if(w8, 33554432) in
-  let w10 = slt_sub_if(w9, 16777216) in
-  let w11 = slt_sub_if(w10, 8388608) in
-  let w12 = slt_sub_if(w11, 4194304) in
-  let w13 = slt_sub_if(w12, 2097152) in
-  let w14 = slt_sub_if(w13, 1048576) in
-  let c7 = w9 != w8 ? 5 :
-    (w14 >= 524288 ? 1 :
-    (w14 == w13 ? 2 :
-    (w13 != w12 && w12 == w11 && w11 == w10 ? 3 :
-    (w10 != w9 && w11 == w10 ? 4 : 0)))) in
-  c7 != 0 ? 70000 + c7 * 100 :
-    let eff_risk = (w6 != w5 ? 40 : 0) + (w7 != w6 ? 20 : 0) + (w8 != w7 ? 10 : 0) + (w4 != w3 ? 20 : 0) + (w3 != w2 ? 25 : 0) + (w2 != w1 ? 30 : 0) + (w1 != w ? 15 : 0) in
-    let c8 = w5 != w4 ? 1 : (eff_risk >= 70 ? 3 : (eff_risk >= 40 ? 2 : 0)) in
-    c8 != 0 ? 80000 + c8 * 100 : 0;
+  let b = w >= 0 && w < 17179869184 ? w : 0 in
+  let c7 = (b & 33554432) != 0 ? 5 :
+    ((b & 524288) != 0 ? 1 :
+    ((b & 1048576) == 0 ? 2 :
+    ((b & 2097152) != 0 && (b & 4194304) == 0 && (b & 8388608) == 0 ? 3 :
+    ((b & 16777216) != 0 && (b & 8388608) == 0 ? 4 : 0)))) in
+  w >= 0 && w < 17179869184 ?
+    (c7 != 0 ? 70000 + c7 * 100 :
+      let eff_risk = ((b & 268435456) != 0 ? 40 : 0) + ((b & 134217728) != 0 ? 20 : 0) + ((b & 67108864) != 0 ? 10 : 0) + ((b & 1073741824) != 0 ? 20 : 0) + ((b & 2147483648) != 0 ? 25 : 0) + ((b & 4294967296) != 0 ? 30 : 0) + ((b & 8589934592) != 0 ? 15 : 0) in
+      let c8 = (b & 536870912) != 0 ? 1 : (eff_risk >= 70 ? 3 : (eff_risk >= 40 ? 2 : 0)) in
+      c8 != 0 ? 80000 + c8 * 100 : 0) :
+    (w < 0 ? 70200 : 70500);
 
 fn slt_mask_lo19(w:int) -> int = w >= 0 && w < 17179869184 ? w & 524287 : (w < 0 ? w : w - 17179344896);
 // Slteshka Migration v5 — Module 8: Compact Flat Egress/Exfil & Artifact Signing Gates
@@ -366,33 +309,24 @@ fn slt_mask_lo19(w:int) -> int = w >= 0 && w < 17179869184 ? w & 524287 : (w < 0
 // Strictly flat fn helpers (no /, no %, no libc), direct peel via mod_codec::slt_sub_if
 
 fn slt_eval_v5_hi(w:int) -> int =
-  let w1 = slt_sub_if(w, 281474976710656) in
-  let w2 = slt_sub_if(w1, 140737488355328) in
-  let w3 = slt_sub_if(w2, 70368744177664) in
-  let w4 = slt_sub_if(w3, 35184372088832) in
-  let w5 = slt_sub_if(w4, 17592186044416) in
-  let w6 = slt_sub_if(w5, 8796093022208) in
-  let w7 = slt_sub_if(w6, 4398046511104) in
-  let w8 = slt_sub_if(w7, 2199023255552) in
-  let w9 = slt_sub_if(w8, 1099511627776) in
-  let w10 = slt_sub_if(w9, 549755813888) in
-  let w11 = slt_sub_if(w10, 274877906944) in
-  let w12 = slt_sub_if(w11, 137438953472) in
-  let c9 = w12 < 68719476736 ? 1 :
-    (w8 != w7 ? 2 :
-    (w12 == w11 ? 3 :
-    (w11 != w10 ? 4 :
-    (w10 == w9 ? 5 :
-    (w9 == w8 ? 6 :
-    (w7 != w6 ? 7 : 0)))))) in
-  c9 != 0 ? 90000 + c9 * 100 :
-    let c10 = w4 != w3 ? 1 :
-      (w1 != w && (w6 == w5 || w5 == w4) ? 2 :
-      (w6 == w5 && w2 != w1 ? 3 :
-      (w6 != w5 && w5 == w4 ? 4 :
-      (w6 == w5 ? 5 :
-      (w3 != w2 ? 6 : 0))))) in
-    c10 != 0 ? 100000 + c10 * 100 : 0;
+  let b = w >= 0 && w < 562949953421312 ? w : 0 in
+  let c9 = (b & 68719476736) == 0 ? 1 :
+    ((b & 2199023255552) != 0 ? 2 :
+    ((b & 137438953472) == 0 ? 3 :
+    ((b & 274877906944) != 0 ? 4 :
+    ((b & 549755813888) == 0 ? 5 :
+    ((b & 1099511627776) == 0 ? 6 :
+    ((b & 4398046511104) != 0 ? 7 : 0)))))) in
+  w >= 0 && w < 562949953421312 ?
+    (c9 != 0 ? 90000 + c9 * 100 :
+      let c10 = (b & 35184372088832) != 0 ? 1 :
+        ((b & 281474976710656) != 0 && ((b & 8796093022208) == 0 || (b & 17592186044416) == 0) ? 2 :
+        ((b & 8796093022208) == 0 && (b & 140737488355328) != 0 ? 3 :
+        ((b & 8796093022208) != 0 && (b & 17592186044416) == 0 ? 4 :
+        ((b & 8796093022208) == 0 ? 5 :
+        ((b & 70368744177664) != 0 ? 6 : 0))))) in
+      c10 != 0 ? 100000 + c10 * 100 : 0) :
+    (w < 0 ? 90100 : 90200);
 
 fn slt_mask_lo35(w:int) -> int = w >= 0 && w < 562949953421312 ? w & 34359738367 : (w < 0 ? w : w - 562915593682944);
 // Slteshka Migration v6 — Module 9: Compact Flat Privilege Escalation & Runtime Integrity
@@ -404,29 +338,22 @@ fn slt_mask_lo35(w:int) -> int = w >= 0 && w < 562949953421312 ? w & 34359738367
 fn slt_eval_v6_hi(w:int) -> int
   ensures result >= 0 && result <= 240500
   =
-  let w1 = slt_sub_if(w, 2305843009213693952) in
-  let w2 = slt_sub_if(w1, 1152921504606846976) in
-  let w3 = slt_sub_if(w2, 576460752303423488) in
-  let w4 = slt_sub_if(w3, 288230376151711744) in
-  let w5 = slt_sub_if(w4, 144115188075855872) in
-  let w6 = slt_sub_if(w5, 72057594037927936) in
-  let w7 = slt_sub_if(w6, 36028797018963968) in
-  let w8 = slt_sub_if(w7, 18014398509481984) in
-  let w9 = slt_sub_if(w8, 9007199254740992) in
-  let w10 = slt_sub_if(w9, 4503599627370496) in
-  let c11 = w8 != w7 && w7 == w6 ? 1 :
-    (w6 != w5 ? 2 :
-    (w10 >= 2251799813685248 && w10 != w9 && w7 == w6 ? 3 :
-    (w9 != w8 && w7 == w6 ? 4 :
-    (w10 >= 2251799813685248 && w10 != w9 ? 5 :
-    (w9 != w8 || w8 != w7 ? 6 : 0))))) in
-  c11 != 0 ? 230000 + c11 * 100 :
-    let c12 = w5 == w4 ? 1 :
-      (w4 == w3 ? 2 :
-      (w3 != w2 ? 3 :
-      (w1 == w ? 4 :
-      (w2 == w1 ? 5 : 0)))) in
-    c12 != 0 ? 240000 + c12 * 100 : 0;
+  let b = w >= 0 && w < 4611686018427387904 ? w : 0 in
+  let c11 = (b & 18014398509481984) != 0 && (b & 36028797018963968) == 0 ? 1 :
+    ((b & 72057594037927936) != 0 ? 2 :
+    ((b & 2251799813685248) != 0 && (b & 4503599627370496) != 0 && (b & 36028797018963968) == 0 ? 3 :
+    ((b & 9007199254740992) != 0 && (b & 36028797018963968) == 0 ? 4 :
+    ((b & 2251799813685248) != 0 && (b & 4503599627370496) != 0 ? 5 :
+    ((b & 9007199254740992) != 0 || (b & 18014398509481984) != 0 ? 6 : 0))))) in
+  w >= 0 && w < 4611686018427387904 ?
+    (c11 != 0 ? 230000 + c11 * 100 :
+      let c12 = (b & 144115188075855872) == 0 ? 1 :
+        ((b & 288230376151711744) == 0 ? 2 :
+        ((b & 576460752303423488) != 0 ? 3 :
+        ((b & 2305843009213693952) == 0 ? 4 :
+        ((b & 1152921504606846976) == 0 ? 5 : 0)))) in
+      c12 != 0 ? 240000 + c12 * 100 : 0) :
+    (w < 0 ? 240100 : 230200);
 
 fn slt_mask_lo50(w:int) -> int
   ensures result >= 0
@@ -555,15 +482,10 @@ fn slt_eval_v10_valid(w:int) -> int
 fn slt_eval_d19_ssrf(w:int) -> int
   ensures result >= 0 && result <= 310300
   =
-  let u1 = slt_sub_if(w, 64) in
-  let u2 = slt_sub_if(u1, 32) in
-  let u3 = slt_sub_if(u2, 16) in
-  let u4 = slt_sub_if(u3, 8) in
-  let u5 = slt_sub_if(u4, 4) in
-  let u6 = slt_sub_if(u5, 2) in
-  let c19 = u6 != u5 ? 1 :
-    (u5 != u4 ? 2 :
-    (u4 == u3 ? 3 : 0)) in
+  let b = w >= 0 && w < 128 ? w : (w < 0 ? 0 : 127) in
+  let c19 = (b & 2) != 0 ? 1 :
+    ((b & 4) != 0 ? 2 :
+    ((b & 8) == 0 ? 3 : 0)) in
   c19 != 0 ? 310000 + c19 * 100 : 0;
 
 fn slt_eval_d20_dlp_redact(w:int) -> int
@@ -614,15 +536,10 @@ fn slt_eval_d22_killswitch(w:int) -> int
 fn slt_eval_d23_crl_ocsp(w:int) -> int
   ensures result >= 0 && result <= 350300
   =
-  let u1 = slt_sub_if(w, 64) in
-  let u2 = slt_sub_if(u1, 32) in
-  let u3 = slt_sub_if(u2, 16) in
-  let u4 = slt_sub_if(u3, 8) in
-  let u5 = slt_sub_if(u4, 4) in
-  let u6 = slt_sub_if(u5, 2) in
-  let c23 = u6 != u5 ? 1 :
-    (u5 == u4 ? 2 :
-    (u4 == u3 ? 3 : 0)) in
+  let b = w >= 0 && w < 128 ? w : (w < 0 ? 0 : 127) in
+  let c23 = (b & 2) != 0 ? 1 :
+    ((b & 4) == 0 ? 2 :
+    ((b & 8) == 0 ? 3 : 0)) in
   c23 != 0 ? 350000 + c23 * 100 : 0;
 
 fn slt_eval_d24_tenant_sandbox(w:int) -> int
@@ -673,15 +590,10 @@ fn slt_eval_d26_burst_contain(w:int) -> int
 fn slt_eval_d27_policy_drift(w:int) -> int
   ensures result >= 0 && result <= 390300
   =
-  let u1 = slt_sub_if(w, 64) in
-  let u2 = slt_sub_if(u1, 32) in
-  let u3 = slt_sub_if(u2, 16) in
-  let u4 = slt_sub_if(u3, 8) in
-  let u5 = slt_sub_if(u4, 4) in
-  let u6 = slt_sub_if(u5, 2) in
-  let c27 = u6 != u5 ? 1 :
-    (u5 == u4 ? 2 :
-    (u4 == u3 ? 3 : 0)) in
+  let b = w >= 0 && w < 128 ? w : (w < 0 ? 0 : 127) in
+  let c27 = (b & 2) != 0 ? 1 :
+    ((b & 4) == 0 ? 2 :
+    ((b & 8) == 0 ? 3 : 0)) in
   c27 != 0 ? 390000 + c27 * 100 : 0;
 
 fn slt_eval_d28_exfil_win(w:int) -> int
@@ -732,15 +644,10 @@ fn slt_eval_d30_syscall_priv(w:int) -> int
 fn slt_eval_d31_mem_rop(w:int) -> int
   ensures result >= 0 && result <= 430300
   =
-  let u1 = slt_sub_if(w, 64) in
-  let u2 = slt_sub_if(u1, 32) in
-  let u3 = slt_sub_if(u2, 16) in
-  let u4 = slt_sub_if(u3, 8) in
-  let u5 = slt_sub_if(u4, 4) in
-  let u6 = slt_sub_if(u5, 2) in
-  let c31 = u6 != u5 ? 1 :
-    (u5 == u4 ? 2 :
-    (u4 == u3 ? 3 : 0)) in
+  let b = w >= 0 && w < 128 ? w : (w < 0 ? 0 : 127) in
+  let c31 = (b & 2) != 0 ? 1 :
+    ((b & 4) == 0 ? 2 :
+    ((b & 8) == 0 ? 3 : 0)) in
   c31 != 0 ? 430000 + c31 * 100 : 0;
 
 fn slt_eval_d32_ipc_seal(w:int) -> int
@@ -791,15 +698,10 @@ fn slt_eval_d34_keyrot_replay(w:int) -> int
 fn slt_eval_d35_fw_pcr(w:int) -> int
   ensures result >= 0 && result <= 470300
   =
-  let u1 = slt_sub_if(w, 64) in
-  let u2 = slt_sub_if(u1, 32) in
-  let u3 = slt_sub_if(u2, 16) in
-  let u4 = slt_sub_if(u3, 8) in
-  let u5 = slt_sub_if(u4, 4) in
-  let u6 = slt_sub_if(u5, 2) in
-  let c35 = u6 == u5 ? 1 :
-    (u5 == u4 ? 2 :
-    (u4 == u3 ? 3 : 0)) in
+  let b = w >= 0 && w < 128 ? w : (w < 0 ? 0 : 127) in
+  let c35 = (b & 2) == 0 ? 1 :
+    ((b & 4) == 0 ? 2 :
+    ((b & 8) == 0 ? 3 : 0)) in
   c35 != 0 ? 470000 + c35 * 100 : 0;
 
 fn slt_eval_d36_enclave_attest(w:int) -> int
@@ -850,15 +752,10 @@ fn slt_eval_d38_iommu_dma(w:int) -> int
 fn slt_eval_d39_tls_egress(w:int) -> int
   ensures result >= 0 && result <= 510300
   =
-  let u1 = slt_sub_if(w, 64) in
-  let u2 = slt_sub_if(u1, 32) in
-  let u3 = slt_sub_if(u2, 16) in
-  let u4 = slt_sub_if(u3, 8) in
-  let u5 = slt_sub_if(u4, 4) in
-  let u6 = slt_sub_if(u5, 2) in
-  let c39 = u6 == u5 ? 1 :
-    (u5 == u4 ? 2 :
-    (u4 == u3 ? 3 : 0)) in
+  let b = w >= 0 && w < 128 ? w : (w < 0 ? 0 : 127) in
+  let c39 = (b & 2) == 0 ? 1 :
+    ((b & 4) == 0 ? 2 :
+    ((b & 8) == 0 ? 3 : 0)) in
   c39 != 0 ? 510000 + c39 * 100 : 0;
 
 fn slt_eval_d40_hw_wdt(w:int) -> int
@@ -909,15 +806,10 @@ fn slt_eval_d42_sigstore_rekor(w:int) -> int
 fn slt_eval_d43_mte_pac(w:int) -> int
   ensures result >= 0 && result <= 550300
   =
-  let u1 = slt_sub_if(w, 64) in
-  let u2 = slt_sub_if(u1, 32) in
-  let u3 = slt_sub_if(u2, 16) in
-  let u4 = slt_sub_if(u3, 8) in
-  let u5 = slt_sub_if(u4, 4) in
-  let u6 = slt_sub_if(u5, 2) in
-  let c43 = u6 == u5 ? 1 :
-    (u5 == u4 ? 2 :
-    (u4 == u3 ? 3 : 0)) in
+  let b = w >= 0 && w < 128 ? w : (w < 0 ? 0 : 127) in
+  let c43 = (b & 2) == 0 ? 1 :
+    ((b & 4) == 0 ? 2 :
+    ((b & 8) == 0 ? 3 : 0)) in
   c43 != 0 ? 550000 + c43 * 100 : 0;
 
 fn slt_eval_d44_zeroize_ct(w:int) -> int
@@ -968,15 +860,10 @@ fn slt_eval_d46_merkle_clock(w:int) -> int
 fn slt_eval_d47_pqc_kem(w:int) -> int
   ensures result >= 0 && result <= 590300
   =
-  let u1 = slt_sub_if(w, 64) in
-  let u2 = slt_sub_if(u1, 32) in
-  let u3 = slt_sub_if(u2, 16) in
-  let u4 = slt_sub_if(u3, 8) in
-  let u5 = slt_sub_if(u4, 4) in
-  let u6 = slt_sub_if(u5, 2) in
-  let c47 = u6 == u5 ? 1 :
-    (u5 == u4 ? 2 :
-    (u4 == u3 ? 3 : 0)) in
+  let b = w >= 0 && w < 128 ? w : (w < 0 ? 0 : 127) in
+  let c47 = (b & 2) == 0 ? 1 :
+    ((b & 4) == 0 ? 2 :
+    ((b & 8) == 0 ? 3 : 0)) in
   c47 != 0 ? 590000 + c47 * 100 : 0;
 
 fn slt_eval_d48_livepatch_taint(w:int) -> int
@@ -1027,15 +914,10 @@ fn slt_eval_d50_residency_wm(w:int) -> int
 fn slt_eval_d51_gpu_iommu(w:int) -> int
   ensures result >= 0 && result <= 630300
   =
-  let u1 = slt_sub_if(w, 64) in
-  let u2 = slt_sub_if(u1, 32) in
-  let u3 = slt_sub_if(u2, 16) in
-  let u4 = slt_sub_if(u3, 8) in
-  let u5 = slt_sub_if(u4, 4) in
-  let u6 = slt_sub_if(u5, 2) in
-  let c51 = u6 == u5 ? 1 :
-    (u5 == u4 ? 2 :
-    (u4 == u3 ? 3 : 0)) in
+  let b = w >= 0 && w < 128 ? w : (w < 0 ? 0 : 127) in
+  let c51 = (b & 2) == 0 ? 1 :
+    ((b & 4) == 0 ? 2 :
+    ((b & 8) == 0 ? 3 : 0)) in
   c51 != 0 ? 630000 + c51 * 100 : 0;
 
 fn slt_eval_d52_ebpf_lsm(w:int) -> int
