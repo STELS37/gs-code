@@ -22,7 +22,7 @@ jobs:
       - run: python -m pip install --no-cache-dir -r integration/http/requirements.txt
       - run: npm test
       - run: npm run bootstrap:check
-      - run: node scripts/benchmark-native-agent-edit.mjs --cross-language
+      - run: sh scripts/gs bench
       - run: node src/cli.mjs evolution - catalog-check evolution/catalog
       - run: npm run test:http
       - run: npm run demo

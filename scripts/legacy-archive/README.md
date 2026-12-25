@@ -27,5 +27,10 @@ Active scripts with live references (`live_ref_keep`, `napi_addon_or_tensor`, an
 
 ## Wave 5 (`GS-LEGACY-MJS-RETIRE-WAVE5-BENCH-ARCHIVE`)
 - Archived **75** unreferenced `benchmark-native-*.mjs` scripts into `scripts/legacy-archive/` (`91/91` benchmarks remain 100% covered by `96` pure-GS zero-libc ELF64 harnesses in `integration/native-bench-zero-libc/`).
-- Retained **12** `benchmark-native-*.mjs` files in `scripts/` that still have live references in `.github/workflows/ci.yml` (`benchmark-native-agent-edit.mjs`) or `src/agent-guide.mjs` (11 entries).
-- Also retained all 8 non-benchmark `scripts/*.mjs`: `build-native-tensor-cpu.mjs` (`napi_addon_or_tensor`), 5 `live_ref_keep`, and 2 visual helpers (`review-native-visual.mjs`, `revise-native-visual.mjs`).
+- Wave 5 retained 12 `benchmark-native-*.mjs` temporarily; Wave 6 decoupled and archived all 12 below.
+
+## Wave 6 (`GS-LEGACY-MJS-RETIRE-WAVE6-BENCH-ZERO`)
+- Repointed `.github/workflows/ci.yml` (`benchmark-native-agent-edit.mjs`) and all 11 entries in `src/agent-guide.mjs` to `sh scripts/gs bench` (`integration/native-bench-zero-libc/`, 96/96 PASS).
+- Archived the final **12** `scripts/benchmark-native-*.mjs` files into `scripts/legacy-archive/`.
+- **Milestone:** `BENCH_LEFT=0`, `ACTIVE_MJS=8`, `ARCHIVED_MJS=112`.
+- Retained only the 8 non-benchmark `scripts/*.mjs`: `build-native-tensor-cpu.mjs` (`napi_addon_or_tensor`), 5 `live_ref_keep`, and 2 visual helpers (`review-native-visual.mjs`, `revise-native-visual.mjs`).
