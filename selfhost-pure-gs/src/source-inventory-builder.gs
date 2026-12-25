@@ -128,8 +128,8 @@ fn ib_scan_tok(s:ints,ti:int,src:ints) -> ints =
   ib_scan_tok_go(s,src,ti,ib_g(s,20),ib_tk(s,ti,0),ib_tk(s,ti,1),ib_tk(s,ti,2),fc,380000+48*fc);
 fn ib_find_fn_step(found:int,fi:int,s:ints,src:ints) -> int =
   found>=0 ? found :
-  let fb=380000+48*fi in
-  ib_eq(src,ib_g(s,fb),ib_g(s,fb+1),ib_g(s,22),ib_g(s,23)) ? fi : -1;
+  let fb=380000+48*fi,l=ib_g(s,23) in
+  ib_g(s,fb+1)==l&&ib_eq(src,ib_g(s,fb),l,ib_g(s,22),l) ? fi : -1;
 fn ib_fn_chk(s:ints,src:ints,c:int) -> int =
   c>=0&&c<ib_g(s,5)&&ib_eq(src,ib_g(s,380000+48*c),ib_g(s,380000+48*c+1),ib_g(s,22),ib_g(s,23)) ? c :
   iterate(ib_find_fn_step,ib_g(s,5),-1,s,src);
@@ -139,16 +139,19 @@ fn ib_find_fn_go(s:ints,src:ints) -> int =
 
 fn ib_find_param_step(found:int,k:int,s:ints,src:ints,fi:int,p:int,l:int) -> int =
   found>=0 ? found :
-  ib_eq(src,ib_g(s,ib_pf_at(fi,k,1)),ib_g(s,ib_pf_at(fi,k,2)),p,l) ? k : -1;
+  let bl=ib_g(s,ib_pf_at(fi,k,2)) in
+  bl==l&&ib_eq(src,ib_g(s,ib_pf_at(fi,k,1)),bl,p,l) ? k : -1;
 fn ib_find_param_go(s:ints,src:ints) -> int =
   let fi=ib_g(s,10),fb=380000+48*fi in
   iterate(ib_find_param_step,ib_g(s,fb+2),-1,s,src,fi,ib_g(s,22),ib_g(s,23));
 
-fn ib_find_env_step(found:int,k:int,s:ints,src:ints,p:int,l:int) -> int =
-  let eb=340000+3*k in
-  ib_eq(src,ib_g(s,eb),ib_g(s,eb+1),p,l) ? ib_g(s,eb+2) : found;
+fn ib_find_env_step(found:int,i:int,s:ints,src:ints,p:int,l:int,esp:int) -> int =
+  found>=0 ? found :
+  let eb=340000+3*(esp-1-i),bl=ib_g(s,eb+1) in
+  bl==l&&ib_eq(src,ib_g(s,eb),bl,p,l) ? ib_g(s,eb+2) : -1;
 fn ib_find_env_go(s:ints,src:ints) -> int =
-  iterate(ib_find_env_step,ib_g(s,16),0,s,src,ib_g(s,22),ib_g(s,23));
+  let esp=ib_g(s,16),r=iterate(ib_find_env_step,esp,-1,s,src,ib_g(s,22),ib_g(s,23),esp) in
+  r>0 ? r : 0;
 
 fn ib_queue_fn_go(s:ints,fi:int,fb:int,qc:int) -> ints =
   fi<0||fi>=ib_g(s,5) ? ib_fail(s) :
@@ -214,8 +217,10 @@ fn ib_reduce_step(s:ints,k:int,min_prec:int) -> ints = (let osp=ib_g(s,15),at=33
   ib_reduce_go(s,min_prec,osp,ib_g(s,14),ib_g(s,at),ib_g(s,at+1),ib_g(s,at+2)));
 fn ib_reduce_tail(s:ints,min_prec:int) -> ints =
   ib_can_reduce(s,min_prec)==1 ? iterate(ib_reduce_step,60,s,min_prec) : s;
+fn ib_reduce_rest(s:ints,min_prec:int) -> ints =
+  ib_can_reduce(s,min_prec)==1 ? ib_reduce_tail(iterate(ib_reduce_step,3,s,min_prec),min_prec) : s;
 fn ib_reduce(s:ints,min_prec:int) -> ints =
-  ib_reduce_tail(iterate(ib_reduce_step,4,s,min_prec),min_prec);
+  ib_can_reduce(s,min_prec)==1 ? ib_reduce_rest(ib_reduce_step(s,0,min_prec),min_prec) : s;
 
 // Call emission on ')'
 fn ib_copy_arg(s:ints,k:int,base:int,vbase:int) -> ints =
