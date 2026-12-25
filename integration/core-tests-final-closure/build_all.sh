@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+RT_DIR="/srv/projects/gs-code/selfhost-pure-gs/runtime"
+BUILD_DIR="$(mktemp -d)"
+trap 'rm -rf "$BUILD_DIR"' EXIT
+CFLAGS=(-O2 -Wall -Wextra -Werror -fno-pie -no-pie -fno-stack-protector -fno-asynchronous-unwind-tables -ffreestanding -nostdlib -nostartfiles)
+as --64 "$RT_DIR/gs_rt_arena.s" -o "$BUILD_DIR/gs_rt_arena.o"
+as --64 "$RT_DIR/gs_rt_fs.s"    -o "$BUILD_DIR/gs_rt_fs.o"
+as --64 "$RT_DIR/gs_rt_proc.s"  -o "$BUILD_DIR/gs_rt_proc.o"
+
+find "$ROOT" -name '*.mcpbackup.*' -delete
+python3 "$ROOT/gen_closure.py"
+
+for SPEC in "src:gs_core_tests_final_closure" "gate:gs_core_tests_final_closure_gate"; do
+  SUB="${SPEC%%:*}"
+  NAME="${SPEC##*:}"
+  DIR="$ROOT/$SUB"
+  gcc "${CFLAGS[@]}" -c "$DIR/$NAME.c" -o "$BUILD_DIR/$NAME.o"
+  ld -static --build-id=none -z noexecstack --gc-sections -s -o "$DIR/$NAME.elf" "$BUILD_DIR/$NAME.o" "$BUILD_DIR/gs_rt_arena.o" "$BUILD_DIR/gs_rt_fs.o" "$BUILD_DIR/gs_rt_proc.o"
+  ld -static --build-id=none -z noexecstack --gc-sections -s -o "$BUILD_DIR/${NAME}_repro.elf" "$BUILD_DIR/$NAME.o" "$BUILD_DIR/gs_rt_arena.o" "$BUILD_DIR/gs_rt_fs.o" "$BUILD_DIR/gs_rt_proc.o"
+  H1="$(sha256sum "$DIR/$NAME.elf" | awk '{print $1}')"
+  H2="$(sha256sum "$BUILD_DIR/${NAME}_repro.elf" | awk '{print $1}')"
+  if [[ "$H1" != "$H2" ]]; then echo "DET=false $NAME" >&2; exit 1; fi
+  chmod 755 "$DIR/$NAME.elf"
+  INTERP="$(readelf -l "$DIR/$NAME.elf" | grep -c INTERP || true)"
+  DYN="$(readelf -S "$DIR/$NAME.elf" | grep -c DYNAMIC || true)"
+  NEEDED="$(readelf -d "$DIR/$NAME.elf" 2>/dev/null | grep -c NEEDED || true)"
+  SZ="$(stat -c %s "$DIR/$NAME.elf")"
+  echo "BUILT $SUB/$NAME.elf bytes=$SZ sha8=${H1:0:8} DET=true INTERP=$INTERP DYN_SEC=$DYN NEEDED=$NEEDED"
+done
