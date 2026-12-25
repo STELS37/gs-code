@@ -51,7 +51,7 @@ fn nfc_ccc(c:int)->int
   = c<0?0:(c<7393?(c<1867?(c<1472?nfc_ccc_part_0(c):nfc_ccc_part_1(c)):(c<2877?nfc_ccc_part_2(c):(c<5908?nfc_ccc_part_3(c):nfc_ccc_part_4(c)))):(c<69293?(c<42656?nfc_ccc_part_5(c):nfc_ccc_part_6(c)):(c<71232?nfc_ccc_part_7(c):(c<122918?nfc_ccc_part_8(c):nfc_ccc_part_9(c)))));
 
 fn nfc_dc(dst:ints,c:int)->ints ensures true = ints_concat(dst,ints(c));
-fn nfc_d1(dst:ints,a:int)->ints ensures true = ints_concat(dst,ints(a));
+fn nfc_d1(dst:ints,a:int)->ints ensures true = nfc_dc(dst,a);
 fn nfc_d2(dst:ints,a:int,b:int)->ints ensures true = ints_concat(dst,ints(a,b));
 fn nfc_d3(dst:ints,a:int,b:int,d:int)->ints ensures true = ints_concat(dst,ints(a,b,d));
 fn nfc_d4(dst:ints,a:int,b:int,d:int,e:int)->ints ensures true = ints_concat(dst,ints(a,b,d,e));

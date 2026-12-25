@@ -95,7 +95,7 @@ done
 
 # 6. Zero-libc semantic deduplication gate (alpha-normalized function bodies)
 SEM_DEDUP_BIN="$ROOT/tools/gs-std-dedup/gs_std_dedup.elf"
-SEM_MAX_DUPS=135
+SEM_MAX_DUPS=71
 if [ ! -x "$SEM_DEDUP_BIN" ]; then
   echo "GS_ANTICOPY_GATE=FAIL reason=missing_sem_dedup_bin" >&2
   exit 1

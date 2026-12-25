@@ -89,7 +89,7 @@ fn elf_result_len() -> int ensures result == 6 = 6;
 fn elf_result_width() -> int ensures result == 9 = 9;
 fn elf_result_at(i:int) -> int = ints_get(ints(232,-3,72,137,4,36),i,0);
 
-fn elf_exit_len() -> int ensures result == 14 = 14;
+fn elf_exit_len() -> int ensures result == 14 = elf_guard_width();
 fn elf_exit_at(status:int,i:int) -> int =
   ints_get(ints(191,status,0,0,0,184,60,0,0,0,15,5,15,11),i,0);
 

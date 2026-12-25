@@ -178,9 +178,8 @@ static int parse_u64_arg(const char *s, uint64_t *out) {
 }
 
 static int is_const_literal_fn(const char *lp, const char *rp, const char *b_start, const char *b_end) {
-    for (const char *p = lp + 1; p < rp; p++) {
-        if (*p != ' ') return 0;
-    }
+    (void)lp;
+    (void)rp;
     const char *q = b_start;
     if (q >= b_end) return 0;
     if (*q == '-' && q + 1 < b_end) q++;
@@ -190,6 +189,16 @@ static int is_const_literal_fn(const char *lp, const char *rp, const char *b_sta
     if ((b_end - b_start) == 4 && c_memeq(b_start, "true", 4)) return 1;
     if ((b_end - b_start) == 5 && c_memeq(b_start, "false", 5)) return 1;
     return 0;
+}
+
+static const char *find_body_eq(const char *s, size_t n) {
+    for (size_t i = 0; i < n; i++) {
+        if (s[i] != '=') continue;
+        if (i > 0 && (s[i - 1] == '=' || s[i - 1] == '!' || s[i - 1] == '<' || s[i - 1] == '>')) continue;
+        if (i + 1 < n && s[i + 1] == '=') { i++; continue; }
+        return s + i;
+    }
+    return NULL;
 }
 
 static int alpha_check_file(const char *path, int quiet, int skip_const,
@@ -225,7 +234,7 @@ static int alpha_check_file(const char *path, int quiet, int skip_const,
         if (!rp) continue;
         const char *arrow = find_substr(rp + 1, (size_t)((rest + rlen) - (rp + 1)), "->", 2);
         if (!arrow) continue;
-        const char *eq = find_substr(arrow + 2, (size_t)((rest + rlen) - (arrow + 2)), "=", 1);
+        const char *eq = find_body_eq(arrow + 2, (size_t)((rest + rlen) - (arrow + 2)));
         if (!eq) continue;
 
         char fn_name[256];

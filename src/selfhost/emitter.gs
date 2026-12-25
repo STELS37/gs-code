@@ -101,7 +101,7 @@ fn js_not(a:text) -> text
 
 fn py_neg(a:text) -> text
   ensures text_len(result) == text_len(a)+3
-  = text_concat(text_concat("(-",a),")");
+  = js_neg(a);
 
 fn py_not(a:text) -> text
   ensures text_len(result) == text_len(a)+6
