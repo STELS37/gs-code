@@ -464,6 +464,15 @@ static int stage_v7_harness_contract(const char *root, uint64_t *elapsed_ms) {
     return 0;
 }
 
+static int stage_gates_bin_manifest(const char *root, uint64_t *ms) {
+    uint64_t t0 = now_us();
+    char dir[512];
+    join_path(dir, sizeof(dir), root, "selfhost-pure-gs/gates/bin");
+    int rc = verify_manifest_dir(dir);
+    *ms = (now_us() >= t0) ? ((now_us() - t0) / 1000ULL) : 0ULL;
+    return rc;
+}
+
 int main(int argc, char **argv) {
     if (argc >= 3 && s_eq(argv[1], "--verify-manifest")) {
         return verify_manifest_dir(argv[2]);
@@ -486,9 +495,10 @@ int main(int argc, char **argv) {
         static const struct { const char *name; int (*fn)(const char *, uint64_t *); } EXTRA[] = {
             { "http-ipv6-ws-contract-10", stage_http_ipv6_ws_contract },
             { "verify-suite-contract-9",  stage_verify_suite_contract },
-            { "v7-harness-cli-contract",  stage_v7_harness_contract }
+            { "v7-harness-cli-contract",  stage_v7_harness_contract },
+            { "gates-bin-manifest-4",     stage_gates_bin_manifest }
         };
-        for (size_t i = 0; i < 3; i++) {
+        for (size_t i = 0; i < 4; i++) {
             uint64_t ms = 0;
             int rc = EXTRA[i].fn(root, &ms);
             if (rc == 0) { pass++; put_s("PASS "); }
@@ -506,7 +516,7 @@ int main(int argc, char **argv) {
     uint64_t wall_ms = (now_us() >= t0) ? ((now_us() - t0) / 1000ULL) : 0ULL;
     put_s("GS_ALL_TREES_CI_GATE pass="); put_u64(pass);
     put_s(" fail="); put_u64(fail);
-    put_s(" total="); put_u64((uint64_t)(NUM_STAGES + 3));
+    put_s(" total="); put_u64((uint64_t)(NUM_STAGES + 4));
     put_s(" manifest_rc="); put_u64((uint64_t)mrc);
     put_s(" wall_ms="); put_u64(wall_ms);
     put_s(" env=empty o_nofollow=0400000\n");
