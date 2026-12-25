@@ -298,12 +298,12 @@ fn rs_emit_4(s:ints,o:int,j:int,jb:int,p814:int,sh:int,jcc:int) -> ints
 
 fn rs_write_op_hi_go(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int,p:int,o:int,j:int,jb:int,f66as:int,sh:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let p814=rs_p814(s,g,i,op),pop=p814==1 ? rs_tok(g,rs_pi(g,i,op),0) : 0,jcc=p814==1 ? (op==13 ? rs_jcc_dir(pop) : rs_jcc_inv(pop)) : 5 in
+  = let p814=(op==4 || op==13) ? rs_p814(s,g,i,op) : 0,pop=p814==1 ? rs_tok(g,rs_pi(g,i,op),0) : 0,jcc=p814==1 ? (op==13 ? rs_jcc_dir(pop) : rs_jcc_inv(pop)) : 5 in
     f66as==1 && (op==83 || op==126 || op==167) ? s :
     op==4 || (op==13 && p814==1) ? rs_emit_4(s,o,j,jb,p814,sh,jcc) :
     op==5 || op==12 ? (op==5 && rs_is_and5(g,i,op,rs_tok(g,i,3),rs_get(g,1))==1 ? s :
     f66as==1 || sh==1 ? rs_b2(s,o,235,f66as==1?2:jb) : rs_b1w(s,o,233,j)) :
-    rs_is_i32e(s,g,i,op)==1 ? (let s1__97059=rs_put_i32(s,o,-933017512) in
+    op==13 && rs_is_i32e(s,g,i,op)==1 ? (let s1__97059=rs_put_i32(s,o,-933017512) in
     sh==1 ? rs_w1b(s1__97059,o+4,1976056136,jb) :
             rs_put_i32(rs_w1b(s1__97059,o+4,264780104,133),o+9,j)) :
     op==83 && rs_no25(raw)<16777216 ? rs_emit_8183(s,p,-1063514168) :
@@ -321,7 +321,7 @@ fn rs_write_op_mid(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int,p:int,
     sk==1 && (op!=124 || (i>0 && rs_is_drop(rs_rw(s,i-1))==2)) ? iterate(rs_fill,n-1,s,g,rs_get(s,4),262144+p) :
     op>=32&&op<=33 ? (a>=-128 && a<=127 ? ints_set(rs_b2(s,262144+p,op==33?143:255,op==33?69:117),262144+p+2,a<0?256+a:a) : rs_put_i32(rs_b2(s,262144+p,op==33?143:255,(op==33?69:117)+64),262144+p+2,a)) :
     op==40 || op==54 ? rs_emit_4054(s,p,a,t,op==54?1:0) :
-    (let o=262144+p,j=rs_get(s,9),sh=rs_f124(raw)>0 ? 1 : 0,jb=j<0 ? 256+j : j in
+    (let o=262144+p,j=op==4 || op==5 || op==12 || op==13 ? rs_get(s,9) : 0,sh=(op==4 || op==5 || op==12 || op==13) && rs_f124(raw)>0 ? 1 : 0,jb=j<0 ? 256+j : j in
     rs_write_op_hi_go(s,i,g,op,raw,n,sk,dr,p,o,j,jb,f66as,sh));
 fn rs_write_op_go(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int,p:int,a:int,b:int,x:int,t:int,f66as:int) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -346,8 +346,8 @@ fn rs_write_go(s:ints,i:int,g:ints,op:int,x:int,y:int,ref:int,raw:int,p:int,sk:i
         a=frame ? 8*tot : op==303 ? 8*x : op>=32 && op<=34 ? -8*(x+1) : x,
         b=frame ? tot : y,
         tref=op>=4 && op<=5 ? rs_tref(g,i,op,ref,cnt) : ref,
-        p814=rs_p814(s,g,i,op),
-        i32e=rs_is_i32e(s,g,i,op),
+        p814=(op==4 || op==13) ? rs_p814(s,g,i,op) : 0,
+        i32e=op==13 ? rs_is_i32e(s,g,i,op) : 0,
         jt=op==300 ? 16384 : op==301 ? 17408 : (t2>=0 || op==303 || i32e==1 ? rs_off(rs_rw(s,tref)) : 0),
         f124=(op>=4 && op<=5 || op==12 || p814==1 || i32e==1 || op==303) && rs_f124(raw)>0,
         sh=(op>=4 && op<=5 || op==12 || p814==1 || i32e==1) && f124 ? 1 : 0,
@@ -398,7 +398,7 @@ fn rs_mark_short(s:ints,i:int,g:ints) -> ints
     let raw=rs_rw(s,i),p=rs_off(raw),count=rs_get(g,1) in
     rs_f124(raw)!=0 ? s :
     op==303 ? (let y=rs_tok(g,i,2),x=rs_tok(g,i,1) in y<0 || y>=count || y==rs_get(s,13) || y==rs_get(s,14) ? s : rs_mark_sh(s,i,raw,rs_off(rs_rw(s,y)),p,x<=15?25:28,1)) :
-    let p814=rs_p814(s,g,i,op),i32e=rs_is_i32e(s,g,i,op),ref=rs_tok(g,i,3) in
+    let p814=(op==4 || op==13) ? rs_p814(s,g,i,op) : 0,i32e=op==13 ? rs_is_i32e(s,g,i,op) : 0,ref=rs_tok(g,i,3) in
     ref<0 || ref>=count || (op==13 && p814==0 && i32e==0) || (op==5 && (rs_f26(raw)==1 || rs_is_and5(g,i,op,ref,count)==1)) ? s :
     rs_mark_sh(s,i,raw,rs_off(rs_rw(s,rs_tref(g,i,op,ref,count))),p,op==4||op==13?(p814==1?6:i32e==1?13:9):5,op==5||op==12||p814==1||i32e==1||rs_no23(raw)<2097152?1:0);
 fn rs_reoff(s:ints,i:int,g:ints) -> ints
