@@ -1,0 +1,11 @@
+task	tag	a	b	expected	actual	status	det	zero_libc	elf_bytes	sha256_16
+881_pb_wire_gtpv1_v2_combo	PBWGTV	3	48	34	34	PASS	true	true	4643	ad76d00310f6f615
+882_gzip_hmac_cmp_v2_combo	GZHMAC	32	7	44	44	PASS	true	true	2803	a064520997f4a11e
+883_http_icmpv4_v2_combo	HTIC4	65	64	130	130	PASS	true	true	3395	5adcbe7caaecab66
+884_icmpv6_igmp_v2_combo	IC6IGM	135	24	1306	1306	PASS	true	true	4595	7f4dbe40197dab48
+885_ikev2_imap_tag_v2_combo	IKEIMP	34	64	93	93	PASS	true	true	4003	921997574abcf2d0
+886_pb_varint_http_v2_combo	PBVHTP	100	40	121	121	PASS	true	true	3571	bd5be846791ebb24
+887_gtpv1_igmp_icmp4_v2_combo	GTIG4	51	16	29	29	PASS	true	true	5043	d595df4a95668372
+888_gzip_ikev2_icmp6_v2_combo	GZIK6	37	64	102	102	PASS	true	true	4147	38205d074af7a210
+889_hmac_imap_http_v2_combo	HMIMH	64	80	178	178	PASS	true	true	3875	bfec9a0e7ca4e101
+890_p1_ten_mod_quad_v2_combo	P1Q890	4	48	117	117	PASS	true	true	6851	12ad1bd07a856c9a

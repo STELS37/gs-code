@@ -879,3 +879,13 @@
 878_csv_dns_flags_v2_combo	CSVDNS	5	256	261
 879_ed25519_shdr_v2_combo	EDSHDR	32	64	112
 880_p1_ten_mod_quad_v2_combo	P1Q880	16	24	57
+881_pb_wire_gtpv1_v2_combo	PBWGTV	3	48	34
+882_gzip_hmac_cmp_v2_combo	GZHMAC	32	7	44
+883_http_icmpv4_v2_combo	HTIC4	65	64	130
+884_icmpv6_igmp_v2_combo	IC6IGM	135	24	1306
+885_ikev2_imap_tag_v2_combo	IKEIMP	34	64	93
+886_pb_varint_http_v2_combo	PBVHTP	100	40	121
+887_gtpv1_igmp_icmp4_v2_combo	GTIG4	51	16	29
+888_gzip_ikev2_icmp6_v2_combo	GZIK6	37	64	102
+889_hmac_imap_http_v2_combo	HMIMH	64	80	178
+890_p1_ten_mod_quad_v2_combo	P1Q890	4	48	117
