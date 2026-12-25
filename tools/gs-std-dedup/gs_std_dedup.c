@@ -547,6 +547,313 @@ static int process_file(const char *path, int json_mode, uint64_t *checked_total
 }
 
 #include "gs_alpha_dedup.h"
+
+/* --- Autofix mode: replace duplicate functions with import + forwarder --- */
+#define MAX_AUTOFIX_IMPORTS 64
+#define MAX_AUTOFIX_OUT     (MAX_SRC_BYTES + 8192)
+#define MAX_AUTOFIX_FIXES   128
+
+static char g_autofix_out[MAX_AUTOFIX_OUT];
+
+static int is_ident_char_af(char c) {
+    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_';
+}
+
+static int extract_param_names(const char *params, size_t plen, char *out, size_t out_cap, size_t *out_len) {
+    size_t i = 0, w = 0;
+    int first = 1;
+    while (i < plen) {
+        while (i < plen && (params[i] == ' ' || params[i] == '\t' || params[i] == '\n' || params[i] == '\r' || params[i] == ','))
+            i++;
+        if (i >= plen) break;
+        size_t ns = i;
+        while (i < plen && is_ident_char_af(params[i])) i++;
+        size_t nl = i - ns;
+        if (nl == 0) return -1;
+        if (!first) {
+            if (w + 2 >= out_cap) return -1;
+            out[w++] = ',';
+            out[w++] = ' ';
+        }
+        if (w + nl >= out_cap) return -1;
+        for (size_t k = 0; k < nl; k++) out[w++] = params[ns + k];
+        first = 0;
+        while (i < plen && params[i] != ',') i++;
+    }
+    out[w] = 0;
+    *out_len = w;
+    return 0;
+}
+
+static int has_import_line(const char *buf, size_t n, const char *mod, size_t mlen) {
+    size_t i = 0;
+    while (i < n) {
+        while (i < n && (buf[i] == ' ' || buf[i] == '\t')) i++;
+        if (i + 7 + mlen <= n && c_memeq(buf + i, "import ", 7)) {
+            size_t p = i + 7;
+            while (p < n && (buf[p] == ' ' || buf[p] == '\t')) p++;
+            if (p + mlen <= n && c_memeq(buf + p, mod, mlen)) {
+                size_t q = p + mlen;
+                while (q < n && (buf[q] == ' ' || buf[q] == '\t')) q++;
+                if (q < n && buf[q] == ';') return 1;
+            }
+        }
+        while (i < n && buf[i] != '\n') i++;
+        if (i < n) i++;
+    }
+    return 0;
+}
+
+static int path_matches_entry(const char *path, const char *efile, size_t eflen) {
+    size_t plen = c_strlen(path);
+    if (plen == eflen && c_memeq(path, efile, eflen)) return 1;
+    if (plen > eflen && path[plen - eflen - 1] == '/' && c_memeq(path + plen - eflen, efile, eflen)) return 1;
+    return 0;
+}
+
+static int write_file_atomic_af(const char *path, const char *data, size_t len) {
+    size_t plen = c_strlen(path);
+    if (plen + 16 >= 1024) return -1;
+    char tmp[1024];
+    for (size_t i = 0; i < plen; i++) tmp[i] = path[i];
+    const char *suf = ".gs_autofix";
+    for (size_t i = 0; suf[i]; i++) tmp[plen + i] = suf[i];
+    tmp[plen + 11] = 0;
+    sc1(87 /* 87 */, (long)tmp);
+    long fd = sc4(SYS_openat, AT_FDCWD, (long)tmp, 0x241 | 0x20000 | 0x80000, 0644);
+    if (fd < 0) return -1;
+    if (sys_write_all((int)fd, data, len) < 0) {
+        sys_close((int)fd);
+        sc1(87, (long)tmp);
+        return -1;
+    }
+    sc1(74 /* SYS_fsync */, fd);
+    sys_close((int)fd);
+    if (sc3(82 /* SYS_rename */, (long)tmp, (long)path, 0) < 0) {
+        sc1(87, (long)tmp);
+        return -1;
+    }
+    return 0;
+}
+
+typedef struct {
+    size_t start;
+    size_t end;
+    const index_entry_t *hit;
+    char fn_name[128];
+    size_t fn_len;
+    char fwd_stmt[2048];
+    size_t fwd_len;
+} autofix_edit_t;
+
+static autofix_edit_t g_af_edits[MAX_AUTOFIX_FIXES];
+
+static int autofix_file(const char *path, int dry_run, uint64_t *checked_out, uint64_t *fixed_out, uint64_t *imports_out) {
+    long sz = read_entire_file(path, g_src_buf, MAX_SRC_BYTES);
+    if (sz < 0) return -1;
+    size_t n = (size_t)sz;
+    size_t nedits = 0;
+    const char *add_mods[MAX_AUTOFIX_IMPORTS];
+    size_t add_mlens[MAX_AUTOFIX_IMPORTS];
+    size_t n_add = 0;
+
+    size_t i = 0;
+    while (i < n) {
+        /* skip comments and whitespace */
+        if (g_src_buf[i] == '/' && i + 1 < n && g_src_buf[i + 1] == '/') {
+            while (i < n && g_src_buf[i] != '\n') i++;
+            continue;
+        }
+        if (g_src_buf[i] == ' ' || g_src_buf[i] == '\t' || g_src_buf[i] == '\r' || g_src_buf[i] == '\n') {
+            i++;
+            continue;
+        }
+        /* Match top-level `fn <name>(<params>) -> <ret> = <body>;` */
+        if (i + 3 <= n && c_memeq(g_src_buf + i, "fn ", 3) &&
+            (i == 0 || g_src_buf[i - 1] == '\n' || g_src_buf[i - 1] == '\r' || g_src_buf[i - 1] == ';')) {
+            size_t fn_start = i;
+            size_t stmt_end = i;
+            while (stmt_end < n && g_src_buf[stmt_end] != ';') {
+                if (g_src_buf[stmt_end] == '/' && stmt_end + 1 < n && g_src_buf[stmt_end + 1] == '/') {
+                    while (stmt_end < n && g_src_buf[stmt_end] != '\n') stmt_end++;
+                } else {
+                    stmt_end++;
+                }
+            }
+            if (stmt_end >= n) break;
+            size_t raw_len = (stmt_end + 1) - fn_start;
+            size_t flen = flatten_source(g_src_buf + fn_start, raw_len, g_flat_buf);
+            /* strip trailing ';' */
+            while (flen > 0 && (g_flat_buf[flen - 1] == ' ' || g_flat_buf[flen - 1] == ';')) flen--;
+            i = stmt_end + 1;
+
+            if (flen < 6 || !c_memeq(g_flat_buf, "fn ", 3)) continue;
+            const char *lp = NULL, *rp = NULL, *arrow = NULL, *eq = NULL;
+            for (size_t k = 3; k < flen; k++) {
+                if (!lp && g_flat_buf[k] == '(') lp = g_flat_buf + k;
+                else if (lp && !rp && g_flat_buf[k] == ')') rp = g_flat_buf + k;
+                else if (rp && !arrow && k + 1 < flen && g_flat_buf[k] == '-' && g_flat_buf[k + 1] == '>') {
+                    arrow = g_flat_buf + k;
+                } else if (arrow && !eq && g_flat_buf[k] == '=' &&
+                           !(k + 1 < flen && g_flat_buf[k + 1] == '=') &&
+                           !(k > 0 && (g_flat_buf[k - 1] == '=' || g_flat_buf[k - 1] == '!' || g_flat_buf[k - 1] == '<' || g_flat_buf[k - 1] == '>'))) {
+                    eq = g_flat_buf + k;
+                    break;
+                }
+            }
+            if (!lp || !rp || !arrow || !eq) continue;
+            const char *fn_n = g_flat_buf + 3;
+            while (fn_n < lp && *fn_n == ' ') fn_n++;
+            const char *fn_ne = lp;
+            while (fn_ne > fn_n && *(fn_ne - 1) == ' ') fn_ne--;
+            size_t fn_nl = (size_t)(fn_ne - fn_n);
+            const char *p_start = lp + 1;
+            size_t p_len = (size_t)(rp - p_start);
+            const char *r_start = arrow + 2;
+            const char *r_end = eq;
+            while (r_start < r_end && *r_start == ' ') r_start++;
+            while (r_end > r_start && *(r_end - 1) == ' ') r_end--;
+            const char *b_start = eq + 1;
+            const char *b_end = g_flat_buf + flen;
+            while (b_start < b_end && *b_start == ' ') b_start++;
+            while (b_end > b_start && *(b_end - 1) == ' ') b_end--;
+            if (fn_nl == 0 || r_start >= r_end || b_start >= b_end) continue;
+
+            (*checked_out)++;
+
+            /* Build canonical signature `(<norm_params>)-><ret>=<body>` */
+            size_t sw = 0;
+            g_sig_buf[sw++] = '(';
+            for (size_t k = 0; k < p_len && sw < MAX_SIG_BYTES - 16; k++) {
+                if (p_start[k] != ' ') g_sig_buf[sw++] = p_start[k];
+            }
+            g_sig_buf[sw++] = ')';
+            g_sig_buf[sw++] = '-';
+            g_sig_buf[sw++] = '>';
+            for (const char *q = r_start; q < r_end && sw < MAX_SIG_BYTES - 16; q++) {
+                if (*q != ' ') g_sig_buf[sw++] = *q;
+            }
+            g_sig_buf[sw++] = '=';
+            for (const char *q = b_start; q < b_end && sw < MAX_SIG_BYTES - 1; q++) {
+                g_sig_buf[sw++] = *q;
+            }
+            sha256_ctx_t sctx;
+            char sha16[17];
+            sha256_init(&sctx);
+            sha256_update(&sctx, (const uint8_t *)g_sig_buf, sw);
+            sha256_final_hex16(&sctx, sha16);
+
+            const index_entry_t *hit = lookup_sha16(sha16);
+            if (!hit) continue;
+            if (path_matches_entry(path, hit->file, hit->file_len)) continue;
+            if (nedits >= MAX_AUTOFIX_FIXES) continue;
+
+            autofix_edit_t *ed = &g_af_edits[nedits];
+            ed->start = fn_start;
+            ed->end = stmt_end + 1;
+            ed->hit = hit;
+            if (fn_nl >= sizeof(ed->fn_name)) fn_nl = sizeof(ed->fn_name) - 1;
+            for (size_t k = 0; k < fn_nl; k++) ed->fn_name[k] = fn_n[k];
+            ed->fn_name[fn_nl] = 0;
+            ed->fn_len = fn_nl;
+
+            char pnames[512];
+            size_t pnames_len = 0;
+            if (extract_param_names(p_start, p_len, pnames, sizeof(pnames), &pnames_len) != 0) {
+                continue;
+            }
+            /* If same name as canonical std_fn, drop duplicate declaration; else forward to std_fn */
+            if (fn_nl == hit->fn_len && c_memeq(fn_n, hit->fn_name, fn_nl)) {
+                ed->fwd_len = 0;
+                ed->fwd_stmt[0] = 0;
+            } else {
+                size_t fw = 0;
+                const char *hdr = "fn ";
+                for (size_t k = 0; hdr[k]; k++) ed->fwd_stmt[fw++] = hdr[k];
+                for (size_t k = 0; k < fn_nl && fw < sizeof(ed->fwd_stmt) - 64; k++) ed->fwd_stmt[fw++] = fn_n[k];
+                ed->fwd_stmt[fw++] = '(';
+                for (size_t k = 0; k < p_len && fw < sizeof(ed->fwd_stmt) - 64; k++) ed->fwd_stmt[fw++] = p_start[k];
+                const char *mid = ") -> ";
+                for (size_t k = 0; mid[k] && fw < sizeof(ed->fwd_stmt) - 64; k++) ed->fwd_stmt[fw++] = mid[k];
+                for (const char *q = r_start; q < r_end && fw < sizeof(ed->fwd_stmt) - 64; q++) ed->fwd_stmt[fw++] = *q;
+                const char *eqs = " = ";
+                for (size_t k = 0; eqs[k] && fw < sizeof(ed->fwd_stmt) - 64; k++) ed->fwd_stmt[fw++] = eqs[k];
+                for (size_t k = 0; k < hit->fn_len && fw < sizeof(ed->fwd_stmt) - 64; k++) ed->fwd_stmt[fw++] = hit->fn_name[k];
+                ed->fwd_stmt[fw++] = '(';
+                for (size_t k = 0; k < pnames_len && fw < sizeof(ed->fwd_stmt) - 8; k++) ed->fwd_stmt[fw++] = pnames[k];
+                ed->fwd_stmt[fw++] = ')';
+                ed->fwd_stmt[fw++] = ';';
+                ed->fwd_stmt[fw] = 0;
+                ed->fwd_len = fw;
+            }
+
+            /* Record import if missing */
+            if (!has_import_line(g_src_buf, n, hit->mod, hit->mod_len)) {
+                int already = 0;
+                for (size_t m = 0; m < n_add; m++) {
+                    if (add_mlens[m] == hit->mod_len && c_memeq(add_mods[m], hit->mod, hit->mod_len)) {
+                        already = 1;
+                        break;
+                    }
+                }
+                if (!already && n_add < MAX_AUTOFIX_IMPORTS) {
+                    add_mods[n_add] = hit->mod;
+                    add_mlens[n_add] = hit->mod_len;
+                    n_add++;
+                }
+            }
+
+            write_str(1, dry_run ? "AUTOFIX_PLAN fn=" : "AUTOFIX_APPLIED fn=");
+            sys_write_all(1, ed->fn_name, ed->fn_len);
+            write_str(1, " canonical_sha16=");
+            sys_write_all(1, sha16, 16);
+            write_str(1, " import=");
+            sys_write_all(1, hit->mod, hit->mod_len);
+            write_str(1, " reuse=");
+            sys_write_all(1, hit->fn_name, hit->fn_len);
+            write_str(1, " file=");
+            write_str(1, path);
+            write_str(1, "\n");
+            nedits++;
+            continue;
+        }
+        while (i < n && g_src_buf[i] != '\n') i++;
+        if (i < n) i++;
+    }
+
+    if (nedits == 0) return 0;
+    *fixed_out += nedits;
+    *imports_out += n_add;
+    if (dry_run) return 0;
+
+    /* Assemble rewritten file */
+    size_t ow = 0;
+    for (size_t m = 0; m < n_add; m++) {
+        if (ow + 10 + add_mlens[m] >= MAX_AUTOFIX_OUT) return -1;
+        const char *imp = "import ";
+        for (size_t k = 0; imp[k]; k++) g_autofix_out[ow++] = imp[k];
+        for (size_t k = 0; k < add_mlens[m]; k++) g_autofix_out[ow++] = add_mods[m][k];
+        g_autofix_out[ow++] = ';';
+        g_autofix_out[ow++] = '\n';
+    }
+    size_t cur = 0;
+    for (size_t e = 0; e < nedits; e++) {
+        size_t chunk = g_af_edits[e].start - cur;
+        if (ow + chunk + g_af_edits[e].fwd_len >= MAX_AUTOFIX_OUT) return -1;
+        for (size_t k = 0; k < chunk; k++) g_autofix_out[ow++] = g_src_buf[cur + k];
+        if (g_af_edits[e].fwd_len > 0) {
+            for (size_t k = 0; k < g_af_edits[e].fwd_len; k++) g_autofix_out[ow++] = g_af_edits[e].fwd_stmt[k];
+        }
+        cur = g_af_edits[e].end;
+    }
+    if (cur < n) {
+        size_t rem = n - cur;
+        if (ow + rem >= MAX_AUTOFIX_OUT) return -1;
+        for (size_t k = 0; k < rem; k++) g_autofix_out[ow++] = g_src_buf[cur + k];
+    }
+    return write_file_atomic_af(path, g_autofix_out, ow);
+}
+
 static int main_c(int argc, char **argv) {
     const char *index_path = "evolution/std-semantic-index.tsv";
     const char *files[MAX_FILES];
@@ -554,6 +861,8 @@ static int main_c(int argc, char **argv) {
     int strict = 0;
     int json_mode = 0;
     int emit_index = 0;
+    int autofix = 0;
+    int dry_run = 0;
 
     int alpha_dups = 0;
 
@@ -570,6 +879,10 @@ static int main_c(int argc, char **argv) {
             json_mode = 1;
         } else if (c_streq(a, "--emit-index")) {
             emit_index = 1;
+        } else if (c_streq(a, "--autofix")) {
+            autofix = 1;
+        } else if (c_streq(a, "--dry-run")) {
+            dry_run = 1;
 
         } else if (c_streq(a, "--alpha-dups")) {
             alpha_dups = 1;
@@ -591,7 +904,7 @@ static int main_c(int argc, char **argv) {
             }
             index_path = argv[++i];
         } else if (c_streq(a, "-h") || c_streq(a, "--help")) {
-            write_str(1, "Usage: gs_std_dedup.elf <file.gs> [file2.gs ...] [--strict] [--index <tsv>] [--json] [--emit-index]\n");
+            write_str(1, "Usage: gs_std_dedup.elf <file.gs> [file2.gs ...] [--strict] [--index <tsv>] [--json] [--emit-index] [--autofix [--dry-run]] [--alpha-dups [--skip-const] [--quiet] [--max-dups N]]\n");
             return 0;
         } else if (a[0] == '-') {
             write_str(2, "GS_STD_DEDUP_CHECK=FAIL unknown_flag=");
@@ -621,6 +934,36 @@ static int main_c(int argc, char **argv) {
                 return 2;
             }
         }
+        return 0;
+    }
+
+    if (autofix) {
+        if (load_index(index_path) != 0) {
+            write_str(2, "GS_STD_DEDUP_AUTOFIX=FAIL missing_index=");
+            write_str(2, index_path);
+            write_str(2, "\n");
+            return 2;
+        }
+        uint64_t af_checked = 0, af_fixed = 0, af_imports = 0;
+        for (int i = 0; i < nfiles; i++) {
+            if (autofix_file(files[i], dry_run, &af_checked, &af_fixed, &af_imports) != 0) {
+                write_str(2, "GS_STD_DEDUP_AUTOFIX=FAIL target=");
+                write_str(2, files[i]);
+                write_str(2, "\n");
+                return 2;
+            }
+        }
+        write_str(1, "GS_STD_DEDUP_AUTOFIX=PASS files=");
+        write_u64(1, (uint64_t)nfiles);
+        write_str(1, " checked=");
+        write_u64(1, af_checked);
+        write_str(1, " fixed=");
+        write_u64(1, af_fixed);
+        write_str(1, " imports_added=");
+        write_u64(1, af_imports);
+        write_str(1, " dry_run=");
+        write_u64(1, (uint64_t)dry_run);
+        write_str(1, " zero_libc=1\n");
         return 0;
     }
 
