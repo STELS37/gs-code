@@ -19,7 +19,7 @@ export const selfhostModules=Object.freeze([
   Object.freeze({source:"selfhost/semantics.gs",output:"../scripts/legacy-archive/generated/native-semantics.mjs"}),
   Object.freeze({source:"selfhost/parser.gs",output:"../scripts/legacy-archive/generated/native-parser.mjs"}),
   Object.freeze({source:"selfhost/emitter.gs",output:"../scripts/legacy-archive/generated/native-emitter.mjs"}),
-  Object.freeze({source:"selfhost/graph.gs",output:"generated/native-graph.mjs"}),
+  Object.freeze({source:"selfhost/graph.gs",output:"../scripts/legacy-archive/generated/native-graph.mjs"}),
   Object.freeze({source:"selfhost/storage.gs",output:"../scripts/legacy-archive/generated/native-storage.mjs"}),
   Object.freeze({source:"selfhost/state-directory.gs",output:"../scripts/legacy-archive/generated/native-state-directory.mjs"}),
   Object.freeze({source:"selfhost/optimization.gs",output:"../scripts/legacy-archive/generated/native-optimization.mjs"}),

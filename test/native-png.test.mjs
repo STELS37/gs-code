@@ -10,7 +10,7 @@ import {readSelfhostSource,readRegisteredNativeSource} from "../src/selfhost/mod
 import {bootstrapTargets,emitBootstrapTarget} from "../src/selfhost/bootstrap-targets.mjs";
 import {compressionBootstrapTargets,pngModule,pngRegionOptions} from "../src/stdlib/compression-targets.mjs";
 import {encodeNativeRasterPNG,rasterPNGKernelHash,rasterPNGWorkspaceBytes} from "../src/native-raster-png.mjs";
-import {kernelHex} from "../src/generated/native-png.mjs";
+import {kernelHex} from "../scripts/legacy-archive/generated/native-png.mjs";
 import {manifest} from "../scripts/legacy-archive/generated/native-png-linux.mjs";
 const source=readSelfhostSource(pngModule),program=compileNative(source),linux=process.platform==="linux"&&process.arch==="x64";
 const nativePath=fileURLToPath(new URL("../src/generated/native-png-linux.elf",import.meta.url));

@@ -8,7 +8,7 @@ import {scanNativePolygonBand,decodeNativePolygonBandRow} from "./native-raster-
 import {rasterFrameBytes,defaultRasterMemoryBudget} from "./native-raster-resolution.mjs";
 import {projectNativeCurve,projectNativePath} from "./native-curve.mjs";
 import {nativePathTopology,pathFillRules} from "./native-path.mjs";
-import {nativeFunctions as pathKernel} from "./generated/native-path.mjs";
+import {nativeFunctions as pathKernel} from "../scripts/legacy-archive/generated/native-path.mjs";
 import {nativeResources} from "./native-resources.mjs";
 export const rasterKernelHash=semanticHash;
 const Q=256n,H=128n,C=64n,TILE=32;

@@ -6,7 +6,7 @@ import {compileNativeApplicationModel} from "../src/native-projection.mjs";
 import {createNativeVerifier} from "../src/native-proof.mjs";
 import {emitNativeModule} from "../src/native-codegen.mjs";
 import {nativePathTopology} from "../src/native-path.mjs";
-import {nativeFunctions as k,semanticHash} from "../src/generated/native-path.mjs";
+import {nativeFunctions as k,semanticHash} from "../scripts/legacy-archive/generated/native-path.mjs";
 import {createNativeRasterSurface} from "../src/native-raster.mjs";
 import {createNativeRasterScene} from "../src/native-raster-scene.mjs";
 import {createNativeApplication} from "../src/native-application.mjs";
@@ -24,7 +24,7 @@ const box=(x,y,r,b)=>[x,y,r,y,r,b,x,b];
 test("GS path crossing and reversal identities prove and regenerate",async()=>{
   const p=compileNative(readFileSync(new URL("../src/selfhost/path.gs",import.meta.url),"utf8"));
   assert.equal(p.semanticHash,semanticHash);
-  assert.equal(emitNativeModule(p),readFileSync(new URL("../src/generated/native-path.mjs",import.meta.url),"utf8"));
+  assert.equal(emitNativeModule(p),readFileSync(new URL("../scripts/legacy-archive/generated/native-path.mjs",import.meta.url),"utf8"));
   const v=await createNativeVerifier({solver:"native"});
   try{const r=await v.checkProgram(p);assert.equal(r.status,"proven");assert.equal(r.functions.length,3);}finally{await v.close();}
   for(let a=-4n;a<5n;a++)for(let b=-4n;b<5n;b++)for(let y=-5n;y<6n;y++){

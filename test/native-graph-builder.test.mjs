@@ -6,7 +6,7 @@ import {compileNativeModule,emitNativeModule} from "../src/native-codegen.mjs";
 import {nativeGraphSchema} from "../src/native-program-codec.mjs";
 import {nativeAppendPlan} from "../src/native-append.mjs";
 import {prepareNativeExpressionGraph,evaluateNativeGraph,shareNativeExpressionRoots} from "../src/native-expression-graph.mjs";
-import {nativeFunctions as graph} from "../src/generated/native-graph.mjs";
+import {nativeFunctions as graph} from "../scripts/legacy-archive/generated/native-graph.mjs";
 import {createNativeVerifier} from "../src/native-proof.mjs";
 import {nativeResources} from "../src/native-resources.mjs";
 

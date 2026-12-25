@@ -1,5 +1,5 @@
 // Canonical scene-space material semantics, shared by all framebuffer targets.
-import {nativeFunctions as k,semanticHash} from "./generated/native-material.mjs";
+import {nativeFunctions as k,semanticHash} from "../scripts/legacy-archive/generated/native-material.mjs";
 import {buildRasterGradientRamp} from "./native-raster-pixels.mjs";
 import {boundedVectorCoordinate} from "./native-vector.mjs";
 export const materialKernelHash=semanticHash;

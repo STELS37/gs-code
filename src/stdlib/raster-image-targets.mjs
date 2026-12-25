@@ -19,7 +19,7 @@ export const rasterImageExecutableTargets=Object.freeze([
   name:"native-image-"+name+"-linux",linuxEntry,
   linuxOptions:Object.freeze({kind:"u32",zeroOwned:true,preciseDomains:true,entryDomains,outputSpan:span})})));
 export const rasterImageBootstrapTargets=Object.freeze([
-  Object.freeze({...rasterImageModule,output:"generated/native-raster-image.mjs",target:"record-buffer",
+  Object.freeze({...rasterImageModule,output:"../../scripts/legacy-archive/generated/native-raster-image.mjs",target:"record-buffer",
     recordEntries:Object.freeze(["image_transform","image_transform_values","image_resize","image_composite"]),recordKind:"u32",recordWordABI:true,
     recordPreciseDomains:true,recordDomains:rasterImageDomains}),
   ...rasterImageExecutableTargets.flatMap(({name,...target})=>[

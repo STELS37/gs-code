@@ -9,7 +9,7 @@ import {emitNativePythonScalarModule} from "../src/native-python-codegen.mjs";
 import {createNativeVerifier} from "../src/native-proof.mjs";
 import {compileNativeApplicationModel} from "../src/native-projection.mjs";
 import {createNativeMotion,createNativeMotionIndex,motionKernelHash} from "../src/native-motion.mjs";
-import {nativeFunctions as k} from "../src/generated/native-motion.mjs";
+import {nativeFunctions as k} from "../scripts/legacy-archive/generated/native-motion.mjs";
 const source=readFileSync(new URL("../examples/native-vector-app.gs",import.meta.url),"utf8");
 const program=readFileSync(new URL("../src/selfhost/motion.gs",import.meta.url),"utf8");
 const cmd=(x,visible=x!==0)=>({coords:[0,0,x,10],visible});
@@ -18,7 +18,7 @@ const DEN=1024n**3n;
 test("canonical GS motion algebra is proved and both projections reproduce; all 1025 phase weights are bounded and monotonic",async()=>{
   const p=compileNative(program);
   assert.equal(p.semanticHash,motionKernelHash);
-  assert.equal(emitNativeModule(p),readFileSync(new URL("../src/generated/native-motion.mjs",import.meta.url),"utf8"));
+  assert.equal(emitNativeModule(p),readFileSync(new URL("../scripts/legacy-archive/generated/native-motion.mjs",import.meta.url),"utf8"));
   assert.equal(emitNativePythonScalarModule(p),readFileSync(new URL("../src/generated/native_motion.py",import.meta.url),"utf8"));
   const v=await createNativeVerifier({solver:"native"});
   try{const proof=await v.checkProgram(p);assert.equal(proof.status,"proven");assert.equal(proof.functions.length,3);}finally{await v.close();}

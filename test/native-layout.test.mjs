@@ -9,7 +9,7 @@ import {emitNativePythonScalarModule} from "../src/native-python-codegen.mjs";
 import {createNativeVerifier} from "../src/native-proof.mjs";
 import {compileNativeApplicationModel} from "../src/native-projection.mjs";
 import {createNativeGridLayout,layoutKernelHash} from "../src/native-layout.mjs";
-import {nativeFunctions as kernel} from "../src/generated/native-layout.mjs";
+import {nativeFunctions as kernel} from "../scripts/legacy-archive/generated/native-layout.mjs";
 
 const layoutSource=readFileSync(new URL("../src/selfhost/layout.gs",import.meta.url),"utf8");
 const demo=readFileSync(new URL("../examples/native-ledger-app.gs",import.meta.url),"utf8");
@@ -22,7 +22,7 @@ function runPython(code,input){
 test("the same proved GS geometry compiles reproducibly to JS and Python",async()=>{
   const program=compileNative(layoutSource);
   assert.equal(layoutKernelHash,program.semanticHash);
-  assert.equal(emitNativeModule(program),readFileSync(new URL("../src/generated/native-layout.mjs",import.meta.url),"utf8"));
+  assert.equal(emitNativeModule(program),readFileSync(new URL("../scripts/legacy-archive/generated/native-layout.mjs",import.meta.url),"utf8"));
   assert.equal(emitNativePythonScalarModule(program),readFileSync(new URL("../src/generated/native_layout.py",import.meta.url),"utf8"));
   const verifier=await createNativeVerifier({solver:"native"});
   try{

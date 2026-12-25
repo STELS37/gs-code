@@ -1,6 +1,6 @@
 // RGBA memory transport for source-owned crop/orientation/resampling and
 // composition. Every pixel operation is implemented in stdlib/raster-image.gs.
-import {kernelHex,semanticHash} from "./generated/native-raster-image.mjs";
+import {kernelHex,semanticHash} from "../scripts/legacy-archive/generated/native-raster-image.mjs";
 export const rasterImageKernelHash=semanticHash;
 export const rasterImageWorkspaceBytes=128;
 let module;

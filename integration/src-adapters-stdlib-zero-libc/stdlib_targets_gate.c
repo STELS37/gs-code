@@ -133,13 +133,13 @@ static const module_entry MODULES[] = {
 
 static const target_entry TARGETS[] = {
     /* compression-targets.mjs (5) */
-    { "compression-targets", "stdlib/png.gs",         "generated/native-png.mjs",                 "record-buffer", "png_encode",            -1, -1, -1, -1, 0 },
+    { "compression-targets", "stdlib/png.gs",         "../scripts/legacy-archive/generated/native-png.mjs",                 "record-buffer", "png_encode",            -1, -1, -1, -1, 0 },
     { "compression-targets", "stdlib/compression.gs", "generated/native-compression-linux.elf",   "linux-image",   "compression_transform",  0,  1,  2,  1, 1 },
     { "compression-targets", "stdlib/compression.gs", "../scripts/legacy-archive/generated/native-compression-linux.mjs",   "linux-receipt", "compression_transform",  0,  1,  2,  1, 0 },
     { "compression-targets", "stdlib/png.gs",         "generated/native-png-linux.elf",           "linux-image",   "png_encode",             0,  1,  2,  1, 1 },
     { "compression-targets", "stdlib/png.gs",         "../scripts/legacy-archive/generated/native-png-linux.mjs",           "linux-receipt", "png_encode",             0,  1,  2,  1, 0 },
     /* png-decode-targets.mjs (9) */
-    { "png-decode-targets",  "stdlib/png-decode.gs",  "generated/native-png-decode.mjs",          "record-buffer", "pngd_inspect",          -1, -1, -1, -1, 0 },
+    { "png-decode-targets",  "stdlib/png-decode.gs",  "../scripts/legacy-archive/generated/native-png-decode.mjs",          "record-buffer", "pngd_inspect",          -1, -1, -1, -1, 0 },
     { "png-decode-targets",  "stdlib/png-decode.gs",  "generated/native-png-inspect-linux.elf",   "linux-image",   "pngd_inspect",          -1, -1, -1, -1, 1 },
     { "png-decode-targets",  "stdlib/png-decode.gs",  "../scripts/legacy-archive/generated/native-png-inspect-linux.mjs",   "linux-receipt", "pngd_inspect",          -1, -1, -1, -1, 0 },
     { "png-decode-targets",  "stdlib/png-decode.gs",  "generated/native-png-extract-linux.elf",   "linux-image",   "pngd_extract",          -1, -1, -1, -1, 1 },
@@ -149,7 +149,7 @@ static const target_entry TARGETS[] = {
     { "png-decode-targets",  "stdlib/png-decode.gs",  "generated/native-png-finish-linux.elf",    "linux-image",   "pngd_finish",            0,  1,  2,  1, 1 },
     { "png-decode-targets",  "stdlib/png-decode.gs",  "../scripts/legacy-archive/generated/native-png-finish-linux.mjs",    "linux-receipt", "pngd_finish",            0,  1,  2,  1, 0 },
     /* raster-image-targets.mjs (7) */
-    { "raster-image-targets","stdlib/raster-image.gs","generated/native-raster-image.mjs",        "record-buffer", "image_transform",       -1, -1, -1, -1, 0 },
+    { "raster-image-targets","stdlib/raster-image.gs","../scripts/legacy-archive/generated/native-raster-image.mjs",        "record-buffer", "image_transform",       -1, -1, -1, -1, 0 },
     { "raster-image-targets","stdlib/raster-image.gs","generated/native-image-transform-linux.elf","linux-image",  "image_transform",        0,  1,  2,  1, 1 },
     { "raster-image-targets","stdlib/raster-image.gs","../scripts/legacy-archive/generated/native-image-transform-linux.mjs","linux-receipt","image_transform",        0,  1,  2,  1, 0 },
     { "raster-image-targets","stdlib/raster-image.gs","generated/native-image-resize-linux.elf",  "linux-image",   "image_resize",           0,  1,  2,  1, 1 },

@@ -1,8 +1,8 @@
 // Exact dyadic subdivision on a 1/256-device-pixel lattice. Cubics
 // retain a common denominator; rational quadratics use positive homogeneous
 // weights. Only emitted endpoints are rounded, never intermediate controls.
-import {nativeFunctions as k,semanticHash} from "./generated/native-curve.mjs";
-import {nativeFunctions as affine} from "./generated/native-affine.mjs";
+import {nativeFunctions as k,semanticHash} from "../scripts/legacy-archive/generated/native-curve.mjs";
+import {nativeFunctions as affine} from "../scripts/legacy-archive/generated/native-affine.mjs";
 import {nativePathTopology} from "./native-path.mjs";
 export const curveKernelHash=semanticHash;
 // Scene curves use the coordinate ordering exported by native-vector.mjs.

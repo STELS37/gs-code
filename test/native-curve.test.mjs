@@ -17,7 +17,7 @@ const initial={reach:"128",pose:"0",alpha:"255"};
 const read=b=>initial[b.slice(6)];
 test("self-hosted subdivision and chord error identities are proved and reproducibly generated",async()=>{
   const p=compileNative(gs);assert.equal(p.semanticHash,curveKernelHash);
-  assert.equal(emitNativeModule(p),readFileSync(new URL("../src/generated/native-curve.mjs",import.meta.url),"utf8"));
+  assert.equal(emitNativeModule(p),readFileSync(new URL("../scripts/legacy-archive/generated/native-curve.mjs",import.meta.url),"utf8"));
   const v=await createNativeVerifier({solver:"native"});
   try{const proof=await v.checkProgram(p);assert.equal(proof.status,"proven");assert.equal(proof.functions.length,4);}finally{await v.close();}
 });

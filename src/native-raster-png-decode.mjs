@@ -1,7 +1,7 @@
 // Memory/ABI transport only. PNG parsing, checksums, allocation arithmetic,
 // DEFLATE, filters, Adam7 and sample conversion execute the generated GS kernel.
 // No node:zlib, image package, host pixel decoder or filesystem is involved.
-import {kernelHex,semanticHash} from "./generated/native-png-decode.mjs";
+import {kernelHex,semanticHash} from "../scripts/legacy-archive/generated/native-png-decode.mjs";
 export const rasterPNGDecodeKernelHash=semanticHash;
 export const rasterPNGDecodeWorkspaceBytes=1280;
 const addressSpaceBytes=0x100000000,pageBytes=65536;

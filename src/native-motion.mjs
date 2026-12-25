@@ -1,6 +1,6 @@
 // Exact, time-indexed motion independent of render frequency. All intermediate
 // coordinates are fixed-point logical units, never persisted application state.
-import {nativeFunctions as k,semanticHash} from "./generated/native-motion.mjs";
+import {nativeFunctions as k,semanticHash} from "../scripts/legacy-archive/generated/native-motion.mjs";
 import {vectorGeometryVisible} from "./native-vector.mjs";
 export const motionKernelHash=semanticHash;
 export const motionEasings=Object.freeze(["linear","smooth"]);

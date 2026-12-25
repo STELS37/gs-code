@@ -12,7 +12,7 @@ const images=[
   {...pngModule,name:"native-png-linux",linuxEntry:"png_encode",linuxOptions:pngRegionOptions}
 ];
 export const compressionBootstrapTargets=Object.freeze([
-  Object.freeze({...pngModule,output:"generated/native-png.mjs",target:"record-buffer",
+  Object.freeze({...pngModule,output:"../../scripts/legacy-archive/generated/native-png.mjs",target:"record-buffer",
     recordEntries:Object.freeze(["png_encode"]),recordKind:"u32",recordWordABI:true,recordDomains:pngDomains}),
   ...images.flatMap(({name,...target})=>[
     Object.freeze({...target,output:"generated/"+name+".elf",target:"linux-image",binary:true}),

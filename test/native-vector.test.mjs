@@ -21,7 +21,7 @@ const python=process.env.GS_CODE_DESKTOP_PYTHON??(process.platform==="win32"?"py
 test("vector mathematics is native-proven and deterministically compiled for both targets",async()=>{
   const p=compileNative(gs);
   assert.equal(p.semanticHash,vectorKernelHash);
-  assert.equal(emitNativeModule(p),readFileSync(new URL("../src/generated/native-vector.mjs",import.meta.url),"utf8"));
+  assert.equal(emitNativeModule(p),readFileSync(new URL("../scripts/legacy-archive/generated/native-vector.mjs",import.meta.url),"utf8"));
   assert.equal(emitNativePythonScalarModule(p),readFileSync(new URL("../src/generated/native_vector.py",import.meta.url),"utf8"));
   const v=await createNativeVerifier({solver:"native"});
   try{

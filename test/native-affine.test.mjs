@@ -13,7 +13,7 @@ import {createNativeRendererProtocol} from "../src/native-app-desktop.mjs";
 import {createNativeTerminalSession} from "../src/native-app-terminal.mjs";
 import {createNativeMotion} from "../src/native-motion.mjs";
 import {createNativeAffineShape,affineSlots,affineKernelHash} from "../src/native-affine.mjs";
-import {nativeFunctions as k} from "../src/generated/native-affine.mjs";
+import {nativeFunctions as k} from "../scripts/legacy-archive/generated/native-affine.mjs";
 
 const source=readFileSync(new URL("../examples/native-affine-app.gs",import.meta.url),"utf8");
 const gs=readFileSync(new URL("../src/selfhost/affine.gs",import.meta.url),"utf8");
@@ -25,7 +25,7 @@ const render=(kind,matrix,coords,viewport=scene)=>createNativeAffineShape(viewpo
 test("self-hosted affine arithmetic and rational circle identities are proved and reproducible",async()=>{
   const p=compileNative(gs);
   assert.equal(p.semanticHash,affineKernelHash);
-  assert.equal(emitNativeModule(p),readFileSync(new URL("../src/generated/native-affine.mjs",import.meta.url),"utf8"));
+  assert.equal(emitNativeModule(p),readFileSync(new URL("../scripts/legacy-archive/generated/native-affine.mjs",import.meta.url),"utf8"));
   assert.equal(emitNativePythonScalarModule(p),readFileSync(new URL("../src/generated/native_affine.py",import.meta.url),"utf8"));
   const v=await createNativeVerifier({solver:"native"});
   try{const proof=await v.checkProgram(p);assert.equal(proof.status,"proven");assert.equal(proof.functions.length,6);}finally{await v.close();}

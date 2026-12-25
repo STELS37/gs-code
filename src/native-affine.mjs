@@ -1,7 +1,7 @@
 // Retained affine path projection. Arithmetic stays exact until the clipped
 // command enters a toolkit. Matrix coefficients are in 1/1024 units; tx/ty
 // are logical pixels. Coordinates use a 1/1048576 grid after mapping.
-import {nativeFunctions as k,semanticHash} from "./generated/native-affine.mjs";
+import {nativeFunctions as k,semanticHash} from "../scripts/legacy-archive/generated/native-affine.mjs";
 export const affineKernelHash=semanticHash;
 export const affineSlots=Object.freeze(["m11","m12","m21","m22","tx","ty"]);
 const U=1024n,D=U*U;

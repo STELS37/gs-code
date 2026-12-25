@@ -16,7 +16,7 @@ export const pngDecodeExecutableTargets=Object.freeze([
     entryDomains:Object.freeze(Object.fromEntries(parameters.map(p=>[p,pngDecodeDomains[p]]))),
     ...(pixels?{outputSpan:span}:{})})})));
 export const pngDecodeBootstrapTargets=Object.freeze([
-  Object.freeze({...pngDecodeModule,output:"generated/native-png-decode.mjs",target:"record-buffer",
+  Object.freeze({...pngDecodeModule,output:"../../scripts/legacy-archive/generated/native-png-decode.mjs",target:"record-buffer",
     recordEntries:Object.freeze(["pngd_inspect","pngd_extract","pngd_plan","pngd_expand","pngd_expand_at","pngd_finish","compression_inflate"]),
     recordKind:"u32",recordWordABI:true,recordDomains:pngDecodeDomains}),
   ...pngDecodeExecutableTargets.flatMap(({name,...target})=>[

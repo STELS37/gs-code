@@ -21,7 +21,7 @@ const gs=readFileSync(new URL("../src/selfhost/material.gs",import.meta.url),"ut
 test("GS gradient projection and phase contracts are proved and reproducible",async()=>{
   const p=compileNative(gs);
   assert.equal(p.semanticHash,materialKernelHash);
-  assert.equal(emitNativeModule(p),readFileSync(new URL("../src/generated/native-material.mjs",import.meta.url),"utf8"));
+  assert.equal(emitNativeModule(p),readFileSync(new URL("../scripts/legacy-archive/generated/native-material.mjs",import.meta.url),"utf8"));
   const v=await createNativeVerifier({solver:"native"});
   try{const proof=await v.checkProgram(p);assert.equal(proof.status,"proven");assert.equal(proof.functions.length,2);}finally{await v.close();}
   const ramp=createNativeGradientRamp("#102030","#fedcba");

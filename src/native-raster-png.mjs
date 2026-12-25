@@ -1,6 +1,6 @@
 // Transport adapter only. GS owns PNG chunks, scanlines, DEFLATE, CRC-32
 // and Adler-32. The identical source also produces the standalone ELF.
-import {kernelHex,semanticHash} from "./generated/native-png.mjs";
+import {kernelHex,semanticHash} from "../scripts/legacy-archive/generated/native-png.mjs";
 export const rasterPNGKernelHash=semanticHash;
 export const rasterPNGWorkspaceBytes=8192;
 let module,workspace;

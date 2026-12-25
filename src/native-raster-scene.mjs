@@ -5,7 +5,7 @@ import {createNativeVectorShape,vectorKernelHash} from "./native-vector.mjs";
 import {createNativeMotion,createNativeMotionIndex,motionKernelHash} from "./native-motion.mjs";
 import {createNativeAffineShape,createNativeAffineMatrix,affineSlots,affineKernelHash} from "./native-affine.mjs";
 import {curveKernelHash} from "./native-curve.mjs";
-import {semanticHash as pathKernelHash} from "./generated/native-path.mjs";
+import {semanticHash as pathKernelHash} from "../scripts/legacy-archive/generated/native-path.mjs";
 import {createNativeMaterial,materialSlots,materialKernelHash,hasNativeMaterialScene} from "./native-material.mjs";
 export {rasterKernelHash,curveKernelHash,pathKernelHash};
 export const needsNativeRasterScene=scene=>hasNativeMaterialScene(scene)||scene.children.some(shape=>shape.kind==="bezier"||shape.kind==="path");

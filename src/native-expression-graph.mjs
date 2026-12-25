@@ -8,7 +8,7 @@ import {isNativeInvocation} from "./native-values.mjs";
 
 import {nativeLazyOperators} from "./native-semantics.mjs";
 
-import {nativeFunctions as graphKernel} from "./generated/native-graph.mjs";
+import {nativeFunctions as graphKernel} from "../scripts/legacy-archive/generated/native-graph.mjs";
 
 import {nativeResources,nativeResourceClient} from "./native-resources.mjs";
 

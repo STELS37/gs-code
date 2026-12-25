@@ -1,5 +1,5 @@
 // Shared exact logical display commands, independent of the paint toolkit.
-import {nativeFunctions as k,semanticHash} from "./generated/native-vector.mjs";
+import {nativeFunctions as k,semanticHash} from "../scripts/legacy-archive/generated/native-vector.mjs";
 import {nativePathTopology} from "./native-path.mjs";
 export const vectorKernelHash=semanticHash;
 export const vectorCoordinates=Object.freeze(["x1","y1","x2","y2"]);

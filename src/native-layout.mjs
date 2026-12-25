@@ -1,6 +1,6 @@
 // Portable incremental placement over the exact GS geometry primitives.
 // Width is a measured logical integer; height/text measurement stays native.
-import {nativeFunctions as k,semanticHash} from "./generated/native-layout.mjs";
+import {nativeFunctions as k,semanticHash} from "../scripts/legacy-archive/generated/native-layout.mjs";
 export const layoutKernelHash=semanticHash;
 export const gridDefaults=Object.freeze({minWidth:Number(k.grid_minimum()),gap:Number(k.grid_gap())});
 const integer=(n,min)=>Number.isSafeInteger(n)&&n>=min;

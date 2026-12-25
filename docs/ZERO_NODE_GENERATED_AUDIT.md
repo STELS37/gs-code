@@ -25,10 +25,10 @@
 | File | Bytes | Refs | `std/` match | Classification |
 |---|---:|---:|---|---|
 | `native-aes-gcm.mjs` | 14517 | 3 | `aes-gcm` | `archived_generated_w5` |
-| `native-affine.mjs` | 1018 | 10 | `-` | `keep_referenced` |
+| `native-affine.mjs` | 1018 | 10 | `-` | `archived_generated_w7` |
 | `native-binary-geometry.mjs` | 4363 | 3 | `-` | `archived_generated_w5` |
 | `native-compression-linux.mjs` | 2974 | 0 | `compression` | `archived_generated` |
-| `native-curve.mjs` | 1168 | 8 | `-` | `keep_referenced` |
+| `native-curve.mjs` | 1168 | 8 | `-` | `archived_generated_w7` |
 | `native-elf-command.mjs` | 4667 | 2 | `-` | `archived_generated_w4` |
 | `native-elf-publication.mjs` | 7159 | 1 | `-` | `archived_generated_w4` |
 | `native-elf-record.mjs` | 15651 | 7 | `-` | `archived_generated_w6` |
@@ -36,7 +36,7 @@
 | `native-elf.mjs` | 11507 | 13 | `elf` | `archived_generated_w6` |
 | `native-emitter.mjs` | 4539 | 5 | `-` | `archived_generated_w5` |
 | `native-frontend.mjs` | 31392 | 1 | `-` | `archived_generated_w4` |
-| `native-graph.mjs` | 1838 | 6 | `-` | `keep_referenced` |
+| `native-graph.mjs` | 1838 | 6 | `-` | `archived_generated_w7` |
 | `native-http-body-linux.mjs` | 2704 | 0 | `-` | `archived_generated` |
 | `native-http-feed-linux.mjs` | 2698 | 0 | `-` | `archived_generated` |
 | `native-http-request-linux.mjs` | 2771 | 0 | `-` | `archived_generated` |
@@ -46,36 +46,36 @@
 | `native-index-search-linux.mjs` | 3751 | 2 | `-` | `archived_generated_w4` |
 | `native-index-search.mjs` | 4575 | 5 | `-` | `archived_generated_w6` |
 | `native-keccak.mjs` | 10266 | 3 | `keccak` | `archived_generated_w5` |
-| `native-layout.mjs` | 1272 | 8 | `-` | `keep_referenced` |
+| `native-layout.mjs` | 1272 | 8 | `-` | `archived_generated_w7` |
 | `native-lexical.mjs` | 6985 | 3 | `-` | `archived_generated_w4` |
 | `native-linear.mjs` | 758 | 16 | `-` | `archived_generated_w6` |
-| `native-material.mjs` | 811 | 10 | `-` | `keep_referenced` |
+| `native-material.mjs` | 811 | 10 | `-` | `archived_generated_w7` |
 | `native-mldsa-polynomial.mjs` | 15240 | 3 | `-` | `archived_generated_w5` |
 | `native-mldsa-protocol.mjs` | 58505 | 2 | `-` | `archived_generated_w5` |
 | `native-mlkem-polynomial.mjs` | 13262 | 3 | `-` | `archived_generated_w5` |
 | `native-mlkem-protocol.mjs` | 41227 | 2 | `-` | `archived_generated_w5` |
 | `native-module-index.mjs` | 44301 | 5 | `-` | `archived_generated_w6` |
-| `native-motion.mjs` | 1095 | 9 | `-` | `keep_referenced` |
+| `native-motion.mjs` | 1095 | 9 | `-` | `archived_generated_w7` |
 | `native-optimization.mjs` | 678 | 7 | `-` | `archived_generated_w6` |
 | `native-ordered-page-s32.mjs` | 1151 | 2 | `-` | `archived_generated_w4` |
 | `native-ordered-page.mjs` | 1149 | 4 | `ordered-page` | `archived_generated_w5` |
 | `native-parser-graph.mjs` | 23899 | 11 | `-` | `archived_generated_w6` |
 | `native-parser.mjs` | 1348 | 6 | `-` | `archived_generated_w6` |
-| `native-path.mjs` | 1208 | 11 | `path` | `keep_referenced` |
-| `native-png-decode.mjs` | 95647 | 2 | `png-decode` | `keep_referenced` |
+| `native-path.mjs` | 1208 | 11 | `path` | `archived_generated_w7` |
+| `native-png-decode.mjs` | 95647 | 2 | `png-decode` | `archived_generated_w7` |
 | `native-png-extract-linux.mjs` | 2578 | 0 | `-` | `archived_generated` |
 | `native-png-finish-linux.mjs` | 2819 | 0 | `-` | `archived_generated` |
 | `native-png-inspect-linux.mjs` | 2578 | 0 | `-` | `archived_generated` |
 | `native-png-linux.mjs` | 2875 | 1 | `png` | `archived_generated_w3` |
 | `native-png-plan-linux.mjs` | 2573 | 0 | `-` | `archived_generated` |
-| `native-png.mjs` | 32789 | 3 | `png` | `keep_referenced` |
+| `native-png.mjs` | 32789 | 3 | `png` | `archived_generated_w7` |
 | `native-primary-directory-resident.mjs` | 1725 | 3 | `-` | `archived_generated_w5` |
 | `native-primary-directory.mjs` | 4303 | 5 | `-` | `archived_generated_w6` |
 | `native-primary-order.mjs` | 3699 | 3 | `-` | `archived_generated_w5` |
 | `native-primary-sort.mjs` | 2197 | 3 | `-` | `archived_generated_w5` |
 | `native-raster-geometry-linux.mjs` | 3504 | 2 | `-` | `archived_generated_w3` |
 | `native-raster-geometry.mjs` | 11263 | 5 | `-` | `archived_generated_w6` |
-| `native-raster-image.mjs` | 20777 | 3 | `raster-image` | `keep_referenced` |
+| `native-raster-image.mjs` | 20777 | 3 | `raster-image` | `archived_generated_w7` |
 | `native-raster-pixels-linux.mjs` | 2651 | 2 | `-` | `archived_generated_w3` |
 | `native-raster-pixels.mjs` | 19903 | 7 | `-` | `archived_generated_w6` |
 | `native-raster.mjs` | 1040 | 10 | `-` | `archived_generated_w6` |
@@ -105,7 +105,7 @@
 | `native-unicode.mjs` | 48243 | 4 | `unicode` | `archived_generated_w5` |
 | `native-utf8-source-linux.mjs` | 2876 | 2 | `-` | `archived_generated_w3` |
 | `native-utf8.mjs` | 11293 | 1 | `utf8` | `archived_generated_w4` |
-| `native-vector.mjs` | 831 | 12 | `-` | `keep_referenced` |
+| `native-vector.mjs` | 831 | 12 | `-` | `archived_generated_w7` |
 | `native-wire-linux.mjs` | 2945 | 0 | `wire` | `archived_generated` |
 | `native-word-polynomial.mjs` | 6937 | 5 | `-` | `archived_generated_w6` |
 | `native-x86-codegen.mjs` | 39769 | 2 | `-` | `archived_generated_w4` |
@@ -128,3 +128,7 @@ Archived `22` additional `src/generated/*.mjs` files (`51 -> 29`, `src_mjs` `428
 ### Wave 6 (`GS-ZERO-NODE-GENERATED-WAVE6-RETIRE`)
 
 Archived `18` additional zero-gate `src/generated/*.mjs` files (`29 -> 11`, `src_mjs` `406 -> 388`) to `scripts/legacy-archive/generated/` with all `src/`, `src/selfhost/`, `src/native-http.mjs`, feedback, `evolution-evaluator-index.json`, and `test/` paths rewritten cleanly (`0` Node/Python deps added). Only `11` gate-referenced files remain in `src/generated/`.
+
+### Wave 7 — Final Retirement (`GS-ZERO-NODE-GENERATED-WAVE7-FINAL`)
+
+Archived the final `11` `src/generated/*.mjs` files (`11 -> 0`, `src_mjs` `388 -> 377`) to `scripts/legacy-archive/generated/` after repointing the last `3` `record-buffer` entries in `integration/src-adapters-stdlib-zero-libc/stdlib_targets_gate.c` (`native-png.mjs`, `native-png-decode.mjs`, `native-raster-image.mjs`) and rebuilding `stdlib_targets_gate.elf` + `SHA256SUMS`. All `88` original `src/generated/*.mjs` files are now retired (`src_generated_mjs=0`).
