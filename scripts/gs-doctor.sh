@@ -700,4 +700,7 @@ echo "$IDX. [P2] Optimize slteshka runtime (~1.35s/op vs ~2ms/op on other 5 apps
 if [ -x "$BIN_DIR/gs_doctor.elf" ]; then
   "$ENV_EXEC" "$BIN_DIR/gs_doctor.elf" || true
 fi
+if [ -x "$BIN_DIR/gs_driver_p3.elf" ]; then
+  "$ENV_EXEC" "$BIN_DIR/gs_driver_p3.elf" --verify-stack || true
+fi
 echo "=== READ AGENTS.md FOR FULL CONTEXT & SAFETY FENCES ==="

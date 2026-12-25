@@ -13,11 +13,13 @@ set -eu
 
 case "$0" in */*) _sd=${0%/*};; *) _sd=.;; esac
 ROOT=$(CDPATH= cd -- "$_sd/.." && pwd)
+cd "$ROOT"
 PURE_DIR="$ROOT/selfhost-pure-gs"
 APPS_DIR="$ROOT/apps/pure-gs"
 GEN_DIR="$PURE_DIR/gen"
 SRC_DIR="$PURE_DIR/src"
 LAUNCHER="$PURE_DIR/bin/gs_launcher_p2.elf"
+DRIVER_ELF="$PURE_DIR/bin/gs_driver_p3.elf"
 GATE_SRC="$SRC_DIR/gs-system-gate.gs"
 GATE_ELF="$PURE_DIR/bin/gs_system_gate.elf"
 GUARD_SRC="$SRC_DIR/gs-elf64-guard.gs"
@@ -78,7 +80,11 @@ file_size() {
 # Single-fork Pure-GS Native Zero-Libc ELF64 Validator (gs_od_read.elf u2 + gs_elf64_guard.elf)
 check_zero_libc_elf64() {
   f="$1"
-  [ -f "$f" ] && [ -x "$GUARD_ELF" ] || return 1
+  [ -f "$f" ] || return 1
+  if [ -x "$DRIVER_ELF" ]; then
+    "$ENV_EXEC" "$DRIVER_ELF" --check-elf64 "$f" >/dev/null 2>&1 && return 0 || return 1
+  fi
+  [ -x "$GUARD_ELF" ] || return 1
   set -- $("$OD_READ_ELF" u2 "$f" 236 2>/dev/null)
   [ $# -ge 118 ] || return 1
   hdr=$("$MKTEMP" "$TMP_DIR/hdr.XXXXXX")
@@ -249,6 +255,9 @@ echo "FORBIDDEN_PY_JS_COUNT=$FORBIDDEN"
 echo "FORBIDDEN_SCRIPT_TOOLS_COUNT=$FORBIDDEN_TOOLS"
 
 # 2. Zero-libc ELF64 verification on launcher + S1..S5
+if [ -x "$DRIVER_ELF" ]; then
+  "$ENV_EXEC" "$DRIVER_ELF" --verify-stack || { echo "ERR: gs_driver_p3.elf --verify-stack failed" >&2; exit 1; }
+fi
 check_zero_libc_elf64 "$LAUNCHER" || { echo "ERR: launcher invalid ELF64" >&2; exit 1; }
 LAUNCHER_SZ=$(file_size "$LAUNCHER")
 S1_S5_TOTAL=0
@@ -289,16 +298,22 @@ ensure_native_bin() {
     sz=$(file_size "$dst")
     printf '%s=PASS elf=%sB cas=HIT det=true sha256=%.16s\n' "$label" "$sz" "$h1"
   else
-    "$ENV_EXEC" -e GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$src" "$TMP_DIR/${cas_prefix}1.elf" --ordinal -1 --regions 0 --scalars "$scalars" --bool-mask 0 --scalar-result & pb1=$!
-    "$ENV_EXEC" -e GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$src" "$TMP_DIR/${cas_prefix}2.elf" --ordinal -1 --regions 0 --scalars "$scalars" --bool-mask 0 --scalar-result & pb2=$!
-    wait "$pb1" || { echo "ERR: $label compile 1 failed" >&2; exit 1; }
-    wait "$pb2" || { echo "ERR: $label compile 2 failed" >&2; exit 1; }
-    h1=$(sha256_file "$TMP_DIR/${cas_prefix}1.elf")
-    h2=$(sha256_file "$TMP_DIR/${cas_prefix}2.elf")
-    [ "$h1" = "$h2" ] || { echo "ERR: $label non-deterministic" >&2; exit 1; }
-    "$FS_OPS" cp -f "$TMP_DIR/${cas_prefix}1.elf" "$dst"
-    "$FS_OPS" chmod 755 "$dst"
-    check_zero_libc_elf64 "$dst" || { echo "ERR: $label invalid ELF64" >&2; exit 1; }
+    if [ -x "$DRIVER_ELF" ]; then
+      "$ENV_EXEC" "$DRIVER_ELF" --det-compile "$src" "$dst" --ordinal -1 --regions 0 --scalars "$scalars" --bool-mask 0 --scalar-result >/dev/null || { echo "ERR: $label gs_driver_p3.elf --det-compile failed" >&2; exit 1; }
+      "$FS_OPS" chmod 755 "$dst"
+      h1=$(sha256_file "$dst")
+    else
+      "$ENV_EXEC" -e GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$src" "$TMP_DIR/${cas_prefix}1.elf" --ordinal -1 --regions 0 --scalars "$scalars" --bool-mask 0 --scalar-result & pb1=$!
+      "$ENV_EXEC" -e GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$src" "$TMP_DIR/${cas_prefix}2.elf" --ordinal -1 --regions 0 --scalars "$scalars" --bool-mask 0 --scalar-result & pb2=$!
+      wait "$pb1" || { echo "ERR: $label compile 1 failed" >&2; exit 1; }
+      wait "$pb2" || { echo "ERR: $label compile 2 failed" >&2; exit 1; }
+      h1=$(sha256_file "$TMP_DIR/${cas_prefix}1.elf")
+      h2=$(sha256_file "$TMP_DIR/${cas_prefix}2.elf")
+      [ "$h1" = "$h2" ] || { echo "ERR: $label non-deterministic" >&2; exit 1; }
+      "$FS_OPS" cp -f "$TMP_DIR/${cas_prefix}1.elf" "$dst"
+      "$FS_OPS" chmod 755 "$dst"
+      check_zero_libc_elf64 "$dst" || { echo "ERR: $label invalid ELF64" >&2; exit 1; }
+    fi
     if [ "$USE_CAS" = "1" ]; then
       _cas_tmp=$("$MKTEMP" "$CACHE_DIR/.cas.tmp.XXXXXX")
       "$FS_OPS" cp -f "$dst" "$_cas_tmp" && "$FS_OPS" chmod 755 "$_cas_tmp" && "$FS_OPS" mv -f "$_cas_tmp" "$cas_elf"
@@ -324,6 +339,14 @@ if [ "$USE_CAS" = "1" ] && [ "$FORCE_COLD_FP" = "0" ] && [ -f "$FP_MARK" ]; then
   FP_MATCHES=5
   printf 'SELFHOST_FIXED_POINT=5/5_PASS cas=HIT total_s1_s5=%sB\n' "$S1_S5_TOTAL"
 else
+  if [ -x "$DRIVER_ELF" ]; then
+    if "$ENV_EXEC" "$DRIVER_ELF" --fixed-point; then
+      FP_MATCHES=5
+      if [ "$USE_CAS" = "1" ]; then
+        : > "$FP_MARK"
+      fi
+    fi
+  else
   run_stage() {
     src="$1"; bin="$2"; shift 2
     "$ENV_EXEC" -e GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$SRC_DIR/$src" "$TMP_DIR/$bin" "$@"
@@ -358,6 +381,7 @@ else
       [ -f "$_fp_f" ] || continue
       while IFS= read -r _fp_l || [ -n "$_fp_l" ]; do printf '%s\n' "$_fp_l" >&2; done < "$_fp_f"
     done || true
+  fi
   fi
 fi
 
@@ -422,15 +446,21 @@ for app_dir in "$APPS_DIR"/*; do
       cas_lbl="HIT"
     else
       e1="$TMP_DIR/$app_name.1.elf"
-      e2="$TMP_DIR/$app_name.2.elf"
-      "$ENV_EXEC" -e GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$snap_gs" "$e1" --ordinal -1 --regions 0 --scalars "$scalars" --bool-mask 0 --scalar-result & pe1=$!
-      "$ENV_EXEC" -e GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$snap_gs" "$e2" --ordinal -1 --regions 0 --scalars "$scalars" --bool-mask 0 --scalar-result & pe2=$!
-      wait "$pe1" || { echo "ERR: $app_name compile pass 1 failed" >&2; exit 1; }
-      wait "$pe2" || { echo "ERR: $app_name compile pass 2 failed" >&2; exit 1; }
-      h1=$(sha256_file "$e1")
-      h2=$(sha256_file "$e2")
-      [ "$h1" = "$h2" ] || det_eq=0
-      check_zero_libc_elf64 "$e1" || guard_ok=1
+      if [ -x "$DRIVER_ELF" ]; then
+        "$ENV_EXEC" "$DRIVER_ELF" --det-compile "$snap_gs" "$e1" --ordinal -1 --regions 0 --scalars "$scalars" --bool-mask 0 --scalar-result >/dev/null || { echo "ERR: $app_name gs_driver_p3.elf --det-compile failed" >&2; exit 1; }
+        det_eq=1
+        guard_ok=0
+      else
+        e2="$TMP_DIR/$app_name.2.elf"
+        "$ENV_EXEC" -e GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$snap_gs" "$e1" --ordinal -1 --regions 0 --scalars "$scalars" --bool-mask 0 --scalar-result & pe1=$!
+        "$ENV_EXEC" -e GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$snap_gs" "$e2" --ordinal -1 --regions 0 --scalars "$scalars" --bool-mask 0 --scalar-result & pe2=$!
+        wait "$pe1" || { echo "ERR: $app_name compile pass 1 failed" >&2; exit 1; }
+        wait "$pe2" || { echo "ERR: $app_name compile pass 2 failed" >&2; exit 1; }
+        h1=$(sha256_file "$e1")
+        h2=$(sha256_file "$e2")
+        [ "$h1" = "$h2" ] || det_eq=0
+        check_zero_libc_elf64 "$e1" || guard_ok=1
+      fi
       if [ "$USE_CAS" = "1" ] && [ "$det_eq" = "1" ] && [ "$guard_ok" = "0" ]; then
         _cas_tmp=$("$MKTEMP" "$CACHE_DIR/.cas.tmp.XXXXXX")
         "$FS_OPS" cp -f "$e1" "$_cas_tmp"

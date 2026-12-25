@@ -17,6 +17,7 @@ VERIFY_ALL_3_ELF="$ROOT/selfhost-pure-gs/bin/gs_verify_all_3.elf"
 SELFTEST_RUNNER_ELF="$ROOT/selfhost-pure-gs/bin/gs_selftest_runner.elf"
 LAND_GATE_ELF="$ROOT/selfhost-pure-gs/bin/gs_land_gate.elf"
 GUARD_ELF="$ROOT/selfhost-pure-gs/bin/gs_elf64_guard.elf"
+DRIVER_ELF="$ROOT/selfhost-pure-gs/bin/gs_driver_p3.elf"
 OD_READ_ELF="$ROOT/selfhost-pure-gs/bin/gs_od_read.elf"
 CORE_UTIL="$ROOT/selfhost-pure-gs/bin/gs_core_util.elf"
 FS_OPS="$ROOT/selfhost-pure-gs/bin/gs_fs_ops.elf"
@@ -82,7 +83,11 @@ run_gs_8q() {
 
 check_zero_libc_elf64() {
   _f="$1"
-  [ -f "$_f" ] && [ -x "$GUARD_ELF" ] || return 1
+  [ -f "$_f" ] || return 1
+  if [ -x "$DRIVER_ELF" ]; then
+    "$ENV_EXEC" "$DRIVER_ELF" --check-elf64 "$_f" >/dev/null 2>&1 && return 0 || return 1
+  fi
+  [ -x "$GUARD_ELF" ] || return 1
   set -- $("$OD_READ_ELF" u2 "$_f" 236 2>/dev/null)
   [ $# -ge 118 ] || return 1
   _g_rc=$(pack_i64 \
