@@ -792,5 +792,17 @@ assert_bin "cuelw40_1906" "$CUEL_W40_ELF" 1906 5 6 2 0 8 1 0 0 0 0 0 0 58 523 0 
 assert_bin "cuelw40_1907" "$CUEL_W40_ELF" 1907 5 6 2 0 8 0 0 1 0 0 0 0 58 523 0 0
 assert_bin "cuelw40_1908" "$CUEL_W40_ELF" 1908 5 6 2 0 8 0 0 0 0 0 0 0 57 523 0 0
 
+# 58. gs_coreutils_elim_w41.elf (16q: 9 tests, 0 + 1921..1928; wired into gs-doctor.sh)
+CUEL_W41_ELF="$BIN_DIR/gs_coreutils_elim_w41.elf"
+assert_bin "cuelw41_pass" "$CUEL_W41_ELF" 0    5 6 2 0 8 0 0 0 0 0 0 0 59 532 0 0
+assert_bin "cuelw41_1921" "$CUEL_W41_ELF" 1921 6 6 2 0 8 0 0 0 0 0 0 0 59 532 0 0
+assert_bin "cuelw41_1922" "$CUEL_W41_ELF" 1922 5 7 2 0 8 0 0 0 0 0 0 0 59 532 0 0
+assert_bin "cuelw41_1923" "$CUEL_W41_ELF" 1923 5 6 3 0 8 0 0 0 0 0 0 0 59 532 0 0
+assert_bin "cuelw41_1924" "$CUEL_W41_ELF" 1924 5 6 2 1 8 0 0 0 0 0 0 0 59 532 0 0
+assert_bin "cuelw41_1925" "$CUEL_W41_ELF" 1925 5 6 2 0 7 0 0 0 0 0 0 0 59 532 0 0
+assert_bin "cuelw41_1926" "$CUEL_W41_ELF" 1926 5 6 2 0 8 1 0 0 0 0 0 0 59 532 0 0
+assert_bin "cuelw41_1927" "$CUEL_W41_ELF" 1927 5 6 2 0 8 0 0 1 0 0 0 0 59 532 0 0
+assert_bin "cuelw41_1928" "$CUEL_W41_ELF" 1928 5 6 2 0 8 0 0 0 0 0 0 0 58 532 0 0
+
 printf 'GS_NATIVE_SELF_TEST=%s/%s_PASS (fail=%s)\n' "$PASS" "$((PASS + FAIL))" "$FAIL"
 [ "$FAIL" = "0" ] || exit 1
