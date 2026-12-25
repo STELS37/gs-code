@@ -4,7 +4,7 @@
 import {z} from "./zero-dep-schema.mjs";
 import {hashObject} from "./snapshot.mjs";
 import {evolutionTaskKey} from "./evolution-analysis.mjs";
-import {economicRequest} from "./evolution-economy.mjs";
+import {economicRequest} from "./evolution.mjs";
 import {assessSemanticEvidence,measurementDisagreements,nativeMeasurementDisagreements,qualityFinding} from "./evolution-quality.mjs";
 
 const id=z.string().regex(/^[a-f0-9]{64}$/),count=z.number().int().nonnegative();

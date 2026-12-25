@@ -19,7 +19,7 @@ try {
     const selection=args.length?JSON.parse(args[0].trimStart().startsWith("{")?args[0]:readFileSync(args[0],"utf8")):{};
     let intentContext;
     if(selection.includeIntent===true){
-      const {openConfiguredEvolution}=await import("./evolution-config.mjs");
+      const {openConfiguredEvolution}=await import("./evolution-mcp.mjs");
       intentContext=(await openConfiguredEvolution())?.intentContext;
     }
     console.log(JSON.stringify(await describeSelfhost(selection,{intentContext}),null,2));process.exit(0);
@@ -404,7 +404,7 @@ try {
     const store=openNativeStore(input);let session;
     try{
       if(typeof store.agentMemory!=="function")throw new Error("Automatic collaboration requires a native directory store");
-      const {openConfiguredEvolution}=await import("./evolution-config.mjs");
+      const {openConfiguredEvolution}=await import("./evolution-mcp.mjs");
       const research=await openConfiguredEvolution(researchOptions);
       session=await createNativeEditSession({store,solver,research});
       result=await (command==="native-submit"?session.submit(request):session.converge(request));

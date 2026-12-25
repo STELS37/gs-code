@@ -5,7 +5,7 @@ import {createServer} from "node:http";
 import path from "node:path";
 import {z} from "./zero-dep-schema.mjs";
 import {canonical} from "./snapshot.mjs";
-import {createEvolutionInventory,verifyInventoryNode,verifyInventorySummary,inventoryIdentity,inventorySchema} from "./evolution-inventory.mjs";
+import {createEvolutionInventory,verifyInventoryNode,verifyInventorySummary,inventoryIdentity,inventorySchema} from "./evolution.mjs";
 import {bundleSchema,validateEvolutionRecord,evolutionReferences,writeEvolutionCatalog,portableEvolutionKind,exchangeEvolutionKind} from "./evolution.mjs";
 
 export const evolutionPeerSchema="gs-code/evolution-peer-v1";

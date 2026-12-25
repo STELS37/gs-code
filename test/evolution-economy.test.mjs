@@ -8,7 +8,7 @@ import {fileURLToPath} from "node:url";
 import {openEvolutionStore} from "../src/evolution.mjs";
 import {nativeModuleClosure} from "../src/native-module-identity.mjs";
 import {buildEvaluatorScope} from "../src/evolution-evaluator-identity.mjs";
-import {verificationPortfolio,verificationEnvironment} from "../src/evolution-economy.mjs";
+import {verificationPortfolio,verificationEnvironment} from "../src/evolution.mjs";
 
 function workspace(t){
   const dir=mkdtempSync(join(tmpdir(),"gs-economy-"));

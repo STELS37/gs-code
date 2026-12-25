@@ -10,7 +10,7 @@ import {nativeGraphSchema} from "../src/native-program-codec.mjs";
 import {openNativeStore} from "../src/native-store.mjs";
 import {createNativeEditSession} from "../src/native-edit-session.mjs";
 import {openEvolutionStore} from "../src/evolution.mjs";
-import {openConfiguredEvolution} from "../src/evolution-config.mjs";
+import {openConfiguredEvolution} from "../src/evolution-mcp.mjs";
 import {openConfiguredEvolution as compatibilityOpen} from "../src/evolution-mcp.mjs";
 
 const cli=fileURLToPath(new URL("../src/cli.mjs",import.meta.url));

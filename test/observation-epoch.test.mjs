@@ -7,7 +7,7 @@ import {engine} from "../src/graph.mjs";
 import {createEngine} from "../src/engine.mjs";
 import {typescriptProvider} from "../src/adapters/typescript.mjs";
 import {openSnapshotStore} from "../src/snapshot-store.mjs";
-import {createObservationEpoch,recordObservations,observationsMatch,restoreObservations} from "../src/observations.mjs";
+import {createObservationEpoch,recordObservations,observationsMatch,restoreObservations} from "../src/engine.mjs";
 import {captureKey} from "../src/engine.mjs";
 
 function fixture(t,files,options={}){

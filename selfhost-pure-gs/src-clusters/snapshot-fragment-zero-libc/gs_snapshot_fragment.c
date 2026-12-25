@@ -213,6 +213,29 @@ static int validate_component_id(const char *s) {
     return 1;
 }
 
+/* R5: Snapshot lookup field check matching src/snapshot-access.mjs */
+static int validate_lookup_field(const char *col, const char *fld) {
+    if (c_streq(col, "inputs")) return c_streq(fld, "file");
+    if (c_streq(col, "nodes")) return c_streq(fld, "id") || c_streq(fld, "name") || c_streq(fld, "file") || c_streq(fld, "owner");
+    if (c_streq(col, "edges") || c_streq(col, "flow.edges")) return c_streq(fld, "from") || c_streq(fld, "to");
+    if (c_streq(col, "effects") || c_streq(col, "boundaries") || c_streq(col, "flow.boundaries")) return c_streq(fld, "owner");
+    if (c_streq(col, "flow.ports") || c_streq(col, "interfaces.facts")) return c_streq(fld, "id") || c_streq(fld, "owner");
+    if (c_streq(col, "interfaces.links") || c_streq(col, "interfaces.checks")) return c_streq(fld, "endpoint");
+    return 0;
+}
+
+/* R5: Inventory leaf/branch bound matching src/evolution-inventory.mjs */
+static int validate_inventory_node(unsigned long prefix_len, unsigned long count, unsigned long leaf_size, unsigned long is_leaf) {
+    if (leaf_size == 0 || prefix_len > 64) return 0;
+    if (is_leaf) return count <= leaf_size ? 1 : 0;
+    return (count > leaf_size && prefix_len < 64) ? 1 : 0;
+}
+
+/* R5: Observation epoch & capture match matching src/observations.mjs */
+static int validate_obs_match(unsigned long all_ok, unsigned long epoch_ok) {
+    return (all_ok != 0 && epoch_ok != 0) ? 1 : 0;
+}
+
 static void out_i64(long v) {
     if (v < 0) {
         out_str("-");
@@ -328,6 +351,23 @@ static int run_selftest(void) {
     CHK(validate_component_id("") == 0);
     CHK(validate_component_id("-bad") == 0);
     CHK(validate_component_id("bad/id") == 0);
+
+    /* R5: lookup-field-ok (snapshot-access.mjs) */
+    CHK(validate_lookup_field("nodes", "owner") == 1);
+    CHK(validate_lookup_field("interfaces.links", "endpoint") == 1);
+    CHK(validate_lookup_field("nodes", "bogus") == 0);
+    CHK(validate_lookup_field("inputs", "id") == 0);
+
+    /* R5: inv-node-ok (evolution-inventory.mjs) */
+    CHK(validate_inventory_node(2, 16, 16, 1) == 1);
+    CHK(validate_inventory_node(2, 17, 16, 1) == 0);
+    CHK(validate_inventory_node(2, 17, 16, 0) == 1);
+    CHK(validate_inventory_node(64, 17, 16, 0) == 0);
+
+    /* R5: obs-match (observations.mjs) */
+    CHK(validate_obs_match(1, 1) == 1);
+    CHK(validate_obs_match(1, 0) == 0);
+    CHK(validate_obs_match(0, 1) == 0);
 
     #undef CHK
 
@@ -463,6 +503,26 @@ long gs_main(long argc, char **argv) {
     }
     if (c_streq(cmd, "component-id") && argc == 3) {
         if (!validate_component_id(argv[2])) { out_str("INVALID\n"); return 1; }
+        out_str("OK\n");
+        return 0;
+    }
+    if (c_streq(cmd, "lookup-field-ok") && argc == 4) {
+        if (!validate_lookup_field(argv[2], argv[3])) { out_str("INVALID\n"); return 1; }
+        out_str("OK\n");
+        return 0;
+    }
+    if (c_streq(cmd, "inv-node-ok") && argc == 6) {
+        unsigned long pl, cnt, ls, is_l;
+        if (!parse_u64_ok(argv[2], &pl) || !parse_u64_ok(argv[3], &cnt) ||
+            !parse_u64_ok(argv[4], &ls) || !parse_u64_ok(argv[5], &is_l)) return 2;
+        if (!validate_inventory_node(pl, cnt, ls, is_l)) { out_str("INVALID\n"); return 1; }
+        out_str("OK\n");
+        return 0;
+    }
+    if (c_streq(cmd, "obs-match") && argc == 4) {
+        unsigned long a, b;
+        if (!parse_u64_ok(argv[2], &a) || !parse_u64_ok(argv[3], &b)) return 2;
+        if (!validate_obs_match(a, b)) { out_str("INVALID\n"); return 1; }
         out_str("OK\n");
         return 0;
     }

@@ -1,8 +1,8 @@
+import {hostname,cpus} from "node:os";
 // A portable evidence graph for collaborative research. Immutable facts share
 // content identities; native experiments are re-derived, not trusted receipts.
 import {canonical,hashObject} from "./snapshot.mjs";
 import {openNativeJournal,NativeJournalConflict,ensureDirectory,publishFile} from "./native-journal.mjs";
-import {createEvolutionInventory} from "./evolution-inventory.mjs";
 import {nativeObjectPageSize} from "./native-journal-object-pages.mjs";
 import {createNativeWorkCoordinator} from "./native-work.mjs";
 import {nativeResources,quoteNativeWorkspace,reserveNativeWorkspace} from "./native-resources.mjs";
@@ -12,8 +12,6 @@ import {compileNativeTask,nativeTaskGoalViews} from "./native-proof.mjs";
 import {nativeArithmeticTuningTarget,nativeArithmeticTuningTargets} from "./native-codegen.mjs";
 import {assertProgram,evaluateEvolutionExperiment,evolutionEvidenceBody,evolutionMetric as metric} from "./evolution-evaluator.mjs";
 import {evaluatorIdentity,evaluatorScope} from "./evolution-evaluator-identity.mjs";
-import {verificationTimingSchema,verificationTimingBody,isVerificationTiming,verificationMeasurement,verificationTimer,verificationCostKey,
-  evidenceBytes,verificationPortfolio} from "./evolution-economy.mjs";
 import {createEvolutionAnalysis} from "./evolution-analysis.mjs";
 import {execFileSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
@@ -1428,3 +1426,187 @@ export function writeEvolutionCatalog(directory,bundle){
   }
   return {inserted,reused:records.length-inserted};
 }
+
+// Consolidated R5: evolution-economy.mjs & evolution-inventory.mjs
+// Local economic observations are not portable mathematical evidence.
+// One cost receipt per exact evidence/runtime context, no write on a cache hit.
+const _eeId=z.string().regex(/^[a-f0-9]{64}$/),_eeNat=z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
+export const verificationTimingSchema="gs-code/verification-timing-v1";
+let environment;
+export function verificationEnvironment(){
+  return environment??=hashObject(["gs-code/verification-environment-v1",hostname(),cpus()[0]?.model??"",
+    process.platform,process.arch,process.versions.node,process.versions.v8]);
+}
+export const verificationCostKey=(evidence,environment=verificationEnvironment())=>
+  hashObject([verificationTimingSchema,evidence,environment]);
+export const verificationTimingBody=z.strictObject({schema:z.literal(verificationTimingSchema),
+  key:_eeId,environment:_eeId,evaluator:_eeId,experiment:_eeId,evidence:_eeId,wallNs:_eeNat,cpuNs:_eeNat,evidenceBytes:_eeNat})
+  .refine(b=>b.key===verificationCostKey(b.evidence,b.environment),"Inconsistent verification cost context");
+export const isVerificationTiming=r=>r.kind==="timing"&&r.body.schema===verificationTimingSchema;
+export const evidenceBytes=record=>Buffer.byteLength(JSON.stringify(canonical(record)));
+export function verificationMeasurement(record,wallNs,cpuNs){
+  const environment=verificationEnvironment();
+  return verificationTimingBody.parse({schema:verificationTimingSchema,key:verificationCostKey(record.id,environment),
+    environment,evaluator:record.body.evaluator,experiment:record.body.experiment,evidence:record.id,
+    wallNs,cpuNs,evidenceBytes:evidenceBytes(record)});
+}
+export function verificationTimer(){
+  const start=process.hrtime.bigint(),cpu=process.cpuUsage();
+  return ()=>{const usage=process.cpuUsage(cpu);return {wallNs:Number(process.hrtime.bigint()-start),
+    cpuNs:(usage.user+usage.system)*1000};};
+}
+export const economicRequest=z.strictObject({budgetMs:_eeNat,valuePerCaseMs:_eeNat,exploreUnmeasured:z.boolean().optional()});
+export function verificationPortfolio(items,request,observations,evaluator){
+  const {budgetMs,valuePerCaseMs,exploreUnmeasured=true}=economicRequest.parse(request),
+    budget=BigInt(budgetMs)*1000000n,value=BigInt(valuePerCaseMs)*1000000n,environment=verificationEnvironment(),
+    candidates=[],unknown=[],rows=[];
+  for(const work of items){
+    if(!work.automatic)continue;
+    const samples=observations(work.experiment).filter(r=>r.environment===environment);
+    if(!samples.length){unknown.push(work.id);continue;}
+    // Exact experiment on this host; an older evaluator is explicitly a
+    // forecast, not a current measured runtime or a guarantee.
+    const cost=BigInt(samples.reduce((max,r)=>Math.max(max,r.wallNs),1)),cases=Math.max(1,work.localCases);
+    const benefit=value*BigInt(cases);
+    candidates.push({key:work.id,cost,benefit});
+    rows.push({work:work.id,experiment:work.experiment,caseCount:cases,estimatedCostNs:String(cost),
+      assignedBenefitNs:String(benefit),samples:samples.length,
+      basis:samples.some(r=>r.evaluator===evaluator)?"same-evaluator":"historical-evaluator"});
+  }
+  const selected=selectOptimizationPortfolio(candidates,budget);
+  return {schema:"gs-code/verification-economy-v1",budgetMs,valuePerCaseMs,method:selected.method,
+    selected:selected.selected,estimatedCostNs:String(selected.cost),estimatedNetNs:String(selected.net),
+    measuredCandidates:rows,unmeasured:unknown,
+    ...(exploreUnmeasured&&budget>0n&&!selected.selected.length&&unknown.length?{exploration:unknown[0]}:{}),
+    scope:"Soft wall-time forecast for exact experiments from local measurements. Case value is supplied by the caller, not inferred truth or correctness. Unmeasured candidates remain eligible for explicit work or exploration; a running verification may exceed its estimate."};
+}
+
+// Canonical radix Merkle set. Persistent path copying keeps a published
+// root stable while later records are added; unchanged nodes share hashes.
+export const inventorySchema="gs-code/evolution-inventory-v1";
+const _eiWidth=64,leafSize=32,hex="0123456789abcdef";
+const validId=x=>typeof x==="string"&&/^[0-9a-f]{64}$/.test(x);
+const validPrefix=x=>typeof x==="string"&&/^[0-9a-f]{0,64}$/.test(x);
+const digest=(prefix,kind,data)=>hashObject([inventorySchema,prefix,kind,data]);
+function leaf(prefix,ids){
+  const keys=[...ids].sort();
+  return {prefix,count:keys.length,hash:digest(prefix,"leaf",keys),ids:keys};
+}
+function branch(prefix,children){
+  return {prefix,count:children.reduce((n,c)=>n+c.count,0),
+    hash:digest(prefix,"branch",children.map(c=>[c.prefix,c.count,c.hash])),children};
+}
+const header=({prefix,count,hash})=>({prefix,count,hash});
+function build(ids,prefix){
+  if(ids.length<=leafSize)return {count:ids.length,ids:new Set(ids)};
+  const groups=new Map();
+  for(const id of ids){
+    const k=id[prefix.length];
+    if(!groups.has(k))groups.set(k,[]);
+    groups.get(k).push(id);
+  }
+  return {count:ids.length,children:new Map([...groups].map(([k,keys])=>[k,build(keys,prefix+k)]))};
+}
+function insert(node,id,prefix){
+  if(!node.children){
+    if(node.ids.has(id))return node;
+    return build([...node.ids,id],prefix);
+  }
+  const k=id[prefix.length],old=node.children.get(k),child=old?insert(old,id,prefix+k):build([id],prefix+k);
+  if(old===child)return node;
+  const children=new Map(node.children);children.set(k,child);
+  return {count:node.count+1,children};
+}
+function describe(node,prefix){
+  if(node.cached)return node.cached;
+  if(!node.children)return node.cached=leaf(prefix,node.ids);
+  const children=[];
+  for(const k of hex){
+    const child=node.children.get(k);
+    if(child)children.push(header(describe(child,prefix+k)));
+  }
+  return node.cached=branch(prefix,children);
+}
+function locate(root,prefix){
+  if(!validPrefix(prefix))throw new Error("Invalid evolution inventory prefix");
+  let n=root,p="";
+  for(const digit of prefix){
+    if(!n.children)return leaf(prefix,[...n.ids].filter(id=>id.startsWith(prefix)));
+    n=n.children.get(digit);p+=digit;
+    if(!n)return leaf(prefix,[]);
+  }
+  return describe(n,p);
+}
+function contains(root,id){
+  if(!validId(id))return false;
+  let n=root,i=0;
+  while(n.children){n=n.children.get(id[i++]);if(!n)return false;}
+  return n.ids.has(id);
+}
+function snapshot(root){
+  return Object.freeze({has:id=>contains(root,id),node:(prefix="")=>structuredClone(locate(root,prefix)),
+    summary:(prefix="")=>header(locate(root,prefix)),size:root.count});
+}
+export function createEvolutionInventory(ids=[]){
+  const keys=[...new Set(ids)];
+  if(!keys.every(validId))throw new Error("Invalid evolution inventory identity");
+  let root=build(keys,"");
+  return Object.freeze({
+    add(id){
+      if(!validId(id))throw new Error("Invalid evolution inventory identity");
+      const next=insert(root,id,"");
+      if(next===root)return false;
+      root=next;return true;
+    },
+    has:id=>contains(root,id),node:(prefix="")=>structuredClone(locate(root,prefix)),
+    summary:(prefix="")=>header(locate(root,prefix)),
+    snapshot:()=>snapshot(root),get size(){return root.count;}
+  });
+}
+export function verifyInventorySummary(value,expected={}){
+  const fail=()=>{throw new Error("Invalid evolution inventory summary");};
+  if(!value||typeof value!=="object"||Array.isArray(value)||
+     Object.keys(value).sort().join(",")!=="count,hash,prefix"||!validPrefix(value.prefix)||
+     !validId(value.hash)||!Number.isSafeInteger(value.count)||value.count<0)fail();
+  const {prefix,count,hash}=value;
+  if(expected.prefix!==undefined&&prefix!==expected.prefix||
+     expected.count!==undefined&&count!==expected.count||
+     expected.hash!==undefined&&hash!==expected.hash)fail();
+  return {prefix,count,hash};
+}
+// Each child commits to the prefix, count and hash. Only validated leaf
+// identities are requested; a received descriptor cannot name arbitrary paths.
+export function verifyInventoryNode(value,expected={}){
+  const fail=()=>{throw new Error("Invalid evolution inventory node");};
+  if(!value||typeof value!=="object")fail();
+  const {prefix,count,hash}=verifyInventorySummary(header(value),expected);
+  let actual;
+  if(Array.isArray(value.ids)){
+    if(Object.keys(value).sort().join(",")!=="count,hash,ids,prefix"||
+       count!==value.ids.length||count>leafSize)fail();
+    let previous="";
+    for(const id of value.ids){
+      if(!validId(id)||!id.startsWith(prefix)||id<=previous)fail();
+      previous=id;
+    }
+    actual=leaf(prefix,value.ids);
+  }else if(Array.isArray(value.children)){
+    if(Object.keys(value).sort().join(",")!=="children,count,hash,prefix"||
+       count<=leafSize||prefix.length>=_eiWidth||value.children.length<1||value.children.length>16)fail();
+    let previous="";
+    for(const c of value.children){
+      verifyInventorySummary(c);
+      if(!c.prefix.startsWith(prefix)||c.prefix.length!==prefix.length+1||
+        c.prefix<=previous||c.count<1)fail();
+      previous=c.prefix;
+    }
+    actual=branch(prefix,value.children);
+  }else fail();
+  if(actual.hash!==hash||actual.count!==count)fail();
+  return actual;
+}
+export function inventoryIdentity(value){
+  if(!validId(value))throw new Error("Invalid evolution content identity");
+  return value;
+}
+

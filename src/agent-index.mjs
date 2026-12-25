@@ -4,7 +4,7 @@
 import {assertSnapshot,digest} from "./snapshot.mjs";
 import {createTraversalIndex} from "./traversal.mjs";
 import {sourceFocus} from "./source-location.mjs";
-import {residentSnapshotAccess} from "./snapshot-access.mjs";
+import {residentSnapshotAccess} from "./snapshot-store.mjs";
 import {planMigration,previewPinnedMigration,createMigrationWorkspace} from "./migration.mjs";
 
 const cmp=(a,b)=>a<b?-1:a>b?1:0;

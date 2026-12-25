@@ -6,7 +6,7 @@ import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {engine} from "../src/graph.mjs";
 import {createEngine} from "../src/engine.mjs";
-import {recordObservations,observationsMatch} from "../src/observations.mjs";
+import {recordObservations,observationsMatch} from "../src/engine.mjs";
 import {digest} from "../src/snapshot.mjs";
 import {mergeOrderedRecordRuns} from "../src/ordered-records.mjs";
 import {canonicalTypeDisplay} from "../src/adapters/typescript-types.mjs";

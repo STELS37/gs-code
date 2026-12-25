@@ -14,8 +14,15 @@ Standalone zero-libc ELF64 (`gs_snapshot_fragment.elf`) consolidating and retiri
 - `src/coverage-catalog.mjs` (51 LOC, R4 under C-FREEZE)
 - `src/verification-priority.mjs` (91 LOC, R4 under C-FREEZE)
 - `src/workspace.mjs` (165 LOC, R4 under C-FREEZE)
+- `src/snapshot-access.mjs` (53 LOC, R5 under C-FREEZE)
+- `src/evolution-economy.mjs` (56 LOC, R5 under C-FREEZE)
+- `src/agent-mcp.mjs` (82 LOC, R5 under C-FREEZE)
+- `src/evolution-inventory.mjs` (129 LOC, R5 under C-FREEZE)
+- `src/shared-capture.mjs` (130 LOC, R5 under C-FREEZE)
+- `src/evolution-config.mjs` (133 LOC, R5 under C-FREEZE)
+- `src/observations.mjs` (161 LOC, R5 under C-FREEZE)
 
-Sole callers migrated: `src/snapshot-store.mjs`, `src/evolution.mjs`, `src/cli.mjs`, `src/contracts.mjs`, `src/graph.mjs`, `src/engine.mjs`, `src/agent-session.mjs`.
+Sole callers migrated: `src/snapshot-store.mjs`, `src/evolution.mjs`, `src/cli.mjs`, `src/contracts.mjs`, `src/graph.mjs`, `src/engine.mjs`, `src/agent-session.mjs`, `src/agent-index.mjs`, `src/evolution-agenda.mjs`, `src/evolution-exchange.mjs`, `src/evolution-mcp.mjs`, `src/mcp-stdio.mjs`.
 
 ## Runtime Reuse & Security
 - Reuses `selfhost-pure-gs/runtime/gs_core_runtime.h`, `gs_validate.h`, `gs_rt_fs.s`.
