@@ -155,6 +155,14 @@ static void check_text_bounds(const char *raw, const char *max_str) {
 }
 
 int gs_main(int argc, char **argv) {
+    if (argc == 2 && streq(argv[1], "--selftest")) {
+        if (!starts_with_ascii_ci("IMAGE/PNG", "image/")) fail("SELFTEST_FAIL");
+        if (starts_with_ascii_ci("video/mp4", "image/")) fail("SELFTEST_FAIL");
+        u64 v = 0;
+        if (!parse_u64_strict("9007199254740991", &v, 0) || v != 9007199254740991ULL) fail("SELFTEST_FAIL");
+        if (parse_u64_strict("9007199254740992", &v, 0)) fail("SELFTEST_FAIL");
+        ok("SELFTEST_OK");
+    }
     if (argc < 3) fail("USAGE");
     const char *mode = argv[1];
     if (streq(mode, "physical") && argc == 3) check_physical(argv[2]);

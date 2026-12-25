@@ -125,6 +125,11 @@ static void check_page_int(const char *s, const char *allow_zero_s) {
 }
 
 int gs_main(int argc, char **argv) {
+    if (argc == 2 && streq(argv[1], "--selftest")) {
+        if (!is_bidi_control(8238) || !is_control_cp(127) || is_control_cp('A')) fail("SELFTEST_FAIL");
+        if (!is_ecma_ws(12288) || !is_ecma_ws(65279) || is_ecma_ws('x')) fail("SELFTEST_FAIL");
+        ok("SELFTEST_OK");
+    }
     if (argc < 3) fail("USAGE");
     if (streq(argv[1], "emoji") && argc == 3) check_emoji(argv[2]);
     if (streq(argv[1], "page-int") && argc == 4) check_page_int(argv[2], argv[3]);

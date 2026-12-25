@@ -62,9 +62,9 @@ def main():
     check(
         rc == 0
         and data.get("status") == "PASS"
-        and data.get("passed") == 20
-        and data.get("total") == 20
-        and data.get("sha_entries") == 80
+        and data.get("passed") == 24
+        and data.get("total") == 24
+        and data.get("sha_entries") == 96
         and data.get("interp") == 0
         and data.get("dyn_sec") == 0,
         f"verify live rc={rc} out={out} err={err}",
