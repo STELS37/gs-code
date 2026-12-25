@@ -857,239 +857,239 @@ if [ -x "$ZLG_DIR/gs_verify_visual_semantics.elf" ]; then
     echo "GS_VISUAL_SEMANTICS=FAIL"
   fi
 fi
-if [ -x "$ZLG_DIR/gs_verify_bundles_110.elf" ]; then
-  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_bundles_110.elf" --root "$ROOT" >/dev/null 2>&1; then
+if [ -x "$ZLG_DIR/gs_verify_all_trees_master.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_all_trees_master.elf" --dir "$ROOT/selfhost-pure-gs/gates/bundles-110" >/dev/null 2>&1; then
     echo "GS_BUNDLES_110=PASS"
   else
     echo "GS_BUNDLES_110=FAIL"
   fi
 fi
-if [ -x "$ZLG_DIR/gs_verify_src_zero_ts_gate.elf" ]; then
-  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_src_zero_ts_gate.elf" --root "$ROOT" >/dev/null 2>&1; then
+if [ -x "$ZLG_DIR/gs_verify_all_trees_master.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_all_trees_master.elf" --dir "$ROOT/integration/src-zero-ts-gate" >/dev/null 2>&1; then
     echo "GS_SRC_ZERO_TS_GATE=PASS"
   else
     echo "GS_SRC_ZERO_TS_GATE=FAIL"
   fi
 fi
-if [ -x "$ZLG_DIR/gs_verify_native_subsystems_gate.elf" ]; then
-  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_native_subsystems_gate.elf" --root "$ROOT" >/dev/null 2>&1; then
+if [ -x "$ZLG_DIR/gs_verify_all_trees_master.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_all_trees_master.elf" --dir "$ROOT/integration/native-subsystems-zero-libc/gate" >/dev/null 2>&1; then
     echo "GS_NATIVE_SUBSYSTEMS_GATE=PASS"
   else
     echo "GS_NATIVE_SUBSYSTEMS_GATE=FAIL"
   fi
 fi
-if [ -x "$ZLG_DIR/gs_verify_office_managers_gate.elf" ]; then
-  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_office_managers_gate.elf" --root "$ROOT" >/dev/null 2>&1; then
+if [ -x "$ZLG_DIR/gs_verify_all_trees_master.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_all_trees_master.elf" --dir "$ROOT/integration/office-managers-zero-libc/gate" >/dev/null 2>&1; then
     echo "GS_OFFICE_MANAGERS_GATE=PASS"
   else
     echo "GS_OFFICE_MANAGERS_GATE=FAIL"
   fi
 fi
-if [ -x "$ZLG_DIR/gs_verify_http_suite_gate.elf" ]; then
-  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_http_suite_gate.elf" --root "$ROOT" >/dev/null 2>&1; then
+if [ -x "$ZLG_DIR/gs_verify_all_trees_master.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_all_trees_master.elf" --dir "$ROOT/integration/http-zero-libc/gate" >/dev/null 2>&1; then
     echo "GS_HTTP_SUITE_GATE=PASS"
   else
     echo "GS_HTTP_SUITE_GATE=FAIL"
   fi
 fi
-if [ -x "$ZLG_DIR/gs_verify_vscode_suite_gate.elf" ]; then
-  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_vscode_suite_gate.elf" --root "$ROOT" >/dev/null 2>&1; then
+if [ -x "$ZLG_DIR/gs_verify_all_trees_master.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_all_trees_master.elf" --dir "$ROOT/integration/vscode-zero-libc/gate" >/dev/null 2>&1; then
     echo "GS_VSCODE_SUITE_GATE=PASS"
   else
     echo "GS_VSCODE_SUITE_GATE=FAIL"
   fi
 fi
-if [ -x "$ZLG_DIR/gs_verify_master_suites_gate.elf" ]; then
-  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_master_suites_gate.elf" --root "$ROOT" >/dev/null 2>&1; then
+if [ -x "$ZLG_DIR/gs_verify_all_trees_master.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_all_trees_master.elf" --dir "$ROOT/selfhost-pure-gs/gates/master-suites-gate" >/dev/null 2>&1; then
     echo "GS_MASTER_SUITES_GATE=PASS"
   else
     echo "GS_MASTER_SUITES_GATE=FAIL"
   fi
 fi
-if [ -x "$ZLG_DIR/gs_verify_subsystems_gate.elf" ]; then
-  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_subsystems_gate.elf" --root "$ROOT" >/dev/null 2>&1; then
+if [ -x "$ZLG_DIR/gs_verify_all_trees_master.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_all_trees_master.elf" --dir "$ROOT/selfhost-pure-gs/gates/subsystems-gate" >/dev/null 2>&1; then
     echo "GS_SUBSYSTEMS_GATE=PASS"
   else
     echo "GS_SUBSYSTEMS_GATE=FAIL"
   fi
 fi
-if [ -x "$ZLG_DIR/gs_verify_src_adapters_gate.elf" ]; then
-  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_src_adapters_gate.elf" --root "$ROOT" >/dev/null 2>&1; then
+if [ -x "$ZLG_DIR/gs_verify_all_trees_master.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_all_trees_master.elf" --dir "$ROOT/integration/src-adapters-stdlib-zero-libc/gate" >/dev/null 2>&1; then
     echo "GS_SRC_ADAPTERS_GATE=PASS"
   else
     echo "GS_SRC_ADAPTERS_GATE=FAIL"
   fi
 fi
-if [ -x "$ZLG_DIR/gs_verify_greenchat_suite_gate.elf" ]; then
-  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_greenchat_suite_gate.elf" --root "$ROOT" >/dev/null 2>&1; then
+if [ -x "$ZLG_DIR/gs_verify_all_trees_master.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_all_trees_master.elf" --dir "$ROOT/integration/greenchat-zero-libc/gate" >/dev/null 2>&1; then
     echo "GS_GREENCHAT_SUITE_GATE=PASS"
   else
     echo "GS_GREENCHAT_SUITE_GATE=FAIL"
   fi
 fi
-if [ -x "$ZLG_DIR/gs_verify_native_extra_gate.elf" ]; then
-  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_native_extra_gate.elf" --root "$ROOT" >/dev/null 2>&1; then
+if [ -x "$ZLG_DIR/gs_verify_all_trees_master.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_all_trees_master.elf" --dir "$ROOT/integration/native-extra-zero-libc/gate" >/dev/null 2>&1; then
     echo "GS_NATIVE_EXTRA_GATE=PASS"
   else
     echo "GS_NATIVE_EXTRA_GATE=FAIL"
   fi
 fi
-if [ -x "$ZLG_DIR/gs_verify_apps_zero_libc.elf" ]; then
-  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_apps_zero_libc.elf" --root "$ROOT" >/dev/null 2>&1; then
+if [ -x "$ZLG_DIR/gs_verify_all_trees_master.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_all_trees_master.elf" --dir "$ROOT/integration/apps-zero-libc" >/dev/null 2>&1; then
     echo "GS_APPS_ZERO_LIBC=PASS"
   else
     echo "GS_APPS_ZERO_LIBC=FAIL"
   fi
 fi
-if [ -x "$ZLG_DIR/gs_verify_native_checkers.elf" ]; then
-  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_native_checkers.elf" --root "$ROOT" >/dev/null 2>&1; then
+if [ -x "$ZLG_DIR/gs_verify_all_trees_master.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_all_trees_master.elf" --dir "$ROOT/integration/native-checkers-zero-libc" >/dev/null 2>&1; then
     echo "GS_NATIVE_CHECKERS=PASS"
   else
     echo "GS_NATIVE_CHECKERS=FAIL"
   fi
 fi
-if [ -x "$ZLG_DIR/gs_verify_core_tests_gate.elf" ]; then
-  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_core_tests_gate.elf" --root "$ROOT" >/dev/null 2>&1; then
+if [ -x "$ZLG_DIR/gs_verify_all_trees_master.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_all_trees_master.elf" --dir "$ROOT/test/zero-libc-core-suites/gate" >/dev/null 2>&1; then
     echo "GS_CORE_TESTS_GATE=PASS"
   else
     echo "GS_CORE_TESTS_GATE=FAIL"
   fi
 fi
-if [ -x "$ZLG_DIR/gs_verify_myvpn_integration.elf" ]; then
-  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_myvpn_integration.elf" --root "$ROOT" >/dev/null 2>&1; then
+if [ -x "$ZLG_DIR/gs_verify_all_trees_master.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_all_trees_master.elf" --dir "$ROOT/integration/myvpn" >/dev/null 2>&1; then
     echo "GS_MYVPN_INTEGRATION=PASS"
   else
     echo "GS_MYVPN_INTEGRATION=FAIL"
   fi
 fi
-if [ -x "$ZLG_DIR/gs_verify_vscode_zero_libc.elf" ]; then
-  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_vscode_zero_libc.elf" --root "$ROOT" >/dev/null 2>&1; then
+if [ -x "$ZLG_DIR/gs_verify_all_trees_master.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_all_trees_master.elf" --dir "$ROOT/integration/vscode-zero-libc" >/dev/null 2>&1; then
     echo "GS_VSCODE_ZERO_LIBC=PASS"
   else
     echo "GS_VSCODE_ZERO_LIBC=FAIL"
   fi
 fi
-if [ -x "$ZLG_DIR/gs_verify_src_adapters_root.elf" ]; then
-  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_src_adapters_root.elf" --root "$ROOT" >/dev/null 2>&1; then
+if [ -x "$ZLG_DIR/gs_verify_all_trees_master.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_all_trees_master.elf" --dir "$ROOT/integration/src-adapters-stdlib-zero-libc" >/dev/null 2>&1; then
     echo "GS_SRC_ADAPTERS_ROOT=PASS"
   else
     echo "GS_SRC_ADAPTERS_ROOT=FAIL"
   fi
 fi
-if [ -x "$ZLG_DIR/gs_verify_slteshka.elf" ]; then
-  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_slteshka.elf" --root "$ROOT" >/dev/null 2>&1; then
+if [ -x "$ZLG_DIR/gs_verify_all_trees_master.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_all_trees_master.elf" --dir "$ROOT/integration/slteshka" >/dev/null 2>&1; then
     echo "GS_SLTESHKA=PASS"
   else
     echo "GS_SLTESHKA=FAIL"
   fi
 fi
-if [ -x "$ZLG_DIR/gs_verify_http_wire.elf" ]; then
-  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_http_wire.elf" --root "$ROOT" >/dev/null 2>&1; then
+if [ -x "$ZLG_DIR/gs_verify_all_trees_master.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_all_trees_master.elf" --dir "$ROOT/integration/native-http-wire-zero-libc" >/dev/null 2>&1; then
     echo "GS_HTTP_WIRE=PASS"
   else
     echo "GS_HTTP_WIRE=FAIL"
   fi
 fi
-if [ -x "$ZLG_DIR/gs_verify_native_json.elf" ]; then
-  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_native_json.elf" --root "$ROOT" >/dev/null 2>&1; then
+if [ -x "$ZLG_DIR/gs_verify_all_trees_master.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_all_trees_master.elf" --dir "$ROOT/integration/native-json-zero-libc" >/dev/null 2>&1; then
     echo "GS_NATIVE_JSON=PASS"
   else
     echo "GS_NATIVE_JSON=FAIL"
   fi
 fi
-if [ -x "$ZLG_DIR/gs_verify_http_wallet.elf" ]; then
-  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_http_wallet.elf" --root "$ROOT" >/dev/null 2>&1; then
+if [ -x "$ZLG_DIR/gs_verify_all_trees_master.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_all_trees_master.elf" --dir "$ROOT/integration/http/zero-libc" >/dev/null 2>&1; then
     echo "GS_HTTP_WALLET=PASS"
   else
     echo "GS_HTTP_WALLET=FAIL"
   fi
 fi
-if [ -x "$ZLG_DIR/gs_verify_om_policy.elf" ]; then
-  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_om_policy.elf" --root "$ROOT" >/dev/null 2>&1; then
+if [ -x "$ZLG_DIR/gs_verify_all_trees_master.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_all_trees_master.elf" --dir "$ROOT/integration/office-managers/zero-libc" >/dev/null 2>&1; then
     echo "GS_OM_POLICY=PASS"
   else
     echo "GS_OM_POLICY=FAIL"
   fi
 fi
-if [ -x "$ZLG_DIR/gs_verify_greenchat_standalone.elf" ]; then
-  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_greenchat_standalone.elf" --root "$ROOT" >/dev/null 2>&1; then
+if [ -x "$ZLG_DIR/gs_verify_all_trees_master.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_all_trees_master.elf" --dir "$ROOT/integration/greenchat-standalone" >/dev/null 2>&1; then
     echo "GS_GREENCHAT_STANDALONE=PASS"
   else
     echo "GS_GREENCHAT_STANDALONE=FAIL"
   fi
 fi
-if [ -x "$ZLG_DIR/gs_verify_greenchat_mjs_gate.elf" ]; then
-  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_greenchat_mjs_gate.elf" --root "$ROOT" >/dev/null 2>&1; then
+if [ -x "$ZLG_DIR/gs_verify_all_trees_master.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_all_trees_master.elf" --dir "$ROOT/integration/greenchat-mjs-zero-libc/gate" >/dev/null 2>&1; then
     echo "GS_GREENCHAT_MJS_GATE=PASS"
   else
     echo "GS_GREENCHAT_MJS_GATE=FAIL"
   fi
 fi
-if [ -x "$ZLG_DIR/gs_verify_native_json_stream.elf" ]; then
-  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_native_json_stream.elf" --root "$ROOT" >/dev/null 2>&1; then
+if [ -x "$ZLG_DIR/gs_verify_all_trees_master.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_all_trees_master.elf" --dir "$ROOT/integration/native-json-zero-libc/stream" >/dev/null 2>&1; then
     echo "GS_NATIVE_JSON_STREAM=PASS"
   else
     echo "GS_NATIVE_JSON_STREAM=FAIL"
   fi
 fi
-if [ -x "$ZLG_DIR/gs_verify_src_adapters_phase2.elf" ]; then
-  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_src_adapters_phase2.elf" --root "$ROOT" >/dev/null 2>&1; then
+if [ -x "$ZLG_DIR/gs_verify_all_trees_master.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_all_trees_master.elf" --dir "$ROOT/integration/src-adapters-stdlib-zero-libc/phase2" >/dev/null 2>&1; then
     echo "GS_SRC_ADAPTERS_PHASE2=PASS"
   else
     echo "GS_SRC_ADAPTERS_PHASE2=FAIL"
   fi
 fi
-if [ -x "$ZLG_DIR/gs_verify_src_adapters_phase3.elf" ]; then
-  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_src_adapters_phase3.elf" --root "$ROOT" >/dev/null 2>&1; then
+if [ -x "$ZLG_DIR/gs_verify_all_trees_master.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_all_trees_master.elf" --dir "$ROOT/integration/src-adapters-stdlib-zero-libc/phase3" >/dev/null 2>&1; then
     echo "GS_SRC_ADAPTERS_PHASE3=PASS"
   else
     echo "GS_SRC_ADAPTERS_PHASE3=FAIL"
   fi
 fi
-if [ -x "$ZLG_DIR/gs_verify_src_adapters_phase4.elf" ]; then
-  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_src_adapters_phase4.elf" --root "$ROOT" >/dev/null 2>&1; then
+if [ -x "$ZLG_DIR/gs_verify_all_trees_master.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_all_trees_master.elf" --dir "$ROOT/integration/src-adapters-stdlib-zero-libc/phase4" >/dev/null 2>&1; then
     echo "GS_SRC_ADAPTERS_PHASE4=PASS"
   else
     echo "GS_SRC_ADAPTERS_PHASE4=FAIL"
   fi
 fi
-if [ -x "$ZLG_DIR/gs_verify_src_adapters_phase5.elf" ]; then
-  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_src_adapters_phase5.elf" --root "$ROOT" >/dev/null 2>&1; then
+if [ -x "$ZLG_DIR/gs_verify_all_trees_master.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_all_trees_master.elf" --dir "$ROOT/integration/src-adapters-stdlib-zero-libc/phase5" >/dev/null 2>&1; then
     echo "GS_SRC_ADAPTERS_PHASE5=PASS"
   else
     echo "GS_SRC_ADAPTERS_PHASE5=FAIL"
   fi
 fi
-if [ -x "$ZLG_DIR/gs_verify_http_gc_batch2.elf" ]; then
-  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_http_gc_batch2.elf" --root "$ROOT" >/dev/null 2>&1; then
+if [ -x "$ZLG_DIR/gs_verify_all_trees_master.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_all_trees_master.elf" --dir "$ROOT/integration/http-zero-libc/gc-batch2" >/dev/null 2>&1; then
     echo "GS_HTTP_GC_BATCH2=PASS"
   else
     echo "GS_HTTP_GC_BATCH2=FAIL"
   fi
 fi
-if [ -x "$ZLG_DIR/gs_verify_http_gc_batch3.elf" ]; then
-  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_http_gc_batch3.elf" --root "$ROOT" >/dev/null 2>&1; then
+if [ -x "$ZLG_DIR/gs_verify_all_trees_master.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_all_trees_master.elf" --dir "$ROOT/integration/http-zero-libc/gc-batch3" >/dev/null 2>&1; then
     echo "GS_HTTP_GC_BATCH3=PASS"
   else
     echo "GS_HTTP_GC_BATCH3=FAIL"
   fi
 fi
-if [ -x "$ZLG_DIR/gs_verify_agentic_arena.elf" ]; then
-  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_agentic_arena.elf" --root "$ROOT" >/dev/null 2>&1; then
+if [ -x "$ZLG_DIR/gs_verify_all_trees_master.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_all_trees_master.elf" --dir "$ROOT/integration/agentic-arena" >/dev/null 2>&1; then
     echo "GS_AGENTIC_ARENA=PASS"
   else
     echo "GS_AGENTIC_ARENA=FAIL"
   fi
 fi
-if [ -x "$ZLG_DIR/gs_verify_native_bench.elf" ]; then
-  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_native_bench.elf" --root "$ROOT" >/dev/null 2>&1; then
+if [ -x "$ZLG_DIR/gs_verify_all_trees_master.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_all_trees_master.elf" --dir "$ROOT/integration/native-bench-zero-libc" >/dev/null 2>&1; then
     echo "GS_NATIVE_BENCH=PASS"
   else
     echo "GS_NATIVE_BENCH=FAIL"
   fi
 fi
-if [ -x "$ZLG_DIR/gs_verify_gso_cache.elf" ]; then
-  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_gso_cache.elf" --root "$ROOT" >/dev/null 2>&1; then
+if [ -x "$ZLG_DIR/gs_verify_all_trees_master.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_all_trees_master.elf" --dir "$ROOT/integration/gso-cache-zero-libc" >/dev/null 2>&1; then
     echo "GS_GSO_CACHE=PASS"
   else
     echo "GS_GSO_CACHE=FAIL"
@@ -1102,8 +1102,8 @@ if [ -x "$ZLG_DIR/gs_verify_all_trees_master.elf" ]; then
     echo "GS_ALL_TREES_MASTER=FAIL"
   fi
 fi
-if [ -x "$ZLG_DIR/gs_verify_nak_v2_gate.elf" ]; then
-  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_nak_v2_gate.elf" --root "$ROOT" >/dev/null 2>&1; then
+if [ -x "$ZLG_DIR/gs_verify_all_trees_master.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_all_trees_master.elf" --dir "$ROOT/selfhost-pure-gs/gates/native-authoring-kernel-v2" >/dev/null 2>&1; then
     echo "GS_NAK_V2_GATE=PASS"
   else
     echo "GS_NAK_V2_GATE=FAIL"
@@ -1118,8 +1118,8 @@ for _omb in 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
     fi
   fi
 done
-if [ -x "$ZLG_DIR/gs_verify_native_app_zero_libc.elf" ]; then
-  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_native_app_zero_libc.elf" --root "$ROOT" >/dev/null 2>&1; then
+if [ -x "$ZLG_DIR/gs_verify_all_trees_master.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_all_trees_master.elf" --dir "$ROOT/integration/native-app/zero-libc" >/dev/null 2>&1; then
     echo "GS_NATIVE_APP_ZERO_LIBC=PASS"
   else
     echo "GS_NATIVE_APP_ZERO_LIBC=FAIL"

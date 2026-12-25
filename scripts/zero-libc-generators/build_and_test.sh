@@ -67,243 +67,7 @@ build_one gs_verify_gen_stack
 build_one gs_verify_provenance
 build_one gs_verify_gates_dir
 build_one gs_verify_visual_semantics
-build_one gs_verify_bundles_110
-build_one gs_verify_src_zero_ts_gate
-build_one gs_verify_native_subsystems_gate
-build_one gs_verify_office_managers_gate
-build_one gs_verify_http_suite_gate
-build_one gs_verify_vscode_suite_gate
-build_one gs_verify_master_suites_gate
-build_one gs_verify_subsystems_gate
-build_one gs_verify_src_adapters_gate
-build_one gs_verify_greenchat_suite_gate
-build_one gs_verify_native_extra_gate
-build_one gs_verify_apps_zero_libc
-build_one gs_verify_native_checkers
-build_one gs_verify_core_tests_gate
-build_one gs_verify_myvpn_integration
-build_one gs_verify_vscode_zero_libc
-build_one gs_verify_src_adapters_root
-build_one gs_verify_slteshka
-build_one gs_verify_http_wire
-build_one gs_verify_native_json
-build_one gs_verify_http_wallet
-build_one gs_verify_om_policy
-build_one gs_verify_greenchat_standalone
-build_one gs_verify_greenchat_mjs_gate
-build_one gs_verify_native_json_stream
-build_one gs_verify_src_adapters_phase2
-build_one gs_verify_src_adapters_phase3
-build_one gs_verify_src_adapters_phase4
-build_one gs_verify_src_adapters_phase5
-build_one gs_verify_http_gc_batch2
-build_one gs_verify_http_gc_batch3
-build_one gs_verify_agentic_arena
-build_one gs_verify_native_bench
-build_one gs_verify_gso_cache
 build_one gs_verify_all_trees_master
-build_one gs_verify_nak_v2_gate
-build_one gs_verify_om_batch3
-build_one gs_verify_om_batch4
-build_one gs_verify_om_batch5
-build_one gs_verify_om_batch6
-build_one gs_verify_om_batch7
-build_one gs_verify_om_batch8
-build_one gs_verify_om_batch9
-build_one gs_verify_om_batch10
-build_one gs_verify_om_batch11
-build_one gs_verify_om_batch12
-build_one gs_verify_om_batch13
-build_one gs_verify_om_batch14
-build_one gs_verify_om_batch15
-build_one gs_verify_om_batch16
-build_one gs_verify_om_batch17
-build_one gs_verify_om_batch2
-build_one gs_verify_om_batch18
-build_one gs_verify_om_batch19
-build_one gs_verify_om_batch20
-build_one gs_verify_native_app_zero_libc
-build_one gs_verify_native_subsys_batch2
-build_one gs_verify_native_subsys_batch3
-build_one gs_verify_native_subsys_batch4
-build_one gs_verify_native_subsys_batch5
-build_one gs_verify_native_subsys_batch6
-build_one gs_verify_native_subsys_batch7
-build_one gs_verify_native_subsys_batch8
-build_one gs_verify_native_subsys_batch9
-build_one gs_verify_native_subsys_batch10
-build_one gs_verify_native_subsys_batch11
-build_one gs_verify_native_subsys_batch12
-build_one gs_verify_native_subsys_batch13
-build_one gs_verify_native_subsys_batch14
-build_one gs_verify_native_subsys_batch15
-build_one gs_verify_native_subsys_batch16
-build_one gs_verify_native_subsys_batch17
-build_one gs_verify_native_subsys_batch18
-build_one gs_verify_native_subsys_batch19
-build_one gs_verify_native_subsys_batch20
-build_one gs_verify_native_subsys_batch21
-build_one gs_verify_native_subsys_batch22
-build_one gs_verify_greenchat_mjs_batch01
-build_one gs_verify_greenchat_mjs_batch02
-build_one gs_verify_greenchat_mjs_batch03
-build_one gs_verify_greenchat_mjs_batch04
-build_one gs_verify_greenchat_mjs_batch05
-build_one gs_verify_greenchat_mjs_batch06
-build_one gs_verify_greenchat_mjs_batch07
-build_one gs_verify_greenchat_mjs_batch08
-build_one gs_verify_greenchat_mjs_batch09
-build_one gs_verify_greenchat_mjs_batch10
-build_one gs_verify_greenchat_mjs_batch11
-build_one gs_verify_greenchat_mjs_batch12
-build_one gs_verify_greenchat_mjs_batch13
-build_one gs_verify_greenchat_mjs_batch14
-build_one gs_verify_greenchat_mjs_batch15
-build_one gs_verify_greenchat_mjs_batch16
-build_one gs_verify_greenchat_mjs_batch17
-build_one gs_verify_greenchat_mjs_batch18
-build_one gs_verify_greenchat_mjs_batch19
-build_one gs_verify_greenchat_mjs_batch20
-build_one gs_verify_greenchat_mjs_batch21
-build_one gs_verify_greenchat_mjs_batch22
-build_one gs_verify_greenchat_mjs_batch23
-build_one gs_verify_greenchat_mjs_batch24
-build_one gs_verify_greenchat_mjs_batch25
-build_one gs_verify_greenchat_mjs_batch26
-build_one gs_verify_greenchat_mjs_batch27
-build_one gs_verify_greenchat_mjs_batch28
-build_one gs_verify_greenchat_mjs_batch29
-build_one gs_verify_greenchat_mjs_batch30
-build_one gs_verify_greenchat_mjs_batch31
-build_one gs_verify_greenchat_mjs_batch32
-build_one gs_verify_greenchat_mjs_batch33
-build_one gs_verify_greenchat_mjs_batch34
-build_one gs_verify_greenchat_mjs_batch35
-build_one gs_verify_greenchat_mjs_batch36
-build_one gs_verify_greenchat_mjs_batch37
-build_one gs_verify_greenchat_mjs_batch38
-build_one gs_verify_greenchat_mjs_batch39
-build_one gs_verify_greenchat_mjs_batch40
-build_one gs_verify_greenchat_mjs_batch41
-build_one gs_verify_greenchat_mjs_batch42
-build_one gs_verify_greenchat_mjs_batch43
-build_one gs_verify_greenchat_mjs_batch44
-build_one gs_verify_greenchat_mjs_batch45
-build_one gs_verify_greenchat_mjs_batch46
-build_one gs_verify_greenchat_mjs_batch47
-build_one gs_verify_greenchat_mjs_batch48
-build_one gs_verify_greenchat_mjs_batch49
-build_one gs_verify_greenchat_mjs_batch50
-build_one gs_verify_greenchat_mjs_batch51
-build_one gs_verify_greenchat_mjs_batch52
-build_one gs_verify_greenchat_mjs_batch53
-build_one gs_verify_greenchat_mjs_batch54
-build_one gs_verify_greenchat_mjs_batch55
-build_one gs_verify_greenchat_zl_batch10
-build_one gs_verify_greenchat_zl_batch11
-build_one gs_verify_greenchat_zl_batch12
-build_one gs_verify_greenchat_zl_batch13
-build_one gs_verify_greenchat_zl_batch14
-build_one gs_verify_greenchat_zl_batch15
-build_one gs_verify_greenchat_zl_batch16
-build_one gs_verify_greenchat_zl_batch17
-build_one gs_verify_greenchat_zl_batch18
-build_one gs_verify_greenchat_zl_batch19
-build_one gs_verify_greenchat_zl_batch2
-build_one gs_verify_greenchat_zl_batch20
-build_one gs_verify_greenchat_zl_batch21
-build_one gs_verify_greenchat_zl_batch22
-build_one gs_verify_greenchat_zl_batch23
-build_one gs_verify_greenchat_zl_batch24
-build_one gs_verify_greenchat_zl_batch25
-build_one gs_verify_greenchat_zl_batch26
-build_one gs_verify_greenchat_zl_batch27
-build_one gs_verify_greenchat_zl_batch28
-build_one gs_verify_greenchat_zl_batch29
-build_one gs_verify_greenchat_zl_batch3
-build_one gs_verify_greenchat_zl_batch30
-build_one gs_verify_greenchat_zl_batch31
-build_one gs_verify_greenchat_zl_batch32
-build_one gs_verify_greenchat_zl_batch33
-build_one gs_verify_greenchat_zl_batch34
-build_one gs_verify_greenchat_zl_batch35
-build_one gs_verify_greenchat_zl_batch36
-build_one gs_verify_greenchat_zl_batch37
-build_one gs_verify_greenchat_zl_batch38
-build_one gs_verify_greenchat_zl_batch39
-build_one gs_verify_greenchat_zl_batch4
-build_one gs_verify_greenchat_zl_batch40
-build_one gs_verify_greenchat_zl_batch41
-build_one gs_verify_greenchat_zl_batch42
-build_one gs_verify_greenchat_zl_batch43
-build_one gs_verify_greenchat_zl_batch44
-build_one gs_verify_greenchat_zl_batch45
-build_one gs_verify_greenchat_zl_batch46
-build_one gs_verify_greenchat_zl_batch47
-build_one gs_verify_greenchat_zl_batch48
-build_one gs_verify_greenchat_zl_batch49
-build_one gs_verify_greenchat_zl_batch5
-build_one gs_verify_greenchat_zl_batch50
-build_one gs_verify_greenchat_zl_batch51
-build_one gs_verify_greenchat_zl_batch52
-build_one gs_verify_greenchat_zl_batch53
-build_one gs_verify_greenchat_zl_batch54
-build_one gs_verify_greenchat_zl_batch55
-build_one gs_verify_greenchat_zl_batch56
-build_one gs_verify_greenchat_zl_batch57
-build_one gs_verify_greenchat_zl_batch6
-build_one gs_verify_greenchat_zl_batch7
-build_one gs_verify_greenchat_zl_batch8
-build_one gs_verify_greenchat_zl_batch9
-build_one gs_verify_http_zl_batch10
-build_one gs_verify_http_zl_batch11
-build_one gs_verify_http_zl_batch12
-build_one gs_verify_http_zl_batch13
-build_one gs_verify_http_zl_batch14
-build_one gs_verify_http_zl_batch15
-build_one gs_verify_http_zl_batch16
-build_one gs_verify_http_zl_batch4
-build_one gs_verify_http_zl_batch5
-build_one gs_verify_http_zl_batch6
-build_one gs_verify_http_zl_batch7
-build_one gs_verify_http_zl_batch8
-build_one gs_verify_http_zl_batch9
-build_one gs_verify_myvpn_gate
-build_one gs_verify_native_extra_batch10
-build_one gs_verify_native_extra_batch11
-build_one gs_verify_native_extra_batch12
-build_one gs_verify_native_extra_batch13
-build_one gs_verify_native_extra_batch14
-build_one gs_verify_native_extra_batch15
-build_one gs_verify_native_extra_batch16
-build_one gs_verify_native_extra_batch17
-build_one gs_verify_native_extra_batch18
-build_one gs_verify_native_extra_batch19
-build_one gs_verify_native_extra_batch2
-build_one gs_verify_native_extra_batch20
-build_one gs_verify_native_extra_batch21
-build_one gs_verify_native_extra_batch22
-build_one gs_verify_native_extra_batch23
-build_one gs_verify_native_extra_batch24
-build_one gs_verify_native_extra_batch25
-build_one gs_verify_native_extra_batch26
-build_one gs_verify_native_extra_batch27
-build_one gs_verify_native_extra_batch28
-build_one gs_verify_native_extra_batch29
-build_one gs_verify_native_extra_batch3
-build_one gs_verify_native_extra_batch30
-build_one gs_verify_native_extra_batch31
-build_one gs_verify_native_extra_batch32
-build_one gs_verify_native_extra_batch33
-build_one gs_verify_native_extra_batch4
-build_one gs_verify_native_extra_batch5
-build_one gs_verify_native_extra_batch6
-build_one gs_verify_native_extra_batch7
-build_one gs_verify_native_extra_batch8
-build_one gs_verify_native_extra_batch9
-build_one gs_verify_native_http1_zl
-build_one gs_verify_native_json_zl
-build_one gs_verify_om_gate
 build_one gs_test_zero_node_runner
 
 env -i PATH="" "$DIR/gs_audit_zero_deps.elf" --root "$REPO_ROOT"
@@ -326,243 +90,243 @@ env -i PATH="" "$DIR/gs_verify_gen_stack.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_provenance.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_gates_dir.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_visual_semantics.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_bundles_110.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_src_zero_ts_gate.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_subsystems_gate.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_office_managers_gate.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_http_suite_gate.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_vscode_suite_gate.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_master_suites_gate.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_subsystems_gate.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_src_adapters_gate.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_suite_gate.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_extra_gate.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_apps_zero_libc.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_checkers.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_core_tests_gate.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_myvpn_integration.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_vscode_zero_libc.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_src_adapters_root.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_slteshka.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_http_wire.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_json.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_http_wallet.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_om_policy.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_standalone.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_gate.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_json_stream.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_src_adapters_phase2.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_src_adapters_phase3.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_src_adapters_phase4.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_src_adapters_phase5.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_http_gc_batch2.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_http_gc_batch3.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_agentic_arena.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_bench.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_gso_cache.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/selfhost-pure-gs/gates/bundles-110"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/src-zero-ts-gate"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-subsystems-zero-libc/gate"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/office-managers-zero-libc/gate"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/http-zero-libc/gate"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/vscode-zero-libc/gate"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/selfhost-pure-gs/gates/master-suites-gate"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/selfhost-pure-gs/gates/subsystems-gate"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/src-adapters-stdlib-zero-libc/gate"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/gate"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-extra-zero-libc/gate"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/apps-zero-libc"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-checkers-zero-libc"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/test/zero-libc-core-suites/gate"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/myvpn"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/vscode-zero-libc"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/src-adapters-stdlib-zero-libc"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/slteshka"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-http-wire-zero-libc"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-json-zero-libc"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/http/zero-libc"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/office-managers/zero-libc"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-standalone"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/gate"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-json-zero-libc/stream"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/src-adapters-stdlib-zero-libc/phase2"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/src-adapters-stdlib-zero-libc/phase3"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/src-adapters-stdlib-zero-libc/phase4"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/src-adapters-stdlib-zero-libc/phase5"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/http-zero-libc/gc-batch2"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/http-zero-libc/gc-batch3"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/agentic-arena"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-bench-zero-libc"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/gso-cache-zero-libc"
 env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_nak_v2_gate.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_om_batch3.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_om_batch4.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_om_batch5.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_om_batch6.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_om_batch7.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_om_batch8.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_om_batch9.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_om_batch10.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_om_batch11.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_om_batch12.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_om_batch13.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_om_batch14.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_om_batch15.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_om_batch16.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_om_batch17.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_om_batch2.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_om_batch18.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_om_batch19.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_om_batch20.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_app_zero_libc.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_subsys_batch2.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_subsys_batch3.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_subsys_batch4.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_subsys_batch5.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_subsys_batch6.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_subsys_batch7.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_subsys_batch8.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_subsys_batch9.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_subsys_batch10.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_subsys_batch11.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_subsys_batch12.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_subsys_batch13.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_subsys_batch14.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_subsys_batch15.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_subsys_batch16.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_subsys_batch17.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_subsys_batch18.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_subsys_batch19.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_subsys_batch20.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_subsys_batch21.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_subsys_batch22.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch01.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch02.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch03.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch04.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch05.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch06.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch07.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch08.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch09.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch10.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch11.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch12.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch13.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch14.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch15.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch16.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch17.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch18.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch19.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch20.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch21.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch22.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch23.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch24.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch25.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch26.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch27.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch28.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch29.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch30.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch31.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch32.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch33.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch34.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch35.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch36.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch37.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch38.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch39.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch40.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch41.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch42.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch43.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch44.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch45.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch46.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch47.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch48.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch49.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch50.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch51.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch52.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch53.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch54.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_mjs_batch55.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch10.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch11.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch12.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch13.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch14.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch15.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch16.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch17.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch18.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch19.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch2.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch20.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch21.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch22.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch23.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch24.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch25.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch26.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch27.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch28.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch29.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch3.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch30.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch31.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch32.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch33.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch34.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch35.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch36.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch37.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch38.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch39.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch4.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch40.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch41.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch42.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch43.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch44.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch45.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch46.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch47.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch48.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch49.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch5.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch50.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch51.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch52.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch53.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch54.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch55.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch56.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch57.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch6.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch7.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch8.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_greenchat_zl_batch9.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_http_zl_batch10.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_http_zl_batch11.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_http_zl_batch12.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_http_zl_batch13.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_http_zl_batch14.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_http_zl_batch15.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_http_zl_batch16.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_http_zl_batch4.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_http_zl_batch5.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_http_zl_batch6.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_http_zl_batch7.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_http_zl_batch8.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_http_zl_batch9.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_myvpn_gate.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_extra_batch10.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_extra_batch11.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_extra_batch12.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_extra_batch13.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_extra_batch14.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_extra_batch15.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_extra_batch16.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_extra_batch17.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_extra_batch18.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_extra_batch19.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_extra_batch2.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_extra_batch20.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_extra_batch21.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_extra_batch22.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_extra_batch23.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_extra_batch24.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_extra_batch25.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_extra_batch26.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_extra_batch27.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_extra_batch28.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_extra_batch29.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_extra_batch3.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_extra_batch30.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_extra_batch31.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_extra_batch32.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_extra_batch33.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_extra_batch4.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_extra_batch5.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_extra_batch6.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_extra_batch7.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_extra_batch8.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_extra_batch9.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_http1_zl.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_native_json_zl.elf" --root "$REPO_ROOT"
-env -i PATH="" "$DIR/gs_verify_om_gate.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/selfhost-pure-gs/gates/native-authoring-kernel-v2"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/office-managers-zero-libc/batch3"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/office-managers-zero-libc/batch4"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/office-managers-zero-libc/batch5"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/office-managers-zero-libc/batch6"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/office-managers-zero-libc/batch7"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/office-managers-zero-libc/batch8"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/office-managers-zero-libc/batch9"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/office-managers-zero-libc/batch10"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/office-managers-zero-libc/batch11"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/office-managers-zero-libc/batch12"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/office-managers-zero-libc/batch13"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/office-managers-zero-libc/batch14"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/office-managers-zero-libc/batch15"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/office-managers-zero-libc/batch16"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/office-managers-zero-libc/batch17"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/office-managers-zero-libc/batch2"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/office-managers-zero-libc/batch18"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/office-managers-zero-libc/batch19"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/office-managers-zero-libc/batch20"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-app/zero-libc"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-subsystems-zero-libc/batch2"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-subsystems-zero-libc/batch3"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-subsystems-zero-libc/batch4"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-subsystems-zero-libc/batch5"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-subsystems-zero-libc/batch6"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-subsystems-zero-libc/batch7"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-subsystems-zero-libc/batch8"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-subsystems-zero-libc/batch9"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-subsystems-zero-libc/batch10"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-subsystems-zero-libc/batch11"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-subsystems-zero-libc/batch12"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-subsystems-zero-libc/batch13"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-subsystems-zero-libc/batch14"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-subsystems-zero-libc/batch15"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-subsystems-zero-libc/batch16"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-subsystems-zero-libc/batch17"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-subsystems-zero-libc/batch18"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-subsystems-zero-libc/batch19"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-subsystems-zero-libc/batch20"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-subsystems-zero-libc/batch21"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-subsystems-zero-libc/batch22"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch01"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch02"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch03"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch04"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch05"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch06"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch07"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch08"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch09"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch10"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch11"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch12"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch13"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch14"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch15"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch16"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch17"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch18"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch19"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch20"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch21"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch22"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch23"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch24"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch25"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch26"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch27"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch28"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch29"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch30"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch31"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch32"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch33"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch34"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch35"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch36"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch37"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch38"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch39"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch40"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch41"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch42"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch43"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch44"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch45"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch46"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch47"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch48"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch49"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch50"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch51"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch52"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch53"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch54"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-mjs-zero-libc/batch55"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch10"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch11"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch12"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch13"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch14"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch15"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch16"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch17"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch18"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch19"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch2"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch20"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch21"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch22"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch23"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch24"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch25"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch26"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch27"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch28"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch29"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch3"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch30"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch31"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch32"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch33"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch34"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch35"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch36"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch37"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch38"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch39"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch4"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch40"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch41"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch42"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch43"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch44"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch45"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch46"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch47"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch48"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch49"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch5"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch50"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch51"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch52"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch53"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch54"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch55"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch56"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch57"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch6"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch7"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch8"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/greenchat-zero-libc/batch9"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/http-zero-libc/batch10"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/http-zero-libc/batch11"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/http-zero-libc/batch12"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/http-zero-libc/batch13"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/http-zero-libc/batch14"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/http-zero-libc/batch15"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/http-zero-libc/batch16"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/http-zero-libc/batch4"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/http-zero-libc/batch5"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/http-zero-libc/batch6"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/http-zero-libc/batch7"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/http-zero-libc/batch8"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/http-zero-libc/batch9"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/myvpn/gate"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-extra-zero-libc/batch10"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-extra-zero-libc/batch11"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-extra-zero-libc/batch12"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-extra-zero-libc/batch13"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-extra-zero-libc/batch14"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-extra-zero-libc/batch15"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-extra-zero-libc/batch16"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-extra-zero-libc/batch17"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-extra-zero-libc/batch18"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-extra-zero-libc/batch19"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-extra-zero-libc/batch2"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-extra-zero-libc/batch20"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-extra-zero-libc/batch21"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-extra-zero-libc/batch22"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-extra-zero-libc/batch23"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-extra-zero-libc/batch24"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-extra-zero-libc/batch25"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-extra-zero-libc/batch26"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-extra-zero-libc/batch27"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-extra-zero-libc/batch28"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-extra-zero-libc/batch29"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-extra-zero-libc/batch3"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-extra-zero-libc/batch30"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-extra-zero-libc/batch31"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-extra-zero-libc/batch32"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-extra-zero-libc/batch33"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-extra-zero-libc/batch4"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-extra-zero-libc/batch5"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-extra-zero-libc/batch6"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-extra-zero-libc/batch7"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-extra-zero-libc/batch8"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-extra-zero-libc/batch9"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-http1/zero-libc"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/native-json/zero-libc"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$REPO_ROOT/integration/office-managers/gate"
 env -i PATH="" "$DIR/gs_test_zero_node_runner.elf" --list >/dev/null
 
 # Positive test for gs_pure_compile.elf
@@ -952,25 +716,25 @@ echo "NEG_VISUAL_SEMANTICS_FAIL_CLOSED=4/4_PASS"
 # Negative fail-closed tests for gs_verify_bundles_110.elf
 mkdir -p "$WORK/neg_b110/selfhost-pure-gs/gates/bundles-110"
 cp -f "$REPO_ROOT/selfhost-pure-gs/gates/bundles-110/"* "$WORK/neg_b110/selfhost-pure-gs/gates/bundles-110/"
-env -i PATH="" "$DIR/gs_verify_bundles_110.elf" --root "$WORK/neg_b110" > "$WORK/neg_b110_ok.out"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_b110/selfhost-pure-gs/gates/bundles-110" > "$WORK/neg_b110_ok.out"
 printf '// tamper\n' >> "$WORK/neg_b110/selfhost-pure-gs/gates/bundles-110/bundles_110_suite_gate.c"
-if env -i PATH="" "$DIR/gs_verify_bundles_110.elf" --root "$WORK/neg_b110" > "$WORK/neg_b110_tamper.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_b110/selfhost-pure-gs/gates/bundles-110" > "$WORK/neg_b110_tamper.out"; then
   echo "ERR: gs_verify_bundles_110 expected exit 1 on tampered .c" >&2; exit 1
 fi
 cp -f "$REPO_ROOT/selfhost-pure-gs/gates/bundles-110/bundles_110_suite_gate.c" "$WORK/neg_b110/selfhost-pure-gs/gates/bundles-110/bundles_110_suite_gate.c"
 chmod 0644 "$WORK/neg_b110/selfhost-pure-gs/gates/bundles-110/bundles_110_suite_gate.elf"
-if env -i PATH="" "$DIR/gs_verify_bundles_110.elf" --root "$WORK/neg_b110" > "$WORK/neg_b110_mode.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_b110/selfhost-pure-gs/gates/bundles-110" > "$WORK/neg_b110_mode.out"; then
   echo "ERR: gs_verify_bundles_110 expected exit 1 on non-exec ELF" >&2; exit 1
 fi
 cp -f /bin/sh "$WORK/neg_b110/selfhost-pure-gs/gates/bundles-110/bundles_110_suite_gate.elf"
 chmod 0755 "$WORK/neg_b110/selfhost-pure-gs/gates/bundles-110/bundles_110_suite_gate.elf"
 SH_BH=$(sha256sum "$WORK/neg_b110/selfhost-pure-gs/gates/bundles-110/bundles_110_suite_gate.elf" | cut -d' ' -f1)
 printf '%s  bundles_110_suite_gate.elf\n' "$SH_BH" > "$WORK/neg_b110/selfhost-pure-gs/gates/bundles-110/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_bundles_110.elf" --root "$WORK/neg_b110" > "$WORK/neg_b110_dyn.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_b110/selfhost-pure-gs/gates/bundles-110" > "$WORK/neg_b110_dyn.out"; then
   echo "ERR: gs_verify_bundles_110 expected exit 1 on dynamic ELF" >&2; exit 1
 fi
 printf '%s  ../escape.elf\n' "$SH_BH" > "$WORK/neg_b110/selfhost-pure-gs/gates/bundles-110/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_bundles_110.elf" --root "$WORK/neg_b110" > "$WORK/neg_b110_trav.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_b110/selfhost-pure-gs/gates/bundles-110" > "$WORK/neg_b110_trav.out"; then
   echo "ERR: gs_verify_bundles_110 expected exit 1 on path traversal" >&2; exit 1
 fi
 echo "NEG_BUNDLES_110_FAIL_CLOSED=4/4_PASS"
@@ -978,25 +742,25 @@ echo "NEG_BUNDLES_110_FAIL_CLOSED=4/4_PASS"
 # Negative fail-closed tests for gs_verify_src_zero_ts_gate.elf
 mkdir -p "$WORK/neg_sztg/integration/src-zero-ts-gate"
 cp -f "$REPO_ROOT/integration/src-zero-ts-gate/"* "$WORK/neg_sztg/integration/src-zero-ts-gate/"
-env -i PATH="" "$DIR/gs_verify_src_zero_ts_gate.elf" --root "$WORK/neg_sztg" > "$WORK/neg_sztg_ok.out"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_sztg/integration/src-zero-ts-gate" > "$WORK/neg_sztg_ok.out"
 printf '// tamper\n' >> "$WORK/neg_sztg/integration/src-zero-ts-gate/src_zero_ts_gate.c"
-if env -i PATH="" "$DIR/gs_verify_src_zero_ts_gate.elf" --root "$WORK/neg_sztg" > "$WORK/neg_sztg_tamper.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_sztg/integration/src-zero-ts-gate" > "$WORK/neg_sztg_tamper.out"; then
   echo "ERR: gs_verify_src_zero_ts_gate expected exit 1 on tampered .c" >&2; exit 1
 fi
 cp -f "$REPO_ROOT/integration/src-zero-ts-gate/src_zero_ts_gate.c" "$WORK/neg_sztg/integration/src-zero-ts-gate/src_zero_ts_gate.c"
 chmod 0644 "$WORK/neg_sztg/integration/src-zero-ts-gate/src_zero_ts_gate.elf"
-if env -i PATH="" "$DIR/gs_verify_src_zero_ts_gate.elf" --root "$WORK/neg_sztg" > "$WORK/neg_sztg_mode.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_sztg/integration/src-zero-ts-gate" > "$WORK/neg_sztg_mode.out"; then
   echo "ERR: gs_verify_src_zero_ts_gate expected exit 1 on non-exec ELF" >&2; exit 1
 fi
 cp -f /bin/sh "$WORK/neg_sztg/integration/src-zero-ts-gate/src_zero_ts_gate.elf"
 chmod 0755 "$WORK/neg_sztg/integration/src-zero-ts-gate/src_zero_ts_gate.elf"
 SH_ZH=$(sha256sum "$WORK/neg_sztg/integration/src-zero-ts-gate/src_zero_ts_gate.elf" | cut -d' ' -f1)
 printf '%s  src_zero_ts_gate.elf\n' "$SH_ZH" > "$WORK/neg_sztg/integration/src-zero-ts-gate/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_src_zero_ts_gate.elf" --root "$WORK/neg_sztg" > "$WORK/neg_sztg_dyn.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_sztg/integration/src-zero-ts-gate" > "$WORK/neg_sztg_dyn.out"; then
   echo "ERR: gs_verify_src_zero_ts_gate expected exit 1 on dynamic ELF" >&2; exit 1
 fi
 printf '%s  ../escape.elf\n' "$SH_ZH" > "$WORK/neg_sztg/integration/src-zero-ts-gate/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_src_zero_ts_gate.elf" --root "$WORK/neg_sztg" > "$WORK/neg_sztg_trav.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_sztg/integration/src-zero-ts-gate" > "$WORK/neg_sztg_trav.out"; then
   echo "ERR: gs_verify_src_zero_ts_gate expected exit 1 on path traversal" >&2; exit 1
 fi
 echo "NEG_SRC_ZERO_TS_GATE_FAIL_CLOSED=4/4_PASS"
@@ -1004,25 +768,25 @@ echo "NEG_SRC_ZERO_TS_GATE_FAIL_CLOSED=4/4_PASS"
 # Negative fail-closed tests for gs_verify_native_subsystems_gate.elf
 mkdir -p "$WORK/neg_nsg/integration/native-subsystems-zero-libc/gate"
 cp -f "$REPO_ROOT/integration/native-subsystems-zero-libc/gate/"* "$WORK/neg_nsg/integration/native-subsystems-zero-libc/gate/"
-env -i PATH="" "$DIR/gs_verify_native_subsystems_gate.elf" --root "$WORK/neg_nsg" > "$WORK/neg_nsg_ok.out"
+env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_nsg/integration/native-subsystems-zero-libc/gate" > "$WORK/neg_nsg_ok.out"
 printf '// tamper\n' >> "$WORK/neg_nsg/integration/native-subsystems-zero-libc/gate/native_subsystems_suite_gate.c"
-if env -i PATH="" "$DIR/gs_verify_native_subsystems_gate.elf" --root "$WORK/neg_nsg" > "$WORK/neg_nsg_tamper.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_nsg/integration/native-subsystems-zero-libc/gate" > "$WORK/neg_nsg_tamper.out"; then
   echo "ERR: gs_verify_native_subsystems_gate expected exit 1 on tampered .c" >&2; exit 1
 fi
 cp -f "$REPO_ROOT/integration/native-subsystems-zero-libc/gate/native_subsystems_suite_gate.c" "$WORK/neg_nsg/integration/native-subsystems-zero-libc/gate/native_subsystems_suite_gate.c"
 chmod 0644 "$WORK/neg_nsg/integration/native-subsystems-zero-libc/gate/native_subsystems_suite_gate.elf"
-if env -i PATH="" "$DIR/gs_verify_native_subsystems_gate.elf" --root "$WORK/neg_nsg" > "$WORK/neg_nsg_mode.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_nsg/integration/native-subsystems-zero-libc/gate" > "$WORK/neg_nsg_mode.out"; then
   echo "ERR: gs_verify_native_subsystems_gate expected exit 1 on non-exec ELF" >&2; exit 1
 fi
 cp -f /bin/sh "$WORK/neg_nsg/integration/native-subsystems-zero-libc/gate/native_subsystems_suite_gate.elf"
 chmod 0755 "$WORK/neg_nsg/integration/native-subsystems-zero-libc/gate/native_subsystems_suite_gate.elf"
 SH_NH=$(sha256sum "$WORK/neg_nsg/integration/native-subsystems-zero-libc/gate/native_subsystems_suite_gate.elf" | cut -d' ' -f1)
 printf '%s  native_subsystems_suite_gate.elf\n' "$SH_NH" > "$WORK/neg_nsg/integration/native-subsystems-zero-libc/gate/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_native_subsystems_gate.elf" --root "$WORK/neg_nsg" > "$WORK/neg_nsg_dyn.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_nsg/integration/native-subsystems-zero-libc/gate" > "$WORK/neg_nsg_dyn.out"; then
   echo "ERR: gs_verify_native_subsystems_gate expected exit 1 on dynamic ELF" >&2; exit 1
 fi
 printf '%s  ../escape.elf\n' "$SH_NH" > "$WORK/neg_nsg/integration/native-subsystems-zero-libc/gate/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_native_subsystems_gate.elf" --root "$WORK/neg_nsg" > "$WORK/neg_nsg_trav.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_nsg/integration/native-subsystems-zero-libc/gate" > "$WORK/neg_nsg_trav.out"; then
   echo "ERR: gs_verify_native_subsystems_gate expected exit 1 on path traversal" >&2; exit 1
 fi
 echo "NEG_NATIVE_SUBSYSTEMS_GATE_FAIL_CLOSED=4/4_PASS"
@@ -1031,23 +795,23 @@ echo "NEG_NATIVE_SUBSYSTEMS_GATE_FAIL_CLOSED=4/4_PASS"
 mkdir -p "$WORK/neg_omg/integration/office-managers-zero-libc/gate"
 cp -f "$REPO_ROOT/integration/office-managers-zero-libc/gate/"* "$WORK/neg_omg/integration/office-managers-zero-libc/gate/"
 chmod 0644 "$WORK/neg_omg/integration/office-managers-zero-libc/gate/om_policy_verifiers_suite_gate.elf"
-if env -i PATH="" "$DIR/gs_verify_office_managers_gate.elf" --root "$WORK/neg_omg" > "$WORK/neg_omg_noexec.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_omg/integration/office-managers-zero-libc/gate" > "$WORK/neg_omg_noexec.out"; then
   echo "ERR: gs_verify_office_managers_gate expected exit 1 on non-exec elf" >&2; exit 1
 fi
 chmod 0755 "$WORK/neg_omg/integration/office-managers-zero-libc/gate/om_policy_verifiers_suite_gate.elf"
 printf '/* tamper */\n' >> "$WORK/neg_omg/integration/office-managers-zero-libc/gate/om_policy_verifiers_suite_gate.c"
-if env -i PATH="" "$DIR/gs_verify_office_managers_gate.elf" --root "$WORK/neg_omg" > "$WORK/neg_omg_tamper.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_omg/integration/office-managers-zero-libc/gate" > "$WORK/neg_omg_tamper.out"; then
   echo "ERR: gs_verify_office_managers_gate expected exit 1 on tampered .c" >&2; exit 1
 fi
 cp -f /bin/sh "$WORK/neg_omg/integration/office-managers-zero-libc/gate/om_policy_verifiers_suite_gate.elf"
 chmod 0755 "$WORK/neg_omg/integration/office-managers-zero-libc/gate/om_policy_verifiers_suite_gate.elf"
 SH_OH=$(sha256sum "$WORK/neg_omg/integration/office-managers-zero-libc/gate/om_policy_verifiers_suite_gate.elf" | cut -d' ' -f1)
 printf '%s  om_policy_verifiers_suite_gate.elf\n' "$SH_OH" > "$WORK/neg_omg/integration/office-managers-zero-libc/gate/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_office_managers_gate.elf" --root "$WORK/neg_omg" > "$WORK/neg_omg_dyn.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_omg/integration/office-managers-zero-libc/gate" > "$WORK/neg_omg_dyn.out"; then
   echo "ERR: gs_verify_office_managers_gate expected exit 1 on dynamic ELF" >&2; exit 1
 fi
 printf '%s  ../escape.elf\n' "$SH_OH" > "$WORK/neg_omg/integration/office-managers-zero-libc/gate/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_office_managers_gate.elf" --root "$WORK/neg_omg" > "$WORK/neg_omg_trav.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_omg/integration/office-managers-zero-libc/gate" > "$WORK/neg_omg_trav.out"; then
   echo "ERR: gs_verify_office_managers_gate expected exit 1 on path traversal" >&2; exit 1
 fi
 echo "NEG_OFFICE_MANAGERS_GATE_FAIL_CLOSED=4/4_PASS"
@@ -1056,23 +820,23 @@ echo "NEG_OFFICE_MANAGERS_GATE_FAIL_CLOSED=4/4_PASS"
 mkdir -p "$WORK/neg_hsg/integration/http-zero-libc/gate"
 cp -f "$REPO_ROOT/integration/http-zero-libc/gate/"* "$WORK/neg_hsg/integration/http-zero-libc/gate/"
 chmod 0644 "$WORK/neg_hsg/integration/http-zero-libc/gate/http_suite_gate.elf"
-if env -i PATH="" "$DIR/gs_verify_http_suite_gate.elf" --root "$WORK/neg_hsg" > "$WORK/neg_hsg_noexec.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_hsg/integration/http-zero-libc/gate" > "$WORK/neg_hsg_noexec.out"; then
   echo "ERR: gs_verify_http_suite_gate expected exit 1 on non-exec elf" >&2; exit 1
 fi
 chmod 0755 "$WORK/neg_hsg/integration/http-zero-libc/gate/http_suite_gate.elf"
 printf '/* tamper */\n' >> "$WORK/neg_hsg/integration/http-zero-libc/gate/http_suite_gate.c"
-if env -i PATH="" "$DIR/gs_verify_http_suite_gate.elf" --root "$WORK/neg_hsg" > "$WORK/neg_hsg_tamper.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_hsg/integration/http-zero-libc/gate" > "$WORK/neg_hsg_tamper.out"; then
   echo "ERR: gs_verify_http_suite_gate expected exit 1 on tampered .c" >&2; exit 1
 fi
 cp -f /bin/sh "$WORK/neg_hsg/integration/http-zero-libc/gate/http_suite_gate.elf"
 chmod 0755 "$WORK/neg_hsg/integration/http-zero-libc/gate/http_suite_gate.elf"
 SH_HH=$(sha256sum "$WORK/neg_hsg/integration/http-zero-libc/gate/http_suite_gate.elf" | cut -d' ' -f1)
 printf '%s  http_suite_gate.elf\n' "$SH_HH" > "$WORK/neg_hsg/integration/http-zero-libc/gate/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_http_suite_gate.elf" --root "$WORK/neg_hsg" > "$WORK/neg_hsg_dyn.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_hsg/integration/http-zero-libc/gate" > "$WORK/neg_hsg_dyn.out"; then
   echo "ERR: gs_verify_http_suite_gate expected exit 1 on dynamic ELF" >&2; exit 1
 fi
 printf '%s  ../escape.elf\n' "$SH_HH" > "$WORK/neg_hsg/integration/http-zero-libc/gate/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_http_suite_gate.elf" --root "$WORK/neg_hsg" > "$WORK/neg_hsg_trav.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_hsg/integration/http-zero-libc/gate" > "$WORK/neg_hsg_trav.out"; then
   echo "ERR: gs_verify_http_suite_gate expected exit 1 on path traversal" >&2; exit 1
 fi
 echo "NEG_HTTP_SUITE_GATE_FAIL_CLOSED=4/4_PASS"
@@ -1081,23 +845,23 @@ echo "NEG_HTTP_SUITE_GATE_FAIL_CLOSED=4/4_PASS"
 mkdir -p "$WORK/neg_vsg/integration/vscode-zero-libc/gate"
 cp -f "$REPO_ROOT/integration/vscode-zero-libc/gate/"* "$WORK/neg_vsg/integration/vscode-zero-libc/gate/"
 chmod 0644 "$WORK/neg_vsg/integration/vscode-zero-libc/gate/vscode_suite_gate.elf"
-if env -i PATH="" "$DIR/gs_verify_vscode_suite_gate.elf" --root "$WORK/neg_vsg" > "$WORK/neg_vsg_noexec.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_vsg/integration/vscode-zero-libc/gate" > "$WORK/neg_vsg_noexec.out"; then
   echo "ERR: gs_verify_vscode_suite_gate expected exit 1 on non-exec elf" >&2; exit 1
 fi
 chmod 0755 "$WORK/neg_vsg/integration/vscode-zero-libc/gate/vscode_suite_gate.elf"
 printf '/* tamper */\n' >> "$WORK/neg_vsg/integration/vscode-zero-libc/gate/vscode_suite_gate.c"
-if env -i PATH="" "$DIR/gs_verify_vscode_suite_gate.elf" --root "$WORK/neg_vsg" > "$WORK/neg_vsg_tamper.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_vsg/integration/vscode-zero-libc/gate" > "$WORK/neg_vsg_tamper.out"; then
   echo "ERR: gs_verify_vscode_suite_gate expected exit 1 on tampered .c" >&2; exit 1
 fi
 cp -f /bin/sh "$WORK/neg_vsg/integration/vscode-zero-libc/gate/vscode_suite_gate.elf"
 chmod 0755 "$WORK/neg_vsg/integration/vscode-zero-libc/gate/vscode_suite_gate.elf"
 SH_VH=$(sha256sum "$WORK/neg_vsg/integration/vscode-zero-libc/gate/vscode_suite_gate.elf" | cut -d' ' -f1)
 printf '%s  vscode_suite_gate.elf\n' "$SH_VH" > "$WORK/neg_vsg/integration/vscode-zero-libc/gate/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_vscode_suite_gate.elf" --root "$WORK/neg_vsg" > "$WORK/neg_vsg_dyn.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_vsg/integration/vscode-zero-libc/gate" > "$WORK/neg_vsg_dyn.out"; then
   echo "ERR: gs_verify_vscode_suite_gate expected exit 1 on dynamic ELF" >&2; exit 1
 fi
 printf '%s  ../escape.elf\n' "$SH_VH" > "$WORK/neg_vsg/integration/vscode-zero-libc/gate/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_vscode_suite_gate.elf" --root "$WORK/neg_vsg" > "$WORK/neg_vsg_trav.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_vsg/integration/vscode-zero-libc/gate" > "$WORK/neg_vsg_trav.out"; then
   echo "ERR: gs_verify_vscode_suite_gate expected exit 1 on path traversal" >&2; exit 1
 fi
 echo "NEG_VSCODE_SUITE_GATE_FAIL_CLOSED=4/4_PASS"
@@ -1106,23 +870,23 @@ echo "NEG_VSCODE_SUITE_GATE_FAIL_CLOSED=4/4_PASS"
 mkdir -p "$WORK/neg_msg/selfhost-pure-gs/gates/master-suites-gate"
 cp -f "$REPO_ROOT/selfhost-pure-gs/gates/master-suites-gate/"* "$WORK/neg_msg/selfhost-pure-gs/gates/master-suites-gate/"
 chmod 0644 "$WORK/neg_msg/selfhost-pure-gs/gates/master-suites-gate/gs_master_suites_gate.elf"
-if env -i PATH="" "$DIR/gs_verify_master_suites_gate.elf" --root "$WORK/neg_msg" > "$WORK/neg_msg_noexec.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_msg/selfhost-pure-gs/gates/master-suites-gate" > "$WORK/neg_msg_noexec.out"; then
   echo "ERR: gs_verify_master_suites_gate expected exit 1 on non-exec elf" >&2; exit 1
 fi
 chmod 0755 "$WORK/neg_msg/selfhost-pure-gs/gates/master-suites-gate/gs_master_suites_gate.elf"
 printf '/* tamper */\n' >> "$WORK/neg_msg/selfhost-pure-gs/gates/master-suites-gate/gs_master_suites_gate.c"
-if env -i PATH="" "$DIR/gs_verify_master_suites_gate.elf" --root "$WORK/neg_msg" > "$WORK/neg_msg_tamper.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_msg/selfhost-pure-gs/gates/master-suites-gate" > "$WORK/neg_msg_tamper.out"; then
   echo "ERR: gs_verify_master_suites_gate expected exit 1 on tampered .c" >&2; exit 1
 fi
 cp -f /bin/sh "$WORK/neg_msg/selfhost-pure-gs/gates/master-suites-gate/gs_master_suites_gate.elf"
 chmod 0755 "$WORK/neg_msg/selfhost-pure-gs/gates/master-suites-gate/gs_master_suites_gate.elf"
 SH_MH=$(sha256sum "$WORK/neg_msg/selfhost-pure-gs/gates/master-suites-gate/gs_master_suites_gate.elf" | cut -d' ' -f1)
 printf '%s  gs_master_suites_gate.elf\n' "$SH_MH" > "$WORK/neg_msg/selfhost-pure-gs/gates/master-suites-gate/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_master_suites_gate.elf" --root "$WORK/neg_msg" > "$WORK/neg_msg_dyn.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_msg/selfhost-pure-gs/gates/master-suites-gate" > "$WORK/neg_msg_dyn.out"; then
   echo "ERR: gs_verify_master_suites_gate expected exit 1 on dynamic ELF" >&2; exit 1
 fi
 printf '%s  ../escape.elf\n' "$SH_MH" > "$WORK/neg_msg/selfhost-pure-gs/gates/master-suites-gate/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_master_suites_gate.elf" --root "$WORK/neg_msg" > "$WORK/neg_msg_trav.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_msg/selfhost-pure-gs/gates/master-suites-gate" > "$WORK/neg_msg_trav.out"; then
   echo "ERR: gs_verify_master_suites_gate expected exit 1 on path traversal" >&2; exit 1
 fi
 echo "NEG_MASTER_SUITES_GATE_FAIL_CLOSED=4/4_PASS"
@@ -1131,23 +895,23 @@ echo "NEG_MASTER_SUITES_GATE_FAIL_CLOSED=4/4_PASS"
 mkdir -p "$WORK/neg_ssg/selfhost-pure-gs/gates/subsystems-gate"
 cp -f "$REPO_ROOT/selfhost-pure-gs/gates/subsystems-gate/"* "$WORK/neg_ssg/selfhost-pure-gs/gates/subsystems-gate/"
 chmod 0644 "$WORK/neg_ssg/selfhost-pure-gs/gates/subsystems-gate/subsystems_suite_gate.elf"
-if env -i PATH="" "$DIR/gs_verify_subsystems_gate.elf" --root "$WORK/neg_ssg" > "$WORK/neg_ssg_noexec.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_ssg/selfhost-pure-gs/gates/subsystems-gate" > "$WORK/neg_ssg_noexec.out"; then
   echo "ERR: gs_verify_subsystems_gate expected exit 1 on non-exec elf" >&2; exit 1
 fi
 chmod 0755 "$WORK/neg_ssg/selfhost-pure-gs/gates/subsystems-gate/subsystems_suite_gate.elf"
 printf '/* tamper */\n' >> "$WORK/neg_ssg/selfhost-pure-gs/gates/subsystems-gate/subsystems_suite_gate.c"
-if env -i PATH="" "$DIR/gs_verify_subsystems_gate.elf" --root "$WORK/neg_ssg" > "$WORK/neg_ssg_tamper.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_ssg/selfhost-pure-gs/gates/subsystems-gate" > "$WORK/neg_ssg_tamper.out"; then
   echo "ERR: gs_verify_subsystems_gate expected exit 1 on tampered .c" >&2; exit 1
 fi
 cp -f /bin/sh "$WORK/neg_ssg/selfhost-pure-gs/gates/subsystems-gate/subsystems_suite_gate.elf"
 chmod 0755 "$WORK/neg_ssg/selfhost-pure-gs/gates/subsystems-gate/subsystems_suite_gate.elf"
 SH_SH=$(sha256sum "$WORK/neg_ssg/selfhost-pure-gs/gates/subsystems-gate/subsystems_suite_gate.elf" | cut -d' ' -f1)
 printf '%s  subsystems_suite_gate.elf\n' "$SH_SH" > "$WORK/neg_ssg/selfhost-pure-gs/gates/subsystems-gate/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_subsystems_gate.elf" --root "$WORK/neg_ssg" > "$WORK/neg_ssg_dyn.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_ssg/selfhost-pure-gs/gates/subsystems-gate" > "$WORK/neg_ssg_dyn.out"; then
   echo "ERR: gs_verify_subsystems_gate expected exit 1 on dynamic ELF" >&2; exit 1
 fi
 printf '%s  ../escape.elf\n' "$SH_SH" > "$WORK/neg_ssg/selfhost-pure-gs/gates/subsystems-gate/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_subsystems_gate.elf" --root "$WORK/neg_ssg" > "$WORK/neg_ssg_trav.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_ssg/selfhost-pure-gs/gates/subsystems-gate" > "$WORK/neg_ssg_trav.out"; then
   echo "ERR: gs_verify_subsystems_gate expected exit 1 on path traversal" >&2; exit 1
 fi
 echo "NEG_SUBSYSTEMS_GATE_FAIL_CLOSED=4/4_PASS"
@@ -1156,23 +920,23 @@ echo "NEG_SUBSYSTEMS_GATE_FAIL_CLOSED=4/4_PASS"
 mkdir -p "$WORK/neg_sag/integration/src-adapters-stdlib-zero-libc/gate"
 cp -f "$REPO_ROOT/integration/src-adapters-stdlib-zero-libc/gate/"* "$WORK/neg_sag/integration/src-adapters-stdlib-zero-libc/gate/"
 chmod 0644 "$WORK/neg_sag/integration/src-adapters-stdlib-zero-libc/gate/src_adapters_suite_gate.elf"
-if env -i PATH="" "$DIR/gs_verify_src_adapters_gate.elf" --root "$WORK/neg_sag" > "$WORK/neg_sag_noexec.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_sag/integration/src-adapters-stdlib-zero-libc/gate" > "$WORK/neg_sag_noexec.out"; then
   echo "ERR: gs_verify_src_adapters_gate expected exit 1 on non-exec elf" >&2; exit 1
 fi
 chmod 0755 "$WORK/neg_sag/integration/src-adapters-stdlib-zero-libc/gate/src_adapters_suite_gate.elf"
 printf '/* tamper */\n' >> "$WORK/neg_sag/integration/src-adapters-stdlib-zero-libc/gate/src_adapters_suite_gate.c"
-if env -i PATH="" "$DIR/gs_verify_src_adapters_gate.elf" --root "$WORK/neg_sag" > "$WORK/neg_sag_tamper.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_sag/integration/src-adapters-stdlib-zero-libc/gate" > "$WORK/neg_sag_tamper.out"; then
   echo "ERR: gs_verify_src_adapters_gate expected exit 1 on tampered .c" >&2; exit 1
 fi
 cp -f /bin/sh "$WORK/neg_sag/integration/src-adapters-stdlib-zero-libc/gate/src_adapters_suite_gate.elf"
 chmod 0755 "$WORK/neg_sag/integration/src-adapters-stdlib-zero-libc/gate/src_adapters_suite_gate.elf"
 SH_SH=$(sha256sum "$WORK/neg_sag/integration/src-adapters-stdlib-zero-libc/gate/src_adapters_suite_gate.elf" | cut -d' ' -f1)
 printf '%s  src_adapters_suite_gate.elf\n' "$SH_SH" > "$WORK/neg_sag/integration/src-adapters-stdlib-zero-libc/gate/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_src_adapters_gate.elf" --root "$WORK/neg_sag" > "$WORK/neg_sag_dyn.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_sag/integration/src-adapters-stdlib-zero-libc/gate" > "$WORK/neg_sag_dyn.out"; then
   echo "ERR: gs_verify_src_adapters_gate expected exit 1 on dynamic ELF" >&2; exit 1
 fi
 printf '%s  ../escape.elf\n' "$SH_SH" > "$WORK/neg_sag/integration/src-adapters-stdlib-zero-libc/gate/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_src_adapters_gate.elf" --root "$WORK/neg_sag" > "$WORK/neg_sag_trav.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_sag/integration/src-adapters-stdlib-zero-libc/gate" > "$WORK/neg_sag_trav.out"; then
   echo "ERR: gs_verify_src_adapters_gate expected exit 1 on path traversal" >&2; exit 1
 fi
 echo "NEG_SRC_ADAPTERS_GATE_FAIL_CLOSED=4/4_PASS"
@@ -1181,23 +945,23 @@ echo "NEG_SRC_ADAPTERS_GATE_FAIL_CLOSED=4/4_PASS"
 mkdir -p "$WORK/neg_gcsg/integration/greenchat-zero-libc/gate"
 cp -f "$REPO_ROOT/integration/greenchat-zero-libc/gate/"* "$WORK/neg_gcsg/integration/greenchat-zero-libc/gate/"
 chmod 0644 "$WORK/neg_gcsg/integration/greenchat-zero-libc/gate/greenchat_suite_gate.elf"
-if env -i PATH="" "$DIR/gs_verify_greenchat_suite_gate.elf" --root "$WORK/neg_gcsg" > "$WORK/neg_gcsg_noexec.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_gcsg/integration/greenchat-zero-libc/gate" > "$WORK/neg_gcsg_noexec.out"; then
   echo "ERR: gs_verify_greenchat_suite_gate expected exit 1 on non-exec elf" >&2; exit 1
 fi
 chmod 0755 "$WORK/neg_gcsg/integration/greenchat-zero-libc/gate/greenchat_suite_gate.elf"
 printf '/* tamper */\n' >> "$WORK/neg_gcsg/integration/greenchat-zero-libc/gate/greenchat_suite_gate.c"
-if env -i PATH="" "$DIR/gs_verify_greenchat_suite_gate.elf" --root "$WORK/neg_gcsg" > "$WORK/neg_gcsg_tamper.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_gcsg/integration/greenchat-zero-libc/gate" > "$WORK/neg_gcsg_tamper.out"; then
   echo "ERR: gs_verify_greenchat_suite_gate expected exit 1 on tampered .c" >&2; exit 1
 fi
 cp -f /bin/sh "$WORK/neg_gcsg/integration/greenchat-zero-libc/gate/greenchat_suite_gate.elf"
 chmod 0755 "$WORK/neg_gcsg/integration/greenchat-zero-libc/gate/greenchat_suite_gate.elf"
 SH_SH=$(sha256sum "$WORK/neg_gcsg/integration/greenchat-zero-libc/gate/greenchat_suite_gate.elf" | cut -d' ' -f1)
 printf '%s  greenchat_suite_gate.elf\n' "$SH_SH" > "$WORK/neg_gcsg/integration/greenchat-zero-libc/gate/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_greenchat_suite_gate.elf" --root "$WORK/neg_gcsg" > "$WORK/neg_gcsg_dyn.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_gcsg/integration/greenchat-zero-libc/gate" > "$WORK/neg_gcsg_dyn.out"; then
   echo "ERR: gs_verify_greenchat_suite_gate expected exit 1 on dynamic ELF" >&2; exit 1
 fi
 printf '%s  ../escape.elf\n' "$SH_SH" > "$WORK/neg_gcsg/integration/greenchat-zero-libc/gate/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_greenchat_suite_gate.elf" --root "$WORK/neg_gcsg" > "$WORK/neg_gcsg_trav.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_gcsg/integration/greenchat-zero-libc/gate" > "$WORK/neg_gcsg_trav.out"; then
   echo "ERR: gs_verify_greenchat_suite_gate expected exit 1 on path traversal" >&2; exit 1
 fi
 echo "NEG_GREENCHAT_SUITE_GATE_FAIL_CLOSED=4/4_PASS"
@@ -1206,23 +970,23 @@ echo "NEG_GREENCHAT_SUITE_GATE_FAIL_CLOSED=4/4_PASS"
 mkdir -p "$WORK/neg_neg/integration/native-extra-zero-libc/gate"
 cp -f "$REPO_ROOT/integration/native-extra-zero-libc/gate/"* "$WORK/neg_neg/integration/native-extra-zero-libc/gate/"
 chmod 0644 "$WORK/neg_neg/integration/native-extra-zero-libc/gate/native_extra_suite_gate.elf"
-if env -i PATH="" "$DIR/gs_verify_native_extra_gate.elf" --root "$WORK/neg_neg" > "$WORK/neg_neg_noexec.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_neg/integration/native-extra-zero-libc/gate" > "$WORK/neg_neg_noexec.out"; then
   echo "ERR: gs_verify_native_extra_gate expected exit 1 on non-exec elf" >&2; exit 1
 fi
 chmod 0755 "$WORK/neg_neg/integration/native-extra-zero-libc/gate/native_extra_suite_gate.elf"
 printf '/* tamper */\n' >> "$WORK/neg_neg/integration/native-extra-zero-libc/gate/native_extra_suite_gate.c"
-if env -i PATH="" "$DIR/gs_verify_native_extra_gate.elf" --root "$WORK/neg_neg" > "$WORK/neg_neg_tamper.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_neg/integration/native-extra-zero-libc/gate" > "$WORK/neg_neg_tamper.out"; then
   echo "ERR: gs_verify_native_extra_gate expected exit 1 on tampered .c" >&2; exit 1
 fi
 cp -f /bin/sh "$WORK/neg_neg/integration/native-extra-zero-libc/gate/native_extra_suite_gate.elf"
 chmod 0755 "$WORK/neg_neg/integration/native-extra-zero-libc/gate/native_extra_suite_gate.elf"
 SH_SH=$(sha256sum "$WORK/neg_neg/integration/native-extra-zero-libc/gate/native_extra_suite_gate.elf" | cut -d' ' -f1)
 printf '%s  native_extra_suite_gate.elf\n' "$SH_SH" > "$WORK/neg_neg/integration/native-extra-zero-libc/gate/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_native_extra_gate.elf" --root "$WORK/neg_neg" > "$WORK/neg_neg_dyn.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_neg/integration/native-extra-zero-libc/gate" > "$WORK/neg_neg_dyn.out"; then
   echo "ERR: gs_verify_native_extra_gate expected exit 1 on dynamic ELF" >&2; exit 1
 fi
 printf '%s  ../escape.elf\n' "$SH_SH" > "$WORK/neg_neg/integration/native-extra-zero-libc/gate/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_native_extra_gate.elf" --root "$WORK/neg_neg" > "$WORK/neg_neg_trav.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_neg/integration/native-extra-zero-libc/gate" > "$WORK/neg_neg_trav.out"; then
   echo "ERR: gs_verify_native_extra_gate expected exit 1 on path traversal" >&2; exit 1
 fi
 echo "NEG_NATIVE_EXTRA_GATE_FAIL_CLOSED=4/4_PASS"
@@ -1231,23 +995,23 @@ echo "NEG_NATIVE_EXTRA_GATE_FAIL_CLOSED=4/4_PASS"
 mkdir -p "$WORK/neg_azl/integration/apps-zero-libc"
 cp -f "$REPO_ROOT/integration/apps-zero-libc/"* "$WORK/neg_azl/integration/apps-zero-libc/"
 chmod 0644 "$WORK/neg_azl/integration/apps-zero-libc/zero_rewrite_settlement_verifier.elf"
-if env -i PATH="" "$DIR/gs_verify_apps_zero_libc.elf" --root "$WORK/neg_azl" > "$WORK/neg_azl_noexec.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_azl/integration/apps-zero-libc" > "$WORK/neg_azl_noexec.out"; then
   echo "ERR: gs_verify_apps_zero_libc expected exit 1 on non-exec elf" >&2; exit 1
 fi
 chmod 0755 "$WORK/neg_azl/integration/apps-zero-libc/zero_rewrite_settlement_verifier.elf"
 printf '/* tamper */\n' >> "$WORK/neg_azl/integration/apps-zero-libc/zero_rewrite_settlement_verifier.c"
-if env -i PATH="" "$DIR/gs_verify_apps_zero_libc.elf" --root "$WORK/neg_azl" > "$WORK/neg_azl_tamper.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_azl/integration/apps-zero-libc" > "$WORK/neg_azl_tamper.out"; then
   echo "ERR: gs_verify_apps_zero_libc expected exit 1 on tampered .c" >&2; exit 1
 fi
 cp -f /bin/sh "$WORK/neg_azl/integration/apps-zero-libc/zero_rewrite_settlement_verifier.elf"
 chmod 0755 "$WORK/neg_azl/integration/apps-zero-libc/zero_rewrite_settlement_verifier.elf"
 SH_SH=$(sha256sum "$WORK/neg_azl/integration/apps-zero-libc/zero_rewrite_settlement_verifier.elf" | cut -d' ' -f1)
 printf '%s  zero_rewrite_settlement_verifier.elf\n' "$SH_SH" > "$WORK/neg_azl/integration/apps-zero-libc/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_apps_zero_libc.elf" --root "$WORK/neg_azl" > "$WORK/neg_azl_dyn.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_azl/integration/apps-zero-libc" > "$WORK/neg_azl_dyn.out"; then
   echo "ERR: gs_verify_apps_zero_libc expected exit 1 on dynamic ELF" >&2; exit 1
 fi
 printf '%s  ../escape.elf\n' "$SH_SH" > "$WORK/neg_azl/integration/apps-zero-libc/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_apps_zero_libc.elf" --root "$WORK/neg_azl" > "$WORK/neg_azl_trav.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_azl/integration/apps-zero-libc" > "$WORK/neg_azl_trav.out"; then
   echo "ERR: gs_verify_apps_zero_libc expected exit 1 on path traversal" >&2; exit 1
 fi
 echo "NEG_APPS_ZERO_LIBC_FAIL_CLOSED=4/4_PASS"
@@ -1256,23 +1020,23 @@ echo "NEG_APPS_ZERO_LIBC_FAIL_CLOSED=4/4_PASS"
 mkdir -p "$WORK/neg_nc/integration/native-checkers-zero-libc"
 cp -f "$REPO_ROOT/integration/native-checkers-zero-libc/"* "$WORK/neg_nc/integration/native-checkers-zero-libc/"
 chmod 0644 "$WORK/neg_nc/integration/native-checkers-zero-libc/native_checkers_suite_gate.elf"
-if env -i PATH="" "$DIR/gs_verify_native_checkers.elf" --root "$WORK/neg_nc" > "$WORK/neg_nc_noexec.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_nc/integration/native-checkers-zero-libc" > "$WORK/neg_nc_noexec.out"; then
   echo "ERR: gs_verify_native_checkers expected exit 1 on non-exec elf" >&2; exit 1
 fi
 chmod 0755 "$WORK/neg_nc/integration/native-checkers-zero-libc/native_checkers_suite_gate.elf"
 printf '/* tamper */\n' >> "$WORK/neg_nc/integration/native-checkers-zero-libc/native_checkers_suite_gate.c"
-if env -i PATH="" "$DIR/gs_verify_native_checkers.elf" --root "$WORK/neg_nc" > "$WORK/neg_nc_tamper.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_nc/integration/native-checkers-zero-libc" > "$WORK/neg_nc_tamper.out"; then
   echo "ERR: gs_verify_native_checkers expected exit 1 on tampered .c" >&2; exit 1
 fi
 cp -f /bin/sh "$WORK/neg_nc/integration/native-checkers-zero-libc/native_checkers_suite_gate.elf"
 chmod 0755 "$WORK/neg_nc/integration/native-checkers-zero-libc/native_checkers_suite_gate.elf"
 SH_SH=$(sha256sum "$WORK/neg_nc/integration/native-checkers-zero-libc/native_checkers_suite_gate.elf" | cut -d' ' -f1)
 printf '%s  native_checkers_suite_gate.elf\n' "$SH_SH" > "$WORK/neg_nc/integration/native-checkers-zero-libc/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_native_checkers.elf" --root "$WORK/neg_nc" > "$WORK/neg_nc_dyn.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_nc/integration/native-checkers-zero-libc" > "$WORK/neg_nc_dyn.out"; then
   echo "ERR: gs_verify_native_checkers expected exit 1 on dynamic ELF" >&2; exit 1
 fi
 printf '%s  ../escape.elf\n' "$SH_SH" > "$WORK/neg_nc/integration/native-checkers-zero-libc/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_native_checkers.elf" --root "$WORK/neg_nc" > "$WORK/neg_nc_trav.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_nc/integration/native-checkers-zero-libc" > "$WORK/neg_nc_trav.out"; then
   echo "ERR: gs_verify_native_checkers expected exit 1 on path traversal" >&2; exit 1
 fi
 echo "NEG_NATIVE_CHECKERS_FAIL_CLOSED=4/4_PASS"
@@ -1281,23 +1045,23 @@ echo "NEG_NATIVE_CHECKERS_FAIL_CLOSED=4/4_PASS"
 mkdir -p "$WORK/neg_ctg/test/zero-libc-core-suites/gate"
 cp -f "$REPO_ROOT/test/zero-libc-core-suites/gate/"* "$WORK/neg_ctg/test/zero-libc-core-suites/gate/"
 chmod 0644 "$WORK/neg_ctg/test/zero-libc-core-suites/gate/core_tests_suite_gate.elf"
-if env -i PATH="" "$DIR/gs_verify_core_tests_gate.elf" --root "$WORK/neg_ctg" > "$WORK/neg_ctg_noexec.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_ctg/test/zero-libc-core-suites/gate" > "$WORK/neg_ctg_noexec.out"; then
   echo "ERR: gs_verify_core_tests_gate expected exit 1 on non-exec elf" >&2; exit 1
 fi
 chmod 0755 "$WORK/neg_ctg/test/zero-libc-core-suites/gate/core_tests_suite_gate.elf"
 printf '/* tamper */\n' >> "$WORK/neg_ctg/test/zero-libc-core-suites/gate/core_tests_suite_gate.c"
-if env -i PATH="" "$DIR/gs_verify_core_tests_gate.elf" --root "$WORK/neg_ctg" > "$WORK/neg_ctg_tamper.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_ctg/test/zero-libc-core-suites/gate" > "$WORK/neg_ctg_tamper.out"; then
   echo "ERR: gs_verify_core_tests_gate expected exit 1 on tampered .c" >&2; exit 1
 fi
 cp -f /bin/sh "$WORK/neg_ctg/test/zero-libc-core-suites/gate/core_tests_suite_gate.elf"
 chmod 0755 "$WORK/neg_ctg/test/zero-libc-core-suites/gate/core_tests_suite_gate.elf"
 SH_SH=$(sha256sum "$WORK/neg_ctg/test/zero-libc-core-suites/gate/core_tests_suite_gate.elf" | cut -d' ' -f1)
 printf '%s  core_tests_suite_gate.elf\n' "$SH_SH" > "$WORK/neg_ctg/test/zero-libc-core-suites/gate/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_core_tests_gate.elf" --root "$WORK/neg_ctg" > "$WORK/neg_ctg_dyn.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_ctg/test/zero-libc-core-suites/gate" > "$WORK/neg_ctg_dyn.out"; then
   echo "ERR: gs_verify_core_tests_gate expected exit 1 on dynamic ELF" >&2; exit 1
 fi
 printf '%s  ../escape.elf\n' "$SH_SH" > "$WORK/neg_ctg/test/zero-libc-core-suites/gate/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_core_tests_gate.elf" --root "$WORK/neg_ctg" > "$WORK/neg_ctg_trav.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_ctg/test/zero-libc-core-suites/gate" > "$WORK/neg_ctg_trav.out"; then
   echo "ERR: gs_verify_core_tests_gate expected exit 1 on path traversal" >&2; exit 1
 fi
 echo "NEG_CORE_TESTS_GATE_FAIL_CLOSED=4/4_PASS"
@@ -1306,23 +1070,23 @@ echo "NEG_CORE_TESTS_GATE_FAIL_CLOSED=4/4_PASS"
 mkdir -p "$WORK/neg_mv/integration/myvpn"
 cp -rf "$REPO_ROOT/integration/myvpn/"* "$WORK/neg_mv/integration/myvpn/"
 chmod 0644 "$WORK/neg_mv/integration/myvpn/myvpn_path_selector_core.elf"
-if env -i PATH="" "$DIR/gs_verify_myvpn_integration.elf" --root "$WORK/neg_mv" > "$WORK/neg_mv_noexec.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_mv/integration/myvpn" > "$WORK/neg_mv_noexec.out"; then
   echo "ERR: gs_verify_myvpn_integration expected exit 1 on non-exec elf" >&2; exit 1
 fi
 chmod 0755 "$WORK/neg_mv/integration/myvpn/myvpn_path_selector_core.elf"
 printf '// tamper\n' >> "$WORK/neg_mv/integration/myvpn/myvpn_path_selector_core.gs"
-if env -i PATH="" "$DIR/gs_verify_myvpn_integration.elf" --root "$WORK/neg_mv" > "$WORK/neg_mv_tamper.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_mv/integration/myvpn" > "$WORK/neg_mv_tamper.out"; then
   echo "ERR: gs_verify_myvpn_integration expected exit 1 on tampered .gs" >&2; exit 1
 fi
 cp -f /bin/sh "$WORK/neg_mv/integration/myvpn/myvpn_path_selector_core.elf"
 chmod 0755 "$WORK/neg_mv/integration/myvpn/myvpn_path_selector_core.elf"
 SH_SH=$(sha256sum "$WORK/neg_mv/integration/myvpn/myvpn_path_selector_core.elf" | cut -d' ' -f1)
 printf '%s  myvpn_path_selector_core.elf\n' "$SH_SH" > "$WORK/neg_mv/integration/myvpn/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_myvpn_integration.elf" --root "$WORK/neg_mv" > "$WORK/neg_mv_dyn.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_mv/integration/myvpn" > "$WORK/neg_mv_dyn.out"; then
   echo "ERR: gs_verify_myvpn_integration expected exit 1 on dynamic ELF" >&2; exit 1
 fi
 printf '%s  ../escape.elf\n' "$SH_SH" > "$WORK/neg_mv/integration/myvpn/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_myvpn_integration.elf" --root "$WORK/neg_mv" > "$WORK/neg_mv_trav.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_mv/integration/myvpn" > "$WORK/neg_mv_trav.out"; then
   echo "ERR: gs_verify_myvpn_integration expected exit 1 on path traversal" >&2; exit 1
 fi
 echo "NEG_MYVPN_INTEGRATION_FAIL_CLOSED=4/4_PASS"
@@ -1331,23 +1095,23 @@ echo "NEG_MYVPN_INTEGRATION_FAIL_CLOSED=4/4_PASS"
 mkdir -p "$WORK/neg_vzl/integration/vscode-zero-libc"
 cp -rf "$REPO_ROOT/integration/vscode-zero-libc/"* "$WORK/neg_vzl/integration/vscode-zero-libc/"
 chmod 0644 "$WORK/neg_vzl/integration/vscode-zero-libc/gs_vscode_view_guard.elf"
-if env -i PATH="" "$DIR/gs_verify_vscode_zero_libc.elf" --root "$WORK/neg_vzl" > "$WORK/neg_vzl_noexec.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_vzl/integration/vscode-zero-libc" > "$WORK/neg_vzl_noexec.out"; then
   echo "ERR: gs_verify_vscode_zero_libc expected exit 1 on non-exec elf" >&2; exit 1
 fi
 chmod 0755 "$WORK/neg_vzl/integration/vscode-zero-libc/gs_vscode_view_guard.elf"
 printf '/* tamper */\n' >> "$WORK/neg_vzl/integration/vscode-zero-libc/gs_vscode_view_guard.c"
-if env -i PATH="" "$DIR/gs_verify_vscode_zero_libc.elf" --root "$WORK/neg_vzl" > "$WORK/neg_vzl_tamper.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_vzl/integration/vscode-zero-libc" > "$WORK/neg_vzl_tamper.out"; then
   echo "ERR: gs_verify_vscode_zero_libc expected exit 1 on tampered .c" >&2; exit 1
 fi
 cp -f /bin/sh "$WORK/neg_vzl/integration/vscode-zero-libc/gs_vscode_view_guard.elf"
 chmod 0755 "$WORK/neg_vzl/integration/vscode-zero-libc/gs_vscode_view_guard.elf"
 SH_SH=$(sha256sum "$WORK/neg_vzl/integration/vscode-zero-libc/gs_vscode_view_guard.elf" | cut -d' ' -f1)
 printf '%s  gs_vscode_view_guard.elf\n' "$SH_SH" > "$WORK/neg_vzl/integration/vscode-zero-libc/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_vscode_zero_libc.elf" --root "$WORK/neg_vzl" > "$WORK/neg_vzl_dyn.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_vzl/integration/vscode-zero-libc" > "$WORK/neg_vzl_dyn.out"; then
   echo "ERR: gs_verify_vscode_zero_libc expected exit 1 on dynamic ELF" >&2; exit 1
 fi
 printf '%s  ../escape.elf\n' "$SH_SH" > "$WORK/neg_vzl/integration/vscode-zero-libc/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_vscode_zero_libc.elf" --root "$WORK/neg_vzl" > "$WORK/neg_vzl_trav.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_vzl/integration/vscode-zero-libc" > "$WORK/neg_vzl_trav.out"; then
   echo "ERR: gs_verify_vscode_zero_libc expected exit 1 on path traversal" >&2; exit 1
 fi
 echo "NEG_VSCODE_ZERO_LIBC_FAIL_CLOSED=4/4_PASS"
@@ -1356,23 +1120,23 @@ echo "NEG_VSCODE_ZERO_LIBC_FAIL_CLOSED=4/4_PASS"
 mkdir -p "$WORK/neg_sar/integration/src-adapters-stdlib-zero-libc"
 cp -rf "$REPO_ROOT/integration/src-adapters-stdlib-zero-libc/"* "$WORK/neg_sar/integration/src-adapters-stdlib-zero-libc/"
 chmod 0644 "$WORK/neg_sar/integration/src-adapters-stdlib-zero-libc/stdlib_targets_gate.elf"
-if env -i PATH="" "$DIR/gs_verify_src_adapters_root.elf" --root "$WORK/neg_sar" > "$WORK/neg_sar_noexec.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_sar/integration/src-adapters-stdlib-zero-libc" > "$WORK/neg_sar_noexec.out"; then
   echo "ERR: gs_verify_src_adapters_root expected exit 1 on non-exec elf" >&2; exit 1
 fi
 chmod 0755 "$WORK/neg_sar/integration/src-adapters-stdlib-zero-libc/stdlib_targets_gate.elf"
 printf '/* tamper */\\n' >> "$WORK/neg_sar/integration/src-adapters-stdlib-zero-libc/stdlib_targets_gate.c"
-if env -i PATH="" "$DIR/gs_verify_src_adapters_root.elf" --root "$WORK/neg_sar" > "$WORK/neg_sar_tamper.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_sar/integration/src-adapters-stdlib-zero-libc" > "$WORK/neg_sar_tamper.out"; then
   echo "ERR: gs_verify_src_adapters_root expected exit 1 on tampered .c" >&2; exit 1
 fi
 cp -f /bin/sh "$WORK/neg_sar/integration/src-adapters-stdlib-zero-libc/stdlib_targets_gate.elf"
 chmod 0755 "$WORK/neg_sar/integration/src-adapters-stdlib-zero-libc/stdlib_targets_gate.elf"
 SH_SH=$(sha256sum "$WORK/neg_sar/integration/src-adapters-stdlib-zero-libc/stdlib_targets_gate.elf" | cut -d' ' -f1)
 printf '%s  stdlib_targets_gate.elf\n' "$SH_SH" > "$WORK/neg_sar/integration/src-adapters-stdlib-zero-libc/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_src_adapters_root.elf" --root "$WORK/neg_sar" > "$WORK/neg_sar_dyn.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_sar/integration/src-adapters-stdlib-zero-libc" > "$WORK/neg_sar_dyn.out"; then
   echo "ERR: gs_verify_src_adapters_root expected exit 1 on dynamic ELF" >&2; exit 1
 fi
 printf '%s  ../escape.elf\n' "$SH_SH" > "$WORK/neg_sar/integration/src-adapters-stdlib-zero-libc/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_src_adapters_root.elf" --root "$WORK/neg_sar" > "$WORK/neg_sar_trav.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_sar/integration/src-adapters-stdlib-zero-libc" > "$WORK/neg_sar_trav.out"; then
   echo "ERR: gs_verify_src_adapters_root expected exit 1 on path traversal" >&2; exit 1
 fi
 echo "NEG_SRC_ADAPTERS_ROOT_FAIL_CLOSED=4/4_PASS"
@@ -1381,23 +1145,23 @@ echo "NEG_SRC_ADAPTERS_ROOT_FAIL_CLOSED=4/4_PASS"
 mkdir -p "$WORK/neg_slt/integration/slteshka"
 cp -rf "$REPO_ROOT/integration/slteshka/"* "$WORK/neg_slt/integration/slteshka/"
 chmod 0644 "$WORK/neg_slt/integration/slteshka/slteshka_security_engine.elf"
-if env -i PATH="" "$DIR/gs_verify_slteshka.elf" --root "$WORK/neg_slt" > "$WORK/neg_slt_noexec.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_slt/integration/slteshka" > "$WORK/neg_slt_noexec.out"; then
   echo "ERR: gs_verify_slteshka expected exit 1 on non-exec elf" >&2; exit 1
 fi
 chmod 0755 "$WORK/neg_slt/integration/slteshka/slteshka_security_engine.elf"
 printf '// tamper\n' >> "$WORK/neg_slt/integration/slteshka/slteshka_security_engine_v102.gs"
-if env -i PATH="" "$DIR/gs_verify_slteshka.elf" --root "$WORK/neg_slt" > "$WORK/neg_slt_tamper.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_slt/integration/slteshka" > "$WORK/neg_slt_tamper.out"; then
   echo "ERR: gs_verify_slteshka expected exit 1 on tampered .gs" >&2; exit 1
 fi
 cp -f /bin/sh "$WORK/neg_slt/integration/slteshka/slteshka_security_engine.elf"
 chmod 0755 "$WORK/neg_slt/integration/slteshka/slteshka_security_engine.elf"
 SH_SH=$(sha256sum "$WORK/neg_slt/integration/slteshka/slteshka_security_engine.elf" | cut -d' ' -f1)
 printf '%s  slteshka_security_engine.elf\n' "$SH_SH" > "$WORK/neg_slt/integration/slteshka/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_slteshka.elf" --root "$WORK/neg_slt" > "$WORK/neg_slt_dyn.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_slt/integration/slteshka" > "$WORK/neg_slt_dyn.out"; then
   echo "ERR: gs_verify_slteshka expected exit 1 on dynamic ELF" >&2; exit 1
 fi
 printf '%s  ../escape.elf\n' "$SH_SH" > "$WORK/neg_slt/integration/slteshka/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_slteshka.elf" --root "$WORK/neg_slt" > "$WORK/neg_slt_trav.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_slt/integration/slteshka" > "$WORK/neg_slt_trav.out"; then
   echo "ERR: gs_verify_slteshka expected exit 1 on path traversal" >&2; exit 1
 fi
 echo "NEG_SLTESHKA_FAIL_CLOSED=4/4_PASS"
@@ -1406,23 +1170,23 @@ echo "NEG_SLTESHKA_FAIL_CLOSED=4/4_PASS"
 mkdir -p "$WORK/neg_hw/integration/native-http-wire-zero-libc"
 cp -rf "$REPO_ROOT/integration/native-http-wire-zero-libc/"* "$WORK/neg_hw/integration/native-http-wire-zero-libc/"
 chmod 0644 "$WORK/neg_hw/integration/native-http-wire-zero-libc/gs_http1_wire_codec.elf"
-if env -i PATH="" "$DIR/gs_verify_http_wire.elf" --root "$WORK/neg_hw" > "$WORK/neg_hw_noexec.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_hw/integration/native-http-wire-zero-libc" > "$WORK/neg_hw_noexec.out"; then
   echo "ERR: gs_verify_http_wire expected exit 1 on non-exec elf" >&2; exit 1
 fi
 chmod 0755 "$WORK/neg_hw/integration/native-http-wire-zero-libc/gs_http1_wire_codec.elf"
 printf '/* tamper */\n' >> "$WORK/neg_hw/integration/native-http-wire-zero-libc/gs_http1_wire_codec.c"
-if env -i PATH="" "$DIR/gs_verify_http_wire.elf" --root "$WORK/neg_hw" > "$WORK/neg_hw_tamper.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_hw/integration/native-http-wire-zero-libc" > "$WORK/neg_hw_tamper.out"; then
   echo "ERR: gs_verify_http_wire expected exit 1 on tampered .c" >&2; exit 1
 fi
 cp -f /bin/sh "$WORK/neg_hw/integration/native-http-wire-zero-libc/gs_http1_wire_codec.elf"
 chmod 0755 "$WORK/neg_hw/integration/native-http-wire-zero-libc/gs_http1_wire_codec.elf"
 SH_SH=$(sha256sum "$WORK/neg_hw/integration/native-http-wire-zero-libc/gs_http1_wire_codec.elf" | cut -d' ' -f1)
 printf '%s  gs_http1_wire_codec.elf\n' "$SH_SH" > "$WORK/neg_hw/integration/native-http-wire-zero-libc/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_http_wire.elf" --root "$WORK/neg_hw" > "$WORK/neg_hw_dyn.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_hw/integration/native-http-wire-zero-libc" > "$WORK/neg_hw_dyn.out"; then
   echo "ERR: gs_verify_http_wire expected exit 1 on dynamic ELF" >&2; exit 1
 fi
 printf '%s  ../escape.elf\n' "$SH_SH" > "$WORK/neg_hw/integration/native-http-wire-zero-libc/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_http_wire.elf" --root "$WORK/neg_hw" > "$WORK/neg_hw_trav.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_hw/integration/native-http-wire-zero-libc" > "$WORK/neg_hw_trav.out"; then
   echo "ERR: gs_verify_http_wire expected exit 1 on path traversal" >&2; exit 1
 fi
 echo "NEG_HTTP_WIRE_FAIL_CLOSED=4/4_PASS"
@@ -1431,23 +1195,23 @@ echo "NEG_HTTP_WIRE_FAIL_CLOSED=4/4_PASS"
 mkdir -p "$WORK/neg_nj/integration/native-json-zero-libc"
 cp -rf "$REPO_ROOT/integration/native-json-zero-libc/"* "$WORK/neg_nj/integration/native-json-zero-libc/"
 chmod 0644 "$WORK/neg_nj/integration/native-json-zero-libc/native_formula_wire_gate.elf"
-if env -i PATH="" "$DIR/gs_verify_native_json.elf" --root "$WORK/neg_nj" > "$WORK/neg_nj_noexec.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_nj/integration/native-json-zero-libc" > "$WORK/neg_nj_noexec.out"; then
   echo "ERR: gs_verify_native_json expected exit 1 on non-exec elf" >&2; exit 1
 fi
 chmod 0755 "$WORK/neg_nj/integration/native-json-zero-libc/native_formula_wire_gate.elf"
 printf '/* tamper */\n' >> "$WORK/neg_nj/integration/native-json-zero-libc/native_formula_wire_gate.c"
-if env -i PATH="" "$DIR/gs_verify_native_json.elf" --root "$WORK/neg_nj" > "$WORK/neg_nj_tamper.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_nj/integration/native-json-zero-libc" > "$WORK/neg_nj_tamper.out"; then
   echo "ERR: gs_verify_native_json expected exit 1 on tampered .c" >&2; exit 1
 fi
 cp -f /bin/sh "$WORK/neg_nj/integration/native-json-zero-libc/native_formula_wire_gate.elf"
 chmod 0755 "$WORK/neg_nj/integration/native-json-zero-libc/native_formula_wire_gate.elf"
 SH_SH=$(sha256sum "$WORK/neg_nj/integration/native-json-zero-libc/native_formula_wire_gate.elf" | cut -d' ' -f1)
 printf '%s  native_formula_wire_gate.elf\n' "$SH_SH" > "$WORK/neg_nj/integration/native-json-zero-libc/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_native_json.elf" --root "$WORK/neg_nj" > "$WORK/neg_nj_dyn.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_nj/integration/native-json-zero-libc" > "$WORK/neg_nj_dyn.out"; then
   echo "ERR: gs_verify_native_json expected exit 1 on dynamic ELF" >&2; exit 1
 fi
 printf '%s  ../escape.elf\n' "$SH_SH" > "$WORK/neg_nj/integration/native-json-zero-libc/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_native_json.elf" --root "$WORK/neg_nj" > "$WORK/neg_nj_trav.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_nj/integration/native-json-zero-libc" > "$WORK/neg_nj_trav.out"; then
   echo "ERR: gs_verify_native_json expected exit 1 on path traversal" >&2; exit 1
 fi
 echo "NEG_NATIVE_JSON_FAIL_CLOSED=4/4_PASS"
@@ -1456,23 +1220,23 @@ echo "NEG_NATIVE_JSON_FAIL_CLOSED=4/4_PASS"
 mkdir -p "$WORK/neg_hwl/integration/http/zero-libc"
 cp -rf "$REPO_ROOT/integration/http/zero-libc/"* "$WORK/neg_hwl/integration/http/zero-libc/"
 chmod 0644 "$WORK/neg_hwl/integration/http/zero-libc/gs_http_wallet_client.elf"
-if env -i PATH="" "$DIR/gs_verify_http_wallet.elf" --root "$WORK/neg_hwl" > "$WORK/neg_hwl_noexec.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_hwl/integration/http/zero-libc" > "$WORK/neg_hwl_noexec.out"; then
   echo "ERR: gs_verify_http_wallet expected exit 1 on non-exec elf" >&2; exit 1
 fi
 chmod 0755 "$WORK/neg_hwl/integration/http/zero-libc/gs_http_wallet_client.elf"
 printf '/* tamper */\n' >> "$WORK/neg_hwl/integration/http/zero-libc/gs_http_wallet_client.c"
-if env -i PATH="" "$DIR/gs_verify_http_wallet.elf" --root "$WORK/neg_hwl" > "$WORK/neg_hwl_tamper.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_hwl/integration/http/zero-libc" > "$WORK/neg_hwl_tamper.out"; then
   echo "ERR: gs_verify_http_wallet expected exit 1 on tampered .c" >&2; exit 1
 fi
 cp -f /bin/sh "$WORK/neg_hwl/integration/http/zero-libc/gs_http_wallet_client.elf"
 chmod 0755 "$WORK/neg_hwl/integration/http/zero-libc/gs_http_wallet_client.elf"
 SH_SH=$(sha256sum "$WORK/neg_hwl/integration/http/zero-libc/gs_http_wallet_client.elf" | cut -d' ' -f1)
 printf '%s  gs_http_wallet_client.elf\n' "$SH_SH" > "$WORK/neg_hwl/integration/http/zero-libc/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_http_wallet.elf" --root "$WORK/neg_hwl" > "$WORK/neg_hwl_dyn.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_hwl/integration/http/zero-libc" > "$WORK/neg_hwl_dyn.out"; then
   echo "ERR: gs_verify_http_wallet expected exit 1 on dynamic ELF" >&2; exit 1
 fi
 printf '%s  ../escape.elf\n' "$SH_SH" > "$WORK/neg_hwl/integration/http/zero-libc/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_http_wallet.elf" --root "$WORK/neg_hwl" > "$WORK/neg_hwl_trav.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_hwl/integration/http/zero-libc" > "$WORK/neg_hwl_trav.out"; then
   echo "ERR: gs_verify_http_wallet expected exit 1 on path traversal" >&2; exit 1
 fi
 echo "NEG_HTTP_WALLET_FAIL_CLOSED=4/4_PASS"
@@ -1481,23 +1245,23 @@ echo "NEG_HTTP_WALLET_FAIL_CLOSED=4/4_PASS"
 mkdir -p "$WORK/neg_omp/integration/office-managers/zero-libc"
 cp -rf "$REPO_ROOT/integration/office-managers/zero-libc/"* "$WORK/neg_omp/integration/office-managers/zero-libc/"
 chmod 0644 "$WORK/neg_omp/integration/office-managers/zero-libc/om_policy_gate.elf"
-if env -i PATH="" "$DIR/gs_verify_om_policy.elf" --root "$WORK/neg_omp" > "$WORK/neg_omp_noexec.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_omp/integration/office-managers/zero-libc" > "$WORK/neg_omp_noexec.out"; then
   echo "ERR: gs_verify_om_policy expected exit 1 on non-exec elf" >&2; exit 1
 fi
 chmod 0755 "$WORK/neg_omp/integration/office-managers/zero-libc/om_policy_gate.elf"
 printf '/* tamper */\n' >> "$WORK/neg_omp/integration/office-managers/zero-libc/om_policy_gate.c"
-if env -i PATH="" "$DIR/gs_verify_om_policy.elf" --root "$WORK/neg_omp" > "$WORK/neg_omp_tamper.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_omp/integration/office-managers/zero-libc" > "$WORK/neg_omp_tamper.out"; then
   echo "ERR: gs_verify_om_policy expected exit 1 on tampered .c" >&2; exit 1
 fi
 cp -f /bin/sh "$WORK/neg_omp/integration/office-managers/zero-libc/om_policy_gate.elf"
 chmod 0755 "$WORK/neg_omp/integration/office-managers/zero-libc/om_policy_gate.elf"
 SH_SH=$(sha256sum "$WORK/neg_omp/integration/office-managers/zero-libc/om_policy_gate.elf" | cut -d' ' -f1)
 printf '%s  om_policy_gate.elf\n' "$SH_SH" > "$WORK/neg_omp/integration/office-managers/zero-libc/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_om_policy.elf" --root "$WORK/neg_omp" > "$WORK/neg_omp_dyn.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_omp/integration/office-managers/zero-libc" > "$WORK/neg_omp_dyn.out"; then
   echo "ERR: gs_verify_om_policy expected exit 1 on dynamic ELF" >&2; exit 1
 fi
 printf '%s  ../escape.elf\n' "$SH_SH" > "$WORK/neg_omp/integration/office-managers/zero-libc/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_om_policy.elf" --root "$WORK/neg_omp" > "$WORK/neg_omp_trav.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_omp/integration/office-managers/zero-libc" > "$WORK/neg_omp_trav.out"; then
   echo "ERR: gs_verify_om_policy expected exit 1 on path traversal" >&2; exit 1
 fi
 echo "NEG_OM_POLICY_FAIL_CLOSED=4/4_PASS"
@@ -1506,23 +1270,23 @@ echo "NEG_OM_POLICY_FAIL_CLOSED=4/4_PASS"
 mkdir -p "$WORK/neg_gcs/integration/greenchat-standalone"
 cp -rf "$REPO_ROOT/integration/greenchat-standalone/"* "$WORK/neg_gcs/integration/greenchat-standalone/"
 chmod 0644 "$WORK/neg_gcs/integration/greenchat-standalone/gc_evm_recent_tip_proof_gate.elf"
-if env -i PATH="" "$DIR/gs_verify_greenchat_standalone.elf" --root "$WORK/neg_gcs" > "$WORK/neg_gcs_noexec.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_gcs/integration/greenchat-standalone" > "$WORK/neg_gcs_noexec.out"; then
   echo "ERR: gs_verify_greenchat_standalone expected exit 1 on non-exec elf" >&2; exit 1
 fi
 chmod 0755 "$WORK/neg_gcs/integration/greenchat-standalone/gc_evm_recent_tip_proof_gate.elf"
 printf '/* tamper */\n' >> "$WORK/neg_gcs/integration/greenchat-standalone/gc_evm_recent_tip_proof_gate.c"
-if env -i PATH="" "$DIR/gs_verify_greenchat_standalone.elf" --root "$WORK/neg_gcs" > "$WORK/neg_gcs_tamper.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_gcs/integration/greenchat-standalone" > "$WORK/neg_gcs_tamper.out"; then
   echo "ERR: gs_verify_greenchat_standalone expected exit 1 on tampered .c" >&2; exit 1
 fi
 cp -f /bin/sh "$WORK/neg_gcs/integration/greenchat-standalone/gc_evm_recent_tip_proof_gate.elf"
 chmod 0755 "$WORK/neg_gcs/integration/greenchat-standalone/gc_evm_recent_tip_proof_gate.elf"
 SH_SH=$(sha256sum "$WORK/neg_gcs/integration/greenchat-standalone/gc_evm_recent_tip_proof_gate.elf" | cut -d' ' -f1)
 printf '%s  gc_evm_recent_tip_proof_gate.elf\n' "$SH_SH" > "$WORK/neg_gcs/integration/greenchat-standalone/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_greenchat_standalone.elf" --root "$WORK/neg_gcs" > "$WORK/neg_gcs_dyn.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_gcs/integration/greenchat-standalone" > "$WORK/neg_gcs_dyn.out"; then
   echo "ERR: gs_verify_greenchat_standalone expected exit 1 on dynamic ELF" >&2; exit 1
 fi
 printf '%s  ../escape.elf\n' "$SH_SH" > "$WORK/neg_gcs/integration/greenchat-standalone/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_greenchat_standalone.elf" --root "$WORK/neg_gcs" > "$WORK/neg_gcs_trav.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_gcs/integration/greenchat-standalone" > "$WORK/neg_gcs_trav.out"; then
   echo "ERR: gs_verify_greenchat_standalone expected exit 1 on path traversal" >&2; exit 1
 fi
 echo "NEG_GREENCHAT_STANDALONE_FAIL_CLOSED=4/4_PASS"
@@ -1531,23 +1295,23 @@ echo "NEG_GREENCHAT_STANDALONE_FAIL_CLOSED=4/4_PASS"
 mkdir -p "$WORK/neg_gcmg/integration/greenchat-mjs-zero-libc/gate"
 cp -rf "$REPO_ROOT/integration/greenchat-mjs-zero-libc/gate/"* "$WORK/neg_gcmg/integration/greenchat-mjs-zero-libc/gate/"
 chmod 0644 "$WORK/neg_gcmg/integration/greenchat-mjs-zero-libc/gate/greenchat_mjs_suite_gate.elf"
-if env -i PATH="" "$DIR/gs_verify_greenchat_mjs_gate.elf" --root "$WORK/neg_gcmg" > "$WORK/neg_gcmg_noexec.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_gcmg/integration/greenchat-mjs-zero-libc/gate" > "$WORK/neg_gcmg_noexec.out"; then
   echo "ERR: gs_verify_greenchat_mjs_gate expected exit 1 on non-exec elf" >&2; exit 1
 fi
 chmod 0755 "$WORK/neg_gcmg/integration/greenchat-mjs-zero-libc/gate/greenchat_mjs_suite_gate.elf"
 printf '/* tamper */\n' >> "$WORK/neg_gcmg/integration/greenchat-mjs-zero-libc/gate/greenchat_mjs_suite_gate.c"
-if env -i PATH="" "$DIR/gs_verify_greenchat_mjs_gate.elf" --root "$WORK/neg_gcmg" > "$WORK/neg_gcmg_tamper.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_gcmg/integration/greenchat-mjs-zero-libc/gate" > "$WORK/neg_gcmg_tamper.out"; then
   echo "ERR: gs_verify_greenchat_mjs_gate expected exit 1 on tampered .c" >&2; exit 1
 fi
 cp -f /bin/sh "$WORK/neg_gcmg/integration/greenchat-mjs-zero-libc/gate/greenchat_mjs_suite_gate.elf"
 chmod 0755 "$WORK/neg_gcmg/integration/greenchat-mjs-zero-libc/gate/greenchat_mjs_suite_gate.elf"
 SH_SH=$(sha256sum "$WORK/neg_gcmg/integration/greenchat-mjs-zero-libc/gate/greenchat_mjs_suite_gate.elf" | cut -d' ' -f1)
 printf '%s  greenchat_mjs_suite_gate.elf\n' "$SH_SH" > "$WORK/neg_gcmg/integration/greenchat-mjs-zero-libc/gate/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_greenchat_mjs_gate.elf" --root "$WORK/neg_gcmg" > "$WORK/neg_gcmg_dyn.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_gcmg/integration/greenchat-mjs-zero-libc/gate" > "$WORK/neg_gcmg_dyn.out"; then
   echo "ERR: gs_verify_greenchat_mjs_gate expected exit 1 on dynamic ELF" >&2; exit 1
 fi
 printf '%s  ../escape.elf\n' "$SH_SH" > "$WORK/neg_gcmg/integration/greenchat-mjs-zero-libc/gate/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_greenchat_mjs_gate.elf" --root "$WORK/neg_gcmg" > "$WORK/neg_gcmg_trav.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_gcmg/integration/greenchat-mjs-zero-libc/gate" > "$WORK/neg_gcmg_trav.out"; then
   echo "ERR: gs_verify_greenchat_mjs_gate expected exit 1 on path traversal" >&2; exit 1
 fi
 echo "NEG_GREENCHAT_MJS_GATE_FAIL_CLOSED=4/4_PASS"
@@ -1556,23 +1320,23 @@ echo "NEG_GREENCHAT_MJS_GATE_FAIL_CLOSED=4/4_PASS"
 mkdir -p "$WORK/neg_njs/integration/native-json-zero-libc/stream"
 cp -rf "$REPO_ROOT/integration/native-json-zero-libc/stream/"* "$WORK/neg_njs/integration/native-json-zero-libc/stream/"
 chmod 0644 "$WORK/neg_njs/integration/native-json-zero-libc/stream/native_json_stream.elf"
-if env -i PATH="" "$DIR/gs_verify_native_json_stream.elf" --root "$WORK/neg_njs" > "$WORK/neg_njs_noexec.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_njs/integration/native-json-zero-libc/stream" > "$WORK/neg_njs_noexec.out"; then
   echo "ERR: gs_verify_native_json_stream expected exit 1 on non-exec elf" >&2; exit 1
 fi
 chmod 0755 "$WORK/neg_njs/integration/native-json-zero-libc/stream/native_json_stream.elf"
 printf '/* tamper */\n' >> "$WORK/neg_njs/integration/native-json-zero-libc/stream/native_json_stream.c"
-if env -i PATH="" "$DIR/gs_verify_native_json_stream.elf" --root "$WORK/neg_njs" > "$WORK/neg_njs_tamper.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_njs/integration/native-json-zero-libc/stream" > "$WORK/neg_njs_tamper.out"; then
   echo "ERR: gs_verify_native_json_stream expected exit 1 on tampered .c" >&2; exit 1
 fi
 cp -f /bin/sh "$WORK/neg_njs/integration/native-json-zero-libc/stream/native_json_stream.elf"
 chmod 0755 "$WORK/neg_njs/integration/native-json-zero-libc/stream/native_json_stream.elf"
 SH_SH=$(sha256sum "$WORK/neg_njs/integration/native-json-zero-libc/stream/native_json_stream.elf" | cut -d' ' -f1)
 printf '%s  native_json_stream.elf\n' "$SH_SH" > "$WORK/neg_njs/integration/native-json-zero-libc/stream/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_native_json_stream.elf" --root "$WORK/neg_njs" > "$WORK/neg_njs_dyn.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_njs/integration/native-json-zero-libc/stream" > "$WORK/neg_njs_dyn.out"; then
   echo "ERR: gs_verify_native_json_stream expected exit 1 on dynamic ELF" >&2; exit 1
 fi
 printf '%s  ../escape.elf\n' "$SH_SH" > "$WORK/neg_njs/integration/native-json-zero-libc/stream/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_native_json_stream.elf" --root "$WORK/neg_njs" > "$WORK/neg_njs_trav.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_njs/integration/native-json-zero-libc/stream" > "$WORK/neg_njs_trav.out"; then
   echo "ERR: gs_verify_native_json_stream expected exit 1 on path traversal" >&2; exit 1
 fi
 echo "NEG_NATIVE_JSON_STREAM_FAIL_CLOSED=4/4_PASS"
@@ -1581,23 +1345,23 @@ echo "NEG_NATIVE_JSON_STREAM_FAIL_CLOSED=4/4_PASS"
 mkdir -p "$WORK/neg_sap2/integration/src-adapters-stdlib-zero-libc/phase2"
 cp -rf "$REPO_ROOT/integration/src-adapters-stdlib-zero-libc/phase2/"* "$WORK/neg_sap2/integration/src-adapters-stdlib-zero-libc/phase2/"
 chmod 0644 "$WORK/neg_sap2/integration/src-adapters-stdlib-zero-libc/phase2/http_method_shape_gate.elf"
-if env -i PATH="" "$DIR/gs_verify_src_adapters_phase2.elf" --root "$WORK/neg_sap2" > "$WORK/neg_sap2_noexec.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_sap2/integration/src-adapters-stdlib-zero-libc/phase2" > "$WORK/neg_sap2_noexec.out"; then
   echo "ERR: gs_verify_src_adapters_phase2 expected exit 1 on non-exec elf" >&2; exit 1
 fi
 chmod 0755 "$WORK/neg_sap2/integration/src-adapters-stdlib-zero-libc/phase2/http_method_shape_gate.elf"
 printf '/* tamper */\n' >> "$WORK/neg_sap2/integration/src-adapters-stdlib-zero-libc/phase2/http_method_shape_gate.c"
-if env -i PATH="" "$DIR/gs_verify_src_adapters_phase2.elf" --root "$WORK/neg_sap2" > "$WORK/neg_sap2_tamper.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_sap2/integration/src-adapters-stdlib-zero-libc/phase2" > "$WORK/neg_sap2_tamper.out"; then
   echo "ERR: gs_verify_src_adapters_phase2 expected exit 1 on tampered .c" >&2; exit 1
 fi
 cp -f /bin/sh "$WORK/neg_sap2/integration/src-adapters-stdlib-zero-libc/phase2/http_method_shape_gate.elf"
 chmod 0755 "$WORK/neg_sap2/integration/src-adapters-stdlib-zero-libc/phase2/http_method_shape_gate.elf"
 SH_SH=$(sha256sum "$WORK/neg_sap2/integration/src-adapters-stdlib-zero-libc/phase2/http_method_shape_gate.elf" | cut -d' ' -f1)
 printf '%s  http_method_shape_gate.elf\n' "$SH_SH" > "$WORK/neg_sap2/integration/src-adapters-stdlib-zero-libc/phase2/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_src_adapters_phase2.elf" --root "$WORK/neg_sap2" > "$WORK/neg_sap2_dyn.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_sap2/integration/src-adapters-stdlib-zero-libc/phase2" > "$WORK/neg_sap2_dyn.out"; then
   echo "ERR: gs_verify_src_adapters_phase2 expected exit 1 on dynamic ELF" >&2; exit 1
 fi
 printf '%s  ../escape.elf\n' "$SH_SH" > "$WORK/neg_sap2/integration/src-adapters-stdlib-zero-libc/phase2/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_src_adapters_phase2.elf" --root "$WORK/neg_sap2" > "$WORK/neg_sap2_trav.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_sap2/integration/src-adapters-stdlib-zero-libc/phase2" > "$WORK/neg_sap2_trav.out"; then
   echo "ERR: gs_verify_src_adapters_phase2 expected exit 1 on path traversal" >&2; exit 1
 fi
 echo "NEG_SRC_ADAPTERS_PHASE2_FAIL_CLOSED=4/4_PASS"
@@ -1606,23 +1370,23 @@ echo "NEG_SRC_ADAPTERS_PHASE2_FAIL_CLOSED=4/4_PASS"
 mkdir -p "$WORK/neg_sap3/integration/src-adapters-stdlib-zero-libc/phase3"
 cp -rf "$REPO_ROOT/integration/src-adapters-stdlib-zero-libc/phase3/"* "$WORK/neg_sap3/integration/src-adapters-stdlib-zero-libc/phase3/"
 chmod 0644 "$WORK/neg_sap3/integration/src-adapters-stdlib-zero-libc/phase3/ts_type_scanner_gate.elf"
-if env -i PATH="" "$DIR/gs_verify_src_adapters_phase3.elf" --root "$WORK/neg_sap3" > "$WORK/neg_sap3_noexec.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_sap3/integration/src-adapters-stdlib-zero-libc/phase3" > "$WORK/neg_sap3_noexec.out"; then
   echo "ERR: gs_verify_src_adapters_phase3 expected exit 1 on non-exec elf" >&2; exit 1
 fi
 chmod 0755 "$WORK/neg_sap3/integration/src-adapters-stdlib-zero-libc/phase3/ts_type_scanner_gate.elf"
 printf '/* tamper */\n' >> "$WORK/neg_sap3/integration/src-adapters-stdlib-zero-libc/phase3/ts_type_scanner_gate.c"
-if env -i PATH="" "$DIR/gs_verify_src_adapters_phase3.elf" --root "$WORK/neg_sap3" > "$WORK/neg_sap3_tamper.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_sap3/integration/src-adapters-stdlib-zero-libc/phase3" > "$WORK/neg_sap3_tamper.out"; then
   echo "ERR: gs_verify_src_adapters_phase3 expected exit 1 on tampered .c" >&2; exit 1
 fi
 cp -f /bin/sh "$WORK/neg_sap3/integration/src-adapters-stdlib-zero-libc/phase3/ts_type_scanner_gate.elf"
 chmod 0755 "$WORK/neg_sap3/integration/src-adapters-stdlib-zero-libc/phase3/ts_type_scanner_gate.elf"
 SH_SH=$(sha256sum "$WORK/neg_sap3/integration/src-adapters-stdlib-zero-libc/phase3/ts_type_scanner_gate.elf" | cut -d' ' -f1)
 printf '%s  ts_type_scanner_gate.elf\n' "$SH_SH" > "$WORK/neg_sap3/integration/src-adapters-stdlib-zero-libc/phase3/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_src_adapters_phase3.elf" --root "$WORK/neg_sap3" > "$WORK/neg_sap3_dyn.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_sap3/integration/src-adapters-stdlib-zero-libc/phase3" > "$WORK/neg_sap3_dyn.out"; then
   echo "ERR: gs_verify_src_adapters_phase3 expected exit 1 on dynamic ELF" >&2; exit 1
 fi
 printf '%s  ../escape.elf\n' "$SH_SH" > "$WORK/neg_sap3/integration/src-adapters-stdlib-zero-libc/phase3/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_src_adapters_phase3.elf" --root "$WORK/neg_sap3" > "$WORK/neg_sap3_trav.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_sap3/integration/src-adapters-stdlib-zero-libc/phase3" > "$WORK/neg_sap3_trav.out"; then
   echo "ERR: gs_verify_src_adapters_phase3 expected exit 1 on path traversal" >&2; exit 1
 fi
 echo "NEG_SRC_ADAPTERS_PHASE3_FAIL_CLOSED=4/4_PASS"
@@ -1631,23 +1395,23 @@ echo "NEG_SRC_ADAPTERS_PHASE3_FAIL_CLOSED=4/4_PASS"
 mkdir -p "$WORK/neg_sap4/integration/src-adapters-stdlib-zero-libc/phase4"
 cp -rf "$REPO_ROOT/integration/src-adapters-stdlib-zero-libc/phase4/"* "$WORK/neg_sap4/integration/src-adapters-stdlib-zero-libc/phase4/"
 chmod 0644 "$WORK/neg_sap4/integration/src-adapters-stdlib-zero-libc/phase4/migration_proof_op_gate.elf"
-if env -i PATH="" "$DIR/gs_verify_src_adapters_phase4.elf" --root "$WORK/neg_sap4" > "$WORK/neg_sap4_noexec.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_sap4/integration/src-adapters-stdlib-zero-libc/phase4" > "$WORK/neg_sap4_noexec.out"; then
   echo "ERR: gs_verify_src_adapters_phase4 expected exit 1 on non-exec elf" >&2; exit 1
 fi
 chmod 0755 "$WORK/neg_sap4/integration/src-adapters-stdlib-zero-libc/phase4/migration_proof_op_gate.elf"
 printf '/* tamper */\n' >> "$WORK/neg_sap4/integration/src-adapters-stdlib-zero-libc/phase4/migration_proof_op_gate.c"
-if env -i PATH="" "$DIR/gs_verify_src_adapters_phase4.elf" --root "$WORK/neg_sap4" > "$WORK/neg_sap4_tamper.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_sap4/integration/src-adapters-stdlib-zero-libc/phase4" > "$WORK/neg_sap4_tamper.out"; then
   echo "ERR: gs_verify_src_adapters_phase4 expected exit 1 on tampered .c" >&2; exit 1
 fi
 cp -f /bin/sh "$WORK/neg_sap4/integration/src-adapters-stdlib-zero-libc/phase4/migration_proof_op_gate.elf"
 chmod 0755 "$WORK/neg_sap4/integration/src-adapters-stdlib-zero-libc/phase4/migration_proof_op_gate.elf"
 SH_SH=$(sha256sum "$WORK/neg_sap4/integration/src-adapters-stdlib-zero-libc/phase4/migration_proof_op_gate.elf" | cut -d' ' -f1)
 printf '%s  migration_proof_op_gate.elf\n' "$SH_SH" > "$WORK/neg_sap4/integration/src-adapters-stdlib-zero-libc/phase4/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_src_adapters_phase4.elf" --root "$WORK/neg_sap4" > "$WORK/neg_sap4_dyn.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_sap4/integration/src-adapters-stdlib-zero-libc/phase4" > "$WORK/neg_sap4_dyn.out"; then
   echo "ERR: gs_verify_src_adapters_phase4 expected exit 1 on dynamic ELF" >&2; exit 1
 fi
 printf '%s  ../escape.elf\n' "$SH_SH" > "$WORK/neg_sap4/integration/src-adapters-stdlib-zero-libc/phase4/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_src_adapters_phase4.elf" --root "$WORK/neg_sap4" > "$WORK/neg_sap4_trav.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_sap4/integration/src-adapters-stdlib-zero-libc/phase4" > "$WORK/neg_sap4_trav.out"; then
   echo "ERR: gs_verify_src_adapters_phase4 expected exit 1 on path traversal" >&2; exit 1
 fi
 echo "NEG_SRC_ADAPTERS_PHASE4_FAIL_CLOSED=4/4_PASS"
@@ -1656,23 +1420,23 @@ echo "NEG_SRC_ADAPTERS_PHASE4_FAIL_CLOSED=4/4_PASS"
 mkdir -p "$WORK/neg_sap5/integration/src-adapters-stdlib-zero-libc/phase5"
 cp -rf "$REPO_ROOT/integration/src-adapters-stdlib-zero-libc/phase5/"* "$WORK/neg_sap5/integration/src-adapters-stdlib-zero-libc/phase5/"
 chmod 0644 "$WORK/neg_sap5/integration/src-adapters-stdlib-zero-libc/phase5/diag_reuse_gate.elf"
-if env -i PATH="" "$DIR/gs_verify_src_adapters_phase5.elf" --root "$WORK/neg_sap5" > "$WORK/neg_sap5_noexec.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_sap5/integration/src-adapters-stdlib-zero-libc/phase5" > "$WORK/neg_sap5_noexec.out"; then
   echo "ERR: gs_verify_src_adapters_phase5 expected exit 1 on non-exec elf" >&2; exit 1
 fi
 chmod 0755 "$WORK/neg_sap5/integration/src-adapters-stdlib-zero-libc/phase5/diag_reuse_gate.elf"
 printf '/* tamper */\n' >> "$WORK/neg_sap5/integration/src-adapters-stdlib-zero-libc/phase5/diag_reuse_gate.c"
-if env -i PATH="" "$DIR/gs_verify_src_adapters_phase5.elf" --root "$WORK/neg_sap5" > "$WORK/neg_sap5_tamper.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_sap5/integration/src-adapters-stdlib-zero-libc/phase5" > "$WORK/neg_sap5_tamper.out"; then
   echo "ERR: gs_verify_src_adapters_phase5 expected exit 1 on tampered .c" >&2; exit 1
 fi
 cp -f /bin/sh "$WORK/neg_sap5/integration/src-adapters-stdlib-zero-libc/phase5/diag_reuse_gate.elf"
 chmod 0755 "$WORK/neg_sap5/integration/src-adapters-stdlib-zero-libc/phase5/diag_reuse_gate.elf"
 SH_SH=$(sha256sum "$WORK/neg_sap5/integration/src-adapters-stdlib-zero-libc/phase5/diag_reuse_gate.elf" | cut -d' ' -f1)
 printf '%s  diag_reuse_gate.elf\n' "$SH_SH" > "$WORK/neg_sap5/integration/src-adapters-stdlib-zero-libc/phase5/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_src_adapters_phase5.elf" --root "$WORK/neg_sap5" > "$WORK/neg_sap5_dyn.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_sap5/integration/src-adapters-stdlib-zero-libc/phase5" > "$WORK/neg_sap5_dyn.out"; then
   echo "ERR: gs_verify_src_adapters_phase5 expected exit 1 on dynamic ELF" >&2; exit 1
 fi
 printf '%s  ../escape.elf\n' "$SH_SH" > "$WORK/neg_sap5/integration/src-adapters-stdlib-zero-libc/phase5/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_src_adapters_phase5.elf" --root "$WORK/neg_sap5" > "$WORK/neg_sap5_trav.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_sap5/integration/src-adapters-stdlib-zero-libc/phase5" > "$WORK/neg_sap5_trav.out"; then
   echo "ERR: gs_verify_src_adapters_phase5 expected exit 1 on path traversal" >&2; exit 1
 fi
 echo "NEG_SRC_ADAPTERS_PHASE5_FAIL_CLOSED=4/4_PASS"
@@ -1681,23 +1445,23 @@ echo "NEG_SRC_ADAPTERS_PHASE5_FAIL_CLOSED=4/4_PASS"
 mkdir -p "$WORK/neg_hgcb2/integration/http-zero-libc/gc-batch2"
 cp -rf "$REPO_ROOT/integration/http-zero-libc/gc-batch2/"* "$WORK/neg_hgcb2/integration/http-zero-libc/gc-batch2/"
 chmod 0644 "$WORK/neg_hgcb2/integration/http-zero-libc/gc-batch2/gs_gc_batch2_validators.elf"
-if env -i PATH="" "$DIR/gs_verify_http_gc_batch2.elf" --root "$WORK/neg_hgcb2" > "$WORK/neg_hgcb2_noexec.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_hgcb2/integration/http-zero-libc/gc-batch2" > "$WORK/neg_hgcb2_noexec.out"; then
   echo "ERR: gs_verify_http_gc_batch2 expected exit 1 on non-exec elf" >&2; exit 1
 fi
 chmod 0755 "$WORK/neg_hgcb2/integration/http-zero-libc/gc-batch2/gs_gc_batch2_validators.elf"
 printf '/* tamper */\n' >> "$WORK/neg_hgcb2/integration/http-zero-libc/gc-batch2/gs_gc_batch2_validators.c"
-if env -i PATH="" "$DIR/gs_verify_http_gc_batch2.elf" --root "$WORK/neg_hgcb2" > "$WORK/neg_hgcb2_tamper.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_hgcb2/integration/http-zero-libc/gc-batch2" > "$WORK/neg_hgcb2_tamper.out"; then
   echo "ERR: gs_verify_http_gc_batch2 expected exit 1 on tampered .c" >&2; exit 1
 fi
 cp -f /bin/sh "$WORK/neg_hgcb2/integration/http-zero-libc/gc-batch2/gs_gc_batch2_validators.elf"
 chmod 0755 "$WORK/neg_hgcb2/integration/http-zero-libc/gc-batch2/gs_gc_batch2_validators.elf"
 SH_SH=$(sha256sum "$WORK/neg_hgcb2/integration/http-zero-libc/gc-batch2/gs_gc_batch2_validators.elf" | cut -d' ' -f1)
 printf '%s  gs_gc_batch2_validators.elf\n' "$SH_SH" > "$WORK/neg_hgcb2/integration/http-zero-libc/gc-batch2/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_http_gc_batch2.elf" --root "$WORK/neg_hgcb2" > "$WORK/neg_hgcb2_dyn.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_hgcb2/integration/http-zero-libc/gc-batch2" > "$WORK/neg_hgcb2_dyn.out"; then
   echo "ERR: gs_verify_http_gc_batch2 expected exit 1 on dynamic ELF" >&2; exit 1
 fi
 printf '%s  ../escape.elf\n' "$SH_SH" > "$WORK/neg_hgcb2/integration/http-zero-libc/gc-batch2/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_http_gc_batch2.elf" --root "$WORK/neg_hgcb2" > "$WORK/neg_hgcb2_trav.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_hgcb2/integration/http-zero-libc/gc-batch2" > "$WORK/neg_hgcb2_trav.out"; then
   echo "ERR: gs_verify_http_gc_batch2 expected exit 1 on path traversal" >&2; exit 1
 fi
 echo "NEG_HTTP_GC_BATCH2_FAIL_CLOSED=4/4_PASS"
@@ -1706,23 +1470,23 @@ echo "NEG_HTTP_GC_BATCH2_FAIL_CLOSED=4/4_PASS"
 mkdir -p "$WORK/neg_hgcb3/integration/http-zero-libc/gc-batch3"
 cp -rf "$REPO_ROOT/integration/http-zero-libc/gc-batch3/"* "$WORK/neg_hgcb3/integration/http-zero-libc/gc-batch3/"
 chmod 0644 "$WORK/neg_hgcb3/integration/http-zero-libc/gc-batch3/gs_gc_batch3_validators.elf"
-if env -i PATH="" "$DIR/gs_verify_http_gc_batch3.elf" --root "$WORK/neg_hgcb3" > "$WORK/neg_hgcb3_noexec.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_hgcb3/integration/http-zero-libc/gc-batch3" > "$WORK/neg_hgcb3_noexec.out"; then
   echo "ERR: gs_verify_http_gc_batch3 expected exit 1 on non-exec elf" >&2; exit 1
 fi
 chmod 0755 "$WORK/neg_hgcb3/integration/http-zero-libc/gc-batch3/gs_gc_batch3_validators.elf"
 printf '/* tamper */\n' >> "$WORK/neg_hgcb3/integration/http-zero-libc/gc-batch3/gs_gc_batch3_validators.c"
-if env -i PATH="" "$DIR/gs_verify_http_gc_batch3.elf" --root "$WORK/neg_hgcb3" > "$WORK/neg_hgcb3_tamper.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_hgcb3/integration/http-zero-libc/gc-batch3" > "$WORK/neg_hgcb3_tamper.out"; then
   echo "ERR: gs_verify_http_gc_batch3 expected exit 1 on tampered .c" >&2; exit 1
 fi
 cp -f /bin/sh "$WORK/neg_hgcb3/integration/http-zero-libc/gc-batch3/gs_gc_batch3_validators.elf"
 chmod 0755 "$WORK/neg_hgcb3/integration/http-zero-libc/gc-batch3/gs_gc_batch3_validators.elf"
 SH_SH=$(sha256sum "$WORK/neg_hgcb3/integration/http-zero-libc/gc-batch3/gs_gc_batch3_validators.elf" | cut -d' ' -f1)
 printf '%s  gs_gc_batch3_validators.elf\n' "$SH_SH" > "$WORK/neg_hgcb3/integration/http-zero-libc/gc-batch3/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_http_gc_batch3.elf" --root "$WORK/neg_hgcb3" > "$WORK/neg_hgcb3_dyn.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_hgcb3/integration/http-zero-libc/gc-batch3" > "$WORK/neg_hgcb3_dyn.out"; then
   echo "ERR: gs_verify_http_gc_batch3 expected exit 1 on dynamic ELF" >&2; exit 1
 fi
 printf '%s  ../escape.elf\n' "$SH_SH" > "$WORK/neg_hgcb3/integration/http-zero-libc/gc-batch3/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_http_gc_batch3.elf" --root "$WORK/neg_hgcb3" > "$WORK/neg_hgcb3_trav.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_hgcb3/integration/http-zero-libc/gc-batch3" > "$WORK/neg_hgcb3_trav.out"; then
   echo "ERR: gs_verify_http_gc_batch3 expected exit 1 on path traversal" >&2; exit 1
 fi
 echo "NEG_HTTP_GC_BATCH3_FAIL_CLOSED=4/4_PASS"
@@ -1731,23 +1495,23 @@ echo "NEG_HTTP_GC_BATCH3_FAIL_CLOSED=4/4_PASS"
 mkdir -p "$WORK/neg_aa/integration/agentic-arena"
 cp -rf "$REPO_ROOT/integration/agentic-arena/"* "$WORK/neg_aa/integration/agentic-arena/"
 chmod 0644 "$WORK/neg_aa/integration/agentic-arena/gs_arena_dedup_gate.elf"
-if env -i PATH="" "$DIR/gs_verify_agentic_arena.elf" --root "$WORK/neg_aa" > "$WORK/neg_aa_noexec.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_aa/integration/agentic-arena" > "$WORK/neg_aa_noexec.out"; then
   echo "ERR: gs_verify_agentic_arena expected exit 1 on non-exec elf" >&2; exit 1
 fi
 chmod 0755 "$WORK/neg_aa/integration/agentic-arena/gs_arena_dedup_gate.elf"
 printf '/* tamper */\n' >> "$WORK/neg_aa/integration/agentic-arena/gs_arena_dedup_gate.c"
-if env -i PATH="" "$DIR/gs_verify_agentic_arena.elf" --root "$WORK/neg_aa" > "$WORK/neg_aa_tamper.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_aa/integration/agentic-arena" > "$WORK/neg_aa_tamper.out"; then
   echo "ERR: gs_verify_agentic_arena expected exit 1 on tampered .c" >&2; exit 1
 fi
 cp -f /bin/sh "$WORK/neg_aa/integration/agentic-arena/gs_arena_dedup_gate.elf"
 chmod 0755 "$WORK/neg_aa/integration/agentic-arena/gs_arena_dedup_gate.elf"
 SH_SH=$(sha256sum "$WORK/neg_aa/integration/agentic-arena/gs_arena_dedup_gate.elf" | cut -d' ' -f1)
 printf '%s  gs_arena_dedup_gate.elf\n' "$SH_SH" > "$WORK/neg_aa/integration/agentic-arena/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_agentic_arena.elf" --root "$WORK/neg_aa" > "$WORK/neg_aa_dyn.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_aa/integration/agentic-arena" > "$WORK/neg_aa_dyn.out"; then
   echo "ERR: gs_verify_agentic_arena expected exit 1 on dynamic ELF" >&2; exit 1
 fi
 printf '%s  ../escape.elf\n' "$SH_SH" > "$WORK/neg_aa/integration/agentic-arena/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_agentic_arena.elf" --root "$WORK/neg_aa" > "$WORK/neg_aa_trav.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_aa/integration/agentic-arena" > "$WORK/neg_aa_trav.out"; then
   echo "ERR: gs_verify_agentic_arena expected exit 1 on path traversal" >&2; exit 1
 fi
 echo "NEG_AGENTIC_ARENA_FAIL_CLOSED=4/4_PASS"
@@ -1756,23 +1520,23 @@ echo "NEG_AGENTIC_ARENA_FAIL_CLOSED=4/4_PASS"
 mkdir -p "$WORK/neg_nb/integration/native-bench-zero-libc"
 cp -rf "$REPO_ROOT/integration/native-bench-zero-libc/"* "$WORK/neg_nb/integration/native-bench-zero-libc/"
 chmod 0644 "$WORK/neg_nb/integration/native-bench-zero-libc/bench_machine.elf"
-if env -i PATH="" "$DIR/gs_verify_native_bench.elf" --root "$WORK/neg_nb" > "$WORK/neg_nb_noexec.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_nb/integration/native-bench-zero-libc" > "$WORK/neg_nb_noexec.out"; then
   echo "ERR: gs_verify_native_bench expected exit 1 on non-exec elf" >&2; exit 1
 fi
 chmod 0755 "$WORK/neg_nb/integration/native-bench-zero-libc/bench_machine.elf"
 printf '/* tamper */\n' >> "$WORK/neg_nb/integration/native-bench-zero-libc/bench_machine.gs"
-if env -i PATH="" "$DIR/gs_verify_native_bench.elf" --root "$WORK/neg_nb" > "$WORK/neg_nb_tamper.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_nb/integration/native-bench-zero-libc" > "$WORK/neg_nb_tamper.out"; then
   echo "ERR: gs_verify_native_bench expected exit 1 on tampered .gs" >&2; exit 1
 fi
 cp -f /bin/sh "$WORK/neg_nb/integration/native-bench-zero-libc/bench_machine.elf"
 chmod 0755 "$WORK/neg_nb/integration/native-bench-zero-libc/bench_machine.elf"
 SH_SH=$(sha256sum "$WORK/neg_nb/integration/native-bench-zero-libc/bench_machine.elf" | cut -d' ' -f1)
 printf '%s  bench_machine.elf\n' "$SH_SH" > "$WORK/neg_nb/integration/native-bench-zero-libc/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_native_bench.elf" --root "$WORK/neg_nb" > "$WORK/neg_nb_dyn.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_nb/integration/native-bench-zero-libc" > "$WORK/neg_nb_dyn.out"; then
   echo "ERR: gs_verify_native_bench expected exit 1 on dynamic ELF" >&2; exit 1
 fi
 printf '%s  ../escape.elf\n' "$SH_SH" > "$WORK/neg_nb/integration/native-bench-zero-libc/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_native_bench.elf" --root "$WORK/neg_nb" > "$WORK/neg_nb_trav.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_nb/integration/native-bench-zero-libc" > "$WORK/neg_nb_trav.out"; then
   echo "ERR: gs_verify_native_bench expected exit 1 on path traversal" >&2; exit 1
 fi
 echo "NEG_NATIVE_BENCH_FAIL_CLOSED=4/4_PASS"
@@ -1781,23 +1545,23 @@ echo "NEG_NATIVE_BENCH_FAIL_CLOSED=4/4_PASS"
 mkdir -p "$WORK/neg_gso/integration/gso-cache-zero-libc"
 cp -rf "$REPO_ROOT/integration/gso-cache-zero-libc/"* "$WORK/neg_gso/integration/gso-cache-zero-libc/"
 chmod 0644 "$WORK/neg_gso/integration/gso-cache-zero-libc/gs_gso_cache_gate.elf"
-if env -i PATH="" "$DIR/gs_verify_gso_cache.elf" --root "$WORK/neg_gso" > "$WORK/neg_gso_noexec.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_gso/integration/gso-cache-zero-libc" > "$WORK/neg_gso_noexec.out"; then
   echo "ERR: gs_verify_gso_cache expected exit 1 on non-exec elf" >&2; exit 1
 fi
 chmod 0755 "$WORK/neg_gso/integration/gso-cache-zero-libc/gs_gso_cache_gate.elf"
 printf '/* tamper */\n' >> "$WORK/neg_gso/integration/gso-cache-zero-libc/gs_gso_cache_gate.c"
-if env -i PATH="" "$DIR/gs_verify_gso_cache.elf" --root "$WORK/neg_gso" > "$WORK/neg_gso_tamper.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_gso/integration/gso-cache-zero-libc" > "$WORK/neg_gso_tamper.out"; then
   echo "ERR: gs_verify_gso_cache expected exit 1 on tampered .c" >&2; exit 1
 fi
 cp -f /bin/sh "$WORK/neg_gso/integration/gso-cache-zero-libc/gs_gso_cache_gate.elf"
 chmod 0755 "$WORK/neg_gso/integration/gso-cache-zero-libc/gs_gso_cache_gate.elf"
 SH_SH=$(sha256sum "$WORK/neg_gso/integration/gso-cache-zero-libc/gs_gso_cache_gate.elf" | cut -d' ' -f1)
 printf '%s  gs_gso_cache_gate.elf\n' "$SH_SH" > "$WORK/neg_gso/integration/gso-cache-zero-libc/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_gso_cache.elf" --root "$WORK/neg_gso" > "$WORK/neg_gso_dyn.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_gso/integration/gso-cache-zero-libc" > "$WORK/neg_gso_dyn.out"; then
   echo "ERR: gs_verify_gso_cache expected exit 1 on dynamic ELF" >&2; exit 1
 fi
 printf '%s  ../escape.elf\n' "$SH_SH" > "$WORK/neg_gso/integration/gso-cache-zero-libc/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_gso_cache.elf" --root "$WORK/neg_gso" > "$WORK/neg_gso_trav.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_gso/integration/gso-cache-zero-libc" > "$WORK/neg_gso_trav.out"; then
   echo "ERR: gs_verify_gso_cache expected exit 1 on path traversal" >&2; exit 1
 fi
 echo "NEG_GSO_CACHE_FAIL_CLOSED=4/4_PASS"
@@ -1831,23 +1595,23 @@ echo "NEG_ALL_TREES_MASTER_FAIL_CLOSED=4/4_PASS"
 mkdir -p "$WORK/neg_nak2/selfhost-pure-gs/gates/native-authoring-kernel-v2"
 cp -rf "$REPO_ROOT/selfhost-pure-gs/gates/native-authoring-kernel-v2/"* "$WORK/neg_nak2/selfhost-pure-gs/gates/native-authoring-kernel-v2/"
 chmod 0644 "$WORK/neg_nak2/selfhost-pure-gs/gates/native-authoring-kernel-v2/gs_native_authoring_core.elf"
-if env -i PATH="" "$DIR/gs_verify_nak_v2_gate.elf" --root "$WORK/neg_nak2" > "$WORK/neg_nak2_noexec.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_nak2/selfhost-pure-gs/gates/native-authoring-kernel-v2" > "$WORK/neg_nak2_noexec.out"; then
   echo "ERR: gs_verify_nak_v2_gate expected exit 1 on non-exec elf" >&2; exit 1
 fi
 chmod 0755 "$WORK/neg_nak2/selfhost-pure-gs/gates/native-authoring-kernel-v2/gs_native_authoring_core.elf"
 printf '/* tamper */\n' >> "$WORK/neg_nak2/selfhost-pure-gs/gates/native-authoring-kernel-v2/gs_native_authoring_core.c"
-if env -i PATH="" "$DIR/gs_verify_nak_v2_gate.elf" --root "$WORK/neg_nak2" > "$WORK/neg_nak2_tamper.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_nak2/selfhost-pure-gs/gates/native-authoring-kernel-v2" > "$WORK/neg_nak2_tamper.out"; then
   echo "ERR: gs_verify_nak_v2_gate expected exit 1 on tampered .c" >&2; exit 1
 fi
 cp -f /bin/sh "$WORK/neg_nak2/selfhost-pure-gs/gates/native-authoring-kernel-v2/gs_native_authoring_core.elf"
 chmod 0755 "$WORK/neg_nak2/selfhost-pure-gs/gates/native-authoring-kernel-v2/gs_native_authoring_core.elf"
 SH_SH=$(sha256sum "$WORK/neg_nak2/selfhost-pure-gs/gates/native-authoring-kernel-v2/gs_native_authoring_core.elf" | cut -d' ' -f1)
 printf '%s  gs_native_authoring_core.elf\n' "$SH_SH" > "$WORK/neg_nak2/selfhost-pure-gs/gates/native-authoring-kernel-v2/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_nak_v2_gate.elf" --root "$WORK/neg_nak2" > "$WORK/neg_nak2_dyn.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_nak2/selfhost-pure-gs/gates/native-authoring-kernel-v2" > "$WORK/neg_nak2_dyn.out"; then
   echo "ERR: gs_verify_nak_v2_gate expected exit 1 on dynamic ELF" >&2; exit 1
 fi
 printf '%s  ../escape.elf\n' "$SH_SH" > "$WORK/neg_nak2/selfhost-pure-gs/gates/native-authoring-kernel-v2/SHA256SUMS"
-if env -i PATH="" "$DIR/gs_verify_nak_v2_gate.elf" --root "$WORK/neg_nak2" > "$WORK/neg_nak2_trav.out"; then
+if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_nak2/selfhost-pure-gs/gates/native-authoring-kernel-v2" > "$WORK/neg_nak2_trav.out"; then
   echo "ERR: gs_verify_nak_v2_gate expected exit 1 on path traversal" >&2; exit 1
 fi
 echo "NEG_NAK_V2_GATE_FAIL_CLOSED=4/4_PASS"
