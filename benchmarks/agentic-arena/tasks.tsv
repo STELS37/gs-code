@@ -9,3 +9,9 @@
 08_office_retry_backoff	Office	3	200	1600
 09_sls_invoice_round	SLS/Policy	123456	20	148147
 10_policy_quota_guard	SLS/Policy	950	1000	50
+11_myvpn_bitfield_route	MyVPN	53709	5	1712
+12_slteshka_rbac_quorum	Slteshka	4	3	43
+13_tender_art94_range	Tender	2	14	100142
+14_ledger_audit_tag	Ledger	8192	2500	18375
+15_office_grace_gate	Office	512	12	200
+16_greenchat_tier_mask	GreenChat	450	7	300
