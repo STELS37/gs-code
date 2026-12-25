@@ -97,12 +97,45 @@ static void sys_exit(i32 code) {
     for (;;) {}
 }
 
-static i64 sys_write_all(i32 fd, const char *buf, u64 len) {
+static i64 sys_write_raw(i32 fd, const char *buf, u64 len) {
     u64 off = 0;
     while (off < len) {
         i64 n = sc3(SYS_write, fd, (i64)(buf + off), (i64)(len - off));
         if (n <= 0) return -1;
         off += (u64)n;
+    }
+    return 0;
+}
+
+#define OBUF_CAP 8192
+static char g_obuf1[OBUF_CAP];
+static u64  g_olen1 = 0;
+static char g_obuf2[OBUF_CAP];
+static u64  g_olen2 = 0;
+
+static void buf_flush(i32 fd) {
+    if (fd == 1 && g_olen1 > 0) {
+        sys_write_raw(1, g_obuf1, g_olen1);
+        g_olen1 = 0;
+    } else if (fd == 2 && g_olen2 > 0) {
+        sys_write_raw(2, g_obuf2, g_olen2);
+        g_olen2 = 0;
+    }
+}
+
+static i64 sys_write_all(i32 fd, const char *buf, u64 len) {
+    if (fd != 1 && fd != 2) return sys_write_raw(fd, buf, len);
+    char *obuf = (fd == 1) ? g_obuf1 : g_obuf2;
+    u64  *olen = (fd == 1) ? &g_olen1 : &g_olen2;
+    u64 off = 0;
+    while (off < len) {
+        u64 avail = OBUF_CAP - *olen;
+        u64 chunk = len - off;
+        if (chunk > avail) chunk = avail;
+        for (u64 i = 0; i < chunk; i++) obuf[*olen + i] = buf[off + i];
+        *olen += chunk;
+        off += chunk;
+        if (*olen == OBUF_CAP) buf_flush(fd);
     }
     return 0;
 }
@@ -348,6 +381,7 @@ __attribute__((used)) i32 c_main(i32 argc, char **argv, char **envp) {
             i32 j = parse_pos_int(argv[++i]);
             if (j < 1 || j > 8) {
                 w_str(2, "INVALID_JOBS (expected 1..8)\n");
+                buf_flush(2);
                 return 2;
             }
             jobs = j;
@@ -355,11 +389,13 @@ __attribute__((used)) i32 c_main(i32 argc, char **argv, char **envp) {
             list_only = 1;
         } else if (seq(argv[i], "--check-elf64")) {
             w_str(1, "{\"ok\":true,\"zeroDep\":true}\n");
+            buf_flush(1);
             return 0;
         } else {
             w_str(2, "UNKNOWN_ARG: ");
             w_str(2, argv[i]);
             w_str(2, "\n");
+            buf_flush(2);
             return 2;
         }
     }
@@ -375,6 +411,7 @@ __attribute__((used)) i32 c_main(i32 argc, char **argv, char **envp) {
             }
             w_str(1, "\n");
         }
+        buf_flush(1);
         return 0;
     }
 
@@ -383,6 +420,7 @@ __attribute__((used)) i32 c_main(i32 argc, char **argv, char **envp) {
             w_str(2, "CHDIR_FAILED: ");
             w_str(2, root);
             w_str(2, "\n");
+            buf_flush(2);
             return 2;
         }
     }
@@ -390,6 +428,7 @@ __attribute__((used)) i32 c_main(i32 argc, char **argv, char **envp) {
     w_str(1, "=== GS-ZERO-NODE-ALL (zero-libc ELF64 runner, jobs=");
     w_u64(1, (u64)jobs);
     w_str(1, ") ===\n");
+    buf_flush(1);
 
     i64 suite_t0 = now_ms();
     i32 next_idx = 0;
@@ -417,18 +456,24 @@ __attribute__((used)) i32 c_main(i32 argc, char **argv, char **envp) {
         }
 
         i32 npfd = 0;
+        i32 pending_eof = 0;
         for (i32 i = 0; i < next_idx; i++) {
-            if (g_state[i].started && !g_state[i].eof) {
-                pfds[npfd].fd = g_state[i].rfd;
-                pfds[npfd].events = POLLIN | POLLHUP | POLLERR;
-                pfds[npfd].revents = 0;
-                pmap[npfd] = i;
-                npfd++;
+            if (g_state[i].started && !g_state[i].done) {
+                if (!g_state[i].eof) {
+                    pfds[npfd].fd = g_state[i].rfd;
+                    pfds[npfd].events = POLLIN | POLLHUP | POLLERR;
+                    pfds[npfd].revents = 0;
+                    pmap[npfd] = i;
+                    npfd++;
+                } else {
+                    pending_eof++;
+                }
             }
         }
 
         if (npfd > 0) {
-            i64 pr = sc3(SYS_poll, (i64)pfds, npfd, 50);
+            i32 timeout_ms = (pending_eof > 0) ? 100 : -1;
+            i64 pr = sc3(SYS_poll, (i64)pfds, npfd, timeout_ms);
             if (pr > 0) {
                 for (i32 k = 0; k < npfd; k++) {
                     if (pfds[k].revents & (POLLIN | POLLHUP | POLLERR)) {
@@ -446,26 +491,14 @@ __attribute__((used)) i32 c_main(i32 argc, char **argv, char **envp) {
             }
         }
 
+        /* Only reap children whose pipe reached EOF (avoid WNOHANG storms). */
+        i32 wait_flags = (npfd == 0) ? 0 : WNOHANG;
         for (i32 i = 0; i < next_idx; i++) {
-            if (g_state[i].started && !g_state[i].done) {
+            if (g_state[i].started && g_state[i].eof && !g_state[i].done) {
                 i32 status = 0;
-                i64 wr = sc4(SYS_wait4, g_state[i].pid, (i64)&status, WNOHANG, 0);
+                i64 wr = sc4(SYS_wait4, g_state[i].pid, (i64)&status, wait_flags, 0);
                 if (wr == g_state[i].pid) {
                     g_state[i].t1 = now_ms();
-                    /* Drain remaining bytes if pipe still open */
-                    if (!g_state[i].eof) {
-                        for (;;) {
-                            i64 n = sc3(SYS_read, g_state[i].rfd, (i64)rbuf, sizeof(rbuf));
-                            if (n > 0) {
-                                tail_append(&g_state[i], rbuf, (u64)n);
-                            } else {
-                                sc1(SYS_close, g_state[i].rfd);
-                                g_state[i].rfd = -1;
-                                g_state[i].eof = 1;
-                                break;
-                            }
-                        }
-                    }
                     if ((status & 0x7f) == 0) {
                         g_state[i].rc = (status >> 8) & 0xff;
                     } else {
@@ -519,6 +552,8 @@ __attribute__((used)) i32 c_main(i32 argc, char **argv, char **envp) {
         w_str(1, " jobs=");
         w_u64(1, (u64)jobs);
         w_str(1, " zero_node=1 runner=gs_test_zero_node_runner.elf)\n");
+        buf_flush(1);
+        buf_flush(2);
         return 0;
     } else {
         w_str(2, "GS_ZERO_NODE_ALL=FAIL (steps=");
@@ -532,6 +567,8 @@ __attribute__((used)) i32 c_main(i32 argc, char **argv, char **envp) {
         w_str(2, " jobs=");
         w_u64(2, (u64)jobs);
         w_str(2, ")\n");
+        buf_flush(1);
+        buf_flush(2);
         return 1;
     }
 }
