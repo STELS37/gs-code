@@ -2,7 +2,8 @@
 # Deterministic zero-libc build & verification for zero-libc-generators suite:
 #   gs_audit_zero_deps.elf, gs_verify_zero_deps.elf, gs_verify_release_gate.elf,
 #   gs_verify_selfhost_smoke.elf, gs_verify_unicode_nfc.elf, gs_pure_compile.elf,
-#   gs_audit_all_bins.elf, gs_verify_all_sha256sums.elf.
+#   gs_audit_all_bins.elf, gs_verify_all_sha256sums.elf, gs_verify_git_hygiene.elf,
+#   gs_verify_examples_manifests.elf, gs_verify_pkg_agent_sync.elf.
 # Links /srv/projects/gs-code/selfhost-pure-gs/runtime/gs_rt_*.s (no libc, no Node, no Python).
 set -eu
 
@@ -53,6 +54,9 @@ build_one gs_verify_unicode_nfc
 build_one gs_pure_compile
 build_one gs_audit_all_bins
 build_one gs_verify_all_sha256sums
+build_one gs_verify_git_hygiene
+build_one gs_verify_examples_manifests
+build_one gs_verify_pkg_agent_sync
 
 env -i PATH="" "$DIR/gs_audit_zero_deps.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_zero_deps.elf" --root "$REPO_ROOT"
@@ -60,6 +64,9 @@ env -i PATH="" "$DIR/gs_verify_release_gate.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_selfhost_smoke.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_unicode_nfc.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_audit_all_bins.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_git_hygiene.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_examples_manifests.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_pkg_agent_sync.elf" --root "$REPO_ROOT"
 
 # Positive test for gs_pure_compile.elf
 printf 'fn add1(x:int)->int = x+1;\n' > "$WORK/add1.gs"
@@ -163,6 +170,61 @@ if env -i PATH="" "$DIR/gs_verify_all_sha256sums.elf" --dir "$WORK/neg_sums_bad"
 fi
 echo "NEG_ALL_SHA256SUMS_FAIL_CLOSED=2/2_PASS"
 
-(cd "$DIR" && sha256sum gs_audit_zero_deps.c gs_verify_zero_deps.c gs_verify_release_gate.c gs_verify_selfhost_smoke.c gs_verify_unicode_nfc.c gs_pure_compile.c gs_audit_all_bins.c gs_verify_all_sha256sums.c build_and_test.sh MANIFEST.md gs_audit_zero_deps.elf gs_verify_zero_deps.elf gs_verify_release_gate.elf gs_verify_selfhost_smoke.elf gs_verify_unicode_nfc.elf gs_pure_compile.elf gs_audit_all_bins.elf gs_verify_all_sha256sums.elf > SHA256SUMS && chmod 0644 SHA256SUMS && sha256sum -c SHA256SUMS)
+# Negative fail-closed tests for gs_verify_git_hygiene.elf
+mkdir -p "$WORK/neg_hyg_py/selfhost-pure-gs" "$WORK/neg_hyg_tmp/.gs-cache"
+printf 'print(1)\n' > "$WORK/neg_hyg_py/selfhost-pure-gs/bad.py"
+if env -i PATH="" "$DIR/gs_verify_git_hygiene.elf" --root "$WORK/neg_hyg_py" > "$WORK/neg_hyg_py.out"; then
+  echo "ERR: gs_verify_git_hygiene expected exit 1 on .py in pure-GS dir" >&2; exit 1
+fi
+printf 'stale\n' > "$WORK/neg_hyg_tmp/.gs-cache/.verify.123"
+if env -i PATH="" "$DIR/gs_verify_git_hygiene.elf" --root "$WORK/neg_hyg_tmp" > "$WORK/neg_hyg_tmp.out"; then
+  echo "ERR: gs_verify_git_hygiene expected exit 1 on .gs-cache residue" >&2; exit 1
+fi
+echo "NEG_GIT_HYGIENE_FAIL_CLOSED=2/2_PASS"
+
+# Negative fail-closed tests for gs_verify_examples_manifests.elf
+mkdir -p "$WORK/neg_ex_json/examples/bad"
+printf '{invalid json\n' > "$WORK/neg_ex_json/examples/bad/gs-code.json"
+if env -i PATH="" "$DIR/gs_verify_examples_manifests.elf" --root "$WORK/neg_ex_json" > "$WORK/neg_ex_json.out"; then
+  echo "ERR: gs_verify_examples_manifests expected exit 1 on bad JSON" >&2; exit 1
+fi
+mkdir -p "$WORK/neg_ex_name/examples/index"
+printf '{"schema":"gs-code/project-v1","documentation":{"title":"Bad"}}\n' > "$WORK/neg_ex_name/examples/index/gs-code.json"
+if env -i PATH="" "$DIR/gs_verify_examples_manifests.elf" --root "$WORK/neg_ex_name" > "$WORK/neg_ex_name.out"; then
+  echo "ERR: gs_verify_examples_manifests expected exit 1 on reserved doc dir name" >&2; exit 1
+fi
+mkdir -p "$WORK/neg_ex_contract/examples/demo"
+printf '{"schema":"gs-code/project-v1","contracts":{"specification":"missing.json","bindings":"b.json"}}\n' > "$WORK/neg_ex_contract/examples/demo/gs-code.json"
+if env -i PATH="" "$DIR/gs_verify_examples_manifests.elf" --root "$WORK/neg_ex_contract" > "$WORK/neg_ex_contract.out"; then
+  echo "ERR: gs_verify_examples_manifests expected exit 1 on missing contract spec" >&2; exit 1
+fi
+echo "NEG_EXAMPLES_MANIFESTS_FAIL_CLOSED=3/3_PASS"
+
+# Negative fail-closed tests for gs_verify_pkg_agent_sync.elf
+mkdir -p "$WORK/neg_pa_ver/docs"
+printf 'doc\n' > "$WORK/neg_pa_ver/docs/VISION.md"
+printf '{}\n' > "$WORK/neg_pa_ver/docs/vision.json"
+printf '{"name":"gs-code","version":"0.5.0","dependencies":{}}\n' > "$WORK/neg_pa_ver/package.json"
+printf '{"schema":"gs-code/agent-guide-v1","version":"0.9.9","vision":{"documentation":"docs/VISION.md","source":"docs/vision.json"}}\n' > "$WORK/neg_pa_ver/gs-agent.json"
+if env -i PATH="" "$DIR/gs_verify_pkg_agent_sync.elf" --root "$WORK/neg_pa_ver" > "$WORK/neg_pa_ver.out"; then
+  echo "ERR: gs_verify_pkg_agent_sync expected exit 1 on version mismatch" >&2; exit 1
+fi
+mkdir -p "$WORK/neg_pa_dep/docs"
+printf 'doc\n' > "$WORK/neg_pa_dep/docs/VISION.md"
+printf '{}\n' > "$WORK/neg_pa_dep/docs/vision.json"
+printf '{"name":"gs-code","version":"0.5.0","dependencies":{"zod":"3.0.0"}}\n' > "$WORK/neg_pa_dep/package.json"
+printf '{"schema":"gs-code/agent-guide-v1","version":"0.5.0","vision":{"documentation":"docs/VISION.md","source":"docs/vision.json"}}\n' > "$WORK/neg_pa_dep/gs-agent.json"
+if env -i PATH="" "$DIR/gs_verify_pkg_agent_sync.elf" --root "$WORK/neg_pa_dep" > "$WORK/neg_pa_dep.out"; then
+  echo "ERR: gs_verify_pkg_agent_sync expected exit 1 on non-empty dependencies" >&2; exit 1
+fi
+mkdir -p "$WORK/neg_pa_vis"
+printf '{"name":"gs-code","version":"0.5.0","dependencies":{}}\n' > "$WORK/neg_pa_vis/package.json"
+printf '{"schema":"gs-code/agent-guide-v1","version":"0.5.0","vision":{"documentation":"docs/MISSING.md","source":"docs/vision.json"}}\n' > "$WORK/neg_pa_vis/gs-agent.json"
+if env -i PATH="" "$DIR/gs_verify_pkg_agent_sync.elf" --root "$WORK/neg_pa_vis" > "$WORK/neg_pa_vis.out"; then
+  echo "ERR: gs_verify_pkg_agent_sync expected exit 1 on missing vision doc" >&2; exit 1
+fi
+echo "NEG_PKG_AGENT_SYNC_FAIL_CLOSED=3/3_PASS"
+
+(cd "$DIR" && sha256sum gs_audit_zero_deps.c gs_verify_zero_deps.c gs_verify_release_gate.c gs_verify_selfhost_smoke.c gs_verify_unicode_nfc.c gs_pure_compile.c gs_audit_all_bins.c gs_verify_all_sha256sums.c gs_verify_git_hygiene.c gs_verify_examples_manifests.c gs_verify_pkg_agent_sync.c build_and_test.sh MANIFEST.md gs_audit_zero_deps.elf gs_verify_zero_deps.elf gs_verify_release_gate.elf gs_verify_selfhost_smoke.elf gs_verify_unicode_nfc.elf gs_pure_compile.elf gs_audit_all_bins.elf gs_verify_all_sha256sums.elf gs_verify_git_hygiene.elf gs_verify_examples_manifests.elf gs_verify_pkg_agent_sync.elf > SHA256SUMS && chmod 0644 SHA256SUMS && sha256sum -c SHA256SUMS)
 env -i PATH="" "$DIR/gs_verify_all_sha256sums.elf" --dir "$DIR"
 echo "GS_ZERO_LIBC_GENERATORS_BUILD_AND_TEST=PASS"

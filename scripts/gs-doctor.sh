@@ -766,4 +766,25 @@ if [ -x "$ZLG_DIR/gs_verify_all_sha256sums.elf" ]; then
     echo "GS_ZLG_SHA256SUMS_VERIFY=FAIL"
   fi
 fi
+if [ -x "$ZLG_DIR/gs_verify_git_hygiene.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_git_hygiene.elf" --root "$ROOT" >/dev/null 2>&1; then
+    echo "GS_HYGIENE_VERIFY=PASS"
+  else
+    echo "GS_HYGIENE_VERIFY=FAIL"
+  fi
+fi
+if [ -x "$ZLG_DIR/gs_verify_examples_manifests.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_examples_manifests.elf" --root "$ROOT" >/dev/null 2>&1; then
+    echo "GS_EXAMPLES_MANIFESTS=PASS"
+  else
+    echo "GS_EXAMPLES_MANIFESTS=FAIL"
+  fi
+fi
+if [ -x "$ZLG_DIR/gs_verify_pkg_agent_sync.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_pkg_agent_sync.elf" --root "$ROOT" >/dev/null 2>&1; then
+    echo "GS_PKG_AGENT_SYNC=PASS"
+  else
+    echo "GS_PKG_AGENT_SYNC=FAIL"
+  fi
+fi
 echo "=== READ AGENTS.md FOR FULL CONTEXT & SAFETY FENCES ==="
