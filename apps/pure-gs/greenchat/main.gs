@@ -1,3 +1,6 @@
+// Shared scalar helpers matching std/math.gs (single-file snapshot mode; S1 does not yet resolve `import std/*`).
+fn gc_std_max(a:int, b:int) -> int = a >= b ? a : b;
+fn gc_std_abs_diff(a:int, b:int) -> int = a >= b ? a - b : b - a;
 
 fn gc26_metric_ok(metric_a:int, is_pro:int, is_voice_memo:int) -> int
   ensures result >= 0 && result <= 1
@@ -345,7 +348,7 @@ fn gc26_prev_core_v9(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int) -> int =
   flags < 70368744177664 || prev <= 90027 ? prev : gc26_v9_wrap(prev, ma, pc, flags);
 fn gc26_msg_ttl_err(msg_ttl:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     msg_ttl == 1 && (ns - wts) > 3600 ? 1 : 0;
 
 fn gc26_v10_wrap(prev:int, lt:int, rt:int, ns:int, flags:int) -> int =
@@ -371,7 +374,7 @@ fn gc26_prev_core_v10(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int) -> int 
   flags < 1125899906842624 || (prev >= 90001 && prev <= 90031) ? prev : gc26_v10_wrap(prev, lt, rt, ns, flags);
 fn gc26_backup_stale_err(bk_stale:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     bk_stale == 1 && (ns - wts) > 7200 ? 1 : 0;
 
 fn gc26_v11_wrap(prev:int, lt:int, rt:int, ns:int, flags:int) -> int =
@@ -397,7 +400,7 @@ fn gc26_prev_core_v11(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int) -> int 
   flags < 18014398509481984 || (prev >= 90001 && prev <= 90035) ? prev : gc26_v11_wrap(prev, lt, rt, ns, flags);
 fn gc26_session_idle_err(sess_idle:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     sess_idle == 1 && (ns - wts) > 14400 ? 1 : 0;
 
 fn gc26_v12_wrap(prev:int, lt:int, rt:int, ns:int, flags:int) -> int =
@@ -423,7 +426,7 @@ fn gc26_prev_core_v12(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int) -> int 
   flags < 288230376151711744 || (prev >= 90001 && prev <= 90039) ? prev : gc26_v12_wrap(prev, lt, rt, ns, flags);
 fn gc26_audit_lag_err(aud_lag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     aud_lag == 1 && (ns - wts) > 28800 ? 1 : 0;
 
 fn gc26_v13_wrap(prev:int, lt:int, rt:int, ns:int, ext_fl:int) -> int =
@@ -445,7 +448,7 @@ fn gc26_prev_core_v13(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, gc26_ex
   gc26_ext_flags == 0 || (prev >= 90001 && prev <= 90043) ? prev : gc26_v13_wrap(prev, lt, rt, ns, gc26_ext_flags);
 fn gc26_export_stale_err(exp_st:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     exp_st == 1 && (ns - wts) > 43200 ? 1 : 0;
 
 fn gc26_v14_wrap(prev:int, lt:int, rt:int, ns:int, ext_fl:int) -> int =
@@ -471,7 +474,7 @@ fn gc26_prev_core_v14(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext_flags < 16 || (prev >= 90001 && prev <= 90047) ? prev : gc26_v14_wrap(prev, lt, rt, ns, ext_flags);
 fn gc26_v15_backup_stale_err(bk_st:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     bk_st == 1 && (ns - wts) > 86400 ? 1 : 0;
 
 fn gc26_v15_wrap(prev:int, lt:int, rt:int, ns:int, ext_fl:int) -> int =
@@ -497,7 +500,7 @@ fn gc26_prev_core_v15(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   ext_flags < 256 || (prev >= 90001 && prev <= 90051) ? prev : gc26_v15_wrap(prev, lt, rt, ns, ext_flags);
 fn gc26_v16_retention_err(ret_st:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     ret_st == 1 && (ns - wts) > 172800 ? 1 : 0;
 
 fn gc26_v16_wrap(prev:int, lt:int, rt:int, ns:int, ext_fl:int) -> int =
@@ -524,7 +527,7 @@ fn gc26_prev_core_v16(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc26_v17_session_idle_err(sid_st:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     sid_st == 1 && (ns - wts) > 345600 ? 1 : 0;
 
 fn gc26_v17_wrap(prev:int, lt:int, rt:int, ns:int, ext_fl:int) -> int =
@@ -551,7 +554,7 @@ fn gc26_prev_core_v17(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc26_v18_draft_stale_err(drf_st:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     drf_st == 1 && (ns - wts) > 691200 ? 1 : 0;
 
 fn gc26_v18_wrap(prev:int, lt:int, rt:int, ns:int, ext_fl:int) -> int =
@@ -578,7 +581,7 @@ fn gc26_prev_core_v18(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc26_v19_poll_closed_err(pol_cl:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     pol_cl == 1 && (ns - wts) > 1209600 ? 1 : 0;
 
 fn gc26_v19_wrap(prev:int, lt:int, rt:int, ns:int, ext_fl:int) -> int =
@@ -605,7 +608,7 @@ fn gc26_prev_core_v19(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc26_v20_channel_mute_err(chn_mt:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     chn_mt == 1 && (ns - wts) > 2419200 ? 1 : 0;
 
 fn gc26_v20_wrap(prev:int, lt:int, rt:int, ns:int, ext_fl:int) -> int =
@@ -632,7 +635,7 @@ fn gc26_prev_core_v20(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc26_v21_key_rot_due_err(kr_du:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     kr_du == 1 && (ns - wts) > 4838400 ? 1 : 0;
 
 fn gc26_v21_wrap(prev:int, lt:int, rt:int, ns:int, ext2_fl:int) -> int =
@@ -655,7 +658,7 @@ fn gc26_prev_core_v21(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc26_v22_sync_drift_err(sy_dr:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     sy_dr == 1 && (ns - wts) > 9676800 ? 1 : 0;
 
 fn gc26_v22_wrap(prev:int, lt:int, rt:int, ns:int, ext2_fl:int) -> int =
@@ -682,7 +685,7 @@ fn gc26_prev_core_v22(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc26_v23_backup_age_err(bk_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     bk_ag == 1 && (ns - wts) > 19353600 ? 1 : 0;
 
 fn gc26_v23_wrap(prev:int, lt:int, rt:int, ns:int, ext2_fl:int) -> int =
@@ -709,7 +712,7 @@ fn gc26_prev_core_v23(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc26_v24_session_ttl_err(st_tl:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     st_tl == 1 && (ns - wts) > 38707200 ? 1 : 0;
 
 fn gc26_v24_wrap(prev:int, lt:int, rt:int, ns:int, ext2_fl:int) -> int =
@@ -736,7 +739,7 @@ fn gc26_prev_core_v24(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc26_v25_cert_pin_age_err(cp_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     cp_ag == 1 && (ns - wts) > 77414400 ? 1 : 0;
 
 fn gc26_v25_wrap(prev:int, lt:int, rt:int, ns:int, ext2_fl:int) -> int =
@@ -763,7 +766,7 @@ fn gc26_prev_core_v25(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc26_v26_audit_chain_age_err(ac_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     ac_ag == 1 && (ns - wts) > 154828800 ? 1 : 0;
 
 fn gc26_v26_wrap(prev:int, lt:int, rt:int, ns:int, ext2_fl:int) -> int =
@@ -790,7 +793,7 @@ fn gc26_prev_core_v26(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc27_v27_key_epoch_age_err(ke_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     ke_ag == 1 && (ns - wts) > 309657600 ? 1 : 0;
 
 fn gc27_v27_wrap(prev:int, lt:int, rt:int, ns:int, ext2_fl:int) -> int =
@@ -817,7 +820,7 @@ fn gc27_prev_core_v27(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc28_v28_relay_lease_age_err(rl_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     rl_ag == 1 && (ns - wts) > 619315200 ? 1 : 0;
 
 fn gc28_v28_wrap(prev:int, lt:int, rt:int, ns:int, ext2_fl:int) -> int =
@@ -844,7 +847,7 @@ fn gc28_prev_core_v28(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc29_v29_federation_ttl_err(ft_tl:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     ft_tl == 1 && (ns - wts) > 1238630400 ? 1 : 0;
 
 fn gc29_v29_wrap(prev:int, lt:int, rt:int, ns:int, ext2_fl:int) -> int =
@@ -871,7 +874,7 @@ fn gc29_prev_core_v29(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc30_v30_archive_seal_age_err(as_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     as_ag == 1 && (ns - wts) > 2477260800 ? 1 : 0;
 
 fn gc30_v30_wrap(prev:int, lt:int, rt:int, ns:int, ext2_fl:int) -> int =
@@ -898,7 +901,7 @@ fn gc30_prev_core_v30(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc31_v31_device_attest_age_err(da_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     da_ag == 1 && (ns - wts) > 4954521600 ? 1 : 0;
 
 fn gc31_v31_wrap(prev:int, lt:int, rt:int, ns:int, ext2_fl:int) -> int =
@@ -925,7 +928,7 @@ fn gc31_prev_core_v31(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc32_v32_key_backup_age_err(kb_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     kb_ag == 1 && (ns - wts) > 9909043200 ? 1 : 0;
 
 fn gc32_v32_wrap(prev:int, lt:int, rt:int, ns:int, ext2_fl:int) -> int =
@@ -952,7 +955,7 @@ fn gc32_prev_core_v32(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc33_v33_ratchet_token_age_err(rt_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     rt_ag == 1 && (ns - wts) > 19818086400 ? 1 : 0;
 
 fn gc33_v33_wrap(prev:int, lt:int, rt:int, ns:int, ext2_fl:int) -> int =
@@ -979,7 +982,7 @@ fn gc33_prev_core_v33(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc34_v34_session_bundle_age_err(sb_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     sb_ag == 1 && (ns - wts) > 39636172800 ? 1 : 0;
 
 fn gc34_v34_wrap(prev:int, lt:int, rt:int, ns:int, ext2_fl:int) -> int =
@@ -1006,7 +1009,7 @@ fn gc34_prev_core_v34(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc35_v35_device_key_age_err(dk_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     dk_ag == 1 && (ns - wts) > 79272345600 ? 1 : 0;
 
 fn gc35_v35_wrap(prev:int, lt:int, rt:int, ns:int, ext2_fl:int) -> int =
@@ -1033,12 +1036,12 @@ fn gc35_prev_core_v35(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc36_v36_epoch_proof_age_err(ep_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     ep_ag == 1 && (ns - wts) > 158544691200 ? 1 : 0;
 
 fn gc36_v36_peer_skew_err(ep_ag:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     ep_ag == 1 && diff > 86400 ? 1 : 0;
 
 fn gc36_v36_wrap(prev:int, lt:int, rt:int, ns:int, ext2_fl:int) -> int =
@@ -1063,12 +1066,12 @@ fn gc36_prev_core_v36(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc37_v37_ledger_anchor_age_err(la_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     la_ag == 1 && (ns - wts) > 317089382400 ? 1 : 0;
 
 fn gc37_v37_quorum_skew_err(qs_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     qs_sk == 1 && diff > 43200 ? 1 : 0;
 
 fn gc37_v37_wrap(prev:int, lt:int, rt:int, ns:int, ext3_fl:int) -> int =
@@ -1092,7 +1095,7 @@ fn gc37_prev_core_v37(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc38_v38_receipt_anchor_age_err(rc_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     rc_ag == 1 && (ns - wts) > 634178764800 ? 1 : 0;
 
 fn gc38_v38_wrap(prev:int, lt:int, rt:int, ns:int, ext3_fl:int) -> int =
@@ -1120,7 +1123,7 @@ fn gc38_prev_core_v38(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc39_v39_attest_anchor_age_err(aa_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     aa_ag == 1 && (ns - wts) > 1268357529600 ? 1 : 0;
 
 fn gc39_v39_wrap(prev:int, lt:int, rt:int, ns:int, ext3_fl:int) -> int =
@@ -1148,7 +1151,7 @@ fn gc39_prev_core_v39(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc40_v40_quorum_anchor_age_err(qa_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     qa_ag == 1 && (ns - wts) > 2536715059200 ? 1 : 0;
 
 fn gc40_v40_wrap(prev:int, lt:int, rt:int, ns:int, ext3_fl:int) -> int =
@@ -1177,7 +1180,7 @@ fn gc40_prev_core_v40(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc41_v41_session_anchor_age_err(sa_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     sa_ag == 1 && (ns - wts) > 5073430118400 ? 1 : 0;
 
 fn gc41_v41_wrap(prev:int, lt:int, rt:int, ns:int, ext3_fl:int) -> int =
@@ -1206,7 +1209,7 @@ fn gc41_prev_core_v41(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc42_v42_bridge_anchor_age_err(ba_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     ba_ag == 1 && (ns - wts) > 10146860236800 ? 1 : 0;
 
 fn gc42_v42_wrap(prev:int, lt:int, rt:int, ns:int, ext3_fl:int) -> int =
@@ -1235,7 +1238,7 @@ fn gc42_prev_core_v42(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc43_v43_relay_anchor_age_err(rl_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     rl_ag == 1 && (ns - wts) > 20293720473600 ? 1 : 0;
 
 fn gc43_v43_wrap(prev:int, lt:int, rt:int, ns:int, ext3_fl:int) -> int =
@@ -1264,7 +1267,7 @@ fn gc43_prev_core_v43(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc44_v44_federation_anchor_age_err(fa_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     fa_ag == 1 && (ns - wts) > 40587440947200 ? 1 : 0;
 
 fn gc44_v44_wrap(prev:int, lt:int, rt:int, ns:int, ext3_fl:int) -> int =
@@ -1293,7 +1296,7 @@ fn gc44_prev_core_v44(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc45_v45_mesh_anchor_age_err(ma_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     ma_ag == 1 && (ns - wts) > 81174881894400 ? 1 : 0;
 
 fn gc45_v45_wrap(prev:int, lt:int, rt:int, ns:int, ext3_fl:int) -> int =
@@ -1322,7 +1325,7 @@ fn gc45_prev_core_v45(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc46_v46_quorum_anchor_age_err(qa_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     qa_ag == 1 && (ns - wts) > 162349763788800 ? 1 : 0;
 
 fn gc46_v46_wrap(prev:int, lt:int, rt:int, ns:int, ext3_fl:int) -> int =
@@ -1351,7 +1354,7 @@ fn gc46_prev_core_v46(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc47_v47_ledger_anchor_age_err(la_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     la_ag == 1 && (ns - wts) > 324699527577600 ? 1 : 0;
 
 fn gc47_v47_wrap(prev:int, lt:int, rt:int, ns:int, ext3_fl:int) -> int =
@@ -1380,7 +1383,7 @@ fn gc47_prev_core_v47(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc48_v48_state_anchor_age_err(sa_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     sa_ag == 1 && (ns - wts) > 649399055155200 ? 1 : 0;
 
 fn gc48_v48_wrap(prev:int, lt:int, rt:int, ns:int, ext3_fl:int) -> int =
@@ -1409,7 +1412,7 @@ fn gc48_prev_core_v48(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc49_v49_cluster_anchor_age_err(ca_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     ca_ag == 1 && (ns - wts) > 1298798110310400 ? 1 : 0;
 
 fn gc49_v49_wrap(prev:int, lt:int, rt:int, ns:int, ext3_fl:int) -> int =
@@ -1438,7 +1441,7 @@ fn gc49_prev_core_v49(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc50_v50_epoch_anchor_age_err(ea_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     ea_ag == 1 && (ns - wts) > 2597596220620800 ? 1 : 0;
 
 fn gc50_v50_wrap(prev:int, lt:int, rt:int, ns:int, ext3_fl:int) -> int =
@@ -1467,7 +1470,7 @@ fn gc50_prev_core_v50(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc51_v51_genesis_anchor_age_err(ga_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     ga_ag == 1 && (ns - wts) > 5195192441241600 ? 1 : 0;
 
 fn gc51_v51_wrap(prev:int, lt:int, rt:int, ns:int, ext3_fl:int) -> int =
@@ -1496,7 +1499,7 @@ fn gc51_prev_core_v51(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc52_v52_master_root_age_err(mr_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     mr_ag == 1 && (ns - wts) > 10390384882483200 ? 1 : 0;
 
 fn gc52_v52_wrap(prev:int, lt:int, rt:int, ns:int, ext3_fl:int) -> int =
@@ -1521,12 +1524,12 @@ fn gc52_prev_core_v52(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc53_v53_epoch_quorum_age_err(eq_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     eq_ag == 1 && (ns - wts) > 20780769764966400 ? 1 : 0;
 
 fn gc53_v53_federation_skew_err(fd_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     fd_sk == 1 && diff > 86400 ? 1 : 0;
 
 fn gc53_v53_wrap(prev:int, lt:int, rt:int, ns:int, ext4_fl:int) -> int =
@@ -1551,12 +1554,12 @@ fn gc53_prev_core_v53(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc54_v54_mesh_epoch_age_err(me_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     me_ag == 1 && (ns - wts) > 41561539529932800 ? 1 : 0;
 
 fn gc54_v54_bridge_skew_err(br_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     br_sk == 1 && diff > 172800 ? 1 : 0;
 
 fn gc54_v54_wrap(prev:int, lt:int, rt:int, ns:int, ext4_fl:int) -> int =
@@ -1585,12 +1588,12 @@ fn gc54_prev_core_v54(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc55_v55_federation_epoch_age_err(fe_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     fe_ag == 1 && (ns - wts) > 83123079059865600 ? 1 : 0;
 
 fn gc55_v55_realm_skew_err(rl_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     rl_sk == 1 && diff > 345600 ? 1 : 0;
 
 fn gc55_v55_wrap(prev:int, lt:int, rt:int, ns:int, ext4_fl:int) -> int =
@@ -1619,12 +1622,12 @@ fn gc55_prev_core_v55(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc56_v56_global_epoch_age_err(ge_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     ge_ag == 1 && (ns - wts) > 166246158119731200 ? 1 : 0;
 
 fn gc56_v56_shard_skew_err(sh_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     sh_sk == 1 && diff > 691200 ? 1 : 0;
 
 fn gc56_v56_wrap(prev:int, lt:int, rt:int, ns:int, ext4_fl:int) -> int =
@@ -1653,12 +1656,12 @@ fn gc56_prev_core_v56(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc57_v57_securekey_epoch_age_err(sk_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     sk_ag == 1 && (ns - wts) > 332492316239462400 ? 1 : 0;
 
 fn gc57_v57_crypto_store_skew_err(cs_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     cs_sk == 1 && diff > 1382400 ? 1 : 0;
 
 fn gc57_v57_wrap(prev:int, lt:int, rt:int, ns:int, ext4_fl:int) -> int =
@@ -1687,12 +1690,12 @@ fn gc57_prev_core_v57(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc58_v58_release_epoch_age_err(re_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     re_ag == 1 && (ns - wts) > 664984632478924800 ? 1 : 0;
 
 fn gc58_v58_auth_skew_err(au_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     au_sk == 1 && diff > 2764800 ? 1 : 0;
 
 fn gc58_v58_wrap(prev:int, lt:int, rt:int, ns:int, ext4_fl:int) -> int =
@@ -1721,12 +1724,12 @@ fn gc58_prev_core_v58(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc59_v59_vault_epoch_age_err(ve_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     ve_ag == 1 && (ns - wts) > 1329969264957849600 ? 1 : 0;
 
 fn gc59_v59_proof_skew_err(pr_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     pr_sk == 1 && diff > 5529600 ? 1 : 0;
 
 fn gc59_v59_wrap(prev:int, lt:int, rt:int, ns:int, ext4_fl:int) -> int =
@@ -1755,12 +1758,12 @@ fn gc59_prev_core_v59(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc60_v60_seal_epoch_age_err(se_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     se_ag == 1 && (ns - wts) > 2659938529915699200 ? 1 : 0;
 
 fn gc60_v60_attest_skew_err(at_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     at_sk == 1 && diff > 11059200 ? 1 : 0;
 
 fn gc60_v60_wrap(prev:int, lt:int, rt:int, ns:int, ext4_fl:int) -> int =
@@ -1789,12 +1792,12 @@ fn gc60_prev_core_v60(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc61_v61_anchor_epoch_age_err(ae_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     ae_ag == 1 && (ns - wts) > 5319877059831398400 ? 1 : 0;
 
 fn gc61_v61_sig_skew_err(sg_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     sg_sk == 1 && diff > 22118400 ? 1 : 0;
 
 fn gc61_v61_wrap(prev:int, lt:int, rt:int, ns:int, ext4_fl:int) -> int =
@@ -1823,12 +1826,12 @@ fn gc61_prev_core_v61(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc62_v62_bridge_epoch_age_err(be_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     be_ag == 1 && (ns - wts) > 6319877059831398400 ? 1 : 0;
 
 fn gc62_v62_receipt_skew_err(rc_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     rc_sk == 1 && diff > 44236800 ? 1 : 0;
 
 fn gc62_v62_wrap(prev:int, lt:int, rt:int, ns:int, ext4_fl:int) -> int =
@@ -1857,12 +1860,12 @@ fn gc62_prev_core_v62(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc63_v63_quorum_epoch_age_err(qe_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     qe_ag == 1 && (ns - wts) > 7319877059831398400 ? 1 : 0;
 
 fn gc63_v63_bridge_skew_err(bs_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     bs_sk == 1 && diff > 88473600 ? 1 : 0;
 
 fn gc63_v63_wrap(prev:int, lt:int, rt:int, ns:int, ext4_fl:int) -> int =
@@ -1891,12 +1894,12 @@ fn gc63_prev_core_v63(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc64_v64_relay_epoch_age_err(re_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     re_ag == 1 && (ns - wts) > 8319877059831398400 ? 1 : 0;
 
 fn gc64_v64_quorum_skew_err(qs_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     qs_sk == 1 && diff > 176947200 ? 1 : 0;
 
 fn gc64_v64_wrap(prev:int, lt:int, rt:int, ns:int, ext4_fl:int) -> int =
@@ -1925,12 +1928,12 @@ fn gc64_prev_core_v64(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc65_v65_vault_epoch_age_err(ve65_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     ve65_ag == 1 && (ns - wts) > 8819877059831398400 ? 1 : 0;
 
 fn gc65_v65_attest_skew_err(as_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     as_sk == 1 && diff > 353894400 ? 1 : 0;
 
 fn gc65_v65_wrap(prev:int, lt:int, rt:int, ns:int, ext4_fl:int) -> int =
@@ -1959,12 +1962,12 @@ fn gc65_prev_core_v65(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc66_v66_seal_epoch_age_err(se66_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     se66_ag == 1 && (ns - wts) > 9019877059831398400 ? 1 : 0;
 
 fn gc66_v66_receipt_skew_err(rs_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     rs_sk == 1 && diff > 707788800 ? 1 : 0;
 
 fn gc66_v66_wrap(prev:int, lt:int, rt:int, ns:int, ext4_fl:int) -> int =
@@ -1993,12 +1996,12 @@ fn gc66_prev_core_v66(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc67_v67_quorum_epoch_age_err(qe67_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     qe67_ag == 1 && (ns - wts) > 9119877059831398400 ? 1 : 0;
 
 fn gc67_v67_bridge_skew_err(bs67_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     bs67_sk == 1 && diff > 1415577600 ? 1 : 0;
 
 fn gc67_v67_wrap(prev:int, lt:int, rt:int, ns:int, ext4_fl:int) -> int =
@@ -2027,7 +2030,7 @@ fn gc67_prev_core_v67(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc68_v68_terminal_age_err(ta68_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     ta68_ag == 1 && (ns - wts) > 9199877059831398400 ? 1 : 0;
 
 fn gc68_v68_wrap(prev:int, lt:int, rt:int, ns:int, ext4_fl:int) -> int =
@@ -2052,12 +2055,12 @@ fn gc68_prev_core_v68(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc69_v69_epoch_age_err(e5_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e5_ag == 1 && (ns - wts) > 1000000 ? 1 : 0;
 
 fn gc69_v69_clock_skew_err(e5_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e5_sk == 1 && diff > 3600 ? 1 : 0;
 
 fn gc69_v69_wrap(prev:int, lt:int, rt:int, ns:int, ext5_fl:int) -> int =
@@ -2082,12 +2085,12 @@ fn gc69_prev_core_v69(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc70_v70_sync_age_err(e5_sy_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e5_sy_ag == 1 && (ns - wts) > 2000000 ? 1 : 0;
 
 fn gc70_v70_lease_skew_err(e5_ls_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e5_ls_sk == 1 && diff > 7200 ? 1 : 0;
 
 fn gc70_v70_wrap(prev:int, lt:int, rt:int, ns:int, ext5_fl:int) -> int =
@@ -2116,12 +2119,12 @@ fn gc70_prev_core_v70(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc71_v71_attest_age_err(e5_at_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e5_at_ag == 1 && (ns - wts) > 4000000 ? 1 : 0;
 
 fn gc71_v71_grant_skew_err(e5_gr_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e5_gr_sk == 1 && diff > 14400 ? 1 : 0;
 
 fn gc71_v71_wrap(prev:int, lt:int, rt:int, ns:int, ext5_fl:int) -> int =
@@ -2150,12 +2153,12 @@ fn gc71_prev_core_v71(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc72_v72_bundle_age_err(e5_bn_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e5_bn_ag == 1 && (ns - wts) > 8000000 ? 1 : 0;
 
 fn gc72_v72_ticket_skew_err(e5_tk_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e5_tk_sk == 1 && diff > 28800 ? 1 : 0;
 
 fn gc72_v72_wrap(prev:int, lt:int, rt:int, ns:int, ext5_fl:int) -> int =
@@ -2184,12 +2187,12 @@ fn gc72_prev_core_v72(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc73_v73_channel_age_err(e5_ch_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e5_ch_ag == 1 && (ns - wts) > 16000000 ? 1 : 0;
 
 fn gc73_v73_anchor_skew_err(e5_an_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e5_an_sk == 1 && diff > 57600 ? 1 : 0;
 
 fn gc73_v73_wrap(prev:int, lt:int, rt:int, ns:int, ext5_fl:int) -> int =
@@ -2218,12 +2221,12 @@ fn gc73_prev_core_v73(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc74_v74_shard_age_err(e5_sh_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e5_sh_ag == 1 && (ns - wts) > 32000000 ? 1 : 0;
 
 fn gc74_v74_token_skew_err(e5_tn_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e5_tn_sk == 1 && diff > 115200 ? 1 : 0;
 
 fn gc74_v74_wrap(prev:int, lt:int, rt:int, ns:int, ext5_fl:int) -> int =
@@ -2252,12 +2255,12 @@ fn gc74_prev_core_v74(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc75_v75_route_age_err(e5_rt_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e5_rt_ag == 1 && (ns - wts) > 64000000 ? 1 : 0;
 
 fn gc75_v75_claim_skew_err(e5_cl_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e5_cl_sk == 1 && diff > 230400 ? 1 : 0;
 
 fn gc75_v75_wrap(prev:int, lt:int, rt:int, ns:int, ext5_fl:int) -> int =
@@ -2286,12 +2289,12 @@ fn gc75_prev_core_v75(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc76_v76_frame_age_err(e5_fr_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e5_fr_ag == 1 && (ns - wts) > 128000000 ? 1 : 0;
 
 fn gc76_v76_nonce_skew_err(e5_nc_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e5_nc_sk == 1 && diff > 460800 ? 1 : 0;
 
 fn gc76_v76_wrap(prev:int, lt:int, rt:int, ns:int, ext5_fl:int) -> int =
@@ -2320,12 +2323,12 @@ fn gc76_prev_core_v76(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc77_v77_slice_age_err(e5_sl_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e5_sl_ag == 1 && (ns - wts) > 256000000 ? 1 : 0;
 
 fn gc77_v77_proof_skew_err(e5_pr_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e5_pr_sk == 1 && diff > 921600 ? 1 : 0;
 
 fn gc77_v77_wrap(prev:int, lt:int, rt:int, ns:int, ext5_fl:int) -> int =
@@ -2354,12 +2357,12 @@ fn gc77_prev_core_v77(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc78_v78_block_age_err(e5_bk_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e5_bk_ag == 1 && (ns - wts) > 512000000 ? 1 : 0;
 
 fn gc78_v78_vault_skew_err(e5_vl_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e5_vl_sk == 1 && diff > 1843200 ? 1 : 0;
 
 fn gc78_v78_wrap(prev:int, lt:int, rt:int, ns:int, ext5_fl:int) -> int =
@@ -2388,12 +2391,12 @@ fn gc78_prev_core_v78(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc79_v79_epoch_age_err(e5_ep_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e5_ep_ag == 1 && (ns - wts) > 1024000000 ? 1 : 0;
 
 fn gc79_v79_lease_skew_err(e5_le_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e5_le_sk == 1 && diff > 3686400 ? 1 : 0;
 
 fn gc79_v79_wrap(prev:int, lt:int, rt:int, ns:int, ext5_fl:int) -> int =
@@ -2422,12 +2425,12 @@ fn gc79_prev_core_v79(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc80_v80_shard_age_err(e5_sd_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e5_sd_ag == 1 && (ns - wts) > 2048000000 ? 1 : 0;
 
 fn gc80_v80_token_skew_err(e5_tk_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e5_tk_sk == 1 && diff > 7372800 ? 1 : 0;
 
 fn gc80_v80_wrap(prev:int, lt:int, rt:int, ns:int, ext5_fl:int) -> int =
@@ -2456,12 +2459,12 @@ fn gc80_prev_core_v80(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc81_v81_route_age_err(e5_ro_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e5_ro_ag == 1 && (ns - wts) > 4096000000 ? 1 : 0;
 
 fn gc81_v81_stamp_skew_err(e5_st_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e5_st_sk == 1 && diff > 14745600 ? 1 : 0;
 
 fn gc81_v81_wrap(prev:int, lt:int, rt:int, ns:int, ext5_fl:int) -> int =
@@ -2490,12 +2493,12 @@ fn gc81_prev_core_v81(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc82_v82_grant_age_err(e5_gr_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e5_gr_ag == 1 && (ns - wts) > 8192000000 ? 1 : 0;
 
 fn gc82_v82_nonce2_skew_err(e5_n2_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e5_n2_sk == 1 && diff > 29491200 ? 1 : 0;
 
 fn gc82_v82_wrap(prev:int, lt:int, rt:int, ns:int, ext5_fl:int) -> int =
@@ -2524,12 +2527,12 @@ fn gc82_prev_core_v82(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc83_v83_chain_age_err(e5_ch_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e5_ch_ag == 1 && (ns - wts) > 16384000000 ? 1 : 0;
 
 fn gc83_v83_seal2_skew_err(e5_s2_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e5_s2_sk == 1 && diff > 58982400 ? 1 : 0;
 
 fn gc83_v83_wrap(prev:int, lt:int, rt:int, ns:int, ext5_fl:int) -> int =
@@ -2558,7 +2561,7 @@ fn gc83_prev_core_v83(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc84_v84_final_age_err(e5_fn_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e5_fn_ag == 1 && (ns - wts) > 32768000000 ? 1 : 0;
 
 fn gc84_v84_wrap(prev:int, lt:int, rt:int, ns:int, ext5_fl:int) -> int =
@@ -2583,12 +2586,12 @@ fn gc84_prev_core_v84(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc85_v85_layer_age_err(e6_ly_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e6_ly_ag == 1 && (ns - wts) > 65536000000 ? 1 : 0;
 
 fn gc85_v85_epoch_skew_err(e6_ep_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e6_ep_sk == 1 && diff > 117964800 ? 1 : 0;
 
 fn gc85_v85_wrap(prev:int, lt:int, rt:int, ns:int, ext6_fl:int) -> int =
@@ -2613,12 +2616,12 @@ fn gc85_prev_core_v85(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc86_v86_vault_age_err(e6_vl_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e6_vl_ag == 1 && (ns - wts) > 131072000000 ? 1 : 0;
 
 fn gc86_v86_proof_skew_err(e6_pr_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e6_pr_sk == 1 && diff > 235929600 ? 1 : 0;
 
 fn gc86_v86_wrap(prev:int, lt:int, rt:int, ns:int, ext6_fl:int) -> int =
@@ -2647,12 +2650,12 @@ fn gc86_prev_core_v86(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc87_v87_quorum_age_err(e6_qm_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e6_qm_ag == 1 && (ns - wts) > 262144000000 ? 1 : 0;
 
 fn gc87_v87_lease_skew_err(e6_ls_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e6_ls_sk == 1 && diff > 471859200 ? 1 : 0;
 
 fn gc87_v87_wrap(prev:int, lt:int, rt:int, ns:int, ext6_fl:int) -> int =
@@ -2681,12 +2684,12 @@ fn gc87_prev_core_v87(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc88_v88_fence_age_err(e6_fn_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e6_fn_ag == 1 && (ns - wts) > 524288000000 ? 1 : 0;
 
 fn gc88_v88_grant_skew_err(e6_gr_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e6_gr_sk == 1 && diff > 943718400 ? 1 : 0;
 
 fn gc88_v88_wrap(prev:int, lt:int, rt:int, ns:int, ext6_fl:int) -> int =
@@ -2715,12 +2718,12 @@ fn gc88_prev_core_v88(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc89_v89_attest_age_err(e6_at_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e6_at_ag == 1 && (ns - wts) > 1048576000000 ? 1 : 0;
 
 fn gc89_v89_token_skew_err(e6_tk_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e6_tk_sk == 1 && diff > 1887436800 ? 1 : 0;
 
 fn gc89_v89_wrap(prev:int, lt:int, rt:int, ns:int, ext6_fl:int) -> int =
@@ -2749,12 +2752,12 @@ fn gc89_prev_core_v89(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc90_v90_seal_age_err(e6_sl_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e6_sl_ag == 1 && (ns - wts) > 2097152000000 ? 1 : 0;
 
 fn gc90_v90_nonce_skew_err(e6_nc_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e6_nc_sk == 1 && diff > 3774873600 ? 1 : 0;
 
 fn gc90_v90_wrap(prev:int, lt:int, rt:int, ns:int, ext6_fl:int) -> int =
@@ -2783,12 +2786,12 @@ fn gc90_prev_core_v90(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc91_v91_dock_age_err(e6_dk_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e6_dk_ag == 1 && (ns - wts) > 2097152000000 ? 1 : 0;
 
 fn gc91_v91_dock_skew_err(e6_dk_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e6_dk_sk == 1 && diff > 3774873600 ? 1 : 0;
 
 fn gc91_v91_wrap(prev:int, lt:int, rt:int, ns:int, ext6_fl:int) -> int =
@@ -2817,12 +2820,12 @@ fn gc91_prev_core_v91(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc92_v92_dock_model_age_err(e6_dm_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e6_dm_ag == 1 && (ns - wts) > 2097152000000 ? 1 : 0;
 
 fn gc92_v92_dock_model_skew_err(e6_dm_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e6_dm_sk == 1 && diff > 3774873600 ? 1 : 0;
 
 fn gc92_v92_wrap(prev:int, lt:int, rt:int, ns:int, ext6_fl:int) -> int =
@@ -2851,12 +2854,12 @@ fn gc92_prev_core_v92(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc93_v93_dock_pos_age_err(e6_dp_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e6_dp_ag == 1 && (ns - wts) > 2097152000000 ? 1 : 0;
 
 fn gc93_v93_dock_pos_skew_err(e6_dp_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e6_dp_sk == 1 && diff > 3774873600 ? 1 : 0;
 
 fn gc93_v93_wrap(prev:int, lt:int, rt:int, ns:int, ext6_fl:int) -> int =
@@ -2885,12 +2888,12 @@ fn gc93_prev_core_v93(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc94_v94_dock_press_age_err(e6_pr_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e6_pr_ag == 1 && (ns - wts) > 2097152000000 ? 1 : 0;
 
 fn gc94_v94_dock_press_skew_err(e6_pr_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e6_pr_sk == 1 && diff > 3774873600 ? 1 : 0;
 
 fn gc94_v94_wrap(prev:int, lt:int, rt:int, ns:int, ext6_fl:int) -> int =
@@ -2919,12 +2922,12 @@ fn gc94_prev_core_v94(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc95_v95_upd_check_age_err(e6_uc_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e6_uc_ag == 1 && (ns - wts) > 2097152000000 ? 1 : 0;
 
 fn gc95_v95_upd_check_skew_err(e6_uc_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e6_uc_sk == 1 && diff > 3774873600 ? 1 : 0;
 
 fn gc95_v95_wrap(prev:int, lt:int, rt:int, ns:int, ext6_fl:int) -> int =
@@ -2953,12 +2956,12 @@ fn gc95_prev_core_v95(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc96_v96_ban_screen_age_err(e6_bs_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e6_bs_ag == 1 && (ns - wts) > 2097152000000 ? 1 : 0;
 
 fn gc96_v96_ban_screen_skew_err(e6_bs_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e6_bs_sk == 1 && diff > 3774873600 ? 1 : 0;
 
 fn gc96_v96_wrap(prev:int, lt:int, rt:int, ns:int, ext6_fl:int) -> int =
@@ -2987,12 +2990,12 @@ fn gc96_prev_core_v96(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc97_v97_scr_gate_age_err(e6_sg_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e6_sg_ag == 1 && (ns - wts) > 2097152000000 ? 1 : 0;
 
 fn gc97_v97_scr_gate_skew_err(e6_sg_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e6_sg_sk == 1 && diff > 3774873600 ? 1 : 0;
 
 fn gc97_v97_wrap(prev:int, lt:int, rt:int, ns:int, ext6_fl:int) -> int =
@@ -3021,12 +3024,12 @@ fn gc97_prev_core_v97(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc98_v98_notif_gate_age_err(e6_ng_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e6_ng_ag == 1 && (ns - wts) > 2097152000000 ? 1 : 0;
 
 fn gc98_v98_notif_gate_skew_err(e6_ng_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e6_ng_sk == 1 && diff > 3774873600 ? 1 : 0;
 
 fn gc98_v98_wrap(prev:int, lt:int, rt:int, ns:int, ext6_fl:int) -> int =
@@ -3055,12 +3058,12 @@ fn gc98_prev_core_v98(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc99_v99_attach_gate_age_err(e6_ag_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e6_ag_ag == 1 && (ns - wts) > 2097152000000 ? 1 : 0;
 
 fn gc99_v99_attach_gate_skew_err(e6_ag_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e6_ag_sk == 1 && diff > 3774873600 ? 1 : 0;
 
 fn gc99_v99_wrap(prev:int, lt:int, rt:int, ns:int, ext6_fl:int) -> int =
@@ -3089,7 +3092,7 @@ fn gc99_prev_core_v99(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
 
 fn gc100_v100_jubilee_gate_skew_err(e6_jb_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e6_jb_sk == 1 && diff > 3774873600 ? 1 : 0;
 
 fn gc100_v100_wrap(prev:int, lt:int, rt:int, ext6_fl:int) -> int =
@@ -3114,12 +3117,12 @@ fn gc100_prev_core_v100(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
 
 fn gc101_v101_boot_gate_age_err(e7_bg_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e7_bg_ag == 1 && (ns - wts) > 2097152000000 ? 1 : 0;
 
 fn gc101_v101_boot_gate_skew_err(e7_bg_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e7_bg_sk == 1 && diff > 3774873600 ? 1 : 0;
 
 fn gc101_v101_wrap(prev:int, lt:int, rt:int, ns:int, ext7_fl:int) -> int =
@@ -3144,12 +3147,12 @@ fn gc101_prev_core_v101(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
 
 fn gc102_v102_avatar_gate_age_err(e7_av_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e7_av_ag == 1 && (ns - wts) > 60000 ? 1 : 0;
 
 fn gc102_v102_avatar_gate_skew_err(e7_av_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e7_av_sk == 1 && diff > 3774873600 ? 1 : 0;
 
 fn gc102_v102_wrap(prev:int, lt:int, rt:int, ns:int, ext7_fl:int) -> int =
@@ -3178,12 +3181,12 @@ fn gc102_prev_core_v102(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
 
 fn gc103_v103_media_gate_age_err(e7_md_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e7_md_ag == 1 && (ns - wts) > 60000 ? 1 : 0;
 
 fn gc103_v103_media_gate_skew_err(e7_md_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e7_md_sk == 1 && diff > 3774873600 ? 1 : 0;
 
 fn gc103_v103_wrap(prev:int, lt:int, rt:int, ns:int, ext7_fl:int) -> int =
@@ -3212,12 +3215,12 @@ fn gc103_prev_core_v103(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
 
 fn gc104_v104_presence_gate_age_err(e7_pr_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e7_pr_ag == 1 && (ns - wts) > 60000 ? 1 : 0;
 
 fn gc104_v104_presence_gate_skew_err(e7_pr_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e7_pr_sk == 1 && diff > 3774873600 ? 1 : 0;
 
 fn gc104_v104_wrap(prev:int, lt:int, rt:int, ns:int, ext7_fl:int) -> int =
@@ -3246,12 +3249,12 @@ fn gc104_prev_core_v104(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
 
 fn gc105_v105_typing_gate_age_err(e7_ty_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e7_ty_ag == 1 && (ns - wts) > 60000 ? 1 : 0;
 
 fn gc105_v105_typing_gate_skew_err(e7_ty_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e7_ty_sk == 1 && diff > 3774873600 ? 1 : 0;
 
 fn gc105_v105_wrap(prev:int, lt:int, rt:int, ns:int, ext7_fl:int) -> int =
@@ -3280,12 +3283,12 @@ fn gc105_prev_core_v105(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
 
 fn gc106_v106_reaction_gate_age_err(e7_rc_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e7_rc_ag == 1 && (ns - wts) > 60000 ? 1 : 0;
 
 fn gc106_v106_reaction_gate_skew_err(e7_rc_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e7_rc_sk == 1 && diff > 3774873600 ? 1 : 0;
 
 fn gc106_v106_wrap(prev:int, lt:int, rt:int, ns:int, ext7_fl:int) -> int =
@@ -3314,12 +3317,12 @@ fn gc106_prev_core_v106(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
 
 fn gc107_v107_receipt_gate_age_err(e7_rp_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e7_rp_ag == 1 && (ns - wts) > 60000 ? 1 : 0;
 
 fn gc107_v107_receipt_gate_skew_err(e7_rp_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e7_rp_sk == 1 && diff > 3774873600 ? 1 : 0;
 
 fn gc107_v107_wrap(prev:int, lt:int, rt:int, ns:int, ext7_fl:int) -> int =
@@ -3348,12 +3351,12 @@ fn gc107_prev_core_v107(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
 
 fn gc108_v108_draft_gate_age_err(e7_dr_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e7_dr_ag == 1 && (ns - wts) > 60000 ? 1 : 0;
 
 fn gc108_v108_draft_gate_skew_err(e7_dr_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e7_dr_sk == 1 && diff > 3774873600 ? 1 : 0;
 
 fn gc108_v108_wrap(prev:int, lt:int, rt:int, ns:int, ext7_fl:int) -> int =
@@ -3382,12 +3385,12 @@ fn gc108_prev_core_v108(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
 
 fn gc109_v109_pin_gate_age_err(e7_pn_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e7_pn_ag == 1 && (ns - wts) > 60000 ? 1 : 0;
 
 fn gc109_v109_pin_gate_skew_err(e7_pn_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e7_pn_sk == 1 && diff > 3774873600 ? 1 : 0;
 
 fn gc109_v109_wrap(prev:int, lt:int, rt:int, ns:int, ext7_fl:int) -> int =
@@ -3416,12 +3419,12 @@ fn gc109_prev_core_v109(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
 
 fn gc110_v110_snap_gate_age_err(e7_sn_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e7_sn_ag == 1 && (ns - wts) > 60000 ? 1 : 0;
 
 fn gc110_v110_snap_gate_skew_err(e7_sn_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e7_sn_sk == 1 && diff > 3774873600 ? 1 : 0;
 
 fn gc110_v110_wrap(prev:int, lt:int, rt:int, ns:int, ext7_fl:int) -> int =
@@ -3450,12 +3453,12 @@ fn gc110_prev_core_v110(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
 
 fn gc111_v111_info_gate_age_err(e7_in_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e7_in_ag == 1 && (ns - wts) > 60000 ? 1 : 0;
 
 fn gc111_v111_info_gate_skew_err(e7_in_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e7_in_sk == 1 && diff > 3774873600 ? 1 : 0;
 
 fn gc111_v111_wrap(prev:int, lt:int, rt:int, ns:int, ext7_fl:int) -> int =
@@ -3484,12 +3487,12 @@ fn gc111_prev_core_v111(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
 
 fn gc112_v112_list_gate_age_err(e7_ls_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e7_ls_ag == 1 && (ns - wts) > 60000 ? 1 : 0;
 
 fn gc112_v112_list_gate_skew_err(e7_ls_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e7_ls_sk == 1 && diff > 3774873600 ? 1 : 0;
 
 fn gc112_v112_wrap(prev:int, lt:int, rt:int, ns:int, ext7_fl:int) -> int =
@@ -3518,12 +3521,12 @@ fn gc112_prev_core_v112(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
 
 fn gc113_v113_chat_gate_age_err(e7_ch_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e7_ch_ag == 1 && (ns - wts) > 60000 ? 1 : 0;
 
 fn gc113_v113_chat_gate_skew_err(e7_ch_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e7_ch_sk == 1 && diff > 3774873600 ? 1 : 0;
 
 fn gc113_v113_wrap(prev:int, lt:int, rt:int, ns:int, ext7_fl:int) -> int =
@@ -3552,12 +3555,12 @@ fn gc113_prev_core_v113(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
 
 fn gc114_v114_mute_gate_age_err(e7_mt_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e7_mt_ag == 1 && (ns - wts) > 60000 ? 1 : 0;
 
 fn gc114_v114_mute_gate_skew_err(e7_mt_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e7_mt_sk == 1 && diff > 3774873600 ? 1 : 0;
 
 fn gc114_v114_wrap(prev:int, lt:int, rt:int, ns:int, ext7_fl:int) -> int =
@@ -3586,12 +3589,12 @@ fn gc114_prev_core_v114(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
 
 fn gc115_v115_sort_gate_age_err(e7_sr_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e7_sr_ag == 1 && (ns - wts) > 60000 ? 1 : 0;
 
 fn gc115_v115_sort_gate_skew_err(e7_sr_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e7_sr_sk == 1 && diff > 3774873600 ? 1 : 0;
 
 fn gc115_v115_wrap(prev:int, lt:int, rt:int, ns:int, ext7_fl:int) -> int =
@@ -3620,7 +3623,7 @@ fn gc115_prev_core_v115(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
 
 fn gc116_v116_final_gate_age_err(e7_fn_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e7_fn_ag == 1 && (ns - wts) > 60000 ? 1 : 0;
 
 fn gc116_v116_wrap(prev:int, lt:int, rt:int, ns:int, ext7_fl:int) -> int =
@@ -3645,12 +3648,12 @@ fn gc116_prev_core_v116(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
 
 fn gc117_v117_qr_gate_age_err(e8_qr_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e8_qr_ag == 1 && (ns - wts) > 60000 ? 1 : 0;
 
 fn gc117_v117_qr_gate_skew_err(e8_qr_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e8_qr_sk == 1 && diff > 3774873600 ? 1 : 0;
 
 fn gc117_v117_wrap(prev:int, lt:int, rt:int, ns:int, ext8_fl:int) -> int =
@@ -3675,12 +3678,12 @@ fn gc117_prev_core_v117(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
 
 fn gc118_v118_board_gate_age_err(e8_bd_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e8_bd_ag == 1 && (ns - wts) > 60000 ? 1 : 0;
 
 fn gc118_v118_board_gate_skew_err(e8_bd_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e8_bd_sk == 1 && diff > 3774873600 ? 1 : 0;
 
 fn gc118_v118_wrap(prev:int, lt:int, rt:int, ns:int, ext8_fl:int) -> int =
@@ -3709,12 +3712,12 @@ fn gc118_prev_core_v118(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
 
 fn gc119_v119_sched_gate_age_err(e8_sc_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e8_sc_ag == 1 && (ns - wts) > 60000 ? 1 : 0;
 
 fn gc119_v119_sched_gate_skew_err(e8_sc_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e8_sc_sk == 1 && diff > 3774873600 ? 1 : 0;
 
 fn gc119_v119_wrap(prev:int, lt:int, rt:int, ns:int, ext8_fl:int) -> int =
@@ -3743,12 +3746,12 @@ fn gc119_prev_core_v119(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
 
 fn gc120_v120_jubilee_gate_age_err(e8_jb_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e8_jb_ag == 1 && (ns - wts) > 60000 ? 1 : 0;
 
 fn gc120_v120_jubilee_gate_skew_err(e8_jb_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e8_jb_sk == 1 && diff > 3774873600 ? 1 : 0;
 
 fn gc120_v120_wrap(prev:int, lt:int, rt:int, ns:int, ext8_fl:int) -> int =
@@ -3777,12 +3780,12 @@ fn gc120_prev_core_v120(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
 
 fn gc121_v121_status_gate_age_err(e8_st_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e8_st_ag == 1 && (ns - wts) > 60000 ? 1 : 0;
 
 fn gc121_v121_status_gate_skew_err(e8_st_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e8_st_sk == 1 && diff > 3774873600 ? 1 : 0;
 
 fn gc121_v121_wrap(prev:int, lt:int, rt:int, ns:int, ext8_fl:int) -> int =
@@ -3811,12 +3814,12 @@ fn gc121_prev_core_v121(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
 
 fn gc122_v122_deal_gate_age_err(e8_dl_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e8_dl_ag == 1 && (ns - wts) > 60000 ? 1 : 0;
 
 fn gc122_v122_deal_gate_skew_err(e8_dl_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e8_dl_sk == 1 && diff > 3774873600 ? 1 : 0;
 
 fn gc122_v122_wrap(prev:int, lt:int, rt:int, ns:int, ext8_fl:int) -> int =
@@ -3845,12 +3848,12 @@ fn gc122_prev_core_v122(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
 
 fn gc123_v123_market_gate_age_err(e8_mk_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e8_mk_ag == 1 && (ns - wts) > 60000 ? 1 : 0;
 
 fn gc123_v123_market_gate_skew_err(e8_mk_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e8_mk_sk == 1 && diff > 3774873600 ? 1 : 0;
 
 fn gc123_v123_wrap(prev:int, lt:int, rt:int, ns:int, ext8_fl:int) -> int =
@@ -3879,12 +3882,12 @@ fn gc123_prev_core_v123(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
 
 fn gc124_v124_offer_gate_age_err(e8_of_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e8_of_ag == 1 && (ns - wts) > 60000 ? 1 : 0;
 
 fn gc124_v124_offer_gate_skew_err(e8_of_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e8_of_sk == 1 && diff > 3774873600 ? 1 : 0;
 
 fn gc124_v124_wrap(prev:int, lt:int, rt:int, ns:int, ext8_fl:int) -> int =
@@ -3913,12 +3916,12 @@ fn gc124_prev_core_v124(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
 
 fn gc125_v125_jubilee125_gate_age_err(e8_j125_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e8_j125_ag == 1 && (ns - wts) > 60000 ? 1 : 0;
 
 fn gc125_v125_jubilee125_gate_skew_err(e8_j125_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e8_j125_sk == 1 && diff > 3774873600 ? 1 : 0;
 
 fn gc125_v125_wrap(prev:int, lt:int, rt:int, ns:int, ext8_fl:int) -> int =
@@ -3947,12 +3950,12 @@ fn gc125_prev_core_v125(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
 
 fn gc126_v126_drawing_gate_age_err(e8_dr_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e8_dr_ag == 1 && (ns - wts) > 60000 ? 1 : 0;
 
 fn gc126_v126_drawing_gate_skew_err(e8_dr_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e8_dr_sk == 1 && diff > 3774873600 ? 1 : 0;
 
 fn gc126_v126_wrap(prev:int, lt:int, rt:int, ns:int, ext8_fl:int) -> int =
@@ -3981,12 +3984,12 @@ fn gc126_prev_core_v126(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
 
 fn gc127_v127_media_gate_age_err(e8_md_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e8_md_ag == 1 && (ns - wts) > 60000 ? 1 : 0;
 
 fn gc127_v127_media_gate_skew_err(e8_md_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e8_md_sk == 1 && diff > 3774873600 ? 1 : 0;
 
 fn gc127_v127_wrap(prev:int, lt:int, rt:int, ns:int, ext8_fl:int) -> int =
@@ -4015,12 +4018,12 @@ fn gc127_prev_core_v127(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
 
 fn gc128_v128_poll_gate_age_err(e8_pl_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e8_pl_ag == 1 && (ns - wts) > 60000 ? 1 : 0;
 
 fn gc128_v128_poll_gate_skew_err(e8_pl_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e8_pl_sk == 1 && diff > 3774873600 ? 1 : 0;
 
 fn gc128_v128_wrap(prev:int, lt:int, rt:int, ns:int, ext8_fl:int) -> int =
@@ -4049,12 +4052,12 @@ fn gc128_prev_core_v128(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
 
 fn gc129_v129_call_gate_age_err(e8_cl_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e8_cl_ag == 1 && (ns - wts) > 60000 ? 1 : 0;
 
 fn gc129_v129_call_gate_skew_err(e8_cl_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e8_cl_sk == 1 && diff > 3774873600 ? 1 : 0;
 
 fn gc129_v129_wrap(prev:int, lt:int, rt:int, ns:int, ext8_fl:int) -> int =
@@ -4083,12 +4086,12 @@ fn gc129_prev_core_v129(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
 
 fn gc130_v130_voip_gate_age_err(e8_vp_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e8_vp_ag == 1 && (ns - wts) > 60000 ? 1 : 0;
 
 fn gc130_v130_voip_gate_skew_err(e8_vp_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e8_vp_sk == 1 && diff > 3774873600 ? 1 : 0;
 
 fn gc130_v130_wrap(prev:int, lt:int, rt:int, ns:int, ext8_fl:int) -> int =
@@ -4117,12 +4120,12 @@ fn gc130_prev_core_v130(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
 
 fn gc131_v131_call_ui_gate_age_err(e8_cu_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e8_cu_ag == 1 && (ns - wts) > 60000 ? 1 : 0;
 
 fn gc131_v131_call_ui_gate_skew_err(e8_cu_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e8_cu_sk == 1 && diff > 3774873600 ? 1 : 0;
 
 fn gc131_v131_wrap(prev:int, lt:int, rt:int, ns:int, ext8_fl:int) -> int =
@@ -4151,7 +4154,7 @@ fn gc131_prev_core_v131(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
 
 fn gc132_v132_final_gate_age_err(e8_fn_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e8_fn_ag == 1 && (ns - wts) > 60000 ? 1 : 0;
 
 fn gc132_v132_wrap(prev:int, lt:int, rt:int, ns:int, ext8_fl:int) -> int =
@@ -4176,12 +4179,12 @@ fn gc132_prev_core_v132(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
 
 fn gc133_v133_init_gate_age_err(e9_in_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e9_in_ag == 1 && (ns - wts) > 60000 ? 1 : 0;
 
 fn gc133_v133_init_gate_skew_err(e9_in_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e9_in_sk == 1 && diff > 3774873600 ? 1 : 0;
 
 fn gc133_v133_wrap(prev:int, lt:int, rt:int, ns:int, ext9_fl:int) -> int =
@@ -4206,12 +4209,12 @@ fn gc133_prev_core_v133(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
 
 fn gc134_v134_dock_gate_age_err(e9_dk_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e9_dk_ag == 1 && (ns - wts) > 60000 ? 1 : 0;
 
 fn gc134_v134_dock_gate_skew_err(e9_dk_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e9_dk_sk == 1 && diff > 3774873600 ? 1 : 0;
 
 fn gc134_v134_wrap(prev:int, lt:int, rt:int, ns:int, ext9_fl:int) -> int =
@@ -4245,12 +4248,12 @@ fn gc134_prev_core_v134(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
 
 fn gc135_v135_feed_gate_age_err(e9_fd_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e9_fd_ag == 1 && (ns - wts) > 60000 ? 1 : 0;
 
 fn gc135_v135_feed_gate_skew_err(e9_fd_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e9_fd_sk == 1 && diff > 3774873600 ? 1 : 0;
 
 fn gc135_v135_wrap(prev:int, lt:int, rt:int, ns:int, ext9_fl:int) -> int =
@@ -4284,12 +4287,12 @@ fn gc135_prev_core_v135(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
 
 fn gc136_v136_reel_gate_age_err(e9_rl_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e9_rl_ag == 1 && (ns - wts) > 60000 ? 1 : 0;
 
 fn gc136_v136_reel_gate_skew_err(e9_rl_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e9_rl_sk == 1 && diff > 3774873600 ? 1 : 0;
 
 fn gc136_v136_wrap(prev:int, lt:int, rt:int, ns:int, ext9_fl:int) -> int =
@@ -4323,12 +4326,12 @@ fn gc136_prev_core_v136(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
 
 fn gc137_v137_cons_gate_age_err(e9_cn_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e9_cn_ag == 1 && (ns - wts) > 60000 ? 1 : 0;
 
 fn gc137_v137_cons_gate_skew_err(e9_cn_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e9_cn_sk == 1 && diff > 3774873600 ? 1 : 0;
 
 fn gc137_v137_wrap(prev:int, lt:int, rt:int, ns:int, ext9_fl:int) -> int =
@@ -4362,12 +4365,12 @@ fn gc137_prev_core_v137(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
 
 fn gc138_v138_repg_gate_age_err(e9_rp_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e9_rp_ag == 1 && (ns - wts) > 60000 ? 1 : 0;
 
 fn gc138_v138_repg_gate_skew_err(e9_rp_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e9_rp_sk == 1 && diff > 3774873600 ? 1 : 0;
 
 fn gc138_v138_wrap(prev:int, lt:int, rt:int, ns:int, ext9_fl:int) -> int =
@@ -4401,12 +4404,12 @@ fn gc138_prev_core_v138(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
 
 fn gc139_v139_rprt_gate_age_err(e9_rt_ag:int, lt:int, rt:int, ns:int) -> int
   ensures result >= 0 && result <= 1
-  = let wts = lt >= rt ? lt : rt in
+  = let wts = gc_std_max(lt, rt) in
     e9_rt_ag == 1 && (ns - wts) > 60000 ? 1 : 0;
 
 fn gc139_v139_rprt_gate_skew_err(e9_rt_sk:int, lt:int, rt:int) -> int
   ensures result >= 0 && result <= 1
-  = let diff = lt >= rt ? lt - rt : rt - lt in
+  = let diff = gc_std_abs_diff(lt, rt) in
     e9_rt_sk == 1 && diff > 3774873600 ? 1 : 0;
 
 fn gc139_v139_wrap(prev:int, lt:int, rt:int, ns:int, ext9_fl:int) -> int =

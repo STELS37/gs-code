@@ -12,8 +12,8 @@
       "entry_fn": "gc26_unified_core_step",
       "scalars": 16,
       "source": "greenchat/main.gs",
-      "source_bytes": 258489,
-      "source_sha256": "ceceff1f02ec07d9ffc59c1623eb2de9e0b2abe3fdf50f180c6be604a71439f1",
+      "source_bytes": 258298,
+      "source_sha256": "16d978ebe98f8acc1412a4bbaf176ea81696afd37e2f742d55bad3750a9e422f",
       "scope": "Unified messaging & governance core (auto-ABI raw i64)"
     },
     {
@@ -34,8 +34,8 @@
       "entry_fn": "mvpn_unified_migration_v326_decide",
       "scalars": 15,
       "source": "myvpn/main.gs",
-      "source_bytes": 32772,
-      "source_sha256": "677fcd34f2c3466e12a68cb27c0e63dc6dc788ca3a692af7fd8563e244993928",
+      "source_bytes": 32226,
+      "source_sha256": "b16377018f54a56a72117d4df4b116f11ac5b16ab2498e4d2e9427a2065fae8d",
       "scope": "VPN routing, relay_mask & QUIC/HTTP3 guards (auto-ABI raw i64)"
     },
     {

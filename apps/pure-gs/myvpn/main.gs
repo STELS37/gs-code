@@ -1,16 +1,9 @@
 // MyVPN GS v326: OPEN rb_disp [47:32] block2 [43:40] bit0 action=491 (rtt_b[40]=1099511627776 dc, block2>block1>block0, rb[47:32]>ra fc_q16 [31:16])
 fn mvpn_v326_st(x:int, b:int) -> int = x >= b ? x - b : x;
-fn mvpn_v326_st4(x:int, b:int) -> int =
-let b2 = b + b in
-let b4 = b2 + b2 in
-let b8 = b4 + b4 in
-mvpn_v326_st(mvpn_v326_st(mvpn_v326_st(mvpn_v326_st(x, b8), b4), b2), b);
-fn mvpn_v326_st8(x:int, b:int) -> int =
-let b2 = b + b in let b4 = b2 + b2 in let b8 = b4 + b4 in let b16 = b8 + b8 in
-mvpn_v326_st4(mvpn_v326_st4(x, b16), b);
-fn mvpn_v326_st16(x:int, b:int) -> int =
-mvpn_v326_st8(mvpn_v326_st8(x, b * 256), b);
-fn mvpn_v326_hi33(x:int) -> int = mvpn_v326_st(mvpn_v326_st(mvpn_v326_st4(mvpn_v326_st16(mvpn_v326_st8(x, 36028797018963968), 549755813888), 34359738368), 17179869184), 8589934592);
+fn mvpn_v326_st4(x:int, b:int) -> int = x < 0 ? x : (x & (9223372036854775807 - b * 15));
+fn mvpn_v326_st8(x:int, b:int) -> int = x < 0 ? x : (x & (9223372036854775807 - b * 255));
+fn mvpn_v326_st16(x:int, b:int) -> int = x < 0 ? x : (x & (9223372036854775807 - b * 65535));
+fn mvpn_v326_hi33(x:int) -> int = x < 0 ? x : (x & 8589934591);
 fn mvpn_v326_dpd_s(d:int) -> int =
 d == 0 ? 0 : (d == 1 ? 5 : (d == 2 ? 15 : (d == 3 ? 30 : 60)));
 fn mvpn_v326_dns_s(d:int) -> int =
@@ -368,10 +361,8 @@ ctrl_flags >= 4611686018427387904 ? 1210000 + dc :
 (gf_v30 >= 8589934592 ? 660000 + dg :
 (cf_v29 >= 8589934592 ? 630000 + dc :
 (gf_v29 >= 4294967296 ? 640000 + dg : 0)))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
-fn mvpn_v326_rm_strip_hi(x:int) -> int =
-mvpn_v326_st16(mvpn_v326_st16(mvpn_v326_st8(x, 36028797018963968), 549755813888), 8388608);
-fn mvpn_v326_rm_strip_lo(x:int) -> int =
-mvpn_v326_st(mvpn_v326_st4(mvpn_v326_st16(x, 128), 8), 4);
+fn mvpn_v326_rm_strip_hi(x:int) -> int = x < 0 ? x : (x & 8388607);
+fn mvpn_v326_rm_strip_lo(x:int) -> int = x < 0 ? x : (x & 9223372036846387203);
 fn mvpn_v326_rm_hi(relay_mask:int, dc:int, dg:int) -> int =
 let no4611686018427387904 = mvpn_v326_st(relay_mask, 4611686018427387904) in
 let no2305843009213693952 = mvpn_v326_st(no4611686018427387904, 2305843009213693952) in
@@ -540,8 +531,7 @@ let r16 = mvpn_v326_fc_q16(x32, 65536, 2790000, dc, dg) in
 lp >= 4611686018427387904 ? 3250000 + dc : (n61 >= 1152921504606846976 ? 3230000 + dc : (x62 >= 2305843009213693952 ? 3240000 + dg : (r56 > 0 ? r56 : (r48 > 0 ? r48 : (r32 > 0 ? r32 : r16)))));
 fn mvpn_v326_wg_disp(wg:int, dc:int, dg:int) -> int =
 wg < 65536 ? 0 : (wg >= 4611686018427387904 ? 3720000 + dc : (wg >= 2305843009213693952 ? 3710000 + dg : (wg >= 1152921504606846976 ? 3700000 + dc : (wg >= 72057594037927936 ? mvpn_v326_fc_q(wg, 72057594037927936, 3660000, dc, dg) : (wg >= 281474976710656 ? mvpn_v326_fc_q8(wg, 281474976710656, 3580000, dc, dg) : (wg >= 4294967296 ? mvpn_v326_fc_q16(wg, 4294967296, 3420000, dc, dg) : mvpn_v326_fc_q16(wg, 65536, 3260000, dc, dg)))))));
-fn mvpn_v326_lo16(x:int) -> int =
-mvpn_v326_st16(mvpn_v326_st16(mvpn_v326_st8(mvpn_v326_st4(mvpn_v326_st(mvpn_v326_st(mvpn_v326_st(x, 4611686018427387904), 2305843009213693952), 1152921504606846976), 72057594037927936), 281474976710656), 4294967296), 65536);
+fn mvpn_v326_lo16(x:int) -> int = x < 0 ? x : (x & 65535);
 fn mvpn_v326_df_disp(df:int, dm:int, dc:int, dg:int) -> int =
 df >= 65536 ? (df >= 4611686018427387904 ? 4190000 + dg : (df >= 2305843009213693952 ? 4180000 + dc : (df >= 1152921504606846976 ? 4170000 + dg : (df >= 72057594037927936 ? mvpn_v326_fc_q(df, 72057594037927936, 4130000, dg, dc) : (df >= 281474976710656 ? mvpn_v326_fc_q8(df, 281474976710656, 4050000, dg, dc) : (df >= 4294967296 ? mvpn_v326_fc_q16(df, 4294967296, 3890000, dg, dc) : mvpn_v326_fc_q16(df, 65536, 3730000, dg, dc))))))) : (dm < 65536 ? 0 : (dm >= 4611686018427387904 ? 4660000 + dc : (dm >= 2305843009213693952 ? 4650000 + dg : (dm >= 1152921504606846976 ? 4640000 + dc : (dm >= 72057594037927936 ? mvpn_v326_fc_q(dm, 72057594037927936, 4600000, dc, dg) : (dm >= 281474976710656 ? mvpn_v326_fc_q8(dm, 281474976710656, 4520000, dc, dg) : (dm >= 4294967296 ? mvpn_v326_fc_q16(dm, 4294967296, 4360000, dc, dg) : mvpn_v326_fc_q16(dm, 65536, 4200000, dc, dg))))))));
 fn mvpn_v326_rm_disp(relay_mask:int, guard_flags:int, rtt_a:int, rtt_b:int, dc:int, dg:int) -> int =
