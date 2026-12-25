@@ -1,0 +1,146 @@
+#!/bin/sh
+# Runs all 6 apps/pure-gs/* under standalone zero-libc pure-kv seccomp-BPF sandbox
+# (gs_cap_bpf_run.elf built from examples/cap-io-service/manifest.json via gs-cap-bpf-gen.sh).
+# Verifies 6/6 exact output parity on zero and nz vectors and measures BPF overhead (ms/call).
+set -eu
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+BIN_DIR="$ROOT_DIR/selfhost-pure-gs/bin"
+ENV_EXEC="$BIN_DIR/gs_env_exec.elf"
+DRIVER_ELF="$BIN_DIR/gs_driver_p3.elf"
+PACK="$BIN_DIR/gs_pack_le.elf"
+OD="$BIN_DIR/gs_od_read.elf"
+GEN="$SCRIPT_DIR/gs-cap-bpf-gen.sh"
+MANIFEST="$ROOT_DIR/examples/cap-io-service/manifest.json"
+RUN_SRC="$ROOT_DIR/examples/cap-io-service/gs_cap_bpf_run.c"
+
+for f in "$ENV_EXEC" "$DRIVER_ELF" "$PACK" "$OD" "$GEN" "$MANIFEST" "$RUN_SRC"; do
+  [ -f "$f" ] || { echo "GS_CAP_BPF_APPS=FAIL missing=$f" >&2; exit 1; }
+done
+if ! command -v gcc >/dev/null 2>&1; then
+  echo "GS_CAP_BPF_APPS=FAIL reason=missing_gcc" >&2
+  exit 1
+fi
+
+now_ms() {
+  ns=$(date +%s%N 2>/dev/null || true)
+  case "$ns" in
+    *[!0-9]*|""|*N) printf '%s000\n' "$(date +%s)" ;;
+    *) printf '%s\n' "$((ns / 1000000))" ;;
+  esac
+}
+
+WORK="$(mktemp -d "/tmp/gs-cap-bpf-apps-XXXXXX")"
+trap 'rm -rf "$WORK"' EXIT
+
+# 1. Generate pure-kv classic BPF header from manifest.json and compile freestanding runner
+sh "$GEN" "$MANIFEST" "$WORK/gs_cap_bpf_gen.h" --profile pure-kv --allow-stack-seccomp
+BPF_INSNS="$(awk '/^#define GS_CAP_BPF_INSNS/ {sub(/U$/,"",$3); print $3}' "$WORK/gs_cap_bpf_gen.h")"
+BPF_BYTES="$(awk '/^#define GS_CAP_BPF_BYTES/ {sub(/U$/,"",$3); print $3}' "$WORK/gs_cap_bpf_gen.h")"
+
+RUNNER="$WORK/gs_cap_bpf_run.elf"
+gcc -nostdlib -static -Os -ffreestanding -fno-builtin -fno-stack-protector -fno-asynchronous-unwind-tables \
+  -Wl,-Ttext-segment=0x1000000 -I"$WORK" "$RUN_SRC" -o "$RUNNER"
+
+if readelf -l "$RUNNER" | grep -qE 'INTERP|DYNAMIC'; then
+  echo "GS_CAP_BPF_APPS=FAIL reason=runner_not_zero_libc" >&2
+  exit 1
+fi
+if readelf -d "$RUNNER" 2>/dev/null | grep -q 'NEEDED'; then
+  echo "GS_CAP_BPF_APPS=FAIL reason=runner_has_needed" >&2
+  exit 1
+fi
+RUNNER_BYTES="$(wc -c < "$RUNNER" | awk '{print $1}')"
+
+APPS="greenchat:16 office-managers-os:8 myvpn:15 slteshka:15 ledger:15 tender:6"
+TOTAL=0
+ZERO_OK=0
+NZ_OK=0
+SUM_RAW_MS=0
+SUM_BPF_MS=0
+RUNS=5
+
+for spec in $APPS; do
+  app="${spec%%:*}"
+  scalars="${spec##*:}"
+  src="$ROOT_DIR/apps/pure-gs/$app/main.gs"
+  TOTAL=$((TOTAL + 1))
+
+  # Flatten import std/* if present
+  snap="$WORK/$app.snap.gs"
+  if grep -q '^import ' "$src"; then
+    deps="$WORK/$app.deps"
+    sh "$ROOT_DIR/scripts/gs-build.sh" --list-deps "$src" > "$deps"
+    printf '%s\n' "$src" >> "$deps"
+    : > "$snap"
+    while IFS= read -r df || [ -n "$df" ]; do
+      [ -n "$df" ] || continue
+      awk '!/^[[:space:]]*import / {print}' "$df" >> "$snap"
+    done < "$deps"
+  else
+    cp -f "$src" "$snap"
+  fi
+
+  elf="$WORK/$app.elf"
+  "$ENV_EXEC" "$DRIVER_ELF" --det-compile "$snap" "$elf" --ordinal -1 --regions 0 --scalars "$scalars" --bool-mask 0 --scalar-result >/dev/null
+  elf_sz="$(wc -c < "$elf" | awk '{print $1}')"
+
+  in_zero="$WORK/$app.zero.in"
+  dd if=/dev/zero bs=8 count="$scalars" of="$in_zero" 2>/dev/null
+  in_nz="$WORK/$app.nz.in"
+  nz_args=""
+  i=1
+  while [ "$i" -le "$scalars" ]; do
+    nz_args="$nz_args $i"
+    i=$((i + 1))
+  done
+  # shellcheck disable=SC2086
+  "$PACK" u64 $nz_args > "$in_nz"
+
+  raw_z="$("$ENV_EXEC" "$elf" < "$in_zero" | "$OD" i64 | awk '{print $1}')"
+  bpf_z="$("$ENV_EXEC" "$RUNNER" "$elf" < "$in_zero" | "$OD" i64 | awk '{print $1}')"
+  raw_nz="$("$ENV_EXEC" "$elf" < "$in_nz" | "$OD" i64 | awk '{print $1}')"
+  bpf_nz="$("$ENV_EXEC" "$RUNNER" "$elf" < "$in_nz" | "$OD" i64 | awk '{print $1}')"
+
+  if [ -n "$raw_z" ] && [ "$raw_z" = "$bpf_z" ]; then
+    ZERO_OK=$((ZERO_OK + 1))
+  else
+    echo "GS_CAP_BPF_APPS=FAIL app=$app vector=zero raw=$raw_z bpf=$bpf_z" >&2
+    exit 1
+  fi
+  if [ -n "$raw_nz" ] && [ "$raw_nz" = "$bpf_nz" ]; then
+    NZ_OK=$((NZ_OK + 1))
+  else
+    echo "GS_CAP_BPF_APPS=FAIL app=$app vector=nz raw=$raw_nz bpf=$bpf_nz" >&2
+    exit 1
+  fi
+
+  # Latency measurement (RUNS calls each)
+  t0=$(now_ms)
+  r=0
+  while [ "$r" -lt "$RUNS" ]; do
+    "$ENV_EXEC" "$elf" < "$in_nz" >/dev/null
+    r=$((r + 1))
+  done
+  t1=$(now_ms)
+  raw_ms=$((t1 - t0))
+
+  t2=$(now_ms)
+  r=0
+  while [ "$r" -lt "$RUNS" ]; do
+    "$ENV_EXEC" "$RUNNER" "$elf" < "$in_nz" >/dev/null
+    r=$((r + 1))
+  done
+  t3=$(now_ms)
+  bpf_ms=$((t3 - t2))
+
+  SUM_RAW_MS=$((SUM_RAW_MS + raw_ms))
+  SUM_BPF_MS=$((SUM_BPF_MS + bpf_ms))
+
+  printf 'BPF_APP=%-18s abi=%2dq elf=%6sB zero=%s nz=%s raw_%dx=%3dms bpf_%dx=%3dms parity=OK\n' \
+    "$app" "$scalars" "$elf_sz" "$bpf_z" "$bpf_nz" "$RUNS" "$raw_ms" "$RUNS" "$bpf_ms"
+done
+
+printf 'GS_CAP_BPF_APPS=PASS apps=%d/%d zero_parity=%d/%d nz_parity=%d/%d runner=%sB bpf=%sinsns/%sB runs=%d total_raw_ms=%d total_bpf_ms=%d zero_libc=1\n' \
+  "$TOTAL" "$TOTAL" "$ZERO_OK" "$TOTAL" "$NZ_OK" "$TOTAL" "$RUNNER_BYTES" "$BPF_INSNS" "$BPF_BYTES" "$RUNS" "$SUM_RAW_MS" "$SUM_BPF_MS"

@@ -112,3 +112,32 @@ For `cap:net-tcp`, `cap:net-unix`, and `cap:mmap-kv` servers that need privilege
 2. **P2 (BPF emitter extension):** Extend `src/selfhost/elf.gs` with `elf_cap_filter(cap_mask)` and prove parity for `cap_mask == 0` (`cap:pure`) against existing `elf_effect_filter`.
 3. **P3 (Runtime templates):** Add `src/selfhost/elf-epoll.gs` and `src/selfhost/elf-mmap-kv.gs` using the same typed-hole ABI (`-1`, `-2`, `-3`) as `elf-http.gs`.
 4. **P4 (End-to-end gate):** Zero-libc HTTP/1.1 + `mmap` KV echo/counter service compiled via `scripts/gs-incremental-build.sh`, verified under `strace` + seccomp rejection test (confirming unlisted syscall triggers `SIGSYS`/`EPERM`).
+
+## 8. Self-Contained Seccomp-BPF Codegen & `apps/pure-gs/*` Gate
+
+Pure-POSIX codegen `scripts/gs-cap-bpf-gen.sh` emits a deterministic freestanding C header (`struct gs_sock_filter[]` + `gs_cap_install_seccomp_bpf()`) directly from `manifest.json` (`PR_SET_NO_NEW_PRIVS` + `SECCOMP_SET_MODE_FILTER`, `INTERP=0 DYN=0 NEEDED=0`):
+
+```sh
+sh scripts/gs-cap-bpf-gen.sh examples/cap-io-service/manifest.json gs_cap_bpf_gen.h --profile pure-kv
+sh scripts/gs-cap-bpf-gen.sh examples/cap-io-service/manifest.json gs_cap_bpf_gen.h --profile pure-kv --allow-stack-seccomp
+sh scripts/gs-cap-bpf-gen.sh examples/cap-io-service/manifest.json gs_cap_bpf_gen.h --profile manifest
+```
+
+| Profile | BPF insns / bytes | Notes |
+| --- | --- | --- |
+| `--profile pure-kv` | 18 insns / 144 B | Standalone `5/5` kernel `-EPERM` (`execve`, `ptrace`, `socket`, `openat`, `mmap(PROT_EXEC)`) |
+| `--profile pure-kv --allow-stack-seccomp` | 20 insns / 160 B | Allows nested tightening (`prctl`, `seccomp`) for self-sandboxing GS ELFs via `gs_cap_bpf_run.elf` (`9,680 B`) |
+| `--profile manifest` (`cap_mask=27`) | 46 insns / 368 B | Full `examples/cap-io-service/manifest.json` allowlist; hard-denies `execve`, `ptrace`, `socket(AF_UNIX)`, `bpf`, `mmap(PROT_EXEC)` |
+
+### `6/6` `apps/pure-gs/*` Parity Under `gs_cap_bpf_run.elf` (`scripts/test-cap-bpf-apps.sh`)
+
+| App | Auto-ABI | ELF (B) | `zero` | `nz` | Raw 5× (ms) | BPF 5× (ms) | Parity |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| `greenchat` | 16q | 399,171 | 90003 | 90044 | 17 | 16 | OK |
+| `office-managers-os` | 8q | 396,675 | -1 | -1 | 4 | 6 | OK |
+| `myvpn` | 15q | 53,315 | 60050 | 71605 | 5 | 4 | OK |
+| `slteshka` | 15q | 199,891 | 3010101 | 99000 | 8 | 7 | OK |
+| `ledger` | 15q | 327,699 | 19 | 12 | 4 | 4 | OK |
+| `tender` | 6q | 691,811 | 90099 | 90001 | 11 | 5 | OK |
+
+Totals: `GS_CAP_BPF_APPS=PASS apps=6/6 zero_parity=6/6 nz_parity=6/6 runner=9680B bpf=20insns/160B runs=5 total_raw_ms=49 total_bpf_ms=42 zero_libc=1`.

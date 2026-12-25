@@ -19,9 +19,14 @@ fi
 MANIFEST=""
 OUT=""
 PROFILE="manifest"
+ALLOW_STACK=0
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
+    --allow-stack-seccomp)
+      ALLOW_STACK=1
+      shift
+      ;;
     --profile)
       shift
       [ "$#" -gt 0 ] || { echo "GS_CAP_BPF_GEN=FAIL reason=missing_profile_value" >&2; exit 2; }
@@ -105,6 +110,9 @@ if [ "$PROFILE" = "pure-kv" ]; then
   # keeps epoll_create1(291), close(3), munmap(11), and non-exec mmap(9),
   # while denying execve, ptrace, socket, openat, and mmap(PROT_EXEC) with -EPERM.
   RAW_NRS="$RAW_NRS 3 11 291"
+  if [ "$ALLOW_STACK" -eq 1 ]; then
+    RAW_NRS="$RAW_NRS 157 317"
+  fi
 else
   if [ $(( CAP_MASK & 1 )) -ne 0 ] || [ $(( CAP_MASK & 16 )) -ne 0 ]; then
     HAS_EVENT=1
