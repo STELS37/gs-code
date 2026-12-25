@@ -1,3 +1,30 @@
+# GS Code Roadmap
+
+## Canonical 4-Pillar Course & C-Layer Freeze (Approved 2026-12-25 ~21:31 MSK)
+
+**Hard Stop-Debt Rule (ACTIVE)**: The C layer is **FROZEN**. No new `.c` utilities, gates, or tests may be added. Legacy `src/*.mjs` (371 → 0) and `test/*.py` (80 → 0) are retired by whole clusters in the same commit as their native replacement.
+
+### The 4 Pillars
+
+1. **Self-Sufficient `.gs` Systems Language (S1–S5)**: Zero-cost `record` / `view` / bitfield layouts over the Region ABI, plus typed `effect(...)` syscall intrinsics with auto-generated minimal `seccomp-BPF` policies.
+2. **Semantic Symbol Graph Agent Loop**: `gs query <symbol>` → `gs patch <symbol>` → incremental link (<50 ms), auto-rebuilt `evolution/std-semantic-index.tsv`, `gs dedup --autofix` (`SEM_MAX_DUPS -> 0`), and a unified zero-libc `gs` driver without `.sh` glue.
+3. **Hard Stop-Debt Rule**: C-layer freeze across the repository; eliminate `src/*.mjs` (371 → 0) and `test/*.py` (80 → 0) cluster-by-cluster atomically with native replacements.
+4. **Universal Contract & Honest Empirical LLM Arena**: Canonical `std/frame-envelope` + bindings generator, evaluated by an honest empirical LLM Arena (`benchmarks/agentic-arena` 50+ tasks vs TypeScript / Python / Rust).
+
+### Exact Execution Order
+
+| Step | Scope | Key Deliverables / Gates | Status |
+|---|---|---|---|
+| **Step 1** | Hygiene, Index & Arena Expansion | `docs/ROADMAP.md`, rebuilt `evolution/std-semantic-index.tsv` via existing `gs_std_dedup.elf --emit-index`, automated POSIX freshness check (`LC_ALL=C`) in `verify-all` / pre-commit / CI, `benchmarks/agentic-arena` expanded 30 → 52 tasks (`tasks-v2.tsv` + `validate-arena.sh`) | **Closed (2026-12-25)** |
+| **Step 2** | `record` / `view` / bitfields in S1–S5 | Zero-cost typed struct/slice/bitfield lowering directly over Region ABI inside self-hosted S1–S5 stages | Next |
+| **Step 3** | `effect(...)` + auto `seccomp-BPF` | Typed syscall effect signatures with compiler-emitted minimal `seccomp-BPF` filters | Planned |
+| **Step 4** | `gs query/patch` + `dedup --autofix` | Sub-50 ms incremental symbol-level edit/link loop, `SEM_MAX_DUPS -> 0`, unified zero-libc `gs` driver (no `.sh` glue) | Planned |
+| **Step 5** | `std/frame-envelope` + LLM Arena | Bindings generator over `std/frame-envelope` and honest empirical Arena runs (52+ tasks vs TS / Python / Rust) | Planned |
+
+> Note on frozen C binaries: `tools/gs-std-dedup/gs_std_dedup.elf` parses `fn name(...) -> ret = body;` modules (currently covering all compatible modules out of  `std/*.gs` files; `use`/`const`-dialect contracts are tracked separately without modifying C). Similarly, `integration/final-zero-legacy/gs_agentic_arena.elf` embeds `ALL_IDS[30]`, so `benchmarks/agentic-arena/tasks.tsv` remains the 30-task baseline while `tasks-v2.tsv` and `validate-arena.sh` cover all 52 tasks until Step 5 replaces the runner natively.
+
+---
+
 # Development roadmap
 
 The [project vision](VISION.md) defines the canonical strategic principles and acceptance milestones; this roadmap records technical priorities and evolving evidence. The [generated implementation reference](generated/index.md) is the live capability inventory.

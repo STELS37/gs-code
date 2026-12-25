@@ -1,11 +1,16 @@
 #!/bin/sh
-# Pure-GS Zero-Dependency Pre-Commit Gate (smart single-app CAS scoping)
+# Pure-GS Zero-Dependency Pre-Commit Gate (smart single-app CAS scoping + std index freshness)
 set -eu
 [ "${GS_LAND_ACTIVE:-0}" = "1" ] && exit 0
 ROOT=$(git rev-parse --show-toplevel)
+
+IDX_CHANGED=$(git diff --cached --name-only -- std/ evolution/std-semantic-index.tsv scripts/check-std-semantic-index.sh || true)
+if [ -n "$IDX_CHANGED" ] && [ -x "$ROOT/scripts/check-std-semantic-index.sh" ]; then
+  sh "$ROOT/scripts/check-std-semantic-index.sh"
+fi
+
 CHANGED=$(git diff --cached --name-only -- AGENTS.md selfhost-pure-gs apps/pure-gs scripts/verify-pure-gs-revolution.sh scripts/gs-run.sh scripts/gs-land.sh scripts/gs-self-test.sh scripts/gs-doctor.sh scripts/build-pure-gs.sh .githooks/pre-commit || true)
 [ -n "$CHANGED" ] || exit 0
-# Fast single-app path when ONLY one apps/pure-gs/<app>/main.gs is staged
 NON_APP=$(printf '%s\n' "$CHANGED" | grep -vE '^apps/pure-gs/[^/]+/main\.gs$' || true)
 if [ -z "$NON_APP" ]; then
   APP_COUNT=$(printf '%s\n' "$CHANGED" | wc -l | tr -d ' ')

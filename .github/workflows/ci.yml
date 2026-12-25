@@ -39,6 +39,8 @@ jobs:
           cmp docs/VISION.md "$RUNNER_TEMP/gs-code-vision.md"
       - name: Run zero-Node hermetic end-to-end proof (18/18)
         run: env -i PATH="" ./integration/zero-node-hermetic-proof/gs_hermetic_proof.elf --run
+      - name: Verify std-semantic-index.tsv freshness (pure POSIX, frozen C)
+        run: sh scripts/check-std-semantic-index.sh
       - name: Run zero-Node pure-GS all-trees CI gate
         run: env -i PATH="" ./integration/all-trees-master-gate/gs_all_trees_ci_gate.elf .
   docs:
