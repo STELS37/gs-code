@@ -28,6 +28,9 @@ DO_COMMIT=1
 DO_PUSH=1
 FORCE_COLD_FP=0
 BUNDLE_GATE_ONLY=0
+HEAD_ONLY=0
+SELFTEST=0
+LOCK_TIMEOUT=90
 TARGET_APP=""
 TARGET_BUNDLES=""
 PREV_S1_S5=0
@@ -39,6 +42,9 @@ while [ $# -gt 0 ]; do
     --no-push) DO_PUSH=0; shift ;;
     --cold-fp) FORCE_COLD_FP=1; shift ;;
     --bundle-gate) BUNDLE_GATE_ONLY=1; shift ;;
+    --head-only) HEAD_ONLY=1; shift ;;
+    --selftest) SELFTEST=1; DO_COMMIT=0; DO_PUSH=0; shift ;;
+    --lock-timeout) LOCK_TIMEOUT="$2"; shift 2 ;;
     --bundles) TARGET_BUNDLES="$2"; shift 2 ;;
     --app) TARGET_APP="$2"; shift 2 ;;
     --prev-s1-s5) PREV_S1_S5="$2"; shift 2 ;;
@@ -48,9 +54,62 @@ while [ $# -gt 0 ]; do
 done
 
 exec 9>"$LOCK_FILE"
-if ! "$CORE_UTIL" flock -w 90 9; then
+if [ -x "$CORE_UTIL" ]; then
+  if ! "$CORE_UTIL" flock -w "$LOCK_TIMEOUT" 9; then
+    echo "GS_LAND_LOCK_TIMEOUT=fail" >&2
+    exit 1
+  fi
+elif ! flock -x -w "$LOCK_TIMEOUT" 9; then
   echo "GS_LAND_LOCK_TIMEOUT=fail" >&2
   exit 1
+fi
+
+GS_TMP_INDEX=""
+GS_HEAD_DIR=""
+gs_land_cleanup() {
+  [ -n "$GS_TMP_INDEX" ] && rm -f "$GS_TMP_INDEX" "${GS_TMP_INDEX}.lock"
+  [ -n "$GS_HEAD_DIR" ] && rm -rf "$GS_HEAD_DIR"
+}
+trap gs_land_cleanup EXIT INT TERM
+
+gs_export_head_snapshot() {
+  GS_HEAD_DIR=$(mktemp -d "${TMPDIR:-/tmp}/gs-land-head.XXXXXX")
+  git archive --format=tar HEAD | tar -x -C "$GS_HEAD_DIR"
+}
+
+if [ "$SELFTEST" = "1" ]; then
+  _st_head=$(git rev-parse --short HEAD)
+  GS_TMP_INDEX="$ROOT/.git/gs-land.index.$$"
+  GIT_INDEX_FILE="$GS_TMP_INDEX" git read-tree HEAD
+  _st_tracked=$(GIT_INDEX_FILE="$GS_TMP_INDEX" git ls-files | wc -l | tr -d ' ')
+  [ "$_st_tracked" -gt 0 ] || { echo "GS_LAND_SELFTEST=FAIL reason=empty_index" >&2; exit 1; }
+  rm -f "$GS_TMP_INDEX" "${GS_TMP_INDEX}.lock"
+  GS_TMP_INDEX=""
+  gs_export_head_snapshot
+  [ -f "$GS_HEAD_DIR/scripts/gs-land.sh" ] || { echo "GS_LAND_SELFTEST=FAIL reason=missing_script_in_head" >&2; exit 1; }
+  _st_sh_ok=0
+  sh -n "$GS_HEAD_DIR/scripts/gs-land.sh" && _st_sh_ok=1
+  [ "$_st_sh_ok" = "1" ] || { echo "GS_LAND_SELFTEST=FAIL reason=syntax" >&2; exit 1; }
+  rm -rf "$GS_HEAD_DIR"
+  GS_HEAD_DIR=""
+  echo "GS_LAND_SELFTEST=PASS head=$_st_head lock=flock_x isolated_index_tracked=$_st_tracked head_snapshot=ok"
+  exit 0
+fi
+
+if [ "$HEAD_ONLY" = "1" ]; then
+  _ho_head=$(git rev-parse --short HEAD)
+  gs_export_head_snapshot
+  echo "GS_LAND_HEAD_ONLY=START head=$_ho_head dir=$GS_HEAD_DIR"
+  if [ -x "$ROOT/selfhost-pure-gs/bin/gs_sha256.elf" ] && [ -f "$GS_HEAD_DIR/selfhost-pure-gs/SHA256SUMS" ]; then
+    (cd "$GS_HEAD_DIR/selfhost-pure-gs" && "$ROOT/selfhost-pure-gs/bin/gs_sha256.elf" -c --quiet SHA256SUMS)
+    echo "GS_LAND_HEAD_ONLY_SHA256=OK"
+  fi
+  sh -n "$GS_HEAD_DIR/scripts/gs-land.sh"
+  echo "GS_LAND_HEAD_ONLY=PASS head=$_ho_head"
+  if [ "$DO_COMMIT" = "0" ]; then
+    exit 0
+  fi
+  cd "$ROOT"
 fi
 
 sha256_file() {
@@ -416,8 +475,10 @@ t1=$(now_ms)
 echo "VERIFY_WALL_MS=$((t1-t0))"
 
 if [ "$DO_COMMIT" = "1" ]; then
-  git add -A AGENTS.md selfhost-pure-gs apps/pure-gs scripts/verify-pure-gs-revolution.sh scripts/gs-land.sh scripts/gs-run.sh scripts/gs-self-test.sh scripts/gs-doctor.sh .githooks .github/workflows/pure-gs-revolution.yml
-  if git diff --cached --quiet; then
+  GS_TMP_INDEX="$ROOT/.git/gs-land.index.$$"
+  GIT_INDEX_FILE="$GS_TMP_INDEX" git read-tree HEAD
+  GIT_INDEX_FILE="$GS_TMP_INDEX" git add -A AGENTS.md selfhost-pure-gs apps/pure-gs scripts/verify-pure-gs-revolution.sh scripts/gs-land.sh scripts/gs-run.sh scripts/gs-self-test.sh scripts/gs-doctor.sh .githooks .github/workflows/pure-gs-revolution.yml
+  if GIT_INDEX_FILE="$GS_TMP_INDEX" git diff --cached --quiet; then
     echo "GS_LAND=NO_CHANGES"
     exit 0
   fi
@@ -430,7 +491,9 @@ if [ "$DO_COMMIT" = "1" ]; then
       selfhost-pure-gs/gen/native-record-elf-linker-linux.elf)
     MSG="feat(pure-gs): direct-to-main land ${STACK_TAG:-local} (S1-S5=${S1_S5}B, gate=PASS)"
   fi
-  GS_LAND_ACTIVE=1 git commit -m "$MSG"
+  GS_LAND_ACTIVE=1 GIT_INDEX_FILE="$GS_TMP_INDEX" git commit -m "$MSG"
+  rm -f "$GS_TMP_INDEX" "${GS_TMP_INDEX}.lock"
+  GS_TMP_INDEX=""
   COMMIT_SHA=$(git rev-parse --short HEAD)
   echo "GS_LAND_COMMIT=$COMMIT_SHA"
   if [ "$DO_PUSH" = "1" ]; then
