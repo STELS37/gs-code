@@ -15,6 +15,7 @@ fn ib_kw_go(src:ints,p:int,l:int,a:int,a2:int) -> int =
   l==4 ? (let c=ib_c(src,p+3) in a==1931636&&c==101 ? 13 : a==1832930&&c==108 ? 16 : a==1914729&&c==115 ? 17 : a==1668342&&c==119 ? 50 : 1) :
   l==5&&a==1781990&&ib_p2(src,p+3)==13043 ? 14 :
   l==6&&a==1635058&&ib_p3(src,p+3)==1653103 ? 51 :
+  l==6&&a==1684325&&ib_p3(src,p+3)==1913317 ? 53 :
   l==8&&a==1864434&&ib_p3(src,p+3)==1881333&&ib_p2(src,p+6)==14821 ? 18 :
   l==8&&a==1914082&&ib_p3(src,p+3)==1668326&&ib_p2(src,p+6)==12908 ? 52 :
   l==7&&a==1898341&&ib_p3(src,p+3)==1669493&&ib_c(src,p+6)==115 ? 19 : 1;
@@ -197,9 +198,24 @@ fn ib_fn_slot(src:ints,p:int,l:int) -> int =
 fn ib_fn_reg(s:ints,src:ints,fc:int,fb:int,tp:int,tl:int) -> ints =
   let sl=ib_fn_slot(src,tp,tl),s1=ints_set(ib_s2(s,fb,tp,tl),fb+7,fc+2) in
   ib_st(sl>=0&&sl<4096 ? ints_set(s1,344000+sl,fc+1) : s1,2);
+fn ib_eff_bit(src:ints,p:int,l:int) -> int =
+  let a=ib_p3(src,p) in
+  l==4 ? (let c=ib_c(src,p+3) in a==1602290&&c==100 ? 2 : a==1603309&&c==112 ? 64 : 0) :
+  l==5 ? (let t=ib_p2(src,p+3) in a==1735031&&t==13044 ? 4 : a==1832547&&t==13043 ? 8 : 0) :
+  l==6 ? (let t=ib_p3(src,p+3) in a==1669231&&t==1913070 ? 1 : a==1636339&&t==1913579 ? 16 : 0) :
+  l==10 ? (let t=ib_p3(src,p+3),u=ib_p3(src,p+6),c=ib_c(src,p+9) in
+    a==1833061&&t==1570412&&u==1732855&&c==116 ? 32 :
+    a==1735781&&t==1699828&&u==1931250&&c==112 ? 256 : 0) :
+  l==13&&a==1832547&&ib_p3(src,p+3)==1570275&&ib_p3(src,p+6)==1913575&&ib_p3(src,p+9)==1799412&&ib_c(src,p+12)==101 ? 128 : 0;
+fn ib_scan_eff(s:ints,src:ints,st:int,tk:int,tp:int,tl:int) -> ints =
+  st==30 ? (tk==20 ? ib_st(s,31) : ib_fail(s)) :
+  st==31 ? (tk==21 ? ib_st(s,0) : tk==1 ? (let b=ib_eff_bit(src,tp,tl) in b==0 ? ib_fail(s) : ib_st(ints_set(s,915010,ib_g(s,915010)|b),32)) : ib_fail(s)) :
+  st==33 ? (tk==1 ? (let b=ib_eff_bit(src,tp,tl) in b==0 ? ib_fail(s) : ib_st(ints_set(s,915010,ib_g(s,915010)|b),32)) : ib_fail(s)) :
+  tk==22 ? ib_st(s,33) : tk==21 ? ib_st(s,0) : ib_fail(s);
 fn ib_scan_tok_go(s:ints,src:ints,ti:int,st:int,tk:int,tp:int,tl:int,fc:int,fb:int) -> ints =
+  st>=30 ? ib_scan_eff(s,src,st,tk,tp,tl) :
   st>=20 ? ib_scan_rec(s,src,st,tk,tp,tl) :
-  st==0 ? (tk==10&&fc<1024 ? ib_st(ib_set2(s,fb+2,0,fb+6,0),1) : tk>=50&&tk<=52 ? ib_st(ib_s4(s,915000,tk-49,ib_g(s,915001)+1,1,0),20) : ib_fail(s)) :
+  st==0 ? (tk==10&&fc<1024 ? ib_st(ib_set2(s,fb+2,0,fb+6,0),1) : tk>=50&&tk<=52 ? ib_st(ib_s4(s,915000,tk-49,ib_g(s,915001)+1,1,0),20) : tk==53 ? ib_st(s,30) : ib_fail(s)) :
   st==1 ? (tk==1 ? ib_fn_reg(s,src,fc,fb,tp,tl) : ib_fail(s)) :
   ib_scan_lo(s,src,ti,st,tk,tp,tl,fc,fb,ib_g(s,fb+2));
 
@@ -615,4 +631,4 @@ fn ib_lex_finish(s0:ints,src:ints,n:int,ordinal:int) -> ints =
 
 fn gs_source_inventory_build(s:ints,src:ints,n:int,ordinal:int) -> ints =
   ints_len(s)!=1048576||n<1||n>ints_len(src)||n>262144 ? ints_set(s,0,0) :
-  ib_lex_finish(iterate(ib_lex_byte,n,ints_set(ib_set2(ib_st(ib_set2(ib_set2(s,0,1,2,0),4,0,5,0),0),29,0,915001,0),917503,0),src),src,n,ordinal);
+  ib_lex_finish(iterate(ib_lex_byte,n,ib_set2(ib_set2(ib_st(ib_set2(ib_set2(s,0,1,2,0),4,0,5,0),0),29,0,915001,0),915010,0,917503,0),src),src,n,ordinal);
