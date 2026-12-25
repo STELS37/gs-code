@@ -10,8 +10,8 @@ import {createNativeContextQuery} from "../src/native-context.mjs";
 import {verifyNativeContextMembership,nativeContextMembershipSchema} from "../src/native-context-membership.mjs";
 import {openNativeStore} from "../src/native-store.mjs";
 import {createNativeEditSession} from "../src/native-edit-session.mjs";
-import {Client} from "../src/zero-dep-mcp-client.mjs";
-import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
+import {Client} from "./helpers/mcp-elf-client.mjs";
+import {StdioClientTransport} from "./helpers/mcp-elf-client.mjs";
 import {fileURLToPath} from "node:url";
 
 const schema="gs-code/native-v1",clone=structuredClone;

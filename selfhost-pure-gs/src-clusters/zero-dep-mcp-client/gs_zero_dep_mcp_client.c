@@ -581,6 +581,613 @@ static int run_validate_buf(const u8 *buf, u64 len) {
     return 0;
 }
 
+
+/* ---------- Raw Linux x86-64 syscalls for zero-libc stdio MCP sessions ---------- */
+
+#define SYS_READ          0
+#define SYS_WRITE         1
+#define SYS_CLOSE         3
+#define SYS_POLL          7
+#define SYS_DUP2         33
+#define SYS_FORK         57
+#define SYS_EXECVE       59
+#define SYS_WAIT4        61
+#define SYS_KILL         62
+#define SYS_CHDIR        80
+#define SYS_CLOCK_GETTIME 228
+#define SYS_EXIT_GROUP  231
+#define SYS_PIPE2       293
+
+#define CLOCK_MONOTONIC   1
+#define POLLIN            0x0001
+#define POLLHUP           0x0010
+#define POLLERR           0x0008
+#define POLLNVAL          0x0020
+#define O_CLOEXEC         02000000
+#define WNOHANG           1
+#define SIGTERM          15
+#define SIGKILL           9
+
+struct gs_pollfd {
+    int fd;
+    short events;
+    short revents;
+};
+
+struct gs_timespec {
+    i64 tv_sec;
+    i64 tv_nsec;
+};
+
+static inline i64 sc1(i64 nr, i64 a1) {
+    i64 r;
+    __asm__ volatile("syscall"
+                     : "=a"(r)
+                     : "a"(nr), "D"(a1)
+                     : "rcx", "r11", "memory");
+    return r;
+}
+
+static inline i64 sc2(i64 nr, i64 a1, i64 a2) {
+    i64 r;
+    __asm__ volatile("syscall"
+                     : "=a"(r)
+                     : "a"(nr), "D"(a1), "S"(a2)
+                     : "rcx", "r11", "memory");
+    return r;
+}
+
+static inline i64 sc4(i64 nr, i64 a1, i64 a2, i64 a3, i64 a4) {
+    i64 r;
+    register i64 r10 __asm__("r10") = a4;
+    __asm__ volatile("syscall"
+                     : "=a"(r)
+                     : "a"(nr), "D"(a1), "S"(a2), "d"(a3), "r"(r10)
+                     : "rcx", "r11", "memory");
+    return r;
+}
+
+static i64 now_ms(void) {
+    struct gs_timespec ts;
+    ts.tv_sec = 0;
+    ts.tv_nsec = 0;
+    if (sc2(SYS_CLOCK_GETTIME, CLOCK_MONOTONIC, (i64)&ts) < 0) return 0;
+    return ts.tv_sec * 1000LL + ts.tv_nsec / 1000000LL;
+}
+
+static int parse_u64_allow_zero(const char *s, u64 *out) {
+    if (!s || s[0] == '\0') return 0;
+    u64 v = 0;
+    for (u64 i = 0; s[i]; i++) {
+        u8 c = (u8)s[i];
+        if (c < '0' || c > '9') return 0;
+        u64 d = (u64)(c - '0');
+        if (v > (9007199254740991ULL - d) / 10ULL) return 0;
+        v = v * 10ULL + d;
+    }
+    *out = v;
+    return 1;
+}
+
+/* ---------- Filtered environment builder via /proc/self/environ ---------- */
+
+#define MAX_ENV_BUF  65536
+#define MAX_ENV_PTRS 256
+static u8 g_env_raw[MAX_ENV_BUF];
+static char *g_env_ptrs[MAX_ENV_PTRS];
+
+static int build_filtered_envp(char **out_ptrs, int max_ptrs) {
+    int count = 0;
+    i64 fd = gs_sys_openat(AT_FDCWD, "/proc/self/environ", O_RDONLY, 0);
+    if (fd >= 0) {
+        u64 off = 0;
+        while (off < MAX_ENV_BUF - 1) {
+            i64 r = gs_sys_read(fd, g_env_raw + off, (MAX_ENV_BUF - 1) - off);
+            if (r <= 0) break;
+            off += (u64)r;
+        }
+        (void)gs_sys_close(fd);
+        g_env_raw[off] = '\0';
+        u64 i = 0;
+        while (i < off && count < max_ptrs - 1) {
+            u64 start = i;
+            while (i < off && g_env_raw[i] != '\0') i++;
+            u64 len = i - start;
+            if (len > 0 && is_safe_env_line((const char *)(g_env_raw + start), len)) {
+                out_ptrs[count++] = (char *)(g_env_raw + start);
+            }
+            if (i < off) i++;
+        }
+    }
+    out_ptrs[count] = 0;
+    return count;
+}
+
+/* ---------- Buffered line reader with monotonic poll() timeout ---------- */
+
+#define LINE_BUF_CAP 262144
+typedef struct {
+    i64 fd;
+    u8 buf[LINE_BUF_CAP];
+    u64 head;
+    u64 tail;
+    int eof;
+} line_reader_t;
+
+static line_reader_t g_child_lr;
+static line_reader_t g_stdin_lr;
+
+static void lr_init(line_reader_t *lr, i64 fd) {
+    lr->fd = fd;
+    lr->head = 0;
+    lr->tail = 0;
+    lr->eof = 0;
+}
+
+/* Returns: 1=got line (null-terminated in out, without trailing \r?\n),
+ *          0=EOF, -1=timeout, -2=error/line_too_long */
+static int lr_read_line(line_reader_t *lr, char *out, u64 cap, u64 *out_len, i64 deadline_ms) {
+    for (;;) {
+        for (u64 i = lr->head; i < lr->tail; i++) {
+            if (lr->buf[i] == '\n') {
+                u64 l = i - lr->head;
+                if (l > 0 && lr->buf[i - 1] == '\r') l--;
+                if (l >= cap) return -2;
+                for (u64 k = 0; k < l; k++) out[k] = (char)lr->buf[lr->head + k];
+                out[l] = '\0';
+                lr->head = i + 1;
+                if (lr->head == lr->tail) { lr->head = 0; lr->tail = 0; }
+                *out_len = l;
+                return 1;
+            }
+        }
+        if (lr->eof) {
+            if (lr->tail > lr->head) {
+                u64 l = lr->tail - lr->head;
+                if (l > 0 && lr->buf[lr->tail - 1] == '\r') l--;
+                if (l >= cap) return -2;
+                for (u64 k = 0; k < l; k++) out[k] = (char)lr->buf[lr->head + k];
+                out[l] = '\0';
+                lr->head = 0; lr->tail = 0;
+                *out_len = l;
+                return 1;
+            }
+            return 0;
+        }
+        if (lr->head > 0) {
+            u64 rem = lr->tail - lr->head;
+            for (u64 k = 0; k < rem; k++) lr->buf[k] = lr->buf[lr->head + k];
+            lr->head = 0;
+            lr->tail = rem;
+        }
+        if (lr->tail >= LINE_BUF_CAP) return -2;
+
+        i64 wait_ms = -1;
+        if (deadline_ms > 0) {
+            i64 now = now_ms();
+            if (now >= deadline_ms) return -1;
+            wait_ms = deadline_ms - now;
+            if (wait_ms > 60000) wait_ms = 60000;
+        }
+        struct gs_pollfd pfd;
+        pfd.fd = (int)lr->fd;
+        pfd.events = POLLIN;
+        pfd.revents = 0;
+        i64 pr = sc3(SYS_POLL, (i64)&pfd, 1, wait_ms);
+        if (pr == 0) continue;
+        if (pr < 0) {
+            if (pr == -4) continue; /* EINTR */
+            return -2;
+        }
+        i64 r = sc3(SYS_READ, lr->fd, (i64)(lr->buf + lr->tail), (i64)(LINE_BUF_CAP - lr->tail));
+        if (r == 0) { lr->eof = 1; continue; }
+        if (r < 0) {
+            if (r == -4) continue; /* EINTR */
+            return -2;
+        }
+        lr->tail += (u64)r;
+    }
+}
+
+/* ---------- Child process lifecycle (zero /bin/sh) ---------- */
+
+typedef struct {
+    i64 pid;
+    i64 to_child;
+    i64 from_child;
+    int alive;
+    int exit_status;
+} mcp_child_t;
+
+static int mcp_spawn(mcp_child_t *ch, const char *cwd, char **argv) {
+    int in_p[2] = {-1, -1};
+    int out_p[2] = {-1, -1};
+    ch->pid = -1;
+    ch->to_child = -1;
+    ch->from_child = -1;
+    ch->alive = 0;
+    ch->exit_status = -1;
+
+    if (sc2(SYS_PIPE2, (i64)in_p, O_CLOEXEC) < 0) return -1;
+    if (sc2(SYS_PIPE2, (i64)out_p, O_CLOEXEC) < 0) {
+        (void)sc1(SYS_CLOSE, in_p[0]);
+        (void)sc1(SYS_CLOSE, in_p[1]);
+        return -1;
+    }
+
+    (void)build_filtered_envp(g_env_ptrs, MAX_ENV_PTRS);
+
+    i64 pid = sc1(SYS_FORK, 0);
+    if (pid < 0) {
+        (void)sc1(SYS_CLOSE, in_p[0]);
+        (void)sc1(SYS_CLOSE, in_p[1]);
+        (void)sc1(SYS_CLOSE, out_p[0]);
+        (void)sc1(SYS_CLOSE, out_p[1]);
+        return -1;
+    }
+    if (pid == 0) {
+        /* child: lift pipe fds >= 3 so dup2 onto 0/1 never clobbers the other end */
+        (void)sc1(SYS_CLOSE, in_p[1]);
+        (void)sc1(SYS_CLOSE, out_p[0]);
+        if (in_p[0] < 3) {
+            i64 nfd = sc3(72 /* SYS_fcntl */, in_p[0], 1030 /* F_DUPFD_CLOEXEC */, 3);
+            if (nfd < 0) (void)sc1(SYS_EXIT_GROUP, 127);
+            (void)sc1(SYS_CLOSE, in_p[0]);
+            in_p[0] = (int)nfd;
+        }
+        if (out_p[1] < 3) {
+            i64 nfd = sc3(72 /* SYS_fcntl */, out_p[1], 1030 /* F_DUPFD_CLOEXEC */, 3);
+            if (nfd < 0) (void)sc1(SYS_EXIT_GROUP, 127);
+            (void)sc1(SYS_CLOSE, out_p[1]);
+            out_p[1] = (int)nfd;
+        }
+        if (sc2(SYS_DUP2, in_p[0], 0) < 0) (void)sc1(SYS_EXIT_GROUP, 127);
+        if (sc2(SYS_DUP2, out_p[1], 1) < 0) (void)sc1(SYS_EXIT_GROUP, 127);
+        (void)sc1(SYS_CLOSE, in_p[0]);
+        (void)sc1(SYS_CLOSE, out_p[1]);
+        if (cwd && cwd[0] != '\0') {
+            if (sc1(SYS_CHDIR, (i64)cwd) < 0) (void)sc1(SYS_EXIT_GROUP, 126);
+        }
+        (void)sc3(SYS_EXECVE, (i64)argv[0], (i64)argv, (i64)g_env_ptrs);
+        (void)sc1(SYS_EXIT_GROUP, 127);
+    }
+
+    (void)sc1(SYS_CLOSE, in_p[0]);
+    (void)sc1(SYS_CLOSE, out_p[1]);
+    ch->pid = pid;
+    ch->to_child = in_p[1];
+    ch->from_child = out_p[0];
+    ch->alive = 1;
+    lr_init(&g_child_lr, ch->from_child);
+    return 0;
+}
+
+static void mcp_close_child(mcp_child_t *ch) {
+    if (ch->to_child >= 0) { (void)sc1(SYS_CLOSE, ch->to_child); ch->to_child = -1; }
+    if (ch->from_child >= 0) { (void)sc1(SYS_CLOSE, ch->from_child); ch->from_child = -1; }
+    if (!ch->alive || ch->pid <= 0) return;
+
+    int status = 0;
+    i64 deadline = now_ms() + 1000;
+    for (;;) {
+        i64 r = sc4(SYS_WAIT4, ch->pid, (i64)&status, WNOHANG, 0);
+        if (r == ch->pid || r < 0) {
+            ch->alive = 0;
+            ch->exit_status = (status & 0x7f) == 0 ? ((status >> 8) & 0xff) : (128 + (status & 0x7f));
+            return;
+        }
+        if (now_ms() >= deadline) break;
+        struct gs_pollfd dummy = {-1, 0, 0};
+        (void)sc3(SYS_POLL, (i64)&dummy, 0, 10);
+    }
+    (void)sc2(SYS_KILL, ch->pid, SIGTERM);
+    deadline = now_ms() + 500;
+    for (;;) {
+        i64 r = sc4(SYS_WAIT4, ch->pid, (i64)&status, WNOHANG, 0);
+        if (r == ch->pid || r < 0) {
+            ch->alive = 0;
+            ch->exit_status = (status & 0x7f) == 0 ? ((status >> 8) & 0xff) : (128 + (status & 0x7f));
+            return;
+        }
+        if (now_ms() >= deadline) break;
+        struct gs_pollfd dummy = {-1, 0, 0};
+        (void)sc3(SYS_POLL, (i64)&dummy, 0, 10);
+    }
+    (void)sc2(SYS_KILL, ch->pid, SIGKILL);
+    (void)sc4(SYS_WAIT4, ch->pid, (i64)&status, 0, 0);
+    ch->alive = 0;
+    ch->exit_status = (status & 0x7f) == 0 ? ((status >> 8) & 0xff) : (128 + (status & 0x7f));
+}
+
+static char g_line_buf[LINE_BUF_CAP];
+static char g_req_buf[LINE_BUF_CAP];
+
+static void w_s(i64 fd, const char *s) { write_all(fd, s, slen(s)); }
+
+static void write_json_frame_init(i64 fd, u64 id, const char *name, const char *ver) {
+    w_s(fd, "{\"jsonrpc\":\"2.0\",\"id\":");
+    out_u64_fd(fd, id);
+    w_s(fd, ",\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2024-11-05\",\"capabilities\":{},\"clientInfo\":{\"name\":");
+    out_json_cstr_fd(fd, name);
+    w_s(fd, ",\"version\":");
+    out_json_cstr_fd(fd, ver);
+    w_s(fd, "}}}\n");
+}
+
+static void write_json_frame_initialized(i64 fd) {
+    w_s(fd, "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n");
+}
+
+static void write_json_frame_req(i64 fd, u64 id, const char *method, const char *params_json) {
+    w_s(fd, "{\"jsonrpc\":\"2.0\",\"id\":");
+    out_u64_fd(fd, id);
+    w_s(fd, ",\"method\":");
+    out_json_cstr_fd(fd, method);
+    w_s(fd, ",\"params\":");
+    w_s(fd, params_json);
+    w_s(fd, "}\n");
+}
+
+/* Wait for a JSON-RPC response matching expected_id (numeric), ignoring notifications.
+ * Returns: 1=result, 2=error, 0=EOF, -1=timeout, -2=protocol/parse error */
+static int wait_for_rpc_response(i64 expected_id, int expected_is_str, const char *expected_str, u64 expected_sl,
+                                 char *out, u64 cap, u64 *out_len, u64 timeout_ms, rpc_info_t *ri_out) {
+    i64 deadline = (timeout_ms > 0) ? (now_ms() + (i64)timeout_ms) : 0;
+    for (;;) {
+        u64 l = 0;
+        int rc = lr_read_line(&g_child_lr, out, cap, &l, deadline);
+        if (rc <= 0) return rc;
+        /* trim leading/trailing ws */
+        u64 s = 0, e = l;
+        while (s < e && (out[s] == ' ' || out[s] == '\t')) s++;
+        while (e > s && (out[e - 1] == ' ' || out[e - 1] == '\t' || out[e - 1] == '\r')) e--;
+        if (s == e) continue;
+        if (s > 0) {
+            for (u64 k = 0; k < e - s; k++) out[k] = out[s + k];
+        }
+        l = e - s;
+        out[l] = '\0';
+
+        rpc_info_t ri;
+        if (!validate_jsonrpc_line(out, l, &ri)) {
+            if (ri_out) *ri_out = ri;
+            return -2;
+        }
+        if (ri.kind == 3 || ri.kind == 4) {
+            /* skip async notifications / server requests while awaiting response */
+            continue;
+        }
+        int id_match = 0;
+        if (expected_is_str) {
+            if (ri.id_is_str && ri.id_sl == expected_sl) {
+                id_match = 1;
+                for (u64 k = 0; k < expected_sl; k++) {
+                    if (out[ri.id_s0 + k] != expected_str[k]) { id_match = 0; break; }
+                }
+            }
+        } else {
+            if (!ri.id_is_str && ri.id_num == expected_id) id_match = 1;
+        }
+        if (!id_match) continue;
+        *out_len = l;
+        if (ri_out) *ri_out = ri;
+        return ri.kind;
+    }
+}
+
+/* ---------- Built-in zero-libc mock MCP server (--mock-server) ---------- */
+
+static int run_mock_server(void) {
+    lr_init(&g_stdin_lr, 0);
+    for (;;) {
+        u64 l = 0;
+        int rc = lr_read_line(&g_stdin_lr, g_line_buf, sizeof(g_line_buf), &l, 0);
+        if (rc <= 0) break;
+        if (l == 0) continue;
+        rpc_info_t ri;
+        if (!validate_jsonrpc_line(g_line_buf, l, &ri)) {
+            out_s("{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32700,\"message\":\"Parse error\"}}\n");
+            continue;
+        }
+        if (ri.kind == 3) {
+            /* notifications/initialized or other notification: silent */
+            continue;
+        }
+        if (ri.kind != 4) continue;
+
+        const char *m = g_line_buf + ri.method_s0;
+        u64 ml = ri.method_sl;
+
+        out_s("{\"jsonrpc\":\"2.0\",\"id\":");
+        if (ri.id_is_str) out_json_str_fd(1, g_line_buf + ri.id_s0, ri.id_sl);
+        else out_i64_fd(1, ri.id_num);
+
+        if (sn_eq(m, ml, "initialize")) {
+            out_s(",\"result\":{\"protocolVersion\":\"2024-11-05\",\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"gs-mock-mcp\",\"version\":\"1.0.0\"},\"instructions\":\"mock server\"}}\n");
+        } else if (sn_eq(m, ml, "ping")) {
+            out_s(",\"result\":{}}\n");
+        } else if (sn_eq(m, ml, "tools/list")) {
+            out_s(",\"result\":{\"tools\":[{\"name\":\"echo\",\"description\":\"Echo args\",\"inputSchema\":{\"type\":\"object\"}}]}}\n");
+        } else if (sn_eq(m, ml, "tools/call")) {
+            out_s(",\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"ok\"}],\"isError\":false}}\n");
+        } else {
+            out_s(",\"error\":{\"code\":-32601,\"message\":\"Method not found\"}}\n");
+        }
+    }
+    return 0;
+}
+
+/* ---------- Live bidirectional session runner (session / run-once) ---------- */
+
+static int run_session_cmd(int argc, char **argv, int is_run_once) {
+    u64 timeout_ms = 120000;
+    const char *cwd = 0;
+    const char *cname = "gs-code-zero-client";
+    const char *cver = "0.5.1";
+    const char *once_method = 0;
+    const char *once_params = "{}";
+    int i = 2;
+
+    while (i < argc) {
+        if (seq(argv[i], "--")) { i++; break; }
+        if (seq(argv[i], "--timeout-ms") && i + 1 < argc) {
+            if (!parse_u64_allow_zero(argv[i + 1], &timeout_ms)) {
+                err_s("{\"ok\":false,\"error\":\"invalid_timeout_ms\"}\n");
+                return 1;
+            }
+            i += 2;
+        } else if (seq(argv[i], "--cwd") && i + 1 < argc) {
+            cwd = argv[i + 1];
+            i += 2;
+        } else if (seq(argv[i], "--client-name") && i + 1 < argc) {
+            cname = argv[i + 1];
+            i += 2;
+        } else if (seq(argv[i], "--client-version") && i + 1 < argc) {
+            cver = argv[i + 1];
+            i += 2;
+        } else if (is_run_once && !once_method) {
+            once_method = argv[i++];
+        } else if (is_run_once && i < argc && argv[i][0] == '{') {
+            once_params = argv[i++];
+        } else {
+            break;
+        }
+    }
+    if (i >= argc) {
+        err_s("{\"ok\":false,\"error\":\"missing_server_command\"}\n");
+        return 1;
+    }
+    if (is_run_once) {
+        if (!once_method || slen(once_method) == 0) {
+            err_s("{\"ok\":false,\"error\":\"missing_method\"}\n");
+            return 1;
+        }
+        if (!validate_raw_json_obj(once_params)) {
+            err_s("{\"ok\":false,\"error\":\"invalid_params_json\"}\n");
+            return 1;
+        }
+    }
+
+    mcp_child_t ch;
+    if (mcp_spawn(&ch, cwd, argv + i) < 0) {
+        err_s("{\"ok\":false,\"error\":\"spawn_failed\"}\n");
+        return 1;
+    }
+
+    /* 1. initialize handshake */
+    write_json_frame_init(ch.to_child, 1, cname, cver);
+    u64 rl = 0;
+    rpc_info_t ri;
+    int rc = wait_for_rpc_response(1, 0, 0, 0, g_line_buf, sizeof(g_line_buf), &rl, timeout_ms, &ri);
+    if (rc != 1) {
+        mcp_close_child(&ch);
+        err_s("{\"ok\":false,\"error\":\"initialize_failed\"}\n");
+        return 1;
+    }
+    write_json_frame_initialized(ch.to_child);
+
+    if (is_run_once) {
+        write_json_frame_req(ch.to_child, 2, once_method, once_params);
+        rc = wait_for_rpc_response(2, 0, 0, 0, g_line_buf, sizeof(g_line_buf), &rl, timeout_ms, &ri);
+        mcp_close_child(&ch);
+        if (rc == 1 || rc == 2) {
+            write_all(1, g_line_buf, rl);
+            write_all(1, "\n", 1);
+            return (rc == 1) ? 0 : 1;
+        }
+        err_s("{\"ok\":false,\"error\":\"request_failed\"}\n");
+        return 1;
+    }
+
+    /* emit initialize response line */
+    write_all(1, g_line_buf, rl);
+    write_all(1, "\n", 1);
+
+    /* 2. bidirectional stdin -> child -> stdout JSON-RPC loop */
+    lr_init(&g_stdin_lr, 0);
+    int overall_rc = 0;
+    for (;;) {
+        u64 ql = 0;
+        int src = lr_read_line(&g_stdin_lr, g_req_buf, sizeof(g_req_buf), &ql, 0);
+        if (src == 0) break; /* EOF */
+        if (src < 0) { overall_rc = 1; break; }
+        if (ql == 0) continue;
+
+        rpc_info_t qri;
+        if (!validate_jsonrpc_line(g_req_buf, ql, &qri)) {
+            err_s("{\"ok\":false,\"error\":\"invalid_stdin_jsonrpc\"}\n");
+            overall_rc = 1;
+            break;
+        }
+        write_all(ch.to_child, g_req_buf, ql);
+        write_all(ch.to_child, "\n", 1);
+
+        if (qri.kind == 3) continue; /* notification: no response expected */
+        if (qri.kind == 4) {
+            int arc = wait_for_rpc_response(
+                qri.id_num, qri.id_is_str,
+                g_req_buf + qri.id_s0, qri.id_sl,
+                g_line_buf, sizeof(g_line_buf), &rl, timeout_ms, &ri);
+            if (arc == 1 || arc == 2) {
+                write_all(1, g_line_buf, rl);
+                write_all(1, "\n", 1);
+            } else {
+                err_s("{\"ok\":false,\"error\":");
+                out_json_cstr_fd(2, arc == -1 ? "timeout" : "child_closed_or_invalid");
+                err_s("}\n");
+                overall_rc = 1;
+                break;
+            }
+        }
+    }
+
+    mcp_close_child(&ch);
+    return overall_rc;
+}
+
+static int selftest_stdio_session(void) {
+    char *sargv[3] = {"/proc/self/exe", "--mock-server", 0};
+    mcp_child_t ch;
+    if (mcp_spawn(&ch, 0, sargv) < 0) return 0;
+
+    u64 rl = 0;
+    rpc_info_t ri;
+    int ok = 1;
+
+    /* 1. initialize */
+    write_json_frame_init(ch.to_child, 1, "selftest", "1.0");
+    if (wait_for_rpc_response(1, 0, 0, 0, g_line_buf, sizeof(g_line_buf), &rl, 5000, &ri) != 1) ok = 0;
+    write_json_frame_initialized(ch.to_child);
+
+    /* 2. ping */
+    if (ok) {
+        write_json_frame_req(ch.to_child, 2, "ping", "{}");
+        if (wait_for_rpc_response(2, 0, 0, 0, g_line_buf, sizeof(g_line_buf), &rl, 5000, &ri) != 1) ok = 0;
+    }
+
+    /* 3. tools/list */
+    if (ok) {
+        write_json_frame_req(ch.to_child, 3, "tools/list", "{}");
+        if (wait_for_rpc_response(3, 0, 0, 0, g_line_buf, sizeof(g_line_buf), &rl, 5000, &ri) != 1) ok = 0;
+    }
+
+    /* 4. tools/call */
+    if (ok) {
+        write_json_frame_req(ch.to_child, 4, "tools/call", "{\"name\":\"echo\",\"arguments\":{\"x\":1}}");
+        if (wait_for_rpc_response(4, 0, 0, 0, g_line_buf, sizeof(g_line_buf), &rl, 5000, &ri) != 1) ok = 0;
+    }
+
+    /* 5. unknown method -> error -32601 */
+    if (ok) {
+        write_json_frame_req(ch.to_child, 5, "nonexistent/method", "{}");
+        if (wait_for_rpc_response(5, 0, 0, 0, g_line_buf, sizeof(g_line_buf), &rl, 5000, &ri) != 2 || ri.err_code != -32601) ok = 0;
+    }
+
+    mcp_close_child(&ch);
+    if (ch.exit_status != 0) ok = 0;
+    return ok;
+}
+
 static int run_selftest(void) {
     int ok = 1;
     if (!is_safe_env_line("PATH=/usr/bin", 13)) ok = 0;
@@ -605,6 +1212,8 @@ static int run_selftest(void) {
     const char *m7 = "{\"jsonrpc\":\"2.0\",\"result\":{}}";
     if (validate_jsonrpc_line(m7, slen(m7), &ri)) ok = 0;
 
+    if (ok && !selftest_stdio_session()) ok = 0;
+
     if (ok) {
         out_s("ZERO_DEP_MCP_CLIENT_SELFTEST_OK\n");
         return 0;
@@ -620,6 +1229,9 @@ int gs_main(int argc, char **argv) {
     }
     const char *sub = argv[1];
     if (seq(sub, "selftest") || seq(sub, "--selftest")) return run_selftest();
+    if (seq(sub, "--mock-server") || seq(sub, "mock-server")) return run_mock_server();
+    if (seq(sub, "session")) return run_session_cmd(argc, argv, 0);
+    if (seq(sub, "run-once")) return run_session_cmd(argc, argv, 1);
 
     if (seq(sub, "filter-env")) {
         i64 n = 0;
