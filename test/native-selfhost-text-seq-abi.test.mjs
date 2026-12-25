@@ -58,10 +58,10 @@ test('chained text_concat (8 ops) succeeds inside default zero-libc arena', () =
   assert.equal(out.readBigInt64LE(0), 17n);
 });
 
-test('zero-libc text_concat scratch arena supports 121/512/2048/4088 B and traps at 4089 B', () => {
-  // Default --regions 0 maps 4096 B in el_map and passes esi=4096 from el_emit_mid (aligned with tf_gate_b).
-  // After the 8 B bump cursor at [rdi], 4088 B are usable; 4089 B traps cleanly with rc=3.
-  for (const total of [121, 512, 2048, 4088]) {
+test('zero-libc text_concat scratch arena supports 121/512/2048/4088 B and 65528 B, trapping at 65529 B', () => {
+  // Default --regions 0 maps 65536 B in el_map and passes esi=65536 from el_emit_mid (aligned with tf_gate_b).
+  // After the 8 B bump cursor at [rdi], 65528 B are usable; 65529 B traps cleanly with rc=3.
+  for (const total of [121, 512, 2048, 4088, 4089]) {
     const a = Math.floor(total / 2);
     const b = total - a;
     const res = compileAndRun(`fn main() -> int = text_len(text_concat("${'a'.repeat(a)}", "${'b'.repeat(b)}"));`, {
@@ -69,10 +69,20 @@ test('zero-libc text_concat scratch arena supports 121/512/2048/4088 B and traps
     });
     assert.equal(res.out.readBigInt64LE(0), BigInt(total));
   }
+  const make64kChain = (tailLen) => [
+    'fn build_64k() -> text =',
+    `  let c1 = "${'a'.repeat(1000)}" in`,
+    '  let c2 = text_concat(c1, c1) in',
+    '  let c4 = text_concat(c2, c2) in',
+    '  let c8 = text_concat(c4, c4) in',
+    '  let c16 = text_concat(c8, c8) in',
+    `  text_concat(c16, "${'b'.repeat(tailLen)}");`,
+    'fn main() -> int = text_len(build_64k());',
+  ].join('\n');
+  const okRes = compileAndRun(make64kChain(19528), { regions: 0, scalars: 0, scalarResult: true });
+  assert.equal(okRes.out.readBigInt64LE(0), 35528n);
   assert.throws(
-    () => compileAndRun(`fn main() -> int = text_len(text_concat("${'a'.repeat(2044)}", "${'b'.repeat(2045)}"));`, {
-      regions: 0, scalars: 0, scalarResult: true,
-    }),
+    () => compileAndRun(make64kChain(19529), { regions: 0, scalars: 0, scalarResult: true }),
     (err) => err && err.status === 3,
   );
 });
@@ -127,16 +137,7 @@ test('two-word (ptr, len) ABI preserves text length across user calls and return
   assert.equal(wrapped.out.readBigInt64LE(0), 7n);
 });
 
-test('4088 B zero-libc arena stress: multi-chunk text_concat chain fills arena exactly and traps on +1 B', () => {
-  // 8 chunks of 511 B = 4088 B cumulative? Wait: each intermediate concat allocates inside the bump arena!
-  // So build a single helper that concats two 1022 B halves -> 2044 B, Wait: 1022+1022=2044, total bump = 2044,
-  // then two 511 B halves + 2044 B would overflow. Instead verify exact bump-arena accounting:
-  // 16 x 120 B? 128+128+... -> use 4 exact chunks (100+200+500+1244 = 2044 B) + 2044 B = 4088 B via flat binary tree:
-  // First verify binary-free exact chain summing to 4088 B of allocated bytes across 4 steps:
-  // s1 = a(200)+b(200) -> 400 B allocated
-  // s2 = s1+c(400)     -> 800 B allocated (cum 1200 B)
-  // s3 = s2+d(200)     -> 1000 B allocated (cum 2200 B)
-  // s4 = s3+e(888)     -> 1888 B allocated (cum 4088 B) -> EXACT HIT!
+test('4088/4089 B multi-chunk text_concat chain succeeds under 64 KiB arena', () => {
   const okChain = [
     'fn build_chain() -> text =',
     `  let s1 = text_concat("${'a'.repeat(200)}", "${'b'.repeat(200)}") in`,
@@ -148,7 +149,7 @@ test('4088 B zero-libc arena stress: multi-chunk text_concat chain fills arena e
   const okRes = compileAndRun(okChain, { regions: 0, scalars: 0, scalarResult: true });
   assert.equal(okRes.out.readBigInt64LE(0), 1888n);
 
-  const overSrc = [
+  const over4kSrc = [
     'fn build_chain() -> text =',
     `  let s1 = text_concat("${'a'.repeat(200)}", "${'b'.repeat(200)}") in`,
     `  let s2 = text_concat(s1, "${'c'.repeat(400)}") in`,
@@ -156,10 +157,8 @@ test('4088 B zero-libc arena stress: multi-chunk text_concat chain fills arena e
     `  text_concat(s3, "${'e'.repeat(889)}");`,
     'fn main() -> int = text_len(build_chain());',
   ].join('\n');
-  assert.throws(
-    () => compileAndRun(overSrc, { regions: 0, scalars: 0, scalarResult: true }),
-    (err) => err && err.status === 3,
-  );
+  const over4kRes = compileAndRun(over4kSrc, { regions: 0, scalars: 0, scalarResult: true });
+  assert.equal(over4kRes.out.readBigInt64LE(0), 1889n);
 });
 
 test('all 4 previously failing unicode.gs text functions compile cleanly', () => {
