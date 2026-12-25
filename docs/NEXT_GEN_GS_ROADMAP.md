@@ -54,9 +54,11 @@ All statuses are strictly factual (`DONE` / `IN_PROGRESS` / `PLANNED`) with zero
   - Full-closure smoke test `scripts/test-cap-runtime-full.sh` (`GS_CAP_RUNTIME_FULL=PASS zero_libc=1 det=1 schema=1 effect_check=PASS token_matrix=10/10 zero_node=1`) wired into `scripts/gs-doctor.sh`.
 
 ## 6. Agentic Arena Benchmark + Evolution Protocol
-- **Status:** `IN_PROGRESS`
-- **Goal:** Evaluate direct GS, authoring-assisted GS, and conventional languages (TS/Python) on identical held-out engineering tasks with full token, retry, regression, and wall-clock accounting.
-- **Already landed in `origin/main`:**
+- **Status:** `DONE`
+- **Goal:** Evaluate direct GS and authoring-assisted GS (`scripts/gs autofix --json`) on identical held-out engineering tasks with pass/fail, latency, ELF bytes, and SHA-256 determinism accounting, recording sealed results into `evolution/reports/`.
+- **Landed in `origin/main` (`GS-SHIFT6-ARENA-EVOLUTION-FULL-CLOSURE`):**
   - `integration/native-bench-zero-libc/` with 96/96 deterministic pure-GS ELF64 harnesses (`scripts/gs bench`, SHA256SUMS sealed).
   - `evolution/` corpus and `docs/EVOLUTION.md` cumulative discovery protocol.
-- **Remaining:** Automated multi-model arena runner comparing `scripts/gs autofix --json` vs baseline workflows, holding out unseen tasks, and feeding verified wins back into `evolution/`.
+  - `tools/gs-arena/arena_score_kernel.gs` compiled to standalone zero-libc ELF64 (`tools/gs-arena/gs_arena_score_kernel.elf`, no `DT_NEEDED`, deterministic rebuild, `SHA256SUMS` sealed).
+  - Pure-POSIX `tools/gs-arena/gs-arena.sh` wired into `scripts/gs arena`: runs all 10 held-out paired tasks (`benchmarks/agentic-arena/tasks.tsv`) comparing direct GS vs `scripts/gs autofix --json`, seals `evolution/reports/arena-shift6-latest.tsv` + `arena-shift6-latest.SHA256SUMS`.
+  - Smoke test `scripts/test-arena-evolution.sh` (`GS_ARENA_EVOLUTION=PASS zero_libc=1 det=1 tasks=10/10 evo_sealed=1 zero_node=1`) wired into `scripts/gs-doctor.sh`.

@@ -1830,4 +1830,25 @@ else
   echo "GS_CAP_RUNTIME_FULL=FAIL (missing scripts/test-cap-runtime-full.sh)"
   exit 1
 fi
+if [ -x "$ROOT/scripts/test-arena-evolution.sh" ]; then
+  if _ar_out="$("$ROOT/scripts/test-arena-evolution.sh" 2>&1)"; then
+    case "$_ar_out" in
+      *"GS_ARENA_EVOLUTION=PASS"*)
+        echo "$_ar_out" | tail -n 1
+        ;;
+      *)
+        echo "$_ar_out"
+        echo "GS_ARENA_EVOLUTION=FAIL"
+        exit 1
+        ;;
+    esac
+  else
+    echo "$_ar_out"
+    echo "GS_ARENA_EVOLUTION=FAIL"
+    exit 1
+  fi
+else
+  echo "GS_ARENA_EVOLUTION=FAIL (missing scripts/test-arena-evolution.sh)"
+  exit 1
+fi
 echo "=== READ AGENTS.md FOR FULL CONTEXT & SAFETY FENCES ==="
