@@ -161,29 +161,79 @@ cmd_query() {
   if [ -x "$KERNEL_ELF" ]; then
     _kbytes="$(wc -c < "$KERNEL_ELF" | tr -d ' ')"
   fi
+  _tmpq="$(mktemp -d "${TMPDIR:-/tmp}/gs-sym-q.XXXXXX")"
+  _tfile="$_tmpq/target.gs"
+  _dfile="$_tmpq/deps.gs"
+  _deffile="$_tmpq/defined.txt"
+  sed -n "${_start},${_end}p" "$_file" > "$_tfile"
+  : > "$_dfile"
+  _dcnt=0
+  if [ "$_mode" = "stats" ] || [ "$_mode" = "deps" ] || [ "$_mode" = "full" ]; then
+    grep -nE '^fn [A-Za-z_][A-Za-z0-9_]*[[:space:]]*\(' "$_file" \
+      | sed -E 's/^([0-9]+):fn ([A-Za-z_][A-Za-z0-9_]*)[[:space:]]*\(.*/\2/' \
+      | sort -u > "$_deffile"
+    _calls="$(grep -oE '[A-Za-z_][A-Za-z0-9_]*[[:space:]]*\(' "$_tfile" \
+      | sed -E 's/[[:space:]]*\($//' \
+      | sort -u || true)"
+    for _cand in $_calls; do
+      [ "$_cand" = "$_sym" ] && continue
+      case "$_cand" in
+        let|if|else|in|fn|requires|ensures|match|return|int|ints|bool|text) continue ;;
+      esac
+      if grep -qxF "$_cand" "$_deffile"; then
+        if _dr="$(find_fn_range "$_file" "$_cand" 2>/dev/null)"; then
+          _ds="${_dr%% *}"
+          _de="${_dr##* }"
+          fn_signature_line "$_file" "$_ds" "$_de" >> "$_dfile"
+          _dcnt=$((_dcnt + 1))
+        fi
+      fi
+    done
+  fi
+  _dbytes="$(wc -c < "$_dfile" | tr -d ' ')"
+  _qbytes=$((_sbytes + _dbytes))
+  _saved=$((_fbytes - _qbytes))
+  [ "$_saved" -lt 0 ] && _saved=0
+  if [ "$_fbytes" -gt 0 ]; then
+    _tenths=$(( (_saved * 1000) / _fbytes ))
+    _spct="$((_tenths / 10)).$((_tenths % 10))"
+  else
+    _spct="0.0"
+  fi
   case "$_mode" in
     raw)
-      sed -n "${_start},${_end}p" "$_file"
+      cat "$_tfile"
       ;;
     sha256)
       printf '%s\t%s\t%s\t%s-%s\n' "$_ssha" "$_fsha" "$_sym" "$_start" "$_end"
       ;;
     stats)
-      echo "file=$_file symbol=$_sym lines=${_start}-${_end} file_bytes=$_fbytes symbol_bytes=$_sbytes file_sha256=$_fsha symbol_sha256=$_ssha kernel_elf_bytes=$_kbytes"
+      echo "GS_QUERY=PASS file=$_file symbol=$_sym lines=${_start}-${_end} file_bytes=$_fbytes target_bytes=$_sbytes symbol_bytes=$_sbytes deps_bytes=$_dbytes query_bytes=$_qbytes saved_bytes=$_saved savings_pct=${_spct}% deps=$_dcnt file_sha256=$_fsha symbol_sha256=$_ssha kernel_elf_bytes=$_kbytes"
       ;;
     json)
       printf '{"ok":true,"file":"%s","symbol":"%s","start_line":%s,"end_line":%s,"file_bytes":%s,"symbol_bytes":%s,"file_sha256":"%s","symbol_sha256":"%s","signature":"%s","zero_libc":true,"kernel_elf_bytes":%s}\n' \
         "$(json_escape "$_file")" "$_sym" "$_start" "$_end" "$_fbytes" "$_sbytes" "$_fsha" "$_ssha" "$(json_escape "$_sig")" "$_kbytes"
       ;;
-    deps|full)
-      echo "// === SYMBOL: ${_sym} (${_file}:${_start}-${_end}) sha256=${_ssha} file_sha256=${_fsha} ==="
-      if [ "$_mode" = "deps" ]; then
-        echo "$_sig"
+    deps)
+      if [ "$_dcnt" -gt 0 ]; then
+        cat "$_dfile"
       else
-        sed -n "${_start},${_end}p" "$_file"
+        echo "$_sig"
       fi
       ;;
+    full)
+      echo "// === SYMBOL: ${_sym} (${_file}:${_start}-${_end}) sha256=${_ssha} file_sha256=${_fsha} ==="
+      echo "// STATS file_bytes=$_fbytes target_bytes=$_sbytes deps_bytes=$_dbytes query_bytes=$_qbytes saved_bytes=$_saved savings_pct=${_spct}% deps=$_dcnt kernel_elf_bytes=$_kbytes"
+      if [ "$_dcnt" -gt 0 ]; then
+        echo "// DEPS_SIGNATURES"
+        cat "$_dfile"
+      fi
+      echo "// TARGET_START"
+      cat "$_tfile"
+      echo "// TARGET_END"
+      ;;
   esac
+  rm -rf "$_tmpq"
 }
 
 cmd_patch() {
