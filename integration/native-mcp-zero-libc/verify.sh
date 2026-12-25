@@ -44,16 +44,18 @@ OUT=$(cd "$ROOT" && "$BIN" << 'REQ'
 {"jsonrpc":"2.0","id":9,"method":"tools/call","params":{"name":"gs_query_symbol","arguments":{"file":"std/../etc/passwd","symbol":"main"}}}
 {"jsonrpc":"2.0","id":10,"method":"tools/call","params":{"name":"gs_query_symbol","arguments":{"file":"/etc/passwd","symbol":"main"}}}
 {"jsonrpc":"2.0","id":11,"method":"tools/call","params":{"name":"gs_query_symbol","arguments":{"file":"std/math.gs","symbol":"foo;id"}}}
-{"jsonrpc":"2.0","id":12,"method":"tools/call","params":{"name":"gs_list_apps","arguments":"bad"}}
-{"jsonrpc":"2.0","id":13,"method":"tools/call","params":{"name":"does_not_exist"}}
-{"jsonrpc":"2.0","id":14,"method":"bogus/method"}
+{"jsonrpc":"2.0","id":12,"method":"tools/call","params":{"name":"gs_incremental_metrics","arguments":{"file":"apps/pure-gs/../etc/passwd"}}}
+{"jsonrpc":"2.0","id":13,"method":"tools/call","params":{"name":"gs_cap_policy_check","arguments":{"manifest":"/etc/passwd"}}}
+{"jsonrpc":"2.0","id":14,"method":"tools/call","params":{"name":"gs_list_apps","arguments":"bad"}}
+{"jsonrpc":"2.0","id":15,"method":"tools/call","params":{"name":"does_not_exist"}}
+{"jsonrpc":"2.0","id":16,"method":"bogus/method"}
 {bad
 REQ
 )
 
 LINES=$(printf '%s\n' "$OUT" | wc -l)
-if [ "$LINES" != "15" ]; then
-  echo "GS_MCP_STDIO_ZERO_LIBC=FAIL (expected 15 responses, got $LINES)" >&2
+if [ "$LINES" != "17" ]; then
+  echo "GS_MCP_STDIO_ZERO_LIBC=FAIL (expected 17 responses, got $LINES)" >&2
   printf '%s\n' "$OUT" >&2
   exit 1
 fi
@@ -90,10 +92,14 @@ check_match 'fn std_abs' "gs_query_symbol body"
 check_match '"id":9,"error":{"code":-32602,"message":"Invalid file path"}' "path traversal .. fail-closed"
 check_match '"id":10,"error":{"code":-32602,"message":"Invalid file path"}' "leading slash fail-closed"
 check_match '"id":11,"error":{"code":-32602,"message":"Invalid symbol name"}' "invalid symbol fail-closed"
-check_match '"id":12,"error":{"code":-32602,"message":"Invalid params"}' "bad args fail-closed"
-check_match '"id":13,"error":{"code":-32602,"message":"Unknown tool"}' "unknown tool fail-closed"
-check_match '"id":14,"error":{"code":-32601,"message":"Method not found"}' "unknown method fail-closed"
+check_match '"name":"gs_incremental_metrics"' "tools/list gs_incremental_metrics"
+check_match '"name":"gs_cap_policy_check"' "tools/list gs_cap_policy_check"
+check_match '"id":12,"error":{"code":-32602,"message":"Invalid file path"}' "incremental traversal fail-closed"
+check_match '"id":13,"error":{"code":-32602,"message":"Invalid manifest path"}' "cap manifest traversal fail-closed"
+check_match '"id":14,"error":{"code":-32602,"message":"Invalid params"}' "bad args fail-closed"
+check_match '"id":15,"error":{"code":-32602,"message":"Unknown tool"}' "unknown tool fail-closed"
+check_match '"id":16,"error":{"code":-32601,"message":"Method not found"}' "unknown method fail-closed"
 check_match '"code":-32700,"message":"Parse error"' "parse error fail-closed"
 
 ELF_BYTES=$(stat -c%s "$BIN")
-echo "GS_MCP_STDIO_ZERO_LIBC=PASS (elf=$ELF_BYTES bytes, tools=7, methods=5, zero_libc=1, det=1)"
+echo "GS_MCP_STDIO_ZERO_LIBC=PASS (elf=$ELF_BYTES bytes, tools=9, methods=5, zero_libc=1, det=1)"

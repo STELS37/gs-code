@@ -429,6 +429,44 @@ static int run_sh_capture_args(const char *script_path, const char *a1, const ch
   return (status >> 8) & 0xff;
 }
 
+static int run_sh_capture_argv(char *const argv[], char *out, usize cap, usize *out_len) {
+  int fds[2];
+  if (sys_pipe2(fds, O_CLOEXEC) < 0) return -1;
+  long pid = sys_fork();
+  if (pid < 0) {
+    sys_close(fds[0]);
+    sys_close(fds[1]);
+    return -1;
+  }
+  if (pid == 0) {
+    sys_close(fds[0]);
+    sys_dup2(fds[1], 1);
+    sys_dup2(fds[1], 2);
+    sys_close(fds[1]);
+    sys_execve("/bin/sh", argv, g_envp);
+    sys_exit_group(127);
+  }
+  sys_close(fds[1]);
+  usize total = 0;
+  for (;;) {
+    if (total + 1 >= cap) {
+      char sink[512];
+      isize d = sys_read(fds[0], sink, sizeof(sink));
+      if (d <= 0) break;
+      continue;
+    }
+    isize r = sys_read(fds[0], out + total, cap - 1 - total);
+    if (r <= 0) break;
+    total += (usize)r;
+  }
+  out[total] = '\0';
+  sys_close(fds[0]);
+  int status = 0;
+  sys_wait4(pid, &status, 0);
+  *out_len = total;
+  return (status >> 8) & 0xff;
+}
+
 static int read_file_rel(const char *rel, const char *alt, char *out, usize cap, usize *out_len) {
   int fd = sys_openat(AT_FDCWD, rel, O_RDONLY, 0);
   if (fd < 0 && alt) fd = sys_openat(AT_FDCWD, alt, O_RDONLY, 0);
@@ -616,7 +654,7 @@ static void handle_line(const char *line, usize len) {
   if (s_eq(method, "initialize")) {
     write_str("{\"jsonrpc\":\"2.0\",\"id\":");
     write_str(id_raw);
-    write_str(",\"result\":{\"protocolVersion\":\"2024-11-05\",\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"gs-code-mcp-zero-libc\",\"version\":\"0.3.0\"}}}\n");
+    write_str(",\"result\":{\"protocolVersion\":\"2024-11-05\",\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"gs-code-mcp-zero-libc\",\"version\":\"0.4.0\"}}}\n");
     return;
   }
 
@@ -637,7 +675,9 @@ static void handle_line(const char *line, usize len) {
     write_str("{\"name\":\"gs_arena_bench\",\"description\":\"Read agentic arena benchmark results (docs/AGENTIC_ARENA_RESULTS.md) via direct syscall\",\"inputSchema\":{\"type\":\"object\",\"properties\":{}}},");
     write_str("{\"name\":\"gs_std_dedup_index\",\"description\":\"Aggregate evolution/std-semantic-index.tsv (total/unique/duplicates) via direct syscall\",\"inputSchema\":{\"type\":\"object\",\"properties\":{}}},");
     write_str("{\"name\":\"gs_zero_node_status\",\"description\":\"Report live active scripts/*.mjs, src/**/*.mjs counts, and S1-S5 ELF byte total via direct syscalls\",\"inputSchema\":{\"type\":\"object\",\"properties\":{}}},");
-    write_str("{\"name\":\"gs_query_symbol\",\"description\":\"Extract a top-level .gs function via scripts/gs-query.sh (restricted to apps/pure-gs/, std/, examples/)\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"file\":{\"type\":\"string\"},\"symbol\":{\"type\":\"string\"}},\"required\":[\"file\",\"symbol\"]}}");
+    write_str("{\"name\":\"gs_query_symbol\",\"description\":\"Extract a top-level .gs function via scripts/gs-query.sh (restricted to apps/pure-gs/, std/, examples/)\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"file\":{\"type\":\"string\"},\"symbol\":{\"type\":\"string\"}},\"required\":[\"file\",\"symbol\"]}},");
+    write_str("{\"name\":\"gs_incremental_metrics\",\"description\":\"Run non-mutating incremental S1-S5 build metrics into /tmp via scripts/gs-incremental-build.sh\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"file\":{\"type\":\"string\"}},\"required\":[\"file\"]}},");
+    write_str("{\"name\":\"gs_cap_policy_check\",\"description\":\"Read capability manifest and run scripts/test-cap-io-e2e.sh verification (allowlist paths only)\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"manifest\":{\"type\":\"string\"}}}}");
     write_str("]}}\n");
     return;
   }
@@ -744,6 +784,70 @@ static void handle_line(const char *line, usize len) {
       }
       usize olen = 0;
       int rc = run_sh_capture_args("scripts/gs-query.sh", file_arg, sym_arg, g_cmd_out, sizeof(g_cmd_out), &olen);
+      send_tool_text(id_raw, g_cmd_out, olen, rc != 0);
+      return;
+    }
+
+    if (s_eq(tool_name, "gs_incremental_metrics")) {
+      if (!args_val || *args_val != '{') {
+        send_error(id_raw, 1, "-32602", "Invalid params");
+        return;
+      }
+      const char *f_val = find_key_at_depth1(args_val, args_len, "file");
+      char file_arg[256];
+      if (!f_val || !extract_json_string(f_val, file_arg, sizeof(file_arg))) {
+        send_error(id_raw, 1, "-32602", "Invalid params");
+        return;
+      }
+      if (!is_valid_query_file(file_arg)) {
+        send_error(id_raw, 1, "-32602", "Invalid file path");
+        return;
+      }
+      char *argv[8];
+      argv[0] = "/bin/sh";
+      argv[1] = "scripts/gs-incremental-build.sh";
+      argv[2] = file_arg;
+      argv[3] = "/tmp/gs-mcp-inc-out.elf";
+      argv[4] = "--cache-dir";
+      argv[5] = "/tmp/gs-mcp-inc-cache";
+      argv[6] = "--metrics";
+      argv[7] = 0;
+      usize olen = 0;
+      int rc = run_sh_capture_argv(argv, g_cmd_out, sizeof(g_cmd_out), &olen);
+      send_tool_text(id_raw, g_cmd_out, olen, rc != 0);
+      return;
+    }
+
+    if (s_eq(tool_name, "gs_cap_policy_check")) {
+      char man_arg[256];
+      const char *def_man = "examples/cap-io-service/manifest.json";
+      usize di = 0;
+      while (def_man[di]) { man_arg[di] = def_man[di]; di++; }
+      man_arg[di] = '\0';
+      if (args_val && *args_val == '{') {
+        const char *m_val = find_key_at_depth1(args_val, args_len, "manifest");
+        if (m_val) {
+          if (!extract_json_string(m_val, man_arg, sizeof(man_arg))) {
+            send_error(id_raw, 1, "-32602", "Invalid params");
+            return;
+          }
+        }
+      }
+      if (!is_valid_query_file(man_arg)) {
+        send_error(id_raw, 1, "-32602", "Invalid manifest path");
+        return;
+      }
+      usize flen = 0;
+      if (read_file_rel(man_arg, 0, g_file_buf, sizeof(g_file_buf), &flen) != 0) {
+        send_error(id_raw, 1, "-32602", "Manifest not found");
+        return;
+      }
+      char *argv[3];
+      argv[0] = "/bin/sh";
+      argv[1] = "scripts/test-cap-io-e2e.sh";
+      argv[2] = 0;
+      usize olen = 0;
+      int rc = run_sh_capture_argv(argv, g_cmd_out, sizeof(g_cmd_out), &olen);
       send_tool_text(id_raw, g_cmd_out, olen, rc != 0);
       return;
     }
