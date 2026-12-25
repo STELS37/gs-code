@@ -84,6 +84,14 @@ import std/hex
 import std/time
 import std/base64
 import std/cli
+import std/ip
+import std/semver
+import std/uuid
+import std/kv
+import std/glob
+import std/ini
+import std/crc32c
+import std/varint
 
 fn app_main(payload_bytes:int, codepoint:int) -> int =
   let min_obj = std_storage_min_object_bytes(payload_bytes) in
@@ -145,7 +153,15 @@ fn app_main(payload_bytes:int, codepoint:int) -> int =
   let cli_ok = std_cli_max_argc() in
   let csv_ok = std_csv_err_overflow() in
   let hex_ok = std_hex_enc_len(4) in
-  let time_ok = std_time_is_valid_date(2026, 12, 25) in
+  let time_ok = std_time_is_valid_date(2026, 12, 25) +
+    std_ip_valid_v4(127, 0, 0, 1) +
+    std_semver_cmp_core(1, 2, 3, 1, 2, 2) +
+    std_uuid_str_len() +
+    std_kv_is_ctrl(0) +
+    std_glob_is_meta(42) +
+    std_ini_is_comment(35) +
+    std_crc32c_step_bit(2) +
+    std_varint_max_bytes_u64() in
   min_obj + arena + valid_cp + cap + hex_a + lo +
   dns_w + port_ok + sha_pad + gcm_len + ws_w + pg_w +
   rp_cnt + scram_ok + x_ok + b64_len + dq_words + sp_key +
@@ -188,7 +204,7 @@ fi
 } | "$ENV_EXEC" "$WORK/consumer.elf" > "$WORK/out.bin"
 
 RES="$("$OD" i64 < "$WORK/out.bin" | { read -r first _rest; printf '%s' "$first"; })"
-EXPECTED=205180
+EXPECTED=205232
 if [ "$RES" != "$EXPECTED" ]; then
   echo "GS_STDLIB_IMPORTS_GATE=FAIL got=$RES expected=$EXPECTED" >&2
   exit 1
