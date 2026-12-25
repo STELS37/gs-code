@@ -173,7 +173,7 @@ if [ -x "$ENV_EXEC" ] && [ -x "$GS_SHA256" ]; then
   }
 else
   sha256_16() {
-    set -- $(sha256sum "$1")
+    set -- $("$ROOT_DIR/selfhost-pure-gs/bin/gs_env_exec.elf" "$ROOT_DIR/scripts/pure-gs/gs_release_seal.elf" --sha256 "$1")
     printf '%s' "$1" | cut -c1-16
   }
 fi

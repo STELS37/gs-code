@@ -34,7 +34,7 @@ mkdir -p "$WORK"
 trap 'rm -rf "$WORK"' EXIT
 
 sha256_file() {
-  set -- $(sha256sum "$1")
+  set -- $("$ROOT_DIR/selfhost-pure-gs/bin/gs_env_exec.elf" "$ROOT_DIR/scripts/pure-gs/gs_release_seal.elf" --sha256 "$1")
   printf '%s\n' "$1"
 }
 

@@ -81,12 +81,12 @@ sync_gs_kernel() {
     sh "$COMPILER" "$_src" "$_r2" --ordinal "$_ord" --regions "$_regs" --scalars "$_scs" --scalar-result >/dev/null
   fi
 
-  _h1="$(sha256sum "$_r1" | cut -d' ' -f1)"
-  _h2="$(sha256sum "$_r2" | cut -d' ' -f1)"
+  _h1="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$_r1")"
+  _h2="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$_r2")"
   [ "$_h1" = "$_h2" ] || { echo "GS_REBUILD_KERNELS=FAIL nondeterministic=$_name h1=$_h1 h2=$_h2" >&2; exit 1; }
   check_zero_libc "$_r1"
 
-  _cur="$(sha256sum "$_elf" | cut -d' ' -f1)"
+  _cur="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$_elf")"
   if [ "$_h1" != "$_cur" ]; then
     if [ "$MODE" = "apply" ]; then
       cp -f "$_r1" "$_elf"

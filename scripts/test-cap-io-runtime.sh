@@ -20,7 +20,7 @@ GS_SHA256="$BIN_DIR/gs_sha256.elf"
 if [ -x "$GS_SHA256" ]; then
   sha256_file() { set -- $("$ENV_EXEC" "$GS_SHA256" "$1"); printf '%s\n' "$1"; }
 else
-  sha256_file() { set -- $(sha256sum "$1"); printf '%s\n' "$1"; }
+  sha256_file() { "$ROOT_DIR/selfhost-pure-gs/bin/gs_env_exec.elf" "$ROOT_DIR/scripts/pure-gs/gs_release_seal.elf" --sha256 "$1"; }
 fi
 
 first_i64() {

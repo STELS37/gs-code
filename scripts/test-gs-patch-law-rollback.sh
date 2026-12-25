@@ -28,7 +28,7 @@ grep -q 'GS_LAW_CHECK=PASS' "$TMP/pos.out"
 grep -q 'loss >= 15' "$TARGET"
 
 # (b) Negative case: violating law manifest -> rolls back byte-for-byte with VIOLATION law:
-PRE_SHA="$(sha256sum "$TARGET" | awk '{print $1}')"
+PRE_SHA="$("$ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$TARGET")"
 printf '%s\n' 'fn policy_route(r: int, dpi: int, loss: int) -> int = 0;' > "$REPL"
 
 set +e
@@ -36,7 +36,7 @@ set +e
 RC=$?
 set -e
 
-POST_SHA="$(sha256sum "$TARGET" | awk '{print $1}')"
+POST_SHA="$("$ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$TARGET")"
 
 if [ "$RC" -eq 0 ]; then
   echo "FAIL: expected non-zero exit code on violating --law manifest" >&2

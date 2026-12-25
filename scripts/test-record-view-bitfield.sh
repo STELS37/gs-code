@@ -107,9 +107,9 @@ sh "$COMPILER" "$TMP/t1_rv.gs" "$TMP/t1_rv_b.elf" --ordinal 0 --regions 1 --scal
 sh "$COMPILER" "$TMP/t1_man.gs" "$TMP/t1_man.elf" --ordinal 0 --regions 1 --scalars 0 --scalar-result >/dev/null
 
 check_zero_libc "$TMP/t1_rv_a.elf"
-s1a="$(sha256sum "$TMP/t1_rv_a.elf" | awk '{print $1}')"
-s1b="$(sha256sum "$TMP/t1_rv_b.elf" | awk '{print $1}')"
-s1m="$(sha256sum "$TMP/t1_man.elf" | awk '{print $1}')"
+s1a="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$TMP/t1_rv_a.elf")"
+s1b="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$TMP/t1_rv_b.elf")"
+s1m="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$TMP/t1_man.elf")"
 sz1rv="$(wc -c < "$TMP/t1_rv_a.elf" | tr -d ' ')"
 sz1m="$(wc -c < "$TMP/t1_man.elf" | tr -d ' ')"
 [ "$s1a" = "$s1b" ] && ok "t1_det" || fail "t1_det" "$s1a != $s1b"
@@ -140,8 +140,8 @@ EOF
 sh "$COMPILER" "$TMP/t2_rv.gs" "$TMP/t2_rv.elf" --ordinal 0 --regions 1 --scalars 0 --region-result >/dev/null
 sh "$COMPILER" "$TMP/t2_man.gs" "$TMP/t2_man.elf" --ordinal 0 --regions 1 --scalars 0 --region-result >/dev/null
 check_zero_libc "$TMP/t2_rv.elf"
-s2rv="$(sha256sum "$TMP/t2_rv.elf" | awk '{print $1}')"
-s2m="$(sha256sum "$TMP/t2_man.elf" | awk '{print $1}')"
+s2rv="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$TMP/t2_rv.elf")"
+s2m="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$TMP/t2_man.elf")"
 sz2rv="$(wc -c < "$TMP/t2_rv.elf" | tr -d ' ')"
 sz2m="$(wc -c < "$TMP/t2_man.elf" | tr -d ' ')"
 [ "$sz2rv" = "$sz2m" ] && ok "t2_write_size_delta_0 (B vs B)" || fail "t2_size" "B != B"
@@ -166,8 +166,8 @@ EOF
 sh "$COMPILER" "$TMP/t3_rv.gs" "$TMP/t3_rv.elf" --ordinal 0 --regions 1 --scalars 1 --scalar-result >/dev/null
 sh "$COMPILER" "$TMP/t3_man.gs" "$TMP/t3_man.elf" --ordinal 0 --regions 1 --scalars 1 --scalar-result >/dev/null
 check_zero_libc "$TMP/t3_rv.elf"
-s3rv="$(sha256sum "$TMP/t3_rv.elf" | awk '{print $1}')"
-s3m="$(sha256sum "$TMP/t3_man.elf" | awk '{print $1}')"
+s3rv="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$TMP/t3_rv.elf")"
+s3m="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$TMP/t3_man.elf")"
 sz3rv="$(wc -c < "$TMP/t3_rv.elf" | tr -d ' ')"
 sz3m="$(wc -c < "$TMP/t3_man.elf" | tr -d ' ')"
 [ "$sz3rv" = "$sz3m" ] && ok "t3_array_size_delta_0 (B vs B)" || fail "t3_size" "B != B"
@@ -194,8 +194,8 @@ EOF
 
 sh "$COMPILER" "$TMP/t4_rv.gs" "$TMP/t4_rv.elf" --ordinal 0 --regions 1 --scalars 0 --scalar-result >/dev/null
 sh "$COMPILER" "$TMP/t4_man.gs" "$TMP/t4_man.elf" --ordinal 0 --regions 1 --scalars 0 --scalar-result >/dev/null
-s4rv="$(sha256sum "$TMP/t4_rv.elf" | awk '{print $1}')"
-s4m="$(sha256sum "$TMP/t4_man.elf" | awk '{print $1}')"
+s4rv="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$TMP/t4_rv.elf")"
+s4m="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$TMP/t4_man.elf")"
 [ "$s4rv" = "$s4m" ] && ok "t4_base_off_sha256_identical" || fail "t4_sha" "rv=$s4rv man=$s4m"
 v4rv="$(run_reg_scalar "$TMP/t4_rv.elf" 7 0 0 0 0 11 0 31)"
 [ "$v4rv" = "42" ] && ok "t4_base_off_runtime ($v4rv)" || fail "t4_base_off_runtime" "got $v4rv expected 42"
@@ -227,8 +227,8 @@ EOF
 sh "$COMPILER" "$TMP/t5_rv.gs" "$TMP/t5_rv.elf" --ordinal 0 --regions 1 --scalars 0 --scalar-result >/dev/null
 sh "$COMPILER" "$TMP/t5_man.gs" "$TMP/t5_man.elf" --ordinal 0 --regions 1 --scalars 0 --scalar-result >/dev/null
 check_zero_libc "$TMP/t5_rv.elf"
-s5rv="$(sha256sum "$TMP/t5_rv.elf" | awk '{print $1}')"
-s5m="$(sha256sum "$TMP/t5_man.elf" | awk '{print $1}')"
+s5rv="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$TMP/t5_rv.elf")"
+s5m="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$TMP/t5_man.elf")"
 sz5rv="$(wc -c < "$TMP/t5_rv.elf" | tr -d ' ')"
 sz5m="$(wc -c < "$TMP/t5_man.elf" | tr -d ' ')"
 [ "$sz5rv" = "$sz5m" ] && ok "t5_bf_read_size_delta_0 (B vs B)" || fail "t5_size" "B != B"

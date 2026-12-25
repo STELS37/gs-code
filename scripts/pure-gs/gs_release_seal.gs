@@ -994,6 +994,38 @@ fn eq_out_flag(a:int) -> int =
   (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 111 &&
    buf_byte(a, 3) == 117 && buf_byte(a, 4) == 116 && buf_byte(a, 5) == 0) ? 1 : 0;
 
+fn eq_stat_sig_flag(a:int) -> int =
+  (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 115 &&
+   buf_byte(a, 3) == 116 && buf_byte(a, 4) == 97 && buf_byte(a, 5) == 116 &&
+   buf_byte(a, 6) == 45 && buf_byte(a, 7) == 115 && buf_byte(a, 8) == 105 &&
+   buf_byte(a, 9) == 103 && buf_byte(a, 10) == 0) ? 1 : 0;
+
+effect(openat, read, write, close, mmap)
+fn stat_sig_step(acc:int, i:int, b:int) -> int =
+  let idx = i + 2 in
+  idx >= cli_argc() ? acc :
+  let p = cli_argv_ptr(idx) in
+  let fd = sys_openat(0 - 100, p, 655360, 0) in
+  fd < 0 ? acc :
+  let fst = sys_fstat(fd, b + 4096) in
+  let sz = fst == 0 ? rd_u64_le(b, 4096 + 48) : 0 in
+  let mt = fst == 0 ? rd_u64_le(b, 4096 + 88) : 0 in
+  let _cl = sys_close(fd) in
+  fst != 0 ? (acc + (_cl & 0)) :
+  (let _w0 = sys_write(1, p, cstr_len(p)) in
+   let _w1 = sys_write(1, ":", 1) in
+   let _w2 = sys_write_i64(1, sz) in
+   let _w3 = sys_write(1, ":", 1) in
+   let _w4 = sys_write_i64(1, mt) in
+   let _w5 = sys_write(1, ";", 1) in
+   acc + 1 + ((_cl + _w0 + _w1 + _w2 + _w3 + _w4 + _w5) & 0));
+
+effect(openat, read, write, close, mmap, exit_group)
+fn run_stat_sig(b:int) -> int =
+  let n = cli_argc() - 2 in
+  let ok = n > 0 ? iterate(stat_sig_step, n, 0, b) : 0 in
+  sys_exit(ok > 0 ? 0 : 1);
+
 effect(openat, read, write, close, mmap, exit_group)
 fn run_sha_file(b:int, path:int) -> int =
   sha256_file_hex(b, path) == 0 ? sys_exit(1) :
@@ -1025,5 +1057,7 @@ fn main(x:int) -> int =
     run_sums_file(b, cli_argv_ptr(2), cli_argv_ptr(3)) :
   (ac == 3 && eq_sha_flag(cli_argv_ptr(1)) == 1) ?
     run_sha_file(b, cli_argv_ptr(2)) :
+  (ac >= 3 && eq_stat_sig_flag(cli_argv_ptr(1)) == 1) ?
+    run_stat_sig(b) :
   (let _w = sys_write(2, "GS_RELEASE_SEAL=FAIL bad_args\n", 30) in
    sys_exit((_w & 0) + 2));

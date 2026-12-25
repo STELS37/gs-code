@@ -39,8 +39,8 @@ EOF
 sh "$COMPILER" "$TMPDIR_S1/bit_ops.gs" "$TMPDIR_S1/bit_a.elf" --ordinal 0 --regions 0 --scalars 3 --scalar-result >/dev/null
 sh "$COMPILER" "$TMPDIR_S1/bit_ops.gs" "$TMPDIR_S1/bit_b.elf" --ordinal 0 --regions 0 --scalars 3 --scalar-result >/dev/null
 check_zero_libc "$TMPDIR_S1/bit_a.elf"
-h1="$(sha256sum "$TMPDIR_S1/bit_a.elf" | cut -d' ' -f1)"
-h2="$(sha256sum "$TMPDIR_S1/bit_b.elf" | cut -d' ' -f1)"
+h1="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$TMPDIR_S1/bit_a.elf")"
+h2="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$TMPDIR_S1/bit_b.elf")"
 [ "$h1" = "$h2" ] || { echo "FAIL: bit_ops.elf nondeterministic ($h1 != $h2)" >&2; exit 1; }
 BIT_BYTES="$(wc -c < "$TMPDIR_S1/bit_a.elf" | tr -d ' ')"
 
@@ -85,8 +85,8 @@ EOF
 sh "$COMPILER" "$TMPDIR_S1/hot_loop.gs" "$TMPDIR_S1/hot_a.elf" --ordinal 1 --regions 0 --scalars 4 --scalar-result >/dev/null
 sh "$COMPILER" "$TMPDIR_S1/hot_loop.gs" "$TMPDIR_S1/hot_b.elf" --ordinal 1 --regions 0 --scalars 4 --scalar-result >/dev/null
 check_zero_libc "$TMPDIR_S1/hot_a.elf"
-hh1="$(sha256sum "$TMPDIR_S1/hot_a.elf" | cut -d' ' -f1)"
-hh2="$(sha256sum "$TMPDIR_S1/hot_b.elf" | cut -d' ' -f1)"
+hh1="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$TMPDIR_S1/hot_a.elf")"
+hh2="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$TMPDIR_S1/hot_b.elf")"
 [ "$hh1" = "$hh2" ] || { echo "FAIL: hot_loop.elf nondeterministic ($hh1 != $hh2)" >&2; exit 1; }
 HOT_BYTES="$(wc -c < "$TMPDIR_S1/hot_a.elf" | tr -d ' ')"
 

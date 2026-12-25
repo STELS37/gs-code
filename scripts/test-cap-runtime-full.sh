@@ -38,8 +38,8 @@ fi
 # 2. Deterministic rebuild check
 REBUILT="$TMPD/kernel_rebuild.elf"
 sh "$COMPILER" "$KERNEL_SRC" "$REBUILT" --ordinal -1 --regions 0 --scalars 5 --scalar-result >/dev/null
-h1="$(sha256sum "$KERNEL_ELF" | cut -d' ' -f1)"
-h2="$(sha256sum "$REBUILT" | cut -d' ' -f1)"
+h1="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$KERNEL_ELF")"
+h2="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$REBUILT")"
 [ "$h1" = "$h2" ] || { echo "GS_CAP_RUNTIME_FULL=FAIL reason=nondeterministic h1=$h1 h2=$h2" >&2; exit 1; }
 ELF_BYTES="$(wc -c < "$KERNEL_ELF" | tr -d ' ')"
 

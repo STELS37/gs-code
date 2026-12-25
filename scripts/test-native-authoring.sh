@@ -39,8 +39,8 @@ WP_BYTES="$(wc -c < "$WP_CORE" | tr -d ' ')"
 # 2. Deterministic rebuild check on pure-GS classifier & SHA256SUMS verification
 REBUILT="$TMPDIR_NA/kernel_rebuild.elf"
 sh "$COMPILER" "$KERNEL_SRC" "$REBUILT" --ordinal 0 --regions 1 --scalars 0 --geo 65536,0,0 --scalar-result >/dev/null
-h1="$(sha256sum "$KERNEL_ELF" | cut -d' ' -f1)"
-h2="$(sha256sum "$REBUILT" | cut -d' ' -f1)"
+h1="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$KERNEL_ELF")"
+h2="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$REBUILT")"
 [ "$h1" = "$h2" ] || { echo "FAIL: kernel nondeterministic ($h1 != $h2)" >&2; exit 1; }
 "$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sums "$TOOL_DIR" >/dev/null || { echo "FAIL: $TOOL_DIR/SHA256SUMS mismatch" >&2; exit 1; }
 "$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sums "$CORE_DIR" >/dev/null || { echo "FAIL: $CORE_DIR/SHA256SUMS mismatch" >&2; exit 1; }

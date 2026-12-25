@@ -22,8 +22,8 @@ ELF_R1="$TMPDIR_F/fabi_region_1.elf"
 ELF_R2="$TMPDIR_F/fabi_region_2.elf"
 sh "$COMPILER" "$SRC" "$ELF_R1" --ordinal -1 --regions 1 --scalars 0 --geo 64,0,0 --region-result >/dev/null
 sh "$COMPILER" "$SRC" "$ELF_R2" --ordinal -1 --regions 1 --scalars 0 --geo 64,0,0 --region-result >/dev/null
-H_R1="$(sha256sum "$ELF_R1" | cut -d' ' -f1)"
-H_R2="$(sha256sum "$ELF_R2" | cut -d' ' -f1)"
+H_R1="$("$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)/selfhost-pure-gs/bin/gs_env_exec.elf" "$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)/scripts/pure-gs/gs_release_seal.elf" --sha256 "$ELF_R1")"
+H_R2="$("$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)/selfhost-pure-gs/bin/gs_env_exec.elf" "$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)/scripts/pure-gs/gs_release_seal.elf" --sha256 "$ELF_R2")"
 [ "$H_R1" = "$H_R2" ] || { echo "GS_FRAME_ABI=FAIL (region-result nondeterministic)" >&2; exit 1; }
 check_zero_libc "$ELF_R1"
 SZ_R="$(wc -c < "$ELF_R1" | tr -d ' ')"
@@ -33,8 +33,8 @@ ELF_S1="$TMPDIR_F/fabi_scalar_1.elf"
 ELF_S2="$TMPDIR_F/fabi_scalar_2.elf"
 sh "$COMPILER" "$SRC" "$ELF_S1" --ordinal 3 --regions 1 --scalars 0 --geo 64,0,0 --scalar-result >/dev/null
 sh "$COMPILER" "$SRC" "$ELF_S2" --ordinal 3 --regions 1 --scalars 0 --geo 64,0,0 --scalar-result >/dev/null
-H_S1="$(sha256sum "$ELF_S1" | cut -d' ' -f1)"
-H_S2="$(sha256sum "$ELF_S2" | cut -d' ' -f1)"
+H_S1="$("$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)/selfhost-pure-gs/bin/gs_env_exec.elf" "$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)/scripts/pure-gs/gs_release_seal.elf" --sha256 "$ELF_S1")"
+H_S2="$("$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)/selfhost-pure-gs/bin/gs_env_exec.elf" "$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)/scripts/pure-gs/gs_release_seal.elf" --sha256 "$ELF_S2")"
 [ "$H_S1" = "$H_S2" ] || { echo "GS_FRAME_ABI=FAIL (scalar-result nondeterministic)" >&2; exit 1; }
 check_zero_libc "$ELF_S1"
 SZ_S="$(wc -c < "$ELF_S1" | tr -d ' ')"

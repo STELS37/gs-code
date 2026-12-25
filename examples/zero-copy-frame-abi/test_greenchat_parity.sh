@@ -61,8 +61,8 @@ sh "$COMPILER" "$FRAME_SRC" "$FRAME_S1" --ordinal -1 --regions 1 --scalars 0 --g
 sh "$COMPILER" "$FRAME_SRC" "$FRAME_S2" --ordinal -1 --regions 1 --scalars 0 --geo 64,0,0 --scalar-result >/dev/null
 check_zero_libc "$FRAME_S1"
 
-H1="$(sha256sum "$FRAME_S1" | cut -d' ' -f1)"
-H2="$(sha256sum "$FRAME_S2" | cut -d' ' -f1)"
+H1="$("$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)/selfhost-pure-gs/bin/gs_env_exec.elf" "$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)/scripts/pure-gs/gs_release_seal.elf" --sha256 "$FRAME_S1")"
+H2="$("$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)/selfhost-pure-gs/bin/gs_env_exec.elf" "$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)/scripts/pure-gs/gs_release_seal.elf" --sha256 "$FRAME_S2")"
 [ "$H1" = "$H2" ] || { echo "GS_GREENCHAT_FRAME_PARITY=FAIL (nondeterministic ELF)" >&2; exit 1; }
 
 run_frame_scalar() {

@@ -29,8 +29,8 @@ compile_det() {
   e2="$TMPDIR_W3/$label""_2.elf"
   sh "$COMPILER" "$src" "$e1" --ordinal "$ord" --regions "$regs" --scalars "$scs" --geo "$geo" --region-result >/dev/null
   sh "$COMPILER" "$src" "$e2" --ordinal "$ord" --regions "$regs" --scalars "$scs" --geo "$geo" --region-result >/dev/null
-  h1="$(sha256sum "$e1" | cut -d' ' -f1)"
-  h2="$(sha256sum "$e2" | cut -d' ' -f1)"
+  h1="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$e1")"
+  h2="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$e2")"
   [ "$h1" = "$h2" ] || { echo "FAIL: nondeterministic $label ($h1 != $h2)" >&2; exit 1; }
   check_zero_libc "$e1"
 }

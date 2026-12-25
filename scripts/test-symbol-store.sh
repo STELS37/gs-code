@@ -27,13 +27,13 @@ fi
 # 2. Deterministic rebuild check
 REBUILT="$TMPDIR_SS/kernel_rebuild.elf"
 sh "$COMPILER" "$KERNEL_SRC" "$REBUILT" --ordinal 0 --regions 1 --scalars 0 --geo 32,0,0 --scalar-result >/dev/null
-h1="$(sha256sum "$KERNEL_ELF" | cut -d' ' -f1)"
-h2="$(sha256sum "$REBUILT" | cut -d' ' -f1)"
+h1="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$KERNEL_ELF")"
+h2="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$REBUILT")"
 [ "$h1" = "$h2" ] || { echo "GS_SYMBOL_STORE=FAIL (nondeterministic kernel $h1 != $h2)" >&2; exit 1; }
 ELF_BYTES="$(wc -c < "$KERNEL_ELF" | tr -d ' ')"
 
 # 3. SHA256SUMS verification (zero-libc ABI v2 verifier)
-"$ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$ROOT/scripts/pure-gs/gs_release_seal.elf" --sums "$TOOL_DIR" >/dev/null
+"$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sums "$TOOL_DIR" >/dev/null
 
 # 4. Disallowed runtime check on hot-path script
 if grep -v '^[[:space:]]*#' "$STORE" | grep -Eq '(^|[^A-Za-z0-9_])(node|python|python3|awk|perl|ruby)([[:space:]]|$)'; then
@@ -67,14 +67,14 @@ ALPHA_SHA="$("$REPO_ROOT/scripts/gs" query "$SAMPLE" alpha --sha256 | cut -f1)"
 [ "${#ALPHA_SHA}" -eq 64 ] || { echo "GS_SYMBOL_STORE=FAIL (bad sha256 length: $ALPHA_SHA)" >&2; exit 1; }
 
 # 8. Negative patch test: wrong expected hash MUST be rejected and leave file untouched
-BEFORE_FILE_SHA="$(sha256sum "$SAMPLE" | cut -d' ' -f1)"
+BEFORE_FILE_SHA="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$SAMPLE")"
 BAD_REPL="$TMPDIR_SS/bad.gs"
 printf 'fn alpha(x:int) -> int =\n  x + 99;\n' > "$BAD_REPL"
 if "$REPO_ROOT/scripts/gs" patch "$SAMPLE" alpha "$BAD_REPL" --expect-sha256 "0000000000000000000000000000000000000000000000000000000000000000" >/dev/null 2>&1; then
   echo "GS_SYMBOL_STORE=FAIL (negative patch with bad hash unexpectedly succeeded)" >&2
   exit 1
 fi
-AFTER_NEG_FILE_SHA="$(sha256sum "$SAMPLE" | cut -d' ' -f1)"
+AFTER_NEG_FILE_SHA="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$SAMPLE")"
 [ "$BEFORE_FILE_SHA" = "$AFTER_NEG_FILE_SHA" ] || { echo "GS_SYMBOL_STORE=FAIL (negative patch modified file)" >&2; exit 1; }
 
 # 9. Positive patch test: matching expected hash MUST succeed and update symbol sha256

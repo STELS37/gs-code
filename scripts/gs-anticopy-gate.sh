@@ -61,8 +61,8 @@ if [ -d selfhost-pure-gs/src ] && [ -d src/selfhost ]; then
         MIRROR_LINKED=$((MIRROR_LINKED + 1))
       fi
     elif [ -f "src/selfhost/$bn" ]; then
-      h1="$(sha256sum "$f" | cut -d' ' -f1)"
-      h2="$(sha256sum "src/selfhost/$bn" | cut -d' ' -f1)"
+      h1="$("$ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$f")"
+      h2="$("$ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "src/selfhost/$bn")"
       if [ "$h1" != "$h2" ]; then
         echo "GS_ANTICOPY_GATE=FAIL reason=mirror_drift file=$bn selfhost=$h1 src=$h2" >&2
         MIRROR_DRIFT=$((MIRROR_DRIFT + 1))

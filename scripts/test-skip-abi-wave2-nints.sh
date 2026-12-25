@@ -71,8 +71,8 @@ for k in 1 2 3 4 5 6 7 8; do
   printf 'fn sum_r(%s) -> int = %s;\n' "$params" "$expr" > "$src1"
   sh "$COMPILER" "$src1" "$elf1a" --ordinal 0 --regions "$k" --scalars 0 --geo "$geo" --scalar-result >/dev/null
   sh "$COMPILER" "$src1" "$elf1b" --ordinal 0 --regions "$k" --scalars 0 --geo "$geo" --scalar-result >/dev/null
-  h1="$(sha256sum "$elf1a" | cut -d' ' -f1)"
-  h2="$(sha256sum "$elf1b" | cut -d' ' -f1)"
+  h1="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$elf1a")"
+  h2="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$elf1b")"
   [ "$h1" = "$h2" ] || { echo "FAIL: nondeterministic n_int_$k" >&2; exit 1; }
   check_zero_libc "$elf1a"
   pass_int=$((pass_int + 1))

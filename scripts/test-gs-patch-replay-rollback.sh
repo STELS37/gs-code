@@ -31,7 +31,7 @@ grep -q 'GS_REPLAY=PASS' "$TMP/pos_replay.out"
 grep -q 'loss >= 15' "$TARGET"
 
 # (b) Negative --replay case: mutated trace -> rolls back byte-for-byte with FIRST_DIVERGENCE
-PRE_SHA="$(sha256sum "$TARGET" | awk '{print $1}')"
+PRE_SHA="$("$ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$TARGET")"
 printf '%s\n' 'fn policy_route(r: int, dpi: int, loss: int) -> int = 0;' > "$REPL"
 
 set +e
@@ -39,7 +39,7 @@ set +e
 RC=$?
 set -e
 
-POST_SHA="$(sha256sum "$TARGET" | awk '{print $1}')"
+POST_SHA="$("$ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$TARGET")"
 if [ "$RC" -eq 0 ]; then
   echo "FAIL: expected non-zero exit code on diverging --replay trace" >&2
   exit 1
@@ -59,13 +59,13 @@ grep -q 'GS_REPLAY=PASS' "$TMP/combo_pos.out"
 grep -q 'loss >= 12' "$TARGET"
 
 # (c2) Combined --law (FAIL) + --replay (PASS): rolls back byte-for-byte
-COMBO_SHA1="$(sha256sum "$TARGET" | awk '{print $1}')"
+COMBO_SHA1="$("$ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$TARGET")"
 printf '%s\n' 'fn policy_route(r: int, dpi: int, loss: int) -> int = 1;' > "$REPL"
 set +e
 "$PATCH" "$TARGET" policy_route "$REPL" --law "$FAIL_LAW" --replay "$ELF" "$TSV" > "$TMP/combo_law_fail.out" 2>&1
 RC_LAW=$?
 set -e
-COMBO_SHA2="$(sha256sum "$TARGET" | awk '{print $1}')"
+COMBO_SHA2="$("$ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$TARGET")"
 if [ "$RC_LAW" -eq 0 ] || [ "$COMBO_SHA1" != "$COMBO_SHA2" ]; then
   echo "FAIL: combo --law fail did not roll back byte-for-byte" >&2
   exit 1
@@ -78,7 +78,7 @@ set +e
 "$PATCH" "$TARGET" policy_route "$REPL" --law "$PASS_LAW" --replay "$ELF" "$MUT_TSV" > "$TMP/combo_replay_fail.out" 2>&1
 RC_REP=$?
 set -e
-COMBO_SHA3="$(sha256sum "$TARGET" | awk '{print $1}')"
+COMBO_SHA3="$("$ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$TARGET")"
 if [ "$RC_REP" -eq 0 ] || [ "$COMBO_SHA1" != "$COMBO_SHA3" ]; then
   echo "FAIL: combo --replay fail did not roll back byte-for-byte" >&2
   exit 1

@@ -54,7 +54,7 @@ echo "$Q_TENDER"
 WORK="$TMPDIR_T/myvpn_copy.gs"
 REPL="$TMPDIR_T/repl.gs"
 cp "$MYVPN" "$WORK"
-SHA_ORIG="$(sha256sum "$WORK" | cut -d' ' -f1)"
+SHA_ORIG="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$WORK")"
 
 "$GS_CLI" query "$WORK" mvpn_v326_transport --raw > "$REPL"
 
@@ -67,7 +67,7 @@ esac
 
 # 4b. Identity round-trip must produce identical SHA-256
 RT_OUT="$("$GS_CLI" patch "$WORK" mvpn_v326_transport "$REPL")"
-SHA_RT="$(sha256sum "$WORK" | cut -d' ' -f1)"
+SHA_RT="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$WORK")"
 [ "$SHA_ORIG" = "$SHA_RT" ] || { echo "FAIL: round-trip SHA mismatch $SHA_ORIG != $SHA_RT" >&2; exit 1; }
 echo "$RT_OUT"
 
@@ -75,12 +75,12 @@ echo "$RT_OUT"
 sed 's/200/250/' "$REPL" > "$TMPDIR_T/repl_mod.gs"
 "$GS_CLI" patch "$WORK" mvpn_v326_transport - --backup < "$TMPDIR_T/repl_mod.gs" >/dev/null
 [ -f "${WORK}.bak" ] || { echo "FAIL: --backup did not create ${WORK}.bak" >&2; exit 1; }
-SHA_MOD="$(sha256sum "$WORK" | cut -d' ' -f1)"
+SHA_MOD="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$WORK")"
 [ "$SHA_MOD" != "$SHA_ORIG" ] || { echo "FAIL: mutation did not change SHA" >&2; exit 1; }
 
 # Restore original via gs-patch and confirm exact SHA-256 recovery
 "$GS_CLI" patch "$WORK" mvpn_v326_transport "$REPL" >/dev/null
-SHA_RESTORED="$(sha256sum "$WORK" | cut -d' ' -f1)"
+SHA_RESTORED="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$WORK")"
 [ "$SHA_RESTORED" = "$SHA_ORIG" ] || { echo "FAIL: restore SHA mismatch $SHA_RESTORED != $SHA_ORIG" >&2; exit 1; }
 
 # 5. Cross-file dependency graph, reverse deps & transitive invalidation
@@ -127,7 +127,7 @@ esac
 
 # 5b. Negative --expect-sha256 & --expect-file-sha256 mismatch (must exit 3, file untouched)
 LEAF_SHA="$("$STORE_SH" query "$XDIR/base.gs" base_leaf --sha256 | cut -f1)"
-BASE_FILE_SHA_ORIG="$(sha256sum "$XDIR/base.gs" | cut -d' ' -f1)"
+BASE_FILE_SHA_ORIG="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$XDIR/base.gs")"
 LEAF_REPL="$TMPDIR_T/leaf_repl.gs"
 printf 'fn base_leaf(x:int) -> int =\n  x + 2;\n' > "$LEAF_REPL"
 
@@ -139,7 +139,7 @@ RC_BAD_FILE=$?
 set -e
 [ "$RC_BAD_SYM" -eq 3 ] || { echo "FAIL: bad expect-sha256 rc=$RC_BAD_SYM (expected 3)" >&2; exit 1; }
 [ "$RC_BAD_FILE" -eq 3 ] || { echo "FAIL: bad expect-file-sha256 rc=$RC_BAD_FILE (expected 3)" >&2; exit 1; }
-BASE_FILE_SHA_AFTER="$(sha256sum "$XDIR/base.gs" | cut -d' ' -f1)"
+BASE_FILE_SHA_AFTER="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$XDIR/base.gs")"
 [ "$BASE_FILE_SHA_ORIG" = "$BASE_FILE_SHA_AFTER" ] || { echo "FAIL: rejected patch modified base.gs" >&2; exit 1; }
 
 # 5c. Positive transactional patch with --expect-sha256 + --invalidate-dir

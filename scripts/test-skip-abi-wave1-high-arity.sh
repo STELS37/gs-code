@@ -94,8 +94,8 @@ for n in 7 8 9 10 12 16 17 18; do
   printf 'fn sum%s(%s) -> int = %s;\nfn main(x: int) -> int = sum%s(%s) + x;\n' "$n" "$params" "$expr" "$n" "$args" > "$src_c"
   sh "$COMPILER" "$src_c" "$elf_c1" --ordinal 1 --regions 0 --scalars 1 --scalar-result >/dev/null
   sh "$COMPILER" "$src_c" "$elf_c2" --ordinal 1 --regions 0 --scalars 1 --scalar-result >/dev/null
-  h1="$(sha256sum "$elf_c1" | cut -d' ' -f1)"
-  h2="$(sha256sum "$elf_c2" | cut -d' ' -f1)"
+  h1="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$elf_c1")"
+  h2="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$elf_c2")"
   [ "$h1" = "$h2" ] || { echo "FAIL: nondeterministic callee_$n ($h1 != $h2)" >&2; exit 1; }
   check_zero_libc "$elf_c1"
   pack_u64_byte 0 | "$elf_c1" > "$out_c"

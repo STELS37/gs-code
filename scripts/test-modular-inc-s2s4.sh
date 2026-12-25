@@ -51,11 +51,11 @@ fn entry_calc(x:int) -> int =
   helper_a(x) + helper_b(x);
 GS
 
-DEP_B_SHA_ORIG="$(sha256sum "$WORK/dep_b.gs" | cut -d' ' -f1)"
+DEP_B_SHA_ORIG="$("$ROOT_DIR/selfhost-pure-gs/bin/gs_env_exec.elf" "$ROOT_DIR/scripts/pure-gs/gs_release_seal.elf" --sha256 "$WORK/dep_b.gs")"
 
 # 1. Cold multi-module build
 COLD_ERR="$(sh "$INC" "$WORK/main.gs" "$WORK/cold.elf" --cache-dir "$CACHE" --metrics --dep "$WORK/dep_a.gs" --dep "$WORK/dep_b.gs" --regions 0 --scalars 1 --scalar-result 2>&1)"
-COLD_SHA="$(sha256sum "$WORK/cold.elf" | cut -d' ' -f1)"
+COLD_SHA="$("$ROOT_DIR/selfhost-pure-gs/bin/gs_env_exec.elf" "$ROOT_DIR/scripts/pure-gs/gs_release_seal.elf" --sha256 "$WORK/cold.elf")"
 COLD_MS="$(extract_metric "$COLD_ERR" total_ms)"
 COLD_MC="$(extract_token "$COLD_ERR" mod_closure)"
 COLD_SC="$(extract_token "$COLD_ERR" sym_closure)"
@@ -102,7 +102,7 @@ done
 
 # 2. Warm rebuild -> 5/5 HIT, mod_reused=3, mod_rebuilt=0, identical SHA-256
 WARM_ERR="$(sh "$INC" "$WORK/main.gs" "$WORK/warm.elf" --cache-dir "$CACHE" --metrics --dep "$WORK/dep_a.gs" --dep "$WORK/dep_b.gs" --regions 0 --scalars 1 --scalar-result 2>&1)"
-WARM_SHA="$(sha256sum "$WORK/warm.elf" | cut -d' ' -f1)"
+WARM_SHA="$("$ROOT_DIR/selfhost-pure-gs/bin/gs_env_exec.elf" "$ROOT_DIR/scripts/pure-gs/gs_release_seal.elf" --sha256 "$WORK/warm.elf")"
 WARM_MS="$(extract_metric "$WARM_ERR" total_ms)"
 WARM_MR="$(extract_metric "$WARM_ERR" mod_reused)"
 WARM_MB="$(extract_metric "$WARM_ERR" mod_rebuilt)"
@@ -133,7 +133,7 @@ fn helper_a(x:int) -> int =
 GS
 
 INV_ERR="$(sh "$INC" "$WORK/main.gs" "$WORK/inv.elf" --cache-dir "$CACHE" --metrics --dep "$WORK/dep_a.gs" --dep "$WORK/dep_b.gs" --regions 0 --scalars 1 --scalar-result 2>&1)"
-INV_SHA="$(sha256sum "$WORK/inv.elf" | cut -d' ' -f1)"
+INV_SHA="$("$ROOT_DIR/selfhost-pure-gs/bin/gs_env_exec.elf" "$ROOT_DIR/scripts/pure-gs/gs_release_seal.elf" --sha256 "$WORK/inv.elf")"
 INV_MS="$(extract_metric "$INV_ERR" total_ms)"
 INV_MC="$(extract_token "$INV_ERR" mod_closure)"
 INV_SC="$(extract_token "$INV_ERR" sym_closure)"
@@ -161,7 +161,7 @@ NEW_S2_MOD="$(find "$CACHE/s2" -name "${NEW_S2_KEY}*.mod.tsv" | sed -n '1p')"
 
 # 5. Full --force-cold rebuild after dep_a edit -> bit-exact SHA-256 match
 sh "$INC" "$WORK/main.gs" "$WORK/fc.elf" --cache-dir "$CACHE" --force-cold --metrics --dep "$WORK/dep_a.gs" --dep "$WORK/dep_b.gs" --regions 0 --scalars 1 --scalar-result >/dev/null 2>&1
-FC_SHA="$(sha256sum "$WORK/fc.elf" | cut -d' ' -f1)"
+FC_SHA="$("$ROOT_DIR/selfhost-pure-gs/bin/gs_env_exec.elf" "$ROOT_DIR/scripts/pure-gs/gs_release_seal.elf" --sha256 "$WORK/fc.elf")"
 [ "$INV_SHA" = "$FC_SHA" ] || {
   echo "GS_MODULAR_INC_S2S4=FAIL reason=inv_vs_force_cold_mismatch inv=$INV_SHA fc=$FC_SHA" >&2
   exit 1
@@ -176,11 +176,11 @@ grep -v '^import std/bits$' "$MYVPN_SRC" > "$MYVPN_COPY"
 cp "$BITS_SRC" "$BITS_COPY"
 
 MV_COLD_ERR="$(sh "$INC" "$MYVPN_COPY" "$WORK/mv_cold.elf" --cache-dir "$MYVPN_CACHE" --metrics --dep "$BITS_COPY" --regions 0 --scalars 15 --scalar-result 2>&1)"
-MV_COLD_SHA="$(sha256sum "$WORK/mv_cold.elf" | cut -d' ' -f1)"
+MV_COLD_SHA="$("$ROOT_DIR/selfhost-pure-gs/bin/gs_env_exec.elf" "$ROOT_DIR/scripts/pure-gs/gs_release_seal.elf" --sha256 "$WORK/mv_cold.elf")"
 MV_COLD_MS="$(extract_metric "$MV_COLD_ERR" total_ms)"
 
 MV_WARM_ERR="$(sh "$INC" "$MYVPN_COPY" "$WORK/mv_warm.elf" --cache-dir "$MYVPN_CACHE" --metrics --dep "$BITS_COPY" --regions 0 --scalars 15 --scalar-result 2>&1)"
-MV_WARM_SHA="$(sha256sum "$WORK/mv_warm.elf" | cut -d' ' -f1)"
+MV_WARM_SHA="$("$ROOT_DIR/selfhost-pure-gs/bin/gs_env_exec.elf" "$ROOT_DIR/scripts/pure-gs/gs_release_seal.elf" --sha256 "$WORK/mv_warm.elf")"
 MV_WARM_MS="$(extract_metric "$MV_WARM_ERR" total_ms)"
 [ "$MV_COLD_SHA" = "$MV_WARM_SHA" ] || {
   echo "GS_MODULAR_INC_S2S4=FAIL reason=myvpn_warm_sha_mismatch" >&2
@@ -194,7 +194,7 @@ esac
 # Single-file edit on bits.gs copy -> only bits.gs re-indexed (mod_rebuilt=1, mod_reused=1)
 printf '\n// shift4 single-dep edit benchmark marker\n' >> "$BITS_COPY"
 MV_INV_ERR="$(sh "$INC" "$MYVPN_COPY" "$WORK/mv_inv.elf" --cache-dir "$MYVPN_CACHE" --metrics --dep "$BITS_COPY" --regions 0 --scalars 15 --scalar-result 2>&1)"
-MV_INV_SHA="$(sha256sum "$WORK/mv_inv.elf" | cut -d' ' -f1)"
+MV_INV_SHA="$("$ROOT_DIR/selfhost-pure-gs/bin/gs_env_exec.elf" "$ROOT_DIR/scripts/pure-gs/gs_release_seal.elf" --sha256 "$WORK/mv_inv.elf")"
 MV_INV_MS="$(extract_metric "$MV_INV_ERR" total_ms)"
 case "$MV_INV_ERR" in
   *"mod_reused=1"*"mod_rebuilt=1"*) ;;
@@ -202,7 +202,7 @@ case "$MV_INV_ERR" in
 esac
 
 sh "$INC" "$MYVPN_COPY" "$WORK/mv_fc.elf" --cache-dir "$MYVPN_CACHE" --force-cold --metrics --dep "$BITS_COPY" --regions 0 --scalars 15 --scalar-result >/dev/null 2>&1
-MV_FC_SHA="$(sha256sum "$WORK/mv_fc.elf" | cut -d' ' -f1)"
+MV_FC_SHA="$("$ROOT_DIR/selfhost-pure-gs/bin/gs_env_exec.elf" "$ROOT_DIR/scripts/pure-gs/gs_release_seal.elf" --sha256 "$WORK/mv_fc.elf")"
 [ "$MV_INV_SHA" = "$MV_FC_SHA" ] || {
   echo "GS_MODULAR_INC_S2S4=FAIL reason=myvpn_inv_vs_force_cold_mismatch" >&2
   exit 1

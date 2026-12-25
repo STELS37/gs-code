@@ -22,7 +22,7 @@ GS_SHA256="$BIN_DIR/gs_sha256.elf"
 if [ -x "$GS_SHA256" ]; then
   sha256_file() { "$ENV_EXEC" "$GS_SHA256" "$1" | { read -r h _r; printf '%s' "$h"; }; }
 else
-  sha256_file() { sha256sum "$1" | { read -r h _r; printf '%s' "$h"; }; }
+  sha256_file() { "$ROOT_DIR/selfhost-pure-gs/bin/gs_env_exec.elf" "$ROOT_DIR/scripts/pure-gs/gs_release_seal.elf" --sha256 "$1"; }
 fi
 
 extract_metric() {

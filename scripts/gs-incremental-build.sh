@@ -285,7 +285,7 @@ SYM_KERNEL="$ROOT_DIR/tools/gs-symbol-store/gs_symbol_store_kernel.elf"
 _tc_stamp_file="$CACHE_DIR/.tc_stamp"
 _tc_sig=""
 if [ "$NO_CACHE" -eq 0 ] && [ "$FORCE_COLD" -eq 0 ]; then
-  _tc_sig="$(stat -c '%n:%s:%Y' "$BUILDER" "$RESOLVER" "$PROJECTOR" "$EMITTER" "$LINKER" "$ATLAS" $SYM_KERNEL 2>/dev/null | tr '\n' ';')"
+  _tc_sig="$("$ROOT_DIR/selfhost-pure-gs/bin/gs_env_exec.elf" "$ROOT_DIR/scripts/pure-gs/gs_release_seal.elf" --stat-sig "$BUILDER" "$RESOLVER" "$PROJECTOR" "$EMITTER" "$LINKER" "$ATLAS" $SYM_KERNEL 2>/dev/null)"
   if [ -f "$_tc_stamp_file" ]; then
     IFS= read -r _saved_sig < "$_tc_stamp_file" || _saved_sig=""
     if [ "$_saved_sig" = "$_tc_sig" ]; then
