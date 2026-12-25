@@ -637,6 +637,14 @@ else
   fi
   "$CORE_UTIL" dd if="$WORK/s5.out" bs=1 skip=256 count=$(( S5_ELFLEN * 4 )) status=none \
     | "$ENV_EXEC" "$U32_TO_U8" > "$OUT"
+  # S5 may omit trailing zero words; zero-pad to declared S5_ELFLEN to match gs_launcher_p2.elf and ph[0].p_filesz.
+  _OUT_BYTES="$(file_size "$OUT")"
+  if [ "$_OUT_BYTES" -lt "$S5_ELFLEN" ]; then
+    "$CORE_UTIL" dd if=/dev/zero bs=1 count=$(( S5_ELFLEN - _OUT_BYTES )) status=none >> "$OUT"
+  elif [ "$_OUT_BYTES" -gt "$S5_ELFLEN" ]; then
+    echo "Stage 5 (linker) output overflow: got=$_OUT_BYTES expected=$S5_ELFLEN" >&2
+    exit 1
+  fi
   if [ "$NO_CACHE" -eq 0 ]; then
     cas_store "$OUT" "$S5_CACHE_ELF"
   fi
