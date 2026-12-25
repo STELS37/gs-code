@@ -51,3 +51,11 @@
 50_bloom_probe_slot	Bloom	1024	17	179
 51_row_page_count	RowPage	300	7	19
 52_elf_ws_frame_bytes	WebSocket	128	1	178
+53_seccomp_bpf_insn_bytes	SeccompBPF	10	0	80
+54_netlink_msg_align	Netlink	13	16	32
+55_pcap_packet_record_bytes	PCAP	128	1	168
+56_ssh_binary_packet_bytes	SSH	50	32	96
+57_smtp_tag_reply_class	SMTP	250	40	42
+58_imap_tag_seq_budget	IMAP	999	64	70
+59_toml_key_entry_bytes	TOML	12	24	40
+60_pe_coff_frame_bytes	PECOFF	4	13	192
