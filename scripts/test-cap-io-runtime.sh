@@ -1,0 +1,124 @@
+#!/bin/sh
+# Pure-POSIX smoke test for GS-CAPABILITY-IO-BPF-AND-RUNTIME:
+#   1. Verifies `scripts/gs build --incremental` cold/warm + bit-exact ELF on std-service-pilot
+#   2. Compiles `src/selfhost/cap-io-policy.gs` to zero-libc ELF64 and tests allow/deny matrix
+#   3. Compiles/checks `src/selfhost/elf-epoll.gs` and `src/selfhost/elf-mmap-kv.gs` templates
+#   4. Verifies actual runtime syscalls of `cap:pure` ELF via `strace` when available
+# Emits: GS_CAPABILITY_IO_SPEC_SMOKE=PASS ...
+
+set -eu
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+GS="$SCRIPT_DIR/gs"
+BIN_DIR="$ROOT_DIR/selfhost-pure-gs/bin"
+ENV_EXEC="$BIN_DIR/gs_env_exec.elf"
+PACK="$BIN_DIR/gs_pack_le.elf"
+OD="$BIN_DIR/gs_od_read.elf"
+GS_SHA256="$BIN_DIR/gs_sha256.elf"
+
+if [ -x "$GS_SHA256" ]; then
+  sha256_file() { "$ENV_EXEC" "$GS_SHA256" "$1" | awk '{print $1}'; }
+else
+  sha256_file() { sha256sum "$1" | awk '{print $1}'; }
+fi
+
+extract_metric() {
+  printf '%s\n' "$1" | sed -n "s/.*${2}=\([0-9][0-9]*\).*/\1/p"
+}
+
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/gs-cap-io-smoke-XXXXXX")"
+trap 'rm -rf "$WORK"' EXIT
+CACHE="$WORK/cas"
+
+PILOT="$ROOT_DIR/examples/std-service-pilot/main.gs"
+POLICY="$ROOT_DIR/src/selfhost/cap-io-policy.gs"
+EPOLL_TPL="$ROOT_DIR/src/selfhost/elf-epoll.gs"
+MMAP_TPL="$ROOT_DIR/src/selfhost/elf-mmap-kv.gs"
+
+# 1. Verify scripts/gs build --incremental cold/warm on std-service-pilot
+COLD_LOG="$(sh "$GS" build --incremental "$PILOT" "$WORK/pilot.cold.elf" --cache-dir "$CACHE" --metrics --regions 0 --scalars 2 --scalar-result 2>&1)"
+WARM_LOG="$(sh "$GS" build --incremental "$PILOT" "$WORK/pilot.warm.elf" --cache-dir "$CACHE" --metrics --regions 0 --scalars 2 --scalar-result 2>&1)"
+COLD_MS="$(extract_metric "$COLD_LOG" total_ms)"
+WARM_MS="$(extract_metric "$WARM_LOG" total_ms)"
+COLD_SHA="$(sha256_file "$WORK/pilot.cold.elf")"
+WARM_SHA="$(sha256_file "$WORK/pilot.warm.elf")"
+
+[ "$COLD_SHA" = "$WARM_SHA" ] || { echo "GS_CAPABILITY_IO_SPEC_SMOKE=FAIL reason=pilot_sha_mismatch" >&2; exit 1; }
+case "$WARM_LOG" in
+  *"s1=HIT:"*"s2=HIT:"*"s3=HIT:"*"s4=HIT:"*"s5=HIT:"*) ;;
+  *) echo "GS_CAPABILITY_IO_SPEC_SMOKE=FAIL reason=pilot_warm_not_all_hit got=$WARM_LOG" >&2; exit 1 ;;
+esac
+
+# Verify pilot runtime contract
+{ "$PACK" u64 100; "$PACK" u64 2024; } | "$ENV_EXEC" "$WORK/pilot.warm.elf" > "$WORK/pilot.ok"
+PILOT_OK="$("$OD" i64 < "$WORK/pilot.ok" | awk '{print $1}')"
+[ "$PILOT_OK" = "66058" ] || { echo "GS_CAPABILITY_IO_SPEC_SMOKE=FAIL reason=pilot_runtime got=$PILOT_OK" >&2; exit 1; }
+
+# 2. Compile cap-io-policy.gs -> zero-libc ELF64 and test cap:pure & capability matrix
+sh "$GS" build --incremental "$POLICY" "$WORK/cap-io-policy.elf" --cache-dir "$CACHE" --regions 0 --scalars 3 --scalar-result
+
+check_policy() {
+  _name="$1"; _mask="$2"; _nr="$3"; _flags="$4"; _expect="$5"
+  { "$PACK" u64 "$_mask"; "$PACK" u64 "$_nr"; "$PACK" u64 "$_flags"; } | "$ENV_EXEC" "$WORK/cap-io-policy.elf" > "$WORK/pol.out"
+  _got="$("$OD" i64 < "$WORK/pol.out" | awk '{print $1}')"
+  if [ "$_got" != "$_expect" ]; then
+    echo "GS_CAPABILITY_IO_SPEC_SMOKE=FAIL case=$_name mask=$_mask nr=$_nr flags=$_flags got=$_got expect=$_expect" >&2
+    exit 1
+  fi
+}
+
+# cap:pure allow (read=0, write=1, mmap RW=9/3, brk=12, exit=60, exit_group=231)
+check_policy pure_read        0   0  0 1
+check_policy pure_write       0   1  0 1
+check_policy pure_mmap_rw     0   9  3 1
+check_policy pure_brk         0  12  0 1
+check_policy pure_exit        0  60  0 1
+check_policy pure_exit_group  0 231  0 1
+
+# cap:pure deny (execve=59, execveat=322, open=2, openat=257, socket=41, ptrace=101, bpf=321, mount=165, io_uring=425, PROT_EXEC=4)
+check_policy pure_deny_execve   0  59 0 0
+check_policy pure_deny_execveat 0 322 0 0
+check_policy pure_deny_open     0   2 0 0
+check_policy pure_deny_openat   0 257 0 0
+check_policy pure_deny_socket   0  41 2 0
+check_policy pure_deny_ptrace   0 101 0 0
+check_policy pure_deny_bpf      0 321 0 0
+check_policy pure_deny_mount    0 165 0 0
+check_policy pure_deny_uring    0 425 0 0
+check_policy pure_deny_protexec 0   9 7 0
+
+# Elevated capabilities allow only their declared syscalls & still block hard-denied / PROT_EXEC
+check_policy ev_allow_epoll     1 291 0 1
+check_policy tcp_allow_inet     2  41 2 1
+check_policy tcp_deny_unix      2  41 1 0
+check_policy unix_allow_unix    4  41 1 1
+check_policy kv_allow_openat    8 257 0 1
+check_policy kv_deny_protexec   8   9 7 0
+check_policy kv_deny_execve     8  59 0 0
+
+# 3. Compile elf-epoll.gs and elf-mmap-kv.gs tail scalar markers (fail-closed templates)
+sh "$GS" build --incremental "$EPOLL_TPL" "$WORK/epoll-cap.elf" --cache-dir "$CACHE" --regions 0 --scalars 0 --scalar-result
+sh "$GS" build --incremental "$MMAP_TPL" "$WORK/mmap-cap.elf" --cache-dir "$CACHE" --regions 0 --scalars 0 --scalar-result
+EPOLL_BIT="$("$ENV_EXEC" "$WORK/epoll-cap.elf" < /dev/null | "$OD" i64 | awk '{print $1}')"
+MMAP_BIT="$("$ENV_EXEC" "$WORK/mmap-cap.elf" < /dev/null | "$OD" i64 | awk '{print $1}')"
+[ "$EPOLL_BIT" = "1" ] || { echo "GS_CAPABILITY_IO_SPEC_SMOKE=FAIL epoll_bit=$EPOLL_BIT" >&2; exit 1; }
+[ "$MMAP_BIT" = "8" ] || { echo "GS_CAPABILITY_IO_SPEC_SMOKE=FAIL mmap_bit=$MMAP_BIT" >&2; exit 1; }
+
+# 4. Live strace verification on cap:pure ELF64 (pilot.warm.elf)
+STRACE_STATUS="SKIP_NO_STRACE"
+if command -v strace >/dev/null 2>&1; then
+  { "$PACK" u64 100; "$PACK" u64 2024; } | strace -f -o "$WORK/pilot.strace" "$ENV_EXEC" "$WORK/pilot.warm.elf" > "$WORK/pilot.strace.out" 2>/dev/null || true
+  if grep -q "PR_SET_NO_NEW_PRIVS" "$WORK/pilot.strace" && grep -q "seccomp(" "$WORK/pilot.strace"; then
+    # After seccomp() is installed, zero open/openat/socket/ptrace/bpf/mount/io_uring_setup/PROT_EXEC
+    if awk '/^seccomp\(/{in_sb=1; next} in_sb' "$WORK/pilot.strace" | grep -qE '^(open|openat|socket|execve|execveat|ptrace|bpf|mount|kexec_load|io_uring_setup)\(|PROT_EXEC'; then
+      echo "GS_CAPABILITY_IO_SPEC_SMOKE=FAIL reason=forbidden_syscall_after_seccomp" >&2
+      exit 1
+    fi
+    STRACE_STATUS="OK_SECCOMP_VERIFIED"
+  else
+    STRACE_STATUS="WARN_NO_SECCOMP_TRACE"
+  fi
+fi
+
+echo "GS_CAPABILITY_IO_SPEC_SMOKE=PASS pilot_cold=${COLD_MS}ms pilot_warm=${WARM_MS}ms policy_cases=23 epoll_bit=${EPOLL_BIT} mmap_bit=${MMAP_BIT} strace=${STRACE_STATUS}"

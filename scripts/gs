@@ -113,6 +113,25 @@ case "$CMD" in
     exit 2
     ;;
   build)
+    _inc=0
+    if [ "${1:-}" = "--incremental" ]; then
+      _inc=1
+      shift
+    fi
+    if [ "$_inc" -eq 1 ]; then
+      if [ "$#" -lt 2 ]; then
+        echo "Usage: scripts/gs build --incremental <entry.gs> <output.elf> [opts...]" >&2
+        exit 2
+      fi
+      _entry="$1"
+      _out="$2"
+      shift 2
+      if [ -x "$SCRIPTS_DIR/gs-incremental-build.sh" ]; then
+        exec "$SCRIPTS_DIR/gs-incremental-build.sh" "$_entry" "$_out" --resolve-imports "$@"
+      fi
+      echo "GS_UNIFIED_CLI=FAIL (missing or non-executable: $SCRIPTS_DIR/gs-incremental-build.sh)" >&2
+      exit 1
+    fi
     if [ -x "$SCRIPTS_DIR/gs-build.sh" ]; then
       exec "$SCRIPTS_DIR/gs-build.sh" "$@"
     fi
