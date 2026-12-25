@@ -146,5 +146,3 @@ src/adapters/typescript-types.mjs	adapters_pure_logic_14	selfhost-pure-gs/src-cl
 src/adapters/typescript-zero-frontend.mjs	adapters_pure_logic_14	integration/src-adapters-stdlib-zero-libc/adapters_pure_logic_gate.elf	test/*.test.mjs
 src/adapters/typescript-zero-provider.mjs	adapters_pure_logic_14	integration/src-adapters-stdlib-zero-libc/adapters_pure_logic_gate.elf	src/adapters/*.mjs
 src/adapters/typescript.mjs	adapters_pure_logic_14	selfhost-pure-gs/src-clusters/adapters-ts-unified/gs_adapters_ts_unified.elf	test/*.test.mjs
-src/native-zero-cli.mjs	state_journal_memory_fs	selfhost-pure-gs/src-clusters/native-zero-cli/gs_native_zero_cli.elf	cli/*.mjs
-src/zero-dep-mcp-client.mjs	state_journal_memory_fs	selfhost-pure-gs/src-clusters/zero-dep-mcp-client/gs_zero_dep_mcp_client.elf	test/*.test.mjs

@@ -30,10 +30,13 @@ extern u64 gs_cstr_len(const char *s);
 
 #include "gs_manifest_check.h"
 
+#define SYS_pipe   22L
+#define SYS_dup2   33L
 #define SYS_fork   57L
 #define SYS_execve 59L
 #define SYS_exit   60L
 #define SYS_wait4  61L
+#define SYS_write  1L
 
 static inline i64 sc0(i64 nr) {
     i64 r;
@@ -80,7 +83,78 @@ static int check_elf64_zero_libc(const u8 *buf, u64 len) {
     return 1;
 }
 
-static int run_selftest_child(const char *path, const char *arg) {
+static int run_selftest_stdin(const char *path, const u8 *inbuf, u64 inlen, int check_out, u64 expected_out) {
+    int in_p[2] = {-1, -1};
+    int out_p[2] = {-1, -1};
+    if (sc3(SYS_pipe, (i64)in_p, 0, 0) < 0) return 0;
+    if (check_out && sc3(SYS_pipe, (i64)out_p, 0, 0) < 0) {
+        (void)gs_sys_close(in_p[0]);
+        (void)gs_sys_close(in_p[1]);
+        return 0;
+    }
+    i64 pid = sc0(SYS_fork);
+    if (pid < 0) {
+        (void)gs_sys_close(in_p[0]);
+        (void)gs_sys_close(in_p[1]);
+        if (check_out) { (void)gs_sys_close(out_p[0]); (void)gs_sys_close(out_p[1]); }
+        return 0;
+    }
+    if (pid == 0) {
+        (void)sc3(SYS_dup2, in_p[0], 0, 0);
+        (void)gs_sys_close(in_p[0]);
+        (void)gs_sys_close(in_p[1]);
+        if (check_out) {
+            (void)sc3(SYS_dup2, out_p[1], 1, 0);
+            (void)gs_sys_close(out_p[0]);
+            (void)gs_sys_close(out_p[1]);
+        } else {
+            (void)gs_sys_close(1);
+        }
+        (void)gs_sys_close(2);
+        const char *argv[2] = {path, (const char *)0};
+        const char *envp[1] = {(const char *)0};
+        (void)sc3(SYS_execve, (i64)path, (i64)argv, (i64)envp);
+        (void)sc3(SYS_exit, 127, 0, 0);
+        for (;;) {}
+    }
+    (void)gs_sys_close(in_p[0]);
+    if (inlen > 0) {
+        (void)sc3(SYS_write, in_p[1], (i64)inbuf, (i64)inlen);
+    }
+    (void)gs_sys_close(in_p[1]);
+    int out_ok = 1;
+    if (check_out) {
+        (void)gs_sys_close(out_p[1]);
+        u8 obuf[8];
+        u64 got = 0;
+        while (got < 8) {
+            i64 n = gs_sys_read(out_p[0], obuf + got, 8 - got);
+            if (n <= 0) break;
+            got += (u64)n;
+        }
+        (void)gs_sys_close(out_p[0]);
+        if (got != 8 || gs_mc_rd64(obuf) != expected_out) out_ok = 0;
+    }
+    int status = 0;
+    i64 wr = sc4(SYS_wait4, pid, (i64)&status, 0, 0);
+    if (wr != pid) return 0;
+    if ((status & 0x7f) != 0) return 0;
+    return out_ok && (((status >> 8) & 0xff) == 0);
+}
+
+static int run_selftest_child(const char *path, const char *arg, int mode) {
+    if (mode == 1) {
+        u8 z8[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+        return run_selftest_stdin(path, z8, 8, 0, 0);
+    }
+    if (mode == 2) {
+        u8 a_pos[64];
+        u8 a_neg[64];
+        for (u64 i = 0; i < 64; i++) { a_pos[i] = 0; a_neg[i] = 0; }
+        a_pos[56] = 1; /* g = 1 (has_py_ext = 1) -> expect 0 */
+        return run_selftest_stdin(path, a_pos, 64, 1, 0) &&
+               run_selftest_stdin(path, a_neg, 64, 1, 207);
+    }
     i64 pid = sc0(SYS_fork);
     if (pid < 0) return 0;
     if (pid == 0) {
@@ -107,18 +181,22 @@ typedef struct {
     const char *rel_path;
     const char *selftest_arg;
     int required;
+    int mode; /* 0 = cli arg, 1 = stdin 8 zero bytes, 2 = stdin 64B scalar ABI */
 } cluster_entry_t;
 
-static const cluster_entry_t k_clusters[9] = {
-    {"compiler-codegen",      "selfhost-pure-gs/src-clusters/compiler-codegen/gs_compiler_codegen.elf",           "selftest",   1},
-    {"tensor-visual",         "selfhost-pure-gs/src-clusters/tensor-visual/gs_tensor_visual_core.elf",            "--selftest", 1},
-    {"lang-proof-records",    "selfhost-pure-gs/src-clusters/lang-proof-records/gs_lang_proof_records.elf",       "selftest",   1},
-    {"runtime-io-journal",    "selfhost-pure-gs/src-clusters/runtime-io-journal/gs_runtime_io_journal.elf",       "selftest",   1},
-    {"migration-elf-scanner", "selfhost-pure-gs/src-clusters/migration-elf-scanner/gs_migration_elf_scanner.elf", "selftest",   1},
-    {"raster-png-decode",     "selfhost-pure-gs/src-clusters/raster-png-decode/gs_raster_png_decode.elf",         "selftest",   1},
-    {"doc-generator",         "selfhost-pure-gs/src-clusters/doc-generator/gs_doc_generator.elf",                 "selftest",   1},
-    {"native-zero-cli",       "selfhost-pure-gs/src-clusters/native-zero-cli/gs_native_zero_cli.elf",             "selftest",   1},
-    {"zero-dep-mcp-client",   "selfhost-pure-gs/src-clusters/zero-dep-mcp-client/gs_zero_dep_mcp_client.elf",     "selftest",   1}
+#define K_CLUSTER_COUNT 11U
+static const cluster_entry_t k_clusters[K_CLUSTER_COUNT] = {
+    {"compiler-codegen",          "selfhost-pure-gs/src-clusters/compiler-codegen/gs_compiler_codegen.elf",                   "selftest",   1, 0},
+    {"tensor-visual",             "selfhost-pure-gs/src-clusters/tensor-visual/gs_tensor_visual_core.elf",                    "--selftest", 1, 0},
+    {"lang-proof-records",        "selfhost-pure-gs/src-clusters/lang-proof-records/gs_lang_proof_records.elf",               "selftest",   1, 0},
+    {"runtime-io-journal",        "selfhost-pure-gs/src-clusters/runtime-io-journal/gs_runtime_io_journal.elf",               "selftest",   1, 0},
+    {"migration-elf-scanner",     "selfhost-pure-gs/src-clusters/migration-elf-scanner/gs_migration_elf_scanner.elf",         "selftest",   1, 0},
+    {"raster-png-decode",         "selfhost-pure-gs/src-clusters/raster-png-decode/gs_raster_png_decode.elf",                 "selftest",   1, 0},
+    {"doc-generator",             "selfhost-pure-gs/src-clusters/doc-generator/gs_doc_generator.elf",                         "selftest",   1, 0},
+    {"native-zero-cli",           "selfhost-pure-gs/src-clusters/native-zero-cli/gs_native_zero_cli.elf",                     "selftest",   1, 0},
+    {"zero-dep-mcp-client",       "selfhost-pure-gs/src-clusters/zero-dep-mcp-client/gs_zero_dep_mcp_client.elf",             "selftest",   1, 0},
+    {"adapters-pure-logic",       "selfhost-pure-gs/src-clusters/adapters-pure-logic/gs_adapters_pure_logic_core.elf",        "",           1, 2},
+    {"theorem-pattern-canonical", "selfhost-pure-gs/src-clusters/theorem-pattern-canonical/gs_theorem_pattern_canonical.elf", "",           1, 1}
 };
 
 static int join_path(const char *root, const char *rel, char out[512]) {
@@ -145,7 +223,7 @@ int gs_main(int argc, char **argv) {
     }
 
     u64 present = 0, passed = 0, failed = 0, sha_ok = 0, elf_ok = 0, st_ok = 0;
-    for (u64 i = 0; i < 9; i++) {
+    for (u64 i = 0; i < K_CLUSTER_COUNT; i++) {
         char full[512];
         if (!join_path(root, k_clusters[i].rel_path, full)) {
             failed++;
@@ -193,7 +271,7 @@ int gs_main(int argc, char **argv) {
 
         int mrc = gs_manifest_verify_file(full, g_fbuf, got, g_mbuf, sizeof(g_mbuf));
         int eok = check_elf64_zero_libc(g_fbuf, got);
-        int sok = run_selftest_child(full, k_clusters[i].selftest_arg);
+        int sok = run_selftest_child(full, k_clusters[i].selftest_arg, k_clusters[i].mode);
 
         if (mrc == 0) sha_ok++;
         if (eok) elf_ok++;
@@ -221,7 +299,7 @@ int gs_main(int argc, char **argv) {
     }
 
     out_str("GS_SRC_CLUSTERS_GATE=");
-    out_str((failed == 0 && passed == 9) ? "PASS" : "FAIL");
+    out_str((failed == 0 && passed == K_CLUSTER_COUNT) ? "PASS" : "FAIL");
     out_str(" clusters=");
     out_u64(passed);
     out_str("/");
@@ -239,5 +317,5 @@ int gs_main(int argc, char **argv) {
     out_str("/");
     out_u64(present);
     out_str(" O_NOFOLLOW=0400000 env=empty\n");
-    return (failed == 0 && passed == 9) ? 0 : 1;
+    return (failed == 0 && passed == K_CLUSTER_COUNT) ? 0 : 1;
 }
