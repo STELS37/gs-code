@@ -14,7 +14,7 @@ fn dc_form(g:ints,p:int,k:int) -> int =
 fn dc_typeof(s:ints,n:int) -> int = n>0&&n<=dc_g(s,4) ? dc_g(s,(2057+26*(n-1))+1) : 0;
 fn dc_zero(s:ints,i:int) -> ints = dc_set2(dc_set2(s,i,0,i+262144,0),i+524288,0,i+786432,0);
 fn dc_find_step(old:int,i:int,s:ints,g:ints,id:int) -> int =
- dc_g(g,dc_g(s,950000+i))==id ? i+1 : old;
+ dc_g(g,dc_g(s,970000+i))==id ? i+1 : old;
 fn dc_find(s:ints,g:ints,id:int) -> int =
  iterate(dc_find_step,dc_g(g,2),0,s,g,id)-1;
 fn dc_index(s:ints,q:int,g:ints) -> ints =
@@ -23,9 +23,9 @@ fn dc_index(s:ints,q:int,g:ints) -> ints =
  n<1||n>4096||root<1||root>n||end>ints_len(g)||id<2||id>dc_g(g,6)+1||
  iterate(dc_find_step,q,0,s,g,id)!=0||dc_g(g,p+3)!=2||dc_g(g,p+4)!=p+15||
  f<0||f>20||dc_type(dc_g(g,p+8))==0 ? dc_bad(s) :
- ints_set(dc_set2(s,950000+q,p,2,end),6,dc_g(s,6)+n);
+ ints_set(dc_set2(s,970000+q,p,2,end),6,dc_g(s,6)+n);
 fn dc_dep_owned_go(s:ints,t:int,q:int) -> ints =
- dc_g(s,7)!=1||t!=19&&t!=61&&t!=46||q>=0&&q<512&&dc_g(s,950512+q)==1 ? s : ints_set(s,7,0);
+ dc_g(s,7)!=1||t!=19&&t!=61&&t!=46||q>=0&&q<1024&&dc_g(s,971024+q)==1 ? s : ints_set(s,7,0);
 
 fn dc_dep_owned(s:ints,j:int,g:ints,p:int) -> ints =
  let row=p+15+11*j in
@@ -50,7 +50,7 @@ fn dc_base(s:ints,loc:int,n:int,out:int,op:int,ty:int) -> ints =
 fn dc_b42(s:ints,loc:int,n:int,out:int,ec:int) -> ints = dc_s2(dc_base(s,loc,n,out,42,3),out+3,ec,loc);
 fn dc_args_done(s:ints,out:int,op:int) -> ints = dc_g(s,5)!=1 ? s : op==5 ? ints_set(s,out+1,dc_td(s,out+7)) : op==37 ? ints_set(s,out+1,dc_td(s,out+8)) : s;
 fn dc_regular_go(s:ints,g:ints,row:int,loc:int,op:int,n:int,out:int,call:int,id:int,cq:int,cp:int,ar:int,rt:int) -> ints =
- ar<1||ar>20||rt==0||(call==1&&((ar>8&&dc_g(g,row+11)!=0)||cq<0||dc_g(s,950512+cq)!=1||dc_g(g,cp+7)!=(op==46?ar+1:ar)||((op==4||op==46)&&(ar<2||dc_form(g,cp,1)!=1||dc_form(g,cp,0)!=rt||(op==46&&(ar>19||dc_form(g,cp,2)!=1)))))) ? dc_bad(s) :
+ ar<1||ar>20||rt==0||(call==1&&((ar>8&&dc_g(g,row+11)!=0)||cq<0||dc_g(s,971024+cq)!=1||dc_g(g,cp+7)!=(op==46?ar+1:ar)||((op==4||op==46)&&(ar<2||dc_form(g,cp,1)!=1||dc_form(g,cp,0)!=rt||(op==46&&(ar>19||dc_form(g,cp,2)!=1)))))) ? dc_bad(s) :
  dc_args_done(iterate(dc_arg,ar,(ints_set(dc_s2((dc_s2(dc_base(s,loc,n,out,op,rt),out+4,call==1?id:0,ar)),8,op,cp),8+2,out)),g,row,loc),out,op);
 fn dc_regular_prep(s:ints,g:ints,row:int,loc:int,op:int,n:int,id:int,cq:int,cp:int,call:int) -> ints =
  let ar=call==1?dc_g(g,row+2):(op==5||op==7||op==8||op==29||op==37||op==45 ? 3 : op==6||op==12||op==21||op==30||op==31||op==36||op==44 ? 1 : op>=9&&op<=20||op==22||op==28||op>=32&&op<=35 ? 2 : 0),rt=call==1?dc_type(dc_g(g,cp+8)):op==8?3:op==28||op==29?5:op==30?6:op>=13&&op<=21?2:1 in
@@ -98,7 +98,7 @@ fn dc_row_mid(s:ints,g:ints,p:int,row:int,loc:int,n:int,out:int,t:int,op:int,slo
  t==43 ? (let r1=dc_g(g,row+1),r2=dc_g(g,row+2),na=dc_g(s,880000+r1),nb=dc_g(s,880000+r2),ha=na>0?(2057+26*(na-1)):0,hb=nb>0?(2057+26*(nb-1)):0,la=dc_ints_len(s,r1),lb=dc_ints_len(s,r2) in
  dc_row_43_go(s,loc,n,out,na,nb,ha,hb,la,lb)) :
  t==17||t==18 ? ints_set(dc_base(s,loc,n,out,op,2),out+3,t==18?1:0):
- (let call=op>=3&&op<=4||op==46,id=dc_g(g,row+1),cq=dc_find(s,g,id),cp=cq>=0&&cq<512?dc_g(s,950000+cq):0 in
+ (let call=op>=3&&op<=4||op==46,id=dc_g(g,row+1),cq=dc_find(s,g,id),cp=cq>=0&&cq<1024?dc_g(s,970000+cq):0 in
  dc_regular_prep(s,g,row,loc,op,n,id,cq,cp,call?1:0))));
 
 fn dc_row_go(s:ints,g:ints,p:int,row:int,loc:int,t:int,op:int,n:int) -> ints =
@@ -114,11 +114,11 @@ fn dc_signature(s:ints,k:int,g:ints,p:int,at:int) -> ints = dc_g(s,5)!=1?s:let i
 fn dc_close(s:ints,q:int,p:int,g:ints) -> ints = dc_g(s,5)!=1?s:
  let n=dc_g(s,3),top=dc_g(s,880000+dc_g(g,p+6)),rt=dc_type(dc_g(g,p+8)),at=920000+44*n,a=dc_g(g,p+7) in
  top<1||rt!=dc_typeof(s,top)?dc_bad(s):
- ints_set(iterate(dc_signature,a,dc_set2(dc_s4(s,at,dc_g(g,p),top,a,rt),950512+q,1,951024+n,q),g,p,at),3,n+1);
+ ints_set(iterate(dc_signature,a,dc_set2(dc_s4(s,at,dc_g(g,p),top,a,rt),971024+q,1,972048+n,q),g,p,at),3,n+1);
 fn dc_ready(s:ints,q:int,p:int,g:ints,n:int) -> ints = dc_g(s,7)!=1?s:
  dc_close(iterate(dc_row,n,ints_set(s,7,0),g,p),q,p,g);
-fn dc_one(s:ints,q:int,g:ints) -> ints = dc_g(s,5)!=1||dc_g(s,950512+q)==1?s:
- let p=dc_g(s,950000+q),n=dc_g(g,p+5) in dc_ready(iterate(dc_dep_owned,n,ints_set(s,7,1),g,p),q,p,g,n);
+fn dc_one(s:ints,q:int,g:ints) -> ints = dc_g(s,5)!=1||dc_g(s,971024+q)==1?s:
+ let p=dc_g(s,970000+q),n=dc_g(g,p+5) in dc_ready(iterate(dc_dep_owned,n,ints_set(s,7,1),g,p),q,p,g,n);
 fn dc_pass(s:ints,k:int,g:ints) -> ints = let n=dc_g(g,2) in dc_g(s,5)!=1||dc_g(s,3)==n?s:iterate(dc_one,n,s,g);
 fn dc_copy(s:ints,i:int,to:int) -> ints = ints_set(s,to+i,dc_g(s,920000+i));
 fn dc_region_count(acc:int,k:int,g:ints,p:int) -> int = let t=dc_form(g,p,k) in t==3 ? (acc<8?acc+1:9) : t!=0?acc:9;
@@ -141,7 +141,7 @@ fn dc_publish_go(s:ints,g:ints,f:int,n:int,p:int,a:int,regions:int,mode:int,owne
   (loanB<0||loanB>524288||(loanB>0&&loanA==0))||(loanC<0||loanC>524288||(loanC>0&&loanB==0))||(loanD<0||loanD>524288||(loanD>0&&loanC==0))||(loanE<0||loanE>524288||(loanE>0&&loanD==0))||(loanF<0||loanF>524288||(loanF>0&&loanE==0))||(loanG<0||loanG>524288||(loanG>0&&loanF==0)) ? dc_bad(s) :
   let c0=iterate(dc_copy,44*f,s,2057+26*n) in dc_s2(dc_s4(dc_s5(iterate(dc_copy_pool,pl,(regions>3 ? dc_s5(c0,eb,loanC,loanD,loanE,loanF,loanG) : c0),g,psrc,eb+ext),2048,61101,n,f,f,dc_mode_tag(mode,a,g,p,regions)),2053,owner,loanA,loanB,4*(owner+loanA+loanB+loanC+loanD+loanE+loanF+loanG)),0,1,tot);
 fn dc_publish(s:ints,g:ints,owner:int,loanA:int,loanB:int,loanC:int,loanD:int,loanE:int,loanF:int,loanG:int) -> ints =
-  let f=dc_g(g,2),p=dc_g(s,950000+dc_g(s,951024+f-1)),a=dc_g(g,p+7),regions=iterate(dc_region_count,a,0,g,p),
+  let f=dc_g(g,2),p=dc_g(s,970000+dc_g(s,972048+f-1)),a=dc_g(g,p+7),regions=iterate(dc_region_count,a,0,g,p),
   nreg=loanG>0?8:loanF>0?7:loanE>0?6:loanD>0?5:loanC>0?4:loanB>0?3:loanA>0?2:1 in
   dc_publish_go(s,g,f,dc_g(s,4),p,a,regions,dc_pub_mode(s,g,p,a,regions,nreg),owner,loanA,loanB,loanC,loanD,loanE,loanF,loanG);
 
@@ -152,6 +152,6 @@ fn gs_source_inventory_typed(s:ints,g:ints,owner:int,loanA:int,loanB:int,loanC:i
  let f=dc_g(g,2),n=dc_g(g,3),pl=dc_g(g,7) in
  ints_len(s)!=1048576||ints_len(g)<34||ints_len(g)>393216||
  dc_g(g,0)!=61423||dc_g(g,1)!=1||dc_g(g,5)!=ints_len(g)||dc_g(g,6)<1||
- pl<0||pl>32768||f<1||f>512||n<1||n>28500||8+15*f+11*n+pl!=ints_len(g)?
+ pl<0||pl>32768||f<1||f>1024||n<1||n>28500||8+15*f+11*n+pl!=ints_len(g)?
  ints_set(s,0,0):
  dc_schedule(iterate(dc_index,f,dc_set2(iterate(dc_zero,262144,s),2,8,5,1),g),g,owner,loanA,loanB,loanC,loanD,loanE,loanF,loanG);
