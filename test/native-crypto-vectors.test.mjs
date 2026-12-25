@@ -50,7 +50,7 @@ test("NIST SP 800-38D AES-256-GCM official Test Cases 13-16 and 64-bit length bl
   assert.throws(()=>nativeAes256GcmOpen(k15,iv15,badAad,c16,t16),/authentication failed/);
 
   // Verify gcm_length_block splits >= 2^29 byte counts into exact 64-bit bit-lengths (no 32-bit wrap)
-  const aesProg=compileNative(readGs("aes-gcm.gs"));
+  const aesProg=compileNative(readGs("arena-ops.gs")+"\n"+readGs("aes-gcm.gs"));
   const state=Array(104).fill(0);
   // Set H = 0 so GHASH_H(X) = 0, and inspect the staged length block words [84..87].
   // With H = 0, gcm_hash_block writes X into [84..87] after XORing with Y=0.
@@ -135,12 +135,12 @@ test("FIPS 202 SHA-3 and SHAKE official empty-message and abc vectors",()=>{
 });
 
 test("ML-KEM, ML-DSA and pq-packed boundary arithmetic and constant-time selection",()=>{
-  const mlkem=compileNative(readGs("mlkem-polynomial.gs"));
+  const mlkem=compileNative(readGs("arena-ops.gs")+"\n"+readGs("mlkem-polynomial.gs"));
   assert.equal(runNativeProgram(mlkem,"mlkem_reduce_product",{n:0n}),0n);
   assert.equal(runNativeProgram(mlkem,"mlkem_reduce_product",{n:3328n*3328n}),1n);
   assert.equal(runNativeProgram(mlkem,"mlkem_quotient",{n:3328n*3328n}),3327n);
 
-  const mldsa=compileNative(readGs("mldsa-polynomial.gs"));
+  const mldsa=compileNative(readGs("arena-ops.gs")+"\n"+readGs("mldsa-polynomial.gs"));
   for(const gamma of [95232n,261888n]){
     assert.equal(runNativeProgram(mldsa,"mldsa_high",{a:0n,gamma}),0n);
     assert.equal(runNativeProgram(mldsa,"mldsa_high",{a:8380416n,gamma}),0n);
@@ -149,7 +149,7 @@ test("ML-KEM, ML-DSA and pq-packed boundary arithmetic and constant-time selecti
   }
   assert.equal(runNativeProgram(mldsa,"mldsa_mul",{a:8380416n,b:8380416n}),1n);
 
-  const kemProto=compileNative(readGs("mlkem-protocol.gs")+"\n"+readGs("mlkem-polynomial.gs")+"\n"+readGs("pq-packed.gs")+"\n"+readGs("keccak.gs"));
+  const kemProto=compileNative(readGs("arena-ops.gs")+"\n"+readGs("mlkem-protocol.gs")+"\n"+readGs("mlkem-polynomial.gs")+"\n"+readGs("pq-packed.gs")+"\n"+readGs("keccak.gs"));
   // Verify constant-time implicit rejection selector on d=0, 1, 0x80000000, 0xffffffff
   for(const [d,expected] of [[0n,0xaaaa5555n],[1n,0x12345678n],[0x80000000n,0x12345678n],[0xffffffffn,0x12345678n]]){
     const arena=Array(4400).fill(0);
@@ -160,7 +160,7 @@ test("ML-KEM, ML-DSA and pq-packed boundary arithmetic and constant-time selecti
     assert.equal(out[4301],expected);
   }
 
-  const pq=compileNative(readGs("keccak.gs")+"\n"+readGs("pq-packed.gs"));
+  const pq=compileNative(readGs("arena-ops.gs")+"\n"+readGs("keccak.gs")+"\n"+readGs("pq-packed.gs"));
   for(const rate of [18n,26n,34n,36n,42n]){
     for(const n of [0n,rate-1n,rate,rate+1n,0x7fffffffn,0xffffffffn]){
       assert.equal(runNativeProgram(pq,"pq_rate_quotient",{n,rate}),n/rate);

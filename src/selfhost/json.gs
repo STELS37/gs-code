@@ -26,13 +26,12 @@ fn json_attach(s:ints,node:int,parent:int)->ints =
     let last=arena_get_or_neg1(s,16+10*(parent)+(6)) in
     let children=arena_get_or_neg1(s,16+10*(parent)+(7))+1 in
     let linked=last<0 ? ints_set(s,16+10*(parent)+(4),node) : ints_set(s,16+10*(last)+(5),node) in
-    ints_set(json_put(linked,parent,6,node),16+10*(parent)+(7),children);
+    ints_set(ints_set(linked,16+10*(parent)+(6),node),16+10*(parent)+(7),children);
 fn json_alloc(s:ints,kind:int,pos:int)->ints =
   let node=arena_get(s,2) in
   let parent=arena_get_or_neg1(s,3) in
   16+10*(node+1)>ints_len(s) ? json_fail(s,3,pos) :
-    let added=ints_set(json_put(json_put(json_put(json_put(json_put(json_put(json_put(json_put(json_put(
-      s,node,0,kind),node,1,pos),node,2,-1),node,3,parent),node,4,-1),node,5,-1),node,6,-1),node,7,0),node,8,0),16+10*(node)+(9),-1) in
+    let added=ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s,16+10*(node)+(0),kind),16+10*(node)+(1),pos),16+10*(node)+(2),-1),16+10*(node)+(3),parent),16+10*(node)+(4),-1),16+10*(node)+(5),-1),16+10*(node)+(6),-1),16+10*(node)+(7),0),16+10*(node)+(8),0),16+10*(node)+(9),-1) in
     json_attach(ints_set(ints_set(added,2,node+1),13,16+10*(node+1)),node,parent);
 fn json_consumed(s:ints)->ints =
   arena_get_d3(s,0)!=1 ? s :
@@ -52,12 +51,12 @@ fn json_done(s:ints,end:int)->ints =
   arena_get_d3(s,0)!=1 ? s :
   let node=arena_get_or_neg1(s,7) in
   let count=arena_get(s,2) in
-  ints_set(ints_set(json_put(s,node,2,end),16+10*(node)+(9),count),6,0);
+  ints_set(ints_set(ints_set(s,16+10*(node)+(2),end),16+10*(node)+(9),count),6,0);
 fn json_close(s:ints,pos:int)->ints =
   let node=arena_get_or_neg1(s,3) in
   let count=arena_get(s,2) in
   let parent=arena_get_or_neg1(s,16+10*(node)+(3)) in
-  ints_set(ints_set(json_put(s,node,2,pos+1),16+10*(node)+(9),count),3,parent);
+  ints_set(ints_set(ints_set(s,16+10*(node)+(2),pos+1),16+10*(node)+(9),count),3,parent);
 fn json_value(s:ints,c:int,pos:int)->ints =
   c==123 ? json_open(s,1,pos) : c==91 ? json_open(s,2,pos) :
   c==34 ? json_start(s,3,pos,1,0) :
@@ -247,7 +246,7 @@ fn json_validate_retain(s:ints)->ints =
   let parent=arena_get_or_neg1(s,3) in
   let count=arena_get(s,6)!=0 ? arena_get_or_neg1(s,7)+1 : parent+1 in
   let trimmed=ints_set(ints_set(ints_set(s,2,count),13,16+10*count),4,-1) in
-  parent<0 ? trimmed : ints_set(json_put(json_put(trimmed,parent,4,-1),parent,6,-1),16+10*(parent)+(7),0);
+  parent<0 ? trimmed : ints_set(ints_set(ints_set(trimmed,16+10*(parent)+(4),-1),16+10*(parent)+(6),-1),16+10*(parent)+(7),0);
 fn json_validate_step(s:ints,i:int,input:ints,start:int,base:int)->ints =
   let next=json_feed_step(s,i,input,start,base) in
   arena_get_d3(next,0)!=1 || arena_get(next,6)!=0 || arena_get(next,2)==arena_get_or_neg1(next,3)+1 ? next :

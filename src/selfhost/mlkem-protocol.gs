@@ -25,15 +25,15 @@ fn kem_noise_coefficient(s:ints,i:int,dst:int,eta:int)->ints
 fn kem_noise(s:ints,seed:int,nonce:int,eta:int,dst:int)->ints
   = iterate(kem_noise_coefficient,256,pq_hash(kem_seed(s,seed,nonce),768,976,33,3200,34,31,64*eta),dst,eta);
 fn kem_add_at(s:ints,i:int,dst:int,src:int)->ints
-  = ints_set(s,dst+i,mlkem_add(pq_get(s,dst+i),pq_get(s,src+i)));
+  = ints_set(s,dst+i,mlkem_add(arena_get(s,dst+i),arena_get(s,src+i)));
 fn kem_sub_at(s:ints,i:int,dst:int,src:int)->ints
-  = ints_set(s,dst+i,mlkem_sub(pq_get(s,dst+i),pq_get(s,src+i)));
+  = ints_set(s,dst+i,mlkem_sub(arena_get(s,dst+i),arena_get(s,src+i)));
 fn kem_compress_at(s:ints,i:int,base:int,bits:int)->ints
-  = ints_set(s,base+i,mlkem_compress_coefficient(pq_get(s,base+i),bits));
+  = ints_set(s,base+i,mlkem_compress_coefficient(arena_get(s,base+i),bits));
 fn kem_decompress_at(s:ints,i:int,base:int,bits:int)->ints
-  = ints_set(s,base+i,mlkem_decompress_coefficient(pq_get(s,base+i),bits));
+  = ints_set(s,base+i,mlkem_decompress_coefficient(arena_get(s,base+i),bits));
 fn kem_check_coeff(s:ints,i:int,base:int)->ints
-  = pq_get(s,base+i)<3329?s:pq_mark(s,2);
+  = arena_get(s,base+i)<3329?s:pq_mark(s,2);
 fn kem_decode(s:ints,src:int,dst:int)->ints
   = iterate(kem_check_coeff,256,pq_unpack(s,src,dst,12),dst);
 fn kem_encode_compressed(s:ints,base:int,dst:int,bits:int)->ints
@@ -48,7 +48,7 @@ fn kem_matrix_column(s:ints,j:int,rho:int,row:int,transpose:bool,budget:int)->in
   = pq_ok(s)?
       mlkem_accumulate(kem_matrix(s,rho,transpose?j:row,transpose?row:j,budget),256,1056+256*j,0):s;
 fn kem_matrix_row(s:ints,rho:int,row:int,k:int,transpose:bool,budget:int)->ints
-  = iterate(kem_matrix_column,k,iterate(pq_zero,256,s,0),rho,row,transpose,budget);
+  = iterate(kem_matrix_column,k,iterate(arena_zero_at,256,s,0),rho,row,transpose,budget);
 
 // K-PKE key generation. Secret polynomials and each output row are
 // encoded directly into their final FIPS 203 wire coordinates.
@@ -83,7 +83,7 @@ fn kem_public_column(s:ints,j:int,pk:int)->ints
   = mlkem_accumulate(kem_decode(s,pk+96*j,256),256,1056+256*j,0);
 fn kem_encrypt_v(s:ints,k:int,pk:int,dst:int)->ints
   =
-    let product=mlkem_inverse(iterate(kem_public_column,k,iterate(pq_zero,256,s,0),pk)) in
+    let product=mlkem_inverse(iterate(kem_public_column,k,iterate(arena_zero_at,256,s,0),pk)) in
     let noise=iterate(kem_add_at,256,kem_noise(product,1008,2*k,2,256),0,256) in
     let message=kem_decode_compressed(noise,1032,256,1) in
     kem_encode_compressed(iterate(kem_add_at,256,message,0,256),0,dst+8*kem_du(k)*k,kem_dv(k));
@@ -101,7 +101,7 @@ fn kem_decrypt_column(s:ints,j:int,k:int)->ints
     mlkem_accumulate(u,1056+256*j,256,0);
 fn kem_decrypt(s:ints,k:int)->ints
   =
-    let product=mlkem_inverse(iterate(kem_decrypt_column,k,iterate(pq_zero,256,s,0),k)) in
+    let product=mlkem_inverse(iterate(kem_decrypt_column,k,iterate(arena_zero_at,256,s,0),k)) in
     let v=kem_decode_compressed(product,6800+8*kem_du(k)*k,256,kem_dv(k)) in
     kem_encode_compressed(iterate(kem_sub_at,256,v,256,0),256,1032,1);
 
@@ -109,7 +109,7 @@ fn kem_decrypt(s:ints,k:int)->ints
 // standard implicit-rejection value without an externally visible flag.
 fn kem_diff(s:ints,first:int,second:int,words:int)->ints
   = iterate(pq_diff_word,words,ints_set(s,970,0),first,second);
-fn kem_check_hash(s:ints)->ints=pq_get(s,970)==0?s:pq_mark(s,2);
+fn kem_check_hash(s:ints)->ints=arena_get(s,970)==0?s:pq_mark(s,2);
 fn kem_g(s:ints,h:int)->ints
   =
     let m=iterate(arena_copy_at,8,s,1032,976) in
@@ -126,9 +126,9 @@ fn kem_fallback(s:ints,k:int,z:int)->ints
     pq_hash(framed,768,5500,4*(8+kem_ct_words(k)),1024,34,31,32);
 fn kem_select_word(s:ints,i:int)->ints
   =
-    let d=pq_get(s,970) in
+    let d=arena_get(s,970) in
     let mask=u32_sub(0,1-u32_shr(u32_or(d,u32_sub(0,d)),31)) in
-    ints_set(s,4301+i,u32_or(u32_and(pq_get(s,1000+i),mask),u32_and(pq_get(s,1024+i),u32_xor(mask,4294967295))));
+    ints_set(s,4301+i,u32_or(u32_and(arena_get(s,1000+i),mask),u32_and(arena_get(s,1024+i),u32_xor(mask,4294967295))));
 fn kem_decap(s:ints,k:int,budget:int)->ints
   =
     let pk=6000+96*k in
@@ -144,9 +144,9 @@ fn kem_decap(s:ints,k:int,budget:int)->ints
 fn kem_publish_code(s:ints,code:int,words:int)->ints
   =
     let count=code==0?words:1 in
-    let cleared=iterate(pq_zero,ints_len(s)-4300-count,iterate(pq_zero,4300,s,0),4300+count) in
+    let cleared=iterate(arena_zero_at,ints_len(s)-4300-count,iterate(arena_zero_at,4300,s,0),4300+count) in
     ints_set(ints_set(ints_set(ints_set(cleared,4300,code),972,1),973,17200),974,4*count);
-fn kem_publish(s:ints,words:int)->ints=kem_publish_code(s,pq_get(s,968),words);
+fn kem_publish(s:ints,words:int)->ints=kem_publish_code(s,arena_get(s,968),words);
 fn kem_protocol(s:ints,mode:int,k:int,budget:int)->ints
   =
     ints_len(s)<8192 || mode<0 || mode>2 || k<2 || k>4 || budget<1?ints_set(s,972,0):

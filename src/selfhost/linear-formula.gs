@@ -49,47 +49,47 @@ fn lf_known(s:ints,input:ints,ref:int,m:int,n:int)->int =
 fn lf_admit_edge(s:ints,j:int,input:ints,id:int,start:int,m:int,n:int,budget:int)->ints =
   lr_status(s)!=1 ? s :
   let child=ints_get(input,lf_edge_base(n)+start+j,-1) in
-  child<0 || child>=id ? lr_fail(s,2) : lr_charge(s,1,budget);
+  child<0 || child>=id ? arena_set0(s,2) : lr_charge(s,1,budget);
 fn lf_admit_gate(s:ints,input:ints,id:int,start:int,length:int,m:int,n:int,e:int,budget:int)->ints =
-  start!=ints_get(s,m+27,0) || length<0 || start<0 || start>e || length>e-start ? lr_fail(s,2) :
+  start!=ints_get(s,m+27,0) || length<0 || start<0 || start>e || length>e-start ? arena_set0(s,2) :
   ints_set(iterate(lf_admit_edge,length,s,input,id,start,m,n,budget),m+27,start+length);
 fn lf_admit_leaf(s:ints,input:ints,id:int,kind:int,a:int,m:int,n:int,b:int,k:int)->ints =
-  kind==0 ? (a<0 || a>1 ? lr_fail(s,2) : s) :
-  kind==1 ? (a<0 || a>=b || a>ints_get(s,m+29,0) ? lr_fail(s,2) :
+  kind==0 ? (a<0 || a>1 ? arena_set0(s,2) : s) :
+  kind==1 ? (a<0 || a>=b || a>ints_get(s,m+29,0) ? arena_set0(s,2) :
     a==ints_get(s,m+29,0) ? lf_inc(s,m+29) : s) :
-  kind==2 ? (a!=ints_get(s,m+28,0) || a>=k ? lr_fail(s,2) : lf_inc(s,m+28)) :
-  kind==5 ? (a<0 || a>=id ? lr_fail(s,2) :
-    ints_set(s,lf_norm_base(m)+id,-ints_get(s,lf_norm_base(m)+a,0))) : lr_fail(s,2);
+  kind==2 ? (a!=ints_get(s,m+28,0) || a>=k ? arena_set0(s,2) : lf_inc(s,m+28)) :
+  kind==5 ? (a<0 || a>=id ? arena_set0(s,2) :
+    ints_set(s,lf_norm_base(m)+id,-ints_get(s,lf_norm_base(m)+a,0))) : arena_set0(s,2);
 fn lf_admit_node_ready(s:ints,input:ints,id:int,kind:int,a:int,length:int,m:int,n:int,b:int,e:int,k:int,budget:int)->ints =
   kind==3 || kind==4 ? lf_admit_gate(s,input,id,a,length,m,n,e,budget) :
-  length!=0 ? lr_fail(s,2) : lf_admit_leaf(s,input,id,kind,a,m,n,b,k);
+  length!=0 ? arena_set0(s,2) : lf_admit_leaf(s,input,id,kind,a,m,n,b,k);
 fn lf_admit_node(s:ints,id:int,input:ints,m:int,n:int,b:int,e:int,k:int,budget:int)->ints =
   lr_status(s)!=1 ? s :
-  lf_node(input,id,3)!=0 ? lr_fail(s,2) :
+  lf_node(input,id,3)!=0 ? arena_set0(s,2) :
   lf_admit_node_ready(ints_set(lr_charge(s,1,budget),lf_norm_base(m)+id,id+1),input,id,
     lf_node(input,id,0),lf_node(input,id,1),lf_node(input,id,2),m,n,b,e,k,budget);
 fn lf_admit_coefficient(s:ints,i:int,input:ints,base:int,budget:int)->ints =
   lr_status(s)!=1 ? s :
-  !lr_bounded(ints_get(input,base+i,-2147483648)) ? lr_fail(s,3) : lr_charge(s,1,budget);
+  !lr_bounded(ints_get(input,base+i,-2147483648)) ? arena_set0(s,3) : lr_charge(s,1,budget);
 fn lf_admit_branch(s:ints,i:int,input:ints,base:int,total:int,m:int,budget:int)->ints =
   lr_status(s)!=1 ? s :
   let at=base+4*i in let offset=ints_get(input,at,-1) in let count=ints_get(input,at+1,-1) in
   let contradiction=ints_get(input,at+2,-1) in
   offset!=ints_get(s,m+30,0) || offset<0 || offset>total || count<0 || count>total-offset ||
-  contradiction<0 || contradiction>=65536 || ints_get(input,at+3,-1)!=0 ? lr_fail(s,2) :
+  contradiction<0 || contradiction>=65536 || ints_get(input,at+3,-1)!=0 ? arena_set0(s,2) :
   ints_set(lr_charge(s,1,budget),m+30,offset+count);
 
 fn lf_push_pending(s:ints,ref:int,m:int,n:int,b:int,e:int)->ints =
   lr_status(s)!=1 ? s :
   let count=ints_get(s,m+4,0) in
-  count<0 || count>=e+1 || ref==0 || lr_abs(ref)>n ? lr_fail(s,4) :
+  count<0 || count>=e+1 || ref==0 || lr_abs(ref)>n ? arena_set0(s,4) :
   ints_set(ints_set(s,lf_pending_base(m,n,b)+count,ref),m+4,count+1);
 fn lf_push_child(s:ints,j:int,input:ints,ref:int,m:int,n:int,b:int,e:int)->ints =
   lr_status(s)!=1 ? s : lf_push_pending(s,lf_child(s,input,ref,j,m,n),m,n,b,e);
 fn lf_push_choice(s:ints,ref:int,m:int,n:int,b:int,e:int)->ints =
   lr_status(s)!=1 ? s :
   let count=ints_get(s,m+5,0) in let undo=ints_get(s,m+6,0) in
-  count<0 || count>=n || undo<0 || undo>=2*n ? lr_fail(s,4) :
+  count<0 || count>=n || undo<0 || undo>=2*n ? arena_set0(s,4) :
   let at=lf_undo_base(m,n,b,e)+3*undo in
   ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s,at,0),at+1,count),at+2,ref),
     lf_choices_base(m,n,b,e)+count,ref),m+5,count+1),m+6,undo+1);
@@ -103,7 +103,7 @@ fn lf_remove_done(s:ints,index:int,value:int,count:int,undo:int,m:int,n:int,b:in
 fn lf_remove_choice(s:ints,index:int,m:int,n:int,b:int,e:int,budget:int)->ints =
   lr_status(s)!=1 ? s :
   let count=ints_get(s,m+5,0) in let undo=ints_get(s,m+6,0) in
-  index<0 || index>=count || undo>=2*n ? lr_fail(s,4) :
+  index<0 || index>=count || undo>=2*n ? arena_set0(s,4) :
   lf_remove_done(iterate(lf_shift_left,count-index-1,lr_charge(s,count-index,budget),
     lf_choices_base(m,n,b,e),index),index,ints_get(s,lf_choices_base(m,n,b,e)+index,0),count,undo,m,n,b,e);
 
@@ -111,7 +111,7 @@ fn lf_add_bool(s:ints,key:int,sign:int,m:int,n:int,b:int)->ints =
   let value=ints_get(s,lf_bools_base(m,n)+key,0) in
   value!=0 ? (value==sign ? s : lf_dead(s,m)) :
   let count=ints_get(s,m+2,0) in
-  count>=b ? lr_fail(s,4) :
+  count>=b ? arena_set0(s,4) :
   ints_set(ints_set(ints_set(s,lf_bools_base(m,n)+key,sign),lf_bool_trail(m,n,b)+count,key),m+2,count+1);
 fn lf_row_cell(s:ints,j:int,input:ints,source:int,row:int,w:int,positive:bool)->ints =
   lr_status(s)!=1 ? s :
@@ -119,7 +119,7 @@ fn lf_row_cell(s:ints,j:int,input:ints,source:int,row:int,w:int,positive:bool)->
   lr_store(s,6+row*(w+1)+j,positive ? (j==w ? -value : value) : (j==w ? value-1 : -value));
 fn lf_add_row(s:ints,input:ints,atom:int,positive:bool,m:int,n:int,e:int,w:int,maxRows:int,budget:int)->ints =
   let row=ints_get(s,m+3,0) in
-  row<0 || row>=maxRows ? lr_fail(s,4) :
+  row<0 || row>=maxRows ? arena_set0(s,4) :
   ints_set(iterate(lf_row_cell,w+1,lr_charge(s,w+1,budget),input,
     lf_atom_base(n,e)+atom*(w+1),row,w,positive),m+3,row+1);
 fn lf_apply_kind(s:ints,input:ints,ref:int,id:int,kind:int,m:int,n:int,b:int,e:int,w:int,maxRows:int,budget:int)->ints =
@@ -127,10 +127,10 @@ fn lf_apply_kind(s:ints,input:ints,ref:int,id:int,kind:int,m:int,n:int,b:int,e:i
   kind==1 ? lf_add_bool(s,lf_node(input,id,1),ref>0 ? 1 : -1,m,n,b) :
   kind==2 ? lf_add_row(s,input,lf_node(input,id,1),ref>0,m,n,e,w,maxRows,budget) :
   kind==3 || kind==4 ? ((kind==3)==(ref>0) ?
-    iterate(lf_push_child,lf_node(input,id,2),s,input,ref,m,n,b,e) : lf_push_choice(s,ref,m,n,b,e)) : lr_fail(s,2);
+    iterate(lf_push_child,lf_node(input,id,2),s,input,ref,m,n,b,e) : lf_push_choice(s,ref,m,n,b,e)) : arena_set0(s,2);
 fn lf_record_fact(s:ints,id:int,sign:int,m:int,n:int)->ints =
   let count=ints_get(s,m+1,0) in
-  count>=n ? lr_fail(s,4) :
+  count>=n ? arena_set0(s,4) :
   ints_set(ints_set(ints_set(lf_inc(s,m+17),lf_facts_base(m,n)+id,sign),lf_fact_trail(m,n)+count,id),m+1,count+1);
 fn lf_apply(s:ints,input:ints,ref:int,m:int,n:int,b:int,e:int,w:int,maxRows:int,budget:int)->ints =
   let id=lr_abs(ref)-1 in let sign=ref>0 ? 1 : -1 in
@@ -178,7 +178,7 @@ fn lf_link_alternative(s:ints,j:int,input:ints,ref:int,start:int,m:int,n:int,b:i
 fn lf_frame_ready(s:ints,ref:int,m:int,n:int,b:int,e:int)->ints =
   lr_status(s)!=1 ? s :
   let depth=ints_get(s,m+7,0) in
-  depth>=n ? lr_fail(s,4) :
+  depth>=n ? arena_set0(s,4) :
   let at=lf_frames_base(m,n,b,e)+7*depth in
   ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(lf_inc(s,m+18),
     at,ints_get(s,m+1,0)),at+1,ints_get(s,m+2,0)),at+2,ints_get(s,m+3,0)),at+3,ints_get(s,m+6,0)),
@@ -206,7 +206,7 @@ fn lf_restore_choice(s:ints,j:int,m:int,n:int,b:int,e:int,budget:int)->ints =
   let kind=ints_get(s,at,-1) in let index=ints_get(s,at+1,-1) in let value=ints_get(s,at+2,0) in
   let count=ints_get(s,m+5,0) in
   kind==0 ? ints_set(ints_set(lr_charge(s,1,budget),m+5,count-1),m+6,undo-1) :
-  kind!=1 || index<0 || index>count || count>=n ? lr_fail(s,2) :
+  kind!=1 || index<0 || index>count || count>=n ? arena_set0(s,2) :
   lf_restore_insert_done(iterate(lf_shift_right,count-index,lr_charge(s,count-index+1,budget),
     lf_choices_base(m,n,b,e),count),index,value,count,undo,m,n,b,e);
 fn lf_restore_finish(s:ints,facts:int,bools:int,rows:int,m:int)->ints =
@@ -240,20 +240,20 @@ fn lf_leaf_finish(s:ints,m:int,steps:int)->ints =
 fn lf_leaf_ready(s:ints,input:ints,descriptor:int,trace:int,m:int,w:int,maxRows:int,budget:int)->ints =
   let initial=ints_get(s,m+3,0) in let steps=ints_get(input,descriptor+1,0) in
   let contradiction=ints_get(input,descriptor+2,-1) in
-  initial+steps>maxRows ? lr_fail(s,4) :
-  contradiction<0 || contradiction>=initial+steps ? lr_fail(s,2) :
+  initial+steps>maxRows ? arena_set0(s,4) :
+  contradiction<0 || contradiction>=initial+steps ? arena_set0(s,2) :
   lf_leaf_finish(lr_contradiction(iterate(lf_derive,steps,ints_set(s,1,0),input,
     trace+4*ints_get(input,descriptor,0),w,initial,budget),contradiction,w,budget),m,steps);
 fn lf_leaf(s:ints,input:ints,m:int,n:int,e:int,w:int,k:int,c:int,maxRows:int,budget:int)->ints =
   let branch=ints_get(s,m+11,0) in
-  branch>=c ? lr_fail(s,2) : lf_leaf_ready(s,input,lf_branch_base(n,e,k,w)+4*branch,
+  branch>=c ? arena_set0(s,2) : lf_leaf_ready(s,input,lf_branch_base(n,e,k,w)+4*branch,
     lf_trace_base(n,e,k,w,c),m,w,maxRows,budget);
 fn lf_step_ready(s:ints,input:ints,m:int,n:int,b:int,e:int,w:int,k:int,c:int,maxRows:int,budget:int)->ints =
   lr_status(s)!=1 ? s :
   lf_phase(s,m)==0 ? lf_pending(s,input,m,n,b,e,w,maxRows,budget) :
   lf_phase(s,m)==1 ? lf_scan(s,input,m,n,b,e,budget) :
   lf_phase(s,m)==2 ? lf_leaf(s,input,m,n,e,w,k,c,maxRows,budget) :
-  lf_phase(s,m)==3 ? lf_backtrack(s,input,m,n,b,e,budget) : lr_fail(s,2);
+  lf_phase(s,m)==3 ? lf_backtrack(s,input,m,n,b,e,budget) : arena_set0(s,2);
 fn lf_step(s:ints,i:int,input:ints,m:int,n:int,b:int,e:int,w:int,k:int,c:int,maxRows:int,budget:int)->ints =
   !lf_active(s,m) ? s : lf_step_ready(lr_charge(s,1,budget),input,m,n,b,e,w,k,c,maxRows,budget);
 // Hierarchical bounded iteration avoids a full budget of idle steps after a
@@ -265,8 +265,8 @@ fn lf_page(s:ints,i:int,input:ints,m:int,n:int,b:int,e:int,w:int,k:int,c:int,max
 fn lf_chunk(s:ints,i:int,input:ints,m:int,n:int,b:int,e:int,w:int,k:int,c:int,maxRows:int,budget:int)->ints =
   !lf_active(s,m) ? s : iterate(lf_page,32,s,input,m,n,b,e,w,k,c,maxRows,budget);
 fn lf_final_status(s:ints,m:int,c:int)->ints =
-  lr_status(s)!=1 ? s : lf_phase(s,m)!=4 ? lr_fail(s,5) :
-  ints_get(s,m+11,0)!=c ? lr_fail(s,2) : s;
+  lr_status(s)!=1 ? s : lf_phase(s,m)!=4 ? arena_set0(s,5) :
+  ints_get(s,m+11,0)!=c ? arena_set0(s,2) : s;
 fn lf_final(s:ints,m:int,c:int)->ints =
   ints_set(lf_final_status(s,m,c),1,ints_get(s,m+12,0)+ints_get(s,1,0));
 fn lf_run(s:ints,input:ints,m:int,n:int,b:int,e:int,w:int,k:int,c:int,maxRows:int,budget:int)->ints =
@@ -275,7 +275,7 @@ fn lf_run(s:ints,input:ints,m:int,n:int,b:int,e:int,w:int,k:int,c:int,maxRows:in
     input,m,n,b,e,w,k,c,maxRows,budget),m,c);
 fn lf_admission_done(s:ints,input:ints,m:int,n:int,b:int,e:int,w:int,k:int,c:int,t:int,maxRows:int,budget:int)->ints =
   lr_status(s)!=1 ? s :
-  ints_get(s,m+27,0)!=e || ints_get(s,m+28,0)!=k || ints_get(s,m+29,0)!=b || ints_get(s,m+30,0)!=t ? lr_fail(s,2) :
+  ints_get(s,m+27,0)!=e || ints_get(s,m+28,0)!=k || ints_get(s,m+29,0)!=b || ints_get(s,m+30,0)!=t ? arena_set0(s,2) :
   lf_run(s,input,m,n,b,e,w,k,c,maxRows,budget);
 fn lf_initialize(s:ints,m:int,n:int,b:int,budget:int)->ints =
   lr_charge(iterate(arena_zero_at,b,iterate(arena_zero_at,n,iterate(arena_zero_at,32,lr_init(s),m),lf_facts_base(m,n)),
@@ -288,17 +288,17 @@ fn lf_admit(s:ints,input:ints,m:int,n:int,b:int,e:int,w:int,k:int,c:int,t:int,ma
     input,m,n,b,e,w,k,c,t,maxRows,budget);
 fn lf_geometry(s:ints,input:ints,n:int,b:int,e:int,w:int,k:int,c:int,t:int,maxRows:int,budget:int)->ints =
   let m=6+maxRows*(w+1) in
-  k*(w+1)>262144 || maxRows*(w+1)>262144 || ints_len(s)<lf_cells(m,n,b,e) ? lr_fail(lr_init(s),4) :
-  ints_len(input)!=lf_trace_base(n,e,k,w,c)+4*t || ints_get(input,5,-1)!=n-1 || ints_get(input,11,-1)!=0 ? lr_fail(lr_init(s),2) :
+  k*(w+1)>262144 || maxRows*(w+1)>262144 || ints_len(s)<lf_cells(m,n,b,e) ? arena_set0(lr_init(s),4) :
+  ints_len(input)!=lf_trace_base(n,e,k,w,c)+4*t || ints_get(input,5,-1)!=n-1 || ints_get(input,11,-1)!=0 ? arena_set0(lr_init(s),2) :
   lf_admit(s,input,m,n,b,e,w,k,c,t,maxRows,budget);
 fn lf_dimensions(s:ints,input:ints,n:int,b:int,e:int,w:int,k:int,c:int,t:int,maxRows:int,budget:int)->ints =
   n<1 || n>4096 || b<0 || b>n || e<0 || e>32768 || w<0 || w>1024 || k<0 || k>n ||
-  c<0 || c>65536 || t<0 || t>65536 || maxRows<0 || maxRows>65536 || budget<0 || budget>2000000 ? lr_fail(lr_init(s),2) :
+  c<0 || c>65536 || t<0 || t>65536 || maxRows<0 || maxRows>65536 || budget<0 || budget>2000000 ? arena_set0(lr_init(s),2) :
   lf_geometry(s,input,n,b,e,w,k,c,t,maxRows,budget);
 fn linear_formula_refutation(s:ints,input:ints)->ints
   ensures ints_len(result)==ints_len(s)
-  = ints_len(s)<6 ? lr_fail(s,4) :
-  ints_len(input)<12 || ints_get(input,0,-1)!=1 ? lr_fail(lr_init(s),2) :
+  = ints_len(s)<6 ? arena_set0(s,4) :
+  ints_len(input)<12 || ints_get(input,0,-1)!=1 ? arena_set0(lr_init(s),2) :
   lf_dimensions(s,input,ints_get(input,2,-1),ints_get(input,4,-1),ints_get(input,3,-1),ints_get(input,1,-1),
     ints_get(input,6,-1),ints_get(input,7,-1),ints_get(input,8,-1),ints_get(input,9,-1),ints_get(input,10,-1));
 fn linear_formula_refutation_reply(s:ints,input:ints)->ints

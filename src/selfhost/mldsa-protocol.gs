@@ -41,29 +41,29 @@ fn dsa_small(s:ints,seed:int,nonce:int,eta:int,dst:int,budget:int)->ints
 fn dsa_row_column(s:ints,j:int,row:int,l:int,vector:int)->ints
   = mldsa_accumulate(s,13568+256*(row*l+j),vector+256*j,0);
 fn dsa_row_product(s:ints,row:int,l:int,vector:int)->ints
-  = iterate(dsa_row_column,l,iterate(pq_zero,256,s,0),row,l,vector);
+  = iterate(dsa_row_column,l,iterate(arena_zero_at,256,s,0),row,l,vector);
 fn dsa_add_at(s:ints,i:int,dst:int,src:int)->ints
-  = ints_set(s,dst+i,mldsa_add(pq_get(s,dst+i),pq_get(s,src+i)));
+  = ints_set(s,dst+i,mldsa_add(arena_get(s,dst+i),arena_get(s,src+i)));
 fn dsa_sub_at(s:ints,i:int,dst:int,src:int)->ints
-  = ints_set(s,dst+i,mldsa_sub(pq_get(s,dst+i),pq_get(s,src+i)));
+  = ints_set(s,dst+i,mldsa_sub(arena_get(s,dst+i),arena_get(s,src+i)));
 fn dsa_mul_at(s:ints,i:int,left:int,right:int,dst:int)->ints
-  = ints_set(s,dst+i,mldsa_mul(pq_get(s,left+i),pq_get(s,right+i)));
+  = ints_set(s,dst+i,mldsa_mul(arena_get(s,left+i),arena_get(s,right+i)));
 fn dsa_product(s:ints,left:int,right:int,dst:int)->ints
   = iterate(dsa_mul_at,256,s,left,right,dst);
 fn dsa_signed_encode(s:ints,i:int,src:int,bound:int)->ints
-  = ints_set(s,256+i,bound-mldsa_center(pq_get(s,src+i)));
+  = ints_set(s,256+i,bound-mldsa_center(arena_get(s,src+i)));
 fn dsa_signed_pack(s:ints,src:int,dst:int,bound:int,bits:int)->ints
   = pq_pack(iterate(dsa_signed_encode,256,s,src,bound),256,dst,bits);
 fn dsa_signed_decode(s:ints,i:int,dst:int,bound:int,maximum:int)->ints
   =
-    let v=pq_get(s,dst+i) in
+    let v=arena_get(s,dst+i) in
     let n=bound-v in
     ints_set(v<=maximum?s:pq_mark(s,2),dst+i,n<0?n+8380417:n);
 fn dsa_signed_unpack(s:ints,src:int,dst:int,bound:int,bits:int,maximum:int)->ints
   = iterate(dsa_signed_decode,256,pq_unpack(s,src,dst,bits),dst,bound,maximum);
-fn dsa_power_high_copy(s:ints,i:int)->ints=ints_set(s,256+i,mldsa_power_high(pq_get(s,i)));
-fn dsa_power_low_copy(s:ints,i:int)->ints=ints_set(s,256+i,mldsa_power_low(pq_get(s,i)));
-fn dsa_high_copy(s:ints,i:int,gamma:int)->ints=ints_set(s,256+i,mldsa_high(pq_get(s,i),gamma));
+fn dsa_power_high_copy(s:ints,i:int)->ints=ints_set(s,256+i,mldsa_power_high(arena_get(s,i)));
+fn dsa_power_low_copy(s:ints,i:int)->ints=ints_set(s,256+i,mldsa_power_low(arena_get(s,i)));
+fn dsa_high_copy(s:ints,i:int,gamma:int)->ints=ints_set(s,256+i,mldsa_high(arena_get(s,i),gamma));
 
 // Key generation directly writes the final public and private encodings.
 fn dsa_key_s1(s:ints,i:int,set:int,budget:int)->ints
@@ -126,28 +126,28 @@ fn dsa_mask_seed(s:ints)->ints
 // as signs and the subsequent bytes as rejection candidates.
 fn dsa_ball_byte(s:ints,i:int,tau:int,skip:int)->ints
   =
-    let at=pq_get(s,969) in
+    let at=arena_get(s,969) in
     let index=256-tau+at in
     let j=pq_byte(s,768,i) in
-    let old=pq_get(s,1792+j) in
+    let old=arena_get(s,1792+j) in
     let sign=pq_bits(s,1096,at,1) in
     i>=skip && at<tau && j<=index?
       ints_set(ints_set(ints_set(s,1792+index,old),1792+j,sign==0?1:8380416),969,at+1):s;
 fn dsa_ball_block(s:ints,i:int,tau:int)->ints
-  = pq_get(s,969)>=tau?s:iterate(dsa_ball_byte,136,i==0?s:keccak_permute_at(s,768),tau,i==0?8:0);
+  = arena_get(s,969)>=tau?s:iterate(dsa_ball_byte,136,i==0?s:keccak_permute_at(s,768),tau,i==0?8:0);
 fn dsa_ball_finish(s:ints,tau:int)->ints
-  = pq_get(s,969)==tau?mldsa_forward_at(s,1792):pq_mark(s,1);
+  = arena_get(s,969)==tau?mldsa_forward_at(s,1792):pq_mark(s,1);
 fn dsa_ball(s:ints,src:int,set:int,budget:int)->ints
   =
-    let zero=ints_set(iterate(pq_zero,256,s,1792),969,0) in
+    let zero=ints_set(iterate(arena_zero_at,256,s,1792),969,0) in
     let hashed=pq_sponge(zero,768,src,dsa_challenge_bytes(set),34,31) in
     dsa_ball_finish(iterate(dsa_ball_block,budget,iterate(arena_copy_at,2,hashed,768,1096),dsa_tau(set)),dsa_tau(set));
 
 // Shared norm scans and the rejection-attempt state.
 fn dsa_norm_step(s:ints,i:int,base:int,bound:int)->ints
-  = ints_set(s,1098,u32_or(pq_get(s,1098),mldsa_abs(pq_get(s,base+i))>=bound?1:0));
+  = ints_set(s,1098,u32_or(arena_get(s,1098),mldsa_abs(arena_get(s,base+i))>=bound?1:0));
 fn dsa_norm_low(s:ints,i:int,base:int,gamma:int,bound:int)->ints
-  = ints_set(s,1098,u32_or(pq_get(s,1098),mldsa_abs(mldsa_low(pq_get(s,base+i),gamma))>=bound?1:0));
+  = ints_set(s,1098,u32_or(arena_get(s,1098),mldsa_abs(mldsa_low(arena_get(s,base+i),gamma))>=bound?1:0));
 fn dsa_mask_vector(s:ints,i:int,set:int,nonce:int)->ints
   =
     let dst=7936+256*i in
@@ -174,15 +174,15 @@ fn dsa_r_row(s:ints,i:int,set:int)->ints
     iterate(dsa_norm_low,256,iterate(dsa_sub_at,256,product,dst,0),dst,dsa_gamma2(set),dsa_gamma2(set)-dsa_beta(set));
 fn dsa_hint_emit(s:ints,i:int,row:int,set:int)->ints
   =
-    let r=pq_get(s,11520+256*row+i) in
-    let ct=pq_get(s,i) in
+    let r=arena_get(s,11520+256*row+i) in
+    let ct=arena_get(s,i) in
     let gamma=dsa_gamma2(set) in
-    let at=pq_get(s,1099) in
+    let at=arena_get(s,1099) in
     let hint=mldsa_high(mldsa_add(r,ct),gamma)!=mldsa_high(r,gamma) in
     !hint?s:at>=dsa_omega(set)?ints_set(s,1098,1):
       ints_set(pq_put_byte(s,dsa_hint_base(set),at,i),1099,at+1);
 fn dsa_hint_count(s:ints,row:int,set:int)->ints
-  = pq_put_byte(s,dsa_hint_base(set),dsa_omega(set)+row,pq_get(s,1099));
+  = pq_put_byte(s,dsa_hint_base(set),dsa_omega(set)+row,arena_get(s,1099));
 fn dsa_hint_row(s:ints,i:int,set:int)->ints
   =
     let product=mldsa_inverse(dsa_product(s,1792,5888+256*i,0)) in
@@ -191,13 +191,13 @@ fn dsa_hint_row(s:ints,i:int,set:int)->ints
 fn dsa_pack_z(s:ints,i:int,set:int)->ints
   = dsa_signed_pack(s,7936+256*i,28001+u32_shr(dsa_challenge_bytes(set),2)+8*dsa_z_bits(set)*i,dsa_gamma1(set),dsa_z_bits(set));
 fn dsa_accept_attempt(s:ints,set:int)->ints
-  = pq_ok(s) && pq_get(s,1098)==0?
+  = pq_ok(s) && arena_get(s,1098)==0?
       ints_set(iterate(arena_copy_at,u32_shr(dsa_challenge_bytes(set),2),iterate(dsa_pack_z,dsa_l(set),s,set),1064,28001),971,1):s;
 fn dsa_attempt_hints(s:ints,set:int)->ints
-  = pq_get(s,1098)!=0?s:
-      dsa_accept_attempt(iterate(dsa_hint_row,dsa_k(set),ints_set(iterate(pq_zero,arena_packed_words(dsa_omega(set)+dsa_k(set)),s,dsa_hint_base(set)),1099,0),set),set);
+  = arena_get(s,1098)!=0?s:
+      dsa_accept_attempt(iterate(dsa_hint_row,dsa_k(set),ints_set(iterate(arena_zero_at,arena_packed_words(dsa_omega(set)+dsa_k(set)),s,dsa_hint_base(set)),1099,0),set),set);
 fn dsa_attempt(s:ints,i:int,set:int,budget:int)->ints
-  = !pq_ok(s) || pq_get(s,971)==1?s:
+  = !pq_ok(s) || arena_get(s,971)==1?s:
     let masked=iterate(dsa_mask_vector,dsa_l(set),ints_set(s,1098,0),set,i*dsa_l(set)) in
     let w=iterate(dsa_w_row,dsa_k(set),masked,set) in
     let ball=dsa_ball(dsa_challenge_hash(w,set,1064),1064,set,budget) in
@@ -205,7 +205,7 @@ fn dsa_attempt(s:ints,i:int,set:int,budget:int)->ints
     dsa_attempt_hints(iterate(dsa_r_row,dsa_k(set),z,set),set);
 fn dsa_attempt_count(set:int)->int=set==44?16384:set==65?13107:9362;
 fn dsa_sign_finish(s:ints)->ints
-  = pq_get(s,971)==1?s:pq_mark(s,3);
+  = arena_get(s,971)==1?s:pq_mark(s,3);
 fn dsa_sign(s:ints,set:int,budget:int,size:int)->ints
   =
     let secret=dsa_secret(s,set) in
@@ -221,12 +221,12 @@ fn dsa_sig_hint_base(set:int)->int=31232+u32_shr(dsa_challenge_bytes(set),2)+8*d
 fn dsa_hint_decode_index(s:ints,i:int,row:int,set:int,start:int)->ints
   =
     let j=pq_byte(s,dsa_sig_hint_base(set),start+i) in
-    let previous=pq_get(s,1100) in
+    let previous=arena_get(s,1100) in
     j+1<=previous?pq_mark(s,2):
       ints_set(ints_set(s,3840+256*row+j,1),1100,j+1);
 fn dsa_hint_decode_row(s:ints,row:int,set:int)->ints
   =
-    let start=pq_get(s,1101) in
+    let start=arena_get(s,1101) in
     let end=pq_byte(s,dsa_sig_hint_base(set),dsa_omega(set)+row) in
     end<start || end>dsa_omega(set)?pq_mark(s,2):
       ints_set(iterate(dsa_hint_decode_index,end-start,ints_set(s,1100,0),row,set,start),1101,end);
@@ -234,10 +234,10 @@ fn dsa_hint_decode_tail(s:ints,i:int,set:int,start:int)->ints
   = pq_byte(s,dsa_sig_hint_base(set),start+i)==0?s:pq_mark(s,2);
 fn dsa_hint_decode_finish(s:ints,set:int)->ints
   =
-    let start=pq_get(s,1101) in
+    let start=arena_get(s,1101) in
     iterate(dsa_hint_decode_tail,dsa_omega(set)-start,s,set,start);
 fn dsa_hint_decode(s:ints,set:int)->ints
-  = dsa_hint_decode_finish(iterate(dsa_hint_decode_row,dsa_k(set),ints_set(iterate(pq_zero,256*dsa_k(set),s,3840),1101,0),set),set);
+  = dsa_hint_decode_finish(iterate(dsa_hint_decode_row,dsa_k(set),ints_set(iterate(arena_zero_at,256*dsa_k(set),s,3840),1101,0),set),set);
 fn dsa_verify_z_row(s:ints,i:int,set:int)->ints
   =
     let dst=9728+256*i in
@@ -245,10 +245,10 @@ fn dsa_verify_z_row(s:ints,i:int,set:int)->ints
     let decoded=dsa_signed_unpack(s,src,dst,dsa_gamma1(set),dsa_z_bits(set),2*dsa_gamma1(set)-1) in
     mldsa_forward_at(iterate(dsa_norm_step,256,decoded,dst,dsa_gamma1(set)-dsa_beta(set)),dst);
 fn dsa_verify_z_finish(s:ints)->ints
-  = pq_get(s,1098)==0?s:pq_mark(s,2);
-fn dsa_scale_t1(s:ints,i:int)->ints=ints_set(s,256+i,8192*pq_get(s,256+i));
+  = arena_get(s,1098)==0?s:pq_mark(s,2);
+fn dsa_scale_t1(s:ints,i:int)->ints=ints_set(s,256+i,8192*arena_get(s,256+i));
 fn dsa_verify_hint(s:ints,i:int,row:int,gamma:int)->ints
-  = ints_set(s,256+i,mldsa_use_hint(pq_get(s,i),pq_get(s,3840+256*row+i),gamma));
+  = ints_set(s,256+i,mldsa_use_hint(arena_get(s,i),arena_get(s,3840+256*row+i),gamma));
 fn dsa_verify_row(s:ints,i:int,set:int)->ints
   =
     let az=dsa_row_product(s,i,dsa_l(set),9728) in
@@ -257,7 +257,7 @@ fn dsa_verify_row(s:ints,i:int,set:int)->ints
     let w=mldsa_inverse(iterate(dsa_sub_at,256,ct,0,256)) in
     pq_pack(iterate(dsa_verify_hint,256,w,i,dsa_gamma2(set)),256,1168+8*dsa_w_bits(set)*i,dsa_w_bits(set));
 fn dsa_verify_result(s:ints)->ints
-  = ints_set(s,28001,pq_ok(s) && pq_get(s,970)==0?1:0);
+  = ints_set(s,28001,pq_ok(s) && arena_get(s,970)==0?1:0);
 fn dsa_verify_finish(s:ints,set:int)->ints
   = dsa_verify_result(iterate(pq_diff_word,u32_shr(dsa_challenge_bytes(set),2),ints_set(dsa_challenge_hash(s,set,1080),970,0),31232,1080));
 fn dsa_verify(s:ints,set:int,budget:int,size:int)->ints
@@ -275,9 +275,9 @@ fn dsa_publish_code(s:ints,code:int,length:int)->ints
   =
     let bytes=code==0?length:4 in
     let count=arena_packed_words(bytes) in
-    let cleared=iterate(pq_zero,ints_len(s)-28000-count,iterate(pq_zero,28000,s,0),28000+count) in
+    let cleared=iterate(arena_zero_at,ints_len(s)-28000-count,iterate(arena_zero_at,28000,s,0),28000+count) in
     ints_set(ints_set(ints_set(ints_set(cleared,28000,code),972,1),973,112000),974,bytes);
-fn dsa_publish(s:ints,length:int)->ints=dsa_publish_code(s,pq_get(s,968),length);
+fn dsa_publish(s:ints,length:int)->ints=dsa_publish_code(s,arena_get(s,968),length);
 fn dsa_protocol(s:ints,mode:int,set:int,budget:int,messageBytes:int)->ints
   =
     ints_len(s)<32432 || mode<0 || mode>2 || (set!=44 && set!=65 && set!=87) || budget<1 ||

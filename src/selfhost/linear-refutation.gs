@@ -17,7 +17,6 @@
 // against [-M,M] BEFORE any s32 write. No wraparound is a proof rule.
 // Dimensions are bounded before any products or indices are constructed.
 
-fn arena_set0(s:ints, code:int) -> ints ensures ints_len(result)==ints_len(s) = ints_set(s, 0, code);
 fn lr_abs(x:int)->int
   ensures result>=0
   ensures result==x || result==-x
