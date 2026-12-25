@@ -18,6 +18,7 @@ TARGETS=(
     gs_int_sha256_verify
     gs_int_elf_audit
     gs_int_parity_gate
+    gs_int_tree_verify
 )
 
 for name in "${TARGETS[@]}"; do
@@ -57,4 +58,5 @@ done
     gs_int_sha256_verify.c gs_int_sha256_verify.elf \
     gs_int_elf_audit.c gs_int_elf_audit.elf \
     gs_int_parity_gate.c gs_int_parity_gate.elf \
+    gs_int_tree_verify.c gs_int_tree_verify.elf \
     build.sh > SHA256SUMS)
