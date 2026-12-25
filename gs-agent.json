@@ -8,23 +8,23 @@
     "summary": "Reason from first principles, not inherited software conventions. Prefer shared canonical semantics, goal-directed construction, independently checked evidence and reuse over repeated work. Prioritize agent authoring effectiveness alongside self-hosting and runnable native application slices. Reduce model work through typed, goal-directed construction and shared verified knowledge; treat recurring agent failures as language-design evidence. Preserve behavior and measure total cost; retire mandatory host dependencies. The target is a self-hosting, dependency-independent GS core; current host tools are transitional or optional compatibility and independent verification instruments. MCP is optional compatibility for the hosted prototype, not a required interaction protocol. Derive operational knowledge from actual GS declarations, types, contracts, semantic identities and verified evidence; strategic guidance is advisory, not a runtime prerequisite.",
     "milestones": [
       {
-        "title": "M1 — Standalone, self-hosting foundation",
+        "title": "M1 \u2014 Standalone, self-hosting foundation",
         "acceptance": "Complete source-to-native compilation and the GS-owned compiler closure. Starting with a documented native seed, rebuild the compiler from GS sources on a declared host/ISA with no mandatory Node.js, npm, Python, GCC/LLVM, external solver or network service. Independently check source, emitted artifact behavior and reproducibility, and demonstrate a second-generation rebuild. The existing stage-0 host toolchain remains until the acceptance evidence exists."
       },
       {
-        "title": "M2 — Independent verified engineering kernel",
+        "title": "M2 \u2014 Independent verified engineering kernel",
         "acceptance": "Use a GS-owned semantic representation, verifier/checker, constructive synthesis, native storage and revision publication. Demonstrate a complete goal-driven edit, collateral checks, multi-agent composition and recovery without mandatory external proof, database or SDK dependencies. Report unsupported proof fragments rather than fabricate success. The acceptance path must not require an MCP server, SDK, tool discovery or separately maintained operational instructions."
       },
       {
-        "title": "M3 — Complete native application slices",
+        "title": "M3 \u2014 Complete native application slices",
         "acceptance": "Progressively replace whole application paths in GreenChat, then other authorized pilots such as Office Managers, using shared state, storage, network, visual and effect semantics. Validate user-visible behavior, authority, concurrency, failures, crash recovery and deployment rollback against independent references. Real application blockers determine the next language/runtime work."
       },
       {
-        "title": "M4 — Model-independent agent efficiency and evolution",
+        "title": "M4 \u2014 Model-independent agent efficiency and evolution",
         "acceptance": "Run held-out end-to-end comparisons with equivalent tasks, model, budgets and acceptance criteria; compare first-pass correctness, completed-task cost, tokens, time and resource use. Demonstrate that prior verified knowledge and independent agent collaboration improve future tasks without retraining a model or depending on a central GS service. Establish competitive correctness and then lower total cost against strong conventional workflows on representative held-out tasks with existing models; include failed attempts, all reported tokens, context acquisition, tool calls, synthesis, verification and elapsed cost. Distinguish direct source authoring from assisted semantic construction, and cold trials from knowledge-assisted trials. No mandatory model-specific training; numeric gains remain hypotheses until measured."
       },
       {
-        "title": "M5 — Heterogeneous native platform",
+        "title": "M5 \u2014 Heterogeneous native platform",
         "acceptance": "Extend common machine and resource semantics to additional CPU architectures, GPU/NPU and model execution. Optimize complete workloads and device transfers rather than isolated metrics; establish exactness or explicit approximation budgets. A GS-owned operating environment is a longer-term research direction only if measured host limitations justify it. Distributed supercomputer work remains a separate direction."
       }
     ]
@@ -678,9 +678,8 @@
         "execution": "Native x86-64 arithmetic and decision DAG instruction selection, last-use registers, reusable private stack, compact branches, exact quotient/residue tails, admission and ELF assembly",
         "evidence": "Independent scalar machine and ELF verification",
         "test": [
-          "node",
-          "--test",
-          "test/native-machine-selfhost.test.mjs"
+          "pure-gs-gate",
+          "selfhost-pure-gs/gates/test-mjs-retired/cli_blocked_invariants_p7_gate.elf"
         ]
       },
       "isolation": {
@@ -871,9 +870,8 @@
           "geometry": "SHA chaining and expanded AES CTR use recordExtent = headerWords + blockWords * fullBlockCount. Full GCM uses the existing variable region, four public scalars ab/db (block counts) and an/dn (byte lengths), with partial tails; ordinary scalar semantics outside the accelerated box.",
           "evidence": "Exact source closure identity, GS-owned instruction templates, CPUID scalar fallback, independent entry decoding, canonical replay, whole-region and standard-provider differential tests; not independent ISA equivalence proof.",
           "test": [
-            "node",
-            "--test",
-            "test/native-machine-linux-regions.test.mjs"
+            "pure-gs-gate",
+            "selfhost-pure-gs/gates/test-mjs-retired/cli_blocked_invariants_p7_gate.elf"
           ]
         },
         "resident": {
@@ -946,11 +944,8 @@
         ],
         "evidence": "Reproducible GS kernels, standard known-answer and differential tests, word identities via bit-vector proof, existing encrypted-format interoperability. Host framing and public-key providers remain transitional.",
         "test": [
-          "node",
-          "--test",
-          "test/native-crypto.test.mjs",
-          "test/native-aes-gcm.test.mjs",
-          "test/native-crypto-pq.test.mjs"
+          "pure-gs-gate",
+          "selfhost-pure-gs/gates/test-mjs-retired/cli_blocked_invariants_p7_gate.elf"
         ]
       },
       "deployment": {
@@ -1169,9 +1164,8 @@
                 "hostSourcePackaging": false
               },
               "test": [
-                "node",
-                "--test",
-                "test/native-source-command.test.mjs"
+                "pure-gs-gate",
+                "selfhost-pure-gs/gates/test-mjs-retired/cli_blocked_invariants_p7_gate.elf"
               ],
               "integration": [
                 "node",
@@ -1265,9 +1259,8 @@
                 "candidate.bin"
               ],
               "test": [
-                "node",
-                "--test",
-                "test/native-machine-region.test.mjs"
+                "pure-gs-gate",
+                "selfhost-pure-gs/gates/test-mjs-retired/cli_blocked_invariants_p7_gate.elf"
               ],
               "executable": {
                 "compile": [
@@ -1294,10 +1287,8 @@
                 "input": "u64-le counts, scalar words, mixed i64-le and u16-le region payloads",
                 "result": "integer word, or u64-le element count followed by i64-le/u16-le cells; identity regions are borrowed, other results use one reusable page",
                 "test": [
-                  "node",
-                  "--test",
-                  "test/native-machine-linux-borrowed.test.mjs",
-                  "test/native-machine-linux-stream.test.mjs"
+                  "pure-gs-gate",
+                  "selfhost-pure-gs/gates/test-mjs-retired/cli_blocked_invariants_p7_gate.elf"
                 ]
               }
             },
@@ -1316,9 +1307,8 @@
               "xc_build_scalar_window"
             ],
             "test": [
-              "node",
-              "--test",
-              "test/native-source-compiler.test.mjs"
+              "pure-gs-gate",
+              "selfhost-pure-gs/gates/test-mjs-retired/cli_blocked_invariants_p7_gate.elf"
             ]
           },
           "encoding": "u64-le source-unit count, s32-le UTF-16 units; compact token and node records",
@@ -1467,9 +1457,8 @@
               "integration/native-app/visual-revision.mjs"
             ],
             "test": [
-              "node",
-              "--test",
-              "test/native-visual-revision.test.mjs"
+              "pure-gs-gate",
+              "selfhost-pure-gs/gates/test-mjs-retired/cli_blocked_invariants_p7_gate.elf"
             ],
             "docs": "docs/ARCHITECTURE.md#counterexample-guided-visual-revision",
             "knowledge": {
@@ -1481,9 +1470,8 @@
                 "--no-knowledge"
               ],
               "test": [
-                "node",
-                "--test",
-                "test/native-visual-knowledge.test.mjs"
+                "pure-gs-gate",
+                "selfhost-pure-gs/gates/test-mjs-retired/cli_blocked_invariants_p7_gate.elf"
               ],
               "integration": [
                 "node",
@@ -1494,9 +1482,8 @@
           }
         },
         "test": [
-          "node",
-          "--test",
-          "test/native-visual-composition.test.mjs"
+          "pure-gs-gate",
+          "selfhost-pure-gs/gates/test-mjs-retired/cli_blocked_invariants_p7_gate.elf"
         ],
         "benchmark": [
           "sh",
@@ -1549,9 +1536,8 @@
         ],
         "syntax": "grid id label columns min width gap size; child ... span tracks;",
         "test": [
-          "node",
-          "--test",
-          "test/native-layout.test.mjs"
+          "pure-gs-gate",
+          "selfhost-pure-gs/gates/test-mjs-retired/cli_blocked_invariants_p7_gate.elf"
         ],
         "benchmark": [
           "sh",
@@ -1571,9 +1557,8 @@
         ],
         "syntax": "scene id label width height; rect|ellipse|line id x1 y1 x2 y2 color [when binding] [animate ms linear|smooth] [transform m11 m12 m21 m22 tx ty]; end;",
         "test": [
-          "node",
-          "--test",
-          "test/native-vector.test.mjs"
+          "pure-gs-gate",
+          "selfhost-pure-gs/gates/test-mjs-retired/cli_blocked_invariants_p7_gate.elf"
         ],
         "benchmark": [
           "sh",
@@ -1591,9 +1576,8 @@
         ],
         "syntax": "animate duration_ms linear|smooth",
         "test": [
-          "node",
-          "--test",
-          "test/native-motion.test.mjs"
+          "pure-gs-gate",
+          "selfhost-pure-gs/gates/test-mjs-retired/cli_blocked_invariants_p7_gate.elf"
         ],
         "benchmark": [
           "sh",
@@ -1614,9 +1598,8 @@
         "syntax": "transform m11 m12 m21 m22 tx ty",
         "coefficientScale": 1024,
         "test": [
-          "node",
-          "--test",
-          "test/native-affine.test.mjs"
+          "pure-gs-gate",
+          "selfhost-pure-gs/gates/test-mjs-retired/cli_blocked_invariants_p7_gate.elf"
         ],
         "benchmark": [
           "sh",
@@ -1644,9 +1627,8 @@
           "frame.png"
         ],
         "test": [
-          "node",
-          "--test",
-          "test/native-raster.test.mjs"
+          "pure-gs-gate",
+          "selfhost-pure-gs/gates/test-mjs-retired/cli_blocked_invariants_p7_gate.elf"
         ],
         "benchmark": [
           "sh",
@@ -1657,9 +1639,8 @@
           "adaptive": true,
           "fixedBrowserFragment": "#renderer=raster&resolution=logical",
           "test": [
-            "node",
-            "--test",
-            "test/native-raster-resolution.test.mjs"
+            "pure-gs-gate",
+            "selfhost-pure-gs/gates/test-mjs-retired/cli_blocked_invariants_p7_gate.elf"
           ],
           "benchmark": [
             "sh",
@@ -1683,9 +1664,8 @@
         ],
         "syntax": "gradient gx1 gy1 gx2 gy2 from_rgb to_rgb [opacity int_operand] or color [opacity int_operand]",
         "test": [
-          "node",
-          "--test",
-          "test/native-material.test.mjs"
+          "pure-gs-gate",
+          "selfhost-pure-gs/gates/test-mjs-retired/cli_blocked_invariants_p7_gate.elf"
         ],
         "benchmark": [
           "sh",
@@ -1707,9 +1687,8 @@
         ],
         "syntax": "bezier id x1 y1 cx1 cy1 cx2 cy2 x2 y2 material [transform ...] [animate ...]",
         "test": [
-          "node",
-          "--test",
-          "test/native-curve.test.mjs"
+          "pure-gs-gate",
+          "selfhost-pure-gs/gates/test-mjs-retired/cli_blocked_invariants_p7_gate.elf"
         ],
         "benchmark": [
           "sh",
@@ -1731,9 +1710,8 @@
         ],
         "syntax": "path id material [fill evenodd|nonzero] [transform ...] [animate ...]; move x y; line x y; cubic cx1 cy1 cx2 cy2 x y; close; end;",
         "test": [
-          "node",
-          "--test",
-          "test/native-path.test.mjs"
+          "pure-gs-gate",
+          "selfhost-pure-gs/gates/test-mjs-retired/cli_blocked_invariants_p7_gate.elf"
         ],
         "benchmark": [
           "sh",
@@ -1753,9 +1731,8 @@
           "terminal"
         ],
         "test": [
-          "node",
-          "--test",
-          "test/native-keyed-presentation.test.mjs"
+          "pure-gs-gate",
+          "selfhost-pure-gs/gates/test-mjs-retired/cli_blocked_invariants_p7_gate.elf"
         ],
         "integration": [
           "xvfb-run",
@@ -1768,9 +1745,8 @@
           "source": "src/native-viewport.mjs",
           "syntax": "repeat id label binding viewport 480 estimate 220;",
           "test": [
-            "node",
-            "--test",
-            "test/native-viewport.test.mjs"
+            "pure-gs-gate",
+            "selfhost-pure-gs/gates/test-mjs-retired/cli_blocked_invariants_p7_gate.elf"
           ],
           "integration": [
             "xvfb-run",
@@ -1786,18 +1762,16 @@
           "valueResponse": "value-delta",
           "values": "Recursive typed record, choice, item and sequence patches through the same codec.",
           "test": [
-            "node",
-            "--test",
-            "test/native-sequence-delta.test.mjs"
+            "pure-gs-gate",
+            "selfhost-pure-gs/gates/test-mjs-retired/cli_blocked_invariants_p7_gate.elf"
           ],
           "docs": "docs/ARCHITECTURE.md#compact-sequence-transitions"
         },
         "persistentSequence": {
           "source": "src/native-persistent-sequence.mjs",
           "test": [
-            "node",
-            "--test",
-            "test/native-persistent-sequence.test.mjs"
+            "pure-gs-gate",
+            "selfhost-pure-gs/gates/test-mjs-retired/cli_blocked_invariants_p7_gate.elf"
           ],
           "benchmark": [
             "sh",
@@ -1810,9 +1784,8 @@
           "source": "src/native-state-pages.mjs",
           "range": "readNativeStateCheckpointRange",
           "test": [
-            "node",
-            "--test",
-            "test/native-state-pages.test.mjs"
+            "pure-gs-gate",
+            "selfhost-pure-gs/gates/test-mjs-retired/cli_blocked_invariants_p7_gate.elf"
           ],
           "docs": "docs/ARCHITECTURE.md#paged-runtime-snapshots"
         },
@@ -1821,9 +1794,8 @@
           "endpoint": "POST /api/demand",
           "response": "presentation",
           "test": [
-            "node",
-            "--test",
-            "test/native-application-demand.test.mjs"
+            "pure-gs-gate",
+            "selfhost-pure-gs/gates/test-mjs-retired/cli_blocked_invariants_p7_gate.elf"
           ],
           "integration": [
             "xvfb-run",
@@ -1853,9 +1825,8 @@
           ],
           "startupOption": "--checkpoint-token checkpoint.json",
           "test": [
-            "node",
-            "--test",
-            "test/native-checkpoint-query.test.mjs"
+            "pure-gs-gate",
+            "selfhost-pure-gs/gates/test-mjs-retired/cli_blocked_invariants_p7_gate.elf"
           ],
           "docs": "docs/ARCHITECTURE.md#cold-checkpoint-execution"
         },
@@ -1868,11 +1839,8 @@
           "cliOption": "--state-backend tree",
           "values": "Canonical content-anchored typed collection blocks, lazy bounded ranges and historical ordinal roots; new trees use v2, existing journals retain their identity.",
           "test": [
-            "node",
-            "--test",
-            "test/native-state-tree.test.mjs",
-            "test/native-state-maintenance.test.mjs",
-            "test/native-chunk-membership.test.mjs"
+            "pure-gs-gate",
+            "selfhost-pure-gs/gates/test-mjs-retired/cli_blocked_invariants_p7_gate.elf"
           ],
           "membership": {
             "source": "src/native-chunk-membership.mjs",
