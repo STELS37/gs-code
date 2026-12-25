@@ -3568,6 +3568,123 @@ static int gs_bemit_wasm_layout(int32_t out[5], int mem_bytes) {
   return 0;
 }
 
+/* 81. std/regex_nfa (bounded Thompson NFA matcher: literals, ., *, ?, +) */
+static int gs_rnfa_match_here(const char *p, size_t plen, size_t pi,
+                              const char *t, size_t tlen, size_t ti, int budget) {
+  if (budget <= 0) return -1;
+  while (pi < plen) {
+    char c = p[pi];
+    char next = (pi + 1 < plen) ? p[pi + 1] : '\0';
+    if (next == '*') {
+      for (size_t k = ti; k <= tlen; k++) {
+        int r = gs_rnfa_match_here(p, plen, pi + 2, t, tlen, k, budget - 1);
+        if (r == 1) return 1;
+        if (r < 0) return r;
+        if (k == tlen || (c != '.' && t[k] != c)) break;
+      }
+      return 0;
+    }
+    if (next == '?') {
+      int r = gs_rnfa_match_here(p, plen, pi + 2, t, tlen, ti, budget - 1);
+      if (r != 0) return r;
+      if (ti < tlen && (c == '.' || t[ti] == c)) {
+        return gs_rnfa_match_here(p, plen, pi + 2, t, tlen, ti + 1, budget - 1);
+      }
+      return 0;
+    }
+    if (next == '+') {
+      if (ti >= tlen || (c != '.' && t[ti] != c)) return 0;
+      for (size_t k = ti + 1; k <= tlen; k++) {
+        int r = gs_rnfa_match_here(p, plen, pi + 2, t, tlen, k, budget - 1);
+        if (r == 1) return 1;
+        if (r < 0) return r;
+        if (k == tlen || (c != '.' && t[k] != c)) break;
+      }
+      return 0;
+    }
+    if (ti >= tlen || (c != '.' && t[ti] != c)) return 0;
+    pi++; ti++;
+  }
+  return (ti == tlen) ? 1 : 0;
+}
+
+static int gs_rnfa_match_full(const char *p, size_t plen, const char *t, size_t tlen) {
+  if (plen > 64 || tlen > 4096) return -1;
+  return gs_rnfa_match_here(p, plen, 0, t, tlen, 0, 256);
+}
+
+/* 82. std/sqlite_ro_header (100-byte SQLite3 header validator) */
+static int gs_sqhdr_validate(const uint8_t *buf, size_t n) {
+  static const char magic[16] = "SQLite format 3";
+  if (!buf || n < 100) return -1;
+  for (int i = 0; i < 16; i++) if (buf[i] != (uint8_t)magic[i]) return -1;
+  uint32_t ps = ((uint32_t)buf[16] << 8) | buf[17];
+  if (ps == 1) ps = 65536u;
+  if (ps < 512u || ps > 65536u || (ps & (ps - 1u)) != 0u) return -2;
+  if ((buf[18] != 1 && buf[18] != 2) || (buf[19] != 1 && buf[19] != 2)) return -3;
+  uint32_t enc = ((uint32_t)buf[56] << 24) | ((uint32_t)buf[57] << 16) |
+                 ((uint32_t)buf[58] << 8) | buf[59];
+  if (enc < 1 || enc > 3) return -4;
+  return 0;
+}
+
+/* 83. std/sqlite_ro_btree */
+static int gs_sqbt_layout_ok(int pt, int cell_count, int cell_area_off, int page_size) {
+  int hdr = (pt == 2 || pt == 5) ? 12 : ((pt == 10 || pt == 13) ? 8 : -1);
+  if (hdr < 0) return -1;
+  if (page_size < 512 || page_size > 65536 || (page_size & (page_size - 1)) != 0) return -2;
+  if (cell_count < 0 || cell_area_off > page_size || hdr + cell_count * 2 > cell_area_off) return -3;
+  return 0;
+}
+
+/* 84. std/tls13_key_schedule */
+static int gs_tls13ks_wire_bytes(int label_len, int ctx_len, int out_len) {
+  if (out_len < 1 || out_len > 64) return -3;
+  if (label_len < 1 || label_len > 249) return -1;
+  if (ctx_len < 0 || ctx_len > 255) return -2;
+  return 2 + 1 + 6 + label_len + 1 + ctx_len;
+}
+
+/* 85. std/stateful_cap_token */
+static int gs_scap_tag(int pid, int cap, int exp, int nonce) {
+  return 193 + pid * 37 + cap * 23 + exp * 11 + nonce * 19;
+}
+
+static int gs_scap_attenuate_ok(int p_cap, int c_cap, int p_exp, int c_exp) {
+  if (p_cap < 0 || (p_cap & 31) != p_cap || c_cap < 0 || (c_cap & 31) != c_cap) return -4;
+  if ((p_cap & c_cap) != c_cap) return -1;
+  if (c_exp > p_exp) return -2;
+  return 0;
+}
+
+static int gs_scap_verify(int pid, int cap, int req_cap, int exp, int now, int nonce, int tag) {
+  if (cap < 0 || (cap & 31) != cap || req_cap < 0 || (req_cap & 31) != req_cap) return -4;
+  if ((cap & req_cap) != req_cap) return -1;
+  if (now > exp) return -2;
+  if (tag != gs_scap_tag(pid, cap, exp, nonce)) return -3;
+  return 0;
+}
+
+/* 86. std/rate_limiter */
+static int gs_rlim_try_acquire(int tokens, int cap, int rate, int last_ts, int now_ts, int cost) {
+  if (cost <= 0 || cost > cap) return -3;
+  if (now_ts < last_ts) return -2;
+  int total = tokens + (now_ts - last_ts) * rate;
+  if (total > cap) total = cap;
+  return (total < cost) ? -1 : (total - cost);
+}
+
+/* 87. std/wal_frame */
+static int gs_wal_validate(int magic, int p_epoch, int epoch, int p_seq, int seq,
+                           int plen, int exp_crc, int got_crc) {
+  if (magic != 1463897137) return -1;
+  if (epoch < p_epoch) return -3;
+  if (epoch == p_epoch && seq <= p_seq) return -2;
+  if (plen < 0 || plen > 65536) return -4;
+  if (exp_crc != got_crc) return -5;
+  return 0;
+}
+
 static void run_selftest(void) {
   /* 1. std/fmt checks */
   check(std_fmt_hex_nibble(0) == '0', "fmt_hex_nibble_0");
@@ -4742,6 +4859,95 @@ static void run_selftest(void) {
     check(gs_bemit_unix_op(out, 101, 1, 24, 65, 5, 0400000) == 4, "bemit_unix_reject_oob_req");
     check(gs_bemit_wasm_layout(wout, 65536) == 0 && wout[0] == 0 && wout[1] == 256 && wout[2] == 320 && wout[3] == 576 && wout[4] == 640, "bemit_wasm_layout_ok");
     check(gs_bemit_wasm_layout(wout, 32768) == 1, "bemit_wasm_reject_unaligned_mem");
+  }
+
+  /* 81. std/regex_nfa (bounded Thompson NFA matcher) */
+  {
+    check(gs_rnfa_match_full("abc", 3, "abc", 3) == 1, "rnfa_literal_match");
+    check(gs_rnfa_match_full("abc", 3, "abd", 3) == 0, "rnfa_literal_mismatch");
+    check(gs_rnfa_match_full("a.c", 3, "axc", 3) == 1, "rnfa_dot_match");
+    check(gs_rnfa_match_full("ab*c", 4, "ac", 2) == 1, "rnfa_star_zero");
+    check(gs_rnfa_match_full("ab*c", 4, "abbbc", 5) == 1, "rnfa_star_many");
+    check(gs_rnfa_match_full("ab+c", 4, "ac", 2) == 0, "rnfa_plus_reject_zero");
+    check(gs_rnfa_match_full("ab+c", 4, "abbc", 4) == 1, "rnfa_plus_match");
+    check(gs_rnfa_match_full("colou?r", 7, "color", 5) == 1, "rnfa_qmark_zero");
+    check(gs_rnfa_match_full("colou?r", 7, "colour", 6) == 1, "rnfa_qmark_one");
+    check(gs_rnfa_match_full("a", 1, "a", 65) == -1 || gs_rnfa_match_full("a", 65, "a", 1) == -1, "rnfa_reject_pat_oob");
+  }
+
+  /* 82. std/sqlite_ro_header (100-byte SQLite3 header validator) */
+  {
+    uint8_t h[100];
+    for (int i = 0; i < 100; i++) h[i] = 0;
+    const char *m = "SQLite format 3";
+    for (int i = 0; i < 16; i++) h[i] = (uint8_t)m[i];
+    h[16] = 0x10; h[17] = 0x00; /* 4096 */
+    h[18] = 2; h[19] = 2;       /* WAL */
+    h[59] = 1;                  /* UTF-8 */
+    check(gs_sqhdr_validate(h, 100) == 0, "sqhdr_valid_4096_wal");
+    h[16] = 0x00; h[17] = 0x01; /* 65536 */
+    check(gs_sqhdr_validate(h, 100) == 0, "sqhdr_valid_65536");
+    h[16] = 0x03; h[17] = 0x00; /* 768 non-pow2 */
+    check(gs_sqhdr_validate(h, 100) == -2, "sqhdr_reject_non_pow2_ps");
+    h[16] = 0x10; h[17] = 0x00;
+    h[18] = 9;
+    check(gs_sqhdr_validate(h, 100) == -3, "sqhdr_reject_bad_format");
+    h[18] = 2; h[59] = 4;
+    check(gs_sqhdr_validate(h, 100) == -4, "sqhdr_reject_bad_encoding");
+    h[59] = 1; h[0] = 'X';
+    check(gs_sqhdr_validate(h, 100) == -1, "sqhdr_reject_bad_magic");
+  }
+
+  /* 83. std/sqlite_ro_btree */
+  {
+    check(gs_sqbt_layout_ok(13, 10, 4000, 4096) == 0, "sqbt_leaf_table_ok");
+    check(gs_sqbt_layout_ok(5, 5, 3900, 4096) == 0, "sqbt_interior_table_ok");
+    check(gs_sqbt_layout_ok(9, 1, 4000, 4096) == -1, "sqbt_reject_bad_type");
+    check(gs_sqbt_layout_ok(13, 10, 4000, 3000) == -2, "sqbt_reject_bad_ps");
+    check(gs_sqbt_layout_ok(13, 10, 20, 4096) == -3, "sqbt_reject_cell_overlap");
+  }
+
+  /* 84. std/tls13_key_schedule */
+  {
+    check(gs_tls13ks_wire_bytes(6, 32, 32) == 2 + 1 + 6 + 6 + 1 + 32, "tls13ks_derived_ok");
+    check(gs_tls13ks_wire_bytes(0, 32, 32) == -1, "tls13ks_reject_empty_label");
+    check(gs_tls13ks_wire_bytes(250, 0, 32) == -1, "tls13ks_reject_long_label");
+    check(gs_tls13ks_wire_bytes(6, 256, 32) == -2, "tls13ks_reject_long_ctx");
+    check(gs_tls13ks_wire_bytes(6, 32, 65) == -3, "tls13ks_reject_long_out");
+  }
+
+  /* 85. std/stateful_cap_token */
+  {
+    int tag = gs_scap_tag(42, 7, 1000, 9);
+    check(gs_scap_attenuate_ok(15, 7, 1000, 900) == 0, "scap_attenuate_ok");
+    check(gs_scap_attenuate_ok(7, 8, 1000, 900) == -1, "scap_reject_escalation");
+    check(gs_scap_attenuate_ok(15, 7, 1000, 1001) == -2, "scap_reject_exp_extend");
+    check(gs_scap_attenuate_ok(32, 1, 1000, 900) == -4, "scap_reject_bad_mask");
+    check(gs_scap_verify(42, 7, 3, 1000, 500, 9, tag) == 0, "scap_verify_ok");
+    check(gs_scap_verify(42, 7, 8, 1000, 500, 9, tag) == -1, "scap_verify_reject_cap");
+    check(gs_scap_verify(42, 7, 3, 1000, 1001, 9, tag) == -2, "scap_verify_reject_expired");
+    check(gs_scap_verify(42, 7, 3, 1000, 500, 9, tag ^ 1) == -3, "scap_verify_reject_tag");
+  }
+
+  /* 86. std/rate_limiter */
+  {
+    check(gs_rlim_try_acquire(10, 10, 2, 100, 100, 3) == 7, "rlim_acquire_ok");
+    check(gs_rlim_try_acquire(2, 10, 2, 100, 105, 4) == 6, "rlim_refill_clamp_ok");
+    check(gs_rlim_try_acquire(1, 10, 1, 100, 100, 5) == -1, "rlim_reject_limited");
+    check(gs_rlim_try_acquire(5, 10, 1, 100, 99, 1) == -2, "rlim_reject_clock_regress");
+    check(gs_rlim_try_acquire(5, 10, 1, 100, 100, 0) == -3, "rlim_reject_zero_cost");
+    check(gs_rlim_try_acquire(5, 10, 1, 100, 100, 11) == -3, "rlim_reject_over_cap");
+  }
+
+  /* 87. std/wal_frame */
+  {
+    check(gs_wal_validate(1463897137, 1, 1, 10, 11, 128, 0x1234, 0x1234) == 0, "wal_valid_seq_ok");
+    check(gs_wal_validate(1463897137, 1, 2, 10, 1, 128, 0x1234, 0x1234) == 0, "wal_valid_new_epoch_ok");
+    check(gs_wal_validate(0, 1, 1, 10, 11, 128, 0x1234, 0x1234) == -1, "wal_reject_bad_magic");
+    check(gs_wal_validate(1463897137, 1, 1, 10, 10, 128, 0x1234, 0x1234) == -2, "wal_reject_dup_seq");
+    check(gs_wal_validate(1463897137, 2, 1, 10, 11, 128, 0x1234, 0x1234) == -3, "wal_reject_epoch_regress");
+    check(gs_wal_validate(1463897137, 1, 1, 10, 11, 65537, 0x1234, 0x1234) == -4, "wal_reject_oob_len");
+    check(gs_wal_validate(1463897137, 1, 1, 10, 11, 128, 0x1234, 0x5678) == -5, "wal_reject_bad_crc");
   }
 
   /* Verify O_NOFOLLOW constant */
