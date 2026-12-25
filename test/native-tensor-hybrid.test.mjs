@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {compileNativeTensorHyperconnection,runNativeTensorHyperconnection,combineNativeTensorHyperconnection} from "../src/native-tensor-qwen4.mjs";
-import {compileNativeTensorCausalConv,createNativeTensorCausalConvSession,describeNativeTensorCausalConvSessions} from "../src/native-tensor-qwen4.mjs";
-import {compileNativeTensorPLE,hashNativeTensorPLE,createNativeTensorPLESession,describeNativeTensorPLESessions} from "../src/native-tensor-qwen4.mjs";
-import {tensorBackendCapabilities} from "../src/native-tensor-qwen4.mjs";
+import {compileNativeTensorHyperconnection,runNativeTensorHyperconnection,combineNativeTensorHyperconnection} from "../src/mcp-stdio.mjs";
+import {compileNativeTensorCausalConv,createNativeTensorCausalConvSession,describeNativeTensorCausalConvSessions} from "../src/mcp-stdio.mjs";
+import {compileNativeTensorPLE,hashNativeTensorPLE,createNativeTensorPLESession,describeNativeTensorPLESessions} from "../src/mcp-stdio.mjs";
+import {tensorBackendCapabilities} from "../src/mcp-stdio.mjs";
 const f=Math.fround,sig=x=>f(1/f(1+f(Math.exp(-x)))),silu=x=>f(x/f(1+f(Math.exp(-x))));
 let seed=0x182d3;
 const values=n=>Float32Array.from({length:n},()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return (seed/2**32-.5)*2;});

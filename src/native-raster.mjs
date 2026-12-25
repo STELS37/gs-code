@@ -5,7 +5,7 @@ import { scanNativePolygonBand, decodeNativePolygonBandRow } from "./native-rast
 import { projectNativeCurve, projectNativePath, curveKernelHash } from "./native-curve.mjs";
 import { nativePathTopology, pathFillRules } from "./native-path.mjs";
 import { nativeFunctions as pathKernel, semanticHash as pathKernelHash } from "../scripts/legacy-archive/generated/native-path.mjs";
-import { nativeResources } from "./native-resources.mjs";
+import { nativeResources } from "./evolution.mjs";
 import { kernelHex } from "../scripts/legacy-archive/generated/native-png.mjs";
 import { createNativeVectorShape, vectorKernelHash } from "./native-vector.mjs";
 import { createNativeMotion, createNativeMotionIndex, motionKernelHash } from "./native-motion.mjs";

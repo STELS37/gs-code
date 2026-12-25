@@ -4,10 +4,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
 import {emitNativeModule} from "../src/native-codegen.mjs";
-import {renderNativeSource} from "../src/native-source.mjs";
+import {renderNativeSource} from "../src/evolution.mjs";
 import {createNativeVerifier} from "../src/native-proof.mjs";
-import {createNativeEditSession} from "../src/native-edit-session.mjs";
-import {compileNativeState,stepNativeState,verifyNativeState} from "../src/native-state.mjs";
+import {createNativeEditSession} from "../src/cli.mjs";
+import {compileNativeState,stepNativeState,verifyNativeState} from "../src/cli.mjs";
 
 test("text has exact immutable code-unit semantics in source, IR and executable output",async()=>{
   const p=compileNative('fn f(s:text) -> text = text_concat(text_slice(s,1,3), "!"); fn n(s:text,i:int) -> int = text_at(s,i); fn size(s:text) -> int = text_len(s);');

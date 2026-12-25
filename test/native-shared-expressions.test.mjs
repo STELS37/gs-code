@@ -5,11 +5,11 @@ import path from "node:path";
 import {tmpdir} from "node:os";
 import {compileNative} from "../src/native-language.mjs";
 import {compileNativeTask,restoreNativeTask} from "../src/native-proof.mjs";
-import {openNativeStore,migrateNativeStore} from "../src/native-state.mjs";
-import {createNativeEditSession,nativeEditDelta} from "../src/native-edit-session.mjs";
-import {nativeExpressionObjectHash} from "../src/native-expression-graph.mjs";
+import {openNativeStore,migrateNativeStore} from "../src/cli.mjs";
+import {createNativeEditSession,nativeEditDelta} from "../src/cli.mjs";
+import {nativeExpressionObjectHash} from "../src/evolution.mjs";
 import {hashObject} from "../src/snapshot.mjs";
-import {memorySharedExpressionSchema} from "../src/native-program-journal.mjs";
+import {memorySharedExpressionSchema} from "../src/cli.mjs";
 
 const op=(name,...args)=>({op:name,args}),v=name=>({op:"var",name}),lit=value=>({op:"literal",value});
 function constant(start,depth=24){

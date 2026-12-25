@@ -7,12 +7,12 @@ import {fileURLToPath} from "node:url";
 import {execFileSync} from "node:child_process";
 import {compileNative} from "../src/native-language.mjs";
 import {createNativeVerifier,verifyNativeCertificate,verifyNativeRelationCertificate} from "../src/native-proof.mjs";
-import {createNativeEditSession} from "../src/native-edit-session.mjs";
-import {openNativeStore} from "../src/native-state.mjs";
-import {openNativeProofCache} from "../src/native-machine-verify.mjs";
+import {createNativeEditSession} from "../src/cli.mjs";
+import {openNativeStore} from "../src/cli.mjs";
+import {openNativeProofCache} from "../src/mcp-stdio.mjs";
 import {nativeProofSpaceDirectory} from "../src/native-proof.mjs";
 import {nativeFormulaKey,nativeFormulaIdentity,nativeFormulaEvidence,reuseNativeFormula,nativeCanonicalFormulaEvidence,reuseNativeCanonicalFormula,nativeTheoremCore,nativeTheoremAnchors,transferNativeTheorem,createNativeBranchCandidates,nativeKnowledgeSchema} from "../src/native-proof.mjs";
-import {canonicalNativeComponents,canonicalNativeEmbedding} from "../src/native-machine-verify.mjs";
+import {canonicalNativeComponents,canonicalNativeEmbedding} from "../src/mcp-stdio.mjs";
 import {createLinearAlgebra} from "../src/native-linear.mjs";
 import {linearRefutationSchema,checkLinearRefutation} from "../src/native-codegen.mjs";
 

@@ -4,9 +4,9 @@ import {mkdtempSync,rmSync,readdirSync} from "node:fs";
 import path from "node:path";
 import {tmpdir} from "node:os";
 import {compileNative} from "../src/native-language.mjs";
-import {openNativeStore} from "../src/native-state.mjs";
-import {createNativeEditSession} from "../src/native-edit-session.mjs";
-import {convergeNativeHandoffs,submitNativeChange} from "../src/native-edit-session.mjs";
+import {openNativeStore} from "../src/cli.mjs";
+import {createNativeEditSession} from "../src/cli.mjs";
+import {convergeNativeHandoffs,submitNativeChange} from "../src/cli.mjs";
 
 const source="fn f(x:int) -> int ensures result >= x = x+0;\nfn g(x:int) -> int ensures result >= x = x+0;";
 async function fixture(t,initial=source,options={}){

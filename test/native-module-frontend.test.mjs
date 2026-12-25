@@ -8,10 +8,10 @@ import {compileNative,validateNativeProgram} from "../src/native-language.mjs";
 import {compileNativeLinuxFrontend} from "../src/native-machine-linux-frontend.mjs";
 import {verifyNativeLinuxFrontend} from "../src/native-machine-linux-frontend.mjs";
 import {compileNativeLinuxExecutable} from "../src/native-machine-linux.mjs";
-import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";
+import {verifyNativeLinuxExecutable} from "../src/mcp-stdio.mjs";
 import {selfhostModules,readSelfhostSource} from "../src/selfhost/modules.mjs";
 import {bootstrapTargets} from "../src/selfhost/bootstrap-targets.mjs";
-import {renderNativeDeclaration} from "../src/native-source.mjs";
+import {renderNativeDeclaration} from "../src/evolution.mjs";
 import {decodeNativeModuleOutput,indexNativeModule} from "../src/native-module-index.mjs";
 import {readNativeFrontendOutput,nativeExpressionWorkspace,decodeNativeExpressionGraph,
   nativeExpressionTokenBuffer,parseNativeExpressionWindow} from "../src/native-parser-graph.mjs";

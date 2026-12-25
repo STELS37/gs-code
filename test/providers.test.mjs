@@ -5,8 +5,8 @@ import {tmpdir} from "node:os";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {engine,analyze,impact} from "../src/graph.mjs";
-import {createEngine} from "../src/engine.mjs";
-import {compare,context} from "../src/change.mjs";
+import {createEngine} from "../src/cli.mjs";
+import {compare,context} from "../src/cli.mjs";
 import {execFileSync} from "node:child_process";
 import {digest} from "../src/snapshot.mjs";
 

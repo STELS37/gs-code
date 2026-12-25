@@ -7,11 +7,11 @@ import {fileURLToPath} from "node:url";
 import {DatabaseSync} from "node:sqlite";
 import {deflateRawSync,inflateRawSync} from "node:zlib";
 import {createSnapshot,createSnapshotArena,assertSnapshot,snapshotBlockDirectory,hashObject,jsonChunks,digest} from "../src/snapshot.mjs";
-import {snapshotMerkleIdentity,snapshotMerkleDirectory,verifySnapshotMerkleBlock,snapshotMerkleSchema} from "../src/engine.mjs";
-import {openSnapshotStore} from "../src/snapshot-store.mjs";
+import {snapshotMerkleIdentity,snapshotMerkleDirectory,verifySnapshotMerkleBlock,snapshotMerkleSchema} from "../src/cli.mjs";
+import {openSnapshotStore} from "../src/cli.mjs";
 import {engine} from "../src/graph.mjs";
 import {createAgentSession} from "../src/cli.mjs";
-import {Client} from "../src/zero-dep-mcp-client.mjs";
+import {Client} from "../src/mcp-stdio.mjs";
 import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
 const body=(count=12000)=>({schema:"gs-code/graph-v1",producer:{id:"fixture",version:"1"},
   capabilities:[],inputs:[],nodes:Array.from({length:count},(_,i)=>({id:"n"+String(i).padStart(8,"0"),category:"function",

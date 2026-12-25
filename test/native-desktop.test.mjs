@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import {readFileSync,mkdtempSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {createNativeApplication} from "../src/native-application.mjs";
-import {createNativeRendererProtocol} from "../src/native-application.mjs";
-import {createNativeLocalAppSession} from "../src/native-app-ui.mjs";
+import {createNativeApplication} from "../src/cli.mjs";
+import {createNativeRendererProtocol} from "../src/cli.mjs";
+import {createNativeLocalAppSession} from "../src/cli.mjs";
 
 const model=readFileSync(new URL("../examples/native-ledger-app.gs",import.meta.url),"utf8");
 const initial={balance:"120000",savings:"80000",frozen:false};

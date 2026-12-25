@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {compileNative} from "../src/native-language.mjs";
 import {createNativeCertificate,verifyNativeCertificate} from "../src/native-proof.mjs";
-import {nativeIntegerCommutativeCongruence,shareNativeExpressionRoots,nativeExpressionObjectHash} from "../src/native-expression-graph.mjs";
+import {nativeIntegerCommutativeCongruence,shareNativeExpressionRoots,nativeExpressionObjectHash} from "../src/evolution.mjs";
 
 const v=(name,type="int")=>({op:"var",type,name}),lit=value=>({op:"literal",type:"int",value:String(value)}),
   op=(name,...args)=>({op:name,type:"int",args}),

@@ -1,15 +1,15 @@
-import { nativeImplementationPlan, nativeCallSharing } from "./native-computation.mjs";
+import { nativeImplementationPlan, nativeCallSharing } from "./evolution.mjs";
 import { nativeDependencies, validateNativeProgram, nativeFunctionTotal } from "./native-language.mjs";
-import { nativeCollectionPlans, renderNativeCollection, affineFoldRuntime } from "./native-collection-opt.mjs";
-import { exactMatrixRuntime, executeStateRecurrence, vectorFoldRuntime } from "./native-sequence-demand.mjs";
-import { executeEventRecurrence, eventAffineFlip } from "./native-recurrence-scaled.mjs";
+import { nativeCollectionPlans, renderNativeCollection, affineFoldRuntime } from "./evolution.mjs";
+import { exactMatrixRuntime, executeStateRecurrence, vectorFoldRuntime } from "./evolution.mjs";
+import { executeEventRecurrence, eventAffineFlip } from "./evolution.mjs";
 import { nativeProgramArithmeticPlans, nativeFunctionArithmeticPlan, renderNativeArithmetic, normalizeArithmeticProfile, applyArithmeticFeedback } from "./evolution.mjs";
-import { nativePrimitives, iterationPrimitives, isNativeInvocation, isNativeIteration, isNativeRecordType, isNativeGenericSequenceType, nativeSequenceElementType, nativeRecordFields, nativeSequenceValue, nativeChoiceCases, isNativeChoiceType, NativeTheoryUndecided } from "./native-values.mjs";
-import { nativeFlatEqual as nativeEqual, nativeStructuralFlatEqual } from "./native-http.mjs";
+import { nativePrimitives, iterationPrimitives, isNativeInvocation, isNativeIteration, isNativeRecordType, isNativeGenericSequenceType, nativeSequenceElementType, nativeRecordFields, nativeSequenceValue, nativeChoiceCases, isNativeChoiceType, NativeTheoryUndecided } from "./evolution.mjs";
+import { nativeFlatEqual as nativeEqual, nativeStructuralFlatEqual } from "./cli.mjs";
 import { nativeFunctions as emitter } from "../scripts/legacy-archive/generated/native-emitter.mjs";
 import { nativeOperatorSyntax } from "./native-syntax.mjs";
-import { mapNativeExpressionGraph, shareNativeExpressionRoots, nativeExpressionObjectHash } from "./native-expression-graph.mjs";
-import { nativeGraphSchema } from "./native-program-codec.mjs";
+import { mapNativeExpressionGraph, shareNativeExpressionRoots, nativeExpressionObjectHash } from "./evolution.mjs";
+import { nativeGraphSchema } from "./evolution.mjs";
 import { hashObject } from "./snapshot.mjs";
 import { createLinearAlgebra, LinearUndecided } from "./native-linear.mjs";
 

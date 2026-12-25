@@ -8,7 +8,7 @@ import {createHash} from 'node:crypto';
 import {compileNative} from '../src/native-language.mjs';
 import {emitNativeModule} from '../src/native-codegen.mjs';
 import {compileNativeLinuxExecutable} from '../src/native-machine-linux.mjs';
-import {verifyNativeLinuxExecutable} from '../src/native-machine-linux-verify.mjs';
+import {verifyNativeLinuxExecutable} from '../src/mcp-stdio.mjs';
 import {timezoneSource,timezoneTargets,timezoneOptions,buildTimezoneArtifacts} from '../scripts/build-native-timezone.mjs';
 import {tzif,words,cells,stamp,inputFrame,outputFrames} from './fixtures/native-timezone.mjs';
 const linux=process.platform==='linux'&&process.arch==='x64',program=compileNative(timezoneSource());

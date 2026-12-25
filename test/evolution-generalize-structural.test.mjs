@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {hashObject} from "../src/snapshot.mjs";
-import {nativeGraphSchema} from "../src/native-program-codec.mjs";
+import {nativeGraphSchema} from "../src/evolution.mjs";
 import {nativeExpressionObjectHash,nativeExpressionGraphStats,encodeNativeExpressionGraph,
-  isNativeExpressionGraph,unpackNativeExpressionGraph} from "../src/native-expression-graph.mjs";
+  isNativeExpressionGraph,unpackNativeExpressionGraph} from "../src/evolution.mjs";
 import {generalizedGoalFamily,compileGeneralizedRecipe,instantiateGeneralizedRecipe} from "../src/evolution.mjs";
 import {createEvolutionRepairLookup} from "../src/evolution.mjs";
 

@@ -9,7 +9,7 @@ import {createServer} from "node:http";
 import {once} from "node:events";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
 import {compileNativeLinuxExecutable} from "../src/native-machine-linux.mjs";
-import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";
+import {verifyNativeLinuxExecutable} from "../src/mcp-stdio.mjs";
 const program=compileNative(readFileSync(new URL("../src/stdlib/websocket.gs",import.meta.url),"utf8"));
 const linux=process.platform==="linux"&&process.arch==="x64";
 const guid="258EAFA5-E914-47DA-95CA-C5AB0DC85B11";

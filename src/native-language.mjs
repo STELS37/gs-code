@@ -2,17 +2,17 @@ import { createHash } from "node:crypto";
 import { pathSegmentArity, pathCoordinateKey, nativePathTopology } from "./native-path.mjs";
 import { canonical, hashObject } from "./snapshot.mjs";
 import { nativeFunctions as typeKernel } from "../scripts/legacy-archive/generated/native-types.mjs";
-import { nativeTypes, isNativeType, isNativeRecordType, nativeRecordFields, nativeRecordType, nativeSequenceType, nativeSequenceElementType, isNativeGenericSequenceType, nativeGenericSequenceType, nativeSequenceValue, persistentNativeSequenceValue, nativeChoiceType, nativeChoiceCases, nativeCaseType, isNativeChoiceType, nativeVariantType, variant, nativeFieldName, nativeFieldType, nativeRecordValueObject, nativeTypeCode as typeCode, nativeTypeName, nativeValueType, nativePrimitives, nativeWordPrimitives, iterationPrimitives, isNativeInvocation, isNativeIteration, invocationSignature, encodeNativeValue, nativeRuntimePrimitives, nativeRuntimeIterationPrimitives, nativeEqual } from "./native-values.mjs";
-import { countedRecurrence, countedFoldRecurrence, executeStateRecurrence } from "./native-sequence-demand.mjs";
-import { nativePolynomialDemandPlan, createNativePolynomialAdmission, admitNativePolynomialOperand, executeNativePolynomialDemand, shareNativeExpressionRoots, nativeExpressionReferenceStats, evaluateNativeGraph, everyNativeGraph, mapNativeExpressionGraph, nativeExpressionObjectHash } from "./native-expression-graph.mjs";
-import { recurrencePolynomialTerms, termExpression } from "./native-recurrence-scaled.mjs";
-import { nativeConstructiveResults, nativeDefaultExpression, nativePointwiseEquation } from "./native-constructive.mjs";
-import { nativeSequenceBuilderPlan, executeNativeAppend, tryNativeOwnedRegion } from "./native-owned-sequence.mjs";
+import { nativeTypes, isNativeType, isNativeRecordType, nativeRecordFields, nativeRecordType, nativeSequenceType, nativeSequenceElementType, isNativeGenericSequenceType, nativeGenericSequenceType, nativeSequenceValue, persistentNativeSequenceValue, nativeChoiceType, nativeChoiceCases, nativeCaseType, isNativeChoiceType, nativeVariantType, variant, nativeFieldName, nativeFieldType, nativeRecordValueObject, nativeTypeCode as typeCode, nativeTypeName, nativeValueType, nativePrimitives, nativeWordPrimitives, iterationPrimitives, isNativeInvocation, isNativeIteration, invocationSignature, encodeNativeValue, nativeRuntimePrimitives, nativeRuntimeIterationPrimitives, nativeEqual } from "./evolution.mjs";
+import { countedRecurrence, countedFoldRecurrence, executeStateRecurrence } from "./evolution.mjs";
+import { nativePolynomialDemandPlan, createNativePolynomialAdmission, admitNativePolynomialOperand, executeNativePolynomialDemand, shareNativeExpressionRoots, nativeExpressionReferenceStats, evaluateNativeGraph, everyNativeGraph, mapNativeExpressionGraph, nativeExpressionObjectHash } from "./evolution.mjs";
+import { recurrencePolynomialTerms, termExpression } from "./evolution.mjs";
+import { nativeConstructiveResults, nativeDefaultExpression, nativePointwiseEquation } from "./evolution.mjs";
+import { nativeSequenceBuilderPlan, executeNativeAppend, tryNativeOwnedRegion } from "./evolution.mjs";
 import { lexNative, lexNativeRevision } from "./native-parser-graph.mjs";
 import { createNativeExpressionParser } from "./native-parser.mjs";
 import { nativeLazyOperators, nativeStrictOperators } from "./native-semantics.mjs";
-import { isNativePersistentSequence, persistentNativeSequence, knownNativeSequence, isNativePersistentStorage } from "./native-persistent-sequence.mjs";
-import { nativeGraphSchema, nativeFunctionObject, nativeFunctionIndex, nativeProgramRoot, isNativeProgramGraph, importNativeProgramGraph } from "./native-program-codec.mjs";
+import { isNativePersistentSequence, persistentNativeSequence, knownNativeSequence, isNativePersistentStorage } from "./cli.mjs";
+import { nativeGraphSchema, nativeFunctionObject, nativeFunctionIndex, nativeProgramRoot, isNativeProgramGraph, importNativeProgramGraph } from "./evolution.mjs";
 import { nativeFunctions as algebra } from "../scripts/legacy-archive/generated/native-linear.mjs";
 
 // Native GS Code v0: compact typed, pure expression functions.

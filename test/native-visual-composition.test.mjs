@@ -5,11 +5,11 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {spawnSync} from "node:child_process";
 import {parseNativeStateSource} from "../src/native-language.mjs";
-import {compileNativeApplicationModel} from "../src/native-projection.mjs";
+import {compileNativeApplicationModel} from "../src/mcp-stdio.mjs";
 import {resolveNativeComposition} from "../src/native-language.mjs";
-import {createNativeApplication} from "../src/native-application.mjs";
-import {createNativeLocalAppSession} from "../src/native-app-ui.mjs";
-import {createNativeTerminalSession} from "../src/native-app-ui.mjs";
+import {createNativeApplication} from "../src/cli.mjs";
+import {createNativeLocalAppSession} from "../src/cli.mjs";
+import {createNativeTerminalSession} from "../src/cli.mjs";
 const classic=readFileSync(new URL("../examples/native-ledger-app.gs",import.meta.url),"utf8");
 const flow=readFileSync(new URL("../examples/native-ledger-flow.gs",import.meta.url),"utf8");
 const source=(relations,extra="",fallback="")=>[

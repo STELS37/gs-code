@@ -8,13 +8,13 @@ import {createHash,createCipheriv,createHmac,hkdfSync} from "node:crypto";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
 import {compileNativeRecordBuffer} from "../src/native-record-buffer.mjs";
 import {compileNativeLinuxExecutable} from "../src/native-machine-linux.mjs";
-import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";
+import {verifyNativeLinuxExecutable} from "../src/mcp-stdio.mjs";
 import {createNativeVerifier} from "../src/native-proof.mjs";
-import {openNativeResidentExecution,openNativeResidentAes256Gcm,openNativeResidentSha256,benchmarkNativeResidentRecord,replayNativeResidentRecordTiming} from "../src/native-deployment.mjs";
+import {openNativeResidentExecution,openNativeResidentAes256Gcm,openNativeResidentSha256,benchmarkNativeResidentRecord,replayNativeResidentRecordTiming} from "../src/mcp-stdio.mjs";
 import {hashObject} from "../src/snapshot.mjs";
 import {wordClockMoment,wordAffineMatrixPower,wordBinomialMoment,wordPolynomialDimension,
   composeWordPolynomialFunctions,powerWordPolynomialFunction,evaluateWordPolynomialFunction,
-  applyWordPolynomialFunction,wordPolynomialSemanticHash} from "../src/native-record-vector-machine.mjs";
+  applyWordPolynomialFunction,wordPolynomialSemanticHash} from "../src/evolution.mjs";
 import {kernelHex as wordPolynomialHex,initialWords as wordPolynomialWords} from "../scripts/legacy-archive/generated/native-word-polynomial.mjs";
 import {lexNative,decodeNativeLexicalTrace} from "../src/native-parser-graph.mjs";
 

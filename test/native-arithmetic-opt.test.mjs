@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
 import {compileNativeModule,emitNativeModule,describeNativeOptimization} from "../src/native-codegen.mjs";
-import {createNativeEditSession} from "../src/native-edit-session.mjs";
+import {createNativeEditSession} from "../src/cli.mjs";
 const load=source=>import("data:text/javascript,"+encodeURIComponent(source));
 const source=`
 fn square(x:int,y:int) -> int = x*x+2*x*y+y*y;

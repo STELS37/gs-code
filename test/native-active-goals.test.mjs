@@ -4,11 +4,11 @@ import {mkdtempSync,rmSync} from "node:fs";
 import path from "node:path";
 import {tmpdir} from "node:os";
 import {fileURLToPath} from "node:url";
-import {Client} from "../src/zero-dep-mcp-client.mjs";
+import {Client} from "../src/mcp-stdio.mjs";
 import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
-import {openNativeStore,migrateNativeStore} from "../src/native-state.mjs";
-import {createNativeEditSession} from "../src/native-edit-session.mjs";
+import {openNativeStore,migrateNativeStore} from "../src/cli.mjs";
+import {createNativeEditSession} from "../src/cli.mjs";
 
 const entry=fileURLToPath(new URL("../src/mcp-stdio.mjs",import.meta.url));
 const source="fn base(x:int) -> int ensures result >= 0 = 1;\nfn observed(x:int) -> int ensures result >= 0 = base(x);\nfn independent(x:int) -> int ensures result >= 0 = 0;";

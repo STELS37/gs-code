@@ -2,12 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {compileNative,evaluateNative,runNativeProgram,validateNativeProgram} from "../src/native-language.mjs";
-import {evaluateNativeGraph} from "../src/native-expression-graph.mjs";
-import {nativeGraphSchema} from "../src/native-program-codec.mjs";
+import {evaluateNativeGraph} from "../src/evolution.mjs";
+import {nativeGraphSchema} from "../src/evolution.mjs";
 import {emitNativeModule} from "../src/native-codegen.mjs";
-import {renderNativeSource} from "../src/native-source.mjs";
+import {renderNativeSource} from "../src/evolution.mjs";
 import {createNativeVerifier} from "../src/native-proof.mjs";
-import {invocationSignature,nativeTypes} from "../src/native-values.mjs";
+import {invocationSignature,nativeTypes} from "../src/evolution.mjs";
 
 function referenceSignature(op,types){
   if(op==="call")return {parameters:types};

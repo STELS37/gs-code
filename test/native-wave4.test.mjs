@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {execFileSync} from "node:child_process";
 import {verifyNative} from "../src/native-proof.mjs";
-import {buildModuleSymbolIndex,resolveModulePreludes} from "../src/native-unified.mjs";
-import {diagnoseAnyNativeSource,summarizeAnyNativeSource,sliceNativeSource} from "../src/native-unified.mjs";
+import {buildModuleSymbolIndex,resolveModulePreludes} from "../src/cli.mjs";
+import {diagnoseAnyNativeSource,summarizeAnyNativeSource,sliceNativeSource} from "../src/cli.mjs";
 
 test("native-proof structural-construction-feasible-domain proves text_len and nonlinear bps contracts and rejects unreachable preconditions",async()=>{
   const src=`

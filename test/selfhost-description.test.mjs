@@ -4,7 +4,7 @@ import {mkdtempSync,mkdirSync,writeFileSync,rmSync,readFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {pathToFileURL,fileURLToPath} from "node:url";
 import {execFileSync} from "node:child_process";
-import {Client} from "../src/zero-dep-mcp-client.mjs";
+import {Client} from "../src/mcp-stdio.mjs";
 import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
 import {ecosystemGuide} from "../src/cli.mjs";
 import {describeSelfhost} from "../src/selfhost/describe.mjs";

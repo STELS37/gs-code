@@ -2,9 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {parseNativeStateSource} from "../src/native-language.mjs";
-import {compileNativeApplicationModel} from "../src/native-projection.mjs";
-import {createNativeApplication} from "../src/native-application.mjs";
-import {prepareNativeVisualReview,expectedNativeVisual,assessNativeVisualObservation,recommendNativeVisualCandidate} from "../src/native-visual-knowledge.mjs";
+import {compileNativeApplicationModel} from "../src/mcp-stdio.mjs";
+import {createNativeApplication} from "../src/cli.mjs";
+import {prepareNativeVisualReview,expectedNativeVisual,assessNativeVisualObservation,recommendNativeVisualCandidate} from "../src/mcp-stdio.mjs";
 const source=readFileSync(new URL("../examples/native-ledger-synthesis.gs",import.meta.url),"utf8");
 
 test("isolated visual candidates preserve original semantic identities and exact plans",()=>{

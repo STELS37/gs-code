@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import {mkdtempSync,rmSync,readFileSync,writeFileSync,statSync} from "node:fs";
 import path from "node:path";
 import {tmpdir} from "node:os";
-import {openNativeStateStore} from "../src/native-state.mjs";
-import {compileNativeApplicationModel,createNativeProjection} from "../src/native-projection.mjs";
-import {openNativeCheckpointQuery,queryNativeCheckpoint} from "../src/native-application.mjs";
-import {lazyNativeSequence,nativeSequenceAt,nativeSequenceSet,nativeSequenceConcat,nativeSequenceSplice,nativeSequenceCommonEdge,nativeSequenceValues} from "../src/native-persistent-sequence.mjs";
+import {openNativeStateStore} from "../src/cli.mjs";
+import {compileNativeApplicationModel,createNativeProjection} from "../src/mcp-stdio.mjs";
+import {openNativeCheckpointQuery,queryNativeCheckpoint} from "../src/cli.mjs";
+import {lazyNativeSequence,nativeSequenceAt,nativeSequenceSet,nativeSequenceConcat,nativeSequenceSplice,nativeSequenceCommonEdge,nativeSequenceValues} from "../src/cli.mjs";
 const model=[
   "state keys:ints; state other:ints; state enabled:bool;",
   "view size:int = ints_len(state.keys);",

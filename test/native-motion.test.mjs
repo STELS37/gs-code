@@ -7,7 +7,7 @@ import {compileNative,parseNativeStateSource} from "../src/native-language.mjs";
 import {emitNativeModule} from "../src/native-codegen.mjs";
 import {emitNativePythonScalarModule} from "../src/native-python-codegen.mjs";
 import {createNativeVerifier} from "../src/native-proof.mjs";
-import {compileNativeApplicationModel} from "../src/native-projection.mjs";
+import {compileNativeApplicationModel} from "../src/mcp-stdio.mjs";
 import {createNativeMotion,createNativeMotionIndex,motionKernelHash} from "../src/native-motion.mjs";
 import {nativeFunctions as k} from "../scripts/legacy-archive/generated/native-motion.mjs";
 const source=readFileSync(new URL("../examples/native-vector-app.gs",import.meta.url),"utf8");

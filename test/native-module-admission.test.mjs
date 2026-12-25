@@ -4,9 +4,9 @@ import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {compileNativeDelta,runNativeProgram} from '../src/native-language.mjs';
-import {nativeGraphSchema} from '../src/native-program-codec.mjs';
-import {compileNativeModules,selectNativeModuleProgram} from '../src/native-source.mjs';
-import {openNativeProgramJournal} from '../src/native-program-journal.mjs';
+import {nativeGraphSchema} from '../src/evolution.mjs';
+import {compileNativeModules,selectNativeModuleProgram} from '../src/evolution.mjs';
+import {openNativeProgramJournal} from '../src/cli.mjs';
 
 const seed=()=>compileNativeModules([{path:'old.gs',source:'fn f(x:int)->int=x+1;'}],{schema:nativeGraphSchema});
 const config={indexCheckpointMinRecords:1,indexCheckpointMaxRatio:1};

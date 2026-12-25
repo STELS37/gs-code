@@ -6,10 +6,10 @@ import {tmpdir} from "node:os";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {DatabaseSync} from "node:sqlite";
-import {Client} from "../src/zero-dep-mcp-client.mjs";
+import {Client} from "../src/mcp-stdio.mjs";
 import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
-import {compileNativeState,compileVerifiedNativeState,verifyNativeState,stepNativeState,batchNativeState,planNativeStateBatch,createNativeStateSession} from "../src/native-state.mjs";
-import {openNativeStateStore} from "../src/native-state.mjs";
+import {compileNativeState,compileVerifiedNativeState,verifyNativeState,stepNativeState,batchNativeState,planNativeStateBatch,createNativeStateSession} from "../src/cli.mjs";
+import {openNativeStateStore} from "../src/cli.mjs";
 
 const fixture=fileURLToPath(new URL("../examples/native-ledger-state.json",import.meta.url));
 const entry=fileURLToPath(new URL("../src/mcp-stdio.mjs",import.meta.url));

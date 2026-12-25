@@ -7,10 +7,10 @@ import {spawnSync} from "node:child_process";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
 import {bootstrapTargets,emitBootstrapTarget} from "../src/selfhost/bootstrap-targets.mjs";
 import {nativeOrderedPageBound} from "../src/native-ordered-page.mjs";
-import {persistentNativeOrderedSequence,nativeOrderedSequenceSplices,nativeOrderedSequenceSplice,nativeSequenceOrderedBound,nativeOrderedStorageStats,nativeSequenceValues,nativeSequenceAt,describeNativeSequenceSharing} from "../src/native-persistent-sequence.mjs";
+import {persistentNativeOrderedSequence,nativeOrderedSequenceSplices,nativeOrderedSequenceSplice,nativeSequenceOrderedBound,nativeOrderedStorageStats,nativeSequenceValues,nativeSequenceAt,describeNativeSequenceSharing} from "../src/cli.mjs";
 import {compileNativeLinuxExecutable} from "../src/native-machine-linux.mjs";
-import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";
-import {createNativeRelations} from "../src/native-relations.mjs";
+import {verifyNativeLinuxExecutable} from "../src/mcp-stdio.mjs";
+import {createNativeRelations} from "../src/evolution.mjs";
 const source=readFileSync(new URL("../src/selfhost/ordered-page.gs",import.meta.url),"utf8");
 const safe=9007199254740991n;
 function oracle(a,value,stride=1,upper=false){

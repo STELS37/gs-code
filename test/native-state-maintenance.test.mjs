@@ -6,10 +6,10 @@ import path from "node:path";
 import {spawn} from "node:child_process";
 import {once} from "node:events";
 import {createInterface} from "node:readline";
-import {openNativeStateStore} from "../src/native-state.mjs";
-import {openNativeStateBlocks} from "../src/native-state-blocks.mjs";
-import {readNativeStateBlockFile} from "../src/native-state-blocks.mjs";
-import {nativeSequenceAt,persistentNativeSequence} from "../src/native-persistent-sequence.mjs";
+import {openNativeStateStore} from "../src/cli.mjs";
+import {openNativeStateBlocks} from "../src/cli.mjs";
+import {readNativeStateBlockFile} from "../src/cli.mjs";
+import {nativeSequenceAt,persistentNativeSequence} from "../src/cli.mjs";
 
 const model="state keys:ints; state total:int; invariant before.total >= 0; "+
   "op edit(i:int,v:int) set keys = ints_set(before.keys,arg.i,arg.v); "+

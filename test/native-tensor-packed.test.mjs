@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {compileNativeTensor,runNativeTensor,compareNativeTensor} from "../src/native-tensor.mjs";
-import {createTensorBackend,tensorBackendCapabilities} from "../src/native-tensor-qwen4.mjs";
+import {compileNativeTensor,runNativeTensor,compareNativeTensor} from "../src/mcp-stdio.mjs";
+import {createTensorBackend,tensorBackendCapabilities} from "../src/mcp-stdio.mjs";
 import {packedTensorFormats,packNativeTensorWeights,decodeNativeTensorWeights,exportNativeTensorWeights,importNativeTensorWeights,
-  encodeTensorFP16,decodeTensorFP16,encodeTensorBF16,decodeTensorBF16,packedNativeTensorMatmul} from "../src/native-tensor-qwen4.mjs";
+  encodeTensorFP16,decodeTensorFP16,encodeTensorBF16,decodeTensorBF16,packedNativeTensorMatmul} from "../src/mcp-stdio.mjs";
 const f=Math.fround;
 let seed=362436069;
 const data=n=>Float32Array.from({length:n},()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return (seed/4294967296-.5)*8;});

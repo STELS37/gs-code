@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {planNativeDevicePlacement,verifyNativeDevicePlacement} from "../src/native-sequence-demand.mjs";
-import {compileNativeTensor,planNativeTensorDevices,runNativeTensor,prepareNativeTensorExecution,planNativeTensorPreparedExecution,createNativeTensorParameter,createNativeTensorMemo,createNativeTensorWasmResidency} from "../src/native-tensor.mjs";
-import {tensorBackendCapabilities} from "../src/native-tensor-qwen4.mjs";
-import {packNativeTensorWeights} from "../src/native-tensor-qwen4.mjs";
+import {planNativeDevicePlacement,verifyNativeDevicePlacement} from "../src/evolution.mjs";
+import {compileNativeTensor,planNativeTensorDevices,runNativeTensor,prepareNativeTensorExecution,planNativeTensorPreparedExecution,createNativeTensorParameter,createNativeTensorMemo,createNativeTensorWasmResidency} from "../src/mcp-stdio.mjs";
+import {tensorBackendCapabilities} from "../src/mcp-stdio.mjs";
+import {packNativeTensorWeights} from "../src/mcp-stdio.mjs";
 const model=compileNativeTensor("input x:f32(4);output y=relu(relu(x));"),numericPolicy=model.numericPolicy;
 const engine=(id,domain,readDomains=[domain],extra={})=>({id,available:true,numericPolicy,outputDomain:domain,readDomains,...extra});
 const c=(engine,computeNs,scratchBytes=0)=>({engine,computeNs,scratchBytes});

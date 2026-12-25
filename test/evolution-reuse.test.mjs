@@ -4,14 +4,14 @@ import {mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
-import {Client} from "../src/zero-dep-mcp-client.mjs";
+import {Client} from "../src/mcp-stdio.mjs";
 import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
 import {openEvolutionStore,writeEvolutionCatalog} from "../src/evolution.mjs";
 import {createEvolutionRepairLookup} from "../src/evolution.mjs";
 import {compileNativeTask} from "../src/native-proof.mjs";
 import {compileNative} from "../src/native-language.mjs";
-import {createNativeEditSession} from "../src/native-edit-session.mjs";
-import {nativeGraphSchema,exportNativeProgramGraph} from "../src/native-program-codec.mjs";
+import {createNativeEditSession} from "../src/cli.mjs";
+import {nativeGraphSchema,exportNativeProgramGraph} from "../src/evolution.mjs";
 
 const entry=fileURLToPath(new URL("../src/mcp-stdio.mjs",import.meta.url));
 const hypothesis=problem=>({area:"agent",problem,hypothesis:"Reuse verified body replacements under the local typed task."});

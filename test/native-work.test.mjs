@@ -6,7 +6,7 @@ import path from "node:path";
 import {spawn} from "node:child_process";
 import {setTimeout as delay} from "node:timers/promises";
 import {createNativeWorkCoordinator} from "../src/evolution.mjs";
-import {openNativeProofCache} from "../src/native-machine-verify.mjs";
+import {openNativeProofCache} from "../src/mcp-stdio.mjs";
 
 const kernel=process.platform==="linux"||process.platform==="win32";
 const workURL=new URL("../src/native-work.mjs",import.meta.url).href;

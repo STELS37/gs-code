@@ -5,12 +5,12 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
-import {openNativeResidentMlKem,openNativeResidentMlDsa} from "../src/native-deployment.mjs";
-import {createNativeComposedMlKem,createNativeComposedMlDsa} from "../src/native-deployment.mjs";
+import {openNativeResidentMlKem,openNativeResidentMlDsa} from "../src/mcp-stdio.mjs";
+import {createNativeComposedMlKem,createNativeComposedMlDsa} from "../src/mcp-stdio.mjs";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
 import {compileNativeRecordBuffer} from "../src/native-record-buffer.mjs";
 import {compileNativeLinuxExecutable} from "../src/native-machine-linux.mjs";
-import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";
+import {verifyNativeLinuxExecutable} from "../src/mcp-stdio.mjs";
 import {createNativeVerifier} from "../src/native-proof.mjs";
 import {bootstrapTargets,emitBootstrapTarget} from "../src/selfhost/bootstrap-targets.mjs";
 import {readSelfhostSource} from "../src/selfhost/modules.mjs";
@@ -20,7 +20,7 @@ import {createNativeSha3,nativeSha3,createNativeShake,nativeShake,nativeKeccakSe
   nativeMlKemNtt,nativeMlKemInverseNtt,nativeMlKemMultiplyNtts,nativeMlKemPolynomialMultiply,nativeMlKemPolynomialSemanticHash,
   nativeMlKemKeyGen,nativeMlKemKeyGenFromSeed,nativeMlKemEncapsulate,nativeMlKemEncapsulateFromSeed,nativeMlKemDecapsulate,
   nativeMlDsaNtt,nativeMlDsaInverseNtt,nativeMlDsaMultiplyNtts,nativeMlDsaPolynomialMultiply,nativeMlDsaPolynomialSemanticHash,
-  nativeMlDsaKeyGen,nativeMlDsaKeyGenFromSeed,nativeMlDsaSign,nativeMlDsaSignFromRandomness,nativeMlDsaVerify} from "../src/native-deployment.mjs";
+  nativeMlDsaKeyGen,nativeMlDsaKeyGenFromSeed,nativeMlDsaSign,nativeMlDsaSignFromRandomness,nativeMlDsaVerify} from "../src/mcp-stdio.mjs";
 import {initialWords as dsaWords} from "../scripts/legacy-archive/generated/native-mldsa-polynomial.mjs";
 const native=process.platform==="linux"&&process.arch==="x64";
 const load=name=>compileNative(readFileSync(new URL("../src/selfhost/"+name+".gs",import.meta.url),"utf8"));

@@ -5,10 +5,10 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { compileNative } from "../src/native-language.mjs";
-import { linuxBorrowedRegionPlan } from "../src/native-machine-linux-verify.mjs";
+import { linuxBorrowedRegionPlan } from "../src/mcp-stdio.mjs";
 import { compileNativeLinuxBorrowed } from "../src/native-machine-linux.mjs";
-import { verifyNativeLinuxRegions } from "../src/native-machine-linux-verify.mjs";
-import { nativeRegionInputLayout } from "../src/native-machine-linux-verify.mjs";
+import { verifyNativeLinuxRegions } from "../src/mcp-stdio.mjs";
+import { nativeRegionInputLayout } from "../src/mcp-stdio.mjs";
 
 function encodeThreeTextInput(a, b, c) {
   const ba = Buffer.from(a, "utf16le");

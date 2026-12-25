@@ -8,8 +8,8 @@ import {compileNative} from "../src/native-language.mjs";
 import {bootstrapTargets,emitBootstrapTarget} from "../src/selfhost/bootstrap-targets.mjs";
 import {compileNativeLinuxPublication,verifyNativeLinuxPublication} from "../src/native-machine-linux-publication.mjs";
 import {createNativeLinuxPublisher} from "../src/native-publication.mjs";
-import {openNativeRelationsStore} from "../src/native-relations.mjs";
-import {createNativeRelations,compileNativeRelations} from "../src/native-relations.mjs";
+import {openNativeRelationsStore} from "../src/evolution.mjs";
+import {createNativeRelations,compileNativeRelations} from "../src/evolution.mjs";
 const linux=process.platform==="linux"&&process.arch==="x64";
 const setup=t=>{
   const dir=mkdtempSync(path.join(tmpdir(),"gs-native-pub-"));t.after(()=>rmSync(dir,{recursive:true,force:true}));

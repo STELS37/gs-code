@@ -5,14 +5,14 @@ import path from "node:path";
 import {tmpdir} from "node:os";
 import {fileURLToPath} from "node:url";
 import {execFileSync} from "node:child_process";
-import {nativeGraphSchema,importNativeProgramGraph} from "../src/native-program-codec.mjs";
+import {nativeGraphSchema,importNativeProgramGraph} from "../src/evolution.mjs";
 import {readRegisteredNativeSource} from "../src/selfhost/modules.mjs";
-import {Client} from "../src/zero-dep-mcp-client.mjs";
+import {Client} from "../src/mcp-stdio.mjs";
 import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
 import {compileNative} from "../src/native-language.mjs";
-import {openNativeStore,migrateNativeStore} from "../src/native-state.mjs";
-import {createNativeEditSession,nativeEditDelta,nativeNode,applyNativeEdits} from "../src/native-edit-session.mjs";
-import {createNativeResourcePool} from "../src/native-resources.mjs";
+import {openNativeStore,migrateNativeStore} from "../src/cli.mjs";
+import {createNativeEditSession,nativeEditDelta,nativeNode,applyNativeEdits} from "../src/cli.mjs";
+import {createNativeResourcePool} from "../src/evolution.mjs";
 
 const entry=fileURLToPath(new URL("../src/mcp-stdio.mjs",import.meta.url));
 function fixture(t,source){

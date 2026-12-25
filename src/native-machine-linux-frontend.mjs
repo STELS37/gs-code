@@ -8,7 +8,7 @@ import { compileNativeRecordBuffer } from './native-record-buffer.mjs';
 import { nativeExpressionGrammarTable } from './native-parser-graph.mjs';
 import { selfhostModules, readSelfhostSource, nativeSourceCompilerModule, nativeSourceCommandModule } from './selfhost/modules.mjs';
 import { createHash } from 'node:crypto';
-import { checkNativeLinuxElfHeader, checkNativeLinuxEffectBoundary } from './native-machine-linux-verify.mjs';
+import { checkNativeLinuxElfHeader, checkNativeLinuxEffectBoundary } from './mcp-stdio.mjs';
 
 // One native process, one anonymous arena, two canonical GS entry calls.
 // The lexical trace is fused into token production. The parser consumes

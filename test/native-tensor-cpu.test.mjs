@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {compileNativeTensor,runNativeTensor} from "../src/native-tensor.mjs";
-import {tensorBackendCapabilities,createTensorBackend,tensorBackendNames} from "../src/native-tensor-qwen4.mjs";
+import {compileNativeTensor,runNativeTensor} from "../src/mcp-stdio.mjs";
+import {tensorBackendCapabilities,createTensorBackend,tensorBackendNames} from "../src/mcp-stdio.mjs";
 
 const caps=tensorBackendCapabilities(),native=caps.supported.filter(x=>x.startsWith("cpu-"));
 const f=Math.fround;

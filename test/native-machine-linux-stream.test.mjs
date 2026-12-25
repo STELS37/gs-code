@@ -7,9 +7,9 @@ import {spawnSync} from "node:child_process";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
 import {compileNativeLinuxExecutable} from "../src/native-machine-linux.mjs";
 import {compileNativeLinuxBorrowed} from "../src/native-machine-linux.mjs";
-import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";
-import {machineConditionalInterval} from "../src/native-machine-control.mjs";
-import {nativeGraphSchema} from "../src/native-program-codec.mjs";
+import {verifyNativeLinuxExecutable} from "../src/mcp-stdio.mjs";
+import {machineConditionalInterval} from "../src/mcp-stdio.mjs";
+import {nativeGraphSchema} from "../src/evolution.mjs";
 
 const linux=process.platform==="linux"&&process.arch==="x64";
 const temp=fn=>{const dir=mkdtempSync(join(tmpdir(),"gs-stream-result-"));try{return fn(dir)}finally{rmSync(dir,{recursive:true,force:true})}};

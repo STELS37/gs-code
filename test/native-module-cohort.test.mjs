@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
-import {openNativeProgramJournal} from '../src/native-program-journal.mjs';
-import {nativeGraphSchema} from '../src/native-program-codec.mjs';
+import {openNativeProgramJournal} from '../src/cli.mjs';
+import {nativeGraphSchema} from '../src/evolution.mjs';
 import {compileNativeDelta,runNativeProgram} from '../src/native-language.mjs';
-import {compileNativeModules,selectNativeModuleProgram} from '../src/native-source.mjs';
-import {prepareNativeModuleCohort,publishNativeModuleCohort,compareNativeCohortGraphs,reconstructNativeCohortSnapshot} from '../src/native-edit-session.mjs';
+import {compileNativeModules,selectNativeModuleProgram} from '../src/evolution.mjs';
+import {prepareNativeModuleCohort,publishNativeModuleCohort,compareNativeCohortGraphs,reconstructNativeCohortSnapshot} from '../src/cli.mjs';
 
 const m=(path,source,dependsOn=[])=>({path,source,dependsOn});
 const fixture=(t,seed)=>{

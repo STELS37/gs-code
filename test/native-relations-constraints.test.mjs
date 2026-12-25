@@ -5,11 +5,11 @@ import {tmpdir} from "node:os";
 import path from "node:path";
 import {spawn} from "node:child_process";
 import {DatabaseSync} from "node:sqlite";
-import {Client} from "../src/zero-dep-mcp-client.mjs";
+import {Client} from "../src/mcp-stdio.mjs";
 import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
 import {fileURLToPath} from "node:url";
-import {createNativeRelations,compileNativeRelations} from "../src/native-relations.mjs";
-import {openNativeRelationsStore} from "../src/native-relations.mjs";
+import {createNativeRelations,compileNativeRelations} from "../src/evolution.mjs";
+import {openNativeRelationsStore} from "../src/evolution.mjs";
 
 const source=`relation cases(id:text,status:text) key(id);
 relation jobs(id:text,case_id:text,status:text,owner:text) key(id);

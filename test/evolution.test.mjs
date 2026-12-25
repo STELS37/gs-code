@@ -5,12 +5,12 @@ import {tmpdir} from "node:os";
 import path from "node:path";
 import {execFileSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
-import {Client} from "../src/zero-dep-mcp-client.mjs";
+import {Client} from "../src/mcp-stdio.mjs";
 import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
 import {hashObject} from "../src/snapshot.mjs";
 import {compileNativeTask} from "../src/native-proof.mjs";
 import {compileNative} from "../src/native-language.mjs";
-import {encodeNativeExpressionGraph} from "../src/native-expression-graph.mjs";
+import {encodeNativeExpressionGraph} from "../src/evolution.mjs";
 import {evolutionTaskKey} from "../src/evolution.mjs";
 import {openEvolutionStore,readEvolutionCatalog,writeEvolutionCatalog} from "../src/evolution.mjs";
 

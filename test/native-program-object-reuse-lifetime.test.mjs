@@ -4,11 +4,11 @@ import fs,{mkdtempSync,rmSync,readFileSync,writeFileSync,statSync,utimesSync} fr
 import {syncBuiltinESMExports} from "node:module";
 import path from "node:path";
 import {tmpdir} from "node:os";
-import {createMemoryReplayCache} from "../src/native-program-journal.mjs";
-import {createNativeResourcePool} from "../src/native-resources.mjs";
-import {openNativeStore} from "../src/native-state.mjs";
+import {createMemoryReplayCache} from "../src/cli.mjs";
+import {createNativeResourcePool} from "../src/evolution.mjs";
+import {openNativeStore} from "../src/cli.mjs";
 import {compileNative} from "../src/native-language.mjs";
-import {nativeGraphSchema,exportNativeProgramGraph,admitNativeObject} from "../src/native-program-codec.mjs";
+import {nativeGraphSchema,exportNativeProgramGraph,admitNativeObject} from "../src/evolution.mjs";
 import {hashObject} from "../src/snapshot.mjs";
 const opts={backend:"native",indexCheckpoints:false,autoCompact:false};
 const source=k=>Array.from({length:48},(_,i)=>{

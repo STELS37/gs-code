@@ -6,7 +6,7 @@ import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {observeWallet} from "../examples/wallet/observe.mjs";
 import {verifyBehavior} from "../src/snapshot.mjs";
-import {compare} from "../src/change.mjs";
+import {compare} from "../src/cli.mjs";
 
 const example=fileURLToPath(new URL("../examples/wallet/",import.meta.url));
 const oracle=JSON.parse(readFileSync(path.join(example,"oracle.json"),"utf8"));

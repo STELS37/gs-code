@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {verifyNative} from "../src/native-proof.mjs";
 import {createLinearAlgebra,LinearUndecided} from "../src/native-linear.mjs";
-import {verifyNativeState} from "../src/native-state.mjs";
+import {verifyNativeState} from "../src/cli.mjs";
 import {readFileSync,mkdtempSync,cpSync,rmSync,existsSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import path from "node:path";

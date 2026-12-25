@@ -7,7 +7,7 @@ import {spawnSync} from "node:child_process";
 import {pbkdf2Sync} from "node:crypto";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
 import {compileNativeLinuxExecutable} from "../src/native-machine-linux.mjs";
-import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";
+import {verifyNativeLinuxExecutable} from "../src/mcp-stdio.mjs";
 import {createNativeVerifier} from "../src/native-proof.mjs";
 
 const source=["../src/selfhost/sha256.gs","../src/stdlib/pbkdf2.gs"].map(f=>readFileSync(new URL(f,import.meta.url),"utf8")).join("\n");

@@ -5,15 +5,15 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {spawnSync} from "node:child_process";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
-import {compileNativeMachine} from "../src/native-machine.mjs";
+import {compileNativeMachine} from "../src/mcp-stdio.mjs";
 import {compileNativeLinuxExecutable} from "../src/native-machine-linux.mjs";
-import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";
+import {verifyNativeLinuxExecutable} from "../src/mcp-stdio.mjs";
 import {compileNativeLinuxRegions} from "../src/native-machine-linux.mjs";
-import {verifyNativeLinuxRegions} from "../src/native-machine-linux-verify.mjs";
+import {verifyNativeLinuxRegions} from "../src/mcp-stdio.mjs";
 import {linkNativeLinuxScalar} from "../src/native-machine-linux.mjs";
-import {verifyNativeMachine} from "../src/native-machine-verify.mjs";
+import {verifyNativeMachine} from "../src/mcp-stdio.mjs";
 import {prepareNativeX86Codegen,decodeNativeX86Codegen,runNativeX86Compiler,
-  nativeX86CompilerImage,packNativeX86Input,compileNativeSelfhostMachine} from "../src/native-machine.mjs";
+  nativeX86CompilerImage,packNativeX86Input,compileNativeSelfhostMachine} from "../src/mcp-stdio.mjs";
 
 const native=process.platform==="linux"&&process.arch==="x64";
 function temporary(run){

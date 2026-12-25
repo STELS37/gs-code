@@ -6,8 +6,8 @@ import path from "node:path";
 import {DatabaseSync} from "node:sqlite";
 import {deflateRawSync,inflateRawSync} from "node:zlib";
 import {engine} from "../src/graph.mjs";
-import {openSnapshotStore} from "../src/snapshot-store.mjs";
-import {compare,compareAccess} from "../src/change.mjs";
+import {openSnapshotStore} from "../src/cli.mjs";
+import {compare,compareAccess} from "../src/cli.mjs";
 import {createSnapshot,digest,jsonChunks,snapshotRecordBlocks} from "../src/snapshot.mjs";
 import {partitionFragmentGraph,fragmentRecordKey} from "../src/snapshot.mjs";
 

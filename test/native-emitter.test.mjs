@@ -6,7 +6,7 @@ import {emitNativeModule} from "../src/native-codegen.mjs";
 import {emitNativePythonScalarModule} from "../src/native-python-codegen.mjs";
 import {nativeFunctions as emitter} from "../scripts/legacy-archive/generated/native-emitter.mjs";
 import {createNativeVerifier} from "../src/native-proof.mjs";
-import {nativeGraphSchema} from "../src/native-program-codec.mjs";
+import {nativeGraphSchema} from "../src/evolution.mjs";
 
 test("GS executable emitter preserves exact operators and target-specific syntax",()=>{
   const a="p0",b="p1",c="p2";

@@ -11,7 +11,7 @@ import {
   sourceReferenceVersion
 } from "../src/adapters/typescript-migration-proof.mjs";
 import {compileNative} from "../src/native-language.mjs";
-import {nativeGraphSchema} from "../src/native-program-codec.mjs";
+import {nativeGraphSchema} from "../src/evolution.mjs";
 import {inlineNativeTotalEntry} from "../src/native-codegen.mjs";
 
 const sampleSource = `

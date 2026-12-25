@@ -4,10 +4,10 @@ import {mkdtempSync,writeFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {hashObject} from "../src/snapshot.mjs";
-import {tensorBackendCapabilities,createTensorBackend} from "../src/native-tensor-qwen4.mjs";
-import {tensorDispatchHost,tensorDispatchKey,createTensorDispatchPolicy,createTensorDispatchProfile,normalizeTensorDispatchProfile} from "../src/native-sequence-demand.mjs";
-import {createNativeTensorGGMLWeights,packedNativeTensorMatmul} from "../src/native-tensor-qwen4.mjs";
-import {runNativeTensor,prepareNativeTensorExecution,createNativeTensorMemo} from "../src/native-tensor.mjs";
+import {tensorBackendCapabilities,createTensorBackend} from "../src/mcp-stdio.mjs";
+import {tensorDispatchHost,tensorDispatchKey,createTensorDispatchPolicy,createTensorDispatchProfile,normalizeTensorDispatchProfile} from "../src/evolution.mjs";
+import {createNativeTensorGGMLWeights,packedNativeTensorMatmul} from "../src/mcp-stdio.mjs";
+import {runNativeTensor,prepareNativeTensorExecution,createNativeTensorMemo} from "../src/mcp-stdio.mjs";
 
 const caps=tensorBackendCapabilities(),native=caps.supported.filter(x=>x.startsWith("cpu-"));
 const choice=(backend,threads,wallNs,cpuNs=wallNs)=>({backend,threads,wallNs,cpuNs,samples:5});

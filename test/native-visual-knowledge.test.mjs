@@ -4,8 +4,8 @@ import {readFileSync,mkdtempSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import path from "node:path";
 import {hashObject} from "../src/snapshot.mjs";
-import {describeNativeVisualRevision,proposeNativeVisualRepairs} from "../src/native-visual-knowledge.mjs";
-import {openNativeVisualKnowledge,learnNativeVisualRecipe,suggestNativeVisualRecipes,observeNativeVisualRecipe} from "../src/native-visual-knowledge.mjs";
+import {describeNativeVisualRevision,proposeNativeVisualRepairs} from "../src/mcp-stdio.mjs";
+import {openNativeVisualKnowledge,learnNativeVisualRecipe,suggestNativeVisualRecipes,observeNativeVisualRecipe} from "../src/mcp-stdio.mjs";
 
 const source=readFileSync(new URL("../examples/native-visual-repair.gs",import.meta.url),"utf8");
 const renamed=source.replaceAll(/\bfirst\b/g,"zeta").replaceAll(/\bsecond\b/g,"alpha")

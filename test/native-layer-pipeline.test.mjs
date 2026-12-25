@@ -1,13 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {runNativeLayerPipeline} from "../src/native-tensor-qwen4.mjs";
-import {createNativePipelineFeedback,nativePipelineRoutes} from "../src/native-tensor-qwen4.mjs";
-import {nativeTensorThreadBudget,withNativeTensorThreadBudget,createTensorBackend,tensorBackendCapabilities} from "../src/native-tensor-qwen4.mjs";
-import {createNativeTensorGGMLWeights,packedNativeTensorMatmul} from "../src/native-tensor-qwen4.mjs";
-import {createNativeResourcePool} from "../src/native-resources.mjs";
+import {runNativeLayerPipeline} from "../src/mcp-stdio.mjs";
+import {createNativePipelineFeedback,nativePipelineRoutes} from "../src/mcp-stdio.mjs";
+import {nativeTensorThreadBudget,withNativeTensorThreadBudget,createTensorBackend,tensorBackendCapabilities} from "../src/mcp-stdio.mjs";
+import {createNativeTensorGGMLWeights,packedNativeTensorMatmul} from "../src/mcp-stdio.mjs";
+import {createNativeResourcePool} from "../src/evolution.mjs";
 import {availableParallelism} from "node:os";
 import {createNativeWorkCoordinator} from "../src/evolution.mjs";
-import {createNativeMatrixPrefetch} from "../src/native-tensor-qwen4.mjs";
+import {createNativeMatrixPrefetch} from "../src/mcp-stdio.mjs";
 test("lookahead schedules only future stages, awaits their data and drains all batches",async()=>{
   const events=[],open=new Set();
   function* program(){try{for(let i=0;i<4;i++){yield i;events.push("run"+i);}return 42;}finally{events.push("return");}}

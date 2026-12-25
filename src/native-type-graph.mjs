@@ -4,9 +4,9 @@
 // full structural types and lexical closures still use the reference
 // validator. No result type is copied from a compiled program.
 import {nativeFunctions as gs} from "../scripts/legacy-archive/generated/native-type-graph.mjs";
-import {nativeTypeCode,nativeTypeName,nativeIterationRule} from "./native-values.mjs";
+import {nativeTypeCode,nativeTypeName,nativeIterationRule} from "./evolution.mjs";
 import {parseNativeExpressionWindow} from "./native-parser-graph.mjs";
-import {mapNativeExpressionGraph} from "./native-expression-graph.mjs";
+import {mapNativeExpressionGraph} from "./evolution.mjs";
 
 const fail=m=>{throw new Error("GS indexed type graph: "+m);};
 const opcodes=Object.freeze({add:3,sub:3,mul:3,lt:4,lte:4,gt:4,gte:4,eq:5,ne:5,

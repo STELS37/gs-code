@@ -6,7 +6,7 @@ import net from "node:net";
 import { once } from "node:events";
 import os from "node:os";
 import path from "node:path";
-import { runZeroCli, packZeroDepDistribution } from "../src/native-zero-cli.mjs";
+import { runZeroCli, packZeroDepDistribution } from "../src/mcp-stdio.mjs";
 
 const ROOT = process.cwd();
 const HTTP_EXAMPLE = path.join(ROOT, "examples/native-http-service.gs");

@@ -4,7 +4,7 @@ import {mkdtempSync,writeFileSync,rmSync,unlinkSync} from "node:fs";
 import {tmpdir} from "node:os";
 import path from "node:path";
 import {analyze} from "../src/graph.mjs";
-import {compare,context} from "../src/change.mjs";
+import {compare,context} from "../src/cli.mjs";
 
 function fixture(fn) {
   const dir=mkdtempSync(path.join(tmpdir(),"gs-code-delta-"));

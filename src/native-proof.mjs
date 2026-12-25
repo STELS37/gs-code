@@ -1,25 +1,25 @@
 import path from "node:path";
-import { additivePolynomialRecurrence, termExpression, lowerScaledRecurrences } from "./native-recurrence-scaled.mjs";
-import { countedRecurrence } from "./native-sequence-demand.mjs";
-import { NativeTheoryUndecided, requireNumericTheory, textPrimitives, isNativeInvocation, isNativeIteration, encodeNativeValue, decodeNativeValue, nativeEqual, nativeRecordFields, isNativeRecordType, isNativeGenericSequenceType, nativeSequenceElementType, nativeSequenceValue, nativeChoiceCases, isNativeChoiceType, variant } from "./native-values.mjs";
+import { additivePolynomialRecurrence, termExpression, lowerScaledRecurrences } from "./evolution.mjs";
+import { countedRecurrence } from "./evolution.mjs";
+import { NativeTheoryUndecided, requireNumericTheory, textPrimitives, isNativeInvocation, isNativeIteration, encodeNativeValue, decodeNativeValue, nativeEqual, nativeRecordFields, isNativeRecordType, isNativeGenericSequenceType, nativeSequenceElementType, nativeSequenceValue, nativeChoiceCases, isNativeChoiceType, variant } from "./evolution.mjs";
 import { createLinearAlgebra, LinearUndecided } from "./native-linear.mjs";
-import { createNativeIntegerBasis } from "./native-polynomial.mjs";
-import { nativeSequenceBuilderPlan, nativeFixedSequenceLength } from "./native-owned-sequence.mjs";
+import { createNativeIntegerBasis } from "./evolution.mjs";
+import { nativeSequenceBuilderPlan, nativeFixedSequenceLength } from "./evolution.mjs";
 import { nativeSequenceObservation, nativeSequenceObservationMatches, nativeSequenceUpdate } from "./native-semantics.mjs";
-import { nativePointwiseEquation } from "./native-constructive.mjs";
+import { nativePointwiseEquation } from "./evolution.mjs";
 import { checkLinearRefutation, linearRefutationSchema, linearBranches } from "./native-codegen.mjs";
-import { nativeResourceClient, nativeResources } from "./native-resources.mjs";
+import { nativeResourceClient, nativeResources } from "./evolution.mjs";
 import { createNativeWorkCoordinator } from "./evolution.mjs";
 import { compileNative, parseNativeGoal, validateNativeProgram, isCanonicalNativeProgram, nativeDependencies, nativeFunctionTotal, validateNativeExpression, nativeArguments, nativeExactGoalResults, evaluateNative, evaluateNativeFunctionBody, NativePreconditionError } from "./native-language.mjs";
 import { hashObject } from "./snapshot.mjs";
-import { nativeGraphSchema } from "./native-program-codec.mjs";
-import { nativeComputationIndex } from "./native-computation.mjs";
-import { mapNativeExpressionGraph, encodeNativeExpressionGraph, decodeNativeExpressionGraph, nativeExpressionGraphStats, evaluateNativeGraph, everyNativeGraph, shareEncodedNativeExpressionGraph, shareNativeExpressionRoots, nativeExpressionObjectHash } from "./native-expression-graph.mjs";
+import { nativeGraphSchema } from "./evolution.mjs";
+import { nativeComputationIndex } from "./evolution.mjs";
+import { mapNativeExpressionGraph, encodeNativeExpressionGraph, decodeNativeExpressionGraph, nativeExpressionGraphStats, evaluateNativeGraph, everyNativeGraph, shareEncodedNativeExpressionGraph, shareNativeExpressionRoots, nativeExpressionObjectHash } from "./evolution.mjs";
 import { homedir } from "node:os";
 import { readFileSync } from "node:fs";
 import { compileNativeRecordBuffer } from "./native-record-buffer.mjs";
 import { createHash } from "node:crypto";
-import { canonicalNativeCore, canonicalNativeBranch, canonicalNativeEmbedding } from "./native-machine-verify.mjs";
+import { canonicalNativeCore, canonicalNativeBranch, canonicalNativeEmbedding } from "./mcp-stdio.mjs";
 
 // Symbolic verifier for pure native programs. Proof identity is distinct from
 // source identity; the execution identity of a dependency excludes its own

@@ -5,7 +5,7 @@ import {fileURLToPath} from "node:url";
 import {spawnSync} from "node:child_process";
 import {inflateSync} from "node:zlib";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
-import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";
+import {verifyNativeLinuxExecutable} from "../src/mcp-stdio.mjs";
 import {readSelfhostSource,readRegisteredNativeSource} from "../src/selfhost/modules.mjs";
 import {bootstrapTargets,emitBootstrapTarget} from "../src/selfhost/bootstrap-targets.mjs";
 import {compressionBootstrapTargets,pngModule,pngRegionOptions} from "../src/selfhost/modules.mjs";

@@ -4,11 +4,11 @@ import {mkdtempSync,writeFileSync,readFileSync,rmSync,mkdirSync} from "node:fs";
 import {tmpdir} from "node:os";
 import path from "node:path";
 import {engine} from "../src/graph.mjs";
-import {createEngine} from "../src/engine.mjs";
+import {createEngine} from "../src/cli.mjs";
 import {typescriptProvider} from "../src/adapters/typescript.mjs";
-import {openSnapshotStore} from "../src/snapshot-store.mjs";
-import {createObservationEpoch,recordObservations,observationsMatch,restoreObservations} from "../src/engine.mjs";
-import {captureKey} from "../src/engine.mjs";
+import {openSnapshotStore} from "../src/cli.mjs";
+import {createObservationEpoch,recordObservations,observationsMatch,restoreObservations} from "../src/cli.mjs";
+import {captureKey} from "../src/cli.mjs";
 
 function fixture(t,files,options={}){
   const root=mkdtempSync(path.join(tmpdir(),"gs-observation-epoch-"));

@@ -6,8 +6,8 @@ import path from "node:path";
 import {spawn} from "node:child_process";
 import {once} from "node:events";
 import {createInterface} from "node:readline";
-import {openNativeStateTree} from "../src/native-state-tree.mjs";
-import {acquireNativeStateIntent} from "../src/native-state-tree.mjs";
+import {openNativeStateTree} from "../src/cli.mjs";
+import {acquireNativeStateIntent} from "../src/cli.mjs";
 
 const model="state keys:ints; state rows:seq(record(id:int,values:ints)); state other:ints; "+
   "op replace(k:ints,r:seq(record(id:int,values:ints)),o:ints) set keys=arg.k set rows=arg.r set other=arg.o;";

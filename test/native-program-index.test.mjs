@@ -4,14 +4,14 @@ import {mkdtempSync,rmSync,readFileSync,writeFileSync,readdirSync,unlinkSync} fr
 import path from "node:path";
 import {tmpdir} from "node:os";
 import {compileNative} from "../src/native-language.mjs";
-import {nativeGraphSchema,exportNativeProgramGraph} from "../src/native-program-codec.mjs";
+import {nativeGraphSchema,exportNativeProgramGraph} from "../src/evolution.mjs";
 import {deflateRawSync,inflateRawSync} from "node:zlib";
 import {execFile} from "node:child_process";
 import {promisify} from "node:util";
-import {openNativeProgramJournal} from "../src/native-program-journal.mjs";
-import {nativeTaskId} from "../src/native-program-journal.mjs";
+import {openNativeProgramJournal} from "../src/cli.mjs";
+import {nativeTaskId} from "../src/cli.mjs";
 import {hashObject} from "../src/snapshot.mjs";
-import {encodeNativeProgramIndex,restoreNativeProgramIndex,nativeRecoveredLocation,createNativeProgramLocations,createNativeSharedProgramIndexCodec,createNativeHashTupleIndex,createNativeSharedMemoryIndexCodec} from "../src/native-program-index.mjs";
+import {encodeNativeProgramIndex,restoreNativeProgramIndex,nativeRecoveredLocation,createNativeProgramLocations,createNativeSharedProgramIndexCodec,createNativeHashTupleIndex,createNativeSharedMemoryIndexCodec} from "../src/cli.mjs";
 
 const config={indexCheckpointMinRecords:32};
 const fixture=t=>{

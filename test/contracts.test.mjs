@@ -6,7 +6,7 @@ import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {compileContract,contractRequest,contractReceipt,verifyContract,assessContractChange,resolveBindings} from "../src/snapshot.mjs";
 import {observeContractWallet} from "../examples/contracts/observe.mjs";
-import {compare} from "../src/change.mjs";
+import {compare} from "../src/cli.mjs";
 
 const examples=fileURLToPath(new URL("../examples/",import.meta.url));
 const wallet=JSON.parse(readFileSync(path.join(examples,"contracts/wallet.json"),"utf8"));

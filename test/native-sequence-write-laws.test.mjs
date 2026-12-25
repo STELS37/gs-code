@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {compileNative,runNativeProgram,nativeArguments} from "../src/native-language.mjs";
 import {compileNativeModule} from "../src/native-codegen.mjs";
-import {encodeNativeValue} from "../src/native-values.mjs";
-import {nativeExpressionObjectHash} from "../src/native-expression-graph.mjs";
+import {encodeNativeValue} from "../src/evolution.mjs";
+import {nativeExpressionObjectHash} from "../src/evolution.mjs";
 import {createNativeVerifier,normalizeNativeTotalObservation} from "../src/native-proof.mjs";
 import {nativeSequenceUpdate} from "../src/native-semantics.mjs";
 

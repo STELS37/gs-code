@@ -1,8 +1,8 @@
-import { compileNativeMachine, compileNativeSelfhostImage } from "./native-machine.mjs";
-import { verifyNativeLinuxExecutable, sourceRegionResult, linuxBorrowedRegionPlan, checkLinuxRegionImage, checkNativeLinuxElfHeader } from "./native-machine-linux-verify.mjs";
+import { compileNativeMachine, compileNativeSelfhostImage } from "./mcp-stdio.mjs";
+import { verifyNativeLinuxExecutable, sourceRegionResult, linuxBorrowedRegionPlan, checkLinuxRegionImage, checkNativeLinuxElfHeader } from "./mcp-stdio.mjs";
 import { validateNativeProgram, compileNative, runNativeProgram, nativeDependencies } from "./native-language.mjs";
-import { machineFunction, isMachineControlRegion, MachineLoweringUnsupported } from "./native-machine-domain.mjs";
-import { renderNativeDeclaration, renderNativeSource } from "./native-source.mjs";
+import { machineFunction, isMachineControlRegion, MachineLoweringUnsupported } from "./mcp-stdio.mjs";
+import { renderNativeDeclaration, renderNativeSource } from "./evolution.mjs";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { nativeFunctions as elf } from "../scripts/legacy-archive/generated/native-elf.mjs";
@@ -10,11 +10,11 @@ import { spawnSync } from "node:child_process";
 import { indexNativeModule } from "./native-module-index.mjs";
 import { nativeExpressionTokenBuffer } from "./native-parser-graph.mjs";
 import { compileNativeLinuxFrontend, verifyNativeLinuxFrontend } from "./native-machine-linux-frontend.mjs";
-import { withCheckedNativeImageFile, withNativeImageDescriptor } from "./native-deployment.mjs";
+import { withCheckedNativeImageFile, withNativeImageDescriptor } from "./mcp-stdio.mjs";
 import { nativeSourceCompilerModule, readSelfhostSource, nativeHttpServerModule } from "./selfhost/modules.mjs";
 import { manifest as scalarLinkReceipt } from "../scripts/legacy-archive/generated/native-elf-scalar-link-linux.mjs";
 import { nativeFunctions as gs, nativeFunctions as record } from "../scripts/legacy-archive/generated/native-elf-record.mjs";
-import { mapNativeExpressionGraph } from "./native-expression-graph.mjs";
+import { mapNativeExpressionGraph } from "./evolution.mjs";
 import { compileNativeRecordBuffer, projectNativeRecordCrypto } from "./native-record-buffer.mjs";
 
 // Link verified GS kernels into an ELF64 image. All executable container

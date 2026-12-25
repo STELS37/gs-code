@@ -7,7 +7,7 @@ import {spawnSync} from 'node:child_process';
 import {compileNative,runNativeProgram} from '../src/native-language.mjs';
 import * as record from '../src/native-record-buffer.mjs';
 import {compileNativeLinuxExecutable} from '../src/native-machine-linux.mjs';
-import {verifyNativeLinuxExecutable} from '../src/native-machine-linux-verify.mjs';
+import {verifyNativeLinuxExecutable} from '../src/mcp-stdio.mjs';
 const fields=[{base:0,stride:4,offset:0,kind:'s32'}];
 const prelude=`
 fn first(s:ints)->int=ints_get(s,0,0);

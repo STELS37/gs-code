@@ -8,11 +8,11 @@ import {createCipheriv,createHash} from "node:crypto";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
 import {compileNativeRecordBuffer} from "../src/native-record-buffer.mjs";
 import {compileNativeLinuxExecutable} from "../src/native-machine-linux.mjs";
-import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";
+import {verifyNativeLinuxExecutable} from "../src/mcp-stdio.mjs";
 import {bootstrapTargets,emitBootstrapTarget} from "../src/selfhost/bootstrap-targets.mjs";
 import {kernelHex} from "../scripts/legacy-archive/generated/native-aes-gcm.mjs";
-import {nativeAes256GcmSeal as seal,nativeAes256GcmOpen as open} from "../src/native-deployment.mjs";
-import {openNativeBinaryStore} from "../src/native-deployment.mjs";
+import {nativeAes256GcmSeal as seal,nativeAes256GcmOpen as open} from "../src/mcp-stdio.mjs";
+import {openNativeBinaryStore} from "../src/mcp-stdio.mjs";
 
 const source=readFileSync(new URL("../src/selfhost/aes-gcm.gs",import.meta.url),"utf8");
 const native=process.platform==="linux"&&process.arch==="x64";

@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import {mkdtempSync,rmSync,readdirSync,readFileSync,writeFileSync,statSync} from "node:fs";
 import {tmpdir} from "node:os";
 import path from "node:path";
-import {openNativeStateStore} from "../src/native-state.mjs";
-import {compileNativeState,prepareNativeTypedStateRequest,establishNativeTypedState,prepareNativeStateRequest} from "../src/native-state.mjs";
-import {nativeSequenceAt,nativeSequenceEqualRange,lazyNativeSequence,nativeSequenceSet,nativeSequenceValues,persistentNativeSequence,nativeSequenceConcat} from "../src/native-persistent-sequence.mjs";
-import {encodeNativeValue} from "../src/native-values.mjs";
+import {openNativeStateStore} from "../src/cli.mjs";
+import {compileNativeState,prepareNativeTypedStateRequest,establishNativeTypedState,prepareNativeStateRequest} from "../src/cli.mjs";
+import {nativeSequenceAt,nativeSequenceEqualRange,lazyNativeSequence,nativeSequenceSet,nativeSequenceValues,persistentNativeSequence,nativeSequenceConcat} from "../src/cli.mjs";
+import {encodeNativeValue} from "../src/evolution.mjs";
 const model=[
   "state keys:ints; state total:int;",
   "invariant before.total >= 0;",

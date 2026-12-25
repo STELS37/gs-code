@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync,existsSync} from "node:fs";
-import {compileMigratedToLinuxElf} from "../src/migration-native-elf.mjs";
-import {verifyScalarControlRefinement} from "../src/native-machine-verify.mjs";
-import {machineDomain} from "../src/native-machine-domain.mjs";
+import {compileMigratedToLinuxElf} from "../src/cli.mjs";
+import {verifyScalarControlRefinement} from "../src/mcp-stdio.mjs";
+import {machineDomain} from "../src/mcp-stdio.mjs";
 
 const num=v=>({op:"literal",type:"int",value:String(v)});
 const vr=n=>({op:"var",type:"int",name:n});

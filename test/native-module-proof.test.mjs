@@ -4,15 +4,15 @@ import {mkdtempSync,rmSync,readFileSync,readdirSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {fileURLToPath} from "node:url";
-import {Client} from "../src/zero-dep-mcp-client.mjs";
-import {StdioClientTransport} from "../src/zero-dep-mcp-client.mjs";
-import {openNativeProgramJournal} from "../src/native-program-journal.mjs";
-import {createNativeEditSession} from "../src/native-edit-session.mjs";
-import {compileNativeModules} from "../src/native-source.mjs";
-import {nativeGraphSchema} from "../src/native-program-codec.mjs";
-import {prepareNativeModuleCohort} from "../src/native-edit-session.mjs";
-import {verifyNativeModuleProofReceipt} from "../src/native-program-journal.mjs";
-import {migrateNativeStore} from "../src/native-state.mjs";
+import {Client} from "../src/mcp-stdio.mjs";
+import {StdioClientTransport} from "../src/mcp-stdio.mjs";
+import {openNativeProgramJournal} from "../src/cli.mjs";
+import {createNativeEditSession} from "../src/cli.mjs";
+import {compileNativeModules} from "../src/evolution.mjs";
+import {nativeGraphSchema} from "../src/evolution.mjs";
+import {prepareNativeModuleCohort} from "../src/cli.mjs";
+import {verifyNativeModuleProofReceipt} from "../src/cli.mjs";
+import {migrateNativeStore} from "../src/cli.mjs";
 import {hashObject} from "../src/snapshot.mjs";
 
 function fixture(t,schema=nativeGraphSchema){

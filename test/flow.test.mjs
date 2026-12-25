@@ -5,8 +5,8 @@ import {tmpdir} from "node:os";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {analyze,engine,impact} from "../src/graph.mjs";
-import {compare,context} from "../src/change.mjs";
-import {selectFlow,traceFlow} from "../src/change.mjs";
+import {compare,context} from "../src/cli.mjs";
+import {selectFlow,traceFlow} from "../src/cli.mjs";
 import {assertSnapshot,hashObject} from "../src/snapshot.mjs";
 
 const port=(g,owner,kind,name)=>{

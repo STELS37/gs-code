@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {compileNative,compileNativeDelta,runNativeProgram,nativeDependencies,nativeFunctionTotal} from "../src/native-language.mjs";
 import {compileNativeModule} from "../src/native-codegen.mjs";
-import {renderNativeSource,renderNativeDeclaration} from "../src/native-source.mjs";
-import {nativeGraphSchema} from "../src/native-program-codec.mjs";
+import {renderNativeSource,renderNativeDeclaration} from "../src/evolution.mjs";
+import {nativeGraphSchema} from "../src/evolution.mjs";
 import {createNativeVerifier} from "../src/native-proof.mjs";
 import {nativeFunctions as parser} from "../scripts/legacy-archive/generated/native-parser.mjs";
 

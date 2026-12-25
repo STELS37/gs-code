@@ -7,10 +7,10 @@ import {
   diagnoseAnyNativeSource,
   summarizeAnyNativeSource,
   sliceNativeSource
-} from "../src/native-unified.mjs";
-import { compileNativeApplicationModel } from "../src/native-projection.mjs";
-import { verifyNativeState } from "../src/native-state.mjs";
-import { compileNativePhysical } from "../src/native-unified.mjs";
+} from "../src/cli.mjs";
+import { compileNativeApplicationModel } from "../src/mcp-stdio.mjs";
+import { verifyNativeState } from "../src/cli.mjs";
+import { compileNativePhysical } from "../src/cli.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 

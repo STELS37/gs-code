@@ -7,7 +7,7 @@ import {compileNative,runNativeProgram} from "../src/native-language.mjs";
 import {emitNativeModule} from "../src/native-codegen.mjs";
 import {emitNativePythonScalarModule} from "../src/native-python-codegen.mjs";
 import {createNativeVerifier} from "../src/native-proof.mjs";
-import {compileNativeApplicationModel} from "../src/native-projection.mjs";
+import {compileNativeApplicationModel} from "../src/mcp-stdio.mjs";
 import {createNativeGridLayout,layoutKernelHash} from "../src/native-layout.mjs";
 import {nativeFunctions as kernel} from "../scripts/legacy-archive/generated/native-layout.mjs";
 

@@ -3,8 +3,8 @@
 // No host recursion is needed for groups, operator operands or call arguments.
 import {nativeFunctions as kernel} from "../scripts/legacy-archive/generated/native-parser.mjs";
 import {nativePrefix,nativeFollowing} from "./native-syntax.mjs";
-import {nativePrimitives,iterationPrimitives,invocationSignature,nativeTypeName,nativeChoiceCases,nativeCaseType,nativeFieldType} from "./native-values.mjs";
-import {nativeDefaultExpression} from "./native-constructive.mjs";
+import {nativePrimitives,iterationPrimitives,invocationSignature,nativeTypeName,nativeChoiceCases,nativeCaseType,nativeFieldType} from "./evolution.mjs";
+import {nativeDefaultExpression} from "./evolution.mjs";
 import {nativeReductionPlans,nativeReductionSeed,nativeReductionBody} from "./native-semantics.mjs";
 const reduction=(name,scope,signatures)=>!scope.has(name)&&!signatures.has(name)&&nativeReductionPlans[name];
 

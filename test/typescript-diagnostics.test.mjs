@@ -4,7 +4,7 @@ import {mkdtempSync,writeFileSync,readFileSync,rmSync} from "node:fs";
 import path from "node:path";
 import {tmpdir} from "node:os";
 import {engine} from "../src/graph.mjs";
-import {openSnapshotStore} from "../src/snapshot-store.mjs";
+import {openSnapshotStore} from "../src/cli.mjs";
 import {canonical} from "../src/snapshot.mjs";
 
 const put=(root,file,text)=>writeFileSync(path.join(root,file),text);

@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {fitNativePhysicalCost,nativeTensorCostFootprint} from "../src/native-sequence-demand.mjs";
-import {createTensorDispatchProfile,createTensorDispatchPolicy,tensorDispatchKey,planTensorForecastTrials,assessTensorForecastTrials,rankTensorDispatchCohorts} from "../src/native-sequence-demand.mjs";
-import {planNativeDevicePlacement,verifyNativeDevicePlacement} from "../src/native-sequence-demand.mjs";
+import {fitNativePhysicalCost,nativeTensorCostFootprint} from "../src/evolution.mjs";
+import {createTensorDispatchProfile,createTensorDispatchPolicy,tensorDispatchKey,planTensorForecastTrials,assessTensorForecastTrials,rankTensorDispatchCohorts} from "../src/evolution.mjs";
+import {planNativeDevicePlacement,verifyNativeDevicePlacement} from "../src/evolution.mjs";
 const close=(a,b)=>assert.ok(Math.abs(a-b)<Math.max(1e-6,b*1e-8),String(a)+" != "+String(b));
 const points=[2,8,16].flatMap(m=>[512,1024,2048].map(n=>[m,1024,n]));
 const key=([m,k,n],format="ggml-q8_0")=>tensorDispatchKey("packed",m,k,n,format,0,k*n*34/32);

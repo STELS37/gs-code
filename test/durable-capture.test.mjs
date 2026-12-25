@@ -6,11 +6,11 @@ import {tmpdir} from "node:os";
 import {fileURLToPath,pathToFileURL} from "node:url";
 import {DatabaseSync} from "node:sqlite";
 import {engine} from "../src/graph.mjs";
-import {createEngine} from "../src/engine.mjs";
+import {createEngine} from "../src/cli.mjs";
 import {digest} from "../src/snapshot.mjs";
 import {recordObservations,observationsMatch,portableObservations,restoreObservations} from "../src/observations.mjs";
-import {openSnapshotStore} from "../src/snapshot-store.mjs";
-import {Client} from "../src/zero-dep-mcp-client.mjs";
+import {openSnapshotStore} from "../src/cli.mjs";
+import {Client} from "../src/mcp-stdio.mjs";
 import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
 
 const wallet=fileURLToPath(new URL("../examples/wallet/",import.meta.url));

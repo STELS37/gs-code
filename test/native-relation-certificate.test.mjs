@@ -7,7 +7,7 @@ import {execFileSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
 import {compileNative} from "../src/native-language.mjs";
 import {createNativeVerifier,verifyNativeRelationCertificate} from "../src/native-proof.mjs";
-import {createNativeEditSession} from "../src/native-edit-session.mjs";
+import {createNativeEditSession} from "../src/cli.mjs";
 const before="fn f(x:int,y:int) -> int requires x <= y && y <= 10 = x;";
 const after=before.replace("= x;","= x <= 10 ? x : 10;");
 const goal={function:"f",ensures:[{op:"eq",args:[{op:"var",name:"after.result"},{op:"var",name:"before.result"}]}]};

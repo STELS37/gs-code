@@ -4,11 +4,11 @@ import {mkdtempSync,rmSync,readFileSync,writeFileSync,statSync,openSync,closeSyn
 import {tmpdir} from "node:os";
 import path from "node:path";
 import {DatabaseSync} from "node:sqlite";
-import {openNativeStateStore} from "../src/native-state.mjs";
-import {readNativeStateCheckpointRange} from "../src/native-state.mjs";
-import {nativeStatePageSize,nativeStatePageMagic} from "../src/native-journal.mjs";
-import {openNativeJournal} from "../src/native-journal.mjs";
-import {establishNativeState,compileNativeState} from "../src/native-state.mjs";
+import {openNativeStateStore} from "../src/cli.mjs";
+import {readNativeStateCheckpointRange} from "../src/cli.mjs";
+import {nativeStatePageSize,nativeStatePageMagic} from "../src/cli.mjs";
+import {openNativeJournal} from "../src/cli.mjs";
+import {establishNativeState,compileNativeState} from "../src/cli.mjs";
 const model=[
   "state keys:ints; state total:int;",
   "invariant before.total >= 0;",

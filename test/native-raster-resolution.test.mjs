@@ -4,9 +4,9 @@ import {readFileSync} from "node:fs";
 import {inflateSync} from "node:zlib";
 import {planNativeRasterResolution,rasterFrameBytes,rasterScratchBytes} from "../src/native-raster.mjs";
 import {createNativeRasterScene,createNativeRasterPresentation} from "../src/native-raster.mjs";
-import {createNativeApplication} from "../src/native-application.mjs";
-import {createNativeRendererProtocol} from "../src/native-application.mjs";
-import {createNativeLocalAppSession} from "../src/native-app-ui.mjs";
+import {createNativeApplication} from "../src/cli.mjs";
+import {createNativeRendererProtocol} from "../src/cli.mjs";
+import {createNativeLocalAppSession} from "../src/cli.mjs";
 const source=readFileSync(new URL("../examples/native-material-app.gs",import.meta.url),"utf8");
 const initial={alpha:"128",endpoint:"180",reach:"112"};
 test("exact resolution planner chooses largest aspect-preserving frame under byte budget",()=>{

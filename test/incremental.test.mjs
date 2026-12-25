@@ -5,10 +5,10 @@ import {tmpdir} from "node:os";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {engine} from "../src/graph.mjs";
-import {createEngine} from "../src/engine.mjs";
-import {recordObservations,observationsMatch} from "../src/engine.mjs";
+import {createEngine} from "../src/cli.mjs";
+import {recordObservations,observationsMatch} from "../src/cli.mjs";
 import {digest} from "../src/snapshot.mjs";
-import {mergeOrderedRecordRuns} from "../src/engine.mjs";
+import {mergeOrderedRecordRuns} from "../src/cli.mjs";
 import {canonicalTypeDisplay} from "../src/adapters/typescript-types.mjs";
 
 function temp(t) {

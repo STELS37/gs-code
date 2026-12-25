@@ -4,7 +4,7 @@ import {readFileSync,writeFileSync,mkdtempSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {execFileSync,spawnSync} from "node:child_process";
-import {compileNativePhysical,runNativePhysical} from "../src/native-unified.mjs";
+import {compileNativePhysical,runNativePhysical} from "../src/cli.mjs";
 import {compileNativePhysicalCode,verifyNativePhysicalCode} from "../src/mcp-stdio.mjs";
 import {compileNativePhysicalBuffer} from "../src/native-physical-buffer.mjs";
 import * as rotation from "../scripts/legacy-archive/generated/native-storage-rotate.mjs";

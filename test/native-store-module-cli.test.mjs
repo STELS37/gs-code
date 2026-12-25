@@ -6,7 +6,7 @@ import {join} from "node:path";
 import {fileURLToPath} from "node:url";
 import {spawnSync} from "node:child_process";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
-import {nativeGraphSchema} from "../src/native-program-codec.mjs";
+import {nativeGraphSchema} from "../src/evolution.mjs";
 
 const cli=fileURLToPath(new URL("../src/cli.mjs",import.meta.url));
 function invoke(args,input){

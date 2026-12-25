@@ -1,12 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {persistentNativeSequence,isNativePersistentSequence,nativeSequenceSet,nativeSequenceConcat,nativeSequenceSplice,reduceNativeSequenceBlocks,nativeSequenceAt,nativeSequenceValues,nativeSequenceCommonEdge,encodeNativePersistentSequence,describeNativeSequenceSharing} from "../src/native-persistent-sequence.mjs";
-import {nativeEqual,encodeNativeValue} from "../src/native-values.mjs";
+import {persistentNativeSequence,isNativePersistentSequence,nativeSequenceSet,nativeSequenceConcat,nativeSequenceSplice,reduceNativeSequenceBlocks,nativeSequenceAt,nativeSequenceValues,nativeSequenceCommonEdge,encodeNativePersistentSequence,describeNativeSequenceSharing} from "../src/cli.mjs";
+import {nativeEqual,encodeNativeValue} from "../src/evolution.mjs";
 import {nativeArguments,runNativeProgram,compileNative,evaluateNative} from "../src/native-language.mjs";
 import {emitNativeModule} from "../src/native-codegen.mjs";
-import {planNativeSequenceDelta,applyNativeSequenceDelta} from "../src/native-sequence-demand.mjs";
-import {compileNativeApplicationModel,createNativeProjection} from "../src/native-projection.mjs";
-import {batchNativeState,establishNativeState,prepareNativeStateRequest} from "../src/native-state.mjs";
+import {planNativeSequenceDelta,applyNativeSequenceDelta} from "../src/evolution.mjs";
+import {compileNativeApplicationModel,createNativeProjection} from "../src/mcp-stdio.mjs";
+import {batchNativeState,establishNativeState,prepareNativeStateRequest} from "../src/cli.mjs";
 const initial=Array.from({length:10000},(_,i)=>BigInt(i));
 test("machine word sealing preserves immutable signed, unsigned and wide packed values",async()=>{
   const {persistNativeSequenceWords,copyNativeSequenceWords,nativeSequenceDecimalValues,

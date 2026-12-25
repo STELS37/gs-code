@@ -7,12 +7,12 @@ import {
   diagnoseAnyNativeSource,
   summarizeAnyNativeSource,
   sliceNativeSource
-} from "../src/native-unified.mjs";
-import { repairNativeStateSource } from "../src/native-unified.mjs";
-import { repairNativePurePreconditions } from "../src/native-diagnostics.mjs";
-import { readNativeApplicationSource } from "../src/native-unified.mjs";
-import { compileNativeApplicationModel } from "../src/native-projection.mjs";
-import { verifyNativeState } from "../src/native-state.mjs";
+} from "../src/cli.mjs";
+import { repairNativeStateSource } from "../src/cli.mjs";
+import { repairNativePurePreconditions } from "../src/mcp-stdio.mjs";
+import { readNativeApplicationSource } from "../src/cli.mjs";
+import { compileNativeApplicationModel } from "../src/mcp-stdio.mjs";
+import { verifyNativeState } from "../src/cli.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 

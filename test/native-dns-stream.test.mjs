@@ -6,7 +6,7 @@ import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {compileNative,runNativeProgram} from '../src/native-language.mjs';
 import {compileNativeLinuxExecutable} from '../src/native-machine-linux.mjs';
-import {verifyNativeLinuxExecutable} from '../src/native-machine-linux-verify.mjs';
+import {verifyNativeLinuxExecutable} from '../src/mcp-stdio.mjs';
 import {createNativeVerifier} from '../src/native-proof.mjs';
 const source=['wire','dns'].map(x=>readFileSync(new URL('../src/stdlib/'+x+'.gs',import.meta.url),'utf8')).join('\n'),program=compileNative(source);
 const message=Buffer.from('123481800001000100000000076578616d706c6503636f6d0000010001c00c000100010000012c0004c0000201','hex');

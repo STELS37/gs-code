@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {compileNative,runNativeProgram,nativeDependencies} from "../src/native-language.mjs";
-import {renderNativeSource} from "../src/native-source.mjs";
+import {renderNativeSource} from "../src/evolution.mjs";
 import {emitNativeModule} from "../src/native-codegen.mjs";
 import {createNativeVerifier} from "../src/native-proof.mjs";
-import {createNativeEditSession} from "../src/native-edit-session.mjs";
+import {createNativeEditSession} from "../src/cli.mjs";
 const source=`fn step(v:int,i:int,a:int) -> int ensures result == a*v+i = a*v+i;
   fn total(a:int,v:int,i:int) -> int ensures result == a+v = a+v;
   fn transform(x:ints) -> ints ensures ints_len(result) == ints_len(x) = map_ints(step,x,2);

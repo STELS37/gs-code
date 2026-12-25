@@ -5,9 +5,9 @@ import {syncBuiltinESMExports} from "node:module";
 import path from "node:path";
 import {tmpdir} from "node:os";
 import {compileNative} from "../src/native-language.mjs";
-import {nativeGraphSchema} from "../src/native-program-codec.mjs";
-import {openNativeStore} from "../src/native-state.mjs";
-import {createNativeResourcePool} from "../src/native-resources.mjs";
+import {nativeGraphSchema} from "../src/evolution.mjs";
+import {openNativeStore} from "../src/cli.mjs";
+import {createNativeResourcePool} from "../src/evolution.mjs";
 const semantic=({storageRead,...r})=>r;
 function setup(t){
   const dir=mkdtempSync(path.join(tmpdir(),"gs-source-retry-"));

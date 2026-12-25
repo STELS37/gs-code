@@ -2,8 +2,8 @@
 // The physical compiler establishes the affine address domains. The two
 // projections below execute the same ordered SSA effects, with uint32
 // arithmetic and caller-owned memory; they are not independent algorithms.
-import {compileNativePhysical} from "./native-unified.mjs";
-import {physicalAddressCell} from "./native-unified.mjs";
+import {compileNativePhysical} from "./cli.mjs";
+import {physicalAddressCell} from "./cli.mjs";
 
 const fail=reason=>{throw new Error("GS physical buffer: "+reason);};
 function uleb(n){

@@ -5,10 +5,10 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {spawnSync} from "node:child_process";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
-import {nativeGraphSchema} from "../src/native-program-codec.mjs";
+import {nativeGraphSchema} from "../src/evolution.mjs";
 import {compileNativeLinuxBorrowed} from "../src/native-machine-linux.mjs";
 import {compileNativeLinuxExecutable} from "../src/native-machine-linux.mjs";
-import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";
+import {verifyNativeLinuxExecutable} from "../src/mcp-stdio.mjs";
 
 const linux=process.platform==="linux"&&process.arch==="x64";
 const temp=fn=>{const dir=mkdtempSync(join(tmpdir(),"gs-borrowed-linux-"));try{return fn(dir)}finally{rmSync(dir,{recursive:true,force:true})}};

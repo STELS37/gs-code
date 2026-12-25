@@ -1,17 +1,17 @@
 import { validateNativeProgram, nativeFunctionTotal, nativeArguments, evaluateNative, nativeDependencies } from './native-language.mjs';
-import { nativeRecordFields, nativeSequenceElementType, isNativeGenericSequenceType, nativeWordPrimitives, nativeChoiceCases, nativeCollectionStorage, nativeSequenceValue, variant } from './native-values.mjs';
-import { nativeDefaultExpression } from './native-constructive.mjs';
-import { nativeSequenceBuilderPlan } from './native-owned-sequence.mjs';
+import { nativeRecordFields, nativeSequenceElementType, isNativeGenericSequenceType, nativeWordPrimitives, nativeChoiceCases, nativeCollectionStorage, nativeSequenceValue, variant } from './evolution.mjs';
+import { nativeDefaultExpression } from './evolution.mjs';
+import { nativeSequenceBuilderPlan } from './evolution.mjs';
 import { canonical } from './snapshot.mjs';
-import { shareNativeExpressionRoots, mapNativeExpressionGraph, nativeExpressionObjectHash } from './native-expression-graph.mjs';
+import { shareNativeExpressionRoots, mapNativeExpressionGraph, nativeExpressionObjectHash } from './evolution.mjs';
 import { nativeLazyOperators } from './native-semantics.mjs';
-import { projectNativeRecordInternalVector, nativeVectorContextProbe } from './native-record-vector-machine.mjs';
+import { projectNativeRecordInternalVector, nativeVectorContextProbe } from './evolution.mjs';
 import { nativeFunctions as storageLaws } from '../scripts/legacy-archive/generated/native-storage.mjs';
 import { createHash } from 'node:crypto';
 import { nativeFunctions as gs, semanticHash as templateHash } from '../scripts/legacy-archive/generated/native-x86-crypto.mjs';
 import { createLinuxTemplateLinker } from './native-machine-linux.mjs';
-import { hasFixedCoordinates, coordinates, pathKey } from './native-machine-domain.mjs';
-import { x86Immediate as imm, machineControlStorage, machineParallelMoves } from './native-machine.mjs';
+import { hasFixedCoordinates, coordinates, pathKey } from './mcp-stdio.mjs';
+import { x86Immediate as imm, machineControlStorage, machineParallelMoves } from './mcp-stdio.mjs';
 
 // Exact integer GS over a uniquely owned, packed record region.
 // Scalar reads see the original immutable value. For a state-producing

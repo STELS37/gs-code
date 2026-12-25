@@ -5,7 +5,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {randomBytes} from "node:crypto";
 import {openEvolutionStore,writeEvolutionCatalog} from "../src/evolution.mjs";
-import {openNativeJournal,NativeJournalConflict} from "../src/native-journal.mjs";
+import {openNativeJournal,NativeJournalConflict} from "../src/cli.mjs";
 import {hashObject} from "../src/snapshot.mjs";
 
 function workspace(t){

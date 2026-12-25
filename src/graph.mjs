@@ -1,7 +1,7 @@
 // Public facade: preserve the original TypeScript tsconfig API while all
 // language adapters share the engine, snapshot model and change algorithms.
 import path from "node:path";
-import {createEngine} from "./engine.mjs";
+import {createEngine} from "./cli.mjs";
 import {typescriptProvider} from "./adapters/typescript.mjs";
 import {pythonProvider} from "./adapters/python.mjs";
 import {assertSnapshot} from "./snapshot.mjs";

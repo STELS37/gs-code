@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {runNativeTensor} from "../src/native-tensor.mjs";
-import {createNativeTensorKVCache,describeNativeTensorKVCaches,serializeNativeTensorKVResult,nativeTensorKVCapabilities,equalNativeTensorKVStates} from "../src/native-tensor-qwen4.mjs";
+import {runNativeTensor} from "../src/mcp-stdio.mjs";
+import {createNativeTensorKVCache,describeNativeTensorKVCaches,serializeNativeTensorKVResult,nativeTensorKVCapabilities,equalNativeTensorKVStates} from "../src/mcp-stdio.mjs";
 let seed=0x61788;
 const values=n=>Array.from({length:n},()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return Math.fround((seed/2**32-.5)*4);});
 const dims=(...d)=>"("+d.join(",")+")";

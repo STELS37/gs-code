@@ -5,12 +5,12 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {fileURLToPath} from "node:url";
 import {execFileSync} from "node:child_process";
-import {Client} from "../src/zero-dep-mcp-client.mjs";
+import {Client} from "../src/mcp-stdio.mjs";
 import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
-import {compileNativeTensor,runNativeTensor,prepareNativeTensorExecution,compareNativeTensor,createNativeTensorParameter,createNativeTensorWasmResidency} from "../src/native-tensor.mjs";
-import {tensorBackendCapabilities} from "../src/native-tensor-qwen4.mjs";
-import {packNativeTensorWeights,createNativeTensorGGMLWeights,decodeNativeTensorWeights} from "../src/native-tensor-qwen4.mjs";
-import {planTensorRowReuse,verifyTensorRowReuse} from "../src/native-tensor.mjs";
+import {compileNativeTensor,runNativeTensor,prepareNativeTensorExecution,compareNativeTensor,createNativeTensorParameter,createNativeTensorWasmResidency} from "../src/mcp-stdio.mjs";
+import {tensorBackendCapabilities} from "../src/mcp-stdio.mjs";
+import {packNativeTensorWeights,createNativeTensorGGMLWeights,decodeNativeTensorWeights} from "../src/mcp-stdio.mjs";
+import {planTensorRowReuse,verifyTensorRowReuse} from "../src/mcp-stdio.mjs";
 
 const bits=a=>new Uint32Array(a.buffer,a.byteOffset,a.length);
 const f=Math.fround;

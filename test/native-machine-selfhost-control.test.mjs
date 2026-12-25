@@ -5,12 +5,12 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {spawnSync} from "node:child_process";
 import {compileNative,runNativeProgram,validateNativeProgram} from "../src/native-language.mjs";
-import {compileNativeMachine} from "../src/native-machine.mjs";
+import {compileNativeMachine} from "../src/mcp-stdio.mjs";
 import {compileNativeLinuxExecutable} from "../src/native-machine-linux.mjs";
-import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";
-import {verifyNativeMachine} from "../src/native-machine-verify.mjs";
+import {verifyNativeLinuxExecutable} from "../src/mcp-stdio.mjs";
+import {verifyNativeMachine} from "../src/mcp-stdio.mjs";
 import {prepareNativeX86,decodeNativeX86Control,runNativeX86Compiler,nativeX86CompilerImage,
-  packNativeX86Input,compileNativeSelfhostMachine} from "../src/native-machine.mjs";
+  packNativeX86Input,compileNativeSelfhostMachine} from "../src/mcp-stdio.mjs";
 const linux=process.platform==="linux"&&process.arch==="x64";
 function temp(fn){const dir=mkdtempSync(join(tmpdir(),"gs-native-control-"));try{return fn(dir);}finally{rmSync(dir,{recursive:true,force:true});}}
 function exec(dir,image,values){

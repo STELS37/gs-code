@@ -4,10 +4,10 @@ import {mkdtempSync,readFileSync,writeFileSync,rmSync,readdirSync} from "node:fs
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {fileURLToPath} from "node:url";
-import {Client} from "../src/zero-dep-mcp-client.mjs";
+import {Client} from "../src/mcp-stdio.mjs";
 import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
 import {compileNative,traceNativeSourceBindings} from "../src/native-language.mjs";
-import {nativeGraphSchema} from "../src/native-program-codec.mjs";
+import {nativeGraphSchema} from "../src/evolution.mjs";
 import {projectNativeSource,canonicalizeNativeSourceView,compileNativeSourceView,nativeSourceViewProfile,normalizeNativeUnicode} from "../src/native-source-view.mjs";
 import {planNativeSourceTranslation,applyNativeSourceTranslation,translateNativeSource} from "../src/native-source-translation.mjs";
 import {openNativeSourceFile} from "../src/native-source-editor.mjs";

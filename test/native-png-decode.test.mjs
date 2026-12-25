@@ -8,7 +8,7 @@ import {spawnSync} from "node:child_process";
 import {deflateSync,inflateSync,constants} from "node:zlib";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
 import {compileNativeLinuxExecutable} from "../src/native-machine-linux.mjs";
-import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";
+import {verifyNativeLinuxExecutable} from "../src/mcp-stdio.mjs";
 import {createNativeVerifier} from "../src/native-proof.mjs";
 import {readSelfhostSource,selfhostSourcePaths} from "../src/selfhost/modules.mjs";
 import {bootstrapTargets,emitBootstrapTarget} from "../src/selfhost/bootstrap-targets.mjs";

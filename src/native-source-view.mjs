@@ -1,16 +1,16 @@
 import { lexNative, lexNativeRevision, nativeUnicodeIdentifierClass, nativeUnicodeIdentifier, nativeUnicodeIdentifierKey } from './native-parser-graph.mjs';
 import { compileNative, traceNativeSourceBindings, parseNativeStateSource, parseNativeRelationsSource, parseNativePhysicalSource, createNativeModelExpressionAnalysis, createNativeModelSourceTrace } from './native-language.mjs';
-import { mapNativeExpressionGraph } from './native-expression-graph.mjs';
-import { nativeRecordFields, nativeChoiceCases, nativeSequenceElementType, nativeSequenceValue } from './native-values.mjs';
+import { mapNativeExpressionGraph } from './evolution.mjs';
+import { nativeRecordFields, nativeChoiceCases, nativeSequenceElementType, nativeSequenceValue } from './evolution.mjs';
 import { nativeFunctions as nfcKernel } from '../scripts/legacy-archive/generated/native-unicode-nfc.mjs';
 import { nativeFunctions as sourceViewKernel } from '../scripts/legacy-archive/generated/native-source-view.mjs';
 import { resolveNativeSourceDictionary } from './native-source-dictionary.mjs';
 import { isDeepStrictEqual } from 'node:util';
-import { compileNativeState, nativeStateSourceCompilationStats } from './native-state.mjs';
-import { compileNativeApplicationModel, nativeApplicationSourceCompilationStats } from './native-projection.mjs';
-import { compileNativeRelations } from './native-relations.mjs';
-import { compileNativePhysical } from './native-unified.mjs';
-import { compileNativeTensor, createNativeTensorSourceAnalysis } from './native-tensor.mjs';
+import { compileNativeState, nativeStateSourceCompilationStats } from './cli.mjs';
+import { compileNativeApplicationModel, nativeApplicationSourceCompilationStats } from './mcp-stdio.mjs';
+import { compileNativeRelations } from './evolution.mjs';
+import { compileNativePhysical } from './cli.mjs';
+import { compileNativeTensor, createNativeTensorSourceAnalysis } from './mcp-stdio.mjs';
 import { hashObject } from './snapshot.mjs';
 
 // A language view is a lossless projection of the canonical GS source.

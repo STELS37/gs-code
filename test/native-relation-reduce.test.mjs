@@ -4,10 +4,10 @@ import {mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {spawnSync} from "node:child_process";
-import {createNativeRelations,compileNativeRelations} from "../src/native-relations.mjs";
-import {nativeRelationReductionPlan} from "../src/native-relations.mjs";
+import {createNativeRelations,compileNativeRelations} from "../src/evolution.mjs";
+import {nativeRelationReductionPlan} from "../src/evolution.mjs";
 import {compileNativeLinuxExecutable} from "../src/native-machine-linux.mjs";
-import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";
+import {verifyNativeLinuxExecutable} from "../src/mcp-stdio.mjs";
 import {runNativeProgram} from "../src/native-language.mjs";
 
 const source=`

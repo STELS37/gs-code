@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {Client} from "../src/zero-dep-mcp-client.mjs";
+import {Client} from "../src/mcp-stdio.mjs";
 import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
 import {fileURLToPath} from "node:url";
-import {compileNativeRelations,createNativeRelations} from "../src/native-relations.mjs";
+import {compileNativeRelations,createNativeRelations} from "../src/evolution.mjs";
 
 const source=readFileSync(new URL("../examples/native-logistics-relations.gs",import.meta.url),"utf8");
 const ordered=rows=>rows.slice().sort((a,b)=>a.customer<b.customer?-1:a.customer>b.customer?1:0);

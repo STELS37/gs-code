@@ -6,7 +6,7 @@ import {join} from "node:path";
 import {spawnSync} from "node:child_process";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
 import {compileNativeLinuxExecutable} from "../src/native-machine-linux.mjs";
-import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";
+import {verifyNativeLinuxExecutable} from "../src/mcp-stdio.mjs";
 import {createNativeVerifier} from "../src/native-proof.mjs";
 import {readSelfhostSource} from "../src/selfhost/modules.mjs";
 import {wireModule,wireExecutableTargets} from "../src/selfhost/modules.mjs";

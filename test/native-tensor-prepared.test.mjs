@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {compileNativeTensor,createNativeTensorParameter,prepareNativeTensorExecution,describeNativeTensorPreparedExecutions,runNativeTensor} from "../src/native-tensor.mjs";
-import {tensorBackendCapabilities} from "../src/native-tensor-qwen4.mjs";
-import {packNativeTensorWeights,createNativeTensorGGMLWeights} from "../src/native-tensor-qwen4.mjs";
-import {compileNativeTensorDecoder,nativeTensorDecoderParameterShapes,createNativeTensorDecoderSession} from "../src/native-tensor.mjs";
+import {compileNativeTensor,createNativeTensorParameter,prepareNativeTensorExecution,describeNativeTensorPreparedExecutions,runNativeTensor} from "../src/mcp-stdio.mjs";
+import {tensorBackendCapabilities} from "../src/mcp-stdio.mjs";
+import {packNativeTensorWeights,createNativeTensorGGMLWeights} from "../src/mcp-stdio.mjs";
+import {compileNativeTensorDecoder,nativeTensorDecoderParameterShapes,createNativeTensorDecoderSession} from "../src/mcp-stdio.mjs";
 const backends=tensorBackendCapabilities().supported;
 test("prepared lifetime placement respects late inputs, reuses arenas across parameters, and exports independent results",()=>{
   const model=compileNativeTensor("input a:f32(1,2);input w:f32(2,2);input z:f32(1,2);output y=add(matmul(a,w),z);");

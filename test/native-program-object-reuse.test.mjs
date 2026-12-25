@@ -4,10 +4,10 @@ import {mkdtempSync,rmSync,readFileSync,writeFileSync,statSync,utimesSync,rename
 import {tmpdir} from "node:os";
 import path from "node:path";
 import {compileNative} from "../src/native-language.mjs";
-import {nativeGraphSchema,createNativeObjectReader} from "../src/native-program-codec.mjs";
-import {createMemoryReplayCache} from "../src/native-program-journal.mjs";
-import {createNativeResourcePool} from "../src/native-resources.mjs";
-import {openNativeStore} from "../src/native-state.mjs";
+import {nativeGraphSchema,createNativeObjectReader} from "../src/evolution.mjs";
+import {createMemoryReplayCache} from "../src/cli.mjs";
+import {createNativeResourcePool} from "../src/evolution.mjs";
+import {openNativeStore} from "../src/cli.mjs";
 import {hashObject} from "../src/snapshot.mjs";
 
 const kind="program-replay",options={backend:"native",indexCheckpoints:false,autoCompact:false};

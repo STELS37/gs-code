@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import {mkdtempSync,rmSync,writeFileSync,readFileSync,readdirSync} from "node:fs";
 import {tmpdir} from "node:os";
 import path from "node:path";
-import {openNativeStateStore} from "../src/native-state.mjs";
+import {openNativeStateStore} from "../src/cli.mjs";
 import {compileNativeLinuxPublication} from "../src/native-machine-linux-publication.mjs";
 import {createNativeLinuxPublisher} from "../src/native-publication.mjs";
-import {nativeSequenceAt} from "../src/native-persistent-sequence.mjs";
+import {nativeSequenceAt} from "../src/cli.mjs";
 
 const model="state keys:ints; state total:int; invariant before.total>=0; "+
   "op edit(i:int,v:int) set keys=ints_set(before.keys,arg.i,arg.v); "+

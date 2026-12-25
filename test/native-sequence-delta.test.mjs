@@ -3,14 +3,14 @@ import assert from "node:assert/strict";
 import {readFileSync,mkdtempSync,rmSync} from "node:fs";
 import path from "node:path";
 import {tmpdir} from "node:os";
-import {planNativeSequenceDelta,applyNativeSequenceDelta} from "../src/native-sequence-demand.mjs";
-import {createNativeHttpServer} from "../src/native-http.mjs";
-import {openNativeJournal} from "../src/native-journal.mjs";
+import {planNativeSequenceDelta,applyNativeSequenceDelta} from "../src/evolution.mjs";
+import {createNativeHttpServer} from "../src/cli.mjs";
+import {openNativeJournal} from "../src/cli.mjs";
 import {hashObject} from "../src/snapshot.mjs";
-import {createNativeApplication} from "../src/native-application.mjs";
-import {createNativeAppReplica} from "../src/native-http.mjs";
-import {compileNativeApplicationModel} from "../src/native-projection.mjs";
-import {openNativeStateStore} from "../src/native-state.mjs";
+import {createNativeApplication} from "../src/cli.mjs";
+import {createNativeAppReplica} from "../src/cli.mjs";
+import {compileNativeApplicationModel} from "../src/mcp-stdio.mjs";
+import {openNativeStateStore} from "../src/cli.mjs";
 const large=Array.from({length:10000},(_,i)=>String(i));
 const model=[
   "state keys:ints;",

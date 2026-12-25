@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import {mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import path from "node:path";
-import {openNativeStateBlocks} from "../src/native-state-blocks.mjs";
-import {persistentNativeSequence,nativeSequenceSet} from "../src/native-persistent-sequence.mjs";
-import {persistentNativeSequenceValue} from "../src/native-values.mjs";
+import {openNativeStateBlocks} from "../src/cli.mjs";
+import {persistentNativeSequence,nativeSequenceSet} from "../src/cli.mjs";
+import {persistentNativeSequenceValue} from "../src/evolution.mjs";
 import {hashObject} from "../src/snapshot.mjs";
 function fixture(t){
   const root=mkdtempSync(path.join(tmpdir(),"gs-state-audit-"));

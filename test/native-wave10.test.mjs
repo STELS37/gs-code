@@ -6,8 +6,8 @@ import os from "node:os";
 import path from "node:path";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
 import {verifyNative} from "../src/native-proof.mjs";
-import {diagnoseAnyNativeSource} from "../src/native-unified.mjs";
-import {auditZeroDepBoundary,runZeroCli} from "../src/native-zero-cli.mjs";
+import {diagnoseAnyNativeSource} from "../src/cli.mjs";
+import {auditZeroDepBoundary,runZeroCli} from "../src/mcp-stdio.mjs";
 import {createZeroDepMcpServer} from "../src/mcp-stdio.mjs";
 import {z,ZeroSchemaError} from "../src/zero-dep-schema.mjs";
 

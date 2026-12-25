@@ -4,10 +4,10 @@ import {createHash} from "node:crypto";
 import {mkdtempSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {openNativeStore} from "../src/native-state.mjs";
+import {openNativeStore} from "../src/cli.mjs";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
-import {nativeGraphSchema} from "../src/native-program-codec.mjs";
-import {createNativeEditSession} from "../src/native-edit-session.mjs";
+import {nativeGraphSchema} from "../src/evolution.mjs";
+import {createNativeEditSession} from "../src/cli.mjs";
 import {projectNativeSource,canonicalizeNativeSourceView,compileNativeSourceView,nativeSourceLocale,
   nativeSourceViewProfile,nativeProgramSourceNames,nativeSourceLocales,switchNativeSourceView,nativeUnicodeIdentifierClass} from "../src/native-source-view.mjs";
 

@@ -5,8 +5,8 @@ import {tmpdir} from "node:os";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {analyze,impact} from "../src/graph.mjs";
-import {compare,context} from "../src/change.mjs";
-import {traceFlow} from "../src/change.mjs";
+import {compare,context} from "../src/cli.mjs";
+import {traceFlow} from "../src/cli.mjs";
 import {assertSnapshot,hashObject} from "../src/snapshot.mjs";
 import {interfaceFindings,resolveHttpInterfaces} from "../src/snapshot.mjs";
 

@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {createNativeEditSession} from "../src/native-edit-session.mjs";
+import {createNativeEditSession} from "../src/cli.mjs";
 import {compileNative} from "../src/native-language.mjs";
 import {createNativeVerifier} from "../src/native-proof.mjs";
-import {compareNativeContracts} from "../src/native-edit-session.mjs";
+import {compareNativeContracts} from "../src/cli.mjs";
 
 const source="fn f(x:int) -> int requires x >= 0 ensures result > x = x + 1;";
 const edit=async (s,section,operator,clause)=>{

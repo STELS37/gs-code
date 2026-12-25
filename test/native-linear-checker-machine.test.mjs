@@ -7,7 +7,7 @@ import {spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
 import {createNativeLinearChecker,packLinearBranch,encodeLinearCheckerRequest,linearCheckerProgram} from "../src/native-linear-checker.mjs";
 import {checkLinearBranchRefutation} from "../src/native-codegen.mjs";
-import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";
+import {verifyNativeLinuxExecutable} from "../src/mcp-stdio.mjs";
 import {buildLinearCheckerArtifacts,linearCheckerLinuxOptions} from "../scripts/build-native-linear-checker.mjs";
 import {generatedLinearCases,boundaryLinearCases,randomStream,parametersFor} from "../integration/native-linear-checker/cases.mjs";
 const linux=process.platform==="linux"&&process.arch==="x64";

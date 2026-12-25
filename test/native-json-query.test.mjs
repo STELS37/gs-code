@@ -8,7 +8,7 @@ import {compileNative,runNativeProgram} from '../src/native-language.mjs';
 import {readRegisteredNativeSource} from '../src/selfhost/modules.mjs';
 import {fileURLToPath} from 'node:url';
 import {compileNativeLinuxExecutable} from '../src/native-machine-linux.mjs';
-import {verifyNativeLinuxExecutable} from '../src/native-machine-linux-verify.mjs';
+import {verifyNativeLinuxExecutable} from '../src/mcp-stdio.mjs';
 import {createNativeVerifier} from '../src/native-proof.mjs';
 const program=compileNative(readRegisteredNativeSource(fileURLToPath(new URL('../src/selfhost/json-query.gs',import.meta.url))));
 const units=s=>Array.from({length:s.length},(_,i)=>s.charCodeAt(i));

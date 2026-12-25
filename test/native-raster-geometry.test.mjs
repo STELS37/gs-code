@@ -6,7 +6,7 @@ import {fileURLToPath} from "node:url";
 import {compileNative} from "../src/native-language.mjs";
 import {bootstrapTargets,emitBootstrapTarget} from "../src/selfhost/bootstrap-targets.mjs";
 import {readSelfhostSource} from "../src/selfhost/modules.mjs";
-import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";
+import {verifyNativeLinuxExecutable} from "../src/mcp-stdio.mjs";
 import {scanNativePolygonBand,decodeNativePolygonBandRow} from "../src/native-raster-geometry.mjs";
 import {kernelHex,semanticHash} from "../scripts/legacy-archive/generated/native-raster-geometry.mjs";
 import {manifest} from "../scripts/legacy-archive/generated/native-raster-geometry-linux.mjs";

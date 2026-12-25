@@ -4,12 +4,12 @@ import {mkdtempSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import path from "node:path";
 import {compileNative,runNativeProgram,validateNativeProgram} from "../src/native-language.mjs";
-import {nativeGraphSchema} from "../src/native-program-codec.mjs";
+import {nativeGraphSchema} from "../src/evolution.mjs";
 import {compileNativeTask,createNativeVerifier} from "../src/native-proof.mjs";
-import {createNativeEditSession} from "../src/native-edit-session.mjs";
+import {createNativeEditSession} from "../src/cli.mjs";
 import {openEvolutionStore} from "../src/evolution.mjs";
 import {relativeGoalTransitions} from "../src/evolution.mjs";
-import {shareEncodedNativeExpressionGraph,nativeExpressionGraphStats} from "../src/native-expression-graph.mjs";
+import {shareEncodedNativeExpressionGraph,nativeExpressionGraphStats} from "../src/evolution.mjs";
 import {composePortableRecipes,portablePatternRoot} from "../src/evolution.mjs";
 
 const graph=s=>compileNative(s,{schema:nativeGraphSchema});

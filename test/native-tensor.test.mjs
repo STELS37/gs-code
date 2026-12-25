@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {compileNativeTensor,describeNativeTensor,runNativeTensor} from "../src/native-tensor.mjs";
+import {compileNativeTensor,describeNativeTensor,runNativeTensor} from "../src/mcp-stdio.mjs";
 const f=Math.fround,source=readFileSync(new URL("../examples/native-tensor.gs",import.meta.url),"utf8");
 const run=(s,i,options)=>runNativeTensor(s,i,options).outputs;
 function referenceMatmul(a,b,m,k,n){

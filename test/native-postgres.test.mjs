@@ -5,7 +5,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {spawnSync} from "node:child_process";
 import {runNativeProgram} from "../src/native-language.mjs";
-import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";
+import {verifyNativeLinuxExecutable} from "../src/mcp-stdio.mjs";
 import {createNativeVerifier} from "../src/native-proof.mjs";
 import {postgresProgram as program,postgresExampleProgram,postgresTargets,compilePostgresTarget} from "../scripts/legacy-archive/build-native-postgres.mjs";
 

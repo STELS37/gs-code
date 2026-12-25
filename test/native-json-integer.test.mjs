@@ -8,7 +8,7 @@ import {fileURLToPath} from 'node:url';
 import {compileNative,runNativeProgram} from '../src/native-language.mjs';
 import {readRegisteredNativeSource} from '../src/selfhost/modules.mjs';
 import {compileNativeLinuxExecutable} from '../src/native-machine-linux.mjs';
-import {verifyNativeLinuxExecutable} from '../src/native-machine-linux-verify.mjs';
+import {verifyNativeLinuxExecutable} from '../src/mcp-stdio.mjs';
 import {createNativeVerifier} from '../src/native-proof.mjs';
 const program=compileNative(readRegisteredNativeSource(fileURLToPath(new URL('../src/selfhost/json-integer.gs',import.meta.url))));
 const linux=process.platform==='linux'&&process.arch==='x64';

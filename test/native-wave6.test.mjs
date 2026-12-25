@@ -2,10 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {execFileSync} from "node:child_process";
-import {diagnoseNativeSource} from "../src/native-diagnostics.mjs";
-import {diagnoseAnyNativeSource,sliceNativeSource} from "../src/native-unified.mjs";
-import {compileNativeRelations} from "../src/native-relations.mjs";
-import {compileNativeTensor} from "../src/native-tensor.mjs";
+import {diagnoseNativeSource} from "../src/mcp-stdio.mjs";
+import {diagnoseAnyNativeSource,sliceNativeSource} from "../src/cli.mjs";
+import {compileNativeRelations} from "../src/evolution.mjs";
+import {compileNativeTensor} from "../src/mcp-stdio.mjs";
 
 test("Wave 6: pure GS interprocedural callee-precondition WP auto-repair (without ensures)",async()=>{
   const src=[

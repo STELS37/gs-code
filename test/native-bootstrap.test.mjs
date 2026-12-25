@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
 import {emitNativeModule} from "../src/native-codegen.mjs";
-import {renderNativeSource} from "../src/native-source.mjs";
+import {renderNativeSource} from "../src/evolution.mjs";
 import {selfhostModules,readSelfhostSource} from "../src/selfhost/modules.mjs";
-import {createNativeEditSession} from "../src/native-edit-session.mjs";
+import {createNativeEditSession} from "../src/cli.mjs";
 import {nativeFunctions as typeKernel} from "../scripts/legacy-archive/generated/native-types.mjs";
 import {nativeFunctions as linearKernel} from "../scripts/legacy-archive/generated/native-linear.mjs";
 

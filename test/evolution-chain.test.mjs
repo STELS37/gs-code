@@ -4,16 +4,16 @@ import path from "node:path";
 import {mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {fileURLToPath} from "node:url";
-import {Client} from "../src/zero-dep-mcp-client.mjs";
+import {Client} from "../src/mcp-stdio.mjs";
 import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
 import {compileNative} from "../src/native-language.mjs";
 import {compileNativeTask} from "../src/native-proof.mjs";
-import {nativeGraphSchema,exportNativeProgramGraph} from "../src/native-program-codec.mjs";
+import {nativeGraphSchema,exportNativeProgramGraph} from "../src/evolution.mjs";
 import {nativeExpressionObjectHash,nativeExpressionGraphStats,encodeNativeExpressionGraph,
-  shareEncodedNativeExpressionGraph} from "../src/native-expression-graph.mjs";
+  shareEncodedNativeExpressionGraph} from "../src/evolution.mjs";
 import {relativeGoalTransitions,matchTransition,factorTransitions,transitionDepth} from "../src/evolution.mjs";
 import {openEvolutionStore,writeEvolutionCatalog} from "../src/evolution.mjs";
-import {createNativeEditSession} from "../src/native-edit-session.mjs";
+import {createNativeEditSession} from "../src/cli.mjs";
 
 const graph=s=>compileNative(s,{schema:nativeGraphSchema});
 const wire=s=>exportNativeProgramGraph(graph(s));

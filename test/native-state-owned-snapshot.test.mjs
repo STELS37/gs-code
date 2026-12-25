@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import {mkdtempSync,rmSync,existsSync,readFileSync,readdirSync} from "node:fs";
 import {tmpdir} from "node:os";
 import path from "node:path";
-import {openNativeStateTree} from "../src/native-state-tree.mjs";
-import {nativeSequenceAt,nativeSequenceSplice} from "../src/native-persistent-sequence.mjs";
-import {nativeCollectionAt} from "../src/native-values.mjs";
+import {openNativeStateTree} from "../src/cli.mjs";
+import {nativeSequenceAt,nativeSequenceSplice} from "../src/cli.mjs";
+import {nativeCollectionAt} from "../src/evolution.mjs";
 
 const model="state a:ints; state rows:seq(record(id:int,keys:ints)); "+
   "op replace(a:ints,rows:seq(record(id:int,keys:ints))) set a=arg.a set rows=arg.rows;";

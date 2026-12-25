@@ -6,12 +6,12 @@ import {join} from "node:path";
 import {spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
-import {exportNativeProgramGraph} from "../src/native-program-codec.mjs";
-import {createNativeContextQuery} from "../src/native-program-journal.mjs";
-import {verifyNativeContextMembership,nativeContextMembershipSchema} from "../src/native-program-journal.mjs";
+import {exportNativeProgramGraph} from "../src/evolution.mjs";
+import {createNativeContextQuery} from "../src/cli.mjs";
+import {verifyNativeContextMembership,nativeContextMembershipSchema} from "../src/cli.mjs";
 import {encodeNativeContextMembershipInput,nativeContextMembershipExecutableInput,createNativeContextMembershipRunner} from "../src/native-context-membership-machine.mjs";
 import {readContextMembershipProgram,compileContextMembershipWasm,compileContextMembershipExecutable} from "../scripts/build-native-context-membership.mjs";
-import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";
+import {verifyNativeLinuxExecutable} from "../src/mcp-stdio.mjs";
 const native=process.platform==="linux"&&process.arch==="x64";
 const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==="object"?
   Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;

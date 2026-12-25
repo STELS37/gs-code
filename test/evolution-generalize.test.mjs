@@ -2,14 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {fileURLToPath} from "node:url";
-import {Client} from "../src/zero-dep-mcp-client.mjs";
+import {Client} from "../src/mcp-stdio.mjs";
 import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
 import {tmpdir} from "node:os";
 import path from "node:path";
 import {openEvolutionStore,writeEvolutionCatalog} from "../src/evolution.mjs";
 import {compileNative} from "../src/native-language.mjs";
-import {createNativeEditSession} from "../src/native-edit-session.mjs";
-import {nativeGraphSchema,exportNativeProgramGraph} from "../src/native-program-codec.mjs";
+import {createNativeEditSession} from "../src/cli.mjs";
+import {nativeGraphSchema,exportNativeProgramGraph} from "../src/evolution.mjs";
 
 const graph=s=>compileNative(s,{schema:nativeGraphSchema});
 const wire=s=>exportNativeProgramGraph(graph(s));

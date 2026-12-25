@@ -1,10 +1,10 @@
 import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { isProxy } from 'node:util/types';
-import { snapshotMerkleSchema, snapshotMerkleIdentity, snapshotMerkleDirectory, snapshotSemanticHeader, mergeOrderedRecordRuns } from './engine.mjs';
+import { snapshotMerkleSchema, snapshotMerkleIdentity, snapshotMerkleDirectory, snapshotSemanticHeader, mergeOrderedRecordRuns } from './cli.mjs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { compare } from './change.mjs';
+import { compare } from './cli.mjs';
 
 export const digest=value=>createHash("sha256").update(value).digest("hex");
 export const canonical=value=>{

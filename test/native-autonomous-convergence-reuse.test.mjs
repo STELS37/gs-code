@@ -5,11 +5,11 @@ import {tmpdir} from "node:os";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {compileNative} from "../src/native-language.mjs";
-import {openNativeStore} from "../src/native-state.mjs";
-import {createNativeEditSession} from "../src/native-edit-session.mjs";
-import {briefNativeConvergence} from "../src/native-edit-session.mjs";
+import {openNativeStore} from "../src/cli.mjs";
+import {createNativeEditSession} from "../src/cli.mjs";
+import {briefNativeConvergence} from "../src/cli.mjs";
 import {readRegisteredNativeSource} from "../src/selfhost/modules.mjs";
-import {nativeGraphSchema} from "../src/native-program-codec.mjs";
+import {nativeGraphSchema} from "../src/evolution.mjs";
 
 const scalar="fn f(x:int)->int ensures result>=x = x+0;\nfn g(x:int)->int ensures result>=x = x+0;";
 async function fixture(t,source=scalar){

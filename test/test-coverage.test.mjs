@@ -7,7 +7,7 @@ import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {engine} from "../src/graph.mjs";
 import {catalogFromCoverage,prioritizeTests} from "../src/cli.mjs";
-import {compare} from "../src/change.mjs";
+import {compare} from "../src/cli.mjs";
 
 const manifest=fileURLToPath(new URL("../examples/http-wallet/gs-code.json",import.meta.url));
 const cli=fileURLToPath(new URL("../src/cli.mjs",import.meta.url));

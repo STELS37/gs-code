@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {quadraticIntegerInterval,quadraticBounds} from "../src/native-polynomial.mjs";
+import {quadraticIntegerInterval,quadraticBounds} from "../src/evolution.mjs";
 import {createNativeCertificate,verifyNativeCertificate,verifyNative,createNativeVerifier,verifyNativeRelationCertificate} from "../src/native-proof.mjs";
 import {compileNative} from "../src/native-language.mjs";
 

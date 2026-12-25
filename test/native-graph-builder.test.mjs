@@ -3,12 +3,12 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {compileNative,runNativeProgram,validateNativeProgram} from "../src/native-language.mjs";
 import {compileNativeModule,emitNativeModule} from "../src/native-codegen.mjs";
-import {nativeGraphSchema} from "../src/native-program-codec.mjs";
-import {nativeAppendPlan} from "../src/native-owned-sequence.mjs";
-import {prepareNativeExpressionGraph,evaluateNativeGraph,shareNativeExpressionRoots} from "../src/native-expression-graph.mjs";
+import {nativeGraphSchema} from "../src/evolution.mjs";
+import {nativeAppendPlan} from "../src/evolution.mjs";
+import {prepareNativeExpressionGraph,evaluateNativeGraph,shareNativeExpressionRoots} from "../src/evolution.mjs";
 import {nativeFunctions as graph} from "../scripts/legacy-archive/generated/native-graph.mjs";
 import {createNativeVerifier} from "../src/native-proof.mjs";
-import {nativeResources} from "../src/native-resources.mjs";
+import {nativeResources} from "../src/evolution.mjs";
 
 const load=async(p,options)=>(await import("data:text/javascript,"+encodeURIComponent(emitNativeModule(p,options)))).nativeFunctions;
 const source=[

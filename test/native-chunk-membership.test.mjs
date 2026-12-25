@@ -4,9 +4,9 @@ import {mkdtempSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import path from "node:path";
 import {hashObject} from "../src/snapshot.mjs";
-import {createNativeChunkMembership} from "../src/native-sequence-demand.mjs";
+import {createNativeChunkMembership} from "../src/evolution.mjs";
 import {nativeFunctions as geometry} from "../scripts/legacy-archive/generated/native-state-directory.mjs";
-import {createNativeApplication} from "../src/native-application.mjs";
+import {createNativeApplication} from "../src/cli.mjs";
 
 test("GS directory geometry preserves both historical layouts at every radix and anchor boundary",()=>{
   const stride=(n,base)=>{let x=base;while(n>x*32)x*=32;return x;};

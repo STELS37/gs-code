@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {compileNativeTensor,describeNativeTensor,runNativeTensor,compareNativeTensor} from "../src/native-tensor.mjs";
+import {compileNativeTensor,describeNativeTensor,runNativeTensor,compareNativeTensor} from "../src/mcp-stdio.mjs";
 const f=Math.fround;
 function source(m,n,d,dv,body="output y=causal_attention(q,k,v,s,o);"){
   return `input q:f32(${m},${d});input k:f32(${n},${d});input v:f32(${n},${dv});input s:f32();input o:f32();`+body;

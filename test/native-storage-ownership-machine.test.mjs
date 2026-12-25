@@ -9,7 +9,7 @@ import {compileNativeRecordBuffer} from "../src/native-record-buffer.mjs";
 import {bootstrapTargets,emitBootstrapTarget} from "../src/selfhost/bootstrap-targets.mjs";
 import {readSelfhostSource,storageOwnershipModule} from "../src/selfhost/modules.mjs";
 import {kernelHex,semanticHash} from "../scripts/legacy-archive/generated/native-storage-ownership.mjs";
-import {createStorageOwnership,createStorageArena} from "../src/native-storage-lifetime.mjs";
+import {createStorageOwnership,createStorageArena} from "../src/cli.mjs";
 
 const source=readSelfhostSource(storageOwnershipModule);
 const program=compileNative(source);
