@@ -242,6 +242,21 @@ fn wsr_check_bounds(s:ints, len_hi:int, len_lo:int, opcode:int, from_client:int,
   wsr_set_res(s, 1, 0, 0, fin, opcode, 0);
 
 // Encodes frame from s[base..base+plen-1] into s[dst..]
+fn wsr_write_len(s:ints, dst:int, plen:int, mbit:int) -> ints =
+  plen <= 125 ?
+    ints_set(s, dst + 1, mbit + plen) :
+    ints_set(ints_set(ints_set(s, dst + 1, mbit + 126), dst + 2, u32_and(u32_shr(plen, 8), 255)), dst + 3, u32_and(plen, 255));
+
+fn wsr_write_mask(s:ints, mask_pos:int, masked:int, m0:int, m1:int, m2:int, m3:int) -> ints =
+  masked != 0 ?
+    ints_set(ints_set(ints_set(ints_set(s, mask_pos, u32_and(m0, 255)), mask_pos + 1, u32_and(m1, 255)), mask_pos + 2, u32_and(m2, 255)), mask_pos + 3, u32_and(m3, 255)) :
+    s;
+
+fn wsr_write_payload(s:ints, base:int, plen:int, pay_pos:int, masked:int, m0:int, m1:int, m2:int, m3:int) -> ints =
+  masked != 0 ?
+    iterate(wsr_xor_copy_step, plen, s, base, pay_pos, m0, m1, m2, m3) :
+    iterate(wsr_copy_step, plen, s, base, pay_pos);
+
 fn wsr_encode_frame(s:ints, base:int, plen:int, opcode:int, fin:int, masked:int, m0:int, m1:int, m2:int, m3:int, dst:int) -> ints =
   opcode == 1 ? wsr_fail(s, 21, 1003) :
   wsr_is_allowed_op(opcode) == 0 ? wsr_fail(s, 24, 1002) :
@@ -250,20 +265,13 @@ fn wsr_encode_frame(s:ints, base:int, plen:int, opcode:int, fin:int, masked:int,
   plen > 2018 ? wsr_fail(s, 2, 1009) :
   let b0 = (fin != 0 ? 128 : 0) + opcode in
   let mbit = masked != 0 ? 128 : 0 in
-  let s0 = ints_set(s, dst, b0) in
   let hdr_len = (plen <= 125 ? 2 : 4) + (masked != 0 ? 4 : 0) in
-  let s1 = plen <= 125 ?
-    ints_set(s0, dst + 1, mbit + plen) :
-    ints_set(ints_set(ints_set(s0, dst + 1, mbit + 126), dst + 2, u32_and(u32_shr(plen, 8), 255)), dst + 3, u32_and(plen, 255)) in
   let mask_pos = plen <= 125 ? (dst + 2) : (dst + 4) in
-  let s2 = masked != 0 ?
-    ints_set(ints_set(ints_set(ints_set(s1, mask_pos, u32_and(m0, 255)), mask_pos + 1, u32_and(m1, 255)), mask_pos + 2, u32_and(m2, 255)), mask_pos + 3, u32_and(m3, 255)) :
-    s1 in
   let pay_pos = dst + hdr_len in
-  let s3 = masked != 0 ?
-    iterate(wsr_xor_copy_step, plen, s2, base, pay_pos, m0, m1, m2, m3) :
-    iterate(wsr_copy_step, plen, s2, base, pay_pos) in
   let wire_len = hdr_len + plen in
+  let s1 = wsr_write_len(ints_set(s, dst, b0), dst, plen, mbit) in
+  let s2 = wsr_write_mask(s1, mask_pos, masked, m0, m1, m2, m3) in
+  let s3 = wsr_write_payload(s2, base, plen, pay_pos, masked, m0, m1, m2, m3) in
   wsr_set_res(s3, 1, 0, wire_len, wire_len, opcode, 0);
 
 // Decodes wire frame at s[base..base+wlen-1] into s[dst..]

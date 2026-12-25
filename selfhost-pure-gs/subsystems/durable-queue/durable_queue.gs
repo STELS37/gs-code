@@ -61,10 +61,10 @@ fn dq_exp_backoff(attempts:int)->int =
 fn dq_enq_scan_step(s:ints, i:int, dhi:int, dlo:int)->ints =
   let base = i * 12 in
   let st = ints_get(s, base + 3, 0) in
-  let s1 = st == 0 && ints_get(s, 2021, -1) < 0 ? ints_set(s, 2021, i) : s in
-  st != 0 && ints_get(s1, 2020, -1) < 0 &&
-    ints_get(s1, base + 1, 0) == dhi && ints_get(s1, base + 2, 0) == dlo
-    ? ints_set(s1, 2020, i) : s1;
+  st == 0 ? (ints_get(s, 2021, -1) < 0 ? ints_set(s, 2021, i) : s) :
+  (ints_get(s, 2020, -1) < 0 &&
+    ints_get(s, base + 1, 0) == dhi && ints_get(s, base + 2, 0) == dlo
+    ? ints_set(s, 2020, i) : s);
 
 fn dq_enqueue(s:ints, item_id:int, dhi:int, dlo:int, now:int)->ints =
   item_id <= 0 ? dq_fail(s, 4) :

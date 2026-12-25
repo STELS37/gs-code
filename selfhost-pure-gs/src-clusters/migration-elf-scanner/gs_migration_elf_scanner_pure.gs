@@ -77,6 +77,12 @@ fn mes_phdr_dyn(s:ints, p_offset:int, p_filesz:int, la:int) -> ints =
     ? ints_set(s5, 3986, -11)
     : ints_set(ints_set(s5, 3987, p_offset), 3988, p_filesz);
 
+fn mes_inc_if(s:ints, cond:int, slot:int) -> ints =
+  cond != 0 ? ints_set(s, slot, ints_get(s, slot, 0) + 1) : s;
+
+fn mes_phdr_dyn_if(s:ints, p_type:int, p_offset:int, p_filesz:int, la:int) -> ints =
+  p_type == 2 ? mes_phdr_dyn(s, p_offset, p_filesz, la) : s;
+
 fn mes_phdr_step(s:ints, i:int, phoff:int, phent:int, la:int) -> ints =
   ints_get(s, 3986, 0) != 0 ? s :
   let off = phoff + i * phent in
@@ -85,13 +91,15 @@ fn mes_phdr_step(s:ints, i:int, phoff:int, phent:int, la:int) -> ints =
   let p_flags = mes_rd32le(s, off + 4) in
   let p_offset = mes_rd64le(s, off + 8) in
   let p_filesz = mes_rd64le(s, off + 32) in
-  let s1 = p_type == 1 ? ints_set(s, 3980, ints_get(s, 3980, 0) + 1) : s in
-  let s2 = (p_type == 1 && (p_flags & 2) != 0 && (p_flags & 1) != 0)
-    ? ints_set(s1, 3984, ints_get(s1, 3984, 0) + 1) : s1 in
-  let s3 = p_type == 3 ? ints_set(s2, 3981, ints_get(s2, 3981, 0) + 1) : s2 in
-  let s4 = (p_type == 1685382481 && (p_flags & 1) != 0)
-    ? ints_set(s3, 3985, ints_get(s3, 3985, 0) + 1) : s3 in
-  p_type == 2 ? mes_phdr_dyn(s4, p_offset, p_filesz, la) : s4;
+  mes_phdr_dyn_if(
+    mes_inc_if(
+      mes_inc_if(
+        mes_inc_if(
+          mes_inc_if(s, p_type == 1 ? 1 : 0, 3980),
+          (p_type == 1 && (p_flags & 2) != 0 && (p_flags & 1) != 0) ? 1 : 0, 3984),
+        p_type == 3 ? 1 : 0, 3981),
+      (p_type == 1685382481 && (p_flags & 1) != 0) ? 1 : 0, 3985),
+    p_type, p_offset, p_filesz, la);
 
 fn mes_elf64_finish(s:ints, phnum:int, la:int) -> ints =
   let perr = ints_get(s, 3986, 0) in

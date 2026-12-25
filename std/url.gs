@@ -194,6 +194,11 @@ fn std_url_dfa_step(s:ints, i:int, off:int, len:int) -> ints =
   ) :
   ints_set(s, 15, ints_get(s, 15, 0) + 1);
 
+fn std_url_apply_port(s:ints, st:int, dp:int) -> ints =
+  st == 8 ? ints_set(ints_set(ints_set(s, 6, ints_get(s, 22, 0)), 7, 1), 0, 1) :
+  ints_get(s, 7, 0) == 0 ? ints_set(ints_set(s, 6, dp), 0, 1) :
+  ints_set(s, 0, 1);
+
 fn std_url_finalize(s:ints, off:int, len:int) -> ints =
   let st = ints_get(s, 20, 0) in
   ints_get(s, 21, 0) != 0 ? std_url_fail(s, 8, len) :
@@ -204,11 +209,8 @@ fn std_url_finalize(s:ints, off:int, len:int) -> ints =
   (st == 8 && (ints_get(s, 23, 0) <= 0 || std_url_is_port_valid(ints_get(s, 22, 0)) != 1)) ?
     std_url_fail(s, 7, len) :
   let sk = std_url_scheme_kind(s, off, ints_get(s, 3, 0)) in
-  let s1 = ints_set(s, 16, sk) in
-  let s2 = st == 8 ? ints_set(ints_set(s1, 6, ints_get(s1, 22, 0)), 7, 1) : s1 in
   let dp = sk == 2 || sk == 4 ? 443 : (sk == 1 || sk == 3 ? 80 : 0) in
-  let s3 = ints_get(s2, 7, 0) == 0 ? ints_set(s2, 6, dp) : s2 in
-  ints_set(s3, 0, 1);
+  std_url_apply_port(ints_set(s, 16, sk), st, dp);
 
 fn std_url_parse_run(s:ints, off:int, len:int, allow_userinfo:int) -> ints =
   (ints_len(s) < 128 || off < 128 || len < 0 || off + len > ints_len(s)) ? std_url_fail(s, 10, 0) :
