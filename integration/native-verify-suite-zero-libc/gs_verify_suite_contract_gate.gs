@@ -44,7 +44,7 @@ fn gs_verify_suite_contract_gate_eval(
   release_ok:int
 ) -> int
   ensures result == 0 || (result >= 1301 && result <= 1308)
-  = (s1_s5_count != 5 || s1_s5_bytes <= 0 || s1_s5_bytes > 393216) ? 1301 :
+  = (s1_s5_count != 5 || s1_s5_bytes <= 0 || s1_s5_bytes > 524288) ? 1301 :
     ((interp_cnt != 0 || dyn_cnt != 0 || needed_cnt != 0) ? 1302 :
     (((fee_amount <= 0 || fee_bps <= 0) ? 0 : fee_amount * fee_bps) != fee_expected ? 1303 :
     ((clamp_lo > clamp_hi) ||

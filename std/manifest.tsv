@@ -229,3 +229,4 @@ std/zfs_uber_hdr	std/zfs_uber_hdr.gs	io	1	-	ZFS 128-byte uberblock magic (0x00BA
 std/gpt_hdr_check	std/gpt_hdr_check.gs	io	1	-	UEFI GPT header signature, revision (0x00010000), hdr_size & block_size validator
 std/verify_stdlib_p4_gate	std/verify_stdlib_p4_gate.gs	core	1	-	Pure-GS zero-libc gate for std/ sections 170-185 (16 modules, 99 checks, gs_driver_p3.elf --det-compile)
 std/verify_stdlib_p3_gate	std/verify_stdlib_p3_gate.gs	core	1	-	Pure-GS zero-libc gate for std/ sections 162-169 (8 modules, 56 checks, gs_driver_p3.elf --det-compile)
+std/hdr_status	std/hdr_status.gs	core	1	-	Canonical status/error code helpers shared by pure-GS header validators
