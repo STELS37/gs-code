@@ -1,48 +1,36 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-DIR="$(cd "$(dirname "$0")" && pwd)"
-RT_DIR="/srv/projects/gs-code/selfhost-pure-gs/runtime"
-BUILD_DIR="$(mktemp -d)"
-trap 'rm -rf "$BUILD_DIR"' EXIT
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT="$(cd "$DIR/../../.." && pwd)"
+NAME="gs_greenchat_netguard"
+SRC="$DIR/$NAME.gs"
+OUT="$DIR/$NAME.elf"
 
-CFLAGS=(
-  -O2 -Wall -Wextra -Werror
-  -fno-pie -no-pie
-  -fno-stack-protector
-  -fno-asynchronous-unwind-tables
-  -ffreestanding -nostdlib -nostartfiles
-)
+TMP1="$(mktemp -d)"
+TMP2="$(mktemp -d)"
+trap 'rm -rf "$TMP1" "$TMP2"' EXIT
 
-as --64 "$RT_DIR/gs_rt_arena.s"  -o "$BUILD_DIR/gs_rt_arena.o"
-as --64 "$RT_DIR/gs_rt_fs.s"     -o "$BUILD_DIR/gs_rt_fs.o"
-as --64 "$RT_DIR/gs_rt_json.s"   -o "$BUILD_DIR/gs_rt_json.o"
-as --64 "$RT_DIR/gs_rt_crypto.s" -o "$BUILD_DIR/gs_rt_crypto.o"
+sh "$ROOT/scripts/gs-build.sh" "$SRC" "$TMP1/$NAME.elf" --ordinal -1 --regions 0 --scalars 0 --scalar-result
+sh "$ROOT/scripts/gs-build.sh" "$SRC" "$TMP2/$NAME.elf" --ordinal -1 --regions 0 --scalars 0 --scalar-result
 
-gcc "${CFLAGS[@]}" -c "$DIR/gs_greenchat_netguard.c" -o "$BUILD_DIR/gs_greenchat_netguard.o"
-
-ld -static --build-id=none -z noexecstack --gc-sections -s \
-  -o "$DIR/gs_greenchat_netguard.elf" \
-  "$BUILD_DIR/gs_greenchat_netguard.o" \
-  "$BUILD_DIR/gs_rt_arena.o" \
-  "$BUILD_DIR/gs_rt_fs.o" \
-  "$BUILD_DIR/gs_rt_json.o" \
-  "$BUILD_DIR/gs_rt_crypto.o"
-
-ld -static --build-id=none -z noexecstack --gc-sections -s \
-  -o "$BUILD_DIR/gs_greenchat_netguard_repro.elf" \
-  "$BUILD_DIR/gs_greenchat_netguard.o" \
-  "$BUILD_DIR/gs_rt_arena.o" \
-  "$BUILD_DIR/gs_rt_fs.o" \
-  "$BUILD_DIR/gs_rt_json.o" \
-  "$BUILD_DIR/gs_rt_crypto.o"
-
-H1="$(sha256sum "$DIR/gs_greenchat_netguard.elf" | awk '{print $1}')"
-H2="$(sha256sum "$BUILD_DIR/gs_greenchat_netguard_repro.elf" | awk '{print $1}')"
+H1="$(sha256sum "$TMP1/$NAME.elf" | awk '{print $1}')"
+H2="$(sha256sum "$TMP2/$NAME.elf" | awk '{print $1}')"
 if [[ "$H1" != "$H2" ]]; then
   echo "DET=false H1=$H1 H2=$H2" >&2
   exit 1
 fi
+cp -f "$TMP1/$NAME.elf" "$OUT"
+chmod 755 "$OUT"
 echo "DET=true SHA256=$H1"
 
-chmod 755 "$DIR/gs_greenchat_netguard.elf"
+INTERP_CNT="$(readelf -l "$OUT" | grep -c 'INTERP' || true)"
+DYN_CNT="$(readelf -l "$OUT" | grep -c 'DYNAMIC' || true)"
+NEEDED_CNT="$(readelf -d "$OUT" | grep -c '(NEEDED)' || true)"
+echo "INTERP=$INTERP_CNT DYN_SEC=$DYN_CNT NEEDED=$NEEDED_CNT"
+if [[ "$INTERP_CNT" != "0" || "$DYN_CNT" != "0" || "$NEEDED_CNT" != "0" ]]; then
+  echo "FAIL: ELF is not zero-libc static!" >&2
+  exit 1
+fi
+
+(cd "$DIR" && sha256sum build.sh "$NAME.gs" "$NAME.elf" > SHA256SUMS)
