@@ -16,4 +16,8 @@ Active scripts with live references (`live_ref_keep`, `napi_addon_or_tensor`, an
 - `verify-selfhost-merged-smoke.mjs` -> replaced by `scripts/zero-libc-generators/gs_verify_selfhost_smoke.c` (`GS_SELFHOST_SMOKE_BIN=PASS`)
 - `verify-zero-dependency-pipeline.mjs` -> replaced by `scripts/zero-libc-generators/gs_verify_release_gate.c` + `integration/native-verify-suite-zero-libc/gs_verify_suite_contract_gate.gs`
 
-Remaining non-benchmark `scripts/*.mjs` all have active live callers (`test/*.test.mjs`, `integration/native-app/`, `src/agent-guide.mjs`, `gs-agent.json`, `package.json`, or `scripts/benchmark-native-arithmetic-*.mjs`).
+## Wave 3 (`GS-LEGACY-MJS-RETIRE-WAVE3`)
+- `calibrate-native-arithmetic.mjs` -> archived together with its only 3 callers (`benchmark-native-arithmetic-cost.mjs`, `benchmark-native-arithmetic-economy.mjs`, `benchmark-native-arithmetic-feedback.mjs`), preserving relative imports inside `scripts/legacy-archive/`. All 3 benchmarks are already covered by `integration/native-bench-zero-libc/` (`bench_arithmetic_cost`, `bench_arithmetic_economy`, `bench_arithmetic_feedback`).
+- Verified retained (`test/`-referenced): all 5 `build-native-*.mjs` (`datetime`: 4 tests, `network`: 1 test, `postgres`: 3 tests, `scram`: 6 tests, `websocket`: 1 test) remain active until Stage 4 test decoupling.
+
+Remaining non-benchmark `scripts/*.mjs` (13) all have active live callers (`test/*.test.mjs`, `integration/native-app/`, `src/agent-guide.mjs`, `gs-agent.json`, or `package.json`) or are tied to the C N-API `tensor-cpu` addon (`build-native-tensor-cpu.mjs`).
