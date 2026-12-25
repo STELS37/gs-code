@@ -15,10 +15,26 @@
 #define SYS_read    0
 #define SYS_write   1
 #define SYS_close   3
+#define SYS_fstat   5
 #define SYS_openat  257
 
 #define AT_FDCWD    (-100)
 #define O_RDONLY    0
+#define O_NOFOLLOW  0400000
+#define O_CLOEXEC   02000000
+#define S_IFMT      0170000
+#define S_IFREG     0100000
+
+static int has_dotdot_seg(const char *p) {
+    if (!p || !p[0]) return 1;
+    for (size_t i = 0; p[i]; i++) {
+        if ((i == 0 || p[i - 1] == '/') && p[i] == '.' && p[i + 1] == '.' &&
+            (p[i + 2] == '/' || p[i + 2] == '\0')) {
+            return 1;
+        }
+    }
+    return 0;
+}
 
 #define MAX_TAP_BYTES (4 * 1024 * 1024)
 
@@ -119,8 +135,14 @@ static int read_all(const char *path, uint8_t *buf, size_t cap, size_t *out_len)
     if (my_streq(path, "-")) {
         fd = 0;
     } else {
-        fd = sc4(SYS_openat, AT_FDCWD, (long)path, O_RDONLY, 0);
+        if (has_dotdot_seg(path)) return 0;
+        fd = sc4(SYS_openat, AT_FDCWD, (long)path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC, 0);
         if (fd < 0) return 0;
+        uint8_t stbuf[144];
+        for (int i = 0; i < 144; i++) stbuf[i] = 0;
+        if (sc3(SYS_fstat, fd, (long)stbuf, 0) < 0) { sc1(SYS_close, fd); return 0; }
+        uint32_t st_mode = (uint32_t)stbuf[24] | ((uint32_t)stbuf[25] << 8) | ((uint32_t)stbuf[26] << 16) | ((uint32_t)stbuf[27] << 24);
+        if ((st_mode & S_IFMT) != S_IFREG) { sc1(SYS_close, fd); return 0; }
         close_it = 1;
     }
     size_t total = 0;
