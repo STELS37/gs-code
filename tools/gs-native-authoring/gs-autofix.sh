@@ -1,5 +1,5 @@
 #!/bin/sh
-# Pure-POSIX + zero-libc pure-GS Authoring Kernel v1 CLI.
+# Pure-POSIX + zero-libc pure-GS Authoring Kernel v2 CLI.
 # ZERO Node.js, ZERO Python, ZERO awk, ZERO perl, ZERO ruby, ZERO libc.
 #
 # Usage:
@@ -35,10 +35,10 @@ while [ "$#" -gt 0 ]; do
       cat << 'EOF'
 Usage: scripts/gs autofix [--json] [--check] [--repair] [--build] <file.gs|->
 
-Deterministic zero-libc authoring & diagnostics kernel (pure-GS ELF64 + pure-POSIX).
+Deterministic zero-libc authoring & diagnostics kernel v2 (pure-GS ELF64 + pure-POSIX).
   --json    Emit structured JSON report (rules, diagnostics, zero_libc, kernel_signal)
   --check   Exit 1 if normalization fixes or idiom diagnostics are found
-  --repair  Enable deterministic repair pass (aliases + hygiene + return/arrow lowering)
+  --repair  Enable deterministic repair pass (aliases, hygiene, block/if/slice lowering)
   --build   Rebuild tools/gs-native-authoring/gs_authoring_kernel.elf from authoring_kernel.gs
 EOF
       exit 0
@@ -56,7 +56,7 @@ EOF
 done
 
 if [ "$BUILD_MODE" -eq 1 ]; then
-  sh "$COMPILER" "$KERNEL_SRC" "$KERNEL_ELF" --ordinal 0 --regions 1 --scalars 0 --geo 32,0,0 --scalar-result
+  sh "$COMPILER" "$KERNEL_SRC" "$KERNEL_ELF" --ordinal 0 --regions 1 --scalars 0 --geo 65536,0,0 --scalar-result
   chmod 755 "$KERNEL_ELF"
   if [ -z "$TARGET" ]; then
     echo "GS_NATIVE_AUTHORING_BUILD=OK bytes=$(wc -c < "$KERNEL_ELF" | tr -d ' ')"
@@ -82,29 +82,39 @@ else
   cat "$TARGET" > "$IN_FILE"
 fi
 
-# 1. Run pure-GS zero-libc ELF64 classifier kernel (no Node/Python/libc)
+# 1. Run pure-GS zero-libc ELF64 classifier kernel (--regions 1 --scalars 0 --geo 32,0,0 --scalar-result)
+#    k.in  = u64le(SRC_LEN) + i32le[SRC_LEN] code units
+#    k.out = i64le bitmask (read from stdin via gs_od_read.elf i64)
 KERNEL_ELF_BYTES=0
 KERNEL_SIGNAL=0
 ZERO_LIBC=false
 if [ -x "$KERNEL_ELF" ] && [ -x "$ENV_EXEC" ] && [ -x "$PACK_LE" ] && [ -x "$U8_TO_I32" ] && [ -x "$OD_READ" ] && [ -x "$CORE_UTIL" ]; then
   KERNEL_ELF_BYTES="$("$CORE_UTIL" size "$KERNEL_ELF")"
   SRC_LEN="$("$CORE_UTIL" size "$IN_FILE")"
+  K_SRC="$IN_FILE"
+  K_LEN="$SRC_LEN"
+  if [ "$K_LEN" -gt 65536 ]; then
+    head -c 65536 "$IN_FILE" > "$TMPDIR_AF/k.slice"
+    K_SRC="$TMPDIR_AF/k.slice"
+    K_LEN=65536
+  fi
   if ! readelf -d "$KERNEL_ELF" 2>/dev/null | grep -q 'NEEDED'; then
     ZERO_LIBC=true
   fi
   {
-    "$PACK_LE" u64 1048576
-    "$PACK_LE" u64 "$SRC_LEN"
-    "$PACK_LE" u64 "$SRC_LEN"
-    "$ENV_EXEC" "$U8_TO_I32" < "$IN_FILE"
+    "$PACK_LE" u64 "$K_LEN"
+    if [ "$K_LEN" -gt 0 ]; then
+      "$ENV_EXEC" "$U8_TO_I32" < "$K_SRC"
+    fi
   } > "$TMPDIR_AF/k.in"
-  if "$ENV_EXEC" "$KERNEL_ELF" < "$TMPDIR_AF/k.in" > "$TMPDIR_AF/k.out" 2>/dev/null; then
-    set -- $("$OD_READ" i32 "$TMPDIR_AF/k.out" 0)
-    KERNEL_SIGNAL="${1:-0}"
+  if "$ENV_EXEC" "$KERNEL_ELF" < "$TMPDIR_AF/k.in" > "$TMPDIR_AF/k.out" 2>/dev/null && [ -s "$TMPDIR_AF/k.out" ]; then
+    _sig="$("$OD_READ" i64 < "$TMPDIR_AF/k.out")"
+    KERNEL_SIGNAL="${_sig%% *}"
+    [ -n "$KERNEL_SIGNAL" ] || KERNEL_SIGNAL=0
   fi
 fi
 
-# 2. Pure-POSIX deterministic normalization rules (ported from src/native-diagnostics.mjs)
+# 2. Pure-POSIX deterministic normalization rules (v1 + v2)
 CUR_FILE="$TMPDIR_AF/cur.gs"
 NEXT_FILE="$TMPDIR_AF/next.gs"
 cp "$IN_FILE" "$CUR_FILE"
@@ -151,6 +161,10 @@ apply_sed_rule "strip-markdown-fence" "Stripped markdown code fence markers" \
 apply_sed_rule "collapse-empty-semicolons" "Collapsed duplicate empty semicolons" \
   -E 's/;[[:space:]]*;/;/g'
 
+# Rule 0e (v2): text-slice-lowering (`ident[a..b]` -> `text_slice(ident, a, b)`)
+apply_sed_rule "text-slice-lowering" "Lowered slice syntax ident[a..b] to text_slice(ident, a, b)" \
+  -E 's/\b([A-Za-z_][A-Za-z0-9_]*)[[:space:]]*\[[[:space:]]*([^]".]+)[[:space:]]*\.\.[[:space:]]*([^]".]+)[[:space:]]*\]/text_slice(\1, \2, \3)/g'
+
 # Rule 1a: strip visibility/export prefixes before fn/function/def
 apply_sed_rule "visibility-prefix" "Removed export/pub/public/private prefix before function declaration" \
   -E 's/^([[:space:]]*)(export|pub|public|private)[[:space:]]+(fn|function|def)[[:space:]]+/\1\3 /'
@@ -181,9 +195,44 @@ apply_sed_rule "type-alias" "Normalized JS/Python/TS type aliases to canonical G
 apply_sed_rule "header-arrow" "Replaced => with = in fn declaration header" \
   -E 's/(fn[[:space:]]+[A-Za-z_][A-Za-z0-9_]*[[:space:]]*\([^)]*\)[^;=]*)=>/\1=/'
 
+# Rule 5b (v2): pure-block-to-let for pure single-assignment + return blocks.
+# Strictly rejects imperative keywords (for, while, switch, try, throw, var).
+if ! grep -Eq '\b(for|while|switch|try|throw|var)\b' "$CUR_FILE"; then
+  # Single-line: `fn f(...) [=] { let|const x = e1; return e2; }` -> `fn f(...) = let x = e1 in e2;`
+  apply_sed_rule "pure-block-to-let" "Converted pure single-assignment block to GS let..in expression" \
+    -E '
+      s/^(fn[[:space:]]+[A-Za-z_][A-Za-z0-9_]*[[:space:]]*\([^)]*\)[[:space:]]*->[[:space:]]*[A-Za-z_][A-Za-z0-9_(),[:space:]]*)[[:space:]]*=?[[:space:]]*\{[[:space:]]*(let|const)[[:space:]]+([A-Za-z_][A-Za-z0-9_]*)[[:space:]]*=[[:space:]]*([^;]+);[[:space:]]*return[[:space:]]+([^};]+);?[[:space:]]*\};?/\1 = let \3 = \4 in \5;/;
+      s/^(fn[[:space:]]+[A-Za-z_][A-Za-z0-9_]*[[:space:]]*\([^)]*\))[[:space:]]*=?[[:space:]]*\{[[:space:]]*(let|const)[[:space:]]+([A-Za-z_][A-Za-z0-9_]*)[[:space:]]*=[[:space:]]*([^;]+);[[:space:]]*return[[:space:]]+([^};]+);?[[:space:]]*\};?/\1 = let \3 = \4 in \5;/;
+      s/^(fn[[:space:]]+[A-Za-z_][A-Za-z0-9_]*[[:space:]]*\([^)]*\)[[:space:]]*->[[:space:]]*[A-Za-z_][A-Za-z0-9_(),[:space:]]*)[[:space:]]*=?[[:space:]]*\{[[:space:]]*return[[:space:]]+([^};]+);?[[:space:]]*\};?/\1 = \2;/;
+      s/^(fn[[:space:]]+[A-Za-z_][A-Za-z0-9_]*[[:space:]]*\([^)]*\))[[:space:]]*=?[[:space:]]*\{[[:space:]]*return[[:space:]]+([^};]+);?[[:space:]]*\};?/\1 = \2;/
+    '
+fi
+
 # Rule 5: remove `return` right after `=`
 apply_sed_rule "remove-return" "Removed return keyword from pure GS expression body" \
   -E 's/(=[[:space:]]*)return[[:space:]]+/\1/g'
+
+# Rule 6a (v2): brace-if-to-ternary
+# Strictly rejects imperative keywords (for, while, switch, try, throw, var).
+if ! grep -Eq '\b(for|while|switch|try|throw|var)\b' "$CUR_FILE"; then
+  apply_sed_rule "brace-if-to-ternary" "Converted brace-delimited if/else to GS ternary" \
+    -E '
+      s/\bif[[:space:]]*(\([^)]+\))[[:space:]]*\{[[:space:]]*return[[:space:]]+([^};]+);?[[:space:]]*\}[[:space:]]*else[[:space:]]*\{[[:space:]]*return[[:space:]]+([^};]+);?[[:space:]]*\}/\1 ? \2 : \3/g;
+      s/\bif[[:space:]]*(\([^)]+\))[[:space:]]*\{[[:space:]]*([^};]+);?[[:space:]]*\}[[:space:]]*else[[:space:]]*\{[[:space:]]*([^};]+);?[[:space:]]*\}/\1 ? \2 : \3/g
+    '
+fi
+
+# Rule 6b (v2): if-to-ternary for single-expression `if (cond) thenExpr else elseExpr;`
+if ! grep -Eq '\b(for|while|switch|try|throw|var)\b' "$CUR_FILE"; then
+  apply_sed_rule "if-to-ternary" "Converted single-expression if/else to GS ternary" \
+    -E 's/\bif[[:space:]]*(\([^)]+\))[[:space:]]+([^{};]+)[[:space:]]+else[[:space:]]+([^{};]+)[[:space:]]*;/\1 ? \2 : \3;/g'
+fi
+
+# Clean trailing whitespace before `;`, `=`, or end of line introduced by substitutions
+sed -E 's/[[:space:]]{2,}=/ =/g; s/[[:space:]]+;/;/g; s/[[:space:]]+$//' "$CUR_FILE" > "$NEXT_FILE"
+if ! cmp -s "$CUR_FILE" "$NEXT_FILE"; then
+  cp "$NEXT_FILE" "$CUR_FILE"
+fi
 
 # 3. Collect structured idiom diagnostics (ported from IDIOM_HINTS in src/native-diagnostics.mjs)
 DIAG_JSON=""
@@ -236,7 +285,7 @@ json_escape_file() {
 
 if [ "$JSON_MODE" -eq 1 ]; then
   ESC_SRC="$(json_escape_file "$CUR_FILE")"
-  printf '{"ok":true,"kernel":"gs-native-authoring-v1","zero_libc":%s,"node_used":false,"python_used":false,"repair_mode":%s,"kernel_elf_bytes":%s,"kernel_signal":%s,"changed":%s,"fixes_count":%s,"fixes":[%s],"diagnostics_count":%s,"diagnostics":[%s],"source":"%s"}\n' \
+  printf '{"ok":true,"kernel":"gs-native-authoring-v2","zero_libc":%s,"node_used":false,"python_used":false,"repair_mode":%s,"kernel_elf_bytes":%s,"kernel_signal":%s,"changed":%s,"fixes_count":%s,"fixes":[%s],"diagnostics_count":%s,"diagnostics":[%s],"source":"%s"}\n' \
     "$ZERO_LIBC" \
     "$([ "$REPAIR_MODE" -eq 1 ] && printf true || printf false)" \
     "$KERNEL_ELF_BYTES" \
