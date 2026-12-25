@@ -218,6 +218,26 @@ if [ -x "$ROOT/selfhost-pure-gs/src-clusters/docs-bridge-zero-libc/gs_docs_bridg
   DBP=$(python3 -c "import struct, sys; w=[0]*4096; w[2048]=827474500; w[2049]=99; sys.stdout.buffer.write(struct.pack('<Q4096i', 4096, *w))" | env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/docs-bridge-zero-libc/gs_docs_bridge_pure.elf" | od -An -v -j 15872 -N 24 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
   [ "$DBP" = "1 0 0 19 19 0" ] && echo "GS_DOCS_BRIDGE_PURE=PASS" || { echo "GS_DOCS_BRIDGE_PURE=FAIL ($DBP)"; exit 1; }
 fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/x509-der-pure-gs/x509_der_verifier_gate.elf" ]; then
+  (cd "$ROOT/selfhost-pure-gs/integrations/x509-der-pure-gs" && sha256sum -c SHA256SUMS)
+  X509=$(python3 -c "import struct, sys; sys.stdout.buffer.write(struct.pack('<Q', 12288) + bytes(49152))" | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/x509-der-pure-gs/x509_der_verifier_gate.elf" | od -An -v -j 40960 -N 48 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$X509" = "1 24 24 0 1 1 1 1 17 1479876665 1 0" ] && echo "X509_DER_VERIFIER_GATE=PASS" || { echo "X509_DER_VERIFIER_GATE=FAIL ($X509)"; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/doh-http2-pure-gs/doh_http2_pure_gs_gate.elf" ]; then
+  (cd "$ROOT/selfhost-pure-gs/integrations/doh-http2-pure-gs" && sha256sum -c SHA256SUMS)
+  DOH2=$(python3 -c "import struct, sys; sys.stdout.buffer.write(struct.pack('<Q', 8192) + bytes(32768))" | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/doh-http2-pure-gs/doh_http2_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$DOH2" = "1 32 32 0 1 1 1 1146046514" ] && echo "DOH_HTTP2_PURE_GS_GATE=PASS" || { echo "DOH_HTTP2_PURE_GS_GATE=FAIL ($DOH2)"; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/quic-http3-pure-gs/quic_http3_pure_gs_gate.elf" ]; then
+  (cd "$ROOT/selfhost-pure-gs/integrations/quic-http3-pure-gs" && sha256sum -c SHA256SUMS)
+  QUIC3=$(python3 -c "import struct, sys; sys.stdout.buffer.write(struct.pack('<Q', 8192) + bytes(32768))" | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/quic-http3-pure-gs/quic_http3_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$QUIC3" = "1 32 32 0 1 1 1 1364543795" ] && echo "QUIC_HTTP3_PURE_GS_GATE=PASS" || { echo "QUIC_HTTP3_PURE_GS_GATE=FAIL ($QUIC3)"; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/src-clusters/adapters-ts-unified/gs_adapters_ts_unified_pure.elf" ]; then
+  (cd "$ROOT/selfhost-pure-gs/src-clusters/adapters-ts-unified" && sha256sum -c SHA256SUMS)
+  ATU=$(python3 -c "import struct, sys; sys.stdout.buffer.write(struct.pack('<16q', 99, *([0]*15)))" | env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/adapters-ts-unified/gs_adapters_ts_unified_pure.elf" | od -An -v -td8 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$ATU" = "60" ] && echo "GS_ADAPTERS_TS_UNIFIED_PURE=PASS" || { echo "GS_ADAPTERS_TS_UNIFIED_PURE=FAIL ($ATU)"; exit 1; }
+fi
 if [ -x "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" ]; then
   env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" --selftest
 fi
