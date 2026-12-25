@@ -126,8 +126,9 @@ fn ib_scan_tok_go(s:ints,src:ints,ti:int,st:int,tk:int,tp:int,tl:int,fc:int,fb:i
 
 fn ib_scan_tok(s:ints,ti:int,src:ints) -> ints =
   ib_g(s,0)!=1 ? s :
-  let fc=ib_g(s,5) in
-  ib_scan_tok_go(s,src,ti,ib_g(s,20),ib_tk(s,ti,0),ib_tk(s,ti,1),ib_tk(s,ti,2),fc,380000+48*fc);
+  let st=ib_g(s,20),fc=ib_g(s,5),fb=380000+48*fc,tk=ib_tk(s,ti,0) in
+  st==9 ? ib_scan_st9_go(s,tk,ti,fb,fc,ib_g(s,21),ib_g(s,28)) :
+  ib_scan_tok_go(s,src,ti,st,tk,ib_tk(s,ti,1),ib_tk(s,ti,2),fc,fb);
 fn ib_find_fn_step(found:int,fi:int,s:ints,src:ints) -> int =
   found>=0 ? found :
   let fb=380000+48*fi,l=ib_g(s,23) in
