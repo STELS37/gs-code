@@ -10,7 +10,7 @@ fn frontend_token_step(s:ints,i:int,u:ints,g:ints) -> ints
 fn frontend_tokens(work:ints,units:ints,grammar:ints) -> ints
   ensures ints_len(result)==ints_len(work)
   = ints_len(work)<8 || ints_len(grammar)!=3200 ?
-    pg_token_error(work,3,0) :
+    arena_set2(work,0,3,4,0) :
     iterate(frontend_token_step,ints_len(units)+1,
       ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(work,0,0),1,0),2,0),3,0),4,0),5,0),
       units,grammar);

@@ -64,7 +64,7 @@ fn cm_node_json(s:ints,start:int,children:int,level:int)->ints =
 fn cm_difference(a:int,i:int,s:ints,left:int,right:int)->int =
   u32_or(a,u32_xor(arena_get(s,left+i),arena_get(s,right+i)));
 fn cm_equal(s:ints,left:int,right:int)->bool = iterate(cm_difference,8,0,s,left,right)==0;
-fn cm_save(s:ints)->ints = iterate(sha256_copy_word,8,s,0,208);
+fn cm_save(s:ints)->ints = iterate(arena_copy_at,8,s,0,208);
 fn cm_hash_json(s:ints)->ints = sha256_hash_range(s,256,arena_get(s,193));
 fn cm_publish(s:ints)->ints = ints_set(s,192,cm_equal(s,0,200)?1:0);
 fn cm_stride(level:int)->int =
@@ -111,7 +111,7 @@ fn cm_verify(s:ints)->ints
     count<1 || count>4294967295 || ordinal<0 || ordinal>=count ||
       levels!=cm_levels(count) || bytes<1 || bytes>4294967295 ? ints_set(s,192,0) :
     let start=832+258*levels in
-    start+sha256_packed_words(bytes)>ints_len(s) ? ints_set(s,192,0) :
+    start+arena_packed_words(bytes)>ints_len(s) ? ints_set(s,192,0) :
     let initialized=ints_set(cm_initialize(s),192,1) in
     let leaf=cm_save(sha256_hash_range(initialized,start,bytes)) in
     cm_finish(iterate(cm_path_step,levels,leaf,count,ordinal),count);

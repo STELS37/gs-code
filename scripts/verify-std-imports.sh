@@ -101,6 +101,13 @@ import std/toml_lite
 import std/xml_tok
 import std/hmac
 import std/base32
+import std/chacha20
+import std/diff
+import std/bloom
+import std/msgpack
+import std/sha512
+import std/poly1305
+import std/bencode
 
 fn app_main(payload_bytes:int, codepoint:int) -> int =
   let min_obj = std_storage_min_object_bytes(payload_bytes) in
@@ -179,6 +186,13 @@ fn app_main(payload_bytes:int, codepoint:int) -> int =
   let hkdf_ok = std_hkdf_sha256_hash_len() in
   let uri_ok = std_uri_max_len() in
   let cbor_ok = std_cbor_major(64) in
+  let cc20_ok = std_chacha20_key_len() in
+  let diff_ok = std_diff_max_lines() in
+  let bloom_ok = std_bloom_max_hashes() in
+  let mpk_ok = std_msgpack_max_depth() in
+  let s512_ok = std_sha512_digest_len() in
+  let p1305_ok = std_poly1305_tag_len() in
+  let benc_ok = std_bencode_max_depth() in
   min_obj + arena + valid_cp + cap + hex_a + lo +
   dns_w + port_ok + sha_pad + gcm_len + ws_w + pg_w +
   rp_cnt + scram_ok + x_ok + b64_len + dq_words + sp_key +
@@ -186,7 +200,7 @@ fn app_main(payload_bytes:int, codepoint:int) -> int =
   tz_w + op_idx + ow_rel + avl_w + elf_sz + uni_ok +
   nfc_ok + jint_ok + jq_ok + srot_n + eh_b + es_b +
   ew_b + h1_ka + hr_ok + hs_ok + png_s + png_w +
-  rast_b + sk_ok + cks + pe_ok + bt_ok + fmt_ok + rx_ok + tls_ok + osfs_ok + sq_ok + val_ok + proc_ok + url_ok + b64_std_len + cli_ok + csv_ok + hex_ok + time_ok + ip_ok + semver_ok + uuid_ok + kv_ok + glob_ok + ini_ok + crc32c_ok + varint_ok + toml_ok + xml_ok + hmac_ok + b32_ok + tar_ok + hkdf_ok + uri_ok + cbor_ok;
+  rast_b + sk_ok + cks + pe_ok + bt_ok + fmt_ok + rx_ok + tls_ok + osfs_ok + sq_ok + val_ok + proc_ok + url_ok + b64_std_len + cli_ok + csv_ok + hex_ok + time_ok + ip_ok + semver_ok + uuid_ok + kv_ok + glob_ok + ini_ok + crc32c_ok + varint_ok + toml_ok + xml_ok + hmac_ok + b32_ok + tar_ok + hkdf_ok + uri_ok + cbor_ok + cc20_ok + diff_ok + bloom_ok + mpk_ok + s512_ok + p1305_ok + benc_ok;
 GSEOF
 
 DEPS="$("$BUILD" --list-deps "$WORK/consumer.gs")"
@@ -221,7 +235,7 @@ fi
 } | "$ENV_EXEC" "$WORK/consumer.elf" > "$WORK/out.bin"
 
 RES="$("$OD" i64 < "$WORK/out.bin" | { read -r first _rest; printf '%s' "$first"; })"
-EXPECTED=207963
+EXPECTED=208379
 if [ "$RES" != "$EXPECTED" ]; then
   echo "GS_STDLIB_IMPORTS_GATE=FAIL got=$RES expected=$EXPECTED" >&2
   exit 1

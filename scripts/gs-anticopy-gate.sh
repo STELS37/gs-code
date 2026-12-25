@@ -95,12 +95,16 @@ done
 
 # 6. Zero-libc semantic deduplication gate (alpha-normalized function bodies)
 SEM_DEDUP_BIN="$ROOT/tools/gs-std-dedup/gs_std_dedup.elf"
-# Irreducible floor on current origin/main (31 groups / 43 dups across 181 files):
-# - Protected std/{sqlite-ro,tls13,json,regex,proc,base64,cli}.gs pairs (incl. ALL_PROT
-#   std/regex.gs:std_regex_match_mode_valid <-> std/tls13.gs:std_tls13_key_schedule_stage_valid)
-# - Standalone single-builtin ints_get/ints_set wrappers in independent src/selfhost/*.gs modules
-# - Cross-module 1-line predicates in std/{csv,ini,kv,toml_lite,varint,validate,url,uuid,utf8}.gs
-SEM_MAX_DUPS=43
+# Irreducible floor on current origin/main (20 groups / 23 dups across 198 files):
+# - 4 protected-only overlaps: std/json.gs internal (3), std/regex.gs <-> std/tls13.gs (1)
+# - 7 accidental 1-line collisions with protected files: std/frame-abi.gs (2), std/char-class.gs (2),
+#   std/csv.gs (1), std/varint.gs (2)
+# - 7 accidental 1-line collisions across unrelated domains: msgpack/unicode/asn1_der (2),
+#   csv/netstring (1), chacha20/hkdf_sha512 (1), policy-eval/ledger (1),
+#   unified-type-graph-6stage/ledger (1), ledger/slteshka (1)
+# - 5 standalone single-file duplicates in src/selfhost/: authoring-kernel (1),
+#   unicode-nfc-decompose-len/pinned unicode-nfc (2), source-inventory-builder (2)
+SEM_MAX_DUPS=23
 if [ ! -x "$SEM_DEDUP_BIN" ]; then
   echo "GS_ANTICOPY_GATE=FAIL reason=missing_sem_dedup_bin" >&2
   exit 1

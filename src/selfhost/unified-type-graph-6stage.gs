@@ -102,16 +102,16 @@ fn tg_rule(op:int,a:int,b:int,c:int) -> int =
   op==19 ? ((a==b || a==c) && tg_valid(a) ? a : 0) :
   tg_extended(op,a,b,c);
 
-fn tg_fail(s:ints,status:int,id:int) -> ints =
+fn arena_set2(s:ints,0,status:int,4,id:int) -> ints =
   ints_set(ints_set(s,0,status),4,id);
 
 fn tg_push(s:ints,n:int,id:int) -> ints =
   let depth=ints_get(s,2,0)+1,at=tg_frame(n,depth) in
-  id<1 || id>n || depth>n ? tg_fail(s,4,id) :
+  id<1 || id>n || depth>n ? arena_set2(s,0,4,4,id) :
   ints_set(ints_set(ints_set(ints_set(s,2,depth),tg_address(id),1),at,id),at+1,0);
 
 fn tg_finish(s:ints,id:int,op:int,value:int) -> ints =
-  value==0 ? tg_fail(s,2,id) :
+  value==0 ? arena_set2(s,0,2,4,id) :
   let prev_cnt=ints_get(s,5,0),
       new_cnt=(op==1 || op==20 || op==24) ? prev_cnt+1 : prev_cnt,
       prev_dig=ints_get(s,6,0),
@@ -128,8 +128,8 @@ fn tg_root(s:ints,n:int) -> ints =
   tg_colour(s,i)==2 ? ints_set(s,1,i+1) : tg_push(s,n,i);
 
 fn tg_operand(s:ints,n:int,id:int,child:int,at:int,phase:int) -> ints =
-  child<1 || child>n ? tg_fail(s,4,id) :
-  tg_colour(s,child)==1 ? tg_fail(s,3,child) :
+  child<1 || child>n ? arena_set2(s,0,4,4,id) :
+  tg_colour(s,child)==1 ? arena_set2(s,0,3,4,child) :
   tg_colour(s,child)==2 ? ints_set(s,at+1,phase+1) :
   tg_push(s,n,child);
 
@@ -142,18 +142,18 @@ fn tg_evaluate(s:ints,g:ints,id:int,op:int) -> ints =
 fn tg_active(s:ints,g:ints,n:int,depth:int) -> ints =
   let at=tg_frame(n,depth),id=ints_get(s,at,0),phase=ints_get(s,at+1,0),
       op=tg_fact(g,id,0),arity=tg_arity(op) in
-  arity<0 || phase<0 || phase>arity ? tg_fail(s,4,id) :
+  arity<0 || phase<0 || phase>arity ? arena_set2(s,0,4,4,id) :
   phase<arity ? tg_operand(s,n,id,tg_fact(g,id,tg_dep_slot(op,phase)),at,phase) :
   tg_evaluate(s,g,id,op);
 
 fn tg_step(s:ints,index:int,g:ints,n:int) -> ints =
   let d=ints_get(s,2,0) in
   ints_get(s,0,4)!=0 ? s :
-  d<0 || d>n ? tg_fail(s,4,0) :
+  d<0 || d>n ? arena_set2(s,0,4,4,0) :
   d==0 ? tg_root(s,n) : tg_active(s,g,n,d);
 
 
 fn tg_solve_unified(work:ints,graph:ints,n:int) -> ints =
-  n<0 || ints_len(graph)!=4*n || ints_len(work)<tg_capacity(n) ? tg_fail(work,4,0) :
+  n<0 || ints_len(graph)!=4*n || ints_len(work)<tg_capacity(n) ? arena_set2(work,0,4,4,0) :
   iterate(tg_step,10*(n+1),
     ints_set(iterate(arena_zero,ints_len(work),work),1,1),graph,n);

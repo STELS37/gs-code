@@ -6,3 +6,7 @@ fn arena_zero(s:ints, i:int) -> ints ensures ints_len(result)==ints_len(s) = int
 fn arena_zero_at(s:ints, i:int, dst:int) -> ints = ints_set(s, dst + i, 0);
 fn arena_set2(s:ints, a:int, b:int, c:int, d:int) -> ints ensures ints_len(result)==ints_len(s) = ints_set(ints_set(s, a, b), c, d);
 fn arena_set0(s:ints, code:int) -> ints ensures ints_len(result)==ints_len(s) = ints_set(s, 0, code);
+fn arena_get_d3(s:ints, i:int) -> int = ints_get(s, i, 3);
+fn arena_copy_at(s:ints, i:int, src:int, dst:int) -> ints = ints_set(s, dst + i, arena_get(s, src + i));
+fn arena_packed_words(n:int) -> int = u32_shr(n, 2) + (u32_and(n, 3) == 0 ? 0 : 1);
+fn arena_packed_byte(input:ints, i:int) -> int = u32_and(u32_shr(ints_get(input, u32_shr(i, 2), 0), 8 * u32_and(i, 3)), 255);

@@ -36,11 +36,9 @@ fn avl_rotate_right(s:ints,n:int,p:int)->ints =
 
 // Scratch record: cursor=left, replacement=right, depth=height,
 // split depth=length, successor=offset. The rest of the records are data.
-fn avl_cursor(s:ints)->int = ints_get(s,9,0);
 fn avl_result(s:ints)->int = ints_get(s,10,0);
 fn avl_depth(s:ints)->int = ints_get(s,11,0);
 fn avl_split(s:ints)->int = ints_get(s,7,0);
-fn avl_successor(s:ints)->int = ints_get(s,6,0);
 fn avl_set_result(s:ints,x:int)->ints
   ensures ints_len(result)==ints_len(s) = ints_set(s,10,x);
 fn avl_set_depth(s:ints,x:int)->ints
@@ -74,8 +72,8 @@ fn avl_push_at(s:ints,n:int,right:bool,d:int)->ints =
     9,avl_child(s,n,right)),11,d+1);
 fn avl_push(s:ints,n:int,right:bool)->ints = avl_push_at(s,n,right,avl_depth(s));
 fn avl_walk(s:ints,i:int,id:int,by_size:bool)->ints =
-  avl_cursor(s)==0 || avl_cursor(s)==id ? s :
-  avl_push(s,avl_cursor(s),avl_after(s,id,avl_cursor(s),by_size));
+  arena_get(s,9)==0 || arena_get(s,9)==id ? s :
+  avl_push(s,arena_get(s,9),avl_after(s,id,arena_get(s,9),by_size));
 fn avl_pop_at(s:ints,d:int,n:int,right:bool)->ints =
   avl_fix(avl_set_depth(avl_attach(s,n,right,avl_result(s)),d),n);
 fn avl_pop(s:ints)->ints =
@@ -93,15 +91,15 @@ fn avl_prepare_remove(s:ints,id:int)->ints =
     ints_set(ints_set(ints_set(s,7,avl_depth(s)),9,0),
       10,avl_left(s,id)!=0?avl_left(s,id):avl_right(s,id));
 fn avl_min_step(s:ints,i:int)->ints =
-  avl_cursor(s)==0 ? s :
-  avl_left(s,avl_cursor(s))!=0 ? avl_push(s,avl_cursor(s),false) :
-    ints_set(ints_set(ints_set(s,6,avl_cursor(s)),10,avl_right(s,avl_cursor(s))),9,0);
+  arena_get(s,9)==0 ? s :
+  avl_left(s,arena_get(s,9))!=0 ? avl_push(s,arena_get(s,9),false) :
+    ints_set(ints_set(ints_set(s,6,arena_get(s,9)),10,avl_right(s,arena_get(s,9))),9,0);
 fn avl_pop_min(s:ints,i:int)->ints =
   avl_depth(s)<=avl_split(s) ? s : avl_pop(s);
 fn avl_finish_remove(s:ints,id:int)->ints =
-  avl_successor(s)==0 ? s :
-    avl_fix(avl_set_right(avl_set_left(s,avl_successor(s),avl_left(s,id)),
-      avl_successor(s),avl_result(s)),avl_successor(s));
+  arena_get(s,6)==0 ? s :
+    avl_fix(avl_set_right(avl_set_left(s,arena_get(s,6),avl_left(s,id)),
+      arena_get(s,6),avl_result(s)),arena_get(s,6));
 fn avl_remove(s:ints,root:int,id:int,by_size:bool,limit:int)->ints =
   iterate(avl_pop_root,limit,avl_finish_remove(
     iterate(avl_pop_min,limit,iterate(avl_min_step,limit,

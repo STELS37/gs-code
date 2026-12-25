@@ -94,3 +94,4 @@ std/hmac_sha512	std/hmac_sha512.gs	crypto	1	std/sha512	RFC 4231 / RFC 2104 HMAC-
 std/hkdf_sha512	std/hkdf_sha512.gs	crypto	1	std/hmac_sha512	RFC 5869 HKDF-SHA512 Extract+Expand contract facade reusing std/hmac_sha512
 std/adler32	std/adler32.gs	crypto	1	std/bits	RFC 1950 Adler-32 checksum contract (mod 65521, KAT "Wikipedia" -> 0x11E60398)
 std/netstring	std/netstring.gs	encoding	1	std/math	djb Netstrings canonical <len>:<bytes>, framing contracts (zero heap, strict bounds)
+std/char-class	std/char-class.gs	core	1	-	Shared pure-integer ASCII character-class and byte predicates (zero-libc)

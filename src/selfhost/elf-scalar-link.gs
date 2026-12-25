@@ -4,7 +4,6 @@
 // bytes. No host-side relocation, field packing or executable layout.
 fn elink_header_words()->int ensures result==10 = 10;
 fn elink_status(s:ints)->int = ints_get(s,0,2);
-fn elink_cursor(s:ints)->int = ints_get(s,3,0);
 fn elink_fail(s:ints)->ints = ints_set(ints_set(s,0,2),2,0);
 fn elink_init(s:ints)->ints =
   ints_set(ints_set(ints_set(ints_set(ints_set(s,0,1),1,40),2,0),3,0),9,0);
@@ -15,7 +14,7 @@ fn elink_word_mode(s:ints)->bool = ints_get(s,1,40)==10;
 fn elink_capacity(s:ints)->int = (elink_word_mode(s)?1:4)*(ints_len(s)-10);
 fn elink_init_words(s:ints)->ints = ints_set(elink_init(s),1,10);
 fn elink_byte(s:ints,b:int)->ints =
-  let cursor=elink_cursor(s) in
+  let cursor=arena_get(s,3) in
   elink_status(s)!=1?s:
   cursor>=elink_capacity(s)||b<0||b>255?elink_fail(s):
   elink_word_mode(s)?ints_set(ints_set(s,10+cursor,b),3,cursor+1):
@@ -74,7 +73,7 @@ fn elink_setup_step(s:ints,i:int,read:bool,fail:int,filter:int,body:int)->ints =
   w>=0?elink_byte(s,w):
   w==-3?elink_byte(s,u32_shr(elf_effect_filter_len(read,false),2)):
   let r=ints_get(s,9,0) in
-  let delta=elink_setup_target(r,fail,filter,body)-elink_cursor(s)-4 in
+  let delta=elink_setup_target(r,fail,filter,body)-arena_get(s,3)-4 in
   elink_word(ints_set(s,9,r+1),delta,4);
 fn elink_exit_step(s:ints,i:int)->ints =
   elink_byte(s,elf_exit_at(5,i));
@@ -93,14 +92,12 @@ fn elink_target(s:ints,slot:int)->int =
 fn elink_fragment_step(s:ints,i:int,op:int,n:int)->ints =
   let w=elink_fragment_at(op,n,i) in
   w>=0?elink_byte(s,w):
-    elink_word(s,elink_target(s,w)-elink_cursor(s)-4,4);
+    elink_word(s,elink_target(s,w)-arena_get(s,3)-4,4);
 fn elink_wrapper_step(s:ints,i:int,n:int,guard:bool)->ints =
   let op=elf_plan_at(n,guard,i) in
   iterate(elink_fragment_step,elink_fragment_len(op,n),s,op,n);
-fn elink_packed_byte(input:ints,i:int)->int =
-  u32_and(u32_shr(ints_get(input,u32_shr(i,2),0),8*u32_and(i,3)),255);
 fn elink_copy_step(s:ints,i:int,input:ints)->ints =
-  elink_byte(s,elink_packed_byte(input,i));
+  elink_byte(s,arena_packed_byte(input,i));
 fn elink_prefix(s:ints,n:int,g:int,c:int,isolate:bool)->ints =
   let guard=g>0 in
   let base=elink_header_width()+(isolate?elink_effect_bytes(n>0):0) in
@@ -115,7 +112,7 @@ fn elink_emit(s:ints,n:int,g:int,isolate:bool)->ints =
   iterate(elink_wrapper_step,elf_plan_len(n,g>0),
     isolate?elink_effect(elink_emit_header(s,total),n>0):elink_emit_header(s,total),n,g>0);
 fn elink_finish(s:ints,n:int,g:int,c:int,isolate:bool)->ints =
-  let count=elink_cursor(s),words=elink_word_mode(s) in
+  let count=arena_get(s,3),words=elink_word_mode(s) in
   elink_status(s)!=1?s:
   count!=ints_get(s,4,0)||!efc_layout(s,10,!words,count,n,g,c,isolate)?elink_fail(s):
   words?ints_set(ints_set(ints_set(s,2,count),8,elink_header_words()),9,count):

@@ -17,7 +17,7 @@ fn kem_ek_words(k:int)->int=96*k+8;
 fn kem_dk_words(k:int)->int=192*k+24;
 fn kem_ct_words(k:int)->int=8*(kem_du(k)*k+kem_dv(k));
 fn kem_seed(s:ints,src:int,nonce:int)->ints
-  = pq_put_byte(iterate(pq_copy,8,s,src,976),976,32,nonce);
+  = pq_put_byte(iterate(arena_copy_at,8,s,src,976),976,32,nonce);
 fn kem_matrix(s:ints,rho:int,row:int,column:int,budget:int)->ints
   = pq_sample_done(pq_sample(pq_put_byte(kem_seed(s,rho,column),976,33,row),768,976,34,256,969,0,budget));
 fn kem_noise_coefficient(s:ints,i:int,dst:int,eta:int)->ints
@@ -62,9 +62,9 @@ fn kem_key_append(s:ints,k:int)->ints
   =
     let ek=kem_ek_words(k) in
     let sk=4301+ek in
-    let pk=iterate(pq_copy,8,s,1000,4301+96*k) in
-    let combined=iterate(pq_copy,ek,pk,4301,sk+96*k) in
-    iterate(pq_copy,8,pq_hash(combined,768,4301,4*ek,sk+96*k+ek,34,6,32),6008,sk+96*k+ek+8);
+    let pk=iterate(arena_copy_at,8,s,1000,4301+96*k) in
+    let combined=iterate(arena_copy_at,ek,pk,4301,sk+96*k) in
+    iterate(arena_copy_at,8,pq_hash(combined,768,4301,4*ek,sk+96*k+ek,34,6,32),6008,sk+96*k+ek+8);
 fn kem_keygen(s:ints,k:int,budget:int)->ints
   =
     let expanded=pq_hash(kem_seed(s,6000,k),768,976,33,1000,18,6,64) in
@@ -112,17 +112,17 @@ fn kem_diff(s:ints,first:int,second:int,words:int)->ints
 fn kem_check_hash(s:ints)->ints=pq_get(s,970)==0?s:pq_mark(s,2);
 fn kem_g(s:ints,h:int)->ints
   =
-    let m=iterate(pq_copy,8,s,1032,976) in
-    let framed=iterate(pq_copy,8,m,h,984) in
+    let m=iterate(arena_copy_at,8,s,1032,976) in
+    let framed=iterate(arena_copy_at,8,m,h,984) in
     pq_hash(framed,768,976,64,1000,18,6,64);
 fn kem_encap(s:ints,k:int,budget:int)->ints
   =
-    let h=pq_hash(iterate(pq_copy,8,s,6800,1032),768,6000,4*kem_ek_words(k),1016,34,6,32) in
+    let h=pq_hash(iterate(arena_copy_at,8,s,6800,1032),768,6000,4*kem_ek_words(k),1016,34,6,32) in
     let encrypted=kem_encrypt(kem_g(h,1016),k,6000,4301,budget) in
-    iterate(pq_copy,8,encrypted,1000,4301+kem_ct_words(k));
+    iterate(arena_copy_at,8,encrypted,1000,4301+kem_ct_words(k));
 fn kem_fallback(s:ints,k:int,z:int)->ints
   =
-    let framed=iterate(pq_copy,kem_ct_words(k),iterate(pq_copy,8,s,z,5500),6800,5508) in
+    let framed=iterate(arena_copy_at,kem_ct_words(k),iterate(arena_copy_at,8,s,z,5500),6800,5508) in
     pq_hash(framed,768,5500,4*(8+kem_ct_words(k)),1024,34,31,32);
 fn kem_select_word(s:ints,i:int)->ints
   =

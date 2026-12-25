@@ -14,7 +14,7 @@ fn sl_inventory_words(n:int) -> int ensures result==37*n+73;
 fn sl_queue_add(s:ints,n:int,symbol:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let at=sl_meta(symbol),count=ints_get(s,2,0) in
-    symbol<=1 || symbol>n+1 || ints_get(s,at,0)<1 || count>=n+2 ? sa_fail(s,symbol) :
+    symbol<=1 || symbol>n+1 || ints_get(s,at,0)<1 || count>=n+2 ? arena_set2(s,0,2,7,symbol) :
     ints_get(s,at+2,0)>0 ? s :
     ints_set(ints_set(ints_set(s,at+2,1),sl_queue(n)+count,symbol),2,count+1);
 
@@ -24,7 +24,7 @@ fn sl_index_step(s:ints,i:int,m:ints,symbols:ints,n:int,ordinal:int) -> ints
       symbol=ints_get(symbols,8+ints_get(m,at+2,-1),0),
       previous=ints_get(s,5,0),seen=ints_get(s,6,0) in
     ints_get(s,0,2)!=0 || ints_get(m,at,0)!=10 ? s :
-    symbol<=1 || symbol>n+1 || ints_get(s,sl_meta(symbol),0)!=0 ? sa_fail(s,id) :
+    symbol<=1 || symbol>n+1 || ints_get(s,sl_meta(symbol),0)!=0 ? arena_set2(s,0,2,7,id) :
     ints_set(ints_set(ints_set(ints_set(
       previous>0 ? ints_set(s,sl_meta(previous)+1,id-1) : s,
       sl_meta(symbol),id),4,seen==ordinal ? symbol : ints_get(s,4,0)),5,symbol),6,seen+1);
@@ -32,7 +32,7 @@ fn sl_index_step(s:ints,i:int,m:ints,symbols:ints,n:int,ordinal:int) -> ints
 fn sl_index_done(s:ints,n:int,count:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = ints_get(s,0,2)!=0 ? s :
-    ints_get(s,5,0)<=1 || ints_get(s,4,0)<=1 ? sa_fail(s,0) :
+    ints_get(s,5,0)<=1 || ints_get(s,4,0)<=1 ? arena_set2(s,0,2,7,0) :
     sl_queue_add(ints_set(s,sl_meta(ints_get(s,5,0))+1,count),n,ints_get(s,4,0));
 
 fn sl_init(work:ints,module:ints,symbols:ints,n:int,ordinal:int,observation:int) -> ints
@@ -41,7 +41,7 @@ fn sl_init(work:ints,module:ints,symbols:ints,n:int,ordinal:int,observation:int)
     n<0 || count<1 || count>2*n || ordinal<0 || ordinal>=ints_get(module,5,0) ||
     observation< -3 || observation>n ||
     ints_get(module,0,0)!=1 || ints_get(symbols,0,0)!=1 ||
-    ints_len(work)<sl_inventory_words(n) ? sa_fail(work,0) :
+    ints_len(work)<sl_inventory_words(n) ? arena_set2(work,0,2,7,0) :
     sl_index_done(iterate(sl_index_step,count,ints_set(iterate(xc_zero,sl_templates(n),work),7,observation),
       module,symbols,n,ordinal),n,count);
 
@@ -53,7 +53,7 @@ fn sl_select(work:ints,inventory:ints,module:ints,tokens:ints,units:ints,symbols
   = let symbol=sl_current(inventory,n),at=sl_meta(symbol),
       project=ints_get(inventory,7,-1)!= -3 && symbol==ints_get(inventory,4,0) in
     ints_get(inventory,0,2)!=0 || symbol<=1 || symbol>n+1 ||
-    ints_get(inventory,at+2,0)!=1 ? sa_fail(work,symbol) :
+    ints_get(inventory,at+2,0)!=1 ? arena_set2(work,0,2,7,symbol) :
     ints_set(ints_set(ints_set(sa_select_template(work,module,tokens,units,symbols,ints_get(symbols,1,0),
       ints_get(inventory,at,0),ints_get(inventory,at+1,0)),36,project ? 1 : 0),
       39,project ? ints_get(inventory,7,-1) : -1),7,ints_get(inventory,7,-1)== -3 ? 1 : 0);
@@ -144,7 +144,7 @@ fn sl_collect(work:ints,template:ints,selection:ints,n:int) -> ints
     // verifier establishes call admission before an executable is accepted.
     count<1 || root<1 || root>count || arity<0 || arity>6 ||
     count+ints_get(work,3,0)>2*n || from<0 || from+11*count>ints_len(template) ||
-    to+11*count>ints_len(work) ? sa_fail(work,symbol) :
+    to+11*count>ints_len(work) ? arena_set2(work,0,2,7,symbol) :
     sl_collect_status(sl_collect_done(iterate(sl_queue_call,count,
       iterate(sl_collect_arg_type,6,iterate(sl_copy,11*count,work,template,from,to),selection,at),
       template,from,n),template,selection,n,at,from,to,count));
@@ -179,7 +179,7 @@ fn sl_push(s:ints,t:ints,n:int,symbol:int) -> ints
       map=ints_get(s,6,0),frame=sl_frame_base()+12*(depth-1),cache=sl_cache(n,symbol) in
     symbol<=1 || symbol>n+1 || ints_get(t,at+2,0)!=2 ||
     count<1 || depth>n+2 || map<sl_map_base(n) || map+count>sl_cache_base(n) ||
-    ints_get(s,cache+2,0)!=0 ? sa_fail(s,symbol) :
+    ints_get(s,cache+2,0)!=0 ? arena_set2(s,0,2,7,symbol) :
     ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(
       iterate(sl_frame_arg,6,s,frame),frame,symbol),frame+1,1),frame+2,map),
       cache+2,1),5,depth),6,map+count);
@@ -187,14 +187,14 @@ fn sl_push(s:ints,t:ints,n:int,symbol:int) -> ints
 fn sl_bind(s:ints,row:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let frame=sl_frame(s),cursor=ints_get(s,frame+1,0) in
-    row<1 || row>ints_get(s,2,0) || cursor<1 ? sa_fail(s,cursor) :
+    row<1 || row>ints_get(s,2,0) || cursor<1 ? arena_set2(s,0,2,7,cursor) :
     ints_set(ints_set(s,ints_get(s,frame+2,0)+cursor-1,row),frame+1,cursor+1);
 
 fn sl_root_arg(s:ints,i:int,t:ints,at:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let row=ints_get(s,2,0)+1,dst=sa_row(s,row) in
     ints_get(s,0,2)!=0 ? s :
-    ints_get(t,at+8+i,0)!=1 ? sa_fail(s,i) :
+    ints_get(t,at+8+i,0)!=1 ? arena_set2(s,0,2,7,i) :
     ints_set(ints_set(ints_set(ints_set(iterate(sa_clear,11,s,dst),
       dst,1),dst+1,cc_arg_register(i)),2,row),16+i,row);
 
@@ -204,7 +204,7 @@ fn sl_expand_init(work:ints,inventory:ints,n:int) -> ints
       arity=ints_get(inventory,at+6,-1),type=ints_get(inventory,at+7,0) in
     ints_get(inventory,0,0)!=1 || n<0 || ints_len(work)<sl_expansion_words(n) ||
     symbol<=1 || symbol>n+1 || arity<0 || arity>6 || type!=0 && type!=1 ?
-      sa_fail(work,symbol) :
+      arena_set2(work,0,2,7,symbol) :
     sl_push(iterate(sl_root_arg,arity,ints_set(ints_set(iterate(xc_zero,64,work),
       3,64),6,sl_map_base(n)),inventory,at),inventory,n,symbol);
 
@@ -267,8 +267,8 @@ fn sl_return(s:ints,t:ints,n:int,symbol:int,frame:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let at=sl_meta(symbol),row=sl_local(s,frame,ints_get(t,at+5,0)),
       type=sa_row_type(s,row),declared=ints_get(t,at+7,0) in
-    row<1 || type==0 || declared!=0 && declared!=type ? sa_fail(s,symbol) :
-    ints_get(s,5,0)==1 ? (type!=1 ? sa_fail(s,symbol) : ints_set(ints_set(s,4,row),0,1)) :
+    row<1 || type==0 || declared!=0 && declared!=type ? arena_set2(s,0,2,7,symbol) :
+    ints_get(s,5,0)==1 ? (type!=1 ? arena_set2(s,0,2,7,symbol) : ints_set(ints_set(s,4,row),0,1)) :
     sl_pop(sl_memo_store(s,n,symbol,frame,row),n,symbol,ints_get(s,frame+2,0),row);
 
 fn sl_call_argument(s:ints,i:int,t:ints,at:int,frame:int,callee:int,argc:int) -> ints
@@ -277,7 +277,7 @@ fn sl_call_argument(s:ints,i:int,t:ints,at:int,frame:int,callee:int,argc:int) ->
     ints_get(s,0,2)!=0 ? s :
     i>=argc ? ints_set(s,16+i,0) :
     local<1 || local>=ints_get(s,frame+1,0) || row<1 ||
-      sa_row_type(s,row)!=ints_get(t,sl_meta(callee)+8+i,0) ? sa_fail(s,callee) :
+      sa_row_type(s,row)!=ints_get(t,sl_meta(callee)+8+i,0) ? arena_set2(s,0,2,7,callee) :
     ints_set(s,16+i,row);
 
 fn sl_application(s:ints,t:ints,n:int,callee:int) -> ints
@@ -302,7 +302,7 @@ fn sl_call(s:ints,t:ints,n:int,at:int,frame:int) -> ints
     callee<=1 || callee>n+1 || ints_get(t,sl_meta(callee)+2,0)!=2 ||
     argc<0 || argc>6 || argc!=ints_get(t,sl_meta(callee)+6,-1) ||
     ints_get(s,sl_cache(n,callee)+2,0)!=0 ?
-      sa_fail(s,callee) :
+      arena_set2(s,0,2,7,callee) :
     sl_call_cached(iterate(sl_call_argument,6,s,t,at,frame,callee,argc),t,n,callee);
 
 // Exact machine-row identity. A small bounded arithmetic hash only
@@ -336,7 +336,7 @@ fn sl_publish_row(s:ints,n:int,bucket:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let row=ints_get(s,2,0)+1,hit=ints_get(s,10,0) in
     hit>0 ? s :
-    row>sl_row_limit() ? sa_fail(s,row) :
+    row>sl_row_limit() ? arena_set2(s,0,2,7,row) :
     ints_set(ints_set(ints_set(ints_set(ints_set(
       iterate(sl_row_word,11,s,sa_row(s,row)),sl_next_base(n)+row-1,ints_get(s,bucket,0)),
       bucket,row),bucket+1,ints_get(s,bucket+1,0)+1),2,row),10,row);
@@ -387,7 +387,7 @@ fn sv_row(s:ints,n:int,op:int,a:int,b:int,c:int,type:int,length:int,uniform:int)
 
 fn sv_number(s:ints,n:int,value:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = value<0 || value>sl_row_limit()+1 ? sa_fail(s,value) :
+  = value<0 || value>sl_row_limit()+1 ? arena_set2(s,0,2,7,value) :
     value<256 ? sv_row(s,n,2,0,0,value,0,0,0) :
     sl_intern_value(sa_shape_small_int_bytes(sv_row_prepare(s,2,0,0,0,0,0,0),35,value),n);
 
@@ -509,7 +509,7 @@ fn sv_value_type(type:int) -> bool
 fn sv_append(s:ints,n:int,prefix:int,item:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = !sv_value_type(sa_row_type(s,item)) || prefix!=0 && sa_row_type(s,prefix)!=4 ?
-      sa_fail(s,item) : sv_append_length(sv_number(s,n,1),n,
+      arena_set2(s,0,2,7,item) : sv_append_length(sv_number(s,n,1),n,
         sv_op(s,prefix)==20 ? 0 : prefix,item,4);
 
 fn sv_text_append_item(s:ints,n:int,prefix:int) -> ints
@@ -518,12 +518,12 @@ fn sv_text_append_item(s:ints,n:int,prefix:int) -> ints
 
 fn sv_text_append(s:ints,n:int,prefix:int,unit:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = unit<0 || unit>65535 || prefix!=0 && sa_row_type(s,prefix)!=3 ? sa_fail(s,prefix) :
+  = unit<0 || unit>65535 || prefix!=0 && sa_row_type(s,prefix)!=3 ? arena_set2(s,0,2,7,prefix) :
     sv_text_append_item(sv_number(s,n,unit),n,prefix);
 
 fn sv_concat(s:ints,n:int,a:int,b:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = (sa_row_type(s,a)!=4 && sa_row_type(s,a)!=3) || sa_row_type(s,a)!=sa_row_type(s,b) ? sa_fail(s,a) :
+  = (sa_row_type(s,a)!=4 && sa_row_type(s,a)!=3) || sa_row_type(s,a)!=sa_row_type(s,b) ? arena_set2(s,0,2,7,a) :
     sv_op(s,a)==20 ? ints_set(s,10,b) :
     sv_op(s,b)==20 ? ints_set(s,10,a) :
     sv_length_row(sv_arithmetic(s,n,3,sv_length(s,a),sv_length(s,b)),n,22,a,b,0,
@@ -532,14 +532,14 @@ fn sv_concat(s:ints,n:int,a:int,b:int) -> ints
 fn sv_update(s:ints,n:int,base:int,index:int,item:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = sa_row_type(s,base)!=4 || sa_row_type(s,index)!=1 || !sv_value_type(sa_row_type(s,item)) ?
-      sa_fail(s,base) :
+      arena_set2(s,0,2,7,base) :
     sv_op(s,base)==20 || sv_uniform(s,base)==item ? ints_set(s,10,base) :
     sv_sequence_row(s,n,23,base,index,item,sv_length(s,base),0,item,sv_bound(s,base));
 
 fn sv_choice(s:ints,n:int,c:int,a:int,b:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = sa_row_type(s,c)!=2 || (sa_row_type(s,a)!=4 && sa_row_type(s,a)!=3) ||
-    sa_row_type(s,a)!=sa_row_type(s,b) ? sa_fail(s,a) :
+    sa_row_type(s,a)!=sa_row_type(s,b) ? arena_set2(s,0,2,7,a) :
     a==b || sv_op(s,c)==18 ? ints_set(s,10,a) :
     sv_op(s,c)==17 ? ints_set(s,10,b) :
     sv_length_row(sv_pick(s,n,c,sv_length(s,a),sv_length(s,b)),n,24,c,a,b,
@@ -563,7 +563,7 @@ fn sv_demand_push(s:ints,n:int,a:int,b:int,c:int,kind:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let depth=ints_get(s,11,0)+1,at=sv_frame(n,depth),
       count=ints_get(s,15,0)+1 in
-    depth>sl_row_limit() || count>sl_row_limit() ? sa_fail(s,a) :
+    depth>sl_row_limit() || count>sl_row_limit() ? arena_set2(s,0,2,7,a) :
     ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(
       s,at,a),at+1,b),at+2,c),at+3,0),at+8,kind),11,depth),15,count);
 
@@ -591,7 +591,7 @@ fn sv_request(s:ints,n:int,view:int,index:int,fallback:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = ints_get(s,0,2)!=0 ? s :
     (sa_row_type(s,view)!=4 && sa_row_type(s,view)!=3) || sa_row_type(s,index)!=1 || !sv_value_type(sa_row_type(s,fallback)) ?
-      sa_fail(s,view) :
+      arena_set2(s,0,2,7,view) :
     sv_demand(s,n,view,index,fallback,0);
 
 fn sv_read_pop(s:ints,depth:int,row:int) -> ints
@@ -604,7 +604,7 @@ fn sv_finish_read(s:ints,n:int,row:int) -> ints
   = let depth=ints_get(s,11,0) in
     ints_get(s,0,2)!=0 ? s :
     row<1 || depth<1 || sa_row_type(s,row)!=sa_row_type(s,ints_get(s,sv_frame(n,depth)+2,0)) ?
-      sa_fail(s,row) :
+      arena_set2(s,0,2,7,row) :
     sv_read_pop(sv_demand_publish(s,n,row,0),depth,row);
 
 fn sv_finish_value(s:ints,n:int) -> ints
@@ -716,7 +716,7 @@ fn sv_region(s:ints,n:int,op:int,pointer:int,count:int) -> ints
 
 fn sv_region_element(s:ints,n:int,view:int,index:int,fallback:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = sa_row_type(s,fallback)!=1 ? sa_fail(s,view) :
+  = sa_row_type(s,fallback)!=1 ? arena_set2(s,0,2,7,view) :
     sv_finish_value(sv_row(s,n,sv_op(s,view)==44 ? 42 : 43,
       sv_fact(s,view,1),sv_length(s,view),index,fallback,0,0),n);
 
@@ -772,7 +772,7 @@ fn sv_slice_start(s:ints,n:int,base:int,to:int) -> ints
 fn sv_slice(s:ints,n:int,base:int,from:int,to:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = sa_row_type(s,base)!=3 || sa_row_type(s,from)!=1 || sa_row_type(s,to)!=1 ?
-    sa_fail(s,base) : sv_slice_start(sv_clamp(s,n,from,sv_length(s,base)),n,base,to);
+    arena_set2(s,0,2,7,base) : sv_slice_start(sv_clamp(s,n,from,sv_length(s,base)),n,base,to);
 
 fn sv_slice_read_shifted(s:ints,n:int,base:int) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -817,7 +817,7 @@ fn sv_read_open(s:ints,n:int,frame:int) -> ints
     op==23 ? sv_read_update(s,n,view,index) :
     op==49 ? sv_read_slice(s,n,view,index) :
     op==24 ? sv_read_branch(s,n,sv_fact(s,view,1),
-      sv_fact(s,view,2),index,sv_fact(s,view,3),index) : sa_fail(s,view);
+      sv_fact(s,view,2),index,sv_fact(s,view,3),index) : arena_set2(s,0,2,7,view);
 
 fn sv_read_step(s:ints,n:int) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -830,7 +830,7 @@ fn sv_read_step(s:ints,n:int) -> ints
       sv_finish_value(sr_select_value(s,n,condition,ints_get(s,at+5,0),returned),n) :
     phase==2 ? sv_request(ints_set(ints_set(s,at+3,3),at+5,returned),n,
       ints_get(s,at+6,0),ints_get(s,at+7,0),ints_get(s,at+2,0)) :
-    phase==4 ? sv_finish_read(s,n,returned) : sa_fail(s,phase);
+    phase==4 ? sv_finish_read(s,n,returned) : arena_set2(s,0,2,7,phase);
 
 fn sv_read_started(s:ints) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -867,7 +867,7 @@ fn sr_join_done(s:ints,n:int,a:int,b:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let mid=ints_get(s,13,0),half=ints_get(s,14,0),
       x=sv_fact(s,a,5),y=sv_fact(s,b,5) in
-    (x<mid)==(y<mid) ? sa_fail(s,a) :
+    (x<mid)==(y<mid) ? arena_set2(s,0,2,7,a) :
     sr_branch(s,n,x<mid ? a : b,x<mid ? b : a,mid,half);
 
 fn sr_join(s:ints,n:int,a:int,b:int) -> ints
@@ -880,7 +880,7 @@ fn sr_insert_down(s:ints,n:int,current:int,label:int,depth:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let mid=sv_fact(s,current,3),at=sv_frame(n,depth+1),
       next=sv_fact(s,current,label<mid ? 1 : 2) in
-    depth>=31 || next<1 ? sa_fail(s,current) :
+    depth>=31 || next<1 ? arena_set2(s,0,2,7,current) :
     ints_set(ints_set(ints_set(s,at,current),43,next),45,depth+1);
 
 fn sr_insert_turn(s:ints) -> ints
@@ -893,10 +893,10 @@ fn sr_insert_open(s:ints,n:int) -> ints
       label=sv_fact(s,leaf,1),op=sv_op(s,current),
       mid=sv_fact(s,current,3),half=sv_fact(s,current,6) in
     current==0 || op==27 ? sr_insert_turn(ints_set(s,10,leaf)) :
-    op==28 && sv_fact(s,current,1)==label ? sa_fail(s,label) :
+    op==28 && sv_fact(s,current,1)==label ? arena_set2(s,0,2,7,label) :
     op==30 && label>=mid-half && label<mid+half ?
       sr_insert_down(s,n,current,label,depth) :
-    op==28 || op==30 ? sr_insert_turn(sr_join(s,n,current,leaf)) : sa_fail(s,current);
+    op==28 || op==30 ? sr_insert_turn(sr_join(s,n,current,leaf)) : arena_set2(s,0,2,7,current);
 
 fn sr_insert_up(s:ints,n:int,depth:int) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -922,7 +922,7 @@ fn sr_insert(s:ints,n:int,base:int,label:int,item:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let type=sa_row_type(s,item) in
     label<=1 || label>n+1 || !sv_value_type(type) ||
-    base!=0 && sa_row_type(s,base)!=5 ? sa_fail(s,label) :
+    base!=0 && sa_row_type(s,base)!=5 ? arena_set2(s,0,2,7,label) :
     sr_insert_begin(sr_leaf(s,n,label,item),n,base);
 
 fn sr_lookup_step(row:int,i:int,s:ints,label:int) -> int
@@ -935,7 +935,7 @@ fn sr_lookup(s:ints,root:int,label:int) -> int
 
 fn sr_choice(s:ints,n:int,condition:int,a:int,b:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = sa_row_type(s,condition)!=2 || sa_row_type(s,a)!=5 || sa_row_type(s,b)!=5 ? sa_fail(s,a) :
+  = sa_row_type(s,condition)!=2 || sa_row_type(s,a)!=5 || sa_row_type(s,b)!=5 ? arena_set2(s,0,2,7,a) :
     a==b || sv_op(s,condition)==18 ? ints_set(s,10,a) :
     sv_op(s,condition)==17 ? ints_set(s,10,b) :
     sv_row(s,n,31,condition,a,b,5,0,0);
@@ -943,23 +943,23 @@ fn sr_choice(s:ints,n:int,condition:int,a:int,b:int) -> ints
 fn sr_select_value(s:ints,n:int,condition:int,a:int,b:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let type=sa_row_type(s,a) in
-    type==0 || type!=sa_row_type(s,b) ? sa_fail(s,a) :
+    type==0 || type!=sa_row_type(s,b) ? arena_set2(s,0,2,7,a) :
     type==5 ? sr_choice(s,n,condition,a,b) :
     type==6 ? sc_choice(s,n,condition,a,b) :
     type==4 || type==3 ? sv_choice(s,n,condition,a,b) :
-    type==1 || type==2 ? sv_pick(s,n,condition,a,b) : sa_fail(s,a);
+    type==1 || type==2 ? sv_pick(s,n,condition,a,b) : arena_set2(s,0,2,7,a);
 
 // Field selection and typed element selection share the exact
 // application memo and demand-frame arena. Field demand is keyed by
 // (record identity,label identity), using operation identity -2.
 fn sr_read_direct(s:ints,row:int,label:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = row<1 ? sa_fail(s,label) : ints_set(s,10,row);
+  = row<1 ? arena_set2(s,0,2,7,label) : ints_set(s,10,row);
 
 fn sr_request(s:ints,n:int,root:int,label:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = ints_get(s,0,2)!=0 ? s :
-    sa_row_type(s,root)!=5 || label<=1 ? sa_fail(s,label) :
+    sa_row_type(s,root)!=5 || label<=1 ? arena_set2(s,0,2,7,label) :
     sv_op(s,root)==31 ?
       sv_demand(s,n,root,label,0,1) :
       sr_read_direct(s,sr_lookup(s,root,label),label);
@@ -975,11 +975,11 @@ fn sr_equal_request(s:ints,n:int,a:int,b:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let type=sa_row_type(s,a),x=a<b ? a : b,y=a<b ? b : a in
     ints_get(s,0,2)!=0 ? s :
-    type==0 || type!=sa_row_type(s,b) ? sa_fail(s,a) :
+    type==0 || type!=sa_row_type(s,b) ? arena_set2(s,0,2,7,a) :
     a==b ? sv_boolean(s,n,true) :
     type==1 || type==2 ? sv_compare(s,n,11,x,y) :
     type>=3 && type<=6 ? sv_demand(s,n,x,y,0,2) :
-    sa_fail(s,a);
+    arena_set2(s,0,2,7,a);
 
 fn sr_negate(s:ints,n:int,row:int) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -1000,7 +1000,7 @@ fn sr_equal_finish(s:ints,n:int,row:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let depth=ints_get(s,11,0) in
     ints_get(s,0,2)!=0 ? s :
-    row<1 || sa_row_type(s,row)!=2 || depth<1 ? sa_fail(s,row) :
+    row<1 || sa_row_type(s,row)!=2 || depth<1 ? arena_set2(s,0,2,7,row) :
     sr_equal_pop(sv_demand_publish(s,n,row,2),n,depth,row);
 
 fn sr_equal_finish_value(s:ints,n:int) -> ints
@@ -1038,7 +1038,7 @@ fn sv_equal_position(s:ints,n:int,frame:int,index:int) -> ints
 fn sv_equal_unaligned(s:ints,n:int,frame:int,a:int,b:int,extent:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let sample=sv_first(sv_sample(s,a),sv_sample(s,b)) in
-    extent>sl_row_limit() || sample<=0 ? sa_fail(s,a) :
+    extent>sl_row_limit() || sample<=0 ? arena_set2(s,0,2,7,a) :
     sv_equal_position(ints_set(ints_set(ints_set(s,frame+4,ints_get(s,10,0)),
       frame+6,sample),frame+9,extent),n,frame,0);
 
@@ -1068,7 +1068,7 @@ fn sv_equal_sparse_read(s:ints,n:int,frame:int,side:int) -> ints
 fn sv_equal_sparse_start(s:ints,n:int,frame:int,a:int,b:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let first=sv_op(s,a)==23,sample=sv_first(sv_sample(s,a),sv_sample(s,b)) in
-    sample<1 ? sa_fail(s,a) :
+    sample<1 ? arena_set2(s,0,2,7,a) :
     sv_equal_sparse_read(ints_set(ints_set(ints_set(ints_set(
       s,frame+4,ints_get(s,10,0)),frame+5,first ? a : b),
       frame+6,sample),frame+9,first ? 0 : 1),n,frame,0);
@@ -1121,7 +1121,7 @@ fn sv_equal_resume(s:ints,n:int,frame:int,phase:int) -> ints
     phase==10 ? sv_equal_sparse_read(ints_set(s,frame+7,row),n,frame,1) :
     phase==11 ? sr_equal_request(ints_set(s,frame+3,12),n,ints_get(s,frame+7,0),row) :
     phase==12 ? sv_equal_sparse_next(sv_and(s,n,prior,row),n,frame) :
-    sa_fail(s,phase);
+    arena_set2(s,0,2,7,phase);
 
 fn sr_equal_open(s:ints,n:int,frame:int,a:int,b:int) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -1129,13 +1129,13 @@ fn sr_equal_open(s:ints,n:int,frame:int,a:int,b:int) -> ints
     sa_row_type(s,a)==3 || sa_row_type(s,a)==4 ? sv_equal_open(s,n,frame,a,b) :
     x==31 || x==36 ? sr_equal_conditional(s,n,frame,a,b) :
     y==31 || y==36 ? sr_equal_conditional(s,n,frame,b,a) :
-    x!=y ? sa_fail(s,a) :
+    x!=y ? arena_set2(s,0,2,7,a) :
     x==35 && sv_fact(s,a,1)!=sv_fact(s,b,1) ? sr_equal_finish_value(sv_boolean(s,n,false),n) :
     x==35 ? sr_equal_request(ints_set(s,frame+3,1),n,sv_fact(s,a,2),sv_fact(s,b,2)) :
     x==28 && sv_fact(s,a,1)==sv_fact(s,b,1) ?
       sr_equal_request(ints_set(s,frame+3,1),n,sv_fact(s,a,2),sv_fact(s,b,2)) :
     x==30 && sv_fact(s,a,3)==sv_fact(s,b,3) && sv_fact(s,a,6)==sv_fact(s,b,6) ?
-      sr_equal_branch(s,n,frame,a,b) : sa_fail(s,a);
+      sr_equal_branch(s,n,frame,a,b) : arena_set2(s,0,2,7,a);
 
 fn sr_equal_resume(s:ints,n:int,frame:int,phase:int) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -1170,11 +1170,11 @@ fn sc_variant(s:ints,n:int,label:int,payload:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let type=sa_row_type(s,payload) in
     label<=1 || label>n+1 || !sv_value_type(type) ?
-      sa_fail(s,label) : sv_row(s,n,35,label,payload,0,6,0,0);
+      arena_set2(s,0,2,7,label) : sv_row(s,n,35,label,payload,0,6,0,0);
 
 fn sc_choice(s:ints,n:int,condition:int,a:int,b:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = sa_row_type(s,condition)!=2 || sa_row_type(s,a)!=6 || sa_row_type(s,b)!=6 ? sa_fail(s,a) :
+  = sa_row_type(s,condition)!=2 || sa_row_type(s,a)!=6 || sa_row_type(s,b)!=6 ? arena_set2(s,0,2,7,a) :
     a==b || sv_op(s,condition)==18 ? ints_set(s,10,a) :
     sv_op(s,condition)==17 ? ints_set(s,10,b) :
     sv_row(s,n,36,condition,a,b,6,0,0);
@@ -1184,16 +1184,16 @@ fn sc_read_direct(s:ints,n:int,root:int,label:int,fallback:int) -> ints
   = let match=sv_fact(s,root,1)==label,payload=sv_fact(s,root,2) in
     fallback==0 ? sv_boolean(s,n,match) :
     !match ? ints_set(s,10,fallback) :
-    sa_row_type(s,payload)!=sa_row_type(s,fallback) ? sa_fail(s,label) :
+    sa_row_type(s,payload)!=sa_row_type(s,fallback) ? arena_set2(s,0,2,7,label) :
     ints_set(s,10,payload);
 
 fn sc_request(s:ints,n:int,root:int,label:int,fallback:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = ints_get(s,0,2)!=0 ? s :
-    sa_row_type(s,root)!=6 || label<=1 ? sa_fail(s,label) :
+    sa_row_type(s,root)!=6 || label<=1 ? arena_set2(s,0,2,7,label) :
     sv_op(s,root)==36 ?
       sv_demand(s,n,root,label,fallback,3) :
-    sv_op(s,root)==35 ? sc_read_direct(s,n,root,label,fallback) : sa_fail(s,root);
+    sv_op(s,root)==35 ? sc_read_direct(s,n,root,label,fallback) : arena_set2(s,0,2,7,root);
 
 // Optional payload demand for match: absence is an explicit internal
 // value, never a fabricated default of the wrong payload type. A
@@ -1206,9 +1206,9 @@ fn sm_absent(s:ints,n:int) -> ints
 fn sm_request(s:ints,n:int,root:int,label:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = ints_get(s,0,2)!=0 ? s :
-    sa_row_type(s,root)!=6 || label<=1 ? sa_fail(s,label) :
+    sa_row_type(s,root)!=6 || label<=1 ? arena_set2(s,0,2,7,label) :
     sv_op(s,root)==36 ? sv_demand(s,n,root,label,0,4) :
-    sv_op(s,root)!=35 ? sa_fail(s,root) :
+    sv_op(s,root)!=35 ? arena_set2(s,0,2,7,root) :
     sv_fact(s,root,1)==label ? ints_set(s,10,sv_fact(s,root,2)) : sm_absent(s,n);
 
 fn sm_select(s:ints,n:int,condition:int,a:int,b:int) -> ints
@@ -1220,22 +1220,22 @@ fn sm_select(s:ints,n:int,condition:int,a:int,b:int) -> ints
 fn sm_skip_arm(s:ints,t:ints,at:int,frame:int,test:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let end=ints_get(t,at+3,0),cursor=ints_get(s,frame+1,0) in
-    end<=cursor ? sa_fail(s,cursor) :
+    end<=cursor ? arena_set2(s,0,2,7,cursor) :
     ints_set(sl_bind(s,test),frame+1,end);
 
 fn sm_binder(s:ints,t:ints,n:int,at:int,frame:int,subject:int,label:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let test=sl_local(s,frame,ints_get(t,at+4,0)) in
-    sa_row_type(s,test)!=2 || sa_row_type(s,subject)!=6 ? sa_fail(s,subject) :
+    sa_row_type(s,test)!=2 || sa_row_type(s,subject)!=6 ? arena_set2(s,0,2,7,subject) :
     sv_op(s,test)==17 ? sm_skip_arm(s,t,at,frame,test) :
     ints_get(t,at+5,0)==0 ? sl_bind(s,test) :
     sv_read_started(sm_request(s,n,subject,label));
 
 fn sm_arm_select(s:ints,n:int,test:int,body:int,prior:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = sa_row_type(s,test)!=2 ? sa_fail(s,test) :
+  = sa_row_type(s,test)!=2 ? arena_set2(s,0,2,7,test) :
     sv_op(s,test)==17 ? (prior>0 ? sl_bind(s,prior) : sl_bind_value(sm_absent(s,n))) :
-    body<1 || sa_row_type(s,body)==0 || sa_row_type(s,body)==7 ? sa_fail(s,body) :
+    body<1 || sa_row_type(s,body)==0 || sa_row_type(s,body)==7 ? arena_set2(s,0,2,7,body) :
     prior==0 || sv_op(s,prior)==39 || sv_op(s,test)==18 ? sl_bind(s,body) :
     sl_bind_value(sr_select_value(s,n,test,body,prior));
 
@@ -1247,7 +1247,7 @@ fn sm_arm(s:ints,t:ints,n:int,at:int,frame:int) -> ints
       body=sl_local(s,frame,ints_get(t,at+2,0)),
       previous=ints_get(t,at+3,0) in
     binder<1 || binder>=cursor || ints_get(t,binderAt,0)!=39 ||
-    ints_get(t,binderAt+3,0)!=cursor ? sa_fail(s,cursor) :
+    ints_get(t,binderAt+3,0)!=cursor ? arena_set2(s,0,2,7,cursor) :
     sm_arm_select(s,n,test,body,previous==0 ? 0 : sl_local(s,frame,previous));
 
 fn sv_struct_request(s:ints,n:int,root:int,label:int,fallback:int,kind:int) -> ints
@@ -1261,7 +1261,7 @@ fn sv_struct_finish(s:ints,n:int,row:int,kind:int) -> ints
       type=sa_row_type(s,row) in
     ints_get(s,0,2)!=0 ? s :
     row<1 || depth<1 || type==0 ||
-    kind==3 && type!=(fallback==0 ? 2 : sa_row_type(s,fallback)) ? sa_fail(s,row) :
+    kind==3 && type!=(fallback==0 ? 2 : sa_row_type(s,fallback)) ? arena_set2(s,0,2,7,row) :
     sv_read_pop(sv_demand_publish(s,n,row,kind),depth,row);
 
 fn sv_struct_finish_value(s:ints,n:int,kind:int) -> ints
@@ -1277,7 +1277,7 @@ fn sv_struct_step(s:ints,n:int,at:int,kind:int) -> ints
       n,sv_fact(s,root,3),label,fallback,kind) :
     phase==2 ? sv_struct_finish_value(kind==4 ?
       sm_select(s,n,sv_fact(s,root,1),ints_get(s,at+5,0),returned) :
-      sr_select_value(s,n,sv_fact(s,root,1),ints_get(s,at+5,0),returned),n,kind) : sa_fail(s,phase);
+      sr_select_value(s,n,sv_fact(s,root,1),ints_get(s,at+5,0),returned),n,kind) : arena_set2(s,0,2,7,phase);
 
 fn sc_read(s:ints,n:int,root:int,label:int,fallback:int) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -1297,7 +1297,7 @@ fn sv_negative_one(s:ints,n:int) -> ints
 
 fn sv_text_at(s:ints,n:int,view:int,index:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = sa_row_type(s,view)!=3 ? sa_fail(s,view) :
+  = sa_row_type(s,view)!=3 ? arena_set2(s,0,2,7,view) :
     sv_text_at_ready(sv_negative_one(s,n),n,view,index);
 
 fn sv_text_at_ready(s:ints,n:int,view:int,index:int) -> ints
@@ -1311,9 +1311,9 @@ fn sv_template(s:ints,t:ints,n:int,at:int,frame:int,op:int) -> ints
       z=c>0 ? sl_local(s,frame,c) : 0 in
     ints_get(t,at+4,0)==1 && (op==22 || op==23 || op==25 || op==26) &&
       (!sv_int_sequence(s,x) || op==22 && !sv_int_sequence(s,y) ||
-        (op==23 || op==26) && sa_row_type(s,z)!=1) ? sa_fail(s,x) :
+        (op==23 || op==26) && sa_row_type(s,z)!=1) ? arena_set2(s,0,2,7,x) :
     op==20 ? sl_bind_value(sv_empty(s,n,ints_get(t,at+4,0)==3 ? 3 : 4)) :
-    op==21 ? (sa_row_type(s,y)!=ints_get(t,at+4,0) ? sa_fail(s,y) : sl_bind_value(sv_append(s,n,x,y))) :
+    op==21 ? (sa_row_type(s,y)!=ints_get(t,at+4,0) ? arena_set2(s,0,2,7,y) : sl_bind_value(sv_append(s,n,x,y))) :
     op==22 && sa_row_type(s,x)==4 && sa_row_type(s,y)==4 ? sl_bind_value(sv_concat(s,n,x,y)) :
     op==23 ? sl_bind_value(sv_update(s,n,x,y,z)) :
     op==25 && sa_row_type(s,x)==4 ? sl_bind(s,sv_length(s,x)) :
@@ -1333,7 +1333,7 @@ fn sv_template(s:ints,t:ints,n:int,at:int,frame:int,op:int) -> ints
     op==47 ? sv_text_at(s,n,x,y) :
     op==48 && sa_row_type(s,x)==3 && sa_row_type(s,y)==3 ? sl_bind_value(sv_concat(s,n,x,y)) :
     op==49 ? sl_bind_value(sv_slice(s,n,x,y,z)) :
-    op==50 ? sl_bind_value(sv_text_append(s,n,x,b)) : sa_fail(s,op);
+    op==50 ? sl_bind_value(sv_text_append(s,n,x,b)) : arena_set2(s,0,2,7,op);
 
 fn sl_ordinary(s:ints,t:ints,n:int,at:int,frame:int,op:int) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -1347,9 +1347,9 @@ fn sl_ordinary(s:ints,t:ints,n:int,at:int,frame:int,op:int) -> ints
     arity>=2 && (b<1 || b>=cursor || y<1) ||
     arity==3 && (c<1 || c>=cursor || z<1) ||
     arity==3 && (xt!=2 || yt==0 || yt!=zt) ||
-    arity>0 && arity<3 && !sa_types_ok(op,xt,yt) ? sa_fail(s,cursor) :
+    arity>0 && arity<3 && !sa_types_ok(op,xt,yt) ? arena_set2(s,0,2,7,cursor) :
     (op==11 || op==12) && xt>=3 && xt<=6 ? sr_equal_start(s,n,op,x,y) :
-    arity>0 && arity<3 && (xt>2 || yt>2) ? sa_fail(s,cursor) :
+    arity>0 && arity<3 && (xt>2 || yt>2) ? arena_set2(s,0,2,7,cursor) :
     op==16 && (yt==4 || yt==3) ? sl_bind_value(sv_choice(s,n,x,y,z)) :
     op==16 && yt==5 ? sl_bind_value(sr_choice(s,n,x,y,z)) :
     op==16 && yt==6 ? sl_bind_value(sc_choice(s,n,x,y,z)) :
@@ -1363,7 +1363,7 @@ fn sl_formal(s:ints,t:ints,at:int,frame:int,symbol:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let arg=ints_get(t,at+1,-1),row=ints_get(s,frame+4+arg,0) in
     arg<0 || arg>=ints_get(t,sl_meta(symbol)+6,0) || row<1 ||
-      sa_row_type(s,row)!=ints_get(t,at+4,0) ? sa_fail(s,symbol) : sl_bind(s,row);
+      sa_row_type(s,row)!=ints_get(t,at+4,0) ? arena_set2(s,0,2,7,symbol) : sl_bind(s,row);
 
 fn sl_expand_step(s:ints,i:int,t:ints,n:int) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -1372,7 +1372,7 @@ fn sl_expand_step(s:ints,i:int,t:ints,n:int) -> ints
       at=ints_get(t,meta+3,0)+11*(cursor-1),op=ints_get(t,at,0) in
     ints_get(s,0,2)!=0 ? s :
     ints_get(s,11,0)>0 ? sv_read_step(s,n) :
-    ints_get(s,5,0)<1 || cursor<1 || count<1 ? sa_fail(s,symbol) :
+    ints_get(s,5,0)<1 || cursor<1 || count<1 ? arena_set2(s,0,2,7,symbol) :
     cursor>count ? sl_return(s,t,n,symbol,frame) :
     op==0 ? ints_set(ints_set(s,ints_get(s,frame+2,0)+cursor-1,0),frame+1,cursor+1) :
     op==1 ? sl_formal(s,t,at,frame,symbol) :
@@ -1386,8 +1386,7 @@ fn sl_expand_chunk(work:ints,inventory:ints,n:int) -> ints
 // Affine layout of the existing one-process source compiler. A fixed
 // virtual machine-row arena is demand-paged, and all live traversal
 // storage is linear in the original source or reachable graph.
-fn frontend_link_parse_base(n:int) -> int ensures result==69*n+3380 = frontend_arithmetic_base(n)+sa_graph_words(n);
-fn frontend_link_inventory_base(n:int) -> int ensures result==89*n+3403 = frontend_link_parse_base(n)+pg_workspace(n);
+fn frontend_link_inventory_base(n:int) -> int ensures result==89*n+3403 = frontend_code_base(n)+pg_workspace(n);
 fn frontend_link_expansion_base(n:int) -> int ensures result==126*n+3476 = frontend_link_inventory_base(n)+sl_inventory_words(n);
 fn frontend_link_code_base(n:int) -> int ensures result==143*n+2297331 = frontend_link_expansion_base(n)+sl_expansion_words(n);
 fn frontend_link_code_words(n:int) -> int ensures result==5439552 = xc_scalar_capacity(sl_row_limit());

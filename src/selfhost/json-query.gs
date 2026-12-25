@@ -6,19 +6,19 @@
 fn json_query_equal_step(equal:bool,i:int,s:ints,key:ints)->bool =
   equal && ints_get(s,10+i,-1)==ints_get(key,i,-2);
 fn json_query_equal(s:ints,key:ints)->bool =
-  utf8_count(s)==ints_len(key) && iterate(json_query_equal_step,ints_len(key),true,s,key);
+  arena_get(s,2)==ints_len(key) && iterate(json_query_equal_step,ints_len(key),true,s,key);
 fn json_query_result(s:ints,value:int,matches:int,keyNode:int,cursor:int)->ints =
   ints_set(ints_set(ints_set(ints_set(s,3,value),4,matches),5,keyNode),9,cursor);
 fn json_query_error(s:ints,status:int)->ints =
   json_query_result(utf8_fail(s,status),-1,0,-1,-1);
 fn json_query_decoded(s:ints,key:ints,keyNode:int,value:int,cursor:int,
     previous:int,previousKey:int,matches:int,lastWins:bool)->ints =
-  utf8_status(s)!=1 ? json_query_error(s,utf8_status(s)) :
+  arena_get_d3(s,0)!=1 ? json_query_error(s,arena_get_d3(s,0)) :
   let equal=json_query_equal(s,key) in
   let select=equal && (matches==0 || lastWins) in
   json_query_result(s,select?value:previous,matches+(equal?1:0),select?keyNode:previousKey,cursor);
 fn json_query_step(s:ints,i:int,tape:ints,input:ints,n:int,key:ints,lastWins:bool)->ints =
-  utf8_status(s)!=1 || ints_get(s,9,-1)<0 ? s :
+  arena_get_d3(s,0)!=1 || ints_get(s,9,-1)<0 ? s :
   let keyNode=ints_get(s,9,-1) in
   let value=json_node_next(tape,keyNode) in
   let cursor=json_node_next(tape,value) in

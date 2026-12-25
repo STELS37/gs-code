@@ -101,11 +101,8 @@ fn sha256_protocol_header()->int ensures result==192;
 fn sha256_protocol_status()->int ensures result==188;
 fn sha256_protocol_start()->int ensures result==189;
 fn sha256_protocol_length()->int ensures result==190;
-fn sha256_packed_words(n:int)->int=u32_shr(n,2)+(u32_and(n,3)==0?0:1);
-fn sha256_copy_word(s:ints,i:int,src:int,dst:int)->ints
-  = ints_set(s,dst+i,arena_get(s,src+i));
-fn sha256_save_iv(s:ints)->ints=iterate(sha256_copy_word,8,s,0,96);
-fn sha256_reset_iv(s:ints)->ints=iterate(sha256_copy_word,8,s,96,0);
+fn sha256_save_iv(s:ints)->ints=iterate(arena_copy_at,8,s,0,96);
+fn sha256_reset_iv(s:ints)->ints=iterate(arena_copy_at,8,s,96,0);
 fn sha256_digest_word(s:ints,i:int,dst:int)->ints
   = ints_set(s,dst+i,sha256_bswap(arena_get(s,i)));
 fn sha256_le_mask(n:int)->int
@@ -169,10 +166,10 @@ fn sha256_protocol_publish(s:ints,key:int,length:int)->ints
     ints_set(ints_set(ints_set(clean,188,1),189,768),190,length);
 fn sha256_protocol(s:ints,mode:int,keyBytes:int,dataBytes:int,infoBytes:int,length:int)->ints
   =
-    let key=192+sha256_packed_words(length) in
-    let data=key+sha256_packed_words(keyBytes) in
-    let info=data+sha256_packed_words(dataBytes)+8 in
-    let end=info+sha256_packed_words(infoBytes+1) in
+    let key=192+arena_packed_words(length) in
+    let data=key+arena_packed_words(keyBytes) in
+    let info=data+arena_packed_words(dataBytes)+8 in
+    let end=info+arena_packed_words(infoBytes+1) in
     mode<0 || mode>2 || keyBytes<0 || dataBytes<0 || infoBytes<0 || length<0 ||
       keyBytes>4294967231 || dataBytes>4294967231 || infoBytes>4294967198 ||
       length>8160 || end>ints_len(s) ||

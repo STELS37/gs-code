@@ -13,9 +13,6 @@ fn si_address(n:int,id:int) -> int
 fn si_get(s:ints,n:int,id:int,slot:int) -> int
   ensures result==ints_get(s,9+n+3*(id-1)+slot,0);
 
-fn si_fail(s:ints,token:int) -> ints
-  ensures ints_len(result)==ints_len(s)
-  = ints_set(ints_set(s,0,2),7,token);
 
 fn si_seek(s:ints,index:int,n:int,c:int) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -28,7 +25,7 @@ fn si_finish(s:ints,n:int,c:int) -> ints
   = let found=ints_get(s,6,0),parent=ints_get(s,3,0),
       id=ints_get(s,2,0)+1,at=si_address(n,id),p=si_address(n,parent) in
     found>0 ? ints_set(s,3,found) :
-    parent<1 || at+2>=ints_len(s) ? si_fail(s,ints_get(s,5,0)) :
+    parent<1 || at+2>=ints_len(s) ? arena_set2(s,0,2,7,ints_get(s,5,0)) :
     ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s,
       at,0),at+1,si_get(s,n,parent,0)),at+2,c),p,id),2,id),3,id);
 
@@ -37,7 +34,7 @@ fn si_char(s:ints,index:int,u:ints,n:int) -> ints
   = let c=ints_get(u,ints_get(s,4,0)+index,-1),k=lexical_class(c),
       child=si_get(s,n,ints_get(s,3,0),0) in
     ints_get(s,0,2)!=0 ? s :
-    k!=2 && k!=3 && c!=46 ? si_fail(s,ints_get(s,5,0)) :
+    k!=2 && k!=3 && c!=46 ? arena_set2(s,0,2,7,ints_get(s,5,0)) :
     si_finish(iterate(si_seek,64,ints_set(s,6,child),n,c),n,c);
 
 fn si_remember(s:ints,i:int) -> ints
@@ -48,7 +45,7 @@ fn si_token(s:ints,i:int,t:ints,u:ints,n:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let start=pg_fact(t,i,5),end=pg_fact(t,i,6) in
     ints_get(s,0,2)!=0 ? s :
-    start<0 || end<start || end>ints_len(u) ? si_fail(s,i) :
+    start<0 || end<start || end>ints_len(u) ? arena_set2(s,0,2,7,i) :
     end>start && lexical_class(ints_get(u,start,-1))==2 ?
       si_remember(iterate(si_char,end-start,ints_set(ints_set(ints_set(s,3,1),4,start),5,i),u,n),i) :
       ints_set(s,8+i,0);
@@ -67,7 +64,7 @@ fn si_index(work:ints,tokens:ints,units:ints) -> ints
   ensures ints_len(result)==ints_len(work)
   = let n=ints_get(tokens,1,-1) in
     ints_get(tokens,0,0)!=1 || n<0 || ints_len(tokens)<pg_token_capacity(n) ||
-      ints_len(work)<si_capacity(n,ints_len(units)) ? si_fail(work,0) :
+      ints_len(work)<si_capacity(n,ints_len(units)) ? arena_set2(work,0,2,7,0) :
     si_complete(iterate(si_token,n+1,si_init(work,n),tokens,units,n));
 
 // Direct symbol-to-declaration addressing after interning. Every
@@ -79,7 +76,7 @@ fn si_decl_step(s:ints,index:int,m:ints,symbols:ints,n:int) -> ints
       token=ints_get(m,at+2,-1),symbol=ints_get(symbols,8+token,0) in
     ints_get(s,0,2)!=0 || kind!=10 ? s :
     symbol<=1 || 8+symbol>=ints_len(s) || ints_get(s,8+symbol,0)!=0 ?
-      si_fail(s,token) :
+      arena_set2(s,0,2,7,token) :
     ints_set(ints_set(s,8+symbol,id),2,ints_get(s,2,0)+1);
 
 
@@ -89,7 +86,7 @@ fn si_declarations(work:ints,module:ints,symbols:ints,n:int) -> ints
     ints_get(module,0,0)!=1 || ints_get(symbols,0,0)!=1 ||
       n<0 || n!=ints_get(symbols,1,-1) || count<0 || count>2*n ||
       ints_len(module)<pg_workspace(n) || nodes<1 || ints_len(work)<9+nodes ?
-      si_fail(work,0) :
+      arena_set2(work,0,2,7,0) :
     si_complete(iterate(si_decl_step,count,iterate(arena_zero,ints_len(work),work),module,symbols,n));
 
 

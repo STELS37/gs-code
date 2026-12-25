@@ -273,9 +273,6 @@ fn pg_token_capacity(n:int) -> int
   ensures result==8+7*(n+1)
   = 8+7*(n+1);
 
-fn pg_token_error(s:ints,status:int,at:int) -> ints
-  ensures ints_len(result)==ints_len(s)
-  = ints_set(ints_set(s,0,status),4,at);
 
 fn pg_token_marker(u:ints,kind:int,start:int,end:int,prefix:int) -> int
   ensures result==(kind==9 && end==start+3 && ints_get(u,start,-1)==108 &&
@@ -296,7 +293,7 @@ fn pg_token_finish(s:ints,u:ints,at:int) -> ints
 fn pg_token_row(s:ints,kind:int,prefix:int,binding:int,right:int,chain:int,at:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let count=ints_get(s,1,0), row=8+7*count in
-    count<0 || row+6>=ints_len(s) ? pg_token_error(s,3,at) :
+    count<0 || row+6>=ints_len(s) ? arena_set2(s,0,3,4,at) :
     ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s,
       row,kind),row+1,prefix),row+2,binding),row+3,right),row+4,chain),
       row+5,at),row+6,at),1,count+1),2,count+1);
@@ -317,7 +314,7 @@ fn pg_token_begin(s:ints,u:ints,g:ints,mode:int,at:int) -> ints
 fn pg_token_eof(s:ints,u:ints,at:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let count=ints_get(s,1,0) in
-    count<0 || 8+7*count+6>=ints_len(s) ? pg_token_error(s,3,at) :
+    count<0 || 8+7*count+6>=ints_len(s) ? arena_set2(s,0,3,4,at) :
     ints_set(ints_set(pg_token_row(pg_token_finish(s,u,at),0,0,-1,0,0,at),1,count),0,1);
 
 // Shared token transition. The mark may come from a trace region or
@@ -327,14 +324,14 @@ fn pg_token_apply(s:ints,i:int,m:int,u:ints,g:ints) -> ints
   = let active=ints_get(s,2,0),
       mode=ints_get(s,3,0), c=ints_get(u,i,-1) in
     ints_get(s,0,3)!=0 ? s :
-    m==200 ? pg_token_error(s,2,i) :
-    m==201 ? pg_token_error(s,2,ints_get(s,8+7*(active-1)+5,i)) :
-    i==ints_len(u) ? (m==0 ? pg_token_eof(s,u,i) : pg_token_error(s,3,i)) :
-    c<0 || c>65535 ? pg_token_error(s,3,i) :
+    m==200 ? arena_set2(s,0,2,4,i) :
+    m==201 ? arena_set2(s,0,2,4,ints_get(s,8+7*(active-1)+5,i)) :
+    i==ints_len(u) ? (m==0 ? pg_token_eof(s,u,i) : arena_set2(s,0,3,4,i)) :
+    c<0 || c>65535 ? arena_set2(s,0,3,4,i) :
     m>=101 && m<=107 ? pg_token_begin(s,u,g,m-100,i) :
     m>=0 && m<=5 || m>=10 && m<=15 ?
       (active>0 && mode==2 && c==46 ? ints_set(s,8+7*(active-1),1) : s) :
-    pg_token_error(s,3,i);
+    arena_set2(s,0,3,4,i);
 
 fn pg_token_step(s:ints,i:int,marks:ints,u:ints,g:ints) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -343,7 +340,7 @@ fn pg_token_step(s:ints,i:int,marks:ints,u:ints,g:ints) -> ints
 fn pg_tokens(work:ints,marks:ints,units:ints,grammar:ints) -> ints
   ensures ints_len(result)==ints_len(work)
   = ints_len(work)<8 || ints_len(marks)!=ints_len(units)+1 || ints_len(grammar)!=3200 ?
-      pg_token_error(work,3,0) :
+      arena_set2(work,0,3,4,0) :
     iterate(pg_token_step,ints_len(marks),
       ints_set(ints_set(ints_set(ints_set(ints_set(work,0,0),1,0),2,0),3,0),4,0),
       marks,units,grammar);

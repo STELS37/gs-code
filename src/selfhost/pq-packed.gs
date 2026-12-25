@@ -1,7 +1,6 @@
 // Shared packed little-endian bytes, bit fields and relocatable FIPS 202
 // sponge. The mathematical region is immutable; the physical compiler
 // admits exclusive ownership and reuses the same arena.
-fn pq_words(n:int)->int=u32_shr(n,2)+(u32_and(n,3)==0?0:1);
 fn pq_mask(n:int)->int=n<=0?0:n>=32?4294967295:u32_sub(u32_shl(1,n),1);
 // floor(n/rate) for the five FIPS 202 rates in 32-bit words.
 // floor(2^32/rate) gives an estimate at most one below the quotient.
@@ -16,7 +15,6 @@ fn pq_put_byte(s:ints,base:int,i:int,v:int)->ints
     let at=base+u32_shr(i,2) in
     let shift=8*u32_and(i,3) in
     ints_set(s,at,u32_or(u32_and(arena_get(s,at),u32_xor(u32_shl(255,shift),4294967295)),u32_shl(u32_and(v,255),shift)));
-fn pq_copy(s:ints,i:int,src:int,dst:int)->ints=ints_set(s,dst+i,arena_get(s,src+i));
 fn pq_copy_byte(s:ints,i:int,src:int,dst:int)->ints=pq_put_byte(s,dst,i,pq_byte(s,src,i));
 fn pq_bits(s:ints,base:int,offset:int,width:int)->int
   =
@@ -60,13 +58,13 @@ fn pq_sponge(s:ints,base:int,src:int,size:int,rate:int,suffix:int)->ints
 fn pq_squeeze_block(s:ints,i:int,base:int,dst:int,rate:int,size:int)->ints
   =
     let state=i==0?s:keccak_permute_at(s,base) in
-    let count=pq_words(size)-i*rate in
-    iterate(pq_copy,count<rate?count:rate,state,base,dst+i*rate);
+    let count=arena_packed_words(size)-i*rate in
+    iterate(arena_copy_at,count<rate?count:rate,state,base,dst+i*rate);
 fn pq_squeeze_finish(s:ints,dst:int,size:int)->ints
-  = size==0?s:ints_set(s,dst+pq_words(size)-1,u32_and(arena_get(s,dst+pq_words(size)-1),pq_mask(u32_and(size,3)==0?32:8*u32_and(size,3))));
+  = size==0?s:ints_set(s,dst+arena_packed_words(size)-1,u32_and(arena_get(s,dst+arena_packed_words(size)-1),pq_mask(u32_and(size,3)==0?32:8*u32_and(size,3))));
 fn pq_squeeze(s:ints,base:int,dst:int,rate:int,size:int)->ints
   =
-    let words=pq_words(size) in
+    let words=arena_packed_words(size) in
     let blocks=pq_rate_quotient(words+rate-1,rate) in
     pq_squeeze_finish(iterate(pq_squeeze_block,blocks,s,base,dst,rate,size),dst,size);
 fn pq_hash(s:ints,base:int,src:int,size:int,dst:int,rate:int,suffix:int,length:int)->ints

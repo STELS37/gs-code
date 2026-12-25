@@ -95,17 +95,16 @@ fn gcm_mul_step(s:ints,i:int)->ints
       80,z0),81,z1),82,z2),83,z3);
 fn gcm_begin_mul(s:ints,i:int)->ints
   = ints_set(ints_set(ints_set(s,76+i,arena_get(s,68+i)),80+i,0),84+i,u32_xor(arena_get(s,84+i),arena_get(s,72+i)));
-fn gcm_copy(s:ints,i:int,src:int,dst:int)->ints = ints_set(s,dst+i,arena_get(s,src+i));
 fn gcm_hash_block(s:ints)->ints
-  = iterate(gcm_copy,4,iterate(gcm_mul_step,128,iterate(gcm_begin_mul,4,s)),80,72);
+  = iterate(arena_copy_at,4,iterate(gcm_mul_step,128,iterate(gcm_begin_mul,4,s)),80,72);
 fn gcm_block(s:ints,i:int,base:int)->ints
-  = gcm_hash_block(iterate(gcm_copy,4,s,base+4*i,84));
+  = gcm_hash_block(iterate(arena_copy_at,4,s,base+4*i,84));
 fn gcm_init(s:ints)->ints
   = let a=aes256_expand(s) in
     let h=aes256_block(iterate(arena_zero_at,4,a,60)) in
-    let y=iterate(arena_zero_at,4,iterate(gcm_copy,4,h,60,68),72) in
+    let y=iterate(arena_zero_at,4,iterate(arena_copy_at,4,h,60,68),72) in
     let j=ints_set(y,91,1) in
-    iterate(gcm_copy,4,aes256_block(iterate(gcm_copy,4,j,88,60)),60,92);
+    iterate(arena_copy_at,4,aes256_block(iterate(arena_copy_at,4,j,88,60)),60,92);
 fn gcm_byte_mask(n:int)->int
   = n>=4?4294967295:n<=0?0:u32_shl(4294967295,8*(4-n));
 fn gcm_pad_word(s:ints,i:int,base:int,remain:int)->ints
@@ -118,7 +117,7 @@ fn gcm_ctr_word(s:ints,i:int,base:int,remain:int)->ints
   = ints_set(s,base+i,u32_and(u32_xor(arena_get(s,base+i),arena_get(s,60+i)),gcm_byte_mask(remain-4*i)));
 fn gcm_ctr(s:ints,i:int,base:int,size:int)->ints
   = let next=ints_set(s,91,u32(arena_get(s,91)+1)) in
-    iterate(gcm_ctr_word,4,aes256_block(iterate(gcm_copy,4,next,88,60)),base+4*i,size-16*i);
+    iterate(gcm_ctr_word,4,aes256_block(iterate(arena_copy_at,4,next,88,60)),base+4*i,size-16*i);
 fn gcm_encrypt_block(s:ints,i:int,base:int,size:int)->ints
   = gcm_block(gcm_ctr(s,i,base,size),i,base);
 fn gcm_length_block(s:ints,aad_bytes:int,data_bytes:int)->ints

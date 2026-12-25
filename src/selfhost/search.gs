@@ -4,9 +4,7 @@
 // Header: active token length/base, input length, token start+1, output length.
 // UTF-16 units begin at slot 5; all offsets and extents are exact integers.
 fn search_header()->int = 5;
-fn search_word_length(s:ints)->int = ints_get(s,0,0);
-fn search_word_base(s:ints)->int = ints_get(s,1,0);
-fn search_word_unit(s:ints,i:int)->int = i<0?-1:ints_get(s,search_word_base(s)+i,-1);
+fn search_word_unit(s:ints,i:int)->int = i<0?-1:ints_get(s,arena_get(s,1)+i,-1);
 fn search_ru_unit(word:ints,i:int)->int
   = let c=search_word_unit(word,i) in c==1105?1077:c;
 fn search_ru_vowel(c:int)->bool
@@ -17,12 +15,12 @@ fn search_ru_vowel(c:int)->bool
 fn search_ru_rv_step(s:int,i:int,word:ints)->int
   = s>0?s:(search_ru_vowel(search_ru_unit(word,i))?i+1:0);
 fn search_ru_rv(word:ints)->int
-  = let p=iterate(search_ru_rv_step,search_word_length(word),0,word) in p==0?search_word_length(word):p;
+  = let p=iterate(search_ru_rv_step,arena_get(word,0),0,word) in p==0?arena_get(word,0):p;
 fn search_ru_r2_step(s:int,i:int,word:ints)->int
   = let vowel=search_ru_vowel(search_ru_unit(word,i)) in
     s==0?(vowel?1:0):s==1?(vowel?1:2):s==2?(vowel?3:2):s==3?(vowel?3:i+4):s;
 fn search_ru_r2(word:ints)->int
-  = let p=iterate(search_ru_r2_step,search_word_length(word),0,word) in p>3?p-3:search_word_length(word);
+  = let p=iterate(search_ru_r2_step,arena_get(word,0),0,word) in p>3?p-3:arena_get(word,0);
 
 fn search_ru_pg_g1(word:ints,n:int,start:int)->int
   =
@@ -233,7 +231,7 @@ fn search_ru_tidy(word:ints,n:int,rv:int)->int
     p-2>=rv && search_ru_unit(word,p-1)==1085 && search_ru_unit(word,p-2)==1085 ? p-1 :
     sup==0 && p-1>=rv && search_ru_unit(word,p-1)==1100 ? p-1 : p;
 fn search_ru_length(word:ints)->int
-  = let n=search_word_length(word) in
+  = let n=arena_get(word,0) in
     let rv=search_ru_rv(word) in
     let r2=search_ru_r2(word) in
     let a=search_ru_step_one(word,n,rv) in
@@ -299,9 +297,9 @@ fn search_en_cvc(state:int)->bool
   = state==9 || state==16;
 
 fn search_en_append_e(s:ints,n:int)->ints
-  = ints_set(ints_set(s,search_word_base(s)+(n+1)-1,101),0,n+1);
+  = ints_set(ints_set(s,arena_get(s,1)+(n+1)-1,101),0,n+1);
 fn search_en_step1a(s:ints)->ints
-  = let n=search_word_length(s) in
+  = let n=arena_get(s,0) in
     let a=search_en_char(s,n-1) in let b=search_en_char(s,n-2) in
     let c=search_en_char(s,n-3) in
     n>=4 && a==115 && b==101 && (c==105 || (n>=5 && c==115 && search_en_char(s,n-4)==115))?
@@ -313,7 +311,7 @@ fn search_en_after_1b(s:ints,n:int,state:int)->ints
     n>=2 && a==b && !search_en_vowel(a) && a!=121 && a!=108 && a!=115 && a!=122?arena_set0(s,n-1):
     search_en_cvc(state)?search_en_append_e(s,n):arena_set0(s,n);
 fn search_en_step1b(s:ints)->ints
-  = let n=search_word_length(s) in
+  = let n=arena_get(s,0) in
     let a=search_en_char(s,n-1) in let b=search_en_char(s,n-2) in let c=search_en_char(s,n-3) in
     n>=4 && a==100 && b==101 && c==101?
       (search_en_m_gt_zero(search_en_measure(s,n-3))?arena_set0(s,n-1):s):
@@ -322,34 +320,34 @@ fn search_en_step1b(s:ints)->ints
       let state=search_en_measure(s,n-k) in
       search_en_has_vowel(state)?search_en_after_1b(s,n-k,state):s;
 fn search_en_step1c(s:ints)->ints
-  = let n=search_word_length(s) in
-    n>=2 && search_en_char(s,n-1)==121 && search_en_has_vowel(search_en_measure(s,n-1))?ints_set(s,search_word_base(s)+(n)-1,105):s;
+  = let n=arena_get(s,0) in
+    n>=2 && search_en_char(s,n-1)==121 && search_en_has_vowel(search_en_measure(s,n-1))?ints_set(s,arena_get(s,1)+(n)-1,105):s;
 fn search_en_step2(s:ints)->ints
-  = let n=search_word_length(s) in
-    (n>7 && search_en_char(s,n-7)==97 && search_en_char(s,n-6)==116 && search_en_char(s,n-5)==105 && search_en_char(s,n-4)==111 && search_en_char(s,n-3)==110 && search_en_char(s,n-2)==97 && search_en_char(s,n-1)==108)? (search_en_m_gt_zero(search_en_measure(s,n-7))?ints_set(ints_set(s,search_word_base(s)+(n-7+3)-1,101),0,n-4):s):
-    (n>7 && search_en_char(s,n-7)==105 && search_en_char(s,n-6)==122 && search_en_char(s,n-5)==97 && search_en_char(s,n-4)==116 && search_en_char(s,n-3)==105 && search_en_char(s,n-2)==111 && search_en_char(s,n-1)==110)? (search_en_m_gt_zero(search_en_measure(s,n-7))?ints_set(ints_set(s,search_word_base(s)+(n-7+3)-1,101),0,n-4):s):
+  = let n=arena_get(s,0) in
+    (n>7 && search_en_char(s,n-7)==97 && search_en_char(s,n-6)==116 && search_en_char(s,n-5)==105 && search_en_char(s,n-4)==111 && search_en_char(s,n-3)==110 && search_en_char(s,n-2)==97 && search_en_char(s,n-1)==108)? (search_en_m_gt_zero(search_en_measure(s,n-7))?ints_set(ints_set(s,arena_get(s,1)+(n-7+3)-1,101),0,n-4):s):
+    (n>7 && search_en_char(s,n-7)==105 && search_en_char(s,n-6)==122 && search_en_char(s,n-5)==97 && search_en_char(s,n-4)==116 && search_en_char(s,n-3)==105 && search_en_char(s,n-2)==111 && search_en_char(s,n-1)==110)? (search_en_m_gt_zero(search_en_measure(s,n-7))?ints_set(ints_set(s,arena_get(s,1)+(n-7+3)-1,101),0,n-4):s):
     (n>7 && search_en_char(s,n-7)==105 && search_en_char(s,n-6)==118 && search_en_char(s,n-5)==101 && search_en_char(s,n-4)==110 && search_en_char(s,n-3)==101 && search_en_char(s,n-2)==115 && search_en_char(s,n-1)==115)? (search_en_m_gt_zero(search_en_measure(s,n-7))?ints_set(s,0,n-4):s):
     (n>7 && search_en_char(s,n-7)==102 && search_en_char(s,n-6)==117 && search_en_char(s,n-5)==108 && search_en_char(s,n-4)==110 && search_en_char(s,n-3)==101 && search_en_char(s,n-2)==115 && search_en_char(s,n-1)==115)? (search_en_m_gt_zero(search_en_measure(s,n-7))?ints_set(s,0,n-4):s):
     (n>7 && search_en_char(s,n-7)==111 && search_en_char(s,n-6)==117 && search_en_char(s,n-5)==115 && search_en_char(s,n-4)==110 && search_en_char(s,n-3)==101 && search_en_char(s,n-2)==115 && search_en_char(s,n-1)==115)? (search_en_m_gt_zero(search_en_measure(s,n-7))?ints_set(s,0,n-4):s):
     (n>6 && search_en_char(s,n-6)==116 && search_en_char(s,n-5)==105 && search_en_char(s,n-4)==111 && search_en_char(s,n-3)==110 && search_en_char(s,n-2)==97 && search_en_char(s,n-1)==108)? (search_en_m_gt_zero(search_en_measure(s,n-6))?ints_set(s,0,n-2):s):
-    (n>6 && search_en_char(s,n-6)==98 && search_en_char(s,n-5)==105 && search_en_char(s,n-4)==108 && search_en_char(s,n-3)==105 && search_en_char(s,n-2)==116 && search_en_char(s,n-1)==105)? (search_en_m_gt_zero(search_en_measure(s,n-6))?ints_set(ints_set(ints_set(s,search_word_base(s)+(n-6+2)-1,108),search_word_base(s)+(n-6+3)-1,101),0,n-3):s):
+    (n>6 && search_en_char(s,n-6)==98 && search_en_char(s,n-5)==105 && search_en_char(s,n-4)==108 && search_en_char(s,n-3)==105 && search_en_char(s,n-2)==116 && search_en_char(s,n-1)==105)? (search_en_m_gt_zero(search_en_measure(s,n-6))?ints_set(ints_set(ints_set(s,arena_get(s,1)+(n-6+2)-1,108),arena_get(s,1)+(n-6+3)-1,101),0,n-3):s):
     (n>5 && search_en_char(s,n-5)==101 && search_en_char(s,n-4)==110 && search_en_char(s,n-3)==116 && search_en_char(s,n-2)==108 && search_en_char(s,n-1)==105)? (search_en_m_gt_zero(search_en_measure(s,n-5))?ints_set(s,0,n-2):s):
     (n>5 && search_en_char(s,n-5)==111 && search_en_char(s,n-4)==117 && search_en_char(s,n-3)==115 && search_en_char(s,n-2)==108 && search_en_char(s,n-1)==105)? (search_en_m_gt_zero(search_en_measure(s,n-5))?ints_set(s,0,n-2):s):
-    (n>5 && search_en_char(s,n-5)==97 && search_en_char(s,n-4)==116 && search_en_char(s,n-3)==105 && search_en_char(s,n-2)==111 && search_en_char(s,n-1)==110)? (search_en_m_gt_zero(search_en_measure(s,n-5))?ints_set(ints_set(s,search_word_base(s)+(n-5+3)-1,101),0,n-2):s):
+    (n>5 && search_en_char(s,n-5)==97 && search_en_char(s,n-4)==116 && search_en_char(s,n-3)==105 && search_en_char(s,n-2)==111 && search_en_char(s,n-1)==110)? (search_en_m_gt_zero(search_en_measure(s,n-5))?ints_set(ints_set(s,arena_get(s,1)+(n-5+3)-1,101),0,n-2):s):
     (n>5 && search_en_char(s,n-5)==97 && search_en_char(s,n-4)==108 && search_en_char(s,n-3)==105 && search_en_char(s,n-2)==115 && search_en_char(s,n-1)==109)? (search_en_m_gt_zero(search_en_measure(s,n-5))?ints_set(s,0,n-3):s):
     (n>5 && search_en_char(s,n-5)==97 && search_en_char(s,n-4)==108 && search_en_char(s,n-3)==105 && search_en_char(s,n-2)==116 && search_en_char(s,n-1)==105)? (search_en_m_gt_zero(search_en_measure(s,n-5))?ints_set(s,0,n-3):s):
-    (n>5 && search_en_char(s,n-5)==105 && search_en_char(s,n-4)==118 && search_en_char(s,n-3)==105 && search_en_char(s,n-2)==116 && search_en_char(s,n-1)==105)? (search_en_m_gt_zero(search_en_measure(s,n-5))?ints_set(ints_set(s,search_word_base(s)+(n-5+3)-1,101),0,n-2):s):
-    (n>4 && search_en_char(s,n-4)==101 && search_en_char(s,n-3)==110 && search_en_char(s,n-2)==99 && search_en_char(s,n-1)==105)? (search_en_m_gt_zero(search_en_measure(s,n-4))?ints_set(ints_set(s,search_word_base(s)+(n-4+4)-1,101),0,n-0):s):
-    (n>4 && search_en_char(s,n-4)==97 && search_en_char(s,n-3)==110 && search_en_char(s,n-2)==99 && search_en_char(s,n-1)==105)? (search_en_m_gt_zero(search_en_measure(s,n-4))?ints_set(ints_set(s,search_word_base(s)+(n-4+4)-1,101),0,n-0):s):
+    (n>5 && search_en_char(s,n-5)==105 && search_en_char(s,n-4)==118 && search_en_char(s,n-3)==105 && search_en_char(s,n-2)==116 && search_en_char(s,n-1)==105)? (search_en_m_gt_zero(search_en_measure(s,n-5))?ints_set(ints_set(s,arena_get(s,1)+(n-5+3)-1,101),0,n-2):s):
+    (n>4 && search_en_char(s,n-4)==101 && search_en_char(s,n-3)==110 && search_en_char(s,n-2)==99 && search_en_char(s,n-1)==105)? (search_en_m_gt_zero(search_en_measure(s,n-4))?ints_set(ints_set(s,arena_get(s,1)+(n-4+4)-1,101),0,n-0):s):
+    (n>4 && search_en_char(s,n-4)==97 && search_en_char(s,n-3)==110 && search_en_char(s,n-2)==99 && search_en_char(s,n-1)==105)? (search_en_m_gt_zero(search_en_measure(s,n-4))?ints_set(ints_set(s,arena_get(s,1)+(n-4+4)-1,101),0,n-0):s):
     (n>4 && search_en_char(s,n-4)==105 && search_en_char(s,n-3)==122 && search_en_char(s,n-2)==101 && search_en_char(s,n-1)==114)? (search_en_m_gt_zero(search_en_measure(s,n-4))?ints_set(s,0,n-1):s):
     (n>4 && search_en_char(s,n-4)==97 && search_en_char(s,n-3)==108 && search_en_char(s,n-2)==108 && search_en_char(s,n-1)==105)? (search_en_m_gt_zero(search_en_measure(s,n-4))?ints_set(s,0,n-2):s):
-    (n>4 && search_en_char(s,n-4)==97 && search_en_char(s,n-3)==116 && search_en_char(s,n-2)==111 && search_en_char(s,n-1)==114)? (search_en_m_gt_zero(search_en_measure(s,n-4))?ints_set(ints_set(s,search_word_base(s)+(n-4+3)-1,101),0,n-1):s):
+    (n>4 && search_en_char(s,n-4)==97 && search_en_char(s,n-3)==116 && search_en_char(s,n-2)==111 && search_en_char(s,n-1)==114)? (search_en_m_gt_zero(search_en_measure(s,n-4))?ints_set(ints_set(s,arena_get(s,1)+(n-4+3)-1,101),0,n-1):s):
     (n>4 && search_en_char(s,n-4)==108 && search_en_char(s,n-3)==111 && search_en_char(s,n-2)==103 && search_en_char(s,n-1)==105)? (search_en_m_gt_zero(search_en_measure(s,n-4))?ints_set(s,0,n-1):s):
-    (n>3 && search_en_char(s,n-3)==98 && search_en_char(s,n-2)==108 && search_en_char(s,n-1)==105)? (search_en_m_gt_zero(search_en_measure(s,n-3))?ints_set(ints_set(s,search_word_base(s)+(n-3+3)-1,101),0,n-0):s):
+    (n>3 && search_en_char(s,n-3)==98 && search_en_char(s,n-2)==108 && search_en_char(s,n-1)==105)? (search_en_m_gt_zero(search_en_measure(s,n-3))?ints_set(ints_set(s,arena_get(s,1)+(n-3+3)-1,101),0,n-0):s):
     (n>3 && search_en_char(s,n-3)==101 && search_en_char(s,n-2)==108 && search_en_char(s,n-1)==105)? (search_en_m_gt_zero(search_en_measure(s,n-3))?ints_set(s,0,n-2):s):
     s;
 fn search_en_step3(s:ints)->ints
-  = let n=search_word_length(s) in
+  = let n=arena_get(s,0) in
     (n>5 && search_en_char(s,n-5)==105 && search_en_char(s,n-4)==99 && search_en_char(s,n-3)==97 && search_en_char(s,n-2)==116 && search_en_char(s,n-1)==101)? (search_en_m_gt_zero(search_en_measure(s,n-5))?ints_set(s,0,n-3):s):
     (n>5 && search_en_char(s,n-5)==97 && search_en_char(s,n-4)==116 && search_en_char(s,n-3)==105 && search_en_char(s,n-2)==118 && search_en_char(s,n-1)==101)? (search_en_m_gt_zero(search_en_measure(s,n-5))?ints_set(s,0,n-5):s):
     (n>5 && search_en_char(s,n-5)==97 && search_en_char(s,n-4)==108 && search_en_char(s,n-3)==105 && search_en_char(s,n-2)==122 && search_en_char(s,n-1)==101)? (search_en_m_gt_zero(search_en_measure(s,n-5))?ints_set(s,0,n-3):s):
@@ -359,7 +357,7 @@ fn search_en_step3(s:ints)->ints
     (n>3 && search_en_char(s,n-3)==102 && search_en_char(s,n-2)==117 && search_en_char(s,n-1)==108)? (search_en_m_gt_zero(search_en_measure(s,n-3))?ints_set(s,0,n-3):s):
     s;
 fn search_en_step4(s:ints)->ints
-  = let n=search_word_length(s) in
+  = let n=arena_get(s,0) in
     (n>5 && search_en_char(s,n-5)==101 && search_en_char(s,n-4)==109 && search_en_char(s,n-3)==101 && search_en_char(s,n-2)==110 && search_en_char(s,n-1)==116)? (search_en_m_gt_one(search_en_measure(s,n-5))?ints_set(s,0,n-5):s):
     (n>4 && search_en_char(s,n-4)==97 && search_en_char(s,n-3)==110 && search_en_char(s,n-2)==99 && search_en_char(s,n-1)==101)? (search_en_m_gt_one(search_en_measure(s,n-4))?ints_set(s,0,n-4):s):
     (n>4 && search_en_char(s,n-4)==101 && search_en_char(s,n-3)==110 && search_en_char(s,n-2)==99 && search_en_char(s,n-1)==101)? (search_en_m_gt_one(search_en_measure(s,n-4))?ints_set(s,0,n-4):s):
@@ -382,16 +380,16 @@ fn search_en_step4(s:ints)->ints
       (search_en_char(s,n-4)==115 || search_en_char(s,n-4)==116) && search_en_m_gt_one(search_en_measure(s,n-3))?arena_set0(s,n-3):
     s;
 fn search_en_step5a(s:ints)->ints
-  = let n=search_word_length(s) in
+  = let n=arena_get(s,0) in
     n>=2 && search_en_char(s,n-1)==101?
       let state=search_en_measure(s,n-1) in
       search_en_m_gt_one(state) || (search_en_m_eq_one(state) && !search_en_cvc(state))?arena_set0(s,n-1):s:s;
 fn search_en_step5b(s:ints)->ints
-  = let n=search_word_length(s) in
+  = let n=arena_get(s,0) in
     n>=2 && search_en_char(s,n-1)==108 && search_en_char(s,n-2)==108 &&
       search_en_m_gt_one(search_en_measure(s,n))?arena_set0(s,n-1):s;
 fn search_en_stem(s:ints)->ints
-  = let n=search_word_length(s) in
+  = let n=arena_get(s,0) in
     n<3?s:
     search_en_step5b(search_en_step5a(search_en_step4(search_en_step3(search_en_step2(
       search_en_step1c(search_en_step1b(search_en_step1a(s))))))));
@@ -402,17 +400,17 @@ fn search_word_class_char(state:int,c:int)->int
 fn search_word_class_step(state:int,i:int,s:ints)->int
   = search_word_class_char(state,search_word_unit(s,i));
 fn search_word_class(s:ints)->int
-  = iterate(search_word_class_step,search_word_length(s),1,s);
+  = iterate(search_word_class_step,arena_get(s,0),1,s);
 fn search_ru_fold_unit(s:ints,i:int)->ints
-  = search_word_unit(s,i)==1105?ints_set(s,search_word_base(s)+(i+1)-1,1077):s;
+  = search_word_unit(s,i)==1105?ints_set(s,arena_get(s,1)+(i+1)-1,1077):s;
 fn search_ru_stem(s:ints)->ints
   = let n=search_ru_length(s) in
     iterate(search_ru_fold_unit,n,ints_set(s,0,n));
 fn search_stem_kind(s:ints,kind:int)->ints
   = kind==2?search_ru_stem(s):kind==1?search_en_stem(s):s;
 fn search_stem(s:ints)->ints
-  = let n=search_word_length(s) in
-    let base=search_word_base(s) in
+  = let n=arena_get(s,0) in
+    let base=arena_get(s,1) in
     n<=0 || base<search_header() || base+n>ints_len(s)?s:
     search_stem_kind(s,search_word_class(s));
 
@@ -421,31 +419,28 @@ fn search_stem(s:ints)->ints
 // separate Unicode adapter. Every stem is at most as long as its token.
 fn search_token_unit(c:int)->bool
   = (c>=97 && c<=122) || (c>=1072 && c<=1103) || c==1105 || (c>=48 && c<=57);
-fn search_text_size(s:ints)->int = ints_get(s,2,0);
-fn search_text_start(s:ints)->int = ints_get(s,3,0);
-fn search_text_output(s:ints)->int = ints_get(s,4,0);
 fn search_text_copy_step(s:ints,i:int,src:int,dst:int)->ints
   = ints_set(s,dst+i,ints_get(s,src+i,0));
 fn search_text_finish(s:ints,n:int,src:int,dst:int)->ints
   = ints_set(ints_set(src==dst?s:iterate(search_text_copy_step,n,s,src,dst),4,dst-search_header()+n),3,0);
 fn search_text_emit(s:ints)->ints
-  = let n=search_word_length(s) in
-    let src=search_word_base(s) in
-    let out=search_text_output(s) in
+  = let n=arena_get(s,0) in
+    let src=arena_get(s,1) in
+    let out=arena_get(s,4) in
     let dst=search_header()+out+(out>0?1:0) in
     search_text_finish(out>0?ints_set(s,search_header()+out,32):s,n,src,dst);
 // During token scanning slot 0 holds the classification; at a delimiter
 // it becomes the active token length. No second language-selection pass.
 fn search_text_step(s:ints,i:int)->ints
-  = let start=search_text_start(s) in
+  = let start=arena_get(s,3) in
     let c=ints_get(s,search_header()+i,-1) in
-    let kind=search_word_length(s) in
-    i<search_text_size(s) && search_token_unit(c)?
+    let kind=arena_get(s,0) in
+    i<arena_get(s,2) && search_token_unit(c)?
       (start==0?ints_set(ints_set(s,0,search_word_class_char(1,c)),3,i+1):
         let next=search_word_class_char(kind,c) in next==kind?s:ints_set(s,0,next)):
       start==0?s:
         search_text_emit(search_stem_kind(ints_set(ints_set(s,0,i-start+1),1,search_header()+start-1),kind));
 fn search_stem_text(s:ints)->ints
-  = let n=search_text_size(s) in
+  = let n=arena_get(s,2) in
     ints_len(s)<search_header() || n>ints_len(s)-search_header()?s:
       iterate(search_text_step,n+1,ints_set(ints_set(s,3,0),4,0));

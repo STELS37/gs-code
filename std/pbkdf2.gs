@@ -16,5 +16,3 @@ fn std_pbkdf2_sha256_hash_len() -> int = 32;
 fn std_pbkdf2_params_ok(iterations:int, out_len:int) -> int =
   (iterations > 0 && out_len > 0 && out_len <= 1048576) ? 1 : 0;
 
-fn std_pbkdf2_blocks_needed(out_len:int) -> int =
-  out_len > 0 ? ((out_len + 31) / 32) : 0;
