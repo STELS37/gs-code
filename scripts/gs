@@ -28,6 +28,7 @@ Commands:
   contracts    Verify SHA256SUMS + all 10 zero-libc contract gates (scripts/gs-contracts.sh)
   verify-all   Run full one-shot pipeline: bootstrap/test/contracts/bench/apps/std/doctor (scripts/gs-verify-all.sh)
   release-check Verify aggregate release checksum seal (scripts/gs-release-check.sh)
+  mcp          Run zero-libc MCP JSON-RPC 2.0 stdio server (integration/native-mcp-zero-libc/gs-mcp-stdio.elf)
 EOF
 }
 
@@ -92,6 +93,9 @@ case "$CMD" in
     ;;
   release-check)
     exec_target "$SCRIPTS_DIR/gs-release-check.sh" "$@"
+    ;;
+  mcp)
+    exec_target "$ROOT/integration/native-mcp-zero-libc/gs-mcp-stdio.elf" "$@"
     ;;
   init)
     if [ -x "$SCRIPTS_DIR/gs-init.sh" ]; then

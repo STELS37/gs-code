@@ -1,0 +1,4 @@
+430c7ae69b6491d5dcafe3fbff697bf8a07363d0da5195aea0825ed44de97446  build.sh
+852deb0e497163d3048a928a545f91766456625d0c982eeb098a4f4a76fac9b9  verify.sh
+7d54ac96d34a257f15230d978dfc7e0e3a9a6cac2322cd192f363ec6daef1dfe  gs_mcp_stdio.c
+7cbea79a05ac1db952f88ac8cc96cbfacccc4089b4b6911dfa9bb42be52a1e10  gs-mcp-stdio.elf

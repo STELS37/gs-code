@@ -1600,4 +1600,25 @@ else
   echo "GS_SKIP_ABI_WAVE3_TEXT_RET=FAIL (missing scripts/test-skip-abi-wave3-text-ret.sh)"
   exit 1
 fi
+if [ -x "$ROOT/integration/native-mcp-zero-libc/verify.sh" ]; then
+  if _mcp_out="$("$ROOT/integration/native-mcp-zero-libc/verify.sh" 2>&1)"; then
+    case "$_mcp_out" in
+      *"GS_MCP_STDIO_ZERO_LIBC=PASS"*)
+        echo "$_mcp_out"
+        ;;
+      *)
+        echo "$_mcp_out"
+        echo "GS_MCP_STDIO_ZERO_LIBC=FAIL"
+        exit 1
+        ;;
+    esac
+  else
+    echo "$_mcp_out"
+    echo "GS_MCP_STDIO_ZERO_LIBC=FAIL"
+    exit 1
+  fi
+else
+  echo "GS_MCP_STDIO_ZERO_LIBC=FAIL (missing integration/native-mcp-zero-libc/verify.sh)"
+  exit 1
+fi
 echo "=== READ AGENTS.md FOR FULL CONTEXT & SAFETY FENCES ==="
