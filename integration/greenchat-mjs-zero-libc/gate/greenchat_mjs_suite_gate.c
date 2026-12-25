@@ -322,7 +322,7 @@ static const struct BatchSpec BATCHES[55] = {
 static const char *check_sha256sums(const char *dir, const char *elf_name, uint64_t *entries_out) {
     char sums_path[512];
     if (!join_path(sums_path, sizeof(sums_path), dir, "SHA256SUMS", NULL)) return "path_overflow";
-    long fd = sc4(SYS_openat, AT_FDCWD, (long)sums_path, O_RDONLY, 0);
+    long fd = sc4(SYS_openat, AT_FDCWD, (long)sums_path, O_RDONLY | O_NOFOLLOW, 0);
     if (fd < 0) return "missing_sha256sums";
     char buf[8192];
     size_t total = 0;
@@ -374,7 +374,7 @@ static uint64_t rd_u64_le(const uint8_t *p) {
 }
 
 static const char *check_elf64_zero_libc(const char *path) {
-    long fd = sc4(SYS_openat, AT_FDCWD, (long)path, O_RDONLY, 0);
+    long fd = sc4(SYS_openat, AT_FDCWD, (long)path, O_RDONLY | O_NOFOLLOW, 0);
     if (fd < 0) return "open_elf_failed";
     struct linux_stat st;
     if (sc2(SYS_fstat, fd, (long)&st) != 0) { sc1(SYS_close, fd); return "fstat_failed"; }
@@ -393,7 +393,7 @@ static const char *check_elf64_zero_libc(const char *path) {
     if (phentsize < 56 || phnum == 0 || phnum > 64) { sc1(SYS_close, fd); return "bad_phdr"; }
     /* seek via close+reopen+skip to avoid extra syscall */
     sc1(SYS_close, fd);
-    fd = sc4(SYS_openat, AT_FDCWD, (long)path, O_RDONLY, 0);
+    fd = sc4(SYS_openat, AT_FDCWD, (long)path, O_RDONLY | O_NOFOLLOW, 0);
     if (fd < 0) return "reopen_elf_failed";
     uint8_t skip_buf[256];
     uint64_t rem = phoff;

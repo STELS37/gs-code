@@ -276,7 +276,7 @@ static uint64_t read_u64_le(const uint8_t *p) {
 
 /* Verify exec bit, ELF64 x86-64 magic, PT_INTERP==0, PT_DYNAMIC==0, SHT_DYNAMIC==0 */
 static const char *check_elf64_zero_libc(const char *path) {
-    long fd = sc4(SYS_openat, AT_FDCWD, (long)path, O_RDONLY, 0);
+    long fd = sc4(SYS_openat, AT_FDCWD, (long)path, O_RDONLY | O_NOFOLLOW, 0);
     if (fd < 0) return "open_elf_fail";
 
     struct linux_stat st;
@@ -340,7 +340,7 @@ static int is_hex_lower(char c) {
 static const char *check_sha256sums(const char *dir, const char *target_elf, uint64_t *out_entries) {
     char sum_path[512];
     if (!join_path(sum_path, sizeof(sum_path), dir, "SHA256SUMS", NULL)) return "path_overflow";
-    long fd = sc4(SYS_openat, AT_FDCWD, (long)sum_path, O_RDONLY, 0);
+    long fd = sc4(SYS_openat, AT_FDCWD, (long)sum_path, O_RDONLY | O_NOFOLLOW, 0);
     if (fd < 0) return "missing_sha256sums";
 
     char buf[8192];

@@ -320,7 +320,7 @@ static int read_all(const char *path, uint8_t *buf, size_t cap, size_t *out_len)
     if (my_streq(path, "-")) {
         fd = 0;
     } else {
-        fd = sc4(SYS_openat, AT_FDCWD, (long)path, O_RDONLY, 0);
+        fd = sc4(SYS_openat, AT_FDCWD, (long)path, O_RDONLY | O_NOFOLLOW, 0);
         if (fd < 0) return 0;
         close_it = 1;
     }

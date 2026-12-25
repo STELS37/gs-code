@@ -75,3 +75,13 @@ if [ "${GS_SKIP_TEST_CORPUS_GATE:-0}" != "1" ] && [ -x "$ROOT/integration/test-c
     exit 1
   fi
 fi
+
+if [ "${GS_SKIP_NOFOLLOW_AUDIT:-0}" != "1" ] && [ -x "$ROOT/integration/nofollow-audit/gs_nofollow_audit.elf" ]; then
+  if NFA_OUT="$(env -i PATH="" "$ROOT/integration/nofollow-audit/gs_nofollow_audit.elf" "$ROOT")"; then
+    printf '%s\n' "$NFA_OUT" | tail -n 1
+  else
+    printf '%s\n' "$NFA_OUT" | tail -n 5 >&2
+    echo "GS_NOFOLLOW_AUDIT=FAIL" >&2
+    exit 1
+  fi
+fi

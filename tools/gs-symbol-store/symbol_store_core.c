@@ -235,8 +235,13 @@ static int64_t read_file_fd(int64_t fd, uint8_t *buf, uint64_t cap) {
 }
 
 static int64_t read_file(const char *path, uint8_t *buf, uint64_t cap) {
-    int64_t fd = gs_sys_openat(AT_FDCWD, path, O_RDONLY | O_CLOEXEC, 0);
+    uint8_t st[144];
+    int64_t fd = gs_sys_openat(AT_FDCWD, path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC, 0);
     if (fd < 0) return fd;
+    if (gs_sys_fstat(fd, st) < 0) { gs_sys_close(fd); return -1; }
+    uint32_t mode = 0;
+    for (int i = 0; i < 4; i++) mode |= ((uint32_t)st[24 + i]) << (i * 8);
+    if ((mode & 0170000u) != 0100000u) { gs_sys_close(fd); return -1; }
     int64_t n = read_file_fd(fd, buf, cap);
     gs_sys_close(fd);
     return n;
@@ -244,11 +249,14 @@ static int64_t read_file(const char *path, uint8_t *buf, uint64_t cap) {
 
 static uint64_t file_size_if_exists(const char *path) {
     uint8_t st[144];
-    int64_t fd = gs_sys_openat(AT_FDCWD, path, O_RDONLY | O_CLOEXEC, 0);
+    int64_t fd = gs_sys_openat(AT_FDCWD, path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC, 0);
     if (fd < 0) return 0;
     int64_t rc = gs_sys_fstat(fd, st);
     gs_sys_close(fd);
     if (rc < 0) return 0;
+    uint32_t mode = 0;
+    for (int i = 0; i < 4; i++) mode |= ((uint32_t)st[24 + i]) << (i * 8);
+    if ((mode & 0170000u) != 0100000u) return 0;
     uint64_t sz = 0;
     for (int i = 0; i < 8; i++) sz |= ((uint64_t)st[48 + i]) << (i * 8);
     return sz;
@@ -427,7 +435,7 @@ static void collect_gs_files(const char *path) {
         return;
     }
     if (!is_dir(path)) return;
-    int64_t fd = gs_sys_openat(AT_FDCWD, path, O_RDONLY | O_DIRECTORY | O_CLOEXEC, 0);
+    int64_t fd = gs_sys_openat(AT_FDCWD, path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC, 0);
     if (fd < 0) return;
     uint8_t dbuf[8192];
     for (;;) {
