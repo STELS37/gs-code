@@ -167,4 +167,52 @@ RC_W20_BAD=$?
 set -e
 [ "$RC_W20_BAD" -ne 0 ]
 
-echo "ABI_V2_LIVE_E2E=PASS checks=15/15 cli_b=$SZ_CLI fsdir_delta=16B crypto_delta=0B s8=[1,2,3,4] w1_out=HELLO w1_err=ERR w2_b=$W2_SZ w2_fips=2/2 w15_b=$W15_SZ w15_failclosed=rc$RC_W15_BAD w16_b=$W16_SZ w16_sym_eloop=rc$RC_SYM w16_failclosed=rc$RC_W16_BAD w17_b=$W17_SZ w17_det=true w17_failclosed=rc$RC_W17_BAD w18_b=$W18_SZ w18_det=true w18_failclosed=rc$RC_W18_BAD w20_b=$W20_SZ w20_det=true w20_failclosed=rc$RC_W20_BAD env=empty"
+# 16. W22 tp_* DAG single-eval for iterate (k==4) + sys_mmap_rw + sys_read + DET + strace counts==1 + fail-closed
+printf "ABCD" > "$T/w22_in.bin"
+"$C" "$DIR/w22_mmap_once_and_loop.gs" "$T/w22_a.elf" --cli --regions 0 --scalars 1 --scalar-result
+"$C" "$DIR/w22_mmap_once_and_loop.gs" "$T/w22_b.elf" --cli --regions 0 --scalars 1 --scalar-result
+cmp -s "$T/w22_a.elf" "$T/w22_b.elf"
+W22_OUT="$(env -i PATH="" "$T/w22_a.elf" "$T/w22_in.bin" < /dev/null)"
+[ "$W22_OUT" = "0" ]
+strace -e trace=mmap,openat,read,close "$T/w22_a.elf" "$T/w22_in.bin" < /dev/null >/dev/null 2>"$T/w22.st"
+[ "$(grep -c '^mmap(' "$T/w22.st")" -eq 1 ]
+[ "$(grep -c '^openat(' "$T/w22.st")" -eq 1 ]
+[ "$(grep -c '^read(' "$T/w22.st")" -eq 1 ]
+[ "$(grep -c '^close(' "$T/w22.st")" -eq 1 ]
+W22_SZ=$(stat -c%s "$T/w22_a.elf")
+readelf -l "$T/w22_a.elf" | grep -q INTERP && exit 1 || true
+readelf -d "$T/w22_a.elf" | grep -q NEEDED && exit 1 || true
+set +e
+"$C" "$DIR/w22_mmap_no_effect_fail.gs" "$T/w22_bad.elf" --cli --regions 0 --scalars 1 --scalar-result 2>"$T/w22_bad.err"
+RC_W22_BAD=$?
+set -e
+[ "$RC_W22_BAD" -ne 0 ]
+
+# 17. W23 sys_close order + unused buf_set_byte + dup2/poll/chdir/lstat/clock_gettime + DET + fail-closed
+printf "ABCD" > "$T/w23_in.bin"
+"$C" "$DIR/w23_syscalls_and_order.gs" "$T/w23_a.elf" --cli --regions 0 --scalars 1 --scalar-result
+"$C" "$DIR/w23_syscalls_and_order.gs" "$T/w23_b.elf" --cli --regions 0 --scalars 1 --scalar-result
+cmp -s "$T/w23_a.elf" "$T/w23_b.elf"
+W23_OUT="$(env -i PATH="" "$T/w23_a.elf" "$T/w23_in.bin" < /dev/null)"
+[ "$W23_OUT" = "0" ]
+strace -e trace=mmap,openat,read,close,dup2,poll,chdir,lstat,clock_gettime "$T/w23_a.elf" "$T/w23_in.bin" < /dev/null >/dev/null 2>"$T/w23.st"
+[ "$(grep -c '^dup2(' "$T/w23.st")" -eq 1 ]
+[ "$(grep -c '^poll(' "$T/w23.st")" -eq 1 ]
+[ "$(grep -c '^chdir(' "$T/w23.st")" -eq 1 ]
+[ "$(grep -c '^lstat(' "$T/w23.st")" -eq 1 ]
+[ "$(grep -c '^clock_gettime(' "$T/w23.st")" -eq 1 ]
+W23_ORD="$(grep -E '^(openat|read|close)\(' "$T/w23.st" | sed 's/(.*//' | tr '\n' ',' | sed 's/,$//')"
+[ "$W23_ORD" = "openat,read,close" ]
+W23_SZ=$(stat -c%s "$T/w23_a.elf")
+readelf -l "$T/w23_a.elf" | grep -q INTERP && exit 1 || true
+readelf -d "$T/w23_a.elf" | grep -q NEEDED && exit 1 || true
+set +e
+"$C" "$DIR/w23_proc_no_effect_fail.gs" "$T/w23_bad1.elf" --cli --regions 0 --scalars 1 --scalar-result 2>"$T/w23_bad1.err"
+RC_W23_BAD1=$?
+"$C" "$DIR/w23_lstat_no_effect_fail.gs" "$T/w23_bad2.elf" --cli --regions 0 --scalars 1 --scalar-result 2>"$T/w23_bad2.err"
+RC_W23_BAD2=$?
+set -e
+[ "$RC_W23_BAD1" -ne 0 ]
+[ "$RC_W23_BAD2" -ne 0 ]
+
+echo "ABI_V2_LIVE_E2E=PASS checks=17/17 cli_b=$SZ_CLI fsdir_delta=16B crypto_delta=0B s8=[1,2,3,4] w1_out=HELLO w1_err=ERR w2_b=$W2_SZ w2_fips=2/2 w15_b=$W15_SZ w15_failclosed=rc$RC_W15_BAD w16_b=$W16_SZ w16_sym_eloop=rc$RC_SYM w16_failclosed=rc$RC_W16_BAD w17_b=$W17_SZ w17_det=true w17_failclosed=rc$RC_W17_BAD w18_b=$W18_SZ w18_det=true w18_failclosed=rc$RC_W18_BAD w20_b=$W20_SZ w20_det=true w20_failclosed=rc$RC_W20_BAD w22_b=$W22_SZ w22_det=true w22_mmap=1 w22_openat=1 w22_read=1 w22_close=1 w22_failclosed=rc$RC_W22_BAD w23_b=$W23_SZ w23_det=true w23_ord=$W23_ORD w23_failclosed=rc${RC_W23_BAD1},rc${RC_W23_BAD2} env=empty"
