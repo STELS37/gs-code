@@ -52,7 +52,7 @@ typedef struct {
 } Target;
 
 static const Target g_targets[NUM_TARGETS] = {
-    { "zero-libc/om_policy_gate.elf", 14152UL, "dca4faddad7a3e38ef4d9e61431bddebcef598cb22547929ba27a564df1a33e4" },
+    { "zero-libc/om_policy_gate.elf", 18256UL, "93bd398a6ae4fa68082ffa8e6bd658c657983c248a0ae7b9cb013db1e128b2af" },
     { "zero-libc/batch2/om_batch2_policy_gate.elf", 9472UL, "7c4c6119e869830b862c926dd924ac3b9fb8e6b85bf49832267907c13957273d" },
     { "zero-libc/batch3/om_batch3_policy_gate.elf", 9648UL, "d2af39ab1a03539becc4fa71975f532af9530ed4f1f38d9991d564f1e2ec24d3" },
     { "zero-libc/batch4/om_batch4_policy_gate.elf", 9512UL, "493893a93b1de9708ce3f331003c790e32a74cd9d9b8902f516380cc75103603" },
