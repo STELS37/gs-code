@@ -251,7 +251,8 @@ test("GS image reference and physical kernels preserve length contracts and repr
   }finally{await verifier.close();}
   for(const target of rasterImageBootstrapTargets){
     assert.equal(bootstrapTargets.filter(t=>t.output===target.output).length,1,target.output);
-    const expected=emitBootstrapTarget(program,target,{source}),actual=readFileSync(new URL("../src/"+target.output,import.meta.url),target.binary?undefined:"utf8");
+    const rel=target.output.startsWith("../../scripts/")?target.output.slice(3):(target.target==="linux-receipt"?target.output.replace("generated/","../scripts/legacy-archive/generated/"):target.output);
+    const expected=emitBootstrapTarget(program,target,{source}),actual=readFileSync(new URL("../src/"+rel,import.meta.url),target.binary?undefined:"utf8");
     assert.deepEqual(actual,expected,target.output);
   }
 });

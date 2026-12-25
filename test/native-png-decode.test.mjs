@@ -49,7 +49,6 @@ function decodeNativeRasterPNG(input,{outputDepth=8,maximumMemoryBytes=64*1024*1
     const rd=spawnSync(rasterPNGDecodeElf,["decode",file,"--depth",String(outputDepth)],{env:{PATH:""},timeout:20000,maxBuffer:16*1024*1024});
     if(rd.status!==0)throw new NativePNGDecodeError("decode",2);
     const rgba=new Uint8Array(rd.stdout.buffer,rd.stdout.byteOffset,rd.stdout.byteLength).slice();
-    if(outputDepth===16){for(let i=0;i<rgba.length;i+=2){const t=rgba[i];rgba[i]=rgba[i+1];rgba[i+1]=t;}}
     return {width:source.width,height:source.height,depth:outputDepth,channels:4,rgba,source};
   });
 }
@@ -371,7 +370,8 @@ test("PNG decoding source closure and all checked-in bootstrap outputs are repro
   assert.equal(rasterPNGDecodeKernelHash,program.semanticHash);
   for(const target of pngDecodeBootstrapTargets){
     assert.equal(bootstrapTargets.filter(t=>t.output===target.output).length,1,target.output);
-    const expected=emitBootstrapTarget(program,target,{source}),actual=readFileSync(new URL("../src/"+target.output,import.meta.url),target.binary?undefined:"utf8");
+    const rel=target.output.startsWith("../../scripts/")?target.output.slice(3):(target.target==="linux-receipt"?target.output.replace("generated/","../scripts/legacy-archive/generated/"):target.output);
+    const expected=emitBootstrapTarget(program,target,{source}),actual=readFileSync(new URL("../src/"+rel,import.meta.url),target.binary?undefined:"utf8");
     assert.deepEqual(actual,expected,target.output);
   }
 });

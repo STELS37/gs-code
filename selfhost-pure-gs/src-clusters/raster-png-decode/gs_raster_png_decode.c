@@ -590,10 +590,10 @@ static int write_pixel(const PngMeta *m, const u8 *row, u32 sx, u32 dx, u32 dy, 
     }
     u64 idx = ((u64)dy * m->width + dx) * (out_depth == 16 ? 8ULL : 4ULL);
     if (out_depth == 16) {
-        g_rgba[idx + 0] = (u8)(r >> 8); g_rgba[idx + 1] = (u8)(r & 0xFF);
-        g_rgba[idx + 2] = (u8)(g >> 8); g_rgba[idx + 3] = (u8)(g & 0xFF);
-        g_rgba[idx + 4] = (u8)(b >> 8); g_rgba[idx + 5] = (u8)(b & 0xFF);
-        g_rgba[idx + 6] = (u8)(a >> 8); g_rgba[idx + 7] = (u8)(a & 0xFF);
+        g_rgba[idx + 0] = (u8)(r & 0xFF); g_rgba[idx + 1] = (u8)(r >> 8);
+        g_rgba[idx + 2] = (u8)(g & 0xFF); g_rgba[idx + 3] = (u8)(g >> 8);
+        g_rgba[idx + 4] = (u8)(b & 0xFF); g_rgba[idx + 5] = (u8)(b >> 8);
+        g_rgba[idx + 6] = (u8)(a & 0xFF); g_rgba[idx + 7] = (u8)(a >> 8);
     } else {
         g_rgba[idx + 0] = to8(r);
         g_rgba[idx + 1] = to8(g);

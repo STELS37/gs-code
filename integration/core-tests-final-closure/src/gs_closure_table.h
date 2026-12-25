@@ -107,7 +107,7 @@ static const gs_suite_entry_t GS_SUITES[CLOSURE_COUNT] = {
     {"native-physical-buffer.test.mjs", "native_core", 5993u, 4u, 24u, "c43a3fec52016c7b", 0u},
     {"native-physical-cost.test.mjs", "native_core", 10466u, 8u, 55u, "89670c22a113ea89", 0u},
     {"native-physical.test.mjs", "native_core", 40036u, 21u, 142u, "269a58c653626ed5", 0u},
-    {"native-png-decode.test.mjs", "native_core", 31217u, 16u, 110u, "0385b171bcbefd3e", 0u},
+    {"native-png-decode.test.mjs", "native_core", 31305u, 16u, 110u, "8a989622e9c51500", 0u},
     {"native-png.test.mjs", "native_core", 7204u, 7u, 39u, "db8ab36939d2d2b9", 0u},
     {"native-polynomial.test.mjs", "native_core", 4838u, 4u, 22u, "68ed8cb123846dba", 0u},
     {"native-presentation.test.mjs", "native_core", 7186u, 6u, 43u, "d9188d20850f898f", 0u},
