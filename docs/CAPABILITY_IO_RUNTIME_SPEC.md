@@ -141,3 +141,12 @@ sh scripts/gs-cap-bpf-gen.sh examples/cap-io-service/manifest.json gs_cap_bpf_ge
 | `tender` | 6q | 691,811 | 90099 | 90001 | 11 | 5 | OK |
 
 Totals: `GS_CAP_BPF_APPS=PASS apps=6/6 zero_parity=6/6 nz_parity=6/6 runner=9680B bpf=20insns/160B runs=5 total_raw_ms=49 total_bpf_ms=42 zero_libc=1`.
+
+### Production CLI Entrypoint (`sh scripts/gs run-sandboxed`)
+
+```sh
+# Auto-builds .gs-cache/gs_cap_bpf_run.elf (9,680 B, zero-libc) if missing/stale,
+# installs the pure-kv --allow-stack-seccomp BPF filter (20 insns / 160 B),
+# and executes any static zero-libc ELF64 without Node.js or external wrappers:
+sh scripts/gs run-sandboxed path/to/service.elf < input.bin > output.bin
+```

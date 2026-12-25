@@ -87,3 +87,8 @@ Audited after Wave 6 (`BENCH_LEFT=0`, `ACTIVE_MJS=8`, `ARCHIVED_MJS=112`):
 
 - Added pure-POSIX unified runner `scripts/test-zero-node-all.sh` (strictly `/bin/sh`, `0` direct `node` calls) executing all 10 zero-libc verification gates with per-step timings: `gs-zero-node-doctor.sh`, `gs-arena-bench.sh`, `verify-visual-zero-libc.sh`, `integration/native-symbol-store-zero-libc/verify.sh`, `test-gs-symbol-store.sh`, `test-gs-incremental-cache.sh`, `test-cap-io-runtime.sh`, `test-cap-io-e2e.sh`, `generate-docs.sh --check`, and `bench-mcp-zero-libc.sh`.
 - **Runtime contour status:** the entire runtime/CLI/MCP/bench/visual/docs/symbol-store/cap-io contour runs with **`0` Node.js dependency**. The remaining **`ACTIVE_MJS=2`** (`scripts/run-tests.mjs`, `scripts/stdio-fixture.mjs`) are strictly dev JS test runners (`ARCHIVED_MJS=118`).
+
+### Capability I/O CLI Sandbox Gate (`GS-CAP-IO-CLI-SANDBOX-AND-ALL-WIRE`)
+
+- Exposed `sh scripts/gs run-sandboxed <elf> [args...]` (`commands=20` in `GS_UNIFIED_CLI`), auto-building zero-libc `.gs-cache/gs_cap_bpf_run.elf` (`9,680 B`, `20 insns / 160 B` BPF, `0` Node calls).
+- Wired `scripts/test-cap-bpf-apps.sh` (`6/6` `apps/pure-gs/*` parity under seccomp-BPF) into `scripts/test-zero-node-all.sh` as a mandatory step.
