@@ -45,7 +45,7 @@ sha256_file() {
 sum_sizes() {
   total=0
   for f in "$@"; do
-    if ! sz=$(stat -c%s "$f" 2>/dev/null); then set -- $(wc -c < "$f"); sz="$1"; fi
+    if ! sz=$(stat -c%s "$f" 2>/dev/null); then set -- $(ls -dn "$f"); sz="$5"; fi
     total=$((total + sz))
   done
   printf '%s\n' "$total"

@@ -83,7 +83,7 @@ unpack_i64() {
 }
 
 file_size() {
-  stat -c%s "$1" 2>/dev/null || wc -c < "$1" | tr -d ' \n'
+  stat -c%s "$1" 2>/dev/null || { set -- $(ls -dn "$1"); printf '%s' "$5"; }
 }
 
 # Single-fork Pure-GS Native Zero-Libc ELF64 Validator (1 od read + gs_elf64_guard.elf)
@@ -148,7 +148,8 @@ prune_cas() {
     pat="$1"; max_keep="$2"; max_bytes="$3"
     rank=0
     total_bytes=0
-    total_entries=$(ls -1t $CACHE_DIR/$pat 2>/dev/null | wc -l | tr -d ' ')
+    total_entries=0
+    for _ce in $CACHE_DIR/$pat; do [ -e "$_ce" ] && total_entries=$((total_entries + 1)); done
     for f in $(ls -1t $CACHE_DIR/$pat 2>/dev/null || true); do
       rank=$((rank + 1))
       sz=$(file_size "$f")
@@ -176,7 +177,8 @@ prune_cas() {
 }
 
 # 1. Zero forbidden files (.py/.js/.ts/.mcpbackup.*) & zero forbidden interpreters in ALL Pure-GS scripts
-FORBIDDEN=$(find "$PURE_DIR" "$APPS_DIR" -type f \( -name '*.py' -o -name '*.pyc' -o -name '*.js' -o -name '*.mjs' -o -name '*.cjs' -o -name '*.ts' -o -name '*.mcpbackup.*' \) | wc -l | tr -d ' ')
+FORBIDDEN=0
+for _ff in $(find "$PURE_DIR" "$APPS_DIR" -type f \( -name '*.py' -o -name '*.pyc' -o -name '*.js' -o -name '*.mjs' -o -name '*.cjs' -o -name '*.ts' -o -name '*.mcpbackup.*' \)); do FORBIDDEN=$((FORBIDDEN + 1)); done
 FORBIDDEN_TOOLS=$(grep -hE -v '^[[:space:]]*#' \
   "$ROOT/scripts/verify-pure-gs-revolution.sh" \
   "$ROOT/scripts/gs-run.sh" \
