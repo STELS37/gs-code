@@ -77,6 +77,24 @@ jobs:
             | env -i PATH="" ./selfhost-pure-gs/src-clusters/tensor-visual/gs_tensor_visual_rt.elf \
             | od -An -v -td8 | tr -d ' \n')
           [ "$TV" = "1" ] && echo "GS_TENSOR_VISUAL_RT_SELFTEST=PASS" || { echo "GS_TENSOR_VISUAL_RT_SELFTEST=FAIL ($TV)"; exit 1; }
+      - name: Run pure-GS pg-wire + SCRAM-SHA-256 gate (zero-libc ELF64)
+        run: |
+          (cd selfhost-pure-gs/integrations/pg-wire-pure-gs && sha256sum -c SHA256SUMS)
+          PGW=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } \
+            | env -i PATH="" ./selfhost-pure-gs/integrations/pg-wire-pure-gs/pg_wire_pure_gs_gate.elf \
+            | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$PGW" = "1 24 24 0 1 1 1 1" ] \
+            && echo "PG_WIRE_PURE_GS_GATE=PASS" \
+            || { echo "PG_WIRE_PURE_GS_GATE=FAIL ($PGW)"; exit 1; }
+      - name: Run pure-GS ws-revssh RFC 6455 codec selftest (zero-libc ELF64)
+        run: |
+          (cd selfhost-pure-gs/integrations/ws-revssh-pure-gs && sha256sum -c SHA256SUMS)
+          WSR=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=4 count=2048 2>/dev/null; printf '\061\121\123\127\143\000\000\000'; dd if=/dev/zero bs=4 count=6142 2>/dev/null; } \
+            | env -i PATH="" ./selfhost-pure-gs/integrations/ws-revssh-pure-gs/ws_revssh_codec_gate.elf \
+            | od -An -v -j 32704 -N 24 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$WSR" = "1 0 0 8 8 0" ] \
+            && echo "WS_REVSSH_CODEC_SELFTEST=PASS" \
+            || { echo "WS_REVSSH_CODEC_SELFTEST=FAIL ($WSR)"; exit 1; }
       - name: Run pure-GS src-retire-check selftest (zero-libc ELF64)
         run: env -i PATH="" ./selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf --selftest
       - name: Run pure-GS stdlib suite (zero-libc ELF64)
