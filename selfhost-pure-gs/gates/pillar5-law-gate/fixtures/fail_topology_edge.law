@@ -1,0 +1,5 @@
+# Fail-closed negative fixture: transitive forbidden topology edge
+edge Ingress -> Decision
+edge Decision -> Transport
+edge Transport -> Tunnel
+topology Ingress !-> Tunnel

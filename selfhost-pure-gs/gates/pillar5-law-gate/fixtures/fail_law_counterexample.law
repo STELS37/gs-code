@@ -1,0 +1,6 @@
+# Fail-closed negative fixture: law counterexample
+enum Region { RU = 0, EU = 1 }
+enum Transport { Direct = 0, Bypass = 3 }
+
+law ru_dpi_bypass_mandatory: when r == Region::RU && dpi == true && loss >= 15; must t == Transport::Bypass
+witness ru_dpi_bypass_mandatory r=Region::RU, dpi=true, loss=20, t=Transport::Direct -> pass
