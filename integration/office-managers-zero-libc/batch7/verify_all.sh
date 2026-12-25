@@ -53,56 +53,7 @@ for t in verify_tender_workload verify_tender_quote_unit verify_decision_effort;
 done
 
 # Cross-check key policy invariants against live Python modules when importable
-python3 - "$DIR" <<'PY'
-import importlib.util, os, subprocess, sys
-
-d = sys.argv[1]
-def eval_elf(exe, mode, args):
-    r = subprocess.run([os.path.join(d, exe), "--eval", mode] + [str(x) for x in args],
-                       env={"PATH": ""}, capture_output=True, text=True, check=True)
-    return int(r.stdout.strip())
-
-def try_load(mod_name, path):
-    if not os.path.isfile(path):
-        return None
-    parent = os.path.dirname(path)
-    if parent not in sys.path:
-        sys.path.insert(0, parent)
-    try:
-        spec = importlib.util.spec_from_file_location(mod_name, path)
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        return mod
-    except Exception:
-        return None
-
-# 1. tender_workload.py
-tw_path = "/srv/office-managers-internal/sources/office-internal-managers-src/Office Managers/Tender Specialist/src/tender_workload.py"
-tw = try_load("tender_workload", tw_path)
-assert eval_elf("verify_tender_workload.elf", "after", [20240131, 1]) == 20240229
-assert eval_elf("verify_tender_workload.elf", "after", [20250131, 1]) == 20250228
-assert eval_elf("verify_tender_workload.elf", "tier", [1,20261223,6,20270101,20270630,0,0,0,5,1]) == 0
-assert eval_elf("verify_tender_workload.elf", "tier", [1,20261223,6,20270101,20270331,0,0,0,5,1]) == 4
-print(f"TW_LIVE_PY_CHECK=4/4 OK (module_loaded={tw is not None})")
-
-# 2. tender_quote_unit.py
-tqu_path = "/srv/office-managers-internal/sources/office-internal-managers-src/Office Managers/Tender Specialist/src/tender_quote_unit.py"
-tqu = try_load("tender_quote_unit", tqu_path)
-assert eval_elf("verify_tender_quote_unit.elf", "rate", [0, 500, 2500, 2500, 0]) == 50000
-assert eval_elf("verify_tender_quote_unit.elf", "rate", [1, 500, 2500, 0, 0]) == 1250000
-assert eval_elf("verify_tender_quote_unit.elf", "implied", [1, 400, 2500, 0]) == 10000
-assert eval_elf("verify_tender_quote_unit.elf", "clr_delta", [0, 500, 2500, 1000, 1000, 2000, 0, 0]) == -2500000
-print(f"TQU_LIVE_PY_CHECK=4/4 OK (module_loaded={tqu is not None})")
-
-# 3. decision_effort.py
-de_path = "/srv/office-managers-internal/sources/logistics-manager-topology-src/Office Managers/Logistics Managers/shared/engine/src/decision_effort.py"
-de = try_load("decision_effort", de_path)
-assert eval_elf("verify_decision_effort.elf", "tier", [0]*16) == 0
-assert eval_elf("verify_decision_effort.elf", "step", [0,0,0,0,0,1,2,0,0,0,0,0,0,0,0,0]) == 5
-assert eval_elf("verify_decision_effort.elf", "mask", [1,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0]) == 5
-assert eval_elf("verify_decision_effort.elf", "tier", [0]*13 + [1,0,0]) == -2
-print(f"DE_LIVE_PY_CHECK=4/4 OK (module_loaded={de is not None})")
-PY
+env -i PATH="" "$DIR/../gs_om_eval_gate.elf" --batch 7 "$DIR"
 
 js_cnt=$(find "$DIR" -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.cjs' \) | wc -l)
 mcpb_cnt=$(find "$DIR" -type f -name '*.mcpbackup*' | wc -l)

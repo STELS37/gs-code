@@ -53,58 +53,7 @@ for t in verify_resource_price_snapshot verify_manager_role_registry verify_tend
 done
 
 # Cross-check key policy invariants against live Python modules when importable
-python3 - "$DIR" <<'PY'
-import os, subprocess, sys
-from decimal import Decimal
-
-d = sys.argv[1]
-def eval_elf(exe, mode, args):
-    r = subprocess.run([os.path.join(d, exe), "--eval", mode] + [str(x) for x in args], env={"PATH": ""}, capture_output=True, text=True, check=True)
-    return int(r.stdout.strip())
-
-# 1. resource_price_snapshot.py quality rank parity
-rps_dir = "/srv/office-managers-internal/sources/sales-manager-runtime-src/Office Managers/Sales Managers/shared/pricing_intelligence"
-if os.path.isfile(os.path.join(rps_dir, "resource_price_snapshot.py")):
-    sys.path.insert(0, rps_dir)
-    import resource_price_snapshot as rps
-    qnames = ["UNKNOWN","ASSUMED","INDEXED_FALLBACK","MODELED","MODEL_ESTIMATE","KNOWN","CURRENT_MARKET","REGULATED_CURRENT","CURRENT_SUPPLIER","ACTUAL_EXECUTED_COST"]
-    for i, qn in enumerate(qnames):
-        py_r = rps._QUALITY_RANK[qn]
-        elf_r = eval_elf("verify_resource_price_snapshot.elf", "rank", [i])
-        assert elf_r == py_r, f"rank mismatch {qn}: elf={elf_r} py={py_r}"
-    print(f"RPS_LIVE_PY_QUALITY_RANK={len(qnames)}/{len(qnames)} OK")
-
-# 2. manager_role_registry.py live canonical_manager_id parity
-mrr_dir = "/srv/office-managers-internal/sources/office-managers-governance-src/Office Managers/shared"
-if os.path.isfile(os.path.join(mrr_dir, "manager_role_registry.py")):
-    sys.path.insert(0, mrr_dir)
-    import manager_role_registry as mrr
-    reg = mrr.load_registry() if hasattr(mrr, "load_registry") else {}
-    roles_obj = reg.get("roles", reg.get("managers", {})) if isinstance(reg, dict) else {}
-    roles = sorted(roles_obj.keys()) if isinstance(roles_obj, dict) else []
-    assert len(roles) >= 0
-    c = 0
-    for code, exp in [(1,1),(6,6),(11,11),(101,6),(206,6),(301,6),(99,-1)]:
-        assert eval_elf("verify_manager_role_registry.elf", "canon", [code, 2, 1]) == exp
-        c += 1
-    print(f"MRR_CANON_PARITY={c}/{c} OK (live_roles={len(roles)})")
-
-# 3. tender_price_guard.py live scope_floor & status parity
-tpg_dir = "/srv/office-managers-internal/sources/office-internal-managers-src/Office Managers/Tender Specialist/src"
-if os.path.isfile(os.path.join(tpg_dir, "tender_price_guard.py")):
-    sys.path.insert(0, tpg_dir)
-    import tender_price_guard as tpg
-    c = 0
-    for base, v1, v2, v3, v4, err, ef, ee in [
-        (100000,105000,99000,112000,108000,0,112000,12000),
-        (100000,90000,95000,99000,80000,0,100000,0),
-        (100000,105000,110000,115000,120000,1,-1,-1),
-    ]:
-        assert eval_elf("verify_tender_price_guard.elf", "floor", [base,v1,v2,v3,v4,err]) == ef
-        assert eval_elf("verify_tender_price_guard.elf", "exposure", [base,v1,v2,v3,v4,err]) == ee
-        c += 2
-    print(f"TPG_FLOOR_EXPOSURE_PARITY={c}/{c} OK (module_loaded={tpg.__name__})")
-PY
+env -i PATH="" "$DIR/../gs_om_eval_gate.elf" --batch 3 "$DIR"
 
 js_cnt=$(find "$DIR" -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.cjs' \) | wc -l)
 mcpb_cnt=$(find "$DIR" -type f -name '*.mcpbackup*' | wc -l)

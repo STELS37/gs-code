@@ -53,56 +53,7 @@ for t in verify_carrier_dialogue_policy verify_carrier_payment_policy verify_cli
 done
 
 # Cross-check key policy invariants against live Python modules when importable
-python3 - "$DIR" <<'PY'
-import importlib.util, os, subprocess, sys
-
-d = sys.argv[1]
-def eval_elf(exe, mode, args):
-    r = subprocess.run([os.path.join(d, exe), "--eval", mode] + [str(x) for x in args],
-                       env={"PATH": ""}, capture_output=True, text=True, check=True)
-    return int(r.stdout.strip())
-
-def try_load(mod_name, path):
-    if not os.path.isfile(path):
-        return None
-    parent = os.path.dirname(path)
-    if parent not in sys.path:
-        sys.path.insert(0, parent)
-    try:
-        spec = importlib.util.spec_from_file_location(mod_name, path)
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        return mod
-    except Exception:
-        return None
-
-# 1. carrier_dialogue.py
-cd_path = "/opt/logistics-manager-topology/current/Office Managers/Logistics Managers/shared/engine/src/carrier_dialogue.py"
-cd = try_load("carrier_dialogue", cd_path)
-assert eval_elf("verify_carrier_dialogue_policy.elf", "topic", [2, 12]) == 1
-assert eval_elf("verify_carrier_dialogue_policy.elf", "prepay", [1000000, 1, 4, 1]) == 250000
-assert eval_elf("verify_carrier_dialogue_policy.elf", "trips", [5, 1, 10, 1]) == 50
-assert eval_elf("verify_carrier_dialogue_policy.elf", "cross", [1, 1]) == 1
-print(f"CD_LIVE_PY_CHECK=4/4 OK (module_loaded={cd is not None})")
-
-# 2. carrier_payment_policy.py
-cp_path = "/srv/office-managers-internal/sources/logistics-manager-topology-src/Office Managers/Logistics Managers/shared/engine/src/carrier_payment_policy.py"
-cp = try_load("carrier_payment_policy", cp_path)
-assert eval_elf("verify_carrier_payment_policy.elf", "days", [1, 700]) == 1500
-assert eval_elf("verify_carrier_payment_policy.elf", "days", [1, 3000]) == 3000
-assert eval_elf("verify_carrier_payment_policy.elf", "status", [1, 3000, 1, 1, 1, 2]) == 4
-assert eval_elf("verify_carrier_payment_policy.elf", "mask", [1, 4500, 1, 0, 0]) == 12
-print(f"CP_LIVE_PY_CHECK=4/4 OK (module_loaded={cp is not None})")
-
-# 3. client_request_capacity.py
-crc_path = "/srv/office-managers-internal/sources/logistics-manager-topology-src/Office Managers/Logistics Managers/shared/engine/src/client_request_capacity.py"
-crc = try_load("client_request_capacity", crc_path)
-assert eval_elf("verify_client_request_capacity.elf", "offer", [2, 1, 1, 1, 250000, 1]) == 0
-assert eval_elf("verify_client_request_capacity.elf", "window", [2, 0, 0, 1, 2000, 500]) == -5
-assert eval_elf("verify_client_request_capacity.elf", "reserve", [1, 10, 4, 6, 0, 0, 1]) == 0
-assert eval_elf("verify_client_request_capacity.elf", "reserve", [1, 10, 7, 4, 0, 0, 1]) == -7
-print(f"CRC_LIVE_PY_CHECK=4/4 OK (module_loaded={crc is not None})")
-PY
+env -i PATH="" "$DIR/../gs_om_eval_gate.elf" --batch 14 "$DIR"
 
 js_cnt=$(find "$DIR" -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.cjs' \) | wc -l)
 mcpb_cnt=$(find "$DIR" -type f -name '*.mcpbackup*' | wc -l)

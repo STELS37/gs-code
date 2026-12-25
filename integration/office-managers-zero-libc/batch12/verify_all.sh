@@ -53,56 +53,7 @@ for t in verify_opportunity_policy verify_tender_session_alert verify_execution_
 done
 
 # Cross-check key policy invariants against live Python modules when importable
-python3 - "$DIR" <<'PY'
-import importlib.util, os, subprocess, sys
-
-d = sys.argv[1]
-def eval_elf(exe, mode, args):
-    r = subprocess.run([os.path.join(d, exe), "--eval", mode] + [str(x) for x in args],
-                       env={"PATH": ""}, capture_output=True, text=True, check=True)
-    return int(r.stdout.strip())
-
-def try_load(mod_name, path):
-    if not os.path.isfile(path):
-        return None
-    parent = os.path.dirname(path)
-    if parent not in sys.path:
-        sys.path.insert(0, parent)
-    try:
-        spec = importlib.util.spec_from_file_location(mod_name, path)
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        return mod
-    except Exception:
-        return None
-
-# 1. opportunity_policy.py
-op_path = "/srv/office-managers-internal/sources/sales-manager-runtime-src/Office Managers/Sales Managers/shared/opportunity_policy.py"
-op = try_load("opportunity_policy", op_path)
-assert eval_elf("verify_opportunity_policy.elf", "active", [8]) == 0
-assert eval_elf("verify_opportunity_policy.elf", "reconcile", [9]) == 0
-assert eval_elf("verify_opportunity_policy.elf", "outreach", [18]) == 1
-assert eval_elf("verify_opportunity_policy.elf", "demand", [0, 1]) == 1
-print(f"OP_LIVE_PY_CHECK=4/4 OK (module_loaded={op is not None})")
-
-# 2. tender_session_alert_consumer.py
-tsa_path = "/opt/office-internal-managers/current/Office Managers/Tender Specialist/src/tender_session_alert_consumer.py"
-tsa = try_load("tender_session_alert_consumer", tsa_path)
-assert eval_elf("verify_tender_session_alert.elf", "decision", [1, 1, 1]) == 0
-assert eval_elf("verify_tender_session_alert.elf", "severity", [1, 0, 2]) == 2
-assert eval_elf("verify_tender_session_alert.elf", "retry", [1, 0, 3]) == 20
-assert eval_elf("verify_tender_session_alert.elf", "flags", [0, 1, 1]) == 17
-print(f"TSA_LIVE_PY_CHECK=4/4 OK (module_loaded={tsa is not None})")
-
-# 3. execution_lineage_health.py
-elh_path = "/opt/sales-manager-runtime/current/Office Managers/Sales Managers/shared/execution_lineage_health.py"
-elh = try_load("execution_lineage_health", elh_path)
-assert eval_elf("verify_execution_lineage_health.elf", "sold", [1,0,1,1,0,0,0,0,1,0,0]) == 0
-assert eval_elf("verify_execution_lineage_health.elf", "grace", [0,0,1,0,1,0,0,0,0,1,180]) == 1
-assert eval_elf("verify_execution_lineage_health.elf", "mask", [0,0,1,1,1,1,0,0,1,0,0]) == 28
-assert eval_elf("verify_execution_lineage_health.elf", "mask", [0,0,1,0,0,0,0,0,0,0,0]) == 33
-print(f"ELH_LIVE_PY_CHECK=4/4 OK (module_loaded={elh is not None})")
-PY
+env -i PATH="" "$DIR/../gs_om_eval_gate.elf" --batch 12 "$DIR"
 
 js_cnt=$(find "$DIR" -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.cjs' \) | wc -l)
 mcpb_cnt=$(find "$DIR" -type f -name '*.mcpbackup*' | wc -l)

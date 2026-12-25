@@ -53,56 +53,7 @@ for t in verify_logistics_dialogue_state verify_tender_etp_pin_audit verify_disc
 done
 
 # Cross-check key policy invariants against live Python modules when importable
-python3 - "$DIR" <<'PY'
-import importlib.util, os, subprocess, sys
-
-d = sys.argv[1]
-def eval_elf(exe, mode, args):
-    r = subprocess.run([os.path.join(d, exe), "--eval", mode] + [str(x) for x in args],
-                       env={"PATH": ""}, capture_output=True, text=True, check=True)
-    return int(r.stdout.strip())
-
-def try_load(mod_name, path):
-    if not os.path.isfile(path):
-        return None
-    parent = os.path.dirname(path)
-    if parent not in sys.path:
-        sys.path.insert(0, parent)
-    try:
-        spec = importlib.util.spec_from_file_location(mod_name, path)
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        return mod
-    except Exception:
-        return None
-
-# 1. logistics_core.py
-lc_path = "/opt/logistics-manager-topology/current/Office Managers/Logistics Managers/shared/engine/src/logistics_core.py"
-lc = try_load("logistics_core", lc_path)
-assert eval_elf("verify_logistics_dialogue_state.elf", "schema", [10, 10, 255, 13]) == 1
-assert eval_elf("verify_logistics_dialogue_state.elf", "strategy", [0, 0, 0, 1, 4]) == 4
-assert eval_elf("verify_logistics_dialogue_state.elf", "pending", [3, 4]) == 7
-assert eval_elf("verify_logistics_dialogue_state.elf", "cold", [10, 20, 1, 2, 1]) == 1
-print(f"LDS_LIVE_PY_CHECK=4/4 OK (module_loaded={lc is not None})")
-
-# 2. tender_etp_source_pin_audit.py
-tpa_path = "/opt/office-internal-managers/current/Office Managers/Tender Specialist/src/tender_etp_source_pin_audit.py"
-tpa = try_load("tender_etp_source_pin_audit", tpa_path)
-assert eval_elf("verify_tender_etp_pin_audit.elf", "status", [1, 1, 1, 1, 0]) == 0
-assert eval_elf("verify_tender_etp_pin_audit.elf", "resolution", [1, 1, 0, 1, 0]) == 1
-assert eval_elf("verify_tender_etp_pin_audit.elf", "resolution", [0, 0, 0, 0, 1]) == 2
-assert eval_elf("verify_tender_etp_pin_audit.elf", "safe", [1, 0]) == 1
-print(f"TEPA_LIVE_PY_CHECK=4/4 OK (module_loaded={tpa is not None})")
-
-# 3. discussion_role_policy.py
-drp_path = "/srv/office-managers-internal/sources/sales-manager-runtime-src/Office Managers/Sales Managers/shared/discussion_role_policy.py"
-drp = try_load("discussion_role_policy", drp_path)
-assert eval_elf("verify_discussion_role_policy.elf", "actor", [1, 2, 1, 1]) == 2
-assert eval_elf("verify_discussion_role_policy.elf", "flags", [1, 2, 1, 0]) == 5
-assert eval_elf("verify_discussion_role_policy.elf", "cancel", [1, 1, 1, 1]) == 1
-assert eval_elf("verify_discussion_role_policy.elf", "cancel", [1, 1, 1, 0]) == 0
-print(f"DRP_LIVE_PY_CHECK=4/4 OK (module_loaded={drp is not None})")
-PY
+env -i PATH="" "$DIR/../gs_om_eval_gate.elf" --batch 10 "$DIR"
 
 js_cnt=$(find "$DIR" -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.cjs' \) | wc -l)
 mcpb_cnt=$(find "$DIR" -type f -name '*.mcpbackup*' | wc -l)

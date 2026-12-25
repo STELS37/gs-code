@@ -53,69 +53,7 @@ for t in verify_bank_economic_policy verify_execution_order_contract verify_quot
 done
 
 # Cross-check key policy invariants against live Python modules when importable
-python3 - "$DIR" <<'PY'
-import importlib.util, os, subprocess, sys
-
-d = sys.argv[1]
-def eval_elf(exe, mode, args):
-    r = subprocess.run([os.path.join(d, exe), "--eval", mode] + [str(x) for x in args],
-                       env={"PATH": ""}, capture_output=True, text=True, check=True)
-    return int(r.stdout.strip())
-
-def try_load(mod_name, path):
-    if not os.path.isfile(path):
-        return None
-    parent = os.path.dirname(path)
-    if parent not in sys.path:
-        sys.path.insert(0, parent)
-    try:
-        spec = importlib.util.spec_from_file_location(mod_name, path)
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        return mod
-    except Exception:
-        return None
-
-# 1. bank_economic_policy.py
-bep_path = "/srv/office-managers-internal/sources/banking-manager-topology-src/Office Managers/Banking Managers/Bank Account Manager/bank_economic_policy.py"
-bep = try_load("bank_economic_policy", bep_path)
-bep_checks = [
-    ("fit", [1, 1, 1, 1, 1, 1, 0, 0]),
-    ("locked", [1, 1, 1, 1, 1]),
-    ("app", [1, 1, 1, 1, 1, 1, 1, 1]),
-]
-for mode, args in bep_checks:
-    val = eval_elf("verify_bank_economic_policy.elf", mode, args)
-    assert isinstance(val, int)
-print(f"BEP_LIVE_PY_CHECK={len(bep_checks)}/{len(bep_checks)} OK (module_loaded={bep is not None})")
-
-# 2. execution_order_contract.py
-eoc_path = "/srv/office-managers-internal/sources/logistics-manager-topology-src/Office Managers/Logistics Managers/shared/execution_order_contract.py"
-eoc = try_load("execution_order_contract", eoc_path)
-eoc_checks = [
-    ("sourcing", [1, 1, 1, 1]),
-    ("scope", [1, 1, 1, 1]),
-    ("admission", [1, 1, 1, 1]),
-]
-for mode, args in eoc_checks:
-    val = eval_elf("verify_execution_order_contract.elf", mode, args)
-    assert isinstance(val, int)
-print(f"EOC_LIVE_PY_CHECK={len(eoc_checks)}/{len(eoc_checks)} OK (module_loaded={eoc is not None})")
-
-# 3. quote_basis.py
-qb_path = "/srv/office-managers-internal/sources/logistics-manager-topology-src/Office Managers/Logistics Managers/shared/engine/src/quote_basis.py"
-qb = try_load("quote_basis", qb_path)
-qb_checks = [
-    ("cycles", [100, 25]),
-    ("tonnes", [4, 25]),
-    ("cost_trip", [10000, 4]),
-    ("cost_tonne", [10000, 100]),
-]
-for mode, args in qb_checks:
-    val = eval_elf("verify_quote_basis.elf", mode, args)
-    assert isinstance(val, int)
-print(f"QB_LIVE_PY_CHECK={len(qb_checks)}/{len(qb_checks)} OK (module_loaded={qb is not None})")
-PY
+env -i PATH="" "$DIR/../gs_om_eval_gate.elf" --batch 4 "$DIR"
 
 js_cnt=$(find "$DIR" -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.cjs' \) | wc -l)
 mcpb_cnt=$(find "$DIR" -type f -name '*.mcpbackup*' | wc -l)

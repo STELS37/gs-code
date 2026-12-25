@@ -53,56 +53,7 @@ for t in verify_tender_tariff_revenue verify_work_priority_policy verify_email_p
 done
 
 # Cross-check key policy invariants against live Python modules when importable
-python3 - "$DIR" <<'PY'
-import importlib.util, os, subprocess, sys
-
-d = sys.argv[1]
-def eval_elf(exe, mode, args):
-    r = subprocess.run([os.path.join(d, exe), "--eval", mode] + [str(x) for x in args],
-                       env={"PATH": ""}, capture_output=True, text=True, check=True)
-    return int(r.stdout.strip())
-
-def try_load(mod_name, path):
-    if not os.path.isfile(path):
-        return None
-    parent = os.path.dirname(path)
-    if parent not in sys.path:
-        sys.path.insert(0, parent)
-    try:
-        spec = importlib.util.spec_from_file_location(mod_name, path)
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        return mod
-    except Exception:
-        return None
-
-# 1. tender_tariff_revenue.py
-ttr_path = "/srv/office-managers-internal/sources/office-internal-managers-src/Office Managers/Tender Specialist/src/tender_tariff_revenue.py"
-ttr = try_load("tender_tariff_revenue", ttr_path)
-assert eval_elf("verify_tender_tariff_revenue.elf", "check", [0, 1000, 1100, 100, 500, 500]) == 0
-assert eval_elf("verify_tender_tariff_revenue.elf", "check", [0, 1000, 1100, 100, 1000, 800]) == 4
-assert eval_elf("verify_tender_tariff_revenue.elf", "drop", [0, 1000, 1100, 100, 1000, 800]) == 120000
-assert eval_elf("verify_tender_tariff_revenue.elf", "bp", [0, 1000, 1100, 100, 1000, 800]) == 1200
-print(f"TTR_LIVE_PY_CHECK=4/4 OK (module_loaded={ttr is not None})")
-
-# 2. work_priority.py
-wp_path = "/opt/logistics-manager-topology/current/Office Managers/Logistics Managers/shared/engine/src/work_priority.py"
-wp = try_load("work_priority", wp_path)
-assert eval_elf("verify_work_priority_policy.elf", "clamp", [25]) == 20
-assert eval_elf("verify_work_priority_policy.elf", "lease", [1, 0, 0, 0, 0, 50]) == 1
-assert eval_elf("verify_work_priority_policy.elf", "shown", [25]) == 16
-assert eval_elf("verify_work_priority_policy.elf", "cmp", [5, 0, 999, 3, 1, 100]) == -1
-print(f"WP_LIVE_PY_CHECK=4/4 OK (module_loaded={wp is not None})")
-
-# 3. email_pool_capacity.py
-epc_path = "/opt/logistics-manager-topology/current/Office Managers/Logistics Managers/shared/engine/src/email_pool_capacity.py"
-epc = try_load("email_pool_capacity", epc_path)
-assert eval_elf("verify_email_pool_capacity.elf", "cap3", [20, 1000, 7200, 15, 2400, 5, 4800, 10]) == 5
-assert eval_elf("verify_email_pool_capacity.elf", "stage", [20, 3000, 7200, 15, 2400, 5, 4800, 10]) == 3
-assert eval_elf("verify_email_pool_capacity.elf", "window", [-5]) == 1
-assert eval_elf("verify_email_pool_capacity.elf", "headroom", [20, 7]) == 13
-print(f"EPC_LIVE_PY_CHECK=4/4 OK (module_loaded={epc is not None})")
-PY
+env -i PATH="" "$DIR/../gs_om_eval_gate.elf" --batch 11 "$DIR"
 
 js_cnt=$(find "$DIR" -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.cjs' \) | wc -l)
 mcpb_cnt=$(find "$DIR" -type f -name '*.mcpbackup*' | wc -l)

@@ -53,57 +53,7 @@ for t in verify_contract_indexation verify_customer_qualification verify_manager
 done
 
 # Cross-check key policy invariants against live Python modules when importable
-python3 - "$DIR" <<'PY'
-import importlib.util, os, subprocess, sys
-
-d = sys.argv[1]
-def eval_elf(exe, mode, args):
-    r = subprocess.run([os.path.join(d, exe), "--eval", mode] + [str(x) for x in args],
-                       env={"PATH": ""}, capture_output=True, text=True, check=True)
-    return int(r.stdout.strip())
-
-def try_load(mod_name, path):
-    if not os.path.isfile(path):
-        return None
-    parent = os.path.dirname(path)
-    if parent not in sys.path:
-        sys.path.insert(0, parent)
-    try:
-        spec = importlib.util.spec_from_file_location(mod_name, path)
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        return mod
-    except Exception:
-        return None
-
-# 1. contract_indexation.py
-ci_path = "/srv/office-managers-internal/sources/sales-manager-runtime-src/Office Managers/Sales Managers/shared/contract_indexation.py"
-ci = try_load("contract_indexation", ci_path)
-ci_vec = [1000000,1,1,1,90,30,1, 0,0, 0,0, 600,0,11000, 400,1,15000, 0,0,10000]
-assert eval_elf("verify_contract_indexation.elf", "status", ci_vec) == 0
-assert eval_elf("verify_contract_indexation.elf", "factor", ci_vec) == 10600
-assert eval_elf("verify_contract_indexation.elf", "change", ci_vec) == 600
-assert eval_elf("verify_contract_indexation.elf", "amount", ci_vec) == 1060000
-print(f"CI_LIVE_PY_CHECK=4/4 OK (module_loaded={ci is not None})")
-
-# 2. customer_qualification.py
-cq_path = "/opt/sales-manager-runtime/current/Office Managers/Sales Managers/shared/customer_qualification.py"
-cq = try_load("customer_qualification", cq_path)
-assert eval_elf("verify_customer_qualification.elf", "admission", [1,1,1,0,1,2,1,1,1,0,0,0]) == 1
-assert eval_elf("verify_customer_qualification.elf", "eligible", [1,1,1,0,1,1,2,1,1,1,1,1]) == 0
-assert eval_elf("verify_customer_qualification.elf", "scope", [1,1,1,0,1,2,2,1,2,0,1,1]) == 2
-assert eval_elf("verify_customer_qualification.elf", "flags", [1,1,1,0,1,3,2,1,1,1,0,0]) == 5
-print(f"CQ_LIVE_PY_CHECK=4/4 OK (module_loaded={cq is not None})")
-
-# 3. manager_outreach_guard.py
-mog_path = "/srv/office-managers-internal/sources/office-managers-governance-src/Office Managers/shared/manager_outreach_guard.py"
-mog = try_load("manager_outreach_guard", mog_path)
-assert eval_elf("verify_manager_outreach_guard.elf", "trans", [0,2,0]) == 3
-assert eval_elf("verify_manager_outreach_guard.elf", "trans", [1,2,1]) == 0
-assert eval_elf("verify_manager_outreach_guard.elf", "prep", [0,4,0,0]) == 1
-assert eval_elf("verify_manager_outreach_guard.elf", "path", [1,1,1,1,1,1,0]) == 6
-print(f"MOG_LIVE_PY_CHECK=4/4 OK (module_loaded={mog is not None})")
-PY
+env -i PATH="" "$DIR/../gs_om_eval_gate.elf" --batch 6 "$DIR"
 
 js_cnt=$(find "$DIR" -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.cjs' \) | wc -l)
 mcpb_cnt=$(find "$DIR" -type f -name '*.mcpbackup*' | wc -l)

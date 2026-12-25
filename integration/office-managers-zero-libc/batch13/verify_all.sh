@@ -53,56 +53,7 @@ for t in verify_provider_ref_policy verify_inbound_policy verify_manager_host_po
 done
 
 # Cross-check key policy invariants against live Python modules when importable
-python3 - "$DIR" <<'PY'
-import importlib.util, os, subprocess, sys
-
-d = sys.argv[1]
-def eval_elf(exe, mode, args):
-    r = subprocess.run([os.path.join(d, exe), "--eval", mode] + [str(x) for x in args],
-                       env={"PATH": ""}, capture_output=True, text=True, check=True)
-    return int(r.stdout.strip())
-
-def try_load(mod_name, path):
-    if not os.path.isfile(path):
-        return None
-    parent = os.path.dirname(path)
-    if parent not in sys.path:
-        sys.path.insert(0, parent)
-    try:
-        spec = importlib.util.spec_from_file_location(mod_name, path)
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        return mod
-    except Exception:
-        return None
-
-# 1. provider_ref_policy.py
-pr_path = "/opt/logistics-manager-topology/current/Office Managers/Logistics Managers/shared/engine/src/provider_ref_policy.py"
-pr = try_load("provider_ref_policy", pr_path)
-assert eval_elf("verify_provider_ref_policy.elf", "browser", [0, 1, 2, 1]) == 0
-assert eval_elf("verify_provider_ref_policy.elf", "decision", [1, 1, 1, 0]) == 2
-assert eval_elf("verify_provider_ref_policy.elf", "code", [1, 3, 0, 0]) == 32
-assert eval_elf("verify_provider_ref_policy.elf", "code", [1, 0, 4, 1]) == 20
-print(f"PR_LIVE_PY_CHECK=4/4 OK (module_loaded={pr is not None})")
-
-# 2. inbound_policy.py
-ib_path = "/srv/office-managers-internal/sources/sales-manager-runtime-src/Office Managers/Sales Managers/Dump Truck Sales/src/inbound_policy.py"
-ib = try_load("inbound_policy", ib_path)
-assert eval_elf("verify_inbound_policy.elf", "required", [7]) == 0
-assert eval_elf("verify_inbound_policy.elf", "required", [11]) == 1
-assert eval_elf("verify_inbound_policy.elf", "category", [8]) == 2
-assert eval_elf("verify_inbound_policy.elf", "debt", [12, 0]) == 1
-print(f"IB_LIVE_PY_CHECK=4/4 OK (module_loaded={ib is not None})")
-
-# 3. manager_host_policy.py
-mh_path = "/srv/office-managers-internal/sources/logistics-manager-topology-src/Office Managers/manager_host_policy.py"
-mh = try_load("manager_host_policy", mh_path)
-assert eval_elf("verify_manager_host_policy.elf", "ok", [1, 1, 1]) == 1
-assert eval_elf("verify_manager_host_policy.elf", "reasons", [0, 1, 0]) == 5
-assert eval_elf("verify_manager_host_policy.elf", "path_auth", [1, 1, 1, 0]) == 0
-assert eval_elf("verify_manager_host_policy.elf", "path_auth", [1, 1, 1, 1]) == 1
-print(f"MH_LIVE_PY_CHECK=4/4 OK (module_loaded={mh is not None})")
-PY
+env -i PATH="" "$DIR/../gs_om_eval_gate.elf" --batch 13 "$DIR"
 
 js_cnt=$(find "$DIR" -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.cjs' \) | wc -l)
 mcpb_cnt=$(find "$DIR" -type f -name '*.mcpbackup*' | wc -l)

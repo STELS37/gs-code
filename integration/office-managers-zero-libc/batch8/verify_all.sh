@@ -53,61 +53,7 @@ for t in verify_commercial_financing verify_carrier_memory_resolution verify_sal
 done
 
 # Cross-check key policy invariants against live Python modules when importable
-python3 - "$DIR" <<'PY'
-import importlib.util, math, os, subprocess, sys
-
-d = sys.argv[1]
-def eval_elf(exe, mode, args):
-    r = subprocess.run([os.path.join(d, exe), "--eval", mode] + [str(x) for x in args],
-                       env={"PATH": ""}, capture_output=True, text=True, check=True)
-    return int(r.stdout.strip())
-
-def try_load(mod_name, path):
-    if not os.path.isfile(path):
-        return None
-    parent = os.path.dirname(path)
-    if parent not in sys.path:
-        sys.path.insert(0, parent)
-    try:
-        spec = importlib.util.spec_from_file_location(mod_name, path)
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        return mod
-    except Exception:
-        return None
-
-# 1. commercial_financing.py
-cf_path = "/srv/office-managers-internal/sources/sales-manager-runtime-src/Office Managers/Sales Managers/shared/commercial_financing.py"
-cf = try_load("commercial_financing", cf_path)
-ok_vec = [1000000, 365, 1, 1, 2000, 1, 1, 1, 1, 1, 0, 1, 0, 0, 1, 1]
-assert eval_elf("verify_commercial_financing.elf", "status", ok_vec) == 0
-f20 = eval_elf("verify_commercial_financing.elf", "factor", ok_vec)
-assert abs(f20 - round(((1.0 + 0.20) ** (365 / 365) - 1.0) * 1e6)) <= 2
-ok_vec2 = [1000000, 90, 1, 1, 2100, 1, 1, 1, 1, 1, 0, 1, 0, 0, 1, 1]
-f90 = eval_elf("verify_commercial_financing.elf", "factor", ok_vec2)
-assert abs(f90 - round(((1.0 + 0.21) ** (90 / 365) - 1.0) * 1e6)) <= 2
-c90 = eval_elf("verify_commercial_financing.elf", "cost", ok_vec2)
-assert eval_elf("verify_commercial_financing.elf", "total", ok_vec2) == 1000000 + c90
-print(f"CF_LIVE_PY_CHECK=4/4 OK (module_loaded={cf is not None} f20={f20} f90={f90} c90={c90})")
-
-# 2. carrier_memory.py
-cm_path = "/opt/logistics-manager-topology/current/Office Managers/Logistics Managers/shared/engine/src/carrier_memory.py"
-cm = try_load("carrier_memory", cm_path)
-assert eval_elf("verify_carrier_memory_resolution.elf", "existing", [10, 20, 0, 0, 0, 0, 0]) == 10
-assert eval_elf("verify_carrier_memory_resolution.elf", "existing", [10, 0, 20, 0, 1, 0, 0]) == 11
-assert eval_elf("verify_carrier_memory_resolution.elf", "conflict", [1, 0, 8, 3]) == 1
-assert eval_elf("verify_carrier_memory_resolution.elf", "score", [1, 1, 1, 1, 0]) == 100
-print(f"CM_LIVE_PY_CHECK=4/4 OK (module_loaded={cm is not None})")
-
-# 3. production_unit_normalization.py
-un_path = "/srv/office-managers-internal/sources/sales-manager-runtime-src/Office Managers/Sales Managers/shared/pricing_intelligence/production_unit_normalization.py"
-un = try_load("production_unit_normalization", un_path)
-assert eval_elf("verify_sales_unit_normalization.elf", "status", [1,0,0,0,0,0,0,1,50000,75000]) == 1
-assert eval_elf("verify_sales_unit_normalization.elf", "p50", [3,1,3,1,1,1,1000,1,12000,18000]) == 120000
-assert eval_elf("verify_sales_unit_normalization.elf", "p50", [2,1,2,1,1,1,250,1,1005,2000]) == 2513
-assert eval_elf("verify_sales_unit_normalization.elf", "spread", [4,1,4,1,1,1,125,1,800,1600]) == 1000
-print(f"UN_LIVE_PY_CHECK=4/4 OK (module_loaded={un is not None})")
-PY
+env -i PATH="" "$DIR/../gs_om_eval_gate.elf" --batch 8 "$DIR"
 
 js_cnt=$(find "$DIR" -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.cjs' \) | wc -l)
 mcpb_cnt=$(find "$DIR" -type f -name '*.mcpbackup*' | wc -l)
