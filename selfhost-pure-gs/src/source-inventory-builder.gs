@@ -89,7 +89,7 @@ fn ib_lex_end_go(s:ints,src:ints,n:int,st:int,p:int) -> ints =
 fn ib_type_code_src(src:ints,tk:int,tp:int,tl:int) -> int =
   tk==1 ? ((tl==4&&ib_p3(src,tp)==1979124&&ib_c(src,tp+3)==116) ? 5 : tl==3&&ib_p3(src,tp)==1864435 ? 6 : 0) : (tk==15 ? 1 : tk==16 ? 2 : tk==17 ? 4 : 0);
 
-fn ib_pf_at(fi:int,k:int,m:int) -> int = k<12 ? 342008+48*fi+12*m+k : 314988+3072*m+6*fi+k;
+fn ib_pf_at(fi:int,k:int,m:int) -> int = k<12 ? 342008+48*fi+12*m+k : 314988+4096*m+8*fi+k;
 fn ib_scan_st9_go(s:ints,tk:int,ti:int,fb:int,fc:int,pd:int,ld:int) -> ints =
   tk>=20&&tk<=21 ? ints_set(s,21,tk==20 ? pd+1 : pd>0 ? pd-1 : 0) :
   pd!=0 ? s :
@@ -101,9 +101,9 @@ fn ib_scan_st9_go(s:ints,tk:int,ti:int,fb:int,fc:int,pd:int,ld:int) -> ints =
 
 fn ib_scan_lo(s:ints,src:ints,ti:int,st:int,tk:int,tp:int,tl:int,fc:int,fb:int,ar:int) -> ints =
   st==2||st==4||st==6 ? (tk==(st==2?20:st+19) ? ib_st(s,st==6?8:st+1) : ib_fail(s)) :
-  st==3 ? (tk==21 ? ib_st(s,6) : tk==1 ? ib_st(ar<18 ? ib_set2(s,ib_pf_at(fc,ar,1),tp,ib_pf_at(fc,ar,2),tl) : s,4) : ib_fail(s)) :
+  st==3 ? (tk==21 ? ib_st(s,6) : tk==1 ? ib_st(ar<20 ? ib_set2(s,ib_pf_at(fc,ar,1),tp,ib_pf_at(fc,ar,2),tl) : s,4) : ib_fail(s)) :
   (st==5||st==8 ? (let tc=ib_type_code_src(src,tk,tp,tl) in
-  st==5 ? ib_st(ar<18 ? ib_set2(s,ib_pf_at(fc,ar,0),tc,fb+2,ar+1) : ints_set(s,fb+2,ar+1),tc==6 ? 11 : 7) :
+  st==5 ? ib_st(ar<20 ? ib_set2(s,ib_pf_at(fc,ar,0),tc,fb+2,ar+1) : ints_set(s,fb+2,ar+1),tc==6 ? 11 : 7) :
   ib_st(ints_set(ib_set2(ib_s2(s,fb+3,tc,0),21,0,26,0),28,0),tc==6 ? 12 : 9)) :
   st>=11&&st<=12 ? (tk==21 ? ib_st(s,st==11?7:9) : s) :
   st==7 ? (tk>=21&&tk<=22 ? ib_st(s,tk==22?3:6) : ib_fail(s)) :
@@ -443,8 +443,8 @@ fn ib_parse_step(s:ints,k:int,src:ints) -> ints =
 
 // Compile one queued function into 61423 format
 fn ib_write_ptypes(s:ints,k:int,hdr:int,fb:int) -> ints =
-  let t=ib_g(s,ib_pf_at(ib_g(s,10),k,0)),off=k<6 ? k : k<12 ? k-6 : k-12,
-      idx=hdr+9+off,v=k<6 ? t : ib_g(s,idx)+(k<12 ? 8 : 64)*t in
+  let t=ib_g(s,ib_pf_at(ib_g(s,10),k,0)),off=k<6 ? k : k<12 ? k-6 : k<18 ? k-12 : k-18,
+      idx=hdr+9+off,v=k<6 ? t : ib_g(s,idx)+(k<12 ? 8 : k<18 ? 64 : 512)*t in
   ib_set2(s,30+k,0,idx,v);
 
 fn ib_compile_fn_done(s:ints,hdr:int) -> ints =
@@ -466,7 +466,7 @@ fn ib_compile_fn(s:ints,q:int,src:ints) -> ints =
   ib_g(s,0)!=1||q>=ib_g(s,6) ? s :
   let fi=ib_g(s,367000+q),fb=342000+48*fi,hdr=ib_g(s,8),ar=ib_g(s,fb+2),
       b0=ib_g(s,fb+4),b1=ib_g(s,fb+5) in
-  hdr+15>315000||ar<0||ar>18||b0<=0||b1<b0 ? ib_fail(s) :
+  hdr+15>315000||ar<0||ar>20||b0<=0||b1<b0 ? ib_fail(s) :
   ib_compile_fn_run(s,src,fi,fb,hdr,ar,b0,b1);
 fn ib_copy_pool_out(s:ints,k:int,oc:int) -> ints =
   ints_set(s,oc+k,ib_g(s,480000+k));
