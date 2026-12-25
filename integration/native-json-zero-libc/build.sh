@@ -2,27 +2,15 @@
 set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-RT_DIR="$DIR/../../selfhost-pure-gs/runtime"
+ROOT="$(cd "$DIR/../.." && pwd)"
 OUT="$DIR/native_formula_wire_gate.elf"
 
 TMP1="$(mktemp -d)"
 TMP2="$(mktemp -d)"
 trap 'rm -rf "$TMP1" "$TMP2"' EXIT
 
-build_once() {
-  local work="$1"
-  as --64 "$RT_DIR/gs_rt_fs.s" -o "$work/gs_rt_fs.o"
-  as --64 "$RT_DIR/gs_rt_arena.s" -o "$work/gs_rt_arena.o"
-  gcc -c -ffreestanding -fno-builtin -fno-stack-protector -fno-pie -mno-red-zone -Os \
-    -Wall -Wextra -Werror \
-    "$DIR/native_formula_wire_gate.c" -o "$work/native_formula_wire_gate.o"
-  ld -static --no-dynamic-linker -s -nostdlib -e _start \
-    "$work/native_formula_wire_gate.o" "$work/gs_rt_fs.o" "$work/gs_rt_arena.o" \
-    -o "$work/native_formula_wire_gate.elf"
-}
-
-build_once "$TMP1"
-build_once "$TMP2"
+"$ROOT/scripts/gs-selfhost-compile.sh" "$DIR/native_formula_wire_gate.gs" "$TMP1/native_formula_wire_gate.elf" --cli --regions 0 --scalars 1 --scalar-result
+"$ROOT/scripts/gs-selfhost-compile.sh" "$DIR/native_formula_wire_gate.gs" "$TMP2/native_formula_wire_gate.elf" --cli --regions 0 --scalars 1 --scalar-result
 
 H1="$(sha256sum "$TMP1/native_formula_wire_gate.elf" | awk '{print $1}')"
 H2="$(sha256sum "$TMP2/native_formula_wire_gate.elf" | awk '{print $1}')"
@@ -47,6 +35,6 @@ fi
 
 (
   cd "$DIR"
-  sha256sum build.sh native_formula_wire_gate.c native_formula_wire_gate.elf > SHA256SUMS
+  sha256sum build.sh native_formula_wire_gate.gs native_formula_wire_gate.elf > SHA256SUMS
 )
 echo "BUILD_OK size=$(stat -c%s "$OUT")"

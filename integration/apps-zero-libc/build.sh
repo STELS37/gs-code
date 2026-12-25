@@ -2,27 +2,15 @@
 set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-RT_DIR="$DIR/../../selfhost-pure-gs/runtime"
+ROOT="$(cd "$DIR/../.." && pwd)"
 OUT="$DIR/zero_rewrite_settlement_verifier.elf"
 
 TMP1="$(mktemp -d)"
 TMP2="$(mktemp -d)"
 trap 'rm -rf "$TMP1" "$TMP2"' EXIT
 
-build_once() {
-  local work="$1"
-  as --64 "$RT_DIR/gs_rt_fs.s" -o "$work/gs_rt_fs.o"
-  as --64 "$RT_DIR/gs_rt_arena.s" -o "$work/gs_rt_arena.o"
-  gcc -c -ffreestanding -fno-builtin -fno-stack-protector -fno-pie -mno-red-zone -Os \
-    -Wall -Wextra -Werror \
-    "$DIR/zero_rewrite_settlement_verifier.c" -o "$work/zero_rewrite_settlement_verifier.o"
-  ld -static --no-dynamic-linker -s -nostdlib -e _start \
-    "$work/zero_rewrite_settlement_verifier.o" "$work/gs_rt_fs.o" "$work/gs_rt_arena.o" \
-    -o "$work/zero_rewrite_settlement_verifier.elf"
-}
-
-build_once "$TMP1"
-build_once "$TMP2"
+"$ROOT/scripts/gs-selfhost-compile.sh" "$DIR/zero_rewrite_settlement_verifier.gs" "$TMP1/zero_rewrite_settlement_verifier.elf" --cli --regions 0 --scalars 1 --scalar-result
+"$ROOT/scripts/gs-selfhost-compile.sh" "$DIR/zero_rewrite_settlement_verifier.gs" "$TMP2/zero_rewrite_settlement_verifier.elf" --cli --regions 0 --scalars 1 --scalar-result
 
 H1="$(sha256sum "$TMP1/zero_rewrite_settlement_verifier.elf" | awk '{print $1}')"
 H2="$(sha256sum "$TMP2/zero_rewrite_settlement_verifier.elf" | awk '{print $1}')"
@@ -47,6 +35,6 @@ fi
 
 (
   cd "$DIR"
-  sha256sum build.sh zero_rewrite_settlement_verifier.c zero_rewrite_settlement_verifier.elf verify_parity.py > SHA256SUMS
+  sha256sum build.sh zero_rewrite_settlement_verifier.gs zero_rewrite_settlement_verifier.elf > SHA256SUMS
 )
 echo "BUILD_OK size=$(stat -c%s "$OUT")"
