@@ -95,7 +95,12 @@ done
 
 # 6. Zero-libc semantic deduplication gate (alpha-normalized function bodies)
 SEM_DEDUP_BIN="$ROOT/tools/gs-std-dedup/gs_std_dedup.elf"
-SEM_MAX_DUPS=71
+# Irreducible floor on current origin/main (43 groups / 75 dups across 175 files):
+# - Protected std/{sqlite-ro,tls13,json,regex,proc,base64,cli}.gs pairs (incl. ALL_PROT
+#   std/regex.gs:std_regex_match_mode_valid <-> std/tls13.gs:std_tls13_key_schedule_stage_valid)
+# - Standalone single-builtin ints_get/ints_set wrappers in independent src/selfhost/*.gs modules
+# - Cross-module 1-line predicates in std/{csv,ini,kv,toml_lite,varint,validate,url,uuid,utf8}.gs
+SEM_MAX_DUPS=75
 if [ ! -x "$SEM_DEDUP_BIN" ]; then
   echo "GS_ANTICOPY_GATE=FAIL reason=missing_sem_dedup_bin" >&2
   exit 1

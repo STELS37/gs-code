@@ -16,13 +16,10 @@ fn kem_dv(k:int)->int=k==4?5:4;
 fn kem_ek_words(k:int)->int=96*k+8;
 fn kem_dk_words(k:int)->int=192*k+24;
 fn kem_ct_words(k:int)->int=8*(kem_du(k)*k+kem_dv(k));
-fn kem_ok(s:ints)->bool=pq_get(s,968)==0;
-fn kem_mark(s:ints,code:int)->ints=ints_set(s,968,kem_ok(s)?code:pq_get(s,968));
-fn kem_sampling_done(s:ints)->ints=pq_get(s,969)==256?s:kem_mark(s,1);
 fn kem_seed(s:ints,src:int,nonce:int)->ints
   = pq_put_byte(iterate(pq_copy,8,s,src,976),976,32,nonce);
 fn kem_matrix(s:ints,rho:int,row:int,column:int,budget:int)->ints
-  = kem_sampling_done(pq_sample(pq_put_byte(kem_seed(s,rho,column),976,33,row),768,976,34,256,969,0,budget));
+  = pq_sample_done(pq_sample(pq_put_byte(kem_seed(s,rho,column),976,33,row),768,976,34,256,969,0,budget));
 fn kem_noise_coefficient(s:ints,i:int,dst:int,eta:int)->ints
   = ints_set(s,dst+i,mlkem_cbd_value(pq_bits(s,3200,2*eta*i,2*eta),eta));
 fn kem_noise(s:ints,seed:int,nonce:int,eta:int,dst:int)->ints
@@ -36,7 +33,7 @@ fn kem_compress_at(s:ints,i:int,base:int,bits:int)->ints
 fn kem_decompress_at(s:ints,i:int,base:int,bits:int)->ints
   = ints_set(s,base+i,mlkem_decompress_coefficient(pq_get(s,base+i),bits));
 fn kem_check_coeff(s:ints,i:int,base:int)->ints
-  = pq_get(s,base+i)<3329?s:kem_mark(s,2);
+  = pq_get(s,base+i)<3329?s:pq_mark(s,2);
 fn kem_decode(s:ints,src:int,dst:int)->ints
   = iterate(kem_check_coeff,256,pq_unpack(s,src,dst,12),dst);
 fn kem_encode_compressed(s:ints,base:int,dst:int,bits:int)->ints
@@ -48,7 +45,7 @@ fn kem_decode_compressed(s:ints,src:int,dst:int,bits:int)->ints
 fn kem_vector_noise(s:ints,i:int,seed:int,eta:int)->ints
   = mlkem_forward_at(kem_noise(s,seed,i,eta,1056+256*i),1056+256*i);
 fn kem_matrix_column(s:ints,j:int,rho:int,row:int,transpose:bool,budget:int)->ints
-  = kem_ok(s)?
+  = pq_ok(s)?
       mlkem_accumulate(kem_matrix(s,rho,transpose?j:row,transpose?row:j,budget),256,1056+256*j,0):s;
 fn kem_matrix_row(s:ints,rho:int,row:int,k:int,transpose:bool,budget:int)->ints
   = iterate(kem_matrix_column,k,iterate(pq_zero,256,s,0),rho,row,transpose,budget);
@@ -110,11 +107,9 @@ fn kem_decrypt(s:ints,k:int)->ints
 
 // The equality reduction scans every word. Decapsulation selects the
 // standard implicit-rejection value without an externally visible flag.
-fn kem_diff_word(s:ints,i:int,first:int,second:int)->ints
-  = ints_set(s,970,u32_or(pq_get(s,970),u32_xor(pq_get(s,first+i),pq_get(s,second+i))));
 fn kem_diff(s:ints,first:int,second:int,words:int)->ints
-  = iterate(kem_diff_word,words,ints_set(s,970,0),first,second);
-fn kem_check_hash(s:ints)->ints=pq_get(s,970)==0?s:kem_mark(s,2);
+  = iterate(pq_diff_word,words,ints_set(s,970,0),first,second);
+fn kem_check_hash(s:ints)->ints=pq_get(s,970)==0?s:pq_mark(s,2);
 fn kem_g(s:ints,h:int)->ints
   =
     let m=iterate(pq_copy,8,s,1032,976) in

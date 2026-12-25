@@ -27,20 +27,17 @@ fn dsa_sk_words(set:int)->int=32+8*dsa_eta_bits(set)*(dsa_l(set)+dsa_k(set))+104
 fn dsa_sig_bytes(set:int)->int=dsa_challenge_bytes(set)+32*dsa_z_bits(set)*dsa_l(set)+dsa_omega(set)+dsa_k(set);
 fn dsa_sk()->int=30000;
 fn dsa_hint_base(set:int)->int=28001+u32_shr(dsa_challenge_bytes(set),2)+8*dsa_z_bits(set)*dsa_l(set);
-fn dsa_ok(s:ints)->bool=pq_get(s,968)==0;
-fn dsa_mark(s:ints,code:int)->ints=ints_set(s,968,dsa_ok(s)?code:pq_get(s,968));
-fn dsa_sample_done(s:ints)->ints=pq_get(s,969)==256?s:dsa_mark(s,1);
 fn dsa_seed(s:ints,src:int,words:int,nonce:int)->ints
   = pq_put_byte(pq_put_byte(iterate(pq_copy,words,s,src,976),976,4*words,u32_and(nonce,255)),976,4*words+1,u32_shr(nonce,8));
 fn dsa_matrix_column(s:ints,j:int,rho:int,row:int,l:int,budget:int)->ints
-  = dsa_ok(s)?dsa_sample_done(pq_sample(dsa_seed(s,rho,8,j+256*row),768,976,34,
+  = pq_ok(s)?pq_sample_done(pq_sample(dsa_seed(s,rho,8,j+256*row),768,976,34,
       13568+256*(row*l+j),969,1,budget)):s;
 fn dsa_matrix_row(s:ints,i:int,rho:int,l:int,budget:int)->ints
   = iterate(dsa_matrix_column,l,s,rho,i,l,budget);
 fn dsa_matrix(s:ints,rho:int,set:int,budget:int)->ints
   = iterate(dsa_matrix_row,dsa_k(set),s,rho,dsa_l(set),budget);
 fn dsa_small(s:ints,seed:int,nonce:int,eta:int,dst:int,budget:int)->ints
-  = dsa_sample_done(pq_sample(dsa_seed(s,seed,16,nonce),768,976,66,dst,969,eta==2?2:3,budget));
+  = pq_sample_done(pq_sample(dsa_seed(s,seed,16,nonce),768,976,66,dst,969,eta==2?2:3,budget));
 fn dsa_row_column(s:ints,j:int,row:int,l:int,vector:int)->ints
   = mldsa_accumulate(s,13568+256*(row*l+j),vector+256*j,0);
 fn dsa_row_product(s:ints,row:int,l:int,vector:int)->ints
@@ -61,7 +58,7 @@ fn dsa_signed_decode(s:ints,i:int,dst:int,bound:int,maximum:int)->ints
   =
     let v=pq_get(s,dst+i) in
     let n=bound-v in
-    ints_set(v<=maximum?s:dsa_mark(s,2),dst+i,n<0?n+8380417:n);
+    ints_set(v<=maximum?s:pq_mark(s,2),dst+i,n<0?n+8380417:n);
 fn dsa_signed_unpack(s:ints,src:int,dst:int,bound:int,bits:int,maximum:int)->ints
   = iterate(dsa_signed_decode,256,pq_unpack(s,src,dst,bits),dst,bound,maximum);
 fn dsa_power_high_copy(s:ints,i:int)->ints=ints_set(s,256+i,mldsa_power_high(pq_get(s,i)));
@@ -139,7 +136,7 @@ fn dsa_ball_byte(s:ints,i:int,tau:int,skip:int)->ints
 fn dsa_ball_block(s:ints,i:int,tau:int)->ints
   = pq_get(s,969)>=tau?s:iterate(dsa_ball_byte,136,i==0?s:keccak_permute_at(s,768),tau,i==0?8:0);
 fn dsa_ball_finish(s:ints,tau:int)->ints
-  = pq_get(s,969)==tau?mldsa_forward_at(s,1792):dsa_mark(s,1);
+  = pq_get(s,969)==tau?mldsa_forward_at(s,1792):pq_mark(s,1);
 fn dsa_ball(s:ints,src:int,set:int,budget:int)->ints
   =
     let zero=ints_set(iterate(pq_zero,256,s,1792),969,0) in
@@ -194,13 +191,13 @@ fn dsa_hint_row(s:ints,i:int,set:int)->ints
 fn dsa_pack_z(s:ints,i:int,set:int)->ints
   = dsa_signed_pack(s,7936+256*i,28001+u32_shr(dsa_challenge_bytes(set),2)+8*dsa_z_bits(set)*i,dsa_gamma1(set),dsa_z_bits(set));
 fn dsa_accept_attempt(s:ints,set:int)->ints
-  = dsa_ok(s) && pq_get(s,1098)==0?
+  = pq_ok(s) && pq_get(s,1098)==0?
       ints_set(iterate(pq_copy,u32_shr(dsa_challenge_bytes(set),2),iterate(dsa_pack_z,dsa_l(set),s,set),1064,28001),971,1):s;
 fn dsa_attempt_hints(s:ints,set:int)->ints
   = pq_get(s,1098)!=0?s:
       dsa_accept_attempt(iterate(dsa_hint_row,dsa_k(set),ints_set(iterate(pq_zero,pq_words(dsa_omega(set)+dsa_k(set)),s,dsa_hint_base(set)),1099,0),set),set);
 fn dsa_attempt(s:ints,i:int,set:int,budget:int)->ints
-  = !dsa_ok(s) || pq_get(s,971)==1?s:
+  = !pq_ok(s) || pq_get(s,971)==1?s:
     let masked=iterate(dsa_mask_vector,dsa_l(set),ints_set(s,1098,0),set,i*dsa_l(set)) in
     let w=iterate(dsa_w_row,dsa_k(set),masked,set) in
     let ball=dsa_ball(dsa_challenge_hash(w,set,1064),1064,set,budget) in
@@ -208,7 +205,7 @@ fn dsa_attempt(s:ints,i:int,set:int,budget:int)->ints
     dsa_attempt_hints(iterate(dsa_r_row,dsa_k(set),z,set),set);
 fn dsa_attempt_count(set:int)->int=set==44?16384:set==65?13107:9362;
 fn dsa_sign_finish(s:ints)->ints
-  = pq_get(s,971)==1?s:dsa_mark(s,3);
+  = pq_get(s,971)==1?s:pq_mark(s,3);
 fn dsa_sign(s:ints,set:int,budget:int,size:int)->ints
   =
     let secret=dsa_secret(s,set) in
@@ -225,16 +222,16 @@ fn dsa_hint_decode_index(s:ints,i:int,row:int,set:int,start:int)->ints
   =
     let j=pq_byte(s,dsa_sig_hint_base(set),start+i) in
     let previous=pq_get(s,1100) in
-    j+1<=previous?dsa_mark(s,2):
+    j+1<=previous?pq_mark(s,2):
       ints_set(ints_set(s,3840+256*row+j,1),1100,j+1);
 fn dsa_hint_decode_row(s:ints,row:int,set:int)->ints
   =
     let start=pq_get(s,1101) in
     let end=pq_byte(s,dsa_sig_hint_base(set),dsa_omega(set)+row) in
-    end<start || end>dsa_omega(set)?dsa_mark(s,2):
+    end<start || end>dsa_omega(set)?pq_mark(s,2):
       ints_set(iterate(dsa_hint_decode_index,end-start,ints_set(s,1100,0),row,set,start),1101,end);
 fn dsa_hint_decode_tail(s:ints,i:int,set:int,start:int)->ints
-  = pq_byte(s,dsa_sig_hint_base(set),start+i)==0?s:dsa_mark(s,2);
+  = pq_byte(s,dsa_sig_hint_base(set),start+i)==0?s:pq_mark(s,2);
 fn dsa_hint_decode_finish(s:ints,set:int)->ints
   =
     let start=pq_get(s,1101) in
@@ -248,7 +245,7 @@ fn dsa_verify_z_row(s:ints,i:int,set:int)->ints
     let decoded=dsa_signed_unpack(s,src,dst,dsa_gamma1(set),dsa_z_bits(set),2*dsa_gamma1(set)-1) in
     mldsa_forward_at(iterate(dsa_norm_step,256,decoded,dst,dsa_gamma1(set)-dsa_beta(set)),dst);
 fn dsa_verify_z_finish(s:ints)->ints
-  = pq_get(s,1098)==0?s:dsa_mark(s,2);
+  = pq_get(s,1098)==0?s:pq_mark(s,2);
 fn dsa_scale_t1(s:ints,i:int)->ints=ints_set(s,256+i,8192*pq_get(s,256+i));
 fn dsa_verify_hint(s:ints,i:int,row:int,gamma:int)->ints
   = ints_set(s,256+i,mldsa_use_hint(pq_get(s,i),pq_get(s,3840+256*row+i),gamma));
@@ -259,12 +256,10 @@ fn dsa_verify_row(s:ints,i:int,set:int)->ints
     let ct=dsa_product(t,1792,256,256) in
     let w=mldsa_inverse(iterate(dsa_sub_at,256,ct,0,256)) in
     pq_pack(iterate(dsa_verify_hint,256,w,i,dsa_gamma2(set)),256,1168+8*dsa_w_bits(set)*i,dsa_w_bits(set));
-fn dsa_diff_word(s:ints,i:int,first:int,second:int)->ints
-  = ints_set(s,970,u32_or(pq_get(s,970),u32_xor(pq_get(s,first+i),pq_get(s,second+i))));
 fn dsa_verify_result(s:ints)->ints
-  = ints_set(s,28001,dsa_ok(s) && pq_get(s,970)==0?1:0);
+  = ints_set(s,28001,pq_ok(s) && pq_get(s,970)==0?1:0);
 fn dsa_verify_finish(s:ints,set:int)->ints
-  = dsa_verify_result(iterate(dsa_diff_word,u32_shr(dsa_challenge_bytes(set),2),ints_set(dsa_challenge_hash(s,set,1080),970,0),31232,1080));
+  = dsa_verify_result(iterate(pq_diff_word,u32_shr(dsa_challenge_bytes(set),2),ints_set(dsa_challenge_hash(s,set,1080),970,0),31232,1080));
 fn dsa_verify(s:ints,set:int,budget:int,size:int)->ints
   =
     let z=dsa_verify_z_finish(iterate(dsa_verify_z_row,dsa_l(set),ints_set(s,1098,0),set)) in

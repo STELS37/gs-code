@@ -100,3 +100,10 @@ fn pq_sample_block(s:ints,i:int,base:int,dst:int,clock:int,mode:int)->ints
       iterate(pq_candidate,count,i==0?s:keccak_permute_at(s,base),base,dst,clock,mode);
 fn pq_sample(s:ints,base:int,src:int,size:int,dst:int,clock:int,mode:int,budget:int)->ints
   = iterate(pq_sample_block,budget,pq_sponge(ints_set(s,clock,0),base,src,size,mode<2?42:34,31),base,dst,clock,mode);
+
+// Shared PQ protocol arena helpers (consolidated from mldsa-protocol.gs & mlkem-protocol.gs).
+fn pq_ok(s:ints)->bool=pq_get(s,968)==0;
+fn pq_diff_word(s:ints,i:int,first:int,second:int)->ints
+  = ints_set(s,970,u32_or(pq_get(s,970),u32_xor(pq_get(s,first+i),pq_get(s,second+i))));
+fn pq_mark(s:ints,code:int)->ints=ints_set(s,968,pq_ok(s)?code:pq_get(s,968));
+fn pq_sample_done(s:ints)->ints=pq_get(s,969)==256?s:pq_mark(s,1);
