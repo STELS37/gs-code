@@ -191,6 +191,9 @@ case "$CMD" in
   machine-prove)
     exec_target "$SCRIPTS_DIR/gs-machine-prove.sh" "$@"
     ;;
+  semantic-suite)
+    exec_target "$SCRIPTS_DIR/gs-semantic-suite.sh" "$@"
+    ;;
   law-check)
     exec_target "$SCRIPTS_DIR/gs-law-check.sh" "$@"
     ;;

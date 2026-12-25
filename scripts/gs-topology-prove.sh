@@ -17,6 +17,7 @@ fi
 DIR_MODE=0
 TARGET=""
 CHECK_UNDEC=0
+STRICT_PATH=0
 
 if [ "$1" = "--dir" ]; then
   [ "$#" -ge 2 ] || { echo "GS_TOPO_PROVE_ERROR: --dir requires <directory>" >&2; exit 2; }
@@ -31,6 +32,7 @@ fi
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --check-undeclared) CHECK_UNDEC=1; shift ;;
+    --strict-path) STRICT_PATH=1; shift ;;
     *) echo "GS_TOPO_PROVE_ERROR: unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -51,11 +53,10 @@ if [ "$DIR_MODE" -eq 1 ]; then
   for _f in $(find "$TARGET" -maxdepth 3 -type f -name '*.gs' | LC_ALL=C sort); do
     grep -qE '^[[:space:]]*topology[[:space:]]+[A-Za-z_]' "$_f" || continue
     _files=$((_files + 1))
-    if [ "$CHECK_UNDEC" -eq 1 ]; then
-      if "$0" "$_f" --check-undeclared; then _passed=$((_passed + 1)); else _failed=$((_failed + 1)); fi
-    else
-      if "$0" "$_f"; then _passed=$((_passed + 1)); else _failed=$((_failed + 1)); fi
-    fi
+    _flags=""
+    [ "$CHECK_UNDEC" -eq 1 ] && _flags="$_flags --check-undeclared"
+    [ "$STRICT_PATH" -eq 1 ] && _flags="$_flags --strict-path"
+    if "$0" "$_f" $_flags; then _passed=$((_passed + 1)); else _failed=$((_failed + 1)); fi
   done
   if [ "$_failed" -gt 0 ]; then
     echo "GS_TOPOLOGY_PROVE_DIR=FAIL files=$_passed/$_files failed=$_failed dir=$TARGET" >&2
@@ -254,7 +255,7 @@ if [ "$1" = "OVERFLOW" ]; then
 fi
 
 CALL_LO="$1"; CALL_HI="$2"; ALLOW_LO="$3"; ALLOW_HI="$4"; FORB_LO="$5"; FORB_HI="$6"; NCNT="$7"
-"$PACK_LE" u64 "$CALL_LO" "$CALL_HI" "$ALLOW_LO" "$ALLOW_HI" "$FORB_LO" "$FORB_HI" "$CHECK_UNDEC" > "$WORK/in.bin"
+"$PACK_LE" u64 "$CALL_LO" "$CALL_HI" "$ALLOW_LO" "$ALLOW_HI" "$FORB_LO" "$FORB_HI" "$CHECK_UNDEC" "$STRICT_PATH" > "$WORK/in.bin"
 RC=$("$VERIFIER" < "$WORK/in.bin" | "$OD_READ" i64)
 set -- $RC; RC="$1"
 

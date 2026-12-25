@@ -1,10 +1,10 @@
-// Pillar 5 Zero-Libc Pure-GS Topology Transitive-Closure Verifier (7-scalar, split 32+32 bit 8x8 matrix).
+// Pillar 5 Zero-Libc Pure-GS Topology Transitive-Closure Verifier (8-scalar, split 32+32 bit 8x8 matrix).
 // Rows 0..3 live in *_lo (bits 0..31); rows 4..7 live in *_hi (bits 0..31).
-// Every scalar input fits safely in 32 bits (zero scalar-ABI overflow traps).
-// Computes exact transitive closure R = A^+ in 3 repeated-squaring steps (O(log N) for N=8 nodes),
-// then verifies:
-//   301: ((R_lo & forb_lo) | (R_hi & forb_hi)) != 0  (direct or transitive forbidden cross-node call)
-//   302: check_undeclared != 0 && undeclared != 0    (non-self cross-node call missing from allow_*)
+// strict_path == 0: forbid checks collapsed direct+helper+HOF call edges (allows Ingress -> Router -> Tunnel).
+// strict_path != 0: forbid checks full Warshall transitive closure R = A^+ (strict non-interference).
+// Return codes:
+//   301: forbidden cross-node edge (or path when strict_path != 0)
+//   302: check_undeclared != 0 && non-self cross-node call missing from allow_*
 //     0: PASS (all architectural boundaries mathematically satisfied)
 
 enum TopoVerdict {
@@ -54,7 +54,8 @@ fn gs_topology_verify(
   allow_hi: int,
   forb_lo: int,
   forb_hi: int,
-  check_undeclared: int
+  check_undeclared: int,
+  strict_path: int
 ) -> int
   ensures result == 0 || result == 301 || result == 302
   = let r1_lo = bstep_lo(call_lo, call_hi) in
@@ -63,7 +64,9 @@ fn gs_topology_verify(
     let r2_hi = bstep_hi(r1_lo, r1_hi) in
     let r3_lo = bstep_lo(r2_lo, r2_hi) in
     let r3_hi = bstep_hi(r2_lo, r2_hi) in
-    let forb_hit = (r3_lo & forb_lo) | (r3_hi & forb_hi) in
+    let chk_lo = (strict_path != 0) ? r3_lo : call_lo in
+    let chk_hi = (strict_path != 0) ? r3_hi : call_hi in
+    let forb_hit = (chk_lo & forb_lo) | (chk_hi & forb_hi) in
     let diag_lo = 1 | (1 << 9) | (1 << 18) | (1 << 27) in
     let diag_hi = (1 << 4) | (1 << 13) | (1 << 22) | (1 << 31) in
     let ns_lo = call_lo & (call_lo ^ diag_lo) in
@@ -72,20 +75,20 @@ fn gs_topology_verify(
     forb_hit != 0 ? 301 :
     ((check_undeclared != 0 && undec_hit != 0) ? 302 : 0);
 
-// Self-law 1: direct edge 0->1 with allowed 0->1 and forbid 0->2 passes
-law topo_accepts_allowed_edge {
+// Self-law 1: mediated path 0->1->2 with forbid 0->2 passes when strict_path=0
+law topo_allows_mediated_direct_forbid {
   binds: gs_topology_verify;
-  when: call_lo == 2 && allow_lo == 2 && forb_lo == 4;
+  when: call_lo == 1026 && allow_lo == 1026 && forb_lo == 4 && strict_path == 0;
   must: result == TopoVerdict::Ok;
-  witness: (2, 0, 2, 0, 4, 0, 1) => TopoVerdict::Ok;
+  witness: (1026, 0, 1026, 0, 4, 0, 1, 0) => TopoVerdict::Ok;
 };
 
-// Self-law 2: hidden transitive path 0->1->2 with forbid 0->2 is blocked (301)
-law topo_blocks_transitive_forbid {
+// Self-law 2: same path 0->1->2 with forbid 0->2 is blocked (301) when strict_path=1
+law topo_blocks_strict_transitive_path {
   binds: gs_topology_verify;
-  when: call_lo == 1026 && forb_lo == 4;
+  when: call_lo == 1026 && forb_lo == 4 && strict_path == 1;
   must: result == TopoVerdict::ErrForbiddenTransitive;
-  witness: (1026, 0, 1026, 0, 4, 0, 1) => TopoVerdict::ErrForbiddenTransitive;
+  witness: (1026, 0, 1026, 0, 4, 0, 1, 1) => TopoVerdict::ErrForbiddenTransitive;
 };
 
 // Self-law 3: undeclared cross-node edge 0->1 when allowed=0 is blocked (302)
@@ -93,5 +96,5 @@ law topo_blocks_undeclared_edge {
   binds: gs_topology_verify;
   when: call_lo == 2 && allow_lo == 0 && forb_lo == 0 && check_undeclared == 1;
   must: result == TopoVerdict::ErrUndeclaredEdge;
-  witness: (2, 0, 0, 0, 0, 0, 1) => TopoVerdict::ErrUndeclaredEdge;
+  witness: (2, 0, 0, 0, 0, 0, 1, 0) => TopoVerdict::ErrUndeclaredEdge;
 };
