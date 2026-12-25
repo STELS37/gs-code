@@ -1,25 +1,17 @@
-typedef unsigned char u8;
-typedef unsigned int u32;
-typedef unsigned long u64;
-typedef long i64;
+#include "../gs_gate_common.h"
 
-extern i64 gs_sys_write_all(i64 fd, const void *buf, u64 len);
 extern i64 gs_sys_lstat(const char *path, void *statbuf);
 extern void gs_sys_exit_group(i64 code) __attribute__((noreturn));
 
-#define S_IFMT  0170000U
+#define S_IFMT  GS_S_IFMT
 #define S_IFDIR 0040000U
-#define S_IFREG 0100000U
+#define S_IFREG GS_S_IFREG
 #define S_IFLNK 0120000U
 #define MAX_PATH 1024
 
 struct linux_stat_x86_64 { u8 raw[144]; };
 
-static u32 stat_mode(const struct linux_stat_x86_64 *st) {
-    u32 v = 0;
-    for (int i = 0; i < 4; i++) v |= ((u32)st->raw[24 + i]) << (i * 8);
-    return v;
-}
+#define stat_mode(st) gs_stat_mode((st)->raw)
 
 static i64 sys_fork(void) {
     i64 ret;
@@ -40,22 +32,9 @@ static i64 sys_wait4(i64 pid, int *status, int options, void *rusage) {
     return ret;
 }
 
-static u64 cstr_len(const char *s) { u64 n = 0; while (s[n]) n++; return n; }
-static void write_s(i64 fd, const char *s) { gs_sys_write_all(fd, s, cstr_len(s)); }
-static void write_u64(i64 fd, u64 v) {
-    char tmp[24], out[24];
-    int n = 0;
-    if (v == 0) {
-        tmp[n++] = '0';
-    } else {
-        while (v > 0) {
-            tmp[n++] = (char)('0' + (v % 10));
-            v /= 10;
-        }
-    }
-    for (int i = 0; i < n; i++) out[i] = tmp[n - 1 - i];
-    gs_sys_write_all(fd, out, (u64)n);
-}
+#define cstr_len(s)      gs_cstr_len(s)
+#define write_s(fd, s)   gs_write_cstr((fd), (s))
+#define write_u64(fd, v) gs_write_u64((fd), (v))
 
 static int join_path(char *out, u64 cap, const char *a, const char *b) {
     u64 la = cstr_len(a), lb = cstr_len(b);

@@ -153,6 +153,63 @@ static inline int gs_is_hex(char c) {
     return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
 }
 
+static inline int gs_slice_eq_cstr(const uint8_t *s, uint64_t len, const char *c) {
+    uint64_t cl = gs_cstr_len(c);
+    if (len != cl) return 0;
+    return gs_mem_eq(s, c, len);
+}
+
+static inline int gs_cstr_starts(const char *s, const char *p) {
+    uint64_t i = 0;
+    while (p[i]) {
+        if (s[i] != p[i]) return 0;
+        i++;
+    }
+    return 1;
+}
+
+static inline int gs_cstr_contains(const char *s, const char *sub) {
+    uint64_t ls = gs_cstr_len(s), lsub = gs_cstr_len(sub);
+    if (lsub == 0u || lsub > ls) return 0;
+    for (uint64_t i = 0; i + lsub <= ls; i++) {
+        if (gs_mem_eq(s + i, sub, lsub)) return 1;
+    }
+    return 0;
+}
+
+static inline uint32_t gs_stat_mode(const uint8_t raw[144]) {
+    uint32_t v = 0;
+    for (int i = 0; i < 4; i++) v |= ((uint32_t)raw[24 + i]) << (i * 8);
+    return v;
+}
+
+static inline void gs_write_hex_u64(int64_t fd, uint64_t v) {
+    static const char hex[] = "0123456789abcdef";
+    char out[18];
+    out[0] = '0'; out[1] = 'x';
+    int started = 0, o = 2;
+    for (int shift = 60; shift >= 0; shift -= 4) {
+        int nib = (int)((v >> shift) & 0xfULL);
+        if (nib != 0 || started || shift == 0) {
+            started = 1;
+            out[o++] = hex[nib];
+        }
+    }
+    (void)gs_sys_write_all(fd, out, (uint64_t)o);
+}
+
+static inline void gs_write_json_str(int64_t fd, const char *s) {
+    (void)gs_sys_write_all(fd, "\"", 1);
+    for (uint64_t i = 0; s[i]; i++) {
+        uint8_t c = (uint8_t)s[i];
+        if (c == '"') gs_write_cstr(fd, "\\\"");
+        else if (c == '\\') gs_write_cstr(fd, "\\\\");
+        else if (c < 0x20u) gs_write_cstr(fd, " ");
+        else (void)gs_sys_write_all(fd, &c, 1);
+    }
+    (void)gs_sys_write_all(fd, "\"", 1);
+}
+
 static inline char gs_to_lower_hex(char c) {
     return (c >= 'A' && c <= 'F') ? (char)(c + ('a' - 'A')) : c;
 }

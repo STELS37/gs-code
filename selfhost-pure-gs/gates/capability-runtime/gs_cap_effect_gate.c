@@ -1,22 +1,13 @@
-typedef unsigned char u8;
-typedef unsigned int u32;
-typedef unsigned long u64;
-typedef long i64;
+#include "../gs_gate_common.h"
 
-extern i64 gs_sys_openat(i64 dirfd, const char *path, u64 flags, u64 mode);
-extern i64 gs_sys_read(i64 fd, void *buf, u64 len);
-extern i64 gs_sys_write_all(i64 fd, const void *buf, u64 len);
-extern i64 gs_sys_close(i64 fd);
 extern i64 gs_sys_lstat(const char *path, void *statbuf);
 extern void gs_sys_exit_group(i64 code) __attribute__((noreturn));
-extern void gs_sha256(const u8 *data, u64 len, u8 out[32]);
-extern void gs_hex_encode(const u8 *src, u64 len, u8 *dst);
 
-#define AT_FDCWD      (-100)
-#define O_RDONLY      0U
-#define O_NOFOLLOW    0x20000U
-#define S_IFMT        0170000U
-#define S_IFREG       0100000U
+#define AT_FDCWD      GS_AT_FDCWD
+#define O_RDONLY      GS_O_RDONLY
+#define O_NOFOLLOW    GS_O_NOFOLLOW
+#define S_IFMT        GS_S_IFMT
+#define S_IFREG       GS_S_IFREG
 #define S_IFLNK       0120000U
 
 #define CAP_FS_READ      (1ULL << 0)
@@ -53,58 +44,13 @@ static const struct cap_spec g_caps[8] = {
 static u8 g_buf[MAX_MANIFEST];
 static u64 g_buf_len;
 
-static u32 stat_mode(const struct linux_stat_x86_64 *st) {
-    u32 v = 0;
-    for (int i = 0; i < 4; i++) v |= ((u32)st->raw[24 + i]) << (i * 8);
-    return v;
-}
-
-static u64 cstr_len(const char *s) { u64 n = 0; while (s[n]) n++; return n; }
-
-static int cstr_eq(const char *a, const char *b) {
-    u64 i = 0;
-    while (a[i] && b[i]) { if (a[i] != b[i]) return 0; i++; }
-    return a[i] == b[i];
-}
-
-static int slice_eq_cstr(const u8 *s, u64 len, const char *c) {
-    u64 cl = cstr_len(c);
-    if (len != cl) return 0;
-    for (u64 i = 0; i < len; i++) {
-        if (s[i] != (u8)c[i]) return 0;
-    }
-    return 1;
-}
-
-static void write_s(i64 fd, const char *s) { gs_sys_write_all(fd, s, cstr_len(s)); }
-
-static void write_hex_u64(i64 fd, u64 v) {
-    static const char hex[] = "0123456789abcdef";
-    char out[18];
-    out[0] = '0';
-    out[1] = 'x';
-    int started = 0, o = 2;
-    for (int shift = 60; shift >= 0; shift -= 4) {
-        int nib = (int)((v >> shift) & 0xfULL);
-        if (nib != 0 || started || shift == 0) {
-            started = 1;
-            out[o++] = hex[nib];
-        }
-    }
-    gs_sys_write_all(fd, out, (u64)o);
-}
-
-static void write_json_str(i64 fd, const char *s) {
-    gs_sys_write_all(fd, "\"", 1);
-    for (u64 i = 0; s[i]; i++) {
-        u8 c = (u8)s[i];
-        if (c == '"') write_s(fd, "\\\"");
-        else if (c == '\\') write_s(fd, "\\\\");
-        else if (c < 0x20) write_s(fd, " ");
-        else gs_sys_write_all(fd, &c, 1);
-    }
-    gs_sys_write_all(fd, "\"", 1);
-}
+#define stat_mode(st)          gs_stat_mode((st)->raw)
+#define cstr_len(s)            gs_cstr_len(s)
+#define cstr_eq(a, b)          gs_cstr_eq((a), (b))
+#define slice_eq_cstr(s, l, c) gs_slice_eq_cstr((s), (l), (c))
+#define write_s(fd, s)         gs_write_cstr((fd), (s))
+#define write_hex_u64(fd, v)   gs_write_hex_u64((fd), (v))
+#define write_json_str(fd, s)  gs_write_json_str((fd), (s))
 
 static void fail(i64 code, const char *msg) __attribute__((noreturn));
 static void fail(i64 code, const char *msg) {

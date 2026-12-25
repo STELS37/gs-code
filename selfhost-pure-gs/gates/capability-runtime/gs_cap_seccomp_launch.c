@@ -1,26 +1,18 @@
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned int u32;
-typedef unsigned long u64;
-typedef long i64;
+#include "../gs_gate_common.h"
 
-extern i64 gs_sys_openat(i64 dirfd, const char *path, u64 flags, u64 mode);
-extern i64 gs_sys_read(i64 fd, void *buf, u64 len);
-extern i64 gs_sys_write_all(i64 fd, const void *buf, u64 len);
-extern i64 gs_sys_close(i64 fd);
+typedef unsigned short u16;
 extern i64 gs_sys_lstat(const char *path, void *statbuf);
 extern i64 gs_sys_fork(void);
 extern i64 gs_sys_wait4(i64 pid, int *wstatus, int options, void *rusage);
 extern i64 gs_sys_execve(const char *path, char *const argv[], char *const envp[]);
 extern void gs_sys_exit_group(i64 code) __attribute__((noreturn));
 extern void gs_sha256(const u8 *data, u64 len, u8 out[32]);
-extern void gs_hex_encode(const u8 *src, u64 len, u8 *dst);
 
-#define AT_FDCWD            (-100)
-#define O_RDONLY            0U
-#define O_NOFOLLOW          0x20000U
-#define S_IFMT              0170000U
-#define S_IFREG             0100000U
+#define AT_FDCWD            GS_AT_FDCWD
+#define O_RDONLY            GS_O_RDONLY
+#define O_NOFOLLOW          GS_O_NOFOLLOW
+#define S_IFMT              GS_S_IFMT
+#define S_IFREG             GS_S_IFREG
 #define S_IFLNK             0120000U
 
 #define PR_SET_NO_NEW_PRIVS 38L
@@ -47,8 +39,8 @@ extern void gs_hex_encode(const u8 *src, u64 len, u8 *dst);
 #define MAX_PATH         4096
 #define MAX_BPF          64
 
-#define PIN_EFFECT_GATE_SHA "9ad0eb391e2b354c5ac54af1132f465a7c751c97a327f635bd392de3f6e38477"
-#define PIN_SECCOMP_PLAN_SHA "8129c618a8e9b0c6ea0344cd7b2b19c504ec3badf85120bf873e363502036ba7"
+#define PIN_EFFECT_GATE_SHA "23eb9dab5ee1fec22c024588e6e140256e351442d8ca3134283d0360b26f6ce5"
+#define PIN_SECCOMP_PLAN_SHA "74a9eeb970cc78ab0c574b5a2d8dc6d598cc99bb7e42d0dacd09524a4933befd"
 
 struct linux_stat_x86_64 { u8 raw[144]; };
 struct sock_filter { u16 code; u8 jt; u8 jf; u32 k; };
@@ -73,15 +65,10 @@ static i64 sys_prctl(i64 opt, i64 a2) { return sys5(157, opt, a2, 0, 0, 0); }
 static i64 sys_seccomp(i64 op, i64 flags, const void *args) { return sys5(317, op, flags, (i64)args, 0, 0); }
 static i64 sys_getrandom(void *buf, u64 len, u32 flags) { return sys5(318, (i64)buf, (i64)len, (i64)flags, 0, 0); }
 
-static u32 rd_u32(const u8 *p) { return (u32)p[0] | ((u32)p[1] << 8) | ((u32)p[2] << 16) | ((u32)p[3] << 24); }
-static u32 stat_mode(const struct linux_stat_x86_64 *st) { return rd_u32(st->raw + 24); }
-static u64 cstr_len(const char *s) { u64 n = 0; while (s[n]) n++; return n; }
-static int cstr_eq(const char *a, const char *b) {
-    u64 i = 0;
-    while (a[i] && b[i]) { if (a[i] != b[i]) return 0; i++; }
-    return a[i] == b[i];
-}
-static void write_s(i64 fd, const char *s) { gs_sys_write_all(fd, s, cstr_len(s)); }
+#define stat_mode(st)  gs_stat_mode((st)->raw)
+#define cstr_len(s)    gs_cstr_len(s)
+#define cstr_eq(a, b)  gs_cstr_eq((a), (b))
+#define write_s(fd, s) gs_write_cstr((fd), (s))
 static void fail(i64 code, const char *msg) __attribute__((noreturn));
 static void fail(i64 code, const char *msg) {
     write_s(2, "FAIL "); write_s(2, msg); write_s(2, "\n");

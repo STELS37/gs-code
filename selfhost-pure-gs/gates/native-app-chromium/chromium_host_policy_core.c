@@ -1,25 +1,17 @@
-typedef unsigned char u8;
-typedef unsigned int u32;
-typedef unsigned long u64;
-typedef long i64;
+#include "../gs_gate_common.h"
 
-extern i64 gs_sys_write_all(i64 fd, const void *buf, u64 len);
 extern i64 gs_sys_lstat(const char *path, void *statbuf);
 extern void gs_sys_exit_group(i64 code) __attribute__((noreturn));
 
-extern i64 gs_sys_openat(i64 dirfd, const char *path, i64 flags, i64 mode);
-extern i64 gs_sys_read(i64 fd, void *buf, u64 count);
-extern i64 gs_sys_close(i64 fd);
-
-#define AT_FDCWD     (-100L)
-#define O_RDONLY     0
+#define AT_FDCWD     GS_AT_FDCWD
+#define O_RDONLY     GS_O_RDONLY
 #define O_DIRECTORY  0200000
-#define O_NOFOLLOW   0400000
+#define O_NOFOLLOW   GS_O_NOFOLLOW
 #define ELOOP_NEG    (-40L)
 
-#define S_IFMT       0170000U
+#define S_IFMT       GS_S_IFMT
 #define S_IFDIR      0040000U
-#define S_IFREG      0100000U
+#define S_IFREG      GS_S_IFREG
 #define S_IFLNK      0120000U
 
 #define MAX_PROFILE  512
@@ -36,54 +28,12 @@ extern i64 gs_sys_close(i64 fd);
 
 struct linux_stat_x86_64 { u8 raw[144]; };
 
-static u32 stat_mode(const struct linux_stat_x86_64 *st) {
-    u32 v = 0;
-    for (int i = 0; i < 4; i++) v |= ((u32)st->raw[24 + i]) << (i * 8);
-    return v;
-}
-
-static u64 cstr_len(const char *s) {
-    u64 n = 0;
-    while (s[n]) n++;
-    return n;
-}
-
-static int cstr_eq(const char *a, const char *b) {
-    u64 i = 0;
-    while (a[i] && b[i]) {
-        if (a[i] != b[i]) return 0;
-        i++;
-    }
-    return a[i] == b[i];
-}
-
-static int cstr_starts(const char *s, const char *p) {
-    u64 i = 0;
-    while (p[i]) {
-        if (s[i] != p[i]) return 0;
-        i++;
-    }
-    return 1;
-}
-
-static void write_s(i64 fd, const char *s) {
-    gs_sys_write_all(fd, s, cstr_len(s));
-}
-
-static void write_u64(i64 fd, u64 v) {
-    char tmp[24], out[24];
-    int n = 0;
-    if (v == 0) {
-        tmp[n++] = '0';
-    } else {
-        while (v > 0) {
-            tmp[n++] = (char)('0' + (v % 10));
-            v /= 10;
-        }
-    }
-    for (int i = 0; i < n; i++) out[i] = tmp[n - 1 - i];
-    gs_sys_write_all(fd, out, (u64)n);
-}
+#define stat_mode(st)     gs_stat_mode((st)->raw)
+#define cstr_len(s)       gs_cstr_len(s)
+#define cstr_eq(a, b)     gs_cstr_eq((a), (b))
+#define cstr_starts(s, p) gs_cstr_starts((s), (p))
+#define write_s(fd, s)    gs_write_cstr((fd), (s))
+#define write_u64(fd, v)  gs_write_u64((fd), (v))
 
 static void fail(i64 code, const char *msg) __attribute__((noreturn));
 static void fail(i64 code, const char *msg) {
