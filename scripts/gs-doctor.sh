@@ -114,7 +114,8 @@ check_app_gap() {
   _di=0
   for d in $(ls -d "$REV_ROOT"/$dpat 2>/dev/null | sort -V -r 2>/dev/null); do
     _di=$((_di + 1)); [ "$_di" -gt 8 ] && break
-    f=$(find "$d" -maxdepth 2 -type f -name "$fpat" 2>/dev/null | sort -V | tail -n 1 || true)
+    f=''
+    for _cf in $(find "$d" -maxdepth 2 -type f -name "$fpat" 2>/dev/null | sort -V); do f="$_cf"; done
     [ -n "$f" ] || continue
     if [ -f "$d/SHA256SUMS" ] && ! (cd "$d" && sha256sum -c --quiet SHA256SUMS >/dev/null 2>&1); then
       continue

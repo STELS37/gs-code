@@ -114,7 +114,10 @@ check_zero_libc_elf64() {
 # Native Pure-GS scalar ABI detector (gs_abi_detect_w2.elf, zero external interpreters)
 ABI_DETECT_ELF="$PURE_DIR/bin/gs_abi_detect_w2.elf"
 detect_scalars() {
-  sig=$(paste -sd ' ' "$1" | grep -oE '(^|[;[:space:]])fn[[:space:]]+[A-Za-z0-9_]+[[:space:]]*\([^)]*\)[[:space:]]*->' | tail -n 1 || true)
+  sig=''
+  while IFS= read -r _sl; do [ -n "$_sl" ] && sig="$_sl"; done <<EOF_SIG
+$(paste -sd ' ' "$1" | grep -oE '(^|[;[:space:]])fn[[:space:]]+[A-Za-z0-9_]+[[:space:]]*\([^)]*\)[[:space:]]*->' || true)
+EOF_SIG
   has_sig=0; [ -n "$sig" ] && has_sig=1
   params="${sig#*(}"
   params="${params%%)*}"
@@ -328,7 +331,8 @@ for app_dir in "$APPS_DIR"/*; do
   if [ -f "$app_dir/main.gs" ]; then
     gs_file="$app_dir/main.gs"
   else
-    gs_file=$(ls "$app_dir"/*.gs 2>/dev/null | sort | tail -n 1 || true)
+    gs_file=''
+    for _gf in $(ls "$app_dir"/*.gs 2>/dev/null | sort); do gs_file="$_gf"; done
   fi
   [ -n "$gs_file" ] || continue
   (
