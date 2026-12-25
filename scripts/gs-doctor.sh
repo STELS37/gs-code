@@ -22,6 +22,26 @@ sha256_file() {
   printf '%s\n' "$1"
 }
 
+verify_sha256sums() {
+  _vs_dir="$1"
+  _vs_file="$_vs_dir/SHA256SUMS"
+  [ -f "$_vs_file" ] || return 1
+  _vs_seen=0
+  while IFS= read -r _vs_line || [ -n "$_vs_line" ]; do
+    [ -n "$_vs_line" ] || continue
+    case "$_vs_line" in '#'*) continue ;; esac
+    _vs_exp=${_vs_line%% *}
+    _vs_rest=${_vs_line#*" "}
+    _vs_path=${_vs_rest# }
+    _vs_path=${_vs_path#\*}
+    [ -f "$_vs_dir/$_vs_path" ] || return 1
+    _vs_got=$(sha256_file "$_vs_dir/$_vs_path")
+    [ "$_vs_got" = "$_vs_exp" ] || return 1
+    _vs_seen=$((_vs_seen + 1))
+  done < "$_vs_file"
+  [ "$_vs_seen" -gt 0 ]
+}
+
 file_size() {
   "$BIN_DIR/gs_core_util.elf" size "$1"
 }
@@ -173,7 +193,7 @@ check_app_gap() {
       fi
     done
     [ -n "$f" ] || continue
-    if [ -f "$d/SHA256SUMS" ] && ! (cd "$d" && sha256sum -c --quiet SHA256SUMS >/dev/null 2>&1); then
+    if [ -f "$d/SHA256SUMS" ] && ! verify_sha256sums "$d"; then
       continue
     fi
     best_dir=${d##*/}
@@ -678,6 +698,6 @@ if [ "$DOC_RC" = "11" ] || [ "$DOC_RC" = "12" ] || [ "$UPGRADES" -gt 0 ]; then
 fi
 echo "$IDX. [P2] Optimize slteshka runtime (~1.35s/op vs ~2ms/op on other 5 apps); see AGENTS.md section 4."
 if [ -x "$BIN_DIR/gs_doctor.elf" ]; then
-  env -i PATH="" "$BIN_DIR/gs_doctor.elf" || true
+  "$ENV_EXEC" "$BIN_DIR/gs_doctor.elf" || true
 fi
 echo "=== READ AGENTS.md FOR FULL CONTEXT & SAFETY FENCES ==="
