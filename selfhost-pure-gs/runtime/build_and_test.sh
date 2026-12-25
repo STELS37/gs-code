@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build & verify reusable zero-libc pure-GS x86-64 Linux runtime modules (Phase 1..14)
+# Build & verify reusable zero-libc pure-GS x86-64 Linux runtime modules (Phase 1..15)
 # and standalone gs_doctor.elf + gs_http_probe.elf. Zero Python, zero Node, zero libc.
 set -eu
 
@@ -9,7 +9,7 @@ cd "$DIR"
 
 # 1. Assemble all modules into reusable SysV AMD64 .o objects
 for mod in \
-  gs_rt_fs gs_rt_proc gs_rt_arena gs_rt_json gs_rt_net gs_rt_crypto gs_rt_http gs_rt_time gs_rt_path gs_rt_io gs_rt_str gs_rt_kv \
+  gs_rt_fs gs_rt_proc gs_rt_arena gs_rt_json gs_rt_net gs_rt_crypto gs_rt_http gs_rt_time gs_rt_path gs_rt_io gs_rt_str gs_rt_kv gs_rt_id \
   test_gs_rt test_gs_rt_p2 test_gs_rt_p3 gs_doctor gs_http_probe; do
   as --64 "$mod.s" -o "$mod.o"
 done
@@ -37,6 +37,8 @@ gcc -c -ffreestanding -fno-builtin -fno-stack-protector -fno-pie -mno-red-zone -
   test_gs_rt_p13.c -o test_gs_rt_p13.o
 gcc -c -ffreestanding -fno-builtin -fno-stack-protector -fno-pie -mno-red-zone -Os -Wall -Wextra -Werror \
   test_gs_rt_p14.c -o test_gs_rt_p14.o
+gcc -c -ffreestanding -fno-builtin -fno-stack-protector -fno-pie -mno-red-zone -Os -Wall -Wextra -Werror \
+  test_gs_rt_p15.c -o test_gs_rt_p15.o
 gcc -c -ffreestanding -fno-builtin -fno-stack-protector -fno-pie -mno-red-zone -Os -Wall -Wextra -Werror \
   gs_doctor.c -o gs_doctor.o
 ld -static --no-dynamic-linker -s \
@@ -79,6 +81,9 @@ ld -static --no-dynamic-linker -s -nostdlib -e _start \
   test_gs_rt_p14.o gs_rt_kv.o gs_rt_proc.o gs_rt_fs.o gs_rt_arena.o \
   -o test_gs_rt_p14.elf
 ld -static --no-dynamic-linker -s -nostdlib -e _start \
+  test_gs_rt_p15.o gs_rt_id.o gs_rt_crypto.o gs_rt_proc.o gs_rt_fs.o gs_rt_arena.o \
+  -o test_gs_rt_p15.elf
+ld -static --no-dynamic-linker -s -nostdlib -e _start \
   gs_doctor.o gs_rt_fs.o gs_rt_proc.o gs_rt_arena.o gs_rt_json.o \
   -o gs_doctor.elf
 ld -static --no-dynamic-linker -s \
@@ -87,10 +92,10 @@ ld -static --no-dynamic-linker -s \
 ld -static --no-dynamic-linker -s -nostdlib -e _start \
   gs_driver_p3.o gs_rt_fs.o gs_rt_proc.o gs_rt_arena.o gs_rt_json.o gs_rt_crypto.o \
   -o gs_driver_p3.elf
-chmod 0755 test_gs_rt.elf test_gs_rt_p2.elf test_gs_rt_p3.elf test_gs_rt_p4.elf test_gs_rt_p6.elf test_gs_rt_p7.elf test_gs_rt_p8.elf test_gs_rt_p9.elf test_gs_rt_p10.elf test_gs_rt_p11.elf test_gs_rt_p12.elf test_gs_rt_p13.elf test_gs_rt_p14.elf gs_doctor.elf gs_http_probe.elf gs_driver_p3.elf
+chmod 0755 test_gs_rt.elf test_gs_rt_p2.elf test_gs_rt_p3.elf test_gs_rt_p4.elf test_gs_rt_p6.elf test_gs_rt_p7.elf test_gs_rt_p8.elf test_gs_rt_p9.elf test_gs_rt_p10.elf test_gs_rt_p11.elf test_gs_rt_p12.elf test_gs_rt_p13.elf test_gs_rt_p14.elf test_gs_rt_p15.elf gs_doctor.elf gs_http_probe.elf gs_driver_p3.elf
 
 # 3. Verify zero-libc ELF64 invariants (INTERP=0, DYN_SEC=0, NEEDED=0) on every binary
-for bin in test_gs_rt.elf test_gs_rt_p2.elf test_gs_rt_p3.elf test_gs_rt_p4.elf test_gs_rt_p6.elf test_gs_rt_p7.elf test_gs_rt_p8.elf test_gs_rt_p9.elf test_gs_rt_p10.elf test_gs_rt_p11.elf test_gs_rt_p12.elf test_gs_rt_p13.elf test_gs_rt_p14.elf gs_doctor.elf gs_http_probe.elf gs_driver_p3.elf; do
+for bin in test_gs_rt.elf test_gs_rt_p2.elf test_gs_rt_p3.elf test_gs_rt_p4.elf test_gs_rt_p6.elf test_gs_rt_p7.elf test_gs_rt_p8.elf test_gs_rt_p9.elf test_gs_rt_p10.elf test_gs_rt_p11.elf test_gs_rt_p12.elf test_gs_rt_p13.elf test_gs_rt_p14.elf test_gs_rt_p15.elf gs_doctor.elf gs_http_probe.elf gs_driver_p3.elf; do
   readelf_out=$(readelf -l -d "$bin" 2>&1)
   interp_cnt=$(printf '%s\n' "$readelf_out" | grep -c 'INTERP' || true)
   dyn_cnt=$(printf '%s\n' "$readelf_out" | grep -c 'DYNAMIC' || true)
@@ -113,6 +118,7 @@ env -i PATH="" ./test_gs_rt_p11.elf
 env -i PATH="" ./test_gs_rt_p12.elf
 env -i PATH="" ./test_gs_rt_p13.elf
 env -i PATH="" ./test_gs_rt_p14.elf
+env -i PATH="" ./test_gs_rt_p15.elf
 
 # 5. Run standalone gs_doctor.elf (text + strict JSON) and gs_driver_p3.elf against repo root
 (cd "$REPO_ROOT" && env -i PATH="" "$DIR/gs_doctor.elf")
@@ -125,10 +131,10 @@ rmdir /tmp/gs_rt_test_dir 2>/dev/null || true
 
 # 7. Checksum all runtime artifacts
 sha256sum \
-  gs_rt_fs.s gs_rt_proc.s gs_rt_arena.s gs_rt_json.s gs_rt_net.s gs_rt_crypto.s gs_rt_http.s gs_rt_time.s gs_rt_path.s gs_rt_io.s gs_rt_str.s gs_rt_kv.s \
-  test_gs_rt.s test_gs_rt_p2.s test_gs_rt_p3.s test_gs_rt_p4.c test_gs_rt_p6.c test_gs_rt_p7.c test_gs_rt_p8.c test_gs_rt_p9.c test_gs_rt_p10.c test_gs_rt_p11.c test_gs_rt_p12.c test_gs_rt_p13.c test_gs_rt_p14.c gs_doctor.s gs_doctor.c gs_http_probe.s gs_driver_p3.c \
+  gs_rt_fs.s gs_rt_proc.s gs_rt_arena.s gs_rt_json.s gs_rt_net.s gs_rt_crypto.s gs_rt_http.s gs_rt_time.s gs_rt_path.s gs_rt_io.s gs_rt_str.s gs_rt_kv.s gs_rt_id.s \
+  test_gs_rt.s test_gs_rt_p2.s test_gs_rt_p3.s test_gs_rt_p4.c test_gs_rt_p6.c test_gs_rt_p7.c test_gs_rt_p8.c test_gs_rt_p9.c test_gs_rt_p10.c test_gs_rt_p11.c test_gs_rt_p12.c test_gs_rt_p13.c test_gs_rt_p14.c test_gs_rt_p15.c gs_doctor.s gs_doctor.c gs_http_probe.s gs_driver_p3.c \
   build_and_test.sh MANIFEST.md \
-  test_gs_rt.elf test_gs_rt_p2.elf test_gs_rt_p3.elf test_gs_rt_p4.elf test_gs_rt_p6.elf test_gs_rt_p7.elf test_gs_rt_p8.elf test_gs_rt_p9.elf test_gs_rt_p10.elf test_gs_rt_p11.elf test_gs_rt_p12.elf test_gs_rt_p13.elf test_gs_rt_p14.elf gs_doctor.elf gs_http_probe.elf gs_driver_p3.elf > SHA256SUMS
+  test_gs_rt.elf test_gs_rt_p2.elf test_gs_rt_p3.elf test_gs_rt_p4.elf test_gs_rt_p6.elf test_gs_rt_p7.elf test_gs_rt_p8.elf test_gs_rt_p9.elf test_gs_rt_p10.elf test_gs_rt_p11.elf test_gs_rt_p12.elf test_gs_rt_p13.elf test_gs_rt_p14.elf test_gs_rt_p15.elf gs_doctor.elf gs_http_probe.elf gs_driver_p3.elf > SHA256SUMS
 chmod 0644 SHA256SUMS
 sha256sum -c SHA256SUMS
 echo "GS_RT_BUILD_AND_TEST=PASS"
