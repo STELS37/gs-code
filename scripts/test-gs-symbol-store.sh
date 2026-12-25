@@ -1,14 +1,30 @@
 #!/bin/sh
-# Pure-POSIX smoke test for gs-query.sh and gs-patch.sh symbol-store editing
-# (0 Node, 0 Python, 0 awk, 0 perl, 0 ruby, 0 libc)
+# Pure-POSIX smoke test for Shift #3 zero-libc Symbol Store (gs_symbol_store_core.elf)
+# Verifies: query, deps (forward/reverse), cross-file graph, transitive invalidation,
+# atomic patch round-trip, --expect-sha256 / --expect-file-sha256 mismatch rejection,
+# --backup, stdin '-', and thin launcher hygiene (0 Node/Python/sed/grep/awk).
 set -eu
 
 REPO_ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
 GS_CLI="$REPO_ROOT/scripts/gs"
+TOOL_DIR="$REPO_ROOT/tools/gs-symbol-store"
+CORE_ELF="$TOOL_DIR/gs_symbol_store_core.elf"
+STORE_SH="$TOOL_DIR/gs-symbol-store.sh"
 MYVPN="$REPO_ROOT/apps/pure-gs/myvpn/main.gs"
 
 TMPDIR_T="$(mktemp -d "${TMPDIR:-/tmp}/gs-symbol-store-test.XXXXXX")"
 trap 'rm -rf "$TMPDIR_T"' EXIT HUP INT TERM
+
+# 0. Verify thin launcher hygiene + zero-libc core ELF64
+if grep -v '^[[:space:]]*#' "$STORE_SH" | grep -Eq '(^|[^A-Za-z0-9_])(node|python|python3|awk|sed|grep|perl|ruby)([[:space:]]|$)'; then
+  echo "FAIL: disallowed tool in thin launcher $STORE_SH" >&2
+  exit 1
+fi
+[ -x "$CORE_ELF" ] || { echo "FAIL: missing executable $CORE_ELF" >&2; exit 1; }
+if readelf -d "$CORE_ELF" 2>/dev/null | grep -q 'NEEDED'; then
+  echo "FAIL: dynamic NEEDED in $CORE_ELF" >&2
+  exit 1
+fi
 
 # 1. gs-query smoke on real apps/pure-gs/myvpn/main.gs
 Q_STATS="$("$GS_CLI" query "$MYVPN" mvpn_v326_pick --stats)"
@@ -18,14 +34,14 @@ case "$Q_STATS" in
 esac
 echo "$Q_STATS"
 
-# 2. gs-query dep signature extraction on mvpn_v326_rm_disp (calls mvpn_v326_fc_q16, mvpn_v326_rm_hi, mvpn_v326_rm_lo)
+# 2. gs-query dep signature extraction on mvpn_v326_rm_disp
 Q_FULL="$("$GS_CLI" query "$MYVPN" mvpn_v326_rm_disp)"
 case "$Q_FULL" in
   *"// DEPS_SIGNATURES"*"fn mvpn_v326_rm_hi("*"// TARGET_START"*"fn mvpn_v326_rm_disp("*"// TARGET_END"*) ;;
   *) echo "FAIL: gs-query missing expected dep signature or markers" >&2; exit 1 ;;
 esac
 
-# 3. gs-query on tender/main.gs ensures signature extraction
+# 3. gs-query on tender/main.gs
 TENDER="$REPO_ROOT/apps/pure-gs/tender/main.gs"
 Q_TENDER="$("$GS_CLI" query "$TENDER" ts_acceptance_docs --stats)"
 case "$Q_TENDER" in
@@ -67,7 +83,73 @@ SHA_MOD="$(sha256sum "$WORK" | cut -d' ' -f1)"
 SHA_RESTORED="$(sha256sum "$WORK" | cut -d' ' -f1)"
 [ "$SHA_RESTORED" = "$SHA_ORIG" ] || { echo "FAIL: restore SHA mismatch $SHA_RESTORED != $SHA_ORIG" >&2; exit 1; }
 
-# 5. Negative tests
+# 5. Cross-file dependency graph, reverse deps & transitive invalidation
+XDIR="$TMPDIR_T/xdir"
+mkdir -p "$XDIR"
+cat > "$XDIR/base.gs" << 'GS'
+fn base_leaf(x:int) -> int =
+  x + 1;
+GS
+cat > "$XDIR/mid.gs" << 'GS'
+fn mid_wrap(x:int) -> int =
+  base_leaf(x) * 2;
+GS
+cat > "$XDIR/top.gs" << 'GS'
+fn top_entry(x:int) -> int =
+  mid_wrap(x) + 10;
+GS
+
+# Forward and reverse deps on single file
+F_DEPS="$("$STORE_SH" deps "$MYVPN" mvpn_v326_rm_disp --json)"
+case "$F_DEPS" in
+  *'"mvpn_v326_rm_hi"'*'"zero_libc":true'*) ;;
+  *) echo "FAIL: forward deps unexpected: $F_DEPS" >&2; exit 1 ;;
+esac
+R_DEPS="$("$STORE_SH" deps "$MYVPN" mvpn_v326_rm_hi --reverse --json)"
+case "$R_DEPS" in
+  *'"mvpn_v326_rm_disp"'*'"zero_libc":true'*) ;;
+  *) echo "FAIL: reverse deps unexpected: $R_DEPS" >&2; exit 1 ;;
+esac
+
+# Cross-file graph
+GRAPH_OUT="$("$STORE_SH" graph "$XDIR" --json)"
+case "$GRAPH_OUT" in
+  *'"files":3'*'"symbols":3'*'"from":"mid_wrap"'*'"to":"base_leaf"'*'"from":"top_entry"'*'"to":"mid_wrap"'*) ;;
+  *) echo "FAIL: cross-file graph unexpected: $GRAPH_OUT" >&2; exit 1 ;;
+esac
+
+# Transitive cross-file invalidation
+INV_OUT="$("$STORE_SH" invalidate "$XDIR" base_leaf --json)"
+case "$INV_OUT" in
+  *'"invalidated_count":3'*'"symbol":"base_leaf"'*'"symbol":"mid_wrap"'*'"symbol":"top_entry"'*) ;;
+  *) echo "FAIL: invalidate output unexpected: $INV_OUT" >&2; exit 1 ;;
+esac
+
+# 5b. Negative --expect-sha256 & --expect-file-sha256 mismatch (must exit 3, file untouched)
+LEAF_SHA="$("$STORE_SH" query "$XDIR/base.gs" base_leaf --sha256 | cut -f1)"
+BASE_FILE_SHA_ORIG="$(sha256sum "$XDIR/base.gs" | cut -d' ' -f1)"
+LEAF_REPL="$TMPDIR_T/leaf_repl.gs"
+printf 'fn base_leaf(x:int) -> int =\n  x + 2;\n' > "$LEAF_REPL"
+
+set +e
+"$STORE_SH" patch "$XDIR/base.gs" base_leaf "$LEAF_REPL" --expect-sha256 "0000000000000000000000000000000000000000000000000000000000000000" >/dev/null 2>&1
+RC_BAD_SYM=$?
+"$STORE_SH" patch "$XDIR/base.gs" base_leaf "$LEAF_REPL" --expect-file-sha256 "1111111111111111111111111111111111111111111111111111111111111111" >/dev/null 2>&1
+RC_BAD_FILE=$?
+set -e
+[ "$RC_BAD_SYM" -eq 3 ] || { echo "FAIL: bad expect-sha256 rc=$RC_BAD_SYM (expected 3)" >&2; exit 1; }
+[ "$RC_BAD_FILE" -eq 3 ] || { echo "FAIL: bad expect-file-sha256 rc=$RC_BAD_FILE (expected 3)" >&2; exit 1; }
+BASE_FILE_SHA_AFTER="$(sha256sum "$XDIR/base.gs" | cut -d' ' -f1)"
+[ "$BASE_FILE_SHA_ORIG" = "$BASE_FILE_SHA_AFTER" ] || { echo "FAIL: rejected patch modified base.gs" >&2; exit 1; }
+
+# 5c. Positive transactional patch with --expect-sha256 + --invalidate-dir
+INV_PATCH="$("$STORE_SH" patch "$XDIR/base.gs" base_leaf "$LEAF_REPL" --expect-sha256 "$LEAF_SHA" --expect-file-sha256 "$BASE_FILE_SHA_ORIG" --invalidate-dir "$XDIR")"
+case "$INV_PATCH" in
+  *"GS_PATCH=PASS"*"invalidated_symbols=3"*) ;;
+  *) echo "FAIL: patch --invalidate-dir unexpected: $INV_PATCH" >&2; exit 1 ;;
+esac
+
+# 6. Negative tests
 if "$GS_CLI" query "$WORK" nonexistent_symbol_xyz >/dev/null 2>&1; then
   echo "FAIL: gs-query accepted nonexistent symbol" >&2
   exit 1
@@ -78,4 +160,5 @@ if "$GS_CLI" patch "$WORK" mvpn_v326_dpd_s "$TMPDIR_T/bad_repl.gs" >/dev/null 2>
   exit 1
 fi
 
-echo "GS_SYMBOL_STORE_SMOKE=PASS query=OK deps=OK roundtrip_sha=EXACT mutation=OK backup=OK restore_sha=EXACT neg=2/2"
+CORE_BYTES="$(wc -c < "$CORE_ELF" | tr -d ' ')"
+echo "GS_SYMBOL_STORE_SMOKE=PASS core_elf_bytes=$CORE_BYTES query=OK deps=OK graph=OK invalidate=OK roundtrip_sha=EXACT mutation=OK backup=OK restore_sha=EXACT neg=4/4 zero_libc=1"

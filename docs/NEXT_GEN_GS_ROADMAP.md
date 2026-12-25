@@ -24,14 +24,13 @@ All statuses are strictly factual (`DONE` / `IN_PROGRESS` / `PLANNED`) with zero
   - `scripts/test-native-authoring.sh` (`GS_NATIVE_AUTHORING=PASS`, `selftest=12/12`, `wp_repair=1`, `compile_roundtrip=1`) wired into `scripts/gs-doctor.sh`.
 
 ## 3. Symbol-Level Semantic Store (`gs-query` / `gs-patch`)
-- **Status:** `IN_PROGRESS`
+- **Status:** `DONE`
 - **Goal:** Replace whole-file text grepping and ad-hoc patching with a content-addressed, symbol-indexed semantic graph exposed via zero-libc `gs-query` and `gs-patch` subcommands.
-- **Landed in this slice (v1):**
-  - `tools/gs-symbol-store/symbol_store_kernel.gs` compiled via `scripts/gs-selfhost-compile.sh` into standalone zero-libc ELF64 (`tools/gs-symbol-store/gs_symbol_store_kernel.elf`, 3,079 B, no `DT_NEEDED`, deterministic rebuild).
-  - `tools/gs-symbol-store/gs-symbol-store.sh` (`index`, `query`, `patch`) with content-addressed SHA-256 per file & symbol and transactional optimistic-hash patching (`--expect-sha256` / `--expect-file-sha256`, reject on mismatch leaving file untouched).
-  - `scripts/gs-query.sh` (`--index`, `--json`, `--sha256`, `--list`, `--raw`, `--stats`, `--deps-only`) and `scripts/gs-patch.sh` wired via `scripts/gs query` / `scripts/gs patch`.
-  - Pure-POSIX smoke test `scripts/test-symbol-store.sh` (`GS_SYMBOL_STORE=PASS zero_libc=1 det=1`) wired into `scripts/gs-doctor.sh`.
-- **Remaining:** Dependency graph queries, cross-file call-graph traversal, and transactional AST/proof invalidation hooks.
+- **Landed in `origin/main` (`GS-SHIFT3-SYMBOL-STORE-FULL-CLOSURE`):**
+  - `tools/gs-symbol-store/gs_symbol_store_core.elf` (21,024 B, freestanding zero-libc static ELF64 built from `tools/gs-symbol-store/symbol_store_core.c` + `gs_rt_fs.s` + `gs_rt_arena.s`, `INTERP=0 DYN_SEC=0 NEEDED=0`, deterministic double-build verified) with embedded FIPS 180-4 SHA-256, `index`, `query` (`--list`, `--raw`, `--stats` with `GS_QUERY=PASS ... savings_pct=...%`, `--deps-only`, `--json`, `--sha256`, `// DEPS_SIGNATURES`), `deps` (forward + `--reverse`), cross-file `graph`, transitive `invalidate`, and atomic transactional `patch` (`--expect-sha256` / `--expect-file-sha256` exit `3` reject leaving file untouched, `--backup`, stdin `-`, `--invalidate-dir`).
+  - `tools/gs-symbol-store/gs_symbol_store_kernel.elf` (3,159 B, pure-GS `symbol_store_kernel.gs` compiled via `scripts/gs-selfhost-compile.sh`, zero-libc, deterministic rebuild, `SHA256SUMS` sealed alongside `build.sh` and `gs_symbol_store_core.elf`).
+  - `tools/gs-symbol-store/gs-symbol-store.sh`: thin pure-POSIX launcher (zero `sed`/`grep`/`awk`/`node`/`python`/`perl`/`ruby`) executing `gs_symbol_store_core.elf`.
+  - Pure-POSIX verification suites `scripts/test-symbol-store.sh` (`GS_SYMBOL_STORE=PASS zero_libc=1 det=1`) and `scripts/test-gs-symbol-store.sh` (`GS_SYMBOL_STORE_SMOKE=PASS`, including cross-file graph, transitive invalidation, and mismatch `--expect-sha256`/`--expect-file-sha256` negative tests) wired into `scripts/gs-doctor.sh`.
 
 ## 4. Modular Incremental Build (S2 + S4)
 - **Status:** `DONE`
