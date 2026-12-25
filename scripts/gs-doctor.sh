@@ -1134,7 +1134,7 @@ for _nsb in 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22; do
     fi
   fi
 done
-for _gmb in 01 02 03 04; do
+for _gmb in 01 02 03 04 05 06 07 08 09 10 11 12 13 14; do
   if [ -x "$ZLG_DIR/gs_verify_greenchat_mjs_batch${_gmb}.elf" ]; then
     if "$ENV_EXEC" "$ZLG_DIR/gs_verify_greenchat_mjs_batch${_gmb}.elf" --root "$ROOT" >/dev/null 2>&1; then
       echo "GS_GREENCHAT_MJS_BATCH${_gmb}=PASS"
