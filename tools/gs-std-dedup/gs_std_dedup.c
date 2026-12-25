@@ -259,6 +259,156 @@ static char g_src_buf[MAX_SRC_BYTES + 1];
 static char g_flat_buf[MAX_SRC_BYTES + 1];
 static char g_sig_buf[MAX_SIG_BYTES + 1];
 
+/* Storage for --emit-index mode (zero heap) */
+typedef struct {
+    char sha16[17];
+    char first_ref[160];
+} emit_seen_t;
+
+static emit_seen_t g_seen[MAX_ENTRIES];
+static size_t g_seen_count = 0;
+
+static const char *find_seen_ref(const char sha16[17]) {
+    for (size_t i = 0; i < g_seen_count; i++) {
+        if (c_memeq(g_seen[i].sha16, sha16, 16)) {
+            return g_seen[i].first_ref;
+        }
+    }
+    return NULL;
+}
+
+static void record_seen(const char sha16[17], const char *base, size_t blen, const char *fn, size_t fnlen) {
+    if (g_seen_count >= MAX_ENTRIES) return;
+    emit_seen_t *e = &g_seen[g_seen_count++];
+    for (int k = 0; k < 16; k++) e->sha16[k] = sha16[k];
+    e->sha16[16] = 0;
+    size_t p = 0;
+    for (size_t i = 0; i < blen && p + 2 < sizeof(e->first_ref); i++) e->first_ref[p++] = base[i];
+    if (p + 1 < sizeof(e->first_ref)) e->first_ref[p++] = ':';
+    for (size_t i = 0; i < fnlen && p + 1 < sizeof(e->first_ref); i++) e->first_ref[p++] = fn[i];
+    e->first_ref[p] = 0;
+}
+
+static const char *path_basename(const char *path) {
+    const char *last = path;
+    for (const char *p = path; *p; p++) {
+        if (*p == '/') last = p + 1;
+    }
+    return last;
+}
+
+static long read_entire_file(const char *path, char *buf, size_t max_bytes);
+static size_t flatten_source(const char *src, size_t n, char *out);
+static const char *find_substr(const char *s, size_t len, const char *needle, size_t nlen);
+
+static int emit_index_file(const char *path) {
+    long sz = read_entire_file(path, g_src_buf, MAX_SRC_BYTES);
+    if (sz < 0) return -1;
+    size_t flen = flatten_source(g_src_buf, (size_t)sz, g_flat_buf);
+
+    const char *base = path_basename(path);
+    size_t blen = c_strlen(base);
+    size_t stem_len = blen;
+    if (blen > 3 && base[blen - 3] == '.' && base[blen - 2] == 'g' && base[blen - 1] == 's') {
+        stem_len = blen - 3;
+    }
+
+    size_t pos = 0;
+    while (pos < flen) {
+        size_t s_start = pos;
+        while (pos < flen && g_flat_buf[pos] != ';') pos++;
+        size_t s_end = pos;
+        if (pos < flen && g_flat_buf[pos] == ';') pos++;
+
+        while (s_start < s_end && g_flat_buf[s_start] == ' ') s_start++;
+        while (s_end > s_start && g_flat_buf[s_end - 1] == ' ') s_end--;
+        if (s_end <= s_start) continue;
+
+        const char *stmt = g_flat_buf + s_start;
+        size_t slen = s_end - s_start;
+
+        const char *fn_pos = find_substr(stmt, slen, "fn ", 3);
+        if (!fn_pos) continue;
+        const char *rest = fn_pos + 3;
+        size_t rlen = (size_t)((stmt + slen) - rest);
+
+        const char *lp = find_substr(rest, rlen, "(", 1);
+        if (!lp) continue;
+        const char *rp = find_substr(lp + 1, (size_t)((rest + rlen) - (lp + 1)), ")", 1);
+        if (!rp) continue;
+        const char *arrow = find_substr(rp + 1, (size_t)((rest + rlen) - (rp + 1)), "->", 2);
+        if (!arrow) continue;
+        const char *eq = find_substr(arrow + 2, (size_t)((rest + rlen) - (arrow + 2)), "=", 1);
+        if (!eq) continue;
+
+        char fn_name[256];
+        size_t fn_nlen = 0;
+        for (const char *p = rest; p < lp && fn_nlen + 1 < sizeof(fn_name); p++) {
+            if (*p != ' ') fn_name[fn_nlen++] = *p;
+        }
+        fn_name[fn_nlen] = 0;
+
+        char ret_buf[64];
+        size_t ret_blen = 0;
+
+        size_t sig_len = 0;
+        g_sig_buf[sig_len++] = '(';
+        for (const char *p = lp + 1; p < rp && sig_len + 4 < MAX_SIG_BYTES; p++) {
+            if (*p != ' ') g_sig_buf[sig_len++] = *p;
+        }
+        g_sig_buf[sig_len++] = ')';
+        g_sig_buf[sig_len++] = '-';
+        g_sig_buf[sig_len++] = '>';
+
+        for (const char *p = arrow + 2; p < eq && sig_len + 4 < MAX_SIG_BYTES; p++) {
+            if (*p != ' ') {
+                g_sig_buf[sig_len++] = *p;
+                if (ret_blen + 1 < sizeof(ret_buf)) ret_buf[ret_blen++] = *p;
+            }
+        }
+        ret_buf[ret_blen] = 0;
+        g_sig_buf[sig_len++] = '=';
+
+        const char *b_start = eq + 1;
+        const char *b_end = rest + rlen;
+        while (b_start < b_end && *b_start == ' ') b_start++;
+        while (b_end > b_start && *(b_end - 1) == ' ') b_end--;
+        size_t body_len = (size_t)(b_end - b_start);
+
+        if (fn_nlen == 0 || ret_blen == 0 || body_len == 0) continue;
+        if (sig_len + body_len >= MAX_SIG_BYTES) continue;
+
+        for (size_t k = 0; k < body_len; k++) g_sig_buf[sig_len++] = b_start[k];
+        g_sig_buf[sig_len] = 0;
+
+        sha256_ctx_t ctx;
+        sha256_init(&ctx);
+        sha256_update(&ctx, (const uint8_t *)g_sig_buf, sig_len);
+        char sha16[17];
+        sha256_final_hex16(&ctx, sha16);
+
+        const char *dup_of = find_seen_ref(sha16);
+        if (!dup_of) {
+            record_seen(sha16, base, blen, fn_name, fn_nlen);
+            dup_of = "-";
+        }
+
+        sys_write_all(1, sha16, 16);
+        write_str(1, "\tstd/");
+        sys_write_all(1, base, stem_len);
+        write_str(1, "\t");
+        sys_write_all(1, fn_name, fn_nlen);
+        write_str(1, "\t");
+        sys_write_all(1, ret_buf, ret_blen);
+        write_str(1, "\t");
+        write_str(1, dup_of);
+        write_str(1, "\t");
+        sys_write_all(1, base, blen);
+        write_str(1, "\n");
+    }
+    return 0;
+}
+
 static long read_entire_file(const char *path, char *buf, size_t max_bytes) {
     long fd = sys_open_ro(path);
     if (fd < 0) return -1;
@@ -489,6 +639,7 @@ static int main_c(int argc, char **argv) {
     int nfiles = 0;
     int strict = 0;
     int json_mode = 0;
+    int emit_index = 0;
 
     for (int i = 1; i < argc; i++) {
         const char *a = argv[i];
@@ -496,6 +647,8 @@ static int main_c(int argc, char **argv) {
             strict = 1;
         } else if (c_streq(a, "--json")) {
             json_mode = 1;
+        } else if (c_streq(a, "--emit-index")) {
+            emit_index = 1;
         } else if (c_streq(a, "--index")) {
             if (i + 1 >= argc) {
                 write_str(2, "GS_STD_DEDUP_CHECK=FAIL missing_index_arg\n");
@@ -503,7 +656,7 @@ static int main_c(int argc, char **argv) {
             }
             index_path = argv[++i];
         } else if (c_streq(a, "-h") || c_streq(a, "--help")) {
-            write_str(1, "Usage: gs_std_dedup.elf <file.gs> [file2.gs ...] [--strict] [--index <tsv>] [--json]\n");
+            write_str(1, "Usage: gs_std_dedup.elf <file.gs> [file2.gs ...] [--strict] [--index <tsv>] [--json] [--emit-index]\n");
             return 0;
         } else if (a[0] == '-') {
             write_str(2, "GS_STD_DEDUP_CHECK=FAIL unknown_flag=");
@@ -518,6 +671,19 @@ static int main_c(int argc, char **argv) {
     if (nfiles == 0) {
         write_str(2, "GS_STD_DEDUP_CHECK=FAIL missing_target\n");
         return 2;
+    }
+
+    if (emit_index) {
+        write_str(1, "# canonical_sha256_16\tmodule\tfunction\treturn_type\tdup_of\tfile\n");
+        for (int i = 0; i < nfiles; i++) {
+            if (emit_index_file(files[i]) != 0) {
+                write_str(2, "GS_STD_DEDUP_CHECK=FAIL missing_target=");
+                write_str(2, files[i]);
+                write_str(2, "\n");
+                return 2;
+            }
+        }
+        return 0;
     }
 
     if (load_index(index_path) != 0) {
