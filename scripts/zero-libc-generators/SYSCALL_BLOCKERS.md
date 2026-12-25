@@ -10,14 +10,15 @@ Audit date: 2026-12-25 (C-FREEZE active: zero new `.c` files created; zero unsaf
   - `gs_verify_gates_dir.{c,elf}` -> `selfhost-pure-gs/gates` (`8/8 PASS`, `elfChecked=4`, `zeroLibc=4`).
   - `gs_verify_visual_semantics.{c,elf}` -> `selfhost-pure-gs/visual-semantics` (`6/6 PASS`, `elfChecked=2`, `zeroLibc=2`).
   - `zlg_targets.tsv` now covers **239/239 PASS** under `env -i PATH=""`.
-- **Remaining in `scripts/zero-libc-generators/`:** **22 `.c` files** (+ **22 `.elf`**) — all freestanding zero-libc (`INTERP=0 DYN_SEC=0 NEEDED=0`).
+- **This commit (`GS-ZLG-22-BLOCKED-C-TO-PURE-GS-UNBLOCK-PHASE2`):** ported the first 2 non-`gs_sha256` Group A CLI verifiers to standalone deterministic zero-libc pure-GS ELF64 via ABI v2 (`scripts/gs-selfhost-compile.sh --cli --regions 0 --scalars 1 --scalar-result`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, `env -i PATH=""`, 100% byte-for-byte JSON parity vs C, all negative fail-closed tests PASS):
+  - `gs_verify_control_plane_bins.gs` -> `.elf` (`16,430 B`, deleted `.c`, `NEG=3/3 PASS`).
+  - `gs_verify_gen_stack.gs` -> `.elf` (`15,757 B`, deleted `.c`, `NEG=4/4 PASS`).
+- **Remaining in `scripts/zero-libc-generators/`:** **20 `.c` files** (+ **20 C-built `.elf`**) and **2 standalone pure-GS CLI `.gs` files** (+ **2 pure-GS `.elf`**) — all freestanding zero-libc (`INTERP=0 DYN_SEC=0 NEEDED=0`).
 
-## Remaining 22 `.c` Files Breakdown (Exact Pillar 1 Blockers)
+## Remaining 20 `.c` Files Breakdown (Exact Pillar 1 Blockers)
 
-### Group A — Basic FS + `gs_sha256` (11 files: `openat`/`fstat`/`read`/`write_all`/`close`, no `getdents64`/`fork`)
+### Group A — Basic FS + `gs_sha256` (9 files: `openat`/`fstat`/`read`/`write_all`/`close`, no `getdents64`/`fork`)
 - `gs_verify_all_trees_master.c` (315 LOC) — canonical unified runner for all 239 `zlg_targets.tsv` targets.
-- `gs_verify_control_plane_bins.c` (239 LOC)
-- `gs_verify_gen_stack.c` (269 LOC)
 - `gs_verify_fixed_point_dirs.c` (271 LOC)
 - `gs_verify_provenance.c` (286 LOC)
 - `gs_verify_selfhost_src_parity.c` (291 LOC)
@@ -27,7 +28,7 @@ Audit date: 2026-12-25 (C-FREEZE active: zero new `.c` files created; zero unsaf
 - `gs_generate_docs.c` (486 LOC)
 - `gs_verify_pkg_agent_sync.c` (530 LOC)
 
-*(11 files total in Group A; blocked on pure-GS `argc`/`argv` CLI ABI, streaming FIPS 180-4 SHA-256 over arbitrary file lengths, and variable-length JSON stdout emission in `gs_driver_p3.elf`.)*
+*(9 files total in Group A; blocked on streaming FIPS 180-4 SHA-256 over arbitrary file lengths in ABI v2 / `gs_driver_p3.elf`. Note: `W20` `sys_mkdirat`/`sys_unlinkat`/`sys_renameat2` were not used by any ZLG `.c` file; instead ABI v2 CLI support unlocked the 2 non-`gs_sha256` Group A verifiers above.)*
 
 ### Group B — Directory Walking / Symlink Checks (8 files: `+getdents64`, `+lstat`, `gs_json`)
 - `gs_audit_all_bins.c` (324 LOC, `+getdents64`)
