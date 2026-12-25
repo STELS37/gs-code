@@ -57,6 +57,7 @@ build_one gs_verify_all_sha256sums
 build_one gs_verify_git_hygiene
 build_one gs_verify_examples_manifests
 build_one gs_verify_pkg_agent_sync
+build_one gs_verify_fixed_point_dirs
 
 env -i PATH="" "$DIR/gs_audit_zero_deps.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_zero_deps.elf" --root "$REPO_ROOT"
@@ -67,6 +68,8 @@ env -i PATH="" "$DIR/gs_audit_all_bins.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_git_hygiene.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_examples_manifests.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_pkg_agent_sync.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_fixed_point_dirs.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_fixed_point_dirs.elf" --dir-a "$REPO_ROOT/selfhost-pure-gs/gen" --dir-b "$REPO_ROOT/selfhost-pure-gs/gen"
 
 # Positive test for gs_pure_compile.elf
 printf 'fn add1(x:int)->int = x+1;\n' > "$WORK/add1.gs"
@@ -225,6 +228,27 @@ if env -i PATH="" "$DIR/gs_verify_pkg_agent_sync.elf" --root "$WORK/neg_pa_vis" 
 fi
 echo "NEG_PKG_AGENT_SYNC_FAIL_CLOSED=3/3_PASS"
 
-(cd "$DIR" && sha256sum gs_audit_zero_deps.c gs_verify_zero_deps.c gs_verify_release_gate.c gs_verify_selfhost_smoke.c gs_verify_unicode_nfc.c gs_pure_compile.c gs_audit_all_bins.c gs_verify_all_sha256sums.c gs_verify_git_hygiene.c gs_verify_examples_manifests.c gs_verify_pkg_agent_sync.c build_and_test.sh MANIFEST.md gs_audit_zero_deps.elf gs_verify_zero_deps.elf gs_verify_release_gate.elf gs_verify_selfhost_smoke.elf gs_verify_unicode_nfc.elf gs_pure_compile.elf gs_audit_all_bins.elf gs_verify_all_sha256sums.elf gs_verify_git_hygiene.elf gs_verify_examples_manifests.elf gs_verify_pkg_agent_sync.elf > SHA256SUMS && chmod 0644 SHA256SUMS && sha256sum -c SHA256SUMS)
+# Negative fail-closed tests for gs_verify_fixed_point_dirs.elf
+mkdir -p "$WORK/neg_fp_a" "$WORK/neg_fp_b"
+for f in native-source-inventory-builder-linux.elf native-source-inventory-resolver-linux.elf native-record-projector-linux.elf native-record-emitter-linux.elf native-record-elf-linker-linux.elf native-record-instruction-atlas.s32; do
+  cp -f "$REPO_ROOT/selfhost-pure-gs/gen/$f" "$WORK/neg_fp_a/$f"
+  cp -f "$REPO_ROOT/selfhost-pure-gs/gen/$f" "$WORK/neg_fp_b/$f"
+done
+printf 'X' >> "$WORK/neg_fp_b/native-record-emitter-linux.elf"
+if env -i PATH="" "$DIR/gs_verify_fixed_point_dirs.elf" --dir-a "$WORK/neg_fp_a" --dir-b "$WORK/neg_fp_b" > "$WORK/neg_fp_tamper.out"; then
+  echo "ERR: gs_verify_fixed_point_dirs expected exit 1 on tampered stage" >&2; exit 1
+fi
+rm -f "$WORK/neg_fp_b/native-record-emitter-linux.elf"
+if env -i PATH="" "$DIR/gs_verify_fixed_point_dirs.elf" --dir-a "$WORK/neg_fp_a" --dir-b "$WORK/neg_fp_b" > "$WORK/neg_fp_miss.out"; then
+  echo "ERR: gs_verify_fixed_point_dirs expected exit 1 on missing stage" >&2; exit 1
+fi
+cp -f /bin/sh "$WORK/neg_fp_a/native-record-emitter-linux.elf"
+cp -f /bin/sh "$WORK/neg_fp_b/native-record-emitter-linux.elf"
+if env -i PATH="" "$DIR/gs_verify_fixed_point_dirs.elf" --dir-a "$WORK/neg_fp_a" --dir-b "$WORK/neg_fp_b" > "$WORK/neg_fp_dyn.out"; then
+  echo "ERR: gs_verify_fixed_point_dirs expected exit 1 on dynamic ELF stage" >&2; exit 1
+fi
+echo "NEG_FIXED_POINT_DIRS_FAIL_CLOSED=3/3_PASS"
+
+(cd "$DIR" && sha256sum gs_audit_zero_deps.c gs_verify_zero_deps.c gs_verify_release_gate.c gs_verify_selfhost_smoke.c gs_verify_unicode_nfc.c gs_pure_compile.c gs_audit_all_bins.c gs_verify_all_sha256sums.c gs_verify_git_hygiene.c gs_verify_examples_manifests.c gs_verify_pkg_agent_sync.c gs_verify_fixed_point_dirs.c build_and_test.sh MANIFEST.md gs_audit_zero_deps.elf gs_verify_zero_deps.elf gs_verify_release_gate.elf gs_verify_selfhost_smoke.elf gs_verify_unicode_nfc.elf gs_pure_compile.elf gs_audit_all_bins.elf gs_verify_all_sha256sums.elf gs_verify_git_hygiene.elf gs_verify_examples_manifests.elf gs_verify_pkg_agent_sync.elf gs_verify_fixed_point_dirs.elf > SHA256SUMS && chmod 0644 SHA256SUMS && sha256sum -c SHA256SUMS)
 env -i PATH="" "$DIR/gs_verify_all_sha256sums.elf" --dir "$DIR"
 echo "GS_ZERO_LIBC_GENERATORS_BUILD_AND_TEST=PASS"

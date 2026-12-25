@@ -787,4 +787,11 @@ if [ -x "$ZLG_DIR/gs_verify_pkg_agent_sync.elf" ]; then
     echo "GS_PKG_AGENT_SYNC=FAIL"
   fi
 fi
+if [ -x "$ZLG_DIR/gs_verify_fixed_point_dirs.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_fixed_point_dirs.elf" --root "$ROOT" >/dev/null 2>&1; then
+    echo "GS_FIXED_POINT_DIRS=PASS"
+  else
+    echo "GS_FIXED_POINT_DIRS=FAIL"
+  fi
+fi
 echo "=== READ AGENTS.md FOR FULL CONTEXT & SAFETY FENCES ==="
