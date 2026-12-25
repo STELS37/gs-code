@@ -1,0 +1,11 @@
+# id	domain	a	b	expected
+01_myvpn_handoff_score	MyVPN	82	35	147
+02_myvpn_mtu_clamp	MyVPN	1492	80	1412
+03_greenchat_escrow_fee	GreenChat	10000	250	250
+04_greenchat_risk_score	GreenChat	45	70	185
+05_ledger_balance_check	Ledger	5000	1850	3150
+06_ledger_checksum_pair	Ledger	12345	67890	1807456
+07_office_http_gate	Office	1024	2025	200
+08_office_retry_backoff	Office	3	200	1600
+09_sls_invoice_round	SLS/Policy	123456	20	148147
+10_policy_quota_guard	SLS/Policy	950	1000	50
