@@ -1,0 +1,4 @@
+trace_id	symbol	law_hash	elf_hash	obs_w0	obs_w1	obs_w2	obs_w3	exp_w0	exp_w1	exp_w2	exp_w3	flags	mvpn_packed	expected_verdict
+101	mvpn_v326_transport	12345	99991	2	0	5	55005	2	0	5	55005	7	2621969	0
+102	mvpn_v326_transport	12345	99991	3	1	5	55005	3	1	5	55005	7	7869441	0
+103	mvpn_v326_transport	12345	99991	1	2	5	55005	1	2	5	55005	7	5244946	0
