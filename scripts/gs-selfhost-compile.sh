@@ -117,10 +117,14 @@ file_size() {
   printf '%s' "$5"
 }
 
+od_read() {
+  LC_ALL=C od -An "$@"
+}
+
 read_i32() {
   file="$1"
   word_idx="$2"
-  set -- $(od -An -td4 -j $(( word_idx * 4 )) -N 4 "$file")
+  set -- $(od_read -td4 -j $(( word_idx * 4 )) -N 4 "$file")
   printf '%s' "$1"
 }
 
@@ -131,7 +135,7 @@ SRC_LEN="$(file_size "$SRC")"
   u64le "$SRC_LEN"
   u64le "$SRC_LEN"
   u64le "$ORDINAL"
-  LC_ALL=C od -An -v -tu1 "$SRC" | LC_ALL=C awk '{for(i=1;i<=NF;i++) printf "%c%c%c%c", $i, 0, 0, 0}'
+  od_read -v -tu1 "$SRC" | LC_ALL=C awk '{for(i=1;i<=NF;i++) printf "%c%c%c%c", $i, 0, 0, 0}'
 } > "$WORK/s1.in"
 
 env -i "$BUILDER" < "$WORK/s1.in" > "$WORK/s1.out"
@@ -230,6 +234,6 @@ if [ "$S5_STATUS" != "1" ] || [ "$S5_ELFLEN" -le 176 ]; then
   exit 1
 fi
 
-LC_ALL=C od -An -v -tu4 -j 256 -N $(( S5_ELFLEN * 4 )) "$WORK/s5.out" \
+od_read -v -tu4 -j 256 -N $(( S5_ELFLEN * 4 )) "$WORK/s5.out" \
   | LC_ALL=C awk '{for(i=1;i<=NF;i++) printf "%c", $i}' > "$OUT"
 chmod 700 "$OUT"
