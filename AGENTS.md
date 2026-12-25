@@ -28,7 +28,7 @@ Run these in order when starting work:
 - `bin/gs_cas_guard.elf` (`2,672 B`, `8q`, `src/gs-cas-guard.gs`, `0=KEEP`, `1=EVICT`, codes `501..506`) — computes CAS integrity & LRU eviction decisions inside `prune_cas()`.
 
 ## 4. Prioritized Backlog of Gaps (Pick One & Land!)
-1. **[PERF] `slteshka` runtime latency (`~1.35 s/op`)**: `greenchat`, `ledger`, `myvpn`, `office-managers-os`, and `tender` run at `364–549 ops/sec` (`~2 ms/op`), while `slteshka` takes `~976–1,355 ms/op` on both zero and non-zero inputs. Profile and optimize `apps/pure-gs/slteshka/main.gs` (or ingest newer verified `slteshka-gs-migration-v*` once verified). Target: `< 50 ms/op`, dropping full 6-app warm verify under `1.5 s`.
+1. **[DONE][PERF] `slteshka` runtime latency (`~1.35 s/op` -> `~0.61–1.02 ms/op`)**: Previously fixed in `6ef1a8d1` (`1903ms -> 1.12ms/op`, eager ternary recursion) and further optimized with 64-bit `REX.W` bitwise ops (`slt_sub_if` `602 -> 516`, ELF `220,266 -> 214,234 B`, `u32` `0.812 -> 0.606 ms/op`, `953/953` differential parity). Keep monitoring `office-managers-os` (`~2.6–3.8 ms/op`).
 2. **[ZERO-DEP] Replace `detect_scalars()` shell regex**: move ABI parameter counting out of `tr | grep -oE` in `verify-pure-gs-revolution.sh` and `gs-run.sh` into a tiny zero-libc Pure-GS or single-pass POSIX parser.
 3. **[COMPILER] Promote `stack99-rc` (or newer) once `SHA256SUMS` exists**: `gs-doctor.sh` flags `/tmp/gs-revolution/stack*-rc` candidates. Verify `SHA256SUMS` and `S1–S5 <= 226,006 B`, then run `sh scripts/gs-land.sh --sync`.
 4. **[SELF-HOST] Eliminate remaining `od` / `sha256sum` shell helpers**: gradually replace `pack_i64` / `unpack_i64` and `sha256_file` with compiled zero-libc Pure-GS ELF64 utilities.

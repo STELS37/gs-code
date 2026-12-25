@@ -45,8 +45,8 @@
       "entry_fn": "slteshka_security_engine_v102",
       "scalars": 15,
       "source": "slteshka/main.gs",
-      "source_bytes": 213681,
-      "source_sha256": "56d98b39bf22f5466564561f4359b000102baf0248fbe6e5facb35f4d1a2b8ce",
+      "source_bytes": 209203,
+      "source_sha256": "7a035cb0e408eda34be3876ffb89b90b1fa9c52864f23fc42ea6541d56e35693",
       "scope": "Multi-domain security & quorum policy engine (auto-ABI raw i64)"
     },
     {

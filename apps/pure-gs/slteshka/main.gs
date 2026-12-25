@@ -250,30 +250,19 @@ fn slt_eval_rbac_sess_idem(rbac_word:int) -> int =
   slt_pick_v3(p2, 3, c3);
 
 fn slt_eval_quota_wh_quorum(qw_word:int, qm_lo:int) -> int =
-  let w22 = slt_sub_if(qw_word, 8388608) in
-  let q_b23 = w22 != qw_word ? 1 : 0 in
-  let w21 = slt_sub_if(w22, 4194304) in
-  let q_b22 = w21 != w22 ? 1 : 0 in
-  let w20 = slt_sub_if(w21, 2097152) in
-  let q_b21 = w20 != w21 ? 1 : 0 in
-  let w19 = slt_sub_if(w20, 1048576) in
-  let q_b20 = w19 != w20 ? 1 : 0 in
-  let w18 = slt_sub_if(w19, 524288) in
-  let q_b19 = w18 != w19 ? 1 : 0 in
-  let w17 = slt_sub_if(w18, 262144) in
-  let q_b18 = w17 != w18 ? 1 : 0 in
-  let w16 = slt_sub_if(w17, 131072) in
-  let q_b17 = w16 != w17 ? 1 : 0 in
-  let lo16 = slt_sub_if(w16, 65536) in
-  let q_b16 = lo16 != w16 ? 1 : 0 in
-  let u14 = slt_sub_if(lo16, 32768) in
-  let q_b15 = u14 != lo16 ? 1 : 0 in
-  let u13 = slt_sub_if(u14, 16384) in
-  let q_b14 = u13 != u14 ? 1 : 0 in
-  let u12 = slt_sub_if(u13, 8192) in
-  let q_b13 = u12 != u13 ? 1 : 0 in
-  let lo12 = slt_sub_if(u12, 4096) in
-  let q_b12 = lo12 != u12 ? 1 : 0 in
+  let q_b23 = qw_word >= 0 ? (qw_word >> 23) & 1 : 0 in
+  let q_b22 = qw_word >= 0 ? (qw_word >> 22) & 1 : 0 in
+  let q_b21 = qw_word >= 0 ? (qw_word >> 21) & 1 : 0 in
+  let q_b20 = qw_word >= 0 ? (qw_word >> 20) & 1 : 0 in
+  let q_b19 = qw_word >= 0 ? (qw_word >> 19) & 1 : 0 in
+  let q_b18 = qw_word >= 0 ? (qw_word >> 18) & 1 : 0 in
+  let q_b17 = qw_word >= 0 ? (qw_word >> 17) & 1 : 0 in
+  let q_b16 = qw_word >= 0 ? (qw_word >> 16) & 1 : 0 in
+  let q_b15 = qw_word >= 0 ? (qw_word >> 15) & 1 : 0 in
+  let q_b14 = qw_word >= 0 ? (qw_word >> 14) & 1 : 0 in
+  let q_b13 = qw_word >= 0 ? (qw_word >> 13) & 1 : 0 in
+  let q_b12 = qw_word >= 0 ? (qw_word >> 12) & 1 : 0 in
+  let lo12 = qw_word >= 0 ? qw_word & 4095 : qw_word in
   let hi6 = slt_shr6_u12(lo12) in
   let used_count = lo12 - hi6 * 64 in
   let h1 = slt_sub_if(hi6, 32) in
@@ -3162,21 +3151,9 @@ fn slteshka_security_engine_v76(
 // Domain 153 (1650100): v26_word bit62=1, bit24=0, bit23=1 = mtls_san_pin_fail (1 -> 1650100, 0 -> OK)
 // Domain 154 (1660100): v26_word bit62=1, bit24=1 = mtls_ocsp_staple_fail (1 -> 1660100, 0 -> OK)
 
-fn slt_v77_lo25(w:int) -> int =
-  let u56 = slt_v73_u56(w) in
-  let u48 = slt_v69_u48(u56) in
-  let u41 = slt_mask_lo41(u48) in
-  let u40 = slt_sub_if(u41, 1099511627776) in
-  let u33 = slt_mask_lo33(u40) in
-  let u32 = slt_sub_if(u33, 4294967296) in
-  slt_mask_lo25_u32(u32);
+fn slt_v77_lo25(w:int) -> int = w >= 0 ? w & 33554431 : w;
 
-fn slt_v77_b24_b23(w:int) -> int =
-  let lo = slt_v77_lo25(w) in
-  let b24 = lo >= 16777216 ? 1 : 0 in
-  let lo1 = b24 == 1 ? lo - 16777216 : lo in
-  let b23 = lo1 >= 8388608 ? 1 : 0 in
-  b24 * 2 + b23;
+fn slt_v77_b24_b23(w:int) -> int = w >= 0 ? (w >> 23) & 3 : 0;
 
 fn slt_v77_strip_v26(w:int) -> int =
   w < 4611686018427387904 ? w :
@@ -3244,14 +3221,7 @@ fn slteshka_security_engine_v77(
 // Domain 155 (1670100): v26_word bit62=1, bit22=0, bit21=1 = mtls_ct_sct_fail (1 -> 1670100, 0 -> OK)
 // Domain 156 (1680100): v26_word bit62=1, bit22=1 = mtls_crl_delta_fail (1 -> 1680100, 0 -> OK)
 
-fn slt_v78_b22_b21(w:int) -> int =
-  let lo = slt_v77_lo25(w) in
-  let lo1 = slt_sub_if(lo, 16777216) in
-  let lo2 = slt_sub_if(lo1, 8388608) in
-  let b22 = lo2 >= 4194304 ? 1 : 0 in
-  let lo3 = b22 == 1 ? lo2 - 4194304 : lo2 in
-  let b21 = lo3 >= 2097152 ? 1 : 0 in
-  b22 * 2 + b21;
+fn slt_v78_b22_b21(w:int) -> int = w >= 0 ? (w >> 21) & 3 : 0;
 
 fn slt_v78_strip_v26(w:int) -> int =
   w < 4611686018427387904 ? w :
@@ -3316,16 +3286,7 @@ fn slteshka_security_engine_v78(
 // Domain 157 (1690100): v26_word bit62=1, bit20=0, bit19=1 = mtls_hpkp_pin_fail (1 -> 1690100, 0 -> OK)
 // Domain 158 (1700100): v26_word bit62=1, bit20=1 = mtls_alpn_downgrade_fail (1 -> 1700100, 0 -> OK)
 
-fn slt_v79_b20_b19(w:int) -> int =
-  let lo = slt_v77_lo25(w) in
-  let lo1 = slt_sub_if(lo, 16777216) in
-  let lo2 = slt_sub_if(lo1, 8388608) in
-  let lo3 = slt_sub_if(lo2, 4194304) in
-  let lo4 = slt_sub_if(lo3, 2097152) in
-  let b20 = lo4 >= 1048576 ? 1 : 0 in
-  let lo5 = b20 == 1 ? lo4 - 1048576 : lo4 in
-  let b19 = lo5 >= 524288 ? 1 : 0 in
-  b20 * 2 + b19;
+fn slt_v79_b20_b19(w:int) -> int = w >= 0 ? (w >> 19) & 3 : 0;
 
 fn slt_v79_strip_v26(w:int) -> int =
   w < 4611686018427387904 ? w :
@@ -3390,18 +3351,7 @@ fn slteshka_security_engine_v79(
 // Domain 159 (1710100): v26_word bit62=1, bit18=0, bit17=1 = mtls_sni_mismatch_fail (1 -> 1710100, 0 -> OK)
 // Domain 160 (1720100): v26_word bit62=1, bit18=1 = mtls_spki_epoch_fail (1 -> 1720100, 0 -> OK)
 
-fn slt_v80_b18_b17(w:int) -> int =
-  let lo = slt_v77_lo25(w) in
-  let lo1 = slt_sub_if(lo, 16777216) in
-  let lo2 = slt_sub_if(lo1, 8388608) in
-  let lo3 = slt_sub_if(lo2, 4194304) in
-  let lo4 = slt_sub_if(lo3, 2097152) in
-  let lo5 = slt_sub_if(lo4, 1048576) in
-  let lo6 = slt_sub_if(lo5, 524288) in
-  let b18 = lo6 >= 262144 ? 1 : 0 in
-  let lo7 = b18 == 1 ? lo6 - 262144 : lo6 in
-  let b17 = lo7 >= 131072 ? 1 : 0 in
-  b18 * 2 + b17;
+fn slt_v80_b18_b17(w:int) -> int = w >= 0 ? (w >> 17) & 3 : 0;
 
 fn slt_v80_strip_v26(w:int) -> int =
   w < 4611686018427387904 ? w :
@@ -3466,20 +3416,7 @@ fn slteshka_security_engine_v80(
 // Domain 161 (1730100): v26_word bit62=1, bit16=0, bit15=1 = mtls_psk_binder_fail (1 -> 1730100, 0 -> OK)
 // Domain 162 (1740100): v26_word bit62=1, bit16=1 = mtls_keyshare_group_fail (1 -> 1740100, 0 -> OK)
 
-fn slt_v81_b16_b15(w:int) -> int =
-  let lo = slt_v77_lo25(w) in
-  let lo1 = slt_sub_if(lo, 16777216) in
-  let lo2 = slt_sub_if(lo1, 8388608) in
-  let lo3 = slt_sub_if(lo2, 4194304) in
-  let lo4 = slt_sub_if(lo3, 2097152) in
-  let lo5 = slt_sub_if(lo4, 1048576) in
-  let lo6 = slt_sub_if(lo5, 524288) in
-  let lo7 = slt_sub_if(lo6, 262144) in
-  let lo8 = slt_sub_if(lo7, 131072) in
-  let b16 = lo8 >= 65536 ? 1 : 0 in
-  let lo9 = b16 == 1 ? lo8 - 65536 : lo8 in
-  let b15 = lo9 >= 32768 ? 1 : 0 in
-  b16 * 2 + b15;
+fn slt_v81_b16_b15(w:int) -> int = w >= 0 ? (w >> 15) & 3 : 0;
 
 fn slt_v81_strip_v26(w:int) -> int =
   w < 4611686018427387904 ? w :
@@ -3544,22 +3481,7 @@ fn slteshka_security_engine_v81(
 // Domain 163 (1750100): v26_word bit62=1, bit14=0, bit13=1 = mtls_ech_config_fail (1 -> 1750100, 0 -> OK)
 // Domain 164 (1760100): v26_word bit62=1, bit14=1 = mtls_hrr_retry_fail (1 -> 1760100, 0 -> OK)
 
-fn slt_v82_b14_b13(w:int) -> int =
-  let lo = slt_v77_lo25(w) in
-  let lo1 = slt_sub_if(lo, 16777216) in
-  let lo2 = slt_sub_if(lo1, 8388608) in
-  let lo3 = slt_sub_if(lo2, 4194304) in
-  let lo4 = slt_sub_if(lo3, 2097152) in
-  let lo5 = slt_sub_if(lo4, 1048576) in
-  let lo6 = slt_sub_if(lo5, 524288) in
-  let lo7 = slt_sub_if(lo6, 262144) in
-  let lo8 = slt_sub_if(lo7, 131072) in
-  let lo9 = slt_sub_if(lo8, 65536) in
-  let lo10 = slt_sub_if(lo9, 32768) in
-  let b14 = lo10 >= 16384 ? 1 : 0 in
-  let lo11 = b14 == 1 ? lo10 - 16384 : lo10 in
-  let b13 = lo11 >= 8192 ? 1 : 0 in
-  b14 * 2 + b13;
+fn slt_v82_b14_b13(w:int) -> int = w >= 0 ? (w >> 13) & 3 : 0;
 
 fn slt_v82_strip_v26(w:int) -> int =
   w < 4611686018427387904 ? w :
@@ -3624,24 +3546,7 @@ fn slteshka_security_engine_v82(
 // Domain 165 (1770100): v26_word bit62=1, bit12=0, bit11=1 = mtls_ticket_replay_fail (1 -> 1770100, 0 -> OK)
 // Domain 166 (1780100): v26_word bit62=1, bit12=1 = mtls_ticket_epoch_fail (1 -> 1780100, 0 -> OK)
 
-fn slt_v83_b12_b11(w:int) -> int =
-  let lo = slt_v77_lo25(w) in
-  let lo1 = slt_sub_if(lo, 16777216) in
-  let lo2 = slt_sub_if(lo1, 8388608) in
-  let lo3 = slt_sub_if(lo2, 4194304) in
-  let lo4 = slt_sub_if(lo3, 2097152) in
-  let lo5 = slt_sub_if(lo4, 1048576) in
-  let lo6 = slt_sub_if(lo5, 524288) in
-  let lo7 = slt_sub_if(lo6, 262144) in
-  let lo8 = slt_sub_if(lo7, 131072) in
-  let lo9 = slt_sub_if(lo8, 65536) in
-  let lo10 = slt_sub_if(lo9, 32768) in
-  let lo11 = slt_sub_if(lo10, 16384) in
-  let lo12 = slt_sub_if(lo11, 8192) in
-  let b12 = lo12 >= 4096 ? 1 : 0 in
-  let lo13 = b12 == 1 ? lo12 - 4096 : lo12 in
-  let b11 = lo13 >= 2048 ? 1 : 0 in
-  b12 * 2 + b11;
+fn slt_v83_b12_b11(w:int) -> int = w >= 0 ? (w >> 11) & 3 : 0;
 
 fn slt_v83_strip_v26(w:int) -> int =
   w < 4611686018427387904 ? w :
@@ -3706,26 +3611,7 @@ fn slteshka_security_engine_v83(
 // Domain 167 (1790100): v26_word bit62=1, bit10=0, bit9=1 = mtls_dhe_param_fail (1 -> 1790100, 0 -> OK)
 // Domain 168 (1800100): v26_word bit62=1, bit10=1 = mtls_ffdhe_downgrade_fail (1 -> 1800100, 0 -> OK)
 
-fn slt_v84_b10_b9(w:int) -> int =
-  let lo = slt_v77_lo25(w) in
-  let lo1 = slt_sub_if(lo, 16777216) in
-  let lo2 = slt_sub_if(lo1, 8388608) in
-  let lo3 = slt_sub_if(lo2, 4194304) in
-  let lo4 = slt_sub_if(lo3, 2097152) in
-  let lo5 = slt_sub_if(lo4, 1048576) in
-  let lo6 = slt_sub_if(lo5, 524288) in
-  let lo7 = slt_sub_if(lo6, 262144) in
-  let lo8 = slt_sub_if(lo7, 131072) in
-  let lo9 = slt_sub_if(lo8, 65536) in
-  let lo10 = slt_sub_if(lo9, 32768) in
-  let lo11 = slt_sub_if(lo10, 16384) in
-  let lo12 = slt_sub_if(lo11, 8192) in
-  let lo13 = slt_sub_if(lo12, 4096) in
-  let lo14 = slt_sub_if(lo13, 2048) in
-  let b10 = lo14 >= 1024 ? 1 : 0 in
-  let lo15 = b10 == 1 ? lo14 - 1024 : lo14 in
-  let b9 = lo15 >= 512 ? 1 : 0 in
-  b10 * 2 + b9;
+fn slt_v84_b10_b9(w:int) -> int = w >= 0 ? (w >> 9) & 3 : 0;
 
 fn slt_v84_strip_v26(w:int) -> int =
   w < 4611686018427387904 ? w :
@@ -3790,28 +3676,7 @@ fn slteshka_security_engine_v84(
 // Domain 169 (1810100): v26_word bit62=1, bit8=0, bit7=1 = mtls_cipher_downgrade_fail (1 -> 1810100, 0 -> OK)
 // Domain 170 (1820100): v26_word bit62=1, bit8=1 = mtls_pfs_missing_fail (1 -> 1820100, 0 -> OK)
 
-fn slt_v85_b8_b7(w:int) -> int =
-  let lo = slt_v77_lo25(w) in
-  let lo1 = slt_sub_if(lo, 16777216) in
-  let lo2 = slt_sub_if(lo1, 8388608) in
-  let lo3 = slt_sub_if(lo2, 4194304) in
-  let lo4 = slt_sub_if(lo3, 2097152) in
-  let lo5 = slt_sub_if(lo4, 1048576) in
-  let lo6 = slt_sub_if(lo5, 524288) in
-  let lo7 = slt_sub_if(lo6, 262144) in
-  let lo8 = slt_sub_if(lo7, 131072) in
-  let lo9 = slt_sub_if(lo8, 65536) in
-  let lo10 = slt_sub_if(lo9, 32768) in
-  let lo11 = slt_sub_if(lo10, 16384) in
-  let lo12 = slt_sub_if(lo11, 8192) in
-  let lo13 = slt_sub_if(lo12, 4096) in
-  let lo14 = slt_sub_if(lo13, 2048) in
-  let lo15 = slt_sub_if(lo14, 1024) in
-  let lo16 = slt_sub_if(lo15, 512) in
-  let b8 = lo16 >= 256 ? 1 : 0 in
-  let lo17 = b8 == 1 ? lo16 - 256 : lo16 in
-  let b7 = lo17 >= 128 ? 1 : 0 in
-  b8 * 2 + b7;
+fn slt_v85_b8_b7(w:int) -> int = w >= 0 ? (w >> 7) & 3 : 0;
 
 fn slt_v85_strip_v26(w:int) -> int =
   w < 4611686018427387904 ? w :

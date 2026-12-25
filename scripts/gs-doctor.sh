@@ -696,7 +696,7 @@ if [ "$DOC_RC" = "11" ] || [ "$DOC_RC" = "12" ] || [ "$UPGRADES" -gt 0 ]; then
   echo "$IDX. [P1] Sync $UPGRADES newer verified app(s): sh scripts/gs-land.sh --sync"
   IDX=$((IDX + 1))
 fi
-echo "$IDX. [P2] Optimize slteshka runtime (~1.35s/op vs ~2ms/op on other 5 apps); see AGENTS.md section 4."
+echo "$IDX. [DONE] slteshka runtime optimized (~1.35s/op -> ~0.6-1.0ms/op); monitor office-managers-os; see AGENTS.md section 4."
 if [ -x "$BIN_DIR/gs_doctor.elf" ]; then
   "$ENV_EXEC" "$BIN_DIR/gs_doctor.elf" || true
 fi
