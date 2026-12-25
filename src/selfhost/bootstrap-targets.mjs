@@ -6,8 +6,6 @@ import {compileNativeLinuxFrontend} from "../native-machine-linux-frontend.mjs";
 import {emitNativeModule} from "../native-codegen.mjs";
 import {emitNativePythonScalarModule} from "../native-python-codegen.mjs";
 
-import {emitNativePhysicalBufferModule} from "../native-physical-buffer.mjs";
-
 import {compileNativeRecordBuffer} from "../native-record-buffer.mjs";
 import {compileNativeLinuxExecutable} from "../native-machine-linux.mjs";
 import {runNativeProgram} from "../native-language.mjs";
@@ -158,9 +156,6 @@ export const bootstrapTargets=Object.freeze([
 
 // Physical programs have effect/address certificates rather than scalar
 // function contracts; both families participate in the same fixed point.
-export const physicalBootstrapTargets=Object.freeze([
-  Object.freeze({source:"selfhost/storage-rotate.gs",output:"../scripts/legacy-archive/generated/native-storage-rotate.mjs",target:"physical-buffer"})
-]);
 // One physical storage projection is shared by bootstrap and measured
 // alternative machine targets, including the unchanged mathematical IR.
 export function compileStorageTreeVariant(program,width,options={}){
@@ -223,7 +218,6 @@ export function emitBootstrapTarget(program,target,{source}={}){
     }
     return bytes;
   }
-  if(target.target==="physical-buffer")return emitNativePhysicalBufferModule(program);
   if(target.target==="frontend-image"||target.target==="frontend-receipt"){
     const {image,manifest}=compileNativeLinuxFrontend(program,{mode:target.frontendMode,isolate:target.frontendIsolation??true});
     if(target.target==="frontend-image")return image;
