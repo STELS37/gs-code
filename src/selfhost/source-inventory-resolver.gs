@@ -54,7 +54,7 @@ fn dc_regular_go(s:ints,g:ints,row:int,loc:int,op:int,n:int,out:int,call:int,id:
  ar<1||ar>20||rt==0||(call==1&&((ar>8&&dc_g(g,row+11)!=0)||cq<0||dc_g(s,971024+cq)!=1||dc_g(g,cp+7)!=(op==46?ar+1:ar)||((op==4||op==46)&&(ar<2||dc_form(g,cp,1)!=1||dc_form(g,cp,0)!=rt||(op==46&&(ar>19||dc_form(g,cp,2)!=1)))))) ? dc_bad(s) :
  dc_args_done(iterate(dc_arg,ar,(ints_set(dc_s2((dc_s2(dc_base(s,loc,n,out,op,rt),out+4,call==1?id:0,ar)),8,op,cp),8+2,out)),g,row,loc),out,op);
 fn dc_regular_prep(s:ints,g:ints,row:int,loc:int,op:int,n:int,id:int,cq:int,cp:int,call:int) -> ints =
- let ar=call==1?dc_g(g,row+2):(op==5||op==7||op==8||op==29||op==37||op==45 ? 3 : op==6||op==12||op==21||op==30||op==31||op==36||op==44 ? 1 : op>=9&&op<=20||op==22||op==28||op>=32&&op<=35 ? 2 : 0),rt=call==1?dc_type(dc_g(g,cp+8)):op==8?3:op==28||op==29?5:op==30?6:op>=13&&op<=21?2:1 in
+ let ar=call==1?dc_g(g,row+2):(op==5||op==7||op==8||op==29||op==37||op==45 ? 3 : op==6||op==12||op==21||op==30||op==31||op==36||op==44 ? 1 : op>=9&&op<=20||op>=22&&op<=24||op==28||op>=32&&op<=35 ? 2 : 0),rt=call==1?dc_type(dc_g(g,cp+8)):op==8?3:op==28||op==29?5:op==30?6:op>=13&&op<=21?2:1 in
  dc_regular_go(s,g,row,loc,op,n,(2057+26*(n-1)),call,id,cq,cp,ar,rt);
 
 fn dc_closed_step(old:int,i:int,s:ints,id:int) -> int = old>=0 ? old : (let at=920000+44*i in dc_g(s,at)==id ? at : -1);
@@ -108,7 +108,7 @@ fn dc_row_go(s:ints,g:ints,p:int,row:int,loc:int,t:int,op:int,n:int) -> ints =
 
 fn dc_row(s:ints,j:int,g:ints,p:int) -> ints = dc_g(s,5)!=1?s:
  let row=p+15+11*j,t=dc_g(g,row) in
- dc_row_go(s,g,p,row,j+1,t,(t==1 ? 1 : t==2||t==17||t==18||t==40 ? 2 : t==19 ? 3 : t==61 ? 4 : t==16 ? 5 : t==25 ? 6 : t==26 ? 7 : t==23 ? 8 : t==27 ? 22 : (t>=28&&t<=30)||t==41||(t>=44&&t<=46) ? t : t==31||t==32 ? t+5 : t>=35&&t<=39 ? t-4 : t==42||t==43 ? 42 : t>=3&&t<=6||t>=13&&t<=15 ? t+6 : t>=7&&t<=10 ? t+8 : t>=11&&t<=12 ? t+2 : 0),dc_g(s,4)+1);
+ dc_row_go(s,g,p,row,j+1,t,(t==1 ? 1 : t==2||t==17||t==18||t==40 ? 2 : t==19 ? 3 : t==61 ? 4 : t==16 ? 5 : t==25 ? 6 : t==26 ? 7 : t==23 ? 8 : t==27 ? 22 : t>=47&&t<=48 ? t-24 : (t>=28&&t<=30)||t==41||(t>=44&&t<=46) ? t : t==31||t==32 ? t+5 : t>=35&&t<=39 ? t-4 : t==42||t==43 ? 42 : t>=3&&t<=6||t>=13&&t<=15 ? t+6 : t>=7&&t<=10 ? t+8 : t>=11&&t<=12 ? t+2 : 0),dc_g(s,4)+1);
 fn dc_dup(a:int,k:int,g:ints,p:int,id:int) -> int = (k+1)==id ? 1 : a;
 fn dc_signature(s:ints,k:int,g:ints,p:int,at:int) -> ints = dc_g(s,5)!=1?s:let id=(k+1),ty=dc_form(g,p,k) in
  id<1||id>20||ty==0||iterate(dc_dup,k,0,g,p,id)!=0?dc_bad(s):dc_set2(s,at+4+k,id,at+24+k,ty);
