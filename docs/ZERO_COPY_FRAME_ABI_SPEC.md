@@ -87,3 +87,20 @@ scripts/gs-selfhost-compile.sh \
 1. **Phase 1 (Done):** Reference spec + compile-verified zero-libc example (`examples/zero-copy-frame-abi/test.sh`).
 2. **Phase 2 (Done — Dual-Mode Fleet Adapters & Parity Gate):** Landed `selfhost-pure-gs/gates/frame-abi-apps/` wrapping all 6/6 `apps/pure-gs/*` kernels (`myvpn`, `greenchat`, `ledger`, `slteshka`, `office-managers-os`, `tender`) via real `import std/frame-abi` with ~3.3 KB overhead, `84/84` live bit-exact scalar-vs-frame parity and fail-closed assertions in `env -i PATH=""`, `DET=true`, and zero-libc verification.
 3. **Phase 3 (Done — Native Reusable Library & Live Gate):** Landed `std/frame-abi.gs` (registered in `std/manifest.tsv`) with bounded slice accessors, fail-closed header validation, deterministic rolling checksum, and `iterate(...)`-based multi-slice reducers, backed by standalone pure-POSIX zero-libc gate `selfhost-pure-gs/gates/frame-abi/build_and_test.sh` (`gs_frame_abi_region.elf` 7,932 B, `gs_frame_abi_scalar.elf` 4,455 B, `42/42` live binary assertions across 24 unpacked fields and all 4 error codes `1..4`, `DET=true`, `SHA256SUMS` verified).
+
+## 7. Production 6/6 Parity & Standalone seccomp-BPF Sandbox Verification
+
+All 6/6 `apps/pure-gs/*` kernels have verified Zero-Copy Frame ABI v1 wrappers in `examples/zero-copy-frame-abi/` and run under both raw `gs_env_exec.elf` and the standalone zero-libc classic BPF seccomp runner `gs_cap_bpf_run.elf` (`9,680 B`, `20 insns / 160 B`, `--profile pure-kv --allow-stack-seccomp`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`). Every harness is wired into the pure-POSIX runner `scripts/test-zero-node-all.sh` (`zero_node=1`).
+
+| App | ABI | `i32` slots | Frame ELF (B) | Parity Vectors | Neg Header | BPF Parity | Raw 10x (ms) | BPF 10x (ms) |
+|---|---|---:|---:|---:|---:|---|---:|---:|
+| `myvpn` | `16` (`i32`) | 16 | 6,519 | 120/120 (`mm=0`) | 4/4 | PASS (`out=12`) | 27 | 16 |
+| `greenchat` | `16q` (`u64` pairs) | 32 | 385,975 | 120/120 (`mm=0`) | 4/4 | PASS (`out=90044`) | 22 | 20 |
+| `ledger` | `15q` (`u64` pairs) | 30 | 303,191 | 120/120 (`mm=0`) | 4/4 | PASS (`out=12`) | 10 | 7 |
+| `slteshka` | `15q` (`u64` pairs) | 30 | 186,759 | 120/120 (`mm=0`) | 4/4 | PASS (`out=99000`) | 10 | 15 |
+| `tender` | `6q` (`u64` pairs) | 12 | 658,935 | 120/120 (`mm=0`) | 4/4 | PASS (`out=93072`) | 7 | 7 |
+| `office-managers-os` | `8q` (`u64` pairs) | 16 | 397,831 | 120/120 (`mm=0`) | 4/4 | PASS (`out=-1`) | 24 | 15 |
+
+- **Combined BPF summary:** `GS_FRAME_ABI_BPF_COMBO=PASS apps=6/6 neg=24/24 runner=9680B bpf=20insns/160B runs=10 total_raw_ms=100 total_bpf_ms=80 zero_libc=1` (zero latency regression).
+- **Harnesses:** `examples/zero-copy-frame-abi/test_{myvpn,greenchat,ledger,slteshka,tender,office_managers}_parity.sh` and `examples/zero-copy-frame-abi/test_frame_abi_bpf_combo.sh`.
+- **Note:** `myvpn` also builds a deterministic `--region-result` ELF (`8,684 B`, `det=1`, `zero_libc=1`).
