@@ -185,6 +185,9 @@ case "$CMD" in
   topology-check)
     exec_target "$SCRIPTS_DIR/gs-semantic-lower.sh" --check-topology "$@"
     ;;
+  topology-prove)
+    exec_target "$SCRIPTS_DIR/gs-topology-prove.sh" "$@"
+    ;;
   law-check)
     exec_target "$SCRIPTS_DIR/gs-law-check.sh" "$@"
     ;;

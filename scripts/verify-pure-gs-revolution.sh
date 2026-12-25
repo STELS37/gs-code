@@ -577,6 +577,13 @@ if [ -x "$SEM_GATE_ELF" ] && [ -f "$ROOT/scripts/gs-xray.sh" ]; then
   [ "$SEM_GATE_RC" = "0" ] || exit 1
 fi
 
+# 5d. Pillar 5 native zero-libc Warshall transitive-closure topology proof (fail-closed)
+TOPO_ELF="$PURE_DIR/gates/zero-md-semantic/topology_reachability_verifier.elf"
+if [ -x "$TOPO_ELF" ] && [ -x "$ROOT/scripts/gs-topology-prove.sh" ]; then
+  check_zero_libc_elf64 "$TOPO_ELF" || { echo "ERR: topology_reachability_verifier.elf invalid ELF64" >&2; exit 1; }
+  sh "$ROOT/scripts/gs-topology-prove.sh" --dir "$APPS_DIR" --check-undeclared || { echo "ERR: Pillar 5 topology proof failed" >&2; exit 1; }
+fi
+
 # 6. Final certification by PURE-GS 10-SCALAR COMPILED ELF64 GATE (zero Python, zero Node, zero awk!)
 pack_i64 "$FORBIDDEN_TOTAL" "$S1_S5_TOTAL" "$PREV_S1_S5" "$FP_MATCHES" 1 "$APPS_VERIFIED" "$APPS_FAILED" "$DET_OK" "$NZ_OK" "$MAX_APP_ELF" > "$TMP_DIR/gate.in"
 GATE_RC=$("$ENV_EXEC" "$GATE_ELF" < "$TMP_DIR/gate.in" | unpack_i64)
