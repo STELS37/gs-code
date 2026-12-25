@@ -60,5 +60,5 @@ All statuses are strictly factual (`DONE` / `IN_PROGRESS` / `PLANNED`) with zero
   - `integration/native-bench-zero-libc/` with 96/96 deterministic pure-GS ELF64 harnesses (`scripts/gs bench`, SHA256SUMS sealed).
   - `evolution/` corpus and `docs/EVOLUTION.md` cumulative discovery protocol.
   - `tools/gs-arena/arena_score_kernel.gs` compiled to standalone zero-libc ELF64 (`tools/gs-arena/gs_arena_score_kernel.elf`, no `DT_NEEDED`, deterministic rebuild, `SHA256SUMS` sealed).
-  - Pure-POSIX `tools/gs-arena/gs-arena.sh` wired into `scripts/gs arena`: runs all 10 held-out paired tasks (`benchmarks/agentic-arena/tasks.tsv`) comparing direct GS vs `scripts/gs autofix --json`, seals `evolution/reports/arena-shift6-latest.tsv` + `arena-shift6-latest.SHA256SUMS`.
-  - Smoke test `scripts/test-arena-evolution.sh` (`GS_ARENA_EVOLUTION=PASS zero_libc=1 det=1 tasks=10/10 evo_sealed=1 zero_node=1`) wired into `scripts/gs-doctor.sh`.
+  - Pure-POSIX `tools/gs-arena/gs-arena.sh` wired into `scripts/gs arena`: runs all 16 held-out paired tasks (`benchmarks/agentic-arena/tasks.tsv`) comparing direct GS vs `scripts/gs autofix --json`, seals `evolution/reports/arena-shift6-latest.tsv` + `arena-shift6-latest.SHA256SUMS`.
+  - Smoke test `scripts/test-arena-evolution.sh` (`GS_ARENA_EVOLUTION=PASS zero_libc=1 det=1 tasks=16/16 evo_sealed=1 zero_node=1`) wired into `scripts/gs-doctor.sh`.

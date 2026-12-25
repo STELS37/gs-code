@@ -4,8 +4,8 @@
 #   1. zero_libc=1 (no DT_NEEDED) and det=1 deterministic rebuild of gs_arena_score_kernel.elf
 #   2. tools/gs-arena/SHA256SUMS integrity
 #   3. zero_node=1 (no node/python/perl/ruby in gs-arena.sh)
-#   4. `scripts/gs arena` runs all 10 held-out paired tasks (direct vs autofix --json)
-#      with 10/10 pass, 10/10 deterministic SHA-256 parity
+#   4. `scripts/gs arena` runs all 16 held-out paired tasks (direct vs autofix --json)
+#      with 16/16 pass, 16/16 deterministic SHA-256 parity
 #   5. evolution/reports/arena-shift6-latest.tsv matches its SHA256SUMS deterministically
 # Emits: GS_ARENA_EVOLUTION=PASS ...
 set -eu
@@ -49,11 +49,11 @@ if grep -v '^[[:space:]]*#' "$RUNNER" | grep -Eq '(^|[^A-Za-z0-9_])(node|python|
   exit 1
 fi
 
-# 5. Run full 10-task arena via scripts/gs arena
+# 5. Run full 16-task arena via scripts/gs arena
 REPORT="$TMPD/arena.tsv"
 A_OUT="$(sh "$GS" arena --out "$REPORT")"
 case "$A_OUT" in
-  *"GS_ARENA=PASS"*"tasks=10/10"*"det_match=10/10"*) ;;
+  *"GS_ARENA=PASS"*"tasks=16/16"*"det_match=16/16"*) ;;
   *) echo "GS_ARENA_EVOLUTION=FAIL arena_out=$A_OUT" >&2; exit 1 ;;
 esac
 
@@ -65,4 +65,4 @@ if [ -f "$EVO_DIR/arena-shift6-latest.tsv" ] && [ -f "$EVO_DIR/arena-shift6-late
   [ "$r_sha" = "$e_sha" ] || { echo "GS_ARENA_EVOLUTION=FAIL reason=evo_report_drift r=$r_sha e=$e_sha" >&2; exit 1; }
 fi
 
-echo "GS_ARENA_EVOLUTION=PASS zero_libc=1 det=1 elf_bytes=$ELF_BYTES tasks=10/10 evo_sealed=1 zero_node=1"
+echo "GS_ARENA_EVOLUTION=PASS zero_libc=1 det=1 elf_bytes=$ELF_BYTES tasks=16/16 evo_sealed=1 zero_node=1"
