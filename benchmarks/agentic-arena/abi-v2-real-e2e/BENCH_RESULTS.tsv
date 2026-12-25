@@ -3,3 +3,4 @@ openat_fstat	3350	1.622	0.828	13.832	10	read:1,write:2,close:1,fstat:2,execve:1,
 write_byte_i64	4006	1.523	0.971	11.108	19	write:16,execve:1,prctl:1,seccomp:1
 seccomp_allowlist	1750	1.294	0.963	13.161	6	write:3,execve:1,prctl:1,seccomp:1
 w17_rodata_slice	2593	1.378	0.876	11.198	10	write:4,close:1,execve:1,prctl:1,openat:2,seccomp:1
+w18_getdents	8378	0.321	0.285	5.120	14	write:7,close:1,mmap:1,execve:1,prctl:1,getdents64:1,openat:1,seccomp:1

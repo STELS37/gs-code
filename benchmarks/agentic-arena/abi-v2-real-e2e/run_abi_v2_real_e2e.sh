@@ -9,6 +9,7 @@ trap 'rm -rf "$WORK"' EXIT
 
 echo "hello-abiv2-real-e2e" > "$WORK/regular.txt"
 ln -sf "$WORK/regular.txt" "$WORK/symlink.txt"
+ln -sf "$DIR" "$WORK/dir_symlink"
 
 check_det_and_zero_libc() {
   local src="$1"
@@ -37,11 +38,15 @@ check_det_and_zero_libc() {
   echo "BIN=$name DET=true sha256=${h1:0:16} size=$sz INTERP=$interp DYN_SEC=$dyn NEEDED=$needed"
 }
 
-# 1. Build & audit all 4 positive probes (double-compile DET=true + zero-libc ELF)
+# 1. Build & audit all 5 positive probes (double-compile DET=true + zero-libc ELF)
 check_det_and_zero_libc "$DIR/abiv2_openat_fstat_probe.gs" "openat_fstat" --cli --regions 0 --scalars 1 --scalar-result
 check_det_and_zero_libc "$DIR/abiv2_write_byte_i64_probe.gs" "write_byte_i64" --cli --regions 0 --scalars 1 --scalar-result
 check_det_and_zero_libc "$DIR/abiv2_seccomp_allowlist_probe.gs" "seccomp_allowlist" --cli --regions 0 --scalars 1 --scalar-result
 check_det_and_zero_libc "$DIR/abiv2_w17_rodata_slice_probe.gs" "w17_rodata_slice" --cli --regions 0 --scalars 1 --scalar-result
+check_det_and_zero_libc "$DIR/abiv2_w18_getdents_probe.gs" "w18_getdents" --cli --sys-fs-dir --regions 0 --scalars 1 --scalar-result
+
+# Verify committed abiv2_w18_getdents_probe.elf matches fresh deterministic build
+cmp -s "$WORK/w18_getdents.elf" "$DIR/abiv2_w18_getdents_probe.elf"
 
 # 2. Verify O_NOFOLLOW|O_CLOEXEC (0xA0000) instruction bytes in openat_fstat.elf
 python3 - "$WORK/openat_fstat.elf" << 'PY'
@@ -87,7 +92,29 @@ OUT_RODATA="$(env -i PATH="" "$WORK/w17_rodata_slice.elf" < /dev/null)"
 [ "$OUT_RODATA" = "$EXP_RODATA" ] || { echo "W17_RODATA_FAIL got=[$OUT_RODATA]" >&2; exit 1; }
 echo "W17_RODATA_SLICE_RUNTIME=PASS let_text=1 prefix_slice=1 openat_hostname=1 miss_enoent=1 exact=true"
 
-# 6. Seccomp-BPF runtime verification via strace + env -i PATH=""
+# 6. Runtime test for W18 sys_mmap_rw + sys_getdents64 + buf_byte/buf_set_byte under env -i PATH=""
+LS_CNT="$(ls -a "$DIR" | wc -l | tr -d ' ')"
+EXP_W18="$(printf 'MMAP_RW=OK\nENTRIES=%s\nDOTS=2\nPRINTABLE=%s' "$LS_CNT" "$LS_CNT")"
+OUT_W18="$(env -i PATH="" "$WORK/w18_getdents.elf" "$DIR" < /dev/null)"
+[ "$OUT_W18" = "$EXP_W18" ] || { echo "W18_GETDENTS_FAIL got=[$OUT_W18] exp=[$EXP_W18]" >&2; exit 1; }
+
+set +e
+OUT_W18_MISS="$(env -i PATH="" "$WORK/w18_getdents.elf" "$WORK/no_such_dir" < /dev/null)"
+RC_W18_MISS=$?
+OUT_W18_FILE="$(env -i PATH="" "$WORK/w18_getdents.elf" "$WORK/regular.txt" < /dev/null)"
+RC_W18_FILE=$?
+OUT_W18_SYM="$(env -i PATH="" "$WORK/w18_getdents.elf" "$WORK/dir_symlink" < /dev/null)"
+RC_W18_SYM=$?
+OUT_W18_NOARG="$(env -i PATH="" "$WORK/w18_getdents.elf" < /dev/null)"
+RC_W18_NOARG=$?
+set -e
+[ "$RC_W18_MISS" -eq 2 ] && [ "$OUT_W18_MISS" = "-2" ] || { echo "W18_MISS_FAIL rc=$RC_W18_MISS out=$OUT_W18_MISS" >&2; exit 1; }
+[ "$RC_W18_FILE" -eq 20 ] && [ "$OUT_W18_FILE" = "-20" ] || { echo "W18_FILE_FAIL rc=$RC_W18_FILE out=$OUT_W18_FILE" >&2; exit 1; }
+[ "$RC_W18_SYM" -eq 20 ] && [ "$OUT_W18_SYM" = "-20" ] || { echo "W18_SYM_FAIL rc=$RC_W18_SYM out=$OUT_W18_SYM" >&2; exit 1; }
+[ "$RC_W18_NOARG" -eq 22 ] && [ "$OUT_W18_NOARG" = "-22" ] || { echo "W18_NOARG_FAIL rc=$RC_W18_NOARG out=$OUT_W18_NOARG" >&2; exit 1; }
+echo "W18_GETDENTS_RUNTIME=PASS entries=$LS_CNT dots=2 miss_enoent=rc$RC_W18_MISS file_enotdir=rc$RC_W18_FILE sym_enotdir=rc$RC_W18_SYM noarg_einval=rc$RC_W18_NOARG"
+
+# 7. Seccomp-BPF runtime verification via strace + env -i PATH=""
 OUT_SEC="$(env -i PATH="" "$WORK/seccomp_allowlist.elf" < /dev/null)"
 [ "$OUT_SEC" = "OK" ] || { echo "SECCOMP_OUT_FAIL out=$OUT_SEC" >&2; exit 1; }
 strace -f -o "$WORK/seccomp.strace" env -i PATH="" "$WORK/seccomp_allowlist.elf" < /dev/null >/dev/null
@@ -99,7 +126,7 @@ if sed -n '/^seccomp(/,$ { /^seccomp(/d; p; }' "$WORK/seccomp.strace" | grep -qE
 fi
 echo "SECCOMP_BPF_RUNTIME=PASS pr_set_no_new_privs=1 seccomp_installed=1 forbidden_after=0"
 
-# 7. Effectful let-binding eval-once regression probe (XFAIL until compiler fix lands)
+# 8. Effectful let-binding eval-once regression probe (PASS after W19)
 check_det_and_zero_libc "$DIR/abiv2_let_eval_once_probe.gs" "let_eval_once" --cli --regions 0 --scalars 1 --scalar-result
 env -i PATH="" /usr/bin/strace -e trace=openat,write,close "$WORK/let_eval_once.elf" < /dev/null >/dev/null 2>"$WORK/let_once.strace"
 N_OPENAT="$(grep -c '^openat(' "$WORK/let_once.strace" || true)"
@@ -112,7 +139,7 @@ else
 fi
 echo "LET_EVAL_ONCE_PROBE=$LET_STATE openat=$N_OPENAT write=$N_WRITE close=$N_CLOSE exp=1/1/1"
 
-# 8. Negative fail-closed compile-time tests (effect / allowlist gating)
+# 9. Negative fail-closed compile-time tests (effect / allowlist gating)
 set +e
 "$C" "$DIR/abiv2_neg_no_openat_effect.gs" "$WORK/n1.elf" --cli --regions 0 --scalars 1 --scalar-result 2>"$WORK/n1.err"
 RC_N1=$?
@@ -124,17 +151,19 @@ RC_N3=$?
 RC_N4=$?
 "$C" "$DIR/abiv2_neg_rodata_no_effect.gs" "$WORK/n5.elf" --cli --regions 0 --scalars 1 --scalar-result 2>"$WORK/n5.err"
 RC_N5=$?
+"$C" "$DIR/abiv2_neg_mmap_no_effect.gs" "$WORK/n6.elf" --cli --regions 0 --scalars 1 --scalar-result 2>"$WORK/n6.err"
+RC_N6=$?
 set -e
-[ "$RC_N1" -ne 0 ] && [ "$RC_N2" -ne 0 ] && [ "$RC_N3" -ne 0 ] && [ "$RC_N4" -eq 51 ] && [ "$RC_N5" -ne 0 ] || {
-  echo "NEG_FAIL n1=$RC_N1 n2=$RC_N2 n3=$RC_N3 n4=$RC_N4 n5=$RC_N5" >&2
+[ "$RC_N1" -ne 0 ] && [ "$RC_N2" -ne 0 ] && [ "$RC_N3" -ne 0 ] && [ "$RC_N4" -eq 51 ] && [ "$RC_N5" -ne 0 ] && [ "$RC_N6" -ne 0 ] || {
+  echo "NEG_FAIL n1=$RC_N1 n2=$RC_N2 n3=$RC_N3 n4=$RC_N4 n5=$RC_N5 n6=$RC_N6" >&2
   exit 1
 }
-echo "FAIL_CLOSED_EFFECT_GATES=PASS openat=rc$RC_N1 fstat=rc$RC_N2 write_i64=rc$RC_N3 fsdir=rc$RC_N4 rodata_write=rc$RC_N5"
+echo "FAIL_CLOSED_EFFECT_GATES=PASS openat=rc$RC_N1 fstat=rc$RC_N2 write_i64=rc$RC_N3 fsdir=rc$RC_N4 rodata_write=rc$RC_N5 mmap=rc$RC_N6"
 
-# 9. Verify SHA256SUMS if present
+# 10. Verify SHA256SUMS if present
 if [ -f "$DIR/SHA256SUMS" ]; then
   (cd "$DIR" && sha256sum -c SHA256SUMS)
   echo "SHA256SUMS_CHECK=PASS"
 fi
 
-echo "ABI_V2_REAL_E2E=PASS bins=4/4 let_probe=$LET_STATE($N_OPENAT/$N_WRITE/$N_CLOSE) det=true zero_libc=true openat_eloop=rc$RC_SYM fstat_ok=true write_exact=true w17_rodata=true seccomp=true neg_gates=5/5 env=empty"
+echo "ABI_V2_REAL_E2E=PASS bins=5/5 let_probe=$LET_STATE($N_OPENAT/$N_WRITE/$N_CLOSE) det=true zero_libc=true openat_eloop=rc$RC_SYM fstat_ok=true write_exact=true w17_rodata=true w18_getdents=true seccomp=true neg_gates=6/6 env=empty"
