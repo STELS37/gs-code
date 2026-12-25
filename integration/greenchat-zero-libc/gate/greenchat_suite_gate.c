@@ -419,7 +419,7 @@ struct BatchSpec {
     const char *elf;
 };
 
-static const struct BatchSpec BATCHES[44] = {
+static const struct BatchSpec BATCHES[47] = {
     { "batch1",  "",        "gs_greenchat_unread_oracle.elf" },
     { "batch2",  "batch2",  "gs_greenchat_purchase_router.elf" },
     { "batch3",  "batch3",  "gs_greenchat_gusd_risk.elf" },
@@ -464,6 +464,9 @@ static const struct BatchSpec BATCHES[44] = {
     { "batch42", "batch42", "gs_greenchat_external_market_quote_policy.elf" },
     { "batch43", "batch43", "gs_greenchat_notify_render.elf" },
     { "batch44", "batch44", "gs_greenchat_utxo.elf" },
+    { "batch45", "batch45", "gs_greenchat_message_request_contract.elf" },
+    { "batch46", "batch46", "gs_greenchat_yield_reward_shadow.elf" },
+    { "batch47", "batch47", "gs_greenchat_dispute_http_errors.elf" },
 };
 
 static int run_self_selftest(void) {
@@ -479,7 +482,7 @@ static int run_self_selftest(void) {
     char p[128];
     int ok_join = join_path(p, sizeof(p), "/a", "b", "c") && my_streq(p, "/a/b/c");
     int ok_join2 = join_path(p, sizeof(p), "/a", "", "c") && my_streq(p, "/a/c");
-    int ok_cnt = (sizeof(BATCHES) / sizeof(BATCHES[0])) == 44;
+    int ok_cnt = (sizeof(BATCHES) / sizeof(BATCHES[0])) == 47;
 
     int passed = ok_sha + ok_join + ok_join2 + ok_cnt;
     write_str(1, "{\"selftest_pass\":");
@@ -494,7 +497,7 @@ static int verify_all(const char *root) {
     const char *first_fail_label = NULL;
     const char *first_fail_reason = NULL;
 
-    for (int i = 0; i < 44; i++) {
+    for (int i = 0; i < 47; i++) {
         char dir[512];
         char elf_path[512];
         if (!join_path(dir, sizeof(dir), root, BATCHES[i].subdir, NULL)) {
@@ -518,8 +521,8 @@ static int verify_all(const char *root) {
         }
     }
 
-    if (passed == 44) {
-        write_str(1, "{\"status\":\"PASS\",\"passed\":44,\"total\":44,\"sha_entries\":");
+    if (passed == 47) {
+        write_str(1, "{\"status\":\"PASS\",\"passed\":47,\"total\":47,\"sha_entries\":");
         write_u64(1, sha_entries);
         write_str(1, ",\"interp\":0,\"dyn_sec\":0}\n");
         return 0;
@@ -527,7 +530,7 @@ static int verify_all(const char *root) {
 
     write_str(1, "{\"status\":\"FAIL\",\"passed\":");
     write_u64(1, (uint64_t)passed);
-    write_str(1, ",\"total\":44,\"first_fail\":\"");
+    write_str(1, ",\"total\":47,\"first_fail\":\"");
     write_str(1, first_fail_label ? first_fail_label : "unknown");
     write_str(1, ":");
     write_str(1, first_fail_reason ? first_fail_reason : "unknown");
