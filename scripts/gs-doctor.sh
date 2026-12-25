@@ -843,15 +843,15 @@ if [ -x "$ZLG_DIR/gs_verify_provenance.elf" ]; then
     echo "GS_PROVENANCE_RECEIPTS=FAIL"
   fi
 fi
-if [ -x "$ZLG_DIR/gs_verify_gates_dir.elf" ]; then
-  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_gates_dir.elf" --root "$ROOT" >/dev/null 2>&1; then
+if [ -x "$ZLG_DIR/gs_verify_all_trees_master.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_all_trees_master.elf" --dir "$ROOT/selfhost-pure-gs/gates" >/dev/null 2>&1; then
     echo "GS_GATES_DIR=PASS"
   else
     echo "GS_GATES_DIR=FAIL"
   fi
 fi
-if [ -x "$ZLG_DIR/gs_verify_visual_semantics.elf" ]; then
-  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_visual_semantics.elf" --root "$ROOT" >/dev/null 2>&1; then
+if [ -x "$ZLG_DIR/gs_verify_all_trees_master.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_all_trees_master.elf" --dir "$ROOT/selfhost-pure-gs/visual-semantics" >/dev/null 2>&1; then
     echo "GS_VISUAL_SEMANTICS=PASS"
   else
     echo "GS_VISUAL_SEMANTICS=FAIL"

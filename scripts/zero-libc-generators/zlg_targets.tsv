@@ -4,6 +4,8 @@ gs_verify_agentic_arena	integration/agentic-arena
 gs_verify_all_trees_master	integration/all-trees-master-gate
 gs_verify_apps_zero_libc	integration/apps-zero-libc
 gs_verify_bundles_110	selfhost-pure-gs/gates/bundles-110
+gs_verify_gates_dir	selfhost-pure-gs/gates
+gs_verify_visual_semantics	selfhost-pure-gs/visual-semantics
 gs_verify_core_tests_gate	test/zero-libc-core-suites/gate
 gs_verify_greenchat_mjs_batch01	integration/greenchat-mjs-zero-libc/batch01
 gs_verify_greenchat_mjs_batch02	integration/greenchat-mjs-zero-libc/batch02

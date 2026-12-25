@@ -2,41 +2,58 @@
 
 Audit date: 2026-12-25 (C-FREEZE active: zero new `.c` files created; zero unsafe deletions).
 
-## Summary
+## Consolidation Progress
 
-- **`scripts/zero-libc-generators/*.c`**: **260** freestanding zero-libc static ELF64 C files (`#include` count: `0`).
-  - **259** `gs_verify_*.c` files (`SHA256SUMS` + `gs_sha256` + `openat`/`fstat`/`read`/`write_all` + zero-libc ELF64 phdr verifier template).
-  - **1** `gs_test_zero_node_runner.c` (no SHA256; requires `openat`/exec/filesystem syscalls).
-  - Template families:
-    - `gs_verify_greenchat_zl_batchN.c`: 56
-    - `gs_verify_greenchat_mjs_batchN.c`: 55
-    - `gs_verify_native_extra_batchN.c`: 32
-    - `gs_verify_native_subsys_batchN.c`: 21
-    - `gs_verify_om_batchN.c`: 19
-    - `gs_verify_http_zl_batchN.c`: 13
-    - `gs_verify_src_adapters_phaseN.c`: 4
-    - `gs_verify_http_gc_batchN.c`: 2
-    - Individual `gs_verify_*.c` verifiers (incl. `gs_verify_zero_deps.c`, `gs_verify_native_checkers.c`, etc.): 57
-    - Non-SHA runner (`gs_test_zero_node_runner.c`): 1
-- **`tools/gs-symbol-store/*.c`**: **2** freestanding zero-libc static ELF64 C files (`tools/gs-std-dedup/` excluded as sibling-owned).
-  - `symbol_store_core.c` (`37,464 B`): `openat`, `write`/`write_all`, `lstat`, `rename`, `unlink`, `fsync`, `getdents64`, `getpid`.
-  - `gs_symstore_cas.c` (`79,035 B`): `openat`, `read`/`read_all`, `write_all`, `close`, `fstat`, `rename`, `unlink`, `mkdir`, `fsync`, `getdents64`.
+- **Initial inventory:** `260` freestanding zero-libc static ELF64 C files in `scripts/zero-libc-generators/`.
+- **Commit `34fda5f5` (`GS-ZLG-260-VERIFIER-UNIFIED-PURE-GS-RUNNER`):** consolidated `236` identical 315-line `gs_verify_*.c` + `.elf` clones (**-472 files, -74,340 C LOC**) into unified `gs_verify_all_trees_master.elf --dir <root>/<rel>` + `zlg_targets.tsv` (`237/237 PASS`).
+- **This commit (`GS-ZLG-REMAINING-24-C-TO-PURE-GS-CONSOLIDATION`):** found and consolidated 2 additional 315-line clones missed due to local variable naming (`gates_dir`/`gates_override` and `vs_dir`):
+  - `gs_verify_gates_dir.{c,elf}` -> `selfhost-pure-gs/gates` (`8/8 PASS`, `elfChecked=4`, `zeroLibc=4`).
+  - `gs_verify_visual_semantics.{c,elf}` -> `selfhost-pure-gs/visual-semantics` (`6/6 PASS`, `elfChecked=2`, `zeroLibc=2`).
+  - `zlg_targets.tsv` now covers **239/239 PASS** under `env -i PATH=""`.
+- **Remaining in `scripts/zero-libc-generators/`:** **22 `.c` files** (+ **22 `.elf`**) — all freestanding zero-libc (`INTERP=0 DYN_SEC=0 NEEDED=0`).
 
-## Why These 262 `.c` Files Remain (Pillar 1 Blockers)
+## Remaining 22 `.c` Files Breakdown (Exact Pillar 1 Blockers)
 
-All 262 `.c` files are already freestanding zero-libc (`INTERP=0 DYN_SEC=0 NEEDED=0`), but **cannot** be replaced by current pure-GS binary-region kernels (`<u64 64><64xi32>` -> `<64xi32>`) until Pillar 1 lowers:
+### Group A — Basic FS + `gs_sha256` (11 files: `openat`/`fstat`/`read`/`write_all`/`close`, no `getdents64`/`fork`)
+- `gs_verify_all_trees_master.c` (315 LOC) — canonical unified runner for all 239 `zlg_targets.tsv` targets.
+- `gs_verify_control_plane_bins.c` (239 LOC)
+- `gs_verify_gen_stack.c` (269 LOC)
+- `gs_verify_fixed_point_dirs.c` (271 LOC)
+- `gs_verify_provenance.c` (286 LOC)
+- `gs_verify_selfhost_src_parity.c` (291 LOC)
+- `gs_verify_hooks_and_scripts.c` (298 LOC)
+- `gs_verify_unicode_nfc.c` (306 LOC)
+- `gs_verify_release_gate.c` (324 LOC)
+- `gs_generate_docs.c` (486 LOC)
+- `gs_verify_pkg_agent_sync.c` (530 LOC)
 
-1. Filesystem syscalls: `openat`, `read`, `write_all`, `close`, `fstat`/`lstat`, `getdents64`, `rename`, `unlink`, `mkdir`, `fsync`.
-2. Process/CLI ABI: `argc`/`argv` parsing and variable-length text/JSON stdout streaming.
-3. Active callers depending on existing `.elf` binaries: `package.json`, `scripts/gs-doctor.sh`, `scripts/verify-zero-deps.sh`, `integration/zero-node-hermetic-proof/`, `tools/gs-symbol-store/verify_corpus.sh`.
+*(11 files total in Group A; blocked on pure-GS `argc`/`argv` CLI ABI, streaming FIPS 180-4 SHA-256 over arbitrary file lengths, and variable-length JSON stdout emission in `gs_driver_p3.elf`.)*
+
+### Group B — Directory Walking / Symlink Checks (8 files: `+getdents64`, `+lstat`, `gs_json`)
+- `gs_audit_all_bins.c` (324 LOC, `+getdents64`)
+- `gs_verify_git_hygiene.c` (337 LOC, `+getdents64`)
+- `gs_verify_runtime_integrity.c` (354 LOC, `+getdents64`)
+- `gs_audit_zero_deps.c` (378 LOC, `+getdents64`, `+lstat`, `json=4`)
+- `gs_verify_all_sha256sums.c` (383 LOC, `+getdents64`)
+- `gs_verify_zero_deps.c` (508 LOC, `+getdents64`, `+lstat`, `json=4`)
+- `gs_verify_apps_manifest.c` (550 LOC, `+getdents64`)
+- `gs_verify_examples_manifests.c` (605 LOC, `+getdents64`)
+
+### Group C — Subprocess / Exec / Pipe (3 files: `+fork`, `+execve`, `+pipe2`, `+wait4`)
+- `gs_pure_compile.c` (362 LOC, `+openat_safe_create`)
+- `gs_verify_selfhost_smoke.c` (595 LOC)
+- `gs_test_zero_node_runner.c` (588 LOC, test runner)
 
 ## Extracted Pure-GS Cores (`scripts/zero-libc-generators/pure-gs/`)
 
-All shared pure validation and verdict logic from the 260 `scripts/zero-libc-generators/*.c` files has been extracted into 6 deterministic zero-libc pure-GS kernels (`DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, `env -i PATH=""`):
+All shared pure validation and verdict logic remains verified in 6 deterministic zero-libc pure-GS kernels (`DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, `env -i PATH=""`, `pure-gs/SHA256SUMS` 12/12 OK):
+- `zlg_hex64_validate_kernel.gs` -> `.elf`
+- `zlg_relpath_safe_kernel.gs` -> `.elf`
+- `zlg_elf64_hdr_kernel.gs` -> `.elf`
+- `zlg_manifest_line_kernel.gs` -> `.elf`
+- `zlg_sha256_eq_kernel.gs` -> `.elf`
+- `zlg_gate_verdict_kernel.gs` -> `.elf`
 
-- `zlg_hex64_validate_kernel.gs` -> `.elf`: strict lowercase 64-hex SHA-256 validator.
-- `zlg_relpath_safe_kernel.gs` -> `.elf`: relative path traversal (`..`, leading `/`, NUL, backslash) validator.
-- `zlg_elf64_hdr_kernel.gs` -> `.elf`: ELF64 x86-64 static header & program-header (`PT_LOAD && !PT_INTERP && !PT_DYNAMIC`) validator.
-- `zlg_manifest_line_kernel.gs` -> `.elf`: strict `SHA256SUMS` line format validator.
-- `zlg_sha256_eq_kernel.gs` -> `.elf`: deterministic 8x`u32` (256-bit) digest comparator with mismatch bitmask.
-- `zlg_gate_verdict_kernel.gs` -> `.elf`: suite verdict & exit-code policy engine.
+## Next Unlock Conditions (Pillar 1 / ABI v2)
+1. Wire `W18`/`W19`/`W20` (`sys_mmap_rw`, `sys_getdents64`, `sys_mkdirat`, `sys_unlinkat`, `sys_renameat2`) + `argc`/`argv` + streaming `gs_sha256` into `selfhost-pure-gs/bin/gs_driver_p3.elf` to retire Group A (`11` files) and Group B (`8` files).
+2. Add `fork`/`execve`/`pipe2`/`wait4` lowering to retire Group C (`3` files).
