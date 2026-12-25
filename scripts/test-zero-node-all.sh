@@ -60,6 +60,8 @@ run_step "cap-io-e2e"                sh scripts/test-cap-io-e2e.sh
 run_step "cap-bpf-standalone"        sh scripts/test-cap-bpf-standalone.sh
 run_step "generate-docs-check"       sh scripts/generate-docs.sh --check
 run_step "bench-mcp-zero-libc"       sh scripts/bench-mcp-zero-libc.sh
+run_step "frame-abi-greenchat"       sh examples/zero-copy-frame-abi/test_greenchat_parity.sh
+run_step "frame-abi-ledger"          sh examples/zero-copy-frame-abi/test_ledger_parity.sh
 
 SUITE_T1=$(now_ms)
 SUITE_DT=$((SUITE_T1 - SUITE_T0))
