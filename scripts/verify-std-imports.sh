@@ -39,6 +39,12 @@ done < "$MANIFEST"
 # 2. Build consumer importing ALL 45/45 canonical std/ modules (via direct + transitive edges)
 cat > "$WORK/consumer.gs" << 'GSEOF'
 import std/checksum
+import std/fmt
+import std/regex
+import std/tls13
+import std/os-fs
+import std/sqlite-ro
+import std/validate
 import std/unicode-nfc
 import std/json-integer
 import std/json-query
@@ -120,6 +126,12 @@ fn app_main(payload_bytes:int, codepoint:int) -> int =
   let cks = std_checksum_pair(1, 2) in
   let pe_ok = std_is_bool(1) + std_in_range(5, 0, 10) + std_role_ge(3, 2) + std_within_grace(10, 8, 4) + std_quorum_ok(2, 2) + std_bool_all3(1, 1, 1) in
   let bt_ok = std_bit_get(5, 0) + std_bit_extract(12, 2, 3) + std_bit_has_mask(7, 5) + std_bit_set_if(0, 4, 1) + std_bit_clear(7, 2) in
+  let fmt_ok = std_fmt_hex_nibble(10) in
+  let rx_ok = std_regex_max_states() in
+  let tls_ok = std_tls13_record_hdr_bytes() in
+  let osfs_ok = std_osfs_is_immutable(16) in
+  let sq_ok = std_sqlite_btree_hdr_bytes(13) in
+  let val_ok = std_val_is_sha256_len(64) in
   min_obj + arena + valid_cp + cap + hex_a + lo +
   dns_w + port_ok + sha_pad + gcm_len + ws_w + pg_w +
   rp_cnt + scram_ok + x_ok + b64_len + dq_words + sp_key +
@@ -127,7 +139,7 @@ fn app_main(payload_bytes:int, codepoint:int) -> int =
   tz_w + op_idx + ow_rel + avl_w + elf_sz + uni_ok +
   nfc_ok + jint_ok + jq_ok + srot_n + eh_b + es_b +
   ew_b + h1_ka + hr_ok + hs_ok + png_s + png_w +
-  rast_b + sk_ok + cks + pe_ok + bt_ok;
+  rast_b + sk_ok + cks + pe_ok + bt_ok + fmt_ok + rx_ok + tls_ok + osfs_ok + sq_ok + val_ok;
 GSEOF
 
 DEPS="$("$BUILD" --list-deps "$WORK/consumer.gs")"
@@ -162,7 +174,7 @@ fi
 } | "$ENV_EXEC" "$WORK/consumer.elf" > "$WORK/out.bin"
 
 RES="$("$OD" i64 < "$WORK/out.bin" | { read -r first _rest; printf '%s' "$first"; })"
-EXPECTED=202431
+EXPECTED=202799
 if [ "$RES" != "$EXPECTED" ]; then
   echo "GS_STDLIB_IMPORTS_GATE=FAIL got=$RES expected=$EXPECTED" >&2
   exit 1
