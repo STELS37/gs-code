@@ -889,3 +889,13 @@
 888_gzip_ikev2_icmp6_v2_combo	GZIK6	37	64	102
 889_hmac_imap_http_v2_combo	HMIMH	64	80	178
 890_p1_ten_mod_quad_v2_combo	P1Q890	4	48	117
+891_crc8_crc16_v2_combo	CRC816	244	10673	4375
+892_dns_wire_rr_v2_combo	DNSWRR	12	32	16
+893_ipv4_jrpc2_v2_combo	IP4JRP	69	64	84
+894_kafka_l2tp_v2_combo	KAFL2T	16	2	22
+895_ldap_lz4_v2_combo	LDPLZ4	48	32	37
+896_mpls_crc8_v2_combo	MPLSC8	65600	16	81
+897_crc16_dns_rr_v2_combo	C16DRR	64	16	81
+898_ipv4_l2tp_mpls_v2_combo	I4LMPL	69	16386	28
+899_jrpc2_kafka_ldap_v2_combo	J2KLDP	32	64	96
+900_milestone_quad_v2_combo	MS900Q	64	128	200
