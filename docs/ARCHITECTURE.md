@@ -6,12 +6,14 @@ AI agents can make locally plausible changes that cause distant behavioral or vi
 
 ## Target architecture
 
+The [project vision](VISION.md) is the strategic authority for dependency independence and acceptance milestones. The following describes shared semantic responsibilities and existing interoperability paths, not mandatory permanent layers. Host adapters are optional at the target native boundary; a common semantic representation must not erase distinct proof, effect, resource or authority boundaries.
+
 1. **Language adapters:** derive syntax, symbols, types, control/data flow, imports and effect facts from real compiler APIs; preserve source provenance and unresolved boundaries.
 2. **Semantic kernel:** versioned typed graph of declarations, data, effects, interfaces, resources, UI components, contracts and evidence. A snapshot has a source/config/toolchain fingerprint. Stable semantic identity and incremental invalidation are evaluated across edits.
 3. **Behavior model:** infer observed properties from code and execution, attach explicit executable contracts for desired properties, and never confuse the two.
 4. **Change engine:** calculate transitive impact on both old and new snapshots, identify removed and added edges and widened effects, then verify candidate changes atomically against a known baseline.
 5. **Verification:** combine type checks, property and differential tests, SMT where supported, protocol/state-machine checks, integration tests, deterministic simulation and browser visual/interaction checks. Distinguish proven, tested, failed and unknown. Preserve assumptions and concrete counterexamples.
-6. **Agent interface:** expose focused code-derived context for any source span, impact analysis and verification evidence via a structured API; MCP is an adapter, not the source of truth.
+6. **Agent interface:** derive focused context, callable semantics, impact and evidence from actual GS programs and expose native operations directly. The target core requires neither MCP nor a separate mandatory tool-call middleware or instruction registry. Current hosted MCP is an optional compatibility adapter, not a source of truth. Native compilation alone does not establish complete native engineering coverage.
 7. **Engineering memory:** preserve reproducible regression cases as tests/contracts; use code evidence, not stale prose, for current behavior.
 
 ## Implementation reference
@@ -1023,6 +1025,233 @@ The optional `--proof-cache <private-directory>` parameter is supported by `nati
 
 The same authenticated storage also memoizes definitive behavior comparisons and typed task-goal relations using distinct domain-separated keys. Identities cover the normalized execution and goal semantics; concrete counterexamples are rebound and re-evaluated against the current source before reuse. Unknown relational results are not persisted. Native and optional external solver evidence remain separate. Reported persistent hit/miss/write counts are available on goal and behavior reports as well as function proof reports. It is local trusted memoization, not an independently checkable proof certificate. Complete cache hits do not import or initialize Z3. Each cache namespace fingerprints the backend that actually established the result. Native and automatic modes share the same native cache; the automatic mode resolves the external solver and its separate cache only for obligations the native kernel cannot decide. If the optional solver is absent, supported obligations still verify and unresolved obligations remain unknown. Explicit Z3 mode uses its independently fingerprinted namespace. Native entry points load cross-language adapters only when requested. The reproducible benchmark `node scripts/benchmark-native-proof-cache.mjs 100 3` measures complete new CLI processes, including startup and fingerprinting. A cache hit eliminates proof work, but it does not necessarily reduce total wall-clock latency for cheap obligations; serialization, authentication, and process startup have their own costs.
 
+### Economic native verification without handwritten regression cases
+
+The native verifier now has a common exact-execution route for function contracts, semantic behavior comparisons, and independent task goals. It is considered when the native symbolic route cannot decide an obligation, before starting the optional external solver. It operates on the same canonical typed execution graph and uses the existing interpreter and witness validation, rather than synthesizing a second implementation of the program or a separate test suite.
+
+For scalar integer/boolean computations, the planner derives an enclosing finite domain from conjunctive, explicit parameter bounds (including strict and reversed comparisons); booleans have exactly two values. It estimates expanded work through the transitive call graph, includes guards and both conditional branches, and accounts for integer growth and the result-dependent predicates. Bounded acyclic scalar bodies and call-free predicates can then be evaluated over every assignment in the envelope. Only admitted assignments count toward the obligation. Complete enumeration can establish a contract, preserve behavior, establish a goal, or demonstrate an empty domain. For open or expensive domains, deterministic boundary and combination sampling can produce an actual counterexample, but passing samples cannot establish any of those positive claims. An unsupported or unresolved obligation continues through the existing solver route. The current small-domain budget is 128 assignments and 16,384 estimated work units, with graph and integer-size admission checks; these are resource scheduling choices, not restrictions on GS programs.
+
+The exact evidence and validated counterexamples use the existing semantic obligation identities and authenticated proof memo. Changes to a transitive dependency invalidate the associated obligation; equivalent parameter renaming and unchanged obligations can reuse it. The verifier implementation fingerprint includes the new planner. No per-function test files, test DSL, or secondary oracle are required for these checks. The result reports identify finite-domain execution versus generated counterexamples and expose examined/admitted cell counts. Native proof methods are still preferable when they already establish the property; the execution fallback is not a portable independently replayable certificate, nor is it a general proof of external systems or user intent absent a specification.
+
+A DE3 experiment on one nonlinear two-integer contract with 25 envelope assignments (17 admitted) proved the property locally without initializing Z3. Five alternating, fresh verifier sessions in the same Node process, on the same precompiled program, measured median elapsed verification times of 2.091 ms in automatic mode and 340.086 ms in explicit Z3 mode (162.6x for this workload, including solver initialization, not a general speedup claim). A separate native session measured 13.046 ms on its first verification and 0.084 ms on reuse, with zero new obligations checked. The focused 51-test rerun passed; coverage includes finite and open domains, strict bounds, disjunction soundness, actual counterexamples, call preconditions, dependency invalidation, persistent reuse, goal semantics, and behavior comparison.
+
+The finite-domain planner now also projects sparse integer alternatives by exact interval union/intersection, without taking the Cartesian product of disjunctive branches. Guaranteed conjunctive equalities eliminate functionally determined coordinates in acyclic dependency order. The remaining guards are evaluated on reconstructed full assignments; conflicting or cyclic constraints are never discarded. For a complete verifier observation, a coordinate with no transitive influence on any retained guard, body or predicate contributes a single canonical representative to the quotient. Opaque text, collection and record fields can be carried through exact same-type aliases when unobserved; actually observed unsupported operations retain the ordinary proof route. The planner neither treats arbitrary samples as exhaustive nor infers independence from a caller-provided execution callback. Reports expose derived/unobserved coordinate counts and examined/admitted quotient cells.
+
+This same mechanism now establishes nonlinear atomic state transitions. On DE3, a model with two bounded integer fields, an unobserved text field, integer collection and record, and the guarded transition `x := x*y` required only nine quotient cells (eight admitted), eliminating five determined output coordinates and three unobserved inputs. Removing the product guard produced a concrete invariant violation at `x=2,y=2`, with proposed `x=4`; the modified transition did not receive a runtime proof capability. Reopening unchanged evidence required zero new obligations. In seven alternating timed batches of 30,000 operations after warmup, the checked and verified interpreters produced identical final states. Median elapsed times were 99.460 and 47.595 ms respectively (median paired speedup 2.118x); proof compilation took 14.291 ms in this experiment. Verified execution eliminated 30,000 invariant and 30,000 postcondition evaluations, retaining initial state validation and input guards. This is an in-memory synthetic transition workload, not an estimate of full application latency.
+
+The proof-cache fingerprint also distinguishes every registered generated seed's absence from its published bytes. An unfinished, unmaterialized bootstrap target does not disable authenticated memoization for the already executable verifier. A subsequent materialization changes the namespace; mandatory host source reads still fail closed. No unverified bootstrap output is synthesized to satisfy the cache. The expanded focused compiler, proof, state and cache suite passed 91 tests before the dedicated absent/present namespace regression was added.
+
+The exact execution route also projects typed structural observations through the existing finite-product lowering. A record is decomposed by its declared field names, including nested records; a fixed integer sequence is expanded only when a conjunction in the actual admission domain establishes its exact length. The same product reducer resolves constructors, field projection, record equality, same-shape conditional products, finite vector length, indexed selection with both fallback boundaries, and indexed updates. Proven alias equations reduce equality of unchanged opaque fields without assigning a finite domain to text or arbitrary collections. The reconstructed assignment is replayed through the original typed interpreter, and the existing contract/behavior/goal witness machinery receives the original value shape. Replay work participates in the same bounded execution budget. Structural fallback currently admits total call-free expressions in the supported product fragment; unknown sizes, partial calls, and unsupported operations retain the existing verification routes. An input-domain goal never inherits a baseline-only size constraint.
+
+On DE3, the nested record/sequence contract with two bounded integer elements and an independent text field proved all 25 cells (17 admitted) without Z3. A separate indexed-update contract covered 36 cells, including out-of-range fallback. A guarded nonlinear transition over `record(balance:int,factor:int,label:text)` proved nine quotient cells (eight admitted), with two projected products, six leaf coordinates, three functionally determined coordinates and one unobserved text coordinate. The same proof also established that the label is unchanged for every text value. Removing the guard produced a reconstructed record witness with balance and factor equal to 2, proposed balance 4, and a violated invariant. Reopening unchanged evidence incurred zero new obligations.
+
+Seven alternating 30,000-transition warm in-memory batches of that record model produced identical final states. The ordinary checked path had a 292.929 ms median and the verified path a 123.776 ms median (2.288x median paired speedup); the measured initial proof cost was 17.543 ms. The verified path omitted 60,000 invariant evaluations and 60,000 postcondition evaluations, retaining the two initial invariant checks and every input guard. These are synthetic transition measurements, not general application throughput. The expanded focused suite passed 230 tests, including nested records, sparse and contradictory domains, conditional constructors, fixed-size and open sequences, indexed fallbacks, typed behavioral witnesses, independent task goals, persistent proof reuse, and state/sequence durability.
+
+### Independent state proof domains
+
+The state compiler validates authored invariant, guard, local, assignment
+and postcondition expressions directly. It retains the established
+public state-model encoding, including its conservative effect summary,
+without first allocating the complete relation of every field for each
+operation. Proof relations are derived lazily when verification is
+requested; runtime-only compilation does not create a proof program.
+
+The state proof planner builds connected components of invariant
+coordinate incidence using the existing verified resource-component
+kernel. Each component has a separate domain feasibility obligation.
+Different components share no typed state variable; their product is
+inhabited precisely when each component is inhabited. Free coordinates
+have the native typed default witness. An operation selects the old and
+new coordinates observed by its local definitions, guards, assignments
+and guarantees, then closes that selection through every intersecting
+invariant component. All other invariants retain their frame and need
+no new transition obligation. Invariants in the selected components
+are still checked both before and after the operation.
+
+The selected coordinates and invariant facts are placed in canonical
+order independent of unrelated field positions. The existing proof
+planner alpha-normalizes those coordinates and computes its usual
+dependency-sensitive obligation identity. No new proof cache, trusted
+receipt or alternative verification backend is introduced. Recurrence
+projections are built on the selected coordinates as well. If every
+domain is established, a verified local transition establishes the
+full invariant-preserving transition. An undecided or inconsistent
+global domain uses the original complete proof relation; such a
+fallback is materialized only when needed and then discarded.
+
+A local counterexample is not automatically a global witness. The
+verifier fills omitted invariant domains with admitted values obtained
+from source defaults or the existing proof certificate's domain
+witness, supplies canonical inhabitants for unconstrained fields,
+maps the local failed-predicate indices to the original indices, and
+replays the full original transition. An unavailable independent
+witness uses the complete relation instead. Existing state-space
+failure, runtime obligations and state model identities remain intact.
+
+The state proof report exposes `proofScopes` (component status,
+reference/scoped parameter counts, reuse and fallback), and each
+scoped operation exposes its actual field and invariant counts.
+These are derived diagnostic data; the runtime still accepts only the
+compiler-owned verified execution capability. Runtime invariant
+selection also uses the exact coordinate incidence index rather than
+scanning all invariants for every operation.
+
+On DE3 a synthetic 64-component state established 128 independent
+domain/transition obligations. Adding one component and reversing
+field order required two new obligations and reused all 128; editing
+one of the resulting 65 operations required one and reused 129.
+The 65-component relational parameter count was 260 rather than 8,580.
+Alternating compilation of 256 independent fields and operations
+reduced the median from 4,141.1 ms to 180.4 ms (three measured runs
+after warmup, same source model identity). A live application upgrade
+and recovery used the ordinary authenticated proof cache and retained
+business data. These are measured independent-domain workloads, not
+a general complexity bound: shared invariant components still need
+their connected mathematical relation, and the legacy public effect
+encoding remains conservative.
+
+### State guard fact flow across operation chains
+
+The state runtime derives a reusable proof transformer from the canonical transition relation rather than proving every ordered batch independently. A true guard observation becomes evidence about the admitted state. The compiler normalizes after-state coordinates into the next input namespace and ordered comparison direction; a conjunction contributes its established constituent facts. Initial invariant facts are available after admission. Each operation has an exact field-write invalidation mask, facts established by its successful postconditions, and transfers derived by substituting its simultaneous assignments into future guard observations. A preimage matching an invariant, the operation's admitted (possibly argument-dependent) guard, or a carried state fact establishes the corresponding next-state fact. Closed scalar preimages use the existing exact execution planner. The existing total product and collection normalization handles retained record fields, sequence lengths and reads of coordinates distinct from a fixed update index. All transfers use the old evidence, not newly produced facts, so swaps cannot accidentally transport a fact twice.
+
+The runtime stores only a bounded bitset of established state predicates in its existing private admissibility capability. It carries the bitset across successful batch steps and retained immutable state revisions (including typed durable state), while a fresh or reopened state establishes its initial invariants and checks remaining guards. Preview, rejected operations and failed publication do not update the committed state's evidence. New arguments and unestablished predicates are evaluated using the original semantics, preserving short-circuit order and rejection indices. A whole known guard is discharged; a partially known conjunction can reuse its established constituents. No external receipt or caller-created state supplies these facts. The static batch scheduler reports conditional guard-flow evidence using the same transformer, without claiming that unknown guards or earlier operations succeeded. Authority and hazard scheduling still use their original read/write dependencies. Planner effort and the bitset size are economic choices; when a fact is not established or is outside the planning budget, the ordinary execution path remains available.
+
+On DE3, a warm in-memory chain of one admission followed by 30,000 operations repeatedly requiring a conjunction of 17 collection observations was compared against the state interpreter at `8d93d0c0` with the same live dependencies. Across seven alternating rounds, the previous median was 957.519 ms and the fact-carrying median 83.550 ms (11.642x median paired speedup); the new path evaluated the initial guard once and reused 30,000 guards. With a single collection-length predicate the respective medians were 90.882 and 58.405 ms (1.964x median paired speedup). All final states matched. These are specific synthetic workloads, not general application latency. A generated differential experiment compared 250 state chains against fresh-state step execution, including failures and simultaneous assignments. After the structural observation refinement, the expanded 176-test run passed with no failures or skips; the five new state fact-flow tests also passed independently.
+
+### Canonical component composition without expanding call graphs
+
+The conditional proof of a caller is now formed over an interned call DAG. Local component labels preserve the partition of call sites by the actual pure declaration, independently of its name or implementation bytes. Equal calls of one declaration share a result coordinate; equal symbolic arguments (for example `x+0` and `x` in the exact integer algebra) share one abstract application and its contract premises. Distinct declarations with identical specifications do not share their result values. The argument-definedness evidence for each occurrence and lazy branch remains in the original lowering. An abstract countermodel is not an executable regression and falls back to concrete verification. The conditional theorem retains backend provenance and is keyed by the normalized component partition, typed caller and established mathematical interfaces.
+
+A call-free mathematical interface is normalized as a conjunction: split top-level conjunctions, remove duplicate terms and literal truth, orient ordered and symmetric comparisons, and sort by canonical graph identity. Reordering, duplicating, or regrouping equivalent total premises in a callee does not invalidate dependent theorems. Concrete execution and source obligation identities remain unchanged in meaning and still record implementation changes. A leaf with no declared output guarantee contributes only its admission domain; a nested component can supply separately established call-safety evidence even without an output postcondition. Such evidence remains `unchecked` with respect to output correctness, is authenticated and reusable in the existing proof cache only when call safety was established, and never substitutes an invented postcondition. Direct forwarding requires established feasibility (or an unconditional input domain); contradictory input domains remain unreachable.
+
+On DE3, a precompiled 36-level shared doubling graph contained 42 unique nodes and 206,158,430,216 expanded source occurrences. Seven fresh native verifier instances in one warmed process established its contracts with a median of 2.603 ms, using one abstract call and one abstract result value; these are graph statistics, not a claim that hundreds of billions of operations were executed. A separate experiment used one component and 64 different dependent callers. An implementation change accompanied by equivalent reordered/merged/duplicated callee contract predicates required one new proof instead of 65, reusing all 64 conditional caller theorems. Across seven verifier instances, initial verification median was 45.995 ms and changed-revision median 17.569 ms (3.023x median paired speedup for this workload, including warm in-memory reuse). Neither required an external solver. The expanded 187-test suite passed, including graph growth, equivalent and distinct applications, specification reshaping, persistent call-safety evidence, contradictory domains and lazy admission. The focused 45-test suite also passed.
+
+### Sufficient component premises and durable alternative cores
+
+A composed theorem is indexed by its typed caller, canonical call graph and partition of calls by component signature, independently of the complete current callee contract. Each theorem retains a sufficient core: the original canonical admission clauses and the output clauses actually used to establish the caller. A core can be reused when every necessary output clause remains established and each current callee admission clause was present in the original admission. In particular, removing an unused guarantee, adding a guarantee or weakening admission by removing a conjunct does not invalidate the theorem. A stronger admission or missing required output clause requires new evidence. The original caller's feasibility remains established independently. Unproven current components do not supply new contract facts.
+
+Exact forwarding directly selects the required conjuncts. Native symbolic composition first tries the implication without output premises and then uses cheap scalar observations of an abstract countermodel to choose potentially useful premises. Countermodels only guide selection; a successful exact unsatisfiability result under the selected assumptions establishes the theorem. Unsupported observations and inconclusive selection retain ordinary proof routes. A bounded optional deletion pass removes redundant selected clauses when inexpensive; the result is a sufficient core, not a claim of globally minimal cardinality. The explicit external solver route retains its full supported interface without speculative refinement.
+
+The existing authenticated proof cache stores up to four nondominated alternatives in one family row, with ordinary memo resource accounting and eviction. A core covers another if it establishes the same caller under an admission at least as strong and requires no additional output premises. Incompatible cores are ordinary cache misses, not invalid evidence. The existing concrete execution identity, actual counterexample replay, backend provenance and lazy argument-definedness semantics remain intact. Reports expose the number of available and required output premises without transmitting the retained core graph.
+
+On DE3, seven alternating comparisons used the same changed precompiled program with one base component and 64 distinct dependent callers. The new implementation changed two of the three declared output guarantees and relaxed the base admission; each caller required only the unchanged lower-bound guarantee. A fresh verifier checked 65 obligations; a retained verifier checked one and reused all 64 caller theorems. Median times were 33.338 ms fresh and 16.596 ms retained, with 2.277x median paired speedup; initial-revision median was 49.076 ms. No external solver checks were needed. The 12 dedicated composition tests and the expanded 225-test suite passed without failures or skips, including durable alternative cores, nested admissions, unused nonlinear premises, removed necessary guarantees, strengthened admission counterexamples and call safety with no output premise.
+
+### Independent component property evidence
+
+An aggregate native contract remains the source-level success or failure obligation. Call-free input and output predicates admit a canonical conjunction projection: each distinct output atom retains the original postcondition positions. A successful aggregate proof entails all such atoms without additional search. A failure or undecided aggregate does not entail that every atom failed. The actual executable counterexample classifies false atoms; the verifier then tries the remaining conjunction as a single property group, subdividing only when necessary. Whole contracts and projected groups use the same native constructive, symbolic and exact-execution pipeline, and groups can use the existing conditional component composition. Search effort is bounded economically; unresolved observations remain unknown. No output observation is treated as an execution precondition.
+
+An independently established atom includes the original input domain, nonempty admission and reachable body-call safety. A failed or undecided component therefore contributes only its individually established output facts to subsequent composition, with the original admission contract. A concrete failed call prevents this use; a call-free body can establish call safety independently of a false output claim. Overall status still reports the original failure or uncertainty. Independent counterexamples are replayed in the original typed program and source parameter names, including additional failures of call admission that were not the first aggregate witness.
+
+The authenticated proof memo retains one bounded property-fact family per exact executable identity, using backend-specific namespaces. A body or transitive executable dependency change invalidates that identity; renaming parameters and editing independent postconditions do not. Complete multi-property successes share their entailed facts, while isolated proofs retain only established atoms. A specification edit can therefore verify only previously unestablished observations, or compose a complete result without search when every remaining observation is known. The existing common publication claim merges family facts, with normal resource accounting and eviction. Complete failed-property classifications retain their actual refutations; unresolved facts never become proven cache entries. A mixed native/external classification carries the strongest backend provenance.
+
+On DE3, an experiment with 65 components deliberately broke one of two guarantees of the base implementation while preserving the lower-bound guarantee used by all 64 callers. Fresh and retained native verifiers both reported the base failure and all 64 caller contracts proven. The retained verifier performed one new aggregate obligation and one additional property-group proof, reusing 64 conditional theorems. Seven alternating rounds gave median times of 25.295 ms fresh and 13.836 ms retained, with 1.839x median paired speedup. This is a specific precompiled in-memory workload, not application latency. The wallet example likewise retains the nonnegative-balance property and display theorem even when the debit identity and checkout identity fail. Dedicated tests cover failed and unknown conjuncts, nested call admission, changes to executable identity, source renames, durable property reuse and authenticated cache tampering.
+
+### Automatic restoration from violated declared contracts
+
+The ordinary repair entrypoint derives a mathematical task when neither an explicit task nor inline goals are supplied. Each witnessed failed function contributes a restoration goal over its original admitted input domain, including inputs on which the old body could not complete, and a preservation implication over its previously defined results: if the original result satisfied the declared contract, the new result equals that original value. An independently established empty old execution domain makes this preservation vacuous. Unknown and unreachable contracts are reported separately rather than treated as witnessed body defects. The goal uses the original declarations and exact typed observations; it does not infer an unstated specification.
+
+The existing repair verifier proves the derived goals, all changed contract obligations and collateral behavior. Inferred change intent contains the failed functions and their transitive call consumers; a caller-supplied intent takes precedence. Changes inherited by consumers are reported as actual behavior differences while their declared contracts must remain established. Other functions retain their observable behavior. Proposals use the existing revision-pinned preview, active goals, handoff and acceptance paths, so no separate repair storage or publication mechanism is introduced.
+
+Restoration search tries economical local literal edits, then compact result candidates from the existing constructive relation generator. Candidate construction uses the declared result relation independently of the preservation implication, ranks compact typed graphs, and leaves preservation to the common verifier. For a partial pure body, lazy call admission can be reified into an expression using the actual argument substitutions, callee requirements and nested call domains. A conditional baseline then retains admitted computations and supplies a typed fallback for undefined executions; the constructive projection restores the result relation. This is a search lead, not proof evidence. Both the restored contract and the original correct-input preservation are independently established before a candidate becomes a solution. Unsupported admission projections retain the ordinary candidate search. Candidate ordering is economical, not a proof of global edit minimality.
+
+On DE3, five independent native repair sessions each contained 165 functions: a faulty base implementation, 64 callers with violated exact result contracts and 100 independent functions. Each generated 130 restoration/preservation goals, selected one eligible common dependency and changed a single literal on its first candidate. All 165 contracts and all derived goals were established, with no unexpected behavior changes or external solver calls. The median repair time after session creation was 61.907 ms; a recorded final preview verification checked one obligation and reused 164, while the complete repair used six counted native checks in that sample. This is a specific in-memory experiment, not a general application repair latency. The expanded 199-test suite passed without failures or skips, including both native encodings, independent structured coordinates, lazy partial calls, empty baseline domains, joint defects, contradictory specifications, explicit change scope and the standard MCP no-task repair route.
+
+### Compact source restoration using the existing arithmetic planner
+
+Automatic contract restoration now considers compact typed source expressions before the ordinary proof of a proposed repair. The existing canonical expression interner shares repeated nodes. A bounded decision-reduction pass collapses literal branches, redundant pure decisions, equal total observations and scalar constants using the native evaluator. A repeated pure guard may be specialized inside a selected branch, but an otherwise irrelevant partial call is not erased merely because its result is unused. Maximal call-free integer regions use the existing exact polynomial arithmetic planner; its private execution DAG is reified into ordinary typed source without carrying private IDs or expanding shared expressions. A final decision pass consumes the equalities exposed by arithmetic normalization. Candidate selection requires nonincreasing unique and expanded node counts and a strict structural improvement; ordinary search remains available outside the compaction budget.
+
+The restoration constructor retains the uncompressed candidate alongside the compact alternative and ranks compact source graphs by structural cost. Literal synthesis also compacts the affected body before its common goal, contract and collateral behavior checks. The accepted edit delta is derived from the actual compact program and may replace the containing expression rather than only its synthesized literal. This preserves the original site-count allowance; no unrelated declarations are rewritten. If the compact candidate's proof is undecided, the existing synthesis path can retry the uncompressed candidate. Explicit mathematical repair tasks keep their existing source-edit strategy. Source compaction is not a claim of a globally minimal program, nor does it require an extra proof engine or change the language's accepted programs.
+
+On DE3 a 36-level shared doubling expression contained 39 distinct nodes and 274,877,906,943 expanded tree occurrences. Compaction in a recorded run took 4.197 ms and produced 3 nodes, with exact value equal to multiplication by 2^36. This is a structural measurement, not an executed operation count or measured emitted-machine-code acceleration. A separate five-session experiment with 165 functions and 65 failed contracts repaired one shared literal and removed the resulting addition by zero: the corrected source body was just the input variable. All contracts and derived goals were established on the first candidate, with no unexpected behavior changes or external checks. Median repair time after session creation was 72.510 ms; a sampled final preview checked two obligations and reused 163, and the complete repair counted six native checks. The source graph shrank from 3 to 1 node and from 185 to 104 serialized graph bytes. A generated differential experiment compared 240 integer and Boolean expressions across 6,000 concrete inputs, including 1,118 undefined-call inputs; 230 expressions were reduced with matching values and definedness in every comparison. The expanded 213-test suite passed without failures or skips, including original repair/synthesis behavior, source compaction, partial calls, shared graphs, and native machine compilation.
+
+### Portable relational restoration knowledge
+
+The learned evolution journal now carries a result-relation projection in addition to exact arithmetic transformations and closed algorithm graphs. A successfully accepted declared-contract restoration can establish a universal retraction: for the typed positional arguments and every arbitrary defined old result, the template produces a result satisfying the declared relation and leaves the old result unchanged whenever it already satisfies that relation. This theorem is checked by the ordinary native verifier on a synthetic typed function; no original body, function name, task record or source-program copy is stored. A recipe first attempts independent admission, then the original normalized input conditions if needed. Inconclusive projections are not learned.
+
+The relation uses the same canonical conjunction normalization as component proof composition, so parameter renaming, reordered or repeated predicates, and reversed comparison spellings do not require a new identity. A receiving input domain must include the stored admission conjuncts. The template is instantiated with the receiving program's actual old computation, and the existing repair path verifies the full local goal, call definedness, contracts, collateral behavior and active lifecycle before offering a preview. A projection is not an equality rewrite and never enters the exact-algorithm composition index. The ordinary journal verifies imported projections independently, including preservation rather than merely output feasibility, and retains existing review and removal behavior. No network publication is required.
+
+Learning first checks the indexed relation for an already established applicable identity, avoiding repeat construction and certification after another project accepts the same restoration. Lookup considers a possible shared failed dependency before requiring one fragment per failing function; the ancestor cone and call-consumer coverage screen precede relation decoding. Independent targets also participate in the existing multi-fragment search.
+
+On DE3, a learned nonnegative-result projection (four template nodes, 1,064 serialized record bytes) transferred from one project to an unrelated computation and to 65 failing functions sharing one dependency. In seven warmed alternating repair comparisons of that 65-function task, fresh synthesis median was 57.946 ms and learned reuse median 51.434 ms (1.083x median paired speedup). In a recorded pair the fresh route tried two candidates, inspected two sites and counted 16 native checks; the learned route tried one candidate, inspected zero source sites and counted 10 native checks. Both established the entire receiving program without external checks. This is not a general speedup guarantee: the local proof still has a cost, and simple constructs may be cheap to synthesize. The 121-test expanded suite passed twice, including independent store import, altered source implementations, stronger input domains, rejected forged preservation, review lifecycle and single-site repair of many consumers.
+
+### Composed relational knowledge and compact product projections
+
+Portable restoration knowledge now participates in composition over canonical interface clauses. The existing learned journal derives an inverted index of clause identities, scoped by the typed positional signature. A receiving conjunction can assemble a covering set of independently established retractions whose admission conjuncts are contained in the receiving input domain. The bounded lazy search prefers fragments covering the most missing clauses with small templates and explores alternate orders without copying source programs. Coverage is only a search lead: sequential retractions can interfere. The receiving program must establish the complete original restoration and preservation task, call admission, affected contracts and collateral behavior. The result does not acquire authority from its source proofs alone.
+
+Composition substitutes the current abstract base through the existing shared expression graph. The native structural observation normalizer eliminates redundant intermediate product constructors when the graph strictly shrinks; the ordinary uncompacted candidate remains available. A single derived relation can serve multiple independent receiving functions or a common failed dependency. Disposable typed recipe projections and recently composed candidates use the existing size-bounded research memo. Repeated composition demand can reuse a candidate with zero topology search work, but every contributing record's current review state is checked and the full local verification remains required. Mutable imported recipes are independently decoded and verified. The cache retains immutable copies with weakly associated typed projections, not a separate proof authority.
+
+After publication, learning matches an abstract composed template to the actual accepted body before certifying a new independent universal retraction. Rejected orders need not be certified again. The resulting portable record is a standalone mathematical relation, independently checked for both correctness and preservation over arbitrary defined base values. It retains no copies of the original programs and can be exchanged or reused directly without reconstructing its source chain. Proven independent facts have their own review lifecycle. Composition currently matches canonical clauses within the same typed positional signature; it does not claim arbitrary relational entailment, complete search over repeated projection sequences or globally minimal code.
+
+The DE3 experiments composed two separately learned bounds into a new interval algorithm, rejected an interfering order by a concrete witness and accepted its reverse, and combined four independent field properties. The four-field abstract template shrank from 34 to 19 unique nodes, 3,589 to 45 expanded occurrences, and 1,717 to 937 serialized graph bytes. In a seven-round comparison on this small task, a sampled fresh synthesis inspected four sites, tried five candidates and counted nine native checks; composition inspected zero sites, tried one candidate and counted five native checks. Medians after session creation were 17.934 ms fresh, 29.237 ms with a reopened research store, and 16.242 ms with resident composed knowledge. Median paired fresh/resident speedup was 1.139x; cold composition was slower on this workload. Resident composition performed zero topology search steps; both paths proved all receiving obligations without external checks. The expanded 182-test suite passed without failures or skips, including independent store transfer, interference, multiple receiving functions, admission applicability, reviewed fragments and four-field compaction.
+
+### Coordinate-portable relational knowledge
+
+A learned restoration now has a derived coordinate view in addition to its original typed ABI. The journal's existing index records a canonical relation key over the participating typed input and result observations. Unused arguments, local parameter names, record field paths and enclosing record layouts are not part of that derived key. Participating inputs are ordered by their roles in the normalized relation; distinct same-type coordinates retain separate bindings. The source law is projectable only when its entire admission and selected result computation can be expressed in the retained coordinates. A whole-record observation or a coupled output relation is not treated as a set of independent leaf laws.
+
+The receiver can bind these coordinates to arguments or nested record fields and rebuild only the affected record paths, sharing the old result and retaining unrelated fields. Multiple independent leaves can reuse the same established law, with no new persistent specialization. For conjunctions with different input supports, single-clause laws are lifted into their shared coordinate space and the existing ordered composition search is used. A source identity can contribute multiple distinct bindings. Coverage and typing are search evidence, not a replacement for local proof: the ordinary receiving restoration, preservation, contract and behavior checks still establish the resulting program.
+
+On acceptance, matching transported independent laws reuse their original durable records. Newly composed laws on one coordinate are independently certified in that compact coordinate space, first with source admissions, then with the relevant receiving admission if necessary. The original ABI is not copied into the new composite. Existing learned record formats and historical identities are unchanged. Review and forgetting continue to apply to the original source records. The bounded recipe memo retains immutable typed projections and derived transport plans; warm reuse checks source disposition and requires no new topology search. The existing total-observation normalizer can also simplify the concrete receiving constructor after substitution when the body has no calls.
+
+On DE3, one 1,064-byte learned law repaired and was accepted in 12 distinct receiving record interfaces, with zero new learned records or universal proof checks. Tests establish scalar-to-record and record-to-scalar transfer, nested products, Boolean observations, reordered and extra parameters, binding the same law to distinct input coordinates, preservation of unrelated text fields, and rejection of inadequate admission or unsupported coupled output decomposition. Combining independent lower and upper bounds learned under different signatures produced a new one-integer-input law; the necessary nonnegative upper-bound admission was independently established. That record transferred to a third store and unrelated signature without reconstructing the source chain. In seven alternating warmed comparisons on a six-field task, fresh and transported median repair times were 40.914 and 37.912 ms; the paired median speedup was 0.910x, so the timing evidence does not establish a robust speedup. One recorded pair reduced five candidates to one, 19 source sites to zero, and nine counted native checks to five; warm topology work was zero. Both routes proved all local obligations. The expanded 188-test suite passed twice. This fragment does not claim complete matching under arbitrary semantic equivalence, cross-type coercions, or arbitrary sequence shape and coupled-product restoration. Such tasks retain the ordinary verifier and synthesis routes.
+
+### Exact semantic identities of restoration relations
+
+Restoration search now derives an additional mathematical identity from total typed predicates, without changing any historical source, proof-obligation or learned-record identity. It uses the existing exact integer polynomial basis and its expression renderer. Integer comparisons are lowered to primitive signed polynomial rows. Strict inequalities incorporate the exact one-unit shift, and positive common divisors use integer ceiling of the constant. Equality is represented by its two opposite inequalities. Polynomial cancellation removes unused algebraic coordinates, including total opaque integer observations such as record fields. Same-direction proportional bounds retain the strongest conjunct or weakest disjunct; opposed bounds can establish an empty intersection or an exhaustive integer union.
+
+The Boolean layer retains both polarities, flattens shared conjunctions and disjunctions, and applies exact constant, complement and absorption laws. A bounded reduced ordered Boolean decision graph supplies an identity invariant under Boolean distributivity and irrelevant Boolean decisions over the normalized atoms. When a reduced decision graph is a literal, conjunction or disjunction, its projection retains independently composable clauses and eliminates irrelevant coordinates. These are exact transformations over mathematical integers and total Boolean observations, not conclusions from sampled inputs. Partial invocation predicates retain their original order, and an economic normalization miss keeps a syntactic view. The semantic index is not a complete decision procedure for arbitrary integer theories.
+
+The learned journal derives full-relation, individual-clause and coordinate keys for existing records. Exact lookup remains available; semantic lookup, admission inclusion and implication in the normalized fragment, ordered composition and cross-ABI transport use the same derived relation view. A semantic match proposes a candidate only: receiving task goals, preservation, contracts, definedness and collateral behavior are still verified. Publication reuses the existing universal record rather than learning another expression for the same relation. Disposable composition and transport plans use the derived task identity in the existing bounded cache, while source review remains effective. Historical bundles need no migration.
+
+On DE3, twelve distinct formulations of the nonnegative-result relation, including scaled strict integer comparisons, polynomial cancellation, expanded products and Boolean distributivity, were accepted using the same historical 1,064-byte learned record, without further universal proof checks or records. A six-test addition covers exact equivalences and near misses, 7,200 generated concrete evaluations, preservation of partial evaluation order, cross-coordinate reuse, stronger and inadequate admissions, composition of algebraically different clauses and zero topology-search work for an equivalent unaccepted composition. The expanded 209-test suite passed without failures or skips. In seven alternating warmed comparisons on a 65-function shared-defect task, median repair times were 81.010 ms fresh and 79.101 ms semantic reuse; paired median speedup was 0.955x, so the experiment does not establish a robust timing improvement. In one recorded pair semantic reuse reduced two candidates to one, two inspected source sites to zero, and seventeen counted native checks to eleven, with all local obligations established and no external checks.
+
+### Semantic executable proof families and guarded behavior identities
+
+Positive contract evidence now belongs to a derived mathematical execution family as well as its original source obligation. The family includes the typed positional signature, normalized admitted input domain and exact body identity. The shared integer polynomial basis supplies value and predicate normalization, so cancellation, equivalent coefficients, factored and expanded arithmetic, strict integer bounds and Boolean equivalence can survive a source rewrite. Partial expressions preserve their evaluation topology. A call edge uses the derived identity of the actual transitive execution, including its callee's admission and body; neither a declaration name nor an output-contract assertion supplies this identity. Call-free subexpressions can normalize inside call arguments, while no partial invocation is canceled merely because its return value is algebraically redundant.
+
+The existing authenticated property memo retains a single family of established semantic relation and conjunct keys for the execution. Positive evidence is projected back to the current raw property identities and source postcondition positions. A complete prior relation can establish all current observations, or independently established conjuncts can reduce the residual proof. Only established positive facts cross an equivalent execution; concrete failed witnesses, unreachable results and source-specific certificates retain their original obligation identity. Exact results and reusable conditional theorems remain the first lookup routes. Exact cache hits defer semantic projection until another obligation actually demands those facts. A semantic hit does not need a duplicate complete proof row. An explicit portable certificate request can materialize the current exact proof through the existing native certificate and formula-knowledge route; it never relabels the old certificate.
+
+Guarded behavior comparison also consumes the same semantic execution identity before invoking a solver. A portable semantic-execution-identity certificate binds the actual pair of source obligations and the shared derived identity. The independent relation checker reconstructs that identity from both validated programs and rejects changed domains, implementations or forged identities. Existing execution-identity and computation-identity certificates are unchanged. This constructive identity is a sufficient equivalence rule, not a complete decision procedure for arbitrary implementations. Unrecognized expressions retain the ordinary verification routes.
+
+In a DE3 experiment on 65 independently specified finite nonlinear functions, each prior proof examined 121 input combinations. Rewriting the bodies, strict input bounds and output predicates algebraically produced different exact obligation identities but required no new contract, composition, independent property or external solver checks. All 65 positive proofs were reused, with zero of the 7,865 prior concrete input evaluations repeated. Seven alternating comparisons with reopened authenticated caches gave median verification times of 290.326 ms fresh and 182.023 ms using the established semantic facts, with a median paired speedup of 1.766x. The measured interval begins after verifier creation and uses precompiled programs. A 36-level shared doubling DAG also retained its proof when replaced by multiplication by 2^36 without expanding the tree. These measurements establish the savings for this workload, not a general timing guarantee.
+
+### Semantic task evidence and active goal rebinding
+
+Independent development goals now share the exact executable semantics already used by contract proof families and behavior identities. The derived family binds the current typed execution, normalized task guard, domain policy and original execution whenever baseline-domain membership or a before.result observation is required. The original task ID, source goal hash, baseline revision and portable certificate obligation remain unchanged. In an inputs-domain goal without a baseline observation, the irrelevant historical implementation does not enter the family. Cancellation of a mentioned before.result does not erase its definedness requirement.
+
+The existing authenticated property memo retains positive semantic goal and conjunct keys in a domain-separated family. Equivalent goals reuse the established relation; a conjunction with previously established terms proves only the residual terms, retaining the original guard and definedness obligations. Failed candidates still replay concrete counterexamples against the complete source goal and its original postcondition positions. Unknown and unreachable results cannot publish positive facts. Native and external backend provenance is retained. The existing bounded resident relation memo owns the goal families; a semantic hit does not create a duplicate durable source proof row. Explicit portable export materializes the current exact proof through the ordinary native certificate and formula-knowledge route rather than relabeling an earlier certificate.
+
+The active-goal lifecycle can rebind a task without opening its historical definition or invoking a goal verifier when the previous exact receipt fingerprint matches the current head and all of its observed executions are constructively equivalent to the candidate. Equivalence is computed once per observed function and includes both definedness and value. The regular lifecycle receipt records the actual candidate execution hashes; no journal schema migration, baseline rebasing or new authority is introduced. Other cases use ordinary task verification and its semantic evidence. A genuine change, stale binding or unrecognized equivalence therefore does not obtain automatic lifecycle credit.
+
+On DE3 the expanded 327-test suite passed without failures or skips. New checks cover independent goal conjunctions, current portable certificates, equivalent arithmetic and guard rewrites, changed admissibility, original baseline observations, irrelevant historical bodies, canceled observations and empty task domains. The active-goal overlap test rebinds all 89 remaining selected tasks from a 90-task project after an equivalent shared dependency edit and one retirement, with zero task verifications or proof obligations, preserving their durable task identities. A separate experiment with 65 finite nonlinear task goals eliminated all 5,265 concrete input evaluations on an equivalent source and goal rewrite. Seven alternating comparisons of precompiled programs with reopened caches gave median verification times of 406.604 ms fresh and 225.858 ms reused, with a median paired speedup of 2.052x. All 65 obligations were established by existing semantic evidence without native or external solver checks. These results concern the measured workloads, not a complete algorithm for arbitrary mathematical equivalence.
+
+### Hybrid synthesis and demand-driven research lookup
+
+The existing repair lookup can assemble a partially known task using learned components and complete only its missing observations through the ordinary constructive dependency frontier. A receiving function remains unchanged when an edited descendant establishes its goals. Concrete rejection can request another projection without discarding the previously selected components. Independent product coordinates use the same strategy: identical missing coordinate laws share an abstract constructor, while known coordinates retain their learned recipes. Only newly established universal laws are recorded after acceptance. All candidates retain the original task, admission, contract and collateral behavior verification.
+
+Research lookup now recognizes restoration requests by their exact typed interface and task expressions, independently of declaration names and receiving bodies. Positive and negative recognitions share the existing bounded recipe cache. Identical interfaces consume one lazy stream of restoration alternatives. Direct indexed matching precedes the more expensive semantic quotient and coordinate composition. Generalized experiment profiles and equality transformation demands are built only when corresponding sources exist and are needed. Ranked combinations resolve sibling alternatives only when consumed, retaining the ordering of valid tuples. A completed unsuccessful restoration search can be retained under the exact request and current learned-catalog revision; a budget-truncated search does not publish a negative result. New knowledge and review changes invalidate the relevant misses.
+
+The DE3 twelve-function experiment reuses ten components and constructs two. On the first lookup only three distinct typed requests are recognized; nine roles share them. A warmed lookup recognizes zero requests, reuses twelve recognition results and two completed misses, and performs zero restoration topology steps. Both fresh and hybrid repair establish all local goals in one candidate with 72 counted native checks and no external checks. Nine alternating comparisons before the lookup changes measured median fresh/hybrid repair times of 53.189/80.509 ms. An intermediate optimization measured 47.646/49.721 ms; the final shared worktree measured 60.226/67.616 ms, with median paired speedup 0.865x. These separate runs do not establish a robust timing improvement across versions; they do establish reduced duplicate recognition and search. The expanded 247-test run passed 246 tests. A concurrently changed state projection reports two derived coordinates instead of the five expected by an older diagnostic assertion; a focused replay established equal checked/optimized final states and rejection of a genuinely changed transition. This diagnostic discrepancy is outside the research lookup changes.
+
+### Hybrid component synthesis and economical knowledge demand
+
+A task whose independently observed roles have only partial research coverage no longer discards all learned fragments when one role is missing. The ordinary constructive dependency frontier accepts the already materialized learned operations as seeds and constructs only the remaining required components. Changed descendants can cover their callers without replacing the callers' bodies. A counterexample or unresolved goal observation can refine the candidate by adding the missing receiving projection, while the previous known components remain in place. The complete original task, affected contracts and collateral behavior still determine acceptance. The explicit site budget counts actual edited bodies rather than the number of observed goals. Portable helper linking reserves potentially edited receiving declarations so a helper does not acquire a dependency on a subsequently changed body.
+
+The same composition mechanism handles independent result coordinates. Equivalent missing coordinates share one abstract constructive law. The receiving program is verified before publication, and only the missing coordinate laws undergo independent universal restoration and preservation certification. Successfully learned coordinates replace disposable mixed recipes after the learned journal advances. Existing learned IDs, original task identities and storage formats remain unchanged.
+
+Knowledge demand is staged by the available indexes: an empty catalog needs no research search, experiment-family projections are unnecessary in a catalog with no experiments, direct restoration matching precedes semantic and compositional demand, and transition extraction is deferred until applicable transition sources can exist. A bounded resident recipe memo shares restoration recognition across identical typed contracts and actual goal graphs, independent of their receiving declaration or implementation. Mutable external expression roots still use ordinary wire hashing; immutable interned single roots share the existing historical graph hash through weak ownership. Completed empty restoration searches are disposable memo entries tied to the learned journal revision and composition iteration budget. An addition, review or forgetting invalidates the prior negative search result; a topology-truncated search never publishes one. A negative result denotes no candidate in that completed search fragment, not mathematical impossibility. The receiving verifier remains the authority for any composed candidate.
+
+In the 12-function DE3 workload, ten bodies use the same previously learned nonnegative-result law and only two distinct upper-bound laws are constructed. Publication checks and inserts those two laws; the next completion reuses all three without new universal checks or records. On the same 12-function lookup workload the median candidate assembly time across 80 resident requests under the Node inspector sampling profiler fell from 16.854 to 3.747 ms. Warm requests recognized zero new interfaces, reused twelve request projections and two empty searches, and performed zero new restoration topology work. In seven alternating full repair comparisons after the changes, fresh and hybrid medians were 106.782 and 101.376 ms, with a paired median speedup of 1.065x; both used 72 counted native checks and one candidate in the sampled pair. Shared server timing varies, and these measurements do not establish a globally optimal route or general runtime acceleration. The expanded 277-test suite passed, including mixed repair, dependent counterexample refinement, independent coordinate completion, journal addition/review/reactivation, budget truncation and immutable versus mutable graph identity. The state proof economy assertion now checks the actual scoped four-parameter transition instead of the former ten-parameter dense representation, while retaining all runtime and counterexample checks.
+
+### Universal substitution evidence shared by goals, contracts and publication
+
+A positive inputs-domain task goal is an ordinary contract observation whenever its total guard is exactly equivalent to the actual receiving declaration's admitted input domain and the goal does not demand the original result. Both routes now use the same semantic execution family and the same canonical result coordinate. The relation view uses the actual declaration rather than its forwarding representative when checking admission. Goals on narrower domains, baseline observations and callable predicates retain their distinct relation identities. A goal can establish the contract's known clauses, or an established contract can discharge a receiving task clause; residual predicates are converted back to their receiving goal coordinates. The existing authenticated property memo and bounded resident relation memo own these facts. Source obligation IDs, counterexamples and portable certificate identities remain unchanged.
+
+A changed call-free receiving expression can also expose an independently quantified base-result substitution obligation. Replace exact occurrences of the old body in the new body by one fresh typed positional parameter. For a baseline-domain observation, retain the old admission and require it to match the new one; for an inputs-domain observation, require the guard to match the new admission, and require the old admission as well if before.result is observed. The abstract program is checked by the ordinary contract machinery over all values of that additional parameter. A positive proof therefore establishes both admitted-domain feasibility and the substituted property for the actual old computation. A negative abstract model is never a concrete counterexample. A miss falls back to the original concrete verifier, as do partial invocation expressions and unrecognized domains. Cheap existing constructive proofs and their portable certificates still precede speculative universal checking. Equal abstract executions and property graphs share their plan and semantic identity during one pass; only positive universal facts are retained across passes.
+
+The resulting abstract execution belongs to exactly the same typed contract family as an independently validated restoration recipe. During publication, a private fact-reader capability owned by an actual native verifier can establish the recipe's complete universal contract from its already proved native facts, without altering the verifier's current program state. A plain object, external proof claim or untrusted recipe cannot supply that capability. Missing native evidence invokes the ordinary independent certification, including on knowledge import. Publication still validates the whole recipe program; it does not trust successful concrete samples or a relation's advertised identity. Explicit certificate requests continue to materialize the current exact derivation, including the existing relative-result-abstraction certificate where needed.
+
+The DE3 12-function restoration experiment establishes all 24 restoration/preservation goals with six universal checks and eighteen substitutions, then establishes all twelve declared contracts without another mathematical check. After reopening the proof cache, changing each original body to a different computation and performing the same laws, all 24 goals and 12 contracts require zero new solver checks. The hybrid repair publication accepts two new upper-bound laws with both universal certification obligations supplied by previously established native facts, and does not publish a duplicate of the previously known lower-bound law. Four new tests cover both directions of the goal/contract bridge, guard mismatch, authentic verifier capability, independent universal facts across reopened caches, abstract failure versus concrete witnesses, partial calls and journal publication. The expanded 319-test suite passed. A historical algorithm test now expects universal substitution reuse for its two receiving roles while preserving independent verification and rejection of forged portable certificates. A controlled in-memory comparison disabling only the two new proof-reuse routes reduced counted native checks for the complete 12-function repair from 72 to 42, with no external checks. Initial timings varied and did not establish a robust wall-clock improvement. After the template-sharing optimization removed redundant abstract plan construction, five alternating comparisons with three measured repairs per route per round gave median times of 69.359 ms for the control and 59.369 ms with reuse, with a paired median speedup of 1.079x. The counts remained 72 versus 42 native checks. Timing conclusions are limited to this measured workload on the shared server. No separate persistent proof format or research storage is introduced.
+
 ### Self-hosting bootstrap
 
 The first production compiler and solver components are written in GS Code itself. `src/selfhost/types.gs` implements the operator type rules used by both the textual and structured frontends. `src/selfhost/linear.gs` implements exact scalar rules used by the native linear solver's coefficient arithmetic and integer model reconstruction. The source module registry connects them to deterministic generated JavaScript seeds. `npm run bootstrap` rebuilds changed modules and establishes their declared contracts using the native verifier. `npm run bootstrap:check` in a fresh process checks reproducibility with the newly generated compiler components. The local proof cache fingerprints the actual generated modules as part of its verifier identity.
@@ -1123,6 +1352,8 @@ The record compiler's multi-region ABI carries an independent count and base for
 
 On DE3, `node scripts/benchmark-native-owned-sequence.mjs --dag` compared seven alternating warm samples following two warmups against independently executed multi-input physical groups using the same compiler. Eight branches over two 2,048-element inputs took 7.189 ms separately and 2.114 ms together (3.40x), executing 10 rather than 24 stages. Twelve branches over two 16,384-element inputs took 55.303/11.950 ms (4.63x), executing 14 rather than 36 stages. Every output matched the independent integer reference. Related-version scheduling reduced the latter graph's physical allocation from 917,504 to 196,608 bytes compared with original demand order; the final verified peak contains three 65,536-byte regions versus 1,048,576 bytes for separate storage of all sixteen logical versions. Twelve forks still copied 786,432 bytes. These figures describe the physical workspace, not process RSS; speedup is against repeated independent groups, not against a universal optimized DAG scheduler. Tests cover independent lengths, empty collections, identical captured inputs, wide retries, exact mathematical overflow fallback, writable-alias rejection before stores in WASM and x86-64, and 48 deterministic randomized multi-predecessor lifetime graphs. The isolated main-branch overlay passed 542 of 543 expanded regression tests with one skipped and zero failures, and bootstrap checks passed. A concurrent working-tree run passed 573 of 577, with one skipped and three unrelated parser/proof/semantic-count failures; none reproduced in the isolated overlay. The entire project suite was not run.
 
+Scalar observations of an old immutable version no longer require keeping that collection alive after its destructive transfer. The owned scalar cut identifies a unique demanded producer and maximal old-only scalar dependencies, proves their mandatory demand using the canonical lazy-operator selection rules, and captures them into machine locals before the transition. The new-version consumer reads those locals and the transferred region. The physical compiler preserves the original mathematical expression and source identity; the execution-only cut has no collection output. Old reads whose coordinates depend on the produced version retain the existing mathematical route. Optional observations are admitted when their demand can be expressed exactly using pre-transition values. The compiler derives guards from the canonical lazy selection laws over each observation's ancestor slice of the shared consumer DAG. Unknown post-transition selectors do not authorize a speculative old read; an inactive guard returns a typed dummy that is never observed by the consumer. Split prepare/consume and relocated consume entries now derive validated execution-only scalar capture and consumer declarations, with exact machine domains propagated from capture results. Batch and common-prefix version graphs compute captures on the original region before any destructive transfer. They share captures only by alpha-normalized expression identity, the exact admitted snapshot and actual scalar bindings. The planning index is discarded before mutation, and each consumer releases its captured arguments at use. Capture metadata is admitted through the existing workspace resource pool and released on success, overflow or fallback. This execution path does not introduce a second collection or source-language ownership syntax. Direct WASM and x86-64 projections support it, including signed and wider exact fields. The expanded ownership, record and sequence suite passed 104/104 checks on DE3. In a seven-round alternating warm benchmark, 2,048 dependent updates over 2,049 cells with one old scalar observation took 365.40 ms in the ordinary mathematical evaluator (physical regions disabled) versus 0.740 ms in the automatic owned-region route. The latter used one 8,196-byte logical collection region, one captured scalar, one host call and zero materialized output cells. At 8,192 dependent updates over 8,193 cells, the corresponding medians were 5,825.64 ms versus 0.787 ms; the logical collection region occupied 32,772 bytes, with one captured scalar and zero materialized output cells. The next batch extension passed 108/108 ownership, record and sequence checks, including direct Linux x86-64 capture, guarded capture and relocated consume execution. Tests cover different actual scalar bindings, old-state conditional guards, inactive branches with a 9,007,199,254,740,991-iteration recurrence, shared prefix transfers, exact wide scalar words, and overflow or resource fallback. In seven alternating warm DE3 samples with 24 scalar consumers over 2,049 cells and 2,048 dependent updates, the mathematical batch took 408.35 ms, separately optimized machine calls 6.457 ms, and the shared batch 1.728 ms. The latter performs the producer once, captures four distinct old scalars for 24 uses, uses one 8,196-byte logical collection region, and materializes no collection outputs. Scoped resource reservations returned to zero pinned bytes. These are fixture-specific execution times and region bytes, not total process memory or a comparison against every optimized implementation.
+
 Independent indexed collection stages now admit an exact cell-demand execution view. The structural analysis requires each counted step to write only its iteration-index cell (or return the unchanged state), and to read the mutable state only at that same index or through its invariant length. Immutable captures may read different indices; scalar-only total helpers and guarded writes are checked in their lexical scopes. Therefore each demanded valid index depends on at most one update in each stage, even when the count exceeds the collection length. A source-owned GS extent function supplies the clamped update domain with proved range and selection contracts. The independence argument is a structural sufficient condition, not a general theorem prover for arbitrary cross-cell recurrences. The same graph handles maps, inline counted expressions, nested producers and scalar-selected collection branches, without changing source identities. Normalized inline stages and scalar sinks are validated execution-only declarations. A bounded weak cache reuses their canonical executable graphs.
 
 The demand evaluator computes exact integer values lazily and memoizes them by version and index. It uses the existing typed scalar evaluator and resource pool, not a new source language. Repeated scalar consumers share only the cells they actually need. Small explicitly requested collection outputs can also be materialized once when the source iteration count greatly exceeds actual cell work, including empty arrays and arbitrary-precision counts. General dense outputs, cross-cell mutable dependencies, unsupported operations, optional collection expressions not admitted by the existing demand cut, and unsuccessful resource/cost admission retain the prior machine or mathematical path. No intermediate sequence or WASM workspace is required on the successful exact cell route; input admission and estimated memo reservations remain. The diagnostic `pointwiseDemand:false` keeps the prior physical route available for comparison. This optimization is exact arithmetic on the host, not a claim of direct machine-code execution or eliminated costs for arbitrary dense graphs.
@@ -1217,6 +1448,7 @@ Regression cases check structurally equal read laws under renamed parameters and
 
 
 
+
 The executable backend lowers canonical typed scalar IR to JavaScript, preserving exact integer arithmetic, conditional evaluation and callee preconditions. Repeated pure calls share results within an invocation without creating mutable cross-invocation state. The generated module exposes a typed host ABI; the existing native interpreter remains the reference execution path. `native-emit-js <source.gs>` emits a module, and `native-render <program.json>` projects canonical IR back to GS source without changing its semantic fingerprint. The explicit `int(-7)` literal spelling distinguishes a negative literal node from an existing unary-negation expression. The MCP export endpoint accepts `format:"source"` or `format:"js"`, including for a pending revision, so agents can move between semantic edits, source and executable artifacts without rewriting the logic.
 
 The executable compiler now performs cost-directed arithmetic extraction on maximal total integer regions consisting of variables, literals and ring operations. It retains the canonical program and its semantic fingerprint, choosing a separate executable DAG. Constant folding, neutral elements, cancellation and local common-subexpression sharing are constructive transformations. The same polynomial kernel used in proof lowering supplies canonical normal forms for multivariate Horner and exact scaled-square candidates. A polynomial candidate is accepted only when its canonical normal form matches that of the original region and its estimated arithmetic cost is lower. Expansion and candidate extraction consume a finite compile-time work budget; an unavailable candidate leaves the simpler plan or original expression. Multiplications, additions and local temporary bindings have a static weighted cost; this is not a proof of the fastest host execution for all operand sizes. The initial local region excludes calls, iteration, non-ring primitives and control flow. The interprocedural extension admits structurally total integer-ring calls with total arguments; partial invocations, non-ring primitives and control-flow boundaries retain their original evaluation semantics. Shared intermediates are emitted once in topological order within the selected region.
@@ -1307,7 +1539,7 @@ The reproducible `test/native-recurrence.test.mjs` and `test/native-machine-risc
 
 For a constant-in-index operator M, the runtime computes M^n applied to the augmented initial state by sparse binary powering, preserving exact BigInt values. For a unit-diagonal operator whose off-diagonal dependency graph is acyclic, the longest path proves a nilpotence bound on M-I. Its finite binomial expansion uses that bound rather than the iteration count. A mismatched initial vector shape takes one exact original step, with the correct index and fallback values, before entering the fixed-shape transition. Nonpositive counts, eager seeds and captures, and unsupported or partial steps retain the original semantics. Both algorithms have costs that also depend on matrix density and integer bit length.
 
-The optional polynomial state certificate constructs a rational polynomial for every augmented coordinate and verifies the exact initial and next-state identities N(0)=D*v0 and N(n+1)=M*N(n), with D positive. The existing scaled expression lowerer transports these identities through pure fixed-shape projections, including nested arithmetic and conditionals. The native symbolic verifier and machine compiler consume the same projected integer expression, reusing the exact quotient and machine-byte validation paths. Machine extraction requires a proved fixed initial shape and a representable scalar result. General cyclic transitions use the exact interpreter and JavaScript powering path; finite nonlinear observable closure extends this representation as described below. Non-closing polynomial maps and general conditional or effectful recurrences retain the exact iterative path.
+The optional polynomial state certificate constructs a rational polynomial for every augmented coordinate and verifies the exact initial and next-state identities N(0)=D*v0 and N(n+1)=M*N(n), with D positive. The existing scaled expression lowerer transports these identities through pure fixed-shape projections, including nested arithmetic and conditionals. The native symbolic verifier and machine compiler consume the same projected integer expression, reusing the exact quotient and machine-byte validation paths. Whole Boolean observations transport their exact rational representation through arithmetic and comparisons; positive denominator alignment eliminates quotients at the relation boundary. The shared total-observation checker specializes identical Boolean decisions and proves the resulting integer-ring identities. A premise-relative scalar projection also supplies the ordinary linear solver with reduced relations. Machine extraction requires a proved fixed initial shape and a representable scalar result. General cyclic transitions use the exact interpreter and JavaScript powering path; clock-independent operators with an established complete period additionally support scalar projection into proof and native machine lowering. Finite nonlinear observable closure extends this representation as described below. Non-closing polynomial maps and general conditional or effectful recurrences retain the exact iterative path.
 
 The reproducible corpus in `examples/native-state-recurrence.gs` and the state/RV32IM tests compares the generated runtime against direct iteration, checks shape changes, capture coefficients and dependency revisions, and verifies actual bytes on all three targets. A trillion logical motion steps use two difference matrix-vector products, a polynomial clock transition uses three, and a cyclic permutation previously used 39 matrix squarings and 13 matrix-vector products; the exact period certificate now reduces that case to a single matrix-vector product. Fibonacci at 100,000 steps uses 16 squarings and six products, with a 69,424-bit exact result coordinate. These are operator counts, not measured latency. The position projection for bounded counts compiles to 17/12/24 bytes on x86-64/Thumb/RV32IM; velocity uses 4/6/12 bytes. Each target executes 512 calls of the four projected functions across both optimization modes, including independent arithmetic expectations and corrupted-byte rejection.
 
@@ -1443,6 +1675,7 @@ On DE3 two full-search measurements per family trained expanded squares with var
 
 Separate actual two-corpus timing experiments also retained identical selected code for the six held-out computations. End-to-end tuning time remained noisy: for the conditional family the observed medians were 597.71 / 341.97 / 397.32 ms, respectively, including driver compilation and native measurements. Thus the deterministic reduction in construction work does not imply a uniform wall-clock tuning improvement over the previous guided search. Conditional serialized receipt bodies occupied about 6.04 KB for six measured recipes and 4.08 KB for three, excluding the existing journal overhead. Tests independently exercise new operands, corrupted or stale recipe policies, mismatched footprints, duplicate candidates, explicit baseline selection, conflicting evidence, journal reopening, and full exploration on request. Current evidence is local x86-64; target-neutral policy reconstruction is not yet a measured cross-device transfer result.
 
+
 ### Exact arithmetic subgraph transport across machine functions
 
 Machine feedback indexes independently verified local arithmetic constructions: ordinary return leaves, rewritten leaves using shared observations, preserved-register publications and framed guards. The key uses the exact positional integer polynomial, quotient scale, word representation, target ABI, output and reserved registers, storage and scheduling policies, objective and rewrite identity. It excludes the enclosing function name and control path. Equal arithmetic in different control families can therefore share an optimization. The new domain, observation substitutions, register preservation and decoded result still pass the normal local and whole-machine verifiers.
@@ -1509,6 +1742,1261 @@ permissions and kernel semantics; two independent CLI builds with an empty
 PATH reproduce the same bytes. MCP exports use the accepted or pending
 semantic revision without publishing it. This is native deployment and a
 step toward self-hosting, not yet a host-independent build of the full compiler.
+
+### Source-owned Linux process effect boundary
+
+The scalar, dynamic-region and native frontend ELF routes accept
+`isolate:true` (CLI `--isolate`; native MCP executable export
+`isolate:true`). The existing GS ELF module owns the entry bootstrap and
+classic BPF filter templates. A shared linker packs the instruction fields,
+and the independent ELF verifier decodes both the bootstrap and the exact
+filter control flow against the entry protocol's effects. No additional
+runtime process, assembler, interpreter or container is required.
+
+The entry first establishes Linux no-new-privileges and installs the
+seccomp filter before reading input. A failed installation exits with
+status 5. The installed filter checks the native architecture and permits
+stdin reads only when the protocol consumes input, stdout writes, and
+exit. Region and frontend entries also admit anonymous private read/write
+arena mappings with the exact address, flags, protection, descriptor and
+offset arguments of the generated protocol. Other syscall numbers and
+nonmatching argument values receive the kernel's kill-process action.
+The existing verified computation and transfer code is unchanged. Both
+the ELF byte verifier and the OS enforcement were exercised; independent
+test-only benign syscall fixtures demonstrate actual kernel rejection.
+The verifier automatically recognizes the isolated entry and, when asked
+to verify with `isolate:true`, also detects replacement by the ordinary
+entry. Trusted owner-mode emission remains available. A DE3 scalar-entry experiment (51 alternating process launches per mode, five warmups) preserved the same result and measured 367 versus 656 executable bytes, with 23 filter instructions and median complete launch/execution times of 1.782 versus 2.064 ms including Node spawn. These are shared-host process-level observations, not per-instruction or isolated syscall costs. The GS ELF seed reproduced byte-for-byte and all ten declared contracts passed the native verifier. The integrated machine, physical, application, state and frontend regression run passed 137 of 137 tests.
+
+The filter expresses only the existing freestanding protocol. It does
+not constrain the language's future file, network or device effects;
+those require corresponding typed effect protocols. Linux kernel
+correctness, general process resource quotas, asynchronous device effects
+and timing noninterference are separate properties. In particular, the
+kernel filter checks mmap arguments, not the full computational resource
+budget; the region entry's verified geometry provides its own bounds.
+
+### Canonical word arithmetic and GS SHA-256
+
+The mathematical integer type remains exact. Thirteen total word primitives
+project it to unsigned words modulo 2^32: `u32`, modular
+`u32_add/sub/mul`, `u32_and/or/xor`, `u32_shl/shr`, and
+`u32_rotl/rotr`. Shift and rotate counts are reduced modulo 32; right
+shift is logical, including for negative mathematical inputs. The
+`u32_mul_hi` operation returns the upper word of the full unsigned
+32-by-32-bit product; it uses a widened multiplication and logical
+shift in the record backend and exact bit-vector extraction in Z3.
+`u32_rotl_pair(lo,hi,count)` returns the low word of a 64-bit rotation
+of the concatenated words with count modulo 64; the exchanged input
+pair yields the companion high word. The packed lowering uses i64
+shift, OR, rotate and wrap; the native x86 projection uses the 64-bit
+rotate instruction. Z3 proves zero/half-turn and inverse composition
+identities and rejects the false contract. The mathematical integer
+domain is unchanged.
+The same
+typed operations are accepted by the source and portable expression graph
+frontends and interpreted/generated JavaScript and scalar Python targets.
+The record-buffer lowering uses native i32 word operations, not exact
+integer overflow or a host callback. Its direct x86-64 projection lowers
+xor, logical shifts and rotations to machine instructions. The ordinary
+exact integer arithmetic semantics are unchanged. Record lowering also
+retains tighter proved ranges for normalization, bit masks and logical
+shifts. An unsigned logical right shift cannot increase its input; a
+left shift receives a tighter upper bound when the admitted count range
+and original word extent establish no overflow. Counts outside the
+usual range retain the exact modulo-32 semantics.
+
+The proof frontend maps these operators to exact 32-bit vectors with an
+unsigned integer projection in its existing Z3 algebra. Already lowered
+words retain their bit-vector identity, avoiding repeated conversions.
+The native linear algebra reports an undecided theory rather than
+claiming a proof; the finite bit-vector backend proves the tested
+cancellation, inverse rotation and unsigned range contracts and rejects a
+false cancellation contract. This is not a general proof of every word
+algorithm or of the entire lowering chain.
+
+`src/selfhost/sha256.gs` owns the SHA-256 initial state, round constants,
+message schedule, choice/majority functions, 64-round compression and
+HMAC pad-word transformation. The record bootstrap registry produces
+`generated/native-sha256.mjs` reproducibly from that source, including
+the initial region. A 96-word owned workspace retains eight chaining
+words, eight working words, sixteen rolling schedule words and sixty-four
+constants. The host adapter `src/native-crypto.mjs` supplies stream
+framing, byte order, final message length and digest transport. It
+provides streaming SHA-256 and HMAC-SHA-256 and HKDF expansion using the
+same GS HMAC implementation, without invoking host crypto hashing. One
+private WebAssembly memory page is reused synchronously between contexts;
+the 384-byte logical workspace is not the total allocated memory.
+Mutable scratch and completed private chaining values are cleared as a
+best-effort lifetime measure, not a proof of physical erasure or
+constant-time execution. A standalone isolated Linux x86-64 compression
+entry also reproduces and executes independently of any host crypto
+library; its full 96-word result matches the mathematical interpreter.
+
+The binary store accepts owner-selected `hashBackend:"gs"` in
+`openNativeBinaryStore`. SHA content identities, HMAC authentication
+and HKDF key derivation are identical across the GS and default host
+backends. Existing encrypted files and profiles need no migration; both
+directions of writing, reading, auditing, deduplication and header
+tamper rejection are exercised. The separately implemented GS AES-GCM
+backend also interoperates with the existing encrypted binary format;
+`cryptoBackend:"gs"` selects the GS hash and cipher implementations.
+Randomness, public-key signatures and OS effects still use their standard
+host providers.
+
+A DE3 experiment over 32,768 compression blocks compared the original
+64-word schedule, explicit modular additions, and a fused rolling
+schedule. All three produced the same chaining value. Median timings
+were 51.327, 61.373 and 51.116 ms; the rolling projection reduced the
+workspace from 576 to 384 bytes and compression-only WASM from 1,379 to
+1,291 bytes under the measured configuration. The canonical source
+retains only the rolling form. The original generated SHA/HMAC kernel
+was 1,564 bytes. Five alternating 8 MiB streaming hash samples on the
+shared DE3 host measured medians of 201.328 ms for GS and 4.777 ms for
+host SHA-256; corresponding HMAC medians were 194.410 and 4.868 ms.
+These include the host framing adapter, not just the compression loop.
+The host provider remains the default: correctness and source ownership
+are established at the tested scope, while throughput and side-channel
+evaluation are further engineering work.
+
+Reproduce with `node --test test/native-crypto.test.mjs test/native-binary-store.test.mjs`.
+Known-answer SHA-256, HMAC and HKDF vectors, one million bytes, stream
+partitioning and interleaving, exact arithmetic across representations,
+independent host comparison, source/bootstrap reproducibility, direct
+native execution and encrypted-format interoperability are covered.
+The integrated machine, physical, state, application, release, parser,
+journal and binary regression passed 170 tests without failures or skips.
+The declared workspace length and tested word identities are proved; the
+cryptographic algorithm as a whole has not received formal equivalence
+or independent cryptographic certification.
+
+### Batched SHA compression and source-owned post-quantum arithmetic
+
+The SHA kernel now has a source-owned `sha256_batch` entry. The same
+compression function consumes packed input words staged after the
+96-word workspace. Endian conversion runs in GS; the adapter copies
+complete blocks into its existing private WASM page and invokes one
+batch per occupied extent. No new compression implementation is
+introduced. Input staging is cleared after use. A five-sample,
+alternating 8 MiB DE3 experiment with the same chaining state measured
+218.484 ms per-block versus 202.390 ms batched (7.4% reduction). The
+current complete SHA/HMAC/batch WASM kernel is 1,934 bytes. Specialized
+SHA-NI/AES hardware instruction selection is a separate machine-lowering
+task, not yet implemented by this change.
+
+`selfhost/keccak.gs` implements the FIPS 202 Keccak-f[1600] permutation
+as pairs of unsigned 32-bit words, avoiding a new 64-bit host ABI.
+Theta column parity, rotation and permutation, chi, iota, and sponge
+input XOR execute on the same existing owned-record backend. The
+private byte adapter supplies the standard rates, domain suffixes,
+padding and stream output. All four SHA-3 digest sizes and SHAKE128/
+SHAKE256 are available via `createNativeSha3`, `nativeSha3`,
+`createNativeShake` and `nativeShake`. Repeated XOF reads continue
+from the previous output position, including across rate boundaries.
+The original generated permutation/absorption kernel was 1,948 bytes
+with a 1,000-byte logical workspace. The current source uses pair
+rotation, shares Theta corrections across the five lanes of each
+column, and encodes the public Rho/Pi schedule directly as calls to
+the same lane operation. Removing the mutable schedule tables reduces
+the logical workspace to 800 bytes. The 4,036-byte generated kernel
+includes packed multi-block absorption over the existing reused
+64 KiB page; no intermediate block needs a host call. Staged bytes
+are cleared on completion. The public SHA-3/SHAKE streaming API is
+unchanged; the internal workspace geometry is regenerated with its
+source. Native ELF and canonical interpreter agree, as do all six
+standard digest/XOF profiles and streaming partitions across pages.
+
+An alternating five-sample experiment over 8,192 permutations on DE3
+measured the isolated pair-rotation change at 136.492/106.074 ms
+(original/new), a 22.3% reduction. A separate fixed-schedule experiment
+measured 130.793/89.278 ms; the final column-shared and batched source
+has different geometry. Its seven-sample 1 MiB SHA3-256 and SHAKE256
+(256-byte output) medians were 96.341 and 100.780 ms, versus 2.364
+and 2.306 ms for the host provider on the same host. This is not
+hardware SHA-NI acceleration or a claim of whole-implementation
+constant-time behavior.
+
+`selfhost/mlkem-polynomial.gs` implements the FIPS 203 degree-256 ring
+over canonical residues modulo 3329: forward and inverse NTT,
+degree-one transform-domain multiplication, and ordinary ring
+multiplication via those operations. Twiddles are powers of 17 in
+seven-bit-reversed order, checked against independent modular powers.
+Seven stages of 128 butterflies derive all addresses from public clocks.
+The product reduction uses 5039 = floor(2^24/3329). For a nonnegative
+product n <= 3328^2, the split base-4096 calculation gives
+floor(n*5039/2^24). This differs from floor(n/3329) by at most one;
+the remaining value is below twice the modulus and a modular sign-bit
+correction produces its canonical residue. The complete product input
+interval of 11,075,585 values was exhaustively checked against the
+independent remainder operation. This is finite-domain evidence for
+that reduction, not a complete cryptographic security proof.
+
+The packed u16 physical projection uses a 1,536-byte logical workspace
+(two polynomials and two public tables). The original arithmetic
+kernel was 2,134 bytes; the expanded ML-KEM kernel is 4,343 bytes. A comparison of 1,024 ring products with the additional raw
+word ABI measured 43.276 ms for u16 and 39.779 ms for u32, so u16 was
+selected for half the workspace at a modest execution-time cost.
+The public adapter admits canonical 256-coefficient arrays, preserves
+both inputs and exposes `nativeMlKemNtt`, `nativeMlKemInverseNtt`,
+`nativeMlKemMultiplyNtts` and `nativeMlKemPolynomialMultiply`.
+The same source now also owns field addition/subtraction, coefficient
+compression/decompression, and centered-binomial noise sampling. The
+host adapter composes these operations with the GS SHA-3/SHAKE kernel
+to implement all three FIPS 203 ML-KEM profiles (512, 768 and 1024).
+Public matrix rejection sampling and the wire-format packing and
+protocol composition remain host code; randomness uses the host
+standard random provider. Key generation, encapsulation, decapsulation
+and implicit rejection are implemented. Deterministic seed entries
+enable key import and independent conformance vectors. OpenSSL 3.5
+produced identical public keys, ciphertexts and shared secrets for the
+same synthetic seeds, and cross-decapsulation including damaged
+ciphertexts agreed for all three profiles. Compression/decompression
+was checked exhaustively across each supported field and wire width.
+No rejection flag is returned; the comparison uses the host
+timing-safe equality primitive and masked selection. Neither the
+whole runtime nor its timing behavior has an independent security
+audit. The existing production provider remains unchanged.
+
+A warm DE3 experiment (21 samples per profile, three warmups) measured
+median key generation/encapsulation/decapsulation in milliseconds:
+0.673/0.745/0.997 (512), 1.156/1.246/1.617 (768), and
+1.598/1.736/3.035 (1024). These include the host composition and are
+not a performance comparison against an optimized ML-KEM provider.
+
+`selfhost/mldsa-polynomial.gs` implements the FIPS 204 degree-256 ring
+modulo 8380417 and eight-stage forward/inverse NTT with root 1753.
+The new high-word multiplication supports reduction using
+2^23 congruent to 8191 modulo q. The canonical product fits 46 bits;
+two low/high-word folds and a final correction establish the field
+residue without integer division. A separate independent reference
+checked 100,000 deterministic products plus boundary values, the full
+FIPS root ordering, inverse transform and schoolbook ring
+multiplication. The original arithmetic kernel was 1,800 bytes, with a
+3,072-byte logical workspace. Standalone isolated native x86-64
+execution matches the interpreter.
+
+### Pure ML-DSA and fused lattice arithmetic
+
+The GS source now owns field addition/subtraction, Power2Round,
+HighBits/LowBits, hint construction and use, public key scaling, and
+constant-count coefficient norm scans. Exact integer references
+checked rounding and decomposition for all 8,380,417 canonical
+coefficients and both gamma2 profiles. The host adapter composes the
+GS arithmetic and SHAKE with FIPS 204 encoding, sampling and
+rejection-loop orchestration. All three pure ML-DSA profiles (44, 65,
+87) implement key generation, signing and verification, including
+byte contexts. OpenSSL 3.5 gives identical public keys and deterministic
+signatures for all profiles with empty and nonempty contexts; both
+verification directions agree. Verification checks sparse hint
+canonicality, response norms, message and key binding.
+
+ML-KEM and ML-DSA share coefficient packing, scratch lifetime and a
+packed dot-product ABI. A whole row of products and additions
+executes in GS without transferring intermediate polynomials. The
+public tables and original single-polynomial entries retain their
+geometry. Staging is cleared after use. Seven alternating samples of
+512 rows on DE3 measured separate/fused medians of 39.965/22.389 ms
+for four ML-KEM columns and 56.013/36.061 ms for seven ML-DSA columns.
+These are row-kernel reductions of approximately 44% and 36%, not
+full-protocol speedups. Generated kernels are 4,343 and 5,059 bytes.
+Every supported row extent was independently checked for equivalent
+sums and preservation of both operands.
+
+Twenty-one synthetic fixtures per ML-DSA profile, after three warmups,
+gave DE3 median keygen/sign/verify times (ms) of 2.400/4.861/2.300
+(44), 3.634/9.142/3.302 (65), and 7.267/14.653/6.322 (87).
+These include host composition and variable signing rejection work.
+
+The pure ML-DSA APIs use host entropy by default. HashML-DSA prehash
+variants, specialized SHA-NI lowering, and independent cryptographic
+and side-channel review remain separate work. Fixed-count scans and
+buffer clearing do not prove constant-time behavior or physical
+erasure. Secret sampling and signing retain variable algorithmic
+work, and host JIT execution is not a timing proof.
+
+The existing DSSE deployment envelope supports owner-selected
+`signatureBackend:"gs"` for ML-DSA-65 verification and
+`createNativeMlDsaReleaseSigner(seed)` for source-owned signing.
+The signer exposes its canonical public SPKI identity and a close
+operation that clears owned key bytes. The CLI signing key entry
+`{algorithm:"ml-dsa-65",seedFile:"seed.bin"}` reads an owner-supplied
+32-byte seed; the host-provider key file path remains supported.
+Trust files can select the same signature backend. Ed25519 and the
+default production provider remain unchanged. Existing key identities,
+release envelopes, journal records and verification semantics are
+preserved; hybrid signing, cross-provider verification, tamper
+rejection, CLI and durable activation were tested.
+
+The two kernels regenerate byte-for-byte from their GS source, and
+their declared workspace-length contracts are established. Isolated
+standalone x86-64 ELF executions match their canonical interpreter.
+Tests independently compare every SHA-3/SHAKE profile at rate
+boundaries, streamed XOF reads, NTT against a reference transform,
+and polynomial products against schoolbook multiplication. The
+combined SHA/HMAC/HKDF, AES-GCM, PQ arithmetic and binary-store
+regression passed 23 of 23 tests without skips. The subsequent integration cycle fixed the two named-record parser
+failures at their source. Continuation argument links now carry an
+optional label token, preserving the same graph geometry; the decoder
+constructs explicit canonical record fields, and untyped dotted
+references use the longest admitted binding. Typed portable IR
+remains explicit. Parser, frontend, module-index and symbol seeds
+were regenerated. The compiler/bootstrap and native frontend suite
+passed 14 of 14 tests, including the previously failing round trips.
+The separate crypto, binary, release, native ELF and record-compiler
+suite passed 68 of 68 tests, including all ML-KEM profiles and the new
+ML-DSA arithmetic. These are targeted integration runs, not a full
+repository test run.
+
+Five alternating 1 MiB streaming samples on the shared DE3 host
+measured host/GS SHA-256 at 0.628/27.568 ms, SHA3-256 at
+2.322/131.246 ms, and SHAKE256 (256-byte output) at 2.219/143.383 ms.
+For 256 polynomial products, independent JavaScript schoolbook
+multiplication measured 67.773 ms versus 12.344 ms for the GS NTT
+adapter. These are specific measured implementations, not a comparison
+against an optimized native ML-KEM implementation. Hardware acceleration,
+formal algorithm equivalence and side-channel evaluation are still
+needed; the standard production crypto provider remains unchanged.
+
+### Source-owned hardware cryptographic projection
+
+Two complete-block boundaries are now available in the canonical
+record compiler: `sha256_chain` in `selfhost/sha256.gs` and
+`aes256_ctr_expanded` in `selfhost/aes-gcm.gs`. SHA accepts the
+existing 96-word workspace followed by complete 64-byte blocks;
+AES accepts the 104-word GCM workspace with an expanded AES-256
+key, counter words and complete 16-byte blocks. The result retains
+the same mathematical owned region and clears its temporary working
+words. SHA input framing and AES authentication remain separate
+operations; the latter entry is an internal counter-mode primitive,
+not an authenticated encryption protocol.
+
+For Linux x86-64 with `regionOptions:{kind:"u32",recordExtent:N,
+cryptoAcceleration:"auto"}`, the regular record kernel is emitted
+first as the canonical fallback. `N` is the header extent plus
+the complete-block extent. The existing linker incorporates
+`selfhost/x86-crypto.gs` templates only when the full sorted
+dependency closure matches the corresponding pinned semantic
+identity, not merely an entry name. Changing any relevant
+function or selecting `cryptoAcceleration:"scalar"` preserves
+ordinary lowering. The hardware entry admits the exact record
+geometry, checks CPU features by CPUID, and jumps to the canonical
+scalar entry if the extension is absent. This is one freestanding
+ELF, with no native addon, external assembler, dynamic linker or
+cryptographic library at runtime. Other GS programs retain ordinary
+target selection.
+
+SHA uses SHA256RNDS2, SHA256MSG1 and SHA256MSG2 over four rolling
+message vectors and the two specified SHA state groups. AES loads
+its expanded round keys into XMM registers and uses AESENC and
+AESENCLAST, with explicit word byte-order conversion. Both clear
+their temporary XMM state before returning. The original record
+entry protocol and optional syscall isolation are unchanged.
+The manifest records the hardware feature set, source closure,
+template identity, exact extent and fallback location. The ELF
+verifier independently decodes the entry and compares the entire
+kernel with fresh canonical lowering, including both hardware
+and fallback bytes. The 11 declared template geometry contracts
+are proven. This evidence is not an independent proof of the
+hardware algorithm or its complete side-channel behavior.
+
+Differential tests compare the entire returned region with ordinary
+native GS and the canonical interpreter (including arbitrary input
+words, counter wrap and preserved workspace), standard SHA-256
+digests at padding boundaries and AES-256 CTR with the independent
+host provider. A changed dependency disables the hardware projection;
+altered executable bytes, mismatched verification mode and wrong
+record extent are rejected. QEMU qemu64 execution of the same
+images, without SHA-NI/AES-NI, reproduced the native outputs.
+
+On DE3 AMD EPYC Genoa, seven alternating samples with two warmups
+measured complete isolated ELF invocation over a 1 MiB payload,
+including process launch and transfer of the entire region.
+SHA-256 scalar/auto medians were 78.911/17.551 ms (4.50x);
+AES-256 expanded CTR was 526.622/23.233 ms (22.67x).
+The hardware prefixes add 1,124 and 571 bytes respectively; the
+regular scalar code remains present. These are whole-process
+comparisons, not raw instruction throughput or comparisons of
+complete authenticated GCM.
+
+### Complete dynamic AES-GCM hardware projection
+
+The existing canonical `aes256_gcm_seal` and `aes256_gcm_open`
+entries now also have source-closure-bound hardware projections.
+They retain the existing u32 owned region and four public scalar
+arguments (ab/db block counts and an/dn byte lengths), with no
+fixed-size image per record. Admission checks the region base and
+span, the caller's exact scalar domains, the ceil-divided block
+counts and required extent before any write. The accelerated box
+covers each AAD/data length through 65,536 bytes, the existing
+packed crypto adapter's record profile. Other shapes or domains
+use the ordinary scalar entry, including its original rejection
+semantics. CPUID requires AES, SSSE3 and PCLMULQDQ; absence of
+any feature uses the same canonical fallback. Neither the source
+language nor ordinary lowering acquires a new size restriction.
+
+The source-owned x86 fragments expand AES-256 keys with
+AESKEYGENASSIST and encrypt counter blocks with AESENC/AESENCLAST.
+GHASH converts the standard bit ordering into reflected polynomial
+coefficients using nibble shuffles in registers; four 64-bit
+carry-less partial products and three carry-less reduction products
+fold the 256-bit product modulo x^128+x^7+x^2+x+1. The public
+tail geometry selects the canonical padding masks. Seal
+authenticates ciphertext. Open authenticates the complete padded
+ciphertext and length block, compares all 128 tag bits, and only
+on success executes CTR. The same output status, tag, AAD,
+data and unused words are preserved as in the source model.
+Both return paths clear the first 96 words and XMM temporaries.
+This is explicit cleanup, not a physical erasure guarantee.
+The hardware entry uses the original isolated Linux ELF protocol.
+No native addon, host cryptographic library or assembler is
+required for its execution.
+
+All 42 declared template geometry contracts were established and
+their generated seed is reproduced from GS source. Differential
+tests compare the complete owned region against scalar lowering
+for every partial-tail size, empty messages, extra region words,
+records up to 64 KiB, modified AAD/ciphertext/tag, invalid geometry
+and changed source. Representative native and canonical
+interpreter results and independent OpenSSL ciphertext/tag
+oracles agree; failed authentication retains ciphertext and
+publishes no decrypted data. QEMU without AES-NI/PCLMUL executes
+the same images via scalar fallback. The verifier independently
+decodes the ELF entry and exactly replays the source-bound
+instruction templates; these results are not a full independent
+ISA equivalence or side-channel proof.
+
+On the shared DE3 AMD EPYC Genoa host, seven alternating measured
+samples with two warmups, 512 bytes of AAD, and one isolated ELF
+process per 64 KiB record gave scalar/hardware medians of
+70.475/10.382 ms for seal and 55.920/4.131 ms for open.
+At 4 KiB, process launch and IPC dominated: 9.200/7.525 ms for seal
+and 8.740/10.096 ms for open. These are whole-process measurements
+and are sensitive to concurrent server activity.
+
+A separate measurement-only C harness executed the verified
+native record code directly in an aligned private region, with
+one input copy and return check per call, and checked the complete
+result after each sample. The temporary harness and binaries
+were removed. Seven alternating 32-record samples (two warmups)
+gave scalar/hardware medians, in milliseconds, of
+102.064/0.305 (4 KiB seal), 110.938/0.289 (4 KiB open),
+1638.909/4.281 (64 KiB seal), and 1956.275/4.415 (64 KiB open).
+These compare the two GS machine implementations, not an optimized
+third-party crypto provider. Hardware prefixes are 2,382 bytes
+for seal and 2,448 for open, retaining the portable fallback.
+The JS/WASM streaming API, binary-store provider selection and
+default production crypto provider remain compatible and unchanged.
+
+### Resident native record execution
+
+The existing record compiler accepts an optional
+`regionOptions.resident:{capacityBytes:N}`. The GS-owned ELF entry
+allocates one private arena at process startup, reuses the original
+record header and region-vector ABI for each request, and writes
+a response frame consisting of two u64-le words (status and byte
+length) followed by the exact payload. The same scalar, owned
+integer collection, zero-owned and checked compact-byte projections
+are used. Header geometry and the owner-selected arena capacity are
+admitted before payload reads. EOF at the start of a new header
+exits normally; truncated headers/payloads or malformed geometry
+terminate the process rather than desynchronize the stream.
+After a complete input frame, mathematical/representation rejection
+produces status 3 and an empty payload, permitting the next request.
+The used logical arena and stack frame are cleared after every
+completed response, including rejection. This is explicit cleanup,
+not a guarantee of physical erasure after interruption.
+
+The independent ELF protocol decoder checks the single mapping,
+header EOF semantics, exact response framing, branch targets,
+capacity admission, cleanup and loop. The existing seccomp effect
+boundary still admits only the original read, write, anonymous
+mapping and exit operations. No new executable-memory or network
+permission, runtime library or addon is required. The 48 declared
+record-entry template contracts are proven; this is geometry
+evidence, not an independent ISA-equivalence proof.
+
+`openNativeResidentExecution(program,name,image,{verification,timeout})`
+verifies captured executable bytes before launching the isolated
+image through the same private unlinked descriptor used by the
+one-shot deployment launcher. It serializes captured request
+snapshots, checks framing against the verified input/output
+manifest, returns only complete responses, and fails the session
+rather than retrying an ambiguous exchange. An optional owner-set
+timeout aborts the process. `close()` completes queued work and
+checks clean EOF; `abort()` terminates the session. This host
+transport is transitional JS framing, not the implementation of
+the machine protocol or its computations.
+
+`openNativeActiveResidentDeployment(store)` selects the already
+authenticated active image and pins its release/generation for
+the lifetime of the session. A new activation does not silently
+change an existing session; a new open selects the new verified
+head. The signed protocol digest includes response framing for
+resident artifacts, preserving old nonresident statements.
+
+The canonical `aes256_gcm_record` entry selects seal/open through a
+Boolean scalar. It shares AES key expansion, GHASH AAD preparation
+and all hardware fragments, with the same CPUID scalar fallback.
+The combined hardware closure is identity-bound and opens only
+after authenticating the full ciphertext. The optional
+`openNativeResidentAes256Gcm()` API uses the same byte framing
+and output projection as the existing WASM adapter. Its single
+isolated process handles both operations and authentication failures,
+with a 131,488-byte arena for the original 64 KiB data and 64 KiB
+AAD profile. The synchronous binary store still uses its existing
+provider; no production service is automatically switched.
+
+A DE3 experiment used five alternating measured samples after one
+warmup, each 32 records (16 seal, 16 open), 512 bytes of AAD,
+checking every returned word against independent OpenSSL outputs.
+Both routes used the same combined hardware kernel and isolation.
+One-shot/resident medians were 451.791/16.483 ms for 4 KiB and
+664.531/53.070 ms for 64 KiB, or approximately 27.4x and 12.5x
+end-to-end speedup on that shared host. Executable sizes were
+31,316 and 31,578 bytes. Resident startup and verification are
+outside the measured repeated-call interval; all IPC, framing,
+input copies, native processing and output checks are included.
+These are comparisons of two GS execution protocols, not of
+third-party cipher throughput. No persistent benchmark files or
+services were installed.
+
+### Composed internal machine projections and packed output views
+
+Previously the hardware projection was selected only at the
+external record entry. The record compiler now also admits a
+source-closure-bound internal projection at an ordinary typed
+function call. The first supported specialization is the canonical
+`sha256_chain_range(s,start,blocks)` over a disjoint window of
+packed words. The machine routine checks the region geometry and
+the actual signed/unsigned argument widths before entering
+SHA-NI. It preserves the caller's arena coordinates and returns
+the original vector on fallback, or a normal successful record
+result after execution. The canonical scalar body remains the
+fallback for invalid geometry, absent CPU features or changed
+source. The scalar selection also disables internal projections.
+The existing linker and native record machine intern identical
+machine routines across domain specializations; each specialization
+retains its own ordinary scalar implementation. The manifest
+reports the shared routine, all represented argument signatures
+and the number of uses. The general machine emitter checks the
+typed signature, rather than knowing the SHA operation.
+
+The new `outputSpan` projection on a u32 owned region exposes an
+exact contiguous byte range, specified by three result words
+(status, start-byte, length). Unlike the earlier compact-byte
+projection, it requires no byte-per-word transformation or
+compaction. The independent entry decoder checks status, the
+extent of the metadata words, start <= first-region byte length,
+and length <= remaining bytes before any output. Both ordinary
+and resident ELF entries write directly from the admitted span,
+including unaligned and empty spans. The resident protocol still
+clears the full used region and frame after publication. Manifest
+output identifies the projection and the signed deployment
+protocol digest binds it.
+
+`sha256_protocol` composes complete SHA-256, HMAC-SHA256 and
+HKDF-SHA256 operations inside one owned region. The canonical
+SHA compression law is unchanged. Saved initial state, padding,
+long-key hashing, HMAC inner/outer passes, HKDF extraction and
+expansion all use source-owned GS calls; intermediate digest
+and key words never cross the host protocol. HKDF places the
+previous digest immediately before the immutable info bytes
+and updates the single counter byte in place, avoiding an info
+copy on each expansion. The protocol explicitly clears scratch
+and input words before publishing its output span. The raw
+region receives the existing SHA workspace (IV and round
+constants); the byte API initializes that workspace from GS.
+The optional `openNativeResidentSha256` API provides asynchronous
+sha256/hmac/hkdf methods and owner-selected arena capacity,
+reusing the same verified resident transport. The legacy
+streaming API remains available and is not switched automatically.
+
+Tests compare the internal call path against the scalar
+machine and interpreter, including wide and invalid arguments,
+modified source and QEMU without SHA-NI. The packed span tests
+exercise unaligned output, out-of-range metadata and continuation
+after rejection. The resident protocol agrees with independent
+SHA/HMAC implementations, RFC 5869 known-answer output and
+independent HKDF composition for empty data, message/key padding
+boundaries, 64 KiB data, long info and the full 8,160-byte HKDF
+output. One 1,187-byte shared SHA-NI routine served three
+specializations in the measured image. The new protocol is
+31 KiB of executable code (31,408 bytes in the measured
+262,144-byte arena build), with no dynamic library in the
+isolated process. Fresh replay and these differential checks
+do not constitute a full independent ISA or side-channel proof.
+
+Five alternating DE3 samples after one warmup measured
+the existing GS WASM adapter / resident native / host crypto
+medians (ms), including byte framing and output checks:
+32 SHA-256 operations on 64 KiB: 54.346/11.932/1.337;
+32 HMAC operations on 64 KiB with an 81-byte key:
+49.270/12.063/1.412;
+eight 8,160-byte HKDF outputs with 128-byte IKM,
+81-byte salt and 1,024-byte info: 75.818/52.470/1.868;
+eight SHA-256 operations on 1 MiB: 204.767/35.055/5.193.
+These are shared-host end-to-end measurements, not isolated
+instruction throughput. The native API eliminates intermediate
+host calls but still pays pipe transport and input copying.
+The production provider and synchronous binary store are unchanged.
+
+### Complete composed post-quantum protocols
+
+The existing FIPS 202 Keccak permutation now accepts a relocated
+word workspace. The original zero-based streaming APIs remain
+compatible. `selfhost/pq-packed.gs` shares one packed bit codec,
+sponge padding/absorption/squeeze path, and rejection sampler
+between the FIPS 203 and FIPS 204 computations. The packed
+codec is tested independently at widths 1 through 24 and the
+relocated sponge at every standard rate and message boundary.
+The existing lattice kernels expose the same accumulation law
+at arbitrary disjoint polynomial coordinates.
+
+`selfhost/mlkem-protocol.gs` owns complete deterministic
+key generation, encapsulation and decapsulation for 512, 768
+and 1024, using an 8,192-word (32 KiB) arena. Matrix rows,
+CBD noise, NTT, compression, key encoding, SHA-3, SHAKE and
+implicit rejection are composed in the same GS transaction.
+Encoded key coefficients and private-key hash integrity are
+checked. Ciphertext comparison scans the entire encoded
+ciphertext and selects the standard implicit-rejection secret
+without an exposed rejection flag.
+
+`selfhost/mldsa-protocol.gs` owns pure ML-DSA-44/65/87
+key generation, signing and verification, including message
+and context binding, small-coefficient and challenge
+sampling, nonce progression, norm scans, sparse hint encoding
+and decoding, and the standard signature rejection conditions.
+The transform-domain matrix is retained across the signing
+attempts. Its minimum region is 32,432 words (129,728 bytes)
+plus the packed message/context; the caller selects the arena
+capacity. The protocol uses the existing mathematical NTT,
+rounding and decomposition laws rather than a second
+implementation.
+
+Sampling operates on a public execution quantum. If the
+quantum does not contain enough accepted coefficients, the
+result contains only a retry code; the transport repeats the
+same captured seed/input with a larger quantum. This preserves
+the standard deterministic rejection stream and never accepts
+a partially sampled polynomial. The source clears scratch
+and input before publishing the checked byte span; resident
+ELF also clears the used region after publication. The
+ordinary byte adapters validate wire extents and supply public
+initial tables and OS entropy. The raw region entries expect
+these canonical tables. These properties do not establish
+constant-time behavior, physical erasure under interruption
+or FIPS certification.
+
+Both registered source closures compile to a verified isolated
+resident ELF and a reproducible whole-graph WASM seed.
+`openNativeResidentMlKem` and `openNativeResidentMlDsa`
+use the existing resident deployment transport.
+`createNativeComposedMlKem` and `createNativeComposedMlDsa`
+use the same byte-transaction adapters with the in-process
+WASM projection, with no intermediate host polynomial or
+digest calls. Existing synchronous APIs and production
+provider selection remain unchanged.
+
+On DE3, all six profiles agree with OpenSSL's independent
+deterministic public keys, ML-KEM ciphertexts and shared
+secrets (including implicit rejection), and ML-DSA signatures
+with empty and nonempty contexts. Both native and composed
+projections agree with the previous GS implementation.
+Malformed field encodings, private-key integrity errors,
+noncanonical hints, invalid contexts and extents, changed
+messages and continuation after rejection are covered.
+The two protocol source closures establish all 20 declared
+geometry contracts, not full protocol or timing proofs.
+
+Five alternating samples of eight deterministic operations,
+after one warmup, measured previous GS/WASM orchestration
+versus resident ELF on the shared DE3 host (milliseconds per
+operation): ML-KEM-768 key generation 1.642/3.893,
+encapsulation 1.470/3.660, decapsulation 1.535/6.795;
+ML-DSA-65 key generation 5.147/13.040, signing 9.194/21.060,
+verification 3.879/9.513. Resident image sizes were 66,190
+and 95,403 bytes. The native path removes intermediate host
+traffic but is not yet the fastest backend. A separate
+alternating experiment with the whole-graph WASM projection
+gave previous/composed medians of 1.104/0.905 for KEM key
+generation, 4.675/4.019 for DSA key generation and
+9.651/6.698 for DSA signing. These shared-host measurements
+include framing and checks; they are not an optimized
+third-party provider comparison. No production switch or
+new external dependency was made.
+
+### Canonical record memory admission and automatic SIMD
+
+The physical record compiler may select `memoryChecks:"admitted"`
+for flat owned integer regions. A field memory operation is
+marked only after the checked layout and monotone field-slack
+law establish its address formula. The public wrapper admits
+each complete region and its relocation using exact wide
+arithmetic. The logical index test (or the admitted minimum
+record count) and the field representation test remain in the
+program. The machine emitter consumes the matching field
+extent marker instead of repeating a physical end-address
+comparison at every load/store. Nested typed spans and
+materialization retain physical checks. The ordinary
+`memoryChecks:"checked"` mode remains available for existing
+artifacts and independent comparison. `minimumRecords` is an
+optional public region admission distinct from a fixed extent.
+
+`src/native-record-vector-machine.mjs` recognizes independent
+owned u32 iteration maps from the actual canonical GS graph,
+not from a list of cryptographic names. It expands closed
+total scalar callees into a shared modular word DAG. Ordinary
+exact additions/subtractions/multiplications may be projected
+under a modular word operation; an exact output is eligible
+only when its representation is established. Conditional
+word expressions use all-bits Boolean masks. Signed and
+unsigned comparisons require independently sufficient
+operand ranges; arbitrary i64 comparisons are not narrowed.
+The source-owned scalar path remains the reference.
+
+Contiguous affine lane addresses and stationary broadcasts
+are normalized across multiple captured integers and constant
+factors. Captured coordinates are computed once in a private
+stack frame with signed overflow checks. The exact count may
+be a literal, scalar parameter or the owned collection length.
+All read and write intervals are admitted before any mutation;
+distinct write spans must be disjoint, read spans must be
+disjoint or exactly coincident lane-for-lane, and a stationary
+read must be outside all writes. All operands of a multi-output
+step are evaluated before publication. Overlap, invalid extent
+or an unsupported expression retains the original scalar
+implementation. Pure conditional branches may be evaluated
+together only after all their read spans are admitted.
+
+`selfhost/x86-vector.gs` owns VEX3/EVEX prefix geometry and
+the CPU/OS capability templates. The target derives AVX2
+eight-lane and AVX-512F sixteen-lane implementations from the
+same DAG. The public record wrapper checks CPUID, OSXSAVE
+and XCR0 once per invocation and stores the admitted lane
+capability in a reserved callee-preserved register (R15).
+Internal maps share that capability rather than repeating
+CPUID. AVX-512 is selected for an admitted sixteen-lane
+quantum; eligible eight-lane and scalar paths remain present.
+Nonmultiple counts use a masked final quantum: AVX2
+VPMASKMOVD and AVX-512F opmask loads/stores suppress
+every inactive lane's memory access. Constant multiple
+counts use unmasked memory instructions. Small counts retain
+the scalar route. The inactive-lane guarantee is tested with
+a protected page directly following the active region, not
+only with allocated padding. Both CPU fallbacks are exercised
+under QEMU in addition to real isolated Linux execution.
+
+The allocator compares several pure DAG dependency orders
+using actual live-register pressure. A dying operand can
+be reused as its consumer's destination. Constants, captures
+and proven-disjoint stationary broadcasts are retained
+outside the loop when the live-register plan fits. Each
+vector width is planned independently; a failed register
+placement for one width does not discard the other.
+The vector and used opmask registers are cleared before
+returning, and the private coordinate frame is released.
+`vectorization:"avx2"` emits the eligible eight-lane path;
+`"auto"` may also emit the wide path; `"scalar"` retains the
+ordinary compiler route. The manifest records maps, spans,
+tail policy, comparisons, coordinate slots, lane schedules,
+peak registers, invariant registers and destructive reuse.
+Canonical replay binds the selected options to the image.
+These are sufficient admission arguments and differential
+machine evidence, not a complete independent ISA or timing
+proof.
+
+The ML-KEM and ML-DSA NTT stages expose contiguous butterfly
+groups using their existing common forward/inverse lane laws.
+Stationary twiddle reads remain part of the mathematical step:
+overlap with a twiddle table or short region preserves the
+original flattened scalar order. The small-width stages use
+the flattened clock. ML-DSA transform-domain accumulation
+and products also use the generic map projection. The optional
+resident PQ constructors now select admitted memory and
+automatic vectorization by default, with explicit scalar and
+AVX2 alternatives. Legacy synchronous APIs and production
+services are unchanged. The two polynomial and two whole
+protocol WASM seeds are regenerated from the same source.
+
+Seven alternating samples of eight operations after one
+warmup on DE3 compared the same grouped source with checked
+scalar / admitted scalar / admitted AVX2 / admitted auto
+(median ms per operation):
+ML-KEM-768 keygen 3.711/3.191/3.436/2.908,
+encapsulation 2.979/3.278/2.664/2.741,
+decapsulation 3.933/3.968/3.679/3.577;
+ML-DSA-65 keygen 11.465/10.313/9.331/9.705,
+sign 16.139/12.241/11.530/12.379,
+verify 12.003/10.205/9.376/9.211.
+The checked builds contained 176 and 235 static physical
+field checks respectively; admitted builds discharged those
+checks without removing logical index or representation
+checks. Checked/auto executable sizes were 73,031/72,672 and
+99,814/101,218 bytes. The shared host is variable and wider
+vectors are not always the fastest choice; these are measured
+end-to-end comparisons, not peak instruction throughput.
+A separate non-cryptographic-name word-map experiment applied
+32 dependent rounds to 4,096 output words and two disjoint
+input vectors (12,288 words total). Five alternating samples
+of four operations after one warmup, checking the entire
+returned region, gave 2.633/1.574/0.408/0.345 ms per request
+for the same four modes. This is 7.63x checked scalar to auto
+on that specific repeated map, not a general program speedup.
+Whole-graph WASM remains a supported alternative.
+
+#### Whole-graph word-map fusion and temporal recurrence
+
+The same record projection now analyzes an owned version chain
+through closed collection-returning calls and counted maps.
+Equal lane counts and exact normalized affine coordinates
+identify the same mathematical cell across successive stages.
+Each phase sees its old state; only after all its right-hand
+sides are lowered does the version map advance. A subsequent
+read of that exact cell uses the earlier DAG value rather than
+a physical load. The final writer of each cell is the only
+store. Dead intermediate values disappear from the liveness
+schedule. Distinct affine identities must be disjoint for
+fusion, even when their addresses might coincide dynamically;
+otherwise the original ordered passes execute. Different
+counts, changing coordinates, non-admitted scalar captures,
+and unsupported graph shapes retain the ordinary route.
+
+A closed outer recurrence over such maps can interchange its
+round and lane clocks. Reads of output spans that precede their
+first write become loop-carried vector values. Immutable
+per-quantum inputs are retained when register pressure permits.
+Simultaneous state updates use the existing parallel-register
+move law, including swaps. The round count may be a public
+scalar parameter, region length or literal. The complete
+result is written once after the final round, including masked
+tails; zero/negative counts and unsupported runtime aliases
+retain exact scalar semantics. When no live state feeds a
+subsequent round, only the last round is evaluated. Independent
+modular translations have a stronger exact law: repeated
+addition/subtraction of a state- and round-independent delta
+uses r*delta modulo 2^32; repeated XOR uses delta only when r
+is odd. This eliminates the outer mathematical clock, not
+merely its memory traffic. The compiler derives these forms
+from the actual version DAG without a named workload list.
+
+Coordinate admission subtracts the normalized affine forms
+and the actual count variable before taking interval bounds.
+Thus [0,n) and [n,2*n) are proved disjoint without treating
+their shared n as independent unknowns, and a whole-region
+map proves its extent against the same length. The emitted
+manifest separates static span/dependence admissions from
+remaining runtime comparisons. Captured-coordinate overflow
+checks remain in place. The existing canonical byte replay
+includes all these derived decisions; independent ISA and
+constant-time verification are separate work.
+
+The optional `loopFusion:false` selects the same vector
+lowering without whole-graph/temporal fusion for comparison.
+The default is enabled for eligible vectorized owned u32
+regions; ordinary scalar and typed materializing paths keep
+their existing semantics. This does not require changes to
+application GS source or introduce new runtime dependencies.
+
+#### Finite-word affine recurrence reduction
+
+The vector version DAG is also normalized by
+`src/native-word-recurrence.mjs` through the existing exact
+integer polynomial basis. Addition, subtraction and
+multiplication commute with reduction modulo 2^32.
+Round-independent word subexpressions outside that ring
+are opaque coefficients; comparisons, shifts and high
+products are not falsely normalized as polynomial laws.
+Only a proved affine dependence on the incoming state is
+eligible. Nonlinear state updates retain their ordered
+register clock.
+
+An independent update x := a*x+b is an affine operator
+over the word ring. Its square is (a*a,a*b+b). The
+generated AVX2/AVX-512 path consumes the admitted round
+count by binary powering, with at most 32 bit steps for
+the current word-count ABI. Constant coefficients and a
+constant count are evaluated at compilation through the
+shared exact matrix multiplication law, reducing after
+each product. No division by a-1, invertibility or prime
+field assumption is needed.
+
+A unit-scale update with a polynomial in the round clock
+uses the existing certified discrete antiderivative. Each
+moment has a checked rational numerator and denominator,
+including its zero base and unit-step difference. The
+compiler evaluates the numerator modulo 2^64, cancels the
+power-of-two denominator, and multiplies by the inverse
+of the odd denominator modulo 2^32. This retains the
+exact quotient's low word instead of dividing a truncated
+32-bit numerator. The public clock moments are independent
+of the lane data and may remain in invariant registers.
+Degrees 0 through 32 are checked against an independent
+integer telescoping identity at counts including 2^32-1.
+
+For coupled states with a constant matrix A and arbitrary
+round-independent lane biases b, the same affine law is
+the augmented matrix [A I; 0 I] acting on [state,b].
+A constant count yields its reduced power at compilation.
+For the small dynamic coupled operators admitted by the
+current code-size and register planner, the upper blocks
+[A S] are powered once per record invocation in scalar
+scratch; the resulting coefficients are shared across
+all vector quanta. The scratch contains public coefficients,
+not lane values. The final result is a simultaneous matrix
+application to the original state and bias vectors. The
+runtime preparation and compile-time projection agree
+with independent dense modular powering, including
+singular/even coefficients and a maximum 32-bit count.
+The existing exact span admission, masked tail semantics
+and ordered fallback are retained. The new manifest
+records the reduction law, certified clock moments, matrix
+width and whether power preparation is shared or static.
+These are exact algebraic reduction laws and differential
+machine evidence, not an independent full ISA proof.
+
+On DE3, two public corpora of two complete frames each,
+five alternating repeats, exercised approximately 2045
+to 2049 lanes over 512 rounds. Compared with unfused auto
+execution, the selected fused AVX2 independent affine
+route measured median 2.606/0.341 ms and 0.711/0.279 ms
+(old/new by corpus). The common confirmation rule
+selected the new route, estimated a conservative saving
+of 108,508 ns per call and a break-even of 6,926 calls.
+The polynomial-clock and coupled-matrix examples also
+matched all full scalar results; the paired timing rule
+retained their unfused incumbent on the variable shared
+host. The coupled auto fused/unfused medians were
+0.261/0.536 and 0.209/0.377 ms, but the confirmation
+threshold was not met. No production provider switch
+or new external dependency was made.
+
+#### Nonlinear finite-word recurrence reduction
+
+The same finite-word polynomial projection now supports exact
+nonlinear function composition and polynomial observable closure.
+For a univariate integer polynomial evaluated modulo 2^32, write
+the polynomial in the falling-factorial basis. Each basis element
+of order k is divisible by k! at every integer argument.
+Since v2(34!)=32, all orders >=34 vanish as functions. The remaining
+34 coefficients are canonical modulo 2^(32-v2(k!)). Their exact
+values follow from successive finite differences at the complete
+determining grid 0 through 33, after cancelling the even factorial
+factor and inverting the odd factor. The implementation also
+checks reconstruction of the entire grid.
+
+This quotient is closed under composition. For constant-count
+recurrences, the compiler constructs the composed function by
+binary powering at compile time. For dynamic word counts, equality
+of canonical functions proves universal eventual periodicity, not
+merely repetition along a sampled input trajectory. If the bounded
+search establishes no short period, the compiler constructs the
+32 binary function powers. Both routes evaluate the selected
+function in falling-factorial Horner form using ordinary word
+operations. AVX2 and AVX-512 share a single immutable coefficient
+table for each distinct function. For example, x := x*x has
+transient 30 and period 1; x := x*x+1 has transient 21 and period 2.
+These are equalities in the finite polynomial function quotient.
+
+For polynomial coupled recurrences, the existing exact integer
+state operator constructs and checks a finite pullback closure
+over monomial observables. A nilpotent difference from identity
+permits a finite binomial expansion. The vector compiler reduces
+that expansion modulo 2^32 and uses certified binomial moments
+with the same rational denominator cancellation as clock sums.
+For x := x+y*y, y := y+b (simultaneous updates), the closure
+contains four coordinates, and only three difference powers
+are needed. The coefficients may depend on immutable lane data.
+
+An independent state-dependent bitwise expression built from
+AND, OR and XOR is reduced by its two truth-table endpoints.
+Each bit is constant, identity or negation; positive repetition
+settles constant bits and reduces negation to count parity.
+No field or invertibility assumption is made. Exact alias/extent
+admission and ordered fallback remain unchanged. In particular,
+non-polynomial word operations depending on the state are not
+treated as polynomial coefficients. The new projection remains
+bounded by the existing graph/register planner, and the complete
+scalar semantics are preserved when a shape cannot be reduced.
+
+DE3 measurements used two public corpora of two complete frames
+each, five alternating repeats and 4096 rounds on approximately
+2048 lanes. All candidate outputs matched the full scalar
+reference. The paired confirmation rule selected fused AVX2
+for repeated squaring and bitwise truth tables and fused auto
+for the lifted coupled state. Unfused auto / selected route
+median milliseconds were respectively 1.565/0.214 and
+0.782/0.191; 1.091/0.226 and 1.656/0.464; 3.324/0.272 and
+3.267/0.812. Estimated break-even call counts were 7145, 3695
+and 2599 respectively, under the observed conservative saving.
+These workload-specific shared-host timings do not establish
+a general performance guarantee. Maximum word counts were
+independently checked using exact reference formulas; constant,
+periodic and nonperiodic binary power paths were exercised.
+
+#### Source-owned portable polynomial functions
+
+`selfhost/word-polynomial.gs` now owns the numerical kernel of
+the finite-word function quotient. Its owned 172-word (688-byte)
+workspace contains two 34-coefficient operands, determining
+samples, finite differences, a candidate result, a publication
+status and the inverse odd factorial. The GS code computes the
+factorial valuation, odd inverse by Newton iteration, finite
+differences, canonical coefficients, complete-grid reconstruction,
+composition and binary powering. Invalid determining grids do
+not publish candidate coefficients. The region ABI admits its
+whole workspace before execution.
+
+The registered record-buffer bootstrap target
+`generated/native-word-polynomial.mjs` carries a 3,176-byte
+portable WebAssembly kernel and the source identity. The only
+WASM import is memory. The former host numerical implementation
+of normalization, composition and powering in
+`native-word-recurrence.mjs` is replaced by calls to this
+source-owned kernel. Existing compiler period detection and x86
+function-power projection therefore use the same GS arithmetic.
+The host still extracts symbolic polynomial terms and coordinates
+compiler plans. It stages words before borrowing the reusable
+WASM page and clears the used extent on return. Counts wider
+than the word ABI compose the same GS kernel rather than
+reimplementing its arithmetic.
+
+`wp_transform` computes a shared powered function and then
+applies it to the entire region after the workspace.
+`applyWordPolynomialFunction(coefficients,values,rounds)`
+uses that route for a single page; for larger collections it
+prepares the function once and streams the lane regions through
+the same GS evaluator. There is no per-lane operator powering.
+The source is also directly compilable to an isolated native
+Linux record executable; its complete workspace and lane
+results match WASM and the interpreter for the tested cases.
+No architecture-specific SIMD is needed for this route. This
+is a portable kernel and host/compiler integration, not yet
+automatic recurrence projection in every backend.
+
+DE3 paired experiments (seven alternating samples after
+warmup) measured full-degree function composition against the
+former BigInt numerical method, with coefficient equality for
+48 fixtures: median 0.199198/0.037334 ms per call (5.34x).
+For 4096 squaring rounds on 2048 words, compiled WASM repeated
+application versus shared powered-function application from
+the same GS source measured 144.452487/0.444335 ms (325.1x),
+checking every output word. The latter measurement excludes
+host framing and is specific to that workload. The combined
+experiment WASM image was 2597 bytes. Invalid grids, short
+regions, arbitrary host clock widths, reentrant input staging,
+40001-element multi-page application and cross-target result
+parity are independently exercised. Production services
+remain unchanged.
+
+#### Measured resident record selection
+
+`benchmarkNativeResidentRecord(program,entry,{regionOptions,
+corpora,repeats,timeout,env})` measures distinct, independently
+reproduced scalar, AVX2 and auto images using two different
+public calibration corpora. When a graph has a distinct
+fused route, the same experiment also compares fused and
+unfused vector projections; identical images share one
+candidate. Every complete returned record is checked against
+the ordinary scalar image. The same paired upper-quartile
+and two-corpus confirmation rule used by the existing scalar
+machine timing system selects a replacement only when both
+corpora support it. The receipt contains host and candidate
+identities, corpus digests, paired observations and total
+calibration cost, not input/output data or executable bytes.
+A conservative observed saving and break-even call count are
+derived from those measurements. `replayNativeResidentRecordTiming`
+recreates and verifies the candidate images on the matching
+host before replaying the ranking. The resident ML-KEM and
+ML-DSA constructors accept the optional `timingReceipt` to
+open the selected image. The default remains automatic
+capability selection, without benchmarking private input.
+Receipts are advisory local evidence, not authenticity or
+correctness proofs, and the API does not create a separate
+persistent timing store.
+
+DE3: two public corpora of nine complete frames each cover all
+three profiles and key generation, encapsulation/decapsulation
+or signing/verification. Seven alternating repeats confirmed
+the unchanged auto incumbent for both protocols. ML-KEM
+auto/AVX2/scalar median ms across the two corpora:
+5.648/2.972/5.283 and 3.818/4.837/4.360. ML-DSA:
+14.454/13.699/18.352 and 16.016/16.939/18.051.
+The shared host was variable; the narrower route did not
+clear the paired confirmation threshold in both corpora.
+Both protocol constructors replayed the returned receipts
+and successfully executed the selected images. These are
+mixed-profile workload measurements, not single-operation
+comparisons with the earlier table. All six profiles were
+also independently rechecked against OpenSSL after the new
+compiler changes. No production provider switch was made.
+
+A subsequent whole-graph experiment on DE3 compared the same
+source and identical complete results with and without fusion.
+Two public corpora of three frames each, seven alternating
+repeats, included nonmultiple lengths. Auto unfused/fused
+median milliseconds by corpus were 1.737/1.248 and
+1.059/2.509 for three passes over about 65,533 words;
+0.297/0.218 and 0.265/0.242 for a 32-round mixed word
+recurrence over about 4,093 output words; and
+0.330/0.191 and 0.872/0.251 for 256 modular-addition rounds
+over about 4,093 output words. The two-corpus acceptance
+law retained the unfused incumbent for the first two and
+selected the closed-form fused route for the last. That
+receipt estimated a conservative saving of 101,122 ns per
+call and break-even at 8,480 calls for the measured tuning
+cost. Shared-host timing variability is substantial and
+these observations are not universal speedup guarantees.
+Independent arithmetic checks also establish the exact
+output of 65,535 modular-translation rounds. The manifest
+and verification route retain the chosen fusion option.
+
+### Authenticated native deployment
+
+`src/native-deployment.mjs` signs a fresh independent verification of a
+private executable-byte snapshot and verifies the signature against the
+same byte identity and source semantics. The detached envelope uses the
+[DSSE](https://github.com/secure-systems-lab/dsse/blob/master/protocol.md)
+pre-authentication encoding for its typed payload. The payload binds the
+actual image digest and length, source semantic identity, entry, target,
+verification kind, input/output protocol including the isolation evidence,
+and release channel/revision. Signature verification uses independently
+configured public keys rather than identities supplied by the artifact.
+Every configured key is required; a deployment selecting classical and
+post-quantum public keys receives both signatures over the same payload.
+No signature is accepted as a substitute for independent machine or
+record verification.
+
+The owner API supports Ed25519 using the host Node crypto library and
+ML-DSA-65 ([FIPS 204](https://csrc.nist.gov/pubs/fips/204/final)).
+For the current Node 22 host, ML-DSA private keys can remain in
+owner-configured files and OpenSSL 3.5 supplies the standard signing
+operation. Signature verification uses the matching standard provider;
+the private key is never copied into scratch files. The temporary
+message, signature and public-key files are removed. Native ML-DSA
+KeyObjects are supported when the host Node crypto API provides them.
+This is transitional standard cryptography, not an independent
+implementation of the algorithms in GS. Key custody, key rotation and
+trusted release policy are provided by the deployment owner.
+
+For example, compile the isolated artifact with the existing CLI:
+
+```sh
+node src/cli.mjs native-linux examples/native-machine.gs cross /tmp/gs-cross --isolate
+node src/cli.mjs native-linux-sign examples/native-machine.gs cross /tmp/gs-cross signing.json release.json
+node src/cli.mjs native-linux-signature-check examples/native-machine.gs cross /tmp/gs-cross release.json trust.json
+```
+
+`signing.json` selects `release: {channel, revision}`,
+`keys: [{algorithm: "ed25519", file}, {algorithm: "ml-dsa-65", file}]`
+(or the owner's chosen subset), and optional
+`verification: {isolate: true}`. The trust configuration selects the
+expected `channel`, `minimumRevision`, public key `keys: [file, ...]`,
+and the same verification options. Paths are relative to the respective
+configuration files. Collection artifacts can also carry the existing
+`verification.regionOptions`. The embedding API
+`signNativeLinuxDeployment` / `verifyNativeLinuxDeployment` also covers
+the native frontend (function name undefined). Signing keys are local
+owner inputs, not MCP export arguments. Tests cover publisher mismatch,
+altered payload and signatures, changed machine bytes, missing hybrid
+signatures and release-context mismatch.
+
+### Durable native release activation and recovery
+
+`openNativeDeploymentStore` uses the existing immutable native journal
+and binary object store rather than a second database or mutable release
+pointer. A release binds its independently checked publisher envelope to
+the canonical portable GS program graph and exact executable byte
+object. Identical whole graphs and binaries share their content hashes.
+Objects are fully published before the journal CAS selects the active
+release. A competing activation with the same expected generation
+cannot also commit. A lost writer may leave an unreferenced immutable
+object; reclaiming such objects must account for concurrent writers and
+shared object stores. This implementation does not delete them implicitly.
+
+The constructive state model `src/selfhost/deployment-state.gs` defines
+the active release and monotone highest activated release. The native
+solver establishes the invariants and postconditions of both activation
+and recovery. Recovery selects a previously activated, independently
+verified release without lowering the highest activated revision.
+A separately configured minimum revision still applies to any recovered
+release. The owner can explicitly select a known release or request
+`recoverLastVerified` after a current verification failure. The latter
+examines earlier releases in descending order and skips damaged or
+untrusted content; it does not execute an old version automatically in
+response to an arbitrary input. A previously verified in-process
+manifest is reused only after both object digests are freshly checked
+against the same immutable activation record and trust context.
+
+`runNativeActiveDeployment` consumes the verified image snapshot.
+On Linux x86-64 it executes an inherited, unlinked private inode using
+the descriptor interface, not a second lookup of the original release
+path. The receipt identifies the exact captured generation, even if a
+new release is subsequently activated. The runtime does not automatically
+retry an external action after a process failure.
+
+The owner CLI uses the same trust configuration as signature checking:
+
+```sh
+node src/cli.mjs native-deployment release-store trust.json status
+node src/cli.mjs native-deployment release-store trust.json activate request.json
+node src/cli.mjs native-deployment release-store trust.json check
+node src/cli.mjs native-deployment release-store trust.json run run.json
+node src/cli.mjs native-deployment release-store trust.json recover recovery.json
+```
+
+Activation request: `{program, name, image, envelope, expectedGeneration}`;
+file names resolve relative to the request file. The program may be GS
+source or a portable graph. Recovery request:
+`{expectedGeneration, releaseRevision}`; `recover-last` requires only
+the expected generation. The trust configuration may also supply
+`objectDirectory` to reuse an existing binary store. Status reports
+journal state, whereas check independently authenticates active content.
+
+### Host-bound filesystem and network effects
+
+`bindNativeDeploymentPorts` binds named byte resources to the existing
+native input/output ABI and derives read/write admission using the same
+`compileEffectAuthority` resource model as application and state
+execution. The host supplies file locations, HTTP(S) endpoints and
+optional capacities/methods; a request names ports or provides inline
+bytes. Both read and write authority are checked before external I/O.
+The verified deployment is captured before its input is read; output
+publication follows a successful process exit. File reads use an open
+ordinary-file descriptor. File outputs are staged, synced and published
+by atomic replacement or the existing immutable no-replace primitive,
+as selected by the owner. HTTP methods and destinations are fixed by
+the port binding; automatic redirects do not expand those destinations.
+The owner can bind ports with any combination of read/write authority.
+
+For the CLI, the trust file's `ports` map may contain
+`source: {kind:"file", path:"input.bin"}` or
+`target: {kind:"http", url:"https://example.invalid/result", writeMethod:"POST"}`
+and optional `grant: {read:["source"], write:["target"]}`,
+`execution: {timeout, maxBuffer}`. File paths resolve relative to the
+trust file. A run request uses `{input:"source", output:"target",
+expectedGeneration}`, or `inputBase64` for inline bytes. Omit output to
+receive the native result as base64. The embedding API returns byte
+buffers directly. File modes and byte capacities are owner-selected
+physical execution parameters, not language restrictions.
+
+This is an execution boundary for the supported byte-stream ABI, not yet
+general GS language syntax for arbitrary external effect calls. Remote
+HTTP methods have the semantics of the owner's service, and a remote
+write is not a local transaction that can be rolled back automatically.
+The journal relies on trusted local storage and standard filesystem
+durability semantics. A hostile host replacing an entire history
+requires an independently anchored release floor or trusted log; actual
+power-loss durability has not been fault-injection established. The
+cryptographic and filesystem adapters still use the transitional host
+libraries. No production deployment or key configuration is altered by
+the tests.
+
+The integrated native machine, parser, state, application, binary and
+journal regression run passed 158 of 158 tests without skips, including
+the new deployment model proof, concurrent activations, repeated content
+deduplication, corrupted release recovery, descriptor-based native
+launch, local HTTP endpoints, file publication and CLI round-trip.
 
 ### Standalone dynamic regions and lexical execution
 
@@ -2067,6 +3555,16 @@ The common `native-effect-schedule.mjs` kernel operates on exact resource identi
 
 Physical batch admission evaluates source-proved affine addresses at concrete input words and independently decodes the actual target bytes to collect their accesses. It uses the union of source and machine effects, so elimination, private scratch reuse and extra admitted machine accesses cannot invalidate the schedule. A shared ordered observable resource preserves external event order. Certificates bind the semantic identity, memory map, placement, machine bytes, concrete invocations and schedule. Results retain their input call identities. The reference backend checks initial word obligations and explicit observable read values, then evaluates the certified order.
 
+### Address-domain authority and definite machine initialization
+
+`compileMachineMemoryAuthority(memory, {read, write})` derives an immutable capability from owner-supplied byte intervals (`{address, bytes}` or `"*"` for the address domain). It is bound to the actual memory-map object and a canonical hash; adjacent or overlapping intervals are merged. The ordinary hardware map still checks mapping, alignment, permissions and device-register identity. This uses the existing physical address/effect graph and the shared authority error, without a new runtime or per-word permission table.
+
+`runNativePhysical` optionally admits the concrete source effects under this capability. `preparePhysicalBatch` checks both source effects and independently decoded machine effects. If each complete affine address interval fits its corresponding grant, authorization is established once over the whole admitted input domain. Otherwise the same concrete addresses used for scheduling are checked against the normalized ranges, once per distinct read/write address. This fallback admits sparse authorized subsets without narrowing the GS program's semantic input domain. Scoped batch receipts bind the authority hash into the batch identity and report `symbolic-range` or `concrete` admission. The host can supply `grant` to `createNativePhysicalMcpServer`; direct and batch execution and batch schedule verification share that binding. Compilation and byte inspection remain independent of execution admission. Existing owner-mode CLI and MCP semantics are unchanged.
+
+The indexed symbolic memory interpreter starts scratch without an initial atom, and establishes its value and definite initialization in the same ordered write-history traversal. The independent instruction decoder therefore rejects an uninitialized scratch read even when the returned word or final memory is unchanged. Concrete batch preparation verifies the initial-word obligations of both source and machine access sequences, resets scratch initialization for each invocation and compares their final external memory domains. Source-only mathematical equivalence cannot authorize an additional machine load of a missing initial word. Scalar and physical byte verification take private byte snapshots; physical batch preparation reads the machine hex once, keeps the exact verified bytes and snapshots the claimed wave order. Address-space extent checks use subtraction to avoid rounding past the 53-bit endpoint.
+
+Reproduce with `node --test test/native-effect-schedule.test.mjs test/native-physical.test.mjs test/native-physical-buffer.test.mjs test/native-physical-cost.test.mjs test/native-machine-riscv.test.mjs test/native-machine.test.mjs test/native-machine-thumb.test.mjs test/native-machine-control.test.mjs test/native-machine-linux.test.mjs test/native-machine-linux-regions.test.mjs test/native-state.test.mjs test/native-application.test.mjs`. On DE3 the integrated run passed 119 tests, including independently modified machine bytes, an extra external load absent from the source's initial-word obligations, a changing report accessor, a mutated wave list, full and sparse grants on ARM Thumb, x86-64 and RV32, native x86 execution, and a separate MCP process. A one-million-word array required zero concrete authority checks for the full symbolic interval and four distinct read/write address checks for repeated invocations over two authorized sparse words. This is a count of authority checks, not a measured speedup. A separate alternating nine-sample DE3 planning experiment (4,096 calls over 64 distinct words in the one-million-word domain, precompiled x86-64 code, two warmups per mode) measured median total planning times of 68.127 ms for owner mode, 85.150 ms for full symbolic authority and 82.084 ms for sparse authority. The three modes produced the same schedule hash, with respectively zero, zero and 128 concrete authority checks. These timings include byte verification, address specialization, scheduling and hashing, exclude compilation and execution, and were collected on a shared development server; the difference cannot be attributed to authority checks alone. The capability is an admission property of the supported GS physical fragment; the reference backend simulates supplied memory and device values, and the hosted native runner maps anonymous RAM. It does not establish general OS or hardware isolation, interrupt/DMA safety, or timing noninterference.
+
 The same resource graph derives independent conflict components by joining the users of each resource that has a writer. A separate check validates that no conflict crosses components and that each component preserves input order. Independent components can share worker lanes without inter-wave barriers. The hosted x86-64 runner balances components or uses wave barriers, selecting between them using estimated unit slots. Auto dispatch selects serial execution for small estimated instruction counts; this threshold is a heuristic, not a universal performance result. Generated test/execution drivers link only independently verified kernel bytes, map anonymous pages with non-replacing fixed mappings in a child process, use private OS worker stacks and an OpenMP worker team, and clean temporary compilation files. Actual native execution is for ordinary RAM effects; observable device effects retain explicit reference semantics. The current batch uses concrete invocations of a single canonical physical function with aligned word accesses; symbolic cross-kernel dispatch, general atomics, interrupt interactions, asynchronous devices and GPU/NPU execution remain development work.
 
 The counter example uses 512 calls to 32 independent word addresses with 16 updates per address. The source-ordered batch yields 16 waves of width 32 or 32 independent ordered components. Both schedules and the serial dispatch execute identical native results and final RAM; the component dispatch needs only one team completion rather than 16 wave phases. The tests compare against an independently calculated pairwise dependency depth and the serial interpreter, reject deliberately invalid schedules, exercise conflicting local scratch invocations and check actual worker counts. For these extremely short kernels native threading overhead exceeds computation cost on the tested host, so automatic dispatch remains serial; no throughput or speedup claim follows from the dependency-depth result.
@@ -2100,14 +3598,6 @@ The graph's typed FP32 mathematical contract is unchanged. Packing is an explici
 `gs_tensor_pack` and `native-tensor-pack` create an explicit packed binding. `gs_tensor_calibrate` and `native-tensor-calibrate` evaluate candidate formats/group sizes using caller-supplied cases and output budgets. The calibration compares original FP32 with independently materialized decoded weights, checks direct execution equality separately, and applies the budget to every demanded output of every case. It chooses the smallest actual storage among accepted candidates, with deterministic error-based tie-breaking and FP32 fallback. This is empirical evidence, not a universal numerical or language-model quality guarantee. The CLI calibration configuration contains `binding`, `weights`, `cases` (bindings other than the calibrated weight), `outputBudget`, and optional `weightBudget`, `candidates`, `outputs` and `backend`. The optional `--output` writes the selected packed binding for later reuse.
 
 The initial DE3 experiment `node scripts/benchmark-native-tensor-packed.mjs 1024 2048 1 7` used one projection of 2,097,152 synthetic finite weights. FP32/FP16/BF16/INT8/INT4 storage was 8/4/4/2.125/1.125 MiB, including FP32 group scales (64 weights per integer group). Relative output L2 errors were 0/0.0180/0.1431/0.3668/6.8351 percent. Direct packed execution matched decoded FP32 execution for every tested output. Median end-to-end CPU times, including input handling and output serialization, were 9.87/5.50/2.20/4.79/4.79 ms on the tested host. These are synthetic projection measurements, not model throughput or quality results.
-
-#### Exact row equivalence and elimination of repeated matrix work
-
-For the ordered binary32 matrix product, each output coordinate depends only on one input row and the same weight column. Two input rows with equal binary32 bit sequences have equal starting accumulators, equal rounded products at every reduction index, and equal rounded accumulator updates by induction. The runtime never reassociates the reduction or changes the stored weights. It selects earlier representative rows with a bounded signature index, independently checks every candidate representative's actual words, and dispatches the original kernel on maximal contiguous representative runs. Duplicate outputs are copied as uint32 bits. Signed zeros and different input NaN bit patterns are distinguished by the certificate; the existing numerical contract treats output NaNs as equivalent. Uncertain signatures and unprofitable layouts use ordinary execution.
-
-Dynamic and prepared host schedules share the same row quotient, including direct packed matmul. Compiled WASM uses the same quotient at the existing matmul import, with actual vector/scalar product accounting. No cached activation survives a call and no dense weight or input replica is introduced. The plan is a runtime specialization of the existing graph, not a change in its semantic identity. The `reuseRows` API option and `--no-row-reuse` CLI flag permit same-backend, same-weight A/B verification independently of buffer reuse and attention fusion. Row signatures and cost thresholds are performance heuristics, not numerical tolerances.
-
-The benchmark `node scripts/benchmark-native-tensor-row-reuse.mjs 5 [existing Qwen3-0.6B-Q8_0.gguf]` rotates warmed prepared runs and compares every output bit. For a synthetic [64,256,256] product with eight unique rows, the scalar product count is 4,194,304 versus 524,288. In the initial DE3 experiment all five available backends returned the same output hash. The already stored Qwen3-0.6B-Q8_0 checkpoint provided four actual token embedding rows, repeated to 32 rows, and the full original `blk.0.attn_q.weight` projection [1024,2048]. It required 67,108,864 versus 8,388,608 products; all 65,536 output values matched bitwise on scalar, AVX2 and AVX-512. Initial five-run medians were 18.579/2.913 ms (scalar), 13.182/0.650 ms (AVX2), and 12.105/0.661 ms (AVX-512). The benchmark also includes all-distinct synthetic rows, where no products are eliminated and signature overhead can reduce performance. These are projection and workload measurements, not an assertion about whole-model speed or quantization quality.
 
 #### Exact row equivalence and elimination of repeated matrix work
 
@@ -2541,6 +4031,26 @@ The preview can carry a list of intended function changes; the report distinguis
 
 The native verifier accepts an immutable typed task definition anchored to an exact baseline semantic fingerprint. Each goal names an existing function and contains Boolean predicates over `arg.<parameter>`, `before.result` and `after.result`. The optional `when` predicate uses input bindings only. The default `baseline` domain considers previously defined inputs satisfying that predicate; the `inputs` domain also permits specifying newly admissible inputs. Referencing the previous result requires its definedness. Candidate definedness is part of every obligation. An empty domain or an undecidable obligation is not reported as achieved. Failed goals include independently evaluated input, previous and candidate results or undefinedness, and failing predicate indices.
 
+An agent can bind a desired result to an existing typed function without
+repeating its name in the expression, declaring a function, or selecting an
+implementation. A goal object has the form `{function, result, when?, forward?}`.
+The result is an ordinary GS expression over the function's input names and
+`before.result`; the optional condition is an input-only GS expression.
+Each expression is parsed independently and compiled into the same typed
+equality and guard as a textual result or relational goal. Forward expansion
+uses the ordinary typed dependency graph. Mixed textual, structural and
+target-bound requests share the canonical task identity.
+
+Several guarded observations can construct one piecewise implementation.
+For example, the goals `{function:"choose",when:"x<0",result:"-x"}` and
+`{function:"choose",when:"x>=0",result:"x"}` specify the absolute value
+without writing a conditional body. The existing constructive and
+conjunctive candidate paths combine the conditions with the existing body
+as a fallback. They apply to ordinary tasks as well as historical task
+conjunctions. Every original observation and applicable contract is
+verified independently; overlapping conditions are not assumed compatible.
+The ordinary preview and acceptance path is unchanged.
+
 Task definitions are separate from candidate code and reuse the same typed expression compiler, symbolic lowering, native-first backend dispatch and bounded relational memo as behavioral comparisons. The compiler-owned definition is validated once and can be reused across candidate alternatives; a supplied copy must be compiled again. Equivalent goal obligations, including transparent forwarding functions, share mathematical evidence. The task definition identity includes the original signature and typed predicates, while each obligation additionally includes the relevant execution identities.
 
 `gs_native_task` creates a revision-pinned task identity or retrieves its paginated typed definition. `gs_native_preview` accepts that identity or inline `goals`; preview and status responses expose independent paginated task evidence in addition to ordinary proof and behavior reports. When combining concurrent edits, goal checks retain the original task baseline rather than silently rebasing the requested result. `gs_native_merge` with `previewOnly:true` inspects the combined evidence without publication. Task results are diagnostic and do not change existing explicit acceptance semantics. Directory stores keep typed task definitions and acceptance receipts. The calling agent translates user intent into the formal goal. This fragment checks pure scalar functions, not arbitrary application goals or external effects.
@@ -2564,6 +4074,439 @@ The same source parser now supports a revision-pinned delta through `gs_native_p
 Selected-function context now offers `transport:"source"` using the existing lossless GS renderer and exact constructive-body extractor. It renders only the requested implementation/contract/signature views. A shared expression graph is rendered bottom-up under a budget derived from the actual alternative DAG representation; if source would be larger, the tool returns the ordinary DAG instead of expanding repeated subtrees. This does not change the canonical identities, read scope or dependency traversal. The renderer is shared with ordinary source export. The existing `brief:true` evidence projection also applies to preview; the original proof reports remain retrievable, and failure or unresolved/unexpected effects retain detailed diagnostics.
 
 On DE3, comparisons used identical goals and candidate/preview identities. On the existing wallet example, selected context and edit arguments occupied 3054+1177 bytes using the DAG and typed operations versus 2252+262 using the source projection and source delta (4231 to 2514). For a small invoice computation with a new exact fee declaration the equivalent sizes were 2503+832 versus 1807+164 (3335 to 1971). For an existing-body change in the invoice example, the full proof response was 4382 bytes and the brief response 368 bytes. Selected context, arguments and result together fell from 7281 to 2297 bytes (68.5% less). These are serialized JSON bytes, not a tokenizer measurement or evidence of model inference speed. A 504-function structural experiment added one declaration and changed one body: 503 existing declarations were reused by identity, two validated, three index nodes rehashed and fourteen reused. Tests cover legacy and graph schemas, constructive integer/Boolean/text/vector results, exact typed edit equivalence, contract and goal failures, revision checks, stdio authoring, persistent parallel composition, and bounded projection of a deeply shared graph. Practical held-out application tasks and measured model token/cost comparisons remain the next evaluation target.
+
+### Reversible multilingual source views
+
+Source presentation and program identity are independent. The localized
+source adapter in `src/native-source-view.mjs` projects canonical identifier
+tokens through reversible dictionaries. It reuses the GS-owned lexical
+transducer directly over original source scalars, with XID start/continuation
+classes supplied by the GS-owned Unicode kernel. The lexical transition
+rules operate at the original UTF-16 coordinates; no masked source copy is
+constructed. Quoted values and comments retain their exact original text.
+Comments, literal text, whitespace and punctuation pass through unchanged.
+No localized grammar, alternate typed graph or execution engine is created.
+
+Canonical identifiers remain unchanged when only a language profile changes.
+For a newly authored Unicode name, the GS-owned Unicode kernel constructs
+the existing portable ASCII identity from its normalized code points.
+The adapter resolves collisions against existing canonical names and all
+names in the submitted source. The hexadecimal spelling ABI is preserved. The original spelling
+is presentation metadata. Explicit aliases are locale-specific and authored
+names are fallback spellings, not translations into every locale. Returned
+profiles distinguish explicit aliases from authored names. A new locale's
+model request can include the authored spelling, or an encoded-name hint
+when presentation metadata is absent. A declaration's head uses global aliases; its
+remaining lexemes may have a declaration-specific dictionary. The existing
+native declaration/delta semicolon boundary selects the dictionary, while the
+ordinary parser establishes all actual bindings and types. Source views use
+shared global dictionaries with declaration-local overlays; normalization
+is memoized within each projection. Selected declaration pieces share one
+lexical scan, projection and inverse check, preserving their independent
+token-ordinal boundaries even for incomplete signatures. Exact-source
+projectors retain lexical facts alongside the authoritative typed trace.
+In a DE3 measurement of 512 declarations with one shared profile, the
+batched projection took 160 ms versus 45.9 s for separate projections;
+this measures source presentation, not compiler throughput. Distinct
+declarations may use the same visible word for different canonical names;
+within a declaration the inverse must be unambiguous. The preview derives
+existing scoped names from the pinned typed graph, including globally
+callable names, before applying a delta. Declaration-wide aliases remain available alongside binding-specific
+labels obtained from the typed parser. The parser observes exact lexical
+scope declarations and references; parameter identities are ABI slots,
+while nested source identities use declaration, binding kind, body or
+contract section, spelling and occurrence within that section. They are
+presentation identities rather than additional IR nodes. Contract section
+indices are independent of the position of the implementation in the
+source. The complete typed source trace can migrate earlier function-wide
+ordinal labels to these section-local identities; a partial trace does not
+guess the omitted ordinal history. Inverse projection checks every explicit
+label against the actual binding, including shadowing. A structural change
+within a section or reordering of contract clauses may need refreshed labels.
+
+The project can supply multiple locale profiles (vocabulary, global aliases
+and declaration aliases). An explicit choice overrides preference negotiation;
+ordered client preferences select a known language or fall back to the
+canonical vocabulary. Generic language, script, region and exact locale
+profiles compose from general to specific. Private-use tags permit custom
+languages without a registry change. A switch first recovers the exact
+canonical source, including edited text, and then projects the new language.
+No translation model or network is used.
+
+Unicode classification is now owned by `src/selfhost/unicode.gs`. The
+pinned Unicode 17.0 XID_Start/XID_Continue data are represented as 1899
+coalesced intervals in a balanced decision tree with 31 declared contracts.
+GS compiles its own source to `src/generated/native-unicode.mjs` through
+the existing bootstrap registry. The independent native verifier established
+all 31 range contracts. An exhaustive comparison of 1,114,112 code positions
+against the Unicode 17.0 host property oracle produced zero differences; the
+classification vector SHA-256 is
+`185975f0db7d1397618ac043b1cc27b57af378a882712bff08a5143cf8734b4e`.
+The source table is pinned rather than regenerated from the host during
+bootstrap. Identifier admission is expressed as an exact GS predicate over
+Unicode scalars in the same source-owned module. The host supplies scalar
+coordinates and retains its fast ASCII specialization. The source view,
+encoded-name hints and knowledge journal use this common predicate.
+Observed scalar classes are memoized in lazily allocated 256-byte pages,
+derived exclusively from the immutable GS predicate. The finite built-in
+vocabulary is normalized once; exact-source projection sessions reuse
+normalized spellings across forward and inverse dictionary construction
+and candidate label admission. In a 4,096-declaration DE3 lexical
+benchmark with identical token results, the warmed Unicode cache improved
+Russian, Chinese and Arabic source scanning by 3.56x, 1.96x and 1.91x
+respectively, compared with repeated scalar classification.
+The module establishes 38 declared contracts; an independent scalar-loop
+comparison covers 2,018 seeded and explicit identifier cases. The canonical
+key encoder matches the historical hexadecimal spelling in 10,013 scalar
+cases and eight complete identifiers. NFC
+normalization also executes a GS-owned kernel. Locale tag canonicalization
+and script inference still use the host's internationalization data; the
+selection of the first supported preference is defined in GS. The source-owned NFC tables and
+algorithm reside in `src/selfhost/unicode-nfc.gs`; data are generated from
+pinned Unicode 17.0.0 UCD inputs with `scripts/generate-unicode-nfc.mjs`.
+The official NormalizationTest corpus passed 100,170 NFC assertions.
+The declared range contracts are separate from this conformance evidence.
+The range proofs establish the return domain; correctness of the Unicode
+data themselves is checked by the exhaustive independent comparison.
+
+The CLI provides projection, import and switching. Both selected committed
+context and whole source export can return the reusable sourceView profile
+and optional token-coordinate spans. Selected context uses the same typed
+function header and contract expression parser as complete compilation,
+resolving signatures of actual referenced functions from the committed
+directory. Signature-only and contract-only fragments do not synthesize
+missing implementations. The canonical source rendering budget includes
+the selected signatures when localization is requested, preserving the DAG
+fallback for expression expansion. The default context profile retains
+only the aliases required for the selected source and verifies its exact
+inverse against the observed fragment. A wider inverse dependency closure
+can retain the full profile; `sourceViewScope` reports the result.
+`profileMode:"full"` requests a wider reversible profile. Explicit
+localization and optional coordinate spans can cost more bytes than the
+DAG; `sourceWireBytes` and `sourceGraphBytes` report the actual costs.
+In the 500-unused-label experiment the full projection used 13,885 bytes
+and the selected projection 686 bytes; a signature-only selection visited
+no expression objects and the selected implementation read one extra
+signature. Context avoids rendering unselected functions. Localized
+deltas enter the ordinary revision, proof, behavior comparison and handoff
+path. A diagnostic offset from this compiler can be mapped to the localized
+input. A view has no effect on execution or semantic hashing; the editor
+retains optional presentation metadata separately. The adapter localizes
+core lexemes and supplied aliases. The source translation protocol requests
+missing typed names and vocabulary from a connected model, pins the source
+hash and accepts label dictionaries only after an exact round-trip. The
+editor-neutral virtual document and the VS Code adapter retain one
+canonical file and separate language metadata. Comments and literals stay
+unchanged. Selected function context projects typed identities from its
+observed fragment rather than treating it as a new program. A typed label
+for an omitted occurrence is not applied to a different binding.
+Legacy function-wide local labels are migrated on complete source
+projection. All current GS example source families use the same reversible projection.
+Function bindings and observed state fields, operation parameters, views,
+presentation nodes, relation columns and action bindings, physical cells
+and values, and tensor inputs/intermediate/output values receive source-only
+identities from the authoritative parsers. The `native-model-source-trace`
+observer tracks declaration/reference coordinates without changing the IR.
+The `native-model-source` inspector compiles through each existing model
+compiler and uses its canonical identity. An application identity combines
+its state, projection and presentation hashes. Model aliases are kept in
+`modelAliases`, separately from ordinary vocabulary and function bindings.
+A localized edit is parsed again and every explicit identity label is
+checked against the observed reference. Exact-source projections reuse the
+typed trace. Structural fields and choice cases use the existing canonical structural
+type plus member name as their identity. The typed parser observes type
+annotations, record constructor labels, dotted field paths and match-case
+labels. Identical structural types reuse these labels; different types
+can distinguish members with the same spelling. Shared grammar words and
+unobserved occurrences retain reversible lexical labels. Ordinary string
+literals remain byte-preserved, including explicitly quoted selectors.
+A change of structural owner type is a change of identity. The source view
+can carry member labels into the evolved type using the previous canonical
+source, exact unchanged member coordinates, compatible shared member types
+and a uniquely observed predecessor. It preserves aliases for both the
+saved base and the unsaved draft across language switches and undo. Existing
+unrelated identities remain distinct. Ambiguous or unobserved correspondence
+is not inferred from spelling alone. The GS-owned `selfhost/source-view.gs`
+kernel computes the common UTF-16 prefix and nonoverlapping suffix by binary
+lifting with a two-word state. The same GS module defines the
+declaration-view scope transition relation; the adapter materializes its
+finite table once instead of calling across the host boundary for each
+token. The GS sparse edit tape also materializes only changed spans, preserving
+all intervening source bytes and the public token-coordinate map. Its
+binary-lifting offset lookup maps a diagnostic in an unchanged token
+exactly and a diagnostic within a substituted token to the original token
+start. Binding claims record input and output coordinates during the
+substitution, without rescanning both source strings. The same source
+module owns 120 built-in vocabulary entries for eight locale variants,
+the locale-preference selection, and the cross-dictionary shadowing
+relation. Its 18 functions establish their declared contracts during
+bootstrap. Independent
+references check 2,000 unchanged-extent cases, 600 sparse edit tapes and
+3,000 mapped offsets, including supplementary and unpaired surrogate
+code units. In a 4,096-declaration DE3 experiment, sparse projection took
+126.3 ms versus 153.3 ms for token-by-token text assembly; dense projection
+was comparable (223.0 versus 226.2 ms). Intermediate measurements can
+favor the earlier host path.
+
+Layered vocabulary and declaration-local alias resolution use
+`selfhost/source-dictionary.gs`, compiled by the existing GS record-buffer
+backend. The host interns exact normalized string spellings into coordinates;
+the GS arena resolves the last explicit row per canonical name, validates
+unique inverse ownership, and admits authored fallbacks only into unowned
+forward and reverse slots. Shared global dictionaries remain sparse
+overlays rather than copies per declaration. The kernel identifies
+order-dependent authored competition: exact forward/inverse projections
+reuse the resolved dictionary only when serialization cannot change a
+fallback winner. The public profile remains independently reversible.
+The 10 declared kernel contracts are established; 3,000 differential
+cases (including 2,390 ambiguous dictionaries) agree with the previous
+reference, as do larger-than-one-page arenas and reuse after conflict.
+The isolated string-packing/resolution step costs more than host Maps,
+but removing duplicate resolution offsets that cost. In a DE3 comparison
+of full source projections with global and declaration-local labels,
+median timings were 10.24 versus 10.39 ms for 128 declarations, 84.55
+versus 88.14 ms for 1,024, and 411.83 versus 419.08 ms for 4,096. These
+measure the presentation path, not compiler throughput. The native arena
+is reclaimed after large projections; only a one-page scratch arena is
+retained.
+
+An editor language generation retains one detached, resolved profile.
+New drafts reuse its normalized dictionary, but not lexical or typed facts
+from another source. Canonical import shares the immutable maps until a
+new authored name requires copy-on-write. Exact spellings already admitted
+by the GS identifier and NFC predicates do not repeat normalization.
+Order-sensitive fallback profiles continue to resolve independently.
+Only the latest successful draft and its pinned translation session are
+retained; a change of text, profile or saved base invalidates the relevant
+facts. External plan and result objects are detached from these caches.
+
+The compiler-owned `createNativeSourceAnalysis` session retains one
+admitted generation of the canonical function graph, the ordinary lexical
+tape and declaration receipts. The full signature/header discovery remains
+authoritative. For an exact unchanged declaration, the typed parser's
+observed signature reads (including absent names and calls eliminated by
+lexical binding) establish whether its prior canonical function is still
+valid. Reuse replays the lexical binding and structural-member observation
+events at their new source coordinates, in the normal observation order.
+The common graph finalizer still establishes acyclicity, postcondition
+totality and the program fingerprint. Native-v1 reuses its existing
+authenticated index nodes. Closure conversion and constructive synthesis
+share this same incremental path. A declaration receipt records ordered
+signature read epochs, generated symbol writes and completed-body
+observations (including missing bodies). Replay stages generated writes
+privately until every observation matches the current environment. A late
+mismatch leaves no partial generated symbols. The same closure conversion
+can also retain a prior canonical generated function when its normalized
+body and ABI still match. The ordinary reachability pass admits only
+generated functions reachable from the current declarations, including
+steps shared by multiple declarations. Constructive body dependencies are
+checked by canonical identity, so changing a referenced step's
+implementation with an unchanged signature still invalidates its synthesis.
+Constructive syntax and synthesis now retain separate receipts. When an
+actual synthesis lookup needs an unfinished forward declaration, the
+compiler suspends that demand with its already typed clauses. Completion
+of the needed body awakens only its waiting consumers; generated steps
+retain their ordinary canonical names and reachability semantics. A
+forward source delta can also observe a completed replacement of its
+dependency. The explicit declaration slots preserve source order, while
+a synthesized function's identity and result no longer require the
+defining step to precede it. Reuse of the syntax receipt does not imply
+reuse of synthesis: changed body observations regenerate only the result.
+The common finalizer still diagnoses recursive dependencies.
+Inferred result
+types reuse completed body-inference receipts after current contract/header
+discovery, provided the actual signature observations and body boundary
+match. Suspended inference uses the ordinary continuation algorithm.
+Failed source admissions never replace the last successful generation.
+
+The same lexer can reuse exact common prefix and suffix observations.
+The GS common-extent kernel establishes unchanged text; a previous emitted
+semicolon in the prefix establishes the restart position. The right seam
+requires emission of an unchanged semicolon in the newly scanned window.
+A swallowed anchor or incomplete lexical mode returns to the ordinary full
+scan, preserving the first diagnostic. Both canonical function analysis and
+the localized view session use this lexical path. The latter retains one
+recent observation per direction and the compiler retains one admitted
+canonical tape. In 3,600 seeded sequential edits (including malformed
+literals, comments and supplementary Unicode) tokens and diagnostics
+matched full scanning in both lexical modes.
+
+A DE3 experiment with 4,096 explicit functions (236,131 UTF-16 code
+units before the edit) reparsed one body and 63 lexical units, retained
+4,095 canonical functions and 130 authenticated index nodes, and took
+56.20 versus 470.41 ms for a full typed trace. With 1,024 compact
+declarations using inferred return types and 12 expression terms each,
+one inference body and one typed body were reparsed, with 1,023 of each
+reused; the new lexical window contained 146 code units and median
+analysis time was 26.50 versus 198.13 ms. These are exact-source analysis
+benchmarks, not whole-editor or application execution speedups.
+
+In a further DE3 experiment, 512 constructive declarations producing
+1,536 canonical functions retained 511 source bodies and 1,022 generated
+functions when one contract was edited. The resulting three changed
+functions, complete bindings and semantic fingerprint agreed with ordinary
+compilation. Median analysis time was 17.52 versus 206.10 ms.
+
+The tensor frontend exposes `createNativeTensorSourceAnalysis`. Exact
+unchanged tensor declarations reuse their immutable nodes and lexical
+observations when the upstream nodes they actually read are identical.
+The common lexical revision path is used here too. A changed upstream
+node invalidates its transitive consumers, whereas independent branches
+remain shared. When both input and output node maps are unchanged, the
+entire compiler-owned tensor model and encoded graph are reused.
+The unified model source inspection session retains one admitted exact
+inspection across localized projection and translation planning. State,
+application, relation and physical source families now reuse the same
+typed expression parser's receipts. Each receipt observes the actual
+lexemes, relative positions and parser lookahead, together with external
+scope reads (including absent names). Locally bound values are internal
+to the expression and are not external dependencies. The shared
+incremental lexer supplies the source tape. The model observer replays
+scope construction, use, declaration and structural-member events in
+the current environment, so moving a local declaration or changing a
+relation alias's source cannot reuse an obsolete binding identity.
+Only the admitted immutable parse generation is retained. Ordinary
+model validation still establishes global schema, relation and physical
+constraints. An equal complete parsed model reuses its compiled identity
+without recompilation. Parser-owned immutable roots can also reuse
+canonical expression validation under the ordinary binding checks.
+
+State compilation retains exact source receipts beside compiler-owned
+models. If fields, invariants and helper functions are unchanged, an
+unchanged operation at the same canonical proof coordinate retains its
+compiled operation and effect-plan records. Global guard evidence is
+recomputed in new runtime entries; the previous model remains unchanged.
+Genesis values are evaluated independently of operation reuse. Canonical
+operation JSON fragments are reused in the existing full SHA-256 stream.
+Application compilation retains state when only views change, and also
+retains the projection graph when only presentation changes. Receipts
+are derived exclusively from immutable admitted source data, not
+caller-supplied fingerprints. Changed relation and physical models
+currently still rebuild their global plans after reusing source
+expressions; this is distinct from runtime incremental execution.
+
+In DE3 experiments with one edited state operation, 128 operations
+took 7.07 versus 11.29 ms, and 512 operations took 18.00 versus
+38.60 ms. The latter recompiled one operation, reused 511 compiled
+operations and runtime records, and scanned 58 lexical units. Earlier
+128-declaration experiments on relations and physical computations
+retained 127 and 129 expressions respectively; complete live inspection
+was approximately unchanged for relations and modestly faster for
+physical programs. When only comments changed, ordinary model
+compilation was avoided altogether. These measurements describe
+source admission, not runtime transition or query throughput.
+An earlier 512-branch experiment found that live edits remained
+dominated by graph encoding and serialization. The common expression DAG
+encoder now retains weak wire receipts for immutable source nodes. It
+reuses a wire record only when its current argument coordinates also
+match; changed coordinates are re-encoded in the ordinary topological
+order. The canonical JSON serializer can retain its own compact
+fragments for already deeply immutable plain data. It neither freezes
+mutable input nor accepts caller-supplied fragment bytes. Tensor graph
+nodes and input/output descriptors reuse those fragments in the same
+historical SHA-256 stream. The format, ordering and fingerprint remain
+unchanged; a live edit still hashes the complete canonical byte stream,
+rather than claiming an incremental SHA-256 update for arbitrary edits.
+In new DE3 comparisons, editing one live branch took 4.80 versus
+17.69 ms for 512 declarations, 14.36 versus 28.89 ms for 2,048,
+and 114.22 versus 179.75 ms for 8,192. The latter retained 8,190
+source declarations and wire records and encoded two. Initial cache
+preparation incurs additional work and retained fragment memory;
+the improvement applies to revisions. An earlier dead-node edit
+retained the whole model, taking 5.88 versus 24.19 ms.
+These are source analysis measurements, not tensor execution throughput.
+
+The editor, translation admission, inverse projection and MCP routes
+without requested token coordinates retain only the changed spans of the
+GS edit tape. The complete token-coordinate ABI remains the default for
+direct source-view calls and is reconstructed on demand for editor
+clients, using original lexical positions and the sparse offset index.
+For a DE3 experiment with 4,096 declarations and one changed token, the
+coordinate arrays contained 57,344 versus one record (4,373,848 versus
+61 serialized bytes). This measures coordinate representation, not total
+process memory. For 1,024 declarations, the prepared dictionary reduced
+median canonicalization of changed drafts from 74.05 to 17.17 ms;
+repeated retrieval of an identical draft took 10.37 versus 74.10 ms
+in a separate measurement.
+
+The translation protocol reuses the exact-source typed trace and admits compatible batches
+of labels, subdividing conflicting batches without recompiling every label.
+The model request and application of its response share a pinned source
+and profile analysis; for 128 declarations their measured combined cost
+was 9.67 versus 19.59 ms with independent preparation.
+Bootstrap publication rechecks the exact registered source dependency closure after
+proof and before atomic replacement; it does not replace an artifact that
+another generator has advanced since the initial read.
+
+The editor assigns each locale/dictionary generation its own virtual URI
+and native undo stack. A switch prepares the new base projection and copies
+any unsaved canonical draft before retiring the previous editor. Clean
+language switches do not mark the source dirty. Restoration retains the
+previous base hash and dictionary; a conflicting external change does not
+silently overwrite the canonical file. An explicitly chosen connected
+editor model can be reused on later opens or language switches to translate
+missing names, without sending a new request for already translated names.
+A first selection or an unavailable provider leaves the ordinary source
+view usable.
+
+The real VS Code 1.150.0 extension development host passed automatic
+localized opening, dirty-draft transfer, undo/redo, canonical save, clean
+language switching, typed label projection, profile restoration, concurrent
+source conflict handling, and independent state-field/operation-parameter
+labels with a real canonical save. The
+reproducible host runner is `integration/vscode/test-host.cjs`. The connected-model path was additionally exercised through the real VS
+Code language-model provider API using an isolated local Qwen3-4B model.
+Earlier structured requests either produced the wrong response extent
+or echoed the original names. The default request now uses the model's
+natural translation interface: a short ordered list of humanized names
+and one translated name per line. The host pins the original typed plan,
+checks exact response extent, normalizes spaces to underscores, rejects
+ambiguous numbering and ignores spelling echoes. Typed context is available
+on a retry for the remaining names, and existing JSON responses remain
+supported. The actual VS Code 1.150.0 host with Qwen3-4B translated
+net_profit, revenue and expenses as clean Russian identifiers in one
+request (29 prompt and 14 completion tokens); the sample meaning checks
+and exact canonical source preservation passed. Opening a separate
+canonical file with the same observed descriptors reused all three labels
+with zero further model calls.
+
+Shared local translation knowledge stores descriptor hashes and accepted
+labels, not source copies. A descriptor includes locale, frontend,
+identifier kind and spelling, type and available owner/signature context.
+Only previously admitted unmodified proposals become reusable receipts;
+a collision-generated suffix is local to its source. Conflicting receipts
+are retained as alternatives rather than automatically selecting one.
+This is reusable presentation knowledge, not a proof of natural-language
+meaning. Every reuse still passes the existing reversible projection.
+
+The journal uses the existing native GS atomic commit and packing mechanism
+under `source-labels` in the configured local evolution directory. Separate
+processes and projects may reuse it; no network transfer is implied.
+Identical observations are idempotent; NFC-equivalent labels deduplicate.
+Explicit review activates or deactivates a label for future reuse without
+mutating existing source profiles. Reobserving a deactivated label does
+not undo that decision. Older workspace receipts migrate once into the
+shared journal. The editor stages reused and new labels over the same
+source revision, requests only remaining names, and publishes one virtual
+generation. CLI and MCP expose the same shared knowledge via
+`sharedKnowledge:true` and the source-knowledge operations. Independent
+process and CLI tests establish persistence, review and conflict handling.
+The optional integration runner `integration/vscode/run-host-tests.sh`
+uses an existing local model and inference binary when configured; its
+ordinary editor mode does not require a model. The assistant-provided
+native-wallet dictionary previously accepted all 11 labels.
+
+The focused suite compares exact source round-trips, both native schemas,
+runtime values, script-specific locale selection, private-use profiles,
+declaration-scoped aliases, historical persistent context, localized edits,
+Unicode normalization, supplementary scripts, name collisions,
+source-coordinate spans and the complete pinned Unicode classification.
+The typed model corpus covers all 18 current non-function examples, 283
+observed identities and 749 declaration/reference positions; independent
+Russian, Chinese and Arabic projections preserve all canonical source bytes
+and model identities (54 round trips). The model suite also checks relation
+column and action identity separation, capture detection, shared locale
+catalogs and translation of newly introduced unsaved model declarations.
 
 ### Constructive synthesis from integer relations
 
@@ -3799,6 +5742,24 @@ the original computation is established. Invocation-bearing contracts
 use concrete semantics when the existing abstract composition plan
 cannot represent their observations.
 
+Counted integer observations reuse the same certificate. The complete
+reachable call closure must be total before a function result can be
+substituted or a rational recurrence projection can replace a source
+observation. Exact scaled comparisons and conditional specialization
+prove the whole predicate, including the empty-iteration branch.
+Declared premises can specialize the projected relation; a separately
+established admissible domain witness prevents vacuous certification.
+When the default witness is outside the domain, the existing native
+admission solver can find a valid one. Unknown symbolic relations may
+propose counterexamples using the scalar projection, but the original
+execution must reproduce the violation. Successful samples alone do
+not prove an unbounded contract.
+
+Linear refutations produced through scaled observation projection
+record their lowering identity. Historical linear certificates without
+that identity replay their original relation; the observation-equation
+certificate independently reconstructs the total derivation.
+
 The selfhost semantic reduction table includes `find_index`, which
 lowers to an ordered fold with initial value -1. The first matching
 index is retained; an absent match returns -1. This is not another
@@ -4472,7 +6433,9 @@ Run `node scripts/benchmark-native-repair.mjs 1000 11` to measure site discovery
 
 ### Joint mathematical repair
 
-The existing repair endpoint also accepts `maxSites` greater than one. Its default remains single-site search for compatibility. The joint search uses the union of failed-goal dependency closures and their transitive callers as a candidate region. Caller sites can supply a compensating edit that preserves existing behavior while another edit achieves a goal. Each candidate literal set must cover every failed goal structurally; bit-set unions and suffix coverage prune impossible site combinations before invoking a solver. Coverage is necessary, not sufficient, and is not a proof of an edit's effectiveness. Candidate and topology budgets report search exhaustion separately from an exhausted defined search space.
+The existing repair endpoint also accepts `maxSites` greater than one. Omitting it leaves speculative topology search at one site, while deterministic construction infers its component width from distinct unresolved result functions. An explicit `maxSites` selects the established relational and joint-search strategy; this preserves reproducibility of explicitly budgeted research. Trial records can carry the separately observed constructive width to reproduce automatic component plans. Constructive discovery indexes goals once by their target and propagates exact goal-membership masks and shortest distances through the relevant acyclic call graph in dependency order. It no longer repeats transitive reachability walks for each failing observation. The single-site intersection uses exact mask equality.
+
+For multiple targeted results, a dependency-frontier candidate changes selected descendants before replacing dependent declarations. A counterexample in an uncovered caller adds its own result projection rather than replacing every forwarding body. All original goals, affected contracts and collateral behavior still pass the ordinary independent verifier. Reachability alone is never sufficient to accept a candidate. Separate constructive and speculative site budgets are retained in reproducible research observations when they differ; existing observations without the extra field keep their original identity and interpretation. The joint search uses the union of failed-goal dependency closures and their transitive callers as a candidate region. Caller sites can supply a compensating edit that preserves existing behavior while another edit achieves a goal. Each candidate literal set must cover every failed goal structurally; bit-set unions and suffix coverage prune impossible site combinations before invoking a solver. Coverage is necessary, not sufficient, and is not a proof of an edit's effectiveness. Candidate and topology budgets report search exhaustion separately from an exhausted defined search space.
 
 A private multi-hole typed template overlays changed function bodies on the same immutable source index. The solver assigns all selected integer or Boolean literals in one constraint system. Samples are evaluated against the original baseline and the complete symbolic candidate, including changed callees. Each selected literal changes; exclusions remove previously refuted assignment vectors, not individual values. New counterexamples refine the joint system. Candidate acceptance uses the same canonical compilation, independent goals, affected contracts and out-of-scope behavior comparison as single-site repair. When applicable, a second joint construction tier derives whole result expressions from goal equalities for distinct failed goal functions, screens them using a sparse body overlay, and verifies the combined program. The successful result contains an ordered `operations` array and one ordinary unaccepted preview; no intermediate revisions are published.
 
@@ -4603,7 +6566,24 @@ The candidate and topology budgets are shared between closure passes; fixed-site
 
 The executable regression `node --test test/native-active-goals.test.mjs` checks transitive dependencies, explicit activation, all publication routes, stale MCP agents, atomic replacement, retirement, reopening and migration. Its 64-task experiment rechecks one changed execution, reuses 63 active task confirmations and records a single-task recheck delta plus one shared function execution binding (excluding the surrounding journal record and program objects).
 
-The executable experiment `node scripts/benchmark-native-collaboration.mjs 32 3` compares sequential and atomic batch integration of equivalent independent graph-native proposals in fresh stores. In the reference run, the final semantic hashes agreed, the median integration time was 279 ms versus 50 ms, new program revision files occupied 131716 versus 41428 logical bytes, and both modes retained the same 32 proposals and task definitions. These are synthetic integration-only measurements, not model generation or Git benchmarks. The regression suite `node --test test/native-collaboration-goals.test.mjs` covers six independent processes, atomic concurrent duplicate composition, incompatible exact goals, synthesized joint inequalities, retention of task-free and independent body edits, semantic redundancy, different historical baselines, and joint contract failure. The current journal retains proposal history, including rejected or locally discarded candidates; lossless physical compaction is implemented for full ranges, while semantic retirement remains further work. The independent-process regression suite `node --test test/native-collaboration.test.mjs` covers automatic recovery, proposal deduplication, one-time integration under concurrent calls, conflicting intent and joint contract failures, migration, and six concurrent independent authors. The benchmark `node scripts/benchmark-native-agent-memory.mjs 1000` measures compact handoff persistence and resumption with the shared memo, separately from initial program loading. The memory journal retains durable task and handoff records and uses lossless physical packing; it is not a general conversational memory or vector-search system. Its current semantics cover native programs and typed task goals, rather than all cross-language project artifacts.
+The executable experiment `node scripts/benchmark-native-collaboration.mjs 32 3` compares sequential and atomic batch integration of equivalent independent graph-native proposals in fresh stores. In the reference run, the final semantic hashes agreed, the median integration time was 279 ms versus 50 ms, new program revision files occupied 131716 versus 41428 logical bytes, and both modes retained the same 32 proposals and task definitions. These are synthetic integration-only measurements, not model generation or Git benchmarks. The regression suite `node --test test/native-collaboration-goals.test.mjs` covers six independent processes, atomic concurrent duplicate composition, incompatible exact goals, synthesized joint inequalities, retention of task-free and independent body edits, semantic redundancy, different historical baselines, and joint contract failure. The journal retains proposal history by default, including rejected or locally discarded candidates. Reversible retirement removes obsolete handoffs from outstanding work without deleting their history. Explicit forgetting atomically records the removal of selected unaccepted proposals and permits physical reclamation of their uniquely retained fragments. Lossless packing remains available for ordinary full journal ranges. The independent-process regression suite `node --test test/native-collaboration.test.mjs` covers automatic recovery, proposal deduplication, one-time integration under concurrent calls, conflicting intent and joint contract failures, migration, and six concurrent independent authors. The benchmark `node scripts/benchmark-native-agent-memory.mjs 1000` measures compact handoff persistence and resumption with the shared memo, separately from initial program loading. The memory journal retains durable task and handoff records and uses lossless physical packing; it is not a general conversational memory or vector-search system. Its current semantics cover native programs and typed task goals, rather than all cross-language project artifacts.
+
+
+**Historical task continuation and reclaimable previews.** A durable task identity can be retrieved and used for preview, synthesis and repair after subsequent program publications. Its original typed goal baseline and revision are preserved. Historical repair uses the existing multi-origin repair kernel; a relative goal is not recompiled against the latest head. A compatible pending delta for the same task is structurally merged into the current program and independently checked. Already achieved original goals do not generate another edit. Historical task programs are demand-loaded rather than kept in the session's current-task map.
+
+The durable preview handle retains its candidate fingerprint, handoff identity, intended changes and compact status. Materialized candidate graphs and proof reports participate in the existing process-local resource pool as reclaimable edit-preview residency. Eviction drops those bodies, not the handle or durable handoff. Reconstruction merges the original delta against the session's exact head and checks the original candidate fingerprint. Export and merge can use a reconstructed body without a separate preview proof pass; detailed status and acceptance reconstruct evidence when needed. Checkpoint and discard need only the handle. Accounting is an estimate of retained materialization, not a process RSS measurement. The collaboration tests exercise zero cache budget, historical goal continuation, eviction, export, restoration and atomic publication.
+
+**Reachable agent memory and physical reclamation.** The v3 lifecycle receipt adds sorted handoff identities in `handoffs.forget` to the same program CAS used by integration, retirement, restoration and active goals. The permanent disposition is authoritative before storage maintenance begins. Accepted handoffs and original task definitions are retained; explicit forgetting removes pending or retired handoff bodies, not the program's historical revisions. Repeated queries expose the compact forgotten identity instead of the removed operations. A stale agent cannot re-publish a forgotten handoff. A session that observes the disposition releases any materialized preview associated with it.
+
+The existing native journal retention protocol materializes a replacement agent-memory generation containing only live logical records. The same fragment and expression interner rebuilds backward references in a new logical ordinal space, independently checking the reconstructed identity of each surviving record. Shared expressions remain even when their first historical owner is removed. The existing object-page format stores the replacement generation, including small generations when compression is beneficial. Selective reads check retained page fingerprints and do not pin all historical proposal bodies in each process. Subsequent appends continue in the new ordinal space. A separate retention anchor distinguishes authoritative replacement generations from legacy optional acceleration checkpoints; those older acceleration checkpoints are reclaimed after the replacement becomes durable. Unchanged refreshes follow the ordinary next CAS slot, and only a retired sentinel or failed historical read requires anchor discovery. Old logical slots remain occupied by links to one sentinel, so stale writers cannot reopen an earlier publication slot. A snapshot is not packed together with the obsolete prefix it replaces. Migration carries forgotten dispositions forward and reclaims bodies in an already migrated destination.
+
+The physical operation is retryable after publication, after anchor creation or during retirement of old slots. Independent process regressions exercise concurrent append and reclamation, shared first-owner transfer, migration, repeated reclamation, paged reads, stale preview invalidation and publication races. The replacement generation temporarily requires materializing the retained record set. Physical accounting counts allocated journal blocks and checkpoints, not directory metadata, orphaned crash staging files, proof memos or copies outside the canonical memory journal. It is storage reclamation rather than a secure-erasure protocol.
+
+The reproducible experiment `node scripts/benchmark-native-collaboration.mjs --reclaim 256 3` uses 256 synthetic proposals with deterministic 8 KiB text bodies, of which 224 are forgotten and 32 share a fragment originally owned by a forgotten proposal. Across three fresh stores, allocated agent-memory bytes (including its checkpoints) decreased from 1,142,784 to 24,576 (97.85%, 46.5x smaller), and stored bytes from 1,132,395 to 9,991. Every retained record was compared exactly before and after and after reopening. This is a storage-specific experiment, not an RSS, model-token or whole-project reduction. The unchanged-queue benchmark repeated with the new retention protocol measured a median 0.182 ms per filtered scan versus 0.0277 ms per incremental queue count on 1,000 proposals and eight active (three runs of 1,000 queries). No proposal identity was examined on the unchanged incremental path.
+
+**Reversible proposal lifecycle and shared repair.** The program journal's `gs-code/native-goal-lifecycle-v2` receipt extends v1 with sorted `handoffs.retire` and `handoffs.restore` identities. A single compare-and-swap publication can update the program, active goals and proposal dispositions. Retired proposals remain addressable, but explicit restoration is required before publishing them; a racing retirement and integration cannot both win the same head transaction. Existing v1 receipts remain readable. The pending queue derives from the canonical memory index and existing revision receipts, retaining outstanding IDs only. Its cold construction inspects the proposal catalog; subsequent queries examine newly indexed proposals and disposition changes, preserving authoring order. The unfiltered count and first page need no history-wide scan. This index is process-local, not shared physical RAM. Exact repair coordination keys include the historical baseline, task goal hash, intended scope and site budget; local kernel claims allow independent MCP processes to reuse verified pending proposals instead of repeating discovery. The ordinary verifier independently checks every reused candidate, and independent search remains available. This does not equate arbitrary natural-language requests or different revisions.
+
+The reproducible queue experiment `node scripts/benchmark-native-collaboration.mjs --queue 1000 3` compares equivalent queries in a synthetic local store with 1,000 proposals and eight outstanding. Across three runs of 1,000 queries each, median time per query was 0.227 ms for a history-filtered scan and 0.030 ms for the incremental index (7.7x); cold construction took a median 0.150 ms. Steady-state updates examined zero proposal identities, and a single restoration examined one. These timings include journal refresh and assertion, not model inference or project setup. Four independent repair processes were also tested against one task: three reused the same pending solution, and a separately tested incorrect candidate was rejected by independent verification.
 
 
 ### Proof-producing semantic computation
@@ -4633,6 +6613,18 @@ This is a first portable certificate fragment, not a proof of the entire compile
 Native status returns a page of 32 function summaries by default, with explicit total and remaining counts. Agents can request only revision and verification metadata with `limit:0`, search function names, filter non-proven obligations, or inspect affected functions in a pinned pending preview. Complete lists remain available through explicit pagination. Preview responses also page affected functions. The `replace-operator` edit reuses the existing operand nodes and passes through the same type checker and verifier as a complete expression replacement. The experiment `node scripts/benchmark-native-agent-context.mjs 1000` compares full, paginated, summary and focused UTF-8 JSON payload sizes, and checks equivalence of both edit representations. These are payload sizes, not model tokenizer counts or end-to-end model latency.
 
 ### Native semantic storage
+
+An empty native program is a canonical program, not an uninitialized store
+or a placeholder function. Its ordinary function index consists of one
+authenticated level-zero leaf with zero children, and its program root
+references that leaf with a function count of zero. The same content-addressed
+codec, portable graph, proof path and revision journal apply to the first
+declaration and every subsequent edit. Reading an empty root verifies the
+referenced leaf even though no function-range traversal is needed. The
+existing nonempty index construction and identities are unchanged.
+Both directory and SQLite adapters preserve the empty genesis on reopening;
+the CLI `native-store-init <directory>` initializes this graph-native
+revision zero without requiring any prewritten GS code.
 
 The shared program object codec in `src/native-program-codec.mjs` represents expressions as immutable content-addressed nodes, functions as references to expression roots, and the ordered function list as a fixed-fanout Merkle index. Both the legacy SQLite adapter and the native journal use exactly the same object identities and program roots. The native backend publishes the root and only previously absent objects in one immutable journal record. No separate database transaction service or SQLite import is required by this backend.
 
@@ -4734,6 +6726,30 @@ Native directory stores resolve the selected objects through bounded page reads.
 
 Run `node scripts/benchmark-native-context.mjs 512 24 3` for a local comparison between full canonical export and selecting one function from the same 512-function, 25,109-object program. Median query time is 715.3 ms for full export and 5.33 ms for name selection (1.45 ms by ordinal). JSON response sizes are 5,085,518 versus 3,564 bytes; the latter includes 51 compact expression vertices and reads three program pages. A repeated object query with 51 known hashes returns 1,154 bytes, with a 3,452-byte request. The initial store open is measured separately (about 250 ms in this experiment); it still validates/reconstructs the catalog. This compares different response scopes, not end-to-end engineering or inference throughput, and JSON size is not a tokenizer measurement.
 
+Canonical context selection now projects each visited expression into an
+invocation-only DAG. Pure intervening nodes collapse; shared invocation
+subgraphs supply dependencies independently of the declaration that names
+them. Validation and object emission remain separate, so an earlier
+signature-only dependency walk cannot hide a subsequently requested
+implementation. The query retains the existing graph order, content
+identities and per-declaration dependency sets. The checked object reader
+can emit ordinal expression DAGs directly from authenticated storage
+hashes without reconstructing and canonicalizing a second expression
+representation. Decoded source views and ordinal graphs share the
+same traversal, edge checks and depth validation.
+
+Run `node scripts/benchmark-native-context.mjs 192 48 7 --wire` for an
+equal-scope comparison of decoded-then-encoded and direct canonical
+wire projections. With 192 functions and fresh readers over an in-memory
+object map, the reference run checked equal node order and wire contents
+on every sample: shared expressions 0.751/0.462 ms, partially shared
+expressions 4.602/3.407 ms, largely unique expressions 201.602/120.369 ms
+(median decoded/direct). The largest graph contained 18,435 vertices
+and 846,560 JSON bytes in both routes. This isolates graph construction
+including object-hash validation, not storage I/O, model tokens, or
+end-to-end inference. Query-local dependency facts are discarded after
+the response, and no new persistent index or object copy is needed.
+
 #### Derived program graph index
 
 The program journal stores an optional compressed checkpoint of ordered revision metadata and first-occurrence object locations. Each content hash occupies 32 binary bytes; a per-revision count supplies its location without repeating the revision number per object. Historical receipts are retained once and replayed through the same lifecycle and acceptance validation used for ordinary commits, rebuilding active goals and secondary receipt indexes. No program object body is duplicated.
@@ -4741,6 +6757,112 @@ The program journal stores an optional compressed checkpoint of ordered revision
 Checkpoint creation uses the existing journal checkpoint CAS and physical-prefix digest. It selects a sealed range boundary (128 new revisions by default, then geometrically larger increments); subsequent packing of the incomplete tail does not change that prefix. The prefix digest is checked before and after replay and the source directory is synced before publishing the derived checkpoint. Restoration validates the envelope, prefix, genesis and checkpoint revision metadata. Unavailable, corrupted or uneconomic checkpoints fall back to ordinary replay. Restored object locations are not considered established until requested bodies pass the normal graph decoder or an explicit content-hash check before reuse suppresses a durable write. A loaded historical pack must also agree with its indexed metadata, object count and first-occurrence locations. The original journal remains authoritative; this local derived cache follows the existing checksum integrity model, not a proof of derivation against an adversarial filesystem. The program index still retains all historical locations and reads the compressed physical prefix to verify its digest.
 
 `gs_native_storage` reports program-index recovery and checkpoint allocation separately from journal allocation. Run `node --test test/native-program-index.test.mjs` for storage regressions and `node scripts/benchmark-native-program-index.mjs 512 128 5` for alternating full-replay and recovered-index measurements on the same graph history. The benchmark measures open/index recovery separately from decoding the live program and verifies historical program roots. It reports the actual additional checkpoint bytes; no checkpoint is created when its estimated cost exceeds the configured fraction of the source history.
+
+The live location index uses packed SHA-256 pages and an open-addressed ordinal table. The ordinal is implicit in the ordered key array; one bit records whether a recovered object location has been independently established against its content hash. This bit is not a contract proof. Exact full-key comparisons resolve collisions. Recovery streams existing binary checkpoint rows directly into the index, and serialization copies those binary pages without expanding every hash into a hexadecimal string. Persisted program objects and checkpoint bytes remain compatible.
+
+Complete program decoding, recovered-object verification during publication, selective context reads and memory expression references now use the same demand reader. Its replay cache bounds decoded source pages and legacy pack payloads; at most one additional oversize legacy pack is retained in a demand. Complete decoding interns decoded expression vertices without retaining a second raw-object map. For sufficiently large sealed checkpoints, the location prefix can now use a single immutable sorted file shared through the operating-system file cache. Each process owns its prefix directory, bounded lookup buffer, independent verification bits and compact tail. Small or uneconomic checkpoints retain the packed in-process representation. This is not cross-process mmap.
+
+The experiment `node scripts/benchmark-native-program-index.mjs --locations 500000 4 3` compares four independent Node processes with the same 500,000 SHA-256 identities over three batches per representation. The median sum of incremental heapUsed plus arrayBuffers was 218,864,208 bytes for the string Map and 81,643,304 bytes for the compact index (62.7% lower); median summed PSS deltas were 436,443,136 and 233,856,000 bytes. Exact lookup and verification state agreed. The isolated initial build and lookup were slower for the compact representation. These results do not establish a whole-process or whole-project memory ratio. The `--compare-locations 512 64 3` journal experiment verifies the same 1,941 objects and historical roots, comparing full replay, compact recovered and string-map recovered modes. On that small fixture, compact recovery, context and checkout were modestly slower than the string-map control. The compact representation prioritizes retained index memory for large shared projects rather than claiming universal speedup.
+
+
+**Shared immutable location generations.** Large derived program checkpoints can replace the compressed location payload with an immutable sorted file of exact 32-byte hashes and ordinal positions, bound to the checkpoint descriptor by SHA-256. The reader validates sorted uniqueness, the ordinal permutation and the complete file fingerprint with bounded streaming reads. It maintains only a prefix directory, bounded bucket buffer and local verification bits, plus the compact ordinal index for new journal records. Existing compressed checkpoints remain readable. The same checkpoint CAS publishes the descriptor after durable file publication; newer descriptors permit retirement of older index files while open readers retain their existing descriptors. A reader that detects changed file contents rejects the index; reopening can replay the original program journal. The creating process adopts the encoded shared generation without losing its independently established locations. This is a derived index, not an alternative authority for code publication.
+
+The `node scripts/benchmark-native-program-index.mjs --shared-locations 500000 4 3` experiment measured median summed incremental heapUsed plus arrayBuffers of 81,667,504 bytes for four compact-index processes and 1,787,496 for four shared-index processes, plus one 18,000,106-byte shared file. Median worker build/open was 1,882.9 ms versus 130.0 ms, excluding generation construction; median lookup was 141.3 versus 380.7 ms. A separate `--shared-locations 100000 32 1` run verified identical lookup checksums across 32 processes. Summed incremental index memory was 374,578,464 bytes for the string Map, 140,385,760 for compact and 12,734,400 for shared, plus a single 3,600,106-byte file. At that concurrency median lookup time was 156.8 ms for compact and 819.3 ms for shared per 100,000 queries. These are isolated index measurements, not whole-program or whole-system memory/latency claims; the file-cache footprint is not included in per-process PSS. Shared lookup reduces duplication and startup work, at the cost of file reads.
+
+Durable task definitions, like previews, now participate in the existing shared resource pool as disposable resident materializations. Session summaries preserve task handles and historical identities. A zero cache budget releases compiled goal bodies without deleting their durable definitions; later requests reconstruct the original typed goals. Volatile sessions retain the sole authoritative copy. Physical removal of historical task definitions now uses the same atomic goal lifecycle and retained-memory generation protocol.
+
+
+**Batched shared index demand.** The file-backed index uses a bounded four-way exact-key hot cache (1,024 entries), adaptive selection of sparse individual reads versus dense sorted batches, and contiguous reads of at most 64 KiB. Batches preserve original result order, compare all 32 hash bytes, and never confer object-verification state. The program codec prefetches only needed function-index children, function descriptors and expression children. Candidate publication batches membership checks, and recovered object reuse still validates the authoritative content. Recovered checkpoint validation checks first-occurrence ordinals in bounded batches without building a discarded full object map. Compact in-process indexes retain their original fast path.
+
+The reproducible `node scripts/benchmark-native-program-index.mjs --batched-locations 500000 4 3` experiment measured four processes with 500,000 identities and 100,000 queries each: median per-process cold lookup time was 843.8 ms for individual shared lookups and 510.0 ms for batched lookup (39.6% lower), versus 322.4 ms for compact memory lookup. One representative batched run issued 3,176 reads instead of 99,999 with similar read bytes (31,336,488 versus 31,086,828). The `--batched-locations 100000 32 1` run measured 1,276.1 versus 1,087.1 ms for shared lookup, with 113 versus 100,000 positioned reads in the reported sample. Incremental process index memory for the latter batch totaled 14,076,928 bytes plus a single 3,600,106-byte file. These are isolated lookup experiments under concurrent server activity, not an end-to-end agent speedup. Sparse batches use individual reads to avoid read amplification; the hot cache adds about 36 KiB per process. Shared random access is still slower than fully resident compact access.
+
+**Task definition retention.** The v4 program lifecycle receipt extends explicit forgetting to task identities. The goal lifecycle request `goalChanges.forget` computes the retained references (active goals, accepted task receipts and live handoffs) and reports them in `taskRetention`. Simultaneous explicit goal retirement and handoff forgetting remove their references in the same program CAS. Accepted receipt references remain roots. The program journal rejects activation or acceptance of forgotten tasks; the memory journal rejects recreation of their exact identities. A writer that races a task deletion with a dependent handoff append rechecks the logical disposition after append. Such a handoff cannot become accepted and is removed by the same retained-memory generation. Compact identity-to-task links for these late dependent handoffs are retained in the replacement snapshot and carried by migration, so direct queries still report the correct forgotten disposition. Explicit handoff tombstones remain in the program journal; no additional journal is introduced. Pending-selection updates use the existing task-to-handoff index, and stale sessions release local handles and materialized bodies. The successful publisher adopts the already checked replacement fragment codec and logical summaries instead of decoding every retained record again. Independent recovery still verifies the durable generation. A 141-record retention regression reports 141 reconstructed records and zero duplicate local replays. The physical rewrite now streams live records directly into the same GSJOBJ01 format. The canonical hash is computed with the existing JSON traversal over a length-checked streamed array. The staged journal itself supplies earlier fragment ordinals; the writer retains at most the current and one previous 64-record page, plus the existing bounded replay caches and semantic summaries. Independent verification streams the staged pages before the normal journal CAS, and recovering readers reconstruct the logical hash and retain only page fingerprints before replaying those pages. Legacy records remain readable and old readers reconstruct the same complete replacement array. A process-local descriptor cache binds previously verified metadata to the immutable inode, size, mtime and ctime; a changed file is checked again. It contains no record bodies. A failed optional cache adoption cannot change a committed publication outcome.
+
+
+**Streaming retention measurements.** `node scripts/benchmark-native-collaboration.mjs --stream-retention 1024 3` compares identical 1,024 deterministic 64-KiB text records in independent processes, including publication, verification and prefix retirement. Median incremental peak RSS (process lifetime maximum minus pre-publication RSS) decreased from 442,064,896 to 124,620,800 bytes; elapsed time decreased from 2,880.6 to 1,617.7 ms after the immutable-descriptor reuse optimization. The physical representation is 289,483 bytes in both cases and the logical SHA-256 is identical. This isolated codec/journal experiment uses highly compressible synthetic text; it excludes agent expression interning, live semantic index memory and model work. Retained summaries, fragment indexes and individual record/page sizes still contribute to memory. The page limit is a bound on record buffering, not a universal RSS cap.
+
+**Exact prefix discrimination.** During the existing integrity scan of a shared sorted index, retain the third hash byte for each row (one additional byte per object). Within each 16-bit prefix it is sorted, so a missing third-byte discriminator proves exact nonmembership without a file read. Matching prefixes never prove identity: the lookup still compares all 32 bytes of the stored hash. `node scripts/benchmark-native-program-index.mjs --prefix-locations 500000 4 3` compared the same file and requests with and without the discriminator. Median time for 100,000 absent hashes decreased from 337.9 to 119.1 ms, and a representative worker's absent-key reads decreased from 99,930 to 2,949. Existing-key time was 378.7 versus 354.2 ms; existing-key read bytes decreased from 31,086,828 to 3,709,260. Four-process incremental index memory increased from 1,983,496 to 3,988,968 bytes, excluding the unchanged shared file. This improves exact insertion/membership demand; fully resident random access remains faster.
+
+**Demand-driven authoring catalogs.** Whole-fragment and expression interning use the same packed exact SHA-256 ordinal directory as program objects, with two or three signed integer columns in adaptive-width typed pages. The first inline ownership and existing journal/index snapshot formats are unchanged. Catalogs are reconstructed only for publication, checkpoint construction or explicit statistics. Ordinary cold readers restore summaries without retaining the interning dictionary; a subsequent author restores the independently checked checkpoint prefix and replays the exact tail. On a retained generation, authoritative pages reconstruct the catalog. The shared resource pool can discard a complete authoring catalog at a safe operation boundary; record identities and definitions remain durable. Cache pressure does not prevent new publication. Catalog accounting covers the packed hash and coordinate buffers, not all JavaScript object overhead. The experiment `node scripts/benchmark-native-program-index.mjs --tuple-locations 500000 4 3` measured four independent processes with 500,000 three-column identities and 100,000 exact lookups each: median summed incremental heapUsed plus arrayBuffers decreased from 362,858,792 to 105,782,120 bytes; summed PSS deltas from 587,998,208 to 281,355,264 bytes. Initial packed construction and lookup were slower (1,762.5 versus 1,267.6 ms; 222.9 versus 141.7 ms) before the specialized two/three-column read optimization. These isolated measurements do not establish an end-to-end agent speedup. Readers still retain record summaries and secondary selection indexes, and cold checkpoint decompression still materializes the serialized catalog transiently.
+
+
+**Shared authoring catalog generations.** Large whole-fragment and typed-node dictionaries use one immutable two-section sorted attachment to the existing derived memory index checkpoint. Each section uses the same exact SHA-256 lookup machinery as the program index, with signed integer owner coordinates stored directly beside the key. Four-byte coordinates widen to eight bytes when needed; separate domains preserve exact first ownership. Shared readers hold routing buffers and bounded hot entries, not the full key or coordinate arrays. A local packed tail accepts new identities; dense demand coalesces file reads without changing result order. Expression traversal batches only demanded frontier nodes, avoiding descendants of reused roots. The shared checkpoint is checked against the authoritative physical source digest; selected references still reconstruct and verify their original logical record hashes before publication. Old attachments retire with their checkpoint generations, while existing open readers can finish on the old inode. After physical memory reclamation, the same derived-index protocol binds the exact retained base revision and hash and digests only the live source range. The successful publisher can checkpoint its already checked catalog; subsequent cold readers restore summaries and shared catalog routes without decoding all retained records. The economic checkpoint ratio remains applicable. Small or uneconomic catalogs retain the compact legacy checkpoint path. A malformed optional attachment falls back to authoritative replay.
+
+The reproducible experiment `node scripts/benchmark-native-program-index.mjs --shared-tuple-locations 500000 4 3` uses four independent processes, identical 500,000 three-coordinate identities, and 100,000 exact lookups per worker. The final run measured median summed incremental heapUsed plus arrayBuffers of 105,817,608 bytes for resident packed tuples versus 4,432,048 bytes for shared tuples (95.8% lower), plus one 24,000,188-byte shared attachment. Summed PSS deltas were 276,304,896 versus 14,999,552 bytes; the kernel file cache is not included in process PSS. Median construction/open time was 2,007.3 versus 223.2 ms (shared file construction is untimed). Random lookups took 188.6 ms resident, 501.4 ms shared individual, and 380.0 ms shared batched. A representative batch used 5,560 positioned reads rather than 100,000, but read 38,700,096 bytes rather than 4,945,680: dense coalescing trades extra sequential bytes for fewer syscalls; sparse requests keep exact individual reads. All checksums matched. This is an isolated index experiment, not end-to-end AI throughput. Cold integrity verification still scans the shared attachment and live physical prefix. Large economical shared catalog generations now use the streaming construction described below; summaries and secondary selection indexes remain process-local.
+
+
+**Streaming catalog construction and exact prefix reuse.** Shared tuple checkpoints merge the previous sorted attachment with the sorted local ordinal permutation, retaining bounded input and output blocks instead of materializing the whole catalog as hexadecimal JSON arrays. Output bytes, first-occurrence ordinals, wide integer coordinates, metadata and the descriptor are identical to the original encoder. The staged attachment is independently verified before publication; successful publishers can adopt its open verified reader without a second full file scan. Abandoned stages are discarded. Small catalogs and a compressed fallback for an uneconomic shared attachment keep the original encoding path. The verification pass still retains routing metadata and temporary owner-order coordinates.
+
+`node scripts/benchmark-native-program-index.mjs --catalog-checkpoint 250000 5000 3` updates 250,000 identities plus 5,000 new identities in each of two tuple domains (510,000 coordinates total). Median additional peak RSS was 422,248,448 versus 7,864,320 bytes (legacy versus streamed), and publication including verification was 8,161.8 versus 2,293.0 ms. The output attachment is exactly 23,460,199 bytes with identical content identity; the original raw JSON size is 40,253,280 bytes. The stream merges 500,000 existing coordinates and sorts only 10,000 new ones, using a maximum 65,520-byte output buffer. These isolated worker measurements exclude source opening and tail preparation; they do not bound the RSS of the entire application.
+
+Within each recovery session a bounded 4,096-entry LRU retains physical SHA-256 fingerprints, keyed by device, inode, size, mtime, ctime and birthtime. A later prefix verification still opens each actual slot and checks its metadata, but hashes unchanged physical bytes only once. A changed inode or restored mtime with changed ctime invalidates the cache; a new process still verifies its source independently.
+
+**Adaptive semantic selections.** Secondary task, revision, kind, function and goal indexes refer to the journal's logical record ordinals rather than separate sets of hash strings. Singletons use one integer; groups of up to four narrow coordinates share packed slabs; larger groups use exact numeric membership or dense bit ranges. Growth can convert a previously dense range to sparse membership. Pending projection also tracks ordinals; retention reconstructs all selections in the new ordinal space. The original persistence formats remain unchanged.
+
+`node scripts/benchmark-native-program-index.mjs --selection-index 250000 3` retains identical primary dictionaries and group keys explicitly in both independent workers. For 250,000 synthetic records and 1,250,000 secondary links, median incremental heapUsed plus arrayBuffers was 38,405,976 versus 18,481,400 bytes (51.9% lower); PSS deltas 22,916,096 versus 9,420,800 bytes. Construction was 741.1 versus 399.6 ms, while the tested 10,000 three-filter intersections took 41.5 versus 106.0 ms. The first separate-array-per-small-group design was rejected after measurement. These are isolated index measurements, not an end-to-end agent speedup. Primary summaries, selection keys and sparse membership remain individually resident; physical sharing of those summaries and elimination of independent cold integrity scans are further work.
+
+
+**Shared primary record summaries and exact identities.** The large agent-memory checkpoint attachment now supports paged primary metadata as well as the two fragment/node tuple sections. A sorted GSPIX001 identity section maps full SHA-256 record keys to the existing logical record sequence; an embedded GSJOBJ01 section stores ordered summary pages with their canonical logical hash. The writer merges prior sorted identities with the local tail and streams summary rows without constructing their full JSON array. Opening independently verifies the logical page stream and exact bijection between summary IDs and sorted keys; temporary packed identity and shape validation arrays are then discarded. Demand checks the exact previously verified compressed page bytes before decoding. The reader retains only routing structures and a small page cache (up to eight pages, with a 2 MiB raw-byte budget except for a single oversized page). Primary identity lookups and summaries are shared via file-backed access, not separate full dictionaries. New records remain a packed local tail until a replacement generation is published; ordinary reclamation and old-reader inode lifetimes apply. The old checkpoint form remains readable. Small summary sets retain resident metadata by default (the configurable summary threshold defaults to 4,096 records, or the lower explicitly configured shared-index threshold); the existing checkpoint economics test also applies.
+
+Authoritative program receipts expose existing nonpending handoff and forgotten-task identities. Semantic selection uses a sparse ordinal exception projection, with incremental changes and new rows; default states require no summary reads. Exact count-only queries can operate on ordinal postings and exception membership, and only returned rows require primary summary pages. The fallback remains available for external snapshots without this feed. Mixed task/handoff selections, restored/retired/integrated states, forgotten dependencies, corrupt primary keys, damaged encoded pages and concurrent generation replacement are covered by regression checks.
+
+The final `node scripts/benchmark-native-program-index.mjs --primary-metadata 100000 4 3` experiment used identical synthetic task/handoff summaries, four independent processes and three repetitions. Median summed incremental heapUsed plus arrayBuffers was 223,159,344 versus 5,983,464 bytes (97.3% lower), PSS deltas 445,323,264 versus 192,286,720 bytes. The shared attachment occupied 12,310,320 bytes versus 8,573,785 bytes for the prior full-metadata representation. Median open time including verification was 1,157.6 versus 3,016.8 ms; 1,024 random lookups took 14.2 versus 709.0 ms; full summary scans 8.5 versus 871.1 ms. These are isolated primary-index measurements excluding secondary postings, journal replay and model work. The final compressed-page verification path improves shared lookup/scan cost compared to its first logical-rehash implementation, but does not eliminate the fundamental resident-versus-file access tradeoff. PSS excludes the kernel file cache. Full cold integrity scans and process-local secondary selection state remain; this is not a universal application memory or throughput bound.
+
+
+**Reuse of verified summary page facts and batched metadata demand.** The checked compressed summary pages establish exact byte fingerprints and a compact bit projection of handoff kinds and total occurrences. Fragment and expression catalog restoration uses this projection without decoding the full summary sequence again. A restored or newly published catalog compares independently verified complete pages by SHA-256 and compares individual logical summaries only where page identities differ. Mixed local/shared requests retain their original order while coalescing requested page reads. Type-only identity checks use exact ordinal membership; batched handoff/task dependency and lifecycle-exception resolution reads only demanded summaries. The physical page directory stores three numeric coordinates and 32 digest bytes per page (56 bytes total), rather than JS descriptor objects. No authoritative journal format or logical record hash changes.
+
+Shared primary summaries now default to 16 rows per page for large catalogs. The page size is carried by the derived section descriptor; previous 64-row sections remain readable. Ordinary journal object pages retain their existing 64-row format. The existing checkpoint economics threshold still governs publication. The experiment `node scripts/benchmark-native-program-index.mjs --primary-metadata 100000 4 3 64,16,8` compares identical synthetic rows, four independent workers and three repetitions. Median 1,024 random lookups take 489.6, 164.2 and 98.4 ms respectively for 64, 16 and 8 rows; open times including verification are 1,901.3, 2,437.3 and 3,315.7 ms, and the files occupy 12,310,320, 13,103,444 and 14,369,965 bytes. Summed incremental heapUsed plus arrayBuffers is 5,369,736, 6,041,088 and 7,291,416 bytes; summed PSS deltas are 189,887,488, 191,417,344 and 294,018,048 bytes. The legacy resident control uses 223,214,704 bytes of accounted incremental memory and remains faster for random lookups (10.5 ms). Full scans also remain cheaper with the resident control; the 64-row shared scan took 432.6 ms and the 16-row scan 767.1 ms. The 16-row choice trades some sequential and opening performance and about 6.4% extra shared file bytes for substantially cheaper point demand. These are isolated primary-index experiments, excluding secondary postings and model execution. A new process still independently validates the source prefix and shared attachment. The DE3 ext4 volume does not have the fs-verity filesystem feature enabled, so inode metadata alone is not treated as a cross-process integrity authority. No filesystem configuration was changed. Eliminating full independent cold verification without trusting unchecked bytes remains a separate storage-architecture problem.
+
+
+**Authenticated program location pages with adaptive verification.** A new derived program checkpoint attachment stores the existing sorted GSPIX001 key section and an appended authenticated directory. Each 128-key page contributes its exact first and last SHA-256 keys and the SHA-256 of its physical bytes (96 directory bytes). The checkpoint descriptor commits the original content digest, header/metadata digest, ordered directory digest and page dimensions through one domain-separated root. Before publishing an attachment the builder verifies every page, sorted-key uniqueness, the ordinal permutation, and the original content digest. A reader initially authenticates only the directory and metadata; exact membership and absence in the candidate range are established from authenticated page bytes. This relies on the checked checkpoint descriptor as the commitment to the published generation; it is not a signature against an adversary able to replace the entire authoritative journal and recompute its identities. Unrequested page corruption is detected on demand or during a full verification, rather than necessarily at open. The authoritative physical journal prefix is still independently checked.
+
+A bounded exact hot-key cache and page cache handle sparse requests. When actual page reads reach a quarter of the original content bytes or a dense batch requests enough keys, the reader can promote to the existing fully verified exact-prefix router, releasing the page directory and hot cache. The full content digest is independently checked before promotion; old inode readers whose pathname was retired continue using authenticated pages. This trades one complete scan for avoiding repeated page hashing in dense workloads. New program journals choose this attachment for economical shared checkpoints by default; legacy attachments remain readable. The original journal record and object identities are unchanged.
+
+`node scripts/benchmark-native-program-index.mjs --authenticated-locations 500000 4 3` measures four independent workers, 500,000 exact keys and 100,000 queries per worker over three repetitions. Final median legacy shared open time is 164.8 ms versus 5.2 ms for demand verification; summed incremental heapUsed plus arrayBuffers at opening is 4,049,200 versus 2,026,296 bytes. Opening authenticates 375,178 bytes of an 18,375,178-byte attachment, compared with reading the entire 18,000,106-byte legacy key section. Directory overhead is 375,072 bytes. Uniform random lookup remains slower (502.8 versus 906.8 ms including adaptive promotion); the batch comparison is 353.0 versus 562.3 ms. The first nonadaptive implementation took 2,576.4 ms for individual uniform queries, so the final design substantially improves dense demand without paying a full scan for every sparse consumer. After promotion the resident exact router has approximately the same storage cost as the legacy representation. File construction is untimed and these measurements exclude journal replay, compilation, and model execution. Independent source-prefix verification and application of authenticated demand verification to other shared catalog sections remain work in progress.
+
+
+**Unified authenticated catalog sections and source-block commitments.** The program-key page directory now also wraps the existing sorted whole-fragment and expression-node tuple sections and the primary memory identity section. Each wrapper commits its exact header, ordered key bounds, physical page hashes and original content digest. The same streamed directory builder accepts fixed-width binary coordinates, including wide integers and empty domains. Catalog v3 publication verifies all sorted sections and their cross-domain invariants: unique first ownership, valid fragment and node coordinates, and the primary key/summary bijection. Cold readers verify the committed directories and authenticate requested pages; dense demand can still promote to the existing fully verified router. Older catalog versions remain readable.
+
+The paged summary section retains the original GSJOBJ01 record hash. Its proof commits the original header/index/metadata bytes, compressed page digests and the exact bit projection of handoff kinds, with total occurrences in the enclosing descriptor. Publication independently verifies the complete logical summary sequence, page hashes and shape. Cold opening needs no decoded summaries; rebuilding secondary selections still consumes the authenticated ordered sequence once. `node scripts/benchmark-native-program-index.mjs --authenticated-primary 100000 4 3 16` compares identical 100,000 synthetic summaries, four independent processes and three repetitions. Median attachment opening is 2,477.6 versus 17.4 ms, and opening plus primary lookup reconstruction 3,553.3 versus 1,140.2 ms. The summary section reads 9,503,279 versus 362,760 bytes at opening and decodes 100,000 versus zero rows there. Summed incremental heapUsed plus arrayBuffers is 6,091,112 versus 4,100,904 bytes; files occupy 13,103,444 versus 13,391,112 bytes. Median 1,024 random lookups increase from 204.2 to 516.7 ms; batched demand from 228.2 to 337.2 ms; full scans from 773.3 to 1,038.2 ms. These are isolated metadata measurements, not whole application latency.
+
+Large derived program and memory checkpoints (default source threshold 1 MiB) additionally commit exact 64 KiB physical source blocks. The original whole-file fingerprints and ordered slot digest are unchanged; the publisher captures block hashes during full prefix verification and rechecks the original physical prefix before publishing. The compact source directory deduplicates identical file content and encodes contiguous slot ranges. Cold recovery checks the directory, inventory, slot sizes and independent genesis/head identities; it does not rehash the complete physical prefix. Every demanded packed header, frame, object page or legacy record is read through the same block-authenticated byte reader. A bounded sixteen-block cache retains checked bytes, with file metadata used only to invalidate cached bytes, never to authenticate unseen content. A failed derived restore rolls back its source-reader adoption. Explicit physical compaction and retirement invalidate the prior in-session commitment when they replace its generation. Legacy and small checkpoints keep the full-prefix verification path.
+
+The packed-source regression in `test/native-journal-packing.test.mjs` measures a 1,517,961-byte source prefix with a 1,362-byte serialized proof and 65,536 bytes read for its first sparse object-page demand. Repeating the same request needs no additional physical block read. Historical program checkout, unrelated-block corruption, demanded-block rejection, generation retirement and recovery are covered by regression tests. Integrity is relative to the checked immutable checkpoint commitment: this is not a signature against a party able to replace the entire journal and recompute all identities. Unrequested damaged blocks may be detected later on demand, rather than during opening. Genesis/head decoding, inventory checks, reconstruction of process-local secondary selections, full source verification when publishing a new generation, and the dense-demand cost remain. No filesystem configuration, new service or external dependency is required.
+
+
+**Incremental source commitments and shared semantic selection groups.** An extension of a published source proof carries forward the exact original file descriptors and block digests for the covered prefix. It hashes only the new physical source files. The original ordered source digest is preserved, and expected old commitments are never inserted into the cache of freshly checked physical fingerprints. A changed old block cannot acquire a new accepted identity through extension: demand still checks its original digest. Changed slot sizes or inconsistent shared inodes reject the derived candidate. The publisher compares the committed prefix and rechecks the actual new suffix before creating a new checkpoint; after publication the extended source reader can be adopted. A two-pack test with 2,989,975 physical source bytes reused 1,517,961 committed bytes and hashed 1,472,014 new bytes. A program checkpoint extension from revision 64 to 96 reused 28,566 bytes and hashed 12,810 bytes across all verification passes; historical checkouts and a cold reopen agreed. This is reuse of an existing authenticated commitment, not a claim that unread old bytes have just been scrubbed.
+
+The primary task identity already identifies the task's own ordinal, so reverse task postings retain only linked handoffs. Category selections reuse the authenticated summary kind bitset; neither needs a duplicate local posting for every task. The canonical projection and mutable ordinal tail are in `native-memory-postings.mjs` and are used by both the local and shared representations. Catalog v4 can append one authenticated secondary directory for revision, function, goal and linked-task groups. Exact group keys use domain-separated SHA-256. Contiguous ordinal ranges and two-element groups are encoded inline in a three-coordinate tuple; other sorted groups share packed uint32 ordinals protected by the same 64 KiB block proof primitive as journal source reads. Publication reconstructs the projection from checked summaries and verifies all group coordinates, memberships and values before making the generation available. Cold agents attach the checked directory and maintain only new local postings, with a bounded demand cache and the existing dense-demand promotion. No second index database or service is required. The shared projection is optional (default threshold 4,096 records or the greater configured summary threshold). If the complete attachment does not meet the recovery protocol's existing storage economics, the optional section is removed from the staged file and the smaller authenticated primary catalog is considered without rebuilding it. Legacy catalogs remain readable. Selection-reader ownership is independent of the disposable expression catalog and follows primary retention and generation adoption.
+
+`node scripts/benchmark-native-program-index.mjs --shared-selection-catalog 100000 4 3` compares identical synthetic primary summaries and exact secondary filters, four independent processes and three repetitions. Summed incremental heapUsed plus arrayBuffers is 75,584,576 versus 4,754,760 bytes; summed PSS deltas are 268,346,368 versus 45,897,728 bytes. Median cold reconstruction takes 655.6 versus 444.1 ms; 2,048 mixed filter queries take 38.8 versus 216.2 ms. The shared file grows from 13,390,972 to 21,110,074 bytes (7,719,102 bytes of secondary projection), with 150,128 groups and 100,000 external ordinals. These are isolated catalog measurements, excluding model work, program-history validation and journal replay; PSS excludes the kernel file cache. Cold agents still validate the logical summary sequence against program history; improving that validation and dense repeated selection latency remains work in progress. The shared secondary format is a memory/disk/query tradeoff, not a universal speedup.
+
+
+**Semantic summary history commitments and exact batched selection.** The shared summary publisher and authoritative replay now use the same semantic summary validator: task identities, baseline revisions, function sets and linked handoff task/goal facts are checked together. When the program journal supplies its history authority, publication binds the highest referenced program revision and its exact journal record hash, including the project genesis identity, into the authenticated summary descriptor. An independent publication scan checks every row and verifies coverage, the primary identity bijection, fragment coordinates and all selection groups. Cold agents with the matching program-history commitment and complete shared selection domains can expose the entire verified primary ordinal prefix in one operation, without decoding its summaries. The program store uses its already verified genesis/head cursor or an exact historical journal read to check the commitment. Old attachments, missing history authority or missing shared selection domains continue to use the original row validation path. A mismatch rejects the derived checkpoint and falls back to authoritative replay. The commitment attests to the checked publisher's semantic validation; it is not a signature against an adversary who can replace the entire authoritative journal and its derived checkpoint.
+
+Shared selection readers cache immutable exact group views under a bounded per-domain LRU; cached views retain no physical block buffers. The scalar-array key hash uses its exact canonical JSON bytes without the general object traversal. Membership probes in one verified value block reuse that block. Batched linked-task queries deduplicate identical keys, preserve input order and share the existing exact tuple reader. Its fully verified router now sorts by exact narrowed candidate ordinals, not merely the leading key prefix, and coalesces nearby positive demands in bounded 64 KiB reads, bridging at most one 4 KiB gap. Small sparse requests retain the direct route. Full SHA-256 key comparisons and checked value coordinates are unchanged.
+
+`node scripts/benchmark-native-program-index.mjs --shared-selection-catalog 100000 4 3` compares identical synthetic summaries, four independent workers and three repetitions. With the same v4 catalog, median cold reconstruction takes 821.3 ms with row validation/reconstruction versus 31.1 ms using the history commitment; summary pages read decrease from 6,250 to zero. Summed incremental heapUsed plus arrayBuffers decreases from 4,830,592 to 3,354,128 bytes (the local adaptive secondary control uses 75,652,384 bytes and takes 1,100.3 ms to open). All query checksums agree. The point and batch timings exclude synthetic demand construction. Shared point demand is still slower than local groups: median 376.0 versus 42.0 ms in the validated and local modes. The subsequent identical batched query takes 153.3 ms in validated mode and 49.4 ms locally. The sampled shared router performs 6,267 point reads (2,095,248 bytes) and 1,920 subsequent batch reads (6,328,128 bytes); the batch trades read amplification for fewer system calls, and follows an already warmed point-query pass. These experiments exclude journal replay and model work, run under concurrent server activity, and do not establish a universal point-query speedup. The regression coverage includes 128 records opened without any summary decode or baseline check, a changed history commitment falling back to replay, and invalid handoff relations rejected before publication. The remaining storage direction is to reduce dense random lookup latency without restoring a full private group dictionary per process.
+
+
+**Source-owned packed key search and demand-wide file routing.** The `selfhost/index-search.gs` kernel compares every word of a canonical 256-bit SHA-256 key directly in a borrowed u32 record window. The original physical little-endian key words are compared in byte order for binary search, and a single candidate uses exact eight-word equality. The request region contains eight key words, two candidate bounds and one result word; zero is absence and a positive result is the physical row plus one. The GS compiler produces the record-buffer machine kernel through the canonical bootstrap target. Its host reader allocates a bounded two-page WebAssembly arena only when a native batch is actually requested, reads subsequent file ranges directly into its borrowed 64 KiB window and keeps the original ordinal/tuple representation. The kernel modifies only the request region. This is a borrowed read window, not an operating-system file mapping. The exact host reader and the authenticated page reader retain their existing integrity contracts. Native batch search remains opt-in until its total cost is consistently favorable across demand geometries.
+
+The exact shared batch router now uses a bounded power-of-two position radix rather than a 16-bit request position. Up to 262,144 demands share one ordered traversal; uint32 physical row coordinates and their request positions remain exactly representable in binary64. Larger demands retain bounded scratch via consecutive batches. The same ordering applies to authenticated page requests. Coalescing depends on exact candidate intervals and a bounded file window. Dense one-off batches do not evict the small interactive hot-key working set; exact existing cache hits remain usable. Both native and transitional host routes preserve request order, duplicates, absent keys and signed or wide tuple coordinates.
+
+`node scripts/benchmark-native-program-index.mjs --gs-batched-locations 500000 4 3` measures four independent processes, 500,000 keys and 100,000 positive requests per process over three repetitions. The final controlled comparison gives median lookup times of 276.3 ms for the old two-slice demand, 238.0 ms for the wider host batch, and 229.5 ms for the wider GS batch. The latter two read 275 ranges and 17,923,284 bytes instead of 554 ranges and 35,524,224 bytes. The exact shared file remains 18,000,106 bytes. The GS route adds 65,536 bytes to the per-reader accounted routing/window storage after activation and processes 100,000 queries in 549 bounded kernel invocations in the sampled run. Opening memory was measured before demand activation. Earlier comparisons with smaller slices made the native route slower, and the wide-batch timing varies under concurrent workloads; the reduction in positioned reads and transferred bytes is deterministic for this fixture. The experiment excludes model execution, full journal replay and file creation. Independent mathematical execution, generated-source reproduction, exact mixed tuple batches and boundary requests beyond the old and new slice limits are covered by regression tests. Further low-level work should remove positioned-read overhead through the common GS borrowed-region runtime rather than introducing a separate index format or auxiliary service.
+
+
+**File-backed GS region execution and compact mapped lookup.** The Linux record ABI can lend its final immutable input from an inherited regular-file descriptor. A resident image checks the file type and sufficient extent with fstat, reserves a private arena for mutable regions and overlays only its page-aligned suffix using a read-only private file mapping. Unaligned embedded-section offsets and exact offsets above four GiB are supported. The original file payload is absent from every request frame. The native region compiler continues to check writable/immutable region disjointness and all admitted addresses. The independent ELF decoder reconstructs the file geometry, instruction branches and effect policy, including the two disjoint mmap argument alternatives. The existing resident response-span ABI returns compact results without an extra application-level data copy. The immutable generation may be unlinked while the session owns a descriptor lease. The host checks inode/size/modification facts before and after requests. Concurrent in-place mutation is not supported by the immutable-generation ownership contract; a later file truncation may terminate the mapped process rather than return a value. A metadata check is not a cryptographic reauthentication of an unseen page.
+
+The source-owned packed index search now handles absolute row coordinates throughout the 32-bit physical region domain: a relative bounded search handles short intervals, and binary lifting handles larger intervals. Single-candidate exact equality remains shared. The compact result projection returns the original ordinal as one u32 per query, not its sorted physical position. Forward compaction cannot overwrite a future query. The ordinary fully verified shared reader can explicitly lend its inode to this execution route; no new index representation is introduced. Demand-authenticated catalogs are not automatically substituted by unverified mappings. The implementation is an opt-in resident native transport rather than the default synchronous reader.
+
+`node scripts/benchmark-native-program-index.mjs --mapped-locations 500000 4 3` compares one exact 18,000,106-byte verified file, four independent parent processes and three repetitions, with 100,000 positive keys per process plus absent and hot batches. The final comparison gives median positive lookup 279.5 ms for the shared window versus 342.9 ms for the mapped route, and median opening 160.9 versus 540.5 ms. The window performs 275 positioned reads transferring 17,923,284 bytes; the mapped route performs none and exchanges approximately 4.40 MB of request/response bytes for the same positive demand (including the warmup key). The mapped native child uses a 327,692-byte request capacity and the original file mapping; it does not allocate a second index. The sample child proportional resident size grows from 48,128 to 4,852,736 bytes with demand. Summed incremental parent heapUsed plus arrayBuffers at opening is 4,030,456 versus 56,322,672 bytes; summed incremental PSS including child is 15,675,392 versus 163,502,080 bytes. The transitional compiler, independent image verification and deployment imports in each parent dominate cold overhead; these measurements do not establish a net performance win. The existing bounded window remains the default. A reusable precompiled file-backed kernel and lightweight native runtime transport are the next economic opportunities, rather than a new dictionary or background service.
+
+
+**Reusable precompiled file-region image.** A dynamic borrowed-file entry separates a two-word startup geometry (exact byte offset and record count) from the compiled program. The same verified ELF derives the page-aligned mapping offset, extent, region base and aggregate arena size with checked arithmetic. The startup geometry lives outside the transient request frame and remains available after that frame is cleared. The independent decoder checks the dynamic address derivation and the precise anonymous/file mmap alternatives. Different file sizes, unaligned offsets and offsets beyond four GiB use the same executable bytes. The canonical bootstrap registry includes the binary executable projection and its checked receipt; the build and discovery paths compare binary artifacts byte-for-byte. The installed seed is 11,113 bytes. Its runtime loader checks the exact image digest on the opened descriptor and executes that same inode. This assumes the installed bootstrap artifacts and their build receipt are trusted; it is not a signature for arbitrary supplied executable manifests.
+
+The existing resident transport is shared between verified deployments and the lightweight precompiled route, rather than retaining two separate exchange implementations. The precompiled reader does not import the language compiler, Linux compiler or deployment stack. Per-session file geometry specializes the manifest's wire shape, not its machine image. Exact prefix routing writes keys once directly into the compact request frame, with a typed position vector instead of intermediate request objects. File-lease metadata is checked across opening and even when prefix discrimination resolves every requested key without entering the native process. Independent processes with different mapped index geometries were checked to use the same executable inode and identical image hash.
+
+The final `--mapped-locations 500000 4 3` comparison uses four independent parent processes and three repetitions. Median opening is 258.5 ms for the ordinary checked shared window versus 258.7 ms for the precompiled mapped route, including the full legacy index verification. Positive lookup takes 309.9 versus 337.2 ms; absent lookup 127.0 versus 131.3 ms; hot batch lookup 15.5 versus 10.8 ms. The mapped route performs no parent positioned reads and exchanges 4,400,884 bytes for the 100,000 positive requests plus warmup, while the ordinary window reads 17,923,284 bytes in 275 operations. Incremental parent heapUsed plus arrayBuffers totals 4,027,248 versus 4,766,248 bytes; summed PSS including mapped children at opening is 14,961,664 versus 17,620,992 bytes. Compared with the preceding compiler-per-parent mapped experiment (56,322,672 bytes of incremental accounted memory and 163,502,080 bytes PSS), the precompiled route removes most cold overhead. These cross-run measurements are under changing server load, not a paired timing proof. The mapped reader remains explicit: uniform random demand has not yet established an overall win. Its physical execution is native, but request routing and the transitional deployment host still run in Node. Remaining work is to let authenticated native pages carry their source proofs directly and to reduce the host/native exchange, not to build another index or daemon.
 
 ### Incremental native validation experiment
 
@@ -4776,7 +6898,362 @@ The application boundary in `src/native-application.mjs` compiles the state mode
 
 `src/native-http.mjs` maps this boundary to standard HTTP with contract, state, proof, preview and apply endpoints. The generic browser view builds state displays and input forms from the application contract; it contains no application-specific field names or business rules. Integer values travel as exact decimal strings. Preview is nonmutating; failed transitions and stale revisions preserve stored state. The runtime automatically uses compile-time discharge of proven guarantees, retaining checks for unresolved properties and external inputs.
 
-For the local example, initialize a database with `native-state-init`, then use `node src/cli.mjs native-app-serve examples/native-ledger-state.gs state.sqlite 8080`. The command serves the generic interface on loopback. The browser frontend derives its layout from the typed presentation graph described below. Authentication, authorization, external effects and persistent model evolution are subsequent application-platform work.
+State declarations may include closed typed genesis expressions, for example `state balance:int = 120000;`. These expressions compile and evaluate with the existing native value semantics. Explicit initial values fill or override the source defaults; a complete default set can initialize a new instance without a separate state document. Initialization validates the complete state using the ordinary invariants. Genesis defaults are independent of the canonical transition-model and application-contract identities. Source-only reopening adopts the existing validated state, while explicit initialization keeps its strict create semantics. SQLite performs a read-first check followed by atomic creation if needed. Journal and tree stores use the same immutable genesis publication boundary, allowing a concurrent create-or-open to adopt the winning valid journal of the same model rather than replacing it.
+
+For the single-source example, run `node src/cli.mjs native-app-serve examples/native-ledger-synthesis.gs ledger-state 8080 --state-backend tree`. For an existing source without defaults, initialize a database with `native-state-init`, then use `node src/cli.mjs native-app-serve examples/native-ledger-state.gs state.sqlite 8080`. The command serves the generic interface on loopback. The browser frontend derives its layout from the typed presentation graph described below. The browser frontend uses the trusted local application mode. External effects and persistent model evolution continue as application-platform work.
+
+### Semantic application composition
+
+The file authoring boundary recognizes a `compose;` source with
+`use component "file.gs";` imports and
+`share field = component.coordinate, component.coordinate;` aliases.
+Imports are resolved and captured before compilation or version
+publication. A portable composition envelope contains the actual
+component sources, so replay never resolves a mutable external file
+reference. Nested imports use canonical file identity for cycle detection;
+programmatic composition cycles are also diagnosed.
+
+The linker compiles each independently authored state relation first and
+exports its actual typed assignments, including assignments originally
+constructed from guarantees. It maps component coordinates to stable
+qualified declarations or explicit shared typed fields. Equality of type
+or name alone does not establish resource identity. Multiple source
+defaults for a shared coordinate must agree as exact values or be resolved
+by a composition initial expression. All linked invariants are retained;
+identical typed facts are coalesced. The existing state compiler derives
+the combined transition relations and effect authority. Proofs of the
+individual modules are not reused as claims that they preserve the
+additional linked invariants.
+
+A `flow name(parameters) call module.operation ...;` is a named
+transaction expressed in terms of existing operations. The linker
+substitutes their exact typed transition expressions in call order,
+infers same-name/same-type arguments or admits explicit argument
+expressions in the ordinary state scope, and composes the next-state
+coordinates. Each intermediate precondition, relevant invariant and
+postcondition contributes an admission condition. All touched
+coordinates have explicit final frame/update equations. Optional
+flow-level guarantees are ordinary final postconditions. The output is
+an existing state operation, not an additional runtime interpreter or
+network orchestration layer. The established batch acceptance and
+final-state semantics are preserved; rejection diagnostics identify
+composite guards rather than reproducing each individual batch failure
+receipt. The proof, runtime checks and authority use the resulting relation.
+
+The V2 composition encoding introduces typed topologically ordered
+operation-local coordinates. Each pure intermediate expression receives
+one definition, rather than expanding the previous transition into each
+of its consumers. State proof functions use exact functional equations
+for those coordinates in the same relation as next-state equations.
+The existing expression graph evaluator resolves definitions through its
+iterative demand stack and shares the cache across admission, assignment
+and postcondition observations. An unselected conditional branch need
+not evaluate its local values. Small expressions whose local dependencies
+are demanded on every branch can use the ordinary direct evaluator.
+A contiguous topological region is scheduled as one interval only when
+its complete coverage is derived from those required dependencies.
+Successor links skip already evaluated coordinates across overlapping
+regions without scanning their prefixes again; sparse or conditional
+dependencies retain the general demand stack. This execution planning
+does not change the state relation or its identity. The state compiler propagates transitive
+local dependencies into the existing read/write authority and hazard
+analysis; local definitions cannot read an after-state coordinate or a
+forward definition.
+
+For integer regions, the linker composes affine definitions using the
+same exact polynomial basis as the compiler's arithmetic optimizer.
+It compares the projected affine quotient with the compact general
+relation, removes dead definitions and retains the smaller admissible
+encoding. The bounded optimization effort changes only the chosen
+representation, not language expressiveness. A 2,048-step doubling
+workflow reduces to a single integer multiplication; its final contract
+is established by the native verifier. A 4,096-step nonlinear conditional
+workflow retains 4,096 compact definitions, evaluates each demanded
+coordinate once and commits one durable state transition. Unsupported
+symbolic proof cases retain ordinary runtime guarantees.
+
+Counted calls add a count expression to the existing flow step, rather
+than an independent runtime orchestration language. The count is
+observed once at entry; actual call arguments retain their ordinary
+per-step state binding. Zero is the identity relation and negative
+counts are not admitted. Each repeated unit is lowered using the same
+argument, local-coordinate, invariant and postcondition substitution as
+an ordinary call.
+
+The integer basis exports exact sparse affine coefficient rows. Binary
+powering composes simultaneous maps over the constant and input
+coordinates, omitting unchanged rows from the active transformation.
+If each update's delta is independent of all changed coordinates, a
+translation has the closed form x + N * delta. The same expression
+encoder renders the resulting coefficients. Neither path enumerates
+the intermediate states. A runtime affine translation uses the same
+parameterized construction. Its count is bound at call entry,
+and zero bypasses the component's admissions.
+
+Powering preserves the entire admission domain, not merely the final
+update. An affine predicate is invariant when its difference row is
+preserved, or changes by an exact nonzero proportional factor (positive
+for ordered comparison). Other total predicates over unchanged
+coordinates retain their value. In a translation an affine difference
+is linear in the iteration index, so the first and last ordered or
+equality comparisons establish exactly the same domain as every
+intermediate comparison. Conjunctions of these conditions compose;
+arbitrary disjunctions and disequalities do not acquire an endpoint
+rule. After-state invariants and callee guarantees participate in the
+same calculation. The final operation remains subject to the ordinary
+state verifier and runtime admission.
+
+V3 counted calls without an affine quotient use the existing pure GS
+`iterate` invocation. A compiler-derived step takes the written
+coordinates as its typed seed, unchanged observations and arguments as
+captures, and the ordinary iteration index. A single unguarded field
+uses its own type; integer products use the existing integer vector;
+heterogeneous products use the native record type. Each repeated unit
+applies the same guards, simultaneous updates and intermediate
+guarantees as its ordered state relation. The admission coordinate
+becomes absorbing after a rejected step. A pure index-independent step
+that returns the identical seed has reached an exact fixed point.
+Ordered outer admission short-circuits before demanding a rejected
+operation's later recurrence. No intermediate durable state is exposed.
+
+The existing counted recurrence kernel recognizes exact affine,
+periodic, polynomial observable and event closures in the generated
+step, with ordinary finite iteration as the general evaluator. For a
+large repeated unit, the compiler partitions strictly demanded local
+definitions into bounded pure regions, carries their live coordinates
+in positional typed products and composes regions through a balanced
+function graph. Equal region declarations share a content identity.
+Conditional-only dependencies retain lazy callable projections.
+Ordinary iteration memoization of nested calls is scoped to each step;
+resident computation scopes retain their own economic policy.
+
+The state model includes its pure helper declarations when present.
+Local invocation results use the existing bound expression evaluator.
+Proof equations for those locals become conditional defining equations
+in the native contract, preserving the exact relation without admitting
+partial calls in its premises. An economical deterministic projection
+substitutes the actual next-state values and admission into the
+postcondition, exposing scalar observations of the existing recurrence
+to the mathematical verifier. An unsupported proof remains unknown;
+the admitted transition retains its ordinary runtime checks. Witnesses
+are reconstructed against the actual state execution.
+
+The link descriptor records the count and chosen construction without
+enumerating invocations. V1 and V2 captured sources reproduce their
+previous encodings, including V2 ordered static expansions. New source
+authoring captures V3. The existing application publication mechanism
+can evolve an old generation to the new recurrence while preserving
+business state and the connected MCP session. This separates an encoding
+change from an implicit replacement of a committed model.
+
+Views use the same linked coordinate identities and the existing
+incremental projection graph. The root can author ordinary invariants,
+views and screen presentation; the existing screen compiler validates
+the linked bindings. The compiler returns a link descriptor mapping
+logical coordinates, views and operations to the canonical state model.
+CLI, HTTP and the ordinary state MCP expose or consume that same model.
+A versioned application captures the composition with its resolved
+sources, so edits to one imported component participate in the existing
+typed evolution and publication mechanism. The scope is one local
+transactional state space; remote service effects and distributed
+transaction semantics are separate execution concerns.
+
+### Typed state-model evolution
+
+The state compiler derives a simultaneous transformation between two
+compiled state spaces. Matching name/type coordinates retain their old
+values; added coordinates can use closed source defaults. An explicit
+GS expression or typed expression tree in the old `before.field` scope
+describes renamed fields or changed representations. Missing values are
+reported before state preparation; removed coordinates remain available
+in the source instance. The canonical plan identity binds both model
+identities and every typed destination expression.
+
+`verifyNativeStateEvolution` uses the same independent invariant-domain
+planner as ordinary transition verification. Each domain has the usual
+alpha-normalized source feasibility obligation and can reuse its
+authenticated certificate across state verification and evolution. The
+compiler pulls each target invariant back through the simultaneous typed
+mapping. An identical source predicate is a directly inherited fact,
+including through renamed or reordered coordinates. No transition
+solver obligation is necessary for it. Other predicates use only the
+required destination equations and their transitive source invariant
+domains. The original full relation remains available on demand when
+global feasibility or independent witness completion is undecided.
+
+A local counterexample is extended through the shared independent-domain
+witness completion, replayed through the actual transformation, and
+checked against every destination invariant. The composite proof report
+binds the canonical plan and constituent proof identities; it is
+diagnostic evidence, not a new trusted certificate or execution
+capability. The universal report is separate from admission of a pinned
+concrete state; unknown or false universal claims are not labeled proven.
+The concrete destination must satisfy every invariant before any new
+genesis is published.
+
+In a measured 256-field independent-domain example, ordinary state
+verification populated the existing proof cache. Identity evolution
+inherited all 256 predicates with zero new obligations; a new field
+with renamed and reordered existing coordinates inherited all 256 and
+proved one new predicate. Changing one mapping or strengthening one
+invariant then required one new proof, reusing 257 obligations. The
+expanded model's reference relation used 769 parameters; the projected
+identity-preserving mapping used 257. These are results for independent
+domains; shared constraints retain their connected mathematical relation.
+Plan hashes and the existing flat evolution lineage encoding are unchanged.
+
+`evolveNativeStateStore` accepts SQLite, native journal and tree sources,
+and stages native journal or tree destinations. The new instance begins
+at the source revision plus one. The same immutable journal record that
+publishes the genesis also binds the evolution origin: exact source model,
+revision and physical state fingerprint, target model, revision and logical
+state fingerprint, and canonical plan hash. The origin has its own content
+identity. Existing genesis records have unchanged encodings; tree storage
+continues to distinguish its physical root fingerprint from the logical
+state fingerprint. Recovery and checkpointing retain the origin without
+copying it into each commit. Exact repeated preparation of the same
+unchanged destination returns the existing genesis; a different lineage or
+later destination revision is not overwritten.
+
+The CLI `native-state-evolve` supports `--preview`, `--mapping`,
+`--expected-revision`, `--expected-state-hash`, source backend selection and
+proof backend selection. Both inputs can be application sources with views
+and presentation. The destination is a separately staged instance, not an
+in-place service cutover. Source history is retained in the source instance;
+later source transactions are not replayed automatically. Physical
+backend migration of a latest-state snapshot is a separate operation.
+
+### Local atomic application publication
+
+The versioned host separates asynchronous preparation of a compiler-owned
+application execution capability and state transformation proof from the
+synchronous opening and publication of a prepared generation. All requests
+through the active coordinator continue to use the existing contract while
+the proof is prepared. Only the final commit interval is synchronous: it
+pins the latest state, stages any required evolution, opens the candidate,
+rebinds existing host-owned authority grants, rechecks the source identity,
+and appends the immutable application-version record. The same HTTP
+listener and dynamically bound clients then resolve to the new contract.
+An old contract or state request receives the ordinary conflict response,
+rather than being replayed with changed semantics. The browser reconciles
+a contract-change response by loading the new contract and presentation;
+it does not submit the rejected operation again.
+
+A version record commits the complete source identity, parent version,
+state generation, exact activation revision and state fingerprint, model
+and contract identities, and the durable state genesis hash. Evolution
+also binds the typed transformation's origin. Presentation-only or other
+state-equivalent source changes retain the same state generation and
+revision. Recovery replays the version journal and opens only the selected
+generation, checking its committed genesis and contract. A live local
+coordinator is identified through the existing process-identity intent
+mechanism. An uncertain publication outcome requires reopening against
+the durable journal rather than continuing on an ambiguous version.
+Unpublished generation directories in the host-owned namespace are
+reclaimed; published historical generations remain addressable.
+
+For tree-to-tree evolution, exact old-state coordinate projections may
+reuse their original typed references. The source reader pins the
+corresponding history and a publication intent keeps its physical names
+stable during import. The live host stages through an owned typed snapshot,
+not a flat wire snapshot. The compiled simultaneous mapping evaluates
+only nonidentity expressions; direct coordinates retain their immutable
+values. The actual admitted source state supplies exact inherited
+predicates, and all other destination invariants are evaluated on the
+actual target. The universal proof report is not a substitute for
+concrete admission. The destination consumes an internally minted,
+lease-bound typed preparation, which expires when the source closes.
+The destination persists the typed values and returns just its physical
+identity, without materializing the full wire result. Candidate opening
+still checks the ordinary recovered state boundary.
+
+A physical evolution origin (v2) records both source and target tree
+identity schemes and exact root fingerprints. It binds the target
+genesis, and application version validation checks it against the
+published activation. The existing flat preview/staging path keeps its
+v1 logical target fingerprint and receipt encoding. Both origins remain
+readable; neither changes the canonical mapping plan hash or the tree
+directory format. Repeated metadata staging checks the existing
+reachable data and compares its typed value to the prepared value; a
+matching lineage record alone is not an admission capability.
+
+Hard links share immutable loose blocks or packed inodes on the same
+filesystem. The ordinary canonical typed DAG traversal now links each
+addressed block and validates its actual destination name in one pass.
+A new hard link names the same immutable inode as the source. Different
+preexisting inodes require independent source verification, and
+cross-device links use verified copies. The traversal retains descriptor,
+content and anchored-boundary checks, including nested collections, and
+discards stale destination cache entries. Each generation owns its own
+names, so unlinking or pruning one cannot invalidate the other.
+Compaction avoids replacing inodes with external ownership, rather than
+creating a second physical copy of shared values. No global mutable
+block-reference counter participates in publication.
+
+In a DE3 trial with 65,536 integer cells shared by a direct collection
+and a record member, typed preparation observed only the page needed
+for an added scalar (1,024 ordinal cells or 328 content-anchored cells).
+The transfer verified 67 or 94 distinct blocks once, respectively,
+including all 65,536 distinct integer cells, with no new collection
+blocks written. Both paths produced identical physical roots. One
+comparison measured 106 vs 557 ms for ordinal staging and 142 vs
+935 ms for anchored staging, excluding proof preparation. These are
+individual workload measurements, not a general speedup bound.
+Physical import still verifies all reachable blocks; this is not a
+constant-time migration of an arbitrary large tree.
+
+An existing native tree can serve as the first published generation at
+its current revision. The adopted generation identity also binds its
+original genesis; its directory remains in place, not nested or copied.
+After the initial selector record is published, an immutable
+application-generation binding locates that selector relative to the
+state directory. The same generation remains active if a crash intervenes
+before the binding is published; reopening installs the binding before
+any later cutover. Published nested generations receive their binding
+before activation. Previously published version journals can recover
+missing bindings using the same checked generation identities.
+
+Each tree mutation takes its ordinary writer intent and then resolves the
+generation binding against the current selector. A missing binding is not
+cached, so handles opened before adoption discover it. Bound writers
+advance a resident authenticated selector cursor incrementally. The host
+stages optimistically, takes exclusive collector intents for the source
+and candidate at final publication, and verifies the exact state pins
+before appending the selector record. Writer registration and collector
+registration use the existing rendezvous, so an accepted write cannot
+cross a successful cutover into a retired state generation. A competing
+write invalidates staging or prevents the final exclusive interval; the
+active state remains authoritative. The selector, not an independent
+mutable flag or a wall-clock lease, determines which generation admits
+writes. Historical reads and physical maintenance remain independent.
+
+The standard state MCP adapter follows the selector at the application
+root, including adoption of a formerly standalone tree. It reuses the
+current compiled execution while the state generation is unchanged, and
+prepares the newly published model when that generation changes.
+Requests within one session serialize context replacement and invocation;
+a change concurrent with mutation is checked by the same tree writer
+gate. The existing tool schemas, operation admission, proof capability
+and revision checks are retained. A presentation-only publication needs
+no state recompile. The state descriptor carries the current application
+version when the session follows a publication.
+
+The HTTP adapter's optional versioned mode exposes publication to the
+host-side API. The CLI maps SIGHUP to preparation of the current source
+and optional mapping file. This is a local protocol across current GS
+tree writers, not distributed consensus or coordination of arbitrary
+older executables. Staging and the synchronous durable commit can delay
+requests; native tree adoption does not implicitly convert other formats.
+
+### Compiler-derived application authority
+
+`compileEffectAuthority` in `src/native-effect-schedule.mjs` and `compileNativeStateAuthority` in `src/native-state.mjs` derive admissible operations from the same effective read/write dependencies used by the state scheduler, including guards, affected invariants and postconditions. The host supplies an immutable grant (`read`, `write`, and optionally `operations`); a grant can name fields or use `"*"` for the entire corresponding domain. The compiler computes the allowed operations once, leaving admission to operation membership checks. Grants do not alter source semantics, model identities, or the underlying transaction engine. A batch is admitted as a whole before preview or execution.
+
+`createNativeApplication(...).bindAuthority(grant)` derives readable views through the transitive projection graph. The state receipt projection is shared with the state MCP adapter (`createNativeStateMcpServer(model, store, {grant})`). A scoped reader receives its readable fields, views and revision; whole-state fingerprints, unrelated intermediate values and internal diagnostics are not included in scoped receipts. Complete read authority retains the ordinary response formats. State MCP accepts the host's grant, and its tool description exposes the compiled access descriptor. The standard local CLI and stdio workflows retain their existing trusted-owner behavior.
+
+For HTTP, `createNativeHttpServer` accepts `access: {resolvePrincipal, grants}`. The host's identity resolver selects a configured principal; request arguments are not a source of grants. A loopback listener retains trusted local execution, while a host can explicitly choose anonymous public execution with `publicAccess: true` or supply an authenticated access configuration. The existing request-body resource budget is configurable with `maxRequestBytes` and oversized bodies are rejected as soon as the excess is known. `origin` supports an explicitly configured application origin.
+
+The present authority model covers compiler-visible state effects and application observations, not a general OS sandbox, cryptographic identity service, or proof of timing noninterference. Identity verification belongs to the host resolver; trusted application code and separately attached tools retain their own authority. The regression tests in `test/native-application.test.mjs` and `test/native-state.test.mjs` exercise transitive views, mixed-authority atomic batches, rejected receipts, forged grant arguments, whole-state fingerprint handling, HTTP resource handling and MCP transport parity.
 
 Run `node --test test/native-application.test.mjs` for contract and HTTP parity, and `node integration/native-app/browser.mjs` for a real Chromium integration experiment. The latter checks three application models with the same renderer, exact large integer values, preview, persistence, rejection, stale state, refresh and responsive custom layout, using a temporary database and browser profile.
 
@@ -6655,6 +9132,13 @@ payload measurements, not a measurement of entire database size or
 universal execution speed. A browser integration also exercised a
 real compact append and ordinal seeking to the inserted item.
 The tests cover malformed edits, sparse positional changes, duplicate
+keys, legacy records, concurrent readers, checkpoints and replica
+atomicity. Initial snapshots and SQLite field persistence still use complete
+arrays. Large admitted native state and projection sequences now
+retain persistent internal values. Sparse initial retrieval and
+more general multi-range insertion/deletion planning remain further
+development.
+
 ### Persistent sequence values
 
 The existing ints type has an internal immutable sequence storage
@@ -7166,13 +9650,18 @@ retirement protocol, without appending a mutation or changing the
 current revision, model or state identity. The first retained
 revision is calculated by the proved GS state_retention_floor
 function in src/selfhost/state-directory.gs. A live handle registers
-before opening the journal. Its journal cursor can advance as it
-observes newer revisions, independently of older immutable values
-still held by the handle. The pruner advances as far as the oldest
-published cursor, the requested revision and the current head permit.
-New readers and writers rendezvous with the pruner; established
-readers continue reading. Dead local process intents are reaped
-by process identity.
+before opening the journal. The pruner advances as far as the oldest
+active cursor, the requested revision and the current head permit.
+Between synchronous execution batches, readers publish a detached
+root-only manifest, releasing their journal cursor automatically.
+Explicit store.park() does the same at a synchronous boundary.
+A detached reader resumes through the existing pending-reader intent,
+keeping its previous root manifest while acquiring the active cursor.
+If retention advanced beyond its old cursor, recovery opens the
+verified retained anchor of the same genesis lineage instead of
+replaying unavailable commits. Readers of previously owned immutable
+data can continue through maintenance. Dead local process intents are
+reaped by process identity.
 
 The retained suffix is validated before publishing its existing
 materialized root as a retention checkpoint. Only then are retired
@@ -7201,12 +9690,18 @@ Multiple synchronous changes coalesce into one marker update;
 explicit maintenance flushes the caller's pending publication.
 Cold recovery replays root identities before restoring the final
 value, avoiding temporary ownership of unused genesis/checkpoints.
-When a root capability becomes unreachable, hosted garbage
-collection can remove it from the reader manifest without closing
-the session. The next maintenance pass reclaims blocks reachable
-from neither retained history nor live roots. Reclamation is at
-immutable root granularity and may be delayed by garbage collection,
-shared lazy sources or an idle reader's unadvanced journal cursor.
+When a legacy unscoped typed root capability becomes unreachable,
+hosted garbage collection can remove it from the reader manifest.
+Explicit snapshot owners release their roots deterministically.
+For wire-only sessions that have never exported unscoped typed values,
+parking discards the resident lazy value graph and its ownership
+registry; independent explicit leases retain their own roots. The
+next operation restores only the needed current directory or value.
+The next maintenance pass reclaims blocks reachable from neither
+retained history nor owned roots. Physical V8 heap reclamation and
+legacy unscoped typed values still depend on hosted lifetime behavior;
+an idle cursor no longer pins the journal. Older root-aware readers
+continue to publish conservative active cursor markers.
 
 Library callers use store.prune(firstRetainedRevision); the CLI is
 node src/cli.mjs native-state-prune model.gs directory revision.
@@ -7227,6 +9722,17 @@ to 53,248 to 28,672 bytes (before retirement, live roots retained,
 and after release). These are fixture measurements, not whole-project
 storage savings. The test also covers malformed ownership and
 coalesced marker publication across sixteen synchronous mutations.
+The cross-process idle-reader experiment retires six revisions while
+preserving four historical reader-only blocks, then resumes from
+revision 6 and reads both the old and current values. Process death
+leaves zero reader-only blocks. In test/native-state-detached-reader.test.mjs,
+a wire-only reader remains open while eight revisions are retired;
+state-block allocation falls from 45,056 to 8,192 bytes and no
+reader-only blocks remain. An explicit historical lease retains six
+blocks while six revisions are retired; closing the lease leaves
+zero reader-only blocks on the next maintenance, without invoking
+host GC. The same tests exercise pending-reader resumption and retry
+after concurrent pruning. These are fixture-specific measurements.
 
 ### Explicit immutable ownership shared by memory and state
 
@@ -7251,8 +9757,152 @@ GC cycle, an event-loop turn or closing the store. A cold synchronous
 wire snapshot uses its existing journal pin and closes its temporary
 reader immediately, without publishing extra ownership records.
 Legacy unscoped typed values continue to use the hosted weak-root
-adapter; native compiler lifetime insertion and a freestanding dynamic
-graph implementation remain further development.
+adapter. Native compiler lifetime insertion remains further development.
+
+The dynamic ownership graph now stores counts, outgoing edges, pending
+retirements and recycled records in a packed, relocatable word region.
+The GS source `selfhost/storage-ownership.gs` consumes the same
+`storage_owner_transition` law as the scalar storage proofs. The
+record compiler generates a 3,169-byte WASM kernel and 11,878 bytes of
+x86-64 code for the same operations. The existing ownership API uses
+the generated packed kernel, including snapshot leases, without a
+second host graph or host GC for retirement. The machine fuses the
+initial decrement with the local cascade, consumes a retiring node
+and its first edge together, and returns edge records to its intrusive
+free list as it visits them. Host callbacks remove payload identities
+and release extents through the existing storage arena. The reference
+implementation still uses host code for those callbacks, admission,
+allocation and external identity mapping; fully freestanding end-to-end
+ownership and automatic lifetime insertion remain separate work.
+
+The test `test/native-storage-ownership-machine.test.mjs` compares
+48 seeded graphs with independent reachability and the mathematical
+evaluator, and executes 24 cases against actual relocated Linux x86-64
+machine bytes in a separate process. A 5,001-node cascade uses 13
+machine work invocations and releases its entire graph region. In a
+seven-round alternating DE3 benchmark of a 20,001-node chain against
+commit `30541f1`, median construction was 58.24 versus 59.31 ms and
+the final cascade was 4.17 versus 2.27 ms (1.83x faster). A different
+20,000-operation workload repeatedly attaching and releasing one leaf
+on a live anchor was 46.62 versus 53.72 ms; tiny operations still have
+host-to-machine overhead. These are workload-specific medians, not a
+whole-project performance or total process-memory claim. The packed
+chain region peaked at 1,048,576 bytes and returned to zero owned bytes
+after retirement.
+
+The same dynamic ownership engine now serves retained computation
+summaries and exact observation evidence as well as explicit durable
+snapshot owners. The demand scope no longer implements independent
+recursive reference counts for projection nodes and evidence payloads.
+An immutable-identity graph admission walks only missing nodes in
+postorder, installs their machine edges and drops temporary owners.
+Existing nodes are retained without reopening their descriptors.
+Failure rolls back every temporary owner; cycles are detected before
+admission of the cyclic component. Logical payload and evidence
+accounting follows node creation and retirement, and the allocated
+ownership word region participates in the same demand resource budget.
+The evidence digest index remains an exact lookup index, not another
+owner table. Replacement acquires the new owner's edges before
+releasing the previous owner, including when both have the same key.
+This avoids retiring and reconstructing a wholly unchanged graph.
+A 20,001-node adoption holds one public lease, creates no temporary
+host leases and retires in 15 machine cascade calls; its allocated
+ownership region returns to zero bytes.
+
+Seven alternating warm DE3 measurements against commit `a32e666`
+used a retained projection of 32,768 elements (511 immutable nodes).
+Four hundred replacements of its sole summary owner took 820.222 ms
+before and 1.287 ms with the new ownership engine. No nodes were
+retired during replacement. Initial admission took 1.622 versus
+3.671 ms and final release 0.046 versus 0.218 ms. The new packed
+owner region adds 16,384 accounted bytes to 1,433,453 estimated
+retained bytes; all retained accounting returns to zero on deletion.
+These results isolate repeated unchanged-summary replacement, not
+general execution throughput or total RSS. The cache still uses
+host callbacks for payload accounting, evidence lookup and admission;
+the graph owner counts and cascading retirement are machine-owned.
+
+Verified durable integer ranges can now feed the existing private
+machine execution region directly. Canonical ordinal and anchored
+block identities, JSON publication and compressed pack formats remain
+unchanged. Order verification compares canonical signed decimal
+strings by sign, magnitude length and lexical order without allocating
+temporary BigInts. The existing bounded block cache owns decoded
+integer pages in signed 32-bit, unsigned 32-bit or exact safe 64-bit
+representation; arbitrary-width mathematical integers remain exact.
+Sparse scalar reads decode only the demanded cell. Accumulated reads
+promote a page once their demand covers its length; bulk machine
+copies can promote immediately. Decoded page bytes participate in
+the existing cache limit, and eviction or closure releases the page.
+
+Immutable lazy sequence nodes retain a bounded read/copy capability
+over the verified durable source. Unchanged subtrees retain this
+capability after edits. The ordinary GS argument admission recognizes
+compiler-owned persistent sequence identities without flattening
+them. A fixed-length owned projection fills its private machine
+region directly from the source, using exact checked narrowing and
+safe-width retry; unsupported arbitrary-width inputs remain on the
+mathematical route. No writable view of the source cache escapes.
+The transfer still copies into the mutable execution region, and
+cold pages still require canonical disk decoding and verification.
+Resident integer collection results now preserve the persistent tree
+rather than flattening the machine region into a BigInt array. The
+sealing step compares bounded leaves against the prior immutable
+version, reuses equal nodes and ancestors by identity, and copies only
+changed leaves into private signed, unsigned or exact safe 64-bit word
+buffers. A no-op returns the prior value itself. Workspace reuse cannot
+mutate a sealed result. The ordinary flat argument and output ABI
+remains unchanged for flat-source execution. Persistent results are
+admitted directly by the typed state transaction path and preserve the
+same canonical ordinal and anchored block identities as independently
+constructed values.
+
+Canonical integer leaf publication consumes decimal values directly
+from packed words, without a parallel boxed-integer array. The
+canonical schema/values object is serialized once: the same UTF-8
+buffer, excluding its terminating newline, determines the content
+hash, and the immutable publication boundary writes that buffer.
+The durable journal's staged write, fsync, no-replace publication and
+verification of encoded journal records remain shared and unchanged.
+The format still uses JSON and compressed packs; this is not a new
+disk representation or a fully zero-copy execution system.
+
+For a state transaction changing the first 256 of 8,192 cells, the
+machine result reuses 7,936 cells and copies 1,024 bytes of changed
+words. Both ordinal and content-anchored stores publish two new
+nodes (1,024 and 911 hashed cells respectively in this fixture).
+After reopening, the resulting revision and state fingerprint match
+an independently initialized canonical store. Tests also cover
+signed, unsigned and safe64 results, exact range comparison, workspace
+isolation and rejection of inexact safe64 output.
+
+In seven alternating warm DE3 samples of twelve 2,048-update
+executions over 32,768 durable cells, the same machine kernel with
+flat result materialization, persistent reconstruction and exact
+common-edge comparison took 143.033 ms versus 26.481 ms for the
+resident word result and common-edge comparison. Each result copies
+8,192 bytes and reuses 30,720 cells; warm disk reads and decimal
+conversions remain zero. This measures execution plus result
+preparation, not disk fsync, whole-project throughput or total RSS.
+The output comparison still examines the candidate leaves, and the
+mutable execution region itself is populated from the source.
+Compiler-derived write footprints, fully native region ownership,
+and a freestanding durable byte format remain further work.
+
+In seven alternating warm DE3 samples, twelve scalar computations
+with 2,048 dependent updates over 32,768 durable cells took 195.752 ms
+when explicitly flattening the source before machine execution, versus
+3.184 ms through the direct resident input path. Both paths used
+the same machine computation. The direct path admitted a 131,072-byte
+logical region with zero flat input or output cells materialized,
+while the existing cache retained 134,144 accounted decoded page bytes.
+After warming there were no additional disk node reads or decimal
+cell conversions in this fixture. The expanded state, sequence,
+computation and ownership-related suite passed 240/240 checks;
+after the localized sparse-admission refinement, the three targeted
+durable word, arbitrary-width and lazy-interval tests passed.
+The measurements describe this workload, not whole-project speed or
+total process memory.
 
 The ownership tests verify a shared diamond, complete physical extent
 reuse, failed allocation atomicity, 750 seeded DAG nodes against an
@@ -7270,13 +9920,2835 @@ materialization. Maintenance traces the retained history DAG.
 A fully selfhosted persistent machine backend remains further
 development.
 
-keys, legacy records, concurrent readers, checkpoints and replica
-atomicity. Initial snapshots and SQLite field persistence still use complete
-arrays. Large admitted native state and projection sequences now
-retain persistent internal values. Sparse initial retrieval and
-more general multi-range insertion/deletion planning remain further
-development.
-
 ## Compatibility
 
 Keep existing source languages and build systems. Add adapters for Rust, Python, Go and others after validating the graph model and TypeScript baseline. Use canonical compiler/analysis APIs rather than regex parsing. Integrate runtime traces, SQL schema and migrations, API contracts, CSS/layout and browser observations as separate fact providers.
+
+
+#### GreenChat migration experiment
+
+The GreenChat experiment starts from the committed product revision
+`ab37caac817428ada8ae77d540607d9e81075b78`. Its message-kind storage mapping
+is translated from the actual TypeScript declaration and independently checked
+by the existing source-reference proof. Relational behavior comparison
+reuses the exact categorical equality quotient from contract verification:
+previously admitted inputs must remain admitted and return the same value.
+This establishes equivalence over all typed strings in the admitted
+equality-only fragment, including values outside the differential corpus.
+A mutation that omits a message kind and a narrowed input domain both
+produce concrete counterexamples. The migration/text regression suites
+passed 24 tests.
+
+Run `node integration/greenchat/verify.mjs /path/to/green_chat` to reproduce
+the experiment against the current committed product revision. On the
+recorded revision, 18 independent differential cases and the original
+five GreenChat message-contract tests passed for both baseline and
+GS-generated code. The compiled 906-byte CommonJS module contains no
+runtime imports; the existing TypeScript host is a transitional ABI.
+The experiment transpiles the small integration slice, not the entire
+product, and does not replace its production source or deployment.
+
+The native GS frontend now decodes JSON text escapes directly into exact
+UTF-16 units in its source-owned template rows. Text literals and dynamic
+text values share immutable prefix, length, selection, concatenation and
+element-demand views. Structural label lookup derives from the decoded
+spelling and remains separate from the value. Equality against a finite
+text view checks the exact length and demanded code-unit coordinates.
+Two independently unbounded dynamic text regions use the GS-owned record
+compiler's counted runtime traversal when the direct source projection
+explicitly declines the operation. The traversal compares UTF-16 code units
+only after equal lengths are established and short-circuits on the first
+difference. Dynamic concatenation and slices compose into the same
+counted view. Text-only region programs retain the original GS text type
+instead of translating through integer-sequence operations. The direct
+freestanding source compiler still does not lower this dynamic loop itself;
+the existing `--selfhost` selector chooses the independently replayed
+GS record backend for that explicit unsupported projection. Explicit
+source-backend requests remain strict. The independent semantic reference
+uses exact positional literal cases. When the machine-byte decoder
+reconstructs precisely the same typed control graph as the source, complete
+structural interning establishes identity without enumerating duplicate
+decision partitions. Other cases retain the ordinary exact equality and
+certificate checks.
+
+Against GreenChat revision `6ad94ac541a777fe2c289a493e61cf112f45ee10`,
+the original experiment additionally emitted a 5,893-byte independently
+verified isolated ELF. All 18 differential cases and all five original
+product tests passed through this executable. It uses no interpreter,
+dynamic linker or libc; the temporary integration bridge only conveys
+the declared UTF-16 ABI. Both changed bootstrap seeds were regenerated
+after their complete dependency closures established 367 and 594
+contracts respectively. The focused source, native text/region and
+self-hosted executable suites passed 84/84. These are isolated component
+results, not a production migration or full-toolchain independence claim.
+
+The GS module `integration/greenchat/message-contract.gs` now owns both
+physical message-kind mapping and MIME prefix validation. The latter uses
+bounded UTF-16 observations and ASCII case folding for the fixed MIME
+signatures. The exact committed TypeScript implementation was compared
+against both standalone isolated ELFs: 18 message-kind inputs and 230
+kind/MIME pairs. A complete Unicode scalar scan found no non-ASCII
+lowercase mapping that can begin any of the three ASCII MIME prefixes.
+Reproduce with `node integration/greenchat/verify-message-contract.mjs
+/path/to/green_chat`.
+
+The larger `verify-unread.mjs` workflow now calls these two native
+executables directly from the actual message lifecycle test adapter.
+Against the same committed revision, `--machine --native-publication`
+completed 7,816 lifecycle checks with the native publication kernel
+enabled. The physical-kind ELF ran 90 times and the MIME ELF 32 times.
+The relation engine recorded 45,160 machine calls and zero domain
+fallbacks. This is a synthetic-SQLite integration experiment; other
+application helpers and trusted external boundaries remain transitional,
+and production GreenChat was not modified or deployed.
+
+The native model `integration/greenchat/unread.gs` defines one unread
+predicate, album identity grouping, per-member counts, mention visibility,
+and notification badge eligibility. A typed model action combines sparse
+counts using inclusion-exclusion: nonempty eligible chats plus manually
+marked eligible chats minus their intersection. This preserves zero-count
+and marked-only chats without artificial rows. Mentions retain their
+separate visibility rules, including mute/archive independence. The
+per-user observation time is explicit; it does not advance every other
+user's clock. The transitional input projection supplies nullable/JSON
+semantics, membership settings and legacy album identity encoding.
+
+Run `node integration/greenchat/verify-unread.mjs /path/to/green_chat`
+to compare against the five SQL statements extracted from the exact
+committed product source (chat list, read acknowledgement, per-chat
+mentions, unread badge and mention badge). The original unread-only
+experiment passed 4,344 comparisons. The extended model passed 12,044
+comparisons after 240 atomic batches containing 960 synthetic mutations,
+including clock, mute/archive, manual marks, mention and chat deletion
+changes. The final experiment recorded 776 incremental patches, zero
+incremental fallbacks, and zero globally materialized derived rows.
+The model actions return both count results without changing the base
+revision. Their reads use the same demand identity and incremental
+result residency as ordinary queries, including durable journal replay.
+
+Key restrictions on dormant groups now pull back through grouping
+expressions, selecting complete groups before reduction. Separable
+join restrictions can constrain both inputs; the opposite input's
+ordinary join key and available restriction keys share one composite
+lookup, and residual expressions are checked on the original result.
+Transactional reads of a missing composite index can reuse the
+smallest resident compatible subset bucket or a fully bound primary key
+and test remaining equalities. These plans do not activate a dormant
+view or allocate a new physical index during a staged transaction.
+Regressions cover group absence, zero sums, conflicting duplicate join
+constraints, mixed residuals, replay and shared query/action caching.
+
+The optional `--scale` flag compares demand execution with explicitly
+materializing unread units. On 9,900 synthetic base rows (300 chats,
+7,200 messages) and 90 mutations interleaved with one user's badge
+reads, three trials per plan matched exactly. The earlier median
+cold/mixed times on DE3 were 6.93/94.66 ms for demand and
+149.55/20.40 ms for global materialization. A pre-subset-index
+experiment required 709,716 internal incremental work units; the
+subset-index plan reduced this to 64,056.
+
+Demand-restricted differentiation now pulls the common fixed
+components of the resident group keys back through grouping keys,
+projections and both inputs of equijoins. Equality propagation
+transfers a bound expression across join sides, including transitive
+chains. A restriction is evaluated against both the old and the new
+row; simultaneous input changes, departures from the demanded domain
+and residual expressions retain exact relational semantics. A demand
+projection is invalidated whenever its resident key set changes.
+Restricted derivatives and their changed-row bucket indexes share
+work only under matching identities. When resident keys have no
+common fixed component the ordinary derivative is used. Inseparable
+predicates are evaluated on the complete derived row, not a partial
+aggregate. Existing bounded maintenance and exact readmission
+preserve correctness if the incremental budget is exhausted.
+
+After this change, the same scale experiment reported 2,814 work
+units for demand and 1,254 for global materialization. Median
+cold/mixed times were 6.11/24.86 ms and 115.96/29.03 ms respectively.
+Demand execution retained zero globally materialized derived rows
+versus 12,150, and 9,000 versus 14,640 index entries. The 12,044 SQL
+comparisons and all 61 relation regression tests passed. The
+regressions include pruning an unrelated chat, simultaneous key
+movement, changing resident key sets, genuine high-fanout suspension,
+and bounded broad-demand readmission. Timings and relative costs
+are workload-specific, not production benchmarks.
+
+The next GreenChat integration adds the actual mark-read transition to
+the same GS model. Native integer min/max are exact ordered reductions:
+a group retains value/multiplicity pairs for each distinct extremum
+expression, sharing the state between min and max of that expression.
+Their immutable ordered storage reuses the existing persistent sequence
+blocks. Removing a repeated extremum preserves the value until the last
+occurrence is removed; a group containing extrema is absent when empty,
+including a keyless group. Sum/count-only groups preserve the original
+zero-identity semantics. The hidden ordered state is charged to point
+residency accounting and is not serialized as durable derived data.
+
+A native action can read a keyed observation from its complete staged
+candidate using `read alias from relation(key=expression) after;`.
+Earlier observations read the original revision. After the staged writes,
+post-state reads, local expressions, requirements and the return value
+are evaluated before durable publication. The phase boundary is explicit:
+the candidate is already formed when the post-state observation is
+evaluated. The same sparse overlays and staged access paths used for
+constraint validation supply these reads. Dormant mixed-side results are
+computed locally without activating a committed view, and already
+validated incremental result patches are reused when available. Preview,
+rejection and failed publication cannot publish a candidate value in
+the committed memo. Ordinary actions without post-state reads keep their
+existing pre-state behavior and identities.
+
+The new `mark_read` action obtains the latest message ID from the
+native maximum over all message facts in that chat, including scheduled
+and deleted rows. It preserves the committed product's clamp and
+monotonic advance, including healing an oversized legacy cursor, clears
+the manual unread mark, and records the updated cursor/time, sequence
+and typed read event as one journal transaction. The unread result is
+observed from the resulting candidate rather than reimplementing its
+predicate. A missing preference defaults to receipts on; present
+invalid/off values, a pending request, and the trusted projected
+dialog shield target the read event to the reader alone. An event
+with no target retains broadcast semantics. Delivery is a separate
+committed-event consumer; the experiment does not invoke a network bus.
+
+The same `verify-unread.mjs` entrypoint now extracts and executes the
+actual committed TypeScript markRead, markReadCore, unreadCount,
+getChat and isRequestMember functions against synthetic SQLite, with the
+actual privacy-value contract. The transport, clock, membership boundary
+and staff-policy observation are test fixtures. The run passed 132
+read actions, 5 expected rejections, 27 nonpublishing previews,
+1,848 state/result/event checks and 56 interleaved mutation requests.
+The persisted native journal reopened at revision 186 with all 132
+events, and a failed durable callback published neither the cursor nor
+the event. Four simultaneously released operating-system processes
+committed four read actions on one journal (five observed rebases),
+producing unique sequences, a monotone cursor and preserved targeting.
+The existing unread experiment still passes all 12,044 comparisons,
+and the scale workload retains its deterministic 2,814 demand work units
+with zero globally materialized derived rows. Latest measured mixed
+times varied (33.83 ms for demand vs 25.08 ms for global), so no
+universal wall-time superiority is established. The focused relation,
+migration and native-text regression run passed 87 tests.
+
+#### Shared ordered access and native message lifecycle
+
+For an unfiltered keyed group of a base relation with a single integer
+primary key, extrema of that primary key and count can now share the
+existing secondary membership index. The compiler identifies the
+eligible access independent of read order. A multi-member bucket uses
+the existing immutable ordered sequence blocks instead of a hash Set;
+a singleton remains the canonical row key. Exact equality membership,
+join iteration, cardinality and ordered endpoints are all projections
+of this one representation. No per-group extrema multiplicity memo
+is needed for these public observations. The ordinary full aggregate
+algebra remains available for filtered groups, arbitrary expressions,
+materialized views and internal derivatives needing hidden state.
+Ordered bucket patches are staged before durable publication; failed
+preview or publication cannot change the committed bucket. Resource
+reclamation and rebuilding retain ordinary index semantics.
+
+The endpoint scale experiment compares this access with a generic
+filtered reduction on identical 20,000 message facts, using the same
+group key and 100 deletions of the current maximum. Both results match,
+and both finish with 19,900 index memberships and zero derived rows.
+The endpoint path visits zero group rows on its first query instead of
+20,000, and retains zero aggregate-memo bytes instead of 1,970,697.
+Single-trial cold/mixed times on DE3 were 23.36/7.01 ms versus
+257.35/12.44 ms. The logical cache accounting is not physical RSS;
+timings do not establish a production SQLite latency advantage.
+
+Native actions accept typed integer-collection parameters. A lexical
+mutation comprehension, for example:
+
+```gs
+each uid in arg.mention_ids distinct when local.visible;
+  read recipient from members(chat_id=arg.chat_id,user_id=local.uid);
+  read mention from mentions(message_id=local.id,user_id=local.uid);
+  set mention(chat_id=arg.chat_id,created_at=arg.now)
+    when present.recipient && !present.mention;
+endeach;
+```
+
+uses local binding overlays and the existing pre-state read and mutation
+engine. Distinct mode deduplicates exact integer values. Nested
+comprehensions preserve lexical scope, and all staged writes participate
+in the same validation, post-state observation and journal publication.
+Duplicate conflicting writes retain ordinary action semantics. There is
+no persisted request staging table or secondary transaction.
+
+The GreenChat model now uses canonical typed unread identity: a legacy
+identity of the form m followed by a canonical positive integer is
+represented by that integer, while other album strings retain their
+text. This preserves legacy album/message collisions without formatting
+an integer as text for every newly created message. The same message
+facts carry normalized plain text, client intent, reply target and
+scheduled state. A keyed derived observation resolves the idempotency
+tuple (chat, sender, client id); it does not store a second durable
+request registry. The allocator is an authoritative high-water mark,
+not MAX of surviving rows, so deleted pending IDs are never reused.
+
+The named send_text action stages the message, sequence head, visible
+chat pointer, all eligible distinct mentions and a message.new event
+in a single commit. A matching replay returns the existing ID without
+allocating a new message or event. A mismatching replay rejects before
+publication. Scheduled sends do not emit a visible event or bump the
+chat. publish_due_text rechecks the current trusted publication and
+membership facts, either cancels an ineligible pending row or relocates
+it to a fresh ID, and commits the visible event and mentions together.
+An unavailable policy observation is distinct from an authoritative
+denial. The event sequence is shared with mark_read. The typed event
+stores its subject ID, not a duplicate text payload: replay recovers
+the message version from the creating journal transaction. The
+event_for_viewer observation handles targeted own-device events,
+broadcast membership and reciprocal read-receipt visibility for these
+human-viewer event types.
+
+Durable changes now accept throughRevision, also exposed by the
+existing gs_relations_changes tool. Every page uses the same verified
+immutable journal prefix, even if other writers extend the current
+head. Audience observations may be pinned to the same revision;
+a concurrent change then causes a revision conflict rather than
+silently mixing authorization facts from different snapshots.
+
+The extended verifier runs against committed GreenChat revision
+b6db51d516175f743c817505c149f85347c28282. It executes the original
+sendMessageCore, insertMessageRow, insertMentions,
+publishScheduledMessage and markReadCore functions with an independent
+synthetic SQLite database, using the original text normalization.
+41 created messages, two identical replays, one schedule publication,
+one schedule cancellation, ten read actions, two rejected sends and
+11 previews passed 1,940 state/count/event/audience checks. All 50
+events were replayed from the native journal at revision 54, including
+their immutable message versions; checkpoint reopen and failed
+publication rollback were checked. Ten independent process invocations
+in two concurrent waves verified idempotent replay, one rejected
+conflicting retry, exactly one publication of a competing scheduled
+row, shared event sequence and pinned pagination across a further
+append. The original 12,044 unread and 1,848 read-transition checks
+still pass. The expanded selected kernel regression run reported 194
+passes, zero failures and one skipped test out of 195. An additional
+language-state run with --expose-gc passed all six tests. The isolated
+message-kind source proof and both five-test product contract runs
+also passed at the current product revision. The scale workload
+retains 2,814 structural demand work units; wall-clock mixed-update
+timing remains workload-dependent.
+
+#### Native range collections, complete plain-text transitions and device pages
+
+A typed action collection binds one or more equality partitions, performs
+correlated keyed observations, selects integer values, and optionally
+applies exclusive lower/upper bounds, direction and a result limit.
+For a single integer primary key, the existing secondary index can
+be promoted from equality buckets to immutable ordered buckets on
+demand, even without a declared endpoint aggregate. No second index
+identity is created. Direct range endpoints are located by binary
+search, and selection stops when the requested number of visible
+values is reached. Ordinary collection predicates and projected
+integer expressions retain exact semantics: the generic path uses
+a bounded top-K heap when a limit is supplied. A candidate-state
+collection uses staged facts/index patches, never activates a new
+committed index, and can fall back to exact local selection.
+
+Partition bindings can use a typed integer collection with `in`;
+`or` alternatives denote a set union of source rows. Equivalent
+alternative permutations and duplicate alternatives normalize to the
+same model fingerprint. The ordered path merges sorted ranges lazily
+with one heap head per nonempty partition and deduplicates equal row
+keys by their adjacent ordering. Generic overlapping access shapes
+deduplicate by canonical source key; disjoint buckets of one index
+need no visited-key set. The action-local collection result may be
+returned or passed to the existing mutation comprehension. An
+`each ... except ...` clause implements exact collection difference
+without a temporary persisted relation.
+
+The GreenChat model uses these primitives for text edits, private
+message masks, global tombstones, scheduled cancellation, personal
+and mutual history clearing, thread replies and current text views.
+A text edit atomically reconciles old and new mentions, updates the
+message, and appends its event. Historical old-text edits are recovered
+from the immutable transaction prefix, including a same-second,
+same-content edit whose only net write may be the event. This
+eliminates the separate old-text history table for the tested slice.
+Thread counts are derived from live non-scheduled reply facts instead
+of persisted counters. Personal deletion and clearing preserve the
+underlying facts for other members; mutual dialog clear tombstones
+all visible messages, advances every member's cursor and emits one
+broadcast event. Scheduled rows remain pending. The existing product
+guards for protected digital deliveries and service-account dialogs
+are supplied as revisioned policy observations. Current text views
+honor membership, personal masks and history boundaries, and suppress
+deleted text and inaccessible quote previews.
+
+Draft content has one current row. The existing targeted draft.update
+events represent generation updates and causal tombstones. A derived
+latest-event observation determines whether a generation has been
+consumed; no separate durable consumed-generation registry is written.
+A draft row version is the event sequence of its latest update, so
+even equal-content same-second updates retain distinct causal versions.
+The same send_text transaction may allocate a message and one
+private draft-clear event; an idempotent replay may retire a generation
+without creating a message. A send's trusted NFC-normalized draft
+observation is bound to the exact current row version. If another
+device changes that row before publication, the adapter must
+re-observe it before retrying; a stale observation cannot clear a
+newer generation. The test adapter exercises this retry. Complete
+Unicode normalization inside GS remains a separate migration task.
+
+The event relation uses a single typed audience key: targeted rows
+use the account identity, broadcast rows the chat identity. The
+targeted flag distinguishes their domains. A viewer's chat IDs are
+collected from membership; the targeted and broadcast alternatives
+then use the same ordered (targeted, audience_id) index. For example:
+
+```gs
+collect seqs from events(targeted=true,audience_id=arg.user_id)
+  or (targeted=false,audience_id in local.chat_ids) as event;
+  where event.kind!="chat.read" || event.user_id==arg.user_id
+    || !present.preference || preference.value=="on";
+  select event.seq;
+  lower arg.since;
+  upper local.through+1;
+  limit arg.limit;
+endcollect;
+```
+
+A fixed through sequence defines an event-page boundary; the existing
+expectedRevision parameter can also bind all observations to one
+resident revision. The event page returns authorized sequence IDs,
+not an unrestricted dump of historical journal payloads. Historical
+audit reconstruction is distinct from the current client message
+projection, which must not expose old content after deletion. Full
+viewer-specific hydration and network delivery are not yet integrated.
+
+Against the committed product revision
+b6db51d516175f743c817505c149f85347c28282, the expanded text lifecycle
+verifier executes the original editMessageCore, deleteMessage,
+listMessages, listThread, draft generation functions, clearChat and
+clearDialogForAll in addition to the prior send/read/publish path.
+The run passed 55 created messages, three idempotent replays,
+four published schedules, one denied schedule cancellation, one
+author cancellation, three edits, three global deletes, three
+personal deletes, 14 draft operations, one personal and one mutual
+clear, and ten expected mutation rejections. It checked 5,436
+state/count/event/audience assertions, 1,428 history pages, 3,037
+thread-count/page checks, 1,278 current text views and 42 event
+pages. All 84 events replayed at revision 95, all three edit
+history entries were recovered, and checkpoint reopen passed.
+Eight additional process invocations verified concurrent send/PUT,
+late-generation suppression, preservation of a newer same-text
+draft, exactly one concurrent send, edit/delete ordering and private
+draft visibility. The prior ten-process send/read/schedule exercise
+and 12,044 unread / 1,848 read-transition checks still pass.
+The selected expanded kernel, relation, language, journal, resource,
+sequence, text and migration regression run with --expose-gc passed
+all 204 tests, with no failures or skips.
+
+The scale fixture contains 30,000 events, with a fixed 19,000-event
+global interval. For 40 delivered sequence IDs, the warm audience
+page visits 49 candidates including the three membership rows,
+with one event audience index and one membership index (30,003
+memberships total). A separate history fixture contains 20,000
+messages, with a 9,999-message candidate interval and personal/scheduled
+filters; the 50-result page visits 65 candidates, using one index.
+Neither fixture materializes derived rows. In the observed run,
+cold/warm times were 100.62/0.73 ms for events and 55.76/18.20 ms
+for history; these are single-run synthetic measurements and not
+a comparison with deployed SQLite or network latency.
+
+#### Ranked collections, shared message/media transitions and expiry
+
+Typed action collections now accept an independent lexicographic
+`order` over scalar expressions (including correlated observations).
+The ordinary selected-integer order still uses the existing ordered
+range path; arbitrary rank uses the same exact bounded top-K heap,
+with the canonical source key as deterministic final tie-breaker.
+Integer ranking uses BigInt semantics without floating-point coercion.
+Action comprehensions accept `indexed pos` for the zero-based
+position in the admitted sequence after distinct/exclusion processing.
+The local index and item use the existing lexical bindings and are
+not persisted. This lets a finite batch reserve one sequence interval
+and write corresponding events without repeated sequence mutations.
+
+The previous send_text and publish_due_text actions have evolved into
+send_message and publish_due_message; there is no parallel media
+send implementation. The same transition handles text and finalized
+photo/video/voice/file/audio metadata, MIME compatibility, effective
+attachment access and media-posting permission, optional captions,
+scheduled relocation, idempotency, read/mention counters, draft
+consumption and events. Audio retains the legacy physical file kind
+and is projected from its MIME. The message's attachment-name snapshot
+uses the product's 256-UTF-16-unit boundary. The photo delivery input
+must already describe the validated clean image object; physical image
+sanitization, derived-blob finalization and clean-hash replay comparison
+are not yet native. The fixture uses canonical lowercase MIME strings.
+The current text_view observation now includes authorized live media
+metadata, public kind, spoiler/view-once flags and message expiry;
+deleted or hidden rows do not expose attachment metadata.
+
+authorize_file_read consumes a per-message/per-recipient once-only
+claim in the existing atomic journal. The sender remains exempt; a
+recipient of once-only media cannot obtain a shared URL. Separate
+attachment and download permissions reflect the different existing
+product authority boundaries. The actual byte-store, stable descriptor
+acquisition, encryption, Range delivery and permission derivation are
+not yet integrated; the experiment verifies the claim and rollback
+semantics, not actual media transfer or production descriptor lifetime.
+
+sweep_expired shares the canonical tombstone transition and event
+allocator for chat TTL, live per-message expiry and silent cleanup
+of expired content in deleted chats. Chat timer changes are
+non-retroactive. The selected batch is deterministically ranked by
+the original SQL ordering; one transaction updates all selected
+messages and, for live chats, their contiguous event sequence.
+Deleted-chat cleanup does not emit events. The exact generic ranked
+selection currently scans the message relation; an efficient
+deadline-specific physical access path remains future optimization.
+Derived thread counts count remaining live replies; the legacy TTL
+sweeper does not update its persisted reply_count, so expiry of a
+thread reply is an intentional derived-state difference rather than
+a proven parity case.
+
+Reaction identity is the normalized text key
+(message_id,user_id,emoji). Two derived groups compute counts and
+distinct kinds; no surrogate emoji dictionary or duplicated
+message-wide counter is stored. toggle_reaction enforces the
+current restriction, addition permission, per-emoji allowance and
+existing 11-kind cap while preserving allowed retractions. It commits
+the changed reaction and reaction.update in one native transaction,
+then observes candidate-state aggregates. reaction_count returns
+the viewer's exact current count and own-reaction flag. Historical
+reaction aggregate payloads can be reconstructed from the committed
+reaction mutations, and do not require duplicate durable snapshots.
+The existing product normalization, premium and policy resolution
+remain trusted inputs; complete multi-emoji replacement, list
+projection and push delivery are not yet ported.
+
+browse_messages implements filter-only discovery over the same
+canonical membership and message facts: chat selection, active global
+memberships, sensitive settings, author anonymity, physical kind,
+time bounds and saved tags. Its explicit (created_at DESC,id DESC)
+ranking preserves the original filter-only ordering even when message
+IDs and creation times differ. One deliberate visibility correction
+also applies private-deletion and cleared-history masks; the legacy
+filter-only visibility predicate does not check these masks, so the
+oracle filters those rows separately. This prevents discovery from
+reintroducing individually hidden history. Full-text tokenization,
+morphology, trigram search and BM25/snippet ranking are not yet ported.
+
+At the same committed GreenChat revision, the extended verification
+executes the original send, publication, view-once, TTL, toggle and
+filter-only browse functions on synthetic SQLite. The mixed lifecycle
+now checks 66 created messages, four identical retries, five schedule
+publications, 113 events, 7,056 state/count/event/audience assertions,
+1,848 history pages, 4,897 thread checks, 1,698 current message views,
+60 event pages, 15 reaction mutations, 585 reaction-count comparisons,
+15 exact reaction aggregate replays, 24 browse comparisons, and
+17 expected mutation rejections. It also verifies two independent
+view-once claims and three expired messages across two timer batches.
+An independent bulk fixture compares 1,160 expired rows across
+live/dead quotas (500/500 then 120/40), 620 live deletion events,
+540 silent cleanups and 4,656 row field comparisons; failed publication
+rolls back the batch. Seven more process invocations exercise competing
+view-once claims, two concurrent reactions and competing expiry
+batches. Each recipient claims at most once and each due message
+is tombstoned exactly once; committed event sequences stay unique.
+The expanded selected relation, language, sequence, journal,
+resources, text and migration regression run passed all 211 tests
+with no failures or skips.
+
+#### Shared literal-text access and bounded posting coverage
+
+A native collection now admits conjunctive match clauses, each of
+which may search several pure row text expressions as alternatives:
+
+```gs
+collect ids from messages(chat_id in local.chats) as item;
+  match item.text,item.file_name contains arg.query folded;
+  where !item.deleted && !item.scheduled;
+  select item.id;
+  order item.created_at desc,item.id desc;
+  limit arg.limit;
+endcollect;
+```
+
+The needle is a typed expression evaluated in the enclosing action
+scope. The sources are typed row expressions. Literal matching uses
+exact UTF-16 substring semantics; folded matching uses NFC,
+default Unicode lowercasing, and NFC again. This is not morphological
+stemming or locale-specific full case folding. The existing collection
+filter and ranking machinery still defines the result. Multiple
+clauses are AND, sources within each clause are OR. Source/alternative
+deduplication and canonical row-expression identity permit shared
+physical access across actions, aliases and declaration order.
+
+A row may contribute several distinct keys to an existing canonical
+secondary membership index. For literal text, those keys are
+UTF-16 trigrams across the normalized source expressions. There is
+one membership per row and distinct gram, even if the gram occurs
+repeatedly or in several fields. The planner can select the smallest
+necessary posting and check the exact substring, equality partitions,
+correlated observations and residual visibility predicates before
+admitting results. Fragments split across fields cannot produce a
+false positive. Short needles, small existing equality buckets
+and unindexed candidate observations use the ordinary exact path.
+Multi-valued indexes cannot masquerade as scalar equality indexes.
+
+Text postings are ordinary reclaimable index state, not persisted
+derived relations. Before/after row expressions produce exact
+membership differences; unchanged fields and unchanged grams do
+not churn the index. Candidate-state reads use staged bucket
+patches, and failed publication leaves the committed index unchanged.
+A cold candidate state may scan rather than allocate a new index.
+A reopened store reconstructs the same result from canonical facts.
+
+If complete postings exceed the current demand membership budget,
+the same index identity can retain a single fully covered query
+gram instead. Sampling only selects a promising gram; the admitted
+posting is constructed by an exact source scan, not a sample.
+Uncovered keys are unknown rather than empty. Subsequent queries
+sharing the covered gram reuse it; another query may replace it
+after a successful bounded build. If even that posting does not
+fit, exact selection remains available. An empty covered bucket is
+also a valid observation and receives future insertions. Coverage
+metadata participates in byte accounting. This policy is deliberately
+small: diverse workloads may require repeated cold scans, and the
+full representation is not automatically promoted merely because
+text shrinks while row count stays constant.
+
+GreenChat filter-only browse evolved into the single search_messages
+action; an empty query preserves browsing. A literal query searches
+message text and file-name snapshots through the same membership,
+sensitive-chat, anonymity, tag, date, private mask and hidden-history
+facts. Editing, personal hiding, global deletion, and scheduled
+relocation are observed without maintaining another durable text
+table. The verifier at committed product revision
+9117cb05c421c89edb81756679edb6908726c7ef compares literal search
+against an independent normalized filter over the original SQL
+browse candidates. Twelve new search cases cover file names,
+Unicode, edits, hides, deletion and deferred publication. The
+expanded mixed lifecycle passed 68 created messages, six schedule
+publications, 117 event replays, 7,372 state/count/event/audience
+checks, 1,932 history pages, 5,291 thread checks, 1,782 message
+views, and 61 event pages; all earlier unread, reaction, media and
+expiry experiments remain in the same verifier.
+
+The independent 20,000-message search-scale fixture compares a
+complete index with a 256-membership budget on the same facts.
+Both return the same 24 IDs, visiting 24 posting candidates for
+the warm request, and retain zero derived rows. Including the
+membership lookup, complete/demand modes retain 619,925/25 index
+memberships. Across 200 reversible text mutations, they apply
+7,600/200 index membership changes. All intermediate results
+match the independent reference. Observed single-run cold times
+were 1,584.93/108.68 ms and warm times 1.65/14.48 ms respectively.
+The warm timing does not demonstrate a speedup; entry counts are
+structural measures, not process RSS. This experiment does not
+compare the native literal predicate with production FTS ranking.
+The selected expanded regression suite passed all 219 tests,
+without failures or skips.
+
+#### Lexical search and shared BM25 corpus statistics
+
+A collection may now describe one lexical search over a body expression,
+a file-name expression and a query in its enclosing action scope:
+
+```gs
+search item.text names item.file_name for arg.query mode arg.mode;
+```
+
+The default words mode interprets ordinary RU/EN query words as
+stemmed body terms or unstemmed file-name terms, and quoted phrases as
+contiguous surface words. Query input is data, never a string
+interpolated into executable FTS syntax. A nonempty query without
+usable words has no matches; empty queries retain ordinary browse
+ordering. Literal mode lowers to the existing folded substring
+predicate, sharing its index identity. In words mode BM25 relevance
+precedes the explicitly declared stable ordering, using document
+frequency, corpus size and mean document length over the complete
+source relation. Existing equality partitions, visibility predicates,
+range bounds and top-K selection still define which rows may be
+returned. BM25 follows the existing GreenChat FTS5 three-column
+profile; it does not disclose the underlying search index or hidden
+document content to the caller.
+
+The Porter/Snowball RU/EN implementation is now a GS-owned runtime
+module (initial source port from GreenChat). It is still transitional
+JavaScript, not a self-hosted GS lexical algorithm. Surface tokens
+use the host Unicode categories and Latin diacritic folding, rather
+than an exact embedded Unicode 6.1 tokenizer table. The verified
+profile preserves the exercised RU/EN word and phrase behavior;
+complete Unicode61 parity and automatic script-specific routing
+are not established.
+
+Lexical access uses the existing shared secondary membership
+representation. Three logical columns (surface words, stems and
+file-name words) produce column-tagged token keys, without storing
+three duplicate document texts. The planner uses the cheapest
+necessary clause: OR alternatives are merged and exact phrase
+frequency is checked on the candidate row. For single-token
+phrases the posting cardinality is the document frequency; for
+multi-token phrases the smallest necessary posting is inspected
+for exact contiguous occurrences. BM25 corpus size and total
+token length are maintained with the same before/after index
+patch, including updates that preserve the set of tokens but
+change multiplicity. In candidate state both postings and
+statistics are read at the staged revision. Failed publication
+cannot alter committed membership or statistics.
+
+Complete lexical coverage and demand coverage are alternative
+representations of one access identity. Under a small budget only
+the complete postings required by the current query and its
+two corpus scalars are retained. Uncovered terms are unknown.
+Replacement is atomic after exact scan, and a failed bounded build
+falls back to an exact corpus traversal. The query-local phrase
+inspection scratch is bounded. Diverse queries may rebuild the
+coverage and common terms may exceed the budget; neither case
+changes the result or requires a persisted auxiliary FTS table.
+
+The GreenChat search_messages action now accepts words or literal
+mode and retains the same permission/filter path. A dedicated
+verifier runs the exact committed GreenChat query builder and
+searchMessages functions with independent SQLite FTS5 tokenization
+and ranking on synthetic data (source revision
+d063073cdfefeef5ab52684b76b3eacbb9639d92). All 255 queries, across
+complete, limited and zero-index budgets, produced the same
+ordered IDs in 765 comparisons, including 24 corpus mutations.
+The two indexed modes had identical warm candidate counts and
+no corpus-statistics scan for the selected single-word query
+conditions; the full and demand stores retained 2,163 and 287
+index memberships respectively. Tests additionally compare
+post-state rank, failed publication, changes in hidden corpus
+length, journal synchronization and reopen across budgets.
+These are finite differential results, not a proof of arbitrary
+Unicode/FTS5 equivalence.
+
+The 20,000-message ranked-search fixture returned the same 20
+initial hits in all three modes. Complete/demand/scan retained
+199,999/45/0 index memberships and no derived rows. The first
+two modes inspected 20 candidate rows and did not rescan the
+corpus for statistics on the warm request; the scan mode examined
+20,000 documents for statistics. Observed median warm times
+over nine requests were 1.328/0.971/602.430 ms respectively.
+Cold observed times were 1,139.21/298.10/536.65 ms. Across 100
+corpus edits, the complete and demand indexes applied 600 and
+100 membership changes respectively, with identical ranked IDs
+after every edit and independent scan comparisons at checkpoints.
+The final result contained 50 hits. These timings describe one
+synthetic workload, not production SQL/network latency; membership
+counts are not process RSS. The selected expanded regression
+suite passed all 233 tests without failures or skips.
+
+#### Immutable binary objects, authenticated delivery and native albums
+
+The native journal and binary objects share the same staged-file
+publication primitive: fsync the complete private file, publish by
+an atomic no-replace hard link, and fsync the destination directory.
+A concurrent duplicate cannot overwrite an existing object. The
+immutable object identity is SHA-256 of plaintext bytes; logical
+names, ownership, access and references are ordinary relation facts,
+not additional metadata databases. Binary ingestion consumes
+bounded producer chunks, validates the optional expected size and
+digest, and removes temporary files on ordinary failure. Duplicate
+publication verifies the existing content rather than trusting a
+file name. Identical bytes have one retained physical object per
+storage root, even for different logical owners. This does not
+grant access to another owner's file.
+
+The binary store has a durable encoding/key profile, with raw and
+authenticated encrypted representations. The encrypted profile
+derives distinct data and header keys per object using HKDF-SHA256
+and a fresh 256-bit salt. A 120-byte authenticated header binds
+the plaintext size and content identity. Independent 64 KiB
+AES-256-GCM records use unique per-key ordinal nonces and bind
+the ordinal and length as associated data. Each record adds a
+16-byte authentication tag; no plaintext temporary file is
+written. A range read decrypts only the intersecting records
+and authenticates each before yielding bytes. The first requested
+record can be authenticated before a one-time access claim.
+A failed later record or network interruption can still terminate
+an already committed transfer, as with other streaming delivery.
+An ordinary audit verifies the entire plaintext digest and
+authenticated representation. This is a standard-primitive
+transitional runtime implementation, not a newly proven cipher
+or a complete production key-management system.
+
+GreenChat's file_objects relation references the existing files
+relation; register_file allocates the logical file and its
+verified reference in one native transaction. Byte publication
+precedes logical reference publication, so a successful durable
+reference is not published before its object. A failed reference
+append can leave an unreferenced immutable object; reclaiming
+such objects across concurrent publishers and retained journal
+history requires a separate reachability/retention integration,
+not blind removal. The prototype has no live object reclamation
+or automatic key rotation.
+
+The media adapter receives host-authenticated account identity
+and final validated delivery bytes, never a client assertion
+of photo cleanliness. For a read, it previews the native access
+operation, resolves its logical reference at that same revision,
+opens a stable descriptor, checks the requested range and the
+first encrypted block, and applies the operation at the exact
+observed revision. An intervening commit causes descriptor
+release and fresh authorization rather than implicit rebase
+against stale bytes. An absent object, invalid range, or failed
+initial block authentication does not consume a view-once claim.
+The HTTP adapter streams directly from that acquired descriptor
+with private no-store response metadata and byte-range semantics.
+The loopback HTTP fixture performs actual streamed uploads and
+GET/206 responses, not only metadata comparisons. Production
+authentication, MIME detection, image sanitization, signed URLs,
+existing encrypted-object migration, full authorization derivation
+and live routing remain host integration tasks.
+
+The existing single-message send now shares read-only native
+attachment_plan and send_draft_plan observations with send_album.
+The latter consumes typed transient ordered rows, validating each
+file and media family before publication. One message sequence
+interval and one event sequence interval cover the whole batch;
+the caption, reply and mentions belong only to the first item.
+The shared album identity naturally forms one unread unit.
+Replay uses the original first-item intent and the current
+nondeleted album rows; it does not allocate another group.
+A later-item intent conflict or failed durable append rolls back
+the complete set. The same version-bound draft observation
+allows successful album sends and replays to clear the matching
+generation without introducing a separate draft implementation.
+
+The expanded product verifier at committed source revision
+0cf6a33f52b5a1c1d7cd1a7818dd8f80195ba6a4 executes the original
+sendAlbumCore and albumMessages functions. Three album sends
+created seven rows, two retries returned the existing group,
+and six rejected requests left no partial inserts. It verifies
+caption/reply placement, unread grouping, draft clearing,
+homogeneous audio/document groups and mixed visual media, plus
+deleted-item replay. The mixed lifecycle now has 7,816
+state/count/event/audience checks and 128 exact event replays.
+Three competing album processes created two groups, four rows
+and four events, adding two unread units. Existing unread,
+read, expiry, reaction and 765 ranked-search comparisons pass.
+
+Four dedicated binary tests cover streaming deduplication,
+bounds, failure cleanup, stable descriptors, actual HTTP delivery,
+missing objects, a deterministic access-revocation race, journal
+reopen, wrong-key rejection, authenticated-header and block
+tampering, and cross-block ranges. Eight independent processes
+in the upload/read fixture publish four distinct logical file
+references to one encrypted object, then admit exactly one
+one-time read for each of two recipients. A separate synthetic
+scale experiment registers eight 8 MiB logical files with
+identical content: 67,108,864 logical bytes, one 8,390,776-byte
+encrypted object (2,168 bytes of header/tags), excluding the
+small relation journal and store profile. A 131,072-byte range
+was streamed directly. The observed first registration was
+83.23 ms, duplicate median 70.77 ms, and range acquisition plus
+read 7.67 ms; these are single-host synthetic measurements,
+not production throughput. The selected expanded regression
+suite passed all 245 tests with no failures or skips.
+
+This is the experimental message/media and search domain,
+not a complete GreenChat port. The scope now includes ready
+single attachments, atomic albums, immutable encrypted binary
+storage and loopback transport, literal and RU/EN lexical search
+with BM25. Rich entity parsing, native media sanitization,
+complete reaction APIs, Unicode tokenizer parity, snippets,
+full viewer hydration, trusted policy derivation, live delivery,
+complete event repertoire, key management/rotation, object
+retention and production migration remain integration work.
+No production deployment or production database access occurred.
+
+#### Atomic relational integrity and guarded concurrent mutations
+
+Native relation declarations can include integrity facts:
+```gs
+reference obligations(case_id) to cases(id);
+assert empty closed_with_unsatisfied;
+```
+A reference maps typed base columns to a complete target key; equivalent
+column permutations normalize to the same model identity. An empty
+assertion names a base or derived relation of invalid states. Its existing
+delta plan is active so violation checks inspect the staged net result,
+rather than scan every base row after every mutation. References reuse
+the canonical primary/secondary access paths. Initial facts, preview,
+publication and durable replay use the same checks. Simultaneous repairs,
+reparenting and cyclic references are evaluated as one net transaction.
+Old unconstrained model fingerprints are unchanged.
+
+The existing relation apply/preview request now also accepts
+`guards:[{relation,key,row}]` instead of a global `expectedRevision`.
+Every written base key has its exact previous row or null for absence;
+additional base or derived keyed observations express the decision's
+read dependencies. The current row values are compared with those
+observations, not with an unrelated global revision. The durable store
+can re-evaluate these same guards after an actual journal publication race.
+No alternative journal, branch, or persisted derived state is introduced.
+The committed payload remains canonical net base deltas. Strict revision
+requests retain their previous semantics. Explicit guards establish exact
+keyed value observations, not automatic tracking of arbitrary range
+queries or external effects.
+
+The Office Managers Work Core experiment imported a read-only 23,963-row
+projection, used 16 native integrity constraints, checked 633 SQL output
+rows, exercised independent/conflicting claims and atomic completion, and
+reopened the native journal from a checkpoint. The runtime still requires
+its current host implementation; the migration is a step toward the
+self-hosted GS execution path. The relation regression suite passed 41
+tests including 320 mixed candidate batches compared against independent
+SQL and four independent OS processes competing for three keys.
+
+
+#### Named native relational actions
+
+Named relational actions are part of the same canonical relation model:
+```gs
+action claim(id:text,actor:text)
+  read job from jobs(id=arg.id);
+  require present.job && job.owner=="" else "occupied";
+  let version=job.version+1;
+  set job(owner=arg.actor,version=local.version);
+  return (version=local.version);
+end;
+```
+The existing relation apply/preview surface accepts `operation` and
+`arguments` in place of raw mutations. The compiler validates full typed
+keys, scalar bindings, aliases, requirements and field assignments.
+Reads are observations of a single resident revision; `present.alias`
+explicitly represents absence, and accessing an absent row field fails
+unless avoided by lazy expression semantics. A set preserves existing
+unmentioned fields, or constructs a new row from its key and the specified
+fields. Key fields cannot be silently reassigned. Optional `when` predicates
+select staged mutations. All read and expression evaluation happens before
+publication; multiple writes to the same effective key are rejected rather
+than ambiguously overwriting each other. The return is computed from the
+input observations and local values. No action performs external I/O.
+Integrity checks, preview, sparse commits and journal replay share the
+existing implementation. The journal contains net base deltas rather than
+duplicated action execution state. On a CAS conflict an unpinned operation
+is evaluated again at the current revision. A pinned request retains
+strict revision semantics. Existing models without actions retain their
+fingerprints.
+
+The current trusted host supplies identity and clock values for business
+actions. This generic relational interface is not itself an authenticated
+actor facade. External effect receipts and migration between durable model
+identities are separate concerns. The current implementation is hosted
+by GS's existing execution runtime. The named-action tests cover typed
+absence, rollback, replay after reopening, publication failure, actual
+concurrent processes and the existing MCP surface.
+
+#### Ranked native action selection
+
+The same relational action language now supports an indexed choice over
+a demand scope, correlated keyed observations, and deterministic ranking:
+
+```gs
+choose task from jobs(workspace=arg.workspace,id=arg.id when arg.id!="");
+  read claim from claims(id=task.id);
+  let available=!present.claim;
+  where local.available;
+  order task.priority desc,task.id asc;
+endchoose;
+require present.task else "no_work";
+set claim(actor=arg.actor);
+```
+
+An enabled scope binding is a typed equality restriction. Conditional
+bindings let targeted and automatic requests share the same operation.
+The existing relation access planner and keyed read engine provide the
+candidate rows and correlated observations. Choice streams the ordered
+minimum, retaining only the winning bindings rather than sorting a
+second queue or persisting a second work representation. Ties use the
+canonical encoded row key. The chosen reads and locals become ordinary
+action bindings, including the exact observed key of a missing claim.
+An empty choice exposes absence; lazy expressions can return a no-work
+result. A requirement may compute its rejection text from typed locals.
+Choice following a post-state read uses the same staged candidate view.
+The existing integrity checks, journal publication and CAS retry apply;
+a competing writer causes a new selection against current facts, not
+publication of a stale queue decision.
+
+The relation regression run passed 59 tests, including four independent
+OS processes selecting three available rows, conditional exact targeting,
+correlated absence, ranking, candidate-state selection, type validation,
+rollback and the existing durable/MCP behavior. The Office Managers
+experiment compared the choice and wait logic with a coherent read-only
+source projection of 25,112 records. This selection primitive is reusable
+by other GS applications; it is not an Office-specific scheduler.
+
+
+#### Transient typed row parameters in native actions
+
+A native relation action may admit a structured collection directly:
+
+```gs
+relation jobs(id:text,version:int,note:text) key(id);
+action update(plans:rows(id:text,version:int,note:text) key(id))
+  each plan from plans;
+    read job from jobs(id=local.plan.id);
+    require present.job && job.version==local.plan.version else "stale_job";
+    set job(version=job.version+1,note=local.plan.note);
+  endeach;
+  return (count=arg.plans.count);
+end;
+```
+
+The parameter is a transient typed row sequence. Its scalar field types
+are canonicalized in name order; the optional input key validates
+uniqueness across the complete admitted request. The row value is the
+ordinary canonical native record type, with static field projection.
+`arg.<parameter>.count` is the exact admitted cardinality. The existing
+lexical mutation comprehension admits each row without creating a
+persisted request relation. It shares the ordinary key reads, mutation
+identity checks, sparse candidate overlay, post-state validation and
+durable publication path. A rejected row or post-state assertion
+publishes none of the proposed mutations. A stale durable CAS repeats
+the complete action against the current committed state. Ordinary
+integer collections and their canonical model identities are unchanged.
+
+The regression verifies source/JSON round-trip, field declaration
+reordering, duplicate input keys, malformed and stale rows, preview
+isolation, post-state rollback and durable checkpoint reopening.
+
+
+#### Composable native observations
+
+An action may observe a named read-only relation action directly:
+```gs
+observe capacity from inspect_capacity(workspace=arg.workspace,now=arg.now);
+```
+The callee's typed return fields become statically resolved local
+bindings. The compiler resolves forward declarations and rejects
+recursive observation dependencies, writes in observed actions, and
+invalid argument shapes. An optional `when` predicate is evaluated
+before admitting the call arguments; an unselected observation has
+`present.alias=false`.
+
+Observations work at action scope, inside ranked choice, collection
+and mutation-comprehension scopes. Exact typed argument identities
+share one result within the invocation's current snapshot. Pre-state
+and staged post-state demands have separate memo domains. No
+observation commits a nested transaction or persists a result table.
+All reads participate in the enclosing transaction's snapshot/CAS.
+Candidate metrics distinguish direct choice/collection work from
+observed choice/collection work.
+
+The relation regression covers forward declarations, canonical JSON
+round-trip, cycle/mutation rejection, typed argument completeness,
+repeated correlated observation sharing and staged post-state
+recomputation. Existing actions without observation retain their
+canonical declaration structure.
+
+
+#### Transition from the hosted runtime to GS-owned machine kernels
+
+The target architecture is a GS compiler and execution/runtime system
+whose implementation is authored in GS and whose ordinary execution
+does not require a JavaScript engine. The existing Node.js compiler
+is a bootstrap stage, not the final deployment environment.
+Native ELF images and portable machine projections are distinct
+from hosted JavaScript seeds. The migration proceeds by replacing
+one semantic implementation at a time, then shrinking the host ABI.
+The remaining foundational work includes complete native typed
+declaration processing, compiler and linker self-hosting, operating
+system effect bindings, native relational transactions and journal
+replay, standard cryptographic primitives, network and UI backends.
+Portability should be established through the existing target
+architecture, not by maintaining unrelated language implementations.
+
+The complete RU/EN morphological profile now resides in
+`src/selfhost/search.gs`. Russian Snowball suffix selection uses
+the independent vowel-region automata. English Porter steps use
+one minimized 17-state finite automaton recognizing the original
+anchored vowel, measure and CVC predicates (including ambiguous
+y), plus exact suffix rewrites. Both languages share a single
+owned integer region and one language-selection rule. The old
+host implementations and the separate RU-only generated seed
+have been removed.
+
+The region has five header words (active token length/base,
+input length, token start+1, output length) followed by UTF-16
+units stored as u32 words. A single compiled module exposes the
+header extent, single-token processing and whole-text processing.
+Whole-text processing recognizes the original ASCII/Russian
+alphanumeric word boundaries, classifies the active token during
+the same scan, applies the same stem rules in place, and compacts
+the result into the consumed input prefix. The first header word
+holds the script class during scanning and the token length during
+stemming. Every stem is no longer than its input token; delimiter
+runs supply the space needed between output tokens. This permits
+left-to-right compaction without a second document buffer or
+overwriting unconsumed input. When source and destination coincide,
+the redundant copy is omitted. The host passes one region for a
+complete normalized document, rather than allocating an intermediate
+string and invoking the kernel separately for each token.
+
+The existing record-buffer compiler emits the shared hosted
+WebAssembly module and independently replayed standalone Linux
+x86-64 ELF entries for token and document processing. The ELF
+tests execute both with an empty PATH and check that no interpreter
+segment is present. The host adapter still owns Unicode lowercase
+normalization, marshaling and decoding; the full Unicode surface
+tokenizer, query planner, BM25, relational runtime and service
+transport are not yet native GS. The deployment proof applies to
+the lexical kernel and its packed region ABI, not the complete
+search service or the compiler itself.
+
+At committed GreenChat revision
+0cf6a33f52b5a1c1d7cd1a7818dd8f80195ba6a4, the expanded verifier
+matches 70,377 individual stems (RU/EN/mixed UTF-16 inputs) and
+2,000 complete-text stems against the original implementation,
+with 765 identical ordered FTS5 comparisons and 7,816 lifecycle
+assertions. The native and interpreted owned-region states agree
+on representative words and documents; the tests also cover long
+documents and invalid region headers. A synthetic nine-run median
+measurement on 4,000 documents (360,490 input code units) observed
+legacy / GS whole-text / GS per-token times of 65.50 / 95.90 /
+105.71 ms respectively. The native batch reduces calls and is
+faster than the current per-token projection in this run, but
+does not yet beat the original host implementation. These are
+shared-host observations, not a general speed or memory claim.
+
+`src/selfhost/binary.gs` owns the authenticated object's block,
+tag and header geometry, complete/partial block counting, physical
+length, record offset and record length. The exact nonnegative
+binary-digit decomposition is specialized to the existing safe
+coordinate domain; it avoids floating-point division and uses
+bounded groups to preserve the existing compact-expression
+compiler envelope. This is a transitional integer specialization
+until a general native exact quotient operation is available.
+The binary runtime now invokes these compiled GS functions rather
+than calculating those quantities independently. The tested
+boundary values and 10,000 deterministic wide integers match
+an independent BigInt quotient/reference calculation.
+The authenticated object format is unchanged; all streaming,
+encryption, tampering and concurrency tests pass. Cryptographic
+computation now has the GS backend described below. Filesystem,
+entropy acquisition and HTTP effects still use host bindings.
+
+Both machine seeds are registered in the existing bootstrap target
+registry. Its common recordEntries/recordKind projection emits
+multiple entry points into one reproducible machine module. The
+lexical module contains 31,844 bytes of WebAssembly; the tested
+standalone single-token and whole-text ELF images contain 119,484
+and 124,081 bytes respectively. Generated modules carry machine
+bytes and source identities, not handwritten algorithms. No
+additional build system or competing runtime was introduced.
+Direct Linux artifacts are generated for verification and removed
+with their temporary workspace. The selected expanded language,
+native-machine, relational, binary, sequence, journal and migration
+regression suite passed all 268 tests without failures or skips
+after regenerating the concurrently registered x86-codegen seed
+from its canonical GS source.
+
+
+#### GS-owned authenticated-record computation
+
+The binary object format now has a complete selectable GS
+cryptographic computation backend. The SHA-256 compression,
+HMAC pad preparation and HKDF construction developed in the
+parallel crypto work share the existing native crypto adapter.
+AES-256 key expansion, SubBytes/ShiftRows/MixColumns, counter
+mode, GHASH, tag construction and verification are authored in
+`src/selfhost/aes-gcm.gs`. The standard 96-bit nonce and 128-bit
+tag match the existing object record format. The source-owned
+physical geometry provides the 64 KiB record extent.
+
+The portable AES S-box uses an exact composite-field representation
+of GF(2^8) as a quadratic extension of GF(16). Its basis changes,
+norm, inverse polynomial and affine transform operate on four
+byte lanes in parallel. Neither the S-box nor GHASH uses a
+secret-indexed lookup table. The source algorithm has fixed
+arithmetic paths with respect to secret bits; this is not an
+independent side-channel audit of machine code. The initial
+direct-field inversion and composite-field implementation agreed
+on all 256 byte values and 1,000 mixed packed words. An interleaved
+synthetic comparison of three 64 KiB seal operations observed
+82.50 ms versus 51.23 ms median (1.61x); only the faster
+composite-field implementation remains. The committed test
+independently recomputes the FIPS field definition rather than
+depending on the removed implementation.
+
+The record kernel canonicalizes unused padding, checks public
+extents, authenticates ciphertext before performing CTR on
+open, and zeroes the key schedule and round scratch in the
+returned region on success and rejection. The host adapter
+clears its reused packed workspace in a finally path. This is
+explicit region cleanup, not a claim that every OS page or
+compiler register is securely erased. Direct ELF programs are
+trusted computation boundaries, not public crypto services.
+
+The shared bootstrap registry emits a reproducible 7,233-byte
+WebAssembly kernel with AES block and GCM record entry points.
+Seal and open also execute as verified, isolated native Linux
+x86-64 ELF programs without a host cryptographic library or
+JavaScript runtime. Their input is a packed region and public
+lengths. The hosted binary store selects the complete GS backend
+through cryptoBackend="gs"; the existing hashBackend option
+still supports isolated hash differential work and cipherBackend
+permits isolated cipher comparison. The GreenChat test adapter
+passes the common backend choice. Neither storage identity nor
+on-disk profile changes with the computation backend, so host
+and GS readers/writers interoperate without re-encrypting objects.
+
+The six AES/GCM tests cover known-answer AES-256 and zero-key
+GCM vectors, exhaustive S-box verification, 160 mixed AAD/data
+length combinations including 64 KiB records, full 64 KiB AAD,
+altered keys/nonces/tags/ciphertext/AAD, untrusted padding,
+interpreter/machine agreement, rejection before plaintext
+publication, scratch cleanup, isolated native ELF execution and
+cross-backend binary object compatibility. The real loopback
+HTTP and independent-process one-time read fixtures now exercise
+the complete GS crypto backend. The selected expanded regression
+passed 282 tests before the final scratch cleanup; the final
+17-test crypto and binary regression passed after that change.
+
+The default production-oriented backend remains the existing
+standard library. The portable GS cipher is not yet independently
+audited and is substantially slower than hardware-accelerated
+AES/GHASH implementations; future native instruction lowering
+should reuse these exact standard semantics, not change the
+format or invent a cipher. Entropy, durable filesystem effects,
+streaming transport, key lifecycle and complete native service
+execution still require integration. No production key, database,
+object or service was changed.
+
+
+#### Direct Linux immutable publication and relation computation projection
+
+The existing journal's durable compare-and-swap remains the single
+publication boundary. The new GS-owned
+`selfhost/elf-publication.gs` templates and effect plan lower through
+the existing ELF container/linker, not a second filesystem or journal
+format. The standalone Linux x86-64 executable receives a pre-opened
+directory descriptor (fd 3), a fixed header containing the byte extent
+and basename, and the payload. It generates a private stage name via
+getrandom, opens it exclusively relative to the directory, streams
+64 KiB chunks with exact partial-transfer/EINTR handling, fsyncs and
+closes the file, uses linkat as the no-replace publication point,
+unlinks the stage name and fsyncs the directory. Its receipt separates
+durable publication, an occupied destination, pre-link failure,
+post-link uncertain outcome, and malformed input. The effect filter
+uses the existing GS seccomp bootstrap and restricts filesystem path
+operations to the supplied directory capability. The executable
+validates a single basename rather than performing path traversal.
+This is a narrow trusted publication protocol; it is not a sandbox
+for arbitrary unverified machine code.
+
+The resulting verified-reproducible ELF is 1,864 bytes and runs
+without Node.js, libc or a dynamic loader. Its effect filter is
+independently reconstructed from the publication syscall contract;
+the instruction body is checked by exact canonical lowering
+reproduction and behavioral tests, not a complete independent
+machine-equivalence proof. The tests cover empty files, exact
+64 KiB boundaries, multiple chunks, exclusive publication,
+truncated input, rejected path components, and symlink collisions.
+The ordinary failure path removes the private staging name;
+crash-time orphan reclamation remains a retention responsibility.
+
+The existing canonical JSON journal uses the optional verified
+`publisher` bridge for genesis, revision and checkpoint
+publication. The bridge executes the verified helper from an
+inherited file descriptor and opens the target directory
+explicitly. Hosted and native publishers share identical
+serialized bytes and revision slots. Encoded page records retain
+their original staged-layout verification path. The bridge still
+serializes records and starts the helper from the hosted runtime;
+the native executable itself performs the publication effects.
+The existing journal checksum, revision-chain validation,
+optimistic rebase and checkpoint replay are unchanged.
+
+The optional `computation:"machine"` projection lowers the
+canonical scalar expression graph of relations and actions through
+the existing record compiler. Alpha-equivalent arithmetic and
+Boolean expressions use one shared physical entry independently of
+relation alias spelling. The projection is cached by the immutable
+model, not persisted as duplicate source. The physical compiler
+establishes exact machine-domain admission; unrepresented types,
+out-of-domain integers and unavailable read bindings retain the
+original exact/lazy semantics. In particular, the eager machine ABI
+never reads an absent row merely because an unselected branch refers
+to it. The same action, query, derived group and transaction semantics
+continue to produce the canonical base delta and durable record.
+This is a computation projection inside the existing engine, not
+a separate native relational database or a full native transaction
+runtime.
+
+For the tested GreenChat model, 886 scalar expression nodes yield
+153 distinct compiled entries in one 17,584-byte machine module.
+The original differential verifier with both machine computation
+and native publication enabled passes 7,816 lifecycle checks,
+128 event replays and all 765 ranked-search comparisons. A separate
+eight-process mixed hosted/native publication fixture commits
+eight competing transfers after two initial transactions, with
+one continuous chain through revision 10, exact conserved balances,
+ten event rows and successful checkpoint/reopen. The arbitrary
+integer fixture also checks guarded absent rows and values wider
+than the machine domain. A synthetic warmed 2,000-update counter
+fixture observed median hosted exact / machine-projected times
+29.84 / 38.52 ms, respectively. Per-expression host/physical ABI
+crossings do not yet accelerate this small workload. The default
+remains the exact engine; native computation needs fused transition
+regions and native residency/transaction orchestration rather than
+additional per-expression wrappers.
+
+A concurrent improvement in native proof search exposed a stale
+expectation in the nonlinear backend-cache regression. The native
+solver independently establishes the behavior difference between
+zero and x*y by the admissible witness x=y=1, with no external
+check or external cache hit. The updated test checks the concrete
+witness and its provenance while preserving the external-only
+nonlinear proof and cache separation assertions. The final selected
+expanded regression passed all 289 tests without failures or skips.
+
+No production databases or services were switched. Remaining
+work includes native relation/index residency, larger fused action
+regions, canonical journal encoding and replay without the host,
+native binary streaming, network effects, and complete compiler
+self-hosting.
+
+
+#### Fused action computation and exact packed native entry
+
+The relation computation projection now identifies maximal
+consecutive pure action spans between observation/effect boundaries.
+A span can contain local bindings, admission predicates, conditional
+sets/deletes and result fields. All decisions and scalar field
+computations are generated from the existing canonical action IR
+into one owned integer region. The original relational engine
+retains the named observations, mutation identities, duplicate-key
+write checks, constraints, candidate overlays and durable commit.
+The compiled span only produces its proposed local values, decisions
+and field values, so there is no second transaction authority.
+Nested mutation comprehensions use the same projection mechanism.
+Pre-state and post-state phases retain their original boundary.
+
+The projection supports exact integer and Boolean calculations, and
+text equality/selection/pass-through through a bijective invocation-local
+atom table. The text identifiers are not hashes, are never persisted,
+and preserve distinct UTF-16 strings exactly (including empty strings,
+lone surrogates and canonically distinct Unicode forms). Text
+construction and ordering are still handled by the exact engine.
+An input availability coordinate follows the same lazy conditional
+and short-circuit rules as the original expression. An absent field
+does not prevent native execution when the selected branch never
+reads it. If a demanded binding is absent, a predicate rejects, or
+a machine interval/coordinate cannot represent the computation,
+the scratch result is not published; the existing action semantics
+evaluate the original steps in order. This preserves rejection
+messages and error precedence, including duplicate writes followed
+by a later failed requirement. The shared temporary region is
+cleared after each invocation. Neither the mathematical integer
+domain nor the relation model hash is changed.
+
+Canonical slot identities allow structurally equal action spans
+to share compiled code. The tested GreenChat model now has 68
+fusable spans covering 194 declared steps and 60 unique compiled
+entries in a single 49,854-byte block module, in addition to the
+existing per-expression projection. The direct deployment API
+`nativeRelationActionBlocks` exposes the same validated block graph
+and packed ABI, not another source representation. The existing
+Linux region compiler now supports signed safe64 words and fixed
+record extents. Its source-owned entry templates reject mismatched
+extents before memory mapping or reading the payload and check
+every input lane against the exact signed coordinate interval.
+The independent entry decoder checks those instructions and their
+branch targets. The existing machine compiler and range guards
+enforce the representable output domain. The standalone ELF
+executes the same block graph and yields the same owned region as
+the exact interpreter without Node.js or libc; its input remains
+a trusted packed computation request, not a complete database
+transaction protocol.
+
+The 1,200-request differential fixture compares preview, apply,
+errors and base state across scalar/text actions, lazy absent rows,
+conditional mutation, nested distinct iteration, post-state reads,
+large exact integers, physical overflow fallback and duplicate-write
+precedence. The standalone ELF test uses the same canonical mixed
+integer/text action span, compares its entire output region with
+the interpreter, and rejects out-of-range words and wrong extents.
+The existing GreenChat oracle with native publication and machine
+computation enabled still passes 7,816 lifecycle checks, 128 event
+replays and 765 ordered FTS5 comparisons. Across the five engines
+of the lifecycle fixture (including preview, replay and rollback),
+9,337 fused invocations executed 22,714 action steps. Of these
+invocations 5,466 succeeded despite unavailable input fields in
+unselected branches. The 14 rejected spans retained original
+action error behavior; no machine trap or demanded-absent-field
+fallback occurred in this fixture. The selected expanded
+regression passed all 294 tests; the final preallocation extent
+check additionally passed the 14 focused region/fusion tests.
+
+On the same warmed synthetic 2,000-update counter workload, the
+previous per-expression machine projection measured 38.52 ms
+versus 29.84 ms for the exact interpreter. With fused action spans
+a new interleaved nine-run median measurement observes 23.47 ms
+machine versus 29.84 ms exact (1.27x throughput). This is a
+shared-host microbenchmark, not a claim about complete database
+or GreenChat service throughput. The exact engine remains the
+default; the hosted bridge still orchestrates reads, indices,
+constraints and journal serialization/replay. The next architectural
+boundary is native relation residency and observation/mutation
+orchestration around the fused computations, not another layer
+of per-expression host wrappers.
+
+
+#### Compact persistent ordered index pages
+
+Ordered relation memberships and min/max multiplicity state now
+reuse the same immutable sequence topology with a compact integer
+page projection. Small sequences remain flat. Larger sequences use
+the existing balanced 128-cell leaves with signed 32-bit lanes
+where all values fit, exact signed safe64 lanes otherwise, and
+mathematical BigInt storage for leaves containing wider values.
+There is no truncation, surrogate key, second index or durable
+format change. Only touched leaves and ancestor paths are rebuilt.
+Packed writable backing buffers remain private; generic sequence
+algebras receive immutable mathematical values. Unchanged roots
+and shared subtrees retain their original value identities.
+
+A packed tree records the last two coordinates of each subtree.
+An ordered seek descends one path using the last aligned coordinate
+of the left child, then searches its leaf. The same rule handles
+interleaved value/count records (stride two), including physical
+leaf boundaries inside a record. Lower and upper bounds preserve
+the exact signed integer ordering and exclusive collection bounds.
+Forward and reverse ranges traverse the selected leaves directly
+instead of looking up every ordinal from the root.
+
+The source-owned `selfhost/ordered-page.gs` computes the exact
+lower/upper insertion rank for one bounded page. The existing record
+compiler emits two physical projections of this identical canonical
+source, for s32 and safe64. The hosted machine path copies only the
+selected private page into a reusable 64 KiB WebAssembly memory,
+uses the matching lane representation (no s32-to-safe64 conversion),
+and clears the scratch coordinates after the call. It does not
+retain an additional packed copy of the index. The safe64 entry
+also executes as an independently replayed standalone Linux ELF.
+Wide arbitrary integers use the exact sequence search, rather
+than narrowing their meaning to a physical machine word.
+
+Transaction staging now sorts a bucket's net membership changes
+against its original immutable root and applies one exact splice
+batch. Multiple inserts and a deletion at the same old coordinate
+are coalesced; unaffected blocks are shared. The candidate root
+is published only after the existing durable commit succeeds.
+Ordered access upgrades and mutations account for the packed
+payload and estimated tree metadata once per bucket, rather than
+charging the old per-row string/Set membership estimate. Actual
+packed backing-buffer bytes and estimated structural overhead are
+distinct measurements; neither is a process RSS measurement.
+
+A synthetic 200,000-key signed integer index has 800,000 actual
+packed backing-buffer bytes (four bytes per key), 2,048 leaves and
+4,095 tree nodes. Its deterministic resource-accounting estimate
+is 1,193,120 bytes. In an interleaved seven-run median measurement
+of 20,000 exact bound queries, the earlier binary search over
+persistent ordinal accesses took 50.12 ms, the packed tree with
+host leaf search 27.18 ms, and the packed tree with the GS machine
+page search 23.62 ms (2.12x relative to the earlier algorithm).
+All returned ranks matched. These are synthetic shared-host
+measurements, not a general service or allocator benchmark.
+
+The focused tests reproduce both generated seeds, compare 1,500
+page cases with an independent bound oracle and interpreter
+samples, exercise 180 immutable edits and 160 interleaved
+record changes, verify the standalone ELF and its physical
+admission, and apply a 601-mutation relation batch including a
+wide key, exclusive bounds, endpoint aggregation and refused
+publication. The old extrema-memory regression now checks the
+packed accounting rather than requiring the obsolete large
+representation. The selected expanded regression passed all
+302 tests without failures or skips. The GreenChat integration
+with machine computation and native journal publication still
+passes 7,816 lifecycle checks, 128 events and 765 ordered search
+comparisons.
+
+The host currently still owns the sequence topology, primary
+row objects, relation orchestration and journal encoding. This
+is the compact ordered-index physical projection and native page
+algorithm, not yet a fully native relational database. No
+production store, format or service was switched.
+
+
+#### Compact primary row residency and GS-owned slot lifecycle
+
+Primary relations now have one adaptive row table rather than a
+retained JavaScript object for every large-table row. Small tables
+keep the existing object representation. At 128 rows the automatic
+physical projection uses 128-slot pages, with one exact primary
+directory from the canonical key to its physical slot. The directory
+preserves insertion order, including deletion/reinsertion; the packed
+representation does not maintain a second map of complete row
+objects. The explicit residency.primaryStorage choices ("auto",
+"packed", "objects") affect physical execution only, not canonical
+model identity, transaction meaning or durable serialization.
+
+Each integer column starts with signed 32-bit lanes and upgrades
+to exact signed 64-bit storage when a representable wider integer
+requires it. Values outside signed 64-bit range use sparse exact
+BigInt cells, with no loss of mathematical range. Boolean columns
+use a bit per slot; text columns retain references to the original
+immutable strings, not duplicate encoded string contents. Column
+widening and deletion clear or replace obsolete cells in the candidate
+page. The physical slot layout, free-bit search, allocation and
+release are defined in `selfhost/row-page.gs` and compiled through
+the existing record compiler. The host passes the four occupancy
+words and one receipt word to a reusable 20-byte scratch region.
+The same allocation algorithm executes as a verified-reproducible
+3,115-byte standalone Linux ELF. The backing page and directory
+ownership still reside in the transitional host runtime.
+
+The original relation transaction remains the sole semantic
+authority. All base table page and column changes are prepared
+after validation, but before durable publication. A staged page
+copies only the arrays that are actually modified; unchanged
+columns and pages retain their previous backing storage. The
+durable callback either succeeds and installs the candidate
+pages and coordinates, or fails without publishing them.
+Promotion of small tables is also prepared before that boundary.
+Deletion reuses available slots, releases empty pages, and can
+repack heavily fragmented candidate storage before commit. In
+the focused fragmentation fixture, 2,048 rows initially occupy
+16 pages; keeping one row from each page reduces the committed
+storage to one page with all 16 surviving rows in the original
+order. A refused durable publication retains all 16 old pages.
+
+Index construction, literal and lexical postings, view
+materialization and group demands use the compiler's exact
+field read sets to decode only necessary columns. Point results
+and canonical snapshots still expose complete mathematical rows.
+Offset-only page skipping no longer decodes discarded rows.
+Existing candidate overlays, constraint validation, ordered
+secondary indexes, incremental aggregation and journal replay
+remain unchanged in meaning.
+
+A separate-process synthetic comparison on 150,000 ten-field
+rows (five integers, three Booleans, two shared text values)
+observed the following after explicit garbage collection, before
+warming query caches:
+- Object rows: 68,644,336-byte heap increase; zero additional
+  ArrayBuffer bytes.
+- Packed rows: 34,251,720-byte heap increase plus 3,000,320-byte
+  ArrayBuffer increase (45.7% smaller combined increase).
+- The actual resident packed page buffers total 3,075,328 bytes,
+  including occupancy and Boolean bitplanes. Text references,
+  exact key directory and runtime metadata are additional.
+- Median of seven 20,000-point-read batches: 111.35 ms object
+  versus 112.63 ms packed. The first 100 grouped counts took
+  583.46 versus 648.20 ms, and initial construction 745.72
+  versus 969.65 ms. These are single-host synthetic observations,
+  not a claim of speedup for all applications or a production
+  database RSS comparison.
+
+The new five-test fixture checks 1,330 occupancy cases,
+standalone ELF execution, 110 mixed exact-integer/text mutation
+batches, atomic promotion and refusal, fragmented-page reclamation,
+and mixed physical representations reopening the same canonical
+journal through checkpoint recovery. The selected expanded
+regression passed 307 tests without failures or skips. The
+GreenChat verifier with --machine --native-publication
+--packed-primary passes its 7,816 lifecycle checks, 128 event
+replays and 765 ranked-search comparisons. No existing product
+database or durable format was modified. The primary key
+directory, page ownership, text references and remaining relation
+orchestration are still hosted; the next machine boundary is
+direct computation over the resident row pages, eliminating
+row-object reconstruction where possible.
+
+
+#### Fused reductions directly over resident primary pages
+
+A dormant base-backed additive group can now reduce selected
+physical row slots without reconstructing intermediate row objects.
+The existing canonical group predicate and sum expressions are
+lowered together through the record compiler into a bounded
+128-row integer-region fold. No second query language, durable
+aggregate table or persistent duplicate of the primary columns
+is introduced. The compiler canonicalizes the required scalar
+field coordinates and text equality atoms; equivalent physical
+fold graphs share generated code. All compiled folds reuse one
+machine scratch memory, and clear the active scratch region at
+each invocation boundary.
+
+The primary table supplies only bounded read capabilities over
+the relevant slots and columns. The scratch layout contains the
+partial count and sums, exact invocation-local text atom constants,
+and contiguous selected column lanes. Text identity is bijective
+within the batch, including distinct Unicode encodings and empty
+strings; it is not a hash or a replacement durable string type.
+The machine path handles the admitted integer, Boolean and
+text-equality/selection expressions. Other expression forms and
+nonadditive extrema continue through their existing exact
+algorithms. For plain-column secondary index construction, a
+packed table supplies canonical key tuples directly without
+reconstructing projected row objects.
+
+For unfiltered count-only groups, the reduction is eliminated:
+the exact cardinality of the existing primary directory or
+secondary bucket is the count. These directly observed counts do
+not acquire separate managed aggregate values, even when the
+memo admission threshold is low. The existing access identity,
+bucket observations and demand-index lifecycle remain authoritative.
+A filtered additive reduction preserves the ordinary group entry
+and multiplicity representation, so its hot result can participate
+in the same incremental maintenance and invalidation system.
+
+The machine coordinate domain is a physical representation, not
+a restriction on mathematical integers. If a batch contains a wide
+input or an intermediate result does not fit its physical lane,
+only the affected batch is evaluated exactly against the same
+canonical expression graph and private columns. Previously
+completed machine partials are not rescanned. Partial sums from
+all batches combine as exact arbitrary-size integers. The
+standalone safe64 Linux region projection of the same canonical
+fold was independently executed and compared with the interpreter
+and an explicit arithmetic oracle.
+
+Candidate-state reads reuse the committed reduction plus the
+sparse signed derivative of the actual changed base rows. Where
+a necessary access has not yet been built, the existing
+candidate evaluator remains available. The machine path does not
+create indexes during candidate evaluation, modify committed pages
+or publish future memo state. Existing staged managed aggregates
+and materialized views retain precedence. A rejected postcondition
+or refused durable publication leaves the committed revision
+unchanged.
+
+An interleaved seven-run median microbenchmark used identical
+50,000-row packed primary tables, prebuilt access indexes and
+disabled point-result memoization. Both modes returned identical
+results. The previous exact group path versus the new machine
+path measured:
+- 2,000 unfiltered grouped counts: 3,387.58 ms versus 9.31 ms.
+  The old path traverses one million bucket members; the new
+  path makes 2,000 cardinality observations and scans zero rows.
+- 100 filtered grouped count/sum queries: 181.40 ms versus
+  23.22 ms. The machine path processes 50,000 rows in 400
+  batches, reading 150,000 required scalar coordinates.
+- Three whole-table filtered sum/count queries: 169.98 ms versus
+  6.07 ms, with 150,000 rows in 1,173 machine batches.
+These are synthetic warmed-access measurements on a shared host;
+they do not imply the same ratios for cold index construction,
+an already memoized result, arbitrary group expressions, or a
+complete product workload.
+
+Four focused reduction tests cover canonical predicates and
+multiple sums, text identity, empty and absent groups, post-state
+derivatives, rollback, partial physical overflow, wide integers,
+70 mixed mutation batches with managed residency, and standalone
+Linux execution. All 100 focused relation, row-page, ordered-page
+and publication tests passed on the final implementation. The
+broader selected regression returned 318 passes and one unknown
+result in the existing Z3 finite-word false-contract test; that
+test passed when run separately (2.99 seconds). Its expectation
+and solver configuration were not changed. The GreenChat
+differential run with machine computation, native publication and
+packed primary tables passed 7,816 lifecycle checks, 128 events
+and 765 ranked-search comparisons before the final count-memo
+elimination refinement; the final focused relation regression
+also passed.
+
+This removes row reconstruction from admitted grouped
+computations and simple packed index-key generation. The
+directory, page ownership, scratch marshaling, exact batch
+combination and remaining transaction orchestration are still
+hosted. The physical machine computation mode remains selectable;
+no production service, database format or deployment was switched.
+
+
+#### Adaptive integer primary directory and physical slot order
+
+Packed primary tables with one integer key now keep exact physical
+key coordinates instead of a persistent Map of serialized JSON key
+strings. A safe integer key addresses a signed 128-coordinate segment.
+Sparse segments retain singleton or sparse numeric mappings; sufficiently
+occupied segments promote to typed address pages and demote after
+deletions. Coordinates outside the safe integer domain retain exact
+BigInt identity. Dense address pages normally use u32 lanes and can
+widen to exact Float64 physical coordinates when needed. Mathematical
+row keys are never narrowed or changed. Composite and text primary keys
+retain their existing canonical-map representation.
+
+The stable logical insertion order is independent of key order and
+physical slot reuse. A doubly linked chain over physical slot addresses
+preserves deletion, reinsertion and relocation semantics without
+retaining another copy of the primary keys. Its per-slot link buffers
+are packed u32 or exact wider physical coordinates. The canonical
+external key string is reconstructed from the authoritative key column
+only when an API or an existing index operation needs that identity.
+Value-only scans bypass key serialization. The machine reduction path
+can borrow the integer coordinates of an existing ordered secondary
+bucket without serializing them to JSON and parsing them again.
+
+The source-owned `selfhost/primary-directory.gs` defines page geometry,
+promotion/demotion thresholds, in-page key coordinates and the bounded
+directory update algorithm. The ordinary u32 dense path applies larger
+net update batches through the compiled GS record kernel, with one
+reused scratch area and no permanent duplicate address page. The same
+canonical batch function executes as a standalone verified-reproducible
+Linux region executable. Sparse and small dense edits, wide physical
+addresses, segment dispatch and insertion-order orchestration still use
+the host adapter; this is not a complete native relational runtime.
+
+The original transaction builds coordinate patches and corresponding
+order-link page replacements before its durable callback. Refusal of
+that callback cannot change the committed primary directory. Each
+affected address segment and link page is installed once. Empty
+segments and order pages are released. Repacking the primary table
+reconstructs the directory in the existing logical row order. No
+durable journal record, model hash, secondary index identity or public
+row format changes.
+
+A separate-process synthetic comparison used identical packed tables
+of 150,000 sequential integer keys and ten fields (five integers,
+three Booleans, two shared text values). After explicit garbage
+collection, before warming the query workload, the previous canonical
+directory increased JS heap by 17,370,456 bytes and ArrayBuffers by
+3,000,320 bytes. The new directory increased heap by 6,285,528 bytes
+and ArrayBuffers by 4,800,512 bytes. The combined live-memory increase
+fell from 20,370,776 to 11,086,040 bytes (45.6%). The actual new directory
+buffers occupy 1,800,192 bytes: 1,172 dense coordinate pages plus 1,172
+order-link pages. This accounts for backing buffers, not all sparse
+or runtime metadata. The process RSS increase was 66,179,072 versus
+67,895,296 bytes, so this experiment does not establish an RSS reduction.
+
+The median of seven warmed batches of 50,000 point reads was 84.42 ms
+with the old directory and 76.91 ms with the new one. Complete
+150,000-row entry traversal took 52.64 versus 70.96 ms; value-only
+traversal took 40.41 versus 44.51 ms. Initial construction measured
+519.96 versus 470.05 ms in these runs. These are synthetic shared-host
+measurements; sparse workloads, cold construction and production
+throughput require separate measurement. Key reconstruction and host
+iteration remain the cost of complete row enumeration.
+
+Five focused tests verify adaptive directory promotion/demotion,
+negative and arbitrary-size keys, exact wider physical addresses,
+rollback and relocation, 100 mixed directory mutation batches, 250
+machine page update cases, standalone ELF execution, shared ordered
+indexes, transaction recovery and checkpoint replay. All 105 focused
+relation, row-storage, directory and publication tests passed. The
+GreenChat integration with machine computation, native publication and
+packed primary tables passed 7,816 lifecycle checks, 128 events and
+765 ranked-search comparisons. The initial integration attempt
+encountered a transient inconsistency in the concurrently developed
+crypto source/generated module; the subsequent complete runs passed
+after that module became consistent. No crypto semantics were changed
+for this directory work. No production service or durable store
+was switched.
+
+
+#### Compact exact tuple directory and GS fingerprint projection
+
+The packed primary row table now supports composite and text primary
+keys without retaining a complete serialized key for every row. The
+single-integer specialization remains unchanged in representation. Both
+directories share one staged physical slot-order chain, preserving
+insertion order, deletion, reinsertion and relocation. The tuple
+directory stores one 32-bit fingerprint and one physical address per
+resident row, partitioned into sorted typed arrays. Addresses widen
+exactly when required. The original row key columns are authoritative.
+Neither the fingerprint, random physical seed nor partition geometry is
+part of the canonical model, durable journal or externally visible key.
+
+The existing source-owned primary-directory.gs now also defines a
+streamable UTF-16 fingerprint and final avalanche. The physical
+projection processes bounded chunks, including arbitrarily long key
+strings, empty strings, unpaired UTF-16 units and distinct Unicode
+encodings. The generated machine uses its existing u32 word ABI for
+the seed, count and result rather than repeated BigInt crossings. The
+fingerprint is a noncryptographic indexing hint, not a security
+identifier or proof of equality.
+
+Each partition is ordered first by fingerprint, then by the exact
+canonical key for equal fingerprints. Lookup compares the original
+row key when a fingerprint matches. Even a deliberately completely
+colliding partition uses binary search over exact identities rather
+than a linear collision chain; no colliding key is substituted for
+another. Existing keys are reconstructed for collision ordering only
+as needed during preparation. The packed directory does not retain
+those strings. As the live population changes, partitions split or
+merge with hysteresis, using resident fingerprints and physical slots.
+An ordinary transaction replaces only the touched partitions and
+order-link pages. The existing row-page publication remains the sole
+commit boundary, and a rejected publication leaves the directory
+unchanged. The host still performs partition dispatch, key serialization
+at the existing canonical engine boundary, sorting and exact comparison;
+the GS machine owns fingerprint computation and the existing dense
+integer-page update primitive. This is not a standalone database.
+
+In a synthetic experiment, identical packed tables contained 100,000
+rows, three primary key fields (two integers and one text), another
+integer and a Boolean. The earlier canonical-map directory increased
+JS heap by 10,509,048 bytes and ArrayBuffers by 1,201,152 bytes. The
+compact tuple representation increased heap by 3,258,976 bytes and
+ArrayBuffers by 2,801,920 bytes. Combined live-memory growth fell from
+11,710,200 to 6,060,896 bytes (48.2%). Directory backing buffers were
+1,600,768 bytes, including the shared physical insertion-order links.
+This was measured after explicit garbage collection, with both tables
+resident for interleaved throughput measurement. It is not a process
+RSS reduction: the measured incremental RSS values were 41,361,408
+and 43,106,304 bytes, respectively. The seven-run median for 30,000
+point reads was 65.03 versus 65.98 ms, and the median for full
+100,000-row value traversal was 19.53 versus 20.18 ms. Construction
+took 318.20 versus 511.29 ms. The initial wider host ABI incurred
+larger point-read overhead; the source-equivalent word ABI closes
+most of that gap on this workload. These measurements are synthetic,
+shared-host observations, not a general throughput or allocator claim.
+
+Four additional focused tests verify the generated seed against the
+independent UTF-16 oracle on 162 inputs and four seeds, including
+multiple scratch chunks; force all 1,034 distinct composite keys to
+the same fingerprint and bound exact key comparisons logarithmically;
+exercise rejected preparation, relocation, slot reuse, shrinking and
+wide physical addresses; execute the same fingerprint as a checked
+standalone Linux ELF; and compare 64 mixed composite-key actions and
+checkpoint recovery against the object representation. Base row
+enumeration order is checked exactly. Existing materialized derived
+group enumeration order can vary with residency and replay; those
+groups are compared by their exact keys, without changing their
+existing order behavior. All 109 selected final relation, directory,
+row-page, ordered-page and native publication tests passed. The final
+GreenChat differential run with all three physical projections enabled
+passed 7,816 lifecycle checks, 128 events and 765 ranked-search
+comparisons. No production service or durable format was switched.
+
+
+#### Local radix residency and native stable page sorting
+
+The tuple primary directory no longer chooses one global partition
+count and redistributes every resident record when that count changes.
+It now has an immutable adaptive radix hierarchy over the existing
+32-bit physical fingerprints. Each branch consumes one to four prefix
+bits, selected from its population and the first varying bit, aiming
+for a useful packed-leaf occupancy. An ordinary transaction replaces
+only its affected leaves and ancestor branches; the other subtrees
+remain shared. Full-fingerprint collisions keep their exact sorted
+key range, with logarithmic lookup, rather than allocating a useless
+chain of radix nodes. The key columns and the shared slot-order
+structure remain authoritative, and neither shape nor hash identity
+enters the durable model.
+
+Fresh construction partitions one transient vector in place.
+The source-owned `selfhost/primary-sort.gs` defines stable four-bit
+radix passes over fingerprint/ordinal pairs in two bounded banks,
+with an exact histogram and prefix scatter. The existing record
+compiler emits the machine algorithm (1,000-byte WASM module).
+The physical page sorter reuses the same scratch memory as primary
+fingerprint computation; it copies no permanent second directory.
+Only unsorted new entries need sorting during an ordinary update.
+The old leaf is merged in its existing order, and a local overflow
+splits the already ordered result. Deletion-only updates do not
+sort; sufficiently small adjacent leaf ranges concatenate in order.
+Equal fingerprints are ordered by the exact original key. Small
+inputs and full-collision ranges retain the existing exact host
+ordering. The native sorter moves ordinals, not physical addresses,
+so wide physical addresses stay exact. Directory lanes can narrow
+again after their last wide coordinate is removed.
+
+The same transaction stages the immutable radix root, order-link
+pages and base row pages before durable publication. No prepared
+change is visible after a refused callback. The existing canonical
+model, logical row order, journal serialization and replay format
+are unchanged. The entire initial row-page occupancy mask is now
+constructed by the new GS row_page_prefix primitive from a
+contiguous live prefix. Fresh table construction, promotion and
+compaction no longer search for one free bit per initial row.
+Ordinary noncontiguous mutations still use the original GS
+reserve/release primitive. For 100,000 rows this reduces initial
+occupancy machine calls from 100,000 to 782 (one per row page).
+
+A five-run interleaved synthetic directory experiment compared the
+previous global partition algorithm (reproduced in the benchmark
+with the same fingerprint and slot-order implementation) with the
+new local radix hierarchy. Both began with 98,304 composite keys
+and added one further key, crossing the former global growth
+threshold. Median initial directory construction was 184.76 ms
+versus 152.76 ms (17.3% less time). The growth transaction's directory
+preparation/publication was 19.568 ms versus 0.157 ms (124.4x).
+The previous directory redistributes and sorts 98,305 records.
+The new directory merges 45 records in one leaf, copies three
+branches, and redistributes or sorts zero records. The timings do
+not include a durable disk commit and are not service-throughput
+claims. A separate deterministic locality fixture filled 16 leaves
+with 96 records each: insertion into one full leaf split only its
+97 records without sorting the existing entries. Subsequent deletes
+merged the small leaf ranges without sorting.
+
+On the final 100,000-row packed-table fixture, adaptive branching
+created 2,048 leaves (the preliminary fixed four-bit branching
+created 4,096) and 273 branches. Native page sorts processed all
+100,000 initial fingerprints. Directory backing arrays remained
+1,600,768 bytes including slot-order links. Measured combined
+live heap/ArrayBuffer growth after explicit GC was 11,711,528
+bytes for the canonical-map table and 6,108,176 for the adaptive
+radix table (47.8% less). Median seven warmed 30,000-read batches
+were 54.60 versus 48.22 ms, and full value traversal 19.13 versus
+22.01 ms. Initial whole-table construction was 257.21 versus
+342.75 ms. The compact table therefore still has higher cold
+construction and traversal costs than the simple canonical map
+on this fixture. These separate synthetic shared-host observations
+are not a comparison of whole-process memory or production
+database throughput.
+
+Three new focused tests reproduce the generated sorter, compare
+540 stable radix cases (including empty pages, duplicate hashes
+and every pass count), independently execute its standalone Linux
+ELF, and exercise local overflow, merge, 180 mixed mutation batches,
+wide coordinates and rejected preparation. The existing occupancy
+test now checks all 129 possible initial live prefixes. Final
+selected regression: 112/112 passed. Final GreenChat machine,
+native publication and packed primary differential run: 7,816
+lifecycle checks, 128 events and 765 ranked-search comparisons.
+No durable data or production service was switched. Branch
+dispatch, transient partitioning, exact tie comparison, page
+ownership and transaction orchestration remain hosted; the
+native GS primitives are progressively removing their
+per-record work rather than creating a separate database.
+
+
+#### Adaptive physical insertion-order runs and range-based scans
+
+Primary integer and tuple directories now share a compact physical
+insertion-order representation. A regular page needs only the maximal
+contiguous ascending runs in that page, each represented by its physical
+start, length and two external links. There is no address pair for
+each row in a run and no duplicate sequence of canonical keys. The
+logical chain still determines traversal independently of physical
+slot and key order. Appending consecutive slots extends or creates one
+run. Removing an interior slot splits its run; removing an endpoint
+shortens it. Relocation preserves its position in the logical chain.
+Adjacent runs merge only when both physical adjacency and reciprocal
+logical links agree. Empty pages are released.
+
+A strongly fragmented page instead owns explicit prev/next lanes. The
+physical projection currently changes to explicit lanes above 16 runs
+and back below or at eight runs. These are representation heuristics,
+not limits on row count, order, key values or mutations. The canonical
+GS implementation in selfhost/primary-order.gs packs and unpacks
+the link lanes and maximal run descriptors in one bounded region.
+The ordinary u32 projection uses the existing record compiler and
+the same reusable machine memory as the primary fingerprint/sort
+kernels. Wider physical coordinates retain exact host arithmetic.
+The same unpack graph executes as a verified-reproducible standalone
+Linux region program. The initial single-run design was abandoned
+because ordinary holes caused too much materialization; multiple
+runs solve that problem without introducing a second order index.
+
+For an explicit page, the number of maximal ascending paths is
+exactly live vertices minus the number of internal ascending edges.
+Each next-link edit maintains this edge count. If the exact path
+count still exceeds the repacking threshold, no native page scan is
+needed. The native packing receipt is checked against the predicted
+run count and live occupancy when conversion does occur. All
+candidate order pages are prepared before the existing durable
+publication boundary; refusal leaves the committed chain unchanged.
+
+A directory can borrow ordered physical ranges, each staying inside
+one row page. Value-only enumeration reuses the page for the complete
+range. A packed reduction batch now describes its row slots with
+contiguous spans instead of a page reference and coordinate per row.
+A full 128-slot page needs one span; scattered key selections use the
+same representation and preserve their requested order. Exact fallback
+reads and machine column projection share that span description.
+The original mathematical values, wide integers, text identity,
+candidate transactions and durable journal format remain unchanged.
+
+In a seven-run interleaved synthetic experiment, the earlier explicit
+link algorithm (reproduced for the narrow append/delete workload)
+and the new run representation both started with 200,000 ordered
+slots. Median initial preparation/publication was 40.82 versus
+35.51 ms. Address traversal was 8.87 versus 9.52 ms. Deleting one
+interior slot in each of 1,000 pages and appending 1,000 slots took
+5.66 versus 2.23 ms (2.54x). The earlier order lanes occupied
+1,600,512 bytes initially and 1,608,704 bytes after the mutations.
+The run directory retained 1,563 then 1,571 pages with respectively
+1,563 and 2,571 maximal runs and no explicit link buffers. This is
+actual backing-buffer accounting, not zero memory: run descriptors
+and page metadata still occupy live host memory. The timings exclude
+disk publication, row columns and primary key lookups. The full
+address traversal is slightly slower in this experiment. The compact
+path avoids per-row physical lookup work in admitted column scans;
+no general production throughput claim is made.
+
+Four new focused tests cover all 8,256 nonempty single-run intervals,
+320 fragmented machine pack/unpack cases, standalone ELF execution,
+200 mixed logical-order mutation batches, wide physical coordinates,
+rollback, expansion and recompression, exact path-count scan elision,
+and span-based full and scattered scans with arbitrary-size values.
+The final selected relation/storage/publication regression passed
+116/116 tests. The logical order, row and aggregate semantics are
+unchanged. The host still owns page dispatch, run boundary edits,
+physical root ownership and transaction orchestration. No durable
+format, production database or service was switched.
+
+
+#### Net physical page transactions and batched slot lifecycle
+
+The primary table now stages final row intents by physical slot,
+rather than writing scalar and Boolean cells for each intermediate
+release or claim. A transaction retains references to its existing
+candidate rows, not another complete encoded row table. Consecutive
+insertions are admitted in physical-page batches; the source-owned
+row-page.gs provides row_page_claim_batch, sharing the same exact
+first-free-slot computation as the scalar reserve entry. An empty
+page uses the existing prefix mask without a free-slot search.
+The machine receipt is consumed in order before scratch reuse.
+Pending releases accumulate in a clear mask; a page flushes that
+mask only before a dependent allocation or final publication.
+The same GS bitplane projection applies disjoint set/clear masks
+to Boolean columns and pending occupancy releases.
+
+The page finalization compares the last row intent at each edited
+slot against its previous physical values. It copies a changed
+column only once. A released slot reused with the same values
+does not clear and rewrite those values. An entirely deleted page
+is discarded without copying any cell column or writing a redundant
+occupancy bitmap. Candidate compaction receives already finalized
+exact rows. Initial construction and promotion use the same page
+transaction, with a contiguous initial allocation. The primary
+relation layer projects its existing net-delta/overlay maps into
+the row table instead of allocating another map of identical net
+entries. All preparation remains before the original durable
+callback, preserving logical order, journal format and rejection
+semantics.
+
+A seven-run interleaved synthetic comparison on a 25,000-row
+packed table with two integer and six Boolean columns compared
+the previous row-by-row stage (reconstructed in memory from the
+prior code) with the new page stage, sharing the same primary
+directory and row geometry. Median construction was 60.594 versus
+55.837 ms, 10,000 inserts 26.120 versus 23.944 ms, 10,000 updates
+10.622 versus 9.445 ms, and 5,000 alternating deletes 18.206
+versus 19.024 ms. The benchmark measures physical preparation and
+publication, not the durable journal or whole product throughput.
+Partial deletion was slightly slower in this run. The initial
+per-column patch-map prototype was substantially slower and was
+replaced with the single final-row intent representation before
+these measurements.
+
+Machine transitions for the 10,000 slot insertions fell from
+10,000 scalar claims to 79 page claims. For the 5,000 deletions,
+79 release-mask applications replace 5,000 scalar releases.
+Updating all six Boolean fields of 10,000 rows changes 60,000
+bits through 474 machine bitplane applications. Initial
+construction changes 50,000 bits in 1,176 applications. These
+counts are actual physical calls, not a claim of the same
+multiplicative end-to-end speedup.
+
+Three additional focused tests cover 700 batch allocation and
+bitplane oracle comparisons, including full/empty masks and
+partial receipts, standalone checked Linux ELF batch execution,
+511 insertions with four physical claim calls, refused
+preparation, recycled slot net-value equality, complete page
+deletion without column copies or mask writes, and 90 mixed
+mutation batches compared against the object representation.
+The machine owns batch slot selection and bitplane publication
+algebra. Candidate row references, page ownership, key directory
+dispatch and remaining transaction/journal orchestration still
+use the transitional host. No production service or durable
+format was switched.
+
+The final selected relation, primary-storage, directory and
+publication regression passed 119/119 tests. GreenChat's machine
+computation, native publication and packed primary differential
+run passed 7,816 lifecycle checks, 128 events, 765 ranked-search
+comparisons and 70,377 morphology comparisons.
+
+
+#### Atomic GS page ownership transitions and scoped physical borrows
+
+The physical row-page source now defines one validated ownership
+transition over the prior four occupancy words, four release words,
+and a demanded claim count. Before any occupancy or claim receipt
+is written, GS checks that each release is a member of the prior
+occupancy and computes the exact remaining population. If the
+request cannot fit, the machine changes only the refusal status.
+Accepted requests release and reclaim in one operation, producing
+the new occupancy, live count and ascending slot receipt. The same
+source is lowered to relocatable WASM and independently verified
+standalone Linux machine code. Short machine frames are rejected
+before execution. Fresh contiguous pages retain the existing
+prefix specialization; entirely retired pages are still discarded
+without copying a dead bitmap or column.
+
+The packed table consumes the machine-owned count and receipt before
+durable publication. Its provisional host count is only a batching
+hint checked against the machine result. The existing release and
+claim counters describe the logical operation categories; the
+combinedOwnershipCalls counter records their overlap so that the
+actual machine-call count is their sum minus the overlap (initial
+prefix construction and Boolean column operations remain separate).
+The release intent requires four words instead of the previous
+eight-word general bitplane patch.
+
+A prepared page root is now a single-use publication capability
+bound to its exact source generation. A stale or reused capability
+cannot overwrite the committed directory or columns. Consumption
+also releases the capability's retained candidate references.
+Physical scan views expire when their consumer returns or throws,
+or when the source root changes; they cannot observe a subsequent
+batch through reused scratch references. This is a host ownership
+boundary, not a claim that the complete allocator or transaction
+runtime has moved to GS.
+
+Independent bit-oracle comparison covered 2,048 release/claim
+frames including refusal, empty and full pages and every claim
+count; the standalone checked ELF and adjacent frame isolation
+also passed. The selected final relation, row-page, ordered
+directory, state journal, native publication and program-store
+regression passed 134/134 tests without skips. The isolated
+GreenChat verifier with machine computation, native publication
+and packed primary storage passed 7,816 lifecycle checks, 128
+events, 765 ranked-search comparisons, 70,377 individual stem
+comparisons and 2,000 whole-text stem comparisons; rollback and
+reopen were verified.
+
+A nine-run interleaved physical-kernel experiment used 8,192
+mixed release/claim inputs (65,536 operations per run). The prior
+two-step release and claim took a median 25.10 ms, versus 28.25 ms
+for the validated atomic transition. The additional validation
+and exact count cost about 12.6% in this narrow experiment, despite
+reducing the machine call count from two to one. This is not a
+whole-table throughput measurement. A multiplication-based
+population-count alternative agreed on all 8,192 inputs but
+did not measurably improve timings; the shift/add version was
+retained. No production deployment, durable format change or
+external publication was performed. Persistent page memory, root
+installation, text ownership and transaction orchestration remain
+hosted; the next ownership migration should move those actual
+resource lifetimes into the GS machine arena rather than adding
+another mirrored storage layer.
+
+#### Resident physical page extents and transactional retirement
+
+The row table now uses the existing GS storage extent allocator to
+place integer columns, Boolean columns and occupancy masks in shared
+stable machine-memory segments. The relation engine shares one arena
+across its primary tables, including promotion from object rows. It
+retains no detached numerical column mirror. Narrow integer widening
+allocates the replacement extent and retires the old one; exact
+arbitrary-width spill values and text references remain hosted.
+Segments do not grow in place, so growth cannot detach a live view.
+Empty segments leave the ownership domain.
+
+Equal-size column extents are admitted in spans through the existing
+general allocator, rather than issuing a tree allocation for every
+small column. The span's released slots carry their own next-free
+coordinates in the retired payload. The entire span returns to the
+general arena when its last live slot retires. Reclaimed slots are
+fully initialized before reuse. This specialization was chosen after
+a per-extent allocator prototype made frequent updates substantially
+slower. Host span dispatch and the intrusive free-list control are
+still transitional; they do not constitute a second logical store.
+
+The GS row-page source now shares one bitplane algebra between its
+framed and independent-region entries. row_page_bits_project applies
+a borrowed set/clear mask directly to an owned resident destination;
+row_page_prefix_owned constructs initial occupancy directly in the
+resident four-word extent. No destination marshaling is needed for
+these entries. A fresh exclusive Boolean column is its own zero-origin
+set mask, eliminating a redundant identity application. The existing
+validated claim/receipt transition still uses a small scratch frame.
+
+Each prepared transaction owns its newly allocated extents and records
+only the prior extents that retire upon successful installation.
+Unchanged columns retain the same physical addresses. Refused durable
+publication explicitly discards all candidates, even across multiple
+tables; stale candidates release their fresh extents when a competing
+root publishes. Compaction releases its intermediate projection and
+retired root. A finalization fallback handles abandoned standalone
+table capabilities; ordinary relation transactions do not rely on
+garbage collection for this logical retirement. Physical iterators
+check the root before advancing and do not keep a suspended raw page
+view; the existing scoped scan borrowing contract remains intact.
+Actual owned extent bytes, extent counts, reserved segment bytes and
+segment counts are available through primaryMemoryStats in both the
+resident and durable relation engines. These metrics are ownership
+accounting, not a claim that operating-system RSS immediately shrinks.
+
+Independent verification covered 1,024 resident bitplane cases,
+all 129 prefix lengths, checked standalone Linux execution of the
+same multi-region GS source, 2,500 mixed allocation/retirement steps,
+cross-table rollback, wide-value promotion, stale iteration and
+complete retirement. The selected final regression passed 161/161
+without skips. The isolated GreenChat machine/native-publication/
+packed-primary verifier passed 7,816 lifecycle checks, 128 events,
+765 ranked-search comparisons, 70,377 stem and 2,000 whole-text
+comparisons; rollback and reopen were successful.
+
+The final nine-run interleaved 25,000-row synthetic experiment used
+the same row-table logic for both routes, with an injected detached
+typed-array adapter as the reference. Median preparation and
+installation times in milliseconds (detached versus resident) were:
+initial 39.07 / 44.75, 10,000 inserts 21.95 / 23.23, 10,000 updates
+7.56 / 6.44, and 5,000 alternating deletes 10.72 / 11.83. The final
+30,000-row arena held 311,264 live bytes in 2,466 extents over three
+segments reserving 458,752 bytes. Earlier runs were noisy and showed
+different rankings. These are narrow shared-host measurements, not
+whole-product performance claims.
+
+A separate final three-process-pair construction experiment streamed
+200,000 rows with two integer and six Boolean columns. Median cold
+construction was 517.32 ms detached versus 477.30 ms resident.
+The resident route placed 14,067 extents with 1,775,568 live payload
+bytes in five segments reserving 2,031,616 bytes. Median Node heap
+increase was 4,562,520 versus 4,305,672 bytes; external increase was
+2,531,880 versus 2,962,984 bytes. Their sum was slightly higher for
+the resident route, so reduced heap use does not establish an
+overall memory saving. Neither experiment measures production
+database RSS. The new physical placement is justified by exact
+ownership and reuse as well as measured computation; remaining
+small-table and fragmentation costs are optimization opportunities.
+
+No durable format, production service or external repository was
+changed. The next migration is source-owned allocation-span control,
+direct claim/receipt execution in resident regions, and publication
+of the physical root through the same native transaction boundary,
+while preserving exact wide values, text references and recovery.
+
+
+### Native resident slot ownership and word-group claims
+
+Packed relation pages now carry a five-word resident occupancy header:
+four bitmap words and the authoritative live population. The pending
+transaction count exists only in the staged host patch and is checked
+against the GS receipt before installation. The committed page object
+does not duplicate that count. Initialization uses the counted prefix
+primitive; ordinary mixed releases and claims run directly against the
+owned bitmap, borrowing the four-word release mask from segment scratch.
+The ordered claims are the set difference between the resulting
+occupancy and the unreleased original occupancy. The host projects
+that set in ascending order without another search or a variable-size
+receipt. The framed transition remains available for compatibility and
+independent verification.
+
+Resident transition admission verifies every release and total capacity
+before changing occupancy. It then fills whole free words algebraically.
+At most one of the four words needs a partial bit loop. The original
+per-slot implementation and the grouped implementation agreed on all
+8,192 generated cases before the grouped implementation was selected.
+
+The general physical storage arena shares the same generated GS slot
+kernel. Each allocation span has an eight-word resident header owning
+its capacity, occupancy, live count, claim receipt and status. Claim and
+release no longer use a JavaScript intrusive free list or repurpose
+released payloads as free-list links. The host still manages size
+classes, segment reservation and typed views. The GS module is cached
+once and instantiated once per segment for both span and page work.
+A span costs 32 header bytes, and a counted page adds four bytes to
+its bitmap before alignment. Existing extent lifetime and rollback
+semantics remain unchanged.
+
+Verification on DE3: the selected storage, relation, publication,
+journal and row-table regression passed all 168 tests, without skips.
+The additions cover 4,096 independent resident transition cases,
+all 129 counted prefixes, all 128 span capacities with full refusal,
+reuse, duplicate release and neighboring-region isolation, and
+standalone verified Linux execution of the four new transition/span
+entries. The existing GreenChat packed-primary, machine and native
+publication verification passed 7,816 lifecycle checks, 128 events,
+765 ranked-search comparisons, 70,377 stem comparisons and 2,000 text
+stem comparisons; rollback and reopen checks passed.
+
+Nine-run interleaved microbenchmarks on the shared DE3 host:
+for 98,304 resident transitions spanning claim counts from zero to
+128, median kernel-plus-input time decreased from 81.96 to 29.65 ms
+when word-group claims replaced repeated slot claims. In the final
+65,536-transition comparison with 1--40 claimed slots and receipt
+projection, the framed route took 31.26 ms versus 21.11 ms for the
+grouped resident route (32.5% less time). A separate seven-run
+36,000-allocation-cycle comparison with an in-memory reconstruction
+of the previous intrusive allocator measured 45.81 versus 48.03 ms;
+the native span boundary incurred approximately 4.9% additional
+time in that particular experiment. These are limited microbenchmarks,
+not end-to-end application speed or memory claims.
+
+The next architectural boundary is GS-owned extent class/segment
+selection and atomic installation of the physical root across
+relation tables; no durable-format or production-service migration
+was performed here.
+
+### Canonical segment admission and grouped relation publication
+
+The physical arena no longer keeps a request-size-specific eligibility
+set for every segment. Its existing free-extent index provides an exact
+maximum contiguous capacity, including the terminal free extent joined
+to unused capacity above the high-water mark. Promoted trees expose
+their existing subtree maximum; small vectors compute the same value.
+Admission therefore needs no trial allocations or capacity exceptions.
+The compiled GS storage_segment_choose selects the smallest admitting
+maximum extent, preserving current catalog order on ties. This is a
+tightest-maximum segment policy, not a globally best-fitting individual
+hole. The selected segment's existing arena still determines the exact
+physical offset.
+
+One reusable machine workspace holds the transient unsigned capacity
+vector for all synchronous arena selections. It does not retain a
+size-by-segment eligibility index. Each stride has exactly one active
+class; its last retired span also removes its class metadata. The host
+still performs exact stride lookup, creates WebAssembly memory and
+binds typed views. Placement accounting reports active classes, spans,
+and the shared selector workspace separately from payload metrics.
+The selector currently retains one 64 KiB workspace after all payloads
+retire; it grows only for a larger segment catalog.
+
+Relation publication now uses a single batch admission/installation/
+retirement sequence. All selected table roots are checked and locked
+before the durable callback. A refused callback discards every selected
+candidate without altering committed roots. The object-row path captures
+the net edit iterable once during preparation, rather than re-reading
+it after journal publication. Duplicate-table and stale plans are
+detected before durability. Each prepared table installs its root in
+the synchronous installation phase; only after every installation are
+stale candidates and replaced physical extents retired. This consolidates
+the existing publication boundary without introducing a second journal
+or a mirrored revision ledger. Actual table/directory root pointers
+remain hosted; the sequence does not establish a hardware-atomic
+multi-pointer swap or rollback from unexpected internal installation
+failure. Durable recovery remains the existing journal replay.
+
+DE3 verification: 172/172 selected regression tests passed, with no
+skips. New checks cover 16,000 capacity-summary observations across
+alignment, first/best-fit and reuse/separate layouts, promoted-tree
+coalescing, 4,096 GS segment selections and standalone verified Linux
+execution, retirement of 500 transient stride classes, grouped
+publication refusal and reentrant mutations, and stale/duplicate
+preflight. GreenChat's isolated packed-primary machine/native
+publication run passed 7,816 lifecycle checks, 128 events, 765 ranked
+search comparisons, 70,377 individual stem comparisons and 2,000
+whole-text comparisons, including rollback and reopen.
+
+A seven-run interleaved comparison used the same native slot kernel
+and a reconstructed previous size-to-segment cache policy. Both
+routes processed 16,000 allocation/replacement cycles over 384 live
+handles and produced equal payload checksums. For five common request
+sizes, median elapsed time was 43.15 ms cached versus 35.02 ms
+canonical selection. For 4,096 possible word lengths, medians were
+418.08 versus 75.44 ms. The heterogeneous workload's old eligibility
+catalog held 1,539 request sizes and 12,312 size/segment links at the
+measurement point; the new path held no such links. Both retained
+3,242,720 live payload bytes in eight segments reserving 5,177,344
+bytes at that point; the selector adds its shared 65,536-byte
+workspace. Both retired all payload segments. These are synthetic
+allocator comparisons on the shared host, not production throughput
+or total process-memory measurements.
+
+Next: move the actual directory/root coordinate representation and
+publication generation into the resident machine domain, retaining
+the grouped transaction and canonical durable replay boundaries.
+No production switch or external publication was performed.
+
+### Resident primary coordinates and order roots
+
+The primary row transaction now owns the numeric directory payload
+through the same physical scope as its row columns. Dense integer
+key pages, sparse multi-entry integer pages, tuple radix leaves,
+and insertion-order run/explicit pages use arena extents rather
+than detached retained buffers. A sparse multi-entry integer page
+stores sorted offset/coordinate pairs in a narrow or wide exact
+lane. Singleton scalar encoding and arbitrary-width integer keys
+retain their existing mathematical host representation. A tuple
+leaf stores its address and fingerprint lanes in a single extent,
+with wide addresses first so the fingerprint lane needs no padding.
+Unchanged radix children retain their physical extents. A split,
+merge, demotion or aborted candidate releases precisely the extents
+it replaces or creates, including intermediate leaves. Compaction
+retires the old directory along with the old row pages.
+
+The committed insertion-order root is a three-coordinate record
+(first, last, population) in a resident safe-integer lane when
+nonempty. A canonical empty sentinel needs no allocation. Temporary
+run edits remain private and only their final packed form is placed
+in the arena. The public primaryStorageStats.directoryBytes now
+includes resident sparse lanes, order run buffers and root records;
+orderRunBufferBytes and orderRootBytes expose those components.
+For a packed relation, the sum of packedBytes and directoryBytes
+accounts for its owned numeric payload, not text or arbitrary-width
+host values. Empty retired tables have zero payload extents.
+
+The same primary-directory.gs source defines both the original
+framed patch and the independent-region resident patch. The latter
+updates the candidate's actual directory page, borrowing a patch
+region rather than copying the destination into scratch and back.
+The native bootstrap generates the resident ABI separately to
+retain the established framed ABI. Per-segment workspace is reused,
+admitted from free capacity, and never creates a new segment on its
+own. When a large patch workspace does not fit, the same operation
+streams through the existing eight-word scratch region. The
+placement metrics report this workspace separately. Standalone
+directories without a row transaction scope retain their compatible
+detached path.
+
+DE3 verification: selected relation, publication, journal, storage,
+row and primary-directory regression passed 175/175 tests without
+skips. Added 2,048 independent resident patch cases with neighboring
+region isolation and checked standalone Linux execution, as well as
+sparse promotion/demotion, tuple splitting/merging, stale candidates,
+multi-page compaction and exact payload retirement checks. GreenChat
+machine/native-publication/packed-primary verification passed 7,816
+lifecycle checks, 128 events, 765 ranked-search comparisons, 70,377
+individual stem and 2,000 whole-text stem comparisons, with rollback
+and reopen verified.
+
+Seven interleaved synthetic trials compared the resident row table
+with the same current code using the compatible detached directory
+path. Initial 25,000 rows, 7,000 scalar updates, replacement of 6,000
+rows, deletion of 12,500 rows, and 150,000 lookups produced identical
+final row counts and lookup sums. Median milliseconds (detached /
+resident): integer 38.25/39.01, 7.01/4.27, 51.92/54.50,
+55.68/45.07, 38.51/47.74; tuple 61.82/54.24, 14.22/11.18,
+53.31/57.17, 55.84/74.66, 84.91/83.96. The final 12,500-row
+resident integer case owned 228,000 payload bytes in 636 extents,
+including 125,688 directory bytes; the tuple case owned 203,904
+bytes in 649 extents, including 101,592 directory bytes. Both
+retired all payload bytes. The representative final reserved
+segment sizes were 983,040 and 2,031,616 bytes respectively,
+versus 917,504 resident row bytes reserved in both detached
+references, which excluded their separate directory buffers.
+This is not a total process-memory comparison. Tuple deletion and
+integer lookup regressed in this experiment; no universal speedup
+is established.
+
+A separate five-run experiment with four alternative size-class
+rounding/span policies did not establish a better combined result.
+The exact policy took 175.15 ms and reserved 2,031,616 bytes in
+the 25,000-row tuple construction/replacement/deletion workload.
+The rounded policies took 186.93--224.81 ms, with at best a
+reduction to 1,966,080 reserved bytes. No rounding policy was
+installed merely to reduce the class count.
+
+The resident coordinate and order metadata are now authoritative;
+host objects still hold radix branch links, page lookup structures,
+and the publication root identity. The next architectural step is
+a shared resident root catalog and a single prepared publication
+generation, not an extra mirrored version ledger. The current
+grouped host publication and durable replay remain unchanged.
+No durable-format change, production switch, or external publication
+was performed.
+
+### Machine-owned root catalog and grouped generations
+
+All primary tables sharing a physical storage domain now share one
+resident root catalog generated from row-page.gs. Each registered
+table has a 16-byte record containing its unsigned 64-bit generation,
+active root bank, and reserved word. One 16-byte header carries the
+catalog population and machine receipt. The committed root bank
+selects the actual host root object used by table reads. The previous
+per-table Symbol generation and independent active-root bindings
+have been removed; there is no mirrored generation ledger.
+Ordinary incremental page edits keep the selected bank; promotion
+and compaction prepare a replacement in the other bank. Root
+generations are local lifetime coordinates, not durable revisions,
+and are reconstructed on reopening or checkpoint recovery.
+
+Before the durable callback the host groups table candidates by
+memory domain, prepares sorted five-word edits, and obtains native
+admission of the entire group. GS checks exact source generation,
+bank, bounds, strictly increasing coordinates and generation
+exhaustion before any mutation. One native publication advances
+every admitted generation and switches the selected banks. A
+refused durable callback discards candidates without advancing
+any committed generation. Old root banks, stale candidates and
+replaced extents retire after publication. An unaffected table
+retains its generation and its active readers. The synchronous
+catalog workspace is locked for the publication interval, and
+cleared on completion; no additional per-table workspace or
+journal is introduced.
+
+Directory-order readers now carry only coordinates across a
+suspended range yield. Retired compacted roots clear their page,
+directory, radix and order references after publication, rather
+than retaining obsolete typed-array views through a stale reader.
+The existing lifetime checks invalidate readers of a changed
+generation. This removes logical references, not a guarantee
+that host garbage collection immediately returns RSS.
+
+The root catalog grows in machine pages and exposes separate
+accounting through primaryRootStats (resident and durable engines),
+and rootVersion/rootCatalogStats on the row table. Its initial
+reserve is 64 KiB per memory domain; the registered coordinates
+remain until the domain is discarded. The actual record payload
+is 16*(tableCount+1) bytes, and transient admission requires
+20 bytes per changed table. This is deliberately distinct from
+owned row/directory payload and from the segment selector.
+The physical page and radix branch objects remain hosted. Their
+prepared installation is synchronous and precedes the native
+generation switch; the design is not a hardware-atomic swap of
+arbitrary host pointers, nor does it roll back unexpected internal
+installation failures. The durable journal remains the recovery
+authority.
+
+Verification: 179/179 selected regression tests passed, including
+4,096 independent root-batch cases covering stale generations,
+duplicates, invalid coordinates, carry, exhaustion and adjacent
+memory isolation. The same source executes as independently checked
+standalone Linux code. A grouped promotion and compaction test
+preserved unrelated roots and readers; an 1,850-table catalog
+published 1,849 roots in a batch, grew to 128 KiB, and preserved a
+previously prepared unaffected root. GreenChat's isolated machine/
+native-publication/packed-primary run passed 7,816 lifecycle checks,
+128 events, 765 ranked-search comparisons, 70,377 individual stem
+comparisons and 2,000 whole-text comparisons, including rollback
+and reopen.
+
+A seven-run interleaved experiment on the shared DE3 host compared
+serial versus grouped publication using the same new row-table code,
+128 object tables and 256 updates per table (32,768 root transitions).
+Both routes produced identical final values and generations.
+Median publication time was 90.99 ms serial and 43.81 ms grouped;
+median combined prepare/publish time was 143.34 and 121.54 ms.
+Preparation medians were 52.11 and 72.53 ms respectively. The
+128-table catalog held 2,064 record/header bytes with 65,536
+reserved bytes. These measurements compare the two current
+publication modes on a synthetic workload, not the former Symbol
+implementation or production throughput.
+
+Next: replace the hosted physical page/radix branch directory
+with resident coordinates and ownership links, so the published
+root can resolve actual storage without a host object-bank
+adapter. Retain the existing durable format and replay semantics.
+No production switch or external publication was performed.
+
+### Shared physical coordinates for page groups and radix branches
+
+Packed primary tables no longer retain a per-logical-page object
+map plus an independent availability set. A sparse catalog maps a
+group of 32 logical page addresses to one resident record. Its first
+two u32 words are membership and partial-page bitplanes; the remaining
+pairs are the stable segment identity and byte offset of each live
+page's actual machine occupancy header. The record is truncated to
+its highest live coordinate. An absent group needs no extent.
+Availability iteration enumerates the partial bitplane, while row
+lookup follows the physical coordinate. The stable insertion-order
+directory remains authoritative for row order, independently of the
+chosen physical free-page order.
+
+The generated GS row_catalog_patch applies net coordinate changes
+directly to the owned record, using the same slot bit algebra as
+the row and span kernels. One shared projectStorageCoordinates
+adapter admits the exact final extent and streams the borrowed
+patch through existing segment workspace when needed. Unchanged
+coordinate blocks remain resident; a scalar-only update may replace
+the boundary page binding without replacing its coordinate block.
+Compaction and deletion retire the old blocks through the same
+transaction scope. No page-coordinate or availability mirror is
+kept in the host table.
+
+Tuple radix branches use precisely the same physical coordinate
+record to hold child links, without retaining a JavaScript child
+array. The same extent links identify both branch and packed leaf
+adapters. Only changed branches acquire new records; shared children
+retain their extents. A branch split, merge, stale candidate, aborted
+transaction or complete root retirement reclaims the appropriate
+records. Detached standalone directories retain their compatible
+host representation. The published root adapter still holds the
+top-level radix node and branch count/width; page column objects,
+wide integer spills and text references also remain hosted.
+
+The physical arena now assigns monotonically increasing nonzero
+segment identities, stable across retirement of other segments.
+A single reference registry resolves the exact aligned physical
+coordinate, using a safe-integer packing when possible and an
+arbitrary-width integer representation otherwise. Only explicitly
+linked boundary values enter this registry. Retiring an extent
+removes its binding. The coordinates themselves are lifetime-scoped,
+not independent generation-bearing capabilities: an offset may be
+reused inside a live segment after retirement. Existing root
+generation checks continue to govern readers. This removes logical
+page and branch child maps, not every host object or every lookup
+in the transitional runtime.
+
+pageCatalogBytes/pageCatalogBlocks report the page records, counted
+in packedBytes. directoryBranchBytes reports the radix coordinate
+records, counted in directoryBytes. linkedExtents reports the actual
+host-bound physical extents. All payload and binding accounting
+returns to zero when all rows retire.
+
+Verification on DE3: the final selected regression passed 184/184
+tests without skips. New evidence covers 4,096 independent coordinate
+patches, checked standalone Linux execution, stable segment identities,
+invalid and retired coordinates, and a 9,000-row three-group table
+with tuple branches, mixed replacement, trailing group contraction,
+scalar-only updates, rollback and complete retirement. The isolated
+GreenChat packed-primary/native-publication/machine run passed 7,816
+lifecycle checks, 128 events, 765 ranked-search comparisons, 70,377
+individual stem comparisons and 2,000 whole-text comparisons,
+including rollback and reopen.
+
+In seven interleaved synthetic trials before the final reference
+registry flattening, the same current code with reconstructed
+hosted page/branch links served as a reference. Both routes
+initialized 25,000 rows, updated 7,000, replaced 6,000, deleted
+12,500 and performed 150,000 lookups with equal final counts and
+lookup sums. Median milliseconds (hosted / resident): integer
+54.12/50.09, 5.99/5.91, 47.39/56.87, 62.86/61.01, 46.58/54.07;
+tuple 58.60/56.78, 14.43/16.70, 62.08/64.32, 73.84/68.61,
+99.10/123.87. At the final 98-page point, the coordinate catalog
+owned 816 additional bytes; the tuple branch records owned another
+2,312 bytes. Reserved segments varied with placement (the integer
+case grew from 983,040 to 1,900,544 bytes in the representative
+final run, and the tuple case changed from 2,031,616 to 1,900,544).
+There is no demonstrated universal memory or throughput improvement.
+
+A separate seven-run comparison of the nested and single exact
+coordinate registries, before the final coordinate validity guard,
+used 200,000 tuple lookups with identical sums. Median elapsed time
+decreased from 257.28 to 222.46 ms (13.5%). This removed part of the
+new indirection cost, not a demonstrated speedup relative to the
+former direct child links. The experiments are synthetic shared-host
+measurements, not production throughput.
+
+Next: make page column locations and radix node kind, population and
+width self-describing resident descriptors; use native traversal over
+those descriptors and progressively eliminate the remaining
+host-value registry and root-bank adapters. Preserve exact text,
+arbitrary-width integers and durable replay. No durable-format change,
+production switch or external publication was performed.
+
+### Self-describing resident row and radix descriptors
+
+A committed packed row page is now its actual machine header, not
+a JavaScript object containing an array of column references.
+Its four occupancy words and population are followed by three
+u32 words per schema column (physical representation tag, stable
+segment identity, byte offset). GS row_page_columns_patch validates
+the entire borrowed patch before writing the owned header. The
+same page occupancy primitives continue to address the first
+five words. Column-only edits copy the small header and the
+changed columns; untouched extents keep their identities.
+Candidate descriptor preparation precedes durable publication.
+The page catalog resolves the header itself. The exact text
+arrays and arbitrary-width integer spills remain host boundary
+values associated with the owning header, and are cleared upon
+retirement; no retained host array of numeric column pointers
+remains. Numeric extent bindings still resolve through the
+physical arena's coordinate registry.
+
+The resident tuple radix node is likewise its owning u32 extent.
+Its four-word header stores the node tag, exact population low/high
+words and extent length. Tags encode narrow or wide leaf or the
+one-to-four-bit branch width. A branch embeds the existing physical
+coordinate block after its header. A leaf embeds aligned exact
+address and fingerprint lanes. No retained node object duplicates
+the header fields or lane/child references. The coordinate registry
+for resident tuple nodes now holds the typed extent itself, not
+a node adapter object. Transient typed projections are used only
+when staging, merging, splitting or inspecting leaves.
+Detached standalone directories retain their compatible representation.
+
+GS row_radix_child resolves a branch digit from the fingerprint and
+depth. GS row_radix_bound uses bounded binary lifting over the
+resident sorted fingerprint lane to return its exact lower bound.
+Full canonical key comparison is still required on every candidate
+hit, including complete fingerprint collisions. Cross-segment
+resolution and key materialization remain hosted; the current route
+calls the machine once per branch and once per leaf. The same source
+also compiles into independently verified Linux executables.
+
+pageDescriptorBytes (12 bytes per column per live packed page) is
+included in packedBytes. directoryLeafHeaderBytes (16 bytes per
+resident leaf) and branch descriptors are included in directoryBytes.
+The physical registry now includes the actual linked numeric column
+extents as well as row headers and radix extents; it is not eliminated.
+The per-domain catalog still selects its root-bank adapter.
+All committed payload extents and physical bindings retire when the
+last rows are deleted. The durable format and journal replay are
+unchanged.
+
+DE3 verification: the selected regression passed 191/191 tests
+without skips. Added 4,096 independent radix header, branch and
+fingerprint-bound cases; 2,048 column descriptor cases including
+invalid complete-patch refusal and adjacent-region isolation;
+independently checked Linux execution of the search and column
+primitives; a 46-column mixed integer/boolean/text table with
+copy-on-write, signed64 promotion and arbitrary-width spills;
+and complete fingerprint collisions including a resident leaf with
+the maximum safe integer row address. GreenChat's isolated
+machine/native-publication/packed-primary run passed 7,816 lifecycle
+checks, 128 events, 765 ranked-search comparisons, 70,377 stem
+comparisons and 2,000 whole-text comparisons, including rollback
+and reopen.
+
+A seven-run interleaved synthetic comparison used 25,000 tuple keys
+with a fixed fingerprint seed and 200,000 lookups, comparing the
+same resident descriptors with direct host digit/lower-bound
+projection versus actual machine traversal. The final sums and
+payload metrics agreed. Median time was 101.60 ms for direct host
+projection and 157.58 ms for the machine route (55.1% additional
+time). Both owned 217,896 directory bytes, including 6,416 leaf
+header bytes and 8,320 branch bytes, in 758 extents reserving
+983,040 segment bytes. The machine boundary per branch is a real
+cost, not a throughput gain; this is not a production workload
+or a comparison with the former object layout.
+
+The next architectural boundary is a single machine traversal over
+resident segment coordinates (crossing the host only at an actual
+segment transition), followed by native exact text and wide-value
+payloads. This removes the repeated adapter boundary rather than
+adding another representation or merely optimizing isolated calls.
+No production switch or external publication was performed.
+
+### Segment-local traversal and unified resident variable values
+
+The tuple radix search now traverses all reachable nodes in the
+current physical segment and performs the terminal fingerprint lower
+bound in one GS row_radix_traverse operation. Its six-word receipt
+uses the segment's existing eight-word reserved scratch. The
+machine returns absent, matching leaf/ordinal, cross-segment
+continuation, or invalid descriptor. No payload writes occur.
+The host resumes only at actual segment crossings, then materializes
+the exact canonical key for collision resolution. Scratch is erased
+before any host key read. The prior child and lower-bound entries
+remain usable for standalone verification; there is no second
+resident search index. Internal coordinates are trusted within their
+root lifetime; this is not a general validation of arbitrary raw
+segment pointers.
+
+Packed row pages now own exact text and arbitrary-width integer
+payloads in the same physical arena as the fixed numeric and boolean
+columns. The shared variable column format is four slot-presence
+words, population, population+1 offsets, and packed 16-bit payload
+units. A present empty span is not an absent slot. The GS
+row_variable_build admits all lengths against the exact extent
+before constructing its prefix offsets in place. The machine also
+defines the corresponding slot-rank projection. The host adapters
+currently materialize UTF-16 strings and signed integers; no
+retained array of text strings or map of arbitrary-width numbers
+remains in committed packed pages.
+
+Text retains exact UTF-16 code units (including NUL, combining marks
+and unpaired surrogates), rather than normalizing or losing values
+through UTF-8 conversion. Wide integers use the existing exact
+integer arena's sign and little-endian base-65536 magnitude
+convention. Only slots outside the signed64 domain acquire a
+variable spill region. A narrow or wide base integer column with
+spills uses a two-coordinate bundle in the existing GS coordinate
+block format; when its last spill disappears the bundle and
+auxiliary region retire. Ordinary fixed-width columns stay in their
+previous compact representation. Column tags now admit these
+physical payloads. No parallel variable-value registry exists.
+Unchanged text spans are copied as code units, not decoded into
+persistent host objects; mutation staging uses transient edits only.
+
+All page and variable payload extents participate in the existing
+candidate scope, compaction, durable refusal and retirement
+sequence. textPayloadBytes, widePayloadBytes and wideDescriptorBytes
+are counted in packedBytes. The earlier pageBoundary host-value
+map has been removed. The physical coordinate registry still binds
+typed extents, and root-bank adapters and exact host materialization
+remain. A variable column uses a single segment extent under the
+existing physical allocator's address domain; no new language-level
+text or integer limit is introduced.
+
+DE3 verification: final selected regression passed 195/195 tests
+without skips. Added 4,096 independent segment-walk cases covering
+real crossings, absence, malformed geometry and unchanged payload,
+4,096 variable offset cases with refusal, sparse rank and empty-span
+checks, independently verified standalone Linux traversal and
+variable-offset executables, and 1,200 mixed rows with long text
+(220,000 UTF-16 code units), arbitrary-width integers exceeding
+8,000 bits, rollback, compaction, narrowing and complete retirement.
+The isolated GreenChat packed-primary/native-publication/machine
+verification passed 7,816 lifecycle checks, 128 events, 765 ranked
+search comparisons, 70,377 individual stem and 2,000 whole-text
+comparisons, including rollback and reopen.
+
+Seven interleaved synthetic trials used 25,000 tuple keys and
+200,000 lookups with equal final lookup sums, fixed fingerprint
+seed and identical resident data. The reconstructed previous
+per-node machine route made 717,899 machine binding calls and
+took median 195.84 ms. The current segment-local route made
+465,170 calls and took 180.65 ms (35.2% fewer calls and 7.8%
+less elapsed time). Direct host traversal of the same resident
+records took 107.96 ms. All routes owned 217,896 directory bytes
+in 758 extents and four segments reserving 983,040 bytes. Thus
+the boundary reduction improves the machine route but does not
+yet beat direct host traversal. These instrumented synthetic
+measurements are not end-to-end application benchmarks.
+
+Next: remove the typed-extent binding registry and hosted root
+adapters using self-describing allocation/segment coordinates,
+then move exact value operations and durable storage execution
+behind the same machine ABI. The completed packed primary layout
+now covers every supported scalar type. No durable-format change,
+production switch or external publication was performed.
+
+### Shared linear-memory domains and direct physical resolution
+
+The allocator now groups multiple physical segments into one shared
+WebAssembly linear-memory domain. A shared domain grows on demand,
+with a default 16 MiB address capacity and a larger dedicated domain
+for a single larger segment. Segment subranges are independently
+allocated, retired, coalesced and reused. Existing typed views remain
+valid across growth because the shared-memory prefix remains mapped.
+A domain is discarded when its final segment retires. The machine
+coordinate is now (domain identity, absolute byte offset), rather
+than (segment identity, segment-local offset).
+
+There is no longer a coordinate-to-object references map, nor a
+follow operation that retrieves a previously registered typed view.
+resolve, resolveVariable and resolveNode reconstruct typed views
+directly from the current domain memory after checking the exact
+domain, segment range, span range, slot occupancy, type alignment
+and extent length. Segment bases and span offsets are kept in sorted
+allocator metadata for bounded address lookup. A weak per-view
+identity capability prevents stale JavaScript views from releasing
+a newly reused slot or releasing the same extent twice; it is not
+used to resolve a physical coordinate. coordinateRegistryEntries
+is therefore zero. The remaining segment/span allocator metadata
+and weak view capabilities are the next GS ownership target.
+
+GS row_radix_traverse now walks every branch and terminal leaf
+reachable inside one memory domain in a single native operation.
+It crosses physical segment boundaries without returning to the
+host. Only a child in another memory domain returns the explicit
+cross-domain receipt; the host resolves that domain and resumes
+from the exact node coordinate. The eight-word domain scratch is
+shared by synchronous machine operations in that domain. No
+additional index, mirrored tree or per-node binding is introduced.
+The row-table page, tuple-radix, variable-value and ownership
+kernels all use the shared-memory ABI. The existing durable
+journal, root-generation protocol and serialized format are
+unchanged.
+
+Shared memory is opportunistic, not a platform prerequisite.
+When shared WebAssembly memory is unavailable or explicitly
+disabled, the allocator uses a nonshared domain per segment and
+maps the same shared-kernel ABI back to its original nonshared
+module. The machine traversal then uses the existing explicit
+cross-domain continuation at segment boundaries. The same row
+table, exact value representation, lifetime and durable semantics
+are retained; this is a slower execution strategy, not a different
+storage format.
+
+DE3 verification: the selected storage, relation, publication,
+journal and store regression passed 197/197 tests without skips.
+Added an actual two-domain traversal test in both shared and
+nonshared modes, plus a forced nonshared packed-row-table lifecycle
+test with text, boolean, signed and arbitrary-width integer values.
+The domain tests verify cross-domain continuation, exact leaf
+resolution and complete memory retirement. GreenChat's isolated
+machine/native-publication/packed-primary run passed 7,816 lifecycle
+checks, 128 events, 765 ranked-search comparisons, 70,377 individual
+stem comparisons and 2,000 whole-text comparisons, including
+rollback and reopen.
+
+Five interleaved synthetic trials used 25,000 tuple keys and
+200,000 lookups with identical final lookup sums and resident data.
+The per-node machine route made 717,899 machine binding calls and
+had median elapsed time 1,080.63 ms. Direct host traversal made
+zero machine calls and took 1,166.47 ms. The shared-domain GS route
+made exactly 200,000 bindings (one per lookup) and took 487.22 ms.
+This is 72.1% fewer machine bindings and 2.22x faster than the
+previous per-node machine route, and 2.39x faster than direct host
+traversal in this workload. Each route used one domain, four
+segments and 217,896 live payload bytes. This is a synthetic
+allocator/search comparison on DE3, not production throughput.
+
+The next ownership boundary is the segment/span directory and
+allocation generation. Move its sorted address indexes, span
+occupancy and allocation identity into GS so resolution, admission,
+release and reuse are machine-owned. Then remove the remaining
+per-view weak identity capability and hosted root-bank adapters.
+No durable-format change, production switch or external publication
+was performed.

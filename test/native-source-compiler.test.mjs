@@ -16,8 +16,9 @@ import {typedRecordCoordinate} from "../src/native-value-coordinates.mjs";
 import {parseNativeExpressionGraph} from "../src/native-parser-graph.mjs";
 import {linkNativeLinuxScalar} from "../src/native-machine-linux-container.mjs";
 import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";
-import {selfhostModules,readSelfhostSource} from "../src/selfhost/modules.mjs";
-import {compileNativeLinuxSourceScalar} from "../src/native-machine-linux-source.mjs";
+import {selfhostModules,readSelfhostSource,nativeSourceCommandModule} from "../src/selfhost/modules.mjs";
+import {compileNativeLinuxSourceScalar,NativeSourceProjectionUnsupported,compileNativeSourceInventory,decodeNativeSourceInventory} from "../src/native-machine-linux-source.mjs";
+import {compileNativeLinuxExecutable} from "../src/native-machine-linux.mjs";
 const linux=process.platform==="linux"&&process.arch==="x64";
 function temp(fn){
   const dir=mkdtempSync(join(tmpdir(),"gs-source-compiler-"));
@@ -75,6 +76,56 @@ test("direct GS source compilation links and verifies complete Linux executables
     {source:"fn f(x:int)->int=x-x;"}),/source transport differs/);
   assert.throws(()=>compileNativeLinuxSourceScalar(source,"absent"),/Unknown GS function/);
   assert.throws(()=>compileNativeLinuxSourceScalar("fn f(x:int)->int=x+1;","f"),/exact result does not fit/);
+}));
+
+test("ordinary selfhost executable export prefers original source and retains verified graph lowering only for unsupported projection",{skip:!linux},()=>{
+  const source="fn twice(x:int)->int requires -100<=x<=100 = x+x; fn f(x:int)->int requires -100<=x<=100 = twice(x)+1;";
+  const program=compileNative(source),options={source,isolate:true};
+  const direct=compileNativeLinuxSourceScalar(program,"f",options),
+    selected=compileNativeLinuxExecutable(program,"f",{...options,selfhost:true});
+  assert.deepEqual(selected.image,direct.image);
+  assert.deepEqual(selected.manifest,direct.manifest);
+  assert.deepEqual(verifyNativeLinuxExecutable(program,"f",selected.image,{isolate:true}),selected.manifest);
+  const recurrence="fn step(s:int,i:int)->int=s+i; fn f(x:int)->int requires 0<=x<=1000000 = iterate(step,x,0);",
+    p=compileNative(recurrence);
+  assert.throws(()=>compileNativeLinuxSourceScalar(p,"f",{source:recurrence}),NativeSourceProjectionUnsupported);
+  const fallback=compileNativeLinuxExecutable(p,"f",{source:recurrence,selfhost:true,isolate:true});
+  assert.equal(fallback.manifest.status,"verified");
+  assert.deepEqual(verifyNativeLinuxExecutable(p,"f",fallback.image,{isolate:true}),fallback.manifest);
+  assert.throws(()=>compileNativeLinuxExecutable(program,"f",{source:"fn f(x:int)->int=x;",selfhost:true}),/source transport differs/);
+  assert.throws(()=>compileNativeLinuxExecutable(compileNative("fn f(x:int)->int=x+1;"),"f",{selfhost:true}),/exact result does not fit/);
+});
+
+test("GS source owns exact text literal decoding, scalar demands and decoded structural labels",{skip:!linux},()=>temp(dir=>{
+  const literal='"A\\n\\r\\t\\b\\f\\/\\\\\\"\\u0000\\uD800\\uDfff\\uFFFF"';
+  const value=JSON.parse(literal);
+  const cases=[
+    ['fn f()->int=text_len('+literal+');',[{}]],
+    ['fn f(i:int)->int=text_at('+literal+',i);',[-2,-1,...Array.from({length:value.length+2},(_,i)=>i)].map(i=>({i:BigInt(i)}))],
+    ['fn f()->int="\\u0061"=="a"?1:0;',[{}]],
+    ['fn f()->int="ab"!="a"?1:0;',[{}]],
+    ['fn f(x:int)->int=field(record(a:x),"\\u0061");',[{x:-7n},{x:9n}]],
+    ['fn f(x:int)->int=text_len(x<0?"negative":"positive");',[{x:-7n},{x:9n}]]
+  ];
+  for(const [source,samples] of cases){
+    const p=compileNative(source),artifact=compileNativeLinuxSourceScalar(p,"f",{source,isolate:true});
+    assert.deepEqual(verifyNativeLinuxExecutable(p,"f",artifact.image,{isolate:true}),artifact.manifest);
+    const file=join(dir,"text");
+    writeFileSync(file,artifact.image,{mode:0o700});
+    for(const args of samples){
+      const lanes=packNativeMachineArguments(p,"f",args).lanes,data=Buffer.alloc(8*lanes.length);
+      lanes.forEach((v,i)=>data.writeBigInt64LE(BigInt(v),8*i));
+      const r=spawnSync(file,[],{input:data,env:{PATH:""},timeout:5000});
+      assert.equal(r.status,0,source);
+      assert.equal(r.stdout.readBigInt64LE(),runNativeProgram(p,"f",args),source);
+    }
+  }
+  const c=compiler(dir);
+  for(const bad of ['"\\q"','"\\u12xz"','"\\u123"','"a\tb"']){
+    const r=c.run(input("fn f()->int=text_len("+bad+");"));
+    assert.equal(r.status,3,bad);
+    assert.equal(r.stdout.length,0,bad);
+  }
 }));
 
 test("direct GS source compilation builds only the requested typed result coordinate",{skip:!linux},()=>temp(dir=>{
@@ -724,6 +775,129 @@ test("point-update equality over enormous shared typed sequences demands only ch
       const x=7n,z=11n,args=which===0?[x,y,i]:[x,y,z,i,j],
         expected=which===0?!valid(i)||x===y:i!==j||!valid(i)||y===z;
       const r=run(args);assert.equal(r.status,0);assert.equal(r.stdout.readBigInt64LE(),expected?1n:0n);
+    }
+  }
+}));
+
+// Exercise the installed native compiler directly: no Node interpreter or
+// host parser participates in any of these kernel-emission processes.
+test("one checked native compiler accepts exact UTF-8 and UTF-16 in all source projections",{skip:!linux},()=>temp(dir=>{
+  const url=new URL("../src/generated/native-source-compiler-linux.elf",import.meta.url),
+    image=readFileSync(url),receipt=JSON.parse(readFileSync(new URL("../src/generated/native-source-compiler-linux.json",import.meta.url),"utf8")),
+    manifest=verifyNativeLinuxFrontend(undefined,image,{mode:"compiler-unified",isolate:true});
+  assert.deepEqual(manifest,receipt.manifest);
+  assert.equal(manifest.runtime.interpreter,false);assert.equal(manifest.runtime.dynamicLinker,false);
+  assert.equal(manifest.runtime.libc,false);assert.equal(manifest.runtime.processes,1);
+  assert.equal(manifest.runtime.recordEntries,15);
+  const file=join(dir,"compiler");writeFileSync(file,image,{mode:0o700});
+  function frame(source,ordinal,selector,flags){
+    const utf8=(flags&1)!==0,bytes=utf8?Buffer.from(source,"utf8"):Buffer.alloc(4*source.length);
+    if(!utf8)for(let i=0;i<source.length;i++)bytes.writeInt32LE(source.charCodeAt(i),4*i);
+    const head=Buffer.alloc(32);head.writeBigUInt64LE(BigInt(utf8?bytes.length:source.length));
+    head.writeBigUInt64LE(BigInt(ordinal),8);head.writeBigInt64LE(BigInt(selector),16);
+    head.writeBigUInt64LE(BigInt(flags),24);return Buffer.concat([head,bytes]);
+  }
+  const run=bytes=>spawnSync(file,[],{input:bytes,env:{PATH:""},timeout:15000,maxBuffer:65536});
+  const cases=[
+    {mode:"compiler",selector:-1,ordinal:0,source:'// Привет 中文 😀\nfn f()->int=text_at("中文😀",2);'},
+    {mode:"compiler-observe",selector:1,ordinal:1,source:"fn helper(x:int)->int=x; fn f(x:int,y:int)->record(b:int,a:int)=record(b:y,a:helper(x));"},
+    {mode:"compiler-region",selector:-2,ordinal:0,source:"// Привет 中文 😀\nfn f(t:text,i:int)->int=text_at(t,i);"}
+  ];
+  for(const {mode,selector,ordinal,source} of cases){
+    const a=run(frame(source,ordinal,selector,0)),b=run(frame(source,ordinal,selector,1));
+    assert.equal(a.status,0,source);assert.equal(b.status,0,source);assert.ok(a.stdout.length);assert.deepEqual(b.stdout,a.stdout);
+    const old=compileNativeLinuxFrontend(undefined,{mode}),legacy=join(dir,"legacy-"+mode);
+    writeFileSync(legacy,old.image,{mode:0o700});
+    const baseline=spawnSync(legacy,[],{input:input(source,ordinal,selector>=0?selector:undefined),env:{PATH:""},timeout:15000});
+    assert.equal(baseline.status,0,source);assert.deepEqual(a.stdout,baseline.stdout);
+  }
+  // Native ELF linking shares the exact canonical wrapper and reuses
+  // the retired specialization arena. No separate linker process.
+  for(const isolate of [false,true])for(let arity=0;arity<=6;arity++){
+    const names=Array.from({length:arity},(_,i)=>"x"+i),
+      source="fn f("+names.map(n=>n+":int").join(",")+")->int="+(arity?names[arity-1]:"42")+";",
+      raw=run(frame(source,0,-1,1));
+    assert.equal(raw.status,0,source);
+    const expected=linkNativeLinuxScalar(arity,raw.stdout,null,{isolate}),
+      flags=isolate?4:2,a=run(frame(source,0,-1,flags)),b=run(frame(source,0,-1,flags+1));
+    assert.equal(a.status,0,source);assert.equal(b.status,0,source);
+    assert.deepEqual(a.stdout,expected);assert.deepEqual(b.stdout,expected);
+    const p=compileNative(source),verified=verifyNativeLinuxExecutable(p,"f",a.stdout,{isolate}),
+      direct=compileNativeLinuxSourceScalar(p,"f",{source,isolate});
+    assert.deepEqual(direct.image,a.stdout);assert.deepEqual(direct.manifest,verified);
+    const executable=join(dir,"app");writeFileSync(executable,a.stdout,{mode:0o700});
+    const args=Buffer.alloc(arity*8);names.forEach((_,i)=>args.writeBigInt64LE(BigInt(i-3),8*i));
+    const result=spawnSync(executable,[],{input:args,env:{PATH:""},timeout:15000});
+    assert.equal(result.status,0,source);assert.equal(result.stdout.readBigInt64LE(),arity?BigInt(arity-4):42n);
+  }
+  const typed=cases[1],observed=run(frame(typed.source,typed.ordinal,typed.selector,5));
+  assert.equal(observed.status,0);
+  assert.equal(verifyNativeLinuxExecutable(compileNative(typed.source),"f",observed.stdout,{observation:typed.selector,isolate:true}).status,"verified");
+  for(const source of ["fn f(x:int)->int requires x>0 = x;","fn f(x:bool)->int=x?1:0;","fn f(x:text)->int=text_len(x);"]){
+    const bad=run(frame(source,0,source.includes("text")?-2:-1,5));assert.equal(bad.status,3);assert.equal(bad.stdout.length,0);
+  }
+  const source="fn f(x:int)->int=x-x;",good=frame(source,0,-1,1);
+  for(const selector of [-3n,4294967295n,1n<<32n,BigInt(manifest.input.maximumUnits)+1n]){
+    const r=run(frame(source,0,selector,1));assert.equal(r.status,3);assert.equal(r.stdout.length,0);
+  }
+  const badEncoding=Buffer.from(good);badEncoding.writeBigUInt64LE(8n,24);
+  const wrongOrdinal=Buffer.from(good);wrongOrdinal.writeBigUInt64LE(1n,8);
+  for(const malformed of [[0xff],[0xc0,0x80],[0xed,0xa0,0x80],[0xf4,0x90,0x80,0x80],[0xe2,0x82]]){
+    const head=Buffer.from(good.subarray(0,32));head.writeBigUInt64LE(BigInt(malformed.length));
+    const r=run(Buffer.concat([head,Buffer.from(malformed)]));assert.equal(r.status,3);assert.equal(r.stdout.length,0);
+  }
+  for(const bad of [badEncoding,wrongOrdinal]){const r=run(bad);assert.equal(r.status,3);assert.equal(r.stdout.length,0);}
+  const truncated=run(good.subarray(0,-1));assert.equal(truncated.status,2);assert.equal(truncated.stdout.length,0);
+  const changed=Buffer.from(image);changed[manifest.grammar.offset]^=1;
+  assert.throws(()=>verifyNativeLinuxFrontend(undefined,changed,{mode:"compiler-unified",isolate:true}),/GS Linux/);
+}));
+
+test("native compiler collects unprojected source roles and named iterations without host typing",{skip:!linux},()=>temp(dir=>{
+  const image=readFileSync(new URL("../src/generated/native-source-compiler-linux.elf",import.meta.url));
+  const file=join(dir,"compiler");writeFileSync(file,image,{mode:0o700});
+  const framed=(source,ordinal,selector,flags)=>{
+    const body=flags&1?Buffer.from(source,"utf8"):Buffer.alloc(4*source.length);
+    if(!(flags&1))for(let i=0;i<source.length;i++)body.writeInt32LE(source.charCodeAt(i),4*i);
+    const header=Buffer.alloc(32);header.writeBigUInt64LE(BigInt(flags&1?body.length:source.length));
+    header.writeBigUInt64LE(BigInt(ordinal),8);header.writeBigInt64LE(BigInt(selector),16);header.writeBigUInt64LE(BigInt(flags),24);
+    return spawnSync(file,[],{input:Buffer.concat([header,body]),env:{PATH:""},timeout:15000,maxBuffer:2*1024*1024});
+  };
+  const source="// Привет 😀\nfn step(s:ints,i:int)->ints=ints_set(s,i,7);fn f(s:ints,n:int)->ints=iterate(step,n,s);";
+  const before=compileNativeSourceInventory(source,1),after=compileNativeSourceInventory(source.replace("i,7","i,8"),1);
+  assert.equal(before.inventory.definitions,2);assert.equal(before.inventory.edges.length,1);
+  assert.equal(before.inventory.edges[0].iteration,true);
+  assert.deepEqual(before.inventory,after.inventory);
+  const root=before.inventory.declarations.find(d=>d.symbol===before.inventory.root),step=before.inventory.declarations.find(d=>d.symbol!==root.symbol);
+  const rows=(x,d)=>x.bytes.subarray(4*d.at,4*(d.at+11*d.count));
+  assert.deepEqual(rows(before,root),rows(after,root));assert.notDeepEqual(rows(before,step),rows(after,step));
+  for(const flags of [6,7]){
+    const r=framed(source,1,-1,flags);assert.equal(r.status,0);assert.deepEqual(r.stdout,before.bytes);
+  }
+  for(const [bad,selector,flags] of [
+    [source.replace("iterate(step,","iterate(absent,"),-1,7],
+    [source.replace("step,n,s)","step,n,s,3)"),-1,7],
+    [source,-2,7],[source,-1,8],[source,-1,1]
+  ]){
+    const r=framed(bad,1,selector,flags);assert.equal(r.status,3);assert.equal(r.stdout.length,0);
+  }
+  const malformed=Buffer.from(before.bytes);malformed.writeInt32LE(1,4*(root.at+1));
+  const moved=Buffer.from(before.bytes);moved.writeInt32LE(root.at+1,4*(root.at-11));
+  assert.throws(()=>decodeNativeSourceInventory(moved),/invalid inventory declaration/);
+  const corrupt=Buffer.from(before.bytes),call=before.inventory.edges[0];
+  for(let i=0;i<root.count;i++){
+    const at=root.at+11*i;if(corrupt.readInt32LE(4*at)===61)corrupt.writeInt32LE(call.to+10000,4*(at+1));
+  }
+  assert.throws(()=>decodeNativeSourceInventory(corrupt),/unclosed inventory/);
+  const full=readSelfhostSource(nativeSourceCommandModule),
+    names=[...full.matchAll(/^fn ([A-Za-z_][A-Za-z_0-9]*)\s*\(/gm)].map(m=>m[1]);
+  for(const name of ["sa_fail","cc_select","sl_export_one","sl_inventory_export"]){
+    const ordinal=names.indexOf(name);assert.ok(ordinal>=0,name);
+    const a=framed(full,ordinal,-1,7);assert.equal(a.status,0,name);assert.equal(a.stderr.length,0);
+    const actual=decodeNativeSourceInventory(a.stdout,{sourceUnits:full.length});
+    assert.ok(a.stdout.length<32768,name);assert.ok(actual.definitions>0,name);
+    assert.deepEqual(framed(full,ordinal,-1,6).stdout,a.stdout,name);
+    if(name==="sl_inventory_export"){
+      assert.ok(actual.definitions>=8);assert.ok(actual.edges.some(e=>e.iteration));
     }
   }
 }));

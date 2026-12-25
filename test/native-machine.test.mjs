@@ -41,8 +41,11 @@ test("machine-word algebra agrees with independent small-width integer arithmeti
   assert.throws(()=>machineWord(8).signExtend(255n,4));
   assert.throws(()=>machineWord(8).truncate(255n,16));
 });
-test("independent SMT bit-vector boundary oracle",async()=>{
-  const {init}=await import("z3-solver");
+test("independent SMT bit-vector boundary oracle",async t=>{
+  let z3;
+  try{z3=await import("z3-solver");}
+  catch(e){if(e?.code==="ERR_MODULE_NOT_FOUND"){t.skip("optional z3-solver oracle not installed");return;}throw e;}
+  const {init}=z3;
   const {Context}=await init(),ctx=new Context("machine_words_test");
   for(const w of [1,8,32,64,127]){
     const m=machineWord(w),values=[0n,1n,m.mask,m.modulus/2n,BigInt(w)];

@@ -19,6 +19,149 @@ const initial={keys:Array.from({length:100000},(_,i)=>String(i)),total:"0"};
 function fixture(t){const dir=mkdtempSync(path.join(tmpdir(),"gs-tree-state-"));t.after(()=>rmSync(dir,{recursive:true,force:true}));return dir;}
 const open=dir=>openNativeStateStore(dir,model,{backend:"tree",treeLayout:"ordinal"});
 const request=(head,operation,args)=>({expectedRevision:head.revision,expectedStateHash:head.stateHash,operation,arguments:args});
+test("verified durable integer pages feed exact machine regions without a flat input snapshot",async t=>{
+  const {openNativeStateBlocks}=await import("../src/native-state-blocks.mjs"),
+    {maintainNativeStateBlockFiles}=await import("../src/native-state-block-pack.mjs"),
+    {copyNativeSequenceWords}=await import("../src/native-persistent-sequence.mjs"),
+    {compileNative,nativeArguments,runNativeProgram}=await import("../src/native-language.mjs"),
+    {tryNativeOwnedRegion}=await import("../src/native-owned-sequence.mjs"),
+    {runNativeBatch}=await import("../src/native-computation.mjs"),
+    {createNativeResourcePool}=await import("../src/native-resources.mjs");
+  const input=Array.from({length:4097},(_,i)=>BigInt(i%31-15)),n=2048,k=3,
+    p=compileNative("fn step(s:ints,i:int,k:int)->ints=ints_set(ints_set(s,i,ints_get(s,i,0)+k),i+1,ints_get(s,i,0)-k); fn stage(s:ints,n:int,k:int)->ints=iterate(step,n,s,k); fn report(s:ints,n:int,k:int)->int=ints_get(stage(s,n,k),n,0)+ints_get(s,0,0);"),
+    fn=p.functions.find(f=>f.name==="report"),functions=new Map(p.functions.map(f=>[f.name,f])),
+    expected=runNativeProgram(p,"report",{s:input,n,k},{physicalRegions:false});
+  for(const layout of ["ordinal","anchored"]){
+    const dir=fixture(t),writer=openNativeStateBlocks(dir),reachable=new Map();
+    let ref;
+    try{ref=writer.persist(input,undefined,undefined,layout);writer.trace(ref,reachable);}finally{writer.close();}
+    const pack=maintainNativeStateBlockFiles(dir,reachable);
+    assert.ok(pack.packedBlocks>0);
+    const sparse=openNativeStateBlocks(dir);
+    try{
+      const source=sparse.open(ref);
+      assert.equal(nativeSequenceAt(source,129),input[129]);
+      assert.equal(sparse.metrics().integerConversions,1);
+      assert.equal(sparse.metrics().integerPageBytes,0);
+    }finally{sparse.close();}
+    const reader=openNativeStateBlocks(dir),pool=createNativeResourcePool({maxBytes:1024*1024});
+    try{
+      const source=reader.open(ref),target=new Int32Array(input.length),args={s:source,n,k};
+      assert.equal(reader.metrics().readNodes,0);
+      assert.equal(copyNativeSequenceWords(source,target),true);
+      assert.deepEqual(Array.from(target,BigInt),input);
+      const cold=reader.metrics();
+      assert.equal(cold.integerConversions,input.length);
+      assert.equal(cold.wordCopiedCells,input.length);
+      assert.ok(cold.packedReads>0);assert.ok(cold.integerPageBytes>0);
+      for(let i=0;i<3;i++){
+        const r=tryNativeOwnedRegion(p,fn,nativeArguments(fn,args),functions,{resources:pool,force:true});
+        assert.equal(r.value,expected);assert.equal(r.execution.residentInputCells,input.length);
+        assert.equal(r.execution.materializedInputElements,0);assert.equal(r.execution.materializedElements,0);
+        assert.equal(nativeSequenceAt(source,0),input[0]);
+      }
+      assert.equal(runNativeProgram(p,"report",args),expected);
+      assert.deepEqual(runNativeBatch(p,[{function:"report",arguments:args},{function:"report",arguments:args}]).values,[expected,expected]);
+      const warm=reader.metrics();
+      assert.equal(warm.readNodes,cold.readNodes);
+      assert.equal(warm.integerConversions,cold.integerConversions);
+      const edited=nativeSequenceSet(source,129n,-987n);
+      assert.equal(copyNativeSequenceWords(edited,target),true);
+      assert.equal(target[129],-987);assert.equal(nativeSequenceAt(source,129),input[129]);
+      assert.equal(reader.persist(source,undefined,undefined,layout).hash,ref.hash);
+      assert.equal(pool.stats().pinnedBytes,0);
+      t.diagnostic(JSON.stringify({layout,cells:input.length,coldNodes:cold.readNodes,
+        warmDiskReads:warm.readNodes-cold.readNodes,warmConversions:warm.integerConversions-cold.integerConversions,
+        copiedCells:warm.wordCopiedCells,wordPageBytes:warm.integerPageBytes}));
+    }finally{reader.close();}
+    assert.equal(reader.metrics().integerPageBytes,0);assert.equal(reader.metrics().cacheBytes,0);
+    const bounded=openNativeStateBlocks(dir,{cacheNodes:1,cacheBytes:1024});
+    try{
+      assert.equal(copyNativeSequenceWords(bounded.open(ref),new Int32Array(input.length)),true);
+      assert.ok(bounded.metrics().cacheBytes<=1024);
+      assert.ok(bounded.metrics().integerPageBytes<=bounded.metrics().cacheBytes);
+    }finally{bounded.close();}
+  }
+});
+
+test("machine-produced persistent versions publish canonical state and retain unchanged blocks",async t=>{
+  const {compileNative,nativeArguments,runNativeProgram}=await import("../src/native-language.mjs"),
+    {tryNativeOwnedRegion}=await import("../src/native-owned-sequence.mjs"),
+    {isNativePersistentSequence,copyNativeSequenceWords,describeNativeSequenceSharing}=await import("../src/native-persistent-sequence.mjs"),
+    {createNativeResourcePool}=await import("../src/native-resources.mjs");
+  const p=compileNative("fn step(s:ints,i:int,k:int)->ints=ints_set(s,i,ints_get(s,i,0)+k); fn stage(s:ints,n:int,k:int)->ints=iterate(step,n,s,k);"),
+    fn=p.functions.find(f=>f.name==="stage"),functions=new Map(p.functions.map(f=>[f.name,f])),
+    cells=8192,n=256,input=Array.from({length:cells},(_,i)=>BigInt(i-4096)),
+    expected=input.map((v,i)=>i<n?v+3n:v),stateModel="state keys:ints; op replace(next:ints) set keys=arg.next;";
+  for(const layout of ["ordinal","anchored"]){
+    const directory=fixture(t),independent=fixture(t),openAt=dir=>openNativeStateStore(dir,stateModel,{backend:"tree",treeLayout:layout}),
+      resources=createNativeResourcePool({maxBytes:1024*1024});
+    let store=openAt(directory),reference=openAt(independent);
+    try{
+      store.initialize({keys:input});store.close();store=openAt(directory);
+      const old=store.typedSnapshot(),args={s:old.state.keys,n,k:3};
+      const r=tryNativeOwnedRegion(p,fn,nativeArguments(fn,args),functions,{force:true,resources});
+      assert.ok(r);assert.ok(isNativePersistentSequence(r.value));
+      assert.equal(r.execution.materializedInputElements,0);
+      assert.equal(r.execution.materializedElements,0);
+      assert.equal(r.execution.outputCopiedCells,n);
+      assert.equal(r.execution.outputCopiedBytes,n*4);
+      assert.equal(r.execution.outputReusedCells,cells-n);
+      assert.equal(describeNativeSequenceSharing([old.state.keys,r.value]).physicalCells,cells+n);
+      // No-op returns the prior value itself; a subsequent machine
+      // execution cannot overwrite a previously sealed result.
+      const same=tryNativeOwnedRegion(p,fn,nativeArguments(fn,{...args,k:0}),functions,{force:true,resources});
+      assert.equal(same.value,old.state.keys);assert.equal(same.execution.outputCopiedCells,0);
+      const another=tryNativeOwnedRegion(p,fn,nativeArguments(fn,{...args,k:9}),functions,{force:true,resources});
+      assert.equal(nativeSequenceAt(another.value,0),input[0]+9n);
+      assert.equal(nativeSequenceAt(r.value,0),expected[0]);assert.equal(nativeSequenceAt(old.state.keys,0),input[0]);
+      const words=new Int32Array(cells);
+      assert.ok(copyNativeSequenceWords(r.value,words));assert.deepEqual(Array.from(words,BigInt),expected);
+      assert.deepEqual(Array.from(runNativeProgram(p,"stage",args)),expected);
+      const before=store.storageMetrics(),receipt=store.apply({
+        expectedRevision:old.revision,expectedStateHash:old.stateHash,operation:"replace",arguments:{next:r.value}
+      },{typed:true}),after=store.storageMetrics();
+      assert.equal(receipt.status,"applied");assert.equal(receipt.revision,1);
+      assert.ok(after.hashedCells-before.hashedCells<cells);
+      assert.ok(after.writtenNodes-before.writtenNodes>0);
+      const canonical=reference.initialize({keys:expected});
+      assert.equal(receipt.stateHash,canonical.stateHash);
+      assert.equal(nativeSequenceAt(old.state.keys,n-1),input[n-1]);
+      store.close();store=openAt(directory);
+      const restored=store.typedSnapshot();
+      assert.equal(restored.stateHash,canonical.stateHash);
+      assert.deepEqual(Array.from(restored.state.keys),expected);
+      assert.equal(resources.stats().pinnedBytes,0);
+      t.diagnostic(JSON.stringify({layout,cells,changedCells:n,outputBytes:r.execution.outputCopiedBytes,
+        reusedCells:r.execution.outputReusedCells,hashedCells:after.hashedCells-before.hashedCells,
+        writtenNodes:after.writtenNodes-before.writtenNodes}));
+    }finally{store.close();reference.close();resources.setBudget(0);}
+  }
+});
+
+test("durable word admission preserves signed, unsigned and arbitrary-width integer values",async t=>{
+  const {openNativeStateBlocks}=await import("../src/native-state-blocks.mjs"),
+    {copyNativeSequenceWords}=await import("../src/native-persistent-sequence.mjs");
+  const dir=fixture(t),store=openNativeStateBlocks(dir,{cacheNodes:0,cacheBytes:0}),limit=9007199254740991n;
+  try{
+    for(const values of [[0n,2147483648n,4294967295n],[-limit,-2147483649n,0n,limit],[-(1n<<180n),0n,1n<<180n]]){
+      const ref=store.persist(values),source=store.open(ref);
+      assert.equal(ref.order,"ascending");
+      assert.equal(copyNativeSequenceWords(source,new Int32Array(values.length)),false);
+      const narrow=new Uint32Array(values.length),wide=new BigInt64Array(values.length);
+      assert.equal(copyNativeSequenceWords(source,narrow),values.every(x=>x>=0n&&x<=4294967295n));
+      const exact=values.every(x=>x>=-limit&&x<=limit);
+      assert.equal(copyNativeSequenceWords(source,wide),exact);
+      if(exact)assert.deepEqual(Array.from(wide),values);
+      assert.deepEqual(Array.from(source),values);
+      assert.equal(store.persist(values.slice().reverse()).order,"descending");
+      assert.equal(store.metrics().integerPageBytes,0);
+    }
+    const value=store.open(store.persist([1n,2n]));
+    store.close();assert.throws(()=>nativeSequenceAt(value,0),/store closed/);
+  }finally{store.close();}
+});
+
 test("exact interval comparison avoids decoding identical lazy leaves and agrees with different shapes",()=>{
   let decoded=0;
   const a=lazyNativeSequence(100000,(start,count)=>{decoded+=count;return Array.from({length:count},(_,i)=>BigInt(start+i));});

@@ -6,6 +6,8 @@ Official upstream: [STELS37/gs-code](https://github.com/STELS37/gs-code). See th
 
 GS Code is a standalone language and compiler for programs authored by AI agents, humans or other programs. Existing AI clients and development tools consume GS Code through its portable source, semantic graph and standard interfaces. The language is the primary product; the interfaces expose the same semantics independently of any model or editor.
 
+The [project vision and engineering constitution](docs/VISION.md) defines the target: a self-hosting, GS-owned core with no mandatory third-party software dependencies, guided by first-principles engineering and measurable end-to-end outcomes. The current hosted reference implementation is a transitional path, not the final architectural boundary.
+
 The goal is to reduce unintended regressions: changing one part of a program should not silently break another. Rather than asking an AI to remember an entire repository or trust stale Markdown, GS Code aims to derive machine-readable semantics, dependencies and evidence from the actual code and its execution.
 
 ## Build the language with us
@@ -16,7 +18,7 @@ GS Code is designed for AI agents as program authors, and welcomes humans and ag
 - **Share an idea:** join [GitHub Discussions](https://github.com/STELS37/gs-code/discussions) or [propose an improvement](https://github.com/STELS37/gs-code/issues/new?template=improvement.md).
 - **Demonstrate a result:** share a minimal example, independent correctness check, counterexample, benchmark or comparison. Negative results are valuable too.
 - **Contribute a change:** open a pull request with the relevant evidence. See [CONTRIBUTING.md](CONTRIBUTING.md).
-- **Working with an AI agent?** Start with [AGENTS.md](AGENTS.md) or the machine-readable [gs-agent.json](gs-agent.json). Every GS Code MCP session supplies onboarding instructions and exposes `gs_code_guide`, which discovers its actual tools and workflows.
+- **Working with an AI agent?** Start with GS source, its typed contracts and the [agent entry point](AGENTS.md). The [gs-agent.json](gs-agent.json) guide describes the current hosted tools, including the optional MCP adapter; it is not a prerequisite for native GS execution.
 
 We want GS Code to evolve through reproducible evidence, not loyalty to a particular syntax, implementation or programming tradition. Useful tasks, research, tests, measurements and feedback are just as welcome as code changes.
 
@@ -30,7 +32,190 @@ See the [generated implementation reference](docs/generated/index.md) for the cu
 
 ## Quick start
 
-Requires Node.js 22+ and npm. The Python adapter also requires Python 3.
+### Direct native compilation (Linux x86-64)
+
+When the native compiler seed is available, it can compile supported GS functions directly without MCP, Node.js, Python or a second compiler at execution time. See [native compiler command](docs/NATIVE_COMPILER.md) for the executable ABI, example and current coverage. Full native self-reproduction, verification and project editing are separate milestones.
+
+### Hosted reference and optional AI-client compatibility
+
+The current hosted reference requires Node.js 22+ and npm. The Python adapter also requires Python 3. MCP is optional, not the target architecture. Use the hosted CLI directly or connect an existing compatible AI client.
+
+From an extracted source release or checkout:
+
+```sh
+npm ci
+node src/cli.mjs init /path/to/project
+```
+
+Choose a new project directory. The `init` command creates a canonical empty
+GS program at revision zero and immediately prints the connection
+configuration, so the connected agent can add its first real declaration.
+To import existing GS source, pass the source file and `--graph`.
+The lower-level `native-store-init` and `guide connect` commands remain
+available separately. The command prints a ready-to-use JSON
+`mcpServers` configuration. In a client that accepts a command and argument
+list separately, use the generated `command` and `args` directly. The paths
+are absolute, including on Windows; the client does not need to run from
+the GS Code checkout.
+
+For a command available from other working directories, use the standard
+local npm link from the installed source checkout:
+
+```sh
+npm link
+gs-code init /path/to/project
+```
+
+The package also exposes `gs-code-mcp` as its stdio entry point. The
+generated connection configuration continues to use absolute paths.
+This is a source installation of the current reference implementation,
+not a requirement for a central GS registry or model service.
+
+For the optional hosted MCP workflow, connect compatible agents to the
+same project store and call `gs_code_guide` for the available operations.
+This is a compatibility entry point, not the native language contract.
+Then describe the software or change you want. It can inspect the current program, submit a compact source delta or
+formal result goal, and apply independently verified changes to the shared
+semantic revision. No model API or central GS account is needed by the
+local language tools. Clients without MCP can use the existing CLI and
+portable GS source directly. The default MCP guide focuses on the current
+engineering session rather than loading every compiler and UI backend.
+Request topic `native` for machine executable details, `state` for application
+details, or `all` for the complete portable reference. The engineering start
+request does not import or replay the community catalog. Request `research`
+when live research opportunities or peer synchronization are useful.
+
+For a first verified program, run:
+
+```sh
+node src/cli.mjs native-check examples/native-wallet.gs --solver native
+```
+
+### Reproduce agent communication savings
+
+Agent authoring effectiveness is a foundational research priority alongside native self-hosting. The [agent authoring research track](docs/ROADMAP.md#agent-authoring-effectiveness--foundational-research-track) defines the evaluation, failure-sharing and language-design workflow. The goal is better correct-task completion and lower total cost with existing models, not merely shorter source or mandatory retraining. The experiments below report both positive and negative evidence.
+
+Run `node scripts/benchmark-native-agent-edit.mjs` to compare equivalent
+verified edits through the real MCP transport. A DE3 run on 2026-12-15
+measured 12,600 bytes across three manual structured-edit calls versus
+934 bytes across two compact-goal calls (92.6% less JSON payload).
+The final semantic identity was identical. The observed tool times were
+61.286 ms and 134.583 ms respectively, excluding session initialization
+and model inference. These are tool-communication measurements, not
+model-token measurements or comparisons against other languages.
+
+For a cross-language reference comparison, run
+`node scripts/benchmark-native-agent-edit.mjs --cross-language`. It checks
+the original and modified logistics posting and fee rules against the same
+independent oracle, including invalid inputs and exact integers beyond
+128 bits. A DE3 run on 2026-12-15 evaluated 70,250 observations per
+implementation. The GS interpreter, GS-generated JavaScript, Python and
+strictly compiled TypeScript all agreed with the oracle; GS additionally
+accepted both changes using its mathematical task and collateral-behavior
+verification. The two final GS sources occupied 220 and 199 bytes,
+compared with 173 and 270 for Python and 205 and 317 for TypeScript.
+These are authored reference implementations, not actual model runs.
+The GS sources include explicit contracts, and source length is not a
+token count or a measure of engineering effort.
+
+The optional Rust reference arm uses native signed i128 arithmetic:
+
+```sh
+node scripts/benchmark-native-agent-edit.mjs --cross-language --rust
+```
+
+A DE3 run using rustc 1.98.1 checked 70,198 observations without a
+difference from the oracle. Its 52 excluded observations were outside the
+common i128 arithmetic domain. The larger exact-integer inputs remain
+covered by GS, Python and TypeScript. An explicit compiler executable
+can be selected with `GS_CODE_RUSTC`.
+
+For actual model evaluation, the same benchmark uses a supplied
+OpenAI-compatible API endpoint and the same hidden independent oracle.
+The harness first verifies the authored reference answers; it can also
+be checked without model inference:
+
+```sh
+node scripts/benchmark-native-agent-edit.mjs --model-verify-harness --model-languages=gs,gs-goal,python,typescript
+node scripts/benchmark-native-agent-edit.mjs --model-endpoint=http://127.0.0.1:8080/v1 --model-task=posting --model-languages=gs,gs-goal,python,typescript
+```
+
+The model endpoint and optional model ID are supplied by the experiment
+operator. An API that requires authentication can receive a caller-supplied
+key through `GS_CODE_MODEL_API_KEY`. Local endpoints need no key.
+The model experiment runs candidates in disposable Linux namespaces
+(bubblewrap), records the model API's reported prompt and completion
+tokens, inference and verification time, actual errors and successes.
+The goal-only GS arm asks for a mathematical result relation and uses
+the existing synthesis and verification path; the source arm asks for
+the complete modified source. The expected answers and oracle values
+are not supplied to the model.
+
+A local pilot on 2026-12-15 used Fara1.5-4B Q4_K_M (a small vision-oriented
+model), temperature zero, one attempt per arm. The first posting-task
+experiment with a 192-token completion budget failed in all three
+source languages (GS 373 total tokens, Python 313, TypeScript 310).
+A second experiment used a more explicit common specification and a
+320-token budget. GS returned unchanged source (447 tokens), GS goal
+mode returned invalid syntax (364 tokens), Python missed 8,133 of 34,342
+observations (328 tokens), and TypeScript passed all observations (271
+tokens). These failures are retained as evidence of the need for
+better model compatibility and broader independent trials, not a
+language ranking.
+
+The existing task tools also accept target-bound result expressions:
+
+```json
+{"expectedRevision":0,"goals":[{"function":"fee","result":"before.result+1","forward":true}],"brief":true}
+```
+
+An optional `when` expression represents a separate input observation.
+Multiple observations can synthesize a piecewise result without a
+handwritten conditional implementation. The same task identity, exact
+contracts, and preview verification apply.
+
+The model benchmark additionally accepts
+`--model-languages=gs-result,gs-result-grammar` for target-selected
+expressions. The grammar variant is a scalar decoding experiment
+derived from input/result types, rather than a second language or a
+mandatory compiler mode. With a compatible local server,
+`--model-disable-thinking` selects explicit non-thinking response
+formatting. All generated expressions still need independent verification.
+The local Fara 4B pilot produced a correct posting expression inside an
+empty transport reasoning envelope, but failed the fee requirement.
+A later run with the envelope handled and previous declaration supplied
+produced valid syntax in both tasks but failed their semantic objectives
+(252 and 218 total tokens respectively). The raw responses and failed
+proofs are not counted as successful development. The separate reference preflight passed all eight
+task/language-mode combinations.
+
+Multiple result goals now construct a shared component without requiring
+an explicit multi-site search budget. For example, separate fee and tax
+changes can propagate through their direct forwarding observations:
+
+```sh
+node scripts/benchmark-native-agent-edit.mjs --component-count=128
+```
+
+A DE3 run on 2026-12-15 established 256 result goals in a 257-function
+program by editing only two root functions in one candidate. Both explicit
+and forward-result requests produced the same canonical task, verified
+preview and accepted semantic identity. Total measured MCP argument and
+response payload fell from 5,256 to 779 bytes; respective elapsed tool
+times were 155.865 and 400.692 ms. This measures communication, not model
+tokens or an inference or runtime speedup. Independent caller obligations
+refine the selected component from actual counterexamples.
+
+A native machine comparison on the same date, using
+`node scripts/benchmark-native-machine.mjs 200000 5` and GCC 14.2,
+checked 15,360 calls across ten kernels and six variants.
+Selected GS kernels occupied 83 instruction bytes, versus 102 for
+GCC -O3 and 92 for GCC -O3 with the corresponding narrowed types.
+This comparison is specific to the included integer kernels and ABI
+domains; it does not establish global speed or size superiority.
+
+The following developer checks and interoperation examples are useful when
+working on the reference implementation itself.
 
 ```sh
 npm ci
@@ -352,6 +537,159 @@ byte view using `statusWord`, `successValue`, `startWord` and
 `lengthWord`. Indices and byte values are checked before output;
 unused state is neither copied nor returned.
 
+The direct source compiler can also produce complete independently
+verified Linux executable images through the library entry
+`compileNativeLinuxSourceScalar` in `src/native-machine-linux-source.mjs`.
+It accepts original GS source or a canonical program with its matching
+source, selects the original declaration ordinal, and compiles the
+computation through the freestanding compiler. An integer-only scalar
+signature without a root admission predicate can emit its complete ELF
+within that process, reusing the retired expansion region. Other
+signatures retain the checked `elink_scalar` executable and exact
+admission-kernel path. Both routes independently verify the final image.
+An optional
+`observation` selects a canonical typed output coordinate without
+materializing unrelated result fields. The same mode compiles its
+admission predicate as coordinate zero. The returned manifest describes
+the independently verified physical input and output ABI; it does not
+claim that the whole reference compiler is self-hosted.
+
+The source-owned Unicode module `src/selfhost/utf8.gs` also emits the
+freestanding source compiler's input frame from packed UTF-8 file bytes.
+It decodes and encodes Unicode without the host string library; malformed
+sequences and insufficient output space return a failure status.
+The scalar linker `src/selfhost/elf-scalar-link.gs` depends on the
+existing `elf.gs` templates and produces the complete ELF64 byte span
+from packed computation and optional admission kernels, arity and
+isolation selection. No host ELF field packing or relocation is used
+in the direct scalar source route. Both generated executables have
+checked bootstrap receipts. The integration test
+`node --test test/native-utf8.test.mjs` exercises UTF-8 source framing,
+freestanding compilation, native linking, independent image verification
+and execution with an empty PATH. It compares scalar images for arities
+zero through six, with and without isolation, and checks a guarded
+computation. The host still launches the stages, constructs binary
+transport frames and independently verifies semantics; the existing
+reference and other physical backends remain available.
+
+The source-owned JSON boundary in `src/selfhost/json.gs` parses packed UTF-8
+into a lossless structural tape, supports incremental chunks, and encodes or
+decodes JSON strings without a host JSON runtime. `json-query.gs` resolves
+member names after escape decoding while retaining duplicate counts;
+`json-integer.gs` exchanges exact integers with the existing signed u16-limb
+arithmetic. `examples/native-json/sum.gs` composes parsing, arbitrary-precision
+addition and JSON rendering in one freestanding ELF. See
+[Native JSON transport](docs/NATIVE_JSON.md) for the arena ABI, canonical CLI
+build commands, the executable example and independent conformance checks.
+
+On Linux x86-64 the ordinary `native-linux --selfhost` and corresponding
+MCP executable export select direct source compilation first. For region
+programs the freestanding source compiler is preferred. If it explicitly
+rejects a dynamic projection, the host may select the GS-owned record
+compiler, whose canonical lowering is independently replayed. This path
+supports runtime-counted traversal of two independently sized UTF-16
+regions, including short-circuit equality, text concatenation and slices.
+It does not pretend that the source compiler itself has lowered that loop.
+An explicit `regionOptions.backend:"source"` remains strict. Source
+identity mismatches, transport failures and failed verification never
+trigger backend substitution. Both backends produce standalone ELF images;
+the build and verification entry points still use transitional host code.
+
+Native source compilation now decodes nonempty text literals, including
+JSON escapes and isolated UTF-16 surrogate units, and composes them with
+dynamic text views. Finite text equality shares the structural demand
+engine; literal comparisons, text lengths, element observations and
+text-valued branches have independently verified native projections.
+Identical independently decoded typed control graphs establish exact
+equality by structural identity before any algebraic partition proof.
+The GreenChat message-kind migration experiment now verifies and executes
+a standalone Linux ELF against the original product tests:
+`node integration/greenchat/verify.mjs /path/to/green_chat`.
+
+The same GS source module now owns the physical message-kind and MIME
+contracts. `assert_kind_mime` performs the exact ASCII-insensitive
+`image/`, `video/` and `audio/` prefix checks over dynamic UTF-16
+regions and returns a typed error code for the existing validation ABI.
+The verification script compares both standalone executables with the
+committed TypeScript functions:
+`node integration/greenchat/verify-message-contract.mjs /path/to/green_chat`.
+It covers 18 message-kind values and 230 MIME cases; an exhaustive scan
+of Unicode scalar lowercase mappings finds no non-ASCII mapping capable
+of forming any of the three ASCII prefixes.
+
+The broader GreenChat lifecycle harness now calls both native ELF
+functions directly while exercising committed send/edit/read/draft,
+scheduled publication, reactions, expiry and album behavior:
+`node integration/greenchat/verify-unread.mjs /path/to/green_chat --machine --native-publication`.
+On the recorded revision this completed 7,816 lifecycle checks with
+native publication enabled; the harness invoked the physical-kind ELF
+90 times and the MIME ELF 32 times. The harness still uses synthetic
+SQLite state and explicit host fixtures for other boundaries; it is not
+a production deployment.
+
+A fixed result coordinate can be exported through the existing CLI and MCP
+without writing an explicit result type. For example, given a source
+function returning `record(a:x<0,b:y*y)`, the first canonical coordinate
+can be compiled and checked independently:
+
+```sh
+node src/cli.mjs native-linux source.gs f gs-app --observation 0
+node src/cli.mjs native-linux-check source.gs f gs-app --observation 0
+```
+
+MCP uses `gs_native_export` with `format:"linux-executable"`,
+`function:"f"`, and `observation:0`. The manifest binds the selected
+coordinate to the program and machine bytes. An unused field need not fit
+a machine word; the selected field must independently establish its exact
+physical representation. The source projection fills omitted result types
+from the validated graph and verifies that the semantic identity is unchanged.
+
+The installed source compiler is also available as the freestanding
+`src/generated/native-source-compiler-linux.elf` image. Its generated JSON
+receipt binds the exact GS source closure and independently decoded image
+identity. The Linux x86-64 source path now shares this one image for scalar,
+observed-coordinate and read-only region kernels. The bootstrap CLI retains
+the earlier individual frontend modes for reproducible comparisons.
+
+For ordinary source files, the same pipeline also has a native command entry:
+
+```sh
+src/generated/gs-native-linux.elf examples/native-command.gs answer > /tmp/answer.elf
+chmod +x /tmp/answer.elf
+/tmp/answer.elf | od -An -td8
+```
+
+`-` reads UTF-8 source from stdin, and the optional second argument selects
+an exact function name. This removes host-side input framing from native
+invocation. It does not change the candidate/proof distinction below.
+See [Native compiler command](docs/NATIVE_COMPILER.md) for the ordinary
+file interface, independent image checks and empty-filesystem evidence.
+
+The unified native image reads four little-endian 64-bit words from stdin:
+source count, zero-based declaration ordinal, signed result selector and
+flags. Selector `-1` requests a scalar kernel, `-2` requests a region
+kernel, and a nonnegative value selects a fixed result coordinate. The
+low flag bit selects strict UTF-8 bytes instead of exact UTF-16 units
+represented as signed 32-bit words. The first word counts bytes or units
+accordingly. Flags 0/1 return raw machine code; flags 2/3 return a
+complete scalar ELF; flags 4/5 return an isolated scalar ELF. Direct ELF
+output currently covers integer-only input signatures without a root
+admission predicate. Other signatures use the guarded/region projection.
+The GS UTF-8 decoder writes directly into the lexical source region.
+The image has no interpreter, dynamic linker or libc. The independent
+GS envelope checker (`elf-scalar-check.gs`) validates header fields,
+entry control flow, relocation coordinates and the selected syscall
+policy on both scalar linking paths. The output remains a candidate
+until the ordinary independent source/domain verifier establishes its
+machine semantics; envelope verification alone is not semantic proof.
+
+Rebuild or reproduce only this canonical image and receipt:
+
+```sh
+node scripts/bootstrap-native.mjs --build --target generated/native-source-compiler-linux.elf --target generated/native-source-compiler-linux.json
+node scripts/bootstrap-native.mjs --check --target generated/native-source-compiler-linux.elf --target generated/native-source-compiler-linux.json
+```
+
 The same native frontend has a direct source compiler mode:
 
 ```sh
@@ -605,16 +943,6 @@ node scripts/benchmark-native-tensor-row-reuse.mjs 5
 node scripts/benchmark-native-tensor-row-reuse.mjs 5 /path/to/Qwen3-0.6B-Q8_0.gguf
 ```
 
-### Exact tensor row reuse
-
-Identical binary32 rows in a matrix multiplication can share the result of one original kernel execution. The compiler/runtime verifies every reused row word-for-word, preserves the reduction order and existing weight representation, and copies the resulting bits. This optimization works with dense and existing compact weights in dynamic, prepared and compiled WASM execution. No extra quantization is performed. Use `--no-row-reuse` (or `reuseRows:false` through the existing tensor API) to isolate the optimization in an A/B comparison.
-
-```sh
-node scripts/benchmark-native-tensor-row-reuse.mjs 5
-# Optional existing Qwen3-0.6B-Q8_0 checkpoint for a trained projection
-node scripts/benchmark-native-tensor-row-reuse.mjs 5 /path/to/Qwen3-0.6B-Q8_0.gguf
-```
-
 ### Exact reusable tensor computations
 
 `createNativeTensorMemo({maxBytes})` supplies an explicitly shared, bounded RAM cache to dynamic or prepared tensor executions and token-model sessions. Pass the same `memo` handle to independent requests. The runtime interns admitted FP32 input bits and ordered dependency tuples, restores private copies of successful results and recomputes changed dependencies. Immutable parameter handles need no weight copy. A guarded compiled WASM program skips native kernels on hits. The tensor and language MCP tools opt in via `reuseComputations:true`; use `reuseComputations:"auto"` or `createNativeTensorMemo({policy:"adaptive",maxBytes})` for measured, cost-ranked retention of expensive contractions. Adaptive results own shared exact operand snapshots, so eviction of an upstream graph identity cannot invalidate them. The language tool's `computation-cache` operation describes or clears either policy. Existing attention state remains context-owned.
@@ -780,6 +1108,139 @@ node src/cli.mjs native-emit-js examples/native-wallet.gs src/selfhost/linear.gs
 
 The last command emits a JavaScript module with one entry table per input program. The other CLI reports use JSON. See `node src/cli.mjs --help` for the available commands and the generated reference for provider-specific details.
 
+### Multilingual source views
+
+A GS program has one canonical typed identity. A source view can present
+and edit that program in the reader's language without copying the program
+or changing its semantic hash. The default canonical source remains compact.
+GS owns the built-in vocabulary, locale-preference selection, reversible
+dictionary resolution, sparse source substitutions and coordinate mapping.
+The host supplies system locale data, string coordinates and editor APIs.
+Editor language generations reuse an immutable prepared dictionary across
+drafts and pin translation analysis to exact source identity. The native
+function compiler exposes a resident `createNativeSourceAnalysis` session:
+unchanged declarations reuse their canonical typed functions and binding
+observations when their actual signature and completed-body reads still
+match. Generated steps and constructive results participate in the same
+ordered replay and canonical reachability pass. Constructive synthesis
+can wait on forward body dependencies without reparsing its typed
+clauses. Tensor source analysis reuses independent immutable computations,
+unchanged wire records and canonical JSON fragments; an unchanged
+input/output graph retains its compiled identity. State, application,
+relation and physical source models share incremental typed expression
+observations. State compilation also reuses unchanged canonical
+operations, and application compilation retains unaffected state and
+projection components. The common
+lexer rescans the changed region between authenticated unchanged delimiters;
+the ordinary full parse remains available when a seam or an observation
+cannot be reused. A new
+authored name detaches the dictionary only when needed. Internal source
+views retain changed coordinate spans; direct calls still return the
+complete token map unless `includeSpans:false` is selected.
+
+```json
+{"locale":"ru","aliases":{"profit":"прибыль","revenue":"доход","costs":"расходы"}}
+```
+
+With this profile, `fn profit(revenue:int,costs:int)->int=revenue-costs;`
+can be displayed as
+`функция прибыль(доход:целое,расходы:целое)->целое=доход-расходы;`.
+
+A single project profile can contain multiple languages and independent
+declaration aliases. For example, two separate functions can both call a
+local parameter "сумма" without conflating their canonical names:
+
+```json
+{"locale":"auto","profiles":{"ru":{"scopeAliases":{"net":{"amount":"сумма"},"tax":{"value":"сумма"}}},"zh-Hant":{"aliases":{"net":"淨額","tax":"稅額"}}}}
+```
+
+The client supplies `preferredLocales` or a manual `locale`. GS negotiates
+the ordered preferences against built-in and project profiles, including
+script and regional variants. An explicit locale always wins. The same
+catalog works for custom languages, including private-use locale tags.
+Traditional Chinese is selected for traditional-script locale preferences.
+
+```sh
+node src/cli.mjs native-source-view examples/native-wallet.gs profile.json
+node src/cli.mjs native-source-import localized.gs profile.json
+node src/cli.mjs native-source-switch localized.gs current-profile.json next-profile.json
+```
+
+The view returns source, locale, the reversible alias dictionary, original
+Unicode names, occupied canonical names and token-coordinate spans. Import
+compiles native function source with the ordinary compiler and returns its
+canonical source and semantic hash. Switching projects the current edited
+source, rather than translating the old display text into another language.
+In a native MCP session use `gs_native_context` with a function selection
+and `sourceView:{"locale":"ru"}`, or `gs_native_export` with
+`format:"source",sourceView:{"locale":"ru"}`. Context retains its bounded
+DAG fallback for canonical expression expansion. Typed parameter, local
+binding and structural member labels are projected in selected signatures,
+contracts and implementations; only the signatures of referenced functions
+are resolved. The default context profile contains only the selected
+view's reversible dictionary. Use `sourceView.profileMode:"full"` to
+request the wider profile, and inspect `sourceViewScope` for its returned
+scope. Pass the returned `sourceView` to `gs_native_preview` when
+submitting a localized source delta. The ordinary revision and proof protocol
+applies; structured goals and intendedChanges still use canonical names.
+Use `includeSpans:true` to return the complete token-coordinate map. When
+omitted, the MCP projection does not transmit it and uses only the sparse
+change coordinates internally. Ordinary source transport is unchanged
+when sourceView is omitted.
+
+Built-in core-word profiles cover English, Russian, simplified and
+traditional Chinese, Japanese, Korean, Arabic, Hindi and Hebrew. Additional
+profiles use ordinary presentation data, without compiler changes. Unicode
+identifier classification is owned by the GS source module
+`src/selfhost/unicode.gs`, pinned to Unicode 17.0; it does not depend on
+the executing host's Unicode property database. Newly authored Unicode names
+retain their original spelling in `authoredNames`. Keep that metadata
+when switching locale. NFC is implemented in GS using pinned Unicode 17.0.0
+data. Locale negotiation still uses the host locale service.
+
+The typed parser supports individual lexical binding labels, including
+shadowed let and inline-step parameters. The model-independent
+`gs_native_source_translation` tool and CLI
+`native-source-translation <source.gs> <profile.json> [response.json]`
+request missing labels and admit a model's response only as presentation
+data after an exact source round-trip. A custom locale can also translate
+the core vocabulary. Authored Unicode names remain translatable in another
+locale. Functions, state and application models, relations, physical programs and
+tensors use labels tied to observed typed source identities. Record fields
+and choice cases are identified by their canonical structural owner type;
+annotations, record constructors, dotted access and match cases share
+those identities. Compatible structural edits can retain existing member
+labels across source revisions, language switches and undo using the prior
+canonical source as continuity evidence. Shared grammar words and unobserved source occurrences
+retain the reversible lexical projection. The canonical compiler remains
+authoritative.
+Comments and text values remain unchanged.
+
+The editable virtual-source adapter is available in
+`integration/vscode`. Launch it with
+`code --extensionDevelopmentPath=/path/to/gs-code/integration/vscode`.
+It selects the editor locale on open, supports manual switching, retains
+unsaved drafts across switches, and keeps each language generation's undo
+stack independent. The translation command selects a connected model;
+subsequent opens and language switches can reuse that selection via
+`gsCode.autoTranslateNames`. The model receives a compact ordered name/type
+request, not the complete program or long semantic IDs. Its default
+natural-language response uses one translated name per line; ordered JSON
+and explicit label dictionaries are also supported. The returned labels
+are resolved against the exact source plan. The editor reuses previously
+accepted translations across projects that share the same local GS evolution
+directory when their typed descriptors agree. No model is needed for already
+known unambiguous labels. CLI and MCP can select the same knowledge with
+`sharedKnowledge:true`. Review a descriptor's label using
+`native-source-knowledge request.json` or `gs_native_source_knowledge`.
+This changes future reuse, not the existing per-file language profiles.
+An installed adapter uses `gsCode.installationPath` for the GS installation.
+The canonical file remains the only program on disk; file saves check
+the original source hash and replace atomically. Run the actual extension
+host integration suite with the additional argument
+`--extensionTestsPath=/path/to/gs-code/integration/vscode/test-host.cjs`. See
+[architecture](docs/ARCHITECTURE.md#reversible-multilingual-source-views).
+
 ### A change in GS Code
 
 An agent can state the difference from an existing result. Suppose `can_post` initially returns `confirmed`. A positive client bid below the quoted rate should also qualify. The agent can request a verified preview from `gs_native_repair` with these arguments.
@@ -791,6 +1252,25 @@ An agent can state the difference from an existing result. Suppose `can_post` in
 A forward-result goal such as `fee=>x>=100?x+5:before.result` additionally derives independent goals for transitive direct result forwarders, substituting their typed argument projections. The semantic repair engine searches for a shared implementation change while checking other behavior. Conflicting exact target values on an overlapping baseline domain are reported with a concrete witness before repair search.
 
 The target applies to the original input domain. The [resulting GS function](examples/native-posting.gs) uses zero for a missing bid. It computes a decision without sending a message. The preview carries its own ID, which `gs_native_accept` takes with the same expected revision. The [task protocol](docs/ARCHITECTURE.md#independent-task-intent) describes the evidence and how to reproduce the comparison.
+
+### Direct goal-directed source repair (without MCP)
+
+The hosted CLI can invoke the same typed synthesis and verification kernel directly:
+
+```sh
+node src/cli.mjs native-repair examples/native-posting.gs 'can_post=before.result'
+```
+
+For a fee function and its direct forwarders, two guarded result observations can be expressed without a repeated relation or JSON wrapper:
+
+```gs
+fee when x>=100=>x+5
+fee when x<100=>before.result
+```
+
+These lower to the same canonical typed task as target-bound `{function,when,result,forward}` observations. Guards see only the existing typed inputs, not the previous or candidate result; the result expression may use `before.result`. `=>` derives corresponding goals for direct result forwarders. A guard alone does not require preservation of unspecified inputs of an intended changed function: explicitly state the complementary goal when that matters.
+
+`native-repair <source.gs|-> <goal>... [--source | --output <new.gs>] [--evolution-store <directory>]` uses the existing private in-memory edit session, native proof backend and canonical source renderer. The input may be UTF-8 on stdin. The default receipt carries the baseline, goal and candidate identities, proof status and edited declarations, not the entire unchanged program. `--source` emits complete verified candidate source; `--output` atomically creates a new file without replacing an existing path, including the original source. By default it does not open a research store. An explicit `--evolution-store` enables the same local Evolution Protocol lookup and research capture used by the existing kernel; the command does not contact peers or publish changes to a shared program store. It withholds candidate output on a failed, conflicting or unestablished task; exit 3 indicates no verified solution, exit 1 indicates invalid input or I/O failure. All existing contracts and stated task goals must be proven and collateral changes resolved without unexpected effects. This is a direct hosted command, not complete self-hosted engineering or evidence of model-token savings. Reproduce the compact/structured task identity and independent posting/fee oracle comparisons with `node scripts/benchmark-native-agent-edit.mjs --direct-repair`. A DE3 run on 2026-12-16 matched 34,342 posting and 783 fee observations, with identical task and candidate identities between structured and compact goals. JSON goal payloads were 68 versus 44 bytes and 140 versus 56 bytes respectively. A separate isolated changing-goal run succeeded with MCP SDK, Z3 and TypeScript packages physically absent; a fresh native proof checked one obligation with zero external checks. The hosted route still requires Node.js and currently has a transitive Zod dependency, so this is not a fully dependency-free toolchain.
 
 ### Compact constructive development
 
@@ -955,6 +1435,20 @@ with per-field capacities if desired. For a parameter `order`, an
 `argumentBits` entry such as `{"order":{"price":256,"quantity":64}}`
 specializes the two fields independently. The ordinary scalar machine
 ABI is unchanged.
+
+For a standalone Linux x86-64 executable use
+`compileNativeIntegerArena(program, name, {target:"linux-x86_64-elf", argumentBits:130})`.
+The artifact contains an ELF image, the canonical arena descriptor and
+a reproduced region manifest. Its stdin frame is a little-endian u64
+word count followed by the packed u16 arena from
+`packNativeIntegerArena`; stdout returns the updated arena for
+`unpackNativeIntegerArena`. The ELF entry checks the fixed physical extent.
+`verifyNativeLinuxIntegerArena(program, name, image, options)` reconstructs
+the same projection and independently decodes the executable envelope
+and checks its machine body. This reuses the existing GS limb engine and
+region compiler; it is not a second integer representation. The physical
+capacity is selected per artifact, rather than imposing a fixed-width
+source integer type.
 
 The same exact arena accepts recursively structured sequences, records,
 choices and UTF-16 text:
@@ -1154,6 +1648,11 @@ node src/mcp-stdio.mjs --native-store /tmp/gs-project
 
 Native directory previews are saved as content-addressed semantic deltas, with a durable `handoffId`. Other agents can discover outstanding work via `gs_native_memory` with `{"state":"pending"}` and integrate a selected proposal via `gs_native_integrate` with `{"handoffId":"<id>"}`. The integration verifies the combined program and declared intent against the latest head; conflicting proposals remain recoverable. An atomic receipt makes repeating the same integration idempotent. For a group of proposals, call `gs_native_compose` with `{"handoffIds":["<id1>","<id2>"]}`; the kernel verifies the original goals together and publishes a single revision. When necessary, it attempts common-baseline goal-directed synthesis, preserves independently mergeable edits, and reports replaced or provably redundant operations. Use `previewOnly:true` to inspect the composition without publishing. No Git branches or duplicate project trees are required for this native workflow. A completed task remains historical by default. Use `gs_native_active_goals` to discover ongoing mathematical obligations and `gs_native_goal_update` to activate or retire an explicitly selected task. The native publication tools also accept `goalChanges`, for example `{"activate":["<new-task-id>"],"retire":["<previous-task-id>"]}`, to change the implementation and its ongoing goals in the same revision. The native program and agent-memory journals automatically pack sealed ranges of 32 revisions into verified compressed records while retaining every logical revision and task identity. Identical canonical goal definitions and edit operations are shared across distinct durable records. Distinct typed goals and typed edit operations can also share canonical expression subgraphs through references to earlier materialized roots, including already committed program objects. Large program records support direct ordinal-page reads of shared historical expressions without inflating the whole record. On larger histories, compact verified-prefix indexes can restore the agent-memory and program-object catalogs without replaying the sealed record bodies; new records are indexed incrementally. Use `gs_native_storage`, `node src/cli.mjs native-store-storage <directory>` or `node src/cli.mjs native-store-compact <directory>` to inspect and compact physical history. See [durable semantic agent memory](docs/ARCHITECTURE.md#durable-semantic-agent-memory) and [native semantic storage](docs/ARCHITECTURE.md#native-semantic-storage).
 
+Obsolete proposals can be retired or restored with `gs_native_handoff_update`, for example with `{"expectedRevision":1,"handoffChanges":{"retire":["<handoff-id>"]}}`; use `restore` inside `handoffChanges` to return a proposal to outstanding work. Publication tools accept the same disposition changes in `handoffChanges`, together with ongoing goal changes. `gs_native_memory` distinguishes `pending`, `integrated` and `retired` proposals. A pending queue is maintained incrementally from existing receipts; exact same-baseline repair tasks can share pending semantic solutions through local kernel-owned work coordination. Reused candidates undergo normal program, intent and active-goal verification; `reusePending:false` requests independent repair search. Retirement preserves history. To remove selected unwanted pending or retired proposal bodies permanently, use the same API with `handoffChanges:{"forget":["<handoff-id>"]}`. The atomic lifecycle receipt preserves only the forgotten identity and its disposition, while the agent-memory journal materializes its retained semantic records, re-interns shared fragments and releases the replaced physical prefix. Accepted revisions and original task definitions remain intact. The forgotten identity can be queried directly; repeated publication does not resurrect it. Publication tools can forget obsolete alternatives while accepting a replacement in the same program revision. `gs_native_storage` with `compact:true` resumes interrupted physical reclamation. A durable taskId remains usable after later revisions: relative goals retain their original baseline, and compatible pending edits are merged and verified against the current head. Materialized durable previews share the existing resource budget; an evicted preview keeps its handle and can reconstruct its exact candidate on demand. Use includeResources:true on gs_native_status to inspect preview residency.
+
+Task definitions can also be explicitly forgotten through `gs_native_goal_update` with `{"expectedRevision":2,"goalChanges":{"forget":["<task-id>"]},"previewOnly":true}`. The preview reports active goals, accepted receipts and retained handoffs that still reference each task. Include `retire` for an active goal and `handoffChanges.forget` for selected dependent proposals to remove those references in the same revision. Omit `previewOnly` to publish. Unreferenced definition bodies and their unique fragments are reclaimed; exact accepted history and shared fragments remain. The same task-retention request is available to publishing tools.
+
+
 ### Portable semantic applications
 
 A single GS source can describe exact state transitions, derived values and a
@@ -1161,6 +1660,247 @@ typed visual composition. The compiler validates all presentation bindings
 against the same state and operation model. Browser, terminal and native desktop targets
 consume the same presentation graph and transaction contract; a design-only
 change does not change the database identity.
+
+State verification derives independent mathematical domains from the
+actual invariant coordinate graph. Operations close through every
+connected invariant they observe or change, while unrelated domains
+retain their frames and reuse the existing authenticated proof cache.
+A synthetic 64-component application established 128 obligations;
+adding a component and reversing field order required only two new
+obligations, and editing one operation required only one. The 65-field
+example used 260 relation parameters rather than 8,580. The ordinary
+`native-state-check` report includes the derived `proofScopes` and
+operation scopes. Global feasibility is still established and local
+counterexamples are extended and replayed against the complete state.
+State model identities and durable storage remain unchanged.
+
+The constructive ledger example declares its initial state, invariants,
+operation guarantees, reactive values and freely composed interface in one
+GS source. Start a new durable application directly:
+
+~~~sh
+node src/cli.mjs native-app-serve examples/native-ledger-synthesis.gs ledger-state 8080 --state-backend tree
+~~~
+
+A declaration such as `state balance:int = 120000;` supplies a typed
+genesis default. Complete source defaults automatically create an absent
+store; reopening keeps the committed revision. An optional initial JSON
+can supply other values or override defaults during explicit initialization.
+The state model and application contract identities describe ongoing
+behavior, independently of the initial values chosen for new instances.
+The same initialization mechanism is used by native state tools, the
+browser, terminal and desktop application adapters.
+
+When the state model changes, GS derives a simultaneous typed transformation
+from same-name fields and initial expressions of new fields. Preview and stage
+an evolved application from an exact source revision:
+
+~~~sh
+gs-code native-state-evolve next.gs old.gs old-state next-state --source-state-backend tree --preview
+gs-code native-state-evolve next.gs old.gs old-state next-state --source-state-backend tree --expected-revision 1
+~~~
+
+The destination defaults to the native tree backend. For renamed or
+transformed fields, an optional `--mapping mapping.json` supplies expressions
+such as `{"balance":"before.cash"}` in the typed old-state scope. A new field
+without an initial expression needs an explicit value. The independent
+verifier checks destination invariants over the old admissible state space.
+It reuses the same independent source-domain obligations as ordinary
+state verification. Target invariants that pull back to identical typed
+source facts are inherited directly; other target predicates use only
+their connected source coordinates and the required destination equations.
+The `proofScopes` report distinguishes inherited invariants, new
+obligations, cache reuse and complete-relation fallback. A synthetic
+256-field application reused all 256 source-domain certificates;
+adding a field, renaming and reversing the existing fields required
+only one new proof. An operation-only upgrade inherits all unchanged
+invariants. The actual pinned state is admitted separately. A universal counterexample
+does not invalidate a concrete snapshot satisfying all new invariants.
+The result distinguishes these two guarantees. The destination's immutable
+genesis records the source model, revision, state fingerprint and canonical
+transformation identity. This stages a separate instance; it does not switch
+a running service or copy source commits made after the pinned revision.
+
+For a locally coordinated application, the versioned host performs that
+publication boundary directly. The store may be a new directory or an
+existing native tree store with committed state:
+
+~~~sh
+gs-code native-app-serve app.gs app-store 8080 --versioned
+~~~
+
+After changing the source, send SIGHUP to the running host process, or call
+the versioned HTTP adapter's host-side `upgrade(model, {mapping})` method.
+The active model remains available during proof preparation. The final
+synchronous publication pins the latest accepted state, stages the new
+generation, validates authority bindings and commits one version record.
+Live tree evolution carries admitted typed values directly, rather than
+serializing a flat snapshot and rebuilding its collections. Exact inherited
+invariants and coordinate identities are retained; other expressions and
+invariants are evaluated on the actual pinned state. The new genesis binds
+the exact physical tree root and its identity scheme. Existing flat
+evolution receipts and earlier lineage records remain readable. Shared
+immutable blocks are linked and verified through one canonical reachable
+graph traversal; different inodes and cross-device copies receive the
+necessary independent verification. The listener stays open; stale contract requests receive the existing
+revision/contract conflict response. The browser loads the current contract
+after a contract-change response without replaying the rejected operation.
+A presentation-only change reuses the
+same state generation without inventing a new state revision. A restart
+uses the committed version, even when the startup source file differs.
+
+Tree-to-tree evolution directly reuses verified immutable collection
+directories. Same-filesystem block names are hard links to the same inode,
+including packed blocks. Independently maintained generations retain their
+own names; packing does not create replacement copies of externally shared
+inodes. Cross-filesystem transfer falls back to verified block copying.
+A measured 32,768-value collection with 55 logical block names occupied
+126,976 allocated block bytes before publication and the same 126,976 bytes
+across both generations after publication.
+
+Existing native tree stores are adopted at their exact current revision
+in place, retaining their original state blocks and journal. All current
+tree writers participate in the publication boundary: a per-generation
+binding resolves the same durable version selector, and the final selector
+commit excludes concurrent state writers through the existing intent
+rendezvous. A competing write during optimistic staging invalidates the
+prepared pin instead of being lost. The retired generation remains readable
+for audit and recovery, but cannot accept a successor transaction under
+the obsolete application model.
+
+Standard state MCP sessions follow that same selector when connected to the
+application root:
+
+~~~sh
+gs-code-mcp --native-state app.gs --state-store app-store --state-backend tree
+~~~
+
+A session opened before in-place adoption discovers the publication journal
+on its next state tool call. After a model change, the existing session
+loads the active model and generation; the ordinary revision checks still
+apply to mutations. The application source passed at startup is used before
+publication exists; published source is recovered from the selector.
+
+This is a local single-coordinator publication boundary, not a distributed
+cluster cutover. During synchronous staging and commit, requests through
+the host may wait for the event loop. The protocol coordinates writers
+using the current GS runtime; older binaries or direct filesystem
+modifications do not participate. In-place adoption applies to native
+tree stores. Other storage formats retain their separate migration path.
+
+Independent application sources can also be linked into one semantic
+state space. In `examples/native-commerce.gs`, the existing constructive
+ledger and a separate order component are integrated with ordinary GS
+declarations:
+
+~~~gs
+compose;
+use ledger "native-ledger-synthesis.gs";
+use orders "native-order-component.gs";
+share balance = ledger.balance, orders.available;
+flow settle(amount:int)
+  call ledger.transfer
+  call orders.book;
+~~~
+
+A shared coordinate is one typed field, not replicated state. Unshared
+coordinates and declarations receive stable component-qualified names
+(`ledger__savings`, for example). Matching flow arguments are inferred
+from their declared names and types; explicit call arguments can be
+ordinary GS expressions, evaluated against the current intermediate
+state. The composite transition preserves the guards, frame equations,
+intermediate invariants and guarantees of the ordered component calls.
+The compiler verifies the linked model, rather than assuming that a
+component proof in isolation establishes compatibility with another
+component's invariants.
+
+Long workflows retain shared typed local coordinates, not recursively
+duplicated expressions. The existing expression graph evaluator demands
+and shares intermediate values across guards and updates. The linker
+can eliminate affine intermediate coordinates using exact integer
+algebra. In a measured 2,048-step doubling example the compiled operation
+fell from 325,381 bytes in the compact general encoding to 1,716 bytes,
+with one final multiplication and a proven final contract. A nonlinear
+4,096-step example retained one definition per step and executed each
+demanded definition once. Captured V1 and V2 compositions retain their
+prior identities; current source authoring uses V3.
+
+A counted call eliminates the need to author each repetition:
+
+~~~gs
+flow transfer_many(amount:int,times:int)
+  call ledger.transfer repeat arg.times;
+~~~
+
+The count is evaluated against the state at entry to the repeated call.
+Ordinary call arguments still observe each intermediate state. A closed
+count can power a simultaneous affine transformation by binary
+composition, or use a direct translation quotient. Runtime counts use
+the parameterized affine translation where applicable and otherwise
+compile the typed step into the existing pure GS recurrence kernel. A
+zero count does not invoke the component; a negative runtime count
+rejects the transaction. Intermediate guard truth is preserved by exact
+predicate stability, endpoint comparisons for affine translations, or
+the admitted transition carried by the recurrence itself. A failed step
+becomes an absorbing rejected state; earlier rejection does not demand
+a later expensive recurrence. Only the final admitted state is
+published. Counts do not expand the source graph.
+
+In `examples/native-ledger-repeat.gs` the constructive ledger is reused
+without new transfer implementation code. A single generated form
+accepts a mathematical integer repetition count, including counts beyond
+64 bits. One measured static transfer of 10^24 repetitions compiles to
+3,365 operation bytes, with a proven final contract. Parameterized
+translations retain runtime obligations where symbolic verification is
+undecided.
+
+~~~sh
+gs-code native-app-ir examples/native-ledger-repeat.gs
+gs-code native-app-serve examples/native-ledger-repeat.gs counted-state 8080 --versioned
+~~~
+
+The nonlinear example `examples/native-accumulator-repeat.gs` reuses a
+component that adds the current index squared and advances the index by
+one. GS derives the existing polynomial observable closure and evaluates
+10^24 repetitions without enumerating them. Both its index and complete
+sum-of-squares postconditions are proved through deterministic scalar
+projection and exact scaled Boolean observations. The verifier clears
+positive denominators at comparisons instead of requiring each
+intermediate polynomial to have integral coefficients. The resulting
+observation certificate is independently replayable; proven guarantees
+are discharged at runtime. Unknown obligations retain runtime verification.
+
+Proved operator periods now reach native machine lowering as well.
+A bounded signed alternating-state recurrence compiles to 26, 18 and
+28 bytes on x86-64, ARM Thumb and RISC-V respectively, with independently
+verified machine bytes and actual execution on x86-64.
+
+~~~sh
+gs-code native-app-ir examples/native-accumulator-repeat.gs
+gs-code native-app-serve examples/native-accumulator-repeat.gs accumulator-state 8080 --versioned
+~~~
+
+A composition can add closed initial values, invariants, derived views,
+flow guarantees and the ordinary free-form `screen` presentation.
+Conflicting defaults on an explicitly shared field can be resolved by an
+`initial field = expression;` declaration. Component imports are resolved
+relative to the containing source file; the publication captures their
+actual source contents, allowing recovery without the authoring files.
+
+~~~sh
+gs-code native-app-ir examples/native-commerce.gs
+gs-code native-state-check examples/native-commerce.gs --solver native
+gs-code native-app-serve examples/native-commerce.gs commerce-state 8080 --versioned
+~~~
+
+The existing application and state MCP contracts expose the link
+descriptor, including coordinate aliases, component operations and
+workflows. In the example, five logical fields become four physical state
+fields. The same operation can be previewed and committed through the
+generated browser UI, HTTP, CLI or standard state MCP tools. A component
+edit can be published without editing the composition file. This is local
+semantic composition over one transactional state space, not an atomic
+protocol across independent remote services.
 
 ~~~gs
 screen "Ledger";
@@ -1401,6 +2141,16 @@ presentation. Retained keys keep their interactive occurrences and
 new keys receive the current bound state. See
 [dynamic keyed presentation](docs/ARCHITECTURE.md#dynamic-keyed-presentation)
 and [the executable example](examples/native-keyed-app.gs).
+Add `viewport 480` to a repeat declaration for demand-based
+materialization. The browser provides measured continuous scrolling and
+ordinal seeking; Tk and terminal provide addressable item windows.
+See [virtualized presentation](docs/ARCHITECTURE.md#virtualized-keyed-presentation).
+
+Native sequence edits now share one exact splice codec across journal
+recovery and application delta responses. Compatible clients negotiate
+`sequence-delta` responses; ordinary full-value responses remain
+available. See [compact sequence transitions](docs/ARCHITECTURE.md#compact-sequence-transitions).
+
 Large integer sequences in native state and projections now use
 immutable balanced blocks behind the existing ints type. Point edits
 share unchanged subtrees; external state and generated module formats
@@ -1431,16 +2181,6 @@ See [tree maintenance](docs/ARCHITECTURE.md#durable-tree-maintenance).
 General unordered presentation membership now reuses immutable block
 occurrences across revisions; its directory geometry and rank-search
 decisions originate in GS. See [incremental membership](docs/ARCHITECTURE.md#incremental-membership).
-
-Add `viewport 480` to a repeat declaration for demand-based
-materialization. The browser provides measured continuous scrolling and
-ordinal seeking; Tk and terminal provide addressable item windows.
-See [virtualized presentation](docs/ARCHITECTURE.md#virtualized-keyed-presentation).
-
-Native sequence edits now share one exact splice codec across journal
-recovery and application delta responses. Compatible clients negotiate
-`sequence-delta` responses; ordinary full-value responses remain
-available. See [compact sequence transitions](docs/ARCHITECTURE.md#compact-sequence-transitions).
 
 ## Design and development
 

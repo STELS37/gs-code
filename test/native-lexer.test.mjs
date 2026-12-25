@@ -62,3 +62,94 @@ test("real GS sources and deterministic mixed UTF-16 inputs preserve tokens and 
     compare(source);
   }
 });
+
+test("Unicode source views tokenize original scalars and preserve literal data and UTF-16 positions",()=>{
+  const text='функция 𐐀.число_२(e\u0301:целое)->целое=e\u0301; // 中文\nfn f()->text="a\\u0041中文";';
+  const tokens=lexNative(text,{unicodeIdentifiers:true});
+  assert.equal(tokens[0].s,"функция");
+  assert.equal(tokens[1].s,"𐐀.число_२");
+  assert.equal(tokens[1].pos,text.indexOf("𐐀"));
+  assert.equal(tokens.find(t=>t.value!==undefined).value,"aA中文");
+  for(const t of tokens)assert.equal(text.slice(t.pos,t.pos+t.s.length),t.s);
+  for(const s of ["\u0301x","२x","x.२","x.\u0301","x.𐐀."])assert.throws(()=>lexNative(s,{unicodeIdentifiers:true}),/GS (?:unexpected character|invalid identifier)/);
+  assert.deepEqual(lexNative("a.𐐀2.名", {unicodeIdentifiers:true}),[{s:"a.𐐀2.名",pos:0},{s:"",pos:7}]);
+  for(const s of ['fn f(x:int)->int=x+1;','//中文\nfn f()->text="مرحبا";','fn x()->int=1;'])
+    assert.deepEqual(lexNative(s,{unicodeIdentifiers:true}),lexNative(s));
+});
+
+test("GS scalar identifier predicate agrees with independent XID admission",async()=>{
+  const {nativeUnicodeIdentifier,nativeUnicodeIdentifierClass}=await import("../src/native-lexer.mjs");
+  const {nativeFunctions:kernel}=await import("../src/generated/native-unicode.mjs");
+  const reference=value=>{
+    let first=true;
+    for(const character of value){
+      const kind=nativeUnicodeIdentifierClass(character.codePointAt(0));
+      if(first?kind!==2:kind===0)return false;
+      first=false;
+    }
+    return !first;
+  };
+  const names=["","a","a1","_","прибыль","中文","حساب","क्ष","\u{10400}a","a\u0301","\u0301a","\ud800","x\udc00","1a","a b","a.中","a\u202e","😀"];
+  let seed=1234567;
+  const random=()=>seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+  for(let i=0;i<2000;i++){
+    let name="";
+    for(let j=0,n=random()%16;j<n;j++)name+=String.fromCodePoint(random()%0x110000);
+    names.push(name);
+  }
+  for(const name of names){
+    const expected=reference(name);
+    assert.equal(kernel.unicode_identifier_valid(Array.from(name,c=>BigInt(c.codePointAt(0)))),expected,JSON.stringify(name));
+    assert.equal(nativeUnicodeIdentifier(name),expected,JSON.stringify(name));
+  }
+});
+
+test("GS Unicode canonical key encoder preserves the portable historical ABI",async()=>{
+  const {nativeFunctions:kernel}=await import("../src/generated/native-unicode.mjs");
+  const {nativeUnicodeIdentifierKey}=await import("../src/native-lexer.mjs");
+  const points=[0,1,15,16,127,128,255,256,4095,4096,65535,65536,0x10ffff];
+  let seed=20261215;
+  for(let i=0;i<10000;i++){
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;points.push(seed%0x110000);
+  }
+  for(const cp of points)assert.equal(kernel.unicode_key_hex(BigInt(cp)),cp.toString(16));
+  for(const name of ["a","_","прибыль","中文","حساب","क्ष","\u{10400}a","a\u0301"])
+    assert.equal(nativeUnicodeIdentifierKey(name),"gs_unicode_"+Array.from(name,c=>c.codePointAt(0).toString(16)).join("_"));
+  assert.throws(()=>nativeUnicodeIdentifierKey("1invalid"),/Invalid Unicode identifier/);
+});
+
+test("incremental lexical observations preserve exact tokens and first diagnostics across edits",async()=>{
+  const {lexNative,lexNativeRevision}=await import("../src/native-lexer.mjs");
+  const base='// header 😀\nfn f(x:int)->text="hello;𐐀"; fn g(x:int)->int=x+1;\nfn h(x:int)->int=x+2; // tail';
+  const samples=["","a","1",";","//","\"","\\","\\\"","\n"," ","𐐀","中","😀","\ud800",".","-","->","=","==","&&","/*"];
+  let seed=20261215;
+  const random=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed%n;};
+  let accepted=0,rejected=0,fallbacks=0;
+  for(const unicodeIdentifiers of [false,true]){
+    const options={unicodeIdentifiers},initial=lexNativeRevision(base,undefined,options);
+    let previous=initial;
+    for(let trial=0;trial<1800;trial++){
+      if(trial%20===0)previous=initial;
+      const start=random(previous.source.length+1),length=random(Math.min(8,previous.source.length-start)+1);
+      const replacement=Array.from({length:random(4)},()=>samples[random(samples.length)]).join("");
+      const source=previous.source.slice(0,start)+replacement+previous.source.slice(start+length);
+      let expected,error;
+      try{expected=lexNative(source,options);}catch(e){error=e.message;}
+      if(error){
+        assert.throws(()=>lexNativeRevision(source,previous,options),e=>e.message===error,JSON.stringify(source));
+        rejected++;
+      }else{
+        const actual=lexNativeRevision(source,previous,options);
+        assert.deepEqual(actual.tokens,expected,JSON.stringify(source));
+        previous=actual;accepted++;if(actual.fallback)fallbacks++;
+      }
+    }
+    const swallowed=base.replace("fn g","// fn g");
+    const actual=lexNativeRevision(swallowed,initial,options);
+    assert.equal(actual.fallback,true);
+    assert.deepEqual(actual.tokens,lexNative(swallowed,options));
+    assert.equal(lexNativeRevision(base,initial,options).scannedUnits,0);
+  }
+  assert.equal(accepted+rejected,3600);
+  assert.ok(accepted>500&&rejected>500&&fallbacks>0);
+});

@@ -458,8 +458,11 @@ test("native x86 executes bounded indexed memory with both alias cases on anonym
   }finally{rmSync(dir,{recursive:true,force:true});}
 });
 
-test("independent SMT array oracle confirms the selected indexed memory transformation",async()=>{
-  const {init}=await import("z3-solver"),{Context}=await init(),ctx=new Context("gs_indexed_array_oracle");
+test("independent SMT array oracle confirms the selected indexed memory transformation",async t=>{
+  let z3;
+  try{z3=await import("z3-solver");}
+  catch(e){if(e?.code==="ERR_MODULE_NOT_FOUND"){t.skip("optional z3-solver oracle not installed");return;}throw e;}
+  const {init}=z3,{Context}=await init(),ctx=new Context("gs_indexed_array_oracle");
   const bv=n=>ctx.BitVec.val(BigInt.asUintN(32,BigInt(n)),32),sort=ctx.BitVec.sort(32),
     M=ctx.Array.const("initial_memory",sort,sort),i=ctx.BitVec.const("i",32),j=ctx.BitVec.const("j",32),
     x=ctx.BitVec.const("x",32),first=ctx.BitVec.const("first",32),second=ctx.BitVec.const("second",32);

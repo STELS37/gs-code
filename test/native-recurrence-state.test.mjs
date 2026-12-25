@@ -11,7 +11,7 @@ import {compileNativeMachine} from "../src/native-machine.mjs";
 import {verifyNativeMachine} from "../src/native-machine-verify.mjs";
 import {MachineLoweringUnsupported} from "../src/native-machine-domain.mjs";
 import {compileNativeFirmware} from "../src/native-machine-firmware.mjs";
-import {verifyNative} from "../src/native-proof.mjs";
+import {verifyNative,createNativeCertificate,verifyNativeCertificate} from "../src/native-proof.mjs";
 
 const source=readFileSync(new URL("../examples/native-state-recurrence.gs",import.meta.url),"utf8"),program=compileNative(source);
 const nonlinearSource=readFileSync(new URL("../examples/native-nonlinear-recurrence.gs",import.meta.url),"utf8"),
@@ -145,6 +145,52 @@ test("checked polynomial state components reach symbolic and machine proof with 
     const mismatched=compileNative("fn step(s:ints,i:int)->ints=ints(ints_get(s,0,7)+1); fn f(n:int)->int requires n>=0 && n<=10 = ints_get(iterate(step,n,ints()),0,0);");
     assert.throws(()=>compileNativeMachine(mismatched,"f"),MachineLoweringUnsupported);
   }finally{rmSync(dir,{recursive:true,force:true});}
+  t.diagnostic(JSON.stringify(metrics));
+});
+
+test("proved operator periods reach mathematical observations and all machine targets",async t=>{
+  const text="fn flip(x:int,i:int)->int=-x; "+
+    "fn invariant(n:int,x:int)->int ensures result*result==x*x=iterate(flip,n,x); "+
+    "fn even(k:int,x:int)->int ensures result==x=iterate(flip,2*k,x); "+
+    "fn odd(k:int,x:int)->int requires k>=0 ensures result==-x=iterate(flip,2*k+1,x); "+
+    "fn reset_step(s:ints,i:int,c:int)->ints=ints(0,c*ints_get(s,0,0)*ints_get(s,0,0)); "+
+    "fn reset(n:int,x:int,y:int,c:int)->int ensures result==(n<1 ? y : n<2 ? c*x*x : 0)=ints_get(iterate(reset_step,n,ints(x,y),c),1,0); "+
+    "fn alternating(n:int,x:int)->int requires n>=-1000000 && n<=1000000 && x>=-1000 && x<=1000=iterate(flip,n,x);";
+  const p=compileNative(text),report=await verifyNative(text,{solver:"native",proofSpace:false}),metrics=[];
+  for(const name of ["invariant","even","odd","reset"]){
+    assert.equal(report.functions.find(f=>f.name===name).status,"proven",name);
+    const c=createNativeCertificate(p,name);
+    assert.equal(c.status,"proven",name);
+    assert.equal(verifyNativeCertificate(p,name,c.certificate).status,"verified",name);
+  }
+  const plan=affineStateRecurrence(p.functions.find(f=>f.name==="reset_step"));
+  assert.equal(plan.period,"1");assert.equal(plan.transient,2);
+  const huge=10n**40n+1n;
+  for(const n of [-huge,-2n,-1n,0n,1n,2n,3n,huge,huge+1n])
+    for(const x of [-13n,0n,17n,1n<<129n]){
+      assert.equal(runNativeProgram(p,"invariant",{n,x}),n>0n&&n%2n?-x:x);
+      assert.equal(runNativeProgram(p,"reset",{n,x,y:7n,c:-3n}),n<1n?7n:n===1n?-3n*x*x:0n);
+    }
+  for(const target of targets){
+    const r=compileNativeMachine(p,"alternating",{target}),e=verifyNativeMachine(p,"alternating",raw(r),options(r));
+    assert.equal(e.recurrences.steps[0].representation,"proved-operator-period");
+    assert.equal(e.recurrences.steps[0].period,"2");assert.equal(e.recurrences.steps[0].transient,0);
+    assert.ok(e.instructions<20);metrics.push({target,bytes:e.bytes,instructions:e.instructions});
+    const corrupted=raw(r);corrupted[corrupted.length-1]^=0x80;
+    assert.throws(()=>verifyNativeMachine(p,"alternating",corrupted,options(r)));
+  }
+  if(process.platform==="linux"&&process.arch==="x64"&&spawnSync("gcc",["--version"]).status===0){
+    const dir=mkdtempSync(join(tmpdir(),"gs-period-x86-"));
+    try{
+      const r=compileNativeMachine(p,"alternating"),asm=join(dir,"period.s"),obj=join(dir,"period.o"),bin=join(dir,"period.bin"),
+        file=join(dir,"test.c"),exe=join(dir,"test");
+      writeFileSync(asm,r.assembly);execFileSync("gcc",["-c",asm,"-o",obj]);
+      execFileSync("objcopy",["-O","binary","-j",".text",obj,bin]);assert.deepEqual(readFileSync(bin),raw(r));
+      writeFileSync(file,"#include <stdint.h>\nextern int64_t "+r.symbol+"(int64_t,int64_t);\nint main(void){for(int64_t n=-1000000;n<=1000000;n+=9973)for(int64_t x=-1000;x<=1000;x+=137){if("+r.symbol+"(n,x)!=(n>0 && n%2?-x:x))return 1;}return 0;}\n");
+      execFileSync("gcc",["-O2",file,obj,"-o",exe]);execFileSync(exe);
+      metrics.push({actualX86Calls:201*15});
+    }finally{rmSync(dir,{recursive:true,force:true});}
+  }
   t.diagnostic(JSON.stringify(metrics));
 });
 

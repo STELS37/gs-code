@@ -93,3 +93,32 @@ test("shape inference and input contract fail closed",()=>{
   assert.throws(()=>{model.graph.nodes[0].shape[0]=3;},TypeError);
   assert.ok(describeNativeTensor(source).graphStats.expandedNodes>describeNativeTensor(source).graphStats.nodes);
 });
+
+test("incremental tensor wire encoding retains records only when their current coordinates match",async()=>{
+  const {createNativeTensorSourceAnalysis}=await import("../src/native-tensor.mjs");
+  const {hashObject,createCanonicalFragmentCache}=await import("../src/snapshot.mjs");
+  const {encodeNativeExpressionGraph}=await import("../src/native-expression-graph.mjs");
+  const source="input a:f32(2); input b:f32(2); let x=add(a,b); output first=relu(x); output second=mul(a,b);";
+  const session=createNativeTensorSourceAnalysis();
+  const first=session.compile(source),next=source.replace("let x=add","let x=sub"),changed=session.compile(next);
+  assert.deepEqual(changed,compileNativeTensor(next));
+  assert.equal(session.stats().wireRecordsEncoded,2);
+  assert.equal(session.stats().wireRecordsReused,3);
+  assert.equal(first.graph.nodes[0],changed.graph.nodes[0]);
+  assert.equal(first.graph.nodes.at(-1),changed.graph.nodes.at(-1));
+  const longer=next.replace("sub(a,b)","relu(sub(a,b))"),shifted=session.compile(longer);
+  assert.deepEqual(shifted,compileNativeTensor(longer));
+  assert.equal(shifted.graph.nodes.length,changed.graph.nodes.length+1);
+  assert.deepEqual(session.compile(next),changed);
+  const reordered=next.replace("output first=relu(x); output second=mul(a,b);","output second=mul(a,b); output first=relu(x);");
+  assert.deepEqual(session.compile(reordered),compileNativeTensor(reordered));
+  assert.equal(session.stats().graphReused,true);
+  const {semanticHash,...body}=shifted;
+  assert.equal(semanticHash,hashObject(body));
+  // Generic encoding must not retain observations of mutable source nodes.
+  const cache=createCanonicalFragmentCache(),shape=[2],node=Object.freeze({op:"tensor-input",type:"f32",name:"a",shape});
+  const graph=encodeNativeExpressionGraph([node],{fragmentCache:cache});
+  shape[0]=3;
+  assert.deepEqual(encodeNativeExpressionGraph([node],{prior:graph,fragmentCache:cache}),encodeNativeExpressionGraph([node]));
+  assert.throws(()=>encodeNativeExpressionGraph([node],{fragmentCache:{remember:()=>"forged"}}));
+});

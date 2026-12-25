@@ -82,6 +82,49 @@ test("iterative cascading release agrees with independent graph reachability for
   }finally{g.close();}
 });
 
+test("immutable graph adoption visits only new nodes and rolls back every temporary owner",t=>{
+  const events=[],g=createStorageOwnership({onChange(delta,key,value){events.push([delta,key,value]);}});
+  const children=new Map([["leaf",[]],["left",["leaf"]],["right",["leaf"]],["root",["left","right"]],["next",["left","right"]]]);
+  let reads=0;
+  const describe=key=>{reads++;return {value:key,children:children.get(key)};};
+  try{
+    const root=g.acquireGraph("root",describe);
+    assert.equal(reads,4);assert.equal(g.metrics().liveNodes,4);
+    assert.equal(g.metrics().leases,1);assert.equal(g.metrics().edges,4);
+    const next=g.acquireGraph("next",describe);
+    assert.equal(reads,5);assert.equal(g.metrics().liveNodes,5);
+    root.close();assert.equal(g.metrics().liveNodes,4);
+    assert.deepEqual(events.filter(e=>e[0]===-1),[[-1,"root","root"]]);
+    const same=g.acquireGraph("next",()=>{throw Error("must not describe a live node");});
+    next.close();assert.equal(g.metrics().liveNodes,4);
+    same.close();assert.equal(g.metrics().liveNodes,0);
+    assert.equal(g.storageMetrics().regionBytes,0);
+    assert.equal(events.filter(e=>e[0]===1).length,5);
+    assert.equal(events.filter(e=>e[0]===-1).length,5);
+
+    const retained=g.acquire("external",{value:"external"});
+    const before=g.metrics();
+    assert.throws(()=>g.acquireGraph("broken",key=>{
+      if(key==="broken")return {value:key,children:["first","missing"]};
+      if(key==="first")return {value:key,children:["external"]};
+      throw Error("descriptor failure");
+    }),/descriptor failure/);
+    assert.deepEqual(g.values(),["external"]);
+    assert.equal(g.metrics().edges,before.edges);assert.equal(g.metrics().leases,1);
+    assert.throws(()=>g.acquireGraph("cycle",key=>({value:key,children:[key]})),/cyclic immutable/);
+    assert.equal(g.metrics().liveNodes,1);retained.close();
+
+    const count=20001,chain=g.acquireGraph(count-1,key=>({value:key,children:key?[key-1]:[]}));
+    assert.equal(g.metrics().liveNodes,count);
+    assert.equal(g.metrics().leases,1);assert.equal(g.metrics().edges,count-1);
+    const prior=g.storageMetrics();chain.close();const after=g.storageMetrics();
+    assert.equal(after.retiredRecords-prior.retiredRecords,count);
+    assert.equal(after.regionBytes,0);assert.equal(g.metrics().leases,0);
+    t.diagnostic(JSON.stringify({adopted:count,temporaryHostLeases:0,retired:count,
+      cascadeCalls:after.cascadeCalls-prior.cascadeCalls,releasedBytes:after.regionBytes}));
+  }finally{g.close();}
+});
+
 test("GS source-owned owner transition identifies exactly the last live owner",()=>{
   const counts=[0n,1n,2n,3n,2n**80n];
   for(const count of counts){

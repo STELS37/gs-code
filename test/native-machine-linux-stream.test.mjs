@@ -106,6 +106,22 @@ test("GS text output preserves UTF-16 code units across direct, concatenated, co
   cases(dir,"fn f(a:text,b:text,i:int)->text=text_slice(text_concat(a,b),i,text_len(text_concat(a,b)));",
     edges.map(i=>({a:"a\ud800",b:"\u0000\uffff",i})),"spans");
 }));
+test("native text literals and finite text equality execute actual string-routing application behavior",{skip:!linux},()=>temp(dir=>{
+  const sample="A\n\r\t\b\f/\\\"\u0000\ud800\udfff\uffff";
+  const texts=["","note","contact","location","audio","file","text","NOTE","notes","not","audio\u0000","中","😀",sample,"a\ud800", "x".repeat(4097)];
+  const literal=JSON.stringify(sample);
+  cases(dir,"fn f()->text="+literal+";",[{}]);
+  cases(dir,'fn f(a:text)->text=text_concat("prefix:",text_concat(a,"!"));',texts.map(a=>({a})));
+  cases(dir,'fn f(a:text)->text=a=="note" || a=="contact" || a=="location" ? "text" : a=="audio" ? "file" : a;',texts.map(a=>({a})));
+  cases(dir,'fn f(a:text,b:bool)->text=a!='+literal+' ? (b?"different":"") : '+literal+';',texts.flatMap(a=>[false,true].map(b=>({a,b}))));
+  cases(dir,'fn f(a:text)->text=field(record(payload:a=="note"?"text":a),"payload");',texts.map(a=>({a})));
+  const scalar='fn f(a:text)->int=a=='+literal+'?1:0;', {p,a}=build(scalar);
+  for(const text of texts){
+    const r=execute(dir,a.image,input(p,"f",{a:text}));
+    assert.equal(r.status,0);
+    assert.equal(r.stdout.readBigInt64LE(),runNativeProgram(p,"f",{a:text}));
+  }
+}));
 test("ordered borrowed spans intersect nested views and select immutable regions without element kernels",{skip:!linux},()=>temp(dir=>{
   const texts=["","a","a\u0000\ud800\udfff\uffff","中😀".repeat(1400)],
     pairs=texts.flatMap(a=>texts.map(b=>({a,b})));
@@ -149,6 +165,10 @@ test("ordered borrowed spans intersect nested views and select immutable regions
   const source="fn f(a:text,i:int,j:int)->text requires i>=0=text_slice(a,i,j);",
     {p,a}=build(source),failed=execute(dir,a.image,input(p,"f",{a:"abc",i:-1n,j:1n}));
   assert.equal(failed.status,3);assert.equal(failed.stdout.length,0);
+  const isolated=compileNativeLinuxExecutable(p,"f",{source,selfhost:true,isolate:true});
+  assert.equal(isolated.manifest.output.mode,"spans");
+  assert.deepEqual(verifyNativeLinuxExecutable(p,"f",isolated.image,{selfhost:true,isolate:true}),isolated.manifest);
+  assert.equal(output("text",execute(dir,isolated.image,input(p,"f",{a:"abc",i:1n,j:hi}))),"bc");
   const entry=joined.a.image.subarray(joined.a.manifest.entry.offset,joined.a.manifest.entry.offset+joined.a.manifest.entry.bytes);
   for(const [pattern,at,value] of [
     [[0x48,0x39,0xd0,0x0f,0x87],4,0x86],

@@ -175,7 +175,9 @@ test("direct x86-64 record kernels execute the same GS transitions without a WAS
     "fn change(s:ints,i:int,k:int)->ints=ints_set(s,0,ints_get(s,0,0)+k);",
     "fn stage(s:ints,n:int,k:int)->ints=iterate(change,n,s,k);",
     "fn report(s:ints,n:int,k:int)->int=ints_get(stage(s,n,k),0,0)+ints_get(stage(s,n,k),1,0);",
-    "fn positive(a:ints,count:int,delta:int)->bool=ints_get(stage(a,count,delta),0,0)>0;"
+    "fn positive(a:ints,count:int,delta:int)->bool=ints_get(stage(a,count,delta),0,0)>0;",
+    "fn difference(s:ints,n:int,k:int)->int=ints_get(stage(s,n,k),0,0)-ints_get(s,0,0);",
+    "fn guarded(s:ints,n:int,k:int,b:bool)->int=b?ints_get(stage(s,n,k),0,0)-ints_get(s,0,0):ints_get(stage(s,n,k),0,0);"
   ].join("\n"));
   for(const kind of ["s32","safe64"]){
     const fields=[{base:0,stride:kind==="s32"?4:8,offset:0,kind}],
@@ -183,17 +185,32 @@ test("direct x86-64 record kernels execute the same GS transitions without a WAS
         report:{n:[0,100],k:[-100,100]},positive:{count:[0,100],delta:[-100,100]}
       },wordABI:true};
     for(const mode of [true,"parts"]){
-      const x=compileCases(demands,{...options,ownedScalarEntries:mode}),
+      const x=compileCases(demands,{...options,ownedScalarEntries:mode,
+        entries:[...options.entries,"difference","guarded"],entryDomains:{...options.entryDomains,difference:{n:[0,100],k:[-100,100]},guarded:{n:[0,100],k:[-100,100]}}}),
         words=kind==="s32"?new Int32Array(x.memory.buffer,0,x.cap):new BigInt64Array(x.memory.buffer,0,x.cap);
       words[0]=kind==="s32"?-20:-20n;words[1]=kind==="s32"?7:7n;
       if(mode==="parts"){
+        const old=x.check("difference$capture$0",[x.cap,8n,3n]),
+          inactive=x.check("guarded$capture$0",[x.cap,8n,3n,0]),
+          active=x.check("guarded$capture$0",[x.cap,8n,3n,1]);
+        assert.equal(old,-20n);assert.equal(inactive,0n);assert.equal(active,-20n);
+        // Sorted host groups can choose any entry's identical producer.
         x.check("report$prepare",[x.cap,8n,3n]);
         assert.equal(x.check("report$consume",[x.cap,8n,3n]),11n);
         assert.equal(x.check("positive$consume",[x.cap,8n,3n]),1n);
+        assert.equal(x.check("difference$consume",[x.cap,8n,3n,old]),24n);
+        assert.equal(x.check("guarded$consume",[x.cap,8n,3n,0,inactive]),4n);
+        assert.equal(x.check("guarded$consume",[x.cap,8n,3n,1,active]),24n);
       }else{
         assert.equal(x.check("report",[x.cap,8n,3n]),11n);
         words[0]=kind==="s32"?-20:-20n;
         assert.equal(x.check("positive",[x.cap,8n,3n]),1n);
+        words[0]=kind==="s32"?-20:-20n;
+        assert.equal(x.check("difference",[x.cap,8n,3n]),24n);
+        words[0]=kind==="s32"?-20:-20n;
+        assert.equal(x.check("guarded",[x.cap,8n,3n,0]),4n);
+        words[0]=kind==="s32"?-20:-20n;
+        assert.equal(x.check("guarded",[x.cap,8n,3n,1]),24n);
       }
       execute(dir,kind+"-demand-"+mode,x);
       execute(dir,kind+"-demand-stack-"+mode,{machine:x.baseline,records:x.baselineRecords});
@@ -205,18 +222,22 @@ test("direct x86-64 record kernels execute the same GS transitions without a WAS
     "fn step(s:ints,i:int,k:int)->ints=ints_set(s,i,ints_get(s,i,0)+k);",
     "fn stage(s:ints,n:int,k:int)->ints=iterate(step,n,s,k);",
     "fn report(s:ints,n:int,k:int)->int=ints_get(stage(s,n,k),0,0)+ints_get(stage(s,n,k),1,0);",
-    "fn read(s:ints,i:int)->int=ints_get(s,i,-77);"
+    "fn read(s:ints,i:int)->int=ints_get(s,i,-77);",
+    "fn report_old(s:ints,n:int,k:int)->int=ints_get(stage(s,n,k),0,0)+ints_get(s,0,0);"
   ].join("\n"));
   for(const kind of ["s32","safe64"]){
     const width=kind==="s32"?4:8,options={fields:[{base:0,stride:width,offset:0,kind}],
-      entries:["stage","report"],entryDomains:{stage:{n:[0,100],k:[-100,100]},report:{n:[0,100],k:[-100,100]}},
+      entries:["stage","report","report_old"],entryDomains:{stage:{n:[0,100],k:[-100,100]},report:{n:[0,100],k:[-100,100]},report_old:{n:[0,100],k:[-100,100]}},
       ownedScalarEntries:"consume",relocatable:true,wordABI:true};
     const x=compileCases(relocated,options),view=kind==="s32"?new Int32Array(x.memory.buffer,0,x.cap):
       new BigInt64Array(x.memory.buffer,0,x.cap);
     const word=v=>kind==="s32"?v:BigInt(v);
     view.fill(word(-100));view.set([word(10),word(20)],16);view.set([word(30),word(40)],48);
+    const old=x.check("report_old$capture$0",[8,16*width,2n,3n]);
+    assert.equal(old,10n);
     x.check("stage",[8,16*width,2n,3n]);
     assert.equal(x.check("report",[8,16*width,2n,3n]),36n);
+    assert.equal(x.check("report_old",[8,16*width,2n,3n,old]),23n);
     assert.equal(x.check("report",[8,48*width,2n,3n]),70n);
     x.check("stage",[8,48*width,2n,-5n]);
     assert.equal(x.check("report",[8,48*width,2n,-5n]),60n);

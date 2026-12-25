@@ -172,3 +172,28 @@ test("fixed-product behavioral and guarded task certificates share exact scalar 
     }finally{await v.close();}
   }
 });
+
+test("guarded semantic execution equivalence is independently checkable without a solver",async()=>{
+  const old=compileNative("fn leaf(x:int)->int requires x>=0=x+x; fn f(x:int)->int requires x>=0=leaf(x);");
+  const current=compileNative("fn leaf(y:int)->int requires 2*y>=-1=2*y; fn f(y:int)->int requires !(y<0)=leaf(y+0);");
+  const bad=compileNative("fn leaf(y:int)->int requires y>=1=2*y; fn f(y:int)->int requires !(y<0)=leaf(y+0);");
+  const v=await createNativeVerifier({solver:"native"});
+  try{
+    const report=await v.compareBehavior(old,current);
+    assert.equal(report.status,"preserved");
+    assert.equal(report.semanticEquivalent,2);assert.equal(report.checked,0);
+    assert.equal(report.nativeChecked,0);assert.equal(report.externalChecked,0);
+    for(const name of ["leaf","f"]){
+      const selector={kind:"behavior",function:name};
+      const {status,certificate}=await v.relationCertificate(old,current,selector);
+      assert.equal(status,"available");
+      assert.equal(certificate.method,"semantic-execution-identity");
+      assert.equal(verifyNativeRelationCertificate(old,current,selector,certificate).status,"verified");
+      assert.equal(verifyNativeRelationCertificate(old,current,selector,{...certificate,semanticExecutionHash:"0".repeat(64)}).status,"rejected");
+      assert.equal(verifyNativeRelationCertificate(old,bad,selector,certificate).status,"rejected");
+    }
+    const changed=await v.compareBehavior(old,bad);
+    assert.equal(changed.status,"changed");assert.equal(changed.semanticEquivalent,0);
+    assert.equal(changed.functions.find(f=>f.name==="f").status,"changed");
+  }finally{await v.close();}
+});

@@ -54,6 +54,84 @@ if(process.argv.includes("--wire")){
     scope:"Equal canonical DAG bytes and node order; fresh object readers including hash validation; in-memory object map, no storage I/O or model inference."},null,2));
   process.exit(0);
 }
+if(process.argv.includes("--membership")){
+  const {verifyNativeContextMembership}=await import("../src/native-context-membership.mjs");
+  const {encodeNativeContextMembershipInput,createNativeContextMembershipRunner}=await import("../src/native-context-membership-machine.mjs");
+  const {compileContextMembershipWasm}=await import("./build-native-context-membership.mjs");
+  const directory=mkdtempSync(path.join(tmpdir(),"gs-context-membership-benchmark-")),project=path.join(directory,"project"),
+    samples={full:[],sparse:[],witnessed:[],delta:[]};
+  let last,reference;
+  try{
+    store=openNativeStore(project,{indexCheckpoints:false});store.initialize(program);store.close();store=undefined;
+    for(let repeat=0;repeat<repeats;repeat++){
+      const modes=Object.keys(samples);if(repeat%2)modes.reverse();
+      for(const mode of modes){
+        const opened=performance.now();store=openNativeStore(project,{indexCheckpoints:false});const openMs=performance.now()-opened;
+        try{
+          let cache,cachePreparationMs;
+          const request={indices:[i],includeMembership:mode!=="sparse"};
+          if(mode==="delta"){
+            const before=performance.now(),previous=store.context({indices:[i],includeMembership:true}),
+              checked=verifyNativeContextMembership(previous,{expectedRoot:program.semanticHash,minimumMode:"implementation"});
+            cache=new Map([...checked.directoryObjects,...checked.content.objects]);request.knownObjects=[...cache.keys()];
+            cachePreparationMs=performance.now()-before;
+          }
+          const started=performance.now(),cpu=process.cpuUsage();
+          const result=mode==="full"?exportNativeProgramGraph(store.head().program):store.context(request);
+          const queryMs=performance.now()-started,used=process.cpuUsage(cpu);
+          assert.equal(result.semanticHash,program.semanticHash);
+          if(mode==="full")reference=new Map(result.objects);
+          else assert.equal(result.functions[0].body,nativeExpressionObjectHash(program.functions[i].body));
+          let verifyMs,verified;
+          if(mode==="witnessed"||mode==="delta"){
+            const start=performance.now();
+            verified=verifyNativeContextMembership(result,{expectedRoot:program.semanticHash,requiredIndices:[i],minimumMode:"implementation",loadKnownObject:cache?key=>cache.get(key):undefined});
+            verifyMs=performance.now()-start;if(mode==="witnessed")last=result;
+          }
+          samples[mode].push({openMs,queryMs,queryCpuMs:(used.user+used.system)/1000,responseBytes:bytes(result),
+            requestBytes:mode==="full"?0:bytes(request),roundTripBytes:bytes(result)+(mode==="full"?0:bytes(request)),cachePreparationMs,
+            ...(verifyMs===undefined?{}:{verifyMs,proofBytes:bytes(result.membership),indexObjects:verified.checked.indexObjects,transmittedIndexObjects:result.membership.index.length,
+              expressionObjects:verified.checked.expressionObjects}),storageRead:result.storageRead});
+        }finally{store.close();store=undefined;}
+      }
+    }
+    const verified=verifyNativeContextMembership(last,{expectedRoot:program.semanticHash,minimumMode:"implementation"});
+    for(const fn of verified.functions)assert.deepEqual(fn.descriptor,reference.get(fn.functionHash));
+    for(const [hash,obj] of verified.content.objects)assert.deepEqual(obj,reference.get(hash));
+    const built=performance.now(),artifact=compileContextMembershipWasm(),buildMs=performance.now()-built,
+      runner=createNativeContextMembershipRunner(artifact.bytes),input=encodeNativeContextMembershipInput(last,{expectedRoot:program.semanticHash,ordinal:i}),
+      loops=100,measurements=[];
+    assert.equal(runner.verify(input),true);
+    for(let repeat=0;repeat<repeats;repeat++){
+      const started=performance.now(),cpu=process.cpuUsage();
+      for(let j=0;j<loops;j++)assert.equal(runner.verify(input),true);
+      const used=process.cpuUsage(cpu);
+      measurements.push({perCheckMs:(performance.now()-started)/loops,perCheckCpuMs:(used.user+used.system)/1000/loops});
+    }
+    const medians=Object.fromEntries(Object.entries(samples).map(([mode,values])=>[mode,
+      Object.fromEntries(["openMs","queryMs","queryCpuMs","responseBytes","requestBytes","roundTripBytes",...(mode==="witnessed"||mode==="delta"?["verifyMs","proofBytes","indexObjects","transmittedIndexObjects","expressionObjects"]:[])].map(key=>[key,median(values.map(s=>s[key]))]))]));
+    const {readFileSync}=await import("node:fs"),{createHash}=await import("node:crypto"),{execFileSync}=await import("node:child_process");
+    const sourceHashes=Object.fromEntries(["src/native-context.mjs","src/native-context-membership.mjs","src/native-context-membership-machine.mjs",
+      "src/native-program-codec.mjs","src/selfhost/context-membership.gs","src/selfhost/sha256.gs","scripts/benchmark-native-context.mjs"].map(file=>
+      [file,createHash("sha256").update(readFileSync(new URL("../"+file,import.meta.url))).digest("hex")]));
+    console.log(JSON.stringify({schema:"gs-code/native-context-membership-benchmark-v1",functions:count,depth,repeats,
+      provenance:{gitHead:execFileSync("git",["rev-parse","HEAD"],{encoding:"utf8"}).trim(),node:process.version,platform:process.platform,arch:process.arch,sourceHashes},
+      semanticHash:program.semanticHash,selectedOrdinal:i,samples,medians,
+      overhead:{additionalResponseBytes:medians.witnessed.responseBytes-medians.sparse.responseBytes,
+        additionalResponsePercent:100*(medians.witnessed.responseBytes/medians.sparse.responseBytes-1)},
+      reuse:{responseSavedBytes:medians.witnessed.responseBytes-medians.delta.responseBytes,
+        totalWireSavedBytes:medians.witnessed.roundTripBytes-medians.delta.roundTripBytes,
+        totalWireSavedPercent:100*(1-medians.delta.roundTripBytes/medians.witnessed.roundTripBytes),
+        note:"Actual known-object hash request included; prior authenticated cache preparation is separate and reported in delta samples. Cached bytes are rehashed, not trusted."},
+      wholeGraphReference:{bytes:medians.full.responseBytes,ratioToWitnessed:medians.full.responseBytes/medians.witnessed.responseBytes,
+        note:"Sparse context already existed. This ratio is not an improvement newly caused by membership authentication."},
+      gsKernel:{wasmBytes:artifact.bytes.length,buildMs,inputBytes:input.length,loopsPerSample:loops,
+        perCheckMs:median(measurements.map(m=>m.perCheckMs)),perCheckCpuMs:median(measurements.map(m=>m.perCheckCpuMs)),
+        scope:"Single function descriptor membership only; the hosted verifier additionally checks selected expression content. Compilation excluded from check timings."},
+      exactCanonicalParity:true,scope:"Alternated separately reopened same native store; opening timed separately. New feature is portable authentication at existing sparse granularity, not discovery of sparse context. JSON bytes are not tokens. No model inference, GPU, energy or whole-program behavioral proof measured."},null,2));
+  }finally{store?.close();rmSync(directory,{recursive:true,force:true});}
+  process.exit(0);
+}
 const dir=mkdtempSync(path.join(tmpdir(),"gs-context-benchmark-")),project=path.join(dir,"project");
 const samples={full:[],named:[],ordinal:[],objects:[],delta:[]};
 try{

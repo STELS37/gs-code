@@ -397,3 +397,47 @@ test("multi-predecessor lifetime placement preserves immutable captures and repe
   for(const event of [{reads:[0],write:0,bytes:8},{reads:[],read:0,write:0,bytes:8},{reads:[-1],write:0,bytes:8}])
     assert.throws(()=>planStorageTransfers([event]),/invalid version read/);
 });
+
+
+test("arena capacity summary is the largest exact aligned free extent, including its extendible tail",()=>{
+  let state=835173;const random=n=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return (state>>>8)%n;};
+  for(const strategy of ["first-fit","best-fit"])for(const reuse of [true,false]){
+    for(const alignment of [1,3,8,17]){
+      const capacity=50003,arena=createStorageArena({alignment,capacity,strategy,reuse}),live=new Map();
+      function oracle(){
+        let cursor=0,largest=0;
+        if(reuse){
+          for(const [offset,length] of [...live].sort((a,b)=>a[0]-b[0])){
+            largest=Math.max(largest,offset-cursor);cursor=offset+length;
+          }
+        }else cursor=arena.byteLength;
+        const tail=capacity-cursor;
+        return Math.max(largest,tail-tail%alignment);
+      }
+      for(let i=0;i<1000;i++){
+        assert.equal(arena.availableBytes,oracle());
+        if(live.size&&random(4)===0){
+          const [offset,length]=[...live][random(live.size)];arena.release(offset,length);live.delete(offset);
+        }else{
+          const bytes=1+random(1700);
+          if(bytes>arena.availableBytes)assert.throws(()=>arena.allocate(bytes),/capacity/);
+          else{const offset=arena.allocate(bytes);live.set(offset,Math.ceil(bytes/alignment)*alignment);}
+        }
+      }
+      for(const [offset,length] of live)arena.release(offset,length);
+      assert.equal(arena.availableBytes,reuse?capacity-capacity%alignment:oracle());
+    }
+  }
+  // Exercise the promoted tree's cached maximum and its tail coalescing.
+  for(const strategy of ["first-fit","best-fit"]){
+    const arena=createStorageArena({alignment:8,capacity:160008,strategy}),holes=[],guards=[];
+    for(let i=0;i<5000;i++){holes.push([arena.allocate(8+8*(i%3)),8+8*(i%3)]);guards.push(arena.allocate(8));}
+    for(const [p,n] of holes)arena.release(p,n);
+    assert.equal(arena.metadata.representation,"packed-avl");
+    assert.equal(arena.availableBytes,160008-arena.byteLength);
+    arena.release(guards.pop(),8);
+    assert.equal(arena.availableBytes,160008-arena.byteLength+8+8*(4999%3)+8);
+    for(const p of guards)arena.release(p,8);
+    assert.equal(arena.availableBytes,160008);
+  }
+});

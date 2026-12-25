@@ -95,3 +95,27 @@ test("a streamed canonical array has exactly the ordinary JSON identity and chec
   for(const chunk of chunks){if(chunk.includes("xxx"))break;}
   assert.equal(closed,true);
 });
+
+test("canonical fragments retain exact JSON only for already immutable plain data",async()=>{
+  const {createCanonicalFragmentCache,hashObject,jsonChunks}=await import("../src/snapshot.mjs");
+  const cache=createCanonicalFragmentCache();
+  const valid=Object.freeze({z:"𐐀😀\ud800",a:Object.freeze([undefined,NaN,null,-0,Object.freeze({"10":true,"2":false})]),omit:undefined});
+  assert.equal(cache.remember(valid),[...jsonChunks(valid)].join(""));
+  assert.equal(hashObject({v:valid},{fragmentCache:cache}),hashObject({v:valid}));
+  assert.equal([...jsonChunks({v:valid},{fragmentCache:cache,space:2})].join(""),[...jsonChunks({v:valid},{space:2})].join(""));
+  const child={value:1},shallow=Object.freeze({child});
+  assert.equal(cache.remember(shallow),undefined);
+  child.value=2;
+  assert.equal(hashObject(shallow,{fragmentCache:cache}),hashObject(shallow));
+  assert.equal(Object.isFrozen(child),false);
+  let value=1;
+  const getter=Object.freeze({get value(){return value;}});
+  assert.equal(cache.remember(getter),undefined);
+  value=2;
+  assert.equal(hashObject(getter,{fragmentCache:cache}),hashObject({value:2}));
+  const proxy=new Proxy(Object.freeze({value:1}),{});
+  assert.equal(cache.remember(proxy),undefined);
+  const cycle={};cycle.self=cycle;Object.freeze(cycle);
+  assert.equal(cache.remember(cycle),undefined);
+  assert.throws(()=>hashObject(cycle,{fragmentCache:cache}),/Circular JSON/);
+});

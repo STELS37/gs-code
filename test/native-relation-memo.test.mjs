@@ -87,10 +87,21 @@ test("nonlinear relational evidence retains the backend that established it",asy
   assert.equal(first.goals.status,"proven");assert.equal(first.impact.status,"changed");
   assert.equal(first.goals.externalChecked,1);assert.equal(first.impact.externalChecked,1);
   const native=await run("native");
-  assert.equal(native.goals.status,"not-established");assert.equal(native.impact.status,"not-established");
+  assert.equal(native.goals.status,"not-established");
+  // The nonlinear proof is still external-only. Behavior change can now
+  // be established independently by the native generated witness path.
+  assert.equal(native.impact.status,"changed");
+  assert.equal(native.impact.externalChecked,0);assert.equal(native.impact.nativeChecked,1);
+  assert.equal(native.impact.functions[0].method,"generated-counterexample");
+  const witness=native.impact.functions[0].counterexample;
+  const x=BigInt(witness.arguments.x),y=BigInt(witness.arguments.y);
+  assert.ok(x>=0n&&y>=0n&&x*y!==0n);
+  assert.deepEqual(witness.before,{status:"ok",value:"0"});
+  assert.deepEqual(witness.after,{status:"ok",value:String(x*y)});
   assert.equal(native.goals.persistent.hits,0);assert.equal(native.impact.persistent.hits,0);
   const automatic=await run("auto");
   assert.equal(automatic.goals.status,"proven");assert.equal(automatic.impact.status,"changed");
   assert.equal(automatic.goals.persistent.hits,1);assert.equal(automatic.impact.persistent.hits,1);
+  assert.equal(automatic.impact.functions[0].method,"generated-counterexample");
   assert.equal(automatic.goals.externalChecked+automatic.impact.externalChecked,0);
 });

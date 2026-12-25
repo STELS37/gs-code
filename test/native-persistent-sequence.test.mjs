@@ -8,6 +8,38 @@ import {planNativeSequenceDelta,applyNativeSequenceDelta} from "../src/native-se
 import {compileNativeApplicationModel,createNativeProjection} from "../src/native-projection.mjs";
 import {batchNativeState,establishNativeState,prepareNativeStateRequest} from "../src/native-state.mjs";
 const initial=Array.from({length:10000},(_,i)=>BigInt(i));
+test("machine word sealing preserves immutable signed, unsigned and wide packed values",async()=>{
+  const {persistNativeSequenceWords,copyNativeSequenceWords,nativeSequenceDecimalValues,
+    nativeSequenceOrderedBound,nativeOrderedStorageStats}=await import("../src/native-persistent-sequence.mjs");
+  for(const [Type,seed] of [[Int32Array,-4096n],[Uint32Array,2147483648n],[BigInt64Array,9007199254730000n]]){
+    const values=Array.from({length:2048},(_,i)=>seed+BigInt(i)),
+      words=Type===BigInt64Array?Type.from(values):Type.from(values,Number);
+    const sealed=persistNativeSequenceWords(words);
+    assert.ok(isNativePersistentSequence(sealed.value));
+    assert.equal(sealed.copiedBytes,words.byteLength);assert.equal(sealed.reusedCells,0);
+    assert.deepEqual(Array.from(sealed.value),values);
+    assert.deepEqual(Array.from(nativeSequenceDecimalValues(sealed.value)),values.map(String));
+    assert.deepEqual(encodeNativePersistentSequence(sealed.value),values.map(String));
+    const next=new Type(words);
+    next[129]=Type===BigInt64Array?seed+10000n:Number(seed+10000n);
+    const edited=persistNativeSequenceWords(next,sealed.value);
+    assert.equal(edited.copiedCells,128);assert.equal(edited.reusedCells,1920);
+    assert.equal(nativeSequenceAt(edited.value,129),seed+10000n);
+    assert.equal(nativeSequenceAt(sealed.value,129),values[129]);
+    const same=persistNativeSequenceWords(words,sealed.value);
+    assert.equal(same.value,sealed.value);assert.equal(same.copiedBytes,0);
+    const actual=new Type(words.length);assert.ok(copyNativeSequenceWords(edited.value,actual));
+    assert.deepEqual(actual,next);
+    assert.equal(nativeSequenceCommonEdge(sealed.value,edited.value),129);
+    assert.equal(nativeSequenceOrderedBound(sealed.value,seed+1000n),1000);
+    assert.equal(nativeOrderedStorageStats(sealed.value).packedBytes,words.byteLength);
+    // A caller can reuse or overwrite the original workspace safely.
+    words.fill(Type===BigInt64Array?0n:0);
+    assert.equal(nativeSequenceAt(sealed.value,129),values[129]);
+  }
+  assert.throws(()=>persistNativeSequenceWords(BigInt64Array.of(9007199254740992n)),/inexact machine output/);
+});
+
 test("persistent updates share exactly the unchanged blocks and preserve prior roots",()=>{
   const a=persistentNativeSequence(initial),b=nativeSequenceSet(a,7000n,-5n);
   assert.equal(isNativePersistentSequence(a),true);

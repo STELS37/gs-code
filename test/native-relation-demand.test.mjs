@@ -142,3 +142,111 @@ test("secondary buckets adapt to actual multiplicity without changing lookup sem
   e.apply({expectedRevision:2,changes:[erase("a",3)]});
   assert.equal(read(8),null);assert.equal(e.storageStats().singletonBuckets,1);
 });
+
+test("group-key restrictions and separable join equalities avoid unrelated aggregate rows",()=>{
+  const model=`relation members(chat:int,user:int,bias:int) key(chat,user);
+    relation messages(id:int,chat:int,album:text,value:int,visible:bool) key(id);
+    join events from members,messages on (left.chat,right.chat) where right.visible
+      select chat:int=left.chat,user:int=left.user,source_chat:int=right.chat,album:text=right.album,
+        code:int=left.bias+right.value,value:int=right.value;
+    group units from events by chat:int=row.chat,user:int=row.user,album:text=row.album
+      aggregate total=sum(row.value),n=count();
+    group totals from units by chat:int=row.chat,user:int=row.user aggregate albums=count(),total=sum(row.total);
+    group detailed from events by chat:int=row.chat,user:int=row.user,source_chat:int=row.source_chat,
+      album:text=row.album,code:int=row.code aggregate n=count();`;
+  const initial={members:[],messages:[]};
+  for(let c=1;c<=40;c++){
+    initial.members.push({chat:c,user:c,bias:4});
+    for(let j=0;j<8;j++)initial.messages.push({id:c*10+j,chat:c,album:j<2?"A":"B",value:j-1,visible:j!==7});
+  }
+  const residency={adaptive:false,pointMemo:{minWork:0}};
+  const a=createNativeRelations(model,{initial,residency}),b=createNativeRelations(model,{initial,residency:{pointMemo:false}});
+  for(const relation of ["units","totals","detailed"])b.query({relation,limit:0});
+  const key={chat:1,user:1},unit={...key,album:"A"};
+  const u=a.query({relation:"units",key:unit});
+  assert.deepEqual(u.row,{chat:"1",user:"1",album:"A",total:"-1",n:"2"});
+  assert.equal(u.work.joinPairs,2); // fused chat/album restriction, not the whole chat
+  const t=a.query({relation:"totals",key});
+  assert.deepEqual(t.row,b.query({relation:"totals",key}).row);
+  assert.equal(t.work.materializedFallbacks,0);
+  assert.equal(t.work.joinPairs,8);
+  assert.deepEqual(active(a),[]);
+  const detail={...unit,source_chat:1,code:4};
+  const d=a.query({relation:"detailed",key:detail});
+  assert.deepEqual(d.row,b.query({relation:"detailed",key:detail}).row);
+  assert.equal(d.row.n,"1");assert.equal(d.work.joinPairs,2);
+  // Conflicting restrictions on the two sides of the same join key are empty.
+  const impossible=a.query({relation:"detailed",key:{...detail,source_chat:2}});
+  assert.equal(impossible.row,null);assert.equal(impossible.work.joinPairs,0);
+  // A mixed residual expression still filters all selected pairs exactly.
+  assert.equal(a.query({relation:"detailed",key:{...detail,code:99}}).row,null);
+  const targets=[{relation:"units",key:unit},{relation:"totals",key},{relation:"detailed",key:detail}];
+  for(const q of targets){a.query(q);a.query(q);assert.equal(a.query(q).work.memoHits,1);}
+  const batches=[
+    [update("messages",{id:10,chat:1,album:"B",value:5,visible:true})],
+    [erase("messages",11),update("messages",{id:20,chat:1,album:"A",value:0,visible:true})],
+    [update("members",{chat:1,user:1,bias:2}),update("messages",{id:20,chat:1,album:"A",value:2,visible:true})],
+    [erase("messages",20)]
+  ];
+  for(let i=0;i<batches.length;i++){
+    const req={expectedRevision:i,changes:batches[i]};
+    const r=a.apply(req);b.apply(req);
+    assert.equal(r.work.incrementalFallbacks,0);
+    for(const q of targets){const actual=a.query(q);assert.deepEqual(actual.row,b.query(q).row);assert.equal(actual.work.memoHits,1);}
+    assert.equal(a.storageStats().derivedRows,0);
+  }
+  assert.equal(a.query({relation:"units",key:unit}).row,null);
+});
+
+test("computed grouping-key pullbacks preserve zero-sum groups and filter membership",()=>{
+  const model=`relation r(id:int,k:int,t:int,v:int,enabled:bool) key(id);
+    group g from r where row.enabled by shifted:int=row.k+1,tag:int=row.t aggregate sum=sum(row.v);
+    group g2 from g by code:int=row.shifted*2 aggregate n=count(),sum=sum(row.sum);`;
+  const initial={r:[{id:1,k:3,t:1,v:4,enabled:true},{id:2,k:3,t:1,v:-4,enabled:true},
+    {id:3,k:3,t:2,v:0,enabled:true},{id:4,k:3,t:3,v:99,enabled:false},{id:5,k:4,t:1,v:10,enabled:true}]};
+  const e=createNativeRelations(model,{initial,residency:{adaptive:false,pointMemo:{minWork:0}}});
+  const q={relation:"g2",key:{code:8}};
+  const first=e.query(q);
+  assert.deepEqual(first.row,{code:"8",n:"2",sum:"0"});
+  assert.equal(first.work.materializedFallbacks,0);assert.equal(e.storageStats().derivedRows,0);
+  e.query(q);assert.equal(e.query(q).work.memoHits,1);
+  const r=e.apply({expectedRevision:0,changes:[erase("r",1),erase("r",2),update("r",{id:4,k:3,t:3,v:99,enabled:true})]});
+  assert.equal(r.work.incrementalFallbacks,0);
+  assert.deepEqual(e.query(q).row,{code:"8",n:"2",sum:"99"});
+  assert.equal(e.query(q).work.memoHits,1);
+  assert.equal(e.storageStats().derivedRows,0);
+});
+
+test("transactional partial composite lookups reuse an existing index instead of scanning unrelated rows",()=>{
+  const model=`relation membership(chat:int,user:int) key(chat,user);
+    relation message(id:int,chat:int,album:text,value:int) key(id);
+    join visible from membership,message on (left.chat,right.chat)
+      select chat:int=left.chat,user:int=left.user,album:text=right.album,value:int=right.value;
+    group units from visible by chat:int=row.chat,user:int=row.user,album:text=row.album aggregate total=sum(row.value);
+    group counts from units by chat:int=row.chat,user:int=row.user aggregate n=count(),total=sum(row.total);`;
+  const initial={membership:[],message:[]};
+  for(let c=1;c<=250;c++){
+    initial.membership.push({chat:c,user:c});
+    for(let j=0;j<10;j++)initial.message.push({id:c*10+j,chat:c,album:j%2?"B":"A",value:1});
+  }
+  const e=createNativeRelations(model,{initial,residency:{adaptive:false,pointMemo:{minWork:0},deltaWork:1000}});
+  const request={relation:"counts",key:{chat:1,user:1}};
+  assert.deepEqual(e.query(request).row,{chat:"1",user:"1",n:"2",total:"10"});
+  e.query(request);assert.equal(e.query(request).work.memoHits,1);
+  const indexes=e.storageStats().indexes;
+  // The cold demand builds a chat index, not a chat/album index. Updating an
+  // inner group requires the latter logically; a full scan would exhaust the
+  // 1,000-work budget before inspecting the 2,500 stored messages.
+  const r=e.apply({expectedRevision:0,changes:[update("message",{id:10,chat:1,album:"B",value:7})]});
+  assert.equal(r.work.incrementalFallbacks,0);
+  assert.ok(r.work.incrementalWork<1000);
+  assert.equal(e.storageStats().indexes,indexes);
+  assert.equal(e.storageStats().derivedRows,0);
+  const after=e.query(request);
+  assert.equal(after.work.memoHits,1);
+  assert.deepEqual(after.row,{chat:"1",user:"1",n:"2",total:"16"});
+  const unrelated=e.apply({expectedRevision:1,changes:[update("message",{id:2500,chat:250,album:"B",value:19})]});
+  assert.equal(unrelated.work.incrementalFallbacks,0);
+  assert.equal(e.query(request).work.memoHits,1);
+  assert.deepEqual(e.query(request).row,after.row);
+});

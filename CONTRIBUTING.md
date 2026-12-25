@@ -1,6 +1,6 @@
 # Contributing to GS Code
 
-Welcome contributions, experiments and reproducible bug reports. Use GitHub issues and pull requests to discuss changes.
+Welcome contributions, experiments and reproducible bug reports. Use GitHub issues and pull requests to discuss changes. Read the [project vision](docs/VISION.md) for first-principles engineering, dependency-exit priorities and acceptance criteria. Propose alternatives based on system-wide evidence rather than novelty alone.
 
 Start with `npm ci`, then `npm test` and `npm run docs`. Changes to the analyzer are best accompanied by a small fixture exhibiting the affected behavior. Include expected edges, source provenance and uncertainty. An unresolved dependency is useful evidence; a guessed edge must not be presented as a proven one.
 

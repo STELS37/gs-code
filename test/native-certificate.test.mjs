@@ -69,6 +69,51 @@ test("ordinary verification produces evidence once and can retrieve it from a ne
     assert.equal(report.checked,0);assert.equal(report.persistent.hits,1);
   }finally{await v.close();}
 });
+test("counted polynomial observations clear exact denominators before proof and replay",async()=>{
+  const step="fn step(a:int,i:int)->int=a+i*i;",
+    formula="n*(n-1)*(2*n-1)",
+    source=step+
+      "fn sums(n:int)->int requires n>=0 && n>=10 ensures 6*result=="+formula+"=iterate(step,n,0);"+
+      "fn squared(n:int)->int requires n>=0 ensures 36*result*result==n*n*(n-1)*(n-1)*(2*n-1)*(2*n-1)=iterate(step,n,0);"+
+      "fn bounded(n:int,b:int)->int requires n>=0 && b>=0 ensures 6*result>="+formula+"=iterate(step,n,b);"+
+      "fn unguarded(n:int)->int ensures 6*result==(n>=0 ? "+formula+" : 0)=iterate(step,n,0);"+
+      "fn bad(n:int)->int requires n>=0 ensures 6*result=="+formula+"+1=iterate(step,n,0);"+
+      "fn negative(n:int)->int ensures 6*result=="+formula+"=iterate(step,n,0);"+
+      "fn badbound(n:int,b:int)->int requires n>=0 && b>=-1 ensures 6*result>="+formula+"=iterate(step,n,b);";
+  const program=compileNative(source),v=await createNativeVerifier({solver:"native",proofSpace:false});
+  try{
+    const report=await v.checkProgram(program);
+    for(const name of ["sums","squared","bounded","unguarded"]){
+      const result=report.functions.find(f=>f.name===name),evidence=createNativeCertificate(program,name);
+      assert.equal(result.status,"proven",name);assert.equal(evidence.status,"proven",name);
+      assert.equal(verifyNativeCertificate(program,name,evidence.certificate).status,"verified",name);
+      if(name==="sums"){
+        assert.equal(evidence.certificate.method,"total-observation-equation");
+        assert.equal(evidence.certificate.domainWitness["$0"],"10");
+        assert.equal(verifyNativeCertificate(program,name,{...evidence.certificate,domainWitness:{"$0":"0"}}).status,"rejected");
+      }
+      if(name==="bounded"){
+        assert.equal(evidence.certificate.lowering,"scaled-observation-v1");
+        const {lowering,...legacy}=evidence.certificate;
+        assert.equal(verifyNativeCertificate(program,name,legacy).status,"rejected");
+        assert.equal(verifyNativeCertificate(program,name,{...evidence.certificate,lowering:"untrusted"}).status,"rejected");
+      }
+    }
+    for(const name of ["bad","negative","badbound"]){
+      const result=report.functions.find(f=>f.name===name),evidence=createNativeCertificate(program,name);
+      assert.equal(result.status,"failed",name);assert.equal(evidence.status,"failed",name);
+      assert.deepEqual(result.counterexample.failedPostconditions,[1]);assert.deepEqual(evidence.counterexample.failedPostconditions,[1]);
+    }
+    assert.ok(BigInt(report.functions.find(f=>f.name==="negative").counterexample.arguments.n)<0n);
+  }finally{await v.close();}
+  // The zero-count recurrence still eagerly evaluates a partial capture.
+  // Clearing a denominator cannot erase that callable's admission.
+  const partial="fn positive(x:int)->int requires x>0=x; "+
+    "fn step(a:int,i:int,c:int)->int=a+i*i+c-c; "+
+    "fn f(n:int,x:int)->int ensures 6*result==(n>=0 ? n*(n-1)*(2*n-1) : 0)=iterate(step,n,0,positive(x));";
+  assert.notEqual(createNativeCertificate(partial,"f").status,"proven");
+});
+
 test("finite result sets have independently replayable certificates, without scalar search",async t=>{
   const dir=mkdtempSync(path.join(tmpdir(),"gs-finite-certificate-"));
   t.after(()=>rmSync(dir,{recursive:true,force:true}));

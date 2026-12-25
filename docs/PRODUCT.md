@@ -1,7 +1,6 @@
 # Product and ecosystem architecture
 
-GS Code is a public engineering platform whose value is reducing unintended
-software regressions. The source-available core is designed to be useful
+GS Code is an AI-native language and engineering platform designed to reduce total software creation, verification, execution and evolution cost, including unintended regressions. The [project vision](VISION.md) defines the self-hosting and dependency-independent core as a target; the existing hosted implementation and optional integrations are adoption paths, not permanent requirements. The source-available core is designed to be useful
 locally, including in noncompeting commercial development, under the repository
 license. The commercial services below are product directions, not existing
 paid services.

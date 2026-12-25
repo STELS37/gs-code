@@ -76,3 +76,13 @@ test("wide source-owned search compacts original ordinals without overwriting fu
   assert.deepEqual(requests,before);
   assert.deepEqual(runNativeProgram(program,"index_lookup_ordinal_compact",{requests:[0,0,0],rows:words,stride,count:0}),[1n,12n,0n]);
 });
+
+test("the reusable ELF and receipt reproduce the exact source-owned bootstrap image",()=>{
+  const program=compileNative(source),targets=bootstrapTargets.filter(t=>t.source==="selfhost/index-search.gs"&&t.target.startsWith("linux-"));
+  assert.equal(targets.length,2);
+  for(const target of targets){
+    const file=new URL("../src/"+target.output,import.meta.url),expected=emitBootstrapTarget(program,target);
+    if(target.binary)assert.deepEqual(readFileSync(file),expected);
+    else assert.equal(readFileSync(file,"utf8"),expected);
+  }
+});

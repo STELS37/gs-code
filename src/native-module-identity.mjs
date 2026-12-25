@@ -2,7 +2,7 @@
 // the actual host syntax, not an independently maintained source manifest.
 // Runtime data passed to a function belongs to that function's input key.
 // Zero external dependencies: uses built-in JS/TS lexical scanner instead of TypeScript.
-import {readFileSync,readdirSync,statSync} from "node:fs";
+import {existsSync,readFileSync,readdirSync,statSync} from "node:fs";
 import {isBuiltin} from "node:module";
 import path from "node:path";
 import {hashObject,digest} from "./snapshot.mjs";
@@ -566,7 +566,7 @@ export function nativeModuleClosure({root,entries,lock,resources=[],previous,pro
     walk(base);
   }
   const dependencies=sorted(files.keys()).map(name=>[name,files.get(name)]),
-    lockDigest=lock===undefined?undefined:digest(readFileSync(lock));
+    lockDigest=lock===undefined?undefined:(existsSync(lock)?digest(readFileSync(lock)):"none");
   return {identity:hashObject(["gs-code/native-module-closure-v1",dependencies,lockDigest,
       process.versions.node,process.versions.v8]),
     files:dependencies.map(([name])=>name),packages:sorted(packages),

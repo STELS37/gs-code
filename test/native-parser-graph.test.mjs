@@ -249,6 +249,18 @@ test("frontend CLI builds and independently replays the canonical executable",{s
   assert.equal(run.status,0);assert.equal(decodeNativeFrontendOutput("x+1",run.stdout).expression.op,"add");
 }));
 
+test("native frontend runs its lexical and graph kernels within the verified kernel effect boundary",{skip:!linux},()=>temporary(dir=>{
+  const program=nativeFrontendProgram(),artifact=compileNativeLinuxFrontend(program,{isolate:true}),file=join(dir,"isolated-frontend");
+  assert.deepEqual(verifyNativeLinuxFrontend(program,artifact.image,{isolate:true}),artifact.manifest);
+  assert.deepEqual(artifact.manifest.runtime.isolation.allowed.map(r=>r.name),["read","write","mmap","exit"]);
+  assert.throws(()=>verifyNativeLinuxFrontend(program,compileNativeLinuxFrontend(program).image,{isolate:true}),/required Linux effect boundary/);
+  writeFileSync(file,artifact.image,{mode:0o700});
+  for(const source of ["x+1","f(1,2)","a<b+1<=c"]){
+    const r=spawnSync(file,[],{input:packed([units(source)]),env:{PATH:""},timeout:10000});
+    assert.equal(r.status,0,String(r.signal??r.error));assert.deepEqual(decodeNativeFrontendOutput(source,r.stdout).expression,parseNativeExpressionGraph(source).expression);
+  }
+}));
+
 test("native match syntax graph retains exact subject and scoped payload identities",()=>temporary(dir=>{
   const source='let v=x,s=variant(choice(a:int,b:int),"a",y) in match(s,a(x):v+x,b(x):v)';
   const hosted=parseNativeExpressionGraph(source);

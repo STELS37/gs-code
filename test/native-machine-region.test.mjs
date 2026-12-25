@@ -8,6 +8,7 @@ import {compileNative,runNativeProgram} from "../src/native-language.mjs";
 import {compileNativeLinuxFrontend} from "../src/native-machine-linux-frontend.mjs";
 import {verifyNativeLinuxFrontend} from "../src/native-machine-linux-frontend-verify.mjs";
 import {verifyNativeRegionMachine} from "../src/native-machine-region-verify.mjs";
+import {withNativeSourceCompiler} from "../src/native-machine-linux-source.mjs";
 const linux=process.platform==="linux"&&process.arch==="x64";
 const temp=fn=>{const dir=mkdtempSync(join(tmpdir(),"gs-region-native-"));try{return fn(dir)}finally{rmSync(dir,{recursive:true,force:true})}};
 const signedMin=-(1n<<63n),signedMax=(1n<<63n)-1n,edges=[signedMin,-1n,0n,1n,2n,3n,signedMax];
@@ -169,4 +170,104 @@ test("region source compiler and independent raw region verifier are available t
   };
   assert.deepEqual(cli("native-machine-region-check",input,"f",raw),verifyNativeRegionMachine(p,"f",bytes));
   assert.equal(cli("native-linux-frontend-check",exe,"--region").output.mode,"compiler-region");
+}));
+
+test("whole-region equality is checked for independent extents and guarded immutable payloads",{skip:!linux},()=>temp(dir=>{
+  const run=nativeCaller(dir),texts=["","a","b","aa","a\u0000","\ud800","\udfff","\uffff","\ud83d\ude00","a".repeat(8193)],
+    arrays=[[],[0n],[1n],[signedMin],[signedMax],[signedMin,0n,signedMax],[0n,0n],Array.from({length:8193},(_,i)=>BigInt(i))];
+  for(const [type,values] of [["text",texts],["ints",arrays]])for(const operator of ["==","!="]){
+    const source=`fn f(a:${type},b:${type})->int=a${operator}b?1:0;`,p=compileNative(source),bytes=candidate(dir,source),
+      proof=verifyNativeRegionMachine(p,"f",bytes);
+    assert.equal(proof.status,"verified");assert.equal(proof.evidence.sourceEqualities,1);assert.equal(proof.evidence.machineEqualities,1);
+    assert.ok(bytes.length<128,"whole-region code must not depend on runtime payload length");
+    for(const a of values)for(const b of values){
+      const args={a,b},expected=runNativeProgram(p,"f",args);
+      for(const side of ["l","r"])assert.equal(run(p,bytes,args,side),expected,source+" "+side);
+    }
+  }
+}));
+
+test("counted equality preserves every live implicit register across six-lane programs",{skip:!linux},()=>temp(dir=>{
+  const run=nativeCaller(dir),texts=["","a","b","\u0000\ud800\uffff"],cases=[
+    ["fn f(x:int,a:text,b:text,y:int)->int=a==b?x:y;",
+      texts.flatMap(a=>texts.map(b=>({a,b,x:signedMin,y:signedMax})))],
+    ["fn f(a:text,x:int,b:text,y:int)->int=a!=b?x:y;",
+      texts.flatMap(a=>texts.map(b=>({a,b,x:signedMin,y:signedMax})))],
+    ["fn f(a:text,b:text,c:text)->int=(a==b?1:0)+(b==c?2:0)+(c==a?4:0);",
+      texts.flatMap(a=>texts.flatMap(b=>texts.map(c=>({a,b,c}))))],
+    ["fn f(a:text,b:text,i:int)->int=(a==b?7:11)+text_at(a,i)+text_at(b,i);",
+      texts.flatMap(a=>texts.flatMap(b=>edges.map(i=>({a,b,i}))))],
+    ["fn f(a:ints,b:ints,i:int)->int=a==b?ints_get(a,i,19):ints_get(b,i,23);",
+      edges.flatMap(i=>[[],[signedMin,signedMax]].flatMap(a=>[[],[signedMin,signedMax],[signedMax,signedMin]].map(b=>({a,b,i}))))],
+    ["fn f(a:text,b:text)->int=g(a,b)?1:0; fn g(a:text,b:text)->bool=a==b;",
+      texts.flatMap(a=>texts.map(b=>({a,b})))],
+    ["fn f(a:text,b:text)->int=record(value:a)==record(value:b)?1:0;",
+      texts.flatMap(a=>texts.map(b=>({a,b})))],
+    ["fn f(a:text,b:text,c:bool)->int=(c?a:b)==b?1:0;",
+      texts.flatMap(a=>texts.flatMap(b=>[true,false].map(c=>({a,b,c}))))]
+  ];
+  for(const [source,samples] of cases){
+    const p=compileNative(source),bytes=candidate(dir,source),proof=verifyNativeRegionMachine(p,"f",bytes);
+    assert.equal(proof.status,"verified",source);
+    for(const args of samples)assert.equal(run(p,bytes,args),runNativeProgram(p,"f",args),source);
+  }
+}));
+
+test("region equality rejects altered counts, branch geometry, widths, direction and result normalization",{skip:!linux},()=>temp(dir=>{
+  const source="fn f(a:text,b:text)->int=a==b?1:0;",p=compileNative(source),bytes=candidate(dir,source),
+    branch=bytes.indexOf(Buffer.from([0x4c,0x39,0xd0,0x75])),repeat=bytes.indexOf(Buffer.from([0xfc,0xf3,0x66,0xa7]));
+  assert.ok(branch>=0&&repeat>branch);const end=repeat+4;
+  assert.equal(verifyNativeRegionMachine(p,"f",bytes).status,"verified");
+  const mutations=[[branch+3,0x74],[branch+4,bytes[branch+4]+1],[branch+4,bytes[branch+4]-1],
+    [branch+7,0xd1],[repeat,0xfd],[repeat+1,0xf2],[repeat+2,0x48],[repeat+3,0xa5],
+    [end+1,0x95],[end+4,0xbe]];
+  for(const [at,value] of mutations){
+    const bad=Buffer.from(bytes);bad[at]=value;
+    assert.throws(()=>verifyNativeRegionMachine(p,"f",bad),undefined,`mutation at ${at}`);
+  }
+  const integers="fn f(a:ints,b:ints)->int=a==b?1:0;";
+  assert.throws(()=>verifyNativeRegionMachine(compileNative(integers),"f",bytes),/region pairs/);
+  assert.throws(()=>verifyNativeRegionMachine(compileNative(source.replace("a==b","a!=b")),"f",bytes));
+  assert.equal(verifyNativeRegionMachine(compileNative(source.replace("a==b","b==a")),"f",bytes).status,"verified");
+  for(let length=branch;length<end+6;length++)assert.throws(()=>verifyNativeRegionMachine(p,"f",bytes.subarray(0,length)));
+}));
+
+test("equality decoder invalidates implicit registers until explicitly reloaded",{skip:!linux},()=>temp(dir=>{
+  const source="fn f(a:text,b:text)->int=a==b?1:0;",p=compileNative(source),bytes=candidate(dir,source),
+    receipt=verifyNativeRegionMachine(p,"f",bytes),end=bytes.indexOf(Buffer.from([0xfc,0xf3,0x66,0xa7]))+10,
+    frame=receipt.evidence.stackBytes;
+  assert.ok(end>10&&frame>0&&frame<128);
+  for(const modrm of [0xc8,0xf0,0xf8]){
+    const bad=Buffer.concat([bytes.subarray(0,end),Buffer.from([0x48,0x89,modrm,0x48,0x83,0xc4,frame,0xc3])]);
+    assert.throws(()=>verifyNativeRegionMachine(p,"f",bad),/uninitialized or nonvolatile register/);
+  }
+}));
+
+test("region equality matches deterministic randomized UTF-16 and full-width integers",{skip:!linux},()=>temp(dir=>{
+  const run=nativeCaller(dir);let seed=0x834f219bn;
+  function random(){seed=BigInt.asUintN(64,seed*6364136223846793005n+1442695040888963407n);return seed;}
+  for(const type of ["text","ints"]){
+    const source=`fn f(a:${type},b:${type})->int=a==b?1:0;`,p=compileNative(source),bytes=candidate(dir,source);
+    assert.equal(verifyNativeRegionMachine(p,"f",bytes).status,"verified");
+    for(let trial=0;trial<96;trial++){
+      const count=Number(random()%80n),raw=Array.from({length:count},()=>type==="text"?Number(random()&65535n):BigInt.asIntN(64,random())),other=raw.slice();
+      if(trial%3===1&&count)other[Number(random()%BigInt(count))]=type==="text"?Number(random()&65535n):BigInt.asIntN(64,random());
+      if(trial%3===2)other.push(type==="text"?0:0n);
+      const a=type==="text"?String.fromCharCode(...raw):raw,b=type==="text"?String.fromCharCode(...other):other,args={a,b};
+      assert.equal(run(p,bytes,args,trial%2?"l":"r"),runNativeProgram(p,"f",args),`${type} trial ${trial}`);
+    }
+  }
+}));
+
+test("counted equality handles long stack displacements and retained observation values",{skip:!linux},()=>temp(dir=>{
+  const run=nativeCaller(dir),count=32,bindings=Array.from({length:count},(_,i)=>`v${i}=text_at(a,${i})`).join(","),
+    sum=Array.from({length:count},(_,i)=>`v${i}`).join("+"),
+    source=`fn f(a:text,b:text,c:text)->int=let ${bindings},same=a==b in (same?7:11)+${sum}+text_at(c,0);`,
+    p=compileNative(source),bytes=candidate(dir,source),proof=verifyNativeRegionMachine(p,"f",bytes);
+  assert.equal(proof.status,"verified");assert.ok(proof.evidence.stackBytes>128,"exercise disp32 stack reloads");
+  assert.equal(proof.evidence.semanticRefutation.method,"exact-integer-commutative-congruence-v1");
+  const unified=withNativeSourceCompiler("compiler-region",undefined,compile=>compile(source,0));
+  assert.deepEqual(unified,bytes,"installed UTF-8 compiler and dedicated region compiler agree");
+  const values=["","\u0000\ud800\uffff",Array.from({length:65},(_,i)=>String.fromCharCode(i*997)).join("")];
+  for(const a of values)for(const b of values){const args={a,b,c:"x"};assert.equal(run(p,bytes,args),runNativeProgram(p,"f",args));}
 }));
