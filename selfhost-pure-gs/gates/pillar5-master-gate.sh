@@ -131,6 +131,12 @@ run_gate_expect_ok \
 run_gate_expect_ok "gs_map_selftest" "$ROOT_DIR/scripts/gs-map.sh" "$ROOT_DIR/scripts/gs-map.sh" --selftest
 run_gate_expect_ok "gs_impact_selftest" "$ROOT_DIR/scripts/gs-impact.sh" "$ROOT_DIR/scripts/gs-impact.sh" --selftest
 
+# 5. Machine static verifier & exhaustive conformance corpus (E_P5_MACH_* -501..-507)
+run_gate_expect_ok \
+  "pillar5_machine_conformance" \
+  "$ROOT_DIR/selfhost-pure-gs/gates/pillar5-machine-conformance/verify_machine_conformance.sh" \
+  "$ROOT_DIR/selfhost-pure-gs/gates/pillar5-machine-conformance/verify_machine_conformance.sh"
+
 TOTAL_T1_NS=$(now_ns)
 TOTAL_WALL_MS=$(( (TOTAL_T1_NS - TOTAL_T0_NS) / 1000000 ))
 OVERALL="PASS"
