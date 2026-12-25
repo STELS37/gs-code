@@ -839,3 +839,13 @@
 838_jwt_alg_guard_smtp_v2_combo	JWTALG	8192	512	8710
 839_seccomp_jmp_tcp_v2_combo	SCBJMP	16	5	27
 840_net_sec_quad_guard_v2_combo	NSQUAD	200	16384	16590
+841_aes_gcm_row_page_v2_combo	GCMROW	100	257	139
+842_ordered_page_sown_v2_combo	ORDSOW	10	4	144
+843_srot_avl_tree_v2_combo	SROTAV	3	8	184
+844_elf_http_stream_v2_combo	ELFHST	256	4	25096
+845_elf_ws_net_addr_v2_combo	WSNETA	192	443	685
+846_http_resp_srv_v2_combo	HRPSRV	201	17	546
+847_jint_jquery_v2_combo	JINTJQ	18	12	83
+848_aes_gcm_elf_ws_v2_combo	GCMWSF	512	64	770
+849_storage_row_ord_v2_combo	STGORD	300	5	145
+850_net_http_json_quad_v2_combo	NHJQUA	204	16	12508
