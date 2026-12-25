@@ -6,8 +6,7 @@ import {tmpdir} from "node:os";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {engine} from "../src/graph.mjs";
-import {catalogFromCoverage} from "../src/coverage-catalog.mjs";
-import {prioritizeTests} from "../src/verification-priority.mjs";
+import {catalogFromCoverage,prioritizeTests} from "../src/agent-session.mjs";
 import {compare} from "../src/change.mjs";
 
 const manifest=fileURLToPath(new URL("../examples/http-wallet/gs-code.json",import.meta.url));

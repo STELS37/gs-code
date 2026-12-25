@@ -9,8 +9,13 @@ Standalone zero-libc ELF64 (`gs_snapshot_fragment.elf`) consolidating and retiri
 - `src/evolution-rewrite.mjs` (41 LOC, R3 under C-FREEZE)
 - `src/evolution-cli.mjs` (69 LOC, R3 under C-FREEZE)
 - `src/assessment.mjs` (104 LOC, R3 under C-FREEZE)
+- `src/impact.mjs` (25 LOC, R4 under C-FREEZE)
+- `src/capture-receipt.mjs` (49 LOC, R4 under C-FREEZE)
+- `src/coverage-catalog.mjs` (51 LOC, R4 under C-FREEZE)
+- `src/verification-priority.mjs` (91 LOC, R4 under C-FREEZE)
+- `src/workspace.mjs` (165 LOC, R4 under C-FREEZE)
 
-Sole callers migrated: `src/snapshot-store.mjs`, `src/evolution.mjs`, `src/cli.mjs`, `src/contracts.mjs`.
+Sole callers migrated: `src/snapshot-store.mjs`, `src/evolution.mjs`, `src/cli.mjs`, `src/contracts.mjs`, `src/graph.mjs`, `src/engine.mjs`, `src/agent-session.mjs`.
 
 ## Runtime Reuse & Security
 - Reuses `selfhost-pure-gs/runtime/gs_core_runtime.h`, `gs_validate.h`, `gs_rt_fs.s`.

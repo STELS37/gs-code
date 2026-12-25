@@ -4,9 +4,135 @@ import path from "node:path";
 import {performance} from "node:perf_hooks";
 import {createAgentIndex,compactNode,page,bundleContexts} from "./agent-index.mjs";
 import {compare,compareAccess} from "./change.mjs";
-import {hashObject} from "./snapshot.mjs";
-import {prioritizeTests} from "./verification-priority.mjs";
-import {catalogFromCoverage} from "./coverage-catalog.mjs";
+import {assertSnapshot,hashObject} from "./snapshot.mjs";
+import {sourceFocus} from "./source-location.mjs";
+// Consolidated zero-libc ELF64 (snapshot-fragment-zero-libc/gs_snapshot_fragment.elf) replaces coverage-catalog.mjs and verification-priority.mjs.
+const _r4Cmp=(a,b)=>a<b?-1:a>b?1:0;
+const _r4Obj=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
+const _r4Valid=(v,keys)=>_r4Obj(v)&&Object.keys(v).every(k=>keys.includes(k));
+const _r4Nonempty=v=>typeof v==="string"&&v.length>0;
+const _r4Priorities=["direct","unresolved","file-impact","remaining"];
+export function catalogFromCoverage(graph,receipt) {
+  assertSnapshot(graph);
+  if(!_r4Valid(receipt,["schema","snapshotHash","tests"])||
+     receipt.schema!=="gs-code/test-coverage-v1"||receipt.snapshotHash!==graph.snapshotHash||
+     !Array.isArray(receipt.tests))throw new Error("Coverage does not match the analyzed snapshot");
+  const sources=new Map(graph.inputs.filter(i=>i.kind==="source").map(i=>[i.file,i.hash]));
+  const byFile=new Map(),ends=new Map(),memo=new Map();
+  for(const node of graph.nodes) {
+    if(!byFile.has(node.file))byFile.set(node.file,[]);
+    byFile.get(node.file).push(node);
+    if(node.category==="file")ends.set(node.file,node.endLine);
+  }
+  const ids=new Set(),tests=[];
+  for(const test of receipt.tests) {
+    if(!_r4Valid(test,["id","files"])||!_r4Nonempty(test.id)||ids.has(test.id)||!Array.isArray(test.files))
+      throw new Error("Invalid or duplicate coverage test");
+    ids.add(test.id);
+    const files=new Set(),targets=new Map();
+    for(const f of test.files) {
+      if(!_r4Valid(f,["file","hash","lines"])||!_r4Nonempty(f.file)||files.has(f.file)||
+         !sources.has(f.file)||sources.get(f.file)!==f.hash||!Array.isArray(f.lines))
+        throw new Error("Coverage source does not match analyzed input: "+f?.file);
+      files.add(f.file);
+      const nodes=byFile.get(f.file)??[],last=ends.get(f.file);
+      for(const line of new Set(f.lines)) {
+        if(!Number.isSafeInteger(line)||line<1||last===undefined||line>last)
+          throw new Error("Coverage line outside analyzed source: "+f.file);
+        const key=JSON.stringify([f.file,line]);
+        if(!memo.has(key)) {
+          const focus=sourceFocus(nodes,line);
+          memo.set(key,focus.length?focus.map(n=>n.category==="file"?{file:f.file}:{
+            file:f.file,name:n.name,category:n.category,...(n.ordinal===undefined?{}:{ordinal:n.ordinal})
+          }):[{file:f.file}]);
+        }
+        for(const target of memo.get(key))targets.set(hashObject(target),target);
+      }
+    }
+    tests.push({id:test.id,targets:[...targets.entries()].sort(([a],[b])=>_r4Cmp(a,b)).map(([,t])=>t)});
+  }
+  return {schema:"gs-code/test-catalog-v1",tests:tests.sort((a,b)=>_r4Cmp(a.id,b.id))};
+}
+function _r4ReadCatalog(catalog) {
+  if(!_r4Valid(catalog,["schema","tests"])||catalog.schema!=="gs-code/test-catalog-v1"||
+     !Array.isArray(catalog.tests))throw new Error("Expected gs-code/test-catalog-v1");
+  const tests=new Map();
+  for(const test of catalog.tests) {
+    if(!_r4Valid(test,["id","targets"])||!_r4Nonempty(test.id)||tests.has(test.id)||
+       !Array.isArray(test.targets))throw new Error("Invalid or duplicate test identifier");
+    const seen=new Set();
+    for(const t of test.targets) {
+      if(!_r4Valid(t,["file","name","category","ordinal"])||!_r4Nonempty(t.file)||
+         (t.name!==undefined&&!_r4Nonempty(t.name))||
+         (t.category!==undefined&&(!_r4Nonempty(t.category)||t.name===undefined))||
+         (t.ordinal!==undefined&&(!Number.isSafeInteger(t.ordinal)||t.ordinal<0||t.name===undefined)))
+        throw new Error("Invalid test target for "+test.id);
+      const key=hashObject(t);
+      if(seen.has(key))throw new Error("Duplicate test target for "+test.id);
+      seen.add(key);
+    }
+    tests.set(test.id,{...test,targetHash:hashObject([...seen].sort(_r4Cmp))});
+  }
+  return tests;
+}
+function _r4IndexGraph(graph,witnesses) {
+  const files=new Set(graph.inputs.filter(i=>i.kind==="source").map(i=>i.file));
+  const nodes=new Map();
+  for(const n of graph.nodes) {
+    const key=JSON.stringify([n.file,n.name]);
+    if(!nodes.has(key))nodes.set(key,[]);
+    nodes.get(key).push(n);
+  }
+  return {files,nodes,witnesses:new Set(witnesses.map(w=>w.id))};
+}
+function _r4Classify(test,index,affectedFiles) {
+  let direct=false,unresolved=false,fileImpact=false;
+  if(!test||!test.targets.length)return {direct,unresolved:true,fileImpact};
+  for(const target of test.targets) {
+    if(!index.files.has(target.file)){unresolved=true;continue;}
+    if(affectedFiles.has(target.file))fileImpact=true;
+    if(target.name===undefined)continue;
+    const nodes=(index.nodes.get(JSON.stringify([target.file,target.name]))??[])
+      .filter(n=>(target.category===undefined||n.category===target.category)&&
+                 (target.ordinal===undefined||n.ordinal===target.ordinal));
+    if(nodes.length!==1)unresolved=true;
+    if(nodes.some(n=>index.witnesses.has(n.id)))direct=true;
+  }
+  return {direct,unresolved,fileImpact};
+}
+export function prioritizeTests(before,after,delta,catalog,baselineCatalog=catalog) {
+  if(delta.before!==before.snapshotHash||delta.after!==after.snapshotHash)
+    throw new Error("Test plan does not match retained snapshot pair");
+  const old=_r4ReadCatalog(baselineCatalog),current=_r4ReadCatalog(catalog);
+  const beforeIndex=_r4IndexGraph(before,delta.declarationImpact.before);
+  const afterIndex=_r4IndexGraph(after,delta.declarationImpact.after);
+  const affectedFiles=new Set([...delta.changedFiles,...delta.graphAffectedFiles,
+    ...(delta.valueFlow.affectedFiles??[])]);
+  const items=[];
+  const counts=Object.fromEntries(_r4Priorities.map(p=>[p,0]));
+  for(const [id,test] of current) {
+    const previous=old.get(id);
+    const a=_r4Classify(previous,beforeIndex,affectedFiles),b=_r4Classify(test,afterIndex,affectedFiles);
+    const reasons=[];
+    if(!previous)reasons.push("new-test");
+    else if(previous.targetHash!==test.targetHash)reasons.push("test-targets-changed");
+    if(a.direct)reasons.push("baseline-declaration-impact");
+    if(b.direct)reasons.push("candidate-declaration-impact");
+    if(a.unresolved)reasons.push("baseline-target-unresolved");
+    if(b.unresolved)reasons.push("candidate-target-unresolved");
+    if(a.fileImpact||b.fileImpact)reasons.push("affected-source-file");
+    const priority=!previous||previous.targetHash!==test.targetHash||a.direct||b.direct?"direct":
+      a.unresolved||b.unresolved?"unresolved":a.fileImpact||b.fileImpact?"file-impact":"remaining";
+    counts[priority]++;
+    items.push({id,priority,reasons});
+  }
+  items.sort((a,b)=>_r4Priorities.indexOf(a.priority)-_r4Priorities.indexOf(b.priority)||_r4Cmp(a.id,b.id));
+  const removed=[...old.keys()].filter(id=>!current.has(id)).sort(_r4Cmp);
+  return {schema:"gs-code/test-priority-v1",baseline:delta.before,current:delta.after,
+    catalogHash:hashObject(catalog),baselineCatalogHash:hashObject(baselineCatalog),
+    verificationScope:delta.verificationScope,scopeReasons:delta.reasons,
+    counts,items,removed,scope:"Prioritization only; run the remaining tests for complete catalog execution. No test execution or coverage proof is implied."};
+}
 import {verifyBehavior} from "./behavior.mjs";
 import {compileContract,contractRequest,verifyContract} from "./contracts.mjs";
 

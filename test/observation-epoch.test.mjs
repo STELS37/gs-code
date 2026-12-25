@@ -8,7 +8,7 @@ import {createEngine} from "../src/engine.mjs";
 import {typescriptProvider} from "../src/adapters/typescript.mjs";
 import {openSnapshotStore} from "../src/snapshot-store.mjs";
 import {createObservationEpoch,recordObservations,observationsMatch,restoreObservations} from "../src/observations.mjs";
-import {captureKey} from "../src/capture-receipt.mjs";
+import {captureKey} from "../src/engine.mjs";
 
 function fixture(t,files,options={}){
   const root=mkdtempSync(path.join(tmpdir(),"gs-observation-epoch-"));

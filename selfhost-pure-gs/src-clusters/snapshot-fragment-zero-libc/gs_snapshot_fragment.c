@@ -176,6 +176,43 @@ static const char *assessment_status_of(const char *verif_status, unsigned long 
     return "passed";
 }
 
+/* R4: Impact scope matching src/impact.mjs */
+static const char *impact_scope_of(unsigned long unknown_cnt, unsigned long boundary_cnt, unsigned long err_cnt) {
+    return (unknown_cnt > 0 || boundary_cnt > 0 || err_cnt > 0) ? "full-project" : "graph-candidates";
+}
+
+/* R4: Capture receipt structural validity matching src/capture-receipt.mjs */
+static int validate_capture_receipt(unsigned long n_components, unsigned long all_obs_ok) {
+    return (n_components > 0 && all_obs_ok != 0) ? 1 : 0;
+}
+
+/* R4: Coverage line bounds matching src/coverage-catalog.mjs */
+static int validate_coverage_line(unsigned long line, unsigned long last_line) {
+    return (line >= 1 && last_line >= 1 && line <= last_line) ? 1 : 0;
+}
+
+/* R4: Verification priority tier matching src/verification-priority.mjs */
+static const char *test_priority_of(unsigned long new_or_changed, unsigned long direct,
+                                    unsigned long unresolved, unsigned long file_impact) {
+    if (new_or_changed || direct) return "direct";
+    if (unresolved) return "unresolved";
+    if (file_impact) return "file-impact";
+    return "remaining";
+}
+
+/* R4: Workspace component id regex ^[a-zA-Z0-9][a-zA-Z0-9._-]*$ matching src/workspace.mjs */
+static int validate_component_id(const char *s) {
+    if (!s || !s[0]) return 0;
+    unsigned char c = (unsigned char)s[0];
+    if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9'))) return 0;
+    for (unsigned long i = 1; s[i]; i++) {
+        c = (unsigned char)s[i];
+        if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
+              c == '.' || c == '_' || c == '-')) return 0;
+    }
+    return 1;
+}
+
 static void out_i64(long v) {
     if (v < 0) {
         out_str("-");
@@ -260,6 +297,37 @@ static int run_selftest(void) {
     CHK(c_streq(assessment_status_of("failed", 0), "failed"));
     CHK(c_streq(assessment_status_of("passed", 1), "incomplete"));
     CHK(c_streq(assessment_status_of("passed", 0), "passed"));
+
+    /* R4: impact-scope (impact.mjs) */
+    CHK(c_streq(impact_scope_of(0, 0, 0), "graph-candidates"));
+    CHK(c_streq(impact_scope_of(1, 0, 0), "full-project"));
+    CHK(c_streq(impact_scope_of(0, 2, 0), "full-project"));
+    CHK(c_streq(impact_scope_of(0, 0, 1), "full-project"));
+
+    /* R4: receipt-valid (capture-receipt.mjs) */
+    CHK(validate_capture_receipt(1, 1) == 1);
+    CHK(validate_capture_receipt(0, 1) == 0);
+    CHK(validate_capture_receipt(2, 0) == 0);
+
+    /* R4: coverage-line (coverage-catalog.mjs) */
+    CHK(validate_coverage_line(1, 10) == 1);
+    CHK(validate_coverage_line(10, 10) == 1);
+    CHK(validate_coverage_line(0, 10) == 0);
+    CHK(validate_coverage_line(11, 10) == 0);
+
+    /* R4: test-priority (verification-priority.mjs) */
+    CHK(c_streq(test_priority_of(1, 0, 0, 0), "direct"));
+    CHK(c_streq(test_priority_of(0, 1, 1, 1), "direct"));
+    CHK(c_streq(test_priority_of(0, 0, 1, 1), "unresolved"));
+    CHK(c_streq(test_priority_of(0, 0, 0, 1), "file-impact"));
+    CHK(c_streq(test_priority_of(0, 0, 0, 0), "remaining"));
+
+    /* R4: component-id (workspace.mjs) */
+    CHK(validate_component_id("api-svc_1.0") == 1);
+    CHK(validate_component_id("a") == 1);
+    CHK(validate_component_id("") == 0);
+    CHK(validate_component_id("-bad") == 0);
+    CHK(validate_component_id("bad/id") == 0);
 
     #undef CHK
 
@@ -362,6 +430,40 @@ long gs_main(long argc, char **argv) {
         if (!parse_u64_ok(argv[3], &unres)) return 2;
         out_str(assessment_status_of(argv[2], unres));
         out_str("\n");
+        return 0;
+    }
+    if (c_streq(cmd, "impact-scope") && argc == 5) {
+        unsigned long u, b, e;
+        if (!parse_u64_ok(argv[2], &u) || !parse_u64_ok(argv[3], &b) || !parse_u64_ok(argv[4], &e)) return 2;
+        out_str(impact_scope_of(u, b, e));
+        out_str("\n");
+        return 0;
+    }
+    if (c_streq(cmd, "receipt-valid") && argc == 4) {
+        unsigned long nc, ok;
+        if (!parse_u64_ok(argv[2], &nc) || !parse_u64_ok(argv[3], &ok)) return 2;
+        if (!validate_capture_receipt(nc, ok)) { out_str("INVALID\n"); return 1; }
+        out_str("OK\n");
+        return 0;
+    }
+    if (c_streq(cmd, "coverage-line") && argc == 4) {
+        unsigned long line, last;
+        if (!parse_u64_ok(argv[2], &line) || !parse_u64_ok(argv[3], &last)) return 2;
+        if (!validate_coverage_line(line, last)) { out_str("INVALID\n"); return 1; }
+        out_str("OK\n");
+        return 0;
+    }
+    if (c_streq(cmd, "test-priority") && argc == 6) {
+        unsigned long n, d, u, f;
+        if (!parse_u64_ok(argv[2], &n) || !parse_u64_ok(argv[3], &d) ||
+            !parse_u64_ok(argv[4], &u) || !parse_u64_ok(argv[5], &f)) return 2;
+        out_str(test_priority_of(n, d, u, f));
+        out_str("\n");
+        return 0;
+    }
+    if (c_streq(cmd, "component-id") && argc == 3) {
+        if (!validate_component_id(argv[2])) { out_str("INVALID\n"); return 1; }
+        out_str("OK\n");
         return 0;
     }
 

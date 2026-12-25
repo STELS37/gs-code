@@ -1103,10 +1103,10 @@ try {
     const graph=analyze(input);diagnostics=graph.diagnostics;
     result=command==="flow"?selectFlow(graph,...args):traceFlow(graph,...args);
   } else if(command==="test-catalog"&&args.length===1) {
-    const {catalogFromCoverage}=await import("./coverage-catalog.mjs");
+    const {catalogFromCoverage}=await import("./agent-session.mjs");
     result=catalogFromCoverage(json(input),json(args[0]));
   } else if(command==="test-plan"&&(args.length===2||args.length===3)) {
-    const [{compare},{prioritizeTests}]=await Promise.all([import("./change.mjs"),import("./verification-priority.mjs")]);
+    const [{compare},{prioritizeTests}]=await Promise.all([import("./change.mjs"),import("./agent-session.mjs")]);
     const before=json(input),after=json(args[0]),delta=compare(before,after);
     result=prioritizeTests(before,after,delta,json(args[1]),args.length===3?json(args[2]):undefined);
     diagnostics=delta.candidateErrors;
