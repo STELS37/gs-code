@@ -102,4 +102,22 @@ RC_W15_BAD=$?
 set -e
 [ "$RC_W15_BAD" -ne 0 ]
 
-echo "ABI_V2_LIVE_E2E=PASS checks=11/11 cli_b=$SZ_CLI fsdir_delta=16B crypto_delta=0B s8=[1,2,3,4] w1_out=HELLO w1_err=ERR w2_b=$W2_SZ w2_fips=2/2 w15_b=$W15_SZ w15_failclosed=rc$RC_W15_BAD env=empty"
+# 12. W16 sys_openat (O_NOFOLLOW|O_CLOEXEC=0xA0000) + sys_fstat (nr=5) + sys_read + sys_close + fail-closed
+"$C" "$DIR/w16_fs_open_read_fstat_close.gs" "$T/w16.elf" --cli --regions 0 --scalars 1 --scalar-result
+[ "$(env -i PATH="" "$T/w16.elf" "$T/f" < /dev/null)" = "0" ]
+ln -sf "$T/f" "$T/sym"
+set +e; env -i PATH="" "$T/w16.elf" "$T/sym" < /dev/null >/dev/null; RC_SYM=$?; set -e
+[ "$RC_SYM" -eq 40 ]
+python3 - "$T/w16.elf" << 'EOF'
+import sys
+b = open(sys.argv[1], "rb").read()
+assert bytes([0x48, 0x81, 0xca, 0x00, 0x00, 0x0a, 0x00]) in b, "missing O_NOFOLLOW|O_CLOEXEC (0xA0000)"
+EOF
+W16_SZ=$(stat -c%s "$T/w16.elf")
+set +e
+"$C" "$DIR/w16_fstat_no_effect_fail.gs" "$T/w16_bad.elf" --cli --regions 0 --scalars 1 --scalar-result 2>"$T/w16_bad.err"
+RC_W16_BAD=$?
+set -e
+[ "$RC_W16_BAD" -ne 0 ]
+
+echo "ABI_V2_LIVE_E2E=PASS checks=12/12 cli_b=$SZ_CLI fsdir_delta=16B crypto_delta=0B s8=[1,2,3,4] w1_out=HELLO w1_err=ERR w2_b=$W2_SZ w2_fips=2/2 w15_b=$W15_SZ w15_failclosed=rc$RC_W15_BAD w16_b=$W16_SZ w16_sym_eloop=rc$RC_SYM w16_failclosed=rc$RC_W16_BAD env=empty"
