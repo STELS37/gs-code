@@ -1774,4 +1774,25 @@ else
   echo "GS_SYMBOL_STORE=FAIL (missing scripts/test-symbol-store.sh)"
   exit 1
 fi
+if [ -x "$ROOT/scripts/test-modular-inc-s2s4.sh" ]; then
+  if _mi_out="$("$ROOT/scripts/test-modular-inc-s2s4.sh" 2>&1)"; then
+    case "$_mi_out" in
+      *"GS_MODULAR_INC_S2S4=PASS"*)
+        echo "$_mi_out" | tail -n 1
+        ;;
+      *)
+        echo "$_mi_out"
+        echo "GS_MODULAR_INC_S2S4=FAIL"
+        exit 1
+        ;;
+    esac
+  else
+    echo "$_mi_out"
+    echo "GS_MODULAR_INC_S2S4=FAIL"
+    exit 1
+  fi
+else
+  echo "GS_MODULAR_INC_S2S4=FAIL (missing scripts/test-modular-inc-s2s4.sh)"
+  exit 1
+fi
 echo "=== READ AGENTS.md FOR FULL CONTEXT & SAFETY FENCES ==="

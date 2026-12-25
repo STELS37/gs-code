@@ -48,10 +48,13 @@ All statuses are strictly factual (`DONE` / `IN_PROGRESS` / `PLANNED`) with zero
 - **Remaining:** Dependency graph queries, cross-file call-graph traversal, and transactional AST/proof invalidation hooks.
 
 ## 4. Modular Incremental Build (S2 + S4)
-- **Status:** `PLANNED`
+- **Status:** `IN_PROGRESS`
 - **Goal:** Cache per-module Stage 2 (resolver) and Stage 4 (emitter) outputs keyed by SHA-256 of normalized source + ABI version so edits rebuild only affected modules.
-- **Current state:** `scripts/gs-selfhost-compile.sh` runs the full 5-stage S1→S5 pipeline on every invocation.
-- **Remaining:** Per-module CAS cache for S2/S4, deterministic link-order stitching in S5, and cache invalidation tests.
+- **Landed in this slice (v1):**
+  - Extended pure-POSIX `scripts/gs-incremental-build.sh` with `module_sha256` + `imports_closure_sha256` hashing over resolved import order and `--dep` modules, folded directly into Stage 2 (`K2`) and Stage 4 (`K4`) CAS keys alongside `stage_elf_sha256`.
+  - Emits per-stage modular CAS manifests (`$CACHE_DIR/s2/<key>.mod.tsv`, `$CACHE_DIR/s4/<key>.mod.tsv`) and `mod_closure`/`s2_key`/`s4_key` telemetry in `GS_INC_METRICS`.
+  - Pure-POSIX regression smoke test `scripts/test-modular-inc-s2s4.sh` (`GS_MODULAR_INC_S2S4=PASS`: cold → warm `5/5 HIT` → linker-only `S1-S4 HIT / S5 MISS` → single-dep edit targeted invalidation → bit-exact SHA-256 match vs `--force-cold`) wired into `scripts/gs-doctor.sh`.
+- **Remaining:** Cross-module parallel S2/S4 compilation workers and deterministic link-order stitching of independent module object fragments in S5.
 
 ## 5. Capability-Based Zero-Libc I/O Runtime
 - **Status:** `IN_PROGRESS`

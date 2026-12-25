@@ -315,6 +315,28 @@ cas_store() {
 
 # Stage tool hashes (content-addressed compiler identity)
 H_SRC="$(sha256_file "$S1_SRC")"
+H_ENTRY_SHA="$(sha256_file "$SRC")"
+MOD_CLOSURE_MANIFEST="$WORK/mod_closure.tsv"
+: > "$MOD_CLOSURE_MANIFEST"
+if [ "$RESOLVE_IMPORTS" -eq 1 ] && [ -f "$WORK/import_order.txt" ]; then
+  while IFS= read -r _mp; do
+    [ -n "$_mp" ] || continue
+    [ -f "$_mp" ] || continue
+    printf '%s\t%s\n' "$_mp" "$(sha256_file "$_mp")" >> "$MOD_CLOSURE_MANIFEST"
+  done < "$WORK/import_order.txt"
+fi
+if [ -n "$DEPS" ]; then
+  old_ifs="$IFS"
+  IFS="$NL"
+  for _dp in $DEPS; do
+    [ -f "$_dp" ] || continue
+    printf '%s\t%s\n' "$_dp" "$(sha256_file "$_dp")" >> "$MOD_CLOSURE_MANIFEST"
+  done
+  IFS="$old_ifs"
+fi
+printf '%s\t%s\n' "$SRC" "$H_ENTRY_SHA" >> "$MOD_CLOSURE_MANIFEST"
+H_MOD_CLOSURE="$(sha256_file "$MOD_CLOSURE_MANIFEST")"
+
 H_S1_BIN="$(sha256_file "$BUILDER")"
 H_S2_BIN="$(sha256_file "$RESOLVER")"
 H_S3_BIN="$(sha256_file "$PROJECTOR")"
@@ -363,9 +385,10 @@ T_S1_MS=$(( $(now_ms) - T_S1_0 ))
 
 # ---------------- Stage 2: Inventory Resolver ----------------
 T_S2_0="$(now_ms)"
-K2="$(printf 's2|%s|%s|%s|%s\n' "$H_S2_BIN" "$K1" "$S1_LEN" "$GEO_SIG" | sha256_stdin)"
+K2="$(printf 's2|%s|%s|%s|%s|%s|%s\n' "$H_S2_BIN" "$H_ENTRY_SHA" "$H_MOD_CLOSURE" "$K1" "$S1_LEN" "$GEO_SIG" | sha256_stdin)"
 S2_CACHE_OUT="$CACHE_DIR/s2/${K2}.s2.out"
 S2_CACHE_LEN="$CACHE_DIR/s2/${K2}.len"
+S2_CACHE_MOD="$CACHE_DIR/s2/${K2}.mod.tsv"
 if [ "$NO_CACHE" -eq 0 ] && [ "$FORCE_COLD" -eq 0 ] && [ -f "$S2_CACHE_OUT" ] && [ -f "$S2_CACHE_LEN" ]; then
   S2_STATE="HIT"
   IFS= read -r S2_LEN < "$S2_CACHE_LEN"
@@ -397,6 +420,11 @@ else
     cas_store "$S2_OUT_PATH" "$S2_CACHE_OUT"
     printf '%s\n' "$S2_LEN" > "$S2_CACHE_LEN.tmp.$$"
     "$FS_OPS" mv -f "$S2_CACHE_LEN.tmp.$$" "$S2_CACHE_LEN"
+    {
+      printf 'stage\ts2\nkey\t%s\nmodule_sha256\t%s\nstage_elf_sha256\t%s\nimports_closure_sha256\t%s\n' "$K2" "$H_ENTRY_SHA" "$H_S2_BIN" "$H_MOD_CLOSURE"
+      "$CORE_UTIL" cat "$MOD_CLOSURE_MANIFEST"
+    } > "$S2_CACHE_MOD.tmp.$$"
+    "$FS_OPS" mv -f "$S2_CACHE_MOD.tmp.$$" "$S2_CACHE_MOD"
   fi
 fi
 T_S2_MS=$(( $(now_ms) - T_S2_0 ))
@@ -438,9 +466,10 @@ T_S3_MS=$(( $(now_ms) - T_S3_0 ))
 
 # ---------------- Stage 4: Record Emitter ----------------
 T_S4_0="$(now_ms)"
-K4="$(printf 's4|%s|%s|%s|%s\n' "$H_S4_BIN" "$H_ATLAS" "$K2" "$K3" | sha256_stdin)"
+K4="$(printf 's4|%s|%s|%s|%s|%s|%s\n' "$H_S4_BIN" "$H_ATLAS" "$H_ENTRY_SHA" "$H_MOD_CLOSURE" "$K2" "$K3" | sha256_stdin)"
 S4_CACHE_MACH="$CACHE_DIR/s4/${K4}.machine.s32"
 S4_CACHE_META="$CACHE_DIR/s4/${K4}.meta"
+S4_CACHE_MOD="$CACHE_DIR/s4/${K4}.mod.tsv"
 if [ "$NO_CACHE" -eq 0 ] && [ "$FORCE_COLD" -eq 0 ] && [ -f "$S4_CACHE_MACH" ] && [ -f "$S4_CACHE_META" ]; then
   S4_STATE="HIT"
   read -r S4_LEN S4_OFF < "$S4_CACHE_META"
@@ -484,6 +513,11 @@ else
     cas_store "$MACH_PATH" "$S4_CACHE_MACH"
     printf '%s %s\n' "$S4_LEN" "$S4_OFF" > "$S4_CACHE_META.tmp.$$"
     "$FS_OPS" mv -f "$S4_CACHE_META.tmp.$$" "$S4_CACHE_META"
+    {
+      printf 'stage\ts4\nkey\t%s\nmodule_sha256\t%s\nstage_elf_sha256\t%s\nimports_closure_sha256\t%s\n' "$K4" "$H_ENTRY_SHA" "$H_S4_BIN" "$H_MOD_CLOSURE"
+      "$CORE_UTIL" cat "$MOD_CLOSURE_MANIFEST"
+    } > "$S4_CACHE_MOD.tmp.$$"
+    "$FS_OPS" mv -f "$S4_CACHE_MOD.tmp.$$" "$S4_CACHE_MOD"
   fi
 fi
 T_S4_MS=$(( $(now_ms) - T_S4_0 ))
@@ -530,5 +564,8 @@ T_TOTAL_MS=$(( $(now_ms) - T_TOTAL_START ))
 
 if [ "$SHOW_METRICS" -eq 1 ]; then
   OUT_BYTES="$(file_size "$OUT")"
-  echo "GS_INC_METRICS hash=$HASH_BACKEND total_ms=$T_TOTAL_MS bytes=$OUT_BYTES s1=$S1_STATE:${T_S1_MS}ms s2=$S2_STATE:${T_S2_MS}ms s3=$S3_STATE:${T_S3_MS}ms s4=$S4_STATE:${T_S4_MS}ms s5=$S5_STATE:${T_S5_MS}ms" >&2
+  _mc12="$(printf '%s' "$H_MOD_CLOSURE" | cut -c1-12)"
+  _k212="$(printf '%s' "$K2" | cut -c1-12)"
+  _k412="$(printf '%s' "$K4" | cut -c1-12)"
+  echo "GS_INC_METRICS hash=$HASH_BACKEND total_ms=$T_TOTAL_MS bytes=$OUT_BYTES mod_closure=$_mc12 s2_key=$_k212 s4_key=$_k412 s1=$S1_STATE:${T_S1_MS}ms s2=$S2_STATE:${T_S2_MS}ms s3=$S3_STATE:${T_S3_MS}ms s4=$S4_STATE:${T_S4_MS}ms s5=$S5_STATE:${T_S5_MS}ms" >&2
 fi
