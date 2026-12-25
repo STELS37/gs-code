@@ -407,7 +407,7 @@ for app_dir in "$APPS_DIR"/*; do
     else
       scalars=$(detect_scalars "$snap_gs")
       if [ "$USE_CAS" = "1" ]; then
-        printf '%s\n' "$scalars" > "$abi_cache.tmp.$$" && "$FS_OPS" mv -f "$abi_cache.tmp.$" "$abi_cache"
+        printf '%s\n' "$scalars" > "$abi_cache.tmp.$$" && "$FS_OPS" mv -f "$abi_cache.tmp.$$" "$abi_cache"
       fi
     fi
     # Native Pure-GS ABI guard check before compile/exec
