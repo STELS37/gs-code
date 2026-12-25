@@ -26,6 +26,7 @@ Compiled with `selfhost-pure-gs/bin/gs_launcher_p2.elf` + `selfhost-pure-gs/gen`
 | `mlkem-polynomial` | `src/selfhost/mlkem-polynomial.gs` (`10,639 B`, 8 ELF64 ring cores) | `41,627 B` (8 ELFs) | `mlkem_multiply`: `85da2ab183a4c9ca...` (see `mlkem-polynomial/SHA256SUMS`) | **VERIFIED** (`27/27` algebraic/round-trip/schoolbook/dot-linearity + 8/8 DET + 8/8 neg `rc=2`, `p50=1.70ms`, `INTERP=0 DYN_SEC=0 NEEDED=0`) |
 | `word-polynomial` | `src/selfhost/word-polynomial.gs` (`4,351 B`, 4 ELF64 cores + `wp_i32`) | `43,437 B` (4 ELFs) | `wp_transform`: `9d52d07a8cbe3f91...` (see `word-polynomial/SHA256SUMS`) | **VERIFIED** (`16/16` parity incl. high-bit `u32`, nonlinear compose, power `0/1/3`, lane transform + 4/4 DET + 4/4 neg `rc=2`, `p50=1.58ms`, `INTERP=0 DYN_SEC=0 NEEDED=0`) |
 | `utf8-gap` | `src/selfhost/utf8.gs` (`11,293 B` gap block #11, 3 ELF64 cores) | `32,340 B` (3 ELFs) | `utf8_source_frame`: `278360d0987e2072...` (see `utf8-gap/SHA256SUMS`) | **VERIFIED** (12/12 WASM parity + round-trip + 4/4 neg wire guards, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`) |
+| `raster-pixels` | `src/selfhost/raster-pixels.gs` (`19,903 B` gap block #12, 9 ELF64 cores) | `69,038 B` (9 ELFs) | `rp_tile`: `84c70811f53b683c...` (see `raster-pixels/SHA256SUMS`) | **VERIFIED** (14/14 WASM parity across all 9 entrypoints + 4/4 neg wire guards, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`) |
 
 ## Compiled Deterministically (Pending Harness / Entrypoint Selection)
 
