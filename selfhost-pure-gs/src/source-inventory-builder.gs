@@ -5,7 +5,7 @@ fn ib_fail(s:ints) -> ints = ints_set(s,0,0);
 fn ib_eq_step(ok:int,i:int,src:ints,a:int,b:int) -> int =
   ok==1&&ib_c(src,a+i)==ints_get(src,b+i,-2) ? 1 : 0;
 fn ib_eq(src:ints,a:int,al:int,b:int,bl:int) -> bool =
-  al==bl&&iterate(ib_eq_step,al,1,src,a,b)==1;
+  al==bl&&(al==0||(ib_c(src,a)==ints_get(src,b,-2)&&(al==1||(ib_c(src,a+al-1)==ints_get(src,b+al-1,-2)&&iterate(ib_eq_step,al-2,1,src,a+1,b+1)==1))));
 
 fn ib_p2(src:ints,p:int) -> int = ib_c(src,p)+128*ib_c(src,p+1);
 fn ib_p3(src:ints,p:int) -> int = ib_p2(src,p)+16384*ib_c(src,p+2);
@@ -141,19 +141,18 @@ fn ib_find_fn_go(s:ints,src:ints) -> int =
   let sl=ib_fn_slot(src,ib_g(s,22),ib_g(s,23)) in
   sl>=0&&sl<4096 ? ib_fn_chk(s,src,ib_g(s,344000+sl)-1) : iterate(ib_find_fn_step,ib_g(s,5),-1,s,src);
 
-fn ib_find_param_step(found:int,k:int,s:ints,src:ints) -> int =
+fn ib_find_param_step(found:int,k:int,s:ints,src:ints,fi:int,p:int,l:int) -> int =
   found>=0 ? found :
-  let fi=ib_g(s,10) in
-  ib_eq(src,ib_g(s,ib_pf_at(fi,k,1)),ib_g(s,ib_pf_at(fi,k,2)),ib_g(s,22),ib_g(s,23)) ? k : -1;
+  ib_eq(src,ib_g(s,ib_pf_at(fi,k,1)),ib_g(s,ib_pf_at(fi,k,2)),p,l) ? k : -1;
 fn ib_find_param_go(s:ints,src:ints) -> int =
-  let fb=380000+48*ib_g(s,10) in
-  iterate(ib_find_param_step,ib_g(s,fb+2),-1,s,src);
+  let fi=ib_g(s,10),fb=380000+48*fi in
+  iterate(ib_find_param_step,ib_g(s,fb+2),-1,s,src,fi,ib_g(s,22),ib_g(s,23));
 
-fn ib_find_env_step(found:int,k:int,s:ints,src:ints) -> int =
+fn ib_find_env_step(found:int,k:int,s:ints,src:ints,p:int,l:int) -> int =
   let eb=340000+3*k in
-  ib_eq(src,ib_g(s,eb),ib_g(s,eb+1),ib_g(s,22),ib_g(s,23)) ? ib_g(s,eb+2) : found;
+  ib_eq(src,ib_g(s,eb),ib_g(s,eb+1),p,l) ? ib_g(s,eb+2) : found;
 fn ib_find_env_go(s:ints,src:ints) -> int =
-  iterate(ib_find_env_step,ib_g(s,16),0,s,src);
+  iterate(ib_find_env_step,ib_g(s,16),0,s,src,ib_g(s,22),ib_g(s,23));
 
 fn ib_queue_fn_go(s:ints,fi:int,fb:int,qc:int) -> ints =
   fi<0||fi>=ib_g(s,5) ? ib_fail(s) :

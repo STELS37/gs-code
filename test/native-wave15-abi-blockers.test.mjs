@@ -95,15 +95,15 @@ test('source-context.gs has exact 8 multi-region (>3 ints) abi_unsupp_ret_or_reg
   }
 });
 
-test('Stage 2/3/4 files contain the exact 3 hard caps identified in the spec', () => {
+test('Stage 2/3/4 files have the lifted 8-region and 24-slot ABI caps', () => {
   const resolver = fs.readFileSync(RESOLVER, 'utf8');
   const projector = fs.readFileSync(PROJECTOR, 'utf8');
   const emitter = fs.readFileSync(EMITTER, 'utf8');
 
-  assert.match(resolver, /fn dc_region_count\(.*acc==0\?1:acc==1\?2:3/);
-  assert.match(resolver, /regions!=1\+\(loanA>0\?1:0\)\+\(loanB>0\?1:0\)/);
+  assert.match(resolver, /fn dc_region_count\(.*acc<8\?acc\+1:9/);
+  assert.match(resolver, /regions<=8&&regions==nreg/);
   assert.match(projector, /np<1\s*\|\|\s*np>24/);
-  assert.match(emitter, /\(op==302\s*\|\|\s*op==307\s*\|\|\s*op==303\)\s*&&\s*\(x<1\s*\|\|\s*x>16\)/);
+  assert.match(emitter, /\(f302==1\s*\|\|\s*op==303\)\s*&&\s*\(x<1\s*\|\|\s*x>24\)/);
 });
 
 test('source-context.gs context_vocab_step confirms transitive u32_add/u32_shr dependency', () => {
