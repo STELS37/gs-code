@@ -1,6 +1,6 @@
 # Zero-Node & Zero-Libc Status
 
-Verified live at `origin/main` (`587f61f9`, post-`d0218195`, 2026-12-25). All listed commands execute with `env -i PATH=""`, `O_NOFOLLOW=0400000`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`.
+Verified live at `origin/main` (`1b3356b6`, post-`645aa8cb`, 2026-12-25). All listed commands execute with `env -i PATH=""`, `O_NOFOLLOW=0400000`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`.
 
 ## Verified Surface
 
@@ -19,7 +19,7 @@ Verified live at `origin/main` (`587f61f9`, post-`d0218195`, 2026-12-25). All li
 | Examples runner | PASS | `EXAMPLES_ALL_OK json=22 entries=13 bytes=13664 fnv1a64=53ddb8ba4ba38c26` (`369.5x` vs Node) |
 | Frontend 3-orch parser gate | PASS | `MASTER_GATE_PASS 4/4 SHA256SUMS_OK=5 PARSER_CASES=34` |
 | Hermetic end-to-end proof | PASS | `passed=18/18 failed=0 zero_node=true zero_python=true` |
-| All-trees CI gate | PASS | `pass=17 fail=0 total=17 manifest_rc=0 wall_ms=1373` |
+| All-trees CI gate | PASS | `pass=19 fail=0 total=19 manifest_rc=0 wall_ms=1837` |
 | Docs parity gate | PASS | `GS_DOCS_PARITY_GATE=PASS checked=19 missing=0 symlink_blocked=0 traversal_blocked=0` (`integration/docs-parity-gate/gs_docs_parity_gate.elf`) |
 | `O_NOFOLLOW` audit | PASS | `GS_NOFOLLOW_AUDIT=PASS files=868 violations=0` (`integration/nofollow-audit/gs_nofollow_audit.elf`) |
 
@@ -29,7 +29,7 @@ Verified live at `origin/main` (`587f61f9`, post-`d0218195`, 2026-12-25). All li
 # Zero-libc Zero-Node doctor (unified master gate + integration verify + test corpus gate)
 env -i PATH="" ./integration/zero-node-doctor-gs/gs_zero_node_doctor.elf .
 
-# All-trees CI gate (17/17 zero-libc ELF64 suites + SHA256SUMS manifest)
+# All-trees CI gate (19/19 zero-libc ELF64 suites + SHA256SUMS manifest)
 env -i PATH="" ./integration/all-trees-master-gate/gs_all_trees_ci_gate.elf .
 
 # Docs link & O_NOFOLLOW invariant gate

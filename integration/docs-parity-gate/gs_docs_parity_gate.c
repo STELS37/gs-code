@@ -1,24 +1,39 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define SYS_read   0
-#define SYS_write  1
-#define SYS_close  3
-#define SYS_exit   60
-#define SYS_openat 257
+#define SYS_read       0
+#define SYS_write      1
+#define SYS_close      3
+#define SYS_exit       60
+#define SYS_getdents64 217
+#define SYS_openat     257
 
-#define AT_FDCWD   (-100)
-#define O_RDONLY   0
-#define O_NOFOLLOW 0400000
-#define ELOOP_NEG  (-40)
+#define AT_FDCWD     (-100)
+#define O_RDONLY     0
+#define O_DIRECTORY  0200000
+#define O_NOFOLLOW   0400000
+#define ELOOP_NEG    (-40)
 
 #define DOC_BUF_CAP   (256 * 1024)
+#define DIR_BUF_CAP   (64 * 1024)
 #define MAX_PATHS     512
 #define MAX_PATH_LEN  256
+#define MAX_DOCS      128
+
+struct linux_dirent64 {
+    uint64_t d_ino;
+    int64_t  d_off;
+    uint16_t d_reclen;
+    uint8_t  d_type;
+    char     d_name[];
+};
 
 static uint8_t g_doc_buf[DOC_BUF_CAP];
+static uint8_t g_dir_buf[DIR_BUF_CAP];
 static char g_paths[MAX_PATHS][MAX_PATH_LEN];
 static size_t g_path_count = 0;
+static char g_doc_names[MAX_DOCS][128];
+static size_t g_doc_count = 0;
 
 static inline long sc1(long n, long a1) {
     long r;
@@ -45,14 +60,16 @@ static size_t s_len(const char *s) {
     return n;
 }
 
-static int s_eq(const char *a, const char *b) {
+static int s_cmp(const char *a, const char *b) {
     size_t i = 0;
     while (a[i] && b[i]) {
-        if (a[i] != b[i]) return 0;
+        if (a[i] != b[i]) return (int)(unsigned char)a[i] - (int)(unsigned char)b[i];
         i++;
     }
-    return a[i] == b[i];
+    return (int)(unsigned char)a[i] - (int)(unsigned char)b[i];
 }
+
+static int s_eq(const char *a, const char *b) { return s_cmp(a, b) == 0; }
 
 static int s_starts_with(const char *s, const char *prefix) {
     size_t i = 0;
@@ -63,29 +80,30 @@ static int s_starts_with(const char *s, const char *prefix) {
     return 1;
 }
 
-static void put_fd(int fd, const char *s) {
-    (void)sc3(SYS_write, fd, (long)s, (long)s_len(s));
+static int s_ends_with(const char *s, const char *suffix) {
+    size_t sl = s_len(s), xl = s_len(suffix);
+    if (sl < xl) return 0;
+    return s_eq(s + sl - xl, suffix);
 }
 
+static void s_copy(char *dst, size_t cap, const char *src) {
+    size_t i = 0;
+    while (src[i] && i + 1 < cap) { dst[i] = src[i]; i++; }
+    dst[i] = 0;
+}
+
+static void put_fd(int fd, const char *s) { (void)sc3(SYS_write, fd, (long)s, (long)s_len(s)); }
 static void put_s(const char *s) { put_fd(1, s); }
 static void put_e(const char *s) { put_fd(2, s); }
 
-static void put_u64_fd(int fd, uint64_t v) {
+static void put_u64(uint64_t v) {
     char b[24], o[24];
     int i = 0;
-    if (v == 0) {
-        b[i++] = '0';
-    } else {
-        while (v > 0) {
-            b[i++] = (char)('0' + (v % 10));
-            v /= 10;
-        }
-    }
+    if (v == 0) b[i++] = '0';
+    else while (v > 0) { b[i++] = (char)('0' + (v % 10)); v /= 10; }
     for (int j = 0; j < i; j++) o[j] = b[i - 1 - j];
-    (void)sc3(SYS_write, fd, (long)o, i);
+    (void)sc3(SYS_write, 1, (long)o, i);
 }
-
-static void put_u64(uint64_t v) { put_u64_fd(1, v); }
 
 static void join_path(char *out, size_t cap, const char *a, const char *b) {
     size_t i = 0, j = 0;
@@ -144,7 +162,19 @@ static int has_disallowed_char(const char *p) {
     return 0;
 }
 
-static int add_candidate(const char *raw, size_t len) {
+static int add_unique_path(const char *p) {
+    size_t plen = s_len(p);
+    if (plen == 0 || plen >= MAX_PATH_LEN) return 0;
+    for (size_t i = 0; i < g_path_count; i++) {
+        if (s_eq(g_paths[i], p)) return 0;
+    }
+    if (g_path_count >= MAX_PATHS) return 0;
+    for (size_t i = 0; i <= plen; i++) g_paths[g_path_count][i] = p[i];
+    g_path_count++;
+    return 1;
+}
+
+static int add_candidate(const char *raw, size_t len, const char *base_dir, int is_md_link) {
     char tmp[MAX_PATH_LEN];
     size_t start = 0;
     if (len == 0 || len >= MAX_PATH_LEN) return 0;
@@ -160,38 +190,41 @@ static int add_candidate(const char *raw, size_t len) {
     }
     if (plen == 0) return 0;
     if (has_disallowed_char(p)) return 0;
+
+    if (is_md_link && base_dir && base_dir[0] != 0) {
+        if (s_starts_with(p, "../")) {
+            const char *rest = p + 3;
+            if (has_traversal_segment(rest)) return -1;
+            return add_unique_path(rest);
+        }
+        if (has_traversal_segment(p)) return -1;
+        char joined[MAX_PATH_LEN];
+        join_path(joined, sizeof(joined), base_dir, p);
+        return add_unique_path(joined);
+    }
+
     if (!is_repo_path_prefix(p)) return 0;
     if (has_traversal_segment(p)) return -1;
-
-    for (size_t i = 0; i < g_path_count; i++) {
-        if (s_eq(g_paths[i], p)) return 0;
-    }
-    if (g_path_count >= MAX_PATHS) return 0;
-    for (size_t i = 0; i <= plen; i++) g_paths[g_path_count][i] = p[i];
-    g_path_count++;
-    return 1;
+    return add_unique_path(p);
 }
 
-static int add_md_link(const char *raw, size_t len) {
+static int add_md_link(const char *raw, size_t len, const char *base_dir) {
     if (len == 0 || len >= MAX_PATH_LEN) return 0;
-    /* skip external URLs and pure anchors */
     if (len >= 7 && s_starts_with(raw, "http://")) return 0;
     if (len >= 8 && s_starts_with(raw, "https://")) return 0;
     if (len >= 7 && s_starts_with(raw, "mailto:")) return 0;
+    if (len >= 5 && s_starts_with(raw, "data:")) return 0;
     if (raw[0] == '#') return 0;
-    /* strip #anchor suffix */
     size_t cut = len;
     for (size_t i = 0; i < len; i++) {
-        if (raw[i] == '#') {
-            cut = i;
-            break;
-        }
+        if (raw[i] == '#') { cut = i; break; }
     }
     if (cut == 0) return 0;
-    return add_candidate(raw, cut);
+    return add_candidate(raw, cut, base_dir, 1);
 }
 
-static int extract_paths_from_md(const char *buf, size_t len, int include_fenced_legacy, uint64_t *traversal_hits) {
+static int extract_paths_from_md(const char *buf, size_t len, const char *base_dir,
+                                 int include_fenced, uint64_t *traversal_hits) {
     int in_fence = 0;
     size_t i = 0;
 
@@ -210,38 +243,35 @@ static int extract_paths_from_md(const char *buf, size_t len, int include_fenced
         }
 
         if (in_fence) {
-            if (!include_fenced_legacy) continue;
+            if (!include_fenced) continue;
             size_t j = line_start;
             while (j < line_end) {
                 while (j < line_end && (buf[j] == ' ' || buf[j] == '\t')) j++;
                 if (j >= line_end || buf[j] == '#') break;
                 size_t tok_start = j;
                 while (j < line_end && buf[j] != ' ' && buf[j] != '\t') j++;
-                size_t tok_len = j - tok_start;
-                int rc = add_candidate(buf + tok_start, tok_len);
+                int rc = add_candidate(buf + tok_start, j - tok_start, "", 0);
                 if (rc < 0) (*traversal_hits)++;
             }
         } else {
             size_t j = line_start;
             while (j < line_end) {
                 if (buf[j] == '`') {
-                    if (include_fenced_legacy) {
-                        size_t s = j + 1;
-                        size_t e = s;
+                    if (include_fenced) {
+                        size_t s = j + 1, e = s;
                         while (e < line_end && buf[e] != '`') e++;
                         if (e < line_end) {
-                            int rc = add_candidate(buf + s, e - s);
+                            int rc = add_candidate(buf + s, e - s, "", 0);
                             if (rc < 0) (*traversal_hits)++;
                             j = e + 1;
                             continue;
                         }
                     }
                 } else if (buf[j] == ']' && j + 1 < line_end && buf[j + 1] == '(') {
-                    size_t s = j + 2;
-                    size_t e = s;
+                    size_t s = j + 2, e = s;
                     while (e < line_end && buf[e] != ')') e++;
                     if (e < line_end) {
-                        int rc = add_md_link(buf + s, e - s);
+                        int rc = add_md_link(buf + s, e - s, base_dir);
                         if (rc < 0) (*traversal_hits)++;
                         j = e + 1;
                         continue;
@@ -260,10 +290,7 @@ static long read_file_nofollow(const char *path, uint8_t *out, size_t cap) {
     size_t total = 0;
     while (total + 1 < cap) {
         long r = sc3(SYS_read, fd, (long)(out + total), (long)(cap - 1 - total));
-        if (r < 0) {
-            (void)sc1(SYS_close, fd);
-            return r;
-        }
+        if (r < 0) { (void)sc1(SYS_close, fd); return r; }
         if (r == 0) break;
         total += (size_t)r;
     }
@@ -272,16 +299,13 @@ static long read_file_nofollow(const char *path, uint8_t *out, size_t cap) {
     return (long)total;
 }
 
-static int check_doc(const char *root, const char *doc_rel, int include_fenced_legacy, uint64_t *out_checked,
-                     uint64_t *out_missing, uint64_t *out_symlinks, uint64_t *out_traversal) {
+static int check_doc(const char *root, const char *doc_rel, const char *base_dir,
+                     int include_fenced, int allow_zero, int verbose_pass,
+                     uint64_t *out_checked, uint64_t *out_missing,
+                     uint64_t *out_symlinks, uint64_t *out_traversal) {
     char doc_path[512];
-    if (doc_rel[0] == '/') {
-        size_t l = s_len(doc_rel);
-        if (l >= sizeof(doc_path)) return -1;
-        for (size_t i = 0; i <= l; i++) doc_path[i] = doc_rel[i];
-    } else {
-        join_path(doc_path, sizeof(doc_path), root, doc_rel);
-    }
+    if (doc_rel[0] == '/') s_copy(doc_path, sizeof(doc_path), doc_rel);
+    else join_path(doc_path, sizeof(doc_path), root, doc_rel);
 
     long n = read_file_nofollow(doc_path, g_doc_buf, DOC_BUF_CAP);
     if (n < 0) {
@@ -294,27 +318,17 @@ static int check_doc(const char *root, const char *doc_rel, int include_fenced_l
 
     g_path_count = 0;
     uint64_t traversal = 0;
-    (void)extract_paths_from_md((const char *)g_doc_buf, (size_t)n, include_fenced_legacy, &traversal);
+    (void)extract_paths_from_md((const char *)g_doc_buf, (size_t)n, base_dir, include_fenced, &traversal);
 
-    uint64_t missing = 0;
-    uint64_t symlinks = 0;
+    uint64_t missing = 0, symlinks = 0;
     char full[512];
-
     for (size_t i = 0; i < g_path_count; i++) {
         join_path(full, sizeof(full), root, g_paths[i]);
         long fd = sc4(SYS_openat, AT_FDCWD, (long)full, O_RDONLY | O_NOFOLLOW, 0);
         if (fd < 0) {
-            if (fd == ELOOP_NEG) {
-                symlinks++;
-                put_e("SYMLINK_BLOCKED ");
-            } else {
-                missing++;
-                put_e("MISSING ");
-            }
-            put_e(doc_rel);
-            put_e(" -> ");
-            put_e(g_paths[i]);
-            put_e("\n");
+            if (fd == ELOOP_NEG) { symlinks++; put_e("SYMLINK_BLOCKED "); }
+            else { missing++; put_e("MISSING "); }
+            put_e(doc_rel); put_e(" -> "); put_e(g_paths[i]); put_e("\n");
         } else {
             (void)sc1(SYS_close, fd);
         }
@@ -325,26 +339,96 @@ static int check_doc(const char *root, const char *doc_rel, int include_fenced_l
     *out_symlinks = symlinks;
     *out_traversal = traversal;
 
-    if (missing > 0 || symlinks > 0 || traversal > 0 || g_path_count == 0) {
-        put_s("GS_DOCS_PARITY_GATE=FAIL checked=");
-        put_u64((uint64_t)g_path_count);
-        put_s(" missing=");
-        put_u64(missing);
-        put_s(" symlink_blocked=");
-        put_u64(symlinks);
-        put_s(" traversal_blocked=");
-        put_u64(traversal);
-        put_s(" doc=");
-        put_s(doc_rel);
-        put_s("\n");
+    if (missing > 0 || symlinks > 0 || traversal > 0 || (!allow_zero && g_path_count == 0)) {
+        put_s("GS_DOCS_PARITY_GATE=FAIL checked="); put_u64((uint64_t)g_path_count);
+        put_s(" missing="); put_u64(missing);
+        put_s(" symlink_blocked="); put_u64(symlinks);
+        put_s(" traversal_blocked="); put_u64(traversal);
+        put_s(" doc="); put_s(doc_rel); put_s("\n");
         return 1;
     }
 
-    put_s("GS_DOCS_PARITY_GATE=PASS checked=");
-    put_u64((uint64_t)g_path_count);
-    put_s(" missing=0 symlink_blocked=0 traversal_blocked=0 doc=");
-    put_s(doc_rel);
-    put_s(" o_nofollow=0400000 env=empty\n");
+    if (verbose_pass) {
+        put_s("GS_DOCS_PARITY_GATE=PASS checked="); put_u64((uint64_t)g_path_count);
+        put_s(" missing=0 symlink_blocked=0 traversal_blocked=0 doc=");
+        put_s(doc_rel); put_s(" o_nofollow=0400000 env=empty\n");
+    }
+    return 0;
+}
+
+static int list_docs_md(const char *root) {
+    char docs_dir[512];
+    join_path(docs_dir, sizeof(docs_dir), root, "docs");
+    long dfd = sc4(SYS_openat, AT_FDCWD, (long)docs_dir, O_RDONLY | O_DIRECTORY | O_NOFOLLOW, 0);
+    if (dfd < 0) return -1;
+    g_doc_count = 0;
+
+    for (;;) {
+        long nread = sc3(SYS_getdents64, dfd, (long)g_dir_buf, DIR_BUF_CAP);
+        if (nread < 0) { (void)sc1(SYS_close, dfd); return -1; }
+        if (nread == 0) break;
+        long pos = 0;
+        while (pos < nread) {
+            const struct linux_dirent64 *d = (const struct linux_dirent64 *)(g_dir_buf + pos);
+            if (d->d_name[0] != '.' && s_ends_with(d->d_name, ".md")) {
+                if (g_doc_count < MAX_DOCS) {
+                    s_copy(g_doc_names[g_doc_count], sizeof(g_doc_names[0]), d->d_name);
+                    g_doc_count++;
+                }
+            }
+            pos += d->d_reclen;
+        }
+    }
+    (void)sc1(SYS_close, dfd);
+
+    /* simple insertion sort for deterministic order */
+    for (size_t i = 1; i < g_doc_count; i++) {
+        char key[128];
+        s_copy(key, sizeof(key), g_doc_names[i]);
+        size_t j = i;
+        while (j > 0 && s_cmp(g_doc_names[j - 1], key) > 0) {
+            s_copy(g_doc_names[j], sizeof(g_doc_names[0]), g_doc_names[j - 1]);
+            j--;
+        }
+        s_copy(g_doc_names[j], sizeof(g_doc_names[0]), key);
+    }
+    return 0;
+}
+
+static int check_all_docs(const char *root, uint64_t *out_docs, uint64_t *out_total_checked) {
+    if (list_docs_md(root) != 0) {
+        put_e("GS_DOCS_PARITY_GATE=FAIL reason=docs_opendir_failed\n");
+        return 1;
+    }
+
+    uint64_t total = 0, docs_checked = 0, fail = 0;
+    uint64_t c = 0, m = 0, s = 0, t = 0;
+
+    /* README.md (markdown links only) */
+    if (check_doc(root, "README.md", "", 0, 0, 1, &c, &m, &s, &t) != 0) fail++;
+    total += c; docs_checked++;
+
+    /* All top-level markdown files in docs/ */
+    for (size_t i = 0; i < g_doc_count; i++) {
+        char rel[256];
+        join_path(rel, sizeof(rel), "docs", g_doc_names[i]);
+        int is_status = s_eq(g_doc_names[i], "ZERO_NODE_STATUS.md");
+        int rc = check_doc(root, rel, "docs", is_status, is_status ? 0 : 1, is_status, &c, &m, &s, &t);
+        if (rc != 0) fail++;
+        total += c; docs_checked++;
+    }
+
+    *out_docs = docs_checked;
+    *out_total_checked = total;
+    if (fail > 0) {
+        put_s("GS_DOCS_PARITY_ALL=FAIL docs="); put_u64(docs_checked);
+        put_s(" failed_docs="); put_u64(fail); put_s("\n");
+        return 1;
+    }
+
+    put_s("GS_DOCS_PARITY_ALL=PASS docs="); put_u64(docs_checked);
+    put_s(" total_checked="); put_u64(total);
+    put_s(" missing=0 symlink_blocked=0 traversal_blocked=0 o_nofollow=0400000 env=empty\n");
     return 0;
 }
 
@@ -358,20 +442,18 @@ static int run_selftest(void) {
         "```\n";
 
     g_path_count = 0;
-    (void)extract_paths_from_md(sample, s_len(sample), 1, &trav);
+    (void)extract_paths_from_md(sample, s_len(sample), "", 1, &trav);
     if (g_path_count != 3 || trav != 1) {
         put_e("GS_DOCS_PARITY_GATE_SELFTEST=FAIL\n");
         return 1;
     }
 
-    uint64_t c1 = 0, m1 = 0, s1 = 0, t1 = 0;
-    uint64_t c2 = 0, m2 = 0, s2 = 0, t2 = 0;
-    if (check_doc(".", "docs/ZERO_NODE_STATUS.md", 1, &c1, &m1, &s1, &t1) != 0) return 1;
-    if (check_doc(".", "README.md", 0, &c2, &m2, &s2, &t2) != 0) return 1;
-    put_s("GS_DOCS_PARITY_GATE_SELFTEST=PASS parser=3 traversal_reject=1 status_checked=");
-    put_u64(c1);
-    put_s(" readme_checked=");
-    put_u64(c2);
+    uint64_t docs = 0, total = 0;
+    if (check_all_docs(".", &docs, &total) != 0) return 1;
+    put_s("GS_DOCS_PARITY_GATE_SELFTEST=PASS parser=3 traversal_reject=1 docs=");
+    put_u64(docs);
+    put_s(" total_checked=");
+    put_u64(total);
     put_s(" zero_libc=1\n");
     return 0;
 }
@@ -381,31 +463,22 @@ __attribute__((used)) int main_entry(int argc, char **argv) {
     const char *doc = NULL;
 
     for (int i = 1; i < argc; i++) {
-        if (s_eq(argv[i], "--selftest")) {
-            return run_selftest();
-        } else if (s_eq(argv[i], "--doc") && i + 1 < argc) {
-            doc = argv[++i];
-        } else if (argv[i][0] != '-') {
-            root = argv[i];
-        } else {
+        if (s_eq(argv[i], "--selftest")) return run_selftest();
+        else if (s_eq(argv[i], "--doc") && i + 1 < argc) doc = argv[++i];
+        else if (argv[i][0] != '-') root = argv[i];
+        else {
             put_e("usage: gs_docs_parity_gate.elf [--selftest] [--doc <path>] [<root_dir>]\n");
             return 2;
         }
     }
 
-    uint64_t checked = 0, missing = 0, symlinks = 0, traversal = 0;
     if (doc != NULL) {
-        return check_doc(root, doc, 1, &checked, &missing, &symlinks, &traversal);
+        uint64_t c = 0, m = 0, s = 0, t = 0;
+        return check_doc(root, doc, "", 1, 0, 1, &c, &m, &s, &t);
     }
 
-    int rc1 = check_doc(root, "docs/ZERO_NODE_STATUS.md", 1, &checked, &missing, &symlinks, &traversal);
-    uint64_t c2 = 0, m2 = 0, s2 = 0, t2 = 0;
-    int rc2 = check_doc(root, "README.md", 0, &c2, &m2, &s2, &t2);
-    if (rc1 != 0 || rc2 != 0) return 1;
-    put_s("GS_DOCS_PARITY_ALL=PASS docs=2 total_checked=");
-    put_u64(checked + c2);
-    put_s(" missing=0 symlink_blocked=0 traversal_blocked=0 o_nofollow=0400000 env=empty\n");
-    return 0;
+    uint64_t docs = 0, total = 0;
+    return check_all_docs(root, &docs, &total);
 }
 
 __attribute__((naked)) void _start(void) {
