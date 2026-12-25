@@ -62,6 +62,9 @@ run_step "generate-docs-check"       sh scripts/generate-docs.sh --check
 run_step "bench-mcp-zero-libc"       sh scripts/bench-mcp-zero-libc.sh
 run_step "frame-abi-greenchat"       sh examples/zero-copy-frame-abi/test_greenchat_parity.sh
 run_step "frame-abi-ledger"          sh examples/zero-copy-frame-abi/test_ledger_parity.sh
+run_step "frame-abi-slteshka"        sh examples/zero-copy-frame-abi/test_slteshka_parity.sh
+run_step "frame-abi-tender"          sh examples/zero-copy-frame-abi/test_tender_parity.sh
+run_step "frame-abi-office-managers" sh examples/zero-copy-frame-abi/test_office_managers_parity.sh
 
 SUITE_T1=$(now_ms)
 SUITE_DT=$((SUITE_T1 - SUITE_T0))
