@@ -29,6 +29,8 @@ Commands:
   verify-all   Run full one-shot pipeline: bootstrap/test/contracts/bench/apps/std/doctor (scripts/gs-verify-all.sh)
   release-check Verify aggregate release checksum seal (scripts/gs-release-check.sh)
   mcp          Run zero-libc MCP JSON-RPC 2.0 stdio server (integration/native-mcp-zero-libc/gs-mcp-stdio.elf)
+  query        Extract one symbol + direct dep signatures from .gs file (scripts/gs-query.sh)
+  patch        Atomically patch one symbol in a monolithic .gs file (scripts/gs-patch.sh)
 EOF
 }
 
@@ -96,6 +98,12 @@ case "$CMD" in
     ;;
   mcp)
     exec_target "$ROOT/integration/native-mcp-zero-libc/gs-mcp-stdio.elf" "$@"
+    ;;
+  query)
+    exec_target "$SCRIPTS_DIR/gs-query.sh" "$@"
+    ;;
+  patch)
+    exec_target "$SCRIPTS_DIR/gs-patch.sh" "$@"
     ;;
   init)
     if [ -x "$SCRIPTS_DIR/gs-init.sh" ]; then

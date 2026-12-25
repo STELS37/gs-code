@@ -1,0 +1,89 @@
+# Zero-Copy Frame / Slice ABI Specification (v1)
+
+**Status:** Prototype & Verified Zero-Libc Example (`examples/zero-copy-frame-abi/`)  
+**Scope:** Removes the `--scalars 15` input arity ceiling for large pure-GS services (`myvpn`, `greenchat`, `ledger`, `office-managers-os`, `slteshka`, `tender`) without modifying the S1–S5 compiler bootstrap ABI or adding libc/heap dependencies.
+
+## 1. Problem Statement
+
+Current direct-scalar ELF entry points produced by `scripts/gs-selfhost-compile.sh` are capped at `--scalars 15` scalar `i64` inputs (and up to 8 `--regions` buffers via `--geo g0..g7`). As production services evolve:
+
+- `myvpn` encodes 48+ bits of control/guard/relay state inside packed integers (`ctrl_flags`, `guard_flags`, `relay_mask`, etc.) to stay under the scalar cap.
+- `greenchat` and `ledger` require variable-length request payloads (batch messages, multi-leg postings, signatures, metadata) that cannot fit naturally into fixed scalar registers.
+- Bit-packing dozens of fields into 64-bit scalars complicates verification contracts (`requires`/`ensures`), increases instruction count for shift/subtract decoding (`mvpn_v326_st*`), and hurts symbol-level readability.
+
+## 2. Design Goals
+
+1. **Zero-Copy & Zero-Libc:** Operate strictly over a single caller-allocated `ints` region (`--regions 1 --scalars 0 --geo <cap>,0,0`). No `malloc`, no serialization runtime, no external dependencies.
+2. **Unbounded Logical Arity:** Support arbitrarily many logical fields (16, 32, 64, ... `i64` words) up to the configured region capacity `cap` in a single ABI entry point.
+3. **Deterministic & Bounded:** Explicit length prefix + bounds check against `cap` prevent out-of-bounds reads/writes. All error states are returned via explicit status codes in the output frame header.
+4. **In-Place Response Framing:** The output frame is written back into the same region (`--region-result`) or summarized via a scalar status code (`--scalar-result`), enabling zero-allocation request/response cycles.
+5. **Backward Compatible:** Works today on the canonical 5-stage zero-seed compiler (`selfhost-pure-gs/gen`) with zero changes to `scripts/gs-selfhost-compile.sh` or existing `apps/pure-gs/*`.
+
+## 3. Wire / Memory Layout (`--regions 1`, `i64` word-addressed)
+
+Each slot is a signed 64-bit integer (`int`) accessed via `ints_get(frame, idx, 0)` and `ints_set(frame, idx, val)`.
+
+### 3.1 Input Frame Header (words `0..3`)
+
+| Word Index | Field | Type | Description |
+|---:|---|---|---|
+| `0` | `magic` | `i64` | Protocol magic tag: `0x47534631` (`"GSF1"` = `1196639793`) |
+| `1` | `version` | `i64` | ABI version (`1`) |
+| `2` | `opcode` | `i64` | Service-defined operation code (e.g., `1` = reduce/validate, `2` = transform) |
+| `3` | `payload_len` | `i64` | Number of valid `i64` payload words starting at word `4` (`0 <= payload_len <= cap - 4`) |
+
+### 3.2 Input Payload (words `4 .. 4 + payload_len - 1`)
+
+Logical fields are mapped sequentially by offset without bit-packing:
+
+```
+slice_get(frame, base, idx) = ints_get(frame, base + idx, 0)
+```
+
+For example, a 24-field MyVPN decision request uses `payload_len = 24` (words `4..27`) instead of packing 24 fields into bitfields across `<= 15` scalars.
+
+### 3.3 Output Frame Header (written to words `0..3` on `--region-result`)
+
+| Word Index | Field | Type | Description |
+|---:|---|---|---|
+| `0` | `magic` | `i64` | Echoes `0x47534631` (`"GSF1"`) |
+| `1` | `status` | `i64` | `0` = OK, `1` = `ERR_BAD_MAGIC`, `2` = `ERR_BAD_VERSION`, `3` = `ERR_LEN_BOUNDS`, `4` = `ERR_BAD_OPCODE` |
+| `2` | `out_len` | `i64` | Number of output payload words written starting at word `4` |
+| `3` | `checksum` | `i64` | Deterministic rolling checksum over input/output slice |
+
+### 3.4 Output Payload (words `4 .. 4 + out_len - 1`)
+
+Service-specific result words written directly into the region via `ints_set`.
+
+## 4. Safety & Validation Rules
+
+Every Frame ABI entry function MUST validate before indexing payload words:
+
+1. `magic == 1196639793` (`ERR_BAD_MAGIC = 1` otherwise).
+2. `version == 1` (`ERR_BAD_VERSION = 2` otherwise).
+3. `payload_len >= 0 && payload_len <= max_payload` (`ERR_LEN_BOUNDS = 3` otherwise), where `max_payload = region_cap - 4`.
+4. `opcode` matches a known handler (`ERR_BAD_OPCODE = 4` otherwise).
+
+Because all reads use `ints_get(frame, idx, 0)` with explicit length checks prior to access, malformed frames fail deterministically with non-zero `status` and never trigger undefined behavior.
+
+## 5. Compiler Invocation Pattern
+
+```sh
+# Region-result entry (returns updated frame buffer in-place)
+scripts/gs-selfhost-compile.sh \
+  examples/zero-copy-frame-abi/frame_abi_example.gs \
+  /tmp/frame_abi_region.elf \
+  --ordinal -1 --regions 1 --scalars 0 --geo 64,0,0 --region-result
+
+# Scalar-result entry (returns status/summary i64 without region copy-out)
+scripts/gs-selfhost-compile.sh \
+  examples/zero-copy-frame-abi/frame_abi_example.gs \
+  /tmp/frame_abi_scalar.elf \
+  --ordinal 0 --regions 1 --scalars 0 --geo 64,0,0 --scalar-result
+```
+
+## 6. Migration Path for `apps/pure-gs/*`
+
+1. **Phase 1 (Current):** Reference spec + verified zero-libc test harness (`examples/zero-copy-frame-abi/test.sh`).
+2. **Phase 2 (Dual-Mode Adapters):** Add thin `*_frame_entry(frame: ints) -> ints` wrappers alongside existing scalar entry points for `myvpn`, `greenchat`, and `ledger` using `scripts/gs-patch.sh`.
+3. **Phase 3 (Native Dispatcher):** Introduce typed slice structs/helpers in `std/` so services can pass multi-slice envelopes (`hdr`, `req`, `resp`, `auth`) across the `--regions 1..8` boundary with zero bit-packing.
