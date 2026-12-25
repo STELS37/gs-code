@@ -1,6 +1,6 @@
 # Zero-Node Wave D Audit: `src/generated/*.mjs` & Hot-Path Verification
 
-- Total `src/generated/*.mjs`: **76** (`used=76` active, **`12` decoupled & archived** to `scripts/legacy-archive/generated/` (`stdlib_targets_gate.c` repointed & rebuilt))
+- Total `src/generated/*.mjs`: **71** (`used=71` active, **`17` decoupled & archived** to `scripts/legacy-archive/generated/` — Wave 1: 12 via `stdlib_targets_gate.c` repoint/rebuild (`37762254`), Wave 2: 5 zero-ref `*-linux.mjs` receipt files)
 - `src/legacy-bridge/*.mjs`: **0**
 - Hot-path `node` calls (`scripts/gs`, `scripts/gs-doctor.sh`, `scripts/gs-arena-bench.sh`, `scripts/verify-visual-zero-libc.sh`): **0**
 - Automated check: `sh scripts/gs-zero-node-doctor.sh`
@@ -79,17 +79,17 @@
 | `native-raster-pixels-linux.mjs` | 2651 | 2 | `-` | `keep_referenced` |
 | `native-raster-pixels.mjs` | 19903 | 7 | `-` | `keep_referenced` |
 | `native-raster.mjs` | 1040 | 10 | `-` | `keep_referenced` |
-| `native-record-elf-linker-linux.mjs` | 2501 | 1 | `-` | `keep_referenced` |
-| `native-record-emitter-linux.mjs` | 2507 | 1 | `-` | `keep_referenced` |
-| `native-record-projector-linux.mjs` | 2531 | 1 | `-` | `keep_referenced` |
+| `native-record-elf-linker-linux.mjs` | 2501 | 0 | `-` | `archived_generated_w2` |
+| `native-record-emitter-linux.mjs` | 2507 | 0 | `-` | `archived_generated_w2` |
+| `native-record-projector-linux.mjs` | 2531 | 0 | `-` | `archived_generated_w2` |
 | `native-row-page.mjs` | 52601 | 4 | `row-page` | `keep_referenced` |
 | `native-search-kernel.mjs` | 62871 | 3 | `-` | `keep_referenced` |
 | `native-semantics.mjs` | 3255 | 22 | `-` | `keep_referenced` |
 | `native-sha256.mjs` | 4932 | 4 | `sha256` | `keep_referenced` |
 | `native-source-arithmetic.mjs` | 200396 | 1 | `-` | `keep_referenced` |
 | `native-source-dictionary.mjs` | 4683 | 4 | `-` | `keep_referenced` |
-| `native-source-inventory-builder-linux.mjs` | 2716 | 1 | `-` | `keep_referenced` |
-| `native-source-inventory-resolver-linux.mjs` | 3551 | 1 | `-` | `keep_referenced` |
+| `native-source-inventory-builder-linux.mjs` | 2716 | 0 | `-` | `archived_generated_w2` |
+| `native-source-inventory-resolver-linux.mjs` | 3551 | 0 | `-` | `archived_generated_w2` |
 | `native-source-link.mjs` | 309342 | 1 | `-` | `keep_referenced` |
 | `native-source-view.mjs` | 9199 | 10 | `-` | `keep_referenced` |
 | `native-state-directory.mjs` | 2015 | 8 | `-` | `keep_referenced` |

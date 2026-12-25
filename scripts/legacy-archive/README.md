@@ -56,3 +56,5 @@ Active scripts with live references (`live_ref_keep`, `napi_addon_or_tensor`, an
 ## Generated Modules Archive (`GS-STDLIB-GATE-DECOUPLE-12-GEN-MJS`)
 - Repointed 12 `linux-receipt` entries in `integration/src-adapters-stdlib-zero-libc/stdlib_targets_gate.c` to `../scripts/legacy-archive/generated/` and rebuilt `stdlib_targets_gate.elf` deterministically (`SHA256SUMS` updated).
 - Moved the **12** modules from `src/generated/` into `scripts/legacy-archive/generated/` (`src_generated_mjs`: `88` → `76`).
+
+- Wave 2 (`GS-ZERO-NODE-SRC-GEN-WAVE2-DECOUPLE`): archived 5 zero-reference receipt files (`native-record-{elf-linker,emitter,projector}-linux.mjs`, `native-source-inventory-{builder,resolver}-linux.mjs`) from `src/generated/` (`76 -> 71`). Corresponding `.elf` binaries in `selfhost-pure-gs/gen/` remain active and unchanged.
