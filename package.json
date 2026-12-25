@@ -29,15 +29,7 @@
     "gs:demo": "./integration/pkg-cli-gs/gs_pkg_cli.elf demo examples/wallet/ledger.ts",
     "gs:test:http": "./integration/pkg-cli-gs/gs_pkg_cli.elf test:http examples/http-wallet",
     "gs:bootstrap": "./integration/pkg-cli-gs/gs_pkg_cli.elf bootstrap",
-    "gs:bootstrap:check": "./integration/pkg-cli-gs/gs_pkg_cli.elf bootstrap:check",
-    "legacy:test": "node scripts/dev-js-tests/run-tests.mjs",
-    "legacy:docs": "node scripts/generate-docs.mjs",
-    "legacy:analyze": "node src/cli.mjs analyze",
-    "legacy:impact": "node src/cli.mjs impact",
-    "legacy:demo": "node examples/wallet/demo.mjs",
-    "legacy:test:http": "node integration/http/verify.mjs",
-    "legacy:bootstrap": "node scripts/bootstrap-native.mjs --build",
-    "legacy:bootstrap:check": "node scripts/bootstrap-native.mjs --check"
+    "gs:bootstrap:check": "./integration/pkg-cli-gs/gs_pkg_cli.elf bootstrap:check"
   },
   "engines": {
     "node": ">=22"

@@ -22,7 +22,7 @@ def main():
     s = run_empty(AUDIT, ["summary"])
     assert s.returncode == 0
     st = s.stdout
-    for tok in [b"active_js_ts=1327", b"package_json_node_scripts=0", b"legacy_fallback_scripts=8",
+    for tok in [b"active_js_ts=1327", b"package_json_node_scripts=0", b"legacy_fallback_scripts=0",
                 b"zero_node_total_scripts=21", b"gs_pkg_cli_scripts=8", b"live_shell_node_calls=0",
                 b"native_runtime_covered=296/296"]:
         assert tok in st, f"missing {tok} in {st}"
