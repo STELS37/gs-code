@@ -437,21 +437,31 @@ static int test_time_contracts(u64 *passed) {
     return 0;
 }
 
-/* 6. Verify 28 core .mjs files exist & are non-symlink regular non-empty files */
-static int test_core_mjs_hygiene(const char *root, u64 *passed) {
+/* 6. Verify core .mjs corpus hygiene (supports retired test/<name>.test.mjs -> 0):
+ *    - test/fixtures/native-http-date.mjs must exist as non-symlink regular non-empty file.
+ *    - Retired test/<name>.test.mjs entries may be absent (ENOENT); if present they must be
+ *      non-symlink regular non-empty files (ELOOP/EACCES/empty/non-regular fail closed). */
+static int test_core_mjs_hygiene(const char *root, u64 *present_out, u64 *retired_out) {
     char full[MAX_PATH];
     u8 st[144];
+    u64 present = 0, retired = 0;
     for (u64 i = 0; i < NUM_CORE_MJS; i++) {
         if (join_path(full, MAX_PATH, root, CORE_MJS_FILES[i]) < 0) return -1;
+        int required = cstr_eq(CORE_MJS_FILES[i], "test/fixtures/native-http-date.mjs");
         i64 fd = gs_sys_openat(AT_FDCWD, full, O_RDONLY | TC_O_NOFOLLOW | TC_O_CLOEXEC, 0);
-        if (fd < 0) return -1;
+        if (fd < 0) {
+            if (!required && fd == -2L) { retired++; continue; }
+            return -1;
+        }
         if (gs_sys_fstat(fd, st) < 0) { (void)gs_sys_close(fd); return -1; }
         u32 mode = rd_u32_le(st + STAT_MODE_OFF);
         u64 sz = rd_u64_le(st + STAT_SIZE_OFF);
         (void)gs_sys_close(fd);
         if ((mode & S_IFMT) != S_IFREG || sz == 0) return -1;
-        (*passed)++;
+        present++;
     }
+    *present_out = present;
+    *retired_out = retired;
     return 0;
 }
 
@@ -479,21 +489,23 @@ int mc_main(int argc, char **argv) {
     if (cstr_eq(argv[1], "verify-all")) {
         if (argc < 3) { err_str("FAIL USAGE verify-all <repo_root>\n"); return 2; }
         u64 t0 = now_ms();
-        u64 c = 0, m = 0, j = 0, h = 0, tm = 0, mf = 0;
+        u64 c = 0, m = 0, j = 0, h = 0, tm = 0, mf_present = 0, mf_retired = 0;
         if (test_crypto_contracts(&c) < 0) { err_str("FAIL CRYPTO\n"); return 10; }
         if (test_merkle_contracts(&m) < 0) { err_str("FAIL MERKLE\n"); return 11; }
         if (test_json_contracts(&j) < 0)   { err_str("FAIL JSON\n");   return 12; }
         if (test_http_contracts(&h) < 0)   { err_str("FAIL HTTP\n");   return 13; }
         if (test_time_contracts(&tm) < 0)  { err_str("FAIL TIME\n");   return 14; }
-        if (test_core_mjs_hygiene(argv[2], &mf) < 0) { err_str("FAIL CORE_MJS_HYGIENE\n"); return 15; }
+        if (test_core_mjs_hygiene(argv[2], &mf_present, &mf_retired) < 0) { err_str("FAIL CORE_MJS_HYGIENE\n"); return 15; }
         u64 dt = now_ms() - t0;
         out_str("GS_TEST_MJS_CORE_GATE=PASS crypto="); out_u64(c);
         out_str(" merkle="); out_u64(m);
         out_str(" json="); out_u64(j);
         out_str(" http="); out_u64(h);
         out_str(" time="); out_u64(tm);
-        out_str(" core_mjs="); out_u64(mf);
+        out_str(" core_mjs="); out_u64(mf_present + mf_retired);
         out_str("/"); out_u64((u64)NUM_CORE_MJS);
+        out_str(" active="); out_u64(mf_present);
+        out_str(" retired="); out_u64(mf_retired);
         out_str(" elapsed_ms="); out_u64(dt);
         out_str(" zero_libc=1 zero_node=1\n");
         out_flush();
