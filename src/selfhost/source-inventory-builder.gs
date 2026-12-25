@@ -73,7 +73,11 @@ fn ib_builtin(src:ints,p:int,l:int) -> int =
      l==8&&ib_p3(src,p+3)==1929823&&ib_p2(src,p+6)==6512 ? 54 :
      l==8&&ib_p3(src,p+3)==1833055&&ib_p2(src,p+6)==13932 ? 55 :
      l==9&&ib_p3(src,p+3)==1716703&&ib_p3(src,p+6)==1881316 ? 56 :
-     l==9&&ib_p3(src,p+3)==1898079&&ib_p3(src,p+6)==1913076 ? 57 : 1) : 1;
+     l==9&&ib_p3(src,p+3)==1898079&&ib_p3(src,p+6)==1913076 ? 57 :
+    l==9&&ib_p3(src,p+3)==1897311&&ib_p3(src,p+6)==1636217 ? 58 :
+    l==10&&ib_p3(src,p+3)==1817311&&ib_p3(src,p+6)==1815788&&ib_c(src,p+9)==107 ? 59 :
+    l==8&&ib_p3(src,p+3)==1831775&&ib_p2(src,p+6)==13810 ? 60 :
+    l==10&&ib_p3(src,p+3)==1669471&&ib_p3(src,p+6)==1798382&&ib_c(src,p+9)==101 ? 61 : 1) : 1;
 fn ib_tok(s:ints,k:int,p:int,l:int) -> ints =
   let tc=ib_g(s,2),at=520000+3*tc in
   ib_g(s,0)!=1||tc>=131000 ? ib_fail(s) :
@@ -450,10 +454,14 @@ fn ib_emit_cli(s:ints,ck:int,argc:int,vsp:int,vb:int) -> ints =
   ck==55 ? (argc!=3||(eff&7680)==0 ? ib_fail(s) : ib_row_alloc(ib_vp(s,vsp,3),86,ib_g(s,vb),ib_g(s,vb+1),ib_g(s,vb+2),0)) :
   ck==56 ? (argc!=1||(eff&7680)==0 ? ib_fail(s) : ib_row_alloc(ib_vp(s,vsp,1),87,ib_g(s,vb),0,0,0)) :
   ck==57 ? (argc!=2||(eff&4)==0 ? ib_fail(s) : ib_row_alloc(ib_vp(s,vsp,2),88,ib_g(s,vb),ib_g(s,vb+1),0,0)) :
+ck==58 ? (argc!=1||(eff&4)==0 ? ib_fail(s) : ib_row_alloc(ib_vp(s,vsp,1),89,ib_g(s,vb),0,0,0)) :
+ck==59 ? (argc!=1||(eff&4)==0 ? ib_fail(s) : ib_row_alloc(ib_vp(s,vsp,1),90,ib_g(s,vb),0,0,0)) :
+ck==60 ? (argc!=0||(eff&7680)==0 ? ib_fail(s) : ib_row_alloc(s,91,0,0,0,0)) :
+ck==61 ? (argc!=2||(eff&4)==0 ? ib_fail(s) : ib_row_alloc(ib_vp(s,vsp,2),92,ib_g(s,vb),ib_g(s,vb+1),0,0)) :
   ib_fail(s);
 fn ib_emit_call(s:ints,ck:int,callee:int,argc:int) -> ints =
   let vsp=ib_g(s,14) in
-  ck>=31&&ck<=57 ? (vsp<argc ? ib_fail(s) : ib_emit_cli(s,ck,argc,vsp,368000+vsp-argc)) :
+  ck>=31&&ck<=61 ? (vsp<argc ? ib_fail(s) : ib_emit_cli(s,ck,argc,vsp,368000+vsp-argc)) :
   vsp<argc||argc<1 ? ib_fail(s) :
   ck==15 ? (ib_row_alloc((ib_vp(s,vsp,argc)),30,argc-1,0,0,0)) :
   let vb=368000+vsp-argc,oc=ib_g(s,8) in
@@ -570,6 +578,7 @@ fn ib_pfx_21_go(s:ints,ti:int,osp:int,tag:int,a1:int,a2:int,a3:int) -> ints =
   tag==4&&a1==21&&a3==0 ? ib_adv((ib_row_alloc((ib_opop(s,osp)),42,0,0,0,0)),ti+1,1) :
   tag==4&&a1==31&&a3==0 ? ib_adv(ib_emit_call(ib_opop(s,osp),31,0,0),ti+1,1) :
   tag==4&&a1==50&&a3==0 ? ib_adv(ib_emit_call(ib_opop(s,osp),50,0,0),ti+1,1) :
+  tag==4&&a1==60&&a3==0 ? ib_adv(ib_emit_call(ib_opop(s,osp),60,0,0),ti+1,1) :
   tag==4&&a1==1&&a3==0&&ib_g(s,380000+48*a2+2)==0 ?
     ib_adv(ib_emit_call((ib_row_alloc((ib_opop(s,osp)),2,0,0,0,0)),1,a2,1),ti+1,1) : ib_fail(s);
 
