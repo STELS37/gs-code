@@ -1,6 +1,6 @@
 # Zero-Node & Zero-Libc Status
 
-Verified live at `origin/main` (`1b3356b6`, post-`645aa8cb`, 2026-12-25). All listed commands execute with `env -i PATH=""`, `O_NOFOLLOW=0400000`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`.
+Verified live at `origin/main` (`038e500d`, 2026-12-25). All listed commands execute with `env -i PATH=""`, `O_NOFOLLOW=0400000`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`.
 
 ## Verified Surface
 
@@ -12,27 +12,27 @@ Verified live at `origin/main` (`1b3356b6`, post-`645aa8cb`, 2026-12-25). All li
 | `src/` reference JS/MJS | Reference only | `src_mjs=377`, `src_generated_mjs=0`, `src_legacy_bridge_mjs=0` |
 | Native runtime dispatch | Zero-Libc | `native_runtime_covered=296/296`, `dispatch_routes=15` |
 | Zero-Node doctor ELF | PASS | `GS_ZERO_NODE_DOCTOR=PASS` (`integration/zero-node-doctor-gs/gs_zero_node_doctor.elf`) |
-| Unified master gate | PASS | `suites_pass=43 suites_fail=0 total=43 manifests_pass=19 manifests_fail=0 files_ok=271 files_fail=0 wall_ms=80` |
+| Unified master gate | PASS | `suites_pass=43 suites_fail=0 total=43 manifests_pass=19 manifests_fail=0 files_ok=273 files_fail=0 wall_ms=79` |
 | Integration verify core | PASS | `dirs=32/32 entries=414 elfs=180 probes=9 zero_libc=1 zero_py=1` |
-| Test corpus gate | PASS | `elfs=111/111 selftests=111 gate_checks=9 lr_parity=41 elapsed_ms=53 zero_libc=1 zero_py=1` |
-| Test `.mjs` core gate | PASS | `crypto=15 merkle=2 json=8 http=6 time=4 zero_libc=1` |
+| Test corpus gate | PASS | `elfs=111/111 selftests=111 gate_checks=9 lr_parity=41 elapsed_ms=61 zero_libc=1 zero_py=1` |
+| Test `.mjs` core gate | PASS | `crypto=15 merkle=2 json=8 http=6 time=4 core_mjs=47/47 zero_libc=1 zero_node=1` |
 | Examples runner | PASS | `EXAMPLES_ALL_OK json=22 entries=13 bytes=13664 fnv1a64=53ddb8ba4ba38c26` (`369.5x` vs Node) |
 | Frontend 3-orch parser gate | PASS | `MASTER_GATE_PASS 4/4 SHA256SUMS_OK=5 PARSER_CASES=34` |
 | Hermetic end-to-end proof | PASS | `passed=18/18 failed=0 zero_node=true zero_python=true` |
-| All-trees CI gate | PASS | `pass=19 fail=0 total=19 manifest_rc=0 wall_ms=1837` |
-| Docs parity gate | PASS | `GS_DOCS_PARITY_GATE=PASS checked=19 missing=0 symlink_blocked=0 traversal_blocked=0` (`integration/docs-parity-gate/gs_docs_parity_gate.elf`) |
+| All-trees CI gate | PASS | `pass=21 fail=0 total=21 manifest_rc=0 wall_ms=1423` |
+| Docs parity gate | PASS | `GS_DOCS_PARITY_ALL=PASS docs=48 missing=0 symlink_blocked=0 traversal_blocked=0` (`integration/docs-parity-gate/gs_docs_parity_gate.elf`) |
 | `O_NOFOLLOW` audit | PASS | `GS_NOFOLLOW_AUDIT=PASS files=868 violations=0` (`integration/nofollow-audit/gs_nofollow_audit.elf`) |
 
 ## Verification Commands
 
 ```sh
-# Zero-libc Zero-Node doctor (unified master gate + integration verify + test corpus gate)
+# Zero-libc Zero-Node doctor (unified master gate + integration verify + test corpus gate + test-mjs core)
 env -i PATH="" ./integration/zero-node-doctor-gs/gs_zero_node_doctor.elf .
 
-# All-trees CI gate (19/19 zero-libc ELF64 suites + SHA256SUMS manifest)
+# All-trees CI gate (21/21 zero-libc ELF64 suites + SHA256SUMS manifest)
 env -i PATH="" ./integration/all-trees-master-gate/gs_all_trees_ci_gate.elf .
 
-# Docs link & O_NOFOLLOW invariant gate
+# Recursive docs link & O_NOFOLLOW invariant gate (README + docs/**/*.md + integration/**/README.md)
 env -i PATH="" ./integration/docs-parity-gate/gs_docs_parity_gate.elf .
 
 # Repository-wide O_NOFOLLOW audit (868 files, 0 violations)
