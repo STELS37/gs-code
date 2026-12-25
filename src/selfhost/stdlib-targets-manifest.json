@@ -1,0 +1,953 @@
+{
+  "authenticationSourceModules": [
+    {
+      "source": "selfhost/sha256.gs"
+    },
+    {
+      "source": "stdlib/pbkdf2.gs",
+      "dependencies": [
+        "selfhost/sha256.gs"
+      ]
+    },
+    {
+      "source": "stdlib/scram.gs",
+      "dependencies": [
+        "stdlib/pbkdf2.gs",
+        "stdlib/wire.gs"
+      ]
+    },
+    {
+      "source": "stdlib/postgres.gs"
+    },
+    {
+      "source": "stdlib/postgres-scram.gs",
+      "dependencies": [
+        "stdlib/scram.gs",
+        "stdlib/postgres.gs"
+      ]
+    },
+    {
+      "source": "../examples/native-scram.gs",
+      "dependencies": [
+        "stdlib/postgres-scram.gs"
+      ]
+    }
+  ],
+  "wireSourceModules": [
+    {
+      "source": "stdlib/wire.gs"
+    },
+    {
+      "source": "stdlib/http.gs",
+      "dependencies": [
+        "stdlib/wire.gs"
+      ]
+    }
+  ],
+  "compressionSourceModules": [
+    {
+      "source": "stdlib/compression.gs"
+    },
+    {
+      "source": "stdlib/png.gs",
+      "dependencies": [
+        "stdlib/compression.gs"
+      ]
+    }
+  ],
+  "pngDecodeSourceModules": [
+    {
+      "source": "stdlib/png-decode.gs",
+      "dependencies": [
+        "stdlib/compression.gs"
+      ]
+    }
+  ],
+  "rasterImageSourceModules": [
+    {
+      "source": "selfhost/raster-pixels.gs"
+    },
+    {
+      "source": "stdlib/raster-image.gs",
+      "dependencies": [
+        "selfhost/raster-pixels.gs"
+      ]
+    }
+  ],
+  "rasterImageBootstrapTargets": [
+    {
+      "source": "stdlib/raster-image.gs",
+      "dependencies": [
+        "selfhost/raster-pixels.gs"
+      ],
+      "output": "../../scripts/legacy-archive/generated/native-raster-image.mjs",
+      "target": "record-buffer",
+      "recordEntries": [
+        "image_transform",
+        "image_transform_values",
+        "image_resize",
+        "image_composite"
+      ],
+      "recordKind": "u32",
+      "recordWordABI": true,
+      "recordPreciseDomains": true,
+      "recordDomains": {
+        "sw": [
+          0,
+          1073741823
+        ],
+        "sh": [
+          0,
+          1073741823
+        ],
+        "dw": [
+          0,
+          1073741823
+        ],
+        "dh": [
+          0,
+          1073741823
+        ],
+        "tw": [
+          0,
+          1073741823
+        ],
+        "th": [
+          0,
+          1073741823
+        ],
+        "base": [
+          0,
+          1073741823
+        ],
+        "cx": [
+          0,
+          1073741823
+        ],
+        "cy": [
+          0,
+          1073741823
+        ],
+        "cw": [
+          0,
+          1073741823
+        ],
+        "ch": [
+          0,
+          1073741823
+        ],
+        "orientation": [
+          0,
+          8
+        ],
+        "filter": [
+          0,
+          1
+        ],
+        "left": [
+          -2147483648,
+          2147483647
+        ],
+        "top": [
+          -2147483648,
+          2147483647
+        ],
+        "opacity": [
+          0,
+          255
+        ]
+      }
+    },
+    {
+      "source": "stdlib/raster-image.gs",
+      "dependencies": [
+        "selfhost/raster-pixels.gs"
+      ],
+      "linuxEntry": "image_transform",
+      "linuxOptions": {
+        "kind": "u32",
+        "zeroOwned": true,
+        "preciseDomains": true,
+        "entryDomains": {},
+        "outputSpan": {
+          "statusWord": 0,
+          "startWord": 1,
+          "lengthWord": 2,
+          "successValue": 1
+        }
+      },
+      "output": "generated/native-image-transform-linux.elf",
+      "target": "linux-image",
+      "binary": true
+    },
+    {
+      "source": "stdlib/raster-image.gs",
+      "dependencies": [
+        "selfhost/raster-pixels.gs"
+      ],
+      "linuxEntry": "image_transform",
+      "linuxOptions": {
+        "kind": "u32",
+        "zeroOwned": true,
+        "preciseDomains": true,
+        "entryDomains": {},
+        "outputSpan": {
+          "statusWord": 0,
+          "startWord": 1,
+          "lengthWord": 2,
+          "successValue": 1
+        }
+      },
+      "output": "generated/native-image-transform-linux.mjs",
+      "target": "linux-receipt"
+    },
+    {
+      "source": "stdlib/raster-image.gs",
+      "dependencies": [
+        "selfhost/raster-pixels.gs"
+      ],
+      "linuxEntry": "image_resize",
+      "linuxOptions": {
+        "kind": "u32",
+        "zeroOwned": true,
+        "preciseDomains": true,
+        "entryDomains": {
+          "sw": [
+            0,
+            1073741823
+          ],
+          "sh": [
+            0,
+            1073741823
+          ],
+          "tw": [
+            0,
+            1073741823
+          ],
+          "th": [
+            0,
+            1073741823
+          ],
+          "orientation": [
+            0,
+            8
+          ],
+          "filter": [
+            0,
+            1
+          ]
+        },
+        "outputSpan": {
+          "statusWord": 0,
+          "startWord": 1,
+          "lengthWord": 2,
+          "successValue": 1
+        }
+      },
+      "output": "generated/native-image-resize-linux.elf",
+      "target": "linux-image",
+      "binary": true
+    },
+    {
+      "source": "stdlib/raster-image.gs",
+      "dependencies": [
+        "selfhost/raster-pixels.gs"
+      ],
+      "linuxEntry": "image_resize",
+      "linuxOptions": {
+        "kind": "u32",
+        "zeroOwned": true,
+        "preciseDomains": true,
+        "entryDomains": {
+          "sw": [
+            0,
+            1073741823
+          ],
+          "sh": [
+            0,
+            1073741823
+          ],
+          "tw": [
+            0,
+            1073741823
+          ],
+          "th": [
+            0,
+            1073741823
+          ],
+          "orientation": [
+            0,
+            8
+          ],
+          "filter": [
+            0,
+            1
+          ]
+        },
+        "outputSpan": {
+          "statusWord": 0,
+          "startWord": 1,
+          "lengthWord": 2,
+          "successValue": 1
+        }
+      },
+      "output": "generated/native-image-resize-linux.mjs",
+      "target": "linux-receipt"
+    },
+    {
+      "source": "stdlib/raster-image.gs",
+      "dependencies": [
+        "selfhost/raster-pixels.gs"
+      ],
+      "linuxEntry": "image_composite",
+      "linuxOptions": {
+        "kind": "u32",
+        "zeroOwned": true,
+        "preciseDomains": true,
+        "entryDomains": {
+          "sw": [
+            0,
+            1073741823
+          ],
+          "sh": [
+            0,
+            1073741823
+          ],
+          "dw": [
+            0,
+            1073741823
+          ],
+          "dh": [
+            0,
+            1073741823
+          ],
+          "left": [
+            -2147483648,
+            2147483647
+          ],
+          "top": [
+            -2147483648,
+            2147483647
+          ],
+          "opacity": [
+            0,
+            255
+          ]
+        },
+        "outputSpan": {
+          "statusWord": 0,
+          "startWord": 1,
+          "lengthWord": 2,
+          "successValue": 1
+        }
+      },
+      "output": "generated/native-image-composite-linux.elf",
+      "target": "linux-image",
+      "binary": true
+    },
+    {
+      "source": "stdlib/raster-image.gs",
+      "dependencies": [
+        "selfhost/raster-pixels.gs"
+      ],
+      "linuxEntry": "image_composite",
+      "linuxOptions": {
+        "kind": "u32",
+        "zeroOwned": true,
+        "preciseDomains": true,
+        "entryDomains": {
+          "sw": [
+            0,
+            1073741823
+          ],
+          "sh": [
+            0,
+            1073741823
+          ],
+          "dw": [
+            0,
+            1073741823
+          ],
+          "dh": [
+            0,
+            1073741823
+          ],
+          "left": [
+            -2147483648,
+            2147483647
+          ],
+          "top": [
+            -2147483648,
+            2147483647
+          ],
+          "opacity": [
+            0,
+            255
+          ]
+        },
+        "outputSpan": {
+          "statusWord": 0,
+          "startWord": 1,
+          "lengthWord": 2,
+          "successValue": 1
+        }
+      },
+      "output": "generated/native-image-composite-linux.mjs",
+      "target": "linux-receipt"
+    }
+  ],
+  "pngDecodeBootstrapTargets": [
+    {
+      "source": "stdlib/png-decode.gs",
+      "dependencies": [
+        "stdlib/compression.gs"
+      ],
+      "output": "../../scripts/legacy-archive/generated/native-png-decode.mjs",
+      "target": "record-buffer",
+      "recordEntries": [
+        "pngd_inspect",
+        "pngd_extract",
+        "pngd_plan",
+        "pngd_expand",
+        "pngd_expand_at",
+        "pngd_finish",
+        "compression_inflate"
+      ],
+      "recordKind": "u32",
+      "recordWordABI": true,
+      "recordDomains": {
+        "n": [
+          0,
+          4294967295
+        ],
+        "start": [
+          0,
+          4294967295
+        ],
+        "outputDepth": [
+          8,
+          16
+        ],
+        "format": [
+          0,
+          2
+        ]
+      }
+    },
+    {
+      "source": "stdlib/png-decode.gs",
+      "dependencies": [
+        "stdlib/compression.gs"
+      ],
+      "linuxEntry": "pngd_inspect",
+      "linuxOptions": {
+        "kind": "u32",
+        "zeroOwned": true,
+        "entryDomains": {
+          "n": [
+            0,
+            4294967295
+          ]
+        }
+      },
+      "output": "generated/native-png-inspect-linux.elf",
+      "target": "linux-image",
+      "binary": true
+    },
+    {
+      "source": "stdlib/png-decode.gs",
+      "dependencies": [
+        "stdlib/compression.gs"
+      ],
+      "linuxEntry": "pngd_inspect",
+      "linuxOptions": {
+        "kind": "u32",
+        "zeroOwned": true,
+        "entryDomains": {
+          "n": [
+            0,
+            4294967295
+          ]
+        }
+      },
+      "output": "generated/native-png-inspect-linux.mjs",
+      "target": "linux-receipt"
+    },
+    {
+      "source": "stdlib/png-decode.gs",
+      "dependencies": [
+        "stdlib/compression.gs"
+      ],
+      "linuxEntry": "pngd_extract",
+      "linuxOptions": {
+        "kind": "u32",
+        "zeroOwned": true,
+        "entryDomains": {
+          "n": [
+            0,
+            4294967295
+          ]
+        }
+      },
+      "output": "generated/native-png-extract-linux.elf",
+      "target": "linux-image",
+      "binary": true
+    },
+    {
+      "source": "stdlib/png-decode.gs",
+      "dependencies": [
+        "stdlib/compression.gs"
+      ],
+      "linuxEntry": "pngd_extract",
+      "linuxOptions": {
+        "kind": "u32",
+        "zeroOwned": true,
+        "entryDomains": {
+          "n": [
+            0,
+            4294967295
+          ]
+        }
+      },
+      "output": "generated/native-png-extract-linux.mjs",
+      "target": "linux-receipt"
+    },
+    {
+      "source": "stdlib/png-decode.gs",
+      "dependencies": [
+        "stdlib/compression.gs"
+      ],
+      "linuxEntry": "pngd_plan",
+      "linuxOptions": {
+        "kind": "u32",
+        "zeroOwned": true,
+        "entryDomains": {
+          "outputDepth": [
+            8,
+            16
+          ]
+        }
+      },
+      "output": "generated/native-png-plan-linux.elf",
+      "target": "linux-image",
+      "binary": true
+    },
+    {
+      "source": "stdlib/png-decode.gs",
+      "dependencies": [
+        "stdlib/compression.gs"
+      ],
+      "linuxEntry": "pngd_plan",
+      "linuxOptions": {
+        "kind": "u32",
+        "zeroOwned": true,
+        "entryDomains": {
+          "outputDepth": [
+            8,
+            16
+          ]
+        }
+      },
+      "output": "generated/native-png-plan-linux.mjs",
+      "target": "linux-receipt"
+    },
+    {
+      "source": "stdlib/png-decode.gs",
+      "dependencies": [
+        "stdlib/compression.gs"
+      ],
+      "linuxEntry": "pngd_finish",
+      "linuxOptions": {
+        "kind": "u32",
+        "zeroOwned": true,
+        "entryDomains": {
+          "outputDepth": [
+            8,
+            16
+          ]
+        },
+        "outputSpan": {
+          "statusWord": 0,
+          "startWord": 1,
+          "lengthWord": 2,
+          "successValue": 1
+        }
+      },
+      "output": "generated/native-png-finish-linux.elf",
+      "target": "linux-image",
+      "binary": true
+    },
+    {
+      "source": "stdlib/png-decode.gs",
+      "dependencies": [
+        "stdlib/compression.gs"
+      ],
+      "linuxEntry": "pngd_finish",
+      "linuxOptions": {
+        "kind": "u32",
+        "zeroOwned": true,
+        "entryDomains": {
+          "outputDepth": [
+            8,
+            16
+          ]
+        },
+        "outputSpan": {
+          "statusWord": 0,
+          "startWord": 1,
+          "lengthWord": 2,
+          "successValue": 1
+        }
+      },
+      "output": "generated/native-png-finish-linux.mjs",
+      "target": "linux-receipt"
+    }
+  ],
+  "compressionBootstrapTargets": [
+    {
+      "source": "stdlib/png.gs",
+      "dependencies": [
+        "stdlib/compression.gs"
+      ],
+      "output": "../../scripts/legacy-archive/generated/native-png.mjs",
+      "target": "record-buffer",
+      "recordEntries": [
+        "png_encode"
+      ],
+      "recordKind": "u32",
+      "recordWordABI": true,
+      "recordDomains": {
+        "width": [
+          1,
+          1073741823
+        ],
+        "height": [
+          1,
+          1073741823
+        ]
+      }
+    },
+    {
+      "source": "stdlib/compression.gs",
+      "linuxEntry": "compression_transform",
+      "linuxOptions": {
+        "kind": "u32",
+        "zeroOwned": true,
+        "entryDomains": {
+          "n": [
+            0,
+            4294967295
+          ],
+          "operation": [
+            0,
+            2
+          ],
+          "format": [
+            0,
+            2
+          ]
+        },
+        "outputSpan": {
+          "statusWord": 0,
+          "startWord": 1,
+          "lengthWord": 2,
+          "successValue": 1
+        }
+      },
+      "output": "generated/native-compression-linux.elf",
+      "target": "linux-image",
+      "binary": true
+    },
+    {
+      "source": "stdlib/compression.gs",
+      "linuxEntry": "compression_transform",
+      "linuxOptions": {
+        "kind": "u32",
+        "zeroOwned": true,
+        "entryDomains": {
+          "n": [
+            0,
+            4294967295
+          ],
+          "operation": [
+            0,
+            2
+          ],
+          "format": [
+            0,
+            2
+          ]
+        },
+        "outputSpan": {
+          "statusWord": 0,
+          "startWord": 1,
+          "lengthWord": 2,
+          "successValue": 1
+        }
+      },
+      "output": "generated/native-compression-linux.mjs",
+      "target": "linux-receipt"
+    },
+    {
+      "source": "stdlib/png.gs",
+      "dependencies": [
+        "stdlib/compression.gs"
+      ],
+      "linuxEntry": "png_encode",
+      "linuxOptions": {
+        "kind": "u32",
+        "zeroOwned": true,
+        "entryDomains": {
+          "width": [
+            1,
+            1073741823
+          ],
+          "height": [
+            1,
+            1073741823
+          ]
+        },
+        "outputSpan": {
+          "statusWord": 0,
+          "startWord": 1,
+          "lengthWord": 2,
+          "successValue": 1
+        }
+      },
+      "output": "generated/native-png-linux.elf",
+      "target": "linux-image",
+      "binary": true
+    },
+    {
+      "source": "stdlib/png.gs",
+      "dependencies": [
+        "stdlib/compression.gs"
+      ],
+      "linuxEntry": "png_encode",
+      "linuxOptions": {
+        "kind": "u32",
+        "zeroOwned": true,
+        "entryDomains": {
+          "width": [
+            1,
+            1073741823
+          ],
+          "height": [
+            1,
+            1073741823
+          ]
+        },
+        "outputSpan": {
+          "statusWord": 0,
+          "startWord": 1,
+          "lengthWord": 2,
+          "successValue": 1
+        }
+      },
+      "output": "generated/native-png-linux.mjs",
+      "target": "linux-receipt"
+    }
+  ],
+  "wireBootstrapTargets": [
+    {
+      "source": "stdlib/wire.gs",
+      "linuxEntry": "wire_transform",
+      "linuxOptions": {
+        "kind": "u32",
+        "zeroOwned": true,
+        "entryDomains": {
+          "n": [
+            0,
+            4294967295
+          ],
+          "operation": [
+            0,
+            5
+          ],
+          "mode": [
+            0,
+            3
+          ]
+        },
+        "outputSpan": {
+          "statusWord": 0,
+          "startWord": 1,
+          "lengthWord": 2,
+          "successValue": 1
+        }
+      },
+      "output": "generated/native-wire-linux.elf",
+      "target": "linux-image",
+      "binary": true
+    },
+    {
+      "source": "stdlib/wire.gs",
+      "linuxEntry": "wire_transform",
+      "linuxOptions": {
+        "kind": "u32",
+        "zeroOwned": true,
+        "entryDomains": {
+          "n": [
+            0,
+            4294967295
+          ],
+          "operation": [
+            0,
+            5
+          ],
+          "mode": [
+            0,
+            3
+          ]
+        },
+        "outputSpan": {
+          "statusWord": 0,
+          "startWord": 1,
+          "lengthWord": 2,
+          "successValue": 1
+        }
+      },
+      "output": "generated/native-wire-linux.mjs",
+      "target": "linux-receipt"
+    },
+    {
+      "source": "stdlib/http.gs",
+      "dependencies": [
+        "stdlib/wire.gs"
+      ],
+      "linuxEntry": "http_request",
+      "linuxOptions": {
+        "kind": "u32",
+        "zeroOwned": true,
+        "entryDomains": {
+          "n": [
+            0,
+            4294967295
+          ]
+        },
+        "outputSpan": {
+          "statusWord": 30,
+          "startWord": 29,
+          "lengthWord": 31,
+          "successValue": 1
+        }
+      },
+      "output": "generated/native-http-request-linux.elf",
+      "target": "linux-image",
+      "binary": true
+    },
+    {
+      "source": "stdlib/http.gs",
+      "dependencies": [
+        "stdlib/wire.gs"
+      ],
+      "linuxEntry": "http_request",
+      "linuxOptions": {
+        "kind": "u32",
+        "zeroOwned": true,
+        "entryDomains": {
+          "n": [
+            0,
+            4294967295
+          ]
+        },
+        "outputSpan": {
+          "statusWord": 30,
+          "startWord": 29,
+          "lengthWord": 31,
+          "successValue": 1
+        }
+      },
+      "output": "generated/native-http-request-linux.mjs",
+      "target": "linux-receipt"
+    },
+    {
+      "source": "stdlib/http.gs",
+      "dependencies": [
+        "stdlib/wire.gs"
+      ],
+      "linuxEntry": "http_feed",
+      "linuxOptions": {
+        "kind": "u32",
+        "entryDomains": {
+          "n": [
+            0,
+            4294967295
+          ]
+        },
+        "outputSpan": {
+          "statusWord": 30,
+          "startWord": 29,
+          "lengthWord": 31,
+          "successValue": 1
+        }
+      },
+      "output": "generated/native-http-feed-linux.elf",
+      "target": "linux-image",
+      "binary": true
+    },
+    {
+      "source": "stdlib/http.gs",
+      "dependencies": [
+        "stdlib/wire.gs"
+      ],
+      "linuxEntry": "http_feed",
+      "linuxOptions": {
+        "kind": "u32",
+        "entryDomains": {
+          "n": [
+            0,
+            4294967295
+          ]
+        },
+        "outputSpan": {
+          "statusWord": 30,
+          "startWord": 29,
+          "lengthWord": 31,
+          "successValue": 1
+        }
+      },
+      "output": "generated/native-http-feed-linux.mjs",
+      "target": "linux-receipt"
+    },
+    {
+      "source": "stdlib/http.gs",
+      "dependencies": [
+        "stdlib/wire.gs"
+      ],
+      "linuxEntry": "http_body",
+      "linuxOptions": {
+        "kind": "u32",
+        "zeroOwned": true,
+        "outputSpan": {
+          "statusWord": 0,
+          "startWord": 1,
+          "lengthWord": 2,
+          "successValue": 1
+        }
+      },
+      "output": "generated/native-http-body-linux.elf",
+      "target": "linux-image",
+      "binary": true
+    },
+    {
+      "source": "stdlib/http.gs",
+      "dependencies": [
+        "stdlib/wire.gs"
+      ],
+      "linuxEntry": "http_body",
+      "linuxOptions": {
+        "kind": "u32",
+        "zeroOwned": true,
+        "outputSpan": {
+          "statusWord": 0,
+          "startWord": 1,
+          "lengthWord": 2,
+          "successValue": 1
+        }
+      },
+      "output": "generated/native-http-body-linux.mjs",
+      "target": "linux-receipt"
+    }
+  ]
+}

@@ -1,11 +1,7 @@
 // The compiler and self-description consume the same source/target registry.
 // Presentation targets remain separate from the proof toolchain's source list.
-import {selfhostModules,mlkemProtocolModule,mldsaProtocolModule,storageOwnershipModule,readSelfhostSource,nativeSourceCompilerModule,nativeSourceCommandModule,nativeRecordBootstrapModules} from "./modules.mjs";
+import {selfhostModules,mlkemProtocolModule,mldsaProtocolModule,storageOwnershipModule,readSelfhostSource,nativeSourceCompilerModule,nativeSourceCommandModule,nativeRecordBootstrapModules,wireBootstrapTargets,compressionBootstrapTargets,pngDecodeBootstrapTargets,rasterImageBootstrapTargets} from "./modules.mjs";
 import {createHash} from "node:crypto";
-import {wireBootstrapTargets} from "../stdlib/wire-targets.mjs";
-import {compressionBootstrapTargets} from "../stdlib/compression-targets.mjs";
-import {pngDecodeBootstrapTargets} from "../stdlib/png-decode-targets.mjs";
-import {rasterImageBootstrapTargets} from "../stdlib/raster-image-targets.mjs";
 import {compileNativeLinuxFrontend} from "../native-machine-linux-frontend.mjs";
 import {emitNativeModule} from "../native-codegen.mjs";
 import {emitNativePythonScalarModule} from "../native-python-codegen.mjs";

@@ -1,12 +1,11 @@
 // Bootstrap modules are source-owned. Generated targets are checked-in seeds.
 import {readFileSync} from "node:fs";
-import {authenticationSourceModules} from "../stdlib/authentication-modules.mjs";
 import {resolve} from "node:path";
 import {fileURLToPath} from "node:url";
-import {wireSourceModules} from "../stdlib/wire-targets.mjs";
-import {compressionSourceModules} from "../stdlib/compression-targets.mjs";
-import {pngDecodeSourceModules} from "../stdlib/png-decode-targets.mjs";
-import {rasterImageSourceModules} from "../stdlib/raster-image-targets.mjs";
+const deepFreeze=v=>{if(v&&typeof v==="object"&&!Object.isFrozen(v)){Object.values(v).forEach(deepFreeze);Object.freeze(v);}return v;};
+const stdlibManifest=deepFreeze(JSON.parse(readFileSync(new URL("./stdlib-targets-manifest.json",import.meta.url),"utf8")));
+const {authenticationSourceModules,wireSourceModules,compressionSourceModules,pngDecodeSourceModules,rasterImageSourceModules}=stdlibManifest;
+export const {rasterImageBootstrapTargets,pngDecodeBootstrapTargets,compressionBootstrapTargets,wireBootstrapTargets}=stdlibManifest;
 export const selfhostModules=Object.freeze([
   Object.freeze({source:"selfhost/types.gs",output:"../scripts/legacy-archive/generated/native-types.mjs"}),
   Object.freeze({source:"selfhost/linear.gs",output:"../scripts/legacy-archive/generated/native-linear.mjs"}),
