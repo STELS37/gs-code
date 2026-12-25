@@ -945,7 +945,8 @@ for _nc_dir in \
   integration/native-extra-zero-libc/gate \
   integration/native-subsystems-zero-libc/gate \
   integration/native-dns-zero-libc \
-  integration/native-storage-zero-libc; do
+  integration/native-storage-zero-libc \
+  integration/native-http-ipv6-zero-libc; do
   if [ -f "$ROOT/$_nc_dir/SHA256SUMS" ]; then
     NC_CHECKED=$((NC_CHECKED + 1))
     if ! verify_sha256sums "$ROOT/$_nc_dir"; then
@@ -1056,6 +1057,29 @@ if [ -x "$NC_STORAGE_GATE" ]; then
     echo "GS_NATIVE_STORAGE_CONTRACT_GATE=PASS"
   else
     echo "GS_NATIVE_STORAGE_CONTRACT_GATE=FAIL"
+    NC_RUN_FAIL=$((NC_RUN_FAIL + 1))
+  fi
+fi
+
+NC_HTTP6_GATE="$ROOT/integration/native-http-ipv6-zero-libc/gs_http_ipv6_ws_contract_gate.elf"
+if [ -x "$NC_HTTP6_GATE" ]; then
+  _nh6_ok=1
+  _nh6_v4=$(pack_i64 2 16 256 8080 1 64 1 200 1 1 1 0 0 0 0 0 | "$ENV_EXEC" "$NC_HTTP6_GATE" 2>/dev/null | unpack_i64) || _nh6_ok=0
+  [ "$_nh6_v4" = "0" ] || _nh6_ok=0
+  _nh6_v6=$(pack_i64 10 28 256 8080 1 64 1 200 1 1 0 0 0 0 0 0 | "$ENV_EXEC" "$NC_HTTP6_GATE" 2>/dev/null | unpack_i64) || _nh6_ok=0
+  [ "$_nh6_v6" = "0" ] || _nh6_ok=0
+  _nh6_ws=$(pack_i64 10 28 256 8080 1 64 1 101 1 1 1 1 24 1 1 128 | "$ENV_EXEC" "$NC_HTTP6_GATE" 2>/dev/null | unpack_i64) || _nh6_ok=0
+  [ "$_nh6_ws" = "0" ] || _nh6_ok=0
+  _nh6_e1=$(pack_i64 10 16 256 8080 1 64 1 200 1 1 1 0 0 0 0 0 | "$ENV_EXEC" "$NC_HTTP6_GATE" 2>/dev/null | unpack_i64) || _nh6_ok=0
+  [ "$_nh6_e1" = "1201" ] || _nh6_ok=0
+  _nh6_e7=$(pack_i64 10 28 256 8080 1 64 1 101 1 1 1 1 16 1 1 16 | "$ENV_EXEC" "$NC_HTTP6_GATE" 2>/dev/null | unpack_i64) || _nh6_ok=0
+  [ "$_nh6_e7" = "1207" ] || _nh6_ok=0
+  _nh6_e8=$(pack_i64 10 28 256 8080 1 64 1 101 1 1 1 1 24 7 1 16 | "$ENV_EXEC" "$NC_HTTP6_GATE" 2>/dev/null | unpack_i64) || _nh6_ok=0
+  [ "$_nh6_e8" = "1208" ] || _nh6_ok=0
+  if [ "$_nh6_ok" -eq 1 ]; then
+    echo "GS_NATIVE_HTTP_IPV6_WS_GATE=PASS"
+  else
+    echo "GS_NATIVE_HTTP_IPV6_WS_GATE=FAIL"
     NC_RUN_FAIL=$((NC_RUN_FAIL + 1))
   fi
 fi
