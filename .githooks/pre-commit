@@ -58,6 +58,21 @@ if [ -x "$ROOT/selfhost-pure-gs/gates/pillar5-unified/p5_tx_pipeline.elf" ]; the
     *) echo "P5_TX_T03_ROLLBACK=FAIL ($T03)"; exit 1 ;;
   esac
 fi
+if [ -x "$ROOT/selfhost-pure-gs/gates/webhook-jwt-json/webhook_jwt_json_gate.elf" ]; then
+  (cd "$ROOT/selfhost-pure-gs/gates/webhook-jwt-json" && sha256sum -c SHA256SUMS)
+  WJJ_POS=$(env -i PATH="" "$ROOT/selfhost-pure-gs/gates/webhook-jwt-json/webhook_jwt_json_gate.elf" \
+    < "$ROOT/selfhost-pure-gs/gates/webhook-jwt-json/golden_pos.bin" \
+    | od -An -v -j 16000 -N 36 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$WJJ_POS" = "1 0 36 43 0 0 0 0 7" ] \
+    && echo "WEBHOOK_JWT_JSON_POS=PASS" \
+    || { echo "WEBHOOK_JWT_JSON_POS=FAIL ($WJJ_POS)"; exit 1; }
+  WJJ_NEG=$(env -i PATH="" "$ROOT/selfhost-pure-gs/gates/webhook-jwt-json/webhook_jwt_json_gate.elf" \
+    < "$ROOT/selfhost-pure-gs/gates/webhook-jwt-json/golden_neg.bin" \
+    | od -An -v -j 16000 -N 36 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$WJJ_NEG" = "0 40 0 0 0 0 0 0 5" ] \
+    && echo "WEBHOOK_JWT_JSON_NEG_TAMPER=PASS" \
+    || { echo "WEBHOOK_JWT_JSON_NEG_TAMPER=FAIL ($WJJ_NEG)"; exit 1; }
+fi
 if [ -x "$ROOT/selfhost-pure-gs/src-clusters/pure-logic-kernel/gs_pure_logic_kernel.elf" ]; then
   (cd "$ROOT/selfhost-pure-gs/src-clusters/pure-logic-kernel" && sha256sum -c SHA256SUMS)
   PL=$({ printf '\143\000\000\000\000\000\000\000'; dd if=/dev/zero bs=120 count=1 2>/dev/null; } \
