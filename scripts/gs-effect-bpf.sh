@@ -68,12 +68,7 @@ if [ "$MODE" = "--strip" ]; then
     cp "$SRC" "$OUT"
     exit 0
   fi
-  awk '{
-    line = $0
-    if (line ~ /^[ \t]*effect[ \t]*\([^)]*\)[ \t]*$/) next
-    sub(/^[ \t]*effect[ \t]*\([^)]*\)[ \t]+fn[ \t]+/, "fn ", line)
-    print line
-  }' "$SRC" > "$OUT"
+  sed -E '/^[[:space:]]*effect[[:space:]]*\([^)]*\)[[:space:]]*$/d; s/^[[:space:]]*effect[[:space:]]*\([^)]*\)[[:space:]]+fn[[:space:]]+/fn /' "$SRC" > "$OUT"
   exit 0
 fi
 

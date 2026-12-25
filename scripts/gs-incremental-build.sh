@@ -153,7 +153,7 @@ MKTEMP="$BIN_DIR/gs_mktemp.elf"
 CORE_UTIL="$BIN_DIR/gs_core_util.elf"
 GS_SHA256="$BIN_DIR/gs_sha256.elf"
 
-for f in "$BUILDER" "$RESOLVER" "$PROJECTOR" "$EMITTER" "$LINKER" "$ATLAS" "$U8_TO_I32" "$U32_TO_U8" "$OD_READ" "$PACK_LE" "$ENV_EXEC" "$FS_OPS" "$MKTEMP" "$CORE_UTIL" "$SRC"; do
+for f in "$BUILDER" "$RESOLVER" "$PROJECTOR" "$EMITTER" "$LINKER" "$ATLAS" "$U8_TO_I32" "$U32_TO_U8" "$OD_READ" "$PACK_LE" "$ENV_EXEC" "$FS_OPS" "$MKTEMP" "$CORE_UTIL" "$GS_SHA256" "$SRC"; do
   if [ ! -f "$f" ]; then
     echo "Missing required file: $f" >&2
     exit 1
@@ -171,15 +171,9 @@ _sha256_check() {
   fi
   printf '%s\n' "$_d"
 }
-if [ -x "$GS_SHA256" ]; then
-  HASH_BACKEND="gs_sha256.elf"
-  sha256_file() { _h="$("$ENV_EXEC" "$GS_SHA256" "$1")"; _sha256_check "$_h"; }
-  sha256_stdin() { _h="$("$ENV_EXEC" "$GS_SHA256")"; _sha256_check "$_h"; }
-else
-  HASH_BACKEND="sha256sum"
-  sha256_file() { _h="$(sha256sum "$1")"; _sha256_check "$_h"; }
-  sha256_stdin() { _h="$(sha256sum)"; _sha256_check "$_h"; }
-fi
+HASH_BACKEND="gs_sha256.elf"
+sha256_file() { _h="$("$ENV_EXEC" "$GS_SHA256" "$1")"; _sha256_check "$_h"; }
+sha256_stdin() { _h="$("$ENV_EXEC" "$GS_SHA256")"; _sha256_check "$_h"; }
 
 u64le() { "$PACK_LE" u64 "$1"; }
 i32le() { "$PACK_LE" i32 "$1"; }
@@ -206,18 +200,38 @@ if [ -n "$MANIFEST_PATH" ]; then
     echo "GS_CAP_MANIFEST_GATE=FAIL reason=missing_manifest path=$MANIFEST_PATH" >&2
     exit 1
   fi
-  CAP_LIST="$(awk '
-    /"caps"[[:space:]]*:/ { in_caps=1 }
-    in_caps {
-      rest=$0
-      while (match(rest, /"[^"]+"/)) {
-        tok=substr(rest, RSTART+1, RLENGTH-2)
-        if (tok != "caps") print tok
-        rest=substr(rest, RSTART+RLENGTH)
-      }
-      if ($0 ~ /\]/) { exit }
-    }
-  ' "$MANIFEST_PATH")"
+  _in_caps=0
+  CAP_LIST=""
+  while IFS= read -r _line || [ -n "$_line" ]; do
+    if [ "$_in_caps" -eq 0 ]; then
+      case "$_line" in
+        *'"caps"'*:*) _in_caps=1 ;;
+        *) continue ;;
+      esac
+    fi
+    _rest="$_line"
+    while :; do
+      case "$_rest" in
+        *'"'*'"'*)
+          _after="${_rest#*\"}"
+          _tok="${_after%%\"*}"
+          _rest="${_after#*\"}"
+          if [ "$_tok" != "caps" ] && [ -n "$_tok" ]; then
+            if [ -n "$CAP_LIST" ]; then
+              CAP_LIST="${CAP_LIST}
+${_tok}"
+            else
+              CAP_LIST="$_tok"
+            fi
+          fi
+          ;;
+        *) break ;;
+      esac
+    done
+    case "$_line" in
+      *']'*) break ;;
+    esac
+  done < "$MANIFEST_PATH"
   if [ -z "$CAP_LIST" ]; then
     echo "GS_CAP_MANIFEST_GATE=FAIL reason=empty_or_missing_caps manifest=$MANIFEST_PATH" >&2
     exit 1
@@ -274,11 +288,7 @@ fi
 
 # Batch-hash toolchain + entry/deps via one gs_sha256.elf call for sub-50ms warm hits.
 hash_batch() {
-  if [ -x "$GS_SHA256" ]; then
-    "$ENV_EXEC" "$GS_SHA256" "$@"
-  else
-    sha256sum "$@"
-  fi
+  "$ENV_EXEC" "$GS_SHA256" "$@"
 }
 SYM_STORE="$ROOT_DIR/tools/gs-symbol-store/gs-symbol-store.sh"
 SYM_KERNEL="$ROOT_DIR/tools/gs-symbol-store/gs_symbol_store_kernel.elf"
@@ -346,21 +356,13 @@ if [ "$NO_CACHE" -eq 0 ] && [ "$FORCE_COLD" -eq 0 ] && [ -z "$MANIFEST_PATH" ]; 
   _fast_ok=1
   _deps_sha=""
   if [ -n "$DEPS" ]; then
-    if [ -x "$GS_SHA256" ]; then
-      _deps_sha="$(printf '%s\n' "$DEPS" | xargs -d '\n' -r "$ENV_EXEC" "$GS_SHA256" 2>/dev/null)" || _fast_ok=0
-    else
-      _deps_sha="$(printf '%s\n' "$DEPS" | xargs -d '\n' -r sha256sum 2>/dev/null)" || _fast_ok=0
-    fi
+    _deps_sha="$(printf '%s\n' "$DEPS" | xargs -d '\n' -r "$ENV_EXEC" "$GS_SHA256" 2>/dev/null)" || _fast_ok=0
   fi
   _all_src_sha=""
   _entry_h=""
   if [ "$_fast_ok" -eq 1 ]; then
     if [ "$RESOLVE_IMPORTS" -eq 1 ] && [ -s "$ORDER_FILE" ]; then
-      if [ -x "$GS_SHA256" ]; then
-        _all_src_sha="$( { cat "$ORDER_FILE"; printf '%s\n' "$SRC"; } | xargs -d '\n' -r "$ENV_EXEC" "$GS_SHA256" 2>/dev/null)" || _fast_ok=0
-      else
-        _all_src_sha="$( { cat "$ORDER_FILE"; printf '%s\n' "$SRC"; } | xargs -d '\n' -r sha256sum 2>/dev/null)" || _fast_ok=0
-      fi
+      _all_src_sha="$( { cat "$ORDER_FILE"; printf '%s\n' "$SRC"; } | xargs -d '\n' -r "$ENV_EXEC" "$GS_SHA256" 2>/dev/null)" || _fast_ok=0
     else
       _entry_h="$(sha256_file "$SRC")"
     fi

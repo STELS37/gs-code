@@ -61,18 +61,38 @@ if [ ! -f "$MANIFEST" ]; then
   exit 1
 fi
 
-CAP_LIST="$(awk '
-  /"caps"[[:space:]]*:/ { in_caps=1 }
-  in_caps {
-    rest=$0
-    while (match(rest, /"[^"]+"/)) {
-      tok=substr(rest, RSTART+1, RLENGTH-2)
-      if (tok != "caps") print tok
-      rest=substr(rest, RSTART+RLENGTH)
-    }
-    if ($0 ~ /\]/) { exit }
-  }
-' "$MANIFEST")"
+_in_caps=0
+CAP_LIST=""
+while IFS= read -r _line || [ -n "$_line" ]; do
+  if [ "$_in_caps" -eq 0 ]; then
+    case "$_line" in
+      *'"caps"'*:*) _in_caps=1 ;;
+      *) continue ;;
+    esac
+  fi
+  _rest="$_line"
+  while :; do
+    case "$_rest" in
+      *'"'*'"'*)
+        _after="${_rest#*\"}"
+        _tok="${_after%%\"*}"
+        _rest="${_after#*\"}"
+        if [ "$_tok" != "caps" ] && [ -n "$_tok" ]; then
+          if [ -n "$CAP_LIST" ]; then
+            CAP_LIST="${CAP_LIST}
+${_tok}"
+          else
+            CAP_LIST="$_tok"
+          fi
+        fi
+        ;;
+      *) break ;;
+    esac
+  done
+  case "$_line" in
+    *']'*) break ;;
+  esac
+done < "$MANIFEST"
 
 if [ -z "$CAP_LIST" ]; then
   echo "GS_CAP_BPF_GEN=FAIL reason=empty_or_missing_caps manifest=$MANIFEST" >&2
@@ -133,17 +153,13 @@ else
 fi
 
 # Sort & deduplicate syscall numbers deterministically, drop any hard-denied nr.
-ALLOW_NRS="$(printf '%s\n' $RAW_NRS | awk '
-  {
-    nr = $1 + 0
-    if (nr == 59 || nr == 322 || nr == 101 || nr == 321 || nr == 165 || nr == 246 || nr == 425) next
-    if (nr == 9 || nr == 41) next
-    seen[nr] = 1
-  }
-  END {
-    for (k in seen) print k
-  }
-' | sort -n)"
+ALLOW_NRS="$(for _raw_nr in $RAW_NRS; do
+  case "$_raw_nr" in
+    ''|*[!0-9]*) continue ;;
+    59|322|101|321|165|246|425|9|41) continue ;;
+    *) printf '%d\n' "$_raw_nr" ;;
+  esac
+done | sort -nu)"
 
 ALLOW_COUNT="$(printf '%s\n' "$ALLOW_NRS" | grep -c '^[0-9]' || true)"
 

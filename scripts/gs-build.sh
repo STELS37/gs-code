@@ -221,15 +221,7 @@ fi
 # Strip `import ...` lines into clean temp files preserving topo order,
 # then run zero-cost `record`/`view`/`bitfield` lowering when present.
 strip_imports() {
-  awk '
-    {
-      line = $0
-      sub(/\/\/.*$/, "", line)
-      sub(/^[ \t]+/, "", line)
-      if (line ~ /^import[ \t]+/) next
-      print $0
-    }
-  ' "$1" > "$2"
+  grep -vE '^[[:space:]]*import[[:space:]]+' "$1" > "$2" || true
 }
 
 lower_records() {
