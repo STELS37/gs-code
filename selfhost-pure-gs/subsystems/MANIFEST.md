@@ -49,6 +49,7 @@ Compiled with `selfhost-pure-gs/bin/gs_launcher_p2.elf` + `selfhost-pure-gs/gen`
 | `binary` | `src/selfhost/binary.gs` (`3,735 B`, 5 ELF64 cores, unmodified) | `32,808 B` (5 ELFs) | `binary_physical_bytes`: `1ffe27e51ac52fab...` (see `binary/SHA256SUMS`) | **VERIFIED** (`39/39` parity incl. `1 GiB` boundary + `5/5` neg empty-stdin guards, `5/5` DET, `p50=0.427ms`, `INTERP=0 DYN_SEC=0 NEEDED=0`) |
 | `raster-pixels` | `src/selfhost/raster-pixels.gs` (`19,903 B` gap block #12, 9 ELF64 cores) | `69,038 B` (9 ELFs) | `rp_tile`: `84c70811f53b683c...` (see `raster-pixels/SHA256SUMS`) | **VERIFIED** (14/14 WASM parity across all 9 entrypoints + 4/4 neg wire guards, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`) |
 | `x86-crypto` | `src/selfhost/x86-crypto.gs` (`20,539 B`, 6 ELF64 region emitters, unmodified) | `76,164 B` (6 ELFs) | `xc_sha_range_guard`: `9b4dc7701888ccdb...` (see `x86-crypto/SHA256SUMS`) | **VERIFIED** (`9/9` parity incl. `xc_sha_range_guard` 2×2 flag matrix + `6/6` neg empty-stdin guards, `6/6` DET, `p50=0.491ms`, `INTERP=0 DYN_SEC=0 NEEDED=0`) |
+| `gate` | `subsystems/gate/subsystems_master_gate.c` (links `gs_rt_{fs,proc,crypto,arena}.s`) | `13,544 B` (1 ELF) | `1381dcccbd11a07cf71048fc0c0c4b06de7901d1a297425eca42b12ca36d2b15` | **VERIFIED** (Unified master gate: `dirs=42 sums_ok=137 elfs_ok=127 js=0 bak=0 zero_libc=PASS`, `10/10` neg/sanity tests, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`) |
 
 ## Compiled Deterministically (Pending Harness / Entrypoint Selection)
 
