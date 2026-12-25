@@ -92,6 +92,10 @@ import std/glob
 import std/ini
 import std/crc32c
 import std/varint
+import std/toml_lite
+import std/xml_tok
+import std/hmac
+import std/base32
 
 fn app_main(payload_bytes:int, codepoint:int) -> int =
   let min_obj = std_storage_min_object_bytes(payload_bytes) in
@@ -161,7 +165,11 @@ fn app_main(payload_bytes:int, codepoint:int) -> int =
     std_glob_is_meta(42) +
     std_ini_is_comment(35) +
     std_crc32c_step_bit(2) +
-    std_varint_max_bytes_u64() in
+    std_varint_max_bytes_u64() +
+    std_toml_err_unclosed() +
+    std_xml_max_depth() +
+    std_hmac_sha256_block_size() +
+    std_base32_enc_len(5) in
   min_obj + arena + valid_cp + cap + hex_a + lo +
   dns_w + port_ok + sha_pad + gcm_len + ws_w + pg_w +
   rp_cnt + scram_ok + x_ok + b64_len + dq_words + sp_key +
@@ -204,7 +212,7 @@ fi
 } | "$ENV_EXEC" "$WORK/consumer.elf" > "$WORK/out.bin"
 
 RES="$("$OD" i64 < "$WORK/out.bin" | { read -r first _rest; printf '%s' "$first"; })"
-EXPECTED=205232
+EXPECTED=205372
 if [ "$RES" != "$EXPECTED" ]; then
   echo "GS_STDLIB_IMPORTS_GATE=FAIL got=$RES expected=$EXPECTED" >&2
   exit 1
