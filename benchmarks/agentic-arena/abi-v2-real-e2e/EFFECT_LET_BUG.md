@@ -1,4 +1,4 @@
-# Effectful `let`-Binding Re-Evaluation Bug (`XFAIL`)
+# Effectful `let`-Binding Re-Evaluation Bug — **FIXED (`W19 @ 88112d15`, `PASS`)**
 
 **Reproducer:** `benchmarks/agentic-arena/abi-v2-real-e2e/abiv2_let_eval_once_probe.gs`
 
@@ -11,33 +11,29 @@ fn main(x:int) -> int =
   (w == 5 && fd >= 0 && cl == 0 && w > 0) ? 0 : 1;
 ```
 
-## Observed vs Expected (`strace -e trace=openat,write,close`)
+## Before vs After (`strace -e trace=openat,write,close`)
 
-Compiled with `scripts/gs-selfhost-compile.sh --cli --regions 0 --scalars 1 --scalar-result` (`1,705 B`, `rc=0`):
+| Syscall | Expected | Before `W19` (`9fe304b7`, `XFAIL`) | After `W19` (`88112d15`, **`PASS`**) |
+|---|---:|---:|---:|
+| `openat` | **1** | 3 | **1** |
+| `write` | **1** | 2 | **1** |
+| `close` | **1** | 1 | **1** |
 
-| Syscall | Expected | Observed (`XFAIL`) | Why |
-|---|---:|---:|---|
-| `openat` | **1** | **3** | `fd` referenced in `fd >= 0`, `sys_close(fd)`, and final `fd >= 0` |
-| `write` | **1** | **2** | `w` referenced in `w == 5` and `w > 0` |
-| `close` | **1** | **1** | `cl` referenced once |
-
-Exact trace:
+Exact trace after `W19` (`1,977 B`, `rc=0`):
 ```text
 write(1, "PING\n", 5)                   = 5
 openat(AT_FDCWD, "/etc/hostname", O_RDONLY|O_NOFOLLOW|O_CLOEXEC) = 3
-openat(AT_FDCWD, "/etc/hostname", O_RDONLY|O_NOFOLLOW|O_CLOEXEC) = 4
-openat(AT_FDCWD, "/etc/hostname", O_RDONLY|O_NOFOLLOW|O_CLOEXEC) = 5
-close(5)                                = 0
-write(1, "PING\n", 5)                   = 5
+close(3)                                = 0
 +++ exited with 0 +++
 ```
 
-## Impact Observed on Live E2E Probes (`BENCH_RESULTS.tsv`)
+## Impact on Live E2E Probes (`BENCH_RESULTS.tsv`)
 
-- `openat_fstat`: `openat:14`, `fstat:4`, `read:2`, `close:2` (`total=27` syscalls instead of minimal ~8).
-- `w17_rodata_slice`: `openat:4` (`total=12` syscalls; `fd` was referenced twice).
-- `write_byte_i64` / `seccomp_allowlist`: unaffected (`total=19` / `total=6`) because each effectful binding is referenced once.
+| Probe | Syscalls Before `W19` | Syscalls After `W19` | Delta |
+|---|---:|---:|---|
+| `openat_fstat` | `27` (`openat:14,fstat:4,read:2,close:2`) | **`10`** (`openat:1,fstat:2,read:1,close:1`) | **−17 (−63%)** |
+| `w17_rodata_slice` | `12` (`openat:4,write:4,close:1`) | **`10`** (`openat:2,write:4,close:1`) | **−2 (−17%)** |
+| `write_byte_i64` | `19` | `19` | `0` |
+| `seccomp_allowlist` | `6` | `6` | `0` |
 
-## Fix Criteria
-
-When the compiler materializes effectful `let` bindings into a single stack/register slot instead of inlining at every use site, `abiv2_let_eval_once_probe.gs` flips from `XFAIL` to `PASS` (`openat=1`, `write=1`, `close=1`).
+*Note:* `w17_rodata_slice` intentionally performs 2 distinct `openat` calls (`/etc/hostname` + `/etc/nonexistent_abiv2_w17`), so `10` total syscalls (`openat:2,write:4,close:1,execve:1,prctl:1,seccomp:1`) is the theoretical minimum.
