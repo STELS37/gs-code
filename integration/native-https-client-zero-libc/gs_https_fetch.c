@@ -42,6 +42,9 @@
 #define SYS_EXIT        60
 #define SYS_WAIT4       61
 #define SYS_PIPE2       293
+#define SYS_RT_SIGACTION 13
+#define SYS_GETRANDOM   318
+#define SIGPIPE         13
 
 #define O_RDONLY     0
 #define AF_INET      2
@@ -193,10 +196,63 @@ static int parse_u64_str(const char *s, uint64_t *out) {
   *out = v; return 1;
 }
 
-/* ---------- SHA-256 (FIPS 180-4) via gs_gate_common.h ---------- */
-#include "../../selfhost-pure-gs/gates/gs_gate_common.h"
-static inline void sha256_once(const uint8_t *msg, size_t len, uint8_t out[32]) {
-  gs_sha256(msg, (u64)len, out);
+/* ---------- SHA-256 (FIPS 180-4) ---------- */
+static const uint32_t K256[64] = {
+  0x428a2f98u,0x71374491u,0xb5c0fbcfu,0xe9b5dba5u,0x3956c25bu,0x59f111f1u,0x923f82a4u,0xab1c5ed5u,
+  0xd807aa98u,0x12835b01u,0x243185beu,0x550c7dc3u,0x72be5d74u,0x80deb1feu,0x9bdc06a7u,0xc19bf174u,
+  0xe49b69c1u,0xefbe4786u,0x0fc19dc6u,0x240ca1ccu,0x2de92c6fu,0x4a7484aau,0x5cb0a9dcu,0x76f988dau,
+  0x983e5152u,0xa831c66du,0xb00327c8u,0xbf597fc7u,0xc6e00bf3u,0xd5a79147u,0x06ca6351u,0x14292967u,
+  0x27b70a85u,0x2e1b2138u,0x4d2c6dfcu,0x53380d13u,0x650a7354u,0x766a0abbu,0x81c2c92eu,0x92722c85u,
+  0xa2bfe8a1u,0xa81a664bu,0xc24b8b70u,0xc76c51a3u,0xd192e819u,0xd6990624u,0xf40e3585u,0x106aa070u,
+  0x19a4c116u,0x1e376c08u,0x2748774cu,0x34b0bcb5u,0x391c0cb3u,0x4ed8aa4au,0x5b9cca4fu,0x682e6ff3u,
+  0x748f82eeu,0x78a5636fu,0x84c87814u,0x8cc70208u,0x90befffau,0xa4506cebu,0xbef9a3f7u,0xc67178f2u
+};
+static uint32_t ror32(uint32_t x, int n) { return (x >> n) | (x << (32 - n)); }
+
+static void sha256_block(uint32_t st[8], const uint8_t b[64]) {
+  uint32_t w[64];
+  for (int i = 0; i < 16; i++)
+    w[i] = ((uint32_t)b[i*4] << 24) | ((uint32_t)b[i*4+1] << 16) | ((uint32_t)b[i*4+2] << 8) | (uint32_t)b[i*4+3];
+  for (int i = 16; i < 64; i++) {
+    uint32_t s0 = ror32(w[i-15], 7) ^ ror32(w[i-15], 18) ^ (w[i-15] >> 3);
+    uint32_t s1 = ror32(w[i-2], 17) ^ ror32(w[i-2], 19) ^ (w[i-2] >> 10);
+    w[i] = w[i-16] + s0 + w[i-7] + s1;
+  }
+  uint32_t a=st[0], bb=st[1], c=st[2], d=st[3], e=st[4], f=st[5], g=st[6], h=st[7];
+  for (int i = 0; i < 64; i++) {
+    uint32_t S1 = ror32(e, 6) ^ ror32(e, 11) ^ ror32(e, 25);
+    uint32_t ch = (e & f) ^ ((~e) & g);
+    uint32_t t1 = h + S1 + ch + K256[i] + w[i];
+    uint32_t S0 = ror32(a, 2) ^ ror32(a, 13) ^ ror32(a, 22);
+    uint32_t maj = (a & bb) ^ (a & c) ^ (bb & c);
+    uint32_t t2 = S0 + maj;
+    h = g; g = f; f = e; e = d + t1; d = c; c = bb; bb = a; a = t1 + t2;
+  }
+  st[0]+=a; st[1]+=bb; st[2]+=c; st[3]+=d; st[4]+=e; st[5]+=f; st[6]+=g; st[7]+=h;
+}
+
+static void sha256_once(const uint8_t *msg, size_t len, uint8_t out[32]) {
+  uint32_t st[8] = {
+    0x6a09e667u,0xbb67ae85u,0x3c6ef372u,0xa54ff53au,
+    0x510e527fu,0x9b05688cu,0x1f83d9abu,0x5be0cd19u
+  };
+  uint8_t blk[64];
+  size_t off = 0;
+  while (len - off >= 64) { sha256_block(st, msg + off); off += 64; }
+  size_t rem = len - off;
+  gs_memset(blk, 0, 64);
+  if (rem > 0) gs_memcpy(blk, msg + off, rem);
+  blk[rem] = 0x80;
+  if (rem > 55) { sha256_block(st, blk); gs_memset(blk, 0, 64); }
+  uint64_t bits = (uint64_t)len * 8u;
+  for (int i = 0; i < 8; i++) blk[63 - i] = (uint8_t)(bits >> (i * 8));
+  sha256_block(st, blk);
+  for (int i = 0; i < 8; i++) {
+    out[i*4]   = (uint8_t)(st[i] >> 24);
+    out[i*4+1] = (uint8_t)(st[i] >> 16);
+    out[i*4+2] = (uint8_t)(st[i] >> 8);
+    out[i*4+3] = (uint8_t)(st[i]);
+  }
 }
 
 static void hmac_sha256(const uint8_t *key, size_t klen, const uint8_t *msg, size_t mlen, uint8_t out[32]) {
@@ -860,8 +916,16 @@ static int x509_verify_chain_ex(const uint8_t *certs[], const size_t lens[], siz
     }
   }
 
-  /* Validate intermediate chain links + real cryptographic signatures */
+  /* Validate intermediate chain links + real cryptographic signatures.
+   * Per RFC 5280, stop cleanly if an earlier link is already signed by a trusted root
+   * in g_ca_certs (handles cross-signed root certificates appended by CDNs). */
   for (size_t i = 1; i < count; i++) {
+    for (size_t j = 0; j < g_ca_count; j++) {
+      const struct x509_info *root = &g_ca_certs[j];
+      if (now_unix < root->not_before || now_unix > root->not_after) continue;
+      if (root->has_bc && !root->is_ca) continue;
+      if (issuer_matches_ca(&parsed[i - 1], root) && x509_verify_cert_sig(&parsed[i - 1], root)) return 1;
+    }
     if (!x509_parse_der(certs[i], lens[i], NULL, &parsed[i])) return 0;
     if (now_unix < parsed[i].not_before || now_unix > parsed[i].not_after) return 0;
     if (!parsed[i].has_bc || !parsed[i].is_ca) return 0;
@@ -931,7 +995,126 @@ static int gs_x25519_exec(const char *x25519_elf, uint64_t mode,
   return 1;
 }
 
+/* ---------- Streaming SHA-384, HMAC-SHA384 & HKDF-SHA384 (RFC 8446 0x1302) ---------- */
+struct gs_sha384_ctx {
+  uint64_t st[8];
+  uint8_t  buf[128];
+  size_t   buf_len;
+  uint64_t total_len;
+};
+
+static void sha384_init(struct gs_sha384_ctx *c) {
+  static const uint64_t IV[8] = {
+    0xcbbb9d5dc1059ed8ULL,0x629a292a367cd507ULL,0x9159015a3070dd17ULL,0x152fecd8f70e5939ULL,
+    0x67332667ffc00b31ULL,0x8eb44a8768581511ULL,0xdb0c2e0d64f98fa7ULL,0x47b5481dbefa4fa4ULL
+  };
+  for (int i = 0; i < 8; i++) c->st[i] = IV[i];
+  c->buf_len = 0;
+  c->total_len = 0;
+}
+
+static void sha384_update(struct gs_sha384_ctx *c, const uint8_t *data, size_t len) {
+  c->total_len += len;
+  size_t off = 0;
+  if (c->buf_len > 0) {
+    size_t take = 128 - c->buf_len;
+    if (take > len) take = len;
+    gs_memcpy(c->buf + c->buf_len, data, take);
+    c->buf_len += take;
+    off += take;
+    if (c->buf_len == 128) {
+      sha512_block(c->st, c->buf);
+      c->buf_len = 0;
+    }
+  }
+  while (len - off >= 128) {
+    sha512_block(c->st, data + off);
+    off += 128;
+  }
+  if (off < len) {
+    gs_memcpy(c->buf, data + off, len - off);
+    c->buf_len = len - off;
+  }
+}
+
+static void sha384_final(const struct gs_sha384_ctx *in, uint8_t out[48]) {
+  struct gs_sha384_ctx c = *in;
+  uint64_t total_bits_lo = c.total_len * 8;
+  uint64_t total_bits_hi = c.total_len >> 61;
+  uint8_t tail[256];
+  gs_memset(tail, 0, sizeof(tail));
+  if (c.buf_len) gs_memcpy(tail, c.buf, c.buf_len);
+  tail[c.buf_len] = 0x80;
+  size_t total_tail = (c.buf_len + 1 + 16 <= 128) ? 128 : 256;
+  for (int i = 0; i < 8; i++) {
+    tail[total_tail - 16 + i] = (uint8_t)(total_bits_hi >> (56 - i * 8));
+    tail[total_tail - 8  + i] = (uint8_t)(total_bits_lo >> (56 - i * 8));
+  }
+  sha512_block(c.st, tail);
+  if (total_tail == 256) sha512_block(c.st, tail + 128);
+  for (int i = 0; i < 6; i++) {
+    for (int j = 0; j < 8; j++) out[i * 8 + j] = (uint8_t)(c.st[i] >> (56 - j * 8));
+  }
+}
+
+static void hmac_sha384(const uint8_t *key, size_t klen, const uint8_t *msg, size_t mlen, uint8_t out[48]) {
+  uint8_t kb[128], ipad[128], opad[128], ih[48];
+  gs_memset(kb, 0, 128);
+  if (klen > 128) sha384_once(key, klen, kb);
+  else if (klen > 0) gs_memcpy(kb, key, klen);
+  for (int i = 0; i < 128; i++) { ipad[i] = (uint8_t)(kb[i] ^ 0x36); opad[i] = (uint8_t)(kb[i] ^ 0x5c); }
+  struct gs_sha384_ctx c;
+  sha384_init(&c); sha384_update(&c, ipad, 128); if (mlen) sha384_update(&c, msg, mlen); sha384_final(&c, ih);
+  sha384_init(&c); sha384_update(&c, opad, 128); sha384_update(&c, ih, 48); sha384_final(&c, out);
+}
+
+static void hkdf_extract_384(const uint8_t *salt, size_t slen, const uint8_t *ikm, size_t ilen, uint8_t prk[48]) {
+  uint8_t zero48[48]; gs_memset(zero48, 0, 48);
+  hmac_sha384(salt ? salt : zero48, salt ? slen : 48, ikm, ilen, prk);
+}
+
+static void hkdf_expand_label_384(const uint8_t secret[48], const char *label,
+                                  const uint8_t *ctx, size_t ctx_len, uint8_t *out, size_t out_len) {
+  uint8_t info[320], t[48], prev[48];
+  size_t ll = gs_strlen(label), p = 0, out_off = 0;
+  uint8_t counter = 1;
+  put_u16(info + p, (uint16_t)out_len); p += 2;
+  info[p++] = (uint8_t)(6 + ll);
+  gs_memcpy(info + p, "tls13 ", 6); p += 6;
+  gs_memcpy(info + p, label, ll); p += ll;
+  info[p++] = (uint8_t)ctx_len;
+  if (ctx_len > 0) { gs_memcpy(info + p, ctx, ctx_len); p += ctx_len; }
+  while (out_off < out_len) {
+    uint8_t in[384]; size_t ip = 0;
+    if (counter > 1) { gs_memcpy(in, prev, 48); ip = 48; }
+    gs_memcpy(in + ip, info, p); ip += p;
+    in[ip++] = counter++;
+    hmac_sha384(secret, 48, in, ip, t);
+    gs_memcpy(prev, t, 48);
+    size_t n = (out_len - out_off > 48) ? 48 : (out_len - out_off);
+    gs_memcpy(out + out_off, t, n);
+    out_off += n;
+  }
+}
+
 /* ---------- TLS 1.3 Framing, Record Layer & Key Schedule ---------- */
+#define TLS13_MAX_PT    16384u
+#define TLS13_MAX_INNER 16640u
+#define TLS13_MAX_CT    16640u
+#define ERR_TLS_ALERT_ENC   31
+#define ERR_TLS_ALERT_PLAIN 32
+#define ERR_TLS_HRR         33
+#define ERR_TLS_CCS_BAD     34
+#define ERR_TLS_HS_OVERFLOW 35
+#define ERR_TLS_BAD_MSG     36
+
+static uint8_t g_last_alert_level = 0;
+static uint8_t g_last_alert_desc  = 0;
+static uint8_t g_tls_inner_tmp[TLS13_MAX_INNER];
+static uint8_t g_tls_rec_buf[TLS13_MAX_CT + 5];
+static uint8_t g_tls_pt_buf[TLS13_MAX_INNER];
+static uint8_t g_tls_hs_buf[32768];
+
 static void tls13_make_nonce(const uint8_t iv[12], uint64_t seq, uint8_t nonce[12]) {
   gs_memcpy(nonce, iv, 12);
   for (int i = 0; i < 8; i++) nonce[11 - i] ^= (uint8_t)((seq >> (i * 8)) & 0xffu);
@@ -941,32 +1124,32 @@ static size_t tls13_seal_record(const uint8_t key[32], const uint8_t iv[12], uin
                                 uint8_t inner_ct, const uint8_t *pt, size_t plen,
                                 uint8_t *out_rec, size_t out_cap) {
   size_t inner_len = plen + 1, ct_len = inner_len + 16;
-  if (inner_len > 2048 || 5 + ct_len > out_cap) return 0;
-  uint8_t inner[2048];
-  if (plen > 0) gs_memcpy(inner, pt, plen);
-  inner[plen] = inner_ct;
+  if (inner_len > TLS13_MAX_INNER || 5 + ct_len > out_cap) return 0;
+  if (plen > 0) gs_memcpy(g_tls_inner_tmp, pt, plen);
+  g_tls_inner_tmp[plen] = inner_ct;
   out_rec[0] = 0x17; out_rec[1] = 0x03; out_rec[2] = 0x03; put_u16(out_rec + 3, (uint16_t)ct_len);
   uint8_t nonce[12]; tls13_make_nonce(iv, seq, nonce);
-  aes256_gcm_seal(key, nonce, out_rec, 5, inner, inner_len, out_rec + 5, out_rec + 5 + inner_len);
+  aes256_gcm_seal(key, nonce, out_rec, 5, g_tls_inner_tmp, inner_len, out_rec + 5, out_rec + 5 + inner_len);
   return 5 + ct_len;
 }
 
 static int tls13_open_record(const uint8_t key[32], const uint8_t iv[12], uint64_t seq,
                              const uint8_t *rec, size_t rec_len,
                              uint8_t *out_ct, uint8_t *out_pt, size_t *out_plen) {
-  if (rec_len < 22 || rec[0] != 0x17 || rec[1] != 0x03 || rec[2] != 0x03) return 0;
+  if (rec_len < 22 || rec[0] != 0x17 || rec[1] != 0x03) return 0;
   size_t declared = get_u16(rec + 3);
-  if (declared + 5 != rec_len || declared > 16640) return 0;
+  if (declared + 5 != rec_len || declared > TLS13_MAX_CT) return 0;
   size_t inner_len = declared - 16;
-  if (inner_len > 2048) return 0;
-  uint8_t nonce[12], inner[2048];
+  if (inner_len == 0 || inner_len > TLS13_MAX_INNER) return 0;
+  uint8_t nonce[12];
   tls13_make_nonce(iv, seq, nonce);
-  if (!aes256_gcm_open(key, nonce, rec, 5, rec + 5, inner_len, rec + 5 + inner_len, inner)) return 0;
+  if (!aes256_gcm_open(key, nonce, rec, 5, rec + 5, inner_len, rec + 5 + inner_len, g_tls_inner_tmp)) return 0;
   size_t end = inner_len;
-  while (end > 0 && inner[end - 1] == 0) end--;
+  while (end > 0 && g_tls_inner_tmp[end - 1] == 0) end--;
   if (end == 0) return 0;
-  *out_ct = inner[end - 1]; *out_plen = end - 1;
-  if (end - 1 > 0) gs_memcpy(out_pt, inner, end - 1);
+  *out_ct = g_tls_inner_tmp[end - 1];
+  *out_plen = end - 1;
+  if (end - 1 > 0) gs_memcpy(out_pt, g_tls_inner_tmp, end - 1);
   return 1;
 }
 
@@ -977,11 +1160,31 @@ static int tls13_send_rec(int fd, uint8_t ct, const uint8_t *body, size_t len) {
 
 static int tls13_recv_rec(int fd, uint8_t *out_ct, uint8_t *buf, size_t cap, size_t *out_len) {
   uint8_t hdr[5];
-  if (!read_exact(fd, hdr, 5) || hdr[1] != 0x03 || hdr[2] != 0x03) return 0;
+  if (!read_exact(fd, hdr, 5) || hdr[1] != 0x03) return 0;
   size_t len = get_u16(hdr + 3);
-  if (len == 0 || len > cap || len > 16640 || !read_exact(fd, buf, len)) return 0;
+  if (len == 0 || len > cap || len > TLS13_MAX_CT || !read_exact(fd, buf, len)) return 0;
   *out_ct = hdr[0]; *out_len = len;
   return 1;
+}
+
+/* Receive next non-CCS TLS 1.3 record.
+ * Skips up to 8 RFC 8446 D.4 middlebox-compatibility ChangeCipherSpec (ct=20, len=1, body=0x01).
+ * Returns: 1=ok, 0=io/framing error, -1=malformed CCS, -2=plaintext alert (saved in g_last_alert_*). */
+static int tls13_recv_rec_skip_ccs(int fd, uint8_t *out_ct, uint8_t *buf, size_t cap, size_t *out_len) {
+  for (int skipped = 0; skipped < 8; skipped++) {
+    if (!tls13_recv_rec(fd, out_ct, buf, cap, out_len)) return 0;
+    if (*out_ct == 20) {
+      if (*out_len != 1 || buf[0] != 0x01) return -1;
+      continue;
+    }
+    if (*out_ct == 21) {
+      if (*out_len >= 2) { g_last_alert_level = buf[0]; g_last_alert_desc = buf[1]; }
+      else { g_last_alert_level = 0; g_last_alert_desc = 0; }
+      return -2;
+    }
+    return 1;
+  }
+  return -1;
 }
 
 /* TLS 1.3 Handshake Certificate (type=11) message build/parse */
@@ -1210,9 +1413,16 @@ static int run_verified_client_on_fd(int fd, const char *host, const char *path,
 
   /* 2. Receive Server Encrypted Certificate (seq=0) & VERIFY FAIL-CLOSED against CA bundle + SAN + expiry */
   size_t rec_body = 0, pt_len = 0;
-  if (!tls13_recv_rec(fd, &ct, rec + 5, sizeof(rec) - 5, &rec_body) || ct != 23) return 16;
+  int rrc = tls13_recv_rec_skip_ccs(fd, &ct, rec + 5, sizeof(rec) - 5, &rec_body);
+  if (rrc == -1) return ERR_TLS_CCS_BAD;
+  if (rrc == -2) return ERR_TLS_ALERT_PLAIN;
+  if (rrc != 1 || ct != 23) return 16;
   rec[0] = ct; rec[1] = 0x03; rec[2] = 0x03; put_u16(rec + 3, (uint16_t)rec_body);
   if (!tls13_open_record(keys.s_key, keys.s_iv, 0, rec, rec_body + 5, &inner_ct, pt, &pt_len)) return 17;
+  if (inner_ct == 21) {
+    if (pt_len >= 2) { g_last_alert_level = pt[0]; g_last_alert_desc = pt[1]; }
+    return ERR_TLS_ALERT_ENC;
+  }
   if (inner_ct != 22) return 18;
   const uint8_t *chain_ptrs[8]; size_t chain_lens[8], chain_cnt = 0;
   const uint8_t *leaf_spki = NULL; size_t leaf_spki_len = 0;
@@ -1253,6 +1463,362 @@ static int run_verified_client_on_fd(int fd, const char *host, const char *path,
   if (!tls13_open_record(keys.s_key, keys.s_iv, 3, rec, rec_body + 5, &inner_ct, resp_out, resp_len)) return 26;
   if (inner_ct != 23) return 27;
   return 0;
+}
+
+/* ---------- Full RFC 8446 TLS 1.3 (TLS_AES_256_GCM_SHA384 + X25519) Live Client ---------- */
+static const uint8_t TLS13_HRR_RANDOM[32] = {
+  0xCF,0x21,0xAD,0x74,0xE5,0x9A,0x61,0x11,0xBE,0x1D,0x8C,0x02,0x1E,0x65,0xB8,0x91,
+  0xC2,0xA2,0x11,0x16,0x7A,0xBB,0x8C,0x5E,0x07,0x9E,0x09,0xE2,0xC8,0xA8,0x33,0x9C
+};
+
+static size_t build_client_hello_rfc8446(uint8_t *buf, const uint8_t random[32],
+                                         const uint8_t sid[32], const uint8_t x25519_pub[32],
+                                         const char *sni) {
+  uint8_t exts[320]; size_t e = 0;
+  /* server_name (0) */
+  if (sni && sni[0]) {
+    size_t sl = gs_strlen(sni);
+    if (sl <= 160) {
+      put_u16(exts + e, 0); e += 2; put_u16(exts + e, (uint16_t)(sl + 5)); e += 2;
+      put_u16(exts + e, (uint16_t)(sl + 3)); e += 2; exts[e++] = 0;
+      put_u16(exts + e, (uint16_t)sl); e += 2; gs_memcpy(exts + e, sni, sl); e += sl;
+    }
+  }
+  /* supported_versions (43): TLS 1.3 (0x0304) */
+  put_u16(exts + e, 43); e += 2; put_u16(exts + e, 3); e += 2; exts[e++] = 2; put_u16(exts + e, 0x0304); e += 2;
+  /* supported_groups (10): x25519 (29) */
+  put_u16(exts + e, 10); e += 2; put_u16(exts + e, 4); e += 2; put_u16(exts + e, 2); e += 2; put_u16(exts + e, 29); e += 2;
+  /* signature_algorithms (13): P-256, P-384, Ed25519, RSA-PSS-256, RSA-PSS-384, RSA-PKCS1-256 */
+  put_u16(exts + e, 13); e += 2; put_u16(exts + e, 14); e += 2; put_u16(exts + e, 12); e += 2;
+  put_u16(exts + e, 0x0403); e += 2;
+  put_u16(exts + e, 0x0503); e += 2;
+  put_u16(exts + e, 0x0807); e += 2;
+  put_u16(exts + e, 0x0804); e += 2;
+  put_u16(exts + e, 0x0805); e += 2;
+  put_u16(exts + e, 0x0401); e += 2;
+  /* psk_key_exchange_modes (45): psk_dhe_ke (1) */
+  put_u16(exts + e, 45); e += 2; put_u16(exts + e, 2); e += 2; exts[e++] = 1; exts[e++] = 1;
+  /* key_share (51): x25519 */
+  put_u16(exts + e, 51); e += 2; put_u16(exts + e, 38); e += 2; put_u16(exts + e, 36); e += 2;
+  put_u16(exts + e, 29); e += 2; put_u16(exts + e, 32); e += 2; gs_memcpy(exts + e, x25519_pub, 32); e += 32;
+
+  size_t p = 4;
+  put_u16(buf + p, 0x0303); p += 2;
+  gs_memcpy(buf + p, random, 32); p += 32;
+  buf[p++] = 32; gs_memcpy(buf + p, sid, 32); p += 32;
+  /* Only advertise TLS_AES_256_GCM_SHA384 (0x1302) which matches our AEAD + SHA-384 schedule */
+  put_u16(buf + p, 2); p += 2; put_u16(buf + p, 0x1302); p += 2;
+  buf[p++] = 1; buf[p++] = 0;
+  put_u16(buf + p, (uint16_t)e); p += 2;
+  gs_memcpy(buf + p, exts, e); p += e;
+  buf[0] = 1; put_u24(buf + 1, (uint32_t)(p - 4));
+  return p;
+}
+
+static int parse_server_hello_rfc8446(const uint8_t *buf, size_t len, uint16_t *out_suite,
+                                      uint8_t out_pub[32], int *is_hrr) {
+  *is_hrr = 0;
+  if (len < 44 || buf[0] != 2 || get_u24(buf + 1) + 4 != len) return 0;
+  size_t p = 4;
+  if (get_u16(buf + p) != 0x0303) return 0;
+  p += 2;
+  if (gs_memcmp(buf + p, TLS13_HRR_RANDOM, 32) == 0) *is_hrr = 1;
+  p += 32;
+  uint8_t sid_len = buf[p++];
+  if (p + sid_len + 5 > len) return 0;
+  p += sid_len;
+  *out_suite = get_u16(buf + p); p += 2;
+  if (*out_suite != 0x1302) return 0;
+  if (buf[p++] != 0) return 0;
+  uint16_t ex_len = get_u16(buf + p); p += 2;
+  if (p + ex_len != len) return 0;
+  int has_v13 = 0, got_pub = 0;
+  size_t end = p + ex_len;
+  while (p + 4 <= end) {
+    uint16_t et = get_u16(buf + p), el = get_u16(buf + p + 2); p += 4;
+    if (p + el > end) return 0;
+    if (et == 43 && el == 2 && get_u16(buf + p) == 0x0304) has_v13 = 1;
+    if (et == 51 && el == 36 && get_u16(buf + p) == 29 && get_u16(buf + p + 2) == 32) {
+      gs_memcpy(out_pub, buf + p + 4, 32); got_pub = 1;
+    }
+    p += el;
+  }
+  if (*is_hrr) return 1;
+  return (has_v13 && got_pub) ? 1 : 0;
+}
+
+struct tls13_hs_reader {
+  int fd;
+  uint8_t key[32];
+  uint8_t iv[12];
+  uint64_t seq;
+  size_t off;
+  size_t len;
+};
+
+/* Reads next complete TLS 1.3 handshake message (supporting fragmentation across records
+ * AND multiple handshake messages coalesced inside a single record).
+ * Returns 0 on success, non-zero fail-closed error code otherwise. */
+static int tls13_hs_next_msg(struct tls13_hs_reader *hr, uint8_t *out_type,
+                             const uint8_t **out_msg, size_t *out_len) {
+  for (;;) {
+    size_t avail = hr->len - hr->off;
+    if (avail >= 4) {
+      uint32_t body_len = get_u24(g_tls_hs_buf + hr->off + 1);
+      size_t need = 4 + (size_t)body_len;
+      if (need > sizeof(g_tls_hs_buf)) return ERR_TLS_HS_OVERFLOW;
+      if (avail >= need) {
+        *out_type = g_tls_hs_buf[hr->off];
+        *out_msg  = g_tls_hs_buf + hr->off;
+        *out_len  = need;
+        hr->off  += need;
+        return 0;
+      }
+    }
+    if (hr->off > 0) {
+      size_t rem = hr->len - hr->off;
+      for (size_t i = 0; i < rem; i++) g_tls_hs_buf[i] = g_tls_hs_buf[hr->off + i];
+      hr->len = rem;
+      hr->off = 0;
+    }
+    uint8_t ct = 0, inner_ct = 0;
+    size_t rec_body = 0, pt_len = 0;
+    int rrc = tls13_recv_rec_skip_ccs(hr->fd, &ct, g_tls_rec_buf + 5, TLS13_MAX_CT, &rec_body);
+    if (rrc == -1) return ERR_TLS_CCS_BAD;
+    if (rrc == -2) return ERR_TLS_ALERT_PLAIN;
+    if (rrc != 1 || ct != 23) return 16;
+    g_tls_rec_buf[0] = ct; g_tls_rec_buf[1] = 0x03; g_tls_rec_buf[2] = 0x03;
+    put_u16(g_tls_rec_buf + 3, (uint16_t)rec_body);
+    if (!tls13_open_record(hr->key, hr->iv, hr->seq, g_tls_rec_buf, rec_body + 5,
+                           &inner_ct, g_tls_pt_buf, &pt_len)) return 17;
+    hr->seq++;
+    if (inner_ct == 21) {
+      if (pt_len >= 2) { g_last_alert_level = g_tls_pt_buf[0]; g_last_alert_desc = g_tls_pt_buf[1]; }
+      return ERR_TLS_ALERT_ENC;
+    }
+    if (inner_ct != 22) return 18;
+    if (hr->len + pt_len > sizeof(g_tls_hs_buf)) return ERR_TLS_HS_OVERFLOW;
+    gs_memcpy(g_tls_hs_buf + hr->len, g_tls_pt_buf, pt_len);
+    hr->len += pt_len;
+  }
+}
+
+static size_t build_http_get_ext(char *out, size_t cap, const char *host, const char *path) {
+  const char *a = "GET ", *b = " HTTP/1.1\r\nHost: ",
+             *c = "\r\nUser-Agent: gs-https-fetch/1.0\r\nAccept: */*\r\nConnection: close\r\n\r\n";
+  size_t la = gs_strlen(a), lp = gs_strlen(path), lb = gs_strlen(b), lh = gs_strlen(host), lc = gs_strlen(c);
+  if (la + lp + lb + lh + lc > cap) return 0;
+  size_t p = 0;
+  gs_memcpy(out + p, a, la); p += la;
+  gs_memcpy(out + p, path, lp); p += lp;
+  gs_memcpy(out + p, b, lb); p += lb;
+  gs_memcpy(out + p, host, lh); p += lh;
+  gs_memcpy(out + p, c, lc); p += lc;
+  return p;
+}
+
+static int run_tls13_rfc8446_on_fd(int fd, const char *host, const char *path,
+                                   uint64_t now_unix, const char *x25519_elf,
+                                   const uint8_t priv[32], const uint8_t c_rand[32],
+                                   const uint8_t sid[32], int stream_fd,
+                                   uint8_t *resp_out, size_t resp_cap, size_t *resp_len) {
+  g_last_alert_level = 0;
+  g_last_alert_desc = 0;
+  if (resp_len) *resp_len = 0;
+
+  uint8_t c_pub[32], s_pub[32], shared[32];
+  if (!gs_x25519_exec(x25519_elf, 1, priv, NULL, c_pub)) return 10;
+
+  uint8_t ch[512], sh[512], ct = 0;
+  size_t ch_len = build_client_hello_rfc8446(ch, c_rand, sid, c_pub, host);
+  if (!tls13_send_rec(fd, 22, ch, ch_len)) return 11;
+
+  size_t sh_len = 0;
+  int rrc = tls13_recv_rec_skip_ccs(fd, &ct, sh, sizeof(sh), &sh_len);
+  if (rrc == -1) return ERR_TLS_CCS_BAD;
+  if (rrc == -2) return ERR_TLS_ALERT_PLAIN;
+  if (rrc != 1 || ct != 22) return 12;
+
+  uint16_t suite = 0; int is_hrr = 0;
+  if (!parse_server_hello_rfc8446(sh, sh_len, &suite, s_pub, &is_hrr)) return 13;
+  if (is_hrr) return ERR_TLS_HRR;
+  if (!gs_x25519_exec(x25519_elf, 0, priv, s_pub, shared)) return 14;
+
+  /* SHA-384 transcript & RFC 8446 key schedule for TLS_AES_256_GCM_SHA384 */
+  struct gs_sha384_ctx tx;
+  sha384_init(&tx);
+  sha384_update(&tx, ch, ch_len);
+  sha384_update(&tx, sh, sh_len);
+  uint8_t th_sh[48];
+  sha384_final(&tx, th_sh);
+
+  uint8_t zero48[48], empty_h[48], early[48], d_early[48], hs[48], d_hs[48], master[48];
+  uint8_t c_hs[48], s_hs[48], c_hs_key[32], c_hs_iv[12], s_hs_key[32], s_hs_iv[12];
+  uint8_t c_fin_key[48], s_fin_key[48];
+  gs_memset(zero48, 0, 48);
+  sha384_once((const uint8_t *)"", 0, empty_h);
+  hkdf_extract_384(NULL, 0, zero48, 48, early);
+  hkdf_expand_label_384(early, "derived", empty_h, 48, d_early, 48);
+  hkdf_extract_384(d_early, 48, shared, 32, hs);
+  hkdf_expand_label_384(hs, "c hs traffic", th_sh, 48, c_hs, 48);
+  hkdf_expand_label_384(hs, "s hs traffic", th_sh, 48, s_hs, 48);
+  hkdf_expand_label_384(c_hs, "key", NULL, 0, c_hs_key, 32);
+  hkdf_expand_label_384(c_hs, "iv",  NULL, 0, c_hs_iv,  12);
+  hkdf_expand_label_384(s_hs, "key", NULL, 0, s_hs_key, 32);
+  hkdf_expand_label_384(s_hs, "iv",  NULL, 0, s_hs_iv,  12);
+  hkdf_expand_label_384(c_hs, "finished", NULL, 0, c_fin_key, 48);
+  hkdf_expand_label_384(s_hs, "finished", NULL, 0, s_fin_key, 48);
+  hkdf_expand_label_384(hs, "derived", empty_h, 48, d_hs, 48);
+  hkdf_extract_384(d_hs, 48, zero48, 48, master);
+
+  struct tls13_hs_reader hr;
+  hr.fd = fd;
+  gs_memcpy(hr.key, s_hs_key, 32);
+  gs_memcpy(hr.iv,  s_hs_iv,  12);
+  hr.seq = 0; hr.off = 0; hr.len = 0;
+
+  /* Read Server EncryptedExtensions (8), optional CertificateRequest (13), Certificate (11),
+   * CertificateVerify (15), Finished (20) */
+  uint8_t mtype = 0; const uint8_t *msg = NULL; size_t mlen = 0;
+  int rc = tls13_hs_next_msg(&hr, &mtype, &msg, &mlen);
+  if (rc != 0) return rc;
+  if (mtype != 8) return ERR_TLS_BAD_MSG;
+  sha384_update(&tx, msg, mlen);
+
+  rc = tls13_hs_next_msg(&hr, &mtype, &msg, &mlen);
+  if (rc != 0) return rc;
+  if (mtype == 13) { /* CertificateRequest — accept & include in transcript */
+    sha384_update(&tx, msg, mlen);
+    rc = tls13_hs_next_msg(&hr, &mtype, &msg, &mlen);
+    if (rc != 0) return rc;
+  }
+  if (mtype != 11) return 19;
+
+  /* Parse & FAIL-CLOSED verify X.509 Certificate chain */
+  const uint8_t *chain_ptrs[16]; size_t chain_lens[16], chain_cnt = 0;
+  const uint8_t *leaf_spki = NULL; size_t leaf_spki_len = 0;
+  if (!tls13_parse_cert_msg(msg, mlen, chain_ptrs, chain_lens, 16, &chain_cnt)) return 19;
+  if (!x509_verify_chain_ex(chain_ptrs, chain_lens, chain_cnt, host, now_unix, &leaf_spki, &leaf_spki_len)) return 20;
+  sha384_update(&tx, msg, mlen);
+  uint8_t th_cert[48];
+  sha384_final(&tx, th_cert);
+
+  /* Read & FAIL-CLOSED verify CertificateVerify (15) */
+  rc = tls13_hs_next_msg(&hr, &mtype, &msg, &mlen);
+  if (rc != 0) return rc;
+  if (mtype != 15) return 28;
+  uint16_t cv_scheme = 0; const uint8_t *cv_sig = NULL; size_t cv_sig_len = 0;
+  if (!tls13_parse_cv_msg(msg, mlen, &cv_scheme, &cv_sig, &cv_sig_len)) return 28;
+  if (!gs_tls13_verify_cv(cv_scheme, leaf_spki, leaf_spki_len, th_cert, 48, cv_sig, cv_sig_len)) return 29;
+  sha384_update(&tx, msg, mlen);
+  uint8_t th_cv[48];
+  sha384_final(&tx, th_cv);
+
+  /* Read & verify Server Finished (20) */
+  rc = tls13_hs_next_msg(&hr, &mtype, &msg, &mlen);
+  if (rc != 0) return rc;
+  if (mtype != 20 || mlen != 4 + 48 || get_u24(msg + 1) != 48) return 23;
+  uint8_t exp_s_vd[48];
+  hmac_sha384(s_fin_key, 48, th_cv, 48, exp_s_vd);
+  if (gs_memcmp(msg + 4, exp_s_vd, 48) != 0) return 23;
+  sha384_update(&tx, msg, mlen);
+  uint8_t th_sfin[48];
+  sha384_final(&tx, th_sfin);
+
+  /* Derive Application Traffic Secrets & Keys from Transcript-Hash(CH..ServerFinished) */
+  uint8_t c_ap[48], s_ap[48], c_ap_key[32], c_ap_iv[12], s_ap_key[32], s_ap_iv[12];
+  hkdf_expand_label_384(master, "c ap traffic", th_sfin, 48, c_ap, 48);
+  hkdf_expand_label_384(master, "s ap traffic", th_sfin, 48, s_ap, 48);
+  hkdf_expand_label_384(c_ap, "key", NULL, 0, c_ap_key, 32);
+  hkdf_expand_label_384(c_ap, "iv",  NULL, 0, c_ap_iv,  12);
+  hkdf_expand_label_384(s_ap, "key", NULL, 0, s_ap_key, 32);
+  hkdf_expand_label_384(s_ap, "iv",  NULL, 0, s_ap_iv,  12);
+
+  /* Send optional middlebox-compat ChangeCipherSpec + encrypted Client Finished (c_hs seq=0) */
+  uint8_t ccs_byte = 0x01;
+  if (!tls13_send_rec(fd, 20, &ccs_byte, 1)) return 15;
+  uint8_t c_fin_msg[52];
+  c_fin_msg[0] = 20; put_u24(c_fin_msg + 1, 48);
+  hmac_sha384(c_fin_key, 48, th_sfin, 48, c_fin_msg + 4);
+  size_t rlen = tls13_seal_record(c_hs_key, c_hs_iv, 0, 22, c_fin_msg, 52, g_tls_rec_buf, sizeof(g_tls_rec_buf));
+  if (rlen == 0 || !write_all(fd, g_tls_rec_buf, rlen)) return 15;
+
+  /* Send Encrypted HTTP/1.1 GET (c_ap seq=0) */
+  uint64_t c_ap_seq = 0, s_ap_seq = 0;
+  char http_req[512];
+  size_t req_len = build_http_get_ext(http_req, sizeof(http_req), host, path);
+  if (req_len == 0) return 24;
+  rlen = tls13_seal_record(c_ap_key, c_ap_iv, c_ap_seq++, 23, (const uint8_t *)http_req, req_len,
+                           g_tls_rec_buf, sizeof(g_tls_rec_buf));
+  if (rlen == 0 || !write_all(fd, g_tls_rec_buf, rlen)) return 24;
+
+  /* Receive Encrypted HTTP/1.1 Response + handle post-handshake NewSessionTicket / KeyUpdate / close_notify */
+  size_t got_total = 0;
+  for (int iter = 0; iter < 128; iter++) {
+    uint8_t inner_ct = 0;
+    size_t rec_body = 0, pt_len = 0;
+    rrc = tls13_recv_rec_skip_ccs(fd, &ct, g_tls_rec_buf + 5, TLS13_MAX_CT, &rec_body);
+    if (rrc == 0) { if (got_total > 0) return 0; return 25; }
+    if (rrc == -1) return ERR_TLS_CCS_BAD;
+    if (rrc == -2) return ERR_TLS_ALERT_PLAIN;
+    if (ct != 23) return 25;
+    g_tls_rec_buf[0] = ct; g_tls_rec_buf[1] = 0x03; g_tls_rec_buf[2] = 0x03;
+    put_u16(g_tls_rec_buf + 3, (uint16_t)rec_body);
+    if (!tls13_open_record(s_ap_key, s_ap_iv, s_ap_seq++, g_tls_rec_buf, rec_body + 5,
+                           &inner_ct, g_tls_pt_buf, &pt_len)) return 26;
+    if (inner_ct == 21) {
+      if (pt_len >= 2) { g_last_alert_level = g_tls_pt_buf[0]; g_last_alert_desc = g_tls_pt_buf[1]; }
+      if (g_last_alert_desc == 0 && got_total > 0) return 0; /* close_notify EOF */
+      return ERR_TLS_ALERT_ENC;
+    }
+    if (inner_ct == 22) {
+      /* Post-handshake messages: NewSessionTicket (4), KeyUpdate (24) */
+      size_t off = 0;
+      while (off + 4 <= pt_len) {
+        uint8_t ht = g_tls_pt_buf[off];
+        uint32_t hl = get_u24(g_tls_pt_buf + off + 1);
+        if (off + 4 + hl > pt_len) break;
+        if (ht == 24 && hl == 1) {
+          uint8_t req_upd = g_tls_pt_buf[off + 4];
+          uint8_t next_s_ap[48];
+          hkdf_expand_label_384(s_ap, "traffic upd", NULL, 0, next_s_ap, 48);
+          gs_memcpy(s_ap, next_s_ap, 48);
+          hkdf_expand_label_384(s_ap, "key", NULL, 0, s_ap_key, 32);
+          hkdf_expand_label_384(s_ap, "iv",  NULL, 0, s_ap_iv,  12);
+          s_ap_seq = 0;
+          if (req_upd == 1) {
+            uint8_t ku_msg[5] = { 24, 0, 0, 1, 0 };
+            size_t kl = tls13_seal_record(c_ap_key, c_ap_iv, c_ap_seq++, 22, ku_msg, 5,
+                                          g_tls_rec_buf, sizeof(g_tls_rec_buf));
+            if (kl > 0) write_all(fd, g_tls_rec_buf, kl);
+            uint8_t next_c_ap[48];
+            hkdf_expand_label_384(c_ap, "traffic upd", NULL, 0, next_c_ap, 48);
+            gs_memcpy(c_ap, next_c_ap, 48);
+            hkdf_expand_label_384(c_ap, "key", NULL, 0, c_ap_key, 32);
+            hkdf_expand_label_384(c_ap, "iv",  NULL, 0, c_ap_iv,  12);
+            c_ap_seq = 0;
+          }
+        }
+        /* ht == 4 (NewSessionTicket) silently ignored */
+        off += 4 + hl;
+      }
+      continue;
+    }
+    if (inner_ct != 23) return 27;
+    if (pt_len > 0) {
+      if (stream_fd >= 0) write_all(stream_fd, g_tls_pt_buf, pt_len);
+      if (resp_out && got_total < resp_cap) {
+        size_t copy = pt_len;
+        if (copy > resp_cap - got_total) copy = resp_cap - got_total;
+        gs_memcpy(resp_out + got_total, g_tls_pt_buf, copy);
+      }
+      got_total += pt_len;
+      if (resp_len) *resp_len = got_total;
+      /* Stop cleanly if we're in buffered mode and already filled buffer */
+      if (stream_fd < 0 && resp_out && got_total >= resp_cap) return 0;
+    }
+  }
+  return got_total > 0 ? 0 : 25;
 }
 
 /* ---------- Synthetic X.509 DER & PEM Builders for Deterministic Selftests ---------- */
@@ -1796,6 +2362,303 @@ static int run_loopback_selftest(const char *x25519_elf, const char *sys_bundle)
     }
   }
 
+  /* 6. TLS 1.3 record-layer regressions: CCS (ct=20), Alert (ct=21), fragmented RFC 8446 Cert/CV, NST, KeyUpdate */
+  {
+    uint8_t s_priv[32], c_priv[32], c_rand[32], s_rand[32], sid[32];
+    for (int i = 0; i < 32; i++) {
+      s_priv[i] = (uint8_t)(0x41 + i); c_priv[i] = (uint8_t)(0x51 + i);
+      c_rand[i] = (uint8_t)(0x61 + i); s_rand[i] = (uint8_t)(0x71 + i);
+      sid[i]    = (uint8_t)(0x81 + i);
+    }
+    const uint8_t *chain2[2] = { leaf_der, interm_der };
+    size_t clens2[2] = { leaf_len, inter_len };
+
+    /* 6a. CCS (ct=20) skipped cleanly before encrypted Certificate */
+    {
+      int lfd = (int)sys3(SYS_SOCKET, AF_INET, SOCK_STREAM, 0);
+      int one = 1; sys5(SYS_SETSOCKOPT, lfd, SOL_SOCKET, SO_REUSEADDR, (long)&one, sizeof(one));
+      struct gs_sockaddr_in sa; gs_memset(&sa, 0, sizeof(sa));
+      sa.sin_family = AF_INET; sa.sin_addr = 0x0100007fu;
+      sys3(SYS_BIND, lfd, (long)&sa, sizeof(sa)); sys2(SYS_LISTEN, lfd, 4);
+      unsigned int salen = sizeof(sa); sys3(SYS_GETSOCKNAME, lfd, (long)&sa, (long)&salen);
+      long pid = sys1(SYS_FORK, 0);
+      if (pid == 0) {
+        int afd = (int)sys3(SYS_ACCEPT, lfd, 0, 0);
+        uint8_t ch[384], sh[384], cp[32], sp[32], shd[32], ct = 0; size_t chl = 0;
+        int ok = tls13_recv_rec(afd, &ct, ch, sizeof(ch), &chl) && ct == 22 && parse_client_hello(ch, chl, cp);
+        ok &= gs_x25519_exec(x25519_elf, 1, s_priv, NULL, sp);
+        size_t shl = build_server_hello(sh, s_rand, 0x1302, sp);
+        ok &= tls13_send_rec(afd, 22, sh, shl);
+        ok &= gs_x25519_exec(x25519_elf, 0, s_priv, cp, shd);
+        struct tls_keys keys; derive_tls_keys(shd, ch, chl, sh, shl, &keys);
+        uint8_t rec[2100], pt[2048], cm[1536], s_vd[32], ict = 0; size_t rb = 0, pl = 0;
+        ok &= tls13_recv_rec(afd, &ct, rec + 5, sizeof(rec) - 5, &rb) && ct == 23;
+        uint8_t ccs = 0x01;
+        ok &= tls13_send_rec(afd, 20, &ccs, 1); /* Middlebox-compat CCS before Cert! */
+        size_t cml = tls13_build_cert_msg(cm, sizeof(cm), chain2, clens2, 2);
+        size_t rl = tls13_seal_record(keys.s_key, keys.s_iv, 0, 22, cm, cml, rec, sizeof(rec));
+        ok &= rl > 0 && write_all(afd, rec, rl);
+        uint8_t cv_tx[64], cv_th[32], cv_c[160], cv_s[64], cv_m[128];
+        gs_memcpy(cv_tx, keys.tx_hash, 32); sha256_once(cm, cml, cv_tx + 32); sha256_once(cv_tx, 64, cv_th);
+        size_t cl = gs_tls13_build_cv_content(cv_c, cv_th, 32);
+        ed25519_sign(leaf_seed, leaf_pub, cv_c, cl, cv_s);
+        size_t cvml = tls13_build_cv_msg(cv_m, sizeof(cv_m), TLS_SIG_ED25519, cv_s, 64);
+        rl = tls13_seal_record(keys.s_key, keys.s_iv, 1, 22, cv_m, cvml, rec, sizeof(rec));
+        ok &= rl > 0 && write_all(afd, rec, rl);
+        hmac_sha256(keys.s_fin, 32, keys.tx_hash, 32, s_vd);
+        rl = tls13_seal_record(keys.s_key, keys.s_iv, 2, 22, s_vd, 32, rec, sizeof(rec));
+        ok &= rl > 0 && write_all(afd, rec, rl);
+        ok &= tls13_recv_rec(afd, &ct, rec + 5, sizeof(rec) - 5, &rb) && ct == 23;
+        const char *hrsp = "HTTP/1.1 200 OK\r\nContent-Length: 6\r\n\r\nCCS-OK";
+        rl = tls13_seal_record(keys.s_key, keys.s_iv, 3, 23, (const uint8_t *)hrsp, gs_strlen(hrsp), rec, sizeof(rec));
+        ok &= rl > 0 && write_all(afd, rec, rl);
+        sys1(SYS_CLOSE, afd); sys1(SYS_CLOSE, lfd); sys1(SYS_EXIT, ok ? 0 : 1);
+      }
+      int cfd = (int)sys3(SYS_SOCKET, AF_INET, SOCK_STREAM, 0);
+      sys3(SYS_CONNECT, cfd, (long)&sa, sizeof(sa));
+      uint8_t resp[256]; size_t rlen = 0;
+      int crc = run_verified_client_on_fd(cfd, "api.globalsystem.cc", "/health", now_2026,
+                                          x25519_elf, c_priv, c_rand, resp, &rlen);
+      sys1(SYS_CLOSE, cfd); sys1(SYS_CLOSE, lfd);
+      int wst = 0; sys4(SYS_WAIT4, pid, (long)&wst, 0, 0);
+      check(crc == 0 && rlen > 0 && wst == 0, "tls13_ccs_skip_before_cert_ok");
+    }
+
+    /* 6b. Malformed CCS (len=2) rejected fail-closed */
+    {
+      int lfd = (int)sys3(SYS_SOCKET, AF_INET, SOCK_STREAM, 0);
+      int one = 1; sys5(SYS_SETSOCKOPT, lfd, SOL_SOCKET, SO_REUSEADDR, (long)&one, sizeof(one));
+      struct gs_sockaddr_in sa; gs_memset(&sa, 0, sizeof(sa));
+      sa.sin_family = AF_INET; sa.sin_addr = 0x0100007fu;
+      sys3(SYS_BIND, lfd, (long)&sa, sizeof(sa)); sys2(SYS_LISTEN, lfd, 4);
+      unsigned int salen = sizeof(sa); sys3(SYS_GETSOCKNAME, lfd, (long)&sa, (long)&salen);
+      long pid = sys1(SYS_FORK, 0);
+      if (pid == 0) {
+        int afd = (int)sys3(SYS_ACCEPT, lfd, 0, 0);
+        uint8_t ch[384], sh[384], cp[32], sp[32], ct = 0; size_t chl = 0;
+        tls13_recv_rec(afd, &ct, ch, sizeof(ch), &chl);
+        parse_client_hello(ch, chl, cp);
+        gs_x25519_exec(x25519_elf, 1, s_priv, NULL, sp);
+        size_t shl = build_server_hello(sh, s_rand, 0x1302, sp);
+        tls13_send_rec(afd, 22, sh, shl);
+        uint8_t bad_ccs[2] = { 0x01, 0x02 };
+        tls13_send_rec(afd, 20, bad_ccs, 2);
+        sys1(SYS_CLOSE, afd); sys1(SYS_CLOSE, lfd); sys1(SYS_EXIT, 0);
+      }
+      int cfd = (int)sys3(SYS_SOCKET, AF_INET, SOCK_STREAM, 0);
+      sys3(SYS_CONNECT, cfd, (long)&sa, sizeof(sa));
+      uint8_t resp[64]; size_t rlen = 0;
+      int crc = run_verified_client_on_fd(cfd, "api.globalsystem.cc", "/health", now_2026,
+                                          x25519_elf, c_priv, c_rand, resp, &rlen);
+      sys1(SYS_CLOSE, cfd); sys1(SYS_CLOSE, lfd);
+      int wst = 0; sys4(SYS_WAIT4, pid, (long)&wst, 0, 0);
+      check(crc == ERR_TLS_CCS_BAD, "tls13_ccs_malformed_rejected");
+    }
+
+    /* 6c. Plaintext Alert (ct=21, fatal=2, handshake_failure=40) decoded cleanly */
+    {
+      int lfd = (int)sys3(SYS_SOCKET, AF_INET, SOCK_STREAM, 0);
+      int one = 1; sys5(SYS_SETSOCKOPT, lfd, SOL_SOCKET, SO_REUSEADDR, (long)&one, sizeof(one));
+      struct gs_sockaddr_in sa; gs_memset(&sa, 0, sizeof(sa));
+      sa.sin_family = AF_INET; sa.sin_addr = 0x0100007fu;
+      sys3(SYS_BIND, lfd, (long)&sa, sizeof(sa)); sys2(SYS_LISTEN, lfd, 4);
+      unsigned int salen = sizeof(sa); sys3(SYS_GETSOCKNAME, lfd, (long)&sa, (long)&salen);
+      long pid = sys1(SYS_FORK, 0);
+      if (pid == 0) {
+        int afd = (int)sys3(SYS_ACCEPT, lfd, 0, 0);
+        uint8_t ch[512], ct = 0; size_t chl = 0;
+        tls13_recv_rec(afd, &ct, ch, sizeof(ch), &chl);
+        uint8_t al[2] = { 2, 40 };
+        tls13_send_rec(afd, 21, al, 2);
+        sys1(SYS_CLOSE, afd); sys1(SYS_CLOSE, lfd); sys1(SYS_EXIT, 0);
+      }
+      int cfd = (int)sys3(SYS_SOCKET, AF_INET, SOCK_STREAM, 0);
+      sys3(SYS_CONNECT, cfd, (long)&sa, sizeof(sa));
+      uint8_t resp[64]; size_t rlen = 0;
+      int crc = run_tls13_rfc8446_on_fd(cfd, "api.globalsystem.cc", "/health", now_2026,
+                                        x25519_elf, c_priv, c_rand, sid, -1, resp, sizeof(resp), &rlen);
+      sys1(SYS_CLOSE, cfd); sys1(SYS_CLOSE, lfd);
+      int wst = 0; sys4(SYS_WAIT4, pid, (long)&wst, 0, 0);
+      check(crc == ERR_TLS_ALERT_PLAIN && g_last_alert_level == 2 && g_last_alert_desc == 40,
+            "tls13_alert_plaintext_decoded");
+    }
+
+    /* 6d. Encrypted Alert (inner_ct=21, fatal=2, bad_certificate=42) decoded cleanly */
+    {
+      int lfd = (int)sys3(SYS_SOCKET, AF_INET, SOCK_STREAM, 0);
+      int one = 1; sys5(SYS_SETSOCKOPT, lfd, SOL_SOCKET, SO_REUSEADDR, (long)&one, sizeof(one));
+      struct gs_sockaddr_in sa; gs_memset(&sa, 0, sizeof(sa));
+      sa.sin_family = AF_INET; sa.sin_addr = 0x0100007fu;
+      sys3(SYS_BIND, lfd, (long)&sa, sizeof(sa)); sys2(SYS_LISTEN, lfd, 4);
+      unsigned int salen = sizeof(sa); sys3(SYS_GETSOCKNAME, lfd, (long)&sa, (long)&salen);
+      long pid = sys1(SYS_FORK, 0);
+      if (pid == 0) {
+        int afd = (int)sys3(SYS_ACCEPT, lfd, 0, 0);
+        uint8_t ch[512], sh[384], cp[32], sp[32], shd[32], ct = 0; size_t chl = 0;
+        tls13_recv_rec(afd, &ct, ch, sizeof(ch), &chl);
+        parse_client_hello(ch, chl, cp);
+        gs_x25519_exec(x25519_elf, 1, s_priv, NULL, sp);
+        size_t shl = build_server_hello(sh, s_rand, 0x1302, sp);
+        tls13_send_rec(afd, 22, sh, shl);
+        gs_x25519_exec(x25519_elf, 0, s_priv, cp, shd);
+        struct gs_sha384_ctx tx; sha384_init(&tx); sha384_update(&tx, ch, chl); sha384_update(&tx, sh, shl);
+        uint8_t th[48], z48[48], eh[48], e[48], de[48], hs[48], shs[48], sk[32], siv[12];
+        gs_memset(z48, 0, 48); sha384_final(&tx, th); sha384_once((const uint8_t *)"", 0, eh);
+        hkdf_extract_384(NULL, 0, z48, 48, e);
+        hkdf_expand_label_384(e, "derived", eh, 48, de, 48);
+        hkdf_extract_384(de, 48, shd, 32, hs);
+        hkdf_expand_label_384(hs, "s hs traffic", th, 48, shs, 48);
+        hkdf_expand_label_384(shs, "key", NULL, 0, sk, 32);
+        hkdf_expand_label_384(shs, "iv",  NULL, 0, siv, 12);
+        uint8_t al[2] = { 2, 42 };
+        size_t rl = tls13_seal_record(sk, siv, 0, 21, al, 2, g_tls_rec_buf, sizeof(g_tls_rec_buf));
+        write_all(afd, g_tls_rec_buf, rl);
+        sys1(SYS_CLOSE, afd); sys1(SYS_CLOSE, lfd); sys1(SYS_EXIT, 0);
+      }
+      int cfd = (int)sys3(SYS_SOCKET, AF_INET, SOCK_STREAM, 0);
+      sys3(SYS_CONNECT, cfd, (long)&sa, sizeof(sa));
+      uint8_t resp[64]; size_t rlen = 0;
+      int crc = run_tls13_rfc8446_on_fd(cfd, "api.globalsystem.cc", "/health", now_2026,
+                                        x25519_elf, c_priv, c_rand, sid, -1, resp, sizeof(resp), &rlen);
+      sys1(SYS_CLOSE, cfd); sys1(SYS_CLOSE, lfd);
+      int wst = 0; sys4(SYS_WAIT4, pid, (long)&wst, 0, 0);
+      check(crc == ERR_TLS_ALERT_ENC && g_last_alert_level == 2 && g_last_alert_desc == 42,
+            "tls13_alert_encrypted_decoded");
+    }
+
+    /* 6e. Full RFC 8446 TLS_AES_256_GCM_SHA384 loopback: CCS + EE + fragmented Cert (2 recs)
+     *     + fragmented CV (2 recs) + Finished + NewSessionTicket + KeyUpdate + 200 OK + close_notify */
+    for (int mode = 0; mode < 2; mode++) {
+      int lfd = (int)sys3(SYS_SOCKET, AF_INET, SOCK_STREAM, 0);
+      int one = 1; sys5(SYS_SETSOCKOPT, lfd, SOL_SOCKET, SO_REUSEADDR, (long)&one, sizeof(one));
+      struct gs_sockaddr_in sa; gs_memset(&sa, 0, sizeof(sa));
+      sa.sin_family = AF_INET; sa.sin_addr = 0x0100007fu;
+      sys3(SYS_BIND, lfd, (long)&sa, sizeof(sa)); sys2(SYS_LISTEN, lfd, 4);
+      unsigned int salen = sizeof(sa); sys3(SYS_GETSOCKNAME, lfd, (long)&sa, (long)&salen);
+      long pid = sys1(SYS_FORK, 0);
+      if (pid == 0) {
+        int afd = (int)sys3(SYS_ACCEPT, lfd, 0, 0);
+        uint8_t ch[512], sh[384], cp[32], sp[32], shd[32], ct = 0; size_t chl = 0;
+        int ok = tls13_recv_rec(afd, &ct, ch, sizeof(ch), &chl) && ct == 22 && parse_client_hello(ch, chl, cp);
+        ok &= gs_x25519_exec(x25519_elf, 1, s_priv, NULL, sp);
+        size_t shl = build_server_hello(sh, s_rand, 0x1302, sp);
+        ok &= tls13_send_rec(afd, 22, sh, shl);
+        uint8_t ccs = 0x01;
+        ok &= tls13_send_rec(afd, 20, &ccs, 1);
+        ok &= gs_x25519_exec(x25519_elf, 0, s_priv, cp, shd);
+        struct gs_sha384_ctx tx; sha384_init(&tx); sha384_update(&tx, ch, chl); sha384_update(&tx, sh, shl);
+        uint8_t th[48], z48[48], eh[48], e[48], de[48], hs[48], dhs[48], master[48];
+        uint8_t chs[48], shs[48], sk[32], siv[12], sfin[48];
+        gs_memset(z48, 0, 48); sha384_final(&tx, th); sha384_once((const uint8_t *)"", 0, eh);
+        hkdf_extract_384(NULL, 0, z48, 48, e);
+        hkdf_expand_label_384(e, "derived", eh, 48, de, 48);
+        hkdf_extract_384(de, 48, shd, 32, hs);
+        hkdf_expand_label_384(hs, "c hs traffic", th, 48, chs, 48);
+        hkdf_expand_label_384(hs, "s hs traffic", th, 48, shs, 48);
+        hkdf_expand_label_384(shs, "key", NULL, 0, sk, 32);
+        hkdf_expand_label_384(shs, "iv",  NULL, 0, siv, 12);
+        hkdf_expand_label_384(shs, "finished", NULL, 0, sfin, 48);
+        hkdf_expand_label_384(hs, "derived", eh, 48, dhs, 48);
+        hkdf_extract_384(dhs, 48, z48, 48, master);
+
+        uint64_t sseq = 0;
+        /* EncryptedExtensions (empty list: 08 00 00 02 00 00) */
+        uint8_t ee[6] = { 8, 0, 0, 2, 0, 0 };
+        size_t rl = tls13_seal_record(sk, siv, sseq++, 22, ee, 6, g_tls_rec_buf, sizeof(g_tls_rec_buf));
+        ok &= rl > 0 && write_all(afd, g_tls_rec_buf, rl);
+        sha384_update(&tx, ee, 6);
+
+        /* Certificate fragmented across 2 TLS records */
+        uint8_t cm[1536];
+        size_t cml = tls13_build_cert_msg(cm, sizeof(cm), chain2, clens2, 2);
+        size_t split = cml / 2;
+        rl = tls13_seal_record(sk, siv, sseq++, 22, cm, split, g_tls_rec_buf, sizeof(g_tls_rec_buf));
+        ok &= rl > 0 && write_all(afd, g_tls_rec_buf, rl);
+        rl = tls13_seal_record(sk, siv, sseq++, 22, cm + split, cml - split, g_tls_rec_buf, sizeof(g_tls_rec_buf));
+        ok &= rl > 0 && write_all(afd, g_tls_rec_buf, rl);
+        sha384_update(&tx, cm, cml);
+        uint8_t th_cert[48]; sha384_final(&tx, th_cert);
+
+        /* CertificateVerify fragmented across 2 TLS records */
+        uint8_t cv_c[160], cv_s[64], cv_m[128];
+        size_t cl = gs_tls13_build_cv_content(cv_c, th_cert, 48);
+        ed25519_sign(leaf_seed, leaf_pub, cv_c, cl, cv_s);
+        if (mode == 1) cv_s[0] ^= 0x55; /* Tamper CV signature */
+        size_t cvml = tls13_build_cv_msg(cv_m, sizeof(cv_m), TLS_SIG_ED25519, cv_s, 64);
+        size_t csplit = 19;
+        rl = tls13_seal_record(sk, siv, sseq++, 22, cv_m, csplit, g_tls_rec_buf, sizeof(g_tls_rec_buf));
+        ok &= rl > 0 && write_all(afd, g_tls_rec_buf, rl);
+        rl = tls13_seal_record(sk, siv, sseq++, 22, cv_m + csplit, cvml - csplit, g_tls_rec_buf, sizeof(g_tls_rec_buf));
+        ok &= rl > 0 && write_all(afd, g_tls_rec_buf, rl);
+        sha384_update(&tx, cv_m, cvml);
+        uint8_t th_cv[48]; sha384_final(&tx, th_cv);
+
+        /* Server Finished (20) */
+        uint8_t sf[52]; sf[0] = 20; put_u24(sf + 1, 48);
+        hmac_sha384(sfin, 48, th_cv, 48, sf + 4);
+        rl = tls13_seal_record(sk, siv, sseq++, 22, sf, 52, g_tls_rec_buf, sizeof(g_tls_rec_buf));
+        ok &= rl > 0 && write_all(afd, g_tls_rec_buf, rl);
+        sha384_update(&tx, sf, 52);
+        uint8_t th_sf[48]; sha384_final(&tx, th_sf);
+
+        if (mode == 1) {
+          uint8_t tmp[5]; long nr = sys3(SYS_READ, afd, (long)tmp, 5);
+          sys1(SYS_CLOSE, afd); sys1(SYS_CLOSE, lfd); sys1(SYS_EXIT, (ok && nr <= 0) ? 0 : 1);
+        }
+
+        /* Read Client CCS + Client Finished + Encrypted HTTP GET */
+        uint8_t sap[48], sap_k[32], sap_iv[12];
+        hkdf_expand_label_384(master, "s ap traffic", th_sf, 48, sap, 48);
+        hkdf_expand_label_384(sap, "key", NULL, 0, sap_k, 32);
+        hkdf_expand_label_384(sap, "iv",  NULL, 0, sap_iv, 12);
+        uint64_t aseq = 0;
+        size_t rb = 0;
+        int rrc = tls13_recv_rec_skip_ccs(afd, &ct, g_tls_rec_buf + 5, TLS13_MAX_CT, &rb); /* Client Finished */
+        ok &= (rrc == 1 && ct == 23);
+        rrc = tls13_recv_rec_skip_ccs(afd, &ct, g_tls_rec_buf + 5, TLS13_MAX_CT, &rb); /* HTTP GET */
+        ok &= (rrc == 1 && ct == 23);
+
+        /* Post-handshake NewSessionTicket (type=4) */
+        uint8_t nst[12] = { 4, 0, 0, 8, 0, 0, 1, 0, 0, 0, 0, 0 };
+        rl = tls13_seal_record(sap_k, sap_iv, aseq++, 22, nst, 12, g_tls_rec_buf, sizeof(g_tls_rec_buf));
+        ok &= rl > 0 && write_all(afd, g_tls_rec_buf, rl);
+
+        /* Post-handshake KeyUpdate (type=24, update_not_requested=0) */
+        uint8_t ku[5] = { 24, 0, 0, 1, 0 };
+        rl = tls13_seal_record(sap_k, sap_iv, aseq++, 22, ku, 5, g_tls_rec_buf, sizeof(g_tls_rec_buf));
+        ok &= rl > 0 && write_all(afd, g_tls_rec_buf, rl);
+        uint8_t next_sap[48];
+        hkdf_expand_label_384(sap, "traffic upd", NULL, 0, next_sap, 48);
+        gs_memcpy(sap, next_sap, 48);
+        hkdf_expand_label_384(sap, "key", NULL, 0, sap_k, 32);
+        hkdf_expand_label_384(sap, "iv",  NULL, 0, sap_iv, 12);
+        aseq = 0;
+
+        /* Re-keyed HTTP/1.1 200 OK + close_notify Alert */
+        const char *hrsp = "HTTP/1.1 200 OK\r\nContent-Length: 14\r\n\r\nGS-RFC8446-OK!";
+        rl = tls13_seal_record(sap_k, sap_iv, aseq++, 23, (const uint8_t *)hrsp, gs_strlen(hrsp),
+                               g_tls_rec_buf, sizeof(g_tls_rec_buf));
+        ok &= rl > 0 && write_all(afd, g_tls_rec_buf, rl);
+        uint8_t cn[2] = { 1, 0 };
+        rl = tls13_seal_record(sap_k, sap_iv, aseq++, 21, cn, 2, g_tls_rec_buf, sizeof(g_tls_rec_buf));
+        ok &= rl > 0 && write_all(afd, g_tls_rec_buf, rl);
+        sys1(SYS_CLOSE, afd); sys1(SYS_CLOSE, lfd); sys1(SYS_EXIT, ok ? 0 : 1);
+      }
+      int cfd = (int)sys3(SYS_SOCKET, AF_INET, SOCK_STREAM, 0);
+      sys3(SYS_CONNECT, cfd, (long)&sa, sizeof(sa));
+      uint8_t resp[256]; size_t rlen = 0;
+      int crc = run_tls13_rfc8446_on_fd(cfd, "api.globalsystem.cc", "/health", now_2026,
+                                        x25519_elf, c_priv, c_rand, sid, -1, resp, sizeof(resp), &rlen);
+      sys1(SYS_CLOSE, cfd); sys1(SYS_CLOSE, lfd);
+      int wst = 0; sys4(SYS_WAIT4, pid, (long)&wst, 0, 0);
+      if (mode == 0)
+        check(crc == 0 && wst == 0 && rlen >= 15 && gs_memcmp(resp, "HTTP/1.1 200 OK", 15) == 0,
+              "tls13_rfc8446_frag_cert_cv_nst_keyupdate_200ok");
+      else
+        check(crc == 29 && wst == 0, "tls13_rfc8446_bad_cv_rejected");
+    }
+  }
+
   write_str(1, "GS_HTTPS_FETCH_SELFTEST=");
   write_str(1, g_fails == 0 ? "PASS" : "FAIL");
   write_str(1, " checks=");
@@ -1830,16 +2693,38 @@ static int run_fetch_mode(int argc, char **argv) {
   if (sys3(SYS_CONNECT, fd, (long)&sa, sizeof(sa)) != 0) {
     sys1(SYS_CLOSE, fd); write_str(2, "ERR_CONNECT\n"); return 6;
   }
-  uint8_t priv[32], c_rand[32], resp[2048]; size_t resp_len = 0;
-  for (int i = 0; i < 32; i++) { priv[i] = (uint8_t)(0x31 + i); c_rand[i] = (uint8_t)(0x71 + i); }
-  int rc = run_verified_client_on_fd(fd, argv[4], argv[6], now_unix, argv[9], priv, c_rand, resp, &resp_len);
+  uint8_t priv[32], c_rand[32], sid[32];
+  if (sys3(SYS_GETRANDOM, (long)priv, 32, 0) != 32 ||
+      sys3(SYS_GETRANDOM, (long)c_rand, 32, 0) != 32 ||
+      sys3(SYS_GETRANDOM, (long)sid, 32, 0) != 32) {
+    for (int i = 0; i < 32; i++) {
+      priv[i] = (uint8_t)(0x31 + i); c_rand[i] = (uint8_t)(0x71 + i); sid[i] = (uint8_t)(0x91 + i);
+    }
+  }
+  int rc = run_tls13_rfc8446_on_fd(fd, argv[4], argv[6], now_unix, argv[9],
+                                   priv, c_rand, sid, 1, NULL, 0, NULL);
   sys1(SYS_CLOSE, fd);
-  if (rc != 0) { write_str(2, "ERR_TLS_FETCH code="); write_u32(2, (uint32_t)rc); write_str(2, "\n"); return rc; }
-  write_all(1, resp, resp_len);
+  if (rc != 0) {
+    write_str(2, "ERR_TLS_FETCH code="); write_u32(2, (uint32_t)rc);
+    if (rc == ERR_TLS_ALERT_ENC || rc == ERR_TLS_ALERT_PLAIN) {
+      write_str(2, " alert_level="); write_u32(2, (uint32_t)g_last_alert_level);
+      write_str(2, " alert_desc=");  write_u32(2, (uint32_t)g_last_alert_desc);
+    }
+    write_str(2, "\n");
+    return rc;
+  }
   return 0;
 }
 
+static void ignore_sigpipe(void) {
+  struct { uint64_t handler, flags, restorer, mask; } sa;
+  sa.handler = 1u; /* SIG_IGN */
+  sa.flags = 0; sa.restorer = 0; sa.mask = 0;
+  sys4(SYS_RT_SIGACTION, SIGPIPE, (long)&sa, 0, 8);
+}
+
 int gs_main(int argc, char **argv) {
+  ignore_sigpipe();
   if (argc >= 3 && gs_streq(argv[1], "--loopback-selftest")) {
     return run_loopback_selftest(argv[2], argc >= 4 ? argv[3] : NULL);
   }
@@ -1882,6 +2767,43 @@ int gs_main(int argc, char **argv) {
     return 0;
   }
   if (argc >= 2 && gs_streq(argv[1], "--fetch")) return run_fetch_mode(argc, argv);
+  if (argc == 9 && gs_streq(argv[1], "--fetch-ip")) {
+    uint32_t dst_ip = 0; uint16_t tls_port = 0; uint64_t now_unix = 0;
+    if (!parse_ipv4(argv[2], &dst_ip) || !parse_u16_str(argv[4], &tls_port) ||
+        !parse_u64_str(argv[7], &now_unix)) {
+      write_str(2, "ERR_BAD_PARAM\n"); return 2;
+    }
+    struct ca_bundle_stats bst;
+    if (!ca_bundle_load_file(argv[6], &bst)) { write_str(2, "ERR_CA_BUNDLE\n"); return 3; }
+    int fd = (int)sys3(SYS_SOCKET, AF_INET, SOCK_STREAM, 0);
+    if (fd < 0) { write_str(2, "ERR_SOCKET\n"); return 5; }
+    struct gs_sockaddr_in sa; gs_memset(&sa, 0, sizeof(sa));
+    sa.sin_family = AF_INET; sa.sin_port = htons16(tls_port); sa.sin_addr = dst_ip;
+    if (sys3(SYS_CONNECT, fd, (long)&sa, sizeof(sa)) != 0) {
+      sys1(SYS_CLOSE, fd); write_str(2, "ERR_CONNECT\n"); return 6;
+    }
+    uint8_t priv[32], c_rand[32], sid[32];
+    if (sys3(SYS_GETRANDOM, (long)priv, 32, 0) != 32 ||
+        sys3(SYS_GETRANDOM, (long)c_rand, 32, 0) != 32 ||
+        sys3(SYS_GETRANDOM, (long)sid, 32, 0) != 32) {
+      for (int i = 0; i < 32; i++) {
+        priv[i] = (uint8_t)(0x31 + i); c_rand[i] = (uint8_t)(0x71 + i); sid[i] = (uint8_t)(0x91 + i);
+      }
+    }
+    int rc = run_tls13_rfc8446_on_fd(fd, argv[3], argv[5], now_unix, argv[8],
+                                     priv, c_rand, sid, 1, NULL, 0, NULL);
+    sys1(SYS_CLOSE, fd);
+    if (rc != 0) {
+      write_str(2, "ERR_TLS_FETCH code="); write_u32(2, (uint32_t)rc);
+      if (rc == ERR_TLS_ALERT_ENC || rc == ERR_TLS_ALERT_PLAIN) {
+        write_str(2, " alert_level="); write_u32(2, (uint32_t)g_last_alert_level);
+        write_str(2, " alert_desc=");  write_u32(2, (uint32_t)g_last_alert_desc);
+      }
+      write_str(2, "\n");
+      return rc;
+    }
+    return 0;
+  }
   write_str(2, "USAGE: gs_https_fetch.elf --loopback-selftest <x25519_elf> [sys_ca_bundle] | --verify-bundle <path> | --verify-chain-stdin <ca_bundle> <host> <unix_epoch> | --fetch <dns_ip> <dns_port> <host> <tls_port> <path> <ca_bundle> <unix_epoch> <x25519_elf>\n");
   return 2;
 }
