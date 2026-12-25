@@ -56,6 +56,9 @@ RESULT_SCALAR=1
 ZERO_OWNED=0
 ISOLATE=1
 CLI=0
+WIDE_RPC=0
+SYS_FS_DIR=0
+SYS_CRYPTO=0
 GEN_DIR_ARG=""
 DEPS=""
 NL="
@@ -76,6 +79,9 @@ while [ "$#" -gt 0 ]; do
     --zero-owned) ZERO_OWNED=1; shift ;;
     --no-isolate) ISOLATE=0; shift ;;
     --cli) CLI=1; shift ;;
+    --wide-rpc) WIDE_RPC=1; shift ;;
+    --sys-fs-dir) SYS_FS_DIR=1; shift ;;
+    --sys-crypto) SYS_CRYPTO=1; shift ;;
     --dep)
       if [ -n "$DEPS" ]; then
         DEPS="${DEPS}${NL}$2"
@@ -110,6 +116,9 @@ if [ "${GS_NO_FAST_LAUNCHER:-0}" != "1" ] && [ -x "$DRIVER_P3" ]; then
   if [ "$ZERO_OWNED" = "1" ]; then set -- "$@" --zero-owned; fi
   if [ "$ISOLATE" = "0" ]; then set -- "$@" --no-isolate; fi
   if [ "$CLI" = "1" ]; then set -- "$@" --cli; fi
+  if [ "$WIDE_RPC" = "1" ]; then set -- "$@" --wide-rpc; fi
+  if [ "$SYS_FS_DIR" = "1" ]; then set -- "$@" --sys-fs-dir; fi
+  if [ "$SYS_CRYPTO" = "1" ]; then set -- "$@" --sys-crypto; fi
   if [ -n "$DEPS" ]; then
     old_ifs="$IFS"
     IFS="$NL"
@@ -127,6 +136,9 @@ if [ -z "$DEPS" ] && [ "$RESULT_SCALAR" = "1" ] && [ "${GS_NO_FAST_LAUNCHER:-0}"
   if [ "$ZERO_OWNED" = "1" ]; then set -- "$@" --zero-owned; fi
   if [ "$ISOLATE" = "0" ]; then set -- "$@" --no-isolate; fi
   if [ "$CLI" = "1" ]; then set -- "$@" --cli; fi
+  if [ "$WIDE_RPC" = "1" ]; then set -- "$@" --wide-rpc; fi
+  if [ "$SYS_FS_DIR" = "1" ]; then set -- "$@" --sys-fs-dir; fi
+  if [ "$SYS_CRYPTO" = "1" ]; then set -- "$@" --sys-crypto; fi
   GS_SELFHOST_GEN_DIR="$GEN_DIR" exec "$LAUNCHER_P2" "$@"
 fi
 
