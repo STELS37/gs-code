@@ -10,6 +10,18 @@ set -eu
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 ROOT_DIR="$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)"
+NATIVE_DEDUP="$ROOT_DIR/tools/gs-std-dedup/gs_std_dedup.elf"
+if [ -x "$NATIVE_DEDUP" ] && [ "${GS_STD_DEDUP_FORCE_SH:-0}" != "1" ]; then
+  _has_idx=0
+  for _a in "$@"; do
+    [ "$_a" = "--index" ] && _has_idx=1
+  done
+  if [ "$_has_idx" -eq 1 ]; then
+    exec "$NATIVE_DEDUP" "$@"
+  else
+    exec "$NATIVE_DEDUP" --index "$ROOT_DIR/evolution/std-semantic-index.tsv" "$@"
+  fi
+fi
 BIN_DIR="$ROOT_DIR/selfhost-pure-gs/bin"
 ENV_EXEC="$BIN_DIR/gs_env_exec.elf"
 GS_SHA256="$BIN_DIR/gs_sha256.elf"
