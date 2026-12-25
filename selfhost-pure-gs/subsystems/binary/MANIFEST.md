@@ -1,6 +1,6 @@
 # Pure-GS Subsystem: `binary` (`src/selfhost/binary.gs`)
 
-- **Sources**: unmodified `src/selfhost/binary.gs` (`3,735 B`, 12 functions, 64 KiB block framing / record offset & length math; **zero edits to `src/selfhost/*.gs`**)
+- **Sources**: unmodified `src/selfhost/binary.gs` (`3,778 B`, 12 functions, 64 KiB block framing / record offset & length math; **zero edits to `src/selfhost/*.gs`**)
 - **Toolchain**: `selfhost-pure-gs/bin/gs_launcher_p2.elf` (`env -i PATH=""`, `--regions 0 --scalar-result`)
 - **Hardening**: `DET=true` (`5/5`), `ZERO_LIBC=true`, `INTERP=0`, `DYN_SEC=0`, `NEEDED=0`
 - **Verification Status**: **VERIFIED `44/44` (`39/39` differential parity + `5/5` fail-closed empty-stdin guards)** (`env -i PATH=""`, `p50=0.427ms`, `min=0.296ms`, `max=10.906ms`):

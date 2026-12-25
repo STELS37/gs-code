@@ -1,6 +1,6 @@
 # Pure-GS Subsystem: `utf8` (`src/selfhost/utf8.gs`)
 
-- **Sources**: unmodified `src/selfhost/utf8.gs` (`4,812 B`, UTF-8 scalar validation & continuation byte primitives)
+- **Sources**: unmodified `src/selfhost/utf8.gs` (`4,740 B`, UTF-8 scalar validation & continuation byte primitives)
 - **Toolchain**: `selfhost-pure-gs/bin/gs_launcher_p2.elf` (`env -i PATH=""`, `--regions 0 --scalars 1 --scalar-result`)
 - **Hardening**: `DET=true`, `ZERO_LIBC=true`, `INTERP=0`, `DYN_SEC=0`, `NEEDED=0`
 - **Verification Status**: **VERIFIED 24/24 differential parity** (`env -i PATH=""`):
