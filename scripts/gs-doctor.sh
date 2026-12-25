@@ -1788,6 +1788,69 @@ else
   echo "GS_SYMBOL_STORE=FAIL (missing scripts/test-symbol-store.sh)"
   exit 1
 fi
+if [ -x "$ROOT/scripts/test-gs-symstore-e2e.sh" ]; then
+  if _sse_out="$(sh "$ROOT/scripts/test-gs-symstore-e2e.sh" 2>&1)"; then
+    case "$_sse_out" in
+      *"GS_SYMSTORE_E2E=PASS"*)
+        echo "$_sse_out" | tail -n 1
+        ;;
+      *)
+        echo "$_sse_out"
+        echo "GS_SYMSTORE_E2E=FAIL"
+        exit 1
+        ;;
+    esac
+  else
+    echo "$_sse_out"
+    echo "GS_SYMSTORE_E2E=FAIL"
+    exit 1
+  fi
+else
+  echo "GS_SYMSTORE_E2E=FAIL (missing scripts/test-gs-symstore-e2e.sh)"
+  exit 1
+fi
+if [ -x "$ROOT/scripts/test-gs-symstore-repl.sh" ] && [ -x "$ROOT/tools/gs-symbol-store/gs-symstore-repl.sh" ]; then
+  if _ssr_out="$(sh "$ROOT/scripts/test-gs-symstore-repl.sh" 2>&1)"; then
+    case "$_ssr_out" in
+      *"GS_SYMSTORE_REPL=PASS"*)
+        echo "$_ssr_out" | tail -n 1
+        ;;
+      *)
+        echo "$_ssr_out"
+        echo "GS_SYMSTORE_REPL=FAIL"
+        exit 1
+        ;;
+    esac
+  else
+    echo "$_ssr_out"
+    echo "GS_SYMSTORE_REPL=FAIL"
+    exit 1
+  fi
+else
+  echo "GS_SYMSTORE_REPL=FAIL (missing scripts/test-gs-symstore-repl.sh or gs-symstore-repl.sh)"
+  exit 1
+fi
+if [ -x "$ROOT/scripts/gs-symstore-build.sh" ]; then
+  if _ssb_out="$(sh "$ROOT/scripts/gs-symstore-build.sh" verify 2>&1)"; then
+    case "$_ssb_out" in
+      *"GS_SYMSTORE_E2E_BUILD=PASS"*)
+        echo "$_ssb_out" | tail -n 1
+        ;;
+      *)
+        echo "$_ssb_out"
+        echo "GS_SYMSTORE_E2E_BUILD=FAIL"
+        exit 1
+        ;;
+    esac
+  else
+    echo "$_ssb_out"
+    echo "GS_SYMSTORE_E2E_BUILD=FAIL"
+    exit 1
+  fi
+else
+  echo "GS_SYMSTORE_E2E_BUILD=FAIL (missing scripts/gs-symstore-build.sh)"
+  exit 1
+fi
 if [ -x "$ROOT/scripts/test-modular-inc-s2s4.sh" ]; then
   if _mi_out="$("$ROOT/scripts/test-modular-inc-s2s4.sh" 2>&1)"; then
     case "$_mi_out" in

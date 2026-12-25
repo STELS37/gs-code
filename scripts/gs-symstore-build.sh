@@ -110,14 +110,28 @@ cmd_build() {
     printf ' %s' "$EXTRA_FLAGS"
     printf '\n'
   } > "$CMD_SH"
-  sh "$CMD_SH"
+  (cd "$ROOT_DIR" && sh "$CMD_SH")
 
   OUT_SHA="$(sha256sum "$OUT" | awk '{print $1}')"
   OUT_BYTES="$(wc -c < "$OUT")"
   echo "GS_SYMSTORE_BUILD=PASS deps=$DEP_COUNT elf=${OUT_BYTES}B sha256=$OUT_SHA"
 }
 
+check_zero_libc() {
+  _bin="$1"
+  _i="$(readelf -l "$_bin" | grep -c 'INTERP' || true)"
+  _d="$(readelf -S "$_bin" | grep -c 'DYNAMIC' || true)"
+  _n="$(readelf -d "$_bin" 2>/dev/null | grep -c 'NEEDED' || true)"
+  if [ "$_i" != "0" ] || [ "$_d" != "0" ] || [ "$_n" != "0" ]; then
+    echo "GS_SYMSTORE_VERIFY=FAIL zero_libc_violation bin=$_bin INTERP=$_i DYN=$_d NEEDED=$_n" >&2
+    exit 1
+  fi
+}
+
 cmd_verify() {
+  cd "$ROOT_DIR"
+  check_zero_libc "$CAS"
+  check_zero_libc "$DRIVER"
   WORK="$(mktemp -d "${TMPDIR:-/tmp}/gs-symverify-XXXXXX")"
   trap 'rm -rf "$WORK"' EXIT
   STORE="$WORK/cas"
