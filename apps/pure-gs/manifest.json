@@ -2,7 +2,7 @@
   "schemaVersion": "pure-gs-revolution-v2",
   "eventDriven": "systemd.path(inotify)+CAS+auto-ABI",
   "stack": "stack64",
-  "s1_s5_bytes": 223413,
+  "s1_s5_bytes": 227045,
   "launcher_bytes": 9776,
   "apps": [
     {
@@ -12,8 +12,8 @@
       "entry_fn": "gc26_unified_core_step",
       "scalars": 16,
       "source": "greenchat/main.gs",
-      "source_bytes": 89855,
-      "source_sha256": "da4725799cc984d5806eedc9b23adb6ef51aa4719a7152c7358e8a7796d67e3e",
+      "source_bytes": 62843,
+      "source_sha256": "b5be58929ef8922317e40d5df16612f5733a967b60db0b1c8b6d9a5ce757481d",
       "scope": "Unified messaging & governance core (auto-ABI raw i64)"
     },
     {
@@ -67,8 +67,8 @@
       "entry_fn": "ts_engine_v28",
       "scalars": 6,
       "source": "tender/main.gs",
-      "source_bytes": 105636,
-      "source_sha256": "e26390a773f3f55acbb97c4289320a9178b95f9557e437a838c6715bc61a0881",
+      "source_bytes": 105556,
+      "source_sha256": "e450391f44000ef7dcd1bca56875951e51a06324bdcc1c30605e08389b767079",
       "scope": "Extended-category tender validation engine (auto-ABI raw i64)"
     }
   ]
