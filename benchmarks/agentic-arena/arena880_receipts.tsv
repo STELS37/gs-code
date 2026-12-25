@@ -1,0 +1,11 @@
+task	tag	a	b	expected	actual	status	det	zero_libc	elf_bytes	sha256_16
+871_asn1_der_tlv_v2_combo	ASNDTL	48	16	64	64	PASS	true	true	3987	d59af3c0990bb4da
+872_bencode_csv_scan_v2_combo	BCCSVS	8	1024	1032	1032	PASS	true	true	4307	214d58a9ad1d52a1
+873_cidr_v6_dns_flags_v2_combo	C6DNSF	64	12	76	76	PASS	true	true	5315	100e37d994b60729
+874_cli_ed25519_v2_combo	CLIED2	32	64	112	112	PASS	true	true	4803	366ad4da97bb4d57
+875_elf64_shdr_fenv_v2_combo	ESHENV	4096	64	4161	4161	PASS	true	true	4147	3c64ea5502406730
+876_asn1_der_cli_v2_combo	ASNCLI	4	128	133	133	PASS	true	true	2563	3c6bec244b881b49
+877_bencode_cidr6_v2_combo	BCMC6	128	32	160	160	PASS	true	true	3715	5f25d35486faa607
+878_csv_dns_flags_v2_combo	CSVDNS	5	256	261	261	PASS	true	true	4163	5fcec11ca5e9fc73
+879_ed25519_shdr_v2_combo	EDSHDR	32	64	112	112	PASS	true	true	4387	b2b5e02d2f370548
+880_p1_ten_mod_quad_v2_combo	P1Q880	16	24	57	57	PASS	true	true	7475	78b297b9edf41f62

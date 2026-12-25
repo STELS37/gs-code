@@ -869,3 +869,13 @@
 868_bloom_dt_leap_v2_combo	BLMDTL	512	2028	88492
 869_cbor_dns_dq_v2_combo	CBDDQ	96	244	742
 870_manifest_quad_v2_combo	MNFQ87	200	100	677
+871_asn1_der_tlv_v2_combo	ASNDTL	48	16	64
+872_bencode_csv_scan_v2_combo	BCCSVS	8	1024	1032
+873_cidr_v6_dns_flags_v2_combo	C6DNSF	64	12	76
+874_cli_ed25519_v2_combo	CLIED2	32	64	112
+875_elf64_shdr_fenv_v2_combo	ESHENV	4096	64	4161
+876_asn1_der_cli_v2_combo	ASNCLI	4	128	133
+877_bencode_cidr6_v2_combo	BCMC6	128	32	160
+878_csv_dns_flags_v2_combo	CSVDNS	5	256	261
+879_ed25519_shdr_v2_combo	EDSHDR	32	64	112
+880_p1_ten_mod_quad_v2_combo	P1Q880	16	24	57
