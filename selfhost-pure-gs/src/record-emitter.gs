@@ -131,43 +131,11 @@ fn rs_span_3233_fast(s:ints,i:int,g:ints,op:int,h:int,x:int) -> ints
         ne=(f_66_as==1 ? 0 : el-f_prev) in
     ne<0 || h+el>=1835008 ? rs_bad(s) :
     ints_set(rs_set2(s,16+i,h+(f_prev==1?2097152:0)+(f_66_as==1?33554432:0),1,h+ne),15,0);
-fn rs_is_drop_nop(i:int,g:ints,count:int,nop:int) -> int =
-  (nop==4 || nop==13 || nop==26 || nop==34 || nop==40 || nop==69 || nop==80 || nop==167 || nop==172 || nop==173 || nop==305) &&
-  rs_is_pin_op(nop,rs_tok(g,i+1,1))!=1 && (nop!=26 || i+2<count) ? 1 : 0;
-fn rs_span_125_fast(s:ints,i:int,g:ints,h:int,count:int,praw:int) -> ints
-  ensures ints_len(result)==ints_len(s)
-  = let f_prev=((praw & 16777215)>=4194304 ? 1 : 0),
-        can_nxt=(i+1<count && rs_tg(s,i+1)==0 ? 1 : 0),
-        nop=(can_nxt==1 ? rs_tok(g,i+1,0) : -1),
-        f_drop=(can_nxt==1 ? rs_is_drop_nop(i,g,count,nop) : 0),
-        ne=(f_drop==0 && f_prev==0 ? 5 : (6-f_drop)-f_prev) in
-    ne<0 ? rs_bad(s) :
-    ints_set(rs_set2(s,16+i,h+(f_prev==1?2097152:0)+(f_drop==1?4194304:0),1,h+ne),15,0);
-fn rs_span_66_fast(s:ints,i:int,g:ints,h:int,count:int,x:int,praw:int) -> ints
-  ensures ints_len(result)==ints_len(s)
-  = let f_prev=((praw & 16777215)>=4194304 ? 1 : 0),
-        can_nxt=(i+1<count && rs_tg(s,i+1)==0 ? 1 : 0),
-        nop=(can_nxt==1 ? rs_tok(g,i+1,0) : -1),
-        f_66_as=(nop==124 || nop==125 || (nop==126 && x==4) ? 1 : 0),
-        f_rcx=(f_66_as==0 && (nop==54 || (nop>=70 && nop<=90 && nop!=80) || (nop>=106 && nop<=108) || (nop>=113 && nop<=114) || (nop>=124 && nop<=132)) ? 1 : 0),
-        f_drop=(f_66_as==0 && f_rcx==0 && can_nxt==1 && (rs_is_drop_nop(i,g,count,nop)==1 || nop==124 || rs_is_66_as_pair(s,g,i,count)==1) ? 1 : 0),
-        sk_out=(f_66_as==1 && i>0 && rs_tok(g,i-1,0)==124 && ((praw >> 21) & 1)==1 && praw>=67108864 && (praw >> 26)==1 ? 1 : f_prev),
-        ne=(f_66_as==1 ? 0 : (x==0 ? 2 : f_rcx==1 ? 3 : f_drop==1 ? 5 : 2)-f_prev) in
-    ne<0 ? rs_bad(s) :
-    ints_set(rs_set2(s,16+i,h+(sk_out==1?2097152:0)+(f_drop==1?4194304:0)+(f_rcx==1?8388608:0)+(f_66_as==1?33554432:0),1,h+ne),15,f_66_as==1?rs_get(s,15):0);
 fn rs_span(s:ints,i:int,g:ints) -> ints
   ensures ints_len(result)==ints_len(s)
   = rs_get(s,0)!=1 ? s :
     let count=rs_get(g,1),ib=4+5*i,op=rs_get(g,ib),x=rs_get(g,ib+1),h=rs_get(s,1) in
     (op==32 || op==33) && h>=0 && x>=0 && x<=1024 ? rs_span_3233_fast(s,i,g,op,h,x) :
-    op==66 && h>=0 && h+6<1835008 && x>=0 && x<=127 && rs_get(g,ib+2)==0 ?
-      (let praw=(i>0 ? rs_rw(s,i-1) : 0) in
-       ((praw >> 25) & 1)==0 ? rs_span_66_fast(s,i,g,h,count,x,praw) :
-       rs_span_chk(s,i,g,op,rs_get(g,(4+5*count)+4*op),rs_get(g,(4+5*count)+4*op+1),rs_get(g,(4+5*count)+4*op+2),rs_get(g,(4+5*count)+4*op+3),h,count,rs_get(g,ib+3),0,x)) :
-    op==125 && h>=0 && h+6<1835008 ?
-      (let praw=(i>0 ? rs_rw(s,i-1) : 0) in
-       ((praw >> 25) & 1)==0 ? rs_span_125_fast(s,i,g,h,count,praw) :
-       rs_span_chk(s,i,g,op,rs_get(g,(4+5*count)+4*op),rs_get(g,(4+5*count)+4*op+1),rs_get(g,(4+5*count)+4*op+2),rs_get(g,(4+5*count)+4*op+3),h,count,rs_get(g,ib+3),rs_get(g,ib+2),x)) :
     let tb=(4+5*count)+4*op in
     rs_span_chk(s,i,g,op,rs_get(g,tb),rs_get(g,tb+1),rs_get(g,tb+2),rs_get(g,tb+3),h,count,rs_get(g,ib+3),rs_get(g,ib+2),x);
 
