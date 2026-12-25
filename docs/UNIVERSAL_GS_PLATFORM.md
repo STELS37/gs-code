@@ -56,5 +56,7 @@ What this automatically does (zero Node, zero Python, zero libc):
 ## 4. Mandatory Verification Before Landing
 
 1. `sh scripts/gs-doctor.sh` — must pass `GS_SUBSYSTEMS_SHA256`, `GS_MANIFEST_ABI_SYNC`, `GS_UNIVERSAL_PLATFORM_GATE`, and `GS_DOCTOR_GATE_RC=0`.
+2. `sh scripts/gs contracts` — pure-POSIX runner for `SHA256SUMS` + all 10 zero-libc contract gates (including `native-crypto-zero-libc --selftest` 18/18).
+3. `sh scripts/gs verify-all` — unified one-shot acceptance pipeline (`commands=15`): `bootstrap` → `test` → `contracts` → `bench` → `apps` → `verify-std-imports` → `doctor` (`GS_VERIFY_ALL=PASS`).
 2. Any new universal subsystem under `selfhost-pure-gs/subsystems/<name>/` must include `bin/*.elf` (`chmod 755`, `DET=true`, `ZERO_LIBC=true`), `MANIFEST.md`, and `SHA256SUMS`.
 3. Never use `ints_set` result aliases twice in the same `let` scope (linear region updates must be consumed once); never use self-recursion in S2-targeted subsystems (use `iterate(...)` or unrolled helpers).

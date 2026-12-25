@@ -1,0 +1,37 @@
+#!/bin/sh
+# Pure-POSIX One-Shot Unified Verification Pipeline (0 Node, 0 Python, 0 awk, 0 perl)
+# Runs: bootstrap (5/5) -> test (1270/1270) -> contracts (10/10) -> bench -> apps (6/6) -> verify-std-imports -> doctor
+set -eu
+
+case "$0" in */*) _sd=${0%/*};; *) _sd=.;; esac
+ROOT=$(CDPATH= cd -- "$_sd/.." && pwd)
+SCRIPTS_DIR="$ROOT/scripts"
+GS_CLI="$SCRIPTS_DIR/gs"
+cd "$ROOT"
+
+STEPS=0
+TOTAL=7
+
+run_step() {
+  _name="$1"
+  shift
+  STEPS=$((STEPS + 1))
+  echo "=== [verify-all $STEPS/$TOTAL] $_name ==="
+  _rc=0
+  "$@" || _rc=$?
+  if [ "$_rc" -ne 0 ]; then
+    echo "GS_VERIFY_ALL=FAIL step=$_name rc=$_rc completed=$((STEPS - 1))/$TOTAL"
+    exit "$_rc"
+  fi
+  echo "[verify-all $STEPS/$TOTAL] $_name=PASS"
+}
+
+run_step bootstrap          "$GS_CLI" bootstrap
+run_step test               "$GS_CLI" test
+run_step contracts          "$GS_CLI" contracts
+run_step bench              "$GS_CLI" bench
+run_step apps               "$GS_CLI" apps
+run_step verify-std-imports "$SCRIPTS_DIR/verify-std-imports.sh"
+run_step doctor             "$GS_CLI" doctor
+
+echo "GS_VERIFY_ALL=PASS steps=$STEPS/$TOTAL"

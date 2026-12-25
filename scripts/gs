@@ -26,6 +26,7 @@ Commands:
   build        Build a pure-GS project with std/ & imports (scripts/gs-build.sh)
   new-service  Scaffold & build a thin service over service-kit.gs (scripts/gs-new-service.sh)
   contracts    Verify SHA256SUMS + all 10 zero-libc contract gates (scripts/gs-contracts.sh)
+  verify-all   Run full one-shot pipeline: bootstrap/test/contracts/bench/apps/std/doctor (scripts/gs-verify-all.sh)
 EOF
 }
 
@@ -84,6 +85,9 @@ case "$CMD" in
     ;;
   contracts)
     exec_target "$SCRIPTS_DIR/gs-contracts.sh" "$@"
+    ;;
+  verify-all)
+    exec_target "$SCRIPTS_DIR/gs-verify-all.sh" "$@"
     ;;
   init)
     if [ -x "$SCRIPTS_DIR/gs-init.sh" ]; then
