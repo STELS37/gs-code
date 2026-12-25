@@ -215,8 +215,34 @@ GSEOF
 REGION_DEPS="$("$BUILD" --list-deps "$WORK/region_consumer.gs")"
 REGION_DEP_COUNT="$(printf '%s\n' "$REGION_DEPS" | grep -c . || true)"
 TOTAL_RESOLVED=$((DEP_COUNT + REGION_DEP_COUNT))
+# 2b. Verify every remaining module in std/manifest.tsv resolves cleanly via --list-deps
+ALL_IMPORTS="$WORK/all_manifest.gs"
+{
+  printf '%s\n' "$DEPS"
+  printf '%s\n' "$REGION_DEPS"
+} | grep . | sort -u > "$WORK/resolved_core.txt"
+awk -F'\t' '!/^#/ && NF>=2 {print $1}' "$MANIFEST" | sort -u > "$WORK/manifest_mods.txt"
+EXTRA_COUNT=0
+: > "$ALL_IMPORTS"
+for _m in $(comm -23 "$WORK/manifest_mods.txt" "$WORK/resolved_core.txt"); do
+  printf 'import %s\n' "$_m" >> "$ALL_IMPORTS"
+  EXTRA_COUNT=$((EXTRA_COUNT + 1))
+done
+if [ "$EXTRA_COUNT" -gt 0 ]; then
+  printf 'fn extra_probe() -> int = 0;\n' >> "$ALL_IMPORTS"
+  EXTRA_DEPS="$("$BUILD" --list-deps "$ALL_IMPORTS")"
+  EXTRA_DEP_COUNT="$(printf '%s\n' "$EXTRA_DEPS" | grep -c . || true)"
+  {
+    cat "$WORK/resolved_core.txt"
+    printf '%s\n' "$EXTRA_DEPS"
+  } | grep . | sort -u > "$WORK/resolved_all.txt"
+else
+  EXTRA_DEP_COUNT=0
+  cp "$WORK/resolved_core.txt" "$WORK/resolved_all.txt"
+fi
+TOTAL_RESOLVED="$(grep -c . "$WORK/resolved_all.txt" || true)"
 if [ "$REGION_DEP_COUNT" -lt 2 ] || [ "$TOTAL_RESOLVED" -lt "$COUNT" ]; then
-  echo "GS_STDLIB_IMPORTS_GATE=FAIL expected>=$COUNT got=$TOTAL_RESOLVED (scalar=$DEP_COUNT region=$REGION_DEP_COUNT)" >&2
+  echo "GS_STDLIB_IMPORTS_GATE=FAIL expected>=$COUNT got=$TOTAL_RESOLVED (scalar=$DEP_COUNT region=$REGION_DEP_COUNT extra=$EXTRA_DEP_COUNT)" >&2
   exit 1
 fi
 
