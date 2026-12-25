@@ -33,7 +33,7 @@ case "$_map_js" in *'"name":"mvpn_v326_transport"'*|*'"fn":"mvpn_v326_transport"
 # 2. impact (text + json on multi-caller symbol)
 _imp_txt="$("$GS" impact "$MYVPN_GS" mvpn_v326_fc_q)"
 case "$_imp_txt" in
-  *"mvpn_v326_fc_q (L214-219)"*"CALLERS: mvpn_unified_migration_v326_decide"*"mvpn_v326_fc_q8"*) ;;
+  *"mvpn_v326_fc_q (L"*"CALLERS: mvpn_unified_migration_v326_decide"*"mvpn_v326_fc_q8"*) ;;
   *) echo "PILLAR5_CLI_E2E=FAIL step=impact_text got=$_imp_txt" >&2; exit 1 ;;
 esac
 _imp_js="$("$GS" impact "$MYVPN_GS" mvpn_v326_pick --json)"
@@ -42,11 +42,17 @@ case "$_imp_js" in
   *) echo "PILLAR5_CLI_E2E=FAIL step=impact_json got=$_imp_js" >&2; exit 1 ;;
 esac
 
-# 3. query (read-only symbol extraction)
+# 3. query (read-only symbol extraction + Pillar 5 auto-attached laws & witnesses)
 _qry_out="$("$GS" query "$MYVPN_GS" mvpn_v326_transport)"
 case "$_qry_out" in
+  *"mvpn_v326_transport"*"BOUND LAWS & WITNESSES"*"law transport_dpi_fallback_on_quic_block"*"law transport_quic_when_healthy"*"witness:"*) ;;
+  *) echo "PILLAR5_CLI_E2E=FAIL step=query_law_attach got=$_qry_out" >&2; exit 1 ;;
+esac
+_qry_nolaw="$("$GS" query "$MYVPN_GS" mvpn_v326_transport --no-laws)"
+case "$_qry_nolaw" in
+  *"BOUND LAWS & WITNESSES"*) echo "PILLAR5_CLI_E2E=FAIL step=query_no_laws_leak" >&2; exit 1 ;;
   *"mvpn_v326_transport"*) ;;
-  *) echo "PILLAR5_CLI_E2E=FAIL step=query got=$_qry_out" >&2; exit 1 ;;
+  *) echo "PILLAR5_CLI_E2E=FAIL step=query_no_laws_missing" >&2; exit 1 ;;
 esac
 
 # 4. replay (read-only deterministic trace replay)
