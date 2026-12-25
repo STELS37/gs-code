@@ -37,15 +37,19 @@ OUT=$(cd "$ROOT" && "$BIN" << 'REQ'
 {"jsonrpc":"2.0","id":2,"method":"ping"}
 {"jsonrpc":"2.0","id":3,"method":"tools/list"}
 {"jsonrpc":"2.0","id":"a4","method":"tools/call","params":{"name":"gs_list_apps","arguments":{}}}
-{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"does_not_exist"}}
-{"jsonrpc":"2.0","id":6,"method":"bogus/method"}
+{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"gs_arena_bench","arguments":{}}}
+{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"gs_std_dedup_index","arguments":{}}}
+{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"gs_zero_node_status","arguments":{}}}
+{"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"gs_list_apps","arguments":"bad"}}
+{"jsonrpc":"2.0","id":9,"method":"tools/call","params":{"name":"does_not_exist"}}
+{"jsonrpc":"2.0","id":10,"method":"bogus/method"}
 {bad
 REQ
 )
 
 LINES=$(printf '%s\n' "$OUT" | wc -l)
-if [ "$LINES" != "7" ]; then
-  echo "GS_MCP_STDIO_ZERO_LIBC=FAIL (expected 7 responses, got $LINES)" >&2
+if [ "$LINES" != "11" ]; then
+  echo "GS_MCP_STDIO_ZERO_LIBC=FAIL (expected 11 responses, got $LINES)" >&2
   printf '%s\n' "$OUT" >&2
   exit 1
 fi
@@ -68,10 +72,18 @@ check_match '"id":2,"result":{}' "ping"
 check_match '"name":"gs_doctor"' "tools/list gs_doctor"
 check_match '"name":"gs_verify"' "tools/list gs_verify"
 check_match '"name":"gs_list_apps"' "tools/list gs_list_apps"
+check_match '"name":"gs_arena_bench"' "tools/list gs_arena_bench"
+check_match '"name":"gs_std_dedup_index"' "tools/list gs_std_dedup_index"
+check_match '"name":"gs_zero_node_status"' "tools/list gs_zero_node_status"
 check_match '"id":"a4","result":{"content":[{"type":"text","text":' "tools/call gs_list_apps"
-check_match '"id":5,"error":{"code":-32602,"message":"Unknown tool"}' "unknown tool fail-closed"
-check_match '"id":6,"error":{"code":-32601,"message":"Method not found"}' "unknown method fail-closed"
+check_match '"id":5,"result":{"content":[{"type":"text","text":' "tools/call gs_arena_bench"
+check_match 'std_semantic_index: total=' "tools/call gs_std_dedup_index"
+check_match 'zero_node_status: active_scripts_mjs=' "tools/call gs_zero_node_status"
+check_match 's1_s5_found=5/5' "zero_node_status s1_s5_found=5/5"
+check_match '"id":8,"error":{"code":-32602,"message":"Invalid params"}' "bad args fail-closed"
+check_match '"id":9,"error":{"code":-32602,"message":"Unknown tool"}' "unknown tool fail-closed"
+check_match '"id":10,"error":{"code":-32601,"message":"Method not found"}' "unknown method fail-closed"
 check_match '"code":-32700,"message":"Parse error"' "parse error fail-closed"
 
 ELF_BYTES=$(stat -c%s "$BIN")
-echo "GS_MCP_STDIO_ZERO_LIBC=PASS (elf=$ELF_BYTES bytes, tools=3, methods=5, zero_libc=1, det=1)"
+echo "GS_MCP_STDIO_ZERO_LIBC=PASS (elf=$ELF_BYTES bytes, tools=6, methods=5, zero_libc=1, det=1)"
