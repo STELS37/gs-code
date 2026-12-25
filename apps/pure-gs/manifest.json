@@ -45,8 +45,8 @@
       "entry_fn": "slteshka_security_engine_v102",
       "scalars": 15,
       "source": "slteshka/main.gs",
-      "source_bytes": 180778,
-      "source_sha256": "d83fd122f848404d372586d37a4500076e9ec2c343577ecad89c34d84252d7ef",
+      "source_bytes": 169710,
+      "source_sha256": "71270e78523da7aa70614f76c6009ee4d8f8a9389957b2cb1fafb47a8e3f53a7",
       "scope": "Multi-domain security & quorum policy engine (auto-ABI raw i64)"
     },
     {
@@ -56,8 +56,8 @@
       "entry_fn": "verify_ledger_record_v74",
       "scalars": 15,
       "source": "ledger/main.gs",
-      "source_bytes": 154530,
-      "source_sha256": "9098246258d70773df83908f7d14af895ffe460376f4bf0f289d6bf643044fee",
+      "source_bytes": 126570,
+      "source_sha256": "0a9ab8db06df266ff1289aa94e4e1192d66cfc34c82b24809a0d3cf4bbfa425f",
       "scope": "Ledger/DAG invariant & protocol verifier (auto-ABI raw i64)"
     },
     {
