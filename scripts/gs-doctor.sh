@@ -759,4 +759,11 @@ if [ -x "$ZLG_DIR/gs_audit_all_bins.elf" ]; then
     echo "GS_ALL_BINS_AUDIT=FAIL"
   fi
 fi
+if [ -x "$ZLG_DIR/gs_verify_all_sha256sums.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_all_sha256sums.elf" --dir "$ZLG_DIR" >/dev/null 2>&1; then
+    echo "GS_ZLG_SHA256SUMS_VERIFY=PASS"
+  else
+    echo "GS_ZLG_SHA256SUMS_VERIFY=FAIL"
+  fi
+fi
 echo "=== READ AGENTS.md FOR FULL CONTEXT & SAFETY FENCES ==="
