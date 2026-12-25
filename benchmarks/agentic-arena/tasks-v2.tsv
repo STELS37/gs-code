@@ -899,3 +899,13 @@
 898_ipv4_l2tp_mpls_v2_combo	I4LMPL	69	16386	28
 899_jrpc2_kafka_ldap_v2_combo	J2KLDP	32	64	96
 900_milestone_quad_v2_combo	MS900Q	64	128	200
+901_b32c_b58_v2_combo	B32B58	65	10	28
+902_b85_dotenv_v2_combo	B85ENV	65	33	69
+903_blake2b_blake2s_v2_combo	BL2BS	64	32	256
+904_mqtt_msgpack_v2_combo	MQTMPK	16	160	178
+905_netlink_nfs_rpc_v2_combo	NLNFS	20	24	64
+906_b32c_blake2b_v2_combo	B32B2B	79	64	116
+907_b58_blake2s_v2_combo	B58B2S	100	32	113
+908_b85_mqtt_v2_combo	B85MQT	122	32	156
+909_dotenv_msgpack_v2_combo	ENVMPK	95	144	243
+910_closure_quad_v2_combo	CL910Q	32	64	162
