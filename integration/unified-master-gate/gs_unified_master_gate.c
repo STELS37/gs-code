@@ -5,13 +5,13 @@
 #define SYS_write         1
 #define SYS_open          2
 #define SYS_close         3
+#define SYS_dup2          33
 #define SYS_fork          57
 #define SYS_execve        59
 #define SYS_exit          60
 #define SYS_wait4         61
 #define SYS_chdir         80
 #define SYS_clock_gettime 228
-#define SYS_dup2          33
 
 #define O_RDONLY   0
 #define O_WRONLY   1
@@ -203,12 +203,16 @@ static int hash_file_nofollow(const char *path, char hex[65]) {
     return 0;
 }
 
-static int verify_manifest_dir(const char *dir) {
+static int verify_manifest_dir(const char *dir, uint64_t *out_ok, uint64_t *out_fail) {
     char mpath[512];
     join_path(mpath, sizeof(mpath), dir, "SHA256SUMS");
     int fd = (int)sc3(SYS_open, (long)mpath, O_RDONLY | O_NOFOLLOW, 0);
     if (fd < 0) {
-        put_s("MANIFEST_FAIL missing_or_symlink SHA256SUMS\n");
+        put_s("MANIFEST_FAIL missing_or_symlink ");
+        put_s(dir);
+        put_s("\n");
+        if (out_ok) *out_ok = 0;
+        if (out_fail) *out_fail = 1;
         return 2;
     }
     size_t mlen = 0;
@@ -243,12 +247,16 @@ static int verify_manifest_dir(const char *dir) {
             } else {
                 fail++;
                 put_s("MANIFEST_TAMPER ");
+                put_s(dir);
+                put_s("/");
                 put_s(name);
                 put_s("\n");
             }
         }
         pos = nl + 1;
     }
+    if (out_ok) *out_ok = ok;
+    if (out_fail) *out_fail = fail;
     put_s("MANIFEST_VERIFIED dir=");
     put_s(dir);
     put_s(" ok=");
@@ -267,36 +275,68 @@ struct suite_entry {
 };
 
 static const struct suite_entry SUITES[] = {
-    { "tests-behavioral",             "integration/tests-behavioral",                      "./gs_behav_master_gate.elf",          "." },
-    { "live-node-audit",              "integration/live-node-audit",                       "./gs_live_node_audit.elf",            "--selftest" },
-    { "nr-dispatch",                  "integration/native-runtime-dispatch",               "./gs_nr_dispatch.elf",                "--selftest" },
-    { "evolution-transport",          "integration/evolution-transport",                   "./gs_evolution_transport.elf",        "--selftest" },
-    { "src-adapters-stdlib-zero-libc","integration/src-adapters-stdlib-zero-libc/gate",    "./src_adapters_suite_gate.elf",       "--selftest" },
-    { "greenchat-io-runtime",         "integration/greenchat-io-runtime",                  "./greenchat_io_runtime.elf",          "--selftest" },
-    { "greenchat-finance-core",       "integration/greenchat-io-runtime",                  "./greenchat_finance_core.elf",        "--selftest" },
-    { "greenchat-subsystems-core",    "integration/greenchat-io-runtime",                  "./greenchat_subsystems_core.elf",     "--selftest" },
-    { "greenchat-io-wave1",           "integration/greenchat-io-wave1",                    "./greenchat_io_wave1_suite_gate.elf", NULL },
-    { "greenchat-io-wave2",           "integration/greenchat-io-wave2",                    "./greenchat_io_wave2_suite_gate.elf", NULL },
-    { "greenchat-io-wave3",           "integration/greenchat-io-wave3",                    "./greenchat_io_wave3_suite_gate.elf", NULL },
-    { "http-zero-libc",               "integration/http-zero-libc/gate",                   "./http_suite_gate.elf",               NULL },
-    { "native-checkers-zero-libc",    "integration/native-checkers-zero-libc",             "./native_checkers_suite_gate.elf",    NULL },
-    { "native-runtime-closure",       "integration/native-runtime-closure/gate",           "./gs_native_runtime_closure_gate.elf","--selftest" },
-    { "native-runtime-engines",       "integration/native-runtime-engines/gate",           "./gs_native_runtime_engines_gate.elf","--selftest" },
-    { "native-runtime-engines-part2", "integration/native-runtime-engines-part2/gate",     "./gs_native_runtime_engines_9_gate.elf","--selftest" },
-    { "native-runtime-engines-other", "integration/native-runtime-engines-other/gate",     "./gs_native_runtime_all_15_gate.elf", "--selftest" },
-    { "native-extra-zero-libc",       "integration/native-extra-zero-libc/gate",           "./native_extra_suite_gate.elf",       "--selftest" },
-    { "native-subsystems-zero-libc",  "integration/native-subsystems-zero-libc/gate",      "./native_subsystems_suite_gate.elf",  "--selftest" },
-    { "greenchat-zero-libc",          "integration/greenchat-zero-libc/gate",              "./greenchat_suite_gate.elf",          "--selftest" },
-    { "greenchat-mjs-zero-libc",      "integration/greenchat-mjs-zero-libc/gate",          "./greenchat_mjs_suite_gate.elf",      "--selftest" },
-    { "src-zero-ts-gate",             "integration/src-zero-ts-gate",                      "./src_zero_ts_gate.elf",              "--selftest" },
-    { "vscode-zero-libc",             "integration/vscode-zero-libc/gate",                 "./vscode_suite_gate.elf",             NULL },
-    { "myvpn",                        "integration/myvpn/gate",                            "./myvpn_integration_suite_gate.elf",  NULL },
-    { "office-managers",              "integration/office-managers/gate",                  "./om_integration_suite_gate.elf",     NULL },
-    { "office-managers-zero-libc",    "integration/office-managers-zero-libc/gate",        "./om_policy_verifiers_suite_gate.elf",NULL },
-    { "core-tests-final-closure",     "integration/core-tests-final-closure/gate",         "./gs_core_tests_final_closure_gate.elf","--selftest" }
+    { "tests-behavioral",             "integration/tests-behavioral",                       "./gs_behav_master_gate.elf",           "." },
+    { "live-node-audit",              "integration/live-node-audit",                        "./gs_live_node_audit.elf",             "--selftest" },
+    { "nr-dispatch",                  "integration/native-runtime-dispatch",                "./gs_nr_dispatch.elf",                 "--selftest" },
+    { "evolution-transport",          "integration/evolution-transport",                    "./gs_evolution_transport.elf",         "--selftest" },
+    { "evolution-core",               "integration/evolution-core",                         "./gs_evolution_core.elf",              "--selftest" },
+    { "pkg-cli-gs",                   "integration/pkg-cli-gs",                             "./gs_pkg_cli.elf",                     "--selftest" },
+    { "src-adapters-stdlib-zero-libc","integration/src-adapters-stdlib-zero-libc/gate",     "./src_adapters_suite_gate.elf",        "--selftest" },
+    { "greenchat-io-runtime",         "integration/greenchat-io-runtime",                   "./greenchat_io_runtime.elf",           "--selftest" },
+    { "greenchat-finance-core",       "integration/greenchat-io-runtime",                   "./greenchat_finance_core.elf",         "--selftest" },
+    { "greenchat-subsystems-core",    "integration/greenchat-io-runtime",                   "./greenchat_subsystems_core.elf",      "--selftest" },
+    { "greenchat-io-wave1",           "integration/greenchat-io-wave1",                     "./greenchat_io_wave1_suite_gate.elf",  NULL },
+    { "greenchat-io-wave2",           "integration/greenchat-io-wave2",                     "./greenchat_io_wave2_suite_gate.elf",  NULL },
+    { "greenchat-io-wave3",           "integration/greenchat-io-wave3",                     "./greenchat_io_wave3_suite_gate.elf",  NULL },
+    { "http-zero-libc",               "integration/http-zero-libc/gate",                    "./http_suite_gate.elf",                NULL },
+    { "native-app",                   "integration/native-app/zero-libc",                   "./native_app_manifest_gate.elf",       "." },
+    { "native-checkers-zero-libc",    "integration/native-checkers-zero-libc",              "./native_checkers_suite_gate.elf",     NULL },
+    { "native-crypto-zero-libc",      "integration/native-crypto-zero-libc",                "./native_crypto_contract_gate.elf",    "--selftest" },
+    { "native-dns-zero-libc",         "integration/native-dns-zero-libc",                   "./native_dns_contract_gate.elf",       "--selftest" },
+    { "native-storage-zero-libc",     "integration/native-storage-zero-libc",               "./native_storage_contract_gate.elf",   "--selftest" },
+    { "native-mcp-zero-libc",         "integration/native-mcp-zero-libc",                   "./gs-mcp-stdio.elf",                   "--selftest" },
+    { "native-runtime-closure",       "integration/native-runtime-closure/gate",            "./gs_native_runtime_closure_gate.elf", "--selftest" },
+    { "native-runtime-engines",       "integration/native-runtime-engines/gate",            "./gs_native_runtime_engines_gate.elf", "--selftest" },
+    { "native-runtime-engines-part2", "integration/native-runtime-engines-part2/gate",      "./gs_native_runtime_engines_9_gate.elf","--selftest" },
+    { "native-runtime-engines-other", "integration/native-runtime-engines-other/gate",      "./gs_native_runtime_all_15_gate.elf",  "--selftest" },
+    { "native-extra-zero-libc",       "integration/native-extra-zero-libc/gate",            "./native_extra_suite_gate.elf",        "--selftest" },
+    { "native-subsystems-zero-libc",  "integration/native-subsystems-zero-libc/gate",       "./native_subsystems_suite_gate.elf",   "--selftest" },
+    { "greenchat-zero-libc",          "integration/greenchat-zero-libc/gate",               "./greenchat_suite_gate.elf",           "--selftest" },
+    { "greenchat-mjs-zero-libc",      "integration/greenchat-mjs-zero-libc/gate",           "./greenchat_mjs_suite_gate.elf",       "--selftest" },
+    { "src-zero-ts-gate",             "integration/src-zero-ts-gate",                       "./src_zero_ts_gate.elf",               "--selftest" },
+    { "vscode-zero-libc",             "integration/vscode-zero-libc/gate",                  "./vscode_suite_gate.elf",              NULL },
+    { "myvpn",                        "integration/myvpn/gate",                             "./myvpn_integration_suite_gate.elf",   NULL },
+    { "office-managers",              "integration/office-managers/gate",                   "./om_integration_suite_gate.elf",      NULL },
+    { "office-managers-zero-libc",    "integration/office-managers-zero-libc/gate",         "./om_policy_verifiers_suite_gate.elf", NULL },
+    { "core-tests-p121-130",          "integration/core-tests-p121-130/gate",               "./gs_core_tests_p121_130_gate.elf",    "--selftest" },
+    { "core-tests-p131-140",          "integration/core-tests-p131-140/gate",               "./gs_core_tests_p131_140_gate.elf",    "--selftest" },
+    { "core-tests-p141-150",          "integration/core-tests-p141-150/gate",               "./gs_core_tests_p141_150_gate.elf",    "--selftest" },
+    { "core-tests-p151-160",          "integration/core-tests-p151-160/gate",               "./gs_core_tests_p151_160_gate.elf",    "--selftest" },
+    { "core-tests-p161-170",          "integration/core-tests-p161-170/gate",               "./gs_core_tests_p161_170_gate.elf",    "--selftest" },
+    { "core-tests-final-closure",     "integration/core-tests-final-closure/gate",          "./gs_core_tests_final_closure_gate.elf","--selftest" }
 };
 
 #define NUM_SUITES (sizeof(SUITES) / sizeof(SUITES[0]))
+
+static const char *MANIFEST_DIRS[] = {
+    "integration/agentic-arena",
+    "integration/all-trees-master-gate",
+    "integration/apps-zero-libc",
+    "integration/gate",
+    "integration/greenchat-standalone",
+    "integration/gso-cache-zero-libc",
+    "integration/native-bench-zero-libc",
+    "integration/native-http-ipv6-zero-libc",
+    "integration/native-http-wire-zero-libc",
+    "integration/native-http1/zero-libc",
+    "integration/native-json/zero-libc",
+    "integration/native-json-zero-libc",
+    "integration/native-verify-suite-zero-libc",
+    "integration/slteshka",
+    "integration/unified-master-gate"
+};
+
+#define NUM_MANIFESTS (sizeof(MANIFEST_DIRS) / sizeof(MANIFEST_DIRS[0]))
 
 static int run_suite(const char *root, const struct suite_entry *s, uint64_t *elapsed_ms) {
     char dir[512];
@@ -353,7 +393,7 @@ static int run_suite(const char *root, const struct suite_entry *s, uint64_t *el
 
 int main(int argc, char **argv) {
     if (argc >= 3 && s_eq(argv[1], "--verify-manifest")) {
-        return verify_manifest_dir(argv[2]);
+        return verify_manifest_dir(argv[2], NULL, NULL);
     }
     const char *root = (argc >= 2) ? argv[1] : ".";
     uint64_t total_t0 = now_us();
@@ -377,10 +417,22 @@ int main(int argc, char **argv) {
         put_s("\n");
     }
 
-    /* Self-check unified-master-gate SHA256SUMS if present */
-    char self_dir[512];
-    join_path(self_dir, sizeof(self_dir), root, "integration/unified-master-gate");
-    int mrc = verify_manifest_dir(self_dir);
+    uint64_t m_pass = 0, m_fail = 0, m_files_ok = 0, m_files_fail = 0;
+    int worst_mrc = 0;
+    for (size_t i = 0; i < NUM_MANIFESTS; i++) {
+        char mdir[512];
+        uint64_t ok = 0, fl = 0;
+        join_path(mdir, sizeof(mdir), root, MANIFEST_DIRS[i]);
+        int mrc = verify_manifest_dir(mdir, &ok, &fl);
+        m_files_ok += ok;
+        m_files_fail += fl;
+        if (mrc == 0) {
+            m_pass++;
+        } else {
+            m_fail++;
+            if (mrc == 2 || worst_mrc == 0) worst_mrc = mrc;
+        }
+    }
 
     uint64_t total_t1 = now_us();
     uint64_t wall_ms = (total_t1 >= total_t0) ? ((total_t1 - total_t0) / 1000ULL) : 0ULL;
@@ -391,13 +443,19 @@ int main(int argc, char **argv) {
     put_u64(fail);
     put_s(" total=");
     put_u64((uint64_t)NUM_SUITES);
-    put_s(" manifest_rc=");
-    put_u64((uint64_t)mrc);
+    put_s(" manifests_pass=");
+    put_u64(m_pass);
+    put_s(" manifests_fail=");
+    put_u64(m_fail);
+    put_s(" files_ok=");
+    put_u64(m_files_ok);
+    put_s(" files_fail=");
+    put_u64(m_files_fail);
     put_s(" wall_ms=");
     put_u64(wall_ms);
     put_s("\n");
 
-    return (fail == 0 && mrc == 0) ? 0 : (mrc == 2 ? 2 : 1);
+    return (fail == 0 && m_fail == 0) ? 0 : (worst_mrc == 2 ? 2 : 1);
 }
 
 __attribute__((naked)) void _start(void) {
