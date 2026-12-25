@@ -160,6 +160,27 @@ detect_scalars() {
 
 prune_cas() {
   [ -d "$CACHE_DIR" ] || return 0
+  list_newest_first() {
+    _ln_seen=""
+    while :; do
+      _ln_best=""
+      for _ln_f in "$@"; do
+        [ -e "$_ln_f" ] || continue
+        case "
+$_ln_seen
+" in *"
+$_ln_f
+"*) continue ;; esac
+        if [ -z "$_ln_best" ] || [ "$_ln_f" -nt "$_ln_best" ]; then
+          _ln_best="$_ln_f"
+        fi
+      done
+      [ -n "$_ln_best" ] || break
+      printf '%s\n' "$_ln_best"
+      _ln_seen="$_ln_seen
+$_ln_best"
+    done
+  }
   # Native Pure-GS CAS eviction engine (gs_cas_guard.elf): 0=KEEP, 1=EVICT, 504=PURGE_CORRUPT
   prune_group() {
     pat="$1"; max_keep="$2"; max_bytes="$3"
@@ -167,7 +188,7 @@ prune_cas() {
     total_bytes=0
     total_entries=0
     for _ce in $CACHE_DIR/$pat; do [ -e "$_ce" ] && total_entries=$((total_entries + 1)); done
-    for f in $(ls -1t $CACHE_DIR/$pat 2>/dev/null || true); do
+    for f in $(list_newest_first $CACHE_DIR/$pat); do
       rank=$((rank + 1))
       sz=$(file_size "$f")
       total_bytes=$((total_bytes + sz))
@@ -190,11 +211,11 @@ prune_cas() {
   prune_group "sh_abi_guard_*.elf" 8 4194304
   prune_group "sh_cas_guard_*.elf" 8 4194304
   _pi=0
-  for _pf in $(ls -1t "$CACHE_DIR"/sh_abi_*.txt 2>/dev/null); do
+  for _pf in $(list_newest_first "$CACHE_DIR"/sh_abi_*.txt); do
     _pi=$((_pi + 1)); [ "$_pi" -ge 49 ] && rm -f "$_pf" 2>/dev/null || true
   done
   _pi=0
-  for _pf in $(ls -1t "$CACHE_DIR"/sh_fixpoint_*.ok 2>/dev/null); do
+  for _pf in $(list_newest_first "$CACHE_DIR"/sh_fixpoint_*.ok); do
     _pi=$((_pi + 1)); [ "$_pi" -ge 9 ] && rm -f "$_pf" 2>/dev/null || true
   done
 }
