@@ -59,6 +59,7 @@ build_one gs_verify_examples_manifests
 build_one gs_verify_pkg_agent_sync
 build_one gs_verify_fixed_point_dirs
 build_one gs_verify_selfhost_src_parity
+build_one gs_verify_apps_manifest
 
 env -i PATH="" "$DIR/gs_audit_zero_deps.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_zero_deps.elf" --root "$REPO_ROOT"
@@ -72,6 +73,7 @@ env -i PATH="" "$DIR/gs_verify_pkg_agent_sync.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_fixed_point_dirs.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_fixed_point_dirs.elf" --dir-a "$REPO_ROOT/selfhost-pure-gs/gen" --dir-b "$REPO_ROOT/selfhost-pure-gs/gen"
 env -i PATH="" "$DIR/gs_verify_selfhost_src_parity.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_apps_manifest.elf" --root "$REPO_ROOT"
 
 # Positive test for gs_pure_compile.elf
 printf 'fn add1(x:int)->int = x+1;\n' > "$WORK/add1.gs"
@@ -269,6 +271,27 @@ if env -i PATH="" "$DIR/gs_verify_selfhost_src_parity.elf" --root "$WORK/neg_sp_
 fi
 echo "NEG_SELFHOST_SRC_PARITY_FAIL_CLOSED=2/2_PASS"
 
-(cd "$DIR" && sha256sum gs_audit_zero_deps.c gs_verify_zero_deps.c gs_verify_release_gate.c gs_verify_selfhost_smoke.c gs_verify_unicode_nfc.c gs_pure_compile.c gs_audit_all_bins.c gs_verify_all_sha256sums.c gs_verify_git_hygiene.c gs_verify_examples_manifests.c gs_verify_pkg_agent_sync.c gs_verify_fixed_point_dirs.c gs_verify_selfhost_src_parity.c build_and_test.sh MANIFEST.md gs_audit_zero_deps.elf gs_verify_zero_deps.elf gs_verify_release_gate.elf gs_verify_selfhost_smoke.elf gs_verify_unicode_nfc.elf gs_pure_compile.elf gs_audit_all_bins.elf gs_verify_all_sha256sums.elf gs_verify_git_hygiene.elf gs_verify_examples_manifests.elf gs_verify_pkg_agent_sync.elf gs_verify_fixed_point_dirs.elf gs_verify_selfhost_src_parity.elf > SHA256SUMS && chmod 0644 SHA256SUMS && sha256sum -c SHA256SUMS)
+# Negative fail-closed tests for gs_verify_apps_manifest.elf
+mkdir -p "$WORK/neg_am_sha/apps/pure-gs/demo"
+printf 'fn f()->int = 1;\n' > "$WORK/neg_am_sha/apps/pure-gs/demo/main.gs"
+printf '{"schemaVersion":"v2","s1_s5_bytes":100,"launcher_bytes":10,"apps":[{"name":"demo","entry_fn":"f","scalars":1,"source_bytes":10,"source_sha256":"bad"}]}\n' > "$WORK/neg_am_sha/apps/pure-gs/manifest.json"
+if env -i PATH="" "$DIR/gs_verify_apps_manifest.elf" --root "$WORK/neg_am_sha" > "$WORK/neg_am_sha.out"; then
+  echo "ERR: gs_verify_apps_manifest expected exit 1 on invalid sha256 hex" >&2; exit 1
+fi
+mkdir -p "$WORK/neg_am_miss/apps/pure-gs/demo"
+printf '{"schemaVersion":"v2","s1_s5_bytes":100,"launcher_bytes":10,"apps":[{"name":"demo","entry_fn":"f","scalars":1,"source_bytes":10,"source_sha256":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}]}\n' > "$WORK/neg_am_miss/apps/pure-gs/manifest.json"
+if env -i PATH="" "$DIR/gs_verify_apps_manifest.elf" --root "$WORK/neg_am_miss" > "$WORK/neg_am_miss.out"; then
+  echo "ERR: gs_verify_apps_manifest expected exit 1 on missing main.gs" >&2; exit 1
+fi
+mkdir -p "$WORK/neg_am_forb/apps/pure-gs/demo"
+printf 'fn f()->int = 1;\n' > "$WORK/neg_am_forb/apps/pure-gs/demo/main.gs"
+printf '// bad\n' > "$WORK/neg_am_forb/apps/pure-gs/demo/leak.js"
+printf '{"schemaVersion":"v2","s1_s5_bytes":100,"launcher_bytes":10,"apps":[{"name":"demo","entry_fn":"f","scalars":1,"source_bytes":10,"source_sha256":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}]}\n' > "$WORK/neg_am_forb/apps/pure-gs/manifest.json"
+if env -i PATH="" "$DIR/gs_verify_apps_manifest.elf" --root "$WORK/neg_am_forb" > "$WORK/neg_am_forb.out"; then
+  echo "ERR: gs_verify_apps_manifest expected exit 1 on forbidden .js in app dir" >&2; exit 1
+fi
+echo "NEG_APPS_MANIFEST_FAIL_CLOSED=3/3_PASS"
+
+(cd "$DIR" && sha256sum gs_audit_zero_deps.c gs_verify_zero_deps.c gs_verify_release_gate.c gs_verify_selfhost_smoke.c gs_verify_unicode_nfc.c gs_pure_compile.c gs_audit_all_bins.c gs_verify_all_sha256sums.c gs_verify_git_hygiene.c gs_verify_examples_manifests.c gs_verify_pkg_agent_sync.c gs_verify_fixed_point_dirs.c gs_verify_selfhost_src_parity.c gs_verify_apps_manifest.c build_and_test.sh MANIFEST.md gs_audit_zero_deps.elf gs_verify_zero_deps.elf gs_verify_release_gate.elf gs_verify_selfhost_smoke.elf gs_verify_unicode_nfc.elf gs_pure_compile.elf gs_audit_all_bins.elf gs_verify_all_sha256sums.elf gs_verify_git_hygiene.elf gs_verify_examples_manifests.elf gs_verify_pkg_agent_sync.elf gs_verify_fixed_point_dirs.elf gs_verify_selfhost_src_parity.elf gs_verify_apps_manifest.elf > SHA256SUMS && chmod 0644 SHA256SUMS && sha256sum -c SHA256SUMS)
 env -i PATH="" "$DIR/gs_verify_all_sha256sums.elf" --dir "$DIR"
 echo "GS_ZERO_LIBC_GENERATORS_BUILD_AND_TEST=PASS"

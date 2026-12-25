@@ -801,4 +801,11 @@ if [ -x "$ZLG_DIR/gs_verify_selfhost_src_parity.elf" ]; then
     echo "GS_SELFHOST_SRC_PARITY=FAIL"
   fi
 fi
+if [ -x "$ZLG_DIR/gs_verify_apps_manifest.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_apps_manifest.elf" --root "$ROOT" >/dev/null 2>&1; then
+    echo "GS_APPS_MANIFEST=PASS"
+  else
+    echo "GS_APPS_MANIFEST=FAIL"
+  fi
+fi
 echo "=== READ AGENTS.md FOR FULL CONTEXT & SAFETY FENCES ==="
