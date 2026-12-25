@@ -1,5 +1,20 @@
 # Zero-Node Brain Migration Plan (`src/*.mjs` → Pure-GS Zero-Libc)
 
+
+## 0. Current Execution Status (`origin/main`)
+
+| Wave / Milestone | Status | Commit SHA | Notes |
+| --- | --- | --- | --- |
+| Wave A — `gs-mcp-stdio.elf` (zero-libc MCP) | `DONE` | `d1600396` / `4da2d880` | Freestanding ELF64 (`15,912 B`, 6 read-only tools, `INTERP=0 DYN=0 NEEDED=0`, `GS_MCP_STDIO_ZERO_LIBC=PASS`) |
+| Wave B — Visual zero-libc parity & archive | `DONE` | `fa0fd47a` | Archived `review/revise-native-visual.mjs`, added `scripts/verify-visual-zero-libc.sh` (`GS_VISUAL_ZERO_LIBC=PASS`) |
+| Wave C — Retire 3 `.mjs` & native docs/symbol-store | `DONE` | `b09e8ac6` | Archived `build-native-tensor-cpu.mjs`, `benchmark-gs-multiregion-e2e.mjs`, `generate-docs.mjs`; `ACTIVE_MJS=3`, `ARCHIVED_MJS=117` |
+| Wave D — Zero-node doctor & `src/generated` audit | `DONE` | `e04fe20d` | `scripts/gs-zero-node-doctor.sh` (`hot_node_calls=0`) wired into `scripts/gs-doctor.sh`; all 88 `src/generated/*.mjs` verified referenced (12 by `stdlib_targets_gate.c:138-167`) |
+| Symbol Store & Frame ABI | `DONE` | `616c95a7` | Native zero-libc storage/symbol-store foundation |
+| Incremental CAS + Capability I/O Runtime | `DONE` | `0178300d` / `8b368a3d` | Content-addressed S1–S5 CAS (`gs_sha256.elf`) + Capability I/O seccomp runtime |
+| Agentic Arena Benchmark & Evolution Index | `DONE` | `e595dc4b` | `10/10` parity zero-libc vs Python 3 (`9.4x` speedup), `std-semantic-index.tsv` (`195` fns) |
+| Selfhost S1–S5 Size/Fixpoint Trim | `DONE` | `8d326712` | S1–S5 trimmed to `236,565 B` (`5/5` bit-exact fixpoint) |
+| Remaining 3 `scripts/*.mjs` (`stdio-fixture`, `bootstrap-native`, `run-tests`) | `IN_PROGRESS` | — | Retained solely for legacy JS `test/*.test.mjs` harness |
+
 Baseline: `origin/main` (`a1d6ade8`, immediately following release seal `13e588af`).
 Scope: Complete migration map for retiring Node.js from GS Code's "brain" layer (`src/**/*.mjs`, `src/mcp-stdio.mjs`, semantic graph, WP-repair, Evolution Protocol, TS-migration) and the remaining `8` active `scripts/*.mjs` files, without colliding with parallel `tools/gs-native-authoring/`, `gs-query`/`gs-patch`, or `gs-incremental-build.sh`.
 

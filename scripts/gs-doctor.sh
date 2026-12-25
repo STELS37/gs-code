@@ -1635,4 +1635,25 @@ else
   echo "GS_MCP_STDIO_ZERO_LIBC=FAIL (missing integration/native-mcp-zero-libc/verify.sh)"
   exit 1
 fi
+if [ -x "$ROOT/scripts/gs-zero-node-doctor.sh" ]; then
+  if _znd_out="$(sh "$ROOT/scripts/gs-zero-node-doctor.sh" 2>&1)"; then
+    case "$_znd_out" in
+      *"GS_ZERO_NODE_DOCTOR=PASS"*)
+        echo "$_znd_out"
+        ;;
+      *)
+        echo "$_znd_out"
+        echo "GS_ZERO_NODE_DOCTOR=FAIL"
+        exit 1
+        ;;
+    esac
+  else
+    echo "$_znd_out"
+    echo "GS_ZERO_NODE_DOCTOR=FAIL"
+    exit 1
+  fi
+else
+  echo "GS_ZERO_NODE_DOCTOR=FAIL (missing scripts/gs-zero-node-doctor.sh)"
+  exit 1
+fi
 echo "=== READ AGENTS.md FOR FULL CONTEXT & SAFETY FENCES ==="
