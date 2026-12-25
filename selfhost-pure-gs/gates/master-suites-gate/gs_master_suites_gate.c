@@ -1,27 +1,10 @@
 /*
  * gs_master_suites_gate.c — Master Zero-Libc ELF64 Meta-Acceptance Gate
- * Orchestrates ALL 13/13 top-level unified zero-libc suite gates across gs-code:
- *   1. greenchat_suite_gate.elf             (20/20)
- *   2. http_suite_gate.elf                  (16/16)
- *   3. native_checkers_suite_gate.elf       (7/7, 28 sha entries)
- *   4. native_extra_suite_gate.elf          (33/33)
- *   5. native_subsystems_suite_gate.elf     (22/22, 57 examples)
- *   6. om_policy_verifiers_suite_gate.elf   (57/57)
- *   7. src_adapters_suite_gate.elf          (10/10)
- *   8. vscode_suite_gate.elf                (4/4)
- *   9. bundles_110_suite_gate.elf           (110/110, 884 files, 332 ELFs)
- *  10. subsystems_suite_gate.elf            (75/75, 24 subsystems)
- *  11. core_tests_suite_gate.elf            (29/29)
- *  12. om_integration_suite_gate.elf        (13/13)
- *  13. myvpn_integration_suite_gate.elf     (5/5)
+ * Orchestrates ALL 13/13 top-level unified zero-libc suite gates across gs-code.
  *
- * Checks per suite gate binary:
- *   1. openat(AT_FDCWD, path, O_RDONLY | O_NOFOLLOW) — rejects symlinks & missing files
- *   2. fstat — S_ISREG, exec bit (0111), exact file size match (<= 65536 B)
- *   3. ELF64 header — \x7fELF, ELFCLASS64, ELFDATA2LSB, EM_X86_64,
- *      PT_INTERP=0, PT_DYNAMIC=0, SHT_DYNAMIC=0
- *   4. FIPS 180-4 SHA-256 (gs_sha256) exact 64-hex match
- *   5. Direct fork + optional chdir(cwd) + execve(path, argv, {NULL}) + wait4 — exit code == 0
+ * Verifies every suite gate binary against its authoritative <dir>/SHA256SUMS
+ * manifest via gs_manifest_check.h (single source of truth; zero duplicate
+ * hardcoded file SHA-256 pin tables).
  */
 typedef unsigned char  u8;
 typedef unsigned short u16;
@@ -51,6 +34,8 @@ extern i64  gs_json_emit_kv_i64(Arena *a, const u8 *k, u64 klen, i64 val);
 extern void gs_sha256(const u8 *data, u64 len, u8 out[32]);
 extern void gs_hex_encode(const u8 *src, u64 len, u8 *dst);
 
+#include "../gs_manifest_check.h"
+
 static i64 sys_chdir(const char *path) {
     i64 ret;
     __asm__ volatile("syscall" : "=a"(ret) : "a"(80L), "D"(path) : "rcx", "r11", "memory");
@@ -61,6 +46,7 @@ static i64 sys_chdir(const char *path) {
 #define O_RDONLY   0
 #define O_NOFOLLOW 0400000
 #define MAX_ELF_SZ 65536UL
+#define MAX_MBUF_SZ 65536UL
 #define DEFAULT_ROOT "/srv/projects/gs-code"
 #define NUM_GATES 13
 #define MAX_ARGS 4
@@ -68,56 +54,42 @@ static i64 sys_chdir(const char *path) {
 typedef struct {
     const char *name;
     const char *rel;
-    u64 size;
-    const char *sha256;
     const char *cwd_rel;
-    const char *args[MAX_ARGS]; /* special token "$ROOT" resolved via arg_rel */
+    const char *args[MAX_ARGS]; /* special token "$ARG" resolved via arg_rel */
     const char *arg_rel;
 } GateSpec;
 
 static const GateSpec g_gates[NUM_GATES] = {
     {"greenchat", "integration/greenchat-zero-libc/gate/greenchat_suite_gate.elf",
-        15216, "e1df0d35d9ff3eec8b2e2152af2faa243dac1abd73c852e7483fb6b8b0caab52",
         0, {"--verify", "--root", "$ARG", 0}, "integration/greenchat-zero-libc"},
     {"http", "integration/http-zero-libc/gate/http_suite_gate.elf",
-        17920, "98b8c2e077a0913b08c423801a16b46d343200476a7fa06d349cdbff24388d36",
         0, {0}, 0},
     {"native_checkers", "integration/native-checkers-zero-libc/native_checkers_suite_gate.elf",
-        13512, "37bd09262a62f4b063f658e8fb834837130046d3f50e00b1bb6d769ed9e72b75",
         "integration/native-checkers-zero-libc", {0}, 0},
     {"native_extra", "integration/native-extra-zero-libc/gate/native_extra_suite_gate.elf",
-        22968, "7bdee791704bea8f292774c4ed9e45c8f2e9530fc5c29199e5def0f6d0d7cc80",
         0, {"--verify-all", "$ARG", 0}, "integration/native-extra-zero-libc"},
     {"native_subsystems", "integration/native-subsystems-zero-libc/gate/native_subsystems_suite_gate.elf",
-        12648, "78ac17df1b0a33a8e34d01d5c5224024bfe4005d05e504c174a65708c7fcfad2",
         0, {"--verify", "$ARG", 0}, "integration/native-subsystems-zero-libc"},
     {"om_policy_verifiers", "integration/office-managers-zero-libc/gate/om_policy_verifiers_suite_gate.elf",
-        21464, "1537151f848a62f312d6dbbe2d1522de3bdf53498d38dda8b8649f6f83238f1b",
         0, {0}, 0},
     {"src_adapters", "integration/src-adapters-stdlib-zero-libc/gate/src_adapters_suite_gate.elf",
-        11016, "874612742934cf1190509746cb96d0ae62e8a7880cfc345f197b2a472088f975",
         0, {"--verify-all", "$ARG", 0}, "integration/src-adapters-stdlib-zero-libc"},
     {"vscode", "integration/vscode-zero-libc/gate/vscode_suite_gate.elf",
-        14720, "e028cec5f4dfdb09f43d2a3526404568db07ed53e881f4f714b15642bba14542",
-        0, {0}, 0},
+        0, {"--root", "$ARG", 0}, "integration/vscode-zero-libc"},
     {"bundles_110", "selfhost-pure-gs/gates/bundles-110/bundles_110_suite_gate.elf",
-        14016, "50cf0211626ffc1dd3794d23a42cbf1a6954e4a3e4f04dd34414fcba482fc3d1",
         0, {"--verify", "$ARG", 0}, "selfhost-pure-gs"},
     {"subsystems", "selfhost-pure-gs/gates/subsystems-gate/subsystems_suite_gate.elf",
-        23296, "86241977cd27f5ac344388f5e369da056a1de608adc47b2637a707c2d9d0fb05",
         0, {0}, 0},
     {"core_tests", "test/zero-libc-core-suites/gate/core_tests_suite_gate.elf",
-        18440, "fcd04e48b44f676e0288d31daa5afdff702f0e899d57a6521607dab00fd9c8e2",
         0, {"--verify-all", "$ARG", 0}, "test/zero-libc-core-suites"},
     {"om_integration", "integration/office-managers/gate/om_integration_suite_gate.elf",
-        15856, "8833306c9b5376ae5bb8cd10510e8e9f79e897757ffff1a49c99e18442c5503c",
         0, {"--root", "$ARG", 0}, "integration/office-managers"},
     {"myvpn_integration", "integration/myvpn/gate/myvpn_integration_suite_gate.elf",
-        14768, "ef0f507b9661c33129887540183152f315e175519604ca913b50eead040536be",
         0, {"--root", "$ARG", 0}, "integration/myvpn"},
 };
 
 static u8 g_file_buf[MAX_ELF_SZ];
+static u8 g_mbuf[MAX_MBUF_SZ];
 static u8 g_out_buf[4096];
 static u8 g_jscratch_buf[1024];
 static char g_path_buf[512];
@@ -221,7 +193,7 @@ static int run_child_empty_env(const char *path, const char *cwd, const char *co
     return (code == 0) ? 0 : -33;
 }
 
-static int verify_one(const char *full_path, u64 exp_size, const char *exp_sha,
+static int verify_one(const char *full_path, u64 exp_size, const char *exp_sha, int use_manifest,
                       const char *cwd, const char *const *args, const char *resolved_arg, int exec_check) {
     i64 fd = gs_sys_openat(AT_FDCWD, full_path, O_RDONLY | O_NOFOLLOW, 0);
     if (fd < 0) return -1;
@@ -252,6 +224,9 @@ static int verify_one(const char *full_path, u64 exp_size, const char *exp_sha,
         gs_hex_encode(digest, 32, hex);
         hex[64] = 0;
         if (!gs_mem_eq(hex, (const u8 *)exp_sha, 64)) return -20;
+    } else if (use_manifest) {
+        int mrc = gs_manifest_verify_file(full_path, g_file_buf, got, g_mbuf, sizeof(g_mbuf));
+        if (mrc != 0) return mrc;
     }
     if (exec_check) {
         int rc = run_child_empty_env(full_path, cwd, args, resolved_arg);
@@ -277,7 +252,7 @@ static int run_negative_self_tests(i64 *gp, i64 *gf) {
     if (check_elf64_zero_libc(elf_interp, 120) == -15) (*gp)++; else (*gf)++;
     elf_interp[64]=2;
     if (check_elf64_zero_libc(elf_interp, 120) == -16) (*gp)++; else (*gf)++;
-    if (verify_one("/nonexistent/master_gate_missing.elf", 0, 0, 0, 0, 0, 0) == -1) (*gp)++; else (*gf)++;
+    if (verify_one("/nonexistent/master_gate_missing.elf", 0, 0, 0, 0, 0, 0, 0) == -1) (*gp)++; else (*gf)++;
     u8 d[32], h[65];
     gs_sha256((const u8 *)"", 0, d);
     gs_hex_encode(d, 32, h); h[64] = 0;
@@ -296,14 +271,14 @@ i64 gs_main(i64 argc, char **argv) {
     if (argc == 4 && str_eq(argv[1], "--check-file")) {
         u64 esz = 0;
         if (!parse_u64(argv[3], &esz)) return 2;
-        int rc = verify_one(argv[2], esz, 0, 0, 0, 0, 0);
+        int rc = verify_one(argv[2], esz, 0, 0, 0, 0, 0, 0);
         write_cstr(1, "CHECK_FILE_RC="); write_i64_line(1, rc);
         return (rc == 0) ? 0 : 1;
     }
     if (argc == 5 && str_eq(argv[1], "--check-file")) {
         u64 esz = 0;
         if (!parse_u64(argv[3], &esz)) return 2;
-        int rc = verify_one(argv[2], esz, argv[4], 0, 0, 0, 0);
+        int rc = verify_one(argv[2], esz, argv[4], 0, 0, 0, 0, 0);
         write_cstr(1, "CHECK_FILE_RC="); write_i64_line(1, rc);
         return (rc == 0) ? 0 : 1;
     }
@@ -331,7 +306,7 @@ i64 gs_main(i64 argc, char **argv) {
             build_path(g_arg_buf, root, g_gates[i].arg_rel);
             resolved_arg = g_arg_buf;
         }
-        int rc = verify_one(g_path_buf, g_gates[i].size, g_gates[i].sha256, cwd, g_gates[i].args, resolved_arg, 1);
+        int rc = verify_one(g_path_buf, 0, 0, 1, cwd, g_gates[i].args, resolved_arg, 1);
         if (rc == 0) passed++;
         else {
             failed++;

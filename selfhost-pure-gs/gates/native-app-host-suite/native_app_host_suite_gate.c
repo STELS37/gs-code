@@ -12,6 +12,20 @@ extern void gs_sys_exit_group(i64 code) __attribute__((noreturn));
 extern void gs_sha256(const u8 *data, u64 len, u8 out[32]);
 extern void gs_hex_encode(const u8 *src, u64 len, u8 *dst);
 
+static inline i64 gs_sys_fstat(i64 fd, void *statbuf) {
+    i64 ret;
+    __asm__ volatile("syscall" : "=a"(ret) : "a"(5L), "D"(fd), "S"(statbuf) : "rcx", "r11", "memory");
+    return ret;
+}
+
+static inline u64 gs_cstr_len(const char *s) { u64 n = 0; while (s[n]) n++; return n; }
+static inline i64 gs_mem_eq(const u8 *a, const u8 *b, u64 n) {
+    for (u64 i = 0; i < n; i++) if (a[i] != b[i]) return 0;
+    return 1;
+}
+
+#include "../gs_manifest_check.h"
+
 #define AT_FDCWD   (-100)
 #define O_RDONLY   0
 #define O_NOFOLLOW 0x20000
@@ -23,23 +37,23 @@ extern void gs_hex_encode(const u8 *src, u64 len, u8 *dst);
 
 #define MAX_PATH   1024
 #define MAX_ELF_BYTES (256 * 1024)
+#define MAX_MBUF_BYTES (64 * 1024)
 
 struct linux_stat_x86_64 { u8 raw[144]; };
 
 struct host_core_spec {
     const char *label;
     const char *rel_bin;
-    u64 expect_size;
-    const char *expect_sha256;
 };
 
 static const struct host_core_spec CORES[3] = {
-    { "chromium", "selfhost-pure-gs/gates/native-app-chromium/chromium_host_policy_core.elf", 14336ULL, "1aeb2fbf6df10aac4caf3ff6cfd424fb4fb121f148804dfb0481681e2cf3e08f" },
-    { "desktop",  "selfhost-pure-gs/gates/native-app-desktop/desktop_host_policy_core.elf",   14704ULL, "792a8c686d588bcb2bf8a618945e4e5660ad0ef4a0b4f7a4b518d459746b2b4c" },
-    { "browser",  "selfhost-pure-gs/gates/native-app-browser/browser_host_policy_core.elf",   14152ULL, "91bd4e91838754132fe04dc001fb4a9c8927c068776f0d27dea45051f5139ccd" }
+    { "chromium", "selfhost-pure-gs/gates/native-app-chromium/chromium_host_policy_core.elf" },
+    { "desktop",  "selfhost-pure-gs/gates/native-app-desktop/desktop_host_policy_core.elf" },
+    { "browser",  "selfhost-pure-gs/gates/native-app-browser/browser_host_policy_core.elf" }
 };
 
 static u8 g_buf[MAX_ELF_BYTES];
+static u8 g_mbuf[MAX_MBUF_BYTES];
 
 static u32 stat_mode(const struct linux_stat_x86_64 *st) {
     u32 v = 0;
@@ -66,15 +80,10 @@ static i64 sys_wait4(i64 pid, int *status, int options, void *rusage) {
     return ret;
 }
 
-static u64 cstr_len(const char *s) { u64 n = 0; while (s[n]) n++; return n; }
-static int cstr_eq_n(const char *a, const char *b, u64 n) {
-    for (u64 i = 0; i < n; i++) if (a[i] != b[i]) return 0;
-    return 1;
-}
-static void write_s(i64 fd, const char *s) { gs_sys_write_all(fd, s, cstr_len(s)); }
+static void write_s(i64 fd, const char *s) { gs_sys_write_all(fd, s, gs_cstr_len(s)); }
 
 static int join_path(char *out, u64 cap, const char *a, const char *b) {
-    u64 la = cstr_len(a), lb = cstr_len(b);
+    u64 la = gs_cstr_len(a), lb = gs_cstr_len(b);
     if (la + 1 + lb + 1 > cap) return -1;
     for (u64 i = 0; i < la; i++) out[i] = a[i];
     out[la] = '/';
@@ -115,13 +124,8 @@ static void check_core(const char *root, const struct host_core_spec *spec) {
     }
     gs_sys_close(fd);
 
-    if (total != spec->expect_size) fail(9, "ERR_SIZE_MISMATCH", spec->label);
-
-    u8 digest[32];
-    u8 hex[64];
-    gs_sha256(g_buf, total, digest);
-    gs_hex_encode(digest, 32, hex);
-    if (!cstr_eq_n((const char *)hex, spec->expect_sha256, 64)) fail(9, "ERR_SHA256_MISMATCH", spec->label);
+    int mrc = gs_manifest_verify_file(bin, g_buf, total, g_mbuf, sizeof(g_mbuf));
+    if (mrc != 0) fail(9, "ERR_MANIFEST_VERIFY", spec->label);
 
     i64 pid = sys_fork();
     if (pid < 0) fail(3, "ERR_FORK", spec->label);

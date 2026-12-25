@@ -3,13 +3,8 @@
  * Covers ALL 4/4 = 100% VS Code zero-libc contract & guard ELFs in:
  *   integration/vscode-zero-libc/
  *
- * Checks per binary:
- *   1. openat(AT_FDCWD, path, O_RDONLY | O_NOFOLLOW) — rejects symlinks & missing files
- *   2. fstat — S_ISREG, exec bit (0111), exact file size match (<= 65536 B)
- *   3. ELF64 header — \x7fELF, ELFCLASS64, ELFDATA2LSB, EM_X86_64,
- *      PT_INTERP=0, PT_DYNAMIC=0, SHT_DYNAMIC=0
- *   4. FIPS 180-4 SHA-256 (gs_sha256) exact 64-hex match
- *   5. Direct fork + execve(path, argv, {NULL}) + wait4 — selftest exit code == 0
+ * Verifies digests against <dir>/SHA256SUMS via gs_manifest_check.h
+ * (single source of truth; zero hardcoded file SHA-256 pin tables).
  */
 typedef unsigned char  u8;
 typedef unsigned short u16;
@@ -39,33 +34,31 @@ extern i64  gs_json_emit_kv_i64(Arena *a, const u8 *k, u64 klen, i64 val);
 extern void gs_sha256(const u8 *data, u64 len, u8 out[32]);
 extern void gs_hex_encode(const u8 *src, u64 len, u8 *dst);
 
+#include "../../../selfhost-pure-gs/gates/gs_manifest_check.h"
+
 #define AT_FDCWD   (-100)
 #define O_RDONLY   0
 #define O_NOFOLLOW 0400000
 #define MAX_ELF_SZ 65536UL
+#define MAX_MBUF_SZ 65536UL
 #define DEFAULT_ROOT "/srv/projects/gs-code/integration/vscode-zero-libc"
 #define NUM_TARGETS 4
 #define MAX_ARGS 4
 
 typedef struct {
     const char *rel;
-    u64 size;
-    const char *sha256;
     const char *args[MAX_ARGS];
 } Target;
 
 static const Target g_targets[NUM_TARGETS] = {
-    {"gs_vscode_host_contract.elf", 9744, "5b39cebd67c9368216effcd73e930f5f51fbec57795a471b711f477a0b0fb4ad",
-        {"--selftest", 0}},
-    {"gs_vscode_manifest_contract.elf", 9520, "331f9927cf30266f2d720c8beb013878b96c01c9c08bec041d04b490d338ddd3",
-        {"selftest", 0}},
-    {"gs_vscode_translation_gate.elf", 14096, "16414e93777aee5a4e02fa54ca40d440cdff6f087763740e7312c11c0b633d45",
-        {"--selftest", 0}},
-    {"gs_vscode_view_guard.elf", 14096, "14b8841d2a90023308bb673b989c3e2667f6f2af7080ff81a61dc78be3ccbd52",
-        {"--selftest", 0}},
+    {"gs_vscode_host_contract.elf",     {"--selftest", 0}},
+    {"gs_vscode_manifest_contract.elf", {"selftest", 0}},
+    {"gs_vscode_translation_gate.elf",  {"--selftest", 0}},
+    {"gs_vscode_view_guard.elf",        {"--selftest", 0}},
 };
 
 static u8 g_file_buf[MAX_ELF_SZ];
+static u8 g_mbuf[MAX_MBUF_SZ];
 static u8 g_out_buf[4096];
 static u8 g_jscratch_buf[1024];
 static char g_path_buf[512];
@@ -151,7 +144,7 @@ static int run_child_empty_env(const char *path, const char *const *extra_args) 
     return (code == 0) ? 0 : -33;
 }
 
-static int verify_one(const char *full_path, u64 exp_size, const char *exp_sha, const char *const *args, int exec_check) {
+static int verify_one(const char *full_path, u64 exp_size, const char *exp_sha, int use_manifest, const char *const *args, int exec_check) {
     i64 fd = gs_sys_openat(AT_FDCWD, full_path, O_RDONLY | O_NOFOLLOW, 0);
     if (fd < 0) return -1;
     u8 st[144];
@@ -181,6 +174,9 @@ static int verify_one(const char *full_path, u64 exp_size, const char *exp_sha, 
         gs_hex_encode(digest, 32, hex);
         hex[64] = 0;
         if (!gs_mem_eq(hex, (const u8 *)exp_sha, 64)) return -20;
+    } else if (use_manifest) {
+        int mrc = gs_manifest_verify_file(full_path, g_file_buf, got, g_mbuf, sizeof(g_mbuf));
+        if (mrc != 0) return mrc;
     }
     if (exec_check) {
         int rc = run_child_empty_env(full_path, args);
@@ -206,7 +202,7 @@ static int run_negative_self_tests(i64 *gp, i64 *gf) {
     if (check_elf64_zero_libc(elf_interp, 120) == -15) (*gp)++; else (*gf)++;
     elf_interp[64]=2;
     if (check_elf64_zero_libc(elf_interp, 120) == -16) (*gp)++; else (*gf)++;
-    if (verify_one("/nonexistent/vscode_gate_missing.elf", 0, 0, 0, 0) == -1) (*gp)++; else (*gf)++;
+    if (verify_one("/nonexistent/vscode_gate_missing.elf", 0, 0, 0, 0, 0) == -1) (*gp)++; else (*gf)++;
     u8 d[32], h[65];
     gs_sha256((const u8 *)"", 0, d);
     gs_hex_encode(d, 32, h); h[64] = 0;
@@ -234,14 +230,14 @@ i64 gs_main(i64 argc, char **argv) {
     if (argc == 4 && str_eq(argv[1], "--check-file")) {
         u64 esz = 0;
         if (!parse_u64(argv[3], &esz)) return 2;
-        int rc = verify_one(argv[2], esz, 0, 0, 0);
+        int rc = verify_one(argv[2], esz, 0, 0, 0, 0);
         write_cstr(1, "CHECK_FILE_RC="); write_i64_line(1, rc);
         return (rc == 0) ? 0 : 1;
     }
     if (argc == 5 && str_eq(argv[1], "--check-file")) {
         u64 esz = 0;
         if (!parse_u64(argv[3], &esz)) return 2;
-        int rc = verify_one(argv[2], esz, argv[4], 0, 1);
+        int rc = verify_one(argv[2], esz, argv[4], 0, 0, 1);
         write_cstr(1, "CHECK_FILE_RC="); write_i64_line(1, rc);
         return (rc == 0) ? 0 : 1;
     }
@@ -259,7 +255,7 @@ i64 gs_main(i64 argc, char **argv) {
     const char *first_fail = "";
     for (int i = 0; i < NUM_TARGETS; i++) {
         build_path(root, g_targets[i].rel);
-        int rc = verify_one(g_path_buf, g_targets[i].size, g_targets[i].sha256, g_targets[i].args, 1);
+        int rc = verify_one(g_path_buf, 0, 0, 1, g_targets[i].args, 1);
         if (rc == 0) passed++;
         else {
             failed++;

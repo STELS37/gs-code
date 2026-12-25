@@ -2,7 +2,7 @@
 set -euo pipefail
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
-REPO="/srv/projects/gs-code"
+REPO="$(cd "$DIR/../.." && pwd)"
 RT="$REPO/selfhost-pure-gs/runtime"
 BUILD_TMP="$(mktemp -d /tmp/all_trees_v7_build.XXXXXX)"
 trap 'rm -rf "$BUILD_TMP"' EXIT
@@ -64,21 +64,30 @@ mkdir -p \
 
 git -C "$REPO" show 3178e302:selfhost-pure-gs/gates/all-trees/gs_all_trees_master_gate.elf \
   > "$STAGE/selfhost-pure-gs/gates/all-trees/gs_all_trees_master_gate.elf"
+git -C "$REPO" show 3178e302:selfhost-pure-gs/gates/all-trees/SHA256SUMS \
+  > "$STAGE/selfhost-pure-gs/gates/all-trees/SHA256SUMS"
+
 cp "$REPO/integration/gso-cache-zero-libc/gso_incremental_suite_gate.elf" \
+   "$REPO/integration/gso-cache-zero-libc/gs_gso_cache_gate.elf" \
+   "$REPO/integration/gso-cache-zero-libc/gs_gso_linker_core.elf" \
+   "$REPO/integration/gso-cache-zero-libc/SHA256SUMS" \
    "$STAGE/integration/gso-cache-zero-libc/"
-cp "$REPO/integration/gso-cache-zero-libc/gs_gso_cache_gate.elf" \
-   "$STAGE/integration/gso-cache-zero-libc/"
-cp "$REPO/integration/gso-cache-zero-libc/gs_gso_linker_core.elf" \
-   "$STAGE/integration/gso-cache-zero-libc/"
+
 git -C "$REPO" show 225a383a:selfhost-pure-gs/gates/symbol-store/gs_symbol_query_core.elf \
   > "$STAGE/selfhost-pure-gs/gates/symbol-store/gs_symbol_query_core.elf"
 git -C "$REPO" show 225a383a:selfhost-pure-gs/gates/symbol-store/gs_symbol_patch_core.elf \
   > "$STAGE/selfhost-pure-gs/gates/symbol-store/gs_symbol_patch_core.elf"
+git -C "$REPO" show 225a383a:selfhost-pure-gs/gates/symbol-store/SHA256SUMS \
+  > "$STAGE/selfhost-pure-gs/gates/symbol-store/SHA256SUMS"
+
 git -C "$REPO" show 6f761a11:selfhost-pure-gs/gates/capability-runtime/gs_cap_effect_gate.elf \
   > "$STAGE/selfhost-pure-gs/gates/capability-runtime/gs_cap_effect_gate.elf"
+git -C "$REPO" show 6f761a11:selfhost-pure-gs/gates/capability-runtime/SHA256SUMS \
+  > "$STAGE/selfhost-pure-gs/gates/capability-runtime/SHA256SUMS"
+
 cp "$REPO/selfhost-pure-gs/gates/native-authoring-kernel-v2/gs_native_authoring_core.elf" \
-   "$STAGE/selfhost-pure-gs/gates/native-authoring-kernel-v2/"
-cp "$REPO/selfhost-pure-gs/gates/native-authoring-kernel-v2/gs_native_wp_repair_core.elf" \
+   "$REPO/selfhost-pure-gs/gates/native-authoring-kernel-v2/gs_native_wp_repair_core.elf" \
+   "$REPO/selfhost-pure-gs/gates/native-authoring-kernel-v2/SHA256SUMS" \
    "$STAGE/selfhost-pure-gs/gates/native-authoring-kernel-v2/"
 
 env -i PATH="" "$DIR/gs_v7_test_harness.elf" "$DIR/gs_all_trees_master_gate_v7.elf" "$STAGE"

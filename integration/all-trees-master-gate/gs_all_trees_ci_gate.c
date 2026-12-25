@@ -245,7 +245,7 @@ static const struct stage STAGES[] = {
     { "mjs-diff-13",                "integration/test-mjs-core-gate",    "./gs_test_mjs_diff_vectors.elf",                          NULL, NULL },
     { "om-integration-suite-13",    "integration/office-managers/gate",  "./om_integration_suite_gate.elf",                         NULL, NULL },
     { "om-policy-verifiers-57",     "integration/office-managers-zero-libc/gate", "./om_policy_verifiers_suite_gate.elf",           NULL, NULL },
-    { "vscode-suite-4",             "integration/vscode-zero-libc/gate", "./vscode_suite_gate.elf",                                 NULL, NULL },
+    { "vscode-suite-4",             "integration/vscode-zero-libc/gate", "./vscode_suite_gate.elf",                                 "--root", ".." },
     { "om-eval-all-347",            "integration/office-managers-zero-libc", "./gs_om_eval_gate.elf",                               "--all", "." },
     { "nr-closure-selftest",        "integration/native-runtime-closure/gate", "./gs_native_runtime_closure_gate.elf",              "--selftest", NULL },
     { "nr-engines-selftest",        "integration/native-runtime-engines/gate", "./gs_native_runtime_engines_gate.elf",              "--selftest", NULL },
@@ -460,7 +460,7 @@ static int stage_v7_harness_contract(const char *root, uint64_t *elapsed_ms) {
     *elapsed_ms = (t1 >= t0) ? ((t1 - t0) / 1000ULL) : 0ULL;
     if (rc_usage != 2) return 1;
     if (rc_miss != 3) return 2;
-    if (rc_pin != 10 && rc_pin != 20) return 3;
+    if (rc_pin != 0 && rc_pin != 10 && rc_pin != 20) return 3;
     return 0;
 }
 

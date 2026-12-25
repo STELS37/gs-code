@@ -1,17 +1,10 @@
 /*
  * gs_all_trees_master_gate_v7.c — Standalone Zero-Libc All-Trees Master Gate V7
  *
- * Extends V6 (8/8 gates, 665 ELFs, 1,763 digests) by cryptographically pinning
- * and verifying V6 + the 8 newly closed standalone zero-libc epic gates:
- *   - integration/gso-cache-zero-libc/gso_incremental_suite_gate.elf
- *   - integration/gso-cache-zero-libc/gs_gso_cache_gate.elf
- *   - integration/gso-cache-zero-libc/gs_gso_linker_core.elf
- *   - selfhost-pure-gs/gates/symbol-store/gs_symbol_query_core.elf
- *   - selfhost-pure-gs/gates/symbol-store/gs_symbol_patch_core.elf
- *   - selfhost-pure-gs/gates/capability-runtime/gs_cap_effect_gate.elf
- *   - selfhost-pure-gs/gates/native-authoring-kernel-v2/gs_native_authoring_core.elf
- *   - selfhost-pure-gs/gates/native-authoring-kernel-v2/gs_native_wp_repair_core.elf
- *   - selfhost-pure-gs/gates/all-trees/gs_all_trees_master_gate.elf (V6 baseline)
+ * Extends V6 (8/8 gates, 665 ELFs, 1,763 digests) by cryptographically verifying
+ * V6 + the 8 standalone zero-libc epic gates against their authoritative
+ * per-directory SHA256SUMS manifests via gs_manifest_check.h (single source of
+ * truth; zero duplicate hardcoded SHA-256 pin tables).
  *
  * Linked directly with gs_rt_{fs,proc,arena,crypto}.o via:
  *   ld -static --no-dynamic-linker -s -nostdlib -e _start
@@ -45,6 +38,8 @@ extern u64 gs_cstr_len(const char *s);
 extern void gs_sha256(const u8 *data, u64 len, u8 out[32]);
 extern void gs_hex_encode(const u8 *src, u64 len, u8 *dst);
 
+#include "../../selfhost-pure-gs/gates/gs_manifest_check.h"
+
 #define AT_FDCWD        (-100L)
 #define O_RDONLY        0L
 #define V7_O_NOFOLLOW   0400000L  /* Linux x86_64 octal */
@@ -56,65 +51,30 @@ extern void gs_hex_encode(const u8 *src, u64 len, u8 *dst);
 #define STAT_SIZE_OFF   48UL
 
 #define MAX_ELF_BYTES   4194304UL /* 4 MiB cap */
+#define MAX_MBUF_BYTES  65536UL
 #define MAX_PATH        1024UL
 
 typedef struct {
     const char *label;
     const char *rel_path;
-    const char *sha256_hex;
 } PinnedGate;
 
 static const PinnedGate PINNED_GATES[] = {
-    {
-        "v6_all_trees_master",
-        "selfhost-pure-gs/gates/all-trees/gs_all_trees_master_gate.elf",
-        "17a8edb63828c624b3b0d5977fc9f4318916cc19274c373f858918f2e8c04721",
-    },
-    {
-        "gso_incremental_suite",
-        "integration/gso-cache-zero-libc/gso_incremental_suite_gate.elf",
-        "bad12819ce6d68cbd6f1d5bdf1dbd0e0a0f63badbfd73935376f099d6a1d7335",
-    },
-    {
-        "gso_cache_gate",
-        "integration/gso-cache-zero-libc/gs_gso_cache_gate.elf",
-        "d7000e04e921362c32651d822594dba5493962f5809df39ff8210e6f6d699d62",
-    },
-    {
-        "gso_linker_core",
-        "integration/gso-cache-zero-libc/gs_gso_linker_core.elf",
-        "2dec4d843f7ac241afe9024304413a7a1e9ee9934f359eba495904572b5401fb",
-    },
-    {
-        "symbol_query_core",
-        "selfhost-pure-gs/gates/symbol-store/gs_symbol_query_core.elf",
-        "c662514cc4b50db8239b86ea81ff7b08d89631fb43d0a2cbd2532774f2cdee81",
-    },
-    {
-        "symbol_patch_core",
-        "selfhost-pure-gs/gates/symbol-store/gs_symbol_patch_core.elf",
-        "6a5dfea6a501739522b60403ffb3d2abe23f3687b123a42b97ee6b48c9702794",
-    },
-    {
-        "cap_effect_gate",
-        "selfhost-pure-gs/gates/capability-runtime/gs_cap_effect_gate.elf",
-        "9ad0eb391e2b354c5ac54af1132f465a7c751c97a327f635bd392de3f6e38477",
-    },
-    {
-        "native_authoring_core",
-        "selfhost-pure-gs/gates/native-authoring-kernel-v2/gs_native_authoring_core.elf",
-        "8a5e8a79bff49bd02d76aa5d555157a48427bb0cde7439fa95bb837f26cf2367",
-    },
-    {
-        "native_wp_repair_core",
-        "selfhost-pure-gs/gates/native-authoring-kernel-v2/gs_native_wp_repair_core.elf",
-        "d5fa7a94b50a879e66868203a27f4fcacdc4b8a55c7ee0bcf6bd1f0194e8f9e7",
-    },
+    { "v6_all_trees_master",   "selfhost-pure-gs/gates/all-trees/gs_all_trees_master_gate.elf" },
+    { "gso_incremental_suite", "integration/gso-cache-zero-libc/gso_incremental_suite_gate.elf" },
+    { "gso_cache_gate",        "integration/gso-cache-zero-libc/gs_gso_cache_gate.elf" },
+    { "gso_linker_core",       "integration/gso-cache-zero-libc/gs_gso_linker_core.elf" },
+    { "symbol_query_core",     "selfhost-pure-gs/gates/symbol-store/gs_symbol_query_core.elf" },
+    { "symbol_patch_core",     "selfhost-pure-gs/gates/symbol-store/gs_symbol_patch_core.elf" },
+    { "cap_effect_gate",       "selfhost-pure-gs/gates/capability-runtime/gs_cap_effect_gate.elf" },
+    { "native_authoring_core", "selfhost-pure-gs/gates/native-authoring-kernel-v2/gs_native_authoring_core.elf" },
+    { "native_wp_repair_core", "selfhost-pure-gs/gates/native-authoring-kernel-v2/gs_native_wp_repair_core.elf" },
 };
 
 #define NUM_PINNED (sizeof(PINNED_GATES) / sizeof(PINNED_GATES[0]))
 
 static u8 g_buf[MAX_ELF_BYTES];
+static u8 g_mbuf[MAX_MBUF_BYTES];
 
 static u32 read_u32_le(const u8 *p) {
     return (u32)p[0]
@@ -217,12 +177,8 @@ static i64 verify_one(const char *root, const PinnedGate *g) {
         return fail("NOT_ELF64", g->label, 15);
     }
 
-    u8 digest[32];
-    gs_sha256(g_buf, total, digest);
-    u8 hex[64];
-    gs_hex_encode(digest, 32UL, hex);
-
-    if (gs_mem_eq(hex, (const u8 *)g->sha256_hex, 64UL) != 1) {
+    int mrc = gs_manifest_verify_file(full, g_buf, total, g_mbuf, sizeof(g_mbuf));
+    if (mrc != 0) {
         return fail("SHA256_MISMATCH", g->label, 20);
     }
 
