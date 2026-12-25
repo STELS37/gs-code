@@ -69,102 +69,200 @@ mkdir -p "$WORK"
 trap 'rm -rf "$WORK"' EXIT HUP INT TERM
 
 # Extract one TSV row per machine: name trans_lo trans_hi init_idx term_mask state_mask nstates ntrans
-awk -v f="$TARGET" '
-function pow2(e,   v, i) { v=1; for (i=0; i<e; i++) v*=2; return v }
-function trim(s) { sub(/^[ \t\r]+/, "", s); sub(/[ \t\r]+$/, "", s); return s }
-function flush_m(   k, parts, i, j, idx, b, tlo, thi, term_m, state_m, ini, seen_t, nt) {
-  if (mname == "") return
-  if (scnt > 8) {
-    printf "%s\tSKIP\t0\t0\t0\t0\t%d\t%d\n", mname, scnt, tr_n
-    mname=""; return
-  }
-  tlo=0; thi=0; term_m=0; state_m=0; ini=0; nt=0
-  if (init_s in sidx) ini = sidx[init_s]
-  for (i=0; i<scnt; i++) state_m += pow2(i)
-  for (k in is_term) if (k in sidx) term_m += pow2(sidx[k])
-  delete seen_t
-  for (k=1; k<=tr_n; k++) {
-    split(tr_list[k], parts, SUBSEP)
-    if ((parts[1] in sidx) && (parts[2] in sidx)) {
-      i = sidx[parts[1]]; j = sidx[parts[2]]
-      if (!((i, j) in seen_t)) {
-        seen_t[i, j]=1; nt++
-        if (i < 4) tlo += pow2(i*8 + j)
-        else thi += pow2((i-4)*8 + j)
-      }
-    }
-  }
-  printf "%s\t%d\t%d\t%d\t%d\t%d\t%d\t%d\n", mname, tlo, thi, ini, term_m, state_m, scnt, nt
-  mname=""
+_trim() {
+  _t=$1
+  while :; do
+    case "$_t" in
+      ' '*|'	'*|''*) _t=${_t#?};;
+      *) break;;
+    esac
+  done
+  while :; do
+    case "$_t" in
+      *' '|*'	'|*'') _t=${_t%?};;
+      *) break;;
+    esac
+  done
+  printf '%s' "$_t"
 }
-BEGIN {
-  mname=""; in_m=0; body=""
-  while ((getline line < f) > 0) {
-    sub(/\/\/.*$/, "", line)
-    line = trim(line)
-    if (line == "") continue
-    if (!in_m && line ~ /^machine[ \t]+[A-Za-z_][A-Za-z0-9_]*[ \t]*\{/) {
-      mname = line; sub(/^machine[ \t]+/, "", mname); sub(/[ \t]*\{.*$/, "", mname)
-      in_m=1; body=""
-      rest = line; sub(/^[^\{]*\{/, "", rest)
-      if (rest ~ /\}/) {
-        sub(/\}.*$/, "", rest); body = rest; in_m=0
-        process_body()
-      } else {
-        body = rest
-      }
-      continue
-    }
-    if (in_m) {
-      if (line ~ /\}/) {
-        part = line; sub(/\}.*$/, "", part)
-        body = body " " part; in_m=0
-        process_body()
-      } else {
-        body = body " " line
-      }
-    }
-  }
-  close(f)
+
+_slist_add() {
+  _nm=$1
+  [ -n "$_nm" ] || return 0
+  case " $_slist " in
+    *" $_nm "*) return 0;;
+  esac
+  _slist="${_slist:+$_slist }$_nm"
+  _scnt=$((_scnt + 1))
 }
-function process_body(   n, i, st, val, sn, sa, si, snm, ap, l, ri) {
-  delete sidx; delete is_term; delete tr_list
-  scnt=0; init_s=""; tr_n=0
-  n = split(body, stmts, ";")
-  for (i=1; i<=n; i++) {
-    st = trim(stmts[i]); if (st == "") continue
-    if (st ~ /^state[ \t]+/) {
-      val=st; sub(/^state[ \t]+/, "", val)
-      sn=split(val, sa, ",")
-      for (si=1; si<=sn; si++) {
-        snm=trim(sa[si])
-        if (snm != "" && !(snm in sidx)) { sidx[snm]=scnt; scnt++ }
-      }
-    } else if (st ~ /^initial[ \t]+/) {
-      val=st; sub(/^initial[ \t]+/, "", val); init_s=trim(val)
-    } else if (st ~ /^terminal[ \t]+/) {
-      val=st; sub(/^terminal[ \t]+/, "", val)
-      sn=split(val, sa, ",")
-      for (si=1; si<=sn; si++) {
-        snm=trim(sa[si])
-        if (snm != "") is_term[snm]=1
-      }
-    } else if (st ~ /^transition[ \t]+/) {
-      val=st; sub(/^transition[ \t]+/, "", val)
-      sub(/[ \t]+on[ \t].*$/, "", val)
-      sub(/[ \t]+when[ \t].*$/, "", val)
-      ap=index(val, "->")
-      if (ap > 0) {
-        l=trim(substr(val, 1, ap-1))
-        ri=trim(substr(val, ap+2))
-        if (!(l in sidx)) { sidx[l]=scnt; scnt++ }
-        if (!(ri in sidx)) { sidx[ri]=scnt; scnt++ }
-        tr_list[++tr_n] = l SUBSEP ri
-      }
-    }
-  }
-  flush_m()
-}' > "$WORK/machines.tsv"
+
+_slist_idx() {
+  _want=$1
+  _i=0
+  for _s in $_slist; do
+    if [ "$_s" = "$_want" ]; then
+      printf '%d' "$_i"
+      return 0
+    fi
+    _i=$((_i + 1))
+  done
+  printf '%s' "-1"
+}
+
+_flush_machine() {
+  [ -n "$_mname" ] || return 0
+  _slist=""
+  _scnt=0
+  _init_s=""
+  _terms=""
+  _trs=""
+  _old_ifs=$IFS
+  IFS=';'
+  for _stmt in $_body; do
+    IFS=$_old_ifs
+    _st=$(_trim "$_stmt")
+    [ -n "$_st" ] || continue
+    case "$_st" in
+      "state "*|"state	"*)
+        _val=${_st#state}
+        _val=$(_trim "$_val")
+        IFS=','
+        for _sa in $_val; do
+          IFS=$_old_ifs
+          _snm=$(_trim "$_sa")
+          _slist_add "$_snm"
+        done
+        ;;
+      "initial "*|"initial	"*)
+        _val=${_st#initial}
+        _init_s=$(_trim "$_val")
+        ;;
+      "terminal "*|"terminal	"*)
+        _val=${_st#terminal}
+        _val=$(_trim "$_val")
+        IFS=','
+        for _sa in $_val; do
+          IFS=$_old_ifs
+          _snm=$(_trim "$_sa")
+          [ -n "$_snm" ] && _terms="${_terms:+$_terms }$_snm"
+        done
+        ;;
+      "transition "*|"transition	"*)
+        _val=${_st#transition}
+        _val=${_val%% on *}
+        _val=${_val%% on	*}
+        _val=${_val%% when *}
+        _val=${_val%% when	*}
+        case "$_val" in
+          *'->'*)
+            _l=$(_trim "${_val%%->*}")
+            _r=$(_trim "${_val#*->}")
+            if [ -n "$_l" ] && [ -n "$_r" ]; then
+              _slist_add "$_l"
+              _slist_add "$_r"
+              _trs="${_trs:+$_trs }$_l->$_r"
+            fi
+            ;;
+        esac
+        ;;
+    esac
+  done
+  IFS=$_old_ifs
+
+  if [ "$_scnt" -gt 8 ]; then
+    _nt=0
+    for _t in $_trs; do _nt=$((_nt + 1)); done
+    printf '%s\tSKIP\t0\t0\t0\t0\t%d\t%d\n' "$_mname" "$_scnt" "$_nt"
+    _mname=""
+    return 0
+  fi
+
+  _tlo=0; _thi=0; _term_m=0; _state_m=0; _ini=0; _nt=0
+  if [ -n "$_init_s" ]; then
+    _idx=$(_slist_idx "$_init_s")
+    [ "$_idx" -ge 0 ] && _ini=$_idx
+  fi
+  _i=0
+  while [ "$_i" -lt "$_scnt" ]; do
+    _state_m=$((_state_m + (1 << _i)))
+    _i=$((_i + 1))
+  done
+  _seen_term=""
+  for _tnm in $_terms; do
+    case " $_seen_term " in *" $_tnm "*) continue;; esac
+    _seen_term="${_seen_term:+$_seen_term }$_tnm"
+    _idx=$(_slist_idx "$_tnm")
+    if [ "$_idx" -ge 0 ]; then
+      _term_m=$((_term_m + (1 << _idx)))
+    fi
+  done
+  _seen_tr=""
+  for _tr in $_trs; do
+    _l=${_tr%%->*}
+    _r=${_tr#*->}
+    _li=$(_slist_idx "$_l")
+    _ri=$(_slist_idx "$_r")
+    if [ "$_li" -ge 0 ] && [ "$_ri" -ge 0 ]; then
+      _key="${_li}_${_ri}"
+      case " $_seen_tr " in *" $_key "*) continue;; esac
+      _seen_tr="${_seen_tr:+$_seen_tr }$_key"
+      _nt=$((_nt + 1))
+      if [ "$_li" -lt 4 ]; then
+        _tlo=$((_tlo + (1 << (_li * 8 + _ri))))
+      else
+        _thi=$((_thi + (1 << ((_li - 4) * 8 + _ri))))
+      fi
+    fi
+  done
+  printf '%s\t%s\t%s\t%d\t%d\t%d\t%d\t%d\n' "$_mname" "$_tlo" "$_thi" "$_ini" "$_term_m" "$_state_m" "$_scnt" "$_nt"
+  _mname=""
+}
+
+_mname=""
+_in_m=0
+_body=""
+while IFS= read -r _line || [ -n "$_line" ]; do
+  _line=${_line%%//*}
+  _line=$(_trim "$_line")
+  [ -n "$_line" ] || continue
+  if [ "$_in_m" -eq 0 ]; then
+    case "$_line" in
+      "machine "*'{'*|"machine	"*'{'*)
+        _tmp=${_line#machine}
+        _tmp=${_tmp%%\{*}
+        _mname=$(_trim "$_tmp")
+        case "$_mname" in
+          ''|*[!A-Za-z0-9_]*) _mname=""; continue;;
+        esac
+        _in_m=1
+        _body=""
+        _rest=${_line#*\{}
+        case "$_rest" in
+          *'}'*)
+            _body=${_rest%%\}*}
+            _in_m=0
+            _flush_machine
+            ;;
+          *)
+            _body=$_rest
+            ;;
+        esac
+        ;;
+    esac
+  else
+    case "$_line" in
+      *'}'*)
+        _part=${_line%%\}*}
+        _body="$_body $_part"
+        _in_m=0
+        _flush_machine
+        ;;
+      *)
+        _body="$_body $_line"
+        ;;
+    esac
+  fi
+done < "$TARGET" > "$WORK/machines.tsv"
 
 PASSED=0; FAILED=0; TOTAL=0
 while IFS='	' read -r _mn _tlo _thi _ini _tm _sm _ns _nt; do

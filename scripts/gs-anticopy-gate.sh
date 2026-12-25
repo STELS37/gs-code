@@ -8,7 +8,22 @@ ROOT=$(CDPATH= cd -- "$_sd/.." && pwd)
 cd "$ROOT"
 
 # 1. Stray backup/copy artifacts outside .git/
-STRAY="$(find . \( -name '*.bak' -o -name '*.bak-*' -o -name '*.tmp' -o -name '*.orig' -o -name '*.copy' -o -name '*~' \) -not -path './.git/*' | sort)"
+_walk_stray() {
+  for _p in "$1"/* "$1"/.*; do
+    _b=${_p##*/}
+    case "$_b" in .|..|'*'|'.*') continue;; esac
+    [ -e "$_p" ] || [ -L "$_p" ] || continue
+    case "$_p" in ./.git|./.git/*) continue;; esac
+    if [ -d "$_p" ] && [ ! -L "$_p" ]; then
+      _walk_stray "$_p"
+    else
+      case "$_b" in
+        *.bak|*.bak-*|*.tmp|*.orig|*.copy|*~) printf '%s\n' "$_p";;
+      esac
+    fi
+  done
+}
+STRAY="$(_walk_stray . | sort)"
 if [ -n "$STRAY" ]; then
   echo "GS_ANTICOPY_GATE=FAIL reason=stray_copies" >&2
   echo "$STRAY" >&2
