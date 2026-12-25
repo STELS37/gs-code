@@ -5,7 +5,7 @@
 - Hot-path `node` calls (`scripts/gs`, `scripts/gs-doctor.sh`, `scripts/gs-arena-bench.sh`, `scripts/verify-visual-zero-libc.sh`): **0**
 - Automated check: `sh scripts/gs-zero-node-doctor.sh`
 
-## Referenced by C Zero-Libc Gate (Do Not Archive Until `stdlib_targets_gate.c:138-167` Is Decoupled)
+## Previously Referenced by C Zero-Libc Gate (All 12+1 Decoupled; `0` Active `generated/*-linux.mjs` Receipt Refs Remain in `stdlib_targets_gate.c`)
 
 - `src/generated/native-compression-linux.mjs`
 - `src/generated/native-http-body-linux.mjs`
@@ -112,3 +112,7 @@
 | `native-x86-control.mjs` | 53790 | 2 | `-` | `keep_referenced` |
 | `native-x86-crypto.mjs` | 30679 | 3 | `-` | `keep_referenced` |
 | `native-x86-vector.mjs` | 3423 | 3 | `-` | `keep_referenced` |
+
+## Final Consolidation Note
+
+All `21` non-runtime `*-linux.mjs` receipt files are archived under `scripts/legacy-archive/generated/` (Wave 1: 12 via `37762254`, Wave 2: 5 via `43d9cc30`, Wave 3: 4 via `238b7a48`). `integration/src-adapters-stdlib-zero-libc/stdlib_targets_gate.c` has `0` active `generated/*-linux.mjs` receipt references (`3` live `record-buffer` refs: `native-png.mjs`, `native-png-decode.mjs`, `native-raster-image.mjs`). The remaining `67` files in `src/generated/*.mjs` form the live bootstrap/runtime registry (`selfhostModules` and runtime imports).

@@ -5,15 +5,23 @@
 
 | Wave / Milestone | Status | Commit SHA | Notes |
 | --- | --- | --- | --- |
-| Wave A — `gs-mcp-stdio.elf` (zero-libc MCP) | `DONE` | `d1600396` / `4da2d880` | Freestanding ELF64 (`15,912 B`, 6 read-only tools, `INTERP=0 DYN=0 NEEDED=0`, `GS_MCP_STDIO_ZERO_LIBC=PASS`) |
+| Wave A — `gs-mcp-stdio.elf` (zero-libc MCP) | `DONE` | `d1600396` / `4da2d880` / `68d20235` | Freestanding ELF64 (`17,120 B`, v0.4.0 9 tools, `INTERP=0 DYN=0 NEEDED=0`, `GS_MCP_STDIO_ZERO_LIBC=PASS`) |
 | Wave B — Visual zero-libc parity & archive | `DONE` | `fa0fd47a` | Archived `review/revise-native-visual.mjs`, added `scripts/verify-visual-zero-libc.sh` (`GS_VISUAL_ZERO_LIBC=PASS`) |
-| Wave C — Retire 3 `.mjs` & native docs/symbol-store | `DONE` | `b09e8ac6` | Archived `build-native-tensor-cpu.mjs`, `benchmark-gs-multiregion-e2e.mjs`, `generate-docs.mjs`; `ACTIVE_MJS=3`, `ARCHIVED_MJS=117` |
-| Wave D — Zero-node doctor & `src/generated` audit | `DONE` | `e04fe20d` | `scripts/gs-zero-node-doctor.sh` (`hot_node_calls=0`) wired into `scripts/gs-doctor.sh`; all 88 `src/generated/*.mjs` verified referenced (12 by `stdlib_targets_gate.c:138-167`) |
+| Wave C — Retire 3 `.mjs` & native docs/symbol-store | `DONE` | `b09e8ac6` | Archived `build-native-tensor-cpu.mjs`, `benchmark-gs-multiregion-e2e.mjs`, `generate-docs.mjs`; `active_scripts_mjs=2`, `archived_scripts_mjs=118` |
+| Wave D — Zero-node doctor & `src/generated` audit | `DONE` | `e04fe20d` | `scripts/gs-zero-node-doctor.sh` (`hot_node_calls=0`) wired into `scripts/gs-doctor.sh` |
+| Pure-POSIX zero-node suite (`test-zero-node-all.sh`) | `DONE` | `10dbed0c` / `d606597b` | Unified zero-node runner (`10 -> 17` steps incl. `cap-bpf-apps`, `zero_node=1`) |
+| `src/generated/*.mjs` Wave 1–3 Decouple (`88 -> 67`) | `DONE` | `37762254` / `43d9cc30` / `238b7a48` | Archived `21` non-runtime `*-linux.mjs` receipt files (`12 + 5 + 4`); `stdlib_targets_gate.c` has `0` active `generated/*-linux.mjs` receipt refs (`3` live `record-buffer` refs: `native-png.mjs`, `native-png-decode.mjs`, `native-raster-image.mjs`); remaining `67` are live bootstrap/runtime registry |
+| Zero-Copy Frame ABI v1 (6/6 apps) | `DONE` | `a0a0b8dd` | Parity extended to `slteshka`, `tender`, `office-managers-os` (`6/6` `apps/pure-gs/*`, `120/120` vectors, `zero_libc=1 det=1`) |
+| Selfhost S1 String Pool & S2/S5 Shrink | `DONE` | `f4027a5b` / `8b4f59c9` | `text_concat` arena 64 KiB (`-672 B` S1), S1 string pool 128 KiB, S2/S5 shrink (`-1,904 B`) |
+| Capability I/O & Seccomp-BPF Standalone | `DONE` | `1efbfb24` / `d34fe94d` / `d606597b` | Standalone seccomp-BPF codegen from `manifest.json`, zero-libc BPF ELF runner (`9,680 B`), `scripts/gs run-sandboxed` (`commands=20`) |
+| `std/*` Expansion & Apps Migration | `DONE` | `f925feb7` / `a1ee1ce9` / `12bbe369` / `17a32f08` | Real `import std/math`, `std/*` resolver, `std/policy-eval` & `std/bits`; `myvpn` `-320 B` ELF (`20` bit extractions) |
+| Apps Template Dedup & Branch Folding | `DONE` | `ff80c906` / `e3f1d78d` | `ledger`/`slteshka` (`-39.8 KB` ELF), `tender`/`greenchat` (`-44.7 KB` ELF) |
+| Legacy JS `compileNative` `import std/*` Strip | `DONE` | `9bf94db0` | Stripped `import std/*` directives before legacy `compileNative` in CLI, websocket backend, scram builder, and tests |
 | Symbol Store & Frame ABI | `DONE` | `616c95a7` | Native zero-libc storage/symbol-store foundation |
 | Incremental CAS + Capability I/O Runtime | `DONE` | `0178300d` / `8b368a3d` | Content-addressed S1–S5 CAS (`gs_sha256.elf`) + Capability I/O seccomp runtime |
-| Agentic Arena Benchmark & Evolution Index | `DONE` | `e595dc4b` | `10/10` parity zero-libc vs Python 3 (`9.4x` speedup), `std-semantic-index.tsv` (`195` fns) |
+| Agentic Arena Benchmark & Evolution Index | `DONE` | `e595dc4b` | `10/10` parity zero-libc vs Python 3 (`9.4x` speedup), `std-semantic-index.tsv` |
 | Selfhost S1–S5 Size/Fixpoint Trim | `DONE` | `8d326712` | S1–S5 trimmed to `236,565 B` (`5/5` bit-exact fixpoint) |
-| Remaining 3 `scripts/*.mjs` (`stdio-fixture`, `bootstrap-native`, `run-tests`) | `IN_PROGRESS` | — | Retained solely for legacy JS `test/*.test.mjs` harness |
+| Remaining 2 `scripts/*.mjs` | `IN_PROGRESS` | — | Retained solely for legacy JS `test/*.test.mjs` harness |
 
 Baseline: `origin/main` (`a1d6ade8`, immediately following release seal `13e588af`).
 Scope: Complete migration map for retiring Node.js from GS Code's "brain" layer (`src/**/*.mjs`, `src/mcp-stdio.mjs`, semantic graph, WP-repair, Evolution Protocol, TS-migration) and the remaining `8` active `scripts/*.mjs` files, without colliding with parallel `tools/gs-native-authoring/`, `gs-query`/`gs-patch`, or `gs-incremental-build.sh`.
