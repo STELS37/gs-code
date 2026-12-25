@@ -3,7 +3,7 @@
 // state only that cell or its invariant length. Immutable captures may
 // read any index. Hence a demanded cell needs at most one step per stage.
 import {nativeFunctionTotal,nativeDependencies,evaluateNative} from "./native-language.mjs";
-import {nativeFunctions as laws} from "./generated/native-storage.mjs";
+import {nativeFunctions as laws} from "../scripts/legacy-archive/generated/native-storage.mjs";
 
 const caches=new WeakMap();
 const scalarTypes=new Set(["int","bool"]);

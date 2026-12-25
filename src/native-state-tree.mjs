@@ -13,7 +13,7 @@ import {acquireNativeStateIntent} from "./native-state-intent.mjs";
 import {createStorageOwnership} from "./native-storage-lifetime.mjs";
 import {createApplicationGenerationGate} from "./native-application-publication.mjs";
 import {maintainNativeStateBlockFiles,nativeStateBlockStorage} from "./native-state-block-pack.mjs";
-import {nativeFunctions as geometry} from "./generated/native-state-directory.mjs";
+import {nativeFunctions as geometry} from "../scripts/legacy-archive/generated/native-state-directory.mjs";
 
 const kind="runtime-state-tree",retentionSchema="gs-code/native-state-tree-retention-v1";
 const evolutionReusePlans=new WeakMap();

@@ -105,7 +105,7 @@ function localEnvironment(){
   const cc=spawnSync("gcc",["--version"],{encoding:"utf8",timeout:3000});
   if(cc.error||cc.status!==0){environment=null;return;}
   const root=new URL("./",import.meta.url),files=[...readdirSync(root).filter(f=>/^native-(?:machine|arithmetic|recurrence|polynomial|quadratic|expression|rewrite|integer-box|language|semantics|lexer|parser|program-codec|syntax|values|append|linear)/.test(f)&&f.endsWith(".mjs")),
-    "generated/native-optimization.mjs","generated/native-graph.mjs"].sort();
+    "../scripts/legacy-archive/generated/native-optimization.mjs","generated/native-graph.mjs"].sort();
   let cpu="";
   try{cpu=readFileSync("/proc/cpuinfo","utf8").split("\n\n")[0].split("\n").filter(l=>/^(vendor_id|cpu family|model\s|model name|stepping|microcode|flags)\s*:/.test(l)).join("\n");}catch{}
   environment=hashObject([schema,hostname(),cpus()[0]?.model??"",cpu,process.platform,process.arch,

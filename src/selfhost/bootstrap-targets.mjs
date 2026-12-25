@@ -15,7 +15,7 @@ import {emitNativePhysicalBufferModule} from "../native-physical-buffer.mjs";
 import {compileNativeRecordBuffer} from "../native-record-buffer.mjs";
 import {compileNativeLinuxExecutable} from "../native-machine-linux.mjs";
 import {runNativeProgram} from "../native-language.mjs";
-import {nativeFunctions as storageLayout} from "../generated/native-storage.mjs";
+import {nativeFunctions as storageLayout} from "../../scripts/legacy-archive/generated/native-storage.mjs";
 
 // The two files are one bootstrap projection: executable bytes and the
 // independently checked receipt consumed by the lightweight launcher.
@@ -72,7 +72,7 @@ export const bootstrapTargets=Object.freeze([
     recordDomains:{a:[0,536870910],e:[0,536870910],n:[0,536870910]}},
   {source:"selfhost/primary-sort.gs",output:"../scripts/legacy-archive/generated/native-primary-sort.mjs",target:"record-buffer",
     recordEntries:["primary_sort"],recordKind:"u32",recordMinimumRecords:529,recordDomains:{n:[0,128],passes:[0,8]}},
-  {source:"selfhost/primary-directory.gs",output:"generated/native-primary-directory.mjs",target:"record-buffer",
+  {source:"selfhost/primary-directory.gs",output:"../scripts/legacy-archive/generated/native-primary-directory.mjs",target:"record-buffer",
     recordEntries:["primary_key_page_width","primary_key_page_promote","primary_key_page_demote","primary_key_page_slot","primary_key_page_get","primary_key_page_apply","primary_key_hash","primary_key_hash_finish","primary_key_fingerprint"],
     recordKind:"u32",recordMinimumRecords:384,recordWordABI:true,recordDomains:{key:[-Number.MAX_SAFE_INTEGER,Number.MAX_SAFE_INTEGER],n:[0,128],count:[0,384],seed:[0,4294967295],state:[0,4294967295]}},
   {source:"selfhost/primary-directory.gs",output:"../scripts/legacy-archive/generated/native-primary-directory-resident.mjs",target:"record-buffer",
@@ -82,7 +82,7 @@ export const bootstrapTargets=Object.freeze([
     output:kind==="safe64"?"../scripts/legacy-archive/generated/native-ordered-page.mjs":"../scripts/legacy-archive/generated/native-ordered-page-s32.mjs",target:"record-buffer",
     recordEntries:["ordered_page_bound"],recordKind:kind,
     recordDomains:{needle:[-Number.MAX_SAFE_INTEGER,Number.MAX_SAFE_INTEGER],start:[0,1],stride:[1,2],n:[0,128]}})),
-  {source:"selfhost/index-search.gs",output:"generated/native-index-search.mjs",target:"record-buffer",
+  {source:"selfhost/index-search.gs",output:"../scripts/legacy-archive/generated/native-index-search.mjs",target:"record-buffer",
     recordEntries:["index_lookup_batch"],recordKind:"u32",recordWordABI:true,
     recordDomains:{stride:[9,41],count:[0,256]}},
   {...mappedIndexImage,output:"generated/native-index-search-linux.elf",target:"linux-image",binary:true},
@@ -106,7 +106,7 @@ export const bootstrapTargets=Object.freeze([
       "mldsa_high_poly","mldsa_low_poly","mldsa_hint_poly","mldsa_use_hint_poly","mldsa_scale_public","mldsa_norm","mldsa_dot"],
     recordKind:"u32",recordMinimumRecords:768,recordDomains:{a:[0,8380416],b:[0,8380416],gamma:[95232,261888],bound:[1,524288],count:[1,7]},
     recordInitial:"mldsa_workspace"},
-  {source:"selfhost/word-polynomial.gs",output:"generated/native-word-polynomial.mjs",target:"record-buffer",
+  {source:"selfhost/word-polynomial.gs",output:"../scripts/legacy-archive/generated/native-word-polynomial.mjs",target:"record-buffer",
     recordEntries:["wp_dimension","wp_workspace_words","wp_status_word","wp_canonical","wp_compose","wp_power","wp_value","wp_transform","wp_apply"],
     recordKind:"u32",recordMinimumRecords:172,recordInitial:"wp_workspace",
     recordDomains:{n:[0,4294967295],x:[0,4294967295]}},
@@ -132,8 +132,8 @@ export const bootstrapTargets=Object.freeze([
   {"source":"selfhost/motion.gs","output":"generated/native_motion.py","target":"python"},
   {"source":"selfhost/affine.gs","output":"generated/native-affine.mjs","target":"javascript"},
   {"source":"selfhost/affine.gs","output":"generated/native_affine.py","target":"python"},
-  {"source":"selfhost/raster.gs","output":"generated/native-raster.mjs","target":"javascript"},
-  {source:"selfhost/raster-pixels.gs",output:"generated/native-raster-pixels.mjs",target:"record-buffer",
+  {"source":"selfhost/raster.gs","output":"../scripts/legacy-archive/generated/native-raster.mjs","target":"javascript"},
+  {source:"selfhost/raster-pixels.gs",output:"../scripts/legacy-archive/generated/native-raster-pixels.mjs",target:"record-buffer",
     recordEntries:["rp_fill","rp_tables","rp_gradient","rp_threshold","rp_resolve","rp_program","rp_tile","rp_phase_row","rp_ramp"],recordKind:"u32",recordWordABI:true,
     recordDomains:{start:[0,16384],count:[0,4096],value:[0,4294967295],opacity:[0,255],stride:[1,5],w:[1,32],h:[1,32],
       n:[0,65536],phaseCount:[0,64],projection:[-9007199254740991,9007199254740991],
@@ -143,7 +143,7 @@ export const bootstrapTargets=Object.freeze([
   {source:"selfhost/raster-pixels.gs",linuxEntry:"rp_tile",linuxOptions:{kind:"u32",entryDomains:{n:[0,65536],w:[1,32],h:[1,32]}},
     output:"../scripts/legacy-archive/generated/native-raster-pixels-linux.mjs",target:"linux-receipt"},
 
-  {source:"selfhost/raster-geometry.gs",output:"generated/native-raster-geometry.mjs",target:"record-buffer",
+  {source:"selfhost/raster-geometry.gs",output:"../scripts/legacy-archive/generated/native-raster-geometry.mjs",target:"record-buffer",
     recordEntries:["rg_mask_band"],recordKind:"u16",recordMinimumRecords:0,recordWordABI:true,
     recordDomains:{n:[0,512],sy:[0,65535],startX:[0,64512],rows:[0,64],segments:[1,16],left:[-8388608,8388607],right:[-8388608,8388607],
       top:[-8388608,8388607],bottom:[-8388608,8388607],enabled:[0,1],nonzero:[0,1]}},

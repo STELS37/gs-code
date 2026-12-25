@@ -8,7 +8,7 @@ import {bootstrapTargets,emitBootstrapTarget} from "../src/selfhost/bootstrap-ta
 import {readSelfhostSource} from "../src/selfhost/modules.mjs";
 import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";
 import {scanNativePolygonBand,decodeNativePolygonBandRow} from "../src/native-raster-geometry.mjs";
-import {kernelHex,semanticHash} from "../src/generated/native-raster-geometry.mjs";
+import {kernelHex,semanticHash} from "../scripts/legacy-archive/generated/native-raster-geometry.mjs";
 import {manifest} from "../scripts/legacy-archive/generated/native-raster-geometry-linux.mjs";
 
 const source=readFileSync(new URL("../src/selfhost/raster-geometry.gs",import.meta.url),"utf8");

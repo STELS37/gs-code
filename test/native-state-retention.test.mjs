@@ -11,7 +11,7 @@ import {compileNativeState} from "../src/native-state.mjs";
 import {nativeSequenceAt} from "../src/native-persistent-sequence.mjs";
 import {hashObject} from "../src/snapshot.mjs";
 import {acquireNativeStateIntent} from "../src/native-state-intent.mjs";
-import {nativeFunctions as geometry} from "../src/generated/native-state-directory.mjs";
+import {nativeFunctions as geometry} from "../scripts/legacy-archive/generated/native-state-directory.mjs";
 const model="state keys:ints; op replace(v:ints) set keys=arg.v; op edit(i:int,v:int) set keys=ints_set(before.keys,arg.i,arg.v);";
 const compiled=compileNativeState(model);
 const open=dir=>openNativeStateStore(dir,model,{backend:"tree"});

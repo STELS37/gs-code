@@ -177,7 +177,7 @@ const portability={
         options:{memoryChecks:"admitted",vectorization:"auto",minimumRecords:0,loopFusion:true},modes:["scalar","avx2","auto"],
         evidence:"Closed word and Boolean graph; normalized affine span and dependence proofs; masked tails and shared entry CPU capability. Whole-graph version forwarding, final-only stores, register-carried round clocks, last-round elimination and exact modular translation folding. Finite-word affine binary power, certified clock-polynomial sums, shared/static coupled matrix power, finite polynomial-function composition and universal period certificates, lifted binomial closure, independent bitwise truth tables; original ordered fallback for other shapes.",
         recurrence:"src/native-word-recurrence.mjs",
-        portablePolynomial:{source:"src/selfhost/word-polynomial.gs",seed:"src/generated/native-word-polynomial.mjs",
+        portablePolynomial:{source:"src/selfhost/word-polynomial.gs",seed:"scripts/legacy-archive/generated/native-word-polynomial.mjs",
           entry:"wp_transform",bulk:"applyWordPolynomialFunction",
           evidence:"GS-owned finite differences, canonical quotient, exact composition and power, shared operator applied to lane regions; portable WASM and isolated native Linux parity."},
         timing:{benchmark:"benchmarkNativeResidentRecord",replay:"replayNativeResidentRecordTiming",module:"src/native-deployment.mjs",

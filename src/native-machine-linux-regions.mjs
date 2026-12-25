@@ -1,7 +1,7 @@
 // Standalone dynamic collection/text deployment using the canonical
 // record compiler and the GS-owned entry protocol. No native toolchain.
-import {nativeFunctions as elf} from "./generated/native-elf.mjs";
-import {nativeFunctions as gs} from "./generated/native-elf-record.mjs";
+import {nativeFunctions as elf} from "../scripts/legacy-archive/generated/native-elf.mjs";
+import {nativeFunctions as gs} from "../scripts/legacy-archive/generated/native-elf-record.mjs";
 import {linuxRegionPlan} from "./native-machine-linux-regions-domain.mjs";
 import {buildNativeLinuxElf,createLinuxTemplateLinker} from "./native-machine-linux-container.mjs";
 import {checkLinuxRegionImage} from "./native-machine-linux-regions-verify.mjs";

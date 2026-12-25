@@ -7,8 +7,8 @@ import {compileNative,validateNativeProgram,runNativeProgram} from './native-lan
 import {linuxRegionPlan} from './native-machine-linux-regions-domain.mjs';
 import {buildNativeLinuxElf,createLinuxTemplateLinker} from './native-machine-linux-container.mjs';
 import {checkNativeLinuxElfHeader} from './native-machine-linux-header-verify.mjs';
-import {nativeFunctions as record} from './generated/native-elf-record.mjs';
-import {nativeFunctions as elf} from './generated/native-elf.mjs';
+import {nativeFunctions as record} from '../scripts/legacy-archive/generated/native-elf-record.mjs';
+import {nativeFunctions as elf} from '../scripts/legacy-archive/generated/native-elf.mjs';
 
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
 const fail=message=>{throw new Error('GS Linux stream: '+message);};

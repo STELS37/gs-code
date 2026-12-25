@@ -6,7 +6,7 @@ import {nativeDependencies} from "./native-language.mjs";
 import {mapNativeExpressionGraph} from "./native-expression-graph.mjs";
 import {nativeArithmeticCostModel} from "./native-arithmetic-cost.mjs";
 import {nativeRewriteIdentity,nativeRewritesFor,matchNativeRewrite} from "./native-rewrite.mjs";
-import {nativeFunctions as costModel} from "./generated/native-optimization.mjs";
+import {nativeFunctions as costModel} from "../scripts/legacy-archive/generated/native-optimization.mjs";
 const simpleCost=Number(costModel.arithmetic_cost(1n,0n,0n,0n));
 const weights={add:simpleCost,sub:simpleCost,neg:simpleCost,mul:Number(costModel.arithmetic_cost(0n,1n,0n,0n))};
 const bindingCost=Number(costModel.arithmetic_cost(0n,0n,1n,0n));

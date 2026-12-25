@@ -10,7 +10,7 @@ import {linearBranches,compactLinearTrace,linearRefutationSchema,checkLinearBran
 // reconstruction return UNKNOWN, never a claimed proof.
 export class LinearUndecided extends Error {}
 const undecided=message=>{throw new LinearUndecided(message);};
-import {nativeFunctions as scalarKernel} from "./generated/native-linear.mjs";
+import {nativeFunctions as scalarKernel} from "../scripts/legacy-archive/generated/native-linear.mjs";
 const {integer_abs:abs,linear_combination:combineScalar,choose_interval_value:chooseInterval}=scalarKernel;
 function gcd(a,b){a=abs(a);b=abs(b);while(b){[a,b]=[b,a%b];}return a;}
 function floor(a,b){

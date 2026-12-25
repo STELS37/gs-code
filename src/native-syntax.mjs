@@ -1,6 +1,6 @@
 // Both source frontends derive their operator grammar from the same GS module.
 // The host adapts exact code units and binding powers into immutable lookup tables.
-import {nativeFunctions} from "./generated/native-syntax.mjs";
+import {nativeFunctions} from "../scripts/legacy-archive/generated/native-syntax.mjs";
 
 import {nativeConstructionPlans} from "./native-semantics.mjs";
 const infix=Object.create(null),prefix=Object.create(null),byName=Object.create(null);

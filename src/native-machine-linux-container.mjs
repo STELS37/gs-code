@@ -1,6 +1,6 @@
 // Shared container packing. The ELF header is authored in GS; the host
 // only serializes checked field widths and links explicit relative holes.
-import {nativeFunctions as elf} from "./generated/native-elf.mjs";
+import {nativeFunctions as elf} from "../scripts/legacy-archive/generated/native-elf.mjs";
 
 function packFields(fields){
   const chunks=[];

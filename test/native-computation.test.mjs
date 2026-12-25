@@ -14,7 +14,7 @@ import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
 import {createNativeVerifier,verifyNativeRelationCertificate} from "../src/native-proof.mjs";
 import {createNativeEditSession} from "../src/native-edit-session.mjs";
 import {openNativeStore} from "../src/native-store.mjs";
-import {nativeFunctions as costs} from "../src/generated/native-optimization.mjs";
+import {nativeFunctions as costs} from "../scripts/legacy-archive/generated/native-optimization.mjs";
 
 const load=async compiled=>(await import("data:text/javascript,"+encodeURIComponent(compiled.source))).nativeFunctions;
 const key=(p,name)=>nativeComputationIndex(p).get(name)?.key;

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {createStorageArena,createStorageOwnership} from "../src/native-storage-lifetime.mjs";
-import {nativeFunctions as storage} from "../src/generated/native-storage.mjs";
+import {nativeFunctions as storage} from "../scripts/legacy-archive/generated/native-storage.mjs";
 
 test("GS dynamic ownership releases a shared diamond only after its final edge and reuses the entire extent",t=>{
   const arena=createStorageArena({alignment:8,capacity:128}),graph=createStorageOwnership({arena});

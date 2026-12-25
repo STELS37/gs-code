@@ -1,7 +1,7 @@
 // Source-coordinate declaration projection. Type construction and complete
 // expression semantics still belong to the canonical validator. The index
 // preserves the original source spans for every header and clause.
-import {nativeFunctions as gs} from "./generated/native-module-index.mjs";
+import {nativeFunctions as gs} from "../scripts/legacy-archive/generated/native-module-index.mjs";
 import {nativeExpressionTokenBuffer,nativeExpressionWorkspace,readNativeFrontendOutput,
   parseNativeExpressionWindow} from "./native-parser-graph.mjs";
 

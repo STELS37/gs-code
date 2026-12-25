@@ -215,7 +215,7 @@ test("compact monotone gradient transfers preserve every byte input and phase in
 });
 
 test("GS machine RGBA blending is exact over every source, destination and opacity byte",async()=>{
-  const {kernelHex}=await import("../src/generated/native-raster-pixels.mjs"),
+  const {kernelHex}=await import("../scripts/legacy-archive/generated/native-raster-pixels.mjs"),
     memory=new WebAssembly.Memory({initial:1,maximum:1}),
     run=new WebAssembly.Instance(new WebAssembly.Module(Buffer.from(kernelHex,"hex")),{env:{memory}}).exports,
     samples=new Uint32Array(memory.buffer,0,4096),bytes=new Uint8Array(memory.buffer,0,16384),

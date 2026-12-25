@@ -1,5 +1,5 @@
 // Physical resolution policy independent of the scene's logical coordinates.
-import {nativeFunctions as k} from "./generated/native-raster.mjs";
+import {nativeFunctions as k} from "../scripts/legacy-archive/generated/native-raster.mjs";
 export const rasterScratchBytes=Number(k.raster_frame_bytes(0n,0n));
 export const defaultRasterMemoryBudget=128*1024*1024;
 export const interactiveRasterMemoryBudget=16*1024*1024;

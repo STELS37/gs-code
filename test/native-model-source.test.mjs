@@ -207,7 +207,7 @@ test("localized structural evolution works inside nested record and choice types
 });
 
 test("GS source continuity kernel matches exact UTF-16 reference",async()=>{
-  const {nativeFunctions:kernel}=await import("../src/generated/native-source-view.mjs");
+  const {nativeFunctions:kernel}=await import("../scripts/legacy-archive/generated/native-source-view.mjs");
   const reference=(a,b)=>{
     const n=Math.min(a.length,b.length);let p=0,s=0;
     while(p<n&&a.charCodeAt(p)===b.charCodeAt(p))p++;

@@ -11,7 +11,7 @@ import {compileNative,runNativeProgram} from "../src/native-language.mjs";
 import {compileNativeLinuxExecutable} from "../src/native-machine-linux.mjs";
 import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";
 import {bootstrapTargets,emitBootstrapTarget} from "../src/selfhost/bootstrap-targets.mjs";
-import {kernelHex} from "../src/generated/native-primary-directory.mjs";
+import {kernelHex} from "../scripts/legacy-archive/generated/native-primary-directory.mjs";
 
 const key=value=>'["'+String(value)+'"]';
 const safe=9007199254740991n;

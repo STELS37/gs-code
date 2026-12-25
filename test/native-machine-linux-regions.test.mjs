@@ -15,7 +15,7 @@ import {hashObject} from "../src/snapshot.mjs";
 import {wordClockMoment,wordAffineMatrixPower,wordBinomialMoment,wordPolynomialDimension,
   composeWordPolynomialFunctions,powerWordPolynomialFunction,evaluateWordPolynomialFunction,
   applyWordPolynomialFunction,wordPolynomialSemanticHash} from "../src/native-word-recurrence.mjs";
-import {kernelHex as wordPolynomialHex,initialWords as wordPolynomialWords} from "../src/generated/native-word-polynomial.mjs";
+import {kernelHex as wordPolynomialHex,initialWords as wordPolynomialWords} from "../scripts/legacy-archive/generated/native-word-polynomial.mjs";
 import {lexNative,decodeNativeLexicalTrace} from "../src/native-lexer.mjs";
 
 const linux=process.platform==="linux"&&process.arch==="x64";

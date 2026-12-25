@@ -1,7 +1,7 @@
 // The packed window is borrowed by the source-owned GS search kernel.
 // The host reads file bytes directly into the first 64 KiB. Only the
 // request lanes are written by the kernel. There is no second key table.
-import {kernelHex,semanticHash} from "./generated/native-index-search.mjs";
+import {kernelHex,semanticHash} from "../scripts/legacy-archive/generated/native-index-search.mjs";
 import {openSync,closeSync,fstatSync} from "node:fs";
 const windowBytes=65536,requestWords=11,maxRequests=256;
 let module;

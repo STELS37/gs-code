@@ -11,7 +11,7 @@ const source=readFileSync(new URL("../src/selfhost/index-search.gs",import.meta.
 test("the packed hash search is reproduced from GS source and agrees with mathematical execution",()=>{
   const program=compileNative(source),target=bootstrapTargets.find(row=>row.source==="selfhost/index-search.gs");
   assert.ok(target);
-  assert.equal(emitBootstrapTarget(program,target),readFileSync(new URL("../src/generated/native-index-search.mjs",import.meta.url),"utf8"));
+  assert.equal(emitBootstrapTarget(program,target),readFileSync(new URL("../scripts/legacy-archive/generated/native-index-search.mjs",import.meta.url),"utf8"));
   const keys=[key(0),key(1),key(2)].sort(),w=createNativeIndexSearchWindow();
   for(let i=0;i<3;i++)w.bytes.write(keys[i],i*36,32,"hex");
   const query=[keys[2],key(3),keys[0],keys[1]],requests=[];

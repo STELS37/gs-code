@@ -1,7 +1,7 @@
 // The hosted adapter serializes canonical GS grammar facts; it does not
 // choose precedence, continuations or node order. The same packed buffers
 // are accepted by the standalone ELF entries pg_tokens and pg_parse.
-import {nativeFunctions as gs} from "./generated/native-parser-graph.mjs";
+import {nativeFunctions as gs} from "../scripts/legacy-archive/generated/native-parser-graph.mjs";
 import {lexNative} from "./native-lexer.mjs";
 import {nativePrefix,nativeFollowing,nativeConditional} from "./native-syntax.mjs";
 import {nativePrimitives,iterationPrimitives,nativeTypes,nativeRecordType,nativeChoiceType,nativeSequenceType} from "./native-values.mjs";

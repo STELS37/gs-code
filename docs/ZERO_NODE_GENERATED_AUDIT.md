@@ -31,9 +31,9 @@
 | `native-curve.mjs` | 1168 | 8 | `-` | `keep_referenced` |
 | `native-elf-command.mjs` | 4667 | 2 | `-` | `archived_generated_w4` |
 | `native-elf-publication.mjs` | 7159 | 1 | `-` | `archived_generated_w4` |
-| `native-elf-record.mjs` | 15651 | 7 | `-` | `keep_referenced` |
+| `native-elf-record.mjs` | 15651 | 7 | `-` | `archived_generated_w6` |
 | `native-elf-scalar-link-linux.mjs` | 3050 | 3 | `-` | `archived_generated_w4` |
-| `native-elf.mjs` | 11507 | 13 | `elf` | `keep_referenced` |
+| `native-elf.mjs` | 11507 | 13 | `elf` | `archived_generated_w6` |
 | `native-emitter.mjs` | 4539 | 5 | `-` | `archived_generated_w5` |
 | `native-frontend.mjs` | 31392 | 1 | `-` | `archived_generated_w4` |
 | `native-graph.mjs` | 1838 | 6 | `-` | `keep_referenced` |
@@ -44,23 +44,23 @@
 | `native-image-resize-linux.mjs` | 3273 | 0 | `-` | `archived_generated` |
 | `native-image-transform-linux.mjs` | 2743 | 0 | `-` | `archived_generated` |
 | `native-index-search-linux.mjs` | 3751 | 2 | `-` | `archived_generated_w4` |
-| `native-index-search.mjs` | 4575 | 5 | `-` | `keep_referenced` |
+| `native-index-search.mjs` | 4575 | 5 | `-` | `archived_generated_w6` |
 | `native-keccak.mjs` | 10266 | 3 | `keccak` | `archived_generated_w5` |
 | `native-layout.mjs` | 1272 | 8 | `-` | `keep_referenced` |
 | `native-lexical.mjs` | 6985 | 3 | `-` | `archived_generated_w4` |
-| `native-linear.mjs` | 758 | 16 | `-` | `keep_referenced` |
+| `native-linear.mjs` | 758 | 16 | `-` | `archived_generated_w6` |
 | `native-material.mjs` | 811 | 10 | `-` | `keep_referenced` |
 | `native-mldsa-polynomial.mjs` | 15240 | 3 | `-` | `archived_generated_w5` |
 | `native-mldsa-protocol.mjs` | 58505 | 2 | `-` | `archived_generated_w5` |
 | `native-mlkem-polynomial.mjs` | 13262 | 3 | `-` | `archived_generated_w5` |
 | `native-mlkem-protocol.mjs` | 41227 | 2 | `-` | `archived_generated_w5` |
-| `native-module-index.mjs` | 44301 | 5 | `-` | `keep_referenced` |
+| `native-module-index.mjs` | 44301 | 5 | `-` | `archived_generated_w6` |
 | `native-motion.mjs` | 1095 | 9 | `-` | `keep_referenced` |
-| `native-optimization.mjs` | 678 | 7 | `-` | `keep_referenced` |
+| `native-optimization.mjs` | 678 | 7 | `-` | `archived_generated_w6` |
 | `native-ordered-page-s32.mjs` | 1151 | 2 | `-` | `archived_generated_w4` |
 | `native-ordered-page.mjs` | 1149 | 4 | `ordered-page` | `archived_generated_w5` |
-| `native-parser-graph.mjs` | 23899 | 11 | `-` | `keep_referenced` |
-| `native-parser.mjs` | 1348 | 6 | `-` | `keep_referenced` |
+| `native-parser-graph.mjs` | 23899 | 11 | `-` | `archived_generated_w6` |
+| `native-parser.mjs` | 1348 | 6 | `-` | `archived_generated_w6` |
 | `native-path.mjs` | 1208 | 11 | `path` | `keep_referenced` |
 | `native-png-decode.mjs` | 95647 | 2 | `png-decode` | `keep_referenced` |
 | `native-png-extract-linux.mjs` | 2578 | 0 | `-` | `archived_generated` |
@@ -70,35 +70,35 @@
 | `native-png-plan-linux.mjs` | 2573 | 0 | `-` | `archived_generated` |
 | `native-png.mjs` | 32789 | 3 | `png` | `keep_referenced` |
 | `native-primary-directory-resident.mjs` | 1725 | 3 | `-` | `archived_generated_w5` |
-| `native-primary-directory.mjs` | 4303 | 5 | `-` | `keep_referenced` |
+| `native-primary-directory.mjs` | 4303 | 5 | `-` | `archived_generated_w6` |
 | `native-primary-order.mjs` | 3699 | 3 | `-` | `archived_generated_w5` |
 | `native-primary-sort.mjs` | 2197 | 3 | `-` | `archived_generated_w5` |
 | `native-raster-geometry-linux.mjs` | 3504 | 2 | `-` | `archived_generated_w3` |
-| `native-raster-geometry.mjs` | 11263 | 5 | `-` | `keep_referenced` |
+| `native-raster-geometry.mjs` | 11263 | 5 | `-` | `archived_generated_w6` |
 | `native-raster-image.mjs` | 20777 | 3 | `raster-image` | `keep_referenced` |
 | `native-raster-pixels-linux.mjs` | 2651 | 2 | `-` | `archived_generated_w3` |
-| `native-raster-pixels.mjs` | 19903 | 7 | `-` | `keep_referenced` |
-| `native-raster.mjs` | 1040 | 10 | `-` | `keep_referenced` |
+| `native-raster-pixels.mjs` | 19903 | 7 | `-` | `archived_generated_w6` |
+| `native-raster.mjs` | 1040 | 10 | `-` | `archived_generated_w6` |
 | `native-record-elf-linker-linux.mjs` | 2501 | 0 | `-` | `archived_generated_w2` |
 | `native-record-emitter-linux.mjs` | 2507 | 0 | `-` | `archived_generated_w2` |
 | `native-record-projector-linux.mjs` | 2531 | 0 | `-` | `archived_generated_w2` |
 | `native-row-page.mjs` | 52601 | 4 | `row-page` | `archived_generated_w5` |
 | `native-search-kernel.mjs` | 62871 | 3 | `-` | `archived_generated_w5` |
-| `native-semantics.mjs` | 3255 | 22 | `-` | `keep_referenced` |
+| `native-semantics.mjs` | 3255 | 22 | `-` | `archived_generated_w6` |
 | `native-sha256.mjs` | 4932 | 4 | `sha256` | `archived_generated_w5` |
 | `native-source-arithmetic.mjs` | 200396 | 1 | `-` | `archived_generated_w4` |
 | `native-source-dictionary.mjs` | 4683 | 4 | `-` | `archived_generated_w5` |
 | `native-source-inventory-builder-linux.mjs` | 2716 | 0 | `-` | `archived_generated_w2` |
 | `native-source-inventory-resolver-linux.mjs` | 3551 | 0 | `-` | `archived_generated_w2` |
 | `native-source-link.mjs` | 309342 | 1 | `-` | `archived_generated_w4` |
-| `native-source-view.mjs` | 9199 | 10 | `-` | `keep_referenced` |
-| `native-state-directory.mjs` | 2015 | 8 | `-` | `keep_referenced` |
+| `native-source-view.mjs` | 9199 | 10 | `-` | `archived_generated_w6` |
+| `native-state-directory.mjs` | 2015 | 8 | `-` | `archived_generated_w6` |
 | `native-storage-ownership.mjs` | 6435 | 4 | `storage-ownership` | `archived_generated_w5` |
 | `native-storage-rotate.mjs` | 696 | 4 | `storage-rotate` | `archived_generated_w5` |
 | `native-storage-tree.mjs` | 45163 | 4 | `storage-tree` | `archived_generated_w5` |
-| `native-storage.mjs` | 8442 | 9 | `storage` | `keep_referenced` |
+| `native-storage.mjs` | 8442 | 9 | `storage` | `archived_generated_w6` |
 | `native-symbols.mjs` | 50427 | 1 | `-` | `archived_generated_w4` |
-| `native-syntax.mjs` | 1589 | 10 | `-` | `keep_referenced` |
+| `native-syntax.mjs` | 1589 | 10 | `-` | `archived_generated_w6` |
 | `native-type-graph.mjs` | 9701 | 4 | `-` | `archived_generated_w5` |
 | `native-types.mjs` | 1965 | 5 | `-` | `archived_generated_w5` |
 | `native-unicode-nfc.mjs` | 169227 | 2 | `unicode-nfc` | `archived_generated_w4` |
@@ -107,7 +107,7 @@
 | `native-utf8.mjs` | 11293 | 1 | `utf8` | `archived_generated_w4` |
 | `native-vector.mjs` | 831 | 12 | `-` | `keep_referenced` |
 | `native-wire-linux.mjs` | 2945 | 0 | `wire` | `archived_generated` |
-| `native-word-polynomial.mjs` | 6937 | 5 | `-` | `keep_referenced` |
+| `native-word-polynomial.mjs` | 6937 | 5 | `-` | `archived_generated_w6` |
 | `native-x86-codegen.mjs` | 39769 | 2 | `-` | `archived_generated_w4` |
 | `native-x86-control.mjs` | 53790 | 2 | `-` | `archived_generated_w4` |
 | `native-x86-crypto.mjs` | 30679 | 3 | `-` | `archived_generated_w4` |
@@ -124,3 +124,7 @@ Archived `16` additional `src/generated/*.mjs` files (`67 -> 51`, `src_mjs` `444
 ### Wave 5 (`GS-ZERO-NODE-GENERATED-WAVE5-RETIRE`)
 
 Archived `22` additional `src/generated/*.mjs` files (`51 -> 29`, `src_mjs` `428 -> 406`) to `scripts/legacy-archive/generated/` (all zero-gate low-fan-in crypto, storage, primary-directory, search, emitter, unicode, and type-graph leaf modules) with import/registry/test/evaluator-index paths rewritten cleanly and `0` Node/Python runtime dependencies added.
+
+### Wave 6 (`GS-ZERO-NODE-GENERATED-WAVE6-RETIRE`)
+
+Archived `18` additional zero-gate `src/generated/*.mjs` files (`29 -> 11`, `src_mjs` `406 -> 388`) to `scripts/legacy-archive/generated/` with all `src/`, `src/selfhost/`, `src/native-http.mjs`, feedback, `evolution-evaluator-index.json`, and `test/` paths rewritten cleanly (`0` Node/Python deps added). Only `11` gate-referenced files remain in `src/generated/`.

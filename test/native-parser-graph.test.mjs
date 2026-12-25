@@ -9,7 +9,7 @@ import {compileNativeLinuxExecutable} from "../src/native-machine-linux.mjs";
 import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";
 import {createNativeVerifier} from "../src/native-proof.mjs";
 import {renderNativeDeclaration} from "../src/native-source.mjs";
-import {nativeFunctions as gs} from "../src/generated/native-parser-graph.mjs";
+import {nativeFunctions as gs} from "../scripts/legacy-archive/generated/native-parser-graph.mjs";
 import {nativeExpressionGrammarTable,nativeExpressionTokenBuffer,nativeExpressionWorkspace,
   decodeNativeExpressionGraph,parseNativeExpressionGraph,decodeNativeFrontendOutput,readNativeFrontendOutput} from "../src/native-parser-graph.mjs";
 import {compileNativeLinuxFrontend} from "../src/native-machine-linux-frontend.mjs";

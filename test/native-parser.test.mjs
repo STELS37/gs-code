@@ -6,7 +6,7 @@ import {compileNativeModule} from "../src/native-codegen.mjs";
 import {renderNativeSource,renderNativeDeclaration} from "../src/native-source.mjs";
 import {nativeGraphSchema} from "../src/native-program-codec.mjs";
 import {createNativeVerifier} from "../src/native-proof.mjs";
-import {nativeFunctions as parser} from "../src/generated/native-parser.mjs";
+import {nativeFunctions as parser} from "../scripts/legacy-archive/generated/native-parser.mjs";
 
 test("native parser decisions cover all finite lexical and continuation states",()=>{
   for(let head=0;head<8;head++)for(const paren of [false,true])for(let call=0;call<4;call++){

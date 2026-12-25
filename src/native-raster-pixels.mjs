@@ -1,7 +1,7 @@
 // Transitional host binding. Sample operations and ordered span
 // execution run in the same GS program on WebAssembly and Linux.
 // The host transports material and geometry facts; it does not blend.
-import {kernelHex,semanticHash} from "./generated/native-raster-pixels.mjs";
+import {kernelHex,semanticHash} from "../scripts/legacy-archive/generated/native-raster-pixels.mjs";
 export const rasterPixelKernelHash=semanticHash;
 export const rasterPixelWorkspaceBytes=65536;
 const sampleCount=4096,programBase=16384,commandCapacity=256,commandWords=7,

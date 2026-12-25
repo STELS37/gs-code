@@ -3,7 +3,7 @@
 // The stable insertion-order chain links physical slots, not key copies.
 // Every new block and link patch is prepared before durable publication.
 import {projectStorageCoordinates,storageSharedSlotKernelModule,storageSharedKernelModule} from "./native-storage-lifetime.mjs";
-import {kernelHex} from "./generated/native-primary-directory.mjs";
+import {kernelHex} from "../scripts/legacy-archive/generated/native-primary-directory.mjs";
 import {kernelHex as residentHex} from "../scripts/legacy-archive/generated/native-primary-directory-resident.mjs";
 let residentModule;
 import {kernelHex as sortHex} from "../scripts/legacy-archive/generated/native-primary-sort.mjs";

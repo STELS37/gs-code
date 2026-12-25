@@ -1,6 +1,6 @@
 // The host ABI materializes compiler-owned GS rules once. No operator
 // arithmetic, signature policy or conditional selection is reimplemented here.
-import {nativeFunctions} from "./generated/native-semantics.mjs";
+import {nativeFunctions} from "../scripts/legacy-archive/generated/native-semantics.mjs";
 const construction=Object.create(null),signatures=Object.create(null),
   lazy=Object.create(null),strict=Object.create(null),reductions=Object.create(null);
 for(const [name,fn] of Object.entries(nativeFunctions)){

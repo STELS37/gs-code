@@ -2,7 +2,7 @@
 // Offsets are byte offsets in a caller-owned region. Lifetimes are
 // half-open intervals; the allocator never materializes the region.
 import {hashObject} from "./snapshot.mjs";
-import {nativeFunctions as storage} from "./generated/native-storage.mjs";
+import {nativeFunctions as storage} from "../scripts/legacy-archive/generated/native-storage.mjs";
 import {executeBuffer as rotateBuffer} from "../scripts/legacy-archive/generated/native-storage-rotate.mjs";
 import * as treeSeed from "../scripts/legacy-archive/generated/native-storage-tree.mjs";
 import {createStorageOwnershipRecords} from "./native-storage-ownership-records.mjs";

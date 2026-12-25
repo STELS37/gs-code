@@ -10,7 +10,7 @@ import {specializeNativeJointMoments,evaluateNativeMomentBatch} from "./native-p
 import {mapNativeExpressionGraph,encodeNativeExpressionGraph,shareNativeExpressionRoots,nativeExpressionGraphStats} from "./native-expression-graph.mjs";
 import {recurrencePolynomialTerms,termExpression} from "./native-recurrence.mjs";
 import {hashObject} from "./snapshot.mjs";
-import {nativeFunctions as laws} from "./generated/native-storage.mjs";
+import {nativeFunctions as laws} from "../scripts/legacy-archive/generated/native-storage.mjs";
 
 const variable=(name,type="int")=>({op:"var",type,name});
 const int=n=>({op:"literal",type:"int",value:String(n)});

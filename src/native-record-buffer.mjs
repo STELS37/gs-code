@@ -19,7 +19,7 @@ import {specializeNativeRecordConstants} from "./native-record-constants.mjs";
 import {compileRecordMachine} from "./native-record-machine.mjs";
 import {projectNativeRecordInternalCrypto} from "./native-record-crypto-machine.mjs";
 import {projectNativeRecordInternalVector} from "./native-record-vector-machine.mjs";
-import {nativeFunctions as storageLaws} from "./generated/native-storage.mjs";
+import {nativeFunctions as storageLaws} from "../scripts/legacy-archive/generated/native-storage.mjs";
 const fail=m=>{throw new Error("GS record buffer: "+m);};
 const SAFE=9007199254740991n,MIN=-(1n<<63n),MAX=(1n<<63n)-1n;
 const I32=0x7f,I64=0x7e,VOID=0x40;

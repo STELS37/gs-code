@@ -8,7 +8,7 @@ import {affineStateRecurrence} from "./native-recurrence-state.mjs";
 import {mapNativeExpressionGraph} from "./native-expression-graph.mjs";
 import {hashObject} from "./snapshot.mjs";
 import {kernelHex as polynomialHex,initialWords as polynomialWorkspace,
-  semanticHash as polynomialHash} from "./generated/native-word-polynomial.mjs";
+  semanticHash as polynomialHash} from "../scripts/legacy-archive/generated/native-word-polynomial.mjs";
 const word=n=>BigInt.asUintN(32,n),lit=n=>({op:"literal",type:"int",value:String(n)}),
   variable=name=>({op:"var",type:"int",name}),op=(name,...args)=>({op:name,type:"int",args});
 const arithmetic=Object.freeze({u32_add:"add",u32_sub:"sub",u32_mul:"mul"});

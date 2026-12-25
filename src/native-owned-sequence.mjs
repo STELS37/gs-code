@@ -12,7 +12,7 @@ import {nativeMultiRegionCandidate,prepareNativeMultiGraph,nativeMultiGraphEvent
 
 import {nativePointwiseCandidate,executeNativePointwiseGraph} from "./native-pointwise-graph.mjs";
 import {prepareNativeDenseGraph,prepareNativeFanoutGraph,finishNativeFanoutConsumers,prepareNativeAlgebraicGraph,nativeJointMomentCandidate} from "./native-dense-fusion.mjs";
-import {nativeFunctions as storageLaws} from "./generated/native-storage.mjs";
+import {nativeFunctions as storageLaws} from "../scripts/legacy-archive/generated/native-storage.mjs";
 
 const SAFE=9007199254740991n,U32=4294967295n,S32_MIN=-2147483648n,S32_MAX=2147483647n;
 const programs=new WeakMap();

@@ -5,7 +5,7 @@ import {inflateSync} from "node:zlib";
 import {compileNative} from "../src/native-language.mjs";
 import {createNativeVerifier} from "../src/native-proof.mjs";
 import {emitNativeModule} from "../src/native-codegen.mjs";
-import {nativeFunctions as k} from "../src/generated/native-raster.mjs";
+import {nativeFunctions as k} from "../scripts/legacy-archive/generated/native-raster.mjs";
 import {createNativeRasterSurface,rasterKernelHash} from "../src/native-raster.mjs";
 import {createNativeRasterScene,createNativeRasterPresentation} from "../src/native-raster-scene.mjs";
 import {encodeNativeRasterPNG} from "../src/native-raster-png.mjs";
@@ -19,7 +19,7 @@ const src=readFileSync(new URL("../src/selfhost/raster.gs",import.meta.url),"utf
 test("native raster algebra is proved and reproducibly compiled",async()=>{
   const p=compileNative(src);
   assert.equal(p.semanticHash,rasterKernelHash);
-  assert.equal(emitNativeModule(p),readFileSync(new URL("../src/generated/native-raster.mjs",import.meta.url),"utf8"));
+  assert.equal(emitNativeModule(p),readFileSync(new URL("../scripts/legacy-archive/generated/native-raster.mjs",import.meta.url),"utf8"));
   const v=await createNativeVerifier({solver:"native"});
   try{const r=await v.checkProgram(p);assert.equal(r.status,"proven");assert.equal(r.functions.length,4);}finally{await v.close();}
   for(let a=0n;a<=255n;a++)for(const s of [0n,1n,127n,255n])for(const d of [0n,64n,255n]){
@@ -1240,7 +1240,7 @@ test("GS pixel machine executes with and without optional raster fact budgets",a
 });
 
 test("GS pixel program executes all operations in the same standalone Linux and WebAssembly kernel",async()=>{
-  const {kernelHex,semanticHash}=await import("../src/generated/native-raster-pixels.mjs"),
+  const {kernelHex,semanticHash}=await import("../scripts/legacy-archive/generated/native-raster-pixels.mjs"),
     {manifest}=await import("../scripts/legacy-archive/generated/native-raster-pixels-linux.mjs"),
     {bootstrapTargets,emitBootstrapTarget}=await import("../src/selfhost/bootstrap-targets.mjs"),
     {readSelfhostSource}=await import("../src/selfhost/modules.mjs"),

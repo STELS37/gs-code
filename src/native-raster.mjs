@@ -1,7 +1,7 @@
 // Retained CPU rasterizer. No DOM, Canvas, GPU or external imaging library.
 // Coverage: 2x2 sample grid; geometry quantized to 1/256 device pixel.
 // Color: RGBA8 premultiplied per sample, ordered source-over, straight RGBA output.
-import {nativeFunctions as k,semanticHash} from "./generated/native-raster.mjs";
+import {nativeFunctions as k,semanticHash} from "../scripts/legacy-archive/generated/native-raster.mjs";
 import {createNativeGradientRamp,createNativeGradientAxis,rgbColor,nativeTransferRange,createNativePhaseTransfer} from "./native-material.mjs";
 import {withRasterPixelWorkspace,rasterPixelWorkspaceBytes} from "./native-raster-pixels.mjs";
 import {scanNativePolygonBand,decodeNativePolygonBandRow} from "./native-raster-geometry.mjs";

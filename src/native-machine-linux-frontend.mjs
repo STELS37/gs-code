@@ -1,8 +1,8 @@
 // One native process, one anonymous arena, two canonical GS entry calls.
 // The lexical trace is fused into token production. The parser consumes
 // the compacted tokens in place; no intermediate serialization occurs.
-import {nativeFunctions as gs} from "./generated/native-elf-record.mjs";
-import {nativeFunctions as elf} from "./generated/native-elf.mjs";
+import {nativeFunctions as gs} from "../scripts/legacy-archive/generated/native-elf-record.mjs";
+import {nativeFunctions as elf} from "../scripts/legacy-archive/generated/native-elf.mjs";
 import {buildNativeLinuxElf,createLinuxTemplateLinker} from "./native-machine-linux-container.mjs";
 import {linuxFrontendPlan,nativeFrontendProgram} from "./native-machine-linux-frontend-plan.mjs";
 import {linuxFrontendCommandEmitter} from "./native-machine-linux-frontend-command.mjs";

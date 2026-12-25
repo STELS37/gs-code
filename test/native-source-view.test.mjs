@@ -278,7 +278,7 @@ test("binding identities remain stable across body and contract order; legacy la
 });
 
 test("GS sparse edit tape agrees with direct source construction and offset mapping",async()=>{
-  const {nativeFunctions:k}=await import("../src/generated/native-source-view.mjs");
+  const {nativeFunctions:k}=await import("../scripts/legacy-archive/generated/native-source-view.mjs");
   const {nativeSequenceValue}=await import("../src/native-values.mjs");
   const chars=["a","Z"," ","\n","и","中","𐐀","😀","\ud800"];
   let seed=20261215;
@@ -377,7 +377,7 @@ test("shared exact dictionary does not conceal order-sensitive authored fallback
   assert.equal(canonicalizeNativeSourceView(view.source,profile).source,source);
 });
 test("GS owns the finite vocabulary and locale preference decisions",async()=>{
-  const {nativeFunctions:k}=await import("../src/generated/native-source-view.mjs");
+  const {nativeFunctions:k}=await import("../scripts/legacy-archive/generated/native-source-view.mjs");
   const rows=k.source_view_builtin_vocabulary().values;
   assert.equal(rows.length,360);
   const dictionary=new Map();

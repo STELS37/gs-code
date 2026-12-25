@@ -6,7 +6,7 @@ import {statSync,linkSync} from "node:fs";
 import path from "node:path";
 import {hashObject,digest} from "./snapshot.mjs";
 import {readNativeStateBlockFile} from "./native-state-block-pack.mjs";
-import {nativeFunctions as directoryGeometry} from "./generated/native-state-directory.mjs";
+import {nativeFunctions as directoryGeometry} from "../scripts/legacy-archive/generated/native-state-directory.mjs";
 import {createNativeChunkMembership} from "./native-chunk-membership.mjs";
 import {ensureDirectory,publishFile,publishCanonicalBytes,syncDirectory} from "./native-journal.mjs";
 import {lazyNativeSequence,lazyNativeTypedStorage,nativeSequenceCommonEdge,nativeSequenceEqualRange,nativeSequenceValues,isNativeSequence,createNativeIntegerPage,nativeSequenceDecimalValues} from "./native-persistent-sequence.mjs";

@@ -11,7 +11,7 @@ import {nativeResources,nativeResourceClient,reserveNativeWorkspace,quoteNativeW
 import {createStorageOwnership} from "./native-storage-lifetime.mjs";
 import {isNativeArithmeticRegion,createNativeIntegerBasis} from "./native-polynomial.mjs";
 import {createNativeDecisionGraph} from "./native-decision.mjs";
-import {nativeFunctions as costModel} from "./generated/native-optimization.mjs";
+import {nativeFunctions as costModel} from "../scripts/legacy-archive/generated/native-optimization.mjs";
 import {digest} from "./snapshot.mjs";
 import {nativeComponentIndex} from "./native-components.mjs";
 import {createNativeSequenceExecution} from "./native-sequence-demand.mjs";

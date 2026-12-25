@@ -7,8 +7,8 @@ import {nativeHttpRuntimeSource} from "./native-machine-linux-http.mjs";
 import {linuxRegionPlan} from "./native-machine-linux-regions-domain.mjs";
 import {buildNativeLinuxElf,createLinuxTemplateLinker} from "./native-machine-linux-container.mjs";
 import {checkNativeLinuxElfHeader} from "./native-machine-linux-header-verify.mjs";
-import {nativeFunctions as record} from "./generated/native-elf-record.mjs";
-import {nativeFunctions as elf} from "./generated/native-elf.mjs";
+import {nativeFunctions as record} from "../scripts/legacy-archive/generated/native-elf-record.mjs";
+import {nativeFunctions as elf} from "../scripts/legacy-archive/generated/native-elf.mjs";
 const source=path=>readFileSync(new URL(path,import.meta.url),"utf8");
 const hash=bytes=>createHash("sha256").update(bytes).digest("hex");
 export function nativeWebSocketRuntimeSource(){

@@ -64,3 +64,5 @@ Active scripts with live references (`live_ref_keep`, `napi_addon_or_tensor`, an
 - **Wave 4 (`GS-ZERO-NODE-GENERATED-WAVE4-RETIRE`):** Archived `16` additional `src/generated/*.mjs` files (`67 -> 51`) under `scripts/legacy-archive/generated/` (final `2` `*-linux.mjs` receipts, `6` zero-static-import modules, and `8` single-caller leaf modules).
 
 - **Wave 5 (`GS-ZERO-NODE-GENERATED-WAVE5-RETIRE`):** Archived `22` additional `src/generated/*.mjs` files (`51 -> 29`, `src_mjs` `428 -> 406`) under `scripts/legacy-archive/generated/` (zero-gate low-fan-in crypto/PQ, storage, primary-directory, search, emitter, unicode, and type-graph modules).
+
+- **Wave 6 (`GS-ZERO-NODE-GENERATED-WAVE6-RETIRE`):** Archived `18` zero-gate `src/generated/*.mjs` files (`29 -> 11`, `src_mjs` `406 -> 388`) under `scripts/legacy-archive/generated/`; only `11` gate-referenced files remain in `src/generated/`.

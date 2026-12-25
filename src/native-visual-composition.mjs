@@ -1,7 +1,7 @@
 // Exact parametric composition. Hard affine equations are reduced at
 // compile time; unconstrained degrees of freedom get reversible defaults.
 // The published plan contains only integer coefficients, no solver or UI.
-import {nativeFunctions as algebra} from "./generated/native-linear.mjs";
+import {nativeFunctions as algebra} from "../scripts/legacy-archive/generated/native-linear.mjs";
 const fail=m=>{throw new Error("GS composition "+m);};
 class CompositionConflict extends Error{
   constructor(){super("GS composition inconsistent relations");}

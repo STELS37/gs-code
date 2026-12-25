@@ -2,7 +2,7 @@
 // scanline crossing, winding and coverage-mask arithmetic. This module
 // only packs immutable contour edges and converts the returned tile masks
 // into the renderer's existing half-open span representation.
-import {kernelHex,semanticHash} from "./generated/native-raster-geometry.mjs";
+import {kernelHex,semanticHash} from "../scripts/legacy-archive/generated/native-raster-geometry.mjs";
 export const rasterGeometryKernelHash=semanticHash;
 export const rasterGeometryWorkspaceBytes=18434;
 const capacity=5121,edgeCapacity=4096,outputOffset=0,edgeOffset=capacity*2;
