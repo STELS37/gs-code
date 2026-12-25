@@ -509,6 +509,54 @@ jobs:
         run: |
           (cd selfhost-pure-gs/integrations/sql-guard-pure-gs && sha256sum -c SHA256SUMS)
           python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','./selfhost-pure-gs/integrations/sql-guard-pure-gs/sql_guard_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('SQL_GUARD_PURE_GS_GATE=PASS' if v=='1 40 40 0 1 1 1 1397836871' else f'SQL_GUARD_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 40 40 0 1 1 1 1397836871' else 1)"
+      - name: Verify pure-GS YAML 1.2 & TOML v1.0 parser gate (34/34, zero-libc)
+        run: |
+          (cd selfhost-pure-gs/integrations/yaml-toml-pure-gs && sha256sum -c SHA256SUMS)
+          python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','./selfhost-pure-gs/integrations/yaml-toml-pure-gs/yaml_toml_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('YAML_TOML_PURE_GS_GATE=PASS' if v=='1 34 34 0 1 1 1 1498697036' else f'YAML_TOML_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 34 34 0 1 1 1 1498697036' else 1)"
+      - name: Verify pure-GS RFC 9449 DPoP & RFC 8705 mTLS binding gate (38/38, zero-libc)
+        run: |
+          (cd selfhost-pure-gs/integrations/dpop-mtls-pure-gs && sha256sum -c SHA256SUMS)
+          python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','./selfhost-pure-gs/integrations/dpop-mtls-pure-gs/dpop_mtls_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('DPOP_MTLS_PURE_GS_GATE=PASS' if v=='1 38 38 0 1 1 1 1146113872' else f'DPOP_MTLS_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 38 38 0 1 1 1 1146113872' else 1)"
+      - name: Verify pure-GS RFC 5424 Syslog & redaction gate (36/36, zero-libc)
+        run: |
+          (cd selfhost-pure-gs/integrations/syslog-rfc5424-pure-gs && sha256sum -c SHA256SUMS)
+          python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','./selfhost-pure-gs/integrations/syslog-rfc5424-pure-gs/syslog_rfc5424_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('SYSLOG_RFC5424_PURE_GS_GATE=PASS' if v=='1 36 36 0 1 1 1 1398362933' else f'SYSLOG_RFC5424_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 36 36 0 1 1 1 1398362933' else 1)"
+      - name: Verify pure-GS RFC 2046 MIME multipart parser gate (40/40, zero-libc)
+        run: |
+          (cd selfhost-pure-gs/integrations/mime-multipart-pure-gs && sha256sum -c SHA256SUMS)
+          python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','./selfhost-pure-gs/integrations/mime-multipart-pure-gs/mime_multipart_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('MIME_MULTIPART_PURE_GS_GATE=PASS' if v=='1 40 40 0 1 1 1 1296649541' else f'MIME_MULTIPART_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 40 40 0 1 1 1 1296649541' else 1)"
+      - name: Verify pure-GS Myers diff & patch engine gate (40/40, zero-libc)
+        run: |
+          (cd selfhost-pure-gs/integrations/myers-diff-pure-gs && sha256sum -c SHA256SUMS)
+          python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','./selfhost-pure-gs/integrations/myers-diff-pure-gs/myers_diff_pure_gs_gate.elf'],input=struct.pack('<Q', 16384) + bytes(65536),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,63488)); print('MYERS_DIFF_PURE_GS_GATE=PASS' if v=='1 40 40 0 1 1 1 1297695814' else f'MYERS_DIFF_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 40 40 0 1 1 1 1297695814' else 1)"
+      - name: Verify pure-GS RFC 8392 CWT & RFC 9711 EAT token gate (40/40, zero-libc)
+        run: |
+          (cd selfhost-pure-gs/integrations/cwt-eat-pure-gs && sha256sum -c SHA256SUMS)
+          python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','./selfhost-pure-gs/integrations/cwt-eat-pure-gs/cwt_eat_pure_gs_gate.elf'],input=struct.pack('<Q', 16384) + bytes(65536),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,64000)); print('CWT_EAT_PURE_GS_GATE=PASS' if v=='1 40 40 0 1 1 1 1129534533' else f'CWT_EAT_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 40 40 0 1 1 1 1129534533' else 1)"
+      - name: Verify pure-GS RFC 5280 CRL & RFC 6960 OCSP revocation gate (38/38, zero-libc)
+        run: |
+          (cd selfhost-pure-gs/integrations/crl-ocsp-pure-gs && sha256sum -c SHA256SUMS)
+          python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','./selfhost-pure-gs/integrations/crl-ocsp-pure-gs/crl_ocsp_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('CRL_OCSP_PURE_GS_GATE=PASS' if v=='1 38 38 0 1 1 1 1330594640' else f'CRL_OCSP_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 38 38 0 1 1 1 1330594640' else 1)"
+      - name: Verify pure-GS ZIP64 archive codec & guard gate (40/40, zero-libc)
+        run: |
+          (cd selfhost-pure-gs/integrations/zip64-archive-pure-gs && sha256sum -c SHA256SUMS)
+          python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','./selfhost-pure-gs/integrations/zip64-archive-pure-gs/zip64_archive_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('ZIP64_ARCHIVE_PURE_GS_GATE=PASS' if v=='1 40 40 0 1 1 1 1514755126' else f'ZIP64_ARCHIVE_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 40 40 0 1 1 1 1514755126' else 1)"
+      - name: Verify pure-GS Redis RESP3 protocol codec gate (43/43, zero-libc)
+        run: |
+          (cd selfhost-pure-gs/integrations/resp3-pure-gs && sha256sum -c SHA256SUMS)
+          python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','./selfhost-pure-gs/integrations/resp3-pure-gs/resp3_pure_gs_gate.elf'],input=struct.pack('<Q', 16384) + bytes(65536),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,64000)); print('RESP3_PURE_GS_GATE=PASS' if v=='1 43 43 0 1 1 1 1380275000' else f'RESP3_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 43 43 0 1 1 1 1380275000' else 1)"
+      - name: Verify pure-GS RFC 6902/6901 JSON Patch & Pointer gate (40/40, zero-libc)
+        run: |
+          (cd selfhost-pure-gs/integrations/json-patch-pure-gs && sha256sum -c SHA256SUMS)
+          python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','./selfhost-pure-gs/integrations/json-patch-pure-gs/json_patch_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('JSON_PATCH_PURE_GS_GATE=PASS' if v=='1 40 40 0 1 1 1 1246773588' else f'JSON_PATCH_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 40 40 0 1 1 1 1246773588' else 1)"
+      - name: Verify pure-GS RFC 3261 SIP & RFC 8866 SDP parser gate (40/40, zero-libc)
+        run: |
+          (cd selfhost-pure-gs/integrations/sip-sdp-pure-gs && sha256sum -c SHA256SUMS)
+          python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','./selfhost-pure-gs/integrations/sip-sdp-pure-gs/sip_sdp_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('SIP_SDP_PURE_GS_GATE=PASS' if v=='1 40 40 0 1 1 1 1397313604' else f'SIP_SDP_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 40 40 0 1 1 1 1397313604' else 1)"
+      - name: Verify pure-GS WireGuard Noise_IKpsk2 & anti-replay gate (38/38, zero-libc)
+        run: |
+          (cd selfhost-pure-gs/integrations/wg-handshake-pure-gs && sha256sum -c SHA256SUMS)
+          python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','./selfhost-pure-gs/integrations/wg-handshake-pure-gs/wg_handshake_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('WG_HANDSHAKE_PURE_GS_GATE=PASS' if v=='1 38 38 0 1 1 1 1464290889' else f'WG_HANDSHAKE_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 38 38 0 1 1 1 1464290889' else 1)"
       - name: Run zero-Node pure-GS all-trees CI gate
         run: env -i PATH="" ./integration/all-trees-master-gate/gs_all_trees_ci_gate.elf .
   docs:
