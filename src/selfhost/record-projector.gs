@@ -124,7 +124,7 @@ iterate(tf_call_arg,n,(let c=tf_put(r==3?tf_p0(s,26):(r==5?tf_p0(s,22):s),303,np
 
 fn tf_count_gate(s:ints,k:int,t:int) -> ints
  ensures ints_len(result)==ints_len(s)
- = tf_tok(tf_t0(tf_l66(s,k,262144),86),13,0,0,t);
+ = tf_tok(tf_t0(tf_l66(s,k,524288),86),13,0,0,t);
 fn tf_spill_capture(s:ints,i:int,g:ints,node:int,n:int,k:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = let j=n-1-i,ty=tf_n(g,tf_n(g,node,8+j),1) in

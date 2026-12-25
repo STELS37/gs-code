@@ -700,5 +700,5 @@ fn ib_lex_finish(s0:ints,src:ints,n:int,ordinal:int) -> ints =
   ib_after_lex((ib_g(s0,0)!=1 ? s0 : ib_lex_end_go(s0,src,n,ib_g(s0,4),ib_g(s0,19))),src,ordinal);
 
 fn gs_source_inventory_build(s:ints,src:ints,n:int,ordinal:int) -> ints =
-  ints_len(s)!=1048576||n<1||n>ints_len(src)||n>262144 ? ints_set(s,0,0) :
+  ints_len(s)!=1048576||n<1||n>ints_len(src)||n>524288 ? ints_set(s,0,0) :
   ib_lex_finish(iterate(ib_lex_byte,n,ib_set2(ib_set2(ib_st(ib_set2(ib_set2(s,0,1,2,0),4,0,5,0),0),29,0,915001,0),915010,0,917503,0),src),src,n,ordinal);

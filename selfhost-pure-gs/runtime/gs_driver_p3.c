@@ -131,7 +131,7 @@ typedef struct {
 
 static const StageSpec STAGES[5] = {
     { "S1", "src/selfhost/source-inventory-builder.gs",
-            "native-source-inventory-builder-linux.elf",  "2", "1048576,262144,0" },
+            "native-source-inventory-builder-linux.elf",  "2", "1048576,524288,0" },
     { "S2", "src/selfhost/source-inventory-resolver.gs",
             "native-source-inventory-resolver-linux.elf", "8", "1048576,524288,0" },
     { "S3", "src/selfhost/record-projector.gs",
