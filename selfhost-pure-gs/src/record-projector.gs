@@ -134,7 +134,7 @@ let fnm=tf_g(s,3),ft=tf_f(g,fnm,3),ra=tf_region(g,fnm,a),
  seed=tf_qt(g,f,0)==3 && ft==3 && ra<0,
  noreg=tf_g(g,4)==-1 && ft==3 && tf_qt(g,f,0)!=3 in
 f<1 || f>=fnm || r!=tf_n(g,id,1) || n!=tf_f(g,f,2) || n<1 || n>20 || np<1 || np>24 || r==3 && !seed && !noreg && ra!=0 ? tf_bad(s) :
-iterate(tf_call_arg,n,(let c=tf_put(r==3?tf_p0(s,26):s,303,np,320+fnm,f) in seed?tf_node(c,a):c),g,id,n,f);
+iterate(tf_call_arg,n,(let c=tf_put(r==3?tf_p0(s,26):(r==5?tf_p0(s,22):s),303,np,320+fnm,f) in seed?tf_node(c,a):c),g,id,n,f);
 
 fn tf_apply(s:ints,g:ints,id:int) -> ints ensures ints_len(result)==ints_len(s) =
  let f=tf_find_fn(s,g,tf_n(g,id,4)) in
@@ -170,7 +170,7 @@ fn tf_iter_save(s:ints,owned:bool,f5:bool,acc:int) -> ints
  = owned ? s : f5 ? tf_st2(s,acc) : tf_t1(s,33,acc);
 fn tf_iter_pop(s:ints,owned:bool,f5:bool,acc:int) -> ints
  ensures ints_len(result)==ints_len(s)
- = owned ? tf_t0(s,26) : f5 ? tf_st2(s,acc) : tf_t1(s,33,acc);
+ = owned ? tf_t0(s,26) : f5 ? tf_st2(tf_t0(s,22),acc) : tf_t1(s,33,acc);
 fn tf_iter_load(s:ints,owned:bool,f5:bool,acc:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = owned ? tf_t1(tf_t0(s,32),32,1) : f5 ? tf_ld2(s,acc) : tf_t1(s,32,acc);
@@ -375,10 +375,10 @@ fn tf_public_param(s:ints,i:int,g:ints,f:int,np:int) -> ints
 fn tf_public_normalize(s:ints,g:ints,f:int,np:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = iterate(tf_public_param,tf_f(g,f,2),iterate(tf_public_save,np,s,np),g,f,np);
-fn tf_done(s:ints,own:bool,f:int) -> ints
+fn tf_done(s:ints,own:bool,is5:bool,f:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = tf_g(s,0)!=1 || tf_g(s,1)!=0 ? tf_bad(s) :
-   tf_t0(tf_label_now(tf_t0((own ? tf_t1(s,65,1) : s),305),320+f),306);
+   tf_t0(tf_label_now(tf_t0((own ? tf_t1(s,65,1) : s),is5 ? 23 : 305),320+f),306);
 // Optional proof-bound pure-scalar DAG lowering. Supports pure scalar ops,
 // short-circuit bool ops, and calls to earlier scalar helpers. Mark backward
 // in a 512-node window [lo,root], assign compact frame slots in s[16..527],
@@ -437,7 +437,7 @@ fn tp_op_call(s:ints,g:ints,id:int,np:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = let callee=tf_find_fn(s,g,tf_n(g,id,4)),arity=tf_n(g,id,5),
       pushed=iterate(tp_push_arg,arity,s,g,id,np) in
-  tf_tok(pushed,303,tf_np(g,callee),320+tf_g(s,3),callee);
+  (let c=tf_tok(pushed,303,tf_np(g,callee),320+tf_g(s,3),callee) in tf_f(g,callee,3)==5 ? tf_t0(c,22) : c);
 
 
 fn tp_tk4_end(z:ints,k:int) -> ints
@@ -548,12 +548,15 @@ ensures ints_len(result)==ints_len(s)
   tf_g(s,0)!=1 || sp<=0 ? s :
   let p=8208+4*(sp-1) in
   tp_le_exec(ints_set(s,9,sp-1),g,lo,span,np,tf_g(s,p),tf_g(s,p+1),tf_g(s,p+2),tf_g(s,p+3));
-fn tp_lazy_root_end(s1:ints,root:int,lo:int,np:int) -> ints
+fn tp_ld_root(s:ints,g:ints,root:int,slot:int) -> ints
+ensures ints_len(result)==ints_len(s)
+= tf_n(g,root,1)==5 ? tf_ld2(s,slot) : tf_t1(s,32,slot);
+fn tp_lazy_root_end(s1:ints,g:ints,root:int,lo:int,np:int) -> ints
 ensures ints_len(result)==ints_len(s1)
-= tf_g(s1,9)!=0 ? tf_bad(s1) : tf_t1(s1,32,np+tf_g(s1,16+(root-lo)));
+= tf_g(s1,9)!=0 ? tf_bad(s1) : tp_ld_root(s1,g,root,np+tf_g(s1,16+(root-lo)));
 fn tp_lazy_root(s:ints,g:ints,root:int,lo:int,span:int,np:int) -> ints
 ensures ints_len(result)==ints_len(s)
-= tp_lazy_root_end(iterate(tp_le_step,4096,tp_lw_push(ints_set(iterate(tp_em_clr,span,s),9,0),1,root,1,0),g,lo,span,np),root,lo,np);
+= tp_lazy_root_end(iterate(tp_le_step,4096,tp_lw_push(ints_set(iterate(tp_em_clr,span,s),9,0),1,root,1,0),g,lo,span,np),g,root,lo,np);
 fn tp_uc_inc(s:ints,j:int,g:ints,id:int,lo:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = let x=tf_n(g,id,6+j) in
@@ -568,12 +571,12 @@ fn tp_is_sh_br(a:int,i:int,g:ints,lo:int,s:ints) -> int
 fn tp_root_pick(s:ints,g:ints,root:int,lo:int,span:int,np:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = iterate(tp_is_sh_br,span,0,g,lo,s)==0 ? tp_lazy_root(s,g,root,lo,span,np) :
-  tf_t1(iterate(tp_row,span,s,g,lo),32,np+tf_g(s,16+(root-lo)));
+  tp_ld_root(iterate(tp_row,span,s,g,lo),g,root,np+tf_g(s,16+(root-lo)));
 fn tp_root(s:ints,g:ints,root:int,np:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = let lo=tf_g(s,6),span=root-lo+1 in
   iterate(tp_has_br_s,span,0,g,lo,s)==1 ? tp_root_pick(iterate(tp_uc_row,span,iterate(tp_bm_clr,span,s),g,lo),g,root,lo,span,np) :
-  tf_t1(iterate(tp_row,span,s,g,lo),32,np+tf_g(s,16+(root-lo)));
+  tp_ld_root(iterate(tp_row,span,s,g,lo),g,root,np+tf_g(s,16+(root-lo)));
 fn tp_assign_if(s:ints,span:int,g:ints) -> ints
 ensures ints_len(result)==ints_len(s)
 = tf_g(s,5)==1 ? iterate(tp_assign,span,s,g) : s;
@@ -586,7 +589,7 @@ ensures ints_len(result)==ints_len(s)
 fn tf_body(s:ints,g:ints,f:int,root:int,np:int,pub:bool,own:bool,forced:bool) -> ints ensures ints_len(result)==ints_len(s) =
  let ok=tf_g(s,5)==1,cnt=tf_g(s,7) in
  (forced && !ok ? tf_bad(s) :
- tf_done((forced || (!own && ok && np+cnt<=1024)) ? tp_root(tf_prologue(s,g,f,np,cnt,pub),g,root,np) : iterate(tf_tick_blk,2048,tf_node(tf_prologue(s,g,f,np,20,pub),root),g),own,f));
+ tf_done((forced || (!own && ok && np+cnt<=1024)) ? tp_root(tf_prologue(s,g,f,np,cnt,pub),g,root,np) : iterate(tf_tick_blk,2048,tf_node(tf_prologue(s,g,f,np,20,pub),root),g),own,tf_f(g,f,3)==5,f));
 fn tf_prep(s:ints,g:ints,f:int,root:int,np:int,pub:bool,own:bool,forced:bool) -> ints
 ensures ints_len(result)==ints_len(s)
 = own && !forced ? tf_body(s,g,f,root,np,pub,own,forced) :

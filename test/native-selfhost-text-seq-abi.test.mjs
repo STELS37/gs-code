@@ -63,27 +63,62 @@ test('text_slice slices and clamps bounds accurately', () => {
   assert.equal(empty.out.readBigInt64LE(0), 0n);
 });
 
-test('text_concat compiles and traps safely without bump arena', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'gs-text-concat-'));
+test('text_concat allocates in zero-libc mmap scratch arena without input regions', () => {
+  const { out } = compileAndRun('fn main() -> int = text_len(text_concat("foo", "bars"));', {
+    regions: 0,
+    scalars: 0,
+    scalarResult: true,
+  });
+  assert.equal(out.length, 8);
+  assert.equal(out.readBigInt64LE(0), 7n);
+});
+
+test('seq(text, ...) excludes type token from seq_len', () => {
+  const { out } = compileAndRun('fn main() -> int = seq_len(seq(text, "a", "b", "c"));');
+  assert.equal(out.length, 8);
+  assert.equal(out.readBigInt64LE(0), 3n);
+});
+
+test('two-word (ptr, len) ABI preserves text length across user calls and returns', () => {
+  const { out } = compileAndRun('fn id(s:text) -> text = s;\nfn main(c:int) -> int = text_len(id("abcde"));\n', {
+    regions: 0,
+    scalars: 1,
+    scalarResult: true,
+  });
+  assert.equal(out.length, 8);
+  assert.equal(out.readBigInt64LE(0), 5n);
+
+  const wrapped = compileAndRun(
+    'fn wrap(s:text) -> text = text_concat("[", text_concat(s, "]"));\nfn main() -> int = text_len(wrap("hello"));\n',
+    { regions: 0, scalars: 0, scalarResult: true }
+  );
+  assert.equal(wrapped.out.length, 8);
+  assert.equal(wrapped.out.readBigInt64LE(0), 7n);
+});
+
+test('all 4 previously failing unicode.gs text functions compile cleanly', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'gs-unicode-4-'));
   try {
-    const srcPath = join(dir, 't.gs');
-    const outPath = join(dir, 't.elf');
-    writeFileSync(srcPath, 'fn main() -> int = text_len(text_concat("foo", "bars"));\n');
-    execFileSync(compiler, [srcPath, outPath, '--regions', '0', '--scalars', '0', '--scalar-result'], { stdio: 'pipe' });
-    let status = 0;
-    try {
-      execFileSync(outPath, [], { input: Buffer.alloc(0), timeout: 5000 });
-    } catch (err) {
-      status = err.status;
+    const cases = [
+      ['36', 'unicode_key_hex_into', '1', '1'],
+      ['37', 'unicode_key_hex', '0', '1'],
+      ['38', 'unicode_identifier_key_step', '1', '2'],
+      ['39', 'unicode_identifier_key', '1', '0'],
+    ];
+    for (const [ord, name, reg, sca] of cases) {
+      const outPath = join(dir, `${name}.elf`);
+      execFileSync(compiler, [
+        join(repoRoot, 'src/selfhost/unicode.gs'),
+        outPath,
+        '--ordinal', ord,
+        '--regions', reg,
+        '--scalars', sca,
+        '--geo', '262144,0,0',
+        '--scalar-result',
+      ], { stdio: 'pipe' });
+      assert.ok(readFileSync(outPath).length > 0, `expected non-empty ELF for ${name}`);
     }
-    assert.equal(status, 3, 'expected safe bounds-check exit 3 when no bump region is provided');
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
-});
-
-test('seq(text, ...) compiles and executes cleanly', () => {
-  const { out } = compileAndRun('fn main() -> int = seq_len(seq(text, "a", "b", "c"));');
-  assert.equal(out.length, 8);
-  assert.ok(out.readBigInt64LE(0) >= 3n);
 });

@@ -281,7 +281,7 @@ fn ib_emit_call_mid_b(s:ints,ck:int,callee:int,argc:int,vsp:int,vb:int,oc:int,ne
 fn ib_emit_call(s:ints,ck:int,callee:int,argc:int) -> ints =
   let vsp=ib_g(s,14) in
   vsp<argc||argc<1 ? ib_fail(s) :
-  ck==15 ? (ib_row_alloc((ib_vp(s,vsp,argc)),30,argc,0,0,0)) :
+  ck==15 ? (ib_row_alloc((ib_vp(s,vsp,argc)),30,argc-1,0,0,0)) :
   let vb=368000+vsp-argc,oc=ib_g(s,8) in
   ck==21 ? ib_emit_ck21(s,vsp,vb,oc,argc) :
   argc>18 ? ib_fail(s) :

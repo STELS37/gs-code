@@ -30,7 +30,7 @@ fn rs_tref(g:ints,i:int,op:int,ref:int,count:int) -> int =
   op>=4&&op<=5 ? rs_hop4(g,rs_hop4(g,ref,count),count) : ref;
 fn rs_set_if(s:ints,c:bool,idx:int,v:int) -> ints ensures ints_len(result)==ints_len(s) = c ? ints_set(s,idx,v) : s;
 fn rs_mark_tgt(s:ints,i:int,g:ints) -> ints ensures ints_len(result)==ints_len(s) =
- let ib=4+5*i,op=rs_get(g,ib),count=rs_get(g,1),ref=rs_get(g,ib+3),trap=rs_get(g,ib+2),tb=(4+5*count)+4*op,tref=(op>=4 && op<=5 ? rs_tref(g,i,op,ref,count) : ref),ok=op>=0 && op<=307 && op!=29 && op!=27 && op!=28 && op!=25 && op!=24 in
+ let ib=4+5*i,op=rs_get(g,ib),count=rs_get(g,1),ref=rs_get(g,ib+3),trap=rs_get(g,ib+2),tb=(4+5*count)+4*op,tref=(op>=4 && op<=5 ? rs_tref(g,i,op,ref,count) : ref),ok=op>=0 && op<=307 && op!=29 && op!=27 && op!=28 && op!=25 && op!=24 && op!=23 && op!=22 in
  rs_set_if(rs_set_if(s,ok && (op!=5 || rs_is_and5(g,i,op,ref,count)==0) && rs_get(g,tb+2)>=0 && op!=300 && op!=301 && tref>=0 && tref<count,262144+tref,1),ok && (rs_get(g,tb+3)>=0 || op==303) && trap>=0 && trap<count,262144+trap,1);
 fn rs_is_66_as_pair(s:ints,g:ints,i:int,count:int) -> int =
   i+2<count && rs_tg(s,i+1)==0 && rs_tg(s,i+2)==0 &&
@@ -92,9 +92,9 @@ fn rs_f66as_calc(s:ints,i:int,g:ints,op:int,count:int,ref:int,trap:int,x:int,nop
 
 fn rs_span_chk(s:ints,i:int,g:ints,op:int,at:int,n:int,j:int,t:int,h:int,count:int,ref:int,trap:int,x:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let nt=op!=29 && op!=27 && op!=28 && op!=25 && op!=24 ? 1 : 0,
+  = let nt=op!=29 && op!=27 && op!=28 && op!=25 && op!=24 && op!=23 && op!=22 ? 1 : 0,
         f302=op==302 || op==307 ? 1 : 0,
-        el=(op==28 ? 95 : op==24 ? 47 : op==25 ? 3 : op==29 ? 38 : op==27 ? 8 : op==65 ? 2 : op==66 ? (trap==0 ? (x==0 ? 3 : 6) : (trap==-1 && x<0 ? 8 : 11)) : op==302 || op==307 ? n+5 : op==303 ? (x<=15 ? 26 : 29) : rs_is_pin_op(op,x)==1 ? (op>=32&&op<=33 ? (x==0 ? 1 : 2) : 4) : op>=32&&op<=33 && x>=4 && x<=15 ? 3 : n),
+        el=(op==28 ? 95 : op==24 ? 47 : op==25 ? 3 : op==23 ? 6 : op==22 ? 1 : op==29 ? 38 : op==27 ? 8 : op==65 ? 2 : op==66 ? (trap==0 ? (x==0 ? 3 : 6) : (trap==-1 && x<0 ? 8 : 11)) : op==302 || op==307 ? n+5 : op==303 ? (x<=15 ? 26 : 29) : rs_is_pin_op(op,x)==1 ? (op>=32&&op<=33 ? (x==0 ? 1 : 2) : 4) : op>=32&&op<=33 && x>=4 && x<=15 ? 3 : n),
         ne0=op==303 && (trap==rs_get(s,13) || trap==rs_get(s,14)) ? (x>=1 && x<=15 ? 16 : 23) : el
     in op<0 || op>307 || h<0 || h+el>=1835008 ||
        ((f302==1 || op==303) && (x<1 || x>24)) ||
@@ -167,8 +167,8 @@ fn rs_emit_stub_load_trap(s:ints,p:int,tgt:int) -> ints
     rs_w3(s1,o,1976730952,-379993343,tgt-(p+28));
 fn rs_emit_tramp(s:ints,k:int,base:int,lt_off:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let x=k+1,p=base+11*k,o=262144+p in
-    rs_put_i32(rs_put_i32(rs_put_i32(s,o,-998029223),o+4,8*x+15290624),o+7,lt_off-(p+11));
+  = let x=k+1,p=base+13*k,o=262144+p in
+    rs_b1w(rs_w2(s,o,-2092410047,1396768964+8*x*256),o+8,233,lt_off-(p+13));
 fn rs_trap_cnt(s:ints,i:int,g:ints) -> ints
   ensures ints_len(result)==ints_len(s)
   = let op=rs_tok(g,i,0) in
@@ -229,7 +229,7 @@ fn rs_emit_4054(s:ints,p:int,a:int,t:int,is54:int) -> ints
 fn rs_303_tail(s3:ints,o:int,p:int,t:int,k:int,is_t0:int,is_t1:int,stub_save:int,sh:int) -> ints ensures ints_len(result)==ints_len(s3) = (is_t0==1 || is_t1==1) ? ints_set(rs_b1w(s3,o+17,232,(is_t0==1?stub_save+42:stub_save+70)-(p+22)),o+22,80) : sh==1 ? rs_s3(rs_b1w(s3,o+k,232,(stub_save+22)-(p+k+5)),o+k+5,117,t<0?256+t:t,80) : ints_set(rs_put_i32(rs_put_i32(rs_b1w(s3,o+k,232,(stub_save+22)-(p+k+5)),o+k+5,34063),o+k+7,t),o+k+11,80);
 fn rs_emit_303_go(s2:ints,o:int,p:int,x:int,a:int,t:int,is_t0:int,is_t1:int,sp:int,stub_save:int,sh:int) -> ints
   ensures ints_len(result)==ints_len(s2)
-  = (is_t0==1 || is_t1==1) && x>=1 && sp==1 ? ints_set(rs_b1w(s2,o+10,232,((is_t0==1?stub_save+98:stub_save+263)+11*(x-1))-(p+15)),o+15,80) :
+  = (is_t0==1 || is_t1==1) && x>=1 && sp==1 ? ints_set(rs_b1w(s2,o+10,232,((is_t0==1?stub_save+98:stub_save+293)+13*(x-1))-(p+15)),o+15,80) :
     rs_303_tail(sp==1 ? rs_put_i32(s2,o+10,12878664+a*16777216) : rs_put_i32(rs_put_i32(s2,o+10,12878152),o+13,a),o,p,t,sp==1?14:17,is_t0,is_t1,stub_save,sh);
 
 fn rs_emit_303(s:ints,p:int,x:int,a:int,j:int,t:int,y:int,stub_save:int,sh:int) -> ints ensures ints_len(result)==ints_len(s) =
@@ -300,6 +300,8 @@ fn rs_write_op_go(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int,p:int,a
     op==29 ? (let o__97067=262144+p in rs_b2(rs_put_i32(rs_w4(rs_w4(s,o__97067,1480677697,1465276505,1976121676,-964081647),o__97067+16,-54032052,-1810913549,-1061810240,-1070529813),o__97067+32,131+240*256+x*65536+95*16777216),o__97067+36,94,80)) :
     op==24 ? (let o24=262144+p in rs_s3(rs_w3(rs_w4(rs_w4(s,o24,1480677697,-2058528679,1157856704,961134641),o24+16,1224965832,961136777,1224965833,961399177),o24+32,1292074696,21807497,-1054257728),o24+44,80,65,81)) :
     op==25 ? rs_s3(s,262144+p,88,90,80) :
+    op==23 ? rs_b2(rs_put_i32(s,262144+p,-768518055),262144+p+4,201,195) :
+    op==22 ? ints_set(s,262144+p,81) :
     op==27 ? rs_emit_rodata_lea(s,p,x,rs_get(s,11)) :
     rs_is_pin_op(op,x)==1 ? (op>=32&&op<=33 ? (x==0 ? ints_set(s,262144+p,op==32?83:91) : rs_b2(s,262144+p,65,(op==32?83:91)+x)) : rs_put_i32(s,262144+p,(x==0?72:76)+35584+(28+8*x)*65536+603979776)) :
     op==302 || op==307 ? rs_b1w(iterate(rs_fill,n,s,g,rs_get(s,4),262144+p),262144+p+n,232,rs_get(s,12)+22-(p+n+5)) :
@@ -344,7 +346,7 @@ fn rs_publish(s:ints,entry:int,g:ints) -> ints
     rs_publish_go(s,entry,g,pfrom,ints_len(g)-pfrom,rs_get(s,11));
 fn rs_after_stubs(s:ints,code_end:int,t0:int,t1:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = iterate(rs_emit_tramp,15,iterate(rs_emit_tramp,15,rs_emit_stub_load_trap(rs_emit_stub_load_trap(rs_put_i32(iterate(rs_emit_pin_ls,4,rs_b2(rs_put_i32(iterate(rs_emit_pin_ls,4,s,code_end,0),262144+code_end+16,609520968),262144+code_end+20,8,195),code_end+22,1),262144+code_end+38,-1009613496),code_end+42,t0),code_end+70,t1),code_end+98,code_end+42),code_end+263,code_end+70);
+  = iterate(rs_emit_tramp,15,iterate(rs_emit_tramp,15,rs_emit_stub_load_trap(rs_emit_stub_load_trap(rs_put_i32(iterate(rs_emit_pin_ls,4,rs_b2(rs_put_i32(iterate(rs_emit_pin_ls,4,s,code_end,0),262144+code_end+16,609520968),262144+code_end+20,8,195),code_end+22,1),262144+code_end+38,-1009613496),code_end+42,t0),code_end+70,t1),code_end+98,code_end+42),code_end+293,code_end+70);
 
 fn rs_after_span_go(s:ints,count:int,entry:int,g:ints,code_end:int,rbase:int) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -356,7 +358,7 @@ fn rs_after_span(s:ints,count:int,entry:int,g:ints) -> ints
   ensures ints_len(result)==ints_len(s)
   = rs_get(s,0)!=1 ? s :
     let code_end=rs_get(s,1) in
-    rs_after_span_go(s,count,entry,g,code_end,rs_align16(code_end+428));
+    rs_after_span_go(s,count,entry,g,code_end,rs_align16(code_end+488));
 fn rs_mark_sh(s:ints,i:int,raw:int,jt:int,p:int,end_off:int,ok:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let j0=jt-p-end_off in ok==1 && j0>=-128 && j0<=127 ? rs_set2(s,16+i,raw+67108864,15,1) : s;

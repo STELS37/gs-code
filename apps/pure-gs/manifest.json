@@ -2,7 +2,7 @@
   "schemaVersion": "pure-gs-revolution-v2",
   "eventDriven": "systemd.path(inotify)+CAS+auto-ABI",
   "stack": "stack64",
-  "s1_s5_bytes": 238419,
+  "s1_s5_bytes": 240261,
   "launcher_bytes": 9776,
   "apps": [
     {
