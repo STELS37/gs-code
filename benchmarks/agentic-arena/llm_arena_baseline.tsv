@@ -1,7 +1,7 @@
 lang	status	runtime	time_to_green_ms	p50_us	p95_us	peak_rss_kb	approx_src_tokens	llm_first_try_pass	llm_total_tokens
-gs	PASS	zero-libc-elf64	0.606	2187.7	2777.6	0	1722		
-python	PASS	Python 3.13.5	30.576	32659.5	95447.3	11824	69		
-typescript	PASS	node v22.23.5 (native strip-types)	105.507	106258.6	133183.4	65792	103		
-rust	SKIPPED_NO_DEFAULT_TOOLCHAIN	rustc							
-gs_arena52_native	PASS	zero-libc-elf64 (gs_driver_p3 52/52)	32.0	7306.0	20481.0	0	1904		
-gs_arena68_native	PASS	zero-libc-elf64 (gs_driver_p3 68/68)	13.0	3805.0	13569.0	0	2437		
+gs	PASS	zero-libc-elf64	1.265	1839.6	5004.2	12260	1743		
+python	PASS	Python 3.13.5	88.929	30443.8	88922.9	11856	69		
+typescript	PASS	node v22.23.5 (native strip-types)	114.813	114807.1	178665.7	65512	103		
+rust	PASS	rustc 1.98.1 (48a229cea 2026-09-01)	1050.413	1145.6	1424.0	12036	161		
+gs_arena52_native	PASS	zero-libc-elf64 (gs_driver_p3 52/52)	32	7306	20481	0	1904		
+gs_arena68_native	PASS	zero-libc-elf64 (gs_driver_p3 68/68)	13	3805	13569	0	2437		

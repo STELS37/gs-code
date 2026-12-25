@@ -105,46 +105,55 @@
   "extended_tasks_v2_count": 68,
   "languages": {
     "gs": {
-      "approx_source_tokens_heuristic": 1722,
+      "approx_source_tokens_heuristic": 1743,
       "bench_iters": 1000,
       "elf_bytes": 14168,
-      "p50_us": 2187.7,
-      "p95_us": 2777.6,
-      "peak_rss_kb_measured_subprocess": 0,
+      "p50_us": 1839.6,
+      "p95_us": 5004.2,
+      "peak_rss_kb_measured_subprocess": 12260,
       "runtime": "zero-libc-elf64",
-      "source_bytes_30_tasks": 6886,
+      "source_bytes_30_tasks": 6972,
       "status": "PASS",
       "tasks_passed_line": "AGENTIC_ARENA_ALL_PASS passed=30/30 o_nofollow=true",
-      "time_to_green_ms": 0.606
+      "time_to_green_ms": 1.265
     },
     "python": {
       "approx_source_tokens_heuristic": 69,
       "bench_iters": 1000,
-      "p50_us": 32659.5,
-      "p95_us": 95447.3,
-      "peak_rss_kb": 11824,
+      "p50_us": 30443.8,
+      "p95_us": 88922.9,
+      "peak_rss_kb": 11856,
       "result_checksum": "282296000",
       "runtime": "Python 3.13.5",
       "source_bytes": 274,
       "status": "PASS",
-      "time_to_green_ms": 30.576
+      "time_to_green_ms": 88.929
     },
     "rust": {
-      "detail": "error: rustup could not choose a version of rustc to run, because one wasn't specified explicitly, and no default is configured.",
-      "runtime": "rustc",
-      "status": "SKIPPED_NO_DEFAULT_TOOLCHAIN"
+      "approx_source_tokens_heuristic": 161,
+      "bench_iters": 1000,
+      "binary_bytes": 4514464,
+      "compile_ms": 1048.982,
+      "p50_us": 1145.6,
+      "p95_us": 1424.0,
+      "peak_rss_kb": 12036,
+      "result_checksum": "282296000",
+      "runtime": "rustc 1.98.1 (48a229cea 2026-09-01)",
+      "source_bytes": 641,
+      "status": "PASS",
+      "time_to_green_ms": 1050.413
     },
     "typescript": {
       "approx_source_tokens_heuristic": 103,
       "bench_iters": 1000,
-      "p50_us": 106258.6,
-      "p95_us": 133183.4,
-      "peak_rss_kb": 65792,
+      "p50_us": 114807.1,
+      "p95_us": 178665.7,
+      "peak_rss_kb": 65512,
       "result_checksum": "282296000",
       "runtime": "node v22.23.5 (native strip-types)",
       "source_bytes": 410,
       "status": "PASS",
-      "time_to_green_ms": 105.507
+      "time_to_green_ms": 114.813
     }
   },
   "llm_evaluation": {
@@ -155,6 +164,6 @@
     "note": "No external LLM API keys detected; live API scores intentionally left null (no fabrication).",
     "total_tokens_including_retries": null
   },
-  "schema": "gs-llm-arena-baseline-v2",
+  "schema": "gs-llm-arena-baseline-v3",
   "token_metric_note": "approx_source_tokens_heuristic = ceil(chars/4); NOT an external LLM billing count"
 }
