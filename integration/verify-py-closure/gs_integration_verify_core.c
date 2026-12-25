@@ -486,8 +486,8 @@ static i64 run_behavioral_probes(const char *root, u64 *out_probes) {
     static const char *const a2[] = { "py_wallet_payout_net", "1500000", "200000", "500000", 0 };
     static const char *const a3[] = { "py_tiered_withdrawal", "2", "100", 0 };
     static const char *const a4[] = { "--selftest", 0 };
-    static const char *const a5[] = { "verify-audit", "8", "0", "296", "15", 0 };
-    static const char *const a6[] = { "verify-audit", "9", "0", "296", "15", 0 };
+    static const char *const a5[] = { "verify-audit", "0", "0", "296", "15", 0 };
+    static const char *const a6[] = { "verify-audit", "1", "0", "296", "15", 0 };
     static const char *const a7[] = { "source_language", "eval", "2 + 3 * 4", 0 };
     static const char *const a8[] = { "crypto_codec", "sha256", "abc", 0 };
     static const char *const a9[] = { "module_policy", "path-topo", "move,line,cubic,close", 0 };
@@ -504,7 +504,7 @@ static i64 run_behavioral_probes(const char *root, u64 *out_probes) {
         { "integration/apps-zero-libc/zero_rewrite_settlement_verifier.elf", a2, 0, "\"result\":1000000" },
         { "integration/apps-zero-libc/zero_rewrite_settlement_verifier.elf", a3, 3, "\"rejected\"" },
         { "integration/live-node-audit/gs_live_node_audit.elf", a4, 0, "GS_LIVE_NODE_AUDIT_SELFTEST_OK" },
-        { "integration/live-node-audit/gs_live_node_audit.elf", a5, 0, "LIVE_NODE_AUDIT_PASS pkg=8 shell=0 covered=296/296 routes=15" },
+        { "integration/live-node-audit/gs_live_node_audit.elf", a5, 0, "LIVE_NODE_AUDIT_PASS pkg=0 shell=0 covered=296/296 routes=15" },
         { "integration/live-node-audit/gs_live_node_audit.elf", a6, 3, 0 },
         { "integration/native-runtime-dispatch/gs_nr_dispatch.elf", a7, 0, "14\n" },
         { "integration/native-runtime-dispatch/gs_nr_dispatch.elf", a8, 0, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" },
