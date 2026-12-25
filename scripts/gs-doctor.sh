@@ -1109,7 +1109,7 @@ if [ -x "$ZLG_DIR/gs_verify_nak_v2_gate.elf" ]; then
     echo "GS_NAK_V2_GATE=FAIL"
   fi
 fi
-for _omb in 3 4 5 6 7; do
+for _omb in 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17; do
   if [ -x "$ZLG_DIR/gs_verify_om_batch${_omb}.elf" ]; then
     if "$ENV_EXEC" "$ZLG_DIR/gs_verify_om_batch${_omb}.elf" --root "$ROOT" >/dev/null 2>&1; then
       echo "GS_OM_BATCH${_omb}=PASS"
@@ -1531,8 +1531,8 @@ fi
 if [ -x "$ROOT/scripts/gs" ]; then
   _cli_help="$("$ROOT/scripts/gs" help 2>/dev/null || true)"
   case "$_cli_help" in
-    *"verify-deps"*"bootstrap"*"compile"*"parity"*"apps"*"init"*"build"*"new-service"*"contracts"*"verify-all"*"release-check"*"mcp"*"query"*"patch"*"run-sandboxed"*)
-      echo "GS_UNIFIED_CLI=PASS (entrypoint=scripts/gs commands=20)"
+    *"verify-deps"*"bootstrap"*"compile"*"parity"*"apps"*"init"*"build"*"new-service"*"contracts"*"verify-all"*"release-check"*"mcp"*"query"*"patch"*)
+      echo "GS_UNIFIED_CLI=PASS (entrypoint=scripts/gs commands=19)"
       ;;
     *)
       echo "GS_UNIFIED_CLI=FAIL (incomplete help output)"

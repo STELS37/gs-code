@@ -64,5 +64,6 @@ Standalone static zero-libc x86-64 ELF64 replacements in `scripts/zero-libc-gene
 - **`gs_verify_om_batch5.elf`** — zero-libc (`O_NOFOLLOW`) integrity verifier for `integration/office-managers-zero-libc/batch5/` (`8` entries, `3` ELF64s); wired into `scripts/gs-doctor.sh` (`GS_OM_BATCH5=PASS`).
 - **`gs_verify_om_batch6.elf`** — zero-libc (`O_NOFOLLOW`) integrity verifier for `integration/office-managers-zero-libc/batch6/` (`8` entries, `3` ELF64s); wired into `scripts/gs-doctor.sh` (`GS_OM_BATCH6=PASS`).
 - **`gs_verify_om_batch7.elf`** — zero-libc (`O_NOFOLLOW`) integrity verifier for `integration/office-managers-zero-libc/batch7/` (`8` entries, `3` ELF64s); wired into `scripts/gs-doctor.sh` (`GS_OM_BATCH7=PASS`).
+- **`gs_verify_om_batch8.elf`–`gs_verify_om_batch17.elf`** — 10 zero-libc (`O_NOFOLLOW`) integrity verifiers for `integration/office-managers-zero-libc/batch8/`..`batch17/` (`8` entries, `3` ELF64s each; `80` entries, `30` ELF64s total); wired into `scripts/gs-doctor.sh` (`GS_OM_BATCH8=PASS`..`GS_OM_BATCH17=PASS`).
 - Invariants: `DET=true`, `INTERP=0`, `DYN_SEC=0`, `NEEDED=0`, `env -i PATH=""`, zero `.js`/`.mjs`/`.py`/`.mcpbackup` files in this directory.
 - Rebuild & verify: `sh scripts/zero-libc-generators/build_and_test.sh`.
