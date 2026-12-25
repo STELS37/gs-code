@@ -953,7 +953,8 @@ for _nc_dir in \
   integration/native-subsystems-zero-libc/gate \
   integration/native-dns-zero-libc \
   integration/native-storage-zero-libc \
-  integration/native-http-ipv6-zero-libc; do
+  integration/native-http-ipv6-zero-libc \
+  integration/native-verify-suite-zero-libc; do
   if [ -f "$ROOT/$_nc_dir/SHA256SUMS" ]; then
     NC_CHECKED=$((NC_CHECKED + 1))
     if ! verify_sha256sums "$ROOT/$_nc_dir"; then
@@ -1087,6 +1088,31 @@ if [ -x "$NC_HTTP6_GATE" ]; then
     echo "GS_NATIVE_HTTP_IPV6_WS_GATE=PASS"
   else
     echo "GS_NATIVE_HTTP_IPV6_WS_GATE=FAIL"
+    NC_RUN_FAIL=$((NC_RUN_FAIL + 1))
+  fi
+fi
+
+NC_VS_GATE="$ROOT/integration/native-verify-suite-zero-libc/gs_verify_suite_contract_gate.elf"
+if [ -x "$NC_VS_GATE" ]; then
+  _nvs_ok=1
+  _nvs_p1=$(pack_i64 5 "$S1_S5_CUR" 0 0 0 1000 25 25000 50 0 100 50 10 4 6 1 | "$ENV_EXEC" "$NC_VS_GATE" 2>/dev/null | unpack_i64) || _nvs_ok=0
+  [ "$_nvs_p1" = "0" ] || _nvs_ok=0
+  _nvs_p2=$(pack_i64 5 "$S1_S5_CUR" 0 0 0 0 25 0 -10 0 100 0 4 10 6 1 | "$ENV_EXEC" "$NC_VS_GATE" 2>/dev/null | unpack_i64) || _nvs_ok=0
+  [ "$_nvs_p2" = "0" ] || _nvs_ok=0
+  _nvs_p3=$(pack_i64 5 "$S1_S5_CUR" 0 0 0 -5 10 0 150 0 100 100 -3 7 10 1 | "$ENV_EXEC" "$NC_VS_GATE" 2>/dev/null | unpack_i64) || _nvs_ok=0
+  [ "$_nvs_p3" = "0" ] || _nvs_ok=0
+  _nvs_e1=$(pack_i64 4 "$S1_S5_CUR" 0 0 0 1000 25 25000 50 0 100 50 10 4 6 1 | "$ENV_EXEC" "$NC_VS_GATE" 2>/dev/null | unpack_i64) || _nvs_ok=0
+  [ "$_nvs_e1" = "1301" ] || _nvs_ok=0
+  _nvs_e2=$(pack_i64 5 "$S1_S5_CUR" 1 0 0 1000 25 25000 50 0 100 50 10 4 6 1 | "$ENV_EXEC" "$NC_VS_GATE" 2>/dev/null | unpack_i64) || _nvs_ok=0
+  [ "$_nvs_e2" = "1302" ] || _nvs_ok=0
+  _nvs_e3=$(pack_i64 5 "$S1_S5_CUR" 0 0 0 1000 25 999 50 0 100 50 10 4 6 1 | "$ENV_EXEC" "$NC_VS_GATE" 2>/dev/null | unpack_i64) || _nvs_ok=0
+  [ "$_nvs_e3" = "1303" ] || _nvs_ok=0
+  _nvs_e8=$(pack_i64 5 "$S1_S5_CUR" 0 0 0 1000 25 25000 50 0 100 50 10 4 6 0 | "$ENV_EXEC" "$NC_VS_GATE" 2>/dev/null | unpack_i64) || _nvs_ok=0
+  [ "$_nvs_e8" = "1308" ] || _nvs_ok=0
+  if [ "$_nvs_ok" -eq 1 ]; then
+    echo "GS_NATIVE_VERIFY_SUITE_GATE=PASS"
+  else
+    echo "GS_NATIVE_VERIFY_SUITE_GATE=FAIL"
     NC_RUN_FAIL=$((NC_RUN_FAIL + 1))
   fi
 fi
