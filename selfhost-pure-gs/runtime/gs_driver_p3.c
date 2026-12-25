@@ -2530,7 +2530,7 @@ static int ef_span_eq(const u8 *buf, u64 pos, u64 len, const char *lit) {
 
 static i32 ef_name_to_bit(const u8 *buf, u64 pos, u64 len) {
     if (ef_span_eq(buf, pos, len, "time") || ef_span_eq(buf, pos, len, "clock") || ef_span_eq(buf, pos, len, "clock_gettime")) return EF_TIME;
-    if (ef_span_eq(buf, pos, len, "fs_ro") || ef_span_eq(buf, pos, len, "fs_read") || ef_span_eq(buf, pos, len, "stdin") || ef_span_eq(buf, pos, len, "read") || ef_span_eq(buf, pos, len, "close") || ef_span_eq(buf, pos, len, "fstat") || ef_span_eq(buf, pos, len, "lseek")) return EF_FS_RO;
+    if (ef_span_eq(buf, pos, len, "fs_ro") || ef_span_eq(buf, pos, len, "fs_read") || ef_span_eq(buf, pos, len, "stdin") || ef_span_eq(buf, pos, len, "read") || ef_span_eq(buf, pos, len, "close") || ef_span_eq(buf, pos, len, "fstat") || ef_span_eq(buf, pos, len, "lseek") || ef_span_eq(buf, pos, len, "getdents64")) return EF_FS_RO;
     if (ef_span_eq(buf, pos, len, "fs_rw") || ef_span_eq(buf, pos, len, "fs_write") || ef_span_eq(buf, pos, len, "openat") || ef_span_eq(buf, pos, len, "write") || ef_span_eq(buf, pos, len, "stdout") || ef_span_eq(buf, pos, len, "fsync")) return EF_FS_RW;
     if (ef_span_eq(buf, pos, len, "net_tcp") || ef_span_eq(buf, pos, len, "net_unix") || ef_span_eq(buf, pos, len, "socket") || ef_span_eq(buf, pos, len, "connect") || ef_span_eq(buf, pos, len, "sendto") || ef_span_eq(buf, pos, len, "recvfrom")) return EF_NET_TCP;
     if (ef_span_eq(buf, pos, len, "mem") || ef_span_eq(buf, pos, len, "mmap") || ef_span_eq(buf, pos, len, "munmap") || ef_span_eq(buf, pos, len, "brk")) return EF_MEM;
@@ -2551,6 +2551,7 @@ static const char *ef_bit_name(i32 mask) {
 static i32 ef_intrinsic_req(const u8 *buf, u64 pos, u64 len) {
     if (ef_span_eq(buf, pos, len, "sys_clock_gettime")) return EF_TIME;
     if (ef_span_eq(buf, pos, len, "sys_openat_ro"))     return EF_FS_RO | EF_FS_RW;
+    if (ef_span_eq(buf, pos, len, "sys_getdents64"))    return EF_FS_RO | EF_FS_RW;
     if (ef_span_eq(buf, pos, len, "sys_openat"))        return EF_FS_RO | EF_FS_RW;
     if (ef_span_eq(buf, pos, len, "sys_openat_rw"))     return EF_FS_RW;
     if (ef_span_eq(buf, pos, len, "sys_read"))          return EF_FS_RO | EF_FS_RW | EF_NET_TCP;
@@ -2901,6 +2902,9 @@ static void cmd_compile(int argc, char **argv, char **envp) {
     int zero_owned = 0;
     int isolate = 1;
     int cli_entry = 0;
+    int wide_rpc = 0;
+    int sys_fs_dir = 0;
+    int sys_crypto = 0;
     int resolve_imports = 1;
     int emit_bpf_info = 0;
     i32 effect_mask = 0;
@@ -2920,6 +2924,9 @@ static void cmd_compile(int argc, char **argv, char **envp) {
         else if (str_eq(argv[i], "--zero-owned")) { zero_owned = 1; }
         else if (str_eq(argv[i], "--no-isolate")) { isolate = 0; }
         else if (str_eq(argv[i], "--cli")) { cli_entry = 1; }
+        else if (str_eq(argv[i], "--wide-rpc")) { wide_rpc = 1; }
+        else if (str_eq(argv[i], "--sys-fs-dir")) { sys_fs_dir = 1; }
+        else if (str_eq(argv[i], "--sys-crypto")) { sys_crypto = 1; }
         else if (str_eq(argv[i], "--emit-bpf-info")) { emit_bpf_info = 1; }
         else if (str_eq(argv[i], "--no-imports")) { resolve_imports = 0; }
         else if (str_eq(argv[i], "--gen-dir") && i + 1 < argc) { gen_dir = argv[++i]; }
@@ -3149,7 +3156,14 @@ static void cmd_compile(int argc, char **argv, char **envp) {
     av[n++] = (char *)(result_scalar ? "--scalar-result" : "--region-result");
     if (zero_owned) av[n++] = (char *)"--zero-owned";
     if (!isolate) av[n++] = (char *)"--no-isolate";
+    if (sys_fs_dir && !(effect_mask & (EF_FS_RO | EF_FS_RW))) {
+        emit_gs_err("E_EFFECT_MISSING", src, 1, 1, "--sys-fs-dir_requires_effect_fs_ro_or_fs_rw_rc_-205");
+        gs_sys_exit_group(51);
+    }
     if (cli_entry) av[n++] = (char *)"--cli";
+    if (wide_rpc) av[n++] = (char *)"--wide-rpc";
+    if (sys_fs_dir) av[n++] = (char *)"--sys-fs-dir";
+    if (sys_crypto) av[n++] = (char *)"--sys-crypto";
     if (effect_mask != 0) { av[n++] = (char *)"--effect-mask"; av[n++] = effect_mask_str; }
     av[n] = 0;
 

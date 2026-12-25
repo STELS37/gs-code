@@ -552,10 +552,10 @@ fn sv_choice(s:ints,n:int,c:int,a:int,b:int) -> ints
 fn sv_frame(n:int,depth:int) -> int
   ensures result==sl_demand_base(n)+10*(depth-1);
 
-fn sv_read_key(s:ints,view:int,index:int,fallback:int) -> ints
+fn sv_read_key(s:ints,vw:int,index:int,fallback:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(
-    s,16,view),17,index),18,fallback),19,0),20,0),21,0);
+    s,16,vw),17,index),18,fallback),19,0),20,0),21,0);
 
 // Every structural observation uses one continuation geometry and
 // exact memo protocol. The operation kind is part of the memo key.
@@ -587,12 +587,12 @@ fn sv_demand_publish(s:ints,n:int,row:int,kind:int) -> ints
     sl_memo_publish(sl_application_hash(sv_read_key(s,ints_get(s,at,0),
       ints_get(s,at+1,0),ints_get(s,at+2,0)),-1-kind),n,-1-kind,row);
 
-fn sv_request(s:ints,n:int,view:int,index:int,fallback:int) -> ints
+fn sv_request(s:ints,n:int,vw:int,index:int,fallback:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = ints_get(s,0,2)!=0 ? s :
-    (sa_row_type(s,view)!=4 && sa_row_type(s,view)!=3) || sa_row_type(s,index)!=1 || !sv_value_type(sa_row_type(s,fallback)) ?
-      arena_set2(s,0,2,7,view) :
-    sv_demand(s,n,view,index,fallback,0);
+    (sa_row_type(s,vw)!=4 && sa_row_type(s,vw)!=3) || sa_row_type(s,index)!=1 || !sv_value_type(sa_row_type(s,fallback)) ?
+      arena_set2(s,0,2,7,vw) :
+    sv_demand(s,n,vw,index,fallback,0);
 
 fn sv_read_pop(s:ints,depth:int,row:int) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -615,31 +615,31 @@ fn sv_valid_end(s:ints,n:int,low:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = sv_and(s,n,low,ints_get(s,10,0));
 
-fn sv_valid_high(s:ints,n:int,view:int,index:int) -> ints
+fn sv_valid_high(s:ints,n:int,vw:int,index:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = sv_valid_end(sv_compare(s,n,7,index,sv_length(s,view)),n,ints_get(s,10,0));
+  = sv_valid_end(sv_compare(s,n,7,index,sv_length(s,vw)),n,ints_get(s,10,0));
 
 fn sv_is_one(s:ints,row:int) -> bool
   ensures result==(sv_op(s,row)==2 && sv_fact(s,row,3)==1 &&
     sv_fact(s,row,4)==0 && sv_fact(s,row,5)==0 && sv_fact(s,row,6)==0 &&
     sv_fact(s,row,7)==0 && sv_fact(s,row,8)==0 && sv_fact(s,row,9)==0 && sv_fact(s,row,10)==0);
 
-fn sv_valid_low(s:ints,n:int,view:int,index:int) -> ints
+fn sv_valid_low(s:ints,n:int,vw:int,index:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = sv_is_one(s,sv_length(s,view)) ? sv_compare(s,n,11,index,ints_get(s,10,0)) :
-    sv_valid_high(sv_compare(s,n,10,index,ints_get(s,10,0)),n,view,index);
+  = sv_is_one(s,sv_length(s,vw)) ? sv_compare(s,n,11,index,ints_get(s,10,0)) :
+    sv_valid_high(sv_compare(s,n,10,index,ints_get(s,10,0)),n,vw,index);
 
-fn sv_valid_index(s:ints,n:int,view:int,index:int) -> ints
+fn sv_valid_index(s:ints,n:int,vw:int,index:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = sv_valid_low(sv_number(s,n,0),n,view,index);
+  = sv_valid_low(sv_number(s,n,0),n,vw,index);
 
-fn sv_uniform_value(s:ints,n:int,view:int,fallback:int) -> ints
+fn sv_uniform_value(s:ints,n:int,vw:int,fallback:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = sv_finish_value(sr_select_value(s,n,ints_get(s,10,0),sv_uniform(s,view),fallback),n);
+  = sv_finish_value(sr_select_value(s,n,ints_get(s,10,0),sv_uniform(s,vw),fallback),n);
 
-fn sv_read_uniform(s:ints,n:int,view:int,index:int,fallback:int) -> ints
+fn sv_read_uniform(s:ints,n:int,vw:int,index:int,fallback:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = sv_uniform_value(sv_valid_index(s,n,view,index),n,view,fallback);
+  = sv_uniform_value(sv_valid_index(s,n,vw,index),n,vw,fallback);
 
 fn sv_read_element(s:ints,n:int,test:int,item:int,base:int,index:int) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -657,9 +657,9 @@ fn sv_append_test(s:ints,n:int,prefix:int,item:int,index:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = sv_read_tested(sv_compare(s,n,11,index,ints_get(s,10,0)),n,item,prefix,index);
 
-fn sv_read_append(s:ints,n:int,view:int,index:int) -> ints
+fn sv_read_append(s:ints,n:int,vw:int,index:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let prefix=sv_fact(s,view,1),item=sv_fact(s,view,2) in
+  = let prefix=sv_fact(s,vw,1),item=sv_fact(s,vw,2) in
     sv_append_test(prefix==0 ? sv_number(s,n,0) : ints_set(s,10,sv_length(s,prefix)),
       n,prefix,item,index);
 
@@ -671,10 +671,10 @@ fn sv_update_equal(s:ints,n:int,base:int,at:int,item:int,index:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = sv_update_test(sv_compare(s,n,11,index,at),n,item,base,index,ints_get(s,10,0));
 
-fn sv_read_update(s:ints,n:int,view:int,index:int) -> ints
+fn sv_read_update(s:ints,n:int,vw:int,index:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = sv_update_equal(sv_valid_index(s,n,view,index),n,
-      sv_fact(s,view,1),sv_fact(s,view,2),sv_fact(s,view,3),index);
+  = sv_update_equal(sv_valid_index(s,n,vw,index),n,
+      sv_fact(s,vw,1),sv_fact(s,vw,2),sv_fact(s,vw,3),index);
 
 // Branch continuations store only requested coordinates. The single
 // repeated-view case needs one transformed index, not two traversals.
@@ -704,9 +704,9 @@ fn sv_concat_test(s:ints,n:int,a:int,b:int,index:int,length:int) -> ints
     sv_op(s,test)==18 ? sv_read_branch(s,n,test,a,index,b,index) :
     sv_concat_shift(sv_arithmetic(s,n,4,index,length),n,a,b,index,test);
 
-fn sv_read_concat(s:ints,n:int,view:int,index:int) -> ints
+fn sv_read_concat(s:ints,n:int,vw:int,index:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let a=sv_fact(s,view,1),b=sv_fact(s,view,2),length=sv_length(s,a) in
+  = let a=sv_fact(s,vw,1),b=sv_fact(s,vw,2),length=sv_length(s,a) in
     sv_concat_test(sv_compare(s,n,7,index,length),n,a,b,index,length);
 
 fn sv_region(s:ints,n:int,op:int,pointer:int,count:int) -> ints
@@ -714,11 +714,11 @@ fn sv_region(s:ints,n:int,op:int,pointer:int,count:int) -> ints
   = op==44 ? sv_sequence_row(s,n,44,pointer,count,0,count,0,0,sl_row_limit()+1) :
     sv_typed_view(s,n,45,pointer,count,0,3,count,0,0,sl_row_limit()+1);
 
-fn sv_region_element(s:ints,n:int,view:int,index:int,fallback:int) -> ints
+fn sv_region_element(s:ints,n:int,vw:int,index:int,fallback:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = sa_row_type(s,fallback)!=1 ? arena_set2(s,0,2,7,view) :
-    sv_finish_value(sv_row(s,n,sv_op(s,view)==44 ? 42 : 43,
-      sv_fact(s,view,1),sv_length(s,view),index,fallback,0,0),n);
+  = sa_row_type(s,fallback)!=1 ? arena_set2(s,0,2,7,vw) :
+    sv_finish_value(sv_row(s,n,sv_op(s,vw)==44 ? 42 : 43,
+      sv_fact(s,vw,1),sv_length(s,vw),index,fallback,0,0),n);
 
 // A text slice is another immutable coordinate view. Clamp both ends
 // before subtraction. An invalid demand receives the original fallback;
@@ -783,41 +783,41 @@ fn sv_slice_read_final(s:ints,n:int,base:int,valid:int,shifted:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = sv_slice_read_shifted(sv_pick(s,n,valid,shifted,ints_get(s,10,0)),n,base);
 
-fn sv_slice_read_add(s:ints,n:int,view:int,valid:int) -> ints
+fn sv_slice_read_add(s:ints,n:int,vw:int,valid:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = sv_slice_read_final(sv_negative_one(s,n),n,sv_fact(s,view,1),valid,ints_get(s,10,0));
+  = sv_slice_read_final(sv_negative_one(s,n),n,sv_fact(s,vw,1),valid,ints_get(s,10,0));
 
-fn sv_slice_read_safe(s:ints,n:int,view:int,valid:int) -> ints
+fn sv_slice_read_safe(s:ints,n:int,vw:int,valid:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = sv_slice_read_add(sv_arithmetic(s,n,3,sv_fact(s,view,2),ints_get(s,10,0)),n,view,valid);
+  = sv_slice_read_add(sv_arithmetic(s,n,3,sv_fact(s,vw,2),ints_get(s,10,0)),n,vw,valid);
 
-fn sv_slice_read_zero(s:ints,n:int,view:int,index:int,valid:int) -> ints
+fn sv_slice_read_zero(s:ints,n:int,vw:int,index:int,valid:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = sv_slice_read_safe(sv_pick(s,n,valid,index,ints_get(s,10,0)),n,view,valid);
+  = sv_slice_read_safe(sv_pick(s,n,valid,index,ints_get(s,10,0)),n,vw,valid);
 
-fn sv_slice_read_valid(s:ints,n:int,view:int,index:int) -> ints
+fn sv_slice_read_valid(s:ints,n:int,vw:int,index:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = sv_op(s,ints_get(s,10,0))==17 ?
     sv_finish_read(s,n,ints_get(s,sv_frame(n,ints_get(s,11,0))+2,0)) :
-    sv_slice_read_zero(sv_number(s,n,0),n,view,index,ints_get(s,10,0));
+    sv_slice_read_zero(sv_number(s,n,0),n,vw,index,ints_get(s,10,0));
 
-fn sv_read_slice(s:ints,n:int,view:int,index:int) -> ints
+fn sv_read_slice(s:ints,n:int,vw:int,index:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = sv_slice_read_valid(sv_valid_index(s,n,view,index),n,view,index);
+  = sv_slice_read_valid(sv_valid_index(s,n,vw,index),n,vw,index);
 
 fn sv_read_open(s:ints,n:int,frame:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let view=ints_get(s,frame,0),index=ints_get(s,frame+1,0),
-      fallback=ints_get(s,frame+2,0),op=sv_op(s,view) in
-    op==44 || op==45 ? sv_region_element(s,n,view,index,fallback) :
+  = let vw=ints_get(s,frame,0),index=ints_get(s,frame+1,0),
+      fallback=ints_get(s,frame+2,0),op=sv_op(s,vw) in
+    op==44 || op==45 ? sv_region_element(s,n,vw,index,fallback) :
     op==20 ? sv_finish_read(s,n,fallback) :
-    sv_uniform(s,view)>0 ? sv_read_uniform(s,n,view,index,fallback) :
-    op==21 ? sv_read_append(s,n,view,index) :
-    op==22 ? sv_read_concat(s,n,view,index) :
-    op==23 ? sv_read_update(s,n,view,index) :
-    op==49 ? sv_read_slice(s,n,view,index) :
-    op==24 ? sv_read_branch(s,n,sv_fact(s,view,1),
-      sv_fact(s,view,2),index,sv_fact(s,view,3),index) : arena_set2(s,0,2,7,view);
+    sv_uniform(s,vw)>0 ? sv_read_uniform(s,n,vw,index,fallback) :
+    op==21 ? sv_read_append(s,n,vw,index) :
+    op==22 ? sv_read_concat(s,n,vw,index) :
+    op==23 ? sv_read_update(s,n,vw,index) :
+    op==49 ? sv_read_slice(s,n,vw,index) :
+    op==24 ? sv_read_branch(s,n,sv_fact(s,vw,1),
+      sv_fact(s,vw,2),index,sv_fact(s,vw,3),index) : arena_set2(s,0,2,7,vw);
 
 fn sv_read_step(s:ints,n:int) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -836,9 +836,9 @@ fn sv_read_started(s:ints) -> ints
   ensures ints_len(result)==ints_len(s)
   = ints_get(s,11,0)==0 ? sl_bind_value(s) : s;
 
-fn sv_read_start(s:ints,n:int,view:int,index:int,fallback:int) -> ints
+fn sv_read_start(s:ints,n:int,vw:int,index:int,fallback:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = sv_read_started(sv_request(s,n,view,index,fallback));
+  = sv_read_started(sv_request(s,n,vw,index,fallback));
 
 // Named products use a compressed persistent binary radix map over
 // exact symbol identities. A branch is identified by its dyadic split
@@ -1295,14 +1295,14 @@ fn sv_negative_one(s:ints,n:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = sl_intern_value(iterate(sv_negative_one_byte,8,sv_row_prepare(s,2,0,0,0,0,0,0)),n);
 
-fn sv_text_at(s:ints,n:int,view:int,index:int) -> ints
+fn sv_text_at(s:ints,n:int,vw:int,index:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = sa_row_type(s,view)!=3 ? arena_set2(s,0,2,7,view) :
-    sv_text_at_ready(sv_negative_one(s,n),n,view,index);
+  = sa_row_type(s,vw)!=3 ? arena_set2(s,0,2,7,vw) :
+    sv_text_at_ready(sv_negative_one(s,n),n,vw,index);
 
-fn sv_text_at_ready(s:ints,n:int,view:int,index:int) -> ints
+fn sv_text_at_ready(s:ints,n:int,vw:int,index:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = sv_read_start(s,n,view,index,ints_get(s,10,0));
+  = sv_read_start(s,n,vw,index,ints_get(s,10,0));
 
 fn sv_template(s:ints,t:ints,n:int,at:int,frame:int,op:int) -> ints
   ensures ints_len(result)==ints_len(s)

@@ -8,7 +8,10 @@ set -eu
 
 REPO_ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
 COMPILER="$REPO_ROOT/scripts/gs-selfhost-compile.sh"
-TMPDIR_WAVE1="$(mktemp -d "/tmp/gs-skip-abi-wave1.XXXXXX")"
+mkdir -p "$REPO_ROOT/.gs-cache"
+TMPDIR_WAVE1="$REPO_ROOT/.gs-cache/.gs-skip-abi-wave1-$$"
+rm -rf "$TMPDIR_WAVE1"
+mkdir -p "$TMPDIR_WAVE1"
 trap 'rm -rf "$TMPDIR_WAVE1"' EXIT HUP INT TERM
 
 # Pack a small non-negative integer (0..255) as little-endian u64 (8 bytes).
@@ -141,11 +144,21 @@ compile_real() {
   geo="$6"
   rflag="$7"
   dep="$8"
-  ord="$(sh "$REPO_ROOT/scripts/gs-resolve-ordinal.sh" "$REPO_ROOT/$src" "$fn_name")"
   elf="$TMPDIR_WAVE1/real_$label.elf"
   if [ -n "$dep" ]; then
-    sh "$COMPILER" "$REPO_ROOT/$src" "$elf" --dep "$REPO_ROOT/$dep" --ordinal "$ord" --regions "$regs" --scalars "$scs" --geo "$geo" "$rflag" >/dev/null
+    comb="$TMPDIR_WAVE1/comb_$label.gs"
+    : > "$comb"
+    set --
+    for _d in $dep; do
+      cat "$REPO_ROOT/$_d" >> "$comb"
+      printf '\n' >> "$comb"
+      set -- "$@" --dep "$REPO_ROOT/$_d"
+    done
+    cat "$REPO_ROOT/$src" >> "$comb"
+    ord="$(sh "$REPO_ROOT/scripts/gs-resolve-ordinal.sh" "$comb" "$fn_name")"
+    sh "$COMPILER" "$REPO_ROOT/$src" "$elf" "$@" --ordinal "$ord" --regions "$regs" --scalars "$scs" --geo "$geo" "$rflag" >/dev/null
   else
+    ord="$(sh "$REPO_ROOT/scripts/gs-resolve-ordinal.sh" "$REPO_ROOT/$src" "$fn_name")"
     sh "$COMPILER" "$REPO_ROOT/$src" "$elf" --ordinal "$ord" --regions "$regs" --scalars "$scs" --geo "$geo" "$rflag" >/dev/null
   fi
   check_zero_libc "$elf"
@@ -155,7 +168,7 @@ compile_real() {
 compile_real "tf_tok4"           "src/selfhost/record-projector.gs"          "tf_tok4"           1 16 "32,0,0,0,0,0,0,0"  "--region-result" ""
 compile_real "rs_span_end_ne_go" "src/selfhost/record-emitter.gs"            "rs_span_end_ne_go" 2 14 "32,32,0,0,0,0,0,0" "--region-result" ""
 compile_real "dc_regular_go"     "src/selfhost/source-inventory-resolver.gs" "dc_regular_go"     2 11 "32,32,0,0,0,0,0,0" "--region-result" ""
-compile_real "lf_admit_node"     "src/selfhost/linear-formula.gs"            "lf_admit_node"     2  7 "32,32,0,0,0,0,0,0" "--region-result" "src/selfhost/linear-refutation.gs"
+compile_real "lf_admit_node"     "src/selfhost/linear-formula.gs"            "lf_admit_node"     2  7 "32,32,0,0,0,0,0,0" "--region-result" "src/selfhost/arena-ops.gs src/selfhost/linear-refutation.gs"
 compile_real "sl_collect_done"   "src/selfhost/source-link.gs"               "sl_collect_done"   3  5 "32,32,32,0,0,0,0,0" "--region-result" ""
 compile_real "bi_compare_cell"   "src/selfhost/integer-limbs.gs"             "bi_compare_cell"   1  7 "32,0,0,0,0,0,0,0"  "--scalar-result" ""
 

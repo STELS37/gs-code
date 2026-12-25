@@ -132,18 +132,24 @@ cmd_verify() {
   cd "$ROOT_DIR"
   check_zero_libc "$CAS"
   check_zero_libc "$DRIVER"
-  WORK="$(mktemp -d "${TMPDIR:-/tmp}/gs-symverify-XXXXXX")"
-  trap 'rm -rf "$WORK"' EXIT
+  mkdir -p "$ROOT_DIR/.gs-cache"
+  WORK="$ROOT_DIR/.gs-cache/.gs-symverify-$$"
+  rm -rf "$WORK"
+  mkdir -p "$WORK"
+  trap 'rm -rf "$WORK"' EXIT HUP INT TERM
   STORE="$WORK/cas"
   cmd_ingest_std "$STORE"
 
-  # Build a consumer importing 50+ std modules directly via CAS .sym shards
+  # Build a consumer importing 64 std modules directly via CAS .sym shards (stays under S1 FN_MAX=1024)
   COUNT=0
   {
+    printf 'import std/proc\nimport std/url\nimport std/fmt\n'
+    COUNT=3
     while IFS="$(printf '\t')" read -r mod _rel _rest; do
       case "$mod" in
-        ""|\#*|std/frame-abi|std/frame-envelope) continue ;;
+        ""|\#*|std/frame-abi|std/frame-envelope|std/proc|std/url|std/fmt) continue ;;
       esac
+      [ "$COUNT" -ge 64 ] && break
       printf 'import %s\n' "$mod"
       COUNT=$((COUNT + 1))
     done < "$MANIFEST"
