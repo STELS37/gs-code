@@ -21,18 +21,59 @@ if [ "$1" = "--dir" ]; then
   [ "$#" -ge 2 ] || { echo "GS_LAW_ERROR: --dir requires <directory>" >&2; exit 2; }
   DIR_TARGET="$2"
   [ -d "$DIR_TARGET" ] || { echo "GS_LAW_ERROR: missing directory: $DIR_TARGET" >&2; exit 1; }
-  _files=0; _passed=0; _laws=0; _wits=0
+  _sdir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+  _rdir=$(CDPATH= cd -- "$_sdir/.." && pwd)
+  mkdir -p "$_rdir/.gs-cache"
+  _dwork="$_rdir/.gs-cache/.gs-law-dir-$$"
+  mkdir -p "$_dwork"
+  trap 'rm -rf "$_dwork"' EXIT HUP INT TERM
+  _files=0; _pids=""
   for _f in $(find "$DIR_TARGET" -maxdepth 3 -type f -name '*.gs' | LC_ALL=C sort); do
     grep -qE '^[[:space:]]*law[[:space:]]+[A-Za-z_]' "$_f" || continue
     _files=$((_files + 1))
-    _out=$("$0" "$_f") || exit $?
-    printf '%s\n' "$_out"
-    _passed=$((_passed + 1))
-    _fl=$(printf '%s\n' "$_out" | awk '{for(i=1;i<=NF;i++) if($i~/^laws=/){sub(/^laws=/,"",$i); print $i; exit}}')
-    _fw=$(printf '%s\n' "$_out" | awk '{for(i=1;i<=NF;i++) if($i~/^witnesses=/){sub(/^witnesses=/,"",$i); print $i; exit}}')
-    _laws=$((_laws + ${_fl:-0}))
-    _wits=$((_wits + ${_fw:-0}))
+    _idx=$(printf '%04d' "$_files")
+    (
+      if "$0" "$_f" > "$_dwork/$_idx.out" 2> "$_dwork/$_idx.err"; then
+        echo 0 > "$_dwork/$_idx.rc"
+      else
+        echo $? > "$_dwork/$_idx.rc"
+      fi
+    ) &
+    _pids="$_pids $!"
   done
+  _failed=0
+  for _p in $_pids; do
+    wait "$_p" || _failed=1
+  done
+  _passed=0; _laws=0; _wits=0
+  _i=1
+  while [ "$_i" -le "$_files" ]; do
+    _idx=$(printf '%04d' "$_i")
+    [ -s "$_dwork/$_idx.out" ] && cat "$_dwork/$_idx.out"
+    [ -s "$_dwork/$_idx.err" ] && cat "$_dwork/$_idx.err" >&2
+    _rc=1
+    [ -f "$_dwork/$_idx.rc" ] && IFS= read -r _rc < "$_dwork/$_idx.rc"
+    if [ "$_rc" -eq 0 ]; then
+      _passed=$((_passed + 1))
+      _line=$(tail -n 1 "$_dwork/$_idx.out")
+      _fl=0; _fw=0
+      for _tok in $_line; do
+        case "$_tok" in
+          laws=*) _fl=$(printf '%s' "$_tok" | cut -d= -f2) ;;
+          witnesses=*) _fw=$(printf '%s' "$_tok" | cut -d= -f2) ;;
+        esac
+      done
+      _laws=$((_laws + ${_fl:-0}))
+      _wits=$((_wits + ${_fw:-0}))
+    else
+      _failed=$((_failed + 1))
+    fi
+    _i=$((_i + 1))
+  done
+  if [ "$_failed" -gt 0 ]; then
+    echo "GS_LAW_VERIFY_DIR=FAIL files=$_passed/$_files laws=$_laws witnesses=$_wits dir=$DIR_TARGET" >&2
+    exit 1
+  fi
   echo "GS_LAW_VERIFY_DIR=PASS files=$_passed/$_files laws=$_laws witnesses=$_wits dir=$DIR_TARGET"
   exit 0
 fi

@@ -47,7 +47,7 @@ if [ "$MODE" = "audit" ]; then
   function jesc(s,   r) { r=s; gsub(/\\/, "\\\\", r); gsub(/"/, "\\\"", r); return r }
   BEGIN {
     nf = split(files_list, fa, "\n")
-    tot_files=0; cov_files=0; tot_top=0; tot_en=0; tot_mc=0; tot_lw=0; tot_wt=0; tot_fn=0; tot_nd=0; tot_auto=0; tot_tforb=0
+    tot_files=0; cov_files=0; tot_top=0; tot_en=0; tot_mc=0; tot_lw=0; tot_wt=0; tot_fn=0; tot_nd=0; tot_auto=0; tot_tforb=0; tot_uncov=0
     if (want_json) printf "{\"files\":["
     else printf "%-42s %4s %4s %4s %4s %4s %5s %5s %8s\n", "FILE", "TOPO", "ENUM", "MACH", "LAWS", "WITN", "FNS", "EXPLI", "AUTO_COV"
     first = 1
@@ -145,26 +145,36 @@ if [ "$MODE" = "audit" ]; then
           }
         }
       }
-      auto_cnt=0
-      for (nm in fdef) if (nm in fowner) auto_cnt++
+      auto_cnt=0; uncov_cnt=0; uncov_csv=""; uncov_json=""
+      for (nm in fdef) {
+        if (nm in fowner) auto_cnt++
+        else {
+          uncov_cnt++
+          uncov_csv = (uncov_csv == "" ? nm : uncov_csv "," nm)
+          uncov_json = (uncov_json == "" ? "\"" jesc(nm) "\"" : uncov_json ",\"" jesc(nm) "\"")
+        }
+      }
       auto_pct=(fn > 0 ? int((auto_cnt * 100) / fn) : 100)
       tot_files++
       if (tp > 0 || en > 0 || mc > 0 || lw > 0) cov_files++
-      tot_top += tp; tot_en += en; tot_mc += mc; tot_lw += lw; tot_wt += wt; tot_fn += fn; tot_nd += nd; tot_auto += auto_cnt; tot_tforb += tforb
+      tot_top += tp; tot_en += en; tot_mc += mc; tot_lw += lw; tot_wt += wt; tot_fn += fn; tot_nd += nd; tot_auto += auto_cnt; tot_tforb += tforb; tot_uncov += uncov_cnt
       if (want_json) {
         if (!first) printf ","
         first = 0
-        printf "{\"file\":\"%s\",\"topologies\":%d,\"enums\":%d,\"machines\":%d,\"laws\":%d,\"witnesses\":%d,\"functions\":%d,\"node_annotated\":%d,\"auto_covered\":%d,\"auto_pct\":%d,\"transitive_forbid_violations\":%d}", jesc(f), tp, en, mc, lw, wt, fn, nd, auto_cnt, auto_pct, tforb
+        printf "{\"file\":\"%s\",\"topologies\":%d,\"enums\":%d,\"machines\":%d,\"laws\":%d,\"witnesses\":%d,\"functions\":%d,\"node_annotated\":%d,\"auto_covered\":%d,\"auto_pct\":%d,\"transitive_forbid_violations\":%d,\"uncovered_fns\":[%s]}", jesc(f), tp, en, mc, lw, wt, fn, nd, auto_cnt, auto_pct, tforb, uncov_json
       } else {
         printf "%-42s %4d %4d %4d %4d %4d %5d %5d %4d/%-3d\n", f, tp, en, mc, lw, wt, fn, nd, auto_cnt, fn
+        if (uncov_cnt > 0) printf "  UNCOVERED(%d): %s\n", uncov_cnt, uncov_csv
       }
     }
     tot_pct=(tot_fn > 0 ? int((tot_auto * 100) / tot_fn) : 100)
+    audit_ok=(tot_tforb == 0 ? 1 : 0)
     if (want_json) {
-      printf "],\"summary\":{\"files\":%d,\"semantic_files\":%d,\"topologies\":%d,\"enums\":%d,\"machines\":%d,\"laws\":%d,\"witnesses\":%d,\"functions\":%d,\"node_annotated\":%d,\"auto_covered\":%d,\"auto_pct\":%d,\"transitive_forbid_violations\":%d}}\n", tot_files, cov_files, tot_top, tot_en, tot_mc, tot_lw, tot_wt, tot_fn, tot_nd, tot_auto, tot_pct, tot_tforb
+      printf "],\"ok\":%s,\"summary\":{\"files\":%d,\"semantic_files\":%d,\"topologies\":%d,\"enums\":%d,\"machines\":%d,\"laws\":%d,\"witnesses\":%d,\"functions\":%d,\"node_annotated\":%d,\"auto_covered\":%d,\"auto_pct\":%d,\"uncovered_count\":%d,\"transitive_forbid_violations\":%d}}\n", (audit_ok ? "true" : "false"), tot_files, cov_files, tot_top, tot_en, tot_mc, tot_lw, tot_wt, tot_fn, tot_nd, tot_auto, tot_pct, tot_uncov, tot_tforb
     } else {
-      printf "GS_SEMANTIC_AUDIT=PASS files=%d semantic_files=%d/%d topologies=%d enums=%d machines=%d laws=%d witnesses=%d functions=%d node_annotated=%d auto_covered=%d/%d(%d%%) transitive_forbid_violations=%d\n", tot_files, cov_files, tot_files, tot_top, tot_en, tot_mc, tot_lw, tot_wt, tot_fn, tot_nd, tot_auto, tot_fn, tot_pct, tot_tforb
+      printf "GS_SEMANTIC_AUDIT=%s files=%d semantic_files=%d/%d topologies=%d enums=%d machines=%d laws=%d witnesses=%d functions=%d node_annotated=%d auto_covered=%d/%d(%d%%) transitive_forbid_violations=%d\n", (audit_ok ? "PASS" : "FAIL"), tot_files, cov_files, tot_files, tot_top, tot_en, tot_mc, tot_lw, tot_wt, tot_fn, tot_nd, tot_auto, tot_fn, tot_pct, tot_tforb
     }
+    if (!audit_ok) exit 1
   }'
   exit 0
 fi
