@@ -73,7 +73,7 @@ check_svc missing_kv_cap_403  2  100 17 403
 check_svc missing_http_403    2  100  9 403
 
 # 2. Verify cap-io-policy.elf denies hard-denied syscalls even under full cap:http1+event-loop+mmap-kv (27)
-sh "$GS" build --incremental "$POLICY_SRC" "$WORK/cap-io-policy.elf" --cache-dir "$CACHE" --regions 0 --scalars 3 --scalar-result
+sh "$GS" build --incremental "$POLICY_SRC" "$WORK/cap-io-policy.elf" --cache-dir "$CACHE-policy" --regions 0 --scalars 3 --scalar-result
 check_pol() {
   _name="$1"; _mask="$2"; _nr="$3"; _flags="$4"; _expect="$5"
   { "$PACK" u64 "$_mask"; "$PACK" u64 "$_nr"; "$PACK" u64 "$_flags"; } | "$ENV_EXEC" "$WORK/cap-io-policy.elf" > "$WORK/pol.out"
@@ -102,7 +102,7 @@ if ! command -v gcc >/dev/null 2>&1; then
 fi
 gcc -nostdlib -static -Os -ffreestanding -fno-builtin -fno-stack-protector -fno-asynchronous-unwind-tables \
   "$PROBE_SRC" -o "$WORK/cap_io_mmap_kv_probe.elf"
-PROBE_BYTES="$(wc -c < "$WORK/cap-io-mmap_kv_probe.elf" | tr -d ' ')"
+PROBE_BYTES="$(wc -c < "$WORK/cap_io_mmap_kv_probe.elf" | tr -d ' ')"
 if readelf -l "$WORK/cap_io_mmap_kv_probe.elf" | grep -qE 'INTERP|DYNAMIC'; then
   echo "GS_CAPABILITY_IO_E2E=FAIL reason=probe_not_zero_libc" >&2
   exit 1
