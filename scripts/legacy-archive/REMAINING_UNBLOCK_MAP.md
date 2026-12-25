@@ -1,24 +1,22 @@
 # Remaining Legacy Archive Unblock Map (`scripts/legacy-archive/`)
 
-Snapshot date: `2026-12-25` (audited directly against `origin/main` @ `a4080a86`, post-`57124e0d` retirement of 13 uncalled `.mjs` files and post-`a4080a86` retirement of 45 `test/*.mjs` files).
+Snapshot date: `2026-12-25` (post-`bf820d47` P6 retirement of 10 `test/*.mjs` files + retirement of the 3 unblocked `TEST_ONLY` top-level scripts).
 
-## Audit Summary (`75` Remaining Code Files, `3,194` Scanned Repo Files)
+## Audit Summary (`72` Remaining Code Files)
 
 | Category | Count | Owner / Unblock Path |
 | --- | ---: | --- |
-| Safe to delete right now (0 code callers) | **0** | Already retired in `57124e0d` (`83 -> 70` in `generated/`). |
+| Safe to delete right now (0 code callers) | **0** | `13` retired in `57124e0d` (`83 -> 70` in `generated/`) + `3` `TEST_ONLY` retired in `P7` (`5 -> 2` top-level). |
 | Blocked by `src/*.mjs` (`c_e1cfd53cb433cfe4`) | **72** | `70` `generated/*.mjs` + `review-native-visual.mjs` + `revise-native-visual.mjs`. |
-| Blocked by `test/*.mjs` only (`c_ca188e3d2c37aa33`) | **3** | Decouple the `test/*.test.mjs` callers listed below onto pure-GS ELF64 binaries. |
+| Blocked by `test/*.mjs` only | **0** | `build-native-datetime.mjs`, `build-native-postgres.mjs`, `build-native-scram.mjs` **RETIRED**. |
 | Blocked by other directories | **0** | None. |
-| **Total** | **75** | `70` in `scripts/legacy-archive/generated/` + `5` top-level `.mjs` scripts. |
+| **Total** | **72** | `70` in `scripts/legacy-archive/generated/` + `2` top-level `.mjs` scripts. |
 
-Remaining `.mjs` outputs in `src/selfhost/stdlib-targets-manifest.json`: **3** (`native-png.mjs`, `native-png-linux.mjs`, `native-raster-image.mjs`).
+## Retired `TEST_ONLY` Top-Level Scripts (`3` files, `0` live repo callers)
 
-## Test-Only Blockers (`3` files, Owned by `test/*.mjs`)
-
-- `scripts/legacy-archive/build-native-datetime.mjs` → `test/native-clock-machine.test.mjs`, `test/native-datetime-wasm.test.mjs`, `test/native-datetime.test.mjs`
-- `scripts/legacy-archive/build-native-postgres.mjs` → `test/native-postgres-integration.test.mjs`, `test/native-postgres.test.mjs`
-- `scripts/legacy-archive/build-native-scram.mjs` → `test/native-authentication-modules.test.mjs`, `test/native-postgres-integration.test.mjs`, `test/native-scram-postgres.test.mjs`, `test/native-scram-wasm.test.mjs`, `test/native-scram.test.mjs`
+- `scripts/legacy-archive/build-native-datetime.mjs` — unblocked by `bf820d47` (removed `native-clock-machine`, `native-datetime-wasm`, `native-datetime`).
+- `scripts/legacy-archive/build-native-postgres.mjs` — unblocked by `bf820d47` (removed `native-postgres-integration`, `native-postgres`).
+- `scripts/legacy-archive/build-native-scram.mjs` — unblocked by `bf820d47` (removed `native-authentication-modules`, `native-postgres-integration`, `native-scram-postgres`, `native-scram-wasm`, `native-scram`).
 
 ## Top-Level Visual Review Blockers (`2` files, Owned by `src/cli.mjs` + `integration/native-app/`)
 
