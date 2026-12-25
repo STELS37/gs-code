@@ -13,7 +13,7 @@
 
 fn gs_native_visual_desktop_gate_w8_eval(
   comp_denom:int,
-  min_bound:int,
+  min_bound_neg:int,
   cond_nonzero:int,
   safe_overflow:int,
   ipc_stream_ok:int,
@@ -31,7 +31,7 @@ fn gs_native_visual_desktop_gate_w8_eval(
 ) -> int
   ensures result == 0 || (result >= 1221 && result <= 1228)
   = comp_denom == 0 ? 1221 :
-    (min_bound < 0 ? 1222 :
+    (min_bound_neg != 0 ? 1222 :
     (cond_nonzero != 0 ? 1223 :
     (safe_overflow != 0 || exact_coeff_ok != 1 ? 1224 :
     (ipc_stream_ok != 1 ? 1225 :

@@ -371,7 +371,7 @@ assert_bin "movecw8_1208" "$MOVEC_W8_ELF" 1208 1024 300 1 0 0 100 1 4 800 600 12
 VISD_W8_ELF="$BIN_DIR/gs_native_visual_desktop_gate_w8.elf"
 assert_bin "visdw8_pass" "$VISD_W8_ELF" 0    1024 0 0 0 1 1 1 1 1 1 1 2 1 0 1 1
 assert_bin "visdw8_1221" "$VISD_W8_ELF" 1221 0    0 0 0 1 1 1 1 1 1 1 2 1 0 1 1
-assert_bin "visdw8_1222" "$VISD_W8_ELF" 1222 1024 -1 0 0 1 1 1 1 1 1 1 2 1 0 1 1
+assert_bin "visdw8_1222" "$VISD_W8_ELF" 1222 1024 1 0 0 1 1 1 1 1 1 1 2 1 0 1 1
 assert_bin "visdw8_1223" "$VISD_W8_ELF" 1223 1024 0 1 0 1 1 1 1 1 1 1 2 1 0 1 1
 assert_bin "visdw8_1224" "$VISD_W8_ELF" 1224 1024 0 0 1 1 1 1 1 1 1 1 2 1 0 1 1
 assert_bin "visdw8_1225" "$VISD_W8_ELF" 1225 1024 0 0 0 0 1 1 1 1 1 1 2 1 0 1 1
