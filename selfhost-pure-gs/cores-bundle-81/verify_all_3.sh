@@ -3,8 +3,8 @@ set -eu
 DIR=$(cd "$(dirname "$0")" && pwd)
 cd "$DIR"
 
-BUNDLE_GATE=/tmp/gs-locks/gs_bundle_gate/bin/gs_bundle_gate.elf
-VERIFY_ALL_3=/tmp/gs-locks/gs_verify_all_3/bin/gs_verify_all_3.elf
+BUNDLE_GATE=$DIR/../bin/gs_bundle_gate.elf
+VERIFY_ALL_3=$DIR/../bin/gs_verify_all_3.elf
 
 pack8() {
   for v in "$@"; do

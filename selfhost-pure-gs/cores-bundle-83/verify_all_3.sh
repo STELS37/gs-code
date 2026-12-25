@@ -2,8 +2,8 @@
 set -eu
 DIR=$(cd "$(dirname "$0")" && pwd)
 cd "$DIR"
-GATE=/tmp/gs-locks/gs_bundle_gate/bin/gs_bundle_gate.elf
-VER3=/tmp/gs-locks/gs_verify_all_3/bin/gs_verify_all_3.elf
+GATE=$DIR/../bin/gs_bundle_gate.elf
+VER3=$DIR/../bin/gs_verify_all_3.elf
 Z8='\0\0\0\0\0\0\0\0'
 Z64="$Z8$Z8$Z8$Z8$Z8$Z8$Z8$Z8"
 Z128="$Z64$Z64"

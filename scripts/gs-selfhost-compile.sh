@@ -84,8 +84,10 @@ ATLAS="$GEN_DIR/native-record-instruction-atlas.s32"
 U8_TO_I32="$SCRIPT_DIR/../selfhost-pure-gs/bin/gs_u8_to_i32le.elf"
 U32_TO_U8="$SCRIPT_DIR/../selfhost-pure-gs/bin/gs_u32le_to_u8.elf"
 OD_READ="$SCRIPT_DIR/../selfhost-pure-gs/bin/gs_od_read.elf"
+PACK_LE="$SCRIPT_DIR/../selfhost-pure-gs/bin/gs_pack_le.elf"
+ENV_EXEC="$SCRIPT_DIR/../selfhost-pure-gs/bin/gs_env_exec.elf"
 
-for f in "$BUILDER" "$RESOLVER" "$PROJECTOR" "$EMITTER" "$LINKER" "$ATLAS" "$U8_TO_I32" "$U32_TO_U8" "$OD_READ" "$SRC"; do
+for f in "$BUILDER" "$RESOLVER" "$PROJECTOR" "$EMITTER" "$LINKER" "$ATLAS" "$U8_TO_I32" "$U32_TO_U8" "$OD_READ" "$PACK_LE" "$ENV_EXEC" "$SRC"; do
   if [ ! -f "$f" ]; then
     echo "Missing required file: $f" >&2
     exit 1
@@ -98,29 +100,12 @@ CORE_UTIL="$SCRIPT_DIR/../selfhost-pure-gs/bin/gs_core_util.elf"
 WORK="$("$MKTEMP" -d "${TMPDIR:-/tmp}/gs-selfhost-XXXXXX")"
 trap '"$FS_OPS" rm -rf "$WORK"' EXIT
 
-u64le() {
-  v="$1"
-  printf "\\$(printf '%03o' $(( v & 255 )))"
-  printf "\\$(printf '%03o' $(( (v >> 8) & 255 )))"
-  printf "\\$(printf '%03o' $(( (v >> 16) & 255 )))"
-  printf "\\$(printf '%03o' $(( (v >> 24) & 255 )))"
-  printf "\\$(printf '%03o' $(( (v >> 32) & 255 )))"
-  printf "\\$(printf '%03o' $(( (v >> 40) & 255 )))"
-  printf "\\$(printf '%03o' $(( (v >> 48) & 255 )))"
-  printf "\\$(printf '%03o' $(( (v >> 56) & 255 )))"
-}
+u64le() { "$PACK_LE" u64 "$1"; }
 
-i32le() {
-  v="$1"
-  printf "\\$(printf '%03o' $(( v & 255 )))"
-  printf "\\$(printf '%03o' $(( (v >> 8) & 255 )))"
-  printf "\\$(printf '%03o' $(( (v >> 16) & 255 )))"
-  printf "\\$(printf '%03o' $(( (v >> 24) & 255 )))"
-}
+i32le() { "$PACK_LE" i32 "$1"; }
 
 file_size() {
-  printf "%s\n" "$("$CORE_UTIL" size "$1")"; return 0
-  printf '%s' "$5"
+  printf "%s\n" "$("$CORE_UTIL" size "$1")"
 }
 
 read_i32() {
@@ -137,10 +122,10 @@ SRC_LEN="$(file_size "$SRC")"
   u64le "$SRC_LEN"
   u64le "$SRC_LEN"
   u64le "$ORDINAL"
-  env -i PATH="" "$U8_TO_I32" < "$SRC"
+  "$ENV_EXEC" "$U8_TO_I32" < "$SRC"
 } > "$WORK/s1.in"
 
-env -i "$BUILDER" < "$WORK/s1.in" > "$WORK/s1.out"
+"$ENV_EXEC" "$BUILDER" < "$WORK/s1.in" > "$WORK/s1.out"
 S1_STATUS="$(read_i32 "$WORK/s1.out" 0)"
 S1_LEN="$(read_i32 "$WORK/s1.out" 1)"
 if [ "$S1_STATUS" != "1" ] || [ "$S1_LEN" -le 0 ]; then
@@ -164,7 +149,7 @@ fi
   "$CORE_UTIL" cat "$WORK/inv.s32"
 } > "$WORK/s2.in"
 
-env -i "$RESOLVER" < "$WORK/s2.in" > "$WORK/s2.out"
+"$ENV_EXEC" "$RESOLVER" < "$WORK/s2.in" > "$WORK/s2.out"
 S2_STATUS="$(read_i32 "$WORK/s2.out" 0)"
 S2_LEN="$(read_i32 "$WORK/s2.out" 1)"
 if [ "$S2_STATUS" != "1" ] || [ "$S2_LEN" -le 0 ] || [ "$S2_LEN" -gt 760000 ]; then
@@ -180,7 +165,7 @@ fi
   "$CORE_UTIL" dd if=/dev/zero bs=4 count=$(( 760000 - S2_LEN )) status=none
 } > "$WORK/s3.in"
 
-env -i "$PROJECTOR" < "$WORK/s3.in" > "$WORK/s3.out"
+"$ENV_EXEC" "$PROJECTOR" < "$WORK/s3.in" > "$WORK/s3.out"
 S3_MAGIC="$(read_i32 "$WORK/s3.out" 11004)"
 S3_N="$(read_i32 "$WORK/s3.out" 11005)"
 if [ "$S3_MAGIC" != "91001" ] || [ "$S3_N" -le 0 ]; then
@@ -200,7 +185,7 @@ LOAN_WORDS=$(( LOAN_BYTES / 4 ))
   "$CORE_UTIL" cat "$WORK/loan.s32"
 } > "$WORK/s4.in"
 
-env -i "$EMITTER" < "$WORK/s4.in" > "$WORK/s4.out"
+"$ENV_EXEC" "$EMITTER" < "$WORK/s4.in" > "$WORK/s4.out"
 S4_STATUS="$(read_i32 "$WORK/s4.out" 0)"
 S4_LEN="$(read_i32 "$WORK/s4.out" 1)"
 S4_OFF="$(read_i32 "$WORK/s4.out" 2)"
@@ -228,7 +213,7 @@ PAYLOAD_WORDS=$(( 8 + S4_LEN ))
   "$CORE_UTIL" cat "$WORK/machine.s32"
 } > "$WORK/s5.in"
 
-env -i "$LINKER" < "$WORK/s5.in" > "$WORK/s5.out"
+"$ENV_EXEC" "$LINKER" < "$WORK/s5.in" > "$WORK/s5.out"
 S5_STATUS="$(read_i32 "$WORK/s5.out" 0)"
 S5_ELFLEN="$(read_i32 "$WORK/s5.out" 1)"
 if [ "$S5_STATUS" != "1" ] || [ "$S5_ELFLEN" -le 176 ]; then
@@ -237,5 +222,5 @@ if [ "$S5_STATUS" != "1" ] || [ "$S5_ELFLEN" -le 176 ]; then
 fi
 
 "$CORE_UTIL" dd if="$WORK/s5.out" bs=1 skip=256 count=$(( S5_ELFLEN * 4 )) status=none \
-  | env -i PATH="" "$U32_TO_U8" > "$OUT"
+  | "$ENV_EXEC" "$U32_TO_U8" > "$OUT"
 "$FS_OPS" chmod 700 "$OUT"
