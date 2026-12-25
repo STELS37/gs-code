@@ -1,0 +1,6 @@
+gate	path	bytes	sha256	interp	dynamic	needed	geo_words	stdin_bytes	stdout_bytes	magic	codes	role
+p5_law_witness_gate	selfhost-pure-gs/gates/pillar5-zero-md/p5_law_witness_gate.elf	10058	1c5bbbec60f08f945b5c974e8997a72900ebf0a515128f4d9912b24d1e248250	0	0	0	16	72	64	55005	0,5001-5301	law+witness+topology
+gamedev_ecs_zero_md	selfhost-pure-gs/gates/pillar5-zero-md/gamedev_ecs_zero_md.elf	2819	53a50e8882574008804ff303665caa8eb919c06142edfd0fefd286dfc3b3b3f2	0	0	0	0	64	8	-	0-nonzero	gamedev_ecs_invariants
+myvpn_zero_md_mirror	selfhost-pure-gs/gates/pillar5-zero-md/myvpn_zero_md_mirror.elf	6819	c49d9a9b4be1a672c79e60ec175bc5e8c75577462c3b57182f573cf69b245921	0	0	0	0	64	8	-	scalar	myvpn_v326_zero_md_mirror
+pillar5_myvpn_pilot	selfhost-pure-gs/gates/pillar5-zero-md/pillar5_myvpn_pilot.elf	3667	39c86a693a9d14af86ccce0532a230011b6b1e65306dd8007faf687b43cc0633	0	0	0	0	64	8	-	0-nonzero	myvpn_pilot_law_topology
+ui_layout_zero_md	selfhost-pure-gs/gates/pillar5-zero-md/ui_layout_zero_md.elf	3315	04416a2ff5e3d7a1ca22ae96c6fd1d8e4a9d00e10ca0306929e5b16b28422cb0	0	0	0	0	64	8	-	0-nonzero	ui_layout_geometry_gate
