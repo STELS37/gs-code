@@ -983,6 +983,13 @@ if [ -x "$ZLG_DIR/gs_verify_slteshka.elf" ]; then
     echo "GS_SLTESHKA=FAIL"
   fi
 fi
+if [ -x "$ZLG_DIR/gs_verify_http_wire.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_http_wire.elf" --root "$ROOT" >/dev/null 2>&1; then
+    echo "GS_HTTP_WIRE=PASS"
+  else
+    echo "GS_HTTP_WIRE=FAIL"
+  fi
+fi
 
 # 4. Zero-libc native-* contract gates (SHA256SUMS + direct ELF64 exec, 0 runtime interpreters)
 NC_FAIL=0
