@@ -739,11 +739,37 @@ int tc_main(int argc, char **argv) {
             if (rc != 0) return fail_msg("ELF_CHECK", SUITE_ELFS[i], rc);
             elfs_ok++;
 
-            char f_self[] = "--selftest";
-            char *cargv[3] = { full, f_self, (char *)0 };
+            u64 flen = gs_cstr_len(full);
+            int is_gs = 0;
+            if (flen > 4 && full[flen - 4] == '.' && full[flen - 3] == 'e' &&
+                full[flen - 2] == 'l' && full[flen - 1] == 'f') {
+                char gs_path[MAX_PATH];
+                for (u64 j = 0; j < flen - 4; j++) gs_path[j] = full[j];
+                gs_path[flen - 4] = '.';
+                gs_path[flen - 3] = 'g';
+                gs_path[flen - 2] = 's';
+                gs_path[flen - 1] = '\0';
+                i64 gfd = gs_sys_openat(AT_FDCWD, gs_path, O_RDONLY | TC_O_NOFOLLOW | TC_O_CLOEXEC, 0);
+                if (gfd >= 0) {
+                    (void)gs_sys_close(gfd);
+                    is_gs = 1;
+                }
+            }
             u64 olen = 0;
-            int src = run_child(full, cargv, 0, 0, g_out, sizeof(g_out), &olen);
-            if (src != 0) return fail_msg("SELFTEST_FAIL", SUITE_ELFS[i], 20);
+            if (is_gs) {
+                /* Pure-GS binary scalar-stdin ABI: 4x i64 LE zero args (cmd=0 selftest). */
+                u8 gs_in[32];
+                for (u64 j = 0; j < 32; j++) gs_in[j] = 0;
+                char *cargv[2] = { full, (char *)0 };
+                int src = run_child(full, cargv, gs_in, 32, g_out, sizeof(g_out), &olen);
+                if (src != 0 || olen != 8 || rd_i64_le(g_out) <= 0)
+                    return fail_msg("SELFTEST_FAIL", SUITE_ELFS[i], 20);
+            } else {
+                char f_self[] = "--selftest";
+                char *cargv[3] = { full, f_self, (char *)0 };
+                int src = run_child(full, cargv, 0, 0, g_out, sizeof(g_out), &olen);
+                if (src != 0) return fail_msg("SELFTEST_FAIL", SUITE_ELFS[i], 20);
+            }
             selftest_ok++;
         }
 
