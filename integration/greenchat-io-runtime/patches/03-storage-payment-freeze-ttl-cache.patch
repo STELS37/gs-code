@@ -1,0 +1,39 @@
+--- a/server/dist/core/storage.js
++++ b/server/dist/core/storage.js
+@@ -189,7 +189,15 @@
+  * (including a dangling symlink) still holds the gate. Only a genuinely absent marker in a healthy
+  * directory returns false.
+  */
++const FREEZE_LOOKUP_MISS_TTL_MS = 1000;
++const freezeLookupMissCache = new Map();
+ function paymentFreezeMarkerExists(marker, dir = config_1.cfg.dataDir) {
++    const cacheKey = `${dir}\0${marker}`;
++    const now = Date.now();
++    const cachedAt = freezeLookupMissCache.get(cacheKey);
++    if (cachedAt !== undefined && now >= cachedAt && now - cachedAt < FREEZE_LOOKUP_MISS_TTL_MS) {
++        return false;
++    }
+     let rootFd;
+     try {
+         // On Linux, /proc/self/fd/<fd> resolves children relative to the pinned inode, rather than
+@@ -235,10 +243,12 @@
+         }
+         try {
+             fs.lstatSync(path.join(pinnedRoot, marker));
++            freezeLookupMissCache.delete(cacheKey);
+             return true;
+         }
+         catch (error) {
+             if (error.code !== "ENOENT") {
++                freezeLookupMissCache.delete(cacheKey);
+                 (0, log_1.logError)("payment freeze marker lookup failed: marker state unknown", error, { dir, marker });
+                 return true;
+             }
+@@ -259,6 +269,7 @@
+             (0, log_1.logError)("payment freeze marker lookup failed: dataDir changed during lookup", error, { dir, marker });
+             return true;
+         }
++        freezeLookupMissCache.set(cacheKey, now);
+         return false;
+     }
+     finally {
