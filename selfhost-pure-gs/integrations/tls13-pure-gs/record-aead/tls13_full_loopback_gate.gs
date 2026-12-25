@@ -108,10 +108,12 @@ fn fl_sh_derive_keys(s:ints) -> ints =
   let s5 = t13a_derive_key_iv(s4, 8768, 8844, 8876) in
   ints_set(ints_set(ints_set(s5, 8604, 1), 8606, 0), 8600, 2);
 
+fn fl_sh_hash_if_ok(s:ints) -> ints =
+  ints_get(s, 8601, 0) != 1 ? s : fl_sh_derive_keys(fl_tx_hash(s));
+
 fn fl_sh_after_ecdh(s:ints, sh_off:int, sh_len:int) -> ints =
   ints_get(s, 9184, 0) != 1 || ints_get(s, 9185, 0) == 1 ? fl_sm_fail(s, 5) :
-  let s0 = fl_tx_append(s, sh_off, sh_len) in
-  ints_get(s0, 8601, 0) != 1 ? s0 : fl_sh_derive_keys(fl_tx_hash(s0));
+  fl_sh_hash_if_ok(fl_tx_append(s, sh_off, sh_len));
 
 fn fl_sh_after_parse(s:ints, sh_off:int, sh_len:int, cpriv:int) -> ints =
   ints_get(s, 9184, 0) != 1 ? fl_sm_fail(s, ints_get(s, 9185, 0) == 3 ? 4 : 3) :
@@ -149,6 +151,13 @@ fn fl_sfin_derive_app(s:ints, cfin_out:int) -> ints =
   let s7 = fl_w4(s6, cfin_out, 20, 0, 0, 32) in
   ints_set(ints_set(ints_set(fl_copy(s7, 9136, cfin_out + 4, 32), 8604, 2), 8607, 0), 8600, 7);
 
+fn fl_sfin_app_if_ok(s:ints, cfin_out:int) -> ints =
+  ints_get(s, 8601, 0) != 1 ? s : fl_sfin_derive_app(fl_tx_hash(s), cfin_out);
+
+fn fl_sfin_after_eq(s:ints, msg_off:int, msg_len:int, cfin_out:int) -> ints =
+  ints_get(s, 9199, 0) != 0 ? fl_sm_fail(s, 6) :
+  fl_sfin_app_if_ok(fl_tx_append(s, msg_off, msg_len), cfin_out);
+
 fn fl_sm_recv_sfin(s:ints, msg_off:int, msg_len:int, cfin_out:int) -> ints =
   ints_get(s, 8600, 0) != 6 ? fl_sm_fail(s, 1) :
   msg_len != 36 ? fl_sm_fail(s, 3) :
@@ -157,10 +166,7 @@ fn fl_sm_recv_sfin(s:ints, msg_off:int, msg_len:int, cfin_out:int) -> ints =
   let s0 = fl_tx_hash(s) in
   let s1 = t13a_derive_finished_key(s0, 8768, 9104) in
   let s2 = t13a_finished_verify(s1, 9104, 9072, 9136) in
-  let s3 = fl_ct_eq(s2, 9136, msg_off + 4, 32) in
-  ints_get(s3, 9199, 0) != 0 ? fl_sm_fail(s3, 6) :
-  let s4 = fl_tx_append(s3, msg_off, msg_len) in
-  ints_get(s4, 8601, 0) != 1 ? s4 : fl_sfin_derive_app(fl_tx_hash(s4), cfin_out);
+  fl_sfin_after_eq(fl_ct_eq(s2, 9136, msg_off + 4, 32), msg_off, msg_len, cfin_out);
 
 fn fl_sm_close(s:ints) -> ints = ints_set(s, 8600, 8);
 
@@ -221,25 +227,33 @@ fn fl_t1_x25519(s:ints) -> ints =
   fl_rec(s5, 1, ok);
 
 // Tests 2..5: Full 1-RTT client handshake SM (ClientHello -> ServerHello -> EE -> Cert -> CV -> SFin -> CONNECTED)
+fn fl_t2_finish(s:ints) -> ints =
+  let ok2 = (ints_get(s, 8600, 0) == 1 && ints_get(s, 8601, 0) == 1 && ints_get(s, 8603, 0) == 110) ? 1 : 0 in
+  fl_rec(s, 2, ok2);
+
+fn fl_t3_finish(s:ints) -> ints =
+  let ok3 = (ints_get(s, 8600, 0) == 2 && ints_get(s, 8604, 0) == 1 && fl_eq(s, 9040, 4896, 32) == 1) ? 1 : 0 in
+  fl_rec(s, 3, ok3);
+
 fn fl_t2_3_ch_sh(s:ints) -> ints =
   let s0 = fl_build_hs_msgs(fl_build_sh(fl_load_alice_bob(s), 4928)) in
-  let s1 = fl_sm_send_ch(fl_sm_init(s0), 5008, 4800, 4864, 5040) in
-  let ok2 = (ints_get(s1, 8600, 0) == 1 && ints_get(s1, 8601, 0) == 1 && ints_get(s1, 8603, 0) == 110) ? 1 : 0 in
-  let s2 = fl_rec(s1, 2, ok2) in
-  let s3 = fl_sm_recv_sh(s2, 5160, 90, 4800) in
-  let ok3 = (ints_get(s3, 8600, 0) == 2 && ints_get(s3, 8604, 0) == 1 && fl_eq(s3, 9040, 4896, 32) == 1) ? 1 : 0 in
-  fl_rec(s3, 3, ok3);
+  let s1 = fl_t2_finish(fl_sm_send_ch(fl_sm_init(s0), 5008, 4800, 4864, 5040)) in
+  fl_t3_finish(fl_sm_recv_sh(s1, 5160, 90, 4800));
+
+fn fl_t4_finish(s:ints) -> ints =
+  let ok4 = (ints_get(s, 8600, 0) == 6 && ints_get(s, 8605, 0) == 0) ? 1 : 0 in
+  fl_rec(s, 4, ok4);
+
+fn fl_t5_finish(s:ints) -> ints =
+  let ok5 = (ints_get(s, 8600, 0) == 7 && ints_get(s, 8601, 0) == 1 && ints_get(s, 8604, 0) == 2 &&
+             fl_u(s, 5472) == 20 && fl_u(s, 5475) == 32) ? 1 : 0 in
+  fl_rec(s, 5, ok5);
 
 fn fl_t4_5_fin(s:ints) -> ints =
   let s5 = fl_sm_recv_ee(s, 5264, 6) in
   let s6 = fl_sm_recv_cert(s5, 5344, 12) in
-  let s7 = fl_sm_recv_cv(s6, 5384, 12) in
-  let ok4 = (ints_get(s7, 8600, 0) == 6 && ints_get(s7, 8605, 0) == 0) ? 1 : 0 in
-  let s8 = fl_rec(s7, 4, ok4) in
-  let s9 = fl_sm_recv_sfin(fl_build_valid_sfin(s8), 5424, 36, 5472) in
-  let ok5 = (ints_get(s9, 8600, 0) == 7 && ints_get(s9, 8601, 0) == 1 && ints_get(s9, 8604, 0) == 2 &&
-             fl_u(s9, 5472) == 20 && fl_u(s9, 5475) == 32) ? 1 : 0 in
-  fl_rec(s9, 5, ok5);
+  let s8 = fl_t4_finish(fl_sm_recv_cv(s6, 5384, 12)) in
+  fl_t5_finish(fl_sm_recv_sfin(fl_build_valid_sfin(s8), 5424, 36, 5472));
 
 fn fl_t2_5_handshake(s:ints) -> ints =
   fl_t4_5_fin(fl_t2_3_ch_sh(s));
@@ -284,11 +298,16 @@ fn fl_t8_key_update(s:ints) -> ints =
             ints_get(ku4, 11920, 0) == 0 && ints_get(ku4, 11921, 0) == 3) ? 1 : 0 in
   fl_rec(ku4, 8, ok);
 
-fn fl_t9_tamper(s:ints) -> ints =
-  let t0 = t13a_record_open(fl_w(s, 11106, fl_u(s, 11106) ^ 1), 8952, 8984, 0, 11100, 38, 11250, 11910) in
+fn fl_t9_flip(s:ints) -> ints =
+  fl_w(s, 11106, fl_u(s, 11106) ^ 1);
+
+fn fl_t9_finish(t0:ints) -> ints =
   let t_ok = ints_get(t0, 11910, 0) in
   let t_err = ints_get(t0, 11911, 0) in
   fl_rec(t0, 9, (t_ok == 0 && t_err == 3) ? 1 : 0);
+
+fn fl_t9_tamper(s:ints) -> ints =
+  fl_t9_finish(t13a_record_open(fl_t9_flip(s), 8952, 8984, 0, 11100, 38, 11250, 11910));
 
 fn fl_t10_wrong_dir(s:ints) -> ints =
   let w0 = t13a_record_open(s, 8996, 9028, 0, 11100, 38, 11250, 11910) in
