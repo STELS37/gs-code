@@ -1326,6 +1326,608 @@ static int cmd_gc(int argc, char **argv) {
     return 0;
 }
 
+/* ---------------- Zero-Libc Delta-Sync Replication Bundles ---------------- */
+
+#define MAX_BUNDLE_BYTES (4U * 1024U * 1024U)
+static u8 g_bundle_buf[MAX_BUNDLE_BYTES];
+
+static void wr_u32_le(u8 *p, u32 v) {
+    p[0] = (u8)(v & 0xff);
+    p[1] = (u8)((v >> 8) & 0xff);
+    p[2] = (u8)((v >> 16) & 0xff);
+    p[3] = (u8)((v >> 24) & 0xff);
+}
+
+static u32 rd_u32_le(const u8 *p) {
+    return ((u32)p[0]) | (((u32)p[1]) << 8) | (((u32)p[2]) << 16) | (((u32)p[3]) << 24);
+}
+
+static int bundle_append_rec(Arena *ba, u8 type, const char *id, u32 id_len,
+                             const u8 *data, u32 data_len) {
+    if (ba->pos + 12 + id_len + data_len + 32 > ba->cap) return -1;
+    u8 hdr[12];
+    hdr[0] = type; hdr[1] = 0; hdr[2] = 0; hdr[3] = 0;
+    wr_u32_le(hdr + 4, id_len);
+    wr_u32_le(hdr + 8, data_len);
+    u8 dig[32];
+    gs_sha256(data, data_len, dig);
+    if (gs_arena_append_bytes(ba, hdr, 12) < 0) return -1;
+    if (gs_arena_append_bytes(ba, (const u8 *)id, id_len) < 0) return -1;
+    if (data_len > 0 && gs_arena_append_bytes(ba, data, data_len) < 0) return -1;
+    if (gs_arena_append_bytes(ba, dig, 32) < 0) return -1;
+    return 0;
+}
+
+static int load_have_file(const char *path) {
+    g_live_sha_count = 0;
+    if (!path || !path[0]) return 0;
+    i64 fd = gs_sys_openat_ro_nofollow(AT_FDCWD, path);
+    if (fd < 0) return -1;
+    i64 sr = gs_sys_fstat(fd, g_stat);
+    if (sr < 0) { gs_sys_close(fd); return -1; }
+    u64 sz = rd_u64(g_stat + STAT_SIZE_OFF);
+    if (sz >= MAX_SNAP_BUF) { gs_sys_close(fd); return -1; }
+    if (sz > 0 && gs_sys_read_all(fd, g_snap_buf, sz) < 0) { gs_sys_close(fd); return -1; }
+    gs_sys_close(fd);
+
+    u64 p = 0;
+    while (p < sz) {
+        u64 ls = p;
+        while (p < sz && g_snap_buf[p] != '\n' && g_snap_buf[p] != '\r') p++;
+        u64 le = p;
+        while (p < sz && (g_snap_buf[p] == '\n' || g_snap_buf[p] == '\r')) p++;
+        if (le - ls == 64 && is_hex64((const char *)(g_snap_buf + ls), 64)) {
+            char sha[65];
+            gs_mem_copy((u8 *)sha, g_snap_buf + ls, 64);
+            sha[64] = 0;
+            if (live_sha_add(sha) < 0) return -2;
+        }
+    }
+    return 0;
+}
+
+static int read_small_file(const char *path, u8 *dst, u64 cap, u64 *out_len) {
+    i64 fd = gs_sys_openat_ro_nofollow(AT_FDCWD, path);
+    if (fd < 0) return -1;
+    i64 sr = gs_sys_fstat(fd, g_stat);
+    if (sr < 0) { gs_sys_close(fd); return -1; }
+    u64 sz = rd_u64(g_stat + STAT_SIZE_OFF);
+    if (sz > cap) { gs_sys_close(fd); return -2; }
+    if (sz > 0 && gs_sys_read_all(fd, dst, sz) < 0) { gs_sys_close(fd); return -1; }
+    gs_sys_close(fd);
+    if (out_len) *out_len = sz;
+    return 0;
+}
+
+static int write_bundle_atomic(const char *final_path, const u8 *data, u64 len) {
+    char tmp[MAX_PATH];
+    Arena pa;
+    gs_arena_init(&pa, (u8 *)tmp, sizeof(tmp) - 1);
+    gs_arena_append_cstr(&pa, final_path);
+    gs_arena_append_cstr(&pa, ".tmp.");
+    gs_arena_append_i64_dec(&pa, sys_getpid());
+    tmp[pa.pos] = 0;
+
+    gs_sys_unlink(tmp);
+    i64 fd = gs_sys_openat(AT_FDCWD, tmp, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0600);
+    if (fd < 0) return -1;
+    if (gs_sys_write_all(fd, data, len) < 0) {
+        gs_sys_close(fd);
+        gs_sys_unlink(tmp);
+        return -1;
+    }
+    gs_sys_fsync(fd);
+    gs_sys_close(fd);
+    if (gs_sys_rename(tmp, final_path) < 0) {
+        gs_sys_unlink(tmp);
+        return -1;
+    }
+    return 0;
+}
+
+/* List all 64-hex object SHA-256 IDs in <store>/objects/ (for remote delta planning). */
+static int cmd_objects(int argc, char **argv) {
+    if (argc < 1) {
+        static const char u[] = "Usage: gs_symstore_cas.elf objects <store_dir>\n";
+        gs_sys_write_all(2, u, sizeof(u) - 1);
+        return 2;
+    }
+    const char *store = argv[0];
+    if (ensure_store_dirs(store) != 0) {
+        emit_err("E_STORE_INIT", store, "check_store_permissions");
+        return 1;
+    }
+    char obj_root[MAX_PATH];
+    build_path4(obj_root, sizeof(obj_root), store, "objects", "", "");
+    i64 rfd = gs_sys_openat(AT_FDCWD, obj_root, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC, 0);
+    if (rfd < 0) return 0;
+
+    gs_arena_init(&g_out, g_out_buf, sizeof(g_out_buf));
+    for (;;) {
+        i64 n = gs_sys_getdents64(rfd, g_dir_buf, sizeof(g_dir_buf));
+        if (n <= 0) break;
+        i64 pos = 0;
+        while (pos < n) {
+            Dirent64 *de = (Dirent64 *)(g_dir_buf + pos);
+            pos += de->d_reclen;
+            if (de->d_name[0] == '.' || gs_cstr_len(de->d_name) != 2) continue;
+            char sdir[MAX_PATH];
+            build_path4(sdir, sizeof(sdir), obj_root, de->d_name, "", "");
+            i64 sfd = gs_sys_openat(AT_FDCWD, sdir, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC, 0);
+            if (sfd < 0) continue;
+            for (;;) {
+                i64 n2 = gs_sys_getdents64(sfd, g_dir_buf2, sizeof(g_dir_buf2));
+                if (n2 <= 0) break;
+                i64 p2 = 0;
+                while (p2 < n2) {
+                    Dirent64 *d2 = (Dirent64 *)(g_dir_buf2 + p2);
+                    p2 += d2->d_reclen;
+                    if (d2->d_name[0] == '.' || !cstr_ends_with(d2->d_name, ".sym")) continue;
+                    if (gs_cstr_len(d2->d_name) == 68 && is_hex64(d2->d_name, 64)) {
+                        if (g_out.pos + 65 > g_out.cap) {
+                            gs_sys_write_all(1, g_out.base, g_out.pos);
+                            gs_arena_init(&g_out, g_out_buf, sizeof(g_out_buf));
+                        }
+                        gs_arena_append_bytes(&g_out, (const u8 *)d2->d_name, 64);
+                        gs_arena_append_u8(&g_out, '\n');
+                    }
+                }
+            }
+            gs_sys_close(sfd);
+        }
+    }
+    gs_sys_close(rfd);
+    if (g_out.pos > 0) gs_sys_write_all(1, g_out.base, g_out.pos);
+    return 0;
+}
+
+static int cmd_export(int argc, char **argv) {
+    if (argc < 2) {
+        static const char u[] =
+            "Usage: gs_symstore_cas.elf export <store_dir> <bundle_file> [--have-file <path>] [--snapshot <sha>] [--json]\n";
+        gs_sys_write_all(2, u, sizeof(u) - 1);
+        return 2;
+    }
+    const char *store = argv[0];
+    const char *bundle_path = argv[1];
+    const char *have_path = 0;
+    const char *snap_only = 0;
+    int json_mode = 0;
+    for (int i = 2; i < argc; i++) {
+        if (str_eq(argv[i], "--have-file") && i + 1 < argc) have_path = argv[++i];
+        else if (str_eq(argv[i], "--snapshot") && i + 1 < argc) snap_only = argv[++i];
+        else if (str_eq(argv[i], "--json")) json_mode = 1;
+        else { emit_err("E_BAD_FLAG", argv[i], "use_--have-file_--snapshot_--json"); return 2; }
+    }
+
+    if (ensure_store_dirs(store) != 0) {
+        emit_err("E_STORE_INIT", store, "check_store_permissions");
+        return 1;
+    }
+    if (have_path && load_have_file(have_path) < 0) {
+        emit_err("E_HAVE_FILE", have_path, "check_have_file_path");
+        return 1;
+    }
+    if (!have_path) g_live_sha_count = 0;
+
+    Arena ba;
+    gs_arena_init(&ba, g_bundle_buf, MAX_BUNDLE_BYTES - 32);
+    /* Reserve 16-byte header: "GSSR0001" + record_count(u32) + flags(u32) */
+    gs_arena_append_bytes(&ba, (const u8 *)"GSSR0001", 8);
+    u8 z8[8] = {0,0,0,0,0,0,0,0};
+    gs_arena_append_bytes(&ba, z8, 8);
+
+    u32 rec_count = 0, obj_count = 0, obj_skipped = 0, ref_count = 0, snap_count = 0;
+
+    /* 1. Export missing .sym objects */
+    char obj_root[MAX_PATH];
+    build_path4(obj_root, sizeof(obj_root), store, "objects", "", "");
+    i64 rfd = gs_sys_openat(AT_FDCWD, obj_root, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC, 0);
+    if (rfd >= 0) {
+        for (;;) {
+            i64 n = gs_sys_getdents64(rfd, g_dir_buf, sizeof(g_dir_buf));
+            if (n <= 0) break;
+            i64 pos = 0;
+            while (pos < n) {
+                Dirent64 *de = (Dirent64 *)(g_dir_buf + pos);
+                pos += de->d_reclen;
+                if (de->d_name[0] == '.' || gs_cstr_len(de->d_name) != 2) continue;
+                char sdir[MAX_PATH];
+                build_path4(sdir, sizeof(sdir), obj_root, de->d_name, "", "");
+                i64 sfd = gs_sys_openat(AT_FDCWD, sdir, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC, 0);
+                if (sfd < 0) continue;
+                for (;;) {
+                    i64 n2 = gs_sys_getdents64(sfd, g_dir_buf2, sizeof(g_dir_buf2));
+                    if (n2 <= 0) break;
+                    i64 p2 = 0;
+                    while (p2 < n2) {
+                        Dirent64 *d2 = (Dirent64 *)(g_dir_buf2 + p2);
+                        p2 += d2->d_reclen;
+                        if (d2->d_name[0] == '.' || !cstr_ends_with(d2->d_name, ".sym")) continue;
+                        if (gs_cstr_len(d2->d_name) != 68 || !is_hex64(d2->d_name, 64)) continue;
+                        char sha[65];
+                        gs_mem_copy((u8 *)sha, (const u8 *)d2->d_name, 64);
+                        sha[64] = 0;
+                        if (live_sha_contains(sha)) {
+                            obj_skipped++;
+                            continue;
+                        }
+                        char opath[MAX_PATH];
+                        build_path4(opath, sizeof(opath), sdir, d2->d_name, "", "");
+                        u64 bsz = 0;
+                        if (read_small_file(opath, g_body, MAX_BODY_BYTES, &bsz) != 0) {
+                            gs_sys_close(sfd); gs_sys_close(rfd);
+                            emit_err("E_OBJ_READ", opath, "check_store_integrity");
+                            return 1;
+                        }
+                        if (bundle_append_rec(&ba, 'O', sha, 64, g_body, (u32)bsz) != 0) {
+                            gs_sys_close(sfd); gs_sys_close(rfd);
+                            emit_err("E_BUNDLE_FULL", bundle_path, "increase_max_bundle_bytes");
+                            return 1;
+                        }
+                        obj_count++;
+                        rec_count++;
+                    }
+                }
+                gs_sys_close(sfd);
+            }
+        }
+        gs_sys_close(rfd);
+    }
+
+    /* 2. Export all .ref records */
+    char ref_root[MAX_PATH];
+    build_path4(ref_root, sizeof(ref_root), store, "refs", "", "");
+    rfd = gs_sys_openat(AT_FDCWD, ref_root, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC, 0);
+    if (rfd >= 0) {
+        for (;;) {
+            i64 n = gs_sys_getdents64(rfd, g_dir_buf, sizeof(g_dir_buf));
+            if (n <= 0) break;
+            i64 pos = 0;
+            while (pos < n) {
+                Dirent64 *de = (Dirent64 *)(g_dir_buf + pos);
+                pos += de->d_reclen;
+                if (de->d_name[0] == '.' || gs_cstr_len(de->d_name) != 2) continue;
+                char sdir[MAX_PATH];
+                build_path4(sdir, sizeof(sdir), ref_root, de->d_name, "", "");
+                i64 sfd = gs_sys_openat(AT_FDCWD, sdir, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC, 0);
+                if (sfd < 0) continue;
+                for (;;) {
+                    i64 n2 = gs_sys_getdents64(sfd, g_dir_buf2, sizeof(g_dir_buf2));
+                    if (n2 <= 0) break;
+                    i64 p2 = 0;
+                    while (p2 < n2) {
+                        Dirent64 *d2 = (Dirent64 *)(g_dir_buf2 + p2);
+                        p2 += d2->d_reclen;
+                        if (d2->d_name[0] == '.' || !cstr_ends_with(d2->d_name, ".ref")) continue;
+                        if (gs_cstr_len(d2->d_name) != 68 || !is_hex64(d2->d_name, 64)) continue;
+                        char nsha[65];
+                        gs_mem_copy((u8 *)nsha, (const u8 *)d2->d_name, 64);
+                        nsha[64] = 0;
+                        char rpath[MAX_PATH];
+                        build_path4(rpath, sizeof(rpath), sdir, d2->d_name, "", "");
+                        u64 rsz = 0;
+                        if (read_small_file(rpath, g_ref_buf, sizeof(g_ref_buf), &rsz) != 0) {
+                            gs_sys_close(sfd); gs_sys_close(rfd);
+                            emit_err("E_REF_READ", rpath, "check_store_integrity");
+                            return 1;
+                        }
+                        if (bundle_append_rec(&ba, 'R', nsha, 64, g_ref_buf, (u32)rsz) != 0) {
+                            gs_sys_close(sfd); gs_sys_close(rfd);
+                            emit_err("E_BUNDLE_FULL", bundle_path, "increase_max_bundle_bytes");
+                            return 1;
+                        }
+                        ref_count++;
+                        rec_count++;
+                    }
+                }
+                gs_sys_close(sfd);
+            }
+        }
+        gs_sys_close(rfd);
+    }
+
+    /* 3. Export snapshots (all or --snapshot <sha>) */
+    char snap_root[MAX_PATH];
+    build_path4(snap_root, sizeof(snap_root), store, "snapshots", "", "");
+    if (snap_only) {
+        if (!is_hex64(snap_only, gs_cstr_len(snap_only))) {
+            emit_err("E_BAD_SNAP_ID", snap_only, "provide_64_hex_sha256");
+            return 2;
+        }
+        char sf[100], sp[MAX_PATH];
+        Arena sfa;
+        gs_arena_init(&sfa, (u8 *)sf, sizeof(sf) - 1);
+        gs_arena_append_bytes(&sfa, (const u8 *)snap_only, 64);
+        gs_arena_append_cstr(&sfa, ".snap");
+        sf[sfa.pos] = 0;
+        build_path4(sp, sizeof(sp), snap_root, sf, "", "");
+        u64 ssz = 0;
+        if (read_small_file(sp, g_snap_buf, MAX_SNAP_BUF, &ssz) != 0) {
+            emit_err("E_SNAP_MISSING", snap_only, "check_snapshot_id");
+            return 1;
+        }
+        if (bundle_append_rec(&ba, 'S', snap_only, 64, g_snap_buf, (u32)ssz) != 0) {
+            emit_err("E_BUNDLE_FULL", bundle_path, "increase_max_bundle_bytes");
+            return 1;
+        }
+        snap_count++;
+        rec_count++;
+    } else {
+        i64 dfd = gs_sys_openat(AT_FDCWD, snap_root, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC, 0);
+        if (dfd >= 0) {
+            for (;;) {
+                i64 n = gs_sys_getdents64(dfd, g_dir_buf, sizeof(g_dir_buf));
+                if (n <= 0) break;
+                i64 pos = 0;
+                while (pos < n) {
+                    Dirent64 *de = (Dirent64 *)(g_dir_buf + pos);
+                    pos += de->d_reclen;
+                    if (de->d_name[0] == '.' || !cstr_ends_with(de->d_name, ".snap")) continue;
+                    if (gs_cstr_len(de->d_name) != 69 || !is_hex64(de->d_name, 64)) continue;
+                    char ssha[65];
+                    gs_mem_copy((u8 *)ssha, (const u8 *)de->d_name, 64);
+                    ssha[64] = 0;
+                    char sp[MAX_PATH];
+                    build_path4(sp, sizeof(sp), snap_root, de->d_name, "", "");
+                    u64 ssz = 0;
+                    if (read_small_file(sp, g_snap_buf, MAX_SNAP_BUF, &ssz) != 0) {
+                        gs_sys_close(dfd);
+                        emit_err("E_SNAP_READ", sp, "check_store_integrity");
+                        return 1;
+                    }
+                    if (bundle_append_rec(&ba, 'S', ssha, 64, g_snap_buf, (u32)ssz) != 0) {
+                        gs_sys_close(dfd);
+                        emit_err("E_BUNDLE_FULL", bundle_path, "increase_max_bundle_bytes");
+                        return 1;
+                    }
+                    snap_count++;
+                    rec_count++;
+                }
+            }
+            gs_sys_close(dfd);
+        }
+    }
+
+    wr_u32_le(g_bundle_buf + 8, rec_count);
+    u8 trailer[32];
+    gs_sha256(g_bundle_buf, ba.pos, trailer);
+    gs_mem_copy(g_bundle_buf + ba.pos, trailer, 32);
+    u64 total_len = ba.pos + 32;
+
+    char bhex[65];
+    gs_hex_encode(trailer, 32, (u8 *)bhex);
+    bhex[64] = 0;
+
+    if (write_bundle_atomic(bundle_path, g_bundle_buf, total_len) != 0) {
+        emit_err("E_BUNDLE_WRITE", bundle_path, "check_disk_space_and_perms");
+        return 1;
+    }
+
+    gs_arena_init(&g_out, g_out_buf, sizeof(g_out_buf));
+    if (json_mode) {
+        gs_arena_append_cstr(&g_out, "{\"status\":\"OK\",\"objects\":");
+        gs_arena_append_i64_dec(&g_out, obj_count);
+        gs_arena_append_cstr(&g_out, ",\"skipped\":");
+        gs_arena_append_i64_dec(&g_out, obj_skipped);
+        gs_arena_append_cstr(&g_out, ",\"refs\":");
+        gs_arena_append_i64_dec(&g_out, ref_count);
+        gs_arena_append_cstr(&g_out, ",\"snapshots\":");
+        gs_arena_append_i64_dec(&g_out, snap_count);
+        gs_arena_append_cstr(&g_out, ",\"bytes\":");
+        gs_arena_append_i64_dec(&g_out, (i64)total_len);
+        gs_arena_append_cstr(&g_out, ",\"bundle_sha256\":\"");
+        gs_arena_append_bytes(&g_out, (const u8 *)bhex, 64);
+        gs_arena_append_cstr(&g_out, "\",\"zero_libc\":true}\n");
+    } else {
+        gs_arena_append_cstr(&g_out, "GS_SYMSTORE_EXPORT=OK objects=");
+        gs_arena_append_i64_dec(&g_out, obj_count);
+        gs_arena_append_cstr(&g_out, " skipped=");
+        gs_arena_append_i64_dec(&g_out, obj_skipped);
+        gs_arena_append_cstr(&g_out, " refs=");
+        gs_arena_append_i64_dec(&g_out, ref_count);
+        gs_arena_append_cstr(&g_out, " snapshots=");
+        gs_arena_append_i64_dec(&g_out, snap_count);
+        gs_arena_append_cstr(&g_out, " bytes=");
+        gs_arena_append_i64_dec(&g_out, (i64)total_len);
+        gs_arena_append_cstr(&g_out, " sha256=");
+        gs_arena_append_bytes(&g_out, (const u8 *)bhex, 64);
+        gs_arena_append_u8(&g_out, '\n');
+    }
+    gs_sys_write_all(1, g_out.base, g_out.pos);
+    return 0;
+}
+
+static int cmd_import(int argc, char **argv) {
+    if (argc < 2) {
+        static const char u[] =
+            "Usage: gs_symstore_cas.elf import <store_dir> <bundle_file> [--dry-run] [--json]\n";
+        gs_sys_write_all(2, u, sizeof(u) - 1);
+        return 2;
+    }
+    const char *store = argv[0];
+    const char *bundle_path = argv[1];
+    int dry_run = 0, json_mode = 0;
+    for (int i = 2; i < argc; i++) {
+        if (str_eq(argv[i], "--dry-run")) dry_run = 1;
+        else if (str_eq(argv[i], "--json")) json_mode = 1;
+        else { emit_err("E_BAD_FLAG", argv[i], "use_--dry-run_--json"); return 2; }
+    }
+
+    u64 total_len = 0;
+    if (read_small_file(bundle_path, g_bundle_buf, MAX_BUNDLE_BYTES, &total_len) != 0) {
+        emit_err("E_BUNDLE_READ", bundle_path, "check_bundle_path_and_size");
+        return 1;
+    }
+    if (total_len < 48 || !gs_mem_eq(g_bundle_buf, (const u8 *)"GSSR0001", 8)) {
+        emit_err("E_BUNDLE_CORRUPT", bundle_path, "bad_magic_or_truncated");
+        return 3;
+    }
+    u64 payload_len = total_len - 32;
+    u8 calc[32];
+    gs_sha256(g_bundle_buf, payload_len, calc);
+    if (!gs_mem_eq(calc, g_bundle_buf + payload_len, 32)) {
+        emit_err("E_BUNDLE_CORRUPT", bundle_path, "bundle_sha256_mismatch");
+        return 3;
+    }
+
+    u32 rec_count = rd_u32_le(g_bundle_buf + 8);
+    /* Pass 1: validate every record before mutating the store */
+    u64 p = 16;
+    for (u32 i = 0; i < rec_count; i++) {
+        if (p + 12 > payload_len) { emit_err("E_BUNDLE_CORRUPT", bundle_path, "truncated_record_hdr"); return 3; }
+        u8 rtype = g_bundle_buf[p];
+        u32 id_len = rd_u32_le(g_bundle_buf + p + 4);
+        u32 data_len = rd_u32_le(g_bundle_buf + p + 8);
+        p += 12;
+        if (id_len != 64 || p + id_len + data_len + 32 > payload_len) {
+            emit_err("E_BUNDLE_CORRUPT", bundle_path, "invalid_record_bounds");
+            return 3;
+        }
+        const char *id = (const char *)(g_bundle_buf + p);
+        if (!is_hex64(id, 64)) { emit_err("E_BUNDLE_CORRUPT", bundle_path, "non_hex_record_id"); return 3; }
+        const u8 *data = g_bundle_buf + p + id_len;
+        const u8 *rec_dig = data + data_len;
+        u8 dcalc[32];
+        gs_sha256(data, data_len, dcalc);
+        if (!gs_mem_eq(dcalc, rec_dig, 32)) {
+            emit_err("E_BUNDLE_CORRUPT", bundle_path, "record_sha256_mismatch");
+            return 3;
+        }
+        if (rtype == 'O' || rtype == 'S') {
+            char dhex[65];
+            gs_hex_encode(dcalc, 32, (u8 *)dhex);
+            dhex[64] = 0;
+            if (!gs_mem_eq((const u8 *)dhex, (const u8 *)id, 64)) {
+                emit_err("E_BUNDLE_CORRUPT", bundle_path, "content_id_mismatch");
+                return 3;
+            }
+        } else if (rtype != 'R') {
+            emit_err("E_BUNDLE_CORRUPT", bundle_path, "unknown_record_type");
+            return 3;
+        }
+        p += id_len + data_len + 32;
+    }
+    if (p != payload_len) {
+        emit_err("E_BUNDLE_CORRUPT", bundle_path, "trailing_garbage");
+        return 3;
+    }
+
+    if (!dry_run && ensure_store_dirs(store) != 0) {
+        emit_err("E_STORE_INIT", store, "check_store_permissions");
+        return 1;
+    }
+
+    /* Pass 2: apply objects & snapshots first, then atomically swap refs */
+    u32 obj_new = 0, obj_dup = 0, snap_new = 0, ref_swapped = 0;
+    for (int phase = 0; phase < 2; phase++) {
+        p = 16;
+        for (u32 i = 0; i < rec_count; i++) {
+            u8 rtype = g_bundle_buf[p];
+            u32 id_len = rd_u32_le(g_bundle_buf + p + 4);
+            u32 data_len = rd_u32_le(g_bundle_buf + p + 8);
+            p += 12;
+            char id[65];
+            gs_mem_copy((u8 *)id, g_bundle_buf + p, 64);
+            id[64] = 0;
+            const u8 *data = g_bundle_buf + p + id_len;
+            p += id_len + data_len + 32;
+
+            if (phase == 0 && rtype == 'O') {
+                char shard[3] = { id[0], id[1], 0 };
+                char sdir[MAX_PATH], fname[100], fpath[MAX_PATH];
+                build_path4(sdir, sizeof(sdir), store, "objects", shard, "");
+                Arena fa; gs_arena_init(&fa, (u8 *)fname, sizeof(fname) - 1);
+                gs_arena_append_bytes(&fa, (const u8 *)id, 64);
+                gs_arena_append_cstr(&fa, ".sym");
+                fname[fa.pos] = 0;
+                build_path4(fpath, sizeof(fpath), sdir, fname, "", "");
+                if (!dry_run) {
+                    if (mkdir_ok(sdir) != 0) { emit_err("E_SHARD_MKDIR", sdir, "check_perms"); return 1; }
+                    i64 ex = gs_sys_openat_ro_nofollow(AT_FDCWD, fpath);
+                    if (ex >= 0) { gs_sys_close(ex); obj_dup++; }
+                    else {
+                        if (atomic_write_file(sdir, fpath, data, data_len) != 0) {
+                            emit_err("E_OBJ_WRITE", fpath, "check_disk_space_and_perms");
+                            return 1;
+                        }
+                        obj_new++;
+                    }
+                } else {
+                    obj_new++;
+                }
+            } else if (phase == 0 && rtype == 'S') {
+                char sdir[MAX_PATH], fname[100], fpath[MAX_PATH];
+                build_path4(sdir, sizeof(sdir), store, "snapshots", "", "");
+                Arena fa; gs_arena_init(&fa, (u8 *)fname, sizeof(fname) - 1);
+                gs_arena_append_bytes(&fa, (const u8 *)id, 64);
+                gs_arena_append_cstr(&fa, ".snap");
+                fname[fa.pos] = 0;
+                build_path4(fpath, sizeof(fpath), sdir, fname, "", "");
+                if (!dry_run) {
+                    i64 ex = gs_sys_openat_ro_nofollow(AT_FDCWD, fpath);
+                    if (ex >= 0) { gs_sys_close(ex); }
+                    else {
+                        if (atomic_write_file(sdir, fpath, data, data_len) != 0) {
+                            emit_err("E_SNAP_WRITE", fpath, "check_disk_space_and_perms");
+                            return 1;
+                        }
+                        snap_new++;
+                    }
+                } else {
+                    snap_new++;
+                }
+            } else if (phase == 1 && rtype == 'R') {
+                char shard[3] = { id[0], id[1], 0 };
+                char sdir[MAX_PATH], fname[100], fpath[MAX_PATH];
+                build_path4(sdir, sizeof(sdir), store, "refs", shard, "");
+                Arena fa; gs_arena_init(&fa, (u8 *)fname, sizeof(fname) - 1);
+                gs_arena_append_bytes(&fa, (const u8 *)id, 64);
+                gs_arena_append_cstr(&fa, ".ref");
+                fname[fa.pos] = 0;
+                build_path4(fpath, sizeof(fpath), sdir, fname, "", "");
+                if (!dry_run) {
+                    if (mkdir_ok(sdir) != 0) { emit_err("E_SHARD_MKDIR", sdir, "check_perms"); return 1; }
+                    if (atomic_write_file(sdir, fpath, data, data_len) != 0) {
+                        emit_err("E_REF_SWAP", fpath, "check_disk_space_and_perms");
+                        return 1;
+                    }
+                }
+                ref_swapped++;
+            }
+        }
+    }
+
+    gs_arena_init(&g_out, g_out_buf, sizeof(g_out_buf));
+    if (json_mode) {
+        gs_arena_append_cstr(&g_out, "{\"status\":\"OK\",\"objects_new\":");
+        gs_arena_append_i64_dec(&g_out, obj_new);
+        gs_arena_append_cstr(&g_out, ",\"objects_dup\":");
+        gs_arena_append_i64_dec(&g_out, obj_dup);
+        gs_arena_append_cstr(&g_out, ",\"refs_swapped\":");
+        gs_arena_append_i64_dec(&g_out, ref_swapped);
+        gs_arena_append_cstr(&g_out, ",\"snapshots_new\":");
+        gs_arena_append_i64_dec(&g_out, snap_new);
+        gs_arena_append_cstr(&g_out, ",\"dry_run\":");
+        gs_arena_append_cstr(&g_out, dry_run ? "true" : "false");
+        gs_arena_append_cstr(&g_out, ",\"zero_libc\":true}\n");
+    } else {
+        gs_arena_append_cstr(&g_out, "GS_SYMSTORE_IMPORT=OK objects_new=");
+        gs_arena_append_i64_dec(&g_out, obj_new);
+        gs_arena_append_cstr(&g_out, " objects_dup=");
+        gs_arena_append_i64_dec(&g_out, obj_dup);
+        gs_arena_append_cstr(&g_out, " refs_swapped=");
+        gs_arena_append_i64_dec(&g_out, ref_swapped);
+        gs_arena_append_cstr(&g_out, " snapshots_new=");
+        gs_arena_append_i64_dec(&g_out, snap_new);
+        gs_arena_append_cstr(&g_out, " dry_run=");
+        gs_arena_append_i64_dec(&g_out, dry_run);
+        gs_arena_append_cstr(&g_out, " zero_libc=1\n");
+    }
+    gs_sys_write_all(1, g_out.base, g_out.pos);
+    return 0;
+}
+
 int main_cas(int argc, char **argv) {
     if (argc < 2 || str_eq(argv[1], "--help") || str_eq(argv[1], "-h") || str_eq(argv[1], "help")) {
         static const char u[] =
@@ -1334,8 +1936,11 @@ int main_cas(int argc, char **argv) {
             "  put <store_dir> <symbol> <file|-> [--expect-sha256 <hex|NONE>] [--json]\n"
             "  get <store_dir> <symbol> [--sha-only|--json]\n"
             "  index <store_dir> [--json]\n"
+            "  objects <store_dir>\n"
             "  snapshot [create|list|verify] <store_dir> [snap_sha] [--json]\n"
             "  gc <store_dir> [--dry-run] [--ignore-snapshots] [--json]\n"
+            "  export <store_dir> <bundle_file> [--have-file <path>] [--snapshot <sha>] [--json]\n"
+            "  import <store_dir> <bundle_file> [--dry-run] [--json]\n"
             "  stress-1000 <store_dir> [--json]\n";
         gs_sys_write_all(1, u, sizeof(u) - 1);
         return 0;
@@ -1358,8 +1963,11 @@ int main_cas(int argc, char **argv) {
         count_suffix_files(refs_dir, ".ref", 1, json_mode);
         return 0;
     }
+    if (str_eq(sub, "objects")) return cmd_objects(argc - 2, argv + 2);
     if (str_eq(sub, "snapshot")) return cmd_snapshot(argc - 2, argv + 2);
     if (str_eq(sub, "gc")) return cmd_gc(argc - 2, argv + 2);
+    if (str_eq(sub, "export")) return cmd_export(argc - 2, argv + 2);
+    if (str_eq(sub, "import")) return cmd_import(argc - 2, argv + 2);
     if (str_eq(sub, "stress-1000")) return cmd_stress_1000(argc - 2, argv + 2);
     emit_err("E_UNKNOWN_CMD", sub, "run_with_--help");
     return 2;
