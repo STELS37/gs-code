@@ -243,4 +243,32 @@ strace -e trace=mmap,openat,read,close "$T/w24_ord.elf" "$T/w23_in.bin" < /dev/n
 W24_ORD="$(grep -E '^(openat|read|close)\(' "$T/w24_ord.st" | sed 's/(.*//' | tr '\n' ',' | sed 's/,$//')"
 [ "$W24_ORD" = "openat,read,close" ]
 
-echo "ABI_V2_LIVE_E2E=PASS checks=19/19 cli_b=$SZ_CLI fsdir_delta=16B crypto_delta=0B s8=[1,2,3,4] w1_out=HELLO w1_err=ERR w2_b=$W2_SZ w2_fips=2/2 w15_b=$W15_SZ w15_failclosed=rc$RC_W15_BAD w16_b=$W16_SZ w16_sym_eloop=rc$RC_SYM w16_failclosed=rc$RC_W16_BAD w17_b=$W17_SZ w17_det=true w17_failclosed=rc$RC_W17_BAD w18_b=$W18_SZ w18_det=true w18_failclosed=rc$RC_W18_BAD w20_b=$W20_SZ w20_det=true w20_failclosed=rc$RC_W20_BAD w22_b=$W22_SZ w22_det=true w22_mmap=1 w22_openat=1 w22_read=1 w22_close=1 w22_failclosed=rc$RC_W22_BAD w23_b=$W23_SZ w23_det=true w23_ord=$W23_ORD w23_failclosed=rc${RC_W23_BAD1},rc${RC_W23_BAD2} w24_big_b=$W24_BIG_SZ w24_seccomp=0 w24_ord=$W24_ORD env=empty"
+# 20. W25 streaming FIPS 180-4 SHA-256 (gs_sha256_init/update/final) + DET + zero-libc + 7 vectors
+"$C" "$DIR/w25_sha256_stream.gs" "$T/w25_a.elf" --cli --sys-crypto --regions 0 --scalars 1 --scalar-result
+"$C" "$DIR/w25_sha256_stream.gs" "$T/w25_b.elf" --cli --sys-crypto --regions 0 --scalars 1 --scalar-result
+cmp -s "$T/w25_a.elf" "$T/w25_b.elf"
+W25_SZ=$(stat -c%s "$T/w25_a.elf")
+readelf -l "$T/w25_a.elf" | grep -q INTERP && exit 1 || true
+readelf -d "$T/w25_a.elf" | grep -q NEEDED && exit 1 || true
+python3 -c '
+import hashlib, os, subprocess, sys
+elf, tdir = sys.argv[1], sys.argv[2]
+cases = [
+    ("empty", b""),
+    ("abc", b"abc"),
+    ("55B", b"a" * 55),
+    ("56B", b"a" * 56),
+    ("64B", b"0123456789abcdef" * 4),
+    ("112B", b"abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq" * 2),
+    ("200B", bytes((i * 37 + 13) & 255 for i in range(200))),
+]
+for name, data in cases:
+    p = os.path.join(tdir, "w25_" + name + ".bin")
+    open(p, "wb").write(data)
+    r = subprocess.run([elf, p], capture_output=True, env={})
+    got = r.stdout.decode().strip()
+    exp = hashlib.sha256(data).hexdigest()
+    assert r.returncode == 0 and got == exp, f"{name}: rc={r.returncode} got={got} exp={exp}"
+' "$T/w25_a.elf" "$T"
+
+echo "ABI_V2_LIVE_E2E=PASS checks=20/20 cli_b=$SZ_CLI fsdir_delta=16B crypto_delta=0B s8=[1,2,3,4] w1_out=HELLO w1_err=ERR w2_b=$W2_SZ w2_fips=2/2 w15_b=$W15_SZ w15_failclosed=rc$RC_W15_BAD w16_b=$W16_SZ w16_sym_eloop=rc$RC_SYM w16_failclosed=rc$RC_W16_BAD w17_b=$W17_SZ w17_det=true w17_failclosed=rc$RC_W17_BAD w18_b=$W18_SZ w18_det=true w18_failclosed=rc$RC_W18_BAD w20_b=$W20_SZ w20_det=true w20_failclosed=rc$RC_W20_BAD w22_b=$W22_SZ w22_det=true w22_mmap=1 w22_openat=1 w22_read=1 w22_close=1 w22_failclosed=rc$RC_W22_BAD w23_b=$W23_SZ w23_det=true w23_ord=$W23_ORD w23_failclosed=rc${RC_W23_BAD1},rc${RC_W23_BAD2} w24_big_b=$W24_BIG_SZ w24_seccomp=0 w24_ord=$W24_ORD w25_b=$W25_SZ w25_det=true w25_fips=7/7 env=empty"
