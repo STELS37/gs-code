@@ -31,13 +31,25 @@ now_ms() {
   esac
 }
 
-WORK="$(mktemp -d "/tmp/gs-cap-bpf-apps-XXXXXX")"
+mkdir -p "$ROOT_DIR/.gs-cache"
+WORK="$ROOT_DIR/.gs-cache/.cap-bpf-apps-$$"
+rm -rf "$WORK"
+mkdir -p "$WORK"
 trap 'rm -rf "$WORK"' EXIT
+
+hdr_u32() {
+  sed -n "s/^#define $2[[:space:]]*\([0-9][0-9]*\)U*.*/\1/p" "$1" | head -n 1
+}
+
+first_i64() {
+  set -- $("$OD" i64)
+  printf '%s\n' "${1:-}"
+}
 
 # 1. Generate pure-kv classic BPF header from manifest.json and compile freestanding runner
 sh "$GEN" "$MANIFEST" "$WORK/gs_cap_bpf_gen.h" --profile pure-kv --allow-stack-seccomp
-BPF_INSNS="$(awk '/^#define GS_CAP_BPF_INSNS/ {sub(/U$/,"",$3); print $3}' "$WORK/gs_cap_bpf_gen.h")"
-BPF_BYTES="$(awk '/^#define GS_CAP_BPF_BYTES/ {sub(/U$/,"",$3); print $3}' "$WORK/gs_cap_bpf_gen.h")"
+BPF_INSNS="$(hdr_u32 "$WORK/gs_cap_bpf_gen.h" GS_CAP_BPF_INSNS)"
+BPF_BYTES="$(hdr_u32 "$WORK/gs_cap_bpf_gen.h" GS_CAP_BPF_BYTES)"
 
 RUNNER="$WORK/gs_cap_bpf_run.elf"
 gcc -nostdlib -static -Os -ffreestanding -fno-builtin -fno-stack-protector -fno-asynchronous-unwind-tables \
@@ -51,7 +63,7 @@ if readelf -d "$RUNNER" 2>/dev/null | grep -q 'NEEDED'; then
   echo "GS_CAP_BPF_APPS=FAIL reason=runner_has_needed" >&2
   exit 1
 fi
-RUNNER_BYTES="$(wc -c < "$RUNNER" | awk '{print $1}')"
+RUNNER_BYTES="$(wc -c < "$RUNNER" | tr -d ' \t\r\n')"
 
 APPS="greenchat:16 office-managers-os:8 myvpn:15 slteshka:15 ledger:15 tender:6"
 TOTAL=0
@@ -76,7 +88,7 @@ for spec in $APPS; do
     : > "$snap"
     while IFS= read -r df || [ -n "$df" ]; do
       [ -n "$df" ] || continue
-      awk '!/^[[:space:]]*import / {print}' "$df" >> "$snap"
+      sed '/^[[:space:]]*import /d' "$df" >> "$snap"
     done < "$deps"
   else
     cp -f "$src" "$snap"
@@ -84,7 +96,7 @@ for spec in $APPS; do
 
   elf="$WORK/$app.elf"
   "$ENV_EXEC" "$DRIVER_ELF" --det-compile "$snap" "$elf" --ordinal -1 --regions 0 --scalars "$scalars" --bool-mask 0 --scalar-result >/dev/null
-  elf_sz="$(wc -c < "$elf" | awk '{print $1}')"
+  elf_sz="$(wc -c < "$elf" | tr -d ' \t\r\n')"
 
   in_zero="$WORK/$app.zero.in"
   dd if=/dev/zero bs=8 count="$scalars" of="$in_zero" 2>/dev/null
@@ -98,10 +110,10 @@ for spec in $APPS; do
   # shellcheck disable=SC2086
   "$PACK" u64 $nz_args > "$in_nz"
 
-  raw_z="$("$ENV_EXEC" "$elf" < "$in_zero" | "$OD" i64 | awk '{print $1}')"
-  bpf_z="$("$ENV_EXEC" "$RUNNER" "$elf" < "$in_zero" | "$OD" i64 | awk '{print $1}')"
-  raw_nz="$("$ENV_EXEC" "$elf" < "$in_nz" | "$OD" i64 | awk '{print $1}')"
-  bpf_nz="$("$ENV_EXEC" "$RUNNER" "$elf" < "$in_nz" | "$OD" i64 | awk '{print $1}')"
+  raw_z="$("$ENV_EXEC" "$elf" < "$in_zero" | first_i64)"
+  bpf_z="$("$ENV_EXEC" "$RUNNER" "$elf" < "$in_zero" | first_i64)"
+  raw_nz="$("$ENV_EXEC" "$elf" < "$in_nz" | first_i64)"
+  bpf_nz="$("$ENV_EXEC" "$RUNNER" "$elf" < "$in_nz" | first_i64)"
 
   if [ -n "$raw_z" ] && [ "$raw_z" = "$bpf_z" ]; then
     ZERO_OK=$((ZERO_OK + 1))

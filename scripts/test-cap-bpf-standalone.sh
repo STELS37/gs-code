@@ -27,8 +27,20 @@ if ! command -v gcc >/dev/null 2>&1; then
   exit 1
 fi
 
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/gs-cap-bpf-XXXXXX")"
+mkdir -p "$ROOT_DIR/.gs-cache"
+WORK="$ROOT_DIR/.gs-cache/.cap-bpf-standalone-$$"
+rm -rf "$WORK"
+mkdir -p "$WORK"
 trap 'rm -rf "$WORK"' EXIT
+
+sha256_file() {
+  set -- $(sha256sum "$1")
+  printf '%s\n' "$1"
+}
+
+hdr_u32() {
+  sed -n "s/^#define $2[[:space:]]*\([0-9][0-9]*\)U*.*/\1/p" "$1" | head -n 1
+}
 
 # 1. Fail-closed negative manifest test
 BAD_MANIFEST="$WORK/bad-manifest.json"
@@ -46,17 +58,17 @@ sh "$GEN" "$MANIFEST" "$WORK/pure2/gs_cap_bpf_gen.h" --profile pure-kv
 sh "$GEN" "$MANIFEST" "$WORK/man1/gs_cap_bpf_gen.h"  --profile manifest
 sh "$GEN" "$MANIFEST" "$WORK/man2/gs_cap_bpf_gen.h"  --profile manifest
 
-SHA_P1="$(sha256sum "$WORK/pure1/gs_cap_bpf_gen.h" | awk '{print $1}')"
-SHA_P2="$(sha256sum "$WORK/pure2/gs_cap_bpf_gen.h" | awk '{print $1}')"
-SHA_M1="$(sha256sum "$WORK/man1/gs_cap_bpf_gen.h"  | awk '{print $1}')"
-SHA_M2="$(sha256sum "$WORK/man2/gs_cap_bpf_gen.h"  | awk '{print $1}')"
+SHA_P1="$(sha256_file "$WORK/pure1/gs_cap_bpf_gen.h")"
+SHA_P2="$(sha256_file "$WORK/pure2/gs_cap_bpf_gen.h")"
+SHA_M1="$(sha256_file "$WORK/man1/gs_cap_bpf_gen.h")"
+SHA_M2="$(sha256_file "$WORK/man2/gs_cap_bpf_gen.h")"
 [ "$SHA_P1" = "$SHA_P2" ] || { echo "GS_CAP_BPF_STANDALONE=FAIL reason=nondet_pure_hdr" >&2; exit 1; }
 [ "$SHA_M1" = "$SHA_M2" ] || { echo "GS_CAP_BPF_STANDALONE=FAIL reason=nondet_manifest_hdr" >&2; exit 1; }
 
-PURE_INSNS="$(awk '/^#define GS_CAP_BPF_INSNS/ {sub(/U$/,"",$3); print $3}' "$WORK/pure1/gs_cap_bpf_gen.h")"
-PURE_BYTES="$(awk '/^#define GS_CAP_BPF_BYTES/ {sub(/U$/,"",$3); print $3}' "$WORK/pure1/gs_cap_bpf_gen.h")"
-MAN_INSNS="$(awk '/^#define GS_CAP_BPF_INSNS/ {sub(/U$/,"",$3); print $3}' "$WORK/man1/gs_cap_bpf_gen.h")"
-MAN_BYTES="$(awk '/^#define GS_CAP_BPF_BYTES/ {sub(/U$/,"",$3); print $3}' "$WORK/man1/gs_cap_bpf_gen.h")"
+PURE_INSNS="$(hdr_u32 "$WORK/pure1/gs_cap_bpf_gen.h" GS_CAP_BPF_INSNS)"
+PURE_BYTES="$(hdr_u32 "$WORK/pure1/gs_cap_bpf_gen.h" GS_CAP_BPF_BYTES)"
+MAN_INSNS="$(hdr_u32 "$WORK/man1/gs_cap_bpf_gen.h" GS_CAP_BPF_INSNS)"
+MAN_BYTES="$(hdr_u32 "$WORK/man1/gs_cap_bpf_gen.h" GS_CAP_BPF_BYTES)"
 
 # 3. Compile freestanding zero-libc ELFs twice & assert zero-libc + determinism
 CFLAGS="-nostdlib -static -Os -ffreestanding -fno-builtin -fno-stack-protector -fno-asynchronous-unwind-tables"
@@ -65,10 +77,10 @@ gcc $CFLAGS -I"$WORK/pure2" "$SRC" -o "$WORK/pure2.elf"
 gcc $CFLAGS -I"$WORK/man1"  "$SRC" -o "$WORK/man1.elf"
 gcc $CFLAGS -I"$WORK/man2"  "$SRC" -o "$WORK/man2.elf"
 
-ELF_P1="$(sha256sum "$WORK/pure1.elf" | awk '{print $1}')"
-ELF_P2="$(sha256sum "$WORK/pure2.elf" | awk '{print $1}')"
-ELF_M1="$(sha256sum "$WORK/man1.elf"  | awk '{print $1}')"
-ELF_M2="$(sha256sum "$WORK/man2.elf"  | awk '{print $1}')"
+ELF_P1="$(sha256_file "$WORK/pure1.elf")"
+ELF_P2="$(sha256_file "$WORK/pure2.elf")"
+ELF_M1="$(sha256_file "$WORK/man1.elf")"
+ELF_M2="$(sha256_file "$WORK/man2.elf")"
 [ "$ELF_P1" = "$ELF_P2" ] || { echo "GS_CAP_BPF_STANDALONE=FAIL reason=nondet_pure_elf" >&2; exit 1; }
 [ "$ELF_M1" = "$ELF_M2" ] || { echo "GS_CAP_BPF_STANDALONE=FAIL reason=nondet_manifest_elf" >&2; exit 1; }
 
@@ -83,8 +95,8 @@ for e in "$WORK/pure1.elf" "$WORK/man1.elf"; do
   fi
 done
 
-PURE_ELF_BYTES="$(wc -c < "$WORK/pure1.elf" | awk '{print $1}')"
-MAN_ELF_BYTES="$(wc -c < "$WORK/man1.elf" | awk '{print $1}')"
+PURE_ELF_BYTES="$(wc -c < "$WORK/pure1.elf" | tr -d ' \t\r\n')"
+MAN_ELF_BYTES="$(wc -c < "$WORK/man1.elf" | tr -d ' \t\r\n')"
 
 # 4. Run real kernel enforcement tests (no external seccomp runner)
 expect_out() {

@@ -24,16 +24,19 @@ FAILED=0
 TOTAL=0
 SUITE_T0=$(now_ms)
 
+mkdir -p "$ROOT/.gs-cache"
+STEP_LOG="$ROOT/.gs-cache/.zn-step-$$.log"
+
 run_step() {
   name="$1"
   shift
   TOTAL=$((TOTAL + 1))
   t0=$(now_ms)
-  if "$@" >/tmp/gs-zn-step-$$.log 2>&1; then
+  if "$@" >"$STEP_LOG" 2>&1; then
     t1=$(now_ms)
     dt=$((t1 - t0))
     PASSED=$((PASSED + 1))
-    last=$(tail -n 1 /tmp/gs-zn-step-$$.log | tr -d '\r')
+    last=$(tail -n 1 "$STEP_LOG" | tr -d '\r')
     printf '[PASS] %-28s %6dms  %s\n' "$name" "$dt" "$last"
   else
     rc=$?
@@ -41,12 +44,12 @@ run_step() {
     dt=$((t1 - t0))
     FAILED=$((FAILED + 1))
     printf '[FAIL] %-28s %6dms  rc=%d\n' "$name" "$dt" "$rc" >&2
-    tail -n 20 /tmp/gs-zn-step-$$.log >&2 || true
+    tail -n 20 "$STEP_LOG" >&2 || true
   fi
-  rm -f /tmp/gs-zn-step-$$.log
+  rm -f "$STEP_LOG"
 }
 
-trap 'rm -f /tmp/gs-zn-step-$$.log' EXIT
+trap 'rm -f "$STEP_LOG"' EXIT
 
 echo "=== GS-ZERO-NODE-ALL (POSIX /bin/sh) ==="
 run_step "zero-node-doctor"          sh scripts/gs-zero-node-doctor.sh

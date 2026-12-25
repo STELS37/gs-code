@@ -106,12 +106,14 @@ esac
   "$PACK" u64 100
   "$PACK" u64 2024
 } | "$ENV_EXEC" "$WORK/pilot.warm.elf" > "$WORK/ok.bin"
-RES_OK="$("$OD" i64 < "$WORK/ok.bin" | awk '{print $1}')"
+set -- $("$OD" i64 < "$WORK/ok.bin")
+RES_OK="${1:-}"
 {
   "$PACK" u64 5000
   "$PACK" u64 2024
 } | "$ENV_EXEC" "$WORK/pilot.warm.elf" > "$WORK/err.bin"
-RES_ERR="$("$OD" i64 < "$WORK/err.bin" | awk '{print $1}')"
+set -- $("$OD" i64 < "$WORK/err.bin")
+RES_ERR="${1:-}"
 
 [ "$RES_OK" = "66058" ] || {
   echo "GS_INCREMENTAL_CACHE=FAIL reason=pilot_runtime_ok got=$RES_OK expected=66058" >&2

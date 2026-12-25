@@ -30,8 +30,15 @@ now_ms() {
   esac
 }
 
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/gs-fabi-bpf-combo.XXXXXX")"
+mkdir -p "$REPO_ROOT/.gs-cache"
+WORK="$REPO_ROOT/.gs-cache/.fabi-bpf-combo-$$"
+rm -rf "$WORK"
+mkdir -p "$WORK"
 trap 'rm -rf "$WORK"' EXIT HUP INT TERM
+
+hdr_u32() {
+  sed -n "s/^#define $2[[:space:]]*\([0-9][0-9]*\)U*.*/\1/p" "$1" | head -n 1
+}
 
 check_zero_libc() {
   if readelf -l "$1" 2>/dev/null | grep -qE 'INTERP|DYNAMIC'; then
@@ -66,8 +73,8 @@ resolve_imports() {
 
 # 1. Build standalone zero-libc pure-kv seccomp-BPF runner (--allow-stack-seccomp)
 sh "$GEN" "$MANIFEST" "$WORK/gs_cap_bpf_gen.h" --profile pure-kv --allow-stack-seccomp
-BPF_INSNS="$(awk '/^#define GS_CAP_BPF_INSNS/ {sub(/U$/,"",$3); print $3}' "$WORK/gs_cap_bpf_gen.h")"
-BPF_BYTES="$(awk '/^#define GS_CAP_BPF_BYTES/ {sub(/U$/,"",$3); print $3}' "$WORK/gs_cap_bpf_gen.h")"
+BPF_INSNS="$(hdr_u32 "$WORK/gs_cap_bpf_gen.h" GS_CAP_BPF_INSNS)"
+BPF_BYTES="$(hdr_u32 "$WORK/gs_cap_bpf_gen.h" GS_CAP_BPF_BYTES)"
 RUNNER="$WORK/gs_cap_bpf_run.elf"
 gcc -nostdlib -static -Os -ffreestanding -fno-builtin -fno-stack-protector -fno-asynchronous-unwind-tables \
   -Wl,-Ttext-segment=0x1000000 -I"$WORK" "$RUN_SRC" -o "$RUNNER"

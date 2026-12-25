@@ -18,16 +18,24 @@ OD="$BIN_DIR/gs_od_read.elf"
 GS_SHA256="$BIN_DIR/gs_sha256.elf"
 
 if [ -x "$GS_SHA256" ]; then
-  sha256_file() { "$ENV_EXEC" "$GS_SHA256" "$1" | awk '{print $1}'; }
+  sha256_file() { set -- $("$ENV_EXEC" "$GS_SHA256" "$1"); printf '%s\n' "$1"; }
 else
-  sha256_file() { sha256sum "$1" | awk '{print $1}'; }
+  sha256_file() { set -- $(sha256sum "$1"); printf '%s\n' "$1"; }
 fi
+
+first_i64() {
+  set -- $("$OD" i64)
+  printf '%s\n' "${1:-}"
+}
 
 extract_metric() {
   printf '%s\n' "$1" | sed -n "s/.*${2}=\([0-9][0-9]*\).*/\1/p"
 }
 
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/gs-cap-io-smoke-XXXXXX")"
+mkdir -p "$ROOT_DIR/.gs-cache"
+WORK="$ROOT_DIR/.gs-cache/.cap-io-smoke-$$"
+rm -rf "$WORK"
+mkdir -p "$WORK"
 trap 'rm -rf "$WORK"' EXIT
 CACHE="$WORK/cas"
 
@@ -52,7 +60,7 @@ esac
 
 # Verify pilot runtime contract
 { "$PACK" u64 100; "$PACK" u64 2024; } | "$ENV_EXEC" "$WORK/pilot.warm.elf" > "$WORK/pilot.ok"
-PILOT_OK="$("$OD" i64 < "$WORK/pilot.ok" | awk '{print $1}')"
+PILOT_OK="$(first_i64 < "$WORK/pilot.ok")"
 [ "$PILOT_OK" = "66058" ] || { echo "GS_CAPABILITY_IO_SPEC_SMOKE=FAIL reason=pilot_runtime got=$PILOT_OK" >&2; exit 1; }
 
 # 2. Compile cap-io-policy.gs -> zero-libc ELF64 and test cap:pure & capability matrix
@@ -61,7 +69,7 @@ sh "$GS" build --incremental "$POLICY" "$WORK/cap-io-policy.elf" --cache-dir "$C
 check_policy() {
   _name="$1"; _mask="$2"; _nr="$3"; _flags="$4"; _expect="$5"
   { "$PACK" u64 "$_mask"; "$PACK" u64 "$_nr"; "$PACK" u64 "$_flags"; } | "$ENV_EXEC" "$WORK/cap-io-policy.elf" > "$WORK/pol.out"
-  _got="$("$OD" i64 < "$WORK/pol.out" | awk '{print $1}')"
+  _got="$(first_i64 < "$WORK/pol.out")"
   if [ "$_got" != "$_expect" ]; then
     echo "GS_CAPABILITY_IO_SPEC_SMOKE=FAIL case=$_name mask=$_mask nr=$_nr flags=$_flags got=$_got expect=$_expect" >&2
     exit 1
@@ -100,8 +108,8 @@ check_policy kv_deny_execve     8  59 0 0
 # 3. Compile elf-epoll.gs and elf-mmap-kv.gs tail scalar markers (fail-closed templates)
 sh "$GS" build --incremental "$EPOLL_TPL" "$WORK/epoll-cap.elf" --cache-dir "$CACHE" --regions 0 --scalars 0 --scalar-result
 sh "$GS" build --incremental "$MMAP_TPL" "$WORK/mmap-cap.elf" --cache-dir "$CACHE" --regions 0 --scalars 0 --scalar-result
-EPOLL_BIT="$("$ENV_EXEC" "$WORK/epoll-cap.elf" < /dev/null | "$OD" i64 | awk '{print $1}')"
-MMAP_BIT="$("$ENV_EXEC" "$WORK/mmap-cap.elf" < /dev/null | "$OD" i64 | awk '{print $1}')"
+EPOLL_BIT="$("$ENV_EXEC" "$WORK/epoll-cap.elf" < /dev/null | first_i64)"
+MMAP_BIT="$("$ENV_EXEC" "$WORK/mmap-cap.elf" < /dev/null | first_i64)"
 [ "$EPOLL_BIT" = "1" ] || { echo "GS_CAPABILITY_IO_SPEC_SMOKE=FAIL epoll_bit=$EPOLL_BIT" >&2; exit 1; }
 [ "$MMAP_BIT" = "8" ] || { echo "GS_CAPABILITY_IO_SPEC_SMOKE=FAIL mmap_bit=$MMAP_BIT" >&2; exit 1; }
 
@@ -111,7 +119,7 @@ if command -v strace >/dev/null 2>&1; then
   { "$PACK" u64 100; "$PACK" u64 2024; } | strace -f -o "$WORK/pilot.strace" "$ENV_EXEC" "$WORK/pilot.warm.elf" > "$WORK/pilot.strace.out" 2>/dev/null || true
   if grep -q "PR_SET_NO_NEW_PRIVS" "$WORK/pilot.strace" && grep -q "seccomp(" "$WORK/pilot.strace"; then
     # After seccomp() is installed, zero open/openat/socket/ptrace/bpf/mount/io_uring_setup/PROT_EXEC
-    if awk '/^seccomp\(/{in_sb=1; next} in_sb' "$WORK/pilot.strace" | grep -qE '^(open|openat|socket|execve|execveat|ptrace|bpf|mount|kexec_load|io_uring_setup)\(|PROT_EXEC'; then
+    if sed -n '/^seccomp(/,$ { /^seccomp(/d; p; }' "$WORK/pilot.strace" | grep -qE '^(open|openat|socket|execve|execveat|ptrace|bpf|mount|kexec_load|io_uring_setup)\(|PROT_EXEC'; then
       echo "GS_CAPABILITY_IO_SPEC_SMOKE=FAIL reason=forbidden_syscall_after_seccomp" >&2
       exit 1
     fi
