@@ -97,3 +97,9 @@ Deep whole-repo `git grep` verification (excluding `.md`, `.tsv`, `docs/`, `evol
   2. Live Node ESM import check also uncovered pre-existing circular TDZ in `src/native-language.mjs:23` (`ReferenceError: Cannot access 'nativePrimitives' before initialization`, from R15 merging into `evolution.mjs`).
   3. All 10 leaf modules remain directly imported by fenced `test/*.mjs` (`c_ca188e3d2c37aa33`, `1` to `137` test files each).
 - **Recommended next step:** break the `evolution.mjs` ↔ `mcp-stdio.mjs`/`cli.mjs`/`native-language.mjs` circular TDZ by extracting pure ESM entrypoints or replacing `describeSelfhost`/`bootstrapTargets` consumers with pure-GS zero-libc cores (C-FREEZE: pure `.gs`, zero new `.c`), then delete all 30 non-hub root `.mjs` files + 3 `src/selfhost/*.mjs` once `c_ca188e3d2c37aa33` migrates `test/*.mjs`.
+
+## Post-`20749f2e` Verified Status (`2026-12-25`)
+- **`test/*.mjs`: `264 -> 3`** (`-261` retired; `test/native-event-cases.mjs` deleted with `0` repo callers). Remaining **3** protected tests: `native-zero-dependency-audit.test.mjs`, `native-relations.test.mjs`, `native-relations-constraints.test.mjs`.
+- **`src/*.mjs`: `34`** (`33` root + `1` adapter `src/adapters/typescript.mjs`) — **`0` unblocked** (`0` held by `test/*.mjs`, all `34` held purely by internal `src/`-to-`src/` dependencies, led by `src/selfhost/bootstrap-targets.mjs`, `src/cli.mjs`, `src/evolution.mjs`, `src/graph.mjs`, `src/mcp-stdio.mjs`, `src/native-language.mjs`).
+- **Lowest-caller root `src/*.mjs`** (1 code caller each): `src/native-physical-buffer.mjs` and `src/native-python-codegen.mjs` (both held solely by `src/selfhost/bootstrap-targets.mjs`).
+- **`scripts/legacy-archive/*.mjs`: `72`** (`70` `generated/` + `2` top-level; `TEST_ONLY=0`).
