@@ -1,0 +1,42 @@
+#!/bin/sh
+# Pure-GS Zero-Libc Benchmark Builder (0 Node, 0 Python, 0 libc, 0 C compiler)
+# Compiles all 7 priority benchmark kernels via canonical scripts/gs-selfhost-compile.sh
+# and writes deterministic SHA256SUMS.
+set -eu
+
+DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+ROOT=$(CDPATH= cd -- "$DIR/../.." && pwd)
+COMPILE="$ROOT/scripts/gs-selfhost-compile.sh"
+BIN_DIR="$ROOT/selfhost-pure-gs/bin"
+ELF_GUARD="$BIN_DIR/gs_elf64_guard.elf"
+SHA256="$BIN_DIR/gs_sha256.elf"
+CORE_UTIL="$BIN_DIR/gs_core_util.elf"
+FS_OPS="$BIN_DIR/gs_fs_ops.elf"
+
+BENCHES="bench_machine bench_record_machine bench_storage bench_store bench_linear bench_proof bench_validation"
+
+cd "$DIR"
+: > "$DIR/SHA256SUMS"
+
+for name in $BENCHES; do
+  src="$DIR/$name.gs"
+  out="$DIR/$name.elf"
+  "$COMPILE" "$src" "$out" --ordinal -1 --regions 0 --scalars 2 --scalar-result
+  "$FS_OPS" chmod 755 "$out"
+  sz="$("$CORE_UTIL" size "$out")"
+  sh_src="$("$SHA256" "$src")"
+  sh_src="${sh_src%% *}"
+  sh_out="$("$SHA256" "$out")"
+  sh_out="${sh_out%% *}"
+  echo "BUILT $name.elf bytes=$sz sha256=$sh_out"
+  printf '%s  %s.gs\n' "$sh_src" "$name" >> "$DIR/SHA256SUMS"
+  printf '%s  %s.elf\n' "$sh_out" "$name" >> "$DIR/SHA256SUMS"
+done
+
+for f in build.sh run.sh; do
+  sh_f="$("$SHA256" "$DIR/$f")"
+  sh_f="${sh_f%% *}"
+  printf '%s  %s\n' "$sh_f" "$f" >> "$DIR/SHA256SUMS"
+done
+
+echo "BENCH_ZERO_LIBC_BUILD_OK benches=7"

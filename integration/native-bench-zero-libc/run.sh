@@ -1,0 +1,85 @@
+#!/bin/sh
+# Pure-POSIX Zero-Libc Benchmark Runner
+# (0 Node, 0 Python, 0 awk, 0 perl, 0 ruby, 0 libc)
+# Verifies SHA256SUMS, executes all 7 ELF64 benchmark kernels deterministically
+# under gs_env_exec.elf, checks 2x determinism, and reports ops/s, bytes, checksums.
+set -eu
+
+DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+ROOT=$(CDPATH= cd -- "$DIR/../.." && pwd)
+BIN_DIR="$ROOT/selfhost-pure-gs/bin"
+ENV_EXEC="$BIN_DIR/gs_env_exec.elf"
+PACK_LE="$BIN_DIR/gs_pack_le.elf"
+OD_READ="$BIN_DIR/gs_od_read.elf"
+SHA256="$BIN_DIR/gs_sha256.elf"
+CLOCK_MS="$BIN_DIR/gs_clock_ms.elf"
+CORE_UTIL="$BIN_DIR/gs_core_util.elf"
+
+ITERS="${GS_BENCH_ITERS:-12}"
+SEED="${GS_BENCH_SEED:-42}"
+BENCHES="bench_machine bench_record_machine bench_storage bench_store bench_linear bench_proof bench_validation"
+
+# 1. Pure-POSIX SHA256SUMS verification
+verify_sums() {
+  _file="$DIR/SHA256SUMS"
+  [ -f "$_file" ] || { echo "ERR: missing SHA256SUMS" >&2; return 1; }
+  _seen=0
+  while IFS= read -r _line || [ -n "$_line" ]; do
+    [ -n "$_line" ] || continue
+    case "$_line" in '#'*) continue ;; esac
+    _exp="${_line%% *}"
+    _rest="${_line#* }"
+    _path="${_rest# }"
+    _path="${_path#\*}"
+    [ -f "$DIR/$_path" ] || { echo "ERR: missing $_path" >&2; return 1; }
+    _got="$("$SHA256" "$DIR/$_path")"
+    _got="${_got%% *}"
+    [ "$_got" = "$_exp" ] || { echo "ERR: sha256 mismatch $_path exp=$_exp got=$_got" >&2; return 1; }
+    _seen=$((_seen + 1))
+  done < "$_file"
+  [ "$_seen" -ge 16 ] || { echo "ERR: unexpected SHA256SUMS count=$_seen" >&2; return 1; }
+  echo "BENCH_SHA256SUMS=PASS count=$_seen"
+}
+
+verify_sums
+
+# 2. Execute all 7 benchmark kernels with 2x determinism check & timing
+FAIL=0
+COUNT=0
+TOTAL_BYTES=0
+for name in $BENCHES; do
+  elf="$DIR/$name.elf"
+  bytes="$("$CORE_UTIL" size "$elf")"
+  TOTAL_BYTES=$((TOTAL_BYTES + bytes))
+
+  c1="$("$PACK_LE" u64 10000 "$SEED" | "$ENV_EXEC" "$elf" | "$OD_READ" i64)"
+  c1="${c1%% *}"
+  c2="$("$PACK_LE" u64 10000 "$SEED" | "$ENV_EXEC" "$elf" | "$OD_READ" i64)"
+  c2="${c2%% *}"
+  if [ "$c1" != "$c2" ]; then
+    echo "BENCH_$name=FAIL nondeterministic c1=$c1 c2=$c2"
+    FAIL=$((FAIL + 1))
+    continue
+  fi
+
+  t0="$("$CLOCK_MS")"
+  _i=0
+  while [ "$_i" -lt "$ITERS" ]; do
+    "$PACK_LE" u64 "$((10000 + _i))" "$SEED" | "$ENV_EXEC" "$elf" >/dev/null
+    _i=$((_i + 1))
+  done
+  t1="$("$CLOCK_MS")"
+  dt=$((t1 - t0))
+  [ "$dt" -le 0 ] && dt=1
+  ops_s=$(( (ITERS * 1000) / dt ))
+
+  COUNT=$((COUNT + 1))
+  echo "BENCH_${name}=PASS bytes=${bytes} iters=${ITERS} ms=${dt} ops_s=${ops_s} checksum=${c1} det=true"
+done
+
+if [ "$FAIL" -eq 0 ] && [ "$COUNT" -eq 7 ]; then
+  echo "BENCH_ZERO_LIBC_RESULT=PASS (benches=$COUNT fail=0 total_bytes=$TOTAL_BYTES)"
+else
+  echo "BENCH_ZERO_LIBC_RESULT=FAIL (benches=$COUNT fail=$FAIL total_bytes=$TOTAL_BYTES)"
+  exit 1
+fi

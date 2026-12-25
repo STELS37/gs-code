@@ -1322,4 +1322,20 @@ else
   echo "GS_COMPILER_DRIVER_SYNC=FAIL (drivers=$DRIVER_OK smoke_default=$SMOKE_DEFAULT_OK drift=$DRIVER_DRIFT)"
   exit 1
 fi
+BENCH_DIR="$ROOT/integration/native-bench-zero-libc"
+if [ -x "$BENCH_DIR/run.sh" ] && verify_sha256sums "$BENCH_DIR"; then
+  _bcnt=0
+  for _be in bench_machine bench_record_machine bench_storage bench_store bench_linear bench_proof bench_validation; do
+    [ -x "$BENCH_DIR/$_be.elf" ] && _bcnt=$((_bcnt + 1))
+  done
+  if [ "$_bcnt" -eq 7 ]; then
+    echo "GS_NATIVE_BENCH_ZERO_LIBC=PASS (benches=$_bcnt sha256=OK)"
+  else
+    echo "GS_NATIVE_BENCH_ZERO_LIBC=FAIL (benches=$_bcnt expected=7)"
+    exit 1
+  fi
+else
+  echo "GS_NATIVE_BENCH_ZERO_LIBC=FAIL (missing run.sh or SHA256SUMS drift)"
+  exit 1
+fi
 echo "=== READ AGENTS.md FOR FULL CONTEXT & SAFETY FENCES ==="
