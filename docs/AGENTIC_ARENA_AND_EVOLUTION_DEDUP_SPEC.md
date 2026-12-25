@@ -102,3 +102,13 @@ Building on `docs/EVOLUTION.md` (`gs-code/evolution-record-v1`), deduplication o
 | **P2** | Canonical 30–50 task fixture manifest + cross-stack runner harness | Reproducible `baseline_sha256`, all 4 domains represented (MyVPN, GreenChat, Tender, Office Managers). |
 | **P3** | Full arena run (GS Code vs TS/Python/Rust) | Validated `ASC1` scorecards (`SMOKE_MODE=0`, `task_count >= 30`), cold/warm compile ms, ELF64 bytes, peak RSS KiB, total tokens incl. retries. |
 | **P4** | Evolution catalog dedup sweep + safe archival | Zero unpinned exact SHA-256 duplicates under `evolution/`, zero pinned releases touched, `validate_agent_backlog.py --json` `ok: true`. |
+
+---
+
+## 5. Closeout Verification Summary (`2026-12-25`, `de3`)
+
+| Phase | Commit | Artifact | Bytes | SHA-256 | Gate Result |
+| --- | --- | --- | ---: | --- | --- |
+| **P1** | `e75e710f` | `integration/agentic-arena/gs_arena_dedup_gate.elf` | `14,336` | `211a5a2c968f9da7daca32b8be5c70bab5c094ef3b1755b55614a986f0e5a70a` | `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, `15/15 PASS` |
+| **P2** | `65e15fc2` | `integration/agentic-arena/gs_arena_dedup_scanner.elf` | `14,384` | `745eab6a3103de635c958a86c82a9d43689f9bde65858d586e6994c001895108` | `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, real `evolution/` `581` files (`dup_groups=1`, `296` B), `10/10 PASS` |
+| **P3** | final | `integration/agentic-arena/gs_arena_suite_gate.elf` | `10,184` | `85002d5057784e81d8f5a55f2945225ab699ab7c537dc859aa26f86337f310e0` | `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, P1+P2 pinned + E2E `ASC1` smoke, `9/9 PASS`, `SHA256SUMS_OK=9`, `JS_MJS_COUNT=0`, `MCPBACKUP_COUNT=0` |
