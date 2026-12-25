@@ -387,22 +387,22 @@
       "fail": 0,
       "patch_roundtrip": "PASS",
       "cold_ms": {
-        "sum": 2219,
-        "median": 13,
-        "p95": 31
+        "sum": 2642,
+        "median": 15,
+        "p95": 35
       },
       "cache_ms": {
-        "sum": 81,
-        "median": 0,
-        "p95": 1
+        "sum": 95,
+        "median": 1,
+        "p95": 2
       },
       "elf_bytes": {
-        "sum": 402617,
+        "sum": 407436,
         "median": 2803
       },
       "run_us": {
-        "median": 3629,
-        "p95": 13363
+        "median": 5243,
+        "p95": 16566
       },
       "query_file_saved": {
         "total_pct": 29,
@@ -411,9 +411,9 @@
         "query_bytes": 27367
       },
       "query_ctx_saved": {
-        "total_pct": 86,
-        "median_pct": 79,
-        "ctx_bytes": 201826,
+        "total_pct": 84,
+        "median_pct": 76,
+        "ctx_bytes": 171476,
         "query_bytes": 27367
       },
       "failing_tasks": []
@@ -426,22 +426,22 @@
       "fail": 0,
       "patch_roundtrip": "PASS",
       "cold_ms": {
-        "sum": 3870,
-        "median": 15,
-        "p95": 39
+        "sum": 4271,
+        "median": 17,
+        "p95": 40
       },
       "cache_ms": {
-        "sum": 143,
+        "sum": 132,
         "median": 1,
         "p95": 1
       },
       "elf_bytes": {
-        "sum": 574026,
-        "median": 2739
+        "sum": 592940,
+        "median": 2787
       },
       "run_us": {
-        "median": 4642,
-        "p95": 14813
+        "median": 5457,
+        "p95": 20599
       },
       "query_file_saved": {
         "total_pct": 29,
@@ -450,12 +450,38 @@
         "query_bytes": 42507
       },
       "query_ctx_saved": {
-        "total_pct": 85,
-        "median_pct": 79,
-        "ctx_bytes": 286794,
+        "total_pct": 83,
+        "median_pct": 76,
+        "ctx_bytes": 257834,
         "query_bytes": 42507
       },
       "failing_tasks": []
+    },
+    "arena212_regression_closure": {
+      "status": "PASS",
+      "base_commit": "bb2b7679186b77cee10e5ab9270aa10d48e9ee08",
+      "verified_at_utc": "2026-12-25T20:42:55Z",
+      "prior_6_tasks_already_pass": [
+        "108_zip_lfh_hdr_guard",
+        "159_validate_u64_guard",
+        "160_uuid_guard",
+        "190_elf_http_guard",
+        "200_ini_guard",
+        "205_kv_guard"
+      ],
+      "regressed_tasks_fixed": [
+        "72_grpc_frame_hdr_guard",
+        "109_gzip_hdr_parse_guard",
+        "115_protobuf_varint_hdr_guard"
+      ],
+      "root_cause": "After thin-shim consolidation, std/grpc_frame_hdr.gs dropped grpc_hdr_len()=5, std/gzip_hdr_parse.gs dropped gzip_hdr_min_len()=10, and std/protobuf_wire.gs imported std/zigzag.gs which still used legacy #/use/brace syntax causing E_S1_PARSE (209/212 before fix).",
+      "arena148_native": "148/148",
+      "arena212_native": "212/212",
+      "validate_arena_v1": "30/30",
+      "validate_arena_v2": "810/810",
+      "std_sha256sums": "OK",
+      "std_manifest_gate": "PASS",
+      "det_zero_libc_check": "PASS (115_protobuf_varint_hdr_guard.elf bytes=2979 det=1 zero_libc=1 sha256=7c409e458f7c4f53da9987be2c193747edb1707f046887af07eceef6668a8d6c)"
     },
     "std_math_es1_parse_closure": {
       "status": "PASS",
