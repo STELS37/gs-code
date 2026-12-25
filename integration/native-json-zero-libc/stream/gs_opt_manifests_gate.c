@@ -18,6 +18,7 @@ extern int64_t gs_json_validate_strict(const uint8_t *buf, uint64_t len, GsArena
 #define AT_FDCWD        (-100)
 #define O_RDONLY        0
 #define O_DIRECTORY     0x10000
+#define O_NOFOLLOW      0400000
 #define O_CLOEXEC       0x80000
 
 #define ERR_ENOENT      (-2)
@@ -40,7 +41,7 @@ static inline int64_t sys_openat(int64_t dfd, const char *path, int64_t flags, i
     __asm__ volatile(
         "syscall"
         : "=a"(ret)
-        : "a"(SYS_openat), "D"(dfd), "S"(path), "d"(flags), "r"((int64_t)mode)
+        : "a"(SYS_openat), "D"(dfd), "S"(path), "d"(flags | O_NOFOLLOW), "r"((int64_t)mode)
         : "rcx", "r11", "memory"
     );
     return ret;
@@ -206,7 +207,7 @@ int gs_main(int argc, char **argv) {
         return 8;
     }
 
-    int64_t dfd = sys_openat(AT_FDCWD, "/opt", O_RDONLY | O_DIRECTORY | O_CLOEXEC, 0);
+    int64_t dfd = sys_openat(AT_FDCWD, "/opt", O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC, 0);
     if (dfd < 0) {
         const char *e = "OPT_MANIFESTS_GATE=FAIL reason=open_opt\n";
         (void)gs_sys_write_all(2, e, gs_cstr_len(e));
@@ -282,7 +283,7 @@ int gs_main(int argc, char **argv) {
         p = fmt_str(p, "/current/RELEASE_MANIFEST.json");
         *p = '\0';
 
-        int64_t fd = sys_openat(AT_FDCWD, path, O_RDONLY | O_CLOEXEC, 0);
+        int64_t fd = sys_openat(AT_FDCWD, path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC, 0);
         if (fd == ERR_ENOENT || fd == ERR_ENOTDIR) {
             continue;
         }

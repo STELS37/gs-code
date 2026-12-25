@@ -678,7 +678,7 @@ static char *g_env_ptrs[MAX_ENV_PTRS];
 
 static int build_filtered_envp(char **out_ptrs, int max_ptrs) {
     int count = 0;
-    i64 fd = gs_sys_openat(AT_FDCWD, "/proc/self/environ", O_RDONLY, 0);
+    i64 fd = gs_sys_openat(AT_FDCWD, "/proc/self/environ", O_RDONLY | O_NOFOLLOW, 0);
     if (fd >= 0) {
         u64 off = 0;
         while (off < MAX_ENV_BUF - 1) {
