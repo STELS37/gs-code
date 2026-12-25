@@ -20,6 +20,8 @@ jobs:
         run: sh scripts/gs bench
       - name: Run pure-GS evolution unified gate (6/6)
         run: (cd integration/evolution-core && env -i PATH="" ./gs_evolution_unified_gate.elf)
+      - name: Run pure-GS agent-ecosystem onboarding gate (rev 0->2, 8/8 parity, 6/6 neg)
+        run: env -i PATH="" ./integration/agent-ecosystem-gate/gs_agent_ecosystem_gate.elf --run
       - name: Run pure-GS HTTP test suite
         run: env -i PATH="" ./integration/pkg-cli-gs/gs_pkg_cli.elf test:http
       - name: Run pure-GS demo
@@ -39,21 +41,6 @@ jobs:
         run: env -i PATH="" ./integration/zero-node-hermetic-proof/gs_hermetic_proof.elf --run
       - name: Run zero-Node pure-GS all-trees CI gate
         run: env -i PATH="" ./integration/all-trees-master-gate/gs_all_trees_ci_gate.elf .
-  legacy-node-compat:
-    name: Legacy Node Compatibility (agent-ecosystem onboarding)
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
-        with:
-          node-version: '22'
-          cache: npm
-      - run: npm ci
-      - run: node --test --test-name-pattern="independent clients onboard" test/agent-ecosystem.test.mjs
   docs:
     name: Zero-Node Pure-GS Docs Sync
     needs: verify
