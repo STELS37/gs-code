@@ -196,9 +196,9 @@ std/gzip_hdr_parse	std/gzip_hdr_parse.gs	encoding	1	-	RFC 1952 GZIP 10-byte memb
 std/rtp_hdr	std/rtp_hdr.gs	net	1	-	RFC 3550 RTP 12-byte fixed header version, PT (0..127) & CSRC-list bounds validator
 std/rtcp_hdr	std/rtcp_hdr.gs	net	1	-	RFC 3550 RTCP common header version, PT (200..204) & word-length bounds validator
 std/coap_hdr	std/coap_hdr.gs	net	1	-	RFC 7252 CoAP 4-byte fixed header version, TKL (<=8) & code bounds validator
-std/amqp_frame_hdr	std/amqp_frame_hdr.gs	net	1	-	AMQP 0-9-1 7-byte frame header type, heartbeat rule & 0xCE frame-end validator
+std/amqp_frame_hdr	std/amqp_frame_hdr.gs	net	1	std/hdr_status	AMQP 0-9-1 7-byte frame header type, heartbeat rule & 0xCE frame-end validator
 std/kafka_api_hdr	std/kafka_api_hdr.gs	net	1	-	Apache Kafka request frame header size (8..100MiB), API key & version validator
-std/grpc_frame_hdr	std/grpc_frame_hdr.gs	net	1	-	gRPC 5-byte length-prefixed frame compression flag & 4MiB bounds validator
+std/grpc_frame_hdr	std/grpc_frame_hdr.gs	net	1	std/grpc_length_prefix	gRPC 5-byte length-prefixed frame compression flag & 4MiB bounds validator
 std/quic_short_hdr	std/quic_short_hdr.gs	net	1	-	RFC 9000 QUIC 1-RTT short header form/fixed bits, DCID & packet-number validator
 std/tls_record_hdr	std/tls_record_hdr.gs	crypto	1	-	RFC 5246/8446 TLS 5-byte record header content type, version & length validator
 std/asn1_tlv_scan	std/asn1_tlv_scan.gs	encoding	1	-	ITU-T X.690 ASN.1 DER TLV tag, definite-length & bounds validator

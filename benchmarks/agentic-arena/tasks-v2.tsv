@@ -859,3 +859,13 @@
 858_geneve_gre_hdr_v2_combo	GENGRE	2	20	44
 859_grpc_crc32_cc_v2_combo	GRPCCC	5	55	65
 860_zero_use_quad_v2_combo	ZUQUAD	12	32	106
+861_amqp_hdr_base64_v2_combo	AMQB64	16	12	241
+862_grpc_hdr_binary_v2_combo	GRPBIN	100	70000	123
+863_bloom_cbor_v2_combo	BLMCBR	256	4	63
+864_datetime_dns_v2_combo	DTDNS	2024	64	3839
+865_durable_queue_elf_v2_combo	DQELF	128	2048	3704
+866_binary_phys_b64_v2_combo	BINB64	10	18	65696
+867_amqp_grpc_dual_v2_combo	AGDUAL	32	5	250
+868_bloom_dt_leap_v2_combo	BLMDTL	512	2028	88492
+869_cbor_dns_dq_v2_combo	CBDDQ	96	244	742
+870_manifest_quad_v2_combo	MNFQ87	200	100	677
