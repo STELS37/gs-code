@@ -174,3 +174,11 @@ std/icmpv4_hdr	std/icmpv4_hdr.gs	net	1	-	RFC 792 ICMPv4 header min-length, echo 
 std/ext4_superblock	std/ext4_superblock.gs	storage	1	-	Linux ext4 superblock magic (0xEF53), block-size & inode-size validator
 std/zstd_frame_hdr	std/zstd_frame_hdr.gs	encoding	1	-	RFC 8878 Zstandard frame magic, skippable range & window-log validator
 std/hmac_tag_cmp	std/hmac_tag_cmp.gs	crypto	1	std/sha256-protocol	Constant-time MAC tag comparison & standard tag-length (16..64B) validator
+std/arp_hdr	std/arp_hdr.gs	net	1	-	RFC 826 ARP Ethernet/IPv4 28-byte packet header & opcode validator
+std/vlan_8021q_hdr	std/vlan_8021q_hdr.gs	net	1	-	IEEE 802.1Q/802.1ad VLAN tag TPID, TCI & VID (1..4094) validator
+std/eth_hdr	std/eth_hdr.gs	net	1	-	IEEE 802.3 Ethernet II 14-byte header EtherType & multicast-source validator
+std/mpls_label	std/mpls_label.gs	net	1	-	RFC 3032 MPLS 32-bit shim header label/TTL/BoS decoder & reserved-label guard
+std/dhcpv4_hdr	std/dhcpv4_hdr.gs	net	1	-	RFC 2131 DHCPv4 240-byte fixed header & magic-cookie (0x63825363) validator
+std/syslog_pri	std/syslog_pri.gs	core	1	-	RFC 5424 syslog PRI (0..191) facility/severity codec & bounds validator
+std/json_rpc2_hdr	std/json_rpc2_hdr.gs	encoding	1	-	JSON-RPC 2.0 request/response envelope mutual-exclusion & error-code validator
+std/bencode_scan	std/bencode_scan.gs	encoding	1	std/bencode	Strict canonical Bencode depth, integer representation & dict-order validator

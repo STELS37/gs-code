@@ -4141,6 +4141,81 @@ static int gs_hmt_cmp(uint64_t a0, uint64_t a1, uint64_t b0, uint64_t b1, int tl
   return (((a0 ^ b0) | (a1 ^ b1)) == 0) ? 0 : -2;
 }
 
+
+/* 128. std/arp_hdr.gs */
+static int gs_arp_validate(int64_t ht, int64_t pt, int64_t hl, int64_t pl, int64_t op, int64_t avail) {
+  if (avail < 28) return -3;
+  if (ht != 1) return -1;
+  if (pt != 0x0800) return -2;
+  if (hl != 6 || pl != 4) return -3;
+  if (op != 1 && op != 2) return -4;
+  return 0;
+}
+
+/* 129. std/vlan_8021q_hdr.gs */
+static int gs_vlan_validate(int64_t tpid, int64_t tci) {
+  if (tpid != 0x8100 && tpid != 0x88A8) return -1;
+  if (tci < 0 || tci > 65535) return -3;
+  int64_t vid = tci & 4095;
+  if (vid < 1 || vid > 4094) return -2;
+  return 0;
+}
+
+/* 130. std/eth_hdr.gs */
+static int gs_eth_validate(int64_t et, int64_t flen, int src_mc) {
+  if (flen < 14) return -1;
+  if (src_mc) return -3;
+  if (et < 0 || et > 65535 || (et > 1500 && et < 1536)) return -2;
+  return 0;
+}
+
+/* 131. std/mpls_label.gs */
+static int gs_mpls_validate(uint64_t shim) {
+  uint64_t ttl = shim & 255;
+  uint64_t lbl = (shim >> 12) & 0xFFFFF;
+  if (ttl == 0) return -1;
+  if (lbl >= 4 && lbl <= 15) return -2;
+  return 0;
+}
+
+/* 132. std/dhcpv4_hdr.gs */
+static int gs_dhcp_validate(int64_t op, int64_t ht, int64_t hl, uint64_t cookie, int64_t avail) {
+  if (avail < 240) return -1;
+  if (op != 1 && op != 2) return -2;
+  if (ht != 1 || hl != 6) return -3;
+  if (cookie != 0x63825363ULL) return -4;
+  return 0;
+}
+
+/* 133. std/syslog_pri.gs */
+static int gs_slg_pri(int64_t pri) { return (pri < 0 || pri > 191) ? -1 : 0; }
+static int gs_slg_enc(int64_t fac, int64_t sev) {
+  return (fac < 0 || fac > 23 || sev < 0 || sev > 7) ? -1 : (int)((fac << 3) | sev);
+}
+
+/* 134. std/json_rpc2_hdr.gs */
+static int gs_jrpc_req(int vok, int hm, int hr, int he) {
+  if (!vok) return -1;
+  if (!hm || hr || he) return -2;
+  return 0;
+}
+static int gs_jrpc_resp(int vok, int hid, int hr, int he, int64_t ec) {
+  if (!vok) return -1;
+  if (!hid || hr == he) return -2;
+  if (he && (ec < -32768 || ec > -32000)) return -3;
+  return 0;
+}
+
+/* 135. std/bencode_scan.gs */
+static int gs_bcs_depth(int64_t d) { return (d < 0 || d > 32) ? -1 : 0; }
+static int gs_bcs_int(int is_neg, int fdig, int cnt) {
+  if (cnt < 1) return -2;
+  if (is_neg && fdig == '0') return -2;
+  if (cnt > 1 && fdig == '0') return -2;
+  return 0;
+}
+static int gs_bcs_order(int lt) { return lt ? 0 : -3; }
+
 static void run_selftest(void) {
   /* 1. std/fmt checks */
   check(std_fmt_hex_nibble(0) == '0', "fmt_hex_nibble_0");
@@ -5847,6 +5922,98 @@ static void run_selftest(void) {
   check(gs_tcp_validate(80, 443, 5, 0x00, 20) == 0, "tcp_valid_null_flags");
   check(gs_ip4_validate(0x46, 24, 24) == 0, "ip4_valid_ihl6");
   check(gs_icmp4_validate(11, 0, 36, 0) == 0, "icmp4_valid_time_exceeded");
+
+
+  /* 128. std/arp_hdr.gs */
+  check(gs_arp_validate(1, 0x0800, 6, 4, 1, 28) == 0, "arp_valid_req");
+  check(gs_arp_validate(1, 0x0800, 6, 4, 2, 42) == 0, "arp_valid_rep");
+  check(gs_arp_validate(1, 0x0800, 6, 4, 1, 27) == -3, "arp_reject_trunc");
+  check(gs_arp_validate(2, 0x0800, 6, 4, 1, 28) == -1, "arp_reject_htype");
+  check(gs_arp_validate(1, 0x86DD, 6, 4, 1, 28) == -2, "arp_reject_ptype");
+  check(gs_arp_validate(1, 0x0800, 6, 4, 3, 28) == -4, "arp_reject_oper");
+  check(gs_arp_validate(1, 0x0800, 4, 4, 1, 28) == -3, "arp_reject_hlen");
+
+  /* 129. std/vlan_8021q_hdr.gs */
+  check(gs_vlan_validate(0x8100, 100) == 0, "vlan_valid_dot1q");
+  check(gs_vlan_validate(0x88A8, 4094) == 0, "vlan_valid_qinq_max");
+  check(gs_vlan_validate(0x0800, 100) == -1, "vlan_reject_tpid");
+  check(gs_vlan_validate(0x8100, 0) == -2, "vlan_reject_vid0");
+  check(gs_vlan_validate(0x8100, 4095) == -2, "vlan_reject_vid4095");
+  check(gs_vlan_validate(0x8100, 70000) == -3, "vlan_reject_tci_oob");
+  check(gs_vlan_validate(0x8100, 0xE001) == 0, "vlan_valid_pcp7_vid1");
+
+  /* 130. std/eth_hdr.gs */
+  check(gs_eth_validate(0x0800, 64, 0) == 0, "eth_valid_ipv4");
+  check(gs_eth_validate(0x86DD, 64, 0) == 0, "eth_valid_ipv6");
+  check(gs_eth_validate(1500, 1514, 0) == 0, "eth_valid_8023_len");
+  check(gs_eth_validate(0x0800, 13, 0) == -1, "eth_reject_short");
+  check(gs_eth_validate(0x0800, 64, 1) == -3, "eth_reject_src_mcast");
+  check(gs_eth_validate(1501, 64, 0) == -2, "eth_reject_gap_1501");
+  check(gs_eth_validate(1535, 64, 0) == -2, "eth_reject_gap_1535");
+  check(gs_eth_validate(1536, 64, 0) == 0, "eth_valid_0x0600");
+
+  /* 131. std/mpls_label.gs */
+  check(gs_mpls_validate((100ULL << 12) | (1ULL << 8) | 64) == 0, "mpls_valid_100_bos");
+  check(gs_mpls_validate((100ULL << 12) | 0) == -1, "mpls_reject_ttl0");
+  check(gs_mpls_validate((4ULL << 12) | 64) == -2, "mpls_reject_rsv4");
+  check(gs_mpls_validate((15ULL << 12) | 64) == -2, "mpls_reject_rsv15");
+  check(gs_mpls_validate((0ULL << 12) | 64) == 0, "mpls_valid_explicit_null4");
+  check(gs_mpls_validate((16ULL << 12) | 1) == 0, "mpls_valid_min_user_lbl");
+
+  /* 132. std/dhcpv4_hdr.gs */
+  check(gs_dhcp_validate(1, 1, 6, 0x63825363ULL, 240) == 0, "dhcp_valid_req");
+  check(gs_dhcp_validate(2, 1, 6, 0x63825363ULL, 300) == 0, "dhcp_valid_rep");
+  check(gs_dhcp_validate(1, 1, 6, 0x63825363ULL, 239) == -1, "dhcp_reject_short");
+  check(gs_dhcp_validate(3, 1, 6, 0x63825363ULL, 240) == -2, "dhcp_reject_op");
+  check(gs_dhcp_validate(1, 2, 6, 0x63825363ULL, 240) == -3, "dhcp_reject_htype");
+  check(gs_dhcp_validate(1, 1, 6, 0xdeadbeefULL, 240) == -4, "dhcp_reject_cookie");
+
+  /* 133. std/syslog_pri.gs */
+  check(gs_slg_pri(0) == 0, "slg_pri_0_ok");
+  check(gs_slg_pri(191) == 0, "slg_pri_191_ok");
+  check(gs_slg_pri(-1) == -1, "slg_pri_reject_neg");
+  check(gs_slg_pri(192) == -1, "slg_pri_reject_192");
+  check(gs_slg_enc(16, 6) == 134, "slg_enc_local0_info");
+  check(gs_slg_enc(24, 0) == -1, "slg_enc_reject_fac24");
+  check(gs_slg_enc(0, 8) == -1, "slg_enc_reject_sev8");
+
+  /* 134. std/json_rpc2_hdr.gs */
+  check(gs_jrpc_req(1, 1, 0, 0) == 0, "jrpc_req_ok");
+  check(gs_jrpc_req(0, 1, 0, 0) == -1, "jrpc_req_reject_ver");
+  check(gs_jrpc_req(1, 0, 0, 0) == -2, "jrpc_req_reject_no_method");
+  check(gs_jrpc_req(1, 1, 1, 0) == -2, "jrpc_req_reject_has_result");
+  check(gs_jrpc_resp(1, 1, 1, 0, 0) == 0, "jrpc_resp_result_ok");
+  check(gs_jrpc_resp(1, 1, 0, 1, -32600) == 0, "jrpc_resp_err_ok");
+  check(gs_jrpc_resp(1, 1, 1, 1, 0) == -2, "jrpc_resp_reject_both");
+  check(gs_jrpc_resp(1, 1, 0, 0, 0) == -2, "jrpc_resp_reject_neither");
+  check(gs_jrpc_resp(1, 1, 0, 1, -31999) == -3, "jrpc_resp_reject_code");
+
+  /* 135. std/bencode_scan.gs */
+  check(gs_bcs_depth(0) == 0, "bcs_depth_0_ok");
+  check(gs_bcs_depth(32) == 0, "bcs_depth_32_ok");
+  check(gs_bcs_depth(33) == -1, "bcs_depth_reject_33");
+  check(gs_bcs_int(0, '0', 1) == 0, "bcs_int_zero_ok");
+  check(gs_bcs_int(0, '4', 2) == 0, "bcs_int_42_ok");
+  check(gs_bcs_int(1, '4', 2) == 0, "bcs_int_neg42_ok");
+  check(gs_bcs_int(1, '0', 1) == -2, "bcs_int_reject_neg_zero");
+  check(gs_bcs_int(0, '0', 2) == -2, "bcs_int_reject_leading_zero");
+  check(gs_bcs_int(0, '0', 0) == -2, "bcs_int_reject_empty");
+  check(gs_bcs_order(1) == 0, "bcs_order_ok");
+  check(gs_bcs_order(0) == -3, "bcs_order_reject_dup_or_unsorted");
+
+  /* Extra STD1000 milestone boundary checks */
+  check(gs_arp_validate(1, 0x0800, 6, 4, 2, 28) == 0, "arp_valid_exact28");
+  check(gs_vlan_validate(0x88A8, 1) == 0, "vlan_valid_qinq_min");
+  check(gs_eth_validate(0, 14, 0) == 0, "eth_valid_len0_min");
+  check(gs_eth_validate(65535, 14, 0) == 0, "eth_valid_max_et");
+  check(gs_mpls_validate((1048575ULL << 12) | 255) == 0, "mpls_valid_max_lbl_ttl");
+  check(gs_dhcp_validate(2, 1, 6, 0x63825363ULL, 240) == 0, "dhcp_valid_rep_exact");
+  check(gs_slg_enc(0, 0) == 0, "slg_enc_kern_emerg");
+  check(gs_slg_enc(23, 7) == 191, "slg_enc_local7_debug");
+  check(gs_jrpc_resp(1, 1, 0, 1, -32768) == 0, "jrpc_resp_err_min");
+  check(gs_jrpc_resp(1, 1, 0, 1, -32000) == 0, "jrpc_resp_err_max");
+  check(gs_jrpc_resp(1, 1, 0, 1, -32769) == -3, "jrpc_resp_err_below");
+  check(gs_bcs_depth(-1) == -1, "bcs_depth_reject_neg");
 
   /* Verify O_NOFOLLOW constant */
   check(GS_O_NOFOLLOW == 0400000, "o_nofollow_flag");
