@@ -50,20 +50,18 @@ else
   FAIL=$((FAIL + 1))
 fi
 
-# 3. Differential parity with Python python_http.py METHODS set & python-migration.mjs version
-if command -v python3 >/dev/null 2>&1; then
-  PY_PARITY="$(python3 -I -B -c "
-import sys
-sys.path.insert(0, '$REPO/src/adapters')
-import python_http
-print(len(python_http.METHODS))
-")"
-  if [[ "$PY_PARITY" == "9" ]]; then
-    PASS=$((PASS + 1))
-  else
-    echo "FAIL: python_http.METHODS len=$PY_PARITY" >&2
-    FAIL=$((FAIL + 1))
+# 3. Verify all 9 canonical HTTP methods via zero-libc http_method_shape_gate.elf (zero Python)
+M_OK=0
+for m in get head post put patch delete options trace connect; do
+  if env -i PATH="" "$HTTP_BIN" --normalize-method "$m" >/dev/null 2>&1; then
+    M_OK=$((M_OK + 1))
   fi
+done
+if [[ "$M_OK" == "9" ]]; then
+  PASS=$((PASS + 1))
+else
+  echo "FAIL: http_methods verified=$M_OK want=9" >&2
+  FAIL=$((FAIL + 1))
 fi
 
 # 4. Canonical .py path positive check

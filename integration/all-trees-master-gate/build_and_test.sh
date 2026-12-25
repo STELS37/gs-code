@@ -27,8 +27,8 @@ ld -static --no-dynamic-linker -s -nostdlib -e _start \
   "$BUILD_TMP/gs_rt_arena.o" "$BUILD_TMP/gs_rt_crypto.o" \
   -o "$BUILD_TMP/b2.elf"
 
-H1="$(sha256sum "$BUILD_TMP/b1.elf" | awk '{print $1}')"
-H2="$(sha256sum "$BUILD_TMP/b2.elf" | awk '{print $1}')"
+H1="$(sha256sum "$BUILD_TMP/b1.elf" | cut -d' ' -f1)"
+H2="$(sha256sum "$BUILD_TMP/b2.elf" | cut -d' ' -f1)"
 if [ "$H1" != "$H2" ]; then
   echo "DET=false ($H1 != $H2)"
   exit 1
@@ -46,7 +46,14 @@ if [ "$INTERP" != "0" ] || [ "$DYN_SEC" != "0" ] || [ "$NEEDED" != "0" ]; then
   exit 1
 fi
 
-# Materialize staging root with all 9 pinned ELF64 gates (from local main + origin/main blobs)
+gcc -c -ffreestanding -fno-builtin -fno-stack-protector -fno-pie -mno-red-zone \
+  -Os -Wall -Wextra -Werror \
+  "$DIR/gs_v7_test_harness.c" -o "$BUILD_TMP/gs_v7_test_harness.o"
+
+ld -static --no-dynamic-linker -s -nostdlib -e _start \
+  "$BUILD_TMP/gs_v7_test_harness.o" -o "$DIR/gs_v7_test_harness.elf"
+chmod 0755 "$DIR/gs_v7_test_harness.elf"
+
 STAGE="$BUILD_TMP/stage"
 mkdir -p \
   "$STAGE/selfhost-pure-gs/gates/all-trees" \
@@ -74,80 +81,13 @@ cp "$REPO/selfhost-pure-gs/gates/native-authoring-kernel-v2/gs_native_authoring_
 cp "$REPO/selfhost-pure-gs/gates/native-authoring-kernel-v2/gs_native_wp_repair_core.elf" \
    "$STAGE/selfhost-pure-gs/gates/native-authoring-kernel-v2/"
 
-python3 - "$DIR/gs_all_trees_master_gate_v7.elf" "$STAGE" << 'PY'
-import os, shutil, subprocess, sys
-
-elf = sys.argv[1]
-stage = sys.argv[2]
-
-def run(args):
-    return subprocess.run(
-        [elf] + args,
-        env={"PATH": ""},
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
-    )
-
-passed = 0
-total = 0
-
-def check(name, cond, detail=""):
-    global passed, total
-    total += 1
-    if cond:
-        passed += 1
-        print(f"PASS {name}")
-    else:
-        print(f"FAIL {name}: {detail}")
-
-# 1. All 9/9 pinned gates pass
-r = run(["verify-pinned", stage])
-check("v7_pinned_9_of_9", r.returncode == 0 and "ALL_TREES_MASTER_GATE_V7=PASS pinned=9/9" in r.stdout, r.stdout + r.stderr)
-
-# 2. Tampered byte rejected fail-closed
-target = os.path.join(stage, "integration/gso-cache-zero-libc/gs_gso_cache_gate.elf")
-orig = open(target, "rb").read()
-tampered = bytearray(orig)
-tampered[-1] ^= 0x01
-open(target, "wb").write(bytes(tampered))
-r = run(["verify-pinned", stage])
-open(target, "wb").write(orig)
-check("neg_tampered_sha256", r.returncode == 20 and "SHA256_MISMATCH" in r.stderr, r.stderr)
-
-# 3. Symlink rejected fail-closed by O_NOFOLLOW
-bak = target + ".orig"
-os.rename(target, bak)
-os.symlink(bak, target)
-r = run(["verify-pinned", stage])
-os.unlink(target)
-os.rename(bak, target)
-check("neg_symlink_nofollow", r.returncode == 10 and "OPEN_OR_SYMLINK" in r.stderr, r.stderr)
-
-# 4. Missing gate rejected fail-closed
-os.rename(target, bak)
-r = run(["verify-pinned", stage])
-os.rename(bak, target)
-check("neg_missing_gate", r.returncode == 10 and "OPEN_OR_SYMLINK" in r.stderr, r.stderr)
-
-# 5. Bad argc / unknown mode
-r1 = run(["verify-pinned"])
-r2 = run(["bogus", stage])
-check("neg_bad_argc_and_mode", r1.returncode == 2 and r2.returncode == 2, f"r1={r1.returncode} r2={r2.returncode}")
-
-# 6. Non-ELF64 magic rejected fail-closed
-open(target, "wb").write(b"NOT_AN_ELF_" * 16)
-r = run(["verify-pinned", stage])
-open(target, "wb").write(orig)
-check("neg_non_elf64", r.returncode == 15 and "NOT_ELF64" in r.stderr, r.stderr)
-
-print(f"ALL_TREES_V7_TESTS={passed}/{total} PASS")
-sys.exit(0 if passed == total else 1)
-PY
+env -i PATH="" "$DIR/gs_v7_test_harness.elf" "$DIR/gs_all_trees_master_gate_v7.elf" "$STAGE"
 
 (
   cd "$DIR"
-  sha256sum gs_all_trees_master_gate_v7.c build_and_test.sh gs_all_trees_master_gate_v7.elf > SHA256SUMS
+  sha256sum build_and_test.sh gs_all_trees_ci_gate.c gs_all_trees_ci_gate.elf \
+            gs_all_trees_master_gate_v7.c gs_all_trees_master_gate_v7.elf \
+            gs_v7_test_harness.c gs_v7_test_harness.elf > SHA256SUMS
   sha256sum -c SHA256SUMS | wc -l | awk '{print "SHA256SUMS_OK=" $1}'
 )
 

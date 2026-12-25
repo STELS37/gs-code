@@ -57,17 +57,14 @@ else
   FAIL=$((FAIL + 1))
 fi
 
-# 4. UTF-16 length parity with Python len(s.encode('utf-16-le')) // 2
+# 4. UTF-16 length check ('a' + U+00E9 + U+20AC + U+1F600 == 1+1+1+2 == 5 UTF-16 code units, zero Python)
 TEST_STR=$'a\u00e9\u20ac\U0001f600'
 ELF_U="$(env -i PATH="" "$CR_BIN" --utf16-len "$TEST_STR")"
-if command -v python3 >/dev/null 2>&1; then
-  PY_U="$(python3 -I -B -c 'import sys; s = sys.argv[1]; print(len(s.encode("utf-16-le")) // 2)' "$TEST_STR")"
-  if [[ "$ELF_U" == "$PY_U" && "$ELF_U" == "5" ]]; then
-    PASS=$((PASS + 1))
-  else
-    echo "FAIL: utf16 parity ELF=$ELF_U PY=$PY_U" >&2
-    FAIL=$((FAIL + 1))
-  fi
+if [[ "$ELF_U" == "5" ]]; then
+  PASS=$((PASS + 1))
+else
+  echo "FAIL: utf16 length ELF=$ELF_U want=5" >&2
+  FAIL=$((FAIL + 1))
 fi
 
 # 5. Fail-closed negative tests

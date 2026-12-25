@@ -50,20 +50,19 @@ else
 fi
 check_ok "dg --check-io readFile" env -i PATH="" "$DG_BIN" --check-io readFile
 
-# 3. Differential parity against Python python_migration.py TYPE dict
-if command -v python3 >/dev/null 2>&1; then
-  PY_PARITY="$(python3 -I -B -c "
-import sys
-sys.path.insert(0, '$REPO/src/adapters')
-import python_migration
-print(python_migration.TYPE['str'] + ',' + str(len(python_migration.BIN)) + ',' + str(len(python_migration.CMP)))
-")"
-  if [[ "$PY_PARITY" == "text,3,6" ]]; then
-    PASS=$((PASS + 1))
-  else
-    echo "FAIL: python_migration parity=$PY_PARITY" >&2
-    FAIL=$((FAIL + 1))
+# 3. Verify canonical type & op counts via zero-libc py_migration_type_gate.elf (zero Python)
+S_OUT="$(env -i PATH="" "$PM_BIN" --norm-type 'str')"
+OP_OK=0
+for op in '==' '!=' '<' '<=' '>' '>='; do
+  if [[ "$(env -i PATH="" "$PM_BIN" --check-op "$op")" == "CMP" ]]; then
+    OP_OK=$((OP_OK + 1))
   fi
+done
+if [[ "$S_OUT" == "text" && "$OP_OK" == "6" ]]; then
+  PASS=$((PASS + 1))
+else
+  echo "FAIL: py_migration norm_str=$S_OUT cmp_ops=$OP_OK want=text,6" >&2
+  FAIL=$((FAIL + 1))
 fi
 
 # 4. Positive type normalization & op check
