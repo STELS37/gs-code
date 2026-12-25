@@ -2885,11 +2885,7 @@ fn slteshka_security_engine_v77(
 fn slt_v78_b22_b21(w:int) -> int = w >= 0 ? (w >> 21) & 3 : 0;
 
 fn slt_v78_strip_v26(w:int) -> int =
-  w < 4611686018427387904 ? w :
-    let u = slt_v77_strip_v26(w) in
-    let b = slt_v78_b22_b21(w) in
-    let u1 = b >= 2 ? u - 4194304 : u in
-    (b == 1 || b == 3) ? u1 - 2097152 : u1;
+  w < 4611686018427387904 ? w : (w & 2305843009182236671);
 
 fn slt_v78_post(r:int, v26_word:int, quorum_word:int) -> int =
   r != 3000051 ? r :
@@ -2950,11 +2946,7 @@ fn slteshka_security_engine_v78(
 fn slt_v79_b20_b19(w:int) -> int = w >= 0 ? (w >> 19) & 3 : 0;
 
 fn slt_v79_strip_v26(w:int) -> int =
-  w < 4611686018427387904 ? w :
-    let u = slt_v78_strip_v26(w) in
-    let b = slt_v79_b20_b19(w) in
-    let u1 = b >= 2 ? u - 1048576 : u in
-    (b == 1 || b == 3) ? u1 - 524288 : u1;
+  w < 4611686018427387904 ? w : (w & 2305843009180663807);
 
 fn slt_v79_post(r:int, v26_word:int, quorum_word:int) -> int =
   r != 3000051 ? r :
@@ -3015,11 +3007,7 @@ fn slteshka_security_engine_v79(
 fn slt_v80_b18_b17(w:int) -> int = w >= 0 ? (w >> 17) & 3 : 0;
 
 fn slt_v80_strip_v26(w:int) -> int =
-  w < 4611686018427387904 ? w :
-    let u = slt_v79_strip_v26(w) in
-    let b = slt_v80_b18_b17(w) in
-    let u1 = b >= 2 ? u - 262144 : u in
-    (b == 1 || b == 3) ? u1 - 131072 : u1;
+  w < 4611686018427387904 ? w : (w & 2305843009180270591);
 
 fn slt_v80_post(r:int, v26_word:int, quorum_word:int) -> int =
   r != 3000051 ? r :
@@ -3080,11 +3068,7 @@ fn slteshka_security_engine_v80(
 fn slt_v81_b16_b15(w:int) -> int = w >= 0 ? (w >> 15) & 3 : 0;
 
 fn slt_v81_strip_v26(w:int) -> int =
-  w < 4611686018427387904 ? w :
-    let u = slt_v80_strip_v26(w) in
-    let b = slt_v81_b16_b15(w) in
-    let u1 = b >= 2 ? u - 65536 : u in
-    (b == 1 || b == 3) ? u1 - 32768 : u1;
+  w < 4611686018427387904 ? w : (w & 2305843009180172287);
 
 fn slt_v81_post(r:int, v26_word:int, quorum_word:int) -> int =
   r != 3000051 ? r :
@@ -3145,11 +3129,7 @@ fn slteshka_security_engine_v81(
 fn slt_v82_b14_b13(w:int) -> int = w >= 0 ? (w >> 13) & 3 : 0;
 
 fn slt_v82_strip_v26(w:int) -> int =
-  w < 4611686018427387904 ? w :
-    let u = slt_v81_strip_v26(w) in
-    let b = slt_v82_b14_b13(w) in
-    let u1 = b >= 2 ? u - 16384 : u in
-    (b == 1 || b == 3) ? u1 - 8192 : u1;
+  w < 4611686018427387904 ? w : (w & 2305843009180147711);
 
 fn slt_v82_post(r:int, v26_word:int, quorum_word:int) -> int =
   r != 3000051 ? r :
@@ -3210,11 +3190,7 @@ fn slteshka_security_engine_v82(
 fn slt_v83_b12_b11(w:int) -> int = w >= 0 ? (w >> 11) & 3 : 0;
 
 fn slt_v83_strip_v26(w:int) -> int =
-  w < 4611686018427387904 ? w :
-    let u = slt_v82_strip_v26(w) in
-    let b = slt_v83_b12_b11(w) in
-    let u1 = b >= 2 ? u - 4096 : u in
-    (b == 1 || b == 3) ? u1 - 2048 : u1;
+  w < 4611686018427387904 ? w : (w & 2305843009180141567);
 
 fn slt_v83_post(r:int, v26_word:int, quorum_word:int) -> int =
   r != 3000051 ? r :
@@ -3275,11 +3251,7 @@ fn slteshka_security_engine_v83(
 fn slt_v84_b10_b9(w:int) -> int = w >= 0 ? (w >> 9) & 3 : 0;
 
 fn slt_v84_strip_v26(w:int) -> int =
-  w < 4611686018427387904 ? w :
-    let u = slt_v83_strip_v26(w) in
-    let b = slt_v84_b10_b9(w) in
-    let u1 = b >= 2 ? u - 1024 : u in
-    (b == 1 || b == 3) ? u1 - 512 : u1;
+  w < 4611686018427387904 ? w : (w & 2305843009180140031);
 
 fn slt_v84_post(r:int, v26_word:int, quorum_word:int) -> int =
   r != 3000051 ? r :
@@ -3340,11 +3312,7 @@ fn slteshka_security_engine_v84(
 fn slt_v85_b8_b7(w:int) -> int = w >= 0 ? (w >> 7) & 3 : 0;
 
 fn slt_v85_strip_v26(w:int) -> int =
-  w < 4611686018427387904 ? w :
-    let u = slt_v84_strip_v26(w) in
-    let b = slt_v85_b8_b7(w) in
-    let u1 = b >= 2 ? u - 256 : u in
-    (b == 1 || b == 3) ? u1 - 128 : u1;
+  w < 4611686018427387904 ? w : (w & 2305843009180139647);
 
 fn slt_v85_post(r:int, v26_word:int, quorum_word:int) -> int =
   r != 3000051 ? r :
@@ -3407,12 +3375,7 @@ fn slt_v86_v24_b24_b23(w:int) -> int =
   slt_v77_b24_b23(w);
 
 fn slt_v86_strip_v24(w:int) -> int =
-  w < 4611686018427387904 ? w :
-    let b = slt_v86_v24_b24_b23(w) in
-    b == 0 ? w :
-      let u = w - 4611686018427387904 in
-      let u1 = b >= 2 ? u - 16777216 : u in
-      (b == 1 || b == 3) ? u1 - 8388608 : u1;
+  w < 4611686018427387904 || (w & 25165824) == 0 ? w : (w & 4611686018402222079);
 
 fn slt_v86_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
   let prev = slt_v85_post(r, v26_word, quorum_word) in
@@ -3474,15 +3437,7 @@ fn slt_v87_v24_b22_b21(w:int) -> int =
   slt_v78_b22_b21(w);
 
 fn slt_v87_strip_v24(w:int) -> int =
-  w < 4611686018427387904 ? w :
-    let b = slt_v87_v24_b22_b21(w) in
-    b == 0 ? slt_v86_strip_v24(w) :
-      let b24 = slt_v86_v24_b24_b23(w) in
-      let u = w - 4611686018427387904 in
-      let u1 = b24 >= 2 ? u - 16777216 : u in
-      let u2 = (b24 == 1 || b24 == 3) ? u1 - 8388608 : u1 in
-      let u3 = b >= 2 ? u2 - 4194304 : u2 in
-      (b == 1 || b == 3) ? u3 - 2097152 : u3;
+  w < 4611686018427387904 || (w & 31457280) == 0 ? w : (w & 4611686018395930623);
 
 fn slt_v87_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
   let prev = slt_v86_post(r, v24_word, v26_word, quorum_word) in
@@ -3544,18 +3499,7 @@ fn slt_v88_v24_b20_b19(w:int) -> int =
   slt_v79_b20_b19(w);
 
 fn slt_v88_strip_v24(w:int) -> int =
-  w < 4611686018427387904 ? w :
-    let b = slt_v88_v24_b20_b19(w) in
-    b == 0 ? slt_v87_strip_v24(w) :
-      let b24 = slt_v86_v24_b24_b23(w) in
-      let b22 = slt_v87_v24_b22_b21(w) in
-      let u = w - 4611686018427387904 in
-      let u1 = b24 >= 2 ? u - 16777216 : u in
-      let u2 = (b24 == 1 || b24 == 3) ? u1 - 8388608 : u1 in
-      let u3 = b22 >= 2 ? u2 - 4194304 : u2 in
-      let u4 = (b22 == 1 || b22 == 3) ? u3 - 2097152 : u3 in
-      let u5 = b >= 2 ? u4 - 1048576 : u4 in
-      (b == 1 || b == 3) ? u5 - 524288 : u5;
+  w < 4611686018427387904 || (w & 33030144) == 0 ? w : (w & 4611686018394357759);
 
 fn slt_v88_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
   let prev = slt_v87_post(r, v24_word, v26_word, quorum_word) in
@@ -3617,21 +3561,7 @@ fn slt_v89_v24_b18_b17(w:int) -> int =
   slt_v80_b18_b17(w);
 
 fn slt_v89_strip_v24(w:int) -> int =
-  w < 4611686018427387904 ? w :
-    let b = slt_v89_v24_b18_b17(w) in
-    b == 0 ? slt_v88_strip_v24(w) :
-      let b24 = slt_v86_v24_b24_b23(w) in
-      let b22 = slt_v87_v24_b22_b21(w) in
-      let b20 = slt_v88_v24_b20_b19(w) in
-      let u = w - 4611686018427387904 in
-      let u1 = b24 >= 2 ? u - 16777216 : u in
-      let u2 = (b24 == 1 || b24 == 3) ? u1 - 8388608 : u1 in
-      let u3 = b22 >= 2 ? u2 - 4194304 : u2 in
-      let u4 = (b22 == 1 || b22 == 3) ? u3 - 2097152 : u3 in
-      let u5 = b20 >= 2 ? u4 - 1048576 : u4 in
-      let u6 = (b20 == 1 || b20 == 3) ? u5 - 524288 : u5 in
-      let u7 = b >= 2 ? u6 - 262144 : u6 in
-      (b == 1 || b == 3) ? u7 - 131072 : u7;
+  w < 4611686018427387904 || (w & 33423360) == 0 ? w : (w & 4611686018393964543);
 
 fn slt_v89_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
   let prev = slt_v88_post(r, v24_word, v26_word, quorum_word) in
@@ -3693,24 +3623,7 @@ fn slt_v90_v24_b16_b15(w:int) -> int =
   slt_v81_b16_b15(w);
 
 fn slt_v90_strip_v24(w:int) -> int =
-  w < 4611686018427387904 ? w :
-    let b = slt_v90_v24_b16_b15(w) in
-    b == 0 ? slt_v89_strip_v24(w) :
-      let b24 = slt_v86_v24_b24_b23(w) in
-      let b22 = slt_v87_v24_b22_b21(w) in
-      let b20 = slt_v88_v24_b20_b19(w) in
-      let b18 = slt_v89_v24_b18_b17(w) in
-      let u = w - 4611686018427387904 in
-      let u1 = b24 >= 2 ? u - 16777216 : u in
-      let u2 = (b24 == 1 || b24 == 3) ? u1 - 8388608 : u1 in
-      let u3 = b22 >= 2 ? u2 - 4194304 : u2 in
-      let u4 = (b22 == 1 || b22 == 3) ? u3 - 2097152 : u3 in
-      let u5 = b20 >= 2 ? u4 - 1048576 : u4 in
-      let u6 = (b20 == 1 || b20 == 3) ? u5 - 524288 : u5 in
-      let u7 = b18 >= 2 ? u6 - 262144 : u6 in
-      let u8 = (b18 == 1 || b18 == 3) ? u7 - 131072 : u7 in
-      let u9 = b >= 2 ? u8 - 65536 : u8 in
-      (b == 1 || b == 3) ? u9 - 32768 : u9;
+  w < 4611686018427387904 || (w & 33521664) == 0 ? w : (w & 4611686018393866239);
 
 fn slt_v90_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
   let prev = slt_v89_post(r, v24_word, v26_word, quorum_word) in
@@ -3772,27 +3685,7 @@ fn slt_v91_v24_b14_b13(w:int) -> int =
   slt_v82_b14_b13(w);
 
 fn slt_v91_strip_v24(w:int) -> int =
-  w < 4611686018427387904 ? w :
-    let b = slt_v91_v24_b14_b13(w) in
-    b == 0 ? slt_v90_strip_v24(w) :
-      let b24 = slt_v86_v24_b24_b23(w) in
-      let b22 = slt_v87_v24_b22_b21(w) in
-      let b20 = slt_v88_v24_b20_b19(w) in
-      let b18 = slt_v89_v24_b18_b17(w) in
-      let b16 = slt_v90_v24_b16_b15(w) in
-      let u = w - 4611686018427387904 in
-      let u1 = b24 >= 2 ? u - 16777216 : u in
-      let u2 = (b24 == 1 || b24 == 3) ? u1 - 8388608 : u1 in
-      let u3 = b22 >= 2 ? u2 - 4194304 : u2 in
-      let u4 = (b22 == 1 || b22 == 3) ? u3 - 2097152 : u3 in
-      let u5 = b20 >= 2 ? u4 - 1048576 : u4 in
-      let u6 = (b20 == 1 || b20 == 3) ? u5 - 524288 : u5 in
-      let u7 = b18 >= 2 ? u6 - 262144 : u6 in
-      let u8 = (b18 == 1 || b18 == 3) ? u7 - 131072 : u7 in
-      let u9 = b16 >= 2 ? u8 - 65536 : u8 in
-      let u10 = (b16 == 1 || b16 == 3) ? u9 - 32768 : u9 in
-      let u11 = b >= 2 ? u10 - 16384 : u10 in
-      (b == 1 || b == 3) ? u11 - 8192 : u11;
+  w < 4611686018427387904 || (w & 33546240) == 0 ? w : (w & 4611686018393841663);
 
 fn slt_v91_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
   let prev = slt_v90_post(r, v24_word, v26_word, quorum_word) in
@@ -3854,30 +3747,7 @@ fn slt_v92_v24_b12_b11(w:int) -> int =
   slt_v83_b12_b11(w);
 
 fn slt_v92_strip_v24(w:int) -> int =
-  w < 4611686018427387904 ? w :
-    let b = slt_v92_v24_b12_b11(w) in
-    b == 0 ? slt_v91_strip_v24(w) :
-      let b24 = slt_v86_v24_b24_b23(w) in
-      let b22 = slt_v87_v24_b22_b21(w) in
-      let b20 = slt_v88_v24_b20_b19(w) in
-      let b18 = slt_v89_v24_b18_b17(w) in
-      let b16 = slt_v90_v24_b16_b15(w) in
-      let b14 = slt_v91_v24_b14_b13(w) in
-      let u = w - 4611686018427387904 in
-      let u1 = b24 >= 2 ? u - 16777216 : u in
-      let u2 = (b24 == 1 || b24 == 3) ? u1 - 8388608 : u1 in
-      let u3 = b22 >= 2 ? u2 - 4194304 : u2 in
-      let u4 = (b22 == 1 || b22 == 3) ? u3 - 2097152 : u3 in
-      let u5 = b20 >= 2 ? u4 - 1048576 : u4 in
-      let u6 = (b20 == 1 || b20 == 3) ? u5 - 524288 : u5 in
-      let u7 = b18 >= 2 ? u6 - 262144 : u6 in
-      let u8 = (b18 == 1 || b18 == 3) ? u7 - 131072 : u7 in
-      let u9 = b16 >= 2 ? u8 - 65536 : u8 in
-      let u10 = (b16 == 1 || b16 == 3) ? u9 - 32768 : u9 in
-      let u11 = b14 >= 2 ? u10 - 16384 : u10 in
-      let u12 = (b14 == 1 || b14 == 3) ? u11 - 8192 : u11 in
-      let u13 = b >= 2 ? u12 - 4096 : u12 in
-      (b == 1 || b == 3) ? u13 - 2048 : u13;
+  w < 4611686018427387904 || (w & 33552384) == 0 ? w : (w & 4611686018393835519);
 
 fn slt_v92_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
   let prev = slt_v91_post(r, v24_word, v26_word, quorum_word) in
@@ -3939,33 +3809,7 @@ fn slt_v93_v24_b10_b9(w:int) -> int =
   slt_v84_b10_b9(w);
 
 fn slt_v93_strip_v24(w:int) -> int =
-  w < 4611686018427387904 ? w :
-    let b = slt_v93_v24_b10_b9(w) in
-    b == 0 ? slt_v92_strip_v24(w) :
-      let b24 = slt_v86_v24_b24_b23(w) in
-      let b22 = slt_v87_v24_b22_b21(w) in
-      let b20 = slt_v88_v24_b20_b19(w) in
-      let b18 = slt_v89_v24_b18_b17(w) in
-      let b16 = slt_v90_v24_b16_b15(w) in
-      let b14 = slt_v91_v24_b14_b13(w) in
-      let b12 = slt_v92_v24_b12_b11(w) in
-      let u = w - 4611686018427387904 in
-      let u1 = b24 >= 2 ? u - 16777216 : u in
-      let u2 = (b24 == 1 || b24 == 3) ? u1 - 8388608 : u1 in
-      let u3 = b22 >= 2 ? u2 - 4194304 : u2 in
-      let u4 = (b22 == 1 || b22 == 3) ? u3 - 2097152 : u3 in
-      let u5 = b20 >= 2 ? u4 - 1048576 : u4 in
-      let u6 = (b20 == 1 || b20 == 3) ? u5 - 524288 : u5 in
-      let u7 = b18 >= 2 ? u6 - 262144 : u6 in
-      let u8 = (b18 == 1 || b18 == 3) ? u7 - 131072 : u7 in
-      let u9 = b16 >= 2 ? u8 - 65536 : u8 in
-      let u10 = (b16 == 1 || b16 == 3) ? u9 - 32768 : u9 in
-      let u11 = b14 >= 2 ? u10 - 16384 : u10 in
-      let u12 = (b14 == 1 || b14 == 3) ? u11 - 8192 : u11 in
-      let u13 = b12 >= 2 ? u12 - 4096 : u12 in
-      let u14 = (b12 == 1 || b12 == 3) ? u13 - 2048 : u13 in
-      let u15 = b >= 2 ? u14 - 1024 : u14 in
-      (b == 1 || b == 3) ? u15 - 512 : u15;
+  w < 4611686018427387904 || (w & 33553920) == 0 ? w : (w & 4611686018393833983);
 
 fn slt_v93_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
   let prev = slt_v92_post(r, v24_word, v26_word, quorum_word) in
@@ -4027,36 +3871,7 @@ fn slt_v94_v24_b8_b7(w:int) -> int =
   slt_v85_b8_b7(w);
 
 fn slt_v94_strip_v24(w:int) -> int =
-  w < 4611686018427387904 ? w :
-    let b = slt_v94_v24_b8_b7(w) in
-    b == 0 ? slt_v93_strip_v24(w) :
-      let b24 = slt_v86_v24_b24_b23(w) in
-      let b22 = slt_v87_v24_b22_b21(w) in
-      let b20 = slt_v88_v24_b20_b19(w) in
-      let b18 = slt_v89_v24_b18_b17(w) in
-      let b16 = slt_v90_v24_b16_b15(w) in
-      let b14 = slt_v91_v24_b14_b13(w) in
-      let b12 = slt_v92_v24_b12_b11(w) in
-      let b10 = slt_v93_v24_b10_b9(w) in
-      let u = w - 4611686018427387904 in
-      let u1 = b24 >= 2 ? u - 16777216 : u in
-      let u2 = (b24 == 1 || b24 == 3) ? u1 - 8388608 : u1 in
-      let u3 = b22 >= 2 ? u2 - 4194304 : u2 in
-      let u4 = (b22 == 1 || b22 == 3) ? u3 - 2097152 : u3 in
-      let u5 = b20 >= 2 ? u4 - 1048576 : u4 in
-      let u6 = (b20 == 1 || b20 == 3) ? u5 - 524288 : u5 in
-      let u7 = b18 >= 2 ? u6 - 262144 : u6 in
-      let u8 = (b18 == 1 || b18 == 3) ? u7 - 131072 : u7 in
-      let u9 = b16 >= 2 ? u8 - 65536 : u8 in
-      let u10 = (b16 == 1 || b16 == 3) ? u9 - 32768 : u9 in
-      let u11 = b14 >= 2 ? u10 - 16384 : u10 in
-      let u12 = (b14 == 1 || b14 == 3) ? u11 - 8192 : u11 in
-      let u13 = b12 >= 2 ? u12 - 4096 : u12 in
-      let u14 = (b12 == 1 || b12 == 3) ? u13 - 2048 : u13 in
-      let u15 = b10 >= 2 ? u14 - 1024 : u14 in
-      let u16 = (b10 == 1 || b10 == 3) ? u15 - 512 : u15 in
-      let u17 = b >= 2 ? u16 - 256 : u16 in
-      (b == 1 || b == 3) ? u17 - 128 : u17;
+  w < 4611686018427387904 || (w & 33554304) == 0 ? w : (w & 4611686018393833599);
 
 fn slt_v94_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
   let prev = slt_v93_post(r, v24_word, v26_word, quorum_word) in
@@ -4118,12 +3933,7 @@ fn slt_v95_v22_b24_b23(w:int) -> int =
   slt_v86_v24_b24_b23(w);
 
 fn slt_v95_strip_v22(w:int) -> int =
-  w < 6917529027641081856 ? w :
-    let b = slt_v95_v22_b24_b23(w) in
-    b == 0 ? w :
-      let u = w - 6917529027641081856 in
-      let u1 = b >= 2 ? u - 16777216 : u in
-      (b == 1 || b == 3) ? u1 - 8388608 : u1;
+  w < 6917529027641081856 || (w & 25165824) == 0 ? w : (w & 2305843009188528127);
 
 fn slt_v95_post(r:int, v22_word:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
   let prev = slt_v94_post(r, v24_word, v26_word, quorum_word) in
@@ -4186,15 +3996,7 @@ fn slt_v96_v22_b22_b21(w:int) -> int =
   slt_v87_v24_b22_b21(w);
 
 fn slt_v96_strip_v22(w:int) -> int =
-  w < 6917529027641081856 ? w :
-    let b = slt_v96_v22_b22_b21(w) in
-    b == 0 ? slt_v95_strip_v22(w) :
-      let b24 = slt_v95_v22_b24_b23(w) in
-      let u = w - 6917529027641081856 in
-      let u1 = b24 >= 2 ? u - 16777216 : u in
-      let u2 = (b24 == 1 || b24 == 3) ? u1 - 8388608 : u1 in
-      let u3 = b >= 2 ? u2 - 4194304 : u2 in
-      (b == 1 || b == 3) ? u3 - 2097152 : u3;
+  w < 6917529027641081856 || (w & 31457280) == 0 ? w : (w & 2305843009182236671);
 
 fn slt_v96_post(r:int, v22_word:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
   let prev = slt_v95_post(r, v22_word, v24_word, v26_word, quorum_word) in
@@ -4257,18 +4059,7 @@ fn slt_v97_v22_b20_b19(w:int) -> int =
   slt_v88_v24_b20_b19(w);
 
 fn slt_v97_strip_v22(w:int) -> int =
-  w < 6917529027641081856 ? w :
-    let b = slt_v97_v22_b20_b19(w) in
-    b == 0 ? slt_v96_strip_v22(w) :
-      let b24 = slt_v95_v22_b24_b23(w) in
-      let b22 = slt_v96_v22_b22_b21(w) in
-      let u = w - 6917529027641081856 in
-      let u1 = b24 >= 2 ? u - 16777216 : u in
-      let u2 = (b24 == 1 || b24 == 3) ? u1 - 8388608 : u1 in
-      let u3 = b22 >= 2 ? u2 - 4194304 : u2 in
-      let u4 = (b22 == 1 || b22 == 3) ? u3 - 2097152 : u3 in
-      let u5 = b >= 2 ? u4 - 1048576 : u4 in
-      (b == 1 || b == 3) ? u5 - 524288 : u5;
+  w < 6917529027641081856 || (w & 33030144) == 0 ? w : (w & 2305843009180663807);
 
 fn slt_v97_post(r:int, v22_word:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
   let prev = slt_v96_post(r, v22_word, v24_word, v26_word, quorum_word) in
@@ -4331,21 +4122,7 @@ fn slt_v98_v22_b18_b17(w:int) -> int =
   slt_v89_v24_b18_b17(w);
 
 fn slt_v98_strip_v22(w:int) -> int =
-  w < 6917529027641081856 ? w :
-    let b = slt_v98_v22_b18_b17(w) in
-    b == 0 ? slt_v97_strip_v22(w) :
-      let b24 = slt_v95_v22_b24_b23(w) in
-      let b22 = slt_v96_v22_b22_b21(w) in
-      let b20 = slt_v97_v22_b20_b19(w) in
-      let u = w - 6917529027641081856 in
-      let u1 = b24 >= 2 ? u - 16777216 : u in
-      let u2 = (b24 == 1 || b24 == 3) ? u1 - 8388608 : u1 in
-      let u3 = b22 >= 2 ? u2 - 4194304 : u2 in
-      let u4 = (b22 == 1 || b22 == 3) ? u3 - 2097152 : u3 in
-      let u5 = b20 >= 2 ? u4 - 1048576 : u4 in
-      let u6 = (b20 == 1 || b20 == 3) ? u5 - 524288 : u5 in
-      let u7 = b >= 2 ? u6 - 262144 : u6 in
-      (b == 1 || b == 3) ? u7 - 131072 : u7;
+  w < 6917529027641081856 || (w & 33423360) == 0 ? w : (w & 2305843009180270591);
 
 fn slt_v98_post(r:int, v22_word:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
   let prev = slt_v97_post(r, v22_word, v24_word, v26_word, quorum_word) in
@@ -4408,24 +4185,7 @@ fn slt_v99_v22_b16_b15(w:int) -> int =
   slt_v90_v24_b16_b15(w);
 
 fn slt_v99_strip_v22(w:int) -> int =
-  w < 6917529027641081856 ? w :
-    let b = slt_v99_v22_b16_b15(w) in
-    b == 0 ? slt_v98_strip_v22(w) :
-      let b24 = slt_v95_v22_b24_b23(w) in
-      let b22 = slt_v96_v22_b22_b21(w) in
-      let b20 = slt_v97_v22_b20_b19(w) in
-      let b18 = slt_v98_v22_b18_b17(w) in
-      let u = w - 6917529027641081856 in
-      let u1 = b24 >= 2 ? u - 16777216 : u in
-      let u2 = (b24 == 1 || b24 == 3) ? u1 - 8388608 : u1 in
-      let u3 = b22 >= 2 ? u2 - 4194304 : u2 in
-      let u4 = (b22 == 1 || b22 == 3) ? u3 - 2097152 : u3 in
-      let u5 = b20 >= 2 ? u4 - 1048576 : u4 in
-      let u6 = (b20 == 1 || b20 == 3) ? u5 - 524288 : u5 in
-      let u7 = b18 >= 2 ? u6 - 262144 : u6 in
-      let u8 = (b18 == 1 || b18 == 3) ? u7 - 131072 : u7 in
-      let u9 = b >= 2 ? u8 - 65536 : u8 in
-      (b == 1 || b == 3) ? u9 - 32768 : u9;
+  w < 6917529027641081856 || (w & 33521664) == 0 ? w : (w & 2305843009180172287);
 
 fn slt_v99_post(r:int, v22_word:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
   let prev = slt_v98_post(r, v22_word, v24_word, v26_word, quorum_word) in
@@ -4488,27 +4248,7 @@ fn slt_v100_v22_b14_b13(w:int) -> int =
   slt_v91_v24_b14_b13(w);
 
 fn slt_v100_strip_v22(w:int) -> int =
-  w < 6917529027641081856 ? w :
-    let b = slt_v100_v22_b14_b13(w) in
-    b == 0 ? slt_v99_strip_v22(w) :
-      let b24 = slt_v95_v22_b24_b23(w) in
-      let b22 = slt_v96_v22_b22_b21(w) in
-      let b20 = slt_v97_v22_b20_b19(w) in
-      let b18 = slt_v98_v22_b18_b17(w) in
-      let b16 = slt_v99_v22_b16_b15(w) in
-      let u = w - 6917529027641081856 in
-      let u1 = b24 >= 2 ? u - 16777216 : u in
-      let u2 = (b24 == 1 || b24 == 3) ? u1 - 8388608 : u1 in
-      let u3 = b22 >= 2 ? u2 - 4194304 : u2 in
-      let u4 = (b22 == 1 || b22 == 3) ? u3 - 2097152 : u3 in
-      let u5 = b20 >= 2 ? u4 - 1048576 : u4 in
-      let u6 = (b20 == 1 || b20 == 3) ? u5 - 524288 : u5 in
-      let u7 = b18 >= 2 ? u6 - 262144 : u6 in
-      let u8 = (b18 == 1 || b18 == 3) ? u7 - 131072 : u7 in
-      let u9 = b16 >= 2 ? u8 - 65536 : u8 in
-      let u10 = (b16 == 1 || b16 == 3) ? u9 - 32768 : u9 in
-      let u11 = b >= 2 ? u10 - 16384 : u10 in
-      (b == 1 || b == 3) ? u11 - 8192 : u11;
+  w < 6917529027641081856 || (w & 33546240) == 0 ? w : (w & 2305843009180147711);
 
 fn slt_v100_post(r:int, v22_word:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
   let prev = slt_v99_post(r, v22_word, v24_word, v26_word, quorum_word) in
@@ -4571,30 +4311,7 @@ fn slt_v101_v22_b12_b11(w:int) -> int =
   slt_v92_v24_b12_b11(w);
 
 fn slt_v101_strip_v22(w:int) -> int =
-  w < 6917529027641081856 ? w :
-    let b = slt_v101_v22_b12_b11(w) in
-    b == 0 ? slt_v100_strip_v22(w) :
-      let b24 = slt_v95_v22_b24_b23(w) in
-      let b22 = slt_v96_v22_b22_b21(w) in
-      let b20 = slt_v97_v22_b20_b19(w) in
-      let b18 = slt_v98_v22_b18_b17(w) in
-      let b16 = slt_v99_v22_b16_b15(w) in
-      let b14 = slt_v100_v22_b14_b13(w) in
-      let u = w - 6917529027641081856 in
-      let u1 = b24 >= 2 ? u - 16777216 : u in
-      let u2 = (b24 == 1 || b24 == 3) ? u1 - 8388608 : u1 in
-      let u3 = b22 >= 2 ? u2 - 4194304 : u2 in
-      let u4 = (b22 == 1 || b22 == 3) ? u3 - 2097152 : u3 in
-      let u5 = b20 >= 2 ? u4 - 1048576 : u4 in
-      let u6 = (b20 == 1 || b20 == 3) ? u5 - 524288 : u5 in
-      let u7 = b18 >= 2 ? u6 - 262144 : u6 in
-      let u8 = (b18 == 1 || b18 == 3) ? u7 - 131072 : u7 in
-      let u9 = b16 >= 2 ? u8 - 65536 : u8 in
-      let u10 = (b16 == 1 || b16 == 3) ? u9 - 32768 : u9 in
-      let u11 = b14 >= 2 ? u10 - 16384 : u10 in
-      let u12 = (b14 == 1 || b14 == 3) ? u11 - 8192 : u11 in
-      let u13 = b >= 2 ? u12 - 4096 : u12 in
-      (b == 1 || b == 3) ? u13 - 2048 : u13;
+  w < 6917529027641081856 || (w & 33552384) == 0 ? w : (w & 2305843009180141567);
 
 fn slt_v101_post(r:int, v22_word:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
   let prev = slt_v100_post(r, v22_word, v24_word, v26_word, quorum_word) in
@@ -4657,33 +4374,7 @@ fn slt_v102_v22_b10_b9(w:int) -> int =
   slt_v93_v24_b10_b9(w);
 
 fn slt_v102_strip_v22(w:int) -> int =
-  w < 6917529027641081856 ? w :
-    let b = slt_v102_v22_b10_b9(w) in
-    b == 0 ? slt_v101_strip_v22(w) :
-      let b24 = slt_v95_v22_b24_b23(w) in
-      let b22 = slt_v96_v22_b22_b21(w) in
-      let b20 = slt_v97_v22_b20_b19(w) in
-      let b18 = slt_v98_v22_b18_b17(w) in
-      let b16 = slt_v99_v22_b16_b15(w) in
-      let b14 = slt_v100_v22_b14_b13(w) in
-      let b12 = slt_v101_v22_b12_b11(w) in
-      let u = w - 6917529027641081856 in
-      let u1 = b24 >= 2 ? u - 16777216 : u in
-      let u2 = (b24 == 1 || b24 == 3) ? u1 - 8388608 : u1 in
-      let u3 = b22 >= 2 ? u2 - 4194304 : u2 in
-      let u4 = (b22 == 1 || b22 == 3) ? u3 - 2097152 : u3 in
-      let u5 = b20 >= 2 ? u4 - 1048576 : u4 in
-      let u6 = (b20 == 1 || b20 == 3) ? u5 - 524288 : u5 in
-      let u7 = b18 >= 2 ? u6 - 262144 : u6 in
-      let u8 = (b18 == 1 || b18 == 3) ? u7 - 131072 : u7 in
-      let u9 = b16 >= 2 ? u8 - 65536 : u8 in
-      let u10 = (b16 == 1 || b16 == 3) ? u9 - 32768 : u9 in
-      let u11 = b14 >= 2 ? u10 - 16384 : u10 in
-      let u12 = (b14 == 1 || b14 == 3) ? u11 - 8192 : u11 in
-      let u13 = b12 >= 2 ? u12 - 4096 : u12 in
-      let u14 = (b12 == 1 || b12 == 3) ? u13 - 2048 : u13 in
-      let u15 = b >= 2 ? u14 - 1024 : u14 in
-      (b == 1 || b == 3) ? u15 - 512 : u15;
+  w < 6917529027641081856 || (w & 33553920) == 0 ? w : (w & 2305843009180140031);
 
 fn slt_v102_post(r:int, v22_word:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
   let prev = slt_v101_post(r, v22_word, v24_word, v26_word, quorum_word) in
