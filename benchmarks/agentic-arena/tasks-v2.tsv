@@ -59,3 +59,11 @@
 58_imap_tag_seq_budget	IMAP	999	64	70
 59_toml_key_entry_bytes	TOML	12	24	40
 60_pe_coff_frame_bytes	PECOFF	4	13	192
+61_dns_rr_wire_bytes	DNSRR	16	4	30
+62_ntp_pkt_bytes	NTP	1	20	96
+63_icmp_hdr_checksum_words	ICMP	56	4	36
+64_tar_ustar_blocks	TAR	1000	1	2560
+65_zip_lfh_bytes	ZIP	24	16	70
+66_gzip_hdr_trailer_bytes	GZIP	256	12	286
+67_wireguard_msg_bytes	WireGuard	1400	0	1440
+68_bencode_scan_bytes	Bencode	42	1	47
