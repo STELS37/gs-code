@@ -10,7 +10,7 @@ import {createNativeEditSession} from "../src/native-edit-session.mjs";
 import {openEvolutionStore} from "../src/evolution.mjs";
 import {relativeGoalTransitions} from "../src/evolution-chain.mjs";
 import {shareEncodedNativeExpressionGraph,nativeExpressionGraphStats} from "../src/native-expression-graph.mjs";
-import {composePortableRecipes,portablePatternRoot} from "../src/evolution-composition.mjs";
+import {composePortableRecipes,portablePatternRoot} from "../src/evolution.mjs";
 
 const graph=s=>compileNative(s,{schema:nativeGraphSchema});
 const fixture=t=>{

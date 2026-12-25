@@ -6,8 +6,8 @@ import {tmpdir} from "node:os";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {DatabaseSync} from "node:sqlite";
-import {Client} from "./helpers/mcp-elf-client.mjs";
-import {StdioClientTransport} from "./helpers/mcp-elf-client.mjs";
+import {Client} from "../src/zero-dep-mcp-client.mjs";
+import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
 import {compileNativeState,compileVerifiedNativeState,verifyNativeState,stepNativeState,batchNativeState,planNativeStateBatch,createNativeStateSession} from "../src/native-state.mjs";
 import {openNativeStateStore} from "../src/native-state-store.mjs";
 

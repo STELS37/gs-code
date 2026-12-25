@@ -9,9 +9,9 @@ import {serveZeroDepCompatStdio as serveStdio} from "./zero-dep-mcp.mjs";
 import {z} from "./zero-dep-schema.mjs";
 import {contributionFields,trialFields,intentFields,intentContextFields,knowledgeReviewFields,retentionFields,knowledgePublicationFields,observationFields} from "./evolution.mjs";
 import {relatedFields,compareFields} from "./evolution-analysis.mjs";
-import {researchFields} from "./evolution-friction.mjs";
+import {researchFields} from "./evolution.mjs";
 import {agendaFields,advanceFields} from "./evolution-agenda.mjs";
-import {qualityFields} from "./evolution-quality.mjs";
+import {qualityFields} from "./evolution.mjs";
 import {syncFields} from "./evolution-exchange.mjs";
 
 const version=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8")).version;

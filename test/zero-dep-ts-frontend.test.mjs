@@ -5,12 +5,9 @@ import {tmpdir} from "node:os";
 import path from "node:path";
 import {parseZeroTs,lowerZeroTsFunction,transpileZeroTs,zeroTsFrontendVersion} from "../src/adapters/typescript-zero-frontend.mjs";
 import {compileMigratedToLinuxElf} from "../src/migration-native-elf.mjs";
-import {execFileSync} from "node:child_process";
 import {scanRepositoryForZeroRewrite} from "../src/migration-elf-scanner.mjs";
+import {auditZeroDepBoundary} from "../src/native-zero-cli.mjs";
 import {z} from "../src/zero-dep-schema.mjs";
-
-const ZERO_CLI_ELF = path.join(process.cwd(), "selfhost-pure-gs/src-clusters/native-zero-cli/gs_native_zero_cli.elf");
-const auditZeroDepBoundary = (dir) => JSON.parse(execFileSync(ZERO_CLI_ELF, ["dep-audit", dir], { encoding: "utf8", env: { PATH: "" } }));
 
 test("zero-dep TS frontend lowers scalar, guard, record, helper, switch, template, and Math/Number builtins to verified Linux ELFs",async()=>{
   const cases=[

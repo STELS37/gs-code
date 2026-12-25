@@ -8,7 +8,7 @@ import {z} from "./zero-dep-schema.mjs";
 import {arithmeticProfileFields} from "./native-arithmetic-cost.mjs";
 import {createNativeEditSession} from "./native-edit-session.mjs";
 import {diagnoseAnyNativeSource,summarizeAnyNativeSource,sliceNativeSource} from "./native-unified.mjs";
-import {researchFields} from "./evolution-friction.mjs";
+import {researchFields} from "./evolution.mjs";
 
 const version=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8")).version;
 const revision=z.number().int().min(0),hash=z.string().regex(/^[a-f0-9]{64}$/);

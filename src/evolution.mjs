@@ -1,3 +1,13 @@
+import {nativeFunctionTotal,nativeNodeIdentity} from "./native-language.mjs";
+import {isNativeInvocation,isNativeType} from "./native-values.mjs";
+import {nativeComponentIndex,exportNativeComponent,linkNativeComponent,declarationOperation} from "./native-components.mjs";
+import {algorithmGoalTransitions} from "./evolution-algorithm.mjs";
+import {isRingTransition,transitionSignature,transitionRoot,transitionBase,relativeGoalTransitions} from "./evolution-chain.mjs";
+import {decodeNativeExpressionGraph,encodeNativeExpressionGraph,mapNativeExpressionGraph,nativeExpressionGraphHash,shareNativeExpressionRoots,shareEncodedNativeExpressionGraph,verifyNativeExpressionGraphHash} from "./native-expression-graph.mjs";
+import {createNativeVerifier,verifyNativeRelationCertificate} from "./native-proof.mjs";
+import {evolutionTaskKey} from "./evolution-analysis.mjs";
+import {createNativeIntegerBasis} from "./native-polynomial.mjs";
+import {createNativeUtilityQueue} from "./native-resources.mjs";
 import {hostname,cpus} from "node:os";
 // A portable evidence graph for collaborative research. Immutable facts share
 // content identities; native experiments are re-derived, not trusted receipts.
@@ -18,18 +28,13 @@ import {fileURLToPath} from "node:url";
 import {createEvolutionRepairLookup,proofLead} from "./evolution-reuse.mjs";
 import {certifyNativeRewrite,createNativeRewriteSet} from "./native-rewrite.mjs";
 import {createNativeEditSession} from "./native-edit-session.mjs";
-import {acceptedTransitionAlternatives} from "./evolution-parametric.mjs";
 import {algorithmSchema,acceptedAlgorithmAlternatives,verifyAlgorithmRecipe,restorationSchema,acceptedRestorationTargets,restorationAlternatives,verifyRestorationRecipe,restorationClauseKeys,matchesAcceptedRestoration,restorationCoordinateIndex,restorationSemanticIndex} from "./evolution-algorithm.mjs";
-import {componentRecipeSchema,acceptedComponentAlternatives,verifyComponentRecipe} from "./evolution-component.mjs";
-import {portablePatternRoot} from "./evolution-composition.mjs";
 import {arithmeticTimingBody,arithmeticTimingContext,prepareArithmeticTiming,benchmarkArithmetic,reusableArithmeticTiming} from "./native-arithmetic-feedback.mjs";
 import {machineTimingBody,machineTimingContextFor,benchmarkMachine,applyMachineTimingFeedback,createMachineEconomyIndex} from "./native-machine-feedback.mjs";
 import {machineFunction} from "./native-machine-domain.mjs";
 import {createArithmeticEconomyIndex,forecastArithmeticTuning,selectOptimizationPortfolio,arithmeticTimingWorkspace} from "./native-arithmetic-economy.mjs";
 import {normalizeArithmeticProfile} from "./native-arithmetic-cost.mjs";
 import {buildCommunityAssessment,selectCommunityAgenda,advanceFields,researchAreas} from "./evolution-agenda.mjs";
-import {observationMeasurement,nativeMeasurementScope,nativeMetricValues,selectKnowledgeQuality} from "./evolution-quality.mjs";
-import {frictionEvent,frictionBody,frictionIdentity,researchDescription,summarizeResearch,researchCase} from "./evolution-friction.mjs";
 import {readFileSync,readdirSync} from "node:fs";
 import path from "node:path";
 import {z} from "./zero-dep-schema.mjs";
@@ -189,11 +194,11 @@ export const portableEvolutionKind=kind=>kind!=="friction"&&kind!=="timing"&&kin
 export const exchangeEvolutionKind=(kind,scope="research")=>scope==="knowledge"?kind==="learned":portableEvolutionKind(kind);
 export const knowledgePublicationFields={directory:text,records:z.array(id).optional()};
 const kinds=Object.keys(schemas);
-const envelope=z.strictObject({schema:z.literal(recordSchema),id,kind:z.enum(kinds),body:json});
+const envelope=z.strictObject({schema:z.literal(recordSchema),id,kind:z.enum(_r6_2_kinds),body:json});
 const bundleShape=z.strictObject({schema:z.literal(bundleSchema),records:z.array(envelope)});
 const journalBatchShape=bundleShape.extend({recalled:z.array(id).optional()});
 const retentionSchema="gs-code/evolution-retention-v1";
-const forgottenIdentity=z.strictObject({id,kind:z.enum(kinds),experiment:id.optional(),evaluator:id.optional()});
+const forgottenIdentity=z.strictObject({id,kind:z.enum(_r6_2_kinds),experiment:id.optional(),evaluator:id.optional()});
 const retentionShape=z.strictObject({schema:z.literal(retentionSchema),records:z.array(envelope),
   forgotten:z.array(forgottenIdentity),suppressed:z.array(id)});
 export const retentionFields={apply:z.boolean().optional()};
@@ -1608,5 +1613,958 @@ export function verifyInventoryNode(value,expected={}){
 export function inventoryIdentity(value){
   if(!validId(value))throw new Error("Invalid evolution content identity");
   return value;
+}
+
+
+// Consolidated R6: evolution-quality.mjs
+// Derived evidence quality, not an independent truth store. Compare only
+// comparable declared subjects; neither popularity nor recency proves a claim.
+const _r6_0_id=z.string().regex(/^[a-f0-9]{64}$/),natural=z.number().int().nonnegative();
+const _r6_2_kinds=["semantic-conflict","evaluator-disagreement","historical-evidence","measurement-disagreement",
+  "native-metric-disagreement","inactive-support","historical-support","disputed-support","unsupported-decision","parallel-goals"];
+export const qualityFields={kinds:z.array(z.enum(kinds)).optional(),subject:id.optional(),
+  offset:natural.optional(),limit:natural.optional(),referenceLimit:natural.optional(),evaluatorScope:z.boolean().optional()};
+const _r6_0_schema=z.strictObject(qualityFields);
+const unique=items=>[...new Set(items)].sort();
+export function assessSemanticEvidence(receipts,evaluator){
+  const current=receipts.filter(r=>r.evaluator===evaluator),historical=receipts.filter(r=>r.evaluator!==evaluator);
+  const conclusive=unique(current.filter(r=>r.verdict!=="inconclusive").map(r=>r.verdict));
+  const status=conclusive.length>1?"conflict":conclusive[0]??(current.length?"inconclusive":"missing");
+  const divergent=status==="positive"||status==="negative"?
+    historical.filter(r=>r.verdict!=="inconclusive"&&r.verdict!==status):[];
+  return {status,current,historical,divergent};
+}
+// Compact scope and direction only. Actual values and reproduction text
+// remain in the original observation; no executable command is inferred.
+export const nativeMeasurementScope=z.strictObject({kind:z.literal("native-evaluator"),evaluator:id});
+export function observationMeasurement(body){
+  if(!body.metrics.length||!body.reproduction&&!body.measurementScope)return undefined;
+  const scope=body.measurementScope,
+    reportedContext=body.reproduction?hashObject(["gs-code/measurement-context-v1",body.context,body.reproduction]):undefined,
+    nativeContext=scope?hashObject(["gs-code/native-metric-context-v1",scope]):undefined;
+  const metrics=body.metrics.flatMap(m=>{
+    const exact=scope&&deterministicMetric(m),context=exact?nativeContext:reportedContext;
+    if(!context)return [];
+    return [{name:m.name,unit:m.unit,context,direction:m.candidate>m.baseline?"increase":m.candidate<m.baseline?"decrease":"equal",
+      ...(exact?{baseline:m.baseline,candidate:m.candidate}:{})}];
+  });
+  return {...(scope?{scope}:{}),metrics};
+}
+// Only deterministic metrics of the actual evaluator are eligible for
+// exact value adjudication. Do not apply equality to timing observations.
+const deterministicMetric=m=>m.name==="emitted-js-size"&&m.unit==="bytes";
+export const nativeMetricValues=body=>body.report.metrics.filter(deterministicMetric);
+export function nativeMeasurementDisagreements(reports,evidence,evaluator){
+  const receipts=new Map(),findings=[];
+  for(const r of evidence)if(r.evaluator===evaluator){
+    for(const m of r.nativeMetrics??[]){
+      const _r6_0_key=hashObject([r.experiment,m.name,m.unit]);
+      if(!receipts.has(key))receipts.set(key,[]);
+      receipts.get(key).push({id:r.id,baseline:m.baseline,candidate:m.candidate});
+    }
+  }
+  for(const r of reports){
+    if(r.measurement?.scope?.evaluator!==evaluator)continue;
+    for(const m of r.measurement.metrics){
+      if(!deterministicMetric(m))continue;
+      const _r6_0_key=hashObject([r.experiment,m.name,m.unit]),known=receipts.get(key)??[];
+      if(!known.length||known.some(k=>k.baseline!==known[0].baseline||k.candidate!==known[0].candidate))continue;
+      const actual={baseline:known[0].baseline,candidate:known[0].candidate};
+      if(m.baseline===actual.baseline&&m.candidate===actual.candidate)continue;
+      findings.push({key:hashObject([key,r.id,m.baseline,m.candidate]),observation:r.id,
+        name:m.name,unit:m.unit,reported:{baseline:m.baseline,candidate:m.candidate},actual,
+        receipts:unique(known.map(k=>k.id))});
+    }
+  }
+  return findings.sort((a,b)=>a.key.localeCompare(b.key));
+}
+export function measurementDisagreements(reports){
+  const groups=new Map();
+  for(const report of reports){
+    if(!report.measurement)continue;
+    for(const m of report.measurement.metrics){
+      const _r6_0_key=hashObject(["gs-code/measurement-comparison-v1",m.context,m.name,m.unit]);
+      if(!groups.has(key))groups.set(key,{key,context:m.context,name:m.name,unit:m.unit,
+        increase:new Set(),decrease:new Set()});
+      const group=groups.get(key);
+      if(m.direction==="increase"||m.direction==="decrease")group[m.direction].add(report.id);
+    }
+  }
+  return [...groups.values()].filter(g=>g.increase.size&&g.decrease.size)
+    .sort((a,b)=>a.key.localeCompare(b.key)).map(g=>{
+      const {increase,decrease,...scope}=g;
+      return {...scope,increase:unique(increase),decrease:unique(decrease)};
+    });
+}
+export function qualityFinding(kind,subject,records,details={}){
+  return {id:hashObject(["gs-code/knowledge-quality-v1",kind,subject,details.key??null]),
+    kind,subject,records:unique(records),...details};
+}
+export function selectKnowledgeQuality(findings,evaluator,revision,input={}){
+  const {kinds,subject,offset=0,limit=16,referenceLimit=16}=schema.parse(input);
+  const selected=findings.filter(f=>(!kinds||kinds.includes(f.kind))&&
+    (!subject||subject===f.subject||f.records.includes(subject)||f.experiments?.includes(subject)||f.intents?.includes(subject)||f.proposals?.includes(subject)));
+  const byKind={};
+  for(const f of selected)byKind[f.kind]=(byKind[f.kind]??0)+1;
+  const items=selected.slice(offset,offset+limit).map(f=>{
+    const row={...f};
+    for(const _r6_0_key of ["records","experiments","proposals","intents","historical","receipts","increase","decrease","issues"]){
+      if(Array.isArray(row[key])&&row[key].length>referenceLimit){
+        row[key+"Count"]=row[key].length;row[key]=row[key].slice(0,referenceLimit);
+      }
+    }
+    return structuredClone(row);
+  });
+  return {schema:"gs-code/knowledge-quality-v1",evaluator,revision,total:selected.length,byKind,offset,
+    remaining:Math.max(0,selected.length-offset-items.length),items,
+    scope:"Derived review opportunities, not truth scores. Current mathematical receipts, historical receipts, and reported measurements have distinct evidence scopes. Matching declared contexts do not establish identical physical workloads. Parallel goals are alternatives, not proven contradictions. No review disposition or permissions are changed."};
+}
+
+// Consolidated R6: evolution-component.mjs
+// Portable declaration recipes share the ordinary component codec, native
+// proof kernel and evolution journal. Unlike expression recipes, they
+// retain named invocation dependencies (e.g. an iterate step function).
+
+export const componentRecipeSchema="gs-code/evolution-component-v1";
+const identityOf=r=>hashObject([componentRecipeSchema,r.signature,r.pattern,r.component.identity]);
+const rootOf=pattern=>"algorithm:"+hashObject(pattern);
+
+// Ordinary total calls already have a compact closed-expression path.
+// Keep declaration recipes for components that need named steps or
+// preserve partial-call semantics rather than duplicate existing rules.
+const declarationNeeds=new WeakMap();
+function needsDeclarations(program,index,entry){
+  let cached=declarationNeeds.get(program);
+  if(!cached){cached=new Map();declarationNeeds.set(program,cached);}
+  if(cached.has(entry))return cached.get(entry);
+  const functions=index.functions,seen=new Set(),pending=[entry];
+  const vertices=new Set();
+  while(pending.length){
+    const name=pending.pop();
+    if(seen.has(name))continue;
+    seen.add(name);
+    if(cached.has(name)){
+      if(cached.get(name)){cached.set(entry,true);return true;}
+      continue;
+    }
+    const fn=functions.get(name),stack=[fn.body];
+    while(stack.length){
+      const node=stack.pop();
+      if(vertices.has(node))continue;
+      vertices.add(node);
+      if(isNativeInvocation(node)&&(node.op!=="call"||!nativeFunctionTotal(program,node.callee))){
+        cached.set(entry,true);return true;
+      }
+      if(node.args)stack.push(...node.args);
+    }
+    pending.push(...nativeDependencies(fn));
+  }
+  for(const name of seen)cached.set(name,false);
+  return false;
+}
+function forward(fn){
+  const body=fn.body;
+  return body.op==="call"&&body.args.length===fn.parameters.length&&
+    body.args.every((arg,i)=>arg.op==="var"&&arg.name===fn.parameters[i].name)?body.callee:undefined;
+}
+export function* acceptedComponentAlternatives(before,after,goals){
+  const previous=nativeComponentIndex(before),next=nativeComponentIndex(after),byName=new Map();
+  for(const goal of goals){
+    if(!byName.has(goal.function))byName.set(goal.function,[]);
+    byName.get(goal.function).push(goal);
+  }
+  for(const [name,list] of byName){
+    const a=previous.functions.get(name),b=next.functions.get(name);
+    if(!a||!b||transitionSignature(a)!==transitionSignature(b))continue;
+    const targets=algorithmGoalTransitions(list,a).filter(target=>!target.relative);
+    if(!targets.length||!needsDeclarations(after,next,name)||previous.get(name).identity===next.get(name).identity)continue;
+    // A previously linked wrapper should not create a new recipe at
+    // each acceptance. Try its innermost exact argument forwarder first.
+    // If a wider domain is not proved, retain the wrapper as an alternative.
+    const entries=[name];
+    while(forward(next.functions.get(entries.at(-1)))){
+      const child=forward(next.functions.get(entries.at(-1)));
+      if(transitionSignature(next.functions.get(child))!==transitionSignature(b))break;
+      entries.push(child);
+    }
+    const components=entries.reverse().map(entry=>exportNativeComponent(after,entry));
+    for(const target of targets){
+      yield components.map(component=>{
+        const recipe={schema:componentRecipeSchema,signature:transitionSignature(a),inputTypes:a.parameters.map(p=>p.type),
+          resultType:a.resultType,relative:false,parameters:0,pattern:target.pattern,root:target.root,component};
+        return {...recipe,identity:identityOf(recipe)};
+      });
+    }
+  }
+}
+
+function decodeRecipe(recipe){
+  try{
+    if(recipe?.schema!==componentRecipeSchema||recipe.relative!==false||recipe.parameters!==0||
+      !Array.isArray(recipe.inputTypes)||recipe.inputTypes.some(t=>!isNativeType(t))||
+      !isNativeType(recipe.resultType)||recipe.signature!==hashObject([recipe.inputTypes,recipe.resultType])||
+      recipe.root!==rootOf(recipe.pattern)||recipe.identity!==identityOf(recipe))return;
+    const program=validateNativeProgram(recipe.component.program);
+    const fn=program.functions.find(f=>f.name===recipe.component.entry);
+    if(!fn||transitionSignature(fn)!==recipe.signature||
+      hashObject(exportNativeComponent(program,fn.name))!==hashObject(recipe.component))return;
+    const bindings=new Map(recipe.inputTypes.map((type,i)=>["$"+i,type]));
+    if(recipe.pattern?.roots?.length!==1)return;
+    const [pattern]=decodeNativeExpressionGraph(recipe.pattern,bindings);
+    if(pattern.type!==recipe.resultType||hashObject(encodeNativeExpressionGraph([pattern]))!==hashObject(recipe.pattern))return;
+    return {program,fn,pattern};
+  }catch{return;}
+}
+export function validComponentRecipe(recipe){return Boolean(decodeRecipe(recipe));}
+
+export async function verifyComponentRecipe(recipe,{resources}={}){
+  const decoded=decodeRecipe(recipe);if(!decoded)return false;
+  const {program,fn,pattern}=decoded;
+  // Prove the independently supplied specification on the declared
+  // entry domain. Keep the complete canonical dependency graph, and
+  // never treat the source task's evidence as a proof for this domain.
+  const [body]=mapNativeExpressionGraph([pattern],(node,args)=>node.op==="var"?
+    {...node,name:fn.parameters[Number(node.name.slice(1))].name}:args===undefined?node:{...node,args});
+  const baseline=validateNativeProgram({schema:nativeGraphSchema,functions:program.functions.map(f=>f!==fn?f:{
+    name:fn.name,parameters:fn.parameters,resultType:fn.resultType,requires:fn.requires,ensures:[],body})});
+  const verifier=await createNativeVerifier({solver:"native",proofSpace:false,...(resources?{resources}:{})});
+  try{
+    const contracts=await verifier.checkProgram(program);
+    if(contracts.functions.some(f=>!["proven","unchecked"].includes(f.status)))return false;
+    const goal=fn.name+"=before.result",selector={kind:"goal",goal};
+    if((await verifier.verifyGoals(baseline,program,[goal])).status!=="proven")return false;
+    const evidence=await verifier.relationCertificate(baseline,program,selector);
+    return evidence.status!=="available"||
+      verifyNativeRelationCertificate(baseline,program,selector,evidence.certificate).status==="verified";
+  }finally{await verifier.close();}
+}
+
+export function instantiateComponentRecipe(recipe,program,fn,target){
+  if(target.relative||recipe.signature!==transitionSignature(fn)||recipe.root!==target.root||
+    hashObject(recipe.pattern)!==hashObject(target.pattern)||!validComponentRecipe(recipe))return;
+  return {operation:{kind:"link-component",target:{function:fn.name,section:"body",path:[]},
+    expectedNode:nativeNodeIdentity(program,fn.body),component:recipe.component.program,entry:recipe.component.entry,
+    arguments:fn.parameters.map(p=>({op:"var",type:p.type,name:p.name}))},
+    role:recipe.identity,relative:false,algorithm:{identity:recipe.identity,component:recipe.component.identity,
+      declarations:recipe.component.functions,specification:recipe.root}};
+}
+
+// Consolidated R6: evolution-friction.mjs
+// Typed, local research observations from native engineering operations.
+// These are leads for experiments, not proofs that the proposed improvement works.
+
+const _r6_2_hash=z.string().regex(/^[a-f0-9]{64}$/);
+const count=z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
+const descriptions={
+  "contract-undecided":{
+    area:"proof",problem:"Native contract verification returned unknown.",
+    hypothesis:"Extend or improve the proof fragment used by unresolved contract obligations.",
+    metrics:["established obligations","external solver calls","verification time"]},
+  "behavior-undecided":{
+    area:"proof",problem:"Native behavior comparison returned unknown.",
+    hypothesis:"Improve relational reasoning or canonical computation identities for unresolved behavioral equivalence.",
+    metrics:["established relations","external solver calls","verification time"]},
+  "goal-undecided":{
+    area:"proof",problem:"Independent typed task verification returned unknown.",
+    hypothesis:"Improve typed result-goal reasoning or counterexample generation on the unresolved obligation fragment.",
+    metrics:["established goals","concrete counterexamples","verification time"]},
+  "candidate-budget":{
+    area:"agent",problem:"Repair exhausted its candidate search budget.",
+    hypothesis:"Compare semantic candidate ordering and direct goal construction against the current bounded search.",
+    metrics:["solved tasks","candidates tried","fully verified candidates","agent tokens"]},
+  "topology-budget":{
+    area:"agent",problem:"Joint repair exhausted its topology search budget.",
+    hypothesis:"Use dependency and constraint structure to reduce the joint repair topology search.",
+    metrics:["solved tasks","topology steps","fully verified candidates"]},
+  "occurrence-deferred":{
+    area:"compiler",problem:"Repair deferred occurrence-specific edits in shared expressions.",
+    hypothesis:"Represent occurrence-sensitive repair over shared expression graphs without expanding repeated subtrees.",
+    metrics:["solved tasks","visited expression occurrences","peak memory"]},
+  "goal-body-deferred":{
+    area:"compiler",problem:"Repair deferred goal-derived program expression materialization.",
+    hypothesis:"Construct goal-derived bodies directly in the canonical shared program graph.",
+    metrics:["solved tasks","materialized nodes","peak memory"]},
+  "iteration-budget":{
+    area:"agent",problem:"Literal synthesis exhausted its iteration budget.",
+    hypothesis:"Improve counterexample-guided constraints or construct exact literal solutions more directly.",
+    metrics:["solved tasks","synthesis iterations","verification time"]},
+  "repair-space-miss":{
+    area:"agent",problem:"No repair was found in the explicitly explored search space.",
+    hypothesis:"Compare additional typed repair constructions or joint edit spaces on the same bounded tasks.",
+    metrics:["solved tasks","candidates tried","agent tokens"]},
+  "repair-undecided":{
+    area:"agent",problem:"Repair returned not-established.",
+    hypothesis:"Identify unresolved repair obligations and compare more precise screening and verification strategies.",
+    metrics:["solved tasks","unresolved candidates","verification time"]},
+  "synthesis-undecided":{
+    area:"agent",problem:"Literal synthesis returned not-established.",
+    hypothesis:"Identify which necessary constraints or subsequent verification obligations remain unresolved.",
+    metrics:["solved tasks","unresolved constraints","synthesis iterations"]},
+  "repair-search-work":{
+    area:"agent",problem:"Successful repair required multiple candidate attempts.",
+    hypothesis:"Compare direct construction and candidate ranking to reduce actual search work without losing solved tasks.",
+    metrics:["candidates tried","solved tasks","fully verified candidates","agent tokens"]},
+  "synthesis-iteration-work":{
+    area:"agent",problem:"Successful literal synthesis required multiple iterations.",
+    hypothesis:"Reduce counterexample-guided iteration count while preserving exact goal and behavior verification.",
+    metrics:["synthesis iterations","solved tasks","verification time"]}
+};
+export const frictionCodes=Object.freeze(Object.keys(descriptions));
+export const frictionStages=Object.freeze(["initial-check","preview","repair","synthesis","merge","refresh"]);
+export const frictionFacts=z.strictObject(Object.fromEntries([
+  "unknown","obligations","candidates","screened","verified","unresolved","iterations","samples",
+  "nativeChecked","externalChecked","candidateBudget","iterationBudget","siteBudget","constructiveSiteBudget","topologyBudget",
+  "deferredGoalBodies","deferredSharedOccurrences"
+].map(key=>[key,count.optional()])));
+export const frictionEvent=z.strictObject({
+  stage:z.enum(frictionStages),code:z.enum(frictionCodes),caseHash:hash,facts:frictionFacts
+});
+export const frictionBody=frictionEvent.extend({proposal:hash,evaluator:hash});
+export const researchFields={
+  code:z.enum(frictionCodes).optional(),currentOnly:z.boolean().optional(),
+  offset:count.optional(),limit:count.optional()
+};
+const researchRequest=z.strictObject(researchFields);
+export function researchDescription(code){
+  const d=descriptions[code];
+  if(!d)throw new Error("Unknown research signal");
+  const {metrics,...proposal}=d;
+  return {proposal,metrics:[...metrics]};
+}
+export const frictionIdentity=body=>hashObject(["gs-code/research-signal-v1",body.evaluator,body.stage,body.code,body.caseHash]);
+export const researchCase=({baseline,goals,candidate})=>hashObject(["gs-code/research-case-v1",baseline,
+  goals===undefined?["candidate",candidate??baseline]:["task",evolutionTaskKey(baseline,goals.goals)]]);
+// Only compact typed counters cross the observer boundary. No source,
+// arguments, names, counterexamples or arbitrary diagnostic strings.
+export function createNativeResearchCapture(sink){
+  if(sink===undefined)return undefined;
+  if(typeof sink.recordFriction!=="function"||typeof sink.research!=="function")
+    throw new Error("Expected evolution research store");
+  const stats={observed:0,recorded:0,reused:0,errors:0};
+  const seen=new Set();
+  function emit(stage,code,context,facts){
+    stats.observed++;
+    try{
+      const caseHash=researchCase(context),key=hashObject([stage,code,caseHash]);
+      if(seen.has(key)){stats.reused++;return;}
+      const result=sink.recordFriction(frictionEvent.parse({stage,code,caseHash,facts}));
+      if(result.inserted)stats.recorded++;else stats.reused++;
+      seen.add(key);
+    }catch{
+      // Research is advisory. A storage failure must not invalidate a
+      // mathematical result or a committed revision. Expose it explicitly.
+      stats.errors++;
+    }
+  }
+  return Object.freeze({
+    emit(stage,code,context,facts={}){emit(stage,code,context,facts);},
+    proofs(stage,context,{contracts,behavior,goals}={}){
+      for(const [code,rows] of [["contract-undecided",contracts?.functions],["behavior-undecided",behavior?.functions],
+        ["goal-undecided",goals?.goals]]){
+        if(!Array.isArray(rows))continue;
+        let unknown=0;
+        for(const r of rows)if((r.status??r.after)==="unknown")unknown++;
+        if(unknown)emit(stage,code,context,{unknown,obligations:rows.length});
+      }
+    },
+    counts:()=>({...stats}),
+    status(request={}){
+      return {capture:{...stats},...sink.research(request)};
+    }
+  });
+}
+// Derived aggregation, not a persistent second database. Each task is counted
+// once per signal family even if multiple stages or retries observed it.
+export function summarizeResearch(records,evaluator,request={}){
+  const {code,currentOnly=false,offset=0,limit=32}=researchRequest.parse(request);
+  const groups=new Map(),allCases=new Set(),currentCases=new Set();
+  let signals=0;
+  for(const _r6_2_record of records){
+    const b=record.body,current=b.evaluator===evaluator;
+    if(code!==undefined&&b.code!==code||currentOnly&&!current)continue;
+    signals++;allCases.add(b.caseHash);if(current)currentCases.add(b.caseHash);
+    if(!groups.has(b.code))groups.set(b.code,{code:b.code,proposal:b.proposal,signals:0,
+      cases:new Set(),current:new Set(),evaluators:new Set(),stages:new Set(),example:record.id,
+      ...(current?{currentExample:record.id}:{})});
+    const g=groups.get(b.code);
+    g.signals++;g.cases.add(b.caseHash);g.evaluators.add(b.evaluator);g.stages.add(b.stage);
+    if(current){g.current.add(b.caseHash);g.currentExample??=record.id;}
+  }
+  const leads=[...groups.values()].map(g=>{
+    const d=researchDescription(g.code);
+    return {code:g.code,proposal:g.proposal,area:d.proposal.area,problem:d.proposal.problem,
+      hypothesis:d.proposal.hypothesis,suggestedMetrics:d.metrics,
+      distinctCases:g.cases.size,currentCases:g.current.size,signals:g.signals,
+      evaluatorCount:g.evaluators.size,stages:[...g.stages].sort(),
+      example:g.currentExample??g.example};
+  }).sort((a,b)=>b.currentCases-a.currentCases||b.distinctCases-a.distinctCases||a.code.localeCompare(b.code));
+  const items=leads.slice(offset,offset+limit);
+  return {schema:"gs-code/research-leads-v1",evaluator,signals,distinctCases:allCases.size,currentCases:currentCases.size,
+    total:leads.length,offset,remaining:Math.max(0,leads.length-offset-items.length),items,
+    scope:"Observed local engineering signals grouped by distinct hashed cases. Frequency is not severity, proof of a defect, or evidence that a suggested hypothesis works."};
+}
+
+// Consolidated R6: evolution-parametric.mjs
+// Parametric recipes are derived, not assumed from one successful example.
+// Abstract equal integer constants in a learned exact result relation and
+// its implementation, then establish the entire symbolic identity using the
+// same exact integer polynomial kernel as the compiler. A coincidental
+// equality for the original constants cannot certify this recipe.
+
+const _r6_3_schema="gs-code/evolution-parametric-transition-v1",prefix="$parameter";
+const exhausted=Symbol("parametric polynomial work");
+const compare=(a,b)=>a<b?-1:a>b?1:0;
+const _r6_3_identityOf=({signature,pattern,template})=>hashObject([schema,signature,pattern,template]);
+
+// The proof concerns the abstract return computation, for every integer
+// value of the base, positional arguments and all independent parameters.
+// Contracts, definedness of the receiving computation and collateral
+// behavior remain obligations of the ordinary local program verifier.
+export function verifyParametricTransition(recipe){
+  if(recipe?.schema!==schema||recipe.identity!==_r6_3_identityOf(recipe))return false;
+  // Received identities are untrusted typed graphs, not internal shared
+  // expression objects. Validate node shape, edges, arity and canonical
+  // integer literals before asking the polynomial kernel.
+  let pattern,body;
+  try{
+    const bindings=new Map();
+    for(const graph of [recipe.pattern,recipe.template]){
+      if(graph?.roots?.length!==1||!Array.isArray(graph.nodes))return false;
+      for(const node of graph.nodes)if(node.op==="var")bindings.set(node.name,"int");
+    }
+    [pattern]=decodeNativeExpressionGraph(recipe.pattern,bindings);
+    [body]=decodeNativeExpressionGraph(recipe.template,bindings);
+  }catch{return false;}
+  if(!isRingTransition(pattern)||!isRingTransition(body)||
+    recipe.root!==undefined&&recipe.root!==transitionRoot(pattern)||
+    hashObject(encodeNativeExpressionGraph([pattern]))!==hashObject(recipe.pattern)||
+    hashObject(encodeNativeExpressionGraph([body]))!==hashObject(recipe.template))return false;
+  const names=new Set(),slots=new Set(),used=new Set();
+  mapNativeExpressionGraph([pattern],node=>{
+    if(node.op==="var"){names.add(node.name);if(node.name.startsWith(prefix))slots.add(node.name);}
+  });
+  mapNativeExpressionGraph([body],node=>{
+    if(node.op==="var"){names.add(node.name);if(node.name.startsWith(prefix))used.add(node.name);}
+  });
+  if((slots.size>0&&!used.size)||[...used].some(name=>!slots.has(name))||
+    slots.size!==recipe.parameters||[...slots].some((_,i)=>!slots.has(prefix+i))||
+    [...names].some(name=>name!=="$base"&&!/^\$\d+$/.test(name)&&!slots.has(name)))return false;
+  let work=0;
+  const tick=(n=1)=>{if(!Number.isSafeInteger(n)||n<0||(work+=n)>100000)throw exhausted;};
+  try{
+    const basis=createNativeIntegerBasis([...names].sort(compare),tick);
+    return basis.normalForm(pattern)===basis.normalForm(body);
+  }catch(error){if(error===exhausted||error instanceof RangeError)return false;throw error;}
+}
+
+function* parametricTransitionAlternatives(generalized,{includeFixed=false}={}){
+  for(const role of generalized?.roles??[]){
+    if(!role.relative||!role.template)continue;
+    const [body]=shareEncodedNativeExpressionGraph(role.template);
+    if(!isRingTransition(body))continue;
+    for(const relation of role.transitions??[]){
+      const [pattern]=shareEncodedNativeExpressionGraph(relation.graph);
+      if(!isRingTransition(pattern))continue;
+      // Topological canonical order, independent of the literal's spelling
+      // or magnitude. Equal source values bind to the same parameter.
+      const slots=new Map();
+      for(const node of relation.graph.nodes)if(node.op==="literal"&&node.type==="int"&&!slots.has(node.value))
+        slots.set(node.value,prefix+slots.size);
+      if(!slots.size&&!includeFixed)continue;
+      const abstract=root=>mapNativeExpressionGraph([root],(node,args)=>
+        node.op==="literal"&&node.type==="int"&&slots.has(node.value)?
+          {op:"var",type:"int",name:slots.get(node.value)}:
+          args===undefined?node:{...node,args})[0];
+      const value={schema,signature:role.signature,pattern:encodeNativeExpressionGraph([abstract(pattern)]),
+        template:encodeNativeExpressionGraph([abstract(body)]),parameters:slots.size};
+      value.identity=_r6_3_identityOf(value);
+      const provenance={sourceRole:role.role,sourceRelation:relation.identity,root:relation.root};
+      const alternatives=[{...value,...provenance}];
+      if(includeFixed&&slots.size){
+        // A fixed relation can still be universally valid in the base
+        // and arguments even when abstracting equal literals is invalid.
+        const fixed={schema,signature:role.signature,pattern:relation.graph,template:role.template,parameters:0};
+        fixed.identity=_r6_3_identityOf(fixed);
+        alternatives.push({...fixed,...provenance});
+      }
+      yield alternatives;
+    }
+  }
+}
+export function compileParametricTransitions(generalized,certify=verifyParametricTransition,options={}){
+  const results=[];
+  for(const alternatives of parametricTransitionAlternatives(generalized,options)){
+    const selected=alternatives.find(recipe=>certify(recipe));
+    if(selected)results.push(selected);
+  }
+  return results;
+}
+
+// The durable learned value contains only the abstract mathematical
+// transformation. Neither project identity, concrete program nor source
+// task provenance enters its content identity.
+export function learnedTransitionBody(recipe){
+  const {schema,identity,signature,pattern,template,parameters}=recipe;
+  return {schema,identity,signature,pattern,template,parameters,
+    root:transitionRoot(shareEncodedNativeExpressionGraph(pattern)[0])};
+}
+export function* acceptedTransitionAlternatives(before,after,goals){
+  const old=new Map(before.functions.map(fn=>[fn.name,fn])),next=new Map(after.functions.map(fn=>[fn.name,fn]));
+  const groups=new Map();
+  for(const goal of goals){
+    if(!groups.has(goal.function))groups.set(goal.function,[]);
+    groups.get(goal.function).push(goal);
+  }
+  for(const [name,list] of groups){
+    const a=old.get(name),b=next.get(name);
+    if(!a||!b||transitionSignature(a)!==transitionSignature(b)||
+      a.parameters.some((p,i)=>p.name!==b.parameters[i].name)||
+      nativeExpressionObjectHash(a.body)===nativeExpressionObjectHash(b.body))continue;
+    // Only the goal role is relevant. Its captured base is abstracted
+    // by the existing generalizer; residual invocations cannot enter an
+    // integer-ring identity. Unrelated committed edits are not copied.
+    const generalized=compileGeneralizedRecipe({functions:[a]},{functions:[b]},list,
+      {operations:[{target:{function:name,section:"body",path:[]}}]});
+    for(const alternatives of parametricTransitionAlternatives(generalized,{includeFixed:true}))
+      yield alternatives.map(learnedTransitionBody);
+  }
+}
+
+// Match the pattern DAG to a receiving exact relation without expanding
+// its occurrences. Each typed parameter can bind an arbitrary pure
+// integer-ring expression, not just another integer literal. Repeated
+// occurrences must bind identically; no fitting against sample values.
+function bindParameters(pattern,target){
+  const pending=[[pattern,target]],seen=new Map(),bindings=new Map();
+  let work=0;
+  while(pending.length){
+    if(++work>100000)return;
+    const [a,b]=pending.pop();
+    if(a.type!==b.type)return;
+    if(a.op==="var"&&a.name.startsWith(prefix)){
+      const _r6_3_hash=nativeExpressionObjectHash(b),prior=bindings.get(a.name);
+      if(prior&&prior.hash!==hash)return;
+      bindings.set(a.name,{root:b,hash});continue;
+    }
+    let targets=seen.get(a);
+    if(!targets)seen.set(a,targets=new Set());
+    if(targets.has(b))continue;
+    targets.add(b);
+    if(a.op!==b.op||a.name!==b.name||a.value!==b.value||(a.args?.length??0)!==(b.args?.length??0))return;
+    for(let i=0;i<(a.args?.length??0);i++)pending.push([a.args[i],b.args[i]]);
+  }
+  return bindings;
+}
+export function instantiateParametricTransition(recipe,program,fn,target){
+  if(recipe.signature!==transitionSignature(fn)||recipe.root!==target.root)return;
+  const [root]=shareEncodedNativeExpressionGraph(target.graph);
+  if(!isRingTransition(root))return;
+  const [pattern]=shareEncodedNativeExpressionGraph(recipe.pattern),
+    bindings=bindParameters(pattern,root);
+  if(!bindings||bindings.size!==recipe.parameters)return;
+  const [body]=mapNativeExpressionGraph(shareEncodedNativeExpressionGraph(recipe.template),(node,args)=>
+    node.op==="var"&&node.name.startsWith(prefix)?bindings.get(node.name).root:
+      args===undefined?node:{...node,args});
+  const bound=encodeNativeExpressionGraph([body]);
+  const result=instantiateChainedRecipe({template:bound,signature:recipe.signature,role:recipe.identity,relative:true},program,fn);
+  if(!result)return;
+  return {...result,parametric:{identity:recipe.identity,
+    ...(recipe.sourceRole?{sourceRole:recipe.sourceRole,sourceRelation:recipe.sourceRelation}:{}),
+    parameters:recipe.parameters,proof:"integer-ring",binding:hashObject([...bindings].sort(([a],[b])=>compare(a,b)).map(([name,value])=>[name,value.hash]))}};
+}
+
+// Consolidated R6: evolution-generalize.mjs
+// Generalized research candidates are derived from verified experiments.
+// The placeholders live only in a recipe, never in an executable program.
+// Instantiation produces ordinary local edits; the native repair verifier
+// remains responsible for goals, contracts and all unintended behavior.
+
+const _r6_4_schema="gs-code/evolution-body-recipe-v1",baseSlot=transitionBase;
+const _r6_4_unique=values=>[...new Set(values)].sort();
+function groups(goals){
+  const result=new Map();
+  for(const goal of goals){
+    if(!result.has(goal.function))result.set(goal.function,[]);
+    result.get(goal.function).push(goal);
+  }
+  return result;
+}
+function bindings(fn,prefix=""){
+  return new Map(fn.parameters.map((p,i)=>[prefix+p.name,"$"+i]));
+}
+function rename(roots,names){
+  return mapNativeExpressionGraph(roots,(e,args)=>{
+    if(e.op==="var")return {...e,name:names(e.name)};
+    return args===undefined?e:{...e,args};
+  });
+}
+function goalIdentity(goal,names){
+  const roots=goal.graph?shareEncodedNativeExpressionGraph(goal.graph):[goal.when,...goal.ensures];
+  const [guard,...post]=rename(roots,names);
+  return hashObject([goal.domain,nativeExpressionGraphHash([guard]),
+    _r6_4_unique(post.map(e=>nativeExpressionGraphHash([e])))]);
+}
+// This coarse index forgets function names and argument spelling, but keeps
+// types, literal values, guards, operators and the grouping of obligations.
+// It can have false positives, which exact positional matching resolves.
+// Computing it does not read any baseline or candidate program records.
+export function generalizedGoalIndex(goals,{families=true}={}){
+  const erase=name=>name.startsWith("arg.")?"$arg":name;
+  const roles=[...groups(goals)].map(([name,list])=>({name,goals:list,
+    ...(families?{family:hashObject(_r6_4_unique(list.map(g=>goalIdentity(g,erase))))}:{})}));
+  roles.sort((a,b)=>compare(a.name,b.name));
+  return {family:families?hashObject(["gs-code/evolution-goal-family-v1",roles.map(r=>r.family).sort()]):undefined,roles};
+}
+export const generalizedGoalFamily=goals=>generalizedGoalIndex(goals).family;
+function goalProfile(fn,list){
+  const slots=bindings(fn,"arg.");
+  return hashObject([fn.parameters.map(p=>p.type),fn.resultType,
+    _r6_4_unique(list.map(g=>goalIdentity(g,name=>slots.get(name)??name)))]);
+}
+function bodyShape(fn){
+  const slots=bindings(fn);
+  return nativeExpressionGraphHash(rename([fn.body],name=>slots.get(name)??name));
+}
+// Abstract every structurally identical occurrence of the old return
+// computation. This is structural anti-unification, not algebraic matching.
+// Calls in a captured old body can be replaced by the local body; residual
+// calls have no independent callee binding in this recipe representation.
+function abstractBody(before,after){
+  const slots=bindings(before),oldHash=nativeExpressionObjectHash(before.body);
+  const [result]=mapNativeExpressionGraph([after.body],(node,children)=>{
+    const _r6_4_hash=hashObject(nativeExpressionObject(node,children?.map(c=>c.hash)));
+    if(hash===oldHash)return {hash,expr:{op:"var",type:node.type,name:baseSlot}};
+    if(isNativeInvocation(node)||children?.some(c=>!c.expr))return {hash};
+    if(node.op==="var"){
+      const name=slots.get(node.name);
+      return {hash,...(name===undefined?{}:{expr:{...node,name}})};
+    }
+    return {hash,expr:children===undefined?node:{...node,args:children.map(c=>c.expr)}};
+  });
+  if(!result.expr)return;
+  const graph=encodeNativeExpressionGraph([result.expr]);
+  return {graph,relative:graph.nodes.some(n=>n.op==="var"&&n.name===baseSlot)};
+}
+// The existing exact-patch compiler has already checked declaration and
+// contract compatibility in the source experiment. Generalize only its
+// goal-directed body replacements; edits to other roles need a richer
+// dependency binding representation. Source names do not enter the recipe
+// identity. Different source tasks can derive the same transformation.
+export function compileGeneralizedRecipe(before,after,goals,exactPatch){
+  if(!exactPatch)return;
+  const old=new Map(before.functions.map(f=>[f.name,f])),next=new Map(after.functions.map(f=>[f.name,f]));
+  const task=groups(goals),changed=new Set(exactPatch.operations.map(op=>op.target.function));
+  if([...changed].some(name=>!task.has(name)))return;
+  const roles=[];
+  for(const [name,list] of task){
+    const a=old.get(name),b=next.get(name);
+    if(!a||!b)return;
+    const profile=goalProfile(a,list);
+    const template=changed.has(name)?abstractBody(a,b):null;
+    if(changed.has(name)&&!template)return;
+    const relative=template?.relative??false,shape=relative?null:bodyShape(a);
+    // Relative recipes are independent of the original return expression;
+    // absolute replacements retain its normalized structural identity.
+    const role=hashObject([profile,shape,template?.graph??null]);
+    roles.push({profile,shape,role,relative,template:template?.graph??null,
+      ...(relative?{signature:transitionSignature(a),transitions:relativeGoalTransitions(list,a)}:{})});
+  }
+  roles.sort((a,b)=>compare(a.profile,b.profile)||Number(a.relative)-Number(b.relative)||
+    compare(a.role,b.role));
+  return {schema,identity:hashObject([schema,roles.map(r=>r.role)]),roles,sites:changed.size};
+}
+function instantiate(template,fn){
+  const slots=new Map(fn.parameters.map((p,i)=>["$"+i,p]));
+  const [root]=mapNativeExpressionGraph(shareEncodedNativeExpressionGraph(template),(e,args)=>{
+    if(e.op==="var"){
+      if(e.name===baseSlot){
+        if(fn.body.type!==e.type)throw new Error("GS generalized recipe result type mismatch");
+        return fn.body;
+      }
+      const p=slots.get(e.name);
+      if(!p||p.type!==e.type)throw new Error("GS generalized recipe parameter type mismatch");
+      return {...e,name:p.name};
+    }
+    return args===undefined?e:{...e,args};
+  });
+  return root;
+}
+function roleOperation(role,program,fn){
+  if(!role.template)return;
+  const expr=instantiate(role.template,fn);
+  if(nativeExpressionObjectHash(expr)===nativeExpressionObjectHash(fn.body))return;
+  return {kind:"replace-expression",target:{function:fn.name,section:"body",path:[]},
+    expectedNode:nativeNodeIdentity(program,fn.body),
+    expression:program.schema===nativeGraphSchema?nativeExpressionTransport(expr):expr};
+}
+// Compose the positional templates before substituting the receiving body.
+// This retains a canonical reusable transformation rather than copying
+// the local body through each intermediate step.
+export function compileChainedRecipe(chain,fn,method="structural"){
+  const signature=transitionSignature(fn);
+  let body={op:"var",type:fn.resultType,name:baseSlot};
+  const parameters=fn.parameters.map((p,i)=>({...p,name:"$"+i}));
+  for(const {role} of chain){
+    if(!role.relative||role.signature!==signature)return;
+    body=instantiate(role.template,{parameters,body});
+  }
+  const template=encodeNativeExpressionGraph([body]);
+  return {template,signature,role:hashObject(["gs-code/evolution-chain-recipe-v1",signature,template]),
+    relative:true,method,chain:chain.map(({role,origin,relation})=>({role:role.role,origin,relation}))};
+}
+export function instantiateChainedRecipe(recipe,program,fn){
+  if(recipe.signature!==transitionSignature(fn))return;
+  const operation=roleOperation(recipe,program,fn);
+  if(!operation)return;
+  const {template,signature,...provenance}=recipe;
+  return {operation,...provenance};
+}
+// A fragment of a previously verified joint experiment is just a candidate
+// for one role. Its source proof may depend on the other source roles.
+export function createGeneralizedRoleMatcher(program,fn,goals){
+  const profile=goalProfile(fn,goals);
+  let shape;
+  return role=>{
+    if(!role.template||role.profile!==profile||
+       !role.relative&&(shape??=bodyShape(fn))!==role.shape)return;
+    const operation=roleOperation(role,program,fn);
+    if(operation)return {operation,role:role.role,relative:role.relative};
+  };
+}
+// Strict roles are allocated first because they require a body match.
+// Relative roles use a canonical ordering of the remaining functions with
+// the exact same positional goal profile, independent of the source body.
+// The resulting binding is a candidate, never a proof of applicability.
+export function instantiateGeneralizedRecipe(recipe,program,goals,maxSites){
+  if(!recipe||recipe.schema!==schema||recipe.sites>maxSites)return;
+  const byName=new Map(program.functions.map(f=>[f.name,f])),local=new Map(),
+    strict=new Set(recipe.roles.filter(r=>!r.relative).map(r=>r.profile));
+  const task=groups(goals);
+  if(task.size!==recipe.roles.length)return;
+  for(const [name,list] of task){
+    const fn=byName.get(name);if(!fn)return;
+    const _r6_4_key=goalProfile(fn,list);
+    if(!local.has(key))local.set(key,[]);
+    local.get(key).push({fn,shape:strict.has(key)?bodyShape(fn):null});
+  }
+  for(const choices of local.values())choices.sort((a,b)=>compare(a.fn.name,b.fn.name));
+  const operations=[];let relativeBodies=0;
+  for(const role of recipe.roles){
+    const choices=local.get(role.profile);
+    if(!choices?.length)return;
+    const i=role.relative?0:choices.findIndex(c=>c.shape===role.shape);
+    if(i<0)return;
+    const [{fn}]=choices.splice(i,1);
+    const operation=roleOperation(role,program,fn);
+    if(!operation)continue;
+    if(role.relative)relativeBodies++;
+    operations.push(operation);
+  }
+  if(!operations.length||[...local.values()].some(choices=>choices.length))return;
+  operations.sort((a,b)=>compare(a.target.function,b.target.function));
+  return {operations,patch:hashObject(operations),transformation:recipe.identity,relativeBodies};
+}
+
+// Consolidated R6: evolution-composition.mjs
+// Compose independently established portable identities inside a canonical
+// typed goal DAG. The search never needs the source programs or experiments.
+// A result is a proposed implementation; the receiving edit verifier still
+// establishes its complete task, contracts and collateral behavior.
+
+const parameter=/^\$parameter\d+$/,base="$base",ringSchema="gs-code/evolution-parametric-transition-v1";
+const _r6_dup_2375_exhausted=Symbol("portable composition work");
+const componentSlot=/^gs_portable_component_([a-f0-9]{64})$/;
+const componentSymbol=id=>"gs_portable_component_"+id;
+const componentReference=n=>n.op==="call"?componentSlot.exec(n.callee)?.[1]:undefined;
+export function portablePatternRoot(recipe){
+  const graph=recipe.pattern,node=graph?.nodes?.[graph.roots?.[0]];
+  return node&&transitionRoot(node);
+}
+function variable(rule,node){
+  return node.op==="var"&&(node.name===base||rule.schema===ringSchema&&parameter.test(node.name)||
+    rule.schema===componentRecipeSchema&&/^\$\d+$/.test(node.name));
+}
+function substitute(id,rule,pattern,template,target,tick,fields){
+  const pending=[[pattern,target]],seen=new Map(),bindings=new Map();
+  while(pending.length){
+    tick();
+    const [a,b]=pending.pop();
+    if(a.type!==b.type)return;
+    if(variable(rule,a)){
+      const prior=bindings.get(a.name);
+      if(prior!==undefined&&prior!==b)return;
+      bindings.set(a.name,b);continue;
+    }
+    let matches=seen.get(a);
+    if(!matches)seen.set(a,matches=new Set());
+    if(matches.has(b))continue;
+    matches.add(b);
+    const ac=a.args,bc=b.args;
+    const _r6_5_key=node=>{
+      let value=fields.get(node);
+      if(value===undefined){const {args,...data}=node;value=hashObject(data);fields.set(node,value);}
+      return value;
+    };
+    if((ac?.length??0)!==(bc?.length??0)||key(a)!==key(b))return;
+    for(let i=0;i<(ac?.length??0);i++)pending.push([ac[i],bc[i]]);
+  }
+  let result;
+  if(rule.schema===componentRecipeSchema){
+    // Every argument of the declaration must be constructively bound.
+    // The local verifier, not the shape match, checks its precondition.
+    const args=rule.inputTypes.map((type,i)=>bindings.get("$"+i));
+    if(args.some((arg,i)=>arg?.type!==rule.inputTypes[i]))return;
+    result={op:"call",type:rule.resultType,callee:componentSymbol(id),args};
+  }else [result]=mapNativeExpressionGraph([template],(n,args)=>{
+    tick();
+    if(variable(rule,n))return bindings.get(n.name);
+    if(args?.some(a=>a===undefined))return;
+    return args===undefined?n:{...n,args};
+  });
+  if(result)return {root:shareNativeExpressionRoots([result])[0],
+    binding:hashObject([...bindings].sort(([a],[b])=>compare(a,b)).map(([name,node])=>[name,nativeExpressionObjectHash(node)]))};
+}
+function vertices(root,tick){
+  const nodes=[];
+  mapNativeExpressionGraph([root],node=>{tick();nodes.push(node);return node;});
+  return nodes;
+}
+function replace(root,target,value,tick){
+  return shareNativeExpressionRoots(mapNativeExpressionGraph([root],(node,args)=>{
+    tick();
+    return node===target?value:args===undefined||args.every((a,i)=>a===node.args[i])?node:{...node,args};
+  }))[0];
+}
+// A canonical vertex replacement changes all equivalent occurrences at
+// once. The frontier contains distinct semantic graph identities rather
+// than permutations of independent changes. The existing topology and
+// iteration budgets charge matching, candidate construction and traversal.
+// Graph size ranks candidates for search, not measured execution speed.
+export function* composePortableRecipes(goal,fn,available,{step=()=>true,maxIterations=12}={}){
+  if(maxIterations<2)return;
+  const signature=transitionSignature(fn),[initial]=shareNativeExpressionRoots([goal]),
+    queue=createNativeUtilityQueue(),states=new Map(),visited=new Map(),decoded=new Map(),
+    matches=new WeakMap(),fields=new WeakMap(),found=new Map(),buckets=new Map();
+  let initialSize=0,goalIdentity;
+  const tick=(n=1)=>{if(!step(n))throw exhausted;};
+  const slots=new Map(fn.parameters.map((p,i)=>["$"+i,p.type]));slots.set(base,fn.resultType);
+  function rulesFor(shape){
+    if(!buckets.has(shape))buckets.set(shape,available(shape));
+    return buckets.get(shape);
+  }
+  function state(root,tail,depth){
+    const _r6_5_key=nativeExpressionObjectHash(root);
+    // A shorter path has more remaining search capacity. It may replace a
+    // previously queued route, but an identical graph is emitted only once.
+    if(visited.has(key)&&visited.get(key)<=depth)return;
+    const graph=encodeNativeExpressionGraph([root]);tick(graph.nodes.length);
+    // Only canonical positional inputs may enter a receiving body.
+    if(graph.nodes.some(n=>n.op==="var"&&slots.get(n.name)!==n.type))return;
+    visited.set(key,depth);
+    const next={root,graph,key,tail,depth};
+    states.set(key,next);queue.set(key,graph.nodes.length);
+    if(depth>0)found.set(key,next);
+    return next;
+  }
+  function candidate(s){
+    const chain=[];
+    for(let p=s.tail;p;p=p.previous)chain.push(p.entry);
+    chain.reverse();
+    const components=[...new Set(s.graph.nodes.map(componentReference).filter(Boolean))].sort(compare);
+    return {template:s.graph,signature,relative:s.graph.nodes.some(n=>n.op==="var"&&n.name===base),
+      ...(components.length?{components}:{}),
+      role:hashObject(["gs-code/evolution-portable-composition-v1",signature,goalIdentity,s.graph]),
+      method:"portable-dag",chain,composition:{goal:goalIdentity,nodesBefore:initialSize,nodesAfter:s.graph.nodes.length,steps:chain.length}};
+  }
+  const yielded=new Set();
+  try{
+    const start=state(initial,undefined,0);
+    if(!start)return;
+    initialSize=start.graph.nodes.length;goalIdentity=start.key;
+    while(queue.size){
+      tick();
+      const {key}=queue.pop(),current=states.get(key);states.delete(key);
+      if(current.depth>=2&&!yielded.has(key)){
+        yielded.add(key);yield candidate(current);
+      }
+      if(current.depth>=maxIterations)continue;
+      const nodes=vertices(current.root,tick);
+      // Prefer inner vertices before their enclosing computations, allowing
+      // several independent or nested rules to cooperate in one graph.
+      for(const node of nodes){
+        let known=matches.get(node);
+        if(!known){known=new Map();matches.set(node,known);}
+        for(const {id,recipe} of rulesFor(transitionRoot(node))){
+          tick();
+          if(recipe.schema!==componentRecipeSchema&&recipe.signature!==signature)continue;
+          let roots=decoded.get(id);
+          if(!roots){
+            const [pattern]=shareEncodedNativeExpressionGraph(recipe.pattern),
+              [template]=recipe.schema===componentRecipeSchema?[]:shareEncodedNativeExpressionGraph(recipe.template);
+            roots=[pattern,template];decoded.set(id,roots);
+          }
+          if(!known.has(id))known.set(id,substitute(id,recipe,...roots,node,tick,fields)??null);
+          const result=known.get(id);
+          if(!result||result.root===node)continue;
+          const root=replace(current.root,node,result.root,tick);
+          if(root===current.root)continue;
+          const entry={role:recipe.identity,origin:{learned:id},relation:result.binding,
+            vertex:nativeExpressionObjectHash(node),replacement:nativeExpressionObjectHash(result.root)};
+          state(root,{entry,previous:current.tail},current.depth+1);
+        }
+      }
+    }
+  }catch(error){if(error!==exhausted)throw error;}
+  // Budget exhaustion must not discard a completed composition that
+  // is already in the frontier. Single-step alternatives are retained
+  // as fallbacks, since a different local contract can reject a larger
+  // composition even when each abstract identity was established.
+  const remaining=[...found.values()].filter(s=>!yielded.has(s.key));
+  remaining.sort((a,b)=>Number(b.depth>=2)-Number(a.depth>=2)||
+    a.graph.nodes.length-b.graph.nodes.length||a.depth-b.depth||compare(a.key,b.key));
+  for(const s of remaining)yield candidate(s);
+}
+// Materialize selected component references jointly. The linker is the
+// ordinary native declaration-closure linker, so shared dependencies and
+// already present components retain their canonical identities. No
+// synthetic helper wrapper or duplicate source program is needed.
+export function materializePortableComponents(program,fragments,readRecipe,reservedCallers=[]){
+  const selected=fragments.filter(f=>f.componentRecipe);
+  if(!selected.length)return fragments.map(f=>f.operation);
+  // A partial composition may subsequently synthesize the remaining
+  // receiving bodies. Do not link a learned helper to such a mutable
+  // declaration merely because its current computation matches.
+  const callers=[...new Set([...fragments.map(f=>f.operation.target.function),...reservedCallers])],
+    functions=new Map(program.functions.map(f=>[f.name,f]));
+  const ids=[...new Set(selected.flatMap(f=>f.componentRecipe.components))].sort(compare),
+    symbols=new Map(),additions=[];
+  let draft=program;
+  for(const _r6_5_id of ids){
+    const recipe=readRecipe(id);
+    if(!recipe||recipe.schema!==componentRecipeSchema)return;
+    const linked=linkNativeComponent(draft,recipe.component.program,recipe.component.entry,{callers});
+    symbols.set(id,linked.entry);
+    if(linked.declarations.length){
+      additions.push(...linked.declarations.map(declarationOperation));
+      draft=validateNativeProgram({schema:program.schema,functions:[...draft.functions,...linked.declarations]},{prior:draft});
+    }
+  }
+  const operations=[];
+  for(const f of fragments){
+    if(!f.componentRecipe){operations.push(f.operation);continue;}
+    const recipe=f.componentRecipe,fn=functions.get(f.operation.target.function);
+    if(!fn)return;
+    // Resolve only symbolic calls in the abstract graph, before the
+    // actual baseline body is substituted. Local names cannot be mistaken
+    // for a portable component reference.
+    const [root]=mapNativeExpressionGraph(shareEncodedNativeExpressionGraph(recipe.template),(n,args)=>{
+      const _r6_5_id=componentReference(n);
+      return id?{...n,callee:symbols.get(id),args}:args===undefined?n:{...n,args};
+    });
+    const bound=instantiateChainedRecipe({...recipe,template:encodeNativeExpressionGraph([root])},program,fn);
+    if(!bound)return;
+    operations.push(bound.operation);
+  }
+  return [...additions,...operations];
 }
 

@@ -7,14 +7,14 @@ import {nativeGraphSchema} from "./native-program-codec.mjs";
 import {nativeExpressionTransport} from "./native-expression-graph.mjs";
 import {evolutionTaskKey} from "./evolution-analysis.mjs";
 import {generalizedGoalIndex,compileGeneralizedRecipe,instantiateGeneralizedRecipe,
-  createGeneralizedRoleMatcher,compileChainedRecipe,instantiateChainedRecipe} from "./evolution-generalize.mjs";
+  createGeneralizedRoleMatcher,compileChainedRecipe,instantiateChainedRecipe} from "./evolution.mjs";
 import {transitionFamilies,relativeGoalTransitions,transitionSignature,transitionDepth,
   factorTransitions,isRingTransition,affineTransition,factorAffineTransitions} from "./evolution-chain.mjs";
 import {shareEncodedNativeExpressionGraph,nativeExpressionObjectHash} from "./native-expression-graph.mjs";
-import {compileParametricTransitions,instantiateParametricTransition,verifyParametricTransition,learnedTransitionBody} from "./evolution-parametric.mjs";
+import {compileParametricTransitions,instantiateParametricTransition,verifyParametricTransition,learnedTransitionBody} from "./evolution.mjs";
 import {algorithmSchema,algorithmGoalTransitions,validAlgorithmRecipe,instantiateAlgorithmRecipe,restorationSchema,restorationTarget,restorationRequestKey,prepareRestorationRecipe,restorationApplicable,instantiateRestorationRecipe,restorationClauseKeys,restorationSemanticIndex,restorationSemanticKey,restorationSemanticTaskKey,restorationSemanticClauses,composeRestorationRecipes,restorationCoordinateIndex,projectRestorationRecipe,transportRestorationRecipes} from "./evolution-algorithm.mjs";
-import {componentRecipeSchema,validComponentRecipe,instantiateComponentRecipe} from "./evolution-component.mjs";
-import {composePortableRecipes,portablePatternRoot,materializePortableComponents} from "./evolution-composition.mjs";
+import {componentRecipeSchema,validComponentRecipe,instantiateComponentRecipe} from "./evolution.mjs";
+import {composePortableRecipes,portablePatternRoot,materializePortableComponents} from "./evolution.mjs";
 
 const taskKey=goals=>evolutionTaskKey("repair-goal-conjunction",goals);
 function interfaceKey(program,fn){

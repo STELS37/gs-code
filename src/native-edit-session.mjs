@@ -19,7 +19,7 @@ import {nativeTaskId,prepareNativeHandoff} from "./native-agent-memory.mjs";
 import {nativeOwnershipPublicationReceipt,isNativeOwnershipPublicationReceipt} from "./native-program-journal.mjs";
 import {mergeNativePrograms} from "./native-merge.mjs";
 import {compareNativeContracts} from "./native-contract-compat.mjs";
-import {createNativeResearchCapture} from "./evolution-friction.mjs";
+import {createNativeResearchCapture} from "./evolution.mjs";
 import {createNativeContextQuery} from "./native-context.mjs";
 import {nativeActiveGoalFingerprint} from "./native-active-goal-index.mjs";
 import {compileNativeModuleGoalTask,createNativeModuleProof,moduleProofActiveGoals,moduleProofAcceptance,verifyNativeModuleProofReceipt} from "./native-module-proof.mjs";

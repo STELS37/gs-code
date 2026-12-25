@@ -236,6 +236,21 @@ static int validate_obs_match(unsigned long all_ok, unsigned long epoch_ok) {
     return (all_ok != 0 && epoch_ok != 0) ? 1 : 0;
 }
 
+/* R6: Source line span check matching src/source-location.mjs */
+static int validate_line_in_span(unsigned long line, unsigned long start_line, unsigned long end_line) {
+    return (start_line >= 1 && end_line >= start_line && line >= start_line && line <= end_line) ? 1 : 0;
+}
+
+/* R6: Shared MCP UNIX socket mode check (0600 only) matching src/shared-mcp.mjs */
+static int validate_socket_mode(unsigned long mode) {
+    return ((mode & 0777UL) == 0600UL) ? 1 : 0;
+}
+
+/* R6: Evolution knowledge quality check matching src/evolution-quality.mjs */
+static int validate_quality_sample(unsigned long cases, unsigned long errors) {
+    return (cases > 0 && errors == 0) ? 1 : 0;
+}
+
 static void out_i64(long v) {
     if (v < 0) {
         out_str("-");
@@ -368,6 +383,22 @@ static int run_selftest(void) {
     CHK(validate_obs_match(1, 1) == 1);
     CHK(validate_obs_match(1, 0) == 0);
     CHK(validate_obs_match(0, 1) == 0);
+
+    /* R6: line-in-span (source-location.mjs) */
+    CHK(validate_line_in_span(5, 1, 10) == 1);
+    CHK(validate_line_in_span(1, 1, 1) == 1);
+    CHK(validate_line_in_span(0, 1, 10) == 0);
+    CHK(validate_line_in_span(11, 1, 10) == 0);
+
+    /* R6: socket-mode-ok (shared-mcp.mjs) */
+    CHK(validate_socket_mode(0600) == 1);
+    CHK(validate_socket_mode(0644) == 0);
+    CHK(validate_socket_mode(0777) == 0);
+
+    /* R6: quality-sample (evolution-quality.mjs) */
+    CHK(validate_quality_sample(4, 0) == 1);
+    CHK(validate_quality_sample(0, 0) == 0);
+    CHK(validate_quality_sample(4, 1) == 0);
 
     #undef CHK
 
@@ -523,6 +554,27 @@ long gs_main(long argc, char **argv) {
         unsigned long a, b;
         if (!parse_u64_ok(argv[2], &a) || !parse_u64_ok(argv[3], &b)) return 2;
         if (!validate_obs_match(a, b)) { out_str("INVALID\n"); return 1; }
+        out_str("OK\n");
+        return 0;
+    }
+    if (c_streq(cmd, "line-in-span") && argc == 5) {
+        unsigned long ln, sl, el;
+        if (!parse_u64_ok(argv[2], &ln) || !parse_u64_ok(argv[3], &sl) || !parse_u64_ok(argv[4], &el)) return 2;
+        if (!validate_line_in_span(ln, sl, el)) { out_str("INVALID\n"); return 1; }
+        out_str("OK\n");
+        return 0;
+    }
+    if (c_streq(cmd, "socket-mode-ok") && argc == 3) {
+        unsigned long m;
+        if (!parse_u64_ok(argv[2], &m)) return 2;
+        if (!validate_socket_mode(m)) { out_str("INVALID\n"); return 1; }
+        out_str("OK\n");
+        return 0;
+    }
+    if (c_streq(cmd, "quality-sample") && argc == 4) {
+        unsigned long c, e;
+        if (!parse_u64_ok(argv[2], &c) || !parse_u64_ok(argv[3], &e)) return 2;
+        if (!validate_quality_sample(c, e)) { out_str("INVALID\n"); return 1; }
         out_str("OK\n");
         return 0;
     }

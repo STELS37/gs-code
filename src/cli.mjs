@@ -1095,7 +1095,7 @@ try {
     result=verifyContract(json(input),...args.map(json));
     if(result.status!=="passed") process.exitCode=3;
   } else if(command==="verify"&&args.length===4) {
-    const {verifyBehavior}=await import("./behavior.mjs");
+    const {verifyBehavior}=await import("./contracts.mjs");
     result=verifyBehavior(json(input),...args.map(json));
     if(result.status!=="passed") process.exitCode=3;
   } else if((command==="flow"&&args.length===2)||(command==="trace-flow"&&(args.length===1||args.length===2))) {

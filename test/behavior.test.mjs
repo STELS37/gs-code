@@ -5,7 +5,7 @@ import {tmpdir} from "node:os";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {observeWallet} from "../examples/wallet/observe.mjs";
-import {verifyBehavior} from "../src/behavior.mjs";
+import {verifyBehavior} from "../src/contracts.mjs";
 import {compare} from "../src/change.mjs";
 
 const example=fileURLToPath(new URL("../examples/wallet/",import.meta.url));

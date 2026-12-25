@@ -6,10 +6,9 @@ import net from "node:net";
 import { once } from "node:events";
 import os from "node:os";
 import path from "node:path";
+import { runZeroCli, packZeroDepDistribution } from "../src/native-zero-cli.mjs";
+
 const ROOT = process.cwd();
-const ZERO_CLI_ELF = path.join(ROOT, "selfhost-pure-gs/src-clusters/native-zero-cli/gs_native_zero_cli.elf");
-const runZeroCli = async (args) => JSON.parse(execFileSync(ZERO_CLI_ELF, args, { encoding: "utf8" }));
-const packZeroDepDistribution = (outDir) => JSON.parse(execFileSync(ZERO_CLI_ELF, ["pack-zero-dist", outDir, "--src-root", path.join(ROOT, "src")], { encoding: "utf8", env: { PATH: "" } }));
 const HTTP_EXAMPLE = path.join(ROOT, "examples/native-http-service.gs");
 const linux = process.platform === "linux" && process.arch === "x64";
 
@@ -120,10 +119,10 @@ test("Wave 13: isolated ZERO-node_modules distribution compiles HTTP/1.1 ELF via
     assert.equal(packed.nodeModulesPresent, false);
     assert.ok(packed.copiedGsFiles >= 10);
 
-    const distCli = path.join(tmpDist, "gs_native_zero_cli.elf");
+    const distCli = path.join(tmpDist, "src/native-zero-cli.mjs");
     const distHttpElf = path.join(tmpDist, "dist-http.elf");
-    const cliRes = JSON.parse(execFileSync(distCli, [
-      "compile-http-elf", HTTP_EXAMPLE, "native_http_service",
+    const cliRes = JSON.parse(execFileSync(process.execPath, [
+      distCli, "compile-http-elf", HTTP_EXAMPLE, "native_http_service",
       "--transport", "listen", "--port", "18089", "--keep-alive", "--reuse-port",
       "--out", distHttpElf
     ], { encoding: "utf8", cwd: tmpDist, env: { PATH: process.env.PATH } }));
@@ -149,7 +148,7 @@ test("Wave 13: isolated ZERO-node_modules distribution compiles HTTP/1.1 ELF via
         }
       })
     ].join("\n") + "\n";
-    const mcpOut = execFileSync(distCli, ["mcp"], {
+    const mcpOut = execFileSync(process.execPath, [distCli, "mcp"], {
       input: mcpIn, encoding: "utf8", cwd: tmpDist, env: { PATH: process.env.PATH }
     }).trim().split("\n").map((l) => JSON.parse(l));
     assert.equal(mcpOut[1].result.tools.length, 5);

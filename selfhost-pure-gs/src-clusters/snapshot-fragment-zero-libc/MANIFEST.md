@@ -21,6 +21,16 @@ Standalone zero-libc ELF64 (`gs_snapshot_fragment.elf`) consolidating and retiri
 - `src/shared-capture.mjs` (130 LOC, R5 under C-FREEZE)
 - `src/evolution-config.mjs` (133 LOC, R5 under C-FREEZE)
 - `src/observations.mjs` (161 LOC, R5 under C-FREEZE)
+- `src/source-location.mjs` (18 LOC, R6 under C-FREEZE)
+- `src/behavior.mjs` (58 LOC, R6 under C-FREEZE)
+- `src/shared-mcp.mjs` (79 LOC, R6 under C-FREEZE)
+- `src/evolution-quality.mjs` (104 LOC, R6 under C-FREEZE)
+- `src/evolution-component.mjs` (136 LOC, R6 under C-FREEZE)
+- `src/evolution-friction.mjs` (156 LOC, R6 under C-FREEZE)
+- `src/evolution-parametric.mjs` (173 LOC, R6 under C-FREEZE)
+- `src/agent-index.mjs` (180 LOC, R6 under C-FREEZE)
+- `src/evolution-generalize.mjs` (199 LOC, R6 under C-FREEZE)
+- `src/evolution-composition.mjs` (211 LOC, R6 under C-FREEZE)
 
 Sole callers migrated: `src/snapshot-store.mjs`, `src/evolution.mjs`, `src/cli.mjs`, `src/contracts.mjs`, `src/graph.mjs`, `src/engine.mjs`, `src/agent-session.mjs`, `src/agent-index.mjs`, `src/evolution-agenda.mjs`, `src/evolution-exchange.mjs`, `src/evolution-mcp.mjs`, `src/mcp-stdio.mjs`.
 

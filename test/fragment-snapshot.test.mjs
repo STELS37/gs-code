@@ -6,7 +6,7 @@ import {tmpdir} from "node:os";
 import {fileURLToPath} from "node:url";
 import {DatabaseSync} from "node:sqlite";
 import {engine} from "../src/graph.mjs";
-import {createAgentIndex} from "../src/agent-index.mjs";
+import {createAgentIndex} from "../src/agent-session.mjs";
 import {createAgentSession} from "../src/agent-session.mjs";
 import {assertSnapshot,canonical,hashObject} from "../src/snapshot.mjs";
 import {fragmentIdentity,fragmentCollections,partitionFragmentGraph,fragmentBindings} from "../src/fragment-snapshot.mjs";

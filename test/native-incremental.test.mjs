@@ -8,8 +8,8 @@ import {encodeProgramObjects,decodeProgramObjects,exportNativeProgramGraph,nativ
 import {compileNativeModule} from "../src/native-codegen.mjs";
 import {nativeConditionalProgram} from "../src/native-condition-opt.mjs";
 import {openNativeStore} from "../src/native-store.mjs";
-import {Client} from "./helpers/mcp-elf-client.mjs";
-import {StdioClientTransport} from "./helpers/mcp-elf-client.mjs";
+import {Client} from "../src/zero-dep-mcp-client.mjs";
+import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
 import {fileURLToPath} from "node:url";
 import {mkdtempSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";

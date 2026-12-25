@@ -123,7 +123,7 @@ export function createNativeGGUFLanguageMcpServer(model,{dispatchOptions,researc
   return server;
 }
 export async function openSharedGGUFLanguage(model,{socket,dispatchOptions,research}={}){
-  const {listenSharedMcpEndpoint}=await import("./shared-mcp.mjs"),dispatcher=model.createDispatcher(dispatchOptions);
+  const {listenSharedMcpEndpoint}=await import("./mcp-stdio.mjs"),dispatcher=model.createDispatcher(dispatchOptions);
   try{
     const endpoint=await listenSharedMcpEndpoint({socket,factory:()=>createNativeGGUFLanguageMcpServer(model,{dispatcher,research})});
     let closed;
@@ -142,7 +142,7 @@ export async function serveNativeGGUFLanguage({checkpoint,capacityBytes,resource
     const research=await openConfiguredEvolution({evolutionStore,catalog}),
       options=Object.fromEntries(Object.entries(dispatchOptions).map(([k,v])=>[k,Number(v)]));
     if(socket!==undefined){
-      const {serveSharedMcpOwner}=await import("./shared-mcp.mjs"),endpoint=await openSharedGGUFLanguage(model,{socket,dispatchOptions:options,research});
+      const {serveSharedMcpOwner}=await import("./mcp-stdio.mjs"),endpoint=await openSharedGGUFLanguage(model,{socket,dispatchOptions:options,research});
       const owner={close:async()=>{try{await endpoint.close();}finally{await model.close();nativeResources.setBudget(previous);}}};
       serveSharedMcpOwner(owner,"GS Code shared GGUF ready: "+endpoint.address);return owner;
     }

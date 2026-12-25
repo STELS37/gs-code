@@ -102,7 +102,7 @@ test("transient copies keep a constrained device feasible without losing live va
 });
 test("existing tensor MCP exposes a verified placement without executing hypothetical hardware",async()=>{
   const {mkdtempSync,writeFileSync,rmSync}=await import("node:fs"),{tmpdir}=await import("node:os"),{join}=await import("node:path"),
-    {fileURLToPath}=await import("node:url"),{Client}=await import("./helpers/mcp-elf-client.mjs"),{StdioClientTransport}=await import("./helpers/mcp-elf-client.mjs");
+    {fileURLToPath}=await import("node:url"),{Client}=await import("../src/zero-dep-mcp-client.mjs"),{StdioClientTransport}=await import("../scripts/dev-js-tests/stdio-fixture.mjs");
   const dir=mkdtempSync(join(tmpdir(),"gs-device-plan-")),file=join(dir,"model.gs"),root=fileURLToPath(new URL("../",import.meta.url)),
     source="input x:f32(8,16);input w:f32(16,32);let a=matmul(x,w);output y=relu(a);",m=compileNativeTensor(source);
   const client=new Client({name:"device-placement-test",version:"1.0.0"});

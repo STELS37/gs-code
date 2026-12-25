@@ -4,15 +4,15 @@ import {mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
-import {Client} from "./helpers/mcp-elf-client.mjs";
-import {StdioClientTransport} from "./helpers/mcp-elf-client.mjs";
+import {Client} from "../src/zero-dep-mcp-client.mjs";
+import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
 import {compileNative,validateNativeProgram,runNativeProgram} from "../src/native-language.mjs";
 import {nativeGraphSchema} from "../src/native-program-codec.mjs";
 import {createNativeEditSession} from "../src/native-edit-session.mjs";
 import {openEvolutionStore,bundleSchema,readEvolutionCatalog} from "../src/evolution.mjs";
 import {createEvolutionPeerServer} from "../src/evolution-exchange.mjs";
 import {nativeComponentIndex,exportNativeComponent} from "../src/native-components.mjs";
-import {componentRecipeSchema,verifyComponentRecipe,acceptedComponentAlternatives} from "../src/evolution-component.mjs";
+import {componentRecipeSchema,verifyComponentRecipe,acceptedComponentAlternatives} from "../src/evolution.mjs";
 import {compileNativeTask,createNativeVerifier,verifyNativeRelationCertificate} from "../src/native-proof.mjs";
 import {hashObject} from "../src/snapshot.mjs";
 

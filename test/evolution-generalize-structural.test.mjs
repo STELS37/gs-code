@@ -4,7 +4,7 @@ import {hashObject} from "../src/snapshot.mjs";
 import {nativeGraphSchema} from "../src/native-program-codec.mjs";
 import {nativeExpressionObjectHash,nativeExpressionGraphStats,encodeNativeExpressionGraph,
   isNativeExpressionGraph,unpackNativeExpressionGraph} from "../src/native-expression-graph.mjs";
-import {generalizedGoalFamily,compileGeneralizedRecipe,instantiateGeneralizedRecipe} from "../src/evolution-generalize.mjs";
+import {generalizedGoalFamily,compileGeneralizedRecipe,instantiateGeneralizedRecipe} from "../src/evolution.mjs";
 import {createEvolutionRepairLookup} from "../src/evolution-reuse.mjs";
 
 // Typed structural fixtures exercise graph normalization separately from
