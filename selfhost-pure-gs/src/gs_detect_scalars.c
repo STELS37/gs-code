@@ -18,6 +18,8 @@ typedef long long i64;
 
 #define AT_FDCWD (-100)
 #define O_RDONLY 0
+#define O_NOFOLLOW 0400000
+#define O_CLOEXEC 02000000
 
 static inline i64 sc1(i64 n, i64 a1) {
     i64 r;
@@ -169,7 +171,7 @@ static int gs_main(int argc, char **argv) {
         fail("usage: gs_detect_scalars [--meta] <file.gs>\n", 45);
     }
 
-    i64 fd = sys_openat(AT_FDCWD, path, O_RDONLY, 0);
+    i64 fd = sys_openat(AT_FDCWD, path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC, 0);
     if (fd < 0) {
         fail("ERR: cannot open file\n", 22);
     }

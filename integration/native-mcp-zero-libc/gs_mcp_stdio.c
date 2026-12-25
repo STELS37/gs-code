@@ -24,6 +24,7 @@ typedef unsigned char u8;
 #define O_RDONLY 0
 #define O_DIRECTORY 0x10000
 #define O_CLOEXEC 0x80000
+#define O_NOFOLLOW 0x20000
 #define SEEK_END 2
 
 #define DT_DIR 4
@@ -468,8 +469,8 @@ static int run_sh_capture_argv(char *const argv[], char *out, usize cap, usize *
 }
 
 static int read_file_rel(const char *rel, const char *alt, char *out, usize cap, usize *out_len) {
-  int fd = sys_openat(AT_FDCWD, rel, O_RDONLY, 0);
-  if (fd < 0 && alt) fd = sys_openat(AT_FDCWD, alt, O_RDONLY, 0);
+  int fd = sys_openat(AT_FDCWD, rel, O_RDONLY | O_NOFOLLOW | O_CLOEXEC, 0);
+  if (fd < 0 && alt) fd = sys_openat(AT_FDCWD, alt, O_RDONLY | O_NOFOLLOW | O_CLOEXEC, 0);
   if (fd < 0) return -1;
   usize total = 0;
   while (total + 1 < cap) {
@@ -484,7 +485,7 @@ static int read_file_rel(const char *rel, const char *alt, char *out, usize cap,
 }
 
 static long file_size_rel(const char *rel) {
-  int fd = sys_openat(AT_FDCWD, rel, O_RDONLY, 0);
+  int fd = sys_openat(AT_FDCWD, rel, O_RDONLY | O_NOFOLLOW | O_CLOEXEC, 0);
   if (fd < 0) return -1;
   long sz = sys_lseek(fd, 0, SEEK_END);
   sys_close(fd);
@@ -493,7 +494,7 @@ static long file_size_rel(const char *rel) {
 
 static unsigned long count_mjs_dir(const char *path, int recursive, int depth) {
   if (depth > 6) return 0;
-  int fd = sys_openat(AT_FDCWD, path, O_RDONLY | O_DIRECTORY | O_CLOEXEC, 0);
+  int fd = sys_openat(AT_FDCWD, path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC, 0);
   if (fd < 0) return 0;
   u8 dbuf[4096];
   unsigned long count = 0;

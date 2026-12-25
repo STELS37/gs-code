@@ -175,7 +175,7 @@ static int hash_fd(int fd, char hex[65]) {
 
 static int hash_path(const char *path, char hex[65]) {
     if (str_eq(path, "-")) return hash_fd(0, hex);
-    i64 fd = sys_openat(-100 /* AT_FDCWD */, path, 0 /* O_RDONLY */, 0);
+    i64 fd = sys_openat(-100 /* AT_FDCWD */, path, 0400000 | 02000000 /* O_RDONLY|O_NOFOLLOW|O_CLOEXEC */, 0);
     if (fd < 0) return -1;
     int rc = hash_fd((int)fd, hex);
     sys_close((int)fd);
@@ -193,7 +193,7 @@ static int print_hash(const char *path) {
 }
 
 static int check_file(const char *sumfile, int quiet) {
-    i64 fd = str_eq(sumfile, "-") ? 0 : sys_openat(-100, sumfile, 0, 0);
+    i64 fd = str_eq(sumfile, "-") ? 0 : sys_openat(-100, sumfile, 0400000 | 02000000, 0);
     if (fd < 0) return 1;
     u64 used = 0;
     int rc = 0, lines = 0;

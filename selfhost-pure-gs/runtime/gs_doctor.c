@@ -42,7 +42,7 @@ extern i64 gs_json_validate_strict(const u8 *buf, u64 len, Arena *scratch);
 extern i64 gs_json_emit_kv_i64(Arena *a, const u8 *k, u64 klen, i64 val);
 
 #define AT_FDCWD     (-100)
-#define O_DIR_CLO    0x90000
+#define O_DIR_CLO    0xB0000 /* O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC */
 #define STAT_SIZE_OF 48
 #define MAX_HDR_BUF  4096
 

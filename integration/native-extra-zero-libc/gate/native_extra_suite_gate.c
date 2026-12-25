@@ -12,6 +12,8 @@ typedef int int32_t;
 
 #define AT_FDCWD (-100)
 #define O_RDONLY 0
+#define O_NOFOLLOW 0x20000
+#define O_CLOEXEC 0x80000
 #define O_WRONLY 1
 #define S_IFMT   0170000U
 #define S_IFREG  0100000U
@@ -215,7 +217,7 @@ static int check_elf64_static(const uint8_t *buf, uint64_t len, uint32_t *out_in
 }
 
 static int read_and_verify_file(const char *path, int64_t expected_size, const char *expected_sha256, const char **err_reason) {
-    int64_t fd = gs_sys_openat(AT_FDCWD, path, O_RDONLY, 0);
+    int64_t fd = gs_sys_openat(AT_FDCWD, path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC, 0);
     if (fd < 0) {
         *err_reason = "open_failed";
         return 0;

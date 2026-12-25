@@ -14,6 +14,8 @@ typedef unsigned long long u64;
 
 #define AT_FDCWD (-100)
 #define O_RDONLY 0
+#define O_NOFOLLOW 0400000
+#define O_CLOEXEC 02000000
 #define O_WRONLY 1
 #define O_CREAT  64
 #define O_TRUNC  512
@@ -229,7 +231,7 @@ static const char *MAIN_GS_TEMPLATE =
 static int cmd_list_std(const char *root) {
     char p[1024];
     if (join2(p, sizeof(p), root, "/std/manifest.tsv") < 0) return 1;
-    i64 fd = sys_openat(p, O_RDONLY, 0);
+    i64 fd = sys_openat(p, O_RDONLY | O_NOFOLLOW | O_CLOEXEC, 0);
     if (fd < 0) { w_str(2, "GS_CLI_ERR: cannot open std/manifest.tsv\n"); return 1; }
     char buf[4096];
     for (;;) {
@@ -242,7 +244,7 @@ static int cmd_list_std(const char *root) {
 }
 
 static int verify_zero_libc_elf64(const char *path) {
-    i64 fd = sys_openat(path, O_RDONLY, 0);
+    i64 fd = sys_openat(path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC, 0);
     if (fd < 0) return -1;
     u8 hdr[64];
     if (sys_read((int)fd, hdr, 64) != 64) { sys_close((int)fd); return -2; }

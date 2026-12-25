@@ -53,6 +53,7 @@ extern void gs_hex_encode(const u8 *src, u64 len, u8 *dst);
 #define AT_FDCWD       (-100)
 #define O_RDONLY       0
 #define O_CLOEXEC      0x80000
+#define O_NOFOLLOW     0x20000
 #define MAX_FILE_BYTES (4U * 1024U * 1024U)
 #define STAT_SIZE_OFF  48
 
@@ -137,9 +138,9 @@ static int verify_elf64_zero_libc(const u8 *buf, u64 len) {
 }
 
 static int read_file_and_hash(const char *path, u64 *out_sz, char hex[65]) {
-    i64 fd = gs_sys_openat(AT_FDCWD, path, O_RDONLY | O_CLOEXEC, 0);
+    i64 fd = gs_sys_openat(AT_FDCWD, path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC, 0);
     if (fd < 0) return -1;
-    if (gs_sys_fstat(fd, g_stat) < 0) {
+    if (gs_sys_fstat(fd, g_stat) < 0 || (rd_u32(g_stat + 24) & 0170000U) != 0100000U) {
         gs_sys_close(fd);
         return -1;
     }

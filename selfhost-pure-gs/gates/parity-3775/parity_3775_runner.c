@@ -160,7 +160,7 @@ static int run_elf_files(const char *exe, const char *in_path, const char *out_p
     i64 pid = gs_sys_fork();
     if (pid < 0) return -1;
     if (pid == 0) {
-        i64 in_fd = gs_sys_openat(AT_FDCWD, in_path, O_RDONLY, 0);
+        i64 in_fd = gs_sys_openat(AT_FDCWD, in_path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC, 0);
         if (in_fd < 0) gs_sys_exit_group(126);
         i64 out_fd = gs_sys_openat(AT_FDCWD, out_path, O_WRONLY | O_CREAT | O_TRUNC, 0600);
         if (out_fd < 0) gs_sys_exit_group(126);

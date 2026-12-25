@@ -88,7 +88,7 @@ static u8 cp_buf[65536];
 static char path_buf[4096];
 
 static int do_cp(const char *src, const char *dst, int force) {
-    i64 in_fd = sys_openat(AT_FDCWD, src, O_RDONLY, 0);
+    i64 in_fd = sys_openat(AT_FDCWD, src, O_RDONLY | O_NOFOLLOW, 0);
     if (in_fd < 0) return 1;
     struct kstat_x86_64 st;
     int mode = 0644;

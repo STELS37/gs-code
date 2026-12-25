@@ -61,7 +61,7 @@ static int gc_main(int argc, char **argv) {
         (void)gs_sys_close(fd);
         char dirbuf[512];
         if (parent_dir(path, dirbuf, sizeof(dirbuf))) {
-            i64 dfd = gs_sys_openat(AT_FDCWD, dirbuf, O_RDONLY | O_DIRECTORY | O_CLOEXEC, 0);
+            i64 dfd = gs_sys_openat(AT_FDCWD, dirbuf, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC, 0);
             if (dfd >= 0) {
                 (void)gs_sys_fsync(dfd);
                 (void)gs_sys_close(dfd);

@@ -1,5 +1,5 @@
 /* Zero-libc static x86-64 ELF64 core utility helper (gs_core_util.elf)
- * Covers the top-3 remaining coreutils in /srv/projects/gs-code/scripts/*.sh:
+ * Covers the top-3 remaining coreutils in /srv/projects/gs-code/scripts/ (sh):
  *   dd       [if=PATH] [of=PATH] [bs=N] [skip=N] [count=N] [status=none]
  *   size     <file>             (replaces: set -- $(ls -dn "$1"); sz="$5")
  *   cat      [file...]          (concatenates files or stdin to stdout)
@@ -16,6 +16,8 @@ typedef long long i64;
 
 #define AT_FDCWD  (-100)
 #define O_RDONLY  0
+#define O_NOFOLLOW 0400000
+#define O_CLOEXEC  02000000
 #define O_WRONLY  1
 #define O_CREAT   64
 #define O_TRUNC   512
@@ -128,7 +130,7 @@ static int do_cat(int argc, char **argv, int start) {
             if (do_cat_fd(0) != 0) rc = 1;
             continue;
         }
-        i64 fd = sys_openat(AT_FDCWD, argv[i], O_RDONLY, 0);
+        i64 fd = sys_openat(AT_FDCWD, argv[i], O_RDONLY | O_NOFOLLOW | O_CLOEXEC, 0);
         if (fd < 0) { rc = 1; continue; }
         if (do_cat_fd((int)fd) != 0) rc = 1;
         sys_close((int)fd);
@@ -140,7 +142,7 @@ static int do_size(int argc, char **argv, int start) {
     if (start >= argc) return 2;
     int rc = 0;
     for (int i = start; i < argc; i++) {
-        i64 fd = sys_openat(AT_FDCWD, argv[i], O_RDONLY, 0);
+        i64 fd = sys_openat(AT_FDCWD, argv[i], O_RDONLY | O_NOFOLLOW | O_CLOEXEC, 0);
         if (fd < 0) { rc = 1; continue; }
         struct kstat_x86_64 st;
         if (sys_fstat((int)fd, &st) != 0) { sys_close((int)fd); rc = 1; continue; }
@@ -172,7 +174,7 @@ static int do_dd(int argc, char **argv, int start) {
         if (str_eq(in_path, "/dev/zero")) {
             is_zero = 1;
         } else {
-            i64 fd = sys_openat(AT_FDCWD, in_path, O_RDONLY, 0);
+            i64 fd = sys_openat(AT_FDCWD, in_path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC, 0);
             if (fd < 0) return 1;
             in_fd = (int)fd;
             close_in = 1;
