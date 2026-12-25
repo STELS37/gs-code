@@ -49,3 +49,14 @@ Run these in order when starting work:
 - `/etc/systemd/system/*.service`
 - Active MyVPN production traffic (`ru1`/`ru2`/`de2`)
 - `trading-executor-daemon.service`
+
+## 7. Universal GS Platform Directive (`docs/UNIVERSAL_GS_ARCHITECTURE.md`)
+- Build complete programs in pure GS by reusing `std/` and `selfhost-pure-gs/subsystems/` — do **not** create disposable one-off micro-kernels when logic belongs in a shared module.
+- Canonical zero-libc CLI pipeline (0 Node / Python / awk / perl / ruby):
+  - `scripts/gs-selfhost-compile.sh` (canonical `selfhost-pure-gs/gen/` default, `GS_COMPILER_DRIVER_SYNC=PASS`)
+  - `scripts/verify-zero-deps.sh` (`GS_VERIFY_ZERO_DEPS_NATIVE=PASS`)
+  - `scripts/seal-native-runtime.sh --check` (`GS_SEAL_NATIVE_RUNTIME=PASS`)
+  - `integration/native-bench-zero-libc/run.sh` (14/14 pure-GS ELF64 benchmarks, `GS_NATIVE_BENCH_ZERO_LIBC=PASS`)
+  - `scripts/gs-doctor.sh` (`GS_DOCTOR_GATE_RC=0`, `GS_SEAL_AND_ZERO_DEPS_NATIVE=PASS`)
+  - `scripts/gs-selfhost-bootstrap.sh` (`5/5` bit-exact fixpoint), `scripts/gs-self-test.sh` (`1270/1270`), `parity-3775` harness.
+
