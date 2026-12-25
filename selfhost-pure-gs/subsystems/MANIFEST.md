@@ -7,6 +7,17 @@ Compiled with `selfhost-pure-gs/bin/gs_launcher_p2.elf` + `selfhost-pure-gs/gen`
 | Subsystem | Source | ELF64 Size | SHA-256 | Status |
 |---|---|---:|---|---|
 | `search-kernel` | `src/selfhost/search.gs` (`35,261 B`, 69 fns) | `68,016 B` | `2da8a729515eaffe4e48c5050d78a208a9118ddf5bc05b6c2b2a6a5ae84e1f9f` | **VERIFIED** (`24/24` WASM parity, `DET=true`, `p50=2.18ms`) |
+| `png` | `src/stdlib/{compression,png,png-decode}.gs` (`128,436 B` gap block, 6 ELF64 cores) | `346,852 B` (6 ELFs) | `png_encode`: `ace1f7ef3984cb56...` (see `png/SHA256SUMS`) | **VERIFIED** (6/6 round-trip bit-exact, zlib+CRC32+neg guards, `enc_avg=0.7ms`, `dec_avg=6.1ms`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`) |
+| `x86-codegen` | `src/selfhost/x86-codegen.gs` (`19,780 B`, 74 fns) | `59,158 B` | `a1d965e31691b933dd4ace5fd1148b39270aeec1ca0f569d77c9e0eb5ac0d4c9` | **VERIFIED** (`16/16` parity, `happy=14`, `p50=3.63ms`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`) |
+| `x86-control` | `x86-codegen.gs` + `x86-control.gs` (`30,384 B`, 110 fns) | `94,037 B` | `2d274ca9b0bc6178354eb8c64c7931f1e2daac1ca297129ba63c7e1a34dfb1e0` | **VERIFIED** (`10/10` parity, `happy=8`, `p50=3.38ms`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`) |
+| `source-link` | `source-link.gs` (`frontend_link_total` 25-fn closure, `2,442 B`) | `5,511 B` | `9af9798366b89671a171392cbb3ad6c2fd8eaa1536b5af291f76602305274bc2` | **VERIFIED** (`24/24` parity, `p50=2.85ms`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`; full 588-fn bundle still hits `ERR S1`) |
+
+## Packaged Deterministically (Negative Guards Verified; Full Happy-Path KAT Parity Open)
+
+| Subsystem | Source | ELF64 Size | SHA-256 | Note |
+|---|---|---:|---|---|
+| `mlkem-protocol` | `{keccak,pq-packed,mlkem-polynomial,mlkem-protocol}.gs` (`29,985 B`, 150 fns) | `103,368 B` | `f31acf23818ff3147a59c0468750e0420de03c4e294b66ed7285fe45577e9f81` | `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, neg guards `rc=0` (`p50=3.30ms`); keygen/encap/decap KAT parity OPEN (unseeded arena rejects in both ELF `rc=3` and WASM `rc=1`) |
+| `mldsa-protocol` | `{keccak,pq-packed,mldsa-polynomial,mldsa-protocol}.gs` (`38,380 B`, 204 fns) | `129,935 B` | `465660e5bb7c4de15949ba55f1e9330222dbf9d9b9cc021d3a51904f2f4f44f1` | `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, neg guards `rc=0` (`p50=3.98ms`); keygen/sign/verify KAT parity OPEN (unseeded arena rejects in both ELF `rc=3` and WASM `rc=1`) |
 
 ## Compiled Deterministically (Pending Harness / Entrypoint Selection)
 
@@ -19,13 +30,9 @@ Compiled with `selfhost-pure-gs/bin/gs_launcher_p2.elf` + `selfhost-pure-gs/gen`
 | `symbols` | `module-index.gs` + `symbols.gs` (`11,885 B`, 41 fns) | `1,764 B` | `1ff1c6a82dd942accaee95cc45a4a6e840f0cfaaa3271073583790d2c96def83` | `DET=true`; `--ordinal -1` selected `si_output_words(n:int)->int` |
 | `x86-crypto` | `src/selfhost/x86-crypto.gs` (`20,539 B`, 55 fns) | `1,748 B` | `6324b536d6b6ea896edd53aede729c25e239c574b29dd8c69dd02dd455baac20` | `DET=true`; `--ordinal -1` selected `crypto_internal_return()->ints` |
 
-## Blocked by Current S1/S2 Compiler Chain Limits (Root Causes Diagnosed)
+## Remaining S1/S2 Compiler Chain Limits
 
 | Subsystem | Stage | Exact Diagnostic |
 |---|---|---|
-| `x86-codegen` | S2 | `status=0 w2=18628 w3=68` (`max_ar=10`, fails regardless of `--geo`) |
-| `x86-control` | S2 | `status=0 w2=30046 w3=101` (`max_ar=17`, fails regardless of `--geo`) |
-| `mlkem-protocol` | S1 | `status=0 w2=8399`; `fn kem_g` fails standalone (`let m=iterate(pq_copy,8,s,1032,976) in m`) |
-| `mldsa-protocol` | S1 | `status=0 w2=11078`; first fail at `fn dsa_key_finish` (`iterate(pq_copy,...)`) |
 | `source-arithmetic` | S1 | `status=0 w2=33329`; first fail at `fn sa_scalar_type` (complex contract/body limit) |
-| `source-link` | S1 | `status=0 w2=56215`; **hard S1 limit `FN_MAX=512`** (`512` dummy fns PASS, `513` FAIL; `source-link.gs` has `537` fns) |
+| `source-link` (full 8-file bundle) | S1 | `ERR S1` above `470` fns / `148,396 B` (`k=115` PASS, `k=116` FAIL; `frontend_link_total` 25-fn closure compiles & passes `24/24`) |
