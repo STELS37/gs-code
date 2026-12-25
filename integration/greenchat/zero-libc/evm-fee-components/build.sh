@@ -2,27 +2,18 @@
 set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-RT_DIR="$DIR/../../../../selfhost-pure-gs/runtime"
+ROOT="$(cd "$DIR/../../../.." && pwd)"
+SRC="$DIR/gc_evm_fee_components.gs"
 OUT="$DIR/gc_evm_fee_components.elf"
 
 TMP1="$(mktemp -d)"
 TMP2="$(mktemp -d)"
 trap 'rm -rf "$TMP1" "$TMP2"' EXIT
 
-build_once() {
-  local work="$1"
-  as --64 "$RT_DIR/gs_rt_fs.s" -o "$work/gs_rt_fs.o"
-  as --64 "$RT_DIR/gs_rt_arena.s" -o "$work/gs_rt_arena.o"
-  gcc -c -ffreestanding -fno-builtin -fno-stack-protector -fno-pie -mno-red-zone -Os \
-    -Wall -Wextra -Werror \
-    "$DIR/gc_evm_fee_components.c" -o "$work/gc_evm_fee_components.o"
-  ld -static --no-dynamic-linker -s -nostdlib -e _start \
-    "$work/gc_evm_fee_components.o" "$work/gs_rt_fs.o" "$work/gs_rt_arena.o" \
-    -o "$work/gc_evm_fee_components.elf"
-}
-
-build_once "$TMP1"
-build_once "$TMP2"
+sh "$ROOT/scripts/gs-build.sh" "$SRC" "$TMP1/gc_evm_fee_components.elf" \
+  --ordinal -1 --regions 2 --scalars 0 --region-result --geo 10,5,0,0,0,0,0,0
+sh "$ROOT/scripts/gs-build.sh" "$SRC" "$TMP2/gc_evm_fee_components.elf" \
+  --ordinal -1 --regions 2 --scalars 0 --region-result --geo 10,5,0,0,0,0,0,0
 
 H1="$(sha256sum "$TMP1/gc_evm_fee_components.elf" | awk '{print $1}')"
 H2="$(sha256sum "$TMP2/gc_evm_fee_components.elf" | awk '{print $1}')"
@@ -47,6 +38,6 @@ fi
 
 (
   cd "$DIR"
-  sha256sum build.sh gc_evm_fee_components.c gc_evm_fee_components.elf verify_parity.py > SHA256SUMS
+  sha256sum build.sh gc_evm_fee_components.gs gc_evm_fee_components.elf > SHA256SUMS
 )
 echo "BUILD_OK size=$(stat -c%s "$OUT")"
