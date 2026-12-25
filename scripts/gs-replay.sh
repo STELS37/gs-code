@@ -43,20 +43,33 @@ if [[ "${1:-}" == "--selftest" ]]; then
   exit 0
 fi
 
-if [[ "$#" -lt 2 || "$#" -gt 3 ]]; then
-  echo "Usage: $0 <elf> <traces.tsv> [--json] | --selftest" >&2
+if [[ "$#" -lt 2 ]]; then
+  echo "Usage: $0 <elf> <traces.tsv> [--json] [--affected <symbol>] | --selftest" >&2
   exit 2
 fi
 
 ELF="$1"
 TSV="$2"
+shift 2
 JSON_MODE=0
-if [[ "${3:-}" == "--json" ]]; then
-  JSON_MODE=1
-elif [[ -n "${3:-}" ]]; then
-  echo "Unknown option: $3" >&2
-  exit 2
-fi
+AFFECTED_SYM=""
+while [[ "$#" -gt 0 ]]; do
+  case "$1" in
+    --json) JSON_MODE=1; shift ;;
+    --affected)
+      AFFECTED_SYM="${2:-}"
+      if [[ -z "$AFFECTED_SYM" ]]; then
+        echo "GS_REPLAY_ERROR: missing symbol after --affected" >&2
+        exit 2
+      fi
+      shift 2
+      ;;
+    *)
+      echo "Unknown option: $1" >&2
+      exit 2
+      ;;
+  esac
+done
 
 if [[ ! -x "$ELF" ]]; then
   echo "GS_REPLAY_ERROR: elf not executable: $ELF" >&2
@@ -67,12 +80,13 @@ if [[ ! -f "$TSV" ]]; then
   exit 2
 fi
 
-python3 - "$ELF" "$TSV" "$JSON_MODE" << 'PY'
+python3 - "$ELF" "$TSV" "$JSON_MODE" "$AFFECTED_SYM" << 'PY'
 import json, subprocess, sys, time
 
-elf, tsv, json_mode = sys.argv[1], sys.argv[2], int(sys.argv[3])
+elf, tsv, json_mode, affected_sym = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4].strip()
 passed = 0
 failed = 0
+skipped = 0
 first_div = None
 t0 = time.perf_counter()
 
@@ -83,10 +97,23 @@ with open(tsv, "r", encoding="utf-8") as f:
         if not line or line.startswith("#"):
             continue
         parts = line.split("\t")
-        if len(parts) < 3:
+        if len(parts) >= 6:
+            # Canonical Pillar 5 6-column format:
+            # trace_id, symbol, input_hex, expected_output_hex, law_set_sha256, elf_sha256
+            label, sym, in_hex, exp_hex = (
+                parts[0].strip(),
+                parts[1].strip(),
+                parts[2].strip().lower(),
+                parts[3].strip().lower(),
+            )
+            if affected_sym and sym != affected_sym:
+                skipped += 1
+                continue
+        elif len(parts) >= 3:
+            in_hex, exp_hex, label = parts[0].strip().lower(), parts[1].strip().lower(), parts[2].strip()
+        else:
             print(f"GS_REPLAY_ERROR: malformed line {idx+1}: {line}", file=sys.stderr)
             sys.exit(2)
-        in_hex, exp_hex, label = parts[0].strip().lower(), parts[1].strip().lower(), parts[2].strip()
         in_bytes = bytes.fromhex(in_hex) if in_hex not in ("", "-") else b""
         idx += 1
         r = subprocess.run([elf], input=in_bytes, env={"PATH": ""}, capture_output=True)
@@ -123,6 +150,10 @@ if json_mode:
 else:
     print(f"GS_REPLAY={status} total={total} passed={passed} failed={failed} latency_ms={elapsed_ms}")
     if first_div is not None:
+        print(
+            f"VIOLATION replay:{first_div['label']} "
+            f"expected={first_div['expected_hex']} observed={first_div['actual_hex']}"
+        )
         print(
             f"FIRST_DIVERGENCE idx={first_div['index']} label={first_div['label']} "
             f"input={first_div['input_hex']} expected={first_div['expected_hex']} "
