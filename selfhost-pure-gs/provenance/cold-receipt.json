@@ -1,0 +1,134 @@
+{
+  "runs": {
+    "95": {
+      "outputs": {
+        "as": {
+          "bytes": 23239,
+          "sha256": "381378da7278beaf0ade1c93715993caceb348a4a1b443e48c19c0e941983a1f"
+        },
+        "atlas.s32": {
+          "bytes": 7852,
+          "sha256": "08acb4c2026bd252fecbd2f67b4dedc8f5a43fc1f8135bb35c3dca78f4e42ba4"
+        },
+        "p3": {
+          "bytes": 3200,
+          "sha256": "112e7f4038493680dc1eeef99175e684ebe258f8ae0ff5d5bcb339f1847301fc"
+        },
+        "s5": {
+          "bytes": 22494,
+          "sha256": "f9fc749dfe0ef0bf123d7ce62e83665073f62410deb94fd6a888e850322a2b6b"
+        }
+      },
+      "seed": {
+        "native-record-elf-linker-linux.elf": {
+          "bytes": 24782,
+          "sha256": "a01109dad0373e407a7bb4c38549fefdcf9aad035db8e346d6969185a9ea356e"
+        },
+        "native-record-emitter-linux.elf": {
+          "bytes": 55326,
+          "sha256": "edb14c6bd0f499a59319dcf919d601ecd59e00841fae5008df29445b74813357"
+        },
+        "native-record-projector-linux.elf": {
+          "bytes": 57454,
+          "sha256": "e2a04dfde764f3fda66b0523f321b54ad23a74663f7021897b45a934f131d5e4"
+        },
+        "native-source-inventory-builder-linux.elf": {
+          "bytes": 54878,
+          "sha256": "1f90f8e8c4bad36352187b0648c84c1ba69096437edaf9c49045ece116373ab5"
+        },
+        "native-source-inventory-resolver-linux.elf": {
+          "bytes": 37518,
+          "sha256": "fbf2c0b9529471dc0538d611d34d9646d02821d4e9404d8c1d0b96d63efc9e73"
+        }
+      },
+      "seed_bytes": 229958,
+      "seed_rev": "9bfe06902e3bbbe72d1c10c37289565759663dbd"
+    },
+    "99": {
+      "outputs": {
+        "as": {
+          "bytes": 23239,
+          "sha256": "381378da7278beaf0ade1c93715993caceb348a4a1b443e48c19c0e941983a1f"
+        },
+        "atlas.s32": {
+          "bytes": 7852,
+          "sha256": "08acb4c2026bd252fecbd2f67b4dedc8f5a43fc1f8135bb35c3dca78f4e42ba4"
+        },
+        "p3": {
+          "bytes": 3200,
+          "sha256": "112e7f4038493680dc1eeef99175e684ebe258f8ae0ff5d5bcb339f1847301fc"
+        },
+        "s5": {
+          "bytes": 22494,
+          "sha256": "f9fc749dfe0ef0bf123d7ce62e83665073f62410deb94fd6a888e850322a2b6b"
+        }
+      },
+      "seed": {
+        "native-record-elf-linker-linux.elf": {
+          "bytes": 24782,
+          "sha256": "a01109dad0373e407a7bb4c38549fefdcf9aad035db8e346d6969185a9ea356e"
+        },
+        "native-record-emitter-linux.elf": {
+          "bytes": 54318,
+          "sha256": "a3900a437690ffe3d7a690e8a6b29224a3b23213c23555874420f68ba4007c1f"
+        },
+        "native-record-projector-linux.elf": {
+          "bytes": 54574,
+          "sha256": "5718ffe925f9051ba7faf21be8f3291fa95d7daab5ee07d00cc01a8dd259adba"
+        },
+        "native-source-inventory-builder-linux.elf": {
+          "bytes": 54750,
+          "sha256": "f37aa10a26a80651657ccb5e46c4b68e12ada88b6c066bb719ef62cbe29acfe5"
+        },
+        "native-source-inventory-resolver-linux.elf": {
+          "bytes": 37166,
+          "sha256": "a7621d8d558966fdb6f5b3386c0ab43b4cf1741c199bbd629736081171ff9ca4"
+        }
+      },
+      "seed_bytes": 225590,
+      "seed_rev": "885e97c45c08fc4c0015c667fca2ded2aa2b3d77"
+    }
+  },
+  "sources": {
+    "/genesis.sh": {
+      "bytes": 4246,
+      "sha256": "25433384935bc227be09e5d1085b0888f00292045a78329d17374d096071b0d1"
+    },
+    "/src/assemble.gs": {
+      "bytes": 7362,
+      "sha256": "1b986df56c461932150fa89b568d130f23f6b68a0d970e6b79fbfd4085561483"
+    },
+    "/src/atlas.gs": {
+      "bytes": 6963,
+      "sha256": "969b873fe3d558bbf8d30bf8fe1b5b0ab86461e4421d75dc5010231d0f00aaab"
+    },
+    "/src/p3.gsa": {
+      "bytes": 21652,
+      "sha256": "879b91bb1a22b71cbb85e71fb72222888e91f6dbabc4500252ba76d7a09739c5"
+    },
+    "/src/rawlink.gs": {
+      "bytes": 14325,
+      "sha256": "635b38a7a4735c646cf61b116451c2c6598a0bfb85085a67b8bbac2b75c6c364"
+    }
+  },
+  "status": "PASS_FIVE_OLDER_PROJECT_SEEDS_AND_TEXT_DIRECT_TO_SEMANTIC_P3_WITH_BUSYBOX_BOOTSTRAP_TRANSPORT",
+  "system_inputs": {
+    "/busybox": {
+      "bytes": 826128,
+      "sha256": "b8744863758c9e192ecc6aa758699b3ee865bf1df3727f7f6eff12021ea51ca3"
+    },
+    "/lib/x86_64-linux-gnu/libc.so.6": {
+      "bytes": 1995216,
+      "sha256": "c66a84daaeb6dc9e981282f22685037ba36914860f749c45dff6ab4273f4ffde"
+    },
+    "/lib/x86_64-linux-gnu/libresolv.so.2": {
+      "bytes": 59840,
+      "sha256": "4e4dacbfc4a346b8ec1ac2a5ebed3899a00352824a3b6a703ff695053c7c1078"
+    },
+    "/lib64/ld-linux-x86-64.so.2": {
+      "bytes": 225672,
+      "sha256": "b2df024c2ba0a5885e975534a53531a4af5294a1427deb5518ceea2280e8fdd5"
+    }
+  },
+  "target_rev": "0ae631201e4fffd665129b636ac559137c29d8ab"
+}
