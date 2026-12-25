@@ -118,6 +118,9 @@ case "$CMD" in
   arena)
     exec_target "$ROOT/tools/gs-arena/gs-arena.sh" "$@"
     ;;
+  rebuild-kernels)
+    exec_target "$SCRIPTS_DIR/gs-rebuild-kernels.sh" "$@"
+    ;;
   init)
     if [ -x "$SCRIPTS_DIR/gs-init.sh" ]; then
       exec "$SCRIPTS_DIR/gs-init.sh" "$@"

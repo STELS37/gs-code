@@ -1872,4 +1872,25 @@ else
   echo "GS_SHIFT1_BITWISE_FRAME_ABI=FAIL (missing scripts/test-shift1-bitwise-frame-abi.sh)"
   exit 1
 fi
+if [ -x "$ROOT/scripts/gs-rebuild-kernels.sh" ]; then
+  if _rk_out="$("$ROOT/scripts/gs-rebuild-kernels.sh" --check 2>&1)"; then
+    case "$_rk_out" in
+      *"GS_REBUILD_KERNELS=PASS"*)
+        echo "$_rk_out" | tail -n 1
+        ;;
+      *)
+        echo "$_rk_out"
+        echo "GS_REBUILD_KERNELS=FAIL"
+        exit 1
+        ;;
+    esac
+  else
+    echo "$_rk_out"
+    echo "GS_REBUILD_KERNELS=FAIL"
+    exit 1
+  fi
+else
+  echo "GS_REBUILD_KERNELS=FAIL (missing scripts/gs-rebuild-kernels.sh)"
+  exit 1
+fi
 echo "=== READ AGENTS.md FOR FULL CONTEXT & SAFETY FENCES ==="
