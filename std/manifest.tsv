@@ -65,3 +65,7 @@ std/ip	std/ip.gs	net	1	std/net-address	Strict IPv4/CIDR parse, canonical string 
 std/semver	std/semver.gs	core	1	std/math	Strict SemVer 2.0.0 parse, compare & prerelease precedence contracts (zero-alloc)
 std/uuid	std/uuid.gs	data	1	std/hex	RFC 4122/9562 strict UUID parse, version/variant validation & canonical lowercase format
 std/kv	std/kv.gs	data	1	std/math	Strict KEY=VAL / dotenv line parser contracts (rejects ctrl, NUL, unclosed quotes, dup keys)
+std/glob	std/glob.gs	core	1	std/math	Linear-time O(n*m) POSIX glob matcher supporting *, ?, [a-z], [!a-z] (ReDoS-immune)
+std/ini	std/ini.gs	data	1	std/math	Strict INI / systemd unit-file section + key=value parser contracts
+std/crc32c	std/crc32c.gs	crypto	1	std/bits	Castagnoli CRC-32C checksum contract (reflected poly 0x82F63B78, KAT "123456789" -> 0xE3069283)
+std/varint	std/varint.gs	encoding	1	std/bits	Unsigned LEB128 + ZigZag signed varint encode/decode with strict overflow & non-canonical rejection

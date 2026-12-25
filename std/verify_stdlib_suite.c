@@ -1442,6 +1442,147 @@ static int kv_parse_dotenv(const char *buf, size_t len, int *out_count) {
   return 0;
 }
 
+/* ==== 18. std/glob (linear-time O(n*m) POSIX glob matcher, ReDoS-immune) ==== */
+static int glob_match_class(const char *pat, size_t plen, size_t *pos, unsigned char ch, int *out_ok) {
+  size_t i = *pos; /* pat[i] == '[' */
+  if (i >= plen || pat[i] != '[') return 0;
+  i++;
+  int neg = 0;
+  if (i < plen && (pat[i] == '!' || pat[i] == '^')) { neg = 1; i++; }
+  int matched = 0;
+  int closed = 0;
+  while (i < plen) {
+    if (pat[i] == ']') { i++; closed = 1; break; }
+    unsigned char lo = (unsigned char)pat[i++];
+    if (i + 1 < plen && pat[i] == '-' && pat[i + 1] != ']') {
+      unsigned char hi = (unsigned char)pat[i + 1];
+      i += 2;
+      if (ch >= lo && ch <= hi) matched = 1;
+    } else {
+      if (ch == lo) matched = 1;
+    }
+  }
+  if (!closed) return -1; /* unclosed class */
+  *pos = i;
+  *out_ok = neg ? !matched : matched;
+  return 1;
+}
+
+static int glob_posix_match(const char *pat, const char *text) {
+  size_t plen = gs_strlen(pat), tlen = gs_strlen(text);
+  size_t pi = 0, ti = 0;
+  size_t star_p = (size_t)-1, star_t = 0;
+  while (ti < tlen) {
+    if (pi < plen && pat[pi] == '*') {
+      star_p = pi++;
+      star_t = ti;
+    } else if (pi < plen && pat[pi] == '?') {
+      pi++; ti++;
+    } else if (pi < plen && pat[pi] == '[') {
+      int ok = 0;
+      size_t ptmp = pi;
+      int rc = glob_match_class(pat, plen, &ptmp, (unsigned char)text[ti], &ok);
+      if (rc < 0) return -1; /* syntax error */
+      if (ok) { pi = ptmp; ti++; }
+      else if (star_p != (size_t)-1) { pi = star_p + 1; ti = ++star_t; }
+      else return 0;
+    } else if (pi < plen && pat[pi] == text[ti]) {
+      pi++; ti++;
+    } else if (star_p != (size_t)-1) {
+      pi = star_p + 1; ti = ++star_t;
+    } else {
+      return 0;
+    }
+  }
+  while (pi < plen && pat[pi] == '*') pi++;
+  return (pi == plen) ? 1 : 0;
+}
+
+/* ==== 19. std/ini (strict INI / systemd unit-file section + kv parser) ==== */
+static int ini_is_key_char(unsigned char c) {
+  return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '-';
+}
+static int ini_parse_strict(const char *buf, size_t len, int *out_sections, int *out_keys) {
+  int sec = 0, keys = 0;
+  size_t i = 0;
+  while (i < len) {
+    size_t lstart = i;
+    while (i < len && buf[i] != '\n' && buf[i] != '\r') {
+      unsigned char c = (unsigned char)buf[i];
+      if (c == 0 || (c < 32 && c != '\t') || c == 127) return 2;
+      i++;
+    }
+    size_t lend = i;
+    if (i < len && buf[i] == '\r' && i + 1 < len && buf[i + 1] == '\n') i += 2;
+    else if (i < len && buf[i] == '\n') i++;
+    while (lstart < lend && (buf[lstart] == ' ' || buf[lstart] == '\t')) lstart++;
+    if (lstart == lend || buf[lstart] == '#' || buf[lstart] == ';') continue;
+    if (buf[lstart] == '[') {
+      size_t p = lstart + 1;
+      while (p < lend && buf[p] != ']') p++;
+      if (p >= lend || p == lstart + 1) return 3; /* unclosed or empty section */
+      sec++;
+    } else {
+      size_t p = lstart;
+      if (!ini_is_key_char((unsigned char)buf[p])) return 1;
+      while (p < lend && ini_is_key_char((unsigned char)buf[p])) p++;
+      if (p >= lend || buf[p] != '=') return 1;
+      keys++;
+    }
+  }
+  if (out_sections) *out_sections = sec;
+  if (out_keys) *out_keys = keys;
+  return 0;
+}
+
+/* ==== 20. std/crc32c (Castagnoli poly 0x82F63B78) ==== */
+static uint32_t crc32c_compute(const uint8_t *data, size_t len) {
+  uint32_t crc = 0xFFFFFFFFU;
+  for (size_t i = 0; i < len; i++) {
+    crc ^= (uint32_t)data[i];
+    for (int b = 0; b < 8; b++) {
+      uint32_t mask = (uint32_t)-(int32_t)(crc & 1U);
+      crc = (crc >> 1) ^ (0x82F63B78U & mask);
+    }
+  }
+  return ~crc;
+}
+
+/* ==== 21. std/varint (unsigned LEB128 + ZigZag signed varint, strict) ==== */
+static size_t varint_encode_u64(uint64_t v, uint8_t out[10]) {
+  size_t n = 0;
+  while (v >= 0x80ULL) {
+    out[n++] = (uint8_t)((v & 0x7FULL) | 0x80ULL);
+    v >>= 7;
+  }
+  out[n++] = (uint8_t)v;
+  return n;
+}
+static int varint_decode_u64_strict(const uint8_t *in, size_t len, uint64_t *out, size_t *consumed) {
+  uint64_t v = 0;
+  int shift = 0;
+  for (size_t i = 0; i < len; i++) {
+    if (i >= 10) return 2; /* overflow */
+    uint8_t b = in[i];
+    if (i == 9 && b > 1) return 2; /* > 64 bits */
+    v |= (uint64_t)(b & 0x7F) << shift;
+    if ((b & 0x80) == 0) {
+      if (i > 0 && b == 0) return 3; /* non-canonical trailing zero */
+      if (out) *out = v;
+      if (consumed) *consumed = i + 1;
+      return 0;
+    }
+    shift += 7;
+  }
+  return 1; /* truncated */
+}
+static uint64_t zigzag_encode_i64(int64_t v) {
+  return ((uint64_t)v << 1) ^ (uint64_t)(v >> 63);
+}
+static int64_t zigzag_decode_i64(uint64_t u) {
+  return (int64_t)((u >> 1) ^ (uint64_t)-(int64_t)(u & 1ULL));
+}
+
 static void run_selftest(void) {
   /* 1. std/fmt checks */
   check(std_fmt_hex_nibble(0) == '0', "fmt_hex_nibble_0");
@@ -1732,6 +1873,47 @@ static void run_selftest(void) {
   check(kv_parse_dotenv(kv_badkey, gs_strlen(kv_badkey), &kvcnt) == 1, "kv_reject_bad_key");
   const char kv_ctrl[] = {'A', '=', 0x07, '\n'};
   check(kv_parse_dotenv(kv_ctrl, 4, &kvcnt) == 2, "kv_reject_ctrl_char");
+
+  /* 18. std/glob (linear-time O(n*m) POSIX glob matcher, ReDoS-immune) */
+  check(glob_posix_match("*.gs", "verify_stdlib.gs") == 1, "glob_star_ext");
+  check(glob_posix_match("file_[a-z]?.elf", "file_x9.elf") == 1, "glob_class_qmark");
+  check(glob_posix_match("file_[!0-9].gs", "file_a.gs") == 1, "glob_neg_class_ok");
+  check(glob_posix_match("file_[!0-9].gs", "file_5.gs") == 0, "glob_neg_class_reject");
+  check(glob_posix_match("*a*a*a*a*b", "aaaaaaaaaaaaaaaaaaaaaaaa") == 0, "glob_redos_immune");
+  check(glob_posix_match("[abc", "a") == -1, "glob_reject_unclosed_class");
+
+  /* 19. std/ini (strict INI / systemd unit-file parser) */
+  int isec = 0, ikeys = 0;
+  const char *ini_ok = "[Unit]\nDescription=GS Daemon\n; comment\n[Service]\nRestart=always\n";
+  check(ini_parse_strict(ini_ok, gs_strlen(ini_ok), &isec, &ikeys) == 0 && isec == 2 && ikeys == 2, "ini_valid_systemd");
+  const char *ini_uncl = "[Service\nExecStart=/bin/true\n";
+  check(ini_parse_strict(ini_uncl, gs_strlen(ini_uncl), &isec, &ikeys) == 3, "ini_reject_unclosed_sec");
+  const char *ini_empty = "[]\nA=1\n";
+  check(ini_parse_strict(ini_empty, gs_strlen(ini_empty), &isec, &ikeys) == 3, "ini_reject_empty_sec");
+  const char ini_nul[] = {'[', 'A', ']', '\n', 'K', '=', '\0', '\n'};
+  check(ini_parse_strict(ini_nul, 8, &isec, &ikeys) == 2, "ini_reject_nul");
+  const char *ini_bad = "NOEQUALS\n";
+  check(ini_parse_strict(ini_bad, gs_strlen(ini_bad), &isec, &ikeys) == 1, "ini_reject_missing_eq");
+
+  /* 20. std/crc32c (Castagnoli KAT "123456789" -> 0xE3069283) */
+  check(crc32c_compute((const uint8_t *)"123456789", 9) == 0xE3069283U, "crc32c_kat_123456789");
+  check(crc32c_compute((const uint8_t *)"", 0) == 0x00000000U, "crc32c_empty");
+
+  /* 21. std/varint (unsigned LEB128 + ZigZag signed varint, strict) */
+  uint8_t vbuf[16]; uint64_t vu = 0; size_t vcons = 0;
+  size_t vn = varint_encode_u64(300ULL, vbuf);
+  check(vn == 2 && vbuf[0] == 0xAC && vbuf[1] == 0x02, "varint_enc_300");
+  check(varint_decode_u64_strict(vbuf, vn, &vu, &vcons) == 0 && vu == 300ULL && vcons == 2, "varint_dec_300");
+  vn = varint_encode_u64(0xFFFFFFFFFFFFFFFFULL, vbuf);
+  check(vn == 10 && varint_decode_u64_strict(vbuf, vn, &vu, &vcons) == 0 && vu == 0xFFFFFFFFFFFFFFFFULL, "varint_rt_u64_max");
+  const uint8_t v_trunc[] = {0x80, 0x80};
+  check(varint_decode_u64_strict(v_trunc, 2, &vu, &vcons) == 1, "varint_reject_truncated");
+  const uint8_t v_noncanon[] = {0x80, 0x00};
+  check(varint_decode_u64_strict(v_noncanon, 2, &vu, &vcons) == 3, "varint_reject_noncanonical");
+  const uint8_t v_ovf[] = {0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0x02};
+  check(varint_decode_u64_strict(v_ovf, 10, &vu, &vcons) == 2, "varint_reject_overflow");
+  check(zigzag_encode_i64(-1) == 1ULL && zigzag_decode_i64(1ULL) == -1, "zigzag_neg1");
+  check(zigzag_encode_i64(-2147483648LL) == 4294967295ULL && zigzag_decode_i64(4294967295ULL) == -2147483648LL, "zigzag_i32_min");
 
   /* Verify O_NOFOLLOW constant */
   check(GS_O_NOFOLLOW == 0400000, "o_nofollow_flag");
