@@ -45,3 +45,29 @@ Verified live on `de3:/srv/projects/gs-code/` (`2026-12-25`).
 - `GS_ZERO_LIBC_SEC_GATE=PASS files=399 violations=0 sock_fail=0 wx_fail=0 openat_fail=0 o_nofollow=0400000 env=empty`
 - Zero `.py` files deleted or modified; zero `.c` files added; zero `.bak*`/`.mcpbackup*` clutter.
 - Backlog status: `GS-CODE-RETIRE-39-REMAINING-PY` was already marked `DONE` on line 2301 of `/srv/projects/AGENT_BACKLOG.md` (no duplicate entry added).
+
+## 2026-12-25 Pure-GS Conversion & Live `origin/main` Audit (`GS-PY-CLOSURE-AND-PURE-GS-CONVERSION`)
+
+- **Live `.py` count on `origin/main` (`f221a06e`)**: **16** tracked files (`3,444` total lines; `0` `.py` files deleted under zero-`.mjs`/zero-`.py`/zero-`.sh`/zero-new-`.c` mandate).
+- **New Pure-GS Zero-Libc Computation Kernels (`integration/py-native-kernels-pure-gs/`)**:
+  Compiled with `selfhost-pure-gs/bin/gs_driver_p3.elf --det-compile --ordinal -1 --regions 0 --scalars N --bool-mask 0 --scalar-result` (all double-compile `DET=true`, `ELF64_ZERO_LIBC=PASS`, `INTERP=0 DYNAMIC=0 NEEDED=0`, signed `int64` ABI `<op, sign_mask, |a_0|, ...>` LE64 stdin -> `<q>` LE64 stdout, fail-closed sentinel `-9000000000000001`):
+
+| Pure-GS Binary | Bytes | SHA-256 | Python Modules Covered | Functions | CPython Parity (`env={}`) |
+|---|---:|---|---|---:|---|
+| `py_native_vector_core.elf` | 3,139 | `8468a9ec67dcc86973971f395bceca1a35899c1639630b7de824d9a8188f4dc0` | `src/generated/native_vector.py`, `src/native_vector.py` | 3 | **20/20** bit-exact |
+| `py_native_motion_core.elf` | 3,443 | `32982a2a41d23e7ea31ba6cab4c964578de0c24695b9359719f88147e5f6b6a2` | `src/generated/native_motion.py`, `src/native_motion.py` | 3 | **19/19** bit-exact |
+| `py_native_layout_core.elf` | 3,971 | `620c03d1e286fd8d5d83243845906730ff61733edc6fcb38efa2a87b70ac5531` | `src/generated/native_layout.py`, `src/native_layout.py` | 5 | **21/21** bit-exact |
+| `py_native_affine_core.elf` | 4,403 | `d150edeaf490de2f9f39c19db89d7f14470b166a6d48c24f1832190edbf58d1f` | `src/generated/native_affine.py`, `src/native_affine.py` | 6 | **18/18** bit-exact |
+
+- **Total CPython Differential Parity**: **`78/78` bit-exact** (including negative signed integers, boundary inputs, precondition rejections, and invalid opcodes).
+- **Manifest Verification**: `integration/py-native-kernels-pure-gs/SHA256SUMS` (`8/8 OK`: 4 `.gs` + 4 `.elf`).
+
+### Complete Remaining `.py` Blocker Classification (16 tracked files)
+
+| Category | Count | Files | Lines | Blocker |
+|---|---:|---|---:|---|
+| Native math/layout/motion/vector (pure-GS cores shipped) | 8 | `src/{,generated/}native_{affine,layout,motion,vector}.py` | 569 | Live callers in `src/selfhost/bootstrap-targets.mjs` and `test/native-{affine,layout,motion,vector}.test.mjs` (cutover requires `.mjs` edits). |
+| Python adapter frontends | 3 | `src/adapters/python_{ast,flow,http}.py` | 744 | Require CPython `ast`, `tokenize` (PEP 263), and `symtable` (`gs_py_*_gate_w6.elf` already covers post-parse invariants). |
+| Desktop integration runtime | 2 | `src/native-app-desktop.py`, `integration/native-app/desktop.py` | 1,669 | Live callers in `src/native-app-desktop.mjs` and `integration/native-app/{desktop,keyed,viewport}.mjs`. |
+| Provenance receipts (immutable) | 2 | `docs/provenance/{cold,verify}.py` | 172 | Pinned by `selfhost-pure-gs/provenance/RECEIPTS_SHA256SUMS` (do not delete without re-issuing receipts). |
+| Benchmark runner | 1 | `benchmarks/agentic-arena/llm_arena_runner.py` | 290 | Multi-runtime benchmark harness (`subprocess`, `tempfile`, `statistics`, `json`); docs ref in `benchmarks/agentic-arena/README.md`. |
