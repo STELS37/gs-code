@@ -2,42 +2,30 @@
 set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-RT_DIR="$DIR/../../../selfhost-pure-gs/runtime"
+ROOT="$(cd "$DIR/../../.." && pwd)"
+SRC="$DIR/native_object_ownership_gate.gs"
 OUT="$DIR/native_object_ownership_gate.elf"
 
 TMP1="$(mktemp -d)"
-TMP2="$(mktemp -d)"
-trap 'rm -rf "$TMP1" "$TMP2"' EXIT
+trap 'rm -rf "$TMP1"' EXIT
 
-build_once() {
-  local work="$1"
-  as --64 "$RT_DIR/gs_rt_fs.s" -o "$work/gs_rt_fs.o"
-  as --64 "$RT_DIR/gs_rt_arena.s" -o "$work/gs_rt_arena.o"
-  as --64 "$RT_DIR/gs_rt_crypto.s" -o "$work/gs_rt_crypto.o"
-  gcc -c -ffreestanding -fno-builtin -fno-stack-protector -fno-pie -mno-red-zone -Os \
-    -Wall -Wextra -Werror \
-    "$DIR/native_object_ownership_gate.c" -o "$work/native_object_ownership_gate.o"
-  ld -static --no-dynamic-linker -s -nostdlib -e _start \
-    "$work/native_object_ownership_gate.o" "$work/gs_rt_fs.o" "$work/gs_rt_arena.o" "$work/gs_rt_crypto.o" \
-    -o "$work/native_object_ownership_gate.elf"
-}
+"$ROOT/scripts/gs-selfhost-compile.sh" "$SRC" "$TMP1/a.elf" --cli --regions 0 --scalars 1 --scalar-result
+"$ROOT/scripts/gs-selfhost-compile.sh" "$SRC" "$TMP1/b.elf" --cli --regions 0 --scalars 1 --scalar-result
 
-build_once "$TMP1"
-build_once "$TMP2"
-
-H1="$(sha256sum "$TMP1/native_object_ownership_gate.elf" | awk '{print $1}')"
-H2="$(sha256sum "$TMP2/native_object_ownership_gate.elf" | awk '{print $1}')"
+H1="$(sha256sum "$TMP1/a.elf" | awk '{print $1}')"
+H2="$(sha256sum "$TMP1/b.elf" | awk '{print $1}')"
 if [[ "$H1" != "$H2" ]]; then
   echo "DET=false ($H1 != $H2)" >&2
   exit 1
 fi
 echo "DET=true sha256=$H1"
 
-cp -f "$TMP1/native_object_ownership_gate.elf" "$OUT"
+cp -f "$TMP1/a.elf" "$OUT"
 chmod 0755 "$OUT"
+rm -rf "$DIR/.gs-cache"
 
 INTERP_CNT="$(readelf -l "$OUT" | grep -c 'INTERP' || true)"
-DYN_CNT="$(readelf -l "$OUT" | grep -c 'DYNAMIC' || true)"
+DYN_CNT="$(readelf -S "$OUT" | grep -c 'DYNAMIC' || true)"
 NEEDED_CNT="$(readelf -d "$OUT" | grep -c '(NEEDED)' || true)"
 
 echo "INTERP=$INTERP_CNT DYN_SEC=$DYN_CNT NEEDED=$NEEDED_CNT"
@@ -48,6 +36,6 @@ fi
 
 (
   cd "$DIR"
-  sha256sum build.sh native_object_ownership_gate.c native_object_ownership_gate.elf verify_parity.py > SHA256SUMS
+  sha256sum build.sh native_object_ownership_gate.gs native_object_ownership_gate.elf > SHA256SUMS
 )
 echo "BUILD_OK size=$(stat -c%s "$OUT")"
