@@ -22,7 +22,7 @@ static u8 g_sum[65536];
 static char g_out[65536];
 
 static int is_alpha(char c) {
-    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_' || c == '$';
+    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_' || c == '$' || ((u8)c >= 128);
 }
 static int is_digit(char c) { return c >= '0' && c <= '9'; }
 static int is_alnum_id(char c) { return is_alpha(c) || is_digit(c); }
@@ -244,8 +244,29 @@ static int is_ts_keyword(const char *s, u64 len) {
     return 0;
 }
 
+static int is_regex_prev(const char *s, u64 len) {
+    static const char *const rp[] = {
+        "return","throw","case","typeof","void","in","of","new","else","do",
+        "(","[","{",",",";",":","?","=","+=","-=","*=","==","===","!=","!==",
+        "<","<=",">",">=","&&","||","??","!","+","-","*","%","=>","&","|"
+    };
+    for (u64 k = 0; k < sizeof(rp) / sizeof(rp[0]); k++) {
+        if (gc_strlen(rp[k]) == len) {
+            int ok = 1;
+            for (u64 i = 0; i < len; i++) {
+                if (s[i] != rp[k][i]) { ok = 0; break; }
+            }
+            if (ok) return 1;
+        }
+    }
+    return 0;
+}
+
 static int tokenize_zero_ts(const char *src, char *out, u64 cap, u64 *count_out) {
     u64 len = gc_strlen(src), i = 0, o = 0, count = 0;
+    const char *prev_val = 0;
+    u64 prev_len = 0;
+    int prev_valid = 0;
     while (i < len) {
         char c = src[i];
         if (is_ws(c)) { i++; continue; }
@@ -261,7 +282,23 @@ static int tokenize_zero_ts(const char *src, char *out, u64 cap, u64 *count_out)
             continue;
         }
         const char *kind = "op";
-        if (c == '"' || c == '\'') {
+        const char *tok_start = src + i;
+        if (c == '/' && (!prev_valid || is_regex_prev(prev_val, prev_len))) {
+            i++;
+            int in_class = 0;
+            while (i < len) {
+                char ch = src[i];
+                if (ch == '\\') { i = (i + 2 <= len) ? i + 2 : len; continue; }
+                if (ch == '[') { in_class = 1; i++; continue; }
+                if (ch == ']') { in_class = 0; i++; continue; }
+                if (ch == '/' && !in_class) { i++; break; }
+                if (ch == '\n' || ch == '\r') break;
+                i++;
+            }
+            while (i < len && is_alnum_id(src[i])) i++;
+            kind = "regex";
+            prev_val = "/"; prev_len = 1; prev_valid = 1;
+        } else if (c == '"' || c == '\'') {
             char q = c;
             i++;
             while (i < len) {
@@ -270,6 +307,7 @@ static int tokenize_zero_ts(const char *src, char *out, u64 cap, u64 *count_out)
                 i++;
             }
             kind = "string";
+            prev_val = tok_start; prev_len = (u64)((src + i) - tok_start); prev_valid = 1;
         } else if (c == '`') {
             int has_sub = 0;
             i++;
@@ -290,6 +328,7 @@ static int tokenize_zero_ts(const char *src, char *out, u64 cap, u64 *count_out)
                 i++;
             }
             kind = has_sub ? "template" : "string";
+            prev_val = "`"; prev_len = 1; prev_valid = 1;
         } else if (is_digit(c) || (c == '.' && i + 1 < len && is_digit(src[i + 1]))) {
             if (c == '0' && i + 1 < len && (src[i + 1] == 'x' || src[i + 1] == 'X' ||
                 src[i + 1] == 'b' || src[i + 1] == 'B' || src[i + 1] == 'o' || src[i + 1] == 'O')) {
@@ -309,10 +348,12 @@ static int tokenize_zero_ts(const char *src, char *out, u64 cap, u64 *count_out)
             }
             if (i < len && src[i] == 'n') { i++; kind = "bigint"; }
             else kind = "number";
+            prev_val = tok_start; prev_len = (u64)((src + i) - tok_start); prev_valid = 1;
         } else if (is_alpha(c)) {
             u64 st = i;
             while (i < len && is_alnum_id(src[i])) i++;
             kind = is_ts_keyword(src + st, i - st) ? "kw" : "id";
+            prev_val = src + st; prev_len = i - st; prev_valid = 1;
         } else {
             /* multi-char operators */
             if (i + 2 < len && ((c == '=' && src[i + 1] == '=' && src[i + 2] == '=') ||
@@ -332,6 +373,7 @@ static int tokenize_zero_ts(const char *src, char *out, u64 cap, u64 *count_out)
                 i++;
             }
             kind = "op";
+            prev_val = tok_start; prev_len = (u64)((src + i) - tok_start); prev_valid = 1;
         }
         if (count > 0 && o + 1 < cap) out[o++] = ',';
         u64 kl = gc_strlen(kind);
