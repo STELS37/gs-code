@@ -1,0 +1,95 @@
+#!/bin/sh
+# Unified pure-POSIX CLI entrypoint for GS Code zero-libc platform
+# (0 Node, 0 Python, 0 awk, 0 perl, 0 ruby, 0 libc)
+set -eu
+
+case "$0" in */*) _sd=${0%/*};; *) _sd=.;; esac
+SCRIPTS_DIR=$(CDPATH= cd -- "$_sd" && pwd)
+ROOT=$(CDPATH= cd -- "$SCRIPTS_DIR/.." && pwd)
+
+usage() {
+  cat << 'EOF'
+Usage: scripts/gs <command> [args...]
+
+Commands:
+  help         Show this help message
+  doctor       Run zero-libc project doctor & gates (scripts/gs-doctor.sh)
+  test         Run native self-test suite (scripts/gs-self-test.sh)
+  bench        Run zero-libc ELF64 benchmark suite (integration/native-bench-zero-libc/run.sh)
+  seal         Verify/emit runtime seal digest (scripts/seal-native-runtime.sh)
+  verify-deps  Audit zero external dependencies (scripts/verify-zero-deps.sh)
+  bootstrap    Run 5/5 bit-exact fixpoint bootstrap (scripts/gs-selfhost-bootstrap.sh)
+  compile      Compile .gs -> zero-libc ELF64 (scripts/gs-selfhost-compile.sh)
+  parity       Run parity-3775 zero-libc suite (selfhost-pure-gs/gates/parity-3775/run_parity_3775.sh)
+  init         Proxy to scripts/gs-init.sh (when available)
+  build        Proxy to scripts/gs-build.sh (when available)
+EOF
+}
+
+if [ "$#" -lt 1 ]; then
+  usage
+  exit 0
+fi
+
+CMD="$1"
+shift
+
+exec_target() {
+  _t="$1"
+  shift
+  if [ ! -x "$_t" ]; then
+    echo "GS_UNIFIED_CLI=FAIL (missing or non-executable: $_t)" >&2
+    exit 1
+  fi
+  exec "$_t" "$@"
+}
+
+case "$CMD" in
+  help|-h|--help)
+    usage
+    exit 0
+    ;;
+  doctor)
+    exec_target "$SCRIPTS_DIR/gs-doctor.sh" "$@"
+    ;;
+  test)
+    exec_target "$SCRIPTS_DIR/gs-self-test.sh" "$@"
+    ;;
+  bench)
+    exec_target "$ROOT/integration/native-bench-zero-libc/run.sh" "$@"
+    ;;
+  seal)
+    exec_target "$SCRIPTS_DIR/seal-native-runtime.sh" "$@"
+    ;;
+  verify-deps)
+    exec_target "$SCRIPTS_DIR/verify-zero-deps.sh" "$@"
+    ;;
+  bootstrap)
+    exec_target "$SCRIPTS_DIR/gs-selfhost-bootstrap.sh" "$@"
+    ;;
+  compile)
+    exec_target "$SCRIPTS_DIR/gs-selfhost-compile.sh" "$@"
+    ;;
+  parity)
+    exec_target "$ROOT/selfhost-pure-gs/gates/parity-3775/run_parity_3775.sh" "$@"
+    ;;
+  init)
+    if [ -x "$SCRIPTS_DIR/gs-init.sh" ]; then
+      exec "$SCRIPTS_DIR/gs-init.sh" "$@"
+    fi
+    echo "GS_UNIFIED_CLI: 'init' is not installed yet (expected scripts/gs-init.sh from GS-UNIVERSAL-STDLIB-AND-IMPORT-ARCH)." >&2
+    exit 2
+    ;;
+  build)
+    if [ -x "$SCRIPTS_DIR/gs-build.sh" ]; then
+      exec "$SCRIPTS_DIR/gs-build.sh" "$@"
+    fi
+    echo "GS_UNIFIED_CLI: 'build' is not installed yet (expected scripts/gs-build.sh from GS-UNIVERSAL-STDLIB-AND-IMPORT-ARCH)." >&2
+    exit 2
+    ;;
+  *)
+    echo "Unknown command: $CMD" >&2
+    usage >&2
+    exit 2
+    ;;
+esac

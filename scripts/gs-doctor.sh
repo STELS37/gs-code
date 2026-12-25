@@ -1363,4 +1363,19 @@ else
   echo "GS_SEAL_AND_ZERO_DEPS_NATIVE=FAIL (missing scripts)"
   exit 1
 fi
+if [ -x "$ROOT/scripts/gs" ]; then
+  _cli_help="$("$ROOT/scripts/gs" help 2>/dev/null || true)"
+  case "$_cli_help" in
+    *"verify-deps"*"bootstrap"*"compile"*"parity"*"init"*"build"*)
+      echo "GS_UNIFIED_CLI=PASS (entrypoint=scripts/gs commands=11)"
+      ;;
+    *)
+      echo "GS_UNIFIED_CLI=FAIL (incomplete help output)"
+      exit 1
+      ;;
+  esac
+else
+  echo "GS_UNIFIED_CLI=FAIL (missing scripts/gs)"
+  exit 1
+fi
 echo "=== READ AGENTS.md FOR FULL CONTEXT & SAFETY FENCES ==="
