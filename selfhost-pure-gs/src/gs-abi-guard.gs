@@ -3,7 +3,7 @@
 // All inputs are non-negative i64 (safe for zero-libc entry stub).
 //   ordinal_mode: 0 = auto (-1), >=1 = explicit ordinal (ordinal_mode - 1)
 // Returns 0 on PASS, or fail-closed error code 401..408:
-//   401: scalars > 15
+//   401: scalars > 16
 //   402: regions > 4
 //   403: ordinal_mode > 65536
 //   404: bool_mask > 32767
@@ -25,7 +25,7 @@ fn gs_abi_guard_eval(
   geo_extra:int
 ) -> int
   ensures result == 0 || (result >= 401 && result <= 408)
-  = scalars > 15 ? 401 :
+  = scalars > 16 ? 401 :
     (regions > 4 ? 402 :
     (ordinal_mode > 65536 ? 403 :
     (bool_mask > 32767 ? 404 :

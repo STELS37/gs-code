@@ -171,8 +171,8 @@ fn el_link_go(s:ints,g:ints,m:int,nb:int,eoff:int,reg:int,sca:int,bmask:int,flag
  m==92002?(let klen=el_g(g,1),ecnt=el_g(g,2),slen=el_g(g,3),glen=el_g(g,4),tlen=el_g(g,5) in
  el_92002_go(s,g,klen,ecnt,slen,glen,tlen,slen+klen+glen+tlen)):
  m!=92001||nb<1||8+nb>ints_len(g)||nb>1835008||
- eoff<0||eoff>=nb||reg<0||reg>8||sca<0||sca>15||
- bmask<0||bmask>32767||flags<0||flags>7||el_g(g,7)!=0 ?
+ eoff<0||eoff>=nb||reg<0||reg>8||sca<0||sca>16||
+ bmask<0||bmask>65535||flags<0||flags>7||el_g(g,7)!=0 ?
  ints_set(s,0,0) : (let flags=el_g(g,6),iso=flags>=4?1:0,f2=flags-4*iso,resSca=f2>=2?1:0 in
  (el_emit_tail(el_emit_mid(el_emit_head(s,g,iso),(el_g(g,3)+el_g(g,4))*8,(f2-2*resSca),resSca),g,el_g(g,1),el_g(g,2))));
 

@@ -112,8 +112,8 @@ assert_bin "guard_205" "$GUARD_ELF" 205 1179403647 65794 4063234 1 4194304 64 36
 assert_bin "guard_206" "$GUARD_ELF" 206 1179403647 65794 4063234 1 4194304 64 3670080 2 1 3 0 0
 
 # 3. gs_app_policy.elf (12q: 13 tests)
-assert_bin "pol_pass" "$POLICY_ELF" 0   15 55776   0 1 5 2 1 1 0 10000 0      1
-assert_bin "pol_301"  "$POLICY_ELF" 301 16 55776   0 1 5 2 1 1 0 10000 0      1
+assert_bin "pol_pass" "$POLICY_ELF" 0   16 55776   0 1 5 2 1 1 0 10000 0      1
+assert_bin "pol_301"  "$POLICY_ELF" 301 17 55776   0 1 5 2 1 1 0 10000 0      1
 assert_bin "pol_302"  "$POLICY_ELF" 302 15 2000000 0 1 5 2 1 1 0 10000 0      1
 assert_bin "pol_303"  "$POLICY_ELF" 303 15 55776   1 1 5 2 1 1 0 10000 0      1
 assert_bin "pol_304"  "$POLICY_ELF" 304 15 55776   0 0 5 2 1 1 0 10000 0      1
@@ -127,9 +127,9 @@ assert_bin "pol_311"  "$POLICY_ELF" 311 15 55776   0 1 5 2 1 1 2 10000 0      1
 assert_bin "pol_312"  "$POLICY_ELF" 312 15 150000  0 1 5 2 1 1 0 10000 50000  1
 
 # 4. gs_abi_guard.elf (10q: 10 tests, all non-negative i64)
-assert_bin "abi_pass_sc"  "$ABI_ELF" 0   0     0 15 0     1 0 0 0        0        0
+assert_bin "abi_pass_sc"  "$ABI_ELF" 0   0     0 16 0     1 0 0 0        0        0
 assert_bin "abi_pass_reg" "$ABI_ELF" 0   0     2 2  0     0 1 1 1048576  262144   0
-assert_bin "abi_401"      "$ABI_ELF" 401 0     0 16 0     1 0 0 0        0        0
+assert_bin "abi_401"      "$ABI_ELF" 401 0     0 17 0     1 0 0 0        0        0
 assert_bin "abi_402"      "$ABI_ELF" 402 0     5 0  0     1 0 0 0        0        0
 assert_bin "abi_403"      "$ABI_ELF" 403 99999 0 1  0     1 0 0 0        0        0
 assert_bin "abi_404"      "$ABI_ELF" 404 0     0 1  99999 1 0 0 0        0        0

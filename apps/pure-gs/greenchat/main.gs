@@ -4519,7 +4519,10 @@ fn gc139_prev_core_v139(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
 //   bit 46 (70368744177664): gc144_v144_rsc_gate_age_err (e9_sc_ag) -> 90564 (ns - max(lt, rt) > 60000)
 //   bit 47 (140737488355328): gc144_v144_rsc_gate_skew_err (e9_sc_sk) -> 90565 (abs(lt - rt) > 3774873600)
 
-fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int, ext9_flags:int) -> int =
+fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int, ext9_flags:int, ext10_flags:int) -> int =
+  let m1 = ext10_flags >= 8 ? ext10_flags - 8 : ext10_flags in
+  let m2 = m1 >= 4 ? m1 - 4 : m1 in
+  let m3 = m2 >= 2 ? m2 - 2 : m2 in
   let k1 = ext9_flags >= 4611686018427387904 ? ext9_flags - 4611686018427387904 : ext9_flags in
   let k2 = k1 >= 2305843009213693952 ? k1 - 2305843009213693952 : k1 in
   let k3 = k2 >= 1152921504606846976 ? k2 - 1152921504606846976 : k2 in
@@ -4606,8 +4609,14 @@ fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext
     (j1 >= 288230376151711744 && (ns - wts) > 60000 ? 90576 :
     (k3 >= 576460752303423488 && diff > 3774873600 ? 90577 :
       p146)))) in
-  ext9_flags < 1152921504606846976 || (p147 >= 90001 && p147 <= 90577) ? p147 :
-  (k2 >= 1152921504606846976 ? 90578 :
-  (k1 >= 2305843009213693952 ? 90579 :
-  (ext9_flags >= 4611686018427387904 && (ns - wts) > 60000 ? 90580 :
-    p147)));
+  let p148 = ext9_flags < 1152921504606846976 || (p147 >= 90001 && p147 <= 90577) ? p147 :
+    (k2 >= 1152921504606846976 ? 90578 :
+    (k1 >= 2305843009213693952 ? 90579 :
+    (ext9_flags >= 4611686018427387904 && (ns - wts) > 60000 ? 90580 :
+      p147))) in
+  ext10_flags == 0 || (p148 >= 90001 && p148 <= 90580) ? p148 :
+  (m3 >= 1 ? 90581 :
+  (m2 >= 2 ? 90582 :
+  (m1 >= 4 && (ns - wts) > 60000 ? 90583 :
+  (ext10_flags >= 8 && diff > 3774873600 ? 90584 :
+    p148))));

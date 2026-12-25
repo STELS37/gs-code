@@ -1,7 +1,7 @@
 // Pure-GS Native Zero-Libc App Verification & CAS Policy Engine v1 (12-scalar)
 // Certifies every Pure-GS application binary directly in compiled zero-libc ELF64.
 // Returns 0 on PASS, or fail-closed error code 301..310:
-//   301: ABI scalar count out of [1, 15]
+//   301: ABI scalar count out of [1, 16]
 //   302: compiled ELF64 size out of (0, 1048576]
 //   303: gs_elf64_guard.elf binary check failed (elf_guard_rc != 0)
 //   304: 2x parallel build determinism mismatch (det_build_eq != 1)
@@ -29,7 +29,7 @@ fn gs_app_policy_eval(
   env_isolated:int
 ) -> int
   ensures result == 0 || (result >= 301 && result <= 312)
-  = scalars < 1 || scalars > 15 ? 301 :
+  = scalars < 1 || scalars > 16 ? 301 :
     (elf_bytes <= 0 || elf_bytes > 1048576 ? 302 :
     (elf_guard_rc != 0 ? 303 :
     (det_build_eq != 1 ? 304 :
