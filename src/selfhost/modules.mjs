@@ -1,11 +1,12 @@
 // Bootstrap modules are source-owned. Generated targets are checked-in seeds.
 import {readFileSync} from "node:fs";
+import {authenticationSourceModules} from "../stdlib/authentication-modules.mjs";
 import {resolve} from "node:path";
 import {fileURLToPath} from "node:url";
-const deepFreeze=v=>{if(v&&typeof v==="object"&&!Object.isFrozen(v)){Object.values(v).forEach(deepFreeze);Object.freeze(v);}return v;};
-const stdlibManifest=deepFreeze(JSON.parse(readFileSync(new URL("./stdlib-targets-manifest.json",import.meta.url),"utf8")));
-const {authenticationSourceModules,wireSourceModules,compressionSourceModules,pngDecodeSourceModules,rasterImageSourceModules}=stdlibManifest;
-export const {rasterImageBootstrapTargets,pngDecodeBootstrapTargets,compressionBootstrapTargets,wireBootstrapTargets}=stdlibManifest;
+import {wireSourceModules} from "../stdlib/wire-targets.mjs";
+import {compressionSourceModules} from "../stdlib/compression-targets.mjs";
+import {pngDecodeSourceModules} from "../stdlib/png-decode-targets.mjs";
+import {rasterImageSourceModules} from "../stdlib/raster-image-targets.mjs";
 export const selfhostModules=Object.freeze([
   Object.freeze({source:"selfhost/types.gs",output:"../scripts/legacy-archive/generated/native-types.mjs"}),
   Object.freeze({source:"selfhost/linear.gs",output:"../scripts/legacy-archive/generated/native-linear.mjs"}),
@@ -32,10 +33,10 @@ export const selfhostModules=Object.freeze([
   Object.freeze({source:"selfhost/module-index.gs",output:"../scripts/legacy-archive/generated/native-module-index.mjs",
     dependencies:Object.freeze(["selfhost/frontend.gs"])}),
   Object.freeze({source:"selfhost/symbols.gs",output:"../scripts/legacy-archive/generated/native-symbols.mjs",
-    dependencies:Object.freeze(["selfhost/module-index.gs"])}),
+    dependencies:Object.freeze(["selfhost/arena-ops.gs","selfhost/module-index.gs"])}),
   Object.freeze({source:"selfhost/type-graph.gs",output:"../scripts/legacy-archive/generated/native-type-graph.mjs",
-    dependencies:Object.freeze(["selfhost/types.gs"])}),
-  Object.freeze({source:"selfhost/x86-codegen.gs",output:"../scripts/legacy-archive/generated/native-x86-codegen.mjs"}),
+    dependencies:Object.freeze(["selfhost/arena-ops.gs","selfhost/types.gs"])}),
+  Object.freeze({source:"selfhost/x86-codegen.gs",output:"../scripts/legacy-archive/generated/native-x86-codegen.mjs",dependencies:Object.freeze(["selfhost/arena-ops.gs"])}),
   Object.freeze({source:"selfhost/x86-crypto.gs",output:"../scripts/legacy-archive/generated/native-x86-crypto.mjs"}),
   Object.freeze({source:"selfhost/x86-vector.gs",output:"../scripts/legacy-archive/generated/native-x86-vector.mjs"}),
   Object.freeze({source:"selfhost/x86-control.gs",output:"../scripts/legacy-archive/generated/native-x86-control.mjs",
@@ -53,17 +54,17 @@ export const integerArenaModule=Object.freeze({source:"selfhost/integer-limbs.gs
 // Composable crypto modules are compiled on demand to the same record
 // target. Dependencies are registered once, not concatenated by callers.
 const cryptoSourceModules=Object.freeze([
-  Object.freeze({source:"selfhost/keccak.gs"}),
-  Object.freeze({source:"selfhost/mlkem-polynomial.gs"}),
-  Object.freeze({source:"selfhost/mldsa-polynomial.gs"}),
-  Object.freeze({source:"selfhost/pq-packed.gs",dependencies:Object.freeze(["selfhost/keccak.gs"])}),
+  Object.freeze({source:"selfhost/keccak.gs",dependencies:Object.freeze(["selfhost/arena-ops.gs"])}),
+  Object.freeze({source:"selfhost/mlkem-polynomial.gs",dependencies:Object.freeze(["selfhost/arena-ops.gs"])}),
+  Object.freeze({source:"selfhost/mldsa-polynomial.gs",dependencies:Object.freeze(["selfhost/arena-ops.gs"])}),
+  Object.freeze({source:"selfhost/pq-packed.gs",dependencies:Object.freeze(["selfhost/arena-ops.gs","selfhost/keccak.gs"])}),
   Object.freeze({source:"selfhost/mlkem-protocol.gs",dependencies:Object.freeze(["selfhost/pq-packed.gs","selfhost/mlkem-polynomial.gs"])}),
   Object.freeze({source:"selfhost/mldsa-protocol.gs",dependencies:Object.freeze(["selfhost/pq-packed.gs","selfhost/mldsa-polynomial.gs"])})
 ]);
 export const mlkemProtocolModule=cryptoSourceModules.find(m=>m.source==="selfhost/mlkem-protocol.gs");
 export const mldsaProtocolModule=cryptoSourceModules.find(m=>m.source==="selfhost/mldsa-protocol.gs");
 export const storageOwnershipModule=Object.freeze({source:"selfhost/storage-ownership.gs",
-  dependencies:Object.freeze(["selfhost/storage.gs"])});
+  dependencies:Object.freeze(["selfhost/arena-ops.gs","selfhost/storage.gs"])});
 export const nativeSourceCompilerModule=Object.freeze({source:"selfhost/compiler-input.gs",
   dependencies:Object.freeze(["selfhost/source-link.gs","selfhost/utf8.gs","selfhost/elf-record.gs","selfhost/elf-scalar-link.gs"])});
 export const nativeSourceCommandModule=Object.freeze({source:"selfhost/compiler-command.gs",
@@ -77,11 +78,11 @@ export const nativeRecordBootstrapModules=Object.freeze([
     linuxOptions:Object.freeze({kind:"s32",zeroOwned:true,
       entryDomains:{owner:[1,262144],loanA:[0,131072],loanB:[0,131072]}})}),
   Object.freeze({source:"selfhost/record-projector.gs",linuxEntry:"gs_lower_owned_layout_source",
-    linuxOptions:Object.freeze({kind:"s32",zeroOwned:true})}),
+    linuxOptions:Object.freeze({kind:"s32",zeroOwned:true,dependencies:Object.freeze(["selfhost/arena-ops.gs"])})}),
   Object.freeze({source:"selfhost/record-emitter.gs",schema:"gs-code/native-v1",
-    linuxEntry:"gs_lower_record_ops_native",linuxOptions:Object.freeze({kind:"s32",zeroOwned:true})}),
+    linuxEntry:"gs_lower_record_ops_native",linuxOptions:Object.freeze({kind:"s32",zeroOwned:true,dependencies:Object.freeze(["selfhost/arena-ops.gs"])})}),
   Object.freeze({source:"selfhost/record-elf-linker.gs",linuxEntry:"gs_link_record_elf",
-    linuxOptions:Object.freeze({kind:"s32",zeroOwned:true})}),
+    linuxOptions:Object.freeze({kind:"s32",zeroOwned:true,dependencies:Object.freeze(["selfhost/arena-ops.gs"])})}),
   Object.freeze({source:"selfhost/record-instruction-atlas.gs",tableEntry:"gs_record_instruction_atlas"})
 ]);
 export const nativeHttpResponseModule=Object.freeze({source:"stdlib/http-response.gs",
@@ -89,7 +90,8 @@ export const nativeHttpResponseModule=Object.freeze({source:"stdlib/http-respons
 export const nativeHttpServerModule=Object.freeze({source:"stdlib/http-server.gs",
   dependencies:Object.freeze([nativeHttpResponseModule.source])});
 const sourceModules=Object.freeze([...authenticationSourceModules,nativeHttpResponseModule,nativeHttpServerModule,...rasterImageSourceModules,...pngDecodeSourceModules,...compressionSourceModules,...wireSourceModules,...selfhostModules,integerArenaModule,...cryptoSourceModules,storageOwnershipModule,nativeSourceCompilerModule,nativeSourceCommandModule,...nativeRecordBootstrapModules,
-  Object.freeze({source:"selfhost/source-dictionary.gs"}),Object.freeze({source:"selfhost/word-polynomial.gs"}),
+  Object.freeze({source:"selfhost/arena-ops.gs"}),
+  Object.freeze({source:"selfhost/source-dictionary.gs",dependencies:Object.freeze(["selfhost/arena-ops.gs"])}),Object.freeze({source:"selfhost/word-polynomial.gs",dependencies:Object.freeze(["selfhost/arena-ops.gs"])}),
   Object.freeze({source:"selfhost/utf8.gs"}),
   Object.freeze({source:"selfhost/json.gs",dependencies:Object.freeze(["selfhost/utf8.gs"])}),
   Object.freeze({source:"selfhost/json-query.gs",dependencies:Object.freeze(["selfhost/json.gs"])}),

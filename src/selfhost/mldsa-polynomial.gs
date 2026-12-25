@@ -53,7 +53,6 @@ fn mldsa_workspace()->ints
     3994671,8368538,7009900,3020393,3363542,214880,545376,7609976,3105558,7277073,508145,7826699,860144,3430436,140244,6866265,
     6195333,3123762,2358373,6187330,5365997,6663603,2926054,7987710,8077412,3531229,4405932,4606686,1900052,7598542,1054478,7648983
   );
-fn mldsa_get(s:ints,i:int)->int=ints_get(s,i,0);
 fn mldsa_reduce_once(n:int)->int
   =
     let d=u32_sub(n,8380417) in
@@ -78,8 +77,8 @@ fn mldsa_mul(a:int,b:int)->int
 // the mathematical order, including aliases and out-of-range reads.
 fn mldsa_forward_lane(s:ints,i:int,left:int,right:int,zIndex:int)->ints
   =
-    let a=mldsa_get(s,left+i) in
-    let b=mldsa_mul(mldsa_get(s,zIndex),mldsa_get(s,right+i)) in
+    let a=arena_get(s,left+i) in
+    let b=mldsa_mul(arena_get(s,zIndex),arena_get(s,right+i)) in
     ints_set(ints_set(s,left+i,mldsa_add(a,b)),right+i,mldsa_sub(a,b));
 fn mldsa_forward_span(s:ints,left:int,right:int,zIndex:int,width:int)->ints
   = iterate(mldsa_forward_lane,width,s,left,right,zIndex);
@@ -101,9 +100,9 @@ fn mldsa_forward_at(s:ints,base:int)->ints=iterate(mldsa_forward_stage,8,s,base)
 fn mldsa_forward(s:ints)->ints=mldsa_forward_at(s,0);
 fn mldsa_inverse_lane(s:ints,i:int,left:int,right:int,zIndex:int)->ints
   =
-    let a=mldsa_get(s,left+i) in
-    let b=mldsa_get(s,right+i) in
-    let z=mldsa_get(s,zIndex) in
+    let a=arena_get(s,left+i) in
+    let b=arena_get(s,right+i) in
+    let z=arena_get(s,zIndex) in
     ints_set(ints_set(s,left+i,mldsa_add(a,b)),right+i,mldsa_mul(z,mldsa_sub(b,a)));
 fn mldsa_inverse_span(s:ints,left:int,right:int,zIndex:int,width:int)->ints
   = iterate(mldsa_inverse_lane,width,s,left,right,zIndex);
@@ -122,12 +121,12 @@ fn mldsa_inverse_stage(s:ints,stage:int,base:int)->ints
     iterate(mldsa_inverse_group,u32_shr(128,stage),s,base,u32_shl(1,stage),512+u32_shr(256,stage)-1):
     iterate(mldsa_inverse_butterfly,128,s,base,stage);
 fn mldsa_scale(s:ints,i:int,base:int)->ints
-  = ints_set(s,base+i,mldsa_mul(mldsa_get(s,base+i),8347681));
+  = ints_set(s,base+i,mldsa_mul(arena_get(s,base+i),8347681));
 fn mldsa_inverse_at(s:ints,base:int)->ints
   = iterate(mldsa_scale,256,iterate(mldsa_inverse_stage,8,s,base),base);
 fn mldsa_inverse(s:ints)->ints=mldsa_inverse_at(s,0);
 fn mldsa_product_step(s:ints,i:int)->ints
-  = ints_set(s,i,mldsa_mul(mldsa_get(s,i),mldsa_get(s,256+i)));
+  = ints_set(s,i,mldsa_mul(arena_get(s,i),arena_get(s,256+i)));
 fn mldsa_multiply_ntts(s:ints)->ints=iterate(mldsa_product_step,256,s);
 fn mldsa_multiply(s:ints)->ints
   = mldsa_inverse(mldsa_multiply_ntts(mldsa_forward_at(mldsa_forward(s),256)));
@@ -155,32 +154,32 @@ fn mldsa_use_hint(a:int,h:int,gamma:int)->int
     let maximum=gamma==95232?43:15 in
     h==0?high:
     low>0 && low<=4190208?(high==maximum?0:high+1):(high==0?maximum:high-1);
-fn mldsa_add_step(s:ints,i:int)->ints=ints_set(s,i,mldsa_add(mldsa_get(s,i),mldsa_get(s,256+i)));
-fn mldsa_sub_step(s:ints,i:int)->ints=ints_set(s,i,mldsa_sub(mldsa_get(s,i),mldsa_get(s,256+i)));
+fn mldsa_add_step(s:ints,i:int)->ints=ints_set(s,i,mldsa_add(arena_get(s,i),arena_get(s,256+i)));
+fn mldsa_sub_step(s:ints,i:int)->ints=ints_set(s,i,mldsa_sub(arena_get(s,i),arena_get(s,256+i)));
 fn mldsa_poly_add(s:ints)->ints=iterate(mldsa_add_step,256,s);
 fn mldsa_poly_sub(s:ints)->ints=iterate(mldsa_sub_step,256,s);
-fn mldsa_power_high_step(s:ints,i:int)->ints=ints_set(s,i,mldsa_power_high(mldsa_get(s,i)));
-fn mldsa_power_low_step(s:ints,i:int)->ints=ints_set(s,i,mldsa_power_low(mldsa_get(s,i)));
+fn mldsa_power_high_step(s:ints,i:int)->ints=ints_set(s,i,mldsa_power_high(arena_get(s,i)));
+fn mldsa_power_low_step(s:ints,i:int)->ints=ints_set(s,i,mldsa_power_low(arena_get(s,i)));
 fn mldsa_power_high_poly(s:ints)->ints=iterate(mldsa_power_high_step,256,s);
 fn mldsa_power_low_poly(s:ints)->ints=iterate(mldsa_power_low_step,256,s);
-fn mldsa_high_step(s:ints,i:int,gamma:int)->ints=ints_set(s,i,mldsa_high(mldsa_get(s,i),gamma));
-fn mldsa_low_step(s:ints,i:int,gamma:int)->ints=ints_set(s,i,mldsa_low(mldsa_get(s,i),gamma));
+fn mldsa_high_step(s:ints,i:int,gamma:int)->ints=ints_set(s,i,mldsa_high(arena_get(s,i),gamma));
+fn mldsa_low_step(s:ints,i:int,gamma:int)->ints=ints_set(s,i,mldsa_low(arena_get(s,i),gamma));
 fn mldsa_high_poly(s:ints,gamma:int)->ints=iterate(mldsa_high_step,256,s,gamma);
 fn mldsa_low_poly(s:ints,gamma:int)->ints=iterate(mldsa_low_step,256,s,gamma);
 fn mldsa_hint_step(s:ints,i:int,gamma:int)->ints
   =
-    let a=mldsa_get(s,i) in
-    let b=mldsa_get(s,256+i) in
+    let a=arena_get(s,i) in
+    let b=arena_get(s,256+i) in
     ints_set(s,i,mldsa_high(a,gamma)==mldsa_high(b,gamma)?0:1);
 fn mldsa_hint_poly(s:ints,gamma:int)->ints=iterate(mldsa_hint_step,256,s,gamma);
-fn mldsa_use_hint_step(s:ints,i:int,gamma:int)->ints=ints_set(s,i,mldsa_use_hint(mldsa_get(s,i),mldsa_get(s,256+i),gamma));
+fn mldsa_use_hint_step(s:ints,i:int,gamma:int)->ints=ints_set(s,i,mldsa_use_hint(arena_get(s,i),arena_get(s,256+i),gamma));
 fn mldsa_use_hint_poly(s:ints,gamma:int)->ints=iterate(mldsa_use_hint_step,256,s,gamma);
-fn mldsa_scale_public_step(s:ints,i:int)->ints=ints_set(s,i,mldsa_get(s,i)*8192);
+fn mldsa_scale_public_step(s:ints,i:int)->ints=ints_set(s,i,arena_get(s,i)*8192);
 fn mldsa_scale_public(s:ints)->ints=iterate(mldsa_scale_public_step,256,s);
 // Constant-count scan. The second region's first word accumulates a
 // rejection bit. All 256 coefficients are inspected.
 fn mldsa_norm_step(s:ints,i:int,bound:int)->ints
-  = ints_set(s,256,u32_or(mldsa_get(s,256),mldsa_abs(mldsa_get(s,i))>=bound?1:0));
+  = ints_set(s,256,u32_or(arena_get(s,256),mldsa_abs(arena_get(s,i))>=bound?1:0));
 fn mldsa_norm(s:ints,bound:int)->ints
   = iterate(mldsa_norm_step,256,ints_set(s,256,0),bound);
 
@@ -188,9 +187,8 @@ fn mldsa_norm(s:ints,bound:int)->ints
 // twiddle table are unchanged; two public-count operand vectors follow
 // it. The result occupies the first polynomial. No intermediate
 // polynomial crosses the physical ABI.
-fn mldsa_zero_step(s:ints,i:int)->ints=ints_set(s,i,0);
 fn mldsa_accumulate_step(s:ints,i:int,left:int,right:int,dst:int)->ints
-  = ints_set(s,dst+i,mldsa_add(mldsa_get(s,dst+i),mldsa_mul(mldsa_get(s,left+i),mldsa_get(s,right+i))));
+  = ints_set(s,dst+i,mldsa_add(arena_get(s,dst+i),mldsa_mul(arena_get(s,left+i),arena_get(s,right+i))));
 fn mldsa_accumulate(s:ints,left:int,right:int,dst:int)->ints
   = iterate(mldsa_accumulate_step,256,s,left,right,dst);
 fn mldsa_dot_step(s:ints,i:int,column:int,count:int)->ints
@@ -198,4 +196,4 @@ fn mldsa_dot_step(s:ints,i:int,column:int,count:int)->ints
 fn mldsa_dot_column(s:ints,column:int,count:int)->ints
   = iterate(mldsa_dot_step,256,s,column,count);
 fn mldsa_dot(s:ints,count:int)->ints
-  = iterate(mldsa_dot_column,count,iterate(mldsa_zero_step,256,s),count);
+  = iterate(mldsa_dot_column,count,iterate(arena_zero,256,s),count);

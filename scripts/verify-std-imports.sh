@@ -38,6 +38,11 @@ done < "$MANIFEST"
 
 # 2. Build consumer importing ALL 45/45 canonical std/ modules (via direct + transitive edges)
 cat > "$WORK/consumer.gs" << 'GSEOF'
+import std/char-class
+import std/tar
+import std/hkdf
+import std/uri
+import std/cbor
 import std/checksum
 import std/fmt
 import std/regex
@@ -132,7 +137,7 @@ fn app_main(payload_bytes:int, codepoint:int) -> int =
   let jint_ok = std_jint_fits_i64(18) in
   let jq_ok = std_jquery_valid_depth(4) in
   let srot_n = std_srot_next_segment(1, 3) in
-  let eh_b = std_elf_http_frame_bytes(payload_bytes) in
+  let eh_b = std_elf64_total_size(payload_bytes) in
   let es_b = std_elf_stream_buffer_bytes(2) in
   let ew_b = std_elf_ws_frame_bytes(payload_bytes) in
   let h1_ka = std_http1_is_keepalive(1, 0) in
@@ -161,15 +166,19 @@ fn app_main(payload_bytes:int, codepoint:int) -> int =
   let ip_ok = std_ip_valid_v4(127, 0, 0, 1) in
   let semver_ok = std_semver_cmp_core(1, 2, 3, 1, 2, 2) in
   let uuid_ok = std_uuid_str_len() in
-  let kv_ok = std_kv_is_ctrl(0) in
+  let kv_ok = std_cc_is_ctrl(0) in
   let glob_ok = std_glob_is_meta(42) in
   let ini_ok = std_ini_is_comment(35) in
   let crc32c_ok = std_crc32c_step_bit(2) in
   let varint_ok = std_varint_max_bytes_u64() in
-  let toml_ok = std_toml_is_bare_key_char(65) in
+  let toml_ok = std_cc_is_key_char(65) in
   let xml_ok = std_xml_max_depth() in
   let hmac_ok = std_hmac_sha256_block_size() in
   let b32_ok = std_base32_enc_len(5) in
+  let tar_ok = std_tar_block_size() in
+  let hkdf_ok = std_hkdf_sha256_hash_len() in
+  let uri_ok = std_uri_max_len() in
+  let cbor_ok = std_cbor_major(64) in
   min_obj + arena + valid_cp + cap + hex_a + lo +
   dns_w + port_ok + sha_pad + gcm_len + ws_w + pg_w +
   rp_cnt + scram_ok + x_ok + b64_len + dq_words + sp_key +
@@ -177,7 +186,7 @@ fn app_main(payload_bytes:int, codepoint:int) -> int =
   tz_w + op_idx + ow_rel + avl_w + elf_sz + uni_ok +
   nfc_ok + jint_ok + jq_ok + srot_n + eh_b + es_b +
   ew_b + h1_ka + hr_ok + hs_ok + png_s + png_w +
-  rast_b + sk_ok + cks + pe_ok + bt_ok + fmt_ok + rx_ok + tls_ok + osfs_ok + sq_ok + val_ok + proc_ok + url_ok + b64_std_len + cli_ok + csv_ok + hex_ok + time_ok + ip_ok + semver_ok + uuid_ok + kv_ok + glob_ok + ini_ok + crc32c_ok + varint_ok + toml_ok + xml_ok + hmac_ok + b32_ok;
+  rast_b + sk_ok + cks + pe_ok + bt_ok + fmt_ok + rx_ok + tls_ok + osfs_ok + sq_ok + val_ok + proc_ok + url_ok + b64_std_len + cli_ok + csv_ok + hex_ok + time_ok + ip_ok + semver_ok + uuid_ok + kv_ok + glob_ok + ini_ok + crc32c_ok + varint_ok + toml_ok + xml_ok + hmac_ok + b32_ok + tar_ok + hkdf_ok + uri_ok + cbor_ok;
 GSEOF
 
 DEPS="$("$BUILD" --list-deps "$WORK/consumer.gs")"
@@ -212,7 +221,7 @@ fi
 } | "$ENV_EXEC" "$WORK/consumer.elf" > "$WORK/out.bin"
 
 RES="$("$OD" i64 < "$WORK/out.bin" | { read -r first _rest; printf '%s' "$first"; })"
-EXPECTED=205369
+EXPECTED=207963
 if [ "$RES" != "$EXPECTED" ]; then
   echo "GS_STDLIB_IMPORTS_GATE=FAIL got=$RES expected=$EXPECTED" >&2
   exit 1

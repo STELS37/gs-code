@@ -56,7 +56,6 @@ fn mlkem_workspace()->ints
     2804,525,1092,2237,403,2926,1026,2303,1143,2186,2150,1179,2775,554,886,2443,
     1722,1607,1212,2117,1874,1455,1029,2300,2110,1219,2935,394,885,2444,2154,1175
   );
-fn mlkem_get(s:ints,i:int)->int=ints_get(s,i,0);
 // For 0 <= n < 2q, the sign bit of n-q selects the correction.
 // All arithmetic here denotes unsigned machine words explicitly.
 fn mlkem_reduce_once(n:int)->int
@@ -79,8 +78,8 @@ fn mlkem_mul(a:int,b:int)->int=mlkem_reduce_product(u32_mul(a,b));
 // the mathematical order, including aliases and out-of-range reads.
 fn mlkem_forward_lane(s:ints,i:int,left:int,right:int,zIndex:int)->ints
   =
-    let a=mlkem_get(s,left+i) in
-    let b=mlkem_mul(mlkem_get(s,zIndex),mlkem_get(s,right+i)) in
+    let a=arena_get(s,left+i) in
+    let b=mlkem_mul(arena_get(s,zIndex),arena_get(s,right+i)) in
     ints_set(ints_set(s,left+i,mlkem_add(a,b)),right+i,mlkem_sub(a,b));
 fn mlkem_forward_span(s:ints,left:int,right:int,zIndex:int,width:int)->ints
   = iterate(mlkem_forward_lane,width,s,left,right,zIndex);
@@ -102,9 +101,9 @@ fn mlkem_forward_at(s:ints,base:int)->ints=iterate(mlkem_forward_stage,7,s,base)
 fn mlkem_forward(s:ints)->ints=mlkem_forward_at(s,0);
 fn mlkem_inverse_lane(s:ints,i:int,left:int,right:int,zIndex:int)->ints
   =
-    let a=mlkem_get(s,left+i) in
-    let b=mlkem_get(s,right+i) in
-    let z=mlkem_get(s,zIndex) in
+    let a=arena_get(s,left+i) in
+    let b=arena_get(s,right+i) in
+    let z=arena_get(s,zIndex) in
     ints_set(ints_set(s,left+i,mlkem_add(a,b)),right+i,mlkem_mul(z,mlkem_sub(b,a)));
 fn mlkem_inverse_span(s:ints,left:int,right:int,zIndex:int,width:int)->ints
   = iterate(mlkem_inverse_lane,width,s,left,right,zIndex);
@@ -123,7 +122,7 @@ fn mlkem_inverse_stage(s:ints,stage:int,base:int)->ints
     iterate(mlkem_inverse_group,u32_shr(64,stage),s,base,u32_shl(2,stage),512+u32_shr(128,stage)-1):
     iterate(mlkem_inverse_butterfly,128,s,base,stage);
 fn mlkem_scale(s:ints,i:int,base:int)->ints
-  = ints_set(s,base+i,mlkem_mul(mlkem_get(s,base+i),3303));
+  = ints_set(s,base+i,mlkem_mul(arena_get(s,base+i),3303));
 fn mlkem_inverse_at(s:ints,base:int)->ints
   = iterate(mlkem_scale,256,iterate(mlkem_inverse_stage,7,s,base),base);
 fn mlkem_inverse(s:ints)->ints=mlkem_inverse_at(s,0);
@@ -133,11 +132,11 @@ fn mlkem_pair_odd(a:int,b:int,c:int,d:int)->int
   = mlkem_add(mlkem_mul(a,d),mlkem_mul(b,c));
 fn mlkem_pair(s:ints,i:int)->ints
   =
-    let a=mlkem_get(s,2*i) in
-    let b=mlkem_get(s,2*i+1) in
-    let c=mlkem_get(s,256+2*i) in
-    let d=mlkem_get(s,257+2*i) in
-    let gamma=mlkem_get(s,640+i) in
+    let a=arena_get(s,2*i) in
+    let b=arena_get(s,2*i+1) in
+    let c=arena_get(s,256+2*i) in
+    let d=arena_get(s,257+2*i) in
+    let gamma=arena_get(s,640+i) in
     ints_set(ints_set(s,2*i,mlkem_pair_even(a,b,c,d,gamma)),2*i+1,mlkem_pair_odd(a,b,c,d));
 fn mlkem_multiply_ntts(s:ints)->ints=iterate(mlkem_pair,128,s);
 fn mlkem_multiply(s:ints)->ints
@@ -146,9 +145,9 @@ fn mlkem_multiply(s:ints)->ints
 // Canonical ring operations and the remaining coefficient transforms.
 // The protocol supplies public d/eta values and canonical inputs.
 fn mlkem_add_step(s:ints,i:int)->ints
-  = ints_set(s,i,mlkem_add(mlkem_get(s,i),mlkem_get(s,256+i)));
+  = ints_set(s,i,mlkem_add(arena_get(s,i),arena_get(s,256+i)));
 fn mlkem_sub_step(s:ints,i:int)->ints
-  = ints_set(s,i,mlkem_sub(mlkem_get(s,i),mlkem_get(s,256+i)));
+  = ints_set(s,i,mlkem_sub(arena_get(s,i),arena_get(s,256+i)));
 fn mlkem_poly_add(s:ints)->ints=iterate(mlkem_add_step,256,s);
 fn mlkem_poly_sub(s:ints)->ints=iterate(mlkem_sub_step,256,s);
 
@@ -164,16 +163,16 @@ fn mlkem_compress_coefficient(x:int,bits:int)->int
 fn mlkem_decompress_coefficient(x:int,bits:int)->int
   = u32_shr(3329*x+u32_shl(1,bits-1),bits);
 fn mlkem_compress_step(s:ints,i:int,bits:int)->ints
-  = ints_set(s,i,mlkem_compress_coefficient(mlkem_get(s,i),bits));
+  = ints_set(s,i,mlkem_compress_coefficient(arena_get(s,i),bits));
 fn mlkem_decompress_step(s:ints,i:int,bits:int)->ints
-  = ints_set(s,i,mlkem_decompress_coefficient(mlkem_get(s,i),bits));
+  = ints_set(s,i,mlkem_decompress_coefficient(arena_get(s,i),bits));
 fn mlkem_compress_poly(s:ints,bits:int)->ints=iterate(mlkem_compress_step,256,s,bits);
 fn mlkem_decompress_poly(s:ints,bits:int)->ints=iterate(mlkem_decompress_step,256,s,bits);
 
 // The PRF byte stream is placed in the second polynomial region.
 // The noise distribution is formed with fixed-address public bit clocks.
 fn mlkem_noise_bit(s:ints,i:int)->int
-  = u32_and(u32_shr(mlkem_get(s,256+u32_shr(i,3)),u32_and(i,7)),1);
+  = u32_and(u32_shr(arena_get(s,256+u32_shr(i,3)),u32_and(i,7)),1);
 fn mlkem_cbd_value(v:int,eta:int)->int
   =
     let a=u32_and(v,1)+u32_and(u32_shr(v,1),1)+(eta==3?u32_and(u32_shr(v,2),1):0) in
@@ -189,19 +188,18 @@ fn mlkem_noise(s:ints,eta:int)->ints=iterate(mlkem_noise_step,256,s,eta);
 
 // Fused inner product uses exactly the same degree-one multiplication
 // law as mlkem_pair. Packed operand vectors follow the public tables.
-fn mlkem_zero_step(s:ints,i:int)->ints=ints_set(s,i,0);
 fn mlkem_accumulate_pair(s:ints,i:int,leftBase:int,rightBase:int,dst:int)->ints
   =
     let left=leftBase+2*i in
     let right=rightBase+2*i in
     let at=dst+2*i in
-    let a=mlkem_get(s,left) in
-    let b=mlkem_get(s,left+1) in
-    let c=mlkem_get(s,right) in
-    let d=mlkem_get(s,right+1) in
-    let gamma=mlkem_get(s,640+i) in
-    ints_set(ints_set(s,at,mlkem_add(mlkem_get(s,at),mlkem_pair_even(a,b,c,d,gamma))),
-      at+1,mlkem_add(mlkem_get(s,at+1),mlkem_pair_odd(a,b,c,d)));
+    let a=arena_get(s,left) in
+    let b=arena_get(s,left+1) in
+    let c=arena_get(s,right) in
+    let d=arena_get(s,right+1) in
+    let gamma=arena_get(s,640+i) in
+    ints_set(ints_set(s,at,mlkem_add(arena_get(s,at),mlkem_pair_even(a,b,c,d,gamma))),
+      at+1,mlkem_add(arena_get(s,at+1),mlkem_pair_odd(a,b,c,d)));
 fn mlkem_accumulate(s:ints,left:int,right:int,dst:int)->ints
   = iterate(mlkem_accumulate_pair,128,s,left,right,dst);
 fn mlkem_dot_step(s:ints,i:int,column:int,count:int)->ints
@@ -209,4 +207,4 @@ fn mlkem_dot_step(s:ints,i:int,column:int,count:int)->ints
 fn mlkem_dot_column(s:ints,column:int,count:int)->ints
   = iterate(mlkem_dot_step,128,s,column,count);
 fn mlkem_dot(s:ints,count:int)->ints
-  = iterate(mlkem_dot_column,count,iterate(mlkem_zero_step,256,s),count);
+  = iterate(mlkem_dot_column,count,iterate(arena_zero,256,s),count);

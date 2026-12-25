@@ -23,12 +23,11 @@ fn lr_abs(x:int)->int
   = x<0 ? -x : x;
 fn lr_bounded(x:int)->bool = x>=-2147483647 && x<=2147483647;
 fn lr_status(s:ints)->int = ints_get(s,0,4);
-fn lr_fail(s:ints,code:int)->ints = ints_set(s,0,code);
 fn lr_init(s:ints)->ints =
   ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s,0,1),1,0),2,0),3,0),4,0),5,1);
 fn lr_charge(s:ints,cost:int,budget:int)->ints =
   lr_status(s)!=1 ? s :
-  ints_get(s,2,0)+cost>budget ? lr_fail(s,5) :
+  ints_get(s,2,0)+cost>budget ? arena_set0(s,5) :
   ints_set(s,2,ints_get(s,2,0)+cost);
 
 // Binary quotient, admitted n in [0,M], d in [1,M]. Every trial product
@@ -57,7 +56,7 @@ fn lr_gcd_value(s:ints)->int =
   a==0 ? b*factor : b==0 ? a*factor : -1;
 fn lr_gcd_finish(s:ints)->ints =
   let value=lr_gcd_value(s) in
-  value<0 || value>2147483647 ? lr_fail(s,2) : ints_set(s,3,value);
+  value<0 || value>2147483647 ? arena_set0(s,2) : ints_set(s,3,value);
 fn lr_gcd_row_step(s:ints,i:int,source:int,stride:int)->ints =
   lr_status(s)!=1 ? s :
   lr_gcd_finish(lr_gcd_start(s,ints_get(s,3,0),lr_abs(ints_get(s,6+source*stride+i,0))));
@@ -67,28 +66,28 @@ fn lr_gcd_row(s:ints,source:int,width:int)->ints =
 fn lr_copy_step(s:ints,i:int,input:ints)->ints =
   lr_status(s)!=1 ? s :
   let value=ints_get(input,6+i,0) in
-  !lr_bounded(value) ? lr_fail(s,3) : ints_set(s,6+i,value);
+  !lr_bounded(value) ? arena_set0(s,3) : ints_set(s,6+i,value);
 fn lr_store(s:ints,index:int,value:int)->ints =
-  !lr_bounded(value) ? lr_fail(s,3) : ints_set(s,index,value);
+  !lr_bounded(value) ? arena_set0(s,3) : ints_set(s,index,value);
 fn lr_divide_cell(s:ints,j:int,source:int,target:int,stride:int,divisor:int)->ints =
   lr_status(s)!=1 ? s :
   lr_store(s,6+target*stride+j,lr_floor(ints_get(s,6+source*stride+j,0),divisor));
 fn lr_divide_ready(s:ints,source:int,target:int,stride:int)->ints =
   lr_status(s)!=1 ? s :
   let divisor=ints_get(s,3,0) in
-  divisor<=1 ? lr_fail(s,2) : iterate(lr_divide_cell,stride,s,source,target,stride,divisor);
+  divisor<=1 ? arena_set0(s,2) : iterate(lr_divide_cell,stride,s,source,target,stride,divisor);
 fn lr_divide(s:ints,source:int,target:int,width:int,budget:int)->ints =
   lr_divide_ready(lr_gcd_row(lr_charge(s,65*width+32*(width+1)+2,budget),source,width),source,target,width+1);
 fn lr_eliminate_cell(s:ints,j:int,p:int,n:int,target:int,stride:int,x:int,y:int)->ints =
   lr_status(s)!=1 ? s :
   let a=ints_get(s,6+p*stride+j,0) in let b=ints_get(s,6+n*stride+j,0) in
   x<1 || x>2147483647 || y<1 || y>2147483647 ||
-  a< -2147483647 || a>2147483647 || b< -2147483647 || b>2147483647 ? lr_fail(s,3) :
+  a< -2147483647 || a>2147483647 || b< -2147483647 || b>2147483647 ? arena_set0(s,3) :
   lr_store(s,6+target*stride+j,x*a+y*b);
 fn lr_eliminate(s:ints,p:int,n:int,pivot:int,target:int,width:int,budget:int)->ints =
   let stride=width+1 in
   let x=-ints_get(s,6+n*stride+pivot,0) in let y=ints_get(s,6+p*stride+pivot,0) in
-  x<=0 || y<=0 ? lr_fail(s,2) :
+  x<=0 || y<=0 ? arena_set0(s,2) :
   iterate(lr_eliminate_cell,stride,lr_charge(s,stride+2,budget),p,n,target,stride,x,y);
 fn lr_completed(s:ints,i:int)->ints = lr_status(s)!=1 ? s : ints_set(s,1,i+1);
 // Shared inference dispatch accepts an explicit immutable step coordinate.
@@ -98,18 +97,18 @@ fn lr_derive_at(s:ints,i:int,input:ints,at:int,width:int,initial:int,budget:int)
   let kind=ints_get(input,at,-1) in let p=ints_get(input,at+1,-1) in
   let n=ints_get(input,at+2,-1) in let pivot=ints_get(input,at+3,-1) in
   let target=initial+i in
-  p<0 || p>=target ? lr_fail(s,2) :
-  kind==0 ? (n!=0 || pivot!=0 ? lr_fail(s,2) : lr_completed(lr_divide(s,p,target,width,budget),i)) :
-  kind!=1 || n<0 || n>=target || pivot<0 || pivot>=width ? lr_fail(s,2) :
+  p<0 || p>=target ? arena_set0(s,2) :
+  kind==0 ? (n!=0 || pivot!=0 ? arena_set0(s,2) : lr_completed(lr_divide(s,p,target,width,budget),i)) :
+  kind!=1 || n<0 || n>=target || pivot<0 || pivot>=width ? arena_set0(s,2) :
   lr_completed(lr_eliminate(s,p,n,pivot,target,width,budget),i);
 fn lr_derive(s:ints,i:int,input:ints,width:int,initial:int,budget:int)->ints =
   lr_derive_at(s,i,input,6+initial*(width+1)+4*i,width,initial,budget);
 fn lr_zero_step(s:ints,j:int,row:int,stride:int)->ints =
   lr_status(s)!=1 ? s :
-  ints_get(s,6+row*stride+j,1)!=0 ? lr_fail(s,2) : s;
+  ints_get(s,6+row*stride+j,1)!=0 ? arena_set0(s,2) : s;
 fn lr_contradiction(s:ints,row:int,width:int,budget:int)->ints =
   lr_status(s)!=1 ? s :
-  ints_get(s,6+row*(width+1)+width,0)>=0 ? lr_fail(s,2) :
+  ints_get(s,6+row*(width+1)+width,0)>=0 ? arena_set0(s,2) :
   iterate(lr_zero_step,width,lr_charge(s,width+1,budget),row,width+1);
 fn lr_execute(s:ints,input:ints,width:int,initial:int,steps:int,row:int,budget:int)->ints =
   lr_contradiction(iterate(lr_derive,steps,
@@ -117,15 +116,15 @@ fn lr_execute(s:ints,input:ints,width:int,initial:int,steps:int,row:int,budget:i
     input,width,initial,budget),row,width,budget);
 fn lr_dimensions(s:ints,input:ints,width:int,initial:int,steps:int,row:int,budget:int)->ints =
   width<0 || width>1024 || initial<0 || initial>65536 || steps<0 || steps>65536 ||
-  initial+steps>65536 || row<0 || row>=initial+steps || budget<0 || budget>2000000 ? lr_fail(lr_init(s),2) :
-  (initial+steps)*(width+1)>262144 ? lr_fail(lr_init(s),4) :
-  ints_len(input)!=6+initial*(width+1)+4*steps ? lr_fail(lr_init(s),2) :
-  ints_len(s)<6+(initial+steps)*(width+1) ? lr_fail(lr_init(s),4) :
+  initial+steps>65536 || row<0 || row>=initial+steps || budget<0 || budget>2000000 ? arena_set0(lr_init(s),2) :
+  (initial+steps)*(width+1)>262144 ? arena_set0(lr_init(s),4) :
+  ints_len(input)!=6+initial*(width+1)+4*steps ? arena_set0(lr_init(s),2) :
+  ints_len(s)<6+(initial+steps)*(width+1) ? arena_set0(lr_init(s),4) :
   lr_execute(s,input,width,initial,steps,row,budget);
 fn linear_refutation(s:ints,input:ints)->ints
   ensures ints_len(result)==ints_len(s)
-  = ints_len(s)<6 ? lr_fail(s,4) :
-  ints_len(input)<6 || ints_get(input,0,0)!=1 ? lr_fail(lr_init(s),2) :
+  = ints_len(s)<6 ? arena_set0(s,4) :
+  ints_len(input)<6 || ints_get(input,0,0)!=1 ? arena_set0(lr_init(s),2) :
   lr_dimensions(s,input,ints_get(input,1,-1),ints_get(input,2,-1),ints_get(input,3,-1),ints_get(input,4,-1),ints_get(input,5,-1));
 // Compact Linux response: exactly one verdict byte, including rejection.
 // Transport success (scratch word 3) is distinct from proof success (word 0).

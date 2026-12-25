@@ -98,8 +98,7 @@ fn rg_mask_band(out:ints,edges:ints,n:int,sy:int,startX:int,rows:int,segments:in
     rows<0 || rows>64 || segments<1 || segments>16 || startX+segments*64>65536 ||
     ints_len(out)<5121 || ints_len(edges)<4096 ||
     enabled<0 || enabled>1 || nonzero<0 || nonzero>1?out:
-    let initial=iterate(rg_band_output_clear,rows*segments*4,out) in
+    let initial=iterate(arena_zero,rows*segments*4,out) in
     let finished=iterate(rg_band_row_step,rows,initial,edges,n,sy,startX,segments,left,right,top,bottom,enabled,nonzero) in
     ints_set(finished,5120,0);
 
-fn rg_band_output_clear(out:ints,i:int)->ints = ints_set(out,i,0);

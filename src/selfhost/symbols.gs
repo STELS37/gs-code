@@ -82,9 +82,6 @@ fn si_decl_step(s:ints,index:int,m:ints,symbols:ints,n:int) -> ints
       si_fail(s,token) :
     ints_set(ints_set(s,8+symbol,id),2,ints_get(s,2,0)+1);
 
-fn si_clear(s:ints,i:int) -> ints
-  ensures ints_len(result)==ints_len(s)
-  = ints_set(s,i,0);
 
 fn si_declarations(work:ints,module:ints,symbols:ints,n:int) -> ints
   ensures ints_len(result)==ints_len(work)
@@ -93,7 +90,7 @@ fn si_declarations(work:ints,module:ints,symbols:ints,n:int) -> ints
       n<0 || n!=ints_get(symbols,1,-1) || count<0 || count>2*n ||
       ints_len(module)<pg_workspace(n) || nodes<1 || ints_len(work)<9+nodes ?
       si_fail(work,0) :
-    si_complete(iterate(si_decl_step,count,iterate(si_clear,ints_len(work),work),module,symbols,n));
+    si_complete(iterate(si_decl_step,count,iterate(arena_zero,ints_len(work),work),module,symbols,n));
 
 
 // The integrated frontend reserves these upper bounds in its single

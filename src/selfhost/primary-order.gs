@@ -18,8 +18,6 @@ fn primary_order_pack_step(s:ints,i:int,base:int,head:int)->ints
       ints_set(ints_set(ints_set(ints_set(ints_set(s,at,i),at+1,1),at+2,prev),at+3,next),256,count+1);
 fn primary_order_pack(s:ints,base:int,head:int)->ints
   = iterate(primary_order_pack_step,128,ints_set(s,256,0),base,head);
-fn primary_order_clear(s:ints,i:int)->ints
-  = ints_set(s,i,0);
 fn primary_order_unpack_slot(s:ints,i:int,base:int,start:int,n:int,before:int,after:int)->ints
   = let at=start+i in
     let prev=i==0?before:u32_add(base,at-1) in
@@ -32,4 +30,4 @@ fn primary_order_unpack_run(s:ints,r:int,base:int)->ints
     start<0 || n<1 || start+n>128?s:
       iterate(primary_order_unpack_slot,n,s,base,start,n,before,after);
 fn primary_order_unpack(s:ints,base:int,n:int)->ints
-  = iterate(primary_order_unpack_run,n,iterate(primary_order_clear,256,s),base);
+  = iterate(primary_order_unpack_run,n,iterate(arena_zero,256,s),base);

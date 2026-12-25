@@ -3,12 +3,9 @@
 // strict u64 decimal digits, positive integer rules, and enum equality checks.
 // Compatible with zero-libc native ELF64 compilation.
 import std/math
+import std/char-class
 
-fn std_val_is_dec_digit(ch:int) -> int =
-  ch >= 48 && ch <= 57 ? 1 : 0;
 
-fn std_val_is_hex_lower(ch:int) -> int =
-  (ch >= 48 && ch <= 57) || (ch >= 97 && ch <= 102) ? 1 : 0;
 
 fn std_val_is_hex_any(ch:int) -> int =
   (ch >= 48 && ch <= 57) || (ch >= 97 && ch <= 102) || (ch >= 65 && ch <= 70) ? 1 : 0;

@@ -2,6 +2,7 @@
 // Scalar contract facade matching src/selfhost/utf8.gs plus strict RFC 3629
 // sequence-length, continuation-byte, overlong, and surrogate rejection primitives.
 import std/math
+import std/char-class
 
 fn std_utf8_header_words() -> int = 6;
 fn std_utf8_status_ok() -> int = 1;
@@ -20,8 +21,6 @@ fn std_utf8_seq_len(lead:int) -> int =
   ((lead >= 224 && lead <= 239) ? 3 :
   ((lead >= 240 && lead <= 244) ? 4 : 0)));
 
-fn std_utf8_is_cont(b:int) -> int =
-  (b >= 128 && b <= 191) ? 1 : 0;
 
 fn std_utf8_not_overlong(seq_len:int, cp:int) -> int =
   (seq_len == 1 && cp >= 0 && cp <= 127) ? 1 :

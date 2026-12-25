@@ -126,12 +126,9 @@ fn tg_step(s:ints,index:int,g:ints,n:int) -> ints
     d<0 || d>n ? tg_fail(s,4,0) :
     d==0 ? tg_root(s,n) : tg_active(s,g,n,d);
 
-fn tg_clear(s:ints,i:int) -> ints
-  ensures ints_len(result)==ints_len(s)
-  = ints_set(s,i,0);
 
 fn tg_solve(work:ints,graph:ints,n:int) -> ints
   ensures ints_len(result)==ints_len(work)
   = n<0 || ints_len(graph)!=4*n || ints_len(work)<tg_capacity(n) ? tg_fail(work,4,0) :
     iterate(tg_step,10*(n+1),
-      ints_set(iterate(tg_clear,ints_len(work),work),1,1),graph,n);
+      ints_set(iterate(arena_zero,ints_len(work),work),1,1),graph,n);

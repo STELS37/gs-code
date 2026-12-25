@@ -31,9 +31,6 @@ fn xc_location(s:ints,id:int) -> int
 fn xc_error(s:ints,id:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = ints_set(ints_set(s,0,2),10,id);
-fn xc_zero(s:ints,i:int) -> ints
-  ensures ints_len(result)==ints_len(s)
-  = ints_set(s,i,0);
 
 fn xc_argument(r:int) -> bool
   ensures result==(r==7 || r==6 || r==2 || r==1 || r==8 || r==9);
@@ -370,7 +367,7 @@ fn xc_build_window(work:ints,graph:ints,n:int,origin:int,offset:int) -> ints
   = n<1 || offset<0 || offset+11*n>ints_len(graph) || origin<xc_base(n) ||
     ints_len(work)<origin+32*n+32 ? xc_error(work,0) :
     xc_finish(iterate(xc_emit_node,n,xc_mark(
-      iterate(xc_scan,n,ints_set(ints_set(ints_set(iterate(xc_zero,xc_base(n),work),
+      iterate(xc_scan,n,ints_set(ints_set(ints_set(iterate(arena_zero,xc_base(n),work),
         1,origin+7),11,origin),12,offset),graph),
       n,n+1),graph,n),n);
 
@@ -378,7 +375,7 @@ fn xc_build_window(work:ints,graph:ints,n:int,origin:int,offset:int) -> ints
 // Unused pure bindings and earlier aliases need no executable rows.
 fn xc_scalar_init(work:ints,n:int,origin:int,offset:int,root:int) -> ints
   ensures ints_len(result)==ints_len(work)
-  = xc_mark(ints_set(ints_set(ints_set(ints_set(iterate(xc_zero,xc_base(n),work),
+  = xc_mark(ints_set(ints_set(ints_set(ints_set(iterate(arena_zero,xc_base(n),work),
       1,origin+7),11,origin),12,offset),14,1),root,n+1);
 
 fn xc_build_scalar_window(work:ints,graph:ints,n:int,origin:int,offset:int,root:int) -> ints

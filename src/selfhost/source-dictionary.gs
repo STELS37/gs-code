@@ -13,9 +13,6 @@ fn source_dictionary_forward(s:ints,a:int,key:int)->int
   ensures result==ints_get(s,2+key,0);
 fn source_dictionary_reverse(s:ints,a:int,label:int)->int
   ensures result==ints_get(s,3+a+label,0);
-fn source_dictionary_clear(s:ints,i:int)->ints
-  ensures ints_len(result)==ints_len(s)
-  = ints_set(s,i,0);
 fn source_dictionary_explicit(s:ints,i:int,a:int)->ints
   ensures ints_len(result)==ints_len(s)
   = let key=source_dictionary_key(s,a,i) in
@@ -40,7 +37,7 @@ fn source_dictionary_fallback(s:ints,i:int,a:int,e:int)->ints
 fn source_dictionary_resolve(s:ints,a:int,e:int,n:int)->ints
   ensures ints_len(result)==ints_len(s)
   = a<0 || e<0 || n<e || source_dictionary_extent(a,n)>ints_len(s)?ints_set(s,0,2):
-    let empty=iterate(source_dictionary_clear,4+2*a,s),
+    let empty=iterate(arena_zero,4+2*a,s),
         forward=iterate(source_dictionary_explicit,e,empty,a),
         inverse=iterate(source_dictionary_inverse,e,forward,a) in
     iterate(source_dictionary_fallback,n-e,inverse,a,e);

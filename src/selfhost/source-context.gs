@@ -26,9 +26,8 @@ fn context_lookup_base(u:int)->int = context_symbol_base(u)+si_capacity(u,u);
 fn context_parse_base(u:int)->int = context_lookup_base(u)+si_lookup_capacity(u);
 fn context_state_base(u:int)->int = context_parse_base(u)+pg_workspace(u);
 fn context_name_base(u:int)->int = context_state_base(u)+context_words(u,u);
-fn context_clear(s:ints,i:int)->ints = ints_set(s,i,0);
 fn context_error(w:ints,code:int,token:int)->ints =
-  ints_set(context_fail(iterate(context_clear,32,w),code,token),31,1);
+  ints_set(context_fail(iterate(arena_zero,32,w),code,token),31,1);
 fn context_unit_step(ok:bool,i:int,u:ints)->bool =
   ok && ints_get(u,i,-1)>=0 && ints_get(u,i,-1)<=65535;
 fn context_units_valid(u:ints)->bool = iterate(context_unit_step,ints_len(u),true,u);
@@ -68,7 +67,7 @@ fn context_init(w:ints,m:ints,t:ints,u:ints,name:ints,max_functions:int,max_unit
     max_functions<0 || max_units<0?context_fail(w,2,0):
   context_init_finish(iterate(context_index,count,
     ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(
-      iterate(context_clear,context_rows_base(n),w),11,n),12,units),13,max_functions),14,max_units),
+      iterate(arena_zero,context_rows_base(n),w),11,n),12,units),13,max_functions),14,max_units),
       19,context_rows_base(n)),20,context_text_base(n)),31,1),m,t,u,name,n),m);
 
 // Each selected declaration visits its own module records exactly once.

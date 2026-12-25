@@ -33,7 +33,6 @@ fn lf_links_base(m:int,n:int,b:int,e:int)->int = lf_frames_base(m,n,b,e)+7*n;
 fn lf_cells(m:int,n:int,b:int,e:int)->int = lf_links_base(m,n,b,e)+e;
 fn lf_phase(s:ints,m:int)->int = ints_get(s,m,4);
 fn lf_active(s:ints,m:int)->bool = lr_status(s)==1 && lf_phase(s,m)!=4;
-fn lf_zero(s:ints,i:int,base:int)->ints = ints_set(s,base+i,0);
 fn lf_inc(s:ints,at:int)->ints = ints_set(s,at,ints_get(s,at,0)+1);
 fn lf_dead(s:ints,m:int)->ints = ints_set(lf_inc(s,m+20),m,3);
 fn lf_signed(s:ints,id:int,positive:bool,m:int)->int =
@@ -279,7 +278,7 @@ fn lf_admission_done(s:ints,input:ints,m:int,n:int,b:int,e:int,w:int,k:int,c:int
   ints_get(s,m+27,0)!=e || ints_get(s,m+28,0)!=k || ints_get(s,m+29,0)!=b || ints_get(s,m+30,0)!=t ? lr_fail(s,2) :
   lf_run(s,input,m,n,b,e,w,k,c,maxRows,budget);
 fn lf_initialize(s:ints,m:int,n:int,b:int,budget:int)->ints =
-  lr_charge(iterate(lf_zero,b,iterate(lf_zero,n,iterate(lf_zero,32,lr_init(s),m),lf_facts_base(m,n)),
+  lr_charge(iterate(arena_zero_at,b,iterate(arena_zero_at,n,iterate(arena_zero_at,32,lr_init(s),m),lf_facts_base(m,n)),
     lf_bools_base(m,n)),32+n+b,budget);
 fn lf_admit(s:ints,input:ints,m:int,n:int,b:int,e:int,w:int,k:int,c:int,t:int,maxRows:int,budget:int)->ints =
   lf_admission_done(iterate(lf_admit_branch,c,

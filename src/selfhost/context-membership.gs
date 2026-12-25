@@ -15,8 +15,6 @@
 // Count and ordinal are limited to u32; at most seven index levels.
 // Every writable scratch value and SHA constant is initialized in GS.
 
-fn cm_get(s:ints,i:int)->int = ints_get(s,i,0);
-fn cm_zero(s:ints,i:int)->ints = ints_set(s,i,0);
 fn cm_sha256_workspace_word(i:int)->int =
   ints_get(ints(
     1779033703,3144134277,1013904242,2773480762,1359893119,2600822924,528734635,1541459225,
@@ -34,13 +32,13 @@ fn cm_sha256_workspace_word(i:int)->int =
   ),i,0);
 fn cm_seed(s:ints,i:int)->ints = ints_set(s,i,cm_sha256_workspace_word(i));
 fn cm_initialize(s:ints)->ints
-  = sha256_save_iv(iterate(cm_seed,96,iterate(cm_zero,200,s)));
+  = sha256_save_iv(iterate(cm_seed,96,iterate(arena_zero,200,s)));
 fn cm_push(s:ints,c:int)->ints =
-  let p=cm_get(s,193) in
+  let p=arena_get(s,193) in
   let at=256+u32_shr(p,2) in
   let shift=8*u32_and(p,3) in
   let mask=u32_shl(255,shift) in
-  ints_set(ints_set(s,at,u32_or(u32_and(cm_get(s,at),u32_xor(mask,4294967295)),u32_shl(c,shift))),193,p+1);
+  ints_set(ints_set(s,at,u32_or(u32_and(arena_get(s,at),u32_xor(mask,4294967295)),u32_shl(c,shift))),193,p+1);
 // Exact ASCII fragments: {"children":[ ; ],"kind":"function-index","level": ;
 // {"functionCount": ; ,"functionsRoot":" ; ","kind":"program","schema":"gs-code/native-v1"}
 // Fixed byte tables avoid materializing dynamic text in the native region ABI.
@@ -54,7 +52,7 @@ fn cm_text_size(tag:int)->int = tag==0 ? 13 : tag==1 ? 34 : tag==2 ? 17 : tag==3
 fn cm_text_step(s:ints,i:int,tag:int)->ints = cm_push(s,cm_text_byte(tag,i));
 fn cm_text(s:ints,tag:int)->ints = iterate(cm_text_step,cm_text_size(tag),s,tag);
 fn cm_hex_step(s:ints,i:int,start:int)->ints =
-  let digit=u32_and(u32_shr(cm_get(s,start+u32_shr(i,3)),28-4*u32_and(i,7)),15) in
+  let digit=u32_and(u32_shr(arena_get(s,start+u32_shr(i,3)),28-4*u32_and(i,7)),15) in
   cm_push(s,digit<10?48+digit:87+digit);
 fn cm_hex(s:ints,start:int)->ints = iterate(cm_hex_step,64,s,start);
 fn cm_child(s:ints,i:int,start:int)->ints =
@@ -64,10 +62,10 @@ fn cm_node_json(s:ints,start:int,children:int,level:int)->ints =
   let b=iterate(cm_child,children,a,start) in
   cm_push(cm_push(cm_text(b,1),48+level),125);
 fn cm_difference(a:int,i:int,s:ints,left:int,right:int)->int =
-  u32_or(a,u32_xor(cm_get(s,left+i),cm_get(s,right+i)));
+  u32_or(a,u32_xor(arena_get(s,left+i),arena_get(s,right+i)));
 fn cm_equal(s:ints,left:int,right:int)->bool = iterate(cm_difference,8,0,s,left,right)==0;
 fn cm_save(s:ints)->ints = iterate(sha256_copy_word,8,s,0,208);
-fn cm_hash_json(s:ints)->ints = sha256_hash_range(s,256,cm_get(s,193));
+fn cm_hash_json(s:ints)->ints = sha256_hash_range(s,256,arena_get(s,193));
 fn cm_publish(s:ints)->ints = ints_set(s,192,cm_equal(s,0,200)?1:0);
 fn cm_stride(level:int)->int =
   level==0?1:level==1?32:level==2?1024:level==3?32768:
@@ -76,7 +74,7 @@ fn cm_levels(count:int)->int =
   count<=32?1:count<=1024?2:count<=32768?3:count<=1048576?4:
   count<=33554432?5:count<=1073741824?6:7;
 fn cm_path_step(s:ints,level:int,count:int,ordinal:int)->ints =
-  cm_get(s,192)!=1 ? s :
+  arena_get(s,192)!=1 ? s :
   let at=832+258*level in
   let stride=cm_stride(level) in
   let base=level>=6?0:u32_shl(u32_shr(ordinal,5*(level+1)),5*(level+1)) in
@@ -84,7 +82,7 @@ fn cm_path_step(s:ints,level:int,count:int,ordinal:int)->ints =
   let extent=left<32*stride?left:32*stride in
   let children=u32_shr(extent-1,5*level)+1 in
   let selected=u32_and(u32_shr(ordinal,5*level),31) in
-  cm_get(s,at)!=level || cm_get(s,at+1)!=children || selected>=children ||
+  arena_get(s,at)!=level || arena_get(s,at+1)!=children || selected>=children ||
     !cm_equal(s,208,at+2+8*selected) ? ints_set(s,192,0) :
   cm_save(cm_hash_json(cm_node_json(s,at+2,children,level)));
 fn cm_power10(i:int)->int =
@@ -94,22 +92,22 @@ fn cm_digit(n:int,d:int)->int =
   n>=9*d?9:n>=8*d?8:n>=7*d?7:n>=6*d?6:n>=5*d?5:
   n>=4*d?4:n>=3*d?3:n>=2*d?2:n>=d?1:0;
 fn cm_decimal_step(s:ints,i:int)->ints =
-  let n=cm_get(s,194) in let d=cm_power10(i) in let digit=cm_digit(n,d) in
+  let n=arena_get(s,194) in let d=cm_power10(i) in let digit=cm_digit(n,d) in
   let next=ints_set(s,194,n-digit*d) in
-  digit>0 || cm_get(s,195)!=0 || i==9 ? ints_set(cm_push(next,48+digit),195,1) : next;
+  digit>0 || arena_get(s,195)!=0 || i==9 ? ints_set(cm_push(next,48+digit),195,1) : next;
 fn cm_decimal(s:ints,n:int)->ints = iterate(cm_decimal_step,10,ints_set(ints_set(s,194,n),195,0));
 fn cm_program_json(s:ints,count:int)->ints =
   let a=cm_decimal(cm_text(ints_set(s,193,0),2),count) in
   let b=cm_hex(cm_text(a,3),208) in
   cm_text(b,4);
 fn cm_finish(s:ints,count:int)->ints =
-  cm_get(s,192)!=1 ? s :
+  arena_get(s,192)!=1 ? s :
   cm_publish(cm_hash_json(cm_program_json(s,count)));
 fn cm_verify(s:ints)->ints
   ensures ints_len(result)==ints_len(s)
   = ints_len(s)<832 ? ints_set(s,192,0) :
-    let count=cm_get(s,224) in let ordinal=cm_get(s,225) in
-    let levels=cm_get(s,226) in let bytes=cm_get(s,227) in
+    let count=arena_get(s,224) in let ordinal=arena_get(s,225) in
+    let levels=arena_get(s,226) in let bytes=arena_get(s,227) in
     count<1 || count>4294967295 || ordinal<0 || ordinal>=count ||
       levels!=cm_levels(count) || bytes<1 || bytes>4294967295 ? ints_set(s,192,0) :
     let start=832+258*levels in

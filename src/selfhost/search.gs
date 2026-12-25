@@ -298,7 +298,6 @@ fn search_en_m_eq_one(state:int)->bool
 fn search_en_cvc(state:int)->bool
   = state==9 || state==16;
 
-fn search_en_shrink(s:ints,n:int)->ints = ints_set(s,0,n);
 fn search_en_append_e(s:ints,n:int)->ints
   = ints_set(ints_set(s,search_word_base(s)+(n+1)-1,101),0,n+1);
 fn search_en_step1a(s:ints)->ints
@@ -306,18 +305,18 @@ fn search_en_step1a(s:ints)->ints
     let a=search_en_char(s,n-1) in let b=search_en_char(s,n-2) in
     let c=search_en_char(s,n-3) in
     n>=4 && a==115 && b==101 && (c==105 || (n>=5 && c==115 && search_en_char(s,n-4)==115))?
-      search_en_shrink(s,n-2):
-    n>=3 && a==115 && b!=115?search_en_shrink(s,n-1):s;
+      arena_set0(s,n-2):
+    n>=3 && a==115 && b!=115?arena_set0(s,n-1):s;
 fn search_en_after_1b(s:ints,n:int,state:int)->ints
   = let a=search_en_char(s,n-1) in let b=search_en_char(s,n-2) in
     (b==97 && a==116) || (b==98 && a==108) || (b==105 && a==122)?search_en_append_e(s,n):
-    n>=2 && a==b && !search_en_vowel(a) && a!=121 && a!=108 && a!=115 && a!=122?search_en_shrink(s,n-1):
-    search_en_cvc(state)?search_en_append_e(s,n):search_en_shrink(s,n);
+    n>=2 && a==b && !search_en_vowel(a) && a!=121 && a!=108 && a!=115 && a!=122?arena_set0(s,n-1):
+    search_en_cvc(state)?search_en_append_e(s,n):arena_set0(s,n);
 fn search_en_step1b(s:ints)->ints
   = let n=search_word_length(s) in
     let a=search_en_char(s,n-1) in let b=search_en_char(s,n-2) in let c=search_en_char(s,n-3) in
     n>=4 && a==100 && b==101 && c==101?
-      (search_en_m_gt_zero(search_en_measure(s,n-3))?search_en_shrink(s,n-1):s):
+      (search_en_m_gt_zero(search_en_measure(s,n-3))?arena_set0(s,n-1):s):
     let k=n>=4 && a==103 && b==110 && c==105?3:n>=3 && a==100 && b==101?2:0 in
     k==0?s:
       let state=search_en_measure(s,n-k) in
@@ -380,17 +379,17 @@ fn search_en_step4(s:ints)->ints
     (n>2 && search_en_char(s,n-2)==105 && search_en_char(s,n-1)==99)? (search_en_m_gt_one(search_en_measure(s,n-2))?ints_set(s,0,n-2):s):
     (n>2 && search_en_char(s,n-2)==111 && search_en_char(s,n-1)==117)? (search_en_m_gt_one(search_en_measure(s,n-2))?ints_set(s,0,n-2):s):
     n>=5 && search_en_char(s,n-3)==105 && search_en_char(s,n-2)==111 && search_en_char(s,n-1)==110 &&
-      (search_en_char(s,n-4)==115 || search_en_char(s,n-4)==116) && search_en_m_gt_one(search_en_measure(s,n-3))?search_en_shrink(s,n-3):
+      (search_en_char(s,n-4)==115 || search_en_char(s,n-4)==116) && search_en_m_gt_one(search_en_measure(s,n-3))?arena_set0(s,n-3):
     s;
 fn search_en_step5a(s:ints)->ints
   = let n=search_word_length(s) in
     n>=2 && search_en_char(s,n-1)==101?
       let state=search_en_measure(s,n-1) in
-      search_en_m_gt_one(state) || (search_en_m_eq_one(state) && !search_en_cvc(state))?search_en_shrink(s,n-1):s:s;
+      search_en_m_gt_one(state) || (search_en_m_eq_one(state) && !search_en_cvc(state))?arena_set0(s,n-1):s:s;
 fn search_en_step5b(s:ints)->ints
   = let n=search_word_length(s) in
     n>=2 && search_en_char(s,n-1)==108 && search_en_char(s,n-2)==108 &&
-      search_en_m_gt_one(search_en_measure(s,n))?search_en_shrink(s,n-1):s;
+      search_en_m_gt_one(search_en_measure(s,n))?arena_set0(s,n-1):s;
 fn search_en_stem(s:ints)->ints
   = let n=search_word_length(s) in
     n<3?s:

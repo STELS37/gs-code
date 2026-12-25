@@ -28,18 +28,17 @@ fn keccak_workspace()->ints
     0,0,0,0,0,0,0,0,0,0,
     0,0,0,0,0,0,0,0,0,0
   );
-fn keccak_get(s:ints,i:int)->int=ints_get(s,i,0);
 // The permutation uses relative coordinates; the original zero-based
 // interface and relocated sponge share one arithmetic definition.
 fn keccak_rot(lo:int,hi:int,n:int)->int=u32_rotl_pair(lo,hi,n);
 fn keccak_parity(s:ints,i:int,base:int)->ints
-  = ints_set(s,base+50+i,u32_xor(u32_xor(keccak_get(s,base+i),keccak_get(s,base+10+i)),
-      u32_xor(keccak_get(s,base+20+i),u32_xor(keccak_get(s,base+30+i),keccak_get(s,base+40+i)))));
+  = ints_set(s,base+50+i,u32_xor(u32_xor(arena_get(s,base+i),arena_get(s,base+10+i)),
+      u32_xor(arena_get(s,base+20+i),u32_xor(arena_get(s,base+30+i),arena_get(s,base+40+i)))));
 fn keccak_row_start(i:int)->int=i<5?0:i<10?5:i<15?10:i<20?15:20;
 fn keccak_rhopi_lane(s:ints,i:int,lo:int,hi:int,shift:int,dest:int,base:int)->ints
   =
-    let a=u32_xor(keccak_get(s,base+2*i),lo) in
-    let b=u32_xor(keccak_get(s,base+2*i+1),hi) in
+    let a=u32_xor(arena_get(s,base+2*i),lo) in
+    let b=u32_xor(arena_get(s,base+2*i+1),hi) in
     ints_set(ints_set(s,base+dest,keccak_rot(a,b,shift)),base+dest+1,keccak_rot(b,a,shift));
 fn keccak_rho(x:int,y:int)->int
   = x==0?(y==0?0:y==1?36:y==2?3:y==3?41:18):
@@ -57,10 +56,10 @@ fn keccak_rhopi_column(s:ints,x:int,base:int)->ints
   =
     let prev=base+50+2*(x==0?4:x-1) in
     let next=base+50+2*(x==4?0:x+1) in
-    let c=keccak_get(s,next) in
-    let d=keccak_get(s,next+1) in
-    let lo=u32_xor(keccak_get(s,prev),u32_rotl_pair(c,d,1)) in
-    let hi=u32_xor(keccak_get(s,prev+1),u32_rotl_pair(d,c,1)) in
+    let c=arena_get(s,next) in
+    let d=arena_get(s,next+1) in
+    let lo=u32_xor(arena_get(s,prev),u32_rotl_pair(c,d,1)) in
+    let hi=u32_xor(arena_get(s,prev+1),u32_rotl_pair(d,c,1)) in
     keccak_rhopi_lane(keccak_rhopi_lane(keccak_rhopi_lane(keccak_rhopi_lane(keccak_rhopi_lane(s,x+0,lo,hi,keccak_rho(x,0),keccak_pi_dest(x,0),base),x+5,lo,hi,keccak_rho(x,1),keccak_pi_dest(x,1),base),x+10,lo,hi,keccak_rho(x,2),keccak_pi_dest(x,2),base),x+15,lo,hi,keccak_rho(x,3),keccak_pi_dest(x,3),base),x+20,lo,hi,keccak_rho(x,4),keccak_pi_dest(x,4),base);
 fn keccak_rhopi_all(s:ints,base:int)->ints
   = keccak_rhopi_column(keccak_rhopi_column(keccak_rhopi_column(keccak_rhopi_column(keccak_rhopi_column(s,0,base),1,base),2,base),3,base),4,base);
@@ -72,17 +71,17 @@ fn keccak_chi(s:ints,i:int,base:int)->ints
     let a=base+60+2*i in
     let b=base+60+2*(row+(x==4?0:x+1)) in
     let c=base+60+2*(row+(x>=3?x-3:x+2)) in
-    ints_set(ints_set(s,base+2*i,keccak_chi_word(keccak_get(s,a),keccak_get(s,b),keccak_get(s,c))),
-      base+2*i+1,keccak_chi_word(keccak_get(s,a+1),keccak_get(s,b+1),keccak_get(s,c+1)));
+    ints_set(ints_set(s,base+2*i,keccak_chi_word(arena_get(s,a),arena_get(s,b),arena_get(s,c))),
+      base+2*i+1,keccak_chi_word(arena_get(s,a+1),arena_get(s,b+1),arena_get(s,c+1)));
 fn keccak_iota(s:ints,r:int,base:int)->ints
-  = ints_set(ints_set(s,base,u32_xor(keccak_get(s,base),keccak_get(s,base+110+2*r))),
-      base+1,u32_xor(keccak_get(s,base+1),keccak_get(s,base+111+2*r)));
+  = ints_set(ints_set(s,base,u32_xor(arena_get(s,base),arena_get(s,base+110+2*r))),
+      base+1,u32_xor(arena_get(s,base+1),arena_get(s,base+111+2*r)));
 fn keccak_round(s:ints,r:int,base:int)->ints
   = keccak_iota(iterate(keccak_chi,25,keccak_rhopi_all(iterate(keccak_parity,10,s,base),base),base),r,base);
 fn keccak_permute_at(s:ints,base:int)->ints=iterate(keccak_round,24,s,base);
 fn keccak_permute(s:ints)->ints=keccak_permute_at(s,0);
 fn keccak_absorb_word(s:ints,i:int,src:int,base:int)->ints
-  = ints_set(s,base+i,u32_xor(keccak_get(s,base+i),keccak_get(s,src+i)));
+  = ints_set(s,base+i,u32_xor(arena_get(s,base+i),arena_get(s,src+i)));
 fn keccak_absorb_at(s:ints,n:int,src:int,base:int)->ints
   = keccak_permute_at(iterate(keccak_absorb_word,n,s,src,base),base);
 fn keccak_absorb(s:ints,n:int)->ints=keccak_absorb_at(s,n,158,0);

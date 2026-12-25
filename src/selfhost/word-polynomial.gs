@@ -11,8 +11,7 @@ fn wp_workspace()->ints ensures ints_len(result)==172
 fn wp_get(s:ints,i:int)->int=u32(ints_get(s,i,0));
 fn wp_copy_step(s:ints,i:int,d:int,b:int)->ints=ints_set(s,d+i,wp_get(s,b+i));
 fn wp_copy(s:ints,d:int,b:int)->ints=iterate(wp_copy_step,34,s,d,b);
-fn wp_zero_step(s:ints,i:int,b:int)->ints=ints_set(s,b+i,0);
-fn wp_zero(s:ints,b:int)->ints=iterate(wp_zero_step,34,s,b);
+fn wp_zero(s:ints,b:int)->ints=iterate(arena_zero_at,34,s,b);
 fn wp_degree_step(d:int,i:int,s:ints,b:int)->int=wp_get(s,b+i)==0?d:i;
 fn wp_degree(s:ints,b:int)->int=iterate(wp_degree_step,34,0,s,b);
 fn wp_eval_step(y:int,i:int,s:ints,b:int,d:int,x:int)->int
