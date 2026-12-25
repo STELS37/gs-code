@@ -738,4 +738,11 @@ if [ -x "$ZLG_DIR/gs_verify_selfhost_smoke.elf" ]; then
     echo "GS_SELFHOST_SMOKE_BIN=FAIL"
   fi
 fi
+if [ -x "$ZLG_DIR/gs_verify_unicode_nfc.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_unicode_nfc.elf" --root "$ROOT" >/dev/null 2>&1; then
+    echo "GS_UNICODE_NFC_VERIFY=PASS"
+  else
+    echo "GS_UNICODE_NFC_VERIFY=FAIL"
+  fi
+fi
 echo "=== READ AGENTS.md FOR FULL CONTEXT & SAFETY FENCES ==="

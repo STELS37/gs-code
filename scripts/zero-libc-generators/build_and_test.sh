@@ -1,7 +1,7 @@
 #!/bin/sh
 # Deterministic zero-libc build & verification for zero-libc-generators suite:
 #   gs_audit_zero_deps.elf, gs_verify_zero_deps.elf, gs_verify_release_gate.elf,
-#   gs_verify_selfhost_smoke.elf, gs_verify_unicode_nfc.elf.
+#   gs_verify_selfhost_smoke.elf, gs_verify_unicode_nfc.elf, gs_pure_compile.elf.
 # Links /srv/projects/gs-code/selfhost-pure-gs/runtime/gs_rt_*.s (no libc, no Node, no Python).
 set -eu
 
@@ -49,12 +49,19 @@ build_one gs_verify_zero_deps
 build_one gs_verify_release_gate
 build_one gs_verify_selfhost_smoke
 build_one gs_verify_unicode_nfc
+build_one gs_pure_compile
 
 env -i PATH="" "$DIR/gs_audit_zero_deps.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_zero_deps.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_release_gate.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_selfhost_smoke.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_unicode_nfc.elf" --root "$REPO_ROOT"
+
+# Positive test for gs_pure_compile.elf
+printf 'fn add1(x:int)->int = x+1;\n' > "$WORK/add1.gs"
+env -i PATH="" "$DIR/gs_pure_compile.elf" "$WORK/add1.gs" --entry add1 --compiler "$REPO_ROOT/src/generated/gs-native-linux.elf" --out "$WORK/add1.elf"
+env -i PATH="" "$DIR/gs_pure_compile.elf" --check-elf64 "$WORK/add1.elf"
+echo "PURE_COMPILE_POS=PASS"
 
 # Negative fail-closed tests for gs_audit_zero_deps.elf
 mkdir -p "$WORK/neg_audit/src"
@@ -118,5 +125,14 @@ if env -i PATH="" "$DIR/gs_verify_unicode_nfc.elf" --root "$WORK/neg_nfc_missing
 fi
 echo "NEG_UNICODE_NFC_FAIL_CLOSED=2/2_PASS"
 
-(cd "$DIR" && sha256sum gs_audit_zero_deps.c gs_verify_zero_deps.c gs_verify_release_gate.c gs_verify_selfhost_smoke.c gs_verify_unicode_nfc.c build_and_test.sh MANIFEST.md gs_audit_zero_deps.elf gs_verify_zero_deps.elf gs_verify_release_gate.elf gs_verify_selfhost_smoke.elf gs_verify_unicode_nfc.elf > SHA256SUMS && chmod 0644 SHA256SUMS && sha256sum -c SHA256SUMS)
+# Negative fail-closed tests for gs_pure_compile.elf
+if env -i PATH="" "$DIR/gs_pure_compile.elf" "$WORK/add1.gs" --entry add1 --compiler /bin/sh > "$WORK/neg_pc_dyn.out"; then
+  echo "ERR: gs_pure_compile expected exit 1 on dynamic compiler" >&2; exit 1
+fi
+if env -i PATH="" "$DIR/gs_pure_compile.elf" "$WORK/add1.gs" --entry missing_fn --compiler "$REPO_ROOT/src/generated/gs-native-linux.elf" > "$WORK/neg_pc_miss.out"; then
+  echo "ERR: gs_pure_compile expected exit 1 on missing entry" >&2; exit 1
+fi
+echo "NEG_PURE_COMPILE_FAIL_CLOSED=2/2_PASS"
+
+(cd "$DIR" && sha256sum gs_audit_zero_deps.c gs_verify_zero_deps.c gs_verify_release_gate.c gs_verify_selfhost_smoke.c gs_verify_unicode_nfc.c gs_pure_compile.c build_and_test.sh MANIFEST.md gs_audit_zero_deps.elf gs_verify_zero_deps.elf gs_verify_release_gate.elf gs_verify_selfhost_smoke.elf gs_verify_unicode_nfc.elf gs_pure_compile.elf > SHA256SUMS && chmod 0644 SHA256SUMS && sha256sum -c SHA256SUMS)
 echo "GS_ZERO_LIBC_GENERATORS_BUILD_AND_TEST=PASS"
