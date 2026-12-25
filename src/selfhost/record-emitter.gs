@@ -18,6 +18,7 @@ fn rs_q4(r:int,s:int) -> int =
       d=r3>=256*s ? 1 : 0 in
   a+b+c+d;
 fn rs_f124(v:int) -> int =
+  v<67108864 ? 0 :
   let a=rs_q4(v,4194304) in a*16+rs_q4(v-1073741824*a,262144);
 fn rs_f26(v:int) -> int = (v-67108864*rs_f124(v))>=33554432?1:0;
 fn rs_tg(s:ints,i:int) -> int = rs_get(s,262144+i);
@@ -125,6 +126,7 @@ fn rs_span(s:ints,i:int,g:ints) -> ints
     rs_span_chk(s,i,g,op,rs_tbl(g,op,0),rs_tbl(g,op,1),rs_tbl(g,op,2),rs_tbl(g,op,3),rs_get(s,1),rs_get(g,1),rs_tok(g,i,3),rs_tok(g,i,2),rs_tok(g,i,1));
 
 fn rs_q(v:int) -> int =
+  v<256 ? 0 :
   let a=rs_q4(v,1048576), r1=v-268435456*a,
       b=rs_q4(r1,65536), r2=r1-16777216*b,
       c=rs_q4(r2,4096), r3=r2-1048576*c,

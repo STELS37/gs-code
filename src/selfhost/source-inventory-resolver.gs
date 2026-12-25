@@ -16,20 +16,25 @@ fn dc_zero(s:ints,i:int) -> ints = dc_set2(dc_set2(s,i,0,i+262144,0),i+524288,0,
 fn dc_find_step(old:int,i:int,s:ints,g:ints,id:int) -> int =
  dc_g(g,dc_g(s,970000+i))==id ? i+1 : old;
 fn dc_find(s:ints,g:ints,id:int) -> int =
+ id>=0&&id<65536 ? dc_g(s,973072+id)-1 :
  iterate(dc_find_step,dc_g(g,2),0,s,g,id)-1;
 fn dc_index(s:ints,q:int,g:ints) -> ints =
  dc_g(s,5)!=1 ? s : let p=dc_g(s,2),n=dc_g(g,p+5),root=dc_g(g,p+6),
- id=dc_g(g,p),f=dc_g(g,p+7),end=p+15+11*n in
+ id=dc_g(g,p),f=dc_g(g,p+7),end=p+15+11*n,
+ dup=(id>=0&&id<65536 ? dc_g(s,973072+id) : iterate(dc_find_step,q,0,s,g,id)) in
  n<1||n>4096||root<1||root>n||end>ints_len(g)||id<2||id>dc_g(g,6)+1||
- iterate(dc_find_step,q,0,s,g,id)!=0||dc_g(g,p+3)!=2||dc_g(g,p+4)!=p+15||
+ dup!=0||dc_g(g,p+3)!=2||dc_g(g,p+4)!=p+15||
  f<0||f>20||dc_type(dc_g(g,p+8))==0 ? dc_bad(s) :
- ints_set(dc_set2(s,970000+q,p,2,end),6,dc_g(s,6)+n);
+ let s1=ints_set(dc_set2(s,970000+q,p,2,end),6,dc_g(s,6)+n) in
+ id>=0&&id<65536 ? ints_set(s1,973072+id,q+1) : s1;
 fn dc_dep_owned_go(s:ints,t:int,q:int) -> ints =
  dc_g(s,7)!=1||t!=19&&t!=61&&t!=46||q>=0&&q<1024&&dc_g(s,971024+q)==1 ? s : ints_set(s,7,0);
 
 fn dc_dep_owned(s:ints,j:int,g:ints,p:int) -> ints =
- let row=p+15+11*j in
- dc_dep_owned_go(s,dc_g(g,row),dc_find(s,g,dc_g(g,row+1)));
+ dc_g(s,7)!=1 ? s :
+ let row=p+15+11*j,t=dc_g(g,row) in
+ t!=19&&t!=61&&t!=46 ? s :
+ dc_dep_owned_go(s,t,dc_find(s,g,dc_g(g,row+1)));
 fn dc_byte(x:int) -> bool = x>=0&&x<=255;
 
 fn dc_i32(g:ints,p:int) -> int =
@@ -98,7 +103,7 @@ fn dc_row_mid(s:ints,g:ints,p:int,row:int,loc:int,n:int,out:int,t:int,op:int,slo
  t==43 ? (let r1=dc_g(g,row+1),r2=dc_g(g,row+2),na=dc_g(s,880000+r1),nb=dc_g(s,880000+r2),ha=na>0?(2057+26*(na-1)):0,hb=nb>0?(2057+26*(nb-1)):0,la=dc_ints_len(s,r1),lb=dc_ints_len(s,r2) in
  dc_row_43_go(s,loc,n,out,na,nb,ha,hb,la,lb)) :
  t==17||t==18 ? ints_set(dc_base(s,loc,n,out,op,2),out+3,t==18?1:0):
- (let call=op>=3&&op<=4||op==46,id=dc_g(g,row+1),cq=dc_find(s,g,id),cp=cq>=0&&cq<1024?dc_g(s,970000+cq):0 in
+ (let call=op>=3&&op<=4||op==46,id=dc_g(g,row+1),cq=call?dc_find(s,g,id):-1,cp=cq>=0&&cq<1024?dc_g(s,970000+cq):0 in
  dc_regular_prep(s,g,row,loc,op,n,id,cq,cp,call?1:0))));
 
 fn dc_row_go(s:ints,g:ints,p:int,row:int,loc:int,t:int,op:int,n:int) -> ints =
