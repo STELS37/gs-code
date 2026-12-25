@@ -453,13 +453,12 @@ fn slt_eval_d17_cfg_drift(w:int) -> int
 fn slt_eval_d18_bruteforce(w:int) -> int
   ensures result >= 0 && result <= 300300
   =
-  let w1 = slt_sub_if(w, 2147483648) in
-  let w2 = slt_sub_if(w1, 1073741824) in
-  let w3 = slt_sub_if(w2, 536870912) in
-  let c18 = w3 != w2 ? 1 :
-    (w2 != w1 ? 2 :
-    (w1 != w ? 3 : 0)) in
-  c18 != 0 ? 300000 + c18 * 100 : 0;
+  let q = w < 0 ? -1 : (w >> 29) in
+  q < 0 ? 0 :
+  (q >= 8 ? 300100 :
+  ((q & 1) != 0 ? 300100 :
+  ((q & 2) != 0 ? 300200 :
+  ((q & 4) != 0 ? 300300 : 0))));
 // Slteshka Migration v10 — Module 13: Compact Flat SSRF/DNS-Pinning & Egress DLP Secret-Redaction Guard
 // ABI extension: 7th scalar v10_word (0 = disabled exact v9 passthrough; odd 1..127 = enabled; else -> 99000)
 // Domain 19 (310100..310300): v10_word bits 1..3 (ssrf_metadata_hit, ssrf_private_net, dns_pin_ok)
@@ -470,14 +469,7 @@ fn slt_eval_v10_valid(w:int) -> int
   ensures result == 0 || result == 1
   =
   w == 0 ? 1 :
-  (w < 0 || w > 127 ? 0 :
-  let u1 = slt_sub_if(w, 64) in
-  let u2 = slt_sub_if(u1, 32) in
-  let u3 = slt_sub_if(u2, 16) in
-  let u4 = slt_sub_if(u3, 8) in
-  let u5 = slt_sub_if(u4, 4) in
-  let u6 = slt_sub_if(u5, 2) in
-  u6 == 1 ? 1 : 0);
+  (w < 0 || w > 127 ? 0 : (w & 1));
 
 fn slt_eval_d19_ssrf(w:int) -> int
   ensures result >= 0 && result <= 310300
@@ -491,13 +483,12 @@ fn slt_eval_d19_ssrf(w:int) -> int
 fn slt_eval_d20_dlp_redact(w:int) -> int
   ensures result >= 0 && result <= 320300
   =
-  let u1 = slt_sub_if(w, 64) in
-  let u2 = slt_sub_if(u1, 32) in
-  let u3 = slt_sub_if(u2, 16) in
-  let c20 = u3 != u2 ? 1 :
-    (u2 == u1 ? 2 :
-    (u1 == w ? 3 : 0)) in
-  c20 != 0 ? 320000 + c20 * 100 : 0;
+  let q = w < 0 ? -1 : (w >> 4) in
+  q < 0 ? 320200 :
+  (q >= 8 ? 320100 :
+  ((q & 1) != 0 ? 320100 :
+  ((q & 2) == 0 ? 320200 :
+  ((q & 4) == 0 ? 320300 : 0))));
 // Slteshka Migration v11 — Module 14: Compact Flat Supply-Chain Hash-Pinning & Kill-Switch Burst Guard
 // Reuses 7th scalar v10_word bits 25..31 (bit 25 = 33554432 enables v11; bit 24 & bits 7..23 must be 0 -> 99000)
 // Domain 21 (330100..330300): v10_word bits 26..28 (artifact_signed_ok, hash_pin_ok, provenance_ok)
@@ -507,26 +498,22 @@ fn slt_eval_d20_dlp_redact(w:int) -> int
 fn slt_eval_d21_supply_pin(w:int) -> int
   ensures result >= 0 && result <= 330300
   =
-  let w1 = slt_sub_if(w, 2147483648) in
-  let w2 = slt_sub_if(w1, 1073741824) in
-  let w3 = slt_sub_if(w2, 536870912) in
-  let w4 = slt_sub_if(w3, 268435456) in
-  let w5 = slt_sub_if(w4, 134217728) in
-  let c21 = w5 < 67108864 ? 1 :
-    (w5 == w4 ? 2 :
-    (w4 == w3 ? 3 : 0)) in
-  c21 != 0 ? 330000 + c21 * 100 : 0;
+  let q = w < 0 ? -1 : (w >> 26) in
+  q < 0 ? 330100 :
+  (q >= 64 ? 0 :
+  ((q & 1) == 0 ? 330100 :
+  ((q & 2) == 0 ? 330200 :
+  ((q & 4) == 0 ? 330300 : 0))));
 
 fn slt_eval_d22_killswitch(w:int) -> int
   ensures result >= 0 && result <= 340300
   =
-  let w1 = slt_sub_if(w, 2147483648) in
-  let w2 = slt_sub_if(w1, 1073741824) in
-  let w3 = slt_sub_if(w2, 536870912) in
-  let c22 = w3 != w2 ? 1 :
-    (w2 != w1 ? 2 :
-    (w1 != w ? 3 : 0)) in
-  c22 != 0 ? 340000 + c22 * 100 : 0;
+  let q = w < 0 ? -1 : (w >> 29) in
+  q < 0 ? 0 :
+  (q >= 8 ? 340100 :
+  ((q & 1) != 0 ? 340100 :
+  ((q & 2) != 0 ? 340200 :
+  ((q & 4) != 0 ? 340300 : 0))));
 // Slteshka Migration v12 — Module 15: Compact Flat CRL/OCSP-Stapling & Cross-Tenant Sandbox Guard
 // ABI extension: 8th scalar v12_word (0 = disabled exact v11 passthrough; odd 1..127 = enabled; else -> 99000)
 // Domain 23 (350100..350300): v12_word bits 1..3 (crl_revoked, ocsp_staple_ok, pin_epoch_ok)
@@ -545,13 +532,12 @@ fn slt_eval_d23_crl_ocsp(w:int) -> int
 fn slt_eval_d24_tenant_sandbox(w:int) -> int
   ensures result >= 0 && result <= 360300
   =
-  let u1 = slt_sub_if(w, 64) in
-  let u2 = slt_sub_if(u1, 32) in
-  let u3 = slt_sub_if(u2, 16) in
-  let c24 = u3 != u2 ? 1 :
-    (u2 == u1 ? 2 :
-    (u1 == w ? 3 : 0)) in
-  c24 != 0 ? 360000 + c24 * 100 : 0;
+  let q = w < 0 ? -1 : (w >> 4) in
+  q < 0 ? 360200 :
+  (q >= 8 ? 360100 :
+  ((q & 1) != 0 ? 360100 :
+  ((q & 2) == 0 ? 360200 :
+  ((q & 4) == 0 ? 360300 : 0))));
 // Slteshka Migration v13 — Module 16: Compact Flat Integrity/Attestation Gate & Rate-Burst Containment
 // Reuses 8th scalar v12_word bits 25..31 (bit 25 = 33554432 enables v13; bit 24 & bits 7..23 must be 0 -> 99000)
 // Domain 25 (370100..370300): v12_word bits 26..28 (attest_sig_ok, pcr_quote_ok, enclave_fresh_ok)
@@ -561,26 +547,22 @@ fn slt_eval_d24_tenant_sandbox(w:int) -> int
 fn slt_eval_d25_attest(w:int) -> int
   ensures result >= 0 && result <= 370300
   =
-  let w1 = slt_sub_if(w, 2147483648) in
-  let w2 = slt_sub_if(w1, 1073741824) in
-  let w3 = slt_sub_if(w2, 536870912) in
-  let w4 = slt_sub_if(w3, 268435456) in
-  let w5 = slt_sub_if(w4, 134217728) in
-  let c25 = w5 < 67108864 ? 1 :
-    (w5 == w4 ? 2 :
-    (w4 == w3 ? 3 : 0)) in
-  c25 != 0 ? 370000 + c25 * 100 : 0;
+  let q = w < 0 ? -1 : (w >> 26) in
+  q < 0 ? 370100 :
+  (q >= 64 ? 0 :
+  ((q & 1) == 0 ? 370100 :
+  ((q & 2) == 0 ? 370200 :
+  ((q & 4) == 0 ? 370300 : 0))));
 
 fn slt_eval_d26_burst_contain(w:int) -> int
   ensures result >= 0 && result <= 380300
   =
-  let w1 = slt_sub_if(w, 2147483648) in
-  let w2 = slt_sub_if(w1, 1073741824) in
-  let w3 = slt_sub_if(w2, 536870912) in
-  let c26 = w3 != w2 ? 1 :
-    (w2 != w1 ? 2 :
-    (w1 != w ? 3 : 0)) in
-  c26 != 0 ? 380000 + c26 * 100 : 0;
+  let q = w < 0 ? -1 : (w >> 29) in
+  q < 0 ? 0 :
+  (q >= 8 ? 380100 :
+  ((q & 1) != 0 ? 380100 :
+  ((q & 2) != 0 ? 380200 :
+  ((q & 4) != 0 ? 380300 : 0))));
 // Slteshka Migration v14 — Module 17: Compact Flat Policy-Drift/Sig-Lock & Exfil-Channel Guard
 // ABI extension: 9th scalar v14_word (0 = disabled exact v13 passthrough; odd 1..127 = enabled; else -> 99000)
 // Domain 27 (390100..390300): v14_word bits 1..3 (pol_drift_hit, cfg_sig_lock_ok, pol_epoch_ok)
@@ -599,13 +581,12 @@ fn slt_eval_d27_policy_drift(w:int) -> int
 fn slt_eval_d28_exfil_win(w:int) -> int
   ensures result >= 0 && result <= 400300
   =
-  let u1 = slt_sub_if(w, 64) in
-  let u2 = slt_sub_if(u1, 32) in
-  let u3 = slt_sub_if(u2, 16) in
-  let c28 = u3 != u2 ? 1 :
-    (u2 == u1 ? 2 :
-    (u1 == w ? 3 : 0)) in
-  c28 != 0 ? 400000 + c28 * 100 : 0;
+  let q = w < 0 ? -1 : (w >> 4) in
+  q < 0 ? 400200 :
+  (q >= 8 ? 400100 :
+  ((q & 1) != 0 ? 400100 :
+  ((q & 2) == 0 ? 400200 :
+  ((q & 4) == 0 ? 400300 : 0))));
 // Slteshka Migration v15 — Module 18: Compact Flat SBOM Hash-Pin/Provenance & Syscall-Budget/Priv-Drop Guard
 // Reuses 9th scalar v14_word bits 25..31 (bit 25 = 33554432 enables v15; bit 24 & bits 7..23 must be 0 -> 99000)
 // Domain 29 (410100..410300): v14_word bits 26..28 (sbom_pin_ok, build_prov_ok, repro_hash_ok)
@@ -615,26 +596,22 @@ fn slt_eval_d28_exfil_win(w:int) -> int
 fn slt_eval_d29_sbom_prov(w:int) -> int
   ensures result >= 0 && result <= 410300
   =
-  let w1 = slt_sub_if(w, 2147483648) in
-  let w2 = slt_sub_if(w1, 1073741824) in
-  let w3 = slt_sub_if(w2, 536870912) in
-  let w4 = slt_sub_if(w3, 268435456) in
-  let w5 = slt_sub_if(w4, 134217728) in
-  let c29 = w5 < 67108864 ? 1 :
-    (w5 == w4 ? 2 :
-    (w4 == w3 ? 3 : 0)) in
-  c29 != 0 ? 410000 + c29 * 100 : 0;
+  let q = w < 0 ? -1 : (w >> 26) in
+  q < 0 ? 410100 :
+  (q >= 64 ? 0 :
+  ((q & 1) == 0 ? 410100 :
+  ((q & 2) == 0 ? 410200 :
+  ((q & 4) == 0 ? 410300 : 0))));
 
 fn slt_eval_d30_syscall_priv(w:int) -> int
   ensures result >= 0 && result <= 420300
   =
-  let w1 = slt_sub_if(w, 2147483648) in
-  let w2 = slt_sub_if(w1, 1073741824) in
-  let w3 = slt_sub_if(w2, 536870912) in
-  let c30 = w3 != w2 ? 1 :
-    (w2 != w1 ? 2 :
-    (w1 != w ? 3 : 0)) in
-  c30 != 0 ? 420000 + c30 * 100 : 0;
+  let q = w < 0 ? -1 : (w >> 29) in
+  q < 0 ? 0 :
+  (q >= 8 ? 420100 :
+  ((q & 1) != 0 ? 420100 :
+  ((q & 2) != 0 ? 420200 :
+  ((q & 4) != 0 ? 420300 : 0))));
 // Slteshka Migration v16 — Module 19: Compact Flat Memory-Integrity/ROP-Canary & IPC-Boundary/Peer-Cred Seal
 // ABI extension: 10th scalar v16_word (0 = disabled exact v15 passthrough; odd 1..127 = enabled; else -> 99000)
 // Domain 31 (430100..430300): v16_word bits 1..3 (rop_canary_bad, stack_guard_ok, cfi_seal_ok)
@@ -653,13 +630,12 @@ fn slt_eval_d31_mem_rop(w:int) -> int
 fn slt_eval_d32_ipc_seal(w:int) -> int
   ensures result >= 0 && result <= 440300
   =
-  let u1 = slt_sub_if(w, 64) in
-  let u2 = slt_sub_if(u1, 32) in
-  let u3 = slt_sub_if(u2, 16) in
-  let c32 = u3 != u2 ? 1 :
-    (u2 == u1 ? 2 :
-    (u1 == w ? 3 : 0)) in
-  c32 != 0 ? 440000 + c32 * 100 : 0;
+  let q = w < 0 ? -1 : (w >> 4) in
+  q < 0 ? 440200 :
+  (q >= 8 ? 440100 :
+  ((q & 1) != 0 ? 440100 :
+  ((q & 2) == 0 ? 440200 :
+  ((q & 4) == 0 ? 440300 : 0))));
 // Slteshka Migration v17 — Module 20: Compact Flat Audit-Chain/Log-Seal & Key-Rotation/Replay-Window Guard
 // Reuses 10th scalar v16_word bits 25..31 (bit 25 = 33554432 enables v17; bits 7..24 must be 0 -> 99000)
 // Domain 33 (450100..450300): v16_word bits 26..28 (audit_chain_ok, log_seal_ok, seq_lock_ok)
@@ -669,26 +645,22 @@ fn slt_eval_d32_ipc_seal(w:int) -> int
 fn slt_eval_d33_audit_chain(w:int) -> int
   ensures result >= 0 && result <= 450300
   =
-  let w1 = slt_sub_if(w, 2147483648) in
-  let w2 = slt_sub_if(w1, 1073741824) in
-  let w3 = slt_sub_if(w2, 536870912) in
-  let w4 = slt_sub_if(w3, 268435456) in
-  let w5 = slt_sub_if(w4, 134217728) in
-  let c33 = w5 < 67108864 ? 1 :
-    (w5 == w4 ? 2 :
-    (w4 == w3 ? 3 : 0)) in
-  c33 != 0 ? 450000 + c33 * 100 : 0;
+  let q = w < 0 ? -1 : (w >> 26) in
+  q < 0 ? 450100 :
+  (q >= 64 ? 0 :
+  ((q & 1) == 0 ? 450100 :
+  ((q & 2) == 0 ? 450200 :
+  ((q & 4) == 0 ? 450300 : 0))));
 
 fn slt_eval_d34_keyrot_replay(w:int) -> int
   ensures result >= 0 && result <= 460300
   =
-  let w1 = slt_sub_if(w, 2147483648) in
-  let w2 = slt_sub_if(w1, 1073741824) in
-  let w3 = slt_sub_if(w2, 536870912) in
-  let c34 = w3 != w2 ? 1 :
-    (w2 != w1 ? 2 :
-    (w1 != w ? 3 : 0)) in
-  c34 != 0 ? 460000 + c34 * 100 : 0;
+  let q = w < 0 ? -1 : (w >> 29) in
+  q < 0 ? 0 :
+  (q >= 8 ? 460100 :
+  ((q & 1) != 0 ? 460100 :
+  ((q & 2) != 0 ? 460200 :
+  ((q & 4) != 0 ? 460300 : 0))));
 // Slteshka Migration v18 — Module 21: Compact Flat Firmware/Measured-Boot PCR & Enclave-Attest Guard
 // ABI extension: 11th scalar v18_word (0 = disabled exact v17 passthrough; odd 1..127 = enabled; else -> 99000)
 // Domain 35 (470100..470300): v18_word bits 1..3 (pcr_chain_ok, sboot_lock_ok, fw_sig_ok)
@@ -707,13 +679,12 @@ fn slt_eval_d35_fw_pcr(w:int) -> int
 fn slt_eval_d36_enclave_attest(w:int) -> int
   ensures result >= 0 && result <= 480300
   =
-  let u1 = slt_sub_if(w, 64) in
-  let u2 = slt_sub_if(u1, 32) in
-  let u3 = slt_sub_if(u2, 16) in
-  let c36 = u3 != u2 ? 1 :
-    (u2 == u1 ? 2 :
-    (u1 == w ? 3 : 0)) in
-  c36 != 0 ? 480000 + c36 * 100 : 0;
+  let q = w < 0 ? -1 : (w >> 4) in
+  q < 0 ? 480200 :
+  (q >= 8 ? 480100 :
+  ((q & 1) != 0 ? 480100 :
+  ((q & 2) == 0 ? 480200 :
+  ((q & 4) == 0 ? 480300 : 0))));
 // Slteshka Migration v19 — Module 22: Compact Flat Kmod/eBPF Verifier & DMA/IOMMU Isolation Guard
 // Reuses 11th scalar v18_word bits 25..31 (bit 25 = 33554432 enables v19; bits 7..24 must be 0 -> 99000)
 // Domain 37 (490100..490300): v18_word bits 26..28 (ebpf_verif_ok, kmod_sig_ok, kmod_lock_ok)
@@ -723,26 +694,22 @@ fn slt_eval_d36_enclave_attest(w:int) -> int
 fn slt_eval_d37_kmod_ebpf(w:int) -> int
   ensures result >= 0 && result <= 490300
   =
-  let w1 = slt_sub_if(w, 2147483648) in
-  let w2 = slt_sub_if(w1, 1073741824) in
-  let w3 = slt_sub_if(w2, 536870912) in
-  let w4 = slt_sub_if(w3, 268435456) in
-  let w5 = slt_sub_if(w4, 134217728) in
-  let c37 = w5 < 67108864 ? 1 :
-    (w5 == w4 ? 2 :
-    (w4 == w3 ? 3 : 0)) in
-  c37 != 0 ? 490000 + c37 * 100 : 0;
+  let q = w < 0 ? -1 : (w >> 26) in
+  q < 0 ? 490100 :
+  (q >= 64 ? 0 :
+  ((q & 1) == 0 ? 490100 :
+  ((q & 2) == 0 ? 490200 :
+  ((q & 4) == 0 ? 490300 : 0))));
 
 fn slt_eval_d38_iommu_dma(w:int) -> int
   ensures result >= 0 && result <= 500300
   =
-  let w1 = slt_sub_if(w, 2147483648) in
-  let w2 = slt_sub_if(w1, 1073741824) in
-  let w3 = slt_sub_if(w2, 536870912) in
-  let c38 = w3 != w2 ? 1 :
-    (w2 != w1 ? 2 :
-    (w1 != w ? 3 : 0)) in
-  c38 != 0 ? 500000 + c38 * 100 : 0;
+  let q = w < 0 ? -1 : (w >> 29) in
+  q < 0 ? 0 :
+  (q >= 8 ? 500100 :
+  ((q & 1) != 0 ? 500100 :
+  ((q & 2) != 0 ? 500200 :
+  ((q & 4) != 0 ? 500300 : 0))));
 // Slteshka Migration v20 — Module 23: Compact Flat TLS-Pin/mTLS-Expiry & HW-Watchdog/Tamper Guard
 // ABI extension: 12th scalar v20_word (0 = disabled exact v19 passthrough; odd 1..127 = enabled; else -> 99000)
 // Domain 39 (510100..510300): v20_word bits 1..3 (tls_pin_ok, mtls_exp_ok, cipher_ok)
@@ -761,13 +728,12 @@ fn slt_eval_d39_tls_egress(w:int) -> int
 fn slt_eval_d40_hw_wdt(w:int) -> int
   ensures result >= 0 && result <= 520300
   =
-  let u1 = slt_sub_if(w, 64) in
-  let u2 = slt_sub_if(u1, 32) in
-  let u3 = slt_sub_if(u2, 16) in
-  let c40 = u3 != u2 ? 1 :
-    (u2 == u1 ? 2 :
-    (u1 == w ? 3 : 0)) in
-  c40 != 0 ? 520000 + c40 * 100 : 0;
+  let q = w < 0 ? -1 : (w >> 4) in
+  q < 0 ? 520200 :
+  (q >= 8 ? 520100 :
+  ((q & 1) != 0 ? 520100 :
+  ((q & 2) == 0 ? 520200 :
+  ((q & 4) == 0 ? 520300 : 0))));
 // Slteshka Migration v21 — Module 24: Compact Flat Cgroup-v2/Namespace & Sigstore/Rekor Freshness Guard
 // Reuses 12th scalar v20_word bits 25..31 (bit 25 = 33554432 enables v21; bits 7..24 must be 0 -> 99000)
 // Domain 41 (530100..530300): v20_word bits 26..28 (cgroup2_ok, ns_iso_ok, cap_drop_ok)
@@ -777,26 +743,22 @@ fn slt_eval_d40_hw_wdt(w:int) -> int
 fn slt_eval_d41_cgroup_ns(w:int) -> int
   ensures result >= 0 && result <= 530300
   =
-  let w1 = slt_sub_if(w, 2147483648) in
-  let w2 = slt_sub_if(w1, 1073741824) in
-  let w3 = slt_sub_if(w2, 536870912) in
-  let w4 = slt_sub_if(w3, 268435456) in
-  let w5 = slt_sub_if(w4, 134217728) in
-  let c41 = w5 < 67108864 ? 1 :
-    (w5 == w4 ? 2 :
-    (w4 == w3 ? 3 : 0)) in
-  c41 != 0 ? 530000 + c41 * 100 : 0;
+  let q = w < 0 ? -1 : (w >> 26) in
+  q < 0 ? 530100 :
+  (q >= 64 ? 0 :
+  ((q & 1) == 0 ? 530100 :
+  ((q & 2) == 0 ? 530200 :
+  ((q & 4) == 0 ? 530300 : 0))));
 
 fn slt_eval_d42_sigstore_rekor(w:int) -> int
   ensures result >= 0 && result <= 540300
   =
-  let w1 = slt_sub_if(w, 2147483648) in
-  let w2 = slt_sub_if(w1, 1073741824) in
-  let w3 = slt_sub_if(w2, 536870912) in
-  let c42 = w3 != w2 ? 1 :
-    (w2 != w1 ? 2 :
-    (w1 != w ? 3 : 0)) in
-  c42 != 0 ? 540000 + c42 * 100 : 0;
+  let q = w < 0 ? -1 : (w >> 29) in
+  q < 0 ? 0 :
+  (q >= 8 ? 540100 :
+  ((q & 1) != 0 ? 540100 :
+  ((q & 2) != 0 ? 540200 :
+  ((q & 4) != 0 ? 540300 : 0))));
 // Slteshka Migration v22 — Module 25: Compact Flat MTE/PAC/Shadow-Stack & Secrets-Zeroize/Constant-Time Guard
 // ABI extension: 13th scalar v22_word (0 = disabled exact v21 passthrough; odd 1..127 = enabled; else -> 99000)
 // Domain 43 (550100..550300): v22_word bits 1..3 (mte_tag_ok, pac_sig_ok, shstk_ok)
@@ -815,13 +777,12 @@ fn slt_eval_d43_mte_pac(w:int) -> int
 fn slt_eval_d44_zeroize_ct(w:int) -> int
   ensures result >= 0 && result <= 560300
   =
-  let u1 = slt_sub_if(w, 64) in
-  let u2 = slt_sub_if(u1, 32) in
-  let u3 = slt_sub_if(u2, 16) in
-  let c44 = u3 != u2 ? 1 :
-    (u2 == u1 ? 2 :
-    (u1 == w ? 3 : 0)) in
-  c44 != 0 ? 560000 + c44 * 100 : 0;
+  let q = w < 0 ? -1 : (w >> 4) in
+  q < 0 ? 560200 :
+  (q >= 8 ? 560100 :
+  ((q & 1) != 0 ? 560100 :
+  ((q & 2) == 0 ? 560200 :
+  ((q & 4) == 0 ? 560300 : 0))));
 // Slteshka Migration v23 — Module 26: Compact Flat TEE Attestation/Quote & Merkle-Log/Clock-Rollback Guard
 // Reuses 13th scalar v22_word bits 25..31 (bit 25 = 33554432 enables v23; bits 7..24 must be 0 -> 99000)
 // Domain 45 (570100..570300): v22_word bits 26..28 (tee_att_ok, tee_qt_ok, tee_mrs_ok)
@@ -831,26 +792,22 @@ fn slt_eval_d44_zeroize_ct(w:int) -> int
 fn slt_eval_d45_tee_attest(w:int) -> int
   ensures result >= 0 && result <= 570300
   =
-  let w1 = slt_sub_if(w, 2147483648) in
-  let w2 = slt_sub_if(w1, 1073741824) in
-  let w3 = slt_sub_if(w2, 536870912) in
-  let w4 = slt_sub_if(w3, 268435456) in
-  let w5 = slt_sub_if(w4, 134217728) in
-  let c45 = w5 < 67108864 ? 1 :
-    (w5 == w4 ? 2 :
-    (w4 == w3 ? 3 : 0)) in
-  c45 != 0 ? 570000 + c45 * 100 : 0;
+  let q = w < 0 ? -1 : (w >> 26) in
+  q < 0 ? 570100 :
+  (q >= 64 ? 0 :
+  ((q & 1) == 0 ? 570100 :
+  ((q & 2) == 0 ? 570200 :
+  ((q & 4) == 0 ? 570300 : 0))));
 
 fn slt_eval_d46_merkle_clock(w:int) -> int
   ensures result >= 0 && result <= 580300
   =
-  let w1 = slt_sub_if(w, 2147483648) in
-  let w2 = slt_sub_if(w1, 1073741824) in
-  let w3 = slt_sub_if(w2, 536870912) in
-  let c46 = w3 != w2 ? 1 :
-    (w2 != w1 ? 2 :
-    (w1 != w ? 3 : 0)) in
-  c46 != 0 ? 580000 + c46 * 100 : 0;
+  let q = w < 0 ? -1 : (w >> 29) in
+  q < 0 ? 0 :
+  (q >= 8 ? 580100 :
+  ((q & 1) != 0 ? 580100 :
+  ((q & 2) != 0 ? 580200 :
+  ((q & 4) != 0 ? 580300 : 0))));
 // Slteshka Migration v24 — Module 27: Compact Flat Post-Quantum/Hybrid-KEM & Live-Patch/Kernel-Taint Guard
 // Adds 14th scalar v24_word (0 = exact v23 passthrough; odd 1..127 = enabled; else -> 99000)
 // Domain 47 (590100..590300): v24_word bits 1..3 (pqc_kem_ok, hyb_kex_ok, pq_sig_ok)
@@ -869,13 +826,12 @@ fn slt_eval_d47_pqc_kem(w:int) -> int
 fn slt_eval_d48_livepatch_taint(w:int) -> int
   ensures result >= 0 && result <= 600300
   =
-  let u1 = slt_sub_if(w, 64) in
-  let u2 = slt_sub_if(u1, 32) in
-  let u3 = slt_sub_if(u2, 16) in
-  let c48 = u3 != u2 ? 1 :
-    (u2 == u1 ? 2 :
-    (u1 == w ? 3 : 0)) in
-  c48 != 0 ? 600000 + c48 * 100 : 0;
+  let q = w < 0 ? -1 : (w >> 4) in
+  q < 0 ? 600200 :
+  (q >= 8 ? 600100 :
+  ((q & 1) != 0 ? 600100 :
+  ((q & 2) == 0 ? 600200 :
+  ((q & 4) == 0 ? 600300 : 0))));
 // Slteshka Migration v25 — Module 28 (Jubilee 50 Domains): Compact Flat SBOM/SLSA Reproducible-Build & Cross-Border Residency/DLP Watermark Guard
 // Reuses 14th scalar v24_word bits 25..31 (bit 25 = 33554432 enables v25; bits 7..24 must be 0 -> 99000)
 // Domain 49 (610100..610300): v24_word bits 26..28 (sbom_ok, slsa_ok, repro_ok)
@@ -885,26 +841,22 @@ fn slt_eval_d48_livepatch_taint(w:int) -> int
 fn slt_eval_d49_slsa_repro(w:int) -> int
   ensures result >= 0 && result <= 610300
   =
-  let w1 = slt_sub_if(w, 2147483648) in
-  let w2 = slt_sub_if(w1, 1073741824) in
-  let w3 = slt_sub_if(w2, 536870912) in
-  let w4 = slt_sub_if(w3, 268435456) in
-  let w5 = slt_sub_if(w4, 134217728) in
-  let c49 = w5 < 67108864 ? 1 :
-    (w5 == w4 ? 2 :
-    (w4 == w3 ? 3 : 0)) in
-  c49 != 0 ? 610000 + c49 * 100 : 0;
+  let q = w < 0 ? -1 : (w >> 26) in
+  q < 0 ? 610100 :
+  (q >= 64 ? 0 :
+  ((q & 1) == 0 ? 610100 :
+  ((q & 2) == 0 ? 610200 :
+  ((q & 4) == 0 ? 610300 : 0))));
 
 fn slt_eval_d50_residency_wm(w:int) -> int
   ensures result >= 0 && result <= 620300
   =
-  let w1 = slt_sub_if(w, 2147483648) in
-  let w2 = slt_sub_if(w1, 1073741824) in
-  let w3 = slt_sub_if(w2, 536870912) in
-  let c50 = w3 != w2 ? 1 :
-    (w2 != w1 ? 2 :
-    (w1 != w ? 3 : 0)) in
-  c50 != 0 ? 620000 + c50 * 100 : 0;
+  let q = w < 0 ? -1 : (w >> 29) in
+  q < 0 ? 0 :
+  (q >= 8 ? 620100 :
+  ((q & 1) != 0 ? 620100 :
+  ((q & 2) != 0 ? 620200 :
+  ((q & 4) != 0 ? 620300 : 0))));
 // Slteshka Migration v26 — Module 29 (52 Domains): Compact Flat GPU/DMA IOMMU/PCIe-ACS & eBPF/LSM Hook Tamper Guard
 // Adds 15th scalar v26_word (0 = exact v25 passthrough; odd 1..127 = enabled; else -> 99000)
 // Domain 51 (630100..630300): v26_word bits 1..3 (gpu_iommu_ok, dma_iso_ok, pcie_acs_ok)
@@ -923,13 +875,12 @@ fn slt_eval_d51_gpu_iommu(w:int) -> int
 fn slt_eval_d52_ebpf_lsm(w:int) -> int
   ensures result >= 0 && result <= 640300
   =
-  let u1 = slt_sub_if(w, 64) in
-  let u2 = slt_sub_if(u1, 32) in
-  let u3 = slt_sub_if(u2, 16) in
-  let c52 = u3 != u2 ? 1 :
-    (u2 == u1 ? 2 :
-    (u1 == w ? 3 : 0)) in
-  c52 != 0 ? 640000 + c52 * 100 : 0;
+  let q = w < 0 ? -1 : (w >> 4) in
+  q < 0 ? 640200 :
+  (q >= 8 ? 640100 :
+  ((q & 1) != 0 ? 640100 :
+  ((q & 2) == 0 ? 640200 :
+  ((q & 4) == 0 ? 640300 : 0))));
 // Slteshka Migration v27 — Module 30 (54 Domains): Compact Flat HSM/KMS Rotation-Epoch & DNSSEC/mTLS Staple Guard
 // Reuses 15th scalar v26_word bits 25..31 (bit 25 = 33554432 enables v27; bits 7..24 must be 0 -> 99000)
 // Domain 53 (650100..650300): v26_word bits 26..28 (hsm_ep_ok, kms_rot_ok, split_q_ok)
@@ -939,26 +890,22 @@ fn slt_eval_d52_ebpf_lsm(w:int) -> int
 fn slt_eval_d53_hsm_kms(w:int) -> int
   ensures result >= 0 && result <= 650300
   =
-  let w1 = slt_sub_if(w, 2147483648) in
-  let w2 = slt_sub_if(w1, 1073741824) in
-  let w3 = slt_sub_if(w2, 536870912) in
-  let w4 = slt_sub_if(w3, 268435456) in
-  let w5 = slt_sub_if(w4, 134217728) in
-  let c53 = w5 < 67108864 ? 1 :
-    (w5 == w4 ? 2 :
-    (w4 == w3 ? 3 : 0)) in
-  c53 != 0 ? 650000 + c53 * 100 : 0;
+  let q = w < 0 ? -1 : (w >> 26) in
+  q < 0 ? 650100 :
+  (q >= 64 ? 0 :
+  ((q & 1) == 0 ? 650100 :
+  ((q & 2) == 0 ? 650200 :
+  ((q & 4) == 0 ? 650300 : 0))));
 
 fn slt_eval_d54_dnssec_staple(w:int) -> int
   ensures result >= 0 && result <= 660300
   =
-  let w1 = slt_sub_if(w, 2147483648) in
-  let w2 = slt_sub_if(w1, 1073741824) in
-  let w3 = slt_sub_if(w2, 536870912) in
-  let c54 = w3 != w2 ? 1 :
-    (w2 != w1 ? 2 :
-    (w1 != w ? 3 : 0)) in
-  c54 != 0 ? 660000 + c54 * 100 : 0;
+  let q = w < 0 ? -1 : (w >> 29) in
+  q < 0 ? 0 :
+  (q >= 8 ? 660100 :
+  ((q & 1) != 0 ? 660100 :
+  ((q & 2) != 0 ? 660200 :
+  ((q & 4) != 0 ? 660300 : 0))));
 // Slteshka Migration v28 — Module 31 (56 Domains): Compact Flat Seccomp-BPF/UserNS & Confidential-Computing Quote Guard
 // Reuses 15th scalar v26_word bits 33..39 (bit 33 = 8589934592 enables v28; bit 32 = 4294967296 stays fail-closed -> 99000)
 // Keeps 15-scalar ABI (120 B stdin) due to S5 hard cap (--scalars <= 15); 100% exact 2,432/2,432 v27 compatibility
@@ -973,26 +920,22 @@ fn slt_mask_lo33(w:int) -> int
 fn slt_eval_d55_seccomp_userns(w:int) -> int
   ensures result >= 0 && result <= 670300
   =
-  let a1 = slt_sub_if(w, 549755813888) in
-  let a2 = slt_sub_if(a1, 274877906944) in
-  let a3 = slt_sub_if(a2, 137438953472) in
-  let a4 = slt_sub_if(a3, 68719476736) in
-  let a5 = slt_sub_if(a4, 34359738368) in
-  let c55 = a5 < 17179869184 ? 1 :
-    (a5 == a4 ? 2 :
-    (a4 == a3 ? 3 : 0)) in
-  c55 != 0 ? 670000 + c55 * 100 : 0;
+  let q = w < 0 ? -1 : (w >> 34) in
+  q < 0 ? 670100 :
+  (q >= 64 ? 0 :
+  ((q & 1) == 0 ? 670100 :
+  ((q & 2) == 0 ? 670200 :
+  ((q & 4) == 0 ? 670300 : 0))));
 
 fn slt_eval_d56_cc_attest(w:int) -> int
   ensures result >= 0 && result <= 680300
   =
-  let a1 = slt_sub_if(w, 549755813888) in
-  let a2 = slt_sub_if(a1, 274877906944) in
-  let a3 = slt_sub_if(a2, 137438953472) in
-  let c56 = a3 != a2 ? 1 :
-    (a2 == a1 ? 2 :
-    (a1 == w ? 3 : 0)) in
-  c56 != 0 ? 680000 + c56 * 100 : 0;
+  let q = w < 0 ? -1 : (w >> 37) in
+  q < 0 ? 680200 :
+  (q >= 8 ? 680100 :
+  ((q & 1) != 0 ? 680100 :
+  ((q & 2) == 0 ? 680200 :
+  ((q & 4) == 0 ? 680300 : 0))));
 // Slteshka Migration v29 — Module 32 (58 Domains): Compact Flat CXL/SPDM IDE & IMA/EVM Verity Guard
 // Reuses 15th scalar v26_word bits 41..47 (bit 41 = 2199023255552 enables v29; bit 40 = 1099511627776 stays fail-closed -> 99000)
 // Keeps 15-scalar ABI (120 B stdin) due to S5 hard cap (--scalars <= 15); 100% exact 2,518/2,518 v28 compatibility
@@ -1007,26 +950,22 @@ fn slt_mask_lo41(w:int) -> int
 fn slt_eval_d57_cxl_spdm(w:int) -> int
   ensures result >= 0 && result <= 690300
   =
-  let a1 = slt_sub_if(w, 140737488355328) in
-  let a2 = slt_sub_if(a1, 70368744177664) in
-  let a3 = slt_sub_if(a2, 35184372088832) in
-  let a4 = slt_sub_if(a3, 17592186044416) in
-  let a5 = slt_sub_if(a4, 8796093022208) in
-  let c57 = a5 < 4398046511104 ? 1 :
-    (a5 == a4 ? 2 :
-    (a4 == a3 ? 3 : 0)) in
-  c57 != 0 ? 690000 + c57 * 100 : 0;
+  let q = w < 0 ? -1 : (w >> 42) in
+  q < 0 ? 690100 :
+  (q >= 64 ? 0 :
+  ((q & 1) == 0 ? 690100 :
+  ((q & 2) == 0 ? 690200 :
+  ((q & 4) == 0 ? 690300 : 0))));
 
 fn slt_eval_d58_ima_verity(w:int) -> int
   ensures result >= 0 && result <= 700300
   =
-  let a1 = slt_sub_if(w, 140737488355328) in
-  let a2 = slt_sub_if(a1, 70368744177664) in
-  let a3 = slt_sub_if(a2, 35184372088832) in
-  let c58 = a3 != a2 ? 1 :
-    (a2 == a1 ? 2 :
-    (a1 == w ? 3 : 0)) in
-  c58 != 0 ? 700000 + c58 * 100 : 0;
+  let q = w < 0 ? -1 : (w >> 45) in
+  q < 0 ? 700200 :
+  (q >= 8 ? 700100 :
+  ((q & 1) != 0 ? 700100 :
+  ((q & 2) == 0 ? 700200 :
+  ((q & 4) == 0 ? 700300 : 0))));
 // Slteshka Migration v30 (Jubilee 60 Domains) — Module 33: Compact Flat HW-RoT/Fuse & PQC-Audit/AirGap Quorum Guard
 // Reuses 15th scalar v26_word bits 49..55 (bit 49 = 562949953421312 enables v30; bit 48 = 281474976710656 stays fail-closed -> 99000)
 // Keeps 15-scalar ABI (120 B stdin) due to S5 hard cap (--scalars <= 15); 100% exact 2,604/2,604 v29 compatibility
@@ -1041,26 +980,22 @@ fn slt_mask_lo49(w:int) -> int
 fn slt_eval_d59_rot_fuse(w:int) -> int
   ensures result >= 0 && result <= 710300
   =
-  let a1 = slt_sub_if(w, 36028797018963968) in
-  let a2 = slt_sub_if(a1, 18014398509481984) in
-  let a3 = slt_sub_if(a2, 9007199254740992) in
-  let a4 = slt_sub_if(a3, 4503599627370496) in
-  let a5 = slt_sub_if(a4, 2251799813685248) in
-  let c59 = a5 < 1125899906842624 ? 1 :
-    (a5 == a4 ? 2 :
-    (a4 == a3 ? 3 : 0)) in
-  c59 != 0 ? 710000 + c59 * 100 : 0;
+  let q = w < 0 ? -1 : (w >> 50) in
+  q < 0 ? 710100 :
+  (q >= 64 ? 0 :
+  ((q & 1) == 0 ? 710100 :
+  ((q & 2) == 0 ? 710200 :
+  ((q & 4) == 0 ? 710300 : 0))));
 
 fn slt_eval_d60_pqc_airgap(w:int) -> int
   ensures result >= 0 && result <= 720300
   =
-  let a1 = slt_sub_if(w, 36028797018963968) in
-  let a2 = slt_sub_if(a1, 18014398509481984) in
-  let a3 = slt_sub_if(a2, 9007199254740992) in
-  let c60 = a3 != a2 ? 1 :
-    (a2 == a1 ? 2 :
-    (a1 == w ? 3 : 0)) in
-  c60 != 0 ? 720000 + c60 * 100 : 0;
+  let q = w < 0 ? -1 : (w >> 53) in
+  q < 0 ? 720200 :
+  (q >= 8 ? 720100 :
+  ((q & 1) != 0 ? 720100 :
+  ((q & 2) == 0 ? 720200 :
+  ((q & 4) == 0 ? 720300 : 0))));
 // Slteshka Migration v31 (62 Domains) — Module 34: Compact Flat Kernel Lockdown/ModSig & SPIFFE/SVID Guard
 // Safe overflow-free expansion: v26_word bit 56 (72057594037927936) stays fail-closed -> 99000
 // Reuses free upper bits of 14th scalar v24_word bits 33..39 (bit 33 = 8589934592 enables v31; bit 32 = 4294967296 stays fail-closed -> 99000)
@@ -1072,26 +1007,22 @@ fn slt_eval_d60_pqc_airgap(w:int) -> int
 fn slt_eval_d61_lockdown_modsig(w:int) -> int
   ensures result >= 0 && result <= 730300
   =
-  let a1 = slt_sub_if(w, 549755813888) in
-  let a2 = slt_sub_if(a1, 274877906944) in
-  let a3 = slt_sub_if(a2, 137438953472) in
-  let a4 = slt_sub_if(a3, 68719476736) in
-  let a5 = slt_sub_if(a4, 34359738368) in
-  let c61 = a5 < 17179869184 ? 1 :
-    (a5 == a4 ? 2 :
-    (a4 == a3 ? 3 : 0)) in
-  c61 != 0 ? 730000 + c61 * 100 : 0;
+  let q = w < 0 ? -1 : (w >> 34) in
+  q < 0 ? 730100 :
+  (q >= 64 ? 0 :
+  ((q & 1) == 0 ? 730100 :
+  ((q & 2) == 0 ? 730200 :
+  ((q & 4) == 0 ? 730300 : 0))));
 
 fn slt_eval_d62_spiffe_svid(w:int) -> int
   ensures result >= 0 && result <= 740300
   =
-  let a1 = slt_sub_if(w, 549755813888) in
-  let a2 = slt_sub_if(a1, 274877906944) in
-  let a3 = slt_sub_if(a2, 137438953472) in
-  let c62 = a3 != a2 ? 1 :
-    (a2 == a1 ? 2 :
-    (a1 == w ? 3 : 0)) in
-  c62 != 0 ? 740000 + c62 * 100 : 0;
+  let q = w < 0 ? -1 : (w >> 37) in
+  q < 0 ? 740200 :
+  (q >= 8 ? 740100 :
+  ((q & 1) != 0 ? 740100 :
+  ((q & 2) == 0 ? 740200 :
+  ((q & 4) == 0 ? 740300 : 0))));
 // Slteshka Migration v32 (64 Domains) — Module 35: Compact Flat AI-Enclave/Weight-Pin & KASAN/ECC Containment Guard
 // Reuses free upper bits of 14th scalar v24_word bits 41..47 (bit 41 = 2199023255552 enables v32; bit 40 = 1099511627776 stays fail-closed -> 99000)
 // Reuses existing slt_mask_lo41 from mod_cxl_ima_guard.gs; keeps 15-scalar ABI (120 B stdin)
@@ -1102,26 +1033,22 @@ fn slt_eval_d62_spiffe_svid(w:int) -> int
 fn slt_eval_d63_ai_enclave(w:int) -> int
   ensures result >= 0 && result <= 750300
   =
-  let a1 = slt_sub_if(w, 140737488355328) in
-  let a2 = slt_sub_if(a1, 70368744177664) in
-  let a3 = slt_sub_if(a2, 35184372088832) in
-  let a4 = slt_sub_if(a3, 17592186044416) in
-  let a5 = slt_sub_if(a4, 8796093022208) in
-  let c63 = a5 < 4398046511104 ? 1 :
-    (a5 == a4 ? 2 :
-    (a4 == a3 ? 3 : 0)) in
-  c63 != 0 ? 750000 + c63 * 100 : 0;
+  let q = w < 0 ? -1 : (w >> 42) in
+  q < 0 ? 750100 :
+  (q >= 64 ? 0 :
+  ((q & 1) == 0 ? 750100 :
+  ((q & 2) == 0 ? 750200 :
+  ((q & 4) == 0 ? 750300 : 0))));
 
 fn slt_eval_d64_kasan_ecc(w:int) -> int
   ensures result >= 0 && result <= 760300
   =
-  let a1 = slt_sub_if(w, 140737488355328) in
-  let a2 = slt_sub_if(a1, 70368744177664) in
-  let a3 = slt_sub_if(a2, 35184372088832) in
-  let c64 = a3 != a2 ? 1 :
-    (a2 == a1 ? 2 :
-    (a1 == w ? 3 : 0)) in
-  c64 != 0 ? 760000 + c64 * 100 : 0;
+  let q = w < 0 ? -1 : (w >> 45) in
+  q < 0 ? 760200 :
+  (q >= 8 ? 760100 :
+  ((q & 1) != 0 ? 760100 :
+  ((q & 2) == 0 ? 760200 :
+  ((q & 4) == 0 ? 760300 : 0))));
 // Slteshka Migration v33 (66 Domains) — Module 36: Compact Flat Multi-Cloud KMS/BYOK & Schema-Drift/Nonce Guard
 // Reuses free upper bits of 14th scalar v24_word bits 49..55 (bit 49 = 562949953421312 enables v33; bit 48 = 281474976710656 stays fail-closed -> 99000)
 // Reuses existing slt_mask_lo49 from mod_rot_pqc60_guard.gs; keeps 15-scalar ABI (120 B stdin)
@@ -1132,26 +1059,22 @@ fn slt_eval_d64_kasan_ecc(w:int) -> int
 fn slt_eval_d65_kms_byok(w:int) -> int
   ensures result >= 0 && result <= 770300
   =
-  let a1 = slt_sub_if(w, 36028797018963968) in
-  let a2 = slt_sub_if(a1, 18014398509481984) in
-  let a3 = slt_sub_if(a2, 9007199254740992) in
-  let a4 = slt_sub_if(a3, 4503599627370496) in
-  let a5 = slt_sub_if(a4, 2251799813685248) in
-  let c65 = a5 < 1125899906842624 ? 1 :
-    (a5 == a4 ? 2 :
-    (a4 == a3 ? 3 : 0)) in
-  c65 != 0 ? 770000 + c65 * 100 : 0;
+  let q = w < 0 ? -1 : (w >> 50) in
+  q < 0 ? 770100 :
+  (q >= 64 ? 0 :
+  ((q & 1) == 0 ? 770100 :
+  ((q & 2) == 0 ? 770200 :
+  ((q & 4) == 0 ? 770300 : 0))));
 
 fn slt_eval_d66_schema_nonce(w:int) -> int
   ensures result >= 0 && result <= 780300
   =
-  let a1 = slt_sub_if(w, 36028797018963968) in
-  let a2 = slt_sub_if(a1, 18014398509481984) in
-  let a3 = slt_sub_if(a2, 9007199254740992) in
-  let c66 = a3 != a2 ? 1 :
-    (a2 == a1 ? 2 :
-    (a1 == w ? 3 : 0)) in
-  c66 != 0 ? 780000 + c66 * 100 : 0;
+  let q = w < 0 ? -1 : (w >> 53) in
+  q < 0 ? 780200 :
+  (q >= 8 ? 780100 :
+  ((q & 1) != 0 ? 780100 :
+  ((q & 2) == 0 ? 780200 :
+  ((q & 4) == 0 ? 780300 : 0))));
 
 // Slteshka Migration v34 (68 Domains) — Module 37: Compact Flat Cosign/Rekor & Raft Split-Brain Fence Guard
 // Safe overflow-free expansion: v24_word bit 56 & v26_word bit 56 stay fail-closed -> 99000
@@ -1164,18 +1087,15 @@ fn slt_eval_d66_schema_nonce(w:int) -> int
 fn slt_eval_d67_d68_cosign_raft(w:int) -> int
   ensures result >= 0 && result <= 800300
   =
-  let a1 = slt_sub_if(w, 549755813888) in
-  let a2 = slt_sub_if(a1, 274877906944) in
-  let a3 = slt_sub_if(a2, 137438953472) in
-  let a4 = slt_sub_if(a3, 68719476736) in
-  let a5 = slt_sub_if(a4, 34359738368) in
-  let c67 = a5 < 17179869184 ? 1 :
-    (a5 == a4 ? 2 :
-    (a4 == a3 ? 3 : 0)) in
-  c67 != 0 ? 790000 + c67 * 100 :
-    (a3 != a2 ? 800100 :
-    (a2 == a1 ? 800200 :
-    (a1 == w ? 800300 : 0)));
+  let q = w < 0 ? -1 : (w >> 34) in
+  q < 0 ? 790100 :
+  (q >= 64 ? 800100 :
+  ((q & 1) == 0 ? 790100 :
+  ((q & 2) == 0 ? 790200 :
+  ((q & 4) == 0 ? 790300 :
+  ((q & 8) != 0 ? 800100 :
+  ((q & 16) == 0 ? 800200 :
+  ((q & 32) == 0 ? 800300 : 0)))))));
 
 
 // Slteshka Migration v35 (70 Domains — Jubilee) — Module 38: Compact Flat eBPF XDP/Ringbuf & TPM 2.0 PCR Quote Fence
@@ -1189,18 +1109,15 @@ fn slt_eval_d67_d68_cosign_raft(w:int) -> int
 fn slt_eval_d69_d70_ebpf_tpm(w:int) -> int
   ensures result >= 0 && result <= 820300
   =
-  let a1 = slt_sub_if(w, 140737488355328) in
-  let a2 = slt_sub_if(a1, 70368744177664) in
-  let a3 = slt_sub_if(a2, 35184372088832) in
-  let a4 = slt_sub_if(a3, 17592186044416) in
-  let a5 = slt_sub_if(a4, 8796093022208) in
-  let c69 = a5 < 4398046511104 ? 1 :
-    (a5 == a4 ? 2 :
-    (a4 == a3 ? 3 : 0)) in
-  c69 != 0 ? 810000 + c69 * 100 :
-    (a3 != a2 ? 820100 :
-    (a2 == a1 ? 820200 :
-    (a1 == w ? 820300 : 0)));
+  let q = w < 0 ? -1 : (w >> 42) in
+  q < 0 ? 810100 :
+  (q >= 64 ? 820100 :
+  ((q & 1) == 0 ? 810100 :
+  ((q & 2) == 0 ? 810200 :
+  ((q & 4) == 0 ? 810300 :
+  ((q & 8) != 0 ? 820100 :
+  ((q & 16) == 0 ? 820200 :
+  ((q & 32) == 0 ? 820300 : 0)))))));
 
 
 // Slteshka Migration v36 (72 Domains) — Module 39: Compact Flat DNSSEC/RPKI & IAM JIT/Break-Glass Fence
@@ -1214,18 +1131,15 @@ fn slt_eval_d69_d70_ebpf_tpm(w:int) -> int
 fn slt_eval_d71_d72_dns_iam(w:int) -> int
   ensures result >= 0 && result <= 840300
   =
-  let a1 = slt_sub_if(w, 36028797018963968) in
-  let a2 = slt_sub_if(a1, 18014398509481984) in
-  let a3 = slt_sub_if(a2, 9007199254740992) in
-  let a4 = slt_sub_if(a3, 4503599627370496) in
-  let a5 = slt_sub_if(a4, 2251799813685248) in
-  let c71 = a5 < 1125899906842624 ? 1 :
-    (a5 == a4 ? 2 :
-    (a4 == a3 ? 3 : 0)) in
-  c71 != 0 ? 830000 + c71 * 100 :
-    (a3 != a2 ? 840100 :
-    (a2 == a1 ? 840200 :
-    (a1 == w ? 840300 : 0)));
+  let q = w < 0 ? -1 : (w >> 50) in
+  q < 0 ? 830100 :
+  (q >= 64 ? 840100 :
+  ((q & 1) == 0 ? 830100 :
+  ((q & 2) == 0 ? 830200 :
+  ((q & 4) == 0 ? 830300 :
+  ((q & 8) != 0 ? 840100 :
+  ((q & 16) == 0 ? 840200 :
+  ((q & 32) == 0 ? 840300 : 0)))))));
 
 
 // Slteshka Migration v37 (74 Domains) — Module 40: Compact Flat OTLP PII-Scrub/Span-Sig & WASM Sandbox Fence
@@ -1239,18 +1153,15 @@ fn slt_eval_d71_d72_dns_iam(w:int) -> int
 fn slt_eval_d73_d74_otlp_wasm(w:int) -> int
   ensures result >= 0 && result <= 860300
   =
-  let a1 = slt_sub_if(w, 549755813888) in
-  let a2 = slt_sub_if(a1, 274877906944) in
-  let a3 = slt_sub_if(a2, 137438953472) in
-  let a4 = slt_sub_if(a3, 68719476736) in
-  let a5 = slt_sub_if(a4, 34359738368) in
-  let c73 = a5 < 17179869184 ? 1 :
-    (a5 == a4 ? 2 :
-    (a4 == a3 ? 3 : 0)) in
-  c73 != 0 ? 850000 + c73 * 100 :
-    (a3 != a2 ? 860100 :
-    (a2 == a1 ? 860200 :
-    (a1 == w ? 860300 : 0)));
+  let q = w < 0 ? -1 : (w >> 34) in
+  q < 0 ? 850100 :
+  (q >= 64 ? 860100 :
+  ((q & 1) == 0 ? 850100 :
+  ((q & 2) == 0 ? 850200 :
+  ((q & 4) == 0 ? 850300 :
+  ((q & 8) != 0 ? 860100 :
+  ((q & 16) == 0 ? 860200 :
+  ((q & 32) == 0 ? 860300 : 0)))))));
 
 // Slteshka Migration v38 (76 Domains) — Module 41: Compact Flat FIPS 140-3 & gRPC/HTTP2 Guard
 // Safe overflow-free expansion: v20_word bits 32/40/48/56 & v22/v24/v26 bits 32/40/48/56 stay fail-closed -> 99000
@@ -1263,18 +1174,15 @@ fn slt_eval_d73_d74_otlp_wasm(w:int) -> int
 fn slt_eval_d75_d76_fips_grpc(w:int) -> int
   ensures result >= 0 && result <= 880300
   =
-  let a1 = slt_sub_if(w, 140737488355328) in
-  let a2 = slt_sub_if(a1, 70368744177664) in
-  let a3 = slt_sub_if(a2, 35184372088832) in
-  let a4 = slt_sub_if(a3, 17592186044416) in
-  let a5 = slt_sub_if(a4, 8796093022208) in
-  let c75 = a5 < 4398046511104 ? 1 :
-    (a5 == a4 ? 2 :
-    (a4 == a3 ? 3 : 0)) in
-  c75 != 0 ? 870000 + c75 * 100 :
-    (a3 != a2 ? 880100 :
-    (a2 == a1 ? 880200 :
-    (a1 == w ? 880300 : 0)));
+  let q = w < 0 ? -1 : (w >> 42) in
+  q < 0 ? 870100 :
+  (q >= 64 ? 880100 :
+  ((q & 1) == 0 ? 870100 :
+  ((q & 2) == 0 ? 870200 :
+  ((q & 4) == 0 ? 870300 :
+  ((q & 8) != 0 ? 880100 :
+  ((q & 16) == 0 ? 880200 :
+  ((q & 32) == 0 ? 880300 : 0)))))));
 // Slteshka Migration v39 (78 Domains) — Module 42: Compact Flat SRI/CSP-Nonce & QUIC/HTTP3 Guard
 // Safe overflow-free expansion: v20_word bits 32/40/48/56 & v22/v24/v26 bits 32/40/48/56 stay fail-closed -> 99000
 // Uses free upper bits of 12th scalar v20_word bits 49..55 (bit 49 = 562949953421312 enables v39; bit 48 = 281474976710656 fail-closed -> 99000)
@@ -1286,18 +1194,15 @@ fn slt_eval_d75_d76_fips_grpc(w:int) -> int
 fn slt_eval_d77_d78_sri_quic(w:int) -> int
   ensures result >= 0 && result <= 900300
   =
-  let a1 = slt_sub_if(w, 36028797018963968) in
-  let a2 = slt_sub_if(a1, 18014398509481984) in
-  let a3 = slt_sub_if(a2, 9007199254740992) in
-  let a4 = slt_sub_if(a3, 4503599627370496) in
-  let a5 = slt_sub_if(a4, 2251799813685248) in
-  let c77 = a5 < 1125899906842624 ? 1 :
-    (a5 == a4 ? 2 :
-    (a4 == a3 ? 3 : 0)) in
-  c77 != 0 ? 890000 + c77 * 100 :
-    (a3 != a2 ? 900100 :
-    (a2 == a1 ? 900200 :
-    (a1 == w ? 900300 : 0)));
+  let q = w < 0 ? -1 : (w >> 50) in
+  q < 0 ? 890100 :
+  (q >= 64 ? 900100 :
+  ((q & 1) == 0 ? 890100 :
+  ((q & 2) == 0 ? 890200 :
+  ((q & 4) == 0 ? 890300 :
+  ((q & 8) != 0 ? 900100 :
+  ((q & 16) == 0 ? 900200 :
+  ((q & 32) == 0 ? 900300 : 0)))))));
 // Slteshka Migration v40 (Jubilee 80 Domains) — Module 43: Compact Flat BGP RPKI/ASPA & FW Anti-Rollback Guard
 // Safe overflow-free expansion: v10_word bit 32 & 40 & v20/v22/v24/v26 boundary bits stay fail-closed -> 99000
 // Uses free upper bits of 7th scalar v10_word bits 33..39 (bit 33 = 8589934592 enables v40; bit 32 = 4294967296 fail-closed -> 99000)
@@ -1321,18 +1226,15 @@ fn slt_v40_lo25(w:int) -> int =
 fn slt_eval_d79_d80_bgp_fw(w:int) -> int
   ensures result >= 0 && result <= 920300
   =
-  let a1 = slt_sub_if(w, 549755813888) in
-  let a2 = slt_sub_if(a1, 274877906944) in
-  let a3 = slt_sub_if(a2, 137438953472) in
-  let a4 = slt_sub_if(a3, 68719476736) in
-  let a5 = slt_sub_if(a4, 34359738368) in
-  let c79 = a5 < 17179869184 ? 1 :
-    (a5 == a4 ? 2 :
-    (a4 == a3 ? 3 : 0)) in
-  c79 != 0 ? 910000 + c79 * 100 :
-    (a3 != a2 ? 920100 :
-    (a2 == a1 ? 920200 :
-    (a1 == w ? 920300 : 0)));
+  let q = w < 0 ? -1 : (w >> 34) in
+  q < 0 ? 910100 :
+  (q >= 64 ? 920100 :
+  ((q & 1) == 0 ? 910100 :
+  ((q & 2) == 0 ? 910200 :
+  ((q & 4) == 0 ? 910300 :
+  ((q & 8) != 0 ? 920100 :
+  ((q & 16) == 0 ? 920200 :
+  ((q & 32) == 0 ? 920300 : 0)))))));
 // Slteshka Migration v41 (82 Domains) — Module 44: Compact Flat OAuth2.1 PKCE/DPoP & SAML/OIDC Guard
 // Safe overflow-free expansion: v10_word bits 32/40/48/56 stay fail-closed -> 99000
 // Uses free upper bits of 7th scalar v10_word bits 41..47 (bit 41 = 2199023255552 enables v41; bit 40 = 1099511627776 fail-closed -> 99000)
@@ -1359,18 +1261,15 @@ fn slt_v41_lo25(w:int) -> int =
 fn slt_eval_d81_d82_oauth_saml(w:int) -> int
   ensures result >= 0 && result <= 940300
   =
-  let a1 = slt_sub_if(w, 140737488355328) in
-  let a2 = slt_sub_if(a1, 70368744177664) in
-  let a3 = slt_sub_if(a2, 35184372088832) in
-  let a4 = slt_sub_if(a3, 17592186044416) in
-  let a5 = slt_sub_if(a4, 8796093022208) in
-  let c81 = a5 < 4398046511104 ? 1 :
-    (a5 == a4 ? 2 :
-    (a4 == a3 ? 3 : 0)) in
-  c81 != 0 ? 930000 + c81 * 100 :
-    (a3 != a2 ? 940100 :
-    (a2 == a1 ? 940200 :
-    (a1 == w ? 940300 : 0)));
+  let q = w < 0 ? -1 : (w >> 42) in
+  q < 0 ? 930100 :
+  (q >= 64 ? 940100 :
+  ((q & 1) == 0 ? 930100 :
+  ((q & 2) == 0 ? 930200 :
+  ((q & 4) == 0 ? 930300 :
+  ((q & 8) != 0 ? 940100 :
+  ((q & 16) == 0 ? 940200 :
+  ((q & 32) == 0 ? 940300 : 0)))))));
 // Slteshka Migration v42 (84 Domains) — Module 45: Compact Flat SCIM2.0 & LDAP/LDAPS Guard
 // Safe overflow-free expansion: v10_word bits 32/40/48/56 stay fail-closed -> 99000
 // Uses free upper bits of 7th scalar v10_word bits 49..55 (bit 49 = 562949953421312 enables v42; bit 48 = 281474976710656 fail-closed -> 99000)
@@ -1400,18 +1299,15 @@ fn slt_v42_lo25(w:int) -> int =
 fn slt_eval_d83_d84_scim_ldap(w:int) -> int
   ensures result >= 0 && result <= 960300
   =
-  let a1 = slt_sub_if(w, 36028797018963968) in
-  let a2 = slt_sub_if(a1, 18014398509481984) in
-  let a3 = slt_sub_if(a2, 9007199254740992) in
-  let a4 = slt_sub_if(a3, 4503599627370496) in
-  let a5 = slt_sub_if(a4, 2251799813685248) in
-  let c83 = a5 < 1125899906842624 ? 1 :
-    (a5 == a4 ? 2 :
-    (a4 == a3 ? 3 : 0)) in
-  c83 != 0 ? 950000 + c83 * 100 :
-    (a3 != a2 ? 960100 :
-    (a2 == a1 ? 960200 :
-    (a1 == w ? 960300 : 0)));
+  let q = w < 0 ? -1 : (w >> 50) in
+  q < 0 ? 950100 :
+  (q >= 64 ? 960100 :
+  ((q & 1) == 0 ? 950100 :
+  ((q & 2) == 0 ? 950200 :
+  ((q & 4) == 0 ? 950300 :
+  ((q & 8) != 0 ? 960100 :
+  ((q & 16) == 0 ? 960200 :
+  ((q & 32) == 0 ? 960300 : 0)))))));
 // Slteshka Migration v43 (86 Domains) — Module 46: Compact Flat CSP/SRI & CORS/CSRF Guard
 // Safe overflow-free expansion: v12_word bits 32/40/48/56 stay fail-closed -> 99000
 // Uses free upper bits of 8th scalar v12_word bits 33..39 (bit 33 = 8589934592 enables v43; bit 32 = 4294967296 fail-closed -> 99000)
@@ -1435,18 +1331,15 @@ fn slt_v43_lo25(w:int) -> int =
 fn slt_eval_d85_d86_csp_cors(w:int) -> int
   ensures result >= 0 && result <= 980300
   =
-  let a1 = slt_sub_if(w, 549755813888) in
-  let a2 = slt_sub_if(a1, 274877906944) in
-  let a3 = slt_sub_if(a2, 137438953472) in
-  let a4 = slt_sub_if(a3, 68719476736) in
-  let a5 = slt_sub_if(a4, 34359738368) in
-  let c85 = a5 < 17179869184 ? 1 :
-    (a5 == a4 ? 2 :
-    (a4 == a3 ? 3 : 0)) in
-  c85 != 0 ? 970000 + c85 * 100 :
-    (a3 != a2 ? 980100 :
-    (a2 == a1 ? 980200 :
-    (a1 == w ? 980300 : 0)));
+  let q = w < 0 ? -1 : (w >> 34) in
+  q < 0 ? 970100 :
+  (q >= 64 ? 980100 :
+  ((q & 1) == 0 ? 970100 :
+  ((q & 2) == 0 ? 970200 :
+  ((q & 4) == 0 ? 970300 :
+  ((q & 8) != 0 ? 980100 :
+  ((q & 16) == 0 ? 980200 :
+  ((q & 32) == 0 ? 980300 : 0)))))));
 
 // Slteshka Migration v44 (88 Domains) — Module 47: Compact Flat GraphQL & WebSocket Guard
 // Safe overflow-free expansion: v12_word bits 32/40/48/56 stay fail-closed -> 99000
@@ -1474,18 +1367,15 @@ fn slt_v44_lo25(w:int) -> int =
 fn slt_eval_d87_d88_gql_ws(w:int) -> int
   ensures result >= 0 && result <= 1000300
   =
-  let a1 = slt_sub_if(w, 140737488355328) in
-  let a2 = slt_sub_if(a1, 70368744177664) in
-  let a3 = slt_sub_if(a2, 35184372088832) in
-  let a4 = slt_sub_if(a3, 17592186044416) in
-  let a5 = slt_sub_if(a4, 8796093022208) in
-  let c87 = a5 < 4398046511104 ? 1 :
-    (a5 == a4 ? 2 :
-    (a4 == a3 ? 3 : 0)) in
-  c87 != 0 ? 990000 + c87 * 100 :
-    (a3 != a2 ? 1000100 :
-    (a2 == a1 ? 1000200 :
-    (a1 == w ? 1000300 : 0)));
+  let q = w < 0 ? -1 : (w >> 42) in
+  q < 0 ? 990100 :
+  (q >= 64 ? 1000100 :
+  ((q & 1) == 0 ? 990100 :
+  ((q & 2) == 0 ? 990200 :
+  ((q & 4) == 0 ? 990300 :
+  ((q & 8) != 0 ? 1000100 :
+  ((q & 16) == 0 ? 1000200 :
+  ((q & 32) == 0 ? 1000300 : 0)))))));
 
 // Slteshka Migration v45 (90 Domains) — Module 48: Compact Flat JWT & Webhook Replay Guard
 // Safe overflow-free expansion: v12_word bits 32/40/48/56 stay fail-closed -> 99000
@@ -1516,18 +1406,15 @@ fn slt_v45_lo25(w:int) -> int =
 fn slt_eval_d89_d90_jwt_wh(w:int) -> int
   ensures result >= 0 && result <= 1020300
   =
-  let a1 = slt_sub_if(w, 36028797018963968) in
-  let a2 = slt_sub_if(a1, 18014398509481984) in
-  let a3 = slt_sub_if(a2, 9007199254740992) in
-  let a4 = slt_sub_if(a3, 4503599627370496) in
-  let a5 = slt_sub_if(a4, 2251799813685248) in
-  let c89 = a5 < 1125899906842624 ? 1 :
-    (a5 == a4 ? 2 :
-    (a4 == a3 ? 3 : 0)) in
-  c89 != 0 ? 1010000 + c89 * 100 :
-    (a3 != a2 ? 1020100 :
-    (a2 == a1 ? 1020200 :
-    (a1 == w ? 1020300 : 0)));
+  let q = w < 0 ? -1 : (w >> 50) in
+  q < 0 ? 1010100 :
+  (q >= 64 ? 1020100 :
+  ((q & 1) == 0 ? 1010100 :
+  ((q & 2) == 0 ? 1010200 :
+  ((q & 4) == 0 ? 1010300 :
+  ((q & 8) != 0 ? 1020100 :
+  ((q & 16) == 0 ? 1020200 :
+  ((q & 32) == 0 ? 1020300 : 0)))))));
 
 // Slteshka Migration v46 (92 Domains) — Module 49: Compact Flat SSH Cert & Bastion Guard
 // Safe overflow-free expansion: v14_word bits 32/40/48/56 stay fail-closed -> 99000
@@ -1552,18 +1439,15 @@ fn slt_v46_lo25(w:int) -> int =
 fn slt_eval_d91_d92_ssh_bastion(w:int) -> int
   ensures result >= 0 && result <= 1040300
   =
-  let a1 = slt_sub_if(w, 549755813888) in
-  let a2 = slt_sub_if(a1, 274877906944) in
-  let a3 = slt_sub_if(a2, 137438953472) in
-  let a4 = slt_sub_if(a3, 68719476736) in
-  let a5 = slt_sub_if(a4, 34359738368) in
-  let c91 = a5 < 17179869184 ? 1 :
-    (a5 == a4 ? 2 :
-    (a4 == a3 ? 3 : 0)) in
-  c91 != 0 ? 1030000 + c91 * 100 :
-    (a3 != a2 ? 1040100 :
-    (a2 == a1 ? 1040200 :
-    (a1 == w ? 1040300 : 0)));
+  let q = w < 0 ? -1 : (w >> 34) in
+  q < 0 ? 1030100 :
+  (q >= 64 ? 1040100 :
+  ((q & 1) == 0 ? 1030100 :
+  ((q & 2) == 0 ? 1030200 :
+  ((q & 4) == 0 ? 1030300 :
+  ((q & 8) != 0 ? 1040100 :
+  ((q & 16) == 0 ? 1040200 :
+  ((q & 32) == 0 ? 1040300 : 0)))))));
 
 // Slteshka Migration v47 (94 Domains) — Module 50: Compact Flat K8s RBAC & Container Escape Guard
 // Safe overflow-free expansion: v14_word bits 32/40/48/56 stay fail-closed -> 99000
@@ -1591,18 +1475,15 @@ fn slt_v47_lo25(w:int) -> int =
 fn slt_eval_d93_d94_k8s_rbac(w:int) -> int
   ensures result >= 0 && result <= 1060300
   =
-  let a1 = slt_sub_if(w, 140737488355328) in
-  let a2 = slt_sub_if(a1, 70368744177664) in
-  let a3 = slt_sub_if(a2, 35184372088832) in
-  let a4 = slt_sub_if(a3, 17592186044416) in
-  let a5 = slt_sub_if(a4, 8796093022208) in
-  let c93 = a5 < 4398046511104 ? 1 :
-    (a5 == a4 ? 2 :
-    (a4 == a3 ? 3 : 0)) in
-  c93 != 0 ? 1050000 + c93 * 100 :
-    (a3 != a2 ? 1060100 :
-    (a2 == a1 ? 1060200 :
-    (a1 == w ? 1060300 : 0)));
+  let q = w < 0 ? -1 : (w >> 42) in
+  q < 0 ? 1050100 :
+  (q >= 64 ? 1060100 :
+  ((q & 1) == 0 ? 1050100 :
+  ((q & 2) == 0 ? 1050200 :
+  ((q & 4) == 0 ? 1050300 :
+  ((q & 8) != 0 ? 1060100 :
+  ((q & 16) == 0 ? 1060200 :
+  ((q & 32) == 0 ? 1060300 : 0)))))));
 
 // Slteshka Migration v48 (96 Domains) — Module 51: Compact Flat Envoy/Istio Service-Mesh Guard
 // Safe overflow-free expansion: v14_word bits 32/40/48/56 stay fail-closed -> 99000
@@ -1633,18 +1514,15 @@ fn slt_v48_lo25(w:int) -> int =
 fn slt_eval_d95_d96_mesh(w:int) -> int
   ensures result >= 0 && result <= 1080300
   =
-  let a1 = slt_sub_if(w, 36028797018963968) in
-  let a2 = slt_sub_if(a1, 18014398509481984) in
-  let a3 = slt_sub_if(a2, 9007199254740992) in
-  let a4 = slt_sub_if(a3, 4503599627370496) in
-  let a5 = slt_sub_if(a4, 2251799813685248) in
-  let c95 = a5 < 1125899906842624 ? 1 :
-    (a5 == a4 ? 2 :
-    (a4 == a3 ? 3 : 0)) in
-  c95 != 0 ? 1070000 + c95 * 100 :
-    (a3 != a2 ? 1080100 :
-    (a2 == a1 ? 1080200 :
-    (a1 == w ? 1080300 : 0)));
+  let q = w < 0 ? -1 : (w >> 50) in
+  q < 0 ? 1070100 :
+  (q >= 64 ? 1080100 :
+  ((q & 1) == 0 ? 1070100 :
+  ((q & 2) == 0 ? 1070200 :
+  ((q & 4) == 0 ? 1070300 :
+  ((q & 8) != 0 ? 1080100 :
+  ((q & 16) == 0 ? 1080200 :
+  ((q & 32) == 0 ? 1080300 : 0)))))));
 
 // Slteshka Migration v49 (98 Domains) — Module 52: Compact Flat Vault/KMS & HSM Guard
 // Safe overflow-free expansion: v16_word bits 32/40/48/56 stay fail-closed -> 99000
@@ -1669,18 +1547,15 @@ fn slt_v49_lo25(w:int) -> int =
 fn slt_eval_d97_d98_kms(w:int) -> int
   ensures result >= 0 && result <= 1100300
   =
-  let a1 = slt_sub_if(w, 549755813888) in
-  let a2 = slt_sub_if(a1, 274877906944) in
-  let a3 = slt_sub_if(a2, 137438953472) in
-  let a4 = slt_sub_if(a3, 68719476736) in
-  let a5 = slt_sub_if(a4, 34359738368) in
-  let c97 = a5 < 17179869184 ? 1 :
-    (a5 == a4 ? 2 :
-    (a4 == a3 ? 3 : 0)) in
-  c97 != 0 ? 1090000 + c97 * 100 :
-    (a3 != a2 ? 1100100 :
-    (a2 == a1 ? 1100200 :
-    (a1 == w ? 1100300 : 0)));
+  let q = w < 0 ? -1 : (w >> 34) in
+  q < 0 ? 1090100 :
+  (q >= 64 ? 1100100 :
+  ((q & 1) == 0 ? 1090100 :
+  ((q & 2) == 0 ? 1090200 :
+  ((q & 4) == 0 ? 1090300 :
+  ((q & 8) != 0 ? 1100100 :
+  ((q & 16) == 0 ? 1100200 :
+  ((q & 32) == 0 ? 1100300 : 0)))))));
 
 // Slteshka Migration v50 (100 Domains — Jubilee) — Module 53: Compact Flat SBOM & SLSA-L3 Guard
 // Safe overflow-free expansion: v16_word bits 32/40/48/56 stay fail-closed -> 99000
@@ -1708,18 +1583,15 @@ fn slt_v50_lo25(w:int) -> int =
 fn slt_eval_d99_d100_slsa(w:int) -> int
   ensures result >= 0 && result <= 1120300
   =
-  let a1 = slt_sub_if(w, 140737488355328) in
-  let a2 = slt_sub_if(a1, 70368744177664) in
-  let a3 = slt_sub_if(a2, 35184372088832) in
-  let a4 = slt_sub_if(a3, 17592186044416) in
-  let a5 = slt_sub_if(a4, 8796093022208) in
-  let c99 = a5 < 4398046511104 ? 1 :
-    (a5 == a4 ? 2 :
-    (a4 == a3 ? 3 : 0)) in
-  c99 != 0 ? 1110000 + c99 * 100 :
-    (a3 != a2 ? 1120100 :
-    (a2 == a1 ? 1120200 :
-    (a1 == w ? 1120300 : 0)));
+  let q = w < 0 ? -1 : (w >> 42) in
+  q < 0 ? 1110100 :
+  (q >= 64 ? 1120100 :
+  ((q & 1) == 0 ? 1110100 :
+  ((q & 2) == 0 ? 1110200 :
+  ((q & 4) == 0 ? 1110300 :
+  ((q & 8) != 0 ? 1120100 :
+  ((q & 16) == 0 ? 1120200 :
+  ((q & 32) == 0 ? 1120300 : 0)))))));
 
 // Slteshka Migration v51 (102 Domains) — Module 54: Compact Flat WAF/OWASP & L7-DDoS Guard
 // Safe overflow-free expansion: v16_word bits 32/40/48/56 stay fail-closed -> 99000
@@ -1750,18 +1622,15 @@ fn slt_v51_lo25(w:int) -> int =
 fn slt_eval_d101_d102_waf(w:int) -> int
   ensures result >= 0 && result <= 1140300
   =
-  let a1 = slt_sub_if(w, 36028797018963968) in
-  let a2 = slt_sub_if(a1, 18014398509481984) in
-  let a3 = slt_sub_if(a2, 9007199254740992) in
-  let a4 = slt_sub_if(a3, 4503599627370496) in
-  let a5 = slt_sub_if(a4, 2251799813685248) in
-  let c101 = a5 < 1125899906842624 ? 1 :
-    (a5 == a4 ? 2 :
-    (a4 == a3 ? 3 : 0)) in
-  c101 != 0 ? 1130000 + c101 * 100 :
-    (a3 != a2 ? 1140100 :
-    (a2 == a1 ? 1140200 :
-    (a1 == w ? 1140300 : 0)));
+  let q = w < 0 ? -1 : (w >> 50) in
+  q < 0 ? 1130100 :
+  (q >= 64 ? 1140100 :
+  ((q & 1) == 0 ? 1130100 :
+  ((q & 2) == 0 ? 1130200 :
+  ((q & 4) == 0 ? 1130300 :
+  ((q & 8) != 0 ? 1140100 :
+  ((q & 16) == 0 ? 1140200 :
+  ((q & 32) == 0 ? 1140300 : 0)))))));
 
 // Slteshka Migration v52 (104 Domains) — Module 55: Compact Flat TLS 1.3, CT-SCT & OCSP Guard
 // Safe overflow-free expansion: v18_word bits 32/40/48/56 stay fail-closed -> 99000
@@ -1786,18 +1655,15 @@ fn slt_v52_lo25(w:int) -> int =
 fn slt_eval_d103_d104_tls(w:int) -> int
   ensures result >= 0 && result <= 1160300
   =
-  let a1 = slt_sub_if(w, 549755813888) in
-  let a2 = slt_sub_if(a1, 274877906944) in
-  let a3 = slt_sub_if(a2, 137438953472) in
-  let a4 = slt_sub_if(a3, 68719476736) in
-  let a5 = slt_sub_if(a4, 34359738368) in
-  let c103 = a5 < 17179869184 ? 1 :
-    (a5 == a4 ? 2 :
-    (a4 == a3 ? 3 : 0)) in
-  c103 != 0 ? 1150000 + c103 * 100 :
-    (a3 != a2 ? 1160100 :
-    (a2 == a1 ? 1160200 :
-    (a1 == w ? 1160300 : 0)));
+  let q = w < 0 ? -1 : (w >> 34) in
+  q < 0 ? 1150100 :
+  (q >= 64 ? 1160100 :
+  ((q & 1) == 0 ? 1150100 :
+  ((q & 2) == 0 ? 1150200 :
+  ((q & 4) == 0 ? 1150300 :
+  ((q & 8) != 0 ? 1160100 :
+  ((q & 16) == 0 ? 1160200 :
+  ((q & 32) == 0 ? 1160300 : 0)))))));
 
 // Slteshka Migration v53 (106 Domains) — Module 56: Compact Flat DNSSEC, DANE & DoT/DoH Guard
 // Safe overflow-free expansion: v18_word bits 32/40/48/56 stay fail-closed -> 99000
@@ -1825,18 +1691,15 @@ fn slt_v53_lo25(w:int) -> int =
 fn slt_eval_d105_d106_dns(w:int) -> int
   ensures result >= 0 && result <= 1180300
   =
-  let a1 = slt_sub_if(w, 140737488355328) in
-  let a2 = slt_sub_if(a1, 70368744177664) in
-  let a3 = slt_sub_if(a2, 35184372088832) in
-  let a4 = slt_sub_if(a3, 17592186044416) in
-  let a5 = slt_sub_if(a4, 8796093022208) in
-  let c105 = a5 < 4398046511104 ? 1 :
-    (a5 == a4 ? 2 :
-    (a4 == a3 ? 3 : 0)) in
-  c105 != 0 ? 1170000 + c105 * 100 :
-    (a3 != a2 ? 1180100 :
-    (a2 == a1 ? 1180200 :
-    (a1 == w ? 1180300 : 0)));
+  let q = w < 0 ? -1 : (w >> 42) in
+  q < 0 ? 1170100 :
+  (q >= 64 ? 1180100 :
+  ((q & 1) == 0 ? 1170100 :
+  ((q & 2) == 0 ? 1170200 :
+  ((q & 4) == 0 ? 1170300 :
+  ((q & 8) != 0 ? 1180100 :
+  ((q & 16) == 0 ? 1180200 :
+  ((q & 32) == 0 ? 1180300 : 0)))))));
 
 // Slteshka Migration v54 (108 Domains) — Module 57: Compact Flat BGP, RPKI & Anycast Routing Guard
 // Safe overflow-free expansion: v18_word bits 32/40/48/56 stay fail-closed -> 99000
@@ -1867,18 +1730,15 @@ fn slt_v54_lo25(w:int) -> int =
 fn slt_eval_d107_d108_bgp(w:int) -> int
   ensures result >= 0 && result <= 1200300
   =
-  let a1 = slt_sub_if(w, 36028797018963968) in
-  let a2 = slt_sub_if(a1, 18014398509481984) in
-  let a3 = slt_sub_if(a2, 9007199254740992) in
-  let a4 = slt_sub_if(a3, 4503599627370496) in
-  let a5 = slt_sub_if(a4, 2251799813685248) in
-  let c107 = a5 < 1125899906842624 ? 1 :
-    (a5 == a4 ? 2 :
-    (a4 == a3 ? 3 : 0)) in
-  c107 != 0 ? 1190000 + c107 * 100 :
-    (a3 != a2 ? 1200100 :
-    (a2 == a1 ? 1200200 :
-    (a1 == w ? 1200300 : 0)));
+  let q = w < 0 ? -1 : (w >> 50) in
+  q < 0 ? 1190100 :
+  (q >= 64 ? 1200100 :
+  ((q & 1) == 0 ? 1190100 :
+  ((q & 2) == 0 ? 1190200 :
+  ((q & 4) == 0 ? 1190300 :
+  ((q & 8) != 0 ? 1200100 :
+  ((q & 16) == 0 ? 1200200 :
+  ((q & 32) == 0 ? 1200300 : 0)))))));
 
 // Slteshka Migration v55 (110 Domains — Jubilee) — Module 58: Compact Flat WIF, SPIFFE SVID & Passkey Guard
 // Safe overflow-free expansion on 4th scalar g1_4 bits 33..39 (bit 33 = 8589934592 enables v55; bit 32 = 4294967296 & bit 40 = 1099511627776 fail-closed -> 99000)
@@ -1913,18 +1773,15 @@ fn slt_eval_d109_d110_wif(w:int) -> int
 fn slt_eval_d111_d112_k8s(w:int) -> int
   ensures result >= 0 && result <= 1240300
   =
-  let a1 = slt_sub_if(w, 140737488355328) in
-  let a2 = slt_sub_if(a1, 70368744177664) in
-  let a3 = slt_sub_if(a2, 35184372088832) in
-  let a4 = slt_sub_if(a3, 17592186044416) in
-  let a5 = slt_sub_if(a4, 8796093022208) in
-  let c111 = a5 < 4398046511104 ? 1 :
-    (a5 == a4 ? 2 :
-    (a4 == a3 ? 3 : 0)) in
-  c111 != 0 ? 1230000 + c111 * 100 :
-    (a3 != a2 ? 1240100 :
-    (a2 == a1 ? 1240200 :
-    (a1 == w ? 1240300 : 0)));
+  let q = w < 0 ? -1 : (w >> 42) in
+  q < 0 ? 1230100 :
+  (q >= 64 ? 1240100 :
+  ((q & 1) == 0 ? 1230100 :
+  ((q & 2) == 0 ? 1230200 :
+  ((q & 4) == 0 ? 1230300 :
+  ((q & 8) != 0 ? 1240100 :
+  ((q & 16) == 0 ? 1240200 :
+  ((q & 32) == 0 ? 1240300 : 0)))))));
 
 // Slteshka Migration v57 (114 Domains) — Module 60: Compact Flat eBPF, Cilium & Tetragon LSM Guard
 // Safe overflow-free expansion on 4th scalar g1_4 bits 49..55 (bit 49 = 562949953421312 enables v57; bit 48 = 281474976710656 & bit 56 = 72057594037927936 fail-closed -> 99000)
@@ -1950,18 +1807,15 @@ fn slt_v57_u32(w:int) -> int =
 fn slt_eval_d113_d114_ebpf(w:int) -> int
   ensures result >= 0 && result <= 1260300
   =
-  let a1 = slt_sub_if(w, 36028797018963968) in
-  let a2 = slt_sub_if(a1, 18014398509481984) in
-  let a3 = slt_sub_if(a2, 9007199254740992) in
-  let a4 = slt_sub_if(a3, 4503599627370496) in
-  let a5 = slt_sub_if(a4, 2251799813685248) in
-  let c113 = a5 < 1125899906842624 ? 1 :
-    (a5 == a4 ? 2 :
-    (a4 == a3 ? 3 : 0)) in
-  c113 != 0 ? 1250000 + c113 * 100 :
-    (a3 != a2 ? 1260100 :
-    (a2 == a1 ? 1260200 :
-    (a1 == w ? 1260300 : 0)));
+  let q = w < 0 ? -1 : (w >> 50) in
+  q < 0 ? 1250100 :
+  (q >= 64 ? 1260100 :
+  ((q & 1) == 0 ? 1250100 :
+  ((q & 2) == 0 ? 1250200 :
+  ((q & 4) == 0 ? 1250300 :
+  ((q & 8) != 0 ? 1260100 :
+  ((q & 16) == 0 ? 1260200 :
+  ((q & 32) == 0 ? 1260300 : 0)))))));
 
 fn slt_eval_d109_d114_g1(w:int) -> int
   ensures result >= 0 && result <= 1260300
@@ -1994,18 +1848,15 @@ fn slt_v58_lo25(w:int) -> int =
 fn slt_eval_d115_d116_seccomp(w:int) -> int
   ensures result >= 0 && result <= 1280300
   =
-  let a1 = slt_sub_if(w, 549755813888) in
-  let a2 = slt_sub_if(a1, 274877906944) in
-  let a3 = slt_sub_if(a2, 137438953472) in
-  let a4 = slt_sub_if(a3, 68719476736) in
-  let a5 = slt_sub_if(a4, 34359738368) in
-  let c115 = a5 < 17179869184 ? 1 :
-    (a5 == a4 ? 2 :
-    (a4 == a3 ? 3 : 0)) in
-  c115 != 0 ? 1270000 + c115 * 100 :
-    (a3 != a2 ? 1280100 :
-    (a2 == a1 ? 1280200 :
-    (a1 == w ? 1280300 : 0)));
+  let q = w < 0 ? -1 : (w >> 34) in
+  q < 0 ? 1270100 :
+  (q >= 64 ? 1280100 :
+  ((q & 1) == 0 ? 1270100 :
+  ((q & 2) == 0 ? 1270200 :
+  ((q & 4) == 0 ? 1270300 :
+  ((q & 8) != 0 ? 1280100 :
+  ((q & 16) == 0 ? 1280200 :
+  ((q & 32) == 0 ? 1280300 : 0)))))));
 
 fn slt_eval_d109_d116_g15(g1:int, g5:int) -> int
   ensures result >= 0 && result <= 1280300
@@ -2036,18 +1887,15 @@ fn slt_v59_lo25(w:int) -> int =
 fn slt_eval_d117_d118_landlock(w:int) -> int
   ensures result >= 0 && result <= 1300300
   =
-  let a1 = slt_sub_if(w, 140737488355328) in
-  let a2 = slt_sub_if(a1, 70368744177664) in
-  let a3 = slt_sub_if(a2, 35184372088832) in
-  let a4 = slt_sub_if(a3, 17592186044416) in
-  let a5 = slt_sub_if(a4, 8796093022208) in
-  let c117 = a5 < 4398046511104 ? 1 :
-    (a5 == a4 ? 2 :
-    (a4 == a3 ? 3 : 0)) in
-  c117 != 0 ? 1290000 + c117 * 100 :
-    (a3 != a2 ? 1300100 :
-    (a2 == a1 ? 1300200 :
-    (a1 == w ? 1300300 : 0)));
+  let q = w < 0 ? -1 : (w >> 42) in
+  q < 0 ? 1290100 :
+  (q >= 64 ? 1300100 :
+  ((q & 1) == 0 ? 1290100 :
+  ((q & 2) == 0 ? 1290200 :
+  ((q & 4) == 0 ? 1290300 :
+  ((q & 8) != 0 ? 1300100 :
+  ((q & 16) == 0 ? 1300200 :
+  ((q & 32) == 0 ? 1300300 : 0)))))));
 
 fn slt_eval_d109_d118_g15(g1:int, g5:int) -> int
   ensures result >= 0 && result <= 1300300
@@ -2083,18 +1931,15 @@ fn slt_v60_lo25(w:int) -> int =
 fn slt_eval_d119_d120_tpm(w:int) -> int
   ensures result >= 0 && result <= 1320300
   =
-  let a1 = slt_sub_if(w, 36028797018963968) in
-  let a2 = slt_sub_if(a1, 18014398509481984) in
-  let a3 = slt_sub_if(a2, 9007199254740992) in
-  let a4 = slt_sub_if(a3, 4503599627370496) in
-  let a5 = slt_sub_if(a4, 2251799813685248) in
-  let c119 = a5 < 1125899906842624 ? 1 :
-    (a5 == a4 ? 2 :
-    (a4 == a3 ? 3 : 0)) in
-  c119 != 0 ? 1310000 + c119 * 100 :
-    (a3 != a2 ? 1320100 :
-    (a2 == a1 ? 1320200 :
-    (a1 == w ? 1320300 : 0)));
+  let q = w < 0 ? -1 : (w >> 50) in
+  q < 0 ? 1310100 :
+  (q >= 64 ? 1320100 :
+  ((q & 1) == 0 ? 1310100 :
+  ((q & 2) == 0 ? 1310200 :
+  ((q & 4) == 0 ? 1310300 :
+  ((q & 8) != 0 ? 1320100 :
+  ((q & 16) == 0 ? 1320200 :
+  ((q & 32) == 0 ? 1320300 : 0)))))));
 
 fn slt_eval_d109_d120_g15(g1:int, g5:int) -> int
   ensures result >= 0 && result <= 1320300
@@ -2127,18 +1972,15 @@ fn slt_v61_lo25(w:int) -> int =
 fn slt_eval_d121_d122_spiffe(w:int) -> int
   ensures result >= 0 && result <= 1340300
   =
-  let a1 = slt_sub_if(w, 549755813888) in
-  let a2 = slt_sub_if(a1, 274877906944) in
-  let a3 = slt_sub_if(a2, 137438953472) in
-  let a4 = slt_sub_if(a3, 68719476736) in
-  let a5 = slt_sub_if(a4, 34359738368) in
-  let c121 = a5 < 17179869184 ? 1 :
-    (a5 == a4 ? 2 :
-    (a4 == a3 ? 3 : 0)) in
-  c121 != 0 ? 1330000 + c121 * 100 :
-    (a3 != a2 ? 1340100 :
-    (a2 == a1 ? 1340200 :
-    (a1 == w ? 1340300 : 0)));
+  let q = w < 0 ? -1 : (w >> 34) in
+  q < 0 ? 1330100 :
+  (q >= 64 ? 1340100 :
+  ((q & 1) == 0 ? 1330100 :
+  ((q & 2) == 0 ? 1330200 :
+  ((q & 4) == 0 ? 1330300 :
+  ((q & 8) != 0 ? 1340100 :
+  ((q & 16) == 0 ? 1340200 :
+  ((q & 32) == 0 ? 1340300 : 0)))))));
 
 fn slt_eval_d109_d122_g159(g1:int, g5:int, g9:int) -> int
   ensures result >= 0 && result <= 1340300
@@ -2169,18 +2011,15 @@ fn slt_v62_lo25(w:int) -> int =
 fn slt_eval_d123_d124_ebpf(w:int) -> int
   ensures result >= 0 && result <= 1360300
   =
-  let a1 = slt_sub_if(w, 140737488355328) in
-  let a2 = slt_sub_if(a1, 70368744177664) in
-  let a3 = slt_sub_if(a2, 35184372088832) in
-  let a4 = slt_sub_if(a3, 17592186044416) in
-  let a5 = slt_sub_if(a4, 8796093022208) in
-  let c123 = a5 < 4398046511104 ? 1 :
-    (a5 == a4 ? 2 :
-    (a4 == a3 ? 3 : 0)) in
-  c123 != 0 ? 1350000 + c123 * 100 :
-    (a3 != a2 ? 1360100 :
-    (a2 == a1 ? 1360200 :
-    (a1 == w ? 1360300 : 0)));
+  let q = w < 0 ? -1 : (w >> 42) in
+  q < 0 ? 1350100 :
+  (q >= 64 ? 1360100 :
+  ((q & 1) == 0 ? 1350100 :
+  ((q & 2) == 0 ? 1350200 :
+  ((q & 4) == 0 ? 1350300 :
+  ((q & 8) != 0 ? 1360100 :
+  ((q & 16) == 0 ? 1360200 :
+  ((q & 32) == 0 ? 1360300 : 0)))))));
 
 fn slt_eval_d109_d124_g159(g1:int, g5:int, g9:int) -> int
   ensures result >= 0 && result <= 1360300
@@ -2216,18 +2055,15 @@ fn slt_v63_lo25(w:int) -> int =
 fn slt_eval_d125_d126_slsa(w:int) -> int
   ensures result >= 0 && result <= 1380300
   =
-  let a1 = slt_sub_if(w, 36028797018963968) in
-  let a2 = slt_sub_if(a1, 18014398509481984) in
-  let a3 = slt_sub_if(a2, 9007199254740992) in
-  let a4 = slt_sub_if(a3, 4503599627370496) in
-  let a5 = slt_sub_if(a4, 2251799813685248) in
-  let c125 = a5 < 1125899906842624 ? 1 :
-    (a5 == a4 ? 2 :
-    (a4 == a3 ? 3 : 0)) in
-  c125 != 0 ? 1370000 + c125 * 100 :
-    (a3 != a2 ? 1380100 :
-    (a2 == a1 ? 1380200 :
-    (a1 == w ? 1380300 : 0)));
+  let q = w < 0 ? -1 : (w >> 50) in
+  q < 0 ? 1370100 :
+  (q >= 64 ? 1380100 :
+  ((q & 1) == 0 ? 1370100 :
+  ((q & 2) == 0 ? 1370200 :
+  ((q & 4) == 0 ? 1370300 :
+  ((q & 8) != 0 ? 1380100 :
+  ((q & 16) == 0 ? 1380200 :
+  ((q & 32) == 0 ? 1380300 : 0)))))));
 
 fn slt_eval_d109_d126_g159(g1:int, g5:int, g9:int) -> int
   ensures result >= 0 && result <= 1380300
