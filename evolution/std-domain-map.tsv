@@ -1,0 +1,11 @@
+domain	modules	exported_symbols	pure_modules	effectful_modules	call_edges_out	top_hubs
+codec-serialization	31	362	31	0	314	std_json_fail(14in/0out),std_json_node_kind(11in/2out),std_json_at(12in/0out),std_json_status(12in/0out),std_json_node_valid(9in/2out)
+core-math-ds	3	18	3	0	12	scap_verify(0in/7out),scap_attenuate_ok(0in/5out),scap_err_escalation(2in/0out),scap_err_expired(2in/0out),scap_err_mask(2in/0out)
+crypto-hash	37	200	37	0	74	ed25519_validate_layout(0in/8out),tls13rf_validate_record(0in/8out),tls13ks_label_wire_bytes(0in/7out),x509_validate_tbs(0in/7out),tls_record_validate(0in/6out)
+media-geometry	4	13	4	0	6	std_max(37in/0out),std_abs(2in/0out),std_clamp(2in/0out),std_mix_hash(1in/1out),std_png_dec_workspace_words(0in/2out)
+misc-std	53	386	53	0	230	sdesc_validate(1in/13out),fabi_validate_header(2in/11out),fenv_validate(1in/11out),sqls_validate_entry(0in/10out),fschema_wire_bytes(4in/5out)
+network-proto	66	456	66	0	335	icmp6_validate_header(0in/8out),wsf_validate_header(0in/8out),amqp_validate(0in/7out),dhcp_validate_hdr(0in/7out),nl_validate_hdr(0in/7out)
+runtime-system	4	75	4	0	38	scbpf_ok(4in/0out),slg_err_pri(4in/0out),std_osfs_mode_type(3in/1out),std_proc_wait_result(0in/4out),std_proc_wtermsig(3in/0out)
+storage-binary	22	148	22	0	104	pe_validate_hdr(0in/10out),gz_validate_header(0in/9out),ext4_validate_sb(0in/7out),tar_ustar_validate(0in/7out),zip_lfh_validate(0in/7out)
+time-id	6	29	6	0	4	std_time_days_in_month(1in/1out),std_dq_table_words(0in/2out),std_dq_max_slots(1in/0out),std_dq_slot_words(1in/0out),std_dt_is_leap_year(1in/0out)
+verification-gates	3	35	1	2	36	run_p4_b(1in/10out),run_p4_a(1in/9out),run_p3_a(1in/4out),run_p3_b(1in/4out),l2tp_min_len(2in/0out)
