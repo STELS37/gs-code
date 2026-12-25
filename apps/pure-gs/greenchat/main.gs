@@ -4520,8 +4520,12 @@ fn gc139_prev_core_v139(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
 //   bit 47 (140737488355328): gc144_v144_rsc_gate_skew_err (e9_sc_sk) -> 90565 (abs(lt - rt) > 3774873600)
 
 fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int, ext9_flags:int) -> int =
-  let e9_sh_sk = ext9_flags >= 2251799813685248 ? 1 : 0 in
-  let h1 = e9_sh_sk == 1 ? ext9_flags - 2251799813685248 : ext9_flags in
+  let i1 = ext9_flags >= 36028797018963968 ? ext9_flags - 36028797018963968 : ext9_flags in
+  let i2 = i1 >= 18014398509481984 ? i1 - 18014398509481984 : i1 in
+  let i3 = i2 >= 9007199254740992 ? i2 - 9007199254740992 : i2 in
+  let i4 = i3 >= 4503599627370496 ? i3 - 4503599627370496 : i3 in
+  let e9_sh_sk = i4 >= 2251799813685248 ? 1 : 0 in
+  let h1 = e9_sh_sk == 1 ? i4 - 2251799813685248 : i4 in
   let e9_sh_ag = h1 >= 1125899906842624 ? 1 : 0 in
   let h2 = e9_sh_ag == 1 ? h1 - 1125899906842624 : h1 in
   let e9_sh_ex = h2 >= 562949953421312 ? 1 : 0 in
@@ -4601,9 +4605,15 @@ fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext
     (e9_sc_ag == 1 && (ns - wts) > 60000 ? 90564 :
     (e9_sc_sk == 1 && diff > 3774873600 ? 90565 :
       p143)))) in
-  ext9_flags < 281474976710656 || (p144 >= 90001 && p144 <= 90565) ? p144 :
-  (e9_sh_dn == 1 ? 90566 :
-  (e9_sh_ex == 1 ? 90567 :
-  (e9_sh_ag == 1 && (ns - wts) > 60000 ? 90568 :
-  (e9_sh_sk == 1 && diff > 3774873600 ? 90569 :
-    p144))));
+  let p145 = i4 < 281474976710656 || (p144 >= 90001 && p144 <= 90565) ? p144 :
+    (e9_sh_dn == 1 ? 90566 :
+    (e9_sh_ex == 1 ? 90567 :
+    (e9_sh_ag == 1 && (ns - wts) > 60000 ? 90568 :
+    (e9_sh_sk == 1 && diff > 3774873600 ? 90569 :
+      p144)))) in
+  ext9_flags < 4503599627370496 || (p145 >= 90001 && p145 <= 90569) ? p145 :
+  (i3 >= 4503599627370496 ? 90570 :
+  (i2 >= 9007199254740992 ? 90571 :
+  (i1 >= 18014398509481984 && (ns - wts) > 60000 ? 90572 :
+  (ext9_flags >= 36028797018963968 && diff > 3774873600 ? 90573 :
+    p145))));
