@@ -1345,4 +1345,15 @@ else
   echo "GS_NATIVE_BENCH_ZERO_LIBC=FAIL (missing run.sh or SHA256SUMS drift)"
   exit 1
 fi
+if [ -x "$ROOT/scripts/verify-zero-deps.sh" ] && [ -x "$ROOT/scripts/seal-native-runtime.sh" ]; then
+  if "$ROOT/scripts/verify-zero-deps.sh" >/dev/null 2>&1 && "$ROOT/scripts/seal-native-runtime.sh" --check >/dev/null 2>&1; then
+    echo "GS_SEAL_AND_ZERO_DEPS_NATIVE=PASS (verify_zero_deps=OK seal_native_runtime=OK)"
+  else
+    echo "GS_SEAL_AND_ZERO_DEPS_NATIVE=FAIL"
+    exit 1
+  fi
+else
+  echo "GS_SEAL_AND_ZERO_DEPS_NATIVE=FAIL (missing scripts)"
+  exit 1
+fi
 echo "=== READ AGENTS.md FOR FULL CONTEXT & SAFETY FENCES ==="
