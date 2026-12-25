@@ -114,7 +114,8 @@ i32le() {
 read_i32() {
   file="$1"
   word_idx="$2"
-  od -An -td4 -j $(( word_idx * 4 )) -N 4 "$file" | tr -d ' \n\r\t'
+  set -- $(od -An -td4 -j $(( word_idx * 4 )) -N 4 "$file")
+  printf '%s' "$1"
 }
 
 # Stage 1: native-source-inventory-builder-linux.elf
