@@ -4613,7 +4613,11 @@ fn gc148_prev_core_v148(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
     p147)));
 
 fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int, ext9_flags:int, ext10_flags:int) -> int =
-  let ab1 = ext10_flags >= 8796093022208 ? ext10_flags - 8796093022208 : ext10_flags in
+  let ac1 = ext10_flags >= 140737488355328 ? ext10_flags - 140737488355328 : ext10_flags in
+  let ac2 = ac1 >= 70368744177664 ? ac1 - 70368744177664 : ac1 in
+  let ac3 = ac2 >= 35184372088832 ? ac2 - 35184372088832 : ac2 in
+  let ac4 = ac3 >= 17592186044416 ? ac3 - 17592186044416 : ac3 in
+  let ab1 = ac4 >= 8796093022208 ? ac4 - 8796093022208 : ac4 in
   let ab2 = ab1 >= 4398046511104 ? ab1 - 4398046511104 : ab1 in
   let ab3 = ab2 >= 2199023255552 ? ab2 - 2199023255552 : ab2 in
   let ab4 = ab3 >= 1099511627776 ? ab3 - 1099511627776 : ab3 in
@@ -4719,9 +4723,15 @@ fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext
     (aa1 >= 274877906944 && (ns - wts) > 60000 ? 90619 :
     (ab4 >= 549755813888 && diff > 3774873600 ? 90620 :
       p157)))) in
-  ext10_flags < 1099511627776 || (p158 >= 90001 && p158 <= 90620) ? p158 :
-  (ab3 >= 1099511627776 ? 90621 :
-  (ab2 >= 2199023255552 ? 90622 :
-  (ab1 >= 4398046511104 && (ns - wts) > 60000 ? 90623 :
-  (ext10_flags >= 8796093022208 && diff > 3774873600 ? 90624 :
-    p158))));
+  let p159 = ac4 < 1099511627776 || (p158 >= 90001 && p158 <= 90620) ? p158 :
+    (ab3 >= 1099511627776 ? 90621 :
+    (ab2 >= 2199023255552 ? 90622 :
+    (ab1 >= 4398046511104 && (ns - wts) > 60000 ? 90623 :
+    (ac4 >= 8796093022208 && diff > 3774873600 ? 90624 :
+      p158)))) in
+  ext10_flags < 17592186044416 || (p159 >= 90001 && p159 <= 90624) ? p159 :
+  (ac3 >= 17592186044416 ? 90625 :
+  (ac2 >= 35184372088832 ? 90626 :
+  (ac1 >= 70368744177664 && (ns - wts) > 60000 ? 90627 :
+  (ext10_flags >= 140737488355328 && diff > 3774873600 ? 90628 :
+    p159))));
