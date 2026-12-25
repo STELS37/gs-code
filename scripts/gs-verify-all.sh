@@ -11,7 +11,7 @@ GS_CLI="$SCRIPTS_DIR/gs"
 cd "$ROOT"
 
 STEPS=0
-TOTAL=11
+TOTAL=12
 
 run_step() {
   _name="$1"
@@ -38,5 +38,6 @@ run_step std-index-freshness  "$SCRIPTS_DIR/check-std-semantic-index.sh"
 run_step std-dedup            "$SCRIPTS_DIR/test-gs-std-dedup.sh"
 run_step record-views         "$ROOT/selfhost-pure-gs/gates/record-views/build_and_test.sh"
 run_step effect-seccomp       "$ROOT/selfhost-pure-gs/gates/effect-seccomp/build_and_test.sh"
+run_step agent-loop-e2e       "$ROOT/selfhost-pure-gs/gates/agent-loop-e2e/build_and_test.sh"
 
 echo "GS_VERIFY_ALL=PASS steps=$STEPS/$TOTAL"
