@@ -215,8 +215,9 @@ pack_i64() {
   done
 }
 DOC_GATE_ELF="$BIN_DIR/gs_doctor_gate_w2.elf"
+OD_READ_ELF="$BIN_DIR/gs_od_read.elf"
 unpack_i64() {
-  set -- $(od -An -td8 -N8); printf '%s' "$1"
+  set -- $("$OD_READ_ELF" i64); printf '%s' "$1"
 }
 DOC_RC=0
 if [ -x "$DOC_GATE_ELF" ]; then

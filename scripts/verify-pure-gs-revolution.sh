@@ -78,23 +78,21 @@ pack_i64() {
   done
 }
 
-od_read() {
-  od -An "$@"
-}
+OD_READ_ELF="$PURE_DIR/bin/gs_od_read.elf"
 
 unpack_i64() {
-  set -- $(od_read -td8 -N8); printf '%s' "$1"
+  set -- $("$OD_READ_ELF" i64); printf '%s' "$1"
 }
 
 file_size() {
   set -- $(ls -dn "$1"); printf '%s' "$5"
 }
 
-# Single-fork Pure-GS Native Zero-Libc ELF64 Validator (1 od read + gs_elf64_guard.elf)
+# Single-fork Pure-GS Native Zero-Libc ELF64 Validator (gs_od_read.elf u2 + gs_elf64_guard.elf)
 check_zero_libc_elf64() {
   f="$1"
   [ -f "$f" ] && [ -x "$GUARD_ELF" ] || return 1
-  set -- $(od_read -v -tu2 -N236 "$f" 2>/dev/null)
+  set -- $("$OD_READ_ELF" u2 "$f" 236 2>/dev/null)
   [ $# -ge 118 ] || return 1
   hdr=$(mktemp "$TMP_DIR/hdr.XXXXXX")
   pack_i64 \

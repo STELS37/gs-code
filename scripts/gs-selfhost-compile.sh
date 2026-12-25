@@ -83,8 +83,9 @@ LINKER="$GEN_DIR/native-record-elf-linker-linux.elf"
 ATLAS="$GEN_DIR/native-record-instruction-atlas.s32"
 U8_TO_I32="$SCRIPT_DIR/../selfhost-pure-gs/bin/gs_u8_to_i32le.elf"
 U32_TO_U8="$SCRIPT_DIR/../selfhost-pure-gs/bin/gs_u32le_to_u8.elf"
+OD_READ="$SCRIPT_DIR/../selfhost-pure-gs/bin/gs_od_read.elf"
 
-for f in "$BUILDER" "$RESOLVER" "$PROJECTOR" "$EMITTER" "$LINKER" "$ATLAS" "$U8_TO_I32" "$U32_TO_U8" "$SRC"; do
+for f in "$BUILDER" "$RESOLVER" "$PROJECTOR" "$EMITTER" "$LINKER" "$ATLAS" "$U8_TO_I32" "$U32_TO_U8" "$OD_READ" "$SRC"; do
   if [ ! -f "$f" ]; then
     echo "Missing required file: $f" >&2
     exit 1
@@ -119,14 +120,10 @@ file_size() {
   printf '%s' "$5"
 }
 
-od_read() {
-  LC_ALL=C od -An "$@"
-}
-
 read_i32() {
   file="$1"
   word_idx="$2"
-  set -- $(od_read -td4 -j $(( word_idx * 4 )) -N 4 "$file")
+  set -- $("$OD_READ" i32 "$file" "$(( word_idx * 4 ))")
   printf '%s' "$1"
 }
 
