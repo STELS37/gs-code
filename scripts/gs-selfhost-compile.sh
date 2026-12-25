@@ -120,7 +120,7 @@ read_i32() {
 }
 
 # Stage 1: native-source-inventory-builder-linux.elf
-if ! SRC_LEN="$(stat -c%s "$SRC" 2>/dev/null)"; then set -- $(ls -dn "$SRC"); SRC_LEN="$5"; fi
+set -- $(ls -dn "$SRC"); SRC_LEN="$5"
 SRC_LEN="${SRC_LEN##* }"
 {
   u64le 1048576
@@ -182,7 +182,7 @@ dd if="$WORK/s3.out" of="$WORK/ir.s32" bs=4 skip=11004 count="$IR_WORDS" status=
 
 # Stage 4: native-record-emitter-linux.elf
 cat "$WORK/ir.s32" "$ATLAS" > "$WORK/loan.s32"
-if ! LOAN_BYTES="$(stat -c%s "$WORK/loan.s32" 2>/dev/null)"; then set -- $(ls -dn "$WORK/loan.s32"); LOAN_BYTES="$5"; fi
+set -- $(ls -dn "$WORK/loan.s32"); LOAN_BYTES="$5"
 LOAN_BYTES="${LOAN_BYTES##* }"
 LOAN_WORDS=$(( LOAN_BYTES / 4 ))
 {
