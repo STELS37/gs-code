@@ -164,7 +164,8 @@ BEGIN {
       st = trim(stmts[si])
       if (st == "") continue
       if (st ~ /^binds[ \t]*:/) {
-        val = st; sub(/^binds[ \t]*:/, "", val); l_binds = trim(val)
+        val = st; sub(/^binds[ \t]*:/, "", val); gsub(/[\[\]]/, "", val); l_binds = trim(val)
+        sub(/,.*$/, "", l_binds); l_binds = trim(l_binds)
       } else if (st ~ /^when[ \t]*:/) {
         val = st; sub(/^when[ \t]*:/, "", val); l_when = trim(val)
       } else if (st ~ /^must[ \t]*:/) {
@@ -347,6 +348,7 @@ while IFS='	' read -r _wi _lname _widx _tfn _win _wexp; do
       3) _reason="forbid_triggered" ;;
       *) _reason="code_$_code" ;;
     esac
+    echo "VIOLATION law:$_lname code=$_code counterexample=($_win) got=$_got expected=$_wexp reason=$_reason" >&2
     echo "GS_LAW_VIOLATION law=$_lname fn=$_tfn witness=#$_widx input=($_win) got=$_got expected=$_wexp reason=$_reason" >&2
   fi
 done < "$META_TSV"
