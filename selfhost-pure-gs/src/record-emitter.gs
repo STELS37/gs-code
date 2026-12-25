@@ -17,9 +17,10 @@ fn rs_q4(r:int,s:int) -> int =
       c=r2>=512*s ? 2 : 0, r3=r2-256*s*c,
       d=r3>=256*s ? 1 : 0 in
   a+b+c+d;
-fn rs_f124(v:int) -> int =
-  v<67108864 ? 0 :
+fn rs_f124_hi(v:int) -> int =
   let a=rs_q4(v,4194304) in a*16+rs_q4(v-1073741824*a,262144);
+fn rs_f124(v:int) -> int =
+  v<67108864 ? 0 : rs_f124_hi(v);
 fn rs_f26(v:int) -> int = (v-67108864*rs_f124(v))>=33554432?1:0;
 fn rs_tg(s:ints,i:int) -> int = rs_get(s,262144+i);
 fn rs_no25(v:int) -> int = let w=(v-67108864*rs_f124(v)) in w>=33554432?w-33554432:w;
@@ -125,8 +126,7 @@ fn rs_span(s:ints,i:int,g:ints) -> ints
     let op=rs_tok(g,i,0) in
     rs_span_chk(s,i,g,op,rs_tbl(g,op,0),rs_tbl(g,op,1),rs_tbl(g,op,2),rs_tbl(g,op,3),rs_get(s,1),rs_get(g,1),rs_tok(g,i,3),rs_tok(g,i,2),rs_tok(g,i,1));
 
-fn rs_q(v:int) -> int =
-  v<256 ? 0 :
+fn rs_q_hi(v:int) -> int =
   let a=rs_q4(v,1048576), r1=v-268435456*a,
       b=rs_q4(r1,65536), r2=r1-16777216*b,
       c=rs_q4(r2,4096), r3=r2-1048576*c,
@@ -134,18 +134,23 @@ fn rs_q(v:int) -> int =
       e=rs_q4(r4,16), r5=r4-4096*e,
       f=rs_q4(r5,1) in
   1048576*a+65536*b+4096*c+256*d+16*e+f;
+fn rs_q(v:int) -> int =
+  v<256 ? 0 : rs_q_hi(v);
 fn rs_byte(x:int,i:int) -> int =
   let y=(x<(-2147483648) || x>2147483647 ? 0 : x),v=y<0 ? 4294967296+y : y,
       q0=rs_q(v),q1=rs_q(q0)
   ,q2=rs_q(q1) in i==0 ? v-256*q0 : i==1 ? q0-256*q1 : i==2 ? q1-256*q2 : q2;
 fn rs_piece(w:int,a:int,b:int,c:int,j:int,t:int) -> int =
   w>=0 ? w : w< -20 ? -1 :
-  w>= -4 ? rs_byte(a,-w-1) : w>= -8 ? rs_byte(b,-w-5) : w>= -12 ? rs_byte(c,-w-9) :
-  w>= -16 ? rs_byte(j,-w-13) : rs_byte(t,-w-17);
+  let val=(w>= -4 ? a : w>= -8 ? b : w>= -12 ? c : w>= -16 ? j : t),
+      idx=(w>= -4 ? -w-1 : w>= -8 ? -w-5 : w>= -12 ? -w-9 : w>= -16 ? -w-13 : -w-17) in
+  rs_byte(val,idx);
 
 fn rs_fill(s:ints,i:int,g:ints) -> ints
   ensures ints_len(result)==ints_len(s)
-  = (let v=rs_piece(rs_get(g,rs_get(s,4)+i),rs_get(s,6),rs_get(s,7),rs_get(s,8),rs_get(s,9),rs_get(s,10)) in v<0 || v>255 ? rs_bad(s) : ints_set(s,262144+rs_get(s,5)+i,v));
+  = (let w=rs_get(g,rs_get(s,4)+i),
+         v=(w>=0 ? w : rs_piece(w,rs_get(s,6),rs_get(s,7),rs_get(s,8),rs_get(s,9),rs_get(s,10)))
+     in v<0 || v>255 ? rs_bad(s) : ints_set(s,262144+rs_get(s,5)+i,v));
 fn rs_emit_pin_ls(s:ints,i:int,p:int,ld:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = rs_put_i32(s,262144+p+i*4,(i==0?72:76)+(ld==1?139:137)*256+(93+8*i)*65536+(-8-8*i)*16777216);
@@ -210,11 +215,16 @@ fn rs_copy_pool(s:ints,i:int,g:ints,from:int,to:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = ints_set(s,262144+to+i,rs_get(g,from+i));
 
-fn rs_put_i32(s:ints,b:int,x:int) -> ints
+fn rs_put_i32_slow(s:ints,b:int,x:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let y=(x<(-2147483648) || x>2147483647 ? 0 : x), v=y<0 ? 4294967296+y : y,
         q0=rs_q(v), q1=rs_q(q0), q2=rs_q(q1) in
     rs_s4(s,b,v-256*q0,q0-256*q1,q1-256*q2,q2);
+fn rs_put_i32(s:ints,b:int,x:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = x>=0 && x<256 ? rs_s4(s,b,x,0,0,0) :
+    x<0 && x>=-256 ? rs_s4(s,b,256+x,255,255,255) :
+    rs_put_i32_slow(s,b,x);
 fn rs_dr_set(s:ints,o:int,dr:int,want:int,off:int,v:int) -> ints ensures ints_len(result)==ints_len(s) = dr==want ? ints_set(s,o+off,v) : s;
 fn rs_emit_66_go(s:ints,o:int,a:int,b:int,dr:int,rcx:int) -> ints ensures ints_len(result)==ints_len(s) =
  b==0 && a>=0 && a<=127 && (dr==0 || (dr==2 && a>=1)) ? rs_dr_set(rs_b2(s,o,106,a),o,dr,2,2,89) :
