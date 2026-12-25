@@ -10,7 +10,10 @@ as --64 "$RT_DIR/gs_rt_fs.s"    -o "$BUILD_DIR/gs_rt_fs.o"
 as --64 "$RT_DIR/gs_rt_proc.s"  -o "$BUILD_DIR/gs_rt_proc.o"
 
 find "$ROOT" -name '*.mcpbackup.*' -delete
-python3 "$ROOT/gen_runtime_closure.py"
+if [[ ! -f "$ROOT/src/gs_nr_table.h" ]]; then
+  echo "MISSING src/gs_nr_table.h (run offline generator manually)" >&2
+  exit 1
+fi
 
 for SPEC in "src:gs_native_runtime_closure" "gate:gs_native_runtime_closure_gate"; do
   SUB="${SPEC%%:*}"

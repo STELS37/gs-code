@@ -29,9 +29,7 @@ for bin in gs_vscode_view_guard.elf gs_vscode_translation_gate.elf gs_vscode_hos
   env -i PATH='' "./$bin" --selftest
 done
 
-echo "=== PARITY SUITES ==="
-python3 -B verify_parity.py
-python3 -B verify_translation_gate.py
-python3 -B verify_host_contract.py
+echo "=== PARITY SUITES (ZERO-LIBC) ==="
+env -i PATH="" ./gs_vscode_zero_libc_suite.elf
 
 echo "VSCODE_ZERO_LIBC_ALL_PASS=3/3_ELFS_76/76_PARITY"
