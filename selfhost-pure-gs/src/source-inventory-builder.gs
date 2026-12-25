@@ -451,7 +451,7 @@ fn ib_parse_step(s:ints,k:int,src:ints) -> ints =
   ib_g(s,13)==0 ? (ib_parse_pfx_go(s,src,ti,ib_tk(s,ti,0),ib_tk(s,ti,1),ib_tk(s,ti,2))) : ib_parse_infix(s,ti);
 
 // Compile one queued function into 61423 format
-fn ib_write_ptypes(s:ints,k:int,hdr:int,fb:int) -> ints =
+fn ib_write_ptypes(s:ints,k:int,hdr:int) -> ints =
   let t=ib_g(s,ib_pf_at(ib_g(s,10),k,0)),off=k<6 ? k : k<12 ? k-6 : k<18 ? k-12 : k-18,
       idx=hdr+9+off,v=k<6 ? t : ib_g(s,idx)+(k<12 ? 8 : k<18 ? 64 : 512)*t in
   ib_set2(s,30+k,0,idx,v);
@@ -461,13 +461,13 @@ fn ib_compile_fn_done(s:ints,hdr:int) -> ints =
   ib_g(s,0)!=1||n<1||ib_g(s,14)!=1 ? ib_fail(s) :
   ib_s2(s,hdr+5,n,ib_g(s,368000));
 
-fn ib_cfn_s1(s0:ints,hdr:int,ar:int,fi:int,fb:int) -> ints =
-  ar==0 ? ints_set(s0,hdr+9,1) : iterate(ib_write_ptypes,ar,ints_set(s0,10,fi),hdr,fb);
+fn ib_cfn_s1(s0:ints,hdr:int,ar:int,fi:int) -> ints =
+  ar==0 ? ints_set(s0,hdr+9,1) : iterate(ib_write_ptypes,ar,ints_set(s0,10,fi),hdr);
 fn ib_compile_fn_run(s:ints,src:ints,fi:int,fb:int,hdr:int,ar:int,b0:int,b1:int) -> ints =
   let ear=ar==0 ? 1 : ar in
   ib_compile_fn_done(
     iterate(ib_parse_step,b1-b0+1,
-      ib_set2(ib_s5(ib_s4(ib_cfn_s1(ib_s2(ib_s5(s,hdr,ib_g(s,fb+7),0,0,2,hdr-2048+15),hdr+7,ear,ib_g(s,fb+3)),hdr,ar,fi,fb),10,fi,b0,b1,0),13,0,0,0,0,0),8,hdr+15,27,329000),
+      ib_set2(ib_s5(ib_s4(ib_cfn_s1(ib_s2(ib_s5(s,hdr,ib_g(s,fb+7),0,0,2,hdr-2048+15),hdr+7,ear,ib_g(s,fb+3)),hdr,ar,fi),10,fi,b0,b1,0),13,0,0,0,0,0),8,hdr+15,27,329000),
       src),
     hdr);
 
@@ -480,7 +480,7 @@ fn ib_compile_fn(s:ints,q:int,src:ints) -> ints =
 fn ib_copy_pool_out(s:ints,k:int,oc:int) -> ints =
   ints_set(s,oc+k,ib_g(s,480000+k));
 
-fn ib_finish(s:ints,n:int) -> ints =
+fn ib_finish(s:ints) -> ints =
   ib_g(s,0)!=1 ? s :
   let qc=ib_g(s,6),tr=ib_g(s,9),oc=ib_g(s,8),ln=oc-2048,
       pl=ib_g(s,479999),tot=ln+pl,
@@ -489,16 +489,16 @@ fn ib_finish(s:ints,n:int) -> ints =
   let s1=iterate(ib_copy_pool_out,pl,s,oc) in
   ints_set(ib_s4(ib_s4(s1,2048,61423,1,qc,tr),2052,esym,tot,ib_g(s,5)+2,pl),1,tot);
 
-fn ib_build_after_scan(s:ints,src:ints,n:int,ordinal:int) -> ints =
+fn ib_build_after_scan(s:ints,src:ints,ordinal:int) -> ints =
   let fc=ib_g(s,5),tfi=ordinal<0 ? fc-1 : ordinal in
   ib_g(s,0)!=1||ib_g(s,20)!=0||fc<1||tfi<0||tfi>=fc ? ib_fail(s) :
-  ib_finish(iterate(ib_compile_fn,1024,ib_queue_fn(ib_set2(ib_set2(s,6,0,8,2056),9,0,21,tfi),tfi),src),n);
+  ib_finish(iterate(ib_compile_fn,1024,ib_queue_fn(ib_set2(ib_set2(s,6,0,8,2056),9,0,21,tfi),tfi),src));
 
-fn ib_after_lex(s:ints,src:ints,n:int,ordinal:int) -> ints =
-  ib_build_after_scan(iterate(ib_scan_tok,ib_g(s,2),s,src),src,n,ordinal);
+fn ib_after_lex(s:ints,src:ints,ordinal:int) -> ints =
+  ib_build_after_scan(iterate(ib_scan_tok,ib_g(s,2),s,src),src,ordinal);
 
 fn ib_lex_finish(s0:ints,src:ints,n:int,ordinal:int) -> ints =
-  ib_after_lex((ib_g(s0,0)!=1 ? s0 : ib_lex_end_go(s0,src,n,ib_g(s0,4),ib_g(s0,19))),src,n,ordinal);
+  ib_after_lex((ib_g(s0,0)!=1 ? s0 : ib_lex_end_go(s0,src,n,ib_g(s0,4),ib_g(s0,19))),src,ordinal);
 
 fn gs_source_inventory_build(s:ints,src:ints,n:int,ordinal:int) -> ints =
   ints_len(s)!=1048576||n<1||n>ints_len(src)||n>262144 ? ints_set(s,0,0) :

@@ -143,7 +143,7 @@ fn el_patch_one(s:ints,i:int) -> ints =
 
 fn el_emit_head(s:ints,g:ints,iso:int,allow_clock:int,allow_file_ro:int) -> ints =
  let reg=el_g(g,3),sca=el_g(g,4),
-     hdr=(reg+sca)*8,frm=hdr+(reg*2+sca)*8+(reg==1||reg==3||reg==5||reg==7?8:0) in
+     hdr=(reg+sca)*8,frm=hdr+(reg*2+sca)*8+((reg & 1)*8) in
  (iterate(el_scalar_one,sca,
   iterate(el_region_one,reg,
    el_b3(el_b4(el_b4(el_transfer(el_u32(el_b4(el_u32(el_b3((iso==1?el_seccomp_caps(el_header(s),allow_clock,allow_file_ro):el_header(s)),72,129,236),frm),72,137,230,186),hdr),0,1),69,49,228,69),49,246,185,255),255,255,255),
