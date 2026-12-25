@@ -1,12 +1,6 @@
 import std/bits
 // MyVPN GS v326: OPEN rb_disp [47:32] block2 [43:40] bit0 action=491 (rtt_b[40]=1099511627776 dc, block2>block1>block0, rb[47:32]>ra fc_q16 [31:16])
 // Phase 3 native bitwise migration: zero mvpn_v326_st cascades, direct x86-64 & / >> bit extraction.
-fn mvpn_v326_dpd_s(d:int) -> int =
-d == 0 ? 0 : (d == 1 ? 5 : (d == 2 ? 15 : (d == 3 ? 30 : 60)));
-fn mvpn_v326_dns_s(d:int) -> int =
-d == 0 ? 0 : (d == 1 ? 2 : (d == 2 ? 6 : (d == 3 ? 15 : (d == 4 ? 30 : 60))));
-fn mvpn_v326_cd_s(cd:int) -> int =
-cd > 60 ? 60 : (cd > 0 ? cd : 30);
 fn mvpn_v326_pick(
 rtt_a:int,
 load_a:int,
@@ -37,91 +31,6 @@ fn mvpn_v326_transport(pick:int, rtt_a:int, rtt_b:int, quic_ok:int, loss_pct:int
 let rtt = pick == 2 ? rtt_b : rtt_a in
 quic_ok == 1 && loss_pct <= 5 && rtt <= 200 ? 2 :
 (quic_ok == 0 || loss_pct >= 15 ? 3 : 1);
-fn mvpn_v326_stage1(
-sec_ok:int,
-phys_if_valid:int,
-egress_is_tun:int,
-probe_alert:int,
-net_change_ev:int,
-origin_ok:int,
-cache_valid_swr:int,
-dns_fails:int,
-dpd_missed:int,
-dpd_s:int,
-dns_s:int,
-pick:int,
-peer_reset_ev:int,
-rot_any:int,
-rekey_any:int
-) -> int =
-sec_ok == 0 || phys_if_valid == 0 ? (60000 + (dpd_missed > 0 ? dpd_s * 10 : 50)) :
-(egress_is_tun == 1 ? (70000 + pick * 1000 + (dpd_s > 0 ? dpd_s : 2) * 10 + 5) :
-(probe_alert == 1 ? (180000 + pick * 1000 + 300) :
-(net_change_ev == 1 ? (110000 + pick * 1000 + (dpd_s > 0 ? dpd_s : 2) * 10 + 5) :
-((origin_ok == 0 || dns_fails >= 3) && cache_valid_swr == 1 ? (120000 + pick * 1000 + (dns_s > 0 ? dns_s : 6) * 10 + 3) :
-(origin_ok == 0 || dns_fails >= 3 ? (80000 + pick * 1000 + (dns_s > 0 ? dns_s : 15) * 10 + 3) :
-(pick == 0 || dpd_missed >= 3 ? (50000 + pick * 1000 + (dpd_s > 0 ? dpd_s : 30) * 10) :
-(rot_any == 1 ? (100000 + pick * 1000 + (peer_reset_ev == 1 ? 20 : 100) + 1) :
-(rekey_any == 1 ? (40000 + pick * 1000 + 101) : 0))))))));
-fn mvpn_v326_stage2_hi(
-mtu_blackhole:int,
-sticky_lease_hold:int,
-quorum_lost:int,
-drain_any:int,
-rebalance_ev:int,
-dpd_s:int,
-cd_s:int,
-pick:int,
-mode:int
-) -> int =
-quorum_lost == 1 ? (170000 + pick * 1000 + (dpd_s > 0 ? dpd_s : 10) * 10) :
-(mtu_blackhole == 1 ? (190000 + pick * 1000 + (dpd_s > 0 ? dpd_s : 5) * 10 + 3) :
-(drain_any == 1 ? (160000 + pick * 1000 + 50 + mode) :
-(rebalance_ev == 1 ? (150000 + pick * 1000 + dpd_s * 10 + mode) :
-(sticky_lease_hold == 1 ? (200000 + pick * 1000 + cd_s * 10 + 1) : 0))));
-fn mvpn_v326_stage2_lo(
-ecn_congested:int,
-split_bypass_ok:int,
-multihop_degraded:int,
-telemetry_spike:int,
-roam_ev:int,
-flap_count:int,
-cooldown_rem_s:int,
-loss_pct:int,
-quic_ok:int,
-dpd_missed:int,
-dpd_s:int,
-cd_s:int,
-pick:int,
-mode:int
-) -> int =
-ecn_congested == 1 ? (210000 + pick * 1000 + (dpd_s > 0 ? dpd_s : 5) * 10 + 3) :
-(split_bypass_ok == 1 ? (220000 + pick * 1000 + mode) :
-(multihop_degraded == 1 ? (130000 + pick * 1000 + (dpd_s > 0 ? dpd_s : 5) * 10 + 3) :
-(telemetry_spike == 1 ? (140000 + pick * 1000 + cd_s * 10 + 1) :
-(roam_ev == 1 && (flap_count >= 3 || cooldown_rem_s > 0) ? (90000 + pick * 1000 + cd_s * 10 + 1) :
-(roam_ev == 1 ? (10000 + pick * 1000 + (dpd_missed == 1 ? 4 : 1)) :
-(loss_pct >= 15 || quic_ok == 0 ? (30000 + pick * 1000 + dpd_s * 10 + 3) :
-(pick == 2 ? (22000 + dpd_s * 10 + mode) : (1000 + dpd_s * 10 + mode))))))));
-fn mvpn_v326_tail(
-cf_v10:int,
-gf_v10:int,
-multihop_degraded:int,
-telemetry_spike:int,
-roam_ev:int,
-flap_count:int,
-cooldown_rem_s:int,
-loss_pct:int,
-quic_ok:int,
-dpd_missed:int,
-dpd_s:int,
-cd_s:int,
-pick:int,
-mode:int
-) -> int =
-(gf_v10 & 8192) != 0 ? (260000 + pick * 1000 + (dpd_s > 0 ? dpd_s : 5) * 10 + mode) :
-((cf_v10 & 8192) != 0 ? (230000 + pick * 1000 + (dpd_s > 0 ? dpd_s : 5) * 10 + mode) :
-mvpn_v326_stage2_lo((cf_v10 & 4096) != 0 ? 1 : 0, (gf_v10 & 2048) != 0 ? 1 : 0, multihop_degraded, telemetry_spike, roam_ev, flap_count, cooldown_rem_s, loss_pct, quic_ok, dpd_missed, dpd_s, cd_s, pick, mode));
 fn mvpn_v326_mid(
 cf:int,
 gf:int,
@@ -155,7 +64,16 @@ let dm = pick * 1000 + cd_s * 10 + 1 in
 (s2 > 0 ? s2 :
 ((cf & 32768) != 0 ? (270000 + dm) :
 ((gf & 16384) != 0 ? (280000 + dg) :
-mvpn_v326_tail(cf, gf, multihop_degraded, telemetry_spike, roam_ev, flap_count, cooldown_rem_s, loss_pct, quic_ok, dpd_missed, dpd_s, cd_s, pick, mode)))))))))))));
+((gf & 8192) != 0 ? (260000 + pick * 1000 + (dpd_s > 0 ? dpd_s : 5) * 10 + mode) :
+((cf & 8192) != 0 ? (230000 + pick * 1000 + (dpd_s > 0 ? dpd_s : 5) * 10 + mode) :
+(((cf & 4096) != 0 ? 1 : 0) == 1 ? (210000 + pick * 1000 + (dpd_s > 0 ? dpd_s : 5) * 10 + 3) :
+(((gf & 2048) != 0 ? 1 : 0) == 1 ? (220000 + pick * 1000 + mode) :
+(multihop_degraded == 1 ? (130000 + pick * 1000 + (dpd_s > 0 ? dpd_s : 5) * 10 + 3) :
+(telemetry_spike == 1 ? (140000 + pick * 1000 + cd_s * 10 + 1) :
+(roam_ev == 1 && (flap_count >= 3 || cooldown_rem_s > 0) ? (90000 + pick * 1000 + cd_s * 10 + 1) :
+(roam_ev == 1 ? (10000 + pick * 1000 + (dpd_missed == 1 ? 4 : 1)) :
+(loss_pct >= 15 || quic_ok == 0 ? (30000 + pick * 1000 + dpd_s * 10 + 3) :
+(pick == 2 ? (22000 + dpd_s * 10 + mode) : (1000 + dpd_s * 10 + mode)))))))))))))))))))))));
 fn mvpn_v326_hi(cf:int, gf:int, pick:int, dpd_s:int, cd_s:int, mode:int) -> int =
 let dc = pick * 1000 + (dpd_s > 0 ? dpd_s : 10) * 10 in
 let dg = pick * 1000 + (dpd_s > 0 ? dpd_s : 5) * 10 + mode in
@@ -293,29 +211,6 @@ fn mvpn_v326_rm_hi(rm:int, dc:int, dg:int) -> int =
 ((rm & 67108864) != 0 ? 1480000 + dg :
 ((rm & 8388608) != 0 ? 1450000 + dc :
 ((rm & 16777216) != 0 ? 1460000 + dg : 0)))))))))))))))))))))))))))))))))))))));
-fn mvpn_v326_rm_lo(rm:int, gf:int, dc:int, dg:int) -> int =
-(rm & 2097152) != 0 ? 1430000 + dc :
-((rm & 4194304) != 0 ? 1440000 + dg :
-((rm & 524288) != 0 ? 1410000 + dc :
-((rm & 1048576) != 0 ? 1420000 + dg :
-((rm & 131072) != 0 ? 1390000 + dc :
-((rm & 262144) != 0 ? 1400000 + dg :
-((rm & 32768) != 0 ? 1370000 + dc :
-((rm & 65536) != 0 ? 1380000 + dg :
-((rm & 8192) != 0 ? 1350000 + dc :
-((rm & 16384) != 0 ? 1360000 + dg :
-((rm & 2048) != 0 ? 1330000 + dc :
-((rm & 4096) != 0 ? 1340000 + dg :
-((rm & 512) != 0 ? 1310000 + dc :
-((rm & 1024) != 0 ? 1320000 + dg :
-((rm & 128) != 0 ? 1290000 + dc :
-((rm & 256) != 0 ? 1300000 + dg :
-((rm & 32) != 0 ? 1270000 + dc :
-((rm & 64) != 0 ? 1280000 + dg :
-((rm & 8) != 0 ? 1250000 + dc :
-((rm & 16) != 0 ? 1260000 + dg :
-((gf & 4611686018427387904) != 0 ? 1230000 + dc :
-((rm & 4) != 0 ? 1240000 + dg : 0)))))))))))))))))))));
 fn mvpn_v326_fc_q(x:int, b:int, ao:int, dc:int, dg:int) -> int =
 let n8 = x >= (b << 3) ? x - (b << 3) : x in
 n8 >= (b << 2) ? ao + 20000 + dc :
@@ -336,11 +231,6 @@ let r8 = mvpn_v326_fc_q8(x, 281474976710656, 2170000, dc, dg) in
 let r4 = mvpn_v326_fc_q16(x, 4294967296, 2010000, dc, dg) in
 let r0 = mvpn_v326_fc_q16(x, 65536, 1850000, dc, dg) in
 r10 > 0 ? r10 : (r8 > 0 ? r8 : (r4 > 0 ? r4 : r0));
-fn mvpn_v326_ext_disp(cd_raw:int, dc:int, dg:int) -> int =
-(cd_raw & 4611686018427387904) != 0 ? 2310000 + dc :
-((cd_raw & 1152921504606846976) != 0 ? 2290000 + dc :
-((cd_raw & 2305843009213693952) != 0 ? 2300000 + dg :
-mvpn_v326_ext_lo(cd_raw, dc, dg)));
 fn mvpn_v326_fc_disp(fc:int, dc:int, dg:int) -> int =
 fc < 65536 ? 0 :
 ((fc & 2305843009213693952) != 0 ? 2910000 + dc :
@@ -360,14 +250,31 @@ let r48 = mvpn_v326_fc_q8(lp, 281474976710656, 3110000, dc, dg) in
 let r32 = mvpn_v326_fc_q16(lp, 4294967296, 2950000, dc, dg) in
 let r16 = mvpn_v326_fc_q16(lp, 65536, 2790000, dc, dg) in
 r56 > 0 ? r56 : (r48 > 0 ? r48 : (r32 > 0 ? r32 : r16)))));
-fn mvpn_v326_wg_disp(wg:int, dc:int, dg:int) -> int =
-wg < 65536 ? 0 : (wg >= 4611686018427387904 ? 3720000 + dc : (wg >= 2305843009213693952 ? 3710000 + dg : (wg >= 1152921504606846976 ? 3700000 + dc : (wg >= 72057594037927936 ? mvpn_v326_fc_q(wg, 72057594037927936, 3660000, dc, dg) : (wg >= 281474976710656 ? mvpn_v326_fc_q8(wg, 281474976710656, 3580000, dc, dg) : (wg >= 4294967296 ? mvpn_v326_fc_q16(wg, 4294967296, 3420000, dc, dg) : mvpn_v326_fc_q16(wg, 65536, 3260000, dc, dg)))))));
-fn mvpn_v326_df_disp(df:int, dm:int, dc:int, dg:int) -> int =
-df >= 65536 ? (df >= 4611686018427387904 ? 4190000 + dg : (df >= 2305843009213693952 ? 4180000 + dc : (df >= 1152921504606846976 ? 4170000 + dg : (df >= 72057594037927936 ? mvpn_v326_fc_q(df, 72057594037927936, 4130000, dg, dc) : (df >= 281474976710656 ? mvpn_v326_fc_q8(df, 281474976710656, 4050000, dg, dc) : (df >= 4294967296 ? mvpn_v326_fc_q16(df, 4294967296, 3890000, dg, dc) : mvpn_v326_fc_q16(df, 65536, 3730000, dg, dc))))))) : (dm < 65536 ? 0 : (dm >= 4611686018427387904 ? 4660000 + dc : (dm >= 2305843009213693952 ? 4650000 + dg : (dm >= 1152921504606846976 ? 4640000 + dc : (dm >= 72057594037927936 ? mvpn_v326_fc_q(dm, 72057594037927936, 4600000, dc, dg) : (dm >= 281474976710656 ? mvpn_v326_fc_q8(dm, 281474976710656, 4520000, dc, dg) : (dm >= 4294967296 ? mvpn_v326_fc_q16(dm, 4294967296, 4360000, dc, dg) : mvpn_v326_fc_q16(dm, 65536, 4200000, dc, dg))))))));
 fn mvpn_v326_rm_disp(relay_mask:int, guard_flags:int, rtt_a:int, rtt_b:int, dc:int, dg:int) -> int =
 let ra = rtt_b >= 4294967296 ? mvpn_v326_fc_q16(rtt_b, 4294967296, 4830000, dc, dg) : (rtt_a < 65536 ? 0 : mvpn_v326_fc_q16(rtt_a, 65536, 4670000, dc, dg)) in
 let hi = mvpn_v326_rm_hi(relay_mask, dc, dg) in
-ra > 0 ? ra : (hi > 0 ? hi : mvpn_v326_rm_lo(relay_mask, guard_flags, dc, dg));
+ra > 0 ? ra : (hi > 0 ? hi : ((relay_mask & 2097152) != 0 ? 1430000 + dc :
+((relay_mask & 4194304) != 0 ? 1440000 + dg :
+((relay_mask & 524288) != 0 ? 1410000 + dc :
+((relay_mask & 1048576) != 0 ? 1420000 + dg :
+((relay_mask & 131072) != 0 ? 1390000 + dc :
+((relay_mask & 262144) != 0 ? 1400000 + dg :
+((relay_mask & 32768) != 0 ? 1370000 + dc :
+((relay_mask & 65536) != 0 ? 1380000 + dg :
+((relay_mask & 8192) != 0 ? 1350000 + dc :
+((relay_mask & 16384) != 0 ? 1360000 + dg :
+((relay_mask & 2048) != 0 ? 1330000 + dc :
+((relay_mask & 4096) != 0 ? 1340000 + dg :
+((relay_mask & 512) != 0 ? 1310000 + dc :
+((relay_mask & 1024) != 0 ? 1320000 + dg :
+((relay_mask & 128) != 0 ? 1290000 + dc :
+((relay_mask & 256) != 0 ? 1300000 + dg :
+((relay_mask & 32) != 0 ? 1270000 + dc :
+((relay_mask & 64) != 0 ? 1280000 + dg :
+((relay_mask & 8) != 0 ? 1250000 + dc :
+((relay_mask & 16) != 0 ? 1260000 + dg :
+((guard_flags & 4611686018427387904) != 0 ? 1230000 + dc :
+((relay_mask & 4) != 0 ? 1240000 + dg : 0)))))))))))))))))))))));
 fn mvpn_unified_migration_v326_decide(
 rtt_a:int,
 load_a:int,
@@ -387,25 +294,40 @@ guard_flags:int
 ) -> int =
 let cd_lo = cooldown_rem_s & 65535 in
 let pick = mvpn_v326_pick(rtt_a & 65535, load_a, rtt_b & 65535, load_b, quota_a, quota_b, relay_mask & 3, std_bit_get(ctrl_flags, 8), std_bit_get(ctrl_flags, 9), std_bit_get(ctrl_flags, 6), std_bit_get(ctrl_flags, 7), flap_count) in
-let dpd_s = mvpn_v326_dpd_s(dpd_missed & 65535) in
-let dns_s = mvpn_v326_dns_s(dns_fails & 65535) in
-let cd_s = mvpn_v326_cd_s(cd_lo) in
+let dpd_s = ((dpd_missed & 65535) == 0 ? 0 : ((dpd_missed & 65535) == 1 ? 5 : ((dpd_missed & 65535) == 2 ? 15 : ((dpd_missed & 65535) == 3 ? 30 : 60)))) in
+let dns_s = ((dns_fails & 65535) == 0 ? 0 : ((dns_fails & 65535) == 1 ? 2 : ((dns_fails & 65535) == 2 ? 6 : ((dns_fails & 65535) == 3 ? 15 : ((dns_fails & 65535) == 4 ? 30 : 60))))) in
+let cd_s = (cd_lo > 60 ? 60 : (cd_lo > 0 ? cd_lo : 30)) in
 let mode = mvpn_v326_transport(pick, rtt_a & 65535, rtt_b & 65535, std_bit_get(ctrl_flags, 2), loss_pct) in
-let s1 = mvpn_v326_stage1(std_bit_get(guard_flags, 3), std_bit_get(guard_flags, 2), std_bit_get(guard_flags, 1), std_bit_get(guard_flags, 9), std_bit_get(guard_flags, 5), guard_flags & 1, std_bit_get(guard_flags, 4), dns_fails & 65535, dpd_missed & 65535, dpd_s, dns_s, pick, std_bit_get(ctrl_flags, 5), (ctrl_flags & 24) != 0 ? 1 : 0, (std_bit_get(ctrl_flags, 1)) == 1 || (wg_idle_s & 65535) >= 180 ? 1 : 0) in
-let s2 = mvpn_v326_stage2_hi(std_bit_get(ctrl_flags, 11), std_bit_get(guard_flags, 10), std_bit_get(ctrl_flags, 10), (ctrl_flags & 768) != 0 ? 1 : 0, std_bit_get(guard_flags, 8), dpd_s, cd_s, pick, mode) in
+let s1 = ((std_bit_get(guard_flags, 3)) == 0 || (std_bit_get(guard_flags, 2)) == 0 ? (60000 + ((dpd_missed & 65535) > 0 ? dpd_s * 10 : 50)) :
+((std_bit_get(guard_flags, 1)) == 1 ? (70000 + pick * 1000 + (dpd_s > 0 ? dpd_s : 2) * 10 + 5) :
+((std_bit_get(guard_flags, 9)) == 1 ? (180000 + pick * 1000 + 300) :
+((std_bit_get(guard_flags, 5)) == 1 ? (110000 + pick * 1000 + (dpd_s > 0 ? dpd_s : 2) * 10 + 5) :
+(((guard_flags & 1) == 0 || (dns_fails & 65535) >= 3) && (std_bit_get(guard_flags, 4)) == 1 ? (120000 + pick * 1000 + (dns_s > 0 ? dns_s : 6) * 10 + 3) :
+((guard_flags & 1) == 0 || (dns_fails & 65535) >= 3 ? (80000 + pick * 1000 + (dns_s > 0 ? dns_s : 15) * 10 + 3) :
+(pick == 0 || (dpd_missed & 65535) >= 3 ? (50000 + pick * 1000 + (dpd_s > 0 ? dpd_s : 30) * 10) :
+(((ctrl_flags & 24) != 0 ? 1 : 0) == 1 ? (100000 + pick * 1000 + ((std_bit_get(ctrl_flags, 5)) == 1 ? 20 : 100) + 1) :
+(((std_bit_get(ctrl_flags, 1)) == 1 || (wg_idle_s & 65535) >= 180 ? 1 : 0) == 1 ? (40000 + pick * 1000 + 101) : 0))))))))) in
+let s2 = ((std_bit_get(ctrl_flags, 10)) == 1 ? (170000 + pick * 1000 + (dpd_s > 0 ? dpd_s : 10) * 10) :
+((std_bit_get(ctrl_flags, 11)) == 1 ? (190000 + pick * 1000 + (dpd_s > 0 ? dpd_s : 5) * 10 + 3) :
+(((ctrl_flags & 768) != 0 ? 1 : 0) == 1 ? (160000 + pick * 1000 + 50 + mode) :
+((std_bit_get(guard_flags, 8)) == 1 ? (150000 + pick * 1000 + dpd_s * 10 + mode) :
+((std_bit_get(guard_flags, 10)) == 1 ? (200000 + pick * 1000 + cd_s * 10 + 1) : 0))))) in
 let hi = mvpn_v326_hi(ctrl_flags, guard_flags, pick, dpd_s, cd_s, mode) in
 let hi2 = mvpn_v326_hi2(ctrl_flags, guard_flags, pick, dpd_s, mode) in
 let hi3 = mvpn_v326_hi3(ctrl_flags, guard_flags, pick, dpd_s, mode) in
 let v326_dc = pick * 1000 + (dpd_s > 0 ? dpd_s : 10) * 10 in
 let v326_dg = pick * 1000 + (dpd_s > 0 ? dpd_s : 5) * 10 + mode in
-let v326_e = mvpn_v326_ext_disp(cooldown_rem_s, v326_dc, v326_dg) in
+let v326_e = ((cooldown_rem_s & 4611686018427387904) != 0 ? 2310000 + v326_dc :
+((cooldown_rem_s & 1152921504606846976) != 0 ? 2290000 + v326_dc :
+((cooldown_rem_s & 2305843009213693952) != 0 ? 2300000 + v326_dg :
+mvpn_v326_ext_lo(cooldown_rem_s, v326_dc, v326_dg)))) in
 let v326_d = mvpn_v326_rm_disp(relay_mask, guard_flags, rtt_a, rtt_b, v326_dc, v326_dg) in
 s1 > 0 ? s1 :
 (v326_e > 0 ? v326_e :
 (let v326_fc = mvpn_v326_fc_disp(flap_count, v326_dc, v326_dg) in
 let v326_lp = mvpn_v326_lp_disp(loss_pct, v326_dc, v326_dg) in
-let v326_wg = mvpn_v326_wg_disp(wg_idle_s, v326_dc, v326_dg) in
-let v326_df = mvpn_v326_df_disp(dns_fails, dpd_missed, v326_dc, v326_dg) in
+let v326_wg = (wg_idle_s < 65536 ? 0 : (wg_idle_s >= 4611686018427387904 ? 3720000 + v326_dc : (wg_idle_s >= 2305843009213693952 ? 3710000 + v326_dg : (wg_idle_s >= 1152921504606846976 ? 3700000 + v326_dc : (wg_idle_s >= 72057594037927936 ? mvpn_v326_fc_q(wg_idle_s, 72057594037927936, 3660000, v326_dc, v326_dg) : (wg_idle_s >= 281474976710656 ? mvpn_v326_fc_q8(wg_idle_s, 281474976710656, 3580000, v326_dc, v326_dg) : (wg_idle_s >= 4294967296 ? mvpn_v326_fc_q16(wg_idle_s, 4294967296, 3420000, v326_dc, v326_dg) : mvpn_v326_fc_q16(wg_idle_s, 65536, 3260000, v326_dc, v326_dg)))))))) in
+let v326_df = (dns_fails >= 65536 ? (dns_fails >= 4611686018427387904 ? 4190000 + v326_dg : (dns_fails >= 2305843009213693952 ? 4180000 + v326_dc : (dns_fails >= 1152921504606846976 ? 4170000 + v326_dg : (dns_fails >= 72057594037927936 ? mvpn_v326_fc_q(dns_fails, 72057594037927936, 4130000, v326_dg, v326_dc) : (dns_fails >= 281474976710656 ? mvpn_v326_fc_q8(dns_fails, 281474976710656, 4050000, v326_dg, v326_dc) : (dns_fails >= 4294967296 ? mvpn_v326_fc_q16(dns_fails, 4294967296, 3890000, v326_dg, v326_dc) : mvpn_v326_fc_q16(dns_fails, 65536, 3730000, v326_dg, v326_dc))))))) : (dpd_missed < 65536 ? 0 : (dpd_missed >= 4611686018427387904 ? 4660000 + v326_dc : (dpd_missed >= 2305843009213693952 ? 4650000 + v326_dg : (dpd_missed >= 1152921504606846976 ? 4640000 + v326_dc : (dpd_missed >= 72057594037927936 ? mvpn_v326_fc_q(dpd_missed, 72057594037927936, 4600000, v326_dc, v326_dg) : (dpd_missed >= 281474976710656 ? mvpn_v326_fc_q8(dpd_missed, 281474976710656, 4520000, v326_dc, v326_dg) : (dpd_missed >= 4294967296 ? mvpn_v326_fc_q16(dpd_missed, 4294967296, 4360000, v326_dc, v326_dg) : mvpn_v326_fc_q16(dpd_missed, 65536, 4200000, v326_dc, v326_dg))))))))) in
 v326_fc > 0 ? v326_fc : (v326_lp > 0 ? v326_lp : (v326_wg > 0 ? v326_wg : (v326_df > 0 ? v326_df :
 (v326_d > 0 ? v326_d :
 (hi3 > 0 ? hi3 :
