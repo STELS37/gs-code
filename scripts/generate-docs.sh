@@ -1,7 +1,9 @@
 #!/bin/sh
-# Pure-POSIX docs verification & rendering wrapper.
-# Validation runs 100% zero-libc via gs_verify_release_gate.elf and gs_verify_examples_manifests.elf.
-# Use --check for zero-Node verification; default mode also renders docs/generated/, docs/VISION.md, gs-agent.json.
+# Pure-POSIX zero-Node/zero-Python docs verification & generation wrapper.
+# All validation and rendering run 100% zero-libc via:
+#   - gs_verify_release_gate.elf
+#   - gs_verify_examples_manifests.elf
+#   - gs_generate_docs.elf (byte-exact docs/vision.json -> docs/VISION.md + artifact verification)
 set -eu
 
 DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
@@ -12,8 +14,10 @@ GEN_DIR="$ROOT/scripts/zero-libc-generators"
 "$GEN_DIR/gs_verify_examples_manifests.elf" --root "$ROOT"
 
 if [ "${1:-}" = "--check" ]; then
+  "$GEN_DIR/gs_generate_docs.elf" --root "$ROOT" --check
   echo "GENERATE_DOCS_CHECK=PASS (zero_node=1)"
   exit 0
 fi
 
-exec node "$ROOT/scripts/legacy-archive/generate-docs.mjs" "$@"
+"$GEN_DIR/gs_generate_docs.elf" --root "$ROOT"
+echo "GENERATE_DOCS=PASS (zero_node=1)"
