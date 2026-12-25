@@ -1,0 +1,59 @@
+{
+  "baseline_tasks_count": 30,
+  "bench_iters": 1000,
+  "extended_tasks_v2_count": 52,
+  "languages": {
+    "gs": {
+      "approx_source_tokens_heuristic": 1722,
+      "bench_iters": 1000,
+      "elf_bytes": 14168,
+      "p50_us": 2187.7,
+      "p95_us": 2777.6,
+      "peak_rss_kb_measured_subprocess": 0,
+      "runtime": "zero-libc-elf64",
+      "source_bytes_30_tasks": 6886,
+      "status": "PASS",
+      "tasks_passed_line": "AGENTIC_ARENA_ALL_PASS passed=30/30 o_nofollow=true",
+      "time_to_green_ms": 0.606
+    },
+    "python": {
+      "approx_source_tokens_heuristic": 69,
+      "bench_iters": 1000,
+      "p50_us": 32659.5,
+      "p95_us": 95447.3,
+      "peak_rss_kb": 11824,
+      "result_checksum": "282296000",
+      "runtime": "Python 3.13.5",
+      "source_bytes": 274,
+      "status": "PASS",
+      "time_to_green_ms": 30.576
+    },
+    "rust": {
+      "detail": "error: rustup could not choose a version of rustc to run, because one wasn't specified explicitly, and no default is configured.",
+      "runtime": "rustc",
+      "status": "SKIPPED_NO_DEFAULT_TOOLCHAIN"
+    },
+    "typescript": {
+      "approx_source_tokens_heuristic": 103,
+      "bench_iters": 1000,
+      "p50_us": 106258.6,
+      "p95_us": 133183.4,
+      "peak_rss_kb": 65792,
+      "result_checksum": "282296000",
+      "runtime": "node v22.23.5 (native strip-types)",
+      "source_bytes": 410,
+      "status": "PASS",
+      "time_to_green_ms": 105.507
+    }
+  },
+  "llm_evaluation": {
+    "api_keys_present": [],
+    "first_try_pass_rate": null,
+    "llm_mode": "UNCONFIGURED_NO_API_KEY",
+    "mean_retries_to_green": null,
+    "note": "No external LLM API keys detected; live API scores intentionally left null (no fabrication).",
+    "total_tokens_including_retries": null
+  },
+  "schema": "gs-llm-arena-baseline-v1",
+  "token_metric_note": "approx_source_tokens_heuristic = ceil(chars/4); NOT an external LLM billing count"
+}

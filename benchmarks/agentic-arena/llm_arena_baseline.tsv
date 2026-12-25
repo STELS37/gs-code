@@ -1,0 +1,5 @@
+lang	status	runtime	time_to_green_ms	p50_us	p95_us	peak_rss_kb	approx_src_tokens	llm_first_try_pass	llm_total_tokens
+gs	PASS	zero-libc-elf64	0.606	2187.7	2777.6	0	1722		
+python	PASS	Python 3.13.5	30.576	32659.5	95447.3	11824	69		
+typescript	PASS	node v22.23.5 (native strip-types)	105.507	106258.6	133183.4	65792	103		
+rust	SKIPPED_NO_DEFAULT_TOOLCHAIN	rustc							

@@ -1,0 +1,30 @@
+{
+  "schema": "gs-frame-envelope-v1",
+  "magic": 1196639540,
+  "magic_ascii": "GSE4",
+  "version": 1,
+  "word_bytes": 4,
+  "regions": {
+    "resp": { "index": 0, "cap_words": 64, "offset_bytes": 0 },
+    "hdr":  { "index": 1, "cap_words": 16, "offset_bytes": 256, "min_words": 8 },
+    "req":  { "index": 2, "cap_words": 64, "offset_bytes": 320 },
+    "auth": { "index": 3, "cap_words": 16, "offset_bytes": 576, "min_words": 5 }
+  },
+  "capabilities": { "READ": 1, "WRITE": 2, "EXEC": 4, "ADMIN": 8, "NET": 16, "ALL": 31 },
+  "status_codes": {
+    "0": { "name": "OK", "http": 200, "errno": 0 },
+    "1": { "name": "ENV_ERR_BAD_MAGIC", "http": 400, "errno": -22 },
+    "2": { "name": "ENV_ERR_BAD_VERSION", "http": 400, "errno": -22 },
+    "3": { "name": "ENV_ERR_BOUNDS", "http": 413, "errno": -75 },
+    "4": { "name": "ENV_ERR_BAD_OPCODE", "http": 400, "errno": -38 },
+    "5": { "name": "ENV_ERR_CAP_DENIED", "http": 403, "errno": -13 },
+    "6": { "name": "ENV_ERR_EXPIRED", "http": 408, "errno": -110 },
+    "7": { "name": "ENV_ERR_AUTH_TAG", "http": 401, "errno": -1 }
+  },
+  "transports": {
+    "http_json": { "max_body_bytes": 65536, "content_type": "application/json" },
+    "unix_sock": { "max_path_len": 107, "o_nofollow": 131072, "frame_prefix_bytes": 4, "max_frame_bytes": 4096 },
+    "c_ffi": { "arg_count": 8, "word_align": 4, "abi": "sysv64" },
+    "wasm": { "page_bytes": 65536, "total_bytes": 640 }
+  }
+}

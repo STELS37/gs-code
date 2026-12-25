@@ -142,3 +142,4 @@ std/grpc_length_prefix	std/grpc_length_prefix.gs	net	1	-	gRPC Length-Prefixed-Me
 std/jwt_compact	std/jwt_compact.gs	security	1	-	RFC 7519 compact JWS/JWT 3-segment layout, alg!=none & exp/nbf clock-skew validator
 std/ed25519_sig_layout	std/ed25519_sig_layout.gs	crypto	1	-	RFC 8032 Ed25519 32B pubkey, 64B signature & canonical S<L top-byte validator
 std/sqlite_ro_schema	std/sqlite_ro_schema.gs	storage	1	std/sqlite_ro_header,std/sqlite_ro_btree	SQLite3 read-only sqlite_schema 5-column row, type & rootpage bounds validator
+std/char-class	std/char-class.gs	core	1	-	Shared pure-integer ASCII character-class and byte predicates (zero-libc)
