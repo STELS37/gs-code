@@ -24,20 +24,15 @@ rm -rf "$WORK"
 mkdir -p "$WORK"
 trap 'rm -rf "$WORK"' EXIT HUP INT TERM
 
-# 1. Verify all manifest paths exist
-MISSING=0
+# 1. Verify all manifest paths exist (pure-GS ABI v2 zero-libc binary)
+STD_MANIFEST_CHECK="$SCRIPT_DIR/pure-gs/gs_std_manifest_check.elf"
 COUNT=0
-while IFS="$(printf '\t')" read -r mod rel _rest; do
-  case "$mod" in
-    ""|\#*) continue ;;
-  esac
-  COUNT=$((COUNT + 1))
-  if [ ! -f "$ROOT_DIR/$rel" ]; then
-    echo "GS_STDLIB_IMPORTS_GATE=FAIL missing_path=$rel module=$mod" >&2
-    MISSING=$((MISSING + 1))
-  fi
-done < "$MANIFEST"
-[ "$MISSING" -eq 0 ] || exit 1
+SM_OUT="$("$STD_MANIFEST_CHECK" --root "$ROOT_DIR")" || {
+  echo "GS_STDLIB_IMPORTS_GATE=FAIL $SM_OUT" >&2
+  exit 1
+}
+COUNT="${SM_OUT#*\"checked\":}"
+COUNT="${COUNT%%,*}"
 
 # 2. Build consumer importing ALL 45/45 canonical std/ modules (via direct + transitive edges)
 cat > "$WORK/consumer.gs" << 'GSEOF'
