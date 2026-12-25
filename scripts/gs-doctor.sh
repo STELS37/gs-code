@@ -1125,12 +1125,21 @@ if [ -x "$ZLG_DIR/gs_verify_native_app_zero_libc.elf" ]; then
     echo "GS_NATIVE_APP_ZERO_LIBC=FAIL"
   fi
 fi
-for _nsb in 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16; do
+for _nsb in 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22; do
   if [ -x "$ZLG_DIR/gs_verify_native_subsys_batch${_nsb}.elf" ]; then
     if "$ENV_EXEC" "$ZLG_DIR/gs_verify_native_subsys_batch${_nsb}.elf" --root "$ROOT" >/dev/null 2>&1; then
       echo "GS_NATIVE_SUBSYS_BATCH${_nsb}=PASS"
     else
       echo "GS_NATIVE_SUBSYS_BATCH${_nsb}=FAIL"
+    fi
+  fi
+done
+for _gmb in 01 02 03 04; do
+  if [ -x "$ZLG_DIR/gs_verify_greenchat_mjs_batch${_gmb}.elf" ]; then
+    if "$ENV_EXEC" "$ZLG_DIR/gs_verify_greenchat_mjs_batch${_gmb}.elf" --root "$ROOT" >/dev/null 2>&1; then
+      echo "GS_GREENCHAT_MJS_BATCH${_gmb}=PASS"
+    else
+      echo "GS_GREENCHAT_MJS_BATCH${_gmb}=FAIL"
     fi
   fi
 done
