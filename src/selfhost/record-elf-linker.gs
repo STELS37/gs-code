@@ -1,4 +1,3 @@
-import "arena-ops.gs";
 // Pure-GS Linux x86-64 ELF executable linker for s32 record kernels.
 // Consumes raw machine bytes emitted by record-emitter.gs and produces
 // a standalone executable ELF64 binary with optional seccomp-BPF isolation.
@@ -31,6 +30,7 @@ import "arena-ops.gs";
 //   s[3] = kernel offset in ELF file
 //   s[64 .. 64+elfBytes-1] = executable Linux x86-64 ELF bytes (0..255)
 
+fn arena_get(s:ints, i:int) -> int = ints_get(s, i, 0);
 fn el_b1(s:ints,a:int) -> ints = let p=arena_get(s,4) in ints_set(ints_set(s,64+p,a),4,p+1);
 fn el_b2(s:ints,a:int,b:int) -> ints = el_b1(el_b1(s,a),b);
 fn el_b3(s:ints,a:int,b:int,c:int) -> ints = el_b1(el_b2(s,a,b),c);
@@ -66,7 +66,7 @@ fn el_bpf_any_fd(s:ints,nr:int) -> ints =
 fn el_bpf_fixed_fd(s:ints,nr:int,fd:int) -> ints =
  el_bpf_ret(el_bpf_check(el_bpf_check(el_bpf(s,21,0,7,nr),16,fd),20,0),1);
 
-fn el_seccomp_filter_caps(s:ints,allow_time:int,allow_fs_ro:int,allow_fs_rw:int,allow_net_tcp:int,allow_mem:int,allow_proc:int) -> ints =
+fn el_seccomp_filter_caps(s:ints,allow_time:int,allow_fs_ro:int,allow_fs_rw:int,allow_net_tcp:int,allow_mem:int) -> ints =
  let any_rd=(allow_fs_ro==1||allow_fs_rw==1||allow_net_tcp==1)?1:0,
      any_wr=(allow_fs_rw==1||allow_net_tcp==1)?1:0,
      s1=el_bpf(el_bpf_ret(el_b4(el_b4(el_bpf(s,32,0,0,4),21,0,1,0),62,0,0,192),0),32,0,0,0),
@@ -82,18 +82,15 @@ fn el_seccomp_filter_caps(s:ints,allow_time:int,allow_fs_ro:int,allow_fs_rw:int,
      s9=allow_fs_rw==1?
        el_bpf_and_eq(el_bpf(s8,21,0,5,257),32,131072,131072):
        allow_fs_ro==1?
-       el_bpf_and_eq(el_bpf(s8,21,0,5,257),32,132675,131072):
+       el_bpf_and_eq(el_bpf(s8,21,0,5,257),32,131075,131072):
        s8,
      s10=allow_net_tcp==1?
-       el_bpf_ret(el_bpf(el_bpf_and_eq(el_bpf_ret(el_bpf(el_bpf(el_bpf(el_bpf(s9,21,0,9,41),32,0,0,16),21,2,0,2),21,1,0,10),0),24,255,1),21,0,1,232),1):
+       el_bpf_ret(el_bpf(el_bpf_ret(el_bpf_ret(el_bpf(el_bpf(el_bpf(el_bpf(s9,21,0,5,41),32,0,0,16),21,2,0,2),21,1,0,10),0),1),21,0,1,232),1):
        s9,
      s11=allow_mem==1?
        el_bpf_ret(el_bpf(s10,21,0,1,11),1):
-       s10,
-     s12=allow_proc==1?
-       el_bpf_and_eq(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(s11,21,0,1,58),1),21,0,1,59),1),21,0,1,61),1),21,0,5,293),24,(0-526337),0):
-       s11 in
- el_bpf_ret(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(s12,21,0,1,60),1),21,0,1,231),1),0);
+       s10 in
+ el_bpf_ret(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(s11,21,0,1,60),1),21,0,1,231),1),0);
 
 
 
@@ -177,6 +174,9 @@ fn el_92002_go(s:ints,g:ints,klen:int,ecnt:int,slen:int,glen:int,tlen:int,tot:in
  ecnt!=15||klen<1||slen<5289||glen<0||tlen<0||tot>1834995||21+tot>ints_len(g)?ints_set(s,0,0):
  el_92002_fin(iterate(el_patch_92002_one,15,iterate(el_copy_seg_step,7,ints_set(s,0,1),g,64,21,tot),g,slen,klen),slen,klen,ecnt,tot);
 
+fn el_emit_cli_entry(s:ints) -> ints =
+ el_b2(el_b5(el_b3(el_rel(el_b1(el_b2(el_b2(el_b3(el_b3(el_b5(el_b3(el_u32(el_b3(el_b2(s,49,192),72,129,236),256),72,137,231),185,32,0,0,0),243,72,171),72,137,226),49,255),49,246),232),3),72,137,199),184,231,0,0,0),15,5);
+
 fn el_link_go(s:ints,g:ints,m:int,nb:int,eoff:int,reg:int,sca:int,bmask:int,flags:int) -> ints =
  ints_len(s)!=2097152||ints_len(g)<9||ints_len(g)>1835016?ints_set(s,0,0):
  m==92002?(let klen=arena_get(g,1),ecnt=arena_get(g,2),slen=arena_get(g,3),glen=arena_get(g,4),tlen=arena_get(g,5) in
@@ -185,13 +185,11 @@ fn el_link_go(s:ints,g:ints,m:int,nb:int,eoff:int,reg:int,sca:int,bmask:int,flag
  eoff<0||eoff>=nb||reg<0||reg>8||sca<0||sca>20||
  bmask<0||bmask>1048575||flags<0||flags>511||arena_get(g,7)<0||arena_get(g,7)>511 ?
  ints_set(s,0,0) :
- el_emit_tail(el_emit_mid((let __eff=arena_get(g,7), __iso=((((flags >> 2) & 1)==1||__eff>0)?1:0), __ia_t=((((flags >> 3) & 1)==1||((__eff >> 7) & 1)==1)?1:0), __ia_rw=((((flags >> 5) & 1)==1||((__eff >> 2) & 1)==1)?1:0), __ia_ro=((((flags >> 4) & 1)==1||(((__eff & 3)!=0||((__eff >> 3) & 1)==1)&&__ia_rw==0))?1:0), __ia_nt=((((flags >> 6) & 1)==1||((__eff >> 4) & 1)==1||((__eff >> 5) & 1)==1)?1:0), __ia_mm=((((flags >> 7) & 1)==1||((__eff >> 6) & 1)==1)?1:0), __ia_pr=(((flags >> 8) & 1)==1?1:0), __any_rd=((__ia_ro==1||__ia_rw==1||__ia_nt==1)?1:0), __any_wr=((__ia_rw==1||__ia_nt==1)?1:0), __any_fs=((__ia_ro==1||__ia_rw==1)?1:0) in let __lv1004_0=arena_get(g,3),__lv1004_1=arena_get(g,4),
+ el_emit_tail((let __eff=arena_get(g,7), __cli=((flags >> 8) & 1), __iso=((((flags >> 2) & 1)==1||__eff>0)?1:0), __ia_t=((((flags >> 3) & 1)==1||((__eff >> 7) & 1)==1)?1:0), __ia_rw=((((flags >> 5) & 1)==1||((__eff >> 2) & 1)==1)?1:0), __ia_ro=((((flags >> 4) & 1)==1||(((__eff & 3)!=0||((__eff >> 3) & 1)==1)&&__ia_rw==0))?1:0), __ia_nt=((((flags >> 6) & 1)==1||((__eff >> 4) & 1)==1||((__eff >> 5) & 1)==1)?1:0), __ia_mm=((((flags >> 7) & 1)==1||((__eff >> 6) & 1)==1)?1:0), __any_rd=((__ia_ro==1||__ia_rw==1||__ia_nt==1)?1:0), __any_wr=((__ia_rw==1||__ia_nt==1)?1:0), __any_fs=((__ia_ro==1||__ia_rw==1)?1:0) in let __lv1004_0=arena_get(g,3),__lv1004_1=arena_get(g,4),
      __lv1004_2=(__lv1004_0+__lv1004_1)*8,__lv1004_3=__lv1004_2+(__lv1004_0*2+__lv1004_1)*8+((__lv1004_0 & 1)*8) in
- (iterate(el_scalar_one,__lv1004_1,
-  iterate(el_region_one,__lv1004_0,
-   el_b3(el_b4(el_b4(el_transfer(el_u32(el_b4(el_u32(el_b3((__iso==1?(el_seccomp_filter_caps((let __lv1004_4=57+2*__any_rd-3*__any_wr+9*__ia_t+6*__any_fs+12*__ia_nt+2*__ia_mm+12*__ia_pr,
+ (let __s_hdr=(__iso==1?(el_seccomp_filter_caps((let __lv1004_4=57+2*__any_rd-3*__any_wr+9*__ia_t+6*__any_fs+8*__ia_nt+2*__ia_mm,
      __lv1004_5=14+__lv1004_4*8,
-     __lv1004_6=el_b5(el_b5(el_b5(((__eff>0?el_b3(el_header(s),73,137,231):el_header(s))),184,157,0,0,0),191,38,0,0,0),190,1,0,0,0),
+     __lv1004_6=el_b5(el_b5(el_b5((((__eff>0||__cli==1)?el_b3(el_header(s),73,137,231):el_header(s))),184,157,0,0,0),191,38,0,0,0),190,1,0,0,0),
      __lv1004_7=el_b5(el_b5(__lv1004_6,49,210,69,49,210),69,49,192,15,5),
      __lv1004_8=el_u32(el_b5(__lv1004_7,72,133,192,15,133),57),
      __lv1004_9=el_b5(el_b5(__lv1004_8,72,131,236,16,102),199,4,36,__lv1004_4,0),
@@ -200,9 +198,9 @@ fn el_link_go(s:ints,g:ints,m:int,nb:int,eoff:int,reg:int,sca:int,bmask:int,flag
      __lv1004_12=el_b5(el_b5(__lv1004_11,49,246,72,137,226),15,5,72,133,192),
      __lv1004_13=el_u32(el_b2(__lv1004_12,15,133),9),
      __lv1004_14=el_u32(el_b5(__lv1004_13,72,131,196,16,233),__lv1004_5) in
- el_exit(__lv1004_14,5)),__ia_t,__ia_ro,__ia_rw,__ia_nt,__ia_mm,__ia_pr)):el_header(s)),72,129,236),__lv1004_3),72,137,230,186),__lv1004_2),0,1),69,49,228,69),49,246,185,255),255,255,255),
+ el_exit(__lv1004_14,5)),__ia_t,__ia_ro,__ia_rw,__ia_nt,__ia_mm)):((__cli==1)?el_b3(el_header(s),73,137,231):el_header(s))) in __cli==1 ? el_emit_cli_entry(__s_hdr) : el_emit_mid(iterate(el_scalar_one,__lv1004_1,iterate(el_region_one,__lv1004_0,el_b3(el_b4(el_b4(el_transfer(el_u32(el_b4(el_u32(el_b3(__s_hdr,72,129,236),__lv1004_3),72,137,230,186),__lv1004_2),0,1),69,49,228,69),49,246,185,255),255,255,255),
    __lv1004_2),
-  g))),(reg+sca)*8,(flags & 1),((flags >> 1) & 1)),g,nb,eoff);
+  g),(reg+sca)*8,(flags & 1),((flags >> 1) & 1)))),g,nb,eoff);
 
 fn gs_link_record_elf(s:ints,g:ints) -> ints =
  el_link_go(s,g,arena_get(g,0),arena_get(g,1),arena_get(g,2),arena_get(g,3),arena_get(g,4),arena_get(g,5),arena_get(g,6));

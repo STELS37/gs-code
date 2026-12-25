@@ -380,13 +380,7 @@ static int wait_exit_ok(i64 pid) {
     return (st == 0);
 }
 
-static int resolve_visit(const char *raw_path, const char *std_id,
-                         const char *from_file, u64 from_line, u64 from_col,
-                         int is_entry, int depth, const char *gen_dir, char **envp);
-static int append_file_stripped(const char *path, int strip_imports, u64 *bundle_line_io);
-static int bundle_stage_source(const char *src, const char *bundle_path, const char *gen_dir, char **envp);
-
-static void cmd_fixed_point(int json_mode, char **envp) {
+static void cmd_fixed_point(int json_mode) {
     i64 t0 = now_ms();
     i64 mk1 = gs_sys_mkdir(CACHE_DIR, 0700);
     if (mk1 < 0 && mk1 != -17) {
@@ -400,23 +394,13 @@ static void cmd_fixed_point(int json_mode, char **envp) {
     }
 
     char out_paths[5][256];
-    char bundle_paths[5][288];
     i64 pids[5];
     for (int i = 0; i < 5; i++) {
         join_path(out_paths[i], sizeof(out_paths[i]), FP_TMP_DIR, STAGES[i].bin);
         gs_sys_unlink(out_paths[i]);
-        Arena ba;
-        gs_arena_init(&ba, (u8 *)bundle_paths[i], sizeof(bundle_paths[i]));
-        gs_arena_append_cstr(&ba, out_paths[i]);
-        gs_arena_append_cstr(&ba, ".bundle.gs");
-        gs_arena_append_u8(&ba, 0);
-        if (bundle_stage_source(STAGES[i].src, bundle_paths[i], GEN_DIR, envp) != 0) {
-            gs_sys_write_all(2, "FAIL: bundle_stage_source\n", 26);
-            gs_sys_exit_group(1);
-        }
         char *argv[15];
         argv[0]  = (char *)LAUNCHER_PATH;
-        argv[1]  = bundle_paths[i];
+        argv[1]  = (char *)STAGES[i].src;
         argv[2]  = out_paths[i];
         argv[3]  = (char *)"--ordinal";
         argv[4]  = (char *)"-1";
@@ -442,7 +426,6 @@ static void cmd_fixed_point(int json_mode, char **envp) {
 
     for (int i = 0; i < 5; i++) {
         int rc_ok = wait_exit_ok(pids[i]);
-        gs_sys_unlink(bundle_paths[i]);
         join_path(ref_path, sizeof(ref_path), GEN_DIR, STAGES[i].bin);
         if (rc_ok &&
             read_file_and_hash(out_paths[i], g_file_buf, MAX_FILE_BYTES, &s1, d1, h1) == 0 &&
@@ -805,7 +788,7 @@ static i64 spawn_launcher_env(const char *gen_dir, char *const argv[]) {
     return pid;
 }
 
-static int build_gen_parallel(const char *in_gen_dir, const char *out_gen_dir, const char *label, char **envp) {
+static int build_gen_parallel(const char *in_gen_dir, const char *out_gen_dir, const char *label) {
     i64 mk = gs_sys_mkdir(out_gen_dir, 0700);
     if (mk < 0 && mk != -17) return 0;
 
@@ -815,20 +798,13 @@ static int build_gen_parallel(const char *in_gen_dir, const char *out_gen_dir, c
     if (copy_file_nofollow(src_atlas, dst_atlas, 0600) < 0) return 0;
 
     char out_paths[5][256];
-    char bundle_paths[5][288];
     i64 pids[5];
     for (int i = 0; i < 5; i++) {
         join_path(out_paths[i], sizeof(out_paths[i]), out_gen_dir, STAGES[i].bin);
         gs_sys_unlink(out_paths[i]);
-        Arena ba;
-        gs_arena_init(&ba, (u8 *)bundle_paths[i], sizeof(bundle_paths[i]));
-        gs_arena_append_cstr(&ba, out_paths[i]);
-        gs_arena_append_cstr(&ba, ".bundle.gs");
-        gs_arena_append_u8(&ba, 0);
-        if (bundle_stage_source(STAGES[i].src, bundle_paths[i], in_gen_dir, envp) != 0) return 0;
         char *argv[14];
         argv[0]  = (char *)LAUNCHER_PATH;
-        argv[1]  = bundle_paths[i];
+        argv[1]  = (char *)STAGES[i].src;
         argv[2]  = out_paths[i];
         argv[3]  = (char *)"--ordinal";
         argv[4]  = (char *)"-1";
@@ -846,7 +822,6 @@ static int build_gen_parallel(const char *in_gen_dir, const char *out_gen_dir, c
     int ok = 1;
     for (int i = 0; i < 5; i++) {
         if (!wait_exit_ok(pids[i])) ok = 0;
-        gs_sys_unlink(bundle_paths[i]);
     }
     if (ok) {
         gs_arena_init(&g_out, g_out_buf, sizeof(g_out_buf));
@@ -869,7 +844,7 @@ static void cleanup_gen_dir(const char *dir) {
     sys_rmdir(dir);
 }
 
-static void cmd_bootstrap(const char *seed_dir, char **envp) {
+static void cmd_bootstrap(const char *seed_dir) {
     u8 work_b[128];
     Arena wa;
     gs_arena_init(&wa, work_b, sizeof(work_b));
@@ -888,8 +863,8 @@ static void cmd_bootstrap(const char *seed_dir, char **envp) {
         gs_sys_exit_group(1);
     }
 
-    int ok = build_gen_parallel(seed_dir, gen1, "gen1", envp);
-    if (ok) ok = build_gen_parallel(gen1, gen2, "gen2", envp);
+    int ok = build_gen_parallel(seed_dir, gen1, "gen1");
+    if (ok) ok = build_gen_parallel(gen1, gen2, "gen2");
 
     if (ok) {
         char p1[256], p2[256];
@@ -1621,28 +1596,6 @@ static int run_launcher_capture_err(char *const av[], char *const ep[]) {
     i32 st = 0;
     if (gs_sys_wait4(pid, &st, 0, 0) < 0) return 1;
     return (st == 0) ? 0 : 1;
-}
-
-static int bundle_stage_source(const char *src, const char *bundle_path, const char *gen_dir, char **envp) {
-    g_mod_cnt = 0;
-    g_order_cnt = 0;
-    g_bundle_len = 0;
-    if (resolve_visit(src, 0, src, 0, 0, 1, 0, gen_dir, envp) != 0) return -1;
-    u64 bundle_line = 1;
-    for (int k = 0; k < g_order_cnt; k++) {
-        const char *mpath = g_mod_tab[g_order[k]].path;
-        if (append_file_stripped(mpath, 1, &bundle_line) != 0) return -1;
-    }
-    gs_sys_unlink(bundle_path);
-    i64 fd = gs_sys_openat_safe_create(-100, bundle_path, 0600);
-    if (fd < 0) return -1;
-    i64 wr = gs_sys_write_all(fd, g_bundle_buf, g_bundle_len);
-    gs_sys_close(fd);
-    if (wr < 0) {
-        gs_sys_unlink(bundle_path);
-        return -1;
-    }
-    return 0;
 }
 
 static void cmd_list_deps(int argc, char **argv, char **envp) {
@@ -2535,7 +2488,6 @@ static int rv_lower_source(const u8 *buf, u64 len, u64 *out_len, const char *src
 #define EF_FS_RW    32
 #define EF_NET_TCP  64
 #define EF_MEM      128
-#define EF_PROC     256
 #define EF_MAX_FNS  512
 
 typedef struct {
@@ -2570,7 +2522,6 @@ static i32 ef_name_to_bit(const u8 *buf, u64 pos, u64 len) {
     if (ef_span_eq(buf, pos, len, "fs_rw"))   return EF_FS_RW;
     if (ef_span_eq(buf, pos, len, "net_tcp")) return EF_NET_TCP;
     if (ef_span_eq(buf, pos, len, "mem"))     return EF_MEM;
-    if (ef_span_eq(buf, pos, len, "proc"))    return EF_PROC;
     return -1;
 }
 
@@ -2580,7 +2531,6 @@ static const char *ef_bit_name(i32 mask) {
     if (mask & EF_FS_RW)   return "fs_rw";
     if (mask & EF_NET_TCP) return "net_tcp";
     if (mask & EF_MEM)     return "mem";
-    if (mask & EF_PROC)    return "proc";
     return "unknown";
 }
 
@@ -2597,10 +2547,6 @@ static i32 ef_intrinsic_req(const u8 *buf, u64 pos, u64 len) {
     if (ef_span_eq(buf, pos, len, "sys_epoll_wait"))    return EF_NET_TCP;
     if (ef_span_eq(buf, pos, len, "sys_mmap"))          return EF_MEM;
     if (ef_span_eq(buf, pos, len, "sys_munmap"))        return EF_MEM;
-    if (ef_span_eq(buf, pos, len, "sys_vfork"))         return EF_PROC;
-    if (ef_span_eq(buf, pos, len, "sys_execve"))        return EF_PROC;
-    if (ef_span_eq(buf, pos, len, "sys_wait4"))         return EF_PROC;
-    if (ef_span_eq(buf, pos, len, "sys_pipe2"))         return EF_PROC;
     return 0;
 }
 
@@ -2619,11 +2565,10 @@ static int ef_bpf_insns_for_mask(i32 mask) {
     int rw = (mask & EF_FS_RW)   ? 1 : 0;
     int nt = (mask & EF_NET_TCP) ? 1 : 0;
     int mm = (mask & EF_MEM)     ? 1 : 0;
-    int pr = (mask & EF_PROC)    ? 1 : 0;
     int any_rd = (ro || rw || nt) ? 1 : 0;
     int any_wr = (rw || nt) ? 1 : 0;
     int any_fs = (ro || rw) ? 1 : 0;
-    return 57 + 2 * any_rd - 3 * any_wr + 9 * t + 6 * any_fs + 12 * nt + 2 * mm + 12 * pr;
+    return 57 + 2 * any_rd - 3 * any_wr + 9 * t + 6 * any_fs + 8 * nt + 2 * mm;
 }
 
 static void ef_emit_bpf_info(i32 mask) {
@@ -2644,7 +2589,6 @@ static void ef_emit_bpf_info(i32 mask) {
     if (mask & EF_FS_RW)   { if (any) gs_arena_append_u8(&a, ','); gs_arena_append_cstr(&a, "fs_rw"); any = 1; }
     if (mask & EF_NET_TCP) { if (any) gs_arena_append_u8(&a, ','); gs_arena_append_cstr(&a, "net_tcp"); any = 1; }
     if (mask & EF_MEM)     { if (any) gs_arena_append_u8(&a, ','); gs_arena_append_cstr(&a, "mem"); any = 1; }
-    if (mask & EF_PROC)    { if (any) gs_arena_append_u8(&a, ','); gs_arena_append_cstr(&a, "proc"); any = 1; }
     if (!any) gs_arena_append_cstr(&a, "none");
     gs_arena_append_u8(&a, '\n');
     gs_sys_write_all(1, a.base, a.pos);
@@ -2656,71 +2600,11 @@ static void ef_emit_bpf_info(i32 mask) {
  *   0 if no `effect(...)` annotations found (and no violations)
  *   1 if `effect(...)` annotations were stripped into g_rv_out_buf (*out_len set)
  */
-/* Returns 1 if token matches an S1-S5 native syscall effect name. */
-static int ef_is_s1_native_name(const u8 *s, u64 len) {
-    static const char *const k_names[] = {
-        "openat", "read", "write", "close",
-        "socket", "connect", "mmap", "clock_gettime", "exit_group"
-    };
-    for (u64 k = 0; k < sizeof(k_names) / sizeof(k_names[0]); k++) {
-        const char *n = k_names[k];
-        u64 j = 0;
-        while (j < len && n[j] != '\0' && s[j] == (u8)n[j]) j++;
-        if (j == len && n[j] == '\0') return 1;
-    }
-    return 0;
-}
-
-/* Detects a file-level S1-S5 native `effect(openat, ...)` header so that
- * gs_driver_p3 delegates verification, lowering, and seccomp-BPF emission
- * directly to the self-hosted S1-S5 pipeline. */
-static int ef_has_s1_native_header(const u8 *in, u64 in_len) {
-    u64 i = 0;
-    while (i < in_len) {
-        while (i < in_len && (in[i] == ' ' || in[i] == '\t' || in[i] == '\r' || in[i] == '\n')) i++;
-        if (i + 1 < in_len && in[i] == '/' && in[i + 1] == '/') {
-            while (i < in_len && in[i] != '\n') i++;
-            continue;
-        }
-        if (i + 6 < in_len &&
-            in[i] == 'e' && in[i + 1] == 'f' && in[i + 2] == 'f' &&
-            in[i + 3] == 'e' && in[i + 4] == 'c' && in[i + 5] == 't') {
-            u64 j = i + 6;
-            while (j < in_len && (in[j] == ' ' || in[j] == '\t')) j++;
-            if (j < in_len && in[j] == '(') {
-                j++;
-                int saw_native = 0;
-                int all_native = 1;
-                while (j < in_len) {
-                    while (j < in_len && (in[j] == ' ' || in[j] == '\t' || in[j] == '\r' || in[j] == '\n')) j++;
-                    if (j < in_len && in[j] == ')') break;
-                    u64 tstart = j;
-                    while (j < in_len && ((in[j] >= 'a' && in[j] <= 'z') || (in[j] >= 'A' && in[j] <= 'Z') ||
-                                          (in[j] >= '0' && in[j] <= '9') || in[j] == '_')) j++;
-                    u64 tlen = j - tstart;
-                    if (tlen == 0) { all_native = 0; break; }
-                    if (!ef_is_s1_native_name(in + tstart, tlen)) { all_native = 0; break; }
-                    saw_native = 1;
-                    while (j < in_len && (in[j] == ' ' || in[j] == '\t' || in[j] == '\r' || in[j] == '\n')) j++;
-                    if (j < in_len && in[j] == ',') { j++; continue; }
-                    if (j < in_len && in[j] == ')') break;
-                    all_native = 0;
-                    break;
-                }
-                if (saw_native && all_native && j < in_len && in[j] == ')') return 1;
-            }
-        }
-        break;
-    }
-    return 0;
-}
-
 static int ef_check_and_lower_source(const u8 *in, u64 in_len, u64 *out_len,
                                      const char *src_path, i32 *out_mask) {
     g_ef_fn_cnt = 0;
     *out_mask = 0;
     *out_len = 0;
-    if (ef_has_s1_native_header(in, in_len)) return 0;
 
     u64 opos = 0;
     int stripped_any = 0;
@@ -2970,6 +2854,7 @@ static void cmd_compile(int argc, char **argv, char **envp) {
     int result_scalar = 1;
     int zero_owned = 0;
     int isolate = 1;
+    int cli_entry = 0;
     int resolve_imports = 1;
     int emit_bpf_info = 0;
     i32 effect_mask = 0;
@@ -2988,6 +2873,7 @@ static void cmd_compile(int argc, char **argv, char **envp) {
         else if (str_eq(argv[i], "--region-result")) { result_scalar = 0; }
         else if (str_eq(argv[i], "--zero-owned")) { zero_owned = 1; }
         else if (str_eq(argv[i], "--no-isolate")) { isolate = 0; }
+        else if (str_eq(argv[i], "--cli")) { cli_entry = 1; }
         else if (str_eq(argv[i], "--emit-bpf-info")) { emit_bpf_info = 1; }
         else if (str_eq(argv[i], "--no-imports")) { resolve_imports = 0; }
         else if (str_eq(argv[i], "--gen-dir") && i + 1 < argc) { gen_dir = argv[++i]; }
@@ -3217,6 +3103,7 @@ static void cmd_compile(int argc, char **argv, char **envp) {
     av[n++] = (char *)(result_scalar ? "--scalar-result" : "--region-result");
     if (zero_owned) av[n++] = (char *)"--zero-owned";
     if (!isolate) av[n++] = (char *)"--no-isolate";
+    if (cli_entry) av[n++] = (char *)"--cli";
     if (effect_mask != 0) { av[n++] = (char *)"--effect-mask"; av[n++] = effect_mask_str; }
     av[n] = 0;
 
@@ -3732,13 +3619,13 @@ void gs_driver_main(int argc, char **argv, char **envp) {
     if (argc < 2 || str_eq(argv[1], "--verify-stack") || str_eq(argv[1], "--json")) {
         cmd_verify_stack(json_mode);
     } else if (str_eq(argv[1], "--fixed-point")) {
-        cmd_fixed_point(json_mode, envp);
+        cmd_fixed_point(json_mode);
     } else if (str_eq(argv[1], "--doctor")) {
         const char *root = (argc >= 3) ? argv[2] : ".";
         cmd_doctor(root, envp);
     } else if (str_eq(argv[1], "--bootstrap")) {
         const char *seed = (argc >= 3) ? argv[2] : GEN_DIR;
-        cmd_bootstrap(seed, envp);
+        cmd_bootstrap(seed);
     } else if (str_eq(argv[1], "--list-deps")) {
         cmd_list_deps(argc, argv, envp);
     } else if (str_eq(argv[1], "--compile")) {

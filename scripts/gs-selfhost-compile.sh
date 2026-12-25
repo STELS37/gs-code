@@ -55,6 +55,7 @@ GEO7=0
 RESULT_SCALAR=1
 ZERO_OWNED=0
 ISOLATE=1
+CLI=0
 GEN_DIR_ARG=""
 DEPS=""
 NL="
@@ -74,6 +75,7 @@ while [ "$#" -gt 0 ]; do
     --region-result) RESULT_SCALAR=0; shift ;;
     --zero-owned) ZERO_OWNED=1; shift ;;
     --no-isolate) ISOLATE=0; shift ;;
+    --cli) CLI=1; shift ;;
     --dep)
       if [ -n "$DEPS" ]; then
         DEPS="${DEPS}${NL}$2"
@@ -107,6 +109,7 @@ if [ "${GS_NO_FAST_LAUNCHER:-0}" != "1" ] && [ -x "$DRIVER_P3" ]; then
   if [ "$RESULT_SCALAR" = "1" ]; then set -- "$@" --scalar-result; else set -- "$@" --region-result; fi
   if [ "$ZERO_OWNED" = "1" ]; then set -- "$@" --zero-owned; fi
   if [ "$ISOLATE" = "0" ]; then set -- "$@" --no-isolate; fi
+  if [ "$CLI" = "1" ]; then set -- "$@" --cli; fi
   if [ -n "$DEPS" ]; then
     old_ifs="$IFS"
     IFS="$NL"
@@ -123,6 +126,7 @@ if [ -z "$DEPS" ] && [ "$RESULT_SCALAR" = "1" ] && [ "${GS_NO_FAST_LAUNCHER:-0}"
   if [ "$RESULT_SCALAR" = "1" ]; then set -- "$@" --scalar-result; else set -- "$@" --region-result; fi
   if [ "$ZERO_OWNED" = "1" ]; then set -- "$@" --zero-owned; fi
   if [ "$ISOLATE" = "0" ]; then set -- "$@" --no-isolate; fi
+  if [ "$CLI" = "1" ]; then set -- "$@" --cli; fi
   GS_SELFHOST_GEN_DIR="$GEN_DIR" exec "$LAUNCHER_P2" "$@"
 fi
 
@@ -295,7 +299,7 @@ fi
 "$CORE_UTIL" dd if="$WORK/s4.out" of="$WORK/machine.s32" bs=4 skip=262144 count="$S4_LEN" status=none
 
 # Stage 5: native-record-elf-linker-linux.elf
-FLAGS=$(( (ZERO_OWNED * 1) + (RESULT_SCALAR * 2) + (ISOLATE * 4) ))
+FLAGS=$(( (ZERO_OWNED * 1) + (RESULT_SCALAR * 2) + (ISOLATE * 4) + (CLI * 256) ))
 PAYLOAD_WORDS=$(( 8 + S4_LEN ))
 {
   u64le 2097152
