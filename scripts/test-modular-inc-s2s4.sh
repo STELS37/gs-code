@@ -72,11 +72,20 @@ esac
 }
 
 # Verify S2/S4 mod.tsv, S4 frag.meta, S5 link.tsv, sym closure.tsv
-S2_MOD_FILE="$(find "$CACHE/s2" -name '*.mod.tsv' | sed -n '1p')"
-S4_MOD_FILE="$(find "$CACHE/s4" -name '*.mod.tsv' | sed -n '1p')"
-S4_FRAG_FILE="$(find "$CACHE/s4" -name '*.frag.meta' | sed -n '1p')"
-S5_LINK_FILE="$(find "$CACHE/s5" -name '*.link.tsv' | sed -n '1p')"
-SYM_CL_FILE="$(find "$CACHE/sym" -name '*.closure.tsv' | sed -n '1p')"
+first_match() {
+  for _fm in "$1"/$2; do
+    if [ -f "$_fm" ]; then
+      printf '%s\n' "$_fm"
+      return 0
+    fi
+  done
+  return 0
+}
+S2_MOD_FILE="$(first_match "$CACHE/s2" '*.mod.tsv')"
+S4_MOD_FILE="$(first_match "$CACHE/s4" '*.mod.tsv')"
+S4_FRAG_FILE="$(first_match "$CACHE/s4" '*.frag.meta')"
+S5_LINK_FILE="$(first_match "$CACHE/s5" '*.link.tsv')"
+SYM_CL_FILE="$(first_match "$CACHE/sym" '*.closure.tsv')"
 for mf in "$S2_MOD_FILE" "$S4_MOD_FILE" "$S4_FRAG_FILE" "$S5_LINK_FILE" "$SYM_CL_FILE"; do
   [ -n "$mf" ] && [ -f "$mf" ] || {
     echo "GS_MODULAR_INC_S2S4=FAIL reason=missing_manifest got=$mf" >&2
@@ -153,7 +162,7 @@ case "$INV_ERR" in
 esac
 
 NEW_S2_KEY="$(extract_token "$INV_ERR" s2_key)"
-NEW_S2_MOD="$(find "$CACHE/s2" -name "${NEW_S2_KEY}*.mod.tsv" | sed -n '1p')"
+NEW_S2_MOD="$(first_match "$CACHE/s2" "${NEW_S2_KEY}*.mod.tsv")"
 [ -f "$NEW_S2_MOD" ] && grep -q "$DEP_B_SHA_ORIG" "$NEW_S2_MOD" || {
   echo "GS_MODULAR_INC_S2S4=FAIL reason=sibling_dep_b_hash_missing" >&2
   exit 1

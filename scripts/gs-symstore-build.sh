@@ -29,7 +29,16 @@ sym_key() {
 sym_key_from_path() {
   _p="$1"
   _rel="${_p#$ROOT_DIR/}"
-  _mod="$(awk -F '\t' -v r="$_rel" '$2 == r { print $1; exit }' "$MANIFEST")"
+  _mod=""
+  if [ -f "$MANIFEST" ]; then
+    _tab="$(printf '\t')"
+    while IFS="$_tab" read -r _m _r _rest || [ -n "$_m" ]; do
+      if [ "$_r" = "$_rel" ]; then
+        _mod="$_m"
+        break
+      fi
+    done < "$MANIFEST"
+  fi
   if [ -n "$_mod" ]; then
     sym_key "$_mod"
   else

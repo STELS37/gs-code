@@ -20,7 +20,24 @@ trap 'rm -rf "$TMP"' EXIT
 TARGET="$TMP/sample.gs"
 REPL="$TMP/repl.gs"
 MUT_TSV="$TMP/mutated_traces.tsv"
-awk -F'\t' 'BEGIN{done=0} !done && $0 !~ /^#/ && NF>=3 { $2="deadbeef00000000"; done=1 } { print }' OFS='\t' "$TSV" > "$MUT_TSV"
+_tab="$(printf '\t')"
+_done=0
+: > "$MUT_TSV"
+while IFS= read -r _line || [ -n "$_line" ]; do
+  if [ "$_done" -eq 0 ] && [ "${_line#\#}" = "$_line" ]; then
+    case "$_line" in
+      *"$_tab"*"$_tab"*)
+        _c1="${_line%%"$_tab"*}"
+        _after1="${_line#*"$_tab"}"
+        _after2="${_after1#*"$_tab"}"
+        printf '%s%sdeadbeef00000000%s%s\n' "$_c1" "$_tab" "$_tab" "$_after2" >> "$MUT_TSV"
+        _done=1
+        continue
+        ;;
+    esac
+  fi
+  printf '%s\n' "$_line" >> "$MUT_TSV"
+done < "$TSV"
 
 printf '%s\n' 'fn policy_route(r: int, dpi: int, loss: int) -> int = 3;' > "$TARGET"
 printf '%s\n' 'fn policy_route(r: int, dpi: int, loss: int) -> int = (r == 0 && dpi == 1 && loss >= 15) ? 3 : 0;' > "$REPL"

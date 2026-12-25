@@ -49,7 +49,8 @@ reseal_dir() {
   while IFS= read -r _line || [ -n "$_line" ]; do
     [ -n "$_line" ] || continue
     _file="${_line#*  }"
-    (cd "$_dir" && sha256sum "$_file") >> "$_tmp_sums"
+    _h="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$_dir/$_file")"
+    printf '%s  %s\n' "$_h" "$_file" >> "$_tmp_sums"
   done < "$_dir/SHA256SUMS"
   mv "$_tmp_sums" "$_dir/SHA256SUMS"
 }

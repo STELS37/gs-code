@@ -22,7 +22,24 @@ if [[ "${1:-}" == "--selftest" ]]; then
   cat /tmp/gs_replay_pos.$$
   # Negative regression check: mutate first non-comment expected hex and assert failure
   MUT="$(mktemp)"
-  awk -F'\t' 'BEGIN{done=0} !done && $0 !~ /^#/ && NF>=3 { $2="deadbeef00000000"; done=1 } { print }' OFS='\t' "$TSV" > "$MUT"
+  _tab="$(printf '\t')"
+  _done=0
+  : > "$MUT"
+  while IFS= read -r _line || [ -n "$_line" ]; do
+    if [ "$_done" -eq 0 ] && [ "${_line#\#}" = "$_line" ]; then
+      case "$_line" in
+        *"$_tab"*"$_tab"*)
+          _c1="${_line%%"$_tab"*}"
+          _after1="${_line#*"$_tab"}"
+          _after2="${_after1#*"$_tab"}"
+          printf '%s%sdeadbeef00000000%s%s\n' "$_c1" "$_tab" "$_tab" "$_after2" >> "$MUT"
+          _done=1
+          continue
+          ;;
+      esac
+    fi
+    printf '%s\n' "$_line" >> "$MUT"
+  done < "$TSV"
   set +e
   "$0" "$ELF" "$MUT" >/tmp/gs_replay_neg.$$
   NEG_RC=$?

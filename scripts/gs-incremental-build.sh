@@ -424,6 +424,15 @@ elif [ -n "$DEPS" ]; then
   "$CORE_UTIL" cat "$SRC" >> "$S1_SRC"
 fi
 
+# Lower Pillar-5 semantic constructs (enum/machine/topology/law/node/match/::can_transition)
+# matching scripts/gs-selfhost-compile.sh and scripts/gs-build.sh before S1 hashing & parse.
+SEMANTIC_LOWER="$SCRIPT_DIR/gs-semantic-lower.sh"
+if [ -x "$SEMANTIC_LOWER" ] && [ -f "$S1_SRC" ] && grep -qE '^[[:space:]]*(enum|machine|topology|law|node\()[[:space:]]*|[[:space:]]match[[:space:]]*\(|::can_transition\(' "$S1_SRC"; then
+  _sem_out="$WORK/s1_semantic_lowered.gs"
+  sh "$SEMANTIC_LOWER" "$S1_SRC" "$_sem_out"
+  S1_SRC="$_sem_out"
+fi
+
 # Atomic cache store helper
 cas_store() {
   _src="$1"

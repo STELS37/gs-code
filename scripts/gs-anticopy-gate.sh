@@ -28,12 +28,20 @@ fi
 TMPD="$(mktemp -d "${TMPDIR:-/tmp}/gs-anticopy.XXXXXX")"
 trap 'rm -rf "$TMPD"' EXIT HUP INT TERM
 
+ENV_EXEC="$ROOT/selfhost-pure-gs/bin/gs_env_exec.elf"
+SEAL_ELF="$ROOT/scripts/pure-gs/gs_release_seal.elf"
+GS_SHA256="$ROOT/selfhost-pure-gs/bin/gs_sha256.elf"
 DUP_COUNT=0
 for tree in apps/pure-gs tools selfhost-pure-gs/src src/selfhost; do
   if [ -d "$tree" ]; then
-    find "$tree" -name '*.gs' -type f | sort | while IFS= read -r f; do
-      sha256sum "$f"
-    done > "$TMPD/hashes.txt"
+    if [ -x "$GS_SHA256" ]; then
+      find "$tree" -name '*.gs' -type f | sort | xargs -d '\n' -r "$ENV_EXEC" "$GS_SHA256" > "$TMPD/hashes.txt"
+    else
+      find "$tree" -name '*.gs' -type f | sort | while IFS= read -r f; do
+        _h="$("$ENV_EXEC" "$SEAL_ELF" --sha256 "$f")"
+        printf '%s  %s\n' "$_h" "$f"
+      done > "$TMPD/hashes.txt"
+    fi
     DUPS="$(sort "$TMPD/hashes.txt" | uniq -d -w 64)"
     if [ -n "$DUPS" ]; then
       echo "GS_ANTICOPY_GATE=FAIL reason=dup_gs_in_tree tree=$tree" >&2

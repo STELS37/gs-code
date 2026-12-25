@@ -63,9 +63,9 @@ esac
 
 # 6. Verify sealed evolution report matches deterministic run (cols 1-12) bit-for-bit
 if [ -f "$EVO_TSV" ] && [ -f "$EVO_SUM" ]; then
-  "$ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$ROOT/scripts/pure-gs/gs_release_seal.elf" --sums-file "$EVO_DIR" arena-latest.SHA256SUMS >/dev/null
-  r_sha="$(cut -f1-12 "$REPORT" | sha256sum | cut -d' ' -f1)"
-  e_sha="$(cut -f1-12 "$EVO_TSV" | sha256sum | cut -d' ' -f1)"
+  "$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sums-file "$EVO_DIR" arena-latest.SHA256SUMS >/dev/null
+  r_sha="$(cut -f1-12 "$REPORT" | "$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/selfhost-pure-gs/bin/gs_sha256.elf" | cut -d' ' -f1)"
+  e_sha="$(cut -f1-12 "$EVO_TSV" | "$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/selfhost-pure-gs/bin/gs_sha256.elf" | cut -d' ' -f1)"
   [ "$r_sha" = "$e_sha" ] || { echo "GS_ARENA_EVOLUTION=FAIL reason=evo_report_drift r=$r_sha e=$e_sha" >&2; exit 1; }
 
   # 6a. Positive regression check on fresh run (--max-score-drop 1500 absorbs compile-latency +50ms jitter while catching any task drop >=1050)
