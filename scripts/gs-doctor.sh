@@ -822,4 +822,11 @@ if [ -x "$ZLG_DIR/gs_verify_hooks_and_scripts.elf" ]; then
     echo "GS_HOOKS_AND_SCRIPTS=FAIL"
   fi
 fi
+if [ -x "$ZLG_DIR/gs_verify_control_plane_bins.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_control_plane_bins.elf" --root "$ROOT" >/dev/null 2>&1; then
+    echo "GS_CONTROL_PLANE_BINS=PASS"
+  else
+    echo "GS_CONTROL_PLANE_BINS=FAIL"
+  fi
+fi
 echo "=== READ AGENTS.md FOR FULL CONTEXT & SAFETY FENCES ==="

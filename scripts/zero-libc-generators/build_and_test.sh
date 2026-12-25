@@ -62,6 +62,7 @@ build_one gs_verify_selfhost_src_parity
 build_one gs_verify_apps_manifest
 build_one gs_verify_runtime_integrity
 build_one gs_verify_hooks_and_scripts
+build_one gs_verify_control_plane_bins
 
 env -i PATH="" "$DIR/gs_audit_zero_deps.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_zero_deps.elf" --root "$REPO_ROOT"
@@ -78,6 +79,7 @@ env -i PATH="" "$DIR/gs_verify_selfhost_src_parity.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_apps_manifest.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_runtime_integrity.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_hooks_and_scripts.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_control_plane_bins.elf" --root "$REPO_ROOT"
 
 # Positive test for gs_pure_compile.elf
 printf 'fn add1(x:int)->int = x+1;\n' > "$WORK/add1.gs"
@@ -337,6 +339,27 @@ if env -i PATH="" "$DIR/gs_verify_hooks_and_scripts.elf" --root "$WORK/neg_hs" >
 fi
 echo "NEG_HOOKS_AND_SCRIPTS_FAIL_CLOSED=3/3_PASS"
 
-(cd "$DIR" && sha256sum gs_audit_zero_deps.c gs_verify_zero_deps.c gs_verify_release_gate.c gs_verify_selfhost_smoke.c gs_verify_unicode_nfc.c gs_pure_compile.c gs_audit_all_bins.c gs_verify_all_sha256sums.c gs_verify_git_hygiene.c gs_verify_examples_manifests.c gs_verify_pkg_agent_sync.c gs_verify_fixed_point_dirs.c gs_verify_selfhost_src_parity.c gs_verify_apps_manifest.c gs_verify_runtime_integrity.c gs_verify_hooks_and_scripts.c build_and_test.sh MANIFEST.md gs_audit_zero_deps.elf gs_verify_zero_deps.elf gs_verify_release_gate.elf gs_verify_selfhost_smoke.elf gs_verify_unicode_nfc.elf gs_pure_compile.elf gs_audit_all_bins.elf gs_verify_all_sha256sums.elf gs_verify_git_hygiene.elf gs_verify_examples_manifests.elf gs_verify_pkg_agent_sync.elf gs_verify_fixed_point_dirs.elf gs_verify_selfhost_src_parity.elf gs_verify_apps_manifest.elf gs_verify_runtime_integrity.elf gs_verify_hooks_and_scripts.elf > SHA256SUMS && chmod 0644 SHA256SUMS && sha256sum -c SHA256SUMS)
+# Negative fail-closed tests for gs_verify_control_plane_bins.elf
+mkdir -p "$WORK/neg_cpb/selfhost-pure-gs/bin"
+for b in gs_launcher_p2.elf gs_elf64_guard.elf gs_system_gate.elf gs_app_policy.elf gs_abi_guard.elf gs_cas_guard.elf gs_sha256.elf gs_core_util.elf gs_fs_ops.elf gs_mktemp.elf gs_pack_le.elf gs_env_exec.elf gs_od_read.elf; do
+  cp -f "$REPO_ROOT/selfhost-pure-gs/bin/$b" "$WORK/neg_cpb/selfhost-pure-gs/bin/$b"
+done
+rm -f "$WORK/neg_cpb/selfhost-pure-gs/bin/gs_cas_guard.elf"
+if env -i PATH="" "$DIR/gs_verify_control_plane_bins.elf" --root "$WORK/neg_cpb" > "$WORK/neg_cpb_miss.out"; then
+  echo "ERR: gs_verify_control_plane_bins expected exit 1 on missing binary" >&2; exit 1
+fi
+cp -f "$REPO_ROOT/selfhost-pure-gs/bin/gs_cas_guard.elf" "$WORK/neg_cpb/selfhost-pure-gs/bin/gs_cas_guard.elf"
+chmod 0644 "$WORK/neg_cpb/selfhost-pure-gs/bin/gs_cas_guard.elf"
+if env -i PATH="" "$DIR/gs_verify_control_plane_bins.elf" --root "$WORK/neg_cpb" > "$WORK/neg_cpb_mode.out"; then
+  echo "ERR: gs_verify_control_plane_bins expected exit 1 on non-exec binary" >&2; exit 1
+fi
+cp -f /bin/sh "$WORK/neg_cpb/selfhost-pure-gs/bin/gs_cas_guard.elf"
+chmod 0755 "$WORK/neg_cpb/selfhost-pure-gs/bin/gs_cas_guard.elf"
+if env -i PATH="" "$DIR/gs_verify_control_plane_bins.elf" --root "$WORK/neg_cpb" > "$WORK/neg_cpb_dyn.out"; then
+  echo "ERR: gs_verify_control_plane_bins expected exit 1 on dynamic ELF" >&2; exit 1
+fi
+echo "NEG_CONTROL_PLANE_BINS_FAIL_CLOSED=3/3_PASS"
+
+(cd "$DIR" && sha256sum gs_audit_zero_deps.c gs_verify_zero_deps.c gs_verify_release_gate.c gs_verify_selfhost_smoke.c gs_verify_unicode_nfc.c gs_pure_compile.c gs_audit_all_bins.c gs_verify_all_sha256sums.c gs_verify_git_hygiene.c gs_verify_examples_manifests.c gs_verify_pkg_agent_sync.c gs_verify_fixed_point_dirs.c gs_verify_selfhost_src_parity.c gs_verify_apps_manifest.c gs_verify_runtime_integrity.c gs_verify_hooks_and_scripts.c gs_verify_control_plane_bins.c build_and_test.sh MANIFEST.md gs_audit_zero_deps.elf gs_verify_zero_deps.elf gs_verify_release_gate.elf gs_verify_selfhost_smoke.elf gs_verify_unicode_nfc.elf gs_pure_compile.elf gs_audit_all_bins.elf gs_verify_all_sha256sums.elf gs_verify_git_hygiene.elf gs_verify_examples_manifests.elf gs_verify_pkg_agent_sync.elf gs_verify_fixed_point_dirs.elf gs_verify_selfhost_src_parity.elf gs_verify_apps_manifest.elf gs_verify_runtime_integrity.elf gs_verify_hooks_and_scripts.elf gs_verify_control_plane_bins.elf > SHA256SUMS && chmod 0644 SHA256SUMS && sha256sum -c SHA256SUMS)
 env -i PATH="" "$DIR/gs_verify_all_sha256sums.elf" --dir "$DIR"
 echo "GS_ZERO_LIBC_GENERATORS_BUILD_AND_TEST=PASS"
