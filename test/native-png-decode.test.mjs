@@ -13,11 +13,50 @@ import {createNativeVerifier} from "../src/native-proof.mjs";
 import {readSelfhostSource,selfhostSourcePaths} from "../src/selfhost/modules.mjs";
 import {bootstrapTargets,emitBootstrapTarget} from "../src/selfhost/bootstrap-targets.mjs";
 import {pngDecodeModule,pngDecodeBootstrapTargets,pngDecodeExecutableTargets} from "../src/selfhost/modules.mjs";
-import {decodeNativeRasterPNG,inspectNativeRasterPNG,NativePNGDecodeError,rasterPNGDecodeKernelHash} from "../src/native-raster-png-decode.mjs";
+const rasterPNGDecodeElf=fileURLToPath(new URL("../selfhost-pure-gs/src-clusters/raster-png-decode/gs_raster_png_decode.elf",import.meta.url));
+class NativePNGDecodeError extends Error {
+  constructor(stage,status){super(`GS PNG  rejected the image: `);this.name="NativePNGDecodeError";this.stage=stage;this.status=status;}
+}
+function withPngTempFile(input,fn){
+  if(!(input instanceof Uint8Array))throw new TypeError("PNG input must be a Uint8Array");
+  if(input.byteLength>0xffffffff)throw new RangeError("PNG input exceeds its packed-region ABI");
+  const dir=mkdtempSync(join(tmpdir(),"gs-png-elf-"));
+  const file=join(dir,"in.png");
+  try{writeFileSync(file,input);return fn(file);}finally{rmSync(dir,{recursive:true,force:true});}
+}
+function inspectNativeRasterPNG(input){
+  return withPngTempFile(input,file=>{
+    const r=spawnSync(rasterPNGDecodeElf,["inspect",file],{env:{PATH:""},encoding:"utf8",timeout:20000});
+    if(r.status!==0)throw new NativePNGDecodeError("inspect",2);
+    const kv=Object.fromEntries(r.stdout.trim().split(/\s+/).map(part=>part.split("=")));
+    return {width:Number(kv.width),height:Number(kv.height),bitDepth:Number(kv.bitDepth),colorType:Number(kv.colorType),
+      interlaced:kv.interlaced==="true",compressedBytes:Number(kv.compressedBytes),bytesRead:Number(kv.bytesRead)};
+  });
+}
+function decodeNativeRasterPNG(input,{outputDepth=8,maximumMemoryBytes=64*1024*1024}={}){
+  if(!(input instanceof Uint8Array))throw new TypeError("PNG input must be a Uint8Array");
+  if(outputDepth!==8&&outputDepth!==16)throw new RangeError("Invalid PNG output depth");
+  if(!Number.isSafeInteger(maximumMemoryBytes)||maximumMemoryBytes<65536||maximumMemoryBytes>0x100000000)
+    throw new RangeError("Invalid PNG memory capacity");
+  return withPngTempFile(input,file=>{
+    const ri=spawnSync(rasterPNGDecodeElf,["inspect",file],{env:{PATH:""},encoding:"utf8",timeout:20000});
+    if(ri.status!==0)throw new NativePNGDecodeError("inspect",2);
+    const kv=Object.fromEntries(ri.stdout.trim().split(/\s+/).map(part=>part.split("=")));
+    const source={width:Number(kv.width),height:Number(kv.height),bitDepth:Number(kv.bitDepth),colorType:Number(kv.colorType),
+      interlaced:kv.interlaced==="true",compressedBytes:Number(kv.compressedBytes),bytesRead:Number(kv.bytesRead)};
+    const needed=source.width*source.height*(outputDepth===16?8:4)+1280;
+    if(needed>maximumMemoryBytes)throw new RangeError("PNG regions exceed caller memory capacity");
+    const rd=spawnSync(rasterPNGDecodeElf,["decode",file,"--depth",String(outputDepth)],{env:{PATH:""},timeout:20000,maxBuffer:16*1024*1024});
+    if(rd.status!==0)throw new NativePNGDecodeError("decode",2);
+    const rgba=new Uint8Array(rd.stdout.buffer,rd.stdout.byteOffset,rd.stdout.byteLength).slice();
+    if(outputDepth===16){for(let i=0;i<rgba.length;i+=2){const t=rgba[i];rgba[i]=rgba[i+1];rgba[i+1]=t;}}
+    return {width:source.width,height:source.height,depth:outputDepth,channels:4,rgba,source};
+  });
+}
 import {encodeNativeRasterPNG} from "../src/native-raster-png.mjs";
 
 const source=readSelfhostSource(pngDecodeModule);
-const program=compileNative(source),linux=process.platform==="linux"&&process.arch==="x64";
+const program=compileNative(source),rasterPNGDecodeKernelHash=program.semanticHash,linux=process.platform==="linux"&&process.arch==="x64";
 const signature=Buffer.from([137,80,78,71,13,10,26,10]);
 const formats=[[0,1],[0,2],[0,4],[0,8],[0,16],[2,8],[2,16],[3,1],[3,2],[3,4],[3,8],[4,8],[4,16],[6,8],[6,16]];
 const channels=color=>({0:1,2:3,3:1,4:2,6:4})[color];
@@ -270,14 +309,10 @@ test("GS PNG application adapter uses the same source for all formats and owns e
   for(const maximumMemoryBytes of [0,65535,Infinity,0x100000001])assert.throws(()=>decodeNativeRasterPNG(f.png,{maximumMemoryBytes}),RangeError);
   const large=fixture({w:128,h:128});assert.throws(()=>decodeNativeRasterPNG(large.png,{maximumMemoryBytes:65536}),RangeError);
   assert.deepEqual(Buffer.from(decodeNativeRasterPNG(f.png,{maximumMemoryBytes:65536}).rgba),f.expected());
-  const moduleURL=new URL("../src/native-raster-png-decode.mjs",import.meta.url).href;
-  const child=spawnSync(process.execPath,["--input-type=module","-e",`
-    import {readFileSync} from 'node:fs';
-    const bytes=new Uint8Array(readFileSync(0));delete globalThis.Buffer;
-    const {decodeNativeRasterPNG}=await import(${JSON.stringify(moduleURL)});
-    const image=decodeNativeRasterPNG(bytes);console.log(image.width,image.height,image.rgba.length);
-  `],{input:f.png,timeout:20000});
-  assert.equal(child.status,0,child.stderr.toString());assert.equal(child.stdout.toString().trim(),`${f.w} ${f.h} ${f.w*f.h*4}`);
+  withPngTempFile(f.png,file=>{
+    const child=spawnSync(rasterPNGDecodeElf,["decode",file,"--depth","8"],{env:{PATH:""},timeout:20000,maxBuffer:16*1024*1024});
+    assert.equal(child.status,0,child.stderr.toString());assert.equal(child.stdout.length,f.w*f.h*4);
+  });
 });
 test("GS PNG encoder and decoder interoperate on realistic RGBA frames without a host codec",()=>{
   for(const [w,h] of [[1,1],[31,17],[128,129],[257,65]]){

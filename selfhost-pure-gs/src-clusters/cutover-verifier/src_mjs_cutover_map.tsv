@@ -234,7 +234,6 @@ src/native-raster-bridge.mjs	tensor_math_raster_visual	selfhost-pure-gs/src-clus
 src/native-raster-geometry.mjs	tensor_math_raster_visual	selfhost-pure-gs/src-clusters/tensor-visual/gs_tensor_visual_core.elf	gs_nr_table.h,src/selfhost/bootstrap-targets.mjs,test/*.test.mjs
 src/native-raster-image.mjs	tensor_math_raster_visual	selfhost-pure-gs/src-clusters/tensor-visual/gs_tensor_visual_core.elf	gs_nr_table.h,test/*.test.mjs
 src/native-raster-pixels.mjs	tensor_math_raster_visual	selfhost-pure-gs/src-clusters/tensor-visual/gs_tensor_visual_core.elf	gs_nr_table.h,src/selfhost/bootstrap-targets.mjs,test/*.test.mjs
-src/native-raster-png-decode.mjs	tensor_math_raster_visual	selfhost-pure-gs/src-clusters/tensor-visual/gs_tensor_visual_core.elf	gs_nr_table.h,test/*.test.mjs
 src/native-raster-png.mjs	tensor_math_raster_visual	selfhost-pure-gs/src-clusters/tensor-visual/gs_tensor_visual_core.elf	gs_nr_table.h,test/*.test.mjs
 src/native-raster-resolution.mjs	tensor_math_raster_visual	selfhost-pure-gs/src-clusters/tensor-visual/gs_tensor_visual_core.elf	gs_nr_table.h,test/*.test.mjs
 src/native-raster-scene.mjs	tensor_math_raster_visual	selfhost-pure-gs/src-clusters/tensor-visual/gs_tensor_visual_core.elf	gs_nr_table.h,test/*.test.mjs

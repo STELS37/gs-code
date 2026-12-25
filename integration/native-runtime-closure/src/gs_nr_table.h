@@ -1,10 +1,10 @@
 #pragma once
 #include <stdint.h>
-#define NR_MODULE_COUNT 286
-#define NR_TOTAL_BYTES  5555835ULL
+#define NR_MODULE_COUNT 285
+#define NR_TOTAL_BYTES  5550870ULL
 #define NR_DOMAIN_COUNT 10
-#define NR_TOTAL_EXPORTS 1420
-#define NR_TOTAL_IMPORTS 1451
+#define NR_TOTAL_EXPORTS 1415
+#define NR_TOTAL_IMPORTS 1450
 typedef struct {
     const char *name;
     const char *domain;
@@ -199,7 +199,6 @@ static const gs_nr_entry_t GS_NR_MODULES[NR_MODULE_COUNT] = {
     {"native-raster-geometry.mjs", "raster_visual", 4098u, 97u, 4u, 1u, "d83e2acc37f8ecde"},
     {"native-raster-image.mjs", "raster_visual", 4634u, 59u, 4u, 1u, "f8ff2d33d4b9df08"},
     {"native-raster-pixels.mjs", "raster_visual", 4406u, 108u, 4u, 1u, "74ba2bcd1b94ed84"},
-    {"native-raster-png-decode.mjs", "raster_visual", 4965u, 77u, 5u, 1u, "418141817313101e"},
     {"native-raster-png.mjs", "raster_visual", 2351u, 36u, 3u, 1u, "0d2d84ab3ade8a4d"},
     {"native-raster-resolution.mjs", "raster_visual", 1567u, 30u, 5u, 1u, "284060bcf9eaa9a9"},
     {"native-raster-scene.mjs", "raster_visual", 5745u, 96u, 3u, 7u, "687539f766d26aae"},

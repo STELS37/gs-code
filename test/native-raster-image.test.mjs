@@ -12,7 +12,22 @@ import {readSelfhostSource,selfhostSourcePaths} from "../src/selfhost/modules.mj
 import {bootstrapTargets,emitBootstrapTarget} from "../src/selfhost/bootstrap-targets.mjs";
 import {rasterImageModule,rasterImageBootstrapTargets,rasterImageExecutableTargets} from "../src/selfhost/modules.mjs";
 import {transformNativeRasterImage,compositeNativeRasterImages,rasterImageKernelHash} from "../src/native-raster-image.mjs";
-import {decodeNativeRasterPNG} from "../src/native-raster-png-decode.mjs";
+const rasterPNGDecodeElf=fileURLToPath(new URL("../selfhost-pure-gs/src-clusters/raster-png-decode/gs_raster_png_decode.elf",import.meta.url));
+function decodeNativeRasterPNG(input,{outputDepth=8}={}){
+  const dir=mkdtempSync(join(tmpdir(),"gs-png-elf-")),file=join(dir,"in.png");
+  try{
+    writeFileSync(file,input);
+    const ri=spawnSync(rasterPNGDecodeElf,["inspect",file],{env:{PATH:""},encoding:"utf8",timeout:20000});
+    assert.equal(ri.status,0,ri.stderr);
+    const kv=Object.fromEntries(ri.stdout.trim().split(/\s+/).map(part=>part.split("=")));
+    const source={width:Number(kv.width),height:Number(kv.height),bitDepth:Number(kv.bitDepth),colorType:Number(kv.colorType),
+      interlaced:kv.interlaced==="true",compressedBytes:Number(kv.compressedBytes),bytesRead:Number(kv.bytesRead)};
+    const rd=spawnSync(rasterPNGDecodeElf,["decode",file,"--depth",String(outputDepth)],{env:{PATH:""},timeout:20000,maxBuffer:16*1024*1024});
+    assert.equal(rd.status,0,rd.stderr.toString());
+    const rgba=new Uint8Array(rd.stdout.buffer,rd.stdout.byteOffset,rd.stdout.byteLength).slice();
+    return {width:source.width,height:source.height,depth:outputDepth,channels:4,rgba,source};
+  }finally{rmSync(dir,{recursive:true,force:true});}
+}
 import {encodeNativeRasterPNG} from "../src/native-raster-png.mjs";
 
 const source=readSelfhostSource(rasterImageModule),program=compileNative(source),linux=process.platform==="linux"&&process.arch==="x64";
