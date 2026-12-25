@@ -12,8 +12,8 @@
       "entry_fn": "gc26_unified_core_step",
       "scalars": 16,
       "source": "greenchat/main.gs",
-      "source_bytes": 221846,
-      "source_sha256": "dfc6b2673d3c993cee4720d4886a3d3baf91f6068da394f8bdf11dfbfff3d1e3",
+      "source_bytes": 180407,
+      "source_sha256": "a21aa90c5204616f4004717ca37498f68acebc8d634652c75e19c95606067d40",
       "scope": "Unified messaging & governance core (auto-ABI raw i64)"
     },
     {
@@ -67,8 +67,8 @@
       "entry_fn": "ts_engine_v28",
       "scalars": 6,
       "source": "tender/main.gs",
-      "source_bytes": 218572,
-      "source_sha256": "e15fd6f50e9b68db0a5690be00e8ce35a297c1865a3c033bb12c8ae0c713766d",
+      "source_bytes": 193032,
+      "source_sha256": "10bba634232a38762a3296599cf340f25e04c8ef4b4c0260ce1f862b0a721b42",
       "scope": "Extended-category tender validation engine (auto-ABI raw i64)"
     }
   ]

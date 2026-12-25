@@ -1,6 +1,21 @@
 import std/policy-eval
 
-
+fn ts_r4_tail3(a0:int, a3:int, a4:int, a5:int, a6:int, a7:int, a8:int, base:int) -> int = a3==0?base+3:ts_r4_tail4(a0,a4,a5,a6,a7,a8,base);
+fn ts_r4_tail4(a0:int, a4:int, a5:int, a6:int, a7:int, a8:int, base:int) -> int = a4==0?base+4:(a5==0?base+5:(a6==0||a7==0?base+6:(a8==0?base+7:(a0==2?base+10002:(a0==1?base+10001:base+10000)))));
+fn ts_r4_ok(m:int, ok0:int) -> int = m==2?ok0+2:(m==1?ok0+1:ok0);
+fn ts_r4_hdr20(a0:int, a1:int, a2:int, base:int, k0:int, k1:int, k2:int, k3:int, k4:int, k5:int, k6:int) -> int = a0>2||a1>k0||a2>10000?base:(a1<k1||a1>k2?base+1:((a0==k3&&a2<k4)||(a0!=k5&&a2<k6)?base+2:-1));
+fn ts_r4_tpl_1(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int, a6:int, a7:int, a8:int, base:int, k0:int, k1:int, k2:int, k3:int, k4:int, k5:int) -> int = a0>2||a1>k0||a2>10000?base: (a1==0||a1>k1?base+1: ((a0==k2&&a2<k3)||(a0!=k4&&a2<k5)?base+2: ts_r4_tail3(a0,a3,a4,a5,a6,a7,a8,base)));
+fn ts_r4_tpl_2(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int, a6:int, a7:int, a8:int, base:int, k0:int, k1:int, k2:int, k3:int, k4:int) -> int = a0>2||a1>k0||a2>k1?base: (a3==0?base+1: (a1<1||a1>k2?base+2: (a2<k3||a2>k4?base+3: ts_r4_tail4(a0,a4,a5,a6,a7,a8,base))));
+fn ts_r4_tpl_3(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int, a6:int, a7:int, a8:int, base:int, k0:int, k1:int, k2:int, k3:int, k4:int) -> int = a0>2||a1>k0||a2>k1?base: ((a0==0&&a1>k2)||(a0==1&&a1>k3)||(a0==2&&a1>k4)?base+1: (a2==0?base+2: ts_r4_tail3(a0,a3,a4,a5,a6,a7,a8,base)));
+fn ts_r4_tpl_4(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int, a6:int, a7:int, a8:int, base:int, k0:int, k1:int, k2:int, k3:int, k4:int) -> int = a0>2||a1>k0||a2>k1?base: (a3==0?base+1: (a1<k2||a1>k3?base+2: (a2<k4?base+3: ts_r4_tail4(a0,a4,a5,a6,a7,a8,base))));
+fn ts_r4_tpl_5(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int, a6:int, a7:int, a8:int, base:int, k0:int, k1:int, k2:int, k3:int, k4:int, k5:int) -> int = a0>2||a1>k0||a2>k1?base: ((a0==0&&a1>k2)||(a0==1&&a1>k3)||(a0==2&&a1>k4)?base+1: (a2<k5?base+2: ts_r4_tail3(a0,a3,a4,a5,a6,a7,a8,base)));
+fn ts_r4_tpl_6(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int, a6:int, a7:int, a8:int, base:int, k0:int, k1:int, k2:int, k3:int, k4:int, k5:int) -> int = a0>2||a1>k0||a2>k1?base: (a3==0?base+1: ((a0==0&&a1>k2)||(a0==1&&a1>k3)||(a0==2&&a1>k4)?base+2: (a2>k5?base+3: ts_r4_tail4(a0,a4,a5,a6,a7,a8,base))));
+fn ts_r4_tpl_7(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int, a6:int, a7:int, a8:int, base:int, k0:int, k1:int, k2:int, k3:int, k4:int, k5:int) -> int = a0>2||a1>k0||a2>k1?base: (a1<k2||a1>k3?base+1: ((a0==0&&a2>k4)||(a0!=0&&a2>k5)?base+2: ts_r4_tail3(a0,a3,a4,a5,a6,a7,a8,base)));
+fn ts_r4_tpl_8(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int, a6:int, a7:int, a8:int, base:int, k0:int, k1:int, k2:int, k3:int, k4:int, k5:int) -> int = a0>2||a1>k0||a2>k1?base: (a3==0?base+1: (a1>k2?base+2: ((a0==0&&a2>k3)||(a0==1&&a2>k4)||(a0==2&&a2>k5)?base+3: ts_r4_tail4(a0,a4,a5,a6,a7,a8,base))));
+fn ts_r4_tpl_9(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int, a6:int, a7:int, a8:int, base:int, k0:int, k1:int, k2:int) -> int = a0>2||a1>30||a2>k0?base: (a3==0?base+1: (a1>k1?base+2: (a2>k2?base+3: ts_r4_tail4(a0,a4,a5,a6,a7,a8,base))));
+fn ts_r4_tpl_10(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int, a6:int, a7:int, a8:int, base:int, k0:int, k1:int, k2:int, k3:int, k4:int, k5:int) -> int = a0>2||a1>k0||a2>k1?base: ((a0==0&&a1<k2)||(a0==1&&a1<k3)||(a0==2&&a1<k4)?base+1: (a2>k5?base+2: ts_r4_tail3(a0,a3,a4,a5,a6,a7,a8,base)));
+fn ts_r4_tpl_11(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int, a6:int, a7:int, a8:int, base:int, k0:int, k1:int, k2:int) -> int = a0>2||a1>31||a2>k0?base: (a3==0?base+1: (a1<1||a1>10?base+2: (a0==k1&&a2<k2?base+3: ts_r4_tail4(a0,a4,a5,a6,a7,a8,base))));
+fn ts_r4_tpl_12(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int, a6:int, a7:int, a8:int, base:int, k0:int, k1:int) -> int = a0>2||a1>120||a2>10000?base: (a1<1||a1>60?base+1: ((a0==1&&a2<k0)||(a0!=1&&a2<k1)?base+2: ts_r4_tail3(a0,a3,a4,a5,a6,a7,a8,base)));
 
 fn ts_acceptance_docs(
 doc_type:int,
@@ -66,8 +81,7 @@ ensures result>=91190&&result<=101192
 (no_debt_flag==0?91195:
 (purpose_locked==0||eis_clause_ok==0?91196:
 (signed_qes==0?91197:
-(av_mode==2?101192:
-(av_mode==1?101191:101190)))))))));
+ts_r4_ok(av_mode,101190))))))));
 fn ts_amend_term_combined_art95(
 action_mode:int,
 delta_pct_bps:int,
@@ -130,8 +144,7 @@ ensures result>=91230&&result<=101232
 (no_rnp_flag==0?91235:
 (gf_mode==1&&drop_pct>=25&&sec_1_5x_ok==0?91236:
 (signed_qes==0?91237:
-(gf_mode==2?101232:
-(gf_mode==1?101231:101230)))))))));
+ts_r4_ok(gf_mode,101230))))))));
 fn ts_antidumping_15m_3c_20pct_art37(
 nmck_million:int,
 price_drop_bps:int,
@@ -282,8 +295,7 @@ ensures result>=91100&&result<=101102
 (eis_report_ok==0?91105:
 (no_sanctions_block==0?91106:
 (signed_qes==0?91107:
-(ba_mode==2?101102:
-(ba_mode==1?101101:101100)))))))));
+ts_r4_ok(ba_mode,101100))))))));
 fn ts_bank_guarantee(
 bg_amount_rub_k:int,
 req_amount_rub_k:int,
@@ -326,8 +338,7 @@ ensures result>=90950&&result<=100952
 (has_qes_signed==0||has_participant_id_info==0?90954:
 (bc_mode==1&&has_license_sro==0?90955:
 (docs_attached_cnt==0?90956:
-(bc_mode==2?100952:
-(bc_mode==1?100951:100950))))))));
+ts_r4_ok(bc_mode,100950)))))));
 fn ts_bid_eval_weights_art32(
 ev_mode:int,
 price_weight_pct:int,
@@ -348,8 +359,7 @@ ensures result>=90910&&result<=100912
 (has_objective_scale==0||has_formula_published==0?90915:
 (has_min_2_criteria==0?90916:
 (has_max_limit_respected==0||has_nonprice_justified==0?90917:
-(ev_mode==2?100912:
-(ev_mode==1?100911:100910)))))))));
+ts_r4_ok(ev_mode,100910))))))));
 fn ts_bid_req_sec_truth_art43(
 bid_kind:int,
 bid_sec_bps:int,
@@ -370,8 +380,7 @@ ensures result>=90750&&result<=100752
 (has_tech_proposal_ok==0?90755:
 (has_price_and_eds_ok==0?90756:
 (completeness_score<100?90757:
-(bid_kind==2?100752:
-(bid_kind==1?100751:100750)))))))));
+ts_r4_ok(bid_kind,100750))))))));
 fn ts_bid_sec_spec_acc_1h_art44(
 sec_mode:int,
 sec_bps:int,
@@ -391,8 +400,7 @@ ensures result>=90840&&result<=100842
 (sec_mode==1&&has_amount_required==1&&nmck_million>=1&&has_guar_erz_ok==0?90844:
 (sec_mode==2&&has_3_rejects_qtr==1?90845:
 (sec_mode==2&&has_3_rejects_qtr==0&&has_return_1wd_ok==0?90846:
-(sec_mode==2?100842:
-(sec_mode==1?100841:100840))))))));
+ts_r4_ok(sec_mode,100840)))))));
 fn ts_bid_sec_spec_acct_art44(
 sec_mode:int,
 sec_rate_bps:int,
@@ -435,8 +443,7 @@ ensures result>=90900&&result<=100902
 (has_disqualification==1||has_conflict_of_interest==1?90904:
 ((el_mode==1||has_rnp_ban_req==1)&&rnp_flag_days>0?90905:
 (el_mode==2&&has_license_ok==0?90906:
-(el_mode==2?100902:
-(el_mode==1?100901:100900))))))));
+ts_r4_ok(el_mode,100900)))))));
 fn ts_centralized_procurement_art26(
 cp_mode:int,
 request_delay_wd:int,
@@ -457,8 +464,7 @@ ensures result>=91060&&result<=101062
 (request_delay_wd>5?91065:
 (eis_notice_ok==0?91066:
 (signed_qes==0?91067:
-(cp_mode==2?101062:
-(cp_mode==1?101061:101060)))))))));
+ts_r4_ok(cp_mode,101060))))))));
 fn ts_claims_reserves(
 claim_amount_rub_k:int,
 reserve_rub_k:int,
@@ -638,8 +644,7 @@ ensures result>=90960&&result<=100962
 (cr_mode==1&&has_amend_term_basis==0?90965:
 (cr_mode==2&&has_e_acceptance_doc==0?90966:
 (has_treasury_check==0||has_unique_registry_num==0?90967:
-(cr_mode==2?100962:
-(cr_mode==1?100961:100960)))))))));
+ts_r4_ok(cr_mode,100960))))))));
 fn ts_contract_sec_ad_art37_96(
 price_drop_bps:int,
 base_sec_bps:int,
@@ -724,8 +729,7 @@ ensures result>=90890&&result<=100892
 (cs_mode==1&&is_smp_contract==1&&days_or_months>15?90894:
 (cs_mode==1&&is_smp_contract==0&&days_or_months>30?90895:
 (cs_mode==2&&has_drop_25pct==1&&has_sec_15x_ok==0&&has_good_faith_proof==0?90896:
-(cs_mode==2?100892:
-(cs_mode==1?100891:100890))))))));
+ts_r4_ok(cs_mode,100890)))))));
 fn ts_contract_sec_term_1_5x_art96(
 sec_kind:int,
 ig_tail_days:int,
@@ -768,8 +772,7 @@ ensures result>=91000&&result<=101002
 (no_conflict==0?91005:
 (eis_role_active==0?91006:
 (qes_valid==0?91007:
-(cs_mode==2?101002:
-(cs_mode==1?101001:101000)))))))));
+ts_r4_ok(cs_mode,101000))))))));
 fn ts_contract_service_art38(
 cs_mode:int,
 sgoz_mln:int,
@@ -782,16 +785,7 @@ eis_linked:int,
 signed_qes:int
 )->int
 ensures result>=91280&&result<=101282
-=cs_mode>2||sgoz_mln>1000||staff_cnt>50?91280:
-(edu_verified==0?91281:
-((cs_mode==0&&sgoz_mln<100)||(cs_mode==1&&(sgoz_mln<1||sgoz_mln>100))||(cs_mode==2&&sgoz_mln<1)?91282:
-(std_in_range(staff_cnt,1,30)==0?91283:
-(reg_approved==0?91284:
-(no_conflict==0?91285:
-(order_issued==0||eis_linked==0?91286:
-(signed_qes==0?91287:
-(cs_mode==2?101282:
-(cs_mode==1?101281:101280)))))))));
+= cs_mode>2||sgoz_mln>1000||staff_cnt>50?91280: (edu_verified==0?91281: ((cs_mode==0&&sgoz_mln<100)||(cs_mode==1&&(sgoz_mln<1||sgoz_mln>100))||(cs_mode==2&&sgoz_mln<1)?91282: (std_in_range(staff_cnt,1,30)==0?91283: ts_r4_tail4(cs_mode,reg_approved,no_conflict,order_issued,eis_linked,signed_qes,91280))));
 fn ts_contract_sign_2_5_1d_art51(
 stage_kind:int,
 elapsed_wd:int,
@@ -813,8 +807,7 @@ ensures result>=90690&&result<=100693
 (stage_kind==3&&elapsed_wd>1?90696:
 (has_sec_attached==0||has_antidumping_ok==0||has_eds_valid==0||is_disagree_within_5d==0||is_reissue_within_2d==0?90697:
 (stage_kind==3?100693:
-(stage_kind==2?100692:
-(stage_kind==1?100691:100690))))))))));
+ts_r4_ok(stage_kind,100690)))))))));
 fn ts_contract_terms_1_300_7wd_art34(
 ct_mode:int,
 key_rate_bps:int,
@@ -835,8 +828,7 @@ ensures result>=90930&&result<=100932
 (ct_mode==1&&is_electronic_proc==1&&pay_wd>7?90935:
 (ct_mode==1&&is_electronic_proc==0&&pay_wd>10?90936:
 (ct_mode==2&&has_stage_schedule==0?90937:
-(ct_mode==2?100932:
-(ct_mode==1?100931:100930)))))))));
+ts_r4_ok(ct_mode,100930))))))));
 fn ts_contract_terms_escrow_art34_35(
 support_mode:int,
 stage_count:int,
@@ -920,16 +912,7 @@ crypto_channel_ok:int,
 signed_qes:int
 )->int
 ensures result>=91150&&result<=101152
-=gz_mode>2||bid_days>60||clearance_level>5?91150:
-(closed_grounds_ok==0?91151:
-(clearance_level<1?91152:
-(bid_days<10?91153:
-(ast_goz_etp_ok==0?91154:
-(no_open_eis_leak==0?91155:
-(fas_agreed==0||crypto_channel_ok==0?91156:
-(signed_qes==0?91157:
-(gz_mode==2?101152:
-(gz_mode==1?101151:101150)))))))));
+= gz_mode>2||bid_days>60||clearance_level>5?91150: (closed_grounds_ok==0?91151: (clearance_level<1?91152: (bid_days<10?91153: ts_r4_tail4(gz_mode,ast_goz_etp_ok,no_open_eis_leak,fas_agreed,crypto_channel_ok,signed_qes,91150))));
 fn ts_dept_public_control_art100_102(
 dc_mode:int,
 violations_found:int,
@@ -950,8 +933,7 @@ ensures result>=91030&&result<=101032
 (violations_found>0&&sent_to_control==0?91035:
 (violations_found>0&&remedy_done==0?91036:
 (public_report_ok==0?91037:
-(dc_mode==2?101032:
-(dc_mode==1?101031:101030)))))))));
+ts_r4_ok(dc_mode,101030))))))));
 fn ts_e_procurement_audit_art98(
 au_mode:int,
 findings_cnt:int,
@@ -972,8 +954,7 @@ ensures result>=91090&&result<=101092
 (findings_cnt>0&&remedy_plan_ok==0?91095:
 (report_published==0?91096:
 (signed_qes==0?91097:
-(au_mode==2?101092:
-(au_mode==1?101091:101090)))))))));
+ts_r4_ok(au_mode,101090))))))));
 fn ts_eauction_kot_step_art49_50(
 proc_mode:int,
 step_bps:int,
@@ -996,8 +977,7 @@ ensures result>=90850&&result<=100853
 (proc_mode==2&&step_rub>10?90857:
 (proc_mode==3&&(step_bps>1||has_1wd_kot_proto_ok==0)?90858:
 (proc_mode==3?100853:
-(proc_mode==2?100852:
-(proc_mode==1?100851:100850)))))))))));
+ts_r4_ok(proc_mode,100850))))))))));
 fn ts_eauction_step_05_5_4m_art49(
 bid_mode:int,
 step_bps:int,
@@ -1064,8 +1044,7 @@ ensures result>=90810&&result<=100812
 (has_eis_epd_signed==0?90815:
 ((accept_status==0||accept_status==1)&&pay_wd>7?90816:
 (has_penalty_offset_ok==0?90817:
-(accept_status==2?100812:
-(accept_status==1?100811:100810)))))))));
+ts_r4_ok(accept_status,100810))))))));
 fn ts_eis_accept_expert_20d_art94(
 doc_status:int,
 elapsed_wd:int,
@@ -1087,8 +1066,7 @@ ensures result>=90730&&result<=100733
 (has_eis_doc_signed==0||has_eds_valid==0?90735:
 ((doc_status==0||doc_status==1)&&has_pay_term_7wd_ok==0?90736:
 (doc_status==3?100733:
-(doc_status==2?100732:
-(doc_status==1?100731:100730))))))))));
+ts_r4_ok(doc_status,100730)))))))));
 fn ts_eis_acceptance_pay_art94(
 acceptance_days:int,
 pay_days:int,
@@ -1130,8 +1108,7 @@ ensures result>=91080&&result<=101082
 (no_brand_lock==0?91085:
 (eis_linked==0?91086:
 (signed_qes==0?91087:
-(kt_mode==2?101082:
-(kt_mode==1?101081:101080)))))))));
+ts_r4_ok(kt_mode,101080))))))));
 fn ts_eis_expertise_pay_v2_art94(
 doc_stage:int,
 pay_elapsed_bdays:int,
@@ -1166,16 +1143,7 @@ counterparty_notified:int,
 signed_qes:int
 )->int
 ensures result>=91200&&result<=101202
-=pc_mode>2||response_days>60||penalty_pct>100?91200:
-(response_days>10?91201:
-(penalty_pct>10?91202:
-(eis_logged==0?91203:
-(calc_attached==0?91204:
-(pre_court_kept==0?91205:
-(no_double_claim==0||counterparty_notified==0?91206:
-(signed_qes==0?91207:
-(pc_mode==2?101202:
-(pc_mode==1?101201:101200)))))))));
+= pc_mode>2||response_days>60||penalty_pct>100?91200: (response_days>10?91201: (penalty_pct>10?91202: ts_r4_tail3(pc_mode,eis_logged,calc_attached,pre_court_kept,no_double_claim,counterparty_notified,signed_qes,91200)));
 fn ts_electronic_monitoring_art97(
 mn_mode:int,
 delay_days:int,
@@ -1196,8 +1164,7 @@ ensures result>=91180&&result<=101182
 (report_published==0?91185:
 (interagency_sync_ok==0||no_critical_flag==0?91186:
 (signed_qes==0?91187:
-(mn_mode==2?101182:
-(mn_mode==1?101181:101180)))))))));
+ts_r4_ok(mn_mode,101180))))))));
 fn ts_electronic_store_art93_12(
 es_mode:int,
 price_k_rub:int,
@@ -1218,8 +1185,7 @@ ensures result>=91120&&result<=101122
 (auto_ranking_ok==0?91125:
 (single_object_ok==0?91126:
 (etp_published==0||signed_qes==0?91127:
-(es_mode==2?101122:
-(es_mode==1?101121:101120)))))))));
+ts_r4_ok(es_mode,101120))))))));
 fn ts_emergency_force_majeure_art93_9(
 em_mode:int,
 notify_wd:int,
@@ -1232,16 +1198,7 @@ control_body_ok:int,
 signed_qes:int
 )->int
 ensures result>=91210&&result<=101212
-=em_mode>2||notify_wd>30||scope_pct>200?91210:
-(force_majeure_doc==0?91211:
-(scope_pct>100?91212:
-(notify_wd>1?91213:
-(no_open_alt_ok==0?91214:
-(price_justified==0?91215:
-(eis_notice_ok==0||control_body_ok==0?91216:
-(signed_qes==0?91217:
-(em_mode==2?101212:
-(em_mode==1?101211:101210)))))))));
+= em_mode>2||notify_wd>30||scope_pct>200?91210: (force_majeure_doc==0?91211: (scope_pct>100?91212: (notify_wd>1?91213: ts_r4_tail4(em_mode,no_open_alt_ok,price_justified,eis_notice_ok,control_body_ok,signed_qes,91210))));
 fn ts_validate_encoding(
 field_len:int,
 max_len:int,
@@ -1286,8 +1243,7 @@ ensures result>=91140&&result<=101142
 (independent_audit_ok==0?91145:
 (no_double_funding==0?91146:
 (eis_published==0||signed_qes==0?91147:
-(en_mode==2?101142:
-(en_mode==1?101141:101140)))))))));
+ts_r4_ok(en_mode,101140))))))));
 fn ts_escrow_payment_schedule(
 cash_gap_rub_k:int,
 contract_val_rub_k:int,
@@ -1321,16 +1277,7 @@ eis_attached:int,
 signed_qes:int
 )->int
 ensures result>=91320&&result<=101322
-=ex_mode>2||cooling_yrs>10||days_term>60?91320:
-(no_affiliation==0?91321:
-(cooling_yrs<2?91322:
-(days_term<1||days_term>20?91323:
-(no_interest_flag==0?91324:
-(written_notice_ok==0?91325:
-(conclusion_signed==0||eis_attached==0?91326:
-(signed_qes==0?91327:
-(ex_mode==2?101322:
-(ex_mode==1?101321:101320)))))))));
+= ex_mode>2||cooling_yrs>10||days_term>60?91320: (no_affiliation==0?91321: (cooling_yrs<2?91322: (days_term<1||days_term>20?91323: ts_r4_tail4(ex_mode,no_interest_flag,written_notice_ok,conclusion_signed,eis_attached,signed_qes,91320))));
 fn ts_failed_proc_0_1_10d_art52(
 valid_bid_count:int,
 ext_days:int,
@@ -1461,8 +1408,7 @@ ensures result>=90870&&result<=100872
 (rev_mode==1&&has_decision_in_eis==0?90876:
 (rev_mode==2&&months_elapsed>3?90877:
 (rev_mode==2&&has_appeal_filed==0?90878:
-(rev_mode==2?100872:
-(rev_mode==1?100871:100870))))))))));
+ts_r4_ok(rev_mode,100870)))))))));
 fn ts_foreign_currency_contract_art34(
 fx_mode:int,
 currency_code:int,
@@ -1483,8 +1429,7 @@ ensures result>=91160&&result<=101162
 (no_banned_index==0?91165:
 (treasury_ok==0||eis_clause_ok==0?91166:
 (signed_qes==0?91167:
-(fx_mode==2?101162:
-(fx_mode==1?101161:101160)))))))));
+ts_r4_ok(fx_mode,101160))))))));
 fn ts_import_substitution(
 localization_pct:int,
 min_loc_pct:int,
@@ -1568,30 +1513,7 @@ ensures result>=91010&&result<=101012
 (equal_terms_verified==0?91015:
 (separate_contracts==0?91016:
 (nmck_sum_ok==0?91017:
-(jp_mode==2?101012:
-(jp_mode==1?101011:101010)))))))));
-fn ts_life_cycle_contract_art34_16(
-lc_mode:int,
-term_years:int,
-warranty_years:int,
-pp1087_listed:int,
-separate_cost_ok:int,
-tco_calculated:int,
-budget_confirmed:int,
-kpi_attached:int,
-signed_qes:int
-)->int
-ensures result>=91130&&result<=101132
-=lc_mode>2||term_years>50||warranty_years>30?91130:
-(pp1087_listed==0?91131:
-(term_years<3||term_years>30?91132:
-(warranty_years<2?91133:
-(separate_cost_ok==0?91134:
-(tco_calculated==0?91135:
-(budget_confirmed==0||kpi_attached==0?91136:
-(signed_qes==0?91137:
-(lc_mode==2?101132:
-(lc_mode==1?101131:101130)))))))));
+ts_r4_ok(jp_mode,101010))))))));
 fn ts_logistics_sla(
 transit_days:int,
 contract_days:int,
@@ -1891,8 +1813,7 @@ ensures result>=90940&&result<=100942
 (nt_mode==0&&nmck_million>300&&lead_days<15?90944:
 (nt_mode==1&&(lead_days<3||has_clarif_3d_ok==0)?90945:
 (nt_mode==2&&has_extend_notice_ok==0?90946:
-(nt_mode==2?100942:
-(nt_mode==1?100941:100940))))))));
+ts_r4_ok(nt_mode,100940)))))));
 fn ts_object_desc_ktru_art33(
 ob_mode:int,
 equiv_params_cnt:int,
@@ -1912,8 +1833,7 @@ ensures result>=90920&&result<=100922
 (has_gost_or_ktru_ref==0?90924:
 (ob_mode==0&&is_new_goods_req==0?90925:
 (ob_mode==2&&ktru_extra_cnt>0&&has_extra_justification==0?90926:
-(ob_mode==2?100922:
-(ob_mode==1?100921:100920))))))));
+ts_r4_ok(ob_mode,100920)))))));
 fn ts_object_desc_tm_range_art33(
 tm_mode:int,
 range_kind:int,
@@ -1948,16 +1868,7 @@ annual_report_ok:int,
 signed_qes:int
 )->int
 ensures result>=91050&&result<=101052
-=oc_mode>2||invest_mln>50000||term_years>30?91050:
-(invest_mln<100?91051:
-(term_years<1||term_years>10?91052:
-(rf_localization==0?91053:
-(winner_by_contest==0?91054:
-(min_invest_secured==0?91055:
-(in_offset_registry==0||annual_report_ok==0?91056:
-(signed_qes==0?91057:
-(oc_mode==2?101052:
-(oc_mode==1?101051:101050)))))))));
+= oc_mode>2||invest_mln>50000||term_years>30?91050: (invest_mln<100?91051: (term_years<1||term_years>10?91052: ts_r4_tail3(oc_mode,rf_localization,winner_by_contest,min_invest_secured,in_offset_registry,annual_report_ok,signed_qes,91050)));
 fn ts_penalty_1042_delay_art34(
 penalty_kind:int,
 delay_days:int,
@@ -2062,8 +1973,7 @@ ensures result>=90980&&result<=100982
 (ps_mode==1&&(amend_lead_d<1||amend_reason_ok==0)?90985:
 (ps_mode!=2&&published_eis==0?90986:
 (signed_qes==0?90987:
-(ps_mode==2?100982:
-(ps_mode==1?100981:100980)))))))));
+ts_r4_ok(ps_mode,100980))))))));
 fn ts_portfolio_budget(
 total_locked_rub_k:int,
 new_lot_sec_rub_k:int,
@@ -2097,16 +2007,7 @@ eis_published:int,
 signed_qes:int
 )->int
 ensures result>=91250&&result<=101252
-=pf_mode>2||index_pct>200||cap_growth_pct>100?91250:
-(pp19_allowed==0?91251:
-(index_pct<80||index_pct>130?91252:
-(cap_growth_pct>30?91253:
-(formula_transparent==0?91254:
-(lbo_confirmed==0?91255:
-(no_hidden_markup==0||eis_published==0?91256:
-(signed_qes==0?91257:
-(pf_mode==2?101252:
-(pf_mode==1?101251:101250)))))))));
+= pf_mode>2||index_pct>200||cap_growth_pct>100?91250: (pp19_allowed==0?91251: (index_pct<80||index_pct>130?91252: (cap_growth_pct>30?91253: ts_r4_tail4(pf_mode,formula_transparent,lbo_confirmed,no_hidden_markup,eis_published,signed_qes,91250))));
 fn ts_proc_223fz_acceptance_board_v120(
 ab_mode:int,
 quorum_bp:int,
@@ -2119,16 +2020,7 @@ eis_attached:int,
 signed_qes:int
 )->int
 ensures result>=92440&&result<=102442
-=ab_mode>2||quorum_bp>10000||dissent_cnt>20?92440:
-((ab_mode==1&&quorum_bp<7500)||(ab_mode!=1&&quorum_bp<5000)?92441:
-(dissent_cnt>2?92442:
-(chair_present==0?92443:
-(external_expert_ok==0?92444:
-(protocol_dated==0?92445:
-(defects_logged==0||eis_attached==0?92446:
-(signed_qes==0?92447:
-(ab_mode==2?102442:
-(ab_mode==1?102441:102440)))))))));
+= ab_mode>2||quorum_bp>10000||dissent_cnt>20?92440: ((ab_mode==1&&quorum_bp<7500)||(ab_mode!=1&&quorum_bp<5000)?92441: (dissent_cnt>2?92442: ts_r4_tail3(ab_mode,chair_present,external_expert_ok,protocol_dated,defects_logged,eis_attached,signed_qes,92440)));
 fn ts_proc_223fz_acceptance_dispute_v111(
 ad_mode:int,
 resp_days:int,
@@ -2141,38 +2033,7 @@ eis_logged:int,
 signed_qes:int
 )->int
 ensures result>=92270&&result<=102272
-=ad_mode>2||resp_days>90||defect_cnt>100?92270:
-((ad_mode==1&&resp_days>5)||(ad_mode==0&&resp_days>10)||(ad_mode==2&&resp_days>20)?92271:
-((ad_mode!=2&&defect_cnt==0)||(ad_mode==2&&defect_cnt>0)?92272:
-(notice_in_writing==0?92273:
-(photo_evidence==0?92274:
-(commission_act==0?92275:
-(deadline_met==0||eis_logged==0?92276:
-(signed_qes==0?92277:
-(ad_mode==2?102272:
-(ad_mode==1?102271:102270)))))))));
-fn ts_proc_223fz_advance_guarantee_v115(
-ag_mode:int,
-adv_bp:int,
-cov_bp:int,
-bank_in_registry:int,
-offset_schedule_ok:int,
-irrevocable_ok:int,
-no_prior_default:int,
-eis_attached:int,
-signed_qes:int
-)->int
-ensures result>=92340&&result<=102342
-=ag_mode>2||adv_bp>10000||cov_bp>15000?92340:
-((ag_mode==0&&adv_bp>3000)||(ag_mode==1&&adv_bp>5000)||(ag_mode==2&&adv_bp>8000)?92341:
-(cov_bp<10000?92342:
-(bank_in_registry==0?92343:
-(offset_schedule_ok==0?92344:
-(irrevocable_ok==0?92345:
-(no_prior_default==0||eis_attached==0?92346:
-(signed_qes==0?92347:
-(ag_mode==2?102342:
-(ag_mode==1?102341:102340)))))))));
+= ad_mode>2||resp_days>90||defect_cnt>100?92270: ((ad_mode==1&&resp_days>5)||(ad_mode==0&&resp_days>10)||(ad_mode==2&&resp_days>20)?92271: ((ad_mode!=2&&defect_cnt==0)||(ad_mode==2&&defect_cnt>0)?92272: ts_r4_tail3(ad_mode,notice_in_writing,photo_evidence,commission_act,deadline_met,eis_logged,signed_qes,92270)));
 fn ts_proc_223fz_advance_payment_art3(
 ap_mode:int,
 adv_pct:int,
@@ -2185,16 +2046,7 @@ target_spend_clause:int,
 signed_qes:int
 )->int
 ensures result>=91530&&result<=101532
-=ap_mode>2||adv_pct>120||sec_pct>120?91530:
-(pos_allows==0?91531:
-((ap_mode==0&&adv_pct>30)||(ap_mode==1&&adv_pct>50)||(ap_mode==2&&adv_pct>80)?91532:
-(sec_pct<adv_pct||sec_pct>100?91533:
-(sec_verified==0?91534:
-(treasury_account_ok==0?91535:
-(milestone_schedule==0||target_spend_clause==0?91536:
-(signed_qes==0?91537:
-(ap_mode==2?101532:
-(ap_mode==1?101531:101530)))))))));
+= ap_mode>2||adv_pct>120||sec_pct>120?91530: (pos_allows==0?91531: ((ap_mode==0&&adv_pct>30)||(ap_mode==1&&adv_pct>50)||(ap_mode==2&&adv_pct>80)?91532: (sec_pct<adv_pct||sec_pct>100?91533: ts_r4_tail4(ap_mode,sec_verified,treasury_account_ok,milestone_schedule,target_spend_clause,signed_qes,91530))));
 fn ts_proc_223fz_advance_payment_v84(
 adv_mode:int,
 adv_pct:int,
@@ -2215,8 +2067,7 @@ ensures result>=91730&&result<=101732
 (adv_mode!=0&&treasury_escrow==0?91735:
 (budget_limit_ok==0||no_overdue_debt==0?91736:
 (signed_qes==0?91737:
-(adv_mode==2?101732:
-(adv_mode==1?101731:101730)))))))));
+ts_r4_ok(adv_mode,101730))))))));
 fn ts_proc_223fz_advance_recovery_v103(
 adv_mode:int,
 offset_pct:int,
@@ -2229,16 +2080,7 @@ eis_updated:int,
 signed_qes:int
 )->int
 ensures result>=92100&&result<=102102
-=adv_mode>2||offset_pct>100||overdue_days>120?92100:
-((adv_mode==1&&offset_pct<100)||(adv_mode==0&&offset_pct<25)?92101:
-(overdue_days>30||(adv_mode==2&&overdue_days>15)?92102:
-(guarantee_active==0?92103:
-(invoice_matched==0?92104:
-(bank_demand_ok==0?92105:
-(penalty_calc_ok==0||eis_updated==0?92106:
-(signed_qes==0?92107:
-(adv_mode==2?102102:
-(adv_mode==1?102101:102100)))))))));
+= adv_mode>2||offset_pct>100||overdue_days>120?92100: ((adv_mode==1&&offset_pct<100)||(adv_mode==0&&offset_pct<25)?92101: (overdue_days>30||(adv_mode==2&&overdue_days>15)?92102: ts_r4_tail3(adv_mode,guarantee_active,invoice_matched,bank_demand_ok,penalty_calc_ok,eis_updated,signed_qes,92100)));
 fn ts_proc_223fz_annual_plan_v90(
 plan_kind:int,
 pub_days:int,
@@ -2251,16 +2093,7 @@ sme_quota_met:int,
 signed_qes:int
 )->int
 ensures result>=91850&&result<=101852
-=plan_kind>2||pub_days>30||changes_pct>100?91850:
-(approved_board==0?91851:
-((plan_kind!=1&&pub_days>10)||(plan_kind==1&&pub_days>15)?91852:
-((plan_kind==0&&changes_pct>15)||(plan_kind==1&&changes_pct>25)||(plan_kind==2&&changes_pct>10)?91853:
-(eis_published==0?91854:
-(okpd2_mapped==0?91855:
-(budget_synced==0||sme_quota_met==0?91856:
-(signed_qes==0?91857:
-(plan_kind==2?101852:
-(plan_kind==1?101851:101850)))))))));
+= plan_kind>2||pub_days>30||changes_pct>100?91850: (approved_board==0?91851: ((plan_kind!=1&&pub_days>10)||(plan_kind==1&&pub_days>15)?91852: ((plan_kind==0&&changes_pct>15)||(plan_kind==1&&changes_pct>25)||(plan_kind==2&&changes_pct>10)?91853: ts_r4_tail4(plan_kind,eis_published,okpd2_mapped,budget_synced,sme_quota_met,signed_qes,91850))));
 fn ts_proc_223fz_anti_collusion_v122(
 ac_mode:int,
 sim_bp:int,
@@ -2273,38 +2106,7 @@ fas_cleared:int,
 signed_qes:int
 )->int
 ensures result>=92480&&result<=102482
-=ac_mode>2||sim_bp>10000||uniq_ips>50?92480:
-(sim_bp>8500?92481:
-(uniq_ips<2?92482:
-(no_shared_ubo==0?92483:
-(no_shared_author==0?92484:
-(price_step_normal==0?92485:
-(timing_spread_ok==0||fas_cleared==0?92486:
-(signed_qes==0?92487:
-(ac_mode==2?102482:
-(ac_mode==1?102481:102480)))))))));
-fn ts_proc_223fz_anti_corruption_art3(
-ac_mode:int,
-risk_score:int,
-review_days:int,
-declaration_filed:int,
-beneficiary_verified:int,
-no_kinship_conflict:int,
-compliance_signed:int,
-audit_logged:int,
-signed_qes:int
-)->int
-ensures result>=91520&&result<=101522
-=ac_mode>2||risk_score>120||review_days>30?91520:
-(declaration_filed==0?91521:
-((ac_mode==0&&risk_score>25)||(ac_mode==1&&risk_score>35)||(ac_mode==2&&risk_score>20)?91522:
-(review_days>5?91523:
-(beneficiary_verified==0?91524:
-(no_kinship_conflict==0?91525:
-(compliance_signed==0||audit_logged==0?91526:
-(signed_qes==0?91527:
-(ac_mode==2?101522:
-(ac_mode==1?101521:101520)))))))));
+= ac_mode>2||sim_bp>10000||uniq_ips>50?92480: (sim_bp>8500?92481: (uniq_ips<2?92482: ts_r4_tail3(ac_mode,no_shared_ubo,no_shared_author,price_step_normal,timing_spread_ok,fas_cleared,signed_qes,92480)));
 fn ts_proc_223fz_anti_dumping_v88(
 ad_tier:int,
 drop_pct:int,
@@ -2325,8 +2127,7 @@ ensures result>=91800&&result<=101802
 (guarantee_valid==0?91805:
 (no_advance_rule==0||commission_ack==0?91806:
 (signed_qes==0?91807:
-(ad_tier==2?101802:
-(ad_tier==1?101801:101800)))))))));
+ts_r4_ok(ad_tier,101800))))))));
 fn ts_proc_223fz_auction_sme_art3_4(
 ea_mode:int,
 bid_days:int,
@@ -2339,16 +2140,7 @@ protocol_signed:int,
 signed_qes:int
 )->int
 ensures result>=91380&&result<=101382
-=ea_mode>2||bid_days>40||step_bps>100?91380:
-(sme_only_ok==0?91381:
-((ea_mode==1&&bid_days<15)||(ea_mode!=1&&bid_days<7)?91382:
-(step_bps<5||step_bps>50?91383:
-(etp_accredited==0?91384:
-(no_extra_req==0?91385:
-(eis_published==0||protocol_signed==0?91386:
-(signed_qes==0?91387:
-(ea_mode==2?101382:
-(ea_mode==1?101381:101380)))))))));
+= ea_mode>2||bid_days>40||step_bps>100?91380: (sme_only_ok==0?91381: ((ea_mode==1&&bid_days<15)||(ea_mode!=1&&bid_days<7)?91382: (step_bps<5||step_bps>50?91383: ts_r4_tail4(ea_mode,etp_accredited,no_extra_req,eis_published,protocol_signed,signed_qes,91380))));
 fn ts_proc_223fz_audit_trail_v107(
 trail_mode:int,
 cov_pct:int,
@@ -2361,16 +2153,7 @@ eis_mirrored:int,
 signed_qes:int
 )->int
 ensures result>=92190&&result<=102192
-=trail_mode>2||cov_pct>100||gap_cnt>50?92190:
-((trail_mode==2&&cov_pct<100)||(trail_mode!=2&&cov_pct<95)?92191:
-(gap_cnt>0?92192:
-(seq_monotonic==0?92193:
-(hash_chain_ok==0?92194:
-(timestamp_ok==0?92195:
-(worm_locked==0||eis_mirrored==0?92196:
-(signed_qes==0?92197:
-(trail_mode==2?102192:
-(trail_mode==1?102191:102190)))))))));
+= trail_mode>2||cov_pct>100||gap_cnt>50?92190: ((trail_mode==2&&cov_pct<100)||(trail_mode!=2&&cov_pct<95)?92191: (gap_cnt>0?92192: ts_r4_tail3(trail_mode,seq_monotonic,hash_chain_ok,timestamp_ok,worm_locked,eis_mirrored,signed_qes,92190)));
 fn ts_proc_223fz_audit_trail_v98(
 aud_mode:int,
 event_count:int,
@@ -2383,16 +2166,7 @@ export_ready:int,
 signed_qes:int
 )->int
 ensures result>=92010&&result<=102012
-=aud_mode>2||event_count>500||gap_hours>72?92010:
-((aud_mode==1&&event_count<10)||(aud_mode!=1&&event_count<5)?92011:
-((aud_mode==1&&gap_hours>12)||(aud_mode!=1&&gap_hours>24)?92012:
-(actor_id_logged==0?92013:
-(timestamp_utc_ok==0?92014:
-(hash_chain_intact==0?92015:
-(attachments_bound==0||export_ready==0?92016:
-(signed_qes==0?92017:
-(aud_mode==2?102012:
-(aud_mode==1?102011:102010)))))))));
+= aud_mode>2||event_count>500||gap_hours>72?92010: ((aud_mode==1&&event_count<10)||(aud_mode!=1&&event_count<5)?92011: ((aud_mode==1&&gap_hours>12)||(aud_mode!=1&&gap_hours>24)?92012: ts_r4_tail3(aud_mode,actor_id_logged,timestamp_utc_ok,hash_chain_intact,attachments_bound,export_ready,signed_qes,92010)));
 fn ts_proc_223fz_bank_escrow_v102(
 esc_mode:int,
 reserve_pct:int,
@@ -2405,16 +2179,7 @@ statement_synced:int,
 signed_qes:int
 )->int
 ensures result>=92080&&result<=102082
-=esc_mode>2||reserve_pct>100||lock_days>365?92080:
-((esc_mode==2&&reserve_pct<30)||(esc_mode!=2&&reserve_pct<15)?92081:
-(lock_days>180||(esc_mode==0&&lock_days>90)?92082:
-(bank_accredited==0?92083:
-(treasury_id_ok==0?92084:
-(counterparty_verified==0?92085:
-(target_code_ok==0||statement_synced==0?92086:
-(signed_qes==0?92087:
-(esc_mode==2?102082:
-(esc_mode==1?102081:102080)))))))));
+= esc_mode>2||reserve_pct>100||lock_days>365?92080: ((esc_mode==2&&reserve_pct<30)||(esc_mode!=2&&reserve_pct<15)?92081: (lock_days>180||(esc_mode==0&&lock_days>90)?92082: ts_r4_tail3(esc_mode,bank_accredited,treasury_id_ok,counterparty_verified,target_code_ok,statement_synced,signed_qes,92080)));
 fn ts_proc_223fz_bank_escrow_v125(
 be_mode:int,
 release_bp:int,
@@ -2427,16 +2192,7 @@ eis_reconciled:int,
 signed_qes:int
 )->int
 ensures result>=92550&&result<=102552
-=be_mode>2||release_bp>10000||hold_days>365?92550:
-(release_bp==0?92551:
-((be_mode==2&&hold_days<30)||(be_mode==1&&hold_days<5)?92552:
-(bank_accredited==0?92553:
-(no_lien_freeze==0?92554:
-(trigger_doc_ok==0?92555:
-(beneficiary_match==0||eis_reconciled==0?92556:
-(signed_qes==0?92557:
-(be_mode==2?102552:
-(be_mode==1?102551:102550)))))))));
+= be_mode>2||release_bp>10000||hold_days>365?92550: (release_bp==0?92551: ((be_mode==2&&hold_days<30)||(be_mode==1&&hold_days<5)?92552: ts_r4_tail3(be_mode,bank_accredited,no_lien_freeze,trigger_doc_ok,beneficiary_match,eis_reconciled,signed_qes,92550)));
 fn ts_proc_223fz_bank_guarantee_v85(
 bg_kind:int,
 cover_pct:int,
@@ -2449,16 +2205,7 @@ no_forbidden_terms:int,
 signed_qes:int
 )->int
 ensures result>=91740&&result<=101742
-=bg_kind>2||cover_pct>100||extra_days>120?91740:
-(bank_approved==0?91741:
-((bg_kind==0&&(cover_pct<1||cover_pct>5))||(bg_kind==1&&(cover_pct<5||cover_pct>30))||(bg_kind==2&&(cover_pct<1||cover_pct>10))?91742:
-((bg_kind!=2&&extra_days<30)||(bg_kind==2&&extra_days<60)?91743:
-(irrevocable==0?91744:
-(registry_eis_ok==0?91745:
-(payout_5wd_ok==0||no_forbidden_terms==0?91746:
-(signed_qes==0?91747:
-(bg_kind==2?101742:
-(bg_kind==1?101741:101740)))))))));
+= bg_kind>2||cover_pct>100||extra_days>120?91740: (bank_approved==0?91741: ((bg_kind==0&&(cover_pct<1||cover_pct>5))||(bg_kind==1&&(cover_pct<5||cover_pct>30))||(bg_kind==2&&(cover_pct<1||cover_pct>10))?91742: ((bg_kind!=2&&extra_days<30)||(bg_kind==2&&extra_days<60)?91743: ts_r4_tail4(bg_kind,irrevocable,registry_eis_ok,payout_5wd_ok,no_forbidden_terms,signed_qes,91740))));
 fn ts_proc_223fz_bid_clarification_art3_2(
 cl_mode:int,
 reply_days:int,
@@ -2471,16 +2218,7 @@ eis_logged:int,
 signed_qes:int
 )->int
 ensures result>=91590&&result<=101592
-=cl_mode>2||reply_days>30||req_cnt>10?91590:
-(pos_allows==0?91591:
-((cl_mode==0&&(reply_days<1||reply_days>3))||(cl_mode==1&&(reply_days<1||reply_days>5))||(cl_mode==2&&(reply_days<2||reply_days>7))?91592:
-(req_cnt<1||(cl_mode==0&&req_cnt>3)||(cl_mode!=0&&req_cnt>2)?91593:
-(no_essence_change==0?91594:
-(equal_terms_ok==0?91595:
-(before_deadline==0||eis_logged==0?91596:
-(signed_qes==0?91597:
-(cl_mode==2?101592:
-(cl_mode==1?101591:101590)))))))));
+= cl_mode>2||reply_days>30||req_cnt>10?91590: (pos_allows==0?91591: ((cl_mode==0&&(reply_days<1||reply_days>3))||(cl_mode==1&&(reply_days<1||reply_days>5))||(cl_mode==2&&(reply_days<2||reply_days>7))?91592: (req_cnt<1||(cl_mode==0&&req_cnt>3)||(cl_mode!=0&&req_cnt>2)?91593: ts_r4_tail4(cl_mode,no_essence_change,equal_terms_ok,before_deadline,eis_logged,signed_qes,91590))));
 fn ts_proc_223fz_bid_clarification_v92(
 clar_mode:int,
 req_days_before:int,
@@ -2493,16 +2231,7 @@ archive_logged:int,
 signed_qes:int
 )->int
 ensures result>=91880&&result<=101882
-=clar_mode>2||req_days_before>30||resp_days>15?91880:
-((clar_mode==0&&req_days_before<3)||(clar_mode==2&&req_days_before<5)?91881:
-((clar_mode==0&&resp_days>3)||(clar_mode==1&&resp_days>2)||(clar_mode==2&&resp_days>3)?91882:
-(anonymous_pub==0?91883:
-(eis_published==0?91884:
-(scope_no_alter==0?91885:
-(deadline_ok==0||archive_logged==0?91886:
-(signed_qes==0?91887:
-(clar_mode==2?101882:
-(clar_mode==1?101881:101880)))))))));
+= clar_mode>2||req_days_before>30||resp_days>15?91880: ((clar_mode==0&&req_days_before<3)||(clar_mode==2&&req_days_before<5)?91881: ((clar_mode==0&&resp_days>3)||(clar_mode==1&&resp_days>2)||(clar_mode==2&&resp_days>3)?91882: ts_r4_tail3(clar_mode,anonymous_pub,eis_published,scope_no_alter,deadline_ok,archive_logged,signed_qes,91880)));
 fn ts_proc_223fz_bid_commission_v91(
 comm_mode:int,
 quorum_pct:int,
@@ -2515,16 +2244,7 @@ video_archived:int,
 signed_qes:int
 )->int
 ensures result>=91860&&result<=101862
-=comm_mode>2||quorum_pct>100||protocol_days>30?91860:
-(members_present==0?91861:
-((comm_mode==1&&quorum_pct<75)||(comm_mode!=1&&quorum_pct<50)?91862:
-((comm_mode==0&&protocol_days>3)||(comm_mode==1&&protocol_days>5)||(comm_mode==2&&protocol_days>2)?91863:
-(conflict_free==0?91864:
-(chair_signed==0?91865:
-(eis_logged==0||video_archived==0?91866:
-(signed_qes==0?91867:
-(comm_mode==2?101862:
-(comm_mode==1?101861:101860)))))))));
+= comm_mode>2||quorum_pct>100||protocol_days>30?91860: (members_present==0?91861: ((comm_mode==1&&quorum_pct<75)||(comm_mode!=1&&quorum_pct<50)?91862: ((comm_mode==0&&protocol_days>3)||(comm_mode==1&&protocol_days>5)||(comm_mode==2&&protocol_days>2)?91863: ts_r4_tail4(comm_mode,conflict_free,chair_signed,eis_logged,video_archived,signed_qes,91860))));
 fn ts_proc_223fz_bid_eval_art3_2(
 eval_mode:int,
 price_weight_pct:int,
@@ -2545,8 +2265,7 @@ ensures result>=91420&&result<=101422
 (commission_quorum==0?91425:
 (protocol_timely==0?91426:
 (signed_qes==0?91427:
-(eval_mode==2?101422:
-(eval_mode==1?101421:101420)))))))));
+ts_r4_ok(eval_mode,101420))))))));
 fn ts_proc_223fz_bid_evaluation_v98(
 eval_mode:int,
 weight_sum:int,
@@ -2559,16 +2278,7 @@ protocol_signed:int,
 signed_qes:int
 )->int
 ensures result>=92000&&result<=102002
-=eval_mode>2||weight_sum>150||non_price_pct>100?92000:
-(weight_sum!=100?92001:
-((eval_mode==0&&non_price_pct>30)||(eval_mode==1&&non_price_pct>50)||(eval_mode==2&&non_price_pct>70)?92002:
-(criteria_published==0?92003:
-(formula_objective==0?92004:
-(scores_documented==0?92005:
-(no_tie_unresolved==0||protocol_signed==0?92006:
-(signed_qes==0?92007:
-(eval_mode==2?102002:
-(eval_mode==1?102001:102000)))))))));
+= eval_mode>2||weight_sum>150||non_price_pct>100?92000: (weight_sum!=100?92001: ((eval_mode==0&&non_price_pct>30)||(eval_mode==1&&non_price_pct>50)||(eval_mode==2&&non_price_pct>70)?92002: ts_r4_tail3(eval_mode,criteria_published,formula_objective,scores_documented,no_tie_unresolved,protocol_signed,signed_qes,92000)));
 fn ts_proc_223fz_bid_extension_v89(
 ext_kind:int,
 new_days:int,
@@ -2581,16 +2291,7 @@ etp_synced:int,
 signed_qes:int
 )->int
 ensures result>=91820&&result<=101822
-=ext_kind>2||new_days>60||changes_cnt>10?91820:
-(eis_updated==0?91821:
-((ext_kind==0&&new_days<3)||(ext_kind==1&&new_days<7)||(ext_kind==2&&new_days<15)?91822:
-(changes_cnt<1||changes_cnt>5?91823:
-(notice_sent==0?91824:
-(no_late_cut==0?91825:
-(docs_versioned==0||etp_synced==0?91826:
-(signed_qes==0?91827:
-(ext_kind==2?101822:
-(ext_kind==1?101821:101820)))))))));
+= ext_kind>2||new_days>60||changes_cnt>10?91820: (eis_updated==0?91821: ((ext_kind==0&&new_days<3)||(ext_kind==1&&new_days<7)||(ext_kind==2&&new_days<15)?91822: (changes_cnt<1||changes_cnt>5?91823: ts_r4_tail4(ext_kind,notice_sent,no_late_cut,docs_versioned,etp_synced,signed_qes,91820))));
 fn ts_proc_223fz_bid_opening_protocol_art3_2(
 pr_mode:int,
 pub_days:int,
@@ -2603,16 +2304,7 @@ eis_published:int,
 signed_qes:int
 )->int
 ensures result>=91620&&result<=101622
-=pr_mode>2||pub_days>30||quorum_pct>100?91620:
-(bids_logged==0?91621:
-(std_in_range(pub_days,1,3)==0?91622:
-((pr_mode!=2&&quorum_pct<50)||(pr_mode==2&&quorum_pct<67)?91623:
-(reject_reasons_ok==0?91624:
-(scores_recorded==0?91625:
-(commission_ok==0||eis_published==0?91626:
-(signed_qes==0?91627:
-(pr_mode==2?101622:
-(pr_mode==1?101621:101620)))))))));
+= pr_mode>2||pub_days>30||quorum_pct>100?91620: (bids_logged==0?91621: (std_in_range(pub_days,1,3)==0?91622: ((pr_mode!=2&&quorum_pct<50)||(pr_mode==2&&quorum_pct<67)?91623: ts_r4_tail4(pr_mode,reject_reasons_ok,scores_recorded,commission_ok,eis_published,signed_qes,91620))));
 fn ts_proc_223fz_bid_rejection_v95(
 rej_mode:int,
 reason_code:int,
@@ -2625,16 +2317,7 @@ bidder_notified:int,
 signed_qes:int
 )->int
 ensures result>=91940&&result<=101942
-=rej_mode>2||reason_code>10||notice_days>15?91940:
-(reason_code==0||reason_code>7?91941:
-((rej_mode==1&&notice_days>2)||(rej_mode!=1&&notice_days>3)?91942:
-(clause_cited==0?91943:
-(evidence_attached==0?91944:
-(commission_voted==0?91945:
-(eis_published==0||bidder_notified==0?91946:
-(signed_qes==0?91947:
-(rej_mode==2?101942:
-(rej_mode==1?101941:101940)))))))));
+= rej_mode>2||reason_code>10||notice_days>15?91940: (reason_code==0||reason_code>7?91941: ((rej_mode==1&&notice_days>2)||(rej_mode!=1&&notice_days>3)?91942: ts_r4_tail3(rej_mode,clause_cited,evidence_attached,commission_voted,eis_published,bidder_notified,signed_qes,91940)));
 fn ts_proc_223fz_bid_security_return_art3_2(
 br_mode:int,
 return_workdays:int,
@@ -2647,38 +2330,7 @@ etp_unblocked:int,
 signed_qes:int
 )->int
 ensures result>=91650&&result<=101652
-=br_mode>2||return_workdays>60||unblock_hours>120?91650:
-(no_forfeit_event==0?91651:
-(return_workdays<1||(br_mode<2&&return_workdays>5)||(br_mode==2&&return_workdays>3)?91652:
-((br_mode<2&&unblock_hours>24)||(br_mode==2&&unblock_hours>12)?91653:
-(protocol_final==0?91654:
-(contract_signed_or_cancel==0?91655:
-(spec_acct_ok==0||etp_unblocked==0?91656:
-(signed_qes==0?91657:
-(br_mode==2?101652:
-(br_mode==1?101651:101650)))))))));
-fn ts_proc_223fz_bid_security_v114(
-bs_mode:int,
-sec_bp:int,
-release_days:int,
-nmc_threshold_met:int,
-bank_authorized:int,
-validity_buffer_ok:int,
-no_forfeiture_flag:int,
-etp_confirmed:int,
-signed_qes:int
-)->int
-ensures result>=92320&&result<=102322
-=bs_mode>2||sec_bp>1000||release_days>60?92320:
-(sec_bp<50||sec_bp>500?92321:
-((bs_mode==0&&release_days>1)||(bs_mode!=0&&release_days>5)?92322:
-(nmc_threshold_met==0?92323:
-(bank_authorized==0?92324:
-(validity_buffer_ok==0?92325:
-(no_forfeiture_flag==0||etp_confirmed==0?92326:
-(signed_qes==0?92327:
-(bs_mode==2?102322:
-(bs_mode==1?102321:102320)))))))));
+= br_mode>2||return_workdays>60||unblock_hours>120?91650: (no_forfeit_event==0?91651: (return_workdays<1||(br_mode<2&&return_workdays>5)||(br_mode==2&&return_workdays>3)?91652: ((br_mode<2&&unblock_hours>24)||(br_mode==2&&unblock_hours>12)?91653: ts_r4_tail4(br_mode,protocol_final,contract_signed_or_cancel,spec_acct_ok,etp_unblocked,signed_qes,91650))));
 fn ts_proc_223fz_bid_withdrawal_art3_2(
 bw_mode:int,
 hours_to_close:int,
@@ -2691,16 +2343,7 @@ etp_logged:int,
 signed_qes:int
 )->int
 ensures result>=91600&&result<=101602
-=bw_mode>2||hours_to_close>720||prior_changes>10?91600:
-(pos_allows==0?91601:
-((bw_mode==0&&hours_to_close<1)||(bw_mode==1&&hours_to_close<2)||(bw_mode==2&&hours_to_close>0)?91602:
-((bw_mode!=1&&prior_changes>0)||(bw_mode==1&&prior_changes>3)?91603:
-(written_notice==0?91604:
-(auth_sig_ok==0?91605:
-(no_forfeit_flag==0||etp_logged==0?91606:
-(signed_qes==0?91607:
-(bw_mode==2?101602:
-(bw_mode==1?101601:101600)))))))));
+= bw_mode>2||hours_to_close>720||prior_changes>10?91600: (pos_allows==0?91601: ((bw_mode==0&&hours_to_close<1)||(bw_mode==1&&hours_to_close<2)||(bw_mode==2&&hours_to_close>0)?91602: ((bw_mode!=1&&prior_changes>0)||(bw_mode==1&&prior_changes>3)?91603: ts_r4_tail4(bw_mode,written_notice,auth_sig_ok,no_forfeit_flag,etp_logged,signed_qes,91600))));
 fn ts_proc_223fz_closed_art3_5(
 cl_mode:int,
 notice_days:int,
@@ -2713,16 +2356,7 @@ protocol_closed:int,
 signed_qes:int
 )->int
 ensures result>=91350&&result<=101352
-=cl_mode>2||notice_days>60||invite_cnt>20?91350:
-(basis_verified==0?91351:
-((cl_mode==2&&notice_days<7)||(cl_mode!=2&&notice_days<15)?91352:
-(invite_cnt<2||invite_cnt>10?91353:
-(spec_etp_ok==0?91354:
-(no_open_eis_leak==0?91355:
-(clearance_ok==0||protocol_closed==0?91356:
-(signed_qes==0?91357:
-(cl_mode==2?101352:
-(cl_mode==1?101351:101350)))))))));
+= cl_mode>2||notice_days>60||invite_cnt>20?91350: (basis_verified==0?91351: ((cl_mode==2&&notice_days<7)||(cl_mode!=2&&notice_days<15)?91352: (invite_cnt<2||invite_cnt>10?91353: ts_r4_tail4(cl_mode,spec_etp_ok,no_open_eis_leak,clearance_ok,protocol_closed,signed_qes,91350))));
 fn ts_proc_223fz_complaint_fas_art3(
 fc_mode:int,
 delay_days:int,
@@ -2735,16 +2369,7 @@ fas_deadline_ok:int,
 signed_qes:int
 )->int
 ensures result>=91410&&result<=101412
-=fc_mode>2||delay_days>120||grounds_code>10?91410:
-(standing_ok==0?91411:
-((fc_mode==0&&delay_days>0)||(fc_mode==1&&delay_days>10)||(fc_mode==2&&delay_days>90)?91412:
-(grounds_code<1||grounds_code>6?91413:
-(suspend_ordered==0?91414:
-(notice_attached==0?91415:
-(eis_published==0||fas_deadline_ok==0?91416:
-(signed_qes==0?91417:
-(fc_mode==2?101412:
-(fc_mode==1?101411:101410)))))))));
+= fc_mode>2||delay_days>120||grounds_code>10?91410: (standing_ok==0?91411: ((fc_mode==0&&delay_days>0)||(fc_mode==1&&delay_days>10)||(fc_mode==2&&delay_days>90)?91412: (grounds_code<1||grounds_code>6?91413: ts_r4_tail4(fc_mode,suspend_ordered,notice_attached,eis_published,fas_deadline_ok,signed_qes,91410))));
 fn ts_proc_223fz_complaint_fas_v84(
 cmp_stage:int,
 days_elapsed:int,
@@ -2757,16 +2382,7 @@ no_court_stay:int,
 signed_qes:int
 )->int
 ensures result>=91720&&result<=101722
-=cmp_stage>2||days_elapsed>60||claim_points>20?91720:
-(has_interest==0?91721:
-((cmp_stage!=2&&days_elapsed>10)||(cmp_stage==2&&days_elapsed>15)?91722:
-(claim_points<1||claim_points>10?91723:
-(docs_attached==0?91724:
-(not_duplicate==0?91725:
-(jurisdiction_ok==0||no_court_stay==0?91726:
-(signed_qes==0?91727:
-(cmp_stage==2?101722:
-(cmp_stage==1?101721:101720)))))))));
+= cmp_stage>2||days_elapsed>60||claim_points>20?91720: (has_interest==0?91721: ((cmp_stage!=2&&days_elapsed>10)||(cmp_stage==2&&days_elapsed>15)?91722: (claim_points<1||claim_points>10?91723: ts_r4_tail4(cmp_stage,docs_attached,not_duplicate,jurisdiction_ok,no_court_stay,signed_qes,91720))));
 fn ts_proc_223fz_contest_sme_art3_4(
 ec_mode:int,
 bid_days:int,
@@ -2779,38 +2395,7 @@ final_prot_ok:int,
 signed_qes:int
 )->int
 ensures result>=91390&&result<=101392
-=ec_mode>2||bid_days>45||stages_cnt>5?91390:
-(sme_only_ok==0?91391:
-((ec_mode==0&&bid_days<7)||(ec_mode!=0&&bid_days<15)?91392:
-(std_in_range(stages_cnt,1,3)==0?91393:
-(criteria_ok==0?91394:
-(etp_accredited==0?91395:
-(eis_published==0||final_prot_ok==0?91396:
-(signed_qes==0?91397:
-(ec_mode==2?101392:
-(ec_mode==1?101391:101390)))))))));
-fn ts_proc_223fz_contract_amend_art4_5(
-am_mode:int,
-eis_delay_days:int,
-delta_pct:int,
-position_allows:int,
-addendum_signed:int,
-justification_ok:int,
-budget_ok:int,
-eis_published:int,
-signed_qes:int
-)->int
-ensures result>=91430&&result<=101432
-=am_mode>2||eis_delay_days>30||delta_pct>100?91430:
-(position_allows==0?91431:
-(eis_delay_days>10?91432:
-((am_mode==0&&delta_pct>30)||(am_mode==1&&delta_pct>50)||(am_mode==2&&delta_pct>0)?91433:
-(addendum_signed==0?91434:
-(justification_ok==0?91435:
-(budget_ok==0||eis_published==0?91436:
-(signed_qes==0?91437:
-(am_mode==2?101432:
-(am_mode==1?101431:101430)))))))));
+= ec_mode>2||bid_days>45||stages_cnt>5?91390: (sme_only_ok==0?91391: ((ec_mode==0&&bid_days<7)||(ec_mode!=0&&bid_days<15)?91392: (std_in_range(stages_cnt,1,3)==0?91393: ts_r4_tail4(ec_mode,criteria_ok,etp_accredited,eis_published,final_prot_ok,signed_qes,91390))));
 fn ts_proc_223fz_contract_archive_art4_1(
 ar_mode:int,
 retain_years:int,
@@ -2823,16 +2408,7 @@ backup_verified:int,
 signed_qes:int
 )->int
 ensures result>=91630&&result<=101632
-=ar_mode>2||retain_years>20||export_hours>240?91630:
-(index_complete==0?91631:
-((ar_mode==0&&(retain_years<3||retain_years>10))||(ar_mode==1&&(retain_years<5||retain_years>15))||(ar_mode==2&&(retain_years<1||retain_years>10))?91632:
-((ar_mode==0&&export_hours>72)||(ar_mode==1&&export_hours>120)||(ar_mode==2&&(export_hours<1||export_hours>24))?91633:
-(checksum_valid==0?91634:
-(qes_preserved==0?91635:
-(access_ctrl_ok==0||backup_verified==0?91636:
-(signed_qes==0?91637:
-(ar_mode==2?101632:
-(ar_mode==1?101631:101630)))))))));
+= ar_mode>2||retain_years>20||export_hours>240?91630: (index_complete==0?91631: ((ar_mode==0&&(retain_years<3||retain_years>10))||(ar_mode==1&&(retain_years<5||retain_years>15))||(ar_mode==2&&(retain_years<1||retain_years>10))?91632: ((ar_mode==0&&export_hours>72)||(ar_mode==1&&export_hours>120)||(ar_mode==2&&(export_hours<1||export_hours>24))?91633: ts_r4_tail4(ar_mode,checksum_valid,qes_preserved,access_ctrl_ok,backup_verified,signed_qes,91630))));
 fn ts_proc_223fz_contract_archive_v121(
 ca_mode:int,
 retain_yr:int,
@@ -2845,16 +2421,7 @@ checksum_sealed:int,
 signed_qes:int
 )->int
 ensures result>=92470&&result<=102472
-=ca_mode>2||retain_yr>20||miss_docs>10?92470:
-((ca_mode==1&&retain_yr<10)||(ca_mode!=1&&retain_yr<5)?92471:
-(miss_docs>0?92472:
-(eis_closed==0?92473:
-(bond_released==0?92474:
-(penalties_settled==0?92475:
-(warranty_logged==0||checksum_sealed==0?92476:
-(signed_qes==0?92477:
-(ca_mode==2?102472:
-(ca_mode==1?102471:102470)))))))));
+= ca_mode>2||retain_yr>20||miss_docs>10?92470: ((ca_mode==1&&retain_yr<10)||(ca_mode!=1&&retain_yr<5)?92471: (miss_docs>0?92472: ts_r4_tail3(ca_mode,eis_closed,bond_released,penalties_settled,warranty_logged,checksum_sealed,signed_qes,92470)));
 fn ts_proc_223fz_contract_archive_v97(
 arc_mode:int,
 retain_years:int,
@@ -2867,16 +2434,7 @@ offsite_backup_ok:int,
 signed_qes:int
 )->int
 ensures result>=91990&&result<=101992
-=arc_mode>2||retain_years>20||audit_age_days>400?91990:
-((arc_mode==1&&retain_years<10)||(arc_mode!=1&&retain_years<5)?91991:
-((arc_mode==2&&audit_age_days>180)||(arc_mode!=2&&audit_age_days>365)?91992:
-(index_complete==0?91993:
-(sha256_verified==0?91994:
-(qes_timestamp_ok==0?91995:
-(access_acl_set==0||offsite_backup_ok==0?91996:
-(signed_qes==0?91997:
-(arc_mode==2?101992:
-(arc_mode==1?101991:101990)))))))));
+= arc_mode>2||retain_years>20||audit_age_days>400?91990: ((arc_mode==1&&retain_years<10)||(arc_mode!=1&&retain_years<5)?91991: ((arc_mode==2&&audit_age_days>180)||(arc_mode!=2&&audit_age_days>365)?91992: ts_r4_tail3(arc_mode,index_complete,sha256_verified,qes_timestamp_ok,access_acl_set,offsite_backup_ok,signed_qes,91990)));
 fn ts_proc_223fz_contract_close_v89(
 close_mode:int,
 eis_days:int,
@@ -2889,16 +2447,7 @@ archive_stored:int,
 signed_qes:int
 )->int
 ensures result>=91830&&result<=101832
-=close_mode>2||eis_days>30||unpaid_pct>100?91830:
-(all_acts_signed==0?91831:
-((close_mode!=2&&eis_days>10)||(close_mode==2&&eis_days>15)?91832:
-((close_mode==0&&unpaid_pct>0)||(close_mode==1&&unpaid_pct>5)?91833:
-(payments_reconciled==0?91834:
-(penalties_settled==0?91835:
-(security_returned==0||archive_stored==0?91836:
-(signed_qes==0?91837:
-(close_mode==2?101832:
-(close_mode==1?101831:101830)))))))));
+= close_mode>2||eis_days>30||unpaid_pct>100?91830: (all_acts_signed==0?91831: ((close_mode!=2&&eis_days>10)||(close_mode==2&&eis_days>15)?91832: ((close_mode==0&&unpaid_pct>0)||(close_mode==1&&unpaid_pct>5)?91833: ts_r4_tail4(close_mode,payments_reconciled,penalties_settled,security_returned,archive_stored,signed_qes,91830))));
 fn ts_proc_223fz_contract_penalty_v86(
 pen_kind:int,
 overdue_days:int,
@@ -2911,16 +2460,7 @@ eis_logged:int,
 signed_qes:int
 )->int
 ensures result>=91770&&result<=101772
-=pen_kind>2||overdue_days>365||cap_pct>100?91770:
-(claim_sent==0?91771:
-(pen_kind==0&&overdue_days<1?91772:
-((pen_kind!=1&&cap_pct>10)||(pen_kind==1&&cap_pct>5)?91773:
-(calc_attached==0?91774:
-(rate_key_ok==0?91775:
-(offset_allowed==0||eis_logged==0?91776:
-(signed_qes==0?91777:
-(pen_kind==2?101772:
-(pen_kind==1?101771:101770)))))))));
+= pen_kind>2||overdue_days>365||cap_pct>100?91770: (claim_sent==0?91771: (pen_kind==0&&overdue_days<1?91772: ((pen_kind!=1&&cap_pct>10)||(pen_kind==1&&cap_pct>5)?91773: ts_r4_tail4(pen_kind,calc_attached,rate_key_ok,offset_allowed,eis_logged,signed_qes,91770))));
 fn ts_proc_223fz_contract_registry_art4_1(
 cr_mode:int,
 send_days:int,
@@ -2933,16 +2473,7 @@ no_overdue_flag:int,
 signed_qes:int
 )->int
 ensures result>=91400&&result<=101402
-=cr_mode>2||send_days>30||items_cnt>100?91400:
-(origin_country_ok==0?91401:
-((cr_mode==0&&(send_days<1||send_days>3))||(cr_mode!=0&&(send_days<1||send_days>10))?91402:
-(items_cnt<1||items_cnt>50?91403:
-(notice_linked==0?91404:
-(price_verified==0?91405:
-(eis_synced==0||no_overdue_flag==0?91406:
-(signed_qes==0?91407:
-(cr_mode==2?101402:
-(cr_mode==1?101401:101400)))))))));
+= cr_mode>2||send_days>30||items_cnt>100?91400: (origin_country_ok==0?91401: ((cr_mode==0&&(send_days<1||send_days>3))||(cr_mode!=0&&(send_days<1||send_days>10))?91402: (items_cnt<1||items_cnt>50?91403: ts_r4_tail4(cr_mode,notice_linked,price_verified,eis_synced,no_overdue_flag,signed_qes,91400))));
 fn ts_proc_223fz_contract_registry_v113(
 cr_mode:int,
 lag_days:int,
@@ -2955,16 +2486,7 @@ eis_receipt_ok:int,
 signed_qes:int
 )->int
 ensures result>=92310&&result<=102312
-=cr_mode>2||lag_days>60||docs_cnt>50?92310:
-((cr_mode==0&&lag_days>3)||(cr_mode!=0&&lag_days>10)?92311:
-(docs_cnt==0?92312:
-(okpd2_matched==0?92313:
-(supplier_inn_ok==0?92314:
-(price_matched==0?92315:
-(no_draft_errors==0||eis_receipt_ok==0?92316:
-(signed_qes==0?92317:
-(cr_mode==2?102312:
-(cr_mode==1?102311:102310)))))))));
+= cr_mode>2||lag_days>60||docs_cnt>50?92310: ((cr_mode==0&&lag_days>3)||(cr_mode!=0&&lag_days>10)?92311: (docs_cnt==0?92312: ts_r4_tail3(cr_mode,okpd2_matched,supplier_inn_ok,price_matched,no_draft_errors,eis_receipt_ok,signed_qes,92310)));
 fn ts_proc_223fz_currency_hedge_v104(
 fx_mode:int,
 hedge_pct:int,
@@ -2977,16 +2499,7 @@ eis_disclosed:int,
 signed_qes:int
 )->int
 ensures result>=92120&&result<=102122
-=fx_mode>2||hedge_pct>100||drift_bp>5000?92120:
-((fx_mode==2&&hedge_pct<70)||(fx_mode==1&&hedge_pct<50)?92121:
-(drift_bp>1500||(fx_mode==0&&drift_bp>500)?92122:
-(cbr_rate_linked==0?92123:
-(treasury_ok==0?92124:
-(bank_hedge_ok==0?92125:
-(limit_approved==0||eis_disclosed==0?92126:
-(signed_qes==0?92127:
-(fx_mode==2?102122:
-(fx_mode==1?102121:102120)))))))));
+= fx_mode>2||hedge_pct>100||drift_bp>5000?92120: ((fx_mode==2&&hedge_pct<70)||(fx_mode==1&&hedge_pct<50)?92121: (drift_bp>1500||(fx_mode==0&&drift_bp>500)?92122: ts_r4_tail3(fx_mode,cbr_rate_linked,treasury_ok,bank_hedge_ok,limit_approved,eis_disclosed,signed_qes,92120)));
 fn ts_proc_223fz_customs_clearance_v104(
 cust_mode:int,
 doc_pct:int,
@@ -2999,16 +2512,7 @@ broker_signed:int,
 signed_qes:int
 )->int
 ensures result>=92130&&result<=102132
-=cust_mode>2||doc_pct>100||hold_days>60?92130:
-((cust_mode==0&&doc_pct<100)||(cust_mode!=0&&doc_pct<90)?92131:
-(hold_days>30||(cust_mode==0&&hold_days>14)?92132:
-(hs_code_ok==0?92133:
-(coo_valid==0?92134:
-(duty_paid==0?92135:
-(cert_conformity==0||broker_signed==0?92136:
-(signed_qes==0?92137:
-(cust_mode==2?102132:
-(cust_mode==1?102131:102130)))))))));
+= cust_mode>2||doc_pct>100||hold_days>60?92130: ((cust_mode==0&&doc_pct<100)||(cust_mode!=0&&doc_pct<90)?92131: (hold_days>30||(cust_mode==0&&hold_days>14)?92132: ts_r4_tail3(cust_mode,hs_code_ok,coo_valid,duty_paid,cert_conformity,broker_signed,signed_qes,92130)));
 fn ts_proc_223fz_cyber_compliance_v106(
 kii_mode:int,
 patch_pct:int,
@@ -3021,16 +2525,7 @@ ir_plan_ok:int,
 signed_qes:int
 )->int
 ensures result>=92170&&result<=102172
-=kii_mode>2||patch_pct>100||audit_days>365?92170:
-((kii_mode==2&&patch_pct<100)||(kii_mode!=2&&patch_pct<95)?92171:
-(audit_days>180||(kii_mode==2&&audit_days>90)?92172:
-(fstec_cert_ok==0?92173:
-(fsb_crypto_ok==0?92174:
-(soc_connected==0?92175:
-(backup_isolated==0||ir_plan_ok==0?92176:
-(signed_qes==0?92177:
-(kii_mode==2?102172:
-(kii_mode==1?102171:102170)))))))));
+= kii_mode>2||patch_pct>100||audit_days>365?92170: ((kii_mode==2&&patch_pct<100)||(kii_mode!=2&&patch_pct<95)?92171: (audit_days>180||(kii_mode==2&&audit_days>90)?92172: ts_r4_tail3(kii_mode,fstec_cert_ok,fsb_crypto_ok,soc_connected,backup_isolated,ir_plan_ok,signed_qes,92170)));
 fn ts_proc_223fz_cyber_compliance_v123(
 cy_mode:int,
 vuln_cnt:int,
@@ -3043,16 +2538,7 @@ incident_sla_ok:int,
 signed_qes:int
 )->int
 ensures result>=92510&&result<=102512
-=cy_mode>2||vuln_cnt>50||patch_days>90?92510:
-(vuln_cnt>0?92511:
-((cy_mode==2&&patch_days>7)||(cy_mode==1&&patch_days>14)||(cy_mode==0&&patch_days>30)?92512:
-(fstec_cert_ok==0?92513:
-(fsb_crypto_ok==0?92514:
-(data_local_ru==0?92515:
-(soc_monitoring==0||incident_sla_ok==0?92516:
-(signed_qes==0?92517:
-(cy_mode==2?102512:
-(cy_mode==1?102511:102510)))))))));
+= cy_mode>2||vuln_cnt>50||patch_days>90?92510: (vuln_cnt>0?92511: ((cy_mode==2&&patch_days>7)||(cy_mode==1&&patch_days>14)||(cy_mode==0&&patch_days>30)?92512: ts_r4_tail3(cy_mode,fstec_cert_ok,fsb_crypto_ok,data_local_ru,soc_monitoring,incident_sla_ok,signed_qes,92510)));
 fn ts_proc_223fz_data_privacy_v106(
 pd_mode:int,
 enc_pct:int,
@@ -3065,16 +2551,7 @@ access_logged:int,
 signed_qes:int
 )->int
 ensures result>=92160&&result<=102162
-=pd_mode>2||enc_pct>100||ret_months>120?92160:
-((pd_mode!=0&&enc_pct<100)||(pd_mode==0&&enc_pct<90)?92161:
-(ret_months==0||(pd_mode==1&&ret_months>36)?92162:
-(ru_localized==0?92163:
-(rkn_notified==0?92164:
-(consent_signed==0?92165:
-(dpo_appointed==0||access_logged==0?92166:
-(signed_qes==0?92167:
-(pd_mode==2?102162:
-(pd_mode==1?102161:102160)))))))));
+= pd_mode>2||enc_pct>100||ret_months>120?92160: ((pd_mode!=0&&enc_pct<100)||(pd_mode==0&&enc_pct<90)?92161: (ret_months==0||(pd_mode==1&&ret_months>36)?92162: ts_r4_tail3(pd_mode,ru_localized,rkn_notified,consent_signed,dpo_appointed,access_logged,signed_qes,92160)));
 fn ts_proc_223fz_dispute_settlement_v103(
 disp_mode:int,
 evidence_pct:int,
@@ -3087,38 +2564,7 @@ eis_recorded:int,
 signed_qes:int
 )->int
 ensures result>=92110&&result<=102112
-=disp_mode>2||evidence_pct>100||resp_days>90?92110:
-((disp_mode==2&&evidence_pct<95)||(disp_mode!=2&&evidence_pct<80)?92111:
-(resp_days>30||(disp_mode==0&&resp_days>15)?92112:
-(legal_signed==0?92113:
-(notice_sent==0?92114:
-(quantum_verified==0?92115:
-(board_approved==0||eis_recorded==0?92116:
-(signed_qes==0?92117:
-(disp_mode==2?102112:
-(disp_mode==1?102111:102110)))))))));
-fn ts_proc_223fz_e_store_sme_art3_4(
-es_mode:int,
-price_mln:int,
-post_wd:int,
-sme_registry_ok:int,
-etp_accredited:int,
-no_split_flag:int,
-protocol_ok:int,
-eis_linked:int,
-signed_qes:int
-)->int
-ensures result>=91340&&result<=101342
-=es_mode>2||price_mln>50||post_wd>10?91340:
-(sme_registry_ok==0?91341:
-(price_mln<1||price_mln>20?91342:
-(post_wd<1||post_wd>5?91343:
-(etp_accredited==0?91344:
-(no_split_flag==0?91345:
-(protocol_ok==0||eis_linked==0?91346:
-(signed_qes==0?91347:
-(es_mode==2?101342:
-(es_mode==1?101341:101340)))))))));
+= disp_mode>2||evidence_pct>100||resp_days>90?92110: ((disp_mode==2&&evidence_pct<95)||(disp_mode!=2&&evidence_pct<80)?92111: (resp_days>30||(disp_mode==0&&resp_days>15)?92112: ts_r4_tail3(disp_mode,legal_signed,notice_sent,quantum_verified,board_approved,eis_recorded,signed_qes,92110)));
 fn ts_proc_223fz_eis_report_v94(
 rep_mode:int,
 report_day:int,
@@ -3131,38 +2577,7 @@ eis_accepted:int,
 signed_qes:int
 )->int
 ensures result>=91930&&result<=101932
-=rep_mode>2||report_day>31||amend_count>10?91930:
-((rep_mode!=2&&report_day>10)||(rep_mode==2&&report_day>20)?91931:
-(amend_count>3?91932:
-(registry_synced==0?91933:
-(totals_reconciled==0?91934:
-(sme_split_ok==0?91935:
-(nat_regime_ok==0||eis_accepted==0?91936:
-(signed_qes==0?91937:
-(rep_mode==2?101932:
-(rep_mode==1?101931:101930)))))))));
-fn ts_proc_223fz_electronic_acceptance_art3_4(
-ea_mode:int,
-accept_days:int,
-pay_days:int,
-doc_eis_submitted:int,
-no_defects_flag:int,
-qty_matches:int,
-quality_cert_ok:int,
-commission_signed:int,
-signed_qes:int
-)->int
-ensures result>=91470&&result<=101472
-=ea_mode>2||accept_days>30||pay_days>30?91470:
-(doc_eis_submitted==0?91471:
-(accept_days>20?91472:
-(pay_days>7?91473:
-(no_defects_flag==0?91474:
-(qty_matches==0?91475:
-(quality_cert_ok==0||commission_signed==0?91476:
-(signed_qes==0?91477:
-(ea_mode==2?101472:
-(ea_mode==1?101471:101470)))))))));
+= rep_mode>2||report_day>31||amend_count>10?91930: ((rep_mode!=2&&report_day>10)||(rep_mode==2&&report_day>20)?91931: (amend_count>3?91932: ts_r4_tail3(rep_mode,registry_synced,totals_reconciled,sme_split_ok,nat_regime_ok,eis_accepted,signed_qes,91930)));
 fn ts_proc_223fz_electronic_acceptance_v102(
 acc_mode:int,
 match_pct:int,
@@ -3175,16 +2590,7 @@ eis_upd_sent:int,
 signed_qes:int
 )->int
 ensures result>=92090&&result<=102092
-=acc_mode>2||match_pct>100||delay_days>60?92090:
-((acc_mode==1&&match_pct<100)||(acc_mode!=1&&match_pct<95)?92091:
-(delay_days>20||(acc_mode==2&&delay_days>10)?92092:
-(spec_ok==0?92093:
-(qty_ok==0?92094:
-(serial_ok==0?92095:
-(marking_ok==0||eis_upd_sent==0?92096:
-(signed_qes==0?92097:
-(acc_mode==2?102092:
-(acc_mode==1?102091:102090)))))))));
+= acc_mode>2||match_pct>100||delay_days>60?92090: ((acc_mode==1&&match_pct<100)||(acc_mode!=1&&match_pct<95)?92091: (delay_days>20||(acc_mode==2&&delay_days>10)?92092: ts_r4_tail3(acc_mode,spec_ok,qty_ok,serial_ok,marking_ok,eis_upd_sent,signed_qes,92090)));
 fn ts_proc_223fz_electronic_act_v120(
 ea_mode:int,
 match_bp:int,
@@ -3197,38 +2603,7 @@ customer_qes:int,
 archive_locked:int
 )->int
 ensures result>=92450&&result<=102452
-=ea_mode>2||match_bp>10000||delay_days>60?92450:
-(match_bp<9950?92451:
-((ea_mode==2&&delay_days>10)||(ea_mode!=2&&delay_days>20)?92452:
-(schema_xsd_ok==0?92453:
-(vat_code_ok==0?92454:
-(okpd2_matched==0?92455:
-(counterparty_qes==0||customer_qes==0?92456:
-(archive_locked==0?92457:
-(ea_mode==2?102452:
-(ea_mode==1?102451:102450)))))))));
-fn ts_proc_223fz_electronic_act_v86(
-act_kind:int,
-sign_days:int,
-defect_cnt:int,
-eis_doc_linked:int,
-qty_matches:int,
-price_matches:int,
-vat_code_ok:int,
-commission_ok:int,
-signed_qes:int
-)->int
-ensures result>=91760&&result<=101762
-=act_kind>2||sign_days>30||defect_cnt>20?91760:
-(eis_doc_linked==0?91761:
-((act_kind==0&&sign_days>7)||(act_kind==1&&sign_days>15)||(act_kind==2&&sign_days>10)?91762:
-(defect_cnt>0?91763:
-(qty_matches==0?91764:
-(price_matches==0?91765:
-(vat_code_ok==0||commission_ok==0?91766:
-(signed_qes==0?91767:
-(act_kind==2?101762:
-(act_kind==1?101761:101760)))))))));
+= ea_mode>2||match_bp>10000||delay_days>60?92450: (match_bp<9950?92451: ((ea_mode==2&&delay_days>10)||(ea_mode!=2&&delay_days>20)?92452: ts_r4_tail3(ea_mode,schema_xsd_ok,vat_code_ok,okpd2_matched,counterparty_qes,customer_qes,archive_locked,92450)));
 fn ts_proc_223fz_electronic_invoice_eis(
 ei_mode:int,
 submit_days:int,
@@ -3241,16 +2616,7 @@ eis_accepted:int,
 signed_qes:int
 )->int
 ensures result>=91610&&result<=101612
-=ei_mode>2||submit_days>60||review_days>60?91610:
-(contract_linked==0?91611:
-((ei_mode==0&&(submit_days<1||submit_days>5))||(ei_mode==1&&(submit_days<1||submit_days>10))||(ei_mode==2&&(submit_days<1||submit_days>7))?91612:
-((ei_mode==1&&(review_days<1||review_days>15))||(ei_mode!=1&&(review_days<1||review_days>10))?91613:
-(vat_code_ok==0?91614:
-(sum_matches_ok==0?91615:
-(docs_attached==0||eis_accepted==0?91616:
-(signed_qes==0?91617:
-(ei_mode==2?101612:
-(ei_mode==1?101611:101610)))))))));
+= ei_mode>2||submit_days>60||review_days>60?91610: (contract_linked==0?91611: ((ei_mode==0&&(submit_days<1||submit_days>5))||(ei_mode==1&&(submit_days<1||submit_days>10))||(ei_mode==2&&(submit_days<1||submit_days>7))?91612: ((ei_mode==1&&(review_days<1||review_days>15))||(ei_mode!=1&&(review_days<1||review_days>10))?91613: ts_r4_tail4(ei_mode,vat_code_ok,sum_matches_ok,docs_attached,eis_accepted,signed_qes,91610))));
 fn ts_proc_223fz_electronic_invoice_v97(
 inv_mode:int,
 issue_days:int,
@@ -3263,16 +2629,7 @@ buyer_accepted:int,
 signed_qes:int
 )->int
 ensures result>=91980&&result<=101982
-=inv_mode>2||issue_days>30||vat_rate_code>5?91980:
-((inv_mode!=2&&issue_days>5)||(inv_mode==2&&issue_days>10)?91981:
-(vat_rate_code==5?91982:
-(xml_schema_ok==0?91983:
-(edo_roaming_ok==0?91984:
-(po_matched==0?91985:
-(marking_codes_ok==0||buyer_accepted==0?91986:
-(signed_qes==0?91987:
-(inv_mode==2?101982:
-(inv_mode==1?101981:101980)))))))));
+= inv_mode>2||issue_days>30||vat_rate_code>5?91980: ((inv_mode!=2&&issue_days>5)||(inv_mode==2&&issue_days>10)?91981: (vat_rate_code==5?91982: ts_r4_tail3(inv_mode,xml_schema_ok,edo_roaming_ok,po_matched,marking_codes_ok,buyer_accepted,signed_qes,91980)));
 fn ts_proc_223fz_electronic_operator_art3_3(
 ep_mode:int,
 avail_pct:int,
@@ -3285,16 +2642,7 @@ audit_log_ok:int,
 signed_qes:int
 )->int
 ensures result>=91510&&result<=101512
-=ep_mode>2||avail_pct>120||resp_sec>120?91510:
-(ep_accredited==0?91511:
-(avail_pct<99||avail_pct>100?91512:
-((ep_mode<2&&resp_sec>10)||(ep_mode==2&&resp_sec>30)?91513:
-(gis_ekp_ok==0?91514:
-(bid_encrypted==0?91515:
-(time_sync_ok==0||audit_log_ok==0?91516:
-(signed_qes==0?91517:
-(ep_mode==2?101512:
-(ep_mode==1?101511:101510)))))))));
+= ep_mode>2||avail_pct>120||resp_sec>120?91510: (ep_accredited==0?91511: (avail_pct<99||avail_pct>100?91512: ((ep_mode<2&&resp_sec>10)||(ep_mode==2&&resp_sec>30)?91513: ts_r4_tail4(ep_mode,gis_ekp_ok,bid_encrypted,time_sync_ok,audit_log_ok,signed_qes,91510))));
 fn ts_proc_223fz_energy_contract_v99(
 esc_mode:int,
 savings_pct:int,
@@ -3307,16 +2655,7 @@ eis_registered:int,
 signed_qes:int
 )->int
 ensures result>=92020&&result<=102022
-=esc_mode>2||savings_pct>80||payback_years>15?92020:
-((esc_mode==0&&savings_pct<25)||(esc_mode!=0&&savings_pct<15)?92021:
-((esc_mode==0&&payback_years>7)||(esc_mode!=0&&payback_years>10)?92022:
-(baseline_audited==0?92023:
-(metering_installed==0?92024:
-(tariff_indexed==0?92025:
-(share_split_set==0||eis_registered==0?92026:
-(signed_qes==0?92027:
-(esc_mode==2?102022:
-(esc_mode==1?102021:102020)))))))));
+= esc_mode>2||savings_pct>80||payback_years>15?92020: ((esc_mode==0&&savings_pct<25)||(esc_mode!=0&&savings_pct<15)?92021: ((esc_mode==0&&payback_years>7)||(esc_mode!=0&&payback_years>10)?92022: ts_r4_tail3(esc_mode,baseline_audited,metering_installed,tariff_indexed,share_split_set,eis_registered,signed_qes,92020)));
 fn ts_proc_223fz_energy_service_v118(
 es_mode:int,
 savings_bp:int,
@@ -3329,16 +2668,7 @@ eis_report_ok:int,
 signed_qes:int
 )->int
 ensures result>=92400&&result<=102402
-=es_mode>2||savings_bp>8000||payback_mo>180?92400:
-((es_mode==0&&savings_bp<2000)||(es_mode==1&&savings_bp<1000)||(es_mode==2&&savings_bp<500)?92401:
-(payback_mo==0||payback_mo>120?92402:
-(baseline_audited==0?92403:
-(metering_calibrated==0?92404:
-(weather_normalized==0?92405:
-(savings_insured==0||eis_report_ok==0?92406:
-(signed_qes==0?92407:
-(es_mode==2?102402:
-(es_mode==1?102401:102400)))))))));
+= es_mode>2||savings_bp>8000||payback_mo>180?92400: ((es_mode==0&&savings_bp<2000)||(es_mode==1&&savings_bp<1000)||(es_mode==2&&savings_bp<500)?92401: (payback_mo==0||payback_mo>120?92402: ts_r4_tail3(es_mode,baseline_audited,metering_calibrated,weather_normalized,savings_insured,eis_report_ok,signed_qes,92400)));
 fn ts_proc_223fz_esg_compliance_v108(
 esg_mode:int,
 esg_score:int,
@@ -3351,16 +2681,7 @@ report_verified:int,
 signed_qes:int
 )->int
 ensures result>=92200&&result<=102202
-=esg_mode>2||esg_score>100||emission_idx>200?92200:
-((esg_mode==1&&esg_score<85)||(esg_mode!=1&&esg_score<70)?92201:
-(emission_idx>110||(esg_mode==1&&emission_idx>85)?92202:
-(eco_cert_ok==0?92203:
-(labor_safe_ok==0?92204:
-(anti_bribe_ok==0?92205:
-(waste_plan_ok==0||report_verified==0?92206:
-(signed_qes==0?92207:
-(esg_mode==2?102202:
-(esg_mode==1?102201:102200)))))))));
+= esg_mode>2||esg_score>100||emission_idx>200?92200: ((esg_mode==1&&esg_score<85)||(esg_mode!=1&&esg_score<70)?92201: (emission_idx>110||(esg_mode==1&&emission_idx>85)?92202: ts_r4_tail3(esg_mode,eco_cert_ok,labor_safe_ok,anti_bribe_ok,waste_plan_ok,report_verified,signed_qes,92200)));
 fn ts_proc_223fz_esg_scoring_v123(
 esg_mode:int,
 esg_score:int,
@@ -3373,16 +2694,7 @@ audit_verified:int,
 signed_qes:int
 )->int
 ensures result>=92500&&result<=102502
-=esg_mode>2||esg_score>100||co2_delta_bp>10000?92500:
-((esg_mode==1&&esg_score<70)||(esg_mode!=1&&esg_score<60)?92501:
-(esg_mode!=2&&co2_delta_bp<1000?92502:
-(iso14001_valid==0?92503:
-(recycling_plan_ok==0?92504:
-(labor_rights_ok==0?92505:
-(local_content_ok==0||audit_verified==0?92506:
-(signed_qes==0?92507:
-(esg_mode==2?102502:
-(esg_mode==1?102501:102500)))))))));
+= esg_mode>2||esg_score>100||co2_delta_bp>10000?92500: ((esg_mode==1&&esg_score<70)||(esg_mode!=1&&esg_score<60)?92501: (esg_mode!=2&&co2_delta_bp<1000?92502: ts_r4_tail3(esg_mode,iso14001_valid,recycling_plan_ok,labor_rights_ok,local_content_ok,audit_verified,signed_qes,92500)));
 fn ts_proc_223fz_eval_criteria_v87(
 eval_mode:int,
 price_weight:int,
@@ -3395,38 +2707,7 @@ eis_doc_published:int,
 signed_qes:int
 )->int
 ensures result>=91790&&result<=101792
-=eval_mode>2||price_weight>100||nonprice_weight>100?91790:
-(formula_disclosed==0?91791:
-((eval_mode==0&&(price_weight<60||price_weight>90))||(eval_mode==1&&(price_weight<30||price_weight>59))||(eval_mode==2&&(price_weight<10||price_weight>29))?91792:
-(price_weight+nonprice_weight!=100?91793:
-(thresholds_clear==0?91794:
-(no_subjective_cap==0?91795:
-(evidence_list_ok==0||eis_doc_published==0?91796:
-(signed_qes==0?91797:
-(eval_mode==2?101792:
-(eval_mode==1?101791:101790)))))))));
-fn ts_proc_223fz_fas_appeal_v116(
-fa_mode:int,
-days_elapsed:int,
-claim_items:int,
-standing_ok:int,
-grounds_documented:int,
-eis_stay_logged:int,
-customer_notified:int,
-dossier_complete:int,
-signed_qes:int
-)->int
-ensures result>=92360&&result<=102362
-=fa_mode>2||days_elapsed>90||claim_items>30?92360:
-((fa_mode==0&&days_elapsed>10)||(fa_mode==1&&days_elapsed>10)||(fa_mode==2&&days_elapsed>30)?92361:
-(claim_items==0?92362:
-(standing_ok==0?92363:
-(grounds_documented==0?92364:
-(eis_stay_logged==0?92365:
-(customer_notified==0||dossier_complete==0?92366:
-(signed_qes==0?92367:
-(fa_mode==2?102362:
-(fa_mode==1?102361:102360)))))))));
+= eval_mode>2||price_weight>100||nonprice_weight>100?91790: (formula_disclosed==0?91791: ((eval_mode==0&&(price_weight<60||price_weight>90))||(eval_mode==1&&(price_weight<30||price_weight>59))||(eval_mode==2&&(price_weight<10||price_weight>29))?91792: (price_weight+nonprice_weight!=100?91793: ts_r4_tail4(eval_mode,thresholds_clear,no_subjective_cap,evidence_list_ok,eis_doc_published,signed_qes,91790))));
 fn ts_proc_223fz_force_majeure_v125(
 fm_mode:int,
 notice_days:int,
@@ -3439,16 +2720,7 @@ addendum_drafted:int,
 signed_qes:int
 )->int
 ensures result>=92540&&result<=102542
-=fm_mode>2||notice_days>60||ext_days>365?92540:
-(notice_days>10?92541:
-((fm_mode==0&&ext_days>180)||(fm_mode==1&&ext_days>240)||(fm_mode==2&&ext_days>120)?92542:
-(tpp_cert_valid==0?92543:
-(causal_link_proven==0?92544:
-(mitigation_logged==0?92545:
-(no_prior_default==0||addendum_drafted==0?92546:
-(signed_qes==0?92547:
-(fm_mode==2?102542:
-(fm_mode==1?102541:102540)))))))));
+= fm_mode>2||notice_days>60||ext_days>365?92540: (notice_days>10?92541: ((fm_mode==0&&ext_days>180)||(fm_mode==1&&ext_days>240)||(fm_mode==2&&ext_days>120)?92542: ts_r4_tail3(fm_mode,tpp_cert_valid,causal_link_proven,mitigation_logged,no_prior_default,addendum_drafted,signed_qes,92540)));
 fn ts_proc_223fz_framework_contract_art3(
 fw_mode:int,
 term_months:int,
@@ -3461,38 +2733,7 @@ volume_cap_ok:int,
 signed_qes:int
 )->int
 ensures result>=91560&&result<=101562
-=fw_mode>2||term_months>120||calloff_days>30?91560:
-(max_price_fixed==0?91561:
-(term_months<1||(fw_mode==0&&term_months>36)||(fw_mode==1&&term_months>60)||(fw_mode==2&&term_months>48)?91562:
-((fw_mode!=1&&calloff_days>5)||(fw_mode==1&&calloff_days>10)?91563:
-(unit_prices_fixed==0?91564:
-(order_form_ok==0?91565:
-(eis_published==0||volume_cap_ok==0?91566:
-(signed_qes==0?91567:
-(fw_mode==2?101562:
-(fw_mode==1?101561:101560)))))))));
-fn ts_proc_223fz_framework_contract_v91(
-fw_mode:int,
-util_pct:int,
-term_months:int,
-price_list_ok:int,
-limit_within:int,
-order_authorized:int,
-budget_reserved:int,
-eis_synced:int,
-signed_qes:int
-)->int
-ensures result>=91870&&result<=101872
-=fw_mode>2||util_pct>150||term_months>60?91870:
-(price_list_ok==0?91871:
-(util_pct>100?91872:
-((fw_mode==0&&term_months>24)||(fw_mode==1&&term_months>36)||(fw_mode==2&&term_months>48)?91873:
-(limit_within==0?91874:
-(order_authorized==0?91875:
-(budget_reserved==0||eis_synced==0?91876:
-(signed_qes==0?91877:
-(fw_mode==2?101872:
-(fw_mode==1?101871:101870)))))))));
+= fw_mode>2||term_months>120||calloff_days>30?91560: (max_price_fixed==0?91561: (term_months<1||(fw_mode==0&&term_months>36)||(fw_mode==1&&term_months>60)||(fw_mode==2&&term_months>48)?91562: ((fw_mode!=1&&calloff_days>5)||(fw_mode==1&&calloff_days>10)?91563: ts_r4_tail4(fw_mode,unit_prices_fixed,order_form_ok,eis_published,volume_cap_ok,signed_qes,91560))));
 fn ts_proc_223fz_framework_order_v118(
 fo_mode:int,
 util_bp:int,
@@ -3505,16 +2746,7 @@ eis_logged:int,
 signed_qes:int
 )->int
 ensures result>=92410&&result<=102412
-=fo_mode>2||util_bp>12000||lead_days>90?92410:
-(util_bp>10000?92411:
-((fo_mode==2&&lead_days>30)||(fo_mode!=2&&lead_days>15)?92412:
-(term_active==0?92413:
-(unit_price_locked==0?92414:
-(cap_not_exceeded==0?92415:
-(rotation_fair==0||eis_logged==0?92416:
-(signed_qes==0?92417:
-(fo_mode==2?102412:
-(fo_mode==1?102411:102410)))))))));
+= fo_mode>2||util_bp>12000||lead_days>90?92410: (util_bp>10000?92411: ((fo_mode==2&&lead_days>30)||(fo_mode!=2&&lead_days>15)?92412: ts_r4_tail3(fo_mode,term_active,unit_price_locked,cap_not_exceeded,rotation_fair,eis_logged,signed_qes,92410)));
 fn ts_proc_223fz_import_quota_v117(
 iq_mode:int,
 dom_bp:int,
@@ -3527,16 +2759,7 @@ eis_published:int,
 signed_qes:int
 )->int
 ensures result>=92390&&result<=102392
-=iq_mode>2||dom_bp>10000||min_bp>10000?92390:
-(min_bp==0?92392:
-(dom_bp<min_bp?92391:
-(gisp_registry_ok==0?92393:
-(eaeu_origin_ok==0?92394:
-(okpd2_mapped==0?92395:
-(annual_report_ready==0||eis_published==0?92396:
-(signed_qes==0?92397:
-(iq_mode==2?102392:
-(iq_mode==1?102391:102390)))))))));
+= iq_mode>2||dom_bp>10000||min_bp>10000?92390: (min_bp==0?92392: (dom_bp<min_bp?92391: ts_r4_tail3(iq_mode,gisp_registry_ok,eaeu_origin_ok,okpd2_mapped,annual_report_ready,eis_published,signed_qes,92390)));
 fn ts_proc_223fz_indep_guarantee_art3_4(
 ig_mode:int,
 extra_days:int,
@@ -3549,38 +2772,7 @@ payout_10wd:int,
 signed_qes:int
 )->int
 ensures result>=91460&&result<=101462
-=ig_mode>2||extra_days>90||amt_pct>50?91460:
-(bank_approved==0?91461:
-(extra_days<30?91462:
-((ig_mode==0&&amt_pct>5)||(ig_mode==1&&amt_pct>30)||(ig_mode==2&&amt_pct>10)?91463:
-(in_registry==0?91464:
-(irrevocable==0?91465:
-(no_unlawful_cond==0||payout_10wd==0?91466:
-(signed_qes==0?91467:
-(ig_mode==2?101462:
-(ig_mode==1?101461:101460)))))))));
-fn ts_proc_223fz_innovative_plan_art4(
-ip_mode:int,
-horizon_yrs:int,
-sme_share_pct:int,
-criteria_verified:int,
-form_pp932_ok:int,
-no_period_gap:int,
-eis_published:int,
-annual_updated:int,
-signed_qes:int
-)->int
-ensures result>=91330&&result<=101332
-=ip_mode>2||horizon_yrs>10||sme_share_pct>100?91330:
-(criteria_verified==0?91331:
-(horizon_yrs<5||horizon_yrs>7?91332:
-(sme_share_pct<10?91333:
-(form_pp932_ok==0?91334:
-(no_period_gap==0?91335:
-(eis_published==0||annual_updated==0?91336:
-(signed_qes==0?91337:
-(ip_mode==2?101332:
-(ip_mode==1?101331:101330)))))))));
+= ig_mode>2||extra_days>90||amt_pct>50?91460: (bank_approved==0?91461: (extra_days<30?91462: ((ig_mode==0&&amt_pct>5)||(ig_mode==1&&amt_pct>30)||(ig_mode==2&&amt_pct>10)?91463: ts_r4_tail4(ig_mode,in_registry,irrevocable,no_unlawful_cond,payout_10wd,signed_qes,91460))));
 fn ts_proc_223fz_insurance_bond_v111(
 ib_mode:int,
 cover_bp:int,
@@ -3593,16 +2785,7 @@ eis_attached:int,
 signed_qes:int
 )->int
 ensures result>=92260&&result<=102262
-=ib_mode>2||cover_bp>15000||deductible_bp>1000?92260:
-((ib_mode==0&&cover_bp<10000)||(ib_mode==1&&cover_bp<5000)||(ib_mode==2&&cover_bp<11000)?92261:
-((ib_mode==2&&deductible_bp>100)||(ib_mode!=2&&deductible_bp>300)?92262:
-(insurer_licensed==0?92263:
-(policy_active==0?92264:
-(beneficiary_customer==0?92265:
-(premium_paid==0||eis_attached==0?92266:
-(signed_qes==0?92267:
-(ib_mode==2?102262:
-(ib_mode==1?102261:102260)))))))));
+= ib_mode>2||cover_bp>15000||deductible_bp>1000?92260: ((ib_mode==0&&cover_bp<10000)||(ib_mode==1&&cover_bp<5000)||(ib_mode==2&&cover_bp<11000)?92261: ((ib_mode==2&&deductible_bp>100)||(ib_mode!=2&&deductible_bp>300)?92262: ts_r4_tail3(ib_mode,insurer_licensed,policy_active,beneficiary_customer,premium_paid,eis_attached,signed_qes,92260)));
 fn ts_proc_223fz_ip_licensing_v105(
 ip_mode:int,
 loc_pct:int,
@@ -3615,16 +2798,7 @@ rospatent_ok:int,
 signed_qes:int
 )->int
 ensures result>=92140&&result<=102142
-=ip_mode>2||loc_pct>100||term_months>120?92140:
-((ip_mode==0&&loc_pct<85)||(ip_mode!=0&&loc_pct<70)?92141:
-(term_months==0||(ip_mode==2&&term_months>36)?92142:
-(registry_listed==0?92143:
-(author_chain_ok==0?92144:
-(escrow_source_ok==0?92145:
-(no_encumbrance==0||rospatent_ok==0?92146:
-(signed_qes==0?92147:
-(ip_mode==2?102142:
-(ip_mode==1?102141:102140)))))))));
+= ip_mode>2||loc_pct>100||term_months>120?92140: ((ip_mode==0&&loc_pct<85)||(ip_mode!=0&&loc_pct<70)?92141: (term_months==0||(ip_mode==2&&term_months>36)?92142: ts_r4_tail3(ip_mode,registry_listed,author_chain_ok,escrow_source_ok,no_encumbrance,rospatent_ok,signed_qes,92140)));
 fn ts_proc_223fz_ip_licensing_v124(
 ip_mode:int,
 term_mo:int,
@@ -3637,16 +2811,7 @@ indemnity_capped:int,
 signed_qes:int
 )->int
 ensures result>=92520&&result<=102522
-=ip_mode>2||term_mo>180||royalty_bp>5000?92520:
-(term_mo<12?92521:
-((ip_mode==1&&royalty_bp>0)||(ip_mode!=1&&royalty_bp>2000)?92522:
-(exclusive_or_perpetual==0?92523:
-(source_escrow_ok==0?92524:
-(third_party_cleared==0?92525:
-(rospatent_filed==0||indemnity_capped==0?92526:
-(signed_qes==0?92527:
-(ip_mode==2?102522:
-(ip_mode==1?102521:102520)))))))));
+= ip_mode>2||term_mo>180||royalty_bp>5000?92520: (term_mo<12?92521: ((ip_mode==1&&royalty_bp>0)||(ip_mode!=1&&royalty_bp>2000)?92522: ts_r4_tail3(ip_mode,exclusive_or_perpetual,source_escrow_ok,third_party_cleared,rospatent_filed,indemnity_capped,signed_qes,92520)));
 fn ts_proc_223fz_joint_procurement_art3(
 jp_mode:int,
 members_cnt:int,
@@ -3659,16 +2824,7 @@ eis_linked:int,
 signed_qes:int
 )->int
 ensures result>=91550&&result<=101552
-=jp_mode>2||members_cnt>60||lead_days>60?91550:
-(agreement_signed==0?91551:
-((jp_mode<2&&(members_cnt<2||members_cnt>50))||(jp_mode==2&&(members_cnt<2||members_cnt>30))?91552:
-((jp_mode==0&&lead_days<15)||(jp_mode==1&&lead_days<7)||(jp_mode==2&&lead_days<10)?91553:
-(roles_defined==0?91554:
-(nmck_allocated==0?91555:
-(common_object==0||eis_linked==0?91556:
-(signed_qes==0?91557:
-(jp_mode==2?101552:
-(jp_mode==1?101551:101550)))))))));
+= jp_mode>2||members_cnt>60||lead_days>60?91550: (agreement_signed==0?91551: ((jp_mode<2&&(members_cnt<2||members_cnt>50))||(jp_mode==2&&(members_cnt<2||members_cnt>30))?91552: ((jp_mode==0&&lead_days<15)||(jp_mode==1&&lead_days<7)||(jp_mode==2&&lead_days<10)?91553: ts_r4_tail4(jp_mode,roles_defined,nmck_allocated,common_object,eis_linked,signed_qes,91550))));
 fn ts_proc_223fz_lifecycle_contract_v100(
 lcc_mode:int,
 span_years:int,
@@ -3681,16 +2837,7 @@ eis_registered:int,
 signed_qes:int
 )->int
 ensures result>=92040&&result<=102042
-=lcc_mode>2||span_years>30||om_share_pct>80?92040:
-((lcc_mode==0&&(span_years<3||span_years>15))||(lcc_mode==1&&(span_years<5||span_years>25))||(lcc_mode==2&&(span_years<3||span_years>10))?92041:
-((lcc_mode==0&&om_share_pct>50)||(lcc_mode==1&&om_share_pct>45)||(lcc_mode==2&&om_share_pct>60)?92042:
-(tco_calculated==0?92043:
-(sla_defined==0?92044:
-(spares_plan_ok==0?92045:
-(decommission_clause==0||eis_registered==0?92046:
-(signed_qes==0?92047:
-(lcc_mode==2?102042:
-(lcc_mode==1?102041:102040)))))))));
+= lcc_mode>2||span_years>30||om_share_pct>80?92040: ((lcc_mode==0&&(span_years<3||span_years>15))||(lcc_mode==1&&(span_years<5||span_years>25))||(lcc_mode==2&&(span_years<3||span_years>10))?92041: ((lcc_mode==0&&om_share_pct>50)||(lcc_mode==1&&om_share_pct>45)||(lcc_mode==2&&om_share_pct>60)?92042: ts_r4_tail3(lcc_mode,tco_calculated,sla_defined,spares_plan_ok,decommission_clause,eis_registered,signed_qes,92040)));
 fn ts_proc_223fz_lifecycle_cost_v119(
 lcc_mode:int,
 opex_ratio_bp:int,
@@ -3703,38 +2850,7 @@ discount_rate_ok:int,
 signed_qes:int
 )->int
 ensures result>=92420&&result<=102422
-=lcc_mode>2||opex_ratio_bp>10000||horizon_yr>50?92420:
-((lcc_mode==0&&(horizon_yr<3||horizon_yr>15))||(lcc_mode==1&&(horizon_yr<10||horizon_yr>40))||(lcc_mode==2&&(horizon_yr<2||horizon_yr>10))?92421:
-(opex_ratio_bp>8500?92422:
-(capex_verified==0?92423:
-(energy_cost_incl==0?92424:
-(maint_cost_incl==0?92425:
-(disposal_cost_incl==0||discount_rate_ok==0?92426:
-(signed_qes==0?92427:
-(lcc_mode==2?102422:
-(lcc_mode==1?102421:102420)))))))));
-fn ts_proc_223fz_localization_audit_v124(
-loc_mode:int,
-loc_points:int,
-audit_age_mo:int,
-registry_active:int,
-eaeu_origin_ok:int,
-bom_disclosed:int,
-plant_inspected:int,
-no_foreign_control:int,
-signed_qes:int
-)->int
-ensures result>=92530&&result<=102532
-=loc_mode>2||loc_points>200||audit_age_mo>48?92530:
-((loc_mode==0&&loc_points<70)||(loc_mode==1&&loc_points<90)||(loc_mode==2&&loc_points<50)?92531:
-(audit_age_mo>24?92532:
-(registry_active==0?92533:
-(eaeu_origin_ok==0?92534:
-(bom_disclosed==0?92535:
-(plant_inspected==0||no_foreign_control==0?92536:
-(signed_qes==0?92537:
-(loc_mode==2?102532:
-(loc_mode==1?102531:102530)))))))));
+= lcc_mode>2||opex_ratio_bp>10000||horizon_yr>50?92420: ((lcc_mode==0&&(horizon_yr<3||horizon_yr>15))||(lcc_mode==1&&(horizon_yr<10||horizon_yr>40))||(lcc_mode==2&&(horizon_yr<2||horizon_yr>10))?92421: (opex_ratio_bp>8500?92422: ts_r4_tail3(lcc_mode,capex_verified,energy_cost_incl,maint_cost_incl,disposal_cost_incl,discount_rate_ok,signed_qes,92420)));
 fn ts_proc_223fz_logistics_penalty_v110(
 lp_mode:int,
 delay_hrs:int,
@@ -3747,16 +2863,7 @@ eis_updated:int,
 signed_qes:int
 )->int
 ensures result>=92240&&result<=102242
-=lp_mode>2||delay_hrs>720||penalty_bp>1500?92240:
-((lp_mode==2&&delay_hrs>24)||(lp_mode==1&&delay_hrs>48)||(lp_mode==0&&delay_hrs>168)?92241:
-(delay_hrs>12&&penalty_bp<100?92242:
-(waybill_ok==0?92243:
-(sla_notice_sent==0?92244:
-(carrier_fault_logged==0?92245:
-(demurrage_capped==0||eis_updated==0?92246:
-(signed_qes==0?92247:
-(lp_mode==2?102242:
-(lp_mode==1?102241:102240)))))))));
+= lp_mode>2||delay_hrs>720||penalty_bp>1500?92240: ((lp_mode==2&&delay_hrs>24)||(lp_mode==1&&delay_hrs>48)||(lp_mode==0&&delay_hrs>168)?92241: (delay_hrs>12&&penalty_bp<100?92242: ts_r4_tail3(lp_mode,waybill_ok,sla_notice_sent,carrier_fault_logged,demurrage_capped,eis_updated,signed_qes,92240)));
 fn ts_proc_223fz_lot_cancel_v95(
 can_mode:int,
 days_before_close:int,
@@ -3769,16 +2876,7 @@ security_released:int,
 signed_qes:int
 )->int
 ensures result>=91950&&result<=101952
-=can_mode>2||days_before_close>30||publish_hours>72?91950:
-((can_mode!=1&&days_before_close<1)?91951:
-((can_mode==1&&publish_hours>48)||(can_mode!=1&&publish_hours>24)?91952:
-(board_or_head_order==0?91953:
-(reason_documented==0?91954:
-(eis_updated==0?91955:
-(etp_halted==0||security_released==0?91956:
-(signed_qes==0?91957:
-(can_mode==2?101952:
-(can_mode==1?101951:101950)))))))));
+= can_mode>2||days_before_close>30||publish_hours>72?91950: ((can_mode!=1&&days_before_close<1)?91951: ((can_mode==1&&publish_hours>48)||(can_mode!=1&&publish_hours>24)?91952: ts_r4_tail3(can_mode,board_or_head_order,reason_documented,eis_updated,etp_halted,security_released,signed_qes,91950)));
 fn ts_proc_223fz_lot_guarantee_v93(
 sec_mode:int,
 sec_pct:int,
@@ -3791,16 +2889,7 @@ released_on_time:int,
 signed_qes:int
 )->int
 ensures result>=91900&&result<=101902
-=sec_mode>2||sec_pct>10||refund_days>30?91900:
-((sec_mode==2&&sec_pct>2)||(sec_mode!=2&&sec_pct>5)?91901:
-((sec_mode==0&&refund_days>5)||(sec_mode==1&&refund_days>7)||(sec_mode==2&&refund_days>3)?91902:
-(amount_blocked==0?91903:
-(bank_eligible==0?91904:
-(eis_linked==0?91905:
-(no_forfeit_event==0||released_on_time==0?91906:
-(signed_qes==0?91907:
-(sec_mode==2?101902:
-(sec_mode==1?101901:101900)))))))));
+= sec_mode>2||sec_pct>10||refund_days>30?91900: ((sec_mode==2&&sec_pct>2)||(sec_mode!=2&&sec_pct>5)?91901: ((sec_mode==0&&refund_days>5)||(sec_mode==1&&refund_days>7)||(sec_mode==2&&refund_days>3)?91902: ts_r4_tail3(sec_mode,amount_blocked,bank_eligible,eis_linked,no_forfeit_event,released_on_time,signed_qes,91900)));
 fn ts_proc_223fz_lot_splitting_v114(
 ls_mode:int,
 split_cnt:int,
@@ -3813,16 +2902,7 @@ legal_memo_ok:int,
 signed_qes:int
 )->int
 ensures result>=92330&&result<=102332
-=ls_mode>2||split_cnt>30||agg_nmc_k>500000?92330:
-((ls_mode==0&&split_cnt>1)||(ls_mode==1&&split_cnt>5)||(ls_mode==2&&split_cnt>10)?92331:
-((ls_mode==0&&agg_nmc_k>10000)||(ls_mode!=0&&agg_nmc_k>100000)?92332:
-(okpd2_distinct_ok==0?92333:
-(timing_gap_ok==0?92334:
-(tech_separation_ok==0?92335:
-(competition_preserved==0||legal_memo_ok==0?92336:
-(signed_qes==0?92337:
-(ls_mode==2?102332:
-(ls_mode==1?102331:102330)))))))));
+= ls_mode>2||split_cnt>30||agg_nmc_k>500000?92330: ((ls_mode==0&&split_cnt>1)||(ls_mode==1&&split_cnt>5)||(ls_mode==2&&split_cnt>10)?92331: ((ls_mode==0&&agg_nmc_k>10000)||(ls_mode!=0&&agg_nmc_k>100000)?92332: ts_r4_tail3(ls_mode,okpd2_distinct_ok,timing_gap_ok,tech_separation_ok,competition_preserved,legal_memo_ok,signed_qes,92330)));
 fn ts_proc_223fz_lot_splitting_v88(
 lot_kind:int,
 repeat_cnt:int,
@@ -3835,16 +2915,7 @@ fas_risk_cleared:int,
 signed_qes:int
 )->int
 ensures result>=91810&&result<=101812
-=lot_kind>2||repeat_cnt>20||window_days>365?91810:
-(okpd2_distinct==0?91811:
-((lot_kind==0&&repeat_cnt>2)||(lot_kind==1&&repeat_cnt>4)||(lot_kind==2&&repeat_cnt>6)?91812:
-(window_days<30?91813:
-(tech_independent==0?91814:
-(budget_separate==0?91815:
-(no_same_winner==0||fas_risk_cleared==0?91816:
-(signed_qes==0?91817:
-(lot_kind==2?101812:
-(lot_kind==1?101811:101810)))))))));
+= lot_kind>2||repeat_cnt>20||window_days>365?91810: (okpd2_distinct==0?91811: ((lot_kind==0&&repeat_cnt>2)||(lot_kind==1&&repeat_cnt>4)||(lot_kind==2&&repeat_cnt>6)?91812: (window_days<30?91813: ts_r4_tail4(lot_kind,tech_independent,budget_separate,no_same_winner,fas_risk_cleared,signed_qes,91810))));
 fn ts_proc_223fz_master_compliance_v100(
 gate_mode:int,
 score_pct:int,
@@ -3857,60 +2928,7 @@ archive_ready:int,
 signed_qes:int
 )->int
 ensures result>=92050&&result<=102052
-=gate_mode>2||score_pct>100||open_findings>20?92050:
-((gate_mode==2&&score_pct<95)||(gate_mode!=2&&score_pct<85)?92051:
-(open_findings>0?92052:
-(legal_ok==0?92053:
-(finance_ok==0?92054:
-(security_ok==0?92055:
-(eis_sync_ok==0||archive_ready==0?92056:
-(signed_qes==0?92057:
-(gate_mode==2?102052:
-(gate_mode==1?102051:102050)))))))));
-fn ts_proc_223fz_monthly_registry_art4_19(
-mr_mode:int,
-submit_day:int,
-contracts_cnt:int,
-period_closed:int,
-sums_verified:int,
-single_sup_split_ok:int,
-nat_regime_codes_ok:int,
-eis_published:int,
-signed_qes:int
-)->int
-ensures result>=91670&&result<=101672
-=mr_mode>2||submit_day>31||contracts_cnt>10000?91670:
-(period_closed==0?91671:
-(submit_day<1||submit_day>10?91672:
-(mr_mode==1&&contracts_cnt<1?91673:
-(sums_verified==0?91674:
-(single_sup_split_ok==0?91675:
-(nat_regime_codes_ok==0||eis_published==0?91676:
-(signed_qes==0?91677:
-(mr_mode==2?101672:
-(mr_mode==1?101671:101670)))))))));
-fn ts_proc_223fz_monthly_report_art4_19(
-mr_mode:int,
-pub_day:int,
-ru_quota_pct:int,
-registry_synced:int,
-addenda_included:int,
-no_overdue_flag:int,
-eis_published:int,
-totals_reconciled:int,
-signed_qes:int
-)->int
-ensures result>=91310&&result<=101312
-=mr_mode>2||pub_day>31||ru_quota_pct>100?91310:
-(registry_synced==0?91311:
-(pub_day<1||pub_day>10?91312:
-(mr_mode==2&&ru_quota_pct<50?91313:
-(addenda_included==0?91314:
-(no_overdue_flag==0?91315:
-(eis_published==0||totals_reconciled==0?91316:
-(signed_qes==0?91317:
-(mr_mode==2?101312:
-(mr_mode==1?101311:101310)))))))));
+= gate_mode>2||score_pct>100||open_findings>20?92050: ((gate_mode==2&&score_pct<95)||(gate_mode!=2&&score_pct<85)?92051: (open_findings>0?92052: ts_r4_tail3(gate_mode,legal_ok,finance_ok,security_ok,eis_sync_ok,archive_ready,signed_qes,92050)));
 fn ts_proc_223fz_national_regime_pp1875(
 nr_mode:int,
 share_pct:int,
@@ -3923,16 +2941,7 @@ no_exception_misuse:int,
 signed_qes:int
 )->int
 ensures result>=91490&&result<=101492
-=nr_mode>2||share_pct>120||reg_months>60?91490:
-(okpd2_checked==0?91491:
-((nr_mode==0&&share_pct!=100)||(nr_mode==1&&(share_pct<50||share_pct>100))||(nr_mode==2&&(share_pct<1||share_pct>100))?91492:
-(reg_months<1?91493:
-(gisp_reg_ok==0?91494:
-(eaeu_cert_ok==0?91495:
-(price_pref_applied==0||no_exception_misuse==0?91496:
-(signed_qes==0?91497:
-(nr_mode==2?101492:
-(nr_mode==1?101491:101490)))))))));
+= nr_mode>2||share_pct>120||reg_months>60?91490: (okpd2_checked==0?91491: ((nr_mode==0&&share_pct!=100)||(nr_mode==1&&(share_pct<50||share_pct>100))||(nr_mode==2&&(share_pct<1||share_pct>100))?91492: (reg_months<1?91493: ts_r4_tail4(nr_mode,gisp_reg_ok,eaeu_cert_ok,price_pref_applied,no_exception_misuse,signed_qes,91490))));
 fn ts_proc_223fz_national_regime_v90(
 nr_mode:int,
 dom_share_pct:int,
@@ -3945,16 +2954,7 @@ eis_flagged:int,
 signed_qes:int
 )->int
 ensures result>=91840&&result<=101842
-=nr_mode>2||dom_share_pct>100||cert_age_days>365?91840:
-(gisp_listed==0?91841:
-((nr_mode==0&&dom_share_pct<15)||(nr_mode==1&&dom_share_pct<50)||(nr_mode==2&&dom_share_pct<100)?91842:
-(nr_mode==2&&cert_age_days>180?91843:
-(st1_valid==0?91844:
-(eaes_origin==0?91845:
-(no_substitution==0||eis_flagged==0?91846:
-(signed_qes==0?91847:
-(nr_mode==2?101842:
-(nr_mode==1?101841:101840)))))))));
+= nr_mode>2||dom_share_pct>100||cert_age_days>365?91840: (gisp_listed==0?91841: ((nr_mode==0&&dom_share_pct<15)||(nr_mode==1&&dom_share_pct<50)||(nr_mode==2&&dom_share_pct<100)?91842: (nr_mode==2&&cert_age_days>180?91843: ts_r4_tail4(nr_mode,st1_valid,eaes_origin,no_substitution,eis_flagged,signed_qes,91840))));
 fn ts_proc_223fz_offset_contract_v99(
 off_mode:int,
 invest_mln:int,
@@ -3967,16 +2967,7 @@ eis_published:int,
 signed_qes:int
 )->int
 ensures result>=92030&&result<=102032
-=off_mode>2||invest_mln>5000||term_years>15?92030:
-((off_mode==0&&invest_mln<100)||(off_mode==1&&invest_mln<50)||(off_mode==2&&invest_mln<30)?92031:
-(term_years<3||term_years>10?92032:
-(min_invest_met==0?92033:
-(domestic_origin_ok==0?92034:
-(facility_milestone_set==0?92035:
-(penalty_clause_ok==0||eis_published==0?92036:
-(signed_qes==0?92037:
-(off_mode==2?102032:
-(off_mode==1?102031:102030)))))))));
+= off_mode>2||invest_mln>5000||term_years>15?92030: ((off_mode==0&&invest_mln<100)||(off_mode==1&&invest_mln<50)||(off_mode==2&&invest_mln<30)?92031: (term_years<3||term_years>10?92032: ts_r4_tail3(off_mode,min_invest_met,domestic_origin_ok,facility_milestone_set,penalty_clause_ok,eis_published,signed_qes,92030)));
 fn ts_proc_223fz_performance_bond_v115(
 pb_mode:int,
 bond_bp:int,
@@ -3989,38 +2980,7 @@ release_rule_ok:int,
 signed_qes:int
 )->int
 ensures result>=92350&&result<=102352
-=pb_mode>2||bond_bp>10000||buffer_days>180?92350:
-((pb_mode==2&&bond_bp<1500)||(pb_mode!=2&&bond_bp<500)?92351:
-((pb_mode==0&&buffer_days<15)||(pb_mode!=0&&buffer_days<30)?92352:
-(issuer_approved==0?92353:
-(no_condition_clauses==0?92354:
-(eis_registry_ok==0?92355:
-(beneficiary_exact==0||release_rule_ok==0?92356:
-(signed_qes==0?92357:
-(pb_mode==2?102352:
-(pb_mode==1?102351:102350)))))))));
-fn ts_proc_223fz_position_art2(
-pr_mode:int,
-pub_days:int,
-methods_cnt:int,
-typical_aligned:int,
-nmc_rule_ok:int,
-no_competition_bar:int,
-eis_published:int,
-version_current:int,
-signed_qes:int
-)->int
-ensures result>=91290&&result<=101292
-=pr_mode>2||pub_days>60||methods_cnt>20?91290:
-(typical_aligned==0?91291:
-(pub_days<1||pub_days>15?91292:
-(methods_cnt<2||methods_cnt>12?91293:
-(nmc_rule_ok==0?91294:
-(no_competition_bar==0?91295:
-(eis_published==0||version_current==0?91296:
-(signed_qes==0?91297:
-(pr_mode==2?101292:
-(pr_mode==1?101291:101290)))))))));
+= pb_mode>2||bond_bp>10000||buffer_days>180?92350: ((pb_mode==2&&bond_bp<1500)||(pb_mode!=2&&bond_bp<500)?92351: ((pb_mode==0&&buffer_days<15)||(pb_mode!=0&&buffer_days<30)?92352: ts_r4_tail3(pb_mode,issuer_approved,no_condition_clauses,eis_registry_ok,beneficiary_exact,release_rule_ok,signed_qes,92350)));
 fn ts_proc_223fz_position_audit_v82(
 pa_mode:int,
 publish_days:int,
@@ -4033,16 +2993,7 @@ eis_published:int,
 signed_qes:int
 )->int
 ensures result>=91690&&result<=101692
-=pa_mode>2||publish_days>60||amend_cnt>50?91690:
-(law_compliant==0?91691:
-(publish_days<1||(pa_mode==0&&publish_days>15)||(pa_mode==1&&publish_days>10)||(pa_mode==2&&publish_days>5)?91692:
-((pa_mode==0&&amend_cnt>12)||(pa_mode==1&&amend_cnt>4)||(pa_mode==2&&(amend_cnt<1||amend_cnt>6))?91693:
-(owner_approved==0?91694:
-(no_restrict_clauses==0?91695:
-(single_sup_list_ok==0||eis_published==0?91696:
-(signed_qes==0?91697:
-(pa_mode==2?101692:
-(pa_mode==1?101691:101690)))))))));
+= pa_mode>2||publish_days>60||amend_cnt>50?91690: (law_compliant==0?91691: (publish_days<1||(pa_mode==0&&publish_days>15)||(pa_mode==1&&publish_days>10)||(pa_mode==2&&publish_days>5)?91692: ((pa_mode==0&&amend_cnt>12)||(pa_mode==1&&amend_cnt>4)||(pa_mode==2&&(amend_cnt<1||amend_cnt>6))?91693: ts_r4_tail4(pa_mode,owner_approved,no_restrict_clauses,single_sup_list_ok,eis_published,signed_qes,91690))));
 fn ts_proc_223fz_post_award_audit_v101(
 audit_mode:int,
 doc_cov_pct:int,
@@ -4055,16 +3006,7 @@ claims_clear:int,
 signed_qes:int
 )->int
 ensures result>=92070&&result<=102072
-=audit_mode>2||doc_cov_pct>100||crit_issues>15?92070:
-((audit_mode==2&&doc_cov_pct<98)||(audit_mode!=2&&doc_cov_pct<90)?92071:
-(crit_issues>0?92072:
-(acts_matched==0?92073:
-(payment_matched==0?92074:
-(edo_verified==0?92075:
-(eis_closed==0||claims_clear==0?92076:
-(signed_qes==0?92077:
-(audit_mode==2?102072:
-(audit_mode==1?102071:102070)))))))));
+= audit_mode>2||doc_cov_pct>100||crit_issues>15?92070: ((audit_mode==2&&doc_cov_pct<98)||(audit_mode!=2&&doc_cov_pct<90)?92071: (crit_issues>0?92072: ts_r4_tail3(audit_mode,acts_matched,payment_matched,edo_verified,eis_closed,claims_clear,signed_qes,92070)));
 fn ts_proc_223fz_prequalification_art3_2(
 pq_mode:int,
 min_years:int,
@@ -4077,16 +3019,7 @@ eis_protocol_ok:int,
 signed_qes:int
 )->int
 ensures result>=91580&&result<=101582
-=pq_mode>2||min_years>30||eval_days>60?91580:
-(pos_allows==0?91581:
-((pq_mode==0&&(min_years<1||min_years>5))||(pq_mode==1&&(min_years<2||min_years>10))||(pq_mode==2&&(min_years<3||min_years>15))?91582:
-((pq_mode==0&&(eval_days<5||eval_days>15))||(pq_mode==1&&(eval_days<7||eval_days>20))||(pq_mode==2&&(eval_days<10||eval_days>30))?91583:
-(criteria_obj==0?91584:
-(equal_access_ok==0?91585:
-(docs_verified==0||eis_protocol_ok==0?91586:
-(signed_qes==0?91587:
-(pq_mode==2?101582:
-(pq_mode==1?101581:101580)))))))));
+= pq_mode>2||min_years>30||eval_days>60?91580: (pos_allows==0?91581: ((pq_mode==0&&(min_years<1||min_years>5))||(pq_mode==1&&(min_years<2||min_years>10))||(pq_mode==2&&(min_years<3||min_years>15))?91582: ((pq_mode==0&&(eval_days<5||eval_days>15))||(pq_mode==1&&(eval_days<7||eval_days>20))||(pq_mode==2&&(eval_days<10||eval_days>30))?91583: ts_r4_tail4(pq_mode,criteria_obj,equal_access_ok,docs_verified,eis_protocol_ok,signed_qes,91580))));
 fn ts_proc_223fz_price_benchmark_v122(
 pb_mode:int,
 cv_bp:int,
@@ -4099,38 +3032,7 @@ outliers_trimmed:int,
 signed_qes:int
 )->int
 ensures result>=92490&&result<=102492
-=pb_mode>2||cv_bp>10000||quote_cnt>30?92490:
-(cv_bp>3300?92491:
-(pb_mode==0&&quote_cnt<3?92492:
-(sources_public==0?92493:
-(dates_within_6mo==0?92494:
-(vat_normalized==0?92495:
-(terms_aligned==0||outliers_trimmed==0?92496:
-(signed_qes==0?92497:
-(pb_mode==2?102492:
-(pb_mode==1?102491:102490)))))))));
-fn ts_proc_223fz_price_escalation_v116(
-pe_mode:int,
-inc_bp:int,
-months_since:int,
-clause_in_contract:int,
-official_stat_source:int,
-budget_limit_ok:int,
-cfo_approved:int,
-eis_addendum_ok:int,
-signed_qes:int
-)->int
-ensures result>=92370&&result<=102372
-=pe_mode>2||inc_bp>3000||months_since>60?92370:
-((pe_mode==0&&inc_bp>1000)||(pe_mode==1&&inc_bp>1200)||(pe_mode==2&&inc_bp>1500)?92371:
-(months_since<12?92372:
-(clause_in_contract==0?92373:
-(official_stat_source==0?92374:
-(budget_limit_ok==0?92375:
-(cfo_approved==0||eis_addendum_ok==0?92376:
-(signed_qes==0?92377:
-(pe_mode==2?102372:
-(pe_mode==1?102371:102370)))))))));
+= pb_mode>2||cv_bp>10000||quote_cnt>30?92490: (cv_bp>3300?92491: (pb_mode==0&&quote_cnt<3?92492: ts_r4_tail3(pb_mode,sources_public,dates_within_6mo,vat_normalized,terms_aligned,outliers_trimmed,signed_qes,92490)));
 fn ts_proc_223fz_price_formula_v109(
 pf_mode:int,
 delta_bp:int,
@@ -4143,16 +3045,7 @@ eis_published:int,
 signed_qes:int
 )->int
 ensures result>=92230&&result<=102232
-=pf_mode>2||delta_bp>5000||window_days>365?92230:
-((pf_mode==2&&delta_bp>1000)||(pf_mode!=2&&delta_bp>2000)?92231:
-(window_days<30||(pf_mode==0&&window_days<90)?92232:
-(formula_in_contract==0?92233:
-(cap_respected==0?92234:
-(index_official==0?92235:
-(finance_signed==0||eis_published==0?92236:
-(signed_qes==0?92237:
-(pf_mode==2?102232:
-(pf_mode==1?102231:102230)))))))));
+= pf_mode>2||delta_bp>5000||window_days>365?92230: ((pf_mode==2&&delta_bp>1000)||(pf_mode!=2&&delta_bp>2000)?92231: (window_days<30||(pf_mode==0&&window_days<90)?92232: ts_r4_tail3(pf_mode,formula_in_contract,cap_respected,index_official,finance_signed,eis_published,signed_qes,92230)));
 fn ts_proc_223fz_price_indexation_v96(
 idx_mode:int,
 index_pct:int,
@@ -4165,16 +3058,7 @@ eis_logged:int,
 signed_qes:int
 )->int
 ensures result>=91960&&result<=101962
-=idx_mode>2||index_pct>40||elapsed_months>60?91960:
-((idx_mode==0&&index_pct>10)||(idx_mode==1&&index_pct>20)||(idx_mode==2&&index_pct>15)?91961:
-((idx_mode==0&&elapsed_months<12)||(idx_mode!=0&&elapsed_months<6)?91962:
-(clause_in_contract==0?91963:
-(official_source_cited==0?91964:
-(budget_covered==0?91965:
-(addendum_drafted==0||eis_logged==0?91966:
-(signed_qes==0?91967:
-(idx_mode==2?101962:
-(idx_mode==1?101961:101960)))))))));
+= idx_mode>2||index_pct>40||elapsed_months>60?91960: ((idx_mode==0&&index_pct>10)||(idx_mode==1&&index_pct>20)||(idx_mode==2&&index_pct>15)?91961: ((idx_mode==0&&elapsed_months<12)||(idx_mode!=0&&elapsed_months<6)?91962: ts_r4_tail3(idx_mode,clause_in_contract,official_source_cited,budget_covered,addendum_drafted,eis_logged,signed_qes,91960)));
 fn ts_proc_223fz_price_rationale_v83(
 pr_mode:int,
 quotes_cnt:int,
@@ -4187,16 +3071,7 @@ eis_doc_attached:int,
 signed_qes:int
 )->int
 ensures result>=91710&&result<=101712
-=pr_mode>2||quotes_cnt>20||spread_pct>100?91710:
-(nmcd_positive==0?91711:
-((pr_mode==0&&quotes_cnt<3)||(pr_mode!=0&&quotes_cnt<1)?91712:
-((pr_mode==0&&spread_pct>33)||(pr_mode==1&&spread_pct>5)||(pr_mode==2&&spread_pct>20)?91713:
-(sources_comparable==0?91714:
-(no_affiliated_src==0?91715:
-(vat_consistent==0||eis_doc_attached==0?91716:
-(signed_qes==0?91717:
-(pr_mode==2?101712:
-(pr_mode==1?101711:101710)))))))));
+= pr_mode>2||quotes_cnt>20||spread_pct>100?91710: (nmcd_positive==0?91711: ((pr_mode==0&&quotes_cnt<3)||(pr_mode!=0&&quotes_cnt<1)?91712: ((pr_mode==0&&spread_pct>33)||(pr_mode==1&&spread_pct>5)||(pr_mode==2&&spread_pct>20)?91713: ts_r4_tail4(pr_mode,sources_comparable,no_affiliated_src,vat_consistent,eis_doc_attached,signed_qes,91710))));
 fn ts_proc_223fz_price_reduction_v112(
 pr_mode:int,
 drop_bp:int,
@@ -4209,16 +3084,7 @@ eis_updated:int,
 signed_qes:int
 )->int
 ensures result>=92290&&result<=102292
-=pr_mode>2||drop_bp>8000||rounds_cnt>10?92290:
-((pr_mode==2&&drop_bp>3000)||(pr_mode!=2&&drop_bp>5000)?92291:
-((pr_mode!=2&&rounds_cnt==0)||(pr_mode==2&&rounds_cnt>1)?92292:
-(scope_unchanged==0?92293:
-(equal_notice==0?92294:
-(protocol_published==0?92295:
-(antidumping_checked==0||eis_updated==0?92296:
-(signed_qes==0?92297:
-(pr_mode==2?102292:
-(pr_mode==1?102291:102290)))))))));
+= pr_mode>2||drop_bp>8000||rounds_cnt>10?92290: ((pr_mode==2&&drop_bp>3000)||(pr_mode!=2&&drop_bp>5000)?92291: ((pr_mode!=2&&rounds_cnt==0)||(pr_mode==2&&rounds_cnt>1)?92292: ts_r4_tail3(pr_mode,scope_unchanged,equal_notice,protocol_published,antidumping_checked,eis_updated,signed_qes,92290)));
 fn ts_proc_223fz_quality_lab_v110(
 ql_mode:int,
 sample_cnt:int,
@@ -4231,16 +3097,7 @@ eis_published:int,
 signed_qes:int
 )->int
 ensures result>=92250&&result<=102252
-=ql_mode>2||sample_cnt>200||defect_bp>2000?92250:
-((ql_mode==2&&sample_cnt<10)||(ql_mode!=2&&sample_cnt<3)?92251:
-((ql_mode==0&&defect_bp>200)||(ql_mode==1&&defect_bp>100)||(ql_mode==2&&defect_bp>50)?92252:
-(accreditation_valid==0?92253:
-(protocol_attached==0?92254:
-(chain_custody_ok==0?92255:
-(calibration_ok==0||eis_published==0?92256:
-(signed_qes==0?92257:
-(ql_mode==2?102252:
-(ql_mode==1?102251:102250)))))))));
+= ql_mode>2||sample_cnt>200||defect_bp>2000?92250: ((ql_mode==2&&sample_cnt<10)||(ql_mode!=2&&sample_cnt<3)?92251: ((ql_mode==0&&defect_bp>200)||(ql_mode==1&&defect_bp>100)||(ql_mode==2&&defect_bp>50)?92252: ts_r4_tail3(ql_mode,accreditation_valid,protocol_attached,chain_custody_ok,calibration_ok,eis_published,signed_qes,92250)));
 fn ts_proc_223fz_rebidding_step_art3_2(
 rb_mode:int,
 rounds_cnt:int,
@@ -4253,16 +3110,7 @@ eis_notified:int,
 signed_qes:int
 )->int
 ensures result>=91570&&result<=101572
-=rb_mode>2||rounds_cnt>10||round_hours>120?91570:
-(pos_allows==0?91571:
-((rb_mode<2&&rounds_cnt!=1)||(rb_mode==2&&(rounds_cnt<2||rounds_cnt>5))?91572:
-((rb_mode==0&&(round_hours<24||round_hours>72))||(rb_mode==1&&(round_hours<12||round_hours>48))||(rb_mode==2&&(round_hours<4||round_hours>24))?91573:
-(equal_access_ok==0?91574:
-(no_price_raise==0?91575:
-(protocol_timely==0||eis_notified==0?91576:
-(signed_qes==0?91577:
-(rb_mode==2?101572:
-(rb_mode==1?101571:101570)))))))));
+= rb_mode>2||rounds_cnt>10||round_hours>120?91570: (pos_allows==0?91571: ((rb_mode<2&&rounds_cnt!=1)||(rb_mode==2&&(rounds_cnt<2||rounds_cnt>5))?91572: ((rb_mode==0&&(round_hours<24||round_hours>72))||(rb_mode==1&&(round_hours<12||round_hours>48))||(rb_mode==2&&(round_hours<4||round_hours>24))?91573: ts_r4_tail4(rb_mode,equal_access_ok,no_price_raise,protocol_timely,eis_notified,signed_qes,91570))));
 fn ts_proc_223fz_rebidding_v92(
 reb_mode:int,
 round_no:int,
@@ -4283,74 +3131,7 @@ ensures result>=91890&&result<=101892
 (price_improved==0||no_spec_downgrade==0?91895:
 (protocol_logged==0?91896:
 (signed_qes==0?91897:
-(reb_mode==2?101892:
-(reb_mode==1?101891:101890)))))))));
-fn ts_proc_223fz_request_proposals_sme_art3_4(
-rp_mode:int,
-nmcd_mln:int,
-bid_wd:int,
-sme_only_ok:int,
-criteria_ok:int,
-etp_accredited:int,
-eis_published:int,
-final_prot_ok:int,
-signed_qes:int
-)->int
-ensures result>=91370&&result<=101372
-=rp_mode>2||nmcd_mln>30||bid_wd>20?91370:
-(sme_only_ok==0?91371:
-(nmcd_mln<1||nmcd_mln>15?91372:
-(bid_wd<5||bid_wd>12?91373:
-(criteria_ok==0?91374:
-(etp_accredited==0?91375:
-(eis_published==0||final_prot_ok==0?91376:
-(signed_qes==0?91377:
-(rp_mode==2?101372:
-(rp_mode==1?101371:101370)))))))));
-fn ts_proc_223fz_request_quotes_sme_art3_4(
-rq_mode:int,
-nmcd_mln:int,
-bid_wd:int,
-sme_only_ok:int,
-etp_accredited:int,
-no_extra_req:int,
-eis_published:int,
-protocol_signed:int,
-signed_qes:int
-)->int
-ensures result>=91360&&result<=101362
-=rq_mode>2||nmcd_mln>20||bid_wd>15?91360:
-(sme_only_ok==0?91361:
-(nmcd_mln<1||nmcd_mln>7?91362:
-(bid_wd<4||bid_wd>10?91363:
-(etp_accredited==0?91364:
-(no_extra_req==0?91365:
-(eis_published==0||protocol_signed==0?91366:
-(signed_qes==0?91367:
-(rq_mode==2?101362:
-(rq_mode==1?101361:101360)))))))));
-fn ts_proc_223fz_rnp_223_art5(
-rnp_mode:int,
-submit_wd:int,
-fas_days:int,
-grounds_documented:int,
-winner_notified:int,
-contract_draft_ok:int,
-no_force_majeure:int,
-eis_extract_attached:int,
-signed_qes:int
-)->int
-ensures result>=91480&&result<=101482
-=rnp_mode>2||submit_wd>30||fas_days>60?91480:
-(grounds_documented==0?91481:
-(submit_wd>10?91482:
-(fas_days>10?91483:
-(winner_notified==0?91484:
-(contract_draft_ok==0?91485:
-(no_force_majeure==0||eis_extract_attached==0?91486:
-(signed_qes==0?91487:
-(rnp_mode==2?101482:
-(rnp_mode==1?101481:101480)))))))));
+ts_r4_ok(reb_mode,101890))))))));
 fn ts_proc_223fz_rnp_exclusion_v83(
 rx_mode:int,
 months_in_rnp:int,
@@ -4363,60 +3144,7 @@ eis_updated:int,
 signed_qes:int
 )->int
 ensures result>=91700&&result<=101702
-=rx_mode>2||months_in_rnp>60||remove_days>30?91700:
-(entry_found==0?91701:
-((rx_mode==0&&months_in_rnp<24)||(rx_mode!=0&&months_in_rnp>24)?91702:
-(remove_days<1||(rx_mode==1&&remove_days>5)||(rx_mode!=1&&remove_days>3)?91703:
-(decision_in_force==0?91704:
-(no_new_violation==0?91705:
-(archive_logged==0||eis_updated==0?91706:
-(signed_qes==0?91707:
-(rx_mode==2?101702:
-(rx_mode==1?101701:101700)))))))));
-fn ts_proc_223fz_rnp_inclusion_v117(
-rnp_mode:int,
-lag_days:int,
-evidence_cnt:int,
-grounds_valid:int,
-supplier_notified:int,
-court_or_act_attached:int,
-no_force_majeure:int,
-fas_packet_ok:int,
-signed_qes:int
-)->int
-ensures result>=92380&&result<=102382
-=rnp_mode>2||lag_days>60||evidence_cnt>20?92380:
-((rnp_mode==0&&lag_days>30)||(rnp_mode==1&&lag_days>10)||(rnp_mode==2&&lag_days>10)?92381:
-(evidence_cnt==0?92382:
-(grounds_valid==0?92383:
-(supplier_notified==0?92384:
-(court_or_act_attached==0?92385:
-(no_force_majeure==0||fas_packet_ok==0?92386:
-(signed_qes==0?92387:
-(rnp_mode==2?102382:
-(rnp_mode==1?102381:102380)))))))));
-fn ts_proc_223fz_single_source_v113(
-ss_mode:int,
-nmc_k:int,
-grounds_code:int,
-memo_approved:int,
-market_quotes_ok:int,
-in_plan_pz:int,
-no_splitting:int,
-eis_notice_ok:int,
-signed_qes:int
-)->int
-ensures result>=92300&&result<=102302
-=ss_mode>2||nmc_k>500000||grounds_code>50?92300:
-((ss_mode==0&&nmc_k>500)||(ss_mode==1&&nmc_k>50000)||(ss_mode==2&&nmc_k>250000)?92301:
-(grounds_code==0?92302:
-(memo_approved==0?92303:
-(market_quotes_ok==0?92304:
-(in_plan_pz==0?92305:
-(no_splitting==0||eis_notice_ok==0?92306:
-(signed_qes==0?92307:
-(ss_mode==2?102302:
-(ss_mode==1?102301:102300)))))))));
+= rx_mode>2||months_in_rnp>60||remove_days>30?91700: (entry_found==0?91701: ((rx_mode==0&&months_in_rnp<24)||(rx_mode!=0&&months_in_rnp>24)?91702: (remove_days<1||(rx_mode==1&&remove_days>5)||(rx_mode!=1&&remove_days>3)?91703: ts_r4_tail4(rx_mode,decision_in_force,no_new_violation,archive_logged,eis_updated,signed_qes,91700))));
 fn ts_proc_223fz_single_source_v87(
 ss_reason:int,
 nmcd_mln:int,
@@ -4429,16 +3157,7 @@ eis_notice_ok:int,
 signed_qes:int
 )->int
 ensures result>=91780&&result<=101782
-=ss_reason>2||nmcd_mln>500||notice_days>30?91780:
-(clause_in_reg==0?91781:
-(nmcd_mln<1||(ss_reason==1&&nmcd_mln>100)?91782:
-(ss_reason!=1&&notice_days<5?91783:
-(price_justified==0?91784:
-(no_splitting==0?91785:
-(sme_checked==0||eis_notice_ok==0?91786:
-(signed_qes==0?91787:
-(ss_reason==2?101782:
-(ss_reason==1?101781:101780)))))))));
+= ss_reason>2||nmcd_mln>500||notice_days>30?91780: (clause_in_reg==0?91781: (nmcd_mln<1||(ss_reason==1&&nmcd_mln>100)?91782: (ss_reason!=1&&notice_days<5?91783: ts_r4_tail4(ss_reason,price_justified,no_splitting,sme_checked,eis_notice_ok,signed_qes,91780))));
 fn ts_proc_223fz_single_supplier_art3_6(
 ss_mode:int,
 amount_k:int,
@@ -4451,16 +3170,7 @@ eis_published:int,
 signed_qes:int
 )->int
 ensures result>=91440&&result<=101442
-=ss_mode>2||amount_k>1000||eis_delay_days>30?91440:
-(pos_allows==0?91441:
-((ss_mode<2&&amount_k>500)||(ss_mode==2&&amount_k>100)?91442:
-((ss_mode<2&&eis_delay_days>3)||(ss_mode==2&&eis_delay_days>10)?91443:
-(grounds_verified==0?91444:
-(price_justified==0?91445:
-(no_split_violation==0||eis_published==0?91446:
-(signed_qes==0?91447:
-(ss_mode==2?101442:
-(ss_mode==1?101441:101440)))))))));
+= ss_mode>2||amount_k>1000||eis_delay_days>30?91440: (pos_allows==0?91441: ((ss_mode<2&&amount_k>500)||(ss_mode==2&&amount_k>100)?91442: ((ss_mode<2&&eis_delay_days>3)||(ss_mode==2&&eis_delay_days>10)?91443: ts_r4_tail4(ss_mode,grounds_verified,price_justified,no_split_violation,eis_published,signed_qes,91440))));
 fn ts_proc_223fz_sla_penalties_v105(
 sla_mode:int,
 avail_bp:int,
@@ -4473,16 +3183,7 @@ eis_logged:int,
 signed_qes:int
 )->int
 ensures result>=92150&&result<=102152
-=sla_mode>2||avail_bp>10000||breach_cnt>50?92150:
-((sla_mode==1&&avail_bp<9990)||(sla_mode!=1&&avail_bp<9900)?92151:
-(breach_cnt>10||(sla_mode==1&&breach_cnt>2)?92152:
-(telemetry_ok==0?92153:
-(rca_delivered==0?92154:
-(credit_calc_ok==0?92155:
-(notice_sent==0||eis_logged==0?92156:
-(signed_qes==0?92157:
-(sla_mode==2?102152:
-(sla_mode==1?102151:102150)))))))));
+= sla_mode>2||avail_bp>10000||breach_cnt>50?92150: ((sla_mode==1&&avail_bp<9990)||(sla_mode!=1&&avail_bp<9900)?92151: (breach_cnt>10||(sla_mode==1&&breach_cnt>2)?92152: ts_r4_tail3(sla_mode,telemetry_ok,rca_delivered,credit_calc_ok,notice_sent,eis_logged,signed_qes,92150)));
 fn ts_proc_223fz_sme_payment_term_art3_4(
 sp_mode:int,
 pay_workdays:int,
@@ -4495,16 +3196,7 @@ eis_paid_logged:int,
 signed_qes:int
 )->int
 ensures result>=91640&&result<=101642
-=sp_mode>2||pay_workdays>60||late_days>30?91640:
-(sme_registry_ok==0?91641:
-(pay_workdays<1||(sp_mode<2&&pay_workdays>7)||(sp_mode==2&&pay_workdays>5)?91642:
-(late_days>0?91643:
-(acceptance_signed==0?91644:
-(bank_details_ok==0?91645:
-(no_setoff_abuse==0||eis_paid_logged==0?91646:
-(signed_qes==0?91647:
-(sp_mode==2?101642:
-(sp_mode==1?101641:101640)))))))));
+= sp_mode>2||pay_workdays>60||late_days>30?91640: (sme_registry_ok==0?91641: (pay_workdays<1||(sp_mode<2&&pay_workdays>7)||(sp_mode==2&&pay_workdays>5)?91642: (late_days>0?91643: ts_r4_tail4(sp_mode,acceptance_signed,bank_details_ok,no_setoff_abuse,eis_paid_logged,signed_qes,91640))));
 fn ts_proc_223fz_sme_payment_v94(
 pay_mode:int,
 pay_days:int,
@@ -4517,16 +3209,7 @@ sme_status_verified:int,
 signed_qes:int
 )->int
 ensures result>=91920&&result<=101922
-=pay_mode>2||pay_days>30||delay_days>30?91920:
-((pay_mode==2&&pay_days>5)||(pay_mode!=2&&pay_days>7)?91921:
-(delay_days>0?91922:
-(act_signed==0?91923:
-(invoice_valid==0?91924:
-(bank_details_ok==0?91925:
-(no_dispute_hold==0||sme_status_verified==0?91926:
-(signed_qes==0?91927:
-(pay_mode==2?101922:
-(pay_mode==1?101921:101920)))))))));
+= pay_mode>2||pay_days>30||delay_days>30?91920: ((pay_mode==2&&pay_days>5)||(pay_mode!=2&&pay_days>7)?91921: (delay_days>0?91922: ts_r4_tail3(pay_mode,act_signed,invoice_valid,bank_details_ok,no_dispute_hold,sme_status_verified,signed_qes,91920)));
 fn ts_proc_223fz_sme_plan_art4(
 sp_mode:int,
 sme_pct:int,
@@ -4539,16 +3222,7 @@ annual_report_ok:int,
 signed_qes:int
 )->int
 ensures result>=91500&&result<=101502
-=sp_mode>2||sme_pct>120||plan_months>60?91500:
-(plan_approved==0?91501:
-((sp_mode==0&&(sme_pct<25||sme_pct>100))||(sp_mode==1&&(sme_pct<20||sme_pct>100))||(sp_mode==2&&(sme_pct<5||sme_pct>100))?91502:
-(plan_months<12||plan_months>36?91503:
-(eis_published==0?91504:
-(list_approved==0?91505:
-(no_split_evasion==0||annual_report_ok==0?91506:
-(signed_qes==0?91507:
-(sp_mode==2?101502:
-(sp_mode==1?101501:101500)))))))));
+= sp_mode>2||sme_pct>120||plan_months>60?91500: (plan_approved==0?91501: ((sp_mode==0&&(sme_pct<25||sme_pct>100))||(sp_mode==1&&(sme_pct<20||sme_pct>100))||(sp_mode==2&&(sme_pct<5||sme_pct>100))?91502: (plan_months<12||plan_months>36?91503: ts_r4_tail4(sp_mode,eis_published,list_approved,no_split_evasion,annual_report_ok,signed_qes,91500))));
 fn ts_proc_223fz_sme_plan_share_v82(
 ps_mode:int,
 plan_pct:int,
@@ -4561,16 +3235,7 @@ eis_synced:int,
 signed_qes:int
 )->int
 ensures result>=91680&&result<=101682
-=ps_mode>2||plan_pct>100||horizon_years>10?91680:
-(list_published==0?91681:
-((ps_mode==0&&plan_pct<25)||(ps_mode==1&&plan_pct<5)||(ps_mode==2&&plan_pct<15)?91682:
-((ps_mode==0&&(horizon_years<1||horizon_years>3))||(ps_mode==1&&(horizon_years<3||horizon_years>7))||(ps_mode==2&&(horizon_years<1||horizon_years>5))?91683:
-(okpd2_mapped==0?91684:
-(no_split_bypass==0?91685:
-(board_approved==0||eis_synced==0?91686:
-(signed_qes==0?91687:
-(ps_mode==2?101682:
-(ps_mode==1?101681:101680)))))))));
+= ps_mode>2||plan_pct>100||horizon_years>10?91680: (list_published==0?91681: ((ps_mode==0&&plan_pct<25)||(ps_mode==1&&plan_pct<5)||(ps_mode==2&&plan_pct<15)?91682: ((ps_mode==0&&(horizon_years<1||horizon_years>3))||(ps_mode==1&&(horizon_years<3||horizon_years>7))||(ps_mode==2&&(horizon_years<1||horizon_years>5))?91683: ts_r4_tail4(ps_mode,okpd2_mapped,no_split_bypass,board_approved,eis_synced,signed_qes,91680))));
 fn ts_proc_223fz_sme_quota_art3_4(
 sm_mode:int,
 share_pct:int,
@@ -4583,16 +3248,7 @@ eis_published:int,
 signed_qes:int
 )->int
 ensures result>=91270&&result<=101272
-=sm_mode>2||share_pct>100||pay_wd>30?91270:
-(tru_list_eis==0?91271:
-((sm_mode==1&&share_pct<20)||(sm_mode!=1&&share_pct<25)?91272:
-(pay_wd<1||pay_wd>7?91273:
-(annual_rep_feb1==0?91274:
-(sme_only_etp==0?91275:
-(no_split_flag==0||eis_published==0?91276:
-(signed_qes==0?91277:
-(sm_mode==2?101272:
-(sm_mode==1?101271:101270)))))))));
+= sm_mode>2||share_pct>100||pay_wd>30?91270: (tru_list_eis==0?91271: ((sm_mode==1&&share_pct<20)||(sm_mode!=1&&share_pct<25)?91272: (pay_wd<1||pay_wd>7?91273: ts_r4_tail4(sm_mode,annual_rep_feb1,sme_only_etp,no_split_flag,eis_published,signed_qes,91270))));
 fn ts_proc_223fz_sme_quota_report_art4(
 qr_mode:int,
 sme_pct:int,
@@ -4605,38 +3261,7 @@ eis_published:int,
 signed_qes:int
 )->int
 ensures result>=91660&&result<=101662
-=qr_mode>2||sme_pct>100||report_day>60?91660:
-(calc_base_ok==0?91661:
-((qr_mode==0&&sme_pct<25)||(qr_mode==1&&sme_pct<20)||(qr_mode==2&&sme_pct<5)?91662:
-(std_in_range(report_day,1,31)==0?91663:
-(exclusions_ok==0?91664:
-(contracts_reconciled==0?91665:
-(no_late_penalty==0||eis_published==0?91666:
-(signed_qes==0?91667:
-(qr_mode==2?101662:
-(qr_mode==1?101661:101660)))))))));
-fn ts_proc_223fz_sme_quota_v112(
-sq_mode:int,
-share_bp:int,
-pay_days:int,
-sme_registry_ok:int,
-declaration_ok:int,
-eis_annual_ok:int,
-subcontract_cap_ok:int,
-no_exemption_abuse:int,
-signed_qes:int
-)->int
-ensures result>=92280&&result<=102282
-=sq_mode>2||share_bp>10000||pay_days>60?92280:
-((sq_mode==0&&share_bp<2000)||(sq_mode==1&&share_bp<500)||(sq_mode==2&&share_bp<2500)?92281:
-(pay_days>7?92282:
-(sme_registry_ok==0?92283:
-(declaration_ok==0?92284:
-(eis_annual_ok==0?92285:
-(subcontract_cap_ok==0||no_exemption_abuse==0?92286:
-(signed_qes==0?92287:
-(sq_mode==2?102282:
-(sq_mode==1?102281:102280)))))))));
+= qr_mode>2||sme_pct>100||report_day>60?91660: (calc_base_ok==0?91661: ((qr_mode==0&&sme_pct<25)||(qr_mode==1&&sme_pct<20)||(qr_mode==2&&sme_pct<5)?91662: (std_in_range(report_day,1,31)==0?91663: ts_r4_tail4(qr_mode,exclusions_ok,contracts_reconciled,no_late_penalty,eis_published,signed_qes,91660))));
 fn ts_proc_223fz_subcontract_cap_v119(
 sc_mode:int,
 sub_share_bp:int,
@@ -4649,16 +3274,7 @@ eis_disclosed:int,
 signed_qes:int
 )->int
 ensures result>=92430&&result<=102432
-=sc_mode>2||sub_share_bp>10000||sub_count>50?92430:
-((sc_mode==0&&sub_share_bp>6000)||(sc_mode==1&&sub_share_bp>4000)||(sc_mode==2&&sub_share_bp>2500)?92431:
-(sub_share_bp>0&&sub_count==0?92432:
-(consent_granted==0?92433:
-(sme_tier_met==0?92434:
-(flowdown_clause_ok==0?92435:
-(no_rnp_sub==0||eis_disclosed==0?92436:
-(signed_qes==0?92437:
-(sc_mode==2?102432:
-(sc_mode==1?102431:102430)))))))));
+= sc_mode>2||sub_share_bp>10000||sub_count>50?92430: ((sc_mode==0&&sub_share_bp>6000)||(sc_mode==1&&sub_share_bp>4000)||(sc_mode==2&&sub_share_bp>2500)?92431: (sub_share_bp>0&&sub_count==0?92432: ts_r4_tail3(sc_mode,consent_granted,sme_tier_met,flowdown_clause_ok,no_rnp_sub,eis_disclosed,signed_qes,92430)));
 fn ts_proc_223fz_subcontract_control_v101(
 sub_mode:int,
 sub_share_pct:int,
@@ -4671,16 +3287,7 @@ eis_notified:int,
 signed_qes:int
 )->int
 ensures result>=92060&&result<=102062
-=sub_mode>2||sub_share_pct>100||chain_depth>5?92060:
-((sub_mode==2&&sub_share_pct>40)||(sub_mode!=2&&sub_share_pct>75)?92061:
-(chain_depth>3||(sub_mode==2&&chain_depth>2)?92062:
-(customer_approved==0?92063:
-(rnp_clear==0?92064:
-(license_valid==0?92065:
-(insurance_ok==0||eis_notified==0?92066:
-(signed_qes==0?92067:
-(sub_mode==2?102062:
-(sub_mode==1?102061:102060)))))))));
+= sub_mode>2||sub_share_pct>100||chain_depth>5?92060: ((sub_mode==2&&sub_share_pct>40)||(sub_mode!=2&&sub_share_pct>75)?92061: (chain_depth>3||(sub_mode==2&&chain_depth>2)?92062: ts_r4_tail3(sub_mode,customer_approved,rnp_clear,license_valid,insurance_ok,eis_notified,signed_qes,92060)));
 fn ts_proc_223fz_subcontract_sme_art3_4(
 sc_mode:int,
 sub_pct:int,
@@ -4693,16 +3300,7 @@ report_filed:int,
 signed_qes:int
 )->int
 ensures result>=91450&&result<=101452
-=sc_mode>2||sub_pct>120||pay_days>30?91450:
-(sme_registry_ok==0?91451:
-((sc_mode==0&&(sub_pct<5||sub_pct>100))||(sc_mode==1&&(sub_pct<20||sub_pct>100))||(sc_mode==2&&sub_pct!=100)?91452:
-(pay_days>7?91453:
-(plan_included==0?91454:
-(no_evasion==0?91455:
-(docs_attached==0||report_filed==0?91456:
-(signed_qes==0?91457:
-(sc_mode==2?101452:
-(sc_mode==1?101451:101450)))))))));
+= sc_mode>2||sub_pct>120||pay_days>30?91450: (sme_registry_ok==0?91451: ((sc_mode==0&&(sub_pct<5||sub_pct>100))||(sc_mode==1&&(sub_pct<20||sub_pct>100))||(sc_mode==2&&sub_pct!=100)?91452: (pay_days>7?91453: ts_r4_tail4(sc_mode,plan_included,no_evasion,docs_attached,report_filed,signed_qes,91450))));
 fn ts_proc_223fz_subcontract_sme_v85(
 sub_tier:int,
 sme_share_pct:int,
@@ -4715,16 +3313,7 @@ eis_report_ok:int,
 signed_qes:int
 )->int
 ensures result>=91750&&result<=101752
-=sub_tier>2||sme_share_pct>100||pay_days>30?91750:
-(sme_registry_ok==0?91751:
-((sub_tier==0&&sme_share_pct<20)||(sub_tier==1&&sme_share_pct<25)||(sub_tier==2&&sme_share_pct<30)?91752:
-(pay_days<1||(sub_tier!=1&&pay_days>7)||(sub_tier==1&&pay_days>15)?91753:
-(plan_clause_ok==0?91754:
-(contract_copy_ok==0?91755:
-(no_affiliates==0||eis_report_ok==0?91756:
-(signed_qes==0?91757:
-(sub_tier==2?101752:
-(sub_tier==1?101751:101750)))))))));
+= sub_tier>2||sme_share_pct>100||pay_days>30?91750: (sme_registry_ok==0?91751: ((sub_tier==0&&sme_share_pct<20)||(sub_tier==1&&sme_share_pct<25)||(sub_tier==2&&sme_share_pct<30)?91752: (pay_days<1||(sub_tier!=1&&pay_days>7)||(sub_tier==1&&pay_days>15)?91753: ts_r4_tail4(sub_tier,plan_clause_ok,contract_copy_ok,no_affiliates,eis_report_ok,signed_qes,91750))));
 fn ts_proc_223fz_subcontractor_chain_v108(
 tier_mode:int,
 verified_pct:int,
@@ -4737,16 +3326,7 @@ eis_declared:int,
 signed_qes:int
 )->int
 ensures result>=92210&&result<=102212
-=tier_mode>2||verified_pct>100||max_hops>8?92210:
-((tier_mode==2&&verified_pct<100)||(tier_mode!=2&&verified_pct<90)?92211:
-(max_hops>4||(tier_mode==2&&max_hops>2)?92212:
-(tax_clear==0?92213:
-(rnp_clear==0?92214:
-(sanctions_clear==0?92215:
-(flow_down_ok==0||eis_declared==0?92216:
-(signed_qes==0?92217:
-(tier_mode==2?102212:
-(tier_mode==1?102211:102210)))))))));
+= tier_mode>2||verified_pct>100||max_hops>8?92210: ((tier_mode==2&&verified_pct<100)||(tier_mode!=2&&verified_pct<90)?92211: (max_hops>4||(tier_mode==2&&max_hops>2)?92212: ts_r4_tail3(tier_mode,tax_clear,rnp_clear,sanctions_clear,flow_down_ok,eis_declared,signed_qes,92210)));
 fn ts_proc_223fz_supplier_accreditation_v93(
 acc_mode:int,
 valid_months:int,
@@ -4759,16 +3339,7 @@ etp_synced:int,
 signed_qes:int
 )->int
 ensures result>=91910&&result<=101912
-=acc_mode>2||valid_months>60||review_days>30?91910:
-((acc_mode==0&&valid_months>36)||(acc_mode==1&&valid_months>24)||(acc_mode==2&&valid_months>48)?91911:
-((acc_mode==0&&review_days>5)||(acc_mode==1&&review_days>10)||(acc_mode==2&&review_days>15)?91912:
-(egrul_verified==0?91913:
-(tax_clearance==0?91914:
-(no_rnp_record==0?91915:
-(exp_confirmed==0||etp_synced==0?91916:
-(signed_qes==0?91917:
-(acc_mode==2?101912:
-(acc_mode==1?101911:101910)))))))));
+= acc_mode>2||valid_months>60||review_days>30?91910: ((acc_mode==0&&valid_months>36)||(acc_mode==1&&valid_months>24)||(acc_mode==2&&valid_months>48)?91911: ((acc_mode==0&&review_days>5)||(acc_mode==1&&review_days>10)||(acc_mode==2&&review_days>15)?91912: ts_r4_tail3(acc_mode,egrul_verified,tax_clearance,no_rnp_record,exp_confirmed,etp_synced,signed_qes,91910)));
 fn ts_proc_223fz_treasury_pay_v121(
 tp_mode:int,
 pay_days:int,
@@ -4781,16 +3352,7 @@ beneficiary_kyc:int,
 signed_qes:int
 )->int
 ensures result>=92460&&result<=102462
-=tp_mode>2||pay_days>60||alloc_bp>12000?92460:
-((tp_mode==0&&pay_days>7)||(tp_mode!=0&&pay_days>15)?92461:
-(alloc_bp>10000?92462:
-(kbk_valid==0?92463:
-(igk_matched==0?92464:
-(vat_split_ok==0?92465:
-(no_offset_debt==0||beneficiary_kyc==0?92466:
-(signed_qes==0?92467:
-(tp_mode==2?102462:
-(tp_mode==1?102461:102460)))))))));
+= tp_mode>2||pay_days>60||alloc_bp>12000?92460: ((tp_mode==0&&pay_days>7)||(tp_mode!=0&&pay_days>15)?92461: (alloc_bp>10000?92462: ts_r4_tail3(tp_mode,kbk_valid,igk_matched,vat_split_ok,no_offset_debt,beneficiary_kyc,signed_qes,92460)));
 fn ts_proc_223fz_vendor_sanctions_v107(
 sanc_mode:int,
 ownership_pct:int,
@@ -4803,16 +3365,7 @@ attest_signed:int,
 signed_qes:int
 )->int
 ensures result>=92180&&result<=102182
-=sanc_mode>2||ownership_pct>100||risk_score>100?92180:
-((sanc_mode==2&&ownership_pct<95)||(sanc_mode!=2&&ownership_pct<75)?92181:
-(risk_score>40||(sanc_mode==2&&risk_score>20)?92182:
-(list_clear==0?92183:
-(ubo_verified==0?92184:
-(bank_clear==0?92185:
-(jurisdiction_ok==0||attest_signed==0?92186:
-(signed_qes==0?92187:
-(sanc_mode==2?102182:
-(sanc_mode==1?102181:102180)))))))));
+= sanc_mode>2||ownership_pct>100||risk_score>100?92180: ((sanc_mode==2&&ownership_pct<95)||(sanc_mode!=2&&ownership_pct<75)?92181: (risk_score>40||(sanc_mode==2&&risk_score>20)?92182: ts_r4_tail3(sanc_mode,list_clear,ubo_verified,bank_clear,jurisdiction_ok,attest_signed,signed_qes,92180)));
 fn ts_proc_223fz_warranty_claim_v96(
 war_mode:int,
 claim_month:int,
@@ -4825,16 +3378,7 @@ security_valid:int,
 signed_qes:int
 )->int
 ensures result>=91970&&result<=101972
-=war_mode>2||claim_month>60||fix_days>45?91970:
-((war_mode==0&&claim_month>24)||(war_mode==1&&claim_month>36)||(war_mode==2&&claim_month>12)?91971:
-((war_mode==0&&fix_days>14)||(war_mode==1&&fix_days>30)||(war_mode==2&&fix_days>7)?91972:
-(within_warranty==0?91973:
-(defect_act_signed==0?91974:
-(photo_evidence==0?91975:
-(supplier_notified==0||security_valid==0?91976:
-(signed_qes==0?91977:
-(war_mode==2?101972:
-(war_mode==1?101971:101970)))))))));
+= war_mode>2||claim_month>60||fix_days>45?91970: ((war_mode==0&&claim_month>24)||(war_mode==1&&claim_month>36)||(war_mode==2&&claim_month>12)?91971: ((war_mode==0&&fix_days>14)||(war_mode==1&&fix_days>30)||(war_mode==2&&fix_days>7)?91972: ts_r4_tail3(war_mode,within_warranty,defect_act_signed,photo_evidence,supplier_notified,security_valid,signed_qes,91970)));
 fn ts_proc_223fz_warranty_obligation_art3(
 wr_mode:int,
 war_months:int,
@@ -4847,16 +3391,7 @@ claim_penalty_ok:int,
 signed_qes:int
 )->int
 ensures result>=91540&&result<=101542
-=wr_mode>2||war_months>120||fix_days>60?91540:
-(warranty_clause_ok==0?91541:
-((wr_mode==1&&war_months<60)||(wr_mode!=1&&war_months<12)?91542:
-((wr_mode==0&&fix_days>14)||(wr_mode==1&&fix_days>30)||(wr_mode==2&&fix_days>5)?91543:
-(sec_provided==0?91544:
-(defect_act_form==0?91545:
-(escalation_path==0||claim_penalty_ok==0?91546:
-(signed_qes==0?91547:
-(wr_mode==2?101542:
-(wr_mode==1?101541:101540)))))))));
+= wr_mode>2||war_months>120||fix_days>60?91540: (warranty_clause_ok==0?91541: ((wr_mode==1&&war_months<60)||(wr_mode!=1&&war_months<12)?91542: ((wr_mode==0&&fix_days>14)||(wr_mode==1&&fix_days>30)||(wr_mode==2&&fix_days>5)?91543: ts_r4_tail4(wr_mode,sec_provided,defect_act_form,escalation_path,claim_penalty_ok,signed_qes,91540))));
 fn ts_proc_223fz_warranty_reserve_v109(
 wr_mode:int,
 reserve_bp:int,
@@ -4869,57 +3404,17 @@ eis_updated:int,
 signed_qes:int
 )->int
 ensures result>=92220&&result<=102222
-=wr_mode>2||reserve_bp>2000||claim_cnt>30?92220:
-((wr_mode==0&&reserve_bp<500)||(wr_mode==1&&reserve_bp<250)?92221:
-(wr_mode==2&&claim_cnt>0?92222:
-(bank_guarantee_ok==0?92223:
-(term_valid==0?92224:
-(defect_log_clear==0?92225:
-(act_signed==0||eis_updated==0?92226:
-(signed_qes==0?92227:
-(wr_mode==2?102222:
-(wr_mode==1?102221:102220)))))))));
+= wr_mode>2||reserve_bp>2000||claim_cnt>30?92220: ((wr_mode==0&&reserve_bp<500)||(wr_mode==1&&reserve_bp<250)?92221: (wr_mode==2&&claim_cnt>0?92222: ts_r4_tail3(wr_mode,bank_guarantee_ok,term_valid,defect_log_clear,act_signed,eis_updated,signed_qes,92220)));
 
 fn ts_proc_ext_tpl4(b:int,mc:int,s1:int,s0:int,m:int,t:int,s:int,f0:int,f1:int,f2:int,f3:int,f4:int,q:int)->int
 =m>2||t>120||s>10000?b:(t<1||t>60?b+1:((m==mc&&s<s1)||(m!=mc&&s<s0)?b+2:(f0==0?b+3:(f1==0?b+4:(f2==0?b+5:(f3==0||f4==0?b+6:(q==0?b+7:(m==2?b+10002:(m==1?b+10001:b+10000)))))))));
-fn ts_proc_ext_arctic_193fz_v129(
-azrf_mode:int,
-invest_mo:int,
-local_share_bp:int,
-azrf_resident_ok:int,
-env_arctic_ok:int,
-ice_class_ready:int,
-minvostok_approved:int,
-insurance_active:int,
-signed_qes:int
-)->int
-ensures result>=92630&&result<=102632
-=azrf_mode>2||invest_mo>120||local_share_bp>10000?92630:
-(invest_mo==0||invest_mo>60?92631:
-((azrf_mode==0&&local_share_bp<4000)||(azrf_mode!=0&&local_share_bp<3000)?92632:
-(azrf_resident_ok==0?92633:
-(env_arctic_ok==0?92634:
-(ice_class_ready==0?92635:
-(minvostok_approved==0||insurance_active==0?92636:
-(signed_qes==0?92637:
-(azrf_mode==2?102632:
-(azrf_mode==1?102631:102630)))))))));
 fn ts_proc_ext_avia_60fz_v138(
 av_mode:int,term_mo:int,rel_bp:int,
 favt_ok:int,airw_ok:int,met_ok:int,
 fire_ok:int,crew_ok:int,qes:int
 )->int
 ensures result>=92810&&result<=102812
-=av_mode>2||term_mo>120||rel_bp>10000?92810:
-(term_mo<1||term_mo>60?92811:
-((av_mode==0&&rel_bp<9800)||(av_mode!=0&&rel_bp<9400)?92812:
-(favt_ok==0?92813:
-(airw_ok==0?92814:
-(met_ok==0?92815:
-(fire_ok==0||crew_ok==0?92816:
-(qes==0?92817:
-(av_mode==2?102812:
-(av_mode==1?102811:102810)))))))));
+= let r = ts_r4_hdr20(av_mode,term_mo,rel_bp,92810,120,1,60,0,9800,0,9400) in r >= 0 ? r : ts_r4_tail3(av_mode,favt_ok,airw_ok,met_ok,fire_ok,crew_ok,qes,92810);
 
 fn ts_proc_ext_concession_115fz_v126(
 con_mode:int,
@@ -4933,16 +3428,7 @@ env_permit_ok:int,
 signed_qes:int
 )->int
 ensures result>=92560&&result<=102562
-=con_mode>2||term_yr>50||capex_share_bp>10000?92560:
-(term_yr<3||term_yr>49?92561:
-((con_mode==0&&capex_share_bp<2500)||(con_mode!=0&&capex_share_bp<1500)?92562:
-(grantor_approved==0?92563:
-(fin_model_audited==0?92564:
-(land_rights_ok==0?92565:
-(tariff_agreed==0||env_permit_ok==0?92566:
-(signed_qes==0?92567:
-(con_mode==2?102562:
-(con_mode==1?102561:102560)))))))));
+= let r = ts_r4_hdr20(con_mode,term_yr,capex_share_bp,92560,50,3,49,0,2500,0,1500) in r >= 0 ? r : ts_r4_tail3(con_mode,grantor_approved,fin_model_audited,land_rights_ok,tariff_agreed,env_permit_ok,signed_qes,92560);
 fn ts_proc_ext_ecology_7fz_v132(
 eco_mode:int,
 permit_mo:int,
@@ -4955,39 +3441,7 @@ util_fee_paid:int,
 signed_qes:int
 )->int
 ensures result>=92690&&result<=102692
-=eco_mode>2||permit_mo>120||recycled_bp>10000?92690:
-(permit_mo<6||permit_mo>84?92691:
-((eco_mode==0&&recycled_bp<3000)||(eco_mode!=0&&recycled_bp<2000)?92692:
-(rosprirod_ok==0?92693:
-(bref_bat_ok==0?92694:
-(eco_monitoring_ok==0?92695:
-(limit_compliant==0||util_fee_paid==0?92696:
-(signed_qes==0?92697:
-(eco_mode==2?102692:
-(eco_mode==1?102691:102690)))))))));
-
-fn ts_proc_ext_energy_261fz_v132(
-en_mode:int,
-payback_mo:int,
-saving_bp:int,
-energy_audit_ok:int,
-metering_ok:int,
-class_a_cert:int,
-roi_verified:int,
-grid_permit_ok:int,
-signed_qes:int
-)->int
-ensures result>=92680&&result<=102682
-=en_mode>2||payback_mo>120||saving_bp>10000?92680:
-(payback_mo==0||payback_mo>60?92681:
-((en_mode==2&&saving_bp<1500)||(en_mode!=2&&saving_bp<2500)?92682:
-(energy_audit_ok==0?92683:
-(metering_ok==0?92684:
-(class_a_cert==0?92685:
-(roi_verified==0||grid_permit_ok==0?92686:
-(signed_qes==0?92687:
-(en_mode==2?102682:
-(en_mode==1?102681:102680)))))))));
+= let r = ts_r4_hdr20(eco_mode,permit_mo,recycled_bp,92690,120,6,84,0,3000,0,2000) in r >= 0 ? r : ts_r4_tail3(eco_mode,rosprirod_ok,bref_bat_ok,eco_monitoring_ok,limit_compliant,util_fee_paid,signed_qes,92690);
 
 fn ts_proc_ext_fire_123fz_v134(
 fr_mode:int,
@@ -5001,16 +3455,7 @@ maint_log_ok:int,
 signed_qes:int
 )->int
 ensures result>=92720&&result<=102722
-=fr_mode>2||cert_mo>120||rating_bp>10000?92720:
-(cert_mo<6||cert_mo>60?92721:
-((fr_mode==1&&rating_bp<9500)||(fr_mode!=1&&rating_bp<8800)?92722:
-(mchs_cert_ok==0?92723:
-(heat_test_pass==0?92724:
-(wiring_fr_ok==0?92725:
-(backup_pwr_ok==0||maint_log_ok==0?92726:
-(signed_qes==0?92727:
-(fr_mode==2?102722:
-(fr_mode==1?102721:102720)))))))));
+= let r = ts_r4_hdr20(fr_mode,cert_mo,rating_bp,92720,120,6,60,1,9500,1,8800) in r >= 0 ? r : ts_r4_tail3(fr_mode,mchs_cert_ok,heat_test_pass,wiring_fr_ok,backup_pwr_ok,maint_log_ok,signed_qes,92720);
 
 fn ts_proc_ext_food_29fz_v135(
 food_mode:int,
@@ -5024,16 +3469,7 @@ lab_test_ok:int,
 signed_qes:int
 )->int
 ensures result>=92740&&result<=102742
-=food_mode>2||shelf_days>365||temp_bp>10000?92740:
-(shelf_days<1||shelf_days>180?92741:
-((food_mode==0&&temp_bp<9800)||(food_mode!=0&&temp_bp<9400)?92742:
-(vet_cert_ok==0?92743:
-(haccp_ok==0?92744:
-(gmo_free_ok==0?92745:
-(label_ok==0||lab_test_ok==0?92746:
-(signed_qes==0?92747:
-(food_mode==2?102742:
-(food_mode==1?102741:102740)))))))));
+= let r = ts_r4_hdr20(food_mode,shelf_days,temp_bp,92740,365,1,180,0,9800,0,9400) in r >= 0 ? r : ts_r4_tail3(food_mode,vet_cert_ok,haccp_ok,gmo_free_ok,label_ok,lab_test_ok,signed_qes,92740);
 fn ts_proc_ext_freeport_212fz_v129(
 fpv_mode:int,
 term_yr:int,
@@ -5046,33 +3482,14 @@ corp_dev_approved:int,
 signed_qes:int
 )->int
 ensures result>=92620&&result<=102622
-=fpv_mode>2||term_yr>60||invest_bp>10000?92620:
-(term_yr<1||term_yr>49?92621:
-((fpv_mode==1&&invest_bp<3500)||(fpv_mode!=1&&invest_bp<2500)?92622:
-(fpv_registry_ok==0?92623:
-(customs_free_ok==0?92624:
-(capex_committed==0?92625:
-(land_allocated==0||corp_dev_approved==0?92626:
-(signed_qes==0?92627:
-(fpv_mode==2?102622:
-(fpv_mode==1?102621:102620)))))))));
+= let r = ts_r4_hdr20(fpv_mode,term_yr,invest_bp,92620,60,1,49,1,3500,1,2500) in r >= 0 ? r : ts_r4_tail3(fpv_mode,fpv_registry_ok,customs_free_ok,capex_committed,land_allocated,corp_dev_approved,signed_qes,92620);
 fn ts_proc_ext_gas_69fz_v137(
 gas_mode:int,term_mo:int,press_bp:int,
 rtn_ok:int,odor_ok:int,meter_ok:int,
 cathode_ok:int,res_ok:int,qes:int
 )->int
 ensures result>=92780&&result<=102782
-=gas_mode>2||term_mo>120||press_bp>10000?92780:
-(term_mo<1||term_mo>60?92781:
-((gas_mode==0&&press_bp<9500)||(gas_mode!=0&&press_bp<8500)?92782:
-(rtn_ok==0?92783:
-(odor_ok==0?92784:
-(meter_ok==0?92785:
-(cathode_ok==0||res_ok==0?92786:
-(qes==0?92787:
-(gas_mode==2?102782:
-(gas_mode==1?102781:102780)))))))));
-
+= let r = ts_r4_hdr20(gas_mode,term_mo,press_bp,92780,120,1,60,0,9500,0,8500) in r >= 0 ? r : ts_r4_tail3(gas_mode,rtn_ok,odor_ok,meter_ok,cathode_ok,res_ok,qes,92780);
 
 fn ts_proc_ext_heat_190fz_v136(
 ht_mode:int,
@@ -5086,17 +3503,7 @@ reserve_fuel_ok:int,
 signed_qes:int
 )->int
 ensures result>=92770&&result<=102772
-=ht_mode>2||term_mo>120||eff_bp>10000?92770:
-(term_mo<1||term_mo>60?92771:
-((ht_mode==0&&eff_bp<8800)||(ht_mode!=0&&eff_bp<8000)?92772:
-(tariff_ok==0?92773:
-(winter_ready_ok==0?92774:
-(metering_ok==0?92775:
-(hydro_test_ok==0||reserve_fuel_ok==0?92776:
-(signed_qes==0?92777:
-(ht_mode==2?102772:
-(ht_mode==1?102771:102770)))))))));
-
+= let r = ts_r4_hdr20(ht_mode,term_mo,eff_bp,92770,120,1,60,0,8800,0,8000) in r >= 0 ? r : ts_r4_tail3(ht_mode,tariff_ok,winter_ready_ok,metering_ok,hydro_test_ok,reserve_fuel_ok,signed_qes,92770);
 
 fn ts_proc_ext_inno_cluster_216fz_v130(
 intc_mode:int,
@@ -5110,16 +3517,7 @@ tax_exempt_ok:int,
 signed_qes:int
 )->int
 ensures result>=92640&&result<=102642
-=intc_mode>2||term_yr>30||rd_share_bp>10000?92640:
-(term_yr<1||term_yr>20?92641:
-((intc_mode==1&&rd_share_bp<5000)||(intc_mode!=1&&rd_share_bp<4000)?92642:
-(intc_registry_ok==0?92643:
-(ip_rights_held==0?92644:
-(rd_plan_approved==0?92645:
-(lab_space_ok==0||tax_exempt_ok==0?92646:
-(signed_qes==0?92647:
-(intc_mode==2?102642:
-(intc_mode==1?102641:102640)))))))));
+= let r = ts_r4_hdr20(intc_mode,term_yr,rd_share_bp,92640,30,1,20,1,5000,1,4000) in r >= 0 ? r : ts_r4_tail3(intc_mode,intc_registry_ok,ip_rights_held,rd_plan_approved,lab_space_ok,tax_exempt_ok,signed_qes,92640);
 fn ts_proc_ext_medtech_323fz_v131(
 med_mode:int,
 shelf_mo:int,
@@ -5132,18 +3530,7 @@ warranty_ok:int,
 signed_qes:int
 )->int
 ensures result>=92660&&result<=102662
-=med_mode>2||shelf_mo>120||service_bp>10000?92660:
-(shelf_mo<12||shelf_mo>96?92661:
-((med_mode==1&&service_bp<9500)||(med_mode!=1&&service_bp<8500)?92662:
-(roszdrav_reg_ok==0?92663:
-(iso_13485_ok==0?92664:
-(cold_chain_ok==0?92665:
-(clinical_pass==0||warranty_ok==0?92666:
-(signed_qes==0?92667:
-(med_mode==2?102662:
-(med_mode==1?102661:102660)))))))));
-
-
+= let r = ts_r4_hdr20(med_mode,shelf_mo,service_bp,92660,120,12,96,1,9500,1,8500) in r >= 0 ? r : ts_r4_tail3(med_mode,roszdrav_reg_ok,iso_13485_ok,cold_chain_ok,clinical_pass,warranty_ok,signed_qes,92660);
 
 fn ts_proc_ext_nuclear_170fz_v133(
 nuc_mode:int,
@@ -5157,60 +3544,7 @@ escort_insured:int,
 signed_qes:int
 )->int
 ensures result>=92710&&result<=102712
-=nuc_mode>2||license_mo>120||qa_margin_bp>10000?92710:
-(license_mo<12||license_mo>96?92711:
-((nuc_mode==0&&qa_margin_bp<9000)||(nuc_mode!=0&&qa_margin_bp<8000)?92712:
-(rosteh_license_ok==0?92713:
-(qa_prog_approved==0?92714:
-(seismic_cert_ok==0?92715:
-(dosimetry_ok==0||escort_insured==0?92716:
-(signed_qes==0?92717:
-(nuc_mode==2?102712:
-(nuc_mode==1?102711:102710)))))))));
-fn ts_proc_ext_offset_223fz_v126(
-off_mode:int,
-invest_mo:int,
-local_share_bp:int,
-region_approved:int,
-capex_threshold_met:int,
-escrow_pledged:int,
-jobs_committed:int,
-registry_notified:int,
-signed_qes:int
-)->int
-ensures result>=92570&&result<=102572
-=off_mode>2||invest_mo>120||local_share_bp>10000?92570:
-(invest_mo==0||invest_mo>60?92571:
-((off_mode==2&&local_share_bp<4000)||(off_mode!=2&&local_share_bp<5000)?92572:
-(region_approved==0?92573:
-(capex_threshold_met==0?92574:
-(escrow_pledged==0?92575:
-(jobs_committed==0||registry_notified==0?92576:
-(signed_qes==0?92577:
-(off_mode==2?102572:
-(off_mode==1?102571:102570)))))))));
-fn ts_proc_ext_pharma_61fz_v131(
-ph_mode:int,
-expiry_mo:int,
-price_cap_bp:int,
-grls_listed:int,
-gmp_cert_ok:int,
-mdlp_track_ok:int,
-cold_storage_ok:int,
-vzhvl_price_ok:int,
-signed_qes:int
-)->int
-ensures result>=92670&&result<=102672
-=ph_mode>2||expiry_mo>60||price_cap_bp>10000?92670:
-(expiry_mo<6||expiry_mo>48?92671:
-((ph_mode==0&&price_cap_bp>9000)||(ph_mode!=0&&price_cap_bp>9800)?92672:
-(grls_listed==0?92673:
-(gmp_cert_ok==0?92674:
-(mdlp_track_ok==0?92675:
-(cold_storage_ok==0||vzhvl_price_ok==0?92676:
-(signed_qes==0?92677:
-(ph_mode==2?102672:
-(ph_mode==1?102671:102670)))))))));
+= let r = ts_r4_hdr20(nuc_mode,license_mo,qa_margin_bp,92710,120,12,96,0,9000,0,8000) in r >= 0 ? r : ts_r4_tail3(nuc_mode,rosteh_license_ok,qa_prog_approved,seismic_cert_ok,dosimetry_ok,escort_insured,signed_qes,92710);
 
 fn ts_proc_ext_ppp_224fz_v127(
 ppp_mode:int,
@@ -5224,66 +3558,22 @@ budget_limit_ok:int,
 signed_qes:int
 )->int
 ensures result>=92580&&result<=102582
-=ppp_mode>2||term_yr>60||private_equity_bp>10000?92580:
-(term_yr<3||term_yr>50?92581:
-((ppp_mode==0&&private_equity_bp<2000)||(ppp_mode!=0&&private_equity_bp<1000)?92582:
-(partner_selected==0?92583:
-(fin_close_ready==0?92584:
-(efficiency_assessed==0?92585:
-(land_granted==0||budget_limit_ok==0?92586:
-(signed_qes==0?92587:
-(ppp_mode==2?102582:
-(ppp_mode==1?102581:102580)))))))));
+= let r = ts_r4_hdr20(ppp_mode,term_yr,private_equity_bp,92580,60,3,50,0,2000,0,1000) in r >= 0 ? r : ts_r4_tail3(ppp_mode,partner_selected,fin_close_ready,efficiency_assessed,land_granted,budget_limit_ok,signed_qes,92580);
 fn ts_proc_ext_rail_17fz_v138(
 rl_mode:int,term_mo:int,safe_bp:int,
 rzd_ok:int,loco_ok:int,sig_ok:int,
 brake_ok:int,crew_ok:int,qes:int
 )->int
 ensures result>=92800&&result<=102802
-=rl_mode>2||term_mo>120||safe_bp>10000?92800:
-(term_mo<1||term_mo>60?92801:
-((rl_mode==1&&safe_bp<9900)||(rl_mode!=1&&safe_bp<9500)?92802:
-(rzd_ok==0?92803:
-(loco_ok==0?92804:
-(sig_ok==0?92805:
-(brake_ok==0||crew_ok==0?92806:
-(qes==0?92807:
-(rl_mode==2?102802:
-(rl_mode==1?102801:102800)))))))));
+= let r = ts_r4_hdr20(rl_mode,term_mo,safe_bp,92800,120,1,60,1,9900,1,9500) in r >= 0 ? r : ts_r4_tail3(rl_mode,rzd_ok,loco_ok,sig_ok,brake_ok,crew_ok,qes,92800);
 
-fn ts_proc_ext_river_24fz_v139(m:int,t:int,s:int,f0:int,f1:int,f2:int,f3:int,f4:int,q:int)->int
-ensures result>=92830&&result<=102832
-=m>2||t>120||s>10000?92830:
-(t<1||t>60?92831:
-((m==1&&s<9700)||(m!=1&&s<9300)?92832:
-(f0==0?92833:(f1==0?92834:(f2==0?92835:
-(f3==0||f4==0?92836:(q==0?92837:
-(m==2?102832:(m==1?102831:102830)))))))));
 fn ts_proc_ext_road_257fz_v137(
 rd_mode:int,warr_mo:int,comp_bp:int,
 diag_ok:int,bit_ok:int,bar_ok:int,
 mark_ok:int,drain_ok:int,qes:int
 )->int
 ensures result>=92790&&result<=102792
-=rd_mode>2||warr_mo>120||comp_bp>10000?92790:
-(warr_mo<12||warr_mo>96?92791:
-((rd_mode==2&&comp_bp<9600)||(rd_mode!=2&&comp_bp<9000)?92792:
-(diag_ok==0?92793:
-(bit_ok==0?92794:
-(bar_ok==0?92795:
-(mark_ok==0||drain_ok==0?92796:
-(qes==0?92797:
-(rd_mode==2?102792:
-(rd_mode==1?102791:102790)))))))));
-
-fn ts_proc_ext_sea_81fz_v139(m:int,t:int,s:int,f0:int,f1:int,f2:int,f3:int,f4:int,q:int)->int
-ensures result>=92820&&result<=102822
-=m>2||t>120||s>10000?92820:
-(t<1||t>60?92821:
-((m==1&&s<9800)||(m!=1&&s<9400)?92822:
-(f0==0?92823:(f1==0?92824:(f2==0?92825:
-(f3==0||f4==0?92826:(q==0?92827:
-(m==2?102822:(m==1?102821:102820)))))))));
+= let r = ts_r4_hdr20(rd_mode,warr_mo,comp_bp,92790,120,12,96,2,9600,2,9000) in r >= 0 ? r : ts_r4_tail3(rd_mode,diag_ok,bit_ok,bar_ok,mark_ok,drain_ok,qes,92790);
 
 fn ts_proc_ext_sez_116fz_v128(
 sez_mode:int,
@@ -5297,38 +3587,7 @@ min_econ_notified:int,
 signed_qes:int
 )->int
 ensures result>=92600&&result<=102602
-=sez_mode>2||term_yr>60||invest_bp>10000?92600:
-(term_yr<1||term_yr>49?92601:
-((sez_mode==1&&invest_bp<2000)||(sez_mode!=1&&invest_bp<3000)?92602:
-(resident_cert_ok==0?92603:
-(customs_zone_ok==0?92604:
-(capex_plan_approved==0?92605:
-(land_lease_ok==0||min_econ_notified==0?92606:
-(signed_qes==0?92607:
-(sez_mode==2?102602:
-(sez_mode==1?102601:102600)))))))));
-fn ts_proc_ext_skolkovo_244fz_v130(
-sk_mode:int,
-grant_mo:int,
-cofund_bp:int,
-sk_participant_ok:int,
-tech_expert_pass:int,
-milestone_plan_ok:int,
-revenue_cap_ok:int,
-annual_report_ok:int,
-signed_qes:int
-)->int
-ensures result>=92650&&result<=102652
-=sk_mode>2||grant_mo>60||cofund_bp>10000?92650:
-(grant_mo==0||grant_mo>36?92651:
-((sk_mode==0&&cofund_bp<2500)||(sk_mode!=0&&cofund_bp<3500)?92652:
-(sk_participant_ok==0?92653:
-(tech_expert_pass==0?92654:
-(milestone_plan_ok==0?92655:
-(revenue_cap_ok==0||annual_report_ok==0?92656:
-(signed_qes==0?92657:
-(sk_mode==2?102652:
-(sk_mode==1?102651:102650)))))))));
+= let r = ts_r4_hdr20(sez_mode,term_yr,invest_bp,92600,60,1,49,1,2000,1,3000) in r >= 0 ? r : ts_r4_tail3(sez_mode,resident_cert_ok,customs_zone_ok,capex_plan_approved,land_lease_ok,min_econ_notified,signed_qes,92600);
 fn ts_proc_ext_spic_488fz_v127(
 spic_mode:int,
 tech_period_yr:int,
@@ -5341,18 +3600,7 @@ tax_stability_ok:int,
 signed_qes:int
 )->int
 ensures result>=92590&&result<=102592
-=spic_mode>2||tech_period_yr>25||localization_bp>10000?92590:
-(tech_period_yr<1||tech_period_yr>20?92591:
-((spic_mode==2&&localization_bp<3500)||(spic_mode!=2&&localization_bp<5500)?92592:
-(tech_listed==0?92593:
-(investor_solvency_ok==0?92594:
-(region_signed==0?92595:
-(minprom_approved==0||tax_stability_ok==0?92596:
-(signed_qes==0?92597:
-(spic_mode==2?102592:
-(spic_mode==1?102591:102590)))))))));
-
-
+= let r = ts_r4_hdr20(spic_mode,tech_period_yr,localization_bp,92590,25,1,20,2,3500,2,5500) in r >= 0 ? r : ts_r4_tail3(spic_mode,tech_listed,investor_solvency_ok,region_signed,minprom_approved,tax_stability_ok,signed_qes,92590);
 
 fn ts_proc_ext_telecom_126fz_v134(
 tel_mode:int,
@@ -5366,39 +3614,8 @@ ru_node_only:int,
 signed_qes:int
 )->int
 ensures result>=92730&&result<=102732
-=tel_mode>2||sla_mo>120||uptime_bp>10000?92730:
-(sla_mo<3||sla_mo>60?92731:
-((tel_mode==0&&uptime_bp<9950)||(tel_mode!=0&&uptime_bp<9500)?92732:
-(mincifry_lic_ok==0?92733:
-(sorm_compliant==0?92734:
-(freq_permit_ok==0?92735:
-(redundancy_ok==0||ru_node_only==0?92736:
-(signed_qes==0?92737:
-(tel_mode==2?102732:
-(tel_mode==1?102731:102730)))))))));
+= let r = ts_r4_hdr20(tel_mode,sla_mo,uptime_bp,92730,120,3,60,0,9950,0,9500) in r >= 0 ? r : ts_r4_tail3(tel_mode,mincifry_lic_ok,sorm_compliant,freq_permit_ok,redundancy_ok,ru_node_only,signed_qes,92730);
 
-fn ts_proc_ext_tor_473fz_v128(
-tor_mode:int,
-invest_mo:int,
-jobs_count:int,
-tor_registry_ok:int,
-mgmt_co_approved:int,
-fin_backing_ok:int,
-infra_connected:int,
-tax_regime_active:int,
-signed_qes:int
-)->int
-ensures result>=92610&&result<=102612
-=tor_mode>2||invest_mo>120||jobs_count>10000?92610:
-(invest_mo==0||invest_mo>60?92611:
-((tor_mode==2&&jobs_count<25)||(tor_mode!=2&&jobs_count<10)?92612:
-(tor_registry_ok==0?92613:
-(mgmt_co_approved==0?92614:
-(fin_backing_ok==0?92615:
-(infra_connected==0||tax_regime_active==0?92616:
-(signed_qes==0?92617:
-(tor_mode==2?102612:
-(tor_mode==1?102611:102610)))))))));
 fn ts_proc_ext_transport_16fz_v133(
 tr_mode:int,
 cert_mo:int,
@@ -5411,16 +3628,7 @@ cctv_retention_ok:int,
 signed_qes:int
 )->int
 ensures result>=92700&&result<=102702
-=tr_mode>2||cert_mo>120||coverage_bp>10000?92700:
-(cert_mo<6||cert_mo>60?92701:
-((tr_mode==1&&coverage_bp<9500)||(tr_mode!=1&&coverage_bp<8500)?92702:
-(ts_plan_approved==0?92703:
-(vuln_assessed==0?92704:
-(staff_attested==0?92705:
-(access_ctrl_ok==0||cctv_retention_ok==0?92706:
-(signed_qes==0?92707:
-(tr_mode==2?102702:
-(tr_mode==1?102701:102700)))))))));
+= let r = ts_r4_hdr20(tr_mode,cert_mo,coverage_bp,92700,120,6,60,1,9500,1,8500) in r >= 0 ? r : ts_r4_tail3(tr_mode,ts_plan_approved,vuln_assessed,staff_attested,access_ctrl_ok,cctv_retention_ok,signed_qes,92700);
 fn ts_proc_ext_waste_89fz_v136(
 wst_mode:int,
 haul_mo:int,
@@ -5433,16 +3641,7 @@ polygon_ok:int,
 signed_qes:int
 )->int
 ensures result>=92760&&result<=102762
-=wst_mode>2||haul_mo>120||recyc_bp>10000?92760:
-(haul_mo<1||haul_mo>60?92761:
-((wst_mode==2&&recyc_bp<8500)||(wst_mode!=2&&recyc_bp<5000)?92762:
-(lic_ok==0?92763:
-(passport_ok==0?92764:
-(fgis_utko_ok==0?92765:
-(glonass_ok==0||polygon_ok==0?92766:
-(signed_qes==0?92767:
-(wst_mode==2?102762:
-(wst_mode==1?102761:102760)))))))));
+= let r = ts_r4_hdr20(wst_mode,haul_mo,recyc_bp,92760,120,1,60,2,8500,2,5000) in r >= 0 ? r : ts_r4_tail3(wst_mode,lic_ok,passport_ok,fgis_utko_ok,glonass_ok,polygon_ok,signed_qes,92760);
 fn ts_proc_ext_water_416fz_v135(
 wat_mode:int,
 zone_mo:int,
@@ -5455,16 +3654,7 @@ backup_well_ok:int,
 signed_qes:int
 )->int
 ensures result>=92750&&result<=102752
-=wat_mode>2||zone_mo>120||purity_bp>10000?92750:
-(zone_mo<1||zone_mo>60?92751:
-((wat_mode==0&&purity_bp<9900)||(wat_mode!=0&&purity_bp<9200)?92752:
-(sanpin_ok==0?92753:
-(meter_cal_ok==0?92754:
-(discharge_perm_ok==0?92755:
-(monitoring_ok==0||backup_well_ok==0?92756:
-(signed_qes==0?92757:
-(wat_mode==2?102752:
-(wat_mode==1?102751:102750)))))))));
+= let r = ts_r4_hdr20(wat_mode,zone_mo,purity_bp,92750,120,1,60,0,9900,0,9200) in r >= 0 ? r : ts_r4_tail3(wat_mode,sanpin_ok,meter_cal_ok,discharge_perm_ok,monitoring_ok,backup_well_ok,signed_qes,92750);
 
 fn ts_procurement_compliance(
 regime:int,
@@ -5507,8 +3697,7 @@ ensures result>=91110&&result<=101112
 (info_up_to_date==0?91115:
 (no_broken_links==0?91116:
 (signed_qes==0?91117:
-(op_mode==2?101112:
-(op_mode==1?101111:101110)))))))));
+ts_r4_ok(op_mode,101110))))))));
 fn ts_public_discussion_2b_art20(
 pd_mode:int,
 nmck_bln:int,
@@ -5543,16 +3732,7 @@ eis_archived:int,
 signed_qes:int
 )->int
 ensures result>=91300&&result<=101302
-=pd_mode>2||nmck_bln>50||reply_wd>10?91300:
-(eis_notice_ok==0?91301:
-((pd_mode!=2&&nmck_bln<2)||(pd_mode==2&&nmck_bln<1)?91302:
-(reply_wd<1||reply_wd>2?91303:
-(protocol_signed==0?91304:
-(no_threshold_split==0?91305:
-(public_access_ok==0||eis_archived==0?91306:
-(signed_qes==0?91307:
-(pd_mode==2?101302:
-(pd_mode==1?101301:101300)))))))));
+= pd_mode>2||nmck_bln>50||reply_wd>10?91300: (eis_notice_ok==0?91301: ((pd_mode!=2&&nmck_bln<2)||(pd_mode==2&&nmck_bln<1)?91302: (reply_wd<1||reply_wd>2?91303: ts_r4_tail4(pd_mode,protocol_signed,no_threshold_split,public_access_ok,eis_archived,signed_qes,91300))));
 fn ts_rationing_art19(
 nr_mode:int,
 price_pct:int,
@@ -5573,8 +3753,7 @@ ensures result>=91040&&result<=101042
 (no_excess_props==0?91045:
 (cost_calc_ok==0?91046:
 (signed_qes==0?91047:
-(nr_mode==2?101042:
-(nr_mode==1?101041:101040)))))))));
+ts_r4_ok(nr_mode,101040))))))));
 fn ts_rationing_procurement_art19(
 rn_mode:int,
 unit_pct:int,
@@ -5587,16 +3766,7 @@ no_excess_flag:int,
 signed_qes:int
 )->int
 ensures result>=91260&&result<=101262
-=rn_mode>2||unit_pct>200||qty_units>100?91260:
-(dept_list_ok==0?91261:
-(unit_pct>100?91262:
-(qty_units<1||qty_units>50?91263:
-(norm_cost_ok==0?91264:
-(grbs_approved==0?91265:
-(eis_published==0||no_excess_flag==0?91266:
-(signed_qes==0?91267:
-(rn_mode==2?101262:
-(rn_mode==1?101261:101260)))))))));
+= rn_mode>2||unit_pct>200||qty_units>100?91260: (dept_list_ok==0?91261: (unit_pct>100?91262: (qty_units<1||qty_units>50?91263: ts_r4_tail4(rn_mode,norm_cost_ok,grbs_approved,eis_published,no_excess_flag,signed_qes,91260))));
 fn ts_rfq_10m_4d_1d_art50(
 nmck_mln_x10:int,
 bid_workdays:int,
@@ -5700,8 +3870,7 @@ ensures result>=90970&&result<=100972
 (rn_mode==0&&months_in_rnp>24?90975:
 (rn_mode==1&&months_in_rnp<24&&has_court_or_fas_excl==0?90976:
 (rn_mode==2&&has_notice_rnp_ban==1&&is_currently_in_rnp==1?90977:
-(rn_mode==2?100972:
-(rn_mode==1?100971:100970)))))))));
+ts_r4_ok(rn_mode,100970))))))));
 fn ts_rnp_inclusion_2y_art104(
 rnp_ground:int,
 days_since_entry:int,
@@ -5806,8 +3975,7 @@ ensures result>=90830&&result<=100832
 (smp_mode==1&&is_smp_sono_status==0?90832:
 (smp_mode==2&&has_eis_report_apr1==0?90836:
 (smp_mode==2&&share_bps<2500?90837:
-(smp_mode==2?100832:
-(smp_mode==1?100831:100830))))))))));
+ts_r4_ok(smp_mode,100830)))))))));
 fn ts_specialized_org_art40(
 so_mode:int,
 fee_pct:int,
@@ -5828,8 +3996,7 @@ ensures result>=91070&&result<=101072
 (no_commission_role==0||no_nmck_override==0?91075:
 (liability_defined==0?91076:
 (signed_qes==0?91077:
-(so_mode==2?101072:
-(so_mode==1?101071:101070)))))))));
+ts_r4_ok(so_mode,101070))))))));
 fn ts_subcontract_smp_25pct_art30(
 sb_mode:int,
 sub_share_pct:int,
@@ -5842,16 +4009,7 @@ penalty_clause_ok:int,
 signed_qes:int
 )->int
 ensures result>=91170&&result<=101172
-=sb_mode>2||sub_share_pct>100||pay_days_wd>60?91170:
-(sub_share_pct<25?91171:
-(pay_days_wd>7?91172:
-(smp_status_ok==0?91173:
-(declaration_attached==0?91174:
-(no_illegal_cession==0?91175:
-(eis_report_ok==0||penalty_clause_ok==0?91176:
-(signed_qes==0?91177:
-(sb_mode==2?101172:
-(sb_mode==1?101171:101170)))))))));
+= sb_mode>2||sub_share_pct>100||pay_days_wd>60?91170: (sub_share_pct<25?91171: (pay_days_wd>7?91172: ts_r4_tail3(sb_mode,smp_status_ok,declaration_attached,no_illegal_cession,eis_report_ok,penalty_clause_ok,signed_qes,91170)));
 fn ts_supplier_registry_eruz_art24_2(
 rz_mode:int,
 months_left:int,
@@ -5864,16 +4022,7 @@ etp_synced:int,
 signed_qes:int
 )->int
 ensures result>=91240&&result<=101242
-=rz_mode>2||months_left>60||etp_count>20?91240:
-(months_left<4||months_left>36?91241:
-(etp_count<1?91242:
-(egrul_verified==0?91243:
-(not_offshore==0?91244:
-(no_ban_flag==0?91245:
-(docs_current==0||etp_synced==0?91246:
-(signed_qes==0?91247:
-(rz_mode==2?101242:
-(rz_mode==1?101241:101240)))))))));
+= rz_mode>2||months_left>60||etp_count>20?91240: (months_left<4||months_left>36?91241: (etp_count<1?91242: ts_r4_tail3(rz_mode,egrul_verified,not_offshore,no_ban_flag,docs_current,etp_synced,signed_qes,91240)));
 fn ts_tax_accounting_audit(
 vat_gap_bps:int,
 egrul_age_months:int,
@@ -5984,8 +4133,7 @@ ensures result>=90660&&result<=100663
 ((entity_kind==2||entity_kind==3)&&has_license_valid==0?90666:
 (rnp_status==2?90667:
 (entity_kind==3?100663:
-(entity_kind==2?100662:
-(entity_kind==1?100661:100660))))))))));
+ts_r4_ok(entity_kind,100660)))))))));
 fn ts_unilateral_term_10d_30d_art95(
 term_party:int,
 remedy_elapsed_days:int,
@@ -6065,8 +4213,7 @@ ensures result>=91220&&result<=101222
 (return_30d_ok==0?91225:
 (no_dispute_flag==0||eis_clause_ok==0?91226:
 (signed_qes==0?91227:
-(wo_mode==2?101222:
-(wo_mode==1?101221:101220)))))))));
+ts_r4_ok(wo_mode,101220))))))));
 fn ts_warranty_tco(
 repair_sla_hours:int,
 max_sla_hours:int,
@@ -6254,7 +4401,7 @@ ts_procurement_info_privacy_art7(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,inval
 (category==112?
 ts_electronic_store_art93_12(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
 (category==113?
-ts_life_cycle_contract_art34_16(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
+ts_r4_tpl_4(a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty, 91130, 50, 30, 3, 30, 2):
 (category==114?
 ts_energy_service_contract_art108(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
 (category==115?
@@ -6286,23 +4433,23 @@ ts_proc_223fz_sme_quota_art3_4(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid
 (category==128?
 ts_contract_service_art38(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
 (category==129?
-ts_proc_223fz_position_art2(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
+ts_r4_tpl_2(a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty, 91290, 60, 20, 15, 2, 12):
 (category==130?
 ts_public_discussion_art20(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
 (category==131?
-ts_proc_223fz_monthly_report_art4_19(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
+ts_r4_tpl_11(a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty, 91310, 100, 2, 50):
 (category==132?
 ts_expert_org_art41(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
 (category==133?
-ts_proc_223fz_innovative_plan_art4(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
+ts_r4_tpl_4(a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty, 91330, 10, 100, 5, 7, 10):
 (category==134?
-ts_proc_223fz_e_store_sme_art3_4(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
+ts_r4_tpl_2(a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty, 91340, 50, 10, 20, 1, 5):
 (category==135?
 ts_proc_223fz_closed_art3_5(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
 (category==136?
-ts_proc_223fz_request_quotes_sme_art3_4(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
+ts_r4_tpl_2(a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty, 91360, 20, 15, 7, 4, 10):
 (category==137?
-ts_proc_223fz_request_proposals_sme_art3_4(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
+ts_r4_tpl_2(a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty, 91370, 30, 20, 15, 5, 12):
 (category==138?
 ts_proc_223fz_auction_sme_art3_4(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
 (category==139?
@@ -6314,7 +4461,7 @@ ts_proc_223fz_complaint_fas_art3(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,inval
 (category==142?
 ts_proc_223fz_bid_eval_art3_2(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
 (category==143?
-ts_proc_223fz_contract_amend_art4_5(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
+ts_r4_tpl_8(a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty, 91430, 30, 100, 10, 30, 50, 0):
 (category==144?
 ts_proc_223fz_single_supplier_art3_6(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
 (category==145?
@@ -6322,9 +4469,9 @@ ts_proc_223fz_subcontract_sme_art3_4(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,i
 (category==146?
 ts_proc_223fz_indep_guarantee_art3_4(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
 (category==147?
-ts_proc_223fz_electronic_acceptance_art3_4(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
+ts_r4_tpl_9(a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty, 91470, 30, 20, 7):
 (category==148?
-ts_proc_223fz_rnp_223_art5(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
+ts_r4_tpl_9(a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty, 91480, 60, 10, 10):
 (category==149?
 ts_proc_223fz_national_regime_pp1875(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
 (category==150?
@@ -6332,7 +4479,7 @@ ts_proc_223fz_sme_plan_art4(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_le
 (category==151?
 ts_proc_223fz_electronic_operator_art3_3(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
 (category==152?
-ts_proc_223fz_anti_corruption_art3(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
+ts_r4_tpl_6(a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty, 91520, 120, 30, 25, 35, 20, 5):
 (category==153?
 ts_proc_223fz_advance_payment_art3(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
 (category==154?
@@ -6362,7 +4509,7 @@ ts_proc_223fz_bid_security_return_art3_2(a,b,c,has_tz,is_upper_z,is_lower_z,has_
 (category==166?
 ts_proc_223fz_sme_quota_report_art4(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
 (category==167?
-ts_proc_223fz_monthly_registry_art4_19(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
+ts_r4_tpl_11(a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty, 91670, 10000, 1, 1):
 (category==168?
 ts_proc_223fz_sme_plan_share_v82(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
 (category==169?
@@ -6380,7 +4527,7 @@ ts_proc_223fz_bank_guarantee_v85(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,inval
 (category==175?
 ts_proc_223fz_subcontract_sme_v85(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
 (category==176?
-ts_proc_223fz_electronic_act_v86(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
+ts_r4_tpl_6(a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty, 91760, 30, 20, 7, 15, 10, 0):
 (category==177?
 ts_proc_223fz_contract_penalty_v86(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
 (category==178?
@@ -6402,7 +4549,7 @@ ts_proc_223fz_annual_plan_v90(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_
 (category==186?
 ts_proc_223fz_bid_commission_v91(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
 (category==187?
-ts_proc_223fz_framework_contract_v91(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
+ts_r4_tpl_8(a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty, 91870, 150, 60, 100, 24, 36, 48):
 (category==188?
 ts_proc_223fz_bid_clarification_v92(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
 (category==189?
@@ -6475,27 +4622,27 @@ ts_proc_223fz_insurance_bond_v111(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,inva
 (category==227?
 ts_proc_223fz_acceptance_dispute_v111(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
 (category==228?
-ts_proc_223fz_sme_quota_v112(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
+ts_r4_tpl_10(a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty, 92280, 10000, 60, 2000, 500, 2500, 7):
 (category==229?
 ts_proc_223fz_price_reduction_v112(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
 (category==230?
-ts_proc_223fz_single_source_v113(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
+ts_r4_tpl_3(a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty, 92300, 500000, 50, 500, 50000, 250000):
 (category==231?
 ts_proc_223fz_contract_registry_v113(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
 (category==232?
-ts_proc_223fz_bid_security_v114(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
+ts_r4_tpl_7(a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty, 92320, 1000, 60, 50, 500, 1, 5):
 (category==233?
 ts_proc_223fz_lot_splitting_v114(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
 (category==234?
-ts_proc_223fz_advance_guarantee_v115(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
+ts_r4_tpl_5(a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty, 92340, 10000, 15000, 3000, 5000, 8000, 10000):
 (category==235?
 ts_proc_223fz_performance_bond_v115(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
 (category==236?
-ts_proc_223fz_fas_appeal_v116(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
+ts_r4_tpl_3(a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty, 92360, 90, 30, 10, 10, 30):
 (category==237?
-ts_proc_223fz_price_escalation_v116(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
+ts_r4_tpl_5(a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty, 92370, 3000, 60, 1000, 1200, 1500, 12):
 (category==238?
-ts_proc_223fz_rnp_inclusion_v117(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
+ts_r4_tpl_3(a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty, 92380, 60, 20, 30, 10, 10):
 (category==239?
 ts_proc_223fz_import_quota_v117(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
 (category==240?
@@ -6525,7 +4672,7 @@ ts_proc_223fz_cyber_compliance_v123(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,in
 (category==252?
 ts_proc_223fz_ip_licensing_v124(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
 (category==253?
-ts_proc_223fz_localization_audit_v124(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
+ts_r4_tpl_10(a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty, 92530, 200, 48, 70, 90, 50, 24):
 (category==254?
 ts_proc_223fz_force_majeure_v125(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
 (category==255?
@@ -6533,7 +4680,7 @@ ts_proc_223fz_bank_escrow_v125(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid
 (category==256?
 ts_proc_ext_concession_115fz_v126(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
 (category==257?
-ts_proc_ext_offset_223fz_v126(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
+ts_r4_tpl_1(a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty, 92570, 120, 60, 2, 4000, 2, 5000):
 (category==258?
 ts_proc_ext_ppp_224fz_v127(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
 (category==259?
@@ -6541,21 +4688,21 @@ ts_proc_ext_spic_488fz_v127(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_le
 (category==260?
 ts_proc_ext_sez_116fz_v128(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
 (category==261?
-ts_proc_ext_tor_473fz_v128(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
+ts_r4_tpl_1(a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty, 92610, 120, 60, 2, 25, 2, 10):
 (category==262?
 ts_proc_ext_freeport_212fz_v129(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
 (category==263?
-ts_proc_ext_arctic_193fz_v129(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
+ts_r4_tpl_1(a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty, 92630, 120, 60, 0, 4000, 0, 3000):
 (category==264?
 ts_proc_ext_inno_cluster_216fz_v130(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
 (category==265?
-ts_proc_ext_skolkovo_244fz_v130(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
+ts_r4_tpl_1(a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty, 92650, 60, 36, 0, 2500, 0, 3500):
 (category==266?
 ts_proc_ext_medtech_323fz_v131(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
 (category==267?
-ts_proc_ext_pharma_61fz_v131(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
+ts_r4_tpl_7(a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty, 92670, 60, 10000, 6, 48, 9000, 9800):
 (category==268?
-ts_proc_ext_energy_261fz_v132(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
+ts_r4_tpl_1(a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty, 92680, 120, 60, 2, 1500, 2, 2500):
 (category==269?
 ts_proc_ext_ecology_7fz_v132(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
 (category==270?
@@ -6583,9 +4730,9 @@ ts_proc_ext_rail_17fz_v138(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_lea
 (category==281?
 ts_proc_ext_avia_60fz_v138(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
 (category==282?
-ts_proc_ext_sea_81fz_v139(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
+ts_r4_tpl_12(a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty, 92820, 9800, 9400):
 (category==283?
-ts_proc_ext_river_24fz_v139(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
+ts_r4_tpl_12(a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty, 92830, 9700, 9300):
 (category==284?
 ts_proc_ext_tpl4(92840,0,9500,9000,a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
 (category==285?
