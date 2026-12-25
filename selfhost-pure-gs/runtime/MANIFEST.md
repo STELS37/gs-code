@@ -23,8 +23,11 @@ Reusable static zero-libc building blocks for standalone pure-GS ELF64 replaceme
 9. **`gs_http_probe.elf`** (`13,112 B`, also installed at `selfhost-pure-gs/bin/gs_http_probe.elf`) — standalone zero-libc IPv4 HTTP/1.1 health-check/probe CLI replacing `curl` probes with strict `--json` output.
 10. **`test_gs_rt_p3.elf`** (`8,880 B`) — live loopback HTTP/1.1 server/client roundtrip + parser/header/fail-closed test suite (`GS_RT_P3_SELFTEST=PASS 21/21`).
 
+## Phase 4 Multi-Stage Compiler Driver (`gs_driver_p3.elf`)
+11. **`gs_driver_p3.c` → `gs_driver_p3.elf`** (`15,744 B`, also installed at `selfhost-pure-gs/bin/gs_driver_p3.elf`) — standalone zero-libc multi-stage compiler driver compiled with `-ffreestanding -fno-builtin -fno-stack-protector -fno-pie -mno-red-zone -Os` and linked with `ld -static --no-dynamic-linker -s -nostdlib -e _start` against `gs_rt_{fs,proc,arena,json,crypto}.o`. Supports `--verify-stack [--json]`, `--fixed-point [--json]` (parallel 5-stage S1→S5 via `fork`/`execve`/`wait4`), `--det-compile <src.gs> <out.elf> [flags...]` (2x parallel deterministic compile + atomic `rename`), `--sha256 <file>`, and `--check-elf64 <file>`.
+
 ## Build & Verify
 ```sh
 ./build_and_test.sh
 ```
-Verifies `INTERP=0 DYN_SEC=0 NEEDED=0` on all 5 binaries, executes `test_gs_rt.elf` (`38/38`), `test_gs_rt_p2.elf` (`32/32`), `test_gs_rt_p3.elf` (`21/21`), `gs_doctor.elf` (text + `--json`), and `sha256sum -c SHA256SUMS` (`19/19 OK`).
+Verifies `INTERP=0 DYN_SEC=0 NEEDED=0` on all 6 binaries, executes `test_gs_rt.elf` (`38/38`), `test_gs_rt_p2.elf` (`32/32`), `test_gs_rt_p3.elf` (`21/21`), `gs_doctor.elf` (text + `--json`), `gs_driver_p3.elf` (`--verify-stack --json` + `--fixed-point --json`), and `sha256sum -c SHA256SUMS` (`21/21 OK`).
