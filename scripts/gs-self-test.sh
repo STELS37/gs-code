@@ -451,5 +451,17 @@ assert_bin "cuelw12_1346" "$CUEL_W12_ELF" 1346 3 2 41 36 0 0 0 0 1 0 0 30 271 0 
 assert_bin "cuelw12_1347" "$CUEL_W12_ELF" 1347 3 2 41 36 0 0 0 0 0 0 0 29 271 0 0 1
 assert_bin "cuelw12_1348" "$CUEL_W12_ELF" 1348 3 2 41 36 0 0 0 0 0 0 0 30 271 1 0 1
 
+# 30. gs_coreutils_elim_w13.elf (16q: 9 tests, 0 + 1361..1368)
+CUEL_W13_ELF="$BIN_DIR/gs_coreutils_elim_w13.elf"
+assert_bin "cuelw13_pass" "$CUEL_W13_ELF" 0    0 3 2 0 8 0 0 0 0 0 0 0 31 280 0 1
+assert_bin "cuelw13_1361" "$CUEL_W13_ELF" 1361 1 3 2 0 8 0 0 0 0 0 0 0 31 280 0 1
+assert_bin "cuelw13_1362" "$CUEL_W13_ELF" 1362 0 2 2 0 8 0 0 0 0 0 0 0 31 280 0 1
+assert_bin "cuelw13_1363" "$CUEL_W13_ELF" 1363 0 3 1 0 8 0 0 0 0 0 0 0 31 280 0 1
+assert_bin "cuelw13_1364" "$CUEL_W13_ELF" 1364 0 3 2 0 7 0 0 0 0 0 0 0 31 280 0 1
+assert_bin "cuelw13_1365" "$CUEL_W13_ELF" 1365 0 3 2 0 8 1 0 0 0 0 0 0 31 280 0 1
+assert_bin "cuelw13_1366" "$CUEL_W13_ELF" 1366 0 3 2 0 8 0 0 1 0 0 0 0 31 280 0 1
+assert_bin "cuelw13_1367" "$CUEL_W13_ELF" 1367 0 3 2 0 8 0 0 0 0 1 0 0 31 280 0 1
+assert_bin "cuelw13_1368" "$CUEL_W13_ELF" 1368 0 3 2 0 8 0 0 0 0 0 0 0 30 280 0 1
+
 printf 'GS_NATIVE_SELF_TEST=%s/%s_PASS (fail=%s)\n' "$PASS" "$((PASS + FAIL))" "$FAIL"
 [ "$FAIL" = "0" ] || exit 1

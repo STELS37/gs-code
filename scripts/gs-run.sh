@@ -104,7 +104,7 @@ resolve_app_elf() {
   src_h=$(sha256_file "$snap")
   abi_cache="$CACHE_DIR/sh_abi_$src_h.txt"
   if [ -f "$abi_cache" ]; then
-    RES_SCALARS=$(cat "$abi_cache")
+    IFS= read -r RES_SCALARS < "$abi_cache"
   else
     RES_SCALARS=$(detect_scalars "$snap")
     tmp_abi=$(mktemp "$TMP_DIR/abi.XXXXXX")
@@ -133,11 +133,11 @@ TC_FP=$(sha256sum "$LAUNCHER" "$GEN_DIR"/*.elf "$GEN_DIR"/native-record-instruct
 if [ "$1" = "--list" ]; then
   for d in "$APPS_DIR"/*; do
     [ -f "$d/main.gs" ] || continue
-    app=$(basename "$d")
+    app=${d##*/}
     src_h=$(sha256_file "$d/main.gs")
     abi_cache="$CACHE_DIR/sh_abi_$src_h.txt"
     if [ -f "$abi_cache" ]; then
-      sc=$(cat "$abi_cache")
+      IFS= read -r sc < "$abi_cache"
     else
       sc=$(detect_scalars "$d/main.gs")
     fi
@@ -158,7 +158,7 @@ if [ "$1" = "--smoke" ]; then
   FAILS=0
   for d in "$APPS_DIR"/*; do
     [ -f "$d/main.gs" ] || continue
-    app=$(basename "$d")
+    app=${d##*/}
     (
       resolve_app_elf "$d/main.gs"
       z_in="$TMP_DIR/smoke_z_$app.in"
@@ -191,7 +191,7 @@ if [ "$1" = "--bench" ]; then
   ITERS="${2:-50}"
   for d in "$APPS_DIR"/*; do
     [ -f "$d/main.gs" ] || continue
-    app=$(basename "$d")
+    app=${d##*/}
     resolve_app_elf "$d/main.gs"
     z_in="$TMP_DIR/bench_$app.in"
     dd if=/dev/zero bs=8 count="$RES_SCALARS" of="$z_in" 2>/dev/null
