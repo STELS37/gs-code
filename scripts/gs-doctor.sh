@@ -215,6 +215,9 @@ pack_i64() {
   done
 }
 DOC_GATE_ELF="$BIN_DIR/gs_doctor_gate_w2.elf"
+unpack_i64() {
+  set -- $(od -An -td8 -N8); printf '%s' "$1"
+}
 DOC_RC=0
 if [ -x "$DOC_GATE_ELF" ]; then
   CAND_FLAG=0; [ -n "$NEW_STACK_ACTION" ] && CAND_FLAG=1
@@ -223,7 +226,7 @@ if [ -x "$DOC_GATE_ELF" ]; then
     [ -f "$_af" ] && APPS_PRESENT=$((APPS_PRESENT + 1))
   done
   HEAD_OK=0; [ "$HEAD_SHA" != "unknown" ] && HEAD_OK=1
-  set -- $(pack_i64 "$FORBIDDEN_FILES" "$FORBIDDEN_TOOLS" "$TRACKED_BACKUP" "$TMP_RESIDUE" "$GUARD_OK" "$GUARD_MISSING" "$S1_S5_CUR" "$CAND_FLAG" "$CAND_FLAG" 0 "$UPGRADES" 6 "$APPS_PRESENT" "$HEAD_OK" 0 1 | env -i PATH="" "$DOC_GATE_ELF" | od -An -td8 -N8); DOC_RC="$1"
+  DOC_RC=$(pack_i64 "$FORBIDDEN_FILES" "$FORBIDDEN_TOOLS" "$TRACKED_BACKUP" "$TMP_RESIDUE" "$GUARD_OK" "$GUARD_MISSING" "$S1_S5_CUR" "$CAND_FLAG" "$CAND_FLAG" 0 "$UPGRADES" 6 "$APPS_PRESENT" "$HEAD_OK" 0 1 | env -i PATH="" "$DOC_GATE_ELF" | unpack_i64)
   echo "GS_DOCTOR_GATE_RC=$DOC_RC"
 fi
 BIN_CNT=0
@@ -233,12 +236,12 @@ done
 DISP_RC=0
 CLI_DISP_ELF="$BIN_DIR/gs_cli_dispatch_w10.elf"
 if [ -x "$CLI_DISP_ELF" ]; then
-  set -- $(pack_i64 2 0 0 5 0 41 0 "$FORBIDDEN_FILES" "$TRACKED_BACKUP" "$BIN_CNT" 262 1 0 1 1 1 | env -i PATH="" "$CLI_DISP_ELF" | od -An -td8 -N8); DISP_RC="$1"
+  DISP_RC=$(pack_i64 2 0 0 5 0 41 0 "$FORBIDDEN_FILES" "$TRACKED_BACKUP" "$BIN_CNT" 262 1 0 1 1 1 | env -i PATH="" "$CLI_DISP_ELF" | unpack_i64)
   echo "GS_CLI_DISPATCH_W10_RC=$DISP_RC"
 fi
 CU_ELIM_ELF="$BIN_DIR/gs_coreutils_elim_w12.elf"
 if [ -x "$CU_ELIM_ELF" ]; then
-  set -- $(pack_i64 3 2 41 36 0 0 "$FORBIDDEN_FILES" "$FORBIDDEN_TOOLS" 0 "$FORBIDDEN_FILES" "$TRACKED_BACKUP" "$BIN_CNT" 271 "$DISP_RC" 0 1 | env -i PATH="" "$CU_ELIM_ELF" | od -An -td8 -N8); CU_ELIM_RC="$1"
+  CU_ELIM_RC=$(pack_i64 3 2 41 36 0 0 "$FORBIDDEN_FILES" "$FORBIDDEN_TOOLS" 0 "$FORBIDDEN_FILES" "$TRACKED_BACKUP" "$BIN_CNT" 271 "$DISP_RC" 0 1 | env -i PATH="" "$CU_ELIM_ELF" | unpack_i64)
   echo "GS_COREUTILS_ELIM_W12_RC=$CU_ELIM_RC"
 fi
 IDX=1
