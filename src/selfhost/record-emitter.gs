@@ -41,7 +41,7 @@ fn rs_br_wl_add(s:ints,i:int) -> ints
     bc<65536 ? rs_set2(s,1250000+bc,i,1249999,bc+1) : ints_set(s,1249999,65537);
 fn rs_mark_tgt(s:ints,i:int,g:ints) -> ints ensures ints_len(result)==ints_len(s) =
  let ib=4+5*i,op=rs_get(g,ib) in
- op!=0 && op!=4 && op!=5 && op!=12 && op!=13 && op!=40 && op!=54 && op!=303 ? s :
+ (op>54 ? op!=303 : op!=0 && op!=4 && op!=5 && op!=12 && op!=13 && op!=40 && op!=54) ? s :
  let count=rs_get(g,1),ref=rs_get(g,ib+3),trap=rs_get(g,ib+2),tb=(4+5*count)+4*op,tref=(op>=4 && op<=5 ? rs_tref(g,i,op,ref,count) : ref) in
  let s1=rs_set_if(rs_set_if(s,(op!=5 || rs_is_and5(g,i,op,ref,count)==0) && rs_get(g,tb+2)>=0 && tref>=0 && tref<count,262144+tref,1),rs_get(g,tb+3)>=0 && trap>=0 && trap<count,262144+trap,1) in
  let s2=(op==4 || op==5 || op==12 || op==13 || op==303 ? rs_br_wl_add(s1,i) : s1) in

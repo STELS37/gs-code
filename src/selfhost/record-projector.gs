@@ -34,7 +34,7 @@ fn tf_tok(s:ints,op:int,a:int,b:int,c:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = let i=tf_g(s,2),p=(11008+5*i),f=tf_g(s,3) in
    i<0 || i>=200000 || f<1 || f>1024 ? tf_bad(s) :
-   ints_set(tf_s5(s,p,op,a,b,c,f-1),2,i+1);
+   ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s,p,op),p+1,a),p+2,b),p+3,c),p+4,f-1),2,i+1);
 fn tf_set2(s:ints,a:int,b:int,c:int,d:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = ints_set(ints_set(s,a,b),c,d);
@@ -56,7 +56,7 @@ fn tf_tok4(s:ints,o0:int,a0:int,b0:int,c0:int,o1:int,a1:int,b1:int,c1:int,o2:int
 fn tf_job(s:ints,k:int,a:int,b:int,c:int,d:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = let z=tf_g(s,1),p=1038336+5*z in z<0 || z>=2048 ? tf_bad(s) :
-   ints_set(tf_s5(s,p,k,a,b,c,d),1,z+1);
+   ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s,p,k),p+1,a),p+2,b),p+3,c),p+4,d),1,z+1);
 fn tf_node(s:ints,id:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = id<1 ? tf_bad(s) : tf_job(s,1,id,0,0,0);
@@ -268,7 +268,7 @@ fn tf_expr_go(s:ints,g:ints,id:int,op:int,ty:int,a:int,b:int,c:int,n:int) -> int
 
 fn tf_dispatch_b(s:ints,g:ints,k:int,a:int,b:int,c:int,d:int) -> ints
  ensures ints_len(result)==ints_len(s)
- = k==1 ? (tf_expr_go(s,g,a,tf_n(g,a,0),tf_n(g,a,1),tf_n(g,a,6),tf_n(g,a,7),tf_n(g,a,8),tf_n(g,a,5))) : k==2 ? tf_tok(s,a,b,c,d) : k==3 ? tf_label_now(s,a) :
+ = k==1 ? (a>=1 && a<=tf_g(g,1) ? (let nb=9+26*(a-1) in tf_expr_go(s,g,a,tf_g(g,nb),tf_g(g,nb+1),tf_g(g,nb+6),tf_g(g,nb+7),tf_g(g,nb+8),tf_g(g,nb+5))) : tf_expr_go(s,g,a,0,0,0,0,0,0)) : k==2 ? tf_tok(s,a,b,c,d) : k==3 ? tf_label_now(s,a) :
    k==4 ? (let __lv1066_0=tf_np(g,tf_g(s,3)),__lv1066_1=320+tf_g(s,3),
      __lv1066_2=tf_tok(tf_tk4(s,33,__lv1066_0,32,__lv1066_0,32,b,84,0),4,0,0,a),
      __lv1066_3=tf_safe_addr(__lv1066_2,__lv1066_0,b),
@@ -284,8 +284,8 @@ fn tf_dispatch(s:ints,g:ints,p:int) -> ints
  = tf_dispatch_b(s,g,tf_g(s,p),tf_g(s,p+1),tf_g(s,p+2),tf_g(s,p+3),tf_g(s,p+4));
 fn tf_tick(s:ints,i:int,g:ints) -> ints
  ensures ints_len(result)==ints_len(s)
- = let p=1038336+5*(tf_g(s,1)-1),z=tf_g(s,1) in
-   tf_g(s,0)!=1 || z==0 ? s : tf_dispatch(ints_set(s,1,z-1),g,p);
+ = let z=tf_g(s,1) in
+   z==0 || tf_g(s,0)!=1 ? s : tf_dispatch(ints_set(s,1,z-1),g,1038336+5*(z-1));
 fn tf_extent_eq(s:ints,slot:int,exact:int,trap:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = tf_tok(tf_t0(tf_l66(s,slot,exact),85),13,0,0,trap);
