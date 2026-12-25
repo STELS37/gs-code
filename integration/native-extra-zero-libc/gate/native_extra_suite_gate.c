@@ -25,6 +25,7 @@ typedef int int32_t;
 #define PROBE_SELFTEST       0
 #define PROBE_BATCH1_ARRIVAL 1
 #define PROBE_BATCH2_HASH    2
+#define PROBE_GS_REGION      3
 
 #define FILE_BUF_CAP 131072UL
 #define PATH_BUF_CAP 512UL
@@ -303,7 +304,7 @@ static int read_and_verify_file(const char *path, int64_t expected_size, const c
 
 static int run_probe_empty_env(const char *path, uint32_t probe_mode, const char **err_reason) {
     int32_t in_pipe[2] = { -1, -1 };
-    int need_stdin_pipe = (probe_mode == PROBE_BATCH1_ARRIVAL || probe_mode == PROBE_BATCH2_HASH);
+    int need_stdin_pipe = (probe_mode == PROBE_BATCH1_ARRIVAL || probe_mode == PROBE_BATCH2_HASH || probe_mode == PROBE_GS_REGION);
     if (need_stdin_pipe) {
         if (gs_sys_pipe2(in_pipe, 0) < 0) {
             *err_reason = "pipe_failed";
@@ -348,6 +349,9 @@ static int run_probe_empty_env(const char *path, uint32_t probe_mode, const char
         } else if (probe_mode == PROBE_BATCH2_HASH) {
             char *const argv[] = { (char *)path, (char *)"--hash", (char *)0 };
             (void)gs_sys_execve(path, argv, empty_envp);
+        } else if (probe_mode == PROBE_GS_REGION) {
+            char *const argv[] = { (char *)path, (char *)0 };
+            (void)gs_sys_execve(path, argv, empty_envp);
         } else {
             char *const argv[] = { (char *)path, (char *)"--selftest", (char *)0 };
             (void)gs_sys_execve(path, argv, empty_envp);
@@ -365,6 +369,14 @@ static int run_probe_empty_env(const char *path, uint32_t probe_mode, const char
         } else if (probe_mode == PROBE_BATCH2_HASH) {
             const uint8_t payload[3] = { 'a', 'b', 'c' };
             (void)gs_sys_write_all(in_pipe[1], payload, 3);
+        } else if (probe_mode == PROBE_GS_REGION) {
+            uint8_t payload[88];
+            for (int z = 0; z < 88; z++) payload[z] = 0;
+            payload[0] = 8; /* len(args) */
+            payload[8] = 8; /* len(out) */
+            payload[24] = 100; /* args[0] = 100 */
+            payload[28] = 3;   /* args[1] = 3 */
+            (void)gs_sys_write_all(in_pipe[1], payload, 88);
         }
         (void)gs_sys_close(in_pipe[1]);
     }
@@ -386,14 +398,14 @@ static int run_probe_empty_env(const char *path, uint32_t probe_mode, const char
 }
 
 static const BatchEntry k_batches[33] = {
-    {  1, PROBE_BATCH1_ARRIVAL, "native_difference_schedule.elf" },
+    {  1, PROBE_GS_REGION,      "native_difference_schedule.elf" },
     {  2, PROBE_BATCH2_HASH,    "batch2/native_context_membership_gate.elf" },
     {  3, PROBE_SELFTEST,       "batch3/native_collection_lemma_gate.elf" },
     {  4, PROBE_SELFTEST,       "batch4/native_formula_laws_gate.elf" },
-    {  5, PROBE_SELFTEST,       "batch5/native_linear_boundary_gate.elf" },
-    {  6, PROBE_SELFTEST,       "batch6/native_ascii_lower_gate.elf" },
-    {  7, PROBE_SELFTEST,       "batch7/native_gc_formula_contracts_gate.elf" },
-    {  8, PROBE_SELFTEST,       "batch8/native_source_context_example_gate.elf" },
+    {  5, PROBE_GS_REGION,      "batch5/native_linear_boundary_gate.elf" },
+    {  6, PROBE_GS_REGION,      "batch6/native_ascii_lower_gate.elf" },
+    {  7, PROBE_GS_REGION,      "batch7/native_gc_formula_contracts_gate.elf" },
+    {  8, PROBE_GS_REGION,      "batch8/native_source_context_example_gate.elf" },
     {  9, PROBE_SELFTEST,       "batch9/native_diophantine_bezout_gate.elf" },
     { 10, PROBE_SELFTEST,       "batch10/native_sequence_write_laws_gate.elf" },
     { 11, PROBE_SELFTEST,       "batch11/native_object_ownership_gate.elf" },
