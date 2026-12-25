@@ -150,8 +150,11 @@ static u64 app_main(i64 argc, char **argv) {
     run_gate("integration_legacy_js", root,
              "selfhost-pure-gs/gates/integration-legacy-js/integration_legacy_js_audit_gate.elf",
              "integration");
+    run_gate("native_app_host_suite", root,
+             "selfhost-pure-gs/gates/native-app-host-suite/native_app_host_suite_gate.elf",
+             ".");
 
-    write_s(1, "ALL_TREES_MASTER_GATE=PASS gates=7/7 subsystems=PASS integration=PASS native_app=PASS legacy_convergence=PASS test_suites=PASS scripts_generators=PASS integration_legacy_js=PASS zero_libc=PASS\n");
+    write_s(1, "ALL_TREES_MASTER_GATE=PASS gates=8/8 subsystems=PASS integration=PASS native_app=PASS legacy_convergence=PASS test_suites=PASS scripts_generators=PASS integration_legacy_js=PASS native_app_host_suite=PASS zero_libc=PASS\n");
     return 0;
 }
 
