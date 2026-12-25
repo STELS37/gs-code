@@ -20,9 +20,11 @@ typedef unsigned int u32;
 typedef unsigned long u64;
 typedef long i64;
 
+#define SYS_read          0
+#define SYS_write         1
 #define SYS_open          2
 #define SYS_close         3
-#define SYS_write         1
+#define SYS_pipe          22
 #define SYS_dup2          33
 #define SYS_fork          57
 #define SYS_execve        59
@@ -159,6 +161,33 @@ static u64 now_ms(void) {
     return (u64)ts.tv_sec * 1000ULL + (u64)(ts.tv_nsec / 1000000L);
 }
 
+static int scalar_vec_for(const char *name, u64 out[8]) {
+    static const struct { const char *name; u64 v[8]; } V[] = {
+        { "test_gs_rt_p4.elf",  { 13, 5, 3, 5, 1234, 0, 1, 1 } },
+        { "test_gs_rt_p6.elf",  { 1, 4, 28, 32, 1, 3, 12345, 0 } },
+        { "test_gs_rt_p7.elf",  { 1, 1, 11, 256, 0, 19, 1, 0 } },
+        { "test_gs_rt_p8.elf",  { 1, 26, 256, 1, 1, 1, 0, 4 } },
+        { "test_gs_rt_p9.elf",  { 6, 512, 3, 11, 8, 0, (u64)-1, 512 } },
+        { "test_gs_rt_p10.elf", { 2000, 2, 29, 12, 34, 56, 32, 0 } },
+        { "test_gs_rt_p11.elf", { 8, 11, 0, 0, 0, 128, 0, 0 } },
+        { "test_gs_rt_p12.elf", { 1, 1, 18, 64, 384, 1, 3, 3 } },
+        { "test_gs_rt_p13.elf", { 13, 1, 2, 17, 0, 0, 0, 0 } },
+        { "test_gs_rt_p14.elf", { 1, 4, 4, 64, 64, 8, 0, 6 } },
+        { "test_gs_rt_p15.elf", { 8, 36, 1, 36, 10, 66, 1, 2 } },
+        { "test_gs_rt_p16.elf", { 2024, 2, 29, 23, 59, 59, 20, 1 } },
+        { "test_gs_rt_p17.elf", { 128512, 4, 0, 0, 1, 2, 3, 2 } },
+        { "test_gs_rt_p18.elf", { 1, 0, 1, 5, 0, 2, 0, 64 } },
+        { "test_gs_rt_p19.elf", { 17, 40, 8, 1, 1, 0, 5, 64 } },
+    };
+    for (u64 i = 0; i < sizeof(V) / sizeof(V[0]); i++) {
+        if (scmp(name, V[i].name) == 0) {
+            for (int k = 0; k < 8; k++) out[k] = V[i].v[k];
+            return 1;
+        }
+    }
+    return 0;
+}
+
 static int run_one(const char *dir_path, const char *name) {
     char bin[512];
     char dot_bin[MAX_NAME + 4];
@@ -167,13 +196,42 @@ static int run_one(const char *dir_path, const char *name) {
     scopy(dot_bin + 2, name, MAX_NAME + 2);
     if (join_path(bin, sizeof(bin), dir_path, name) != 0) return -1;
 
+    u64 vec[8];
+    int is_scalar = scalar_vec_for(name, vec);
+    int in_pfd[2] = { -1, -1 };
+    int out_pfd[2] = { -1, -1 };
+    if (is_scalar) {
+        if (sc1(SYS_pipe, (i64)in_pfd) != 0) return -1;
+        if (sc1(SYS_pipe, (i64)out_pfd) != 0) {
+            (void)sc1(SYS_close, in_pfd[0]);
+            (void)sc1(SYS_close, in_pfd[1]);
+            return -1;
+        }
+        (void)sc3(SYS_write, in_pfd[1], (i64)vec, 64);
+        (void)sc1(SYS_close, in_pfd[1]);
+    }
+
     i64 pid = sc1(SYS_fork, 0);
-    if (pid < 0) return -1;
+    if (pid < 0) {
+        if (is_scalar) {
+            (void)sc1(SYS_close, in_pfd[0]);
+            (void)sc1(SYS_close, out_pfd[0]);
+            (void)sc1(SYS_close, out_pfd[1]);
+        }
+        return -1;
+    }
     if (pid == 0) {
         if (sc1(SYS_chdir, (i64)dir_path) != 0) sc1(SYS_exit, 125);
+        if (is_scalar) {
+            (void)sc2(SYS_dup2, in_pfd[0], 0);
+            (void)sc2(SYS_dup2, out_pfd[1], 1);
+            if (in_pfd[0] > 1) (void)sc1(SYS_close, in_pfd[0]);
+            if (out_pfd[0] > 1) (void)sc1(SYS_close, out_pfd[0]);
+            if (out_pfd[1] > 1) (void)sc1(SYS_close, out_pfd[1]);
+        }
         i64 dn = sc3(SYS_open, (i64)"/dev/null", O_WRONLY | O_CLOEXEC, 0);
         if (dn >= 0) {
-            (void)sc2(SYS_dup2, dn, 1);
+            if (!is_scalar) (void)sc2(SYS_dup2, dn, 1);
             (void)sc2(SYS_dup2, dn, 2);
             if (dn > 2) (void)sc1(SYS_close, dn);
         }
@@ -183,11 +241,22 @@ static int run_one(const char *dir_path, const char *name) {
         sc1(SYS_exit, 127);
     }
 
+    i64 sres = 0, got = 0;
+    if (is_scalar) {
+        (void)sc1(SYS_close, in_pfd[0]);
+        (void)sc1(SYS_close, out_pfd[1]);
+        got = sc3(SYS_read, out_pfd[0], (i64)&sres, 8);
+        (void)sc1(SYS_close, out_pfd[0]);
+    }
+
     int status = 0;
     i64 w = sc4(SYS_wait4, pid, (i64)&status, 0, 0);
     if (w < 0) return -1;
     if ((status & 0x7f) != 0) return -1;
-    return (status >> 8) & 0xff;
+    int rc = (status >> 8) & 0xff;
+    if (rc != 0) return rc;
+    if (is_scalar && (got != 8 || sres != 0)) return 1;
+    return 0;
 }
 
 static int gs_main(int argc, char **argv) {
