@@ -836,4 +836,11 @@ if [ -x "$ZLG_DIR/gs_verify_gen_stack.elf" ]; then
     echo "GS_GEN_STACK=FAIL"
   fi
 fi
+if [ -x "$ZLG_DIR/gs_verify_provenance.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_provenance.elf" --root "$ROOT" >/dev/null 2>&1; then
+    echo "GS_PROVENANCE_RECEIPTS=PASS"
+  else
+    echo "GS_PROVENANCE_RECEIPTS=FAIL"
+  fi
+fi
 echo "=== READ AGENTS.md FOR FULL CONTEXT & SAFETY FENCES ==="
