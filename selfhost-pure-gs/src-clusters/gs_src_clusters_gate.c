@@ -142,6 +142,86 @@ static int run_selftest_stdin(const char *path, const u8 *inbuf, u64 inlen, int 
     return out_ok && (((status >> 8) & 0xff) == 0);
 }
 
+static u8 g_io_in[16392];
+static u8 g_io_out[16384];
+
+static void wr32_le(u8 *p, u32 v) {
+    p[0] = (u8)(v & 0xffU);
+    p[1] = (u8)((v >> 8) & 0xffU);
+    p[2] = (u8)((v >> 16) & 0xffU);
+    p[3] = (u8)((v >> 24) & 0xffU);
+}
+
+static void wr64_le(u8 *p, u64 v) {
+    wr32_le(p, (u32)(v & 0xffffffffULL));
+    wr32_le(p + 4, (u32)(v >> 32));
+}
+
+static int run_selftest_region(const char *path, u64 inlen, int kind) {
+    int in_p[2] = {-1, -1};
+    int out_p[2] = {-1, -1};
+    if (sc3(SYS_pipe, (i64)in_p, 0, 0) < 0) return 0;
+    if (sc3(SYS_pipe, (i64)out_p, 0, 0) < 0) {
+        (void)gs_sys_close(in_p[0]);
+        (void)gs_sys_close(in_p[1]);
+        return 0;
+    }
+    i64 pid = sc0(SYS_fork);
+    if (pid < 0) {
+        (void)gs_sys_close(in_p[0]);
+        (void)gs_sys_close(in_p[1]);
+        (void)gs_sys_close(out_p[0]);
+        (void)gs_sys_close(out_p[1]);
+        return 0;
+    }
+    if (pid == 0) {
+        (void)sc3(SYS_dup2, in_p[0], 0, 0);
+        (void)sc3(SYS_dup2, out_p[1], 1, 0);
+        (void)gs_sys_close(in_p[0]);
+        (void)gs_sys_close(in_p[1]);
+        (void)gs_sys_close(out_p[0]);
+        (void)gs_sys_close(out_p[1]);
+        (void)gs_sys_close(2);
+        const char *argv[2] = {path, (const char *)0};
+        const char *envp[1] = {(const char *)0};
+        (void)sc3(SYS_execve, (i64)path, (i64)argv, (i64)envp);
+        (void)sc3(SYS_exit, 127, 0, 0);
+        for (;;) {}
+    }
+    (void)gs_sys_close(in_p[0]);
+    (void)gs_sys_close(out_p[1]);
+    u64 sent = 0;
+    while (sent < inlen) {
+        i64 n = sc3(SYS_write, in_p[1], (i64)(g_io_in + sent), (i64)(inlen - sent));
+        if (n <= 0) break;
+        sent += (u64)n;
+    }
+    (void)gs_sys_close(in_p[1]);
+    u64 got = 0;
+    while (got < sizeof(g_io_out)) {
+        i64 n = gs_sys_read(out_p[0], g_io_out + got, sizeof(g_io_out) - got);
+        if (n <= 0) break;
+        got += (u64)n;
+    }
+    (void)gs_sys_close(out_p[0]);
+    int status = 0;
+    i64 wr = sc4(SYS_wait4, pid, (i64)&status, 0, 0);
+    if (wr != pid || (status & 0x7f) != 0 || ((status >> 8) & 0xff) != 0) return 0;
+    if (sent != inlen || got != sizeof(g_io_out)) return 0;
+    if (kind == 4) {
+        return gs_mc_rd32(g_io_out + 3968U * 4U) == 1U &&
+               gs_mc_rd32(g_io_out + 3969U * 4U) == 0U &&
+               gs_mc_rd32(g_io_out + 3971U * 4U) == 7U &&
+               gs_mc_rd32(g_io_out + 3972U * 4U) == 7U;
+    }
+    if (kind == 5) {
+        return gs_mc_rd32(g_io_out + 192U * 4U) == 1U &&
+               gs_mc_rd32(g_io_out + 193U * 4U) == 0U &&
+               gs_mc_rd32(g_io_out + 194U * 4U) == 8U;
+    }
+    return 0;
+}
+
 static int run_selftest_child(const char *path, const char *arg, int mode) {
     if (mode == 1) {
         u8 z8[8] = {0, 0, 0, 0, 0, 0, 0, 0};
@@ -154,6 +234,25 @@ static int run_selftest_child(const char *path, const char *arg, int mode) {
         a_pos[56] = 1; /* g = 1 (has_py_ext = 1) -> expect 0 */
         return run_selftest_stdin(path, a_pos, 64, 1, 0) &&
                run_selftest_stdin(path, a_neg, 64, 1, 207);
+    }
+    if (mode == 3) {
+        u8 a16[128];
+        for (u64 i = 0; i < 128; i++) a16[i] = 0;
+        wr64_le(a16, 99ULL);
+        return run_selftest_stdin(path, a16, 128, 1, 1ULL);
+    }
+    if (mode == 4) {
+        for (u64 i = 0; i < sizeof(g_io_in); i++) g_io_in[i] = 0;
+        wr64_le(g_io_in, 4096ULL);
+        wr32_le(g_io_in + 8U + 2048U * 4U, 1280332337U);
+        wr32_le(g_io_in + 8U + 2049U * 4U, 99U);
+        return run_selftest_region(path, sizeof(g_io_in), 4);
+    }
+    if (mode == 5) {
+        for (u64 i = 0; i < sizeof(g_io_in); i++) g_io_in[i] = 0;
+        wr64_le(g_io_in, 4096ULL);
+        wr32_le(g_io_in + 8U + 3569U * 4U, 99U);
+        return run_selftest_region(path, sizeof(g_io_in), 5);
     }
     i64 pid = sc0(SYS_fork);
     if (pid < 0) return 0;
@@ -181,15 +280,15 @@ typedef struct {
     const char *rel_path;
     const char *selftest_arg;
     int required;
-    int mode; /* 0 = cli arg, 1 = stdin 8 zero bytes, 2 = stdin 64B scalar ABI */
+    int mode; /* 0 = cli arg, 1 = stdin 8 zero bytes, 2 = stdin 64B scalar ABI, 3 = stdin 128B 16-scalar op99, 4/5 = stdin 1-region 4096 i32 op99 */
 } cluster_entry_t;
 
 #define K_CLUSTER_COUNT 11U
 static const cluster_entry_t k_clusters[K_CLUSTER_COUNT] = {
-    {"compiler-codegen",          "selfhost-pure-gs/src-clusters/compiler-codegen/gs_compiler_codegen.elf",                   "selftest",   1, 0},
+    {"compiler-codegen",          "selfhost-pure-gs/src-clusters/compiler-codegen/gs_compiler_codegen_pure.elf",              "",           1, 3},
     {"tensor-visual",             "selfhost-pure-gs/src-clusters/tensor-visual/gs_tensor_visual_core.elf",                    "--selftest", 1, 0},
-    {"lang-proof-records",        "selfhost-pure-gs/src-clusters/lang-proof-records/gs_lang_proof_records.elf",               "selftest",   1, 0},
-    {"runtime-io-journal",        "selfhost-pure-gs/src-clusters/runtime-io-journal/gs_runtime_io_journal.elf",               "selftest",   1, 0},
+    {"lang-proof-records",        "selfhost-pure-gs/src-clusters/lang-proof-records/gs_lang_proof_records_pure.elf",          "",           1, 4},
+    {"runtime-io-journal",        "selfhost-pure-gs/src-clusters/runtime-io-journal/gs_runtime_io_journal_pure.elf",          "",           1, 5},
     {"migration-elf-scanner",     "selfhost-pure-gs/src-clusters/migration-elf-scanner/gs_migration_elf_scanner.elf",         "selftest",   1, 0},
     {"raster-png-decode",         "selfhost-pure-gs/src-clusters/raster-png-decode/gs_raster_png_decode.elf",                 "selftest",   1, 0},
     {"doc-generator",             "selfhost-pure-gs/src-clusters/doc-generator/gs_doc_generator.elf",                         "selftest",   1, 0},
