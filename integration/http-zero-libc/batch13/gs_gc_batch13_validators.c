@@ -303,32 +303,19 @@ static int pow_verify(const char *salt, const char *nonce, u64 bits, int *out_ok
         u8 c = (u8)salt[i];
         if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) return 0;
     }
-    u8 msg[128];
-    for (int i = 0; i < 128; i++) msg[i] = 0;
+    u8 msg[96];
     for (u64 i = 0; i < 16; i++) msg[i] = (u8)salt[i];
     msg[16] = ':';
     for (u64 i = 0; i < nlen; i++) msg[17 + i] = (u8)nonce[i];
     u64 total = 17 + nlen;
-    msg[total] = 0x80;
-    u64 bit_len = total * 8ULL;
-    u32 h[8] = {
-        0x6a09e667U, 0xbb67ae85U, 0x3c6ef372U, 0xa54ff53aU,
-        0x510e527fU, 0x9b05688cU, 0x1f83d9abU, 0x5be0cd19U
-    };
-    if (total <= 55) {
-        msg[62] = (u8)((bit_len >> 8) & 0xFFU);
-        msg[63] = (u8)(bit_len & 0xFFU);
-        sha256_compress(h, msg);
-    } else {
-        sha256_compress(h, msg);
-        msg[126] = (u8)((bit_len >> 8) & 0xFFU);
-        msg[127] = (u8)(bit_len & 0xFFU);
-        sha256_compress(h, msg + 64);
-    }
+    u8 digest[32];
+    gs_sha256(msg, total, digest);
     u32 lz = 0;
     for (int i = 0; i < 8; i++) {
-        if (h[i] == 0) lz += 32;
-        else { lz += clz32(h[i]); break; }
+        u32 w = ((u32)digest[i * 4] << 24) | ((u32)digest[i * 4 + 1] << 16) |
+                ((u32)digest[i * 4 + 2] << 8) | (u32)digest[i * 4 + 3];
+        if (w == 0) lz += 32;
+        else { lz += clz32(w); break; }
     }
     *out_lz = lz;
     *out_ok = (lz >= bits) ? 1 : 0;

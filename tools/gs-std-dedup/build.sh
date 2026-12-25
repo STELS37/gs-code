@@ -11,11 +11,15 @@ WORK="$REPO_ROOT/.gs-cache/.build_std_dedup.$$"
 mkdir -p "$WORK"
 trap 'rm -rf "$WORK"' EXIT HUP INT TERM
 
-CFLAGS="-ffreestanding -nostdlib -static -fno-stack-protector -fno-pie -no-pie -fno-asynchronous-unwind-tables -O2 -Wall -Wextra -Wl,--build-id=none -Wl,-z,noexecstack"
+RT_DIR="$REPO_ROOT/selfhost-pure-gs/runtime"
+as --64 "$RT_DIR/gs_rt_fs.s" -o "$WORK/gs_rt_fs.o"
+as --64 "$RT_DIR/gs_rt_arena.s" -o "$WORK/gs_rt_arena.o"
+
+CFLAGS="-ffreestanding -fno-builtin -nostdlib -static -fno-stack-protector -fno-pie -no-pie -fno-asynchronous-unwind-tables -O2 -Wall -Wextra -Werror -Wl,--build-id=none -Wl,-z,noexecstack"
 # shellcheck disable=SC2086
-gcc $CFLAGS "$SRC" -o "$WORK/a.elf"
+gcc $CFLAGS "$SRC" "$WORK/gs_rt_fs.o" "$WORK/gs_rt_arena.o" -o "$WORK/a.elf"
 # shellcheck disable=SC2086
-gcc $CFLAGS "$SRC" -o "$WORK/b.elf"
+gcc $CFLAGS "$SRC" "$WORK/gs_rt_fs.o" "$WORK/gs_rt_arena.o" -o "$WORK/b.elf"
 
 H1="$(sha256sum "$WORK/a.elf" | cut -d' ' -f1)"
 H2="$(sha256sum "$WORK/b.elf" | cut -d' ' -f1)"
