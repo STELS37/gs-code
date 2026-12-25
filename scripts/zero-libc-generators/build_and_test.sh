@@ -1,6 +1,7 @@
 #!/bin/sh
-# Deterministic zero-libc build & verification for gs_audit_zero_deps.elf,
-# gs_verify_zero_deps.elf, gs_verify_release_gate.elf, and gs_verify_selfhost_smoke.elf.
+# Deterministic zero-libc build & verification for zero-libc-generators suite:
+#   gs_audit_zero_deps.elf, gs_verify_zero_deps.elf, gs_verify_release_gate.elf,
+#   gs_verify_selfhost_smoke.elf, gs_verify_unicode_nfc.elf.
 # Links /srv/projects/gs-code/selfhost-pure-gs/runtime/gs_rt_*.s (no libc, no Node, no Python).
 set -eu
 
@@ -47,11 +48,13 @@ build_one gs_audit_zero_deps
 build_one gs_verify_zero_deps
 build_one gs_verify_release_gate
 build_one gs_verify_selfhost_smoke
+build_one gs_verify_unicode_nfc
 
 env -i PATH="" "$DIR/gs_audit_zero_deps.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_zero_deps.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_release_gate.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_selfhost_smoke.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_verify_unicode_nfc.elf" --root "$REPO_ROOT"
 
 # Negative fail-closed tests for gs_audit_zero_deps.elf
 mkdir -p "$WORK/neg_audit/src"
@@ -104,5 +107,16 @@ if env -i PATH="" "$DIR/gs_verify_selfhost_smoke.elf" --root "$REPO_ROOT" --gen-
 fi
 echo "NEG_SMOKE_FAIL_CLOSED=2/2_PASS"
 
-(cd "$DIR" && sha256sum gs_audit_zero_deps.c gs_verify_zero_deps.c gs_verify_release_gate.c gs_verify_selfhost_smoke.c build_and_test.sh MANIFEST.md gs_audit_zero_deps.elf gs_verify_zero_deps.elf gs_verify_release_gate.elf gs_verify_selfhost_smoke.elf > SHA256SUMS && chmod 0644 SHA256SUMS && sha256sum -c SHA256SUMS)
+# Negative fail-closed tests for gs_verify_unicode_nfc.elf
+mkdir -p "$WORK/neg_nfc_missing/src/selfhost"
+if env -i PATH="" "$DIR/gs_verify_unicode_nfc.elf" --root "$WORK/neg_nfc_missing" > "$WORK/neg_nfc_missing.out"; then
+  echo "ERR: gs_verify_unicode_nfc expected exit 1 on missing file" >&2; exit 1
+fi
+printf '// BEGIN GENERATED UCD 17.0 TABLES\n// bad pin\nfn nfc_ccc(c:int)->int = ((c;\n// END GENERATED UCD 17.0 TABLES\n' > "$WORK/neg_nfc_missing/src/selfhost/unicode-nfc.gs"
+if env -i PATH="" "$DIR/gs_verify_unicode_nfc.elf" --root "$WORK/neg_nfc_missing" > "$WORK/neg_nfc_bad.out"; then
+  echo "ERR: gs_verify_unicode_nfc expected exit 1 on bad pin/parens" >&2; exit 1
+fi
+echo "NEG_UNICODE_NFC_FAIL_CLOSED=2/2_PASS"
+
+(cd "$DIR" && sha256sum gs_audit_zero_deps.c gs_verify_zero_deps.c gs_verify_release_gate.c gs_verify_selfhost_smoke.c gs_verify_unicode_nfc.c build_and_test.sh MANIFEST.md gs_audit_zero_deps.elf gs_verify_zero_deps.elf gs_verify_release_gate.elf gs_verify_selfhost_smoke.elf gs_verify_unicode_nfc.elf > SHA256SUMS && chmod 0644 SHA256SUMS && sha256sum -c SHA256SUMS)
 echo "GS_ZERO_LIBC_GENERATORS_BUILD_AND_TEST=PASS"

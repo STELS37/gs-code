@@ -725,4 +725,17 @@ if [ -x "$ZLG_DIR/gs_verify_release_gate.elf" ]; then
     echo "GS_RELEASE_GATE=FAIL"
   fi
 fi
+if [ -x "$ZLG_DIR/gs_verify_selfhost_smoke.elf" ]; then
+  if [ "${GS_RUN_SMOKE:-0}" = "1" ]; then
+    if "$ENV_EXEC" "$ZLG_DIR/gs_verify_selfhost_smoke.elf" --root "$ROOT" >/dev/null 2>&1; then
+      echo "GS_SELFHOST_SMOKE=PASS"
+    else
+      echo "GS_SELFHOST_SMOKE=FAIL"
+    fi
+  elif "$ENV_EXEC" "$ZLG_DIR/gs_verify_selfhost_smoke.elf" --check-elf64 "$ZLG_DIR/gs_verify_selfhost_smoke.elf" >/dev/null 2>&1; then
+    echo "GS_SELFHOST_SMOKE_BIN=PASS"
+  else
+    echo "GS_SELFHOST_SMOKE_BIN=FAIL"
+  fi
+fi
 echo "=== READ AGENTS.md FOR FULL CONTEXT & SAFETY FENCES ==="
