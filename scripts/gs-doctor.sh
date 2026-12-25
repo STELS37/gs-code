@@ -79,7 +79,7 @@ S1_S5_CUR=$(sum_sizes \
 echo "STACK_CURRENT s1_s5=${S1_S5_CUR}B"
 NEW_STACK_ACTION=""
 for d in $(ls -d "$REV_ROOT"/stack*-rc 2>/dev/null | sort -V -r 2>/dev/null | sed -n '1,6p'); do
-  name=$(basename "$d")
+  name=${d##*/}
   if [ -f "$d/SHA256SUMS" ] && [ -f "$d/gen4/native-source-inventory-builder-linux.elf" ]; then
     cand_sz=$(sum_sizes \
       "$d"/gen4/native-source-inventory-builder-linux.elf \
@@ -111,7 +111,7 @@ check_app_gap() {
     if [ -f "$d/SHA256SUMS" ] && ! (cd "$d" && sha256sum -c --quiet SHA256SUMS >/dev/null 2>&1); then
       continue
     fi
-    best_dir=$(basename "$d")
+    best_dir=${d##*/}
     best_file="$f"
     break
   done
@@ -119,7 +119,7 @@ check_app_gap() {
     h1=$(sha256_file "$best_file")
     h2=$(sha256_file "$dst")
     if [ "$h1" != "$h2" ]; then
-      printf 'APP %-20s UPGRADE_AVAILABLE main=%sB <- %s (%s)\n' "$name" "$cur_sz" "$best_dir" "$(basename "$best_file")"
+      printf 'APP %-20s UPGRADE_AVAILABLE main=%sB <- %s (%s)\n' "$name" "$cur_sz" "$best_dir" "${best_file##*/}"
       UPGRADES=$((UPGRADES + 1))
       return 0
     fi
@@ -153,16 +153,28 @@ DOC_GATE_ELF="$BIN_DIR/gs_doctor_gate_w2.elf"
 DOC_RC=0
 if [ -x "$DOC_GATE_ELF" ]; then
   CAND_FLAG=0; [ -n "$NEW_STACK_ACTION" ] && CAND_FLAG=1
-  APPS_PRESENT=$(ls "$APPS_DIR"/*/main.gs 2>/dev/null | wc -l | tr -d ' ')
+  APPS_PRESENT=0
+  for _af in "$APPS_DIR"/*/main.gs; do
+    [ -f "$_af" ] && APPS_PRESENT=$((APPS_PRESENT + 1))
+  done
   HEAD_OK=0; [ "$HEAD_SHA" != "unknown" ] && HEAD_OK=1
   DOC_RC=$(pack_i64 "$FORBIDDEN_FILES" "$FORBIDDEN_TOOLS" "$TRACKED_BACKUP" "$TMP_RESIDUE" "$GUARD_OK" "$GUARD_MISSING" "$S1_S5_CUR" "$CAND_FLAG" "$CAND_FLAG" 0 "$UPGRADES" 6 "$APPS_PRESENT" "$HEAD_OK" 0 1 | env -i PATH="" "$DOC_GATE_ELF" | od -An -td8 -N8 | tr -d ' \n\t')
   echo "GS_DOCTOR_GATE_RC=$DOC_RC"
 fi
+BIN_CNT=0
+for _bf in "$BIN_DIR"/*.elf; do
+  [ -f "$_bf" ] && BIN_CNT=$((BIN_CNT + 1))
+done
+DISP_RC=0
 CLI_DISP_ELF="$BIN_DIR/gs_cli_dispatch_w10.elf"
 if [ -x "$CLI_DISP_ELF" ]; then
-  BIN_CNT=$(ls -1 "$BIN_DIR"/*.elf 2>/dev/null | wc -l | tr -d ' ')
   DISP_RC=$(pack_i64 2 0 0 5 0 41 0 "$FORBIDDEN_FILES" "$TRACKED_BACKUP" "$BIN_CNT" 262 1 0 1 1 1 | env -i PATH="" "$CLI_DISP_ELF" | od -An -td8 -N8 | tr -d ' \n\t')
   echo "GS_CLI_DISPATCH_W10_RC=$DISP_RC"
+fi
+CU_ELIM_ELF="$BIN_DIR/gs_coreutils_elim_w12.elf"
+if [ -x "$CU_ELIM_ELF" ]; then
+  CU_ELIM_RC=$(pack_i64 3 2 41 36 0 0 "$FORBIDDEN_FILES" "$FORBIDDEN_TOOLS" 0 "$FORBIDDEN_FILES" "$TRACKED_BACKUP" "$BIN_CNT" 271 "$DISP_RC" 0 1 | env -i PATH="" "$CU_ELIM_ELF" | od -An -td8 -N8 | tr -d ' \n\t')
+  echo "GS_COREUTILS_ELIM_W12_RC=$CU_ELIM_RC"
 fi
 IDX=1
 if [ "$DOC_RC" = "801" ] || [ "$DOC_RC" = "802" ] || [ "$DOC_RC" = "803" ] || [ "$FORBIDDEN_FILES" -gt 0 ] || [ "$FORBIDDEN_TOOLS" -gt 0 ] || [ "$TRACKED_BACKUP" -gt 0 ]; then

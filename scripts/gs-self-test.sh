@@ -439,5 +439,17 @@ assert_bin "pxhyw11_1326" "$PXHY_W11_ELF" 1326 8 0 0 0 0 0 0 0 0 1 0 8 0 29 262 
 assert_bin "pxhyw11_1327" "$PXHY_W11_ELF" 1327 8 0 0 0 0 0 0 0 0 0 0 7 0 29 262 1
 assert_bin "pxhyw11_1328" "$PXHY_W11_ELF" 1328 8 0 0 0 0 0 0 0 0 0 0 8 0 28 262 1
 
+# 29. gs_coreutils_elim_w12.elf (16q: 9 tests, 0 + 1341..1348)
+CUEL_W12_ELF="$BIN_DIR/gs_coreutils_elim_w12.elf"
+assert_bin "cuelw12_pass" "$CUEL_W12_ELF" 0    3 2 41 36 0 0 0 0 0 0 0 30 271 0 0 1
+assert_bin "cuelw12_1341" "$CUEL_W12_ELF" 1341 2 2 41 36 0 0 0 0 0 0 0 30 271 0 0 1
+assert_bin "cuelw12_1342" "$CUEL_W12_ELF" 1342 3 1 41 36 0 0 0 0 0 0 0 30 271 0 0 1
+assert_bin "cuelw12_1343" "$CUEL_W12_ELF" 1343 3 2 41 42 0 0 0 0 0 0 0 30 271 0 0 1
+assert_bin "cuelw12_1344" "$CUEL_W12_ELF" 1344 3 2 41 36 1 0 0 0 0 0 0 30 271 0 0 1
+assert_bin "cuelw12_1345" "$CUEL_W12_ELF" 1345 3 2 41 36 0 0 1 0 0 0 0 30 271 0 0 1
+assert_bin "cuelw12_1346" "$CUEL_W12_ELF" 1346 3 2 41 36 0 0 0 0 1 0 0 30 271 0 0 1
+assert_bin "cuelw12_1347" "$CUEL_W12_ELF" 1347 3 2 41 36 0 0 0 0 0 0 0 29 271 0 0 1
+assert_bin "cuelw12_1348" "$CUEL_W12_ELF" 1348 3 2 41 36 0 0 0 0 0 0 0 30 271 1 0 1
+
 printf 'GS_NATIVE_SELF_TEST=%s/%s_PASS (fail=%s)\n' "$PASS" "$((PASS + FAIL))" "$FAIL"
 [ "$FAIL" = "0" ] || exit 1
