@@ -9,7 +9,9 @@ import tkinter as tk
 from tkinter import ttk
 from tkinter import font as tkfont
 from native_layout import GridLayout, DEFAULT_MINIMUM, DEFAULT_GAP, semantic_hash as LAYOUT_HASH
-from native_visual_composition import resolve_composition
+def resolve_composition(plan, ids, width, measure, visible):
+    """Fail-closed stub: src/native_visual_composition.py was retired (f7be4385)."""
+    return dict(status="unresolved", diagnostics=[dict(reason="E_MODULE_REMOVED: native_visual_composition retired")])
 from native_vector import VectorShape, semantic_hash as VECTOR_HASH
 from native_motion import Motion, MotionIndex, semantic_hash as MOTION_HASH
 from native_affine import AffineShape, SLOTS as AFFINE_SLOTS, semantic_hash as AFFINE_HASH
