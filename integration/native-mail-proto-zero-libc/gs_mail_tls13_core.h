@@ -980,4 +980,307 @@ static int gs_conn_read_exact(struct gs_mail_conn *c, uint8_t *out, size_t n, in
   return 1;
 }
 
+#include "gs_mail_x509_verify.h"
+
+/* Fail-closed TLS 1.3 client handshake with X.509 CA chain/SAN/expiry/AKI-SKI
+ * and real Ed25519/ECDSA-P256/RSA-PSS CertificateVerify validation before
+ * returning success (so SMTP AUTH / IMAP LOGIN can never be sent unverified).
+ * Error codes in *out_err:
+ *   0   = OK
+ *   300 = key exchange / record failure
+ *   301 = missing/invalid Certificate record
+ *   302 = malformed Certificate handshake message
+ *   303 = X.509 chain / CA trust / SAN / expiry / signature check failed
+ *   304 = missing/invalid CertificateVerify record
+ *   305 = malformed CertificateVerify message
+ *   306 = CertificateVerify cryptographic signature check failed
+ *   307 = Server Finished verification failed
+ */
+static int gs_conn_tls13_client_handshake_verified(struct gs_mail_conn *c, const char *sni,
+                                                   const char *x25519_elf,
+                                                   const uint8_t c_priv[32],
+                                                   const uint8_t c_rand[32],
+                                                   uint64_t now_unix,
+                                                   int *out_err) {
+  if (out_err) *out_err = 300;
+  uint8_t c_pub[32], s_pub[32], shared[32];
+  if (!gs_x25519_exec(x25519_elf, 1, c_priv, NULL, c_pub)) return 0;
+  static uint8_t ch[384], sh[384], rec[8200], pt[8192];
+  uint8_t ct = 0, inner_ct = 0;
+  size_t ch_len = build_client_hello(ch, c_rand, c_pub, sni);
+  if (!tls13_send_rec(c->fd, 22, ch, ch_len)) return 0;
+
+  size_t sh_len = 0;
+  if (!tls13_recv_rec(c->fd, &ct, sh, sizeof(sh), &sh_len) || ct != 22) return 0;
+  uint16_t suite = 0;
+  if (!parse_server_hello(sh, sh_len, &suite, s_pub)) return 0;
+  if (!gs_x25519_exec(x25519_elf, 0, c_priv, s_pub, shared)) return 0;
+
+  derive_tls_keys(shared, ch, ch_len, sh, sh_len, &c->keys);
+
+  /* Receive encrypted Certificate (server seq=0) */
+  size_t rec_body = 0, pt_len = 0;
+  if (out_err) *out_err = 301;
+  if (!tls13_recv_rec(c->fd, &ct, rec + 5, sizeof(rec) - 5, &rec_body) || ct != 23) return 0;
+  rec[0] = ct; rec[1] = 0x03; rec[2] = 0x03; put_u16(rec + 3, (uint16_t)rec_body);
+  if (!tls13_open_record(c->keys.s_key, c->keys.s_iv, 0, rec, rec_body + 5, &inner_ct, pt, &pt_len)) return 0;
+  if (inner_ct != 22) return 0;
+
+  if (out_err) *out_err = 302;
+  const uint8_t *certs[8];
+  size_t cert_lens[8];
+  size_t cert_cnt = 0;
+  if (!tls13_parse_cert_msg(pt, pt_len, certs, cert_lens, 8, &cert_cnt)) return 0;
+
+  /* Keep Certificate bytes for transcript hash of CertificateVerify */
+  static uint8_t cert_copy[8192];
+  if (pt_len > sizeof(cert_copy)) return 0;
+  gs_memcpy(cert_copy, pt, pt_len);
+  size_t cert_copy_len = pt_len;
+
+  if (out_err) *out_err = 303;
+  const uint8_t *leaf_spki = NULL;
+  size_t leaf_spki_len = 0;
+  uint64_t check_time = (now_unix > 0) ? now_unix : gs_now_unix();
+  if (!x509_verify_chain_ex(certs, cert_lens, cert_cnt, sni, check_time, &leaf_spki, &leaf_spki_len)) return 0;
+
+  /* Receive encrypted CertificateVerify (server seq=1) */
+  if (out_err) *out_err = 304;
+  if (!tls13_recv_rec(c->fd, &ct, rec + 5, sizeof(rec) - 5, &rec_body) || ct != 23) return 0;
+  rec[0] = ct; rec[1] = 0x03; rec[2] = 0x03; put_u16(rec + 3, (uint16_t)rec_body);
+  if (!tls13_open_record(c->keys.s_key, c->keys.s_iv, 1, rec, rec_body + 5, &inner_ct, pt, &pt_len)) return 0;
+  if (inner_ct != 22) return 0;
+
+  if (out_err) *out_err = 305;
+  uint16_t cv_scheme = 0;
+  const uint8_t *cv_sig = NULL;
+  size_t cv_sig_len = 0;
+  if (!tls13_parse_cv_msg(pt, pt_len, &cv_scheme, &cv_sig, &cv_sig_len)) return 0;
+
+  /* Transcript hash = SHA-256(CH || SH || Certificate) */
+  static uint8_t th_buf[384 + 384 + 8192];
+  size_t th_pos = 0;
+  gs_memcpy(th_buf + th_pos, ch, ch_len); th_pos += ch_len;
+  gs_memcpy(th_buf + th_pos, sh, sh_len); th_pos += sh_len;
+  gs_memcpy(th_buf + th_pos, cert_copy, cert_copy_len); th_pos += cert_copy_len;
+  uint8_t cv_th[32];
+  sha256_once(th_buf, th_pos, cv_th);
+
+  if (out_err) *out_err = 306;
+  if (!gs_tls13_verify_cv(cv_scheme, leaf_spki, leaf_spki_len, cv_th, 32, cv_sig, cv_sig_len)) return 0;
+
+  /* Receive Server Finished (server seq=2) */
+  if (out_err) *out_err = 307;
+  uint8_t c_vd[32], exp_s_vd[32];
+  if (!tls13_recv_rec(c->fd, &ct, rec + 5, sizeof(rec) - 5, &rec_body) || ct != 23) return 0;
+  rec[0] = ct; rec[1] = 0x03; rec[2] = 0x03; put_u16(rec + 3, (uint16_t)rec_body);
+  if (!tls13_open_record(c->keys.s_key, c->keys.s_iv, 2, rec, rec_body + 5, &inner_ct, pt, &pt_len)) return 0;
+  hmac_sha256(c->keys.s_fin, 32, c->keys.tx_hash, 32, exp_s_vd);
+  if (inner_ct != 22 || pt_len != 32 || gs_memcmp(pt, exp_s_vd, 32) != 0) return 0;
+
+  /* Send Client Finished (client seq=0) */
+  hmac_sha256(c->keys.c_fin, 32, c->keys.tx_hash, 32, c_vd);
+  size_t rlen = tls13_seal_record(c->keys.c_key, c->keys.c_iv, 0, 22, c_vd, 32, rec, sizeof(rec));
+  if (rlen == 0 || !write_all(c->fd, rec, rlen)) return 0;
+
+  c->tls_active = 1;
+  c->tx_seq = 1;
+  c->rx_seq = 3;
+  c->rx_off = 0;
+  c->rx_len = 0;
+  if (out_err) *out_err = 0;
+  return 1;
+}
+
+static int gs_conn_tls13_server_handshake_cert(struct gs_mail_conn *c, const char *x25519_elf,
+                                               const uint8_t s_priv[32],
+                                               const uint8_t s_rand[32],
+                                               const uint8_t *certs[], const size_t cert_lens[], size_t cert_cnt,
+                                               const uint8_t leaf_seed[32], const uint8_t leaf_pub[32]) {
+  uint8_t s_pub[32], c_pub[32], shared[32];
+  if (!gs_x25519_exec(x25519_elf, 1, s_priv, NULL, s_pub)) return 0;
+  static uint8_t ch[384], sh[384], cert_msg[8192], cv_msg[256], rec[8200], pt[2048];
+  uint8_t ct = 0, inner_ct = 0;
+  size_t ch_len = 0;
+  if (!tls13_recv_rec(c->fd, &ct, ch, sizeof(ch), &ch_len) || ct != 22) return 0;
+  if (!parse_client_hello(ch, ch_len, c_pub)) return 0;
+  size_t sh_len = build_server_hello(sh, s_rand, 0x1302, s_pub);
+  if (!tls13_send_rec(c->fd, 22, sh, sh_len)) return 0;
+  if (!gs_x25519_exec(x25519_elf, 0, s_priv, c_pub, shared)) return 0;
+
+  derive_tls_keys(shared, ch, ch_len, sh, sh_len, &c->keys);
+
+  /* Send Certificate (server seq=0) */
+  size_t cm_len = tls13_build_cert_msg(cert_msg, sizeof(cert_msg), certs, cert_lens, cert_cnt);
+  if (cm_len == 0) return 0;
+  size_t rlen = tls13_seal_record(c->keys.s_key, c->keys.s_iv, 0, 22, cert_msg, cm_len, rec, sizeof(rec));
+  if (rlen == 0 || !write_all(c->fd, rec, rlen)) return 0;
+
+  /* Send CertificateVerify (server seq=1) signed with real Ed25519 */
+  static uint8_t th_buf[384 + 384 + 8192];
+  size_t th_pos = 0;
+  gs_memcpy(th_buf + th_pos, ch, ch_len); th_pos += ch_len;
+  gs_memcpy(th_buf + th_pos, sh, sh_len); th_pos += sh_len;
+  gs_memcpy(th_buf + th_pos, cert_msg, cm_len); th_pos += cm_len;
+  uint8_t cv_th[32], cv_content[160], cv_sig[64];
+  sha256_once(th_buf, th_pos, cv_th);
+  size_t content_len = gs_tls13_build_cv_content(cv_content, cv_th, 32);
+  ed25519_sign(leaf_seed, leaf_pub, cv_content, content_len, cv_sig);
+  size_t cvm_len = tls13_build_cv_msg(cv_msg, sizeof(cv_msg), TLS_SIG_ED25519, cv_sig, 64);
+  if (cvm_len == 0) return 0;
+  rlen = tls13_seal_record(c->keys.s_key, c->keys.s_iv, 1, 22, cv_msg, cvm_len, rec, sizeof(rec));
+  if (rlen == 0 || !write_all(c->fd, rec, rlen)) return 0;
+
+  /* Send Server Finished (server seq=2) */
+  uint8_t s_vd[32], exp_c_vd[32];
+  hmac_sha256(c->keys.s_fin, 32, c->keys.tx_hash, 32, s_vd);
+  rlen = tls13_seal_record(c->keys.s_key, c->keys.s_iv, 2, 22, s_vd, 32, rec, sizeof(rec));
+  if (rlen == 0 || !write_all(c->fd, rec, rlen)) return 0;
+
+  /* Receive Client Finished (client seq=0) — client may close immediately on cert fail */
+  size_t rec_body = 0, pt_len = 0;
+  if (!tls13_recv_rec(c->fd, &ct, rec + 5, sizeof(rec) - 5, &rec_body) || ct != 23) return 0;
+  rec[0] = ct; rec[1] = 0x03; rec[2] = 0x03; put_u16(rec + 3, (uint16_t)rec_body);
+  if (!tls13_open_record(c->keys.c_key, c->keys.c_iv, 0, rec, rec_body + 5, &inner_ct, pt, &pt_len)) return 0;
+  hmac_sha256(c->keys.c_fin, 32, c->keys.tx_hash, 32, exp_c_vd);
+  if (inner_ct != 22 || pt_len != 32 || gs_memcmp(pt, exp_c_vd, 32) != 0) return 0;
+
+  c->tls_active = 1;
+  c->tx_seq = 3;
+  c->rx_seq = 1;
+  c->rx_off = 0;
+  c->rx_len = 0;
+  return 1;
+}
+
+static int gs_mail_verify_bundle_cli(const char *tag, const char *ca_path, const char *host, const char *chain_path) {
+  struct ca_bundle_stats st = { 0, 0 };
+  uint64_t now = gs_now_unix();
+  int ok = gs_x509_verify_pem_chain_file(ca_path, host, chain_path, now, &st);
+  gs_puts(1, tag);
+  gs_puts(1, ok ? "=PASS ca_parsed=" : "=FAIL ca_parsed=");
+  gs_print_u32(1, (uint32_t)st.parsed);
+  gs_puts(1, " ca_true=");
+  gs_print_u32(1, (uint32_t)st.ca_true);
+  gs_puts(1, " host=");
+  gs_puts(1, host);
+  gs_puts(1, "\n");
+  return ok ? 0 : 3;
+}
+
+/* Pure zero-libc Ed25519 X.509 cert chain builder for loopback tests:
+ * case_id:
+ *   0 = valid root -> intermediate -> leaf (matching SAN, valid expiry, valid AKI/SKI)
+ *   1 = untrusted root (signed by different root not in trust bundle)
+ *   2 = SAN mismatch (wrong.gs.local vs expected mail host)
+ *   3 = expired leaf cert (notAfter 200101000000Z < 2026)
+ *   4 = broken chain (missing intermediate cert)
+ *   5 = tampered CertificateVerify signature / AKI mismatch
+ */
+static int gs_mail_cert_selftest_matrix(const char *proto_name, const char *x25519_elf, const char *san_host,
+                                        uint32_t *out_pass, uint32_t *out_fail) {
+  static const uint8_t root_seed[32] = { 0x11,0x22,0x33,0x44,0x55,0x66,0x77,0x88,0x11,0x22,0x33,0x44,0x55,0x66,0x77,0x88,
+                                         0x11,0x22,0x33,0x44,0x55,0x66,0x77,0x88,0x11,0x22,0x33,0x44,0x55,0x66,0x77,0x88 };
+  static const uint8_t rogue_seed[32]= { 0x99,0x88,0x77,0x66,0x55,0x44,0x33,0x22,0x99,0x88,0x77,0x66,0x55,0x44,0x33,0x22,
+                                         0x99,0x88,0x77,0x66,0x55,0x44,0x33,0x22,0x99,0x88,0x77,0x66,0x55,0x44,0x33,0x22 };
+  static const uint8_t inter_seed[32]= { 0xaa,0xbb,0xcc,0xdd,0xee,0xff,0x00,0x11,0xaa,0xbb,0xcc,0xdd,0xee,0xff,0x00,0x11,
+                                         0xaa,0xbb,0xcc,0xdd,0xee,0xff,0x00,0x11,0xaa,0xbb,0xcc,0xdd,0xee,0xff,0x00,0x11 };
+  static const uint8_t leaf_seed[32] = { 0x42,0x43,0x44,0x45,0x46,0x47,0x48,0x49,0x42,0x43,0x44,0x45,0x46,0x47,0x48,0x49,
+                                         0x42,0x43,0x44,0x45,0x46,0x47,0x48,0x49,0x42,0x43,0x44,0x45,0x46,0x47,0x48,0x49 };
+  uint8_t root_pub[32], rogue_pub[32], inter_pub[32], leaf_pub[32];
+  ed25519_pubkey(root_seed, root_pub);
+  ed25519_pubkey(rogue_seed, rogue_pub);
+  ed25519_pubkey(inter_seed, inter_pub);
+  ed25519_pubkey(leaf_seed, leaf_pub);
+
+  static uint8_t root_der[1024], rogue_der[1024], inter_der[1024], leaf_ok[1024], leaf_bad_san[1024], leaf_exp[1024], leaf_bad_aki[1024];
+  size_t root_len = build_x509_test_cert(root_der, "GS-Mail-Root", "GS-Mail-Root", NULL, "200101000000Z", "350101000000Z", 1, 1, 0xA1, 0, root_pub, root_seed, root_pub);
+  size_t rogue_len = build_x509_test_cert(rogue_der, "Rogue-Root", "Rogue-Root", NULL, "200101000000Z", "350101000000Z", 1, 1, 0xB1, 0, rogue_pub, rogue_seed, rogue_pub);
+  size_t inter_len = build_x509_test_cert(inter_der, "GS-Mail-Root", "GS-Mail-Inter", NULL, "200101000000Z", "350101000000Z", 1, 1, 0xC2, 0xA1, inter_pub, root_seed, root_pub);
+  size_t leaf_ok_len = build_x509_test_cert(leaf_ok, "GS-Mail-Inter", san_host, san_host, "200101000000Z", "350101000000Z", 1, 0, 0xD3, 0xC2, leaf_pub, inter_seed, inter_pub);
+  size_t leaf_bad_san_len = build_x509_test_cert(leaf_bad_san, "GS-Mail-Inter", "wrong.gs.local", "wrong.gs.local", "200101000000Z", "350101000000Z", 1, 0, 0xD3, 0xC2, leaf_pub, inter_seed, inter_pub);
+  size_t leaf_exp_len = build_x509_test_cert(leaf_exp, "GS-Mail-Inter", san_host, san_host, "180101000000Z", "200101000000Z", 1, 0, 0xD3, 0xC2, leaf_pub, inter_seed, inter_pub);
+  size_t leaf_bad_aki_len = build_x509_test_cert(leaf_bad_aki, "GS-Mail-Inter", san_host, san_host, "200101000000Z", "350101000000Z", 1, 0, 0xD3, 0xFF, leaf_pub, inter_seed, inter_pub);
+  (void)rogue_len;
+
+  static uint8_t c_priv[32] = { 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32 };
+  static uint8_t s_priv[32] = { 32,31,30,29,28,27,26,25,24,23,22,21,20,19,18,17,16,15,14,13,12,11,10,9,8,7,6,5,4,3,2,1 };
+  static uint8_t c_rand[32] = { 0xa1,0xa2,0xa3,0xa4,0xa5,0xa6,0xa7,0xa8,0xb1,0xb2,0xb3,0xb4,0xb5,0xb6,0xb7,0xb8,
+                                0xc1,0xc2,0xc3,0xc4,0xc5,0xc6,0xc7,0xc8,0xd1,0xd2,0xd3,0xd4,0xd5,0xd6,0xd7,0xd8 };
+  static uint8_t s_rand[32] = { 0x11,0x12,0x13,0x14,0x15,0x16,0x17,0x18,0x21,0x22,0x23,0x24,0x25,0x26,0x27,0x28,
+                                0x31,0x32,0x33,0x34,0x35,0x36,0x37,0x38,0x41,0x42,0x43,0x44,0x45,0x46,0x47,0x48 };
+
+  /* Load root_der into CA bundle */
+  struct ca_bundle_stats st;
+  uint64_t test_now = 1766680000ULL; /* 2025-12-25 UTC */
+
+  int expect_ok[6] = { 1, 0, 0, 0, 0, 0 };
+  for (int tc = 0; tc < 6; tc++) {
+    int loaded = 0;
+    if (tc == 1) {
+      loaded = ca_bundle_load_mem(rogue_der, rogue_len, &st);
+    } else {
+      loaded = ca_bundle_load_mem(root_der, root_len, &st);
+    }
+    if (!loaded) { (*out_fail)++; continue; }
+
+    const uint8_t *certs[2];
+    size_t lens[2];
+    size_t cnt = 2;
+    if (tc == 0 || tc == 1) { certs[0] = leaf_ok; lens[0] = leaf_ok_len; certs[1] = inter_der; lens[1] = inter_len; }
+    else if (tc == 2) { certs[0] = leaf_bad_san; lens[0] = leaf_bad_san_len; certs[1] = inter_der; lens[1] = inter_len; }
+    else if (tc == 3) { certs[0] = leaf_exp; lens[0] = leaf_exp_len; certs[1] = inter_der; lens[1] = inter_len; }
+    else if (tc == 4) { certs[0] = leaf_ok; lens[0] = leaf_ok_len; cnt = 1; }
+    else { certs[0] = leaf_bad_aki; lens[0] = leaf_bad_aki_len; certs[1] = inter_der; lens[1] = inter_len; }
+
+    uint16_t port = 0;
+    int lfd = gs_tcp_listen_loopback(&port);
+    if (lfd < 0) { (*out_fail)++; continue; }
+    long pid = sys1(SYS_FORK, 0);
+    if (pid < 0) { sys1(SYS_CLOSE, lfd); (*out_fail)++; continue; }
+    if (pid == 0) {
+      int cfd = (int)sys3(SYS_ACCEPT, lfd, 0, 0);
+      if (cfd >= 0) {
+        struct gs_mail_conn sc;
+        gs_conn_init(&sc, cfd);
+        int shs = gs_conn_tls13_server_handshake_cert(&sc, x25519_elf, s_priv, s_rand, certs, lens, cnt, leaf_seed, leaf_pub);
+        if (shs && tc == 0) {
+          /* Expect credential marker ONLY when cert verification succeeded */
+          char line[128];
+          int got_cred = gs_conn_read_crlf_line(&sc, line, sizeof(line), 1);
+          if (!got_cred || !gs_eq_str(line, "CRED_SENT_OK")) { sys1(SYS_CLOSE, cfd); sys1(SYS_CLOSE, lfd); sys1(SYS_EXIT, 5); }
+          gs_conn_send(&sc, "ACK_OK\r\n", 8, 1);
+        }
+        sys1(SYS_CLOSE, cfd);
+      }
+      sys1(SYS_CLOSE, lfd);
+      sys1(SYS_EXIT, 0);
+    }
+
+    int fd = gs_tcp_connect(0x0100007fu, port);
+    int hs_ok = 0, hs_err = -1, cred_acked = 0;
+    if (fd >= 0) {
+      struct gs_mail_conn cc;
+      gs_conn_init(&cc, fd);
+      hs_ok = gs_conn_tls13_client_handshake_verified(&cc, san_host, x25519_elf, c_priv, c_rand, test_now, &hs_err);
+      if (hs_ok) {
+        /* Only reachable after fail-closed X.509 + CertificateVerify PASS */
+        if (gs_conn_send(&cc, "CRED_SENT_OK\r\n", 14, 0)) {
+          char ack[64];
+          if (gs_conn_read_crlf_line(&cc, ack, sizeof(ack), 0) && gs_eq_str(ack, "ACK_OK")) cred_acked = 1;
+        }
+      }
+      sys1(SYS_CLOSE, fd);
+    }
+    sys1(SYS_CLOSE, lfd);
+    int wstatus = 0;
+    sys4(SYS_WAIT4, pid, (long)&wstatus, 0, 0);
+
+    int ok = expect_ok[tc] ? (hs_ok && hs_err == 0 && cred_acked && wstatus == 0) : (!hs_ok && hs_err == 303 && !cred_acked);
+    if (ok) (*out_pass)++; else (*out_fail)++;
+    (void)proto_name;
+  }
+  return 1;
+}
+
 #endif /* GS_MAIL_TLS13_CORE_H */

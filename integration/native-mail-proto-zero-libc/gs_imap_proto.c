@@ -380,7 +380,10 @@ static int run_imap_selftest(const char *x25519_elf) {
   CHECK(run_imap_loopback_case(4, x25519_elf, 41, 0));  /* Oversized literal rejected */
   CHECK(run_imap_loopback_case(5, x25519_elf, 21, 0));  /* GCM tag tamper rejected */
 
-  /* 4. Negative connect-refused check */
+  /* 4. Real X.509 CA trust bundle + chain + SAN + expiry + AKI/SKI + Ed25519 CertificateVerify loopback tests */
+  gs_mail_cert_selftest_matrix("IMAP", x25519_elf, "imap.gs.local", &pass, &fail);
+
+  /* 5. Negative connect-refused check */
   CHECK(gs_tcp_connect(0x0100007fu, 1) < 0);
 
   gs_puts(1, "GS_IMAP_PROTO_SELFTEST=");
@@ -397,6 +400,9 @@ void _start_c(long *sp) {
   if (argc == 3 && gs_eq_str(argv[1], "--loopback-selftest")) {
     sys1(SYS_EXIT, run_imap_selftest(argv[2]));
   }
+  if (argc == 5 && gs_eq_str(argv[1], "--verify-bundle")) {
+    sys1(SYS_EXIT, gs_mail_verify_bundle_cli("GS_IMAP_CERT_VERIFY", argv[2], argv[3], argv[4]));
+  }
   if (argc == 4 && gs_eq_str(argv[1], "--probe-tcp")) {
     uint32_t ip = 0; uint16_t port = 0;
     if (!gs_parse_ipv4_be(argv[2], &ip) || !gs_parse_u16_port(argv[3], &port)) sys1(SYS_EXIT, 2);
@@ -405,7 +411,7 @@ void _start_c(long *sp) {
     sys1(SYS_CLOSE, fd);
     sys1(SYS_EXIT, 0);
   }
-  gs_puts(2, "usage: gs_imap_proto.elf --loopback-selftest <x25519_protocol.elf>\n");
+  gs_puts(2, "usage: gs_imap_proto.elf --loopback-selftest <x25519_protocol.elf> | --verify-bundle <ca_pem> <host> <chain_pem> | --probe-tcp <ip> <port>\n");
   sys1(SYS_EXIT, 2);
 }
 
