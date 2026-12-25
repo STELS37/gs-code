@@ -119,19 +119,21 @@ static int find_root(char *root, u64 cap) {
     return -1;
 }
 
-static void mkdir_p(const char *path) {
+static int mkdir_p(const char *path) {
     char tmp[1024];
     u64 n = slen(path);
-    if (n == 0 || n >= sizeof(tmp)) return;
+    if (n == 0 || n >= sizeof(tmp)) return -1;
     for (u64 i = 0; i <= n; i++) tmp[i] = path[i];
     for (u64 i = 1; i < n; i++) {
         if (tmp[i] == '/') {
             tmp[i] = 0;
-            sys_mkdirat(tmp, 0755);
+            i64 r = sys_mkdirat(tmp, 0700);
+            if (r < 0 && r != EEXIST) return -1;
             tmp[i] = '/';
         }
     }
-    sys_mkdirat(tmp, 0755);
+    i64 r = sys_mkdirat(tmp, 0700);
+    return (r == 0 || r == EEXIST) ? 0 : -1;
 }
 
 /* Call Pure-GS service_scaffold.elf with empty envp={0} */
@@ -294,7 +296,7 @@ static int cmd_new_service(const char *root, const char *name, const char *tdir,
     char out_elf_ext[1024];
     if (join2(out_elf_ext, sizeof(out_elf_ext), out_elf, ".elf") < 0) return 1;
 
-    mkdir_p(bin_dir);
+    if (mkdir_p(bin_dir) < 0) { w_str(2, "GS_NEW_SERVICE=FAIL mkdir_bin_dir\n"); return 1; }
     i64 fd = sys_openat(main_gs, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW, 0644);
     if (fd < 0) { w_str(2, "GS_NEW_SERVICE=FAIL write_main_gs\n"); return 1; }
     w_str((int)fd, MAIN_GS_TEMPLATE);

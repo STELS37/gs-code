@@ -21,6 +21,7 @@ extern void gs_hex_encode(const u8 *src, u64 len, u8 *dst);
 #define O_CREAT       0x40U
 #define O_EXCL        0x80U
 #define O_NOFOLLOW    0x20000U
+#define O_CLOEXEC     0x80000U
 #define S_IFMT        0170000U
 #define S_IFREG       0100000U
 #define S_IFLNK       0120000U
@@ -276,7 +277,7 @@ static void build_tmp_path(const char *target) {
 
 static void atomic_write_file(const char *target) {
     build_tmp_path(target);
-    i64 fd = gs_sys_openat(AT_FDCWD, g_tmp_path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0644);
+    i64 fd = gs_sys_openat(AT_FDCWD, g_tmp_path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0644);
     if (fd < 0) fail(8, "ERR_TMP_CREATE");
     if (gs_sys_write_all(fd, g_out, g_out_len) < 0) {
         gs_sys_close(fd);

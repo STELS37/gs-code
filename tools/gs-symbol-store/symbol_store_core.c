@@ -952,9 +952,14 @@ static int cmd_patch(int argc, char **argv) {
             bak_path[fl]='.'; bak_path[fl+1]='b'; bak_path[fl+2]='a'; bak_path[fl+3]='k'; bak_path[fl+4]=0;
             int64_t bfd = gs_sys_openat(AT_FDCWD, bak_path, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW | O_CLOEXEC, 0644);
             if (bfd >= 0) {
-                (void)gs_sys_write_all(bfd, g_fbuf, (uint64_t)fn);
-                gs_sys_fsync(bfd);
-                gs_sys_close(bfd);
+                int64_t bw = gs_sys_write_all(bfd, g_fbuf, (uint64_t)fn);
+                int64_t bs = (bw >= 0) ? gs_sys_fsync(bfd) : -1;
+                int64_t bc = gs_sys_close(bfd);
+                if (bw < 0 || bs < 0 || bc < 0) {
+                    (void)gs_sys_unlink(bak_path);
+                    e_str("GS_PATCH=FAIL (backup write/fsync/close error)\n");
+                    return 1;
+                }
             }
         }
     }
@@ -984,8 +989,17 @@ static int cmd_patch(int argc, char **argv) {
         e_str("GS_PATCH=FAIL (stage write error)\n");
         return 1;
     }
-    gs_sys_fsync(tfd);
-    gs_sys_close(tfd);
+    if (gs_sys_fsync(tfd) < 0) {
+        gs_sys_close(tfd);
+        (void)gs_sys_unlink(tmp_path);
+        e_str("GS_PATCH=FAIL (stage fsync error)\n");
+        return 1;
+    }
+    if (gs_sys_close(tfd) < 0) {
+        (void)gs_sys_unlink(tmp_path);
+        e_str("GS_PATCH=FAIL (stage close error)\n");
+        return 1;
+    }
     if (gs_sys_rename(tmp_path, file) < 0) {
         (void)gs_sys_unlink(tmp_path);
         e_str("GS_PATCH=FAIL (rename error)\n");

@@ -354,8 +354,16 @@ static int wait_exit_ok(i64 pid) {
 
 static void cmd_fixed_point(int json_mode) {
     i64 t0 = now_ms();
-    gs_sys_mkdir(CACHE_DIR, 0755);
-    gs_sys_mkdir(FP_TMP_DIR, 0755);
+    i64 mk1 = gs_sys_mkdir(CACHE_DIR, 0700);
+    if (mk1 < 0 && mk1 != -17) {
+        gs_sys_write_all(2, "FAIL: mkdir CACHE_DIR\n", 22);
+        gs_sys_exit_group(1);
+    }
+    i64 mk2 = gs_sys_mkdir(FP_TMP_DIR, 0700);
+    if (mk2 < 0 && mk2 != -17) {
+        gs_sys_write_all(2, "FAIL: mkdir FP_TMP_DIR\n", 23);
+        gs_sys_exit_group(1);
+    }
 
     char out_paths[5][256];
     i64 pids[5];
