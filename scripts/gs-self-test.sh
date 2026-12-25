@@ -45,7 +45,7 @@ pack_i64() {
 }
 
 unpack_i64() {
-  od -An -td8 -N8 | tr -d ' \n\t'
+  set -- $(od -An -td8 -N8); printf '%s' "$1"
 }
 
 PASS=0
@@ -547,6 +547,18 @@ assert_bin "cuelw20_1505" "$CUEL_W20_ELF" 1505 0 0 0 0 0 0 8 1 0 0 0 0 0 0 38 34
 assert_bin "cuelw20_1506" "$CUEL_W20_ELF" 1506 0 0 0 0 0 0 8 0 0 1 0 0 0 0 38 343
 assert_bin "cuelw20_1507" "$CUEL_W20_ELF" 1507 0 0 0 0 0 0 8 0 0 0 0 1 0 0 38 343
 assert_bin "cuelw20_1508" "$CUEL_W20_ELF" 1508 0 0 0 0 0 0 8 0 0 0 0 0 0 0 37 343
+
+# 38. gs_coreutils_elim_w21.elf (16q: 9 tests, 0 + 1521..1528)
+CUEL_W21_ELF="$BIN_DIR/gs_coreutils_elim_w21.elf"
+assert_bin "cuelw21_pass" "$CUEL_W21_ELF" 0    0 0 0 0 0 6 8 0 0 0 0 0 0 0 39 352
+assert_bin "cuelw21_1521" "$CUEL_W21_ELF" 1521 1 0 0 0 0 6 8 0 0 0 0 0 0 0 39 352
+assert_bin "cuelw21_1522" "$CUEL_W21_ELF" 1522 0 0 1 0 0 6 8 0 0 0 0 0 0 0 39 352
+assert_bin "cuelw21_1523" "$CUEL_W21_ELF" 1523 0 0 0 0 1 6 8 0 0 0 0 0 0 0 39 352
+assert_bin "cuelw21_1524" "$CUEL_W21_ELF" 1524 0 0 0 0 0 6 7 0 0 0 0 0 0 0 39 352
+assert_bin "cuelw21_1525" "$CUEL_W21_ELF" 1525 0 0 0 0 0 6 8 1 0 0 0 0 0 0 39 352
+assert_bin "cuelw21_1526" "$CUEL_W21_ELF" 1526 0 0 0 0 0 6 8 0 0 1 0 0 0 0 39 352
+assert_bin "cuelw21_1527" "$CUEL_W21_ELF" 1527 0 0 0 0 0 6 8 0 0 0 0 1 0 0 39 352
+assert_bin "cuelw21_1528" "$CUEL_W21_ELF" 1528 0 0 0 0 0 6 8 0 0 0 0 0 0 0 38 352
 
 printf 'GS_NATIVE_SELF_TEST=%s/%s_PASS (fail=%s)\n' "$PASS" "$((PASS + FAIL))" "$FAIL"
 [ "$FAIL" = "0" ] || exit 1

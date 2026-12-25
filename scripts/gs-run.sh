@@ -52,7 +52,7 @@ pack_i64() {
 }
 
 unpack_i64() {
-  od -An -td8 -N8 | tr -d ' \n\t'
+  set -- $(od -An -td8 -N8); printf '%s' "$1"
 }
 
 check_zero_libc_elf64() {
