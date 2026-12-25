@@ -350,4 +350,18 @@ RC_W29_BAD=$?
 set -e
 [ "$RC_W29_BAD" -ne 0 ]
 
-echo "ABI_V2_LIVE_E2E=PASS checks=24/24 cli_b=$SZ_CLI fsdir_delta=16B crypto_delta=0B s8=[1,2,3,4] w1_out=HELLO w1_err=ERR w2_b=$W2_SZ w2_fips=2/2 w15_b=$W15_SZ w15_failclosed=rc$RC_W15_BAD w16_b=$W16_SZ w16_sym_eloop=rc$RC_SYM w16_failclosed=rc$RC_W16_BAD w17_b=$W17_SZ w17_det=true w17_failclosed=rc$RC_W17_BAD w18_b=$W18_SZ w18_det=true w18_failclosed=rc$RC_W18_BAD w20_b=$W20_SZ w20_det=true w20_failclosed=rc$RC_W20_BAD w22_b=$W22_SZ w22_det=true w22_mmap=1 w22_openat=1 w22_read=1 w22_close=1 w22_failclosed=rc$RC_W22_BAD w23_b=$W23_SZ w23_det=true w23_ord=$W23_ORD w23_failclosed=rc${RC_W23_BAD1},rc${RC_W23_BAD2} w24_big_b=$W24_BIG_SZ w24_seccomp=0 w24_ord=$W24_ORD w25_b=$W25_SZ w25_det=true w25_fips=7/7 w26_b=$W26_SZ w26_det=true w26_seccomp=0 w27_b=$W27_SZ w27_det=true w27_seccomp=0 w28_b=$W28_SZ w28_det=true w28_seccomp=0 w28_bad=rc$RC_W28_BAD w29_b=$W29_SZ w29_det=true w29_seccomp=0 w29_failclosed=rc$RC_W29_BAD env=empty"
+# 25. W30 S2 g ceiling lifted 393216->524288 (512K, covers 8+15*1024+11*28500+131072=459940) + mmap/munmap DET + seccomp=0 + zero-libc
+grep -q 'ints_len(g)>524288' "$ROOT/src/selfhost/source-inventory-resolver.gs"
+grep -q '"1048576,524288,0"' "$ROOT/selfhost-pure-gs/runtime/gs_driver_p3.c"
+"$C" "$DIR/w30_s2_cap_512k.gs" "$T/w30_a.elf" --cli --regions 0 --scalars 1 --scalar-result
+"$C" "$DIR/w30_s2_cap_512k.gs" "$T/w30_b.elf" --cli --regions 0 --scalars 1 --scalar-result
+cmp -s "$T/w30_a.elf" "$T/w30_b.elf"
+env -i PATH="" "$T/w30_a.elf" < /dev/null >/dev/null
+W30_SZ=$(stat -c%s "$T/w30_a.elf")
+readelf -l "$T/w30_a.elf" | grep -q INTERP && exit 1 || true
+readelf -d "$T/w30_a.elf" | grep -q NEEDED && exit 1 || true
+strace -e trace=seccomp,mmap,munmap "$T/w30_a.elf" < /dev/null >/dev/null 2>"$T/w30.st"
+grep -q 'seccomp(SECCOMP_SET_MODE_FILTER, 0, .* = 0' "$T/w30.st"
+! grep -q 'SIGSYS' "$T/w30.st"
+
+echo "ABI_V2_LIVE_E2E=PASS checks=25/25 cli_b=$SZ_CLI fsdir_delta=16B crypto_delta=0B s8=[1,2,3,4] w1_out=HELLO w1_err=ERR w2_b=$W2_SZ w2_fips=2/2 w15_b=$W15_SZ w15_failclosed=rc$RC_W15_BAD w16_b=$W16_SZ w16_sym_eloop=rc$RC_SYM w16_failclosed=rc$RC_W16_BAD w17_b=$W17_SZ w17_det=true w17_failclosed=rc$RC_W17_BAD w18_b=$W18_SZ w18_det=true w18_failclosed=rc$RC_W18_BAD w20_b=$W20_SZ w20_det=true w20_failclosed=rc$RC_W20_BAD w22_b=$W22_SZ w22_det=true w22_mmap=1 w22_openat=1 w22_read=1 w22_close=1 w22_failclosed=rc$RC_W22_BAD w23_b=$W23_SZ w23_det=true w23_ord=$W23_ORD w23_failclosed=rc${RC_W23_BAD1},rc${RC_W23_BAD2} w24_big_b=$W24_BIG_SZ w24_seccomp=0 w24_ord=$W24_ORD w25_b=$W25_SZ w25_det=true w25_fips=7/7 w26_b=$W26_SZ w26_det=true w26_seccomp=0 w27_b=$W27_SZ w27_det=true w27_seccomp=0 w28_b=$W28_SZ w28_det=true w28_seccomp=0 w28_bad=rc$RC_W28_BAD w29_b=$W29_SZ w29_det=true w29_seccomp=0 w29_failclosed=rc$RC_W29_BAD w30_b=$W30_SZ w30_det=true w30_seccomp=0 w30_s2_cap=524288 env=empty"
