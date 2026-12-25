@@ -48,3 +48,6 @@ std/frame-abi	std/frame-abi.gs	encoding	1	-	Zero-Copy Frame/Slice ABI v1 bounded
 std/frame-envelope	std/frame-envelope.gs	encoding	1	std/frame-abi	Zero-Copy 4-Region Service Envelope ABI v1 (resp, hdr, req, auth) with capability/expiry/tag enforcement
 std/policy-eval	std/policy-eval.gs	core	1	-	Pure scalar policy, range, boolean predicate, and quorum primitives
 std/bits	std/bits.gs	core	1	-	Safe pure scalar bit-field extraction and mask primitives
+std/fmt	std/fmt.gs	encoding	1	std/math	Deterministic integer/hex/base/padding/escaping format primitives
+std/regex	std/regex.gs	core	1	std/math	Non-backtracking Thompson NFA linear-time regex and glob contract primitives
+std/tls13	std/tls13.gs	crypto	1	std/sha256,std/aes-gcm,std/x25519,std/sha256-protocol	TLS 1.3 (RFC 8446/8448) record framing, HKDF-Label geometry, and key-schedule primitives
