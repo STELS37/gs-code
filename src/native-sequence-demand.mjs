@@ -15,7 +15,7 @@ import {recordNativePhysicalCostFeedback,forecastNativePhysicalCostFeedback,nati
 import {mapNativeExpressionGraph,nativeExpressionObjectHash,evaluateNativeGraph,shareNativeExpressionRoots} from "./native-expression-graph.mjs";
 import {validateNativeSequenceDelta,validateNativeEditCoordinates,applyNativeValueDelta} from "./native-sequence-delta.mjs";
 import {isNativeInvocation,encodeNativeValue,nativeRecordFields,nativeScalarProductType,nativeFieldName,nativeSequenceElementType,nativeGenericSequenceType,persistentNativeSequenceValue,nativeCollectionStorage,nativeCollectionLength,nativeCollectionAt} from "./native-values.mjs";
-import {nativeEqual} from "./native-value-equality.mjs";
+import {nativeEqual} from "./native-app-client.mjs";
 import {nativeFoldAbsorption} from "./native-semantics.mjs";
 import {nativeCollectionPlans,nativeResidentStreamShape,nativeEqualityFoldPlan} from "./native-collection-opt.mjs";
 import {createNativeChunkMembership} from "./native-chunk-membership.mjs";

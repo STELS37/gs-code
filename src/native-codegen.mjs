@@ -15,7 +15,7 @@ import {nativeProgramArithmeticPlans,nativeFunctionArithmeticPlan,renderNativeAr
 import {normalizeArithmeticProfile} from "./native-arithmetic-cost.mjs";
 import {applyArithmeticFeedback} from "./native-arithmetic-feedback.mjs";
 import {nativePrimitives,iterationPrimitives,isNativeInvocation,isNativeIteration,isNativeRecordType,isNativeGenericSequenceType,nativeSequenceElementType,nativeRecordFields,nativeSequenceValue,nativeChoiceCases,isNativeChoiceType} from "./native-values.mjs";
-import {nativeFlatEqual as nativeEqual,nativeStructuralFlatEqual} from "./native-value-equality.mjs";
+import {nativeFlatEqual as nativeEqual,nativeStructuralFlatEqual} from "./native-app-client.mjs";
 
 import {nativeFunctions as emitter} from "../scripts/legacy-archive/generated/native-emitter.mjs";
 import {nativeOperatorSyntax} from "./native-syntax.mjs";

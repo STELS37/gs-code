@@ -559,7 +559,7 @@ try {
       Object.keys(request).some(k=>!["layer","input","backend","groupTokens","capacityBytes","resourceBudgetBytes","repeat"].includes(k)))throw Error("Invalid GGUF sparse FFN request");
     const {layer,input:hidden,capacityBytes,resourceBudgetBytes,repeat=1,...options}=request;
     if(!Array.isArray(hidden)||!Number.isSafeInteger(repeat)||repeat<1)throw Error("Invalid sparse FFN input or repeat");
-    const {openNativeGGUFMoE}=await import("./native-tensor-moe-gguf.mjs");
+    const {openNativeGGUFMoE}=await import("./native-tensor-qwen4.mjs");
     const {serializeNativeTensorMoEResult}=await import("./native-tensor-moe.mjs");
     const {model,close}=await openGGUFResourceModel(openNativeGGUFMoE,input,{capacityBytes,resourceBudgetBytes});
     try{

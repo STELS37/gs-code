@@ -153,7 +153,7 @@ test("measured model dispatch learns from committed requests and only uses budge
 
 test("whole generation admission bounds every decode context and keeps one eligible route",async()=>{
   const {planNativeLanguageMeasuredGeneration,describeNativeLanguageExecutionFeedback}=await import("../src/native-language-model.mjs");
-  const {nativeDecoderKVWorkingSet}=await import("../src/native-language-budget.mjs");
+  const {nativeDecoderKVWorkingSet}=await import("../src/native-language-model.mjs");
   const model=fixture(),tokens=7,maxNewTokens=28,externalKVBytes=12345,
     initial=describeNativeLanguageModelParameterStorage(model),options={tokens,maxNewTokens,externalKVBytes,memoryBudgetBytes:Number.MAX_SAFE_INTEGER};
   const admission=planNativeLanguageMeasuredGeneration(model,options);

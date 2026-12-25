@@ -3,7 +3,7 @@
 // digests only locate candidates; exact token comparison proves equality.
 // Different numerical states at the same address remain distinct.
 import {createHash} from "node:crypto";
-import {equalNativeTensorBits} from "./native-tensor-numeric.mjs";
+import {equalNativeTensorBits} from "./native-language-model.mjs";
 import {nativeResourceClient,nativeResources} from "./native-resources.mjs";
 const fail=m=>{throw Error("GS language state graph: "+m);};
 export function createNativeLanguageStateGraph({empty,equivalent,resources=nativeResources,transitionCapacityBytes=16*1024*1024}){

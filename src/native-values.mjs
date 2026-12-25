@@ -165,7 +165,7 @@ function ints_set(values,index,value){
   if(values[i]===value)return values;
   const result=values.slice();result[i]=value;return Object.freeze(result);
 }
-export {nativeEqual} from "./native-value-equality.mjs";
+export {nativeEqual} from "./native-app-client.mjs";
 function map_ints(step,values,...captures){
   const result=Array(values.length);
   for(let i=0;i<values.length;i++)result[i]=step(values[i],BigInt(i),...captures);

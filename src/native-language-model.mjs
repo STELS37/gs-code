@@ -1,16 +1,14 @@
-// Token-level execution composes the existing tensor graph, immutable
-// parameters and resident decoder. Tied embeddings remain one row table;
-// output projection consumes it in its original layout.
 import {compileNativeTensor,createNativeTensorParameter,runNativeTensor,prepareNativeTensorExecution,planNativeTensorPreparedExecution,planNativeTensorWasmResidency,describeNativeTensorParameterStorage} from "./native-tensor.mjs";
 import {compileNativeTensorDecoder,createNativeTensorDecoderSession,describeNativeTensorDecoderSessions,acquireNativeTensorDecoderWasmResidency,nativeTensorDecoderNormalizationParameter,planNativeTensorDecoderExecution} from "./native-tensor-decoder.mjs";
-import {encodeTensorNumber} from "./native-tensor-numeric.mjs";
 import {hashObject} from "./snapshot.mjs";
 import {tensorBackendCapabilities,tensorBackendNames,isTensorLinearBackend} from "./native-tensor-backend.mjs";
 import {createTensorExecutionFeedback,tensorDispatchHost,configuredTensorDispatchPolicy} from "./native-tensor-dispatch.mjs";
 import {configuredNativeExecutionKnowledge,nativeExecutionEnvironment} from "./native-execution-knowledge.mjs";
-import {planNativeLanguageWorkingSet,planNativeLanguageEndpointWorkingSet,nativeDecoderKVWorkingSet} from "./native-language-budget.mjs";
 import {nativeResources} from "./native-resources.mjs";
 import {describeNativeTensorMemo,summarizeNativeTensorMemo} from "./native-tensor-memo.mjs";
+// Token-level execution composes the existing tensor graph, immutable
+// parameters and resident decoder. Tied embeddings remain one row table;
+// output projection consumes it in its original layout.
 const schema="gs-code/native-language-model-v1",models=new WeakMap(),sessions=new WeakMap();
 export const nativeLanguageBackendNames=Object.freeze([...tensorBackendNames,"auto-measured"]);
 const fail=m=>{throw new Error("GS language model: "+m);};
@@ -701,4 +699,169 @@ export function generateNativeLanguageTokens(model,prompt,{maxNewTokens=32,backe
   }else generated=run(backend);
   return {schema:"gs-code/native-language-generation-v1",modelIdentity:model.identity,...generated,
     metrics:{execution:execution??(memoryBudgetBytes===undefined?"prepared":"budgeted"),...generated.metrics,parameterBytes:model.parameterBytes}};
+}
+
+// --- merged from src/native-tensor-numeric.mjs (R10) ---
+// Shared numerical primitives for materialized, streaming and resident KV
+// attention. All arithmetic follows the original ordered f32 contract.
+const f=Math.fround;
+const special=Object.freeze({"NaN":NaN,"Infinity":Infinity,"+Infinity":Infinity,"-Infinity":-Infinity,"-0":-0});
+// Compare visible typed-array elements by their representation, not by
+// JS numeric equality (which conflates signed zero and NaN payloads).
+// Buffer views borrow the existing storage; no tensor payload is copied.
+export function equalNativeTensorBits(a,b,aStart=0,bStart=0,count){
+  if(!ArrayBuffer.isView(a)||!ArrayBuffer.isView(b)||!a.BYTES_PER_ELEMENT||
+    a.BYTES_PER_ELEMENT!==b.BYTES_PER_ELEMENT)return false;
+  if(count===undefined){if(a.length-aStart!==b.length-bStart)return false;count=a.length-aStart;}
+  if(![aStart,bStart,count].every(Number.isSafeInteger)||aStart<0||bStart<0||count<0||
+    aStart+count>a.length||bStart+count>b.length)return false;
+  if(a===b&&aStart===bStart)return true;
+  const width=a.BYTES_PER_ELEMENT,bytes=count*width;
+  return Buffer.from(a.buffer,a.byteOffset+aStart*width,bytes).equals(
+    Buffer.from(b.buffer,b.byteOffset+bStart*width,bytes));
+}
+export function decodeTensorNumber(x){
+  if(typeof x==="number")return x;
+  if(typeof x==="string"&&Object.hasOwn(special,x))return special[x];
+  throw new Error("GS tensor: tensor elements must be numbers or explicit non-finite/signed-zero tags");
+}
+export function encodeTensorNumber(x){
+  return Object.is(x,-0)?"-0":Number.isNaN(x)?"NaN":x===Infinity?"Infinity":x===-Infinity?"-Infinity":x;
+}
+export function softmaxTensorRow(a,start,out,dest,width){
+  let max=-Infinity,total=0;
+  for(let j=0;j<width;j++)max=Math.max(max,a[start+j]);
+  for(let j=0;j<width;j++){
+    const value=f(Math.exp(f(a[start+j]-max)));
+    out[dest+j]=value;total=f(total+value);
+  }
+  for(let j=0;j<width;j++)out[dest+j]=f(out[dest+j]/total);
+}
+export function orderedTensorScores(q,k,row,d,n,count,scale){
+  for(let j=0;j<n;j++){
+    if(j>=count){row[j]=-Infinity;continue;}
+    let sum=0;
+    for(let t=0;t<d;t++)sum=f(sum+f(q[t]*k[j*d+t]));
+    row[j]=f(sum*scale);
+  }
+}
+// Accumulate into an existing output row, not a rounded sum of page sums.
+// Thus splitting a sequence into pages never changes reduction order.
+export function accumulateTensorWeightedRows(weights,v,out){
+  const width=out.length;
+  for(let t=0;t<weights.length;t++){
+    const x=weights[t];
+    for(let j=0;j<width;j++)out[j]=f(out[j]+f(x*v[t*width+j]));
+  }
+}
+
+// Join physical row batches without copying adjacent views of the same
+// allocation. The caller still owns each sequence boundary.
+export function joinNativeTensorRows(parts){
+  if(parts.length===1)return parts[0];
+  const first=parts[0],length=parts.reduce((n,p)=>n+p.length,0);
+  if(first instanceof Float32Array){
+    let offset=first.byteOffset;
+    if(parts.every(p=>{
+      const adjacent=p instanceof Float32Array&&p.buffer===first.buffer&&p.byteOffset===offset;
+      offset+=p.byteLength??0;return adjacent;
+    }))return new Float32Array(first.buffer,first.byteOffset,length);
+  }
+  const out=new Float32Array(length);let at=0;
+  for(const p of parts){out.set(p,at);at+=p.length;}return out;
+}
+
+// --- merged from src/native-language-budget.mjs (R10) ---
+// A deterministic, allocation-free (tensor payloads) resource envelope for
+// one selected model step. The real tensor lifetime planner supplies arenas;
+// this module composes them with immutable placement and staged KV pages.
+const _lbFail=m=>{throw Error("GS model budget: "+m);};
+const _lbBytes=n=>{if(!Number.isSafeInteger(n)||n<0)_lbFail("byte extent overflow");return n;};
+const _lbSum=xs=>xs.reduce((n,x)=>_lbBytes(n+_lbBytes(x)),0);
+const _lbPageRound=n=>_lbBytes(Math.ceil(n/65536)*65536);
+export function nativeDecoderKVWorkingSet(config,layerCount,contextLength,tokens){
+  const pageBytes=_lbBytes(8*config.kvHeads*config.headWidth*config.pageTokens*layerCount);
+  const before=Math.ceil(contextLength/config.pageTokens),after=Math.ceil((contextLength+tokens)/config.pageTokens);
+  // Staging can fork one previously populated partial tail per layer.
+  // This conservative bound works for live, forked and truncated contexts.
+  const addedPages=after-before+(contextLength%config.pageTokens?1:0);
+  return {bytesPerPageAcrossLayers:pageBytes,contextPages:before,resultPages:after,
+    currentReservedBytes:_lbBytes(before*pageBytes),resultReservedBytes:_lbBytes(after*pageBytes),
+    maxAdditionalBytes:_lbBytes(addedPages*pageBytes),tailCopyBytes:contextLength%config.pageTokens?pageBytes:0};
+}
+// Shared physical parameter accounting for execution and zero-compute
+// endpoint restoration. An existing replica is separate from primary storage.
+function primaryWorkingBytes(primary,existingResidency){
+  return _lbSum([primary.hostDenseBytes,primary.packedBytes,primary.primaryRegionReservedBytes,
+    existingResidency?.storageMode==="replicated"?existingResidency.reservedBytes:0]);
+}
+export function planNativeLanguageEndpointWorkingSet({primary,existingResidency,existingKVBytes,payloadBytes,
+    memoryBudgetBytes,memoBytes=0,disposableResources}){
+  const currentPrimaryBytes=primaryWorkingBytes(primary,existingResidency),
+    fixedPeakBytes=_lbSum([currentPrimaryBytes,existingKVBytes,payloadBytes]),
+    pinnedBytes=_lbBytes(disposableResources?.pinnedBytes??0),
+    peakBytes=_lbSum([fixedPeakBytes,memoBytes,pinnedBytes]),
+    cacheBudgetBytes=Math.min(disposableResources?.maxBytes??memoryBudgetBytes,Math.max(0,memoryBudgetBytes-fixedPeakBytes));
+  return {schema:"gs-code/native-language-endpoint-plan-v1",peakBytes,fits:peakBytes<=memoryBudgetBytes,
+    memoryBudgetBytes,headroomBytes:memoryBudgetBytes-peakBytes,
+    bytes:{currentPrimaryBytes,existingKVBytes,transientBytes:payloadBytes,memoReservationBytes:memoBytes},
+    resources:{cacheBudgetBytes,fixedPeakBytes,pinnedBytes,retainedBytes:disposableResources?.estimatedBytes??0,
+      reclaimTargetBytes:Math.max(0,(disposableResources?.estimatedBytes??0)-cacheBudgetBytes)}};
+}
+export function planNativeLanguageWorkingSet({config,layerCount,contextLength,tokens,existingKVBytes,primary,existingResidency,placement,
+    embedding,head,layers,backend,execution,logits,memoryBudgetBytes,memoBytes=0,disposableResources}){
+  const plans=[embedding,head,...layers.flatMap(l=>[l.projection,l.feedForward])];
+  const unique=new Map(plans.map(p=>[p.layoutKey,p]));
+  const separateArenaBytes=_lbSum([...unique.values()].filter(p=>!p.residentWasm).map(p=>p.reservedArenaBytes));
+  const residentScratchBytes=Math.max(0,...plans.filter(p=>p.residentWasm).map(p=>p.arenaBytes));
+  const currentPrimaryBytes=primaryWorkingBytes(primary,existingResidency);
+  let parameterAndRegionBytes=currentPrimaryBytes,coldPlacementPeakBytes=currentPrimaryBytes,regionGrowthBytes=0;
+  if(placement){
+    const regionRequired=_lbPageRound(_lbBytes(placement.parameterRegionBytes+residentScratchBytes));
+    const regionReserved=Math.max(regionRequired,placement.regionReservedBytes);
+    if(regionRequired>2**32)_lbFail("WASM address space cannot contain planned workspace");
+    regionGrowthBytes=regionReserved-placement.regionReservedBytes;
+    if(placement.decision==="shared"){
+      // Before migration completes, both the old host payload and newly
+      // allocated linear memory are live. Steady state has only the latter.
+      coldPlacementPeakBytes=_lbBytes(currentPrimaryBytes+placement.regionReservedBytes);
+      parameterAndRegionBytes=_lbBytes(currentPrimaryBytes-primary.hostDenseBytes+regionReserved);
+    }else if(placement.decision==="replicated"){
+      coldPlacementPeakBytes=_lbBytes(currentPrimaryBytes+placement.regionReservedBytes);
+      parameterAndRegionBytes=_lbBytes(currentPrimaryBytes+regionReserved);
+    }else if(placement.decision==="reuse"||placement.decision==="existing"){
+      parameterAndRegionBytes=_lbBytes(currentPrimaryBytes+regionGrowthBytes);
+    }else _lbFail("unknown placement decision");
+  }
+  const kv=nativeDecoderKVWorkingSet(config,layerCount,contextLength,tokens);
+  const existing=existingKVBytes??kv.currentReservedBytes;
+  if(existing<kv.currentReservedBytes)_lbFail("existing KV accounting omits selected context");
+  const peakKVBytes=_lbSum([existing,kv.maxAdditionalBytes]);
+  const h=config.hiddenSize,d=config.headWidth,q=config.queryHeads*d;
+  // Positional tables, token conversion, embedded rows kept by the caller,
+  // previous hidden rows, Q/K/V exports, attention output, next hidden rows,
+  // score row and final logits. This counts a conservative simultaneous
+  // live payload, not allocations awaiting GC.
+  const positionBytes=_lbBytes(tokens*d*4),tokenBytes=_lbBytes(tokens*8);
+  const attentionOutputBytes=_lbBytes(tokens*q*4),attentionScratchBytes=_lbBytes((contextLength+tokens)*4);
+  const layerBytes=Math.max(...layers.map(l=>_lbSum([l.projection.outputBytes,l.feedForward.outputBytes,attentionOutputBytes,attentionScratchBytes])));
+  const hiddenBytes=_lbBytes(tokens*h*4);
+  const transientBytes=_lbSum([positionBytes,tokenBytes,embedding.outputBytes,hiddenBytes,Math.max(layerBytes,head.outputBytes),_lbBytes(tokens*4)]);
+  const executionPeakBytes=_lbSum([parameterAndRegionBytes,separateArenaBytes,peakKVBytes,transientBytes,memoBytes]);
+  const placementPeakBytes=_lbSum([coldPlacementPeakBytes,existing,memoBytes]);
+  const pinnedBytes=_lbBytes(disposableResources?.pinnedBytes??0);
+  const peakBytes=_lbSum([Math.max(executionPeakBytes,placementPeakBytes),pinnedBytes]);
+  const fixedPeakBytes=Math.max(executionPeakBytes-separateArenaBytes-memoBytes,placementPeakBytes-memoBytes);
+  const cacheBudgetBytes=memoryBudgetBytes===undefined?disposableResources?.maxBytes:
+    Math.min(disposableResources?.maxBytes??memoryBudgetBytes,Math.max(0,memoryBudgetBytes-fixedPeakBytes));
+  const resourcePressure=disposableResources?{retainedBytes:disposableResources.estimatedBytes,pinnedBytes,
+    configuredCacheBudgetBytes:disposableResources.configuredMaxBytes??disposableResources.maxBytes,
+    cacheBudgetBytes,reclaimTargetBytes:Math.max(0,disposableResources.estimatedBytes-cacheBudgetBytes),
+    fixedPeakBytes}:undefined;
+  return {backend,execution,logits,tokens,contextLength,resultLength:contextLength+tokens,peakBytes,
+    fits:memoryBudgetBytes===undefined||peakBytes<=memoryBudgetBytes,
+    ...(memoryBudgetBytes===undefined?{}:{memoryBudgetBytes,headroomBytes:memoryBudgetBytes-peakBytes}),
+    placement,...(resourcePressure?{resources:resourcePressure}:{}),bytes:{currentPrimaryBytes,parameterAndRegionBytes,coldPlacementPeakBytes,separateArenaBytes,residentScratchBytes,regionGrowthBytes,
+      existingKVBytes:existing,additionalKVBytes:kv.maxAdditionalBytes,peakKVBytes,transientBytes,executionPeakBytes,placementPeakBytes,...(memoBytes?{memoReservationBytes:memoBytes}:{})},
+    kv,layouts:[...unique.values()],parameterCopyBytesPerStep:_lbSum(plans.map(p=>p.parameterCopyBytes))};
 }

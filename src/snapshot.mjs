@@ -3,7 +3,7 @@ import {assertInterfaces} from "./interfaces.mjs";
 import {createHash} from "node:crypto";
 import {isDeepStrictEqual} from "node:util";
 import {isProxy} from "node:util/types";
-import {snapshotMerkleSchema,snapshotMerkleIdentity,snapshotMerkleDirectory,snapshotSemanticHeader} from "./snapshot-merkle.mjs";
+import {snapshotMerkleSchema,snapshotMerkleIdentity,snapshotMerkleDirectory,snapshotSemanticHeader} from "./engine.mjs";
 import {fragmentIdentity,snapshotFragmentRoot} from "./fragment-snapshot.mjs";
 export const digest=value=>createHash("sha256").update(value).digest("hex");
 export const canonical=value=>{

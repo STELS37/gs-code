@@ -7,7 +7,7 @@ import {fileURLToPath} from "node:url";
 import {DatabaseSync} from "node:sqlite";
 import {deflateRawSync,inflateRawSync} from "node:zlib";
 import {createSnapshot,createSnapshotArena,assertSnapshot,snapshotBlockDirectory,hashObject,jsonChunks,digest} from "../src/snapshot.mjs";
-import {snapshotMerkleIdentity,snapshotMerkleDirectory,verifySnapshotMerkleBlock,snapshotMerkleSchema} from "../src/snapshot-merkle.mjs";
+import {snapshotMerkleIdentity,snapshotMerkleDirectory,verifySnapshotMerkleBlock,snapshotMerkleSchema} from "../src/engine.mjs";
 import {openSnapshotStore} from "../src/snapshot-store.mjs";
 import {engine} from "../src/graph.mjs";
 import {createAgentSession} from "../src/agent-session.mjs";

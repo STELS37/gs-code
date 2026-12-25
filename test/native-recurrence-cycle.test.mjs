@@ -11,7 +11,7 @@ import {compileNativeMachine} from "../src/native-machine.mjs";
 import {verifyNativeMachine} from "../src/native-machine-verify.mjs";
 import {compileNativeFirmware} from "../src/native-machine-firmware.mjs";
 import {verifyNative} from "../src/native-proof.mjs";
-import {machineResidueClass,machineResidueImage} from "../src/native-machine-quotient.mjs";
+import {machineResidueClass,machineResidueImage} from "../src/native-machine-control-codegen.mjs";
 import {machineControlPlan,sharedMachineControlPlans} from "../src/native-machine-control.mjs";
 import {machineFunction} from "../src/native-machine-domain.mjs";
 import {eventPhaseCertificate} from "../src/native-recurrence-event.mjs";

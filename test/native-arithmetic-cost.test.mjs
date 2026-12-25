@@ -10,7 +10,7 @@ import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
 import {nativeGraphSchema} from "../src/native-program-codec.mjs";
 import {compileNativeModule,compileNativeBundle,describeNativeOptimization} from "../src/native-codegen.mjs";
-import {nativeIntegerBox} from "../src/native-integer-box.mjs";
+import {nativeIntegerBox} from "../src/native-arithmetic-cost.mjs";
 import {machineDomain} from "../src/native-machine-domain.mjs";
 import {normalizeArithmeticProfile,nativeArithmeticCostModel} from "../src/native-arithmetic-cost.mjs";
 import {certifyNativeRewrite,createNativeRewriteSet} from "../src/native-rewrite.mjs";

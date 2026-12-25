@@ -6,7 +6,7 @@ import {join} from "node:path";
 import {spawnSync} from "node:child_process";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
 import {composeNativeTotalCalls,inlineNativeTotalEntry} from "../src/native-link.mjs";
-import {composeNativeAdmittedCalls} from "../src/native-call-admission.mjs";
+import {composeNativeAdmittedCalls} from "../src/native-machine-domain.mjs";
 import {machineFunction,admitNativeMachineArguments} from "../src/native-machine-domain.mjs";
 import {compileNativeMachine} from "../src/native-machine.mjs";
 import {verifyNativeMachine} from "../src/native-machine-verify.mjs";

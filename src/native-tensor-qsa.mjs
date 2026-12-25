@@ -5,7 +5,7 @@ import {compileNativeTensor,createNativeTensorParameter,prepareNativeTensorExecu
 import {resolveNativeTensorWeight,decodeNativeTensorWeights} from "./native-tensor-packed.mjs";
 import {createNativeTensorKVCache,describeNativeTensorKVCaches,equalNativeTensorKVStates} from "./native-tensor-kv.mjs";
 import {createTensorBackend,isTensorLinearBackend} from "./native-tensor-backend.mjs";
-import {orderedTensorScores,decodeTensorNumber,joinNativeTensorRows,equalNativeTensorBits} from "./native-tensor-numeric.mjs";
+import {orderedTensorScores,decodeTensorNumber,joinNativeTensorRows,equalNativeTensorBits} from "./native-language-model.mjs";
 import {hashObject} from "./snapshot.mjs";
 const f=Math.fround,models=new WeakMap(),sessions=new WeakMap();
 const fail=m=>{throw new Error("GS QSA: "+m);};

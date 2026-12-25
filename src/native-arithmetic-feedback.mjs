@@ -11,7 +11,7 @@ import {mapNativeExpressionGraph,encodeNativeExpressionGraph,
   nativeExpressionReferenceStats,evaluateNativeGraph} from "./native-expression-graph.mjs";
 import {isNativeArithmeticRegion,nativeFunctionArithmeticPlan,renderNativeArithmetic} from "./native-arithmetic-opt.mjs";
 import {nativeArithmeticCostModel,normalizeArithmeticProfile} from "./native-arithmetic-cost.mjs";
-import {nativeIntegerBox} from "./native-integer-box.mjs";
+import {nativeIntegerBox} from "./native-arithmetic-cost.mjs";
 import {validateNativeProgram} from "./native-language.mjs";
 import {nativeRewriteIdentity} from "./native-rewrite.mjs";
 

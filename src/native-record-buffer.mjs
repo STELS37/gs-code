@@ -1,7 +1,7 @@
 import { validateNativeProgram, nativeFunctionTotal, nativeArguments, evaluateNative } from "./native-language.mjs";
 import { nativeRecordFields, nativeSequenceElementType, isNativeGenericSequenceType, nativeWordPrimitives, nativeChoiceCases, nativeCollectionStorage, nativeSequenceValue, variant } from "./native-values.mjs";
 import { nativeDefaultExpression } from "./native-constructive.mjs";
-import { typedRecordCoordinate, typedRecordCoordinates } from "./native-value-coordinates.mjs";
+import { typedRecordCoordinate, typedRecordCoordinates } from "./native-exact-layout.mjs";
 import { nativeSequenceBuilderPlan } from "./native-append.mjs";
 import { canonical } from "./snapshot.mjs";
 import { shareNativeExpressionRoots, mapNativeExpressionGraph, nativeExpressionObjectHash } from "./native-expression-graph.mjs";

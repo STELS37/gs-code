@@ -8,7 +8,7 @@ import {execFileSync} from "node:child_process";
 import {performance} from "node:perf_hooks";
 import {fileURLToPath} from "node:url";
 import {digest,hashObject,jsonChunks,assertSnapshot,createSnapshot,snapshotRecordBlocks,snapshotCollectionPaths,snapshotBlockDirectory,snapshotIdentityMode} from "./snapshot.mjs";
-import {snapshotMerkleIdentity,snapshotSemanticHeader,snapshotMerkleDirectory} from "./snapshot-merkle.mjs";
+import {snapshotMerkleIdentity,snapshotSemanticHeader,snapshotMerkleDirectory} from "./engine.mjs";
 // Consolidated zero-libc ELF64 (snapshot-fragment-zero-libc/gs_snapshot_fragment.elf) replaces src/snapshot-access.mjs.
 // Common record access algebra. The resident index and persistent snapshots
 // use the same selection and traversal logic; only physical lookup differs.

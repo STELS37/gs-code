@@ -9,7 +9,7 @@ import {fileURLToPath} from "node:url";
 import {openNativeGGUF,createNativeGGUFMatrixCache} from "../src/native-tensor-gguf.mjs";
 import {createNativeResourcePool} from "../src/native-resources.mjs";
 import {createNativeWorkCoordinator} from "../src/native-work.mjs";
-import {openNativeGGUFMoE} from "../src/native-tensor-moe-gguf.mjs";
+import {openNativeGGUFMoE} from "../src/native-tensor-qwen4.mjs";
 import {openNativeGGUFQwen4} from "../src/native-tensor-qwen4.mjs";
 import {compileNativeTensorRecurrent,createNativeTensorRecurrentSession} from "../src/native-tensor-recurrent.mjs";
 import {createNativeTensorGGMLWeights,decodeNativeTensorWeights,exportNativeTensorWeights,importNativeTensorWeights,encodeTensorFP16,encodeTensorBF16,readNativeTensorGGMLColumn,packedNativeTensorMatmul} from "../src/native-tensor-packed.mjs";

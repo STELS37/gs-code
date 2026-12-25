@@ -2,7 +2,7 @@
 // Values are words modulo 2^32. The common refinement checker establishes
 // their exact signed/unsigned interpretation at the callable boundary.
 import {machineTarget} from "./native-machine-domain.mjs";
-import {makeMachineGraph} from "./native-machine-plan.mjs";
+import {makeMachineGraph} from "./native-machine-riscv.mjs";
 import {machineScheduleCandidates,machineSchedulePressure} from "./native-machine-schedule.mjs";
 import {machineStorage} from "./native-machine-storage.mjs";
 const abi=machineTarget("armv7m-thumb"),low=r=>r<8;

@@ -1,7 +1,7 @@
 // Independently decode branch comparisons and concrete control edges.
 // No emitter imports: source semantic graph and actual bytes are the inputs.
-import {machineResidueClass} from "./native-machine-quotient.mjs";
-import {machineTarget} from "./native-machine-targets.mjs";
+import {machineResidueClass} from "./native-machine-control-codegen.mjs";
+import {machineTarget} from "./native-machine-control-codegen.mjs";
 const fail=reason=>{throw new Error("Invalid GS machine control: "+reason);};
 const signed=(n,bits)=>Number(BigInt.asIntN(bits,BigInt(n)));
 function reader(bytes,offset){

@@ -12,7 +12,7 @@ import {verifyNativeMachine} from "../src/native-machine-verify.mjs";
 import {compileNativeMachine} from "../src/native-machine.mjs";
 import {linuxExecutableDomain} from "../src/native-machine-linux.mjs";
 import {packNativeMachineArguments,nativeMachineOutputLayout} from "../src/native-machine-domain.mjs";
-import {typedRecordCoordinate} from "../src/native-value-coordinates.mjs";
+import {typedRecordCoordinate} from "../src/native-exact-layout.mjs";
 import {parseNativeExpressionGraph} from "../src/native-parser-graph.mjs";
 import {linkNativeLinuxScalar} from "../src/native-machine-linux-container.mjs";
 import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";

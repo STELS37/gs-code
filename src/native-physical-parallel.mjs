@@ -5,7 +5,7 @@ import {mkdtempSync,writeFileSync,rmSync} from "node:fs";
 import {availableParallelism,tmpdir} from "node:os";
 import {join} from "node:path";
 import {execFileSync} from "node:child_process";
-import {machineAssembly} from "./native-machine-targets.mjs";
+import {machineAssembly} from "./native-machine-control-codegen.mjs";
 import {preparePhysicalBatch,physicalBatchState} from "./native-physical-batch.mjs";
 import {verifyEffectComponents} from "./native-effect-schedule.mjs";
 const fail=reason=>{throw new Error("GS native physical batch: "+reason);};

@@ -4,7 +4,7 @@
 // unchanged, with separate f32 mul/add and no relaxed SIMD or FMA.
 import {createHash} from "node:crypto";
 import {createStorageArena} from "./native-storage-lifetime.mjs";
-import {executeTensorRowReuse,tensorRowReuseEligible} from "./native-tensor-row-reuse.mjs";
+import {executeTensorRowReuse,tensorRowReuseEligible} from "./native-tensor.mjs";
 const page=65536;
 const uleb=n=>{
   if(!Number.isSafeInteger(n)||n<0)throw new Error("Invalid unsigned WASM integer");

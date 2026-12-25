@@ -4,7 +4,7 @@
 // is independent of the planning heuristic and of the original operation.
 import {isNativeSequence,knownNativeSequence,nativeSequenceValues,nativeSequenceCommonEdge,nativeSequenceAt,visitNativeSequenceDifferences,nativeSequenceSplices,nativeTypedStorageSplices} from "./native-persistent-sequence.mjs";
 import {nativeSequenceElementType,nativeGenericSequenceType,nativeCollectionStorage,encodeNativeValue,nativeRecordFields,nativeChoiceCases,nativeCaseType,nativeEqual,persistentNativeSequenceValue,variant,decodeNativeValue} from "./native-values.mjs";
-import {nativeStructuralFlatEqual} from "./native-value-equality.mjs";
+import {nativeStructuralFlatEqual} from "./native-app-client.mjs";
 const fail=m=>{throw new Error("GS sequence delta: "+m);};
 const integer=n=>Number.isSafeInteger(n)&&n>=0;
 const decimal=x=>typeof x==="string"&&/^(0|-?[1-9][0-9]*)$/.test(x);

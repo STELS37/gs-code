@@ -6,7 +6,7 @@ import {mapNativeExpressionGraph,shareNativeExpressionRoots} from "./native-expr
 import {compileNativeRecordBuffer} from "./native-record-buffer.mjs";
 import {compileNativeLinuxRegions} from "./native-machine-linux-regions.mjs";
 import {verifyNativeLinuxRegions} from "./native-machine-linux-regions-verify.mjs";
-import {typedRecordCoordinate} from "./native-value-coordinates.mjs";
+import {typedRecordCoordinate} from "./native-exact-layout.mjs";
 import {hasFixedCoordinates as fixedCoordinates,coordinates,projection,pathKey,projectFixedNativeNode,NativeFixedProjectionUnsupported} from "./native-fixed-projection.mjs";
 import {nativeRecordFields,nativeChoiceCases,nativeRecordType} from "./native-values.mjs";
 import {nativeSequenceBuilderPlan,nativeConcatBuilderPlan} from "./native-append.mjs";

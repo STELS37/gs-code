@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {inflateSync} from "node:zlib";
-import {planNativeRasterResolution,rasterFrameBytes,rasterScratchBytes} from "../src/native-raster-resolution.mjs";
+import {planNativeRasterResolution,rasterFrameBytes,rasterScratchBytes} from "../src/native-raster-bridge.mjs";
 import {createNativeRasterScene,createNativeRasterPresentation} from "../src/native-raster-scene.mjs";
 import {createNativeApplication} from "../src/native-application.mjs";
 import {createNativeRendererProtocol} from "../src/native-app-desktop.mjs";

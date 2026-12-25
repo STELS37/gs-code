@@ -1,7 +1,7 @@
 // Sparse feed-forward composition over the canonical tensor graph. Routing
 // establishes demand; physical expert loading and batching do not alter it.
 import {compileNativeTensor,createNativeTensorParameter,prepareNativeTensorExecution} from "./native-tensor.mjs";
-import {decodeTensorNumber,encodeTensorNumber} from "./native-tensor-numeric.mjs";
+import {decodeTensorNumber,encodeTensorNumber} from "./native-language-model.mjs";
 import {hashObject} from "./snapshot.mjs";
 
 const schema="gs-code/native-tensor-moe-v1",owned=new WeakMap(),f=Math.fround;

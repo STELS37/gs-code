@@ -12,7 +12,7 @@ import {mapNativeExpressionGraph,encodeNativeExpressionGraph,decodeNativeExpress
 import {machineFunction,machineDomain,machinePolynomial,polynomialIdentity,MachineLoweringUnsupported} from "./native-machine-domain.mjs";
 import {isNativeArithmeticRegion} from "./native-polynomial.mjs";
 import {machineControlPlan} from "./native-machine-control.mjs";
-import {machineAssembly} from "./native-machine-targets.mjs";
+import {machineAssembly} from "./native-machine-control-codegen.mjs";
 import {nativeRewriteIdentity} from "./native-rewrite.mjs";
 import {verifyNativeMachine} from "./native-machine-verify.mjs";
 import {compileNativeMachine} from "./native-machine.mjs";

@@ -3,7 +3,7 @@
 // sums are mathematical views of leaves; no intermediate object needs
 // to be allocated merely to select a field or an active case.
 import {nativeRecordFields,nativeChoiceCases,nativeSequenceElementType} from "./native-values.mjs";
-import {typedRecordCoordinates} from "./native-value-coordinates.mjs";
+import {typedRecordCoordinates} from "./native-exact-layout.mjs";
 import {mapNativeExpressionGraph,shareNativeExpressionRoots} from "./native-expression-graph.mjs";
 export class NativeFixedProjectionUnsupported extends Error{}
 const fail=message=>{throw new NativeFixedProjectionUnsupported("GS fixed coordinates: "+message);};

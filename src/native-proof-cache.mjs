@@ -1,6 +1,6 @@
 // Local, disposable authenticated memo of definitive verifier results.
 // This is not a portable proof certificate and is never read from a project database.
-import {machineTargets} from "./native-machine-targets.mjs";
+import {machineTargets} from "./native-machine-control-codegen.mjs";
 import {openNativeMemo,nativeMemoGroup} from "./native-memo.mjs";
 import {nativeKnowledgeSchema,nativeTheoremSchema} from "./native-knowledge.mjs";
 import {linearRefutationSchema} from "./native-linear-certificate.mjs";

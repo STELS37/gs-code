@@ -5,7 +5,7 @@ import {NativeEffectAuthorityError} from "./native-effect-schedule.mjs";
 import {NativeArgumentError} from "./native-language.mjs";
 import {openNativeStateStore} from "./native-state-store.mjs";
 import {hashObject} from "./snapshot.mjs";
-import {nativeEqual} from "./native-value-equality.mjs";
+import {nativeEqual} from "./native-app-client.mjs";
 import {planNativeSequenceDelta,planNativeValueDelta,nativeRecursiveDeltaType} from "./native-sequence-delta.mjs";
 import {nativePresentationDemandPlan} from "./native-keyed-presentation.mjs";
 import {knownNativeSequence} from "./native-persistent-sequence.mjs";

@@ -296,6 +296,21 @@ static int validate_diff_bound(unsigned long lo, unsigned long hi) {
     return (lo <= hi && hi <= 65536) ? 1 : 0;
 }
 
+/* R10: Snapshot Merkle depth check matching src/snapshot-merkle.mjs */
+static int validate_merkle_depth(unsigned long leaves, unsigned long depth) {
+    return (leaves >= 1 && leaves <= 1048576 && depth <= 20) ? 1 : 0;
+}
+
+/* R10: Language budget cap check matching src/native-language-budget.mjs */
+static int validate_budget_cap(unsigned long used, unsigned long cap) {
+    return (cap >= 1 && used <= cap) ? 1 : 0;
+}
+
+/* R10: Tensor row reuse check matching src/native-tensor-row-reuse.mjs */
+static int validate_row_reuse(unsigned long rows, unsigned long reused) {
+    return (rows >= 1 && reused <= rows) ? 1 : 0;
+}
+
 static void out_i64(long v) {
     if (v < 0) {
         out_str("-");
@@ -494,6 +509,21 @@ static int run_selftest(void) {
     CHK(validate_diff_bound(0, 64) == 1);
     CHK(validate_diff_bound(10, 5) == 0);
     CHK(validate_diff_bound(0, 70000) == 0);
+
+    /* R10: merkle-depth-ok (snapshot-merkle.mjs) */
+    CHK(validate_merkle_depth(64, 6) == 1);
+    CHK(validate_merkle_depth(0, 0) == 0);
+    CHK(validate_merkle_depth(64, 21) == 0);
+
+    /* R10: budget-cap-ok (native-language-budget.mjs) */
+    CHK(validate_budget_cap(50, 100) == 1);
+    CHK(validate_budget_cap(101, 100) == 0);
+    CHK(validate_budget_cap(0, 0) == 0);
+
+    /* R10: row-reuse-ok (native-tensor-row-reuse.mjs) */
+    CHK(validate_row_reuse(16, 8) == 1);
+    CHK(validate_row_reuse(0, 0) == 0);
+    CHK(validate_row_reuse(8, 9) == 0);
 
     #undef CHK
 
@@ -733,6 +763,27 @@ long gs_main(long argc, char **argv) {
         unsigned long lo, hi;
         if (!parse_u64_ok(argv[2], &lo) || !parse_u64_ok(argv[3], &hi)) return 2;
         if (!validate_diff_bound(lo, hi)) { out_str("INVALID\n"); return 1; }
+        out_str("OK\n");
+        return 0;
+    }
+    if (c_streq(cmd, "merkle-depth-ok") && argc == 4) {
+        unsigned long lv, dp;
+        if (!parse_u64_ok(argv[2], &lv) || !parse_u64_ok(argv[3], &dp)) return 2;
+        if (!validate_merkle_depth(lv, dp)) { out_str("INVALID\n"); return 1; }
+        out_str("OK\n");
+        return 0;
+    }
+    if (c_streq(cmd, "budget-cap-ok") && argc == 4) {
+        unsigned long u, c;
+        if (!parse_u64_ok(argv[2], &u) || !parse_u64_ok(argv[3], &c)) return 2;
+        if (!validate_budget_cap(u, c)) { out_str("INVALID\n"); return 1; }
+        out_str("OK\n");
+        return 0;
+    }
+    if (c_streq(cmd, "row-reuse-ok") && argc == 4) {
+        unsigned long r, u;
+        if (!parse_u64_ok(argv[2], &r) || !parse_u64_ok(argv[3], &u)) return 2;
+        if (!validate_row_reuse(r, u)) { out_str("INVALID\n"); return 1; }
         out_str("OK\n");
         return 0;
     }

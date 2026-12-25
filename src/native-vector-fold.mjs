@@ -1,7 +1,7 @@
 // Data-dependent affine transfers on exact vector states.  The same
 // coordinate normalizer and sparse matrix representation serve counted
 // recurrences; the last coordinate is the constant 1, not mutable state.
-import {normalizeStateCoordinates} from "./native-state-coordinates.mjs";
+import {normalizeStateCoordinates} from "./native-recurrence-state.mjs";
 import {isNativeArithmeticRegion} from "./native-polynomial.mjs";
 import {sameTerms} from "./native-recurrence.mjs";
 import {hashObject} from "./snapshot.mjs";

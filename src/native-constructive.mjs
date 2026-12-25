@@ -2,7 +2,7 @@
 // The caller supplies the exact algebraic isolator and owns verification.
 // Both declaration authoring and repair use this same semantic constructor.
 import {mapNativeExpressionGraph,nativeExpressionObjectHash} from "./native-expression-graph.mjs";
-import {nativeIntegerBox} from "./native-integer-box.mjs";
+import {nativeIntegerBox} from "./native-arithmetic-cost.mjs";
 import {nativeDifferenceProduct} from "./native-constructive-difference.mjs";
 import {nativeLinearProduct} from "./native-constructive-linear.mjs";
 import {nativeAffineProduct} from "./native-constructive-affine.mjs";

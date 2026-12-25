@@ -219,7 +219,7 @@ test("complete sample coverage eliminates hidden layers, not just conservative b
 });
 
 test("coverage facts survive paint changes and remain optional under the exact frame budget",async()=>{
-  const {rasterFrameBytes}=await import("../src/native-raster-resolution.mjs");
+  const {rasterFrameBytes}=await import("../src/native-raster-bridge.mjs");
   const w=97,h=81,frame=Number(rasterFrameBytes(w,h)),
     cached=createNativeRasterSurface({width:w,height:h}),
     bare=createNativeRasterSurface({width:w,height:h,memoryBudget:frame}),
@@ -274,7 +274,7 @@ test("opaque witnesses remain correct through arbitrary ordered edits and transp
 });
 
 test("ordered compositing prefixes reuse exact premultiplied samples across translucent layer edits",async()=>{
-  const {rasterFrameBytes}=await import("../src/native-raster-resolution.mjs");
+  const {rasterFrameBytes}=await import("../src/native-raster-bridge.mjs");
   const w=96,h=65,frame=Number(rasterFrameBytes(w,h)),cached=createNativeRasterSurface({width:w,height:h}),
     bare=createNativeRasterSurface({width:w,height:h,memoryBudget:frame}),
     bounded=createNativeRasterSurface({width:w,height:h,memoryBudget:frame+22000});
@@ -319,7 +319,7 @@ test("ordered compositing prefixes reuse exact premultiplied samples across tran
 });
 
 test("compositing prefixes are independent of the history of edits, layer removal and memory pressure",async()=>{
-  const {rasterFrameBytes}=await import("../src/native-raster-resolution.mjs");
+  const {rasterFrameBytes}=await import("../src/native-raster-bridge.mjs");
   const w=39,h=35,frame=Number(rasterFrameBytes(w,h)),s=createNativeRasterSurface({width:w,height:h,memoryBudget:frame+38000}),commands=new Map();
   let seed=7721;const rand=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return Math.floor(seed/4294967296*n);};
   for(let i=0;i<90;i++){
@@ -340,7 +340,7 @@ test("compositing prefixes are independent of the history of edits, layer remova
 });
 
 test("lossless prefix sample encodings retain uniform and axis-aligned backgrounds under small budgets",async()=>{
-  const {rasterFrameBytes}=await import("../src/native-raster-resolution.mjs");
+  const {rasterFrameBytes}=await import("../src/native-raster-bridge.mjs");
   const w=96,h=65,frame=Number(rasterFrameBytes(w,h));
   for(const axis of [null,[0,0,w,0],[0,0,0,h]]){
     const cached=createNativeRasterSurface({width:w,height:h,memoryBudget:frame+5000}),
@@ -655,7 +655,7 @@ test("rectangle support excludes zero-sample adjacent tiles and retains fraction
 
 test("collective opaque overwrite preserves order, fractional gaps, edits and prefix boundaries",async()=>{
   const {createNativeRasterFactPool}=await import("../src/native-raster.mjs");
-  const {rasterFrameBytes}=await import("../src/native-raster-resolution.mjs");
+  const {rasterFrameBytes}=await import("../src/native-raster-bridge.mjs");
   const pool=createNativeRasterFactPool({resources:false}),w=32,h=32;
   const a=createNativeRasterSurface({width:w,height:h,sharedFacts:pool}),
     b=createNativeRasterSurface({width:w,height:h,memoryBudget:Number(rasterFrameBytes(w,h))});
@@ -1198,7 +1198,7 @@ test("packed recurrent phase fields preserve positive and negative deltas, satur
 
 test("GS pixel machine executes with and without optional raster fact budgets",async()=>{
   const {createNativeRasterFactPool}=await import("../src/native-raster.mjs");
-  const {rasterFrameBytes}=await import("../src/native-raster-resolution.mjs");
+  const {rasterFrameBytes}=await import("../src/native-raster-bridge.mjs");
   const pool=createNativeRasterFactPool({resources:false}),w=64,h=32;
   try{
     const a=createNativeRasterSurface({width:w,height:h,sharedFacts:pool}),

@@ -1,8 +1,3 @@
-// Independent decoder for the emitted x86-64 integer subset. Verification
-// derives the expression from actual bytes, not the emitter's instruction log.
-// Private stack accesses are decoded separately. Pure arithmetic blocks
-// exclude other memory, calls and branches; the control verifier composes
-// independently decoded decisions and those same verified terminal blocks.
 import {createHash} from "node:crypto";
 import {openNativeProofCache} from "./native-proof-cache.mjs";
 import {createNativeCertificate,verifyNativeCertificate} from "./native-proof.mjs";
@@ -12,11 +7,15 @@ import {isNativeArithmeticRegion} from "./native-polynomial.mjs";
 import {machineControlPlan,machineControlPlanAlternatives} from "./native-machine-control.mjs";
 import {expandMachineObservations,machineObservationScope} from "./native-machine-observation.mjs";
 import {verifyMachineControl} from "./native-machine-control-verify.mjs";
-import {machineScale,machineQuotientRange} from "./native-machine-quotient.mjs";
-import {decodeRiscv} from "./native-machine-riscv-verify.mjs";
+import {machineScale,machineQuotientRange} from "./native-machine-control-codegen.mjs";
 import {decodeThumb} from "./native-machine-thumb-verify.mjs";
 import {createMachineStackState} from "./native-machine-memory.mjs";
 import {machineArguments,machineRegisters,machineFunction,machineDomain,machinePolynomial,polynomialIdentity,machineResultRange,machineResultFits,machineTarget,MachineLoweringUnsupported} from "./native-machine-domain.mjs";
+// Independent decoder for the emitted x86-64 integer subset. Verification
+// derives the expression from actual bytes, not the emitter's instruction log.
+// Private stack accesses are decoded separately. Pure arithmetic blocks
+// exclude other memory, calls and branches; the control verifier composes
+// independently decoded decisions and those same verified terminal blocks.
 const regSet=new Set(machineRegisters);
 const lit=value=>({op:"literal",value}),variable=name=>({op:"var",name});
 const op=(name,...args)=>({op:name,args});
@@ -703,4 +702,76 @@ function verifyMachineFresh(program,fn,bytes,{width,interpretation,codeHash,func
         unusedArithmeticObservations:decoded.unusedArithmeticObservations}:{}),
       instructionCounts:"static code totals; maxPathInstructions and stack traffic are conservative per-call path upper bounds"}}:{}),
     bytes:bytes.length,codeHash,range:range.map(String),domain:Object.fromEntries([...domain.box].map(([n,r])=>[n,r.map(String)]))};
+}
+
+// --- merged from src/native-machine-riscv-verify.mjs (R10) ---
+// Independent RV32IM decoder. Decodes actual little-endian 32-bit
+// instructions, not the emitter's graph, choices or instruction log.
+const _rvAbi=machineTarget("riscv32-ilp32"),_rvAllowed=new Set(_rvAbi.registers);
+const _rvLit=value=>({op:"literal",value:BigInt.asUintN(32,BigInt(value))});
+function _rvOp(name,...args){
+  if(args.every(a=>a.op==="literal")){
+    const [a,b]=args.map(v=>v.value);
+    return _rvLit(name==="add"?a+b:name==="sub"?a-b:a*b);
+  }
+  return {op:name,args};
+}
+const _rvFail=reason=>{throw new Error("Invalid GS RV32IM machine code: "+reason);};
+export function decodeRiscv(bytes,fn,{physical,guardPrefix=false,observationRegister,reservedRegisters=[],uninitializedRegisters=[]}={}){
+  if(!(bytes instanceof Uint8Array)||!bytes.length||bytes.length%4||bytes.length>65536)_rvFail("byte stream");
+  const data=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+  let instructions=0;
+  const stack=createMachineStackState({wordBytes:4,alignment:_rvAbi.stackAlignment,maxBytes:_rvAbi.maxStackBytes,reject:_rvFail});
+  const regs=new Map([[0,_rvLit(0)],...fn.parameters.map((p,i)=>[_rvAbi.arguments[i],{op:"var",name:p.name}])]);
+  const get=r=>{if(r!==0&&!_rvAllowed.has(r)||!regs.has(r))_rvFail("uninitialized or nonvolatile register");return regs.get(r);};
+  for(const r of uninitializedRegisters)regs.delete(r);
+  const protectedRegisters=new Set(observationRegister===undefined?[]:[..._rvAbi.arguments.slice(0,fn.parameters.length),observationRegister,...reservedRegisters]);
+  const set=(r,v)=>{if(!_rvAllowed.has(r)||protectedRegisters.has(r))_rvFail("nonvolatile, zero or preserved register write");regs.set(r,v);};
+  for(let pc=0;pc<bytes.length;pc+=4){
+    const word=data.getUint32(pc,true),opcode=word&127,rd=(word>>>7)&31,funct3=(word>>>12)&7,
+      rs1=(word>>>15)&31,rs2=(word>>>20)&31,funct7=word>>>25,imm=word>>20;
+    if(observationRegister!==undefined&&opcode===0x13&&funct3===0&&imm===0&&rd===observationRegister){
+      if(physical||_rvAbi.arguments.slice(0,fn.parameters.length).includes(observationRegister))_rvFail("observation representation");
+      return {root:get(rs1),instructions:instructions+1,consumed:pc+4,...stack.finish()};
+    }
+    if(guardPrefix&&(word===0x00052fb3||word===0x00153f93)){
+      if(physical)_rvFail("physical computed guard");
+      return {root:get(_rvAbi.resultRegister),instructions,consumed:pc,...stack.finish()};
+    }
+    instructions++;
+    if(word===0x00008067){
+      if(guardPrefix||observationRegister!==undefined||pc+4!==bytes.length)_rvFail("trailing bytes after return");
+      return {root:get(_rvAbi.resultRegister),instructions,...stack.finish()};
+    }
+    if(opcode===0x13&&funct3===0&&rd===2&&rs1===2){
+      if(imm<0)stack.allocate(-imm);else if(imm>0)stack.release(imm);else _rvFail("zero stack adjustment");
+      continue;
+    }
+    stack.beginBody();
+    if(opcode===0x37){set(rd,_rvLit(word&0xfffff000));continue;}
+    if(opcode===0x13&&funct3===0){set(rd,_rvOp("add",get(rs1),_rvLit(imm)));continue;}
+    if(opcode===0x13&&funct3===1&&funct7===0){set(rd,_rvOp("mul",get(rs1),_rvLit(1n<<BigInt(rs2))));continue;}
+    if(opcode===0x33&&funct3===0&&[0,1,32].includes(funct7)){
+      set(rd,_rvOp(funct7===0?"add":funct7===1?"mul":"sub",get(rs1),get(rs2)));continue;
+    }
+    if((opcode===0x03||opcode===0x23)&&funct3===2){
+      const read=opcode===0x03,r=read?rd:rs2,offset=read?imm:(((word>>>25)<<5|rd)<<20)>>20;
+      if(rs1===2){
+        if(read)set(r,stack.read(offset));else stack.write(offset,get(r));
+      }else{
+        if(!physical)_rvFail("memory outside private stack");
+        const root=_rvOp("add",get(rs1),_rvLit(offset));
+        let address;
+        if(physical.symbolicAddress)address=physical.symbolicAddress(root);
+        else{
+          if(root.op!=="literal")_rvFail("physical address is not a verified constant");
+          address=Number(root.value);
+        }
+        if(read)set(r,physical.load(address));else physical.store(address,get(r));
+      }
+      continue;
+    }
+    _rvFail("unsupported instruction "+word.toString(16));
+  }
+  _rvFail("missing return");
 }

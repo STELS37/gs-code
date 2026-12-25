@@ -5,7 +5,7 @@ import {nativeFunctions as k,semanticHash} from "../scripts/legacy-archive/gener
 import {createNativeGradientRamp,createNativeGradientAxis,rgbColor,nativeTransferRange,createNativePhaseTransfer} from "./native-material.mjs";
 import {withRasterPixelWorkspace,rasterPixelWorkspaceBytes} from "./native-raster-pixels.mjs";
 import {scanNativePolygonBand,decodeNativePolygonBandRow} from "./native-raster-geometry.mjs";
-import {rasterFrameBytes,defaultRasterMemoryBudget} from "./native-raster-resolution.mjs";
+import {rasterFrameBytes,defaultRasterMemoryBudget} from "./native-raster-bridge.mjs";
 import {projectNativeCurve,projectNativePath} from "./native-curve.mjs";
 import {nativePathTopology,pathFillRules} from "./native-path.mjs";
 import {nativeFunctions as pathKernel} from "../scripts/legacy-archive/generated/native-path.mjs";

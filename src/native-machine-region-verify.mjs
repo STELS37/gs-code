@@ -3,7 +3,7 @@
 // bounded read is an observation of an immutable source parameter.
 import {createHash} from "node:crypto";
 import {validateNativeProgram} from "./native-language.mjs";
-import {composeNativeAdmittedCalls} from "./native-call-admission.mjs";
+import {composeNativeAdmittedCalls} from "./native-machine-domain.mjs";
 import {projectFixedNativeExpressions,projection} from "./native-fixed-projection.mjs";
 import {mapNativeExpressionGraph} from "./native-expression-graph.mjs";
 import {createNativeCertificate,verifyNativeCertificate} from "./native-proof.mjs";

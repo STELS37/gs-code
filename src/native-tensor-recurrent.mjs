@@ -3,7 +3,7 @@
 // native kernels only change physical placement of independent value lanes.
 import {compileNativeTensor,createNativeTensorParameter,prepareNativeTensorExecution} from "./native-tensor.mjs";
 import {createTensorBackend,isTensorLinearBackend} from "./native-tensor-backend.mjs";
-import {decodeTensorNumber,encodeTensorNumber,joinNativeTensorRows,equalNativeTensorBits} from "./native-tensor-numeric.mjs";
+import {decodeTensorNumber,encodeTensorNumber,joinNativeTensorRows,equalNativeTensorBits} from "./native-language-model.mjs";
 import {resolveNativeTensorWeight,decodeNativeTensorWeights} from "./native-tensor-packed.mjs";
 import {hashObject} from "./snapshot.mjs";
 const schema="gs-code/native-tensor-recurrent-v1",models=new WeakMap(),sessions=new WeakMap(),f=Math.fround;

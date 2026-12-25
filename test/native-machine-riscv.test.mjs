@@ -10,7 +10,7 @@ import {compileNativeMachine} from "../src/native-machine.mjs";
 import {verifyNativeMachine} from "../src/native-machine-verify.mjs";
 import {compileNativePhysical} from "../src/native-physical.mjs";
 import {compileNativePhysicalCode,verifyNativePhysicalCode,checkNativePhysicalPlacement} from "../src/native-physical-codegen.mjs";
-import {machineTarget} from "../src/native-machine-targets.mjs";
+import {machineTarget} from "../src/native-machine-control-codegen.mjs";
 import {mps2An385} from "../src/native-machine-memory.mjs";
 
 const target="riscv32-ilp32",board=mps2An385,base=board.resultBase,

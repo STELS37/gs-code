@@ -3,7 +3,7 @@
 // shared prefix is safe; overwriting a previously populated slot forks only
 // the visible tail. No query copies the complete key/value history.
 import {createTensorBackend,tensorBackendCapabilities,isTensorLinearBackend} from "./native-tensor-backend.mjs";
-import {decodeTensorNumber,encodeTensorNumber,softmaxTensorRow,orderedTensorScores,accumulateTensorWeightedRows,equalNativeTensorBits} from "./native-tensor-numeric.mjs";
+import {decodeTensorNumber,encodeTensorNumber,softmaxTensorRow,orderedTensorScores,accumulateTensorWeightedRows,equalNativeTensorBits} from "./native-language-model.mjs";
 
 const owned=new WeakMap(),f=Math.fround;
 const schema="gs-code/native-kv-cache-v1",fail=m=>{throw new Error("GS KV: "+m);};

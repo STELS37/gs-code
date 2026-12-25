@@ -6,8 +6,8 @@ import {join} from "node:path";
 import {spawnSync} from "node:child_process";
 import {compileNative} from "./native-language.mjs";
 import {machineFunction,MachineLoweringUnsupported} from "./native-machine-domain.mjs";
-import {machineArguments,machineAssembly} from "./native-machine-targets.mjs";
-import {makeMachineGraph} from "./native-machine-plan.mjs";
+import {machineArguments,machineAssembly} from "./native-machine-control-codegen.mjs";
+import {makeMachineGraph} from "./native-machine-riscv.mjs";
 import {x86Immediate} from "./native-machine-x86.mjs";
 import {verifyNativeMachine} from "./native-machine-verify.mjs";
 import {compileNativeLinuxRegions} from "./native-machine-linux-regions.mjs";
@@ -15,7 +15,7 @@ import {nativeFunctions as gs} from "../scripts/legacy-archive/generated/native-
 import {nativeFunctions as controlGS} from "../scripts/legacy-archive/generated/native-x86-control.mjs";
 import {machineControlPlan} from "./native-machine-control.mjs";
 import {isNativeArithmeticRegion} from "./native-polynomial.mjs";
-import {machineResidueClass,machineScale,quotientArithmeticRoot} from "./native-machine-quotient.mjs";
+import {machineResidueClass,machineScale,quotientArithmeticRoot} from "./native-machine-control-codegen.mjs";
 import {selfhostModules,readSelfhostSource} from "./selfhost/modules.mjs";
 
 const source=kind=>readSelfhostSource(selfhostModules.find(m=>m.source==="selfhost/"+kind+".gs"));

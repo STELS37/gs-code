@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {compileNativeTensorHyperconnection,runNativeTensorHyperconnection,combineNativeTensorHyperconnection} from "../src/native-tensor-hyperconnection.mjs";
-import {compileNativeTensorCausalConv,createNativeTensorCausalConvSession,describeNativeTensorCausalConvSessions} from "../src/native-tensor-causal-conv.mjs";
+import {compileNativeTensorHyperconnection,runNativeTensorHyperconnection,combineNativeTensorHyperconnection} from "../src/native-tensor-qwen4-wide.mjs";
+import {compileNativeTensorCausalConv,createNativeTensorCausalConvSession,describeNativeTensorCausalConvSessions} from "../src/native-tensor-ple.mjs";
 import {compileNativeTensorPLE,hashNativeTensorPLE,createNativeTensorPLESession,describeNativeTensorPLESessions} from "../src/native-tensor-ple.mjs";
 import {tensorBackendCapabilities} from "../src/native-tensor-backend.mjs";
 const f=Math.fround,sig=x=>f(1/f(1+f(Math.exp(-x)))),silu=x=>f(x/f(1+f(Math.exp(-x))));

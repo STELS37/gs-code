@@ -4,7 +4,7 @@ import {isTensorLinearBackend} from "./native-tensor-backend.mjs";
 // a context or a token. Each step evaluates only the newly supplied rows.
 import {compileNativeTensor,createNativeTensorParameter,runNativeTensor,prepareNativeTensorExecution,planNativeTensorPreparedExecution,describeNativeTensorPreparedExecutions,acquireNativeTensorWasmResidency} from "./native-tensor.mjs";
 import {createNativeTensorKVCache,describeNativeTensorKVCaches} from "./native-tensor-kv.mjs";
-import {decodeTensorNumber,encodeTensorNumber} from "./native-tensor-numeric.mjs";
+import {decodeTensorNumber,encodeTensorNumber} from "./native-language-model.mjs";
 import {hashObject} from "./snapshot.mjs";
 import {summarizeNativeTensorMemo} from "./native-tensor-memo.mjs";
 const schema="gs-code/native-tensor-decoder-v1",f=Math.fround,models=new WeakMap(),sessions=new WeakMap();

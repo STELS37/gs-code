@@ -1,10 +1,10 @@
 // Target-specific extraction from the existing canonical integer graph.
 // Candidate schedules never alter the source program. Each accepted byte
 // sequence is independently decoded and checked before it can be exported.
-import {machineCandidateRoots,makeMachineGraph} from "./native-machine-plan.mjs";
+import {machineCandidateRoots,makeMachineGraph} from "./native-machine-riscv.mjs";
 import {createX86Emitter,prepareX86Arithmetic} from "./native-machine-x86.mjs";
 import {scheduleRiscv} from "./native-machine-riscv.mjs";
-import {machineAssembly} from "./native-machine-targets.mjs";
+import {machineAssembly} from "./native-machine-control-codegen.mjs";
 import {scheduleThumb} from "./native-machine-thumb.mjs";
 import {machineStorage} from "./native-machine-storage.mjs";
 import {machineScheduleCandidates,machineScheduleNamed} from "./native-machine-schedule.mjs";
@@ -13,7 +13,7 @@ import {isNativeArithmeticRegion} from "./native-polynomial.mjs";
 import {nativeRewriteIdentity} from "./native-rewrite.mjs";
 import {machineControlPlan,sharedMachineControlPlans} from "./native-machine-control.mjs";
 import {encodeMachineControl} from "./native-machine-control-codegen.mjs";
-import {machineScale,machineQuotientRange,quotientArithmeticRoot,finishMachineQuotient} from "./native-machine-quotient.mjs";
+import {machineScale,machineQuotientRange,quotientArithmeticRoot,finishMachineQuotient} from "./native-machine-control-codegen.mjs";
 import {verifyNativeMachine,verifyMachineLeaf} from "./native-machine-verify.mjs";
 import {createHash} from "node:crypto";
 import {compileNativeSelfhostMachine} from "./native-machine-selfhost.mjs";

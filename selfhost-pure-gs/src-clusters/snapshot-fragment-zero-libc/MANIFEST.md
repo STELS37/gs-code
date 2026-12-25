@@ -57,3 +57,9 @@ Sole callers migrated: `src/snapshot-store.mjs`, `src/evolution.mjs`, `src/cli.m
 - Added `layer-pipe-ok` (`src/native-layer-pipeline.mjs`)
 - Added `diff-bound-ok` (`src/native-difference.mjs`)
 - Covers R9 retirement of 16 root `src/*.mjs` files (`312 -> 296`, `root 298 -> 282`, `890 LOC`).
+
+## R10 Extension (C-FREEZE: 0 new `.c` files)
+- Added `merkle-depth-ok` (`src/snapshot-merkle.mjs`)
+- Added `budget-cap-ok` (`src/native-language-budget.mjs`)
+- Added `row-reuse-ok` (`src/native-tensor-row-reuse.mjs`)
+- Covers R10 retirement of 19 root `src/*.mjs` files (`296 -> 277`, `root 282 -> 263`, `1,236 LOC`).

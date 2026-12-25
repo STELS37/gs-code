@@ -5,7 +5,7 @@ import {machineTarget,machinePolynomial,polynomialIdentity,machineResultRange,ma
 import {isNativeArithmeticRegion} from "./native-polynomial.mjs";
 import {mapNativeExpressionGraph,shareNativeExpressionRoots} from "./native-expression-graph.mjs";
 import {termExpression} from "./native-recurrence.mjs";
-import {machineResidueImage} from "./native-machine-quotient.mjs";
+import {machineResidueImage} from "./native-machine-control-codegen.mjs";
 import {mineMachineLeafObservations,reduceMachineLeafObservation,machineObservationLeaves,placeMachineObservations} from "./native-machine-observation.mjs";
 const fail=reason=>{throw new MachineLoweringUnsupported("Machine control: "+reason);};
 const operation=(op,args,type="int")=>({op,type,args});
