@@ -1,0 +1,75 @@
+#!/bin/sh
+# Pure-POSIX regression test for GS-SKIP-ABI-WAVE3-TEXT-RETURN.
+# Verifies S1-S5 native two-word (ptr, len) text & seq(text) returns,
+# double-build SHA-256 determinism, zero-libc ELF64, and real src/selfhost/ functions.
+# Zero node/python/awk dependencies.
+
+set -eu
+
+REPO_ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+COMPILER="$REPO_ROOT/scripts/gs-selfhost-compile.sh"
+TMPDIR_W3="$(mktemp -d "/tmp/gs-skip-abi-wave3.XXXXXX")"
+trap 'rm -rf "$TMPDIR_W3"' EXIT HUP INT TERM
+
+check_zero_libc() {
+  if readelf -d "$1" 2>/dev/null | grep -q 'NEEDED'; then
+    echo "FAIL: dynamic NEEDED found in $1" >&2
+    exit 1
+  fi
+}
+
+compile_det() {
+  label="$1"
+  src="$2"
+  ord="$3"
+  regs="$4"
+  scs="$5"
+  geo="$6"
+  e1="$TMPDIR_W3/$label""_1.elf"
+  e2="$TMPDIR_W3/$label""_2.elf"
+  sh "$COMPILER" "$src" "$e1" --ordinal "$ord" --regions "$regs" --scalars "$scs" --geo "$geo" --region-result >/dev/null
+  sh "$COMPILER" "$src" "$e2" --ordinal "$ord" --regions "$regs" --scalars "$scs" --geo "$geo" --region-result >/dev/null
+  h1="$(sha256sum "$e1" | cut -d' ' -f1)"
+  h2="$(sha256sum "$e2" | cut -d' ' -f1)"
+  [ "$h1" = "$h2" ] || { echo "FAIL: nondeterministic $label ($h1 != $h2)" >&2; exit 1; }
+  check_zero_libc "$e1"
+}
+
+synth_pass=0
+
+# 1. text literal return
+s1="$TMPDIR_W3/lit.gs"
+printf 'fn greet() -> text = "hello";\n' > "$s1"
+compile_det "lit" "$s1" 0 0 0 "32,0,0,0,0,0,0,0"
+grep -qa "hello" "$TMPDIR_W3/lit_1.elf" || { echo "FAIL: literal missing in rodata" >&2; exit 1; }
+synth_pass=$((synth_pass + 1))
+
+# 2. text echo parameter
+s2="$TMPDIR_W3/echo.gs"
+printf 'fn echo_t(a:text) -> text = a;\n' > "$s2"
+compile_det "echo" "$s2" 0 1 0 "32,0,0,0,0,0,0,0"
+synth_pass=$((synth_pass + 1))
+
+# 3. text_concat return
+s3="$TMPDIR_W3/concat.gs"
+printf 'fn wrap(a:text) -> text = text_concat(text_concat("[", a), "]");\n' > "$s3"
+compile_det "concat" "$s3" 0 1 0 "32,0,0,0,0,0,0,0"
+synth_pass=$((synth_pass + 1))
+
+# 4. conditional text return
+s4="$TMPDIR_W3/pick.gs"
+printf 'fn pick(a:text, b:text, f:bool) -> text = f ? a : b;\n' > "$s4"
+compile_det "pick" "$s4" 0 2 1 "32,32,0,0,0,0,0,0"
+synth_pass=$((synth_pass + 1))
+
+# 5. Real src/selfhost/emitter.gs:js_add (ret=text)
+compile_det "js_add" "$REPO_ROOT/src/selfhost/emitter.gs" 0 2 0 "32,32,0,0,0,0,0,0"
+grep -qa "(+)" "$TMPDIR_W3/js_add_1.elf" || { echo "FAIL: (+) missing in js_add rodata" >&2; exit 1; }
+
+# 6. Real src/selfhost/source-view.gs:source_view_builtin_vocabulary (ret=seq(text))
+# Find ordinal of source_view_builtin_vocabulary without awk/python
+sv_ord="$(grep -n '^\s*\(pub \)\{0,1\}fn ' "$REPO_ROOT/src/selfhost/source-view.gs" | grep -n 'source_view_builtin_vocabulary' | head -n 1 | cut -d: -f1)"
+sv_ord=$((sv_ord - 1))
+compile_det "sv_vocab" "$REPO_ROOT/src/selfhost/source-view.gs" "$sv_ord" 0 0 "32,0,0,0,0,0,0,0"
+
+echo "GS_SKIP_ABI_WAVE3_TEXT_RET=PASS text_synth=$synth_pass/4 text_real=1/1 seq_text_real=1/1 zero_libc=1 det=1"

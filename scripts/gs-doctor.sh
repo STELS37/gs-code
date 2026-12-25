@@ -1537,4 +1537,46 @@ else
   echo "GS_SKIP_ABI_WAVE1_HIGH_ARITY=FAIL (missing scripts/test-skip-abi-wave1-high-arity.sh)"
   exit 1
 fi
+if [ -x "$ROOT/scripts/test-skip-abi-wave2-nints.sh" ]; then
+  if _w2_out="$("$ROOT/scripts/test-skip-abi-wave2-nints.sh" 2>&1)"; then
+    case "$_w2_out" in
+      *"GS_SKIP_ABI_WAVE2_NINTS=PASS"*)
+        echo "GS_SKIP_ABI_WAVE2_NINTS=PASS"
+        ;;
+      *)
+        echo "$_w2_out"
+        echo "GS_SKIP_ABI_WAVE2_NINTS=FAIL"
+        exit 1
+        ;;
+    esac
+  else
+    echo "$_w2_out"
+    echo "GS_SKIP_ABI_WAVE2_NINTS=FAIL"
+    exit 1
+  fi
+else
+  echo "GS_SKIP_ABI_WAVE2_NINTS=FAIL (missing scripts/test-skip-abi-wave2-nints.sh)"
+  exit 1
+fi
+if [ -x "$ROOT/scripts/test-skip-abi-wave3-text-ret.sh" ]; then
+  if _w3_out="$("$ROOT/scripts/test-skip-abi-wave3-text-ret.sh" 2>&1)"; then
+    case "$_w3_out" in
+      *"GS_SKIP_ABI_WAVE3_TEXT_RET=PASS"*)
+        echo "GS_SKIP_ABI_WAVE3_TEXT_RET=PASS"
+        ;;
+      *)
+        echo "$_w3_out"
+        echo "GS_SKIP_ABI_WAVE3_TEXT_RET=FAIL"
+        exit 1
+        ;;
+    esac
+  else
+    echo "$_w3_out"
+    echo "GS_SKIP_ABI_WAVE3_TEXT_RET=FAIL"
+    exit 1
+  fi
+else
+  echo "GS_SKIP_ABI_WAVE3_TEXT_RET=FAIL (missing scripts/test-skip-abi-wave3-text-ret.sh)"
+  exit 1
+fi
 echo "=== READ AGENTS.md FOR FULL CONTEXT & SAFETY FENCES ==="

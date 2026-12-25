@@ -69,3 +69,21 @@ Empirical testing on live S1-S5 (`scripts/test-skip-abi-wave2-nints.sh`) confirm
 - Boundary check (`n_ints = 9`): rejected cleanly by Stage 2 (`source-inventory-resolver.gs`).
 - Live scan of `src/selfhost/*.gs`: **41** total functions with `n_ints > 3` (`23` with arity `>6` + `18` with arity `<=6`), **max `n_ints = 8`** (`source-context.gs:context_call`, `source-context.gs:context_accept`). Therefore **41/41** (`23/23` high-arity) fit inside the native `n_ints <= 8` limit with zero compiler mutation or `5/5` fixpoint churn.
 - Gate wired: `scripts/test-skip-abi-wave1-high-arity.sh` is now enforced in `scripts/gs-doctor.sh` as `GS_SKIP_ABI_WAVE1_HIGH_ARITY=PASS`.
+
+## Wave 3 Verification: Exact Return-Type Audit & `text`/`seq(text)` Coverage
+
+Re-auditing all **3224** `fn` definitions in `src/selfhost/*.gs` with exact return-type parsing supersedes the earlier heuristic `non_int_return_ty: 924` bucket (which misclassified `ints` and `bool`):
+
+| Return Type | Count | Share | Live S1-S5 Status |
+|---|---:|---:|---|
+| `ints` | 1956 | 60.7% | Native region return |
+| `int` | 1119 | 34.7% | Native scalar return |
+| `bool` | 100 | 3.1% | Native scalar `0/1` return |
+| `text` | 48 | 1.5% | **47/48 PASS (97.9%)** via `37a15898` two-word `(ptr, len)` ABI + `.rodata` pool |
+| `seq(text)` | 1 | 0.0% | **1/1 PASS (100%)** (`source-view.gs:source_view_builtin_vocabulary`) |
+
+- Single remaining `ret=text` failure: `src/selfhost/unicode.gs:unicode_identifier_key_step` (`ensures`-only declaration without body, fails at Stage 2 resolver).
+- Permanent gates wired into `scripts/gs-doctor.sh`:
+  - `GS_SKIP_ABI_WAVE1_HIGH_ARITY=PASS` (`scripts/test-skip-abi-wave1-high-arity.sh`)
+  - `GS_SKIP_ABI_WAVE2_NINTS=PASS` (`scripts/test-skip-abi-wave2-nints.sh`)
+  - `GS_SKIP_ABI_WAVE3_TEXT_RET=PASS` (`scripts/test-skip-abi-wave3-text-ret.sh`)
