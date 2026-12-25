@@ -1,8 +1,27 @@
 # GreenChat MJS Zero-LibC Parity Upgrade Queue
 
-Status as of `2026-12-25` (post-`cbb534a9`):
-- **51/55 batches** (`batch01`–`batch50`, `batch53`) were flipped onto `--cli` zero-libc `.elf` binaries in commit `cbb534a9` (their original `.c` sources were deleted). Their current `.gs` kernels are selftest-only stubs preserving reference metadata; full multi-mode CLI parity is queued below for upgrade once `ABI v2` (`argc/argv` dispatch, byte-slice parsing, text `SYS_write`) lands.
+Status as of `2026-12-25` (post-`cbb534a9` + W1 parity upgrade):
+- **13/51 batches upgraded to real W1 multi-mode pure-GS CLI parity** (`batch10`, `batch12`, `batch13`, `batch14`, `batch16`, `batch22`, `batch33`, `batch36`, `batch37`, `batch39`, `batch41`, `batch42`, `batch45`) — real `cli_argc()`/`cli_argv_byte()`/`cli_argv_ptr()`/`sys_write()`/`sys_exit()`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, `env -i PATH=""` verified, `SHA256SUMS` refreshed.
+- **38/51 batches remaining** as selftest-only stubs awaiting further parity upgrade (or `ABI v2` arbitrary-buffer `SYS_write` formatting / `SYS_read`).
 - **5 remaining `.c` files** (1,214 LOC total) cannot be rewritten under current `scripts/gs-build-cli.sh --require-cli` without losing real runtime semantics:
+
+## Upgraded to Real W1 Multi-Mode Pure-GS CLI Parity (13/51)
+
+| Batch | Stem | Modes Verified (`env -i PATH=""`) | ELF64 Bytes | Status |
+| --- | --- | --- | ---: | --- |
+| `batch10` | `gs_greenchat_mjs_finance_technical_preflight` | `--selftest`, `--rail-mask`, `--all-ready` | 9,062 | `W1_REAL_CLI` |
+| `batch12` | `gs_greenchat_mjs_yield_reward_shadow` | `--selftest`, `--accrued`, `--remainder` | 16,374 | `W1_REAL_CLI` |
+| `batch13` | `gs_greenchat_mjs_evm_fee_components` | `--selftest`, `--eval` | 9,670 | `W1_REAL_CLI` |
+| `batch14` | `gs_greenchat_mjs_privacy_policy` | `--selftest`, `--default`, `--effective` | 12,406 | `W1_REAL_CLI` |
+| `batch16` | `gs_greenchat_mjs_economic_policy` | `--selftest`, `--env`, `--withdraw`, `--reserve`, `--par` | 10,966 | `W1_REAL_CLI` |
+| `batch22` | `gs_greenchat_mjs_bot_scopes` | `--selftest`, `--bit` (`sys_write`), `--mask` | 14,790 | `W1_REAL_CLI` |
+| `batch33` | `gs_greenchat_mjs_green_assets` | `--selftest`, `--mode` (`sys_write`) | 6,742 | `W1_REAL_CLI` |
+| `batch36` | `gs_greenchat_mjs_call_id` | `--selftest`, `--from-hex` (`sys_write`) | 5,734 | `W1_REAL_CLI` |
+| `batch37` | `gs_greenchat_mjs_dispute_http_errors` | `--selftest`, `--status` | 10,118 | `W1_REAL_CLI` |
+| `batch39` | `gs_greenchat_mjs_telegram_compat` | `--selftest`, `--id-str` (`sys_write`), `--id-num` (`sys_write`), `--id-other` | 9,286 | `W1_REAL_CLI` |
+| `batch41` | `gs_greenchat_mjs_notify_render` | `--selftest`, `--mode`, `--stored-mode`, `--render` (`sys_write`) | 8,854 | `W1_REAL_CLI` |
+| `batch42` | `gs_greenchat_mjs_sticker_cutout` | `--selftest`, `--blend`, `--ratio-valid` | 10,502 | `W1_REAL_CLI` |
+| `batch45` | `gs_greenchat_mjs_external_market_quote_policy` | `--selftest`, `--status` | 12,806 | `W1_REAL_CLI` |
 
 ## Remaining `.c` Files (ABI v2 / Syscall / Crypto Blockers)
 
