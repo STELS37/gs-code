@@ -2,6 +2,7 @@
 // Zero-libc dynamic RFC 8259 JSON parser, validator, tape AST navigator,
 // and canonical serializer with compact agent-friendly line:col diagnostics.
 // Preserves all original scalar contract helpers for std/json-integer and std/json-query.
+import std/hdr_status
 import std/utf8
 
 // ============================================================================
@@ -42,7 +43,7 @@ fn std_json_kind_null() -> int = 7;
 fn std_json_kind_key() -> int = 8;
 
 // Compact agent-friendly error reason codes (header slot 9)
-fn std_json_err_none() -> int = 0;
+
 fn std_json_err_expected_value() -> int = 1;
 fn std_json_err_bad_string() -> int = 2;
 fn std_json_err_bad_escape() -> int = 3;
@@ -529,35 +530,3 @@ fn std_json_surrogate_pair_ok(hi:int, lo:int) -> int =
 
 fn std_json_unescaped_char_ok(c:int) -> int =
   (c >= 32 && c != 34 && c != 92) ? 1 : 0;
-
-// ============================================================================
-
-// 7. Single-Region Streaming Byte-Stream Validator (RFC 8259, zero-libc)
-
-// ============================================================================
-
-// Region ABI (>= 2048 i32 words):
-
-//   s[0..1023]   : parser state/tape (O(depth) in validate_only=1 mode, max 656 words)
-
-//                  Result header: s[0]=status (1=ok,2=malformed,3=oom), s[1]=err_pos,
-
-//                                 s[9]=err_code, s[10]=err_line, s[11]=err_col, s[12]=depth
-
-//   s[in_off..]  : input bytes (in_off >= 1024, 0 <= in_len <= ints_len(s) - in_off)
-
-fn std_json_stream_step(s:ints, i:int, in_off:int, in_len:int) -> ints =
-
-  std_json_status(s) != 1 ? s :
-
-  (i == in_len ? std_json_finish(s, in_len) : std_json_accept_byte(s, ints_get(s, in_off + i, -1), i));
-
-
-
-fn std_json_stream_validate_run(s:ints, in_off:int, in_len:int) -> ints =
-
-  ints_len(s) < 2048 ? std_json_fail(s, 3, 0, 10) :
-
-  ((in_off < 1024 || in_len < 0 || in_off + in_len > ints_len(s)) ? std_json_fail(s, 2, 0, 9) :
-
-  iterate(std_json_stream_step, in_len + 1, std_json_init(s, in_len, 1), in_off, in_len));
