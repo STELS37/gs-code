@@ -287,4 +287,23 @@ grep -q 'seccomp(SECCOMP_SET_MODE_FILTER, 0, .* = 0' "$T/w26.st"
 grep -q '^getdents64(' "$T/w26.st"
 ! grep -q 'SIGSYS' "$T/w26.st"
 
-echo "ABI_V2_LIVE_E2E=PASS checks=21/21 cli_b=$SZ_CLI fsdir_delta=16B crypto_delta=0B s8=[1,2,3,4] w1_out=HELLO w1_err=ERR w2_b=$W2_SZ w2_fips=2/2 w15_b=$W15_SZ w15_failclosed=rc$RC_W15_BAD w16_b=$W16_SZ w16_sym_eloop=rc$RC_SYM w16_failclosed=rc$RC_W16_BAD w17_b=$W17_SZ w17_det=true w17_failclosed=rc$RC_W17_BAD w18_b=$W18_SZ w18_det=true w18_failclosed=rc$RC_W18_BAD w20_b=$W20_SZ w20_det=true w20_failclosed=rc$RC_W20_BAD w22_b=$W22_SZ w22_det=true w22_mmap=1 w22_openat=1 w22_read=1 w22_close=1 w22_failclosed=rc$RC_W22_BAD w23_b=$W23_SZ w23_det=true w23_ord=$W23_ORD w23_failclosed=rc${RC_W23_BAD1},rc${RC_W23_BAD2} w24_big_b=$W24_BIG_SZ w24_seccomp=0 w24_ord=$W24_ORD w25_b=$W25_SZ w25_det=true w25_fips=7/7 w26_b=$W26_SZ w26_det=true w26_seccomp=0 env=empty"
+# 22. W27 effect() aliases for fstat/lstat/mkdirat/unlinkat/renameat2/dup2/poll/chdir + DET + zero-libc
+"$C" "$DIR/w27_effect_aliases.gs" "$T/w27_a.elf" --cli --regions 0 --scalars 1 --scalar-result
+"$C" "$DIR/w27_effect_aliases.gs" "$T/w27_b.elf" --cli --regions 0 --scalars 1 --scalar-result
+cmp -s "$T/w27_a.elf" "$T/w27_b.elf"
+W27_DIR="$T/w27_d"
+rm -rf "$W27_DIR"
+W27_OUT="$(env -i PATH="" "$T/w27_a.elf" "$W27_DIR" "a.tmp" "b.tmp" < /dev/null)"
+[ "$W27_OUT" = "0" ]
+W27_SZ=$(stat -c%s "$T/w27_a.elf")
+readelf -l "$T/w27_a.elf" | grep -q INTERP && exit 1 || true
+readelf -d "$T/w27_a.elf" | grep -q NEEDED && exit 1 || true
+rm -rf "$W27_DIR"
+strace -e trace=seccomp,mkdirat,chdir,fstat,dup2,lstat,renameat2,unlinkat,poll "$T/w27_a.elf" "$W27_DIR" "a.tmp" "b.tmp" < /dev/null >/dev/null 2>"$T/w27.st"
+grep -q 'seccomp(SECCOMP_SET_MODE_FILTER, 0, .* = 0' "$T/w27.st"
+for s in mkdirat chdir fstat dup2 lstat renameat2 unlinkat poll; do
+  grep -q "^${s}(" "$T/w27.st"
+done
+! grep -q 'SIGSYS' "$T/w27.st"
+
+echo "ABI_V2_LIVE_E2E=PASS checks=22/22 cli_b=$SZ_CLI fsdir_delta=16B crypto_delta=0B s8=[1,2,3,4] w1_out=HELLO w1_err=ERR w2_b=$W2_SZ w2_fips=2/2 w15_b=$W15_SZ w15_failclosed=rc$RC_W15_BAD w16_b=$W16_SZ w16_sym_eloop=rc$RC_SYM w16_failclosed=rc$RC_W16_BAD w17_b=$W17_SZ w17_det=true w17_failclosed=rc$RC_W17_BAD w18_b=$W18_SZ w18_det=true w18_failclosed=rc$RC_W18_BAD w20_b=$W20_SZ w20_det=true w20_failclosed=rc$RC_W20_BAD w22_b=$W22_SZ w22_det=true w22_mmap=1 w22_openat=1 w22_read=1 w22_close=1 w22_failclosed=rc$RC_W22_BAD w23_b=$W23_SZ w23_det=true w23_ord=$W23_ORD w23_failclosed=rc${RC_W23_BAD1},rc${RC_W23_BAD2} w24_big_b=$W24_BIG_SZ w24_seccomp=0 w24_ord=$W24_ORD w25_b=$W25_SZ w25_det=true w25_fips=7/7 w26_b=$W26_SZ w26_det=true w26_seccomp=0 w27_b=$W27_SZ w27_det=true w27_seccomp=0 env=empty"
