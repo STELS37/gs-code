@@ -1,10 +1,10 @@
 #pragma once
 #include <stdint.h>
-#define NR_MODULE_COUNT 285
-#define NR_TOTAL_BYTES  5550870ULL
+#define NR_MODULE_COUNT 284
+#define NR_TOTAL_BYTES 5535183ULL
 #define NR_DOMAIN_COUNT 10
-#define NR_TOTAL_EXPORTS 1415
-#define NR_TOTAL_IMPORTS 1450
+#define NR_TOTAL_EXPORTS 1411
+#define NR_TOTAL_IMPORTS 1440
 typedef struct {
     const char *name;
     const char *domain;
@@ -299,5 +299,4 @@ static const gs_nr_entry_t GS_NR_MODULES[NR_MODULE_COUNT] = {
     {"native-visual-revision.mjs", "raster_visual", 14933u, 238u, 6u, 3u, "c727f4e6dde49416"},
     {"native-word-recurrence.mjs", "other", 16828u, 343u, 14u, 6u, "ff5af34e4b36ef1a"},
     {"native-work.mjs", "other", 10100u, 204u, 1u, 6u, "02446b7565728b8e"},
-    {"native-zero-cli.mjs", "other", 15687u, 404u, 4u, 10u, "5edb8cbb3a4d0ae5"},
 };

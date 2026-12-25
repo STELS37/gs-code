@@ -7,9 +7,12 @@ import path from "node:path";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
 import {verifyNative} from "../src/native-proof.mjs";
 import {diagnoseAnyNativeSource} from "../src/native-unified.mjs";
-import {auditZeroDepBoundary,runZeroCli} from "../src/native-zero-cli.mjs";
 import {createZeroDepMcpServer} from "../src/zero-dep-mcp.mjs";
 import {z,ZeroSchemaError} from "../src/zero-dep-schema.mjs";
+
+const ZERO_CLI_ELF = path.join(process.cwd(), "selfhost-pure-gs/src-clusters/native-zero-cli/gs_native_zero_cli.elf");
+const auditZeroDepBoundary = (dir) => JSON.parse(execFileSync(ZERO_CLI_ELF, ["dep-audit", dir], { encoding: "utf8", env: { PATH: "" } }));
+const runZeroCli = async (args) => JSON.parse(execFileSync(ZERO_CLI_ELF, args, { encoding: "utf8" }));
 
 const ROOT=process.cwd();
 
@@ -74,7 +77,6 @@ test("Wave 10: zero-dep boundary audit proves core authoring kernel & CLI have 0
     "native-pure-repair.mjs",
     "native-diagnostics.mjs",
     "native-module-resolver.mjs",
-    "native-zero-cli.mjs",
     "zero-dep-mcp.mjs",
     "zero-dep-schema.mjs"
   ]){
@@ -185,10 +187,14 @@ test("Wave 10: isolated execution with ZERO node_modules proves standalone CLI &
     writeFileSync(path.join(isoDir,"package.json"),JSON.stringify({type:"module"}),"utf8");
     cpSync(path.join(ROOT,"src"),path.join(isoDir,"src"),{recursive:true});
 
+    const isoElf=path.join(isoDir,"gs_native_zero_cli.elf");
+    cpSync(ZERO_CLI_ELF,isoElf);
+    cpSync(path.join(ROOT,"scripts/legacy-archive/generated"),path.join(isoDir,"scripts/legacy-archive/generated"),{recursive:true});
+
     // 1. Run CLI diagnose + native verify on self-hosted authoring-kernel.gs with ZERO node_modules
     const out=execFileSync(
-      process.execPath,
-      [path.join(isoDir,"src/native-zero-cli.mjs"),"diagnose",path.join(isoDir,"src/selfhost/authoring-kernel.gs"),"--verify","--solver","native"],
+      isoElf,
+      ["diagnose",path.join(isoDir,"src/selfhost/authoring-kernel.gs"),"--verify","--solver","native"],
       {cwd:isoDir,encoding:"utf8"}
     );
     const parsed=JSON.parse(out);
@@ -201,8 +207,8 @@ test("Wave 10: isolated execution with ZERO node_modules proves standalone CLI &
       JSON.stringify({jsonrpc:"2.0",id:2,method:"tools/call",params:{name:"gs_native_diagnose",arguments:{source:"fn dbl(x:int)->int requires x >= 0 ensures result == x + x = x * 2;",verify:true,solver:"native"}}})
     ].join("\n")+"\n";
     const mcpOut=execFileSync(
-      process.execPath,
-      [path.join(isoDir,"src/native-zero-cli.mjs"),"mcp"],
+      isoElf,
+      ["mcp"],
       {cwd:isoDir,input:rpcInput,encoding:"utf8"}
     );
     const lines=mcpOut.trim().split("\n").map(l=>JSON.parse(l));

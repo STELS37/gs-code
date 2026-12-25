@@ -231,7 +231,6 @@ src/native-raster-bridge.mjs	tensor_math_raster_visual	selfhost-pure-gs/src-clus
 src/native-raster-geometry.mjs	tensor_math_raster_visual	selfhost-pure-gs/src-clusters/tensor-visual/gs_tensor_visual_core.elf	gs_nr_table.h,src/selfhost/bootstrap-targets.mjs,test/*.test.mjs
 src/native-raster-image.mjs	tensor_math_raster_visual	selfhost-pure-gs/src-clusters/tensor-visual/gs_tensor_visual_core.elf	gs_nr_table.h,test/*.test.mjs
 src/native-raster-pixels.mjs	tensor_math_raster_visual	selfhost-pure-gs/src-clusters/tensor-visual/gs_tensor_visual_core.elf	gs_nr_table.h,src/selfhost/bootstrap-targets.mjs,test/*.test.mjs
-src/native-raster-png-decode.mjs	tensor_math_raster_visual	selfhost-pure-gs/src-clusters/tensor-visual/gs_tensor_visual_core.elf	gs_nr_table.h,test/*.test.mjs
 src/native-raster-png.mjs	tensor_math_raster_visual	selfhost-pure-gs/src-clusters/tensor-visual/gs_tensor_visual_core.elf	gs_nr_table.h,test/*.test.mjs
 src/native-raster-resolution.mjs	tensor_math_raster_visual	selfhost-pure-gs/src-clusters/tensor-visual/gs_tensor_visual_core.elf	gs_nr_table.h,test/*.test.mjs
 src/native-raster-scene.mjs	tensor_math_raster_visual	selfhost-pure-gs/src-clusters/tensor-visual/gs_tensor_visual_core.elf	gs_nr_table.h,test/*.test.mjs
@@ -332,7 +331,6 @@ src/native-visual-review.mjs	tensor_math_raster_visual	selfhost-pure-gs/src-clus
 src/native-visual-revision.mjs	tensor_math_raster_visual	selfhost-pure-gs/src-clusters/tensor-visual/gs_tensor_visual_core.elf	gs_nr_table.h,test/*.test.mjs
 src/native-word-recurrence.mjs	language_proof_records_other	selfhost-pure-gs/src-clusters/lang-proof-records/gs_lang_proof_records.elf	gs_nr_table.h,test/*.test.mjs
 src/native-work.mjs	language_proof_records_other	selfhost-pure-gs/src-clusters/lang-proof-records/gs_lang_proof_records.elf	gs_nr_table.h,test/*.test.mjs
-src/native-zero-cli.mjs	state_journal_memory_fs	selfhost-pure-gs/src-clusters/runtime-io-journal/gs_runtime_io_journal.elf	gs_nr_table.h,test/*.test.mjs
 src/observations.mjs	state_journal_memory_fs	selfhost-pure-gs/src-clusters/runtime-io-journal/gs_runtime_io_journal.elf	test/*.test.mjs
 src/ordered-records.mjs	language_proof_records_other	selfhost-pure-gs/src-clusters/lang-proof-records/gs_lang_proof_records.elf	test/*.test.mjs
 src/shared-capture.mjs	language_proof_records_other	selfhost-pure-gs/src-clusters/lang-proof-records/gs_lang_proof_records.elf	test/*.test.mjs

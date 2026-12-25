@@ -6,10 +6,12 @@ import os from "node:os";
 import path from "node:path";
 import { compileNative } from "../src/native-language.mjs";
 import { verifyNative } from "../src/native-proof.mjs";
-import { runZeroCli, packZeroDepDistribution } from "../src/native-zero-cli.mjs";
 import { DEFAULT_PURE_GS_COMPILER } from "../src/migration-pure-gs-backend.mjs";
 
 const ROOT = process.cwd();
+const ZERO_CLI_ELF = path.join(ROOT, "selfhost-pure-gs/src-clusters/native-zero-cli/gs_native_zero_cli.elf");
+const runZeroCli = async (args) => JSON.parse(execFileSync(ZERO_CLI_ELF, args, { encoding: "utf8" }));
+const packZeroDepDistribution = (outDir) => JSON.parse(execFileSync(ZERO_CLI_ELF, ["pack-zero-dist", outDir, "--src-root", path.join(ROOT, "src")], { encoding: "utf8", env: { PATH: "" } }));
 const DISPATCH_GS = path.join(ROOT, "src/selfhost/authoring-kernel-dispatch.gs");
 
 test("Wave 12: self-hosted authoring-kernel-dispatch.gs proves 6/6 natively without z3-solver", async () => {
@@ -80,20 +82,20 @@ test("Wave 12: pack-zero-dist builds a standalone ZERO-node_modules distribution
     assert.equal(existsSync(path.join(tmpDist, "node_modules")), false);
     assert.equal(existsSync(path.join(tmpDist, "package.json")), false);
 
-    const distCli = path.join(tmpDist, "src/native-zero-cli.mjs");
+    const distCli = path.join(tmpDist, "gs_native_zero_cli.elf");
     const env = { PATH: process.env.PATH };
 
     // 1. Diagnose + native prove inside isolated zero-dep dist
-    const diag = JSON.parse(execFileSync(process.execPath, [
-      distCli, "diagnose", DISPATCH_GS, "--verify", "--solver", "native"
+    const diag = JSON.parse(execFileSync(distCli, [
+      "diagnose", DISPATCH_GS, "--verify", "--solver", "native"
     ], { encoding: "utf8", cwd: tmpDist, env }));
     assert.equal(diag.ok, true);
     assert.equal(diag.stage, "verify");
 
     // 2. Compile pure-GS -> static x86-64 ELF inside isolated zero-dep dist and run it!
     const distElf = path.join(tmpDist, "dispatch.elf");
-    const compiled = JSON.parse(execFileSync(process.execPath, [
-      distCli, "compile-elf", DISPATCH_GS, "dispatch", "--out", distElf
+    const compiled = JSON.parse(execFileSync(distCli, [
+      "compile-elf", DISPATCH_GS, "dispatch", "--out", distElf
     ], { encoding: "utf8", cwd: tmpDist, env }));
     assert.equal(compiled.ok, true);
     assert.equal(compiled.audit.zeroDependency, true);
@@ -112,7 +114,7 @@ test("Wave 12: pack-zero-dist builds a standalone ZERO-node_modules distribution
         params: { name: "gs_native_compile_elf", arguments: { source: readFileSync(DISPATCH_GS, "utf8"), entry: "dispatch" } }
       })
     ].join("\n") + "\n";
-    const mcpOut = execFileSync(process.execPath, [distCli, "mcp"], {
+    const mcpOut = execFileSync(distCli, ["mcp"], {
       input: mcpIn, encoding: "utf8", cwd: tmpDist, env
     }).trim().split("\n").map((l) => JSON.parse(l));
     assert.equal(mcpOut[0].result.protocolVersion, "2024-11-05");
