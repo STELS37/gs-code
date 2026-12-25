@@ -77,6 +77,19 @@ echo "TARGET=gs_symbol_store_kernel DET=true sha256=$K1 size=$KERN_SZ"
   }
   CAS_SZ="$(wc -c < "$DIR/gs_symstore_cas.elf" | tr -d ' ')"
   echo "TARGET=gs_symstore_cas DET=true sha256=$C1 INTERP=$INTERP_C DYN_SEC=$DYN_C NEEDED=$NEEDED_C size=$CAS_SZ"
-  sha256sum build.sh gs_symbol_store_build.c gs_symbol_store_build.elf gs_symbol_store_core.elf gs_symbol_store_entry.c gs_symbol_store_entry.elf gs_symbol_store_kernel.elf gs_symstore_cas.c gs_symstore_cas.elf gs-symbol-store.sh symbol_store_core.c symbol_store_kernel.gs > SHA256SUMS
+  for _gk in entry build; do
+    _gsrc="$DIR/symbol_store_${_gk}_kernel.gs"
+    _gelf="gs_symbol_store_${_gk}_kernel.elf"
+    sh "$COMPILER" "$_gsrc" "$TMP1/$_gelf" --ordinal 0 --regions 0 --scalars 2 --geo 32,0,0 --scalar-result >/dev/null
+    sh "$COMPILER" "$_gsrc" "$TMP2/$_gelf" --ordinal 0 --regions 0 --scalars 2 --geo 32,0,0 --scalar-result >/dev/null
+    _gh1="$(sha256sum "$TMP1/$_gelf" | cut -d' ' -f1)"
+    _gh2="$(sha256sum "$TMP2/$_gelf" | cut -d' ' -f1)"
+    [ "$_gh1" = "$_gh2" ] || { echo "DET=false $_gelf ($_gh1 != $_gh2)" >&2; exit 1; }
+    cp -f "$TMP1/$_gelf" "$DIR/$_gelf"
+    chmod 0755 "$DIR/$_gelf"
+    _gsz="$(wc -c < "$DIR/$_gelf" | tr -d ' ')"
+    echo "TARGET=gs_symbol_store_${_gk}_kernel DET=true sha256=$_gh1 size=$_gsz"
+  done
+  sha256sum build.sh gs_symbol_store_build_kernel.elf gs_symbol_store_core.elf gs_symbol_store_entry_kernel.elf gs_symbol_store_kernel.elf gs_symstore_cas.c gs_symstore_cas.elf gs-symbol-store.sh symbol_store_build_kernel.gs symbol_store_core.c symbol_store_entry_kernel.gs symbol_store_kernel.gs verify_corpus.sh > SHA256SUMS
 )
-echo "BUILD_OK targets=3"
+echo "BUILD_OK targets=5"
