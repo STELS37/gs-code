@@ -1,13 +1,11 @@
 #!/bin/sh
-# Pure-POSIX benchmark: freestanding zero-libc gs-mcp-stdio.elf vs Node src/mcp-stdio.mjs
-# Measures cold/warm latency (ms) and artifact size.
-# (0 Python, 0 awk, 0 perl, 0 ruby)
+# Pure-POSIX benchmark for freestanding zero-libc gs-mcp-stdio.elf v0.4.0 (9 tools)
+# Measures cold/warm latency (ms) and negative traversal checks (0 Node, 0 Python, 0 awk).
 set -eu
 
 SCRIPTS_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 ROOT=$(CDPATH= cd -- "$SCRIPTS_DIR/.." && pwd)
 ELF="$ROOT/integration/native-mcp-zero-libc/gs-mcp-stdio.elf"
-NODE_MJS="$ROOT/src/mcp-stdio.mjs"
 
 if [ ! -x "$ELF" ]; then
   echo "BENCH_MCP_ZERO_LIBC=FAIL (missing $ELF)" >&2
@@ -17,17 +15,20 @@ fi
 REQ_STARTUP='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}
 {"jsonrpc":"2.0","id":2,"method":"tools/list"}'
 
-REQ_FULL='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}
-{"jsonrpc":"2.0","id":2,"method":"tools/list"}
-{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"gs_std_dedup_index","arguments":{}}}
-{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"gs_query_symbol","arguments":{"file":"std/math.gs","symbol":"std_abs"}}}'
+REQ_DEDUP='{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"gs_std_dedup_index","arguments":{}}}'
+REQ_ZNSTATUS='{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"gs_zero_node_status","arguments":{}}}'
+REQ_QUERY='{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"gs_query_symbol","arguments":{"file":"std/math.gs","symbol":"std_abs"}}}'
+REQ_INC='{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"gs_incremental_metrics","arguments":{"file":"examples/cap-io-service/main.gs"}}}'
+REQ_CAP='{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"gs_cap_policy_check","arguments":{"manifest":"examples/cap-io-service/manifest.json"}}}'
+REQ_NEG='{"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"gs_query_symbol","arguments":{"file":"std/../etc/passwd","symbol":"main"}}}
+{"jsonrpc":"2.0","id":9,"method":"tools/call","params":{"name":"gs_incremental_metrics","arguments":{"file":"apps/pure-gs/../etc/passwd"}}}
+{"jsonrpc":"2.0","id":10,"method":"tools/call","params":{"name":"gs_cap_policy_check","arguments":{"manifest":"/etc/passwd"}}}'
 
 measure_ms() {
-  _cmd="$1"
-  _in="$2"
+  _in="$1"
   _t0=$(date +%s%3N)
   _rc=0
-  (cd "$ROOT" && printf '%s\n' "$_in" | eval "$_cmd" >/dev/null 2>&1) || _rc=$?
+  (cd "$ROOT" && printf '%s\n' "$_in" | "$ELF" >/dev/null 2>&1) || _rc=$?
   _t1=$(date +%s%3N)
   _dt=$((_t1 - _t0))
   echo "$_dt $_rc"
@@ -35,11 +36,9 @@ measure_ms() {
 
 run_series() {
   _label="$1"
-  _cmd="$2"
-  _in="$3"
-  _runs=5
-  if [ "$#" -ge 4 ]; then _runs="$4"; fi
-  _res=$(measure_ms "$_cmd" "$_in")
+  _in="$2"
+  _runs="$3"
+  _res=$(measure_ms "$_in")
   _cold=$(printf '%s' "$_res" | cut -d' ' -f1)
   _rc0=$(printf '%s' "$_res" | cut -d' ' -f2)
   _sum=0
@@ -47,7 +46,7 @@ run_series() {
   _max=0
   _i=0
   while [ "$_i" -lt "$_runs" ]; do
-    _r=$(measure_ms "$_cmd" "$_in")
+    _r=$(measure_ms "$_in")
     _ms=$(printf '%s' "$_r" | cut -d' ' -f1)
     _sum=$((_sum + _ms))
     [ "$_ms" -lt "$_min" ] && _min="$_ms"
@@ -59,28 +58,23 @@ run_series() {
 }
 
 ELF_SZ=$(wc -c < "$ELF" | tr -d ' ')
-NODE_ENTRY_SZ=$(wc -c < "$NODE_MJS" | tr -d ' ')
-NODE_BIN=$(command -v node || true)
-NODE_BIN_SZ=0
-if [ -n "$NODE_BIN" ] && [ -e "$NODE_BIN" ]; then
-  NODE_BIN_SZ=$(stat -Lc%s "$NODE_BIN" 2>/dev/null || echo 0)
-fi
+echo "SIZE elf_bytes=$ELF_SZ tools=9 version=0.4.0"
 
-echo "SIZE elf_bytes=$ELF_SZ node_entry_bytes=$NODE_ENTRY_SZ node_runtime_bytes=$NODE_BIN_SZ"
-run_series "elf_startup" "\"$ELF\"" "$REQ_STARTUP" 5
-run_series "elf_full_4rpc" "\"$ELF\"" "$REQ_FULL" 5
+run_series "elf_startup" "$REQ_STARTUP" 5
+run_series "elf_std_dedup_index" "$REQ_DEDUP" 5
+run_series "elf_zero_node_status" "$REQ_ZNSTATUS" 5
+run_series "elf_query_symbol" "$REQ_QUERY" 5
+run_series "elf_incremental_metrics" "$REQ_INC" 2
+run_series "elf_cap_policy_check" "$REQ_CAP" 1
+run_series "elf_neg_traversal_3" "$REQ_NEG" 5
 
-if [ -n "$NODE_BIN" ] && [ -f "$NODE_MJS" ]; then
-  # Probe whether Node src/mcp-stdio.mjs accepts the same minimal initialize+tools/list
-  _node_probe=$(cd "$ROOT" && printf '%s\n' "$REQ_STARTUP" | timeout 10 "$NODE_BIN" "$NODE_MJS" 2>&1 || true)
-  _node_ok=0
-  case "$_node_probe" in
-    *'"protocolVersion"'*) _node_ok=1 ;;
-  esac
-  run_series "node_startup" "timeout 10 \"$NODE_BIN\" \"$NODE_MJS\"" "$REQ_STARTUP" 5
-  echo "NODE_INIT_OK=$_node_ok"
-else
-  echo "NODE_UNAVAILABLE=1"
+# Verify negative checks strictly emit -32602
+NEG_OUT=$(cd "$ROOT" && printf '%s\n' "$REQ_NEG" | "$ELF")
+NEG_CNT=$(printf '%s\n' "$NEG_OUT" | grep -c '"code":-32602' || true)
+echo "NEG_TRAVERSAL_REJECTED=$NEG_CNT/3"
+if [ "$NEG_CNT" != "3" ]; then
+  echo "BENCH_MCP_ZERO_LIBC=FAIL (expected 3/3 -32602 rejections)" >&2
+  exit 1
 fi
 
 echo "BENCH_MCP_ZERO_LIBC=PASS"
