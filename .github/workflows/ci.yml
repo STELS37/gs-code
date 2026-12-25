@@ -497,6 +497,18 @@ jobs:
         run: |
           (cd selfhost-pure-gs/integrations/elf64-verifier-pure-gs && sha256sum -c SHA256SUMS)
           python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','./selfhost-pure-gs/integrations/elf64-verifier-pure-gs/elf64_verifier_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('ELF64_VERIFIER_PURE_GS_GATE=PASS' if v=='1 36 36 0 1 1 1 1162626614' else f'ELF64_VERIFIER_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 36 36 0 1 1 1 1162626614' else 1)"
+      - name: Verify pure-GS RFC 3339/ISO 8601 datetime & duration gate (40/40, zero-libc)
+        run: |
+          (cd selfhost-pure-gs/integrations/datetime-rfc3339-pure-gs && sha256sum -c SHA256SUMS)
+          python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','./selfhost-pure-gs/integrations/datetime-rfc3339-pure-gs/datetime_rfc3339_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('DATETIME_RFC3339_PURE_GS_GATE=PASS' if v=='1 40 40 0 1 1 1 1380332345' else f'DATETIME_RFC3339_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 40 40 0 1 1 1 1380332345' else 1)"
+      - name: Verify pure-GS RFC 7517 JWK/JWKS & RFC 9052 COSE_Key gate (38/38, zero-libc)
+        run: |
+          (cd selfhost-pure-gs/integrations/jwk-cose-key-pure-gs && sha256sum -c SHA256SUMS)
+          python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','./selfhost-pure-gs/integrations/jwk-cose-key-pure-gs/jwk_cose_key_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('JWK_COSE_KEY_PURE_GS_GATE=PASS' if v=='1 38 38 0 1 1 1 1247234891' else f'JWK_COSE_KEY_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 38 38 0 1 1 1 1247234891' else 1)"
+      - name: Verify pure-GS SQL guard & AST safety gate (40/40, zero-libc)
+        run: |
+          (cd selfhost-pure-gs/integrations/sql-guard-pure-gs && sha256sum -c SHA256SUMS)
+          python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','./selfhost-pure-gs/integrations/sql-guard-pure-gs/sql_guard_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('SQL_GUARD_PURE_GS_GATE=PASS' if v=='1 40 40 0 1 1 1 1397836871' else f'SQL_GUARD_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 40 40 0 1 1 1 1397836871' else 1)"
       - name: Run zero-Node pure-GS all-trees CI gate
         run: env -i PATH="" ./integration/all-trees-master-gate/gs_all_trees_ci_gate.elf .
   docs:
