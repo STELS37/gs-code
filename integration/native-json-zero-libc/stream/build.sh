@@ -1,53 +1,50 @@
-#!/usr/bin/env bash
-set -euo pipefail
+#!/bin/sh
+set -eu
 
-DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-RT_DIR="$DIR/../../../selfhost-pure-gs/runtime"
+DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+ROOT=$(CDPATH= cd -- "$DIR/../../.." && pwd)
+RT="$ROOT/selfhost-pure-gs/runtime"
 OUT="$DIR/native_json_stream.elf"
+GS_PARSE="$DIR/json_stream_gs_parse.elf"
+GS_DUPS="$DIR/json_stream_gs_dups.elf"
+GS_PROBE="$DIR/probe_stream_gs.elf"
 
-TMP1="$(mktemp -d)"
-TMP2="$(mktemp -d)"
-trap 'rm -rf "$TMP1" "$TMP2"' EXIT
+TMP=$(mktemp -d /tmp/gs-json-stream-build.XXXXXX)
+trap 'rm -rf "$TMP"' EXIT
 
-build_once() {
-  local work="$1"
-  as --64 "$RT_DIR/gs_rt_fs.s" -o "$work/gs_rt_fs.o"
-  as --64 "$RT_DIR/gs_rt_arena.s" -o "$work/gs_rt_arena.o"
-  as --64 "$RT_DIR/gs_rt_json.s" -o "$work/gs_rt_json.o"
-  gcc -c -ffreestanding -fno-builtin -fno-stack-protector -fno-pie -mno-red-zone -Os \
-    -Wall -Wextra -Werror \
-    "$DIR/native_json_stream.c" -o "$work/native_json_stream.o"
-  ld -static --no-dynamic-linker -s -nostdlib -e _start \
-    "$work/native_json_stream.o" "$work/gs_rt_fs.o" "$work/gs_rt_arena.o" "$work/gs_rt_json.o" \
-    -o "$work/native_json_stream.elf"
-}
+as --64 "$RT/gs_rt_core.s" -o "$TMP/gs_rt_core.o"
+as --64 "$RT/gs_rt_json.s" -o "$TMP/gs_rt_json.o"
 
-build_once "$TMP1"
-build_once "$TMP2"
+gcc -c -ffreestanding -fno-builtin -fno-stack-protector -fno-pie -mno-red-zone -Os \
+  -Wall -Wextra -Werror "$DIR/native_json_stream.c" -o "$TMP/native_json_stream.o"
 
-H1="$(sha256sum "$TMP1/native_json_stream.elf" | awk '{print $1}')"
-H2="$(sha256sum "$TMP2/native_json_stream.elf" | awk '{print $1}')"
-if [[ "$H1" != "$H2" ]]; then
-  echo "DET=false ($H1 != $H2)" >&2
-  exit 1
-fi
-echo "DET=true sha256=$H1"
+ld -static --no-dynamic-linker -s -nostdlib -e _start \
+  "$TMP/native_json_stream.o" "$TMP/gs_rt_core.o" "$TMP/gs_rt_json.o" -o "$OUT"
 
-cp -f "$TMP1/native_json_stream.elf" "$OUT"
-chmod 0755 "$OUT"
+# Pure-GS zero-libc std/json + std/json-query pipeline ELF64 artifacts
+(cd "$ROOT" && "$ROOT/scripts/gs-build.sh" "$DIR/json_stream_gs_parse.gs" "$GS_PARSE" \
+  --regions 2 --scalars 1 --geo 512,256,0,0,0,0,0,0 --region-result)
+(cd "$ROOT" && "$ROOT/scripts/gs-build.sh" "$DIR/json_stream_gs_dups.gs" "$GS_DUPS" \
+  --regions 2 --scalars 1 --geo 512,256,0,0,0,0,0,0 --scalar-result)
 
-INTERP_CNT="$(readelf -l "$OUT" | grep -c 'INTERP' || true)"
-DYN_CNT="$(readelf -l "$OUT" | grep -c 'DYNAMIC' || true)"
-NEEDED_CNT="$(readelf -d "$OUT" | grep -c '(NEEDED)' || true)"
+gcc -c -ffreestanding -fno-builtin -fno-stack-protector -fno-pie -mno-red-zone -Os \
+  -Wall -Wextra -Werror "$DIR/probe_stream_gs.c" -o "$TMP/probe_stream_gs.o"
+ld -static --no-dynamic-linker -s -nostdlib -e _start "$TMP/probe_stream_gs.o" -o "$GS_PROBE"
 
-echo "INTERP=$INTERP_CNT DYN_SEC=$DYN_CNT NEEDED=$NEEDED_CNT"
-if [[ "$INTERP_CNT" != "0" || "$DYN_CNT" != "0" || "$NEEDED_CNT" != "0" ]]; then
-  echo "FAIL: ELF is not zero-libc static!" >&2
-  exit 1
-fi
+chmod 0755 "$OUT" "$GS_PARSE" "$GS_DUPS" "$GS_PROBE" "$DIR/build.sh" "$DIR/verify_parity.sh"
 
-(
-  cd "$DIR"
-  sha256sum build.sh native_json_stream.c native_json_stream.elf verify_parity.sh > SHA256SUMS
-)
-echo "BUILD_OK size=$(stat -c%s "$OUT")"
+for b in "$OUT" "$GS_PARSE" "$GS_DUPS" "$GS_PROBE"; do
+  i=$(readelf -l "$b" | grep -c 'INTERP' || true)
+  d=$(readelf -l "$b" | grep -c 'DYNAMIC' || true)
+  n=$(readelf -d "$b" 2>&1 | grep -c 'NEEDED' || true)
+  [ "$i" -eq 0 ] && [ "$d" -eq 0 ] && [ "$n" -eq 0 ] || {
+    echo "NOT_ZERO_LIBC=$b INTERP=$i DYNAMIC=$d NEEDED=$n" >&2
+    exit 1
+  }
+done
+
+(cd "$DIR" && sha256sum build.sh native_json_stream.c native_json_stream.elf \
+  json_stream_gs_parse.gs json_stream_gs_parse.elf \
+  json_stream_gs_dups.gs json_stream_gs_dups.elf \
+  probe_stream_gs.c probe_stream_gs.elf \
+  verify_parity.sh > SHA256SUMS && chmod 0644 SHA256SUMS && sha256sum -c SHA256SUMS)

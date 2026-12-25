@@ -1,10 +1,14 @@
 #!/bin/sh
-# Pure-POSIX parity verifier for integration/native-json-zero-libc/stream/native_json_stream.elf
-# Replaces legacy verify_parity.py (0 Python, 0 Node, 0 JS/MJS).
+# Pure-POSIX parity verifier for integration/native-json-zero-libc/stream/
+# Verifies both native_json_stream.elf (streaming CLI contract) and pure-GS
+# std/json.gs + std/json-query.gs ELF64 pipeline (differential parity).
 set -eu
 
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 ELF="$HERE/native_json_stream.elf"
+GS_PARSE="$HERE/json_stream_gs_parse.elf"
+GS_DUPS="$HERE/json_stream_gs_dups.elf"
+GS_PROBE="$HERE/probe_stream_gs.elf"
 
 [ -x "$ELF" ] || { echo "FAIL missing executable: $ELF" >&2; exit 1; }
 
@@ -70,8 +74,6 @@ printf '{' > "$TMP/neg_trunc"; check_neg "truncated_obj" 1 "$TMP/neg_trunc"
 printf 'tru' > "$TMP/neg_lit"; check_neg "bad_literal" 1 "$TMP/neg_lit"
 printf '{"a":1,"a":2}' > "$TMP/neg_dup"; check_neg "duplicate_key" 2 "$TMP/neg_dup"
 printf '{"x":{"k":1,"k":2}}' > "$TMP/neg_ndup"; check_neg "nested_dup_key" 2 "$TMP/neg_ndup"
-printf '[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]' > "$TMP/neg_depth"
-# Exact 34 nested arrays
 awk 'BEGIN{for(i=0;i<34;i++)printf "[";for(i=0;i<34;i++)printf "]"}' > "$TMP/neg_depth"
 check_neg "depth_exceeded" 3 "$TMP/neg_depth"
 printf '"hello\007world"' > "$TMP/neg_ctrl"; check_neg "unescaped_ctrl" 4 "$TMP/neg_ctrl"
@@ -111,6 +113,16 @@ env -i PATH= "$ELF" --ndjson < "$TMP/nd_empty" > "$TMP/out.txt" 2> "$TMP/err.txt
 [ "$rc" -eq 1 ] || { echo "FAIL ndjson_empty rc=$rc" >&2; exit 1; }
 nd_ok=$((nd_ok + 1))
 
+# Pure-GS std/json + std/json-query differential parity check
+gs_status="SKIP"
+if [ -x "$GS_PARSE" ] && [ -x "$GS_DUPS" ] && [ -x "$GS_PROBE" ]; then
+  gs_out=$(env -i PATH= "$GS_PROBE" "$GS_PARSE" "$GS_DUPS")
+  case "$gs_out" in
+    "JSON_STREAM_GS_PROBE pass=10 fail=0") gs_status="10/10" ;;
+    *) echo "FAIL gs_probe out=$gs_out" >&2; exit 1 ;;
+  esac
+fi
+
 # Forbidden files check
 for f in "$HERE"/*; do
   base=$(basename "$f")
@@ -122,4 +134,4 @@ for f in "$HERE"/*; do
   esac
 done
 
-echo "POS_OK=${pos_ok}/10 NEG_OK=${neg_ok}/11 NDJSON_OK=${nd_ok}/3 FORBIDDEN_FILES=0"
+echo "POS_OK=${pos_ok}/10 NEG_OK=${neg_ok}/11 NDJSON_OK=${nd_ok}/3 GS_PARITY=${gs_status} FORBIDDEN_FILES=0"
