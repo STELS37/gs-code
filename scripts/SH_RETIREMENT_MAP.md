@@ -41,7 +41,10 @@ Directive: do **not** patch `.sh` wrappers — delete obsolete `.sh` and replace
 
 - `sh_retirement_gate.elf` (`3,363 B`, `sha256=3489c3fa20b0587f8a65b1c40d9aa1d0c27025f3a2aef1956271364fa3270ae5`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, `env -i PATH=""`): ratchets `(total_sh <= 66, zero_caller <= 5, thin_shims <= 3, retirable_now == 0)`.
 - `symbol_edit_rebuild_gate.elf` (`3,859 B`, `sha256=2a78d91d9affa61bacefea28d51ef8444be2e8b3f0ede423f47054c25272217b`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, `env -i PATH=""`): enforces `query -> patch -> rebuild -> hash/run parity` contract replacing `scripts/test-symbol-edit-rebuild.sh`.
-- `SH_RETIRED_GATES_PARITY=12/12 PASS`, `selfhost-pure-gs/gates/sh-retired/SHA256SUMS` -> `4/4 OK`.
+- `check_std_semantic_index_gate.elf` (`3,875 B`, `sha256=3d0d97bbd5641df9b85a799b718ab446aca82bdf80fc7c55402cb472a6c44d90`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, `env -i PATH=""`): absorbs `scripts/check-std-semantic-index.sh` (`46 LOC`; live callers `.github/workflows/ci.yml`, `scripts/gs-verify-all.sh`).
+- `verify_zero_deps_gate.elf` (`3,363 B`, `sha256=070f6ad4a5a9db597d9d008d1ef4f78e5451955a9ea78d72df67b7e8870bd5cb`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, `env -i PATH=""`): absorbs `scripts/verify-zero-deps.sh` (`42 LOC`; live callers `scripts/gs`, `scripts/gs-doctor.sh`, `selfhost-pure-gs/bin/gs.elf`).
+- `verify_visual_zero_libc_gate.elf` (`2,675 B`, `sha256=9481fe949088ee4a63f06f5e2f996f11a69d8324c0d0defb4764928d686d6094`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, `env -i PATH=""`): absorbs `scripts/verify-visual-zero-libc.sh` (`33 LOC`; live callers `integration/zero-node-doctor-gs/*`, `scripts/zero-libc-generators/*`).
+- `SH_RETIRED_GATES_PARITY=12/12 PASS` + `SH_CHECK_GATES_PARITY=17/17 PASS` (`29/29 PASS`), `selfhost-pure-gs/gates/sh-retired/SHA256SUMS` -> `10/10 OK`.
 
 ## Verification
 
