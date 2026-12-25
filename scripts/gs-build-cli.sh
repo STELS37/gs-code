@@ -5,10 +5,11 @@
 # Wraps scripts/gs-build.sh (which resolves imports, lowers record/view/bitfield,
 # checks/strips effect(...), and compiles via selfhost-pure-gs/bin/gs_driver_p3.elf)
 # with:
-#   1. Zero-libc ELF64 verification (INTERP=0, DYNAMIC=0, NEEDED=0)
-#   2. Dual-build byte-exact determinism check (cmp -s + sha256sum)
-#   3. Optional seccomp-BPF binary emission (--bpf-out)
-#   4. Optional isolated smoke execution check (--expect-rc <n> [-- <args...>])
+#   1. Unified effect(...) validation (fs_ro / fs_read / raw syscalls) & optional --bpf-out
+#   2. Optional --cli pass-through (with explicit S5 capability pre-check)
+#   3. Zero-libc ELF64 verification (INTERP=0, DYNAMIC=0, NEEDED=0)
+#   4. Dual-build byte-exact determinism check (cmp -s + sha256sum)
+#   5. Optional isolated smoke execution check (--expect-rc <n> [-- <args...>])
 #
 # Usage:
 #   scripts/gs-build-cli.sh <entry.gs> <output.elf> [options] [-- <smoke args...>]
@@ -24,9 +25,11 @@
 #   --no-isolate         Disable seccomp-BPF isolation (forwarded)
 #   --gen-dir <dir>      Override compiler stage directory (forwarded)
 #   --legacy-gen         Use legacy src/generated/ stages (forwarded)
+#   --cli                Request direct Linux stack argc/argv entry (S5 --cli flag)
+#   --require-cli        Fail closed (exit 3) if underlying compiler lacks --cli support
 #   --no-fast-launcher   Force 5-stage native chain (GS_NO_FAST_LAUNCHER=1)
 #   --no-det             Skip dual-build byte-exact determinism check
-#   --bpf-out <path>     Emit seccomp-BPF binary when effect(...) fn is present
+#   --bpf-out <path>     Emit seccomp-BPF binary when effect(...) is present
 #   --expect-rc <n>      Run compiled ELF under env -i PATH="" and assert exit code
 #   --help               Show this help text
 
@@ -35,10 +38,11 @@ set -eu
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT_DIR="$(dirname "$SCRIPT_DIR")"
 GS_BUILD="$SCRIPT_DIR/gs-build.sh"
+GS_COMPILE="$SCRIPT_DIR/gs-selfhost-compile.sh"
 EFFECT_BPF="$SCRIPT_DIR/gs-effect-bpf.sh"
 
 usage() {
-  echo "Usage: $0 <entry.gs> <output.elf> [--regions N --scalars N --scalar-result|--region-result --geo G] [--bpf-out FILE] [--expect-rc N [-- ARGS...]] [--no-det] [--no-fast-launcher]" >&2
+  echo "Usage: $0 <entry.gs> <output.elf> [--cli] [--require-cli] [--regions N --scalars N --scalar-result|--region-result --geo G] [--bpf-out FILE] [--expect-rc N [-- ARGS...]] [--no-det] [--no-fast-launcher]" >&2
 }
 
 if [ "$#" -lt 1 ]; then
@@ -71,10 +75,11 @@ fi
 
 DO_DET=1
 NO_FAST=0
+WANT_CLI=0
+REQUIRE_CLI=0
 BPF_OUT=""
 EXPECT_RC=""
 FWD_COUNT=0
-SMOKE_ARGS_FILE=""
 
 mkdir -p "$ROOT_DIR/.gs-cache"
 WORK="$ROOT_DIR/.gs-cache/.gs-build-cli-$$"
@@ -106,6 +111,15 @@ while [ "$#" -gt 0 ]; do
     --scalar-result|--region-result|--zero-owned|--no-isolate|--legacy-gen)
       append_line "$1" "$FWD_FILE"
       FWD_COUNT=$((FWD_COUNT + 1))
+      shift
+      ;;
+    --cli)
+      WANT_CLI=1
+      shift
+      ;;
+    --require-cli)
+      WANT_CLI=1
+      REQUIRE_CLI=1
       shift
       ;;
     --no-fast-launcher)
@@ -146,9 +160,26 @@ while [ "$#" -gt 0 ]; do
   esac
 done
 
-# 1. Static effect(...) check and optional BPF binary emission (single-line effect(...) fn syntax)
+# 0. Pre-check S5 --cli capability
+CLI_STATE="off"
+if [ "$WANT_CLI" = "1" ]; then
+  if [ -f "$GS_COMPILE" ] && grep -q -- '--cli' "$GS_COMPILE"; then
+    append_line "--cli" "$FWD_FILE"
+    FWD_COUNT=$((FWD_COUNT + 1))
+    CLI_STATE="enabled"
+  else
+    CLI_STATE="pending_s5"
+    if [ "$REQUIRE_CLI" = "1" ]; then
+      echo "GS_BUILD_CLI=FAIL reason=cli_flag_unsupported_in_s5 elf=$OUT" >&2
+      exit 3
+    fi
+    echo "GS_BUILD_CLI=WARN cli_flag=unsupported_in_s5_falling_back_to_wire_abi entry=$ENTRY" >&2
+  fi
+fi
+
+# 1. Static unified effect(...) check and optional BPF binary emission
 EFFECT_STATE="none"
-if grep -qE '^[[:space:]]*effect[[:space:]]*\([^)]*\)[[:space:]]+fn[[:space:]]+' "$ENTRY"; then
+if grep -qE '^[[:space:]]*effect[[:space:]]*\(' "$ENTRY"; then
   if [ -f "$EFFECT_BPF" ]; then
     sh "$EFFECT_BPF" --check "$ENTRY" >/dev/null
     if [ -n "$BPF_OUT" ]; then
@@ -158,8 +189,6 @@ if grep -qE '^[[:space:]]*effect[[:space:]]*\([^)]*\)[[:space:]]+fn[[:space:]]+'
   else
     EFFECT_STATE="driver"
   fi
-elif grep -qE '^[[:space:]]*effect[[:space:]]*\(' "$ENTRY"; then
-  EFFECT_STATE="driver"
 fi
 
 # Helper to invoke gs-build.sh with forwarded arguments safely (POSIX sh, no eval)
@@ -228,7 +257,7 @@ if [ -n "$EXPECT_RC" ]; then
       _sesc="$(printf '%s' "$_sa" | sed "s/'/'\\\\\\\\''/g")"
       printf " '%s'" "$_sesc"
     done < "$SMOKE_ARGS_FILE"
-    printf ' >/dev/null 2>&1\nprintf "%%s\\n" "$?"\n'
+    printf ' < /dev/null >/dev/null 2>&1\nprintf "%%s\\n" "$?"\n'
   } > "$_run"
   chmod +x "$_run"
   GOT_RC="$(sh "$_run" "$OUT")"
@@ -239,5 +268,5 @@ if [ -n "$EXPECT_RC" ]; then
   RC_STATE="$GOT_RC"
 fi
 
-printf 'GS_BUILD_CLI=PASS elf=%s bytes=%s sha256=%s det=%s zero_libc=OK effect=%s rc=%s\n' \
-  "$OUT" "$BYTES" "$SHA256" "$DET_STATE" "$EFFECT_STATE" "$RC_STATE"
+printf 'GS_BUILD_CLI=PASS elf=%s bytes=%s sha256=%s det=%s zero_libc=OK effect=%s cli=%s rc=%s\n' \
+  "$OUT" "$BYTES" "$SHA256" "$DET_STATE" "$EFFECT_STATE" "$CLI_STATE" "$RC_STATE"
