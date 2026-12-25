@@ -489,6 +489,11 @@ if [ -x "$CU_ELIM_W86_ELF" ]; then
   CU_ELIM_W86_RC=$(pack_i64 5 6 2 0 8 0 0 "$FORBIDDEN_FILES" "$FORBIDDEN_TOOLS" 0 0 "$TRACKED_BACKUP" "$BIN_CNT" 937 0 0 | env -i PATH="" "$CU_ELIM_W86_ELF" | unpack_i64)
   echo "GS_COREUTILS_ELIM_W86_RC=$CU_ELIM_W86_RC"
 fi
+CU_ELIM_W87_ELF="$BIN_DIR/gs_coreutils_elim_w87.elf"
+if [ -x "$CU_ELIM_W87_ELF" ]; then
+  CU_ELIM_W87_RC=$(pack_i64 5 6 2 0 8 0 0 "$FORBIDDEN_FILES" "$FORBIDDEN_TOOLS" 0 0 "$TRACKED_BACKUP" "$BIN_CNT" 946 0 0 | env -i PATH="" "$CU_ELIM_W87_ELF" | unpack_i64)
+  echo "GS_COREUTILS_ELIM_W87_RC=$CU_ELIM_W87_RC"
+fi
 IDX=1
 if [ "$DOC_RC" = "801" ] || [ "$DOC_RC" = "802" ] || [ "$DOC_RC" = "803" ] || [ "$FORBIDDEN_FILES" -gt 0 ] || [ "$FORBIDDEN_TOOLS" -gt 0 ] || [ "$TRACKED_BACKUP" -gt 0 ]; then
   echo "$IDX. [P0] Remove forbidden files/interpreters (files=$FORBIDDEN_FILES tools=$FORBIDDEN_TOOLS backups=$TRACKED_BACKUP)"
