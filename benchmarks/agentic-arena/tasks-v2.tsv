@@ -829,3 +829,13 @@
 828_gpt_rev_zfs_ver_v2_combo	GPTZFS	92	128	226
 829_macho64_arm64_rtsp_v2_combo	MCHRT2	64	404	474
 830_fs_hdr_quad_guard_v2_combo	FSQUAD	64	4096	4166
+831_gzip_tcp_hdr_v2_combo	GZTCP1	31	139	176
+832_rtcp_dccp_hdr_v2_combo	RTCDCP	200	12	218
+833_seccomp_bpf_gzip_v2_combo	SCPGZP	4096	10	4112
+834_smtp_reply_jwt_v2_combo	SMPJWT	250	2	258
+835_hpack_static_h2f_v2_combo	HPKH2F	61	9	76
+836_tcp_flags_dccp_v2_combo	TCPDCP	443	20	469
+837_rtcp_pkt_bytes_hpack_v2_combo	RTCHPK	16	40	62
+838_jwt_alg_guard_smtp_v2_combo	JWTALG	8192	512	8710
+839_seccomp_jmp_tcp_v2_combo	SCBJMP	16	5	27
+840_net_sec_quad_guard_v2_combo	NSQUAD	200	16384	16590
