@@ -215,13 +215,22 @@ if [ "$1" = "--bench" ]; then
     resolve_app_elf "$d/main.gs"
     z_in="$TMP_DIR/bench_$app.in"
     dd if=/dev/zero bs=8 count="$RES_SCALARS" of="$z_in" 2>/dev/null
-    t0=$(date +%s%3N)
+    CLOCK_MS_ELF="$ROOT/selfhost-pure-gs/bin/gs_clock_ms.elf"
+    if [ -x "$CLOCK_MS_ELF" ]; then
+      t0=$("$CLOCK_MS_ELF")
+    else
+      t0=$(date +%s%3N)
+    fi
     i=0
     while [ "$i" -lt "$ITERS" ]; do
       env -i PATH="" "$RES_ELF" < "$z_in" >/dev/null
       i=$((i + 1))
     done
-    t1=$(date +%s%3N)
+    if [ -x "$CLOCK_MS_ELF" ]; then
+      t1=$("$CLOCK_MS_ELF")
+    else
+      t1=$(date +%s%3N)
+    fi
     dt=$((t1 - t0))
     [ "$dt" -le 0 ] && dt=1
     ops=$(( (ITERS * 1000) / dt ))

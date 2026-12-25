@@ -182,10 +182,19 @@ VERIFY_ARGS=""
 [ "$PREV_S1_S5" -gt 0 ] && VERIFY_ARGS="$VERIFY_ARGS --prev-s1-s5 $PREV_S1_S5"
 [ "$FORCE_COLD_FP" = "1" ] && VERIFY_ARGS="$VERIFY_ARGS --cold-fp"
 
-t0=$(date +%s%3N)
+CLOCK_MS_ELF="$ROOT/selfhost-pure-gs/bin/gs_clock_ms.elf"
+now_ms() {
+  if [ -x "$CLOCK_MS_ELF" ]; then
+    "$CLOCK_MS_ELF"
+  else
+    date +%s%3N
+  fi
+}
+
+t0=$(now_ms)
 # shellcheck disable=SC2086
 sh "$ROOT/scripts/verify-pure-gs-revolution.sh" $VERIFY_ARGS
-t1=$(date +%s%3N)
+t1=$(now_ms)
 echo "VERIFY_WALL_MS=$((t1-t0))"
 
 if [ "$DO_COMMIT" = "1" ]; then
