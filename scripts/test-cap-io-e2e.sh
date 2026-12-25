@@ -48,7 +48,7 @@ if [ -e "$WORK/bad-svc.elf" ]; then
   echo "GS_CAPABILITY_IO_E2E=FAIL reason=bad_manifest_emitted_elf" >&2
   exit 1
 fi
-SVC_BYTES="$(wc -c < "$WORK/cap-io-service.elf" | awk '{print $1}')"
+SVC_BYTES="$(wc -c < "$WORK/cap-io-service.elf" | tr -d ' ')"
 if readelf -l "$WORK/cap-io-service.elf" | grep -qE 'INTERP|DYNAMIC'; then
   echo "GS_CAPABILITY_IO_E2E=FAIL reason=svc_not_zero_libc" >&2
   exit 1
@@ -57,7 +57,9 @@ fi
 check_svc() {
   _name="$1"; _method="$2"; _len="$3"; _mask="$4"; _expect="$5"
   { "$PACK" u64 "$_method"; "$PACK" u64 "$_len"; "$PACK" u64 "$_mask"; } | "$ENV_EXEC" "$WORK/cap-io-service.elf" > "$WORK/svc.out"
-  _got="$("$OD" i64 < "$WORK/svc.out" | awk '{print $1}')"
+  _got="$("$OD" i64 < "$WORK/svc.out")"; read -r _got _ <<EOF
+$_got
+EOF
   if [ "$_got" != "$_expect" ]; then
     echo "GS_CAPABILITY_IO_E2E=FAIL svc_case=$_name got=$_got expect=$_expect" >&2
     exit 1
@@ -75,7 +77,9 @@ sh "$GS" build --incremental "$POLICY_SRC" "$WORK/cap-io-policy.elf" --cache-dir
 check_pol() {
   _name="$1"; _mask="$2"; _nr="$3"; _flags="$4"; _expect="$5"
   { "$PACK" u64 "$_mask"; "$PACK" u64 "$_nr"; "$PACK" u64 "$_flags"; } | "$ENV_EXEC" "$WORK/cap-io-policy.elf" > "$WORK/pol.out"
-  _got="$("$OD" i64 < "$WORK/pol.out" | awk '{print $1}')"
+  _got="$("$OD" i64 < "$WORK/pol.out")"; read -r _got _ <<EOF
+$_got
+EOF
   if [ "$_got" != "$_expect" ]; then
     echo "GS_CAPABILITY_IO_E2E=FAIL pol_case=$_name mask=$_mask nr=$_nr got=$_got expect=$_expect" >&2
     exit 1
@@ -98,7 +102,7 @@ if ! command -v gcc >/dev/null 2>&1; then
 fi
 gcc -nostdlib -static -Os -ffreestanding -fno-builtin -fno-stack-protector -fno-asynchronous-unwind-tables \
   "$PROBE_SRC" -o "$WORK/cap_io_mmap_kv_probe.elf"
-PROBE_BYTES="$(wc -c < "$WORK/cap_io_mmap_kv_probe.elf" | awk '{print $1}')"
+PROBE_BYTES="$(wc -c < "$WORK/cap-io-mmap_kv_probe.elf" | tr -d ' ')"
 if readelf -l "$WORK/cap_io_mmap_kv_probe.elf" | grep -qE 'INTERP|DYNAMIC'; then
   echo "GS_CAPABILITY_IO_E2E=FAIL reason=probe_not_zero_libc" >&2
   exit 1

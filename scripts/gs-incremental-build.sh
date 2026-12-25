@@ -162,12 +162,12 @@ done
 
 if [ -x "$GS_SHA256" ]; then
   HASH_BACKEND="gs_sha256.elf"
-  sha256_file() { "$ENV_EXEC" "$GS_SHA256" "$1" | awk '{print $1}'; }
-  sha256_stdin() { "$ENV_EXEC" "$GS_SHA256" | awk '{print $1}'; }
+  sha256_file() { _h="$("$ENV_EXEC" "$GS_SHA256" "$1")"; printf '%s\n' ""; }
+  sha256_stdin() { _h="$("$ENV_EXEC" "$GS_SHA256")"; printf '%s\n' ""; }
 else
   HASH_BACKEND="sha256sum"
-  sha256_file() { sha256sum "$1" | awk '{print $1}'; }
-  sha256_stdin() { sha256sum | awk '{print $1}'; }
+  sha256_file() { _h="$(sha256sum "$1")"; printf '%s\n' ""; }
+  sha256_stdin() { _h="$(sha256sum)"; printf '%s\n' ""; }
 fi
 
 u64le() { "$PACK_LE" u64 "$1"; }
