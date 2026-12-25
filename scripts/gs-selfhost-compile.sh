@@ -98,6 +98,16 @@ else
   GEN_DIR="${GS_SELFHOST_GEN_DIR:-$SCRIPT_DIR/../selfhost-pure-gs/gen}"
 fi
 
+LAUNCHER_P2="$SCRIPT_DIR/../selfhost-pure-gs/bin/gs_launcher_p2.elf"
+if [ -z "$DEPS" ] && [ "${GS_NO_FAST_LAUNCHER:-0}" != "1" ] && [ -x "$LAUNCHER_P2" ]; then
+  set -- "$SRC" "$OUT" --ordinal "$ORDINAL" --regions "$REGIONS" --scalars "$SCALARS" \
+    --bool-mask "$BOOL_MASK" --geo "$GEO0,$GEO1,$GEO2,$GEO3,$GEO4,$GEO5,$GEO6,$GEO7"
+  if [ "$RESULT_SCALAR" = "1" ]; then set -- "$@" --scalar-result; else set -- "$@" --region-result; fi
+  if [ "$ZERO_OWNED" = "1" ]; then set -- "$@" --zero-owned; fi
+  if [ "$ISOLATE" = "0" ]; then set -- "$@" --no-isolate; fi
+  GS_SELFHOST_GEN_DIR="$GEN_DIR" exec "$LAUNCHER_P2" "$@"
+fi
+
 BUILDER="$GEN_DIR/native-source-inventory-builder-linux.elf"
 RESOLVER="$GEN_DIR/native-source-inventory-resolver-linux.elf"
 PROJECTOR="$GEN_DIR/native-record-projector-linux.elf"
