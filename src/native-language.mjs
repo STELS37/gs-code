@@ -20,15 +20,17 @@ import { nativeFunctions as algebra } from "../scripts/legacy-archive/generated/
 
 
 
-const reserved=new Set(["fn","int","bool","text","requires","ensures","true","false","result",...Object.keys(nativePrimitives),...Object.keys(iterationPrimitives).filter(name=>name!=="map"&&name!=="filter")]);
-const types=Object.freeze({has:isNativeType});
+let _reserved;
+const getReserved=()=>_reserved??=new Set(["fn","int","bool","text","requires","ensures","true","false","result",...Object.keys(nativePrimitives),...Object.keys(iterationPrimitives).filter(name=>name!=="map"&&name!=="filter")]);
+const types=Object.freeze({has:t=>isNativeType(t)});
 const int=(value)=>({op:"literal",type:"int",value:BigInt(value).toString()});
 const bool=(value)=>({op:"literal",type:"bool",value});
 const text=(value)=>({op:"literal",type:"text",value});
 const fail=(message,pos)=>{throw new Error("GS "+message+(pos===undefined?"":" at offset "+pos));};
 // Operator semantics are implemented in src/selfhost/types.gs. The host
 // maps syntax and type names to its typed ABI; both frontends use these rules.
-const operatorRules=Object.freeze({
+let _operatorRules;
+const getOperatorRules=()=>_operatorRules??=Object.freeze({
   if:typeKernel.type_conditional,not:typeKernel.type_not,neg:typeKernel.type_neg,
   and:typeKernel.type_logical,or:typeKernel.type_logical,
   eq:typeKernel.type_equality,ne:typeKernel.type_equality,
@@ -107,7 +109,7 @@ function checked(op,args,pos){
     if(args.some(a=>a.type!=="int"))fail("incompatible operands for ints",pos);
     return {op,type:"ints",args};
   }
-  const rule=Object.hasOwn(operatorRules,op)?operatorRules[op]:undefined;
+  const rules=getOperatorRules(),rule=Object.hasOwn(rules,op)?rules[op]:undefined;
   if(!rule||args.length!==rule.length)fail("incompatible operands for "+op,pos);
   const a=typeCode(args[0].type);
   const code=args.length===1?rule(a):args.length===2?rule(a,typeCode(args[1].type)):
@@ -194,7 +196,7 @@ function nativeParser(source,variableName,inlineStep,{tokens,signatures=new Map(
   const take=revision?()=>observedToken(i++):()=>ts[Math.min(i++,ts.length-1)];
   const match=s=>peek()===s?(take(),true):false;
   const need=s=>{const t=take();if(t.s!==s)fail("expected "+JSON.stringify(s)+", got "+JSON.stringify(t.s),t.pos);};
-  const ident=(allowReserved=false)=>{const t=take();if(!/^[A-Za-z_][A-Za-z_0-9]*$/.test(t.s)||(!allowReserved&&reserved.has(t.s)))fail("expected identifier",t.pos);return t.s;};
+  const ident=(allowReserved=false)=>{const t=take();if(!/^[A-Za-z_][A-Za-z_0-9]*$/.test(t.s)||(!allowReserved&&getReserved().has(t.s)))fail("expected identifier",t.pos);return t.s;};
   function type(){
     const t=take();
     if(t.s==="seq"){need("(");const element=type();need(")");return nativeSequenceType(element);}
@@ -2059,8 +2061,9 @@ function finalizeNative(functions,stats={mode:"source",functionsValidated:functi
 
 // Text is one frontend to the same canonical typed IR. Structured clients
 // can supply expressions without redundant type annotations or fingerprints.
-const arity=new Map(Object.entries(operatorRules).map(([op,rule])=>[op,rule.length]));
-const identifier=name=>typeof name==="string"&&/^[A-Za-z_][A-Za-z_0-9]*$/.test(name)&&!reserved.has(name);
+let _arity;
+const getArity=()=>_arity??=new Map(Object.entries(getOperatorRules()).map(([op,rule])=>[op,rule.length]));
+const identifier=name=>typeof name==="string"&&/^[A-Za-z_][A-Za-z_0-9]*$/.test(name)&&!getReserved().has(name);
 function shape(obj,required,optional=[]){
   if(!obj||typeof obj!=="object"||Array.isArray(obj)||
     !required.every(k=>Object.hasOwn(obj,k))||
@@ -2137,7 +2140,7 @@ function checkExpression(e,env,signatures,allowCalls,stats,depth=0,validated=new
     out=checkedInvocation(e.op,e.callee,args,{parameterTypes:sig.parameters.map(p=>p.type),resultType:sig.resultType});
   }else{
     shape(e,["op","args"],["type"]);
-    if(!Array.isArray(e.args)||!["ints","record","field","seq","seq_len","seq_get","seq_concat","seq_set","variant","is_case","case_get"].includes(e.op)&&(!arity.has(e.op)||e.args.length!==arity.get(e.op)))
+    if(!Array.isArray(e.args)||!["ints","record","field","seq","seq_len","seq_get","seq_concat","seq_set","variant","is_case","case_get"].includes(e.op)&&(!arity.has(e.op)||e.args.length!==getArity().get(e.op)))
       fail("unknown operator or invalid arity "+e.op);
     out=checked(e.op,e.args.map(sub));
   }

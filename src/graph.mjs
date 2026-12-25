@@ -97,7 +97,9 @@ export function impact(graph,changedFiles) {
     verificationFiles:sorted(reasons.length?[...knownFiles]:[...candidates.map(n=>n.file),...(valueFlow.affectedFiles??[])]),
     reasons,completeness:"experimental; unmodeled runtime dependencies may exist"};
 }
-export const engine=createEngine([typescriptProvider,pythonProvider]);
+let _engine;
+const getEngine=()=>_engine??=createEngine([typescriptProvider,pythonProvider]);
+export const engine=new Proxy({},{get(_t,p){const m=getEngine(),v=m[p];return typeof v==='function'?v.bind(m):v;},has(_t,p){return p in getEngine();},ownKeys(){return Reflect.ownKeys(getEngine());},getOwnPropertyDescriptor(_t,p){return Object.getOwnPropertyDescriptor(getEngine(),p);}});
 export function analyze(configPath) {
   return path.basename(configPath)==="gs-code.json"
     ?engine.analyzeManifest(configPath):engine.analyze("typescript",configPath);

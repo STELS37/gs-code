@@ -316,7 +316,9 @@ export function createNativeRasterFactPool({maxBytes=8*1024*1024,resources=nativ
   });
   rasterFactPools.set(pool,internal);return pool;
 }
-export const nativeRasterFacts=createNativeRasterFactPool();
+let _nativeRasterFacts;
+const getDefaultNativeRasterFacts=()=>_nativeRasterFacts??=createNativeRasterFactPool();
+export const nativeRasterFacts=new Proxy({},{get(_t,p){const m=getDefaultNativeRasterFacts(),v=m[p];return typeof v==='function'?v.bind(m):v;},has(_t,p){return p in getDefaultNativeRasterFacts();},ownKeys(){return Reflect.ownKeys(getDefaultNativeRasterFacts());},getOwnPropertyDescriptor(_t,p){return Object.getOwnPropertyDescriptor(getDefaultNativeRasterFacts(),p);}});
 function immutableFactBytes(value,seen=new Set()){
   if(value===null||value===undefined)return 8;
   if(typeof value==="string")return 32+value.length*2;
@@ -1788,7 +1790,7 @@ export function decodeNativeRasterPNG(input,{outputDepth=8,maximumMemoryBytes=ad
 // Shared headless/application scene target. The same retained scene consumes
 // canonical sparse renderer slots in Node or a browser; no painting toolkit.
 export const needsNativeRasterScene=scene=>hasNativeMaterialScene(scene)||scene.children.some(shape=>shape.kind==="bezier"||shape.kind==="path");
-export function createNativeRasterScene(scene,read,{width=scene.width,height=scene.height,background="#00000000",memoryBudget,reduceMotion=false,sharedFacts=nativeRasterFacts}={}){
+export function createNativeRasterScene(scene,read,{width=scene.width,height=scene.height,background="#00000000",memoryBudget,reduceMotion=false,sharedFacts=getDefaultNativeRasterFacts()}={}){
   const makeSurface=(width,height)=>createNativeRasterSurface({width,height,logicalWidth:scene.width,logicalHeight:scene.height,background,memoryBudget,sharedFacts});
   let surface=makeSurface(width,height);
   const shapes=new Map(),active=createNativeMotionIndex();

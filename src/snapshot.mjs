@@ -24,7 +24,7 @@ function canonicalKeys(value) {
   if(prefix===keys.length)return keys;
   return keys.slice(0,prefix).concat(keys.slice(prefix).sort());
 }
-const omitted=value=>value===undefined||typeof value==="function"||typeof value==="symbol";
+function omitted(value){return value===undefined||typeof value==="function"||typeof value==="symbol";}
 
 // Stream the existing canonical JSON representation without constructing a
 // second object tree or a whole-document string. The format and SHA-256
@@ -32,8 +32,9 @@ const omitted=value=>value===undefined||typeof value==="function"||typeof value=
 // UTF-16 characters, including when a string crosses a chunk boundary.
 // Optional canonical fragments are derived by this serializer itself and
 // keyed by admitted immutable objects, never supplied as caller bytes.
-const canonicalFragmentCaches=new WeakMap();
-export function isCanonicalFragmentCache(cache){return canonicalFragmentCaches.has(cache);}
+var _canonicalFragmentCaches;
+function getCanonicalFragmentCaches(){return _canonicalFragmentCaches??=new WeakMap();}
+export function isCanonicalFragmentCache(cache){return getCanonicalFragmentCaches().has(cache);}
 export function createCanonicalFragmentCache(){
   const fragments=new WeakMap();
   const cache=Object.freeze({
@@ -50,7 +51,7 @@ export function createCanonicalFragmentCache(){
       fragments.set(value,encoded);return encoded;
     }
   });
-  canonicalFragmentCaches.set(cache,fragments);return cache;
+  getCanonicalFragmentCaches().set(cache,fragments);return cache;
 }
 export function* jsonChunks(value,{canonicalOrder=true,space=0,chunkChars=65536,arraySource,fragmentCache}={}) {
   if(!Number.isSafeInteger(chunkChars)||chunkChars<16||
@@ -60,7 +61,7 @@ export function* jsonChunks(value,{canonicalOrder=true,space=0,chunkChars=65536,
   if(arraySource!==undefined&&(!Array.isArray(arraySource.array)||!Number.isSafeInteger(arraySource.length)||
     arraySource.length<0||typeof arraySource.values?.[Symbol.iterator]!=="function"))
     throw new TypeError("Invalid streamed JSON array");
-  const fragments=canonicalOrder&&space===0&&arraySource===undefined?canonicalFragmentCaches.get(fragmentCache):undefined;
+  const fragments=canonicalOrder&&space===0&&arraySource===undefined?getCanonicalFragmentCaches().get(fragmentCache):undefined;
   let sourceUsed=false,sourceIterator,sourceFinished=false;
   const active=new Set(),stack=[];
   const quotes=new Map();

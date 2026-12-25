@@ -66,6 +66,7 @@ function options(fields){
   }
   return result;
 }
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
 if(!input||!["--capture-pool","--capture-server","--capture-connect","--connect","--evolution-store","--manifest","--native-relations","--native-state","--native-physical","--native-tensor","--native-llama2c","--native-gguf",...native].includes(mode)){
   console.error("Usage: node src/mcp-stdio.mjs --capture-pool pool.json | --capture-server project.json --snapshot-store database --socket path | --connect path | --capture-connect path | --evolution-store directory [--catalog directory] | --manifest project.json [--snapshot-identity legacy|merkle|fragment] [--snapshot-store database [--snapshot sha256]] | --native-relations model.gs-or-json [--store directory] [--initial data.json] | --native-state model.gs-or-json --state-store directory-or-database [--state-backend tree|native|sqlite] [--proof-cache directory] | --native-physical model.gs-or-json [--memory map.json] | --native-tensor model.gs | --native-llama2c checkpoint.bin --tokenizer tokenizer.bin [--weight-format name] [--group-size N] | --native-gguf model.gguf [--socket path] [--capacity-bytes N] [--resource-budget-bytes N] [--max-batch-requests N] [--max-batch-tokens N] [--max-output-bytes N] [--max-wait-ms N] | (--native source.gs | --native-graph source.gs | --native-ir program.json | --native-store directory-or-database) [--proof-cache directory]. Engineering modes share a default local evolution store; override it with [--evolution-store directory] or GS_CODE_EVOLUTION_STORE and optionally select [--catalog directory]. Native scalar sessions accept [--arithmetic-profile profile.json] or GS_CODE_ARITHMETIC_PROFILE for calibrated JavaScript arithmetic selection.");
   process.exitCode=1;
@@ -112,6 +113,7 @@ if(!input||!["--capture-pool","--capture-server","--capture-connect","--connect"
   const {serveNative}=await import("./mcp-stdio.mjs");
   await serveNative({path:input,format:mode==="--native-store"?"store":mode==="--native-ir"?"ir":mode==="--native-graph"?"graph-source":"source",
     ...options({...common,"--proof-cache":"proofCacheDir","--arithmetic-profile":"arithmeticProfilePath"})});
+}
 }
 
 // Consolidated R5: agent-mcp.mjs & shared-capture.mjs
@@ -1066,8 +1068,9 @@ export async function serveNativeRelations({modelPath,initialPath,storePath,evol
 // Agent transport over the same physical effect graph and byte verifier.
 const version=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8")).version;
 const word=z.union([z.string().regex(/^\d+$/),z.number().int().min(0).max(4294967295)]);
-const words=z.record(z.string(),word),targetOption=z.enum(Object.keys(machineTargets)).optional(),placementOption=z.enum(["reuse","separate"]).optional();
+const words=z.record(z.string(),word),placementOption=z.enum(["reuse","separate"]).optional();
 export function createNativePhysicalMcpServer(input,{research,memory=mps2An385.memory,grant}={}){
+  const targetOption=z.enum(Object.keys(machineTargets)).optional();
   const model=compileNativePhysical(input,{memory}),layouts=new Map();
   const authority=grant===undefined?undefined:compileMachineMemoryAuthority(memory,grant);
   if(model.allocation)layouts.set(model.allocation.mode,model);
@@ -1325,8 +1328,6 @@ export async function serveNative({path,format,proofCacheDir,evolutionStore,cata
 // The tensor tools expose the same canonical semantic graph and execution plans.
 const _r13g1_version=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8")).version;
 const dense=z.array(z.union([z.number(),z.enum(["NaN","Infinity","+Infinity","-Infinity","-0"])]));
-const packed=z.strictObject({schema:z.literal("gs-code/native-packed-weights-v1"),shape:z.tuple([z.number().int().positive(),z.number().int().positive()]),format:z.enum(packedTensorFormats),groupSize:z.number().int().positive().optional(),data:z.string(),scales:z.string(),identity:z.string()});
-const bindings=z.record(z.string(),z.union([dense,packed]));
 const budget=z.strictObject({maxAbsoluteError:z.number().nonnegative().optional(),rmse:z.number().nonnegative().optional(),relativeL2Error:z.number().nonnegative().optional(),changed:z.number().int().nonnegative().optional(),signedZeroChanges:z.number().int().nonnegative().optional()});
 const link=z.strictObject({from:z.string(),to:z.string(),latencyNs:z.number().nonnegative(),nsPerByte:z.number().nonnegative(),
   extents:z.array(z.strictObject({bytes:z.number().int().positive(),ns:z.number().nonnegative()})).optional()});
@@ -1349,6 +1350,8 @@ const placement=z.strictObject({
   maxStates:z.number().int().min(1).max(4096).optional()
 });
 export function createNativeTensorMcpServer(input,{research,executionKnowledge=configuredNativeExecutionKnowledge()}={}){
+  const packed=z.strictObject({schema:z.literal("gs-code/native-packed-weights-v1"),shape:z.tuple([z.number().int().positive(),z.number().int().positive()]),format:z.enum(packedTensorFormats),groupSize:z.number().int().positive().optional(),data:z.string(),scales:z.string(),identity:z.string()});
+  const bindings=z.record(z.string(),z.union([dense,packed]));
   const model=compileNativeTensor(input),memo=createNativeTensorMemo(),adaptiveMemo=createNativeTensorMemo({policy:"adaptive"});
   const selectMemo=value=>value==="auto"?adaptiveMemo:value?memo:undefined;
   const {register,finish}=createGuidedMcpServer({name:"gs-code-native-tensor",_r13g1_version,mode:"tensor",
@@ -1404,10 +1407,12 @@ export async function serveNativeTensor({modelPath,evolutionStore,catalog}){
 // --- merged from src/native-tensor-kv-mcp.mjs (R8) ---
 // Resident cache controls share the existing tensor MCP session and backend.
 // positive, revision reused from host module
+const element=z.union([z.number(),z.enum(["NaN","Infinity","+Infinity","-Infinity","-0"])]);
 const r8_kvDense=z.array(element);
+const positive=z.number().int().positive(),_r13g1_revision=z.number().int().nonnegative().optional();
 const cache=z.string(),handle={cache,expectedRevision:_r13g1_revision};
-const attention={maskMode:z.enum(["dense","prefix"]).optional(),queries:dense,queryHeads:positive.optional(),causal:z.boolean().optional(),offset:z.number().int().optional(),scale:element.optional(),backend:z.enum(tensorBackendNames.filter(b=>!isTensorLinearBackend(b))).optional()};
 export function registerNativeTensorKVTools(register,{scope=""}={}){
+  const attention={maskMode:z.enum(["dense","prefix"]).optional(),queries:dense,queryHeads:positive.optional(),causal:z.boolean().optional(),offset:z.number().int().optional(),scale:element.optional(),backend:z.enum(tensorBackendNames.filter(b=>!isTensorLinearBackend(b))).optional()};
   const caches=new Map();let serial=0;
   const find=id=>{const value=caches.get(id);if(!value)throw new Error("GS KV: unknown cache "+id);return value;};
   const save=value=>{const id="kv:"+(++serial);caches.set(id,value);return {cache:id,...value.describe()};};
@@ -1445,7 +1450,6 @@ export function registerNativeTensorKVTools(register,{scope=""}={}){
 // --- merged from src/native-tensor-decoder-mcp.mjs (R8) ---
 // Stateful model-level decoder tools in the existing tensor MCP session.
 // Model handles own parameters; context handles own only their KV history.
-const positive=z.number().int().positive(),_r13g1_revision=z.number().int().nonnegative().optional();
 const config=z.strictObject({hiddenSize:positive,queryHeads:positive,kvHeads:positive.optional(),headWidth:positive.optional(),intermediateSize:positive,
   epsilon:z.number().positive().optional(),ropeTheta:z.number().positive().optional(),ropeLayout:z.enum(["split-half","interleaved"]).optional(),pageTokens:positive.optional(),qkNorm:z.boolean().optional()});
 export function registerNativeTensorDecoderTools(register,{bindings,dense,selectMemo=()=>undefined}){
@@ -2204,7 +2208,7 @@ const bytes=n=>{if(!Number.isSafeInteger(n)||n<0)_r14_1_fail("invalid byte exten
 const count=(n,min,max)=>{if(!Number.isSafeInteger(n)||n<min||n>max)_r14_1_fail("invalid measurement count");return n;};
 const median=xs=>xs.slice().sort((a,b)=>a-b)[Math.floor(xs.length/2)];
 const raw=a=>Buffer.from(a.buffer,a.byteOffset,a.byteLength);
-const workCoordinator=createNativeWorkCoordinator();
+let _workCoordinator; const getWorkCoordinator=()=>_workCoordinator??=createNativeWorkCoordinator();
 const environment=()=>{const caps=tensorBackendCapabilities();return hashObject({
   runtime:nativeExecutionEnvironment(),host:tensorDispatchHost(caps).identity,wasm:caps.portable?.moduleHash??null,
   supported:caps.supported,threads:nativeTensorThreadBudget()??null,
@@ -2452,7 +2456,7 @@ export function createNativeTensorBatchPortfolio(source,{
         admittedInputBytes:batch.inputBytes,inputSnapshotBytesAvoided:snapshotBytes(length)-batch.inputBytes}};
     }finally{lease.release();}
   }
-  async function tune(cases,validationCases,{fresh=false,work=workCoordinator}={}){
+  async function tune(cases,validationCases,{fresh=false,work=getWorkCoordinator()}={}){
     const researchStart=performance.now();
     checkEnvironment();const length=validateBatch(cases);
     if(validateBatch(validationCases)!==length)_r14_1_fail("validation batch length differs");
@@ -2545,7 +2549,7 @@ export function createNativeTensorBatchPortfolio(source,{
 // routes; resource pools, work coordinators and evidence stores are local
 // capabilities supplied by the embedding runtime, never by request data.
 export async function runNativeTensorBatchRequest(source,request,{resources=nativeResources,
-  knowledge=configuredNativeExecutionKnowledge(),work=workCoordinator}={}){
+  knowledge=configuredNativeExecutionKnowledge(),work=getWorkCoordinator()}={}){
   if(!request||typeof request!=="object"||Array.isArray(request)||!["describe","tune","run"].includes(request.op)||
     Object.keys(request).some(k=>!["op","cases","validationCases","options","fresh"].includes(k)))_r14_1_fail("invalid batch request");
   const options=request.options??{},keys=["outputs","localPlacement","workspaceCapacityBytes","memoBytes","samples","validationSamples","minGainBps"];
@@ -5001,7 +5005,8 @@ function buildPrimitiveCatalog(){
   }
   return Object.freeze(entries);
 }
-const PRIMITIVE_CATALOG=buildPrimitiveCatalog();
+let _primitiveCatalog;
+const getPrimitiveCatalog=()=>_primitiveCatalog??=buildPrimitiveCatalog();
 
 function levenshtein(a,b){
   if(a===b)return 0;
@@ -5086,7 +5091,7 @@ function inferSimpleExprType(tokens,startIdx,env,functions){
     if(tokens[startIdx+1]?.s==="("){
       const fn=functions.get(t.s);
       if(fn?.resultType)return fn.resultType;
-      const prim=PRIMITIVE_CATALOG.find(p=>p.name===t.s);
+      const prim=getPrimitiveCatalog().find(p=>p.name===t.s);
       if(prim&&prim.result&&prim.result!=="T"&&prim.result!=="U")return prim.result;
     }
     const vType=env.get(t.s);
@@ -5214,7 +5219,7 @@ function rankIdentifierSuggestions(target,context,expectedType){
   const idiom=IDIOM_HINTS[target];
   if(idiom){
     for(const prim of idiom.primitives){
-      const entry=PRIMITIVE_CATALOG.find(p=>p.name===prim);
+      const entry=getPrimitiveCatalog().find(p=>p.name===prim);
       add(prim,"idiom-primitive",entry?`(${entry.params.join(", ")}) -> ${entry.result}`:undefined,3);
     }
   }
@@ -5229,7 +5234,7 @@ function rankIdentifierSuggestions(target,context,expectedType){
     const typeBonus=expectedType&&fn.resultType===expectedType?1:0;
     add(fn.name,"function",sig,1+typeBonus);
   }
-  for(const p of PRIMITIVE_CATALOG){
+  for(const p of getPrimitiveCatalog()){
     const typeBonus=expectedType&&p.result===expectedType?1:0;
     add(p.name,p.kind,`(${p.params.join(", ")}) -> ${p.result}`,typeBonus);
   }
@@ -5291,7 +5296,7 @@ export function validContinuationsAt(source,cursorOffset,expectedType){
       }
       // Include type-relevant core primitives (compact, high-signal)
       const argTypes=new Set([...ctx.enclosing.env.values()]);
-      for(const p of PRIMITIVE_CATALOG){
+      for(const p of getPrimitiveCatalog()){
         if(p.kind==="word-primitive")continue; // include on demand to keep context tight
         const matchesReturn=!expectedType||p.result===expectedType||p.result==="T"||p.result==="U"||p.result.includes(expectedType);
         const matchesArg=p.params.some(pt=>argTypes.has(pt)||(pt==="seq(T)"&&[...argTypes].some(isNativeGenericSequenceType)));
@@ -6967,7 +6972,9 @@ export async function repairNativePurePreconditions(source,{program,failedFuncti
 // parameters and resident decoder. Tied embeddings remain one row table;
 // output projection consumes it in its original layout.
 const _r15_2_schema="gs-code/native-language-model-v1",models=new WeakMap(),sessions=new WeakMap();
-export const nativeLanguageBackendNames=Object.freeze([...tensorBackendNames,"auto-measured"]);
+let _nativeLanguageBackendNames;
+const getNativeLanguageBackendNames=()=>_nativeLanguageBackendNames??=Object.freeze([...tensorBackendNames,"auto-measured"]);
+export const nativeLanguageBackendNames=new Proxy([],{get(_t,p){const a=getNativeLanguageBackendNames(),v=a[p];return typeof v==="function"?v.bind(a):v;},has(_t,p){return p in getNativeLanguageBackendNames();},ownKeys(){return Reflect.ownKeys(getNativeLanguageBackendNames());},getOwnPropertyDescriptor(_t,p){return Object.getOwnPropertyDescriptor(getNativeLanguageBackendNames(),p);}});
 const _r15_2_fail=m=>{throw new Error("GS language model: "+m);};
 const _r15_2_positive=n=>Number.isSafeInteger(n)&&n>0;
 export function compileNativeLanguageModel({config,layers,embedding,finalNorm,classifier,executionKnowledge=false,evolutionStore}={}){
@@ -7828,9 +7835,10 @@ export function planNativeLanguageWorkingSet({config,layerCount,contextLength,to
 // Adapters resolve local files at server startup; tools operate on token IDs
 // and model handles rather than retransmitting weight arrays.
 const _r15_2_version=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8")).version;
-const token=z.number().int().nonnegative(),_r15_2_revision=z.number().int().nonnegative().optional(),backend=z.enum(nativeLanguageBackendNames).optional();
-const attentionBackend=z.enum(tensorBackendNames.filter(b=>!isTensorLinearBackend(b))).optional(),execution={backend,attentionBackend,execution:z.enum(["prepared","prepared-host","prepared-resident","dynamic"]).optional()};
+const token=z.number().int().nonnegative(),_r15_2_revision=z.number().int().nonnegative().optional();
 export function createNativeLanguageModelMcpServer({model,tokenizer,source},{research}={}){
+  const backend=z.enum(getNativeLanguageBackendNames()).optional();
+  const attentionBackend=z.enum(tensorBackendNames.filter(b=>!isTensorLinearBackend(b))).optional(),execution={backend,attentionBackend,execution:z.enum(["prepared","prepared-host","prepared-resident","dynamic"]).optional()};
   if(tokenizer.vocabSize!==model.config.vocabSize)throw Error("GS tokenizer/model vocabulary mismatch");
   const {register,finish}=createGuidedMcpServer({name:"gs-code-native-language-model",_r15_2_version,mode:"language",
     instructions:"A resident language model has been loaded from explicit startup files. Discover its configuration, tokenize text, open and fork contexts, step only new token IDs or generate greedy text. Weights and prefix pages are shared in this process."});
@@ -17363,7 +17371,8 @@ export function bindNativeGGUFQwen4QSA(source,cache,{pageTokens=64}={}){
 // --- Merged from src/native-tensor-qwen4.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R11) ---
 // One lifecycle cost selector for qualified exact routes. No replay of
 // production requests, no process-wide thread mutation and no approximation.
-const inferenceWork=createNativeWorkCoordinator();
+let _inferenceWork;
+const getInferenceWork=()=>_inferenceWork??=createNativeWorkCoordinator();
 const _r15_9__r11g2_fail=m=>{throw Error("GS pipeline feedback: "+m);};
 const size=n=>Number.isSafeInteger(n)&&n>=0;
 const _r11g2_positive=n=>size(n)&&n>0;
@@ -17406,7 +17415,7 @@ export function nativePipelineRoutes({maxBytes=64*1024*1024,maxDepth=2,maxReques
   }
   return {routes:[...routes.values()],objective,budget,ceiling};
 }
-export function createNativePipelineFeedback({resources=nativeResources,feedbackOptions,work=inferenceWork,knowledge,modelRevision,layout}={}){
+export function createNativePipelineFeedback({resources=nativeResources,feedbackOptions,work=getInferenceWork(),knowledge,modelRevision,layout}={}){
   const feedback=createTensorExecutionFeedback({...feedbackOptions,...(knowledge&&modelRevision?{knowledge}:{})});
   let serial=0,active=0,discarded=0;
   // Mark other execution on this model while a measured request is suspended.
@@ -18603,10 +18612,11 @@ export function createNativeGGUFMatrixCache(source,{capacityBytes=64*1024*1024,p
 // reader creates the original private packed handle; no intermediate copy.
 // Staging is separate from retention: speculative reads do not count as
 // demand, displace the resident set, or acquire an immortal cache identity.
-const storageWork=createNativeWorkCoordinator();
+let _storageWork;
+const getStorageWork=()=>_storageWork??=createNativeWorkCoordinator();
 const _r13g2__r11g1_fail=m=>{throw Error("GS matrix prefetch: "+m);};
 const capacity=n=>Number.isSafeInteger(n)&&n>=0;
-export function createNativeMatrixPrefetch(source,{resources=nativeResources,onRead=()=>{},work=storageWork}={}){
+export function createNativeMatrixPrefetch(source,{resources=nativeResources,onRead=()=>{},work=getStorageWork()}={}){
   if(typeof source.matrixAsync!=="function")_r13g2__r11g1_fail("source has no asynchronous reader");
   const staged=new Map(),batches=new Set(),tasks=new Set();
   let bytes=0,peakBytes=0,closed=false,pinned=false,scheduledReads=0,scheduledBytes=0,
@@ -18955,7 +18965,7 @@ const instructions=[
   ...loop([...get(I),...get(M),ge],[
     ...iconst(0),...set(J),
     ...loop([...get(N),...get(J),sub,...iconst(4),lt],[
-      ...reduction(V,[...zero,...splat],vectorStep),...c,...get(V),...vstore,...increment(J,4)
+      ...reduction(V,[..._r15_9_zero,...splat],vectorStep),...c,...get(V),...vstore,...increment(J,4)
     ]),
     ...loop([...get(J),...get(N),ge],[
       ...reduction(S,_r15_9_zero,scalarStep),...c,...get(S),...store,...increment(J,1)
@@ -18974,7 +18984,7 @@ const scoreInstructions=[
   ...iconst(0),...set(R),
   ...loop([...get(R),...get(KEYCOUNT),ge],[
     ...get(R),...get(ACTIVE),lt,0x04,0x40,
-      ...zero,...set(SUM),...iconst(0),...set(U),
+      ..._r15_9_zero,...set(SUM),...iconst(0),...set(U),
       ...loop([...get(D),...get(U),sub,...iconst(4),lt],[
         ...qAddress,...vload,...kAddress,...vload,...vmul,...set(PROD),
         ...[0,1,2,3].flatMap(lane=>[...get(SUM),...get(PROD),...simd(31,lane),fa,...set(SUM)]),
@@ -22205,7 +22215,8 @@ export function executeTensorRowReuse(a,out,m,k,n,execute,metrics){
 // as Evolution, with a separate local timing domain so opening an inference
 // runtime does not load unrelated research programs or portable evidence.
 const _r15_10__r12g1_schema="gs-code/native-execution-knowledge-v1";
-const _r15_10_identity=hashObject(_r15_10__r12g1_schema);
+let _r15_10_identity_cache;
+const getR15_10Identity=()=>_r15_10_identity_cache??=hashObject(_r15_10__r12g1_schema);
 const _r15_10__r12g1_fail=m=>{throw Error("GS execution knowledge: "+m);};
 const validTime=n=>Number.isSafeInteger(n)&&n>=0;
 const validId=x=>typeof x==="string"&&/^[a-f0-9]{64}$/.test(x);
@@ -22245,7 +22256,7 @@ function validate(record){
 }
 export function openNativeExecutionKnowledge(directory,{maxAgeMs=24*60*60*1000,now=Date.now}={}){
   if(!validTime(maxAgeMs)||typeof now!=="function")_r15_10__r12g1_fail("invalid observation lifetime");
-  const journal=openNativeJournal(directory,{kind:"execution-knowledge",_r15_10_identity,initial:{_r15_10__r12g1_schema},autoCompact:true});
+  const journal=openNativeJournal(directory,{kind:"execution-knowledge",_r15_10_identity:getR15_10Identity(),initial:{_r15_10__r12g1_schema},autoCompact:true});
   journal.takeGenesisPayload();
   let head=journal.genesis;
   const latest=new Map(),families=new Map();

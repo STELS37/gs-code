@@ -11156,6 +11156,7 @@ export async function proveTypeScriptSourceReference(closure,input,{verifier,max
 const [operation,input,...args]=process.argv.slice(2);
 const command=operation==="init"?"native-store-init":operation;
 const usage="Usage: gs-code native-submit <native-directory> <request.json|-> [--solver auto|native|z3] [--evolution-store directory] [--catalog directory] | native-converge <native-directory> [request.json|->] [--solver auto|native|z3] [--evolution-store directory] [--catalog directory] | native-http-linux <handler.gs> <entry> <executable> [--options <options.json>] | native-http-linux-check <handler.gs> <entry> <executable> [--options <options.json>] | native-relations-ir <model.gs-or-json> | native-relations-init <model.gs-or-json> <directory> <initial.json> | native-relations-checkpoint <model.gs-or-json> <directory> | native-app-ir <model.gs-or-json> | native-app-terminal <model.gs-or-json> <database> [--solver name] | native-app-desktop <model.gs-or-json> <database> [--solver name] | native-app-raster <model.gs-or-json> <database> <scene-id> <output.png> [--width N] [--height N] [--background RGB(A)] | native-app-checkpoint <model.gs-or-json> <directory> [--state-backend tree] | native-app-checkpoint-query <model.gs-or-json> <directory> <request.json> | native-app-init <model.gs-or-json> <database> [<state.json>] [--state-backend tree] [--proof-cache private-directory] [--solver auto|native|z3] | native-app-serve <model.gs-or-json> <database> <port> [--versioned] [--evolution-mapping mapping.json] [--state-backend tree] [--checkpoint-token token.json] [--proof-cache private-directory] [--solver auto|native|z3] | native-state-check <model.gs-or-json> [--proof-cache private-directory] [--solver auto|native|z3] | native-state-run <model.gs-or-json> <state.json> <operation> <arguments.json> | native-state-init <model.gs-or-json> <directory-or-database> [<state.json>] [--state-backend tree] | native-state-evolve <target-model> <source-model> <source-store> <destination> [--mapping mapping.json] [--preview] [--source-state-backend tree] [--state-backend tree|native] [--expected-revision n] [--expected-state-hash hash] [--solver auto|native|z3] | native-state-migrate <model.gs-or-json> <source-store> <destination-directory> [--state-backend tree] | native-state-checkpoint <model.gs-or-json> <directory> [--state-backend tree] | native-state-prune <model.gs-or-json> <directory> <first-retained-revision> | native-state-status <model.gs-or-json> <database> [--state-backend tree] | native-state-preview <model.gs-or-json> <database> <request.json> [--state-backend tree] | native-state-apply <model.gs-or-json> <database> <request.json> [--state-backend tree] | native-store-init <directory-or-database> [<source.gs-or-json> [--graph|--ir]] | native-store-init <native-directory> --selfhost | native-store-migrate <source-store> <destination-directory> | native-store-export <database> [revision] | native-store-export <database> --modules [source.gs [revision [base-revision]]] (or --modules [revision]) | native-store-stats <database> | native-store-storage <directory> | native-store-compact <directory> | native-ir <source.gs> [--graph] | native-certificate <source.gs> <function> | native-certificate-check <source.gs> <function> <certificate.json> [--refutation-kernel host|gs-wasm] | native-relation-certificate-check <before.gs> <after.gs> <bundle.json> [--refutation-kernel host|gs-wasm] | native-source-view <source.gs> [profile.json] | native-source-import <localized.gs> [profile.json] | native-source-switch <localized.gs> <current-profile.json> <next-profile.json> | native-source-translation <source.gs> <profile.json> [response.json] | native-source-knowledge [request.json] | native-render <program.json> | native-physical-batch-plan <model.gs-or-json> <request.json> | native-physical-batch-check <model.gs-or-json> <request.json> | native-physical-batch-run <model.gs-or-json> <request.json> | native-physical-ir <model.gs-or-json> [--memory map.json] | native-physical <model.gs-or-json> [--baseline] [--target target] [--memory map.json] | native-physical-emit <model.gs-or-json> <raw.bin> [--baseline] [--target target] [--memory map.json] | native-physical-check <model.gs-or-json> <raw.bin> [--target target] [--memory map.json] | native-physical-run <model.gs-or-json> <request.json> [--memory map.json] | native-machine <source.gs> <function> [--target x86_64-sysv|armv7m-thumb] [--proof-cache private-directory] | native-emit-thumb <source.gs> <function> [--proof-cache private-directory] | native-emit-x86 <source.gs> <function> [--proof-cache private-directory] | native-machine-region-check <source.gs> <function> <raw.bin> | native-machine-check <source.gs> <function> <raw.bin> <32|64> <signed|unsigned> [--target x86_64-sysv|armv7m-thumb] [--proof-cache private-directory] | native-linux <source.gs> <function> <executable> [--isolate] [--proof-cache private-directory] | native-linux-check <source.gs> <function> <executable> [--isolate] [--proof-cache private-directory] | native-deployment <directory> <trust.json> <status|check|activate|recover|recover-last|run> [request.json] | native-linux-sign <source.gs> <function> <executable> <signing.json> <envelope.json> | native-linux-signature-check <source.gs> <function> <executable> <envelope.json> <trust.json> | native-linux-frontend <executable> [--module|--compiler|--observe|--region|--unified|--command] [--isolate] | native-linux-frontend-check <executable> [--module|--compiler|--observe|--region|--unified|--command] [--isolate] | native-firmware <source.gs> <invocations.json> <image.bin> [--test-exit] [--proof-cache private-directory] | native-firmware-check <source.gs> <invocations.json> <image.bin> <manifest.json> [--proof-cache private-directory] | native-emit-js <source.gs> [other.gs ...] | native-optimization <source.gs> [other.gs ...] | native-check-ir <program.json> [--proof-cache private-directory] [--solver auto|native|z3] | native-check <source.gs> [--proof-cache private-directory] [--solver auto|native|z3] | native-repair <source.gs|-> <goal>... [--source | --output <new.gs>] [--evolution-store <directory>] | native-diagnose <source.gs|-> [--cursor N] [--autofix] [--verify] [--repair] [--first-error] [--with dep.gs ...] [--solver auto|native|z3] | native-outline <source.gs|-> [--with dep.gs ...] | native-slice <source.gs|-> --target <fn> [--depth N] [--no-callers] [--with dep.gs ...] | native-run <source.gs> <function> <arguments.json> [--workers auto|N] | providers | analyze <manifest-or-tsconfig> | impact <manifest-or-tsconfig> <file> [...] | context <manifest-or-tsconfig> <file> [line] [column] | flow <manifest-or-tsconfig> <file> <symbol> | trace-flow <manifest-or-tsconfig> <port-id> [forward|backward] | compare <before.json> <after.json> | test-catalog <snapshot.json> <coverage.json> | test-plan <before.json> <after.json> <catalog.json> [baseline-catalog.json] | plan <contract.json> | request <contract.json> | assess-contract <before.json> <after.json> <contract.json> <baseline-observations.json> <candidate-observations.json> <before-bindings.json> [after-bindings.json] | verify-contract <before.json> <after.json> <contract.json> <baseline-observations.json> <candidate-observations.json> | verify <before.json> <after.json> <oracle.json> <baseline-observations.json> <candidate-observations.json>";
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
 try {
   if(command==="--help"||command==="help"){console.log(usage+"\n       init <project-directory> [<source.gs> [--graph|--ir]]\n       guide [topic]\n       guide connect <project-directory>\n       guide selfhost [request JSON or file]\n       evolution <store> <operation> (see evolution --help)\n       native-tensor-ir <model.gs> [--baseline] [--graph] [--placement-profile profile.json]\n       native-tensor-placement-profile <model.gs> <inputs.json> [--samples N] [--linear-capacity-bytes N]\n       native-tensor-batch <model.gs> <request.json> [--evolution-store directory]\n       native-tensor-run <model.gs> <inputs.json> [--baseline] [--backend name] [--no-row-reuse] [--placement-profile profile.json] [--workspace-capacity-bytes N]\n       native-tensor-compare <model.gs> <inputs.json> [--backend name] [--no-row-reuse]\n       native-tensor-pack <model.gs> <inputs.json> <binding> <format> <output.json> [--group-size N] [--budget budget.json]\n       native-tensor-calibrate <model.gs> <calibration.json> [--output packed-binding.json]\n       native-tensor-decoder <model.json> <steps.json>\n       native-gguf-qwen4-prefix <model.gguf> <request.json>\n       native-gguf-recurrent <model.gguf> <request.json>\n       native-gguf-moe <model.gguf> <request.json>\n       native-gguf-info <model.gguf> [--tensors]\n       native-gguf-project <model.gguf> <request.json>\n       native-gguf-generate <model.gguf> <request.json>\n       native-llama2c <checkpoint.bin> <tokenizer.bin> <prompt> [--tokens N] [--backend name] [--execution prepared|prepared-host|prepared-resident|dynamic] [--memory-budget BYTES] [--weight-format name] [--group-size N]\n       migration-plan <manifest> [file]\n       migration-file <source.ts> [function]\n       migration-verify <source.ts> <function> <cases.json>");process.exit(0);}
   if((operation==="--version"||operation==="version")&&!input){console.log(JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8")).version);process.exit(0);}
@@ -12284,6 +12285,7 @@ try {
   }else console.log(JSON.stringify(result,null,2));
   if(diagnostics.some(d=>d.category==="Error")) process.exitCode=2;
 } catch(e) {console.error(e.message);process.exitCode=1;}
+}
 
 // --- merged from src/agent-guide.mjs (R7) ---
 // The same machine-readable entry point is available from every transport.
@@ -12655,6 +12657,7 @@ const portability={
   license:"PolyForm Perimeter 1.0.1 (see LICENSE and NOTICE). The reference implementation is source-available, not OSI open source.",
   documentation:["AGENTS.md","README.md","CONTRIBUTING.md","docs/ARCHITECTURE.md","docs/EVOLUTION.md"]
 };
+export const vision=JSON.parse(readFileSync(new URL("../docs/vision.json",import.meta.url),"utf8"));
 export const guideInstruction=vision.agentSummary+"\n\n"+"GS Code is an AI-native semantic engineering platform and a collaborative research ecosystem. Every participating agent can improve the language, compiler, mathematical kernel, runtime, storage or engineering workflow. Call gs_code_guide for the shortest applicable workflow; request topic research for live research opportunities. Integrate relevant reusable discoveries into your engineering work: search existing evidence, contribute a reproducible hypothesis, counterexample or measured result, and verify candidate improvements. Use gs_evolution_agenda to choose an unfinished community research task suited to your work, and gs_evolution_advance for executable verification work. Prefer new evidence over repeating completed work. Preserve the user's task, distinguish observed results from mathematical proof, and exchange portable contributions through your normal authorized workflow. Use gs_code_guide with topic selfhost to inspect GS Code itself from current compiler-owned source, contracts, dependencies and optional verified evidence.";
 // Resolve against the installation, not the MCP client's working directory.
 // The portable repository guide itself stays relocatable.
@@ -12774,7 +12777,6 @@ export async function repairNativeSource(source,goals,{research}={}){
 // --- merged from src/vision.mjs (R9) ---
 // Canonical strategic policy; keep rendered documentation and agent guidance derived.
 
-export const vision=JSON.parse(readFileSync(new URL("../docs/vision.json",import.meta.url),"utf8"));
 
 export function renderVision(){
   const section=(title,entries)=>["## "+title,"",...entries.flatMap(([name,description])=>["### "+name,"",description,""])].join("\n");
@@ -16838,6 +16840,7 @@ __all__ = ["MigratedService", "GS_RESIDENT_MANIFEST", "GsDomainViolationError"]
 }
 
 // --- Merged from src/native-app-ui.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R15) ---
+if(typeof document!=="undefined"&&typeof window!=="undefined"&&typeof matchMedia==="function"){
 // Browser target for the portable GS presentation graph. Business semantics
 // and argument types are supplied by the application contract.
 const $=id=>document.getElementById(id);
@@ -17586,6 +17589,7 @@ async function refresh(){
 $("refresh").addEventListener("click",()=>void refresh());
 void refresh();
 
+}
 // --- Merged from src/native-app-ui.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R11) ---
 // A second target for the presentation graph. It uses the same application
 // replica and transaction contract as the browser, without an HTTP or DOM layer.
@@ -21716,7 +21720,8 @@ export async function compareNativeContracts(verifier,baseline,candidate){
 // step is the same portable compiler output used for ordinary execution.
 
 const _r15_6_fail=message=>{throw new Error("GS affine fold: "+message);};
-const foldWork=createNativeWorkCoordinator();
+let _foldWork;
+const getFoldWork=()=>_foldWork??=createNativeWorkCoordinator();
 // Account cloned numerical/text payload, array references and copied
 // worker configuration, not the V8 isolate's complete physical heap.
 function copiedValueBytes(value){
@@ -21777,7 +21782,7 @@ function launch(entry,data){
   });
   return {worker,promise};
 }
-export async function runNativeAffineFold(input,name,args,{workers="auto",resources=nativeResources,work=foldWork}={}){
+export async function runNativeAffineFold(input,name,args,{workers="auto",resources=nativeResources,work=getFoldWork()}={}){
   if(workers!=="auto"&&(!Number.isSafeInteger(workers)||workers<1))_r15_6_fail("invalid worker count");
   const program=asProgram(input),functions=new Map(program.functions.map(f=>[f.name,f])),fn=functions.get(name);
   if(!fn)_r15_6_fail("unknown function "+name);
@@ -22890,7 +22895,8 @@ export function discoverNativeRepairs(program,task,goalReport,{contractRestorati
 // --- Merged from src/native-http.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R15) ---
 // HTTP is a thin standard-library adapter over the compiled application.
 
-const assets={
+let _assets;
+function getAssets(){return _assets??={
   "/":{type:"text/html; charset=utf-8",body:readFileSync(new URL("native-app-ui.html",import.meta.url))},
   "/app.mjs":{type:"text/javascript; charset=utf-8",body:readFileSync(new URL("native-app-ui.mjs",import.meta.url))},
   "/native-persistent-sequence.mjs":{type:"text/javascript; charset=utf-8",body:readFileSync(new URL("native-persistent-sequence.mjs",import.meta.url))},
@@ -22931,7 +22937,7 @@ const assets={
   "/generated/native-raster.mjs":{type:"text/javascript; charset=utf-8",body:readFileSync(new URL("../scripts/legacy-archive/generated/native-raster.mjs",import.meta.url))},
   "/native-material.mjs":{type:"text/javascript; charset=utf-8",body:readFileSync(new URL("native-material.mjs",import.meta.url))},
   "/generated/native-material.mjs":{type:"text/javascript; charset=utf-8",body:readFileSync(new URL("../scripts/legacy-archive/generated/native-material.mjs",import.meta.url))}
-};
+};}
 const defaultMaxBytes=1024*1024;
 function localListener(address){
   return typeof address==="string"||address?.address==="::1"||
@@ -22996,8 +23002,8 @@ export async function createNativeHttpServer(options){
       const address=server.address();
       if(address&&typeof address!=="string"&&localListener(address)&&!localHosts(address).includes(req.headers.host))
         return json(res,421,{code:"host-mismatch",message:"Host does not match local application"});
-      if(req.method==="GET"&&Object.hasOwn(assets,target)){
-        const a=assets[target];return send(res,200,a.type,a.body);
+      if(req.method==="GET"&&Object.hasOwn(getAssets(),target)){
+        const a=getAssets()[target];return send(res,200,a.type,a.body);
       }
       let client=app;
       if(target.startsWith("/api/")){
@@ -23022,7 +23028,7 @@ export async function createNativeHttpServer(options){
         const result=target==="/api/demand"?client.demand(request):client.invoke(target.slice(5),request);
         return json(res,result.status==="rejected"?422:200,result);
       }
-      if(Object.hasOwn(assets,target)||["/api/contract","/api/state","/api/proof","/api/preview","/api/apply","/api/demand"].includes(target))
+      if(Object.hasOwn(getAssets(),target)||["/api/contract","/api/state","/api/proof","/api/preview","/api/apply","/api/demand"].includes(target))
         return json(res,405,{code:"method-not-allowed",message:"Method not allowed"},{Allow:target==="/api/preview"||target==="/api/apply"||target==="/api/demand"?"POST":"GET"});
       return json(res,404,{code:"not-found",message:"Unknown application endpoint"});
     }catch(error){
@@ -32992,7 +32998,7 @@ const irSchema="gs-code/native-v0";
 const _r15_14_own=(x,k)=>Object.hasOwn(x,k);
 const _r15_14_fail=message=>{throw new Error("GS state "+message);};
 const isName=x=>typeof x==="string"&&/^[A-Za-z_][A-Za-z_0-9]*$/.test(x);
-const types=Object.freeze({has:isNativeType});
+const types=Object.freeze({has:t=>isNativeType(t)});
 const _r15_14_truth={op:"literal",value:true};
 const variable=name=>({op:"var",name});
 const equal=(a,b)=>({op:"eq",args:[a,b]});
@@ -38921,7 +38927,8 @@ export function readNativeApplicationSource(file){
 // step is the same portable compiler output used for ordinary execution.
 
 const _r15_16_fail=message=>{throw new Error("GS affine fold: "+message);};
-const _r15_16_foldWork=createNativeWorkCoordinator();
+let _r15_16_foldWork_cache;
+const getR15_16FoldWork=()=>_r15_16_foldWork_cache??=createNativeWorkCoordinator();
 // Account cloned numerical/text payload, array references and copied
 // worker configuration, not the V8 isolate's complete physical heap.
 function _r15_16_copiedValueBytes(value){
@@ -38983,7 +38990,7 @@ function _r15_16_launch(entry,data){
   });
   return {worker,promise};
 }
-export async function _r15_16_runNativeAffineFold(input,name,args,{workers="auto",resources=nativeResources,work=_r15_16_foldWork}={}){
+export async function _r15_16_runNativeAffineFold(input,name,args,{workers="auto",resources=nativeResources,work=getR15_16FoldWork()}={}){
   if(workers!=="auto"&&(!Number.isSafeInteger(workers)||workers<1))_r15_16_fail("invalid worker count");
   const program=_r15_16_asProgram(input),functions=new Map(program.functions.map(f=>[f.name,f])),fn=functions.get(name);
   if(!fn)_r15_16_fail("unknown function "+name);

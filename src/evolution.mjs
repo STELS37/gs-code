@@ -146,6 +146,7 @@ export const recordSchema="gs-code/evolution-record-v1",bundleSchema="gs-code/ev
 const identity=hashObject(["gs-code/evolution-journal-v1"]);
 const id=z.string().regex(/^[a-f0-9]{64}$/);
 const text=z.string().trim().min(1),json=z.json();
+export const researchAreas=["language","compiler","proof","runtime","storage","agent","interop","ecosystem","other"];
 const area=z.enum(researchAreas);
 const proposal=z.strictObject({area,problem:text,hypothesis:text,baseline:text.optional()});
 export const contributionProposal=z.union([id,proposal]);
@@ -153,6 +154,8 @@ const programInput=z.union([text,z.looseObject({})]);
 export const contributionFields={proposal:contributionProposal,baseline:programInput.optional(),candidate:programInput.optional(),goals:z.array(json).optional()};
 export const trialSelectionFields={proposal:contributionProposal.optional(),signal:id.optional(),strategies:repairStrategies.optional()};
 export const trialFields={...trialSelectionFields,experiment:id.optional(),intent:id.optional(),baseline:programInput.optional(),goals:z.array(json).min(1).optional()};
+const metric=z.strictObject({name:text,unit:text,baseline:z.number().finite(),candidate:z.number().finite()});
+export const nativeMeasurementScope=z.strictObject({kind:z.literal("native-evaluator"),evaluator:id});
 export const observationFields={proposal:id,experiment:id.optional(),contributor:text,
   outcome:z.enum(["positive","negative","inconclusive"]),context:text,reproduction:text.optional(),
   metrics:z.array(metric).default([]),notes:text.optional(),measurementScope:nativeMeasurementScope.optional()};
@@ -174,6 +177,9 @@ const intent=z.strictObject({...intentDetails,program:id,task:intentTask.optiona
 export const intentFields={...intentDetails,program:programInput,goals:z.array(json).min(1).optional()};
 export const intentContextFields={component:componentName,semanticHash:id.optional(),program:programInput.optional(),functionName:text.optional(),
   includeHistory:z.boolean().optional(),includeInactive:z.boolean().optional(),offset:z.number().int().nonnegative().optional(),limit:z.number().int().nonnegative().optional()};
+export const algorithmSchema="gs-code/evolution-algorithm-v1";
+export const restorationSchema="gs-code/evolution-restoration-v1";
+export const componentRecipeSchema="gs-code/evolution-component-v1";
 const learnedRecipe=z.union([z.strictObject({schema:z.literal("gs-code/evolution-parametric-transition-v1"),
   identity:id,signature:id,pattern:json,template:json,parameters:z.number().int().nonnegative(),root:text}),
   z.strictObject({schema:z.literal(algorithmSchema),identity:id,signature:id,inputTypes:z.array(text),resultType:text,
@@ -186,25 +192,26 @@ const learnedRecipe=z.union([z.strictObject({schema:z.literal("gs-code/evolution
 const reviewable=z.enum(["intent","proposal","experiment","observation","evidence","learned"]);
 export const knowledgeReviewFields={target:id,state:z.enum(["active","questioned","discarded"]),reason:text,contributor:text.optional()};
 const review=z.strictObject({...knowledgeReviewFields,targetKind:reviewable,previous:id.optional()});
-const schemas={proposal,program,experiment,link,evidence:evolutionEvidenceBody,observation,friction:frictionBody,timing:z.union([arithmeticTimingBody,machineTimingBody,verificationTimingBody]),intent,review,learned:learnedRecipe};
+let _schemas; const getSchemas=()=>_schemas??={proposal,program,experiment,link,evidence:evolutionEvidenceBody,observation,friction:frictionBody,timing:z.union([arithmeticTimingBody,machineTimingBody,verificationTimingBody]),intent,review,learned:learnedRecipe};
 export const portableEvolutionKind=kind=>kind!=="friction"&&kind!=="timing"&&kind!=="review";
 export const exchangeEvolutionKind=(kind,scope="research")=>scope==="knowledge"?kind==="learned":portableEvolutionKind(kind);
 export const knowledgePublicationFields={directory:text,records:z.array(id).optional()};
-const kinds=Object.keys(schemas);
-const envelope=z.strictObject({schema:z.literal(recordSchema),id,kind:z.enum(_r6_2_kinds),body:json});
-const bundleShape=z.strictObject({schema:z.literal(bundleSchema),records:z.array(envelope)});
-const journalBatchShape=bundleShape.extend({recalled:z.array(id).optional()});
+const kinds=["proposal","program","experiment","link","evidence","observation","friction","timing","intent","review","learned"];
+let _envelope,_bundleShape,_journalBatchShape;
+const getEnvelope=()=>_envelope??=z.strictObject({schema:z.literal(recordSchema),id,kind:z.enum(_r6_2_kinds),body:json});
+const getBundleShape=()=>_bundleShape??=z.strictObject({schema:z.literal(bundleSchema),records:z.array(getEnvelope())});
+const getJournalBatchShape=()=>_journalBatchShape??=getBundleShape().extend({recalled:z.array(id).optional()});
 const retentionSchema="gs-code/evolution-retention-v1";
-const forgottenIdentity=z.strictObject({id,kind:z.enum(_r6_2_kinds),experiment:id.optional(),evaluator:id.optional()});
-const retentionShape=z.strictObject({schema:z.literal(retentionSchema),records:z.array(envelope),
-  forgotten:z.array(forgottenIdentity),suppressed:z.array(id)});
+let _retentionShape;
+const getRetentionShape=()=>_retentionShape??=z.strictObject({schema:z.literal(retentionSchema),records:z.array(getEnvelope()),
+  forgotten:z.array(z.strictObject({id,kind:z.enum(_r6_2_kinds),experiment:id.optional(),evaluator:id.optional()})),suppressed:z.array(id)});
 export const retentionFields={apply:z.boolean().optional()};
 const enc=x=>JSON.stringify(canonical(x));
 const equal=(a,b)=>enc(a)===enc(b);
 const fail=msg=>{throw new Error("GS evolution: "+msg);};
 const own=(o,k)=>Object.hasOwn(o,k);
 function make(kind,body){
-  const value=schemas[kind].parse(body);
+  const value=getSchemas()[kind].parse(body);
   if(kind==="intent"){
     value.alternatives=[...new Set(value.alternatives)].sort();
     value.supersedes=[...new Set(value.supersedes)].sort();
@@ -218,7 +225,7 @@ export function validateEvolutionRecord(raw){
   return validate(raw);
 }
 function validate(raw){
-  const record=envelope.parse(raw),normalized=make(record.kind,record.body);
+  const record=getEnvelope().parse(raw),normalized=make(record.kind,record.body);
   if(!equal(record,normalized))fail("invalid record identity or noncanonical body "+record.id);
   return normalized;
 }
@@ -390,8 +397,8 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
   }
   const coveredPeerRoots=new Map(),coveredKnowledgeRoots=new Map();
   function indexBatch(entry){
-    const snapshot=entry.payload.schema===retentionSchema?retentionShape.parse(entry.payload):undefined;
-    const batch=snapshot??journalBatchShape.parse(entry.payload),records=batch.records;
+    const snapshot=entry.payload.schema===retentionSchema?getRetentionShape().parse(entry.payload):undefined;
+    const batch=snapshot??getJournalBatchShape().parse(entry.payload),records=batch.records;
     if(snapshot)resetRetainedState(snapshot);
     else if(batch.recalled?.length){
       coveredPeerRoots.clear();
@@ -1118,7 +1125,7 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
     return {...result,selected:bundle.records.length,revision:head.revision};
   }
   async function importBundle(input,{recall=[]}={}){
-    let records=ordered(bundleShape.parse(input).records.map(validate));
+    let records=ordered(getBundleShape().parse(input).records.map(validate));
     // Local observations are derived from this runtime, not accepted as
     // self-reported instrumentation from a portable research bundle.
     if(records.some(r=>!portableEvolutionKind(r.kind)))fail("local research signals are not portable evidence records");
@@ -1245,7 +1252,7 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
       const {kind,id}=r, b=r.body;
       marks.set(id,{id,kind,...(kind==="evidence"?{experiment:b.experiment,evaluator:b.evaluator}:{})});
     }
-    const snapshot=retentionShape.parse({schema:retentionSchema,records:remaining,
+    const snapshot=getRetentionShape().parse({schema:retentionSchema,records:remaining,
       forgotten:[...marks.values()].sort((a,b)=>a.id.localeCompare(b.id)),
       suppressed:remaining.filter(r=>r.kind==="intent"&&!intentSelected(r.id)).map(r=>r.id).sort()});
     return {snapshot,removed:removed.length,discarded:removed.filter(r=>discarded.has(r.id)).length,
@@ -1414,7 +1421,7 @@ export function readEvolutionCatalog(directory){
   return {schema:bundleSchema,records:ordered(records)};
 }
 export function writeEvolutionCatalog(directory,bundle){
-  const records=ordered(bundleShape.parse(bundle).records.map(validate));
+  const records=ordered(getBundleShape().parse(bundle).records.map(validate));
   if(records.some(r=>!portableEvolutionKind(r.kind)))fail("local research signals are not portable evidence records");
   directory=path.resolve(directory);
   ensureDirectory(directory);
@@ -1633,7 +1640,6 @@ export function assessSemanticEvidence(receipts,evaluator){
 }
 // Compact scope and direction only. Actual values and reproduction text
 // remain in the original observation; no executable command is inferred.
-export const nativeMeasurementScope=z.strictObject({kind:z.literal("native-evaluator"),evaluator:id});
 export function observationMeasurement(body){
   if(!body.metrics.length||!body.reproduction&&!body.measurementScope)return undefined;
   const scope=body.measurementScope,
@@ -1722,7 +1728,6 @@ export function selectKnowledgeQuality(findings,evaluator,revision,input={}){
 // proof kernel and evolution journal. Unlike expression recipes, they
 // retain named invocation dependencies (e.g. an iterate step function).
 
-export const componentRecipeSchema="gs-code/evolution-component-v1";
 const identityOf=r=>hashObject([componentRecipeSchema,r.signature,r.pattern,r.component.identity]);
 const rootOf=pattern=>"algorithm:"+hashObject(pattern);
 
@@ -1914,9 +1919,9 @@ export const frictionFacts=z.strictObject(Object.fromEntries([
   "deferredGoalBodies","deferredSharedOccurrences"
 ].map(key=>[key,count.optional()])));
 export const frictionEvent=z.strictObject({
-  stage:z.enum(frictionStages),code:z.enum(frictionCodes),caseHash:hash,facts:frictionFacts
+  stage:z.enum(frictionStages),code:z.enum(frictionCodes),caseHash:id,facts:frictionFacts
 });
-export const frictionBody=frictionEvent.extend({proposal:hash,evaluator:hash});
+export const frictionBody=frictionEvent.extend({proposal:id,evaluator:id});
 export const researchFields={
   code:z.enum(frictionCodes).optional(),currentOnly:z.boolean().optional(),
   offset:count.optional(),limit:count.optional()
@@ -2176,6 +2181,7 @@ export function instantiateParametricTransition(recipe,program,fn,target){
 // Instantiation produces ordinary local edits; the native repair verifier
 // remains responsible for goals, contracts and all unintended behavior.
 
+export const transitionBase="$base";
 const _r6_4_schema="gs-code/evolution-body-recipe-v1",baseSlot=transitionBase;
 const _r6_4_unique=values=>[...new Set(values)].sort();
 function groups(goals){
@@ -2571,7 +2577,6 @@ export function materializePortableComponents(program,fragments,readRecipe,reser
 // The relation graph is a search key; the implementation comes from the
 // source experiment's body recipe and is verified in the receiving program.
 
-export const transitionBase="$base";
 export const transitionSignature=fn=>hashObject([fn.parameters.map(p=>p.type),fn.resultType]);
 const isBase=e=>e.op==="var"&&e.name===transitionBase;
 export const transitionRoot=e=>e.op+":"+e.type+":"+(e.args?.length??0);
@@ -3459,7 +3464,6 @@ export async function evaluateEvolutionExperiment(record,get){
 // No second queue, database, external coordinator or per-agent log.
 
 const _r12g1_id=z.string().regex(/^[a-f0-9]{64}$/),_r12g1_count=z.number().int().nonnegative();
-export const researchAreas=["language","compiler","proof","runtime","storage","agent","interop","ecosystem","other"];
 const actionNames=["verify","reassess-evidence","resolve-conflict","investigate-proof","explore-alternative","reconcile-measurements","measure","reproduce-report","design-experiment"];
 const areaFilter=z.array(z.enum(researchAreas)).optional();
 export const agendaFields={areas:areaFilter,actions:z.array(z.enum(actionNames)).optional(),offset:_r12g1_count.optional(),limit:_r12g1_count.optional(),economics:economicRequest.optional()};
@@ -4202,7 +4206,6 @@ export function nativeModuleClosure({root,entries,lock,resources=[],previous,pro
 // source declarations. Total ordinary calls can be substituted without
 // losing eager argument definedness. Receiving edits remain body edits.
 
-export const algorithmSchema="gs-code/evolution-algorithm-v1";
 const _r14_0_baseSlot="$base",_r14_0_compare=(a,b)=>a<b?-1:a>b?1:0;
 const graphRoot=pattern=>"algorithm:"+hashObject(pattern);
 const _r14_0_identityOf=r=>hashObject([algorithmSchema,r.signature,r.relative,r.pattern,r.template]);
@@ -4385,7 +4388,6 @@ export function instantiateAlgorithmRecipe(recipe,program,fn,target){
 // value, not a source expression or a particular example. It shares the
 // learned journal, independent admission proof and receiving repair path
 // with exact algorithm identities.
-export const restorationSchema="gs-code/evolution-restoration-v1";
 const resultSlot="$result",truth={op:"literal",type:"bool",value:true};
 const _r14_0_variable=(name,type)=>({op:"var",type,name});
 const conjunction=terms=>{
@@ -7306,12 +7308,12 @@ function waitPeer(key,ms){
     }catch{finish();}
   });
 }
-const defaultSlots=Math.max(1,availableParallelism());
+function getDefaultSlots(){return Math.max(1,availableParallelism());}
 export function createNativeWorkCoordinator(directory,options={}){
   const enabled=options!==false;
   if(enabled&&(!options||typeof options!=="object"||Array.isArray(options)))throw new Error("Invalid native work options");
-  const slots=enabled?integer(options.maxConcurrent??defaultSlots,"maxConcurrent",1):1;
-  const ioSlots=enabled?integer(options.maxConcurrentIO??Math.min(4,defaultSlots),"maxConcurrentIO",1):1;
+  const slots=enabled?integer(options.maxConcurrent??getDefaultSlots(),"maxConcurrent",1):1;
+  const ioSlots=enabled?integer(options.maxConcurrentIO??Math.min(4,getDefaultSlots()),"maxConcurrentIO",1):1;
   const waitMs=enabled?integer(options.waitMs??30000,"waitMs",0):0;
   let domain,domainError=false;
   if(enabled&&directory!==undefined){

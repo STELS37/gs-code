@@ -6105,6 +6105,8 @@ export function decideNativeExecution({parameters,guards,predicates=[],bodies=[]
 // Optional transport/packing bridge. Boolean decomposition and arithmetic verdicts
 // execute in GS; neither packing nor this wrapper is source/formula authentication.
 
+export const linearCheckerLimits=Object.freeze({coefficient:2147483647n,width:1024,
+  rows:65536,rowCells:262144,maxWork:2000000,defaultWork:200000,memoryPages:128});
 export const formulaCheckerLimits=Object.freeze({...linearCheckerLimits,nodes:4096,edges:32768,
   branches:65536,steps:65536,maxInputCells:835596,maxWorkspaceCells:405543});
 // Literal resource identities keep evaluator invalidation scoped to the exact
@@ -6319,8 +6321,6 @@ export function checkNativeFormulaRefutation(formula,parameters,certificate,opti
 // --- merged from src/native-linear-checker-format.mjs (R8) ---
 // Shared bounded wire geometry. Intentionally has no compiler/prover imports:
 // loading either checker must not depend on cyclic ESM initialization order.
-export const linearCheckerLimits=Object.freeze({coefficient:2147483647n,width:1024,
-  rows:65536,rowCells:262144,maxWork:2000000,defaultWork:200000,memoryPages:128});
 
 export function encodeLinearCheckerRequest(input,workspaceCells){
   if(!(input instanceof Int32Array)||!Number.isSafeInteger(workspaceCells)||workspaceCells<0)
