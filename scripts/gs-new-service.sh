@@ -37,12 +37,14 @@ mkdir -p "$BIN_DIR"
 
 if [ ! -f "$SRC_FILE" ]; then
   cat > "$SRC_FILE" << 'EOF'
-// Thin Pure-GS Service Handler (composes src/stdlib/service-kit.gs via --dep)
+// Thin Pure-GS Service Handler (imports std/service-kit via scripts/gs build)
 // Modes:
 //   0: HTTP ingress gate (a=method, b=path, c=ctype, d=content_len) -> packed status
 //   1: Retry delay policy (a=attempt, b=retry_after_sec, c=min_sec, d=max_sec) -> delay_sec
 //   2: Overlay failover route (a=primary_ok, b=fallback_ok, c=host_key_pinned, d=0) -> route_code
 //   3: Payload chunk count (a=total_len, b=chunk_size, c=0, d=0) -> chunks
+import std/service-kit
+
 fn service_entry(mode:int, a:int, b:int, c:int, d:int)->int =
   mode == 0 ? sk_pack_result(1, sk_http_gate(a, b, c, d, 65536), d) :
   mode == 1 ? sk_retry_delay_sec(a, b, c > 0 ? c : 3, d > 0 ? d : 900) :
@@ -52,14 +54,12 @@ fn service_entry(mode:int, a:int, b:int, c:int, d:int)->int =
 EOF
 fi
 
-sh "$ROOT/scripts/gs-selfhost-compile.sh" \
+sh "$ROOT/scripts/gs" build \
   "$SRC_FILE" "$OUT_ELF" \
-  --dep "$ROOT/src/stdlib/service-kit.gs" \
   --regions 0 --scalars 5 >/dev/null
 
-sh "$ROOT/scripts/gs-selfhost-compile.sh" \
+sh "$ROOT/scripts/gs" build \
   "$SRC_FILE" "$DET_ELF" \
-  --dep "$ROOT/src/stdlib/service-kit.gs" \
   --regions 0 --scalars 5 >/dev/null
 
 chmod 755 "$OUT_ELF"

@@ -39,3 +39,4 @@ std/wire	src/stdlib/wire.gs	encoding	1	-	Binary wire serialization helpers
 std/png	src/stdlib/png.gs	image	1	-	PNG encoder helpers
 std/png-decode	src/stdlib/png-decode.gs	image	1	std/compression	PNG decoder helpers
 std/raster-image	src/stdlib/raster-image.gs	image	1	-	Raster image buffer operations
+std/service-kit	src/stdlib/service-kit.gs	service	1	-	Universal thin-service kit (HTTP gate, backoff, overlay route, chunking)
