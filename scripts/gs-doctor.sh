@@ -929,7 +929,9 @@ for _nc_dir in \
   integration/native-json-zero-libc/stream \
   integration/native-http-wire-zero-libc \
   integration/native-extra-zero-libc/gate \
-  integration/native-subsystems-zero-libc/gate; do
+  integration/native-subsystems-zero-libc/gate \
+  integration/native-dns-zero-libc \
+  integration/native-storage-zero-libc; do
   if [ -f "$ROOT/$_nc_dir/SHA256SUMS" ]; then
     NC_CHECKED=$((NC_CHECKED + 1))
     if ! verify_sha256sums "$ROOT/$_nc_dir"; then
@@ -1010,6 +1012,36 @@ if [ -x "$NC_SUB_GATE" ]; then
     echo "GS_NATIVE_SUBSYSTEMS_SELFTEST=PASS"
   else
     echo "GS_NATIVE_SUBSYSTEMS_SELFTEST=FAIL"
+    NC_RUN_FAIL=$((NC_RUN_FAIL + 1))
+  fi
+fi
+
+NC_DNS_GATE="$ROOT/integration/native-dns-zero-libc/native_dns_contract_gate.elf"
+if [ -x "$NC_DNS_GATE" ]; then
+  _ndns_ok=1
+  _ndns_st=$("$ENV_EXEC" "$NC_DNS_GATE" --selftest 2>/dev/null) || _ndns_ok=0
+  case "$_ndns_st" in *'"ok":true'*'"failed":0'*) ;; *) _ndns_ok=0 ;; esac
+  _ndns_q=$(printf '\022\064\001\0\0\001\0\0\0\0\0\0\007example\003com\0\0\001\0\001' | "$ENV_EXEC" "$NC_DNS_GATE" 2>/dev/null) || _ndns_ok=0
+  case "$_ndns_q" in *'"ok":true'*'"qd":1'*) ;; *) _ndns_ok=0 ;; esac
+  if printf '\022\064\001\0' | "$ENV_EXEC" "$NC_DNS_GATE" >/dev/null 2>&1; then _ndns_ok=0; fi
+  if [ "$_ndns_ok" -eq 1 ]; then
+    echo "GS_NATIVE_DNS_CONTRACT_GATE=PASS"
+  else
+    echo "GS_NATIVE_DNS_CONTRACT_GATE=FAIL"
+    NC_RUN_FAIL=$((NC_RUN_FAIL + 1))
+  fi
+fi
+
+NC_STORAGE_GATE="$ROOT/integration/native-storage-zero-libc/native_storage_contract_gate.elf"
+if [ -x "$NC_STORAGE_GATE" ]; then
+  _nst_ok=1
+  _nst_st=$("$ENV_EXEC" "$NC_STORAGE_GATE" --selftest 2>/dev/null) || _nst_ok=0
+  case "$_nst_st" in *'"ok":true'*'"failed":0'*) ;; *) _nst_ok=0 ;; esac
+  if printf 'GSRP\001\0\0\0\0\0\0\0\0\001\0\0\0\0\0\0\336\255\276\357' | "$ENV_EXEC" "$NC_STORAGE_GATE" >/dev/null 2>&1; then _nst_ok=0; fi
+  if [ "$_nst_ok" -eq 1 ]; then
+    echo "GS_NATIVE_STORAGE_CONTRACT_GATE=PASS"
+  else
+    echo "GS_NATIVE_STORAGE_CONTRACT_GATE=FAIL"
     NC_RUN_FAIL=$((NC_RUN_FAIL + 1))
   fi
 fi
