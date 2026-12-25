@@ -31,3 +31,6 @@ fn std_val_is_slug_char(ch:int) -> int =
 
 fn std_val_eq_enum3(v:int, a:int, b:int, c:int) -> int =
   v == a || v == b || v == c ? 1 : 0;
+
+fn std_val_is_dec_digit(ch:int) -> int =
+  std_cc_is_digit(ch);

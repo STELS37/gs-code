@@ -8,3 +8,7 @@ fn std_ini_err_ok() -> int = 0;
 fn std_ini_err_format() -> int = 1;
 fn std_ini_err_ctrl() -> int = 2;
 fn std_ini_err_unclosed_section() -> int = 3;
+fn std_ini_is_key_char(b:int) -> int =
+  std_cc_is_key_char(b);
+fn std_ini_is_ctrl(b:int) -> int =
+  std_cc_is_ctrl(b);

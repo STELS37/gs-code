@@ -372,11 +372,11 @@
       "status": "PASS"
     },
     "arena148_native": {
-      "status": "FAIL",
-      "passed": 147,
+      "status": "PASS",
+      "passed": 148,
       "total": 148,
-      "build_err": 1,
-      "fail": 1,
+      "build_err": 0,
+      "fail": 0,
       "patch_roundtrip": "PASS",
       "cold_ms": {
         "sum": 2219,
@@ -408,22 +408,14 @@
         "ctx_bytes": 201826,
         "query_bytes": 27367
       },
-      "failing_tasks": [
-        {
-          "id": "108_zip_lfh_hdr_guard",
-          "domain": "ZIP",
-          "expected": 46,
-          "got": "BUILD_ERR",
-          "error": "GS_ERR|E_S1_PARSE|std/math.gs:1:1|check_syntax_or_function_signature"
-        }
-      ]
+      "failing_tasks": []
     },
     "arena212_native": {
-      "status": "FAIL",
-      "passed": 206,
+      "status": "PASS",
+      "passed": 212,
       "total": 212,
-      "build_err": 6,
-      "fail": 6,
+      "build_err": 0,
+      "fail": 0,
       "patch_roundtrip": "PASS",
       "cold_ms": {
         "sum": 3870,
@@ -455,50 +447,28 @@
         "ctx_bytes": 286794,
         "query_bytes": 42507
       },
-      "failing_tasks": [
-        {
-          "id": "108_zip_lfh_hdr_guard",
-          "domain": "ZIP",
-          "expected": 46,
-          "got": "BUILD_ERR",
-          "error": "GS_ERR|E_S1_PARSE|std/math.gs:1:1|check_syntax_or_function_signature"
-        },
-        {
-          "id": "159_validate_u64_guard",
-          "domain": "VALU64",
-          "expected": 63,
-          "got": "BUILD_ERR",
-          "error": "GS_ERR|E_S1_PARSE|std/math.gs:1:1|check_syntax_or_function_signature"
-        },
-        {
-          "id": "160_uuid_guard",
-          "domain": "UUID",
-          "expected": 40,
-          "got": "BUILD_ERR",
-          "error": "GS_ERR|E_S1_PARSE|std/math.gs:1:1|check_syntax_or_function_signature"
-        },
-        {
-          "id": "190_elf_http_guard",
-          "domain": "ELFHTTP",
-          "expected": 220,
-          "got": "BUILD_ERR",
-          "error": "GS_ERR|E_S1_PARSE|std/math.gs:1:1|check_syntax_or_function_signature"
-        },
-        {
-          "id": "200_ini_guard",
-          "domain": "INI",
-          "expected": 100,
-          "got": "BUILD_ERR",
-          "error": "GS_ERR|E_S1_PARSE|std/math.gs:1:1|check_syntax_or_function_signature"
-        },
-        {
-          "id": "205_kv_guard",
-          "domain": "KV",
-          "expected": 113,
-          "got": "BUILD_ERR",
-          "error": "GS_ERR|E_S1_PARSE|std/math.gs:1:1|check_syntax_or_function_signature"
-        }
-      ]
+      "failing_tasks": []
+    },
+    "std_math_es1_parse_closure": {
+      "status": "PASS",
+      "base_commit": "dc82fbb",
+      "root_cause": "gs_driver_p3.c report_launcher_err/map_bundle_line(1) attributes any non-delimiter S1 parse error in a bundled build to the first module (std/math.gs:1:1). std/math.gs itself is valid. Actual causes: (1) 108_zip_lfh_hdr_guard pulled std/crc32_ieee.gs (legacy #/use/const/brace syntax) via std/manifest.tsv; (2) 159/160/190/200/205 called undefined std_* helpers rejected by S1.",
+      "fixed_tasks": [
+        "108_zip_lfh_hdr_guard",
+        "159_validate_u64_guard",
+        "160_uuid_guard",
+        "190_elf_http_guard",
+        "200_ini_guard",
+        "205_kv_guard"
+      ],
+      "arena148_native": "148/148",
+      "arena212_native": "212/212",
+      "tasks_v2_276_native": "274/276",
+      "unrelated_failing_tasks": [
+        "226_toml_lite_guard",
+        "249_csv_toml_combo"
+      ],
+      "stdlib_suite": "1622/1622"
     }
   },
   "llm_evaluation": {

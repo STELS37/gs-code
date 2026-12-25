@@ -12,3 +12,5 @@ fn std_kv_err_format() -> int = 1;
 fn std_kv_err_ctrl() -> int = 2;
 fn std_kv_err_unclosed_quote() -> int = 3;
 fn std_kv_err_dup_key() -> int = 4;
+fn std_kv_is_ctrl(b:int) -> int =
+  std_cc_is_ctrl(b);
