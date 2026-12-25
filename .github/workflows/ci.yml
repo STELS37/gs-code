@@ -191,6 +191,73 @@ jobs:
         run: env -i PATH="" ./integration/zero-node-hermetic-proof/gs_hermetic_proof.elf --run
       - name: Verify std-semantic-index.tsv freshness (pure POSIX, frozen C)
         run: sh scripts/check-std-semantic-index.sh
+      - name: Verify std manifest & SHA256SUMS gate (gs_std_manifest_gate.elf, zero-libc)
+        run: |
+          (cd selfhost-pure-gs/gates/std-manifest-gate && sha256sum -c SHA256SUMS)
+          RC=$(python3 - <<'PY'
+          import glob, os, re, hashlib, struct, subprocess
+          gs_files = sorted(os.path.basename(p) for p in glob.glob('std/*.gs'))
+          rows = [l.rstrip('\n').split('\t') for l in open('std/manifest.tsv') if l.strip() and not l.startswith('#') and not l.startswith('id\t')]
+          ids = [r[0] for r in rows]
+          paths = [r[1] if len(r) > 1 else '' for r in rows]
+          m_paths = set(os.path.basename(p) for p in paths)
+          missing = sum(1 for g in gs_files if g not in m_paths)
+          dup_ids = len(ids) - len(set(ids))
+          dup_paths = len(paths) - len(set(paths))
+          cc_present = 1 if 'char-class.gs' in gs_files else 0
+          bad_fmt = sha_miss = sha_mism = 0
+          for l in open('std/SHA256SUMS'):
+              l = l.rstrip('\n')
+              if not l: continue
+              m = re.match(r'^([0-9a-f]{64})  (.+)$', l)
+              if not m: bad_fmt += 1; continue
+              h, rel = m.groups()
+              p = os.path.join('std', rel)
+              if not os.path.isfile(p): sha_miss += 1
+              elif hashlib.sha256(open(p, 'rb').read()).hexdigest() != h: sha_mism += 1
+          vals = (len(gs_files), len(rows), missing, dup_ids, dup_paths, cc_present, bad_fmt, sha_miss, sha_mism, 0)
+          out = subprocess.check_output(['./selfhost-pure-gs/gates/std-manifest-gate/gs_std_manifest_gate.elf'], input=struct.pack('<10q', *vals), env={'PATH':''})
+          rc = struct.unpack('<q', out)[0]
+          print(rc)
+          raise SystemExit(0 if rc == 0 else 1)
+          PY
+          )
+          [ "$RC" = "0" ] && echo "GS_STD_MANIFEST_GATE=PASS" || { echo "GS_STD_MANIFEST_GATE=FAIL ($RC)"; exit 1; }
+      - name: Verify pure-GS RFC 4648 Base32 & otpauth URI gate (57/57, op=99)
+        run: |
+          (cd selfhost-pure-gs/integrations/otpauth-pure-gs && sha256sum -c SHA256SUMS)
+          OT=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=4 count=2048 2>/dev/null; printf '\101\120\124\117\143\000\000\000'; dd if=/dev/zero bs=4 count=2046 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/otpauth-pure-gs/otpauth_pure_gs_gate.elf | od -An -v -j 16320 -N 36 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$OT" = "1 0 0 1 0 0 57 57 0" ] && echo "OTPAUTH_PURE_GS_GATE=PASS" || { echo "OTPAUTH_PURE_GS_GATE=FAIL ($OT)"; exit 1; }
+      - name: Verify AI Cloud shadow handshake v46 RO gate (36/36, zero-libc)
+        run: |
+          (cd selfhost-pure-gs/integrations/ai-cloud-shadow-handshake-v46 && sha256sum -c SHA256SUMS)
+          SHV=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/ai-cloud-shadow-handshake-v46/shadow_handshake_v46_gate.elf | od -An -v -j 31744 -N 44 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$SHV" = "1 36 36 0 1 1 1 1 1 1 1" ] && echo "SHADOW_HANDSHAKE_V46_GATE=PASS" || { echo "SHADOW_HANDSHAKE_V46_GATE=FAIL ($SHV)"; exit 1; }
+      - name: Verify Pillar 5 law patch guard selftest (16/16, mode=1)
+        run: |
+          (cd selfhost-pure-gs/gates/pillar5-law-patch && sha256sum -c SHA256SUMS)
+          PLP=$(python3 -c "import struct, sys; sys.stdout.buffer.write(struct.pack('<q16i', 16, *([0]*15 + [1])))" | env -i PATH="" ./selfhost-pure-gs/gates/pillar5-law-patch/p5_law_patch_guard.elf | od -An -v -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$PLP" = "1 5401 5 0 1 0 0 0 0 0 0 3 1 16 16 55015" ] && echo "P5_LAW_PATCH_GUARD=PASS" || { echo "P5_LAW_PATCH_GUARD=FAIL ($PLP)"; exit 1; }
+      - name: Verify WS<->TCP bridge SM EF_NET_TCP gate (op=3, zero-libc)
+        run: |
+          (cd selfhost-pure-gs/integrations/ws-revssh-pure-gs/bridge-sm && sha256sum -c SHA256SUMS)
+          WBS=$(python3 -c "import struct, sys; w=[0]*8192; w[2048]=1465078066; w[2049]=3; w[2051]=511; w[2052]=2130706433; w[2053]=20023; sys.stdout.buffer.write(struct.pack('<q8192i', 8192, *w))" | env -i PATH="" ./selfhost-pure-gs/integrations/ws-revssh-pure-gs/bridge-sm/ws_bridge_sm_gate.elf | od -An -v -j 32704 -N 24 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$WBS" = "1 0 0 0 0 0" ] && echo "WS_BRIDGE_SM_GATE=PASS" || { echo "WS_BRIDGE_SM_GATE=FAIL ($WBS)"; exit 1; }
+      - name: Verify Pillar 5 law witness gate (RU DPI_BYPASS, zero-libc)
+        run: |
+          (cd selfhost-pure-gs/gates/pillar5-zero-md && sha256sum -c SHA256SUMS)
+          PLW=$(python3 -c "import struct, sys; w=[1,3,2,3,1,10,50,1,0,2]+[0]*6; sys.stdout.buffer.write(struct.pack('<q16i', 16, *w))" | env -i PATH="" ./selfhost-pure-gs/gates/pillar5-zero-md/p5_law_witness_gate.elf | od -An -v -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$PLW" = "0 0 1 3 3 2 3 5 55005 2 0 0 0 0 0 0" ] && echo "P5_LAW_WITNESS_GATE=PASS" || { echo "P5_LAW_WITNESS_GATE=FAIL ($PLW)"; exit 1; }
+      - name: Verify Pillar 5 FSM protocol gate (zero-libc)
+        run: |
+          (cd selfhost-pure-gs/gates/pillar5-zero-md/fsm-replay && sha256sum -c SHA256SUMS)
+          PFS=$(python3 -c "import struct, sys; w=[2,0,2,2,0,0,0,0,0,0,0,-1,0,1,0,0]; sys.stdout.buffer.write(struct.pack('<q16i', 16, *w))" | env -i PATH="" ./selfhost-pure-gs/gates/pillar5-zero-md/fsm-replay/p5_fsm_protocol_gate.elf | od -An -v -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$PFS" = "0 0 3 0 0 0 5 55006 0 0 0 -1 0 1 0 0" ] && echo "P5_FSM_PROTOCOL_GATE=PASS" || { echo "P5_FSM_PROTOCOL_GATE=FAIL ($PFS)"; exit 1; }
+      - name: Verify Pillar 5 replay trace gate (zero-libc)
+        run: |
+          (cd selfhost-pure-gs/gates/pillar5-zero-md/fsm-replay && sha256sum -c SHA256SUMS)
+          PRT=$(python3 -c "import struct, sys; w=[1,100,100,200,200,1,2,3,4,1,2,3,4,3,0,0]; sys.stdout.buffer.write(struct.pack('<q16i', 16, *w))" | env -i PATH="" ./selfhost-pure-gs/gates/pillar5-zero-md/fsm-replay/p5_replay_trace_gate.elf | od -An -v -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$PRT" = "0 0 0 1463068797 1463068797 5 1 55007 4 1 2 3 4 3 0 0" ] && echo "P5_REPLAY_TRACE_GATE=PASS" || { echo "P5_REPLAY_TRACE_GATE=FAIL ($PRT)"; exit 1; }
       - name: Run zero-Node pure-GS all-trees CI gate
         run: env -i PATH="" ./integration/all-trees-master-gate/gs_all_trees_ci_gate.elf .
   docs:
