@@ -1,0 +1,28 @@
+--- a/server/src/core/freeze_marker.ts
++++ b/server/src/core/freeze_marker.ts
+@@ -4,10 +4,22 @@
+ export type FreezeMarkerWriteResult = "created" | "preexisting-entry" | `write-failed:${string}`;
+ 
++const FREEZE_STATX_MISS_TTL_MS = 1000;
++const freezeMissCache = new Map<string, number>();
++
+ function pathExistsNoFollow(filename: string): boolean {
+-  try { fs.lstatSync(filename); return true; } catch (error) {
+-    if ((error as NodeJS.ErrnoException)?.code === "ENOENT") return false;
++  const now = Date.now();
++  const cachedAt = freezeMissCache.get(filename);
++  if (cachedAt !== undefined && now >= cachedAt && now - cachedAt < FREEZE_STATX_MISS_TTL_MS) {
++    return false;
++  }
++  try {
++    fs.lstatSync(filename);
++    freezeMissCache.delete(filename); // active FREEZE always bypasses cache
++    return true;
++  } catch (error) {
++    if ((error as NodeJS.ErrnoException)?.code === "ENOENT") {
++      freezeMissCache.set(filename, now);
++      return false;
++    }
+     throw error;
+   }
+ }

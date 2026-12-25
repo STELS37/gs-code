@@ -1,0 +1,12 @@
+--- a/server/src/core/db.ts
++++ b/server/src/core/db.ts
+@@ -89,6 +89,11 @@
+ // an immediate SQLITE_BUSY before the process has even finished bootstrapping its connection.
+ db.exec("PRAGMA busy_timeout=5000");
+ db.exec("PRAGMA journal_mode=WAL");
++db.exec("PRAGMA synchronous=NORMAL");
++db.exec("PRAGMA journal_size_limit=67108864");
++db.exec("PRAGMA wal_autocheckpoint=2000");
++db.exec("PRAGMA cache_size=-65536");
++db.exec("PRAGMA temp_store=MEMORY");
+ db.exec("PRAGMA foreign_keys=ON");
