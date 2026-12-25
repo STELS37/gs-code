@@ -11,6 +11,112 @@ set -eu
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 ROOT_DIR="$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)"
 NATIVE_DEDUP="$ROOT_DIR/tools/gs-std-dedup/gs_std_dedup.elf"
+AUTOFIX=0
+DRY_RUN=0
+AF_STRICT=0
+AF_INDEX="$ROOT_DIR/evolution/std-semantic-index.tsv"
+AF_TARGET=""
+AF_PASS_ARGS=""
+for _a in "$@"; do
+  case "$_a" in
+    --autofix) AUTOFIX=1 ;;
+    --dry-run) DRY_RUN=1 ;;
+  esac
+done
+
+if [ "$AUTOFIX" -eq 1 ]; then
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --autofix|--dry-run) shift ;;
+      --strict) AF_STRICT=1; shift ;;
+      --index) AF_INDEX="${2:-}"; shift 2 ;;
+      -h|--help)
+        echo "Usage: scripts/gs-std-dedup-check.sh <file.gs> [--autofix] [--dry-run] [--strict] [--index <tsv>]"
+        exit 0
+        ;;
+      -*)
+        echo "GS_STD_DEDUP_AUTOFIX=FAIL unknown_flag=$1" >&2
+        exit 2
+        ;;
+      *)
+        [ -z "$AF_TARGET" ] || { echo "GS_STD_DEDUP_AUTOFIX=FAIL extra_arg=$1" >&2; exit 2; }
+        AF_TARGET="$1"; shift
+        ;;
+    esac
+  done
+  [ -n "$AF_TARGET" ] && [ -f "$AF_TARGET" ] || { echo "GS_STD_DEDUP_AUTOFIX=FAIL missing_target=$AF_TARGET" >&2; exit 2; }
+  [ -f "$AF_INDEX" ] || { echo "GS_STD_DEDUP_AUTOFIX=FAIL missing_index=$AF_INDEX" >&2; exit 2; }
+  [ -x "$NATIVE_DEDUP" ] || { echo "GS_STD_DEDUP_AUTOFIX=FAIL missing_binary=$NATIVE_DEDUP" >&2; exit 1; }
+  _HINTS="$("$NATIVE_DEDUP" --index "$AF_INDEX" "$AF_TARGET" 2>/dev/null | grep '^STD_DEDUP_HINT ' || true)"
+  if [ -z "$_HINTS" ]; then
+    echo "GS_STD_DEDUP_AUTOFIX=PASS fixed=0 dry_run=$DRY_RUN zero_libc=1"
+    exit 0
+  fi
+  _TMP_ORIG="$(mktemp "${TMPDIR:-/tmp}/gs-dedup-orig-XXXXXX")"
+  _TMP_WORK="$(mktemp "${TMPDIR:-/tmp}/gs-dedup-work-XXXXXX")"
+  trap 'rm -f "$_TMP_ORIG" "$_TMP_WORK"' EXIT HUP INT TERM
+  cp "$AF_TARGET" "$_TMP_ORIG"
+  cp "$AF_TARGET" "$_TMP_WORK"
+  _FIXED=0
+  _OLD_IFS="$IFS"
+  IFS='
+'
+  for _line in $_HINTS; do
+    IFS="$_OLD_IFS"
+    _fn="$(printf '%s\n' "$_line" | sed -n 's/.* fn=\([^ ]*\).*/\1/p')"
+    _reuse="$(printf '%s\n' "$_line" | sed -n 's/.* reuse=\([^ ]*\).*/\1/p')"
+    _mod="${_reuse%%:*}"
+    _std_fn="${_reuse#*:}"
+    [ -n "$_fn" ] && [ -n "$_mod" ] && [ -n "$_std_fn" ] || continue
+    _mod_file="$ROOT_DIR/std/${_mod#std/}.gs"
+    if [ ! -f "$_mod_file" ]; then
+      echo "STD_DEDUP_AUTOFIX_SKIP fn=$_fn reason=missing_std_file file=$_mod_file" >&2
+      continue
+    fi
+    if [ "$DRY_RUN" -eq 1 ]; then
+      echo "STD_DEDUP_AUTOFIX_PLAN fn=$_fn import=$_mod replace_calls=$_std_fn file=$_mod_file"
+      _FIXED=$((_FIXED + 1))
+      continue
+    fi
+    # Add import if missing
+    if ! grep -qE "^[[:space:]]*import[[:space:]]+${_mod}([[:space:];]|$)" "$_TMP_WORK"; then
+      _imp_tmp="$(mktemp "${TMPDIR:-/tmp}/gs-dedup-imp-XXXXXX")"
+      { printf 'import %s\n' "$_mod"; cat "$_TMP_WORK"; } > "$_imp_tmp"
+      mv -f "$_imp_tmp" "$_TMP_WORK"
+    fi
+    # Remove single-line duplicate fn definition and rewrite call sites if renamed
+    _ed_tmp="$(mktemp "${TMPDIR:-/tmp}/gs-dedup-ed-XXXXXX")"
+    sed "/^[[:space:]]*fn[[:space:]]\+${_fn}[[:space:]]*(.*;[[:space:]]*$/d" "$_TMP_WORK" > "$_ed_tmp"
+    if [ "$_fn" != "$_std_fn" ]; then
+      sed "s/\b${_fn}(/${_std_fn}(/g" "$_ed_tmp" > "$_TMP_WORK"
+      rm -f "$_ed_tmp"
+    else
+      mv -f "$_ed_tmp" "$_TMP_WORK"
+    fi
+    _FIXED=$((_FIXED + 1))
+  done
+  IFS="$_OLD_IFS"
+  if [ "$DRY_RUN" -eq 1 ]; then
+    echo "GS_STD_DEDUP_AUTOFIX=PASS fixed=$_FIXED dry_run=1 zero_libc=1"
+    exit 0
+  fi
+  # Fail-closed verification before overwriting target
+  _BEFORE="$(printf '%s\n' "$_HINTS" | wc -l | tr -d ' ')"
+  _AFTER="$("$NATIVE_DEDUP" --index "$AF_INDEX" "$_TMP_WORK" 2>/dev/null | grep -c '^STD_DEDUP_HINT ' || true)"
+  if [ "$_AFTER" -ge "$_BEFORE" ] && [ "$_FIXED" -gt 0 ]; then
+    echo "GS_STD_DEDUP_AUTOFIX=FAIL reason=hints_not_reduced before=$_BEFORE after=$_AFTER" >&2
+    exit 1
+  fi
+  if [ "$AF_STRICT" -eq 1 ] && [ "$_AFTER" -gt 0 ]; then
+    echo "GS_STD_DEDUP_AUTOFIX=FAIL reason=remaining_duplicates after=$_AFTER" >&2
+    exit 1
+  fi
+  mv -f "$_TMP_WORK" "$AF_TARGET"
+  echo "GS_STD_DEDUP_AUTOFIX=PASS fixed=$_FIXED remaining=$_AFTER dry_run=0 zero_libc=1"
+  exit 0
+fi
+
+NATIVE_DEDUP="$ROOT_DIR/tools/gs-std-dedup/gs_std_dedup.elf"
 if [ -x "$NATIVE_DEDUP" ] && [ "${GS_STD_DEDUP_FORCE_SH:-0}" != "1" ]; then
   _has_idx=0
   for _a in "$@"; do

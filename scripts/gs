@@ -31,10 +31,10 @@ Commands:
   release-check Verify aggregate release checksum seal (scripts/gs-release-check.sh)
   mcp          Run zero-libc MCP JSON-RPC 2.0 stdio server (integration/native-mcp-zero-libc/gs-mcp-stdio.elf)
   query        Extract one symbol + direct dep signatures from .gs file (scripts/gs-query.sh)
-  patch        Atomically patch one symbol in a monolithic .gs file (scripts/gs-patch.sh)
+  patch        Atomically patch one symbol (--dedup, --dedup-strict, --rebuild <out.elf>)
   cap          Capability manifest verify, static effect check & scoped token CLI (tools/gs-cap-runtime/gs-cap.sh)
   arena        Agentic Arena 30-task benchmark & evolution regression gate (tools/gs-arena/gs-arena.sh)
-  dedup        Check .gs functions against evolution/std-semantic-index.tsv (scripts/gs-std-dedup-check.sh)
+  dedup        Check/autofix duplicates vs std-semantic-index.tsv (--autofix, --dry-run, --strict)
   anticopy     Enforce single-source-of-truth & zero stray copies (scripts/gs-anticopy-gate.sh)
   run-sandboxed Run a zero-libc ELF64 under seccomp-BPF (gs_cap_bpf_run.elf)
 EOF

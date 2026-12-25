@@ -271,16 +271,107 @@ if [ -n "$MANIFEST_PATH" ]; then
   fi
 fi
 
+# Batch-hash toolchain + entry/deps via one gs_sha256.elf call for sub-50ms warm hits.
+hash_batch() {
+  if [ -x "$GS_SHA256" ]; then
+    "$ENV_EXEC" "$GS_SHA256" "$@"
+  else
+    sha256sum "$@"
+  fi
+}
+SYM_STORE="$ROOT_DIR/tools/gs-symbol-store/gs-symbol-store.sh"
+SYM_KERNEL="$ROOT_DIR/tools/gs-symbol-store/gs_symbol_store_kernel.elf"
+_tc_stamp_file="$CACHE_DIR/.tc_stamp"
+_tc_sig=""
+if [ "$NO_CACHE" -eq 0 ] && [ "$FORCE_COLD" -eq 0 ]; then
+  _tc_sig="$(stat -c '%n:%s:%Y' "$BUILDER" "$RESOLVER" "$PROJECTOR" "$EMITTER" "$LINKER" "$ATLAS" $SYM_KERNEL 2>/dev/null | tr '\n' ';')"
+  if [ -f "$_tc_stamp_file" ]; then
+    IFS= read -r _saved_sig < "$_tc_stamp_file" || _saved_sig=""
+    if [ "$_saved_sig" = "$_tc_sig" ]; then
+      _TC_OUT="$(tail -n +2 "$_tc_stamp_file")"
+    else
+      _TC_OUT=""
+    fi
+  else
+    _TC_OUT=""
+  fi
+else
+  _TC_OUT=""
+fi
+if [ -z "$_TC_OUT" ]; then
+  if [ -f "$SYM_KERNEL" ]; then
+    _TC_OUT="$(hash_batch "$BUILDER" "$RESOLVER" "$PROJECTOR" "$EMITTER" "$LINKER" "$ATLAS" "$SYM_KERNEL")"
+  else
+    _TC_OUT="$(hash_batch "$BUILDER" "$RESOLVER" "$PROJECTOR" "$EMITTER" "$LINKER" "$ATLAS")"
+  fi
+  if [ "$NO_CACHE" -eq 0 ] && [ -n "$_tc_sig" ]; then
+    printf '%s\n%s\n' "$_tc_sig" "$_TC_OUT" > ".tmp.$"
+    mv -f ".tmp.$" "$_tc_stamp_file"
+  fi
+fi
+_tc_i=0
+H_SYM_KERNEL="none"
+while IFS= read -r _tline; do
+  [ -n "$_tline" ] || continue
+  _th="$(_sha256_check "$_tline")"
+  _tc_i=$(( _tc_i + 1 ))
+  case "$_tc_i" in
+    1) H_S1_BIN="$_th" ;;
+    2) H_S2_BIN="$_th" ;;
+    3) H_S3_BIN="$_th" ;;
+    4) H_S4_BIN="$_th" ;;
+    5) H_S5_BIN="$_th" ;;
+    6) H_ATLAS="$_th" ;;
+    7) H_SYM_KERNEL="$_th" ;;
+  esac
+done <<EOF
+$_TC_OUT
+EOF
+GEO_SIG="${GEO0},${GEO1},${GEO2},${GEO3},${GEO4},${GEO5},${GEO6},${GEO7}"
+FLAGS=$(( (ZERO_OWNED * 1) + (RESULT_SCALAR * 2) + (ISOLATE * 4) ))
+DRIVER_P3="$BIN_DIR/gs_driver_p3.elf"
+ORDER_FILE="$WORK/import_order.txt"
+if [ "$RESOLVE_IMPORTS" -eq 1 ]; then
+  if [ -x "$DRIVER_P3" ]; then
+    GS_SELFHOST_GEN_DIR="$GEN_DIR" "$DRIVER_P3" --list-deps "$SRC" > "$ORDER_FILE"
+  else
+    GS_BUILD="$SCRIPT_DIR/gs-build.sh"
+    [ -x "$GS_BUILD" ] || { echo "Missing executable scripts/gs-build.sh for --resolve-imports" >&2; exit 1; }
+    "$GS_BUILD" --list-deps "$SRC" > "$ORDER_FILE"
+  fi
+fi
+_fast_key=""
+if [ "$NO_CACHE" -eq 0 ] && [ "$FORCE_COLD" -eq 0 ] && [ -z "$MANIFEST_PATH" ]; then
+  if [ "$RESOLVE_IMPORTS" -eq 1 ] && [ -s "$ORDER_FILE" ]; then
+    _all_src_sha="$( { cat "$ORDER_FILE"; printf '%s\n' "$SRC"; } | xargs -d '\n' -r "$GS_SHA256" 2>/dev/null || true)"
+    _entry_h=""
+  else
+    _all_src_sha=""
+    _entry_h="$(sha256_file "$SRC")"
+  fi
+  _fast_key="$(printf 'fast|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s\n' \
+    "$H_S1_BIN" "$H_S2_BIN" "$H_S3_BIN" "$H_S4_BIN" "$H_S5_BIN" "$H_ATLAS" "$H_SYM_KERNEL" \
+    "$_entry_h" "$_all_src_sha" "$DEPS" \
+    "$ORDINAL" "$REGIONS" "$SCALARS" "$BOOL_MASK" "$GEO_SIG" "$FLAGS:$CAP_MASK" | sha256_stdin)"
+  _fast_file="$CACHE_DIR/s5/${_fast_key}.fast"
+  if [ -f "$_fast_file" ]; then
+    read -r _f_k1 _f_k2 _f_k3 _f_k4 _f_k5 _f_mc _f_sc _f_mt < "$_fast_file" || true
+    if [ -n "${_f_k5:-}" ] && [ -f "$CACHE_DIR/s5/${_f_k5}.elf" ] && [ -f "$CACHE_DIR/s1/${_f_k1}.inv.s32" ] && [ -f "$CACHE_DIR/s2/${_f_k2}.s2.out" ] && [ -f "$CACHE_DIR/s3/${_f_k3}.ir.s32" ] && [ -f "$CACHE_DIR/s4/${_f_k4}.machine.s32" ]; then
+      _t_s5="$(now_ms)"
+      "$FS_OPS" cp -f "$CACHE_DIR/s5/${_f_k5}.elf" "$OUT"
+      "$FS_OPS" chmod 700 "$OUT"
+      _t_end="$(now_ms)"
+      if [ "$SHOW_METRICS" -eq 1 ]; then
+        _out_sz="$(file_size "$OUT")"
+        echo "GS_INC_METRICS hash=$HASH_BACKEND total_ms=$(( _t_end - T_TOTAL_START )) bytes=$_out_sz mod_closure=$(printf '%.12s' "$_f_mc") sym_closure=$(printf '%.12s' "$_f_sc") sym_kernel=$(printf '%.12s' "$H_SYM_KERNEL") mod_total=$_f_mt mod_reused=$_f_mt mod_rebuilt=0 s2_key=$(printf '%.12s' "$_f_k2") s4_key=$(printf '%.12s' "$_f_k4") s1=HIT:0ms s2=HIT:0ms s3=HIT:0ms s4=HIT:0ms s5=HIT:$(( _t_end - _t_s5 ))ms" >&2
+      fi
+      exit 0
+    fi
+  fi
+fi
 # Build effective source bundle (optional import resolution + explicit --dep)
 S1_SRC="$SRC"
 if [ "$RESOLVE_IMPORTS" -eq 1 ]; then
-  GS_BUILD="$SCRIPT_DIR/gs-build.sh"
-  if [ ! -x "$GS_BUILD" ]; then
-    echo "Missing executable scripts/gs-build.sh for --resolve-imports" >&2
-    exit 1
-  fi
-  ORDER_FILE="$WORK/import_order.txt"
-  "$GS_BUILD" --list-deps "$SRC" > "$ORDER_FILE"
   S1_SRC="$WORK/bundle.gs"
   : > "$S1_SRC"
   if [ -n "$DEPS" ]; then
@@ -325,13 +416,7 @@ cas_store() {
 }
 
 # Stage tool hashes (content-addressed compiler identity)
-SYM_STORE="$ROOT_DIR/tools/gs-symbol-store/gs-symbol-store.sh"
-SYM_KERNEL="$ROOT_DIR/tools/gs-symbol-store/gs_symbol_store_kernel.elf"
-if [ -f "$SYM_KERNEL" ]; then
-  H_SYM_KERNEL="$(sha256_file "$SYM_KERNEL")"
-else
-  H_SYM_KERNEL="none"
-fi
+# H_SYM_KERNEL computed above.
 
 H_SRC="$(sha256_file "$S1_SRC")"
 H_ENTRY_SHA="$(sha256_file "$SRC")"
@@ -418,15 +503,7 @@ if [ "$NO_CACHE" -eq 0 ]; then
   "$FS_OPS" mv -f "${SYM_GRAPH_FILE}.tmp.$$" "$SYM_GRAPH_FILE"
 fi
 
-H_S1_BIN="$(sha256_file "$BUILDER")"
-H_S2_BIN="$(sha256_file "$RESOLVER")"
-H_S3_BIN="$(sha256_file "$PROJECTOR")"
-H_S4_BIN="$(sha256_file "$EMITTER")"
-H_S5_BIN="$(sha256_file "$LINKER")"
-H_ATLAS="$(sha256_file "$ATLAS")"
-
-GEO_SIG="${GEO0},${GEO1},${GEO2},${GEO3},${GEO4},${GEO5},${GEO6},${GEO7}"
-FLAGS=$(( (ZERO_OWNED * 1) + (RESULT_SCALAR * 2) + (ISOLATE * 4) ))
+# H_S1_BIN..H_ATLAS, GEO_SIG, FLAGS computed above.
 
 # ---------------- Stage 1: Inventory Builder ----------------
 T_S1_0="$(now_ms)"
@@ -661,6 +738,10 @@ if [ "$NO_CACHE" -eq 0 ]; then
     } > "${S5_CACHE_LINK}.tmp.$$"
     "$FS_OPS" mv -f "${S5_CACHE_LINK}.tmp.$$" "$S5_CACHE_LINK"
   fi
+fi
+if [ "$NO_CACHE" -eq 0 ] && [ -z "$MANIFEST_PATH" ] && [ -n "${_fast_key:-}" ]; then
+  printf '%s %s %s %s %s %s %s %s\n' "$K1" "$K2" "$K3" "$K4" "$K5" "$H_MOD_CLOSURE" "$H_SYM_CLOSURE" "$MOD_TOTAL" > "$CACHE_DIR/s5/${_fast_key}.fast.tmp.$$"
+  "$FS_OPS" mv -f "$CACHE_DIR/s5/${_fast_key}.fast.tmp.$$" "$CACHE_DIR/s5/${_fast_key}.fast"
 fi
 T_S5_MS=$(( $(now_ms) - T_S5_0 ))
 T_TOTAL_MS=$(( $(now_ms) - T_TOTAL_START ))
