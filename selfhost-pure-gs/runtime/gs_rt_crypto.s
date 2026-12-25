@@ -6,6 +6,8 @@
 # SysV AMD64 ABI: args in rdi, rsi, rdx, rcx, r8, r9; return in rax.
 
 .global gs_sha256
+.global gs_hmac_sha256
+.global gs_ct_eq
 .global gs_hex_encode
 .global gs_hex_decode
 .global gs_b64_encode
@@ -556,3 +558,138 @@ hex_digits:
     .ascii "0123456789abcdef"
 b64_alpha:
     .ascii "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+
+.text
+
+# int64_t gs_ct_eq(const uint8_t *a, const uint8_t *b, uint64_t len)
+# Constant-time equality comparison. Returns 1 if equal, 0 otherwise.
+gs_ct_eq:
+    xor eax, eax            # acc = 0
+    xor ecx, ecx            # i = 0
+.ct_loop:
+    cmp rcx, rdx
+    jae .ct_done
+    mov r8b, byte ptr [rdi + rcx]
+    xor r8b, byte ptr [rsi + rcx]
+    or al, r8b
+    inc rcx
+    jmp .ct_loop
+.ct_done:
+    test al, al
+    sete al
+    movzx eax, al
+    ret
+
+# void gs_hmac_sha256(const uint8_t *key, uint64_t key_len,
+#                     const uint8_t *msg, uint64_t msg_len,
+#                     uint8_t out[32])
+# RFC 2104 HMAC-SHA-256 (stack-only, zero heap). Supports key_len > 64 and
+# msg_len up to 4096 bytes.
+# For simplicity & strict bounds, returns nothing; caller guarantees msg_len <= 4096
+# (if msg_len > 4096, zeroes out[32] to fail closed).
+gs_hmac_sha256:
+    push rbp
+    push rbx
+    push r12
+    push r13
+    push r14
+    push r15
+    sub rsp, 4288           # [0..63] k0, [64..127] ipad, [128..191] opad, [192..223] inner_h, [224..4287] tmp(4064?) -> use 4352
+    # Wait: ensure space for 64 + 4096 = 4160 bytes starting at rsp+192
+    add rsp, 4288
+    sub rsp, 4416           # [0..63] k0, [64..127] opad, [128..159] inner_h, [160..4383] scratch (4224 B >= 64+4096)
+
+    mov r12, rdi            # key
+    mov r13, rsi            # key_len
+    mov r14, rdx            # msg
+    mov r15, rcx            # msg_len
+    mov rbp, r8             # out
+
+    # Fail-closed zero out[32] if msg_len > 4096
+    cmp r15, 4096
+    ja .hm_fail
+
+    # Zero k0[64]
+    xor eax, eax
+    mov ecx, 8
+    mov rdi, rsp
+    rep stosq
+
+    # k0 = (key_len > 64) ? sha256(key) : key
+    cmp r13, 64
+    ja .hm_hash_key
+    mov rdi, rsp
+    mov rsi, r12
+    mov rcx, r13
+    rep movsb
+    jmp .hm_pads
+.hm_hash_key:
+    mov rdi, r12
+    mov rsi, r13
+    mov rdx, rsp
+    call gs_sha256
+
+.hm_pads:
+    # scratch[0..63] = k0 ^ 0x36 (ipad); opad[0..63] = k0 ^ 0x5c
+    xor ecx, ecx
+.hm_pad_loop:
+    cmp ecx, 64
+    jae .hm_inner
+    mov al, byte ptr [rsp + rcx]
+    mov bl, al
+    xor al, 0x36
+    xor bl, 0x5c
+    mov byte ptr [rsp + 160 + rcx], al
+    mov byte ptr [rsp + 64 + rcx], bl
+    inc ecx
+    jmp .hm_pad_loop
+
+.hm_inner:
+    # scratch[64..64+msg_len-1] = msg
+    lea rdi, [rsp + 224]
+    mov rsi, r14
+    mov rcx, r15
+    rep movsb
+
+    # inner_h = sha256(scratch, 64 + msg_len)
+    lea rdi, [rsp + 160]
+    lea rsi, [r15 + 64]
+    lea rdx, [rsp + 128]
+    call gs_sha256
+
+    # Outer input at scratch[0..95]: opad[64] || inner_h[32]
+    lea rdi, [rsp + 160]
+    lea rsi, [rsp + 64]
+    mov ecx, 8
+    rep movsq
+    lea rsi, [rsp + 128]
+    mov ecx, 4
+    rep movsq
+
+    # out = sha256(scratch, 96)
+    lea rdi, [rsp + 160]
+    mov esi, 96
+    mov rdx, rbp
+    call gs_sha256
+    jmp .hm_wipe
+
+.hm_fail:
+    xor eax, eax
+    mov rdi, rbp
+    mov ecx, 4
+    rep stosq
+
+.hm_wipe:
+    # Wipe sensitive key/pad buffers on stack
+    xor eax, eax
+    mov rdi, rsp
+    mov ecx, 32
+    rep stosq
+    add rsp, 4416
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    pop rbx
+    pop rbp
+    ret

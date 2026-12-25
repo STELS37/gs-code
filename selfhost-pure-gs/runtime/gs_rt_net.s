@@ -12,6 +12,8 @@
 .global gs_sys_sendto
 .global gs_sys_recvfrom
 .global gs_sys_setsockopt
+.global gs_sys_getsockopt
+.global gs_sys_getsockname
 .global gs_sys_shutdown
 .global gs_sys_poll
 .global gs_sys_epoll_create1
@@ -99,5 +101,18 @@ gs_sys_epoll_ctl:
 gs_sys_epoll_wait:
     mov r10, rcx            # timeout_ms
     mov eax, 232            # SYS_epoll_wait
+    syscall
+    ret
+
+# int64_t gs_sys_getsockopt(int64_t fd, int64_t level, int64_t optname, void *optval, uint32_t *optlen)
+gs_sys_getsockopt:
+    mov r10, rcx            # optval -> r10
+    mov eax, 55             # SYS_getsockopt
+    syscall
+    ret
+
+# int64_t gs_sys_getsockname(int64_t fd, void *addr, uint32_t *addrlen)
+gs_sys_getsockname:
+    mov eax, 51             # SYS_getsockname
     syscall
     ret

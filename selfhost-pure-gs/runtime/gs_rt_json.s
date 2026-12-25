@@ -20,6 +20,8 @@
 .global gs_json_emit_str
 .global gs_json_emit_kv_str
 .global gs_json_emit_kv_i64
+.global gs_json_emit_kv_bool
+.global gs_json_emit_kv_null
 
 .extern gs_arena_append_bytes
 .extern gs_arena_append_u8
@@ -640,3 +642,63 @@ gs_json_emit_kv_i64:
     pop r13
     pop r12
     ret
+
+.text
+
+# int64_t gs_json_emit_kv_bool(Arena *a, const uint8_t *k, uint64_t klen, int64_t val)
+# Emits "k":true or "k":false. Returns 0 on success, -1 on arena overflow.
+gs_json_emit_kv_bool:
+    push rbx
+    push r12
+    mov rbx, rdi            # arena
+    mov r12, rcx            # val
+    call gs_json_emit_str
+    test rax, rax
+    js .jkb_err
+    mov rdi, rbx
+    mov sil, 0x3A           # ':'
+    call gs_arena_append_u8
+    test rax, rax
+    js .jkb_err
+    mov rdi, rbx
+    test r12, r12
+    jz .jkb_false
+    lea rsi, [rip + j_lit_true]
+    mov edx, 4
+    jmp .jkb_emit
+.jkb_false:
+    lea rsi, [rip + j_lit_false]
+    mov edx, 5
+.jkb_emit:
+    call gs_arena_append_bytes
+.jkb_err:
+    pop r12
+    pop rbx
+    ret
+
+# int64_t gs_json_emit_kv_null(Arena *a, const uint8_t *k, uint64_t klen)
+# Emits "k":null. Returns 0 on success, -1 on arena overflow.
+gs_json_emit_kv_null:
+    push rbx
+    mov rbx, rdi
+    call gs_json_emit_str
+    test rax, rax
+    js .jkn_err
+    mov rdi, rbx
+    mov sil, 0x3A           # ':'
+    call gs_arena_append_u8
+    test rax, rax
+    js .jkn_err
+    mov rdi, rbx
+    lea rsi, [rip + j_lit_null]
+    mov edx, 4
+    call gs_arena_append_bytes
+.jkn_err:
+    pop rbx
+    ret
+
+.section .rodata
+j_lit_true:  .ascii "true"
+j_lit_false: .ascii "false"
+j_lit_null:  .ascii "null"
+.text
