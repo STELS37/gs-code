@@ -148,7 +148,7 @@ fn dc_schedule(s:ints,g:ints,owner:int,loanA:int,loanB:int,loanC:int,loanD:int,l
 fn gs_source_inventory_typed(s:ints,g:ints,owner:int,loanA:int,loanB:int,loanC:int,loanD:int,loanE:int,loanF:int,loanG:int) -> ints =
  let f=arena_get_or_neg1(g,2),n=arena_get_or_neg1(g,3),pl=arena_get_or_neg1(g,7) in
  ints_len(s)!=1048576||ints_len(g)<34||ints_len(g)>393216||
- arena_get_or_neg1(g,0)!=61423||(arena_get_or_neg1(g,1)&255)!=1||(arena_get_or_neg1(g,1)>>8)<0||(arena_get_or_neg1(g,1)>>8)>8191||arena_get_or_neg1(g,5)!=ints_len(g)||arena_get_or_neg1(g,6)<1||
+ arena_get_or_neg1(g,0)!=61423||(arena_get_or_neg1(g,1)&255)!=1||(arena_get_or_neg1(g,1)>>8)<0||(arena_get_or_neg1(g,1)>>8)>16383||arena_get_or_neg1(g,5)!=ints_len(g)||arena_get_or_neg1(g,6)<1||
  pl<0||pl>131072||f<1||f>1024||n<1||n>28500||8+15*f+11*n+pl!=ints_len(g)?
  ints_set(s,0,0):
  dc_schedule(iterate(dc_index,f,dc_init(s,g,f),g),g,owner,loanA,loanB,loanC,loanD,loanE,loanF,loanG);

@@ -271,4 +271,20 @@ for name, data in cases:
     assert r.returncode == 0 and got == exp, f"{name}: rc={r.returncode} got={got} exp={exp}"
 ' "$T/w25_a.elf" "$T"
 
-echo "ABI_V2_LIVE_E2E=PASS checks=20/20 cli_b=$SZ_CLI fsdir_delta=16B crypto_delta=0B s8=[1,2,3,4] w1_out=HELLO w1_err=ERR w2_b=$W2_SZ w2_fips=2/2 w15_b=$W15_SZ w15_failclosed=rc$RC_W15_BAD w16_b=$W16_SZ w16_sym_eloop=rc$RC_SYM w16_failclosed=rc$RC_W16_BAD w17_b=$W17_SZ w17_det=true w17_failclosed=rc$RC_W17_BAD w18_b=$W18_SZ w18_det=true w18_failclosed=rc$RC_W18_BAD w20_b=$W20_SZ w20_det=true w20_failclosed=rc$RC_W20_BAD w22_b=$W22_SZ w22_det=true w22_mmap=1 w22_openat=1 w22_read=1 w22_close=1 w22_failclosed=rc$RC_W22_BAD w23_b=$W23_SZ w23_det=true w23_ord=$W23_ORD w23_failclosed=rc${RC_W23_BAD1},rc${RC_W23_BAD2} w24_big_b=$W24_BIG_SZ w24_seccomp=0 w24_ord=$W24_ORD w25_b=$W25_SZ w25_det=true w25_fips=7/7 env=empty"
+# 21. W26 effect(getdents64) parse + seccomp-BPF allowlist WITHOUT --sys-fs-dir + DET + zero-libc
+"$C" "$DIR/w26_effect_getdents64.gs" "$T/w26_a.elf" --cli --regions 0 --scalars 1 --scalar-result
+"$C" "$DIR/w26_effect_getdents64.gs" "$T/w26_b.elf" --cli --regions 0 --scalars 1 --scalar-result
+cmp -s "$T/w26_a.elf" "$T/w26_b.elf"
+mkdir -p "$T/w26_dir"
+echo "ok" > "$T/w26_dir/entry.txt"
+W26_OUT="$(env -i PATH="" "$T/w26_a.elf" "$T/w26_dir" < /dev/null)"
+[ "$W26_OUT" = "0" ]
+W26_SZ=$(stat -c%s "$T/w26_a.elf")
+readelf -l "$T/w26_a.elf" | grep -q INTERP && exit 1 || true
+readelf -d "$T/w26_a.elf" | grep -q NEEDED && exit 1 || true
+strace -e trace=seccomp,getdents64 "$T/w26_a.elf" "$T/w26_dir" < /dev/null >/dev/null 2>"$T/w26.st"
+grep -q 'seccomp(SECCOMP_SET_MODE_FILTER, 0, .* = 0' "$T/w26.st"
+grep -q '^getdents64(' "$T/w26.st"
+! grep -q 'SIGSYS' "$T/w26.st"
+
+echo "ABI_V2_LIVE_E2E=PASS checks=21/21 cli_b=$SZ_CLI fsdir_delta=16B crypto_delta=0B s8=[1,2,3,4] w1_out=HELLO w1_err=ERR w2_b=$W2_SZ w2_fips=2/2 w15_b=$W15_SZ w15_failclosed=rc$RC_W15_BAD w16_b=$W16_SZ w16_sym_eloop=rc$RC_SYM w16_failclosed=rc$RC_W16_BAD w17_b=$W17_SZ w17_det=true w17_failclosed=rc$RC_W17_BAD w18_b=$W18_SZ w18_det=true w18_failclosed=rc$RC_W18_BAD w20_b=$W20_SZ w20_det=true w20_failclosed=rc$RC_W20_BAD w22_b=$W22_SZ w22_det=true w22_mmap=1 w22_openat=1 w22_read=1 w22_close=1 w22_failclosed=rc$RC_W22_BAD w23_b=$W23_SZ w23_det=true w23_ord=$W23_ORD w23_failclosed=rc${RC_W23_BAD1},rc${RC_W23_BAD2} w24_big_b=$W24_BIG_SZ w24_seccomp=0 w24_ord=$W24_ORD w25_b=$W25_SZ w25_det=true w25_fips=7/7 w26_b=$W26_SZ w26_det=true w26_seccomp=0 env=empty"
