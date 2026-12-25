@@ -2645,6 +2645,335 @@ static int netstring_validate_exact(const char *s, size_t len, const char **out_
   return 0;
 }
 
+/* 48. std/siphash24 (Aumasson & Bernstein SipHash-2-4 PRF) */
+static uint64_t gs_rotl64(uint64_t x, int b) {
+  return (x << b) | (x >> (64 - b));
+}
+
+static uint64_t gs_le64(const uint8_t *p) {
+  uint64_t v = 0;
+  for (int i = 0; i < 8; i++) v |= ((uint64_t)p[i]) << (i * 8);
+  return v;
+}
+
+static void gs_sipround(uint64_t *v0, uint64_t *v1, uint64_t *v2, uint64_t *v3) {
+  *v0 += *v1; *v1 = gs_rotl64(*v1, 13); *v1 ^= *v0; *v0 = gs_rotl64(*v0, 32);
+  *v2 += *v3; *v3 = gs_rotl64(*v3, 16); *v3 ^= *v2;
+  *v0 += *v3; *v3 = gs_rotl64(*v3, 21); *v3 ^= *v0;
+  *v2 += *v1; *v1 = gs_rotl64(*v1, 17); *v1 ^= *v2; *v2 = gs_rotl64(*v2, 32);
+}
+
+static int gs_siphash24(const uint8_t *key, size_t key_len,
+                        const uint8_t *in, size_t inlen, uint64_t *out) {
+  if (!key || key_len != 16 || !out) return -1;
+  if (inlen > 0 && !in) return -2;
+  uint64_t k0 = gs_le64(key);
+  uint64_t k1 = gs_le64(key + 8);
+  uint64_t v0 = 0x736f6d6570736575ULL ^ k0;
+  uint64_t v1 = 0x646f72616e646f6dULL ^ k1;
+  uint64_t v2 = 0x6c7967656e657261ULL ^ k0;
+  uint64_t v3 = 0x7465646279746573ULL ^ k1;
+  const uint8_t *end = in + (inlen - (inlen % 8));
+  size_t left = inlen & 7;
+  uint64_t b = ((uint64_t)inlen) << 56;
+  for (const uint8_t *p = in; p != end; p += 8) {
+    uint64_t m = gs_le64(p);
+    v3 ^= m;
+    gs_sipround(&v0, &v1, &v2, &v3);
+    gs_sipround(&v0, &v1, &v2, &v3);
+    v0 ^= m;
+  }
+  switch (left) {
+    case 7: b |= ((uint64_t)end[6]) << 48; /* fallthrough */
+    case 6: b |= ((uint64_t)end[5]) << 40; /* fallthrough */
+    case 5: b |= ((uint64_t)end[4]) << 32; /* fallthrough */
+    case 4: b |= ((uint64_t)end[3]) << 24; /* fallthrough */
+    case 3: b |= ((uint64_t)end[2]) << 16; /* fallthrough */
+    case 2: b |= ((uint64_t)end[1]) << 8;  /* fallthrough */
+    case 1: b |= ((uint64_t)end[0]); break;
+    case 0: break;
+  }
+  v3 ^= b;
+  gs_sipround(&v0, &v1, &v2, &v3);
+  gs_sipround(&v0, &v1, &v2, &v3);
+  v0 ^= b;
+  v2 ^= 0xffULL;
+  for (int i = 0; i < 4; i++) gs_sipround(&v0, &v1, &v2, &v3);
+  *out = v0 ^ v1 ^ v2 ^ v3;
+  return 0;
+}
+
+/* 49. std/blake2s (RFC 7693 BLAKE2s-256) */
+static uint32_t gs_rotr32(uint32_t x, int n) {
+  return (x >> n) | (x << (32 - n));
+}
+
+static uint32_t gs_le32(const uint8_t *p) {
+  return ((uint32_t)p[0]) | ((uint32_t)p[1] << 8) |
+         ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
+}
+
+static void gs_store_le32(uint8_t *p, uint32_t v) {
+  p[0] = (uint8_t)(v & 0xffu);
+  p[1] = (uint8_t)((v >> 8) & 0xffu);
+  p[2] = (uint8_t)((v >> 16) & 0xffu);
+  p[3] = (uint8_t)((v >> 24) & 0xffu);
+}
+
+static void gs_b2s_g(uint32_t v[16], int a, int b, int c, int d, uint32_t x, uint32_t y) {
+  v[a] = v[a] + v[b] + x; v[d] = gs_rotr32(v[d] ^ v[a], 16);
+  v[c] = v[c] + v[d];     v[b] = gs_rotr32(v[b] ^ v[c], 12);
+  v[a] = v[a] + v[b] + y; v[d] = gs_rotr32(v[d] ^ v[a], 8);
+  v[c] = v[c] + v[d];     v[b] = gs_rotr32(v[b] ^ v[c], 7);
+}
+
+static int gs_blake2s256(const uint8_t *in, size_t inlen, uint8_t out[32]) {
+  static const uint32_t iv[8] = {
+    0x6A09E667u, 0xBB67AE85u, 0x3C6EF372u, 0xA54FF53Au,
+    0x510E527Fu, 0x9B05688Cu, 0x1F83D9ABu, 0x5BE0CD19u
+  };
+  static const uint8_t sigma[10][16] = {
+    { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9,10,11,12,13,14,15},
+    {14,10, 4, 8, 9,15,13, 6, 1,12, 0, 2,11, 7, 5, 3},
+    {11, 8,12, 0, 5, 2,15,13,10,14, 3, 6, 7, 1, 9, 4},
+    { 7, 9, 3, 1,13,12,11,14, 2, 6, 5,10, 4, 0,15, 8},
+    { 9, 0, 5, 7, 2, 4,10,15,14, 1,11,12, 6, 8, 3,13},
+    { 2,12, 6,10, 0,11, 8, 3, 4,13, 7, 5,15,14, 1, 9},
+    {12, 5, 1,15,14,13, 4,10, 0, 7, 6, 3, 9, 2, 8,11},
+    {13,11, 7,14,12, 1, 3, 9, 5, 0,15, 4, 8, 6, 2,10},
+    { 6,15,14, 9,11, 3, 0, 8,12, 2,13, 7, 1, 4,10, 5},
+    {10, 2, 8, 4, 7, 6, 1, 5,15,11, 9,14, 3,12,13, 0}
+  };
+  if (!out || (inlen > 0 && !in)) return -1;
+  uint32_t h[8];
+  for (int i = 0; i < 8; i++) h[i] = iv[i];
+  h[0] ^= 0x01010020u;
+  uint8_t buf[64];
+  for (int i = 0; i < 64; i++) buf[i] = 0;
+  size_t off = 0;
+  uint64_t t = 0;
+  do {
+    size_t rem = inlen - off;
+    int last = (rem <= 64);
+    size_t chunk = last ? rem : 64;
+    for (int i = 0; i < 64; i++) buf[i] = 0;
+    for (size_t i = 0; i < chunk; i++) buf[i] = in[off + i];
+    off += chunk;
+    t += (uint64_t)chunk;
+    uint32_t m[16], v[16];
+    for (int i = 0; i < 16; i++) m[i] = gs_le32(buf + i * 4);
+    for (int i = 0; i < 8; i++) { v[i] = h[i]; v[i + 8] = iv[i]; }
+    v[12] ^= (uint32_t)(t & 0xffffffffu);
+    v[13] ^= (uint32_t)(t >> 32);
+    if (last) v[14] ^= 0xffffffffu;
+    for (int r = 0; r < 10; r++) {
+      const uint8_t *s = sigma[r];
+      gs_b2s_g(v, 0, 4,  8, 12, m[s[ 0]], m[s[ 1]]);
+      gs_b2s_g(v, 1, 5,  9, 13, m[s[ 2]], m[s[ 3]]);
+      gs_b2s_g(v, 2, 6, 10, 14, m[s[ 4]], m[s[ 5]]);
+      gs_b2s_g(v, 3, 7, 11, 15, m[s[ 6]], m[s[ 7]]);
+      gs_b2s_g(v, 0, 5, 10, 15, m[s[ 8]], m[s[ 9]]);
+      gs_b2s_g(v, 1, 6, 11, 12, m[s[10]], m[s[11]]);
+      gs_b2s_g(v, 2, 7,  8, 13, m[s[12]], m[s[13]]);
+      gs_b2s_g(v, 3, 4,  9, 14, m[s[14]], m[s[15]]);
+    }
+    for (int i = 0; i < 8; i++) h[i] ^= v[i] ^ v[i + 8];
+    if (last) break;
+  } while (1);
+  for (int i = 0; i < 8; i++) gs_store_le32(out + i * 4, h[i]);
+  return 0;
+}
+
+/* 50. std/base32_crockford (Crockford Base32) */
+static int gs_b32c_val(uint8_t c) {
+  if (c >= '0' && c <= '9') return (int)(c - '0');
+  if (c == 'O' || c == 'o') return 0;
+  if (c == 'I' || c == 'i' || c == 'L' || c == 'l') return 1;
+  if (c == 'U' || c == 'u') return -1;
+  if (c >= 'A' && c <= 'H') return (int)(c - 'A' + 10);
+  if (c >= 'a' && c <= 'h') return (int)(c - 'a' + 10);
+  if (c >= 'J' && c <= 'K') return (int)(c - 'J' + 18);
+  if (c >= 'j' && c <= 'k') return (int)(c - 'j' + 18);
+  if (c >= 'M' && c <= 'N') return (int)(c - 'M' + 20);
+  if (c >= 'm' && c <= 'n') return (int)(c - 'm' + 20);
+  if (c >= 'P' && c <= 'T') return (int)(c - 'P' + 22);
+  if (c >= 'p' && c <= 't') return (int)(c - 'p' + 22);
+  if (c >= 'V' && c <= 'Z') return (int)(c - 'V' + 27);
+  if (c >= 'v' && c <= 'z') return (int)(c - 'v' + 27);
+  return -1;
+}
+
+static int gs_b32c_decode(const char *s, size_t n, uint8_t *out, size_t cap, size_t *out_len) {
+  if (!s || !out || !out_len) return -1;
+  uint32_t acc = 0;
+  int bits = 0;
+  size_t pos = 0;
+  for (size_t i = 0; i < n; i++) {
+    uint8_t c = (uint8_t)s[i];
+    if (c == '-') continue;
+    int v = gs_b32c_val(c);
+    if (v < 0) return -1;
+    acc = (acc << 5) | (uint32_t)v;
+    bits += 5;
+    if (bits >= 8) {
+      bits -= 8;
+      if (pos >= cap) return -2;
+      out[pos++] = (uint8_t)((acc >> bits) & 0xffu);
+    }
+  }
+  *out_len = pos;
+  return 0;
+}
+
+static int gs_b32c_encode(const uint8_t *in, size_t n, char *out, size_t cap, size_t *out_len) {
+  static const char alpha[33] = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+  if (!out || !out_len || (n > 0 && !in)) return -1;
+  uint32_t acc = 0;
+  int bits = 0;
+  size_t pos = 0;
+  for (size_t i = 0; i < n; i++) {
+    acc = (acc << 8) | in[i];
+    bits += 8;
+    while (bits >= 5) {
+      bits -= 5;
+      if (pos >= cap) return -2;
+      out[pos++] = alpha[(acc >> bits) & 0x1fu];
+    }
+  }
+  if (bits > 0) {
+    if (pos >= cap) return -2;
+    out[pos++] = alpha[(acc << (5 - bits)) & 0x1fu];
+  }
+  *out_len = pos;
+  return 0;
+}
+
+/* 51. std/url_query (strict application/x-www-form-urlencoded validator) */
+static int gs_urlq_hex(char c) {
+  if (c >= '0' && c <= '9') return c - '0';
+  if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+  if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+  return -1;
+}
+
+static int gs_urlq_validate(const char *s, size_t n, size_t *pairs_out) {
+  if (!s && n > 0) return -1;
+  if (n > 8192) return -1;
+  if (n == 0) { if (pairs_out) *pairs_out = 0; return 0; }
+  size_t pairs = 1;
+  for (size_t i = 0; i < n; i++) {
+    uint8_t c = (uint8_t)s[i];
+    if (c < 0x20 || c == 0x7f) return -4;
+    if (c == '&') {
+      pairs++;
+      if (pairs > 256) return -3;
+    } else if (c == '%') {
+      if (i + 2 >= n) return -2;
+      if (gs_urlq_hex(s[i + 1]) < 0 || gs_urlq_hex(s[i + 2]) < 0) return -2;
+      i += 2;
+    }
+  }
+  if (pairs_out) *pairs_out = pairs;
+  return 0;
+}
+
+/* 52. std/dns_wire (RFC 1035 DNS wire-format name decoder with loop guard) */
+static int gs_dns_decode_name(const uint8_t *pkt, size_t pkt_len, size_t start_off,
+                              size_t *name_len_out, size_t *next_off_out) {
+  if (!pkt || start_off >= pkt_len) return -1;
+  size_t off = start_off;
+  size_t name_len = 0;
+  int jumps = 0;
+  int jumped = 0;
+  size_t next_off = 0;
+  for (;;) {
+    if (off >= pkt_len) return -1;
+    uint8_t len = pkt[off];
+    if (len == 0) {
+      if (!jumped) next_off = off + 1;
+      break;
+    }
+    if ((len & 0xC0u) == 0xC0u) {
+      if (off + 1 >= pkt_len) return -1;
+      size_t ptr = (((size_t)(len & 0x3Fu)) << 8) | pkt[off + 1];
+      if (ptr >= off) return -4; /* reject forward or self pointer */
+      if (++jumps > 16) return -5; /* cycle guard */
+      if (!jumped) { next_off = off + 2; jumped = 1; }
+      off = ptr;
+      continue;
+    }
+    if ((len & 0xC0u) != 0) return -6; /* reserved label type */
+    if (len > 63) return -2;
+    if (off + 1 + len > pkt_len) return -1;
+    if (name_len > 0) name_len += 1;
+    name_len += len;
+    if (name_len > 255) return -3;
+    off += 1 + len;
+  }
+  if (name_len_out) *name_len_out = name_len;
+  if (next_off_out) *next_off_out = next_off;
+  return 0;
+}
+
+/* 53. std/json_patch (RFC 6902 operation validator) */
+static int gs_jpatch_ptr_ok(const char *p, size_t n) {
+  if (n == 0) return 1;
+  if (!p || p[0] != '/') return 0;
+  for (size_t i = 0; i < n; i++) {
+    if (p[i] == '~') {
+      if (i + 1 >= n || (p[i + 1] != '0' && p[i + 1] != '1')) return 0;
+      i++;
+    }
+  }
+  return 1;
+}
+
+static int gs_jpatch_validate_op(int op, const char *path, size_t path_len,
+                                 int has_from, const char *from, size_t from_len,
+                                 int has_val) {
+  if (op < 1 || op > 6) return -1;
+  if (!gs_jpatch_ptr_ok(path, path_len)) return -2;
+  if (op == 4 || op == 5) {
+    if (!has_from || !gs_jpatch_ptr_ok(from, from_len)) return -3;
+  }
+  if (op == 1 || op == 3 || op == 6) {
+    if (!has_val) return -4;
+  }
+  return 0;
+}
+
+/* 54. std/crc32_ieee (IEEE 802.3 CRC-32, reflected poly 0xEDB88320) */
+static uint32_t gs_crc32_ieee(const uint8_t *data, size_t len) {
+  uint32_t crc = 0xFFFFFFFFu;
+  for (size_t i = 0; i < len; i++) {
+    crc ^= data[i];
+    for (int b = 0; b < 8; b++) {
+      uint32_t mask = (uint32_t)-(int32_t)(crc & 1u);
+      crc = (crc >> 1) ^ (0xEDB88320u & mask);
+    }
+  }
+  return ~crc;
+}
+
+/* 55. std/fnv1a (FNV-1a 32-bit & 64-bit, RFC 9923) */
+static uint32_t gs_fnv1a_32(const uint8_t *data, size_t len) {
+  uint32_t h = 0x811c9dc5u;
+  for (size_t i = 0; i < len; i++) {
+    h ^= data[i];
+    h *= 0x01000193u;
+  }
+  return h;
+}
+
+static uint64_t gs_fnv1a_64(const uint8_t *data, size_t len) {
+  uint64_t h = 0xcbf29ce484222325ULL;
+  for (size_t i = 0; i < len; i++) {
+    h ^= data[i];
+    h *= 0x00000100000001b3ULL;
+  }
+  return h;
+}
+
 static void run_selftest(void) {
   /* 1. std/fmt checks */
   check(std_fmt_hex_nibble(0) == '0', "fmt_hex_nibble_0");
@@ -3372,6 +3701,135 @@ static void run_selftest(void) {
   check(netstring_validate_exact("3:abc,x", 7, &ns_p, &ns_n) == 5, "netstring_reject_trailing");
   check(netstring_validate_exact("5:ab,", 5, &ns_p, &ns_n) == 1, "netstring_reject_truncated");
   check(netstring_validate_exact("65537:a,", 8, &ns_p, &ns_n) == 4, "netstring_reject_oversize");
+
+  /* 48. std/siphash24 (SipHash-2-4 PRF KAT & bounds) */
+  {
+    uint8_t key[16], msg[15];
+    for (int i = 0; i < 16; i++) key[i] = (uint8_t)i;
+    for (int i = 0; i < 15; i++) msg[i] = (uint8_t)i;
+    uint64_t h = 0, h2 = 0;
+    check(gs_siphash24(key, 16, msg, 15, &h) == 0, "siphash24_15b_ok");
+    check(h == 0xa129ca6149be45e5ULL, "siphash24_15b_kat");
+    check(gs_siphash24(key, 16, (const uint8_t *)"", 0, &h2) == 0, "siphash24_empty_ok");
+    check(h2 != h, "siphash24_empty_distinct");
+    check(gs_siphash24(key, 15, msg, 15, &h) != 0, "siphash24_reject_short_key");
+    check(gs_siphash24(key, 17, msg, 15, &h) != 0, "siphash24_reject_long_key");
+    check(gs_siphash24(NULL, 16, msg, 15, &h) != 0, "siphash24_reject_null_key");
+    msg[0] ^= 1;
+    check(gs_siphash24(key, 16, msg, 15, &h2) == 0 && h2 != h, "siphash24_bitflip_differs");
+  }
+
+  /* 49. std/blake2s (RFC 7693 BLAKE2s-256 KAT & bounds) */
+  {
+    static const uint8_t exp_abc[32] = {
+      0x50,0x8c,0x5e,0x8c,0x32,0x7c,0x14,0xe2,0xe1,0xa7,0x2b,0xa3,0x4e,0xeb,0x45,0x2f,
+      0x37,0x45,0x8b,0x20,0x9e,0xd6,0x3a,0x29,0x4d,0x99,0x9b,0x4c,0x86,0x67,0x59,0x82
+    };
+    uint8_t dig[32], dig2[32];
+    check(gs_blake2s256((const uint8_t *)"abc", 3, dig) == 0, "blake2s_abc_ok");
+    int eq = 1;
+    for (int i = 0; i < 32; i++) if (dig[i] != exp_abc[i]) eq = 0;
+    check(eq == 1, "blake2s_abc_kat");
+    check(gs_blake2s256((const uint8_t *)"", 0, dig2) == 0, "blake2s_empty_ok");
+    int diff = 0;
+    for (int i = 0; i < 32; i++) if (dig[i] != dig2[i]) diff = 1;
+    check(diff == 1, "blake2s_empty_distinct");
+    check(gs_blake2s256(NULL, 5, dig) != 0, "blake2s_reject_null_in");
+    check(gs_blake2s256((const uint8_t *)"abc", 3, NULL) != 0, "blake2s_reject_null_out");
+    uint8_t blk[65];
+    for (int i = 0; i < 65; i++) blk[i] = (uint8_t)(i & 0xff);
+    check(gs_blake2s256(blk, 65, dig) == 0 && gs_blake2s256(blk, 65, dig2) == 0, "blake2s_multiblock_ok");
+    int mb_eq = 1;
+    for (int i = 0; i < 32; i++) if (dig[i] != dig2[i]) mb_eq = 0;
+    check(mb_eq == 1, "blake2s_multiblock_det");
+  }
+
+  /* 50. std/base32_crockford (normalization & U/u rejection) */
+  {
+    char enc[32];
+    uint8_t dec[32];
+    size_t en = 0, dn = 0;
+    check(gs_b32c_encode((const uint8_t *)"hello", 5, enc, sizeof(enc), &en) == 0 && en == 8, "b32c_enc_hello_ok");
+    check(gs_b32c_decode(enc, en, dec, sizeof(dec), &dn) == 0 && dn == 5 &&
+          dec[0] == 'h' && dec[4] == 'o', "b32c_roundtrip_hello");
+    check(gs_b32c_val('O') == 0 && gs_b32c_val('o') == 0, "b32c_norm_o_to_0");
+    check(gs_b32c_val('I') == 1 && gs_b32c_val('i') == 1, "b32c_norm_i_to_1");
+    check(gs_b32c_val('L') == 1 && gs_b32c_val('l') == 1, "b32c_norm_l_to_1");
+    check(gs_b32c_val('U') < 0 && gs_b32c_val('u') < 0, "b32c_reject_u");
+    check(gs_b32c_decode("0O-1IL", 6, dec, sizeof(dec), &dn) == 0, "b32c_hyphen_and_norm_ok");
+    check(gs_b32c_decode("ABC!D", 5, dec, sizeof(dec), &dn) < 0, "b32c_reject_punct");
+    check(gs_b32c_decode("ABCU", 4, dec, sizeof(dec), &dn) < 0, "b32c_reject_u_in_str");
+  }
+
+  /* 51. std/url_query (strict x-www-form-urlencoded) */
+  {
+    size_t pairs = 0;
+    check(gs_urlq_validate("", 0, &pairs) == 0 && pairs == 0, "urlq_empty_ok");
+    check(gs_urlq_validate("a=1&b=hello+world&c=%2Ffoo%3Dbar", 32, &pairs) == 0 && pairs == 3, "urlq_valid_3pairs");
+    check(gs_urlq_validate("k=%2", 4, &pairs) == -2, "urlq_reject_truncated_pct");
+    check(gs_urlq_validate("k=%ZZ", 5, &pairs) == -2, "urlq_reject_bad_hex");
+    check(gs_urlq_validate("a=1\nb=2", 7, &pairs) == -4, "urlq_reject_ctrl_char");
+    check(gs_urlq_validate("k=%", 3, &pairs) == -2, "urlq_reject_trailing_pct");
+  }
+
+  /* 52. std/dns_wire (RFC 1035 DNS name & pointer loop guard) */
+  {
+    /* Valid: \x03www\x07example\x03com\x00 + compressed pointer \xC0\x04 -> example.com */
+    const uint8_t pkt[] = {
+      3,'w','w','w', 7,'e','x','a','m','p','l','e', 3,'c','o','m', 0,
+      0xC0, 0x04
+    };
+    size_t nlen = 0, next = 0;
+    check(gs_dns_decode_name(pkt, sizeof(pkt), 0, &nlen, &next) == 0 && nlen == 15 && next == 17, "dns_wire_plain_ok");
+    check(gs_dns_decode_name(pkt, sizeof(pkt), 17, &nlen, &next) == 0 && nlen == 11 && next == 19, "dns_wire_ptr_back_ok");
+    /* Self pointer loop at offset 0: C0 00 */
+    const uint8_t self_loop[] = { 0xC0, 0x00 };
+    check(gs_dns_decode_name(self_loop, sizeof(self_loop), 0, &nlen, &next) == -4, "dns_wire_reject_self_ptr");
+    /* Forward pointer: C0 02 */
+    const uint8_t fwd_ptr[] = { 0xC0, 0x02, 0x00 };
+    check(gs_dns_decode_name(fwd_ptr, sizeof(fwd_ptr), 0, &nlen, &next) == -4, "dns_wire_reject_fwd_ptr");
+    /* Reserved label type 0x40 */
+    const uint8_t bad_ty[] = { 0x41, 'a', 0 };
+    check(gs_dns_decode_name(bad_ty, sizeof(bad_ty), 0, &nlen, &next) == -6, "dns_wire_reject_reserved_ty");
+    /* Truncated packet */
+    const uint8_t trunc[] = { 5, 'a', 'b' };
+    check(gs_dns_decode_name(trunc, sizeof(trunc), 0, &nlen, &next) == -1, "dns_wire_reject_trunc");
+    /* Single root label */
+    const uint8_t root[] = { 0 };
+    check(gs_dns_decode_name(root, 1, 0, &nlen, &next) == 0 && nlen == 0 && next == 1, "dns_wire_root_ok");
+  }
+
+  /* 53. std/json_patch (RFC 6902 op validator) */
+  {
+    check(gs_jpatch_validate_op(1, "/a/b", 4, 0, NULL, 0, 1) == 0, "jpatch_add_ok");
+    check(gs_jpatch_validate_op(2, "/a/0", 4, 0, NULL, 0, 0) == 0, "jpatch_remove_ok");
+    check(gs_jpatch_validate_op(3, "", 0, 0, NULL, 0, 1) == 0, "jpatch_replace_root_ok");
+    check(gs_jpatch_validate_op(4, "/b", 2, 1, "/a~1b", 5, 0) == 0, "jpatch_move_ok");
+    check(gs_jpatch_validate_op(5, "/c", 2, 1, "/a~0b", 5, 0) == 0, "jpatch_copy_ok");
+    check(gs_jpatch_validate_op(6, "/x", 2, 0, NULL, 0, 1) == 0, "jpatch_test_ok");
+    check(gs_jpatch_validate_op(0, "/a", 2, 0, NULL, 0, 1) == -1, "jpatch_reject_bad_op");
+    check(gs_jpatch_validate_op(1, "no_slash", 8, 0, NULL, 0, 1) == -2, "jpatch_reject_bad_path");
+    check(gs_jpatch_validate_op(1, "/~2", 3, 0, NULL, 0, 1) == -2, "jpatch_reject_bad_escape");
+    check(gs_jpatch_validate_op(4, "/b", 2, 0, NULL, 0, 0) == -3, "jpatch_reject_move_no_from");
+    check(gs_jpatch_validate_op(1, "/a", 2, 0, NULL, 0, 0) == -4, "jpatch_reject_add_no_val");
+  }
+
+  /* 54. std/crc32_ieee (IEEE 802.3 CRC-32 KAT) */
+  {
+    check(gs_crc32_ieee((const uint8_t *)"123456789", 9) == 0xCBF43926u, "crc32_ieee_123456789_kat");
+    check(gs_crc32_ieee((const uint8_t *)"", 0) == 0x00000000u, "crc32_ieee_empty_kat");
+    check(gs_crc32_ieee((const uint8_t *)"123456788", 9) != 0xCBF43926u, "crc32_ieee_bitflip");
+  }
+
+  /* 55. std/fnv1a (RFC 9923 FNV-1a 32-bit & 64-bit KATs) */
+  {
+    check(gs_fnv1a_32((const uint8_t *)"", 0) == 0x811c9dc5u, "fnv1a_32_empty_kat");
+    check(gs_fnv1a_32((const uint8_t *)"a", 1) == 0xe40c292cu, "fnv1a_32_a_kat");
+    check(gs_fnv1a_32((const uint8_t *)"foobar", 6) == 0xbf9cf968u, "fnv1a_32_foobar_kat");
+    check(gs_fnv1a_64((const uint8_t *)"", 0) == 0xcbf29ce484222325ULL, "fnv1a_64_empty_kat");
+    check(gs_fnv1a_64((const uint8_t *)"a", 1) == 0xaf63dc4c8601ec8cULL, "fnv1a_64_a_kat");
+    check(gs_fnv1a_64((const uint8_t *)"foobar", 6) == 0x85944171f73967e8ULL, "fnv1a_64_foobar_kat");
+  }
 
   /* Verify O_NOFOLLOW constant */
   check(GS_O_NOFOLLOW == 0400000, "o_nofollow_flag");
