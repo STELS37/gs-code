@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {createHash} from "node:crypto";
-import {runNativeVisualReview} from "../../scripts/review-native-visual.mjs";
+import {runNativeVisualReview} from "../../scripts/legacy-archive/review-native-visual.mjs";
 import {hashObject} from "../../src/snapshot.mjs";
 const source=readFileSync(new URL("../../examples/native-ledger-synthesis.gs",import.meta.url),"utf8");
 const initial={balance:"120000",savings:"80000",frozen:false};

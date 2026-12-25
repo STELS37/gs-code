@@ -34,3 +34,9 @@ Active scripts with live references (`live_ref_keep`, `napi_addon_or_tensor`, an
 - Archived the final **12** `scripts/benchmark-native-*.mjs` files into `scripts/legacy-archive/`.
 - **Milestone:** `BENCH_LEFT=0`, `ACTIVE_MJS=8`, `ARCHIVED_MJS=112`.
 - Retained only the 8 non-benchmark `scripts/*.mjs`: `build-native-tensor-cpu.mjs` (`napi_addon_or_tensor`), 5 `live_ref_keep`, and 2 visual helpers (`review-native-visual.mjs`, `revise-native-visual.mjs`).
+
+## Wave B (`GS-ZERO-NODE-WAVE-B-VISUAL-ZERO-LIBC`)
+- Archived `review-native-visual.mjs` and `revise-native-visual.mjs` into `scripts/legacy-archive/` with internal relative imports updated (`../` -> `../../`).
+- Repointed `integration/native-app/visual-{review,revision,knowledge}.mjs`, `src/agent-guide.mjs`, and `gs-agent.json`.
+- Added zero-libc pure-GS visual parity gate: `integration/native-visual-zero-libc/gs_visual_parity.gs` + `scripts/verify-visual-zero-libc.sh` (`GS_VISUAL_ZERO_LIBC=PASS`, `0` Node.js dependencies).
+- **Milestone:** `ACTIVE_MJS=6`, `ARCHIVED_MJS=114`.

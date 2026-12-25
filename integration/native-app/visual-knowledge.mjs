@@ -9,7 +9,7 @@ import {performance} from "node:perf_hooks";
 import {hashObject} from "../../src/snapshot.mjs";
 import {describeNativeVisualRevision} from "../../src/native-visual-revision.mjs";
 import {openNativeVisualKnowledge} from "../../src/native-visual-knowledge.mjs";
-import {runNativeVisualRevision} from "../../scripts/revise-native-visual.mjs";
+import {runNativeVisualRevision} from "../../scripts/legacy-archive/revise-native-visual.mjs";
 const source=readFileSync(new URL("../../examples/native-visual-repair.gs",import.meta.url),"utf8");
 const donor=describeNativeVisualRevision(source,"lab"),prior=donor.arrangements[0].preferences[0];
 const v=name=>({op:"var",type:"int",name}),n=value=>({op:"literal",type:"int",value:String(value)});

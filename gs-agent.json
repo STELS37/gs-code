@@ -1425,7 +1425,7 @@
           "review": {
             "command": [
               "node",
-              "scripts/review-native-visual.mjs",
+              "scripts/legacy-archive/review-native-visual.mjs",
               "<model.gs>",
               "<cases.json>",
               "<composition-id>"
@@ -1453,7 +1453,7 @@
             "example": "examples/native-visual-repair.gs",
             "command": [
               "node",
-              "scripts/revise-native-visual.mjs",
+              "scripts/legacy-archive/revise-native-visual.mjs",
               "<model.gs>",
               "<cases.json>",
               "<composition-id>"

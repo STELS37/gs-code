@@ -5,11 +5,11 @@ import {rm} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import path from "node:path";
 import {pathToFileURL} from "node:url";
-import {hashObject} from "../src/snapshot.mjs";
-import {applyNativeVisualProposal,proposeNativeVisualRepairs,compareNativeVisualRevisions,recommendNativeVisualRevision} from "../src/native-visual-revision.mjs";
+import {hashObject} from "../../src/snapshot.mjs";
+import {applyNativeVisualProposal,proposeNativeVisualRepairs,compareNativeVisualRevisions,recommendNativeVisualRevision} from "../../src/native-visual-revision.mjs";
 import {runNativeVisualReview} from "./review-native-visual.mjs";
-import {createChromiumSession} from "../integration/native-app/chromium.mjs";
-import {configuredNativeVisualKnowledge,suggestNativeVisualRecipes,learnNativeVisualRecipe,observeNativeVisualRecipe} from "../src/native-visual-knowledge.mjs";
+import {createChromiumSession} from "../../integration/native-app/chromium.mjs";
+import {configuredNativeVisualKnowledge,suggestNativeVisualRecipes,learnNativeVisualRecipe,observeNativeVisualRecipe} from "../../src/native-visual-knowledge.mjs";
 
 export async function runNativeVisualRevision({model,compositionId,cases,proposals=[],budget=16,imageSink,knowledge,explore=false}){
   if(!Array.isArray(proposals)||!Number.isSafeInteger(budget)||budget<0)throw new Error("Invalid revision inputs");

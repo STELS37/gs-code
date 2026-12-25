@@ -7,7 +7,7 @@ import {tmpdir} from "node:os";
 import path from "node:path";
 import {hashObject} from "../../src/snapshot.mjs";
 import {describeNativeVisualRevision} from "../../src/native-visual-revision.mjs";
-import {runNativeVisualRevision} from "../../scripts/revise-native-visual.mjs";
+import {runNativeVisualRevision} from "../../scripts/legacy-archive/revise-native-visual.mjs";
 import {createNativeHttpServer} from "../../src/native-http.mjs";
 import {createChromiumSession} from "./chromium.mjs";
 const source=readFileSync(new URL("../../examples/native-visual-repair.gs",import.meta.url),"utf8");
