@@ -12,7 +12,7 @@ SCRIPT_DIR="$(cd "$_sd" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 COMPILE="$SCRIPT_DIR/gs-selfhost-compile.sh"
 SELFHOST_DIR="$ROOT_DIR/src/selfhost"
-SEED_GEN_DIR="$ROOT_DIR/src/generated"
+SEED_GEN_DIR="${GS_SELFHOST_SEED_DIR:-$ROOT_DIR/selfhost-pure-gs/gen}"
 
 FS_OPS="$ROOT_DIR/selfhost-pure-gs/bin/gs_fs_ops.elf"
 MKTEMP="$ROOT_DIR/selfhost-pure-gs/bin/gs_mktemp.elf"
