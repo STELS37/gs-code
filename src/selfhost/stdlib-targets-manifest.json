@@ -237,7 +237,7 @@
           "successValue": 1
         }
       },
-      "output": "generated/native-wire-linux.mjs",
+      "output": "generated/native-wire-linux.elf",
       "target": "linux-receipt"
     },
     {
@@ -288,7 +288,7 @@
           "successValue": 1
         }
       },
-      "output": "generated/native-http-request-linux.mjs",
+      "output": "generated/native-http-request-linux.elf",
       "target": "linux-receipt"
     },
     {
@@ -337,7 +337,7 @@
           "successValue": 1
         }
       },
-      "output": "generated/native-http-feed-linux.mjs",
+      "output": "generated/native-http-feed-linux.elf",
       "target": "linux-receipt"
     },
     {
@@ -376,7 +376,7 @@
           "successValue": 1
         }
       },
-      "output": "generated/native-http-body-linux.mjs",
+      "output": "generated/native-http-body-linux.elf",
       "target": "linux-receipt"
     }
   ],
@@ -550,7 +550,7 @@
           "successValue": 1
         }
       },
-      "output": "generated/native-compression-linux.mjs",
+      "output": "generated/native-compression-linux.elf",
       "target": "linux-receipt"
     },
     {
@@ -731,7 +731,7 @@
       "dependencies": [
         "stdlib/compression.gs"
       ],
-      "output": "../../scripts/legacy-archive/generated/native-png-decode.mjs",
+      "output": "generated/native-png-decode.elf",
       "target": "record-buffer",
       "recordEntries": [
         "pngd_inspect",
@@ -799,7 +799,7 @@
           ]
         }
       },
-      "output": "generated/native-png-inspect-linux.mjs",
+      "output": "generated/native-png-inspect-linux.elf",
       "target": "linux-receipt"
     },
     {
@@ -838,7 +838,7 @@
           ]
         }
       },
-      "output": "generated/native-png-extract-linux.mjs",
+      "output": "generated/native-png-extract-linux.elf",
       "target": "linux-receipt"
     },
     {
@@ -877,7 +877,7 @@
           ]
         }
       },
-      "output": "generated/native-png-plan-linux.mjs",
+      "output": "generated/native-png-plan-linux.elf",
       "target": "linux-receipt"
     },
     {
@@ -928,7 +928,7 @@
           "successValue": 1
         }
       },
-      "output": "generated/native-png-finish-linux.mjs",
+      "output": "generated/native-png-finish-linux.elf",
       "target": "linux-receipt"
     }
   ],
@@ -1255,7 +1255,7 @@
           "successValue": 1
         }
       },
-      "output": "generated/native-image-transform-linux.mjs",
+      "output": "generated/native-image-transform-linux.elf",
       "target": "linux-receipt"
     },
     {
@@ -1348,7 +1348,7 @@
           "successValue": 1
         }
       },
-      "output": "generated/native-image-resize-linux.mjs",
+      "output": "generated/native-image-resize-linux.elf",
       "target": "linux-receipt"
     },
     {
@@ -1449,7 +1449,7 @@
           "successValue": 1
         }
       },
-      "output": "generated/native-image-composite-linux.mjs",
+      "output": "generated/native-image-composite-linux.elf",
       "target": "linux-receipt"
     }
   ]
