@@ -1,9 +1,41 @@
 # GreenChat MJS Zero-LibC Parity Upgrade Queue
 
-Status as of `2026-12-25` (post-`cbb534a9` + W1/W2 parity upgrades):
-- **29/51 batches upgraded to real W1/W2 multi-mode pure-GS CLI parity** (`batch05`, `batch07`, `batch10`, `batch11`, `batch12`, `batch13`, `batch14`, `batch16`, `batch17`, `batch22`, `batch23`, `batch25`, `batch26`, `batch27`, `batch28`, `batch30`, `batch31`, `batch32`, `batch33`, `batch35`, `batch36`, `batch37`, `batch38`, `batch39`, `batch41`, `batch42`, `batch44`, `batch45`, `batch46`) — real `cli_argc()`/`cli_argv_byte()`/`cli_argv_ptr()`/`sys_write()`/`sys_exit()`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, `env -i PATH=""` verified, `SHA256SUMS` refreshed (`165` entries).
-- **22/51 batches remaining** as selftest-only stubs awaiting further parity upgrade (or `ABI v2` arbitrary-buffer `SYS_write` formatting / `SYS_read`).
+Status as of `2026-12-25` (post-`cbb534a9` + W1/W2/W3 parity upgrades on `W19` `88112d15`):
+- **48/51 batches upgraded to real W1/W2/W3 multi-mode pure-GS CLI parity** (29 from W1/W2 + 9 from W3 landed in `f7e5e60a`: `batch06`, `batch08`, `batch09`, `batch15`, `batch18`, `batch24`, `batch29`, `batch34`, `batch43` + 10 from W3-COMPLETE on `W19`: `batch01`, `batch02`, `batch03`, `batch04`, `batch19`, `batch20`, `batch40`, `batch47`, `batch48`, `batch49`) — real `cli_argc()`/`cli_argv_byte()`/`cli_argv_ptr()`/`sys_write()`/`sys_write_byte()`/`sys_write_i64()`/`sys_exit()`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, `env -i PATH=""` verified, `SHA256SUMS` refreshed (`165` entries).
+- **3/51 batches remaining** as crypto-blocked selftest kernels awaiting bitwise/hash primitives (`SHA-256` / `SHA-1` / `HMAC-SHA1`): `batch21` (`pow`), `batch50` (`solvency_merkle_sum`), `batch53` (`totp`).
 - **5 remaining `.c` files** (1,214 LOC total) cannot be rewritten under current `scripts/gs-build-cli.sh --require-cli` without losing real runtime semantics:
+
+## Upgraded in W3 / W3-COMPLETE (`88112d15`, +19 Batches -> 48/51)
+
+| Batch | Stem | Modes Verified (`env -i PATH=""`) | ELF64 Bytes | Status |
+| --- | --- | --- | ---: | --- |
+| `batch01` | `gs_greenchat_mjs_purchase_router` | `--selftest` (`8/8`), `--implied-slippage`, `--min-declared-slippage` | 30,182 | `W3_REAL_CLI` |
+| `batch02` | `gs_greenchat_mjs_capital_risk_gates` | `--selftest` (`6/6`), `--blocker-mask`, `--shadow-limit` | 27,734 | `W3_REAL_CLI` |
+| `batch03` | `gs_greenchat_mjs_dex_spot_costs` | `--selftest` (`4/4`), `--earmarked-fee`, `--total-budget` | 22,950 | `W3_REAL_CLI` |
+| `batch04` | `gs_greenchat_mjs_dex_spot_economics` | `--selftest` (`6/6`), `--reason`, `--min-contribution` | 21,398 | `W3_REAL_CLI` |
+| `batch06` | `gs_greenchat_mjs_yield_benchmark_shadow` | `--selftest`, `--readiness-mask`, `--row-mask` | — | `W3_REAL_CLI` |
+| `batch08` | `gs_greenchat_mjs_yield_margin_retention` | `--selftest`, `--blocker-mask`, `--residual` | — | `W3_REAL_CLI` |
+| `batch09` | `gs_greenchat_mjs_capital_liquidity_stress` | `--selftest`, `--max-safe`, `--verdict-mask` | — | `W3_REAL_CLI` |
+| `batch15` | `gs_greenchat_mjs_gusd_risk` | `--selftest`, `--eval` | — | `W3_REAL_CLI` |
+| `batch18` | `gs_greenchat_mjs_chain_destination` | `--selftest`, `--eval` | — | `W3_REAL_CLI` |
+| `batch19` | `gs_greenchat_mjs_conference_auth` | `--selftest` (`7/7`), `--url`, `--token` | 36,086 | `W3_REAL_CLI` |
+| `batch20` | `gs_greenchat_mjs_util_text` | `--selftest` (`6/6`), text/url helpers | 31,526 | `W3_REAL_CLI` |
+| `batch24` | `gs_greenchat_mjs_p2p_state` | `--selftest`, state transitions | 303,430 | `W3_REAL_CLI` |
+| `batch29` | `gs_greenchat_mjs_address_validate` | `--selftest`, validation modes | 13,750 | `W3_REAL_CLI` |
+| `batch34` | `gs_greenchat_mjs_asset_network` | `--selftest` (`7/7`), `--legacy-chain`, `--is-internal-gusd` | 25,942 | `W3_REAL_CLI` |
+| `batch40` | `gs_greenchat_mjs_qr_login_link` | `--selftest` (`7/7`), `--token`, `--verified` | 50,950 | `W3_REAL_CLI` |
+| `batch43` | `gs_greenchat_mjs_sticker_pack` | `--selftest`, validation modes | — | `W3_REAL_CLI` |
+| `batch47` | `gs_greenchat_mjs_device_label` | `--selftest` (`7/7`), `--label` | 43,814 | `W3_REAL_CLI` |
+| `batch48` | `gs_greenchat_mjs_netguard` | `--selftest` (`7/7`), `--check` (IPv4/IPv6 CIDR) | 43,222 | `W3_REAL_CLI` |
+| `batch49` | `gs_greenchat_mjs_diag_redact` | `--selftest` (`7/7`), `--sanitize`, `--mask`, `--redact` | 56,150 | `W3_REAL_CLI` |
+
+## Remaining 3 Crypto-Blocked Batches (Require Bitwise / Hash Primitives)
+
+| Batch | Stem | Required Primitive |
+| --- | --- | --- |
+| `batch21` | `gs_greenchat_mjs_pow` | `gs_sha256` (PoW leading-zero-bits) |
+| `batch50` | `gs_greenchat_mjs_solvency_merkle_sum` | `gs_sha256` (Merkle sum tree) |
+| `batch53` | `gs_greenchat_mjs_totp` | `sha1` + `hmac_sha1` + Base32 HOTP/TOTP |
 
 ## Upgraded to Real W1/W2 Multi-Mode Pure-GS CLI Parity (29/51)
 
