@@ -41,7 +41,7 @@
 40_asn1_der_len_class	ASN1DER	48	127	11
 41_pem_label_bounds	PEM	16	256	320
 42_x25519_mode_guard	X25519	1	8	40
-43_aead_mac_data_len	AEAD	13	25	80
+43_aead_mac_data_len	AEAD	13	25	64
 44_aes_gcm_sealed_size	AESGCM	1024	2	1072
 45_hmac_block_count	HMAC	64	5	133
 46_hkdf_okm_bounds	HKDF	128	64	96

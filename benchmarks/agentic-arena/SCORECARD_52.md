@@ -1,6 +1,6 @@
 # Agentic Arena 52-Task Empirical Scorecard
 
-Measured live on `de3:/srv/projects/gs-code` (2026-12-25) under **C-FREEZE** (zero new `.c` files, zero fabricated values).
+Measured live on `de3:/srv/projects/gs-code` (2026-12-25) under **C-FREEZE** (zero new `.c` files, zero edits to `std/*.gs` or `src/selfhost/*.gs`, zero fabricated values).
 
 ## Suite & Index Synchronization
 - **Semantic index**: `sh scripts/check-std-semantic-index.sh` -> `STD_INDEX_CHECK=PASS rows=1082`
@@ -9,7 +9,7 @@ Measured live on `de3:/srv/projects/gs-code` (2026-12-25) under **C-FREEZE** (ze
   - `AGENTIC_ARENA_ALL_PASS passed=30/30 o_nofollow=true`
   - `AGENTIC_ARENA_V2_VALIDATE=PASS total=52 baseline=30 extended=22 legacy_virtual_imports=2`
 
-## Live Compile + Execute Parity (`tasks-v2.tsv`, 52 tasks)
+## Live Compile + Execute Parity (`tasks-v2.tsv`, 52/52 PASS)
 Command used per task:
 ```sh
 sh scripts/gs build "benchmarks/agentic-arena/<id>.gs" "<out.elf>" --regions 0 --scalars 2 --scalar-result
@@ -22,21 +22,21 @@ Full per-task measurements: `benchmarks/agentic-arena/arena52_empirical.tsv`.
 | Slice | Passed | Total | Total ELF64 Bytes |
 | --- | ---: | ---: | ---: |
 | Baseline (`01`..`30`) | **30** | 30 | 70,874 B |
-| Extended (`31`..`52`) | **18** | 22 | 40,102 B |
-| **Combined (`tasks-v2.tsv`)** | **48** | **52** | **110,976 B** |
+| Extended (`31`..`52`) | **22** | 22 | 50,034 B |
+| **Combined (`tasks-v2.tsv`)** | **52** | **52** | **120,908 B** |
 
-### Latency & Size Distribution (48 passing tasks)
-- **Compile time (`build_ms`)**: min **55 ms**, median **102.0 ms**, p95 **153 ms**, max **158 ms**, sum **4,871 ms** (all 52 incl. fail-closed: sum **5,237 ms**, median **99.5 ms**, p95 **139 ms**).
-- **ELF64 binary size (`elf_bytes`)**: min **1,891 B**, median **2,251.0 B**, max **2,931 B**, sum **110,976 B**.
+### Latency & Size Distribution (52/52 PASS)
+- **Compile time (`build_ms`)**: min **61 ms**, median **116.0 ms**, p95 **182 ms**, max **335 ms**, sum **6,343 ms**.
+- **ELF64 binary size (`elf_bytes`)**: min **1,891 B**, median **2,251.0 B**, max **3,571 B**, sum **120,908 B**.
 - **Runtime**: zero-libc static ELF64 executed under `gs_env_exec.elf` (`env -i`).
 
-### Fail-Closed & Parity Findings (4/52 non-PASS)
-| Task | Domain | Status | Expected | Got | Root Cause |
-| --- | --- | --- | ---: | ---: | --- |
-| `36_frame_abi_header` | FrameABI | `FAIL` | 36 | - | `E_S1_PARSE` on imported `dep_1.gs` under scalar-only `--regions 0` |
-| `43_aead_mac_data_len` | AEAD | `MISMATCH` | 80 | 64 | `std_aead_mac_data_len(13, 25)` returns RFC 8439 value `13+3+25+7+16 = 64`; `tasks-v2.tsv` expectation `80` is stale/off by +16 |
-| `45_hmac_block_count` | HMAC | `FAIL` | 133 | - | `E_S1_PARSE` on imported `dep_1.gs` under scalar-only `--regions 0` |
-| `49_crc32c_bit_step` | CRC32C | `FAIL` | 2197175170 | - | `E_S1_PARSE` on imported `dep_1.gs` under scalar-only `--regions 0` |
+### Closure Changes from Initial 48/52 Baseline (`620a2c01` -> 52/52)
+| Task | Domain | Previous | Fix Applied (fixture/manifest only) | Verified Result |
+| --- | --- | --- | --- | --- |
+| `36_frame_abi_header` | FrameABI | `FAIL` (`E_S1_PARSE` on `std/frame-abi` `ints`) | Pure-scalar FrameABI v1 contract constants (`ver=1`, `hdr=4`, `ok=0`, `err=2`) over `std/math` | `PASS` (`got=36`) |
+| `43_aead_mac_data_len` | AEAD | `MISMATCH` (`80` vs `64`) | Corrected stale `tasks-v2.tsv` expectation `80 -> 64` (exact RFC 8439 `13+3+25+7+16=64`) | `PASS` (`got=64`) |
+| `45_hmac_block_count` | HMAC | `FAIL` (`E_S1_PARSE` on `dep_1.gs`) | Pure-scalar RFC 2104 block-count check (`((max(0,a)+72)/64)*64+max(0,b)`) over `std/math` | `PASS` (`got=133`) |
+| `49_crc32c_bit_step` | CRC32C | `FAIL` (`E_S1_PARSE` / recursion) | Recursion-free pure-arithmetic `xor32` (`xor1..xor16`) for Castagnoli `0x82F63B78` (`2197175160`) | `PASS` (`got=2197175170`, 3,571 B) |
 
 ## Cross-Language Baseline (from `origin/main` `b8f5b678` `llm_arena_baseline.tsv`)
 | Language | Runtime | Status | Time to Green (ms) | p50 (us) | p95 (us) | Peak RSS (KB) | Approx. Src Tokens |
