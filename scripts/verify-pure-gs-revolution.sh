@@ -294,7 +294,10 @@ else
     printf 'SELFHOST_FIXED_POINT=5/5_PASS cas=MISS total_s1_s5=%sB\n' "$S1_S5_TOTAL"
   else
     printf 'SELFHOST_FIXED_POINT=%s/5_FAIL total_s1_s5=%sB\n' "$FP_MATCHES" "$S1_S5_TOTAL"
-    cat "$TMP_DIR"/fp_*.res >&2 || true
+    for _fp_f in "$TMP_DIR"/fp_*.res; do
+      [ -f "$_fp_f" ] || continue
+      while IFS= read -r _fp_l || [ -n "$_fp_l" ]; do printf '%s\n' "$_fp_l" >&2; done < "$_fp_f"
+    done || true
   fi
 fi
 
@@ -431,7 +434,7 @@ for sf in "$TMP_DIR"/sz_*.txt; do
   [ "$v" -gt "$MAX_APP_ELF" ] && MAX_APP_ELF="$v"
 done
 for r in "$TMP_DIR"/app_*.res; do
-  [ -f "$r" ] && cat "$r"
+  [ -f "$r" ] && while IFS= read -r _r_l || [ -n "$_r_l" ]; do printf '%s\n' "$_r_l"; done < "$r"
 done
 
 # 6. Final certification by PURE-GS 10-SCALAR COMPILED ELF64 GATE (zero Python, zero Node, zero awk!)

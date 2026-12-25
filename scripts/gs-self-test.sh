@@ -487,5 +487,17 @@ assert_bin "cuelw15_1406" "$CUEL_W15_ELF" 1406 0 0 0 0 0 2 8 0 0 1 0 0 0 0 33 29
 assert_bin "cuelw15_1407" "$CUEL_W15_ELF" 1407 0 0 0 0 0 2 8 0 0 0 0 1 0 0 33 298
 assert_bin "cuelw15_1408" "$CUEL_W15_ELF" 1408 0 0 0 0 0 2 8 0 0 0 0 0 0 0 32 298
 
+# 33. gs_coreutils_elim_w16.elf (16q: 9 tests, 0 + 1421..1428)
+CUEL_W16_ELF="$BIN_DIR/gs_coreutils_elim_w16.elf"
+assert_bin "cuelw16_pass" "$CUEL_W16_ELF" 0    0 0 0 0 1 4 8 0 0 0 0 0 0 0 34 307
+assert_bin "cuelw16_1421" "$CUEL_W16_ELF" 1421 1 0 0 0 1 4 8 0 0 0 0 0 0 0 34 307
+assert_bin "cuelw16_1422" "$CUEL_W16_ELF" 1422 0 0 1 0 1 4 8 0 0 0 0 0 0 0 34 307
+assert_bin "cuelw16_1423" "$CUEL_W16_ELF" 1423 0 0 0 0 1 3 8 0 0 0 0 0 0 0 34 307
+assert_bin "cuelw16_1424" "$CUEL_W16_ELF" 1424 0 0 0 0 1 4 7 0 0 0 0 0 0 0 34 307
+assert_bin "cuelw16_1425" "$CUEL_W16_ELF" 1425 0 0 0 0 1 4 8 1 0 0 0 0 0 0 34 307
+assert_bin "cuelw16_1426" "$CUEL_W16_ELF" 1426 0 0 0 0 1 4 8 0 0 1 0 0 0 0 34 307
+assert_bin "cuelw16_1427" "$CUEL_W16_ELF" 1427 0 0 0 0 1 4 8 0 0 0 0 1 0 0 34 307
+assert_bin "cuelw16_1428" "$CUEL_W16_ELF" 1428 0 0 0 0 1 4 8 0 0 0 0 0 0 0 33 307
+
 printf 'GS_NATIVE_SELF_TEST=%s/%s_PASS (fail=%s)\n' "$PASS" "$((PASS + FAIL))" "$FAIL"
 [ "$FAIL" = "0" ] || exit 1

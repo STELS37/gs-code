@@ -53,7 +53,7 @@ sum_sizes() {
 copy_if_changed() {
   src="$1"; dst="$2"; mode="$3"
   [ -f "$src" ] || return 0
-  mkdir -p "$(dirname "$dst")"
+  mkdir -p "${dst%/*}"
   if [ -f "$dst" ]; then
     h1=$(sha256_file "$src")
     h2=$(sha256_file "$dst")
@@ -89,7 +89,7 @@ if [ "$DO_SYNC" = "1" ]; then
     fi
   done
   if [ -n "$STACK_DIR" ]; then
-    STACK_TAG=$(basename "$STACK_DIR")
+    STACK_TAG="${STACK_DIR##*/}"
     [ -f "$STACK_DIR/bin/gs_launcher_p2.elf" ] && copy_if_changed "$STACK_DIR/bin/gs_launcher_p2.elf" selfhost-pure-gs/bin/gs_launcher_p2.elf 755
     for b in \
       native-source-inventory-builder-linux.elf \
@@ -126,7 +126,7 @@ if [ "$DO_SYNC" = "1" ]; then
         return 0
       fi
       copy_if_changed "$f" "$dst" 644
-      echo "SYNC_APP $name <- $(basename "$f")"
+      echo "SYNC_APP $name <- ${f##*/}"
       return 0
     done
   }

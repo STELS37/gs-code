@@ -4721,6 +4721,14 @@ fn gc169_guard_ext_v169(prev:int, ma:int, pc:int, flags:int, ext_flags:int, ext2
   (ext2_flags < 0 ? 90659 :
     prev))));
 
+fn gc170_guard_ext_v170(prev:int, lt:int, rt:int, ns:int, ma:int, pc:int, wts:int) -> int =
+  prev >= 90581 && prev <= 90659 ? prev :
+  (ma > 100000 && ma <= 500000 && pc > 1000 && pc <= 5000 ? 90660 :
+  (ns > wts && (ns - wts) > 43200000 && (ns - wts) <= 86400000 && pc > 100 ? 90661 :
+  (lt == rt && lt > 1000000000 && ns > lt && (ns - lt) > 3600000 && (ns - lt) <= 43200000 ? 90662 :
+  (ma == 1 && pc > 500 && pc <= 1000 ? 90663 :
+    prev))));
+
 fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int, ext9_flags:int, ext10_flags:int) -> int =
   lt < 0 ? 90648 :
   (rt < 0 ? 90649 :
@@ -4737,4 +4745,5 @@ fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext
   let p166 = gc166_guard_ext_v166(p164, ma, pc) in
   let p167 = gc167_guard_ext_v167(p166, lt, rt, ns, wts) in
   let p168 = gc168_guard_ext_v168(p167, lt, rt, ns, ma, pc, wts) in
-  gc169_guard_ext_v169(p168, ma, pc, flags, ext_flags, ext2_flags))));
+  let p169 = gc169_guard_ext_v169(p168, ma, pc, flags, ext_flags, ext2_flags) in
+  gc170_guard_ext_v170(p169, lt, rt, ns, ma, pc, wts))));
