@@ -422,10 +422,10 @@ fn tp_sh_lca_step(a:int,i:int,s:ints) -> int =
 fn tp_sh_lca_done(res:int) -> bool =
   let r1=(res/4096)-1,r2=(res%4096)-1 in r1==r2 || r1==-1 || r2==-1;
 fn tp_sh_lca_more(s:ints,res:int) -> int =
-  tp_sh_lca_done(res) ? res : iterate(tp_sh_lca_step,240,res,s);
+  tp_sh_lca_done(res) ? res : iterate(tp_sh_lca_step,224,res,s);
 fn tp_sh_lca(s:ints,b1:int,b2:int) -> int =
   b1==0 ? b2 : b2==0 ? b1 : b1==b2 ? b1 : b1==-1 || b2==-1 ? -1 :
-  let res=tp_sh_lca_more(s,iterate(tp_sh_lca_step,16,(b1+1)*4096+(b2+1),s)) in
+  let res=tp_sh_lca_more(s,iterate(tp_sh_lca_step,32,(b1+1)*4096+(b2+1),s)) in
   let r1=(res/4096)-1,r2=(res%4096)-1 in
   r1==r2 ? r1 : -1;
 fn tp_sh_merge(s:ints,x:int,lo:int,id:int,blk:int) -> ints

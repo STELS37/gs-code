@@ -29,9 +29,23 @@ fn rs_tref(g:ints,i:int,op:int,ref:int,count:int) -> int =
   ref>=0 && ref+1<count && rs_tok(g,ref,0)==4 ? ref+1 :
   op>=4&&op<=5 ? rs_hop4(g,rs_hop4(g,ref,count),count) : ref;
 fn rs_set_if(s:ints,c:bool,idx:int,v:int) -> ints ensures ints_len(result)==ints_len(s) = c ? ints_set(s,idx,v) : s;
+fn rs_trap_wl_add(s:ints,trap:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let old=rs_get(s,1048576+trap),s1=ints_set(s,1048576+trap,old+1) in
+    old!=0 ? s1 :
+    let wc=rs_get(s1,1249998) in
+    wc<1024 ? rs_set2(s1,1248576+wc,trap,1249998,wc+1) : ints_set(s1,1249998,1025);
+fn rs_br_wl_add(s:ints,i:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let bc=rs_get(s,1249999) in
+    bc<65536 ? rs_set2(s,1250000+bc,i,1249999,bc+1) : ints_set(s,1249999,65537);
 fn rs_mark_tgt(s:ints,i:int,g:ints) -> ints ensures ints_len(result)==ints_len(s) =
- let ib=4+5*i,op=rs_get(g,ib),count=rs_get(g,1),ref=rs_get(g,ib+3),trap=rs_get(g,ib+2),tb=(4+5*count)+4*op,tref=(op>=4 && op<=5 ? rs_tref(g,i,op,ref,count) : ref),ok=op>=0 && op<=307 && (op<22 || op>29 || op==26) in
- rs_set_if(rs_set_if(s,ok && (op!=5 || rs_is_and5(g,i,op,ref,count)==0) && rs_get(g,tb+2)>=0 && op!=300 && op!=301 && tref>=0 && tref<count,262144+tref,1),ok && (rs_get(g,tb+3)>=0 || op==303) && trap>=0 && trap<count,262144+trap,1);
+ let ib=4+5*i,op=rs_get(g,ib) in
+ op!=0 && op!=4 && op!=5 && op!=12 && op!=13 && op!=40 && op!=54 && op!=303 ? s :
+ let count=rs_get(g,1),ref=rs_get(g,ib+3),trap=rs_get(g,ib+2),tb=(4+5*count)+4*op,tref=(op>=4 && op<=5 ? rs_tref(g,i,op,ref,count) : ref) in
+ let s1=rs_set_if(rs_set_if(s,(op!=5 || rs_is_and5(g,i,op,ref,count)==0) && rs_get(g,tb+2)>=0 && tref>=0 && tref<count,262144+tref,1),rs_get(g,tb+3)>=0 && trap>=0 && trap<count,262144+trap,1) in
+ let s2=(op==4 || op==5 || op==12 || op==13 || op==303 ? rs_br_wl_add(s1,i) : s1) in
+ op==303 && trap>=0 && trap<count ? rs_trap_wl_add(s2,trap) : s2;
 fn rs_is_66_as_pair(s:ints,g:ints,i:int,count:int) -> int =
   i+2<count && rs_tg(s,i+1)==0 && rs_tg(s,i+2)==0 &&
   rs_tok(g,i+1,0)==66 && rs_tok(g,i+1,2)==0 &&
@@ -108,11 +122,22 @@ fn rs_span_chk(s:ints,i:int,g:ints,op:int,at:int,n:int,j:int,t:int,h:int,count:i
         nop=can_nxt__97069==1 ? rs_tok(g,i+1,0) : -1,
         f_66_as=rs_f66as_calc(s,i,g,op,count,ref,trap,x,nop)
     in rs_span_go2(s,i,g,op,h,count,ne0,f_66_as,can_nxt__97069,nop,x));
+fn rs_span_3233_fast(s:ints,i:int,g:ints,op:int,h:int,x:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let el=(x<4 ? (x==0 ? 1 : 2) : x<=15 ? 3 : 6),
+        praw=(i>0 ? rs_rw(s,i-1) : 0),
+        f_prev=((praw & 16777215)>=4194304 ? 1 : 0),
+        f_66_as=(op==32 && i>0 && ((praw >> 25) & 1)==1 && (rs_tok(g,i-1,0)==126 || rs_tok(g,i-1,0)==83) ? 1 : 0),
+        ne=(f_66_as==1 ? 0 : el-f_prev) in
+    ne<0 || h+el>=1835008 ? rs_bad(s) :
+    ints_set(rs_set2(s,16+i,h+(f_prev==1?2097152:0)+(f_66_as==1?33554432:0),1,h+ne),15,0);
 fn rs_span(s:ints,i:int,g:ints) -> ints
   ensures ints_len(result)==ints_len(s)
   = rs_get(s,0)!=1 ? s :
-    let count=rs_get(g,1),ib=4+5*i,op=rs_get(g,ib),tb=(4+5*count)+4*op in
-    rs_span_chk(s,i,g,op,rs_get(g,tb),rs_get(g,tb+1),rs_get(g,tb+2),rs_get(g,tb+3),rs_get(s,1),count,rs_get(g,ib+3),rs_get(g,ib+2),rs_get(g,ib+1));
+    let count=rs_get(g,1),ib=4+5*i,op=rs_get(g,ib),x=rs_get(g,ib+1),h=rs_get(s,1) in
+    (op==32 || op==33) && h>=0 && x>=0 && x<=1024 ? rs_span_3233_fast(s,i,g,op,h,x) :
+    let tb=(4+5*count)+4*op in
+    rs_span_chk(s,i,g,op,rs_get(g,tb),rs_get(g,tb+1),rs_get(g,tb+2),rs_get(g,tb+3),h,count,rs_get(g,ib+3),rs_get(g,ib+2),x);
 
 fn rs_byte(x:int,i:int) -> int =
   let y=(x<(-2147483648) || x>2147483647 ? 0 : x) in
@@ -181,6 +206,19 @@ fn rs_trap_best0(s:ints,i:int) -> ints
     c==0 ? s :
     c>rs_get(s,15) ? rs_s4(s,12,rs_get(s,15)>rs_get(s,12)?rs_get(s,15):rs_get(s,12),i,rs_get(s,15)>rs_get(s,12)?rs_get(s,13):rs_get(s,14),c) :
     c>rs_get(s,12) ? rs_set2(s,12,c,14,i) : s;
+fn rs_trap_best_wl_one(s:ints,y:int,c:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let c0=rs_get(s,15),y0=rs_get(s,13),c1=rs_get(s,12),y1=rs_get(s,14) in
+    c>c0 || (c==c0 && y<y0) ? rs_s4(s,12,c0>c1 || (c0==c1 && y0<y1)?c0:c1,y,c0>c1 || (c0==c1 && y0<y1)?y0:y1,c) :
+    c>c1 || (c==c1 && y<y1) ? rs_set2(s,12,c,14,y) : s;
+fn rs_trap_best_wl(s:ints,k:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let y=rs_get(s,1248576+k),c=rs_get(s,1048576+y) in
+    c==0 ? s : rs_trap_best_wl_one(s,y,c);
+fn rs_trap_best(s:ints,count:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let wc=rs_get(s,1249998) in
+    wc<=1024 ? iterate(rs_trap_best_wl,wc,s) : iterate(rs_trap_best0,count,s);
 
 fn rs_emit_rodata_lea(s:ints,p:int,x:int,rbase:int) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -310,11 +348,21 @@ fn rs_write_go(s:ints,i:int,g:ints,op:int,x:int,y:int,ref:int,raw:int,p:int,sk:i
         j=jt-p-(i32e==1?(sh==1?9:13):op==303?(sh==1?6:10):sh==1?(op==4 && p814==0?5:2):(p814==1?6:t2-sk+4)),
         t=(t3>=0 || op==303 || op==40 || op==54 ? (rs_rw(s,y) & 2097151) : 0)-p-(op==303?(x<=15?21:24)+(f124?0:4):t3-sk+4)
     in rs_write_op(rs_s3(rs_s4(s,4,at,p,a,b),8,x,j,t),i,g,op,raw,n,sk,dr);
+fn rs_write_3233_fast(s:ints,op:int,x:int,p:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = x<4 ? (x==0 ? ints_set(s,262144+p,op==32?83:91) : rs_b2(s,262144+p,65,(op==32?83:91)+x)) :
+    (let a=-8*(x+1) in a>=-128 ? ints_set(rs_b2(s,262144+p,op==33?143:255,op==33?69:117),262144+p+2,256+a) :
+    rs_put_i32(rs_b2(s,262144+p,op==33?143:255,(op==33?69:117)+64),262144+p+2,a));
+fn rs_write_66_fast(s:ints,a:int,dr:int,p:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let o=262144+p in rs_dr_set(rs_b2(s,o,106,a),o,dr,2,2,89);
 fn rs_write(s:ints,i:int,g:ints) -> ints
   ensures ints_len(result)==ints_len(s)
   = rs_get(s,0)!=1 ? s :
-    let raw=rs_rw(s,i),ib=4+5*i in
-    rs_write_go(s,i,g,rs_get(g,ib),rs_get(g,ib+1),rs_get(g,ib+2),rs_get(g,ib+3),raw,(raw & 2097151),((raw >> 21) & 1),((raw >> 22) & 3));
+    let raw=rs_rw(s,i),ib=4+5*i,op=rs_get(g,ib),p=(raw & 2097151),sk=((raw >> 21) & 1),dr=((raw >> 22) & 3) in
+    (op==32 || op==33) && sk==0 ? rs_write_3233_fast(s,op,rs_get(g,ib+1),p) :
+    op==66 && sk==0 && ((raw >> 25) & 1)==0 && rs_get(g,ib+2)==0 && rs_get(g,ib+1)>=0 && rs_get(g,ib+1)<=127 && (dr==0 || (dr==2 && rs_get(g,ib+1)>=1)) ? rs_write_66_fast(s,rs_get(g,ib+1),dr,p) :
+    rs_write_go(s,i,g,op,rs_get(g,ib+1),rs_get(g,ib+2),rs_get(g,ib+3),raw,p,sk,dr);
 
 fn rs_publish_go(s:ints,entry:int,g:ints,pfrom:int,plen:int,rbase:int) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -368,15 +416,19 @@ fn rs_reoff(s:ints,i:int,g:ints) -> ints
 fn rs_reoff_fix(s:ints) -> ints
   ensures ints_len(result)==ints_len(s)
   = let oe=rs_get(s,15),dd=rs_get(s,1) in ints_set(s,1,oe-dd);
+fn rs_mark_short_wl(s:ints,k:int,g:ints) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = rs_mark_short(s,rs_get(s,1250000+k),g);
 fn rs_sh_pass(s:ints,count:int,g:ints) -> ints
   ensures ints_len(result)==ints_len(s)
   = rs_get(s,0)!=1 || rs_get(s,15)==0 ? s :
-    let s_m=iterate(rs_mark_short,count,ints_set(s,15,0),g) in
+    let bc=rs_get(s,1249999),
+        s_m=(bc<=65536 ? iterate(rs_mark_short_wl,bc,ints_set(s,15,0),g) : iterate(rs_mark_short,count,ints_set(s,15,0),g)) in
     rs_get(s_m,15)==0 ? s_m :
     rs_reoff_fix(iterate(rs_reoff,count,rs_set2(s_m,15,rs_get(s_m,1),1,0),g));
 fn rs_run_passes(s:ints,count:int,entry:int,g:ints) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let s0=iterate(rs_span,count,ints_set(iterate(rs_mark_tgt,count,iterate(rs_trap_best0,count,iterate(rs_trap_cnt,count,rs_s4(ints_set(rs_b2(s,0,1,0),3,0),12,0,-1,-1,0),g)),g),15,0),g)
+  = let s0=iterate(rs_span,count,ints_set(rs_trap_best(iterate(rs_mark_tgt,count,rs_s4(ints_set(rs_b2(s,0,1,0),3,0),12,0,-1,-1,0),g),count),15,0),g)
     in rs_after_span(rs_sh_pass(rs_sh_pass(rs_sh_pass(ints_set(s0,15,1),count,g),count,g),count,g),count,entry,g);
 
 fn gs_lower_record_ops_native(s:ints,g:ints) -> ints
