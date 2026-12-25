@@ -58,6 +58,22 @@ test('chained text_concat (8 ops) succeeds inside default zero-libc arena', () =
   assert.equal(out.readBigInt64LE(0), 17n);
 });
 
+test('zero-libc text_concat scratch arena enforces exact 120 B usable boundary (128 B - 8 B cursor)', () => {
+  // Default --regions 0 passes esi=128 to el_emit_mid (required by tf_gate_b extent == 4*owner).
+  // After the 8 B bump cursor at [rdi], 120 B are usable; 121 B traps cleanly with rc=3.
+  // Lifting this limit requires widening el_emit_mid and tf_gate_b together.
+  const ok120 = compileAndRun(`fn main() -> int = text_len(text_concat("${'a'.repeat(60)}", "${'b'.repeat(60)}"));`, {
+    regions: 0, scalars: 0, scalarResult: true,
+  });
+  assert.equal(ok120.out.readBigInt64LE(0), 120n);
+  assert.throws(
+    () => compileAndRun(`fn main() -> int = text_len(text_concat("${'a'.repeat(60)}", "${'b'.repeat(61)}"));`, {
+      regions: 0, scalars: 0, scalarResult: true,
+    }),
+    (err) => err && err.status === 3,
+  );
+});
+
 test('text_len returns literal byte length', () => {
   const { out } = compileAndRun('fn main() -> int = text_len("hello world");');
   assert.equal(out.length, 8);
