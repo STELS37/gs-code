@@ -3979,6 +3979,97 @@ static int gs_cidr6_contains(uint64_t nhi, uint64_t nlo, uint64_t ahi, uint64_t 
   return (nhi == ahi && ((nlo >> (128 - plen)) == (alo >> (128 - plen)))) ? 1 : 0;
 }
 
+
+/* 112. std/seccomp_bpf_insn.gs */
+static int gs_scbpf_len(int64_t n) { return (n < 1 || n > 4096) ? -1 : 0; }
+static int gs_scbpf_ld_abs(int64_t k) { return (k < 0 || k > 60 || (k & 3) != 0) ? -2 : 0; }
+static int gs_scbpf_jmp(int64_t pc, int64_t jt, int64_t jf, int64_t n) {
+  return (pc < 0 || jt < 0 || jf < 0 || pc + 1 + jt >= n || pc + 1 + jf >= n) ? -3 : 0;
+}
+static int gs_scbpf_ret(int64_t act) {
+  return (act == 0 || act == 0x7fff0000LL || act == 0x00050000LL || act == 0x00030000LL) ? 0 : -4;
+}
+
+/* 113. std/netlink_hdr.gs */
+static int gs_nl_validate(int64_t len, int64_t flags, int64_t avail) {
+  if (flags < 0 || flags > 65535) return -4;
+  if (len < 16 || len > 65536) return -1;
+  if ((len & 3) != 0) return -2;
+  if (avail < len) return -3;
+  return 0;
+}
+
+/* 114. std/pcap_pkt_hdr.gs */
+static int gs_pcap_global(uint64_t m, int vmaj, int vmin, int64_t snap) {
+  if (m != 0xa1b2c3d4ULL && m != 0xa1b23c4dULL) return -1;
+  if (vmaj != 2 || vmin != 4) return -2;
+  if (snap <= 0 || snap > 262144) return -3;
+  return 0;
+}
+static int gs_pcap_pkt(int64_t incl, int64_t orig, int64_t snap, int64_t sub, int nsec) {
+  if (incl < 0 || orig < 0 || incl > orig || incl > snap) return -4;
+  if (sub < 0 || (nsec ? sub >= 1000000000LL : sub >= 1000000LL)) return -4;
+  return 0;
+}
+
+/* 115. std/ssh_pkt_framing.gs */
+static int gs_ssh_validate(int64_t plen, int64_t pad, int64_t bsz) {
+  if (plen < 12 || plen > 35000) return -1;
+  if (pad < 4 || pad > 255 || pad >= plen) return -2;
+  if (bsz != 8 && bsz != 16) return -3;
+  if (((4 + plen) % bsz) != 0) return -3;
+  return 0;
+}
+
+/* 116. std/smtp_line_parse.gs */
+static int gs_smtp_line(int64_t len, int emb_crlf) {
+  if (emb_crlf) return -3;
+  if (len < 2 || len > 512) return -1;
+  return 0;
+}
+static int gs_smtp_reply(int64_t code, int64_t sep, int64_t len) {
+  if (len < 5 || len > 512) return -1;
+  if (code < 200 || code > 599) return -2;
+  if (sep != ' ' && sep != '-') return -2;
+  return 0;
+}
+
+/* 117. std/imap_tag_parse.gs */
+static int gs_imap_tag(int64_t tlen, int bad_ch) {
+  if (tlen < 1 || tlen > 64) return -1;
+  if (bad_ch) return -2;
+  return 0;
+}
+static int gs_imap_lit(int64_t len) {
+  return (len < 0 || len > 67108864LL) ? -3 : 0;
+}
+static int gs_imap_tag_ch(int ch) {
+  return (ch > 32 && ch < 127 && ch != '(' && ch != ')' && ch != '{' &&
+          ch != '%' && ch != '*' && ch != '"' && ch != '\\' && ch != '+') ? 1 : 0;
+}
+
+/* 118. std/toml_key_scan.gs */
+static int gs_tomlk_bare_ch(int ch) {
+  return ((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') ||
+          (ch >= '0' && ch <= '9') || ch == '_' || ch == '-') ? 1 : 0;
+}
+static int gs_tomlk_validate(int64_t klen, int64_t depth, int bare_ok) {
+  if (depth < 1 || depth > 16) return -3;
+  if (klen < 1 || klen > 128) return -1;
+  if (!bare_ok) return -2;
+  return 0;
+}
+
+/* 119. std/pe_coff_hdr.gs */
+static int gs_pe_validate(int64_t mz, int64_t lfanew, int64_t sig, int64_t mach, int64_t nsec, int64_t fsz) {
+  if (mz != 0x5a4d) return -1;
+  if (lfanew < 64 || lfanew + 24 > fsz) return -3;
+  if (sig != 0x00004550) return -2;
+  if (mach != 0x014c && mach != 0x8664 && mach != 0xaa64) return -4;
+  if (nsec < 1 || nsec > 96) return -5;
+  return 0;
+}
+
 static void run_selftest(void) {
   /* 1. std/fmt checks */
   check(std_fmt_hex_nibble(0) == '0', "fmt_hex_nibble_0");
@@ -5494,6 +5585,103 @@ static void run_selftest(void) {
   check(gs_cidr6_contains(0x20010db800000000ULL, 0, 0x20010db800000000ULL, 0xff, 120) == 1, "cidr6_v120_match");
   check(gs_cidr6_contains(0x20010db800000000ULL, 0, 0x20010db800000000ULL, 0x100, 120) == 0, "cidr6_v120_miss");
   check(gs_cidr6_contains(0, 0, 0, 0, 129) == -1, "cidr6_reject_plen_129");
+
+
+  /* 112. std/seccomp_bpf_insn.gs */
+  check(gs_scbpf_len(16) == 0, "scbpf_len_ok");
+  check(gs_scbpf_len(0) == -1, "scbpf_len_reject_zero");
+  check(gs_scbpf_len(4097) == -1, "scbpf_len_reject_oob");
+  check(gs_scbpf_ld_abs(0) == 0, "scbpf_ld_nr_ok");
+  check(gs_scbpf_ld_abs(4) == 0, "scbpf_ld_arch_ok");
+  check(gs_scbpf_ld_abs(2) == -2, "scbpf_ld_reject_unaligned");
+  check(gs_scbpf_ld_abs(64) == -2, "scbpf_ld_reject_oob");
+  check(gs_scbpf_jmp(0, 1, 2, 10) == 0, "scbpf_jmp_ok");
+  check(gs_scbpf_jmp(8, 1, 0, 10) == -3, "scbpf_jmp_reject_oob");
+  check(gs_scbpf_ret(0x7fff0000LL) == 0, "scbpf_ret_allow");
+  check(gs_scbpf_ret(0) == 0, "scbpf_ret_kill");
+  check(gs_scbpf_ret(123) == -4, "scbpf_ret_reject_bad");
+
+  /* 113. std/netlink_hdr.gs */
+  check(gs_nl_validate(16, 0, 16) == 0, "nl_valid_min");
+  check(gs_nl_validate(32, 0x0101, 64) == 0, "nl_valid_req");
+  check(gs_nl_validate(12, 0, 64) == -1, "nl_reject_short");
+  check(gs_nl_validate(18, 0, 64) == -2, "nl_reject_unaligned");
+  check(gs_nl_validate(32, 0, 31) == -3, "nl_reject_trunc");
+  check(gs_nl_validate(16, 70000, 64) == -4, "nl_reject_flags");
+
+  /* 114. std/pcap_pkt_hdr.gs */
+  check(gs_pcap_global(0xa1b2c3d4ULL, 2, 4, 65535) == 0, "pcap_glob_usec_ok");
+  check(gs_pcap_global(0xa1b23c4dULL, 2, 4, 262144) == 0, "pcap_glob_nsec_ok");
+  check(gs_pcap_global(0xdeadbeefULL, 2, 4, 65535) == -1, "pcap_glob_reject_magic");
+  check(gs_pcap_global(0xa1b2c3d4ULL, 2, 3, 65535) == -2, "pcap_glob_reject_ver");
+  check(gs_pcap_global(0xa1b2c3d4ULL, 2, 4, 0) == -3, "pcap_glob_reject_snap0");
+  check(gs_pcap_pkt(100, 150, 65535, 999999, 0) == 0, "pcap_pkt_usec_ok");
+  check(gs_pcap_pkt(151, 150, 65535, 0, 0) == -4, "pcap_pkt_reject_incl_gt_orig");
+  check(gs_pcap_pkt(100, 150, 65535, 1000000, 0) == -4, "pcap_pkt_reject_usec_oob");
+
+  /* 115. std/ssh_pkt_framing.gs */
+  check(gs_ssh_validate(12, 4, 8) == 0, "ssh_valid_min_8");
+  check(gs_ssh_validate(28, 8, 16) == 0, "ssh_valid_16");
+  check(gs_ssh_validate(11, 4, 8) == -1, "ssh_reject_short");
+  check(gs_ssh_validate(35004, 4, 8) == -1, "ssh_reject_over_max");
+  check(gs_ssh_validate(12, 3, 8) == -2, "ssh_reject_pad_short");
+  check(gs_ssh_validate(13, 4, 8) == -3, "ssh_reject_unaligned");
+
+  /* 116. std/smtp_line_parse.gs */
+  check(gs_smtp_line(40, 0) == 0, "smtp_line_ok");
+  check(gs_smtp_line(513, 0) == -1, "smtp_line_reject_513");
+  check(gs_smtp_line(40, 1) == -3, "smtp_line_reject_crlf");
+  check(gs_smtp_reply(250, ' ', 12) == 0, "smtp_reply_250_ok");
+  check(gs_smtp_reply(250, '-', 12) == 0, "smtp_reply_250_cont");
+  check(gs_smtp_reply(199, ' ', 12) == -2, "smtp_reply_reject_199");
+  check(gs_smtp_reply(250, ':', 12) == -2, "smtp_reply_reject_sep");
+
+  /* 117. std/imap_tag_parse.gs */
+  check(gs_imap_tag(4, 0) == 0, "imap_tag_ok");
+  check(gs_imap_tag(0, 0) == -1, "imap_tag_reject_empty");
+  check(gs_imap_tag(65, 0) == -1, "imap_tag_reject_65");
+  check(gs_imap_tag(4, 1) == -2, "imap_tag_reject_bad_ch");
+  check(gs_imap_tag_ch('A') == 1, "imap_tag_ch_alpha");
+  check(gs_imap_tag_ch('*') == 0, "imap_tag_ch_reject_star");
+  check(gs_imap_tag_ch(' ') == 0, "imap_tag_ch_reject_space");
+  check(gs_imap_lit(1024) == 0, "imap_lit_ok");
+  check(gs_imap_lit(67108865LL) == -3, "imap_lit_reject_oob");
+
+  /* 118. std/toml_key_scan.gs */
+  check(gs_tomlk_bare_ch('a') == 1, "tomlk_alpha_ok");
+  check(gs_tomlk_bare_ch('_') == 1, "tomlk_under_ok");
+  check(gs_tomlk_bare_ch('-') == 1, "tomlk_dash_ok");
+  check(gs_tomlk_bare_ch('.') == 0, "tomlk_reject_dot");
+  check(gs_tomlk_validate(8, 2, 1) == 0, "tomlk_valid_ok");
+  check(gs_tomlk_validate(0, 2, 1) == -1, "tomlk_reject_empty");
+  check(gs_tomlk_validate(8, 17, 1) == -3, "tomlk_reject_depth17");
+  check(gs_tomlk_validate(8, 2, 0) == -2, "tomlk_reject_bad_char");
+
+  /* 119. std/pe_coff_hdr.gs */
+  check(gs_pe_validate(0x5a4d, 128, 0x00004550, 0x8664, 5, 4096) == 0, "pe_valid_x64");
+  check(gs_pe_validate(0x5a4d, 128, 0x00004550, 0x014c, 3, 4096) == 0, "pe_valid_i386");
+  check(gs_pe_validate(0x5a4d, 128, 0x00004550, 0xaa64, 4, 4096) == 0, "pe_valid_arm64");
+  check(gs_pe_validate(0x4d5a, 128, 0x00004550, 0x8664, 5, 4096) == -1, "pe_reject_mz");
+  check(gs_pe_validate(0x5a4d, 63, 0x00004550, 0x8664, 5, 4096) == -3, "pe_reject_lfanew_low");
+  check(gs_pe_validate(0x5a4d, 4090, 0x00004550, 0x8664, 5, 4096) == -3, "pe_reject_lfanew_oob");
+  check(gs_pe_validate(0x5a4d, 128, 0x0000454c, 0x8664, 5, 4096) == -2, "pe_reject_sig");
+  check(gs_pe_validate(0x5a4d, 128, 0x00004550, 0x0200, 5, 4096) == -4, "pe_reject_machine");
+  check(gs_pe_validate(0x5a4d, 128, 0x00004550, 0x8664, 97, 4096) == -5, "pe_reject_sec97");
+
+
+  /* Extra boundary checks for STD880 */
+  check(gs_scbpf_len(4096) == 0, "scbpf_len_max_4096");
+  check(gs_scbpf_ld_abs(60) == 0, "scbpf_ld_max_60");
+  check(gs_scbpf_ret(0x00050000LL) == 0, "scbpf_ret_errno");
+  check(gs_scbpf_ret(0x00030000LL) == 0, "scbpf_ret_trap");
+  check(gs_nl_validate(65536, 65535, 65536) == 0, "nl_valid_max");
+  check(gs_nl_validate(65540, 0, 70000) == -1, "nl_reject_over_max");
+  check(gs_pcap_pkt(100, 100, 65535, 999999999, 1) == 0, "pcap_pkt_nsec_max_ok");
+  check(gs_pcap_pkt(100, 100, 65535, 1000000000, 1) == -4, "pcap_pkt_reject_nsec_oob");
+  check(gs_ssh_validate(28, 255, 8) == -2, "ssh_reject_pad_ge_len");
+  check(gs_smtp_reply(599, ' ', 10) == 0, "smtp_reply_599_ok");
+  check(gs_smtp_reply(600, ' ', 10) == -2, "smtp_reply_reject_600");
+  check(gs_tomlk_validate(128, 16, 1) == 0, "tomlk_valid_max_exact");
 
   /* Verify O_NOFOLLOW constant */
   check(GS_O_NOFOLLOW == 0400000, "o_nofollow_flag");
