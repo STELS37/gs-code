@@ -878,4 +878,11 @@ if [ -x "$ZLG_DIR/gs_verify_native_subsystems_gate.elf" ]; then
     echo "GS_NATIVE_SUBSYSTEMS_GATE=FAIL"
   fi
 fi
+if [ -x "$ZLG_DIR/gs_verify_office_managers_gate.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_office_managers_gate.elf" --root "$ROOT" >/dev/null 2>&1; then
+    echo "GS_OFFICE_MANAGERS_GATE=PASS"
+  else
+    echo "GS_OFFICE_MANAGERS_GATE=FAIL"
+  fi
+fi
 echo "=== READ AGENTS.md FOR FULL CONTEXT & SAFETY FENCES ==="
