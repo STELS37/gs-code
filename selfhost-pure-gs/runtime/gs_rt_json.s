@@ -1,0 +1,642 @@
+.intel_syntax noprefix
+.text
+
+# Zero-libc Strict JSON Parser (fail-closed on duplicate keys) + Canonical Serializer
+#
+# Error codes:
+#   0  = OK
+#  -1  = Unexpected EOF / invalid syntax
+#  -2  = Duplicate object key (fail-closed)
+#  -3  = Max nesting depth exceeded (> 32)
+#  -4  = Unescaped control char (< 0x20) or invalid escape sequence
+#  -5  = Trailing non-whitespace garbage after root value
+#  -6  = Arena overflow during serialization / key tracking
+#  -7  = Object key count exceeded (> 64 keys per object)
+#
+# Uses caller-supplied bounded Arena (24B) for temporary key spans during duplicate check.
+# Key span record = 16 bytes { const uint8_t *ptr; uint64_t len; }
+
+.global gs_json_validate_strict
+.global gs_json_emit_str
+.global gs_json_emit_kv_str
+.global gs_json_emit_kv_i64
+
+.extern gs_arena_append_bytes
+.extern gs_arena_append_u8
+.extern gs_arena_append_i64_dec
+.extern gs_slice_eq
+
+# int64_t gs_json_validate_strict(const uint8_t *buf, uint64_t len, Arena *scratch)
+# Validates strict RFC 8259 JSON with fail-closed duplicate-key rejection.
+gs_json_validate_strict:
+    push rbx
+    push r12
+    push r13
+    push r14
+    push r15
+    sub rsp, 16
+    mov r12, rdi            # base
+    mov r13, rsi            # len
+    mov r14, rdx            # scratch Arena*
+    xor r15d, r15d          # pos = 0
+    xor ebx, ebx            # depth = 0
+    mov qword ptr [r14 + 16], 0 # reset scratch arena
+
+    call .j_skip_ws
+    call .j_parse_value
+    test rax, rax
+    jnz .jvs_ret
+    call .j_skip_ws
+    cmp r15, r13
+    je .jvs_ok
+    mov rax, -5             # trailing garbage
+    jmp .jvs_ret
+.jvs_ok:
+    xor eax, eax
+.jvs_ret:
+    add rsp, 16
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    pop rbx
+    ret
+
+# internal: advance r15 over ASCII whitespace (space, tab, LF, CR)
+.j_skip_ws:
+.jsw_loop:
+    cmp r15, r13
+    jge .jsw_done
+    movzx eax, byte ptr [r12 + r15]
+    cmp al, 0x20
+    je .jsw_adv
+    cmp al, 0x09
+    je .jsw_adv
+    cmp al, 0x0A
+    je .jsw_adv
+    cmp al, 0x0D
+    je .jsw_adv
+    jmp .jsw_done
+.jsw_adv:
+    inc r15
+    jmp .jsw_loop
+.jsw_done:
+    ret
+
+# internal: parse one strict JSON value; returns 0 or negative error code
+.j_parse_value:
+    cmp r15, r13
+    jge .jpv_eof
+    movzx eax, byte ptr [r12 + r15]
+    cmp al, 0x7B            # '{'
+    je .j_parse_object
+    cmp al, 0x5B            # '['
+    je .j_parse_array
+    cmp al, 0x22            # '"'
+    je .j_parse_string_val
+    cmp al, 0x74            # 't' -> true
+    je .j_parse_true
+    cmp al, 0x66            # 'f' -> false
+    je .j_parse_false
+    cmp al, 0x6E            # 'n' -> null
+    je .j_parse_null
+    cmp al, 0x2D            # '-'
+    je .j_parse_number
+    sub al, 0x30
+    cmp al, 9
+    jbe .j_parse_number
+.jpv_eof:
+    mov rax, -1
+    ret
+
+.j_parse_true:
+    mov rax, r13
+    sub rax, r15
+    cmp rax, 4
+    jl .jpv_eof
+    cmp dword ptr [r12 + r15], 0x65757274 # "true"
+    jne .jpv_eof
+    add r15, 4
+    xor eax, eax
+    ret
+
+.j_parse_false:
+    mov rax, r13
+    sub rax, r15
+    cmp rax, 5
+    jl .jpv_eof
+    cmp dword ptr [r12 + r15], 0x736C6166 # "fals"
+    jne .jpv_eof
+    cmp byte ptr [r12 + r15 + 4], 0x65    # 'e'
+    jne .jpv_eof
+    add r15, 5
+    xor eax, eax
+    ret
+
+.j_parse_null:
+    mov rax, r13
+    sub rax, r15
+    cmp rax, 4
+    jl .jpv_eof
+    cmp dword ptr [r12 + r15], 0x6C6C756E # "null"
+    jne .jpv_eof
+    add r15, 4
+    xor eax, eax
+    ret
+
+.j_parse_number:
+    # optional '-'
+    cmp byte ptr [r12 + r15], 0x2D
+    jne .jpn_int
+    inc r15
+    cmp r15, r13
+    jge .jpv_eof
+.jpn_int:
+    movzx eax, byte ptr [r12 + r15]
+    cmp al, 0x30            # leading zero
+    je .jpn_zero
+    sub al, 0x31
+    cmp al, 8               # '1'..'9'
+    ja .jpv_eof
+    inc r15
+.jpn_digits:
+    cmp r15, r13
+    jge .jpn_ok
+    movzx eax, byte ptr [r12 + r15]
+    sub al, 0x30
+    cmp al, 9
+    ja .jpn_frac
+    inc r15
+    jmp .jpn_digits
+.jpn_zero:
+    inc r15
+.jpn_frac:
+    cmp r15, r13
+    jge .jpn_ok
+    cmp byte ptr [r12 + r15], 0x2E # '.'
+    jne .jpn_exp
+    inc r15
+    cmp r15, r13
+    jge .jpv_eof
+    movzx eax, byte ptr [r12 + r15]
+    sub al, 0x30
+    cmp al, 9
+    ja .jpv_eof
+.jpn_fdig:
+    inc r15
+    cmp r15, r13
+    jge .jpn_ok
+    movzx eax, byte ptr [r12 + r15]
+    sub al, 0x30
+    cmp al, 9
+    jbe .jpn_fdig
+.jpn_exp:
+    cmp r15, r13
+    jge .jpn_ok
+    movzx eax, byte ptr [r12 + r15]
+    cmp al, 0x65            # 'e'
+    je .jpn_exp_go
+    cmp al, 0x45            # 'E'
+    jne .jpn_ok
+.jpn_exp_go:
+    inc r15
+    cmp r15, r13
+    jge .jpv_eof
+    movzx eax, byte ptr [r12 + r15]
+    cmp al, 0x2B            # '+'
+    je .jpn_esgn
+    cmp al, 0x2D            # '-'
+    jne .jpn_edig0
+.jpn_esgn:
+    inc r15
+    cmp r15, r13
+    jge .jpv_eof
+.jpn_edig0:
+    movzx eax, byte ptr [r12 + r15]
+    sub al, 0x30
+    cmp al, 9
+    ja .jpv_eof
+.jpn_edig:
+    inc r15
+    cmp r15, r13
+    jge .jpn_ok
+    movzx eax, byte ptr [r12 + r15]
+    sub al, 0x30
+    cmp al, 9
+    jbe .jpn_edig
+.jpn_ok:
+    xor eax, eax
+    ret
+
+# internal: parse JSON string starting at r15 ('"').
+# On success: rax=0, rcx=raw_content_start_offset, rdx=raw_content_len (including escapes).
+.j_parse_string_raw:
+    cmp r15, r13
+    jge .jps_eof
+    cmp byte ptr [r12 + r15], 0x22
+    jne .jps_eof
+    inc r15
+    mov rcx, r15            # content start
+.jps_loop:
+    cmp r15, r13
+    jge .jps_eof
+    movzx eax, byte ptr [r12 + r15]
+    cmp al, 0x22            # closing '"'
+    je .jps_end
+    cmp al, 0x20            # unescaped control char
+    jb .jps_ctrl
+    cmp al, 0x5C            # '\'
+    jne .jps_next
+    inc r15
+    cmp r15, r13
+    jge .jps_eof
+    movzx eax, byte ptr [r12 + r15]
+    cmp al, 0x22            # \"
+    je .jps_next
+    cmp al, 0x5C            # \\
+    je .jps_next
+    cmp al, 0x2F            # \/
+    je .jps_next
+    cmp al, 0x62            # \b
+    je .jps_next
+    cmp al, 0x66            # \f
+    je .jps_next
+    cmp al, 0x6E            # \n
+    je .jps_next
+    cmp al, 0x72            # \r
+    je .jps_next
+    cmp al, 0x74            # \t
+    je .jps_next
+    cmp al, 0x75            # \uXXXX
+    jne .jps_ctrl
+    # verify 4 hex digits
+    mov rax, r13
+    sub rax, r15
+    cmp rax, 5
+    jl .jps_ctrl
+    mov r8d, 4
+.jps_hex:
+    inc r15
+    movzx eax, byte ptr [r12 + r15]
+    cmp al, 0x30
+    jb .jps_ctrl
+    cmp al, 0x39
+    jbe .jps_hex_ok
+    or al, 0x20             # tolower
+    cmp al, 0x61
+    jb .jps_ctrl
+    cmp al, 0x66
+    ja .jps_ctrl
+.jps_hex_ok:
+    dec r8d
+    jnz .jps_hex
+.jps_next:
+    inc r15
+    jmp .jps_loop
+.jps_end:
+    mov rdx, r15
+    sub rdx, rcx
+    inc r15                 # consume closing '"'
+    xor eax, eax
+    ret
+.jps_ctrl:
+    mov rax, -4
+    ret
+.jps_eof:
+    mov rax, -1
+    ret
+
+.j_parse_string_val:
+    call .j_parse_string_raw
+    ret
+
+.j_parse_array:
+    cmp ebx, 32
+    jge .jpa_depth
+    inc ebx
+    inc r15                 # consume '['
+    call .j_skip_ws
+    cmp r15, r13
+    jge .jpa_eof
+    cmp byte ptr [r12 + r15], 0x5D # empty array ']'
+    je .jpa_close
+.jpa_elem:
+    call .j_parse_value
+    test rax, rax
+    jnz .jpa_ret
+    call .j_skip_ws
+    cmp r15, r13
+    jge .jpa_eof
+    movzx eax, byte ptr [r12 + r15]
+    cmp al, 0x2C            # ','
+    je .jpa_comma
+    cmp al, 0x5D            # ']'
+    je .jpa_close
+    mov rax, -1
+    jmp .jpa_ret
+.jpa_comma:
+    inc r15
+    call .j_skip_ws
+    jmp .jpa_elem
+.jpa_close:
+    inc r15
+    xor eax, eax
+.jpa_ret:
+    dec ebx
+    ret
+.jpa_depth:
+    mov rax, -3
+    ret
+.jpa_eof:
+    mov rax, -1
+    dec ebx
+    ret
+
+.j_parse_object:
+    cmp ebx, 32
+    jge .jpo_depth
+    inc ebx
+    inc r15                 # consume '{'
+    push rbp
+    mov rbp, rsp
+    sub rsp, 16
+    mov rax, [r14 + 16]     # save scratch arena pos
+    mov [rbp - 8], rax      # base_pos of key table for this object
+    mov qword ptr [rbp - 16], 0 # key_count = 0
+
+    call .j_skip_ws
+    cmp r15, r13
+    jge .jpo_eof
+    cmp byte ptr [r12 + r15], 0x7D # empty object '}'
+    je .jpo_close
+
+.jpo_kv:
+    call .j_parse_string_raw
+    test rax, rax
+    jnz .jpo_ret
+    # key span is (r12 + rcx, rdx)
+    mov r8, r12
+    add r8, rcx             # key_ptr
+    mov r9, rdx             # key_len
+
+    # Duplicate check against [rbp-16] existing keys in scratch arena starting at [rbp-8]
+    mov r10, [rbp - 16]     # count
+    mov r11, [r14]
+    add r11, [rbp - 8]      # key_table base
+    xor edi, edi
+.jpo_dup_loop:
+    cmp rdi, r10
+    jge .jpo_key_ok
+    push rdi
+    push r8
+    push r9
+    push r10
+    push r11
+    shl rdi, 4
+    mov rdx, [r11 + rdi]    # prev_ptr
+    mov rcx, [r11 + rdi + 8] # prev_len
+    mov rdi, r8
+    mov rsi, r9
+    call gs_slice_eq
+    pop r11
+    pop r10
+    pop r9
+    pop r8
+    pop rdi
+    test rax, rax
+    jnz .jpo_dup
+    inc rdi
+    jmp .jpo_dup_loop
+
+.jpo_key_ok:
+    cmp r10, 64
+    jge .jpo_too_many
+    # record (key_ptr, key_len) into scratch arena
+    mov rax, [r14 + 16]
+    lea rcx, [rax + 16]
+    cmp rcx, [r14 + 8]
+    ja .jpo_oom
+    mov [r14 + 16], rcx
+    mov r11, [r14]
+    mov [r11 + rax], r8
+    mov [r11 + rax + 8], r9
+    inc qword ptr [rbp - 16]
+
+    call .j_skip_ws
+    cmp r15, r13
+    jge .jpo_eof
+    cmp byte ptr [r12 + r15], 0x3A # ':'
+    jne .jpo_eof
+    inc r15
+    call .j_skip_ws
+    call .j_parse_value
+    test rax, rax
+    jnz .jpo_ret
+    call .j_skip_ws
+    cmp r15, r13
+    jge .jpo_eof
+    movzx eax, byte ptr [r12 + r15]
+    cmp al, 0x2C            # ','
+    je .jpo_comma
+    cmp al, 0x7D            # '}'
+    je .jpo_close
+    mov rax, -1
+    jmp .jpo_ret
+.jpo_comma:
+    inc r15
+    call .j_skip_ws
+    jmp .jpo_kv
+.jpo_close:
+    inc r15
+    xor eax, eax
+    jmp .jpo_ret
+.jpo_dup:
+    mov rax, -2
+    jmp .jpo_ret
+.jpo_too_many:
+    mov rax, -7
+    jmp .jpo_ret
+.jpo_oom:
+    mov rax, -6
+    jmp .jpo_ret
+.jpo_eof:
+    mov rax, -1
+.jpo_ret:
+    mov rcx, [rbp - 8]
+    mov [r14 + 16], rcx     # restore scratch arena pos (pop key table)
+    add rsp, 16
+    pop rbp
+    dec ebx
+    ret
+.jpo_depth:
+    mov rax, -3
+    ret
+
+# int64_t gs_json_emit_str(Arena *a, const uint8_t *s, uint64_t len)
+# Appends canonical RFC 8259 quoted & escaped JSON string. Returns 0 or -1/-6.
+gs_json_emit_str:
+    push rbx
+    push r12
+    push r13
+    push r14
+    mov r12, rdi            # Arena*
+    mov r13, rsi            # s
+    mov r14, rdx            # len
+    xor ebx, ebx            # idx
+    mov rdi, r12
+    mov sil, 0x22           # '"'
+    call gs_arena_append_u8
+    test rax, rax
+    js .jes_err
+.jes_loop:
+    cmp rbx, r14
+    jge .jes_end
+    movzx eax, byte ptr [r13 + rbx]
+    cmp al, 0x22            # '"' -> \"
+    je .jes_esc_q
+    cmp al, 0x5C            # '\' -> \\
+    je .jes_esc_bs
+    cmp al, 0x0A            # LF -> \n
+    je .jes_esc_n
+    cmp al, 0x0D            # CR -> \r
+    je .jes_esc_r
+    cmp al, 0x09            # TAB -> \t
+    je .jes_esc_t
+    cmp al, 0x20            # reject unescaped control chars
+    jb .jes_err_ctrl
+    mov rdi, r12
+    mov sil, al
+    call gs_arena_append_u8
+    test rax, rax
+    js .jes_err
+    inc rbx
+    jmp .jes_loop
+.jes_esc_q:
+    mov sil, 0x5C
+    mov rdi, r12
+    call gs_arena_append_u8
+    test rax, rax
+    js .jes_err
+    mov sil, 0x22
+    mov rdi, r12
+    call gs_arena_append_u8
+    test rax, rax
+    js .jes_err
+    inc rbx
+    jmp .jes_loop
+.jes_esc_bs:
+    mov sil, 0x5C
+    mov rdi, r12
+    call gs_arena_append_u8
+    test rax, rax
+    js .jes_err
+    mov sil, 0x5C
+    mov rdi, r12
+    call gs_arena_append_u8
+    test rax, rax
+    js .jes_err
+    inc rbx
+    jmp .jes_loop
+.jes_esc_n:
+    mov sil, 0x5C
+    mov rdi, r12
+    call gs_arena_append_u8
+    test rax, rax
+    js .jes_err
+    mov sil, 0x6E
+    mov rdi, r12
+    call gs_arena_append_u8
+    test rax, rax
+    js .jes_err
+    inc rbx
+    jmp .jes_loop
+.jes_esc_r:
+    mov sil, 0x5C
+    mov rdi, r12
+    call gs_arena_append_u8
+    test rax, rax
+    js .jes_err
+    mov sil, 0x72
+    mov rdi, r12
+    call gs_arena_append_u8
+    test rax, rax
+    js .jes_err
+    inc rbx
+    jmp .jes_loop
+.jes_esc_t:
+    mov sil, 0x5C
+    mov rdi, r12
+    call gs_arena_append_u8
+    test rax, rax
+    js .jes_err
+    mov sil, 0x74
+    mov rdi, r12
+    call gs_arena_append_u8
+    test rax, rax
+    js .jes_err
+    inc rbx
+    jmp .jes_loop
+.jes_end:
+    mov rdi, r12
+    mov sil, 0x22           # closing '"'
+    call gs_arena_append_u8
+    jmp .jes_out
+.jes_err_ctrl:
+    mov rax, -4
+    jmp .jes_out
+.jes_err:
+    mov rax, -6
+.jes_out:
+    pop r14
+    pop r13
+    pop r12
+    pop rbx
+    ret
+
+# int64_t gs_json_emit_kv_str(Arena *a, const uint8_t *k, uint64_t klen, const uint8_t *v, uint64_t vlen)
+gs_json_emit_kv_str:
+    push r12
+    push r13
+    push r14
+    mov r12, rdi
+    mov r13, rcx
+    mov r14, r8
+    call gs_json_emit_str
+    test rax, rax
+    js .jekvs_out
+    mov rdi, r12
+    mov sil, 0x3A           # ':'
+    call gs_arena_append_u8
+    test rax, rax
+    js .jekvs_out
+    mov rdi, r12
+    mov rsi, r13
+    mov rdx, r14
+    call gs_json_emit_str
+.jekvs_out:
+    pop r14
+    pop r13
+    pop r12
+    ret
+
+# int64_t gs_json_emit_kv_i64(Arena *a, const uint8_t *k, uint64_t klen, int64_t val)
+gs_json_emit_kv_i64:
+    push r12
+    push r13
+    mov r12, rdi
+    mov r13, rcx
+    call gs_json_emit_str
+    test rax, rax
+    js .jekvi_out
+    mov rdi, r12
+    mov sil, 0x3A           # ':'
+    call gs_arena_append_u8
+    test rax, rax
+    js .jekvi_out
+    mov rdi, r12
+    mov rsi, r13
+    call gs_arena_append_i64_dec
+.jekvi_out:
+    pop r13
+    pop r12
+    ret
