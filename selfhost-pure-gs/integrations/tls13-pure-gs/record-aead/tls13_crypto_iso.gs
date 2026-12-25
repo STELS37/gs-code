@@ -14,6 +14,10 @@
 fn iso_u8(s:ints, o:int) -> int = ints_get(s, o, 0) & 255;
 fn iso_w8(s:ints, o:int, v:int) -> ints = ints_set(s, o, v & 255);
 fn iso_m32(x:int) -> int = x & 4294967295;
+fn iso_i32(x:int) -> int =
+  let v = x & 4294967295 in v >= 2147483648 ? v - 4294967296 : v;
+fn iso_get_u32(s:ints, o:int, d:int) -> int = ints_get(s, o, d) & 4294967295;
+fn iso_set_u32(s:ints, o:int, v:int) -> ints = ints_set(s, o, iso_i32(v));
 
 fn iso_copy_step(s:ints, i:int, src:int, dst:int) -> ints =
   ints_set(s, dst + i, ints_get(s, src + i, 0) & 255);
@@ -58,82 +62,82 @@ fn iso_rotl32(x:int, n:int) -> int =
 // =========================================================================
 fn sha_init_k0(s:ints) -> ints =
   ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s,
-    144, 1116352408), 145, 1899447441), 146, 3049323471), 147, 3921009573),
-    148, 961987163),  149, 1508970993), 150, 2453635748), 151, 2870763221);
+    144, 1116352408), 145, 1899447441), 146, -1245643825), 147, -373957723),
+    148, 961987163),  149, 1508970993), 150, -1841331548), 151, -1424204075);
 fn sha_init_k1(s:ints) -> ints =
   ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s,
-    152, 3624381080), 153, 310598401),  154, 607225278),  155, 1426881987),
-    156, 1925078388), 157, 2162078206), 158, 2614888103), 159, 3248222580);
+    152, -670586216), 153, 310598401),  154, 607225278),  155, 1426881987),
+    156, 1925078388), 157, -2132889090), 158, -1680079193), 159, -1046744716);
 fn sha_init_k2(s:ints) -> ints =
   ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s,
-    160, 3835390401), 161, 4022224774), 162, 264347078),  163, 604807628),
+    160, -459576895), 161, -272742522), 162, 264347078),  163, 604807628),
     164, 770255983),  165, 1249150122), 166, 1555081692), 167, 1996064986);
 fn sha_init_k3(s:ints) -> ints =
   ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s,
-    168, 2554220882), 169, 2821834349), 170, 2952996808), 171, 3210313671),
-    172, 3336571891), 173, 3584528711), 174, 113926993),  175, 338241895);
+    168, -1740746414), 169, -1473132947), 170, -1341970488), 171, -1084653625),
+    172, -958395405), 173, -710438585), 174, 113926993),  175, 338241895);
 fn sha_init_k4(s:ints) -> ints =
   ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s,
     176, 666307205),  177, 773529912),  178, 1294757372), 179, 1396182291),
-    180, 1695183700), 181, 1986661051), 182, 2177026350), 183, 2456956037);
+    180, 1695183700), 181, 1986661051), 182, -2117940946), 183, -1838011259);
 fn sha_init_k5(s:ints) -> ints =
   ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s,
-    184, 2730485921), 185, 2820302411), 186, 3259730800), 187, 3345764771),
-    188, 3516065817), 189, 3600352804), 190, 4094571909), 191, 275423344);
+    184, -1564481375), 185, -1474664885), 186, -1035236496), 187, -949202525),
+    188, -778901479), 189, -694614492), 190, -200395387), 191, 275423344);
 fn sha_init_k6(s:ints) -> ints =
   ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s,
     192, 430227734),  193, 506948616),  194, 659060556),  195, 883997877),
     196, 958139571),  197, 1322822218), 198, 1537002063), 199, 1747873779);
 fn sha_init_k7(s:ints) -> ints =
   ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s,
-    200, 1955562222), 201, 2024104815), 202, 2227730452), 203, 2361852424),
-    204, 2428436474), 205, 2756734187), 206, 3204031479), 207, 3329325298);
+    200, 1955562222), 201, 2024104815), 202, -2067236844), 203, -1933114872),
+    204, -1866530822), 205, -1538233109), 206, -1090935817), 207, -965641998);
 
 fn sha_init_h(s:ints) -> ints =
   ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s,
-    0, 1779033703), 1, 3144134277), 2, 1013904242), 3, 2773480762),
-    4, 1359893119), 5, 2600822924), 6, 528734635),  7, 1541459225);
+    0, 1779033703), 1, -1150833019), 2, 1013904242), 3, -1521486534),
+    4, 1359893119), 5, -1694144372), 6, 528734635),  7, 1541459225);
 
 fn sha_init(s:ints) -> ints =
   sha_init_h(sha_init_k7(sha_init_k6(sha_init_k5(sha_init_k4(sha_init_k3(sha_init_k2(sha_init_k1(sha_init_k0(s)))))))));
 
 fn sha_load_w_step(s:ints, i:int) -> ints =
-  ints_set(s, 16 + i, iso_load_be32(s, 80 + i * 4));
+  iso_set_u32(s, 16 + i, iso_load_be32(s, 80 + i * 4));
 
 fn sha_ext_w_step(s:ints, idx:int) -> ints =
   let i = idx + 16 in
-  let w15 = ints_get(s, 16 + i - 15, 0) in
-  let w2  = ints_get(s, 16 + i - 2, 0) in
-  let w16 = ints_get(s, 16 + i - 16, 0) in
-  let w7  = ints_get(s, 16 + i - 7, 0) in
+  let w15 = iso_get_u32(s, 16 + i - 15, 0) in
+  let w2  = iso_get_u32(s, 16 + i - 2, 0) in
+  let w16 = iso_get_u32(s, 16 + i - 16, 0) in
+  let w7  = iso_get_u32(s, 16 + i - 7, 0) in
   let s0 = iso_rotr32(w15, 7) ^ iso_rotr32(w15, 18) ^ (w15 >> 3) in
   let s1 = iso_rotr32(w2, 17) ^ iso_rotr32(w2, 19) ^ (w2 >> 10) in
-  ints_set(s, 16 + i, (w16 + s0 + w7 + s1) & 4294967295);
+  iso_set_u32(s, 16 + i, (w16 + s0 + w7 + s1) & 4294967295);
 
 fn sha_round_step(s:ints, i:int) -> ints =
-  let a = ints_get(s, 8, 0) in
-  let b = ints_get(s, 9, 0) in
-  let c = ints_get(s, 10, 0) in
-  let d = ints_get(s, 11, 0) in
-  let e = ints_get(s, 12, 0) in
-  let f = ints_get(s, 13, 0) in
-  let g = ints_get(s, 14, 0) in
-  let h = ints_get(s, 15, 0) in
+  let a = iso_get_u32(s, 8, 0) in
+  let b = iso_get_u32(s, 9, 0) in
+  let c = iso_get_u32(s, 10, 0) in
+  let d = iso_get_u32(s, 11, 0) in
+  let e = iso_get_u32(s, 12, 0) in
+  let f = iso_get_u32(s, 13, 0) in
+  let g = iso_get_u32(s, 14, 0) in
+  let h = iso_get_u32(s, 15, 0) in
   let S1 = iso_rotr32(e, 6) ^ iso_rotr32(e, 11) ^ iso_rotr32(e, 25) in
   let ch = (e & f) ^ ((e ^ 4294967295) & g) in
-  let t1 = (h + S1 + ch + ints_get(s, 144 + i, 0) + ints_get(s, 16 + i, 0)) & 4294967295 in
+  let t1 = (h + S1 + ch + iso_get_u32(s, 144 + i, 0) + iso_get_u32(s, 16 + i, 0)) & 4294967295 in
   let S0 = iso_rotr32(a, 2) ^ iso_rotr32(a, 13) ^ iso_rotr32(a, 22) in
   let maj = (a & b) ^ (a & c) ^ (b & c) in
   let t2 = (S0 + maj) & 4294967295 in
-  ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s,
+  iso_set_u32(iso_set_u32(iso_set_u32(iso_set_u32(iso_set_u32(iso_set_u32(iso_set_u32(iso_set_u32(s,
     15, g), 14, f), 13, e), 12, (d + t1) & 4294967295),
     11, c), 10, b), 9, a),  8, (t1 + t2) & 4294967295);
 
 fn sha_copy_h_to_v(s:ints, i:int) -> ints =
-  ints_set(s, 8 + i, ints_get(s, i, 0));
+  iso_set_u32(s, 8 + i, iso_get_u32(s, i, 0));
 
 fn sha_add_v_to_h(s:ints, i:int) -> ints =
-  ints_set(s, i, (ints_get(s, i, 0) + ints_get(s, 8 + i, 0)) & 4294967295);
+  iso_set_u32(s, i, (iso_get_u32(s, i, 0) + iso_get_u32(s, 8 + i, 0)) & 4294967295);
 
 fn sha_compress_blk(s:ints) -> ints =
   let s0 = iterate(sha_load_w_step, 16, s) in
@@ -160,7 +164,7 @@ fn sha_blk_loop_step(s:ints, bi:int, msg_off:int, msg_len:int, total_len:int) ->
   sha_compress_blk(iterate(sha_fill_blk_step, 64, s, msg_off, msg_len, bi * 64, total_len));
 
 fn sha_emit_step(s:ints, i:int, out_off:int) -> ints =
-  iso_store_be32(s, out_off + i * 4, ints_get(s, i, 0));
+  iso_store_be32(s, out_off + i * 4, iso_get_u32(s, i, 0));
 
 fn sha_run_blocks(s:ints, msg_off:int, msg_len:int, nblk:int, out_off:int) -> ints =
   let s1 = iterate(sha_blk_loop_step, nblk, s, msg_off, msg_len, nblk * 64) in
@@ -214,10 +218,10 @@ fn iso_hkdf_expand(s:ints, prk_off:int, info_off:int, info_len:int, out_len:int,
 // RFC 8439 §2.3-2.4 ChaCha20 (s[1536..1791])
 // =========================================================================
 fn cc_qround(s:ints, a:int, b:int, c:int, d:int) -> ints =
-  let va = ints_get(s, 1552 + a, 0) in
-  let vb = ints_get(s, 1552 + b, 0) in
-  let vc = ints_get(s, 1552 + c, 0) in
-  let vd = ints_get(s, 1552 + d, 0) in
+  let va = iso_get_u32(s, 1552 + a, 0) in
+  let vb = iso_get_u32(s, 1552 + b, 0) in
+  let vc = iso_get_u32(s, 1552 + c, 0) in
+  let vd = iso_get_u32(s, 1552 + d, 0) in
   let a1 = (va + vb) & 4294967295 in
   let d1 = iso_rotl32(vd ^ a1, 16) in
   let c1 = (vc + d1) & 4294967295 in
@@ -226,7 +230,7 @@ fn cc_qround(s:ints, a:int, b:int, c:int, d:int) -> ints =
   let d2 = iso_rotl32(d1 ^ a2, 8) in
   let c2 = (c1 + d2) & 4294967295 in
   let b2 = iso_rotl32(b1 ^ c2, 7) in
-  ints_set(ints_set(ints_set(ints_set(s, 1552 + a, a2), 1552 + b, b2), 1552 + c, c2), 1552 + d, d2);
+  iso_set_u32(iso_set_u32(iso_set_u32(iso_set_u32(s, 1552 + a, a2), 1552 + b, b2), 1552 + c, c2), 1552 + d, d2);
 
 fn cc_dbl_round(s:ints, i:int) -> ints =
   let s0 = cc_qround(s, 0, 4, 8, 12) in
@@ -239,20 +243,20 @@ fn cc_dbl_round(s:ints, i:int) -> ints =
   cc_qround(s6, 3, 4, 9, 14);
 
 fn cc_copy_init_to_work(s:ints, i:int) -> ints =
-  ints_set(s, 1552 + i, ints_get(s, 1536 + i, 0));
+  iso_set_u32(s, 1552 + i, iso_get_u32(s, 1536 + i, 0));
 
 fn cc_add_init_emit(s:ints, i:int, out_off:int) -> ints =
-  let v = (ints_get(s, 1552 + i, 0) + ints_get(s, 1536 + i, 0)) & 4294967295 in
+  let v = (iso_get_u32(s, 1552 + i, 0) + iso_get_u32(s, 1536 + i, 0)) & 4294967295 in
   iso_store_le32(s, out_off + i * 4, v);
 
 fn cc_load_key_step(s:ints, i:int, key_off:int) -> ints =
-  ints_set(s, 1536 + 4 + i, iso_load_le32(s, key_off + i * 4));
+  iso_set_u32(s, 1536 + 4 + i, iso_load_le32(s, key_off + i * 4));
 
 fn iso_chacha20_block(s:ints, key_off:int, counter:int, nonce_off:int, out_off:int) -> ints =
-  let s0 = ints_set(ints_set(ints_set(ints_set(s,
+  let s0 = iso_set_u32(iso_set_u32(iso_set_u32(iso_set_u32(s,
     1536, 1634760805), 1537, 857760878), 1538, 2036477234), 1539, 1797285236) in
   let s1 = iterate(cc_load_key_step, 8, s0, key_off) in
-  let s2 = ints_set(ints_set(ints_set(ints_set(s1,
+  let s2 = iso_set_u32(iso_set_u32(iso_set_u32(iso_set_u32(s1,
     1548, counter & 4294967295),
     1549, iso_load_le32(s1, nonce_off)),
     1550, iso_load_le32(s1, nonce_off + 4)),
@@ -294,10 +298,10 @@ fn poly_init_key(s:ints, key_off:int) -> ints =
   let s1 = ints_set(ints_set(ints_set(ints_set(s0,
     1806, r1 * 5), 1807, r2 * 5), 1808, r3 * 5), 1809, r4 * 5) in
   let s2 = ints_set(ints_set(ints_set(ints_set(s1,
-    1797, iso_load_le32(s1, key_off + 16)),
-    1798, iso_load_le32(s1, key_off + 20)),
-    1799, iso_load_le32(s1, key_off + 24)),
-    1800, iso_load_le32(s1, key_off + 28)) in
+    1797, iso_i32(iso_load_le32(s1, key_off + 16))),
+    1798, iso_i32(iso_load_le32(s1, key_off + 20))),
+    1799, iso_i32(iso_load_le32(s1, key_off + 24))),
+    1800, iso_i32(iso_load_le32(s1, key_off + 28))) in
   ints_set(ints_set(ints_set(ints_set(ints_set(s2,
     1801, 0), 1802, 0), 1803, 0), 1804, 0), 1805, 0);
 
@@ -379,10 +383,10 @@ fn poly_finish(s:ints, tag_off:int) -> ints =
   let w2 = ((f2 >> 12) | (f3 << 14)) & 4294967295 in
   let w3 = ((f3 >> 18) | (f4 << 8)) & 4294967295 in
   // Add s_key mod 2^128
-  let p0 = w0 + ints_get(s, 1797, 0) in let pc0 = p0 >> 32 in
-  let p1 = w1 + ints_get(s, 1798, 0) + pc0 in let pc1 = p1 >> 32 in
-  let p2 = w2 + ints_get(s, 1799, 0) + pc1 in let pc2 = p2 >> 32 in
-  let p3 = w3 + ints_get(s, 1800, 0) + pc2 in
+  let p0 = w0 + iso_get_u32(s, 1797, 0) in let pc0 = p0 >> 32 in
+  let p1 = w1 + iso_get_u32(s, 1798, 0) + pc0 in let pc1 = p1 >> 32 in
+  let p2 = w2 + iso_get_u32(s, 1799, 0) + pc1 in let pc2 = p2 >> 32 in
+  let p3 = w3 + iso_get_u32(s, 1800, 0) + pc2 in
   iso_store_le32(iso_store_le32(iso_store_le32(iso_store_le32(s,
     tag_off, p0), tag_off + 4, p1), tag_off + 8, p2), tag_off + 12, p3);
 
