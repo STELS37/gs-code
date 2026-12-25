@@ -17,10 +17,17 @@ fi
 GS_CODE_ROOT="$ROOT" "$DIR/universal-std-hello/smoke.sh"
 rm -f "$DIR/universal-std-hello/universal-std-hello.elf"
 
+# 1b. Verify multi-module std-service-pilot (http1, json, sha256, storage, service-kit, datetime)
+rm -f "$DIR/std-service-pilot/std-service-pilot.elf"
+GS_CODE_ROOT="$ROOT" "$DIR/std-service-pilot/build.sh"
+GS_CODE_ROOT="$ROOT" "$DIR/std-service-pilot/smoke.sh"
+rm -f "$DIR/std-service-pilot/std-service-pilot.elf"
+
 # 2. Verify transitive std/ import resolution (0 cycles) for migrated examples
 CHECKED=0
 for _ex in \
   "$DIR/universal-std-hello/main.gs" \
+  "$DIR/std-service-pilot/main.gs" \
   "$DIR/native-json/sum.gs" \
   "$DIR/native-http-service.gs" \
   "$DIR/native-dns.gs"

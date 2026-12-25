@@ -53,7 +53,38 @@ What this automatically does (zero Node, zero Python, zero libc):
 
 ---
 
-## 4. Mandatory Verification Before Landing
+## 4. Minimal Service Migration Template (`import std/...` + `scripts/gs build`)
+
+All **45/45** canonical platform modules live in `std/manifest.tsv`. New services compose `import std/...` directly instead of duplicating logic or adding entries to `apps/pure-gs/`:
+
+```gs
+import std/http1
+import std/json
+import std/sha256
+import std/storage
+import std/service-kit
+import std/datetime
+
+fn app_main(payload_bytes:int, year:int) -> int =
+  let status = sk_http_gate(1, 2, 1, payload_bytes, 4096) in
+  status == 200
+    ? (status + std_http1_is_keepalive(1, 0) + std_json_arena_words(4) +
+       std_sha256_padded_bytes(payload_bytes) + std_storage_min_object_bytes(payload_bytes) +
+       std_dt_is_leap_year(year))
+    : status;
+```
+
+Build & verify in one command (reference: `examples/std-service-pilot/`, `5,187 B` zero-libc ELF64, 10 transitive modules):
+
+```sh
+sh scripts/gs build examples/std-service-pilot/main.gs /tmp/pilot.elf --regions 0 --scalars 2 --scalar-result
+sh examples/smoke-std-examples.sh
+sh scripts/gs verify-all
+```
+
+---
+
+## 5. Mandatory Verification Before Landing
 
 1. `sh scripts/gs-doctor.sh` — must pass `GS_SUBSYSTEMS_SHA256`, `GS_MANIFEST_ABI_SYNC`, `GS_UNIVERSAL_PLATFORM_GATE`, and `GS_DOCTOR_GATE_RC=0`.
 2. `sh scripts/gs contracts` — pure-POSIX runner for `SHA256SUMS` + all 10 zero-libc contract gates (including `native-crypto-zero-libc --selftest` 18/18).
