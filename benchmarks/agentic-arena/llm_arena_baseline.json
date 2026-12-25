@@ -364,12 +364,20 @@
     "build_err": 0,
     "patch_roundtrip": "PASS",
     "arena_runner_contract": {
-      "elf_bytes": 3075,
-      "sha256": "a6152ae743e6f4f3bbd8c8c0d64ab54e2f5407372a75e9393801f3581ed4e324",
-      "passed": 6,
-      "total": 6,
-      "env_empty": true,
-      "status": "PASS"
+      "elf_bytes": 2566,
+      "sha256": "7a9457dde8bb4cd1c020d84e1d43a98300e6f90551b69153635bde005343ed61",
+      "mode": "live_ef_proc_time_loop",
+      "self_check_env_empty": true,
+      "self_check_rc": 0,
+      "compiled_tasks_350": "350/350",
+      "compile_350_wall_ms": 6591,
+      "ef_proc_loop_batches": 7,
+      "ef_proc_loop_spawned": 350,
+      "ef_proc_loop_wait4_ok": 350,
+      "ef_proc_loop_fail": 0,
+      "ef_proc_loop_wall_ms": 161,
+      "status": "PASS",
+      "caveat": "allow_proc seccomp-BPF inherits across vfork+execve and lacks prctl(157)/seccomp(317), so spawned GS/glibc children hit SIGSYS after execve=0; clock_gettime(CLOCK_MONOTONIC, 0) exercises the syscall gate (-EFAULT) pending a writable timespec pointer helper."
     },
     "arena148_native": {
       "status": "PASS",

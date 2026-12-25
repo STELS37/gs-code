@@ -1,8 +1,10 @@
 effect(pipe2, vfork, execve, wait4, exit_group)
-fn proc_spawn(pid:int, p:int) -> int =
-  let er = pid == 0 ? sys_execve(p, 0, 0) : 0 in
-  let wr = pid > 0 ? sys_wait4(pid, 0, 0, 0) : -1 in
-  pid == 0 ? sys_exit(127) : (wr == pid && pid > 0 ? 0 : 12);
+fn proc_child(p:int) effect(proc) -> int =
+  let er = sys_execve(p, 0, 0) in
+  sys_exit(er == 0 ? 126 : 127);
+fn proc_spawn(pid:int, p:int) effect(proc) -> int =
+  pid == 0 ? proc_child(p) :
+  (sys_wait4(pid, 0, 0, 0) == pid && pid > 0 ? 0 : 12);
 fn proc_e2e(x:int) effect(proc) -> int =
   let b0 = cli_argv_byte(1, 0) in
   let p = cli_argv_ptr(1) in
