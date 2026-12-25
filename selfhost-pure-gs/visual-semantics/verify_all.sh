@@ -48,4 +48,4 @@ if [ "$fail" -ne 0 ]; then
   echo "VERIFY_UVS=FAIL ok=$ok fail=$fail" >&2
   exit 1
 fi
-echo "VERIFY_UVS=PASS sha_ok=$ok fail=0 pure_gs_selftest=75/75_PASS"
+echo "VERIFY_UVS=PASS sha_ok=$ok fail=0 pure_gs_selftest=108/108_PASS"

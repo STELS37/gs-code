@@ -1,4 +1,4 @@
-// Unified Visual Semantics Core v3 for 6 GS Code Applications (Pure GS, zero libc)
+// Unified Visual Semantics Core v4 for 6 GS Code Applications (Pure GS, zero libc)
 // ABI: g:ints len 16 -> int (i64le). Zero division, modulo, bitwise, recursion.
 // Common Contract:
 //   1. Source data and visual presentation are strictly separate.
@@ -72,6 +72,21 @@ fn uvs_gc_media_eval(wx10:int,h:int,reduced:int,forced:int) -> int =
   let b5=red in
   b0+2*b1+4*b2+8*b3+16*b4+32*b5;
 
+// conference.css responsive layout mode evaluator (vw, vh, coarse_touch):
+// bit0(1)=wide>=1180, bit1(2)=controls_safe_center>=821, bit2(4)=stack<=820,
+// bit3(8)=compact<=520, bit4(16)=narrow<=360, bit5(32)=landscape_short(vw>vh & vh<=560),
+// bit6(64)=coarse_touch_48px
+fn uvs_gc_conference(vw:int,vh:int,coarse:int) -> int =
+  vw<0?0-1:vh<0?0-1:
+  let b0=(vw>=1180?1:0) in
+  let b1=(vw>=821?1:0) in
+  let b2=(vw<=820?1:0) in
+  let b3=(vw<=520?1:0) in
+  let b4=(vw<=360?1:0) in
+  let b5=(vw>vh?(vh<=560?1:0):0) in
+  let b6=uvs_b(coarse) in
+  b0+2*b1+4*b2+8*b3+16*b4+32*b5+64*b6;
+
 fn uvs_greenchat(op:int,a0:int,a1:int,a2:int,a3:int) -> int =
   op==0?uvs_gc_wband(a0):
   op==1?uvs_gc_hband(a0):
@@ -84,6 +99,8 @@ fn uvs_greenchat(op:int,a0:int,a1:int,a2:int,a3:int) -> int =
   op==4?(a0<0?0-1:a0>8?0-1:a0+1):
   op==5?(a0==0?7:a0==1?9:0-1):
   op==6?uvs_gc_media_eval(a0,a1,a2,a3):
+  op==7?uvs_gc_conference(a0,a1,a2):
+  op==8?(a0<0?0-1:a1<0?0-1:a0<=7600?(a1<=300?44:68):64):
   0-2;
 
 // ---- app=2: Tender (rev 4158dbd8) ----
@@ -133,6 +150,14 @@ fn uvs_tender_search_vis(is_loading:int,has_err:int,items_len:int,total_pages:in
   let b4=uvs_b(is_loading) in
   b0+2*b1+4*b2+8*b3+16*b4;
 
+// Contract Rule #3 verifier: checks if two roles share value in light but diverge in dark
+// Returns bit0=light_equal, bit1=dark_diverge, bit2=roles_distinct
+fn uvs_tender_role_div(r0:int,r1:int) -> int =
+  let l0=uvs_tender_light(r0) in let l1=uvs_tender_light(r1) in
+  let d0=uvs_tender_dark(r0) in let d1=uvs_tender_dark(r1) in
+  l0<0?0-1:l1<0?0-1:
+  (l0==l1?1:0)+2*(d0!=d1?1:0)+4*(r0!=r1?1:0);
+
 fn uvs_tender(op:int,a0:int,a1:int,a2:int,a3:int) -> int =
   op==0?(
     a0==0?uvs_tender_light(a1):
@@ -144,6 +169,7 @@ fn uvs_tender(op:int,a0:int,a1:int,a2:int,a3:int) -> int =
   op==3?(uvs_b(a0)+2*uvs_b(a1)+4*uvs_b(a2)+8*uvs_b(a3)):
   op==4?(a0==0?2:a0==1?35:0-1):
   op==5?uvs_tender_search_vis(a0,a1,a2,a3):
+  op==6?uvs_tender_role_div(a0,a1):
   0-2;
 
 // ---- app=3: AI Call (rev 8ad432f6) ----
@@ -158,10 +184,29 @@ fn uvs_aicall_icon_prims(id:int) -> int =
   0-1;
 
 // Exact 13 CSS var aliases verified from styles.css (43..55 -> canonical target id 0..9).
+// 0=card-bg, 1=surface-soft, 2=card-border, 3=primary, 4=primary-light,
+// 5=danger, 6=success, 7=warning, 8=text-secondary, 9=text-muted.
 fn uvs_aicall_alias_target(id:int) -> int =
   id==43?0:id==44?1:id==45?1:id==46?1:id==47?2:
   id==48?3:id==49?4:id==50?5:id==51?5:id==52?6:
   id==53?7:id==54?8:id==55?9:
+  0-1;
+
+// Exact canonical values for AI Call :root tokens (light=0, dark=1) verified from styles.css.
+// Canonical target IDs 0..9 + layout dimensions 10..15:
+// 10=sidebar-width(260), 11=sidebar-collapsed(72), 12=topbar-height(60),
+// 13=radius(10), 14=radius-lg(14), 15=radius-sm(8)
+fn uvs_aicall_token_val(theme:int,tid:int) -> int =
+  tid==10?260:tid==11?72:tid==12?60:tid==13?10:tid==14?14:tid==15?8:
+  theme==0?(
+    tid==0?16777215:tid==1?16317180:tid==2?15199216:tid==3?165063:tid==4?101:
+    tid==5?14427686:tid==6?1483594:tid==7?14251782:tid==8?4016732:tid==9?5793143:
+    0-1
+  ):
+  theme==1?(
+    tid==3?3718648:tid==5?16281969:tid==6?4906624:tid==7?16498468:
+    0-1
+  ):
   0-1;
 
 fn uvs_aicall_media_band(vw:int,is_print:int) -> int =
@@ -200,6 +245,7 @@ fn uvs_aicall(op:int,a0:int,a1:int,a2:int,a3:int) -> int =
   op==5?uvs_aicall_media_band(a0,a1):
   op==6?uvs_aicall_alias_target(a0):
   op==7?uvs_aicall_shell(a0,a1,a2,a3):
+  op==8?uvs_aicall_token_val(a0,a1):
   0-2;
 
 // ---- app=4: SLT / TU v2 (rev 24afda1e) ----
@@ -262,6 +308,11 @@ fn uvs_slt_drive_col(col_idx:int) -> int =
   col_idx==0-2?27:
   0;
 
+// Frozen header invariant: returns bit0=row_header_pinned, bit1=col_header_pinned, bit2=body_scrolled
+fn uvs_slt_frozen_hdr(freeze_r:int,freeze_c:int,scroll_r:int,scroll_c:int) -> int =
+  freeze_r<0?0-1:freeze_c<0?0-1:scroll_r<0?0-1:scroll_c<0?0-1:
+  (freeze_r>0?1:0)+2*(freeze_c>0?1:0)+4*((scroll_r>0?1:scroll_c>0?1:0));
+
 fn uvs_slt(op:int,a0:int,a1:int,a2:int,a3:int,a4:int) -> int =
   op==0?(
     a0==0?(a1>=0?(a1<=41?1:0):0):
@@ -283,10 +334,21 @@ fn uvs_slt(op:int,a0:int,a1:int,a2:int,a3:int,a4:int) -> int =
   op==8?uvs_slt_scroll_nav(a0,a1,a2,a3,a4):
   op==9?uvs_slt_period_nav(a0,a1,a2,a3):
   op==10?uvs_slt_drive_col(a0):
+  op==11?uvs_slt_frozen_hdr(a0,a1,a2,a3):
   0-2;
 
 // ---- app=5: MyFit (rev 2cb954e9) ----
-// 5 components; cardMaxWidth quirk passed directly as actual width.
+// 5 components: 0=CustomCard, 1=CustomText, 2=InterText, 3=UiCard, 4=SkeletonCard.
+// Feature bitmask (op=4): bit0=padding, bit1=color, bit2=shape, bit3=text_scale,
+// bit4=material_theme, bit5=child_identity, bit6=card_max_width_as_width.
+fn uvs_myfit_comp_mask(c:int) -> int =
+  c==0?119:
+  c==1?26:
+  c==2?26:
+  c==3?119:
+  c==4?55:
+  0-1;
+
 fn uvs_myfit(op:int,a0:int,a1:int,a2:int) -> int =
   op==0?(
     a0==0?7:
@@ -305,6 +367,7 @@ fn uvs_myfit(op:int,a0:int,a1:int,a2:int) -> int =
     sc*100+a1*10+uvs_b(a2)
   ):
   op==3?(a0==0?5:0-1):
+  op==4?uvs_myfit_comp_mask(a0):
   0-2;
 
 // ---- app=6: Avto Oil Truck (rev 95dd97c2) ----
@@ -354,8 +417,8 @@ fn uvs_avto(op:int,a0:int,a1:int,a2:int,a3:int) -> int =
   op==6?uvs_avto_interact(a0,a1,a2,a3):
   0-2;
 
-// ---- app=99: Built-in Zero-Dependency Pure-GS Self-Test (75 invariants) ----
-// Returns 0 if all invariants hold, else positive failing check ID (1..75).
+// ---- app=99: Built-in Zero-Dependency Pure-GS Self-Test (105 invariants) ----
+// Returns 0 if all invariants hold, else positive failing check ID (1..105).
 fn uvs_aicall_prims_sum() -> int =
   uvs_aicall_icon_prims(0)+uvs_aicall_icon_prims(1)+uvs_aicall_icon_prims(2)+uvs_aicall_icon_prims(3)+uvs_aicall_icon_prims(4)+
   uvs_aicall_icon_prims(5)+uvs_aicall_icon_prims(6)+uvs_aicall_icon_prims(7)+uvs_aicall_icon_prims(8)+uvs_aicall_icon_prims(9)+
@@ -445,9 +508,54 @@ fn uvs_selftest_b() -> int =
   uvs_avto(6,1,1,1,1)!=2?75:
   0;
 
+fn uvs_selftest_c() -> int =
+  // GreenChat conference.css breakpoints (76..81)
+  uvs_greenchat(7,1200,800,0,0)!=3?76:
+  uvs_greenchat(7,821,800,0,0)!=2?77:
+  uvs_greenchat(7,820,800,0,0)!=4?78:
+  uvs_greenchat(7,520,800,0,0)!=12?79:
+  uvs_greenchat(7,360,800,1,0)!=92?80:
+  uvs_greenchat(7,800,500,0,0)!=36?81:
+  // Tender Contract Rule #3 light-equal / dark-diverge proofs (82..85)
+  uvs_tender(6,14,17,0,0)!=7?82:
+  uvs_tender(6,12,13,0,0)!=7?83:
+  uvs_tender(6,15,16,0,0)!=7?84:
+  uvs_tender(6,1,28,0,0)!=7?85:
+  // AI Call exact :root layout & color values (86..95)
+  uvs_aicall(8,0,10,0,0)!=260?86:
+  uvs_aicall(8,0,11,0,0)!=72?87:
+  uvs_aicall(8,0,12,0,0)!=60?88:
+  uvs_aicall(8,0,13,0,0)!=10?89:
+  uvs_aicall(8,0,3,0,0)!=165063?90:
+  uvs_aicall(8,1,3,0,0)!=3718648?91:
+  uvs_aicall(8,0,5,0,0)!=14427686?92:
+  uvs_aicall(8,1,5,0,0)!=16281969?93:
+  uvs_aicall(8,0,0,0,0)!=16777215?94:
+  uvs_aicall(8,0,1,0,0)!=16317180?95:
+  // SLT frozen header & 99-case bounds (96..99)
+  uvs_slt(11,1,0,10,0,0)!=5?96:
+  uvs_slt(11,2,1,0,0,0)!=3?97:
+  uvs_slt(0,0,41,0,0,0)!=1?98:
+  uvs_slt(0,1,56,0,0,0)!=1?99:
+  // MyFit 5-component feature masks (100..104)
+  uvs_myfit(4,0,0,0)!=119?100:
+  uvs_myfit(4,1,0,0)!=26?101:
+  uvs_myfit(4,2,0,0)!=26?102:
+  uvs_myfit(4,3,0,0)!=119?103:
+  uvs_myfit(4,4,0,0)!=55?104:
+  // Avto Oil Truck byte sum & GreenChat empirical rail height (105..108)
+  (uvs_avto(0,0,0,0,0)+uvs_avto(0,1,0,0,0)+uvs_avto(0,2,0,0,0)+uvs_avto(0,3,0,0,0))!=14019?105:
+  uvs_greenchat(8,7600,800,0,0)!=68?106:
+  uvs_greenchat(8,7600,300,0,0)!=44?107:
+  uvs_greenchat(8,7610,800,0,0)!=64?108:
+  0;
+
 fn uvs_selftest() -> int =
   let a=uvs_selftest_a() in
-  a!=0?a:uvs_selftest_b();
+  a!=0?a:
+  let b=uvs_selftest_b() in
+  b!=0?b:
+  uvs_selftest_c();
 
 fn unified_visual_semantics_core(g:ints) -> int =
   ints_len(g)!=16?999:
