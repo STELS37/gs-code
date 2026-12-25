@@ -38,10 +38,14 @@ All statuses are strictly factual (`DONE` / `IN_PROGRESS` / `PLANNED`) with zero
   - Native pure-GS weakest-precondition repair (`src/native-pure-repair.mjs` port) and typed-hole synthesis (`= ???` / `= todo`).
 
 ## 3. Symbol-Level Semantic Store (`gs-query` / `gs-patch`)
-- **Status:** `PLANNED`
+- **Status:** `IN_PROGRESS`
 - **Goal:** Replace whole-file text grepping and ad-hoc patching with a content-addressed, symbol-indexed semantic graph exposed via zero-libc `gs-query` and `gs-patch` subcommands.
-- **Current state:** File-level `std/manifest.tsv`, `selfhost-pure-gs/gen/`, and release seals (`scripts/gs-release-check.sh`).
-- **Remaining:** Persistent symbol index, dependency graph queries, and transactional AST/symbol patching with automatic proof/hash invalidation.
+- **Landed in this slice (v1):**
+  - `tools/gs-symbol-store/symbol_store_kernel.gs` compiled via `scripts/gs-selfhost-compile.sh` into standalone zero-libc ELF64 (`tools/gs-symbol-store/gs_symbol_store_kernel.elf`, 3,079 B, no `DT_NEEDED`, deterministic rebuild).
+  - `tools/gs-symbol-store/gs-symbol-store.sh` (`index`, `query`, `patch`) with content-addressed SHA-256 per file & symbol and transactional optimistic-hash patching (`--expect-sha256` / `--expect-file-sha256`, reject on mismatch leaving file untouched).
+  - `scripts/gs-query.sh` (`--index`, `--json`, `--sha256`, `--list`, `--raw`, `--stats`, `--deps-only`) and `scripts/gs-patch.sh` wired via `scripts/gs query` / `scripts/gs patch`.
+  - Pure-POSIX smoke test `scripts/test-symbol-store.sh` (`GS_SYMBOL_STORE=PASS zero_libc=1 det=1`) wired into `scripts/gs-doctor.sh`.
+- **Remaining:** Dependency graph queries, cross-file call-graph traversal, and transactional AST/proof invalidation hooks.
 
 ## 4. Modular Incremental Build (S2 + S4)
 - **Status:** `PLANNED`

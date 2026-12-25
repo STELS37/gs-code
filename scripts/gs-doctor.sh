@@ -1753,4 +1753,25 @@ else
   echo "GS_NATIVE_AUTHORING=FAIL (missing scripts/test-native-authoring.sh)"
   exit 1
 fi
+if [ -x "$ROOT/scripts/test-symbol-store.sh" ]; then
+  if _ss_out="$("$ROOT/scripts/test-symbol-store.sh" 2>&1)"; then
+    case "$_ss_out" in
+      *"GS_SYMBOL_STORE=PASS"*)
+        echo "$_ss_out" | tail -n 1
+        ;;
+      *)
+        echo "$_ss_out"
+        echo "GS_SYMBOL_STORE=FAIL"
+        exit 1
+        ;;
+    esac
+  else
+    echo "$_ss_out"
+    echo "GS_SYMBOL_STORE=FAIL"
+    exit 1
+  fi
+else
+  echo "GS_SYMBOL_STORE=FAIL (missing scripts/test-symbol-store.sh)"
+  exit 1
+fi
 echo "=== READ AGENTS.md FOR FULL CONTEXT & SAFETY FENCES ==="
