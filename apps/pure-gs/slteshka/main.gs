@@ -1,3 +1,5 @@
+import std/bits
+
 // Slteshka Migration v4 — Module 1: Compact Flat Bitfield Codec Helpers
 // Pure zero-libc GS (no /, no %, no libc, zero dead helpers)
 
@@ -141,8 +143,8 @@ fn slt_eval_gate_v3(gid:int, bits:int) -> int
 
 fn slt_quad_step_v3(cur:int, base_gid:int, word:int, limit:int) -> int =
   let hi = word >= 16777216 ? 1 : 0 in
-  let g3 = word < 0 ? 0 : (hi != 0 ? 63 : ((word >> 12) & 63)) in
-  let g4 = word < 0 ? 0 : (hi != 0 ? 63 : ((word >> 18) & 63)) in
+  let g3 = word < 0 ? 0 : (hi != 0 ? 63 : (std_bit_extract(word, 12, 63))) in
+  let g4 = word < 0 ? 0 : (hi != 0 ? 63 : (std_bit_extract(word, 18, 63))) in
   let lo12 = word < 0 ? word : (hi != 0 ? word - 16773120 : (word & 4095)) in
   let g2 = slt_shr6_u12(lo12) in
   let g1 = lo12 - g2 * 64 in
@@ -177,31 +179,31 @@ fn slt_eval_rbac_sess_idem(rbac_word:int) -> int =
   let hi = rbac_word >= 16777216 ? 1 : 0 in
   let q12 = rbac_word < 0 ? 0 : (hi != 0 ? 4095 : (rbac_word >> 12)) in
   let b0 = q12 & 1 in
-  let b1 = (q12 >> 1) & 1 in
-  let b2 = (q12 >> 2) & 1 in
-  let b3 = (q12 >> 3) & 1 in
-  let b4 = (q12 >> 4) & 1 in
-  let b7 = (q12 >> 7) & 1 in
-  let b8 = (q12 >> 8) & 1 in
-  let b9 = (q12 >> 9) & 1 in
-  let b10 = (q12 >> 10) & 1 in
-  let b11 = (q12 >> 11) & 1 in
+  let b1 = std_bit_get(q12, 1) in
+  let b2 = std_bit_get(q12, 2) in
+  let b3 = std_bit_get(q12, 3) in
+  let b4 = std_bit_get(q12, 4) in
+  let b7 = std_bit_get(q12, 7) in
+  let b8 = std_bit_get(q12, 8) in
+  let b9 = std_bit_get(q12, 9) in
+  let b10 = std_bit_get(q12, 10) in
+  let b11 = std_bit_get(q12, 11) in
   let lo12 = rbac_word < 0 ? rbac_word : (hi != 0 ? rbac_word - 16773120 : (rbac_word & 4095)) in
   let g2 = slt_shr6_u12(lo12) in
   let g1 = lo12 - g2 * 64 in
   let g1_hi = g1 >= 64 ? 1 : 0 in
   let g1q = g1 < 0 ? 0 : (g1_hi != 0 ? 63 : g1) in
-  let a_role_lo = (g1q >> 5) & 1 in
-  let a_role_1 = (g1q >> 4) & 1 in
-  let a_role_0 = (g1q >> 3) & 1 in
-  let a_role_hi = (g1q >> 2) & 1 in
-  let valid_ids = (g1q >> 1) & 1 in
+  let a_role_lo = std_bit_get(g1q, 5) in
+  let a_role_1 = std_bit_get(g1q, 4) in
+  let a_role_0 = std_bit_get(g1q, 3) in
+  let a_role_hi = std_bit_get(g1q, 2) in
+  let valid_ids = std_bit_get(g1q, 1) in
   let same_tenant = g1 < 0 ? g1 : (g1_hi != 0 ? g1 - 62 : (g1 & 1)) in
   let g2_hi = g2 >= 64 ? 1 : 0 in
   let g2q = g2 < 0 ? 0 : (g2_hi != 0 ? 63 : g2) in
-  let mfa_v = (g2q >> 5) & 1 in
-  let is_wr = (g2q >> 4) & 1 in
-  let t_st1 = (g2q >> 3) & 1 in
+  let mfa_v = std_bit_get(g2q, 5) in
+  let is_wr = std_bit_get(g2q, 4) in
+  let t_st1 = std_bit_get(g2q, 3) in
   let g2c = g2 < 0 ? g2 : (g2_hi != 0 ? g2 - 56 : (g2 & 7)) in
   let t_st0 = g2c >= 4 ? 1 : 0 in
   let req_hi = g2c - t_st0 * 4 in
@@ -215,22 +217,22 @@ fn slt_eval_rbac_sess_idem(rbac_word:int) -> int =
   slt_pick_v3(p2, 3, c3);
 
 fn slt_eval_quota_wh_quorum(qw_word:int, qm_lo:int) -> int =
-  let q_b23 = qw_word >= 0 ? (qw_word >> 23) & 1 : 0 in
-  let q_b22 = qw_word >= 0 ? (qw_word >> 22) & 1 : 0 in
-  let q_b21 = qw_word >= 0 ? (qw_word >> 21) & 1 : 0 in
-  let q_b20 = qw_word >= 0 ? (qw_word >> 20) & 1 : 0 in
-  let q_b19 = qw_word >= 0 ? (qw_word >> 19) & 1 : 0 in
-  let q_b18 = qw_word >= 0 ? (qw_word >> 18) & 1 : 0 in
-  let q_b17 = qw_word >= 0 ? (qw_word >> 17) & 1 : 0 in
-  let q_b16 = qw_word >= 0 ? (qw_word >> 16) & 1 : 0 in
-  let q_b15 = qw_word >= 0 ? (qw_word >> 15) & 1 : 0 in
-  let q_b14 = qw_word >= 0 ? (qw_word >> 14) & 1 : 0 in
-  let q_b13 = qw_word >= 0 ? (qw_word >> 13) & 1 : 0 in
-  let q_b12 = qw_word >= 0 ? (qw_word >> 12) & 1 : 0 in
+  let q_b23 = qw_word >= 0 ? std_bit_get(qw_word, 23) : 0 in
+  let q_b22 = qw_word >= 0 ? std_bit_get(qw_word, 22) : 0 in
+  let q_b21 = qw_word >= 0 ? std_bit_get(qw_word, 21) : 0 in
+  let q_b20 = qw_word >= 0 ? std_bit_get(qw_word, 20) : 0 in
+  let q_b19 = qw_word >= 0 ? std_bit_get(qw_word, 19) : 0 in
+  let q_b18 = qw_word >= 0 ? std_bit_get(qw_word, 18) : 0 in
+  let q_b17 = qw_word >= 0 ? std_bit_get(qw_word, 17) : 0 in
+  let q_b16 = qw_word >= 0 ? std_bit_get(qw_word, 16) : 0 in
+  let q_b15 = qw_word >= 0 ? std_bit_get(qw_word, 15) : 0 in
+  let q_b14 = qw_word >= 0 ? std_bit_get(qw_word, 14) : 0 in
+  let q_b13 = qw_word >= 0 ? std_bit_get(qw_word, 13) : 0 in
+  let q_b12 = qw_word >= 0 ? std_bit_get(qw_word, 12) : 0 in
   let lo12 = qw_word >= 0 ? qw_word & 4095 : qw_word in
   let used_count = qw_word >= 0 ? qw_word & 63 : lo12 in
   let req_cost = qw_word >= 0 ? (qw_word >> 6) & 15 : 0 in
-  let limit_cap = qw_word >= 0 ? (qw_word >> 10) & 63 : 0 in
+  let limit_cap = qw_word >= 0 ? std_bit_extract(qw_word, 10, 63) : 0 in
   let burst_cap = qw_word >= 0 ? (qw_word >> 16) & 7 : 0 in
   let c4 = slt_quota_eval(used_count, req_cost, limit_cap, burst_cap, q_b19, q_b20) in
   let mb0 = qm_lo >= 0 && qm_lo < 32768 ? qm_lo & 1 : 0 in
@@ -241,8 +243,8 @@ fn slt_eval_quota_wh_quorum(qw_word:int, qm_lo:int) -> int =
 
 fn slt_eval_quorum_only(qm_lo:int) -> int =
   let b = qm_lo >= 0 && qm_lo < 32768 ? qm_lo : 0 in
-  let m_b3 = (b >> 3) & 1 in
-  let m_b4 = (b >> 4) & 1 in
+  let m_b3 = std_bit_get(b, 3) in
+  let m_b4 = std_bit_get(b, 4) in
   let approvals = (b >> 5) & 7 in
   let required = (b >> 8) & 7 in
   let risk_level = (b >> 11) & 3 in

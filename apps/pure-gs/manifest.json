@@ -45,8 +45,8 @@
       "entry_fn": "slteshka_security_engine_v102",
       "scalars": 15,
       "source": "slteshka/main.gs",
-      "source_bytes": 169710,
-      "source_sha256": "71270e78523da7aa70614f76c6009ee4d8f8a9389957b2cb1fafb47a8e3f53a7",
+      "source_bytes": 169918,
+      "source_sha256": "083b24491c0de6ae7394a048a98459b2c325494a9eb55b9c1f45636ab04cf4e2",
       "scope": "Multi-domain security & quorum policy engine (auto-ABI raw i64)"
     },
     {
@@ -67,8 +67,8 @@
       "entry_fn": "ts_engine_v28",
       "scalars": 6,
       "source": "tender/main.gs",
-      "source_bytes": 218509,
-      "source_sha256": "14e2b9d423c585db9108e61a79baee2479754c3e6eaf03cd7de6d460f24373d8",
+      "source_bytes": 218572,
+      "source_sha256": "e15fd6f50e9b68db0a5690be00e8ce35a297c1865a3c033bb12c8ae0c713766d",
       "scope": "Extended-category tender validation engine (auto-ABI raw i64)"
     }
   ]

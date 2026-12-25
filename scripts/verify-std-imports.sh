@@ -132,9 +132,18 @@ GSEOF
 
 DEPS="$("$BUILD" --list-deps "$WORK/consumer.gs")"
 DEP_COUNT="$(printf '%s\n' "$DEPS" | grep -c . || true)"
-MIN_SCALAR_DEPS=$((COUNT - 1))
-if [ "$DEP_COUNT" -lt "$MIN_SCALAR_DEPS" ]; then
-  echo "GS_STDLIB_IMPORTS_GATE=FAIL expected>=$MIN_SCALAR_DEPS got=$DEP_COUNT" >&2
+
+# 2b. Verify region-ABI stdlib modules (std/frame-envelope -> std/frame-abi) resolve topologically
+cat > "$WORK/region_consumer.gs" << 'GSEOF'
+import std/frame-envelope
+fn region_probe(resp:region, hdr:region, req:region, auth:region) -> int =
+  fenv_handle(resp, hdr, req, auth);
+GSEOF
+REGION_DEPS="$("$BUILD" --list-deps "$WORK/region_consumer.gs")"
+REGION_DEP_COUNT="$(printf '%s\n' "$REGION_DEPS" | grep -c . || true)"
+TOTAL_RESOLVED=$((DEP_COUNT + REGION_DEP_COUNT))
+if [ "$REGION_DEP_COUNT" -lt 2 ] || [ "$TOTAL_RESOLVED" -lt "$COUNT" ]; then
+  echo "GS_STDLIB_IMPORTS_GATE=FAIL expected>=$COUNT got=$TOTAL_RESOLVED (scalar=$DEP_COUNT region=$REGION_DEP_COUNT)" >&2
   exit 1
 fi
 
@@ -146,13 +155,13 @@ fi
 #     nfc_ok=1, jint_ok=1, jq_ok=1, srot_n=2, eh_b=220, es_b=8192, ew_b=114,
 #     h1_ka=1, hr_ok=1, hs_ok=1, png_s=65, png_w=2112, rast_b=64, sk_ok=200 -> 10975
 #   std/checksum (1): cks=122504
-#   Total (47/47): 68932 + 10975 + 122504 + 20 = 202431
+#   Total (47 scalar + 2 region = 49/49): 68932 + 10975 + 122504 + 20 = 202431
 {
   "$PACK" u64 100
   "$PACK" u64 65
 } | "$ENV_EXEC" "$WORK/consumer.elf" > "$WORK/out.bin"
 
-RES="$("$OD" i64 < "$WORK/out.bin" | awk '{print $1}')"
+RES="$("$OD" i64 < "$WORK/out.bin" | { read -r first _rest; printf '%s' "$first"; })"
 EXPECTED=202431
 if [ "$RES" != "$EXPECTED" ]; then
   echo "GS_STDLIB_IMPORTS_GATE=FAIL got=$RES expected=$EXPECTED" >&2

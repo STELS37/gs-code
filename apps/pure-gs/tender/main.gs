@@ -1,3 +1,5 @@
+import std/policy-eval
+
 
 
 fn ts_acceptance_docs(
@@ -12,7 +14,7 @@ vat_matches_contract:int,
 payment_received:int
 )->int
 ensures result>=90140&&result<=100143
-=doc_type<1||doc_type>3||days_since_submit>365?90140:
+=std_in_range(doc_type,1,3)==0||days_since_submit>365?90140:
 (is_eis_signed==0?90141:
 (doc_type==2&&ks3_matches_ks2==0?90142:
 (vat_matches_contract==0?90143:
@@ -783,7 +785,7 @@ ensures result>=91280&&result<=101282
 =cs_mode>2||sgoz_mln>1000||staff_cnt>50?91280:
 (edu_verified==0?91281:
 ((cs_mode==0&&sgoz_mln<100)||(cs_mode==1&&(sgoz_mln<1||sgoz_mln>100))||(cs_mode==2&&sgoz_mln<1)?91282:
-(staff_cnt<1||staff_cnt>30?91283:
+(std_in_range(staff_cnt,1,30)==0?91283:
 (reg_approved==0?91284:
 (no_conflict==0?91285:
 (order_issued==0||eis_linked==0?91286:
@@ -2603,7 +2605,7 @@ signed_qes:int
 ensures result>=91620&&result<=101622
 =pr_mode>2||pub_days>30||quorum_pct>100?91620:
 (bids_logged==0?91621:
-(pub_days<1||pub_days>3?91622:
+(std_in_range(pub_days,1,3)==0?91622:
 ((pr_mode!=2&&quorum_pct<50)||(pr_mode==2&&quorum_pct<67)?91623:
 (reject_reasons_ok==0?91624:
 (scores_recorded==0?91625:
@@ -2780,7 +2782,7 @@ ensures result>=91390&&result<=101392
 =ec_mode>2||bid_days>45||stages_cnt>5?91390:
 (sme_only_ok==0?91391:
 ((ec_mode==0&&bid_days<7)||(ec_mode!=0&&bid_days<15)?91392:
-(stages_cnt<1||stages_cnt>3?91393:
+(std_in_range(stages_cnt,1,3)==0?91393:
 (criteria_ok==0?91394:
 (etp_accredited==0?91395:
 (eis_published==0||final_prot_ok==0?91396:
@@ -4606,7 +4608,7 @@ ensures result>=91660&&result<=101662
 =qr_mode>2||sme_pct>100||report_day>60?91660:
 (calc_base_ok==0?91661:
 ((qr_mode==0&&sme_pct<25)||(qr_mode==1&&sme_pct<20)||(qr_mode==2&&sme_pct<5)?91662:
-(report_day<1||report_day>31?91663:
+(std_in_range(report_day,1,31)==0?91663:
 (exclusions_ok==0?91664:
 (contracts_reconciled==0?91665:
 (no_late_penalty==0||eis_published==0?91666:
@@ -5476,7 +5478,7 @@ has_license:int,
 sec_exempt_smp:int
 )->int
 ensures result>=90100&&result<=100103
-=regime<1||regime>3||nmck_rub_k<=0||nat_regime_code<0||nat_regime_code>3?90100:
+=std_in_range(regime,1,3)==0||nmck_rub_k<=0||nat_regime_code<0||nat_regime_code>3?90100:
 (license_required==1&&has_license==0?90105:
 (regime==3?100103:
 (smp_only==1&&is_smp_sonko==0?90103:
@@ -5820,7 +5822,7 @@ signed_qes:int
 ensures result>=91070&&result<=101072
 =so_mode>2||fee_pct>100||contract_term_m>60?91070:
 (has_service_contract==0?91071:
-(contract_term_m<1||contract_term_m>36?91072:
+(std_in_range(contract_term_m,1,36)==0?91072:
 (fee_pct>5?91073:
 (no_participant_link==0?91074:
 (no_commission_role==0||no_nmck_override==0?91075:
