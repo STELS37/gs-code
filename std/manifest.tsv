@@ -37,7 +37,7 @@ std/http-server	std/http-server.gs	http	1	std/http1	HTTP/1.1 server routing help
 std/compression	std/compression.gs	encoding	1	std/wire	Compression workspace contract facade (backing: src/stdlib/compression.gs)
 std/datetime	std/datetime.gs	time	1	std/math	Datetime calendar contract facade (backing: src/stdlib/datetime.gs)
 std/timezone	std/timezone.gs	time	1	std/datetime	Timezone TZif contract facade (backing: src/stdlib/timezone.gs)
-std/pbkdf2	std/pbkdf2.gs	crypto	1	std/sha256	PBKDF2-SHA-256 contract facade (backing: src/stdlib/pbkdf2.gs)
+std/pbkdf2	std/pbkdf2.gs	crypto	1	std/sha256,std/hmac	RFC 2898 / RFC 6070 PBKDF2-HMAC-SHA256 contract facade reusing std/hmac (backing: src/stdlib/pbkdf2.gs)
 std/scram	std/scram.gs	crypto	1	std/sha256	SCRAM-SHA-256 protocol contract facade (backing: src/stdlib/scram.gs)
 std/postgres	std/postgres.gs	data	1	std/binary	PostgreSQL v3 wire contract facade (backing: src/stdlib/postgres.gs)
 std/websocket	std/websocket.gs	net	1	std/http	RFC 6455 WebSocket framing facade (backing: src/stdlib/websocket.gs)
@@ -77,4 +77,10 @@ std/tar	std/tar.gs	storage	1	std/path	POSIX ustar 512-byte header parser/validat
 std/hkdf	std/hkdf.gs	crypto	1	std/hmac	RFC 5869 HKDF-SHA256 Extract+Expand contract facade reusing std/hmac
 std/uri	std/uri.gs	net	1	std/math	RFC 3986 strict URI parser contracts (scheme/authority/host/port/path/query/fragment)
 std/cbor	std/cbor.gs	encoding	1	std/bits	RFC 8949 deterministic CBOR core contracts (uint/nint/bstr/tstr/array/map/bool/null)
-std/char-class	std/char-class.gs	core	1	-	Shared pure-integer ASCII character-class and byte predicates (zero-libc)
+std/chacha20	std/chacha20.gs	crypto	1	std/bits	RFC 8439 ChaCha20 block + stream cipher contracts (20 rounds, 256-bit key, 96-bit nonce)
+std/diff	std/diff.gs	core	1	std/math	Deterministic bounded line-diff / LCS edit-distance contracts for zero-libc CI & manifest auditing
+std/bloom	std/bloom.gs	data	1	std/bits	Deterministic fixed-memory Bloom filter using double-hashing (zero heap, strict bounds)
+std/msgpack	std/msgpack.gs	encoding	1	std/bits	MessagePack binary serialization core contracts (fixint/fixmap/fixarray/fixstr/nil/bool/uint/bin/str/array/map)
+std/sha512	std/sha512.gs	crypto	1	std/bits	FIPS 180-4 SHA-512 64-bit hash contracts (block=128, digest=64, rounds=80)
+std/poly1305	std/poly1305.gs	crypto	1	std/bits	RFC 8439 Poly1305 one-time authenticator contracts (key=32, tag=16, block=16)
+std/bencode	std/bencode.gs	encoding	1	std/math	Deterministic canonical Bencode contracts (int/bstr/list/dict, strict key-order & no leading/negative zero)

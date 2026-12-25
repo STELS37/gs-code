@@ -2144,6 +2144,238 @@ static int bloom_maybe_has(const GsBloom *bf, const uint8_t *d, size_t n) {
   return 1;
 }
 
+/* 34. std/msgpack (MessagePack binary core validator) */
+static int msgpack_validate_item(const uint8_t *buf, size_t len, size_t *pos, int depth) {
+  if (depth > 16 || *pos >= len) return 1;
+  uint8_t b = buf[(*pos)++];
+  if (b <= 0x7f || b >= 0xe0) return 0; /* pos/neg fixint */
+  if (b == 0xc0 || b == 0xc2 || b == 0xc3) return 0; /* nil, false, true */
+  if (b == 0xc1) return 2; /* never used */
+  if (b >= 0xa0 && b <= 0xbf) { /* fixstr */
+    size_t n = (size_t)(b & 0x1f);
+    if (*pos + n > len) return 1;
+    *pos += n; return 0;
+  }
+  if (b >= 0x90 && b <= 0x9f) { /* fixarray */
+    size_t n = (size_t)(b & 0x0f);
+    for (size_t i = 0; i < n; i++) { int rc = msgpack_validate_item(buf, len, pos, depth + 1); if (rc) return rc; }
+    return 0;
+  }
+  if (b >= 0x80 && b <= 0x8f) { /* fixmap */
+    size_t n = (size_t)(b & 0x0f);
+    for (size_t i = 0; i < n * 2; i++) { int rc = msgpack_validate_item(buf, len, pos, depth + 1); if (rc) return rc; }
+    return 0;
+  }
+  if (b == 0xcc || b == 0xd0) { if (*pos + 1 > len) return 1; *pos += 1; return 0; } /* uint8/int8 */
+  if (b == 0xcd || b == 0xd1) { if (*pos + 2 > len) return 1; *pos += 2; return 0; } /* uint16/int16 */
+  if (b == 0xce || b == 0xd2 || b == 0xca) { if (*pos + 4 > len) return 1; *pos += 4; return 0; } /* u32/i32/f32 */
+  if (b == 0xcf || b == 0xd3 || b == 0xcb) { if (*pos + 8 > len) return 1; *pos += 8; return 0; } /* u64/i64/f64 */
+  if (b == 0xc4 || b == 0xd9) { /* bin8 / str8 */
+    if (*pos + 1 > len) return 1;
+    size_t n = buf[(*pos)++];
+    if (*pos + n > len) return 1;
+    *pos += n; return 0;
+  }
+  return 4; /* unsupported/reserved */
+}
+static int msgpack_validate_exact(const uint8_t *buf, size_t len) {
+  size_t pos = 0;
+  int rc = msgpack_validate_item(buf, len, &pos, 0);
+  if (rc) return rc;
+  return pos == len ? 0 : 3;
+}
+
+/* 35. std/sha512 (FIPS 180-4 SHA-512) */
+static const uint64_t SHA512_K[80] = {
+  0x428a2f98d728ae22ULL,0x7137449123ef65cdULL,0xb5c0fbcfec4d3b2fULL,0xe9b5dba58189dbbcULL,
+  0x3956c25bf348b538ULL,0x59f111f1b605d019ULL,0x923f82a4af194f9bULL,0xab1c5ed5da6d8118ULL,
+  0xd807aa98a3030242ULL,0x12835b0145706fbeULL,0x243185be4ee4b28cULL,0x550c7dc3d5ffb4e2ULL,
+  0x72be5d74f27b896fULL,0x80deb1fe3b1696b1ULL,0x9bdc06a725c71235ULL,0xc19bf174cf692694ULL,
+  0xe49b69c19ef14ad2ULL,0xefbe4786384f25e3ULL,0x0fc19dc68b8cd5b5ULL,0x240ca1cc77ac9c65ULL,
+  0x2de92c6f592b0275ULL,0x4a7484aa6ea6e483ULL,0x5cb0a9dcbd41fbd4ULL,0x76f988da831153b5ULL,
+  0x983e5152ee66dfabULL,0xa831c66d2db43210ULL,0xb00327c898fb213fULL,0xbf597fc7beef0ee4ULL,
+  0xc6e00bf33da88fc2ULL,0xd5a79147930aa725ULL,0x06ca6351e003826fULL,0x142929670a0e6e70ULL,
+  0x27b70a8546d22ffcULL,0x2e1b21385c26c926ULL,0x4d2c6dfc5ac42aedULL,0x53380d139d95b3dfULL,
+  0x650a73548baf63deULL,0x766a0abb3c77b2a8ULL,0x81c2c92e47edaee6ULL,0x92722c851482353bULL,
+  0xa2bfe8a14cf10364ULL,0xa81a664bbc423001ULL,0xc24b8b70d0f89791ULL,0xc76c51a30654be30ULL,
+  0xd192e819d6ef5218ULL,0xd69906245565a910ULL,0xf40e35855771202aULL,0x106aa07032bbd1b8ULL,
+  0x19a4c116b8d2d0c8ULL,0x1e376c085141ab53ULL,0x2748774cdf8eeb99ULL,0x34b0bcb5e19b48a8ULL,
+  0x391c0cb3c5c95a63ULL,0x4ed8aa4ae3418acbULL,0x5b9cca4f7763e373ULL,0x682e6ff3d6b2b8a3ULL,
+  0x748f82ee5defb2fcULL,0x78a5636f43172f60ULL,0x84c87814a1f0ab72ULL,0x8cc702081a6439ecULL,
+  0x90befffa23631e28ULL,0xa4506cebde82bde9ULL,0xbef9a3f7b2c67915ULL,0xc67178f2e372532bULL,
+  0xca273eceea26619cULL,0xd186b8c721c0c207ULL,0xeada7dd6cde0eb1eULL,0xf57d4f7fee6ed178ULL,
+  0x06f067aa72176fbaULL,0x0a637dc5a2c898a6ULL,0x113f9804bef90daeULL,0x1b710b35131c471bULL,
+  0x28db77f523047d84ULL,0x32caab7b40c72493ULL,0x3c9ebe0a15c9bebcULL,0x431d67c49c100d4cULL,
+  0x4cc5d4becb3e42b6ULL,0x597f299cfc657e2aULL,0x5fcb6fab3ad6faecULL,0x6c44198c4a475817ULL
+};
+static uint64_t sha512_rotr(uint64_t x, int n) { return (x >> n) | (x << (64 - n)); }
+static void sha512_compress(uint64_t h[8], const uint8_t blk[128]) {
+  uint64_t w[80];
+  for (int i = 0; i < 16; i++) {
+    uint64_t v = 0;
+    for (int j = 0; j < 8; j++) v = (v << 8) | blk[i * 8 + j];
+    w[i] = v;
+  }
+  for (int i = 16; i < 80; i++) {
+    uint64_t s0 = sha512_rotr(w[i-15], 1) ^ sha512_rotr(w[i-15], 8) ^ (w[i-15] >> 7);
+    uint64_t s1 = sha512_rotr(w[i-2], 19) ^ sha512_rotr(w[i-2], 61) ^ (w[i-2] >> 6);
+    w[i] = w[i-16] + s0 + w[i-7] + s1;
+  }
+  uint64_t a=h[0], b=h[1], c=h[2], d=h[3], e=h[4], f=h[5], g=h[6], hh=h[7];
+  for (int i = 0; i < 80; i++) {
+    uint64_t S1 = sha512_rotr(e, 14) ^ sha512_rotr(e, 18) ^ sha512_rotr(e, 41);
+    uint64_t ch = (e & f) ^ ((~e) & g);
+    uint64_t t1 = hh + S1 + ch + SHA512_K[i] + w[i];
+    uint64_t S0 = sha512_rotr(a, 28) ^ sha512_rotr(a, 34) ^ sha512_rotr(a, 39);
+    uint64_t maj = (a & b) ^ (a & c) ^ (b & c);
+    uint64_t t2 = S0 + maj;
+    hh=g; g=f; f=e; e=d+t1; d=c; c=b; b=a; a=t1+t2;
+  }
+  h[0]+=a; h[1]+=b; h[2]+=c; h[3]+=d; h[4]+=e; h[5]+=f; h[6]+=g; h[7]+=hh;
+}
+static void sha512_once(const uint8_t *msg, size_t len, uint8_t out[64]) {
+  uint64_t h[8] = {
+    0x6a09e667f3bcc908ULL,0xbb67ae8584caa73bULL,0x3c6ef372fe94f82bULL,0xa54ff53a5f1d36f1ULL,
+    0x510e527fade682d1ULL,0x9b05688c2b3e6c1fULL,0x1f83d9abfb41bd6bULL,0x5be0cd19137e2179ULL
+  };
+  size_t off = 0;
+  while (off + 128 <= len) { sha512_compress(h, msg + off); off += 128; }
+  uint8_t pad[256]; gs_memset(pad, 0, sizeof(pad));
+  size_t rem = len - off;
+  for (size_t i = 0; i < rem; i++) pad[i] = msg[off + i];
+  pad[rem] = 0x80;
+  size_t total_pad = (rem < 112) ? 128 : 256;
+  uint64_t bits = (uint64_t)len * 8ULL;
+  for (int i = 0; i < 8; i++) pad[total_pad - 1 - i] = (uint8_t)((bits >> (i * 8)) & 0xffULL);
+  sha512_compress(h, pad);
+  if (total_pad == 256) sha512_compress(h, pad + 128);
+  for (int i = 0; i < 8; i++) for (int j = 0; j < 8; j++) out[i*8 + j] = (uint8_t)((h[i] >> (56 - j*8)) & 0xffULL);
+}
+
+/* 36. std/poly1305 (RFC 8439 one-time authenticator, 5x26-bit limbs) */
+static int poly1305_mac(const uint8_t *key, size_t klen, const uint8_t *msg, size_t mlen, uint8_t tag[16]) {
+  if (klen != 32) return 0;
+  uint32_t r0 = (cc20_load_le32(key + 0)) & 0x3ffffffU;
+  uint32_t r1 = (cc20_load_le32(key + 3) >> 2) & 0x3ffff03U;
+  uint32_t r2 = (cc20_load_le32(key + 6) >> 4) & 0x3ffc0ffU;
+  uint32_t r3 = (cc20_load_le32(key + 9) >> 6) & 0x3f03fffU;
+  uint32_t r4 = (cc20_load_le32(key + 12) >> 8) & 0x00fffffU;
+  uint32_t s1 = r1 * 5, s2 = r2 * 5, s3 = r3 * 5, s4 = r4 * 5;
+  uint32_t h0=0, h1=0, h2=0, h3=0, h4=0;
+  size_t off = 0;
+  while (off < mlen) {
+    uint8_t blk[17]; gs_memset(blk, 0, sizeof(blk));
+    size_t chunk = mlen - off; if (chunk > 16) chunk = 16;
+    for (size_t i = 0; i < chunk; i++) blk[i] = msg[off + i];
+    blk[chunk] = 1;
+    h0 += cc20_load_le32(blk + 0) & 0x3ffffffU;
+    h1 += (cc20_load_le32(blk + 3) >> 2) & 0x3ffffffU;
+    h2 += (cc20_load_le32(blk + 6) >> 4) & 0x3ffffffU;
+    h3 += (cc20_load_le32(blk + 9) >> 6) & 0x3ffffffU;
+    h4 += (cc20_load_le32(blk + 12) >> 8) | ((uint32_t)blk[16] << 24);
+    uint64_t d0 = (uint64_t)h0*r0 + (uint64_t)h1*s4 + (uint64_t)h2*s3 + (uint64_t)h3*s2 + (uint64_t)h4*s1;
+    uint64_t d1 = (uint64_t)h0*r1 + (uint64_t)h1*r0 + (uint64_t)h2*s4 + (uint64_t)h3*s3 + (uint64_t)h4*s2;
+    uint64_t d2 = (uint64_t)h0*r2 + (uint64_t)h1*r1 + (uint64_t)h2*r0 + (uint64_t)h3*s4 + (uint64_t)h4*s3;
+    uint64_t d3 = (uint64_t)h0*r3 + (uint64_t)h1*r2 + (uint64_t)h2*r1 + (uint64_t)h3*r0 + (uint64_t)h4*s4;
+    uint64_t d4 = (uint64_t)h0*r4 + (uint64_t)h1*r3 + (uint64_t)h2*r2 + (uint64_t)h3*r1 + (uint64_t)h4*r0;
+    uint32_t c;
+    c = (uint32_t)(d0 >> 26); h0 = (uint32_t)d0 & 0x3ffffffU; d1 += c;
+    c = (uint32_t)(d1 >> 26); h1 = (uint32_t)d1 & 0x3ffffffU; d2 += c;
+    c = (uint32_t)(d2 >> 26); h2 = (uint32_t)d2 & 0x3ffffffU; d3 += c;
+    c = (uint32_t)(d3 >> 26); h3 = (uint32_t)d3 & 0x3ffffffU; d4 += c;
+    c = (uint32_t)(d4 >> 26); h4 = (uint32_t)d4 & 0x3ffffffU; h0 += c * 5;
+    c = h0 >> 26; h0 &= 0x3ffffffU; h1 += c;
+    off += chunk;
+  }
+  uint32_t c = h1 >> 26; h1 &= 0x3ffffffU; h2 += c;
+  c = h2 >> 26; h2 &= 0x3ffffffU; h3 += c;
+  c = h3 >> 26; h3 &= 0x3ffffffU; h4 += c;
+  c = h4 >> 26; h4 &= 0x3ffffffU; h0 += c * 5;
+  c = h0 >> 26; h0 &= 0x3ffffffU; h1 += c;
+  uint32_t g0 = h0 + 5; c = g0 >> 26; g0 &= 0x3ffffffU;
+  uint32_t g1 = h1 + c; c = g1 >> 26; g1 &= 0x3ffffffU;
+  uint32_t g2 = h2 + c; c = g2 >> 26; g2 &= 0x3ffffffU;
+  uint32_t g3 = h3 + c; c = g3 >> 26; g3 &= 0x3ffffffU;
+  uint32_t g4 = h4 + c - (1U << 26);
+  uint32_t mask = (g4 >> 31) - 1U;
+  h0 = (h0 & ~mask) | (g0 & mask); h1 = (h1 & ~mask) | (g1 & mask);
+  h2 = (h2 & ~mask) | (g2 & mask); h3 = (h3 & ~mask) | (g3 & mask);
+  h4 = (h4 & ~mask) | (g4 & mask);
+  uint64_t f0 = ((uint64_t)((h0) | (h1 << 26))) + cc20_load_le32(key + 16);
+  uint64_t f1 = ((uint64_t)((h1 >> 6) | (h2 << 20))) + cc20_load_le32(key + 20) + (f0 >> 32);
+  uint64_t f2 = ((uint64_t)((h2 >> 12) | (h3 << 14))) + cc20_load_le32(key + 24) + (f1 >> 32);
+  uint64_t f3 = ((uint64_t)((h3 >> 18) | (h4 << 8))) + cc20_load_le32(key + 28) + (f2 >> 32);
+  cc20_store_le32(tag + 0, (uint32_t)f0); cc20_store_le32(tag + 4, (uint32_t)f1);
+  cc20_store_le32(tag + 8, (uint32_t)f2); cc20_store_le32(tag + 12, (uint32_t)f3);
+  return 1;
+}
+
+/* 37. std/bencode (canonical deterministic Bencode validator) */
+static int bencode_parse_bstr(const char *s, size_t len, size_t *pos, const char **out_p, size_t *out_n) {
+  if (*pos >= len || s[*pos] < '0' || s[*pos] > '9') return 1;
+  if (s[*pos] == '0' && *pos + 1 < len && s[*pos + 1] != ':') return 2; /* leading zero */
+  size_t n = 0;
+  while (*pos < len && s[*pos] >= '0' && s[*pos] <= '9') {
+    n = n * 10 + (size_t)(s[*pos] - '0'); (*pos)++;
+    if (n > len) return 1;
+  }
+  if (*pos >= len || s[*pos] != ':') return 1;
+  (*pos)++;
+  if (*pos + n > len) return 1;
+  if (out_p) *out_p = s + *pos;
+  if (out_n) *out_n = n;
+  *pos += n;
+  return 0;
+}
+static int bencode_validate_item(const char *s, size_t len, size_t *pos, int depth) {
+  if (depth > 16 || *pos >= len) return 1;
+  char c = s[*pos];
+  if (c == 'i') {
+    (*pos)++;
+    if (*pos >= len) return 1;
+    if (s[*pos] == '-') { (*pos)++; if (*pos >= len || s[*pos] == '0') return 2; } /* reject -0 & -0x */
+    else if (s[*pos] == '0' && *pos + 1 < len && s[*pos + 1] != 'e') return 2; /* reject leading zero */
+    size_t digits = 0;
+    while (*pos < len && s[*pos] >= '0' && s[*pos] <= '9') { (*pos)++; digits++; }
+    if (digits == 0 || *pos >= len || s[*pos] != 'e') return 1;
+    (*pos)++; return 0;
+  }
+  if (c == 'l') {
+    (*pos)++;
+    while (*pos < len && s[*pos] != 'e') { int rc = bencode_validate_item(s, len, pos, depth + 1); if (rc) return rc; }
+    if (*pos >= len) return 1;
+    (*pos)++; return 0;
+  }
+  if (c == 'd') {
+    (*pos)++;
+    const char *prev_k = NULL; size_t prev_n = 0;
+    while (*pos < len && s[*pos] != 'e') {
+      const char *k = NULL; size_t kn = 0;
+      int rc = bencode_parse_bstr(s, len, pos, &k, &kn);
+      if (rc) return rc;
+      if (prev_k) {
+        size_t mn = prev_n < kn ? prev_n : kn;
+        int cmp = 0;
+        for (size_t i = 0; i < mn; i++) { if ((unsigned char)prev_k[i] != (unsigned char)k[i]) { cmp = (unsigned char)prev_k[i] < (unsigned char)k[i] ? -1 : 1; break; } }
+        if (cmp == 0) cmp = prev_n < kn ? -1 : (prev_n > kn ? 1 : 0);
+        if (cmp >= 0) return 5; /* unsorted or duplicate key */
+      }
+      prev_k = k; prev_n = kn;
+      rc = bencode_validate_item(s, len, pos, depth + 1);
+      if (rc) return rc;
+    }
+    if (*pos >= len) return 1;
+    (*pos)++; return 0;
+  }
+  return bencode_parse_bstr(s, len, pos, NULL, NULL);
+}
+static int bencode_validate_exact(const char *s, size_t len) {
+  size_t pos = 0;
+  int rc = bencode_validate_item(s, len, &pos, 0);
+  if (rc) return rc;
+  return pos == len ? 0 : 3;
+}
+
 static void run_selftest(void) {
   /* 1. std/fmt checks */
   check(std_fmt_hex_nibble(0) == '0', "fmt_hex_nibble_0");
@@ -2676,6 +2908,70 @@ static void run_selftest(void) {
   check(bloom_maybe_has(&bf, (const uint8_t *)"beta", 4) == 1, "bloom_has_beta");
   check(bloom_maybe_has(&bf, (const uint8_t *)"gamma", 5) == 1, "bloom_has_gamma");
   check(bloom_maybe_has(&bf, (const uint8_t *)"delta_absent_key", 16) == 0, "bloom_absent_delta");
+
+  /* 34. std/msgpack (MessagePack binary core validator) */
+  const uint8_t mp_ok_map[] = {0x82, 0xa1, 'a', 0x01, 0xa1, 'b', 0xc3}; /* {"a":1,"b":true} */
+  check(msgpack_validate_exact(mp_ok_map, sizeof(mp_ok_map)) == 0, "msgpack_valid_map");
+  const uint8_t mp_ok_arr[] = {0x93, 0xc0, 0xc2, 0xff}; /* [nil,false,-1] */
+  check(msgpack_validate_exact(mp_ok_arr, sizeof(mp_ok_arr)) == 0, "msgpack_valid_array");
+  const uint8_t mp_ok_u64[] = {0xcf, 0,0,0,0,0,0,0,42};
+  check(msgpack_validate_exact(mp_ok_u64, sizeof(mp_ok_u64)) == 0, "msgpack_valid_u64");
+  const uint8_t mp_ok_bin8[] = {0xc4, 0x02, 0xaa, 0xbb};
+  check(msgpack_validate_exact(mp_ok_bin8, sizeof(mp_ok_bin8)) == 0, "msgpack_valid_bin8");
+  const uint8_t mp_ok_str8[] = {0xd9, 0x02, 'h', 'i'};
+  check(msgpack_validate_exact(mp_ok_str8, sizeof(mp_ok_str8)) == 0, "msgpack_valid_str8");
+  const uint8_t mp_bad_c1[] = {0xc1};
+  check(msgpack_validate_exact(mp_bad_c1, 1) == 2, "msgpack_reject_never_used");
+  const uint8_t mp_bad_trunc[] = {0xa3, 'a', 'b'};
+  check(msgpack_validate_exact(mp_bad_trunc, 3) == 1, "msgpack_reject_truncated");
+  const uint8_t mp_bad_trail[] = {0x01, 0x02};
+  check(msgpack_validate_exact(mp_bad_trail, 2) == 3, "msgpack_reject_trailing");
+
+  /* 35. std/sha512 (FIPS 180-4 SHA-512 exact 64-byte KATs) */
+  uint8_t s512_out[64], s512_exp[64];
+  sha512_once((const uint8_t *)"", 0, s512_out);
+  hex_decode32("cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce", s512_exp);
+  hex_decode32("47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e", s512_exp + 32);
+  check(gs_memcmp(s512_out, s512_exp, 32) == 0, "sha512_empty_head");
+  check(gs_memcmp(s512_out + 32, s512_exp + 32, 32) == 0, "sha512_empty_tail");
+  sha512_once((const uint8_t *)"abc", 3, s512_out);
+  hex_decode32("ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a", s512_exp);
+  hex_decode32("2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f", s512_exp + 32);
+  check(gs_memcmp(s512_out, s512_exp, 32) == 0, "sha512_abc_head");
+  check(gs_memcmp(s512_out + 32, s512_exp + 32, 32) == 0, "sha512_abc_tail");
+  uint8_t s512_b[64];
+  sha512_once((const uint8_t *)"abd", 3, s512_b);
+  check(gs_memcmp(s512_out, s512_b, 64) != 0, "sha512_avalanche_diff");
+
+  /* 36. std/poly1305 (RFC 8439 Section 2.5.2 KAT) */
+  const uint8_t p1305_key[32] = {
+    0x85,0xd6,0xbe,0x78,0x57,0x55,0x6d,0x33,0x7f,0x44,0x52,0xfe,0x42,0xd5,0x06,0xa8,
+    0x01,0x03,0x80,0x8a,0xfb,0x0d,0xb2,0xfd,0x4a,0xbf,0xf6,0xaf,0x41,0x49,0xf5,0x1b
+  };
+  const uint8_t p1305_exp[16] = {
+    0xa8,0x06,0x1d,0xc1,0x30,0x51,0x36,0xc6,0xc2,0x2b,0x8b,0xaf,0x0c,0x01,0x27,0xa9
+  };
+  const char *p1305_msg = "Cryptographic Forum Research Group";
+  uint8_t p1305_tag[16];
+  check(poly1305_mac(p1305_key, 32, (const uint8_t *)p1305_msg, 34, p1305_tag) == 1, "poly1305_mac_ok");
+  check(gs_memcmp(p1305_tag, p1305_exp, 16) == 0, "poly1305_rfc8439_252_kat");
+  check(poly1305_mac(p1305_key, 16, (const uint8_t *)p1305_msg, 34, p1305_tag) == 0, "poly1305_reject_bad_key_len");
+  uint8_t p1305_tag2[16];
+  check(poly1305_mac(p1305_key, 32, (const uint8_t *)"Cryptographic Forum Research Grouq", 34, p1305_tag2) == 1 &&
+        gs_memcmp(p1305_tag, p1305_tag2, 16) != 0, "poly1305_tamper_detect");
+
+  /* 37. std/bencode (canonical deterministic Bencode validator) */
+  check(bencode_validate_exact("i0e", 3) == 0, "bencode_int_zero");
+  check(bencode_validate_exact("i-42e", 5) == 0, "bencode_int_neg");
+  check(bencode_validate_exact("4:spam", 6) == 0, "bencode_bstr");
+  check(bencode_validate_exact("l4:spami42ee", 12) == 0, "bencode_list");
+  check(bencode_validate_exact("d3:bar4:spam3:fooi42ee", 22) == 0, "bencode_dict_sorted");
+  check(bencode_validate_exact("i-0e", 4) == 2, "bencode_reject_neg_zero");
+  check(bencode_validate_exact("i03e", 4) == 2, "bencode_reject_leading_zero");
+  check(bencode_validate_exact("d3:fooi1e3:bari2ee", 18) == 5, "bencode_reject_unsorted_dict");
+  check(bencode_validate_exact("d1:ai1e1:ai2ee", 14) == 5, "bencode_reject_dup_key");
+  check(bencode_validate_exact("i42e1:x", 7) == 3, "bencode_reject_trailing");
+  check(bencode_validate_exact("4:ab", 4) == 1, "bencode_reject_truncated");
 
   /* Verify O_NOFOLLOW constant */
   check(GS_O_NOFOLLOW == 0400000, "o_nofollow_flag");
