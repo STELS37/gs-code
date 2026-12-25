@@ -2,28 +2,16 @@
 set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-RT_DIR="$DIR/../../selfhost-pure-gs/runtime"
+ROOT="$(cd "$DIR/../.." && pwd)"
+COMPILE="$ROOT/scripts/gs-selfhost-compile.sh"
 
 TMP1="$(mktemp -d)"
 TMP2="$(mktemp -d)"
 trap 'rm -rf "$TMP1" "$TMP2"' EXIT
 
-build_target() {
-  local work="$1"
-  local name="$2"
-  as --64 "$RT_DIR/gs_rt_fs.s" -o "$work/gs_rt_fs.o"
-  as --64 "$RT_DIR/gs_rt_arena.s" -o "$work/gs_rt_arena.o"
-  gcc -c -ffreestanding -fno-builtin -fno-stack-protector -fno-pie -mno-red-zone -Os \
-    -Wall -Wextra -Werror \
-    "$DIR/${name}.c" -o "$work/${name}.o"
-  ld -static --no-dynamic-linker -s -nostdlib -e _start \
-    "$work/${name}.o" "$work/gs_rt_fs.o" "$work/gs_rt_arena.o" \
-    -o "$work/${name}.elf"
-}
-
 for NAME in stdlib_targets_gate adapters_pure_logic_gate; do
-  build_target "$TMP1" "$NAME"
-  build_target "$TMP2" "$NAME"
+  "$COMPILE" "$DIR/${NAME}.gs" "$TMP1/${NAME}.elf" --cli --regions 0 --scalars 1 --scalar-result
+  "$COMPILE" "$DIR/${NAME}.gs" "$TMP2/${NAME}.elf" --cli --regions 0 --scalars 1 --scalar-result
 
   H1="$(sha256sum "$TMP1/${NAME}.elf" | awk '{print $1}')"
   H2="$(sha256sum "$TMP2/${NAME}.elf" | awk '{print $1}')"
@@ -49,6 +37,6 @@ done
 
 (
   cd "$DIR"
-  sha256sum build.sh stdlib_targets_gate.c stdlib_targets_gate.elf adapters_pure_logic_gate.c adapters_pure_logic_gate.elf verify_gate.sh MANIFEST.md > SHA256SUMS
+  sha256sum build.sh stdlib_targets_gate.gs stdlib_targets_gate.elf adapters_pure_logic_gate.gs adapters_pure_logic_gate.elf verify_gate.sh MANIFEST.md > SHA256SUMS
 )
 echo "BUILD_OK targets=2"

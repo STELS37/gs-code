@@ -1,13 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"
-RT_DIR="/srv/projects/gs-code/selfhost-pure-gs/runtime"
+REPO_ROOT="$(cd "$ROOT/../.." && pwd)"
+COMPILE="$REPO_ROOT/scripts/gs-selfhost-compile.sh"
 BUILD_DIR="$(mktemp -d)"
 trap 'rm -rf "$BUILD_DIR"' EXIT
-CFLAGS=(-O2 -Wall -Wextra -Werror -fno-pie -no-pie -fno-stack-protector -fno-asynchronous-unwind-tables -ffreestanding -nostdlib -nostartfiles)
-as --64 "$RT_DIR/gs_rt_arena.s" -o "$BUILD_DIR/gs_rt_arena.o"
-as --64 "$RT_DIR/gs_rt_fs.s"    -o "$BUILD_DIR/gs_rt_fs.o"
-as --64 "$RT_DIR/gs_rt_proc.s"  -o "$BUILD_DIR/gs_rt_proc.o"
 
 find "$ROOT" -name '*.mcpbackup.*' -delete
 if [[ ! -f "$ROOT/src/gs_nr_table.h" ]]; then
@@ -19,9 +16,8 @@ for SPEC in "src:gs_native_runtime_closure" "gate:gs_native_runtime_closure_gate
   SUB="${SPEC%%:*}"
   NAME="${SPEC##*:}"
   DIR="$ROOT/$SUB"
-  gcc "${CFLAGS[@]}" -c "$DIR/$NAME.c" -o "$BUILD_DIR/$NAME.o"
-  ld -static --build-id=none -z noexecstack --gc-sections -s -o "$DIR/$NAME.elf" "$BUILD_DIR/$NAME.o" "$BUILD_DIR/gs_rt_arena.o" "$BUILD_DIR/gs_rt_fs.o" "$BUILD_DIR/gs_rt_proc.o"
-  ld -static --build-id=none -z noexecstack --gc-sections -s -o "$BUILD_DIR/${NAME}_repro.elf" "$BUILD_DIR/$NAME.o" "$BUILD_DIR/gs_rt_arena.o" "$BUILD_DIR/gs_rt_fs.o" "$BUILD_DIR/gs_rt_proc.o"
+  "$COMPILE" "$DIR/$NAME.gs" "$DIR/$NAME.elf" --cli --regions 0 --scalars 1 --scalar-result
+  "$COMPILE" "$DIR/$NAME.gs" "$BUILD_DIR/${NAME}_repro.elf" --cli --regions 0 --scalars 1 --scalar-result
   H1="$(sha256sum "$DIR/$NAME.elf" | awk '{print $1}')"
   H2="$(sha256sum "$BUILD_DIR/${NAME}_repro.elf" | awk '{print $1}')"
   if [[ "$H1" != "$H2" ]]; then echo "DET=false $NAME" >&2; exit 1; fi
