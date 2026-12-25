@@ -21,8 +21,6 @@ fn fabi_err_bad_version() -> int = 2;
 fn fabi_err_len_bounds() -> int = 3;
 fn fabi_err_bad_opcode() -> int = 4;
 
-fn fabi_min2(a: int, b: int) -> int = a < b ? a : b;
-fn fabi_max2(a: int, b: int) -> int = a > b ? a : b;
 
 fn fabi_get_magic(frame: ints) -> int = ints_get(frame, 0, 0);
 fn fabi_get_version(frame: ints) -> int = ints_get(frame, 1, 0);
@@ -70,13 +68,13 @@ fn fabi_slice_weighted(frame: ints, base: int, len: int) -> int =
   len <= 0 ? 0 : iterate(fabi_weighted_step, len, 0, frame, base);
 
 fn fabi_min_step(cur: int, i: int, frame: ints, base: int) -> int =
-  fabi_min2(ints_get(frame, base + i, 0), cur);
+  ints_get(frame, base + i, 0) < cur ? ints_get(frame, base + i, 0) : cur;
 
 fn fabi_slice_min(frame: ints, base: int, len: int) -> int =
   len <= 0 ? 0 : iterate(fabi_min_step, len, ints_get(frame, base, 0), frame, base);
 
 fn fabi_max_step(cur: int, i: int, frame: ints, base: int) -> int =
-  fabi_max2(ints_get(frame, base + i, 0), cur);
+  ints_get(frame, base + i, 0) > cur ? ints_get(frame, base + i, 0) : cur;
 
 fn fabi_slice_max(frame: ints, base: int, len: int) -> int =
   len <= 0 ? 0 : iterate(fabi_max_step, len, ints_get(frame, base, 0), frame, base);

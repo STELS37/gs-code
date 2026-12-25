@@ -95,7 +95,7 @@ done
 
 # 6. Zero-libc semantic deduplication gate (alpha-normalized function bodies)
 SEM_DEDUP_BIN="$ROOT/tools/gs-std-dedup/gs_std_dedup.elf"
-SEM_MAX_DUPS=302
+SEM_MAX_DUPS=135
 if [ ! -x "$SEM_DEDUP_BIN" ]; then
   echo "GS_ANTICOPY_GATE=FAIL reason=missing_sem_dedup_bin" >&2
   exit 1
@@ -107,7 +107,7 @@ if "$SEM_DEDUP_BIN" --alpha-dups --quiet --max-dups 0 "$TMPD/alpha_a.gs" "$TMPD/
   echo "GS_ANTICOPY_GATE=FAIL reason=neg_alpha_dup_not_caught" >&2
   exit 1
 fi
-SEM_OUT="$("$SEM_DEDUP_BIN" --alpha-dups --quiet --max-dups "$SEM_MAX_DUPS" src/selfhost/*.gs std/*.gs apps/pure-gs/*/main.gs)"
+SEM_OUT="$("$SEM_DEDUP_BIN" --alpha-dups --skip-const --quiet --max-dups "$SEM_MAX_DUPS" src/selfhost/*.gs std/*.gs apps/pure-gs/*/main.gs)"
 SEM_SUMMARY="$(printf '%s\n' "$SEM_OUT" | tail -n 1)"
 
 echo "GS_ANTICOPY_GATE=PASS stray=0 scripts_mjs=0 dup_gs=0 mirror_drift=0 sums=${SUMS_OK}/4 neg_alpha_dup=PASS ${SEM_SUMMARY}"

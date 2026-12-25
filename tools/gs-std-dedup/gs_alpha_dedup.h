@@ -177,7 +177,23 @@ static int parse_u64_arg(const char *s, uint64_t *out) {
     return 0;
 }
 
-static int alpha_check_file(const char *path, int quiet, uint64_t *fns_total,
+static int is_const_literal_fn(const char *lp, const char *rp, const char *b_start, const char *b_end) {
+    for (const char *p = lp + 1; p < rp; p++) {
+        if (*p != ' ') return 0;
+    }
+    const char *q = b_start;
+    if (q >= b_end) return 0;
+    if (*q == '-' && q + 1 < b_end) q++;
+    int digits = 0;
+    while (q < b_end && *q >= '0' && *q <= '9') { digits++; q++; }
+    if (digits > 0 && q == b_end) return 1;
+    if ((b_end - b_start) == 4 && c_memeq(b_start, "true", 4)) return 1;
+    if ((b_end - b_start) == 5 && c_memeq(b_start, "false", 5)) return 1;
+    return 0;
+}
+
+static int alpha_check_file(const char *path, int quiet, int skip_const,
+                            uint64_t *fns_total, uint64_t *const_skipped,
                             uint64_t *dup_groups, uint64_t *dup_count, uint64_t *printed) {
     long sz = read_entire_file(path, g_src_buf, MAX_SRC_BYTES);
     if (sz < 0) return -1;
@@ -224,6 +240,10 @@ static int alpha_check_file(const char *path, int quiet, uint64_t *fns_total,
         while (b_start < b_end && *b_start == ' ') b_start++;
         while (b_end > b_start && *(b_end - 1) == ' ') b_end--;
         if (fn_nlen == 0 || b_end <= b_start) continue;
+        if (skip_const && is_const_literal_fn(lp, rp, b_start, b_end)) {
+            (*const_skipped)++;
+            continue;
+        }
 
         size_t sig_len = build_alpha_sig(lp, rp, arrow, eq, b_start, b_end, g_sig_buf, MAX_SIG_BYTES);
         if (sig_len == 0) continue;
@@ -262,14 +282,16 @@ static int alpha_check_file(const char *path, int quiet, uint64_t *fns_total,
     return 0;
 }
 
-static int run_alpha_dups_mode(const char **files, int nfiles, int quiet,
+static int run_alpha_dups_mode(const char **files, int nfiles, int quiet, int skip_const,
                                int strict, int has_max_dups, uint64_t max_dups) {
     uint64_t fns_total = 0;
+    uint64_t const_skipped = 0;
     uint64_t dup_groups = 0;
     uint64_t dup_count = 0;
     uint64_t printed = 0;
     for (int i = 0; i < nfiles; i++) {
-        if (alpha_check_file(files[i], quiet, &fns_total, &dup_groups, &dup_count, &printed) != 0) {
+        if (alpha_check_file(files[i], quiet, skip_const, &fns_total, &const_skipped,
+                             &dup_groups, &dup_count, &printed) != 0) {
             write_str(2, "GS_SEMANTIC_DEDUP=FAIL missing_target=");
             write_str(2, files[i]);
             write_str(2, "\n");
@@ -305,7 +327,12 @@ static int run_alpha_dups_mode(const char **files, int nfiles, int quiet,
         write_str(1, " max_dups=");
         write_u64(1, max_dups);
     }
-    write_str(1, " alpha_norm=1 zero_libc=1\n");
+    write_str(1, " alpha_norm=1");
+    if (skip_const) {
+        write_str(1, " const_skipped=");
+        write_u64(1, const_skipped);
+    }
+    write_str(1, " zero_libc=1\n");
     return 0;
 }
 

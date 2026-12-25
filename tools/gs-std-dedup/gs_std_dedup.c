@@ -643,6 +643,8 @@ static int main_c(int argc, char **argv) {
     int emit_index = 0;
 
     int alpha_dups = 0;
+
+    int skip_const = 0;
     int quiet = 0;
     int has_max_dups = 0;
     uint64_t max_dups = 0;
@@ -658,6 +660,9 @@ static int main_c(int argc, char **argv) {
 
         } else if (c_streq(a, "--alpha-dups")) {
             alpha_dups = 1;
+
+        } else if (c_streq(a, "--skip-const")) {
+            skip_const = 1;
         } else if (c_streq(a, "--quiet")) {
             quiet = 1;
         } else if (c_streq(a, "--max-dups")) {
@@ -691,7 +696,7 @@ static int main_c(int argc, char **argv) {
     }
 
     if (alpha_dups) {
-        return run_alpha_dups_mode(files, nfiles, quiet, strict, has_max_dups, max_dups);
+        return run_alpha_dups_mode(files, nfiles, quiet, skip_const, strict, has_max_dups, max_dups);
     }
     if (emit_index) {
         write_str(1, "# canonical_sha256_16\tmodule\tfunction\treturn_type\tdup_of\tfile\n");
