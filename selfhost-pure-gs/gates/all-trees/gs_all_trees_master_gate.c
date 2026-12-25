@@ -43,9 +43,16 @@ static i64 sys_wait4(i64 pid, int *status, int options, void *rusage) {
 static u64 cstr_len(const char *s) { u64 n = 0; while (s[n]) n++; return n; }
 static void write_s(i64 fd, const char *s) { gs_sys_write_all(fd, s, cstr_len(s)); }
 static void write_u64(i64 fd, u64 v) {
-    char tmp[24], out[24]; int n = 0;
-    if (v == 0) tmp[n++] = '0';
-    else while (v > 0) { tmp[n++] = (char)('0' + (v % 10)); v /= 10; }
+    char tmp[24], out[24];
+    int n = 0;
+    if (v == 0) {
+        tmp[n++] = '0';
+    } else {
+        while (v > 0) {
+            tmp[n++] = (char)('0' + (v % 10));
+            v /= 10;
+        }
+    }
     for (int i = 0; i < n; i++) out[i] = tmp[n - 1 - i];
     gs_sys_write_all(fd, out, (u64)n);
 }
@@ -81,7 +88,9 @@ static void run_gate(const char *label, const char *root, const char *rel_bin, c
     if (fmt == S_IFLNK) fail(4, "ERR_SYMLINK", bin);
     if (fmt != S_IFREG) fail(7, "ERR_GATE_NOT_REG", bin);
 
-    write_s(1, "[GATE] "); write_s(1, label); write_s(1, ": ");
+    write_s(1, "[GATE] ");
+    write_s(1, label);
+    write_s(1, ": ");
     i64 pid = sys_fork();
     if (pid < 0) fail(3, "ERR_FORK", label);
     if (pid == 0) {
@@ -129,8 +138,11 @@ static u64 app_main(i64 argc, char **argv) {
     run_gate("native_app", root,
              "integration/native-app/zero-libc/native_app_manifest_gate.elf",
              "integration/native-app/zero-libc");
+    run_gate("legacy_convergence", root,
+             "selfhost-pure-gs/gates/legacy-convergence/legacy_convergence_master_gate.elf",
+             "selfhost-pure-gs/legacy-convergence");
 
-    write_s(1, "ALL_TREES_MASTER_GATE=PASS gates=3/3 subsystems=PASS integration=PASS native_app=PASS zero_libc=PASS\n");
+    write_s(1, "ALL_TREES_MASTER_GATE=PASS gates=4/4 subsystems=PASS integration=PASS native_app=PASS legacy_convergence=PASS zero_libc=PASS\n");
     return 0;
 }
 
